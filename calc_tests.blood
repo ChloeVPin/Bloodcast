@@ -1,0 +1,82 @@
+namespace bloodcast
+
+priv fn val(expr: str) -> f64 {
+    evaluate(expr) ?? -123456.0
+}
+
+priv fn rejects(expr: str) -> bool {
+    let r = try evaluate(expr)
+    r is .Err { .. }
+}
+
+test "arithmetic precedence and parentheses" {
+    assert val("2+2") == 4.0
+    assert val("2+3*4") == 14.0
+    assert val("(2+3)*4") == 20.0
+    assert val("10 - 3 - 2") == 5.0
+    assert val("12 / 4 / 3") == 1.0
+    assert val("2^3^2") == 512.0
+    assert val("-2^2") == -4.0
+    assert val("2^-3") == 0.125
+    assert val(" 7 * ( 1 + 2 ) ") == 21.0
+}
+
+test "decimals, signs, constants and functions" {
+    assert val("1.5*2") == 3.0
+    assert val(".5 + .25") == 0.75
+    assert val("+5") == 5.0
+    assert val("--5") == 5.0
+    assert val("sqrt(16)") == 4.0
+    assert val("abs(-7)") == 7.0
+    assert val("round(2.6)") == 3.0
+    assert val("floor(2.9)") == 2.0
+    assert val("ceil(2.1)") == 3.0
+    assert val("min(3, 8)") == 3.0
+    assert val("max(3, 8)") == 8.0
+    assert val("pow(2, 10)") == 1024.0
+    assert val("hypot(3, 4)") == 5.0
+    assert val("PI") > 3.14 && val("pi") < 3.15
+    assert val("tau") > 6.28
+    assert val("ln(e)") == 1.0
+    assert val("log10(1000)") == 3.0
+    assert val("sin(0)") == 0.0
+}
+
+test "calculator errors are explicit" {
+    assert rejects("")
+    assert rejects("2+")
+    assert rejects("2 3")
+    assert rejects("1/0")
+    assert rejects("sqrt(-4)")
+    assert rejects("nope(2)")
+    assert rejects("sqrt(1, 2)")
+    assert val("((((2))))") == 2.0
+    let deep = ""
+    for _ in 0..80 {
+        std.text.push_byte(mut deep, 40u8)
+    }
+    std.text.push_byte(mut deep, 50u8)
+    for _ in 0..80 {
+        std.text.push_byte(mut deep, 41u8)
+    }
+    assert rejects(deep)
+}
+
+test "format_value trims cleanly" {
+    assert format_value(4.0) == "4"
+    assert format_value(3.5) == "3.5"
+    assert format_value(-0.0) == "0"
+    assert format_value(-12.25) == "-12.25"
+    assert format_value(1024.0) == "1024"
+    assert format_value(1.0 / 3.0) == "0.3333333333"
+}
+
+test "quick only answers math-like queries" {
+    assert quick("2+2") is .Some { value: "4" }
+    assert quick("= 10*10") is .Some { value: "100" }
+    assert quick("sqrt(81)") is .Some { value: "9" }
+    assert quick("2") is .None
+    assert quick("safari") is .None
+    assert quick("2+") is .None
+    assert quick("") is .None
+}

@@ -1,0 +1,162 @@
+/// Unit conversion ("500 km to mi") and percentages ("20% of 150"), shown on the answer card.
+namespace bloodcast
+
+/// The two halves of an answer: what was asked and what it comes to.
+@derive(Eq)
+pub struct Card {
+    pub left: str
+    pub left_label: str
+    pub right: str
+    pub right_label: str
+}
+
+/// One unit: `names` are its accepted spellings, the first one shown. A value in the family's base
+/// unit is `value * factor + offset`.
+priv struct Unit {
+    names: Vec<str>
+    label: str
+    family: str
+    factor: f64
+    offset: f64 = 0.0
+}
+
+priv fn units() -> Vec<Unit> {
+    [
+        Unit { names: ["mm", "millimeter", "millimeters"], label: "Millimeters", family: "length", factor: 0.001 }
+        Unit { names: ["cm", "centimeter", "centimeters"], label: "Centimeters", family: "length", factor: 0.01 }
+        Unit { names: ["m", "meter", "meters", "metre", "metres"], label: "Meters", family: "length", factor: 1.0 }
+        Unit { names: ["km", "kilometer", "kilometers", "kms"], label: "Kilometers", family: "length", factor: 1000.0 }
+        Unit { names: ["in", "inch", "inches"], label: "Inches", family: "length", factor: 0.0254 }
+        Unit { names: ["ft", "foot", "feet"], label: "Feet", family: "length", factor: 0.3048 }
+        Unit { names: ["yd", "yard", "yards"], label: "Yards", family: "length", factor: 0.9144 }
+        Unit { names: ["mi", "mile", "miles"], label: "Miles", family: "length", factor: 1609.344 }
+        Unit { names: ["mg", "milligram", "milligrams"], label: "Milligrams", family: "mass", factor: 0.001 }
+        Unit { names: ["g", "gram", "grams"], label: "Grams", family: "mass", factor: 1.0 }
+        Unit { names: ["kg", "kilogram", "kilograms", "kilo", "kilos"], label: "Kilograms", family: "mass", factor: 1000.0 }
+        Unit { names: ["oz", "ounce", "ounces"], label: "Ounces", family: "mass", factor: 28.349523125 }
+        Unit { names: ["lb", "lbs", "pound", "pounds"], label: "Pounds", family: "mass", factor: 453.59237 }
+        Unit { names: ["st", "stone"], label: "Stone", family: "mass", factor: 6350.29318 }
+        Unit { names: ["t", "tonne", "tonnes"], label: "Tonnes", family: "mass", factor: 1000000.0 }
+        Unit { names: ["ml", "milliliter", "milliliters"], label: "Milliliters", family: "volume", factor: 0.001 }
+        Unit { names: ["l", "liter", "liters", "litre", "litres"], label: "Liters", family: "volume", factor: 1.0 }
+        Unit { names: ["floz", "fl oz"], label: "US fluid ounces", family: "volume", factor: 0.0295735295625 }
+        Unit { names: ["cup", "cups"], label: "US cups", family: "volume", factor: 0.2365882365 }
+        Unit { names: ["pt", "pint", "pints"], label: "US pints", family: "volume", factor: 0.473176473 }
+        Unit { names: ["gal", "gallon", "gallons"], label: "US gallons", family: "volume", factor: 3.785411784 }
+        Unit { names: ["ms", "millisecond", "milliseconds"], label: "Milliseconds", family: "time", factor: 0.001 }
+        Unit { names: ["s", "sec", "second", "seconds"], label: "Seconds", family: "time", factor: 1.0 }
+        Unit { names: ["min", "mins", "minute", "minutes"], label: "Minutes", family: "time", factor: 60.0 }
+        Unit { names: ["h", "hr", "hrs", "hour", "hours"], label: "Hours", family: "time", factor: 3600.0 }
+        Unit { names: ["d", "day", "days"], label: "Days", family: "time", factor: 86400.0 }
+        Unit { names: ["wk", "week", "weeks"], label: "Weeks", family: "time", factor: 604800.0 }
+        Unit { names: ["b", "byte", "bytes"], label: "Bytes", family: "data", factor: 1.0 }
+        Unit { names: ["kb", "kilobyte", "kilobytes"], label: "Kilobytes", family: "data", factor: 1000.0 }
+        Unit { names: ["mb", "megabyte", "megabytes"], label: "Megabytes", family: "data", factor: 1000000.0 }
+        Unit { names: ["gb", "gigabyte", "gigabytes"], label: "Gigabytes", family: "data", factor: 1000000000.0 }
+        Unit { names: ["tb", "terabyte", "terabytes"], label: "Terabytes", family: "data", factor: 1000000000000.0 }
+        Unit { names: ["kib"], label: "Kibibytes", family: "data", factor: 1024.0 }
+        Unit { names: ["mib"], label: "Mebibytes", family: "data", factor: 1048576.0 }
+        Unit { names: ["gib"], label: "Gibibytes", family: "data", factor: 1073741824.0 }
+        Unit { names: ["km/h", "kmh", "kph"], label: "Kilometers per hour", family: "speed", factor: 1.0 }
+        Unit { names: ["mph"], label: "Miles per hour", family: "speed", factor: 1.609344 }
+        Unit { names: ["m/s"], label: "Meters per second", family: "speed", factor: 3.6 }
+        Unit { names: ["kn", "knot", "knots"], label: "Knots", family: "speed", factor: 1.852 }
+        Unit { names: ["°C", "c", "celsius"], label: "Celsius", family: "temperature", factor: 1.0 }
+        Unit { names: ["°F", "f", "fahrenheit"], label: "Fahrenheit", family: "temperature", factor: 0.5555555555555556, offset: -17.77777777777778 }
+        Unit { names: ["K", "kelvin"], label: "Kelvin", family: "temperature", factor: 1.0, offset: -273.15 }
+    ]
+}
+
+priv fn find_unit(all: Vec<Unit>, name: str) -> Option<u64> {
+    let want = name.trim()
+    for i in 0..all.len() {
+        for n in all[i].names {
+            if eq_ci(n, want) { return .Some(i) }
+        }
+    }
+    .None
+}
+
+/// Where the number part of `s` ends: at the first letter, degree sign or other non-math byte.
+priv fn number_end(s: str) -> u64 {
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        let math = (b >= 40u8 && b <= 57u8 && b != 44u8) || b == 32u8 || b == 94u8
+        if !math { return i }
+    }
+    s.len()
+}
+
+/// Round away float noise, keeping ten significant digits for small and large values alike.
+priv fn tidy(v: f64) -> f64 {
+    if v == 0.0 { return v }
+    let size = if v < 0.0 { -v } else { v }
+    let scale: f64 = 1.0
+    while size * scale < 1000000000.0 && scale < 1.0e15 { scale = scale * 10.0 }
+    std.f64.round(v * scale) / scale
+}
+
+/// Answer `<number> <unit> to|in|as <unit>`, or `None` when `query` is anything else.
+pub fn convert(query: str) -> Option<Card> {
+    let q = query.trim()
+    let seps: Vec<str> = [" to ", " in ", " as "]
+    let all = units()
+    for sep in seps {
+        let hit = find_ci(sep, q, 0u64)
+        if hit is .Some(at) {
+            let lhs = q[0u64..at].trim()
+            let rhs = q[at + sep.len()..].trim()
+            let split = number_end(lhs)
+            if split == 0u64 || split == lhs.len() { continue }
+            let from = find_unit(all, lhs[split..])
+            let to = find_unit(all, rhs)
+            if from is .Some(fi) {
+                if to is .Some(ti) {
+                    if all[fi].family != all[ti].family { return .None }
+                    let r = try evaluate(lhs[0u64..split])
+                    if r is .Ok(v) {
+                        let base = v * all[fi].factor + all[fi].offset
+                        let out = tidy((base - all[ti].offset) / all[ti].factor)
+                        let left = format_value(v)
+                        let right = format_value(out)
+                        return .Some(Card {
+                            left: "$left ${all[fi].names[0u64]}"
+                            left_label: all[fi].label.clone()
+                            right: "$right ${all[ti].names[0u64]}"
+                            right_label: all[ti].label.clone()
+                        })
+                    }
+                }
+            }
+        }
+    }
+    .None
+}
+
+/// Answer `<a>% of <b>`.
+pub fn percent_of(query: str) -> Option<Card> {
+    let q = query.trim()
+    let hit = find_ci("% of ", q, 0u64)
+    if hit is .Some(at) {
+        let a = try evaluate(q[0u64..at])
+        let b = try evaluate(q[at + 5u64..])
+        if a is .Ok(x) {
+            if b is .Ok(y) {
+                return .Some(Card { left: q.clone(), left_label: "Percentage", right: format_value(tidy(x * y / 100.0)), right_label: "Answer" })
+            }
+        }
+    }
+    .None
+}
+
+/// The answer card for `query`: a conversion, a percentage, or plain arithmetic.
+pub fn answer(query: str) -> Option<Card> {
+    let c = convert(query)
+    if c is .Some(_) { return c }
+    let p = percent_of(query)
+    if p is .Some(_) { return p }
+    if quick(query) is .Some(v) {
+        return .Some(Card { left: query.trim(), left_label: "Expression", right: v, right_label: "Answer" })
+    }
+    .None
+}

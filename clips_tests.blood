@@ -1,0 +1,31 @@
+namespace bloodcast
+
+test "history moves repeats to the front, ignores blanks and stays bounded" {
+    let items: Vec<Clip> = []
+    clipboard_push(mut items, Clip { text: "  " })
+    assert items.len() == 0u64
+    clipboard_push(mut items, Clip { text: "one" })
+    clipboard_push(mut items, Clip { text: "two" })
+    clipboard_push(mut items, Clip { text: "one", at: 9 })
+    assert items.len() == 2u64 && items[0u64].text == "one" && items[0u64].at == 9
+    for i in 0..80u64 { clipboard_push(mut items, Clip { text: "item $i" }) }
+    assert items.len() == MAX_CLIPBOARD && items[0u64].text == "item 79"
+}
+
+test "links and colours are recognised" {
+    assert is_link("https://example.com/a?b=c")
+    assert !is_link("see https://example.com") && !is_link("https://a b")
+    assert hex_color("#FF3b54") is .Some(a) && a == 16726868u32
+    assert hex_color(" #fff ") is .Some(b) && b == 16777215u32
+    assert hex_color("#ggg") is .None && hex_color("fff") is .None && hex_color("#ffff") is .None
+}
+
+test "ages and sizes read naturally" {
+    assert ago(100, 90) == "Just now"
+    assert ago(1000, 700) == "5 min ago"
+    assert ago(90000, 0) == "Yesterday"
+    assert ago(864000, 0) == "10 days ago"
+    assert text_size("one") == "1 word, 3 characters"
+    assert text_size(" two\nwords ") == "2 words, 11 characters"
+    assert head_of("héllo", 2u64) == "hé…" && head_of("ok", 2u64) == "ok"
+}

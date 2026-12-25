@@ -1,0 +1,357 @@
+/// Pure inline calculator: recursive-descent arithmetic over f64.
+///
+/// Supports `+ - * / ^`, parentheses, unary signs, decimal numbers, the constants
+/// `pi`, `e`, `tau`, and the functions `sqrt abs round floor ceil ln log log10 sin cos tan
+/// min max pow hypot`.
+namespace bloodcast
+
+/// Why a calculator query could not be evaluated.
+@derive(Copy, Eq, Show)
+pub enum CalcError {
+    Empty
+    Syntax
+    DivideByZero
+    UnknownName
+    BadArgs
+    NotFinite
+}
+
+/// Max nesting depth for parentheses, so a pathological query cannot exhaust the stack.
+const MAX_DEPTH: u64 = 48
+
+priv struct Parser {
+    src: str
+    pos: u64 = 0
+    depth: u64 = 0
+}
+
+pub const CALC_HINT: str = "Try 2+2, (3+5)*2, 2^10, sqrt(16), pi*2"
+
+priv fn is_space(b: u8) -> bool {
+    b == 32u8 || b == 9u8 || b == 10u8 || b == 13u8
+}
+
+priv fn is_digit(b: u8) -> bool {
+    b >= 48u8 && b <= 57u8
+}
+
+priv fn is_alpha(b: u8) -> bool {
+    (b >= 65u8 && b <= 90u8) || (b >= 97u8 && b <= 122u8) || b == 95u8
+}
+
+priv fn is_alnum(b: u8) -> bool {
+    is_alpha(b) || is_digit(b)
+}
+
+priv fn skip_ws(mut p: Parser) {
+    while p.pos < p.src.len() && is_space(p.src.byte(p.pos)) {
+        p.pos += 1
+    }
+}
+
+priv fn lower_str(s: str) -> str {
+    let out = ""
+    for i in 0..s.len() {
+        let b = ascii_lower(s.byte(i))
+        std.text.push_scalar(mut out, if b < 128u8 { b } else { 63u8 }.to_u32())
+    }
+    out
+}
+
+priv fn parse_expr(mut p: Parser) -> f64 fails { CalcError } {
+    let v = parse_term(mut p)?
+    loop {
+        skip_ws(mut p)
+        if p.pos >= p.src.len() { break }
+        let b = p.src.byte(p.pos)
+        if b == 43u8 {
+            p.pos += 1
+            let r = parse_term(mut p)?
+            v += r
+        } else if b == 45u8 {
+            p.pos += 1
+            let r = parse_term(mut p)?
+            v -= r
+        } else {
+            break
+        }
+    }
+    v
+}
+
+priv fn parse_term(mut p: Parser) -> f64 fails { CalcError } {
+    let v = parse_unary(mut p)?
+    loop {
+        skip_ws(mut p)
+        if p.pos >= p.src.len() { break }
+        let b = p.src.byte(p.pos)
+        if b == 42u8 {
+            p.pos += 1
+            let r = parse_unary(mut p)?
+            v *= r
+        } else if b == 47u8 {
+            p.pos += 1
+            let r = parse_unary(mut p)?
+            if r == 0.0 { fail CalcError.DivideByZero }
+            v /= r
+        } else {
+            break
+        }
+    }
+    v
+}
+
+priv fn parse_unary(mut p: Parser) -> f64 fails { CalcError } {
+    skip_ws(mut p)
+    if p.pos < p.src.len() {
+        let b = p.src.byte(p.pos)
+        if b == 45u8 {
+            p.pos += 1
+            let v = parse_unary(mut p)?
+            return -v
+        }
+        if b == 43u8 {
+            p.pos += 1
+            return parse_unary(mut p)?
+        }
+    }
+    parse_power(mut p)?
+}
+
+priv fn parse_power(mut p: Parser) -> f64 fails { CalcError } {
+    let base = parse_primary(mut p)?
+    skip_ws(mut p)
+    if p.pos < p.src.len() && p.src.byte(p.pos) == 94u8 {
+        p.pos += 1
+        let exp = parse_unary(mut p)?
+        return std.f64.pow(base, exp)
+    }
+    base
+}
+
+priv fn parse_number(mut p: Parser) -> f64 fails { CalcError } {
+    let v: f64 = 0.0
+    let digits: u64 = 0
+    while p.pos < p.src.len() && is_digit(p.src.byte(p.pos)) {
+        let d = (p.src.byte(p.pos) - 48u8).to_f64()
+        v = v * 10.0 + d
+        p.pos += 1
+        digits += 1
+    }
+    if p.pos < p.src.len() && p.src.byte(p.pos) == 46u8 {
+        p.pos += 1
+        let scale: f64 = 0.1
+        while p.pos < p.src.len() && is_digit(p.src.byte(p.pos)) {
+            let d = (p.src.byte(p.pos) - 48u8).to_f64()
+            v += d * scale
+            scale *= 0.1
+            p.pos += 1
+            digits += 1
+        }
+    }
+    if digits == 0u64 { fail CalcError.Syntax }
+    v
+}
+
+priv fn need_args(args: Vec<f64>, n: u64) -> () fails { CalcError } {
+    if args.len() != n { fail CalcError.BadArgs }
+}
+
+priv fn apply_fn(name: str, args: Vec<f64>) -> f64 fails { CalcError } {
+    if name == "sqrt" {
+        need_args(args, 1u64)?
+        if args[0] < 0.0 { fail CalcError.NotFinite }
+        return std.f64.pow(args[0], 0.5)
+    }
+    if name == "abs" {
+        need_args(args, 1u64)?
+        return if args[0] < 0.0 { -args[0] } else { args[0] }
+    }
+    if name == "round" {
+        need_args(args, 1u64)?
+        return std.f64.round(args[0])
+    }
+    if name == "floor" {
+        need_args(args, 1u64)?
+        return std.f64.floor(args[0])
+    }
+    if name == "ceil" {
+        need_args(args, 1u64)?
+        return std.f64.ceil(args[0])
+    }
+    if name == "ln" || name == "log" {
+        need_args(args, 1u64)?
+        if args[0] <= 0.0 { fail CalcError.NotFinite }
+        return std.f64.ln(args[0])
+    }
+    if name == "log10" {
+        need_args(args, 1u64)?
+        if args[0] <= 0.0 { fail CalcError.NotFinite }
+        return std.f64.log10(args[0])
+    }
+    if name == "log2" {
+        need_args(args, 1u64)?
+        if args[0] <= 0.0 { fail CalcError.NotFinite }
+        return std.f64.log2(args[0])
+    }
+    if name == "sin" {
+        need_args(args, 1u64)?
+        return std.f64.sin(args[0])
+    }
+    if name == "cos" {
+        need_args(args, 1u64)?
+        return std.f64.cos(args[0])
+    }
+    if name == "tan" {
+        need_args(args, 1u64)?
+        return std.f64.sin(args[0]) / std.f64.cos(args[0])
+    }
+    if name == "min" {
+        need_args(args, 2u64)?
+        return std.f64.min(args[0], args[1])
+    }
+    if name == "max" {
+        need_args(args, 2u64)?
+        return std.f64.max(args[0], args[1])
+    }
+    if name == "pow" {
+        need_args(args, 2u64)?
+        return std.f64.pow(args[0], args[1])
+    }
+    if name == "hypot" {
+        need_args(args, 2u64)?
+        return std.f64.hypot(args[0], args[1])
+    }
+    fail CalcError.UnknownName
+}
+
+priv fn parse_primary(mut p: Parser) -> f64 fails { CalcError } {
+    skip_ws(mut p)
+    if p.pos >= p.src.len() { fail CalcError.Syntax }
+    let b = p.src.byte(p.pos)
+    if b == 40u8 {
+        if p.depth >= MAX_DEPTH { fail CalcError.Syntax }
+        p.depth += 1
+        p.pos += 1
+        let v = parse_expr(mut p)?
+        skip_ws(mut p)
+        if p.pos >= p.src.len() || p.src.byte(p.pos) != 41u8 { fail CalcError.Syntax }
+        p.pos += 1
+        p.depth -= 1
+        return v
+    }
+    if is_digit(b) || b == 46u8 {
+        return parse_number(mut p)?
+    }
+    if is_alpha(b) {
+        let start = p.pos
+        while p.pos < p.src.len() && is_alnum(p.src.byte(p.pos)) {
+            p.pos += 1
+        }
+        let name = lower_str(p.src[start..p.pos])
+        skip_ws(mut p)
+        if p.pos < p.src.len() && p.src.byte(p.pos) == 40u8 {
+            p.pos += 1
+            let args: Vec<f64> = []
+            skip_ws(mut p)
+            if p.pos < p.src.len() && p.src.byte(p.pos) == 41u8 {
+                p.pos += 1
+            } else {
+                loop {
+                    let a = parse_expr(mut p)?
+                    args.push(a)
+                    skip_ws(mut p)
+                    if p.pos >= p.src.len() { fail CalcError.Syntax }
+                    let c = p.src.byte(p.pos)
+                    if c == 44u8 {
+                        p.pos += 1
+                    } else if c == 41u8 {
+                        p.pos += 1
+                        break
+                    } else {
+                        fail CalcError.Syntax
+                    }
+                }
+            }
+            return apply_fn(name, args)?
+        }
+        if name == "pi" { return std.f64.PI }
+        if name == "e" { return std.f64.E }
+        if name == "tau" { return std.f64.TAU }
+        fail CalcError.UnknownName
+    }
+    fail CalcError.Syntax
+}
+
+/// Evaluate an arithmetic expression. Fails with a specific `CalcError` on bad input.
+pub fn evaluate(input: str) -> f64 fails { CalcError } {
+    let src = input.trim()
+    let total = src.len()
+    if total == 0u64 { fail CalcError.Empty }
+    let p = Parser { src, pos: 0u64, depth: 0u64 }
+    let v = parse_expr(mut p)?
+    skip_ws(mut p)
+    if p.pos != total { fail CalcError.Syntax }
+    if !std.f64.is_finite(v) { fail CalcError.NotFinite }
+    v
+}
+
+/// Format a computed value for display: integers without a decimal point, other values
+/// trimmed to at most 10 decimal places, and `-0` shown as `0`.
+pub fn format_value(v: f64) -> str {
+    let out = ""
+    if v == 0.0 { return "0" }
+    let abs = if v < 0.0 { -v } else { v }
+    if abs >= 1.0e15 {
+        std.text.push_f64_trimmed(mut out, v, 6u8)
+        return out
+    }
+    if v == std.f64.trunc(v) {
+        std.text.push_f64_trimmed(mut out, v, 0u8)
+    } else {
+        std.text.push_f64_trimmed(mut out, v, 10u8)
+    }
+    if out.len() == 0u64 { return "0" }
+    out
+}
+
+priv fn is_op(b: u8) -> bool {
+    b == 43u8 || b == 45u8 || b == 42u8 || b == 47u8 || b == 94u8 || b == 40u8 || b == 41u8
+}
+
+/// Whether `s` looks like a deliberate arithmetic expression rather than plain search text.
+pub fn looks_like_math(s: str) -> bool {
+    let has_digit = false
+    let has_op = false
+    let has_alpha = false
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        if is_digit(b) {
+            has_digit = true
+        } else if is_op(b) {
+            has_op = true
+        } else if is_alpha(b) {
+            has_alpha = true
+        } else if !is_space(b) && b != 46u8 && b != 44u8 {
+            return false
+        }
+    }
+    has_digit && (has_op || has_alpha)
+}
+
+/// Try `query` as a calculator expression. Returns the formatted answer only when the
+/// query looks like math and evaluates cleanly; otherwise `None`.
+pub fn quick(query: str) -> Option<str> {
+    let q = query.trim()
+    if q.starts_with("=") {
+        q = q[1u64..].trim()
+    }
+    if q.len() == 0u64 || !looks_like_math(q) { return .None }
+    let r = try evaluate(q)
+    if r is .Ok(v) {
+        let text = format_value(v)
+        if text == q { return .None }
+        return .Some(text)
+    }
+    .None
+}

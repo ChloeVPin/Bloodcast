@@ -1,0 +1,119 @@
+namespace bloodcast
+
+test "parse_commands skips comments, blank lines, and malformed rows" {
+    let text = "# comment\n\nGitHub\turl\thttps://github.com\nBroken line\nNoKind\tweird\tvalue\nShell\t shell \t echo hi \n\turl\thttps://empty.name\n"
+    let rows = parse_commands(text)
+    assert rows.len() == 2u64
+    assert rows[0u64].name == "GitHub" && rows[0u64].kind == "url" && rows[0u64].value == "https://github.com"
+    assert rows[1u64].name == "Shell" && rows[1u64].kind == "shell" && rows[1u64].value == "echo hi"
+    assert parse_commands("").len() == 0u64
+    assert parse_commands(DEFAULT_COMMANDS).len() == 4u64
+}
+
+test "preview_of collapses whitespace and caps length" {
+    assert preview_of("  hello\n\tworld  ") == "hello world"
+    let long = ""
+    for _ in 0..80u64 {
+        std.text.push_byte(mut long, 97u8)
+    }
+    assert preview_of(long).len() == 56u64
+    assert preview_of("").len() == 0u64
+    assert preview_of("one two three").len() == 13u64
+}
+
+test "ci_less and sort_apps order names case-insensitively" {
+    assert ci_less("apple", "Banana")
+    assert !ci_less("Banana", "apple")
+    assert !ci_less("same", "SAME")
+    assert ci_less("App", "Apple")
+    let apps: Vec<AppEntry> = []
+    apps.push(AppEntry { name: "safari", path: "/A/safari.app", group: "Applications" })
+    apps.push(AppEntry { name: "Notes", path: "/A/Notes.app", group: "Applications" })
+    apps.push(AppEntry { name: "Mail", path: "/A/Mail.app", group: "Applications" })
+    apps.push(AppEntry { name: "Calculator", path: "/A/Calculator.app", group: "Applications" })
+    sort_apps(mut apps)
+    assert apps[0u64].name == "Calculator"
+    assert apps[1u64].name == "Mail"
+    assert apps[2u64].name == "Notes"
+    assert apps[3u64].name == "safari"
+}
+
+test "strip_suffix removes app and snippet extensions" {
+    assert (std.text.strip_suffix("Safari.app", ".app") ?? "x") == "Safari"
+    assert (std.text.strip_suffix("Reply.md", ".md") ?? "x") == "Reply"
+    assert (std.text.strip_suffix("plain", ".txt") ?? "none") == "none"
+}
+
+test "built-in sources are complete" {
+    let sys = builtin_system()
+    assert sys.len() == 10u64
+    for i in 0..sys.len() {
+        assert sys[i].name.len() > 0u64
+        assert sys[i].command.len() > 0u64
+        assert sys[i].symbol.len() > 0u64
+    }
+    let cmds = builtin_commands()
+    assert cmds.len() == 1u64 && cmds[0u64].kind == "reload"
+    for en in sys {
+        let ends = en.name == "Restart" || en.name == "Shut Down" || en.name == "Log Out" || en.name == "Empty Trash"
+        assert en.confirm == ends
+    }
+}
+
+test "scan_apps indexes bundles, subfolders, and ignores plain files" {
+    provide { std.sys.Env.Test, std.sys.MemFs } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        std.sys.Fs.make_dir_all("/Applications/Utilities")?
+        std.sys.Fs.make_dir_all("/Applications/Safari.app")?
+        std.sys.Fs.make_dir_all("/Applications/Utilities/Terminal.app")?
+        std.sys.Fs.make_dir_all("/System/Applications/Notes.app")?
+        std.sys.Fs.make_dir_all("/home/tester/Applications/Extra.app")?
+        std.sys.Fs.write("/Applications/readme.txt", [1u8])?
+        let apps = scan_apps()
+        assert apps.len() == 4u64
+        assert apps[0u64].name == "Extra" && apps[0u64].group == "User"
+        assert apps[1u64].name == "Notes" && apps[1u64].group == "System"
+        assert apps[2u64].name == "Safari" && apps[2u64].group == "Applications"
+        assert apps[3u64].name == "Terminal" && apps[3u64].group == "Applications / Utilities"
+        assert apps[3u64].path == "/Applications/Utilities/Terminal.app"
+    }
+}
+
+test "load_commands seeds defaults and reloads edited files" {
+    provide { std.sys.Env.Test, std.sys.MemFs } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        let first = load_commands()
+        assert first.len() == 4u64
+        assert load_commands().len() == 4u64
+        std.sys.write_text("/home/tester/.bloodcast/commands.tsv", "Mine\tshell\techo hi\n")?
+        let edited = load_commands()
+        assert edited.len() == 1u64 && edited[0u64].name == "Mine" && edited[0u64].kind == "shell"
+    }
+}
+
+test "load_snippets seeds a welcome note and reads md and txt files" {
+    provide { std.sys.Env.Test, std.sys.MemFs } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        let first = load_snippets()
+        assert first.len() == 1u64 && first[0u64].name == "Welcome"
+        std.sys.write_text("/home/tester/.bloodcast/snippets/Reply.md", "Hello there\n")?
+        std.sys.write_text("/home/tester/.bloodcast/snippets/Note.txt", "Plain text")?
+        std.sys.write_text("/home/tester/.bloodcast/snippets/Empty.txt", "  \n")?
+        std.sys.write_text("/home/tester/.bloodcast/snippets/ignore.json", "{}")?
+        let more = load_snippets()
+        assert more.len() == 3u64
+        let seen_reply = false
+        let seen_note = false
+        for i in 0..more.len() {
+            if more[i].name == "Reply" {
+                seen_reply = true
+                assert more[i].body == "Hello there\n"
+            }
+            if more[i].name == "Note" {
+                seen_note = true
+                assert more[i].body == "Plain text"
+            }
+        }
+        assert seen_reply && seen_note
+    }
+}

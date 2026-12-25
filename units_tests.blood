@@ -1,0 +1,35 @@
+namespace bloodcast
+
+priv fn right(q: str) -> str {
+    if answer(q) is .Some(c) { c.right.clone() } else { "none" }
+}
+
+test "unit conversions" {
+    assert right("500 km to mi") == "310.6855961 mi"
+    assert right("1 in to cm") == "2.54 cm"
+    assert right("5 ft in m") == "1.524 m"
+    assert right("10 lbs to kg") == "4.5359237 kg"
+    assert right("2*3 hours to min") == "360 min"
+    assert right("1 GB to MB") == "1000 mb"
+    assert right("100 kph to mph") == "62.13711922 mph"
+}
+
+test "temperatures use their offsets" {
+    assert right("100 c to f") == "212 °F"
+    assert right("32 °F to °C") == "0 °C"
+    assert right("0 c to kelvin") == "273.15 K"
+    assert right("-40 f to c") == "-40 °C"
+}
+
+test "percentages and arithmetic share the card" {
+    assert right("20% of 150") == "30"
+    assert right("2+2") == "4"
+}
+
+test "ordinary searches are not conversions" {
+    assert right("5 km to kg") == "none"
+    assert right("how to in") == "none"
+    assert right("notes to self") == "none"
+    assert right("km to mi") == "none"
+    assert right("5 to 6") == "none"
+}

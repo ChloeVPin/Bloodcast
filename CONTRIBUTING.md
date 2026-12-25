@@ -1,0 +1,27 @@
+# Contributing
+
+Bug reports and pull requests are welcome. For a new feature, please open an issue first.
+
+## Before you send a change
+
+```sh
+blood check
+blood lint
+blood test
+blood build
+mkdir -p /tmp/bc && BLOODCAST_VERIFY_DIR=/tmp/bc ./bloodcast
+```
+
+The last line is the live self-check. Quit any running Bloodcast first. It opens the real window, posts
+its own key, click, wheel, hotkey and focus events, prints PASS or FAIL for each, and exits 1 on
+failure. It launches nothing and does not write to the clipboard. Its saved frames show only the Metal
+layer, so the glass is missing from them.
+
+New behaviour needs a test. Anything that ends a session or destroys data must ask first, with Cancel
+selected.
+
+## Clean-room rule
+
+Tinycast is AGPL-3.0. Do not copy its code, text or assets into Bloodcast.
+
+How the code fits together, and how to add an icon, is in [the architecture notes](docs/architecture.md).

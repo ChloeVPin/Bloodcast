@@ -1,0 +1,23 @@
+namespace bloodcast
+
+test "hotkeys parse in any order and case" {
+    assert parse_hotkey("option+space") is .Some(a) && a == Hotkey {}
+    assert parse_hotkey(" Shift + CMD + k ") is .Some(b) && b == Hotkey { code: 40u32, cmd: true, shift: true, opt: false }
+    assert parse_hotkey("ctrl+0") is .Some(c) && c.code == 29u32 && c.ctrl
+    assert parse_hotkey("f5") is .Some(d) && d.code == 96u32
+}
+
+test "hotkeys that would steal plain typing are refused" {
+    for bad in ["", "k", "shift+k", "space", "cmd", "cmd+", "cmd+k+j", "cmd+f13", "cmd+banana"] {
+        assert parse_hotkey(bad) is .None
+    }
+}
+
+test "settings are created once and read back" {
+    provide { std.sys.Env.Test, std.sys.MemFs } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        assert load_hotkey_text() == "option+space"
+        std.sys.write_text("/home/tester/.bloodcast/settings.txt", "# hotkey = f1\nHotkey= cmd+k \n")?
+        assert load_hotkey_text() == "cmd+k"
+    }
+}

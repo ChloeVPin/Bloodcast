@@ -1,0 +1,827 @@
+/// Palette state, result ranking, and the pure update function.
+///
+/// Everything here is UI-free: tests drive `update` and `rebuild` directly, and the native view
+/// in `main.blood` only draws `State` and forwards messages to `update`.
+namespace bloodcast
+
+pub const WIN_W: f32 = 760.0
+pub const WIN_H: f32 = 500.0
+pub const HEADER_H: f32 = 60.0
+pub const FOOTER_H: f32 = 52.0
+/// From one row to the next. The last `ROW_GAP` of it stays empty, so that the selected row and the
+/// one under the pointer never touch.
+pub const ROW_H: f32 = 40.0
+pub const ROW_GAP: f32 = 4.0
+pub const CARD_H: f32 = 104.0
+/// The list column's width when a preview pane sits beside it.
+pub const NARROW_W: f32 = 304.0
+pub const FIRST_SECTION_H: f32 = 26.0
+pub const SECTION_H: f32 = 34.0
+/// The list's height: it runs on beneath the footer glass, down to the panel's edge.
+pub const LIST_H: f32 = WIN_H - HEADER_H
+/// Rows kept laid out beyond each edge of the list, so a fast scroll never shows a gap.
+pub const OVERSCAN: f32 = 380.0
+pub const HOTKEY_ID: u32 = 1u32
+
+@derive(Copy, Eq, Show)
+pub enum Mode {
+    All
+    Apps
+    Clipboard
+    Snippets
+    Commands
+}
+
+/// Whether the mode shows the selected item's full text beside the list.
+pub fn Mode.has_preview(m: Mode) -> bool { m is .Clipboard | .Snippets }
+
+pub fn Mode.symbol(m: Mode) -> str {
+    match m {
+        .All => "search"
+        .Apps => "app-grid"
+        .Clipboard => "clipboard"
+        .Snippets => "file-text"
+        .Commands => "terminal"
+    }
+}
+
+/// What the empty search field says.
+pub fn Mode.hint(m: Mode) -> str {
+    match m {
+        .All => "Search, calculate, or convert…"
+        .Apps => "Search applications…"
+        .Clipboard => "Search clipboard history…"
+        .Snippets => "Search snippets…"
+        .Commands => "Search commands and settings…"
+    }
+}
+
+pub const MODE_COUNT: u64 = 5
+
+pub fn mode_at(i: u64) -> Mode {
+    match i {
+        1 => .Apps
+        2 => .Clipboard
+        3 => .Snippets
+        4 => .Commands
+        _ => .All
+    }
+}
+
+pub fn Mode.label(m: Mode) -> str {
+    match m {
+        .All => "All"
+        .Apps => "Apps"
+        .Clipboard => "Clipboard"
+        .Snippets => "Snippets"
+        .Commands => "Commands"
+    }
+}
+
+pub fn Mode.next(m: Mode) -> Mode {
+    match m {
+        .All => .Apps
+        .Apps => .Clipboard
+        .Clipboard => .Snippets
+        .Snippets => .Commands
+        .Commands => .All
+    }
+}
+
+pub fn Mode.prev(m: Mode) -> Mode {
+    match m {
+        .All => .Commands
+        .Apps => .All
+        .Clipboard => .Apps
+        .Snippets => .Clipboard
+        .Commands => .Snippets
+    }
+}
+
+@derive(Copy, Eq, Show)
+pub enum Kind {
+    App
+    Calculator
+    Clipboard
+    Snippet
+    Command
+    System
+    Setting
+    Fallback
+}
+
+/// What activation does; the main loop executes it and reports back through `status`.
+@derive(Eq)
+pub enum Action {
+    None
+    Launch(str)
+    Copy(str)
+    /// Put text on the clipboard, then press Cmd+V in the app the palette was opened over.
+    Paste(str)
+    /// Have macOS ask the user to allow pasting.
+    AllowPaste
+    RunShell(str)
+    OpenUrl(str)
+    /// Show a file in Finder.
+    Reveal(str)
+    /// Ask a running app, given by its bundle path, to quit.
+    QuitApp(str)
+    LockScreen
+    Reload
+}
+
+/// What choosing a menu row does.
+@derive(Eq)
+pub enum MenuAct {
+    Close
+    Run(Action)
+    ToggleFavorite
+    Forget
+    Switch(Mode)
+    DeleteClip(u64)
+    AskClear
+    ClearClips
+    Quit
+}
+
+pub struct MenuItem {
+    pub label: str
+    pub symbol: str
+    pub act: MenuAct
+    /// Its shortcut, shown at the right.
+    pub hint: str = ""
+    pub danger: bool = false
+}
+
+/// The one popover: item actions, a confirmation, or the palette's own menu on the left.
+pub struct Menu {
+    pub open: bool = false
+    pub left: bool = false
+    pub title: str = ""
+    pub items: Vec<MenuItem> = []
+    pub sel: u64 = 0
+}
+
+pub struct ResultItem {
+    pub kind: Kind
+    pub title: str
+    pub subtitle: str
+    /// The bundle path of an app, or the symbol for an icon tile.
+    pub payload: str
+    pub action: Action
+    pub score: i64
+    pub order: u64
+    /// Identity for habits and favorites; empty for items that have neither.
+    pub key: str = ""
+    pub section: str = ""
+    pub confirm: bool = false
+    pub running: bool = false
+    pub tint: Tint = .Gray
+    /// For clips and snippets, the index in the list they came from.
+    pub source: u64 = 0
+}
+
+pub struct State {
+    pub query: str = ""
+    pub mode: Mode = .All
+    pub sel: u64 = 0
+    /// How far the list is scrolled, in points.
+    pub scroll: f32 = 0.0
+    /// `scroll` was set here and the scene has yet to follow.
+    pub scroll_push: bool = false
+    pub apps: Vec<AppEntry> = []
+    pub commands: Vec<CommandEntry> = []
+    pub snippets: Vec<SnippetEntry> = []
+    pub system: Vec<SystemEntry> = []
+    pub clipboard: Vec<Clip> = []
+    pub results: Vec<ResultItem> = []
+    /// Icons ready to draw, and the display scale they were drawn for.
+    pub art: Vec<Art> = []
+    pub art_scale: f32 = 0.0
+    pub status: str = ""
+    /// `status` reports a problem.
+    pub status_bad: bool = false
+    pub action: Action = .None
+    pub settings: Vec<SystemEntry> = []
+    pub habits: Vec<Habit> = []
+    pub favorites: Vec<str> = []
+    pub habits_dirty: bool = false
+    /// Bundle file names of running apps.
+    pub running: Vec<str> = []
+    /// Wall clock in seconds, kept current by the main loop.
+    pub now: i64 = 0
+    pub scanned_at: i64 = 0
+    /// The clipboard change last looked at.
+    pub clip_stamp: i64 = 0
+    pub card: Option<Card> = Option.None
+    pub menu: Menu = Menu {}
+    /// The app the palette was opened over, where pasting goes.
+    pub front_app: str = ""
+    /// Whether macOS lets Bloodcast press Cmd+V.
+    pub can_paste: bool = false
+    pub want_paste: bool = false
+    /// Where the settings file is.
+    pub settings_path: str = ""
+    pub hotkey: str = ""
+    pub toggle: bool = false
+    pub want_hide: bool = false
+    pub want_quit: bool = false
+    pub need_reload: bool = false
+    pub dirty: bool = true
+    /// Native glass views sit behind the footer controls, so `draw` must not paint its own.
+    pub native_glass: bool = false
+}
+
+@derive(Eq)
+pub enum Msg {
+    SetQuery(str)
+    Move(i64)
+    Activate(u64)
+    ActivateSelected
+    /// Copy the selected clip or snippet without pasting it.
+    CopySelected
+    OpenActions
+    OpenMain
+    CloseMenu
+    /// Choose the menu row at an index.
+    Pick(u64)
+    ToggleFavorite
+    SetMode(Mode)
+    CycleMode(bool)
+    Toggle
+    Hide
+    Quit
+    Reload
+    ClipboardCaptured { text: str, from: str }
+}
+
+/// Load every file-backed source into `s` and rebuild the result list.
+pub fn load_all(mut s: State) needs { std.sys.Fs, std.sys.Env } {
+    s.apps = scan_apps()
+    s.commands = load_commands()
+    s.snippets = load_snippets()
+    s.system = builtin_system()
+    s.settings = settings_panes()
+    s.habits = load_habits()
+    s.favorites = load_favorites()
+    s.hotkey = load_hotkey_text()
+    s.settings_path = std.path.join(config_dir(), "settings.txt")
+    rebuild(mut s)
+}
+
+/// Reload commands, snippets and settings from disk, keeping apps and clipboard history.
+pub fn reload_files(mut s: State) needs { std.sys.Fs, std.sys.Env } {
+    s.commands = load_commands()
+    s.snippets = load_snippets()
+    s.hotkey = load_hotkey_text()
+    rebuild(mut s)
+}
+
+/// Whether an app bundle path is among the running apps, matched by its file name.
+pub fn is_running(running: Vec<str>, path: str) -> bool {
+    for name in running {
+        if path.ends_with(name) && path.len() > name.len() && path.byte(path.len() - name.len() - 1u64) == 47u8 { return true }
+    }
+    false
+}
+
+/// Add `item` when it matches: every item for an empty query, else those that score. Habits lift a
+/// match by a little.
+priv fn offer(mut out: Vec<ResultItem>, s: State, q: str, sc: i64, bias: i64, move item: ResultItem) {
+    if q.len() > 0u64 && sc <= 0 { return }
+    let lift = if q.len() > 0u64 && item.key.len() > 0u64 { habit_points(heat_of(s.habits, item.key, s.now)) } else { 0 }
+    item.score = if q.len() == 0u64 { 0 } else { sc + bias + lift }
+    item.order = out.len()
+    out.push(move item)
+}
+
+priv fn add_apps(mut out: Vec<ResultItem>, s: State, q: str) {
+    for app in s.apps {
+        offer(mut out, s, q, score(q, app.name), 0, ResultItem {
+            kind: .App, title: app.name.clone(), subtitle: "Application", payload: app.path.clone(), action: .Launch(app.path.clone())
+            score: 0, order: 0, key: "app:${app.path}", section: "Applications", running: is_running(s.running, app.path)
+        })
+    }
+}
+
+priv fn add_commands(mut out: Vec<ResultItem>, s: State, q: str) {
+    for c in s.commands {
+        if c.value.contains(QUERY_MARK) { continue }
+        let label = if c.kind == "url" { "Quicklink" } else if c.kind == "shell" { "Command" } else { "Application" }
+        let act = if c.kind == "url" {
+            Action.OpenUrl(c.value.clone())
+        } else if c.kind == "shell" {
+            Action.RunShell(c.value.clone())
+        } else {
+            Action.Launch(c.value.clone())
+        }
+        offer(mut out, s, q, best_score(q, c.name, c.value), -10, ResultItem {
+            kind: .Command, title: c.name.clone(), subtitle: label, payload: if c.kind == "url" { "link" } else { "terminal" }, action: act
+            score: 0, order: 0, tint: if c.kind == "url" { .Blue } else { .Purple }, key: "cmd:${c.name}", section: "Commands"
+        })
+    }
+    for c in builtin_commands() {
+        offer(mut out, s, q, best_score(q, c.name, "Bloodcast"), -10, ResultItem {
+            kind: .Command, title: c.name.clone(), subtitle: "Command", payload: "refresh", action: .Reload
+            score: 0, order: 0, tint: .Purple, section: "Commands"
+        })
+    }
+}
+
+/// What Enter does with text: paste it where macOS allows that, else copy it.
+priv fn put_text(s: State, text: str) -> Action {
+    if s.can_paste { .Paste(text.clone()) } else { .Copy(text.clone()) }
+}
+
+priv fn add_snippets(mut out: Vec<ResultItem>, s: State, q: str) {
+    for i in 0..s.snippets.len() {
+        let sn = s.snippets[i]
+        offer(mut out, s, q, best_score(q, sn.name, sn.preview), -20, ResultItem {
+            kind: .Snippet, title: sn.name.clone(), subtitle: "Snippet", payload: "file-text", action: put_text(s, sn.body)
+            score: 0, order: 0, tint: .Green, source: i, key: "snip:${sn.name}", section: "Snippets"
+        })
+    }
+}
+
+priv fn add_system(mut out: Vec<ResultItem>, s: State, q: str) {
+    for en in s.system {
+        let act = if en.command == LOCK_COMMAND { Action.LockScreen } else { Action.RunShell(en.command.clone()) }
+        offer(mut out, s, q, score(q, en.name), -30, ResultItem {
+            kind: .System, title: en.name.clone(), subtitle: "System Action", payload: en.symbol.clone(), action: act
+            score: 0, order: 0, tint: en.tint, key: "sys:${en.name}", section: "System Actions", confirm: en.confirm
+        })
+    }
+}
+
+priv fn add_settings(mut out: Vec<ResultItem>, s: State, q: str) {
+    for en in s.settings {
+        offer(mut out, s, q, score(q, en.name), -25, ResultItem {
+            kind: .Setting, title: en.name.clone(), subtitle: "System Setting", payload: en.symbol.clone(), action: .OpenUrl(en.command.clone())
+            score: 0, order: 0, tint: en.tint, key: "set:${en.name}", section: "System Settings"
+        })
+    }
+}
+
+priv fn add_clipboard(mut out: Vec<ResultItem>, s: State, q: str) {
+    for i in 0..s.clipboard.len() {
+        let text = s.clipboard[i].text
+        let link = is_link(text)
+        offer(mut out, s, q, score(q, text), 0, ResultItem {
+            kind: .Clipboard, title: preview_of(text), subtitle: if link { "Link" } else { "Text" }, payload: if link { "link" } else { "align-left" }
+            action: put_text(s, text), score: 0, order: 0, section: "Clipboard History", tint: if link { .Blue } else { .Orange }, source: i
+        })
+    }
+}
+
+/// Quicklinks with a `{query}` mark take whatever was typed; without any, offer a web search.
+priv fn add_fallbacks(mut out: Vec<ResultItem>, s: State, q: str) {
+    let section = "Use “$q” with…"
+    let encoded = url_encode(q)
+    let any = false
+    for c in s.commands {
+        if c.kind != "url" || !c.value.contains(QUERY_MARK) { continue }
+        any = true
+        out.push(ResultItem {
+            kind: .Fallback, title: c.name.clone(), subtitle: "Quicklink", payload: "search", action: .OpenUrl(c.value.replace(QUERY_MARK, encoded)), tint: .Blue
+            score: 0, order: out.len(), section: section.clone()
+        })
+    }
+    if !any {
+        out.push(ResultItem {
+            kind: .Fallback, title: "Search Google", subtitle: "Web Search", payload: "globe", action: .OpenUrl("https://www.google.com/search?q=$encoded"), tint: .Blue
+            score: 0, order: out.len(), section
+        })
+    }
+}
+
+/// For the empty list: favorites first in the user's order, then up to five suggestions, then
+/// everything else in its own section. No item appears twice.
+priv fn lead_with_habits(mut out: Vec<ResultItem>, s: State) {
+    for i in 0..out.len() {
+        for f in 0..s.favorites.len() {
+            if s.favorites[f] == out[i].key && out[i].key.len() > 0u64 {
+                out[i].section = "Favorites"
+                out[i].score = 1000000 - f.to_i64()
+            }
+        }
+    }
+    let picked: u64 = 0
+    while picked < MAX_SUGGESTIONS {
+        let best: f64 = 0.3
+        let at: Option<u64> = .None
+        for i in 0..out.len() {
+            if out[i].score > 0 || out[i].key.len() == 0u64 { continue }
+            let heat = heat_of(s.habits, out[i].key, s.now)
+            if heat > best {
+                best = heat
+                at = .Some(i)
+            }
+        }
+        let .Some(ix) = at else { break }
+        out[ix].section = "Suggestions"
+        out[ix].score = 1000 - picked.to_i64()
+        picked += 1u64
+    }
+}
+
+priv fn comes_before(a: ResultItem, b: ResultItem) -> bool {
+    if a.score != b.score { return a.score > b.score }
+    a.order < b.order
+}
+
+/// Stable insertion sort by descending score, then ascending source order.
+pub fn sort_results(mut out: Vec<ResultItem>) {
+    let i: u64 = 1
+    while i < out.len() {
+        let j = i
+        while j > 0u64 && comes_before(out[j], out[j - 1u64]) {
+            out.swap(j, j - 1u64)
+            j -= 1
+        }
+        i += 1
+    }
+}
+
+/// Whether result `i` opens a new section, and so has a header above it.
+pub fn starts_section(s: State, i: u64) -> bool {
+    i == 0u64 || s.results[i].section != s.results[i - 1u64].section
+}
+
+pub fn section_height(s: State, i: u64) -> f32 {
+    if !starts_section(s, i) { 0.0 } else if i == 0u64 { FIRST_SECTION_H } else { SECTION_H }
+}
+
+pub fn item_height(s: State, i: u64) -> f32 {
+    if s.results[i].kind is .Calculator { CARD_H } else { ROW_H }
+}
+
+/// The list's `y` where result `index` starts, its section header included.
+pub fn item_top(s: State, index: u64) -> f32 {
+    let y: f32 = 0.0
+    for i in 0..index { y += section_height(s, i) + item_height(s, i) }
+    y
+}
+
+/// Report a result in the footer.
+pub fn say(mut s: State, text: str) {
+    s.status = text.clone()
+    s.status_bad = false
+}
+
+/// Report a problem in the footer.
+pub fn complain(mut s: State, text: str) {
+    s.status = text.clone()
+    s.status_bad = true
+}
+
+/// The results `first..end` near enough to the viewport to be drawn.
+pub fn drawn_rows(s: State) -> (u64, u64) {
+    let first = s.results.len()
+    let end = first
+    let y: f32 = 0.0
+    for i in 0..s.results.len() {
+        let top = y
+        y += section_height(s, i) + item_height(s, i)
+        if y >= s.scroll - OVERSCAN && first == s.results.len() { first = i }
+        if top > s.scroll + LIST_H + OVERSCAN {
+            end = i
+            break
+        }
+    }
+    (first, end)
+}
+
+/// Keep the selection inside the results and the scroll inside the list.
+pub fn normalize(mut s: State) {
+    let n = s.results.len()
+    if s.sel >= n { s.sel = if n == 0u64 { 0u64 } else { n - 1u64 } }
+    let most = item_top(s, n) + FOOTER_H - LIST_H
+    if s.scroll > most { scroll_to(mut s, if most > 0.0 { most } else { 0.0 }) }
+}
+
+pub fn scroll_to(mut s: State, y: f32) {
+    s.scroll = y
+    s.scroll_push = true
+}
+
+/// Scroll just enough to show the selected row, with its header, clear of the footer.
+pub fn reveal_selection(mut s: State) {
+    if s.results.len() == 0u64 { return }
+    let top = item_top(s, s.sel)
+    let bottom = top + section_height(s, s.sel) + item_height(s, s.sel)
+    let room = LIST_H - FOOTER_H
+    if top < s.scroll {
+        scroll_to(mut s, top)
+    } else if bottom > s.scroll + room {
+        scroll_to(mut s, bottom - room)
+    }
+}
+
+/// Recompute `results` from the current query, mode, and data sources.
+pub fn rebuild(mut s: State) {
+    let out: Vec<ResultItem> = []
+    let q = s.query.trim()
+    let empty = q.len() == 0u64
+    s.card = .None
+    match s.mode {
+        .All => {
+            add_apps(mut out, s, q)
+            add_commands(mut out, s, q)
+            add_snippets(mut out, s, q)
+            add_settings(mut out, s, q)
+            add_system(mut out, s, q)
+            if empty {
+                lead_with_habits(mut out, s)
+            } else {
+                for r in mut out { r.section = "Results" }
+                if answer(q) is .Some(c) {
+                    out.push(ResultItem { kind: .Calculator, title: c.right.clone(), subtitle: "Calculator", payload: "", action: .Copy(c.right.clone()), score: 2000, order: 0, section: "Calculator" })
+                    s.card = .Some(c)
+                }
+            }
+        }
+        .Apps => add_apps(mut out, s, q),
+        .Clipboard => add_clipboard(mut out, s, q),
+        .Snippets => add_snippets(mut out, s, q),
+        .Commands => {
+            add_commands(mut out, s, q)
+            add_settings(mut out, s, q)
+            add_system(mut out, s, q)
+            if !empty { for r in mut out { r.section = "Results" } }
+        }
+    }
+    sort_results(mut out)
+    if s.mode is .All && !empty { add_fallbacks(mut out, s, q) }
+    s.results = out
+    normalize(mut s)
+}
+
+/// Rebuild for a new query or mode, starting again from the top.
+priv fn restart(mut s: State) {
+    s.sel = 0
+    s.status = ""
+    rebuild(mut s)
+    scroll_to(mut s, 0.0)
+}
+
+priv fn close_menu(mut s: State) {
+    s.menu = Menu {}
+}
+
+priv fn open_confirm(mut s: State, title: str, act: Action) {
+    s.menu = Menu {
+        open: true
+        title: if title == "Empty Trash" { "Empty the Trash for good?" } else { "$title now?" }
+        items: [
+            MenuItem { label: "Cancel", symbol: "close", act: .Close }
+            MenuItem { label: title.clone(), symbol: "alert", act: .Run(act.clone()), danger: true }
+        ]
+    }
+}
+
+/// Open the actions for the selected result, its main action first.
+pub fn open_actions(mut s: State) {
+    let .Some(item) = s.results.get_cloned(s.sel) else { return }
+    let items: Vec<MenuItem> = [MenuItem { label: primary_label(s, item), symbol: primary_symbol(item), act: .Run(item.action.clone()), hint: "↩" }]
+    if item.action is .Paste(text) { items.push(MenuItem { label: "Copy to Clipboard", symbol: "copy", act: .Run(.Copy(text.clone())), hint: "⌘↩" }) }
+    if (item.kind is .Clipboard | .Snippet) && !s.can_paste { items.push(MenuItem { label: "Turn On Pasting…", symbol: "accessibility", act: .Run(.AllowPaste) }) }
+    if item.kind is .Clipboard {
+        if is_link(s.clipboard[item.source].text) { items.push(MenuItem { label: "Open Link", symbol: "browser", act: .Run(.OpenUrl(s.clipboard[item.source].text.trim())) }) }
+        items.push(MenuItem { label: "Delete from History", symbol: "trash", act: .DeleteClip(item.source) })
+        items.push(MenuItem { label: "Clear History…", symbol: "trash", act: .AskClear, danger: true })
+    }
+    if item.kind is .App {
+        items.push(MenuItem { label: "Show in Finder", symbol: "folder", act: .Run(.Reveal(item.payload.clone())) })
+        items.push(MenuItem { label: "Copy Path", symbol: "copy", act: .Run(.Copy(item.payload.clone())) })
+    }
+    if item.action is .OpenUrl(url) {
+        if !(item.kind is .Setting) { items.push(MenuItem { label: "Copy Link", symbol: "copy", act: .Run(.Copy(url.clone())) }) }
+    }
+    if item.key.len() > 0u64 {
+        let pinned = s.favorites.contains(item.key)
+        items.push(MenuItem { label: if pinned { "Remove from Favorites" } else { "Add to Favorites" }, symbol: if pinned { "star-off" } else { "star" }, act: .ToggleFavorite, hint: "⌘F" })
+        if heat_of(s.habits, item.key, s.now) > 0.0 { items.push(MenuItem { label: "Reset Ranking", symbol: "undo", act: .Forget }) }
+    }
+    if item.running { items.push(MenuItem { label: "Quit ${item.title}", symbol: "close", act: .Run(.QuitApp(item.payload.clone())), danger: true }) }
+    s.menu = Menu { open: true, title: item.title.clone(), items }
+}
+
+/// Open the palette's own menu: modes, reload and quit.
+pub fn open_main_menu(mut s: State) {
+    let items: Vec<MenuItem> = []
+    let sel: u64 = 0
+    for i in 0..MODE_COUNT {
+        let m = mode_at(i)
+        if m == s.mode { sel = i }
+        items.push(MenuItem { label: m.label(), symbol: m.symbol(), act: .Switch(m) })
+    }
+    if !s.can_paste { items.push(MenuItem { label: "Turn On Pasting…", symbol: "accessibility", act: .Run(.AllowPaste) }) }
+    items.push(MenuItem { label: "Edit Settings", symbol: "sliders", act: .Run(.OpenUrl(s.settings_path.clone())) })
+    items.push(MenuItem { label: "Reload", symbol: "refresh", act: .Run(.Reload), hint: "⌘R" })
+    items.push(MenuItem { label: "Quit Bloodcast", symbol: "power", act: .Quit, hint: "⌘Q" })
+    s.menu = Menu { open: true, left: true, title: "Bloodcast", items, sel }
+}
+
+pub fn primary_symbol(item: ResultItem) -> str {
+    match item.action {
+        .Copy(_) => "copy"
+        .Paste(_) => "paste"
+        .RunShell(_) | .Reload | .LockScreen => "play"
+        _ => "external-link"
+    }
+}
+
+/// What Enter does, in words.
+pub fn primary_label(s: State, item: ResultItem) -> str {
+    if item.action is .Paste(_) { return if s.front_app.len() > 0u64 { "Paste to ${s.front_app}" } else { "Paste" } }
+    match item.kind {
+        .App => "Open Application"
+        .Calculator => "Copy Answer"
+        .Clipboard | .Snippet => "Copy to Clipboard"
+        .Setting => "Open Settings"
+        .System => item.title.clone()
+        .Fallback => "Search"
+        .Command => match item.action {
+            .OpenUrl(_) => "Open Link"
+            .Launch(_) => "Open Application"
+            .Reload => "Reload"
+            _ => "Run Command"
+        }
+    }
+}
+
+priv fn toggle_favorite(mut s: State) {
+    let .Some(item) = s.results.get_cloned(s.sel) else { return }
+    if item.key.len() == 0u64 { return }
+    if s.favorites.contains(item.key) {
+        s.favorites.retain(|k| k != item.key)
+        say(mut s, "Removed from Favorites")
+    } else {
+        s.favorites.push(item.key.clone())
+        say(mut s, "Added to Favorites")
+    }
+    s.habits_dirty = true
+    rebuild(mut s)
+    follow(mut s, item.key)
+}
+
+/// Put the selection back on `key` after the list was rebuilt.
+priv fn follow(mut s: State, key: str) {
+    for i in 0..s.results.len() {
+        if s.results[i].key == key { s.sel = i }
+    }
+    reveal_selection(mut s)
+}
+
+/// Select and run the result at `index`, or ask first when it needs confirming.
+pub fn activate_at(mut s: State, index: u64) {
+    let .Some(item) = s.results.get_cloned(index) else { return }
+    s.sel = index
+    reveal_selection(mut s)
+    if item.confirm {
+        open_confirm(mut s, item.title, item.action)
+        return
+    }
+    run_item(mut s, item.key, item.action)
+}
+
+priv fn run_item(mut s: State, key: str, act: Action) {
+    if key.len() > 0u64 {
+        note_use(mut s.habits, key, s.now)
+        s.habits_dirty = true
+    }
+    s.action = act.clone()
+}
+
+priv fn pick(mut s: State, index: u64) {
+    let .Some(choice) = s.menu.items.get_cloned(index) else { return }
+    let item = s.results.get_cloned(s.sel)
+    let own = s.menu.left
+    close_menu(mut s)
+    match choice.act {
+        .Close => {}
+        .Quit => s.want_quit = true,
+        .Switch(m) => {
+            s.mode = m
+            restart(mut s)
+        }
+        .ToggleFavorite => toggle_favorite(mut s),
+        .DeleteClip(i) => {
+            let text = if s.clipboard.get_view(i) is .Some(c) { c.text.clone() } else { "" }
+            s.clipboard.retain(|c| c.text != text)
+            rebuild(mut s)
+            say(mut s, "Deleted")
+        }
+        .AskClear => s.menu = Menu {
+            open: true
+            title: "Clear all clipboard history?"
+            items: [
+                MenuItem { label: "Cancel", symbol: "close", act: .Close }
+                MenuItem { label: "Clear History", symbol: "alert", act: .ClearClips, danger: true }
+            ]
+        }
+        .ClearClips => {
+            s.clipboard.clear()
+            restart(mut s)
+        }
+        .Forget => if item is .Some(it) {
+            s.habits.retain(|h| h.key != it.key)
+            s.habits_dirty = true
+            rebuild(mut s)
+            follow(mut s, it.key)
+            say(mut s, "Ranking reset")
+        }
+        .Run(act) => {
+            if own {
+                s.action = act
+            } else if item is .Some(it) {
+                // The menu's first row on something that needs confirming still has to ask.
+                if it.confirm && !choice.danger {
+                    open_confirm(mut s, it.title, it.action)
+                } else {
+                    run_item(mut s, if act == it.action { it.key.clone() } else { "" }, act)
+                }
+            }
+        }
+    }
+}
+
+priv fn step(sel: u64, n: u64, delta: i64) -> u64 {
+    if delta < 0 { if sel == 0u64 { n - 1u64 } else { sel - 1u64 } } else if sel + 1u64 >= n { 0u64 } else { sel + 1u64 }
+}
+
+/// Apply one message to the palette state. This is pure: side effects are recorded in
+/// `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload` and
+/// `state.habits_dirty`.
+pub fn update(mut s: State, move msg: Msg) {
+    let menu = s.menu.open
+    match move msg {
+        .SetQuery(text) => {
+            close_menu(mut s)
+            s.query = text
+            restart(mut s)
+        }
+        .Move(delta) => {
+            if menu {
+                s.menu.sel = step(s.menu.sel, s.menu.items.len(), delta)
+                return
+            }
+            if s.results.len() == 0u64 { return }
+            s.sel = step(s.sel, s.results.len(), delta)
+            s.status = ""
+            reveal_selection(mut s)
+        }
+        // A click outside an open menu only closes it.
+        .Activate(i) => if menu { close_menu(mut s) } else { activate_at(mut s, i) },
+        .ActivateSelected => {
+            let at = s.menu.sel
+            if menu { pick(mut s, at) } else { activate_at(mut s, s.sel) }
+        }
+        .CopySelected => {
+            close_menu(mut s)
+            if s.results.get_cloned(s.sel) is .Some(item) {
+                match item.action {
+                    .Paste(text) | .Copy(text) => run_item(mut s, item.key, .Copy(text.clone()))
+                    _ => {}
+                }
+            }
+        }
+        .OpenActions => if menu { close_menu(mut s) } else { open_actions(mut s) },
+        .OpenMain => if menu { close_menu(mut s) } else { open_main_menu(mut s) },
+        .Pick(i) => pick(mut s, i),
+        .CloseMenu => close_menu(mut s),
+        .ToggleFavorite => {
+            close_menu(mut s)
+            toggle_favorite(mut s)
+        }
+        .SetMode(m) => {
+            close_menu(mut s)
+            s.mode = m
+            restart(mut s)
+        }
+        .CycleMode(back) => {
+            close_menu(mut s)
+            s.mode = if back { Mode.prev(s.mode) } else { Mode.next(s.mode) }
+            restart(mut s)
+        }
+        .Toggle => s.toggle = true,
+        .Hide => if menu { close_menu(mut s) } else { s.want_hide = true },
+        .Quit => s.want_quit = true,
+        .Reload => s.need_reload = true,
+        .ClipboardCaptured { text, from } => {
+            let at = s.now
+            clipboard_push(mut s.clipboard, Clip { text, at, from })
+            if s.mode is .Clipboard { rebuild(mut s) }
+        }
+    }
+}
+
+/// Clear the transient session state when the palette hides so the next summon starts fresh.
+pub fn reset_after_hide(mut s: State) {
+    s.query = ""
+    s.mode = .All
+    s.action = .None
+    s.toggle = false
+    close_menu(mut s)
+    restart(mut s)
+}

@@ -1,0 +1,53 @@
+namespace bloodcast
+
+test "exact match beats prefix and is case-insensitive" {
+    let exact = score("safari", "Safari")
+    let prefix = score("saf", "Safari")
+    assert exact == 1000
+    assert prefix > 0 && prefix < exact
+    assert score("SAFARI", "safari") == 1000
+}
+
+test "match tiers are strictly ordered" {
+    let exact = score("code", "Code")
+    let prefix = score("code", "Code Editor")
+    let word = score("code", "Visual Studio Code")
+    let sub = score("ode", "Code Editor")
+    let seq = score("sfr", "Safari")
+    assert exact > prefix
+    assert prefix > word
+    assert word > sub
+    assert sub > 0
+    assert seq > 0 && seq < sub
+}
+
+test "word-start matches after separators and camelCase" {
+    assert score("code", "Visual Studio Code") > 600
+    assert score("st", "Visual Studio Code") > 500
+    assert score("tb", "TextBook") > 500
+    assert score("zzz", "Safari") == -1
+}
+
+test "subsequence matches scattered letters and rejects missing ones" {
+    assert score("gch", "Google Chrome") > 0
+    assert score("sfr", "Safari") > 0
+    assert score("fsr", "Safari") == -1
+    assert score("", "Safari") == 0
+    assert score("a", "") == -1
+}
+
+test "subtitle matches are penalized below title matches" {
+    let title_hit = best_score("calc", "Calculator", "Tools")
+    let sub_hit = best_score("calc", "Tools", "Calculator")
+    assert title_hit > sub_hit
+    assert sub_hit > 0
+    assert best_score("", "Anything", "Else") == 0
+}
+
+test "ascii case helpers" {
+    assert ascii_lower(65u8) == 97u8
+    assert ascii_lower(122u8) == 122u8
+    assert ascii_lower(45u8) == 45u8
+    assert eq_ci("Safari", "safari")
+    assert !eq_ci("Safari", "safar")
+}

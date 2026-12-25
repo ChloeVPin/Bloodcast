@@ -1,0 +1,29 @@
+<img src="assets/icon.png" alt="Bloodcast" width="80">
+
+# Bloodcast
+
+A small macOS launcher written in [Blood](https://github.com/anomalyco/blood), with native Liquid Glass. It opens apps, does quick math, keeps your clipboard history and runs your own commands, with no account and no telemetry.
+
+## Install
+
+There is no signed download yet, so build it. You need macOS 26 or later, Apple's command line tools and Blood 0.0.23.
+
+```sh
+./scripts/make-app.sh
+cp -R dist/Bloodcast.app /Applications/
+open /Applications/Bloodcast.app
+```
+
+## Usage
+
+Press **Option+Space**, type a few letters, press **Enter**. **Cmd+K** shows what else you can do with a result.
+
+<img src="docs/screenshot.png" alt="Bloodcast showing favorites, suggestions and the action menu" width="480">
+
+## Documentation
+
+[Guide](docs/guide.md) · [Architecture](docs/architecture.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+
+## License
+
+[MIT](LICENSE). Icons, and the bolt in the logo, by [IconMCP](https://iconmcp.com), also [MIT](THIRD_PARTY.md). Inspired by [Tinycast](https://github.com/abue-ammar/tinycast), with [no shared code or assets](docs/tinycast-study.md).

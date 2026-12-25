@@ -1,0 +1,27 @@
+namespace bloodcast
+
+test "heat halves every two weeks" {
+    let habits: Vec<Habit> = []
+    note_use(mut habits, "app:a", 0)
+    note_use(mut habits, "app:a", 0)
+    assert heat_of(habits, "app:a", 0) == 2.0
+    assert heat_of(habits, "app:a", 1209600) == 1.0
+    assert heat_of(habits, "app:b", 0) == 0.0
+    assert habits.len() == 1u64
+}
+
+test "habits survive a save and skip damaged lines" {
+    provide { std.sys.Env.Test, std.sys.MemFs } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        let habits: Vec<Habit> = []
+        note_use(mut habits, "app:/Applications/My App.app", 1700000000)
+        std.sys.Fs.make_dir_all("/home/tester/.bloodcast")?
+        assert save_habits(habits, ["app:x", "sys:Sleep"])
+        let back = load_habits()
+        assert back.len() == 1u64 && back[0u64].key == "app:/Applications/My App.app"
+        assert back[0u64].at == 1700000000 && back[0u64].heat == 1.0
+        let favs = load_favorites()
+        assert favs.len() == 2u64 && favs[1u64] == "sys:Sleep"
+    }
+    assert parse_habits("junk\na\tx\t5\n\t1\t5\nok\t1.5\t9\n").len() == 1u64
+}

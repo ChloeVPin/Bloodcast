@@ -1,0 +1,123 @@
+/// Pure fuzzy/substring matching and scoring for Bloodcast.
+///
+/// Scores are integers: higher is better, `-1` means "no match". Empty query matches
+/// everything with score `0`. The tiers are ordered so an exact title always outranks a
+/// prefix, a prefix outranks a word-start match, a word-start match outranks an interior
+/// substring, and every substring outranks a scattered subsequence.
+namespace bloodcast
+
+/// ASCII-lowercase of `b`; other bytes pass through unchanged.
+pub fn ascii_lower(b: u8) -> u8 {
+    if b >= 65u8 && b <= 90u8 { b + 32u8 } else { b }
+}
+
+/// Case-insensitive (ASCII) equality of `a` and `b`.
+pub fn eq_ci(a: str, b: str) -> bool {
+    if a.len() != b.len() { return false }
+    for i in 0..a.len() {
+        if ascii_lower(a.byte(i)) != ascii_lower(b.byte(i)) { return false }
+    }
+    true
+}
+
+/// First byte offset `>= from` where `needle` occurs in `hay`, ignoring ASCII case.
+pub fn find_ci(needle: str, hay: str, from: u64) -> Option<u64> {
+    let m = needle.len()
+    let n = hay.len()
+    if m == 0u64 {
+        if from <= n { return .Some(from) } else { return .None }
+    }
+    if from > n || m > n - from { return .None }
+    let last = n - m
+    let i = from
+    while i <= last {
+        let j: u64 = 0
+        while j < m {
+            if ascii_lower(hay.byte(i + j)) != ascii_lower(needle.byte(j)) { break }
+            j += 1
+        }
+        if j == m { return .Some(i) }
+        i += 1
+    }
+    .None
+}
+
+/// Whether `pos` starts a new word in `text`: the beginning, after a separator, or at a
+/// lower-to-upper camelCase step.
+pub fn is_boundary(text: str, pos: u64) -> bool {
+    if pos == 0u64 { return true }
+    if pos >= text.len() { return false }
+    let prev = text.byte(pos - 1)
+    if prev == 32u8 || prev == 45u8 || prev == 95u8 || prev == 46u8 || prev == 47u8 || prev == 58u8 || prev == 40u8 {
+        return true
+    }
+    let cur = text.byte(pos)
+    prev >= 97u8 && prev <= 122u8 && cur >= 65u8 && cur <= 90u8
+}
+
+/// Score a scattered in-order subsequence match, or `-1` when `q` is not a subsequence.
+fn subseq_score(q: str, text: str) -> i64 {
+    let ql = q.len()
+    let tl = text.len()
+    let qi: u64 = 0
+    let ti: u64 = 0
+    let first: u64 = 0
+    let gaps: u64 = 0
+    let last: i64 = -1
+    let boundaries: u64 = 0
+    while qi < ql && ti < tl {
+        if ascii_lower(q.byte(qi)) == ascii_lower(text.byte(ti)) {
+            if qi == 0u64 { first = ti }
+            if is_boundary(text, ti) { boundaries += 1 }
+            if last >= 0 {
+                let gap = ti - last.to_u64() - 1u64
+                gaps += gap
+            }
+            last = ti.to_i64()
+            qi += 1
+        }
+        ti += 1
+    }
+    if qi < ql { return -1 }
+    let s: i64 = 340
+    let gap_pen = if gaps > 60u64 { 120 } else { (gaps * 2u64).to_i64() }
+    s -= gap_pen
+    s -= if first > 80u64 { 40 } else { (first / 2u64).to_i64() }
+    let bonus = if boundaries > 8u64 { 8 } else { boundaries }
+    s += (bonus * 6u64).to_i64()
+    if s < 40 { 40 } else { s }
+}
+
+/// Score how well `query` matches `text`. `-1` means no match.
+pub fn score(query: str, text: str) -> i64 {
+    let q = query.trim()
+    if q.len() == 0u64 { return 0 }
+    let tl = text.len()
+    if tl == 0u64 { return -1 }
+    let ql = q.len()
+    if ql == tl && eq_ci(q, text) { return 1000 }
+    let hit = find_ci(q, text, 0u64)
+    if hit is .Some(p) {
+        if p == 0u64 {
+            let diff = (tl - ql).to_i64()
+            let pen = if diff > 60 { 60 } else { diff }
+            return 880 - pen
+        }
+        if is_boundary(text, p) {
+            let pen = if p > 40u64 { 40 } else { p.to_i64() }
+            return 740 - pen
+        }
+        let pen = if p > 60u64 { 60 } else { p.to_i64() }
+        return 560 - pen
+    }
+    subseq_score(q, text)
+}
+
+/// Best score over a title and an optional subtitle (subtitle matches are penalized).
+pub fn best_score(query: str, title: str, subtitle: str) -> i64 {
+    let a = score(query, title)
+    if subtitle.len() == 0u64 { return a }
+    let b = score(query, subtitle)
+    let c = if b > 0 { b - 110 } else { b }
+    if a >= c { a } else { c }
+}

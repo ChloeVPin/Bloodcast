@@ -1,0 +1,94 @@
+/// What the user opens and pins: learned ranking and favorites, kept as plain files in
+/// `~/.bloodcast`.
+///
+/// Each use adds 1 to an item's heat, and heat halves every two weeks, so habits show up quickly
+/// and fade when they stop.
+namespace bloodcast
+
+pub const HALF_LIFE_S: f64 = 1209600.0
+pub const MAX_SUGGESTIONS: u64 = 5
+priv const MAX_HABITS: u64 = 400
+
+pub struct Habit {
+    pub key: str
+    pub heat: f64
+    /// When `heat` was last written, in seconds since 1970.
+    pub at: i64
+}
+
+/// The heat left at `now`.
+pub fn Habit.heat_at(h: Habit, now: i64) -> f64 {
+    let age = if now > h.at { (now - h.at).to_f64() } else { 0.0 }
+    h.heat * std.f64.pow(0.5, age / HALF_LIFE_S)
+}
+
+pub fn heat_of(habits: Vec<Habit>, key: str, now: i64) -> f64 {
+    for h in habits {
+        if h.key == key { return h.heat_at(now) }
+    }
+    0.0
+}
+
+/// Record one use of `key`.
+pub fn note_use(mut habits: Vec<Habit>, key: str, now: i64) {
+    let heat = heat_of(habits, key, now) + 1.0
+    habits.retain(|h| h.key != key)
+    habits.push(Habit { key: key.clone(), heat, at: now })
+    if habits.len() > MAX_HABITS { habits.retain(|h| h.heat_at(now) >= 0.05) }
+}
+
+/// Search points for a habit: enough to win among similar matches, never enough to lift a loose
+/// match over an exact name.
+pub fn habit_points(heat: f64) -> i64 {
+    let capped = if heat > 8.0 { 8.0 } else { heat }
+    (capped * 14.0).to_i64()
+}
+
+pub fn parse_habits(text: str) -> Vec<Habit> {
+    let out: Vec<Habit> = []
+    for line in text.lines() {
+        let parts = line.split("\t")
+        if parts.len() != 3u64 { continue }
+        let heat = std.num.parse_f64(parts[1]) ?? 0.0
+        let at = std.num.parse_i64(parts[2]) ?? 0
+        if heat > 0.0 && std.f64.is_finite(heat) && parts[0].len() > 0u64 { out.push(Habit { key: parts[0].clone(), heat, at }) }
+    }
+    out
+}
+
+pub fn format_habits(habits: Vec<Habit>) -> str {
+    let out = ""
+    for h in habits {
+        out.push(h.key)
+        out.push("\t")
+        std.text.push_f64_trimmed(mut out, h.heat, 4u8)
+        out.push("\t")
+        std.text.push_i64(mut out, h.at)
+        out.push("\n")
+    }
+    out
+}
+
+pub fn load_habits() -> Vec<Habit> needs { std.sys.Fs, std.sys.Env } {
+    let text: str = std.sys.Fs.read_text(std.path.join(config_dir(), "habits.tsv")) ?? ""
+    parse_habits(text)
+}
+
+pub fn load_favorites() -> Vec<str> needs { std.sys.Fs, std.sys.Env } {
+    let text: str = std.sys.Fs.read_text(std.path.join(config_dir(), "favorites.txt")) ?? ""
+    let out: Vec<str> = []
+    for line in text.lines() {
+        if line.trim().len() > 0u64 { out.push(line.trim()) }
+    }
+    out
+}
+
+/// Write habits and favorites back. Returns false when either file could not be written.
+pub fn save_habits(habits: Vec<Habit>, favorites: Vec<str>) -> bool needs { std.sys.Fs, std.sys.Env } {
+    let dir = config_dir()
+    if dir.len() == 0u64 { return false }
+    let favs = std.text.join(favorites, "\n")
+    let a = try std.sys.write_text(std.path.join(dir, "habits.tsv"), format_habits(habits))
+    let b = try std.sys.write_text(std.path.join(dir, "favorites.txt"), favs)
+    a is .Ok && b is .Ok
+}

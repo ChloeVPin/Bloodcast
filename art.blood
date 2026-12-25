@@ -1,0 +1,142 @@
+/// Icons drawn at their exact pixel size and kept as uploaded images.
+///
+/// `draw` cannot make images, so `wanted_art` names every icon the next frame shows and the main loop
+/// has them ready first. `draw` leaves a gap for one that is still missing.
+namespace bloodcast
+
+/// Room for icons that scrolled away; Blood holds 256 images at most.
+const MAX_ART: u64 = 200
+/// New icons per turn while the palette is open, so that a fast scroll never waits for the disk, and
+/// before it opens, so that it appears complete.
+const ART_PER_TURN: u64 = 5
+const ART_TO_OPEN: u64 = 28
+
+const ROW_ICON: f32 = 32.0
+const GLYPH_BOX: f32 = 20.0
+
+pub const INK_SOFT: u32 = 0xB8B2B6u32
+pub const INK_BRIGHT: u32 = 0xDAD6D8u32
+pub const INK_FAINT: u32 = 0x8C878Bu32
+pub const INK_BRAND: u32 = 0xFF4D63u32
+pub const INK_RED: u32 = 0xFF6961u32
+
+@derive(Copy, Eq)
+pub enum ArtKind {
+    File
+    Tile
+    Glyph
+}
+
+@derive(Eq)
+pub struct ArtSpec {
+    pub kind: ArtKind
+    /// A path, or a name in `native/icons.inc`.
+    pub name: str
+    pub size: f32
+    /// The drawing's size in points. They are made on a grid of 16, so 16 and 32 are the sharpest.
+    pub pt: f32 = 0.0
+    pub top: u32 = 0u32
+    pub bottom: u32 = 0u32
+}
+
+pub struct Art {
+    pub spec: ArtSpec
+    pub image: ui.ImageId
+}
+
+pub fn glyph(name: str, pt: f32, ink: u32) -> ArtSpec {
+    ArtSpec { kind: .Glyph, name: name.clone(), size: GLYPH_BOX, pt, top: ink }
+}
+
+/// The top and bottom colours of an icon tile.
+pub fn tint_colors(t: Tint) -> (u32, u32) {
+    match t {
+        .Gray => (0x8E8E98u32, 0x5B5B66u32)
+        .Red => (0xFF6B6Bu32, 0xD9203Cu32)
+        .Orange => (0xFFB154u32, 0xF07A13u32)
+        .Yellow => (0xFFD95Au32, 0xE8A90Cu32)
+        .Green => (0x62D98Bu32, 0x1FA35Au32)
+        .Teal => (0x5AD7D7u32, 0x1496A8u32)
+        .Blue => (0x5CB0FFu32, 0x1B6FE8u32)
+        .Indigo => (0x8E8CFFu32, 0x4F49D6u32)
+        .Purple => (0xC58BFFu32, 0x8A3FE0u32)
+        .Pink => (0xFF86B0u32, 0xE0386Fu32)
+    }
+}
+
+/// The icon at the start of a result's row.
+pub fn row_art(item: ResultItem) -> ArtSpec {
+    if item.kind is .App { return ArtSpec { kind: .File, name: item.payload.clone(), size: ROW_ICON } }
+    let pair = tint_colors(item.tint)
+    ArtSpec { kind: .Tile, name: item.payload.clone(), size: ROW_ICON, pt: 16.0, top: pair.0, bottom: pair.1 }
+}
+
+pub fn mode_art(m: Mode, on: bool) -> ArtSpec { glyph(m.symbol(), 16.0, if on { INK_BRAND } else { INK_SOFT }) }
+pub fn choice_art(c: MenuItem) -> ArtSpec { glyph(c.symbol, 16.0, if c.danger { INK_RED } else { INK_BRIGHT }) }
+pub fn search_art() -> ArtSpec { ArtSpec { size: 24.0, ..glyph("search", 20.0, INK_SOFT) } }
+pub fn brand_art() -> ArtSpec { glyph("bloodcast", 16.0, INK_BRAND) }
+pub fn arrow_art() -> ArtSpec { glyph("arrow-right", 16.0, INK_FAINT) }
+pub fn empty_art(m: Mode) -> ArtSpec { ArtSpec { size: 40.0, ..glyph(m.symbol(), 32.0, INK_FAINT) } }
+
+/// Every icon the next frame shows.
+pub fn wanted_art(s: State) -> Vec<ArtSpec> {
+    let out: Vec<ArtSpec> = [search_art(), brand_art()]
+    for i in 0..MODE_COUNT { out.push(mode_art(mode_at(i), mode_at(i) == s.mode)) }
+    for c in s.menu.items { out.push(choice_art(c)) }
+    if s.card is .Some(_) { out.push(arrow_art()) }
+    if s.results.len() == 0u64 { out.push(empty_art(s.mode)) }
+    let span = drawn_rows(s)
+    for i in span.0..span.1 { out.push(row_art(s.results[i])) }
+    out
+}
+
+pub fn art_of(s: State, spec: ArtSpec) -> ui.ImageId {
+    for a in s.art {
+        if a.spec == spec { return a.image }
+    }
+    ui.ImageId.none()
+}
+
+fn has_art(s: State, spec: ArtSpec) -> bool {
+    for a in s.art {
+        if a.spec == spec { return true }
+    }
+    false
+}
+
+fn drop_art(mut s: State, mut sh: ui.Window, keep: Vec<ArtSpec>) needs { ui.WindowHost } {
+    for a in s.art {
+        if !keep.contains(a.spec) { sh.release_image(a.image) }
+    }
+    s.art.retain(|a| keep.contains(a.spec))
+}
+
+/// Draw and upload the icons the next frame needs. Returns whether there are new ones to show; the
+/// ones over the limit follow on the next turn.
+fn prepare_art(mut s: State, mut sh: ui.Window, limit: u64) -> bool needs { ui.WindowHost, Native } {
+    let scale = Native.scale()
+    if scale != s.art_scale {
+        drop_art(mut s, mut sh, [])
+        s.art_scale = scale
+    }
+    let wanted = wanted_art(s)
+    if s.art.len() > MAX_ART { drop_art(mut s, mut sh, wanted) }
+    let made: u64 = 0
+    let bytes: Vec<u8> = []
+    for spec in wanted {
+        if has_art(s, spec) { continue }
+        if made >= limit { break }
+        if bytes.len() == 0u64 { bytes = Vec.filled<u8>(262144u64, 0u8) }
+        let kind = match spec.kind {
+            .File => 0u64
+            .Tile => 1u64
+            .Glyph => 2u64
+        }
+        let side = Native.draw_icon(kind, spec.size, spec.pt, scale, spec.top, spec.bottom, spec.name, mut bytes)
+        made += 1u64
+        // A name without an icon is remembered too, or every turn would try it again.
+        let image = if side == 0u64 { ui.ImageId.none() } else { sh.upload_image(bytes.view_of()[0u64..side * side * 4u64], side, side) }
+        s.art.push(Art { spec: spec.clone(), image })
+    }
+    made > 0u64
+}

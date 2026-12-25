@@ -1,0 +1,269 @@
+/// Bloodcast — a small native macOS launcher palette written in Blood.
+///
+/// `main.blood` owns the native window and the event loop, and carries out the actions that the
+/// pure `update` in `palette.blood` asks for. Drawing lives in `view.blood`.
+namespace bloodcast
+
+/// How often the app list may be read again, in seconds, when the palette opens.
+const RESCAN_S: i64 = 30
+
+/// UI callback: run the pure update, keep the `ui.Cmds` sink untouched.
+fn on_msg(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    update(mut s, move msg)
+    cmds
+}
+
+/// Put keyboard focus back in the search field when a click moved it, so typing always searches.
+fn keep_search_focus(mut s: State, mut w: ui.Scene<Msg>) {
+    if w.focused() == search_id() { return }
+    w.input_with(mut s, ui.Input.Focus { id: search_id() }, draw, on_msg)
+    w.invalidate()
+    s.dirty = true
+}
+
+fn place_window(mut sh: ui.Window) needs { ui.WindowHost } {
+    let d = sh.display_at_pointer() ?? sh.window_display() ?? ui.DisplayMetrics.zero()
+    let r = d.visible_rect()
+    if r.w <= 0.0 || r.h <= 0.0 { return }
+    let x = r.x + (r.w - WIN_W) / 2.0
+    let y = r.y + r.h - r.h * 0.12 - WIN_H
+    // On whole points, or a 1x display would blur everything.
+    let _ = sh.set_panel_origin(std.f32.round(x), std.f32.round(y))
+}
+
+/// Hide after an action that worked; otherwise stay open and say why.
+fn finish(mut s: State, ok: bool, problem: str) {
+    if ok { s.want_hide = true } else { complain(mut s, problem) }
+    s.dirty = true
+}
+
+fn put_on_clipboard(mut s: State, mut sh: ui.Window, text: str) needs { ui.WindowHost, Native } {
+    let ok = sh.clipboard_write(text)
+    // This change is ours: it must not come back as something the user copied.
+    if ok { s.clip_stamp = Native.clipboard_stamp() }
+    finish(mut s, ok, "Could not write to the clipboard")
+}
+
+fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.WindowHost, Native, std.sys.Process } {
+    match move act {
+        .None => {}
+        .Copy(text) => put_on_clipboard(mut s, mut sh, text),
+        .Paste(text) => {
+            put_on_clipboard(mut s, mut sh, text)
+            s.want_paste = s.want_hide
+        }
+        .AllowPaste => {
+            let _ = Native.can_paste(1u64)
+            s.want_hide = true
+        }
+        .Launch(path) => finish(mut s, open_path(path), "Could not open the application"),
+        .OpenUrl(url) => finish(mut s, open_path(url), "Could not open the link"),
+        .RunShell(cmd) => finish(mut s, run_shell(cmd), "Could not run the command"),
+        .Reveal(path) => finish(mut s, spawn_detached("/usr/bin/open", ["-R", path]), "Could not show it in Finder"),
+        .QuitApp(path) => finish(mut s, Native.quit_app(path) > 0u64, "The app did not accept the request"),
+        .LockScreen => finish(mut s, Native.lock_screen() == 1u64, "Could not lock the screen"),
+        .Reload => s.need_reload = true,
+    }
+}
+
+fn wall_seconds() -> i64 needs { std.sys.Clock } { std.sys.Clock.wall().ns / 1000000000 }
+
+/// Move the scene's list to where the state put it. Scrolling by hand goes the other way, in
+/// `pull_scroll`.
+fn push_scroll(mut s: State, mut w: ui.Scene<Msg>) {
+    s.scroll_push = false
+    let dy = s.scroll - w.scroll_of(list_id())
+    if dy != 0.0 { w.input_with(mut s, ui.Input.Wheel { x: 60.0, y: HEADER_H + 100.0, dy, precise: true }, draw, on_msg) }
+    w.invalidate()
+}
+
+fn pull_scroll(mut s: State, w: ui.Scene<Msg>) {
+    if s.scroll_push || s.results.len() == 0u64 { return }
+    let y = w.scroll_of(list_id())
+    if y != s.scroll {
+        s.scroll = y
+        s.dirty = true
+    }
+}
+
+fn hide_palette(mut sh: ui.Window, mut s: State, mut w: ui.Scene<Msg>) needs { ui.WindowHost } {
+    let _ = sh.hide_to_app(0i32)
+    reset_after_hide(mut s)
+    w.invalidate()
+    s.dirty = true
+}
+
+fn show_palette(mut sh: ui.Window, mut s: State, mut w: ui.Scene<Msg>) needs { ui.WindowHost, Native, std.sys.Fs, std.sys.Env, std.sys.Clock } {
+    let now = wall_seconds()
+    if now - s.scanned_at >= RESCAN_S {
+        s.apps = scan_apps()
+        s.scanned_at = now
+    }
+    s.now = now
+    s.running = running_apps()
+    s.front_app = front_app(true)
+    s.can_paste = Native.can_paste(0u64) == 1u64
+    rebuild(mut s)
+    place_window(mut sh)
+    s.native_glass = sync_glass(w)
+    let _ = prepare_art(mut s, mut sh, ART_TO_OPEN)
+    w.invalidate()
+    let k = w.step_host_with(s, mut sh, draw)
+    let _ = sh.present(mut w, k, true)
+    let _ = sync_glass(w)
+    sh.set_visible(true)
+    w.input_with(mut s, ui.Input.Focus { id: search_id() }, draw, on_msg)
+    w.invalidate()
+    s.dirty = true
+}
+
+/// Add newly copied text to the history. Content marked secret by its app is never read.
+fn poll_clipboard(sh: ui.Window, mut s: State) needs { ui.WindowHost, Native, std.sys.Clock } {
+    let stamp = Native.clipboard_stamp()
+    if stamp == s.clip_stamp { return }
+    s.clip_stamp = stamp
+    if stamp < 0 { return }
+    let cur = sh.clipboard_read() ?? ""
+    if cur.len() == 0u64 || cur.len() > 20000u64 { return }
+    s.now = wall_seconds()
+    update(mut s, .ClipboardCaptured { text: cur, from: front_app(false) })
+    s.dirty = true
+}
+
+/// Register the shortcut from the settings file, or say in the footer why there is none.
+fn apply_hotkey(mut s: State, mut sh: ui.Window) needs { ui.WindowHost, std.sys.Stdio } {
+    let _ = sh.unregister_hotkey(HOTKEY_ID)
+    let written = parse_hotkey(s.hotkey)
+    let hk = written ?? Hotkey {}
+    let ok = sh.register_hotkey(HOTKEY_ID, hk.code, ui.Mods { cmd: hk.cmd, opt: hk.opt, ctrl: hk.ctrl, shift: hk.shift })
+    if written is .None {
+        complain(mut s, "Unknown hotkey in settings, using Option+Space")
+    } else if !ok {
+        complain(mut s, "Another app has the hotkey ${s.hotkey}")
+    } else {
+        return
+    }
+    s.dirty = true
+    std.sys.Stdio.eprintln("bloodcast: ${s.status}")
+}
+
+fn run_palette() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Stdio } {
+    let state = State {}
+    load_all(mut state)
+    state.scanned_at = wall_seconds()
+    let sh = ui.Window.open(WIN_W, WIN_H, "Bloodcast", ui.tokens.Theme.Dark, ui.SurfaceMode.FloatingPanel { start_hidden: true, focus: ui.PanelFocus.Activating, min_w_pt: 460.0, min_h_pt: 320.0 })
+    if !sh.is_open() {
+        std.sys.Stdio.eprintln("bloodcast: could not open the palette window")
+        return 2u8
+    }
+    defer sh.close()
+    let glass_on = sh.set_glass(ui.GlassKnobs.glass(ui.GlassStyle.Regular, PANEL_RADIUS))
+    if !glass_on {
+        std.sys.Stdio.eprintln("bloodcast: native glass is not available on this system")
+    }
+    let w: ui.Scene<Msg> = ui.Scene.open<Msg>(2048u64, WIN_W, WIN_H)
+    w.prefer(.Instant)
+    let _ = sh.set_dock_icon_visible(false)
+    let ev_buf: buf<ui.engine.HostEvent> = std.buf.filled<ui.engine.HostEvent>(32u64, ui.engine.HostEvent { kind: 0u32, mods: 0u32, a: 0, b: 0, t_ns: 0u64 })
+    let visible = false
+    let quit = false
+    let had_focus = false
+    let check = SelfCheck { dir: std.sys.Env.var("BLOODCAST_VERIFY_DIR") ?? "" }
+    show_palette(mut sh, mut state, mut w)
+    visible = true
+    apply_hotkey(mut state, mut sh)
+    while sh.is_open() && !quit {
+        if check.dir.len() > 0u64 { selfcheck_tick(mut check, sh, w, state, visible) }
+        if state.need_reload {
+            state.need_reload = false
+            reload_files(mut state)
+            say(mut state, "Reloaded")
+            apply_hotkey(mut state, mut sh)
+            state.dirty = true
+        }
+        let act = state.action.clone()
+        state.action = .None
+        if !(act is .None) {
+            execute_action(mut state, mut sh, move act)
+        }
+        if state.toggle {
+            state.toggle = false
+            if visible {
+                hide_palette(mut sh, mut state, mut w)
+                visible = false
+                had_focus = false
+            } else {
+                show_palette(mut sh, mut state, mut w)
+                visible = true
+                had_focus = false
+            }
+        }
+        if state.want_hide {
+            state.want_hide = false
+            if visible {
+                hide_palette(mut sh, mut state, mut w)
+                visible = false
+                had_focus = false
+            }
+            if state.want_paste { let _ = Native.paste() }
+            state.want_paste = false
+        }
+        if state.want_quit { quit = true; break }
+        if state.habits_dirty {
+            state.habits_dirty = false
+            if !save_habits(state.habits, state.favorites) { complain(mut state, "Could not save to ~/.bloodcast") }
+        }
+        // Blood redraws by itself after input, so look for newly needed icons on every turn.
+        if prepare_art(mut state, mut sh, ART_PER_TURN) { state.dirty = true }
+        if state.dirty || state.scroll_push || w.wants_frame() || sh.has_pending_submit() {
+            if state.dirty {
+                w.invalidate()
+                state.dirty = false
+            }
+            if state.scroll_push { push_scroll(mut state, mut w) }
+            let kind = w.step_host_with(state, mut sh, draw)
+            if !(kind is .Idle) || sh.has_pending_submit() {
+                let _ = sh.present(mut w, kind, w.wants_frame())
+                let native = sync_glass(w)
+                if native != state.native_glass {
+                    state.native_glass = native
+                    state.dirty = true
+                }
+            }
+        }
+        std.buf.fill(mut ev_buf, ui.engine.HostEvent { kind: 0u32, mods: 0u32, a: 0, b: 0, t_ns: 0u64 })
+        let ev: [ui.engine.HostEvent] = std.buf.slice_mut<ui.engine.HostEvent>(mut ev_buf, 0u64, 32u64)
+        if !sh.poll_inputs_with(250u64, mut ev, mut w, mut state, ui.OutlineText {}, draw, on_msg) {
+            quit = true
+            break
+        }
+        let bi: u64 = 0
+        let scrolling = false
+        while bi < 32u64 {
+            let k = ev_buf.get(bi).kind
+            if k == ui.engine.EV_SCROLL { scrolling = true }
+            if k == ui.engine.EV_FOCUS {
+                had_focus = true
+            } else if k == ui.engine.EV_KEY || k == ui.engine.EV_TEXT || k == ui.engine.EV_HOTKEY {
+                if visible { had_focus = true }
+            } else if k == ui.engine.EV_BLUR {
+                if visible && had_focus { state.want_hide = true }
+                had_focus = false
+            }
+            bi += 1u64
+        }
+        pull_scroll(mut state, w)
+        // Come to rest on a whole point, so icons and text stay sharp.
+        if !scrolling && !state.scroll_push && state.scroll != std.f32.round(state.scroll) { scroll_to(mut state, std.f32.round(state.scroll)) }
+        if visible { keep_search_focus(mut state, mut w) }
+        poll_clipboard(sh, mut state)
+    }
+    let _ = sh.unregister_hotkey(HOTKEY_ID)
+    if check.failed > 0u64 { 1u8 } else { 0u8 }
+}
+
+pub fn main() -> u8 needs { std.sys.Clock, std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Stdio } {
+    provide { ui.WindowHost, Native } {
+        run_palette()
+    }
+}

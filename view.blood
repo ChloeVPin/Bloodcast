@@ -1,0 +1,396 @@
+/// Everything Bloodcast draws. `draw` is a pure function of `State`.
+namespace bloodcast
+
+const PANEL_RADIUS: f32 = 26.0
+const MENU_W: f32 = 268.0
+const MENU_ROW_H: f32 = 32.0
+const MENU_GAP: f32 = 3.0
+const MENU_RADIUS: f32 = 18.0
+/// One icon of the mode switcher.
+const MODE_W: f32 = 32.0
+/// The most of a long text that the preview pane lays out.
+const PREVIEW_CHARS: u64 = 4000
+
+fn main_id() -> ui.Id { ui.key("root").child("main") }
+fn search_id() -> ui.Id { main_id().child("header").child("search_row").child("search") }
+fn list_id() -> ui.Id { main_id().child("body").child("results") }
+fn footer_id() -> ui.Id { ui.key("root").child("chrome").child("footer") }
+fn modes_id() -> ui.Id { main_id().child("header").child("search_row").child("modes") }
+fn menu_id() -> ui.Id { ui.key("root").child("chrome").child("menu_row").child("menu") }
+
+fn empty_title(m: Mode, q: str) -> str {
+    if q.len() > 0u64 { return "No results" }
+    match m {
+        .Clipboard => "No clipboard history yet"
+        .Snippets => "No snippets yet"
+        .Commands => "No commands yet"
+        .Apps => "No applications found"
+        .All => "Nothing to show"
+    }
+}
+
+fn empty_subtitle(m: Mode) -> str {
+    match m {
+        .Clipboard => "Copy some text and it will appear here. It is never saved to disk."
+        .Snippets => "Add .md or .txt files to ~/.bloodcast/snippets"
+        .Commands => "Edit ~/.bloodcast/commands.tsv to add quicklinks and commands"
+        .Apps => "Checked /Applications, /System/Applications and ~/Applications"
+        .All => "Try an app name, 20% of 150, or 500 km to mi"
+    }
+}
+
+fn white(alpha: f32) -> ui.Color {
+    ui.Color.srgb(255u8, 255u8, 255u8, alpha)
+}
+
+/// An outlined keycap.
+fn keycap(mut v: ui.View<Msg>, key: str, label: str, st: ui.StyleId, text_st: ui.StyleId) {
+    v.row(key, ui.Box { w: .Fixed { pt: 20.0 }, h: .Fixed { pt: 20.0 }, align: .Center, justify: .Center, style: st }) { mut v =>
+        v.text("glyph", label, text_st)
+    }
+}
+
+/// An icon, or a gap of its size until it is ready.
+fn icon(mut v: ui.View<Msg>, s: State, key: str, spec: ArtSpec, st: ui.StyleId) {
+    v.image_styled(key, ui.Size { w: spec.size, h: spec.size }, art_of(s, spec), st)
+}
+
+/// `text` cut to one line of at most `room` points, with an ellipsis when it was cut.
+fn fit(mut v: ui.View<Msg>, text: str, font: ui.Font, room: f32) -> str {
+    if v.measure_text(text, font) <= room { return text.clone() }
+    let lo: u64 = 0
+    let hi = text.len()
+    while lo < hi {
+        let mid = (lo + hi + 1u64) / 2u64
+        if v.measure_text(head_of(text, mid), font) <= room { lo = mid } else { hi = mid - 1u64 }
+    }
+    head_of(text, lo)
+}
+
+/// One line of facts under the preview.
+fn fact(mut v: ui.View<Msg>, key: str, name: str, value: str, name_st: ui.StyleId, value_st: ui.StyleId, line_st: ui.StyleId) {
+    v.rect("${key}_line", ui.Box { w: .Fill, h: .Fixed { pt: 1.0 }, style: line_st })
+    v.row(key, ui.Box { w: .Fill, h: .Fixed { pt: 30.0 }, align: .Center }) { mut v =>
+        v.text("name", name, name_st)
+        v.space()
+        v.text("value", value, value_st)
+    }
+}
+
+/// The footer's main button: the last action's result, else what Enter does.
+fn action_label(s: State) -> str {
+    if s.status.len() > 0u64 { return s.status.clone() }
+    if s.results.get_view(s.sel) is .Some(item) { return primary_label(s, item) }
+    "Open"
+}
+
+/// Draw the whole palette from `s`: a translucent glass panel with a borderless search header and mode
+/// switcher, icon rows, a preview pane for texts, and floating glass controls.
+fn draw(s: State, mut v: ui.View<Msg>) {
+    // Alphas blend in linear light over a transparent layer, so faint washes need tiny values.
+    let ink = white(1.0)
+    let ink92 = white(0.84)
+    let ink72 = white(0.55)
+    let ink60 = white(0.42)
+    let red = ui.Color.srgb(255u8, 105u8, 97u8, 1.0)
+    let ink45 = white(0.25)
+    let ink_hint = white(0.15)
+    // Crimson is the one accent: the caret, the selection, the current mode and the brand button.
+    let brand = ui.Color.from_rgb(0xFF4D63u32, 1.0)
+    let sel_fill = ui.Color.from_rgb(0xFF5A70u32, 0.015)
+    let hov_fill = white(0.004)
+    let ctl_hover = white(0.010)
+    let clear = ui.Color.clear()
+    let green = ui.Color.from_rgb(0x7FDC9Au32, 1.0)
+
+    // The panel scrim over the native glass: dark, translucent, rounded by the window layer.
+    // With native controls the scrim is a native layer too, below their glass.
+    let scrim = if s.native_glass { clear } else { ui.Color.srgb(17u8, 9u8, 11u8, SCRIM_ALPHA) }
+    let root_st = v.style(ui.Style { bg: .Some(scrim) })
+    let field_st = v.style(ui.Style {
+        bg: .Some(clear)
+        hover_bg: .Some(clear)
+        pressed_bg: .Some(clear)
+        pad: ui.Insets.zero()
+        color: .Some(if s.query.len() == 0u64 { ink_hint } else { ink })
+        caret_ink: .Some(brand)
+        font: ui.Font.sized(20.0, ui.FACE_REGULAR)
+    })
+    let field_spec = ui.FieldSpec { w: .Fill, h: .Fixed { pt: 26.0 }, font: .Some(ui.Font.sized(20.0, ui.FACE_REGULAR)), style: field_st }
+    let modes_st = v.style(ui.Style { bg: .Some(white(0.005)), radius: 11.0, corners: .Squircle, pad: ui.Insets.xy(3.0, 3.0) })
+    let seg_st = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(ctl_hover), radius: 8.0, corners: .Squircle })
+    let seg_on_st = v.style(ui.Style { bg: .Some(sel_fill), hover_bg: .Some(sel_fill), radius: 8.0, corners: .Squircle, pad: ui.Insets.xy(9.0, 0.0) })
+    let seg_font = ui.Font.sized(12.5, ui.FACE_SEMIBOLD)
+    let seg_text_st = v.style(ui.Style { font: seg_font, color: .Some(ink) })
+    let mode_text_st = v.style(ui.Style { font: ui.Font.sized(13.0, ui.FACE_MEDIUM), color: .Some(ink72) })
+    let keycap_st = v.style(ui.Style { border: .Some(white(0.06)), border_w: 1.0, radius: 6.0, corners: .Squircle })
+    let key_text_st = v.style(ui.Style { font: ui.Font.sized(11.0, ui.FACE_MEDIUM), color: .Some(ink72) })
+    let section_st = v.style(ui.Style { font: ui.Font.sized(11.5, ui.FACE_SEMIBOLD), color: .Some(ink45) })
+    let row_sel_st = v.style(ui.Style {
+        bg: .Some(sel_fill)
+        hover_bg: .Some(sel_fill)
+        radius: 10.0
+        corners: .Squircle
+        pad: ui.Insets.xy(7.0, 0.0)
+        clip_children: true
+    })
+    let row_st = v.style(ui.Style {
+        bg: .Some(clear)
+        hover_bg: .Some(hov_fill)
+        radius: 10.0
+        corners: .Squircle
+        pad: ui.Insets.xy(7.0, 0.0)
+        clip_children: true
+    })
+    let title_font = ui.Font.sized(14.0, ui.FACE_MEDIUM)
+    let title_sel_st = v.style(ui.Style { font: title_font, color: .Some(ink) })
+    let title_st = v.style(ui.Style { font: title_font, color: .Some(ink92) })
+    let tag_st = v.style(ui.Style { font: ui.Font.sized(12.5, ui.FACE_REGULAR), color: .Some(ink45) })
+    let empty_title_st = v.style(ui.Style { font: ui.Font.aligned(17.0, ui.FACE_SEMIBOLD, ui.TextAlign.Center), color: .Some(ink) })
+    let empty_sub_st = v.style(ui.Style { font: ui.Font.aligned(13.0, ui.FACE_REGULAR, ui.TextAlign.Center), color: .Some(ink45) })
+    let pane_st = v.style(ui.Style { bg: .Some(white(0.004)), radius: 14.0, corners: .Squircle, clip_children: true })
+    let body_st = v.style(ui.Style { font: ui.Font.sized(13.5, ui.FACE_REGULAR), color: .Some(ink92) })
+    let fact_name_st = v.style(ui.Style { font: ui.Font.sized(12.0, ui.FACE_REGULAR), color: .Some(ink45) })
+    let fact_value_st = v.style(ui.Style { font: ui.Font.sized(12.0, ui.FACE_MEDIUM), color: .Some(ink72) })
+    let line_st = v.style(ui.Style { bg: .Some(white(0.008)) })
+    let plain = ui.StyleId.none()
+
+    // Without native glass (before macOS 26) the controls fall back to Blood's own lit pill.
+    // Control labels go on the overlay layer, above the native glass.
+    let glass_base = if s.native_glass { ui.Style { bg: .Some(clear), overlay: true, blocks_input: false } } else { ui.Style {
+        overlay: true
+        blocks_input: false
+        frost: 0.92
+        bg: .Some(ui.Color.srgb(18u8, 18u8, 22u8, 0.46))
+        glass: .Pill
+        glass_rim: .Some(ui.GlassRim { width: 0.75, glow_spread: 10.0, glow: 0.06, sheen: 0.7, corner: 0.3, wash: 0.03 })
+        border: .Some(white(0.08))
+        border_w: 0.5
+        shadow_blur: 14.0
+        shadow_dy: 4.0
+        shadow_alpha: 0.34
+    } }
+    // Icons on native glass go on the overlay layer with the labels.
+    let over_st = v.style(ui.Style { overlay: true, blocks_input: false })
+    let circle_st = v.style(ui.Style { radius: 18.0, hover_bg: .Some(ctl_hover), ..glass_base })
+    let pill_st = v.style(ui.Style { radius: 18.0, pad: ui.Insets.xy(4.0, 0.0), ..glass_base })
+    let btn_st = v.style(ui.Style {
+        bg: .Some(clear)
+        hover_bg: .Some(ctl_hover)
+        radius: 14.0
+        pad: ui.Insets.xy(9.0, 4.0)
+    })
+    let act_text_st = v.style(ui.Style { font: ui.Font.sized(13.0, ui.FACE_MEDIUM), color: .Some(ink92) })
+    let act_status_st = v.style(ui.Style { font: ui.Font.sized(13.0, ui.FACE_MEDIUM), color: .Some(if s.status_bad { red } else { green }) })
+
+    let menu_st = v.style(ui.Style { radius: MENU_RADIUS, pad: ui.Insets.xy(6.0, 6.0), ..glass_base })
+    let menu_title_st = v.style(ui.Style { font: ui.Font.sized(11.5, ui.FACE_SEMIBOLD), color: .Some(ink60) })
+    let menu_row_st = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(white(0.006)), radius: 12.0, corners: .Squircle, pad: ui.Insets.xy(10.0, 0.0) })
+    let menu_sel_st = v.style(ui.Style { bg: .Some(white(0.014)), hover_bg: .Some(white(0.018)), radius: 12.0, corners: .Squircle, pad: ui.Insets.xy(10.0, 0.0) })
+    let menu_text_st = v.style(ui.Style { font: ui.Font.sized(13.0, ui.FACE_MEDIUM), color: .Some(ink) })
+    let menu_hint_st = v.style(ui.Style { font: ui.Font.sized(12.0, ui.FACE_REGULAR), color: .Some(ink45) })
+    let menu_red_st = v.style(ui.Style { font: ui.Font.sized(13.0, ui.FACE_MEDIUM), color: .Some(red) })
+    let card_st = v.style(ui.Style { bg: .Some(sel_fill), radius: 14.0, corners: .Squircle })
+    let card_idle_st = v.style(ui.Style { bg: .Some(white(0.004)), hover_bg: .Some(hov_fill), radius: 14.0, corners: .Squircle })
+    let card_big_st = v.style(ui.Style { font: ui.Font.aligned(21.0, ui.FACE_SEMIBOLD, ui.TextAlign.Center), color: .Some(ink) })
+    let card_tag_st = v.style(ui.Style { bg: .Some(white(0.012)), radius: 6.0, pad: ui.Insets.xy(7.0, 2.0), font: ui.Font.sized(11.0, ui.FACE_MEDIUM), color: .Some(ink60) })
+    let dot_st = v.style(ui.Style { bg: .Some(white(0.45)), radius: 1.5 })
+
+    v.stack("root", ui.Box { w: .Fill, h: .Fill, style: root_st }) { mut v =>
+        v.key(ui.KeyIn.Hotkey { id: HOTKEY_ID }, ui.Mods {}, .Toggle)
+        v.key(ui.KeyIn.Escape, ui.Mods {}, .Hide)
+        v.key(ui.KeyIn.Enter, ui.Mods {}, .ActivateSelected)
+        v.key(ui.KeyIn.Enter, ui.Mods { cmd: true }, .CopySelected)
+        v.key(ui.KeyIn.Tab, ui.Mods {}, .CycleMode(false))
+        v.key(ui.KeyIn.Tab, ui.Mods { shift: true }, .CycleMode(true))
+        v.key(ui.KeyIn.Down, ui.Mods {}, .Move(1))
+        v.key(ui.KeyIn.Up, ui.Mods {}, .Move(-1))
+        v.key(ui.KeyIn.Char { ch: 113u32 }, ui.Mods { cmd: true }, .Quit)
+        v.key(ui.KeyIn.Char { ch: 114u32 }, ui.Mods { cmd: true }, .Reload)
+        v.key(ui.KeyIn.Char { ch: 107u32 }, ui.Mods { cmd: true }, .OpenActions)
+        v.key(ui.KeyIn.Char { ch: 102u32 }, ui.Mods { cmd: true }, .ToggleFavorite)
+        for n in 0..9u64 { v.key(ui.KeyIn.Char { ch: 49u32 + n.to_u32() }, ui.Mods { cmd: true }, .Activate(n)) }
+
+        v.col("main", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+            v.col("header", ui.Box { w: .Fill, h: .Hug, pad: ui.Insets.xy(18.0, 6.0) }) { mut v =>
+                v.row("search_row", ui.Box { w: .Fill, h: .Fixed { pt: 48.0 }, align: .Center, gap: 12.0 }) { mut v =>
+                    icon(mut v, s, "search_ic", search_art(), plain)
+                    v.field("search", s.mode.hint(), s.query, field_spec, |move t| .SetQuery(move t))
+                    v.on_key(ui.KeyIn.Down, ui.Mods {}, .Move(1))
+                    v.on_key(ui.KeyIn.Up, ui.Mods {}, .Move(-1))
+                    v.on_key(ui.KeyIn.Enter, ui.Mods {}, .ActivateSelected)
+                    v.on_key(ui.KeyIn.Enter, ui.Mods { cmd: true }, .CopySelected)
+                    v.on_key(ui.KeyIn.Escape, ui.Mods {}, .Hide)
+                    v.on_key(ui.KeyIn.Tab, ui.Mods {}, .CycleMode(false))
+                    v.on_key(ui.KeyIn.Tab, ui.Mods { shift: true }, .CycleMode(true))
+                    v.row("modes", ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 2.0, style: modes_st }) { mut v =>
+                        for i in 0..MODE_COUNT {
+                            let m = mode_at(i)
+                            let on = m == s.mode
+                            v.row_ix(i, ui.Box { w: if on { .Hug } else { .Fixed { pt: MODE_W } }, h: .Fixed { pt: 26.0 }, align: .Center, justify: .Center, gap: 6.0, style: if on { seg_on_st } else { seg_st } }) { mut v =>
+                                v.on_click(.SetMode(m))
+                                icon(mut v, s, "ic", mode_art(m, on), plain)
+                                // A whole-point width keeps the icons beside it on whole pixels.
+                                if on { v.text_box("name", m.label(), .Fixed { pt: std.f32.ceil(v.measure_text(m.label(), seg_font)) }, .Hug, seg_text_st) }
+                            }
+                        }
+                    }
+                }
+            }
+            if s.results.len() == 0u64 {
+                v.col("empty", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, gap: 10.0, pad: ui.Insets.xy(24.0, 0.0) }) { mut v =>
+                    icon(mut v, s, "empty_ic", empty_art(s.mode), plain)
+                    v.text("empty_title", empty_title(s.mode, s.query), empty_title_st)
+                    v.text("empty_sub", empty_subtitle(s.mode), empty_sub_st)
+                }
+            } else {
+                let split = s.mode.has_preview()
+                let list_w = if split { NARROW_W } else { WIN_W }
+                v.row("body", ui.Box { w: .Fill, h: .Fill, gap: 0.0 }) { mut v =>
+                    v.scroll("results", ui.Box { w: .Fixed { pt: list_w }, h: .Fill, pad: ui.Insets.xy(8.0, 0.0), gap: 0.0 }) { mut v =>
+                        // Only rows near the viewport are declared; spacers stand in for the rest.
+                        let span = drawn_rows(s)
+                        let above: f32 = 0.0
+                        let below: f32 = 0.0
+                        let opened = false
+                        for i in 0..s.results.len() {
+                            let head = section_height(s, i)
+                            let tall = item_height(s, i)
+                            if i < span.0 {
+                                above += head + tall
+                                continue
+                            }
+                            if i >= span.1 {
+                                below += head + tall
+                                continue
+                            }
+                            if !opened {
+                                v.spacer("above", .Fill, .Fixed { pt: above })
+                                opened = true
+                            }
+                            let item = s.results[i]
+                            if head > 0.0 {
+                                v.row_ix(100000u64 + i, ui.Box { w: .Fill, h: .Fixed { pt: head }, align: .End, pad: ui.Insets.xy(8.0, 5.0) }) { mut v =>
+                                    v.text("label", fit(mut v, item.section, ui.Font.sized(11.5, ui.FACE_SEMIBOLD), list_w - 60.0), section_st)
+                                }
+                            }
+                            if item.kind is .Calculator {
+                                if s.card is .Some(card) {
+                                    v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: CARD_H - 6.0 }, align: .Center, style: if i == s.sel { card_st } else { card_idle_st } }) { mut v =>
+                                        v.on_click(.Activate(i))
+                                        v.col("left", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 7.0 }) { mut v =>
+                                            v.text("value", card.left, card_big_st)
+                                            v.text("tag", card.left_label, card_tag_st)
+                                        }
+                                        icon(mut v, s, "arrow", arrow_art(), plain)
+                                        v.col("right", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 7.0 }) { mut v =>
+                                            v.text("value", card.right, card_big_st)
+                                            v.text("tag", card.right_label, card_tag_st)
+                                        }
+                                    }
+                                    v.spacer("card_gap", .Fill, .Fixed { pt: 6.0 })
+                                }
+                                continue
+                            }
+                            v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: ROW_H - ROW_GAP }, align: .Center, gap: 9.0, style: if i == s.sel { row_sel_st } else { row_st } }) { mut v =>
+                                v.on_click(.Activate(i))
+                                let color: Option<u32> = if item.kind is .Clipboard { hex_color(item.title) } else { .None }
+                                v.stack("icon", ui.Box { w: .Fixed { pt: ROW_ICON }, h: .Fill }) { mut v =>
+                                    v.col("face", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
+                                        if color is .Some(rgb) {
+                                            v.rect("ink", ui.Box { w: .Fixed { pt: 26.0 }, h: .Fixed { pt: 26.0 }, style: v.style(ui.Style { bg: .Some(ui.Color.from_rgb(rgb, 1.0)), border: .Some(white(0.10)), border_w: 1.0, radius: 6.0 }) })
+                                        } else {
+                                            icon(mut v, s, "ic", row_art(item), plain)
+                                        }
+                                    }
+                                    if item.running {
+                                        v.col("run", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .End, pad: ui.Insets.xy(0.0, 1.0) }) { mut v =>
+                                            v.rect("dot", ui.Box { w: .Fixed { pt: 4.0 }, h: .Fixed { pt: 3.0 }, style: dot_st })
+                                        }
+                                    }
+                                }
+                                v.text("title", fit(mut v, item.title, title_font, list_w - if split { 92.0 } else { 240.0 }), if i == s.sel { title_sel_st } else { title_st })
+                                v.space()
+                                // A section named after its kind needs no tag on every row.
+                                if !split && (item.section == "Results" || item.section == "Favorites" || item.section == "Suggestions") { v.text("tag", item.subtitle, tag_st) }
+                            }
+                            v.spacer("gap_$i", .Fill, .Fixed { pt: ROW_GAP })
+                        }
+                        // Room to scroll the last row clear of the footer.
+                        v.spacer("below", .Fill, .Fixed { pt: below + FOOTER_H })
+                    }
+                    if split && s.results.get_view(s.sel) is .Some(item) {
+                        v.col("side", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets.xy(0.0, 0.0) }) { mut v =>
+                            v.col_ix(item.source, ui.Box { w: .Fixed { pt: WIN_W - NARROW_W - 10.0 }, h: .Fixed { pt: LIST_H - FOOTER_H - 14.0 }, style: pane_st }) { mut v =>
+                                let clip = item.kind is .Clipboard
+                                let text = if clip { s.clipboard[item.source].text } else { s.snippets[item.source].body }
+                                v.scroll("text", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets.xy(18.0, 16.0) }) { mut v =>
+                                    if hex_color(text) is .Some(rgb) {
+                                        v.rect("swatch", ui.Box { w: .Fill, h: .Fixed { pt: 72.0 }, style: v.style(ui.Style { bg: .Some(ui.Color.from_rgb(rgb, 1.0)), radius: 12.0, corners: .Squircle }) })
+                                        v.spacer("swatch_gap", .Fill, .Fixed { pt: 14.0 })
+                                    }
+                                    v.text("words", head_of(text, PREVIEW_CHARS), body_st)
+                                }
+                                v.col("facts", ui.Box { w: .Fill, h: .Hug, pad: ui.Insets.xy(18.0, 4.0) }) { mut v =>
+                                    if clip {
+                                        let from = s.clipboard[item.source].from
+                                        if from.len() > 0u64 { fact(mut v, "from", "Copied from", from, fact_name_st, fact_value_st, line_st) }
+                                        fact(mut v, "when", "Copied", ago(s.now, s.clipboard[item.source].at), fact_name_st, fact_value_st, line_st)
+                                    } else {
+                                        fact(mut v, "file", "Snippet", fit(mut v, item.title, ui.Font.sized(12.0, ui.FACE_MEDIUM), 280.0), fact_name_st, fact_value_st, line_st)
+                                    }
+                                    fact(mut v, "size", "Length", text_size(text), fact_name_st, fact_value_st, line_st)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        v.col("chrome", ui.Box { w: .Fill, h: .Fill, justify: .End }) { mut v =>
+            if s.menu.open {
+                // While a menu is open, a click anywhere else only closes it.
+                v.on_click(.CloseMenu)
+                v.row("menu_row", ui.Box { w: .Fill, h: .Hug, justify: if s.menu.left { ui.Justify.Start } else { ui.Justify.End }, pad: ui.Insets.xy(8.0, 0.0) }) { mut v =>
+                    v.col("menu", ui.Box { w: .Fixed { pt: MENU_W }, h: .Hug, gap: MENU_GAP, style: menu_st }) { mut v =>
+                        v.row("menu_head", ui.Box { w: .Fill, h: .Fixed { pt: 26.0 }, align: .Center, pad: ui.Insets.xy(10.0, 0.0) }) { mut v =>
+                            v.text("menu_title", fit(mut v, s.menu.title, ui.Font.sized(11.5, ui.FACE_SEMIBOLD), MENU_W - 40.0), menu_title_st)
+                        }
+                        for i in 0..s.menu.items.len() {
+                            let choice = s.menu.items[i]
+                            v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: MENU_ROW_H }, align: .Center, gap: 10.0, style: if i == s.menu.sel { menu_sel_st } else { menu_row_st } }) { mut v =>
+                                v.on_click(.Pick(i))
+                                icon(mut v, s, "ic", choice_art(choice), over_st)
+                                v.text("label", choice.label, if choice.danger { menu_red_st } else { menu_text_st })
+                                if choice.hint.len() > 0u64 {
+                                    v.space()
+                                    v.text("hint", choice.hint, menu_hint_st)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            v.row("footer", ui.Box { w: .Fill, h: .Fixed { pt: FOOTER_H }, align: .Center, justify: .SpaceBetween, pad: ui.Insets.xy(8.0, 0.0) }) { mut v =>
+                v.row("menu_circle", ui.Box { w: .Fixed { pt: 36.0 }, h: .Fixed { pt: 36.0 }, align: .Center, justify: .Center, style: circle_st }) { mut v =>
+                    v.on_click(.OpenMain)
+                    icon(mut v, s, "menu_ic", brand_art(), over_st)
+                }
+                v.row("action_pill", ui.Box { w: .Hug, h: .Fixed { pt: 36.0 }, align: .Center, gap: 0.0, style: pill_st }) { mut v =>
+                    v.row("primary_btn", ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 7.0, style: btn_st }) { mut v =>
+                        v.on_click(.ActivateSelected)
+                        v.text("action_label", fit(mut v, action_label(s), ui.Font.sized(13.0, ui.FACE_MEDIUM), 380.0), if s.status.len() > 0u64 { act_status_st } else { act_text_st })
+                        keycap(mut v, "action_key", "↩", keycap_st, key_text_st)
+                    }
+                    v.row("actions_btn", ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 4.0, style: btn_st }) { mut v =>
+                        v.on_click(.OpenActions)
+                        v.text("actions_label", "Actions ", mode_text_st)
+                        keycap(mut v, "cmd_key", "⌘", keycap_st, key_text_st)
+                        keycap(mut v, "k_key", "K", keycap_st, key_text_st)
+                    }
+                }
+            }
+        }
+    }
+}
