@@ -9,6 +9,8 @@ A small macOS launcher written in [Blood](https://github.com/anomalyco/blood), w
 There is no signed download yet, so build it. You need macOS 26 or later, Apple's command line tools and Blood 0.0.23.
 
 ```sh
+git clone https://github.com/ChloeVPin/Bloodcast
+cd Bloodcast
 ./scripts/make-app.sh
 cp -R dist/Bloodcast.app /Applications/
 open /Applications/Bloodcast.app
