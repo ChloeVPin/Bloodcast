@@ -24,3 +24,9 @@ license:
 > NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
 > WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 > SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+## Blood
+
+Bloodcast is written in [Blood](https://github.com/anomalyco/blood), Copyright (c) 2026 Anomaly, and the
+app contains its runtime and interface library. See [its MIT license](licenses/BLOOD-LICENSE.txt), [the
+works it builds on](licenses/THIRD-PARTY-NOTICES.md) and [the Unicode license](licenses/UNICODE-LICENSE.txt).

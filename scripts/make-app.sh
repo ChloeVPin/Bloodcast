@@ -11,6 +11,8 @@ VERSION=$(sed -n 's/^ *version: "\(.*\)"$/\1/p' package.blood)
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp bloodcast "$APP/Contents/MacOS/bloodcast"
 cp assets/Bloodcast.icns "$APP/Contents/Resources/Bloodcast.icns"
+cp LICENSE THIRD_PARTY.md "$APP/Contents/Resources/"
+cp -R licenses "$APP/Contents/Resources/"
 # The layered icon, for macOS 26 and later. Older systems use the .icns.
 rm -f "$APP/Contents/Resources/Assets.car"
 ICON_NAME=
@@ -26,10 +28,11 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>CFBundleExecutable</key><string>bloodcast</string>
     <key>CFBundleIconFile</key><string>Bloodcast</string>
     $ICON_NAME
-    <key>CFBundleIdentifier</key><string>local.bloodcast</string>
+    <key>CFBundleIdentifier</key><string>io.github.chloevpin.bloodcast</string>
     <key>CFBundleName</key><string>Bloodcast</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>$VERSION</string>
+    <key>LSMinimumSystemVersion</key><string>15.0</string>
     <key>LSUIElement</key><true/>
     <key>NSHighResolutionCapable</key><true/>
 </dict>
