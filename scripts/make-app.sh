@@ -34,9 +34,13 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>CFBundleShortVersionString</key><string>$VERSION</string>
     <key>LSMinimumSystemVersion</key><string>15.0</string>
     <key>LSUIElement</key><true/>
+    <key>NSAppleEventsUsageDescription</key><string>Bloodcast uses this for dark mode, Empty Trash, log out, restart and shut down.</string>
     <key>NSHighResolutionCapable</key><true/>
 </dict>
 </plist>
 PLIST
-codesign --force --sign "${BLOODCAST_SIGN_ID:--}" "$APP"
+# The hardened runtime keeps other programs from loading code into Bloodcast, which may hold the
+# Accessibility permission. The entitlement lets system actions such as dark mode still ask to
+# control System Events and Finder.
+codesign --force --options runtime --entitlements scripts/bloodcast.entitlements --sign "${BLOODCAST_SIGN_ID:--}" "$APP"
 echo "built $APP $VERSION"
