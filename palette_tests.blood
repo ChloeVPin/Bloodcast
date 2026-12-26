@@ -360,6 +360,23 @@ test "result rows carry short kind tags like a command palette" {
     assert s.results[0u64].subtitle == "System Action"
 }
 
+test "apps with the same name show where they are" {
+    let s = fixture()
+    s.apps = [
+        AppEntry { name: "Notes", path: "/System/Applications/Notes.app", group: "System" }
+        AppEntry { name: "terminal", path: "/Applications/terminal.app", group: "Applications" }
+        AppEntry { name: "Terminal", path: "/System/Applications/Utilities/Terminal.app", group: "System / Utilities" }
+    ]
+    assert app_label(s.apps, 0u64) == "Application"
+    assert app_label(s.apps, 1u64) == "/Applications"
+    assert app_label(s.apps, 2u64) == "/System/Applications/Utilities"
+    s.query = "terminal"
+    s.mode = .Apps
+    rebuild(mut s)
+    assert s.results.len() == 2u64
+    assert s.results[0u64].subtitle != s.results[1u64].subtitle
+}
+
 test "reset_after_hide restores a fresh palette" {
     let s = fixture()
     update(mut s, .SetQuery("git"))

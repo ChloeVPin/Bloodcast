@@ -311,8 +311,11 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                 }
                                 v.text("title", fit(mut v, item.title, title_font, list_w - if split { 92.0 } else { 240.0 }), if i == s.sel { title_sel_st } else { title_st })
                                 v.space()
-                                // A section named after its kind needs no tag on every row.
-                                if !split && (item.section == "Results" || item.section == "Favorites" || item.section == "Suggestions") { v.text("tag", item.subtitle, tag_st) }
+                                // A section named after its kind needs no tag on every row, unless it tells namesakes apart.
+                                let namesake = item.kind is .App && item.subtitle != "Application"
+                                if !split && (namesake || item.section == "Results" || item.section == "Favorites" || item.section == "Suggestions") {
+                                    v.text("tag", fit(mut v, item.subtitle, ui.Font.sized(12.5, ui.FACE_REGULAR), 170.0), tag_st)
+                                }
                             }
                             v.spacer("gap_$i", .Fill, .Fixed { pt: ROW_GAP })
                         }

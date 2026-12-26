@@ -295,10 +295,24 @@ priv fn offer(mut out: Vec<ResultItem>, s: State, q: str, sc: i64, bias: i64, mo
     out.push(move item)
 }
 
+/// What the row of app `i` says beside its name: the folder it is in when another app has the same
+/// name, so the two can be told apart. Apps are sorted by name, so a namesake is next to it.
+pub fn app_label(apps: Vec<AppEntry>, i: u64) -> str {
+    let name = apps[i].name
+    let twin = (i > 0u64 && eq_ci(apps[i - 1u64].name, name)) || (i + 1u64 < apps.len() && eq_ci(apps[i + 1u64].name, name))
+    if !twin { return "Application" }
+    let path = apps[i].path
+    let cut = path.len()
+    while cut > 1u64 && path.byte(cut - 1u64) != 47u8 { cut -= 1u64 }
+    if cut <= 1u64 { return "/" }
+    path[0u64..cut - 1u64]
+}
+
 priv fn add_apps(mut out: Vec<ResultItem>, s: State, q: str) {
-    for app in s.apps {
+    for i in 0..s.apps.len() {
+        let app = s.apps[i]
         offer(mut out, s, q, score(q, app.name), 0, ResultItem {
-            kind: .App, title: app.name.clone(), subtitle: "Application", payload: app.path.clone(), action: .Launch(app.path.clone())
+            kind: .App, title: app.name.clone(), subtitle: app_label(s.apps, i).clone(), payload: app.path.clone(), action: .Launch(app.path.clone())
             score: 0, order: 0, key: "app:${app.path}", section: "Applications", running: is_running(s.running, app.path)
         })
     }
