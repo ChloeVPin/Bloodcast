@@ -290,12 +290,15 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
         }
         let act = state.action.clone()
         state.action = .None
+        let tell = state.tell.clone()
+        state.tell = ""
         if state.sandbox && !(act is .None | .OpenSettings | .Reload) {
             check.dropped += 1u64
         } else if !(act is .None) {
             // With the palette hidden, a global shortcut asked for it, and a problem brings the palette.
             if !p.visible { say(mut state, "") }
             execute_action(mut state, mut p.sh, move act)
+            if state.want_hide && tell.len() > 0u64 { Native.tell(tell) }
             if !p.visible && state.status_bad {
                 state.notice = state.status.clone()
                 state.summon = true

@@ -149,6 +149,17 @@ test "the shortcut of an app or a command does it without the palette" {
     assert s.action == .Open("/Applications/Discord.app") && !s.summon
 }
 
+test "the shortcut of a snippet says when it only copied" {
+    let s = bound()
+    press_shortcut(mut s, "snip:Address", false)
+    assert s.action is .Copy(_) && !s.summon
+    assert s.tell == "“Address” is copied. Press Cmd+V to paste it"
+    s.tell = ""
+    s.can_paste = true
+    press_shortcut(mut s, "snip:Address", false)
+    assert s.action is .Paste(_) && s.tell == ""
+}
+
 test "the shortcut of a view opens it empty, and hides it again" {
     let s = bound()
     update(mut s, .SetQuery("abc"))

@@ -63,6 +63,12 @@ static NSWindow *settings_window(void) {
     return found;
 }
 
+static NSScreen *pointed_screen(void) {
+    NSPoint at = NSEvent.mouseLocation;
+    for (NSScreen *s in NSScreen.screens) if (NSMouseInRect(at, s.frame, NO)) return s;
+    return NSScreen.mainScreen;
+}
+
 static NSString *text_of(const uint8_t *bytes, size_t len) {
     return [[NSString alloc] initWithBytes:bytes length:len encoding:NSUTF8StringEncoding];
 }
@@ -187,10 +193,7 @@ uint64_t bloodcast_settle_settings(void) {
     w.backgroundColor = NSColor.clearColor;
     w.collectionBehavior = NSWindowCollectionBehaviorMoveToActiveSpace | NSWindowCollectionBehaviorFullScreenNone;
     [w standardWindowButton:NSWindowZoomButton].enabled = NO;
-    NSPoint at = NSEvent.mouseLocation;
-    NSScreen *screen = NSScreen.mainScreen;
-    for (NSScreen *s in NSScreen.screens) if (NSMouseInRect(at, s.frame, NO)) screen = s;
-    NSRect room = screen.visibleFrame, f = w.frame;
+    NSRect room = pointed_screen().visibleFrame, f = w.frame;
     [w setFrameOrigin:NSMakePoint(round(NSMidX(room) - f.size.width / 2), round(NSMidY(room) - f.size.height / 2))];
     return 1;
 }
@@ -596,6 +599,47 @@ uint64_t bloodcast_paste(void) {
     if (g_target <= 0 || !bloodcast_can_paste()) return 0;
     paste_when_ready(25);
     return 1;
+}
+
+static NSPanel *g_tell;
+
+// Says `text` near the bottom of the screen for a moment. It takes neither clicks nor the keyboard, and
+// shows while the app is hidden.
+void bloodcast_tell(const uint8_t *text, size_t len) {
+    @autoreleasepool {
+        NSTextField *words = [NSTextField labelWithString:text_of(text, len) ?: @""];
+        words.font = [NSFont systemFontOfSize:13 weight:NSFontWeightMedium];
+        words.lineBreakMode = NSLineBreakByTruncatingMiddle;
+        NSSize fit = words.fittingSize;
+        NSRect room = pointed_screen().visibleFrame;
+        CGFloat w = MIN(ceil(fit.width), 480), h = ceil(fit.height);
+        NSRect f = NSMakeRect(round(NSMidX(room) - w / 2 - 16), NSMinY(room) + 80, w + 32, h + 20);
+        NSPanel *panel = [[NSPanel alloc] initWithContentRect:f styleMask:NSWindowStyleMaskBorderless | NSWindowStyleMaskNonactivatingPanel backing:NSBackingStoreBuffered defer:NO];
+        panel.releasedWhenClosed = NO;
+        panel.canHide = NO;
+        panel.hidesOnDeactivate = NO;
+        panel.ignoresMouseEvents = YES;
+        panel.opaque = NO;
+        panel.backgroundColor = NSColor.clearColor;
+        panel.level = NSStatusWindowLevel;
+        panel.collectionBehavior = NSWindowCollectionBehaviorCanJoinAllSpaces | NSWindowCollectionBehaviorFullScreenAuxiliary | NSWindowCollectionBehaviorIgnoresCycle;
+        panel.appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
+        NSView *back = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, f.size.width, f.size.height)];
+        back.wantsLayer = YES;
+        back.layer.backgroundColor = [NSColor colorWithWhite:0.11 alpha:0.94].CGColor;
+        back.layer.cornerRadius = f.size.height / 2;
+        words.frame = NSMakeRect(16, 10, w, h);
+        [back addSubview:words];
+        panel.contentView = back;
+        [g_tell close];
+        g_tell = panel;
+        [panel orderFrontRegardless];
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+            if (g_tell != panel) return;
+            [panel close];
+            g_tell = nil;
+        });
+    }
 }
 
 // Icons are drawn here at their exact pixel size, because Blood's own icon path scales app icons from

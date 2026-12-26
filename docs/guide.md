@@ -49,7 +49,7 @@ The last 60 texts, with a preview and the app each came from. Text only. In Sett
 
 ## Pasting into other apps
 
-macOS needs your permission. Turn on "Paste into other apps" in Settings, General: System Settings opens on the right page, and the switch turns on by itself once you have allowed it. Without it, Return copies instead.
+macOS needs your permission. Turn on "Paste into other apps" in Settings, General: System Settings opens on the right page, and the switch turns on by itself once you have allowed it. Without it, Return and a snippet's shortcut copy instead.
 
 - **macOS 27.3 and later:** on the System & App Protection Override page, click +, choose Bloodcast under Recently Requested, and allow every app or only the ones you pick. For those, choose At Any Time.
 - **Before that:** turn on Bloodcast in the list, which older versions call Accessibility.

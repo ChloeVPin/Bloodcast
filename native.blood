@@ -44,6 +44,7 @@ extern service Native {
     fn ask_paste() -> u64 = "bloodcast_ask_paste"
     fn step_aside() = "bloodcast_step_aside"
     fn paste() -> u64 = "bloodcast_paste"
+    fn tell(text: [u8]) = "bloodcast_tell"
     fn key_code(ch: u64, cmd: u64, fallback: u64) -> u64 = "bloodcast_key_code"
     fn shortcut_taken(code: u64, mods: u64) -> u64 = "bloodcast_shortcut_taken"
     fn scale(settings: u64) -> f32 = "bloodcast_scale"
