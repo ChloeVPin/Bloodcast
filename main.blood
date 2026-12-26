@@ -184,6 +184,11 @@ fn run_palette() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs,
         let act = state.action.clone()
         state.action = .None
         if !(act is .None) {
+            // The self-check presses Enter, and the user's own commands can match what it typed.
+            if check.dir.len() > 0u64 {
+                expect(mut check, "nothing is launched", false)
+                continue
+            }
             execute_action(mut state, mut sh, move act)
         }
         if state.toggle {

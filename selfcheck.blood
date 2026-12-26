@@ -1,7 +1,8 @@
 /// Live self-check, active only when `BLOODCAST_VERIFY_DIR` names a folder for its frames.
 ///
 /// It posts input events into the real window's inbox, one step at a time, and reports PASS or
-/// FAIL for each expectation on stderr. It launches nothing and never writes to the clipboard.
+/// FAIL for each expectation on stderr. It launches nothing and never writes to the clipboard: the
+/// main loop drops every action while it runs, and counts one as a failure.
 namespace bloodcast
 
 struct SelfCheck {
