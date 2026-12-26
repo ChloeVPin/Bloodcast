@@ -70,11 +70,11 @@ A `shell` line runs in `zsh` from your home folder. The row shows the command be
 
 ## Updates
 
-When a newer version is out, a pill at the bottom left of the palette says so. Click it for the releases page. Bloodcast never downloads or installs anything by itself: quit it, then replace the copy in Applications.
+When a newer version is out, a pill at the bottom left of the palette says so. Click it for the releases page. Bloodcast never downloads or installs anything by itself: quit it, then replace the copy in Applications. If you installed it with Homebrew, run `brew upgrade --cask chloevpin/tap/bloodcast` instead.
 
 ## Privacy
 
-Bloodcast goes online for one thing: once a day it asks GitHub for the number of the latest release. GitHub sees your IP address, as with any visit, and Bloodcast sends nothing else about you. Turn it off in Settings, About. What you copy stays in memory and is never written to disk. Anything a password manager marks as secret is never read, or is removed if the mark comes late. A password copied from an app that doesn't mark it stays in the history until you delete it or quit.
+Bloodcast goes online for one thing: it asks GitHub for the number of the latest release, when it starts and then once a day, or hourly until it gets an answer. GitHub sees your IP address, as with any visit, and Bloodcast sends nothing else about you. Turn it off in Settings, About. What you copy stays in memory and is never written to disk. Anything a password manager marks as secret is never read, or is removed if the mark comes late. A password copied from an app that doesn't mark it stays in the history until you delete it or quit.
 
 ## If something doesn't work
 

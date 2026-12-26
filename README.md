@@ -17,7 +17,7 @@ brew install --cask chloevpin/tap/bloodcast
 ```
 
 > [!WARNING]
-> **Bloodcast is not notarized, which means Apple has not checked it. macOS blocks each version you download until you allow it.** Try to open it once, then choose Open Anyway in System Settings, Privacy & Security. Notarizing needs a paid Apple Developer membership, and Bloodcast ships without one.
+> **Bloodcast is not notarized, which means Apple has not checked it. macOS blocks each version you download until you allow it.** Try to open it once, then choose Open Anyway in System Settings, Privacy & Security. Notarizing needs a paid Apple Developer membership, which Bloodcast doesn't have.
 >
 > **Why a zip and not a dmg?** A dmg would be blocked in the same way. Both only carry the app, and the zip has `Bloodcast.app` directly inside.
 >
