@@ -18,8 +18,13 @@ pub struct Habit {
 
 /// The heat left at `now`.
 pub fn Habit.heat_at(h: Habit, now: i64) -> f64 {
-    let age = if now > h.at { (now - h.at).to_f64() } else { 0.0 }
+    let age = if now > h.at { now.to_f64() - h.at.to_f64() } else { 0.0 }
     h.heat * std.f64.pow(0.5, age / HALF_LIFE_S)
+}
+
+/// Bring times that a wrong clock left in the future back to `now`, or those habits would never fade.
+pub fn settle_habits(mut habits: Vec<Habit>, now: i64) {
+    for h in mut habits { if h.at > now { h.at = now } }
 }
 
 pub fn heat_of(habits: Vec<Habit>, key: str, now: i64) -> f64 {
@@ -51,7 +56,7 @@ pub fn parse_habits(text: str) -> Vec<Habit> {
         if parts.len() != 3u64 { continue }
         let heat = std.num.parse_f64(parts[1]) ?? 0.0
         let at = std.num.parse_i64(parts[2]) ?? 0
-        if heat > 0.0 && std.f64.is_finite(heat) && parts[0].len() > 0u64 { out.push(Habit { key: parts[0].clone(), heat, at }) }
+        if heat > 0.0 && heat < 1.0e6 && at >= 0 && parts[0].len() > 0u64 { out.push(Habit { key: parts[0].clone(), heat, at }) }
     }
     out
 }
@@ -69,26 +74,22 @@ pub fn format_habits(habits: Vec<Habit>) -> str {
     out
 }
 
-pub fn load_habits() -> Vec<Habit> needs { std.sys.Fs, std.sys.Env } {
-    let text: str = std.sys.Fs.read_text(std.path.join(config_dir(), "habits.tsv")) ?? ""
-    parse_habits(text)
+pub fn load_habits(mut problems: Vec<str>) -> Vec<Habit> needs { std.sys.Fs, std.sys.Env } {
+    parse_habits(read_own("habits.tsv", mut problems))
 }
 
-pub fn load_favorites() -> Vec<str> needs { std.sys.Fs, std.sys.Env } {
-    let text: str = std.sys.Fs.read_text(std.path.join(config_dir(), "favorites.txt")) ?? ""
+pub fn load_favorites(mut problems: Vec<str>) -> Vec<str> needs { std.sys.Fs, std.sys.Env } {
     let out: Vec<str> = []
-    for line in text.lines() {
-        if line.trim().len() > 0u64 { out.push(line.trim()) }
+    for line in read_own("favorites.txt", mut problems).lines() {
+        let key = line.trim()
+        if key.len() > 0u64 && !out.contains(key) { out.push(key) }
     }
     out
 }
 
 /// Write habits and favorites back. Returns false when either file could not be written.
 pub fn save_habits(habits: Vec<Habit>, favorites: Vec<str>) -> bool needs { std.sys.Fs, std.sys.Env } {
-    let dir = config_dir()
-    if dir.len() == 0u64 { return false }
-    let favs = std.text.join(favorites, "\n")
-    let a = try std.sys.write_text(std.path.join(dir, "habits.tsv"), format_habits(habits))
-    let b = try std.sys.write_text(std.path.join(dir, "favorites.txt"), favs)
-    a is .Ok && b is .Ok
+    let a = write_own("habits.tsv", format_habits(habits))
+    let b = write_own("favorites.txt", std.text.join(favorites, "\n"))
+    a && b
 }

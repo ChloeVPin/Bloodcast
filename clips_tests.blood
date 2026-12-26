@@ -21,11 +21,34 @@ test "links and colours are recognised" {
 }
 
 test "ages and sizes read naturally" {
-    assert ago(100, 90) == "Just now"
-    assert ago(1000, 700) == "5 min ago"
-    assert ago(90000, 0) == "Yesterday"
+    assert ago(100, 90) == "just now"
+    assert ago(1000, 700) == "5 minutes ago" && ago(8000, 4000) == "1 hour ago"
+    assert ago(90000, 0) == "yesterday"
     assert ago(864000, 0) == "10 days ago"
-    assert text_size("one") == "1 word, 3 characters"
-    assert text_size(" two\nwords ") == "2 words, 11 characters"
+    assert text_size("one") == "3 characters" && text_size("a") == "1 character"
+    assert text_size(" two\nwords ") == "2 words"
     assert head_of("héllo", 2u64) == "hé…" && head_of("ok", 2u64) == "ok"
+}
+
+test "old copies are forgotten only when asked" {
+    let items: Vec<Clip> = [Clip { text: "new", at: 9000 }, Clip { text: "old", at: 1000 }]
+    drop_expired(mut items, 10000, 0)
+    assert items.len() == 2u64
+    drop_expired(mut items, 10000, 1)
+    assert items.len() == 1u64 && items[0].text == "new"
+}
+
+test "copies are grouped by the user's own day" {
+    // 01:00 UTC on day 10. Two hours earlier it was day 9 in London, and day 10 already in Tokyo.
+    let now: i64 = 10 * 86400 + 3600
+    assert day_name(now, now, 0) == "Today" && day_name(now, now - 7200, 0) == "Yesterday"
+    assert day_name(now, now - 7200, 9 * 3600) == "Today"
+    assert day_name(now, now - 7200, -8 * 3600) == "Today"
+    assert day_name(now, now - 3 * 86400, 0) == "Earlier"
+    assert day_name(now, now + 5, 0) == "Today"
+}
+
+test "a copy says where it came from, when that is known" {
+    assert clip_origin(Clip { text: "x", at: 100, from: "Mail" }, 230) == "From Mail, 2 minutes ago"
+    assert clip_origin(Clip { text: "x", at: 100 }, 110) == "Copied just now"
 }

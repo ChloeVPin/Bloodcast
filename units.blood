@@ -1,20 +1,10 @@
-/// Unit conversion ("500 km to mi") and percentages ("20% of 150"), shown on the answer card.
+/// Unit conversion ("500 km to mi") and percentages ("20% of 150").
 namespace bloodcast
-
-/// The two halves of an answer: what was asked and what it comes to.
-@derive(Eq)
-pub struct Card {
-    pub left: str
-    pub left_label: str
-    pub right: str
-    pub right_label: str
-}
 
 /// One unit: `names` are its accepted spellings, the first one shown. A value in the family's base
 /// unit is `value * factor + offset`.
 priv struct Unit {
     names: Vec<str>
-    label: str
     family: str
     factor: f64
     offset: f64 = 0.0
@@ -22,48 +12,48 @@ priv struct Unit {
 
 priv fn units() -> Vec<Unit> {
     [
-        Unit { names: ["mm", "millimeter", "millimeters"], label: "Millimeters", family: "length", factor: 0.001 }
-        Unit { names: ["cm", "centimeter", "centimeters"], label: "Centimeters", family: "length", factor: 0.01 }
-        Unit { names: ["m", "meter", "meters", "metre", "metres"], label: "Meters", family: "length", factor: 1.0 }
-        Unit { names: ["km", "kilometer", "kilometers", "kms"], label: "Kilometers", family: "length", factor: 1000.0 }
-        Unit { names: ["in", "inch", "inches"], label: "Inches", family: "length", factor: 0.0254 }
-        Unit { names: ["ft", "foot", "feet"], label: "Feet", family: "length", factor: 0.3048 }
-        Unit { names: ["yd", "yard", "yards"], label: "Yards", family: "length", factor: 0.9144 }
-        Unit { names: ["mi", "mile", "miles"], label: "Miles", family: "length", factor: 1609.344 }
-        Unit { names: ["mg", "milligram", "milligrams"], label: "Milligrams", family: "mass", factor: 0.001 }
-        Unit { names: ["g", "gram", "grams"], label: "Grams", family: "mass", factor: 1.0 }
-        Unit { names: ["kg", "kilogram", "kilograms", "kilo", "kilos"], label: "Kilograms", family: "mass", factor: 1000.0 }
-        Unit { names: ["oz", "ounce", "ounces"], label: "Ounces", family: "mass", factor: 28.349523125 }
-        Unit { names: ["lb", "lbs", "pound", "pounds"], label: "Pounds", family: "mass", factor: 453.59237 }
-        Unit { names: ["st", "stone"], label: "Stone", family: "mass", factor: 6350.29318 }
-        Unit { names: ["t", "tonne", "tonnes"], label: "Tonnes", family: "mass", factor: 1000000.0 }
-        Unit { names: ["ml", "milliliter", "milliliters"], label: "Milliliters", family: "volume", factor: 0.001 }
-        Unit { names: ["l", "liter", "liters", "litre", "litres"], label: "Liters", family: "volume", factor: 1.0 }
-        Unit { names: ["floz", "fl oz"], label: "US fluid ounces", family: "volume", factor: 0.0295735295625 }
-        Unit { names: ["cup", "cups"], label: "US cups", family: "volume", factor: 0.2365882365 }
-        Unit { names: ["pt", "pint", "pints"], label: "US pints", family: "volume", factor: 0.473176473 }
-        Unit { names: ["gal", "gallon", "gallons"], label: "US gallons", family: "volume", factor: 3.785411784 }
-        Unit { names: ["ms", "millisecond", "milliseconds"], label: "Milliseconds", family: "time", factor: 0.001 }
-        Unit { names: ["s", "sec", "second", "seconds"], label: "Seconds", family: "time", factor: 1.0 }
-        Unit { names: ["min", "mins", "minute", "minutes"], label: "Minutes", family: "time", factor: 60.0 }
-        Unit { names: ["h", "hr", "hrs", "hour", "hours"], label: "Hours", family: "time", factor: 3600.0 }
-        Unit { names: ["d", "day", "days"], label: "Days", family: "time", factor: 86400.0 }
-        Unit { names: ["wk", "week", "weeks"], label: "Weeks", family: "time", factor: 604800.0 }
-        Unit { names: ["b", "byte", "bytes"], label: "Bytes", family: "data", factor: 1.0 }
-        Unit { names: ["kb", "kilobyte", "kilobytes"], label: "Kilobytes", family: "data", factor: 1000.0 }
-        Unit { names: ["mb", "megabyte", "megabytes"], label: "Megabytes", family: "data", factor: 1000000.0 }
-        Unit { names: ["gb", "gigabyte", "gigabytes"], label: "Gigabytes", family: "data", factor: 1000000000.0 }
-        Unit { names: ["tb", "terabyte", "terabytes"], label: "Terabytes", family: "data", factor: 1000000000000.0 }
-        Unit { names: ["kib"], label: "Kibibytes", family: "data", factor: 1024.0 }
-        Unit { names: ["mib"], label: "Mebibytes", family: "data", factor: 1048576.0 }
-        Unit { names: ["gib"], label: "Gibibytes", family: "data", factor: 1073741824.0 }
-        Unit { names: ["km/h", "kmh", "kph"], label: "Kilometers per hour", family: "speed", factor: 1.0 }
-        Unit { names: ["mph"], label: "Miles per hour", family: "speed", factor: 1.609344 }
-        Unit { names: ["m/s"], label: "Meters per second", family: "speed", factor: 3.6 }
-        Unit { names: ["kn", "knot", "knots"], label: "Knots", family: "speed", factor: 1.852 }
-        Unit { names: ["°C", "c", "celsius"], label: "Celsius", family: "temperature", factor: 1.0 }
-        Unit { names: ["°F", "f", "fahrenheit"], label: "Fahrenheit", family: "temperature", factor: 0.5555555555555556, offset: -17.77777777777778 }
-        Unit { names: ["K", "kelvin"], label: "Kelvin", family: "temperature", factor: 1.0, offset: -273.15 }
+        Unit { names: ["mm", "millimeter", "millimeters"], family: "length", factor: 0.001 }
+        Unit { names: ["cm", "centimeter", "centimeters"], family: "length", factor: 0.01 }
+        Unit { names: ["m", "meter", "meters", "metre", "metres"], family: "length", factor: 1.0 }
+        Unit { names: ["km", "kilometer", "kilometers", "kms"], family: "length", factor: 1000.0 }
+        Unit { names: ["in", "inch", "inches"], family: "length", factor: 0.0254 }
+        Unit { names: ["ft", "foot", "feet"], family: "length", factor: 0.3048 }
+        Unit { names: ["yd", "yard", "yards"], family: "length", factor: 0.9144 }
+        Unit { names: ["mi", "mile", "miles"], family: "length", factor: 1609.344 }
+        Unit { names: ["mg", "milligram", "milligrams"], family: "mass", factor: 0.001 }
+        Unit { names: ["g", "gram", "grams"], family: "mass", factor: 1.0 }
+        Unit { names: ["kg", "kilogram", "kilograms", "kilo", "kilos"], family: "mass", factor: 1000.0 }
+        Unit { names: ["oz", "ounce", "ounces"], family: "mass", factor: 28.349523125 }
+        Unit { names: ["lb", "lbs", "pound", "pounds"], family: "mass", factor: 453.59237 }
+        Unit { names: ["st", "stone"], family: "mass", factor: 6350.29318 }
+        Unit { names: ["t", "tonne", "tonnes"], family: "mass", factor: 1000000.0 }
+        Unit { names: ["mL", "milliliter", "milliliters"], family: "volume", factor: 0.001 }
+        Unit { names: ["L", "liter", "liters", "litre", "litres"], family: "volume", factor: 1.0 }
+        Unit { names: ["fl oz", "floz"], family: "volume", factor: 0.0295735295625 }
+        Unit { names: ["cup", "cups"], family: "volume", factor: 0.2365882365 }
+        Unit { names: ["pt", "pint", "pints"], family: "volume", factor: 0.473176473 }
+        Unit { names: ["gal", "gallon", "gallons"], family: "volume", factor: 3.785411784 }
+        Unit { names: ["ms", "millisecond", "milliseconds"], family: "time", factor: 0.001 }
+        Unit { names: ["s", "sec", "second", "seconds"], family: "time", factor: 1.0 }
+        Unit { names: ["min", "mins", "minute", "minutes"], family: "time", factor: 60.0 }
+        Unit { names: ["h", "hr", "hrs", "hour", "hours"], family: "time", factor: 3600.0 }
+        Unit { names: ["d", "day", "days"], family: "time", factor: 86400.0 }
+        Unit { names: ["wk", "week", "weeks"], family: "time", factor: 604800.0 }
+        Unit { names: ["B", "byte", "bytes"], family: "data", factor: 1.0 }
+        Unit { names: ["kB", "kilobyte", "kilobytes"], family: "data", factor: 1000.0 }
+        Unit { names: ["MB", "megabyte", "megabytes"], family: "data", factor: 1000000.0 }
+        Unit { names: ["GB", "gigabyte", "gigabytes"], family: "data", factor: 1000000000.0 }
+        Unit { names: ["TB", "terabyte", "terabytes"], family: "data", factor: 1000000000000.0 }
+        Unit { names: ["KiB"], family: "data", factor: 1024.0 }
+        Unit { names: ["MiB"], family: "data", factor: 1048576.0 }
+        Unit { names: ["GiB"], family: "data", factor: 1073741824.0 }
+        Unit { names: ["km/h", "kmh", "kph"], family: "speed", factor: 1.0 }
+        Unit { names: ["mph"], family: "speed", factor: 1.609344 }
+        Unit { names: ["m/s"], family: "speed", factor: 3.6 }
+        Unit { names: ["kn", "knot", "knots"], family: "speed", factor: 1.852 }
+        Unit { names: ["°C", "c", "celsius"], family: "temperature", factor: 1.0 }
+        Unit { names: ["°F", "f", "fahrenheit"], family: "temperature", factor: 0.5555555555555556, offset: -17.77777777777778 }
+        Unit { names: ["K", "kelvin"], family: "temperature", factor: 1.0, offset: -273.15 }
     ]
 }
 
@@ -97,7 +87,7 @@ priv fn tidy(v: f64) -> f64 {
 }
 
 /// Answer `<number> <unit> to|in|as <unit>`, or `None` when `query` is anything else.
-pub fn convert(query: str) -> Option<Card> {
+pub fn convert(query: str) -> Option<str> {
     let q = query.trim()
     let seps: Vec<str> = [" to ", " in ", " as "]
     let all = units()
@@ -117,14 +107,7 @@ pub fn convert(query: str) -> Option<Card> {
                     if r is .Ok(v) {
                         let base = v * all[fi].factor + all[fi].offset
                         let out = tidy((base - all[ti].offset) / all[ti].factor)
-                        let left = format_value(v)
-                        let right = format_value(out)
-                        return .Some(Card {
-                            left: "$left ${all[fi].names[0u64]}"
-                            left_label: all[fi].label.clone()
-                            right: "$right ${all[ti].names[0u64]}"
-                            right_label: all[ti].label.clone()
-                        })
+                        return .Some("${format_value(out)} ${all[ti].names[0u64]}")
                     }
                 }
             }
@@ -134,7 +117,7 @@ pub fn convert(query: str) -> Option<Card> {
 }
 
 /// Answer `<a>% of <b>`.
-pub fn percent_of(query: str) -> Option<Card> {
+pub fn percent_of(query: str) -> Option<str> {
     let q = query.trim()
     let hit = find_ci("% of ", q, 0u64)
     if hit is .Some(at) {
@@ -142,21 +125,18 @@ pub fn percent_of(query: str) -> Option<Card> {
         let b = try evaluate(q[at + 5u64..])
         if a is .Ok(x) {
             if b is .Ok(y) {
-                return .Some(Card { left: q.clone(), left_label: "Percentage", right: format_value(tidy(x * y / 100.0)), right_label: "Answer" })
+                return .Some(format_value(tidy(x * y / 100.0)))
             }
         }
     }
     .None
 }
 
-/// The answer card for `query`: a conversion, a percentage, or plain arithmetic.
-pub fn answer(query: str) -> Option<Card> {
+/// The answer to `query`: a conversion, a percentage, or plain arithmetic.
+pub fn answer(query: str) -> Option<str> {
     let c = convert(query)
     if c is .Some(_) { return c }
     let p = percent_of(query)
     if p is .Some(_) { return p }
-    if quick(query) is .Some(v) {
-        return .Some(Card { left: query.trim(), left_label: "Expression", right: v, right_label: "Answer" })
-    }
-    .None
+    quick(query)
 }

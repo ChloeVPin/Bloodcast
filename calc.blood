@@ -1,8 +1,9 @@
 /// Pure inline calculator: recursive-descent arithmetic over f64.
 ///
-/// Supports `+ - * / ^`, parentheses, unary signs, decimal numbers, the constants
-/// `pi`, `e`, `tau`, and the functions `sqrt abs round floor ceil ln log log10 sin cos tan
-/// min max pow hypot`.
+/// Supports `+ - * / ^`, also written `× x ÷ −`, parentheses, unary signs, numbers such as `1,000`,
+/// `2.5e3` and `0xff`, percentages (`100 + 10%` is 110), products such as `2(3)` and `2pi`, the
+/// constants `pi`, `e`, `tau`, and the functions `sqrt abs round floor ceil ln log log2 log10 sin cos
+/// tan min max pow hypot`.
 namespace bloodcast
 
 /// Why a calculator query could not be evaluated.
@@ -16,16 +17,21 @@ pub enum CalcError {
     NotFinite
 }
 
-/// Max nesting depth for parentheses, so a pathological query cannot exhaust the stack.
+/// How deep signs, powers, parentheses and function arguments may nest, all counted together, so that
+/// no query can exhaust the stack.
 const MAX_DEPTH: u64 = 48
+/// Longer queries are search text, not arithmetic.
+const MAX_MATH: u64 = 1000
 
 priv struct Parser {
     src: str
     pos: u64 = 0
     depth: u64 = 0
+    /// Function calls around the current position, where a comma separates arguments.
+    calls: u64 = 0
+    /// The value just read was a bare percentage, such as `10%`.
+    percent: bool = false
 }
-
-pub const CALC_HINT: str = "Try 2+2, (3+5)*2, 2^10, sqrt(16), pi*2"
 
 priv fn is_space(b: u8) -> bool {
     b == 32u8 || b == 9u8 || b == 10u8 || b == 13u8
@@ -58,23 +64,23 @@ priv fn lower_str(s: str) -> str {
     out
 }
 
+/// The byte at the next position that is not a space, or 0 at the end.
+priv fn peek(mut p: Parser) -> u8 {
+    skip_ws(mut p)
+    if p.pos < p.src.len() { p.src.byte(p.pos) } else { 0u8 }
+}
+
 priv fn parse_expr(mut p: Parser) -> f64 fails { CalcError } {
     let v = parse_term(mut p)?
     loop {
-        skip_ws(mut p)
-        if p.pos >= p.src.len() { break }
-        let b = p.src.byte(p.pos)
-        if b == 43u8 {
-            p.pos += 1
-            let r = parse_term(mut p)?
-            v += r
-        } else if b == 45u8 {
-            p.pos += 1
-            let r = parse_term(mut p)?
-            v -= r
-        } else {
-            break
-        }
+        let b = peek(mut p)
+        if b != 43u8 && b != 45u8 { break }
+        p.pos += 1
+        let r = parse_term(mut p)?
+        // As on a pocket calculator, adding 10% adds a tenth of what is there.
+        if p.percent { r = v * r }
+        if b == 43u8 { v += r } else { v -= r }
+        p.percent = false
     }
     v
 }
@@ -82,75 +88,142 @@ priv fn parse_expr(mut p: Parser) -> f64 fails { CalcError } {
 priv fn parse_term(mut p: Parser) -> f64 fails { CalcError } {
     let v = parse_unary(mut p)?
     loop {
-        skip_ws(mut p)
-        if p.pos >= p.src.len() { break }
-        let b = p.src.byte(p.pos)
-        if b == 42u8 {
+        let b = peek(mut p)
+        if b == 42u8 || (is_times(b) && starts_operand(p, p.pos + 1u64)) {
             p.pos += 1
-            let r = parse_unary(mut p)?
-            v *= r
+            v *= parse_unary(mut p)?
         } else if b == 47u8 {
             p.pos += 1
             let r = parse_unary(mut p)?
             if r == 0.0 { fail CalcError.DivideByZero }
             v /= r
+        } else if !p.percent && (b == 40u8 || is_alpha(b)) {
+            // 2(3) and 2pi
+            v *= parse_unary(mut p)?
         } else {
             break
         }
+        p.percent = false
     }
     v
 }
 
-priv fn parse_unary(mut p: Parser) -> f64 fails { CalcError } {
-    skip_ws(mut p)
-    if p.pos < p.src.len() {
-        let b = p.src.byte(p.pos)
-        if b == 45u8 {
-            p.pos += 1
-            let v = parse_unary(mut p)?
-            return -v
-        }
-        if b == 43u8 {
-            p.pos += 1
-            return parse_unary(mut p)?
-        }
+priv fn is_times(b: u8) -> bool { b == 120u8 || b == 88u8 }
+
+/// Whether a number or a parenthesis comes next, which makes an `x` before it a multiplication sign.
+priv fn starts_operand(p: Parser, from: u64) -> bool {
+    for i in from..p.src.len() {
+        let b = p.src.byte(i)
+        if !is_space(b) { return is_digit(b) || b == 46u8 || b == 40u8 }
     }
-    parse_power(mut p)?
+    false
+}
+
+/// A value with its signs. Everything that nests passes through here.
+priv fn parse_unary(mut p: Parser) -> f64 fails { CalcError } {
+    if p.depth > MAX_DEPTH { fail CalcError.Syntax }
+    p.depth += 1
+    p.percent = false
+    let b = peek(mut p)
+    let v: f64 = 0.0
+    if b == 45u8 {
+        p.pos += 1
+        v = -parse_unary(mut p)?
+    } else if b == 43u8 {
+        p.pos += 1
+        v = parse_unary(mut p)?
+    } else {
+        v = parse_power(mut p)?
+    }
+    p.depth -= 1
+    v
 }
 
 priv fn parse_power(mut p: Parser) -> f64 fails { CalcError } {
-    let base = parse_primary(mut p)?
-    skip_ws(mut p)
-    if p.pos < p.src.len() && p.src.byte(p.pos) == 94u8 {
+    let v = parse_primary(mut p)?
+    p.percent = false
+    if peek(mut p) == 94u8 {
         p.pos += 1
-        let exp = parse_unary(mut p)?
-        return std.f64.pow(base, exp)
+        v = std.f64.pow(v, parse_unary(mut p)?)
     }
-    base
+    if peek(mut p) == 37u8 {
+        p.pos += 1
+        v /= 100.0
+        p.percent = true
+    }
+    v
 }
 
-priv fn parse_number(mut p: Parser) -> f64 fails { CalcError } {
+/// Whether a thousands comma is at the current position: three digits after it, and no fourth.
+priv fn at_group(p: Parser) -> bool {
+    if p.calls > 0u64 || p.pos + 3u64 >= p.src.len() || p.src.byte(p.pos) != 44u8 { return false }
+    for i in 1..4u64 { if !is_digit(p.src.byte(p.pos + i)) { return false } }
+    p.pos + 4u64 >= p.src.len() || !is_digit(p.src.byte(p.pos + 4u64))
+}
+
+priv fn hex_digit(b: u8) -> Option<u8> {
+    let c = ascii_lower(b)
+    if is_digit(c) { .Some(c - 48u8) } else if c >= 97u8 && c <= 102u8 { .Some(c - 87u8) } else { .None }
+}
+
+priv fn parse_hex(mut p: Parser) -> f64 fails { CalcError } {
+    p.pos += 2
     let v: f64 = 0.0
     let digits: u64 = 0
-    while p.pos < p.src.len() && is_digit(p.src.byte(p.pos)) {
-        let d = (p.src.byte(p.pos) - 48u8).to_f64()
-        v = v * 10.0 + d
+    while p.pos < p.src.len() {
+        let .Some(d) = hex_digit(p.src.byte(p.pos)) else { break }
+        v = v * 16.0 + d.to_f64()
         p.pos += 1
         digits += 1
     }
+    if digits == 0u64 || (p.pos < p.src.len() && is_alnum(p.src.byte(p.pos))) { fail CalcError.Syntax }
+    v
+}
+
+priv fn parse_number(mut p: Parser) -> f64 fails { CalcError } {
+    if p.pos + 2u64 < p.src.len() && p.src.byte(p.pos) == 48u8 && ascii_lower(p.src.byte(p.pos + 1u64)) == 120u8 {
+        if hex_digit(p.src.byte(p.pos + 2u64)) is .Some(_) { return parse_hex(mut p)? }
+    }
+    // Collected as text and read in one go: adding up digits one by one would gather rounding errors.
+    let digits = ""
+    let seen = false
+    while p.pos < p.src.len() && (is_digit(p.src.byte(p.pos)) || (seen && at_group(p))) {
+        if p.src.byte(p.pos) != 44u8 { std.text.push_scalar(mut digits, p.src.byte(p.pos).to_u32()) }
+        seen = true
+        p.pos += 1
+    }
     if p.pos < p.src.len() && p.src.byte(p.pos) == 46u8 {
         p.pos += 1
-        let scale: f64 = 0.1
+        if !seen { digits.push("0") }
+        digits.push(".")
+        let decimals = false
         while p.pos < p.src.len() && is_digit(p.src.byte(p.pos)) {
-            let d = (p.src.byte(p.pos) - 48u8).to_f64()
-            v += d * scale
-            scale *= 0.1
+            std.text.push_scalar(mut digits, p.src.byte(p.pos).to_u32())
+            decimals = true
             p.pos += 1
-            digits += 1
+        }
+        if !decimals {
+            if !seen { fail CalcError.Syntax }
+            digits.push("0")
         }
     }
-    if digits == 0u64 { fail CalcError.Syntax }
-    v
+    // 2.5e3, but not 2e, which is twice Euler's number.
+    if p.pos + 1u64 < p.src.len() && ascii_lower(p.src.byte(p.pos)) == 101u8 {
+        let next = p.src.byte(p.pos + 1u64)
+        let sign = next == 43u8 || next == 45u8
+        let at = p.pos + if sign { 2u64 } else { 1u64 }
+        if at < p.src.len() && is_digit(p.src.byte(at)) {
+            digits.push("e")
+            if next == 45u8 { digits.push("-") }
+            p.pos = at
+            while p.pos < p.src.len() && is_digit(p.src.byte(p.pos)) {
+                std.text.push_scalar(mut digits, p.src.byte(p.pos).to_u32())
+                p.pos += 1
+            }
+        }
+    }
+    let got = try std.num.parse_f64(digits)
+    if got is .Ok(v) { v } else { fail CalcError.Syntax }
 }
 
 priv fn need_args(args: Vec<f64>, n: u64) -> () fails { CalcError } {
@@ -230,14 +303,14 @@ priv fn parse_primary(mut p: Parser) -> f64 fails { CalcError } {
     if p.pos >= p.src.len() { fail CalcError.Syntax }
     let b = p.src.byte(p.pos)
     if b == 40u8 {
-        if p.depth >= MAX_DEPTH { fail CalcError.Syntax }
-        p.depth += 1
         p.pos += 1
+        // Inside plain parentheses a comma groups digits again, even within a function call.
+        let calls = p.calls
+        p.calls = 0
         let v = parse_expr(mut p)?
-        skip_ws(mut p)
-        if p.pos >= p.src.len() || p.src.byte(p.pos) != 41u8 { fail CalcError.Syntax }
+        p.calls = calls
+        if peek(mut p) != 41u8 { fail CalcError.Syntax }
         p.pos += 1
-        p.depth -= 1
         return v
     }
     if is_digit(b) || b == 46u8 {
@@ -252,6 +325,7 @@ priv fn parse_primary(mut p: Parser) -> f64 fails { CalcError } {
         skip_ws(mut p)
         if p.pos < p.src.len() && p.src.byte(p.pos) == 40u8 {
             p.pos += 1
+            p.calls += 1
             let args: Vec<f64> = []
             skip_ws(mut p)
             if p.pos < p.src.len() && p.src.byte(p.pos) == 41u8 {
@@ -273,6 +347,7 @@ priv fn parse_primary(mut p: Parser) -> f64 fails { CalcError } {
                     }
                 }
             }
+            p.calls -= 1
             return apply_fn(name, args)?
         }
         if name == "pi" { return std.f64.PI }
@@ -285,9 +360,10 @@ priv fn parse_primary(mut p: Parser) -> f64 fails { CalcError } {
 
 /// Evaluate an arithmetic expression. Fails with a specific `CalcError` on bad input.
 pub fn evaluate(input: str) -> f64 fails { CalcError } {
-    let src = input.trim()
+    let src = input.trim().replace("×", "*").replace("÷", "/").replace("−", "-")
     let total = src.len()
     if total == 0u64 { fail CalcError.Empty }
+    if total > MAX_MATH { fail CalcError.Syntax }
     let p = Parser { src, pos: 0u64, depth: 0u64 }
     let v = parse_expr(mut p)?
     skip_ws(mut p)
@@ -296,14 +372,25 @@ pub fn evaluate(input: str) -> f64 fails { CalcError } {
     v
 }
 
-/// Format a computed value for display: integers without a decimal point, other values
-/// trimmed to at most 10 decimal places, and `-0` shown as `0`.
+/// Format a computed value for display: integers without a decimal point, other values trimmed to at
+/// most 10 decimal places, `-0` as `0`, and very large or small ones with an exponent, since their
+/// further digits would be made up.
 pub fn format_value(v: f64) -> str {
     let out = ""
     if v == 0.0 { return "0" }
     let abs = if v < 0.0 { -v } else { v }
-    if abs >= 1.0e15 {
-        std.text.push_f64_trimmed(mut out, v, 6u8)
+    if abs >= 1.0e15 || abs < 1.0e-6 {
+        let power = std.f64.floor(std.f64.log10(abs))
+        // In two steps, because 10^-320 on its own is too small to divide by.
+        let half = std.f64.trunc(power / 2.0)
+        let lead = v / std.f64.pow(10.0, half) / std.f64.pow(10.0, power - half)
+        std.text.push_f64_trimmed(mut out, lead, 10u8)
+        if out == "10" || out == "-10" {
+            out = if v < 0.0 { "-1" } else { "1" }
+            power += 1.0
+        }
+        out.push("e")
+        std.text.push_i64(mut out, power.to_i64())
         return out
     }
     if v == std.f64.trunc(v) {
@@ -316,7 +403,7 @@ pub fn format_value(v: f64) -> str {
 }
 
 priv fn is_op(b: u8) -> bool {
-    b == 43u8 || b == 45u8 || b == 42u8 || b == 47u8 || b == 94u8 || b == 40u8 || b == 41u8
+    b == 37u8 || b == 43u8 || b == 45u8 || b == 42u8 || b == 47u8 || b == 94u8 || b == 40u8 || b == 41u8
 }
 
 /// Whether `s` looks like a deliberate arithmetic expression rather than plain search text.
@@ -346,7 +433,9 @@ pub fn quick(query: str) -> Option<str> {
     if q.starts_with("=") {
         q = q[1u64..].trim()
     }
-    if q.len() == 0u64 || !looks_like_math(q) { return .None }
+    if q.len() == 0u64 || q.len() > MAX_MATH { return .None }
+    q = q.replace("×", "*").replace("÷", "/").replace("−", "-")
+    if !looks_like_math(q) { return .None }
     let r = try evaluate(q)
     if r is .Ok(v) {
         let text = format_value(v)

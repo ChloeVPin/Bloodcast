@@ -80,3 +80,53 @@ test "quick only answers math-like queries" {
     assert quick("2+") is .None
     assert quick("") is .None
 }
+
+priv fn repeated(piece: str, times: u64) -> str {
+    let out = ""
+    for _ in 0..times { out.push(piece) }
+    out
+}
+
+test "nothing that nests can exhaust the stack" {
+    for piece in ["-", "+", "(", "2^", "sqrt(", "-(", "2^-", "2*(", "min(1,"] {
+        for times in [40u64, 200u64, 100000u64] {
+            let text = repeated(piece, times)
+            text.push("1")
+            let _ = try evaluate(text)
+            let _ = quick(text)
+            let _ = answer(text)
+        }
+    }
+    assert rejects(repeated("-", 100000u64)) && rejects(repeated("(", 60u64))
+    assert val("--------5") == 5.0
+}
+
+test "numbers can be written the usual ways" {
+    assert val("1,000 + 2") == 1002.0 && val("1,234,567.5*2") == 2469135.0
+    assert rejects("1,00") && rejects("1,0000") && rejects(",100")
+    assert val("max(1,200)") == 200.0 && val("max((1,200), 3)") == 1200.0
+    assert val("2.5e3") == 2500.0 && val("1e-2*100") == 1.0 && val("0xff + 1") == 256.0
+    assert val("2e") > 5.4 && val("2e") < 5.5
+    assert rejects("0xzz") && rejects("1.2.3") && rejects(".")
+}
+
+test "signs from other keyboards and implied products work" {
+    assert val("3×4") == 12.0 && val("10÷4") == 2.5 && val("5−2") == 3.0
+    assert val("3x4") == 12.0 && val("3 x (1+1)") == 6.0
+    assert val("2(3)") == 6.0 && val("(1+1)(2+2)") == 8.0 && val("2sqrt(9)") == 6.0
+    assert val("2pi") > 6.28 && val("2pi") < 6.29
+}
+
+test "percentages work as on a pocket calculator" {
+    assert val("50%") == 0.5 && val("200*10%") == 20.0
+    assert val("100+10%") == 110.0 && val("100-10%") == 90.0
+    assert val("100+10%*2") == 100.2 && val("50+50+10%") == 110.0
+}
+
+test "very large and small results do not pretend to be exact" {
+    assert format_value(999999999999999.0) == "999999999999999"
+    assert format_value(1.0e15) == "1e15" && format_value(-2.5e20) == "-2.5e20"
+    assert format_value(0.0000001) == "1e-7"
+    assert (quick("2^1000") ?? "").len() < 20u64 && (quick("99999999999*99999999999") ?? "").ends_with("e21")
+    assert quick("10^400") is .None
+}

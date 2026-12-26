@@ -16,8 +16,79 @@ test "hotkeys that would steal plain typing are refused" {
 test "settings are created once and read back" {
     provide { std.sys.Env.Test, std.sys.MemFs } {
         std.sys.Env.Test.set("HOME", "/home/tester")
-        assert load_hotkey_text() == "option+space"
+        let bad: Vec<str> = []
+        assert load_prefs(mut bad).hotkey == "option+space"
         std.sys.write_text("/home/tester/.bloodcast/settings.txt", "# hotkey = f1\nHotkey= cmd+k \n")?
-        assert load_hotkey_text() == "cmd+k"
+        assert load_prefs(mut bad).hotkey == "cmd+k" && bad.len() == 0u64
     }
+}
+
+test "every setting has a default, and nonsense keeps it" {
+    let bad: Vec<str> = []
+    let p = parse_prefs(DEFAULT_SETTINGS, mut bad)
+    assert bad.len() == 0u64 && p.clipboard && p.commands && p.snippets && p.panes && p.system && p.clip_hours == 0
+    let q = parse_prefs("clipboard = OFF\nclipboard_hours=24\nsnippets = maybe\nsystem_settings = no\nhotkey = banana\n", mut bad)
+    assert !q.clipboard && q.clip_hours == 24 && q.snippets && !q.panes && q.hotkey == "option+space"
+    assert bad.len() == 2u64
+    for hours in ["-1", "99999999999999999999", "soon"] {
+        let more: Vec<str> = []
+        assert parse_prefs("clipboard_hours = $hours", mut more).clip_hours == 0 && more.len() == 1u64
+    }
+}
+
+test "changing a setting keeps the rest of the file" {
+    let text = "# mine\nhotkey = cmd+k\r\n\n# clipboard = off\nother = 1\n"
+    let out = with_setting(text, "clipboard", "off")
+    assert out.starts_with("# mine\nhotkey = cmd+k") && out.ends_with("other = 1\nclipboard = off\n")
+    assert out.contains("# clipboard = off\n")
+    let twice = with_setting(out, "Clipboard", "on")
+    assert setting(twice, "clipboard") == "on" && setting(twice, "hotkey") == "cmd+k" && !twice.ends_with("clipboard = off\n")
+}
+
+test "a settings file that is not text is reported and never overwritten" {
+    provide { std.sys.Env.Test, std.sys.MemFs } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        std.sys.Fs.make_dir_all("/home/tester/.bloodcast")?
+        let junk: Vec<u8> = [0xFFu8, 0xFEu8, 0x00u8, 0x41u8]
+        for name in ["settings.txt", "commands.tsv", "habits.tsv", "favorites.txt"] { std.sys.Fs.write("/home/tester/.bloodcast/$name", junk)? }
+        let bad: Vec<str> = []
+        assert load_prefs(mut bad).hotkey == "option+space"
+        assert load_commands(mut bad).len() == 0u64
+        assert load_habits(mut bad).len() == 0u64 && load_favorites(mut bad).len() == 0u64
+        assert bad.len() == 4u64 && bad[0].starts_with("settings.txt")
+        assert !save_setting("clipboard", "off")
+        assert !save_habits([Habit { key: "app:a", heat: 1.0, at: 1 }], ["app:a"])
+        for name in ["settings.txt", "commands.tsv", "habits.tsv", "favorites.txt"] {
+            assert (std.sys.Fs.read("/home/tester/.bloodcast/$name")?).len() == 4u64
+        }
+    }
+}
+
+test "settings can be saved to a file that does not exist yet" {
+    provide { std.sys.Env.Test, std.sys.MemFs } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        assert save_setting("hotkey", "cmd+j")
+        let bad: Vec<str> = []
+        assert load_prefs(mut bad).hotkey == "cmd+j" && bad.len() == 0u64
+    }
+}
+
+test "recorded keys become shortcuts, or say what is missing" {
+    assert chord_of(4u32, 32) == Chord.Good("option+space")
+    assert chord_of(13u32, 107) == Chord.Good("ctrl+option+cmd+k")
+    assert chord_of(0u32, 0xF708) == Chord.Good("f5")
+    assert chord_of(2u32, 107) == Chord.NeedsModifier && chord_of(0u32, 53) == Chord.NeedsModifier
+    assert chord_of(1u32, 9) == Chord.Unusable && chord_of(1u32, 0xF700) == Chord.Unusable && chord_of(1u32, 233) == Chord.Unusable
+    for mods in 1..16u32 {
+        for key in [32i32, 48i32, 57i32, 97i32, 122i32, 0xF704i32, 0xF70Fi32] {
+            if chord_of(mods, key) is .Good(text) { assert parse_hotkey(text) is .Some(_) }
+        }
+    }
+}
+
+test "shortcuts are drawn as keycaps" {
+    assert std.text.join(hotkey_caps("shift+cmd+k"), " ") == "⇧ ⌘ K"
+    assert std.text.join(hotkey_caps("option+space"), " ") == "⌥ Space"
+    assert std.text.join(hotkey_caps("ctrl+f12"), " ") == "⌃ F12"
+    assert hotkey_letter("cmd+K") == 107u8 && hotkey_letter("option+space") == 0u8 && hotkey_letter("f5") == 0u8
 }

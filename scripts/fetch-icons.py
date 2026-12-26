@@ -12,11 +12,8 @@ import urllib.error
 import urllib.request
 
 NAMES = """
-accessibility alert align-left app-grid arrow-right battery bell bluetooth broadcast browser clipboard clock close
-contrast copy dock external-link file-text fingerprint folder globe hard-drive history hourglass image
-keyboard language link list lock log-out monitor moon mouse network paint-brush paste play power printer
-refresh search shield sliders software-update sparkles star star-off terminal toggle-on touchpad trash undo
-user-circle users volume volume-off vpn wifi
+align-left bluetooth clipboard contrast copy external-link file-text globe history link lock log-out monitor
+moon paste power refresh search sliders sparkles terminal trash volume volume-off
 """.split()
 
 STROKE = 1.5

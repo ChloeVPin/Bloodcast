@@ -17,11 +17,32 @@ test "habits survive a save and skip damaged lines" {
         note_use(mut habits, "app:/Applications/My App.app", 1700000000)
         std.sys.Fs.make_dir_all("/home/tester/.bloodcast")?
         assert save_habits(habits, ["app:x", "sys:Sleep"])
-        let back = load_habits()
+        let bad: Vec<str> = []
+        let back = load_habits(mut bad)
         assert back.len() == 1u64 && back[0u64].key == "app:/Applications/My App.app"
         assert back[0u64].at == 1700000000 && back[0u64].heat == 1.0
-        let favs = load_favorites()
+        let favs = load_favorites(mut bad)
         assert favs.len() == 2u64 && favs[1u64] == "sys:Sleep"
     }
     assert parse_habits("junk\na\tx\t5\n\t1\t5\nok\t1.5\t9\n").len() == 1u64
+}
+
+test "impossible times and heats cannot crash or stick" {
+    let now: i64 = 1800000000
+    let lowest = Habit { key: "a", heat: 1.0, at: -9223372036854775808 }
+    assert lowest.heat_at(now) == 0.0 && lowest.heat_at(9223372036854775807) == 0.0
+    assert parse_habits("a\t1\t-9223372036854775808\nb\t1e300\t5\nc\t-1\t5\nd\tnan\t5\n").len() == 0u64
+    let habits = parse_habits("future\t2\t9223372036854775807\n")
+    settle_habits(mut habits, now)
+    assert habits[0].at == now && habits[0].heat_at(now + 1209600) == 1.0
+}
+
+test "favorites ignore repeats and Windows line ends" {
+    provide { std.sys.Env.Test, std.sys.MemFs } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        std.sys.Fs.make_dir_all("/home/tester/.bloodcast")?
+        std.sys.write_text("/home/tester/.bloodcast/favorites.txt", "app:a\r\napp:b\r\napp:a\r\n\r\n")?
+        let bad: Vec<str> = []
+        assert load_favorites(mut bad) == ["app:a", "app:b"]
+    }
 }

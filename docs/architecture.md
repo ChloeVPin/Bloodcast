@@ -5,27 +5,44 @@
 | File | Holds |
 |---|---|
 | `palette.blood` | `State`, `Msg`, the list layout and the pure `update` function |
-| `view.blood` | Drawing |
-| `main.blood` | Window, event loop, hotkey, carrying out actions |
+| `results.blood` | What matches a query, in which order |
+| `view.blood` | Drawing the palette |
+| `menus.blood` | The rows of the menus macOS draws |
+| `settings.blood` | The settings window's state, update function and drawing |
+| `main.blood`, `settings_window.blood` | The two windows and the event loop |
+| `actions.blood` | Carrying out actions, the clipboard, the shortcut |
 | `sources.blood` | Apps, commands, snippets, settings panes, system actions |
 | `clips.blood` | Clipboard history |
+| `updates.blood` | Asking GitHub for the latest version, and telling of a newer one |
 | `habits.blood` | Learned ranking and favorites |
+| `files.blood` | Reading and writing `~/.bloodcast` without ever losing a file |
 | `prefs.blood` | `settings.txt` and hotkey parsing |
 | `search.blood` | Fuzzy matching |
 | `calc.blood`, `units.blood` | Arithmetic; percentages and units |
-| `native.blood`, `native/bloodcast_mac.m` | Glass, pasting, running apps, clipboard marks, screen lock |
+| `native.blood`, `native/bloodcast_mac.m` | Glass, menus, right clicks, opening, running commands, pasting, clipboard marks, login item, screen lock, the request to GitHub |
 | `art.blood` | Which icons a frame needs, and keeping them ready |
 | `selfcheck.blood` | The live self-check |
 
 `update` has no side effects. It records what should happen in `State`, and the loop in `main.blood`
-does it. That is what makes nearly everything testable without a window.
+has it done. That is what makes nearly everything testable without a window.
 
 The window is layered, bottom to top: panel `NSGlassEffectView`, dark scrim, the Metal view with the
 rows, one `NSGlassEffectView` for each control and the open menu, then Blood's overlay Metal view with
 their labels. That order lets rows slide under real glass.
 
+The selection follows the pointer, so no row has a hover colour. What acts on a row sits on that row, and
+everything around the controls swallows clicks, so that a near miss opens nothing.
+
 Colour alphas in `view.blood` look tiny because Blood blends in linear light. Judge them on screen, not
 by their numbers.
+
+## Releasing
+
+Raise `version` in `package.blood`, add that version to `CHANGELOG.md`, and push a tag such as `v0.1.1`.
+`.github/workflows/release.yml` then tests and builds it, records which commit the zip came from, and drafts
+a release with the changelog section as its text. Nothing is public until you publish the draft.
+
+Actions are pinned to commits, and Blood to a checksum in `scripts/get-blood.sh`.
 
 ## Icons
 

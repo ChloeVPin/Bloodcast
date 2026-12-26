@@ -1,0 +1,131 @@
+namespace bloodcast
+
+priv fn opened() -> State {
+    let s = State {}
+    s.home = "/Users/me"
+    s.pane.open = true
+    s.clipboard = [Clip { text: "one", at: 100 }, Clip { text: "two", at: 9000 }]
+    s.habits = [Habit { key: "app:a", heat: 1.0, at: 1 }]
+    rebuild(mut s)
+    s
+}
+
+test "the arrows walk the pages and stop at the ends" {
+    let s = opened()
+    update(mut s, .Pane(.Step(-1)))
+    assert s.pane.page is .General
+    for _ in 0..9 { update(mut s, .Pane(.Step(1))) }
+    assert s.pane.page is .About
+    for i in 0..PAGE_COUNT { assert page_at(i).index() == i }
+}
+
+test "recording takes a good shortcut and explains a bad one" {
+    let s = opened()
+    update(mut s, .Pane(.Record))
+    assert s.pane.recording
+    update(mut s, .Pane(.Recorded(.NeedsModifier)))
+    assert s.pane.recording && s.pane.note_bad && s.pane.try_hotkey == ""
+    update(mut s, .Pane(.Recorded(.Good("cmd+j"))))
+    assert !s.pane.recording && s.pane.try_hotkey == "cmd+j" && s.prefs.hotkey == "option+space"
+    update(mut s, .Pane(.Record))
+    update(mut s, .Pane(.Go(.About)))
+    assert !s.pane.recording
+}
+
+test "turning the history off empties it" {
+    let s = opened()
+    update(mut s, .Pane(.Flip(.Clipboard)))
+    assert !s.prefs.clipboard && s.clipboard.len() == 0u64
+    assert s.changed.len() == 1u64 && s.changed[0].0 == "clipboard" && s.changed[0].1 == "off"
+}
+
+test "the paste switch asks macOS first, then turns pasting off and on" {
+    let s = opened()
+    assert !pastes(s) && paste_line(s) == "Return only copies until macOS allows it"
+    update(mut s, .Pane(.Flip(.Paste)))
+    assert s.pane.want_paste && s.prefs.paste && s.changed.len() == 0u64
+    s.pane.want_paste = false
+    s.pane.asked = .Some(true)
+    assert paste_line(s) == "In System Settings, click + and choose Bloodcast"
+    s.pane.rights = 2
+    assert pastes(s) && paste_line(s) == "Return pastes into the app you came from"
+    update(mut s, .Pane(.Flip(.Paste)))
+    assert !pastes(s) && !s.pane.want_paste && s.pane.asked is .None && paste_line(s) == "Return only copies"
+    update(mut s, .Pane(.Flip(.Paste)))
+    assert pastes(s) && !s.pane.want_paste
+    assert s.changed.len() == 2u64 && s.changed[0].0 == "paste" && s.changed[0].1 == "off" && s.changed[1].1 == "on"
+    s.pane.rights = 1
+    assert pastes(s) && paste_line(s) == "Only into the apps you chose in System Settings"
+}
+
+test "turning pasting on again asks when macOS does not allow it" {
+    let s = opened()
+    s.prefs.paste = false
+    update(mut s, .Pane(.Flip(.Paste)))
+    assert s.prefs.paste && s.pane.want_paste && s.changed[0].1 == "on"
+}
+
+test "a shorter memory applies at once" {
+    let s = opened()
+    s.now = 10000
+    update(mut s, .Pane(.KeepHours(1)))
+    assert s.clipboard.len() == 1u64 && s.clipboard[0].text == "two"
+    assert s.changed[0].0 == "clipboard_hours" && s.changed[0].1 == "1"
+}
+
+test "clearing and resetting need a second click on the same button" {
+    let s = opened()
+    update(mut s, .Pane(.Dangerous(.ClearHistory)))
+    assert s.clipboard.len() == 2u64
+    update(mut s, .Pane(.Dangerous(.ResetRanking)))
+    assert s.clipboard.len() == 2u64 && s.habits.len() == 1u64
+    update(mut s, .Pane(.Go(.Clipboard)))
+    update(mut s, .Pane(.Dangerous(.ClearHistory)))
+    assert s.clipboard.len() == 2u64
+    update(mut s, .Pane(.Dangerous(.ClearHistory)))
+    assert s.clipboard.len() == 0u64
+    update(mut s, .Pane(.Dangerous(.ResetRanking)))
+    update(mut s, .Pane(.Dangerous(.ResetRanking)))
+    assert s.habits.len() == 0u64 && s.habits_dirty
+}
+
+test "every page fits the window, in every state" {
+    let s = opened()
+    s.problems = ["one", "two", "three", "four", "five"]
+    for _ in 0..200 { s.problems[0].push(" long") }
+    for login in 0..4u64 {
+        s.pane.login = login
+        s.pane.rights = login % 3u64
+        s.pane.asked = if login == 0u64 { Option.Some(true) } else { Option.None }
+        s.pane.recording = login == 2u64
+        for i in 0..PAGE_COUNT {
+            s.pane.page = page_at(i)
+            let w = ui.Scene.open<Msg>(1024u64, PANE_W, PANE_H)
+            w.prefer(.Instant)
+            let sh = ui.FakeShell {}
+            let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw_settings)
+            let page = w.rect_of(ui.key("panes").child("page").index(i)) ?? ui.Rect.zero()
+            assert page.h > 100.0 && page.y + page.h <= PANE_H
+            assert page.x + page.w <= PANE_W
+        }
+    }
+}
+
+test "clicks reach the sidebar and the switches" {
+    let s = opened()
+    let w = ui.Scene.open<Msg>(1024u64, PANE_W, PANE_H)
+    w.prefer(.Instant)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw_settings)
+    let tab = w.rect_of(ui.key("panes").child("side").index(2u64)) ?? ui.Rect.zero()
+    w.input_with(mut s, ui.Input.Down { x: tab.x + 20.0, y: tab.y + 10.0 }, draw_settings, on_msg)
+    w.input_with(mut s, ui.Input.Up { x: tab.x + 20.0, y: tab.y + 10.0 }, draw_settings, on_msg)
+    assert s.pane.page is .Search
+    w.invalidate()
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw_settings)
+    let knob = w.rect_of(ui.key("panes").child("page").index(2u64).child("sources").child("snippets").child("switch")) ?? ui.Rect.zero()
+    assert knob.w == 36.0
+    w.input_with(mut s, ui.Input.Down { x: knob.x + 5.0, y: knob.y + 5.0 }, draw_settings, on_msg)
+    w.input_with(mut s, ui.Input.Up { x: knob.x + 5.0, y: knob.y + 5.0 }, draw_settings, on_msg)
+    assert !s.prefs.snippets
+}

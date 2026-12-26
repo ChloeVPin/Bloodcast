@@ -1,7 +1,7 @@
 namespace bloodcast
 
 priv fn right(q: str) -> str {
-    if answer(q) is .Some(c) { c.right.clone() } else { "none" }
+    answer(q) ?? "none"
 }
 
 test "unit conversions" {
@@ -10,7 +10,7 @@ test "unit conversions" {
     assert right("5 ft in m") == "1.524 m"
     assert right("10 lbs to kg") == "4.5359237 kg"
     assert right("2*3 hours to min") == "360 min"
-    assert right("1 GB to MB") == "1000 mb"
+    assert right("1 GB to MB") == "1000 MB"
     assert right("100 kph to mph") == "62.13711922 mph"
 }
 
@@ -21,7 +21,7 @@ test "temperatures use their offsets" {
     assert right("-40 f to c") == "-40 °C"
 }
 
-test "percentages and arithmetic share the card" {
+test "percentages and arithmetic are answered too" {
     assert right("20% of 150") == "30"
     assert right("2+2") == "4"
 }
@@ -32,4 +32,9 @@ test "ordinary searches are not conversions" {
     assert right("notes to self") == "none"
     assert right("km to mi") == "none"
     assert right("5 to 6") == "none"
+}
+
+test "units read as they are written" {
+    assert right("1 gib to mib") == "1024 MiB" && right("1 l to ml") == "1000 mL"
+    assert right("2 tb to gb") == "2000 GB"
 }

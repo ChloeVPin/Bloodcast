@@ -11,39 +11,43 @@ proportions. No code, text or assets were copied, and Bloodcast shares no source
 - One dark glass panel with large continuous corners; the desktop shows through.
 - A big borderless search field, a small section label, then icon rows.
 - No dividers between rows. Glass is for the panel and the controls floating on it, not for rows.
-- The main action is always named in a pill at the bottom right, with its key beside it.
+- The main action is always named, with its key beside it.
 
 ## Where Bloodcast differs
 
-- Its own look: a warm near-black panel, one crimson accent, coloured icon tiles and a bolt for a mark.
-- A mode switcher in the header, and a preview pane for clips and snippets.
+- Its own look: greys only, but for one crimson key on the row that Return acts on, and a bolt for a mark.
+- The main action is named on the row itself, and so is the button for the rest. The footer has only Settings.
+- Clips and snippets are views of their own, with the full text on a sheet beside the list.
 - Tinycast uses SwiftUI's glass. Bloodcast places `NSGlassEffectView`s between two Metal views, so rows
   slide beneath the footer and menus.
 - Learned ranking uses Bloodcast's own rule: one point per use, halving every two weeks.
-- Settings are plain files, with no settings window.
+- The settings window only edits a plain text file, which you can edit too.
 
 ## Features
 
 | Tinycast | Bloodcast | Status |
 |---|---|---|
-| Global shortcut | Option+Space, or any other in `settings.txt` | Done |
+| Global shortcut | Option+Space, or any other you record | Done |
 | App search and launch | Fuzzy search, real icons | Done |
 | Favorites, suggestions | Both, plus learned ranking and Cmd+F | Done |
 | Aliases | None | Not planned yet |
 | Calculator | Arithmetic, percentages, units | Partial: no currency or dates |
-| Clipboard history | 60 texts in memory, preview, delete, secrets skipped | Partial: no images, pins or saving |
-| Paste into the previous app | Enter, once macOS allows it | Done |
+| Clipboard history | 60 texts in memory, preview, delete, expiry, secrets skipped | Partial: no images, pins or saving |
+| Paste into the previous app | Return, once macOS allows it | Done |
 | Snippets | Files, with preview and pasting | Partial: no placeholders or keyword expansion |
 | Quicklinks | `url` lines, with `{query}` | Done |
-| Custom commands | `shell` lines in `commands.tsv` | Partial: no arguments, output or confirmation |
+| Custom commands | `shell` lines in `commands.tsv`, failures reported | Partial: no arguments, output or confirmation |
 | System actions | Ten actions, confirmation where it matters | Done |
 | System Settings panes | 32 panes | Done |
-| Action menu (Cmd+K) | Glass popover | Done |
+| Action menu (Cmd+K) | Glass menu at the row, also on a right click | Done |
 | Liquid Glass | Native panel, controls and menus, over live rows | Done |
-| Settings window, backup, iCloud sync, Raycast import | Plain files | Out of scope |
+| Settings window | Glass sidebar with four pages | Done |
+| Menu bar icon | Opens the palette, a view or Settings, and pauses the clipboard history | Done |
+| Backup, iCloud sync, Raycast import | Plain files | Out of scope |
 | AI chat, quick actions, dictation, MCP | None | Out of scope |
 | Notes, calendar, camera, emoji, dictionary, widgets | None | Out of scope |
 | File search | None | Not yet |
 | Menu search, Apple Shortcuts, deeplinks | None | Out of scope |
 | Window management, layouts, rooms | None | Out of scope |
-| Uninstaller, automatic updates | None | Out of scope |
+| Updates | Tells of a newer version and opens the releases page | Partial: installs nothing |
+| Uninstaller | None | Out of scope |
