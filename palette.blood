@@ -120,7 +120,10 @@ pub enum Action {
     Paste(str)
     /// Have macOS ask the user to allow pasting.
     AllowPaste
+    /// Run a built-in system action.
     RunShell(str)
+    /// Run a command from the user's file, without Bloodcast's own permissions.
+    RunCommand(str)
     OpenUrl(str)
     /// Show a file in Finder.
     Reveal(str)
@@ -311,7 +314,7 @@ priv fn add_commands(mut out: Vec<ResultItem>, s: State, q: str) {
         let act = if c.kind == "url" {
             Action.OpenUrl(c.value.clone())
         } else if c.kind == "shell" {
-            Action.RunShell(c.value.clone())
+            Action.RunCommand(c.value.clone())
         } else {
             Action.Launch(c.value.clone())
         }
@@ -626,7 +629,7 @@ pub fn primary_symbol(item: ResultItem) -> str {
     match item.action {
         .Copy(_) => "copy"
         .Paste(_) => "paste"
-        .RunShell(_) | .Reload | .LockScreen => "play"
+        .RunShell(_) | .RunCommand(_) | .Reload | .LockScreen => "play"
         _ => "external-link"
     }
 }
@@ -648,6 +651,13 @@ pub fn primary_label(s: State, item: ResultItem) -> str {
             _ => "Run Command"
         }
     }
+}
+
+/// What the footer says Enter does. For a user's own command that is the command itself, because its
+/// name can say anything.
+pub fn enter_label(s: State, item: ResultItem) -> str {
+    if item.action is .RunCommand(cmd) { return "Run: ${head_of(cmd, 200u64)}" }
+    primary_label(s, item)
 }
 
 priv fn toggle_favorite(mut s: State) {

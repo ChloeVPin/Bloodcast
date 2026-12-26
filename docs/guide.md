@@ -44,6 +44,9 @@ Everything is in `~/.bloodcast/`, created on first run. Press Cmd+R in the palet
 | `snippets/` | One `.md` or `.txt` file per snippet |
 | `favorites.txt`, `habits.tsv` | Written by Bloodcast. Delete them to start fresh |
 
+Before you press Enter on a `shell` command, the footer shows what it runs. Commands don't get
+Bloodcast's own permissions: one that needs Accessibility, for example, has to be allowed itself.
+
 A `url` that contains `{query}` becomes a search link for whatever you type:
 
 ```

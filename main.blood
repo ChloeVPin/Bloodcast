@@ -59,6 +59,7 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
         .Launch(path) => finish(mut s, open_path(path), "Could not open the application"),
         .OpenUrl(url) => finish(mut s, open_path(url), "Could not open the link"),
         .RunShell(cmd) => finish(mut s, run_shell(cmd), "Could not run the command"),
+        .RunCommand(cmd) => finish(mut s, Native.run_command(cmd) == 1u64, "Could not run the command"),
         .Reveal(path) => finish(mut s, spawn_detached("/usr/bin/open", ["-R", path]), "Could not show it in Finder"),
         .QuitApp(path) => finish(mut s, Native.quit_app(path) > 0u64, "The app did not accept the request"),
         .LockScreen => finish(mut s, Native.lock_screen() == 1u64, "Could not lock the screen"),

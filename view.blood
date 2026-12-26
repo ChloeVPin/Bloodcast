@@ -80,7 +80,7 @@ fn fact(mut v: ui.View<Msg>, key: str, name: str, value: str, name_st: ui.StyleI
 /// The footer's main button: the last action's result, else what Enter does.
 fn action_label(s: State) -> str {
     if s.status.len() > 0u64 { return s.status.clone() }
-    if s.results.get_view(s.sel) is .Some(item) { return primary_label(s, item) }
+    if s.results.get_view(s.sel) is .Some(item) { return enter_label(s, item) }
     "Open"
 }
 

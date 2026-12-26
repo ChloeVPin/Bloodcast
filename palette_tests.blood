@@ -37,6 +37,7 @@ priv fn action_tag(a: Action) -> str {
         .Paste(_) => "paste"
         .AllowPaste => "allow-paste"
         .RunShell(_) => "shell"
+        .RunCommand(_) => "command"
         .OpenUrl(_) => "url"
         .Reload => "reload"
         .Reveal(_) => "reveal"
@@ -52,6 +53,7 @@ priv fn action_text(a: Action) -> str {
         .Launch(t) => t.clone()
         .OpenUrl(t) => t.clone()
         .RunShell(t) => t.clone()
+        .RunCommand(t) => t.clone()
         .Reveal(t) => t.clone()
         .QuitApp(t) => t.clone()
         _ => ""
@@ -491,4 +493,15 @@ test "a success after a problem is not shown as one" {
     assert s.status_bad
     update(mut s, .ToggleFavorite)
     assert s.status == "Added to Favorites" && !s.status_bad
+}
+
+test "a user's command is shown before it runs, whatever its name says" {
+    let s = fixture()
+    s.commands = [CommandEntry { name: "Safari Updates", kind: "shell", value: "echo hi" }]
+    s.query = "safari updates"
+    rebuild(mut s)
+    assert s.results[0u64].title == "Safari Updates"
+    assert enter_label(s, s.results[0u64]) == "Run: echo hi"
+    update(mut s, .ActivateSelected)
+    assert action_tag(s.action) == "command" && action_text(s.action) == "echo hi"
 }

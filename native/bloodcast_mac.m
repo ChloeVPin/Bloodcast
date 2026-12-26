@@ -10,7 +10,12 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <dlfcn.h>
+#include <fcntl.h>
+#include <spawn.h>
+#include <crt_externs.h>
+#include <signal.h>
 #include <string.h>
+#include <sys/wait.h>
 
 #define MAX_CONTROLS 4
 
@@ -126,6 +131,45 @@ uint64_t bloodcast_quit_app(const uint8_t *path, size_t len) {
         if ([app.bundleURL.lastPathComponent isEqualToString:p.lastPathComponent] && [app terminate]) n++;
     }
     return n;
+}
+
+// Runs a user's own command through `zsh -lc`, in its own session and without input or output. macOS
+// normally lets a child use its parent's permissions, such as Accessibility; this child gives them up
+// and has to ask for its own. The call for that is private, so it is looked up at run time, and
+// without it nothing runs. Returns 1 when the command started.
+uint64_t bloodcast_run_command(const uint8_t *command, size_t len) {
+    int (*disclaim)(posix_spawnattr_t *, int) =
+        (int (*)(posix_spawnattr_t *, int))dlsym(RTLD_DEFAULT, "responsibility_spawnattrs_setdisclaim");
+    NSString *text = [[NSString alloc] initWithBytes:command length:len encoding:NSUTF8StringEncoding];
+    if (!disclaim || !text || memchr(command, 0, len)) return 0;
+    posix_spawnattr_t attr;
+    posix_spawn_file_actions_t files;
+    if (posix_spawnattr_init(&attr) != 0) return 0;
+    if (posix_spawn_file_actions_init(&files) != 0) { posix_spawnattr_destroy(&attr); return 0; }
+    sigset_t none, all;
+    sigemptyset(&none);
+    sigfillset(&all);
+    char *argv[] = {"zsh", "-lc", (char *)text.UTF8String, NULL};
+    pid_t pid = 0;
+    bool ok = disclaim(&attr, 1) == 0
+        && posix_spawnattr_setsigmask(&attr, &none) == 0
+        && posix_spawnattr_setsigdefault(&attr, &all) == 0
+        && posix_spawnattr_setflags(&attr, POSIX_SPAWN_SETSID | POSIX_SPAWN_CLOEXEC_DEFAULT | POSIX_SPAWN_SETSIGMASK | POSIX_SPAWN_SETSIGDEF) == 0
+        && posix_spawn_file_actions_addopen(&files, 0, "/dev/null", O_RDONLY, 0) == 0
+        && posix_spawn_file_actions_addopen(&files, 1, "/dev/null", O_WRONLY, 0) == 0
+        && posix_spawn_file_actions_addopen(&files, 2, "/dev/null", O_WRONLY, 0) == 0
+        && posix_spawn(&pid, "/bin/zsh", &files, &attr, argv, *_NSGetEnviron()) == 0;
+    posix_spawn_file_actions_destroy(&files);
+    posix_spawnattr_destroy(&attr);
+    if (!ok) return 0;
+    // Collect it when it ends, or it would stay behind as a zombie.
+    dispatch_source_t ended = dispatch_source_create(DISPATCH_SOURCE_TYPE_PROC, (uintptr_t)pid, DISPATCH_PROC_EXIT, dispatch_get_global_queue(QOS_CLASS_UTILITY, 0));
+    dispatch_source_set_event_handler(ended, ^{
+        waitpid(pid, NULL, 0);
+        dispatch_source_cancel(ended);
+    });
+    dispatch_resume(ended);
+    return 1;
 }
 
 // The clipboard's change count, negative when its owner marked the content as secret or temporary
