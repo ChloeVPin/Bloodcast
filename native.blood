@@ -9,6 +9,7 @@ extern service Native {
     fn running_apps(mut out: [u8]) -> u64 = "bloodcast_running_apps"
     fn quit_app(path: [u8]) -> u64 = "bloodcast_quit_app"
     fn clipboard_stamp() -> i64 = "bloodcast_clipboard_stamp"
+    fn clipboard_text(stamp: i64, mut out: [u8]) -> i64 = "bloodcast_clipboard_text"
     fn lock_screen() -> u64 = "bloodcast_lock_screen"
     fn front_app(remember: u64, mut out: [u8]) -> u64 = "bloodcast_front_app"
     fn can_paste(ask: u64) -> u64 = "bloodcast_can_paste"

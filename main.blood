@@ -7,6 +7,9 @@ namespace bloodcast
 /// How often the app list may be read again, in seconds, when the palette opens.
 const RESCAN_S: i64 = 30
 
+/// Longer texts are left out of the clipboard history.
+const MAX_CLIP_BYTES: u64 = 20000
+
 /// UI callback: run the pure update, keep the `ui.Cmds` sink untouched.
 fn on_msg(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
     update(mut s, move msg)
@@ -117,14 +120,22 @@ fn show_palette(mut sh: ui.Window, mut s: State, mut w: ui.Scene<Msg>) needs { u
     s.dirty = true
 }
 
-/// Add newly copied text to the history. Content marked secret by its app is never read.
-fn poll_clipboard(sh: ui.Window, mut s: State) needs { ui.WindowHost, Native, std.sys.Clock } {
+/// Add newly copied text to the history. Content marked secret by its app is never kept.
+fn poll_clipboard(mut s: State) needs { Native, std.sys.Clock } {
     let stamp = Native.clipboard_stamp()
     if stamp == s.clip_stamp { return }
+    if stamp < 0 {
+        s.clip_stamp = stamp
+        return
+    }
+    let bytes = Vec.filled<u8>(MAX_CLIP_BYTES, 0u8)
+    let n = Native.clipboard_text(stamp, mut bytes)
+    // Too fresh, or it changed while being read: look again on the next turn.
+    if n < 0 { return }
     s.clip_stamp = stamp
-    if stamp < 0 { return }
-    let cur = sh.clipboard_read() ?? ""
-    if cur.len() == 0u64 || cur.len() > 20000u64 { return }
+    if n == 0 { return }
+    let cur: str = std.text.from_utf8_slice(bytes.view_of()[0u64..n.to_u64()]) ?? ""
+    if cur.len() == 0u64 { return }
     s.now = wall_seconds()
     update(mut s, .ClipboardCaptured { text: cur, from: front_app(false) })
     s.dirty = true
@@ -256,7 +267,7 @@ fn run_palette() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs,
         // Come to rest on a whole point, so icons and text stay sharp.
         if !scrolling && !state.scroll_push && state.scroll != std.f32.round(state.scroll) { scroll_to(mut state, std.f32.round(state.scroll)) }
         if visible { keep_search_focus(mut state, mut w) }
-        poll_clipboard(sh, mut state)
+        poll_clipboard(mut state)
     }
     let _ = sh.unregister_hotkey(HOTKEY_ID)
     if check.failed > 0u64 { 1u8 } else { 0u8 }

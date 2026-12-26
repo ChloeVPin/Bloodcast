@@ -52,7 +52,7 @@ Wikipedia	url	https://en.wikipedia.org/w/index.php?search={query}
 
 ## Privacy
 
-Bloodcast makes no network requests. What you copy stays in memory and is never written to disk. Anything a password manager marks as secret is never read, but a password copied from an app that doesn't mark it stays in the history until you delete it or quit.
+Bloodcast makes no network requests. What you copy stays in memory and is never written to disk. Anything a password manager marks as secret is never kept, but a password copied from an app that doesn't mark it stays in the history until you delete it or quit.
 
 ## If something doesn't work
 

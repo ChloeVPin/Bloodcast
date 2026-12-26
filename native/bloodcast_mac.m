@@ -138,6 +138,30 @@ int64_t bloodcast_clipboard_stamp(void) {
     return [pb availableTypeFromArray:marks] ? -count : count;
 }
 
+// How long a change must stand before its text is read, in seconds. An app may write the text first
+// and its secret mark a moment later.
+#define CLIPBOARD_SETTLE 0.1
+
+// Copies the clipboard's text, for a `stamp` just returned by `bloodcast_clipboard_stamp`. Returns its
+// byte count, 0 when there is none or it does not fit, or -1 when the clipboard is too fresh or
+// changed meanwhile, so that the caller asks again later.
+int64_t bloodcast_clipboard_text(int64_t stamp, uint8_t *out, size_t cap) {
+    static int64_t seen;
+    static CFTimeInterval since;
+    CFTimeInterval now = CACurrentMediaTime();
+    if (stamp != seen) {
+        seen = stamp;
+        since = now;
+    }
+    if (now - since < CLIPBOARD_SETTLE) return -1;
+    NSData *d = [[NSPasteboard.generalPasteboard stringForType:NSPasteboardTypeString] dataUsingEncoding:NSUTF8StringEncoding];
+    // Looked at again after reading: the text belongs to this stamp only if nothing moved.
+    if (bloodcast_clipboard_stamp() != stamp) return -1;
+    if (!d || d.length > cap) return 0;
+    memcpy(out, d.bytes, d.length);
+    return (int64_t)d.length;
+}
+
 // Locks the screen at once. macOS has no public call for this, so it is looked up at run time.
 // Returns 0 when it is missing.
 uint64_t bloodcast_lock_screen(void) {
