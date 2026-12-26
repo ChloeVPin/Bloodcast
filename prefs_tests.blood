@@ -21,3 +21,9 @@ test "settings are created once and read back" {
         assert load_hotkey_text() == "cmd+k"
     }
 }
+
+test "the clipboard limit falls back to a day" {
+    assert parse_clip_hours("8") == 8 && parse_clip_hours("0") == 0
+    for bad in ["", "-1", "soon", "99999999999999"] { assert parse_clip_hours(bad) == DEFAULT_CLIP_HOURS }
+    assert parse_clip_hours(setting(DEFAULT_SETTINGS, "clipboard_hours")) == DEFAULT_CLIP_HOURS
+}

@@ -23,7 +23,7 @@
 
 ## Clipboard history
 
-The last 60 texts, with a preview. Text only.
+The last 60 texts, with a preview. Text only. Each is forgotten after 24 hours; `clipboard_hours` in `settings.txt` changes that.
 
 <img src="clipboard.png" alt="Clipboard history with a preview" width="480">
 
@@ -39,7 +39,7 @@ Everything is in `~/.bloodcast/`, created on first run. Press Cmd+R in the palet
 
 | File | Holds |
 |---|---|
-| `settings.txt` | The hotkey, such as `hotkey = cmd+shift+space` |
+| `settings.txt` | The hotkey, such as `hotkey = cmd+shift+space`, and `clipboard_hours`, how long to keep copied text. 0 keeps it until you quit |
 | `commands.tsv` | One `name<TAB>kind<TAB>value` per line. `kind` is `url`, `shell` or `app` |
 | `snippets/` | One `.md` or `.txt` file per snippet |
 | `favorites.txt`, `habits.tsv` | Written by Bloodcast. Delete them to start fresh |
@@ -53,6 +53,8 @@ Wikipedia	url	https://en.wikipedia.org/w/index.php?search={query}
 ## Privacy
 
 Bloodcast makes no network requests. What you copy stays in memory and is never written to disk. Anything a password manager marks as secret is never read, but a password copied from an app that doesn't mark it stays in the history until you delete it or quit.
+
+Copied text, such a password included, is also forgotten after `clipboard_hours`: 24 unless you change it.
 
 ## If something doesn't work
 

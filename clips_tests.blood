@@ -29,3 +29,15 @@ test "ages and sizes read naturally" {
     assert text_size(" two\nwords ") == "2 words, 11 characters"
     assert head_of("héllo", 2u64) == "hé…" && head_of("ok", 2u64) == "ok"
 }
+
+test "old clips are forgotten" {
+    let items: Vec<Clip> = []
+    clipboard_push(mut items, Clip { text: "old", at: 0 })
+    clipboard_push(mut items, Clip { text: "new", at: 3000 })
+    drop_expired(mut items, 3599, 1)
+    assert items.len() == 2u64
+    drop_expired(mut items, 3600, 1)
+    assert items.len() == 1u64 && items[0u64].text == "new"
+    drop_expired(mut items, 999999999, 0)
+    assert items.len() == 1u64
+}

@@ -223,6 +223,8 @@ pub struct State {
     /// Where the settings file is.
     pub settings_path: str = ""
     pub hotkey: str = ""
+    /// Hours to keep copied text; 0 keeps it until Bloodcast quits.
+    pub clip_hours: i64 = DEFAULT_CLIP_HOURS
     pub toggle: bool = false
     pub want_hide: bool = false
     pub want_quit: bool = false
@@ -265,6 +267,7 @@ pub fn load_all(mut s: State) needs { std.sys.Fs, std.sys.Env } {
     s.habits = load_habits()
     s.favorites = load_favorites()
     s.hotkey = load_hotkey_text()
+    s.clip_hours = load_clip_hours()
     s.settings_path = std.path.join(config_dir(), "settings.txt")
     rebuild(mut s)
 }
@@ -274,6 +277,7 @@ pub fn reload_files(mut s: State) needs { std.sys.Fs, std.sys.Env } {
     s.commands = load_commands()
     s.snippets = load_snippets()
     s.hotkey = load_hotkey_text()
+    s.clip_hours = load_clip_hours()
     rebuild(mut s)
 }
 

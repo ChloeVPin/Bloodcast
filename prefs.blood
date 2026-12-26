@@ -1,7 +1,10 @@
 /// User settings: `~/.bloodcast/settings.txt`, one `name = value` per line. Today that is the hotkey.
 namespace bloodcast
 
-pub const DEFAULT_SETTINGS: str = "# Bloodcast settings. After an edit, press Cmd+R in the palette.\n#\n# The shortcut that shows and hides the palette: one or more of cmd, option, ctrl and shift, then a\n# letter, a digit, space, or f1 to f12, joined by +\nhotkey = option+space\n"
+pub const DEFAULT_SETTINGS: str = "# Bloodcast settings. After an edit, press Cmd+R in the palette.\n#\n# The shortcut that shows and hides the palette: one or more of cmd, option, ctrl and shift, then a\n# letter, a digit, space, or f1 to f12, joined by +\nhotkey = option+space\n#\n# Copied texts are forgotten after this many hours. 0 keeps them until Bloodcast quits.\nclipboard_hours = 24\n"
+
+pub const DEFAULT_CLIP_HOURS: i64 = 24
+priv const MAX_CLIP_HOURS: i64 = 87600
 
 /// A global shortcut: a macOS virtual key code and its modifiers.
 @derive(Copy, Eq)
@@ -75,8 +78,15 @@ pub fn setting(text: str, name: str) -> str {
     ""
 }
 
-/// The hotkey setting as written, creating the settings file on first run.
-pub fn load_hotkey_text() -> str needs { std.sys.Fs, std.sys.Env } {
+/// Hours to keep copied text, from its setting. Anything that is not a sensible number means the
+/// default.
+pub fn parse_clip_hours(text: str) -> i64 {
+    let n = std.num.parse_i64(text) ?? DEFAULT_CLIP_HOURS
+    if n < 0 || n > MAX_CLIP_HOURS { DEFAULT_CLIP_HOURS } else { n }
+}
+
+/// The settings file's text, creating the file on first run.
+pub fn load_settings_text() -> str needs { std.sys.Fs, std.sys.Env } {
     let dir = config_dir()
     if dir.len() == 0u64 { return "" }
     let path = std.path.join(dir, "settings.txt")
@@ -84,8 +94,12 @@ pub fn load_hotkey_text() -> str needs { std.sys.Fs, std.sys.Env } {
         // Without a file the built-in default still applies, so a failed write changes nothing.
         let made = try std.sys.Fs.make_dir_all(dir)
         let wrote = try std.sys.write_text(path, DEFAULT_SETTINGS)
-        if !(made is .Ok) || !(wrote is .Ok) { return setting(DEFAULT_SETTINGS, "hotkey") }
+        if !(made is .Ok) || !(wrote is .Ok) { return DEFAULT_SETTINGS.clone() }
     }
-    let text: str = std.sys.Fs.read_text(path) ?? ""
-    setting(text, "hotkey")
+    std.sys.Fs.read_text(path) ?? ""
 }
+
+/// The hotkey setting as written.
+pub fn load_hotkey_text() -> str needs { std.sys.Fs, std.sys.Env } { setting(load_settings_text(), "hotkey") }
+
+pub fn load_clip_hours() -> i64 needs { std.sys.Fs, std.sys.Env } { parse_clip_hours(setting(load_settings_text(), "clipboard_hours")) }

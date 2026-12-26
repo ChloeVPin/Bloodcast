@@ -255,6 +255,8 @@ fn run_palette() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs,
         pull_scroll(mut state, w)
         // Come to rest on a whole point, so icons and text stay sharp.
         if !scrolling && !state.scroll_push && state.scroll != std.f32.round(state.scroll) { scroll_to(mut state, std.f32.round(state.scroll)) }
+        // Only while hidden, so that no row disappears under the user.
+        if !visible { drop_expired(mut state.clipboard, wall_seconds(), state.clip_hours) }
         if visible { keep_search_focus(mut state, mut w) }
         poll_clipboard(sh, mut state)
     }

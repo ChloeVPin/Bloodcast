@@ -24,6 +24,12 @@ pub fn clipboard_push(mut items: Vec<Clip>, move clip: Clip) {
     items.truncate(MAX_CLIPBOARD)
 }
 
+/// Forget clips copied `hours` or more before `now`. With 0 hours they all stay.
+pub fn drop_expired(mut items: Vec<Clip>, now: i64, hours: i64) {
+    if hours <= 0 { return }
+    items.retain(|c| now - c.at < hours * 3600)
+}
+
 pub fn is_link(text: str) -> bool {
     let t = text.trim()
     (t.starts_with("https://") || t.starts_with("http://")) && !t.contains(" ") && !t.contains("\n")
