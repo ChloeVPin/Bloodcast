@@ -16,7 +16,8 @@ pub enum CalcError {
     NotFinite
 }
 
-/// Max nesting depth for parentheses, so a pathological query cannot exhaust the stack.
+/// Max nesting depth, so a pathological query cannot exhaust the stack. Parentheses, function
+/// arguments, chained signs and chained powers all count, because each one recurses.
 const MAX_DEPTH: u64 = 48
 
 priv struct Parser {
@@ -102,6 +103,16 @@ priv fn parse_term(mut p: Parser) -> f64 fails { CalcError } {
 }
 
 priv fn parse_unary(mut p: Parser) -> f64 fails { CalcError } {
+    // Every recursive path comes through here, so this one check bounds them all. A failure ends
+    // the whole parse, so the depth needs restoring only on success.
+    if p.depth > MAX_DEPTH { fail CalcError.Syntax }
+    p.depth += 1
+    let v = parse_signed(mut p)?
+    p.depth -= 1
+    v
+}
+
+priv fn parse_signed(mut p: Parser) -> f64 fails { CalcError } {
     skip_ws(mut p)
     if p.pos < p.src.len() {
         let b = p.src.byte(p.pos)
@@ -230,14 +241,11 @@ priv fn parse_primary(mut p: Parser) -> f64 fails { CalcError } {
     if p.pos >= p.src.len() { fail CalcError.Syntax }
     let b = p.src.byte(p.pos)
     if b == 40u8 {
-        if p.depth >= MAX_DEPTH { fail CalcError.Syntax }
-        p.depth += 1
         p.pos += 1
         let v = parse_expr(mut p)?
         skip_ws(mut p)
         if p.pos >= p.src.len() || p.src.byte(p.pos) != 41u8 { fail CalcError.Syntax }
         p.pos += 1
-        p.depth -= 1
         return v
     }
     if is_digit(b) || b == 46u8 {

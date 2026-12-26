@@ -62,6 +62,29 @@ test "calculator errors are explicit" {
     assert rejects(deep)
 }
 
+/// `open` repeated `n` times, then `2`, then `close` repeated `n` times.
+priv fn nested(open: str, close: str, n: u64) -> str {
+    let out = ""
+    for _ in 0..n { out.push(open) }
+    out.push("2")
+    for _ in 0..n { out.push(close) }
+    out
+}
+
+test "every kind of nesting has a limit" {
+    for pair in [("(", ")"), ("-", ""), ("+", ""), ("1^", ""), ("abs(", ")"), ("max(1, ", ")")] {
+        assert !rejects(nested(pair.0, pair.1, MAX_DEPTH))
+        assert rejects(nested(pair.0, pair.1, MAX_DEPTH + 1u64))
+        assert rejects(nested(pair.0, pair.1, 100000u64))
+    }
+}
+
+test "long flat sums are not nesting" {
+    let sum = "0"
+    for _ in 0..500u64 { sum.push("+(-1)*-1") }
+    assert val(sum) == 500.0
+}
+
 test "format_value trims cleanly" {
     assert format_value(4.0) == "4"
     assert format_value(3.5) == "3.5"
