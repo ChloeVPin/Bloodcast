@@ -83,12 +83,26 @@ pub fn load_favorites() -> Vec<str> needs { std.sys.Fs, std.sys.Env } {
     out
 }
 
-/// Write habits and favorites back. Returns false when either file could not be written.
+/// Whether writing `path` loses nothing: it is not there yet, or its content could be loaded.
+priv fn safe_to_replace(path: str) -> bool needs { std.sys.Fs } {
+    if !(std.sys.Fs.exists(path) ?? true) { return true }
+    let old: Option<str> = try std.sys.Fs.read_text(path)
+    old is .Some(_)
+}
+
+priv fn replace_file(path: str, text: str) -> bool needs { std.sys.Fs } {
+    if !safe_to_replace(path) { return false }
+    let wrote = try std.sys.write_text(path, text)
+    wrote is .Ok
+}
+
+/// Write habits and favorites back. Returns false when either file could not be written, or holds
+/// something that could not be read and so would be lost.
 pub fn save_habits(habits: Vec<Habit>, favorites: Vec<str>) -> bool needs { std.sys.Fs, std.sys.Env } {
     let dir = config_dir()
     if dir.len() == 0u64 { return false }
     let favs = std.text.join(favorites, "\n")
-    let a = try std.sys.write_text(std.path.join(dir, "habits.tsv"), format_habits(habits))
-    let b = try std.sys.write_text(std.path.join(dir, "favorites.txt"), favs)
-    a is .Ok && b is .Ok
+    let a = replace_file(std.path.join(dir, "habits.tsv"), format_habits(habits))
+    let b = replace_file(std.path.join(dir, "favorites.txt"), favs)
+    a && b
 }

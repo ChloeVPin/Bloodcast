@@ -117,3 +117,18 @@ test "load_snippets seeds a welcome note and reads md and txt files" {
         assert seen_reply && seen_note
     }
 }
+
+test "load_commands leaves a file it cannot read alone" {
+    provide { std.sys.Env.Test, std.sys.MemFs } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        let path = "/home/tester/.bloodcast/commands.tsv"
+        let latin1: Vec<u8> = [67u8, 97u8, 102u8, 233u8, 9u8, 117u8, 114u8, 108u8]
+        std.sys.Fs.make_dir_all("/home/tester/.bloodcast")?
+        std.sys.Fs.write(path, latin1)?
+        assert load_commands().len() == 0u64
+        assert std.sys.Fs.read(path)? == latin1
+        std.sys.write_text(path, "")?
+        assert load_commands().len() == 0u64
+        assert std.sys.Fs.read_text(path)? == ""
+    }
+}

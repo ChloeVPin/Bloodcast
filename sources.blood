@@ -183,19 +183,20 @@ pub fn parse_commands(text: str) -> Vec<CommandEntry> {
     out
 }
 
-/// Load `~/.bloodcast/commands.tsv`, creating a starter file on first run.
+/// Load `~/.bloodcast/commands.tsv`, creating a starter file on first run. A file that is there but
+/// cannot be read is left alone.
 pub fn load_commands() -> Vec<CommandEntry> needs { std.sys.Fs, std.sys.Env } {
     let dir = config_dir()
     if dir.len() == 0u64 { return [] }
     let made = try { std.sys.Fs.make_dir_all(dir)? }
     if made is .Err { return [] }
     let path = std.path.join(dir, "commands.tsv")
-    let text: str = std.sys.Fs.read_text(path) ?? ""
-    if text.len() == 0u64 {
+    if !(std.sys.Fs.exists(path) ?? true) {
         let wrote = try std.sys.write_text(path, DEFAULT_COMMANDS)
         if wrote is .Ok { return parse_commands(DEFAULT_COMMANDS) }
         return []
     }
+    let text: str = std.sys.Fs.read_text(path) ?? ""
     parse_commands(text)
 }
 
