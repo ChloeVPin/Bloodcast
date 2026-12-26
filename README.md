@@ -8,7 +8,11 @@ A small macOS launcher written in [Blood](https://github.com/anomalyco/blood), w
 
 ## Install
 
-Download the zip from [Releases](https://github.com/ChloeVPin/Bloodcast/releases/latest), open it and move Bloodcast to Applications. It needs macOS 26 or later on Apple silicon.
+The same Bloodcast.app runs on Apple silicon Macs with macOS 15 or later. It automatically uses Liquid Glass on macOS 26 and later and draws its own controls on macOS 15.
+
+Version 0.1.1 predates this change and requires macOS 26 or later.
+
+Download the zip from [Releases](https://github.com/ChloeVPin/Bloodcast/releases/latest), open it and move Bloodcast to Applications.
 
 Or use [Homebrew](https://brew.sh), which gets the same zip:
 
@@ -23,7 +27,9 @@ brew install --cask chloevpin/tap/bloodcast
 >
 > **Why does `make-app.sh` build the app and not download and install it?** A download would be blocked. An app you build on your own Mac isn't a download, so it opens without that step. The `cp` line below then puts it in Applications. If you don't want to build anything, use the zip or Homebrew.
 
-To build it yourself, you need Apple's command line tools and Blood 0.0.23.
+## Build from source
+
+You need Apple's command line tools and Blood 0.0.23. Use the macOS 26 SDK or newer to include both appearances in one app. With an older SDK, Bloodcast draws its own controls on every supported version of macOS.
 
 ```sh
 git clone https://github.com/ChloeVPin/Bloodcast
