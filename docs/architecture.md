@@ -41,6 +41,8 @@ by their numbers.
 Raise `version` in `package.blood`, add that version to `CHANGELOG.md`, and push a tag such as `v0.1.1`.
 `.github/workflows/release.yml` then tests and builds it, records which commit the zip came from, and drafts
 a release with the changelog section as its text. Nothing is public until you publish the draft.
+After that, put the new `version` and the zip's `sha256` in `Casks/bloodcast.rb` in
+[homebrew-tap](https://github.com/ChloeVPin/homebrew-tap), or Homebrew keeps installing the old version.
 
 Actions are pinned to commits, and Blood to a checksum in `scripts/get-blood.sh`.
 
