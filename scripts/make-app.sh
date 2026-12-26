@@ -10,6 +10,7 @@ set -eu
 cd "$(dirname "$0")/.."
 # The packages named in package.lock, checked against its hashes. Quick when they are there already.
 blood pkg fetch
+# The oldest macOS that Bloodcast runs on, for the executable and for Info.plist below.
 export MACOSX_DEPLOYMENT_TARGET=15.0
 blood build
 APP=dist/Bloodcast.app

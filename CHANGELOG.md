@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Runs on macOS 15 and later. Liquid Glass still needs macOS 26, and before that Bloodcast draws its own controls
+
+Thanks to [Seigiard](https://github.com/Seigiard) for macOS 15 support.
+
 ## 0.1.1
 
 - A new look: quieter, with one crimson key on the row that Return acts on
