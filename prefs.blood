@@ -2,7 +2,7 @@
 /// single lines of it, so comments and order survive.
 namespace bloodcast
 
-pub const DEFAULT_SETTINGS: str = "# Bloodcast settings. Change them in the settings window (Cmd+,), or here and then press Cmd+R.\n#\n# The shortcut that shows and hides the palette: one or more of cmd, option, ctrl and shift, then a\n# letter, a digit, space, or f1 to f12, joined by +\nhotkey = option+space\n#\n# Clipboard history, and how many hours to keep a copy. 0 keeps it until Bloodcast quits.\nclipboard = on\nclipboard_hours = 0\n#\n# What a search in All looks through, besides apps.\ncommands = on\nsnippets = on\nsystem_settings = on\nsystem_actions = on\n#\n# The icon in the menu bar.\nmenu_bar = on\n#\n# Ask GitHub once a day whether a newer version is out.\nupdates = on\n"
+pub const DEFAULT_SETTINGS: str = "# Bloodcast settings. Change them in the settings window (Cmd+,), or here and then press Cmd+R.\n#\n# The shortcut that shows and hides the palette: one or more of cmd, option, ctrl and shift, then a\n# letter, a digit, space, or f1 to f12, joined by +\nhotkey = option+space\n#\n# Clipboard history, and how many hours to keep a copy. 0 keeps it until Bloodcast quits.\nclipboard = on\nclipboard_hours = 0\n#\n# What a search in All looks through, besides apps.\ncommands = on\nsnippets = on\nsystem_settings = on\nsystem_actions = on\n#\n# Paste a chosen clip or snippet into the app you came from, instead of only copying it.\npaste = on\n#\n# The icon in the menu bar.\nmenu_bar = on\n#\n# Ask GitHub once a day whether a newer version is out.\nupdates = on\n"
 
 pub const DEFAULT_HOTKEY: str = "option+space"
 /// Ten years, which is as good as forever and keeps the arithmetic safe.
@@ -17,6 +17,7 @@ pub struct Prefs {
     pub snippets: bool = true
     pub panes: bool = true
     pub system: bool = true
+    pub paste: bool = true
     pub menu_bar: bool = true
     pub updates: bool = true
 }
@@ -29,6 +30,7 @@ pub enum Switch {
     Snippets
     Panes
     System
+    Paste
     MenuBar
     Updates
 }
@@ -41,6 +43,7 @@ pub fn Switch.name(w: Switch) -> str {
         .Snippets => "snippets"
         .Panes => "system_settings"
         .System => "system_actions"
+        .Paste => "paste"
         .MenuBar => "menu_bar"
         .Updates => "updates"
     }
@@ -53,6 +56,7 @@ pub fn Prefs.is_on(p: Prefs, w: Switch) -> bool {
         .Snippets => p.snippets
         .Panes => p.panes
         .System => p.system
+        .Paste => p.paste
         .MenuBar => p.menu_bar
         .Updates => p.updates
     }
@@ -65,6 +69,7 @@ pub fn Prefs.set(mut p: Prefs, w: Switch, on: bool) {
         .Snippets => p.snippets = on,
         .Panes => p.panes = on,
         .System => p.system = on,
+        .Paste => p.paste = on,
         .MenuBar => p.menu_bar = on,
         .Updates => p.updates = on,
     }
@@ -241,7 +246,7 @@ pub fn parse_prefs(text: str, mut problems: Vec<str>) -> Prefs {
     } else if hotkey.len() > 0u64 {
         problems.push("Unknown shortcut in settings.txt, using Option+Space")
     }
-    let all: Vec<Switch> = [.Clipboard, .Commands, .Snippets, .Panes, .System, .MenuBar, .Updates]
+    let all: Vec<Switch> = [.Clipboard, .Commands, .Snippets, .Panes, .System, .Paste, .MenuBar, .Updates]
     for w in all {
         let v = setting(text, w.name())
         if v.len() == 0u64 || eq_ci(v, "on") || eq_ci(v, "yes") || eq_ci(v, "true") { continue }

@@ -126,7 +126,7 @@ fn PaletteWindow.show(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
         s.utc_offset = Native.utc_offset()
         s.running = running_apps()
         s.front_app = front_app(true)
-        s.can_paste = Native.can_paste(0u64) == 1u64
+        s.can_paste = s.prefs.paste && Native.can_paste() == 1u64
     }
     expire_clips(mut s)
     rebuild(mut s)
@@ -335,6 +335,12 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
                 state.toggle = true
             }
         }
+        if state.pane.want_paste {
+            // Last, so that System Settings opens above our own window.
+            state.pane.want_paste = false
+            if !state.sandbox { state.pane.asked = .Some(Native.ask_paste() == 1u64) }
+            state.dirty = true
+        }
         if state.pane.offer_hours && panes.len() > 0u64 { panes[0].offer_hours(mut state) }
         if state.want_hide {
             state.want_hide = false
@@ -373,6 +379,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
         poll_failures(mut state, p.visible)
         poll_menus(mut state)
         poll_news(mut state, wall_seconds())
+        poll_rights(mut state)
         if state.prefs.clip_hours > 0 && wall_seconds() - expired_at >= 60 {
             expired_at = wall_seconds()
             state.now = expired_at

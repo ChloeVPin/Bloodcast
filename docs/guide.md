@@ -42,9 +42,12 @@ The last 60 texts, with a preview and the app each came from. Text only. In Sett
 
 ## Pasting into other apps
 
-macOS needs your permission. Choose Allow in Settings, General, and turn on Bloodcast in the list that opens. Older versions of macOS call it Accessibility, macOS 27.4 calls it System & App Protection Override. Without it, Return copies instead.
+macOS needs your permission. Turn on "Paste into other apps" in Settings, General: System Settings opens on the right page, and the switch turns on by itself once you have allowed it. Without it, Return copies instead.
 
-Bloodcast is signed ad hoc, so macOS forgets this after each update. Remove Bloodcast from that list and add it again, or set `BLOODCAST_SIGN_ID` to a signing identity before building.
+- **macOS 27.3 and later:** on the System & App Protection Override page, click +, choose Bloodcast under Recently Requested, and allow every app or only the ones you pick. For those, choose At Any Time.
+- **Before that:** turn on Bloodcast in the list, which older versions call Accessibility.
+
+Bloodcast is signed ad hoc, so macOS forgets this after each update and you have to allow it again. To avoid that, set `BLOODCAST_SIGN_ID` to a signing identity before building.
 
 ## Your files
 

@@ -78,10 +78,16 @@ pub struct Pane {
     /// A recorded shortcut to try out.
     pub try_hotkey: str = ""
     pub want_login: Option<bool> = Option.None
+    /// The main loop should ask macOS to allow pasting.
+    pub want_paste: bool = false
     /// See `bloodcast_login_item`.
     pub login: u64 = 0
     /// macOS keeps Bloodcast from reading the clipboard.
     pub denied: bool = false
+    /// Where macOS lets Bloodcast press Cmd+V: 0 nowhere, 1 in some apps, 2 in all.
+    pub rights: u64 = 0
+    /// The user was sent to System Settings to allow it. True when they find Bloodcast behind its + button.
+    pub asked: Option<bool> = Option.None
     pub sure: Option<Danger> = Option.None
     pub action: Action = .None
     pub version: str = ""
@@ -148,7 +154,13 @@ pub fn update_pane(mut s: State, move msg: PaneMsg) {
         }
         .Login(on) => s.pane.want_login = .Some(on),
         .Flip(w) => {
-            let on = !s.prefs.is_on(w)
+            // The paste switch shows whether pasting works, so it can be off while the setting is on.
+            let on = if w is .Paste { !pastes(s) } else { !s.prefs.is_on(w) }
+            if w is .Paste {
+                s.pane.asked = .None
+                s.pane.want_paste = on && s.pane.rights == 0u64
+            }
+            if s.prefs.is_on(w) == on { return }
             s.prefs.set(w, on)
             s.changed.push((w.name(), if on { "on" } else { "off" }))
             // Off means gone, not just unseen.
@@ -314,6 +326,20 @@ fn page_id(p: Page) -> ui.Id { ui.key("panes").child("page").index(p.index()) }
 /// The button that offers how long to keep copies: macOS lays its menu over it.
 fn keep_id() -> ui.Id { page_id(.Clipboard).child("history").child("keep").child("choose") }
 
+/// Whether Return pastes, at least into some apps.
+pub fn pastes(s: State) -> bool { s.prefs.paste && s.pane.rights > 0u64 }
+
+pub fn paste_line(s: State) -> str {
+    if !s.prefs.paste { return "Return only copies" }
+    if s.pane.rights == 2u64 { return "Return pastes into the app you came from" }
+    if s.pane.rights == 1u64 { return "Only into the apps you chose in System Settings" }
+    match s.pane.asked {
+        .Some(true) => "In System Settings, click + and choose Bloodcast"
+        .Some(false) => "Turn on Bloodcast in the System Settings list"
+        .None => "Return only copies until macOS allows it"
+    }
+}
+
 fn general_page(mut v: ui.View<Msg>, st: PaneStyles, s: State) {
     card(mut v, "shortcut") { mut v =>
         let sub = if s.pane.recording { "Esc cancels" } else { "Shows and hides Bloodcast from any app" }
@@ -334,10 +360,7 @@ fn general_page(mut v: ui.View<Msg>, st: PaneStyles, s: State) {
         switch_row(mut v, st, s, .MenuBar, false, "Menu bar icon", "")
     }
     card(mut v, "paste") { mut v =>
-        let sub = if s.can_paste { "Return pastes into the app you came from" } else { "Return only copies until macOS allows it" }
-        setting_row(mut v, st, "pasting", true, "Paste into other apps", sub) { mut v =>
-            if s.can_paste { v.text("on", "On", st.sub) } else { push_button(mut v, st, "allow", "Allow…", false, .Do(.AllowPaste)) }
-        }
+        setting_row(mut v, st, "paste", true, "Paste into other apps", paste_line(s)) { mut v => toggle(mut v, s.pane.accent, pastes(s), .Flip(.Paste)) }
     }
 }
 

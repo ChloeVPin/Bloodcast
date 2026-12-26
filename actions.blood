@@ -40,8 +40,10 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
             s.want_paste = s.want_hide
         }
         .AllowPaste => {
-            let _ = Native.can_paste(1u64)
-            s.want_hide = true
+            // The settings window says what to do in System Settings.
+            s.pane.page = .General
+            s.pane.show = true
+            s.pane.want_paste = true
         }
         .Open(what) => open_thing(mut s, what, false),
         .Edit(path) => open_thing(mut s, path, true),

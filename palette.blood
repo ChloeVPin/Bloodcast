@@ -177,7 +177,7 @@ pub struct State {
     pub pointer: Pointer = Pointer {}
     /// The app the palette was opened over, where pasting goes.
     pub front_app: str = ""
-    /// Whether macOS lets Bloodcast press Cmd+V.
+    /// Whether Return pastes: it is on, and macOS lets Bloodcast press Cmd+V there.
     pub can_paste: bool = false
     pub want_paste: bool = false
     pub home: str = ""
@@ -546,7 +546,7 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
         }
     }
     if clip && is_link(s.clipboard[item.source].text) { first.push(MenuItem { label: "Open Link", act: .Run(.Open(s.clipboard[item.source].text.trim())) }) }
-    if (clip || item.kind is .Snippet) && !s.can_paste { first.push(MenuItem { label: "Turn On Pasting…", act: .Run(.AllowPaste) }) }
+    if (clip || item.kind is .Snippet) && s.prefs.paste && !s.can_paste { first.push(MenuItem { label: "Turn On Pasting…", act: .Run(.AllowPaste) }) }
 
     let own: Vec<MenuItem> = []
     if item.key.len() > 0u64 {

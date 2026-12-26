@@ -409,11 +409,76 @@ uint64_t bloodcast_front_app(uint64_t remember, uint8_t *out, size_t cap) {
 // The process the palette was opened over, or 0.
 int64_t bloodcast_target(void) { return g_target; }
 
-// Whether macOS lets this app press keys in others (the Accessibility permission). With `ask`, macOS
-// shows its own request.
-uint64_t bloodcast_can_paste(uint64_t ask) {
-    NSDictionary *options = @{(__bridge NSString *)kAXTrustedCheckOptionPrompt: @(ask != 0)};
-    return AXIsProcessTrustedWithOptions((__bridge CFDictionaryRef)options) ? 1 : 0;
+// macOS 27.3 lets people allow an app to control only some others, and gave the question "which?" these
+// names. They are looked up at run time, because releases may be built with an older SDK.
+static NSString *ax_name(const char *name) {
+    CFStringRef *at = (CFStringRef *)dlsym(RTLD_DEFAULT, name);
+    return at ? (__bridge NSString *)*at : nil;
+}
+
+// Whether macOS lets Bloodcast control the app with this bundle identifier, or every app for nil.
+static bool trusted(NSString *app, bool ask) {
+    NSMutableDictionary *options = [@{(__bridge NSString *)kAXTrustedCheckOptionPrompt: @(ask)} mutableCopy];
+    NSString *which = ax_name("kAXTrustedCheckOptionTargetBundleIdentifier"), *every = ax_name("kAXTrustedCheckTargetAllApplications");
+    if (which && every) options[which] = app ?: every;
+    return AXIsProcessTrustedWithOptions((__bridge CFDictionaryRef)options);
+}
+
+// Where macOS lets Bloodcast press keys: 0 nowhere, 1 in some apps, 2 in all.
+uint64_t bloodcast_paste_rights(void) {
+    return trusted(nil, false) ? 2 : AXIsProcessTrusted() ? 1 : 0;
+}
+
+// Whether macOS lets Bloodcast press keys in the app remembered by `bloodcast_front_app`.
+uint64_t bloodcast_can_paste(void) {
+    if (trusted(nil, false)) return 1;
+    NSString *app = [NSRunningApplication runningApplicationWithProcessIdentifier:g_target].bundleIdentifier;
+    return app && trusted(app, false) ? 1 : 0;
+}
+
+// Whether our settings window still has to make room for System Settings.
+static bool g_step_aside;
+
+// Once System Settings shows its window, moves ours beside it, on the side with more room, so that what
+// to do there stays in sight. Leaves it alone when nothing is covered.
+void bloodcast_step_aside(void) {
+    NSWindow *ours = settings_window();
+    NSRunningApplication *theirs = [NSRunningApplication runningApplicationsWithBundleIdentifier:@"com.apple.systempreferences"].firstObject;
+    if (!g_step_aside || !ours || !theirs) return;
+    NSArray *all = CFBridgingRelease(CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly | kCGWindowListExcludeDesktopElements, kCGNullWindowID));
+    for (NSDictionary *w in all) {
+        CGRect r;
+        if ([w[(__bridge NSString *)kCGWindowOwnerPID] intValue] != theirs.processIdentifier || [w[(__bridge NSString *)kCGWindowLayer] intValue] != 0) continue;
+        if (!CGRectMakeWithDictionaryRepresentation((__bridge CFDictionaryRef)w[(__bridge NSString *)kCGWindowBounds], &r) || r.size.width < 300) continue;
+        g_step_aside = false;
+        r.origin.y = NSMaxY(NSScreen.screens.firstObject.frame) - CGRectGetMaxY(r);
+        NSRect f = ours.frame, room = ours.screen.visibleFrame;
+        if (!NSIntersectsRect(f, r) || !NSIntersectsRect(room, r)) return;
+        bool left = NSMinX(r) - NSMinX(room) >= NSMaxX(room) - NSMaxX(r);
+        f.origin.x = left ? MAX(NSMinX(room), NSMinX(r) - f.size.width - 12) : MIN(NSMaxX(room) - f.size.width, NSMaxX(r) + 12);
+        [ours setFrameOrigin:f.origin];
+        return;
+    }
+}
+
+// Asks macOS for that permission and opens its page in System Settings. Since 27.3 macOS shows no
+// question of its own: it only offers the app behind the page's + button. Returns 1 then.
+uint64_t bloodcast_ask_paste(void) {
+    void (^ask)(void) = ^{
+        g_step_aside = true;
+        trusted(nil, true);
+        CGRequestPostEventAccess();
+        [NSWorkspace.sharedWorkspace openURL:[NSURL URLWithString:@"x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"]];
+    };
+    // A permission given to an older build stays listed but no longer counts, so take it off the list.
+    NSString *me = NSBundle.mainBundle.bundleIdentifier;
+    NSTask *reset = [NSTask new];
+    reset.executableURL = [NSURL fileURLWithPath:@"/usr/bin/tccutil"];
+    reset.arguments = @[@"reset", @"Accessibility", me ?: @""];
+    reset.standardOutput = reset.standardError = NSFileHandle.fileHandleWithNullDevice;
+    reset.terminationHandler = ^(NSTask *t) { (void)t; dispatch_async(dispatch_get_main_queue(), ask); };
+    if (!me || bloodcast_paste_rights() || ![reset launchAndReturnError:nil]) ask();
+    return ax_name("kAXTrustedCheckTargetAllApplications") ? 1 : 0;
 }
 
 // The key that types `ch` in the current keyboard layout, or `fallback` when no key does. Layouts such
@@ -462,7 +527,8 @@ static void press_cmd_v(void) {
         CGEventRef e = CGEventCreateKeyboardEvent(source, key, down == 1);
         if (!e) continue;
         CGEventSetFlags(e, kCGEventFlagMaskCommand);
-        CGEventPost(kCGHIDEventTap, e);
+        // Keys posted lower down do not arrive when only some apps are allowed.
+        CGEventPost(kCGSessionEventTap, e);
         CFRelease(e);
     }
     if (source) CFRelease(source);
@@ -489,7 +555,7 @@ static void paste_when_ready(int tries) {
 
 // Presses Cmd+V in the app remembered by `bloodcast_front_app`, once the palette has made way for it.
 uint64_t bloodcast_paste(void) {
-    if (g_target <= 0 || !bloodcast_can_paste(0)) return 0;
+    if (g_target <= 0 || !bloodcast_can_paste()) return 0;
     paste_when_ready(25);
     return 1;
 }

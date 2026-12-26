@@ -39,6 +39,32 @@ test "turning the history off empties it" {
     assert s.changed.len() == 1u64 && s.changed[0].0 == "clipboard" && s.changed[0].1 == "off"
 }
 
+test "the paste switch asks macOS first, then turns pasting off and on" {
+    let s = opened()
+    assert !pastes(s) && paste_line(s) == "Return only copies until macOS allows it"
+    update(mut s, .Pane(.Flip(.Paste)))
+    assert s.pane.want_paste && s.prefs.paste && s.changed.len() == 0u64
+    s.pane.want_paste = false
+    s.pane.asked = .Some(true)
+    assert paste_line(s) == "In System Settings, click + and choose Bloodcast"
+    s.pane.rights = 2
+    assert pastes(s) && paste_line(s) == "Return pastes into the app you came from"
+    update(mut s, .Pane(.Flip(.Paste)))
+    assert !pastes(s) && !s.pane.want_paste && s.pane.asked is .None && paste_line(s) == "Return only copies"
+    update(mut s, .Pane(.Flip(.Paste)))
+    assert pastes(s) && !s.pane.want_paste
+    assert s.changed.len() == 2u64 && s.changed[0].0 == "paste" && s.changed[0].1 == "off" && s.changed[1].1 == "on"
+    s.pane.rights = 1
+    assert pastes(s) && paste_line(s) == "Only into the apps you chose in System Settings"
+}
+
+test "turning pasting on again asks when macOS does not allow it" {
+    let s = opened()
+    s.prefs.paste = false
+    update(mut s, .Pane(.Flip(.Paste)))
+    assert s.prefs.paste && s.pane.want_paste && s.changed[0].1 == "on"
+}
+
 test "a shorter memory applies at once" {
     let s = opened()
     s.now = 10000
@@ -69,7 +95,8 @@ test "every page fits the window, in every state" {
     for _ in 0..200 { s.problems[0].push(" long") }
     for login in 0..4u64 {
         s.pane.login = login
-        s.can_paste = login == 1u64
+        s.pane.rights = login % 3u64
+        s.pane.asked = if login == 0u64 { Option.Some(true) } else { Option.None }
         s.pane.recording = login == 2u64
         for i in 0..PAGE_COUNT {
             s.pane.page = page_at(i)

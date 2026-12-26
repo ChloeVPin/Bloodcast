@@ -7,6 +7,7 @@
 - A settings window, on Cmd+, : shortcut recorder, open at login, how long to keep copies, what to search
 - An icon in the menu bar opens the palette, a view or Settings, and pauses the clipboard history
 - Tells you when a newer version is out. It asks GitHub once a day, which you can turn off in Settings, About
+- Pasting into other apps is a switch, and opens the right page of System Settings on macOS 27.3 and later
 - Clips say which app they came from and when. They can be forgotten after an hour, a day or a week
 - Cmd+Return does the second thing on the menu, such as Show in Finder
 - Search ignores accents, takes words in any order and offers the closest names after a typo

@@ -11,10 +11,20 @@ fn no_event() -> ui.engine.HostEvent { ui.engine.HostEvent { kind: 0u32, mods: 0
 
 /// Look up what the window shows but Bloodcast does not decide.
 fn refresh_pane(mut s: State) needs { Native } {
-    if !s.sandbox { s.can_paste = Native.can_paste(0u64) == 1u64 }
+    if !s.sandbox { s.pane.rights = Native.paste_rights() }
     s.pane.login = Native.login_item()
     s.pane.denied = Native.clipboard_denied() == 1u64
     s.pane.accent = Native.accent()
+    s.dirty = true
+}
+
+/// After sending the user to System Settings, notice when they have allowed pasting.
+fn poll_rights(mut s: State) needs { Native } {
+    if s.pane.asked is .None || !s.pane.open || s.sandbox { return }
+    Native.step_aside()
+    s.pane.rights = Native.paste_rights()
+    if s.pane.rights == 0u64 { return }
+    s.pane.asked = .None
     s.dirty = true
 }
 
