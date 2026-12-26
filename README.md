@@ -10,6 +10,12 @@ Download the zip from [Releases](https://github.com/ChloeVPin/Bloodcast/releases
 
 The app is not signed with an Apple certificate, so macOS blocks it the first time. Try to open it once, then choose Open Anyway in System Settings, Privacy & Security.
 
+Releases after 0.1.0 are built on GitHub from the tagged source. To check that a download is one of them, before you open it:
+
+```sh
+gh attestation verify Bloodcast-*.zip --repo ChloeVPin/Bloodcast
+```
+
 To build it yourself, you need Apple's command line tools and Blood 0.0.23.
 
 ```sh
