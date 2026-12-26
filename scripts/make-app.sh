@@ -1,10 +1,15 @@
 #!/bin/sh
 # Build Bloodcast and wrap it in dist/Bloodcast.app.
 #
-# It is signed ad hoc unless BLOODCAST_SIGN_ID names a signing identity. macOS ties the Accessibility
-# permission to the signature, so an ad hoc build has to be allowed again after every rebuild.
+# It is signed ad hoc unless BLOODCAST_SIGN_ID names a signing identity. macOS ties the permission
+# to paste to the signature, so an ad hoc build has to be allowed again after every rebuild.
+#
+# The hardened runtime keeps other programs from loading code into Bloodcast and borrowing its
+# permissions. The one entitlement lets the system actions talk to Finder and System Events.
 set -eu
 cd "$(dirname "$0")/.."
+# The packages named in package.lock, checked against its hashes. Quick when they are there already.
+blood pkg fetch
 blood build
 APP=dist/Bloodcast.app
 VERSION=$(sed -n 's/^ *version: "\(.*\)"$/\1/p' package.blood)
@@ -13,7 +18,7 @@ cp bloodcast "$APP/Contents/MacOS/bloodcast"
 cp assets/Bloodcast.icns "$APP/Contents/Resources/Bloodcast.icns"
 cp LICENSE THIRD_PARTY.md "$APP/Contents/Resources/"
 cp -R licenses "$APP/Contents/Resources/"
-# The layered icon, for macOS 26 and later. Older systems use the .icns.
+# The layered icon that macOS shows. The .icns is for tools that only read that.
 rm -f "$APP/Contents/Resources/Assets.car"
 ICON_NAME=
 if [ -f assets/Assets.car ]; then
@@ -32,11 +37,13 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>CFBundleName</key><string>Bloodcast</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>$VERSION</string>
-    <key>LSMinimumSystemVersion</key><string>15.0</string>
+    <key>LSMinimumSystemVersion</key><string>26.0</string>
     <key>LSUIElement</key><true/>
+    <key>NSAppleEventsUsageDescription</key><string>Bloodcast uses this for the system actions you choose, such as Empty Trash, Dark Mode and Restart.</string>
     <key>NSHighResolutionCapable</key><true/>
 </dict>
 </plist>
 PLIST
-codesign --force --sign "${BLOODCAST_SIGN_ID:--}" "$APP"
+codesign --force --options runtime --entitlements scripts/bloodcast.entitlements --sign "${BLOODCAST_SIGN_ID:--}" "$APP"
+codesign --verify --strict "$APP"
 echo "built $APP $VERSION"

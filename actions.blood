@@ -1,0 +1,155 @@
+/// Carrying out what the pure `update` asked for: opening, running, copying, and the clipboard and
+/// shortcut that belong to the whole app.
+namespace bloodcast
+
+/// Hide after an action that worked; otherwise stay open and say why.
+fn finish(mut s: State, ok: bool, problem: str) {
+    if ok { s.want_hide = true } else { complain(mut s, problem) }
+    s.dirty = true
+}
+
+fn put_on_clipboard(mut s: State, mut sh: ui.Window, text: str) needs { ui.WindowHost, Native } {
+    let ok = sh.clipboard_write(text)
+    // This change is ours: it must not come back as something the user copied.
+    if ok { s.clip_stamp = Native.clipboard_stamp() }
+    finish(mut s, ok, "Could not write to the clipboard")
+}
+
+/// What to call something that is opened, in a message.
+pub fn open_name(what: str) -> str {
+    if !what.starts_with("/") { return "The link" }
+    let parts = what.split("/")
+    let file = parts[parts.len() - 1u64].clone()
+    std.text.strip_suffix(file, ".app") ?? file
+}
+
+fn open_thing(mut s: State, what: str, as_text: bool) needs { Native } {
+    let name = open_name(what)
+    let run = Native.open(if as_text { 1u64 } else { 0u64 }, what)
+    if run > 0u64 { started(mut s, run, name, .Opening) }
+    finish(mut s, run > 0u64, if what.starts_with("/") { "$name is not there any more" } else { "No app opens this link" })
+}
+
+fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.WindowHost, Native } {
+    match move act {
+        // Views are opened by `update` itself.
+        .None | .Go(_) => {}
+        .Copy(text) => put_on_clipboard(mut s, mut sh, text),
+        .Paste(text) => {
+            put_on_clipboard(mut s, mut sh, text)
+            s.want_paste = s.want_hide
+        }
+        .AllowPaste => {
+            let _ = Native.can_paste(1u64)
+            s.want_hide = true
+        }
+        .Open(what) => open_thing(mut s, what, false),
+        .Edit(path) => open_thing(mut s, path, true),
+        .RunShell(cmd) => {
+            let run = Native.run(if cmd.users { 1u64 } else { 0u64 }, cmd.command)
+            if run > 0u64 { started(mut s, run, cmd.name, if cmd.users { .Users } else { .BuiltIn }) }
+            finish(mut s, run > 0u64, "Could not run the command")
+        }
+        .Reveal(path) => finish(mut s, Native.reveal(path) == 1u64, "${open_name(path)} is not there any more"),
+        .QuitApp(path) => finish(mut s, Native.quit_app(path) > 0u64, "${open_name(path)} is not running any more"),
+        .LockScreen => finish(mut s, Native.lock_screen() == 1u64, "macOS did not lock the screen"),
+        .Reload => s.need_reload = true,
+        .OpenSettings => s.pane.show = true,
+    }
+}
+
+/// Show the menus as the settings have them now.
+fn sync_menus(s: State) needs { Native } {
+    let _ = Native.set_menus(APP_ROWS, HELP_ROWS, icon_rows(s))
+    let _ = Native.menu_icon(if !s.prefs.menu_bar { 0u64 } else if s.paused { 2u64 } else { 1u64 })
+}
+
+/// Do what was chosen in a menu since the last turn.
+fn poll_menus(mut s: State) needs { Native } {
+    let row = Native.menu_choice()
+    if row >= CHOICE_ROW && row - CHOICE_ROW < KEEP.len() {
+        update(mut s, .Pane(.KeepHours(KEEP[row - CHOICE_ROW])))
+        s.dirty = true
+    } else if menu_choice_at(row) is .Some(choice) {
+        menu_chosen(mut s, choice)
+        if choice is .Pause { sync_menus(s) }
+    }
+}
+
+/// Report what went wrong in the background since the last turn.
+fn poll_failures(mut s: State, visible: bool) needs { Native } {
+    loop {
+        let failure = Native.run_failure()
+        if failure == 0u64 { break }
+        update(mut s, .CommandFailed { run: failure / 256u64, code: failure % 256u64 })
+        // On screen it is said already.
+        if visible { s.notice = "" }
+        s.dirty = true
+    }
+}
+
+/// Add newly copied text to the history. Content marked secret by its app is never read. Returns
+/// whether there is a change that should be looked at again soon.
+fn poll_clipboard(mut s: State) -> bool needs { Native, std.sys.Clock } {
+    let stamp = Native.clipboard_stamp()
+    if stamp == s.clip_stamp { return false }
+    let from = if stamp > 0 && stamp != s.clip_fresh { front_app(false) } else { "" }
+    if !clipboard_turn(mut s, stamp, (std.sys.Clock.now() / 1000000u64).to_i64(), from) { return stamp != s.clip_stamp }
+    let bytes = Vec.filled<u8>(MAX_CLIP, 0u8)
+    let n = Native.clipboard_text(stamp, mut bytes)
+    // It changed, or was marked, while being read.
+    if n < 0 { return true }
+    s.clip_stamp = stamp
+    let text = std.text.from_utf8_slice(bytes.view_of()[0u64..n.to_u64()]) ?? ""
+    if text.len() > 0u64 {
+        s.now = wall_seconds()
+        let source = s.clip_from.clone()
+        update(mut s, .ClipboardCaptured { text, from: source })
+        s.dirty = true
+    }
+    false
+}
+
+/// The key a shortcut is on. Letters move with the keyboard layout.
+fn hotkey_code(text: str, hk: Hotkey) -> u32 needs { Native } {
+    let letter = hotkey_letter(text)
+    if letter == 0u8 { return hk.code }
+    Native.key_code(letter.to_u64(), if hk.cmd { 1u64 } else { 0u64 }, hk.code.to_u64()).to_u32()
+}
+
+fn register(mut sh: ui.Window, text: str) -> bool needs { ui.WindowHost, Native } {
+    let _ = sh.unregister_hotkey(HOTKEY_ID)
+    let hk = parse_hotkey(text) ?? Hotkey {}
+    sh.register_hotkey(HOTKEY_ID, hotkey_code(text, hk), ui.Mods { cmd: hk.cmd, opt: hk.opt, ctrl: hk.ctrl, shift: hk.shift })
+}
+
+/// Register the shortcut from the settings, or say that there is none. macOS does not tell when another app
+/// has the same one: both are accepted, so that can't be reported here.
+fn apply_hotkey(mut s: State, mut sh: ui.Window) needs { ui.WindowHost, Native } {
+    if s.sandbox || register(mut sh, s.prefs.hotkey) { return }
+    let problem = "macOS refused ${std.text.join(hotkey_caps(s.prefs.hotkey), " ")}, choose another shortcut in Settings"
+    complain(mut s, problem)
+    s.notice = problem
+    s.dirty = true
+}
+
+/// Switch to the shortcut that was just recorded. When it cannot be had, the old one stays.
+fn try_hotkey(mut s: State, mut sh: ui.Window) needs { ui.WindowHost, Native } {
+    let text = s.pane.try_hotkey.clone()
+    s.pane.try_hotkey = ""
+    s.dirty = true
+    let hk = parse_hotkey(text) ?? Hotkey {}
+    let mods = (if hk.cmd { 1u64 } else { 0u64 }) + (if hk.shift { 2u64 } else { 0u64 }) + (if hk.opt { 4u64 } else { 0u64 }) + (if hk.ctrl { 8u64 } else { 0u64 })
+    let caps = std.text.join(hotkey_caps(text), " ")
+    if Native.shortcut_taken(hotkey_code(text, hk).to_u64(), mods) == 1u64 {
+        pane_note(mut s, "macOS uses $caps itself", true)
+    } else if s.sandbox || register(mut sh, text) {
+        s.prefs.hotkey = text.clone()
+        s.changed.push(("hotkey", text))
+        pane_note(mut s, "Shortcut changed", false)
+        return
+    } else {
+        pane_note(mut s, "macOS refused $caps", true)
+    }
+    if !s.sandbox { let _ = register(mut sh, s.prefs.hotkey) }
+}

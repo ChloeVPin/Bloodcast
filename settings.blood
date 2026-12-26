@@ -1,0 +1,467 @@
+/// The settings window: its state, its update function and its drawing. Every change applies at once and
+/// goes to `~/.bloodcast/settings.txt`.
+namespace bloodcast
+
+pub const PANE_W: f32 = 716.0
+pub const PANE_H: f32 = 440.0
+const SIDE_W: f32 = 216.0
+const PANE_PAD: f32 = 20.0
+const CARD_W: f32 = PANE_W - SIDE_W - PANE_PAD * 2.0
+/// The middle of the title and of the window's own buttons.
+const TITLE_H: f32 = 52.0
+
+pub const REPO_URL: str = "https://github.com/ChloeVPin/Bloodcast"
+
+@derive(Copy, Eq, Show)
+pub enum Page {
+    General
+    Clipboard
+    Search
+    About
+}
+
+pub const PAGE_COUNT: u64 = 4
+
+pub fn page_at(i: u64) -> Page {
+    match i {
+        1 => .Clipboard
+        2 => .Search
+        3 => .About
+        _ => .General
+    }
+}
+
+pub fn Page.index(p: Page) -> u64 {
+    match p {
+        .General => 0
+        .Clipboard => 1
+        .Search => 2
+        .About => 3
+    }
+}
+
+pub fn Page.label(p: Page) -> str {
+    match p {
+        .General => "General"
+        .Clipboard => "Clipboard"
+        .Search => "Search"
+        .About => "About"
+    }
+}
+
+/// The page's symbol, in the user's own accent colour like every sidebar in macOS.
+pub fn page_art(p: Page, accent: u32) -> ArtSpec {
+    glyph(match p {
+        .General => "sliders"
+        .Clipboard => "clipboard"
+        .Search => "search"
+        .About => "info"
+    }, 16.0, accent)
+}
+
+/// A button that destroys something asks for a second click.
+@derive(Copy, Eq)
+pub enum Danger {
+    ClearHistory
+    ResetRanking
+}
+
+/// What the settings window shows and asks the main loop for.
+pub struct Pane {
+    pub open: bool = false
+    /// The main loop should open the window, or bring it to the front.
+    pub show: bool = false
+    pub close: bool = false
+    pub page: Page = .General
+    /// The next key press becomes the shortcut.
+    pub recording: bool = false
+    /// A recorded shortcut to try out.
+    pub try_hotkey: str = ""
+    pub want_login: Option<bool> = Option.None
+    /// See `bloodcast_login_item`.
+    pub login: u64 = 0
+    /// macOS keeps Bloodcast from reading the clipboard.
+    pub denied: bool = false
+    pub sure: Option<Danger> = Option.None
+    pub action: Action = .None
+    pub version: str = ""
+    /// The accent colour chosen in System Settings.
+    pub accent: u32 = 0x0A84FFu32
+    /// The user pressed the button that offers how long copies are kept.
+    pub offer_hours: bool = false
+    /// The result of the last change, beside the page's title.
+    pub note: str = ""
+    pub note_bad: bool = false
+}
+
+@derive(Eq)
+pub enum PaneMsg {
+    Go(Page)
+    /// Up or down in the sidebar.
+    Step(i64)
+    Close
+    Record
+    StopRecording
+    Recorded(Chord)
+    Login(bool)
+    Flip(Switch)
+    /// Offer how long to keep copies.
+    OfferHours
+    KeepHours(i64)
+    Dangerous(Danger)
+    Do(Action)
+}
+
+pub fn pane_note(mut s: State, text: str, bad: bool) {
+    s.pane.note = text.clone()
+    s.pane.note_bad = bad
+}
+
+/// Apply one message from the settings window. Pure, like `update`.
+pub fn update_pane(mut s: State, move msg: PaneMsg) {
+    let sure = s.pane.sure
+    s.pane.sure = .None
+    if msg is .Recorded(_) {
+        // The key may also have pressed the button that has the keyboard focus.
+        s.pane.recording = true
+    } else {
+        s.pane.recording = false
+        pane_note(mut s, "", false)
+    }
+    match move msg {
+        .Go(p) => s.pane.page = p,
+        .Step(by) => {
+            let at = s.pane.page.index()
+            if by < 0 && at > 0u64 { s.pane.page = page_at(at - 1u64) }
+            if by > 0 && at + 1u64 < PAGE_COUNT { s.pane.page = page_at(at + 1u64) }
+        }
+        .Close => s.pane.close = true,
+        .Record => s.pane.recording = true,
+        .StopRecording => {}
+        .Recorded(chord) => match chord {
+            .Good(text) => {
+                s.pane.recording = false
+                s.pane.try_hotkey = text.clone()
+            }
+            .NeedsModifier => pane_note(mut s, "Hold ⌘, ⌥ or ⌃ with it", true)
+            .Unusable => pane_note(mut s, "Use a letter, a digit, Space or F1 to F12", true)
+        }
+        .Login(on) => s.pane.want_login = .Some(on),
+        .Flip(w) => {
+            let on = !s.prefs.is_on(w)
+            s.prefs.set(w, on)
+            s.changed.push((w.name(), if on { "on" } else { "off" }))
+            // Off means gone, not just unseen.
+            if w is .Clipboard {
+                s.paused = false
+                if !on { s.clipboard.clear() }
+            }
+            if w is .Updates { s.news.ask_at = 0 }
+            rebuild(mut s)
+        }
+        .OfferHours => s.pane.offer_hours = true,
+        .KeepHours(n) => {
+            s.prefs.clip_hours = n
+            s.changed.push(("clipboard_hours", "$n"))
+            drop_expired(mut s.clipboard, s.now, n)
+            rebuild(mut s)
+        }
+        .Dangerous(what) => {
+            if sure != .Some(what) {
+                s.pane.sure = .Some(what)
+                return
+            }
+            match what {
+                .ClearHistory => {
+                    s.clipboard.clear()
+                    pane_note(mut s, "History cleared", false)
+                }
+                .ResetRanking => {
+                    s.habits.clear()
+                    s.habits_dirty = true
+                    pane_note(mut s, "Past use forgotten", false)
+                }
+            }
+            rebuild(mut s)
+        }
+        .Do(act) => s.pane.action = act,
+    }
+}
+
+/// Every icon the settings window shows.
+pub fn wanted_pane_art(s: State) -> Vec<ArtSpec> {
+    let out: Vec<ArtSpec> = [about_art(s), choose_art()]
+    for i in 0..PAGE_COUNT { out.push(page_art(page_at(i), s.pane.accent)) }
+    out
+}
+
+const ABOUT_ICON: f32 = 72.0
+
+/// The two arrows of a button that offers a choice.
+fn choose_art() -> ArtSpec { ArtSpec { size: 12.0, ..glyph("choose", 12.0, INK_SOFT) } }
+
+/// The app's own icon, which only an app bundle has.
+fn about_art(s: State) -> ArtSpec {
+    if s.pane.version.len() > 0u64 { ArtSpec { kind: .File, name: "", size: ABOUT_ICON } } else { ArtSpec { size: ABOUT_ICON, ..glyph("bloodcast", 48.0, INK_GLYPH) } }
+}
+
+/// "3 snippets", "1 snippet".
+pub fn count_of(n: u64, one: str) -> str { if n == 1u64 { "1 $one" } else { "$n ${one}s" } }
+
+/// The styles that the window's rows share.
+@derive(Copy)
+struct PaneStyles {
+    title: ui.StyleId
+    sub: ui.StyleId
+    line: ui.StyleId
+    button: ui.StyleId
+    button_text: ui.StyleId
+    danger_text: ui.StyleId
+    key: ui.StyleId
+    key_text: ui.StyleId
+    recording: ui.StyleId
+}
+
+const SUB_SIZE: f32 = 11.0
+
+fn pane_styles(mut v: ui.View<Msg>, accent: u32) -> PaneStyles {
+    let flat = ui.Style { radius: 6.5, corners: .Squircle, pad: ui.Insets.xy(10.0, 0.0) }
+    let brand = ui.Color.from_rgb(INK_BRAND, 1.0)
+    let button_font = ui.Font.sized(13.0, ui.FACE_REGULAR)
+    let key_font = ui.Font.sized(12.0, ui.FACE_MEDIUM)
+    PaneStyles {
+        title: v.style(ui.Style { font: button_font, color: .Some(white(0.84)) })
+        sub: v.style(ui.Style { font: ui.Font.sized(SUB_SIZE, ui.FACE_REGULAR), color: .Some(white(0.34)) })
+        line: v.style(ui.Style { bg: .Some(white(0.014)) })
+        button: v.style(ui.Style { bg: .Some(white(0.045)), hover_bg: .Some(white(0.055)), pressed_bg: .Some(white(0.085)), ..flat })
+        button_text: v.style(ui.Style { font: button_font, color: .Some(white(0.84)) })
+        danger_text: v.style(ui.Style { font: button_font, color: .Some(ui.Color.srgb(255u8, 105u8, 97u8, 1.0)) })
+        key: v.style(ui.Style { bg: .Some(brand), hover_bg: .Some(ui.Color.from_rgb(INK_CARET, 1.0)), pressed_bg: .Some(ui.Color.from_rgb(0xA81027u32, 1.0)), radius: 6.5, corners: .Squircle, pad: ui.Insets.xy(9.0, 0.0) })
+        key_text: v.style(ui.Style { font: key_font, color: .Some(white(1.0)) })
+        recording: v.style(ui.Style { bg: .Some(ui.Color.clear()), border: .Some(ui.Color.from_rgb(accent, 1.0)), border_w: 2.0, radius: 6.5, corners: .Squircle, pad: ui.Insets.xy(9.0, 0.0) })
+    }
+}
+
+/// A group of rows on one surface.
+fn card(mut v: ui.View<Msg>, key: str, rows: |mut ui.View<Msg>| -> ()) {
+    let st = v.style(ui.Style { bg: .Some(white(0.0085)), radius: 12.0, corners: .Squircle })
+    v.col(key, ui.Box { w: .Fixed { pt: CARD_W }, h: .Hug, style: st }) { mut v => rows(mut v) }
+}
+
+/// One setting: its name, what is not obvious about it, and its control at the right.
+fn setting_row(mut v: ui.View<Msg>, st: PaneStyles, key: str, first: bool, title: str, sub: str, control: |mut ui.View<Msg>| -> ()) {
+    if !first {
+        v.row("${key}_line", ui.Box { w: .Fill, h: .Fixed { pt: 1.0 }, pad: ui.Insets.xy(12.0, 0.0) }) { mut v => v.rect("ink", ui.Box { w: .Fill, h: .Fill, style: st.line }) }
+    }
+    v.row(key, ui.Box { w: .Fill, h: .Fixed { pt: if sub.len() > 0u64 { 52.0 } else { 40.0 } }, align: .Center, gap: 10.0, pad: ui.Insets.xy(12.0, 0.0) }) { mut v =>
+        v.col("words", ui.Box { w: .Fill, h: .Hug, gap: 2.0 }) { mut v =>
+            v.text("title", title, st.title)
+            if sub.len() > 0u64 { v.text("sub", fit(mut v, sub, ui.Font.sized(SUB_SIZE, ui.FACE_REGULAR), CARD_W - 150.0), st.sub) }
+        }
+        control(mut v)
+    }
+}
+
+fn push_button(mut v: ui.View<Msg>, st: PaneStyles, key: str, label: str, danger: bool, move msg: PaneMsg) {
+    v.row(key, ui.Box { w: .Hug, h: .Fixed { pt: 24.0 }, align: .Center, style: st.button }) { mut v =>
+        v.on_click(.Pane(move msg))
+        v.text("label", label, if danger { st.danger_text } else { st.button_text })
+    }
+}
+
+/// A switch in the user's accent colour. Its knob slides, unless they asked macOS for less motion.
+fn toggle(mut v: ui.View<Msg>, accent: u32, on: bool, move msg: PaneMsg) {
+    let track = v.style(ui.Style { bg: .Some(if on { ui.Color.from_rgb(accent, 1.0) } else { white(0.070) }), corners: .Capsule, transition: .Curve(ui.motion.SNAP.enter) })
+    let knob = v.style(ui.Style { bg: .Some(white(1.0)), corners: .Capsule, transition: .Curve(ui.motion.SNAP.enter) })
+    v.row("switch", ui.Box { w: .Fixed { pt: 36.0 }, h: .Fixed { pt: 16.0 }, align: .Center, justify: if on { ui.Justify.End } else { ui.Justify.Start }, pad: ui.Insets.xy(1.0, 0.0), style: track }) { mut v =>
+        v.on_click(.Pane(move msg))
+        v.describe_switch(on)
+        v.rect("knob", ui.Box { w: .Fixed { pt: 21.0 }, h: .Fixed { pt: 14.0 }, style: knob })
+    }
+}
+
+fn switch_row(mut v: ui.View<Msg>, st: PaneStyles, s: State, w: Switch, first: bool, title: str, sub: str) {
+    setting_row(mut v, st, w.name(), first, title, sub) { mut v => toggle(mut v, s.pane.accent, s.prefs.is_on(w), .Flip(w)) }
+}
+
+/// The choices for keeping copies, in hours.
+pub const KEEP: [i64; 5] = [0, 1, 8, 24, 168]
+
+pub fn keep_label(hours: i64) -> str {
+    match hours {
+        0 => "When I quit"
+        1 => "After 1 hour"
+        24 => "After 1 day"
+        168 => "After 1 week"
+        _ => "After $hours hours"
+    }
+}
+
+/// The choices as rows of a menu that macOS shows, in the form that `menus.blood` describes.
+pub fn keep_rows() -> str {
+    let out = ""
+    for i in 0..KEEP.len() { out.push("${CHOICE_ROW + i}\t0\t0\t${keep_label(KEEP[i])}\n") }
+    out
+}
+
+/// The row of the choice in force.
+pub fn keep_row(hours: i64) -> u64 {
+    for i in 0..KEEP.len() { if KEEP[i] == hours { return CHOICE_ROW + i } }
+    0
+}
+
+fn page_id(p: Page) -> ui.Id { ui.key("panes").child("page").index(p.index()) }
+/// The button that offers how long to keep copies: macOS lays its menu over it.
+fn keep_id() -> ui.Id { page_id(.Clipboard).child("history").child("keep").child("choose") }
+
+fn general_page(mut v: ui.View<Msg>, st: PaneStyles, s: State) {
+    card(mut v, "shortcut") { mut v =>
+        let sub = if s.pane.recording { "Esc cancels" } else { "Shows and hides Bloodcast from any app" }
+        setting_row(mut v, st, "hotkey", true, "Shortcut", sub) { mut v =>
+            v.row("recorder", ui.Box { w: .Hug, h: .Fixed { pt: 24.0 }, align: .Center, style: if s.pane.recording { st.recording } else { st.key } }) { mut v =>
+                v.on_click(.Pane(if s.pane.recording { .StopRecording } else { .Record }))
+                v.text("keys", if s.pane.recording { "Type a shortcut" } else { std.text.join(hotkey_caps(s.prefs.hotkey), " ") }, st.key_text)
+            }
+        }
+        let login = match s.pane.login {
+            2 => "Allow it in System Settings, Login Items"
+            3 => "Only when Bloodcast runs as an app"
+            _ => "Starts hidden, ready for the shortcut"
+        }
+        setting_row(mut v, st, "login", false, "Open at login", login) { mut v =>
+            if s.pane.login != 3u64 { toggle(mut v, s.pane.accent, s.pane.login != 0u64, .Login(s.pane.login == 0u64)) }
+        }
+        switch_row(mut v, st, s, .MenuBar, false, "Menu bar icon", "")
+    }
+    card(mut v, "paste") { mut v =>
+        let sub = if s.can_paste { "Return pastes into the app you came from" } else { "Return only copies until macOS allows it" }
+        setting_row(mut v, st, "pasting", true, "Paste into other apps", sub) { mut v =>
+            if s.can_paste { v.text("on", "On", st.sub) } else { push_button(mut v, st, "allow", "Allow…", false, .Do(.AllowPaste)) }
+        }
+    }
+}
+
+fn clipboard_page(mut v: ui.View<Msg>, st: PaneStyles, s: State) {
+    card(mut v, "history") { mut v =>
+        let sub = if s.pane.denied { "macOS blocks it in Privacy & Security, Paste from Other Apps" } else if s.paused { "Paused from the menu bar" } else { "The last $MAX_CLIPBOARD texts, never saved to disk" }
+        switch_row(mut v, st, s, .Clipboard, true, "Clipboard history", sub)
+        if s.prefs.clipboard {
+            setting_row(mut v, st, "keep", false, "Forget each text", "") { mut v =>
+                v.row("choose", ui.Box { w: .Hug, h: .Fixed { pt: 24.0 }, align: .Center, gap: 6.0, style: st.button }) { mut v =>
+                    v.on_click(.Pane(.OfferHours))
+                    v.text("label", keep_label(s.prefs.clip_hours), st.button_text)
+                    v.image_styled("arrows", ui.Size { w: 12.0, h: 12.0 }, s.pane_art.find(choose_art()), ui.StyleId.none())
+                }
+            }
+        }
+    }
+    if !s.prefs.clipboard { return }
+    card(mut v, "clear") { mut v =>
+        let asked = s.pane.sure == .Some(Danger.ClearHistory)
+        setting_row(mut v, st, "history", true, "Clear history", count_of(s.clipboard.len(), "text")) { mut v =>
+            if s.clipboard.len() > 0u64 { push_button(mut v, st, "clear", if asked { "Click Again to Clear" } else { "Clear…" }, asked, .Dangerous(.ClearHistory)) }
+        }
+    }
+}
+
+fn search_page(mut v: ui.View<Msg>, st: PaneStyles, s: State) {
+    let dir = "${s.home}/.bloodcast"
+    card(mut v, "sources") { mut v =>
+        setting_row(mut v, st, "commands", true, "Commands and links", "${count_of(s.commands.len(), "line")} in commands.tsv, reload with ⌘R") { mut v =>
+            push_button(mut v, st, "edit", "Edit…", false, .Do(.Edit("$dir/commands.tsv")))
+            toggle(mut v, s.pane.accent, s.prefs.commands, .Flip(.Commands))
+        }
+        setting_row(mut v, st, "snippets", false, "Snippets", "${count_of(s.snippets.len(), "text file")}, reload with ⌘R") { mut v =>
+            push_button(mut v, st, "edit", "Open Folder…", false, .Do(.Open("$dir/snippets")))
+            toggle(mut v, s.pane.accent, s.prefs.snippets, .Flip(.Snippets))
+        }
+        switch_row(mut v, st, s, .Panes, false, "System Settings", "")
+        switch_row(mut v, st, s, .System, false, "System actions", "Lock, sleep, dark mode, Empty Trash and more")
+    }
+    card(mut v, "ranking") { mut v =>
+        let asked = s.pane.sure == .Some(Danger.ResetRanking)
+        setting_row(mut v, st, "learned", true, "What you use most comes first", "Favorites stay when you reset it") { mut v =>
+            if s.habits.len() > 0u64 { push_button(mut v, st, "reset", if asked { "Click Again to Reset" } else { "Reset…" }, asked, .Dangerous(.ResetRanking)) }
+        }
+    }
+    if s.problems.len() == 0u64 { return }
+    let font = ui.Font.sized(12.0, ui.FACE_REGULAR)
+    let bad = v.style(ui.Style { font, color: .Some(ui.Color.srgb(255u8, 105u8, 97u8, 1.0)), pad: ui.Insets { left: 12.0 } })
+    v.text("problem", fit(mut v, problem_summary(s), font, CARD_W - 24.0), bad)
+}
+
+fn about_page(mut v: ui.View<Msg>, st: PaneStyles, s: State) {
+    let name_st = v.style(ui.Style { font: ui.Font.sized(20.0, ui.FACE_SEMIBOLD), color: .Some(white(1.0)) })
+    let version_st = v.style(ui.Style { font: ui.Font.sized(20.0, ui.FACE_REGULAR), color: .Some(white(0.26)) })
+    v.col("about", ui.Box { w: .Fixed { pt: CARD_W }, h: .Hug, align: .Center, gap: 4.0, pad: ui.Insets { bottom: 8.0 } }) { mut v =>
+        v.image_styled("icon", ui.Size { w: ABOUT_ICON, h: ABOUT_ICON }, s.pane_art.find(about_art(s)), ui.StyleId.none())
+        v.row("name", ui.Box { w: .Hug, h: .Hug, gap: 6.0 }) { mut v =>
+            v.text("app", "Bloodcast", name_st)
+            if s.pane.version.len() > 0u64 { v.text("version", s.pane.version, version_st) }
+        }
+        v.text("made", "Made in Blood", st.sub)
+    }
+    card(mut v, "links") { mut v =>
+        switch_row(mut v, st, s, .Updates, true, "Check for updates", "Asks GitHub for the latest version once a day")
+        setting_row(mut v, st, "releases", false, news_line(s), "") { mut v => push_button(mut v, st, "open", "See Releases…", false, .Do(.Open(RELEASES_URL))) }
+        setting_row(mut v, st, "files", false, "Your files", "Settings, commands, snippets and ranking") { mut v => push_button(mut v, st, "open", "Open Folder…", false, .Do(.Open("${s.home}/.bloodcast"))) }
+        setting_row(mut v, st, "source", false, "Source code", "MIT licensed") { mut v => push_button(mut v, st, "open", "Open GitHub…", false, .Do(.Open(REPO_URL))) }
+        setting_row(mut v, st, "issues", false, "Something not working?", "") { mut v => push_button(mut v, st, "open", "Report It…", false, .Do(.Open("$REPO_URL/issues"))) }
+    }
+}
+
+/// Draw the settings window: the pages at the left on glass, the chosen one beside them on solid ground.
+fn draw_settings(s: State, mut v: ui.View<Msg>) {
+    let st = pane_styles(mut v, s.pane.accent)
+    let on_fill = white(0.034)
+    let side_on = v.style(ui.Style { bg: .Some(on_fill), hover_bg: .Some(on_fill), radius: 8.0, corners: .Squircle, pad: ui.Insets.xy(11.0, 0.0) })
+    let side_off = v.style(ui.Style { bg: .Some(ui.Color.clear()), radius: 8.0, corners: .Squircle, pad: ui.Insets.xy(11.0, 0.0) })
+    let side_text = v.style(ui.Style { font: ui.Font.sized(13.0, ui.FACE_MEDIUM), color: .Some(white(0.84)) })
+    let side_text_on = v.style(ui.Style { font: ui.Font.sized(13.0, ui.FACE_SEMIBOLD), color: .Some(white(1.0)) })
+    let head_st = v.style(ui.Style { font: ui.Font.sized(15.0, ui.FACE_SEMIBOLD), color: .Some(white(1.0)) })
+    let note_color = if s.pane.note_bad { ui.Color.srgb(255u8, 105u8, 97u8, 1.0) } else { white(0.40) }
+    let note_st = v.style(ui.Style { font: ui.Font.sized(12.0, ui.FACE_MEDIUM), color: .Some(note_color) })
+    // The window's glass shows through the sidebar only.
+    let side_st = v.style(ui.Style { bg: .Some(ui.Color.srgb(24u8, 19u8, 20u8, 0.55)) })
+    let edge_st = v.style(ui.Style { bg: .Some(ui.Color.srgb(0u8, 0u8, 0u8, 0.45)) })
+    let page_st = v.style(ui.Style { bg: .Some(ui.Color.srgb(30u8, 29u8, 30u8, 1.0)) })
+    let about = s.pane.page is .About
+
+    v.row("panes", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+        // While recording, every key but Esc belongs to the shortcut.
+        v.key(ui.KeyIn.Escape, ui.Mods {}, .Pane(if s.pane.recording { .StopRecording } else { .Close }))
+        if !s.pane.recording {
+            v.key(ui.KeyIn.Down, ui.Mods {}, .Pane(.Step(1)))
+            v.key(ui.KeyIn.Up, ui.Mods {}, .Pane(.Step(-1)))
+            v.key(ui.KeyIn.Char { ch: 114u32 }, ui.Mods { cmd: true }, .Pane(.Do(.Reload)))
+            for i in 0..PAGE_COUNT { v.key(ui.KeyIn.Char { ch: 49u32 + i.to_u32() }, ui.Mods { cmd: true }, .Pane(.Go(page_at(i)))) }
+        }
+        v.col("side", ui.Box { w: .Fixed { pt: SIDE_W - 1.0 }, h: .Fill, style: side_st, pad: ui.Insets { left: 9.0, right: 9.0, top: 56.0, bottom: 9.0 } }) { mut v =>
+            for i in 0..PAGE_COUNT {
+                let p = page_at(i)
+                let on = p == s.pane.page
+                v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: 32.0 }, align: .Center, gap: 7.0, style: if on { side_on } else { side_off } }) { mut v =>
+                    v.on_click(.Pane(.Go(p)))
+                    v.image_styled("ic", ui.Size { w: 20.0, h: 20.0 }, s.pane_art.find(page_art(p, s.pane.accent)), ui.StyleId.none())
+                    v.text("label", p.label(), if on { side_text_on } else { side_text })
+                }
+            }
+        }
+        v.rect("edge", ui.Box { w: .Fixed { pt: 1.0 }, h: .Fill, style: edge_st })
+        v.col("page", ui.Box { w: .Fill, h: .Fill, style: page_st, pad: ui.Insets { left: PANE_PAD, right: PANE_PAD } }) { mut v =>
+            v.row("head", ui.Box { w: .Fixed { pt: CARD_W }, h: .Fixed { pt: if about { 32.0 } else { TITLE_H } }, align: .Center, gap: 12.0 }) { mut v =>
+                if !about { v.text("title", s.pane.page.label(), head_st) }
+                v.space()
+                if s.pane.note.len() > 0u64 { v.text("note", fit(mut v, s.pane.note, ui.Font.sized(12.0, ui.FACE_MEDIUM), CARD_W - 130.0), note_st) }
+            }
+            v.col_ix(s.pane.page.index(), ui.Box { w: .Fill, h: .Hug, gap: 10.0 }) { mut v =>
+                match s.pane.page {
+                    .General => general_page(mut v, st, s)
+                    .Clipboard => clipboard_page(mut v, st, s)
+                    .Search => search_page(mut v, st, s)
+                    .About => about_page(mut v, st, s)
+                }
+            }
+        }
+    }
+}

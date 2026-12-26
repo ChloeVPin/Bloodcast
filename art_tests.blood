@@ -1,27 +1,27 @@
 namespace bloodcast
 
 priv fn many(n: u64) -> State {
-    let s = State { mode: .Apps }
-    for i in 0..n { s.apps.push(AppEntry { name: "App $i", path: "/Applications/App $i.app", group: "" }) }
+    let s = State {}
+    for i in 0..n { s.apps.push(AppEntry { name: "App $i", path: "/Applications/App $i.app" }) }
     s.apps[0u64].name = "Finder"
+    // Only the apps, so that a test can count them.
     rebuild(mut s)
+    s.results.retain(|r| r.kind is .App)
     s
 }
 
-test "a frame asks for the icons of its rows, menu and controls" {
+test "a frame asks for the icons of its rows and controls" {
     let s = many(3u64)
     let wanted = wanted_art(s)
-    assert wanted.contains(row_art(s.results[0u64])) && wanted.contains(brand_art())
-    assert wanted.contains(mode_art(.Apps, true)) && wanted.contains(mode_art(.All, false))
-    update(mut s, .OpenActions)
-    for c in s.menu.items { assert wanted_art(s).contains(choice_art(c)) }
+    assert wanted.contains(row_art(s.results[0u64])) && wanted.contains(key_art())
+    assert wanted.contains(lead_art(.All)) && lead_art(.All).name == "search" && lead_art(.Clipboard).name == "back"
 }
 
 test "only rows near the viewport ask for icons" {
     let s = many(300u64)
     let top = drawn_rows(s)
     assert top.0 == 0u64 && top.1 < 30u64
-    update(mut s, .Move(-1))
+    for _ in 0..299 { update(mut s, .Move(1)) }
     let end = drawn_rows(s)
     assert end.0 > 260u64 && end.1 == 300u64
     assert wanted_art(s).len() < 60u64
@@ -35,13 +35,15 @@ test "row icons sit on whole points, or a 1x display blurs them" {
     let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
     let r = w.rect_of(list_id().index(3u64).child("icon").child("face").child("ic")) ?? ui.Rect.zero()
     assert r.w == ROW_ICON && r.x == std.f32.round(r.x) && r.y == std.f32.round(r.y)
-    for i in 0..MODE_COUNT {
-        let m = w.rect_of(modes_id().index(i).child("ic")) ?? ui.Rect.zero()
-        assert m.w == GLYPH_BOX && m.x == std.f32.round(m.x) && m.y == std.f32.round(m.y)
-    }
+    let lead = w.rect_of(back_id().child("ic")) ?? ui.Rect.zero()
+    assert lead.w == 24.0 && lead.x == std.f32.round(lead.x) && lead.y == std.f32.round(lead.y)
+    // Titles start where the typed text does.
+    let title = w.rect_of(list_id().index(3u64).child("title")) ?? ui.Rect.zero()
+    let field = w.rect_of(search_id()) ?? ui.Rect.zero()
+    assert title.x > 0.0 && std.f32.abs(title.x - field.x) <= 1.0
 }
 
-test "neighbouring rows and menu rows leave a gap, and rows keep their pitch" {
+test "neighbouring rows leave a gap and keep their pitch, and a line parts the groups of a menu" {
     let s = many(6u64)
     update(mut s, .OpenActions)
     let w = ui.Scene.open<Msg>(1024u64, WIN_W, WIN_H)
@@ -50,8 +52,24 @@ test "neighbouring rows and menu rows leave a gap, and rows keep their pitch" {
     let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
     let a = w.rect_of(list_id().index(1u64)) ?? ui.Rect.zero()
     let b = w.rect_of(list_id().index(2u64)) ?? ui.Rect.zero()
-    assert a.h > 0.0 && b.y - (a.y + a.h) == ROW_GAP && b.y - a.y == ROW_H
+    assert a.h > 0.0 && b.y - (a.y + a.h) == ROW_GAP && ROW_GAP >= 4.0 && b.y - a.y == ROW_H
     let c = w.rect_of(menu_id().index(0u64)) ?? ui.Rect.zero()
     let d = w.rect_of(menu_id().index(1u64)) ?? ui.Rect.zero()
-    assert c.h > 0.0 && d.y - (c.y + c.h) == MENU_GAP
+    assert c.h == MENU_ROW_H && d.y == c.y + c.h
+    let apart = s.menu.items.find_index(|m| m.apart) ?? 0u64
+    assert apart > 1u64
+    let e = w.rect_of(menu_id().index(apart - 1u64)) ?? ui.Rect.zero()
+    let f = w.rect_of(menu_id().index(apart)) ?? ui.Rect.zero()
+    assert f.y - (e.y + e.h) == 11.0
+}
+
+test "apps and System Settings panes show their real icons, the rest a plain symbol" {
+    let s = many(1u64)
+    assert row_art(s.results[0u64]).kind is .File
+    s.settings = settings_panes()
+    s.system = builtin_system()
+    update(mut s, .SetQuery("bluetooth"))
+    assert row_art(s.results[0u64]).kind is .File && row_art(s.results[0u64]).name.ends_with("/Bluetooth.appex")
+    update(mut s, .SetQuery("sleep"))
+    assert row_art(s.results[0u64]).kind is .Glyph
 }

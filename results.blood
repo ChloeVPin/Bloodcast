@@ -1,0 +1,321 @@
+/// Building the result list: what matches the query, in which order and under which header.
+namespace bloodcast
+
+@derive(Copy, Eq, Show)
+pub enum Kind {
+    App
+    Calculator
+    Clipboard
+    Snippet
+    Command
+    System
+    Setting
+    Fallback
+}
+
+/// A command line for `zsh`, and the name to report it under.
+@derive(Eq)
+pub struct Shell {
+    pub name: str
+    pub command: str
+    /// Whether it comes from the user's file. It then runs without Bloodcast's own macOS permissions.
+    pub users: bool
+}
+
+/// What activation does; the main loop carries it out.
+@derive(Eq)
+pub enum Action {
+    None
+    /// Open an app, a file, a folder or a link.
+    Open(str)
+    /// Open a file in the text editor.
+    Edit(str)
+    Copy(str)
+    /// Put text on the clipboard, then press Cmd+V in the app the palette was opened over.
+    Paste(str)
+    /// Have macOS ask the user to allow pasting.
+    AllowPaste
+    RunShell(Shell)
+    /// Show a file in Finder.
+    Reveal(str)
+    /// Ask a running app, given by its bundle path, to quit.
+    QuitApp(str)
+    LockScreen
+    Reload
+    OpenSettings
+    /// Open a view of the palette.
+    Go(Mode)
+}
+
+pub struct ResultItem {
+    pub kind: Kind
+    pub title: str
+    /// What the title does not tell, such as where one of two apps of a name is.
+    pub note: str = ""
+    /// The path of what has an icon of its own, or the name of a symbol.
+    pub payload: str
+    /// What Enter does. Clips and snippets leave it out, see `action_of`.
+    pub action: Action = .None
+    pub score: i64 = 0
+    pub order: u64 = 0
+    /// Identity for habits and favorites; empty for items that have neither.
+    pub key: str = ""
+    pub section: str = ""
+    pub confirm: bool = false
+    pub running: bool = false
+    /// For clips and snippets, the index in the list they came from.
+    pub source: u64 = 0
+}
+
+/// What Enter does with `item`. Texts are looked up only here: they can be long, and a copy of each in
+/// every result would be made on every key press.
+pub fn action_of(s: State, item: ResultItem) -> Action {
+    let text: Option<str> = match item.kind {
+        .Clipboard => if s.clipboard.get_view(item.source) is .Some(c) { .Some(c.text.clone()) } else { .None }
+        .Snippet => if s.snippets.get_view(item.source) is .Some(n) { .Some(n.body.clone()) } else { .None }
+        _ => return item.action.clone()
+    }
+    let .Some(t) = move text else { return .None }
+    if s.can_paste { .Paste(t) } else { .Copy(t) }
+}
+
+/// Whether the app at `path` is among the running ones, given by their bundle paths. macOS may report
+/// another path than the one an app was found under, so its file name will do when no other app
+/// shares that.
+pub fn is_running(running: Vec<str>, path: str, shared: bool) -> bool {
+    let file = path[folder_end(path)..]
+    for r in running {
+        if r == path || (!shared && r[folder_end(r)..] == file) { return true }
+    }
+    false
+}
+
+priv fn folder_end(path: str) -> u64 {
+    let end: u64 = 0
+    for i in 0..path.len() { if path.byte(i) == 47u8 { end = i } }
+    end
+}
+
+/// The query, ready to match, and the habits that lift a result.
+priv struct Search {
+    q: str
+    heats: Map<str, f64>
+    /// Nothing matched as typed: look for names that differ by one letter.
+    guess: bool = false
+}
+
+/// How well `title` fits, or `also`, which counts for less.
+priv fn fit_score(f: Search, title: str, also: str) -> i64 {
+    if f.guess { return guess_score(f.q, plain(title)) }
+    best_score(f.q, title, also)
+}
+
+/// The score of a result that belongs in the list, or `None`. Everything belongs to an empty query.
+/// Habits lift a match by a little.
+priv fn rank(f: Search, sc: i64, bias: i64, key: str) -> Option<i64> {
+    if f.q.len() == 0u64 { return .Some(0) }
+    if sc <= 0 { return .None }
+    let heat = f.heats.lookup_str(key) ?? 0.0
+    .Some(sc + bias + habit_points(heat))
+}
+
+priv fn add(mut out: Vec<ResultItem>, move item: ResultItem) {
+    item.order = out.len()
+    out.push(move item)
+}
+
+/// The better of an app's shown name and its file name.
+priv fn app_score(f: Search, app: AppEntry) -> i64 {
+    let shown = if f.guess { guess_score(f.q, plain(app.name)) } else { score_plain(f.q, plain(app.name)) }
+    if app.file.len() == 0u64 || shown >= 1000 { return shown }
+    let file = if f.guess { guess_score(f.q, plain(app.file)) } else { score_plain(f.q, plain(app.file)) }
+    if file > shown { file } else { shown }
+}
+
+priv fn add_apps(mut out: Vec<ResultItem>, s: State, f: Search) {
+    for app in s.apps {
+        let key = "app:${app.path}"
+        let .Some(score) = rank(f, app_score(f, app), 0, key) else { continue }
+        let shared = app.place.len() > 0u64
+        add(mut out, ResultItem {
+            kind: .App, title: app.name.clone(), note: if shared { app.place.clone() } else { "" }, payload: app.path.clone()
+            action: .Open(app.path.clone()), score, key, section: "Applications", running: is_running(s.running, app.path, shared)
+        })
+    }
+}
+
+priv fn add_commands(mut out: Vec<ResultItem>, s: State, f: Search) {
+    for c in s.commands {
+        let link = c.kind == "url"
+        if link && c.value.contains(QUERY_MARK) { continue }
+        let key = "cmd:${c.name}"
+        let .Some(score) = rank(f, fit_score(f, c.name, c.value), -10, key) else { continue }
+        let shell = c.kind == "shell"
+        add(mut out, ResultItem {
+            kind: .Command, title: c.name.clone(), payload: if link { "link" } else if shell { "terminal" } else { "external-link" }
+            action: if shell { .RunShell(Shell { name: c.name.clone(), command: c.value.clone(), users: true }) } else { .Open(open_target(c.value, s.home)) }
+            score, key, section: "Commands"
+        })
+    }
+}
+
+priv fn add_builtin(mut out: Vec<ResultItem>, f: Search) {
+    for c in builtin_commands() {
+        // Only the views are worth remembering: the rest is housekeeping.
+        let view = c.kind == "clipboard" || c.kind == "snippets"
+        let key = if view { "view:${c.kind}" } else { "" }
+        let .Some(score) = rank(f, fit_score(f, c.name, "Bloodcast"), if view { 5 } else { -10 }, key) else { continue }
+        let action: Action = match c.kind {
+            "clipboard" => .Go(.Clipboard)
+            "snippets" => .Go(.Snippets)
+            "reload" => .Reload
+            _ => .OpenSettings
+        }
+        add(mut out, ResultItem {
+            kind: .Command, title: c.name.clone(), note: if c.kind == "clipboard" { "⇥" } else { "" }, payload: c.value.clone()
+            action, score, key, section: "Commands"
+        })
+    }
+}
+
+priv fn add_snippets(mut out: Vec<ResultItem>, s: State, f: Search) {
+    for i in 0..s.snippets.len() {
+        let sn = s.snippets[i]
+        let key = "snip:${sn.name}"
+        let .Some(score) = rank(f, fit_score(f, sn.name, sn.preview), -20, key) else { continue }
+        add(mut out, ResultItem { kind: .Snippet, title: sn.name.clone(), note: "Snippet", payload: "file-text", source: i, score, key, section: "Snippets" })
+    }
+}
+
+priv fn add_system(mut out: Vec<ResultItem>, s: State, f: Search) {
+    for en in s.system {
+        // Never guess at something that ends the session.
+        if f.guess && en.confirm { continue }
+        let key = "sys:${en.name}"
+        let .Some(score) = rank(f, fit_score(f, en.name, ""), -30, key) else { continue }
+        add(mut out, ResultItem {
+            kind: .System, title: en.name.clone(), payload: en.symbol.clone(), confirm: en.confirm
+            action: if en.command == LOCK_COMMAND { .LockScreen } else { .RunShell(Shell { name: en.name.clone(), command: en.command.clone(), users: false }) }
+            score, key, section: "System Actions"
+        })
+    }
+}
+
+priv fn add_settings(mut out: Vec<ResultItem>, s: State, f: Search) {
+    for en in s.settings {
+        let key = "set:${en.name}"
+        let .Some(score) = rank(f, fit_score(f, en.name, ""), -25, key) else { continue }
+        add(mut out, ResultItem {
+            kind: .Setting, title: en.name.clone(), note: "System Settings", payload: en.symbol.clone()
+            action: .Open(en.command.clone()), score, key, section: "System Settings"
+        })
+    }
+}
+
+priv fn add_clipboard(mut out: Vec<ResultItem>, s: State, f: Search) {
+    for i in 0..s.clipboard.len() {
+        let text = s.clipboard[i].text
+        let .Some(score) = rank(f, score(f.q, text), 0, "") else { continue }
+        let link = is_link(text)
+        add(mut out, ResultItem {
+            kind: .Clipboard, title: preview_of(text), payload: if link { "link" } else { "align-left" }, source: i, score
+            section: if f.q.len() > 0u64 { "Results" } else { day_name(s.now, s.clipboard[i].at, s.utc_offset) }
+        })
+    }
+}
+
+/// Quicklinks with a `{query}` mark take whatever was typed; without any, offer a web search.
+priv fn add_fallbacks(mut out: Vec<ResultItem>, s: State, q: str) {
+    let section = "Search the web"
+    let encoded = url_encode(q)
+    let any = false
+    for c in s.commands {
+        if c.kind != "url" || !c.value.contains(QUERY_MARK) { continue }
+        any = true
+        add(mut out, ResultItem {
+            kind: .Fallback, title: c.name.clone(), payload: "search"
+            action: .Open(open_target(c.value.replace(QUERY_MARK, encoded), s.home)), section: section.clone()
+        })
+    }
+    if !any {
+        add(mut out, ResultItem { kind: .Fallback, title: "Search Google", payload: "globe", action: .Open("https://www.google.com/search?q=$encoded"), section })
+    }
+}
+
+/// For the empty list: favorites first in the user's order, then up to five suggestions, then
+/// everything else in its own section. No item appears twice. Bloodcast's own views fill the free
+/// places among the suggestions, so that they are found without knowing about them.
+priv fn lead_with_habits(mut out: Vec<ResultItem>, s: State, f: Search) {
+    let warm: Vec<(u64, f64)> = []
+    for i in 0..out.len() {
+        if out[i].key.len() == 0u64 { continue }
+        if s.favorites.find_index(|k| k == out[i].key) is .Some(at) {
+            out[i].section = "Favorites"
+            out[i].score = 1000000 - at.to_i64()
+        } else {
+            let heat = f.heats.lookup_str(out[i].key) ?? 0.0
+            if heat > 0.3 { warm.push((i, heat)) }
+        }
+    }
+    warm.sort_by { a, b => if a.1 > b.1 { .Less } else if a.1 < b.1 { .Greater } else { a.0.cmp(b.0) } }
+    warm.truncate(MAX_SUGGESTIONS)
+    for i in 0..out.len() {
+        if warm.len() >= MAX_SUGGESTIONS { break }
+        if out[i].action is .Go(_) && out[i].section == "Commands" && warm.find_index(|w| w.0 == i) is .None { warm.push((i, 0.0)) }
+    }
+    for n in 0..warm.len() {
+        out[warm[n].0].section = "Suggestions"
+        out[warm[n].0].score = 1000 - n.to_i64()
+    }
+}
+
+/// Best score first, and in source order where that is equal.
+pub fn sort_results(mut out: Vec<ResultItem>) {
+    out.sort_by { a, b => if a.score != b.score { b.score.cmp(a.score) } else { a.order.cmp(b.order) } }
+}
+
+/// Everything that the search covers.
+priv fn add_all(mut out: Vec<ResultItem>, s: State, f: Search) {
+    add_apps(mut out, s, f)
+    if s.prefs.commands { add_commands(mut out, s, f) }
+    add_builtin(mut out, f)
+    if s.prefs.snippets { add_snippets(mut out, s, f) }
+    if s.prefs.panes { add_settings(mut out, s, f) }
+    if s.prefs.system { add_system(mut out, s, f) }
+}
+
+/// Recompute `results` from the current query, mode, and data sources.
+pub fn rebuild(mut s: State) {
+    let out: Vec<ResultItem> = []
+    let typed = s.query.trim()
+    let empty = typed.len() == 0u64
+    let f = Search { q: plain(typed), heats: Map.new<str, f64>() }
+    for h in s.habits { f.heats.insert(h.key.clone(), h.heat_at(s.now)) }
+    match s.mode {
+        .All => {
+            add_all(mut out, s, f)
+            if empty {
+                lead_with_habits(mut out, s, f)
+            } else {
+                let sum = answer(typed)
+                if out.len() == 0u64 && sum is .None {
+                    f.guess = true
+                    add_all(mut out, s, f)
+                }
+                for r in mut out { r.section = if f.guess { "Did you mean" } else { "Results" } }
+                if sum is .Some(text) {
+                    out.push(ResultItem { kind: .Calculator, title: text.clone(), payload: "equals", action: .Copy(text.clone()), score: 2000, section: "Answer" })
+                }
+            }
+        }
+        .Clipboard => add_clipboard(mut out, s, f),
+        .Snippets => {
+            add_snippets(mut out, s, f)
+            if !empty { for r in mut out { r.section = "Results" } }
+        }
+    }
+    sort_results(mut out)
+    if s.mode is .All && !empty { add_fallbacks(mut out, s, typed) }
+    s.results = out
+    normalize(mut s)
+}

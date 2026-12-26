@@ -51,3 +51,25 @@ test "ascii case helpers" {
     assert eq_ci("Safari", "safari")
     assert !eq_ci("Safari", "safar")
 }
+
+test "accents do not matter and other scripts ignore case" {
+    assert plain("Café Ø Łódź") == "Cafe O Lodz"
+    assert plain("Cafe\u{301}") == "Cafe"
+    assert score("cafe", "Café") == 1000 && score("CAFÉ", "cafe") == 1000
+    assert score("музыка", "Музыка") == 1000
+    assert score("写真", "写真") == 1000
+}
+
+test "words match in any order, below a match in order" {
+    let ordered = score("studio code", "Visual Studio Code")
+    let swapped = score("code studio", "Visual Studio Code")
+    assert swapped > 0 && swapped < ordered
+    assert score("code banana", "Visual Studio Code") == -1
+}
+
+test "a guess allows one wrong, extra, missing or swapped letter" {
+    for near in ["calender", "calendaar", "calndar", "claendar", "calenda"] { assert guess_score(near, "Calendar") > 0 }
+    for far in ["kalendar", "colander", "calc", "calendars app"] { assert guess_score(far, "Calendar") == -1 }
+    assert guess_score("stuido", "Visual Studio Code") > 0
+    assert has_word("pa", "Copy Path") && has_word("COPY P", "Copy Path") && !has_word("ath", "Copy Path")
+}

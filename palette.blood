@@ -1,35 +1,45 @@
-/// Palette state, result ranking, and the pure update function.
-///
-/// Everything here is UI-free: tests drive `update` and `rebuild` directly, and the native view
-/// in `main.blood` only draws `State` and forwards messages to `update`.
+/// State, the list layout and the pure update function. Everything here is UI-free: tests drive
+/// `update` directly, the views only draw `State`, and the main loop does what `update` asks for.
 namespace bloodcast
 
 pub const WIN_W: f32 = 760.0
 pub const WIN_H: f32 = 500.0
-pub const HEADER_H: f32 = 60.0
+pub const HEADER_H: f32 = 56.0
+/// The one margin: rows, the sheet, the menu and the controls all end on the same line.
+pub const EDGE: f32 = 10.0
+/// The button at the end of the selected row, as tall as the row and out to its edge.
+pub const MORE_W: f32 = 32.0
+pub const MENU_W: f32 = 248.0
+pub const MENU_PAD: f32 = 6.0
+pub const MENU_HEAD_H: f32 = 26.0
+pub const MENU_ROW_H: f32 = 30.0
+/// A line between two groups of a menu, with the room around it.
+pub const MENU_APART_H: f32 = 11.0
 pub const FOOTER_H: f32 = 52.0
 /// From one row to the next. The last `ROW_GAP` of it stays empty, so that the selected row and the
 /// one under the pointer never touch.
-pub const ROW_H: f32 = 40.0
+pub const ROW_H: f32 = 38.0
 pub const ROW_GAP: f32 = 4.0
-pub const CARD_H: f32 = 104.0
+/// The answer's row is a little taller.
+pub const ANSWER_H: f32 = 46.0
 /// The list column's width when a preview pane sits beside it.
-pub const NARROW_W: f32 = 304.0
-pub const FIRST_SECTION_H: f32 = 26.0
+pub const NARROW_W: f32 = 320.0
+pub const FIRST_SECTION_H: f32 = 28.0
 pub const SECTION_H: f32 = 34.0
 /// The list's height: it runs on beneath the footer glass, down to the panel's edge.
 pub const LIST_H: f32 = WIN_H - HEADER_H
 /// Rows kept laid out beyond each edge of the list, so a fast scroll never shows a gap.
 pub const OVERSCAN: f32 = 380.0
 pub const HOTKEY_ID: u32 = 1u32
+/// The most of a query that is used, in bytes.
+priv const MAX_QUERY: u64 = 1000
 
+/// What the palette shows: the search over everything, or a view opened from it.
 @derive(Copy, Eq, Show)
 pub enum Mode {
     All
-    Apps
     Clipboard
     Snippets
-    Commands
 }
 
 /// Whether the mode shows the selected item's full text beside the list.
@@ -38,10 +48,8 @@ pub fn Mode.has_preview(m: Mode) -> bool { m is .Clipboard | .Snippets }
 pub fn Mode.symbol(m: Mode) -> str {
     match m {
         .All => "search"
-        .Apps => "app-grid"
         .Clipboard => "clipboard"
         .Snippets => "file-text"
-        .Commands => "terminal"
     }
 }
 
@@ -49,85 +57,25 @@ pub fn Mode.symbol(m: Mode) -> str {
 pub fn Mode.hint(m: Mode) -> str {
     match m {
         .All => "Search, calculate, or convert…"
-        .Apps => "Search applications…"
-        .Clipboard => "Search clipboard history…"
-        .Snippets => "Search snippets…"
-        .Commands => "Search commands and settings…"
-    }
-}
-
-pub const MODE_COUNT: u64 = 5
-
-pub fn mode_at(i: u64) -> Mode {
-    match i {
-        1 => .Apps
-        2 => .Clipboard
-        3 => .Snippets
-        4 => .Commands
-        _ => .All
-    }
-}
-
-pub fn Mode.label(m: Mode) -> str {
-    match m {
-        .All => "All"
-        .Apps => "Apps"
-        .Clipboard => "Clipboard"
-        .Snippets => "Snippets"
-        .Commands => "Commands"
+        .Clipboard => "Filter what you copied…"
+        .Snippets => "Filter snippets…"
     }
 }
 
 pub fn Mode.next(m: Mode) -> Mode {
     match m {
-        .All => .Apps
-        .Apps => .Clipboard
+        .All => .Clipboard
         .Clipboard => .Snippets
-        .Snippets => .Commands
-        .Commands => .All
+        .Snippets => .All
     }
 }
 
 pub fn Mode.prev(m: Mode) -> Mode {
     match m {
-        .All => .Commands
-        .Apps => .All
-        .Clipboard => .Apps
+        .All => .Snippets
+        .Clipboard => .All
         .Snippets => .Clipboard
-        .Commands => .Snippets
     }
-}
-
-@derive(Copy, Eq, Show)
-pub enum Kind {
-    App
-    Calculator
-    Clipboard
-    Snippet
-    Command
-    System
-    Setting
-    Fallback
-}
-
-/// What activation does; the main loop executes it and reports back through `status`.
-@derive(Eq)
-pub enum Action {
-    None
-    Launch(str)
-    Copy(str)
-    /// Put text on the clipboard, then press Cmd+V in the app the palette was opened over.
-    Paste(str)
-    /// Have macOS ask the user to allow pasting.
-    AllowPaste
-    RunShell(str)
-    OpenUrl(str)
-    /// Show a file in Finder.
-    Reveal(str)
-    /// Ask a running app, given by its bundle path, to quit.
-    QuitApp(str)
-    LockScreen
-    Reload
 }
 
 /// What choosing a menu row does.
@@ -137,48 +85,46 @@ pub enum MenuAct {
     Run(Action)
     ToggleFavorite
     Forget
-    Switch(Mode)
-    DeleteClip(u64)
+    /// By its text: the list can move while the menu is open.
+    DeleteClip(str)
     AskClear
     ClearClips
-    Quit
 }
 
 pub struct MenuItem {
     pub label: str
-    pub symbol: str
     pub act: MenuAct
     /// Its shortcut, shown at the right.
     pub hint: str = ""
     pub danger: bool = false
+    /// A line sets it off from the row above.
+    pub apart: bool = false
 }
 
-/// The one popover: item actions, a confirmation, or the palette's own menu on the left.
+/// The one popover: item actions, or a confirmation.
 pub struct Menu {
     pub open: bool = false
-    pub left: bool = false
     pub title: str = ""
     pub items: Vec<MenuItem> = []
     pub sel: u64 = 0
+    /// What it is about, for results that have a key.
+    pub key: str = ""
+    /// The letters typed to find an action.
+    pub typed: str = ""
+    /// It asks a question, which letters must not answer.
+    pub asks: bool = false
+    /// Its top left corner in the window, and the right click that opened it, if one did.
+    pub x: f32 = 0.0
+    pub y: f32 = 0.0
+    pub from: Option<(f32, f32)> = Option.None
 }
 
-pub struct ResultItem {
-    pub kind: Kind
-    pub title: str
-    pub subtitle: str
-    /// The bundle path of an app, or the symbol for an icon tile.
-    pub payload: str
-    pub action: Action
-    pub score: i64
-    pub order: u64
-    /// Identity for habits and favorites; empty for items that have neither.
-    pub key: str = ""
-    pub section: str = ""
-    pub confirm: bool = false
-    pub running: bool = false
-    pub tint: Tint = .Gray
-    /// For clips and snippets, the index in the list they came from.
-    pub source: u64 = 0
+/// Where the pointer was first seen since a key was last used, and whether it has left there: from then on
+/// it selects.
+@derive(Copy)
+pub struct Pointer {
+    pub seen: Option<(f32, f32)> = Option.None
+    pub moved: bool = false
 }
 
 pub struct State {
@@ -195,39 +141,60 @@ pub struct State {
     pub system: Vec<SystemEntry> = []
     pub clipboard: Vec<Clip> = []
     pub results: Vec<ResultItem> = []
-    /// Icons ready to draw, and the display scale they were drawn for.
-    pub art: Vec<Art> = []
-    pub art_scale: f32 = 0.0
+    /// Icons ready to draw, for the palette and for the settings window.
+    pub art: Shelf = Shelf {}
+    pub pane_art: Shelf = Shelf {}
     pub status: str = ""
     /// `status` reports a problem.
     pub status_bad: bool = false
     pub action: Action = .None
+    /// Commands started and not known to have failed, newest last.
+    pub runs: Vec<Started> = []
+    /// Something that went wrong while the palette was hidden, for when it opens.
+    pub notice: str = ""
+    /// Files that could not be read, and lines in them that make no sense.
+    pub problems: Vec<str> = []
     pub settings: Vec<SystemEntry> = []
     pub habits: Vec<Habit> = []
     pub favorites: Vec<str> = []
     pub habits_dirty: bool = false
-    /// Bundle file names of running apps.
+    /// Bundle paths of running apps.
     pub running: Vec<str> = []
     /// Wall clock in seconds, kept current by the main loop.
     pub now: i64 = 0
+    /// How far local time is ahead of UTC, in seconds.
+    pub utc_offset: i64 = 0
     pub scanned_at: i64 = 0
-    /// The clipboard change last looked at.
+    /// The clipboard change last dealt with.
     pub clip_stamp: i64 = 0
-    pub card: Option<Card> = Option.None
+    /// A newer one that is given a moment to show a secret mark, since when, and the app in front then.
+    pub clip_fresh: i64 = 0
+    pub clip_since: i64 = 0
+    pub clip_from: str = ""
+    /// Copies are not kept for now, until the user goes on or Bloodcast quits.
+    pub paused: bool = false
     pub menu: Menu = Menu {}
+    pub pointer: Pointer = Pointer {}
     /// The app the palette was opened over, where pasting goes.
     pub front_app: str = ""
     /// Whether macOS lets Bloodcast press Cmd+V.
     pub can_paste: bool = false
     pub want_paste: bool = false
-    /// Where the settings file is.
-    pub settings_path: str = ""
-    pub hotkey: str = ""
+    pub home: str = ""
+    pub prefs: Prefs = Prefs {}
+    /// Settings changed in the window and not saved yet, as name and value.
+    pub changed: Vec<(str, str)> = []
+    pub pane: Pane = Pane {}
+    pub news: News = News {}
     pub toggle: bool = false
+    /// Show the palette, or bring it to the front, whatever else was asked.
+    pub summon: bool = false
     pub want_hide: bool = false
     pub want_quit: bool = false
     pub need_reload: bool = false
     pub dirty: bool = true
+    /// The self-check is running: nothing is opened, run, saved or copied.
+    pub sandbox: bool = false
     /// Native glass views sit behind the footer controls, so `draw` must not paint its own.
     pub native_glass: bool = false
 }
@@ -239,207 +206,89 @@ pub enum Msg {
     Activate(u64)
     ActivateSelected
     /// Copy the selected clip or snippet without pasting it.
-    CopySelected
+    SecondAction
     OpenActions
-    OpenMain
+    /// The right button went down at a point of the window.
+    RightClick { x: f32, y: f32 }
     CloseMenu
+    /// A click that must reach nothing beneath it.
+    Miss
+    /// Go to the page that has the newer version.
+    GetUpdate
     /// Choose the menu row at an index.
     Pick(u64)
     ToggleFavorite
+    OpenSettings
+    /// Something in the settings window.
+    Pane(PaneMsg)
     SetMode(Mode)
     CycleMode(bool)
+    /// Leave a view for the search over everything.
+    Back
     Toggle
+    /// One step out: close the menu, leave the view, then hide.
     Hide
     Quit
     Reload
     ClipboardCaptured { text: str, from: str }
+    /// The clip that came with this clipboard change turned out to be a secret.
+    ClipboardMarked(i64)
+    /// A command ended with this exit code.
+    CommandFailed { run: u64, code: u64 }
+}
+
+@derive(Copy, Eq)
+pub enum Doing {
+    Opening
+    /// One of the built-in system actions.
+    BuiltIn
+    /// A command from the user's file.
+    Users
+}
+
+/// Something that goes on in the background, so that its failure can be told by name.
+pub struct Started {
+    pub run: u64
+    pub name: str
+    pub doing: Doing
+}
+
+/// Remember what was started last. Success is never reported, so old entries just drop out.
+pub fn started(mut s: State, run: u64, name: str, doing: Doing) {
+    s.runs.push(Started { run, name: name.clone(), doing })
+    s.runs.retain(|r| r.run + 16u64 > run)
 }
 
 /// Load every file-backed source into `s` and rebuild the result list.
 pub fn load_all(mut s: State) needs { std.sys.Fs, std.sys.Env } {
+    s.home = home_dir()
     s.apps = scan_apps()
-    s.commands = load_commands()
-    s.snippets = load_snippets()
     s.system = builtin_system()
     s.settings = settings_panes()
-    s.habits = load_habits()
-    s.favorites = load_favorites()
-    s.hotkey = load_hotkey_text()
-    s.settings_path = std.path.join(config_dir(), "settings.txt")
+    reload_files(mut s)
+    let unread: Vec<str> = []
+    s.habits = load_habits(mut unread)
+    s.favorites = load_favorites(mut unread)
+    for u in unread { s.problems.push(u.clone()) }
+    settle_habits(mut s.habits, s.now)
+    s.notice = problem_summary(s)
     rebuild(mut s)
+}
+
+/// The first problem with the user's files, and how many more there are, or `""`.
+pub fn problem_summary(s: State) -> str {
+    let n = s.problems.len()
+    if n == 0u64 { "" } else if n == 1u64 { s.problems[0].clone() } else { "${s.problems[0]}, and ${n - 1u64} more" }
 }
 
 /// Reload commands, snippets and settings from disk, keeping apps and clipboard history.
 pub fn reload_files(mut s: State) needs { std.sys.Fs, std.sys.Env } {
-    s.commands = load_commands()
-    s.snippets = load_snippets()
-    s.hotkey = load_hotkey_text()
+    let problems: Vec<str> = []
+    s.prefs = load_prefs(mut problems)
+    s.commands = load_commands(mut problems)
+    s.snippets = load_snippets(mut problems)
+    s.problems = problems
     rebuild(mut s)
-}
-
-/// Whether an app bundle path is among the running apps, matched by its file name.
-pub fn is_running(running: Vec<str>, path: str) -> bool {
-    for name in running {
-        if path.ends_with(name) && path.len() > name.len() && path.byte(path.len() - name.len() - 1u64) == 47u8 { return true }
-    }
-    false
-}
-
-/// Add `item` when it matches: every item for an empty query, else those that score. Habits lift a
-/// match by a little.
-priv fn offer(mut out: Vec<ResultItem>, s: State, q: str, sc: i64, bias: i64, move item: ResultItem) {
-    if q.len() > 0u64 && sc <= 0 { return }
-    let lift = if q.len() > 0u64 && item.key.len() > 0u64 { habit_points(heat_of(s.habits, item.key, s.now)) } else { 0 }
-    item.score = if q.len() == 0u64 { 0 } else { sc + bias + lift }
-    item.order = out.len()
-    out.push(move item)
-}
-
-priv fn add_apps(mut out: Vec<ResultItem>, s: State, q: str) {
-    for app in s.apps {
-        offer(mut out, s, q, score(q, app.name), 0, ResultItem {
-            kind: .App, title: app.name.clone(), subtitle: "Application", payload: app.path.clone(), action: .Launch(app.path.clone())
-            score: 0, order: 0, key: "app:${app.path}", section: "Applications", running: is_running(s.running, app.path)
-        })
-    }
-}
-
-priv fn add_commands(mut out: Vec<ResultItem>, s: State, q: str) {
-    for c in s.commands {
-        if c.value.contains(QUERY_MARK) { continue }
-        let label = if c.kind == "url" { "Quicklink" } else if c.kind == "shell" { "Command" } else { "Application" }
-        let act = if c.kind == "url" {
-            Action.OpenUrl(c.value.clone())
-        } else if c.kind == "shell" {
-            Action.RunShell(c.value.clone())
-        } else {
-            Action.Launch(c.value.clone())
-        }
-        offer(mut out, s, q, best_score(q, c.name, c.value), -10, ResultItem {
-            kind: .Command, title: c.name.clone(), subtitle: label, payload: if c.kind == "url" { "link" } else { "terminal" }, action: act
-            score: 0, order: 0, tint: if c.kind == "url" { .Blue } else { .Purple }, key: "cmd:${c.name}", section: "Commands"
-        })
-    }
-    for c in builtin_commands() {
-        offer(mut out, s, q, best_score(q, c.name, "Bloodcast"), -10, ResultItem {
-            kind: .Command, title: c.name.clone(), subtitle: "Command", payload: "refresh", action: .Reload
-            score: 0, order: 0, tint: .Purple, section: "Commands"
-        })
-    }
-}
-
-/// What Enter does with text: paste it where macOS allows that, else copy it.
-priv fn put_text(s: State, text: str) -> Action {
-    if s.can_paste { .Paste(text.clone()) } else { .Copy(text.clone()) }
-}
-
-priv fn add_snippets(mut out: Vec<ResultItem>, s: State, q: str) {
-    for i in 0..s.snippets.len() {
-        let sn = s.snippets[i]
-        offer(mut out, s, q, best_score(q, sn.name, sn.preview), -20, ResultItem {
-            kind: .Snippet, title: sn.name.clone(), subtitle: "Snippet", payload: "file-text", action: put_text(s, sn.body)
-            score: 0, order: 0, tint: .Green, source: i, key: "snip:${sn.name}", section: "Snippets"
-        })
-    }
-}
-
-priv fn add_system(mut out: Vec<ResultItem>, s: State, q: str) {
-    for en in s.system {
-        let act = if en.command == LOCK_COMMAND { Action.LockScreen } else { Action.RunShell(en.command.clone()) }
-        offer(mut out, s, q, score(q, en.name), -30, ResultItem {
-            kind: .System, title: en.name.clone(), subtitle: "System Action", payload: en.symbol.clone(), action: act
-            score: 0, order: 0, tint: en.tint, key: "sys:${en.name}", section: "System Actions", confirm: en.confirm
-        })
-    }
-}
-
-priv fn add_settings(mut out: Vec<ResultItem>, s: State, q: str) {
-    for en in s.settings {
-        offer(mut out, s, q, score(q, en.name), -25, ResultItem {
-            kind: .Setting, title: en.name.clone(), subtitle: "System Setting", payload: en.symbol.clone(), action: .OpenUrl(en.command.clone())
-            score: 0, order: 0, tint: en.tint, key: "set:${en.name}", section: "System Settings"
-        })
-    }
-}
-
-priv fn add_clipboard(mut out: Vec<ResultItem>, s: State, q: str) {
-    for i in 0..s.clipboard.len() {
-        let text = s.clipboard[i].text
-        let link = is_link(text)
-        offer(mut out, s, q, score(q, text), 0, ResultItem {
-            kind: .Clipboard, title: preview_of(text), subtitle: if link { "Link" } else { "Text" }, payload: if link { "link" } else { "align-left" }
-            action: put_text(s, text), score: 0, order: 0, section: "Clipboard History", tint: if link { .Blue } else { .Orange }, source: i
-        })
-    }
-}
-
-/// Quicklinks with a `{query}` mark take whatever was typed; without any, offer a web search.
-priv fn add_fallbacks(mut out: Vec<ResultItem>, s: State, q: str) {
-    let section = "Use “$q” with…"
-    let encoded = url_encode(q)
-    let any = false
-    for c in s.commands {
-        if c.kind != "url" || !c.value.contains(QUERY_MARK) { continue }
-        any = true
-        out.push(ResultItem {
-            kind: .Fallback, title: c.name.clone(), subtitle: "Quicklink", payload: "search", action: .OpenUrl(c.value.replace(QUERY_MARK, encoded)), tint: .Blue
-            score: 0, order: out.len(), section: section.clone()
-        })
-    }
-    if !any {
-        out.push(ResultItem {
-            kind: .Fallback, title: "Search Google", subtitle: "Web Search", payload: "globe", action: .OpenUrl("https://www.google.com/search?q=$encoded"), tint: .Blue
-            score: 0, order: out.len(), section
-        })
-    }
-}
-
-/// For the empty list: favorites first in the user's order, then up to five suggestions, then
-/// everything else in its own section. No item appears twice.
-priv fn lead_with_habits(mut out: Vec<ResultItem>, s: State) {
-    for i in 0..out.len() {
-        for f in 0..s.favorites.len() {
-            if s.favorites[f] == out[i].key && out[i].key.len() > 0u64 {
-                out[i].section = "Favorites"
-                out[i].score = 1000000 - f.to_i64()
-            }
-        }
-    }
-    let picked: u64 = 0
-    while picked < MAX_SUGGESTIONS {
-        let best: f64 = 0.3
-        let at: Option<u64> = .None
-        for i in 0..out.len() {
-            if out[i].score > 0 || out[i].key.len() == 0u64 { continue }
-            let heat = heat_of(s.habits, out[i].key, s.now)
-            if heat > best {
-                best = heat
-                at = .Some(i)
-            }
-        }
-        let .Some(ix) = at else { break }
-        out[ix].section = "Suggestions"
-        out[ix].score = 1000 - picked.to_i64()
-        picked += 1u64
-    }
-}
-
-priv fn comes_before(a: ResultItem, b: ResultItem) -> bool {
-    if a.score != b.score { return a.score > b.score }
-    a.order < b.order
-}
-
-/// Stable insertion sort by descending score, then ascending source order.
-pub fn sort_results(mut out: Vec<ResultItem>) {
-    let i: u64 = 1
-    while i < out.len() {
-        let j = i
-        while j > 0u64 && comes_before(out[j], out[j - 1u64]) {
-            out.swap(j, j - 1u64)
-            j -= 1
-        }
-        i += 1
-    }
 }
 
 /// Whether result `i` opens a new section, and so has a header above it.
@@ -452,7 +301,7 @@ pub fn section_height(s: State, i: u64) -> f32 {
 }
 
 pub fn item_height(s: State, i: u64) -> f32 {
-    if s.results[i].kind is .Calculator { CARD_H } else { ROW_H }
+    if s.results[i].kind is .Calculator { ANSWER_H } else { ROW_H }
 }
 
 /// The list's `y` where result `index` starts, its section header included.
@@ -517,48 +366,16 @@ pub fn reveal_selection(mut s: State) {
     }
 }
 
-/// Recompute `results` from the current query, mode, and data sources.
-pub fn rebuild(mut s: State) {
-    let out: Vec<ResultItem> = []
-    let q = s.query.trim()
-    let empty = q.len() == 0u64
-    s.card = .None
-    match s.mode {
-        .All => {
-            add_apps(mut out, s, q)
-            add_commands(mut out, s, q)
-            add_snippets(mut out, s, q)
-            add_settings(mut out, s, q)
-            add_system(mut out, s, q)
-            if empty {
-                lead_with_habits(mut out, s)
-            } else {
-                for r in mut out { r.section = "Results" }
-                if answer(q) is .Some(c) {
-                    out.push(ResultItem { kind: .Calculator, title: c.right.clone(), subtitle: "Calculator", payload: "", action: .Copy(c.right.clone()), score: 2000, order: 0, section: "Calculator" })
-                    s.card = .Some(c)
-                }
-            }
-        }
-        .Apps => add_apps(mut out, s, q),
-        .Clipboard => add_clipboard(mut out, s, q),
-        .Snippets => add_snippets(mut out, s, q),
-        .Commands => {
-            add_commands(mut out, s, q)
-            add_settings(mut out, s, q)
-            add_system(mut out, s, q)
-            if !empty { for r in mut out { r.section = "Results" } }
-        }
-    }
-    sort_results(mut out)
-    if s.mode is .All && !empty { add_fallbacks(mut out, s, q) }
-    s.results = out
-    normalize(mut s)
+/// Whether the middle of the selected row can be seen above the footer.
+pub fn selection_in_view(s: State) -> bool {
+    let middle = item_top(s, s.sel) + section_height(s, s.sel) + item_height(s, s.sel) / 2.0
+    middle >= s.scroll && middle <= s.scroll + LIST_H - FOOTER_H
 }
 
 /// Rebuild for a new query or mode, starting again from the top.
 priv fn restart(mut s: State) {
     s.sel = 0
+    s.pointer = Pointer {}
     s.status = ""
     rebuild(mut s)
     scroll_to(mut s, 0.0)
@@ -566,86 +383,202 @@ priv fn restart(mut s: State) {
 
 priv fn close_menu(mut s: State) {
     s.menu = Menu {}
+    s.pointer = Pointer {}
 }
 
-priv fn open_confirm(mut s: State, title: str, act: Action) {
+priv fn open_confirm(mut s: State, title: str, act: Action, from: Option<(f32, f32)>) {
+    s.pointer = Pointer {}
     s.menu = Menu {
         open: true
+        asks: true
         title: if title == "Empty Trash" { "Empty the Trash for good?" } else { "$title now?" }
         items: [
-            MenuItem { label: "Cancel", symbol: "close", act: .Close }
-            MenuItem { label: title.clone(), symbol: "alert", act: .Run(act.clone()), danger: true }
+            MenuItem { label: "Cancel", act: .Close }
+            MenuItem { label: title.clone(), act: .Run(act.clone()), danger: true }
         ]
     }
+    place_menu(mut s, from)
+}
+
+/// How tall an open menu is drawn.
+pub fn menu_height(m: Menu) -> f32 {
+    let h = MENU_HEAD_H + 2.0 * MENU_PAD
+    for item in m.items { h += MENU_ROW_H + if item.apart { MENU_APART_H } else { 0.0 } }
+    h
+}
+
+/// Put the open menu at the pointer, or else at the selected row: hanging from the button that opens it, above
+/// the row where there is no room below, and beside the list in a view. It never covers the pointer, so that
+/// a second click by mistake chooses nothing.
+priv fn place_menu(mut s: State, from: Option<(f32, f32)>) {
+    let lowest = WIN_H - EDGE - menu_height(s.menu)
+    let x = WIN_W - EDGE - MENU_W
+    let y = lowest
+    if from is .Some(p) {
+        x = if p.0 + 2.0 + MENU_W <= WIN_W - EDGE { p.0 + 2.0 } else { p.0 - 2.0 - MENU_W }
+        y = p.1
+    } else if s.sel < s.results.len() {
+        let top = HEADER_H - s.scroll + item_top(s, s.sel) + section_height(s, s.sel)
+        let bottom = top + item_height(s, s.sel) - ROW_GAP
+        let above = top - ROW_GAP - menu_height(s.menu)
+        y = bottom + ROW_GAP
+        if s.mode.has_preview() {
+            x = NARROW_W
+            y = top
+        } else if y > lowest && above >= EDGE {
+            y = above
+        } else if y > lowest {
+            x -= MORE_W + ROW_GAP
+        }
+    }
+    if y > lowest { y = lowest }
+    s.menu.x = x
+    s.menu.y = if y < EDGE { EDGE } else { y }
+    s.menu.from = from
+}
+
+/// Letters typed while a menu is open select an action by its name and never reach the search: `text` is
+/// what the field would hold. What fits no action is ignored.
+priv fn type_in_menu(mut s: State, text: str) {
+    if s.menu.asks { return }
+    if text.len() <= s.query.len() {
+        s.menu.typed = ""
+        return
+    }
+    let same: u64 = 0
+    while same < s.query.len() && s.query.byte(same) == text.byte(same) { same += 1 }
+    let from = text.floor_char_boundary(same)
+    let added = text[from..text.floor_char_boundary(from + text.len() - s.query.len())].clone()
+    for word in ["${s.menu.typed}$added", added.clone()] {
+        for i in 0..s.menu.items.len() {
+            if !has_word(word, s.menu.items[i].label) { continue }
+            s.menu.sel = i
+            s.menu.typed = word.clone()
+            return
+        }
+    }
+}
+
+/// How far the pointer goes before it selects. A palette that opens under it, or a shaky hand on the mouse
+/// while typing, changes nothing.
+priv const POINTER_SLACK: f32 = 4.0
+
+/// The pointer moved to (`x`, `y`), onto `row` of the open menu or else of the list. The selection goes with
+/// it, so that there is never one row lit by the keys and another by the pointer.
+pub fn point_at(mut s: State, x: f32, y: f32, row: Option<u64>) {
+    let .Some(from) = s.pointer.seen else {
+        s.pointer.seen = .Some((x, y))
+        return
+    }
+    if !s.pointer.moved {
+        if std.f32.abs(x - from.0) < POINTER_SLACK && std.f32.abs(y - from.1) < POINTER_SLACK { return }
+        s.pointer.moved = true
+    }
+    let .Some(i) = row else { return }
+    if s.menu.open {
+        if i == s.menu.sel || i >= s.menu.items.len() { return }
+        s.menu.sel = i
+        s.menu.typed = ""
+    } else {
+        if i == s.sel || i >= s.results.len() { return }
+        s.sel = i
+        // A problem stays until it can have been read.
+        if !s.status_bad { s.status = "" }
+    }
+    s.dirty = true
+}
+
+/// The result whose row is at (`x`, `y`) in the window. The strip with the footer's controls holds none, or
+/// missing a button would open what shows through beside it.
+pub fn row_at(s: State, x: f32, y: f32) -> Option<u64> {
+    let width = if s.mode.has_preview() { NARROW_W } else { WIN_W }
+    if x < EDGE || x >= width - EDGE || y < HEADER_H || y >= WIN_H - FOOTER_H { return .None }
+    let at = y - HEADER_H + s.scroll
+    let top: f32 = 0.0
+    for i in 0..s.results.len() {
+        top += section_height(s, i)
+        if at < top { return .None }
+        let end = top + item_height(s, i)
+        if at < end { return if at < end - ROW_GAP { .Some(i) } else { .None } }
+        top = end
+    }
+    .None
+}
+
+/// What Cmd+Enter does with `item`: the action people want next.
+priv fn second_action(s: State, item: ResultItem) -> Action {
+    match action_of(s, item) {
+        .Paste(text) | .Copy(text) => return .Copy(text.clone())
+        _ => {}
+    }
+    if item.kind is .App { return .Reveal(item.payload.clone()) }
+    if !(item.kind is .Command | .Fallback) { return .None }
+    match item.action {
+        .Open(what) => .Copy(what.clone())
+        .RunShell(sh) => .Copy(sh.command.clone())
+        _ => .None
+    }
+}
+
+/// Add rows to a menu, set off from the ones before.
+priv fn add_group(mut items: Vec<MenuItem>, move more: Vec<MenuItem>) {
+    if more.len() > 0u64 && items.len() > 0u64 { more[0u64].apart = true }
+    for m in more { items.push(m.clone()) }
 }
 
 /// Open the actions for the selected result, its main action first.
-pub fn open_actions(mut s: State) {
+pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
+    if from is .None { reveal_selection(mut s) }
     let .Some(item) = s.results.get_cloned(s.sel) else { return }
-    let items: Vec<MenuItem> = [MenuItem { label: primary_label(s, item), symbol: primary_symbol(item), act: .Run(item.action.clone()), hint: "↩" }]
-    if item.action is .Paste(text) { items.push(MenuItem { label: "Copy to Clipboard", symbol: "copy", act: .Run(.Copy(text.clone())), hint: "⌘↩" }) }
-    if (item.kind is .Clipboard | .Snippet) && !s.can_paste { items.push(MenuItem { label: "Turn On Pasting…", symbol: "accessibility", act: .Run(.AllowPaste) }) }
-    if item.kind is .Clipboard {
-        if is_link(s.clipboard[item.source].text) { items.push(MenuItem { label: "Open Link", symbol: "browser", act: .Run(.OpenUrl(s.clipboard[item.source].text.trim())) }) }
-        items.push(MenuItem { label: "Delete from History", symbol: "trash", act: .DeleteClip(item.source) })
-        items.push(MenuItem { label: "Clear History…", symbol: "trash", act: .AskClear, danger: true })
-    }
+    let main = action_of(s, item)
+    let clip = item.kind is .Clipboard
+    let first: Vec<MenuItem> = [MenuItem { label: primary_label(s, item), act: .Run(main.clone()) }]
+    if main is .Paste(text) { first.push(MenuItem { label: "Copy", act: .Run(.Copy(text.clone())), hint: "⌘↩" }) }
     if item.kind is .App {
-        items.push(MenuItem { label: "Show in Finder", symbol: "folder", act: .Run(.Reveal(item.payload.clone())) })
-        items.push(MenuItem { label: "Copy Path", symbol: "copy", act: .Run(.Copy(item.payload.clone())) })
+        first.push(MenuItem { label: "Show in Finder", act: .Run(.Reveal(item.payload.clone())), hint: "⌘↩" })
+        first.push(MenuItem { label: "Copy Path", act: .Run(.Copy(item.payload.clone())) })
     }
-    if item.action is .OpenUrl(url) {
-        if !(item.kind is .Setting) { items.push(MenuItem { label: "Copy Link", symbol: "copy", act: .Run(.Copy(url.clone())) }) }
+    if item.kind is .Command | .Fallback {
+        match item.action {
+            .Open(what) => first.push(MenuItem { label: if what.starts_with("/") { "Copy Path" } else { "Copy Link" }, act: .Run(.Copy(what.clone())), hint: "⌘↩" })
+            .RunShell(sh) => first.push(MenuItem { label: "Copy Command", act: .Run(.Copy(sh.command.clone())), hint: "⌘↩" })
+            _ => {}
+        }
     }
+    if clip && is_link(s.clipboard[item.source].text) { first.push(MenuItem { label: "Open Link", act: .Run(.Open(s.clipboard[item.source].text.trim())) }) }
+    if (clip || item.kind is .Snippet) && !s.can_paste { first.push(MenuItem { label: "Turn On Pasting…", act: .Run(.AllowPaste) }) }
+
+    let own: Vec<MenuItem> = []
     if item.key.len() > 0u64 {
-        let pinned = s.favorites.contains(item.key)
-        items.push(MenuItem { label: if pinned { "Remove from Favorites" } else { "Add to Favorites" }, symbol: if pinned { "star-off" } else { "star" }, act: .ToggleFavorite, hint: "⌘F" })
-        if heat_of(s.habits, item.key, s.now) > 0.0 { items.push(MenuItem { label: "Reset Ranking", symbol: "undo", act: .Forget }) }
+        own.push(MenuItem { label: if s.favorites.contains(item.key) { "Remove from Favorites" } else { "Add to Favorites" }, act: .ToggleFavorite, hint: "⌘F" })
+        if heat_of(s.habits, item.key, s.now) > 0.0 { own.push(MenuItem { label: "Forget Past Use", act: .Forget }) }
     }
-    if item.running { items.push(MenuItem { label: "Quit ${item.title}", symbol: "close", act: .Run(.QuitApp(item.payload.clone())), danger: true }) }
-    s.menu = Menu { open: true, title: item.title.clone(), items }
+    if clip {
+        own.push(MenuItem { label: "Delete from History", act: .DeleteClip(s.clipboard[item.source].text.clone()) })
+        own.push(MenuItem { label: "Clear History…", act: .AskClear, danger: true })
+    }
+
+    let last: Vec<MenuItem> = []
+    if item.running { last.push(MenuItem { label: "Quit ${item.title}", act: .Run(.QuitApp(item.payload.clone())) }) }
+
+    add_group(mut first, move own)
+    add_group(mut first, move last)
+    s.pointer = Pointer {}
+    s.menu = Menu { open: true, title: item.title.clone(), key: item.key.clone(), items: first }
+    place_menu(mut s, from)
 }
 
-/// Open the palette's own menu: modes, reload and quit.
-pub fn open_main_menu(mut s: State) {
-    let items: Vec<MenuItem> = []
-    let sel: u64 = 0
-    for i in 0..MODE_COUNT {
-        let m = mode_at(i)
-        if m == s.mode { sel = i }
-        items.push(MenuItem { label: m.label(), symbol: m.symbol(), act: .Switch(m) })
-    }
-    if !s.can_paste { items.push(MenuItem { label: "Turn On Pasting…", symbol: "accessibility", act: .Run(.AllowPaste) }) }
-    items.push(MenuItem { label: "Edit Settings", symbol: "sliders", act: .Run(.OpenUrl(s.settings_path.clone())) })
-    items.push(MenuItem { label: "Reload", symbol: "refresh", act: .Run(.Reload), hint: "⌘R" })
-    items.push(MenuItem { label: "Quit Bloodcast", symbol: "power", act: .Quit, hint: "⌘Q" })
-    s.menu = Menu { open: true, left: true, title: "Bloodcast", items, sel }
-}
-
-pub fn primary_symbol(item: ResultItem) -> str {
-    match item.action {
-        .Copy(_) => "copy"
-        .Paste(_) => "paste"
-        .RunShell(_) | .Reload | .LockScreen => "play"
-        _ => "external-link"
-    }
-}
-
-/// What Enter does, in words.
+/// What Return does with `item`. The row shows it beside the key.
 pub fn primary_label(s: State, item: ResultItem) -> str {
-    if item.action is .Paste(_) { return if s.front_app.len() > 0u64 { "Paste to ${s.front_app}" } else { "Paste" } }
     match item.kind {
-        .App => "Open Application"
-        .Calculator => "Copy Answer"
-        .Clipboard | .Snippet => "Copy to Clipboard"
-        .Setting => "Open Settings"
-        .System => item.title.clone()
+        .App | .Setting => "Open"
+        .Calculator => "Copy"
+        .Clipboard | .Snippet => if !s.can_paste { "Copy" } else if s.front_app.len() > 0u64 { "Paste into ${s.front_app}" } else { "Paste" }
+        .System => "Run"
         .Fallback => "Search"
         .Command => match item.action {
-            .OpenUrl(_) => "Open Link"
-            .Launch(_) => "Open Application"
-            .Reload => "Reload"
-            _ => "Run Command"
+            .Open(_) | .Go(_) | .OpenSettings => "Open"
+            _ => "Run"
         }
     }
 }
@@ -679,10 +612,11 @@ pub fn activate_at(mut s: State, index: u64) {
     s.sel = index
     reveal_selection(mut s)
     if item.confirm {
-        open_confirm(mut s, item.title, item.action)
+        open_confirm(mut s, item.title, item.action, .None)
         return
     }
-    run_item(mut s, item.key, item.action)
+    let act = action_of(s, item)
+    run_item(mut s, item.key, act)
 }
 
 priv fn run_item(mut s: State, key: str, act: Action) {
@@ -690,84 +624,110 @@ priv fn run_item(mut s: State, key: str, act: Action) {
         note_use(mut s.habits, key, s.now)
         s.habits_dirty = true
     }
+    if act is .Go(m) {
+        // The word that found the view is not what to look for in it.
+        s.query = ""
+        s.mode = m
+        restart(mut s)
+        return
+    }
     s.action = act.clone()
 }
 
 priv fn pick(mut s: State, index: u64) {
     let .Some(choice) = s.menu.items.get_cloned(index) else { return }
+    // A new app or copy may have moved the rows since the menu opened.
+    let about = s.menu.key.clone()
+    if about.len() > 0u64 { follow(mut s, about) }
     let item = s.results.get_cloned(s.sel)
-    let own = s.menu.left
+    // What it asks next stands where it stood.
+    let from = s.menu.from
     close_menu(mut s)
     match choice.act {
         .Close => {}
-        .Quit => s.want_quit = true,
-        .Switch(m) => {
-            s.mode = m
-            restart(mut s)
-        }
         .ToggleFavorite => toggle_favorite(mut s),
-        .DeleteClip(i) => {
-            let text = if s.clipboard.get_view(i) is .Some(c) { c.text.clone() } else { "" }
+        .DeleteClip(text) => {
             s.clipboard.retain(|c| c.text != text)
             rebuild(mut s)
             say(mut s, "Deleted")
         }
-        .AskClear => s.menu = Menu {
+        .AskClear => {
+            s.menu = Menu {
             open: true
+            asks: true
             title: "Clear all clipboard history?"
             items: [
-                MenuItem { label: "Cancel", symbol: "close", act: .Close }
-                MenuItem { label: "Clear History", symbol: "alert", act: .ClearClips, danger: true }
+                MenuItem { label: "Cancel", act: .Close }
+                MenuItem { label: "Clear History", act: .ClearClips, danger: true }
             ]
+        }
+            place_menu(mut s, from)
         }
         .ClearClips => {
             s.clipboard.clear()
             restart(mut s)
+            say(mut s, "History cleared")
         }
         .Forget => if item is .Some(it) {
             s.habits.retain(|h| h.key != it.key)
             s.habits_dirty = true
             rebuild(mut s)
             follow(mut s, it.key)
-            say(mut s, "Ranking reset")
+            say(mut s, "Past use forgotten")
         }
         .Run(act) => {
-            if own {
-                s.action = act
-            } else if item is .Some(it) {
+            if item is .Some(it) {
                 // The menu's first row on something that needs confirming still has to ask.
                 if it.confirm && !choice.danger {
-                    open_confirm(mut s, it.title, it.action)
+                    open_confirm(mut s, it.title, it.action, from)
                 } else {
-                    run_item(mut s, if act == it.action { it.key.clone() } else { "" }, act)
+                    run_item(mut s, if index == 0u64 || choice.danger && it.confirm { it.key.clone() } else { "" }, act)
                 }
             }
         }
     }
 }
 
+/// One row up or down, stopping at the ends, so that a held key never jumps to the other end.
+priv fn one_row(sel: u64, n: u64, delta: i64) -> u64 {
+    if delta < 0 { if sel == 0u64 { 0u64 } else { sel - 1u64 } } else if sel + 1u64 >= n { sel } else { sel + 1u64 }
+}
+
+/// The same in a menu, which is short and goes round.
 priv fn step(sel: u64, n: u64, delta: i64) -> u64 {
     if delta < 0 { if sel == 0u64 { n - 1u64 } else { sel - 1u64 } } else if sel + 1u64 >= n { 0u64 } else { sel + 1u64 }
 }
 
+/// Typed or pasted text as a query: one line, and no more than anyone searches for.
+priv fn query_of(text: str) -> str {
+    let end = if text.len() > MAX_QUERY { text.floor_char_boundary(MAX_QUERY) } else { text.len() }
+    let out = text[0u64..end].clone()
+    if out.contains("\n") { std.text.join(out.split("\n"), " ") } else { out }
+}
+
 /// Apply one message to the palette state. This is pure: side effects are recorded in
-/// `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload` and
-/// `state.habits_dirty`.
+/// `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`,
+/// `state.changed` and `state.pane`.
 pub fn update(mut s: State, move msg: Msg) {
     let menu = s.menu.open
     match move msg {
         .SetQuery(text) => {
-            close_menu(mut s)
-            s.query = text
+            if menu {
+                type_in_menu(mut s, text)
+                return
+            }
+            s.query = query_of(text)
             restart(mut s)
         }
         .Move(delta) => {
+            s.pointer = Pointer {}
             if menu {
                 s.menu.sel = step(s.menu.sel, s.menu.items.len(), delta)
+                s.menu.typed = ""
                 return
             }
             if s.results.len() == 0u64 { return }
-            s.sel = step(s.sel, s.results.len(), delta)
+            s.sel = one_row(s.sel, s.results.len(), delta)
             s.status = ""
             reveal_selection(mut s)
         }
@@ -775,19 +735,37 @@ pub fn update(mut s: State, move msg: Msg) {
         .Activate(i) => if menu { close_menu(mut s) } else { activate_at(mut s, i) },
         .ActivateSelected => {
             let at = s.menu.sel
-            if menu { pick(mut s, at) } else { activate_at(mut s, s.sel) }
-        }
-        .CopySelected => {
-            close_menu(mut s)
-            if s.results.get_cloned(s.sel) is .Some(item) {
-                match item.action {
-                    .Paste(text) | .Copy(text) => run_item(mut s, item.key, .Copy(text.clone()))
-                    _ => {}
-                }
+            if menu {
+                pick(mut s, at)
+            } else if selection_in_view(s) {
+                activate_at(mut s, s.sel)
+            } else {
+                // Scrolled away from it: show what Enter would do first.
+                reveal_selection(mut s)
             }
         }
-        .OpenActions => if menu { close_menu(mut s) } else { open_actions(mut s) },
-        .OpenMain => if menu { close_menu(mut s) } else { open_main_menu(mut s) },
+        .SecondAction => {
+            close_menu(mut s)
+            if s.results.get_cloned(s.sel) is .Some(item) {
+                let act = second_action(s, item)
+                let used = item.kind is .Snippet | .Calculator
+                if !(act is .None) { run_item(mut s, if used { item.key.clone() } else { "" }, act) }
+            }
+        }
+        .OpenActions => if menu { close_menu(mut s) } else { open_actions(mut s, .None) },
+        .RightClick { x, y } => {
+            if menu {
+                let m = s.menu
+                if x >= m.x && x < m.x + MENU_W && y >= m.y && y < m.y + menu_height(m) { return }
+                close_menu(mut s)
+            }
+            if row_at(s, x, y) is .Some(i) {
+                s.sel = i
+                open_actions(mut s, .Some((x, y)))
+            }
+        }
+        .Miss => {},
+        .GetUpdate => s.action = .Open(RELEASES_URL),
         .Pick(i) => pick(mut s, i),
         .CloseMenu => close_menu(mut s),
         .ToggleFavorite => {
@@ -804,16 +782,107 @@ pub fn update(mut s: State, move msg: Msg) {
             s.mode = if back { Mode.prev(s.mode) } else { Mode.next(s.mode) }
             restart(mut s)
         }
+        .Back => {
+            close_menu(mut s)
+            s.query = ""
+            s.mode = .All
+            restart(mut s)
+        }
+        .OpenSettings => {
+            close_menu(mut s)
+            s.action = .OpenSettings
+        }
+        .Pane(m) => update_pane(mut s, move m),
         .Toggle => s.toggle = true,
-        .Hide => if menu { close_menu(mut s) } else { s.want_hide = true },
+        // One step back at a time: the menu, the text, the view, the palette.
+        .Hide => if menu { close_menu(mut s) } else if s.query.len() > 0u64 { update(mut s, .SetQuery("")) } else if s.mode is .All { s.want_hide = true } else { update(mut s, .Back) },
         .Quit => s.want_quit = true,
         .Reload => s.need_reload = true,
         .ClipboardCaptured { text, from } => {
-            let at = s.now
-            clipboard_push(mut s.clipboard, Clip { text, at, from })
-            if s.mode is .Clipboard { rebuild(mut s) }
+            let clip = Clip { text, at: s.now, from, stamp: s.clip_stamp }
+            change_clips(mut s) { mut items => clipboard_push(mut items, clip.clone()) }
+        }
+        .ClipboardMarked(stamp) => change_clips(mut s) { mut items => items.retain(|c| c.stamp != stamp) },
+        .CommandFailed { run, code } => {
+            let .Some(at) = s.runs.find_index(|r| r.run == run) else { return }
+            let name = s.runs[at].name.clone()
+            let text = match s.runs[at].doing {
+                .Opening => "$name did not open"
+                .BuiltIn => "“$name” failed. Check Privacy & Security, Automation"
+                .Users => "“$name” failed with exit code $code"
+            }
+            s.runs.retain(|r| r.run != run)
+            complain(mut s, text)
+            s.notice = text
         }
     }
+}
+
+/// Change the clipboard history while its rows may be on screen: the selection stays on its text, so
+/// that Enter never acts on a row that just moved.
+priv fn change_clips(mut s: State, change: |mut Vec<Clip>| -> ()) {
+    let shown = s.mode is .Clipboard
+    let held: Option<str> = if !shown || s.sel == 0u64 { .None } else if s.results.get_view(s.sel) is .Some(r) { .Some(s.clipboard[r.source].text.clone()) } else { .None }
+    change(mut s.clipboard)
+    if !shown { return }
+    rebuild(mut s)
+    let .Some(text) = held else { return }
+    for i in 0..s.results.len() { if s.clipboard[s.results[i].source].text == text { s.sel = i } }
+    reveal_selection(mut s)
+}
+
+/// Forget copies that are too old by now.
+pub fn expire_clips(mut s: State) {
+    let hours = s.prefs.clip_hours
+    let now = s.now
+    if hours > 0 && s.clipboard.find_index(|c| now - c.at >= hours * 3600) is .Some(_) {
+        change_clips(mut s) { mut items => drop_expired(mut items, now, hours) }
+        s.dirty = true
+    }
+}
+
+/// Take a new app list. Nothing moves when it is the same as before.
+pub fn take_apps(mut s: State, move apps: Vec<AppEntry>) {
+    let same = apps.len() == s.apps.len()
+    for i in 0..apps.len() {
+        if !same { break }
+        same = apps[i].path == s.apps[i].path
+    }
+    if same { return }
+    let key = if s.results.get_view(s.sel) is .Some(r) { r.key.clone() } else { "" }
+    s.apps = move apps
+    rebuild(mut s)
+    if s.sel > 0u64 && key.len() > 0u64 { follow(mut s, key) }
+    s.dirty = true
+}
+
+/// How long a new clipboard change must stand before its text is read, in milliseconds. An app may add
+/// its secret mark a moment after the text.
+priv const CLIP_SETTLE_MS: i64 = 120
+
+/// Look at the clipboard's change `stamp`, negative while marked secret, at time `ms`. Returns whether
+/// its text should be read now.
+pub fn clipboard_turn(mut s: State, stamp: i64, ms: i64, from: str) -> bool {
+    if !s.prefs.clipboard || s.paused {
+        // Never look back at what was copied meanwhile.
+        s.clip_stamp = stamp
+        return false
+    }
+    if stamp == s.clip_stamp { return false }
+    if stamp < 0 {
+        // The mark can come late: then the text may be in the history already.
+        if s.clip_stamp == -stamp { update(mut s, .ClipboardMarked(-stamp)) }
+        s.clip_stamp = stamp
+        return false
+    }
+    if stamp != s.clip_fresh {
+        s.clip_fresh = stamp
+        s.clip_since = ms
+        // Nobody knows where a text came from that was there before Bloodcast.
+        s.clip_from = if s.clip_stamp == 0 { "" } else { from.clone() }
+        return false
+    }
+    ms - s.clip_since >= CLIP_SETTLE_MS
 }
 
 /// Clear the transient session state when the palette hides so the next summon starts fresh.

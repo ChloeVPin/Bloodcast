@@ -3,9 +3,9 @@ namespace bloodcast
 priv fn fixture() -> State {
     let s = State {}
     s.apps = [
-        AppEntry { name: "Notes", path: "/System/Applications/Notes.app", group: "System" }
-        AppEntry { name: "Safari", path: "/Applications/Safari.app", group: "Applications" }
-        AppEntry { name: "Visual Studio Code", path: "/Applications/Visual Studio Code.app", group: "Applications" }
+        AppEntry { name: "Notes", path: "/System/Applications/Notes.app" }
+        AppEntry { name: "Safari", path: "/Applications/Safari.app" }
+        AppEntry { name: "Visual Studio Code", path: "/Applications/Visual Studio Code.app" }
     ]
     s.commands = [
         CommandEntry { name: "GitHub", kind: "url", value: "https://github.com" }
@@ -32,16 +32,18 @@ priv fn titles(s: State) -> str {
 priv fn action_tag(a: Action) -> str {
     match a {
         .None => "none"
-        .Launch(_) => "launch"
         .Copy(_) => "copy"
         .Paste(_) => "paste"
         .AllowPaste => "allow-paste"
         .RunShell(_) => "shell"
-        .OpenUrl(_) => "url"
+        .Open(_) => "open"
+        .Edit(_) => "edit"
+        .OpenSettings => "settings"
         .Reload => "reload"
         .Reveal(_) => "reveal"
         .QuitApp(_) => "quit-app"
         .LockScreen => "lock"
+        .Go(_) => "go"
     }
 }
 
@@ -49,9 +51,8 @@ priv fn action_text(a: Action) -> str {
     match a {
         .Copy(t) => t.clone()
         .Paste(t) => t.clone()
-        .Launch(t) => t.clone()
-        .OpenUrl(t) => t.clone()
-        .RunShell(t) => t.clone()
+        .Open(t) => t.clone()
+        .RunShell(sh) => sh.command.clone()
         .Reveal(t) => t.clone()
         .QuitApp(t) => t.clone()
         _ => ""
@@ -72,9 +73,11 @@ priv fn in_section(s: State, section: str) -> str {
 test "empty query lists every source in its own section, apps first" {
     let s = fixture()
     assert in_section(s, "Applications") == "Notes|Safari|Visual Studio Code"
-    assert in_section(s, "Commands") == "GitHub|Open config folder|Reload commands and snippets"
+    assert in_section(s, "Commands") == "GitHub|Open config folder|Bloodcast Settings|Reload Commands and Snippets"
     assert in_section(s, "Snippets") == "Welcome"
-    assert s.results[0u64].kind is .App
+    // The views come first, so that a new user finds them.
+    assert in_section(s, "Suggestions") == "Clipboard History|Snippets"
+    assert s.results[0u64].section == "Suggestions" && s.results[2u64].kind is .App
     assert s.sel == 0u64 && s.scroll == 0.0
 }
 
@@ -84,11 +87,11 @@ test "typing filters apps and empty matches stay clean" {
     assert s.results[0u64].kind is .App && s.results[0u64].title == "Safari"
     update(mut s, .SetQuery("studi"))
     assert in_section(s, "Results") == "Visual Studio Code"
-    update(mut s, .SetMode(.Apps))
+    update(mut s, .SetMode(.Clipboard))
     update(mut s, .SetQuery("zzzz"))
     assert s.results.len() == 0u64 && s.sel == 0u64 && s.scroll == 0.0
     update(mut s, .SetQuery(""))
-    assert s.results.len() == 3u64
+    assert s.results.len() == 2u64
 }
 
 test "calculator answers inline and ranks first" {
@@ -114,7 +117,7 @@ test "snippets, commands, and system actions carry the right action" {
     update(mut s, .SetQuery("github"))
     assert s.results[0u64].kind is .Command
     update(mut s, .ActivateSelected)
-    assert action_tag(s.action) == "url" && action_text(s.action) == "https://github.com"
+    assert action_tag(s.action) == "open" && action_text(s.action) == "https://github.com"
 
     update(mut s, .SetQuery("sleep"))
     assert s.results[0u64].kind is .System
@@ -140,23 +143,85 @@ test "modes filter sources and cycle in order" {
     update(mut s, .SetQuery(""))
     update(mut s, .SetMode(.Snippets))
     assert titles(s) == "Welcome"
-    update(mut s, .SetMode(.Apps))
-    assert s.results.len() == 3u64
-    update(mut s, .SetMode(.Commands))
-    assert s.results[0u64].kind is .Command
+}
+
+test "views are found by typing, open empty, and are left step by step" {
+    let s = fixture()
+    for word in ["clip", "clipboard history", "history"] {
+        update(mut s, .SetQuery(word.clone()))
+        assert s.results[0u64].title == "Clipboard History"
+    }
+    assert primary_label(s, s.results[0u64]) == "Open"
+    update(mut s, .ActivateSelected)
+    assert s.mode is .Clipboard && s.query == "" && s.results.len() == 2u64
+    // Nothing is left for the main loop to do, and the palette stays.
+    assert s.action is .None && !s.want_hide
+    update(mut s, .OpenActions)
+    update(mut s, .Hide)
+    assert !s.menu.open && s.mode is .Clipboard
+    update(mut s, .Hide)
+    assert s.mode is .All && !s.want_hide
+    update(mut s, .Hide)
+    assert s.want_hide
+}
+
+test "Backspace in an empty view goes back, and otherwise only deletes" {
+    let s = fixture()
+    update(mut s, .SetMode(.Snippets))
+    let w = ui.Scene.open<Msg>(512u64, WIN_W, WIN_H)
+    w.prefer(.Instant)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
+    w.input_with(mut s, ui.Input.Focus { id: search_id() }, draw, on_msg)
+    w.input_with(mut s, ui.Input.Key { key: .Char { ch: 119u32 } }, draw, on_msg)
+    assert s.query == "w"
+    w.input_with(mut s, ui.Input.Key { key: .Backspace }, draw, on_msg)
+    assert s.query == "" && s.mode is .Snippets
+    w.invalidate()
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
+    w.input_with(mut s, ui.Input.Key { key: .Backspace }, draw, on_msg)
+    assert s.mode is .All && !s.want_hide
+    w.input_with(mut s, ui.Input.Key { key: .Backspace }, draw, on_msg)
+    assert s.mode is .All && !s.want_hide
+}
+
+test "the back arrow leaves a view, and the lens does nothing" {
+    let s = fixture()
+    update(mut s, .SetMode(.Clipboard))
+    let w = ui.Scene.open<Msg>(512u64, WIN_W, WIN_H)
+    w.prefer(.Instant)
+    let sh = ui.FakeShell {}
+    for _ in 0..2 {
+        w.invalidate()
+        let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
+        let r = w.rect_of(back_id()) ?? ui.Rect.zero()
+        w.input_with(mut s, ui.Input.Down { x: r.x + 12.0, y: r.y + 12.0 }, draw, on_msg)
+        w.input_with(mut s, ui.Input.Up { x: r.x + 12.0, y: r.y + 12.0 }, draw, on_msg)
+        assert s.mode is .All && !s.want_hide
+    }
+}
+
+test "copies are listed under their day, and matches under one header" {
+    let s = fixture()
+    s.now = 20 * 86400
+    s.clipboard = [Clip { text: "new one", at: s.now }, Clip { text: "old one", at: s.now - 86400 }]
+    update(mut s, .SetMode(.Clipboard))
+    assert in_section(s, "Today") == "new one" && in_section(s, "Yesterday") == "old one"
+    update(mut s, .SetQuery("one"))
+    assert in_section(s, "Results") == "new one|old one"
 }
 
 test "tab cycles forward and backward with wrap" {
     let s = fixture()
     update(mut s, .CycleMode(false))
-    assert s.mode is .Apps
-    update(mut s, .CycleMode(false))
     assert s.mode is .Clipboard
+    update(mut s, .CycleMode(false))
+    assert s.mode is .Snippets
     update(mut s, .CycleMode(true))
-    assert s.mode is .Apps
+    assert s.mode is .Clipboard
     update(mut s, .SetMode(.All))
     update(mut s, .CycleMode(true))
-    assert s.mode is .Commands
+    assert s.mode is .Snippets
     update(mut s, .CycleMode(false))
     assert s.mode is .All
 }
@@ -174,7 +239,7 @@ priv fn with_notes(n: u64) -> State {
     s
 }
 
-test "arrows wrap and scroll just enough to show the selection above the footer" {
+test "arrows stop at the ends and scroll just enough to show the selection above the footer" {
     let s = with_notes(20u64)
     let room = LIST_H - FOOTER_H
     for _ in 0..8 { update(mut s, .Move(1)) }
@@ -183,16 +248,16 @@ test "arrows wrap and scroll just enough to show the selection above the footer"
     assert s.scroll == FIRST_SECTION_H + 10.0 * ROW_H - room && s.scroll_push
     update(mut s, .Move(-1))
     assert s.scroll == FIRST_SECTION_H + 10.0 * ROW_H - room
-    for _ in 0..9 { update(mut s, .Move(-1)) }
+    for _ in 0..12 { update(mut s, .Move(-1)) }
+    assert s.sel == 0u64 && s.scroll == 0.0
+    for _ in 0..30 { update(mut s, .Move(1)) }
     assert s.sel == 19u64
     assert s.scroll == FIRST_SECTION_H + 20.0 * ROW_H - room
-    update(mut s, .Move(1))
-    assert s.sel == 0u64 && s.scroll == 0.0
 }
 
 test "a shorter list pulls the scroll back in range" {
     let s = with_notes(40u64)
-    update(mut s, .Move(-1))
+    for _ in 0..39 { update(mut s, .Move(1)) }
     assert s.scroll > 1000.0
     s.clipboard.truncate(3u64)
     rebuild(mut s)
@@ -220,20 +285,21 @@ test "ending the session always asks, and Enter twice is safe" {
 
 test "the action menu takes the keys while open" {
     let s = fixture()
-    s.running = ["Safari.app"]
+    s.running = ["/Applications/Safari.app"]
     update(mut s, .SetQuery("safari"))
     assert s.results[0u64].running
     update(mut s, .OpenActions)
     assert s.menu.open && s.menu.title == "Safari"
     let last = s.menu.items.len() - 1u64
-    assert s.menu.items[last].label == "Quit Safari" && s.menu.items[last].danger
+    assert s.menu.items[last].label == "Quit Safari" && s.menu.items[last].apart
     update(mut s, .Move(-1))
     assert s.menu.sel == last && s.sel == 0u64
     update(mut s, .ActivateSelected)
     assert action_tag(s.action) == "quit-app" && action_text(s.action) == "/Applications/Safari.app"
     update(mut s, .OpenActions)
     update(mut s, .Hide)
-    assert !s.menu.open && !s.want_hide
+    assert !s.menu.open && !s.want_hide && s.query == "safari"
+    update(mut s, .Hide)
     update(mut s, .Hide)
     assert s.want_hide
 }
@@ -243,39 +309,110 @@ test "typing or clicking outside closes the menu without running anything" {
     update(mut s, .OpenActions)
     update(mut s, .Activate(1u64))
     assert !s.menu.open && s.action is .None
-    update(mut s, .OpenMain)
-    assert s.menu.open && s.menu.left
+    update(mut s, .OpenActions)
+    assert s.menu.open
+    update(mut s, .CloseMenu)
     update(mut s, .SetQuery("n"))
     assert !s.menu.open && s.query == "n"
 }
 
-test "the main menu switches modes" {
+test "letters in the action menu pick an action and leave the search alone" {
     let s = fixture()
-    update(mut s, .OpenMain)
-    update(mut s, .Pick(2u64))
-    assert s.mode is .Clipboard && !s.menu.open
+    update(mut s, .SetQuery("safari"))
+    update(mut s, .OpenActions)
+    // The field reports its whole text, with the new letter in it.
+    update(mut s, .SetQuery("safaric"))
+    update(mut s, .SetQuery("safario"))
+    assert s.menu.open && s.query == "safari" && s.menu.items[s.menu.sel].label == "Copy Path"
+    // No action starts like this: stay, and never search for it.
+    update(mut s, .SetQuery("safariz"))
+    assert s.menu.items[s.menu.sel].label == "Copy Path" && s.results[0u64].title == "Safari"
+    update(mut s, .ActivateSelected)
+    assert action_tag(s.action) == "copy" && action_text(s.action) == "/Applications/Safari.app"
+    // A new word starts over.
+    update(mut s, .OpenActions)
+    update(mut s, .SetQuery("safaric"))
+    update(mut s, .SetQuery("safarif"))
+    assert s.menu.items[s.menu.sel].label == "Show in Finder"
+}
+
+test "letters never answer a question" {
+    let s = fixture()
+    update(mut s, .SetQuery("restart"))
+    update(mut s, .ActivateSelected)
+    update(mut s, .SetQuery("restartr"))
+    assert s.menu.open && s.menu.items[s.menu.sel].label == "Cancel" && s.query == "restart"
+}
+
+test "Cmd+Enter does the next most useful thing" {
+    let s = fixture()
+    for want in [("safari", "reveal", "/Applications/Safari.app"), ("github", "copy", "https://github.com"), ("open config", "copy", "open ~/.bloodcast"), ("sleep", "none", ""), ("clipboard history", "none", "")] {
+        s.action = .None
+        update(mut s, .SetQuery(want.0.clone()))
+        update(mut s, .SecondAction)
+        assert action_tag(s.action) == want.1 && action_text(s.action) == want.2
+    }
+}
+
+test "one wrong letter still finds the app, and only as a guess" {
+    let s = fixture()
+    for word in ["saffari", "sagari", "asfari", "safair", "notess"] {
+        update(mut s, .SetQuery(word.clone()))
+        let first = s.results[0u64]
+        if word == "asfari" {
+            // The first letter must be right.
+            assert first.kind is .Fallback
+        } else {
+            assert first.kind is .App && first.section == "Did you mean"
+        }
+    }
+    update(mut s, .SetQuery("safari"))
+    assert s.results[0u64].section == "Results"
+    // Too short to guess, and never a guess that ends the session.
+    for word in ["ntoe", "restsrt", "shutt down"] {
+        update(mut s, .SetQuery(word.clone()))
+        assert s.results[0u64].kind is .Fallback
+    }
+}
+
+test "Enter first shows a selection that was scrolled away" {
+    let s = with_notes(60u64)
+    s.scroll = 900.0
+    update(mut s, .ActivateSelected)
+    assert s.action is .None && s.sel == 0u64 && s.scroll == 0.0
+    update(mut s, .ActivateSelected)
+    assert !(s.action is .None)
+}
+
+test "the loop does not wait while icons are missing" {
+    let s = fixture()
+    s.dirty = false
+    s.scroll_push = false
+    assert turn_ms(s, true) == TURN_MS
+    s.art.more = true
+    assert turn_ms(s, true) == 0u64 && turn_ms(s, false) > 0u64
 }
 
 test "favorites lead the empty list, then what is used most, with no repeats" {
     let s = fixture()
     s.now = 1000000
-    update(mut s, .Activate(1u64))
+    update(mut s, .Activate(3u64))
     assert s.habits_dirty && heat_of(s.habits, "app:/Applications/Safari.app", s.now) == 1.0
     rebuild(mut s)
-    assert in_section(s, "Suggestions") == "Safari"
+    assert in_section(s, "Suggestions") == "Safari|Clipboard History|Snippets"
     assert in_section(s, "Applications") == "Notes|Visual Studio Code"
-    s.sel = 2u64
+    s.sel = 4u64
     update(mut s, .ToggleFavorite)
     assert in_section(s, "Favorites") == "Visual Studio Code"
-    assert s.sel == 0u64 && titles(s).starts_with("Visual Studio Code|Safari|Notes|")
+    assert s.sel == 0u64 && titles(s).starts_with("Visual Studio Code|Safari|Clipboard History|Snippets|Notes|")
     update(mut s, .ToggleFavorite)
     assert in_section(s, "Favorites") == ""
 }
 
 test "habits break ties but never beat an exact name" {
     let s = fixture()
-    s.apps.push(AppEntry { name: "Saf", path: "/Applications/Saf.app", group: "Applications" })
-    s.apps.push(AppEntry { name: "Sample", path: "/Applications/Sample.app", group: "Applications" })
+    s.apps.push(AppEntry { name: "Saf", path: "/Applications/Saf.app" })
+    s.apps.push(AppEntry { name: "Sample", path: "/Applications/Sample.app" })
     for _ in 0..50 { note_use(mut s.habits, "app:/Applications/Sample.app", 0) }
     update(mut s, .SetQuery("sa"))
     assert s.results[0u64].title == "Sample"
@@ -298,11 +435,11 @@ test "unmatched text is offered to the web, encoded" {
     assert !titles(s).contains("Wiki")
 }
 
-test "conversions fill the answer card" {
+test "a conversion is one row with its answer" {
     let s = fixture()
     update(mut s, .SetQuery("500 km to mi"))
-    assert s.results[0u64].kind is .Calculator && item_height(s, 0u64) == CARD_H
-    assert s.card is .Some(c) && c.right_label == "Miles"
+    assert s.results[0u64].kind is .Calculator && item_height(s, 0u64) == ANSWER_H
+    assert s.results[0u64].title == "310.6855961 mi" && s.results[0u64].section == "Answer"
     update(mut s, .ActivateSelected)
     assert action_text(s.action) == "310.6855961 mi"
 }
@@ -324,23 +461,27 @@ test "typing keeps working after a mouse click on a control" {
     let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
     keep_search_focus(mut s, mut w)
     assert w.focused() == search_id()
-    let chip = w.rect_of(modes_id().index(1u64)) ?? ui.Rect.zero()
-    assert chip.w > 0.0
-    w.input_with(mut s, ui.Input.Down { x: chip.x + 5.0, y: chip.y + 5.0 }, draw, on_msg)
-    w.input_with(mut s, ui.Input.Up { x: chip.x + 5.0, y: chip.y + 5.0 }, draw, on_msg)
-    assert s.mode is .Apps
+    assert s.results[0u64].title == "Clipboard History"
+    let hint = w.rect_of(list_id().index(0u64)) ?? ui.Rect.zero()
+    assert hint.w > 0.0
+    w.input_with(mut s, ui.Input.Down { x: hint.x + 5.0, y: hint.y + 5.0 }, draw, on_msg)
+    w.input_with(mut s, ui.Input.Up { x: hint.x + 5.0, y: hint.y + 5.0 }, draw, on_msg)
+    assert s.mode is .Clipboard
     keep_search_focus(mut s, mut w)
     w.input_with(mut s, ui.Input.Key { key: .Char { ch: 115u32 } }, draw, on_msg)
     assert s.query == "s"
 }
 
-test "escape always asks to hide, and other flags are explicit" {
+test "escape asks to hide the search, and other flags are explicit" {
     let s = fixture()
     update(mut s, .SetQuery("saf"))
+    // First the text goes, then the palette.
+    update(mut s, .Hide)
+    assert !s.want_hide && s.query == ""
     update(mut s, .Hide)
     assert s.want_hide
     reset_after_hide(mut s)
-    assert s.query == "" && s.results[0u64].title == "Notes"
+    assert s.query == "" && s.results[0u64].title == "Clipboard History"
     update(mut s, .Toggle)
     assert s.toggle
     update(mut s, .Quit)
@@ -349,27 +490,28 @@ test "escape always asks to hide, and other flags are explicit" {
     assert s.need_reload
 }
 
-test "result rows carry short kind tags like a command palette" {
+test "a row notes only what its title and section do not tell" {
     let s = fixture()
-    assert s.results[0u64].subtitle == "Application"
-    update(mut s, .SetQuery("github"))
-    assert s.results[0u64].subtitle == "Quicklink"
-    update(mut s, .SetQuery("2+2"))
-    assert s.results[0u64].subtitle == "Calculator"
+    assert s.results[0u64].note == "⇥" && s.results[2u64].note == ""
+    update(mut s, .SetQuery("welcome"))
+    assert s.results[0u64].note == "Snippet"
+    s.settings = settings_panes()
+    update(mut s, .SetQuery("sound"))
+    assert s.results[0u64].note == "System Settings"
     update(mut s, .SetQuery("sleep"))
-    assert s.results[0u64].subtitle == "System Action"
+    assert s.results[0u64].note == ""
 }
 
 test "reset_after_hide restores a fresh palette" {
     let s = fixture()
     update(mut s, .SetQuery("git"))
-    update(mut s, .SetMode(.Commands))
     update(mut s, .ActivateSelected)
+    update(mut s, .SetMode(.Snippets))
     reset_after_hide(mut s)
     assert s.query == "" && s.mode is .All && s.sel == 0u64 && s.scroll == 0.0
     assert s.action is .None && !s.menu.open
     // What was just used now leads as a suggestion, with the apps after it.
-    assert s.results[0u64].title == "GitHub" && s.results[1u64].kind is .App
+    assert s.results[0u64].title == "GitHub" && s.results[0u64].section == "Suggestions" && s.results[3u64].kind is .App
 }
 
 test "captured clipboard text enters history and refreshes Clipboard mode" {
@@ -403,14 +545,35 @@ test "headless scene routes typing, arrows, Tab, Enter, and Esc through draw" {
     assert s.sel == before
 
     w.input_with(mut s, ui.Input.Key { key: .Tab }, draw, on_msg)
-    assert s.mode is .Apps
+    assert s.mode is .Clipboard
     assert s.query == "s"
     assert s.sel == 0u64
     assert s.results.len() > 0u64
     w.input_with(mut s, ui.Input.Key { key: .Enter }, draw, on_msg)
-    assert s.results[0u64].kind is .App
-    assert action_tag(s.action) == "launch"
+    assert s.results[0u64].kind is .Clipboard
+    assert action_tag(s.action) == "copy"
 
+    w.input_with(mut s, ui.Input.Key { key: .Escape }, draw, on_msg)
+    assert s.mode is .Clipboard && s.query == ""
+    w.input_with(mut s, ui.Input.Key { key: .Escape }, draw, on_msg)
+    assert s.mode is .All && !s.want_hide
+
+    // With the menu open the field keeps its text, letter after letter.
+    w.input_with(mut s, ui.Input.Key { key: .Char { ch: 115u32 } }, draw, on_msg)
+    w.input_with(mut s, ui.Input.Key { key: .Char { ch: 97u32 } }, draw, on_msg)
+    assert s.query == "sa" && s.results[0u64].title == "Safari"
+    update(mut s, .OpenActions)
+    w.invalidate()
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
+    w.input_with(mut s, ui.Input.Key { key: .Char { ch: 99u32 } }, draw, on_msg)
+    w.input_with(mut s, ui.Input.Key { key: .Char { ch: 111u32 } }, draw, on_msg)
+    assert s.query == "sa" && s.menu.typed == "co" && s.menu.items[s.menu.sel].label == "Copy Path"
+    w.input_with(mut s, ui.Input.Key { key: .Escape }, draw, on_msg)
+    w.input_with(mut s, ui.Input.Key { key: .Char { ch: 102u32 } }, draw, on_msg)
+    assert !s.menu.open && s.query == "saf"
+
+    w.input_with(mut s, ui.Input.Key { key: .Escape }, draw, on_msg)
+    assert s.query == "" && !s.want_hide
     w.input_with(mut s, ui.Input.Key { key: .Escape }, draw, on_msg)
     assert s.want_hide
 }
@@ -427,10 +590,11 @@ test "the wheel scrolls the list and arrows bring the selection back" {
     assert w.scroll_of(list_id()) == 210.0
     pull_scroll(mut s, w)
     assert s.scroll == 210.0 && s.sel == 0u64
-    update(mut s, .Move(-1))
-    assert s.scroll_push
+    // The arrow goes on from the selected row, which was scrolled away.
+    update(mut s, .Move(1))
+    assert s.sel == 1u64 && s.scroll_push && s.scroll < 100.0
     push_scroll(mut s, mut w)
-    assert w.scroll_of(list_id()) == s.scroll && s.scroll > 1500.0
+    assert w.scroll_of(list_id()) == s.scroll
 }
 
 test "a click on empty space closes the menu and nothing else" {
@@ -448,7 +612,7 @@ test "a click on empty space closes the menu and nothing else" {
     w.invalidate()
     let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
     let menu = w.rect_of(menu_id()) ?? ui.Rect.zero()
-    let y = menu.y + 6.0 + 26.0 + 10.0
+    let y = menu.y + 6.0 + MENU_HEAD_H + 10.0
     w.input_with(mut s, ui.Input.Down { x: menu.x + 40.0, y }, draw, on_msg)
     w.input_with(mut s, ui.Input.Up { x: menu.x + 40.0, y }, draw, on_msg)
     assert !s.menu.open && action_tag(s.action) == "copy"
@@ -457,14 +621,14 @@ test "a click on empty space closes the menu and nothing else" {
 test "Enter pastes where macOS allows it, and Cmd+Enter only copies" {
     let s = fixture()
     update(mut s, .SetMode(.Clipboard))
-    assert action_tag(s.results[0u64].action) == "copy" && primary_label(s, s.results[0u64]) == "Copy to Clipboard"
+    assert action_tag(action_of(s, s.results[0u64])) == "copy" && primary_label(s, s.results[0u64]) == "Copy" && view_hint(s) == "Copies"
     s.can_paste = true
     s.front_app = "Notes"
     rebuild(mut s)
-    assert primary_label(s, s.results[0u64]) == "Paste to Notes"
+    assert primary_label(s, s.results[0u64]) == "Paste into Notes" && view_hint(s) == "Pastes into Notes"
     update(mut s, .ActivateSelected)
     assert action_tag(s.action) == "paste" && action_text(s.action) == "https://example.com/page"
-    update(mut s, .CopySelected)
+    update(mut s, .SecondAction)
     assert action_tag(s.action) == "copy"
 }
 
@@ -477,7 +641,7 @@ test "clips can be deleted one by one, and clearing asks first" {
     update(mut s, .ActivateSelected)
     assert titles(s) == "https://example.com/page" && s.sel == 0u64
     update(mut s, .OpenActions)
-    update(mut s, .Move(-1))
+    s.menu.sel = s.menu.items.find_index(|m| m.label == "Clear History…") ?? 0u64
     update(mut s, .ActivateSelected)
     assert s.menu.open && s.menu.items[0u64].label == "Cancel" && s.clipboard.len() == 1u64
     update(mut s, .Move(1))
@@ -491,4 +655,472 @@ test "a success after a problem is not shown as one" {
     assert s.status_bad
     update(mut s, .ToggleFavorite)
     assert s.status == "Added to Favorites" && !s.status_bad
+}
+
+test "only the app that runs is marked, not another with its name" {
+    assert is_running(["/Applications/Safari.app"], "/Applications/Safari.app", true)
+    assert !is_running(["/Users/a/Applications/Safari.app"], "/Applications/Safari.app", true)
+    // macOS keeps some apps elsewhere than it shows them.
+    assert is_running(["/System/Cryptexes/App/System/Applications/Safari.app"], "/Applications/Safari.app", false)
+    assert !is_running(["/Applications/Safari Preview.app"], "/Applications/Safari.app", false)
+}
+
+test "apps that share a name show their folders" {
+    let s = fixture()
+    s.apps.push(AppEntry { name: "Safari", path: "/Users/me/Applications/Safari.app" })
+    settle_apps(mut s.apps, "/Users/me")
+    update(mut s, .SetQuery("safari"))
+    assert s.results[0].note == "/Applications" && s.results[1].note == "~/Applications"
+    assert s.results[0].key != s.results[1].key
+    update(mut s, .SetQuery("notes"))
+    assert s.results[0].note == ""
+}
+
+test "the user's commands run without Bloodcast's rights and show what they run" {
+    let s = fixture()
+    update(mut s, .SetQuery("open config"))
+    assert s.results[0].action is .RunShell(sh) && sh.users && sh.name == "Open config folder"
+    assert primary_label(s, s.results[0]) == "Run" && shown_command(s.results[0]) == "open ~/.bloodcast"
+    update(mut s, .SetQuery("sleep"))
+    assert s.results[0].action is .RunShell(own) && !own.users && shown_command(s.results[0]) == ""
+}
+
+test "a command that fails is reported by name, once" {
+    let s = fixture()
+    started(mut s, 7u64, "Deploy", .Users)
+    started(mut s, 8u64, "Dark Mode", .BuiltIn)
+    started(mut s, 9u64, "Notes", .Opening)
+    update(mut s, .CommandFailed { run: 7u64, code: 3u64 })
+    assert s.status == "“Deploy” failed with exit code 3" && s.status_bad && s.notice == s.status
+    update(mut s, .CommandFailed { run: 9u64, code: 1u64 })
+    assert s.status == "Notes did not open"
+    s.status = ""
+    update(mut s, .CommandFailed { run: 7u64, code: 3u64 })
+    update(mut s, .CommandFailed { run: 99u64, code: 1u64 })
+    assert s.status == "" && s.runs.len() == 1u64
+    for i in 0..40u64 { started(mut s, 100u64 + i, "x", .Users) }
+    assert s.runs.len() == 16u64
+}
+
+test "a new copy is read only after it stood for a moment" {
+    let s = State {}
+    s.clip_stamp = 5
+    assert !clipboard_turn(mut s, 5, 0, "Notes")
+    assert !clipboard_turn(mut s, 6, 1000, "Notes")
+    assert !clipboard_turn(mut s, 6, 1060, "")
+    assert clipboard_turn(mut s, 6, 1130, "") && s.clip_from == "Notes"
+    // Another change starts the wait again.
+    assert !clipboard_turn(mut s, 7, 1140, "Mail")
+    assert clipboard_turn(mut s, 7, 1300, "") && s.clip_from == "Mail"
+}
+
+test "a secret is never read, and a late mark removes it" {
+    let s = State {}
+    s.clip_stamp = 5
+    assert !clipboard_turn(mut s, -6, 1000, "Passwords")
+    assert s.clip_stamp == -6 && !clipboard_turn(mut s, -6, 9000, "")
+    assert !clipboard_turn(mut s, 7, 9100, "Passwords") && clipboard_turn(mut s, 7, 9300, "")
+    s.clip_stamp = 7
+    update(mut s, .ClipboardCaptured { text: "hunter2", from: "Passwords" })
+    assert s.clipboard.len() == 1u64
+    assert !clipboard_turn(mut s, -7, 9900, "")
+    assert s.clipboard.len() == 0u64
+}
+
+test "what was copied while the history was off stays out" {
+    let s = State {}
+    s.clip_stamp = 5
+    s.prefs.clipboard = false
+    assert !clipboard_turn(mut s, 6, 0, "Notes")
+    s.prefs.clipboard = true
+    assert !clipboard_turn(mut s, 6, 5000, "Notes") && !clipboard_turn(mut s, 6, 9000, "Notes")
+}
+
+test "a new copy never moves the row that Enter is about to use" {
+    let s = with_notes(5u64)
+    update(mut s, .Move(1))
+    let held = s.results[s.sel].title.clone()
+    update(mut s, .ClipboardCaptured { text: "surprise", from: "" })
+    assert s.results[s.sel].title == held && s.sel == 2u64
+    s.prefs.clip_hours = 1
+    s.now = 7200
+    s.clipboard[0].at = 7000
+    expire_clips(mut s)
+    assert s.clipboard.len() == 1u64 && s.sel == 0u64
+}
+
+test "a new app list keeps the selection on its app" {
+    let s = fixture()
+    for _ in 0..3 { update(mut s, .Move(1)) }
+    s.dirty = false
+    take_apps(mut s, s.apps.clone())
+    assert !s.dirty && s.sel == 3u64
+    let more = s.apps.clone()
+    more.push(AppEntry { name: "Books", path: "/System/Applications/Books.app" })
+    settle_apps(mut more, "")
+    take_apps(mut s, more)
+    assert s.dirty && s.results[s.sel].title == "Safari" && s.sel == 4u64
+}
+
+test "a huge paste into the search field is cut at a whole character" {
+    let s = fixture()
+    let text = ""
+    for _ in 0..700 { text.push("é\n") }
+    update(mut s, .SetQuery(text))
+    assert s.query.len() <= 1000u64 && s.query.len() > 990u64 && !s.query.contains("\n")
+}
+
+test "the search finds names without their accents and words in any order" {
+    let s = fixture()
+    s.apps.push(AppEntry { name: "Café Müller", path: "/Applications/Café.app" })
+    update(mut s, .SetQuery("cafe muller"))
+    assert s.results[0].title == "Café Müller"
+    update(mut s, .SetQuery("code visual"))
+    assert s.results[0].title == "Visual Studio Code"
+}
+
+test "sources can be left out of All and still have their mode" {
+    let s = fixture()
+    for w in [Switch.Commands, Switch.Snippets, Switch.System] { update(mut s, .Pane(.Flip(w))) }
+    assert in_section(s, "Snippets") == "" && in_section(s, "System Actions") == ""
+    // The way back to the settings stays.
+    assert in_section(s, "Commands") == "Bloodcast Settings|Reload Commands and Snippets"
+    assert in_section(s, "Suggestions") == "Clipboard History|Snippets"
+    assert s.changed.len() == 3u64 && s.changed[0].0 == "commands" && s.changed[0].1 == "off"
+    update(mut s, .SetMode(.Snippets))
+    assert titles(s) == "Welcome"
+}
+
+test "an unreadable file is reported when the palette opens" {
+    let s = State {}
+    assert problem_summary(s) == ""
+    s.problems = ["a.txt can’t be read"]
+    assert problem_summary(s) == "a.txt can’t be read"
+    s.problems.push("b")
+    assert problem_summary(s) == "a.txt can’t be read, and 1 more"
+}
+
+priv fn drawn(s: State) -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(1024u64, WIN_W, WIN_H)
+    w.prefer(.Instant)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
+    w
+}
+
+/// The same with the list scrolled to where the state has it.
+priv fn drawn_scrolled(mut s: State) -> ui.Scene<Msg> {
+    let w = drawn(s)
+    push_scroll(mut s, mut w)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
+    w
+}
+
+test "one Return key is on screen, on what Return would act on" {
+    let s = fixture()
+    let w = drawn(s)
+    assert w.rect_of(list_id().index(0u64).child("key")) is .Some(k) && k.w == 24.0 && k.h == 22.0
+    assert w.rect_of(list_id().index(1u64).child("key")) is .None
+    update(mut s, .Move(1))
+    let moved = drawn(s)
+    assert moved.rect_of(list_id().index(0u64).child("key")) is .None && moved.rect_of(list_id().index(1u64).child("key")) is .Some(_)
+    // The button for the rest is on the same row, and stays while its menu, which takes the key over, is open.
+    assert moved.rect_of(list_id().index(0u64).child("more")) is .None && moved.rect_of(list_id().index(1u64).child("more")) is .Some(_)
+    update(mut s, .OpenActions)
+    let open = drawn(s)
+    assert open.rect_of(list_id().index(1u64).child("key")) is .None && open.rect_of(menu_id().index(0u64).child("key")) is .Some(_)
+    assert open.rect_of(list_id().index(1u64).child("more")) is .Some(_) && open.rect_of(footer_id()) is .None
+    update(mut s, .Hide)
+    update(mut s, .SetQuery("restart"))
+    update(mut s, .ActivateSelected)
+    assert s.menu.items[s.menu.sel].label == "Cancel" && drawn(s).rect_of(menu_id().index(0u64).child("key")) is .Some(_)
+}
+
+test "titles do not move when the key arrives, and end before it" {
+    let s = fixture()
+    s.clipboard = [Clip { text: "one copied text that is far too long for the narrow list beside the sheet" }, Clip { text: "another copied text that is far too long for the narrow list beside it" }]
+    update(mut s, .SetMode(.Clipboard))
+    let before = drawn(s).rect_of(list_id().index(1u64).child("title")) ?? ui.Rect.zero()
+    update(mut s, .Move(1))
+    let w = drawn(s)
+    let after = w.rect_of(list_id().index(1u64).child("title")) ?? ui.Rect.zero()
+    let key = w.rect_of(list_id().index(1u64).child("key")) ?? ui.Rect.zero()
+    assert before.w > 150.0 && before.w == after.w && before.x == after.x && after.x + after.w < key.x
+}
+
+test "an empty list offers no actions, and a message takes the place of the facts" {
+    let s = fixture()
+    update(mut s, .SetMode(.Clipboard))
+    assert facts(s).starts_with("Copied ") && drawn(s).rect_of(footer_id().child("facts")) is .Some(_)
+    say(mut s, "Deleted")
+    let w = drawn(s)
+    assert w.rect_of(footer_id().child("facts")) is .None && w.rect_of(footer_id().child("say")) is .Some(_)
+    update(mut s, .SetQuery("nothing like this"))
+    assert s.results.len() == 0u64 && empty_subtitle(s).contains("“nothing like this”") && view_hint(s) == ""
+    assert drawn(s).rect_of(footer_id().child("settings")) is .Some(_)
+    update(mut s, .OpenActions)
+    assert !s.menu.open
+}
+
+test "the loop sleeps once the palette is hidden" {
+    let s = with_notes(60u64)
+    for _ in 0..59 { update(mut s, .Move(1)) }
+    s.dirty = false
+    assert s.scroll_push && turn_ms(s, true) == 0u64
+    reset_after_hide(mut s)
+    s.dirty = false
+    assert s.scroll_push
+    assert turn_ms(s, false) == TURN_MS
+    s.prefs.clipboard = false
+    assert turn_ms(s, false) == TURN_IDLE_MS
+    s.pane.open = true
+    assert turn_ms(s, false) == TURN_MS
+    s.dirty = true
+    assert turn_ms(s, false) == 0u64
+}
+
+test "a copy that arrives while the menu is open does not change what Delete deletes" {
+    let s = with_notes(3u64)
+    let second = s.clipboard[1u64].text.clone()
+    update(mut s, .Move(1))
+    update(mut s, .OpenActions)
+    let at = s.menu.items.find_index(|m| m.label == "Delete from History") ?? 0u64
+    update(mut s, .ClipboardCaptured { text: "just copied", from: "" })
+    update(mut s, .Pick(at))
+    assert s.clipboard.len() == 3u64 && s.clipboard[0u64].text == "just copied"
+    assert s.clipboard.find_index(|c| c.text == second) is .None
+}
+
+test "a menu acts on its own app when the list moves under it" {
+    let s = fixture()
+    update(mut s, .SetQuery("s"))
+    let key = s.results[0u64].key.clone()
+    update(mut s, .OpenActions)
+    let at = s.menu.items.find_index(|m| m.label == "Add to Favorites") ?? 0u64
+    take_apps(mut s, [AppEntry { name: "S", path: "/Applications/S.app" }, AppEntry { name: "Safari", path: "/Applications/Safari.app" }])
+    assert s.results[0u64].key != key
+    update(mut s, .Pick(at))
+    assert s.favorites.len() == 1u64 && s.favorites[0u64] == key
+}
+
+test "a long command is never cut without a mark" {
+    let s = fixture()
+    s.commands = [CommandEntry { name: "Watch", kind: "shell", value: "tail -f /tmp/build.log | grep -i fail > ~/fail.txt; rm -rf ~/old" }]
+    update(mut s, .SetQuery("watch"))
+    assert shown_command(s.results[0]).ends_with("rm -rf ~/old")
+    s.commands[0].value = ""
+    for _ in 0..60 { s.commands[0].value.push("echo a; ") }
+    rebuild(mut s)
+    let w = ui.Scene.open<Msg>(512u64, WIN_W, WIN_H)
+    w.prefer(.Instant)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
+    let row = w.rect_of(list_id().index(0u64)) ?? ui.Rect.zero()
+    let command = w.rect_of(list_id().index(0u64).child("command")) ?? ui.Rect.zero()
+    let word = w.rect_of(list_id().index(0u64).child("word")) ?? ui.Rect.zero()
+    assert shown_command(s.results[0]).ends_with("…")
+    assert command.w > 300.0 && command.x + command.w < word.x && word.x + word.w < row.x + row.w
+}
+
+test "the selection in a menu follows the pointer, and the keys take it back" {
+    let s = fixture()
+    update(mut s, .SetQuery("safari"))
+    update(mut s, .OpenActions)
+    let w = drawn(s)
+    let r = w.rect_of(menu_id().index(2u64)) ?? ui.Rect.zero()
+    let x = r.x + 40.0
+    let y = r.y + 15.0
+    assert pointed_row(s, w, x, y) == .Some(2u64) && pointed_row(s, w, 60.0, 100.0) is .None
+    // It opened under the pointer, and a shaky hand is not a choice.
+    point_at(mut s, x, y, .Some(2u64))
+    point_at(mut s, x + 2.0, y + 1.0, .Some(2u64))
+    assert s.menu.sel == 0u64
+    point_at(mut s, x + 9.0, y, .Some(2u64))
+    assert s.menu.sel == 2u64 && s.sel == 0u64
+    // Only the selected row has the key, and Return acts on it.
+    let after = drawn(s)
+    assert after.rect_of(menu_id().index(0u64).child("key")) is .None && after.rect_of(menu_id().index(2u64).child("key")) is .Some(_)
+    // Beside the rows it stays, and the arrows go on from there.
+    point_at(mut s, 5.0, 5.0, .None)
+    assert s.menu.sel == 2u64
+    update(mut s, .Move(1))
+    assert s.menu.sel == 3u64
+}
+
+test "the selection in the list follows the pointer, but not a palette that opens or changes under it" {
+    let s = fixture()
+    let w = drawn(s)
+    // Every row is found where it is drawn, and the gaps and headers between them are not rows.
+    for i in 0..5u64 {
+        let r = w.rect_of(list_id().index(i)) ?? ui.Rect.zero()
+        assert r.h > 0.0 && row_at(s, 300.0, r.y + 1.0) == .Some(i) && row_at(s, 300.0, r.y + r.h - 1.0) == .Some(i)
+        assert row_at(s, 300.0, r.y - 1.0) is .None && row_at(s, 2.0, r.y + 5.0) is .None
+    }
+    let settings = w.rect_of(footer_id().child("settings")) ?? ui.Rect.zero()
+    assert settings.w > 0.0 && pointed_row(s, w, settings.x + 5.0, settings.y + 5.0) is .None
+    point_at(mut s, 300.0, 100.0, .Some(2u64))
+    assert s.sel == 0u64
+    point_at(mut s, 300.0, 120.0, .Some(1u64))
+    assert s.sel == 1u64 && s.scroll == 0.0
+    point_at(mut s, 300.0, 160.0, .Some(2u64))
+    assert s.sel == 2u64
+    // After a key the pointer has to set out again.
+    update(mut s, .Move(1))
+    point_at(mut s, 300.0, 161.0, .Some(2u64))
+    point_at(mut s, 301.0, 161.0, .Some(2u64))
+    assert s.sel == 3u64
+    point_at(mut s, 300.0, 170.0, .Some(2u64))
+    assert s.sel == 2u64
+    update(mut s, .SetQuery("s"))
+    point_at(mut s, 300.0, 170.0, .Some(2u64))
+    assert s.sel == 0u64
+}
+
+test "rows are found in a list that is scrolled, and only beside the sheet in a view" {
+    let s = with_notes(60u64)
+    scroll_to(mut s, 380.0)
+    let first = row_at(s, 100.0, HEADER_H + 20.0) ?? 0u64
+    assert first >= 9u64 && item_top(s, first) - 380.0 < 40.0
+    assert row_at(s, NARROW_W + 40.0, HEADER_H + 20.0) is .None
+}
+
+priv fn click(mut s: State, x: f32, y: f32) {
+    let w = drawn(s)
+    w.input_with(mut s, ui.Input.Down { x, y }, draw, on_msg)
+    w.input_with(mut s, ui.Input.Up { x, y }, draw, on_msg)
+}
+
+test "a click beside the footer's buttons opens nothing that shows through there" {
+    let s = with_notes(60u64)
+    update(mut s, .SetMode(.Snippets))
+    s.snippets.clear()
+    for i in 0..40u64 { s.snippets.push(SnippetEntry { name: "Snippet $i", preview: "text", body: "text" }) }
+    rebuild(mut s)
+    // Every point of the strip but the button, over the list and beside it.
+    let across: Vec<f32> = [20.0, 200.0, 315.0, 500.0, 640.0, 757.0]
+    let down: Vec<f32> = [WIN_H - FOOTER_H + 1.0, WIN_H - 26.0, WIN_H - 2.0]
+    for x in across {
+        for y in down {
+            click(mut s, x, y)
+            assert s.action is .None && s.sel == 0u64 && !s.want_hide && !s.menu.open
+        }
+    }
+    // The wheel still turns the list there.
+    let w = drawn(s)
+    w.input_with(mut s, ui.Input.Wheel { x: 100.0, y: WIN_H - 20.0, dy: 60.0, precise: true }, draw, on_msg)
+    assert w.scroll_of(list_id()) == 60.0
+    let button = w.rect_of(footer_id().child("settings")) ?? ui.Rect.zero()
+    click(mut s, button.x + 3.0, button.y + 16.0)
+    assert s.action is .OpenSettings && s.sel == 0u64
+}
+
+test "the button on a row opens that row's menu, wherever on the row's end it is hit" {
+    let s = fixture()
+    update(mut s, .Move(1))
+    let title = s.results[1u64].title.clone()
+    let row = drawn(s).rect_of(list_id().index(1u64)) ?? ui.Rect.zero()
+    let more = drawn(s).rect_of(list_id().index(1u64).child("more")) ?? ui.Rect.zero()
+    assert more.w == MORE_W && more.h == row.h && more.x + more.w == row.x + row.w
+    let w = drawn(s)
+    let heights: Vec<f32> = [row.y + 1.0, row.y + 17.0, row.y + row.h - 1.0]
+    let across: Vec<f32> = [more.x + 1.0, more.x + 16.0, more.x + more.w - 1.0]
+    for y in heights {
+        for x in across {
+            w.input_with(mut s, ui.Input.Move { x, y }, draw, on_msg)
+            assert w.hovered() == more_id(1u64)
+        }
+    }
+    for y in heights {
+        click(mut s, row.x + row.w - 1.0, y)
+        assert s.menu.open && s.menu.title == title && s.action is .None
+        // The second click of a double click closes it again, and chooses nothing.
+        click(mut s, row.x + row.w - 1.0, y)
+        assert !s.menu.open && s.action is .None
+    }
+}
+
+/// Where the menu is drawn, which is where the state says.
+priv fn menu_rect(s: State) -> ui.Rect {
+    let r = drawn(s).rect_of(menu_id()) ?? ui.Rect.zero()
+    assert r.w == MENU_W && r.h == menu_height(s.menu) && r.x == s.menu.x && r.y == s.menu.y
+    assert r.x >= EDGE && r.y >= EDGE && r.x + r.w <= WIN_W - EDGE && r.y + r.h <= WIN_H - EDGE
+    r
+}
+
+test "a menu opens at its row, inside the window, and never over the button" {
+    let s = fixture()
+    s.apps.clear()
+    for i in 0..40u64 { s.apps.push(AppEntry { name: "App $i", path: "/Applications/App $i.app" }) }
+    rebuild(mut s)
+    let below: u64 = 0
+    let above: u64 = 0
+    for i in 0..s.results.len() {
+        update(mut s, .OpenActions)
+        let m = menu_rect(s)
+        let b = drawn_scrolled(mut s).rect_of(list_id().index(s.sel).child("more")) ?? ui.Rect.zero()
+        assert b.w > 0.0 && (m.y >= b.y + b.h || m.y + m.h <= b.y || m.x + m.w <= b.x)
+        if m.y == b.y + b.h + ROW_GAP { below += 1u64 }
+        if m.y + m.h == b.y - ROW_GAP { above += 1u64 }
+        update(mut s, .CloseMenu)
+        update(mut s, .Move(1))
+    }
+    assert below > 3u64 && above > 3u64
+    // In a view it stands beside the list and covers none of it.
+    let n = with_notes(60u64)
+    for _ in 0..30 {
+        update(mut n, .OpenActions)
+        assert menu_rect(n).x == NARROW_W
+        update(mut n, .CloseMenu)
+        update(mut n, .Move(1))
+    }
+}
+
+test "a right click opens the menu of the row under it, at the pointer" {
+    let s = fixture()
+    let rows = drawn(s)
+    let third = rows.rect_of(list_id().index(2u64)) ?? ui.Rect.zero()
+    let first = rows.rect_of(list_id().index(0u64)) ?? ui.Rect.zero()
+    update(mut s, .RightClick { x: 200.0, y: third.y + 10.0 })
+    assert s.menu.open && s.sel == 2u64 && s.menu.title == s.results[2u64].title && menu_rect(s).x == 202.0 && s.menu.y == third.y + 10.0
+    // Inside the menu it changes nothing. On another row the menu moves there.
+    update(mut s, .RightClick { x: 260.0, y: third.y + 40.0 })
+    assert s.menu.open && s.sel == 2u64
+    update(mut s, .RightClick { x: 740.0, y: first.y + 5.0 })
+    assert s.menu.open && s.sel == 0u64 && menu_rect(s).x + MENU_W == 738.0
+    // Off the rows it only closes one.
+    update(mut s, .RightClick { x: 300.0, y: 20.0 })
+    assert !s.menu.open
+    update(mut s, .RightClick { x: 300.0, y: WIN_H - 10.0 })
+    assert !s.menu.open && s.sel == 0u64 && s.action is .None
+    // What it asks next stands where it stood.
+    let c = with_notes(3u64)
+    update(mut c, .RightClick { x: 100.0, y: 100.0 })
+    update(mut c, .Pick(c.menu.items.find_index(|m| m.label == "Clear History…") ?? 0u64))
+    assert c.menu.asks && menu_rect(c).x == 102.0 && c.menu.y == 100.0
+}
+
+test "a click on a menu's title or on a line between its groups does nothing" {
+    let s = fixture()
+    update(mut s, .SetQuery("safari"))
+    update(mut s, .OpenActions)
+    let apart = s.menu.items.find_index(|m| m.apart) ?? 0u64
+    let line = (drawn(s).rect_of(menu_id().index(apart)) ?? ui.Rect.zero()).y - 5.0
+    let ys: Vec<f32> = [s.menu.y + 2.0, s.menu.y + 18.0, line]
+    for y in ys {
+        click(mut s, s.menu.x + 60.0, y)
+        assert s.menu.open && s.menu.sel == 0u64 && s.action is .None
+    }
+}
+
+test "the list stays put under an open menu, which belongs to one of its rows" {
+    let s = with_notes(60u64)
+    update(mut s, .OpenActions)
+    let w = drawn(s)
+    let sh = ui.FakeShell {}
+    w.input_with(mut s, ui.Input.Wheel { x: 100.0, y: 300.0, dy: 90.0, precise: true }, draw, on_msg)
+    pull_scroll(mut s, w)
+    if s.scroll_push { push_scroll(mut s, mut w) }
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
+    assert s.menu.open && s.scroll == 0.0 && w.scroll_of(list_id()) == 0.0
 }

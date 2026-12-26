@@ -2,7 +2,7 @@
 
 # Bloodcast
 
-A small macOS launcher written in [Blood](https://github.com/anomalyco/blood), with native Liquid Glass. It opens apps, does quick math, keeps your clipboard history and runs your own commands, with no account and no telemetry.
+A small macOS launcher written in [Blood](https://github.com/anomalyco/blood), with native Liquid Glass. It opens apps, does quick math, keeps your clipboard history and runs your own commands. What you copy stays in memory, on your Mac.
 
 ## Install
 
@@ -22,9 +22,9 @@ open /Applications/Bloodcast.app
 
 ## Usage
 
-Press **Option+Space**, type a few letters, press **Enter**. **Cmd+K** shows what else you can do with a result.
+Press **Option+Space**, type a few letters, press **Return**. **Cmd+K** or a right click shows what else you can do with a result.
 
-<img src="docs/screenshot.png" alt="Bloodcast showing favorites, suggestions and the action menu" width="480">
+<img src="docs/screenshot.png" alt="Bloodcast with the menu of an app open" width="480">
 
 ## Documentation
 
@@ -32,4 +32,4 @@ Press **Option+Space**, type a few letters, press **Enter**. **Cmd+K** shows wha
 
 ## License
 
-[MIT](LICENSE). Icons, and the bolt in the logo, by [IconMCP](https://iconmcp.com), also [MIT](THIRD_PARTY.md). Inspired by [Tinycast](https://github.com/abue-ammar/tinycast), with [no shared code or assets](docs/tinycast-study.md).
+[MIT](LICENSE). Icons, and the bolt in the logo, by [IconMCP](https://iconmcp.com), also [MIT](THIRD_PARTY.md). Inspired by [Tinycast](https://github.com/abue-ammar/tinycast), with [no shared code or assets](docs/tinycast-study.md) and no affiliation.

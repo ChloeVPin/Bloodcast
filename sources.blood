@@ -1,11 +1,14 @@
-/// Data sources for Bloodcast: app bundles, quicklinks/commands, snippets, settings panes
-/// and built-in system actions. Pure parsers and helpers live here so they can be unit-tested.
+/// Where results come from: app bundles, the user's commands and snippets, settings panes and
+/// built-in system actions.
 namespace bloodcast
 
 pub struct AppEntry {
     pub name: str
     pub path: str
-    pub group: str
+    /// The folder it is in, when another app has the same name.
+    pub place: str = ""
+    /// Its file name, when macOS shows another one: people may look for either.
+    pub file: str = ""
 }
 
 pub struct CommandEntry {
@@ -26,45 +29,32 @@ pub struct SystemEntry {
     pub symbol: str
     /// Whether to ask before running it.
     pub confirm: bool = false
-    pub tint: Tint = .Gray
-}
-
-/// The colour of an icon tile.
-@derive(Copy, Eq)
-pub enum Tint {
-    Gray
-    Red
-    Orange
-    Yellow
-    Green
-    Teal
-    Blue
-    Indigo
-    Purple
-    Pink
 }
 
 /// Stands for the native screen lock, which needs no shell command.
 pub const LOCK_COMMAND: str = "lock-screen"
 
+/// Snippets are pasted whole, so anything longer than this is not one.
+priv const MAX_SNIPPET: u64 = 1000000
+
 /// In a quicklink URL, stands for the typed text.
 pub const QUERY_MARK: str = "{query}"
 
-pub const DEFAULT_COMMANDS: str = "# Bloodcast commands (one per line: name<TAB>kind<TAB>value)\n# kind: url opens in the default browser, shell runs through zsh, app opens a path.\n# A url with {query} in it is offered for whatever you type.\nSearch Google\turl\thttps://www.google.com/search?q={query}\nGitHub\turl\thttps://github.com\nHacker News\turl\thttps://news.ycombinator.com\nOpen config folder\tshell\topen ~/.bloodcast\n"
+pub const DEFAULT_COMMANDS: str = "# Bloodcast commands (one per line: name<TAB>kind<TAB>value)\n# kind: url opens in the default browser, shell runs through zsh, app opens a path.\n# A url with {query} in it is offered for whatever you type.\n# Between the parts goes a tab, not spaces.\nSearch Google\turl\thttps://www.google.com/search?q={query}\nGitHub\turl\thttps://github.com\nHacker News\turl\thttps://news.ycombinator.com\nOpen config folder\tshell\topen ~/.bloodcast\n"
 
-pub const WELCOME_SNIPPET: str = "Welcome to Bloodcast\n\nSnippets are plain files in ~/.bloodcast/snippets. Type part of a file name in the palette, then press Enter to copy its text to the clipboard.\n\nCommands live in ~/.bloodcast/commands.tsv.\n"
+pub const WELCOME_SNIPPET: str = "Welcome to Bloodcast\n\nSnippets are plain files in ~/.bloodcast/snippets. Type part of a file name in the palette, then press Return to paste or copy its text.\n\nCommands live in ~/.bloodcast/commands.tsv.\n"
 
-/// ASCII case-insensitive lexicographic comparison: true when `a` sorts before `b`.
-pub fn ci_less(a: str, b: str) -> bool {
-    let n = if a.len() < b.len() { a.len() } else { b.len() }
-    let i: u64 = 0
-    while i < n {
-        let x = ascii_lower(a.byte(i))
-        let y = ascii_lower(b.byte(i))
-        if x != y { return x < y }
-        i += 1
+/// Alphabetical order for names, whatever their case and accents.
+pub fn by_name(a: str, b: str) -> std.Ordering {
+    let x = plain(a)
+    let y = plain(b)
+    let n = if x.len() < y.len() { x.len() } else { y.len() }
+    for i in 0..n {
+        let p = ascii_lower(x.byte(i))
+        let q = ascii_lower(y.byte(i))
+        if p != q { return if p < q { .Less } else { .Greater } }
     }
-    a.len() < b.len()
+    x.len().cmp(y.len())
 }
 
 /// The user's home directory, or `""` when unset.
@@ -79,14 +69,21 @@ pub fn config_dir() -> str needs { std.sys.Env } {
     std.path.join(home, ".bloodcast")
 }
 
-/// Single-line preview of `text`: whitespace collapsed, at most 56 characters.
-pub fn preview_of(text: str) -> str {
+/// Single-line preview of `text`, at most 56 characters and a mark where it goes on.
+pub fn preview_of(text: str) -> str { one_line(text, 56u64) }
+
+/// `text` on one line: whitespace collapsed, and cut with "…" after `most` characters.
+pub fn one_line(text: str, most: u64) -> str {
     let out = ""
     let pending_space = false
     let count: u64 = 0
     for c in text.chars() {
-        if count >= 56u64 { break }
         let ws = c == 32u32 || c == 10u32 || c == 13u32 || c == 9u32
+        if count >= most {
+            if ws { continue }
+            out.push("…")
+            break
+        }
         if ws {
             if out.len() > 0u64 { pending_space = true }
         } else {
@@ -102,133 +99,155 @@ pub fn preview_of(text: str) -> str {
     out
 }
 
-/// Sort apps alphabetically by display name (ASCII case-insensitive insertion sort).
-pub fn sort_apps(mut apps: Vec<AppEntry>) {
-    let i: u64 = 1
-    while i < apps.len() {
-        let j = i
-        while j > 0u64 {
-            if ci_less(apps[j].name, apps[j - 1u64].name) {
-                apps.swap(j, j - 1u64)
-                j -= 1
-            } else {
-                break
-            }
+/// The folder of `path`, with `~` for `home`.
+pub fn folder_of(path: str, home: str) -> str {
+    let end: u64 = 0
+    for i in 0..path.len() { if path.byte(i) == 47u8 { end = i } }
+    let dir = path[0u64..end]
+    if home.len() > 0u64 && dir.starts_with(home) && (dir.len() == home.len() || dir.byte(home.len()) == 47u8) { return "~${dir[home.len()..]}" }
+    if end == 0u64 { "/" } else { dir.clone() }
+}
+
+priv fn file_of(app: AppEntry) -> str { if app.file.len() > 0u64 { app.file.clone() } else { app.name.clone() } }
+
+/// Put apps in order, drop repeats, and note the folder of those that share a name. Of two with one name
+/// the copy with the shorter path leads: the one in a subfolder is more likely the old one.
+pub fn settle_apps(mut apps: Vec<AppEntry>, home: str) {
+    apps.sort_by { a, b =>
+        let order = by_name(a.name, b.name)
+        if order is .Equal { a.path.len().cmp(b.path.len()) } else { order }
+    }
+    let seen: Set<str> = Set.new<str>()
+    apps.retain(|a| seen.insert(a.path.clone()))
+    for i in 1..apps.len() {
+        if by_name(apps[i].name, apps[i - 1u64].name) is .Equal {
+            let one = folder_of(apps[i - 1u64].path, home)
+            let other = folder_of(apps[i].path, home)
+            // macOS shows some apps under one name in one folder. Then their files tell them apart.
+            let same = one == other
+            apps[i - 1u64].place = if same { file_of(apps[i - 1u64]) } else { one }
+            apps[i].place = if same { file_of(apps[i]) } else { other }
         }
-        i += 1
     }
 }
 
-priv fn join_label(a: str, b: str, c: str) -> str {
-    let out = ""
-    out.push(a)
-    out.push(b)
-    out.push(c)
-    out
-}
-
-priv fn add_apps_from(mut apps: Vec<AppEntry>, dir: str, label: str, depth: u64) needs { std.sys.Fs } {
+priv fn add_apps_from(mut apps: Vec<AppEntry>, dir: str, depth: u64) needs { std.sys.Fs } {
     let entries: Vec<std.sys.DirEntry> = std.sys.Fs.list(dir) ?? []
     for e in entries {
+        if e.name.starts_with(".") || !(e.kind is .Dir | .Symlink) { continue }
+        let path = std.path.join(dir, e.name)
         if e.name.ends_with(".app") {
-            let dir_like = e.kind is .Dir || e.kind is .Symlink
-            if dir_like {
-                let title: str = std.text.strip_suffix(e.name, ".app") ?? ""
-                if title.len() > 0u64 {
-                    apps.push(AppEntry { name: title.clone(), path: std.path.join(dir, e.name), group: label.clone() })
-                }
-            }
-        } else if depth > 0u64 && !e.name.starts_with(".") && (e.kind is .Dir) {
-            let sub = std.path.join(dir, e.name)
-            let sub_label = join_label(label, " / ", e.name)
-            add_apps_from(mut apps, sub, sub_label, depth - 1u64)
+            let title: str = std.text.strip_suffix(e.name, ".app") ?? ""
+            if title.len() > 0u64 { apps.push(AppEntry { name: title.clone(), path }) }
+        } else if depth > 0u64 && e.kind is .Dir {
+            add_apps_from(mut apps, path, depth - 1u64)
         }
     }
 }
 
-/// Index `.app` bundles from `/Applications`, `/System/Applications`, and `~/Applications`,
-/// descending one folder deep (for example `Utilities`).
+/// Give `apps` the names that macOS shows, from `shown`, in the same order. An empty one changes nothing.
+pub fn take_names(mut apps: Vec<AppEntry>, shown: Vec<str>, home: str) {
+    for i in 0..apps.len() {
+        apps[i].place = ""
+        if i >= shown.len() || shown[i].len() == 0u64 || shown[i] == apps[i].name { continue }
+        apps[i].file = apps[i].name.clone()
+        apps[i].name = shown[i].clone()
+    }
+    settle_apps(mut apps, home)
+}
+
+/// Index `.app` bundles from the places macOS keeps them and `~/Applications`, descending one folder
+/// deep (for example `Utilities`).
 pub fn scan_apps() -> Vec<AppEntry> needs { std.sys.Fs, std.sys.Env } {
     let apps: Vec<AppEntry> = []
-    add_apps_from(mut apps, "/Applications", "Applications", 1u64)
-    add_apps_from(mut apps, "/System/Applications", "System", 1u64)
     let home = home_dir()
-    if home.len() > 0u64 {
-        let user_apps = std.path.join(home, "Applications")
-        add_apps_from(mut apps, user_apps, "User", 1u64)
-    }
+    add_apps_from(mut apps, "/Applications", 1u64)
+    add_apps_from(mut apps, "/System/Applications", 1u64)
+    add_apps_from(mut apps, "/System/Library/CoreServices/Applications", 0u64)
+    if home.len() > 0u64 { add_apps_from(mut apps, std.path.join(home, "Applications"), 1u64) }
     let finder = "/System/Library/CoreServices/Finder.app"
-    if std.sys.Fs.exists(finder) ?? false { apps.push(AppEntry { name: "Finder", path: finder, group: "System" }) }
-    sort_apps(mut apps)
+    if std.sys.Fs.exists(finder) ?? false { apps.push(AppEntry { name: "Finder", path: finder }) }
+    settle_apps(mut apps, home)
     apps
 }
 
-/// Parse `commands.tsv`: one `name<TAB>kind<TAB>value` per line; `#` starts a comment.
-pub fn parse_commands(text: str) -> Vec<CommandEntry> {
+/// Parse `commands.tsv`: one `name<TAB>kind<TAB>value` per line; `#` starts a comment. The numbers of
+/// lines that make no sense go to `skipped`.
+pub fn parse_commands(text: str, mut skipped: Vec<u64>) -> Vec<CommandEntry> {
     let out: Vec<CommandEntry> = []
+    let number: u64 = 0
     for line in text.lines() {
+        number += 1u64
         let l = line.trim()
         if l.len() == 0u64 || l.starts_with("#") { continue }
         let parts = l.split("\t")
-        if parts.len() < 3u64 { continue }
-        let name = parts[0].trim()
-        let kind = parts[1].trim()
-        let value = parts[2].trim()
-        if name.len() == 0u64 || value.len() == 0u64 { continue }
-        let ok = kind == "url" || kind == "shell" || kind == "app"
-        if ok {
-            out.push(CommandEntry { name: name.clone(), kind: kind.clone(), value: value.clone() })
+        // Several tabs in a row, to line up columns, count as one.
+        parts.retain(|p| p.trim().len() > 0u64)
+        if parts.len() < 3u64 {
+            skipped.push(number)
+            continue
+        }
+        let kind = std.text.ascii_lower_str(parts[1].trim())
+        if kind == "url" || kind == "shell" || kind == "app" {
+            out.push(CommandEntry { name: parts[0].trim(), kind, value: parts[2].trim() })
+        } else {
+            skipped.push(number)
         }
     }
     out
 }
 
 /// Load `~/.bloodcast/commands.tsv`, creating a starter file on first run.
-pub fn load_commands() -> Vec<CommandEntry> needs { std.sys.Fs, std.sys.Env } {
-    let dir = config_dir()
-    if dir.len() == 0u64 { return [] }
-    let made = try { std.sys.Fs.make_dir_all(dir)? }
-    if made is .Err { return [] }
-    let path = std.path.join(dir, "commands.tsv")
-    let text: str = std.sys.Fs.read_text(path) ?? ""
-    if text.len() == 0u64 {
-        let wrote = try std.sys.write_text(path, DEFAULT_COMMANDS)
-        if wrote is .Ok { return parse_commands(DEFAULT_COMMANDS) }
-        return []
+pub fn load_commands(mut problems: Vec<str>) -> Vec<CommandEntry> needs { std.sys.Fs, std.sys.Env } {
+    seed_own("commands.tsv", DEFAULT_COMMANDS)
+    let skipped: Vec<u64> = []
+    let out = parse_commands(read_own("commands.tsv", mut problems), mut skipped)
+    if skipped.len() == 1u64 {
+        problems.push("commands.tsv: line ${skipped[0]} is not name, tab, kind, tab, value")
+    } else if skipped.len() > 1u64 {
+        problems.push("commands.tsv: ${skipped.len()} lines were skipped, the first is ${skipped[0]}")
     }
-    parse_commands(text)
+    out
 }
 
-/// Load `~/.bloodcast/snippets/*.md` and `*.txt`, creating a welcome snippet on first run.
-pub fn load_snippets() -> Vec<SnippetEntry> needs { std.sys.Fs, std.sys.Env } {
-    let dir = config_dir()
+/// The snippet name in a file name, or `""` when it is not a snippet.
+pub fn snippet_name(file: str) -> str {
+    let low = std.text.ascii_lower_str(file)
+    let cut: u64 = if low.ends_with(".md") { 3 } else if low.ends_with(".txt") { 4 } else { return "" }
+    if low.starts_with(".") { "" } else { file[0u64..file.len() - cut].clone() }
+}
+
+/// Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, creating a welcome snippet on first run.
+pub fn load_snippets(mut problems: Vec<str>) -> Vec<SnippetEntry> needs { std.sys.Fs, std.sys.Env } {
+    let dir = own_path("snippets")
     if dir.len() == 0u64 { return [] }
-    let made = try { std.sys.Fs.make_dir_all(dir)? }
-    if made is .Err { return [] }
-    let snip_dir = std.path.join(dir, "snippets")
-    let made2 = try { std.sys.Fs.make_dir_all(snip_dir)? }
-    if made2 is .Err { return [] }
-    let welcome = std.path.join(snip_dir, "Welcome.md")
-    let entries: Vec<std.sys.DirEntry> = std.sys.Fs.list(snip_dir) ?? []
-    if entries.len() == 0u64 {
-        let wrote = try std.sys.write_text(welcome, WELCOME_SNIPPET)
-        if wrote is .Err { return [] }
+    if !(std.sys.Fs.exists(dir) ?? true) {
+        let made = try std.sys.Fs.make_dir_all(dir)
+        if made is .Ok { let _ = write_own("snippets/Welcome.md", WELCOME_SNIPPET) }
     }
-    let listing: Vec<std.sys.DirEntry> = std.sys.Fs.list(snip_dir) ?? []
+    let listing: Vec<std.sys.DirEntry> = std.sys.Fs.list(dir) ?? []
     let out: Vec<SnippetEntry> = []
+    let bad: Vec<str> = []
     for e in listing {
-        if !(e.kind is .File) { continue }
-        let is_md = e.name.ends_with(".md")
-        let is_txt = e.name.ends_with(".txt")
-        if !is_md && !is_txt { continue }
-        let suffix = if is_md { ".md" } else { ".txt" }
-        let title: str = std.text.strip_suffix(e.name, suffix) ?? ""
-        if title.len() == 0u64 { continue }
-        let full = std.path.join(snip_dir, e.name)
-        let body: str = std.sys.Fs.read_text(full) ?? ""
-        if body.trim().len() == 0u64 { continue }
-        out.push(SnippetEntry { name: title.clone(), preview: preview_of(body), body })
+        let name = snippet_name(e.name)
+        if name.len() == 0u64 || e.kind is .Dir { continue }
+        let path = std.path.join(dir, e.name)
+        let real: str = if e.kind is .Symlink { std.sys.Fs.resolve(path) ?? path } else { path }
+        let stat = try std.sys.Fs.stat(real)
+        let small = stat is .Ok(s) && s.kind is .File && s.len <= MAX_SNIPPET
+        let text: Option<str> = if small { (try std.sys.Fs.read_text(real)).ok() } else { .None }
+        if text is .Some(body) {
+            if body.trim().len() > 0u64 { out.push(SnippetEntry { name, preview: preview_of(body), body: body.clone() }) }
+        } else {
+            bad.push(e.name.clone())
+        }
     }
+    if bad.len() == 1u64 {
+        problems.push("Snippet ${bad[0]} can’t be read or is too long")
+    } else if bad.len() > 1u64 {
+        problems.push("${bad.len()} snippets can’t be read or are too long")
+    }
+    out.sort_by { a, b => by_name(a.name, b.name) }
     out
 }
 
@@ -236,56 +255,57 @@ pub fn load_snippets() -> Vec<SnippetEntry> needs { std.sys.Fs, std.sys.Env } {
 /// or destroy something ask first.
 pub fn builtin_system() -> Vec<SystemEntry> {
     [
-        SystemEntry { name: "Lock Screen", command: LOCK_COMMAND, symbol: "lock", tint: .Gray }
-        SystemEntry { name: "Sleep", command: "/usr/bin/pmset sleepnow", symbol: "moon", tint: .Indigo }
-        SystemEntry { name: "Sleep Displays", command: "/usr/bin/pmset displaysleepnow", symbol: "monitor", tint: .Blue }
-        SystemEntry { name: "Start Screen Saver", command: "/usr/bin/open -a ScreenSaverEngine", symbol: "sparkles", tint: .Teal }
-        SystemEntry { name: "Toggle Dark Mode", command: "/usr/bin/osascript -e 'tell application \"System Events\" to tell appearance preferences to set dark mode to not dark mode'", symbol: "contrast", tint: .Purple }
-        SystemEntry { name: "Toggle Mute", command: "/usr/bin/osascript -e 'set volume output muted (not (output muted of (get volume settings)))'", symbol: "volume-off", tint: .Pink }
-        SystemEntry { name: "Empty Trash", command: "/usr/bin/osascript -e 'tell application \"Finder\" to empty trash'", symbol: "trash", confirm: true, tint: .Gray }
-        SystemEntry { name: "Log Out", command: "/usr/bin/osascript -e 'tell application \"System Events\" to log out'", symbol: "log-out", confirm: true, tint: .Orange }
-        SystemEntry { name: "Restart", command: "/usr/bin/osascript -e 'tell application \"System Events\" to restart'", symbol: "refresh", confirm: true, tint: .Orange }
-        SystemEntry { name: "Shut Down", command: "/usr/bin/osascript -e 'tell application \"System Events\" to shut down'", symbol: "power", confirm: true, tint: .Red }
+        SystemEntry { name: "Lock Screen", command: LOCK_COMMAND, symbol: "lock" }
+        SystemEntry { name: "Sleep", command: "/usr/bin/pmset sleepnow", symbol: "moon" }
+        SystemEntry { name: "Sleep Displays", command: "/usr/bin/pmset displaysleepnow", symbol: "monitor" }
+        SystemEntry { name: "Start Screen Saver", command: "/usr/bin/open -a ScreenSaverEngine", symbol: "sparkles" }
+        SystemEntry { name: "Toggle Dark Mode", command: "/usr/bin/osascript -e 'tell application \"System Events\" to tell appearance preferences to set dark mode to not dark mode'", symbol: "contrast" }
+        SystemEntry { name: "Toggle Mute", command: "/usr/bin/osascript -e 'set volume output muted (not (output muted of (get volume settings)))'", symbol: "volume-off" }
+        SystemEntry { name: "Empty Trash", command: "/usr/bin/osascript -e 'tell application \"Finder\" to if (count of items of trash) > 0 then empty trash'", symbol: "trash", confirm: true }
+        SystemEntry { name: "Log Out", command: "/usr/bin/osascript -e 'tell application \"System Events\" to log out'", symbol: "log-out", confirm: true }
+        SystemEntry { name: "Restart", command: "/usr/bin/osascript -e 'tell application \"System Events\" to restart'", symbol: "refresh", confirm: true }
+        SystemEntry { name: "Shut Down", command: "/usr/bin/osascript -e 'tell application \"System Events\" to shut down'", symbol: "power", confirm: true }
     ]
 }
 
 /// A System Settings pane, opened by its extension identifier.
 pub fn settings_panes() -> Vec<SystemEntry> {
-    let panes: Vec<(str, str, str, Tint)> = [
-        ("Accessibility", "com.apple.Accessibility-Settings.extension", "accessibility", .Blue)
-        ("AirDrop & Handoff", "com.apple.AirDrop-Handoff-Settings.extension", "broadcast", .Blue)
-        ("Appearance", "com.apple.Appearance-Settings.extension", "paint-brush", .Purple)
-        ("Battery", "com.apple.Battery-Settings.extension", "battery", .Green)
-        ("Bluetooth", "com.apple.BluetoothSettings", "bluetooth", .Blue)
-        ("Control Center", "com.apple.ControlCenter-Settings.extension", "toggle-on", .Gray)
-        ("Date & Time", "com.apple.Date-Time-Settings.extension", "clock", .Blue)
-        ("Desktop & Dock", "com.apple.Desktop-Settings.extension", "dock", .Indigo)
-        ("Displays", "com.apple.Displays-Settings.extension", "monitor", .Blue)
-        ("Focus", "com.apple.Focus-Settings.extension", "moon", .Indigo)
-        ("Keyboard", "com.apple.Keyboard-Settings.extension", "keyboard", .Gray)
-        ("Language & Region", "com.apple.Localization-Settings.extension", "language", .Blue)
-        ("Lock Screen Settings", "com.apple.Lock-Screen-Settings.extension", "lock", .Gray)
-        ("Login Items & Extensions", "com.apple.LoginItems-Settings.extension", "list", .Gray)
-        ("Mouse", "com.apple.Mouse-Settings.extension", "mouse", .Gray)
-        ("Network", "com.apple.Network-Settings.extension", "network", .Blue)
-        ("Notifications", "com.apple.Notifications-Settings.extension", "bell", .Red)
-        ("Printers & Scanners", "com.apple.Print-Scan-Settings.extension", "printer", .Gray)
-        ("Privacy & Security", "com.apple.settings.PrivacySecurity.extension", "shield", .Blue)
-        ("Screen Time", "com.apple.Screen-Time-Settings.extension", "hourglass", .Indigo)
-        ("Sharing", "com.apple.Sharing-Settings.extension", "users", .Blue)
-        ("Software Update", "com.apple.Software-Update-Settings.extension", "software-update", .Gray)
-        ("Sound", "com.apple.Sound-Settings.extension", "volume", .Pink)
-        ("Spotlight", "com.apple.Spotlight-Settings.extension", "search", .Gray)
-        ("Storage", "com.apple.settings.Storage", "hard-drive", .Gray)
-        ("Time Machine", "com.apple.Time-Machine-Settings.extension", "history", .Teal)
-        ("Touch ID & Password", "com.apple.Touch-ID-Settings.extension", "fingerprint", .Pink)
-        ("Trackpad", "com.apple.Trackpad-Settings.extension", "touchpad", .Gray)
-        ("Users & Groups", "com.apple.Users-Groups-Settings.extension", "user-circle", .Blue)
-        ("VPN", "com.apple.NetworkExtensionSettingsUI.NESettingsUIExtension", "vpn", .Indigo)
-        ("Wallpaper", "com.apple.Wallpaper-Settings.extension", "image", .Teal)
-        ("Wi-Fi", "com.apple.wifi-settings-extension", "wifi", .Blue)
+    // Name, identifier, and the extension that has the icon.
+    let panes: Vec<(str, str, str)> = [
+        ("Accessibility", "com.apple.Accessibility-Settings.extension", "AccessibilitySettingsExtension")
+        ("AirDrop & Handoff", "com.apple.AirDrop-Handoff-Settings.extension", "AirDropHandoffExtension")
+        ("Appearance", "com.apple.Appearance-Settings.extension", "Appearance")
+        ("Battery", "com.apple.Battery-Settings.extension", "PowerPreferences")
+        ("Bluetooth", "com.apple.BluetoothSettings", "Bluetooth")
+        ("Control Center", "com.apple.ControlCenter-Settings.extension", "ControlCenterSettings")
+        ("Date & Time", "com.apple.Date-Time-Settings.extension", "DateAndTime Extension")
+        ("Desktop & Dock", "com.apple.Desktop-Settings.extension", "DesktopSettings")
+        ("Displays", "com.apple.Displays-Settings.extension", "DisplaysExt")
+        ("Focus", "com.apple.Focus-Settings.extension", "FocusSettingsExtension")
+        ("Keyboard", "com.apple.Keyboard-Settings.extension", "KeyboardSettings")
+        ("Language & Region", "com.apple.Localization-Settings.extension", "Localization")
+        ("Lock Screen Settings", "com.apple.Lock-Screen-Settings.extension", "LockScreen")
+        ("Login Items & Extensions", "com.apple.LoginItems-Settings.extension", "LoginItems")
+        ("Mouse", "com.apple.Mouse-Settings.extension", "MouseExtension")
+        ("Network", "com.apple.Network-Settings.extension", "Network")
+        ("Notifications", "com.apple.Notifications-Settings.extension", "NotificationsSettings")
+        ("Printers & Scanners", "com.apple.Print-Scan-Settings.extension", "PrinterScannerSettings")
+        ("Privacy & Security", "com.apple.settings.PrivacySecurity.extension", "SecurityPrivacyExtension")
+        ("Screen Time", "com.apple.Screen-Time-Settings.extension", "ScreenTimePreferencesExtension")
+        ("Sharing", "com.apple.Sharing-Settings.extension", "Sharing")
+        ("Software Update", "com.apple.Software-Update-Settings.extension", "SoftwareUpdateSettingsExtension")
+        ("Sound", "com.apple.Sound-Settings.extension", "Sound")
+        ("Spotlight", "com.apple.Spotlight-Settings.extension", "SpotlightPreferenceExtension")
+        ("Storage", "com.apple.settings.Storage", "Storage")
+        ("Time Machine", "com.apple.Time-Machine-Settings.extension", "TimeMachineSettings")
+        ("Touch ID & Password", "com.apple.Touch-ID-Settings.extension", "Touch ID & Password")
+        ("Trackpad", "com.apple.Trackpad-Settings.extension", "TrackpadExtension")
+        ("Users & Groups", "com.apple.Users-Groups-Settings.extension", "UsersGroups")
+        ("VPN", "com.apple.NetworkExtensionSettingsUI.NESettingsUIExtension", "VPN")
+        ("Wallpaper", "com.apple.Wallpaper-Settings.extension", "Wallpaper")
+        ("Wi-Fi", "com.apple.wifi-settings-extension", "Wi-Fi")
     ]
-    [SystemEntry { name: p.0.clone(), command: "x-apple.systempreferences:${p.1}", symbol: p.2.clone(), tint: p.3 } for p in panes]
+    [SystemEntry { name: p.0.clone(), command: "x-apple.systempreferences:${p.1}", symbol: "/System/Library/ExtensionKit/Extensions/${p.2}.appex" } for p in panes]
 }
 
 /// Percent-encode `text` for use inside a URL query.
@@ -306,50 +326,31 @@ pub fn url_encode(text: str) -> str {
     out
 }
 
-/// Built-in Bloodcast commands that are always present.
+/// Commands for Bloodcast itself, which are always there.
 pub fn builtin_commands() -> Vec<CommandEntry> {
-    [CommandEntry { name: "Reload commands and snippets", kind: "reload", value: "now" }]
+    [
+        CommandEntry { name: "Clipboard History", kind: "clipboard", value: "clipboard" }
+        CommandEntry { name: "Snippets", kind: "snippets", value: "file-text" }
+        CommandEntry { name: "Bloodcast Settings", kind: "settings", value: "sliders" }
+        CommandEntry { name: "Reload Commands and Snippets", kind: "reload", value: "refresh" }
+    ]
 }
 
-/// Spawn `program` with `args` in its own session, without waiting for it. Returns false when
-/// spawning fails.
-pub fn spawn_detached(program: str, args: Vec<str>) -> bool needs { std.sys.Process } {
-    let cmd = std.sys.command(program)
-    let i: u64 = 0
-    while i < args.len() {
-        std.sys.arg(mut cmd, args[i])
-        i += 1
-    }
-    let opts = std.sys.SpawnOptions.piped()
-    opts.stdin = std.sys.StdinMode.Null
-    opts.stdout = std.sys.Stream.Null
-    opts.stderr = std.sys.Stream.Null
-    opts.detached = true
-    let spawned = try std.sys.spawn_io(cmd, opts)
-    match spawned {
-        .Ok(child) => match child.detach() {
-            .Ok(pid) => {
-                let _ = pid
-                true
-            }
-            .Err(std.sys.IoDetachError { child: leftover, error: _ }) => {
-                leftover.abort()
-                false
-            }
+/// What macOS should open for a user's `app` or `url` line: `~` is the home folder, and an address
+/// without a scheme, such as `github.com`, is a website.
+pub fn open_target(value: str, home: str) -> str {
+    let v = value.trim()
+    if v == "~" || v.starts_with("~/") { return "$home${v[1u64..]}" }
+    if v.starts_with("/") { return v.clone() }
+    for i in 0..v.len() {
+        let b = v.byte(i)
+        let word = (b >= 97u8 && b <= 122u8) || (b >= 65u8 && b <= 90u8) || (i > 0u64 && ((b >= 48u8 && b <= 57u8) || b == 43u8 || b == 45u8 || b == 46u8))
+        // A colon after a plain word is a scheme, except before a port: localhost:3000.
+        if b == 58u8 && i > 0u64 {
+            let port = i + 1u64 < v.len() && v.byte(i + 1u64) >= 48u8 && v.byte(i + 1u64) <= 57u8 && !eq_ci(v[0u64..i], "tel") && !eq_ci(v[0u64..i], "sms")
+            return if port { "http://$v" } else { v.clone() }
         }
-        .Err(err) => {
-            let _ = err
-            false
-        }
+        if !word { break }
     }
-}
-
-/// Open an application bundle or file with macOS `open`.
-pub fn open_path(path: str) -> bool needs { std.sys.Process } {
-    spawn_detached("/usr/bin/open", [path.clone()])
-}
-
-/// Run a shell command through `zsh -lc`, detached from the palette.
-pub fn run_shell(command: str) -> bool needs { std.sys.Process } {
-    spawn_detached("/bin/zsh", ["-lc", command.clone()])
+    "https://$v"
 }

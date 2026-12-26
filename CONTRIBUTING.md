@@ -5,17 +5,18 @@ Bug reports and pull requests are welcome. For a new feature, please open an iss
 ## Before you send a change
 
 ```sh
+blood pkg fetch
 blood check
 blood lint
 blood test
-blood build
-mkdir -p /tmp/bc && BLOODCAST_VERIFY_DIR=/tmp/bc ./bloodcast
+./scripts/make-app.sh
+mkdir -p /tmp/bc && BLOODCAST_VERIFY_DIR=/tmp/bc dist/Bloodcast.app/Contents/MacOS/bloodcast
 ```
 
-The last line is the live self-check. Quit any running Bloodcast first. It opens the real window, posts
-its own key, click, wheel, hotkey and focus events, prints PASS or FAIL for each, and exits 1 on
-failure. It launches nothing and does not write to the clipboard. Its saved frames show only the Metal
-layer, so the glass is missing from them.
+The last line is the live self-check. It opens the real windows, posts its own key, click, wheel, hotkey
+and focus events, prints PASS or FAIL for each, and exits 1 on failure. It works on made-up data: it
+opens and runs nothing, never goes online, and leaves your files, clipboard and shortcut alone. Don't type while it runs.
+The files ending in `-window.png` show the windows with their glass.
 
 New behaviour needs a test. Anything that ends a session or destroys data must ask first, with Cancel
 selected.
