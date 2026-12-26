@@ -14,6 +14,7 @@
 | `sources.blood` | Apps, commands, snippets, settings panes, system actions |
 | `clips.blood` | Clipboard history |
 | `updates.blood` | Asking GitHub for the latest version, and telling of a newer one |
+| `bindings.blood` | Aliases, and global shortcuts for what the search finds |
 | `habits.blood` | Learned ranking and favorites |
 | `files.blood` | Reading and writing `~/.bloodcast` without ever losing a file |
 | `prefs.blood` | `settings.txt` and hotkey parsing |

@@ -184,6 +184,11 @@ pub struct State {
     pub prefs: Prefs = Prefs {}
     /// Settings changed in the window and not saved yet, as name and value.
     pub changed: Vec<(str, str)> = []
+    /// Aliases and global shortcuts, in the order of their file, and what the window changed in them.
+    pub bindings: Vec<Binding> = []
+    pub binding_edits: Vec<BindingEdit> = []
+    /// The targets whose shortcuts macOS has now. The first one has the number after `HOTKEY_ID`.
+    pub bound: Vec<str> = []
     pub pane: Pane = Pane {}
     pub news: News = News {}
     pub toggle: bool = false
@@ -281,12 +286,13 @@ pub fn problem_summary(s: State) -> str {
     if n == 0u64 { "" } else if n == 1u64 { s.problems[0].clone() } else { "${s.problems[0]}, and ${n - 1u64} more" }
 }
 
-/// Reload commands, snippets and settings from disk, keeping apps and clipboard history.
+/// Reload commands, snippets, settings and bindings from disk, keeping apps and clipboard history.
 pub fn reload_files(mut s: State) needs { std.sys.Fs, std.sys.Env } {
     let problems: Vec<str> = []
     s.prefs = load_prefs(mut problems)
     s.commands = load_commands(mut problems)
     s.snippets = load_snippets(mut problems)
+    s.bindings = load_bindings(s.prefs.hotkey, mut problems)
     s.problems = problems
     rebuild(mut s)
 }
@@ -619,7 +625,17 @@ pub fn activate_at(mut s: State, index: u64) {
     run_item(mut s, item.key, act)
 }
 
-priv fn run_item(mut s: State, key: str, act: Action) {
+/// Ask about `item` as if it had been searched for and chosen, so that the question stands at its row.
+pub fn ask_first(mut s: State, item: ResultItem) {
+    s.mode = .All
+    s.query = item.title.clone()
+    restart(mut s)
+    follow(mut s, item.key)
+    open_confirm(mut s, item.title, item.action, .None)
+}
+
+/// Do `act`, and remember that `key` was used.
+pub fn run_item(mut s: State, key: str, act: Action) {
     if key.len() > 0u64 {
         note_use(mut s.habits, key, s.now)
         s.habits_dirty = true
@@ -707,7 +723,7 @@ priv fn query_of(text: str) -> str {
 
 /// Apply one message to the palette state. This is pure: side effects are recorded in
 /// `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`,
-/// `state.changed` and `state.pane`.
+/// `state.changed`, `state.binding_edits` and `state.pane`.
 pub fn update(mut s: State, move msg: Msg) {
     let menu = s.menu.open
     match move msg {

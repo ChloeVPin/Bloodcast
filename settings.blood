@@ -17,16 +17,18 @@ pub enum Page {
     General
     Clipboard
     Search
+    Shortcuts
     About
 }
 
-pub const PAGE_COUNT: u64 = 4
+pub const PAGE_COUNT: u64 = 5
 
 pub fn page_at(i: u64) -> Page {
     match i {
         1 => .Clipboard
         2 => .Search
-        3 => .About
+        3 => .Shortcuts
+        4 => .About
         _ => .General
     }
 }
@@ -36,7 +38,8 @@ pub fn Page.index(p: Page) -> u64 {
         .General => 0
         .Clipboard => 1
         .Search => 2
-        .About => 3
+        .Shortcuts => 3
+        .About => 4
     }
 }
 
@@ -45,6 +48,7 @@ pub fn Page.label(p: Page) -> str {
         .General => "General"
         .Clipboard => "Clipboard"
         .Search => "Search"
+        .Shortcuts => "Shortcuts"
         .About => "About"
     }
 }
@@ -55,6 +59,7 @@ pub fn page_art(p: Page, accent: u32) -> ArtSpec {
         .General => "sliders"
         .Clipboard => "clipboard"
         .Search => "search"
+        .Shortcuts => "command"
         .About => "info"
     }, 16.0, accent)
 }
@@ -77,6 +82,12 @@ pub struct Pane {
     pub recording: bool = false
     /// A recorded shortcut to try out.
     pub try_hotkey: str = ""
+    /// What it is for: a target of the Shortcuts page, or `""` for Bloodcast itself.
+    pub record_for: str = ""
+    /// What is typed in the search field of the Shortcuts page.
+    pub find: str = ""
+    /// The alias being typed, as it is typed, and the target it is for.
+    pub typing: Option<(str, str)> = Option.None
     pub want_login: Option<bool> = Option.None
     /// The main loop should ask macOS to allow pasting.
     pub want_paste: bool = false
@@ -106,8 +117,11 @@ pub enum PaneMsg {
     /// Up or down in the sidebar.
     Step(i64)
     Close
-    Record
+    /// Record a shortcut for a target, or for Bloodcast itself when that is empty.
+    Record(str)
     StopRecording
+    /// Take away the shortcut that is being recorded anew.
+    ClearShortcut
     Recorded(Chord)
     Login(bool)
     Flip(Switch)
@@ -115,6 +129,9 @@ pub enum PaneMsg {
     OfferHours
     KeepHours(i64)
     Dangerous(Danger)
+    /// Look for something to give an alias or a shortcut.
+    Find(str)
+    SetAlias { target: str, text: str }
     Do(Action)
 }
 
@@ -127,6 +144,7 @@ pub fn pane_note(mut s: State, text: str, bad: bool) {
 pub fn update_pane(mut s: State, move msg: PaneMsg) {
     let sure = s.pane.sure
     s.pane.sure = .None
+    s.pane.typing = .None
     if msg is .Recorded(_) {
         // The key may also have pressed the button that has the keyboard focus.
         s.pane.recording = true
@@ -135,15 +153,26 @@ pub fn update_pane(mut s: State, move msg: PaneMsg) {
         pane_note(mut s, "", false)
     }
     match move msg {
-        .Go(p) => s.pane.page = p,
+        .Go(p) => {
+            s.pane.page = p
+            drop_empty_bindings(mut s)
+        }
         .Step(by) => {
             let at = s.pane.page.index()
             if by < 0 && at > 0u64 { s.pane.page = page_at(at - 1u64) }
             if by > 0 && at + 1u64 < PAGE_COUNT { s.pane.page = page_at(at + 1u64) }
+            drop_empty_bindings(mut s)
         }
         .Close => s.pane.close = true,
-        .Record => s.pane.recording = true,
+        .Record(target) => {
+            s.pane.recording = true
+            s.pane.record_for = target
+        }
         .StopRecording => {}
+        .ClearShortcut => if s.pane.record_for.len() > 0u64 {
+            let target = s.pane.record_for.clone()
+            set_binding(mut s, target, .Shortcut, "")
+        }
         .Recorded(chord) => match chord {
             .Good(text) => {
                 s.pane.recording = false
@@ -194,6 +223,22 @@ pub fn update_pane(mut s: State, move msg: PaneMsg) {
                     pane_note(mut s, "Past use forgotten", false)
                 }
             }
+            rebuild(mut s)
+        }
+        .Find(text) => {
+            s.pane.find = text
+            drop_empty_bindings(mut s)
+        }
+        .SetAlias { target, text } => {
+            let alias = alias_of(text)
+            s.pane.typing = .Some((target.clone(), text))
+            if alias_owner(s, alias, target) is .Some(i) {
+                let owner = target_name(s, s.bindings[i].target)
+                pane_note(mut s, "“$alias” already finds $owner", true)
+                // Not what was typed on the way there either.
+                alias = ""
+            }
+            set_binding(mut s, target, .Alias, alias)
             rebuild(mut s)
         }
         .Do(act) => s.pane.action = act,
@@ -260,11 +305,14 @@ fn card(mut v: ui.View<Msg>, key: str, rows: |mut ui.View<Msg>| -> ()) {
     v.col(key, ui.Box { w: .Fixed { pt: CARD_W }, h: .Hug, style: st }) { mut v => rows(mut v) }
 }
 
+/// The line between two rows of a card.
+fn row_line(mut v: ui.View<Msg>, st: PaneStyles, key: str) {
+    v.row(key, ui.Box { w: .Fill, h: .Fixed { pt: 1.0 }, pad: ui.Insets.xy(12.0, 0.0) }) { mut v => v.rect("ink", ui.Box { w: .Fill, h: .Fill, style: st.line }) }
+}
+
 /// One setting: its name, what is not obvious about it, and its control at the right.
 fn setting_row(mut v: ui.View<Msg>, st: PaneStyles, key: str, first: bool, title: str, sub: str, control: |mut ui.View<Msg>| -> ()) {
-    if !first {
-        v.row("${key}_line", ui.Box { w: .Fill, h: .Fixed { pt: 1.0 }, pad: ui.Insets.xy(12.0, 0.0) }) { mut v => v.rect("ink", ui.Box { w: .Fill, h: .Fill, style: st.line }) }
-    }
+    if !first { row_line(mut v, st, "${key}_line") }
     v.row(key, ui.Box { w: .Fill, h: .Fixed { pt: if sub.len() > 0u64 { 52.0 } else { 40.0 } }, align: .Center, gap: 10.0, pad: ui.Insets.xy(12.0, 0.0) }) { mut v =>
         v.col("words", ui.Box { w: .Fill, h: .Hug, gap: 2.0 }) { mut v =>
             v.text("title", title, st.title)
@@ -326,6 +374,9 @@ fn page_id(p: Page) -> ui.Id { ui.key("panes").child("page").index(p.index()) }
 /// The button that offers how long to keep copies: macOS lays its menu over it.
 fn keep_id() -> ui.Id { page_id(.Clipboard).child("history").child("keep").child("choose") }
 
+/// The list of the Shortcuts page.
+fn shortcuts_list_id() -> ui.Id { page_id(.Shortcuts).child("bindings").child("list") }
+
 /// Whether Return pastes, at least into some apps.
 pub fn pastes(s: State) -> bool { s.prefs.paste && s.pane.rights > 0u64 }
 
@@ -342,11 +393,12 @@ pub fn paste_line(s: State) -> str {
 
 fn general_page(mut v: ui.View<Msg>, st: PaneStyles, s: State) {
     card(mut v, "shortcut") { mut v =>
-        let sub = if s.pane.recording { "Esc cancels" } else { "Shows and hides Bloodcast from any app" }
+        let on = s.pane.recording && s.pane.record_for.len() == 0u64
+        let sub = if on { "Esc cancels" } else { "Shows and hides Bloodcast from any app" }
         setting_row(mut v, st, "hotkey", true, "Shortcut", sub) { mut v =>
-            v.row("recorder", ui.Box { w: .Hug, h: .Fixed { pt: 24.0 }, align: .Center, style: if s.pane.recording { st.recording } else { st.key } }) { mut v =>
-                v.on_click(.Pane(if s.pane.recording { .StopRecording } else { .Record }))
-                v.text("keys", if s.pane.recording { "Type a shortcut" } else { std.text.join(hotkey_caps(s.prefs.hotkey), " ") }, st.key_text)
+            v.row("recorder", ui.Box { w: .Hug, h: .Fixed { pt: 24.0 }, align: .Center, style: if on { st.recording } else { st.key } }) { mut v =>
+                v.on_click(.Pane(if on { .StopRecording } else { .Record("") }))
+                v.text("keys", if on { "Type a shortcut" } else { std.text.join(hotkey_caps(s.prefs.hotkey), " ") }, st.key_text)
             }
         }
         let login = match s.pane.login {
@@ -407,10 +459,128 @@ fn search_page(mut v: ui.View<Msg>, st: PaneStyles, s: State) {
             if s.habits.len() > 0u64 { push_button(mut v, st, "reset", if asked { "Click Again to Reset" } else { "Reset…" }, asked, .Dangerous(.ResetRanking)) }
         }
     }
+    problem_line(mut v, s)
+}
+
+/// What is wrong with the user's files, if anything is.
+fn problem_line(mut v: ui.View<Msg>, s: State) {
     if s.problems.len() == 0u64 { return }
     let font = ui.Font.sized(12.0, ui.FACE_REGULAR)
     let bad = v.style(ui.Style { font, color: .Some(ui.Color.srgb(255u8, 105u8, 97u8, 1.0)), pad: ui.Insets { left: 12.0 } })
     v.text("problem", fit(mut v, problem_summary(s), font, CARD_W - 24.0), bad)
+}
+
+/// How many rows the Shortcuts page lists at most. A search finds the others.
+const MAX_BINDING_ROWS: u64 = 40
+const ALIAS_W: f32 = 84.0
+const KEYS_W: f32 = 116.0
+const BINDING_H: f32 = 48.0
+const BINDING_WORDS_W: f32 = CARD_W - ALIAS_W - KEYS_W - 44.0
+
+/// A row of the Shortcuts page.
+pub struct BindingRow {
+    pub target: str
+    pub name: str
+    /// What kind of thing it is, or what is wrong with it.
+    pub about: str
+    pub bad: bool = false
+}
+
+priv fn kind_name(item: ResultItem) -> str {
+    match item.kind {
+        .App => if item.note.len() > 0u64 { item.note.clone() } else { "App" }
+        .Snippet => "Snippet"
+        .System => "System action"
+        .Setting => "System Settings"
+        _ => if item.action is .Go(_) { "View" } else { "Command" }
+    }
+}
+
+/// What the page lists: whatever fits the search, or without one everything that has an alias or a shortcut.
+pub fn binding_rows(s: State) -> Vec<BindingRow> {
+    let out: Vec<BindingRow> = []
+    let all = targets(s, s.pane.find)
+    if s.pane.find.trim().len() > 0u64 {
+        for item in all { if out.len() < MAX_BINDING_ROWS { out.push(BindingRow { target: item.key.clone(), name: item.title.clone(), about: kind_name(item) }) } }
+    } else {
+        for b in s.bindings {
+            if all.find_index(|r| r.key == b.target) is .Some(i) {
+                out.push(BindingRow { target: b.target.clone(), name: all[i].title.clone(), about: kind_name(all[i]) })
+            } else {
+                out.push(BindingRow { target: b.target.clone(), name: target_name(s, b.target), about: "Not there any more", bad: true })
+            }
+        }
+    }
+    for r in mut out {
+        if s.bindings.find_index(|b| b.target == r.target && b.refused) is .Some(_) {
+            r.about = "macOS refused the shortcut"
+            r.bad = true
+        }
+    }
+    out
+}
+
+/// A text field, `hint` while it is empty. While a shortcut is recorded only its looks are there: keys then
+/// belong to the shortcut and must not end up in a field.
+fn text_box(mut v: ui.View<Msg>, s: State, key: str, hint: str, value: str, w: f32, h: f32, send: |move str| -> Msg) {
+    let font = ui.Font.sized(13.0, ui.FACE_REGULAR)
+    let ground = Option.Some(white(0.022))
+    // The cursor is as tall as the room for the text, so the padding keeps it off the edges.
+    let pad = ui.Insets.xy(8.0, (h - 18.0) / 2.0)
+    let color = Option.Some(white(if value.len() == 0u64 { 0.13 } else { 0.84 }))
+    let style = v.style(ui.Style { bg: ground, hover_bg: ground, pressed_bg: ground, radius: 6.5, corners: .Squircle, pad, font, color, caret_ink: .Some(ui.Color.from_rgb(INK_CARET, 1.0)) })
+    if s.pane.recording {
+        let words = v.style(ui.Style { font, color })
+        v.row(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, align: .Center, style }) { mut v => v.text("text", fit(mut v, if value.len() == 0u64 { hint } else { value }, font, w - 16.0), words) }
+    } else {
+        v.field(key, hint, value, ui.FieldSpec { w: .Fixed { pt: w }, h: .Fixed { pt: h }, font: .Some(font), style }, |move t| send(move t))
+    }
+}
+
+fn binding_row(mut v: ui.View<Msg>, st: PaneStyles, s: State, r: BindingRow, bad: ui.StyleId) {
+    let binding = s.bindings.find_index(|b| b.target == r.target)
+    let alias = if binding is .Some(i) { s.bindings[i].alias.clone() } else { "" }
+    let shortcut = if binding is .Some(i) { s.bindings[i].shortcut.clone() } else { "" }
+    if s.pane.typing is .Some(t) { if t.0 == r.target { alias = t.1.clone() } }
+    let on = s.pane.recording && s.pane.record_for == r.target
+    let about = if !on { r.about.clone() } else if shortcut.len() > 0u64 { "Esc cancels, ⌫ removes it" } else { "Esc cancels" }
+    v.row("row_${r.target}", ui.Box { w: .Fill, h: .Fixed { pt: BINDING_H }, align: .Center, gap: 10.0, pad: ui.Insets.xy(12.0, 0.0) }) { mut v =>
+        v.col("words", ui.Box { w: .Fill, h: .Hug, gap: 2.0 }) { mut v =>
+            v.text("title", fit(mut v, r.name, ui.Font.sized(13.0, ui.FACE_REGULAR), BINDING_WORDS_W), st.title)
+            v.text("sub", fit(mut v, about, ui.Font.sized(SUB_SIZE, ui.FACE_REGULAR), BINDING_WORDS_W), if r.bad && !on { bad } else { st.sub })
+        }
+        let target = r.target.clone()
+        text_box(mut v, s, "alias", "Alias", alias, ALIAS_W, 24.0, |move t| .Pane(.SetAlias { target: target.clone(), text: move t }))
+        v.row("keys", ui.Box { w: .Fixed { pt: KEYS_W }, h: .Fixed { pt: 24.0 }, align: .Center, justify: .Center, style: if on { st.recording } else { st.button } }) { mut v =>
+            v.on_click(.Pane(if on { .StopRecording } else { .Record(r.target.clone()) }))
+            let quiet = !on && shortcut.len() == 0u64
+            v.text("label", if on { "Type a shortcut" } else if quiet { "Record" } else { std.text.join(hotkey_caps(shortcut), " ") }, if quiet { st.sub } else { st.key_text })
+        }
+    }
+}
+
+fn shortcuts_page(mut v: ui.View<Msg>, st: PaneStyles, s: State) {
+    let bad = v.style(ui.Style { font: ui.Font.sized(SUB_SIZE, ui.FACE_REGULAR), color: .Some(ui.Color.srgb(255u8, 105u8, 97u8, 1.0)) })
+    text_box(mut v, s, "find", "Find an app, command or action…", s.pane.find, CARD_W, 30.0, |move t| .Pane(.Find(move t)))
+    let rows = binding_rows(s)
+    if rows.len() == 0u64 {
+        let none = if s.pane.find.trim().len() > 0u64 { "Nothing found" } else { "Find something above to give it a short name or its own shortcut." }
+        v.row("none", ui.Box { w: .Fixed { pt: CARD_W }, h: .Fixed { pt: 40.0 }, align: .Center, pad: ui.Insets.xy(12.0, 0.0) }) { mut v => v.text("text", none, st.sub) }
+        problem_line(mut v, s)
+        return
+    }
+    let problem = s.problems.len() > 0u64
+    let room = PANE_H - TITLE_H - 30.0 - 10.0 - PANE_PAD - if problem { 26.0 } else { 0.0 }
+    let tall = rows.len().to_f32() * (BINDING_H + 1.0) - 1.0
+    card(mut v, "bindings") { mut v =>
+        v.scroll("list", ui.Box { w: .Fill, h: .Fixed { pt: if tall < room { tall } else { room } } }) { mut v =>
+            for i in 0..rows.len() {
+                if i > 0u64 { row_line(mut v, st, "line_$i") }
+                binding_row(mut v, st, s, rows[i], bad)
+            }
+        }
+    }
+    problem_line(mut v, s)
 }
 
 fn about_page(mut v: ui.View<Msg>, st: PaneStyles, s: State) {
@@ -427,7 +597,7 @@ fn about_page(mut v: ui.View<Msg>, st: PaneStyles, s: State) {
     card(mut v, "links") { mut v =>
         switch_row(mut v, st, s, .Updates, true, "Check for updates", "Asks GitHub for the latest version once a day")
         setting_row(mut v, st, "releases", false, news_line(s), "") { mut v => push_button(mut v, st, "open", "See Releases…", false, .Do(.Open(RELEASES_URL))) }
-        setting_row(mut v, st, "files", false, "Your files", "Settings, commands, snippets and ranking") { mut v => push_button(mut v, st, "open", "Open Folder…", false, .Do(.Open("${s.home}/.bloodcast"))) }
+        setting_row(mut v, st, "files", false, "Your files", "Settings, commands, shortcuts, snippets and ranking") { mut v => push_button(mut v, st, "open", "Open Folder…", false, .Do(.Open("${s.home}/.bloodcast"))) }
         setting_row(mut v, st, "source", false, "Source code", "MIT licensed") { mut v => push_button(mut v, st, "open", "Open GitHub…", false, .Do(.Open(REPO_URL))) }
         setting_row(mut v, st, "issues", false, "Something not working?", "") { mut v => push_button(mut v, st, "open", "Report It…", false, .Do(.Open("$REPO_URL/issues"))) }
     }
@@ -482,6 +652,7 @@ fn draw_settings(s: State, mut v: ui.View<Msg>) {
                     .General => general_page(mut v, st, s)
                     .Clipboard => clipboard_page(mut v, st, s)
                     .Search => search_page(mut v, st, s)
+                    .Shortcuts => shortcuts_page(mut v, st, s)
                     .About => about_page(mut v, st, s)
                 }
             }

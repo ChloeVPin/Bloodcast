@@ -30,7 +30,7 @@ proportions. No code, text or assets were copied, and Bloodcast shares no source
 | Global shortcut | Option+Space, or any other you record | Done |
 | App search and launch | Fuzzy search, real icons | Done |
 | Favorites, suggestions | Both, plus learned ranking and Cmd+F | Done |
-| Aliases | None | Not planned yet |
+| Aliases | One for anything the search finds, with an optional global shortcut | Done |
 | Calculator | Arithmetic, percentages, units | Partial: no currency or dates |
 | Clipboard history | 60 texts in memory, preview, delete, expiry, secrets skipped | Partial: no images, pins or saving |
 | Paste into the previous app | Return, once macOS allows it | Done |
@@ -41,7 +41,7 @@ proportions. No code, text or assets were copied, and Bloodcast shares no source
 | System Settings panes | 32 panes | Done |
 | Action menu (Cmd+K) | Glass menu at the row, also on a right click | Done |
 | Liquid Glass | Native panel, controls and menus, over live rows | Done |
-| Settings window | Glass sidebar with four pages | Done |
+| Settings window | Glass sidebar with five pages | Done |
 | Menu bar icon | Opens the palette, a view or Settings, and pauses the clipboard history | Done |
 | Backup, iCloud sync, Raycast import | Plain files | Out of scope |
 | AI chat, quick actions, dictation, MCP | None | Out of scope |

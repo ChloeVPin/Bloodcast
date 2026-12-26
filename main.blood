@@ -172,14 +172,16 @@ fn PaletteWindow.frame(mut p: PaletteWindow, mut s: State, dirty: bool) needs { 
 }
 
 /// Take the palette's input. Returns false when Bloodcast should quit.
-fn PaletteWindow.listen(mut p: PaletteWindow, mut s: State, wait_ms: u64) -> bool needs { ui.WindowHost, Native } {
+fn PaletteWindow.listen(mut p: PaletteWindow, mut s: State, wait_ms: u64) -> bool needs { ui.WindowHost, Native, std.sys.Clock } {
     std.buf.fill(mut p.ev, no_event())
     let ev: [ui.engine.HostEvent] = std.buf.slice_mut<ui.engine.HostEvent>(mut p.ev, 0u64, 32u64)
     if !p.sh.poll_inputs_with(wait_ms, mut ev, mut p.w, mut s, ui.OutlineText {}, draw, on_msg) { return false }
     let scrolling = false
     let moved: Option<(f32, f32)> = .None
+    let pressed: Vec<u32> = []
     for i in 0..32u64 {
         let k = p.ev.get(i).kind
+        if k == ui.engine.EV_HOTKEY && p.ev.get(i).a.to_u32() > HOTKEY_ID { pressed.push(p.ev.get(i).a.to_u32()) }
         if k == ui.engine.EV_SCROLL {
             scrolling = true
         } else if k == ui.engine.EV_MOVE {
@@ -199,6 +201,7 @@ fn PaletteWindow.listen(mut p: PaletteWindow, mut s: State, wait_ms: u64) -> boo
             p.had_focus = false
         }
     }
+    p.press(mut s, pressed)
     let right = Native.right_click()
     if !p.visible { return true }
     pull_scroll(mut s, p.w)
@@ -218,12 +221,28 @@ fn PaletteWindow.listen(mut p: PaletteWindow, mut s: State, wait_ms: u64) -> boo
     true
 }
 
+/// Do what the pressed shortcuts of the bindings stand for.
+fn PaletteWindow.press(p: PaletteWindow, mut s: State, pressed: Vec<u32>) needs { Native, std.sys.Clock } {
+    for id in pressed {
+        let .Some(target) = s.bound.get_cloned((id - HOTKEY_ID - 1u32).to_u64()) else { continue }
+        s.now = wall_seconds()
+        // A snippet is pasted into the app in front, with or without the palette.
+        if !p.visible && !s.sandbox {
+            s.front_app = front_app(true)
+            s.can_paste = s.prefs.paste && Native.can_paste() == 1u64
+        }
+        press_shortcut(mut s, target, p.visible)
+    }
+}
+
 /// Save what the settings window changed.
 fn save_changes(mut s: State) needs { std.sys.Fs, std.sys.Env } {
     let ok = true
     for c in s.changed { if !s.sandbox && !save_setting(c.0, c.1) { ok = false } }
     s.changed.clear()
     if !ok { pane_note(mut s, "Could not write settings.txt", true) }
+    if s.binding_edits.len() > 0u64 && !s.sandbox && !save_bindings(s.binding_edits) { pane_note(mut s, "Could not write bindings.tsv", true) }
+    s.binding_edits.clear()
 }
 
 fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys.Env, std.sys.Stdio } {
@@ -252,7 +271,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
     let panes: Vec<PaneWindow> = []
     let unregistered = false
     let expired_at = state.now
-    apply_hotkey(mut state, mut p.sh)
+    apply_hotkeys(mut state, mut p.sh)
     // Nobody asked to see it when macOS starts it at login.
     if Native.opened_at_login() == 0u64 { p.show(mut state) }
     sync_menus(state)
@@ -265,7 +284,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
             let bad = problem_summary(state)
             if bad.len() > 0u64 { complain(mut state, bad) } else { say(mut state, "Reloaded") }
             pane_note(mut state, if bad.len() > 0u64 { "Reloaded, with problems" } else { "Reloaded" }, bad.len() > 0u64)
-            apply_hotkey(mut state, mut p.sh)
+            apply_hotkeys(mut state, mut p.sh)
             sync_menus(state)
             state.dirty = true
         }
@@ -274,7 +293,13 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
         if state.sandbox && !(act is .None | .OpenSettings | .Reload) {
             check.dropped += 1u64
         } else if !(act is .None) {
+            // With the palette hidden, a global shortcut asked for it, and a problem brings the palette.
+            if !p.visible { say(mut state, "") }
             execute_action(mut state, mut p.sh, move act)
+            if !p.visible && state.status_bad {
+                state.notice = state.status.clone()
+                state.summon = true
+            }
         }
         let pane_act = state.pane.action.clone()
         state.pane.action = .None
@@ -298,14 +323,14 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
             state.dirty = true
         }
         if state.pane.recording && !unregistered {
-            // The present shortcut must reach the window like any other key.
-            if !state.sandbox { let _ = p.sh.unregister_hotkey(HOTKEY_ID) }
+            // The present shortcuts must reach the window like any other key.
+            drop_hotkeys(mut state, mut p.sh)
             unregistered = true
         } else if !state.pane.recording && unregistered {
             unregistered = false
-            if state.pane.try_hotkey.len() > 0u64 { try_hotkey(mut state, mut p.sh) } else { apply_hotkey(mut state, mut p.sh) }
+            if state.pane.try_hotkey.len() > 0u64 { try_hotkey(mut state, mut p.sh) } else { apply_hotkeys(mut state, mut p.sh) }
         }
-        if state.changed.len() > 0u64 {
+        if state.changed.len() > 0u64 || state.binding_edits.len() > 0u64 {
             save_changes(mut state)
             sync_menus(state)
         }
@@ -390,7 +415,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
         }
     }
     if panes.len() > 0u64 { panes[0].finish(mut state) }
-    let _ = p.sh.unregister_hotkey(HOTKEY_ID)
+    drop_hotkeys(mut state, mut p.sh)
     p.sh.close()
     if check.failed > 0u64 { 1u8 } else { 0u8 }
 }

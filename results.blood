@@ -102,6 +102,27 @@ priv struct Search {
     heats: Map<str, f64>
     /// Nothing matched as typed: look for names that differ by one letter.
     guess: bool = false
+    /// The user's own short names, by the key of what they stand for.
+    aliases: Map<str, str>
+}
+
+/// An alias typed in full comes before everything, a sum included.
+priv const ALIAS_SCORE: i64 = 3000
+
+/// Get `query` ready to match.
+priv fn search_for(s: State, query: str) -> Search {
+    let f = Search { q: plain(query.trim()), heats: Map.new<str, f64>(), aliases: Map.new<str, str>() }
+    for h in s.habits { f.heats.insert(h.key.clone(), h.heat_at(s.now)) }
+    for b in s.bindings { if b.alias.len() > 0u64 { f.aliases.insert(b.target.clone(), plain(b.alias)) } }
+    f
+}
+
+/// How well the alias of `key` fits: in full, or as far as it is typed, like the start of a name.
+priv fn alias_score(f: Search, key: str) -> i64 {
+    if f.guess || f.aliases.len() == 0u64 { return -1 }
+    let alias = f.aliases.lookup_str(key) ?? ""
+    if eq_ci(alias, f.q) { return ALIAS_SCORE }
+    if find_ci(f.q, alias, 0u64) == .Some(0u64) { score_plain(f.q, alias) } else { -1 }
 }
 
 /// How well `title` fits, or `also`, which counts for less.
@@ -114,9 +135,13 @@ priv fn fit_score(f: Search, title: str, also: str) -> i64 {
 /// Habits lift a match by a little.
 priv fn rank(f: Search, sc: i64, bias: i64, key: str) -> Option<i64> {
     if f.q.len() == 0u64 { return .Some(0) }
-    if sc <= 0 { return .None }
+    let short = alias_score(f, key)
+    if short == ALIAS_SCORE { return .Some(short) }
+    let best = if sc > 0 { sc + bias } else { -1 }
+    if short > best { best = short }
+    if best <= 0 { return .None }
     let heat = f.heats.lookup_str(key) ?? 0.0
-    .Some(sc + bias + habit_points(heat))
+    .Some(best + habit_points(heat))
 }
 
 priv fn add(mut out: Vec<ResultItem>, move item: ResultItem) {
@@ -274,14 +299,40 @@ pub fn sort_results(mut out: Vec<ResultItem>) {
     out.sort_by { a, b => if a.score != b.score { b.score.cmp(a.score) } else { a.order.cmp(b.order) } }
 }
 
-/// Everything that the search covers.
-priv fn add_all(mut out: Vec<ResultItem>, s: State, f: Search) {
+/// Everything that the search covers, or with `every` also what it leaves out in the settings.
+priv fn add_all(mut out: Vec<ResultItem>, s: State, f: Search, every: bool) {
     add_apps(mut out, s, f)
-    if s.prefs.commands { add_commands(mut out, s, f) }
+    if every || s.prefs.commands { add_commands(mut out, s, f) }
     add_builtin(mut out, f)
-    if s.prefs.snippets { add_snippets(mut out, s, f) }
-    if s.prefs.panes { add_settings(mut out, s, f) }
-    if s.prefs.system { add_system(mut out, s, f) }
+    if every || s.prefs.snippets { add_snippets(mut out, s, f) }
+    if every || s.prefs.panes { add_settings(mut out, s, f) }
+    if every || s.prefs.system { add_system(mut out, s, f) }
+}
+
+/// Everything that can have an alias or a shortcut and fits `query`, best first.
+pub fn targets(s: State, query: str) -> Vec<ResultItem> {
+    let out: Vec<ResultItem> = []
+    let f = search_for(s, query)
+    add_all(mut out, s, f, true)
+    out.retain(|r| r.key.len() > 0u64)
+    sort_results(mut out)
+    out
+}
+
+/// What `key` stands for, if it is there.
+pub fn find_target(s: State, key: str) -> Option<ResultItem> {
+    let all = targets(s, "")
+    let .Some(at) = all.find_index(|r| r.key == key) else { return .None }
+    all.get_cloned(at)
+}
+
+/// Add what the alias `typed` stands for when the settings leave its kind out of the search: whoever gave it
+/// an alias wants it found.
+priv fn add_aliased(mut out: Vec<ResultItem>, s: State, typed: str) {
+    let .Some(at) = s.bindings.find_index(|b| b.alias.len() > 0u64 && same_alias(b.alias, typed)) else { return }
+    let key = s.bindings[at].target.clone()
+    if out.find_index(|r| r.key == key) is .Some(_) { return }
+    for item in targets(s, typed) { if item.key == key { add(mut out, item.clone()) } }
 }
 
 /// Recompute `results` from the current query, mode, and data sources.
@@ -289,18 +340,18 @@ pub fn rebuild(mut s: State) {
     let out: Vec<ResultItem> = []
     let typed = s.query.trim()
     let empty = typed.len() == 0u64
-    let f = Search { q: plain(typed), heats: Map.new<str, f64>() }
-    for h in s.habits { f.heats.insert(h.key.clone(), h.heat_at(s.now)) }
+    let f = search_for(s, typed)
     match s.mode {
         .All => {
-            add_all(mut out, s, f)
+            add_all(mut out, s, f, false)
             if empty {
                 lead_with_habits(mut out, s, f)
             } else {
+                add_aliased(mut out, s, typed)
                 let sum = answer(typed)
                 if out.len() == 0u64 && sum is .None {
                     f.guess = true
-                    add_all(mut out, s, f)
+                    add_all(mut out, s, f, false)
                 }
                 for r in mut out { r.section = if f.guess { "Did you mean" } else { "Results" } }
                 if sum is .Some(text) {

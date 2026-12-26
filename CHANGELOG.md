@@ -2,9 +2,13 @@
 
 ## Unreleased
 
+- Aliases: give anything the search finds a short name, such as `dc` for Discord
+- Global shortcuts for apps, commands, views, snippets and system actions
+- A Shortcuts page in Settings for both. They are kept in `bindings.tsv`
 - Runs on macOS 15 and later. Liquid Glass still needs macOS 26, and before that Bloodcast draws its own controls
+- Uses less memory while hidden: about 35.5 MB instead of 39 on the Mac it was measured on
 
-Thanks to [Seigiard](https://github.com/Seigiard) for macOS 15 support.
+Thanks to [Seigiard](https://github.com/Seigiard) for macOS 15 support, and for proposing aliases and shortcuts.
 
 ## 0.1.1
 

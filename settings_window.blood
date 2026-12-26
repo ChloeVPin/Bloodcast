@@ -68,7 +68,9 @@ fn PaneWindow.listen(mut p: PaneWindow, mut s: State, wait_ms: u64) -> bool need
             update(mut s, .Pane(.StopRecording))
             s.dirty = true
         } else if recording && e.kind == ui.engine.EV_KEY && e.a != 27 && (e.mods & 16u32) == 0u32 {
-            update(mut s, .Pane(.Recorded(chord_of(e.mods, e.a))))
+            // Backspace is no part of a shortcut, so it is free to take one away.
+            let clear = e.a == 127 && s.pane.record_for.len() > 0u64
+            update(mut s, .Pane(if clear { .ClearShortcut } else { .Recorded(chord_of(e.mods, e.a)) }))
             s.dirty = true
         }
     }
@@ -89,5 +91,6 @@ fn PaneWindow.finish(mut p: PaneWindow, mut s: State) needs { ui.WindowHost } {
     s.pane_art.drop_all_but(mut p.sh, [])
     s.pane_art = Shelf {}
     s.pane = Pane { page: s.pane.page }
+    drop_empty_bindings(mut s)
     p.sh.close()
 }

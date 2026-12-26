@@ -21,13 +21,13 @@ test "the arrows walk the pages and stop at the ends" {
 
 test "recording takes a good shortcut and explains a bad one" {
     let s = opened()
-    update(mut s, .Pane(.Record))
+    update(mut s, .Pane(.Record("")))
     assert s.pane.recording
     update(mut s, .Pane(.Recorded(.NeedsModifier)))
     assert s.pane.recording && s.pane.note_bad && s.pane.try_hotkey == ""
     update(mut s, .Pane(.Recorded(.Good("cmd+j"))))
     assert !s.pane.recording && s.pane.try_hotkey == "cmd+j" && s.prefs.hotkey == "option+space"
-    update(mut s, .Pane(.Record))
+    update(mut s, .Pane(.Record("")))
     update(mut s, .Pane(.Go(.About)))
     assert !s.pane.recording
 }
@@ -93,6 +93,7 @@ test "every page fits the window, in every state" {
     let s = opened()
     s.problems = ["one", "two", "three", "four", "five"]
     for _ in 0..200 { s.problems[0].push(" long") }
+    s.bindings = [Binding { target: "view:clipboard", alias: "cb" }]
     for login in 0..4u64 {
         s.pane.login = login
         s.pane.rights = login % 3u64

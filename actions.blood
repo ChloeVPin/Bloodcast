@@ -119,39 +119,68 @@ fn hotkey_code(text: str, hk: Hotkey) -> u32 needs { Native } {
     Native.key_code(letter.to_u64(), if hk.cmd { 1u64 } else { 0u64 }, hk.code.to_u64()).to_u32()
 }
 
-fn register(mut sh: ui.Window, text: str) -> bool needs { ui.WindowHost, Native } {
-    let _ = sh.unregister_hotkey(HOTKEY_ID)
+fn register(mut sh: ui.Window, id: u32, text: str) -> bool needs { ui.WindowHost, Native } {
+    let _ = sh.unregister_hotkey(id)
     let hk = parse_hotkey(text) ?? Hotkey {}
-    sh.register_hotkey(HOTKEY_ID, hotkey_code(text, hk), ui.Mods { cmd: hk.cmd, opt: hk.opt, ctrl: hk.ctrl, shift: hk.shift })
+    sh.register_hotkey(id, hotkey_code(text, hk), ui.Mods { cmd: hk.cmd, opt: hk.opt, ctrl: hk.ctrl, shift: hk.shift })
 }
 
-/// Register the shortcut from the settings, or say that there is none. macOS does not tell when another app
-/// has the same one: both are accepted, so that can't be reported here.
-fn apply_hotkey(mut s: State, mut sh: ui.Window) needs { ui.WindowHost, Native } {
-    if s.sandbox || register(mut sh, s.prefs.hotkey) { return }
+/// Give back every shortcut.
+fn drop_hotkeys(mut s: State, mut sh: ui.Window) needs { ui.WindowHost } {
+    if !s.sandbox { for i in 0..s.bound.len() + 1u64 { let _ = sh.unregister_hotkey(HOTKEY_ID + i.to_u32()) } }
+    s.bound.clear()
+}
+
+/// Register the shortcut from the settings, or say that there is none, and those of the bindings. macOS does
+/// not tell when another app has the same one: both are accepted, so that can't be reported here.
+fn apply_hotkeys(mut s: State, mut sh: ui.Window) needs { ui.WindowHost, Native } {
+    drop_hotkeys(mut s, mut sh)
+    let ok = s.sandbox || register(mut sh, HOTKEY_ID, s.prefs.hotkey)
+    for i in 0..s.bindings.len() {
+        if s.bindings[i].shortcut.len() == 0u64 { continue }
+        s.bound.push(s.bindings[i].target.clone())
+        let took = s.sandbox || register(mut sh, HOTKEY_ID + s.bound.len().to_u32(), s.bindings[i].shortcut)
+        s.bindings[i].refused = !took
+    }
+    if ok { return }
     let problem = "macOS refused ${std.text.join(hotkey_caps(s.prefs.hotkey), " ")}, choose another shortcut in Settings"
     complain(mut s, problem)
     s.notice = problem
     s.dirty = true
 }
 
-/// Switch to the shortcut that was just recorded. When it cannot be had, the old one stays.
+/// Switch to the shortcut that was just recorded, for Bloodcast itself or for a target. When it cannot be
+/// had, the old one stays. All shortcuts are registered again either way, because recording gave them back.
 fn try_hotkey(mut s: State, mut sh: ui.Window) needs { ui.WindowHost, Native } {
     let text = s.pane.try_hotkey.clone()
+    let target = s.pane.record_for.clone()
     s.pane.try_hotkey = ""
     s.dirty = true
     let hk = parse_hotkey(text) ?? Hotkey {}
     let mods = (if hk.cmd { 1u64 } else { 0u64 }) + (if hk.shift { 2u64 } else { 0u64 }) + (if hk.opt { 4u64 } else { 0u64 }) + (if hk.ctrl { 8u64 } else { 0u64 })
     let caps = std.text.join(hotkey_caps(text), " ")
-    if Native.shortcut_taken(hotkey_code(text, hk).to_u64(), mods) == 1u64 {
-        pane_note(mut s, "macOS uses $caps itself", true)
-    } else if s.sandbox || register(mut sh, text) {
-        s.prefs.hotkey = text.clone()
-        s.changed.push(("hotkey", text))
-        pane_note(mut s, "Shortcut changed", false)
-        return
+    let owner = shortcut_owner(s, text, target)
+    let old = if target.len() > 0u64 { shortcut_of(s, target) } else { s.prefs.hotkey.clone() }
+    let problem = if owner.len() > 0u64 {
+        "$caps already opens $owner"
+    } else if target.len() > 0u64 && old.len() == 0u64 && shortcut_count(s.bindings) >= MAX_SHORTCUTS {
+        "All $MAX_SHORTCUTS shortcuts are in use"
+    } else if Native.shortcut_taken(hotkey_code(text, hk).to_u64(), mods) == 1u64 {
+        "macOS uses $caps itself"
+    } else if !s.sandbox && !register(mut sh, HOTKEY_ID, text) {
+        // Tried under Bloodcast's own number, which is free while recording.
+        "macOS refused $caps"
+    } else { "" }
+    if problem.len() > 0u64 {
+        pane_note(mut s, problem, true)
     } else {
-        pane_note(mut s, "macOS refused $caps", true)
+        if target.len() > 0u64 {
+            set_binding(mut s, target, .Shortcut, text)
+        } else {
+            s.prefs.hotkey = text.clone()
+            s.changed.push(("hotkey", text))
+        }
+        pane_note(mut s, "Shortcut changed", false)
     }
-    if !s.sandbox { let _ = register(mut sh, s.prefs.hotkey) }
+    apply_hotkeys(mut s, mut sh)
 }

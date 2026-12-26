@@ -20,6 +20,7 @@ With a mouse, the highlight follows the pointer. Click to open. The button at th
 ## What you can type
 
 - **An app name.** Favorites and what you use most come first. A dot marks what is running.
+- **An alias.** A short name of your own, such as `dc` for Discord. It puts that result first.
 - **A sum or a conversion.** `1,000 x 3`, `100 + 10%`, `sqrt(81)`, `500 km to mi`, `100 c to f`.
 - **A system action or a settings pane.** Lock, sleep, dark mode, mute, Empty Trash, restart and more. The ones you can't undo ask first.
 - **Anything else.** Search the web for it, in your browser.
@@ -29,6 +30,12 @@ With a mouse, the highlight follows the pointer. Click to open. The button at th
 Press Cmd+, or click Settings. Changes apply at once.
 
 <img src="settings.png" alt="The Clipboard page of the settings window" width="480">
+
+## Aliases and shortcuts
+
+In Settings, Shortcuts, find an app, a command, a view, a snippet, a settings pane or a system action. Then type an alias, or click Record and press the keys. To take a shortcut away, click it and press Backspace.
+
+A shortcut works from any app and does what Return does. A view opens in Bloodcast, and the same keys hide it again. Actions you can't undo still ask first. You can have 31 shortcuts besides the one for Bloodcast.
 
 ## Menu bar
 
@@ -57,6 +64,7 @@ Everything is in `~/.bloodcast/`, created on first run. Press Cmd+R after an edi
 |---|---|
 | `settings.txt` | What the settings window shows, one `name = value` per line. Your comments stay |
 | `commands.tsv` | One `name<TAB>kind<TAB>value` per line. `kind` is `url`, `shell` or `app` |
+| `bindings.tsv` | Your aliases and shortcuts, one `target<TAB>alias<TAB>shortcut` per line. Made by your first change in Settings |
 | `snippets/` | One `.md` or `.txt` file per snippet |
 | `favorites.txt`, `habits.tsv` | Written by Bloodcast. Delete them to start fresh |
 
@@ -67,6 +75,14 @@ Wikipedia	url	https://en.wikipedia.org/w/index.php?search={query}
 ```
 
 A `shell` line runs in `zsh` from your home folder. The row shows the command before you run it, and Bloodcast tells you if it failed. It doesn't get Bloodcast's macOS permissions: a script that needs any asks for its own.
+
+In `bindings.tsv`, either the alias or the shortcut can be empty. The name after `cmd:` is the one in `commands.tsv`:
+
+```
+app:/Applications/Discord.app	dc	
+cmd:Play or Pause	sp	ctrl+option+p
+view:clipboard	cb	cmd+shift+v
+```
 
 ## Updates
 
