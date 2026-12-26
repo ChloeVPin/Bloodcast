@@ -10,6 +10,7 @@ set -eu
 cd "$(dirname "$0")/.."
 # The packages named in package.lock, checked against its hashes. Quick when they are there already.
 blood pkg fetch
+export MACOSX_DEPLOYMENT_TARGET=15.0
 blood build
 APP=dist/Bloodcast.app
 VERSION=$(sed -n 's/^ *version: "\(.*\)"$/\1/p' package.blood)
@@ -37,7 +38,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>CFBundleName</key><string>Bloodcast</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>$VERSION</string>
-    <key>LSMinimumSystemVersion</key><string>26.0</string>
+    <key>LSMinimumSystemVersion</key><string>$MACOSX_DEPLOYMENT_TARGET</string>
     <key>LSUIElement</key><true/>
     <key>NSAppleEventsUsageDescription</key><string>Bloodcast uses this for the system actions you choose, such as Empty Trash, Dark Mode and Restart.</string>
     <key>NSHighResolutionCapable</key><true/>

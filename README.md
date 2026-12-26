@@ -6,9 +6,11 @@ A small macOS launcher written in [Blood](https://github.com/anomalyco/blood), w
 
 ## Install
 
-Download the zip from [Releases](https://github.com/ChloeVPin/Bloodcast/releases/latest), open it and move Bloodcast to Applications. It needs macOS 26 or later on Apple silicon.
+Download the zip from [Releases](https://github.com/ChloeVPin/Bloodcast/releases/latest), open it and move Bloodcast to Applications. The 0.1.1 release needs macOS 26 or later on Apple silicon.
 
 The app is not signed with an Apple certificate, so macOS blocks it the first time. Try to open it once, then choose Open Anyway in System Settings, Privacy & Security.
+
+Build from source for macOS 15 or later on Apple silicon. Builds made with the macOS 26 SDK or newer use Liquid Glass on macOS 26 and later. On older systems, Bloodcast draws its own controls.
 
 To build it yourself, you need Apple's command line tools and Blood 0.0.23.
 

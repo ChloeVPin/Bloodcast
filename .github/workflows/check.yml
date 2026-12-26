@@ -28,3 +28,8 @@ jobs:
       - run: blood lint
       - run: blood test
       - run: ./scripts/make-app.sh
+      - name: Check the minimum macOS version of the app and executable
+        run: |
+          app=dist/Bloodcast.app/Contents
+          plutil -extract LSMinimumSystemVersion raw "$app/Info.plist" | grep -Fx 15.0
+          xcrun vtool -show-build "$app/MacOS/bloodcast" | grep -E '^[[:space:]]*minos 15\.0$'

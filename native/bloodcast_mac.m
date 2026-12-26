@@ -21,17 +21,21 @@
 
 #define MAX_CONTROLS 4
 
+#if __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000
 API_AVAILABLE(macos(26.0))
 @interface BloodcastGlass : NSGlassEffectView
 @end
 @implementation BloodcastGlass
 - (NSView *)hitTest:(NSPoint)point { (void)point; return nil; }
 @end
+#endif
 
 static __weak NSView *g_root;
 static NSView *g_scrim;
 static CAGradientLayer *g_fade;
+#if __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000
 static BloodcastGlass *g_controls[MAX_CONTROLS] API_AVAILABLE(macos(26.0));
+#endif
 
 static NSView *metal_view_in(NSView *root) {
     for (NSView *v in root.subviews) {
@@ -92,6 +96,7 @@ static void sync_fade(NSView *metal, float fade_h) {
 // size is hidden. Returns 1, or 0 when native glass is unavailable.
 uint64_t bloodcast_glass_sync(float scrim_alpha, float fade_h, const float *rects, size_t count) {
     if (![NSThread isMainThread]) return 0;
+#if __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000
     if (@available(macOS 26.0, *)) {
         NSView *root = g_root;
         NSView *metal = root ? metal_view_in(root) : nil;
@@ -135,6 +140,7 @@ uint64_t bloodcast_glass_sync(float scrim_alpha, float fade_h, const float *rect
         [CATransaction commit];
         return 1;
     }
+#endif
     return 0;
 }
 
