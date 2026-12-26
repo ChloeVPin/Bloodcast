@@ -139,13 +139,11 @@ int64_t bloodcast_clipboard_stamp(void) {
 }
 
 // Locks the screen at once. macOS has no public call for this, so it is looked up at run time.
-// Returns 0 when it is missing.
+// It answers 0 when the screen locked. Returns 1 then, or 0 when it failed or is missing.
 uint64_t bloodcast_lock_screen(void) {
     void *lib = dlopen("/System/Library/PrivateFrameworks/login.framework/Versions/Current/login", RTLD_LAZY);
     int (*lock)(void) = lib ? (int (*)(void))dlsym(lib, "SACLockScreenImmediate") : NULL;
-    if (!lock) return 0;
-    lock();
-    return 1;
+    return lock && lock() == 0 ? 1 : 0;
 }
 
 // The app that was in front when the palette opened; pasting goes there and nowhere else.
