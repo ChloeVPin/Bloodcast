@@ -5,6 +5,8 @@ const SCRIM_ALPHA: f32 = 0.80
 const FADE_H: f32 = 64.0
 
 extern service Native {
+    fn turn() = "bloodcast_turn"
+    fn rest(rest: u64) = "bloodcast_rest"
     fn glass_sync(scrim_alpha: f32, fade_h: f32, rects: [f32]) -> u64 = "bloodcast_glass_sync"
     fn set_menus(app: [u8], help: [u8], icon: [u8]) -> u64 = "bloodcast_set_menus"
     fn menu_icon(show: u64) -> u64 = "bloodcast_menu_icon"

@@ -111,6 +111,7 @@ fn PaletteWindow.hide(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
         let _ = p.sh.hide_to_app(target.to_i32())
     }
     if !s.pane.open && !s.pane.show { p.be_regular(false) }
+    Native.rest(1u64)
     p.visible = false
     p.had_focus = false
     p.left = false
@@ -137,6 +138,7 @@ fn PaletteWindow.show(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
         s.notice = ""
     }
     p.place()
+    Native.rest(0u64)
     s.native_glass = sync_glass(p.w)
     let _ = s.art.prepare(mut p.sh, wanted_art(s), Native.scale(0u64), ART_TO_OPEN)
     p.w.invalidate()
@@ -255,6 +257,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
     if Native.opened_at_login() == 0u64 { p.show(mut state) }
     sync_menus(state)
     while p.sh.is_open() {
+        Native.turn()
         if state.sandbox { selfcheck_tick(mut check, p, panes, mut state) }
         if state.need_reload {
             state.need_reload = false

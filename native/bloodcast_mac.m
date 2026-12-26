@@ -12,6 +12,7 @@
 #include <crt_externs.h>
 #include <dlfcn.h>
 #include <fcntl.h>
+#include <malloc/malloc.h>
 #include <signal.h>
 #include <spawn.h>
 #include <stddef.h>
@@ -142,6 +143,37 @@ uint64_t bloodcast_glass_sync(float scrim_alpha, float fade_h, const float *rect
     }
 #endif
     return 0;
+}
+
+// Blood's loop has no autorelease pool of its own, so what AppKit hands out would stay until Bloodcast quits.
+// Called once at the start of every turn, this lets go of the turn before. These two calls are what
+// @autoreleasepool compiles to.
+extern void *objc_autoreleasePoolPush(void);
+extern void objc_autoreleasePoolPop(void *pool);
+
+void bloodcast_turn(void) {
+    static void *pool;
+    if (pool) objc_autoreleasePoolPop(pool);
+    pool = objc_autoreleasePoolPush();
+}
+
+// Gives back the memory of the hidden palette's frames, up to five pictures of the whole window, or with
+// `rest` 0 makes room for them again before the next one is drawn. A Metal layer lets go of its frames when
+// its size changes, and ignores an empty size.
+void bloodcast_rest(uint64_t rest) {
+    @autoreleasepool {
+        [CATransaction begin];
+        [CATransaction setDisableActions:YES];
+        for (NSView *v in palette_window().contentView.subviews) {
+            if (![v.layer isKindOfClass:CAMetalLayer.class]) continue;
+            CAMetalLayer *layer = (CAMetalLayer *)v.layer;
+            CGFloat scale = layer.contentsScale;
+            CGSize full = CGSizeMake(round(v.bounds.size.width * scale), round(v.bounds.size.height * scale));
+            layer.drawableSize = rest || full.width < 1.0 || full.height < 1.0 ? CGSizeMake(1.0, 1.0) : full;
+        }
+        [CATransaction commit];
+    }
+    if (rest) malloc_zone_pressure_relief(NULL, 0);
 }
 
 // The settings window has one size, sits in the middle of the display the pointer is on, and can be
