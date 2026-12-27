@@ -204,6 +204,18 @@ fn poll_files(mut s: State, visible: bool) needs { Native } {
     }
 }
 
+/// The facts that `Native.file_facts` tells: lines of a name, a tab and a value.
+fn read_facts(told: str) -> Vec<(str, str)> {
+    // Spotlight can still name a file that is not there any more.
+    if told.starts_with("gone\t") { return [("Where", "Moved or deleted")] }
+    let out: Vec<(str, str)> = []
+    for line in told.lines() {
+        let p = line.split("\t")
+        if p.len() == 2u64 { out.push((p[0].clone(), p[1].clone())) }
+    }
+    out
+}
+
 /// Keep what is shown beside the list, and Quick Look, on the selected file.
 fn follow_file(mut s: State) needs { Native } {
     let path = selected_file(s)
@@ -211,11 +223,7 @@ fn follow_file(mut s: State) needs { Native } {
     if about != s.look.facts_of {
         s.look.facts.clear()
         if about.len() > 0u64 {
-            let told = text_from(8192u64) { mut out => Native.file_facts(about, mut out) }
-            for line in told.lines() {
-                let p = line.split("\t")
-                if p.len() == 2u64 { s.look.facts.push((p[0].clone(), p[1].clone())) }
-            }
+            s.look.facts = read_facts(text_from(8192u64) { mut out => Native.file_facts(about, mut out) })
         }
         s.look.facts_of = about
         s.dirty = true

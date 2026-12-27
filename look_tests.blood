@@ -207,3 +207,10 @@ test "no screenshot found is not said for sure while some are unread" {
     s.look.unread = 0
     assert empty_title(s) == "No results" && empty_subtitle(s).starts_with("Nothing here matches")
 }
+
+test "a file that is gone says so in words" {
+    let gone = read_facts("gone\t1")
+    assert gone.len() == 1u64 && gone[0].0 == "Where" && gone[0].1 == "Moved or deleted"
+    let known = read_facts("Where\t~/Desktop\ndamaged\nKind\tFolder")
+    assert known.len() == 2u64 && known[1].1 == "Folder"
+}
