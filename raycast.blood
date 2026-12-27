@@ -126,7 +126,8 @@ priv fn text_field(item: std.json.Cursor, key: str) -> Option<str> {
     let .Some(text) = got else { return .None }
     // Half a character reads as this sign. It may only stand for itself.
     if text.contains(LOST) {
-        let raw: str = try { if item.opt_str_raw(key)? is .Some(r) { std.text.from_utf8_slice(r) ?? "" } else { "" } } catch { std.json.Bad { .. } => "" }
+        let written: Option<str> = try { if item.opt_str_raw(key)? is .Some(r) { (try std.text.from_utf8_slice(r)).ok() } else { .None } } catch { std.json.Bad { .. } => .None }
+        let .Some(raw) = written else { return .None }
         if !raw.contains(LOST) && !std.text.ascii_lower_str(raw).contains("\\ufffd") { return .None }
     }
     .Some(text)
@@ -468,14 +469,14 @@ priv fn apart(a: str, b: str) -> (str, str) {
     ("…${head_of(x[from..], 55u64)}", "…${head_of(y[from..], 55u64)}")
 }
 
-priv fn clash(mut row: ImportRow, mut names: Names, mine: str, body: str, place: str, key: str) {
+priv fn clash(mut row: ImportRow, mut names: Names, mine: str, body: str, place: str) {
     row.fate = .Clash
     row.choice = .Leave
     row.mine = mine.clone()
     row.mine_body = body.clone()
     // Only one entry of the file can take the place of the user's.
-    if !names.claimed.contains(key) { row.place = place.clone() }
-    names.claimed.insert(key.clone(), true)
+    if !names.claimed.contains(row.key) { row.place = place.clone() }
+    names.claimed.insert(row.key.clone(), true)
 }
 
 priv fn keep_same(mut row: ImportRow, mine: str) {
@@ -509,14 +510,14 @@ priv fn plan_snippet(item: Exported, own: Own, mut names: Names) -> ImportRow {
                 if row.word.len() > 0u64 { row.choice = .Add }
                 return row
             }
-            clash(mut row, mut names, mine, t, own.snippets[i].file, row.key.clone())
+            clash(mut row, mut names, mine, t, own.snippets[i].file)
             let (a, b) = apart(t, item.body)
             row.mine_shown = a.clone()
             row.shown = b.clone()
             if a.len() == 0u64 && b.len() == 0u64 { also(mut row.note, "Only spaces or line breaks differ") }
         } else {
             // A file that can't be read is never written over.
-            clash(mut row, mut names, mine, "", "", row.key.clone())
+            clash(mut row, mut names, mine, "", "")
             row.mine_shown = "Can’t be read"
             row.shown = preview_of(item.body)
         }
@@ -554,7 +555,7 @@ priv fn plan_link(item: Exported, commands: Vec<OwnCommand>, mut names: Names) -
             keep_same(mut row, commands[i].entry.name)
             return row
         }
-        clash(mut row, mut names, commands[i].entry.name, body, "${commands[i].line}", row.key.clone())
+        clash(mut row, mut names, commands[i].entry.name, body, "${commands[i].line}")
         row.mine_shown = command_shown(body)
         row.shown = command_shown(row.body)
         return row

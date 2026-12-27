@@ -75,6 +75,20 @@ priv fn command_in(line: str) -> str {
     if found.len() == 1u64 { found[0].name.clone() } else { "" }
 }
 
+/// The lines with `line` in front of number `at`.
+priv fn with_line(lines: Vec<str>, at: u64, line: str) -> Vec<str> {
+    let out: Vec<str> = [l.clone() for l in lines[0u64..at]]
+    out.push(line.clone())
+    for l in lines[at..] { out.push(l.clone()) }
+    out
+}
+
+priv fn without_line(lines: Vec<str>, at: u64) -> Vec<str> {
+    let out: Vec<str> = []
+    for i in 0..lines.len() { if i != at { out.push(lines[i].clone()) } }
+    out
+}
+
 /// Where the last line is that `fits`.
 priv fn last_line(lines: Vec<str>, fits: |str| -> bool) -> Option<u64> {
     let at: Option<u64> = .None
@@ -102,7 +116,7 @@ priv fn put_below(mut lines: Vec<str>, at: u64, line: str) {
         let there = lines.find_index(|l| same_alias(command_in(l), other))
         if there is .None {
             let end = if lines[at].ends_with("\r") { "\r" } else { "" }
-            let _ = try lines.insert(at + 1u64, "$other\t${entry.kind}\t${entry.value}$end")
+            lines = with_line(lines, at + 1u64, "$other\t${entry.kind}\t${entry.value}$end")
             return
         }
         if there is .Some(i) {
@@ -135,14 +149,16 @@ pub fn commands_without(f: ChangedFile, now: str) -> TakenOut {
                 out.kept += 1u64
                 put_below(mut lines, at, old)
             } else {
-                if lines.len() > 0u64 && lines[lines.len() - 1u64].len() == 0u64 { let _ = try lines.insert(lines.len() - 1u64, old) } else { lines.push(old) }
+                // Above the empty rest behind the last line break.
+                let end = if lines.len() > 0u64 && lines[lines.len() - 1u64].len() == 0u64 { lines.len() - 1u64 } else { lines.len() }
+                lines = with_line(lines, end, old)
             }
             continue
         }
         if name.len() == 0u64 { continue }
         // The last one like it: an older line of the user's comes first.
         if last_line(lines, |l| bare(l) == brought) is .Some(at) {
-            let _ = try lines.remove(at)
+            lines = without_line(lines, at)
             out.gone.push(name)
         } else if last_line(lines, |l| same_alias(command_in(l), name)) is .Some(_) {
             out.kept += 1u64
@@ -293,7 +309,7 @@ pub fn open_export(mut p: Importing) -> str needs { std.sys.Fs, std.sys.Env, Nat
             p.kind = kind
             p.unused = unused.clone()
             p.items = items.clone()
-            if kind is .Snippets { for i in 0..p.items.len() { p.items[i].key = disk_key(file_name_of(p.items[i].name)) } }
+            if kind is .Snippets { for item in mut p.items { item.key = disk_key(file_name_of(item.name)) } }
             p.rows = plan_now(mut p, own)
             p.file = open_name(path)
             ""
@@ -369,7 +385,8 @@ fn make_file(path: str, text: str) -> bool needs { std.sys.Fs } {
             let wrote = try std.sys.Fs.write_all(fd, text)
             let closed = try std.sys.Fs.close(move fd)
             let ok = wrote is .Ok && closed is .Ok
-            if !ok { let _ = try std.sys.Fs.remove(path) }
+            // Whether it goes or not, it was not made.
+            if !ok && (try std.sys.Fs.remove(path)) is .Err { return false }
             ok
         }
     }
@@ -427,7 +444,7 @@ pub fn run_import(mut p: Importing) needs { std.sys.Fs, std.sys.Env, Native } {
     let brought: Vec<str> = ["$kind${r.to}" for r in p.rows]
     let bound: Vec<str> = []
     for b in bound_in(own.bindings) { if brought.contains(b.0) { bound.push(b.0.clone()) } }
-    if p.kind is .Snippets { let _ = try std.sys.Fs.make_dir_all(own_path("snippets")) }
+    if p.kind is .Snippets && (try std.sys.Fs.make_dir_all(own_path("snippets"))) is .Err { return tell_import(mut p, "Could not make the snippets folder, so nothing was imported", true) }
     let all: Vec<ImportRecord> = [r.clone() for r in past]
     all.push(ImportRecord { what: what.clone(), files: [f.clone() for f in files], bound })
     // The way back comes first.
