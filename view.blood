@@ -11,15 +11,22 @@ const TITLE_X: f32 = 54.0
 const KEY_ROOM: f32 = 16.0 + 24.0 + 8.0 + MORE_W
 /// The most of a long text that the preview pane lays out.
 const PREVIEW_CHARS: u64 = 4000
+/// The most room for the word at the end of a row, and for one in the footer.
+const WORD_ROOM: f32 = 240.0
 
 fn main_id() -> ui.Id { ui.key("root").child("main") }
 fn search_id() -> ui.Id { main_id().child("header").child("search_row").child("search") }
 fn list_id() -> ui.Id { main_id().child("body").child("results") }
 /// The button at the end of the selected row `i`.
 fn more_id(i: u64) -> ui.Id { list_id().index(i).child("more") }
-fn footer_id() -> ui.Id { ui.key("root").child("chrome").child("footer") }
+/// The same for the selected result, which in a grid is a tile in its line.
+fn selected_more_id(s: State) -> ui.Id {
+    if !s.mode.is_grid() || s.sel >= s.results.len() { return more_id(s.sel) }
+    list_id().index(200000u64 + s.sel - s.results[s.sel].col).index(s.sel).child("foot").child("more")
+}
+fn footer_id() -> ui.Id { ui.key("root").child("chrome").child("foot").child("footer") }
 fn back_id() -> ui.Id { main_id().child("header").child("search_row").child("lead") }
-fn menu_id() -> ui.Id { ui.key("root").child("chrome").child("menu_row").child("menu") }
+fn menu_id() -> ui.Id { ui.key("root").child("chrome").child("menu_row").child("place").child("menu") }
 
 /// Whether what is searched for may be in a screenshot that is not read yet.
 fn still_reading(s: State) -> bool { s.mode is .Screenshots && s.look.unread > 0u64 && s.query.trim().len() > 0u64 }
@@ -28,7 +35,7 @@ fn empty_title(s: State) -> str {
     if still_reading(s) { return "Still reading your screenshots" }
     if s.query.trim().len() > 0u64 { return "No results" }
     match s.mode {
-        .Clipboard => if s.prefs.clipboard { "Nothing copied yet" } else { "Clipboard history is off" }
+        .Clipboard => if !s.prefs.clipboard { "Clipboard history is off" } else if s.paused { "Clipboard history is paused" } else { "Nothing copied yet" }
         .Files => "No recent files"
         .Screenshots => "No screenshots yet"
         .Snippets => "No snippets yet"
@@ -37,13 +44,13 @@ fn empty_title(s: State) -> str {
 }
 
 pub fn empty_subtitle(s: State) -> str {
-    if s.only.len() > 0u64 { return "Only ${filter_name(s)} are shown. Press ⌘P to change that" }
+    if s.only.len() > 0u64 { return "Showing ${filter_name(s)} only. Press ⌘P to change that" }
     let q = s.query.trim()
     if still_reading(s) && s.look.slow { return "macOS is getting ready to read them. The first time takes about a minute" }
     if still_reading(s) { return "No match for “${head_of(q, 30u64)}” so far, ${s.look.unread} left. New ones appear here" }
     if q.len() > 0u64 { return "Nothing here matches “${head_of(q, 30u64)}”" }
     match s.mode {
-        .Clipboard => if s.prefs.clipboard { "What you copy appears here. It is never saved to disk." } else { "Turn it on in Settings, ⌘," }
+        .Clipboard => if !s.prefs.clipboard { "Press ⌘, to turn it on in Settings" } else if s.paused { "Resume it from the icon in the menu bar" } else { "What you copy appears here. It is never saved to disk" }
         .Files => "Type a name to look for older ones"
         .Screenshots => "Press ⇧⌘4 to take one"
         .Snippets => "Add .md or .txt files to ~/.bloodcast/snippets"
@@ -85,13 +92,47 @@ fn fit(mut v: ui.View<Msg>, text: str, font: ui.Font, room: f32) -> str {
     head_of(text, lo)
 }
 
-/// The same for the name of a file, cut in its middle: names of screenshots and versions differ at the end.
-fn fit_name(mut v: ui.View<Msg>, name: str, font: ui.Font, room: f32) -> str {
-    if v.measure_text(name, font) <= room { return name.clone() }
-    let keep = if name.len() > 9u64 { name.floor_char_boundary(name.len() - 9u64) } else { name.len() }
-    let end = name[keep..].clone()
-    let start = fit(mut v, name[0u64..keep].clone(), font, room - v.measure_text(end, font))
+/// `text` cut before its last `keep` bytes, which stay whole.
+fn fit_around(mut v: ui.View<Msg>, text: str, keep: u64, font: ui.Font, room: f32) -> str {
+    if v.measure_text(text, font) <= room { return text.clone() }
+    let at = if text.len() > keep { text.floor_char_boundary(text.len() - keep) } else { text.len() }
+    let end = text[at..].clone()
+    let start = fit(mut v, text[0u64..at].clone(), font, room - v.measure_text(end, font))
     "$start$end"
+}
+
+/// The name of a file, cut in its middle: names of screenshots and versions differ at the end.
+fn fit_name(mut v: ui.View<Msg>, name: str, font: ui.Font, room: f32) -> str { fit_around(mut v, name, 9u64, font, room) }
+
+/// The same for a path, whose last folder says the most.
+fn fit_path(mut v: ui.View<Msg>, path: str, font: ui.Font, room: f32) -> str {
+    let last = "/${file_name(path)}"
+    if v.measure_text(last, font) > room * 0.7 { fit_name(mut v, path, font, room) } else { fit_around(mut v, path, last.len(), font, room) }
+}
+
+fn fit_title(mut v: ui.View<Msg>, item: ResultItem, font: ui.Font, room: f32) -> str {
+    if item.kind is .File { fit_name(mut v, item.title, font, room) } else { fit(mut v, item.title, font, room) }
+}
+
+/// What stands before the key on the selected row, or at the end of another one. A folder or an app can have a
+/// long name, and the title needs its room.
+fn row_word(mut v: ui.View<Msg>, s: State, item: ResultItem, on: bool, font: ui.Font) -> str {
+    fit(mut v, if on { primary_label(s, item) } else { row_note(item) }, font, WORD_ROOM)
+}
+
+/// Words in a box of whole points, or what stands beside them would blur on a 1x display.
+fn words(mut v: ui.View<Msg>, key: str, text: str, font: ui.Font, st: ui.StyleId) {
+    v.row(key, ui.Box { w: .Fixed { pt: std.f32.ceil(v.measure_text(text, font)) }, h: .Hug }) { mut v => v.text("text", text, st) }
+}
+
+/// Whether the first letter of `text` belongs to a script that is written from right to left.
+pub fn is_rtl(text: str) -> bool {
+    for c in text.chars() {
+        if (c >= 0x590u32 && c <= 0x8FFu32) || (c >= 0xFB1Du32 && c <= 0xFDFFu32) || (c >= 0xFE70u32 && c <= 0xFEFEu32) { return true }
+        // Any other letter. Signs and spaces say nothing.
+        if (c >= 65u32 && c <= 90u32) || (c >= 97u32 && c <= 122u32) || (c >= 0xC0u32 && !(c >= 0x2000u32 && c <= 0x2BFFu32)) { return false }
+    }
+    false
 }
 
 /// The command that a row runs, when it is one of the user's own: a name does not tell what will run.
@@ -108,8 +149,13 @@ pub fn view_hint(s: State) -> str {
 }
 
 /// What VoiceOver says when the selection moves: the keyboard stays in the search field, which knows nothing of the
-/// list. Empty while there is nothing to tell.
+/// list. A message in the footer goes first. Empty while there is nothing to tell.
 pub fn spoken(s: State) -> str {
+    let now = spoken_selection(s)
+    if s.menu.open || s.status.len() == 0u64 { now } else if now.len() == 0u64 { s.status.clone() } else { "${s.status}. $now" }
+}
+
+priv fn spoken_selection(s: State) -> str {
     if s.menu.open {
         return if s.menu.sel < s.menu.items.len() { "${s.menu.items[s.menu.sel].label}, ${s.menu.sel + 1u64} of ${s.menu.items.len()}, ${s.menu.title}" } else { s.menu.title.clone() }
     }
@@ -184,6 +230,13 @@ priv fn shows_note(item: ResultItem) -> bool {
     item.note.len() > 0u64 && !(item.kind is .Snippet && item.section == "Snippets") && !(item.kind is .Setting && item.section == "System Settings")
 }
 
+/// The ground under controls, which swallows the clicks that miss them. For VoiceOver it is no button.
+fn miss(mut v: ui.View<Msg>) {
+    v.rect("miss", ui.Box { w: .Fill, h: .Fill })
+    v.on_click(.Miss)
+    v.decorative()
+}
+
 /// How far number `n` of something counted has come in, while `at` is on its way there.
 fn arrived(at: f32, n: u64) -> f32 {
     let p = 1.0 - (n.to_f32() - at)
@@ -214,7 +267,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     let ink_soft = white(0.36)
     let ink_quiet = white(0.16)
     let ink_hint = white(0.09)
-    let red = ui.Color.srgb(255u8, 105u8, 97u8, 1.0)
+    let red = ui.Color.from_rgb(INK_DANGER, 1.0)
     let sel_fill = wash(0.034)
     let clear = ui.Color.clear()
     let menu = s.menu.open
@@ -236,7 +289,6 @@ fn draw(s: State, mut v: ui.View<Msg>) {
         font: ui.Font.sized(20.0, ui.FACE_REGULAR)
     })
     let field_spec = ui.FieldSpec { w: .Fill, h: .Fixed { pt: 26.0 }, font: .Some(ui.Font.sized(20.0, ui.FACE_REGULAR)), style: field_st }
-    let lead_st = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(if !is_inside(s) { clear } else { white(0.012) }), radius: 7.0, corners: .Squircle })
     let quiet_font = ui.Font.sized(12.0, ui.FACE_REGULAR)
     let word_font = ui.Font.sized(12.0, ui.FACE_MEDIUM)
     let quiet_st = v.style(ui.Style { font: quiet_font, color: .Some(ink_quiet) })
@@ -249,7 +301,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     let row = ui.Style { radius: 10.0, corners: .Squircle, clip_children: true }
     // It does not cut its children to its corners, or a click in one would miss the button and open the row.
     let row_sel_st = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(clear), pad: ui.Insets { left: 8.0 }, clip_children: false, ..row })
-    let more_lit = menu || v.is_hovered(more_id(s.sel))
+    let more_lit = menu || v.is_hovered(selected_more_id(s))
     let more_face_st = v.style(ui.Style { bg: .Some(if more_lit { wash(0.110) } else { wash(0.045) }), radius: 6.5, corners: .Squircle })
     // The selection follows the pointer, so no other row needs a light of its own under it.
     let row_st = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(clear), pad: ui.Insets { left: 8.0, right: 11.0 }, opacity: faded, ..row })
@@ -262,6 +314,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     let empty_sub_st = v.style(ui.Style { font: ui.Font.aligned(13.0, ui.FACE_REGULAR, ui.TextAlign.Center), color: .Some(ink_quiet) })
     let sheet_st = v.style(ui.Style { bg: .Some(wash(0.018)), radius: FLOAT_RADIUS, corners: .Squircle })
     let body_st = v.style(ui.Style { font: ui.Font.sized(13.0, ui.FACE_REGULAR), color: .Some(ink_title) })
+    let body_rtl_st = v.style(ui.Style { font: ui.Font.aligned(13.0, ui.FACE_REGULAR, ui.TextAlign.Right), color: .Some(ink_title) })
     let fact_st = v.style(ui.Style { font: quiet_font, color: .Some(ink_soft) })
     let dot_st = v.style(ui.Style { bg: .Some(white(0.45)), radius: 1.5 })
     let plain = ui.StyleId.none()
@@ -292,9 +345,11 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     let over_st = v.style(ui.Style { overlay: true, blocks_input: false })
     let hint_st = v.style(ui.Style { font: quiet_font, color: .Some(ink_soft) })
     let view_on_st = v.style(ui.Style { bg: .Some(wash(0.060)), radius: 7.0, corners: .Squircle })
-    let view_off_st = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(wash(0.024)), radius: 7.0, corners: .Squircle })
     // The words of a button that shows an icon: for VoiceOver, not for the eye.
-    let unseen_st = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(clear), pressed_bg: .Some(clear), color: .Some(clear), pad: ui.Insets.zero() })
+    let unseen = ui.Style { bg: .Some(clear), hover_bg: .Some(clear), pressed_bg: .Some(clear), color: .Some(clear), pad: ui.Insets.zero() }
+    let unseen_st = v.style(unseen)
+    // The button has the pointer, not what it lies on, so the light under the pointer is its own.
+    let press_st = v.style(ui.Style { hover_bg: .Some(wash(0.024)), pressed_bg: .Some(wash(0.060)), radius: 7.0, corners: .Squircle, ..unseen })
     let filter_st = v.style(ui.Style { bg: .Some(wash(0.024)), hover_bg: .Some(wash(0.060)), radius: 7.0, corners: .Squircle, pad: ui.Insets.xy(9.0, 0.0) })
     let tile_st = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(clear), radius: 12.0, corners: .Squircle, opacity: faded })
     let tile_sel_st = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(clear), radius: 12.0, corners: .Squircle })
@@ -309,6 +364,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     let menu_sel_st = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(clear), radius: 10.0, corners: .Squircle, pad: ui.Insets { left: 10.0, right: 4.0 } })
     let menu_text_st = v.style(ui.Style { font: title_font, color: .Some(ink) })
     let menu_red_st = v.style(ui.Style { font: title_font, color: .Some(red) })
+    let menu_red_lit_st = v.style(ui.Style { font: title_font, color: .Some(ui.Color.from_rgb(INK_DANGER_LIT, 1.0)) })
     let menu_line_st = v.style(ui.Style { bg: .Some(white(0.020)) })
 
     v.stack("root", ui.Box { w: .Fill, h: .Fill, style: root_st }) { mut v =>
@@ -332,9 +388,9 @@ fn draw(s: State, mut v: ui.View<Msg>) {
         v.col("main", ui.Box { w: .Fill, h: .Fill }) { mut v =>
             v.col("header", ui.Box { w: .Fill, h: .Hug, pad: ui.Insets { left: 20.0, right: 20.0, top: 4.0, bottom: 4.0 } }) { mut v =>
                 v.row("search_row", ui.Box { w: .Fill, h: .Fixed { pt: HEADER_H - 8.0 }, align: .Center, gap: 10.0 }) { mut v =>
-                    v.stack("lead", ui.Box { w: .Fixed { pt: 24.0 }, h: .Fixed { pt: 24.0 }, style: lead_st }) { mut v =>
+                    v.stack("lead", ui.Box { w: .Fixed { pt: 24.0 }, h: .Fixed { pt: 24.0 } }) { mut v =>
                         v.row("face", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v => icon(mut v, s, "ic", lead_art(is_inside(s)), plain) }
-                        if is_inside(s) { v.button_box("press", "Back", .Fill, .Fill, unseen_st, .Back) }
+                        if is_inside(s) { v.button_box("press", "Back", .Fill, .Fill, press_st, .Back) }
                     }
                     v.field("search", field_hint(s), s.query, field_spec, |move t| .SetQuery(move t))
                     v.on_key(ui.KeyIn.Down, ui.Mods {}, .Move(1))
@@ -356,8 +412,8 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                     if filters(s.mode).len() > 0u64 {
                         v.row("filter", ui.Box { w: .Hug, h: .Fixed { pt: 24.0 }, align: .Center, gap: 6.0, style: filter_st }) { mut v =>
                             v.on_click(.OpenFilter)
-                            let name = filter_name(s)
-                            v.row("words", ui.Box { w: .Fixed { pt: std.f32.ceil(v.measure_text(name, word_font)) }, h: .Hug }) { mut v => v.text("label", name, word_st) }
+                            v.describe(0u8, "Filter: ${filter_name(s)}")
+                            words(mut v, "words", filter_name(s), word_font, word_st)
                             icon(mut v, s, "ic", filter_art(), plain)
                         }
                     }
@@ -365,9 +421,10 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                     v.row("views", ui.Box { w: .Fixed { pt: VIEWS_W }, h: .Fixed { pt: 26.0 }, align: .Center }) { mut v =>
                         for i in 0..MODES.len() {
                             let m = MODES[i]
-                            v.stack_ix(i, ui.Box { w: .Fixed { pt: VIEW_W }, h: .Fixed { pt: 26.0 }, style: if m == s.mode { view_on_st } else { view_off_st } }) { mut v =>
+                            v.stack_ix(i, ui.Box { w: .Fixed { pt: VIEW_W }, h: .Fixed { pt: 26.0 }, style: if m == s.mode { view_on_st } else { plain } }) { mut v =>
                                 v.row("face", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v => icon(mut v, s, "ic", view_art(m, m == s.mode), plain) }
-                                v.button_box("press", m.title(), .Fill, .Fill, unseen_st, .SetMode(m))
+                                v.button_box("press", m.title(), .Fill, .Fill, if m == s.mode { unseen_st } else { press_st }, .SetMode(m))
+                                if m == s.mode { v.describe(ui.SELECTED, "") }
                             }
                         }
                     }
@@ -393,7 +450,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                         // Only rows near the viewport are declared; spacers stand in for the rest.
                         let span = drawn_rows(s)
                         // One highlight under the rows, with the keys on it. It takes no room and no clicks.
-                        let sel_word = if split || menu { "" } else if s.results.get_view(s.sel) is .Some(it) { primary_label(s, it) } else { "" }
+                        let sel_word = if split || menu { "" } else if s.results.get_view(s.sel) is .Some(it) { row_word(mut v, s, it, true, word_font) } else { "" }
                         let sel_h = cell_height(s, s.sel) - ROW_GAP
                         let sel_y = v.spring("glide_${s.shows}_${s.rows}", item_top(s, s.sel) + section_height(s, s.sel), ui.motion.LEAD)
                         v.col("glide", ui.Box { w: .Fill, h: .Fixed { pt: 0.0 } }) { mut v =>
@@ -450,6 +507,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                             if head > 0.0 {
                                 v.row_ix(100000u64 + i, ui.Box { w: .Fill, h: .Fixed { pt: head }, align: .End, pad: ui.Insets.xy(8.0, 6.0) }) { mut v =>
                                     v.text("label", fit(mut v, item.section, section_font, list_w - 60.0), section_st)
+                                    v.describe_heading()
                                 }
                             }
                             if grid {
@@ -460,6 +518,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                         let tile = s.results[k]
                                         v.col_ix(k, ui.Box { w: .Fixed { pt: TILE_W }, h: .Fill, style: if k == s.sel { tile_sel_st } else { tile_st } }) { mut v =>
                                             v.on_click(.Activate(k))
+                                            if k == s.sel { v.describe(ui.SELECTED, "") }
                                             v.row("pic", ui.Box { w: .Fill, h: .Fixed { pt: TILE_PAD + TILE_PIC_H }, align: .End, justify: .Center }) { mut v => icon(mut v, s, "ic", if s.art.lacks(tile_art(tile)) { large_art(tile) } else { tile_art(tile) }, plain) }
                                             v.row("foot", ui.Box { w: .Fill, h: .Fixed { pt: TILE_FOOT_H }, align: .Center, pad: ui.Insets { left: 10.0 } }) { mut v =>
                                                 v.text("title", fit_name(mut v, tile.title, title_font, TILE_W - 20.0 - KEY_ROOM), if k == s.sel { title_sel_st } else { title_st })
@@ -474,6 +533,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                             }
                             v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: tall - ROW_GAP }, align: .Center, gap: 8.0, style: if on { row_sel_st } else { row_st } }) { mut v =>
                                 v.on_click(.Activate(i))
+                                if on { v.describe(ui.SELECTED, "") }
                                 let color: Option<u32> = if item.kind is .Clipboard { hex_color(item.title) } else { .None }
                                 v.stack("icon", ui.Box { w: .Fixed { pt: ROW_ICON }, h: .Fill }) { mut v =>
                                     v.col("face", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
@@ -491,10 +551,10 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                 }
                                 if split {
                                     // Every title leaves room for the key, or it would jump when the key arrives.
-                                    v.text("title", if item.kind is .File { fit_name(mut v, item.title, title_font, room - KEY_ROOM) } else { fit(mut v, item.title, title_font, room - KEY_ROOM) }, if on { title_sel_st } else { title_st })
+                                    v.text("title", fit_title(mut v, item, title_font, room - KEY_ROOM), if on { title_sel_st } else { title_st })
                                     v.space()
                                 } else {
-                                    let word = if on { primary_label(s, item) } else { row_note(item) }
+                                    let word = row_word(mut v, s, item, on, word_font)
                                     let left = room - KEY_ROOM - v.measure_text(word, word_font) - 16.0
                                     let command = if on { shown_command(item) } else { "" }
                                     if item.kind is .Calculator {
@@ -503,7 +563,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                             v.text("title", fit(mut v, item.title, answer_font, left), answer_st)
                                         }
                                     } else {
-                                        let title = fit(mut v, item.title, title_font, if command.len() > 0u64 { left / 2.0 } else { left })
+                                        let title = fit_title(mut v, item, title_font, if command.len() > 0u64 { left / 2.0 } else { left })
                                         v.text("title", title, if on { title_sel_st } else { title_st })
                                         if command.len() > 0u64 { v.text("command", fit(mut v, command, quiet_font, left - v.measure_text(title, title_font) - 12.0), command_st) }
                                     }
@@ -529,8 +589,8 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                     if split && s.results.get_view(s.sel) is .Some(item) {
                         v.col("side", ui.Box { w: .Fill, h: .Fixed { pt: LIST_H - FOOTER_H }, pad: ui.Insets { right: EDGE } }) { mut v =>
                             v.col_ix(item.source, ui.Box { w: .Fill, h: .Fill, style: sheet_st }) { mut v =>
-                                let clip: Option<Clip> = if item.kind is .Clipboard { s.clipboard.get_cloned(item.source) } else { .None }
-                                let picture = if clip is .Some(c) { c.image.id != 0u64 } else { false }
+                                let clip = item.kind is .Clipboard
+                                let picture = clip && s.clipboard[item.source].image.id != 0u64
                                 if item.kind is .File || picture {
                                     v.col("look", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, pad: ui.Insets { left: 18.0, right: 18.0, top: 14.0, bottom: 14.0 } }) { mut v =>
                                         // The file's icon stands in for a picture that is being made, or that there is none of.
@@ -538,13 +598,14 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                         if drawn == ui.ImageId.none() && item.kind is .File { icon(mut v, s, "large", large_art(item), plain) } else { icon(mut v, s, "picture", look_art(s, item), plain) }
                                     }
                                 } else {
-                                    let text = if clip is .Some(c) { c.text.clone() } else { s.snippets[item.source].body.clone() }
+                                    // A copy can be long, and this is done for every frame.
+                                    let text = if clip { head_of(s.clipboard[item.source].text, PREVIEW_CHARS) } else { head_of(s.snippets[item.source].body, PREVIEW_CHARS) }
                                     v.scroll("text", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets.xy(18.0, 16.0) }) { mut v =>
                                         if hex_color(text) is .Some(rgb) {
-                                            v.rect("swatch", ui.Box { w: .Fill, h: .Fixed { pt: 56.0 }, style: v.style(ui.Style { bg: .Some(ui.Color.from_rgb(rgb, 1.0)), radius: 10.0, corners: .Squircle }) })
+                                            v.rect("swatch", ui.Box { w: .Fill, h: .Fixed { pt: 56.0 }, style: v.style(ui.Style { bg: .Some(ui.Color.from_rgb(rgb, 1.0)), border: .Some(white(0.10)), border_w: 1.0, radius: 10.0, corners: .Squircle }) })
                                             v.spacer("swatch_gap", .Fill, .Fixed { pt: 14.0 })
                                         }
-                                        v.text("words", head_of(text, PREVIEW_CHARS), body_st)
+                                        if is_rtl(text) { v.text_box("words", text, .Fill, .Hug, body_rtl_st) } else { v.text("words", text, body_st) }
                                     }
                                 }
                                 v.col("facts", ui.Box { w: .Fill, h: .Hug, pad: ui.Insets { left: 18.0, right: 18.0, bottom: 10.0 } }) { mut v =>
@@ -554,7 +615,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                         v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: 25.0 }, align: .Center }) { mut v =>
                                             v.text("name", known[i].0, quiet_st)
                                             v.space()
-                                            v.text("value", fit(mut v, known[i].1, quiet_font, 290.0), fact_st)
+                                            v.text("value", if known[i].0 == "Where" { fit_path(mut v, known[i].1, quiet_font, 290.0) } else { fit(mut v, known[i].1, quiet_font, 290.0) }, fact_st)
                                         }
                                     }
                                 }
@@ -565,91 +626,96 @@ fn draw(s: State, mut v: ui.View<Msg>) {
             }
         }
 
+        // While a menu is open, a click anywhere else only closes it.
+        if menu { v.button_box("close", "Close Menu", .Fill, .Fill, unseen_st, .CloseMenu) }
         // A menu stands at its row; the footer's controls stand at the bottom.
         let at = if menu { ui.Insets { left: s.menu.x, top: s.menu.y - 8.0 * (1.0 - menu_in) } } else { ui.Insets.zero() }
         v.col("chrome", ui.Box { w: .Fill, h: .Fill, justify: if menu { .Start } else { .End }, pad: at }) { mut v =>
             if menu {
-                // While a menu is open, a click anywhere else only closes it.
-                v.on_click(.CloseMenu)
                 v.row("menu_row", ui.Box { w: .Fill, h: .Hug }) { mut v =>
-                    v.col("menu", ui.Box { w: .Fixed { pt: MENU_W }, h: .Hug, style: menu_st }) { mut v =>
-                        v.on_click(.Miss)
-                        let lit = v.spring("light_${s.menus}", menu_row_top(s.menu, s.menu.sel) - MENU_PAD, ui.motion.LEAD)
-                        v.col("glide", ui.Box { w: .Fill, h: .Fixed { pt: 0.0 } }) { mut v =>
-                            v.spacer("drop", .Fill, .Fixed { pt: lit })
-                            v.row("light", ui.Box { w: .Fill, h: .Fixed { pt: MENU_ROW_H }, align: .Center, pad: ui.Insets { right: 4.0 }, style: menu_glide_st }) { mut v =>
-                                v.space()
-                                return_key(mut v, s, over_st)
+                    v.stack("place", ui.Box { w: .Fixed { pt: MENU_W }, h: .Fixed { pt: menu_height(s.menu) } }) { mut v =>
+                        miss(mut v)
+                        v.col("menu", ui.Box { w: .Fixed { pt: MENU_W }, h: .Hug, style: menu_st }) { mut v =>
+                            let lit = v.spring("light_${s.menus}", menu_row_top(s.menu, s.menu.sel) - MENU_PAD, ui.motion.LEAD)
+                            v.col("glide", ui.Box { w: .Fill, h: .Fixed { pt: 0.0 } }) { mut v =>
+                                v.spacer("drop", .Fill, .Fixed { pt: lit })
+                                v.row("light", ui.Box { w: .Fill, h: .Fixed { pt: MENU_ROW_H }, align: .Center, pad: ui.Insets { right: 4.0 }, style: menu_glide_st }) { mut v =>
+                                    v.space()
+                                    return_key(mut v, s, over_st)
+                                }
                             }
-                        }
-                        v.row("menu_head", ui.Box { w: .Fill, h: .Fixed { pt: MENU_HEAD_H }, align: .Center, pad: ui.Insets.xy(10.0, 0.0) }) { mut v =>
-                            v.text("menu_title", fit(mut v, s.menu.title, section_font, MENU_W - 72.0), menu_title_st)
-                            v.space()
-                            if !s.menu.asks && s.menu.keys.len() > 0u64 { keycaps(mut v, "keys", s.menu.keys, cap_st, cap_ink) }
-                        }
-                        for i in 0..s.menu.items.len() {
-                            let choice = s.menu.items[i]
-                            let on = i == s.menu.sel
-                            if choice.apart {
-                                v.col("apart_$i", ui.Box { w: .Fill, h: .Fixed { pt: MENU_APART_H }, pad: ui.Insets.xy(10.0, 5.0) }) { mut v => v.rect("line", ui.Box { w: .Fill, h: .Fill, style: menu_line_st }) }
-                            }
-                            v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: MENU_ROW_H }, align: .Center, gap: 8.0, style: if on { menu_sel_st } else { menu_row_st } }) { mut v =>
-                                v.on_click(.Pick(i))
-                                v.text("label", fit(mut v, choice.label, title_font, MENU_W - 80.0), if choice.danger { menu_red_st } else { menu_text_st })
+                            v.row("menu_head", ui.Box { w: .Fill, h: .Fixed { pt: MENU_HEAD_H }, align: .Center, pad: ui.Insets.xy(10.0, 0.0) }) { mut v =>
+                                v.text("menu_title", if selected_file(s).len() > 0u64 { fit_name(mut v, s.menu.title, section_font, MENU_W - 72.0) } else { fit(mut v, s.menu.title, section_font, MENU_W - 72.0) }, menu_title_st)
+                                v.describe_heading()
                                 v.space()
-                                if !on && choice.hint.len() > 0u64 { keycaps(mut v, "hint", choice.hint, cap_st, cap_ink) }
+                                if !s.menu.asks && s.menu.keys.len() > 0u64 { keycaps(mut v, "keys", s.menu.keys, cap_st, cap_ink) }
+                            }
+                            for i in 0..s.menu.items.len() {
+                                let choice = s.menu.items[i]
+                                let on = i == s.menu.sel
+                                if choice.apart {
+                                    v.col("apart_$i", ui.Box { w: .Fill, h: .Fixed { pt: MENU_APART_H }, pad: ui.Insets.xy(10.0, 5.0) }) { mut v => v.rect("line", ui.Box { w: .Fill, h: .Fill, style: menu_line_st }) }
+                                }
+                                v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: MENU_ROW_H }, align: .Center, gap: 8.0, style: if on { menu_sel_st } else { menu_row_st } }) { mut v =>
+                                    v.on_click(.Pick(i))
+                                    if on { v.describe(ui.SELECTED, "") }
+                                    v.text("label", fit(mut v, choice.label, title_font, MENU_W - 80.0), if choice.danger && on { menu_red_lit_st } else if choice.danger { menu_red_st } else { menu_text_st })
+                                    v.space()
+                                    if !on && choice.hint.len() > 0u64 { keycaps(mut v, "hint", choice.hint, cap_st, cap_ink) }
+                                }
                             }
                         }
                     }
                 }
             } else {
-                v.row("footer", ui.Box { w: .Fill, h: .Fixed { pt: FOOTER_H }, align: .Center, pad: ui.Insets.xy(EDGE, 0.0) }) { mut v =>
-                    v.on_click(.Miss)
-                    if s.status.len() > 0u64 {
-                        v.row("say", ui.Box { w: .Hug, h: .Fixed { pt: PILL_H }, align: .Center, style: pill_st }) { mut v =>
-                            v.text("words", fit(mut v, s.status, word_font, 416.0), say_st)
-                        }
-                    } else {
-                        v.row("news", ui.Box { w: .Hug, h: .Fixed { pt: PILL_H }, align: .Center }) { mut v =>
-                            let newer = newer_version(s)
-                            if newer.len() > 0u64 {
-                                v.row("update", ui.Box { w: .Hug, h: .Fixed { pt: PILL_H }, align: .Center, gap: 8.0, style: button_pill_st }) { mut v =>
-                                    v.on_click(.GetUpdate)
-                                    // On whole points, or the arrow after them would blur.
-                                    v.row("words", ui.Box { w: .Fixed { pt: std.f32.ceil(v.measure_text("Update available", word_font)) }, h: .Hug }) { mut v => v.text("label", "Update available", word_st) }
-                                    v.row("number", ui.Box { w: .Fixed { pt: std.f32.ceil(v.measure_text(newer, quiet_font)) }, h: .Hug }) { mut v => v.text("version", newer, quiet_st) }
-                                    icon(mut v, s, "ic", update_art(), over_st)
-                                }
-                                v.spacer("after", .Fixed { pt: 12.0 }, .Fixed { pt: 1.0 })
+                v.stack("foot", ui.Box { w: .Fill, h: .Fixed { pt: FOOTER_H } }) { mut v =>
+                    miss(mut v)
+                    v.row("footer", ui.Box { w: .Fill, h: .Fixed { pt: FOOTER_H }, align: .Center, pad: ui.Insets.xy(EDGE, 0.0) }) { mut v =>
+                        if s.status.len() > 0u64 {
+                            v.row("say", ui.Box { w: .Hug, h: .Fixed { pt: PILL_H }, align: .Center, style: pill_st }) { mut v =>
+                                words(mut v, "words", fit(mut v, s.status, word_font, 580.0), word_font, say_st)
                             }
-                        }
-                        // Only words: nothing here can be clicked, so nothing can be missed. Those that find no room are
-                        // left out, the least important one first.
-                        let hints = key_hints(s)
-                        let widths: Vec<f32> = [std.f32.ceil(v.measure_text(h.1, quiet_font)) for h in hints]
-                        let room = WIN_W - 2.0 * EDGE - 120.0 - 24.0 - if newer_version(s).len() > 0u64 { 190.0 } else { 0.0 }
-                        let shown: u64 = 0
-                        for i in 0..hints.len() {
-                            room -= widths[i] + text_counts(hints[i].0).0.to_f32() * 21.0 + 18.0
-                            if room < 0.0 { break }
-                            shown += 1u64
-                        }
-                        if shown > 0u64 {
-                            v.row("hints", ui.Box { w: .Hug, h: .Fixed { pt: PILL_H }, align: .Center, gap: 14.0, style: pill_st }) { mut v =>
-                                for i in 0..shown {
-                                    v.row_ix(i, ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 6.0 }) { mut v =>
-                                        keycaps(mut v, "keys", hints[i].0, cap_st, cap_ink)
-                                        v.row("room", ui.Box { w: .Fixed { pt: widths[i] }, h: .Hug }) { mut v => v.text("words", hints[i].1, hint_st) }
+                        } else {
+                            v.row("news", ui.Box { w: .Hug, h: .Fixed { pt: PILL_H }, align: .Center }) { mut v =>
+                                let newer = newer_version(s)
+                                if newer.len() > 0u64 {
+                                    v.row("update", ui.Box { w: .Hug, h: .Fixed { pt: PILL_H }, align: .Center, gap: 8.0, style: button_pill_st }) { mut v =>
+                                        v.on_click(.GetUpdate)
+                                        words(mut v, "words", "Update available", word_font, word_st)
+                                        words(mut v, "number", newer, quiet_font, quiet_st)
+                                        icon(mut v, s, "ic", update_art(), over_st)
+                                    }
+                                    v.spacer("after", .Fixed { pt: 12.0 }, .Fixed { pt: 1.0 })
+                                }
+                            }
+                            // Only words: nothing here can be clicked, so nothing can be missed. Those that find no room are
+                            // left out, the least important one first.
+                            let hints: Vec<(str, str)> = [(h.0.clone(), fit(mut v, h.1, quiet_font, WORD_ROOM)) for h in key_hints(s)]
+                            let widths: Vec<f32> = [std.f32.ceil(v.measure_text(h.1, quiet_font)) for h in hints]
+                            let room = WIN_W - 2.0 * EDGE - 120.0 - 24.0 - if newer_version(s).len() > 0u64 { 190.0 } else { 0.0 }
+                            let shown: u64 = 0
+                            for i in 0..hints.len() {
+                                room -= widths[i] + text_counts(hints[i].0).0.to_f32() * 21.0 + 18.0
+                                if room < 0.0 { break }
+                                shown += 1u64
+                            }
+                            if shown > 0u64 {
+                                v.row("hints", ui.Box { w: .Hug, h: .Fixed { pt: PILL_H }, align: .Center, gap: 14.0, style: pill_st }) { mut v =>
+                                    for i in 0..shown {
+                                        v.row_ix(i, ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 6.0 }) { mut v =>
+                                            keycaps(mut v, "keys", hints[i].0, cap_st, cap_ink)
+                                            words(mut v, "words", hints[i].1, quiet_font, hint_st)
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
-                    v.space()
-                    v.row("settings", ui.Box { w: .Hug, h: .Fixed { pt: PILL_H }, align: .Center, gap: 8.0, style: button_pill_st }) { mut v =>
-                        v.on_click(.OpenSettings)
-                        v.text("label", "Settings", word_st)
-                        v.text("keys", "⌘,", quiet_st)
+                        v.space()
+                        v.row("settings", ui.Box { w: .Hug, h: .Fixed { pt: PILL_H }, align: .Center, gap: 8.0, style: button_pill_st }) { mut v =>
+                            v.on_click(.OpenSettings)
+                            words(mut v, "label", "Settings", word_font, word_st)
+                            words(mut v, "keys", "⌘,", quiet_font, quiet_st)
+                        }
                     }
                 }
             }

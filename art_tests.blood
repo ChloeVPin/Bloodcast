@@ -73,3 +73,46 @@ test "apps and System Settings panes show their real icons, the rest a plain sym
     update(mut s, .SetQuery("sleep"))
     assert row_art(s.results[0u64]).kind is .Glyph
 }
+
+test "glass under a control starts and ends on whole points" {
+    let s = many(3u64)
+    let w = ui.Scene.open<Msg>(1024u64, WIN_W, WIN_H)
+    w.prefer(.Instant)
+    let sh = ui.FakeShell {}
+    for text in ["", "A message"] {
+        s.status = text.clone()
+        w.invalidate()
+        let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
+        for name in ["settings", if text.len() > 0u64 { "say" } else { "hints" }] {
+            let r = w.rect_of(footer_id().child(name)) ?? ui.Rect.zero()
+            assert r.w > 0.0 && r.x == std.f32.round(r.x) && r.y == std.f32.round(r.y) && r.w == std.f32.round(r.w)
+        }
+    }
+}
+
+priv fn luminance(rgb: u32) -> f64 {
+    let sum: f64 = 0.0
+    let shares: [f64; 3] = [0.2126, 0.7152, 0.0722]
+    for i in 0..3u64 {
+        let c = (rgb / [65536u32, 256u32, 1u32][i] % 256u32).to_f64() / 255.0
+        sum += shares[i] * if c <= 0.04045 { c / 12.92 } else { std.f64.pow((c + 0.055) / 1.055, 2.4) }
+    }
+    sum
+}
+
+/// The contrast of two colours as WCAG counts it.
+priv fn contrast(a: u32, b: u32) -> f64 {
+    let x = luminance(a) + 0.05
+    let y = luminance(b) + 0.05
+    if x > y { x / y } else { y / x }
+}
+
+test "words and signs can be told from what they stand on" {
+    // Measured in docs/screenshot.png: the panel, a menu's glass and its lit row.
+    let panel: u32 = 0x120F11
+    let glass: u32 = 0x393738
+    let lit: u32 = 0x686667
+    assert contrast(0xFFFFFFu32, 0u32) > 20.9 && contrast(0xFFFFFFu32, INK_BRAND) >= 4.5
+    assert contrast(INK_DANGER, glass) >= 4.5 && contrast(INK_DANGER_LIT, lit) >= 4.5
+    assert contrast(INK_FAINT, panel) >= 4.5 && contrast(INK_SOFT, panel) >= 4.5
+}
