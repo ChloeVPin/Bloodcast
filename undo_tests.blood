@@ -12,6 +12,7 @@ priv fn imported(text: str, choice: Choice) -> Importing needs { std.sys.Fs, std
     p
 }
 
+@tag("mac")
 test "undoing brings back a link of the user's whose replacement they edited" {
     provide { std.sys.Env.Test, std.sys.MemFs, Native } {
         std.sys.Env.Test.set("HOME", "/home/tester")
@@ -40,6 +41,7 @@ test "undoing brings back a link of the user's whose replacement they edited" {
     }
 }
 
+@tag("mac")
 test "every import can be undone, the last one first" {
     provide { std.sys.Env.Test, std.sys.MemFs, Native } {
         std.sys.Env.Test.set("HOME", "/home/tester")
@@ -63,6 +65,7 @@ test "every import can be undone, the last one first" {
     }
 }
 
+@tag("mac")
 test "an import that fails leaves the ones before it to be undone" {
     provide { std.sys.Env.Test, std.sys.MemFs, Native } {
         std.sys.Env.Test.set("HOME", "/home/tester")
@@ -80,6 +83,7 @@ test "an import that fails leaves the ones before it to be undone" {
     }
 }
 
+@tag("mac")
 test "an undo file that makes no sense is never written over" {
     provide { std.sys.Env.Test, std.sys.MemFs, Native } {
         std.sys.Env.Test.set("HOME", "/home/tester")
@@ -97,6 +101,7 @@ test "an undo file that makes no sense is never written over" {
     }
 }
 
+@tag("mac")
 test "what the first version of the undo file holds can be undone" {
     provide { std.sys.Env.Test, std.sys.MemFs, Native } {
         std.sys.Env.Test.set("HOME", "/home/tester")
@@ -112,6 +117,7 @@ test "what the first version of the undo file holds can be undone" {
     }
 }
 
+@tag("mac")
 test "aliases and shortcuts go with the snippet or link they are for, and stay with what stays" {
     provide { std.sys.Env.Test, std.sys.MemFs, Native } {
         std.sys.Env.Test.set("HOME", "/home/tester")
@@ -133,6 +139,7 @@ test "aliases and shortcuts go with the snippet or link they are for, and stay w
     }
 }
 
+@tag("mac")
 test "undoing says which file it could not change, and goes on from there" {
     provide { std.sys.Env.Test, std.sys.MemFs, Native } {
         std.sys.Env.Test.set("HOME", "/home/tester")
@@ -150,6 +157,7 @@ test "undoing says which file it could not change, and goes on from there" {
     }
 }
 
+@tag("mac")
 test "undoing twice over after a crash changes nothing more" {
     provide { std.sys.Env.Test, std.sys.MemFs, Native } {
         std.sys.Env.Test.set("HOME", "/home/tester")
@@ -174,6 +182,7 @@ test "undoing twice over after a crash changes nothing more" {
     }
 }
 
+@tag("mac")
 test "an import that was cut off can be undone" {
     provide { std.sys.Env.Test, std.sys.MemFs, Native } {
         std.sys.Env.Test.set("HOME", "/home/tester")
@@ -293,6 +302,7 @@ priv fn undo_all() -> str needs { std.sys.Fs, std.sys.Env } {
     "it goes on and on"
 }
 
+@tag("mac")
 test "wherever the disk fails, an import is whole or can be undone, and undoing goes on later" {
     let told: Vec<str> = []
     for case in 0..8u64 {
@@ -326,6 +336,7 @@ test "wherever the disk fails, an import is whole or can be undone, and undoing 
     assert std.text.join(told, "\n") == ""
 }
 
+@tag("mac")
 test "comments the user wrote into a file that the import made stay" {
     provide { std.sys.Env.Test, std.sys.MemFs, Native } {
         std.sys.Env.Test.set("HOME", "/home/tester")
@@ -342,6 +353,7 @@ test "comments the user wrote into a file that the import made stay" {
     }
 }
 
+@tag("mac")
 test "a snippet comes back even when the whole folder is gone, and a record that makes no sense breaks nothing" {
     provide { std.sys.Env.Test, std.sys.MemFs, Native } {
         std.sys.Env.Test.set("HOME", "/home/tester")
@@ -364,6 +376,7 @@ test "undoing thousands of links after an edit doesn't hold up the window" {
     assert back.kept == 0u64 && back.text == "${after.replace("example", "old")}# edited\n"
 }
 
+@tag("mac")
 test "an old text never comes back under a name that an import brought and takes along" {
     provide { std.sys.Env.Test, std.sys.MemFs, Native } {
         std.sys.Env.Test.set("HOME", "/home/tester")
@@ -380,6 +393,7 @@ test "an old text never comes back under a name that an import brought and takes
     }
 }
 
+@tag("mac")
 test "of lines that are alike, only the one the import wrote is taken out" {
     provide { std.sys.Env.Test, std.sys.MemFs, Native } {
         std.sys.Env.Test.set("HOME", "/home/tester")
@@ -478,6 +492,7 @@ priv fn count_own() -> (u64, u64) needs { std.sys.Fs, std.sys.Env } {
     ((std.sys.Fs.list("$OWN_DIR/snippets") ?? []).len(), parse_commands(match load_own("commands.tsv") { .Ready(t) => t.clone(), _ => "" }, mut skipped).len())
 }
 
+@tag("mac")
 test "whatever the files and the export hold, the preview is what is written and undoing gives back every byte" (seed: u64) {
     let told: Vec<str> = []
     let d = Dice { state: seed * 7919u64 + 1u64 }
@@ -527,6 +542,7 @@ priv fn snippets_now() -> Vec<str> needs { std.sys.Fs } {
     [file_now("snippets/${e.name}") for e in entries]
 }
 
+@tag("mac")
 test "whatever the user edits and wherever the disk fails, undoing loses neither what they had nor what they wrote" (seed: u64) {
     let told: Vec<str> = []
     let d = Dice { state: seed * 104729u64 + 3u64 }

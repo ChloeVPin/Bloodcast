@@ -139,6 +139,7 @@ test "names in the file that are alike are kept apart, and the same twice comes 
     assert rows[0].alias == "k" && rows[1].alias == "" && rows[1].said.contains("taken")
 }
 
+@tag("mac")
 test "looking at the preview and leaving it writes nothing" {
     provide { std.sys.Env.Test, std.sys.MemFs, Native } {
         std.sys.Env.Test.set("HOME", "/home/tester")
@@ -155,6 +156,7 @@ test "looking at the preview and leaving it writes nothing" {
     }
 }
 
+@tag("mac")
 test "snippets come in with their aliases, and undoing gives back every byte" {
     provide { std.sys.Env.Test, std.sys.MemFs, Native } {
         std.sys.Env.Test.set("HOME", "/home/tester")
@@ -176,6 +178,7 @@ test "snippets come in with their aliases, and undoing gives back every byte" {
     }
 }
 
+@tag("mac")
 test "a name that is taken is replaced or kept twice only when chosen" {
     provide { std.sys.Env.Test, std.sys.MemFs, Native } {
         std.sys.Env.Test.set("HOME", "/home/tester")
@@ -204,6 +207,7 @@ test "a name that is taken is replaced or kept twice only when chosen" {
     }
 }
 
+@tag("mac")
 test "quicklinks join commands.tsv, whose other lines stay as they are" {
     provide { std.sys.Env.Test, std.sys.MemFs, Native } {
         std.sys.Env.Test.set("HOME", "/home/tester")
@@ -225,6 +229,7 @@ test "quicklinks join commands.tsv, whose other lines stay as they are" {
     }
 }
 
+@tag("mac")
 test "undoing leaves what was changed since, and loses nothing it had replaced" {
     provide { std.sys.Env.Test, std.sys.MemFs, Native } {
         std.sys.Env.Test.set("HOME", "/home/tester")
@@ -250,6 +255,7 @@ test "undoing leaves what was changed since, and loses nothing it had replaced" 
     }
 }
 
+@tag("mac")
 test "files that changed behind the preview are looked at again, and unreadable ones stop it" {
     provide { std.sys.Env.Test, std.sys.MemFs, Native } {
         std.sys.Env.Test.set("HOME", "/home/tester")
@@ -289,6 +295,7 @@ test "the record of an import can't reach files outside of it" {
     }
 }
 
+@tag("mac")
 test "an import that fails halfway takes back what it wrote" {
     provide { std.sys.Env.Test, std.sys.MemFs, Native } {
         std.sys.Env.Test.set("HOME", "/home/tester")
@@ -304,6 +311,7 @@ test "an import that fails halfway takes back what it wrote" {
     }
 }
 
+@tag("mac")
 test "importing and undoing work on a real disk too" {
     provide { std.sys.SystemFs, std.sys.SystemEnv, Native } {
         let tmp = std.r#test.TempDir.new()?
@@ -365,6 +373,7 @@ test "the page shows full addresses, and every control on it means something" {
     assert s.pane.importing.want_undo
 }
 
+@tag("mac")
 test "the loop reads, imports and undoes what the page asked for" {
     provide { std.sys.Env.Test, std.sys.MemFs, Native } {
         std.sys.Env.Test.set("HOME", "/home/tester")
@@ -390,6 +399,7 @@ test "the loop reads, imports and undoes what the page asked for" {
     }
 }
 
+@tag("mac")
 test "a large export doesn't hold up the window" {
     provide { std.sys.Env.Test, std.sys.MemFs, Native } {
         std.sys.Env.Test.set("HOME", "/home/tester")
@@ -430,6 +440,7 @@ test "an alias goes into the line that is there, which keeps its mark and line e
     assert files[2].after == "\u{FEFF}snip:A\tk\tctrl+option+a\r\nview:clipboard\tcb\t\r\nsnip:B\tb\t\n"
 }
 
+@tag("mac")
 test "names that are one file on the disk are kept apart, and clash with the user's" {
     provide { std.sys.SystemFs, std.sys.SystemEnv, Native } {
         let tmp = std.r#test.TempDir.new()?
@@ -482,6 +493,7 @@ test "the preview shows where two texts differ, however far in that is" {
     assert row_sub(run, run.rows[0]).contains("Yours: The command date")
 }
 
+@tag("mac")
 test "files that run something are left out, by name and by what is on the disk" {
     for bad in ["~/x.command", "/tmp/a.sh", "/tmp/A.Command/", "~/x.terminal", "file:///tmp/x.command", "file:///tmp/x%2Ecommand", "FILE:///tmp/x.tool", "file://localhost/tmp/x.sh", "file:/tmp/x.py", "~/y.inetloc", "/x/y.workflow", "file://server/share/x", "file://", "file:///a%0Ab", "file:///a%ZZ", "file:///a%2", "file:///{argument}", "~root/x", "C:/x.exe", "C:\\x"] {
         assert map_link(bad).bad.len() > 0u64
