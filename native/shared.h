@@ -20,5 +20,7 @@ NSData *bloodcast_pictures_packed(void);
 void bloodcast_pictures_unpack(const uint8_t *bytes, size_t len);
 // How many screenshots are still to be read.
 uint64_t bloodcast_texts_unread(void);
+// Works around a fault of Metal on Intel Macs. To be called before the first window.
+void bloodcast_whole_letters(void);
 // The path of the running program.
 const char *bloodcast_self_path(void);

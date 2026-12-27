@@ -1011,6 +1011,7 @@ void bloodcast_start(void) {
     static BloodcastRest *delegate;
     @autoreleasepool {
         if (bloodcast_self_path()) stat(bloodcast_self_path(), &g_self);
+        bloodcast_whole_letters();
         [BloodcastApp sharedApplication];
         delegate = [BloodcastRest new];
         NSApp.delegate = delegate;
