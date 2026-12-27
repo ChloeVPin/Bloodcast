@@ -202,6 +202,8 @@ pub struct State {
     pub runs: Vec<Started> = []
     /// Something that went wrong while the palette was hidden, for when it opens.
     pub notice: str = ""
+    /// What was said last about the shortcut that opens Bloodcast not working, or `""` when it works.
+    pub refusal: str = ""
     /// Said on screen without the palette, once the action worked.
     pub tell: str = ""
     /// Files that could not be read, and lines in them that make no sense.
@@ -364,7 +366,20 @@ pub fn reload_files(mut s: State) needs { std.sys.Fs, std.sys.Env } {
     s.snippets = load_snippets(mut problems)
     s.bindings = load_bindings(s.prefs.hotkey, mut problems)
     s.problems = problems
+    // The palette may be open.
+    if !s.prefs.paste { s.can_paste = false }
+    drop_unwanted(mut s)
     rebuild_around(mut s)
+}
+
+/// Let go of the copies that the settings say not to keep. Off means gone, not just unseen, whether it was
+/// switched off in the window or in the file.
+pub fn drop_unwanted(mut s: State) {
+    let p = s.prefs.clone()
+    if !p.clipboard { s.paused = false }
+    change_clips(mut s) { mut items =>
+        items.retain(|c| p.clipboard && (p.images || c.image.id == 0u64) && p.skip.find_index(|n| same_alias(skip_name(n), skip_name(c.from))) is .None)
+    }
 }
 
 /// Whether result `i` opens a new section, and so has a header above it.
@@ -406,6 +421,24 @@ pub fn say(mut s: State, text: str) {
 pub fn complain(mut s: State, text: str) {
     s.status = text.clone()
     s.status_bad = true
+}
+
+/// Say that the shortcut that opens Bloodcast does not work, now and when the palette opens next. With `""` it
+/// works, and what was said before is not told any more.
+pub fn tell_refusal(mut s: State, problem: str) {
+    if s.notice == s.refusal { s.notice = "" }
+    s.refusal = problem.clone()
+    if problem.len() == 0u64 { return }
+    complain(mut s, problem)
+    s.notice = problem.clone()
+    s.dirty = true
+}
+
+/// Do not hide after all. What waits to be pasted would then go wherever the palette is closed next, so it only
+/// stays on the clipboard.
+pub fn stay(mut s: State) {
+    s.want_hide = false
+    s.want_paste = false
 }
 
 /// The results `first..end` near enough to the viewport to be drawn.

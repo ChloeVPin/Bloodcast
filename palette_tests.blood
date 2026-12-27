@@ -1429,6 +1429,38 @@ test "lines pasted from Windows are joined by one space" {
     assert s.query == "visual studio" && s.results[0].title == "Visual Studio Code"
 }
 
+test "copies go when the file says not to keep them, like when a switch does" {
+    let s = fixture()
+    s.clipboard = [Clip { text: "a", from: "Mail" }, Clip { text: "Image", image: Picture { id: 7 } }, Clip { text: "b", from: "Notes" }, Clip { text: "c" }]
+    update(mut s, .SetMode(.Clipboard))
+    update(mut s, .Move(1))
+    update(mut s, .Move(1))
+    update(mut s, .Move(1))
+    drop_unwanted(mut s)
+    assert s.clipboard.len() == 4u64 && s.sel == 3u64
+    s.prefs.images = false
+    s.prefs.skip = ["notes"]
+    drop_unwanted(mut s)
+    assert titles(s) == "a|c" && s.sel == 1u64
+    s.paused = true
+    s.prefs.clipboard = false
+    drop_unwanted(mut s)
+    assert s.clipboard.len() == 0u64 && s.results.len() == 0u64 && !s.paused
+}
+
+test "a shortcut that works by now is not complained about when the palette opens" {
+    let s = fixture()
+    tell_refusal(mut s, "macOS refused ⌥ Space")
+    assert s.notice == "macOS refused ⌥ Space" && s.status_bad
+    tell_refusal(mut s, "")
+    assert s.notice == ""
+    // Anything else that went wrong is still told.
+    tell_refusal(mut s, "macOS refused ⌥ Space")
+    s.notice = "“Play” failed"
+    tell_refusal(mut s, "")
+    assert s.notice == "“Play” failed"
+}
+
 /// A palette with a little of everything, for `anything`.
 priv fn full() -> State {
     let s = fixture()

@@ -142,6 +142,8 @@ fn PaletteWindow.show(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
         complain(mut s, text)
         s.notice = ""
     }
+    // Asked before the first frame, which would say that there are no files.
+    poll_files(mut s, true)
     p.place()
     s.shows += 1
     p.w.prefer(motion_pref())
@@ -264,7 +266,11 @@ fn PaletteWindow.after_look(mut p: PaletteWindow, mut s: State) needs { ui.Windo
     let now = Native.looking()
     if now == 1u64 { return }
     s.look.away = false
-    if now == 2u64 { s.want_hide = true } else { p.sh.set_visible(true) }
+    if now == 2u64 {
+        s.want_hide = true
+        // Or the app from before would be fetched in front of the one the user went to.
+        p.left = true
+    } else { p.sh.set_visible(true) }
 }
 
 fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys.Env, std.sys.Stdio } {
@@ -284,6 +290,8 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
     state.scanned_at = state.now
     if renewed {
         let _ = unpack(mut state, carried())
+        // The settings are read anew, and may have been edited since.
+        drop_unwanted(mut state)
         // The Bloodcast before this one has told of these.
         state.notice = ""
     }
@@ -355,7 +363,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
             if state.status_bad { say(mut state, "") }
             execute_action(mut state, mut p.sh, move pane_act)
             // That was for the settings window: it stays, and speaks for itself.
-            state.want_hide = false
+            stay(mut state)
             if state.status_bad && state.status.len() > 0u64 {
                 let text = state.status.clone()
                 pane_note(mut state, text, true)
@@ -391,18 +399,22 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
         if state.summon {
             state.summon = false
             state.toggle = false
-            state.want_hide = false
+            stay(mut state)
             if p.visible { p.sh.set_visible(true) } else { p.show(mut state) }
         }
         if state.toggle {
             state.toggle = false
-            state.want_hide = false
-            if p.visible { p.hide(mut state) } else { p.show(mut state) }
+            if p.visible {
+                state.want_hide = true
+            } else {
+                stay(mut state)
+                p.show(mut state)
+            }
         }
         if state.pane.show {
             if p.visible { p.hide(mut state) }
             state.pane.show = false
-            state.want_hide = false
+            stay(mut state)
             p.be_regular(true)
             open_pane(mut state)
         }
