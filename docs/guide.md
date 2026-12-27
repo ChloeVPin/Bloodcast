@@ -110,7 +110,7 @@ When a newer version is out, a pill at the bottom left of the palette says so. C
 
 ## Privacy
 
-Bloodcast goes online for one thing: it asks GitHub for the number of the latest release, when it starts and then once a day, or hourly until it gets an answer. GitHub sees your IP address, as with any visit, and Bloodcast sends nothing else about you. Turn it off in Settings, About. What you copy stays in memory and is never written to disk. The text in your screenshots is read on this Mac and kept in a file only your account can open, `~/Library/Caches/io.github.chloevpin.bloodcast/screenshots.tsv`. Turning it off in Settings, Files deletes that file. Anything a password manager marks as secret is never read, or is removed if the mark comes late. A password copied from an app that doesn't mark it stays in the history until you delete it or quit.
+Bloodcast goes online for one thing: it asks GitHub for the number of the latest release, when it starts, then every four hours, or hourly until it gets an answer. Check Now in Settings, About asks right away. GitHub sees your IP address, as with any visit, and Bloodcast sends nothing else about you. Turn it off in Settings, About. What you copy stays in memory and is never written to disk. The text in your screenshots is read on this Mac and kept in a file only your account can open, `~/Library/Caches/io.github.chloevpin.bloodcast/screenshots.tsv`. Turning it off in Settings, Files deletes that file. Anything a password manager marks as secret is never read, or is removed if the mark comes late. A password copied from an app that doesn't mark it stays in the history until you delete it or quit.
 
 ## If something doesn't work
 

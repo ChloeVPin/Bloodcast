@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4
+
+- Looks for a newer version every four hours instead of once a day, and at once with Check Now in Settings, About
+
 ## 0.1.3
 
 - Runs on Intel Macs too, from macOS 15
