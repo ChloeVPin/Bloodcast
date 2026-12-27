@@ -3,7 +3,7 @@ mkdir -p out; echo "$(sw_vers -productVersion) on $(uname -m)"
 clang -w -fobjc-arc -framework AppKit full.m -o full && clang -w -fobjc-arc -dynamiclib -framework AppKit fix.m -o fix.dylib || exit 1
 codesign -f -s - Bloodcast.app 2>/dev/null
 key() { ./full key "$@"; }
-for t in - a o d ad od; do
+for t in o od ao aod ad; do
   echo "== TRY=$t"; rm -rf ~/.bloodcast full.state full.seen
   TRY=$t DYLD_INSERT_LIBRARIES=$PWD/fix.dylib Bloodcast.app/Contents/MacOS/bloodcast 2> out/$t.log & sleep 4
   key 53 0; sleep 1; ./full & fs=$!; for i in $(seq 40); do grep -q "in full" full.state 2>/dev/null && break; sleep 1; done; sleep 2

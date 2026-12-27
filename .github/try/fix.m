@@ -4,7 +4,7 @@
 #import <AppKit/AppKit.h>
 #import <objc/runtime.h>
 static bool on(char c) { const char *t = getenv("TRY"); return t && strchr(t, c); }
-static NSWindow *settings(void) { for (NSWindow *w in NSApp.windows) if ([w.title isEqual:@"Bloodcast Settings"]) return w; return nil; }
+static NSWindow *settings(void) { for (NSWindow *w in NSApp.windows) if ([(id)w.delegate isKindOfClass:NSClassFromString(@"BloodcastSettings")]) return w; return nil; }
 static __weak NSWindow *aside;
 static void swap(Class c, SEL s, id (^make)(IMP)) { Method m = class_getInstanceMethod(c, s); IMP old = method_getImplementation(m); IMP new = imp_implementationWithBlock(make(old)); if (!class_addMethod(c, s, new, method_getTypeEncoding(m))) method_setImplementation(m, new); }
 __attribute__((constructor)) static void go(void) {
