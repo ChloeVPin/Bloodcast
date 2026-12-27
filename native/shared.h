@@ -10,6 +10,8 @@ uint64_t bloodcast_put_text(NSString *text, uint8_t *out, size_t cap);
 void bloodcast_wake_loop(void);
 // One of the interface icons, or nil.
 NSImage *bloodcast_icon_named(NSString *name);
+// The icon of the app or file at `path`, `pt` points wide, made in the background and handed over on the main thread.
+void bloodcast_file_icon(NSString *path, CGFloat pt, CGFloat scale, void (^done)(NSImage *));
 NSWindow *bloodcast_palette_window(void);
 NSWindow *bloodcast_settings_window(void);
 NSScreen *bloodcast_pointed_screen(void);
