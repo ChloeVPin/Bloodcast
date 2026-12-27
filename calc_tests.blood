@@ -130,3 +130,8 @@ test "very large and small results do not pretend to be exact" {
     assert (quick("2^1000") ?? "").len() < 20u64 && (quick("99999999999*99999999999") ?? "").ends_with("e21")
     assert quick("10^400") is .None
 }
+
+test "dividing by zero has an answer, and words with a slash are still searched for" {
+    assert (quick("1/0") ?? "") == "Undefined" && (quick("5 % 0") ?? "") != "0" && (quick("0/4") ?? "") == "0"
+    assert quick("and/or") is .None && quick("24/7 support") is .None
+}

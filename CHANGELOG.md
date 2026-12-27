@@ -6,7 +6,22 @@
 - Global shortcuts for apps, commands, views, snippets and system actions
 - A Shortcuts page in Settings for both. They are kept in `bindings.tsv`
 - Runs on macOS 15 and later. Liquid Glass still needs macOS 26, and before that Bloodcast draws its own controls
-- Uses less memory while hidden: about 35.5 MB instead of 39 on the Mac it was measured on
+- Uses less memory while hidden: about 9 MB instead of 39 on the Mac it was measured on
+- The highlight glides from row to row and carries the Return key with it. Menus drop from their row, views fade in, and the palette rises as it opens. Closing and typing stay instant
+- Nothing moves when Reduce motion is on in System Settings
+- The calculator shows the sum above a larger answer
+- Shortcuts in menus look like keys
+- A new Settings window with real macOS controls, a sidebar you can search and all shortcuts in one table. It always opens in front, and follows light and dark
+- Files: find files by name, narrow them to a kind, see the details and open Quick Look with Cmd+Y. The search shows a few as well
+- Screenshots: all of them as pictures, found by their day or the text in them. The text is read on your Mac, and you can turn that off
+- Clipboard history keeps images, and can show only links, colors or images
+- A button for each view, and the keys that work on the selected item at the bottom
+- Look up a word in Dictionary
+- Recording a shortcut says why nothing changed when another app comes forward, or keeps that shortcut for itself
+- VoiceOver says what is selected as you move through the list and the menus
+- Dividing by zero has an answer
+- Pasting is only offered when there is an app to paste into
+- The first reading of screenshots says that macOS is getting ready, and quitting halfway keeps what was read
 
 Thanks to [Seigiard](https://github.com/Seigiard) for macOS 15 support, and for proposing aliases and shortcuts.
 

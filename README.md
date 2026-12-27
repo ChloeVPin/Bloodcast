@@ -2,7 +2,7 @@
 
 # Bloodcast
 
-A small macOS launcher written in [Blood](https://github.com/anomalyco/blood), with native Liquid Glass. It opens apps, does quick math, keeps your clipboard history and runs your own commands.
+A small macOS launcher written in [Blood](https://github.com/anomalyco/blood), with native Liquid Glass. It opens apps, does quick math, keeps your clipboard history, finds files and screenshots, and runs your own commands.
 
 **What you copy stays in memory, on your Mac.** Bloodcast never writes it to disk and never sends it anywhere.
 

@@ -8,11 +8,12 @@
 | `results.blood` | What matches a query, in which order |
 | `view.blood` | Drawing the palette |
 | `menus.blood` | The rows of the menus macOS draws |
-| `settings.blood` | The settings window's state, update function and drawing |
+| `settings.blood` | The settings window's state, update function and what each page holds |
 | `main.blood`, `settings_window.blood` | The two windows and the event loop |
 | `actions.blood` | Carrying out actions, the clipboard, the shortcut |
 | `sources.blood` | Apps, commands, snippets, settings panes, system actions |
 | `clips.blood` | Clipboard history |
+| `look.blood` | Files and screenshots: what is asked for, what came back, the grid |
 | `updates.blood` | Asking GitHub for the latest version, and telling of a newer one |
 | `bindings.blood` | Aliases, and global shortcuts for what the search finds |
 | `habits.blood` | Learned ranking and favorites |
@@ -21,6 +22,8 @@
 | `search.blood` | Fuzzy matching |
 | `calc.blood`, `units.blood` | Arithmetic; percentages and units |
 | `native.blood`, `native/bloodcast_mac.m` | Glass, menus, right clicks, opening, running commands, pasting, clipboard marks, login item, screen lock, the request to GitHub |
+| `native/files_mac.m` | Spotlight, the text in screenshots, copied images, thumbnails, Quick Look |
+| `native/settings_mac.m` | The settings window, in AppKit |
 | `art.blood` | Which icons a frame needs, and keeping them ready |
 | `selfcheck.blood` | The live self-check |
 
@@ -50,7 +53,7 @@ Actions are pinned to commits, and Blood to a checksum in `scripts/get-blood.sh`
 ## Icons
 
 Interface icons come from [iconmcp.com](https://iconmcp.com) and are bundled in `native/icons.inc`. To
-use another one, add its name to `scripts/fetch-icons.py` and run it.
+use another one, add its name to `scripts/fetch-icons.py` and run it. `folder`, `image` and `book` are our own.
 
 `native/bloodcast_mac.m` draws every icon at its exact pixel size, and `art.blood` uploads it as an
 image. Keep icons on whole points: on a 1x display anything else blurs. Don't use Blood's `v.icon`; it

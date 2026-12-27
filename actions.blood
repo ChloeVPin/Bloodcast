@@ -15,6 +15,13 @@ fn put_on_clipboard(mut s: State, mut sh: ui.Window, text: str) needs { ui.Windo
     finish(mut s, ok, "Could not write to the clipboard")
 }
 
+/// The same for a copied picture or a file, which is on the clipboard already when `ok`.
+fn was_copied(mut s: State, ok: bool, problem: str, paste: bool) needs { Native } {
+    if ok { s.clip_stamp = Native.clipboard_stamp() }
+    finish(mut s, ok, problem)
+    s.want_paste = paste && s.want_hide
+}
+
 /// What to call something that is opened, in a message.
 pub fn open_name(what: str) -> str {
     if !what.starts_with("/") { return "The link" }
@@ -38,6 +45,21 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
         .Paste(text) => {
             put_on_clipboard(mut s, mut sh, text)
             s.want_paste = s.want_hide
+        }
+        .CopyPicture(id) => was_copied(mut s, Native.picture_copy(id) == 1u64, "The picture is not there any more", false),
+        .PastePicture(id) => was_copied(mut s, Native.picture_copy(id) == 1u64, "The picture is not there any more", true),
+        .CopyFile(path) => was_copied(mut s, Native.file_copy(path) == 1u64, "${open_name(path)} is not there any more", false),
+        .PasteFile(path) => was_copied(mut s, Native.file_copy(path) == 1u64, "${open_name(path)} is not there any more", true),
+        .OpenWith { path, app } => finish(mut s, Native.open_with(path, app) == 1u64, "${open_name(path)} is not there any more"),
+        .Trash(path) => {
+            if Native.trash(path) == 1u64 {
+                s.look.found.retain(|f| f.path != path)
+                rebuild(mut s)
+                say(mut s, "Moved to the Trash")
+            } else {
+                complain(mut s, "macOS did not let Bloodcast move it to the Trash")
+            }
+            s.dirty = true
         }
         .AllowPaste => {
             // The settings window says what to do in System Settings.
@@ -69,10 +91,7 @@ fn sync_menus(s: State) needs { Native } {
 /// Do what was chosen in a menu since the last turn.
 fn poll_menus(mut s: State) needs { Native } {
     let row = Native.menu_choice()
-    if row >= CHOICE_ROW && row - CHOICE_ROW < KEEP.len() {
-        update(mut s, .Pane(.KeepHours(KEEP[row - CHOICE_ROW])))
-        s.dirty = true
-    } else if menu_choice_at(row) is .Some(choice) {
+    if menu_choice_at(row) is .Some(choice) {
         menu_chosen(mut s, choice)
         if choice is .Pause { sync_menus(s) }
     }
@@ -97,6 +116,10 @@ fn poll_clipboard(mut s: State) -> bool needs { Native, std.sys.Clock } {
     if stamp == s.clip_stamp { return false }
     let from = if stamp > 0 && stamp != s.clip_fresh { front_app(false) } else { "" }
     if !clipboard_turn(mut s, stamp, (std.sys.Clock.now() / 1000000u64).to_i64(), from) { return stamp != s.clip_stamp }
+    if s.prefs.skip.find_index(|name| same_alias(name, s.clip_from)) is .Some(_) {
+        s.clip_stamp = stamp
+        return false
+    }
     let bytes = Vec.filled<u8>(MAX_CLIP, 0u8)
     let n = Native.clipboard_text(stamp, mut bytes)
     // It changed, or was marked, while being read.
@@ -108,8 +131,27 @@ fn poll_clipboard(mut s: State) -> bool needs { Native, std.sys.Clock } {
         let source = s.clip_from.clone()
         update(mut s, .ClipboardCaptured { text, from: source })
         s.dirty = true
+    } else if s.prefs.images {
+        let about = Vec.filled<u8>(256u64, 0u8)
+        let m = Native.clipboard_picture(stamp, MAX_IMAGE_BYTES, mut about)
+        if m < 0 { return true }
+        let p = (std.text.from_utf8_slice(about.view_of()[0u64..m.to_u64()]) ?? "").split("\t")
+        if p.len() == 4u64 {
+            s.now = wall_seconds()
+            let source = s.clip_from.clone()
+            update(mut s, .PictureCaptured { image: Picture { id: parse_count(p[0]).to_u64(), w: parse_count(p[1]).to_u64(), h: parse_count(p[2]).to_u64(), bytes: parse_count(p[3]).to_u64() }, from: source })
+            s.dirty = true
+        }
     }
+    keep_pictures(s)
     false
+}
+
+/// Let go of the pictures that are not in the history any more.
+fn keep_pictures(s: State) needs { Native } {
+    let ids = "0"
+    for c in s.clipboard { if c.image.id != 0u64 { ids.push(" ${c.image.id}") } }
+    Native.pictures_keep(ids)
 }
 
 /// The key a shortcut is on. Letters move with the keyboard layout.
@@ -131,11 +173,18 @@ fn drop_hotkeys(mut s: State, mut sh: ui.Window) needs { ui.WindowHost } {
     s.bound.clear()
 }
 
-/// Register the shortcut from the settings, or say that there is none, and those of the bindings. macOS does
-/// not tell when another app has the same one: both are accepted, so that can't be reported here.
+/// A shortcut's modifiers as the native side counts them.
+fn mods_of(hk: Hotkey) -> u64 {
+    (if hk.cmd { 1u64 } else { 0u64 }) + (if hk.shift { 2u64 } else { 0u64 }) + (if hk.opt { 4u64 } else { 0u64 }) + (if hk.ctrl { 8u64 } else { 0u64 })
+}
+
+/// Register the shortcut from the settings, or say that there is none, and those of the bindings. When another
+/// app has the same one, macOS lets both answer and does not tell, unless that app keeps it for itself.
 fn apply_hotkeys(mut s: State, mut sh: ui.Window) needs { ui.WindowHost, Native } {
     drop_hotkeys(mut s, mut sh)
-    let ok = s.sandbox || register(mut sh, HOTKEY_ID, s.prefs.hotkey)
+    let own = parse_hotkey(s.prefs.hotkey) ?? Hotkey {}
+    let kept = !s.sandbox && Native.shortcut_kept(hotkey_code(s.prefs.hotkey, own).to_u64(), mods_of(own)) == 1u64
+    let ok = s.sandbox || register(mut sh, HOTKEY_ID, s.prefs.hotkey) && !kept
     for i in 0..s.bindings.len() {
         if s.bindings[i].shortcut.len() == 0u64 { continue }
         s.bound.push(s.bindings[i].target.clone())
@@ -143,7 +192,7 @@ fn apply_hotkeys(mut s: State, mut sh: ui.Window) needs { ui.WindowHost, Native 
         s.bindings[i].refused = !took
     }
     if ok { return }
-    let problem = "macOS refused ${std.text.join(hotkey_caps(s.prefs.hotkey), " ")}, choose another shortcut in Settings"
+    let problem = "${if kept { "Another app keeps" } else { "macOS refused" }} ${std.text.join(hotkey_caps(s.prefs.hotkey), " ")}, choose another shortcut in Settings"
     complain(mut s, problem)
     s.notice = problem
     s.dirty = true
@@ -157,7 +206,7 @@ fn try_hotkey(mut s: State, mut sh: ui.Window) needs { ui.WindowHost, Native } {
     s.pane.try_hotkey = ""
     s.dirty = true
     let hk = parse_hotkey(text) ?? Hotkey {}
-    let mods = (if hk.cmd { 1u64 } else { 0u64 }) + (if hk.shift { 2u64 } else { 0u64 }) + (if hk.opt { 4u64 } else { 0u64 }) + (if hk.ctrl { 8u64 } else { 0u64 })
+    let mods = mods_of(hk)
     let caps = std.text.join(hotkey_caps(text), " ")
     let owner = shortcut_owner(s, text, target)
     let old = if target.len() > 0u64 { shortcut_of(s, target) } else { s.prefs.hotkey.clone() }
@@ -167,6 +216,8 @@ fn try_hotkey(mut s: State, mut sh: ui.Window) needs { ui.WindowHost, Native } {
         "All $MAX_SHORTCUTS shortcuts are in use"
     } else if Native.shortcut_taken(hotkey_code(text, hk).to_u64(), mods) == 1u64 {
         "macOS uses $caps itself"
+    } else if !s.sandbox && Native.shortcut_kept(hotkey_code(text, hk).to_u64(), mods) == 1u64 {
+        "Another app keeps $caps for itself"
     } else if !s.sandbox && !register(mut sh, HOTKEY_ID, text) {
         // Tried under Bloodcast's own number, which is free while recording.
         "macOS refused $caps"
@@ -180,7 +231,7 @@ fn try_hotkey(mut s: State, mut sh: ui.Window) needs { ui.WindowHost, Native } {
             s.prefs.hotkey = text.clone()
             s.changed.push(("hotkey", text))
         }
-        pane_note(mut s, "Shortcut changed", false)
+        pane_note(mut s, "Shortcut changed to $caps. If another app opens too, it has the same one", false)
     }
     apply_hotkeys(mut s, mut sh)
 }

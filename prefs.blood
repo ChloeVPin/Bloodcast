@@ -2,9 +2,11 @@
 /// single lines of it, so comments and order survive.
 namespace bloodcast
 
-pub const DEFAULT_SETTINGS: str = "# Bloodcast settings. Change them in the settings window (Cmd+,), or here and then press Cmd+R.\n#\n# The shortcut that shows and hides the palette: one or more of cmd, option, ctrl and shift, then a\n# letter, a digit, space, or f1 to f12, joined by +\nhotkey = option+space\n#\n# Clipboard history, and how many hours to keep a copy. 0 keeps it until Bloodcast quits.\nclipboard = on\nclipboard_hours = 0\n#\n# What a search in All looks through, besides apps.\ncommands = on\nsnippets = on\nsystem_settings = on\nsystem_actions = on\n#\n# Paste a chosen clip or snippet into the app you came from, instead of only copying it.\npaste = on\n#\n# The icon in the menu bar.\nmenu_bar = on\n#\n# Ask GitHub once a day whether a newer version is out.\nupdates = on\n"
+pub const DEFAULT_SETTINGS: str = "# Bloodcast settings. Change them in the settings window (Cmd+,), or here and then press Cmd+R.\n#\n# The shortcut that shows and hides the palette: one or more of cmd, option, ctrl and shift, then a\n# letter, a digit, space, or f1 to f12, joined by +\nhotkey = option+space\n#\n# Clipboard history, and how many hours to keep a copy. 0 keeps it until Bloodcast quits.\nclipboard = on\nclipboard_hours = 0\n#\n# Keep copied images too, and the apps whose copies are never kept, separated by commas.\nclipboard_images = on\nclipboard_skip = Passwords, Keychain Access\n#\n# What a search in All looks through, besides apps.\ncommands = on\nsnippets = on\nsystem_settings = on\nsystem_actions = on\nfiles = on\n#\n# Where files are looked for: home, documents (Desktop, Documents and Downloads) or mac.\nfiles_in = home\n#\n# Read the text in screenshots on this Mac, so that they can be found by what they say.\nscreenshot_text = on\n#\n# Where Search the web goes: google, duckduckgo, bing, ecosia or kagi.\nweb = google\n#\n# Paste a chosen clip or snippet into the app you came from, instead of only copying it.\npaste = on\n#\n# The icon in the menu bar.\nmenu_bar = on\n#\n# Ask GitHub once a day whether a newer version is out.\nupdates = on\n"
 
 pub const DEFAULT_HOTKEY: str = "option+space"
+/// Apps that hold passwords. Most mark what they copy as secret, and this covers the rest.
+pub const DEFAULT_SKIP: str = "Passwords, Keychain Access"
 /// Ten years, which is as good as forever and keeps the arithmetic safe.
 priv const MAX_CLIP_HOURS: i64 = 87600
 
@@ -20,6 +22,41 @@ pub struct Prefs {
     pub paste: bool = true
     pub menu_bar: bool = true
     pub updates: bool = true
+    pub images: bool = true
+    pub files: bool = true
+    pub read_screenshots: bool = true
+    /// Apps whose copies are never kept, by the names macOS shows.
+    pub skip: Vec<str> = names_of(DEFAULT_SKIP)
+    pub files_in: str = "home"
+    pub web: str = "google"
+}
+
+/// Names separated by commas.
+pub fn names_of(text: str) -> Vec<str> {
+    let out: Vec<str> = []
+    for part in text.split(",") { if part.trim().len() > 0u64 { out.push(part.trim()) } }
+    out
+}
+
+/// The search engines, as the settings file names them, as people do, and the start of a search.
+pub const ENGINES: [(str, str, str); 5] = [
+    ("google", "Google", "https://www.google.com/search?q=")
+    ("duckduckgo", "DuckDuckGo", "https://duckduckgo.com/?q=")
+    ("bing", "Bing", "https://www.bing.com/search?q=")
+    ("ecosia", "Ecosia", "https://www.ecosia.org/search?q=")
+    ("kagi", "Kagi", "https://kagi.com/search?q=")
+]
+
+/// The places files are looked for in.
+pub const PLACES: [(str, str); 3] = [
+    ("home", "Your home folder")
+    ("documents", "Desktop, Documents and Downloads")
+    ("mac", "This whole Mac")
+]
+
+pub fn engine_of(p: Prefs) -> (str, str, str) {
+    for e in ENGINES { if e.0 == p.web { return e.clone() } }
+    ENGINES[0].clone()
 }
 
 /// The settings that are on or off.
@@ -33,6 +70,9 @@ pub enum Switch {
     Paste
     MenuBar
     Updates
+    Images
+    Files
+    ReadScreenshots
 }
 
 /// Its name in the settings file.
@@ -46,6 +86,9 @@ pub fn Switch.name(w: Switch) -> str {
         .Paste => "paste"
         .MenuBar => "menu_bar"
         .Updates => "updates"
+        .Images => "clipboard_images"
+        .Files => "files"
+        .ReadScreenshots => "screenshot_text"
     }
 }
 
@@ -59,6 +102,9 @@ pub fn Prefs.is_on(p: Prefs, w: Switch) -> bool {
         .Paste => p.paste
         .MenuBar => p.menu_bar
         .Updates => p.updates
+        .Images => p.images
+        .Files => p.files
+        .ReadScreenshots => p.read_screenshots
     }
 }
 
@@ -72,6 +118,9 @@ pub fn Prefs.set(mut p: Prefs, w: Switch, on: bool) {
         .Paste => p.paste = on,
         .MenuBar => p.menu_bar = on,
         .Updates => p.updates = on,
+        .Images => p.images = on,
+        .Files => p.files = on,
+        .ReadScreenshots => p.read_screenshots = on,
     }
 }
 
@@ -237,6 +286,12 @@ pub fn with_setting(text: str, name: str, value: str) -> str {
     out
 }
 
+/// Whether the settings text has a line for `name`, even an empty one.
+priv fn has_setting(text: str, name: str) -> bool {
+    for line in text.lines() { if sets(line, name) is .Some(_) { return true } }
+    false
+}
+
 /// Read every setting. A value that makes no sense leaves the default and adds a line to `problems`.
 pub fn parse_prefs(text: str, mut problems: Vec<str>) -> Prefs {
     let p = Prefs {}
@@ -246,7 +301,7 @@ pub fn parse_prefs(text: str, mut problems: Vec<str>) -> Prefs {
     } else if hotkey.len() > 0u64 {
         problems.push("Unknown shortcut in settings.txt, using Option+Space")
     }
-    let all: Vec<Switch> = [.Clipboard, .Commands, .Snippets, .Panes, .System, .Paste, .MenuBar, .Updates]
+    let all: Vec<Switch> = [.Clipboard, .Commands, .Snippets, .Panes, .System, .Paste, .MenuBar, .Updates, .Images, .Files, .ReadScreenshots]
     for w in all {
         let v = setting(text, w.name())
         if v.len() == 0u64 || eq_ci(v, "on") || eq_ci(v, "yes") || eq_ci(v, "true") { continue }
@@ -260,6 +315,15 @@ pub fn parse_prefs(text: str, mut problems: Vec<str>) -> Prefs {
     if hours.len() > 0u64 {
         let n = std.num.parse_i64(hours) ?? -1
         if n >= 0 && n <= MAX_CLIP_HOURS { p.clip_hours = n } else { problems.push("settings.txt: clipboard_hours should be a number, or 0") }
+    }
+    if has_setting(text, "clipboard_skip") { p.skip = names_of(setting(text, "clipboard_skip")) }
+    let place = setting(text, "files_in")
+    if place.len() > 0u64 {
+        if PLACES.find_index(|x| x.0 == place) is .Some(_) { p.files_in = place } else { problems.push("settings.txt: files_in should be home, documents or mac") }
+    }
+    let web = setting(text, "web")
+    if web.len() > 0u64 {
+        if ENGINES.find_index(|x| x.0 == web) is .Some(_) { p.web = web } else { problems.push("settings.txt: web names no search engine that Bloodcast knows") }
     }
     p
 }

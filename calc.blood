@@ -442,5 +442,7 @@ pub fn quick(query: str) -> Option<str> {
         if text == q { return .None }
         return .Some(text)
     }
+    // An answer too: offering to search the web for a sum looks like it was not understood.
+    if r is .Err(.DivideByZero) { return .Some("Undefined") }
     .None
 }

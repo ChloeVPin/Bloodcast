@@ -32,7 +32,7 @@ proportions. No code, text or assets were copied, and Bloodcast shares no source
 | Favorites, suggestions | Both, plus learned ranking and Cmd+F | Done |
 | Aliases | One for anything the search finds, with an optional global shortcut | Done |
 | Calculator | Arithmetic, percentages, units | Partial: no currency or dates |
-| Clipboard history | 60 texts in memory, preview, delete, expiry, secrets skipped | Partial: no images, pins or saving |
+| Clipboard history | 60 texts in memory, images, preview, delete, expiry, secrets skipped | Partial: no pins or saving |
 | Paste into the previous app | Return, once macOS allows it | Done |
 | Snippets | Files, with preview and pasting | Partial: no placeholders or keyword expansion |
 | Quicklinks | `url` lines, with `{query}` | Done |
@@ -41,12 +41,13 @@ proportions. No code, text or assets were copied, and Bloodcast shares no source
 | System Settings panes | 32 panes | Done |
 | Action menu (Cmd+K) | Glass menu at the row, also on a right click | Done |
 | Liquid Glass | Native panel, controls and menus, over live rows | Done |
-| Settings window | Glass sidebar with five pages | Done |
+| Settings window | macOS sidebar with six pages | Done |
 | Menu bar icon | Opens the palette, a view or Settings, and pauses the clipboard history | Done |
 | Backup, iCloud sync, Raycast import | Plain files | Out of scope |
 | AI chat, quick actions, dictation, MCP | None | Out of scope |
-| Notes, calendar, camera, emoji, dictionary, widgets | None | Out of scope |
-| File search | None | Not yet |
+| Notes, calendar, camera, emoji, widgets | None | Out of scope |
+| File search | By name, through Spotlight | Done |
+| Screenshot search | By day or the text in them | Done |
 | Menu search, Apple Shortcuts, deeplinks | None | Out of scope |
 | Window management, layouts, rooms | None | Out of scope |
 | Updates | Tells of a newer version and opens the releases page | Partial: installs nothing |

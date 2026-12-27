@@ -5,6 +5,9 @@ namespace bloodcast
 pub const WIN_W: f32 = 760.0
 pub const WIN_H: f32 = 500.0
 pub const HEADER_H: f32 = 56.0
+/// The buttons of the views at the end of the search field.
+pub const VIEW_W: f32 = 28.0
+pub const VIEWS_W: f32 = VIEW_W * 5.0
 /// The one margin: rows, the sheet, the menu and the controls all end on the same line.
 pub const EDGE: f32 = 10.0
 /// The button at the end of the selected row, as tall as the row and out to its edge.
@@ -20,14 +23,22 @@ pub const FOOTER_H: f32 = 52.0
 /// one under the pointer never touch.
 pub const ROW_H: f32 = 38.0
 pub const ROW_GAP: f32 = 4.0
-/// The answer's row is a little taller.
-pub const ANSWER_H: f32 = 46.0
+/// The answer stands on a card of its own.
+pub const ANSWER_H: f32 = 76.0
 /// The list column's width when a preview pane sits beside it.
 pub const NARROW_W: f32 = 320.0
 pub const FIRST_SECTION_H: f32 = 28.0
 pub const SECTION_H: f32 = 34.0
 /// The list's height: it runs on beneath the footer glass, down to the panel's edge.
 pub const LIST_H: f32 = WIN_H - HEADER_H
+/// Pictures stand three to a line. A tile holds the picture, and under it a line with its name and the key.
+pub const TILES: u64 = 3
+pub const TILE_W: f32 = 242.0
+pub const TILE_GAP: f32 = 7.0
+pub const TILE_PAD: f32 = 6.0
+pub const TILE_PIC_H: f32 = 136.0
+pub const TILE_FOOT_H: f32 = 32.0
+pub const TILE_H: f32 = TILE_PAD + TILE_PIC_H + TILE_FOOT_H + ROW_GAP
 /// Rows kept laid out beyond each edge of the list, so a fast scroll never shows a gap.
 pub const OVERSCAN: f32 = 380.0
 pub const HOTKEY_ID: u32 = 1u32
@@ -39,16 +50,36 @@ priv const MAX_QUERY: u64 = 1000
 pub enum Mode {
     All
     Clipboard
+    Files
+    Screenshots
     Snippets
 }
 
-/// Whether the mode shows the selected item's full text beside the list.
-pub fn Mode.has_preview(m: Mode) -> bool { m is .Clipboard | .Snippets }
+/// The views in the order of Tab.
+pub const MODES: [Mode; 5] = [Mode.All, Mode.Clipboard, Mode.Files, Mode.Screenshots, Mode.Snippets]
+
+/// Whether the mode shows the selected item beside the list.
+pub fn Mode.has_preview(m: Mode) -> bool { m is .Clipboard | .Files | .Snippets }
+
+/// Whether the mode shows pictures in lines of three instead of rows.
+pub fn Mode.is_grid(m: Mode) -> bool { m is .Screenshots }
+
+pub fn Mode.title(m: Mode) -> str {
+    match m {
+        .All => "Search"
+        .Clipboard => "Clipboard History"
+        .Files => "Files"
+        .Screenshots => "Screenshots"
+        .Snippets => "Snippets"
+    }
+}
 
 pub fn Mode.symbol(m: Mode) -> str {
     match m {
         .All => "search"
         .Clipboard => "clipboard"
+        .Files => "folder"
+        .Screenshots => "image"
         .Snippets => "file-text"
     }
 }
@@ -58,6 +89,8 @@ pub fn Mode.hint(m: Mode) -> str {
     match m {
         .All => "Search, calculate, or convert…"
         .Clipboard => "Filter what you copied…"
+        .Files => "Find files by name…"
+        .Screenshots => "Find screenshots by their text or day…"
         .Snippets => "Filter snippets…"
     }
 }
@@ -65,7 +98,9 @@ pub fn Mode.hint(m: Mode) -> str {
 pub fn Mode.next(m: Mode) -> Mode {
     match m {
         .All => .Clipboard
-        .Clipboard => .Snippets
+        .Clipboard => .Files
+        .Files => .Screenshots
+        .Screenshots => .Snippets
         .Snippets => .All
     }
 }
@@ -74,7 +109,9 @@ pub fn Mode.prev(m: Mode) -> Mode {
     match m {
         .All => .Snippets
         .Clipboard => .All
-        .Snippets => .Clipboard
+        .Files => .Clipboard
+        .Screenshots => .Files
+        .Snippets => .Screenshots
     }
 }
 
@@ -85,10 +122,15 @@ pub enum MenuAct {
     Run(Action)
     ToggleFavorite
     Forget
-    /// By its text: the list can move while the menu is open.
-    DeleteClip(str)
+    /// By what it is: the list can move while the menu is open.
+    DeleteClip { text: str, image: u64 }
     AskClear
     ClearClips
+    /// Show only one kind of thing, see `filters`.
+    Only(str)
+    /// Ask which app to open a file with.
+    OpenWith(str)
+    Peek
 }
 
 pub struct MenuItem {
@@ -106,6 +148,8 @@ pub struct Menu {
     pub open: bool = false
     pub title: str = ""
     pub items: Vec<MenuItem> = []
+    /// The shortcut that opens it, beside the title.
+    pub keys: str = "⌘K"
     pub sel: u64 = 0
     /// What it is about, for results that have a key.
     pub key: str = ""
@@ -130,6 +174,9 @@ pub struct Pointer {
 pub struct State {
     pub query: str = ""
     pub mode: Mode = .All
+    /// The one kind of thing that the view shows, or empty for everything.
+    pub only: str = ""
+    pub look: Look = Look {}
     pub sel: u64 = 0
     /// How far the list is scrolled, in points.
     pub scroll: f32 = 0.0
@@ -141,9 +188,8 @@ pub struct State {
     pub system: Vec<SystemEntry> = []
     pub clipboard: Vec<Clip> = []
     pub results: Vec<ResultItem> = []
-    /// Icons ready to draw, for the palette and for the settings window.
+    /// Icons ready to draw.
     pub art: Shelf = Shelf {}
-    pub pane_art: Shelf = Shelf {}
     pub status: str = ""
     /// `status` reports a problem.
     pub status_bad: bool = false
@@ -176,6 +222,13 @@ pub struct State {
     /// Copies are not kept for now, until the user goes on or Bloodcast quits.
     pub paused: bool = false
     pub menu: Menu = Menu {}
+    /// Counted so that `draw` can tell what moves from what is new. The highlight glides from row to row
+    /// until the rows themselves change: `rows` counts that. `menus` and `views` count what was opened, and
+    /// `shows` how often the palette came up, which starts everything at rest.
+    pub rows: u64 = 0
+    pub menus: u64 = 0
+    pub views: u64 = 0
+    pub shows: u64 = 0
     pub pointer: Pointer = Pointer {}
     /// The app the palette was opened over, where pasting goes.
     pub front_app: str = ""
@@ -225,6 +278,14 @@ pub enum Msg {
     /// Choose the menu row at an index.
     Pick(u64)
     ToggleFavorite
+    /// To the next picture in a line, or the one before.
+    Side(i64)
+    /// Show or close Quick Look.
+    Peek
+    /// Choose what kind of thing the view shows.
+    OpenFilter
+    /// The apps that open a file, as lines of a path, a tab and a name.
+    Openers { path: str, apps: str }
     OpenSettings
     /// Something in the settings window.
     Pane(PaneMsg)
@@ -238,6 +299,7 @@ pub enum Msg {
     Quit
     Reload
     ClipboardCaptured { text: str, from: str }
+    PictureCaptured { image: Picture, from: str }
     /// The clip that came with this clipboard change turned out to be a secret.
     ClipboardMarked(i64)
     /// A command ended with this exit code.
@@ -308,7 +370,16 @@ pub fn section_height(s: State, i: u64) -> f32 {
     if !starts_section(s, i) { 0.0 } else if i == 0u64 { FIRST_SECTION_H } else { SECTION_H }
 }
 
+/// How far the list goes on after result `i`. The tiles of a line stand beside each other, so only its last one
+/// adds something.
 pub fn item_height(s: State, i: u64) -> f32 {
+    if s.mode.is_grid() { return if i + 1u64 < s.results.len() && s.results[i + 1u64].col > 0u64 { 0.0 } else { TILE_H } }
+    cell_height(s, i)
+}
+
+/// How tall result `i` itself is.
+pub fn cell_height(s: State, i: u64) -> f32 {
+    if s.mode.is_grid() { return TILE_H }
     if s.results[i].kind is .Calculator { ANSWER_H } else { ROW_H }
 }
 
@@ -345,6 +416,8 @@ pub fn drawn_rows(s: State) -> (u64, u64) {
             break
         }
     }
+    // A line is drawn whole.
+    if s.mode.is_grid() && first < s.results.len() { first -= s.results[first].col }
     (first, end)
 }
 
@@ -357,6 +430,8 @@ pub fn normalize(mut s: State) {
 }
 
 pub fn scroll_to(mut s: State, y: f32) {
+    // The list jumps under the highlight, which then stands still on screen.
+    if y != s.scroll { s.rows += 1 }
     s.scroll = y
     s.scroll_push = true
 }
@@ -365,7 +440,7 @@ pub fn scroll_to(mut s: State, y: f32) {
 pub fn reveal_selection(mut s: State) {
     if s.results.len() == 0u64 { return }
     let top = item_top(s, s.sel)
-    let bottom = top + section_height(s, s.sel) + item_height(s, s.sel)
+    let bottom = top + section_height(s, s.sel) + cell_height(s, s.sel)
     let room = LIST_H - FOOTER_H
     if top < s.scroll {
         scroll_to(mut s, top)
@@ -376,7 +451,7 @@ pub fn reveal_selection(mut s: State) {
 
 /// Whether the middle of the selected row can be seen above the footer.
 pub fn selection_in_view(s: State) -> bool {
-    let middle = item_top(s, s.sel) + section_height(s, s.sel) + item_height(s, s.sel) / 2.0
+    let middle = item_top(s, s.sel) + section_height(s, s.sel) + cell_height(s, s.sel) / 2.0
     middle >= s.scroll && middle <= s.scroll + LIST_H - FOOTER_H
 }
 
@@ -387,6 +462,15 @@ priv fn restart(mut s: State) {
     s.status = ""
     rebuild(mut s)
     scroll_to(mut s, 0.0)
+}
+
+priv fn enter(mut s: State, m: Mode) {
+    if m != s.mode {
+        s.views += 1
+        s.only = ""
+        s.look.peek = false
+    }
+    s.mode = m
 }
 
 priv fn close_menu(mut s: State) {
@@ -408,6 +492,17 @@ priv fn open_confirm(mut s: State, title: str, act: Action, from: Option<(f32, f
     place_menu(mut s, from)
 }
 
+/// Where row `index` of a menu starts, below the menu's top edge.
+pub fn menu_row_top(m: Menu, index: u64) -> f32 {
+    let y = MENU_PAD + MENU_HEAD_H
+    for i in 0..m.items.len() {
+        if m.items[i].apart { y += MENU_APART_H }
+        if i == index { break }
+        y += MENU_ROW_H
+    }
+    y
+}
+
 /// How tall an open menu is drawn.
 pub fn menu_height(m: Menu) -> f32 {
     let h = MENU_HEAD_H + 2.0 * MENU_PAD
@@ -419,6 +514,7 @@ pub fn menu_height(m: Menu) -> f32 {
 /// the row where there is no room below, and beside the list in a view. It never covers the pointer, so that
 /// a second click by mistake chooses nothing.
 priv fn place_menu(mut s: State, from: Option<(f32, f32)>) {
+    s.menus += 1
     let lowest = WIN_H - EDGE - menu_height(s.menu)
     let x = WIN_W - EDGE - MENU_W
     let y = lowest
@@ -427,11 +523,16 @@ priv fn place_menu(mut s: State, from: Option<(f32, f32)>) {
         y = p.1
     } else if s.sel < s.results.len() {
         let top = HEADER_H - s.scroll + item_top(s, s.sel) + section_height(s, s.sel)
-        let bottom = top + item_height(s, s.sel) - ROW_GAP
+        let bottom = top + cell_height(s, s.sel) - ROW_GAP
         let above = top - ROW_GAP - menu_height(s.menu)
         y = bottom + ROW_GAP
         if s.mode.has_preview() {
             x = NARROW_W
+            y = top
+        } else if s.mode.is_grid() {
+            // Beside the tile, so that its picture stays in sight.
+            let left = tile_x(s.results[s.sel].col)
+            x = if s.results[s.sel].col + 1u64 < TILES { left + TILE_W + 1.0 } else { left - 1.0 - MENU_W }
             y = top
         } else if y > lowest && above >= EDGE {
             y = above
@@ -499,6 +600,7 @@ pub fn point_at(mut s: State, x: f32, y: f32, row: Option<u64>) {
 /// The result whose row is at (`x`, `y`) in the window. The strip with the footer's controls holds none, or
 /// missing a button would open what shows through beside it.
 pub fn row_at(s: State, x: f32, y: f32) -> Option<u64> {
+    let grid = s.mode.is_grid()
     let width = if s.mode.has_preview() { NARROW_W } else { WIN_W }
     if x < EDGE || x >= width - EDGE || y < HEADER_H || y >= WIN_H - FOOTER_H { return .None }
     let at = y - HEADER_H + s.scroll
@@ -506,6 +608,12 @@ pub fn row_at(s: State, x: f32, y: f32) -> Option<u64> {
     for i in 0..s.results.len() {
         top += section_height(s, i)
         if at < top { return .None }
+        if grid {
+            let left = tile_x(s.results[i].col)
+            if at < top + TILE_H - ROW_GAP && x >= left && x < left + TILE_W { return .Some(i) }
+            top += item_height(s, i)
+            continue
+        }
         let end = top + item_height(s, i)
         if at < end { return if at < end - ROW_GAP { .Some(i) } else { .None } }
         top = end
@@ -513,9 +621,14 @@ pub fn row_at(s: State, x: f32, y: f32) -> Option<u64> {
     .None
 }
 
+/// Where the tiles of column `col` start.
+pub fn tile_x(col: u64) -> f32 { EDGE + col.to_f32() * (TILE_W + TILE_GAP) }
+
 /// What Cmd+Enter does with `item`: the action people want next.
 priv fn second_action(s: State, item: ResultItem) -> Action {
+    if item.kind is .File { return .Reveal(item.payload.clone()) }
     match action_of(s, item) {
+        .PastePicture(id) | .CopyPicture(id) => return .CopyPicture(id)
         .Paste(text) | .Copy(text) => return .Copy(text.clone())
         _ => {}
     }
@@ -542,6 +655,16 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
     let clip = item.kind is .Clipboard
     let first: Vec<MenuItem> = [MenuItem { label: primary_label(s, item), act: .Run(main.clone()) }]
     if main is .Paste(text) { first.push(MenuItem { label: "Copy", act: .Run(.Copy(text.clone())), hint: "⌘↩" }) }
+    if main is .PastePicture(id) { first.push(MenuItem { label: "Copy", act: .Run(.CopyPicture(id)), hint: "⌘↩" }) }
+    if item.kind is .File {
+        let path = item.payload.clone()
+        if !(main is .Open(_)) { first.push(MenuItem { label: "Open", act: .Run(.Open(path.clone())) }) }
+        first.push(MenuItem { label: "Open With…", act: .OpenWith(path.clone()) })
+        first.push(MenuItem { label: "Quick Look", act: .Peek, hint: "⌘Y" })
+        first.push(MenuItem { label: "Show in Finder", act: .Run(.Reveal(path.clone())), hint: "⌘↩" })
+        if !(main is .CopyFile(_)) { first.push(MenuItem { label: "Copy", act: .Run(.CopyFile(path.clone())), apart: true }) }
+        first.push(MenuItem { label: "Copy Path", act: .Run(.Copy(path)) })
+    }
     if item.kind is .App {
         first.push(MenuItem { label: "Show in Finder", act: .Run(.Reveal(item.payload.clone())), hint: "⌘↩" })
         first.push(MenuItem { label: "Copy Path", act: .Run(.Copy(item.payload.clone())) })
@@ -554,7 +677,7 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
         }
     }
     if clip && is_link(s.clipboard[item.source].text) { first.push(MenuItem { label: "Open Link", act: .Run(.Open(s.clipboard[item.source].text.trim())) }) }
-    if (clip || item.kind is .Snippet) && s.prefs.paste && !s.can_paste { first.push(MenuItem { label: "Turn On Pasting…", act: .Run(.AllowPaste) }) }
+    if (clip || item.kind is .Snippet) && s.prefs.paste && !s.can_paste && s.front_app.len() > 0u64 { first.push(MenuItem { label: "Turn On Pasting…", act: .Run(.AllowPaste) }) }
 
     let own: Vec<MenuItem> = []
     if item.key.len() > 0u64 {
@@ -562,11 +685,12 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
         if heat_of(s.habits, item.key, s.now) > 0.0 { own.push(MenuItem { label: "Forget Past Use", act: .Forget }) }
     }
     if clip {
-        own.push(MenuItem { label: "Delete from History", act: .DeleteClip(s.clipboard[item.source].text.clone()) })
+        own.push(MenuItem { label: "Delete from History", act: .DeleteClip { text: s.clipboard[item.source].text.clone(), image: s.clipboard[item.source].image.id } })
         own.push(MenuItem { label: "Clear History…", act: .AskClear, danger: true })
     }
 
     let last: Vec<MenuItem> = []
+    if item.kind is .File { last.push(MenuItem { label: "Move to Trash", act: .Run(.Trash(item.payload.clone())), danger: true }) }
     if item.running { last.push(MenuItem { label: "Quit ${item.title}", act: .Run(.QuitApp(item.payload.clone())) }) }
 
     add_group(mut first, move own)
@@ -580,8 +704,9 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
 pub fn primary_label(s: State, item: ResultItem) -> str {
     match item.kind {
         .App | .Setting => "Open"
+        .File => if s.mode is .Screenshots { paste_label(s) } else { "Open" }
         .Calculator => "Copy"
-        .Clipboard | .Snippet => if !s.can_paste { "Copy" } else if s.front_app.len() > 0u64 { "Paste into ${s.front_app}" } else { "Paste" }
+        .Clipboard | .Snippet => paste_label(s)
         .System => "Run"
         .Fallback => "Search"
         .Command => match item.action {
@@ -589,6 +714,33 @@ pub fn primary_label(s: State, item: ResultItem) -> str {
             _ => "Run"
         }
     }
+}
+
+priv fn paste_label(s: State) -> str {
+    if !s.can_paste { "Copy" } else if s.front_app.len() > 0u64 { "Paste into ${s.front_app}" } else { "Paste" }
+}
+
+/// What Cmd+Enter does with `item`, in words, or `""`.
+pub fn second_label(s: State, item: ResultItem) -> str {
+    match second_action(s, item) {
+        .Reveal(_) => "Show in Finder"
+        .Copy(_) | .CopyPicture(_) => if primary_label(s, item) == "Copy" { "" } else { "Copy" }
+        _ => ""
+    }
+}
+
+/// Let the user choose what kind of thing the view shows. The menu hangs from the button in the header.
+priv fn open_filter(mut s: State) {
+    let items: Vec<MenuItem> = []
+    let at: u64 = 0
+    for f in filters(s.mode) {
+        if f.0 == s.only { at = items.len() }
+        items.push(MenuItem { label: f.1.clone(), act: .Only(f.0.clone()) })
+    }
+    if items.len() == 0u64 { return }
+    s.pointer = Pointer {}
+    s.menus += 1
+    s.menu = Menu { open: true, title: "Show", items, sel: at, keys: "⌘P", x: WIN_W - 20.0 - VIEWS_W - 10.0 - MENU_W, y: HEADER_H - 6.0 }
 }
 
 priv fn toggle_favorite(mut s: State) {
@@ -645,7 +797,7 @@ pub fn run_item(mut s: State, key: str, act: Action) {
     if act is .Go(m) {
         // The word that found the view is not what to look for in it.
         s.query = ""
-        s.mode = m
+        enter(mut s, m)
         restart(mut s)
         return
     }
@@ -664,8 +816,14 @@ priv fn pick(mut s: State, index: u64) {
     match choice.act {
         .Close => {}
         .ToggleFavorite => toggle_favorite(mut s),
-        .DeleteClip(text) => {
-            s.clipboard.retain(|c| c.text != text)
+        .Only(kind) => {
+            s.only = kind.clone()
+            restart(mut s)
+        }
+        .OpenWith(path) => s.look.open_with = path.clone(),
+        .Peek => s.look.peek = true,
+        .DeleteClip { text, image } => {
+            s.clipboard.retain(|c| c.image.id != image || c.text != text)
             rebuild(mut s)
             say(mut s, "Deleted")
         }
@@ -745,9 +903,35 @@ pub fn update(mut s: State, move msg: Msg) {
                 return
             }
             if s.results.len() == 0u64 { return }
+            s.sel = if s.mode.is_grid() { tile_below(s, s.sel, delta) } else { one_row(s.sel, s.results.len(), delta) }
+            s.status = ""
+            reveal_selection(mut s)
+        }
+        .Side(delta) => {
+            if menu || s.results.len() == 0u64 { return }
+            s.pointer = Pointer {}
             s.sel = one_row(s.sel, s.results.len(), delta)
             s.status = ""
             reveal_selection(mut s)
+        }
+        .Peek => {
+            close_menu(mut s)
+            s.look.peek = !s.look.peek && selected_file(s).len() > 0u64
+        }
+        .OpenFilter => if menu { close_menu(mut s) } else { open_filter(mut s) },
+        .Openers { path, apps } => {
+            let items: Vec<MenuItem> = []
+            for line in apps.lines() {
+                let p = line.split("\t")
+                if p.len() == 2u64 { items.push(MenuItem { label: p[1].clone(), act: .Run(.OpenWith { path: path.clone(), app: p[0].clone() }) }) }
+            }
+            if items.len() == 0u64 {
+                complain(mut s, "No app opens this file")
+                return
+            }
+            s.pointer = Pointer {}
+            s.menu = Menu { open: true, title: "Open With", items, keys: "" }
+            place_menu(mut s, .None)
         }
         // A click outside an open menu only closes it.
         .Activate(i) => if menu { close_menu(mut s) } else { activate_at(mut s, i) },
@@ -792,18 +976,18 @@ pub fn update(mut s: State, move msg: Msg) {
         }
         .SetMode(m) => {
             close_menu(mut s)
-            s.mode = m
+            enter(mut s, m)
             restart(mut s)
         }
         .CycleMode(back) => {
             close_menu(mut s)
-            s.mode = if back { Mode.prev(s.mode) } else { Mode.next(s.mode) }
+            enter(mut s, if back { Mode.prev(s.mode) } else { Mode.next(s.mode) })
             restart(mut s)
         }
         .Back => {
             close_menu(mut s)
             s.query = ""
-            s.mode = .All
+            enter(mut s, .All)
             restart(mut s)
         }
         .OpenSettings => {
@@ -813,11 +997,15 @@ pub fn update(mut s: State, move msg: Msg) {
         .Pane(m) => update_pane(mut s, move m),
         .Toggle => s.toggle = true,
         // One step back at a time: the menu, the text, the view, the palette.
-        .Hide => if menu { close_menu(mut s) } else if s.query.len() > 0u64 { update(mut s, .SetQuery("")) } else if s.mode is .All { s.want_hide = true } else { update(mut s, .Back) },
+        .Hide => if menu { close_menu(mut s) } else if s.look.peek { s.look.peek = false } else if s.query.len() > 0u64 { update(mut s, .SetQuery("")) } else if s.mode is .All { s.want_hide = true } else { update(mut s, .Back) },
         .Quit => s.want_quit = true,
         .Reload => s.need_reload = true,
         .ClipboardCaptured { text, from } => {
             let clip = Clip { text, at: s.now, from, stamp: s.clip_stamp }
+            change_clips(mut s) { mut items => clipboard_push(mut items, clip.clone()) }
+        }
+        .PictureCaptured { image, from } => {
+            let clip = Clip { text: "Image ${image.w} × ${image.h}", at: s.now, from, stamp: s.clip_stamp, image }
             change_clips(mut s) { mut items => clipboard_push(mut items, clip.clone()) }
         }
         .ClipboardMarked(stamp) => change_clips(mut s) { mut items => items.retain(|c| c.stamp != stamp) },
@@ -838,14 +1026,14 @@ pub fn update(mut s: State, move msg: Msg) {
 
 /// Change the clipboard history while its rows may be on screen: the selection stays on its text, so
 /// that Enter never acts on a row that just moved.
-priv fn change_clips(mut s: State, change: |mut Vec<Clip>| -> ()) {
+pub fn change_clips(mut s: State, change: |mut Vec<Clip>| -> ()) {
     let shown = s.mode is .Clipboard
-    let held: Option<str> = if !shown || s.sel == 0u64 { .None } else if s.results.get_view(s.sel) is .Some(r) { .Some(s.clipboard[r.source].text.clone()) } else { .None }
+    let held: Option<Clip> = if !shown || s.sel == 0u64 { .None } else if s.results.get_view(s.sel) is .Some(r) { s.clipboard.get_cloned(r.source) } else { .None }
     change(mut s.clipboard)
     if !shown { return }
     rebuild(mut s)
-    let .Some(text) = held else { return }
-    for i in 0..s.results.len() { if s.clipboard[s.results[i].source].text == text { s.sel = i } }
+    let .Some(clip) = held else { return }
+    for i in 0..s.results.len() { if s.clipboard[s.results[i].source].same(clip) { s.sel = i } }
     reveal_selection(mut s)
 }
 
@@ -907,6 +1095,8 @@ pub fn clipboard_turn(mut s: State, stamp: i64, ms: i64, from: str) -> bool {
 pub fn reset_after_hide(mut s: State) {
     s.query = ""
     s.mode = .All
+    s.only = ""
+    s.look = Look { unread: s.look.unread, slow: s.look.slow, peeked: s.look.peeked.clone() }
     s.action = .None
     s.toggle = false
     close_menu(mut s)

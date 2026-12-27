@@ -35,7 +35,7 @@ test "row icons sit on whole points, or a 1x display blurs them" {
     let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
     let r = w.rect_of(list_id().index(3u64).child("icon").child("face").child("ic")) ?? ui.Rect.zero()
     assert r.w == ROW_ICON && r.x == std.f32.round(r.x) && r.y == std.f32.round(r.y)
-    let lead = w.rect_of(back_id().child("ic")) ?? ui.Rect.zero()
+    let lead = w.rect_of(back_id().child("face").child("ic")) ?? ui.Rect.zero()
     assert lead.w == 24.0 && lead.x == std.f32.round(lead.x) && lead.y == std.f32.round(lead.y)
     // Titles start where the typed text does.
     let title = w.rect_of(list_id().index(3u64).child("title")) ?? ui.Rect.zero()
