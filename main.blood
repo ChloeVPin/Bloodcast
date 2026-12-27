@@ -468,7 +468,11 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
             renew(state)
         }
     }
-    if state.pane.open { close_pane(mut state) }
+    if state.pane.open {
+        close_pane(mut state)
+        // An alias may still have been in the making.
+        if state.changed.len() > 0u64 || state.binding_edits.len() > 0u64 { save_changes(mut state) }
+    }
     drop_hotkeys(mut state, mut p.sh)
     p.sh.close()
     if check.failed > 0u64 { 1u8 } else { 0u8 }
