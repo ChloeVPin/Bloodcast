@@ -113,6 +113,22 @@ test "changing one setting keeps comments, unknown names and what was edited by 
         let _ = load_prefs(mut bad)
         std.sys.write_text("/home/tester/.bloodcast/settings.txt", "# mine\nfuture = 7\nweb = bing\nclipboard = on")?
         assert save_setting("clipboard", "off")
-        assert std.sys.Fs.read_text("/home/tester/.bloodcast/settings.txt")? == "# mine\nfuture = 7\nweb = bing\nclipboard = off\n"
+        assert std.sys.Fs.read_text("/home/tester/.bloodcast/settings.txt")? == "# mine\nfuture = 7\nweb = bing\nclipboard = off"
+    }
+}
+
+test "changing a setting keeps the line ends and the mark that an editor made" {
+    let text = "\u{FEFF}hotkey = cmd+k\r\n# mine\r\nclipboard = on"
+    let one = with_setting(with_setting(text, "clipboard", "off"), "hotkey", "f5")
+    assert one == "\u{FEFF}hotkey = f5\r\n# mine\r\nclipboard = off"
+    assert with_setting(one, "web", "kagi") == "$one\r\nweb = kagi\r\n" && with_setting("", "web", "kagi") == "web = kagi\n"
+    provide { std.sys.Env.Test, std.sys.MemFs } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        assert write_own("settings.txt", text)
+        assert save_setting("clipboard", "off") && save_setting("hotkey", "f5")
+        assert std.sys.Fs.read_text("/home/tester/.bloodcast/settings.txt")? == one
+        let bad: Vec<str> = []
+        let p = load_prefs(mut bad)
+        assert p.hotkey == "f5" && !p.clipboard && bad.len() == 0u64
     }
 }

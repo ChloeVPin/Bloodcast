@@ -275,20 +275,17 @@ pub fn setting(text: str, name: str) -> str {
 }
 
 /// The settings text with `name` set to `value`: in the line that has it, else in a new one at the end.
+/// Everything else stays as it is, down to the line ends.
 pub fn with_setting(text: str, name: str, value: str) -> str {
-    let out = ""
-    let done = false
-    for line in text.lines() {
-        if !done && sets(line, name) is .Some(_) {
-            out.push("$name = $value\n")
-            done = true
-        } else {
-            out.push(line)
-            out.push("\n")
-        }
+    let lines = text.split("\n")
+    let made = "$name = $value"
+    if lines.find_index(|l| sets(bare(l), name) is .Some(_)) is .Some(at) {
+        lines[at] = instead(lines[at], made)
+        return std.text.join(lines, "\n")
     }
-    if !done { out.push("$name = $value\n") }
-    out
+    let whole = text.len() == 0u64 || text.ends_with("\n")
+    let end = if text.ends_with("\r\n") || (!whole && text.contains("\r\n")) { "\r\n" } else { "\n" }
+    "$text${if whole { "" } else { end }}$made$end"
 }
 
 /// Whether the settings text has a line for `name`, even an empty one.
@@ -342,7 +339,7 @@ pub fn load_prefs(mut problems: Vec<str>) -> Prefs needs { std.sys.Fs, std.sys.E
 
 /// Write one setting back. Returns false when the file could not be changed.
 pub fn save_setting(name: str, value: str) -> bool needs { std.sys.Fs, std.sys.Env } {
-    let text = match load_own("settings.txt") {
+    let text = match load_exact("settings.txt") {
         .Ready(t) => t.clone()
         .Missing => DEFAULT_SETTINGS.clone()
         .Unreadable => return false
