@@ -8,14 +8,14 @@ static NSWindow *settings(void) { for (NSWindow *w in NSApp.windows) if ([w.titl
 static __weak NSWindow *aside;
 static void swap(Class c, SEL s, id (^make)(IMP)) { Method m = class_getInstanceMethod(c, s); IMP old = method_getImplementation(m); IMP new = imp_implementationWithBlock(make(old)); if (!class_addMethod(c, s, new, method_getTypeEncoding(m))) method_setImplementation(m, new); }
 __attribute__((constructor)) static void go(void) {
-    swap(NSWindow.class, @selector(setCollectionBehavior:), ^(IMP old) { return ^(NSWindow *w, NSUInteger b) { if (on('a') && b == (NSWindowCollectionBehaviorMoveToActiveSpace | NSWindowCollectionBehaviorFullScreenNone)) b = NSWindowCollectionBehaviorMoveToActiveSpace | NSWindowCollectionBehaviorFullScreenAuxiliary; ((void (*)(id, SEL, NSUInteger))old)(w, @selector(setCollectionBehavior:), b); }; });
-    swap(NSWindow.class, @selector(makeKeyAndOrderFront:), ^(IMP old) { return ^(NSWindow *w, id x) {
+    swap(NSWindow.class, @selector(setCollectionBehavior:), (id (^)(IMP))^(IMP old) { return (id)^(NSWindow *w, NSUInteger b) { if (on('a') && b == (NSWindowCollectionBehaviorMoveToActiveSpace | NSWindowCollectionBehaviorFullScreenNone)) b = NSWindowCollectionBehaviorMoveToActiveSpace | NSWindowCollectionBehaviorFullScreenAuxiliary; ((void (*)(id, SEL, NSUInteger))old)(w, @selector(setCollectionBehavior:), b); }; });
+    swap(NSWindow.class, @selector(makeKeyAndOrderFront:), (id (^)(IMP))^(IMP old) { return (id)^(NSWindow *w, id x) {
         NSWindow *s = settings();
         fprintf(stderr, "front %s; settings visible %d, on this space %d; policy %ld active %d\n", w.title.UTF8String, s.visible, s.onActiveSpace, (long)NSApp.activationPolicy, NSApp.active);
         if (on('o') && w.level > 0 && s.visible && !s.onActiveSpace) { aside = s; [s orderOut:nil]; }
         ((void (*)(id, SEL, id))old)(w, @selector(makeKeyAndOrderFront:), x); }; });
-    swap(NSWindow.class, @selector(orderOut:), ^(IMP old) { return ^(NSWindow *w, id x) {
+    swap(NSWindow.class, @selector(orderOut:), (id (^)(IMP))^(IMP old) { return (id)^(NSWindow *w, id x) {
         ((void (*)(id, SEL, id))old)(w, @selector(orderOut:), x);
         if (on('o') && w.level > 0 && aside) { NSWindow *s = aside; aside = nil; dispatch_after(dispatch_time(0, 400 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{ [s orderBack:nil]; fprintf(stderr, "settings back: visible %d, on this space %d\n", s.visible, s.onActiveSpace); }); } }; });
-    swap(NSApplication.class, @selector(setActivationPolicy:), ^(IMP old) { return ^BOOL(NSApplication *a, NSInteger p) { BOOL ok = ((BOOL (*)(id, SEL, NSInteger))old)(a, @selector(setActivationPolicy:), p); if (on('d') && settings().visible) CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.15, false); return ok; }; });
+    swap(NSApplication.class, @selector(setActivationPolicy:), (id (^)(IMP))^(IMP old) { return (id)^BOOL(NSApplication *a, NSInteger p) { BOOL ok = ((BOOL (*)(id, SEL, NSInteger))old)(a, @selector(setActivationPolicy:), p); if (on('d') && settings().visible) CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.15, false); return ok; }; });
 }
