@@ -13,8 +13,9 @@ pub struct Binding {
     pub target: str
     pub alias: str = ""
     pub shortcut: str = ""
-    /// macOS did not take the shortcut.
+    /// macOS did not take the shortcut, or another app keeps it for itself.
     pub refused: bool = false
+    pub kept: bool = false
 }
 
 @derive(Copy, Eq)
@@ -190,6 +191,7 @@ pub fn set_binding(mut s: State, target: str, part: BindingPart, value: str) {
         }
         .Shortcut => {
             s.bindings[at].refused = false
+            s.bindings[at].kept = false
             if s.bindings[at].shortcut == value { return }
             s.bindings[at].shortcut = value.clone()
         }
@@ -213,6 +215,13 @@ pub fn press_shortcut(mut s: State, target: str, visible: bool) {
     }
     if item.action is .Go(m) {
         if visible && s.mode == m && !s.menu.open {
+            s.toggle = true
+            return
+        }
+        s.summon = true
+    }
+    if item.action is .Ask(a) {
+        if visible && s.asking == a && !s.menu.open {
             s.toggle = true
             return
         }

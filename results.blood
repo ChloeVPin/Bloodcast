@@ -23,6 +23,13 @@ pub struct Shell {
     pub users: bool
 }
 
+/// A link with a place for what the user types.
+@derive(Eq)
+pub struct Asking {
+    pub name: str = ""
+    pub link: str = ""
+}
+
 /// What activation does; the main loop carries it out.
 @derive(Eq)
 pub enum Action {
@@ -53,6 +60,8 @@ pub enum Action {
     OpenSettings
     /// Open a view of the palette.
     Go(Mode)
+    /// Ask what to put into a link, and then open it.
+    Ask(Asking)
 }
 
 pub struct ResultItem {
@@ -188,13 +197,13 @@ priv fn add_apps(mut out: Vec<ResultItem>, s: State, f: Search) {
 priv fn add_commands(mut out: Vec<ResultItem>, s: State, f: Search) {
     for c in s.commands {
         let link = c.kind == "url"
-        if link && c.value.contains(QUERY_MARK) { continue }
+        let asks = link && c.value.contains(QUERY_MARK)
         let key = "cmd:${c.name}"
         let .Some(score) = rank(f, fit_score(f, c.name, c.value), -10, key) else { continue }
         let shell = c.kind == "shell"
         add(mut out, ResultItem {
-            kind: .Command, title: c.name.clone(), payload: if link { "link" } else if shell { "terminal" } else { "external-link" }
-            action: if shell { .RunShell(Shell { name: c.name.clone(), command: c.value.clone(), users: true }) } else { .Open(open_target(c.value, s.home)) }
+            kind: .Command, title: c.name.clone(), payload: if asks { "search" } else if link { "link" } else if shell { "terminal" } else { "external-link" }
+            action: if asks { .Ask(Asking { name: c.name.clone(), link: c.value.clone() }) } else if shell { .RunShell(Shell { name: c.name.clone(), command: c.value.clone(), users: true }) } else { .Open(open_target(c.value, s.home)) }
             score, key, section: "Commands"
         })
     }
@@ -271,23 +280,31 @@ priv fn add_clipboard(mut out: Vec<ResultItem>, s: State, f: Search) {
     }
 }
 
-/// Quicklinks with a `{query}` mark take whatever was typed; without any, offer a web search.
+/// What opens when `q` is put into the link `value`.
+fn filled(value: str, q: str, home: str) -> str { open_target(value.replace(QUERY_MARK, url_encode(q)), home) }
+
+/// The most links of the user's that are offered for whatever was typed. All of them are found by name.
+pub const MAX_FALLBACKS: u64 = 5
+
+/// Offer the first links with a `{query}` mark for whatever was typed, and the web search from the settings
+/// unless one of them is that.
 priv fn add_fallbacks(mut out: Vec<ResultItem>, s: State, q: str) {
     let section = "Look elsewhere"
     let encoded = url_encode(q)
-    let any = false
+    let engine = engine_of(s.prefs)
+    let web = false
+    let n: u64 = 0
     for c in s.commands {
         if c.kind != "url" || !c.value.contains(QUERY_MARK) { continue }
-        any = true
-        add(mut out, ResultItem {
-            kind: .Fallback, title: c.name.clone(), payload: "search"
-            action: .Open(open_target(c.value.replace(QUERY_MARK, encoded), s.home)), section: section.clone()
-        })
+        // The line that Bloodcast starts the file with gives way to another engine from the settings.
+        if engine.0 != "google" && c.name == "Search Google" && c.value == "https://www.google.com/search?q=$QUERY_MARK" { continue }
+        if n == MAX_FALLBACKS { break }
+        n += 1u64
+        let what = filled(c.value, q, s.home)
+        if what == "${engine.2}$encoded" { web = true }
+        add(mut out, ResultItem { kind: .Fallback, title: c.name.clone(), payload: "search", action: .Open(what), section: section.clone() })
     }
-    if !any {
-        let engine = engine_of(s.prefs)
-        add(mut out, ResultItem { kind: .Fallback, title: "Search ${engine.1}", payload: "globe", action: .Open("${engine.2}$encoded"), section: section.clone() })
-    }
+    if !web { add(mut out, ResultItem { kind: .Fallback, title: "Search ${engine.1}", payload: "globe", action: .Open("${engine.2}$encoded"), section: section.clone() }) }
     if is_word(q) { add(mut out, ResultItem { kind: .Fallback, title: "Look Up in Dictionary", payload: "book", action: .Open("dict://$encoded"), section }) }
 }
 
@@ -374,7 +391,10 @@ pub fn rebuild(mut s: State) {
     let empty = typed.len() == 0u64
     let f = search_for(s, typed)
     match s.mode {
-        .All => {
+        .All => if s.asking.link.len() > 0u64 {
+            // One row, which opens the link with what was typed.
+            if !empty { add(mut out, ResultItem { kind: .Fallback, title: "${s.asking.name}: $typed", payload: "search", action: .Open(filled(s.asking.link, typed, s.home)), section: s.asking.name.clone() }) }
+        } else {
             add_all(mut out, s, f, false)
             if empty {
                 lead_with_habits(mut out, s, f)
@@ -399,7 +419,7 @@ pub fn rebuild(mut s: State) {
         }
     }
     sort_results(mut out)
-    if s.mode is .All && !empty {
+    if s.mode is .All && !empty && s.asking.link.len() == 0u64 {
         add_fallbacks(mut out, s, typed)
         // Last, because they come a moment later: nothing above them moves.
         add_files(mut out, s, f.q)

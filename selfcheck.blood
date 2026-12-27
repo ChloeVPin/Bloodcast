@@ -435,6 +435,8 @@ fn made_up_import(mut s: State) {
         Exported { name: "Long", body: "https://example.com/a/long/address/that/goes/on/over/more/than/one/line/so/that/it/has/to/wrap?and=on&then=some", extra: "Safari" }
         Exported { name: "Paste into a search", body: "https://example.com/{clipboard}" }
     ]
-    p.rows = plan_import(.Links, p.items, Own { commands: "GitHub\turl\thttps://github.com\n" })
+    let own = Own { commands: "GitHub\turl\thttps://github.com\n" }
+    p.known = known_of(.Links, own)
+    p.rows = plan_import(.Links, p.items, own)
     s.pane.importing = move p
 }

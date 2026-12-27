@@ -50,6 +50,7 @@ priv fn action_tag(a: Action) -> str {
         .PasteFile(_) => "paste-file"
         .OpenWith { .. } => "open-with"
         .Trash(_) => "trash"
+        .Ask(_) => "ask"
     }
 }
 
@@ -435,11 +436,78 @@ test "unmatched text is offered to the web, encoded" {
     assert action_text(s.results[last].action) == "https://www.google.com/search?q=a%20b%26c%20%C3%A9"
     s.commands.push(CommandEntry { name: "Wiki", kind: "url", value: "https://en.wikipedia.org/w/index.php?search={query}" })
     update(mut s, .SetQuery("cats"))
-    // The dictionary comes after it, for a single word.
-    let end = s.results.len() - 2u64
-    assert s.results[end].title == "Wiki" && action_text(s.results[end].action).ends_with("search=cats")
-    update(mut s, .SetQuery(""))
-    assert !titles(s).contains("Wiki")
+    // Then the engine from the settings, and the dictionary for a single word.
+    let end = s.results.len() - 3u64
+    assert s.results[end].title == "Wiki" && action_text(s.results[end].action).ends_with("search=cats") && s.results[end + 1u64].title == "Search Google"
+}
+
+test "Return and the arrows do nothing in a view without results" {
+    for m in MODES {
+        let s = State {}
+        s.prefs.files = false
+        update(mut s, .SetMode(m))
+        s.results.clear()
+        for msg in [Msg.ActivateSelected, Msg.SecondAction, Msg.Move(1), Msg.Move(-1), Msg.Side(1), Msg.OpenActions, Msg.ToggleFavorite, Msg.Peek, Msg.Activate(0u64), Msg.RightClick { x: 100.0, y: 100.0 }] { update(mut s, msg.clone()) }
+        assert s.action is .None && !s.menu.open && !s.want_hide
+    }
+}
+
+test "of many links only the first few are offered for any text, beside the chosen web search" {
+    let s = fixture()
+    s.prefs.files = false
+    s.commands = parse_commands(DEFAULT_COMMANDS, mut [])
+    for i in 0..30u64 { s.commands.push(CommandEntry { name: "Link $i", kind: "url", value: "https://l$i.example/{query}" }) }
+    update(mut s, .SetQuery("zq zq"))
+    let shown: Vec<str> = [r.title.clone() for r in s.results]
+    assert shown == ["Search Google", "Link 0", "Link 1", "Link 2", "Link 3"]
+    // Another engine takes the place of the line that the file starts with.
+    s.prefs.web = "kagi"
+    update(mut s, .SetQuery("zq zz"))
+    let other: Vec<str> = [r.title.clone() for r in s.results]
+    assert other == ["Link 0", "Link 1", "Link 2", "Link 3", "Link 4", "Search Kagi"]
+    assert !(s.results[5].action is .Ask(_))
+}
+
+test "a link with a place for text is found by name and alias, asks for the text and opens" {
+    let s = fixture()
+    s.commands = [CommandEntry { name: "Wikipedia", kind: "url", value: "https://w.example/?a={query}&b={query}" }]
+    s.bindings = [Binding { target: "cmd:Wikipedia", alias: "wk" }]
+    assert find_target(s, "cmd:Wikipedia") is .Some(_)
+    for q in ["wikip", "wk"] {
+        update(mut s, .SetQuery(q.clone()))
+        assert s.results[0].title == "Wikipedia" && primary_label(s, s.results[0]) == "Search…"
+        update(mut s, .ActivateSelected)
+        // Nothing opens before there is something to look for.
+        assert s.action is .None && s.query == "" && is_inside(s) && s.results.len() == 0u64 && field_hint(s) == "Wikipedia…" && empty_title(s) == "Wikipedia"
+        assert wanted_files(s) == ""
+        update(mut s, .SetQuery("  "))
+        update(mut s, .ActivateSelected)
+        assert s.action is .None && s.results.len() == 0u64
+        update(mut s, .SetQuery("a b&c"))
+        assert s.results.len() == 1u64 && s.results[0].title == "Wikipedia: a b&c"
+        update(mut s, .ActivateSelected)
+        assert action_text(s.action) == "https://w.example/?a=a%20b%26c&b=a%20b%26c"
+        s.action = .None
+        // One step back at a time.
+        update(mut s, .Hide)
+        assert is_inside(s) && s.query == "" && !s.want_hide
+        update(mut s, .Hide)
+        assert !is_inside(s) && !s.want_hide && s.results.len() > 1u64
+    }
+    for m in [Msg.CycleMode(false), Msg.Back, Msg.SetMode(.All)] {
+        run_item(mut s, "", .Ask(Asking { name: "x", link: "https://x.example/{query}" }))
+        assert is_inside(s)
+        update(mut s, m.clone())
+        assert s.asking.link == ""
+    }
+    // A shortcut opens the palette on it, and hides that again.
+    press_shortcut(mut s, "cmd:Wikipedia", false)
+    assert s.summon && s.asking.name == "Wikipedia" && s.action is .None
+    s.summon = false
+    press_shortcut(mut s, "cmd:Wikipedia", true)
+    assert s.toggle && !s.summon
+    reset_after_hide(mut s)
+    assert !is_inside(s)
 }
 
 test "a conversion is one row with its answer" {

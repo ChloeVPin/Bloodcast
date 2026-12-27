@@ -40,7 +40,7 @@ fn open_thing(mut s: State, what: str, as_text: bool) needs { Native } {
 fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.WindowHost, Native } {
     match move act {
         // Views are opened by `update` itself.
-        .None | .Go(_) => {}
+        .None | .Go(_) | .Ask(_) => {}
         .Copy(text) => put_on_clipboard(mut s, mut sh, text),
         .Paste(text) => {
             put_on_clipboard(mut s, mut sh, text)
@@ -188,6 +188,8 @@ fn apply_hotkeys(mut s: State, mut sh: ui.Window) needs { ui.WindowHost, Native 
     for i in 0..s.bindings.len() {
         if s.bindings[i].shortcut.len() == 0u64 { continue }
         s.bound.push(s.bindings[i].target.clone())
+        let hk = parse_hotkey(s.bindings[i].shortcut) ?? Hotkey {}
+        s.bindings[i].kept = !s.sandbox && Native.shortcut_kept(hotkey_code(s.bindings[i].shortcut, hk).to_u64(), mods_of(hk)) == 1u64
         let took = s.sandbox || register(mut sh, HOTKEY_ID + s.bound.len().to_u32(), s.bindings[i].shortcut)
         s.bindings[i].refused = !took
     }

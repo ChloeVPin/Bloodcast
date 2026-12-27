@@ -560,8 +560,8 @@ pub fn binding_rows(s: State) -> Vec<BindingRow> {
     }
     for i in 0..out.len() {
         let target = out[i].target.clone()
-        if s.bindings.find_index(|b| b.target == target && b.refused) is .Some(_) {
-            out[i].about = "macOS refused the shortcut"
+        if s.bindings.find_index(|b| b.target == target && (b.refused || b.kept)) is .Some(at) {
+            out[i].about = if s.bindings[at].kept { "Another app keeps this shortcut" } else { "macOS refused the shortcut" }
             out[i].bad = true
         }
     }

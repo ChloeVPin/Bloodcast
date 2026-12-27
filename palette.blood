@@ -174,6 +174,8 @@ pub struct Pointer {
 pub struct State {
     pub query: str = ""
     pub mode: Mode = .All
+    /// The link that waits for what to put into it. The search shows nothing else then.
+    pub asking: Asking = Asking {}
     /// The one kind of thing that the view shows, or empty for everything.
     pub only: str = ""
     pub look: Look = Look {}
@@ -451,6 +453,7 @@ pub fn reveal_selection(mut s: State) {
 
 /// Whether the middle of the selected row can be seen above the footer.
 pub fn selection_in_view(s: State) -> bool {
+    if s.sel >= s.results.len() { return false }
     let middle = item_top(s, s.sel) + section_height(s, s.sel) + cell_height(s, s.sel) / 2.0
     middle >= s.scroll && middle <= s.scroll + LIST_H - FOOTER_H
 }
@@ -471,7 +474,14 @@ priv fn enter(mut s: State, m: Mode) {
         s.look.peek = false
     }
     s.mode = m
+    s.asking = Asking {}
 }
+
+/// Whether the arrow in front of the search leads anywhere.
+pub fn is_inside(s: State) -> bool { s.mode != .All || s.asking.link.len() > 0u64 }
+
+/// What the empty search field says.
+pub fn field_hint(s: State) -> str { if s.asking.link.len() > 0u64 { "${s.asking.name}…" } else { s.mode.hint() } }
 
 priv fn close_menu(mut s: State) {
     s.menu = Menu {}
@@ -710,6 +720,7 @@ pub fn primary_label(s: State, item: ResultItem) -> str {
         .System => "Run"
         .Fallback => "Search"
         .Command => match item.action {
+            .Ask(_) => "Search…"
             .Open(_) | .Go(_) | .OpenSettings => "Open"
             _ => "Run"
         }
@@ -782,6 +793,7 @@ pub fn activate_at(mut s: State, index: u64) {
 /// Ask about `item` as if it had been searched for and chosen, so that the question stands at its row.
 pub fn ask_first(mut s: State, item: ResultItem) {
     s.mode = .All
+    s.asking = Asking {}
     s.query = item.title.clone()
     restart(mut s)
     follow(mut s, item.key)
@@ -798,6 +810,14 @@ pub fn run_item(mut s: State, key: str, act: Action) {
         // The word that found the view is not what to look for in it.
         s.query = ""
         enter(mut s, m)
+        restart(mut s)
+        return
+    }
+    if act is .Ask(a) {
+        s.query = ""
+        enter(mut s, .All)
+        s.views += 1
+        s.asking = a.clone()
         restart(mut s)
         return
     }
@@ -997,7 +1017,7 @@ pub fn update(mut s: State, move msg: Msg) {
         .Pane(m) => update_pane(mut s, move m),
         .Toggle => s.toggle = true,
         // One step back at a time: the menu, the text, the view, the palette.
-        .Hide => if menu { close_menu(mut s) } else if s.look.peek { s.look.peek = false } else if s.query.len() > 0u64 { update(mut s, .SetQuery("")) } else if s.mode is .All { s.want_hide = true } else { update(mut s, .Back) },
+        .Hide => if menu { close_menu(mut s) } else if s.look.peek { s.look.peek = false } else if s.query.len() > 0u64 { update(mut s, .SetQuery("")) } else if !is_inside(s) { s.want_hide = true } else { update(mut s, .Back) },
         .Quit => s.want_quit = true,
         .Reload => s.need_reload = true,
         .ClipboardCaptured { text, from } => {
@@ -1095,6 +1115,7 @@ pub fn clipboard_turn(mut s: State, stamp: i64, ms: i64, from: str) -> bool {
 pub fn reset_after_hide(mut s: State) {
     s.query = ""
     s.mode = .All
+    s.asking = Asking {}
     s.only = ""
     s.look = Look { unread: s.look.unread, slow: s.look.slow, peeked: s.look.peeked.clone() }
     s.action = .None

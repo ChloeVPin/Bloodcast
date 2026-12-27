@@ -54,7 +54,7 @@ pub fn folder_name(path: str) -> str {
 pub fn wanted_files(s: State) -> str {
     let q = s.query.trim().replace("\t", " ")
     match s.mode {
-        .All => if s.prefs.files && q.len() >= MIN_FILE_QUERY { "few\n-\n${s.prefs.files_in}\n0\n$q" } else { "" }
+        .All => if s.prefs.files && s.asking.link.len() == 0u64 && q.len() >= MIN_FILE_QUERY { "few\n-\n${s.prefs.files_in}\n0\n$q" } else { "" }
         .Files => "files\n${if s.only.len() > 0u64 { s.only.clone() } else { "-" }}\n${s.prefs.files_in}\n0\n$q"
         .Screenshots => "screenshots\n-\nhome\n${if s.prefs.read_screenshots { "1" } else { "0" }}\n$q"
         _ => ""

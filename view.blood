@@ -32,7 +32,7 @@ fn empty_title(s: State) -> str {
         .Files => "No recent files"
         .Screenshots => "No screenshots yet"
         .Snippets => "No snippets yet"
-        .All => "Nothing to show"
+        .All => if is_inside(s) { s.asking.name.clone() } else { "Nothing to show" }
     }
 }
 
@@ -47,7 +47,7 @@ pub fn empty_subtitle(s: State) -> str {
         .Files => "Type a name to look for older ones"
         .Screenshots => "Press ⇧⌘4 to take one"
         .Snippets => "Add .md or .txt files to ~/.bloodcast/snippets"
-        .All => "Try an app name, 20% of 150, or 500 km to mi"
+        .All => if is_inside(s) { "Type what to put into this link, then press Return" } else { "Try an app name, 20% of 150, or 500 km to mi" }
     }
 }
 
@@ -236,7 +236,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
         font: ui.Font.sized(20.0, ui.FACE_REGULAR)
     })
     let field_spec = ui.FieldSpec { w: .Fill, h: .Fixed { pt: 26.0 }, font: .Some(ui.Font.sized(20.0, ui.FACE_REGULAR)), style: field_st }
-    let lead_st = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(if s.mode is .All { clear } else { white(0.012) }), radius: 7.0, corners: .Squircle })
+    let lead_st = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(if !is_inside(s) { clear } else { white(0.012) }), radius: 7.0, corners: .Squircle })
     let quiet_font = ui.Font.sized(12.0, ui.FACE_REGULAR)
     let word_font = ui.Font.sized(12.0, ui.FACE_MEDIUM)
     let quiet_st = v.style(ui.Style { font: quiet_font, color: .Some(ink_quiet) })
@@ -333,10 +333,10 @@ fn draw(s: State, mut v: ui.View<Msg>) {
             v.col("header", ui.Box { w: .Fill, h: .Hug, pad: ui.Insets { left: 20.0, right: 20.0, top: 4.0, bottom: 4.0 } }) { mut v =>
                 v.row("search_row", ui.Box { w: .Fill, h: .Fixed { pt: HEADER_H - 8.0 }, align: .Center, gap: 10.0 }) { mut v =>
                     v.stack("lead", ui.Box { w: .Fixed { pt: 24.0 }, h: .Fixed { pt: 24.0 }, style: lead_st }) { mut v =>
-                        v.row("face", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v => icon(mut v, s, "ic", lead_art(s.mode), plain) }
-                        if s.mode != .All { v.button_box("press", "Back", .Fill, .Fill, unseen_st, .Back) }
+                        v.row("face", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v => icon(mut v, s, "ic", lead_art(is_inside(s)), plain) }
+                        if is_inside(s) { v.button_box("press", "Back", .Fill, .Fill, unseen_st, .Back) }
                     }
-                    v.field("search", s.mode.hint(), s.query, field_spec, |move t| .SetQuery(move t))
+                    v.field("search", field_hint(s), s.query, field_spec, |move t| .SetQuery(move t))
                     v.on_key(ui.KeyIn.Down, ui.Mods {}, .Move(1))
                     v.on_key(ui.KeyIn.Up, ui.Mods {}, .Move(-1))
                     v.on_key(ui.KeyIn.Enter, ui.Mods {}, .ActivateSelected)
@@ -345,7 +345,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                     v.on_key(ui.KeyIn.Tab, ui.Mods {}, .CycleMode(false))
                     v.on_key(ui.KeyIn.Tab, ui.Mods { shift: true }, .CycleMode(true))
                     // Deleting what is not there steps out of a view.
-                    if s.mode != .All && s.query.len() == 0u64 { v.on_key(ui.KeyIn.Backspace, ui.Mods {}, .Back) }
+                    if is_inside(s) && s.query.len() == 0u64 { v.on_key(ui.KeyIn.Backspace, ui.Mods {}, .Back) }
                     // In lines of pictures the arrows go sideways too.
                     if s.mode.is_grid() {
                         v.on_key(ui.KeyIn.Left, ui.Mods {}, .Side(-1))

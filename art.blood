@@ -80,7 +80,7 @@ pub fn more_art() -> ArtSpec { glyph("more", 16.0, INK_GLYPH) }
 /// On the pill that tells of a newer version: it leads out of the app.
 pub fn update_art() -> ArtSpec { ArtSpec { size: 12.0, ..glyph("out", 16.0, INK_GLYPH) } }
 /// At the start of the search field: a lens, or the way back out of a view.
-pub fn lead_art(m: Mode) -> ArtSpec { ArtSpec { size: 24.0, ..glyph(if m is .All { "search" } else { "back" }, 20.0, INK_SOFT) } }
+pub fn lead_art(inside: bool) -> ArtSpec { ArtSpec { size: 24.0, ..glyph(if !inside { "search" } else { "back" }, 20.0, INK_SOFT) } }
 pub fn empty_art(m: Mode) -> ArtSpec { ArtSpec { size: 40.0, ..glyph(m.symbol(), 32.0, INK_FAINT) } }
 
 /// On the button of a view.
@@ -97,7 +97,7 @@ pub fn large_art(item: ResultItem) -> ArtSpec { ArtSpec { kind: .File, name: ite
 
 /// Every icon the palette's next frame shows.
 pub fn wanted_art(s: State) -> Vec<ArtSpec> {
-    let out: Vec<ArtSpec> = [lead_art(s.mode), key_art(), more_art()]
+    let out: Vec<ArtSpec> = [lead_art(is_inside(s)), key_art(), more_art()]
     if newer_version(s).len() > 0u64 { out.push(update_art()) }
     if s.results.len() == 0u64 { out.push(empty_art(s.mode)) }
     let span = drawn_rows(s)

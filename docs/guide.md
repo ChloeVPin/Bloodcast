@@ -73,10 +73,10 @@ Everything is in `~/.bloodcast/`, created on first run. Press Cmd+R after an edi
 | `commands.tsv` | One `name<TAB>kind<TAB>value` per line. `kind` is `url`, `shell` or `app` |
 | `bindings.tsv` | Your aliases and shortcuts, one `target<TAB>alias<TAB>shortcut` per line. Made by your first change in Settings |
 | `snippets/` | One `.md` or `.txt` file per snippet |
-| `import-undo.json` | What the last import from Raycast changed, so that you can undo it |
+| `import-undo.json` | What your imports from Raycast changed, so that you can undo them |
 | `favorites.txt`, `habits.tsv` | Written by Bloodcast. Delete them to start fresh |
 
-A `url` that contains `{query}` becomes a search link for whatever you type:
+A `url` that contains `{query}` asks what to put there. Find it by its name or alias and press Return, then type. The first five are also offered for whatever you type in the search:
 
 ```
 Wikipedia	url	https://en.wikipedia.org/w/index.php?search={query}
@@ -97,10 +97,10 @@ view:clipboard	cb	cmd+shift+v
 In Raycast, run Export Snippets or Export Quicklinks. Then click Import in Settings, Search and choose the `.json` file. Nothing changes until you click Import in the preview.
 
 - **Snippets** become files in `snippets/`. A keyword becomes an alias, which finds the snippet but doesn't expand while you type. Placeholders such as `{date}` are pasted as they are written.
-- **Quicklinks** become lines in `commands.tsv`. One `{argument}` becomes `{query}`. Links that need more than one, or something like `{clipboard}`, are left out, and the preview says why.
+- **Quicklinks** become lines in `commands.tsv`. One `{argument}` becomes `{query}`. Links that need more than one or something like `{clipboard}`, and files that run something, such as `.command`, are left out. The preview says why.
 - **Names you already use** keep what you have, unless you choose Raycast's or both.
 
-Undo in the same place takes back the last import, and keeps what you changed since. Until then, `import-undo.json` holds what it replaced. Bloodcast can't read `.rayconfig` files.
+Undo in the same place takes back the last import, then the one before it. What you changed since stays, and what the import had replaced comes back beside it as `NAME before import`. Until then, `import-undo.json` holds it. Bloodcast can't read `.rayconfig` files.
 
 ## Updates
 
