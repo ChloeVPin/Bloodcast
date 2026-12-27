@@ -74,10 +74,16 @@ test "a guess allows one wrong, extra, missing or swapped letter" {
     assert has_word("pa", "Copy Path") && has_word("COPY P", "Copy Path") && !has_word("ath", "Copy Path")
 }
 
-test "initials find a name, before letters inside a word and after the start of one" {
+test "all initials come before a later word, and some of them after it" {
     let vsc = score("vsc", "Visual Studio Code")
     assert vsc > score("vsc", "Vibe Scan") && vsc > score("vs", "Visual Studio Code") && score("vs", "Visual Studio Code") > score("ss", "Accessibility")
-    assert vsc < score("studio", "Visual Studio Code")
+    assert vsc > score("studio", "Visual Studio Code") && vsc < score("vsc", "Vscan, a very long name that goes on and on and on and on and on")
+    assert score("vs", "Visual Studio Code") < score("studio", "Visual Studio Code")
+    for t in [("as", "App Store"), ("ss", "System Settings"), ("vsc", "Visual Studio Code"), ("gc", "Google Chrome")] {
+        let names: [str; 9] = ["App Store", "Migration Assistant", "Feedback Assistant", "System Settings", "Accessibility Inspector", "Smart Ssh", "Visual Studio Code", "Google Chrome", "My Vscan"]
+        assert top_of(names, [], t.0)[0] == t.1
+    }
+    assert top_of(["App Store", "Migration Assistant"], [("Migration Assistant", 12u64)], "as")[0] == "Migration Assistant"
     assert score("dt", "Date & Time") == vsc && score("gb", "GarageBand") == vsc
 }
 
@@ -114,4 +120,44 @@ test "links are found by their site, and the clipboard only by what is in it" {
     assert s.results.len() == 0u64
     update(mut s, .SetQuery("fox lazy"))
     assert s.results.len() == 1u64
+}
+
+/// Titles of the results for `q`, among apps with these names.
+priv fn top_of(names: [str], used: [(str, u64)], q: str) -> Vec<str> {
+    let s = State {}
+    for n in names { s.apps.push(AppEntry { name: n.clone(), path: n.clone() }) }
+    s.settings = settings_panes()
+    s.system = builtin_system()
+    for u in used { for _ in 0..u.1 { note_use(mut s.habits, "app:${u.0}", 0) } }
+    update(mut s, .SetQuery(q.clone()))
+    [r.title.clone() for r in s.results]
+}
+
+test "an app used every day comes before one that was never opened, wherever in its name the word is" {
+    let names: [str; 11] = ["Chess", "Codex", "Contacts", "Google Chrome", "Microsoft Word", "Visual Studio Code", "Wordle", "Passwords", "1Password", "Notes", "Notion"]
+    for t in [("ch", "Google Chrome"), ("co", "Visual Studio Code"), ("code", "Visual Studio Code"), ("word", "Microsoft Word"), ("pass", "1Password"), ("no", "Notion")] {
+        let used = t.1.clone()
+        assert top_of(names, [], t.0)[0] != used
+        assert top_of(names, [(used.clone(), 12u64)], t.0)[0] == used
+        // One look inside is no habit yet.
+        if used != "Notion" { assert top_of(names, [(used.clone(), 1u64)], t.0)[0] != used }
+    }
+    // Both used as much: the start of a name still counts for more.
+    assert top_of(names, [("Google Chrome", 12u64), ("Chess", 12u64)], "ch")[0] == "Chess"
+    // Nor does an alias that is only begun.
+    let s = State { apps: [AppEntry { name: "Co", path: "Co" }, AppEntry { name: "Visual Studio Code", path: "vsc" }], bindings: [Binding { target: "app:vsc", alias: "cox" }] }
+    for _ in 0..50 { note_use(mut s.habits, "app:vsc", 0) }
+    update(mut s, .SetQuery("co"))
+    assert s.results[0].title == "Co" && s.results[1].title == "Visual Studio Code"
+    for heat in [1.0f64, 5.0, 50.0, 1.0e6] { assert 750 + habit_lift(750, heat) < score("sleep", "Sleep") - 30 }
+}
+
+test "a capital after a digit starts a word" {
+    assert score("password", "1Password") > 700 && score("tag", "Mp3Tag") > 700 && score("ord", "1Password") < 600
+}
+
+test "an app whose name begins like a sum comes before the answer" {
+    let names: [str; 3] = ["0xED", "8x8 Work", "Safari 1+1"]
+    assert top_of(names, [], "8x8")[0u64..2u64] == ["8x8 Work", "64"] && top_of(names, [], "0xed")[0u64..2u64] == ["0xED", "237"]
+    assert top_of(names, [], "1+1")[0u64..2u64] == ["2", "Safari 1+1"] && top_of(names, [], "8x9")[0] == "72"
 }

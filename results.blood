@@ -133,6 +133,7 @@ priv struct Search {
 
 /// An alias typed in full comes before everything, a sum included.
 priv const ALIAS_SCORE: i64 = 3000
+priv const SUM_SCORE: i64 = 2000
 
 /// Typed text without accents and needless spaces.
 priv fn ready(typed: str) -> str {
@@ -172,7 +173,7 @@ priv fn rank(f: Search, sc: i64, bias: i64, key: str) -> Option<i64> {
     if short > best { best = short }
     if best <= 0 { return .None }
     let heat = f.heats.lookup_str(key) ?? 0.0
-    .Some(best + habit_points(heat))
+    .Some(best + habit_lift(if best == short { short } else { sc }, heat))
 }
 
 priv fn add(mut out: Vec<ResultItem>, move item: ResultItem) {
@@ -421,7 +422,9 @@ pub fn rebuild(mut s: State) {
                 }
                 for r in mut out { r.section = if f.guess { "Did you mean" } else { "Results" } }
                 if sum is .Some(text) {
-                    out.push(ResultItem { kind: .Calculator, title: text.clone(), payload: "equals", action: .Copy(text.clone()), score: 2000, section: "Answer" })
+                    // Whoever types 8x8 and has an app of that name means the app.
+                    for r in mut out { if r.kind is .App && find_ci(f.q, plain(r.title), 0u64) == .Some(0u64) { r.score += SUM_SCORE } }
+                    out.push(ResultItem { kind: .Calculator, title: text.clone(), payload: "equals", action: .Copy(text.clone()), score: SUM_SCORE, section: "Answer" })
                 }
             }
         }
