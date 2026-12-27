@@ -438,6 +438,8 @@ test "names that are one file on the disk are kept apart, and clash with the use
             update_import(mut p, .PickAll(.Both))
             run_import(mut p)
             if p.said_bad { told = p.said.clone() }
+            let made = try std.sys.Fs.stat("$home/.bloodcast/snippets/Straße.md")
+            if !(made is .Ok(m) && m.mode % 512u16 == 384u16) { told = "others can read it" }
             for i in 0..names.len() {
                 let there = std.sys.Fs.read_text("$home/.bloodcast/snippets/${names[i]}${if i % 2u64 == 1u64 { " 2" } else { "" }}.md") ?? "(none)"
                 if there != "text $i" { told = "${names[i]}: $there" }

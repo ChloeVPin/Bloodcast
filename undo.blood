@@ -360,9 +360,9 @@ pub fn look_back(mut p: Importing) needs { std.sys.Fs, std.sys.Env } {
 
 // Importing
 
-/// Make a file that must not be there yet. A copy that could not be finished goes again.
+/// Make a file that must not be there yet, for the user alone to read. One that could not be finished goes again.
 fn make_file(path: str, text: str) -> bool needs { std.sys.Fs } {
-    let opened = try std.sys.Fs.open(path, .CreateNew)
+    let opened = try std.sys.Fs.open_mode_os(std.path.OsPath.from_str(path), .CreateNew, 384u32)
     match move opened {
         .Err(_) => false
         .Ok(fd) => {
