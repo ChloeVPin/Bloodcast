@@ -25,6 +25,8 @@
 #include <sys/wait.h>
 
 #define MAX_CONTROLS 4
+// The place of the menu among them, as `sync_glass` in native.blood gives them.
+#define MENU_CONTROL 3
 
 #if __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000
 API_AVAILABLE(macos(26.0))
@@ -116,7 +118,8 @@ void bloodcast_announce(const uint8_t *text, size_t len) {
 uint64_t bloodcast_less_motion(void) { return NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion; }
 uint64_t bloodcast_more_contrast(void) { return NSWorkspace.sharedWorkspace.accessibilityDisplayShouldIncreaseContrast; }
 
-// Fades in a control that was not there, on a palette that was. Its words fade with it, in `draw`.
+// Fades in the menu on a palette that was there already. Its words fade with it, in `draw`. The words of the
+// other controls come at once, so their glass does too: without it they would stand bare on the rows.
 static void appear(NSView *control) {
     if (!control.window.visible || bloodcast_less_motion()) return;
     control.wantsLayer = YES;
@@ -185,9 +188,9 @@ uint64_t bloodcast_glass_sync(float scrim_alpha, float fade_h, const float *rect
                 g.appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
                 [root addSubview:g positioned:NSWindowAbove relativeTo:metal];
                 g_controls[i] = g;
-                appear(g);
+                g.hidden = YES;
             }
-            if (g.hidden) { g.hidden = NO; appear(g); }
+            if (g.hidden) { g.hidden = NO; if (i == MENU_CONTROL) appear(g); }
             g.cornerRadius = r[4];
             if (!NSEqualRects(g.frame, frame)) g.frame = frame;
         }

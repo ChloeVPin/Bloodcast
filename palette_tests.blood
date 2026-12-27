@@ -961,6 +961,19 @@ test "the highlight glides between rows, and starts afresh when the rows change"
     assert key_on(w, list_id(), 0u64)
 }
 
+test "a row's note stays away while the highlight passes over it" {
+    assert note_shown(100.0, 100.0) == 0.0 && note_shown(100.0, 120.0) == 0.0 && note_shown(120.0, 100.0) == 0.0
+    assert note_shown(100.0, 126.0) == 0.5
+    // The next row is one row away, where the highlight does not touch it.
+    assert note_shown(100.0, 100.0 + ROW_H) == 1.0
+}
+
+test "a long file name leaves room for what is wrong with it" {
+    assert gone("/Users/you/Report.pdf") == "Report.pdf is not there any more"
+    assert gone("/Users/you/${std.text.repeat("long ", 40u64)}.pdf").ends_with("… is not there any more")
+    assert gone("/Users/you/${std.text.repeat("long ", 40u64)}.pdf").len() < 100u64
+}
+
 test "a menu drops from its row and comes to rest where it was placed" {
     let s = fixture()
     let w = ui.Scene.open<Msg>(1024u64, WIN_W, WIN_H)

@@ -120,6 +120,13 @@ fn row_word(mut v: ui.View<Msg>, s: State, item: ResultItem, on: bool, font: ui.
     fit(mut v, if on { primary_label(s, item) } else { row_note(item) }, font, WORD_ROOM)
 }
 
+/// How much of a row's note shows while the highlight, with its own word and key, passes over it. Both are
+/// given by their middle.
+pub fn note_shown(light: f32, row: f32) -> f32 {
+    let apart = if light > row { light - row } else { row - light }
+    if apart <= 20.0 { 0.0 } else if apart >= 32.0 { 1.0 } else { (apart - 20.0) / 12.0 }
+}
+
 /// Words in a box of whole points, or what stands beside them would blur on a 1x display.
 fn words(mut v: ui.View<Msg>, key: str, text: str, font: ui.Font, st: ui.StyleId) {
     v.row(key, ui.Box { w: .Fixed { pt: std.f32.ceil(v.measure_text(text, font)) }, h: .Hug }) { mut v => v.text("text", text, st) }
@@ -502,6 +509,8 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                 v.spacer("above", .Fill, .Fixed { pt: above })
                                 opened = true
                             }
+                            let top = above
+                            above += head + tall
                             let item = s.results[i]
                             let on = i == s.sel
                             if head > 0.0 {
@@ -571,7 +580,10 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                     // An open menu says it all, so the row says nothing.
                                     if word.len() > 0u64 && !menu {
                                         // The highlight carries the word, over the room kept for it here.
-                                        if on { v.spacer("word", .Fixed { pt: v.measure_text(word, word_font) }, .Fixed { pt: 1.0 }) } else { v.text("note", word, quiet_st) }
+                                        if on { v.spacer("word", .Fixed { pt: v.measure_text(word, word_font) }, .Fixed { pt: 1.0 }) } else {
+                                            let clear_of = note_shown(sel_y + sel_h / 2.0, top + head + (tall - ROW_GAP) / 2.0)
+                                            v.text("note", word, if clear_of < 1.0 { v.style(ui.Style { font: quiet_font, color: .Some(ink_quiet), opacity: clear_of }) } else { quiet_st })
+                                        }
                                     }
                                 }
                                 if on {

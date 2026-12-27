@@ -30,11 +30,14 @@ pub fn open_name(what: str) -> str {
     std.text.strip_suffix(file, ".app") ?? file
 }
 
+/// What to say when a file is gone. A long name would push the reason off the end of the line.
+pub fn gone(path: str) -> str { "${head_of(open_name(path), 60u64)} is not there any more" }
+
 fn open_thing(mut s: State, what: str, as_text: bool) needs { Native } {
     let name = open_name(what)
     let run = Native.open(if as_text { 1u64 } else { 0u64 }, what)
     if run > 0u64 { started(mut s, run, name, .Opening) }
-    finish(mut s, run > 0u64, if what.starts_with("/") { "$name is not there any more" } else { "No app opens this link" })
+    finish(mut s, run > 0u64, if what.starts_with("/") { gone(what) } else { "No app opens this link" })
 }
 
 fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.WindowHost, Native } {
@@ -51,12 +54,12 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
             was_copied(mut s, Native.picture_copy(id) == 1u64, "The image is not there any more")
             s.want_paste = s.want_hide
         }
-        .CopyFile(path) => was_copied(mut s, Native.file_copy(path) == 1u64, "${open_name(path)} is not there any more"),
+        .CopyFile(path) => was_copied(mut s, Native.file_copy(path) == 1u64, gone(path)),
         .PasteFile(path) => {
-            was_copied(mut s, Native.file_copy(path) == 1u64, "${open_name(path)} is not there any more")
+            was_copied(mut s, Native.file_copy(path) == 1u64, gone(path))
             s.want_paste = s.want_hide
         }
-        .OpenWith { path, app } => finish(mut s, Native.open_with(path, app) == 1u64, "${open_name(path)} is not there any more"),
+        .OpenWith { path, app } => finish(mut s, Native.open_with(path, app) == 1u64, gone(path)),
         .Trash(path) => {
             if Native.trash(path) == 1u64 {
                 s.look.found.retain(|f| f.path != path)
@@ -80,8 +83,8 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
             if run > 0u64 { started(mut s, run, cmd.name, if cmd.users { .Users } else { .BuiltIn }) }
             finish(mut s, run > 0u64, "Could not run the command")
         }
-        .Reveal(path) => finish(mut s, Native.reveal(path) == 1u64, "${open_name(path)} is not there any more"),
-        .QuitApp(path) => finish(mut s, Native.quit_app(path) > 0u64, "${open_name(path)} is not running any more"),
+        .Reveal(path) => finish(mut s, Native.reveal(path) == 1u64, gone(path)),
+        .QuitApp(path) => finish(mut s, Native.quit_app(path) > 0u64, "${head_of(open_name(path), 60u64)} is not running any more"),
         .LockScreen => finish(mut s, Native.lock_screen() == 1u64, "macOS did not lock the screen"),
         .Reload => s.need_reload = true,
         .OpenSettings => s.pane.show = true,
