@@ -85,7 +85,7 @@ fn icons_complete() -> bool needs { Native } {
 /// The button of the view at place `i` of `MODES`.
 fn view_id(i: u64) -> ui.Id { main_id().child("header").child("search_row").child("views").index(i) }
 
-fn save_frame(mut c: SelfCheck, sh: ui.Window, name: str) needs { ui.WindowHost, std.sys.Stdio } {
+fn save_frame(mut c: SelfCheck, sh: ui.Window, name: str) needs { ui.WindowHost, Native, std.sys.Stdio } {
     let saved = sh.screenshot(std.path.join(c.dir, name))
     expect(mut c, name, saved)
 }
