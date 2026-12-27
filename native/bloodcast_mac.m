@@ -76,6 +76,17 @@ uint64_t bloodcast_put_text(NSString *text, uint8_t *out, size_t cap) {
     return d.length;
 }
 
+// Writes what two file names have in common when the disk takes one for the other: "Straße" and "STRASSE", or
+// letters with their marks apart. Returns its length.
+uint64_t bloodcast_name_key(const uint8_t *name, size_t len, uint8_t *out, size_t cap) {
+    @autoreleasepool {
+        NSMutableString *m = [bloodcast_text_of(name, len).decomposedStringWithCanonicalMapping mutableCopy];
+        if (!m) return 0;
+        CFStringFold((__bridge CFMutableStringRef)m, kCFCompareCaseInsensitive, NULL);
+        return bloodcast_put_text(m.precomposedStringWithCanonicalMapping, out, cap);
+    }
+}
+
 // Fades the bottom `fade_h` points of the row layer, so rows dissolve beneath the footer.
 static void sync_fade(NSView *metal, float fade_h) {
     CGFloat h = metal.bounds.size.height;

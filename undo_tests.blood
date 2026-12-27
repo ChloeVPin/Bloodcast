@@ -1,0 +1,211 @@
+namespace bloodcast
+
+// Undoing imports, whatever happened in between. The helpers are in `raycast_tests.blood`.
+
+priv const ONE_LINK: str = r#"[{"name":"GitHub","link":"https://github.com/explore"}]"#
+
+/// Import `text`, with the same choice for every name that is taken.
+priv fn imported(text: str, choice: Choice) -> Importing needs { std.sys.Fs, std.sys.Env, Native } {
+    let p = previewed(text)
+    update_import(mut p, .PickAll(choice))
+    run_import(mut p)
+    p
+}
+
+test "undoing brings back a link of the user's whose replacement they edited" {
+    provide { std.sys.Env.Test, std.sys.MemFs, Native } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        for end in ["\n", "\r\n"] {
+            let mine = "# mine${end}GitHub\turl\thttps://github.com${end}Last\turl\thttps://l.example${end}"
+            // Edited, renamed, deleted, and deleted with the whole file.
+            for e in [
+                ("GitHub\turl\thttps://github.com/explore/topics", "# mine${end}GitHub\turl\thttps://github.com/explore/topics${end}GitHub before import\turl\thttps://github.com${end}Last\turl\thttps://l.example$end", "one thing")
+                ("Explore\turl\thttps://github.com/explore", "# mine${end}Explore\turl\thttps://github.com/explore${end}Last\turl\thttps://l.example${end}GitHub\turl\thttps://github.com\n", "is undone")
+            ] {
+                let _ = try std.sys.Fs.make_dir_all("$OWN_DIR/snippets")
+                lay_file("commands.tsv", mine)
+                let p = imported(ONE_LINK, .Replace)
+                assert file_now("commands.tsv") == mine.replace("github.com", "github.com/explore")
+                lay_file("commands.tsv", file_now("commands.tsv").replace("GitHub\turl\thttps://github.com/explore", e.0))
+                run_undo(mut p)
+                assert !p.said_bad && p.said.contains(e.2) && p.last == ""
+                assert file_now("commands.tsv") == e.1
+            }
+            lay_file("commands.tsv", mine)
+            let p = imported(ONE_LINK, .Replace)
+            std.sys.Fs.remove("$OWN_DIR/commands.tsv")?
+            run_undo(mut p)
+            assert file_now("commands.tsv") == mine
+        }
+    }
+}
+
+test "every import can be undone, the last one first" {
+    provide { std.sys.Env.Test, std.sys.MemFs, Native } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        set_up()
+        let states: Vec<str> = [all_files()]
+        let _ = imported(ONE_LINK, .Replace)
+        let first = file_now("commands.tsv")
+        let _ = imported(r#"[{"name":"GitHub","link":"https://github.com/new"},{"name":"More","link":"https://more.example"}]"#, .Replace)
+        let _ = imported(SNIPPETS, .Replace)
+        let p = Importing {}
+        look_back(mut p)
+        assert p.last.contains("2 more imports")
+        run_undo(mut p)
+        assert !p.said_bad && p.last.contains("1 more import") && file_now("snippets/Address.md") == "1 Example Street\n"
+        run_undo(mut p)
+        assert file_now("commands.tsv") == first && p.last == "1 quicklink from export.json"
+        // A new import after an undo goes on top of the rest.
+        let _ = imported(LINKS, .Leave)
+        for _ in 0..2u64 { run_undo(mut p) }
+        assert !p.said_bad && p.last == "" && all_files() == states[0]
+    }
+}
+
+test "an import that fails leaves the ones before it to be undone" {
+    provide { std.sys.Env.Test, std.sys.MemFs, Native } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        set_up()
+        let _ = imported(ONE_LINK, .Replace)
+        let before = all_files()
+        let p = previewed(SNIPPETS)
+        // Something is there by now that the preview did not know.
+        let files = changes_of(.Snippets, p.rows, read_files())
+        files.push(ChangedFile { name: "snippets/Address.md", had: false, before: "", after: "2" })
+        assert put_all(files) is .TakenBack(_) && all_files() == before
+        let q = Importing {}
+        run_undo(mut q)
+        assert !q.said_bad && file_now("commands.tsv").contains("GitHub\turl\thttps://github.com\n")
+    }
+}
+
+test "an undo file that makes no sense is never written over" {
+    provide { std.sys.Env.Test, std.sys.MemFs, Native } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        set_up()
+        for bad in ["{ damaged", "", "{\"version\":3,\"imports\":[]}", "{\"version\":2,\"imports\":[{\"what\":\"x\",\"files\":[{\"name\":\"../x\",\"had\":false,\"before\":\"\",\"after\":\"\"}],\"bound\":[]}]}"] {
+            lay_file("import-undo.json", bad)
+            let before = all_files()
+            assert previewed(SNIPPETS).said.contains("import-undo.json")
+            let p = Importing { items: entries_of(SNIPPETS), rows: snippets(SNIPPETS, Own {}) }
+            run_import(mut p)
+            assert p.said_bad
+            run_undo(mut p)
+            assert p.said_bad && p.said.contains("damaged") && all_files() == before
+        }
+    }
+}
+
+test "what the first version of the undo file holds can be undone" {
+    provide { std.sys.Env.Test, std.sys.MemFs, Native } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        set_up()
+        lay_file("snippets/New.md", "new")
+        lay_file("import-undo.json", std.json.encode(OldUndoFile { version: 1u64, what: "1 snippet from x.json", files: [ChangedFile { name: "snippets/New.md", had: false, before: "", after: "new" }] }))
+        let p = imported(ONE_LINK, .Replace)
+        assert p.last.contains("1 more import")
+        run_undo(mut p)
+        assert p.last == "1 snippet from x.json"
+        run_undo(mut p)
+        assert p.last == "" && file_now("snippets/New.md") == "(none)" && file_now("import-undo.json") == "(none)"
+    }
+}
+
+test "aliases and shortcuts go with the snippet or link they are for, and stay with what stays" {
+    provide { std.sys.Env.Test, std.sys.MemFs, Native } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        set_up()
+        lay_file("bindings.tsv", "snip:Today\t\tctrl+option+t\nsnip:Address\tadr\t\n")
+        let p = imported(r#"[{"name":"Greeting","text":"Hi","keyword":"hey"},{"name":"Bye","text":"Bye","keyword":"by"},{"name":"Edited","text":"E","keyword":"ed"},{"name":"Today","text":"T","keyword":"td"}]"#, .Leave)
+        assert file_now("bindings.tsv") == "snip:Today\ttd\tctrl+option+t\nsnip:Address\tadr\t\nsnip:Greeting\they\t\nsnip:Bye\tby\t\nsnip:Edited\ted\t\n"
+        // A shortcut on one, another alias on the next, a new text in the third, and an alias of the user's own.
+        lay_file("bindings.tsv", "snip:Today\ttd\tctrl+option+t\nsnip:Address\tadr\t\nsnip:Greeting\they\tctrl+option+g\nsnip:Bye\tcu\t\nsnip:Edited\ted\t\nview:clipboard\tcb\t\n")
+        lay_file("snippets/Edited.md", "mine")
+        run_undo(mut p)
+        assert p.said.contains("one thing") && file_now("snippets/Edited.md") == "mine" && file_now("snippets/Bye.md") == "(none)"
+        assert file_now("bindings.tsv") == "snip:Today\t\tctrl+option+t\nsnip:Address\tadr\t\nsnip:Edited\ted\t\nview:clipboard\tcb\t\n"
+        // The same for a link, for which the import itself never touched the bindings.
+        let l = imported(ONE_LINK.replace("GitHub", "Hub"), .Leave)
+        lay_file("bindings.tsv", "${file_now("bindings.tsv")}cmd:Hub\thb\tctrl+option+h\ncmd:Maps\tmp\t\n")
+        run_undo(mut l)
+        assert file_now("bindings.tsv") == "snip:Today\t\tctrl+option+t\nsnip:Address\tadr\t\nsnip:Edited\ted\t\nview:clipboard\tcb\t\ncmd:Maps\tmp\t\n"
+    }
+}
+
+test "undoing says which file it could not change, and goes on from there" {
+    provide { std.sys.Env.Test, std.sys.MemFs, Native } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        set_up()
+        let before = all_files()
+        let p = imported(SNIPPETS, .Replace)
+        let junk: Vec<u8> = [0xFFu8, 0x00u8]
+        std.sys.Fs.write("$OWN_DIR/snippets/Greeting.md", junk)?
+        run_undo(mut p)
+        assert p.said_bad && p.said.contains("Greeting.md") && p.said.contains("The rest is undone") && !p.said.contains("changed since") && p.last.len() > 0u64
+        assert file_now("snippets/Address.md") == "1 Example Street\n" && file_now("snippets/Today.md") == "(none)"
+        lay_file("snippets/Greeting.md", "Hello\n\"there\" 🙂")
+        run_undo(mut p)
+        assert !p.said_bad && p.said == "The import is undone" && all_files() == before.replace("\nsnip:Greeting\they\t", "")
+    }
+}
+
+test "undoing twice over after a crash changes nothing more" {
+    provide { std.sys.Env.Test, std.sys.MemFs, Native } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        set_up()
+        let p = imported(SNIPPETS, .Replace)
+        lay_file("snippets/Address.md", "edited")
+        let record = file_now("import-undo.json")
+        run_undo(mut p)
+        let once = all_files()
+        // It stopped before the undo file was changed.
+        lay_file("import-undo.json", record)
+        run_undo(mut p)
+        assert !p.said_bad && all_files() == once
+        let l = imported(ONE_LINK, .Replace)
+        lay_file("commands.tsv", file_now("commands.tsv").replace("explore", "mine"))
+        let other = file_now("import-undo.json")
+        run_undo(mut l)
+        let done = all_files()
+        lay_file("import-undo.json", other)
+        run_undo(mut l)
+        assert !l.said_bad && all_files() == done && done.contains("GitHub before import\turl\thttps://github.com\n")
+    }
+}
+
+test "an import that was cut off can be undone" {
+    provide { std.sys.Env.Test, std.sys.MemFs, Native } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        set_up()
+        let before = all_files()
+        let q = previewed(SNIPPETS)
+        let files = changes_of(.Snippets, q.rows, read_files())
+        for n in 0..files.len() + 1u64 {
+            for f in files[0u64..n] { lay_file(f.name, f.after) }
+            lay_file("import-undo.json", std.json.encode(UndoFile { version: 2u64, imports: [ImportRecord { what: "x", files: [f.clone() for f in files], bound: [] }] }))
+            let p = Importing {}
+            run_undo(mut p)
+            assert !p.said_bad && p.said == "The import is undone" && all_files() == before
+        }
+    }
+}
+
+test "a long name still gets its old text back beside it" {
+    provide { std.sys.SystemFs, std.sys.SystemEnv, Native } {
+        let tmp = std.r#test.TempDir.new()?
+        let home = tmp.path().clone()
+        let told = ""
+        provide { std.sys.Env.Test } {
+            std.sys.Env.Test.set("HOME", home)
+            let _ = try std.sys.Fs.make_dir_all("$home/.bloodcast/snippets")
+            let name = "é".repeat(125u64)
+            let _ = try std.sys.write_text("$home/.bloodcast/snippets/$name.md", "mine")
+            let f = ChangedFile { name: "snippets/$name.md", had: true, before: "old", after: "new" }
+            let u = undo_import(ImportRecord { what: "x", files: [f], bound: [] })
+            told = "${u.rest.len()} ${u.kept} ${(std.sys.Fs.list("$home/.bloodcast/snippets") ?? []).len()}"
+        }
+        tmp.close_quiet()
+        assert told == "0 1 2"
+    }
+}
