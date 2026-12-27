@@ -118,6 +118,7 @@ fn PaletteWindow.hide(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
             let _ = p.sh.hide_to_app(target.to_i32())
         }
         if !s.pane.open && !s.pane.show { p.be_regular(false) }
+        Native.settings_back()
         Native.rest(1u64)
     }
     p.visible = false
@@ -164,6 +165,7 @@ fn PaletteWindow.show(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
     if !s.headless {
         let _ = p.sh.present(mut p.w, k, true)
         let _ = sync_glass(s, p.w)
+        Native.settings_aside()
         Native.arrive()
         p.sh.set_visible(true)
     } else { present_check(mut s, mut p.sh, mut p.w, k) }

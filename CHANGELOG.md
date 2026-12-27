@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.3
+
+- Runs on Intel Macs too, from macOS 15
+- Stays over a full-screen app while the Settings window is open
+- Never waits for macOS to make the icon on the About page
+
 ## 0.1.2
 
 - Aliases: give an app, command, view, snippet, settings pane or system action a short name, such as `dc` for Discord

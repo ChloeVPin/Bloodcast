@@ -24,8 +24,7 @@ jobs:
       - run: blood check
       - run: blood lint
       - run: blood test
-      # Intel is still being tested, on every push to main.
-      - run: BLOODCAST_INTEL=0 ./scripts/make-app.sh
+      - run: ./scripts/make-app.sh
       - name: Pack
         run: |
           VERSION=$(plutil -extract CFBundleShortVersionString raw dist/Bloodcast.app/Contents/Info.plist)
@@ -36,7 +35,7 @@ jobs:
           ditto -c -k --norsrc --noextattr --keepParent dist/Bloodcast.app "out/Bloodcast-$VERSION.zip"
           unzip -q "out/Bloodcast-$VERSION.zip" -d "$RUNNER_TEMP/unpacked"
           codesign --verify --strict "$RUNNER_TEMP/unpacked/Bloodcast.app"
-          [ "$(lipo -archs "$RUNNER_TEMP/unpacked/Bloodcast.app/Contents/MacOS/bloodcast")" = arm64 ]
+          lipo "$RUNNER_TEMP/unpacked/Bloodcast.app/Contents/MacOS/bloodcast" -verify_arch arm64 x86_64
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release
@@ -51,7 +50,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, macos-26]
+        os: [macos-15-intel, macos-26-intel, macos-15, macos-26]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
