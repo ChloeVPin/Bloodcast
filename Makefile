@@ -1,16 +1,14 @@
-export PATH := $(PATH):$(HOME)/Library/Caches/Bloodcast/blood-0.0.23
-
 .PHONY: check test test-ui screenshots test-native verify
 
 verify: check test test-ui
 
 check:
-	env blood pkg fetch
-	env blood check
-	env blood lint
+	blood pkg fetch
+	blood check
+	blood lint
 
 test:
-	env blood test
+	blood test
 
 screenshots: test-ui
 

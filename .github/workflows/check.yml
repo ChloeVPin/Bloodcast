@@ -51,6 +51,8 @@ jobs:
           xcrun vtool -show-build "$app/MacOS/bloodcast" | grep -cE '^[[:space:]]*minos 15\.0$' | grep -Fx 2
           lipo "$app/MacOS/bloodcast" -verify_arch arm64 x86_64
       - name: Report packaged size
+        # A pull request builds its base too, so once is enough.
+        if: matrix.os == 'macos-26'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: ./scripts/report-size.sh >> "$GITHUB_STEP_SUMMARY"

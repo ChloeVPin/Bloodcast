@@ -11,7 +11,7 @@ for app in $list; do
   try "Option-Space over it" 1
   try "again" 2
   # Settings, then back to the full-screen app
-  ./full key 49 0x80000; sleep 1; ./full key 43 0x100000; sleep 3; ./full see "Settings"; osascript -e 'tell application "full" to activate' 2>/dev/null; sleep 3; ./full see "back at it, Settings open"
+  ./full key 49 0x80000; sleep 1; ./full key 43 0x100000; sleep 3; ./full see "Settings"; kill -USR1 $fs; sleep 3; ./full see "back at it, Settings open"
   try "Option-Space with Settings open" 3
   kill $fs; pkill -x bloodcast; sleep 3
 done

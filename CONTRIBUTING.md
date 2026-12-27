@@ -4,14 +4,11 @@ Bug reports and pull requests are welcome. For a new feature, please open an iss
 
 ## While working
 
-Run `make verify` for Blood checks, tests and an offscreen palette check.
-Run `make test-ui` for the palette alone. It uses Metal with animations disabled and a temporary build
-with a disposable home. The verifier checks 17 Retina frames under `dist/`
-and samples the foreground app and visible windows every 50 ms.
+`make verify` runs the checks, the tests and the palette without opening a window, so you can keep typing
+elsewhere. `make test-ui` runs the palette alone. Its pictures go to `dist/`.
 
-Settings, menu bar events, Quick Look and window glass require AppKit windows.
-Run `make test-native` on an available desktop for the full live check below.
-The offscreen check injects context actions after the native event boundary.
+Settings, Quick Look, the menus and the glass need real windows: `make test-native` runs the live
+self-check below.
 
 ## Before you send a change
 
