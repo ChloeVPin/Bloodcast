@@ -15,6 +15,7 @@ test "history moves repeats to the front, ignores blanks and stays bounded" {
 test "links and colours are recognised" {
     assert is_link("https://example.com/a?b=c")
     assert !is_link("see https://example.com") && !is_link("https://a b")
+    assert !is_link("https://") && !is_link("http://a\tb")
     assert hex_color("#FF3b54") is .Some(a) && a == 16726868u32
     assert hex_color(" #fff ") is .Some(b) && b == 16777215u32
     assert hex_color("#ggg") is .None && hex_color("fff") is .None && hex_color("#ffff") is .None
@@ -23,11 +24,14 @@ test "links and colours are recognised" {
 test "ages and sizes read naturally" {
     assert ago(100, 90) == "just now"
     assert ago(1000, 700) == "5 minutes ago" && ago(8000, 4000) == "1 hour ago"
-    assert ago(90000, 0) == "yesterday"
+    assert ago(90000, 0) == "1 day ago"
     assert ago(864000, 0) == "10 days ago"
     let (chars, words) = text_counts(" two\nwords ")
     assert chars == 11u64 && words == 2u64
-    assert byte_size(900u64) == "900 bytes" && byte_size(1500u64) == "2 KB" && byte_size(3450000u64) == "3.4 MB"
+    assert byte_size(900u64) == "900 bytes" && byte_size(1500u64) == "2 KB" && byte_size(3450000u64) == "3.5 MB"
+    assert byte_size(999499u64) == "999 KB" && byte_size(999999u64) == "1.0 MB"
+    assert text_counts("👨‍👩‍👧 e\u{301}").0 == 3u64 && text_counts("") == (0u64, 0u64)
+    assert head_of("👨‍👩‍👧b", 1u64) == "👨‍👩‍👧…" && head_of("", 3u64) == "" && head_of("ab", 0u64) == "…"
     assert head_of("héllo", 2u64) == "hé…" && head_of("ok", 2u64) == "ok"
 }
 

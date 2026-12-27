@@ -63,7 +63,9 @@ pub fn drop_expired(mut items: Vec<Clip>, now: i64, hours: i64) {
 
 pub fn is_link(text: str) -> bool {
     let t = text.trim()
-    (t.starts_with("https://") || t.starts_with("http://")) && !t.contains(" ") && !t.contains("\n")
+    let host = if t.starts_with("https://") { 8u64 } else if t.starts_with("http://") { 7u64 } else { return false }
+    for i in host..t.len() { if t.byte(i) <= 32u8 { return false } }
+    t.len() > host
 }
 
 /// What a copy is: `image`, `link`, `color` or `text`.
@@ -73,7 +75,10 @@ pub fn clip_kind(c: Clip) -> str {
 
 /// Bytes as macOS counts them, in thousands.
 pub fn byte_size(n: u64) -> str {
-    if n < 1000u64 { "$n bytes" } else if n < 1000000u64 { "${(n + 500u64) / 1000u64} KB" } else { "${n / 1000000u64}.${n % 1000000u64 / 100000u64} MB" }
+    if n < 1000u64 { "$n bytes" } else if n < 999500u64 { "${(n + 500u64) / 1000u64} KB" } else {
+        let tenths = (n + 50000u64) / 100000u64
+        "${tenths / 10u64}.${tenths % 10u64} MB"
+    }
 }
 
 /// The colour written as `#RGB` or `#RRGGBB`, as `0xRRGGBB`.
@@ -90,13 +95,14 @@ pub fn hex_color(text: str) -> Option<u32> {
     .Some(rgb)
 }
 
-/// How long ago `at` was, in words.
+/// How long ago `at` was, in words. It does not say "yesterday", which the list's headers decide by the
+/// user's own days: noon on Monday is two days before one in the morning on Wednesday.
 pub fn ago(now: i64, at: i64) -> str {
     let s = now - at
     if s < 60 { return "just now" }
     if s < 3600 { return count_ago(s / 60, "minute") }
     if s < 86400 { return count_ago(s / 3600, "hour") }
-    if s < 172800 { "yesterday" } else { count_ago(s / 86400, "day") }
+    count_ago(s / 86400, "day")
 }
 
 priv fn count_ago(n: i64, what: str) -> str { if n == 1 { "1 $what ago" } else { "$n ${what}s ago" } }
@@ -108,13 +114,17 @@ pub fn day_name(now: i64, at: i64, offset: i64) -> str {
     if days <= 0 { "Today" } else if days == 1 { "Yesterday" } else { "Earlier" }
 }
 
-/// The characters and the words in `text`.
+/// The characters and the words in `text`. A family emoji or a letter with its accent is one character.
 pub fn text_counts(text: str) -> (u64, u64) {
     let chars: u64 = 0
     let words: u64 = 0
     let inside = false
-    for c in text.chars() {
+    let at: u64 = 0
+    while at < text.len() {
+        at = std.text.next_grapheme(text, at)
         chars += 1u64
+    }
+    for c in text.chars() {
         let space = c == 32u32 || (c >= 9u32 && c <= 13u32)
         if !space && !inside { words += 1u64 }
         inside = !space
@@ -124,15 +134,12 @@ pub fn text_counts(text: str) -> (u64, u64) {
 
 /// The start of `text`, at most `max` characters, for the preview pane.
 pub fn head_of(text: str, max: u64) -> str {
-    let out = ""
-    let n: u64 = 0
-    for c in text.chars() {
-        if n >= max {
-            out.push("…")
-            break
-        }
-        std.text.push_scalar(mut out, c)
-        n += 1u64
+    let end: u64 = 0
+    for _ in 0..max {
+        if end >= text.len() { break }
+        end = std.text.next_grapheme(text, end)
     }
+    let out = text[0u64..end].clone()
+    if end < text.len() { out.push("…") }
     out
 }
