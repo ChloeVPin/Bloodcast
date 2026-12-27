@@ -436,7 +436,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
             } else if s.results.len() == 0u64 {
                 v.col("empty", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, gap: 10.0, pad: ui.Insets { left: 24.0, right: 24.0, bottom: FOOTER_H }, style: view_st }) { mut v =>
                     icon(mut v, s, "empty_ic", empty_art(s.mode), plain)
-                    v.text("empty_title", empty_title(s), empty_title_st)
+                    v.text("empty_title", fit(mut v, empty_title(s), ui.Font.sized(17.0, ui.FACE_SEMIBOLD), WIN_W - 80.0), empty_title_st)
                     v.text("empty_sub", empty_subtitle(s), empty_sub_st)
                 }
             } else {
