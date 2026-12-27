@@ -15,4 +15,10 @@ for t in $list; do
   key 49 0x80000; sleep 0.4; key 53 0; sleep 0.1; key 49 0x80000; sleep 2; ./full see "closed and opened at once"; key 43 0x100000; sleep 3; ./full see "Settings asked for from there"
   kill -USR1 $fs; sleep 3; kill $fs; sleep 3; ./full see "full-screen app gone"; screencapture -x out/$t-3.png
   pkill -x bloodcast; sleep 2
+  # Resting after a minute, then Settings alone from the menu bar, then the shortcut
+  [ $t = new ] && open Bloodcast.app || open old/Bloodcast.app
+  sleep 4; key 53 0; b=$(pgrep -x bloodcast); sleep 75; echo "resting: $(ps -o command= -p $(pgrep -x bloodcast) | grep -c fresh)"
+  ./full menu Settings; sleep 3; ./full see "Settings alone, after a rest"
+  key 49 0x80000; sleep 2; ./full see "the shortcut then"; screencapture -x out/$t-4.png
+  pkill -x bloodcast; sleep 2
 done
