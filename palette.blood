@@ -541,7 +541,7 @@ priv fn open_confirm(mut s: State, item: ResultItem, from: Option<(f32, f32)>) {
         open: true
         asks: true
         about: .Some(item.clone())
-        title: if title == "Empty Trash" { "Empty the Trash for good?" } else { "$title now?" }
+        title: if title == "Empty Trash" { "Empty the Trash for good?" } else { "${title.replace(" Out", " out").replace(" Down", " down")} now?" }
         items: [
             MenuItem { label: "Cancel", act: .Close }
             MenuItem { label: title.clone(), act: .Run(item.action.clone()), danger: true }
