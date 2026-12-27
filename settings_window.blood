@@ -24,6 +24,8 @@ fn open_pane(mut s: State) needs { Native } {
     if !s.pane.open {
         s.pane.open = true
         s.pane.version = app_version()
+        // Good news from before, such as "Reloaded", is old by now.
+        if !s.pane.note_bad { s.pane.note = "" }
         settle_bindings(mut s)
     }
     refresh_pane(mut s)
@@ -76,9 +78,9 @@ fn poll_import(mut s: State) needs { std.sys.Fs, std.sys.Env, Native } {
     s.dirty = true
 }
 
-/// Close the window.
+/// Close the window, and take what was typed in it last.
 fn close_pane(mut s: State) needs { Native } {
     Native.form_close()
-    s.pane = Pane { page: s.pane.page }
-    drop_empty_bindings(mut s)
+    let _ = poll_pane(mut s)
+    leave_pane(mut s)
 }
