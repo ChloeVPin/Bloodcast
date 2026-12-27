@@ -151,6 +151,12 @@ pub fn settle_bindings(mut s: State) {
     s.pane.led = [b.target.clone() for b in s.bindings]
 }
 
+/// What is left of the window once it closed: the page it was on, and what the main loop has yet to do.
+pub fn leave_pane(mut s: State) {
+    s.pane = Pane { page: s.pane.page, want_login: s.pane.want_login, try_hotkey: s.pane.try_hotkey.clone(), record_for: s.pane.record_for.clone(), action: s.pane.action.clone() }
+    drop_empty_bindings(mut s)
+}
+
 /// Apply one message from the settings window. Pure, like `update`.
 pub fn update_pane(mut s: State, move msg: PaneMsg) {
     let sure = s.pane.sure
@@ -180,6 +186,7 @@ pub fn update_pane(mut s: State, move msg: PaneMsg) {
             s.pane.future.push(s.pane.page)
             s.pane.find = ""
             s.pane.page = to
+            settle_bindings(mut s)
         }
         .Forward => {
             let n = s.pane.future.len()
@@ -189,6 +196,7 @@ pub fn update_pane(mut s: State, move msg: PaneMsg) {
             s.pane.past.push(s.pane.page)
             s.pane.find = ""
             s.pane.page = to
+            settle_bindings(mut s)
         }
         .FindSetting(text) => s.pane.find = text,
         .Close => s.pane.close = true,
@@ -247,12 +255,11 @@ pub fn update_pane(mut s: State, move msg: PaneMsg) {
         }
         .ChooseApp => s.pane.want_app = true,
         .SkipApp(name) => {
-            // A comma would make it two.
-            let plain_name = name.replace(",", " ").trim()
+            let plain_name = skip_name(name)
             if plain_name.len() == 0u64 || s.prefs.skip.contains(plain_name) { return }
             s.prefs.skip.push(plain_name.clone())
             s.changed.push(("clipboard_skip", std.text.join(s.prefs.skip, ", ")))
-            change_clips(mut s) { mut items => items.retain(|c| c.from != plain_name) }
+            change_clips(mut s) { mut items => items.retain(|c| !same_alias(skip_name(c.from), plain_name)) }
         }
         .KeepApp(name) => {
             s.prefs.skip.retain(|n| n != name)
@@ -401,7 +408,7 @@ priv fn general_groups(s: State) -> Vec<FormGroup> {
 }
 
 priv fn clipboard_groups(s: State) -> Vec<FormGroup> {
-    let sub = if s.pane.denied { "macOS blocks it in Privacy & Security, Paste from Other Apps" } else if s.paused { "Paused from the menu bar" } else { "The last $MAX_CLIPBOARD copies" }
+    let sub = if s.pane.denied { "Allow it in System Settings, Privacy & Security, Paste from Other Apps" } else if s.paused { "Paused from the menu bar" } else { "The last $MAX_CLIPBOARD copies" }
     let first: Vec<FormRow> = [FormRow { key: "clipboard", title: "Clipboard history", sub, bad: s.pane.denied, controls: [switch_of(s.prefs, .Clipboard)] }]
     if !s.prefs.clipboard { return [FormGroup { rows: first }] }
     first.push(FormRow { key: "images", title: "Keep images", sub: "The newest ones, up to ${MAX_IMAGE_BYTES / 1000000} MB together", also: "pictures screenshots", controls: [switch_of(s.prefs, .Images)] })
@@ -552,17 +559,21 @@ pub fn binding_rows(s: State) -> Vec<BindingRow> {
             out.push(BindingRow { target: target.clone(), name: target_name(s, target), about: "Not there any more", bad: true })
         }
     }
-    if shown != 1u64 {
-        for item in all {
-            if !is_shown(shown, item) || out.find_index(|r| r.target == item.key) is .Some(_) { continue }
-            out.push(BindingRow { target: item.key.clone(), name: item.title.clone(), about: kind_name(item), icon: item.payload.clone() })
-        }
+    for item in all {
+        // Reading the files again can bring some that were not in use when the page was opened.
+        if shown == 1u64 && s.bindings.find_index(|b| b.target == item.key && (b.alias.len() > 0u64 || b.shortcut.len() > 0u64)) is .None { continue }
+        if !is_shown(shown, item) || s.pane.led.contains(item.key) { continue }
+        out.push(BindingRow { target: item.key.clone(), name: item.title.clone(), about: kind_name(item), icon: item.payload.clone() })
     }
     for i in 0..out.len() {
         let target = out[i].target.clone()
         if s.bindings.find_index(|b| b.target == target && (b.refused || b.kept)) is .Some(at) {
             out[i].about = if s.bindings[at].kept { "Another app keeps this shortcut" } else { "macOS refused the shortcut" }
             out[i].bad = true
+        }
+        if s.pane.recording && s.pane.record_for == target {
+            out[i].about = if shortcut_of(s, target).len() > 0u64 { "Esc cancels, Delete removes it" } else { "Esc cancels" }
+            out[i].bad = false
         }
     }
     out
@@ -603,7 +614,9 @@ pub fn form(s: State) -> str {
     if about { put(mut out, ["H", "Bloodcast", if s.pane.version.len() > 0u64 { "Version ${s.pane.version}" } else { "" }, "Made in Blood"]) }
     if table {
         for n in SHOWN { put(mut out, ["N", n.clone()]) }
-        for r in binding_rows(s) {
+        let rows = binding_rows(s)
+        if rows.len() == 0u64 { put(mut out, ["E", if s.pane.find_target.trim().len() > 0u64 { "Nothing found" } else { "Nothing here yet" }]) }
+        for r in rows {
             let at = s.bindings.find_index(|b| b.target == r.target)
             let alias = if at is .Some(i) { s.bindings[i].alias.clone() } else { "" }
             let keys = if at is .Some(i) { s.bindings[i].shortcut.clone() } else { "" }

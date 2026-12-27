@@ -179,3 +179,54 @@ test "what is chosen in a menu is saved" {
     let p = parse_prefs("files_in = moon\nweb = altavista\n", mut bad)
     assert p.files_in == "home" && p.web == "google" && bad.len() == 2u64
 }
+
+test "closing the window right after a choice keeps the choice" {
+    let s = opened()
+    update(mut s, .Pane(.Go(.About)))
+    update(mut s, .Pane(.Login(true)))
+    update(mut s, .Pane(.Record("view:clipboard")))
+    update(mut s, .Pane(.Recorded(.Good("cmd+j"))))
+    update(mut s, .Pane(.SetAlias { target: "view:files", text: "f" }))
+    update(mut s, .Pane(.Close))
+    leave_pane(mut s)
+    assert !s.pane.open && !s.pane.close && !s.pane.recording && s.pane.page is .About
+    assert s.pane.want_login == .Some(true) && s.pane.try_hotkey == "cmd+j" && s.pane.record_for == "view:clipboard"
+    assert s.binding_edits.len() == 1u64
+}
+
+test "an app with a comma in its name is skipped as one app" {
+    let s = opened()
+    s.clipboard[0].from = "Acme, Inc"
+    s.clipboard[1].from = "acme"
+    update(mut s, .Pane(.SkipApp("Acme, Inc")))
+    assert s.clipboard.len() == 1u64 && s.clipboard[0].from == "acme"
+    let bad: Vec<str> = []
+    let p = parse_prefs("clipboard_skip = ${s.changed[0].1}\n", mut bad)
+    assert p.skip.len() == 3u64 && p.skip[2] == skip_name("Acme, Inc")
+}
+
+test "shortcuts that came with a reload or an import are listed as in use" {
+    let s = opened()
+    update(mut s, .Pane(.Go(.Shortcuts)))
+    update(mut s, .Pane(.Show(1)))
+    assert binding_rows(s).len() == 0u64 && form(s).contains("E\tNothing here yet\n")
+    s.bindings = [Binding { target: "view:clipboard", alias: "c" }]
+    assert binding_rows(s).len() == 1u64 && !form(s).contains("E\t")
+    update(mut s, .Pane(.Go(.About)))
+    s.bindings.push(Binding { target: "app:/Applications/Gone.app", alias: "g" })
+    update(mut s, .Pane(.Back))
+    assert s.pane.page is .Shortcuts && binding_rows(s).len() == 2u64
+    update(mut s, .Pane(.Find("zzz")))
+    assert form(s).contains("E\tNothing found\n")
+}
+
+test "the row that records says how to stop and how to remove" {
+    let s = opened()
+    s.bindings = [Binding { target: "view:clipboard", shortcut: "cmd+j", refused: true }]
+    update(mut s, .Pane(.Go(.Shortcuts)))
+    assert binding_rows(s)[0].bad
+    update(mut s, .Pane(.Record("view:clipboard")))
+    assert !binding_rows(s)[0].bad && binding_rows(s)[0].about == "Esc cancels, Delete removes it"
+    update(mut s, .Pane(.StopRecording))
+    assert binding_rows(s)[0].bad
+}

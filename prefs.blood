@@ -38,6 +38,9 @@ pub fn names_of(text: str) -> Vec<str> {
     out
 }
 
+/// How the settings file names an app: on one line and without the comma, which would make it two.
+pub fn skip_name(app: str) -> str { app.replace(",", " ").replace("\n", " ").trim() }
+
 /// The search engines, as the settings file names them, as people do, and the start of a search.
 pub const ENGINES: [(str, str, str); 5] = [
     ("google", "Google", "https://www.google.com/search?q=")
@@ -299,7 +302,7 @@ pub fn parse_prefs(text: str, mut problems: Vec<str>) -> Prefs {
     if parse_hotkey(hotkey) is .Some(_) {
         p.hotkey = hotkey
     } else if hotkey.len() > 0u64 {
-        problems.push("Unknown shortcut in settings.txt, using Option+Space")
+        problems.push("settings.txt: hotkey should be like option+space, which is used for now")
     }
     let all: Vec<Switch> = [.Clipboard, .Commands, .Snippets, .Panes, .System, .Paste, .MenuBar, .Updates, .Images, .Files, .ReadScreenshots]
     for w in all {
@@ -317,13 +320,13 @@ pub fn parse_prefs(text: str, mut problems: Vec<str>) -> Prefs {
         if n >= 0 && n <= MAX_CLIP_HOURS { p.clip_hours = n } else { problems.push("settings.txt: clipboard_hours should be a number, or 0") }
     }
     if has_setting(text, "clipboard_skip") { p.skip = names_of(setting(text, "clipboard_skip")) }
-    let place = setting(text, "files_in")
+    let place = std.text.ascii_lower_str(setting(text, "files_in"))
     if place.len() > 0u64 {
         if PLACES.find_index(|x| x.0 == place) is .Some(_) { p.files_in = place } else { problems.push("settings.txt: files_in should be home, documents or mac") }
     }
-    let web = setting(text, "web")
+    let web = std.text.ascii_lower_str(setting(text, "web"))
     if web.len() > 0u64 {
-        if ENGINES.find_index(|x| x.0 == web) is .Some(_) { p.web = web } else { problems.push("settings.txt: web names no search engine that Bloodcast knows") }
+        if ENGINES.find_index(|x| x.0 == web) is .Some(_) { p.web = web } else { problems.push("settings.txt: web should be google, duckduckgo, bing, ecosia or kagi") }
     }
     p
 }
