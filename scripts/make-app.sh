@@ -14,9 +14,9 @@ VERSION=$(sed -n 's/^ *version: "\(.*\)"$/\1/p' package.blood)
 blood pkg fetch
 # The oldest macOS that Bloodcast runs on, for the executable and for Info.plist below.
 export MACOSX_DEPLOYMENT_TARGET=15.0
-blood build
+blood build --release --opt s
 # The same for Intel. Blood 0.0.23 can only link that as one piece.
-blood build --target x86_64-apple-macosx15.0 --lto=full -o bloodcast-intel
+blood build --release --opt s --target x86_64-apple-macosx15.0 --lto=full -o bloodcast-intel
 APP=dist/Bloodcast.app
 # Start from nothing: a file left from an older build would be signed and shipped too.
 rm -rf "$APP"
