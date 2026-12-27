@@ -31,7 +31,10 @@ jobs:
           [ "v$VERSION" = "$GITHUB_REF_NAME" ] || { echo "The tag is $GITHUB_REF_NAME, but package.blood says $VERSION"; exit 1; }
           mkdir out
           ./scripts/release-notes.sh "$VERSION" > out/notes.md
-          ditto -c -k --keepParent dist/Bloodcast.app "out/Bloodcast-$VERSION.zip"
+          # Extended attributes would become extra files in the zip, which break the signature for some unpackers.
+          ditto -c -k --norsrc --noextattr --keepParent dist/Bloodcast.app "out/Bloodcast-$VERSION.zip"
+          unzip -q "out/Bloodcast-$VERSION.zip" -d "$RUNNER_TEMP/unpacked"
+          codesign --verify --strict "$RUNNER_TEMP/unpacked/Bloodcast.app"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release
