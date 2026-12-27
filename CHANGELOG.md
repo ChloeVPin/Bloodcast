@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.2
 
 - Aliases: give anything the search finds a short name, such as `dc` for Discord
 - Global shortcuts for apps, commands, views, snippets and system actions
