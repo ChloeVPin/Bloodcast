@@ -16,6 +16,9 @@ const MAX_THUMBS: u64 = 30
 pub const LOOK_W: f32 = 394.0
 pub const LOOK_H: f32 = 178.0
 
+/// What `draw_icon` says of an icon that is still being made.
+const ICON_LATER: u64 = 0xFFFF_FFFF_FFFF_FFFFu64
+
 const ROW_ICON: f32 = 28.0
 const GLYPH_BOX: f32 = 20.0
 const ROW_GLYPH: f32 = 16.0
@@ -186,6 +189,8 @@ fn Shelf.prepare(mut h: Shelf, mut sh: ui.Window, wanted: Vec<ArtSpec>, scale: f
         if bytes.len() == 0u64 { bytes = Vec.filled<u8>(262144u64, 0u8) }
         let kind = if spec.kind is .File { 0u64 } else { 1u64 }
         let side = Native.draw_icon(kind, spec.size, spec.pt, scale, spec.ink, spec.name, mut bytes)
+        // macOS is slow with this one, which wakes the loop when it is there.
+        if side == ICON_LATER { continue }
         made += 1u64
         // A name without an icon is remembered too, or every turn would try it again.
         let image = if side == 0u64 { ui.ImageId.none() } else { sh.upload_image(bytes.view_of()[0u64..side * side * 4u64], side, side) }
