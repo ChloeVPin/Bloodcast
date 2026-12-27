@@ -320,6 +320,11 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
             let bad = problem_summary(state)
             if bad.len() > 0u64 { complain(mut state, bad) } else { say(mut state, "Reloaded") }
             pane_note(mut state, if bad.len() > 0u64 { "Reloaded, with problems" } else { "Reloaded" }, bad.len() > 0u64)
+            if state.pane.importing.said.len() > 0u64 {
+                let text = state.pane.importing.said.clone()
+                pane_note(mut state, text, state.pane.importing.said_bad)
+                state.pane.importing.said = ""
+            }
             apply_hotkeys(mut state, mut p.sh)
             sync_menus(state)
             state.dirty = true
@@ -438,6 +443,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
         if !p.listen(mut state, wait) { break }
         if state.pane.open {
             let _ = poll_pane(mut state)
+            poll_import(mut state)
             if state.pane.close {
                 close_pane(mut state)
                 // Without a window, give the keyboard back.

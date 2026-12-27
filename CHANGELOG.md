@@ -16,6 +16,7 @@
 - Screenshots: all of them as pictures, found by their day or the text in them. The text is read on your Mac, and you can turn that off
 - Clipboard history keeps images, and can show only links, colors or images
 - A button for each view, and the keys that work on the selected item at the bottom
+- Import snippets and quicklinks from Raycast in Settings, Search. You see every change first, choose what happens to names you already use, and can undo the last import
 - Look up a word in Dictionary
 - Recording a shortcut says why nothing changed when another app comes forward, or keeps that shortcut for itself
 - VoiceOver says what is selected as you move through the list and the menus

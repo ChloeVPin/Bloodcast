@@ -877,6 +877,17 @@ void bloodcast_form_choose_app(void) {
     }];
 }
 
+void bloodcast_form_choose_export(void) {
+    if (!g_settings) return;
+    NSOpenPanel *p = [NSOpenPanel openPanel];
+    p.allowedContentTypes = @[UTTypeJSON];
+    p.prompt = @"Preview";
+    p.message = @"Choose the .json file from Raycast’s Export Snippets or Export Quicklinks.";
+    [p beginSheetModalForWindow:g_settings.window completionHandler:^(NSModalResponse r) {
+        if (r == NSModalResponseOK && p.URL.path) tell(@"import_file", p.URL.path);
+    }];
+}
+
 // For the self-check. Clicks the control that `form` named, as "switch:switch:files" or "push:clear", or a row
 // of the sidebar as "side:2". Returns 0 when there is none.
 uint64_t bloodcast_form_press(const uint8_t *name, size_t len) {

@@ -43,7 +43,8 @@ proportions. No code, text or assets were copied, and Bloodcast shares no source
 | Liquid Glass | Native panel, controls and menus, over live rows | Done |
 | Settings window | macOS sidebar with six pages | Done |
 | Menu bar icon | Opens the palette, a view or Settings, and pauses the clipboard history | Done |
-| Backup, iCloud sync, Raycast import | Plain files | Out of scope |
+| Backup, iCloud sync | Plain files | Out of scope |
+| Raycast import | Snippets and quicklinks, from Raycast's plain JSON exports | Partial: no settings or clipboard history |
 | AI chat, quick actions, dictation, MCP | None | Out of scope |
 | Notes, calendar, camera, emoji, widgets | None | Out of scope |
 | File search | By name, through Spotlight | Done |

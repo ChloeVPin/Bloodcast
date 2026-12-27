@@ -58,6 +58,7 @@ pub fn Page.label(p: Page) -> str {
 pub enum Danger {
     ClearHistory
     ResetRanking
+    UndoImport
 }
 
 /// What the settings window shows and asks the main loop for.
@@ -100,6 +101,7 @@ pub struct Pane {
     pub version: str = ""
     /// The user wants to choose an app whose copies are not kept.
     pub want_app: bool = false
+    pub importing: Importing = .{}
     /// The result of the last change.
     pub note: str = ""
     pub note_bad: bool = false
@@ -134,6 +136,7 @@ pub enum PaneMsg {
     /// Another window took the keyboard while a shortcut was recorded.
     LostKeyboard
     SetAlias { target: str, text: str }
+    Import(ImportMsg)
     Do(Action)
 }
 
@@ -270,6 +273,7 @@ pub fn update_pane(mut s: State, move msg: PaneMsg) {
                     s.habits_dirty = true
                     pane_note(mut s, "Past use forgotten", false)
                 }
+                .UndoImport => s.pane.importing.want_undo = true
             }
             rebuild(mut s)
         }
@@ -290,6 +294,18 @@ pub fn update_pane(mut s: State, move msg: PaneMsg) {
             }
             set_binding(mut s, target, .Alias, alias)
             rebuild(mut s)
+        }
+        .Import(m) => {
+            // What was chosen is shown on the Search page.
+            if m is .Read(_) {
+                s.pane.find = ""
+                if !(s.pane.page is .Search) {
+                    s.pane.past.push(s.pane.page)
+                    s.pane.future.clear()
+                    s.pane.page = .Search
+                }
+            }
+            update_import(mut s.pane.importing, move m)
         }
         .Do(act) => s.pane.action = act,
     }
@@ -429,6 +445,7 @@ priv fn search_groups(s: State) -> Vec<FormGroup> {
             FormRow { key: "web", title: "Search the web with", also: "google duckduckgo engine", controls: [Control.Choose { key: "web", value: s.prefs.web.clone(), choices: engines }] }
             FormRow { key: "ranking", title: "What you use most comes first", sub: "Favorites stay when you reset it", also: "habits learned order", controls: if s.habits.len() > 0u64 { [danger(s, .ResetRanking, "reset", "Reset")] } else { [] } }
         ] }
+        import_entry(s)
     ]
     if s.problems.len() > 0u64 { out.push(FormGroup { title: "In your files", rows: [FormRow { key: "problem_$i", title: s.problems[i].clone(), bad: true } for i in 0..s.problems.len()] }) }
     out
@@ -594,7 +611,8 @@ pub fn form(s: State) -> str {
         }
         return out
     }
-    let groups = if typed { found_settings(s) } else { page_groups(s, s.pane.page) }
+    let importing = s.pane.page is .Search && s.pane.importing.rows.len() > 0u64
+    let groups = if typed { found_settings(s) } else if importing { import_groups(s.pane.importing) } else { page_groups(s, s.pane.page) }
     for g in groups {
         put(mut out, ["G", g.title.clone()])
         for r in g.rows {
@@ -659,6 +677,21 @@ pub fn pane_event(s: State, key: str, value: str) -> Option<PaneMsg> {
         "unskip" => .Some(.KeepApp(rest))
         "clear" => .Some(.Dangerous(.ClearHistory))
         "reset" => .Some(.Dangerous(.ResetRanking))
+        "import" => .Some(.Import(.ChooseFile))
+        "import_file" => .Some(.Import(.Read(value.clone())))
+        "import_add" => .Some(.Import(.Pick { row: (std.num.parse_i64(rest) ?? -1).to_u64(), choice: if value == "1" { .Add } else { .Leave } }))
+        "import_pick" => {
+            let .Some(c) = choice_of(value) else { return .None }
+            .Some(.Import(.Pick { row: (std.num.parse_i64(rest) ?? -1).to_u64(), choice: c }))
+        }
+        "import_all" => {
+            let .Some(c) = choice_of(value) else { return .None }
+            .Some(.Import(.PickAll(c)))
+        }
+        "import_more" => .Some(.Import(.More))
+        "import_run" => .Some(.Import(.Run))
+        "import_cancel" => .Some(.Import(.Cancel))
+        "import_undo" => .Some(.Dangerous(.UndoImport))
         "edit_commands" => .Some(.Do(.Edit("$dir/commands.tsv")))
         "open_snippets" => .Some(.Do(.Open("$dir/snippets")))
         "folder" => .Some(.Do(.Open(dir)))

@@ -16,6 +16,7 @@
 | `look.blood` | Files and screenshots: what is asked for, what came back, the grid |
 | `updates.blood` | Asking GitHub for the latest version, and telling of a newer one |
 | `bindings.blood` | Aliases, and global shortcuts for what the search finds |
+| `raycast.blood` | Importing Raycast's snippets and quicklinks: reading, what becomes of each, writing and undoing |
 | `habits.blood` | Learned ranking and favorites |
 | `files.blood` | Reading and writing `~/.bloodcast` without ever losing a file |
 | `prefs.blood` | `settings.txt` and hotkey parsing |

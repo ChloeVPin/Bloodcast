@@ -52,7 +52,28 @@ fn poll_pane(mut s: State) -> bool needs { Native } {
             s.pane.want_app = false
             if !s.sandbox { Native.form_choose_app() }
         }
+        if s.pane.importing.want_file {
+            s.pane.importing.want_file = false
+            if !s.sandbox { Native.form_choose_export() }
+        }
     }
+}
+
+/// Read, import or undo, as the Search page asked. The user's files are read anew afterwards.
+fn poll_import(mut s: State) needs { std.sys.Fs, std.sys.Env } {
+    if s.sandbox { return }
+    if !s.pane.importing.looked { look_back(mut s.pane.importing) }
+    if s.pane.importing.path.len() > 0u64 {
+        let bad = open_export(mut s.pane.importing)
+        pane_note(mut s, bad, bad.len() > 0u64)
+        s.dirty = true
+    }
+    if !s.pane.importing.want_run && !s.pane.importing.want_undo { return }
+    // An alias typed just before must be in the file, or the import would not know it.
+    save_changes(mut s)
+    if s.pane.importing.want_run { run_import(mut s.pane.importing) } else { run_undo(mut s.pane.importing) }
+    s.need_reload = true
+    s.dirty = true
 }
 
 /// Close the window.
