@@ -208,7 +208,11 @@ fn PaletteWindow.listen(mut p: PaletteWindow, mut s: State, wait_ms: u64) -> boo
     let pressed: Vec<u32> = []
     for i in 0..32u64 {
         let k = p.ev.get(i).kind
-        if k == ui.engine.EV_HOTKEY && p.ev.get(i).a.to_u32() > HOTKEY_ID { pressed.push(p.ev.get(i).a.to_u32()) }
+        if k == ui.engine.EV_HOTKEY {
+            // Not a key of the view: that has none until the palette was drawn once.
+            let id = p.ev.get(i).a.to_u32()
+            if id == HOTKEY_ID { s.toggle = true } else if id > HOTKEY_ID { pressed.push(id) }
+        }
         if k == ui.engine.EV_SCROLL {
             scrolling = true
         } else if k == ui.engine.EV_MOVE {
@@ -338,6 +342,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
     let expired_at = state.now
     apply_hotkeys(mut state, mut p.sh)
     if pressed == HOTKEY_ID { state.summon = true } else if pressed > HOTKEY_ID { p.press(mut state, [pressed]) }
+    if state.sandbox { check_first_shortcut(mut check, mut p, mut state) }
     if !quiet { p.show(mut state) }
     sync_menus(state)
     let used_at = std.sys.Clock.now()

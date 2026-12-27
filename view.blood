@@ -376,7 +376,6 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     let menu_line_st = v.style(ui.Style { bg: .Some(white(0.020)) })
 
     v.stack("root", ui.Box { w: .Fill, h: .Fill, style: root_st }) { mut v =>
-        v.key(ui.KeyIn.Hotkey { id: HOTKEY_ID }, ui.Mods {}, .Toggle)
         v.key(ui.KeyIn.Escape, ui.Mods {}, .Hide)
         v.key(ui.KeyIn.Enter, ui.Mods {}, .ActivateSelected)
         v.key(ui.KeyIn.Enter, ui.Mods { cmd: true }, .SecondAction)

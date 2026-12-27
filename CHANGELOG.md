@@ -5,6 +5,7 @@
 - Runs on Intel Macs too, from macOS 15
 - Stays over a full-screen app while the Settings window is open
 - Never waits for macOS to make the icon on the About page
+- The shortcut works right after Settings was opened from the menu bar. It did nothing until Bloodcast had been opened another way
 
 ## 0.1.2
 

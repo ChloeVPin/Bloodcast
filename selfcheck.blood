@@ -138,6 +138,14 @@ fn step_delay(c: SelfCheck, headless: bool) -> u64 {
 
 priv fn shows_picture(s: State) -> bool { !(s.art.find(look_art(s, s.results[0])) == ui.ImageId.none()) }
 
+/// The shortcut has to work before the palette was ever drawn, as after opening only Settings from the menu bar.
+fn check_first_shortcut(mut c: SelfCheck, mut p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Stdio } {
+    let _ = p.sh.post_event(ui.engine.EV_HOTKEY, 0u32, HOTKEY_ID.to_i32(), 0)
+    let _ = p.listen(mut s, 20u64)
+    expect(mut c, "the shortcut works before the palette was ever drawn", s.toggle)
+    s.toggle = false
+}
+
 /// Run the next step once its wait has passed: check what the last input did, then post another.
 fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Stdio } {
     let now = std.sys.Clock.now()
