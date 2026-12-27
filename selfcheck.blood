@@ -1,6 +1,6 @@
-/// Live self-check, active only when `BLOODCAST_VERIFY_DIR` names a folder for its frames.
+/// Self-check, active only when `BLOODCAST_VERIFY_DIR` names a folder for its frames.
 ///
-/// It posts input events into the real windows, one step at a time, and reports PASS or FAIL for each
+/// It posts input into the window queues and reports PASS or FAIL for each
 /// expectation on stderr. It works on made-up data in a sandbox: the user's files are neither read nor
 /// written, nothing is opened or run, and the clipboard and the shortcut are left alone.
 namespace bloodcast
@@ -14,6 +14,7 @@ struct SelfCheck {
     /// When the next step is due, by the monotonic clock.
     due: u64 = 0
     failed: u64 = 0
+    finished: bool = false
     /// Actions that would have been carried out.
     dropped: u64 = 0
     /// Turns of the event loop since the last step.
@@ -112,12 +113,37 @@ fn save_window(mut c: SelfCheck, name: str, settings: bool) needs { Native, std.
     expect(mut c, "$name-window.png", saved == 1u64)
 }
 
+fn save_palette(mut c: SelfCheck, s: State, p: PaletteWindow, name: str) needs { Native, ui.WindowHost, std.sys.Stdio } {
+    if !s.headless { save_window(mut c, name, false) }
+    else if p.visible { save_frame(mut c, p.sh, "$name.png") }
+    else { expect(mut c, "$name.png (palette hidden)", false) }
+}
+
+fn check_context_click(mut s: State, x: f32, y: f32, control: u64) needs { Native } {
+    if !s.headless {
+        Native.right_press(x, y, control)
+    } else {
+        update(mut s, .RightClick { x, y })
+        s.dirty = true
+    }
+}
+
+fn headless_wait(c: SelfCheck, wait: u64) -> u64 {
+    if c.step != 10u64 && wait > 20u64 { 20u64 } else { wait }
+}
+
+fn step_delay(c: SelfCheck, headless: bool) -> u64 {
+    if headless && c.step != 10u64 && c.step != 51u64 { 60000000u64 } else { STEP_NS }
+}
+
 /// Run the next step once its wait has passed: check what the last input did, then post another.
 fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Stdio } {
     let now = std.sys.Clock.now()
-    if c.due == 0u64 { c.due = now + STEP_NS }
+    if c.due == 0u64 { c.due = now + step_delay(c, s.headless) }
     c.turns += 1u64
-    if now < c.due { return }
+    if now < c.due || (s.headless && c.turns < 3u64) { return }
+    // The main loop handles actions and hide requests after this check.
+    if c.turns == 1u64 && (s.want_hide || !(s.action is .None)) { return }
     // Some things take a slow Mac a few seconds: to bring Settings to the front, to open the palette beside it,
     // and to make the first picture of a file. They have to happen, but not by the next step.
     let there = match c.step {
@@ -135,8 +161,8 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             c.failed += 1u64
             expect(mut c, "opens visible with apps listed", p.visible && s.results.len() > 0u64)
             expect(mut c, "every icon is drawn", icons_complete())
-            save_frame(mut c, p.sh, "01-initial.png")
-            save_window(mut c, "01-initial", false)
+            if !s.headless { save_frame(mut c, p.sh, "01-initial.png") }
+            save_palette(mut c, s, p, "01-initial")
             post_key(p.sh, 63233)
         }
         1 => {
@@ -149,7 +175,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
         }
         3 => {
             expect(mut c, "the pointer moves the selection in the list", s.sel == 3u64)
-            save_window(mut c, "01-pointed", false)
+            save_palette(mut c, s, p, "01-pointed")
             let _ = p.sh.post_event(ui.engine.EV_MOVE, 0u32, 4800, 3200)
             let _ = p.sh.post_event(ui.engine.EV_SCROLL, 0u32, 0, 0 - (ROW_H * 48.0).to_i32())
         }
@@ -164,7 +190,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
         }
         6 => {
             expect(mut c, "Esc goes back, and typing still searches after a click", p.visible && s.mode is .All && s.query == "s")
-            save_window(mut c, "02-typed", false)
+            save_palette(mut c, s, p, "02-typed")
             post_key(p.sh, 27)
             post_key(p.sh, 27)
         }
@@ -179,7 +205,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
         9 => {
             let answer = if s.results.get_view(0u64) is .Some(item) { item.title.clone() } else { "" }
             expect(mut c, "the calculator answers in the list", answer == "110")
-            save_window(mut c, "03-calculator", false)
+            save_palette(mut c, s, p, "03-calculator")
             let _ = p.sh.post_event(ui.engine.EV_BLUR, 0u32, 0, 0)
         }
         10 => {
@@ -199,7 +225,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
         14 => post_key(p.sh, 13),
         15 => {
             expect(mut c, "Restart asks first, with Cancel selected", s.menu.open && s.menu.sel == 0u64 && c.dropped == 0u64)
-            save_window(mut c, "04-confirm", false)
+            save_palette(mut c, s, p, "04-confirm")
             post_key(p.sh, 27)
         }
         16 => {
@@ -209,8 +235,8 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             s.dirty = true
         }
         17 => {
-            save_window(mut c, "05-clipboard", false)
-            save_frame(mut c, p.sh, "05-clipboard.png")
+            save_palette(mut c, s, p, "05-clipboard")
+            if !s.headless { save_frame(mut c, p.sh, "05-clipboard.png") }
             post_key(p.sh, 13)
         }
         18 => {
@@ -219,7 +245,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             s.dirty = true
         }
         19 => {
-            save_window(mut c, "06-snippets", false)
+            save_palette(mut c, s, p, "06-snippets")
             let back = p.w.rect_of(back_id()) ?? ui.Rect.zero()
             post_click(p.sh, back.x + back.w / 2.0, back.y + back.h / 2.0)
         }
@@ -230,26 +256,26 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             s.dirty = true
         }
         21 => {
-            save_window(mut c, "07-actions", false)
+            save_palette(mut c, s, p, "07-actions")
             let row = p.w.rect_of(menu_id().index(2u64)) ?? ui.Rect.zero()
             let _ = p.sh.post_event(ui.engine.EV_MOVE, 0u32, ((row.x + 60.0) * 16.0).to_i32(), ((row.y + row.h / 2.0) * 16.0).to_i32())
         }
         22 => {
             expect(mut c, "the pointer moves the selection in a menu", s.menu.open && s.menu.sel == 2u64)
-            save_window(mut c, "08-pointed", false)
+            save_palette(mut c, s, p, "08-pointed")
             update(mut s, .Hide)
             s.dirty = true
             let row = p.w.rect_of(list_id().index(4u64)) ?? ui.Rect.zero()
-            Native.right_press(200.0, row.y + 12.0, 0u64)
+            check_context_click(mut s, 200.0, row.y + 12.0, 0u64)
         }
         23 => {
-            expect(mut c, "a right click opens the menu of its row", s.menu.open && s.sel == 4u64 && s.menu.x == 202.0)
-            save_window(mut c, "09-right-click", false)
+            expect(mut c, if s.headless { "the context menu targets the requested row" } else { "a right click opens the menu of its row" }, s.menu.open && s.sel == 4u64 && s.menu.x == 202.0)
+            save_palette(mut c, s, p, "09-right-click")
             let row = p.w.rect_of(list_id().index(1u64)) ?? ui.Rect.zero()
-            Native.right_press(300.0, row.y + 12.0, 1u64)
+            check_context_click(mut s, 300.0, row.y + 12.0, 1u64)
         }
         24 => {
-            expect(mut c, "a Control-click does too, and opens nothing", s.menu.open && s.sel == 1u64 && c.dropped == 1u64)
+            expect(mut c, if s.headless { "retargeting the context menu runs nothing" } else { "a Control-click does too, and opens nothing" }, s.menu.open && s.sel == 1u64 && c.dropped == 1u64)
             update(mut s, .Hide)
             s.dirty = true
             post_click(p.sh, 400.0, WIN_H - 20.0)
@@ -261,13 +287,15 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             heard_latest(mut s, "v0.2.0", s.now)
         }
         26 => {
-            save_window(mut c, "09-update", false)
+            save_palette(mut c, s, p, "09-update")
             let pill = p.w.rect_of(footer_id().child("news").child("update")) ?? ui.Rect.zero()
             post_click(p.sh, pill.x + pill.w / 2.0, pill.y + pill.h / 2.0)
         }
         27 => {
             expect(mut c, "the update pill acts once, and selects nothing", c.dropped == 2u64 && s.sel == 1u64)
-            let _ = p.sh.post_event(ui.engine.EV_KEY, 1u32, 44, 0)
+            // Settings and Quick Look require native windows. The live check exercises both.
+            if s.headless { c.step = 49u64 }
+            else { let _ = p.sh.post_event(ui.engine.EV_KEY, 1u32, 44, 0) }
         }
         28 => {}
         29 => {
@@ -387,35 +415,36 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             let _ = Native.menu_press(1u64)
         }
         50 => {
-            expect(mut c, "the palette opens beside Settings", p.visible && s.pane.open)
+            if !s.headless { expect(mut c, "the palette opens beside Settings", p.visible && s.pane.open) }
             expect(mut c, "nothing else was carried out", c.dropped == 2u64)
             update(mut s, .SetMode(.Files))
             s.dirty = true
         }
         51 => {
             expect(mut c, "Files shows what was found, with facts and a picture", s.results.len() == 4u64 && s.look.facts.len() > 3u64 && !(s.art.find(look_art(s, s.results[0])) == ui.ImageId.none()))
-            save_window(mut c, "23-files", false)
+            save_palette(mut c, s, p, "23-files")
             update(mut s, .OpenFilter)
             s.dirty = true
         }
         52 => {
-            save_window(mut c, "24-filter", false)
+            save_palette(mut c, s, p, "24-filter")
             update(mut s, .Hide)
             update(mut s, .OpenActions)
             s.dirty = true
         }
         53 => {
-            save_window(mut c, "25-file-actions", false)
+            save_palette(mut c, s, p, "25-file-actions")
             update(mut s, .Hide)
             post_key(p.sh, 63233)
-            let _ = p.sh.post_event(ui.engine.EV_KEY, 1u32, 121, 0)
+            if s.headless { c.step = 54u64 }
+            else { let _ = p.sh.post_event(ui.engine.EV_KEY, 1u32, 121, 0) }
         }
         54 => {
             expect(mut c, "Cmd+Y opens Quick Look, and the palette stays", p.visible && s.look.peek && Native.looking() == 1u64)
             post_key(p.sh, 27)
         }
         55 => {
-            expect(mut c, "Esc closes Quick Look alone", p.visible && !s.look.peek && Native.looking() == 0u64 && s.mode is .Files)
+            if !s.headless { expect(mut c, "Esc closes Quick Look alone", p.visible && !s.look.peek && Native.looking() == 0u64 && s.mode is .Files) }
             update(mut s, .SetMode(.Screenshots))
             s.dirty = true
         }
@@ -425,14 +454,14 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
         }
         57 => {
             expect(mut c, "the arrows go through the pictures in both directions", s.sel == 4u64)
-            save_window(mut c, "26-screenshots", false)
+            save_palette(mut c, s, p, "26-screenshots")
             update(mut s, .SetMode(.All))
             update(mut s, .SetQuery("hel"))
             s.dirty = true
         }
         58 => {
             expect(mut c, "files follow in the search", s.results[s.results.len() - 1u64].kind is .File)
-            save_window(mut c, "27-search-files", false)
+            save_palette(mut c, s, p, "27-search-files")
             update(mut s, .SetQuery(""))
             s.dirty = true
         }
@@ -451,7 +480,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
         }
         64 => {
             expect(mut c, "and offers that alone", s.results.len() == 1u64 && s.query == "blood")
-            save_window(mut c, "28-asking", false)
+            save_palette(mut c, s, p, "28-asking")
             post_key(p.sh, 13)
         }
         65 => {
@@ -471,12 +500,14 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
         68 => {
             expect(mut c, "and Return narrows the view to that", !s.menu.open && s.mode is .Files && s.only == "t" && c.dropped == 3u64)
             c.failed -= 1u64
+            c.finished = true
             let _ = p.sh.post_event(ui.engine.EV_QUIT, 0u32, 0, 0)
         }
         _ => {}
     }
     c.step += 1u64
-    c.due = now + STEP_NS
+    // Capturing a window can take longer than the delay before the next input.
+    c.due = std.sys.Clock.now() + step_delay(c, s.headless)
 }
 
 /// A preview as Settings shows it after a file was chosen. Nothing here is read from the user's files.

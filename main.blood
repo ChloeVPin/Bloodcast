@@ -31,6 +31,10 @@ fn no_event() -> ui.engine.HostEvent { ui.engine.HostEvent { kind: 0u32, mods: 0
 
 fn wall_seconds() -> i64 needs { std.sys.Clock } { std.sys.Clock.wall().ns / 1000000000 }
 
+fn present_check(mut s: State, mut sh: ui.Window, mut w: ui.Scene<Msg>, kind: ui.engine.FrameKind) needs { ui.WindowHost } {
+    if sh.present_offscreen(mut w, kind, true) == 0u64 { s.render_failed = true }
+}
+
 /// The palette's window, and whether it is on screen.
 struct PaletteWindow {
     sh: ui.Window
@@ -103,17 +107,19 @@ fn PaletteWindow.place(mut p: PaletteWindow) needs { ui.WindowHost } {
 }
 
 fn PaletteWindow.hide(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native } {
-    let target = Native.target()
-    if !s.pane.open {
-        // Hiding the whole app gives the keyboard back to the one before.
-        let _ = p.sh.hide_to_app(0i32)
-    } else if p.left || target <= 0 {
-        p.sh.set_visible(false)
-    } else {
-        let _ = p.sh.hide_to_app(target.to_i32())
+    if !s.headless {
+        let target = Native.target()
+        if !s.pane.open {
+            // Hiding the whole app gives the keyboard back to the one before.
+            let _ = p.sh.hide_to_app(0i32)
+        } else if p.left || target <= 0 {
+            p.sh.set_visible(false)
+        } else {
+            let _ = p.sh.hide_to_app(target.to_i32())
+        }
+        if !s.pane.open && !s.pane.show { p.be_regular(false) }
+        Native.rest(1u64)
     }
-    if !s.pane.open && !s.pane.show { p.be_regular(false) }
-    Native.rest(1u64)
     p.visible = false
     p.had_focus = false
     p.left = false
@@ -127,7 +133,7 @@ fn PaletteWindow.hide(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
 
 fn PaletteWindow.show(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native, std.sys.Clock } {
     s.now = wall_seconds()
-    if front_app(false).len() > 0u64 { p.be_regular(false) }
+    if !s.headless && front_app(false).len() > 0u64 { p.be_regular(false) }
     if !s.sandbox {
         s.utc_offset = Native.utc_offset()
         s.running = running_apps()
@@ -144,19 +150,23 @@ fn PaletteWindow.show(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
     }
     // Asked before the first frame, which would say that there are no files.
     poll_files(mut s, true)
-    p.place()
+    if !s.headless { p.place() }
     s.shows += 1
-    p.w.prefer(motion_pref())
+    p.w.prefer(if s.headless { ui.MotionPref.Instant } else { motion_pref() })
     s.more_contrast = Native.more_contrast() == 1u64
-    Native.rest(0u64)
-    s.native_glass = sync_glass(s, p.w)
-    let _ = s.art.prepare(mut p.sh, wanted_art(s), Native.scale(0u64), ART_TO_OPEN)
+    if !s.headless {
+        Native.rest(0u64)
+        s.native_glass = sync_glass(s, p.w)
+    }
+    let _ = s.art.prepare(mut p.sh, wanted_art(s), if s.headless { 2.0 } else { Native.scale(0u64) }, ART_TO_OPEN)
     p.w.invalidate()
     let k = p.w.step_host_with(s, mut p.sh, draw)
-    let _ = p.sh.present(mut p.w, k, true)
-    let _ = sync_glass(s, p.w)
-    Native.arrive()
-    p.sh.set_visible(true)
+    if !s.headless {
+        let _ = p.sh.present(mut p.w, k, true)
+        let _ = sync_glass(s, p.w)
+        Native.arrive()
+        p.sh.set_visible(true)
+    } else { present_check(mut s, mut p.sh, mut p.w, k) }
     p.w.input_with(mut s, ui.Input.Focus { id: search_id() }, draw, on_msg)
     p.w.invalidate()
     p.visible = true
@@ -168,12 +178,16 @@ fn PaletteWindow.show(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
 /// Draw what changed.
 fn PaletteWindow.frame(mut p: PaletteWindow, mut s: State, dirty: bool) needs { ui.WindowHost, Native } {
     // Blood redraws by itself after input, so look for newly needed icons on every turn.
-    let fresh = s.art.prepare(mut p.sh, wanted_art(s), Native.scale(0u64), ART_PER_TURN)
+    let fresh = s.art.prepare(mut p.sh, wanted_art(s), if s.headless { 2.0 } else { Native.scale(0u64) }, ART_PER_TURN)
     if dirty || fresh { p.w.invalidate() }
     if !(dirty || fresh || s.scroll_push || p.w.wants_frame() || p.sh.has_pending_submit()) { return }
     if s.scroll_push { push_scroll(mut s, mut p.w) }
     let kind = p.w.step_host_with(s, mut p.sh, draw)
     if kind is .Idle && !p.sh.has_pending_submit() { return }
+    if s.headless {
+        present_check(mut s, mut p.sh, mut p.w, kind)
+        return
+    }
     let _ = p.sh.present(mut p.w, kind, p.w.wants_frame())
     let native = sync_glass(s, p.w)
     if native != s.native_glass {
@@ -216,7 +230,7 @@ fn PaletteWindow.listen(mut p: PaletteWindow, mut s: State, wait_ms: u64) -> boo
         }
     }
     p.press(mut s, pressed)
-    let right = Native.right_click()
+    let right = if s.headless { -1i64 } else { Native.right_click() }
     if !p.visible { return true }
     pull_scroll(mut s, p.w)
     if right >= 0 {
@@ -277,7 +291,12 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
     // The second Bloodcast that reads the text in screenshots, and nothing else.
     if Native.reader() == 1u64 { return 0u8 }
     let check = SelfCheck { dir: std.sys.Env.var("BLOODCAST_VERIFY_DIR") ?? "" }
-    let state = State { now: wall_seconds(), sandbox: check.dir.len() > 0u64 }
+    let headless = (std.sys.Env.var("BLOODCAST_HEADLESS") ?? "") == "1"
+    if headless && check.dir.len() == 0u64 {
+        std.sys.Stdio.eprintln("bloodcast: BLOODCAST_HEADLESS requires BLOODCAST_VERIFY_DIR")
+        return 2u8
+    }
+    let state = State { now: wall_seconds(), sandbox: check.dir.len() > 0u64, headless }
     // One Bloodcast is enough: a second one only shows the first.
     let start = if state.sandbox { 0u64 } else { Native.renewed() }
     if start == 2u64 { return 0u8 }
@@ -297,18 +316,18 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
     }
     Native.start()
     // Nobody asked to see it when macOS starts it at login.
-    let quiet = renewed || Native.opened_at_login() == 1u64
+    let quiet = !headless && (renewed || Native.opened_at_login() == 1u64)
     let pressed = if quiet { rest(mut state) } else { 0u32 }
     if state.want_quit { return 0u8 }
-    let sh = ui.Window.open(WIN_W, WIN_H, "Bloodcast", ui.tokens.Theme.Dark, ui.SurfaceMode.FloatingPanel { start_hidden: true, focus: ui.PanelFocus.Activating, min_w_pt: 460.0, min_h_pt: 320.0 })
+    let sh = ui.Window.open(WIN_W, WIN_H, "Bloodcast", ui.tokens.Theme.Dark, if headless { ui.SurfaceMode.Headless {} } else { ui.SurfaceMode.FloatingPanel { start_hidden: true, focus: ui.PanelFocus.Activating, min_w_pt: 460.0, min_h_pt: 320.0 } })
     if !sh.is_open() {
         std.sys.Stdio.eprintln("bloodcast: could not open the palette window")
         return 2u8
     }
-    if !sh.set_glass(ui.GlassKnobs.glass(ui.GlassStyle.Regular, PANEL_RADIUS)) {
+    if !headless && !sh.set_glass(ui.GlassKnobs.glass(ui.GlassStyle.Regular, PANEL_RADIUS)) {
         std.sys.Stdio.eprintln("bloodcast: native glass is not available on this system")
     }
-    let _ = sh.set_dock_icon_visible(false)
+    if !headless { let _ = sh.set_dock_icon_visible(false) }
     let w: ui.Scene<Msg> = ui.Scene.open<Msg>(512u64, WIN_W, WIN_H)
     let p = PaletteWindow { sh, w, ev: std.buf.filled<ui.engine.HostEvent>(32u64, no_event()) }
     let unregistered = false
@@ -322,6 +341,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
     let used_at = std.sys.Clock.now()
     while p.sh.is_open() {
         Native.turn()
+        if headless { Native.offscreen_turn() }
         if state.sandbox { selfcheck_tick(mut check, p, mut state) }
         if state.need_reload {
             state.need_reload = false
@@ -400,7 +420,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
             state.summon = false
             state.toggle = false
             stay(mut state)
-            if p.visible { p.sh.set_visible(true) } else { p.show(mut state) }
+            if !p.visible { p.show(mut state) } else if !headless { p.sh.set_visible(true) }
         }
         if state.toggle {
             state.toggle = false
@@ -410,6 +430,10 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
                 stay(mut state)
                 p.show(mut state)
             }
+        }
+        if headless && (state.render_failed || state.pane.show) {
+            std.sys.Stdio.eprintln("bloodcast: offscreen drawing failed or requested a native window")
+            return 1u8
         }
         if state.pane.show {
             if p.visible { p.hide(mut state) }
@@ -427,7 +451,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
         if state.want_hide {
             state.want_hide = false
             if p.visible { p.hide(mut state) }
-            if state.want_paste { let _ = Native.paste() }
+            if state.want_paste && !state.sandbox { let _ = Native.paste() }
             state.want_paste = false
         }
         if state.want_quit { break }
@@ -436,7 +460,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
         let now_said = if p.visible { spoken(state) } else { "" }
         if now_said != said {
             said = now_said.clone()
-            if said.len() > 0u64 { Native.announce(said) }
+            if !headless && said.len() > 0u64 { Native.announce(said) }
         }
         p.after_look(mut state)
         let dirty = state.dirty
@@ -453,6 +477,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
         let soon = !state.sandbox && poll_clipboard(mut state)
         let rest = turn_ms(state, p.visible)
         let wait = if soon && rest > TURN_SOON_MS { TURN_SOON_MS } else { rest }
+        if headless { wait = headless_wait(check, wait) }
         if !p.listen(mut state, wait) { break }
         if state.pane.open {
             let _ = poll_pane(mut state)
@@ -488,7 +513,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
     }
     drop_hotkeys(mut state, mut p.sh)
     p.sh.close()
-    if check.failed > 0u64 { 1u8 } else { 0u8 }
+    if check.failed > 0u64 || (headless && !check.finished) { 1u8 } else { 0u8 }
 }
 
 pub fn main() -> u8 needs { std.sys.Clock, std.sys.Fs, std.sys.Env, std.sys.Stdio } {

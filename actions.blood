@@ -93,12 +93,14 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
 
 /// Show the menus as the settings have them now.
 fn sync_menus(s: State) needs { Native } {
+    if s.headless { return }
     let _ = Native.set_menus(APP_ROWS, HELP_ROWS, icon_rows(s))
     let _ = Native.menu_icon(if !s.prefs.menu_bar { 0u64 } else if s.paused { 2u64 } else { 1u64 })
 }
 
 /// Do what was chosen in a menu since the last turn.
 fn poll_menus(mut s: State) needs { Native } {
+    if s.headless { return }
     let row = Native.menu_choice()
     if menu_choice_at(row) is .Some(choice) {
         menu_chosen(mut s, choice)

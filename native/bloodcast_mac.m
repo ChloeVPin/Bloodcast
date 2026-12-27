@@ -207,6 +207,11 @@ uint64_t bloodcast_glass_sync(float scrim_alpha, float fade_h, const float *rect
 extern void *objc_autoreleasePoolPush(void);
 extern void objc_autoreleasePoolPop(void *pool);
 
+// Without an AppKit window, thumbnail completions still need the main run loop.
+void bloodcast_offscreen_turn(void) {
+    CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.001, true);
+}
+
 void bloodcast_turn(void) {
     static void *pool;
     if (pool) objc_autoreleasePoolPop(pool);
