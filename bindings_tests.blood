@@ -258,3 +258,17 @@ test "a shortcut is recorded for its target, or taken away" {
     update(mut s, .Pane(.ClearShortcut))
     assert !s.pane.recording && shortcut_of(s, "view:clipboard") == ""
 }
+
+test "the table says why a shortcut does not work" {
+    let s = bound()
+    s.bindings[1].kept = true
+    s.bindings[1].refused = true
+    update(mut s, .Pane(.Go(.Shortcuts)))
+    let target = s.bindings[1].target.clone()
+    let at = binding_rows(s).find_index(|r| r.target == target) ?? 0u64
+    assert binding_rows(s)[at].bad && binding_rows(s)[at].about == "Another app keeps this shortcut"
+    s.bindings[1].kept = false
+    assert binding_rows(s)[at].bad && binding_rows(s)[at].about == "macOS refused the shortcut"
+    set_binding(mut s, target, .Shortcut, "cmd+j")
+    assert !binding_rows(s)[at].bad
+}
