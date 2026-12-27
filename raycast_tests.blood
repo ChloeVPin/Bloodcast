@@ -112,7 +112,7 @@ test "a quicklink becomes a line, or says why not" {
         let m = map_link(q.0)
         assert m.bad == "" && m.kind == q.1 && m.value == q.2
     }
-    for bad in ["", "https://a/{argument name=\"a\"}/{argument name=\"b\"}", "https://a/{clipboard}", "https://a/{date format=\"y\"}", "https://a/{selection | uppercase}", "https://a/{argument | uppercase}", "https://a/{", "https://a/{{x}}", "~/x/{argument}", "javascript:alert(1)", "JavaScript:alert(1)", "https://a\nb", "https://a\tb", "C:\\Users", "https://a/{argument name=\"a\" options=\"b, c\"}"] {
+    for bad in ["", "https://a/{argument}/{argument}", "https://a/{argument}/{argument name=\"b\"}", "https://a/{argument name=\"a\"}/{argument name=\"b\"}", "https://a/{clipboard}", "https://a/{date format=\"y\"}", "https://a/{selection | uppercase}", "https://a/{argument | uppercase}", "https://a/{", "https://a/{{x}}", "~/x/{argument}", "javascript:alert(1)", "JavaScript:alert(1)", "https://a\nb", "https://a\tb", "C:\\Users", "https://a/{argument name=\"a\" options=\"b, c\"}"] {
         assert map_link(bad).bad.len() > 0u64
     }
     assert map_link("https://a/{argument default=\"cats\"}").note.contains("cats")

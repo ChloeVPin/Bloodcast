@@ -383,6 +383,8 @@ pub fn map_link(link: str) -> Mapped {
     for scheme in ["javascript:", "data:", "vbscript:"] { if low.starts_with(scheme) { return Mapped { bad: "macOS can’t open a “$scheme” link" } } }
     let out = ""
     let asks: Vec<str> = []
+    // Raycast asks anew for every argument without a name.
+    let unnamed: u64 = 0
     let note = ""
     let from: u64 = 0
     while from < text.len() {
@@ -407,14 +409,15 @@ pub fn map_link(link: str) -> Mapped {
         } else {
             return Mapped { bad: "It has something in braces that Bloodcast doesn’t know" }
         }
-        if !asks.contains(ask) { asks.push(ask) }
+        if ask.len() == 0u64 { unnamed += 1u64 } else if !asks.contains(ask) { asks.push(ask) }
         out.push(QUERY_MARK)
         from = close + 1u64
     }
-    if asks.len() > 1u64 { return Mapped { bad: "It asks for ${asks.len()} things, and Bloodcast fills in one" } }
+    let asked = asks.len() + unnamed
+    if asked > 1u64 { return Mapped { bad: "It asks for $asked things, and Bloodcast fills in one" } }
     let file = low.starts_with("file:")
     let path = file || out.starts_with("/") || out.starts_with("~")
-    if path && asks.len() > 0u64 { return Mapped { bad: "It asks for a part of a path, which Bloodcast can’t fill in" } }
+    if path && asked > 0u64 { return Mapped { bad: "It asks for a part of a path, which Bloodcast can’t fill in" } }
     if file {
         let .Some(there) = file_path(out) else { return Mapped { bad: "It is not a file on this Mac" } }
         out = there
