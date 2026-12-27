@@ -1118,7 +1118,7 @@ pub fn update(mut s: State, move msg: Msg) {
             let name = s.runs[at].name.clone()
             let text = match s.runs[at].doing {
                 .Opening => "$name did not open"
-                .BuiltIn => "“$name” failed. Check Privacy & Security, Automation"
+                .BuiltIn => "“$name” failed. Check System Settings, Privacy & Security, Automation"
                 .Users => "“$name” failed with exit code $code"
             }
             s.runs.retain(|r| r.run != run)

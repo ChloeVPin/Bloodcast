@@ -389,7 +389,7 @@ priv fn danger(s: State, what: Danger, key: str, label: str) -> Control {
 priv fn general_groups(s: State) -> Vec<FormGroup> {
     let recording = s.pane.recording && s.pane.record_for.len() == 0u64
     let login = match s.pane.login {
-        2 => "Allow it in System Settings, Login Items"
+        2 => "Allow it in System Settings, General, Login Items & Extensions"
         3 => "Only when Bloodcast runs as an app"
         _ => "Starts hidden, ready for the shortcut"
     }
@@ -524,7 +524,7 @@ pub fn kind_name(item: ResultItem) -> str {
     match item.kind {
         .App => if item.note.len() > 0u64 { item.note.clone() } else { "App" }
         .Snippet => "Snippet"
-        .System => "System Action"
+        .System => "System action"
         .Setting => "System Settings"
         .File => item.note.clone()
         .Calculator | .Clipboard | .Fallback => ""
@@ -568,7 +568,7 @@ pub fn binding_rows(s: State) -> Vec<BindingRow> {
     for i in 0..out.len() {
         let target = out[i].target.clone()
         if s.bindings.find_index(|b| b.target == target && (b.refused || b.kept)) is .Some(at) {
-            out[i].about = if s.bindings[at].kept { "Another app keeps this shortcut" } else { "macOS refused the shortcut" }
+            out[i].about = if s.bindings[at].kept { "Another app keeps this shortcut" } else { "macOS refused this shortcut" }
             out[i].bad = true
         }
         if s.pane.recording && s.pane.record_for == target {
@@ -615,7 +615,7 @@ pub fn form(s: State) -> str {
     if table {
         for n in SHOWN { put(mut out, ["N", n.clone()]) }
         let rows = binding_rows(s)
-        if rows.len() == 0u64 { put(mut out, ["E", if s.pane.find_target.trim().len() > 0u64 { "Nothing found" } else { "Nothing here yet" }]) }
+        if rows.len() == 0u64 { put(mut out, ["E", if s.pane.find_target.trim().len() > 0u64 { "No results" } else { "Nothing here yet" }]) }
         for r in rows {
             let at = s.bindings.find_index(|b| b.target == r.target)
             let alias = if at is .Some(i) { s.bindings[i].alias.clone() } else { "" }

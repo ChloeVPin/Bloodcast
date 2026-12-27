@@ -12,7 +12,7 @@ fn put_on_clipboard(mut s: State, mut sh: ui.Window, text: str) needs { ui.Windo
     let ok = sh.clipboard_write(text)
     // This change is ours: it must not come back as something the user copied.
     if ok { s.clip_stamp = Native.clipboard_stamp() }
-    finish(mut s, ok, "Could not write to the clipboard")
+    finish(mut s, ok, "Could not copy it. Try again")
 }
 
 /// The same for a copied picture or a file, which is on the clipboard already when `ok`.
@@ -46,9 +46,9 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
             put_on_clipboard(mut s, mut sh, text)
             s.want_paste = s.want_hide
         }
-        .CopyPicture(id) => was_copied(mut s, Native.picture_copy(id) == 1u64, "The picture is not there any more"),
+        .CopyPicture(id) => was_copied(mut s, Native.picture_copy(id) == 1u64, "The image is not there any more"),
         .PastePicture(id) => {
-            was_copied(mut s, Native.picture_copy(id) == 1u64, "The picture is not there any more")
+            was_copied(mut s, Native.picture_copy(id) == 1u64, "The image is not there any more")
             s.want_paste = s.want_hide
         }
         .CopyFile(path) => was_copied(mut s, Native.file_copy(path) == 1u64, "${open_name(path)} is not there any more"),
@@ -63,7 +63,7 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
                 rebuild(mut s)
                 say(mut s, "Moved to the Trash")
             } else {
-                complain(mut s, "macOS did not let Bloodcast move it to the Trash")
+                complain(mut s, "macOS did not let Bloodcast move it to the Trash. Try it in Finder")
             }
             s.dirty = true
         }
@@ -209,7 +209,7 @@ fn apply_hotkeys(mut s: State, mut sh: ui.Window) needs { ui.WindowHost, Native 
         s.bindings[i].refused = !took
     }
     if ok { return }
-    let problem = "${if kept { "Another app keeps" } else { "macOS refused" }} ${std.text.join(hotkey_caps(s.prefs.hotkey), " ")}, choose another shortcut in Settings"
+    let problem = "${if kept { "Another app keeps" } else { "macOS refused" }} ${std.text.join(hotkey_caps(s.prefs.hotkey), " ")}. Choose another shortcut in Settings"
     complain(mut s, problem)
     s.notice = problem
     s.dirty = true
@@ -228,16 +228,16 @@ fn try_hotkey(mut s: State, mut sh: ui.Window) needs { ui.WindowHost, Native } {
     let owner = shortcut_owner(s, text, target)
     let old = if target.len() > 0u64 { shortcut_of(s, target) } else { s.prefs.hotkey.clone() }
     let problem = if owner.len() > 0u64 {
-        "$caps already opens $owner"
+        "$caps is already the shortcut for $owner"
     } else if target.len() > 0u64 && old.len() == 0u64 && shortcut_count(s.bindings) >= MAX_SHORTCUTS {
-        "All $MAX_SHORTCUTS shortcuts are in use"
+        "All $MAX_SHORTCUTS shortcuts are in use. Remove one first"
     } else if Native.shortcut_taken(hotkey_code(text, hk).to_u64(), mods) == 1u64 {
-        "macOS uses $caps itself"
+        "macOS uses $caps itself. Record another one"
     } else if !s.sandbox && Native.shortcut_kept(hotkey_code(text, hk).to_u64(), mods) == 1u64 {
-        "Another app keeps $caps for itself"
+        "Another app keeps $caps for itself. Record another one"
     } else if !s.sandbox && !register(mut sh, HOTKEY_ID, text) {
         // Tried under Bloodcast's own number, which is free while recording.
-        "macOS refused $caps"
+        "macOS refused $caps. Record another one"
     } else { "" }
     if problem.len() > 0u64 {
         pane_note(mut s, problem, true)

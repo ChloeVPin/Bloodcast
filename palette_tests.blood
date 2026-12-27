@@ -574,7 +574,7 @@ test "a row notes only what its title and section do not tell" {
     update(mut s, .SetQuery("sound"))
     assert s.results[0u64].note == "System Settings"
     update(mut s, .SetQuery("sleep"))
-    assert s.results[0u64].note == "" && row_note(s.results[0u64]) == "System Action"
+    assert s.results[0u64].note == "" && row_note(s.results[0u64]) == "System action"
 }
 
 test "reset_after_hide restores a fresh palette" {
@@ -869,7 +869,7 @@ test "the search finds names without their accents and words in any order" {
 test "sources can be left out of All and still have their mode" {
     let s = fixture()
     for w in [Switch.Commands, Switch.Snippets, Switch.System] { update(mut s, .Pane(.Flip(w))) }
-    assert in_section(s, "Snippets") == "" && in_section(s, "System Actions") == ""
+    assert in_section(s, "Snippets") == "" && in_section(s, "System actions") == ""
     // The way back to the settings stays.
     assert in_section(s, "Commands") == "Bloodcast Settings|Reload Commands and Snippets"
     assert in_section(s, "Suggestions") == "Clipboard History|Files|Screenshots|Snippets"

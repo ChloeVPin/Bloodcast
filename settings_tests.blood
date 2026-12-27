@@ -217,7 +217,7 @@ test "shortcuts that came with a reload or an import are listed as in use" {
     update(mut s, .Pane(.Back))
     assert s.pane.page is .Shortcuts && binding_rows(s).len() == 2u64
     update(mut s, .Pane(.Find("zzz")))
-    assert form(s).contains("E\tNothing found\n")
+    assert form(s).contains("E\tNo results\n")
 }
 
 test "the row that records says how to stop and how to remove" {

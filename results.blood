@@ -265,7 +265,7 @@ priv fn add_system(mut out: Vec<ResultItem>, s: State, f: Search) {
         add(mut out, ResultItem {
             kind: .System, title: en.name.clone(), payload: en.symbol.clone(), confirm: en.confirm
             action: if en.command == LOCK_COMMAND { .LockScreen } else { .RunShell(Shell { name: en.name.clone(), command: en.command.clone(), users: false }) }
-            score, key, section: "System Actions"
+            score, key, section: "System actions"
         })
     }
 }
