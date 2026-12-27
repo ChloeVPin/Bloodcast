@@ -190,9 +190,11 @@ pub fn parse_hotkey(text: str) -> Option<Hotkey> {
 /// The letter or digit a shortcut ends in, lowercase, or 0. Where that key is depends on the keyboard
 /// layout, which only macOS knows.
 pub fn hotkey_letter(text: str) -> u8 {
-    let parts = text.split("+")
-    let key = parts[parts.len() - 1u64].trim()
-    if key.len() == 1u64 { ascii_lower(key.byte(0u64)) } else { 0u8 }
+    for part in text.split("+") {
+        let key = part.trim()
+        if key.len() == 1u64 { return ascii_lower(key.byte(0u64)) }
+    }
+    0u8
 }
 
 /// What pressing keys while recording a shortcut comes to.
@@ -242,8 +244,8 @@ pub fn hotkey_caps(text: str) -> Vec<str> {
     } else if letter > 0u8 {
         out.push(std.text.ascii_upper_str(std.text.from_scalar(letter.to_u32())))
     } else {
-        let parts = text.split("+")
-        out.push(std.text.ascii_upper_str(parts[parts.len() - 1u64].trim()))
+        // The key may stand before the others: f5+cmd.
+        for part in text.split("+") { if key_code(part.trim()) is .Some(_) { out.push(std.text.ascii_upper_str(part.trim())) } }
     }
     out
 }

@@ -76,7 +76,7 @@ priv fn parse_count(text: str) -> i64 {
 pub fn take_found(mut s: State, text: str) {
     let lines = text.lines()
     if lines.len() == 0u64 || lines[0] != s.look.asked.replace("\n", "\t") { return }
-    let held = if s.sel == 0u64 { "" } else if s.results.get_view(s.sel) is .Some(r) { if r.kind is .File { r.payload.clone() } else { "" } } else { "" }
+    let held = if s.sel == 0u64 && !s.menu.open { "" } else if s.results.get_view(s.sel) is .Some(r) { if r.kind is .File { r.payload.clone() } else { "" } } else { "" }
     s.look.waiting = false
     s.look.found.clear()
     for i in 1..lines.len() { if parse_found(lines[i]) is .Some(f) { s.look.found.push(f) } }

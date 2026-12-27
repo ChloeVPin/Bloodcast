@@ -90,6 +90,10 @@ test "shortcuts are drawn as keycaps" {
     assert std.text.join(hotkey_caps("shift+cmd+k"), " ") == "⇧ ⌘ K"
     assert std.text.join(hotkey_caps("option+space"), " ") == "⌥ Space"
     assert std.text.join(hotkey_caps("ctrl+f12"), " ") == "⌃ F12"
+    // By hand, the key may stand first.
+    assert std.text.join(hotkey_caps("k+cmd"), " ") == "⌘ K"
+    assert hotkey_letter("k+cmd") == 107u8
+    assert std.text.join(hotkey_caps("f5+cmd"), " ") == "⌘ F5"
     assert hotkey_letter("cmd+K") == 107u8 && hotkey_letter("option+space") == 0u8 && hotkey_letter("f5") == 0u8
 }
 

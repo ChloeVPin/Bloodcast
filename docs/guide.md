@@ -10,7 +10,7 @@
 | Cmd+1 to Cmd+9 | Run that result |
 | Cmd+K | What else you can do with the item. Type to pick a line of the menu |
 | Cmd+F | Add to or remove from favorites |
-| Tab, Shift+Tab | Search, Clipboard History, Files, Screenshots, Snippets |
+| Tab, Shift+Tab | Search, Clipboard History, Files, Screenshots, Snippets, or the rows of an open menu |
 | Cmd+P | Narrow the clipboard history or the files to one kind |
 | Cmd+Y | Quick Look at a file or a screenshot |
 | Esc | One step back: the menu, the text, the view, then hide |
