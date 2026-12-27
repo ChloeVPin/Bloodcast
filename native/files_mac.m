@@ -12,7 +12,9 @@
 #include <stdatomic.h>
 #include <sys/stat.h>
 
-static const CFIndex kGather = 1500;
+// Spotlight stops at this many matches on the whole Mac, and only then leaves out those outside the place that
+// is searched. So it is far above what is needed, and the newest come first.
+static const CFIndex kGather = 50000;
 static const NSUInteger kListed = 90;
 
 // Text in screenshots, by path, with the time the file was last changed in front.
@@ -97,6 +99,15 @@ static double fit_of(NSString *name, NSArray<NSString *> *words) {
     return sum / words.count + 0.5 * MIN(1.0, (double)all.length / MAX(1, bare.length));
 }
 
+// Has the newest matches come first, by the date `by`, also when there are more than Spotlight may give.
+CF_RETURNS_RETAINED static MDQueryRef newest_first(NSString *condition, NSArray *values, CFStringRef by) {
+    MDQueryRef q = MDQueryCreate(NULL, (__bridge CFStringRef)condition, (__bridge CFArrayRef)values, (__bridge CFArrayRef)@[(__bridge id)by]);
+    if (!q) return NULL;
+    MDQuerySetSortOptionFlagsForAttribute(q, by, kMDQueryReverseSortOrderFlag);
+    MDQuerySetMaxCount(q, kGather);
+    return q;
+}
+
 static NSString *line_for(NSString *path, char kind, NSDate *when, long long size) {
     static NSDateFormatter *time, *day;
     if (!time) {
@@ -124,12 +135,11 @@ static NSArray<NSString *> *find_files(NSString *query, char kind, NSString *pla
     if (kind != 'd' && !words.count) [all addObject:@"kMDItemContentTypeTree != \"public.folder\""];
     [all addObject:@"kMDItemContentTypeTree != \"com.apple.application\""];
     NSArray *values = @[(__bridge id)kMDItemFSName, (__bridge id)kMDItemFSContentChangeDate, (__bridge id)kMDItemLastUsedDate, (__bridge id)kMDItemFSSize, (__bridge id)kMDItemContentTypeTree];
-    MDQueryRef q = MDQueryCreate(NULL, (__bridge CFStringRef)[all componentsJoinedByString:@" && "], (__bridge CFArrayRef)values, NULL);
+    MDQueryRef q = newest_first([all componentsJoinedByString:@" && "], values, words.count || only ? kMDItemFSContentChangeDate : kMDItemLastUsedDate);
     if (!q) return @[];
     NSArray *scope = scope_for(place);
     if (scope) MDQuerySetSearchScope(q, (__bridge CFArrayRef)scope, 0);
     else MDQuerySetSearchScope(q, (__bridge CFArrayRef)@[(__bridge id)kMDQueryScopeComputer], 0);
-    MDQuerySetMaxCount(q, kGather);
     NSMutableArray<NSString *> *out = [NSMutableArray array];
     if (MDQueryExecute(q, kMDQuerySynchronous)) {
         CFIndex n = MDQueryGetResultCount(q);
@@ -168,10 +178,9 @@ static void load_texts(void);
 // Every screenshot, newest first. A word fits its name, the text in it, or the day it was taken, as "friday",
 // "yesterday" or "december".
 static NSArray<NSString *> *find_screenshots(NSString *query, bool read) {
-    MDQueryRef q = MDQueryCreate(NULL, CFSTR("kMDItemIsScreenCapture == 1"), (__bridge CFArrayRef)@[(__bridge id)kMDItemFSName, (__bridge id)kMDItemFSCreationDate, (__bridge id)kMDItemFSContentChangeDate, (__bridge id)kMDItemFSSize, (__bridge id)kMDItemContentTypeTree], NULL);
+    MDQueryRef q = newest_first(@"kMDItemIsScreenCapture == 1", @[(__bridge id)kMDItemFSName, (__bridge id)kMDItemFSCreationDate, (__bridge id)kMDItemFSContentChangeDate, (__bridge id)kMDItemFSSize, (__bridge id)kMDItemContentTypeTree], kMDItemFSCreationDate);
     if (!q) return @[];
     MDQuerySetSearchScope(q, (__bridge CFArrayRef)@[NSHomeDirectory()], 0);
-    MDQuerySetMaxCount(q, 2000);
     NSMutableArray<NSString *> *out = [NSMutableArray array], *unread = [NSMutableArray array];
     NSArray<NSString *> *words = words_in(query);
     static NSDateFormatter *day;
