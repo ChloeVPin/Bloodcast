@@ -1,6 +1,6 @@
-/// Live self-check, active only when `BLOODCAST_VERIFY_DIR` names a folder for its frames.
+/// Self-check, active only when `BLOODCAST_VERIFY_DIR` names a folder for its frames.
 ///
-/// It posts input events into the real windows, one step at a time, and reports PASS or FAIL for each
+/// It posts input into the window queues and reports PASS or FAIL for each
 /// expectation on stderr. It works on made-up data in a sandbox: the user's files are neither read nor
 /// written, nothing is opened or run, and the clipboard and the shortcut are left alone.
 namespace bloodcast
@@ -14,6 +14,7 @@ struct SelfCheck {
     /// When the next step is due, by the monotonic clock.
     due: u64 = 0
     failed: u64 = 0
+    finished: bool = false
     /// Actions that would have been carried out.
     dropped: u64 = 0
     /// Turns of the event loop since the last step.
@@ -86,10 +87,41 @@ fn post_click(sh: ui.Window, x: f32, y: f32) needs { ui.WindowHost } {
     let _ = sh.post_event(ui.engine.EV_UP, 0u32, px, py)
 }
 
-/// A frame drawn by Bloodcast alone, and the window as macOS shows it, glass included.
+/// Native snapshots include the window frame and the glass supplied by macOS.
 fn save_window(mut c: SelfCheck, name: str, settings: bool) needs { Native, std.sys.Stdio } {
     let saved = Native.photograph(if settings { 1u64 } else { 0u64 }, std.path.join(c.dir, "$name-window.png"))
     expect(mut c, "$name-window.png", saved == 1u64)
+}
+
+fn save_palette(mut c: SelfCheck, s: State, p: PaletteWindow, name: str) needs { Native, ui.WindowHost, std.sys.Stdio } {
+    if !s.headless { save_window(mut c, name, false) }
+    else if p.visible { save_frame(mut c, p.sh, "$name.png") }
+    else { expect(mut c, "$name.png (palette hidden)", false) }
+}
+
+fn save_settings(mut c: SelfCheck, s: State, panes: Vec<PaneWindow>, name: str) needs { Native, ui.WindowHost, std.sys.Stdio } {
+    if !s.headless { save_window(mut c, name, true) }
+    else if panes.len() == 1u64 && s.pane.open { save_frame(mut c, panes[0].sh, "$name.png") }
+    else { expect(mut c, "$name.png (Settings closed)", false) }
+}
+
+/// The menu bar and the right-button monitor belong to AppKit. Without a window
+/// we can still check what happens once the application receives their messages.
+fn check_menu_choice(mut s: State, row: u64) needs { Native } {
+    if !s.headless {
+        let _ = Native.menu_press(row)
+    } else if menu_choice_at(row) is .Some(choice) {
+        menu_chosen(mut s, choice)
+    }
+}
+
+fn check_context_click(mut s: State, x: f32, y: f32, control: u64) needs { Native } {
+    if !s.headless {
+        Native.right_press(x, y, control)
+    } else {
+        update(mut s, .RightClick { x, y })
+        s.dirty = true
+    }
 }
 
 /// Click the middle of whatever has `id` in the settings window.
@@ -98,12 +130,22 @@ fn click_in(p: PaneWindow, id: ui.Id) needs { ui.WindowHost } {
     post_click(p.sh, r.x + r.w / 2.0, r.y + r.h / 2.0)
 }
 
+/// Keep the real idle cadence for the sleep check. Other offscreen steps
+/// need only a few turns to consume input, dispatch actions and render.
+fn headless_wait(c: SelfCheck, wait: u64) -> u64 {
+    if c.step != 10u64 && wait > 20u64 { 20u64 } else { wait }
+}
+
+fn step_delay(c: SelfCheck, headless: bool) -> u64 {
+    if headless && c.step != 10u64 { 60000000u64 } else { STEP_NS }
+}
+
 /// Run the next step once its wait has passed: check what the last input did, then post another.
 fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, panes: Vec<PaneWindow>, mut s: State) needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Stdio } {
     let now = std.sys.Clock.now()
-    if c.due == 0u64 { c.due = now + STEP_NS }
+    if c.due == 0u64 { c.due = now + step_delay(c, s.headless) }
     c.turns += 1u64
-    if now < c.due { return }
+    if now < c.due || (s.headless && c.turns < 3u64) { return }
     let turns = c.turns
     c.turns = 0u64
     let page = ui.key("panes").child("page")
@@ -111,8 +153,8 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, panes: Vec<PaneWindow>, mu
         0 => {
             expect(mut c, "opens visible with apps listed", p.visible && s.results.len() > 0u64)
             expect(mut c, "every icon is drawn", icons_complete())
-            save_frame(mut c, p.sh, "01-initial.png")
-            save_window(mut c, "01-initial", false)
+            if !s.headless { save_frame(mut c, p.sh, "01-initial.png") }
+            save_palette(mut c, s, p, "01-initial")
             post_key(p.sh, 63233)
         }
         1 => {
@@ -125,7 +167,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, panes: Vec<PaneWindow>, mu
         }
         3 => {
             expect(mut c, "the pointer moves the selection in the list", s.sel == 3u64)
-            save_window(mut c, "01-pointed", false)
+            save_palette(mut c, s, p, "01-pointed")
             let _ = p.sh.post_event(ui.engine.EV_MOVE, 0u32, 4800, 3200)
             let _ = p.sh.post_event(ui.engine.EV_SCROLL, 0u32, 0, 0 - (ROW_H * 48.0).to_i32())
         }
@@ -140,7 +182,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, panes: Vec<PaneWindow>, mu
         }
         6 => {
             expect(mut c, "Esc goes back, and typing still searches after a click", p.visible && s.mode is .All && s.query == "s")
-            save_window(mut c, "02-typed", false)
+            save_palette(mut c, s, p, "02-typed")
             post_key(p.sh, 27)
             post_key(p.sh, 27)
         }
@@ -155,7 +197,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, panes: Vec<PaneWindow>, mu
         9 => {
             let answer = if s.results.get_view(0u64) is .Some(item) { item.title.clone() } else { "" }
             expect(mut c, "the calculator answers in the list", answer == "110")
-            save_window(mut c, "03-calculator", false)
+            save_palette(mut c, s, p, "03-calculator")
             let _ = p.sh.post_event(ui.engine.EV_BLUR, 0u32, 0, 0)
         }
         10 => {
@@ -175,7 +217,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, panes: Vec<PaneWindow>, mu
         14 => post_key(p.sh, 13),
         15 => {
             expect(mut c, "Restart asks first, with Cancel selected", s.menu.open && s.menu.sel == 0u64 && c.dropped == 0u64)
-            save_window(mut c, "04-confirm", false)
+            save_palette(mut c, s, p, "04-confirm")
             post_key(p.sh, 27)
         }
         16 => {
@@ -185,8 +227,8 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, panes: Vec<PaneWindow>, mu
             s.dirty = true
         }
         17 => {
-            save_window(mut c, "05-clipboard", false)
-            save_frame(mut c, p.sh, "05-clipboard.png")
+            save_palette(mut c, s, p, "05-clipboard")
+            if !s.headless { save_frame(mut c, p.sh, "05-clipboard.png") }
             post_key(p.sh, 13)
         }
         18 => {
@@ -195,7 +237,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, panes: Vec<PaneWindow>, mu
             s.dirty = true
         }
         19 => {
-            save_window(mut c, "06-snippets", false)
+            save_palette(mut c, s, p, "06-snippets")
             let back = p.w.rect_of(back_id()) ?? ui.Rect.zero()
             post_click(p.sh, back.x + back.w / 2.0, back.y + back.h / 2.0)
         }
@@ -206,26 +248,26 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, panes: Vec<PaneWindow>, mu
             s.dirty = true
         }
         21 => {
-            save_window(mut c, "07-actions", false)
+            save_palette(mut c, s, p, "07-actions")
             let row = p.w.rect_of(menu_id().index(2u64)) ?? ui.Rect.zero()
             let _ = p.sh.post_event(ui.engine.EV_MOVE, 0u32, ((row.x + 60.0) * 16.0).to_i32(), ((row.y + row.h / 2.0) * 16.0).to_i32())
         }
         22 => {
             expect(mut c, "the pointer moves the selection in a menu", s.menu.open && s.menu.sel == 2u64)
-            save_window(mut c, "08-pointed", false)
+            save_palette(mut c, s, p, "08-pointed")
             update(mut s, .Hide)
             s.dirty = true
             let row = p.w.rect_of(list_id().index(4u64)) ?? ui.Rect.zero()
-            Native.right_press(200.0, row.y + 12.0, 0u64)
+            check_context_click(mut s, 200.0, row.y + 12.0, 0u64)
         }
         23 => {
-            expect(mut c, "a right click opens the menu of its row", s.menu.open && s.sel == 4u64 && s.menu.x == 202.0)
-            save_window(mut c, "09-right-click", false)
+            expect(mut c, if s.headless { "the context menu targets the requested row" } else { "a right click opens the menu of its row" }, s.menu.open && s.sel == 4u64 && s.menu.x == 202.0)
+            save_palette(mut c, s, p, "09-right-click")
             let row = p.w.rect_of(list_id().index(1u64)) ?? ui.Rect.zero()
-            Native.right_press(300.0, row.y + 12.0, 1u64)
+            check_context_click(mut s, 300.0, row.y + 12.0, 1u64)
         }
         24 => {
-            expect(mut c, "a Control-click does too, and opens nothing", s.menu.open && s.sel == 1u64 && c.dropped == 1u64)
+            expect(mut c, if s.headless { "retargeting the context menu runs nothing" } else { "a Control-click does too, and opens nothing" }, s.menu.open && s.sel == 1u64 && c.dropped == 1u64)
             update(mut s, .Hide)
             s.dirty = true
             post_click(p.sh, 400.0, WIN_H - 20.0)
@@ -237,7 +279,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, panes: Vec<PaneWindow>, mu
             heard_latest(mut s, "v0.2.0", s.now)
         }
         26 => {
-            save_window(mut c, "09-update", false)
+            save_palette(mut c, s, p, "09-update")
             let pill = p.w.rect_of(footer_id().child("news").child("update")) ?? ui.Rect.zero()
             post_click(p.sh, pill.x + pill.w / 2.0, pill.y + pill.h / 2.0)
         }
@@ -248,14 +290,16 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, panes: Vec<PaneWindow>, mu
         28 => {}
         29 => {
             expect(mut c, "Cmd+, opens Settings in place of the palette", panes.len() == 1u64 && !p.visible)
-            let menus = Native.menu_state()
-            expect(mut c, "Settings has a menu bar and a Dock icon (state $menus)", menus == 15u64)
-            save_window(mut c, "10-general", true)
+            if !s.headless {
+                let menus = Native.menu_state()
+                expect(mut c, "Settings has a menu bar and a Dock icon (state $menus)", menus == 15u64)
+            }
+            save_settings(mut c, s, panes, "10-general")
             if panes.len() > 0u64 { click_in(panes[0], page.index(0u64).child("shortcut").child("hotkey").child("recorder")) }
         }
         30 => {
             expect(mut c, "a click starts recording", s.pane.recording)
-            save_window(mut c, "11-recording", true)
+            save_settings(mut c, s, panes, "11-recording")
             if panes.len() > 0u64 { let _ = panes[0].sh.post_event(ui.engine.EV_KEY, 2u32, 107, 0) }
         }
         31 => {
@@ -268,38 +312,38 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, panes: Vec<PaneWindow>, mu
         }
         33 => {
             expect(mut c, "Down goes to the next page", s.pane.page is .Clipboard)
-            save_window(mut c, "12-clipboard", true)
+            save_settings(mut c, s, panes, "12-clipboard")
             if panes.len() > 0u64 { click_in(panes[0], page.index(1u64).child("history").child("clipboard").child("switch")) }
         }
         34 => {
             expect(mut c, "a switch turns history off and empties it", !s.prefs.clipboard && s.clipboard.len() == 0u64)
-            save_window(mut c, "13-clipboard-off", true)
+            save_settings(mut c, s, panes, "13-clipboard-off")
             update(mut s, .Pane(.Go(.Search)))
             s.dirty = true
         }
         35 => {
-            save_window(mut c, "14-search", true)
+            save_settings(mut c, s, panes, "14-search")
             s.problems = ["commands.tsv: line 7 is not name, tab, kind, tab, value"]
             s.dirty = true
         }
         36 => {
-            save_window(mut c, "15-problem", true)
+            save_settings(mut c, s, panes, "15-problem")
             s.problems.clear()
             update(mut s, .Pane(.Go(.Shortcuts)))
             s.dirty = true
         }
         37 => {
-            save_window(mut c, "16-shortcuts", true)
+            save_settings(mut c, s, panes, "16-shortcuts")
             if panes.len() > 0u64 { click_in(panes[0], shortcuts_list_id().child("row_view:clipboard").child("keys")) }
         }
         38 => {
             expect(mut c, "a click records a shortcut for its row", s.pane.recording && s.pane.record_for == "view:clipboard")
-            save_window(mut c, "17-shortcut-recording", true)
+            save_settings(mut c, s, panes, "17-shortcut-recording")
             if panes.len() > 0u64 { let _ = panes[0].sh.post_event(ui.engine.EV_KEY, 12u32, 107, 0) }
         }
         39 => {
             expect(mut c, "the shortcut that opens Bloodcast is not given twice", !s.pane.recording && s.pane.note_bad && shortcut_of(s, "view:clipboard") == "shift+cmd+v")
-            save_window(mut c, "18-shortcut-taken", true)
+            save_settings(mut c, s, panes, "18-shortcut-taken")
             if panes.len() > 0u64 {
                 click_in(panes[0], page.index(3u64).child("find"))
                 post_text(panes[0].sh, "calendar")
@@ -308,40 +352,45 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, panes: Vec<PaneWindow>, mu
         40 => {
             let rows = binding_rows(s)
             expect(mut c, "a search finds what has no shortcut yet", s.pane.find == "calendar" && rows.len() > 0u64 && rows[0].name == "Calendar")
-            save_window(mut c, "19-shortcut-search", true)
+            save_settings(mut c, s, panes, "19-shortcut-search")
             update(mut s, .Pane(.Go(.About)))
             s.dirty = true
         }
         41 => {
-            save_window(mut c, "20-about", true)
+            save_settings(mut c, s, panes, "20-about")
             if panes.len() > 0u64 { post_key(panes[0].sh, 27) }
         }
         42 => {
             expect(mut c, "Esc closes Settings", panes.len() == 0u64 && !s.pane.open)
-            let menus = Native.menu_state()
-            expect(mut c, "without Settings there is no Dock icon (state $menus)", menus == 3u64)
-            // The history is off by now, so the loop sleeps for TURN_IDLE_MS unless something wakes it.
-            c.pressed = now
-            let _ = Native.menu_press(3u64)
+            if !s.headless {
+                let menus = Native.menu_state()
+                expect(mut c, "without Settings there is no Dock icon (state $menus)", menus == 3u64)
+                // The history is off by now, so the loop sleeps for TURN_IDLE_MS unless something wakes it.
+                c.pressed = now
+            }
+            check_menu_choice(mut s, 3u64)
         }
         43 => {
-            let waited = (now - c.pressed) / 1000000u64
-            expect(mut c, "a menu row wakes the sleeping loop ($waited ms)", waited < 1000u64)
-            expect(mut c, "and opens the view it names", p.visible && s.mode is .Snippets)
-            let _ = Native.menu_press(5u64)
+            if !s.headless {
+                let waited = (now - c.pressed) / 1000000u64
+                expect(mut c, "a menu row wakes the sleeping loop ($waited ms)", waited < 1000u64)
+            }
+            expect(mut c, "the menu choice opens the view it names", p.visible && s.mode is .Snippets)
+            check_menu_choice(mut s, 5u64)
         }
         44 => {
             expect(mut c, "About Bloodcast opens Settings there", panes.len() == 1u64 && s.pane.page is .About && !p.visible)
-            save_window(mut c, "21-about-from-menu", true)
-            let _ = Native.menu_press(1u64)
+            save_settings(mut c, s, panes, "21-about-from-menu")
+            check_menu_choice(mut s, 1u64)
         }
         45 => {
             expect(mut c, "the palette opens beside Settings", p.visible && panes.len() == 1u64)
             expect(mut c, "nothing else was carried out", c.dropped == 2u64)
+            c.finished = true
             let _ = p.sh.post_event(ui.engine.EV_QUIT, 0u32, 0, 0)
         }
         _ => {}
     }
     c.step += 1u64
-    c.due = now + STEP_NS
+    c.due = now + step_delay(c, s.headless)
 }

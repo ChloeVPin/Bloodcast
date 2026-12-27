@@ -11,6 +11,7 @@ fn no_event() -> ui.engine.HostEvent { ui.engine.HostEvent { kind: 0u32, mods: 0
 
 /// Look up what the window shows but Bloodcast does not decide.
 fn refresh_pane(mut s: State) needs { Native } {
+    if s.headless { return }
     if !s.sandbox { s.pane.rights = Native.paste_rights() }
     s.pane.login = Native.login_item()
     s.pane.denied = Native.clipboard_denied() == 1u64
@@ -30,27 +31,35 @@ fn poll_rights(mut s: State) needs { Native } {
 
 /// Open the window, complete with icons, or return `None` when macOS gives none.
 fn open_pane(mut s: State) -> Option<PaneWindow> needs { ui.WindowHost, Native } {
-    let sh = ui.Window.open(PANE_W, PANE_H, "Bloodcast Settings", ui.tokens.Theme.Dark, ui.SurfaceMode.Standard { start_hidden: true, unified_toolbar: true, min_w_pt: PANE_W, min_h_pt: PANE_H })
+    let mode = if s.headless { ui.SurfaceMode.Headless {} } else {
+        ui.SurfaceMode.Standard { start_hidden: true, unified_toolbar: true, min_w_pt: PANE_W, min_h_pt: PANE_H }
+    }
+    let sh = ui.Window.open(PANE_W, PANE_H, "Bloodcast Settings", ui.tokens.Theme.Dark, mode)
     if !sh.is_open() { return .None }
-    let _ = sh.set_glass(ui.GlassKnobs.glass(ui.GlassStyle.Regular, 0.0))
+    if !s.headless { let _ = sh.set_glass(ui.GlassKnobs.glass(ui.GlassStyle.Regular, 0.0)) }
     s.pane.open = true
     s.pane.version = app_version()
     refresh_pane(mut s)
     let w: ui.Scene<Msg> = ui.Scene.open<Msg>(1024u64, PANE_W, PANE_H)
     let p = PaneWindow { sh, w, ev: std.buf.filled<ui.engine.HostEvent>(32u64, no_event()) }
-    let _ = Native.settle_settings()
+    if !s.headless { let _ = Native.settle_settings() }
     p.frame(mut s, true)
-    p.sh.set_visible(true)
+    if !s.headless { p.sh.set_visible(true) }
     .Some(p)
 }
 
 /// Draw what changed.
 fn PaneWindow.frame(mut p: PaneWindow, mut s: State, dirty: bool) needs { ui.WindowHost, Native } {
-    let fresh = s.pane_art.prepare(mut p.sh, wanted_pane_art(s), Native.scale(1u64), 16u64)
+    let fresh = s.pane_art.prepare(mut p.sh, wanted_pane_art(s), if s.headless { 2.0 } else { Native.scale(1u64) }, 16u64)
     if dirty || fresh { p.w.invalidate() }
     if !(dirty || fresh || p.w.wants_frame() || p.sh.has_pending_submit()) { return }
     let kind = p.w.step_host_with(s, mut p.sh, draw_settings)
-    if !(kind is .Idle) || p.sh.has_pending_submit() { let _ = p.sh.present(mut p.w, kind, p.w.wants_frame()) }
+    if kind is .Idle && !p.sh.has_pending_submit() { return }
+    if s.headless {
+        present_check(mut s, mut p.sh, mut p.w, kind)
+    } else {
+        let _ = p.sh.present(mut p.w, kind, p.w.wants_frame())
+    }
 }
 
 /// Take the window's input. Returns false when the user closed it.

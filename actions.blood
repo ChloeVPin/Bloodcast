@@ -62,12 +62,14 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
 
 /// Show the menus as the settings have them now.
 fn sync_menus(s: State) needs { Native } {
+    if s.headless { return }
     let _ = Native.set_menus(APP_ROWS, HELP_ROWS, icon_rows(s))
     let _ = Native.menu_icon(if !s.prefs.menu_bar { 0u64 } else if s.paused { 2u64 } else { 1u64 })
 }
 
 /// Do what was chosen in a menu since the last turn.
 fn poll_menus(mut s: State) needs { Native } {
+    if s.headless { return }
     let row = Native.menu_choice()
     if row >= CHOICE_ROW && row - CHOICE_ROW < KEEP.len() {
         update(mut s, .Pane(.KeepHours(KEEP[row - CHOICE_ROW])))
@@ -165,7 +167,7 @@ fn try_hotkey(mut s: State, mut sh: ui.Window) needs { ui.WindowHost, Native } {
         "$caps already opens $owner"
     } else if target.len() > 0u64 && old.len() == 0u64 && shortcut_count(s.bindings) >= MAX_SHORTCUTS {
         "All $MAX_SHORTCUTS shortcuts are in use"
-    } else if Native.shortcut_taken(hotkey_code(text, hk).to_u64(), mods) == 1u64 {
+    } else if !s.headless && Native.shortcut_taken(hotkey_code(text, hk).to_u64(), mods) == 1u64 {
         "macOS uses $caps itself"
     } else if !s.sandbox && !register(mut sh, HOTKEY_ID, text) {
         // Tried under Bloodcast's own number, which is free while recording.
