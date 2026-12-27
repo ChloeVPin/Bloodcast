@@ -14,8 +14,9 @@ mkdir -p /tmp/bc && BLOODCAST_VERIFY_DIR=/tmp/bc dist/Bloodcast.app/Contents/Mac
 ```
 
 The last line is the live self-check. It opens the real windows, posts its own key, click, wheel, hotkey
-and focus events, prints PASS or FAIL for each, and exits 1 on failure. It works on made-up data: it
-opens and runs nothing, never goes online, and leaves your files, clipboard and shortcut alone. Don't type while it runs.
+and focus events, prints PASS or FAIL for each, and exits 1 when one fails or it is cut short. It works on
+made-up data: it opens and runs nothing, never goes online, and leaves your files, clipboard and shortcut
+alone. Don't type during the half minute it takes.
 The files ending in `-window.png` show the windows with their glass.
 
 New behaviour needs a test. Anything that ends a session or destroys data must ask first, with Cancel
