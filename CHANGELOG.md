@@ -5,7 +5,7 @@
 - Aliases: give an app, command, view, snippet, settings pane or system action a short name, such as `dc` for Discord
 - Global shortcuts for the same things
 - A Shortcuts page in Settings for both
-- Runs on Intel Macs too, and on macOS 15 and later. Liquid Glass still needs macOS 26, and before that Bloodcast draws its own controls
+- Runs on macOS 15 and later. Liquid Glass still needs macOS 26, and before that Bloodcast draws its own controls
 - Uses less memory while hidden: about 9 MB instead of 39 on the Mac it was measured on
 - The highlight glides from row to row and carries the Return key with it. Menus drop from their row, views fade in, and the palette rises as it opens. Closing and typing stay instant
 - Nothing moves when Reduce motion is on in System Settings

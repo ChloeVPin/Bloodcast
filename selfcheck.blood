@@ -118,6 +118,8 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
     if c.due == 0u64 { c.due = now + STEP_NS }
     c.turns += 1u64
     if now < c.due { return }
+    // The first picture of a file can take a slow Mac a few seconds.
+    if c.step == 51u64 && s.results.len() > 0u64 && s.art.find(look_art(s, s.results[0])) == ui.ImageId.none() && now < c.due + 5000000000u64 { return }
     let turns = c.turns
     c.turns = 0u64
     match c.step {

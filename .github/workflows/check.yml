@@ -39,8 +39,7 @@ jobs:
         run: |
           app=dist/Bloodcast.app/Contents
           plutil -extract LSMinimumSystemVersion raw "$app/Info.plist" | grep -Fx 15.0
-          xcrun vtool -show-build "$app/MacOS/bloodcast" | grep -cE '^[[:space:]]*minos 15\.0$' | grep -Fx 2
-          lipo "$app/MacOS/bloodcast" -verify_arch arm64 x86_64
+          xcrun vtool -show-build "$app/MacOS/bloodcast" | grep -E '^[[:space:]]*minos 15\.0$'
       - name: Report packaged size
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -58,11 +57,11 @@ jobs:
 
   run:
     needs: check
-    # The app itself, on each kind of Mac it is for. It works on made-up data and reports what it finds.
+    # The app itself, on each macOS it is for. It works on made-up data and reports what it finds.
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15-intel, macos-26-intel, macos-15, macos-26]
+        os: [macos-15, macos-26]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
