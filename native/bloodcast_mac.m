@@ -1046,7 +1046,41 @@ struct handover {
     pid_t old;
     uint64_t length;
     uint64_t pictures; // How many bytes of copied pictures follow the text.
+    uint32_t reopened; // The user opened the app while the old one was already leaving.
 };
+
+// Takes the place of the app's delegate while a process is on its way out. When the user opens the app then,
+// macOS first makes this process the active one, and tells it why a little later.
+@interface BloodcastLeaving : NSObject <NSApplicationDelegate>
+@property(nonatomic) BOOL active, opened;
+@end
+@implementation BloodcastLeaving
+- (void)applicationDidBecomeActive:(NSNotification *)note { (void)note; self.active = YES; }
+- (BOOL)applicationShouldHandleReopen:(NSApplication *)app hasVisibleWindows:(BOOL)any {
+    (void)app; (void)any;
+    self.opened = YES;
+    return NO;
+}
+@end
+
+// Whether the user opened the app again while this process handed over to the new one. It still gets what was
+// meant for the app until it is gone, and would take that along, so it listens for a moment.
+static bool opened_meanwhile(void) {
+    static BloodcastLeaving *leaving;
+    @autoreleasepool {
+        leaving = [BloodcastLeaving new];
+        NSApp.delegate = leaving;
+        CFAbsoluteTime until = CFAbsoluteTimeGetCurrent() + 0.1;
+        while (!leaving.opened && CFAbsoluteTimeGetCurrent() < until) {
+            BOOL before = leaving.active;
+            NSEvent *e = [NSApp nextEventMatchingMask:NSEventMaskAny untilDate:[NSDate dateWithTimeIntervalSinceNow:0.01] inMode:NSDefaultRunLoopMode dequeue:YES];
+            if (e) [NSApp sendEvent:e];
+            // Let macOS say the rest, or it would take the app for one that hangs.
+            if (leaving.active && !before) until = CFAbsoluteTimeGetCurrent() + 0.3;
+        }
+    }
+    return leaving.active || leaving.opened;
+}
 
 // Starts a new Bloodcast that rests, hands it `keep` and ends this one. It has to be a process of its own,
 // or macOS refuses it a menu bar icon. `keep` travels in memory, never in a file. Returns 0, with nothing
@@ -1071,6 +1105,7 @@ uint64_t bloodcast_renew(const uint8_t *keep, size_t len) {
     h->old = getpid();
     h->length = len;
     h->pictures = pictures.length;
+    h->reopened = false;
     memcpy(h + 1, keep, len);
     memcpy((uint8_t *)(h + 1) + len, pictures.bytes, pictures.length);
     @autoreleasepool {
@@ -1086,7 +1121,10 @@ uint64_t bloodcast_renew(const uint8_t *keep, size_t len) {
     for (int i = 0; i < 600 && h->state == 0 && !refused; i++) usleep(5000);
     uint32_t offered = 0;
     // Too late to take it back: the new one is waiting for this one to go.
-    if (!atomic_compare_exchange_strong(&h->state, &offered, 2)) _exit(0);
+    if (!atomic_compare_exchange_strong(&h->state, &offered, 2)) {
+        h->reopened = opened_meanwhile();
+        _exit(0);
+    }
     shm_unlink(name);
     munmap(h, size);
     return 0;
@@ -1112,6 +1150,7 @@ uint64_t bloodcast_renewed(void) {
     if (h == MAP_FAILED || !atomic_compare_exchange_strong(&h->state, &offered, 1)) return 2;
     // Until it is gone, its shortcuts and its icon are in the way.
     for (int i = 0; i < 1000 && kill(h->old, 0) == 0; i++) usleep(2000);
+    if (h->reopened) g_reopened = true;
     g_handover = h;
     g_handover_size = size;
     return 1;
