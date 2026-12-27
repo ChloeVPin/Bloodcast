@@ -123,4 +123,3 @@ Bloodcast goes online for one thing: it asks GitHub for the number of the latest
 - No currency conversion.
 - Files are found by name, not by what is in them.
 - Lock Screen uses a private macOS call, because there is no public one.
-- Apple silicon only.
