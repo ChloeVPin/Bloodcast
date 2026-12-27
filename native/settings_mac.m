@@ -480,8 +480,12 @@ static void forget_shown(void) { g_settings.last = nil; }
     kind.textColor = [field(r, 4) isEqualToString:@"1"] ? NSColor.systemRedColor : NSColor.secondaryLabelColor;
     NSString *icon = field(r, 5);
     if ([icon hasPrefix:@"/"]) {
-        c.imageView.image = [NSWorkspace.sharedWorkspace iconForFile:icon];
+        __weak NSTableCellView *cell = c;
+        c.objectValue = icon;
+        c.imageView.image = nil;
+        bloodcast_file_icon(icon, 24, self.table.window.backingScaleFactor ?: 2.0, ^(NSImage *i) { if ([cell.objectValue isEqual:icon]) cell.imageView.image = i; });
     } else {
+        c.objectValue = nil;
         NSImage *mark = icon.length ? bloodcast_icon_named(icon) : nil;
         mark.template = YES;
         mark.size = NSMakeSize(16, 16);

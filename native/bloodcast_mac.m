@@ -1258,8 +1258,78 @@ float bloodcast_scale(uint64_t settings) {
     return s > 0.0 ? (float)s : 1.0f;
 }
 
+// The icon of the app or file at `path` as premultiplied sRGB RGBA, `side` pixels wide, made on a thread of
+// its own and handed to `done` on the main one. macOS can take a minute over an icon when its icon service
+// does not answer, and the palette must open all the same.
+static void make_file_icon(NSString *path, size_t side, void (^done)(NSData *)) {
+    static dispatch_queue_t q;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ q = dispatch_queue_create("bloodcast.icons", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INTERACTIVE, 0)); });
+    dispatch_async(q, ^{
+        @autoreleasepool {
+            NSMutableData *px = [NSMutableData dataWithLength:side * side * 4];
+            CGContextRef c = bitmap(px.mutableBytes, side);
+            if (c) draw_image(c, [NSWorkspace.sharedWorkspace iconForFile:path], NSMakeRect(0, 0, side, side));
+            CGContextRelease(c);
+            done(px);
+        }
+    });
+}
+
+// The same as an image for the settings window, once it is there.
+void bloodcast_file_icon(NSString *path, CGFloat pt, CGFloat scale, void (^done)(NSImage *)) {
+    static NSCache *made;
+    if (!made) made = [NSCache new];
+    NSString *key = [NSString stringWithFormat:@"%.0f %.1f %@", pt, scale, path];
+    NSImage *kept = [made objectForKey:key];
+    if (kept) { done(kept); return; }
+    size_t side = (size_t)lround(pt * scale);
+    make_file_icon(path, side, ^(NSData *px) {
+        CGContextRef c = bitmap((uint8_t *)px.bytes, side);
+        CGImageRef i = c ? CGBitmapContextCreateImage(c) : NULL;
+        CGContextRelease(c);
+        if (!i) return;
+        NSImage *image = [[NSImage alloc] initWithCGImage:i size:NSMakeSize(pt, pt)];
+        CGImageRelease(i);
+        dispatch_async(dispatch_get_main_queue(), ^{ [made setObject:image forKey:key]; done(image); });
+    });
+}
+
+// The pixels of a file's icon for the palette, or nil while they are being made: the loop is woken when they
+// are there. They nearly always are within a few milliseconds, so it waits for them, but not for long, and not
+// again while macOS is being slow.
+static NSData *file_icon(NSString *path, size_t side) {
+    static NSMutableDictionary *made;
+    static NSMutableSet *making;
+    static bool slow;
+    if (!made) { made = [NSMutableDictionary dictionary]; making = [NSMutableSet set]; }
+    NSString *key = [NSString stringWithFormat:@"%zu %@", side, path];
+    NSData *px = made[key];
+    if (px) { [made removeObjectForKey:key]; return px; }
+    if ([making containsObject:key]) return nil;
+    [making addObject:key];
+    dispatch_semaphore_t ready = dispatch_semaphore_create(0);
+    __block NSData *now = nil;
+    make_file_icon(path, side, ^(NSData *d) {
+        now = d;
+        dispatch_semaphore_signal(ready);
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (![making containsObject:key]) return;
+            [making removeObject:key];
+            slow = making.count > 0;
+            // Those that scrolled away before they were done are nobody's any more.
+            if (made.count > 100) [made removeAllObjects];
+            made[key] = d;
+            bloodcast_wake_loop();
+        });
+    });
+    if (slow || dispatch_semaphore_wait(ready, dispatch_time(DISPATCH_TIME_NOW, 300 * NSEC_PER_MSEC)) != 0) { slow = true; return nil; }
+    [making removeObject:key];
+    return now;
+}
+
 // Draws one icon as straight-alpha sRGB RGBA in a square of `box` points at `scale`, and returns its
-// side in pixels, or 0 when `name` has no icon.
+// side in pixels, 0 when `name` has no icon, or all ones while it is being made.
 //   kind 0: the icon of the app or file at path `name`, or of Bloodcast itself when `name` is empty
 //   kind 1: icon `name` in colour `ink`
 uint64_t bloodcast_draw_icon(uint64_t kind, float box, float pt, float scale, uint32_t ink,
@@ -1286,13 +1356,12 @@ uint64_t bloodcast_draw_icon(uint64_t kind, float box, float pt, float scale, ui
             }
             return side;
         }
-        CGContextRef c = bitmap(out, side);
-        if (!c) return 0;
         NSString *path = n.length ? n.stringByResolvingSymlinksInPath : NSBundle.mainBundle.bundlePath;
         // Another macOS can keep a pane's icon elsewhere. The app it opens in will do.
         if ([path.pathExtension isEqualToString:@"appex"] && ![NSFileManager.defaultManager fileExistsAtPath:path]) path = @"/System/Applications/System Settings.app";
-        draw_image(c, [NSWorkspace.sharedWorkspace iconForFile:path], NSMakeRect(0, 0, side, side));
-        CGContextRelease(c);
+        NSData *px = file_icon(path, side);
+        if (!px) return UINT64_MAX;
+        memcpy(out, px.bytes, px.length);
         for (size_t i = 0; i < side * side; i++) {
             uint8_t *p = out + i * 4;
             if (p[3] > 0 && p[3] < 255) for (int k = 0; k < 3; k++) p[k] = (uint8_t)MIN(255, (p[k] * 255 + p[3] / 2) / p[3]);
