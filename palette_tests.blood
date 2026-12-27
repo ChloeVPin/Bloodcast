@@ -1297,3 +1297,273 @@ test "every button that shows only an icon has a name" {
     let w = drawn(s)
     assert w.rect_of(back_id().child("press")) is .Some(_) && w.rect_of(more_id(0u64)) is .Some(_)
 }
+
+test "a menu acts only on what it was opened for, and goes with it" {
+    let s = fixture()
+    s.look.found = [Found { path: "/a/note 1.txt", kind: "t" }, Found { path: "/a/note 2.txt", kind: "t" }]
+    update(mut s, .SetMode(.Files))
+    update(mut s, .OpenActions)
+    // Another answer came, without the file.
+    s.look.found = [Found { path: "/a/note 2.txt", kind: "t" }]
+    rebuild(mut s)
+    let open = s.menu.clone()
+    update(mut s, .Pick(s.menu.items.find_index(|m| m.act is .Peek) ?? 0u64))
+    assert !s.look.peek
+    s.menu = open
+    update(mut s, .SecondAction)
+    assert !s.menu.open && s.action is .None
+    let a = fixture()
+    update(mut a, .SetQuery("safari"))
+    update(mut a, .OpenActions)
+    take_apps(mut a, [AppEntry { name: "Safari Beta", path: "/Applications/Safari Beta.app" }])
+    assert !a.menu.open
+    update(mut a, .Pick(3u64))
+    assert a.favorites.len() == 0u64
+    // What needs asking still asks, whatever stands in its place by now.
+    let r = fixture()
+    update(mut r, .SetQuery("restart"))
+    update(mut r, .OpenActions)
+    r.sel = r.results.len() - 1u64
+    update(mut r, .ActivateSelected)
+    assert r.action is .None && r.menu.asks && r.menu.title == "Restart now?"
+}
+
+test "Cmd+Return, Cmd+1 and Quick Look first show what was scrolled away" {
+    for m in [Msg.SecondAction, Msg.Activate(2u64)] {
+        let s = with_notes(60u64)
+        s.can_paste = true
+        s.scroll = 900.0
+        update(mut s, m.clone())
+        assert s.action is .None && s.scroll < 200.0 && selection_in_view(s)
+        update(mut s, m.clone())
+        assert !(s.action is .None)
+    }
+    // A row that is cut by the edge can still be clicked.
+    let s = with_notes(60u64)
+    s.scroll = FIRST_SECTION_H + 30.0
+    update(mut s, .Activate(0u64))
+    assert !(s.action is .None)
+}
+
+test "a question and a filter take no shortcut meant for the row behind them" {
+    for m in [Msg.SecondAction, Msg.ToggleFavorite, Msg.Peek] {
+        let s = with_notes(3u64)
+        s.can_paste = true
+        update(mut s, .OpenFilter)
+        update(mut s, m.clone())
+        assert s.menu.open && s.action is .None
+        update(mut s, .CloseMenu)
+        update(mut s, .OpenActions)
+        update(mut s, .Pick(s.menu.items.find_index(|i| i.act is .AskClear) ?? 0u64))
+        update(mut s, m.clone())
+        assert s.menu.asks && s.action is .None
+    }
+    // The menu of a row does show them.
+    let s = with_notes(3u64)
+    s.can_paste = true
+    update(mut s, .OpenActions)
+    update(mut s, .SecondAction)
+    assert !s.menu.open && action_tag(s.action) == "copy"
+}
+
+test "Backspace and Tab in an open menu stay in it" {
+    let s = with_notes(3u64)
+    update(mut s, .OpenActions)
+    update(mut s, .SetQuery("d"))
+    assert s.menu.typed == "d" && s.menu.items[s.menu.sel].label == "Delete from History"
+    update(mut s, .Back)
+    assert s.menu.open && s.menu.typed == "" && s.mode is .Clipboard
+    let at = s.menu.sel
+    update(mut s, .CycleMode(true))
+    assert s.menu.open && s.menu.sel + 1u64 == at && s.mode is .Clipboard
+    update(mut s, .CycleMode(false))
+    assert s.menu.sel == at
+}
+
+test "Escape is not spent on a Quick Look that shows nothing" {
+    let s = fixture()
+    s.look.found = [Found { path: "/Users/me/notes.txt", kind: "t" }]
+    update(mut s, .SetQuery("note"))
+    s.sel = s.results.len() - 1u64
+    reveal_selection(mut s)
+    update(mut s, .Peek)
+    assert s.look.peek
+    update(mut s, .Hide)
+    assert !s.look.peek && s.query == "note"
+    update(mut s, .Peek)
+    update(mut s, .Move(-1))
+    update(mut s, .Hide)
+    assert !s.look.peek && s.query == ""
+}
+
+test "a copy that is taken out of the history takes its menu with it" {
+    let s = with_notes(3u64)
+    s.clipboard[0].stamp = 9
+    update(mut s, .OpenActions)
+    update(mut s, .ClipboardMarked(8))
+    assert s.menu.open
+    update(mut s, .ClipboardMarked(9))
+    assert !s.menu.open && s.clipboard.len() == 2u64
+    // While a menu is open the first row keeps its place in the light too.
+    update(mut s, .OpenActions)
+    let title = s.menu.title.clone()
+    update(mut s, .ClipboardCaptured { text: "just copied", from: "" })
+    assert s.menu.open && s.results[s.sel].title == title && s.sel == 1u64
+}
+
+test "the selection stays on rows without a key when apps or files come and go" {
+    let s = fixture()
+    update(mut s, .SetQuery("sa"))
+    s.sel = s.results.len() - 1u64
+    let title = s.results[s.sel].title.clone()
+    let more = s.apps.clone()
+    more.push(AppEntry { name: "Sample", path: "/Applications/Sample.app" })
+    take_apps(mut s, more)
+    assert s.results[s.sel].title == title && s.sel == s.results.len() - 1u64
+}
+
+test "lines pasted from Windows are joined by one space" {
+    let s = fixture()
+    update(mut s, .SetQuery("visual\r\nstudio"))
+    assert s.query == "visual studio" && s.results[0].title == "Visual Studio Code"
+}
+
+/// A palette with a little of everything, for `anything`.
+priv fn full() -> State {
+    let s = fixture()
+    s.now = 1000000
+    s.settings = settings_panes()
+    s.commands.push(CommandEntry { name: "Wiki", kind: "url", value: "https://wiki.example/{query}" })
+    s.bindings = [Binding { target: "cmd:Wiki", alias: "wk" }, Binding { target: "sys:Restart", alias: "rs" }]
+    for i in 0..20u64 { s.clipboard.push(Clip { text: if i % 3u64 == 0u64 { "https://example.com/$i" } else { "a note" }, at: s.now - i.to_i64() * 9000, stamp: i.to_i64(), image: Picture { id: if i % 5u64 == 1u64 { i } else { 0u64 } } }) }
+    for i in 0..9u64 { s.look.found.push(Found { path: "/Users/me/note $i.txt", kind: "t", day: if i < 4u64 { "Today" } else { "Friday" } }) }
+    s.front_app = "Notes"
+    rebuild(mut s)
+    s
+}
+
+/// One thing that a user can do, as a message.
+priv fn anything(mut r: std.rand.Rng) -> Msg {
+    let words = ["", "s", "sa", "saf", "note", "restart", "empty trash", "rs", "wk", "clip", "2+2", "zzzz", "sagari", "a", "e"]
+    match r.below(26u64) {
+        0 | 1 | 2 => .SetQuery(words[r.below(words.len())].clone())
+        3 | 4 | 5 => .Move(1)
+        6 => .Move(-1)
+        7 => .Side(if r.below(2u64) == 0u64 { -1 } else { 1 })
+        8 | 9 | 10 => .ActivateSelected
+        11 => .Activate(r.below(12u64))
+        12 => .SecondAction
+        13 | 14 => .OpenActions
+        15 => .RightClick { x: r.below(760u64).to_f32(), y: r.below(500u64).to_f32() }
+        16 => .Pick(r.below(9u64))
+        17 => .ToggleFavorite
+        18 => .Peek
+        19 => .OpenFilter
+        20 => .SetMode(MODES[r.below(MODES.len())])
+        21 => .CycleMode(r.below(2u64) == 0u64)
+        22 => .Back
+        23 => .ClipboardCaptured { text: "copy ${r.below(40u64)}", from: "" }
+        24 => .ClipboardMarked(r.below(20u64).to_i64())
+        _ => .Hide
+    }
+}
+
+/// What is wrong with the palette, or `""`.
+priv fn broken(s: State) -> str {
+    let n = s.results.len()
+    if s.sel >= n && !(n == 0u64 && s.sel == 0u64) { return "the selection is outside the list" }
+    let most = item_top(s, n) + FOOTER_H - LIST_H
+    if s.scroll < 0.0 || (s.scroll > 0.0 && s.scroll > most) { return "the list is scrolled past its end" }
+    if s.only.len() > 0u64 && filter_name(s).len() == 0u64 { return "a filter that the view does not have" }
+    if s.asking.link.len() > 0u64 && !(s.mode is .All) { return "a link asks in a view" }
+    if !s.menu.open { return "" }
+    let m = s.menu
+    if m.sel >= m.items.len() { return "the selection is outside the menu" }
+    if m.x < EDGE || m.y < EDGE || m.x + MENU_W > WIN_W - EDGE || m.y + menu_height(m) > WIN_H - EDGE { return "the menu is outside the window" }
+    if m.about is .Some(it) { if n > 0u64 && !same_item(it, s.results[s.sel]) { return "the menu is about another row than the one selected" } }
+    ""
+}
+
+/// What Return should do now, or `None` when it only shows, asks or goes somewhere.
+priv fn promised(s: State) -> Action {
+    let act: Action = .None
+    if s.menu.open {
+        let row = s.menu.items[s.menu.sel]
+        let asks = if s.menu.about is .Some(it) { it.confirm && !row.danger } else { false }
+        if row.act is .Run(what) { if !asks { act = what.clone() } }
+    } else if selection_in_view(s) && !s.results[s.sel].confirm {
+        act = action_of(s, s.results[s.sel])
+    }
+    if act is .Go(_) | .Ask(_) { .None } else { act }
+}
+
+/// Keep the first thing that went wrong.
+priv fn must(mut wrong: str, ok: bool, what: str) { if !ok && wrong.len() == 0u64 { wrong = what.clone() } }
+
+test "whatever is done in whatever order, the palette never surprises" {
+    let wrong = ""
+    for seed in 0..40u64 {
+        let r = std.rand.seeded(seed)
+        let s = full()
+        for turn in 0..250u64 {
+            if wrong.len() > 0u64 { break }
+            let at = "seed $seed, turn $turn"
+            let msg = anything(mut r)
+            let asked = s.menu.open && s.menu.asks && s.menu.sel == 1u64
+            let picked = msg is .Pick(_)
+            let was_open = s.menu.open
+            let keys = msg is .SetQuery(_) | .Move(_) | .Side(_) | .CycleMode(_) | .ActivateSelected | .SecondAction
+            if msg is .ActivateSelected {
+                let want = promised(s)
+                update(mut s, msg)
+                must(mut wrong, s.action == want, "$at: Return did something else")
+            } else {
+                update(mut s, msg)
+            }
+            must(mut wrong, broken(s) == "", "$at: ${broken(s)}")
+            if keys && !s.menu.open && !was_open && s.results.len() > 0u64 { must(mut wrong, selection_in_view(s), "$at: the selection is out of sight") }
+            if s.action is .RunShell(sh) {
+                for e in s.system { if e.confirm && e.command == sh.command { must(mut wrong, asked || picked && was_open, "$at: ${e.name} did not ask") } }
+            }
+            s.action = .None
+            match r.below(12u64) {
+                // The wheel, which an open menu holds still.
+                0 | 1 => if !s.menu.open {
+                    let most = item_top(s, s.results.len()) + FOOTER_H - LIST_H
+                    if most > 1.0 { s.scroll = r.below(most.to_u64()).to_f32() }
+                }
+                2 => {
+                    let row = r.below(12u64)
+                    point_at(mut s, r.below(700u64).to_f32(), 200.0, .Some(row))
+                }
+                3 => {
+                    let held = s.results.get_cloned(s.sel)
+                    let on = s.sel > 0u64
+                    let apps = s.apps.clone()
+                    if apps.len() > 3u64 { apps.truncate(3u64) } else { apps.push(AppEntry { name: "Aa Sample", path: "/Applications/Sample.app" }) }
+                    take_apps(mut s, apps)
+                    if on { if held is .Some(it) { if s.results.find_index(|x| same_item(x, it)) is .Some(i) { must(mut wrong, s.sel == i, "$at: new apps moved the selection") } } }
+                }
+                4 => {
+                    // Escape is out of everywhere in a few steps, and each one can be seen.
+                    for _ in 0..5 {
+                        if s.want_hide { break }
+                        let before = "${s.menu.open} ${s.look.peek && selected_file(s).len() > 0u64} ${s.query} ${s.mode} ${s.asking.link}"
+                        update(mut s, .Hide)
+                        must(mut wrong, s.want_hide || before != "${s.menu.open} ${s.look.peek && selected_file(s).len() > 0u64} ${s.query} ${s.mode} ${s.asking.link}", "$at: Escape did nothing")
+                    }
+                    must(mut wrong, s.want_hide, "$at: Escape does not lead out")
+                }
+                5 => for _ in 0..40 { update(mut s, .Move(1)) }
+                _ => {}
+            }
+            must(mut wrong, broken(s) == "", "$at, then: ${broken(s)}")
+            if s.want_hide {
+                s.want_hide = false
+                reset_after_hide(mut s)
+                must(mut wrong, s.query == "" && s.mode is .All && !s.menu.open && s.sel == 0u64 && s.scroll == 0.0, "$at: it does not open afresh")
+            }
+        }
+    }
+    assert wrong == ""
+}
