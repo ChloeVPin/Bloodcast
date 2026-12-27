@@ -161,3 +161,12 @@ test "an app whose name begins like a sum comes before the answer" {
     assert top_of(names, [], "8x8")[0u64..2u64] == ["8x8 Work", "64"] && top_of(names, [], "0xed")[0u64..2u64] == ["0xED", "237"]
     assert top_of(names, [], "1+1")[0u64..2u64] == ["2", "Safari 1+1"] && top_of(names, [], "8x9")[0] == "72"
 }
+
+test "links are not offered for any text when commands and links are left out" {
+    let s = State {}
+    s.commands = [CommandEntry { name: "Wiki", kind: "url", value: "https://w.example/{query}" }]
+    update(mut s, .SetQuery("two cats"))
+    assert s.results.len() == 2u64 && s.results[0].title == "Wiki"
+    update(mut s, .Pane(.Flip(.Commands)))
+    assert s.results.len() == 1u64 && s.results[0].title == "Search Google"
+}

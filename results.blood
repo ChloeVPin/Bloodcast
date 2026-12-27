@@ -310,6 +310,7 @@ priv fn add_fallbacks(mut out: Vec<ResultItem>, s: State, q: str) {
     let web = false
     let n: u64 = 0
     for c in s.commands {
+        if !s.prefs.commands { break }
         if c.kind != "url" || !c.value.contains(QUERY_MARK) { continue }
         // The line that Bloodcast starts the file with gives way to another engine from the settings.
         if engine.0 != "google" && c.name == "Search Google" && c.value == "https://www.google.com/search?q=$QUERY_MARK" { continue }
