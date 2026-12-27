@@ -16,12 +16,12 @@ proportions. No code, text or assets were copied, and Bloodcast shares no source
 ## Where Bloodcast differs
 
 - Its own look: greys only, but for one crimson key on the row that Return acts on, and a bolt for a mark.
-- The main action is named on the row itself, and so is the button for the rest. The footer has only Settings.
+- The main action is named on the row itself, and so is the button for the rest. The footer has Settings and the keys that work now.
 - Clips and snippets are views of their own, with the full text on a sheet beside the list.
 - Tinycast uses SwiftUI's glass. Bloodcast places `NSGlassEffectView`s between two Metal views, so rows
   slide beneath the footer and menus.
 - Learned ranking uses Bloodcast's own rule: one point per use, halving every two weeks.
-- The settings window only edits a plain text file, which you can edit too.
+- The settings window edits plain text files, which you can edit too.
 
 ## Features
 
@@ -32,7 +32,7 @@ proportions. No code, text or assets were copied, and Bloodcast shares no source
 | Favorites, suggestions | Both, plus learned ranking and Cmd+F | Done |
 | Aliases | One for anything the search finds, with an optional global shortcut | Done |
 | Calculator | Arithmetic, percentages, units | Partial: no currency or dates |
-| Clipboard history | 60 texts in memory, images, preview, delete, expiry, secrets skipped | Partial: no pins or saving |
+| Clipboard history | 60 copies in memory, images included, preview, delete, expiry, secrets skipped | Partial: no pins or saving |
 | Paste into the previous app | Return, once macOS allows it | Done |
 | Snippets | Files, with preview and pasting | Partial: no placeholders or keyword expansion |
 | Quicklinks | `url` lines, with `{query}` | Done |

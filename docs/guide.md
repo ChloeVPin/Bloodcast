@@ -54,6 +54,8 @@ The last 60 copies, with a preview and the app each came from. Images count too,
 
 Files finds what Spotlight knows, by name. Choose where to look in Settings, Files. Screenshots shows those taken with macOS, and finds them by name, by day such as `yesterday`, or by the text in them. The first time, macOS needs about a minute to get ready for that.
 
+Return opens a file, and pastes or copies a screenshot. Cmd+K has the rest, such as Open With and Move to Trash.
+
 ## Pasting into other apps
 
 macOS needs your permission. Turn on "Paste into other apps" in Settings, General: System Settings opens on the right page, and the switch turns on by itself once you have allowed it. Without it, Return and a snippet's shortcut copy instead.
@@ -114,7 +116,7 @@ Bloodcast goes online for one thing: it asks GitHub for the number of the latest
 
 - **Option+Space does nothing, opens two apps or can't be recorded.** Another app has it too, which macOS doesn't tell Bloodcast. Change or turn it off in that app, such as Raycast, ChatGPT or Claude, then record it again. Or open Bloodcast from Applications, press Cmd+, and record another one.
 - **There is no Dock icon.** That is intended. One shows only while Settings is open. Open at login is in Settings, General.
-- **macOS asks for permission.** It does so the first time you use dark mode, Empty Trash, log out, restart or shut down.
+- **macOS asks for permission.** It does so the first time you use dark mode, Empty Trash, log out, restart or shut down, and when Bloodcast first shows a file or screenshot from Desktop, Documents or Downloads.
 
 ## Limits
 
