@@ -30,7 +30,7 @@ proportions. No code, text or assets were copied, and Bloodcast shares no source
 | Global shortcut | Option+Space, or any other you record | Done |
 | App search and launch | Fuzzy search, real icons | Done |
 | Favorites, suggestions | Both, plus learned ranking and Cmd+F | Done |
-| Aliases | One for anything the search finds, with an optional global shortcut | Done |
+| Aliases | One for each app, command, view, snippet, settings pane or system action, with an optional global shortcut | Done |
 | Calculator | Arithmetic, percentages, units | Partial: no currency or dates |
 | Clipboard history | 60 copies in memory, images included, preview, delete, expiry, secrets skipped | Partial: no pins or saving |
 | Paste into the previous app | Return, once macOS allows it | Done |

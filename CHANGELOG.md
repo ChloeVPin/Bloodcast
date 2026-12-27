@@ -2,8 +2,8 @@
 
 ## 0.1.2
 
-- Aliases: give anything the search finds a short name, such as `dc` for Discord
-- Global shortcuts for apps, commands, views, snippets and system actions
+- Aliases: give an app, command, view, snippet, settings pane or system action a short name, such as `dc` for Discord
+- Global shortcuts for the same things
 - A Shortcuts page in Settings for both
 - Runs on macOS 15 and later. Liquid Glass still needs macOS 26, and before that Bloodcast draws its own controls
 - Uses less memory while hidden: about 9 MB instead of 39 on the Mac it was measured on
@@ -14,7 +14,7 @@
 - Shortcuts in menus look like keys
 - A new Settings window with real macOS controls, a sidebar you can search and all shortcuts in one table. It always opens in front, and follows light and dark
 - Files: find files by name, narrow them to a kind and see the details. Open Quick Look with Cmd+Y, choose another app to open one, or move it to the Trash. The search shows a few as well
-- Screenshots: all of them as pictures, found by their day or the text in them. The text is read on your Mac, and you can turn that off. Return pastes or copies the picture
+- Screenshots: shown as pictures, and found by their day or the text in them. The text is read on your Mac, and you can turn that off. Return pastes or copies the image
 - Clipboard history keeps images, and can show only text, links, colors or images
 - Choose apps whose copies are never kept. Passwords and Keychain Access are on that list from the start
 - Choose the search engine: Google, DuckDuckGo, Bing, Ecosia or Kagi

@@ -6,7 +6,7 @@
 |---|---|
 | Option+Space | Show or hide, from any app |
 | Return | Open, run or paste the selected item |
-| Cmd+Return | The next most useful thing: show an app in Finder, copy a clip without pasting it |
+| Cmd+Return | The next most useful thing: show an app in Finder, copy without pasting |
 | Cmd+1 to Cmd+9 | Run that result |
 | Cmd+K | What else you can do with the item. Type to pick a line of the menu |
 | Cmd+F | Add to or remove from favorites |
@@ -36,7 +36,7 @@ Press Cmd+, or click Settings. Changes apply at once.
 
 ## Aliases and shortcuts
 
-In Settings, Shortcuts, find an app, a command, a view, a snippet, a settings pane or a system action. Then type an alias, or click Record and press the keys. To take a shortcut away, click it and press Backspace.
+In Settings, Shortcuts, find an app, a command, a view, a snippet, a settings pane or a system action. Then type an alias, or click Record and press the keys. To take a shortcut away, click it and press Delete.
 
 A shortcut works from any app and does what Return does. A view opens in Bloodcast, and the same keys hide it again. Actions you can't undo still ask first. You can have 31 shortcuts besides the one for Bloodcast.
 
@@ -60,8 +60,8 @@ Return opens a file, and pastes or copies a screenshot. Cmd+K has the rest, such
 
 macOS needs your permission. Turn on "Paste into other apps" in Settings, General: System Settings opens on the right page, and the switch turns on by itself once you have allowed it. Without it, Return and a snippet's shortcut copy instead.
 
-- **macOS 27.3 and later:** on the System & App Protection Override page, click +, choose Bloodcast under Recently Requested, and allow every app or only the ones you pick. For those, choose At Any Time.
-- **Before that:** turn on Bloodcast in the list, which older versions call Accessibility.
+- **macOS 27.3 and later:** on the System & App Protection Override page, click +, choose Bloodcast under Recently Requested, and allow every app or only the ones you pick. For those, choose Always.
+- **Before that:** turn on Bloodcast under Accessibility.
 
 Bloodcast is signed ad hoc, so macOS forgets this after each update and you have to allow it again. To avoid that, set `BLOODCAST_SIGN_ID` to a signing identity before building.
 
@@ -76,7 +76,7 @@ Everything is in `~/.bloodcast/`, created on first run. Press Cmd+R after an edi
 | `bindings.tsv` | Your aliases and shortcuts, one `target<TAB>alias<TAB>shortcut` per line. Made by your first change in Settings |
 | `snippets/` | One `.md` or `.txt` file per snippet |
 | `import-undo.json` | What your imports from Raycast changed, so that you can undo them |
-| `favorites.txt`, `habits.tsv` | Written by Bloodcast. Delete them to start fresh |
+| `favorites.txt`, `habits.tsv` | Written by Bloodcast. To start fresh, quit it and delete them |
 
 A `url` that contains `{query}` asks what to put there. Find it by its name or alias and press Return, then type. The first five are also offered for whatever you type in the search:
 
@@ -114,7 +114,7 @@ Bloodcast goes online for one thing: it asks GitHub for the number of the latest
 
 ## If something doesn't work
 
-- **Option+Space does nothing, opens two apps or can't be recorded.** Another app has it too, which macOS doesn't tell Bloodcast. Change or turn it off in that app, such as Raycast, ChatGPT or Claude, then record it again. Or open Bloodcast from Applications, press Cmd+, and record another one.
+- **Option+Space does nothing, opens two apps or can't be recorded.** Another app has it too, which Bloodcast can't always tell. Change or turn it off in that app, such as Raycast, ChatGPT or Claude, then record it again. Or open Bloodcast from Applications, press Cmd+, and record another one.
 - **There is no Dock icon.** That is intended. One shows only while Settings is open. Open at login is in Settings, General.
 - **macOS asks for permission.** It does so the first time you use dark mode, Empty Trash, log out, restart or shut down, and when Bloodcast first shows a file or screenshot from Desktop, Documents or Downloads.
 
