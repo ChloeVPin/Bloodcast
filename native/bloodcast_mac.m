@@ -1063,6 +1063,15 @@ struct handover {
 }
 @end
 
+// Bloodcast's own shortcut opens it too. It has the number 1, HOTKEY_ID in palette.blood.
+static OSStatus key_while_leaving(EventHandlerCallRef next, EventRef event, void *context) {
+    (void)next;
+    EventHotKeyID which;
+    if (GetEventParameter(event, kEventParamDirectObject, typeEventHotKeyID, NULL, sizeof which, NULL, &which) != noErr) return eventNotHandledErr;
+    if (which.id == 1) ((__bridge BloodcastLeaving *)context).opened = YES;
+    return noErr;
+}
+
 // Whether the user opened the app again while this process handed over to the new one. It still gets what was
 // meant for the app until it is gone, and would take that along, so it listens for a moment.
 static bool opened_meanwhile(void) {
@@ -1070,6 +1079,10 @@ static bool opened_meanwhile(void) {
     @autoreleasepool {
         leaving = [BloodcastLeaving new];
         NSApp.delegate = leaving;
+        EventTypeSpec kind = {kEventClassKeyboard, kEventHotKeyPressed};
+        InstallApplicationEventHandler(key_while_leaving, 1, &kind, (__bridge void *)leaving, NULL);
+        // An open menu would keep this process here, and what is chosen in it would be lost.
+        g_icon.menu = nil;
         CFAbsoluteTime until = CFAbsoluteTimeGetCurrent() + 0.1;
         while (!leaving.opened && CFAbsoluteTimeGetCurrent() < until) {
             BOOL before = leaving.active;
