@@ -636,6 +636,10 @@ pub fn plan_import(kind: ExportKind, items: Vec<Exported>, own: Own) -> Vec<Impo
     for item in items {
         rows.push(if item.bad.len() > 0u64 { left_out(item.name, item.body, item.bad) } else if kind is .Snippets { plan_snippet(item, own, mut names) } else { plan_link(item, commands, mut names) })
     }
+    // What the export holds as it is there already stays, so another one of that name can't replace it.
+    let kept: Set<str> = Set.new<str>()
+    for r in rows { if r.fate is .Same { let _ = kept.insert(r.key.clone()) } }
+    for r in mut rows { if r.fate is .Clash && kept.contains(r.key) { r.place = "" } }
     settle(kind, mut rows, known)
     rows
 }
@@ -679,6 +683,20 @@ pub fn fate_count(rows: Vec<ImportRow>, fate: Fate) -> u64 {
 
 priv fn end_line(mut text: str) { if text.len() > 0u64 && !text.ends_with("\n") { text.push("\n") } }
 
+/// `text`, which is like `bindings.tsv`, with `alias` in the line that `target` has already. Everything else stays
+/// as it is, down to the line ends.
+priv fn with_alias(text: str, target: str, alias: str) -> str {
+    let lines = text.split("\n")
+    for i in 0..lines.len() {
+        let parts = bare(lines[i]).split("\t")
+        if parts[0].trim() != target { continue }
+        let shortcut = if parts.len() > 2u64 { parts[2].trim() } else { "" }
+        lines[i] = instead(lines[i], "$target\t$alias\t$shortcut")
+        break
+    }
+    std.text.join(lines, "\n")
+}
+
 /// Every file that changes, with its text before and after.
 pub fn changes_of(kind: ExportKind, rows: Vec<ImportRow>, own: Own) -> Vec<ChangedFile> {
     let out: Vec<ChangedFile> = []
@@ -690,9 +708,7 @@ pub fn changes_of(kind: ExportKind, rows: Vec<ImportRow>, own: Own) -> Vec<Chang
             if r.choice is .Replace {
                 let .Some(at) = (try std.num.parse_u64(r.place)).ok() else { continue }
                 if at >= lines.len() { continue }
-                let mark = if at == 0u64 && lines[0].starts_with("\u{FEFF}") { "\u{FEFF}" } else { "" }
-                let end = if lines[at].ends_with("\r") { "\r" } else { "" }
-                lines[at] = "$mark${r.mine}\t${r.body}$end"
+                lines[at] = instead(lines[at], "${r.mine}\t${r.body}")
                 continue
             }
             more.push("${r.to}\t${r.body}\n")
@@ -720,7 +736,7 @@ pub fn changes_of(kind: ExportKind, rows: Vec<ImportRow>, own: Own) -> Vec<Chang
         }
         if r.alias.len() == 0u64 { continue }
         let target = "snip:${r.to}"
-        if bound.contains(target) { bindings = with_binding(bindings, BindingEdit { target, part: .Alias, value: r.alias.clone() }) } else { bindings.push(binding_line(target, r.alias, "")) }
+        if bound.contains(target) { bindings = with_alias(bindings, target, r.alias) } else { bindings.push(binding_line(target, r.alias, "")) }
         named = true
     }
     if named { out.push(ChangedFile { name: BINDINGS_FILE, had: own.had_bindings, before: own.bindings.clone(), after: bindings }) }

@@ -417,6 +417,19 @@ test "two entries can't both take the place of one of the user's" {
     assert files.len() == 2u64 && files[0].name == "snippets/A 2.md" && files[1].name == "snippets/a 3.md"
 }
 
+test "what is there already is not replaced by another entry of the same name" {
+    let own = Own { snippets: [OwnSnippet { file: "A.md", text: .Some("mine") }], commands: "L\turl\thttps://mine.example\n" }
+    for rows in [snippets(r#"[{"name":"A","text":"new"},{"name":"a","text":"mine"}]"#, own), links(r#"[{"name":"L","link":"https://new.example"},{"name":"L","link":"https://mine.example"}]"#, own)] {
+        assert rows[0].fate is .Clash && !may_replace(rows[0]) && rows[1].fate is .Same
+    }
+}
+
+test "an alias goes into the line that is there, which keeps its mark and line ends" {
+    let own = Own { had_bindings: true, bindings: "\u{FEFF}snip:A\t\tctrl+option+a\r\nview:clipboard\tcb\t\r\n" }
+    let files = changes_of(.Snippets, snippets(r#"[{"name":"A","text":"x","keyword":"k"},{"name":"B","text":"y","keyword":"b"}]"#, own), own)
+    assert files[2].after == "\u{FEFF}snip:A\tk\tctrl+option+a\r\nview:clipboard\tcb\t\r\nsnip:B\tb\t\n"
+}
+
 test "names that are one file on the disk are kept apart, and clash with the user's" {
     provide { std.sys.SystemFs, std.sys.SystemEnv, Native } {
         let tmp = std.r#test.TempDir.new()?

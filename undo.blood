@@ -56,6 +56,9 @@ priv fn bare(line: str) -> str {
     std.text.strip_suffix(l, "\r") ?? l
 }
 
+/// `text` in place of `line`, with what an editor added to that.
+priv fn instead(line: str, text: str) -> str { "${if line.starts_with("\u{FEFF}") { "\u{FEFF}" } else { "" }}$text${if line.ends_with("\r") { "\r" } else { "" }}" }
+
 priv fn whole_lines(text: str) -> Vec<str> {
     let lines = text.split("\n")
     if lines.len() > 0u64 && lines[lines.len() - 1u64].len() == 0u64 { lines.truncate(lines.len() - 1u64) }
