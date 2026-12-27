@@ -23,7 +23,6 @@
 - Links with `{query}` are found by their name or alias, take a shortcut, and ask what to look for. The search offers the first five for any text
 - Look up a word in Dictionary
 - Recording a shortcut says why nothing changed when another app comes forward, or keeps that shortcut for itself
-- Opening Bloodcast in the moment it goes to rest works
 - VoiceOver says what is selected as you move through the list and the menus
 - Text stands out more when Increase contrast is on in System Settings
 - Searching the clipboard history finds only copies that have the words you typed
