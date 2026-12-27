@@ -482,6 +482,9 @@ priv fn enter(mut s: State, m: Mode) {
         s.views += 1
         s.only = ""
         s.look.peek = false
+        // What another view found is not what this one shows, and Return must not take it for that.
+        s.look.found.clear()
+        s.look.asked = ""
     }
     s.mode = m
     s.asking = Asking {}

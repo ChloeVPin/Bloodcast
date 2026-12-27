@@ -1300,8 +1300,9 @@ test "every button that shows only an icon has a name" {
 
 test "a menu acts only on what it was opened for, and goes with it" {
     let s = fixture()
-    s.look.found = [Found { path: "/a/note 1.txt", kind: "t" }, Found { path: "/a/note 2.txt", kind: "t" }]
     update(mut s, .SetMode(.Files))
+    s.look.found = [Found { path: "/a/note 1.txt", kind: "t" }, Found { path: "/a/note 2.txt", kind: "t" }]
+    rebuild(mut s)
     update(mut s, .OpenActions)
     // Another answer came, without the file.
     s.look.found = [Found { path: "/a/note 2.txt", kind: "t" }]
@@ -1519,6 +1520,13 @@ test "whatever is done in whatever order, the palette never surprises" {
                 must(mut wrong, s.action == want, "$at: Return did something else")
             } else {
                 update(mut s, msg)
+            }
+            if s.look.asked != wanted_files(s) && r.below(2u64) == 0u64 {
+                // The answer from Spotlight, which takes a moment.
+                s.look.asked = wanted_files(s)
+                let answer = s.look.asked.replace("\n", "\t")
+                if answer.len() > 0u64 { for i in 0..9u64 { answer.push("\n/Users/me/note $i.txt\tt\t1\t1\t9:41\t${if i < 4u64 { "Today" } else { "Friday" }}") } }
+                take_found(mut s, answer)
             }
             must(mut wrong, broken(s) == "", "$at: ${broken(s)}")
             if keys && !s.menu.open && !was_open && s.results.len() > 0u64 { must(mut wrong, selection_in_view(s), "$at: the selection is out of sight") }

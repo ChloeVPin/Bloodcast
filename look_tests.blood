@@ -327,3 +327,41 @@ test "text that is written from right to left stands at the right" {
     let r = shown(s).rect_of(main_id().child("body").child("side").index(0u64).child("text").child("words")) ?? ui.Rect.zero()
     assert r.w > 350.0 && r.h > 0.0
 }
+
+test "Return never opens a file that does not fit what was typed last, before anybody asked for that" {
+    let s = State {}
+    update(mut s, .SetMode(.Files))
+    answer_with(mut s, [line("/a/one.jpg", "Today"), "/a/two.txt\tt\t100\t2000\t9:41\tToday"])
+    // Both come in one turn of the main loop, which asks only after it.
+    update(mut s, .SetQuery("two"))
+    assert s.results.len() == 1u64 && selected_file(s) == "/a/two.txt"
+    update(mut s, .SetQuery("zebra"))
+    update(mut s, .ActivateSelected)
+    assert s.action is .None
+    update(mut s, .SetQuery(""))
+    update(mut s, .OpenFilter)
+    update(mut s, .Pick(1u64))
+    assert s.only == "t" && s.results.len() == 1u64 && selected_file(s) == "/a/two.txt"
+}
+
+test "what one view found is not shown in the next, and is asked for again on the way back" {
+    let s = State {}
+    update(mut s, .SetMode(.Files))
+    answer_with(mut s, [line("/a/one.jpg", "Today")])
+    update(mut s, .SetMode(.Screenshots))
+    update(mut s, .ActivateSelected)
+    assert s.results.len() == 0u64 && s.action is .None
+    update(mut s, .SetMode(.Files))
+    assert s.look.asked != wanted_files(s)
+}
+
+test "the menu of a file goes when Spotlight does not find it any more" {
+    let s = State {}
+    update(mut s, .SetMode(.Files))
+    answer_with(mut s, [line("/a/one.txt", "Today"), line("/a/two.txt", "Today")])
+    update(mut s, .OpenActions)
+    answer_with(mut s, [line("/a/new.txt", "Today"), line("/a/one.txt", "Today")])
+    assert s.menu.open && selected_file(s) == "/a/one.txt"
+    answer_with(mut s, [line("/a/new.txt", "Today")])
+    assert !s.menu.open && s.sel == 0u64
+}
