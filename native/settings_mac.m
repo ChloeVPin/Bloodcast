@@ -861,7 +861,7 @@ static void forget_shown(void) { g_settings.last = nil; }
 // Shows the window in front of every other app's and gives it the keyboard and the menu bar. The palette went
 // just before, which hands the front to another app, and Bloodcast is turning from an app without a menu bar into
 // one with it. Either can finish late and put the window behind others, so this goes on until all is as it should
-// be, for a second at most.
+// be, for a second at most, or until the palette opens again: that one goes in front, and hides when it is pushed away.
 - (void)come_forward:(int)tries {
     NSWindow *w = self.window;
     if (NSApp.hidden) [NSApp unhideWithoutActivation];
@@ -878,7 +878,7 @@ static void forget_shown(void) { g_settings.last = nil; }
     if (tries <= 0) return;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 50 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
         bool there = NSApp.active && w.keyWindow && w.visible && !NSApp.hidden && NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier == getpid();
-        if (g_settings == self && !w.miniaturized && !there) [self come_forward:tries - 1];
+        if (g_settings == self && !w.miniaturized && !there && !bloodcast_palette_window().visible) [self come_forward:tries - 1];
     });
 }
 @end

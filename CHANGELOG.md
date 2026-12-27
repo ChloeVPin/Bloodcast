@@ -3,6 +3,7 @@
 ## 0.1.4
 
 - Looks for a newer version every four hours instead of once a day, and at once with Check Now in Settings, About
+- The palette no longer goes away when it is opened right after Settings
 
 ## 0.1.3
 

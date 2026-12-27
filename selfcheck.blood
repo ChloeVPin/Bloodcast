@@ -61,10 +61,12 @@ fn made_up_files(mut s: State) {
     take_found(mut s, std.text.join(lines, "\n"))
 }
 
-fn expect(mut c: SelfCheck, name: str, ok: bool) needs { std.sys.Stdio } {
+fn expect(mut c: SelfCheck, name: str, ok: bool) needs { Native, std.sys.Stdio } {
     if !ok { c.failed += 1u64 }
     let line = if ok { "[verify] PASS " } else { "[verify] FAIL " }
     line.push(name)
+    // Another app that comes to the front hides the palette, and then many steps fail that have nothing wrong.
+    if !ok { line.push(" (in front: ${front_app(false)})") }
     std.sys.Stdio.eprintln(line)
 }
 
