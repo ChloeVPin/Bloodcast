@@ -297,3 +297,21 @@ test "every shortcut that can be recorded reads back as itself, and as no other"
     // Every set of modifiers but none and Shift alone, which only the F keys can do with.
     assert seen.len() == 14u64 * 37u64 + 16u64 * 12u64
 }
+
+test "changing a binding keeps the line ends and the mark that an editor made" {
+    let text = "\u{FEFF}$DISCORD\tdc\tcmd+d\r\n# mine\r\nview:files\tf\t"
+    let one = with_binding(text, BindingEdit { target: DISCORD, part: .Alias, value: "d" })
+    assert one == "\u{FEFF}$DISCORD\td\tcmd+d\r\n# mine\r\nview:files\tf\t"
+    let two = with_binding(one, BindingEdit { target: "view:clipboard", part: .Alias, value: "cl" })
+    assert two == "$one\r\nview:clipboard\tcl\t\r\n"
+    let gone = with_binding(with_binding(one, BindingEdit { target: DISCORD, part: .Alias, value: "" }), BindingEdit { target: DISCORD, part: .Shortcut, value: "" })
+    assert gone == "\u{FEFF}# mine\r\nview:files\tf\t"
+    assert with_binding(gone, BindingEdit { target: DISCORD, part: .Alias, value: "" }) == gone
+    assert with_binding("", BindingEdit { target: DISCORD, part: .Alias, value: "dc" }) == "$DISCORD\tdc\t\n"
+    provide { std.sys.Env.Test, std.sys.MemFs } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        assert write_own("bindings.tsv", text)
+        assert save_bindings([BindingEdit { target: DISCORD, part: .Alias, value: "d" }])
+        assert std.sys.Fs.read_text("/home/tester/.bloodcast/bindings.tsv")? == one
+    }
+}
