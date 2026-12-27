@@ -7,6 +7,7 @@
 - A Shortcuts page in Settings for both
 - Runs on macOS 15 and later, on Apple silicon. Liquid Glass still needs macOS 26, and before that Bloodcast draws its own controls
 - Uses less memory while hidden: about 9 MB instead of 39 on the Mac it was measured on
+- Opens over full-screen apps instead of moving to the desktop. While the Settings window is open it still moves there
 - The highlight glides from row to row and carries the Return key with it. Menus drop from their row, views fade in, and the palette rises as it opens. Closing and typing stay instant
 - Nothing moves when Reduce motion is on in System Settings
 - The search puts initials first, such as `vsc` for Visual Studio Code, and an exact name before anything you use more
@@ -29,7 +30,7 @@
 - Dividing by zero has an answer
 - Pasting is only offered when there is an app to paste into
 
-Thanks to [Seigiard](https://github.com/Seigiard) for macOS 15 support, smaller builds and better checks, and for proposing aliases and shortcuts.
+Thanks to [Seigiard](https://github.com/Seigiard) for macOS 15 support, smaller builds and better checks, and for proposing aliases and shortcuts, and to [lucrbvi](https://github.com/lucrbvi) for reporting the full-screen problem.
 
 ## 0.1.1
 
