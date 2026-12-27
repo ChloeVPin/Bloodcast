@@ -172,12 +172,12 @@ static NSArray<NSString *> *find_files(NSString *query, char kind, NSString *pla
 
 static NSString *key_of(NSString *path, NSDate *changed) { return [NSString stringWithFormat:@"%lld:%@", (long long)changed.timeIntervalSince1970, path]; }
 
-static void read_texts(NSArray<NSString *> *keys);
-static void load_texts(void);
+static void read_texts(NSArray<NSString *> *keys, uint64_t since);
+static void load_texts(uint64_t since);
 
 // Every screenshot, newest first. A word fits its name, the text in it, or the day it was taken, as "friday",
 // "yesterday" or "december".
-static NSArray<NSString *> *find_screenshots(NSString *query, bool read) {
+static NSArray<NSString *> *find_screenshots(NSString *query, bool read, uint64_t since) {
     MDQueryRef q = newest_first(@"kMDItemIsScreenCapture == 1", @[(__bridge id)kMDItemFSName, (__bridge id)kMDItemFSCreationDate, (__bridge id)kMDItemFSContentChangeDate, (__bridge id)kMDItemFSSize, (__bridge id)kMDItemContentTypeTree], kMDItemFSCreationDate);
     if (!q) return @[];
     MDQuerySetSearchScope(q, (__bridge CFArrayRef)@[NSHomeDirectory()], 0);
@@ -212,11 +212,13 @@ static NSArray<NSString *> *find_screenshots(NSString *query, bool read) {
         }
     }
     CFRelease(q);
-    if (read && unread.count) dispatch_async(dispatch_get_main_queue(), ^{ read_texts(unread); });
+    if (read && unread.count) dispatch_async(dispatch_get_main_queue(), ^{ read_texts(unread, since); });
     return out;
 }
 
 static _Atomic uint64_t g_asked;
+// Counts how often the texts were let go, so that a search or a reading that was under way then keeps nothing.
+static _Atomic uint64_t g_forgotten;
 static NSString *g_found;
 
 // Looks for files, in the background. `what` is, line by line: "files", "few" or "screenshots", what kind of
@@ -225,12 +227,12 @@ static NSString *g_found;
 void bloodcast_look_for(const uint8_t *what, size_t len) {
     NSArray<NSString *> *p = [bloodcast_text_of(what, len) componentsSeparatedByString:@"\n"];
     if (p.count < 5) return;
-    uint64_t mine = atomic_fetch_add(&g_asked, 1) + 1;
+    uint64_t mine = atomic_fetch_add(&g_asked, 1) + 1, since = g_forgotten;
     dispatch_async(search_queue(), ^{
         if (atomic_load(&g_asked) != mine) return;
         @autoreleasepool {
-            if ([p[0] isEqualToString:@"screenshots"]) load_texts();
-            NSArray<NSString *> *lines = [p[0] isEqualToString:@"screenshots"] ? find_screenshots(p[4], [p[3] isEqualToString:@"1"])
+            if ([p[0] isEqualToString:@"screenshots"]) load_texts(since);
+            NSArray<NSString *> *lines = [p[0] isEqualToString:@"screenshots"] ? find_screenshots(p[4], [p[3] isEqualToString:@"1"], since)
                 : find_files(p[4], [p[1] isEqualToString:@"-"] ? 0 : (char)[p[1] characterAtIndex:0], p[2], [p[0] isEqualToString:@"few"] ? 5 : kListed);
             NSString *all = [[@[[p componentsJoinedByString:@"\t"]] arrayByAddingObjectsFromArray:lines] componentsJoinedByString:@"\n"];
             dispatch_async(dispatch_get_main_queue(), ^{
@@ -278,7 +280,8 @@ uint64_t bloodcast_reader(void) {
             if ([[[VNImageRequestHandler alloc] initWithURL:[NSURL fileURLWithPath:path] options:@{}] performRequests:@[ask] error:nil])
                 for (VNRecognizedTextObservation *o in ask.results) if ([o topCandidates:1].firstObject) [words addObject:[o topCandidates:1].firstObject.string];
             NSString *text = [[words componentsJoinedByString:@" "] stringByReplacingOccurrencesOfString:@"\n" withString:@" "];
-            if (text.length > 6000) text = [text substringToIndex:6000];
+            // Not in the middle of a character.
+            if (text.length > 6000) text = [text substringToIndex:[text rangeOfComposedCharacterSequenceAtIndex:6000].location];
             printf("%s\t%s\n", path.UTF8String, text.UTF8String);
             fflush(stdout);
         }
@@ -293,25 +296,25 @@ static NSString *cache_path(void) {
 
 static void save_texts(void);
 
-// Counts how often the texts were let go, so that a reading that was under way then keeps nothing.
-static uint64_t g_forgotten;
-
 // The texts are kept between starts in a file that only the user can read. Those of files that changed or went
 // are left out.
-static void load_texts(void) {
+static void load_texts(uint64_t since) {
     if (g_texts) return;
     NSMutableDictionary *all = [NSMutableDictionary dictionary];
     bool dropped = false;
     for (NSString *line in [[NSString stringWithContentsOfFile:cache_path() encoding:NSUTF8StringEncoding error:nil] componentsSeparatedByString:@"\n"]) {
         NSRange tab = [line rangeOfString:@"\t"], colon = [line rangeOfString:@":"];
-        if (tab.location == NSNotFound || colon.location == NSNotFound || colon.location > tab.location) continue;
+        if (tab.location == NSNotFound || colon.location == NSNotFound || colon.location + 1 >= tab.location) continue;
         NSString *key = [line substringToIndex:tab.location];
-        if (access([key substringFromIndex:colon.location + 1].fileSystemRepresentation, F_OK) == 0) all[key] = [line substringFromIndex:tab.location + 1];
+        struct stat now;
+        if (stat([key substringFromIndex:colon.location + 1].fileSystemRepresentation, &now) == 0 && now.st_mtimespec.tv_sec == line.longLongValue) all[key] = [line substringFromIndex:tab.location + 1];
         else dropped = true;
     }
-    g_texts = all;
-    // What was in a screenshot goes with it.
-    if (dropped) save_texts();
+    @synchronized (NSApp) {
+        g_texts = g_forgotten == since ? all : [NSMutableDictionary dictionary];
+        // What was in a screenshot goes with it.
+        if (dropped && g_forgotten == since) save_texts();
+    }
 }
 
 static void save_texts(void) {
@@ -325,12 +328,13 @@ static void save_texts(void) {
     bool whole = write(fd, d.bytes, d.length) == (ssize_t)d.length;
     close(fd);
     if (whole) rename([path stringByAppendingString:@".new"].fileSystemRepresentation, path.fileSystemRepresentation);
+    else unlink([path stringByAppendingString:@".new"].fileSystemRepresentation);
 }
 
-// Has the texts of the screenshots `keys` read, one after the other.
-static void read_texts(NSArray<NSString *> *keys) {
+// Has the texts of the screenshots `keys` read, one after the other, unless they were let go after `since`.
+static void read_texts(NSArray<NSString *> *keys, uint64_t since) {
     const char *self = bloodcast_self_path();
-    if (g_reader || !self) return;
+    if (g_reader || !self || g_forgotten != since) return;
     NSTask *t = [NSTask new];
     t.executableURL = [NSURL fileURLWithPath:@(self)];
     t.arguments = @[@READER];
@@ -344,18 +348,17 @@ static void read_texts(NSArray<NSString *> *keys) {
     g_reader = t;
     g_unread = keys.count;
     g_first_since = CFAbsoluteTimeGetCurrent();
-    uint64_t since;
-    @synchronized (NSApp) { since = g_forgotten; }
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
         // One at a time: what waits in the pipe could fill it up on both ends.
-        FILE *from = fdopen(dup(out.fileHandleForReading.fileDescriptor), "r");
+        int copy = dup(out.fileHandleForReading.fileDescriptor);
+        FILE *from = copy < 0 ? NULL : fdopen(copy, "r");
         char *line = NULL;
         size_t cap = 0;
         NSUInteger done = 0;
         for (NSString *k in keys) {
             NSString *path = [k substringFromIndex:[k rangeOfString:@":"].location + 1];
             NSData *d = [[path stringByAppendingString:@"\n"] dataUsingEncoding:NSUTF8StringEncoding];
-            if (write(in.fileHandleForWriting.fileDescriptor, d.bytes, d.length) != (ssize_t)d.length) break;
+            if (!from || write(in.fileHandleForWriting.fileDescriptor, d.bytes, d.length) != (ssize_t)d.length) break;
             ssize_t n = getline(&line, &cap, from);
             if (n <= 0) break;
             NSString *said = [[NSString alloc] initWithBytes:line length:(NSUInteger)(n - 1) encoding:NSUTF8StringEncoding];
