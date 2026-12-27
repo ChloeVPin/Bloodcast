@@ -142,6 +142,8 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
     if c.due == 0u64 { c.due = now + step_delay(c, s.headless) }
     c.turns += 1u64
     if now < c.due || (s.headless && c.turns < 3u64) { return }
+    // The main loop handles actions and hide requests after this check.
+    if c.turns == 1u64 && (s.want_hide || !(s.action is .None)) { return }
     // Some things take a slow Mac a few seconds: to bring Settings to the front, to open the palette beside it,
     // and to make the first picture of a file. They have to happen, but not by the next step.
     let there = match c.step {
@@ -504,7 +506,8 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
         _ => {}
     }
     c.step += 1u64
-    c.due = now + step_delay(c, s.headless)
+    // Capturing a window can take longer than the delay before the next input.
+    c.due = std.sys.Clock.now() + step_delay(c, s.headless)
 }
 
 /// A preview as Settings shows it after a file was chosen. Nothing here is read from the user's files.
