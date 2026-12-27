@@ -43,11 +43,8 @@ pub fn note_use(mut habits: Vec<Habit>, key: str, now: i64) {
 }
 
 /// Search points for a habit: enough to win among similar matches, never enough to lift a loose
-/// match over an exact name.
-pub fn habit_points(heat: f64) -> i64 {
-    let capped = if heat > 8.0 { 8.0 } else { heat }
-    (capped * 14.0).to_i64()
-}
+/// match or the start of a longer name over an exact name. More use always counts for more.
+pub fn habit_points(heat: f64) -> i64 { (84.0 * heat / (heat + 3.0)).to_i64() }
 
 pub fn parse_habits(text: str) -> Vec<Habit> {
     let out: Vec<Habit> = []

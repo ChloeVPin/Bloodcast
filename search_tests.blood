@@ -73,3 +73,45 @@ test "a guess allows one wrong, extra, missing or swapped letter" {
     assert guess_score("stuido", "Visual Studio Code") > 0
     assert has_word("pa", "Copy Path") && has_word("COPY P", "Copy Path") && !has_word("ath", "Copy Path")
 }
+
+test "initials find a name, before letters inside a word and after the start of one" {
+    let vsc = score("vsc", "Visual Studio Code")
+    assert vsc > score("vsc", "Vibe Scan") && vsc > score("vs", "Visual Studio Code") && score("vs", "Visual Studio Code") > score("ss", "Accessibility")
+    assert vsc < score("studio", "Visual Studio Code")
+    assert score("dt", "Date & Time") == vsc && score("gb", "GarageBand") == vsc
+}
+
+test "the best place in a name counts, not the first one" {
+    assert score("art", "Smart Art") > 700 && score("code", "Xcode Code Runner") > 700
+    assert score("work", "[Work] Reply") > 700 && score("s", "What’s This") < 600
+}
+
+test "marks that nobody sees do not matter" {
+    assert score("whatsapp", "\u{200E}WhatsApp") == 1000 && score("\u{2764}", "\u{2764}\u{FE0F}") == 1000
+    assert score("what's new", "What’s New") == 1000 && score("a b", "A\u{A0}B") == 1000
+}
+
+test "a subtitle or a long text must hold what is typed, not its letters here and there" {
+    assert best_score("mbs", "Sign-off", "Many thanks and best regards from us") == -1
+    assert text_score("zebra", "a lazy fox zooms by every barn, really") == -1 && text_score("fox lazy", "a lazy fox") > 0
+    assert best_score("ma", "Sign-off", "Many thanks") < best_score("ma", "Time Machine", "")
+}
+
+test "links are found by their site, and the clipboard only by what is in it" {
+    let s = State {}
+    s.commands = [CommandEntry { name: "Code host", kind: "url", value: "https://www.github.com" }]
+    s.clipboard = [Clip { text: "a lazy fox zooms by every barn, really" }]
+    update(mut s, .SetQuery("github"))
+    assert s.results[0u64].title == "Code host"
+    update(mut s, .SetQuery("www"))
+    assert s.results[0u64].kind is .Fallback
+    update(mut s, .SetQuery("https://www.git"))
+    assert s.results[0u64].title == "Code host"
+    update(mut s, .SetQuery("code   host"))
+    assert s.results[0u64].title == "Code host" && s.results[0u64].score > 800
+    update(mut s, .SetMode(.Clipboard))
+    update(mut s, .SetQuery("zebra"))
+    assert s.results.len() == 0u64
+    update(mut s, .SetQuery("fox lazy"))
+    assert s.results.len() == 1u64
+}

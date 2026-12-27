@@ -134,11 +134,17 @@ priv struct Search {
 /// An alias typed in full comes before everything, a sum included.
 priv const ALIAS_SCORE: i64 = 3000
 
+/// Typed text without accents and needless spaces.
+priv fn ready(typed: str) -> str {
+    let p = plain(typed)
+    one_line(p, p.len())
+}
+
 /// Get `query` ready to match.
 priv fn search_for(s: State, query: str) -> Search {
-    let f = Search { q: plain(query.trim()), heats: Map.new<str, f64>(), aliases: Map.new<str, str>() }
+    let f = Search { q: ready(query), heats: Map.new<str, f64>(), aliases: Map.new<str, str>() }
     for h in s.habits { f.heats.insert(h.key.clone(), h.heat_at(s.now)) }
-    for b in s.bindings { if b.alias.len() > 0u64 { f.aliases.insert(b.target.clone(), plain(b.alias)) } }
+    for b in s.bindings { if b.alias.len() > 0u64 { f.aliases.insert(b.target.clone(), ready(b.alias)) } }
     f
 }
 
@@ -194,12 +200,20 @@ priv fn add_apps(mut out: Vec<ResultItem>, s: State, f: Search) {
     }
 }
 
+/// An address without what they all start with, unless that is typed too.
+priv fn site_of(q: str, link: str) -> str {
+    if find_ci("http", q, 0u64) == .Some(0u64) { return link.clone() }
+    let from = if find_ci("://", link, 0u64) is .Some(p) { p + 3u64 } else { 0u64 }
+    if find_ci("www.", link, from) == .Some(from) { from += 4u64 }
+    link[from..].clone()
+}
+
 priv fn add_commands(mut out: Vec<ResultItem>, s: State, f: Search) {
     for c in s.commands {
         let link = c.kind == "url"
         let asks = link && c.value.contains(QUERY_MARK)
         let key = "cmd:${c.name}"
-        let .Some(score) = rank(f, fit_score(f, c.name, c.value), -10, key) else { continue }
+        let .Some(score) = rank(f, fit_score(f, c.name, if link { site_of(f.q, c.value) } else { c.value.clone() }), -10, key) else { continue }
         let shell = c.kind == "shell"
         add(mut out, ResultItem {
             kind: .Command, title: c.name.clone(), payload: if asks { "search" } else if link { "link" } else if shell { "terminal" } else { "external-link" }
@@ -270,7 +284,7 @@ priv fn add_settings(mut out: Vec<ResultItem>, s: State, f: Search) {
 priv fn add_clipboard(mut out: Vec<ResultItem>, s: State, f: Search) {
     for i in 0..s.clipboard.len() {
         let text = s.clipboard[i].text
-        let .Some(score) = rank(f, score(f.q, text), 0, "") else { continue }
+        let .Some(score) = rank(f, text_score(f.q, plain(text)), 0, "") else { continue }
         let kind = clip_kind(s.clipboard[i])
         if s.only.len() > 0u64 && kind != s.only { continue }
         add(mut out, ResultItem {
