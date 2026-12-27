@@ -9,7 +9,8 @@
 - Uses less memory while hidden: about 9 MB instead of 39 on the Mac it was measured on
 - The highlight glides from row to row and carries the Return key with it. Menus drop from their row, views fade in, and the palette rises as it opens. Closing and typing stay instant
 - Nothing moves when Reduce motion is on in System Settings
-- The calculator shows the sum above a larger answer
+- The search puts initials first, such as `vsc` for Visual Studio Code, and an exact name before anything you use more
+- The calculator shows the sum above a larger answer. It takes `100 + 20% of 50` and decimal commas, and leaves dates and phone numbers alone. `log` is now base 10, and `ln` is the natural one
 - Shortcuts in menus look like keys
 - A new Settings window with real macOS controls, a sidebar you can search and all shortcuts in one table. It always opens in front, and follows light and dark
 - Files: find files by name, narrow them to a kind and see the details. Open Quick Look with Cmd+Y, choose another app to open one, or move it to the Trash. The search shows a few as well
@@ -23,6 +24,8 @@
 - Look up a word in Dictionary
 - Recording a shortcut says why nothing changed when another app comes forward, or keeps that shortcut for itself
 - VoiceOver says what is selected as you move through the list and the menus
+- Text stands out more when Increase contrast is on in System Settings
+- Searching the clipboard history finds only copies that have the words you typed
 - Dividing by zero has an answer
 - Pasting is only offered when there is an app to paste into
 

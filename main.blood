@@ -145,13 +145,14 @@ fn PaletteWindow.show(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
     p.place()
     s.shows += 1
     p.w.prefer(motion_pref())
+    s.more_contrast = Native.more_contrast() == 1u64
     Native.rest(0u64)
-    s.native_glass = sync_glass(p.w)
+    s.native_glass = sync_glass(s, p.w)
     let _ = s.art.prepare(mut p.sh, wanted_art(s), Native.scale(0u64), ART_TO_OPEN)
     p.w.invalidate()
     let k = p.w.step_host_with(s, mut p.sh, draw)
     let _ = p.sh.present(mut p.w, k, true)
-    let _ = sync_glass(p.w)
+    let _ = sync_glass(s, p.w)
     Native.arrive()
     p.sh.set_visible(true)
     p.w.input_with(mut s, ui.Input.Focus { id: search_id() }, draw, on_msg)
@@ -172,7 +173,7 @@ fn PaletteWindow.frame(mut p: PaletteWindow, mut s: State, dirty: bool) needs { 
     let kind = p.w.step_host_with(s, mut p.sh, draw)
     if kind is .Idle && !p.sh.has_pending_submit() { return }
     let _ = p.sh.present(mut p.w, kind, p.w.wants_frame())
-    let native = sync_glass(p.w)
+    let native = sync_glass(s, p.w)
     if native != s.native_glass {
         s.native_glass = native
         s.dirty = true

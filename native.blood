@@ -2,6 +2,8 @@
 namespace bloodcast
 
 const SCRIM_ALPHA: f32 = 0.80
+/// The same when the user asked macOS for more contrast: hardly anything behind the palette shows through.
+const SCRIM_ALPHA_MORE: f32 = 0.95
 const FADE_H: f32 = 64.0
 
 extern service Native {
@@ -9,6 +11,7 @@ extern service Native {
     fn rest(rest: u64) = "bloodcast_rest"
     fn arrive() = "bloodcast_arrive"
     fn less_motion() -> u64 = "bloodcast_less_motion"
+    fn more_contrast() -> u64 = "bloodcast_more_contrast"
     fn announce(text: [u8]) = "bloodcast_announce"
     fn start() = "bloodcast_start"
     fn busy() -> u64 = "bloodcast_busy"
@@ -98,9 +101,11 @@ priv fn push_rect(mut out: Vec<f32>, w: ui.Scene<Msg>, id: ui.Id, radius: f32) {
     out.push(radius)
 }
 
+fn scrim_alpha(s: State) -> f32 { if s.more_contrast { SCRIM_ALPHA_MORE } else { SCRIM_ALPHA } }
+
 /// Move the native glass under the controls where the scene last laid them out. Returns false on
 /// systems without native glass, where `draw` paints its own scrim and controls instead.
-fn sync_glass(w: ui.Scene<Msg>) -> bool needs { Native } {
+fn sync_glass(s: State, w: ui.Scene<Msg>) -> bool needs { Native } {
     let rects: Vec<f32> = []
     // A message takes the place of the key hints.
     let left = if w.rect_of(footer_id().child("say")) is .Some(_) { "say" } else { "hints" }
@@ -108,7 +113,7 @@ fn sync_glass(w: ui.Scene<Msg>) -> bool needs { Native } {
     push_rect(mut rects, w, footer_id().child("settings"), FLOAT_RADIUS)
     push_rect(mut rects, w, footer_id().child("news").child("update"), FLOAT_RADIUS)
     push_rect(mut rects, w, menu_id(), FLOAT_RADIUS)
-    Native.glass_sync(SCRIM_ALPHA, FADE_H, rects) == 1u64
+    Native.glass_sync(scrim_alpha(s), FADE_H, rects) == 1u64
 }
 
 /// Things move, unless the user asked macOS for less motion.

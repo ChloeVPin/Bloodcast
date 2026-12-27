@@ -264,9 +264,9 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     // Alphas blend in linear light over a transparent layer, so faint washes need tiny values.
     let ink = white(1.0)
     let ink_title = white(0.72)
-    let ink_soft = white(0.36)
-    let ink_quiet = white(0.16)
-    let ink_hint = white(0.09)
+    let ink_soft = white(if s.more_contrast { 0.72 } else { 0.36 })
+    let ink_quiet = white(if s.more_contrast { 0.42 } else { 0.16 })
+    let ink_hint = white(if s.more_contrast { 0.36 } else { 0.09 })
     let red = ui.Color.from_rgb(INK_DANGER, 1.0)
     let sel_fill = wash(0.034)
     let clear = ui.Color.clear()
@@ -277,7 +277,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
 
     // The panel scrim over the native glass: dark, translucent, rounded by the window layer.
     // With native controls the scrim is a native layer too, below their glass.
-    let scrim = if s.native_glass { clear } else { ui.Color.srgb(14u8, 11u8, 11u8, SCRIM_ALPHA) }
+    let scrim = if s.native_glass { clear } else { ui.Color.srgb(14u8, 11u8, 11u8, scrim_alpha(s)) }
     let root_st = v.style(ui.Style { bg: .Some(scrim) })
     let field_st = v.style(ui.Style {
         bg: .Some(clear)

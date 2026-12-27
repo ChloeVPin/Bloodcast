@@ -114,6 +114,7 @@ void bloodcast_announce(const uint8_t *text, size_t len) {
 }
 
 uint64_t bloodcast_less_motion(void) { return NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion; }
+uint64_t bloodcast_more_contrast(void) { return NSWorkspace.sharedWorkspace.accessibilityDisplayShouldIncreaseContrast; }
 
 // Fades in a control that was not there, on a palette that was. Its words fade with it, in `draw`.
 static void appear(NSView *control) {
