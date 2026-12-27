@@ -118,6 +118,8 @@ fn poll_failures(mut s: State, visible: bool) needs { Native } {
 /// Add newly copied text to the history. Content marked secret by its app is never read. Returns
 /// whether there is a change that should be looked at again soon.
 fn poll_clipboard(mut s: State) -> bool needs { Native, std.sys.Clock } {
+    // What was deleted or cleared must not stay in memory until the next copy.
+    if picture_count(s) != s.pictures { keep_pictures(mut s) }
     let stamp = Native.clipboard_stamp()
     if stamp == s.clip_stamp { return false }
     let from = if stamp > 0 && stamp != s.clip_fresh { front_app(false) } else { "" }
@@ -149,12 +151,19 @@ fn poll_clipboard(mut s: State) -> bool needs { Native, std.sys.Clock } {
             s.dirty = true
         }
     }
-    keep_pictures(s)
+    keep_pictures(mut s)
     false
 }
 
+fn picture_count(s: State) -> u64 {
+    let n: u64 = 0
+    for c in s.clipboard { if c.image.id != 0u64 { n += 1u64 } }
+    n
+}
+
 /// Let go of the pictures that are not in the history any more.
-fn keep_pictures(s: State) needs { Native } {
+fn keep_pictures(mut s: State) needs { Native } {
+    s.pictures = picture_count(s)
     let ids = "0"
     for c in s.clipboard { if c.image.id != 0u64 { ids.push(" ${c.image.id}") } }
     Native.pictures_keep(ids)
