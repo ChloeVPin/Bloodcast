@@ -1,6 +1,6 @@
 Package {
     name: "bloodcast"
-    version: "0.1.1"
+    version: "0.1.2"
     entry: "bloodcast.main"
     deps: [
         Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
@@ -9,9 +9,9 @@ Package {
     ffi: .Some { value: Ffi {
         symbols: ["bloodcast_*"]
         macos: Link {
-            c_sources: ["native/bloodcast_mac.m"]
+            c_sources: ["native/bloodcast_mac.m", "native/settings_mac.m", "native/files_mac.m"]
             c_flags: ["-fobjc-arc"]
-            frameworks: ["AppKit", "Carbon", "QuartzCore", "ServiceManagement", "UniformTypeIdentifiers"]
+            frameworks: ["AppKit", "Carbon", "CoreServices", "ImageIO", "QuartzCore", "Quartz", "QuickLookThumbnailing", "ServiceManagement", "UniformTypeIdentifiers", "Vision"]
         }
     } }
 }
