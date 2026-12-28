@@ -252,12 +252,12 @@ test "the table draws the rows in sight and no others" {
     let last = list.child("b_${rows[rows.len() - 1u64].target}")
     assert w.rect_of(list.child("b_${rows[0].target}")) is .Some(_) && w.rect_of(last) is .None
     // Further than there is, as after a search that leaves fewer rows.
-    for far in [rows.len().to_f32() * 36.0 - 436.0, 9000.0] {
+    for far in [TABLE_ROW_GAP + rows.len().to_f32() * 36.0 - 436.0, 9000.0] {
         s.pane.scroll = far
         settle_pane(mut s, mut w)
         w.input_with(mut s, .Wheel { x: 500.0, y: 400.0, dy: 9000.0 }, draw_settings, on_msg)
         settle_pane(mut s, mut w)
-        assert w.scroll_of(list) == rows.len().to_f32() * 36.0 - 436.0
+        assert w.scroll_of(list) == TABLE_ROW_GAP + rows.len().to_f32() * 36.0 - 436.0
     }
     assert w.rect_of(last) is .Some(_) && w.rect_of(list.child("b_${rows[0].target}")) is .None
 }
@@ -572,7 +572,7 @@ test "Tab goes to every control of every page, and the page scrolls along" {
 test "the arrows scroll the table of shortcuts once it has the keyboard" {
     let s = pane_on(.Shortcuts)
     let w = opened_pane(mut s)
-    let most = binding_rows(s).len().to_f32() * 36.0 - 436.0
+    let most = TABLE_ROW_GAP + binding_rows(s).len().to_f32() * 36.0 - 436.0
     for _i in 0..3u64 { press_pane(mut s, mut w, .Tab, ui.Mods {}) }
     for step in [(ui.KeyIn.Down, 36.0f32), (ui.KeyIn.Down, 72.0), (ui.KeyIn.Up, 36.0), (ui.KeyIn.PageDown, 432.0), (ui.KeyIn.PageUp, 36.0), (ui.KeyIn.End, most), (ui.KeyIn.Down, most), (ui.KeyIn.Home, 0.0), (ui.KeyIn.Up, 0.0)] {
         press_pane(mut s, mut w, step.0, ui.Mods {})
