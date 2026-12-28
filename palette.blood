@@ -978,7 +978,7 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
     if item.kind is .File && item.key.len() == 0u64 && !holds_home(s, item.payload) { last.push(MenuItem { label: "Move to Trash", act: .Run(.Trash(item.payload.clone())), danger: true }) }
     if item.running {
         if can_hide(s) { last.push(MenuItem { label: "Hide ${item.title}", act: .Run(.HideApp(item.payload.clone())) }) }
-        if s.os is .Mac { last.push(MenuItem { label: "Restart ${item.title}", act: .Run(.RestartApp(item.payload.clone())) }) }
+        last.push(MenuItem { label: "Restart ${item.title}", act: .Run(.RestartApp(item.payload.clone())) })
         last.push(MenuItem { label: "Quit ${item.title}", act: .Run(.QuitApp(item.payload.clone())) })
     }
 

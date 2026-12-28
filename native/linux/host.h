@@ -127,6 +127,8 @@ Desktop bloodcast_desktop(void);
 // Whether the user can choose a color from the screen, and is doing so now.
 bool bloodcast_can_pick(void);
 bool bloodcast_picks_color(void);
+// Whether an app is being quit that is to be opened again.
+bool bloodcast_restarts(void);
 
 // How many files are still to be read or had a picture made of them.
 uint64_t bloodcast_texts_unread(void);
