@@ -147,6 +147,16 @@ static bool x_is_ours(xcb_window_t window) {
     return false;
 }
 
+// The desktop with its icons and the bars are windows too, that nothing can be pasted into.
+static bool x_is_app(xcb_window_t window) {
+    size_t len = 0;
+    xcb_atom_t *types = bloodcast_x_property(window, bloodcast_x_atom("_NET_WM_WINDOW_TYPE"), XCB_ATOM_ATOM, &len);
+    bool is = true;
+    for (size_t i = 0; i < len / 4; i++) is &= types[i] != bloodcast_x_atom("_NET_WM_WINDOW_TYPE_DESKTOP") && types[i] != bloodcast_x_atom("_NET_WM_WINDOW_TYPE_DOCK");
+    free(types);
+    return is;
+}
+
 static xcb_window_t x_active(void) {
     if (!bloodcast_x()) return 0;
     xcb_window_t window = x_number(bloodcast_x_root(), "_NET_ACTIVE_WINDOW", XCB_ATOM_WINDOW);
@@ -314,7 +324,7 @@ uint64_t bloodcast_front_app(uint64_t remember, uint8_t *out, size_t cap) {
         elsewhere = bloodcast_kwin_front(&called, &title);
     } else {
         xcb_window_t window = x_active();
-        if (window && x_is_ours(window)) window = 0;
+        if (window && (x_is_ours(window) || !x_is_app(window))) window = 0;
         if (remember) target = window;
         if (window) called = x_class(window), title = x_title(window);
         else if (bloodcast_wl() && !bloodcast_any_focus()) called = bloodcast_gnome_front();

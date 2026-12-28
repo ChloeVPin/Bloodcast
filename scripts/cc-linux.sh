@@ -41,6 +41,14 @@ case " $* " in
         ;;
     *' -c '* | *' -E '* | *' -S '* | *' --version '* | *' -v '* | *' -print'* | *' -dump'*) exec "$cc" "$@" ;;
 esac
+# Few programs use these parts of X11's library, so not every system has them. They go into Bloodcast.
+for arg; do
+    shift
+    case "$arg" in
+        -lxcb-*) if [ -e "$("$cc" -print-file-name="lib${arg#-l}.a")" ]; then arg="-l:lib${arg#-l}.a"; fi ;;
+    esac
+    set -- "$@" "$arg"
+done
 wrap=$(sed -n 's/^[a-z].*[ *]HOST(\([a-z0-9_]*\))(.*/-Wl,--wrap=blood_ui_\1/p' "$native"/*.c)
 # shellcheck disable=SC2086
 exec "$cc" "$@" $wrap

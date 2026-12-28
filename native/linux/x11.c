@@ -3,6 +3,7 @@
 #include "window.h"
 #include "desktop.h"
 #include "hotkeys.h"
+#include <dlfcn.h>
 #include <math.h>
 #include <pthread.h>
 #include <xcb/randr.h>
@@ -162,10 +163,32 @@ void bloodcast_x_listen(bool (*heard)(xcb_generic_event_t *)) {
 
 // --- The keyboard
 
+// GNOME, KDE and all that uses Qt come with this half of xkbcommon, and other desktops may not have it.
+static struct {
+    typeof(&xkb_x11_get_core_keyboard_device_id) keyboard;
+    typeof(&xkb_x11_keymap_new_from_device) map;
+    typeof(&xkb_x11_state_new_from_device) state;
+} asks;
+
+// Without it: the keymap that the server's settings name, and which part of that is in use.
+static struct xkb_state *named_keymap(struct xkb_keymap **map) {
+    size_t len = 0, n = 0;
+    char *all = bloodcast_x_property(screen->root, bloodcast_x_atom("_XKB_RULES_NAMES"), XCB_ATOM_STRING, &len);
+    const char *names[5] = {}; // rules, model, layouts, variants, options
+    for (const char *at = all; at && at < all + len && n < 5; at += strlen(at) + 1) names[n++] = at;
+    *map = xkb_keymap_new_from_names(keyboard.context, &(struct xkb_rule_names){ names[0], names[1], names[2], names[3], names[4] }, XKB_KEYMAP_COMPILE_NO_FLAGS);
+    free(all);
+    struct xkb_state *state = *map ? xkb_state_new(*map) : NULL;
+    xcb_xkb_get_state_reply_t *now = xcb_xkb_get_state_reply(x, xcb_xkb_get_state(x, (xcb_xkb_device_spec_t)keyboard_id), NULL);
+    if (state && now) xkb_state_update_mask(state, now->baseMods, now->latchedMods, now->lockedMods, (xkb_layout_index_t)now->baseGroup, (xkb_layout_index_t)now->latchedGroup, now->lockedGroup);
+    free(now);
+    return state;
+}
+
 static void read_keymap(void) {
     if (!keyboard.context) keyboard.context = xkb_context_new(XKB_CONTEXT_NO_FLAGS);
-    struct xkb_keymap *map = xkb_x11_keymap_new_from_device(keyboard.context, x, keyboard_id, XKB_KEYMAP_COMPILE_NO_FLAGS);
-    struct xkb_state *state = map ? xkb_x11_state_new_from_device(map, x, keyboard_id) : NULL;
+    struct xkb_keymap *map = asks.state ? asks.map(keyboard.context, x, keyboard_id, XKB_KEYMAP_COMPILE_NO_FLAGS) : NULL;
+    struct xkb_state *state = map ? asks.state(map, x, keyboard_id) : asks.state ? NULL : named_keymap(&map);
     if (state) bloodcast_keyboard_set(&keyboard, map, state);
     else xkb_keymap_unref(map);
 }
@@ -231,8 +254,19 @@ static xcb_keysym_t lent_to(const xcb_key_press_event_t *k) {
 }
 
 static void open_keyboard(void) {
-    if (!xkb_x11_setup_xkb_extension(x, XKB_X11_MIN_MAJOR_XKB_VERSION, XKB_X11_MIN_MINOR_XKB_VERSION, XKB_X11_SETUP_XKB_EXTENSION_NO_FLAGS, NULL, NULL, &xkb_event, NULL)) return;
-    keyboard_id = xkb_x11_get_core_keyboard_device_id(x);
+    const xcb_query_extension_reply_t *there = xcb_get_extension_data(x, &xcb_xkb_id);
+    xcb_xkb_use_extension_reply_t *use = there && there->present ? xcb_xkb_use_extension_reply(x, xcb_xkb_use_extension(x, 1, 0), NULL) : NULL;
+    bool may = use && use->supported;
+    free(use);
+    if (!may) return;
+    xkb_event = there->first_event;
+    void *lib = dlopen("libxkbcommon-x11.so.0", RTLD_NOW | RTLD_LOCAL);
+    if (lib) {
+        asks.keyboard = (typeof(asks.keyboard))dlsym(lib, "xkb_x11_get_core_keyboard_device_id");
+        asks.map = (typeof(asks.map))dlsym(lib, "xkb_x11_keymap_new_from_device");
+        if (asks.keyboard && asks.map) asks.state = (typeof(asks.state))dlsym(lib, "xkb_x11_state_new_from_device");
+    }
+    keyboard_id = asks.state ? asks.keyboard(x) : XCB_XKB_ID_USE_CORE_KBD;
     uint16_t events = XCB_XKB_EVENT_TYPE_NEW_KEYBOARD_NOTIFY | XCB_XKB_EVENT_TYPE_MAP_NOTIFY | XCB_XKB_EVENT_TYPE_STATE_NOTIFY;
     uint16_t parts = XCB_XKB_MAP_PART_KEY_TYPES | XCB_XKB_MAP_PART_KEY_SYMS | XCB_XKB_MAP_PART_MODIFIER_MAP | XCB_XKB_MAP_PART_EXPLICIT_COMPONENTS
         | XCB_XKB_MAP_PART_KEY_ACTIONS | XCB_XKB_MAP_PART_VIRTUAL_MODS | XCB_XKB_MAP_PART_VIRTUAL_MOD_MAP;
