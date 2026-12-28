@@ -268,8 +268,8 @@ static void forget_glyphs(Shared *s) {
 }
 
 // NULL when the atlas is full: then it grows, and the frame's letters start over.
-static const Glyph *glyph(Shared *s, uint16_t font, uint32_t gid, uint32_t quarter, bool *full) {
-    uint64_t key = bloodcast_text_key(font) << 2 | quarter | 1ull << 63;
+static const Glyph *glyph(Shared *s, uint16_t font, uint32_t gid, uint32_t quarter, bool heavy, bool *full) {
+    uint64_t key = bloodcast_text_key(font) << 3 | (heavy ? 4u : 0u) | quarter | 1ull << 63;
     uint64_t hash = (key ^ (uint64_t)gid << 40) * 0x9E3779B97F4A7C15ull;
     uint32_t at = (uint32_t)(hash >> 40) & (GLYPHS - 1);
     while (s->glyphs[at].key) {
@@ -278,7 +278,7 @@ static const Glyph *glyph(Shared *s, uint16_t font, uint32_t gid, uint32_t quart
     }
     if (s->glyph_count > GLYPHS * 3 / 4) { *full = true; return NULL; }
     Raster r;
-    if (!bloodcast_text_raster(font, gid, quarter, &r)) r = (Raster){0};
+    if (!bloodcast_text_raster(font, gid, quarter, heavy, &r)) r = (Raster){0};
     Glyph g = {.key = key, .gid = gid, .left = (int16_t)r.left, .top = (int16_t)r.top, .color = r.color};
     if (r.w) {
         Atlas *a = r.color ? &s->pictures : &s->letters;
@@ -325,7 +325,7 @@ typedef struct {
     Bytes    *out;
     GlyphInst base;
     float     shift_x, shift_y, loose, zoom_x, zoom_y;
-    bool      full;
+    bool      heavy, full;
 } Pen;
 
 static void put(Pen *p, const Shaped *g, float x, float base) {
@@ -333,7 +333,7 @@ static void put(Pen *p, const Shaped *g, float x, float base) {
     bool large = bloodcast_text_large(g->font);
     float at = large ? roundf(x) : floorf(x);
     uint32_t quarter = large ? 0 : (uint32_t)floorf((x - at) * 4.0f) & 3u;
-    const Glyph *e = glyph(p->s, g->font, g->gid, quarter, &p->full);
+    const Glyph *e = glyph(p->s, g->font, g->gid, quarter, p->heavy, &p->full);
     if (!e || !e->w) return;
     // At rest a letter stands on a whole pixel, in one of four shapes for the part of one. In motion it moves on
     // smoothly from there, and lets go of what the rounding took by as much as the run is `loose`.
@@ -568,10 +568,6 @@ static void draw_glass(BloodcastGpu *g, const QuadInst *q, size_t at, uint32_t c
     lay_down(g, 0.0f);
     Optics o = bloodcast_optics(kind, g->look.light, g->look.more_contrast);
     if ((o.cast > 0.0f || o.side > 0.0f) && use_glass(g, P_GLASS_SHADOW, kind, false)) draw(g->s, P_QUAD, at, count);
-    if (g->look.level == BLOODCAST_GLASS_PLAIN) {
-        if (use_glass(g, P_GLASS_PLAIN, kind, false)) draw(g->s, P_QUAD, at, count);
-        return;
-    }
     if (!picture(&g->grab, g->scene.w, g->scene.h, GL_RGBA8)) return;
     Box boxes[TOGETHER];
     for (uint32_t i = 0; i < count; i++) boxes[i] = grown(quad_box(&q[i], scale), 2.0f);
@@ -647,11 +643,16 @@ static void draw_under(BloodcastGpu *g) {
     for (int i = 0; i < 3; i++) q.fill[i] = (_Float16)(linear((uint8_t)lroundf(fminf(fmaxf(l->scrim[i], 0.0f), 1.0f) * 255.0f)) * a);
     q.fill.w = (_Float16)a;
     p_glBufferData(GL_ARRAY_BUFFER, sizeof q, &q, GL_STREAM_DRAW);
-    const BehindPicture *b = l->backdrop && l->level == BLOODCAST_GLASS_FULL ? bloodcast_behind_picture(g->behind) : NULL;
+    const BehindPicture *b = l->backdrop ? bloodcast_behind_picture(g->behind) : NULL;
     Softened soft = {0};
     int level = 0;
+    Optics o = bloodcast_optics(GLASS_REGULAR, l->light, l->more_contrast);
+    if (g->on.roams) {
+        // The side of a window is a flat pane. Only what stands out has edges that bend and shine.
+        o.bend = 0.0f;
+        if (!l->more_contrast) o.glow = o.line = 0.0f;
+    }
     if (b && g->desktop) {
-        Optics o = bloodcast_optics(GLASS_REGULAR, l->light, l->more_contrast);
         Box all = {b->x, b->y, b->x + g->on.w_pt * b->scale, b->y + g->on.h_pt * b->scale};
         float reach;
         level = soften(g->s, &soft, g->desktop, g->desktop_w, g->desktop_h, &all, 1, o.soft * b->scale, &reach);
@@ -660,14 +661,13 @@ static void draw_under(BloodcastGpu *g) {
     const Program *p = use_glass(g, level ? P_GLASS : P_GLASS_PLAIN, GLASS_REGULAR, true);
     draw_into(&g->under);
     if (p) {
-        if (!level && l->blurs && l->level == BLOODCAST_GLASS_FULL && !l->more_contrast) {
+        if (!level && l->blurs && !l->more_contrast) {
             // The compositor lays this over what it blurred, which comes to nearly the same colours.
-            Optics o = bloodcast_optics(GLASS_REGULAR, l->light, false);
             float through = (o.white - o.black) * o.ceiling_large * (1.0f - o.fill), flat = (o.black * (1.0f - o.fill) + o.fill) / (1.0f - through);
             o.face[0] = o.face[1] = o.face[2] = fminf(flat, 1.0f);
             o.face[3] = 1.0f - through;
-            p_glUniform4fv(p->optics, sizeof o / 16, (const GLfloat *)&o);
         }
+        p_glUniform4fv(p->optics, sizeof o / 16, (const GLfloat *)&o);
         if (level) {
             bind(0, g->desktop);
             bind(4, soft.level[level].tex);
@@ -710,7 +710,8 @@ static bool draw_scene(BloodcastGpu *g, const BloodcastFrame *f) {
     stream.len = 0;
     if (!sort(&stream, &runs, f->runs, f->run_count, sizeof *f->runs, run_key)) return false;
     for (int again = 0; again < 4; again++) {
-        Pen pen = {.s = s, .out = &letters};
+        // macOS draws light words on dark with wider strokes, in windows. The palette has its own way with them there.
+        Pen pen = {.s = s, .out = &letters, .heavy = g->on.roams && !g->look.light};
         letters.len = 0;
         for (uint32_t k = 0, i = 0; k < KEYS; k++) {
             glyph_first[k] = (uint32_t)(letters.len / sizeof(GlyphInst));
@@ -992,8 +993,6 @@ void bloodcast_gpu_look(BloodcastGpu *g, const BloodcastLook *look) {
     g->under_stale = true;
 }
 
-bool bloodcast_gpu_fast(const BloodcastGpu *g) { return g && !g->s->gl->software; }
-
 // --- What lies behind the window
 
 static void take_behind(BloodcastGpu *g) {
@@ -1057,5 +1056,5 @@ bool bloodcast_gpu_backdrop_changed(BloodcastGpu *g) {
 }
 
 int bloodcast_gpu_backdrop_fd(BloodcastGpu *g) { return g ? bloodcast_behind_fd(g->behind) : -1; }
-bool bloodcast_gpu_wants_blur(BloodcastGpu *g) { return g && g->look.backdrop && g->look.level == BLOODCAST_GLASS_FULL && !bloodcast_behind_picture(g->behind); }
+bool bloodcast_gpu_wants_blur(BloodcastGpu *g) { return g && g->look.backdrop && !bloodcast_behind_picture(g->behind); }
 Behind *bloodcast_gpu_behind(BloodcastGpu *g) { return g->behind; }

@@ -27,7 +27,7 @@ bool          bloodcast_text_font(uint32_t face, uint32_t size_16, float scale, 
 // Good until the next call.
 const Shaped *bloodcast_text_shape(uint32_t face, uint32_t size_16, float scale, const uint8_t *s, uint32_t len, uint32_t *count, float *width);
 bool          bloodcast_text_ellipsis(uint32_t face, uint32_t size_16, float scale, Shaped *out);
-bool          bloodcast_text_raster(uint16_t font, uint32_t gid, uint32_t quarter, Raster *out);
+bool          bloodcast_text_raster(uint16_t font, uint32_t gid, uint32_t quarter, bool heavy, Raster *out);
 // Which size and file a sized font stands for: what a glyph's picture is kept under.
 uint64_t      bloodcast_text_key(uint16_t font);
 // Whether its glyphs stand on whole pixels, as nobody sees a quarter of one there.

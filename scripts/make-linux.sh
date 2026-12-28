@@ -18,6 +18,7 @@ rm -rf dist/linux "dist/$NAME"
 install -Dsm755 bloodcast "$ROOT/bin/bloodcast"
 install -Dm644 assets/linux/bloodcast.desktop "$ROOT/share/applications/bloodcast.desktop"
 install -Dm644 assets/icon.png "$ROOT/share/icons/hicolor/512x512/apps/bloodcast.png"
+install -Dm644 assets/linux/Inter.ttf "$ROOT/share/bloodcast/Inter.ttf"
 install -Dm644 assets/linux/bloodcast-symbolic.svg "$ROOT/share/icons/hicolor/symbolic/apps/bloodcast-symbolic.svg"
 install -Dm644 -t "$ROOT/share/doc/bloodcast" LICENSE THIRD_PARTY.md
 install -Dm644 -t "$ROOT/share/doc/bloodcast/licenses" licenses/*
@@ -33,13 +34,13 @@ BIN="$HOME/.local/bin"
 [ ! -x "$BIN/bloodcast" ] || "$BIN/bloodcast" quit || true
 if [ "${1:-}" = --remove ]; then
     rm -rf "$BIN/bloodcast" "$TO/applications/bloodcast.desktop" "$TO/icons/hicolor/512x512/apps/bloodcast.png" \
-        "$TO/icons/hicolor/symbolic/apps/bloodcast-symbolic.svg" "$TO/doc/bloodcast"
+        "$TO/icons/hicolor/symbolic/apps/bloodcast-symbolic.svg" "$TO/doc/bloodcast" "$TO/bloodcast"
     echo "Bloodcast is gone"
     exit
 fi
 mkdir -p "$BIN" "$TO/applications"
 install -m755 bin/bloodcast "$BIN/bloodcast"
-cp -R share/icons share/doc "$TO/"
+cp -R share/icons share/doc share/bloodcast "$TO/"
 # The desktop may not look for programs in ~/.local/bin.
 sed "s|^Exec=bloodcast|Exec=\"$BIN/bloodcast\"|" share/applications/bloodcast.desktop > "$TO/applications/bloodcast.desktop"
 echo "Bloodcast is installed. Open it from your apps, or run $BIN/bloodcast"

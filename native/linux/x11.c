@@ -500,10 +500,26 @@ static void x_close(Window *w) {
     free(own);
 }
 
+// The user moved it, and its glass shows something else now.
+static void moved(Window *w) {
+    XWindow *own = w->own;
+    xcb_translate_coordinates_reply_t *at = xcb_translate_coordinates_reply(x, xcb_translate_coordinates(x, own->id, screen->root, 0, 0), NULL);
+    float left = at ? at->dst_x / w->scale + w->margin_pt : w->x, top = at ? at->dst_y / w->scale + w->margin_pt : w->y;
+    free(at);
+    if (left == w->x && top == w->y) return;
+    w->x = left;
+    w->y = top;
+    if (w->gpu) bloodcast_gpu_place(w->gpu, NULL, w->x * w->scale, w->y * w->scale);
+    if (own->mapped) bloodcast_draw_again(w);
+}
+
 static void insist(void *window) {
     Window *w = window;
     XWindow *own = w->own;
     own->insist = 0;
+    // While it puts its frame around a window, the window manager may have it in a corner for a moment, and not say
+    // when that is over.
+    if ((w->kind & WINDOW_KIND_MASK) != WINDOW_PANEL) moved(w);
     if (!w->visible || w->focused) return;
     // Some window managers leave a window that asks without the keyboard. The palette is nothing without it.
     xcb_set_input_focus(x, XCB_INPUT_FOCUS_PARENT, own->id, XCB_CURRENT_TIME);
@@ -599,19 +615,6 @@ const Backend bloodcast_x11 = {
 
 // --- Events
 
-// The user moved it, and its glass shows something else now.
-static void moved(Window *w) {
-    XWindow *own = w->own;
-    xcb_translate_coordinates_reply_t *at = xcb_translate_coordinates_reply(x, xcb_translate_coordinates(x, own->id, screen->root, 0, 0), NULL);
-    float left = at ? at->dst_x / w->scale + w->margin_pt : w->x, top = at ? at->dst_y / w->scale + w->margin_pt : w->y;
-    free(at);
-    if (left == w->x && top == w->y) return;
-    w->x = left;
-    w->y = top;
-    if (w->gpu) bloodcast_gpu_place(w->gpu, NULL, w->x * w->scale, w->y * w->scale);
-    if (own->mapped) bloodcast_draw_again(w);
-}
-
 static void window_event(Window *w, xcb_generic_event_t *ev) {
     XWindow *own = w->own;
     switch (ev->response_type & 0x7F) {
@@ -629,6 +632,7 @@ static void window_event(Window *w, xcb_generic_event_t *ev) {
             // While somebody's shortcut is pressed the keyboard is only borrowed.
             if (f->mode == XCB_NOTIFY_MODE_GRAB || f->mode == XCB_NOTIFY_MODE_UNGRAB || f->detail >= XCB_NOTIFY_DETAIL_POINTER) break;
             held = 0;
+            if ((w->kind & WINDOW_KIND_MASK) != WINDOW_PANEL) moved(w);
             bloodcast_set_focus(w, (ev->response_type & 0x7F) == XCB_FOCUS_IN);
             break;
         }

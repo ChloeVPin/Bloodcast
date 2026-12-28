@@ -749,6 +749,7 @@ pub fn point_at(mut s: State, x: f32, y: f32, row: Option<u64>) {
 /// The result whose row is at (`x`, `y`) in the window. The strip with the footer's controls holds none, or
 /// missing a button would open what shows through beside it.
 pub fn row_at(s: State, x: f32, y: f32) -> Option<u64> {
+    if previewing(s) { return .None }
     let grid = s.mode.is_grid()
     let g = s.mode.grid()
     let width = if s.mode.has_preview() { NARROW_W } else { WIN_W }

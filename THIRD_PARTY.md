@@ -31,6 +31,12 @@ license:
 character data and CLDR annotations, Copyright (c) Unicode, Inc. They are used under
 [the Unicode license](licenses/UNICODE-LICENSE.txt). The pictures come from the system's own font.
 
+## Inter
+
+On Linux, Bloodcast comes with the font [Inter](https://rsms.me/inter/), Copyright (c) 2016 The Inter Project
+Authors, in `assets/linux/Inter.ttf`, cut down to the letters and weights it draws. It is used under
+[the SIL Open Font License](licenses/INTER-LICENSE.txt).
+
 ## Blood
 
 Bloodcast is written in [Blood](https://github.com/anomalyco/blood), Copyright (c) 2026 Anomaly, and the
