@@ -274,4 +274,9 @@ test "the palette layout is opt-in and saved by source ID on a Mac" {
     assert form(s).contains("org.example.missing\tUnavailable")
     s.os = .Linux
     assert !form(s).contains("input_source")
+    // Whoever has one layout never sees it.
+    s.os = .Mac
+    s.prefs.input_source = "keep"
+    s.pane.input_sources = [("org.example.us", "English")]
+    assert !form(s).contains("input_source")
 }
