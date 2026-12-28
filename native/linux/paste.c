@@ -10,7 +10,7 @@
 #include <xcb/xtest.h>
 
 // Keys as the kernel numbers them.
-enum { CODE_CTRL = 29, CODE_SHIFT = 42, CODE_V = 47, CODE_LEFT = 105, CODE_RIGHT = 106 };
+enum { CODE_CTRL = 29, CODE_SHIFT = 42, CODE_V = 47, CODE_LEFT = 105, CODE_RIGHT = 106, CODE_INSERT = 110 };
 // X counts from 8.
 #define X_CODES 8
 
@@ -41,8 +41,19 @@ static void press(Keys *k, uint32_t code, bool down) {
     k->down[k->count++] = down;
 }
 
+// Where nobody tells whether the app is a terminal. Shift+Insert pastes text in both, but in a terminal it is that of the
+// other clipboard.
+static bool by_insert;
+
 static Keys keys_for_paste(const Keyboard *board) {
     Keys k = {};
+    if (by_insert) {
+        press(&k, CODE_SHIFT, true);
+        press(&k, CODE_INSERT, true);
+        press(&k, CODE_INSERT, false);
+        press(&k, CODE_SHIFT, false);
+        return k;
+    }
     uint32_t v = key_for(board, XKB_KEY_v, CODE_V);
     // In a terminal, Ctrl+V types a character of its own.
     bool shift = bloodcast_target_is_terminal();
@@ -496,6 +507,7 @@ uint64_t bloodcast_paste(int64_t characters) {
     if (!bloodcast_can_paste()) return 0;
     back = llabs(characters) > MOST_BACK ? 0 : characters;
     under_way++;
+    by_insert = bloodcast_target_unknown() && bloodcast_own_primary();
     bloodcast_after(40, press_when_there, (void *)(intptr_t)30);
     return 1;
 }

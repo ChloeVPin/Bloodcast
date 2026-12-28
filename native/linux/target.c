@@ -291,6 +291,8 @@ static bool elsewhere; // KDE told of a window in front
 xcb_window_t bloodcast_target_window(void) { return target; }
 struct zwlr_foreign_toplevel_handle_v1 *bloodcast_target_toplevel(void) { return chosen; }
 bool bloodcast_target_is_terminal(void) { return is_terminal(target_app); }
+// GNOME does not tell which app it is.
+bool bloodcast_target_unknown(void) { return bloodcast_wl() && !target && !target_app; }
 
 // Writes the name of the app in front, or nothing when that is this app or nobody knows. With `remember` it becomes
 // where pasting goes.

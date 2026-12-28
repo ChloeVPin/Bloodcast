@@ -485,6 +485,14 @@ static bool own(void) {
     return ok;
 }
 
+// Puts the text of ours on the other clipboard too, the one the middle button pastes. False when there is no text.
+bool bloodcast_own_primary(void) {
+    if (!ours || device || !part_for(TEXT)) return false;
+    xcb_set_selection_owner(bloodcast_x(), bloodcast_x_helper(), XCB_ATOM_PRIMARY, owned_at);
+    xcb_flush(bloodcast_x());
+    return true;
+}
+
 // The kinds of things on it. The names are to be freed, and the list.
 static size_t kinds(char ***out) {
     size_t n = 0;
