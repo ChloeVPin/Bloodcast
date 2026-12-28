@@ -305,7 +305,7 @@ pub fn heard_rates(mut s: State, answer: str, now: i64) {
         s.rates.each = got.1.clone()
         s.rates.failed = 0
         s.rates.next = next_rates(got.0, now)
-        rebuild(mut s)
+        rebuild_around(mut s)
     } else {
         s.rates.failed += 1
         // An hour, then two, then four

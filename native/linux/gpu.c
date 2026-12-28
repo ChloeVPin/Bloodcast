@@ -596,6 +596,13 @@ static void draw_glass(BloodcastGpu *g, const QuadInst *q, size_t at, uint32_t c
     p_glEnable(GL_BLEND);
 }
 
+// The edge of a pane that something else fills.
+static void draw_rim(BloodcastGpu *g, size_t at) {
+    lay_down(g, 0.0f);
+    if (use_glass(g, P_GLASS_SHADOW, GLASS_RIM, false)) draw(g->s, P_QUAD, at, 1);
+    if (use_glass(g, P_GLASS_PLAIN, GLASS_RIM, false)) draw(g->s, P_QUAD, at, 1);
+}
+
 static void draw_quads(BloodcastGpu *g, const QuadInst *q, size_t at, uint32_t count) {
     float w = g->on.w_pt, h = g->on.h_pt, scale = g->on.scale;
     for (uint32_t i = 0; i < count;) {
@@ -606,6 +613,10 @@ static void draw_quads(BloodcastGpu *g, const QuadInst *q, size_t at, uint32_t c
             if (use(g->s, P_QUAD, w, h, scale)) draw(g->s, P_QUAD, at + i * sizeof *q, n - i);
         } else {
             float kind = q[i].border.y;
+            if (kind == GLASS_RIM) {
+                draw_rim(g, at + i++ * sizeof *q);
+                continue;
+            }
             for (n = i + 1; n < count && n - i < TOGETHER && (q[n].kind == QUAD_GLASS || q[n].kind == QUAD_GLASS_PILL) && (float)q[n].border.y == kind; n++) {
                 bool apart = true;
                 for (uint32_t k = i; k < n && apart; k++) apart = !touch(quad_box(&q[k], scale), quad_box(&q[n], scale));

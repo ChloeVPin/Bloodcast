@@ -1,5 +1,5 @@
 /// The settings window on Linux, drawn from the same groups, rows and controls that `form` gives a Mac, with the
-/// controls of `glass.blood`. The sidebar is the window's own glass, and the page lies on it.
+/// controls of `glass.blood`. The page lies on the window's own glass, which the sidebar is a view of.
 namespace bloodcast
 
 pub const SETTINGS_W: f32 = 780.0
@@ -12,7 +12,10 @@ pub const SETTINGS_TINT: u32 = 0x2C2C2Eu32
 pub const SETTINGS_TINT_LIGHT: u32 = 0xF4F4F6u32
 const SETTINGS_TINT_ALPHA: f32 = 0.86
 
-const SIDE_W: f32 = 212.0
+/// The sidebar is a pane this far from the edges of the window, and its corners go along with those of the window.
+const PANE_EDGE: f32 = 8.0
+const PANE_W: f32 = 212.0
+const SIDE_W: f32 = PANE_EDGE + PANE_W
 const SIDE_ROW_H: f32 = 30.0
 const PAGE_W: f32 = SETTINGS_W - SIDE_W
 /// The cards stand this far from the edges of the page, and what is in them from theirs.
@@ -21,14 +24,17 @@ const CARD_PAD: f32 = 12.0
 const CARD_W: f32 = PAGE_W - 2.0 * CARD_X
 /// A control that Tab goes to stays this far from the edges of what is in sight.
 const CONTROL_GAP: f32 = 26.0
-const NAV_W: f32 = 87.0
+const NAV_W: f32 = 78.0
 const NAV_H: f32 = 36.0
 /// The table of shortcuts: its head, its rows, and where its columns start.
 const TABLE_TOP: f32 = 124.0
 const TABLE_ROW_H: f32 = 36.0
+/// Above the first row.
+const TABLE_ROW_GAP: f32 = 5.0
 const TABLE_ICON: f32 = 24.0
-const ALIAS_X: f32 = 296.0
-const KEYS_X: f32 = 408.0
+const NAME_X: f32 = 29.0
+const ALIAS_X: f32 = 286.0
+const KEYS_X: f32 = 400.0
 const KEYS_W: f32 = 132.0
 /// Further than any page is long.
 const FAR: f32 = 1000000.0
@@ -209,12 +215,16 @@ fn draw_settings(s: State, mut v: ui.View<Msg>) {
         v.key(ui.KeyIn.Char { ch: 91u32 }, ui.Mods { cmd: true }, .Pane(.Back))
         v.key(ui.KeyIn.Char { ch: 93u32 }, ui.Mods { cmd: true }, .Pane(.Forward))
         for i in 0..PAGE_COUNT { v.key(ui.KeyIn.Char { ch: 49u32 + i.to_u32() }, ui.Mods { cmd: true }, .Pane(.Go(page_at(i)))) }
+        pane_frame(mut v, t)
         v.row("body", ui.Box { w: .Fill, h: .Fill, gap: 0.0 }) { mut v =>
             sidebar(mut v, s, t, typed)
             let back = v.style(ui.Style { bg: .Some(t.page), clip_children: true })
             v.stack("page", ui.Box { w: .Fill, h: .Fill, style: back }) { mut v =>
                 if table_shows(s) { bindings_table(mut v, s, t) } else { page_cards(mut v, s, t, typed) }
             }
+        }
+        v.row("pane", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { pad: ui.Insets.all(PANE_EDGE), overlay: true, blocks_input: false }) }) { mut v =>
+            v.rect("rim", ui.Box { w: .Fixed { pt: PANE_W }, h: .Fill, style: v.style(glass_style(GLASS_RIM, SETTINGS_RADIUS - PANE_EDGE, 0.0)) })
         }
         header(mut v, s, t, typed)
         note(mut v, s, t)
@@ -224,14 +234,29 @@ fn draw_settings(s: State, mut v: ui.View<Msg>) {
     }
 }
 
+/// The page around the sidebar: a ring that leaves its pane open, and what the ring's own round corners leave out on
+/// the side of the page.
+priv fn pane_frame(mut v: ui.View<Msg>, t: Tones) {
+    let page = v.style(ui.Style { bg: .Some(t.page) })
+    v.row("frame", ui.Box { w: .Fixed { pt: SIDE_W + PANE_EDGE }, h: .Fill, gap: 0.0 }) { mut v =>
+        v.spacer("left", .Fixed { pt: SIDE_W / 2.0 }, .Fill)
+        v.col("right", ui.Box { w: .Fill, h: .Fill, gap: 0.0 }) { mut v =>
+            v.rect("top", ui.Box { w: .Fill, h: .Fixed { pt: PANE_EDGE }, style: page })
+            v.spacer("open", .Fill, .Fill)
+            v.rect("bottom", ui.Box { w: .Fill, h: .Fixed { pt: PANE_EDGE }, style: page })
+        }
+    }
+    v.rect("ring", ui.Box { w: .Fixed { pt: SIDE_W + PANE_EDGE }, h: .Fill, style: v.style(ui.Style { radius: SETTINGS_RADIUS, corners: .Squircle, border: .Some(t.page), border_w: PANE_EDGE }) })
+}
+
 priv fn sidebar(mut v: ui.View<Msg>, s: State, t: Tones, typed: bool) {
-    v.col("side", ui.Box { w: .Fixed { pt: SIDE_W }, h: .Fill, pad: ui.Insets { left: 12.0, right: 12.0, top: 14.0 }, gap: 0.0 }) { mut v =>
+    v.col("side", ui.Box { w: .Fixed { pt: SIDE_W }, h: .Fill, align: .Center, pad: ui.Insets { left: PANE_EDGE + 10.0, right: 10.0, top: PANE_EDGE + 12.0 }, gap: 0.0 }) { mut v =>
         let back = if t.light { ui.Color.srgb(0u8, 0u8, 0u8, 0.07) } else { ui.Color.srgb(255u8, 255u8, 255u8, 0.032) }
-        field_control(mut v, t, "find", "Search", s.pane.find, SIDE_W - 24.0, true, back, if s.more_contrast { t.field_line } else { ui.Color.clear() }, |move text| .Pane(.FindSetting(move text))) { mut v =>
+        field_control(mut v, t, "find", "Search", s.pane.find, PANE_W - 24.0, true, back, if s.more_contrast { t.field_line } else { ui.Color.clear() }, |move text| .Pane(.FindSetting(move text))) { mut v =>
             v.on_key(ui.KeyIn.Escape, ui.Mods {}, .Pane(if s.pane.find.len() > 0u64 { .FindSetting("") } else { .Close }))
             v.on_key(ui.KeyIn.Down, ui.Mods {}, .Pane(.Touch(.Seek(pages_id()))))
         }
-        v.spacer("gap", .Fill, .Fixed { pt: 14.0 })
+        v.spacer("gap", .Fill, .Fixed { pt: 8.0 })
         // One stop for Tab, as a list is on a Mac: the arrows go through it.
         v.stack("pages", ui.Box { w: .Fill, h: .Fixed { pt: PAGE_COUNT.to_f32() * SIDE_ROW_H } }) { mut v =>
             let here = s.pane.focus == pages_id() && !s.pane.behind
@@ -256,7 +281,7 @@ priv fn sidebar(mut v: ui.View<Msg>, s: State, t: Tones, typed: bool) {
 priv fn side_row(mut v: ui.View<Msg>, t: Tones, p: Page, on: bool, here: bool) {
     let row = v.style(ui.Style { bg: .Some(if on && here { t.accent } else if on { t.chosen } else { ui.Color.clear() }), radius: 9.0, corners: .Squircle })
     // A row is a little wider than the field above it.
-    v.row_ix(p.index(), ui.Box { w: .Fill, h: .Fixed { pt: SIDE_ROW_H }, align: .Center, gap: 10.0, pad: ui.Insets { left: 10.0, right: 8.0 }, style: row }) { mut v =>
+    v.row_ix(p.index(), ui.Box { w: .Fill, h: .Fixed { pt: SIDE_ROW_H }, align: .Center, gap: 10.0, pad: ui.Insets { left: 12.0, right: 8.0 }, style: row }) { mut v =>
         let ink = if on && here { t.on_accent } else if t.light && on { t.lit } else { t.ink }
         sign(mut v, "sign", page_sign(p), 16.0, if t.light || (on && here) { ink } else { t.lit }, 1.3, false)
         let st = v.style(ui.Style { font: ui.Font.sized(13.0, if on && here { ui.FACE_MEDIUM } else { ui.FACE_REGULAR }), color: .Some(ink) })
@@ -340,7 +365,7 @@ priv fn veil(mut v: ui.View<Msg>, t: Tones) {
 }
 
 priv fn about_head(mut v: ui.View<Msg>, s: State, t: Tones) {
-    v.col("about", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 3.0, pad: ui.Insets { bottom: 18.0 } }) { mut v =>
+    v.col("about", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 3.0, pad: ui.Insets { bottom: 20.0 } }) { mut v =>
         let name = v.style(ui.Style { font: ui.Font.aligned(22.0, ui.FACE_BOLD, ui.TextAlign.Center), color: .Some(t.ink) })
         let small = v.style(ui.Style { font: ui.Font.aligned(13.0, ui.FACE_REGULAR, ui.TextAlign.Center), color: .Some(t.ink_soft) })
         let least = v.style(ui.Style { font: ui.Font.aligned(11.0, ui.FACE_REGULAR, ui.TextAlign.Center), color: .Some(t.ink_quiet) })
@@ -356,7 +381,7 @@ priv fn about_head(mut v: ui.View<Msg>, s: State, t: Tones) {
 priv fn card(mut v: ui.View<Msg>, s: State, t: Tones, g: FormGroup) {
     if g.title.len() > 0u64 {
         let head = v.style(ui.Style { font: ui.Font.sized(13.0, ui.FACE_SEMIBOLD), color: .Some(t.ink) })
-        v.row("head", ui.Box { w: .Fill, h: .Fixed { pt: 26.0 }, pad: ui.Insets { left: CARD_PAD, top: 2.0 } }) { mut v =>
+        v.row("head", ui.Box { w: .Fill, h: .Fixed { pt: 24.0 }, pad: ui.Insets { left: CARD_PAD } }) { mut v =>
             v.text("title", g.title, head)
             v.describe_heading()
         }
@@ -374,11 +399,11 @@ priv fn card(mut v: ui.View<Msg>, s: State, t: Tones, g: FormGroup) {
         let foot = v.style(ui.Style { font: ui.Font.sized(11.0, ui.FACE_REGULAR), color: .Some(t.ink_soft) })
         v.row("foot", ui.Box { w: .Fill, h: .Hug, pad: ui.Insets { left: CARD_PAD, right: CARD_PAD, top: 8.0 } }) { mut v => v.text_box("text", g.foot, .Fill, .Hug, foot) }
     }
-    v.spacer("after", .Fill, .Fixed { pt: 19.0 })
+    v.spacer("after", .Fill, .Fixed { pt: 20.0 })
 }
 
 priv fn form_row(mut v: ui.View<Msg>, s: State, t: Tones, r: FormRow) {
-    v.row("row_${r.key}", ui.Box { w: .Fill, h: .Hug, min_h: if r.sub.len() > 0u64 { 50.0 } else { 42.0 }, align: .Center, gap: 8.0, pad: ui.Insets.xy(0.0, 7.0) }) { mut v =>
+    v.row("row_${r.key}", ui.Box { w: .Fill, h: .Hug, min_h: if r.sub.len() > 0u64 { 50.0 } else { 42.0 }, align: .Center, gap: 10.0, pad: ui.Insets.xy(0.0, 7.0) }) { mut v =>
         // These don't say themselves what they are for.
         if r.controls.any(|c| c is .Keys { target: _, caps: _ } | .Parts { key: _, value: _, choices: _ } | .Push { key: _, label: _, danger: _ }) { v.describe(0u8, r.title) }
         let title = v.style(ui.Style { font: ui.Font.sized(13.0, ui.FACE_REGULAR), color: .Some(if r.bad && r.sub.len() == 0u64 { t.bad } else { t.ink }) })
@@ -420,7 +445,7 @@ pub fn spoken_pane(s: State) -> str {
 priv fn rows_in_sight(s: State, n: u64) -> (u64, u64) {
     let seen = SETTINGS_H - TABLE_TOP
     // The list may have become shorter since it was scrolled.
-    let most = n.to_f32() * TABLE_ROW_H - seen
+    let most = TABLE_ROW_GAP + n.to_f32() * TABLE_ROW_H - seen
     let first = ((if s.pane.scroll < most { s.pane.scroll } else if most > 0.0 { most } else { 0.0 }) / TABLE_ROW_H).to_u64()
     (if first > 4u64 { first - 4u64 } else { 0u64 }, std.num.min<u64>(n, first + (seen / TABLE_ROW_H).to_u64() + 6u64))
 }
@@ -451,19 +476,24 @@ priv fn bindings_table(mut v: ui.View<Msg>, s: State, t: Tones) {
     let head = v.style(ui.Style { font: head_font, color: .Some(t.ink) })
     let line = v.style(ui.Style { bg: .Some(t.line) })
     v.col("table", ui.Box { w: .Fill, h: .Fill, gap: 0.0 }) { mut v =>
-        v.row("tools", ui.Box { w: .Fill, h: .Fixed { pt: 90.0 }, gap: 8.0, pad: ui.Insets { left: 16.0, right: 16.0, top: 60.0 } }) { mut v =>
-            field_control(mut v, t, "find_target", "Find an app, command or action", s.pane.find_target, PAGE_W - 32.0 - 8.0 - 180.0, true, t.field, t.field_line, |move text| .Pane(.Find(move text))) { mut v =>
+        v.spacer("header", .Fill, .Fixed { pt: SETTINGS_HEADER_H - 1.0 })
+        v.rect("header_line", ui.Box { w: .Fill, h: .Fixed { pt: 1.0 }, style: line })
+        v.row("tools", ui.Box { w: .Fill, h: .Fixed { pt: 90.0 - SETTINGS_HEADER_H }, gap: 8.0, pad: ui.Insets { left: CARD_X, right: CARD_X, top: 8.0 } }) { mut v =>
+            field_control(mut v, t, "find_target", "Find an app, command or action", s.pane.find_target, CARD_W - 8.0 - 180.0, true, t.field, t.field_line, |move text| .Pane(.Find(move text))) { mut v =>
                 v.on_key(ui.KeyIn.Escape, ui.Mods {}, .Pane(if s.pane.find_target.len() > 0u64 { .Find("") } else { .Close }))
             }
             let choices: Vec<(str, str)> = [("$i", SHOWN[i].clone()) for i in 0..SHOWN.len()]
             popup_control(mut v, s, t, "shown", "Show", "${s.pane.shown}", choices, 180.0)
         }
-        v.stack("heads", ui.Box { w: .Fill, h: .Fixed { pt: TABLE_TOP - 91.0 } }) { mut v =>
-            for c in [("Name", 20.0f32), ("Alias", ALIAS_X), ("Shortcut", KEYS_X)] {
+        v.stack("heads", ui.Box { w: .Fill, h: .Fixed { pt: TABLE_TOP - 91.0 }, pad: ui.Insets { top: 7.0 } }) { mut v =>
+            for c in [("Name", NAME_X - 1.0), ("Alias", ALIAS_X + 3.0), ("Shortcut", KEYS_X + 2.0)] {
                 v.row(c.0, ui.Box { w: .Fill, h: .Fill, align: .Center, pad: ui.Insets { left: c.1 } }) { mut v => v.text("text", c.0, head) }
             }
+            for x in [ALIAS_X - 8.0, KEYS_X - 9.0, KEYS_X + KEYS_W + 9.0] {
+                v.row("after_$x", ui.Box { w: .Fill, h: .Fill, align: .Center, pad: ui.Insets { left: x } }) { mut v => v.rect("line", ui.Box { w: .Fixed { pt: 1.0 }, h: .Fixed { pt: 16.0 }, style: line }) }
+            }
         }
-        v.rect("line", ui.Box { w: .Fill, h: .Fixed { pt: 1.0 }, style: line })
+        v.row("line_row", ui.Box { w: .Fill, h: .Fixed { pt: 1.0 }, pad: ui.Insets.xy(10.0, 0.0) }) { mut v => v.rect("line", ui.Box { w: .Fill, h: .Fill, style: line }) }
         if rows.len() == 0u64 {
             v.col("none", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
                 let st = v.style(ui.Style { font: ui.Font.aligned(13.0, ui.FACE_REGULAR, ui.TextAlign.Center), color: .Some(t.ink_soft) })
@@ -482,7 +512,7 @@ priv fn bindings_table(mut v: ui.View<Msg>, s: State, t: Tones) {
                     v.rect("shape", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { radius: 6.0, corners: .Squircle, bg: .Some(ui.Color.clear()), focus_for: table_id() }) })
                 }
                 v.scroll("scroll_${s.pane.page.index()}", ui.Box { w: .Fill, h: .Fill, gap: 0.0 }) { mut v =>
-                    v.spacer("above", .Fill, .Fixed { pt: from.to_f32() * TABLE_ROW_H })
+                    v.spacer("above", .Fill, .Fixed { pt: TABLE_ROW_GAP + from.to_f32() * TABLE_ROW_H })
                     for i in from..upto { v.col("b_${rows[i].target}", ui.Box { w: .Fill, h: .Fixed { pt: TABLE_ROW_H }, gap: 0.0 }) { mut v => binding_row(mut v, s, t, rows[i]) } }
                     v.spacer("below", .Fill, .Fixed { pt: (rows.len() - upto).to_f32() * TABLE_ROW_H })
                 }
@@ -495,15 +525,15 @@ priv fn binding_row(mut v: ui.View<Msg>, s: State, t: Tones, r: BindingRow) {
     let at = s.bindings.find_index(|b| b.target == r.target)
     let caps = if at is .Some(i) { if s.bindings[i].shortcut.len() > 0u64 { std.text.join(s.os.caps(s.bindings[i].shortcut), " ") } else { "" } } else { "" }
     let alias = if s.pane.touch.alias_of == r.target { s.pane.touch.alias.clone() } else if at is .Some(i) { s.bindings[i].alias.clone() } else { "" }
-    v.row("cells", ui.Box { w: .Fill, h: .Fill, align: .Center, gap: 0.0, pad: ui.Insets { left: 20.0 } }) { mut v =>
+    v.row("cells", ui.Box { w: .Fill, h: .Fill, align: .Center, gap: 0.0, pad: ui.Insets { left: NAME_X } }) { mut v =>
         v.describe(0u8, r.name)
         v.image_styled("icon", ui.Size { w: TABLE_ICON, h: TABLE_ICON }, s.pane.art.find(binding_art(r, t.light)), v.style(ui.Style {}))
         let name_font = ui.Font.sized(12.0, ui.FACE_REGULAR)
         let name = v.style(ui.Style { font: name_font, color: .Some(t.ink) })
         let about = v.style(ui.Style { font: ui.Font.sized(10.0, ui.FACE_REGULAR), color: .Some(if r.bad { t.bad } else { t.ink_soft }) })
-        v.col("words", ui.Box { w: .Fixed { pt: ALIAS_X - 44.0 }, h: .Hug, gap: 1.0, pad: ui.Insets { left: 6.0, right: 10.0 } }) { mut v =>
-            v.text("name", fit(mut v, r.name, name_font, ALIAS_X - 62.0), name)
-            v.text("about", fit(mut v, r.about, ui.Font.sized(10.0, ui.FACE_REGULAR), ALIAS_X - 62.0), about)
+        v.col("words", ui.Box { w: .Fixed { pt: ALIAS_X - NAME_X - TABLE_ICON }, h: .Hug, gap: 1.0, pad: ui.Insets { left: 7.0, right: 10.0 } }) { mut v =>
+            v.text("name", fit(mut v, r.name, name_font, ALIAS_X - NAME_X - TABLE_ICON - 18.0), name)
+            v.text("about", fit(mut v, r.about, ui.Font.sized(10.0, ui.FACE_REGULAR), ALIAS_X - NAME_X - TABLE_ICON - 18.0), about)
         }
         let target = r.target.clone()
         field_control(mut v, t, "alias", "Add", alias, 94.0, false, t.field, t.field_line, |move text| .Pane(.Touch(.TypeAlias { target: target.clone(), text: move text }))) { mut v =>
@@ -513,7 +543,7 @@ priv fn binding_row(mut v: ui.View<Msg>, s: State, t: Tones, r: BindingRow) {
         v.spacer("gap", .Fixed { pt: KEYS_X - ALIAS_X - 94.0 }, .Fixed { pt: 1.0 })
         keys_control(mut v, s, t, r.target, caps, KEYS_W)
     }
-    v.row("line_row", ui.Box { w: .Fill, h: .Fixed { pt: 1.0 }, pad: ui.Insets { left: 20.0, right: 20.0 } }) { mut v => v.rect("line", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { bg: .Some(t.line) }) }) }
+    v.row("line_row", ui.Box { w: .Fill, h: .Fixed { pt: 1.0 }, pad: ui.Insets.xy(26.0, 0.0) }) { mut v => v.rect("line", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { bg: .Some(t.line) }) }) }
 }
 
 /// The result of the last change, on glass over the foot of the page.

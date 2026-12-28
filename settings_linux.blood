@@ -52,7 +52,8 @@ fn SettingsWindow.frame(mut q: SettingsWindow, mut s: State, dirty: bool) needs 
         let _ = q.sh.set_glass(settings_glass(s))
         q.w.invalidate()
     }
-    let fresh = s.pane.art.prepare(mut q.sh, settings_art(s), Native.scale(1u64), 6u64)
+    let seen = settings_art(s)
+    let fresh = s.pane.art.prepare(mut q.sh, seen, seen, Native.scale(1u64), 6u64)
     if dirty || fresh { q.w.invalidate() }
     if !(dirty || fresh || q.w.wants_frame() || q.sh.has_pending_submit()) { return }
     let kind = q.w.step_host_with(s, mut q.sh, draw_settings)

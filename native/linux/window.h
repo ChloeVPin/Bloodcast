@@ -138,6 +138,7 @@ bool bloodcast_target_unknown(void);
 char *bloodcast_gnome_front(void);
 bool bloodcast_own_primary(void);
 int64_t bloodcast_target(void);
+uint64_t bloodcast_can_paste(void);
 // Whether one of our windows has the keyboard.
 bool bloodcast_any_focus(void);
 // Whether a Wayland desktop tells which windows there are. It may have none.

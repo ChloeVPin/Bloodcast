@@ -78,23 +78,14 @@ priv fn parse_count(text: str) -> i64 {
     try { std.text.parse_i64(text)? } catch { std.Malformed { .. } => 0, std.Overflow { .. } => 0 }
 }
 
-/// Take an answer from Spotlight, unless something else has been asked for since. The selection stays on its
-/// file.
+/// Take an answer from Spotlight, unless something else has been asked for since.
 pub fn take_found(mut s: State, text: str) {
     let lines = text.lines()
     if lines.len() == 0u64 || lines[0] != s.look.asked.replace("\n", "\t") { return }
-    let held = if s.sel == 0u64 && !s.menu.open { "" } else { selected_file(s) }
     s.look.waiting = false
     s.look.found.clear()
     for i in 1..lines.len() { if parse_found(lines[i]) is .Some(f) { s.look.found.push(f) } }
-    let at = s.scroll
-    rebuild(mut s)
-    if held.len() > 0u64 {
-        let there = s.results.find_index(|r| r.kind is .File && r.payload == held)
-        // The menu of a file that is gone goes too.
-        if there is .Some(i) { s.sel = i } else if s.menu.about is .Some(_) { close_menu(mut s) }
-        if at == s.scroll { reveal_selection(mut s) }
-    }
+    rebuild_around(mut s)
     s.dirty = true
 }
 
