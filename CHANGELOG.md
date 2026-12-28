@@ -70,6 +70,7 @@
 - Hide from Search in Cmd+K leaves out what you never look for. Settings, Search shows it again
 - Your Downloads, Documents and other folders are in the search, and can have an alias or a shortcut
 - Walk through your folders: `~/` lists your home folder, Tab goes into the selected folder and Shift+Tab back out
+- Rename, move or copy a file or a folder from Cmd+K. Bloodcast asks for the name or the folder, never writes over anything, and shows the file where it is then
 - `latest downloads` lists what came into Downloads last, to open, copy or look into it. It can have a keyboard shortcut
 - Type a web address to open it, or an email address to write to it
 

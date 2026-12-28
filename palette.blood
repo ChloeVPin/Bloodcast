@@ -265,6 +265,7 @@ pub struct State {
     pub bookmarks: Bookmarks = Bookmarks {}
     pub projects: Projects = Projects {}
     pub notes: Notes = Notes {}
+    pub filed: Vec<Filed> = []
     pub ssh: SshBook = SshBook {}
     pub meaning: Lookup = Lookup {}
     pub processes: Processes = Processes {}
@@ -487,6 +488,8 @@ pub enum Doing {
     Reading
     /// One from the Shortcuts app of a Mac.
     Shortcut
+    /// A file is renamed, moved or copied.
+    Filing
 }
 
 /// Something that goes on in the background, so that its failure can be told by name.
@@ -499,7 +502,7 @@ pub struct Started {
 /// Remember what was started last. Success is never reported, so old entries just drop out.
 pub fn started(mut s: State, run: u64, name: str, doing: Doing) {
     s.runs.push(Started { run, name: name.clone(), doing })
-    s.runs.retain(|r| r.doing is .Showing | .Copying | .Reading | .Telling || r.run + 16u64 > run)
+    s.runs.retain(|r| r.doing is .Showing | .Copying | .Reading | .Telling | .Filing || r.run + 16u64 > run)
 }
 
 /// Load every file-backed source into `s` and rebuild the result list.
@@ -955,7 +958,12 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
         first.push(MenuItem { label: s.os.show_label(), act: .Run(.Reveal(path.clone())), hint: "⌘↩" })
         if !(main is .CopyFile(_)) { first.push(MenuItem { label: "Copy", act: .Run(.CopyFile(path.clone())), apart: true }) }
         if is_picture(path) { first.push(MenuItem { label: "Copy Text in Image", act: .Run(.CopyWords { id: 0, path: path.clone() }) }) }
-        first.push(MenuItem { label: "Copy Path", act: .Run(.Copy(path)) })
+        first.push(MenuItem { label: "Copy Path", act: .Run(.Copy(path.clone())) })
+        if item.key.len() == 0u64 && !holds_home(s, path) {
+            first.push(MenuItem { label: "Rename…", act: .Run(ask_rename(path)), apart: true })
+            first.push(MenuItem { label: "Move to…", act: .Run(ask_folder(path, false)) })
+            first.push(MenuItem { label: "Copy to…", act: .Run(ask_folder(path, true)) })
+        }
     }
     if clip && s.clipboard[item.source].image.id != 0u64 { first.push(MenuItem { label: "Copy Text in Image", act: .Run(.CopyWords { id: s.clipboard[item.source].image.id, path: "" }) }) }
     if item.kind is .Calculator | .Currency {
@@ -1276,7 +1284,7 @@ pub fn run_item(mut s: State, key: str, act: Action) {
         return
     }
     if act is .Ask(a) {
-        s.query = ""
+        s.query = a.start.clone()
         enter(mut s, .All)
         s.views += 1
         s.asking = a.clone()
@@ -1591,7 +1599,7 @@ pub fn update(mut s: State, move msg: Msg) {
                 update(mut s, .Move(if back { -1 } else { 1 }))
                 return
             }
-            if is_asking(s) { if tab_asked(mut s, back) { return } }
+            if is_asking(s) && !(asks_folder(s) && (is_walking(s) || walked_to(s, back) is .Some(_))) { if tab_asked(mut s, back) { return } }
             if is_typing_line(s) {
                 // As in a shell, Tab fills in and leads nowhere else.
                 if completed_line(s) is .Some(line) {
@@ -1682,6 +1690,7 @@ pub fn update(mut s: State, move msg: Msg) {
                 // It ends that way too when the user cancels it. What went wrong is only told in that app.
                 .Shortcut => "“$name” did not finish. Open it in Shortcuts to see why"
                 .Reading => NOT_READ.clone()
+                .Filing => "Could not finish with “$name”"
                 .Users | .Showing | .Copying | .Telling => "“$name” failed with exit code $code"
             }
             s.runs.retain(|r| r.run != run)

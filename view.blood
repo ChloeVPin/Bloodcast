@@ -35,7 +35,7 @@ fn empty_title(s: State) -> str {
     if still_reading(s) { return "Still reading your screenshots" }
     if s.mode is .Menus && s.app_menus.items.len() == 0u64 { return no_menus(s).0 }
     if is_typing_line(s) { return "Run a command" }
-    if s.query.trim().len() > 0u64 { return if asking_problem(s).len() > 0u64 { "Not an address yet" } else { "No results" } }
+    if s.query.trim().len() > 0u64 { return if asking_problem(s).len() > 0u64 { if s.asking.what.then is .Rename { "Not a name" } else { "Not an address yet" } } else if is_asking(s) && s.asking.what.then is .Rename { "Rename" } else { "No results" } }
     match s.mode {
         .Clipboard => if !s.prefs.clipboard { "Clipboard history is off" } else if s.paused { "Clipboard history is paused" } else { "Nothing copied yet" }
         .Files => "No recent files"
@@ -60,6 +60,7 @@ pub fn empty_subtitle(s: State) -> str {
     if still_reading(s) && s.look.slow { return "${s.os.pick("macOS", "Tesseract")} is getting ready to read them. The first time takes about a minute" }
     if still_reading(s) { return "No match for “${head_of(q, 30u64)}” so far, ${s.look.unread} left. New ones appear here" }
     if asking_problem(s).len() > 0u64 && q.len() > 0u64 { return asking_problem(s) }
+    if is_asking(s) && (s.asking.what.then is .Rename || asks_folder(s)) { return asking_help(s) }
     if s.mode is .Screenshots && q.len() > 0u64 && s.look.no_reader && s.prefs.read_screenshots { return "Install Tesseract to find them by what they say, too" }
     if s.mode is .Menus { return "Nothing you can choose in ${menus_owner(s)} now matches “${head_of(q, 30u64)}”" }
     if is_typing_line(s) { return "Type it after the >, such as > ${s.os.pick("df -h", "free -h")}. What it prints appears here" }
@@ -152,7 +153,7 @@ fn row_word(mut v: ui.View<Msg>, s: State, item: ResultItem, on: bool, font: ui.
     if !on || item.kind is .Process | .Project { return fit(mut v, row_note(item), font, WORD_ROOM) }
     let does = primary_label(s, item)
     // So is the time that is left, and what tells it from another one of its name.
-    if item.note.len() > 0u64 && (item.kind is .Timer | .Window | .Bookmark | .File || item.action is .Carry(.LetSleep) | .Carry(.Stopwatch) | .ShowRun(_) | .RunInTerminal(_)) {
+    if item.note.len() > 0u64 && (item.kind is .Timer | .Window | .Bookmark | .File || item.action is .Answer(_) | .Carry(.LetSleep) | .Carry(.Stopwatch) | .ShowRun(_) | .RunInTerminal(_)) {
         does = "  ·  $does"
         return "${fit(mut v, item.note, font, WORD_ROOM - v.measure_text(does, font))}$does"
     }
@@ -267,7 +268,7 @@ pub fn key_hints(s: State) -> Vec<(str, str)> {
     if is_typing_line(s) {
         if s.results.get_view(s.sel) is .Some(item) { if item.action is .RunShell(_) { out.push(("⌘↩", second_label(s, item))) } }
         if completed_line(s) is .Some(_) { out.push(("⇥", "Edit")) }
-    } else if is_asking(s) && (s.asking.questions.len() > 1u64 || s.query.len() > 0u64) {
+    } else if is_asking(s) && !is_walking(s) && !can_go_in(s) && (s.asking.questions.len() > 1u64 || s.query.len() > 0u64) {
         if s.asking.what.answers.len() > 0u64 { out.push(("⇧⇥", "Go Back")) }
     } else if is_walking(s) || can_go_in(s) {
         if can_go_in(s) { out.push(("⇥", "Go In")) }

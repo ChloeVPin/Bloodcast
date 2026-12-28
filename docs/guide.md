@@ -109,7 +109,9 @@ Paste As in Cmd+K turns a copy or a snippet into something else first: `UPPERCAS
 
 Files finds what Spotlight knows, by name. Choose where to look in Settings, Files. Screenshots shows those taken with macOS, and finds them by name, by day such as `yesterday`, or by the text in them. The first time, macOS needs about a minute to get ready for that.
 
-Return opens a file, and pastes or copies a screenshot. Cmd+K has the rest, such as Open With, Copy Text in Image and Move to Trash. For a folder, Look Inside lists what is in it.
+Return opens a file, and pastes or copies a screenshot. Cmd+K has the rest, such as Open With, Rename, Copy Text in Image and Move to Trash. For a folder, Look Inside lists what is in it.
+
+Move to and Copy to ask for a folder: type its name, or a path with Tab to go in and Shift+Tab to go back out. Nothing is ever written over, and the search shows the file where it is then.
 
 ## Emoji and symbols
 

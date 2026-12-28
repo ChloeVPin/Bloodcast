@@ -201,13 +201,13 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
         50 => p.visible
         51 => s.results.len() > 0u64 && shows_picture(s)
         55 => s.headless || Native.looking() == 0u64
-        76 | 109 => s.showing.over
+        76 | 109 | 110 => s.showing.over
         108 => s.results.len() > 0u64 && listens_there(s)
         // It counts only what is in sight: the app once it was opened, and again after its restart.
-        113 | 115 => Native.hide_app(OTHER_APP) > 0u64
-        114 => Native.hide_app(OTHER_APP) == 0u64
-        112 => s.showing.over
-        111 => s.listing == 0u64
+        114 | 116 => Native.hide_app(OTHER_APP) > 0u64
+        115 => Native.hide_app(OTHER_APP) == 0u64
+        113 => s.showing.over
+        112 => s.listing == 0u64
         _ => true
     }
     if !there && now < c.due + (if c.step > 106u64 { 30000000000u64 } else { 5000000000u64 }) { return }
@@ -865,6 +865,15 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
         }
         109 => {
             expect(mut c, "and stops", s.showing.over && s.showing.code != 0u64 && s.status == "Stopped" && !s.status_bad)
+            let files = Shell { name: "Files", command: filing_trial(s.os, "/tmp/Bloodcast's check $now"), users: true, printed: .Shown }
+            let run = Native.run(0u64, 1u64, files.command)
+            started(mut s, run, files.name, .Showing)
+            show_printed(mut s, files, run)
+            s.dirty = true
+        }
+        110 => {
+            let said = std.text.join([r.title.clone() for r in s.results], "|")
+            expect(mut c, "files are renamed, copied and moved, and none is written over: $said", said == "0|0|0|17|No such file or directory|1|.|./A.txt|./sub|./sub/it's b.txt")
             if !(s.os is .Mac) {
                 end_check(mut c, p)
                 return
@@ -874,14 +883,14 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             update(mut s, .SetQuery("morning"))
             s.dirty = true
         }
-        110 => {
+        111 => {
             expect(mut c, "a shortcut of the Shortcuts app is found", s.results.len() > 0u64 && s.results[0].title == "Good Morning" && s.results[0].note == "Shortcut")
             save_palette(mut c, s, p, "56-shortcut")
             list_shortcuts(mut s, wall_seconds())
             expect(mut c, "macOS is asked for them", s.listing > 0u64)
             let _ = printed_entry("run")
         }
-        111 => {
+        112 => {
             // Told only: which dictionaries there are depends on the Mac.
             std.sys.Stdio.eprintln("[verify] NOTE the dictionary says: ${one_line(printed_entry("run") ?? "nothing yet", 2500u64)}")
             // Told only: the tool wants a service that a Mac without a user may not have.
@@ -893,7 +902,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             show_printed(mut s, Shell { name: "Text in an image", command: "", users: true, printed: .Shown }, run)
             s.dirty = true
         }
-        112 => {
+        113 => {
             // Told only: the first time on a Mac this can take a minute.
             std.sys.Stdio.eprintln("[verify] NOTE ${if !s.showing.over { "macOS is still reading" } else { "macOS read, with exit code ${s.showing.code}: ${std.text.join([r.title.clone() for r in s.results], " | ")}" }}")
             save_palette(mut c, s, p, "57-read")
@@ -903,12 +912,12 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             }
             expect(mut c, "another app opens", Native.open(0u64, OTHER_APP) > 0u64)
         }
-        113 => expect(mut c, "an app that runs is hidden", there),
-        114 => {
+        114 => expect(mut c, "an app that runs is hidden", there),
+        115 => {
             expect(mut c, "and has nothing to hide then", there)
             expect(mut c, "it is asked to quit for a restart", Native.restart_app(OTHER_APP) > 0u64)
         }
-        115 => {
+        116 => {
             expect(mut c, "it is there again after the restart", there)
             let _ = Native.quit_app(OTHER_APP)
             end_check(mut c, p)
@@ -923,6 +932,13 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
 
 /// Where the command that is stopped again listens. Not every Linux has a tool for that.
 priv const TEST_PORT: u64 = 38471
+
+/// Try the scripts that rename, copy and move with files in `dir`, and print how each ended and what is there then.
+fn filing_trial(os: Os, dir: str) -> str {
+    let out = "mkdir -p ${shell_quoted("$dir/sub")} && cd ${shell_quoted(dir)} && echo one > a.txt; "
+    for (deal, from, to) in [(Deal.Rename, "a.txt", "A.txt"), (.Copy, "A.txt", "it's b.txt"), (.Move, "it's b.txt", "sub/it's b.txt"), (.Rename, "A.txt", "sub"), (.Move, "A.txt", "none/A.txt")] { out.push("(${filing_script(os, deal, "$dir/$from", "$dir/$to")}); echo $$?; ") }
+    "${out}find . | LC_ALL=C sort; rm A.txt sub/*; rmdir sub; cd /; rmdir ${shell_quoted(dir)}"
+}
 
 fn listens_there(s: State) -> bool needs { Native } { s.os is .Linux || text_from(524288u64) { mut out => Native.processes(mut out) }.contains("\t$TEST_PORT\n") }
 

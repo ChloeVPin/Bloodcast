@@ -216,6 +216,7 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
         .MakeScript(name) => make_script(mut s, name),
         .SaveSnippet { name, text } => save_snippet(mut s, name, text),
         .SaveNote { text, to, stay } => save_note(mut s, text, to, stay),
+        .File { deal, from, to } => do_filing(mut s, deal, from, to),
         .TickNote { file, line } => {
             let kept = match load_own("notes/$file") {
                 .Ready(text) => if ticked(text, line) is .Some(now) { write_own("notes/$file", now) } else { false }
@@ -390,6 +391,9 @@ fn poll_printed(mut s: State, mut sh: ui.Window, visible: bool) needs { ui.Windo
             s.showing.over = true
             s.showing.code = over % 256u64
             read_printed(mut s)
+        } else if s.filed.any(|f| f.run == run) {
+            filing_ended(mut s, run, over % 256u64, printed_by(run).0)
+            Native.run_drop(run)
         } else if is_copying(s, run) {
             let copy = take_copied(mut s, run, over % 256u64, printed_by(run).0)
             Native.run_drop(run)

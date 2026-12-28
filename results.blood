@@ -121,6 +121,8 @@ pub enum Action {
     SaveNote { text: str, to: str, stay: bool }
     /// Tick the box in this line of the note in `file`, or take its tick away.
     TickNote { file: str, line: str }
+    /// Rename, move or copy a file. Both are whole paths.
+    File { deal: Deal, from: str, to: str }
 }
 
 pub struct ResultItem {
