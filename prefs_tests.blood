@@ -52,7 +52,7 @@ test "a settings file that is not text is reported and never overwritten" {
         let junk: Vec<u8> = [0xFFu8, 0xFEu8, 0x00u8, 0x41u8]
         for name in ["settings.txt", "commands.tsv", "habits.tsv", "favorites.txt"] { std.sys.Fs.write("${tester()}/$name", junk)? }
         let bad: Vec<str> = []
-        assert load_prefs(mut bad).hotkey == this_os().pick("option+space", "alt+space")
+        assert load_prefs(mut bad).hotkey == DEFAULT_HOTKEY
         assert load_commands(mut bad).len() == 0u64
         assert load_habits(mut bad).len() == 0u64 && load_favorites(mut bad).len() == 0u64
         assert bad.len() == 4u64 && bad[0].starts_with("settings.txt")
