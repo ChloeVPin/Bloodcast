@@ -240,7 +240,7 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
         .RunShell(cmd) => {
             // Copied is what it says, and not what it complains of.
             let run = Native.run(if cmd.users { 1u64 } else { 0u64 }, match cmd.printed { .Dropped => 0u64, .Copied => 1u64, .Shown => 2u64 }, cmd.command)
-            if run > 0u64 { started(mut s, run, cmd.name, match cmd.printed { .Shown => Doing.Showing, .Copied => .Copying, .Dropped => if cmd.users { .Users } else { .BuiltIn } }) }
+            if run > 0u64 { started(mut s, run, cmd.name, match cmd.printed { .Shown => Doing.Showing, .Copied => .Copying, .Dropped => if runs_shortcut(cmd) { .Shortcut } else if cmd.users { .Users } else { .BuiltIn } }) }
             if run > 0u64 && cmd.printed is .Shown {
                 show_printed(mut s, cmd, run)
                 s.showing.since = std.sys.Clock.now()
@@ -323,6 +323,11 @@ fn poll_printed(mut s: State, mut sh: ui.Window, visible: bool) needs { ui.Windo
         let over = Native.run_over()
         if over == 0u64 { break }
         let run = over / 256u64
+        if s.listing == run {
+            take_shortcuts(mut s, printed_by(run).0, over % 256u64 != 0u64)
+            Native.run_drop(run)
+            continue
+        }
         if s.showing.run == run {
             s.showing.over = true
             s.showing.code = over % 256u64
@@ -352,6 +357,20 @@ fn poll_printed(mut s: State, mut sh: ui.Window, visible: bool) needs { ui.Windo
     // One that is done in a moment is shown from its start. Any other is followed.
     let live = is_showing(s) && !s.showing.over && std.sys.Clock.now() - s.showing.since >= QUICK_NS
     if live && Native.run_size(s.showing.run) != s.showing.size { read_printed(mut s) }
+}
+
+/// Ask macOS for the shortcuts of the Shortcuts app. The answer comes to `poll_printed`.
+fn list_shortcuts(mut s: State, now: i64) needs { Native } {
+    s.listing = Native.run(0u64, 1u64, LIST_SHORTCUTS)
+    s.listing_since = now
+    s.shortcuts_at = now
+}
+
+/// Keep the list of them fresh.
+fn poll_shortcuts(mut s: State, now: i64) needs { Native } {
+    // While it is under way Bloodcast cannot rest.
+    if s.listing > 0u64 && now - s.listing_since >= LIST_MAY_TAKE { let _ = Native.run_stop(s.listing, 1u64) }
+    if wants_shortcuts(s, now) { list_shortcuts(mut s, now) }
 }
 
 /// Report what went wrong in the background since the last turn.

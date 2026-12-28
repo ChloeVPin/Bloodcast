@@ -540,6 +540,7 @@ priv fn add_folders(mut out: Vec<ResultItem>, s: State, f: Search) {
 priv fn add_all(mut out: Vec<ResultItem>, s: State, f: Search, every: bool) {
     add_apps(mut out, s, f)
     if every || s.prefs.commands { add_commands(mut out, s, f) }
+    if every || s.prefs.shortcuts { add_shortcuts(mut out, s, f) }
     add_builtin(mut out, s, f)
     if every || s.prefs.snippets { add_snippets(mut out, s, f) }
     if every || s.prefs.panes { add_settings(mut out, s, f) }
@@ -560,7 +561,7 @@ pub fn targets(s: State, query: str) -> Vec<ResultItem> {
 /// What `key` stands for, if it is there.
 pub fn find_target(s: State, key: str) -> Option<ResultItem> {
     let all = targets(s, "")
-    let .Some(at) = all.find_index(|r| r.key == key) else { return .None }
+    let .Some(at) = all.find_index(|r| r.key == key) else { return untold_shortcut(s, key) }
     all.get_cloned(at)
 }
 

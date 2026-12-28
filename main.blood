@@ -156,6 +156,7 @@ fn PaletteWindow.show(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
     if !s.sandbox {
         s.utc_offset = Native.utc_offset()
         s.front_app = front
+        if came_from_shortcuts(s) { distrust_shortcuts(mut s) }
         // What was true the last time is shown until the answer comes, a moment after the palette.
         s.unsure = true
         Native.ask_around()
@@ -426,6 +427,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
         if state.need_reload {
             state.need_reload = false
             if !state.sandbox { reload_files(mut state) }
+            distrust_shortcuts(mut state)
             let bad = problem_summary(state)
             if bad.len() > 0u64 { complain(mut state, bad) } else { say(mut state, "Reloaded") }
             pane_note(mut state, if bad.len() > 0u64 { "Reloaded, with problems. The Search page lists them" } else { "Reloaded" }, bad.len() > 0u64)
@@ -599,6 +601,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
             show_names(mut apps, state.apps, state.home)
             take_apps(mut state, move apps)
         }
+        if (p.visible || state.pane.open) && !state.sandbox && std.sys.Clock.now() - p.shown_at >= RESCAN_AFTER_NS { poll_shortcuts(mut state, wall_seconds()) }
         let soon = !state.sandbox && poll_clipboard(mut state)
         let rest = turn_ms(state, p.visible)
         let wait = if soon && rest > TURN_SOON_MS { TURN_SOON_MS } else { rest }

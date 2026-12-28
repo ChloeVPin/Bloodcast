@@ -16,6 +16,7 @@
 - `shell show` in `commands.tsv` shows what a command prints, `shell copy` copies it, and `confirm` asks first
 - Run a command: type `>` and then the command, such as `> git status`. You see what it prints while it runs, Cmd+. stops it, and Return on `>` finds the ones you ran before. Cmd+Return runs it in the terminal, and Cmd+K can copy what it prints or save it under a name
 - What `shell show` prints appears while the command runs, and if there is a lot, you see the end of it. Leave it running, and it stands on top of the search until you look at it again
+- On a Mac, what you made in the Shortcuts app is in the search. Return runs it, Cmd+Return opens it there, and Cmd+K shows or copies what it hands back. It can have an alias or a keyboard shortcut too
 - The import from Raycast keeps placeholders and takes links with several arguments
 - Emoji & Symbols: find any emoji or symbol by name or meaning, with the ones you used last first, your skin tone, and Return to paste it
 - Window commands: halves, thirds, quarters, center, maximize, restore, next display and more, from the search, an alias or a global shortcut. Repeat Left, Right or Center Half for a third, then two thirds

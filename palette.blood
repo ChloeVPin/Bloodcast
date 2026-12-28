@@ -316,6 +316,11 @@ pub struct State {
     /// How the system writes dates, once an answer needed it.
     pub style: Option<DateStyle> = .None
     pub scanned_at: i64 = 0
+    /// What the Shortcuts app of a Mac has, when macOS was asked for it last, or 0, and the run that asks now, or 0.
+    pub shortcuts: Vec<AppleShortcut> = []
+    pub shortcuts_at: i64 = 0
+    pub listing: u64 = 0
+    pub listing_since: i64 = 0
     /// The clipboard change last dealt with.
     pub clip_stamp: i64 = 0
     /// A newer one that is given a moment to show a secret mark, since when, and the app in front then.
@@ -447,6 +452,8 @@ pub enum Doing {
     /// The same, but what it prints is shown or copied.
     Showing
     Copying
+    /// One from the Shortcuts app of a Mac.
+    Shortcut
 }
 
 /// Something that goes on in the background, so that its failure can be told by name.
@@ -858,7 +865,7 @@ priv fn second_action(s: State, item: ResultItem) -> Action {
     if !(item.kind is .Command | .Fallback | .Bookmark) { return .None }
     match main {
         .Open(what) => .Copy(what.clone())
-        .RunShell(sh) => if sh.typed { .RunInTerminal(sh.command.clone()) } else { .Copy(sh.command.clone()) }
+        .RunShell(sh) => if runs_shortcut(sh) { open_shortcut(sh.name) } else if sh.typed { .RunInTerminal(sh.command.clone()) } else { .Copy(sh.command.clone()) }
         _ => .None
     }
 }
@@ -905,7 +912,7 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
     if item.kind is .Command | .Fallback | .Bookmark {
         match main {
             .Open(what) => first.push(MenuItem { label: if what.starts_with("/") { "Copy Path" } else { "Copy Link" }, act: .Run(.Copy(what.clone())), hint: "⌘↩" })
-            .RunShell(sh) => for m in shell_actions(s, item, sh) { first.push(m.clone()) }
+            .RunShell(sh) => for m in if is_apple_shortcut(item) { shortcut_actions(item) } else { shell_actions(s, item, sh) } { first.push(m.clone()) }
             .ShowRun(run) => if s.jobs.find_index(|j| j.run == run && !j.over) is .Some(at) { first.push(MenuItem { label: stop_label(s.jobs[at]), act: .Run(stop_of(s.jobs[at])), danger: s.jobs[at].stops > 0u64 }) }
             .Fill(t) => if t.then is .Open | .Run { first.push(MenuItem { label: if t.then is .Run { "Copy Command" } else { "Copy Link" }, act: .Run(copying(main)), hint: "⌘↩" }) }
             _ => {}
@@ -1023,6 +1030,7 @@ pub fn second_label(s: State, item: ResultItem) -> str {
     match second_action(s, item) {
         .Reveal(_) => s.os.show_label()
         .RunInTerminal(_) => "Run in Terminal"
+        .Open(_) => "Open in Shortcuts"
         .Copy(_) | .CopyPicture(_) | .Fill(_) | .Ask(_) => if primary_label(s, item) == "Copy" { "" } else { "Copy" }
         _ => ""
     }
@@ -1563,6 +1571,8 @@ pub fn update(mut s: State, move msg: Msg) {
             let text = match s.runs[at].doing {
                 .Opening => "$name did not open"
                 .BuiltIn => "“$name” failed${s.os.pick(". Check System Settings, Privacy & Security, Automation", ". This desktop may not offer it")}"
+                // It ends that way too when the user cancels it. What went wrong is only told in that app.
+                .Shortcut => "“$name” did not finish. Open it in Shortcuts to see why"
                 .Users | .Showing | .Copying => "“$name” failed with exit code $code"
             }
             s.runs.retain(|r| r.run != run)
