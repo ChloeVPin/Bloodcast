@@ -34,6 +34,8 @@ static NSFontDescriptor *look_of(int role) {
         for (int i = 0; i < TYPES; i++) {
             NSFont *plain = system_font(13, i);
             all[i] = systems[i] = plain.fontDescriptor;
+            // A timer does not shake in these languages either.
+            if (k_type[i].even) systems[i] = [NSFont monospacedDigitSystemFontOfSize:13 weight:NSFontWeightRegular].fontDescriptor;
             if (!found.count) continue;
             const TypeLook *l = &k_type[i];
             // An arrow that somebody typed stays as it was typed.
