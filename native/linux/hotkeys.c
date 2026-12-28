@@ -312,11 +312,16 @@ static void lines_sync(const Set *set, const Set *old) {
                 free(line);
                 free(chord);
             } else {
-                char *chord = bloodcast_format("%s%s%s%s, %s", h->mods & HOTKEY_SUPER ? "SUPER " : "", h->mods & HOTKEY_CTRL ? "CTRL " : "", h->mods & HOTKEY_ALT ? "ALT " : "", h->mods & HOTKEY_SHIFT ? "SHIFT" : "", key);
-                char *line = turn ? bloodcast_format("%s, exec, %s", chord, command) : strdup(chord);
-                free(OUTPUT_OF("hyprctl", "keyword", turn ? "bind" : "unbind", line));
-                free(line);
-                free(chord);
+                char *mods = bloodcast_format("%s%s%s%s", h->mods & HOTKEY_SUPER ? "SUPER + " : "", h->mods & HOTKEY_CTRL ? "CTRL + " : "", h->mods & HOTKEY_ALT ? "ALT + " : "", h->mods & HOTKEY_SHIFT ? "SHIFT + " : "");
+                char *line = turn ? bloodcast_format("%s, %s, exec, %s", mods, key, command) : bloodcast_format("%s, %s", mods, key);
+                char *said = OUTPUT_OF("hyprctl", "keyword", turn ? "bind" : "unbind", line);
+                // From 0.55 on its settings can be Lua, and then it only takes that.
+                if (!said || strncmp(said, "ok", 2)) {
+                    char *lua = turn ? bloodcast_format("hl.bind(\"%s%s\", hl.dsp.exec_cmd([==[%s]==]))", mods, key, command) : bloodcast_format("hl.unbind(\"%s%s\")", mods, key);
+                    free(OUTPUT_OF("hyprctl", "eval", lua));
+                    free(lua);
+                }
+                free(said), free(line), free(mods);
             }
             free(command);
         }
