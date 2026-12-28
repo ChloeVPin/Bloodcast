@@ -653,9 +653,9 @@ void main() {
     solid = mix(solid, 1.0, v_fill.a);
     float up = n.y * n.y, line = clamp(0.5 - (abs(deep - 0.5) - 0.5) / (2.0 * SOFT), 0.0, 1.0);
     float light = LINE * line * (SPILL < 0.0 ? 1.0 : up * up * up * up) + GLOW * up * up * up * exp(-deep / (1.7 + 0.09 * bevel));
-    light = clamp(light * v_border.x + v_shadow.x, 0.0, 1.0);
-    c = mix(c, vec3(1.0), light);
-    solid = mix(solid, 1.0, light);
+    light = clamp(light * v_border.x + v_shadow.x, -1.0, 1.0);
+    c = mix(c, vec3(step(0.0, light)), abs(light));
+    solid = mix(solid, 1.0, abs(light));
     vec4 glass = vec4(decode(clamp(c + noise(), 0.0, 1.0)) * solid, solid);
 #ifdef GLASS
     // Laid over a copy of what is there, and not blended, as what is there may let the desktop through.

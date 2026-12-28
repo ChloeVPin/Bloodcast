@@ -18,10 +18,10 @@ static const Optics GLASS[2][GLASS_KINDS] = {
 Optics bloodcast_optics(GlassKind kind, bool light, bool more_contrast) {
     Optics o = GLASS[light][kind];
     if (more_contrast) {
-        // Nothing shows through, and a line goes all around: `spill` below 0 asks for that.
+        // Nothing shows through, and a line goes all around, dark on light: `spill` and `line` below 0 ask for that.
         o.spill = -1.0f;
         o.glow = o.side = 0.0f;
-        o.line = 0.6f;
+        o.line = light ? -0.55f : 0.6f;
     }
     return o;
 }
