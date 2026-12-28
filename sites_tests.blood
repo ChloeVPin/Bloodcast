@@ -20,5 +20,7 @@ test "one website is searched by its name" {
 
 test "a text is translated in the browser" {
     assert sought_on("translate good morning to german") == "Translate “good morning” to German https://translate.google.com/?sl=auto&tl=de&op=translate&text=good%20morning"
+    // The row stays while the language is typed.
+    assert sought_on("translate hello to").starts_with("Translate “hello” https") && sought_on("translate hello to ger").starts_with("Translate “hello” to German https") && sought_on("translate welcome to germany").starts_with("Translate “welcome to germany” https")
     assert sought_on("translate hola") == "Translate “hola” https://translate.google.com/?sl=auto&op=translate&text=hola" && sought_on("translate back to back").starts_with("Translate “back to back” https")
 }

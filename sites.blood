@@ -36,10 +36,13 @@ priv fn translation(words: Vec<str>) -> Option<ResultItem> {
     let to = n
     let code = ""
     let named = ""
-    if n > 3u64 && among(words[n - 2u64], "to|into|in") {
+    if n > 2u64 && among(words[n - 1u64], "to|into") {
+        to = n - 1u64
+    } else if n > 3u64 && among(words[n - 2u64], "to|into|in") {
         for pair in LANGUAGES.split(" ") {
             let parts = pair.split("=")
-            if !eq_ci(parts[0], words[n - 1u64]) { continue }
+            // A language that is still being typed is known by its first three letters.
+            if named.len() > 0u64 || words[n - 1u64].len() < 3u64 || find_ci(words[n - 1u64], parts[0], 0u64) != .Some(0u64) { continue }
             code = parts[1].clone()
             named = with_capitals(parts[0], true)
             to = n - 2u64

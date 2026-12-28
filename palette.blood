@@ -249,6 +249,12 @@ pub struct State {
     pub awake: i64 = 0
     /// The timers that run, the next one to be up first.
     pub timers: Vec<Timer> = []
+    /// They are not written yet.
+    pub timers_dirty: bool = false
+    /// The computer is kept from sleeping for them.
+    pub time_kept: bool = false
+    /// The next one is up in a moment, and must not ring late.
+    pub nearly_up: bool = false
     pub sel: u64 = 0
     /// How far the list is scrolled, in points.
     pub scroll: f32 = 0.0
@@ -456,6 +462,7 @@ pub fn load_all(mut s: State) needs { std.sys.Fs, std.sys.Env } {
     let unread: Vec<str> = []
     s.habits = load_habits(mut unread)
     s.favorites = load_favorites(mut unread)
+    s.timers = load_timers(mut unread)
     for u in unread { s.problems.push(u.clone()) }
     settle_habits(mut s.habits, s.now)
     s.notice = problem_summary(s)

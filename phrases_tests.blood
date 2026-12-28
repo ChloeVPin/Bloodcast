@@ -42,7 +42,11 @@ test "the computer stays awake for as long as it is said" {
         assert s.results[0u64].title == c.1 && s.results[0u64].action == Action.Carry(.KeepAwake(c.2))
         assert s.results.len() == 1u64 || !s.results[1u64].title.starts_with("Keep Awake")
     }
-    for q in ["keep awake", "keep awake for", "keep awake 5", "coffee 5 beans", "keep awake for 3 days", "stay awake forever"] {
+    for q in ["keep awake u", "keep awake until", "keep awake for", "stay awake f"] {
+        update(mut s, .SetQuery(q.clone()))
+        assert s.results[0u64].title.starts_with("Keep Awake")
+    }
+    for q in ["keep awake", "keep awake for", "keep awake until tomorrow at 9pm", "keep awake 5", "coffee 5 beans", "keep awake for 3 days", "stay awake forever"] {
         update(mut s, .SetQuery(q.clone()))
         assert !s.results.any(|r| r.title.contains("Until") || r.title.contains("Minutes") || r.title.contains("Day"))
     }

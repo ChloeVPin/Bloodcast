@@ -33,7 +33,8 @@
 - Type a color, such as `#c8152f`, to see it and to get it as RGB, HSL or hex. Pick Color copies one from the screen
 - Keep Awake keeps the computer and its display on, for as long as you like, for 1 or 4 hours, or as you say: `keep awake for 45 min` or `keep awake until 6pm`
 - Timers: type `timer 10m`, `timer 25 min tea` or `remind me in 20 minutes to call`. The time left stands on top of the search, Cmd+K there adds minutes, and a sound and a message tell when it is up
-- Alarms for the next 24 hours: `alarm 7am` or `remind me to call mom at 5pm`
+- Alarms and reminders for any day of the year ahead: `alarm 7am`, `remind me to call mom at 5pm` or `remind me friday to pay rent`
+- Timers and alarms stay when Bloodcast quits or the computer restarts
 - Running Processes shows what each app and program takes, with its helpers in one row, and quits or stops it
 - The calculator answers dates and times (`days until march 3`, `3pm london in new york`), number bases, tips, discounts and split bills, and knows about 150 units. `10 km` alone is shown in miles, `72 f` in Celsius, `march 3` with its weekday, and `90 min` in hours, with a timer to start for it. `tokyo` tells the time there, and `christmas` the day
 - It also takes sums in words (`max 3 5 9`, `double 50`), a parenthesis that is still open, and numbers written `1 234,5` or `1.234,5`. `5 gb at 100 mbps` tells how long a download takes, and `10 km in 50 min` how fast a run was

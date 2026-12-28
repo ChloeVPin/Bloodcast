@@ -114,7 +114,7 @@ pub fn unpack(mut s: State, text: str) -> bool {
 pub fn may_rest(s: State) -> bool {
     !s.sandbox && !s.pane.open && !s.pane.show && s.action is .None && s.notice.len() == 0u64 && !s.news.asking && !s.rates.asking
         && !s.toggle && !s.summon && !s.want_hide && !s.want_quit && !s.need_reload && s.changed.len() == 0u64
-        && s.binding_edits.len() == 0u64 && !s.habits_dirty
+        && s.binding_edits.len() == 0u64 && !s.habits_dirty && !s.timers_dirty
 }
 
 /// Whether something was asked for that needs the palette, Settings or the main loop.
@@ -198,6 +198,7 @@ fn rest(mut s: State) -> u32 needs { ui.WindowHost, Native, std.sys.Clock, std.s
         poll_awake(mut s, wall_seconds())
         // The sound took memory, like the shortcuts below.
         if poll_timers(mut s, wall_seconds(), false) { acted_at = wall_seconds() }
+        let _ = save_timers(mut s)
         poll_news(mut s, wall_seconds())
         poll_rates(mut s, wall_seconds())
         if s.news.asking || s.rates.asking {

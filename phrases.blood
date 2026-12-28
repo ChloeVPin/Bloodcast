@@ -76,13 +76,18 @@ pub fn add_awake(mut out: Vec<ResultItem>, s: State, typed: str) {
     let lead = led_by(words, 0u64, AWAKE_WORDS)
     if lead == 0u64 || lead >= n { return }
     let until = among(words[lead], "until|till|til")
+    if lead + 1u64 == n && ["until", "till", "for"].any(|w| find_ci(words[lead], w, 0u64) == .Some(0u64)) {
+        // Its time is still to come.
+        if !out.any(|r| r.action == Action.Carry(.KeepAwake(0u64))) { out.push(ResultItem { kind: .System, title: "Keep Awake", payload: "cup", action: .Carry(.KeepAwake(0u64)), score: MEANT }) }
+        return
+    }
     let from = if n > lead + 1u64 && (until || among(words[lead], "for")) { lead + 1u64 } else { lead }
     let rest = timer_words_in(joined_words(words, from, n))
     let secs = if until { 0 } else { timer_span(rest, 0u64, rest.len(), false) ?? 0 }
     let title = "Keep Awake for ${with_capitals(length_text(secs / 60 * 60), true)}"
     if secs < 60 {
         let at = times_meant(joined_words(rest, 0u64, rest.len()), moment_of(s), until)
-        if at.len() == 0u64 { return }
+        if at.len() == 0u64 || at[0u64] - s.now > 86400 { return }
         secs = at[0u64] - s.now + 59
         title = "Keep Awake Until ${time_of_day(s, at[0u64])}"
     }
