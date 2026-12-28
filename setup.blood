@@ -27,6 +27,8 @@ pub struct Setup {
     /// The shortcut was pressed on the first step, and when, by the monotonic clock.
     pub heard: bool = false
     pub heard_at: u64 = 0
+    /// Where the window is, when that is not the place of the search: where Settings was, or where the user moved it.
+    pub place: Option<Away> = .None
     /// A shortcut that was chosen and is not registered yet, and one that could not be had.
     pub want: str = ""
     pub refused: str = ""

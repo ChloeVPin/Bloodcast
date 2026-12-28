@@ -66,6 +66,14 @@ void bloodcast_drag_window(void) {
     for (Window **w = bloodcast_windows(); *w; w++) if ((*w)->handle == pressed && (*w)->with) (*w)->with->drag(*w);
 }
 
+// Where the middle of the settings window is, and its top, counted from the bottom as Blood does. Wayland tells nobody.
+static const Window *form_window(void) {
+    for (Window **w = bloodcast_windows(); *w; w++) if (((*w)->kind & WINDOW_KIND_MASK) != WINDOW_PANEL && (*w)->with && (*w)->with != &bloodcast_wayland) return *w;
+    return NULL;
+}
+float bloodcast_form_middle(void) { const Window *w = form_window(); return w ? w->x + w->w_pt / 2 : -1e6f; }
+float bloodcast_form_top(void) { const Window *w = form_window(); return w ? -w->y : -1e6f; }
+
 // Whether the desktop can put the settings window away among the others. It does so `now`.
 uint64_t bloodcast_fold_window(uint64_t now) {
     for (Window **w = bloodcast_windows(); *w; w++) if (((*w)->kind & WINDOW_KIND_MASK) != WINDOW_PANEL && (*w)->with) return (*w)->with->fold(*w, now);

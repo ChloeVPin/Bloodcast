@@ -246,9 +246,9 @@ static void open_stage(BloodcastOpening *of, NSScreen *screen) {
     [NSCursor setHiddenUntilMouseMoves:YES];
 }
 
-// Plays it where the search is going to be, up to when that takes over. `text` is what opening.blood wrote. Returns 0 when
+// Plays it up to when the search takes over, which is `right` and `down` from its middle. `text` is what opening.blood wrote. Returns 0 when
 // it can't, 1 when it was seen, and 2 when it was cut short.
-uint64_t bloodcast_opening(uint64_t light, const uint8_t *text, size_t len) {
+uint64_t bloodcast_opening(uint64_t light, float right, float down, const uint8_t *text, size_t len) {
     @autoreleasepool {
         NSWindow *search = bloodcast_palette_window();
         NSScreen *screen = search.screen ?: bloodcast_pointed_screen();
@@ -256,7 +256,7 @@ uint64_t bloodcast_opening(uint64_t light, const uint8_t *text, size_t len) {
         const NSRect all = screen.frame, at = search.frame;
         BloodcastOpening *of = [BloodcastOpening new];
         of->scale = (float)screen.backingScaleFactor;
-        of->o = opening_new(text, len, light, (float)all.size.width, (float)all.size.height, (float)(NSMidX(at) - NSMinX(all)), (float)(NSMaxY(all) - NSMidY(at)));
+        of->o = opening_new(text, len, light, (float)all.size.width, (float)all.size.height, (float)(NSMidX(at) - NSMinX(all)) - right, (float)(NSMaxY(all) - NSMidY(at)) - down, right, down);
         if (!of->o || !make_ready(of)) return 0;
         [NSApp activateIgnoringOtherApps:YES];
         open_stage(of, screen);
@@ -269,8 +269,9 @@ uint64_t bloodcast_opening(uint64_t light, const uint8_t *text, size_t len) {
     while (!opening_done(of->o) && result == 1) @autoreleasepool {
         for (NSEvent *e; (e = [NSApp nextEventMatchingMask:NSEventMaskAny untilDate:NSDate.distantPast inMode:NSDefaultRunLoopMode dequeue:YES]);) {
             // Any key or click is from somebody who has seen enough.
-            if (e.type == NSEventTypeKeyDown || e.type == NSEventTypeLeftMouseDown || e.type == NSEventTypeRightMouseDown) result = 2;
-            else [NSApp sendEvent:e];
+            if (e.type == NSEventTypeKeyDown || e.type == NSEventTypeLeftMouseDown || e.type == NSEventTypeRightMouseDown) {
+                if (!opening_cut(of->o)) result = 2;
+            } else [NSApp sendEvent:e];
         }
         double now = CACurrentMediaTime();
         opening_go(of->o, (float)(now - last));

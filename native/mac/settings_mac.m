@@ -2550,6 +2550,14 @@ void bloodcast_settings_back(void) {
     });
 }
 
+// Where its middle and its top are.
+float bloodcast_form_middle(void) { return g_settings.window ? (float)NSMidX(g_settings.window.frame) : -1e6f; }
+float bloodcast_form_top(void) { return g_settings.window ? (float)NSMaxY(g_settings.window.frame) : -1e6f; }
+float bloodcast_form_room(uint64_t side) {
+    const NSRect r = (g_settings.window.screen ?: NSScreen.mainScreen).visibleFrame;
+    return (float)(side == 0 ? r.origin.x : side == 1 ? r.origin.y : side == 2 ? r.size.width : r.size.height);
+}
+
 // Opens the window with `text` in it, on the display the pointer is on, or brings it to the front.
 void bloodcast_form_open(const uint8_t *text, size_t len) {
     @autoreleasepool {

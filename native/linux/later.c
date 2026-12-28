@@ -16,6 +16,7 @@ void bloodcast_form_choose_app(void) {}
 uint64_t bloodcast_form_press(const uint8_t *name, size_t name_len) { (void)name; (void)name_len; return 0; }
 void bloodcast_form_key(uint64_t ch, uint64_t code, uint64_t mods) { (void)ch; (void)code; (void)mods; }
 uint64_t bloodcast_form_state(void) { return 0; }
+float bloodcast_form_room(uint64_t side) { (void)side; return 0; }
 void bloodcast_look(const uint8_t *path, size_t path_len) { (void)path; (void)path_len; }
 uint64_t bloodcast_looking(void) { return 0; }
 uint64_t bloodcast_lock_screen(void) { return 0; }

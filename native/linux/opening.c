@@ -250,16 +250,16 @@ static int news(Window *w) {
     return is;
 }
 
-// Plays it where the search is going to be, up to when that takes over. `text` is what opening.blood wrote. Returns 0 when
+// Plays it up to when the search takes over, which is `right` and `down` from its middle. `text` is what opening.blood wrote. Returns 0 when
 // it can't, 1 when it was seen, and 2 when it was cut short.
-uint64_t bloodcast_opening(uint64_t light, const uint8_t *text, size_t len) {
+uint64_t bloodcast_opening(uint64_t light, float right, float down, const uint8_t *text, size_t len) {
     Window *of = NULL;
     for (Window **w = bloodcast_windows(); *w && !of; w++) if ((*w)->with && ((*w)->kind & WINDOW_KIND_MASK) == WINDOW_PANEL) of = *w;
     DisplayMetrics on;
     if (show.on || !of || !of->with->display(of, true, &on) || on.frame.z < 300) return 0;
     // A small display shows the search smaller, and all of this with it.
     float by = of->with == &bloodcast_wayland ? bloodcast_wl_shrink(of) : of->scale / bloodcast_x_scale();
-    show.o = opening_new(text, len, light, on.frame.z, on.frame.w, of->x + of->w_pt / 2 - on.frame.x, of->y + of->h_pt / 2 - on.frame.y);
+    show.o = opening_new(text, len, light, on.frame.z, on.frame.w, of->x + of->w_pt / 2 - on.frame.x - right, of->y + of->h_pt / 2 - on.frame.y - down, right, down);
     if (!show.o) return 0;
     uint64_t handle = __wrap_blood_ui_open((uint64_t)lroundf(on.frame.z * by), (uint64_t)lroundf(on.frame.w * by), (const uint8_t *)"Bloodcast", 9, WINDOW_PANEL | WINDOW_START_HIDDEN | WINDOW_STAGE);
     for (Window **w = bloodcast_windows(); *w; w++) if ((*w)->handle == handle) show.on = *w;
@@ -292,7 +292,7 @@ uint64_t bloodcast_opening(uint64_t light, const uint8_t *text, size_t len) {
             is = news(show.on);
         }
         due = true;
-        if (is > 1) { result = 2; break; }
+        if (is > 2 || (is == 2 && !opening_cut(show.o))) { result = 2; break; }
     }
     if (!result) end();
     return result;

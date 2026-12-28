@@ -88,9 +88,9 @@ priv fn tried_text(s: State) -> str needs { Native } {
     opening_text(mut t)
 }
 
-/// Play it where the search is going to be. The user may cut it short, or see nothing where the system can't show it.
+/// Play it. The search is going to be `right` and `down` from the middle of it, and it goes there at its end. The user may cut it short, or see nothing where the system can't show it.
 /// Returns whether something is still on screen, for `Native.opening_leaves`.
-fn play_opening(s: State) -> bool needs { Native } {
+fn play_opening(s: State, right: f32, down: f32) -> bool needs { Native } {
     if Native.less_motion() == 1u64 { return false }
-    Native.opening(if is_light(s) { 1u64 } else { 0u64 }, tried_text(s)) != 0u64
+    Native.opening(if is_light(s) { 1u64 } else { 0u64 }, right, down, tried_text(s)) != 0u64
 }

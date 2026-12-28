@@ -79,9 +79,9 @@ extern service Native {
     fn desktop_colors() -> u64 = "bloodcast_desktop_colors"
     /// Give every window the looks of `how`, 0 for the system's, 1 for light and 2 for dark. Returns 1 when that is light now.
     fn appear(how: u64) -> u64 = "bloodcast_appear"
-    /// Play the opening. Returns 0 when it can't, 1 when it was seen, and 2 when it was cut short. Its last picture stays
+    /// Play the opening. The search takes its place `right` and `down` from the middle of it. Returns 0 when it can't, 1 when it was seen, and 2 when it was cut short. Its last picture stays
     /// until `opening_leaves`.
-    fn opening(light: u64, text: [u8]) -> u64 = "bloodcast_opening"
+    fn opening(light: u64, right: f32, down: f32, text: [u8]) -> u64 = "bloodcast_opening"
     fn opening_leaves() = "bloodcast_opening_leaves"
     /// Whether the palette is a window like any other (1), for the setup, or floats over all apps (0).
     fn palette_plain(on: u64) = "bloodcast_palette_plain"
@@ -91,6 +91,11 @@ extern service Native {
     fn form_press(name: [u8]) -> u64 = "bloodcast_form_press"
     fn form_key(ch: u64, code: u64, mods: u64) = "bloodcast_form_key"
     fn form_state() -> u64 = "bloodcast_form_state"
+    /// Where the middle of the settings window is, and its top, both from the lower left. `NOWHERE` without one.
+    fn form_middle() -> f32 = "bloodcast_form_middle"
+    fn form_top() -> f32 = "bloodcast_form_top"
+    /// The room of the display it is on: its left (0), bottom (1), width (2) and height (3).
+    fn form_room(side: u64) -> f32 = "bloodcast_form_room"
     fn reader() -> u64 = "bloodcast_reader"
     fn look_for(what: [u8]) = "bloodcast_look_for"
     fn found(mut out: [u8]) -> u64 = "bloodcast_found"

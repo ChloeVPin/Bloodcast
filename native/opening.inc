@@ -2,7 +2,8 @@
 // tries itself out. native/mac/opening.m and native/linux/opening.c have the window, the pictures of the words and the
 // graphics driver. What happens, and how it looks, is all here, and the same on both.
 //
-// Its points count from the middle of the window that it ends in, which is at MID_X, MID_Y.
+// Its points count from the middle of the film, which is at MID_X, MID_Y. The window that it ends in may be elsewhere, and
+// then the glass goes there as it becomes that.
 #include <math.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -77,7 +78,10 @@ typedef struct {
     OpeningList lists[MOST_SHOWN];
     int ask_count, list_count;
     bool light, right; // `right`: everything stands where a mirror would show it, and the words don't
+    bool cut;           // somebody has seen enough
     float grows, ends;  // when the search becomes the whole window, and when it is that
+    float to_x, to_y;   // how far from here that window is
+    float at_x, at_y;   // and how far the glass has come
     float screen_w, screen_h, left, top; // in points, and where its corner is
     // The bits: where they belong, where they are, and how fast they go.
     float *bolt_x, *bolt_y, *drop_x, *drop_y, *x, *y, *vx, *vy;
@@ -201,10 +205,10 @@ static void opening_plan(Opening *o) {
         }
         // What takes longer to read stays longer.
         at += n && o->lists[n - 1].tick_count ? TIMED : n && (is_answer(&o->lists[n - 1]) || o->lists[n - 1].emoji) ? 1.65f : 1.25f;
-        ask->end = at - 0.14f;
+        ask->end = a + 1 < o->ask_count ? at - 0.14f : 1e9f;
     }
     o->grows = at;
-    o->ends = at + 1.05f;
+    o->ends = at + 1.05f + 0.25f * clampf(hypotf(o->to_x, o->to_y) / 600, 0, 1);
 }
 
 // --- The pictures of the words
@@ -386,8 +390,9 @@ static void opening_free(Opening *o) {
     free(o);
 }
 
-// A stage of `w` by `h` points, on which the window will have its middle at `mid_x` and `mid_y`.
-static Opening *opening_new(const uint8_t *text, size_t len, bool light, float w, float h, float mid_x, float mid_y) {
+// A stage of `w` by `h` points, on which the film has its middle at `mid_x` and `mid_y`, and the window `to_x` and `to_y`
+// from there.
+static Opening *opening_new(const uint8_t *text, size_t len, bool light, float w, float h, float mid_x, float mid_y, float to_x, float to_y) {
     Opening *o = calloc(1, sizeof *o);
     if (!o || !opening_read(o, text, len)) return opening_free(o), NULL;
     o->light = light;
@@ -395,6 +400,8 @@ static Opening *opening_new(const uint8_t *text, size_t len, bool light, float w
     o->screen_h = h;
     o->left = MID_X - mid_x;
     o->top = MID_Y - mid_y;
+    o->to_x = to_x;
+    o->to_y = to_y;
     float *bits = calloc(BITS * 8, sizeof *bits), *cells = calloc(FIELD_W * FIELD_H * 6, sizeof *cells);
     o->bolt_x = bits;
     o->cells[0] = cells;
@@ -615,6 +622,8 @@ static void move_pane(Opening *o, float dt) {
     // While little stands in it, it is shown larger, where there is room.
     float larger = clampf((o->screen_w - 60) / BAR_W, 1, 1.75f), seed = 2 * 0.60f * DROP_R * 0.64f / larger;
     o->zoom = between(larger, 1, whole);
+    o->at_x = o->to_x * whole;
+    o->at_y = o->to_y * whole;
     o->w = between(seed, BAR_W, wide) + (FULL_W - BAR_W) * whole;
     float h = BAR_H;
     for (int i = 0; i < o->list_count; i++) h += (o->lists[i].h - (i ? o->lists[i - 1].h : BAR_H)) * sprung(t - o->lists[i].at + 0.02f, 0.40f, 0.05f);
@@ -655,6 +664,20 @@ static void opening_go(Opening *o, float seconds) {
 
 static bool opening_done(const Opening *o) { return o->t >= o->ends; }
 
+// Somebody has seen enough. Returns whether the glass is there by now, which then becomes the window at once: what was to
+// come is left out, but for words whose place the caret is on its way to. Once the glass is on its way, nothing makes it
+// faster, and it does not go before the last of the liquid is in it.
+static bool opening_cut(Opening *o) {
+    if (o->t < OPENS + 0.24f) return false;
+    if (o->cut || o->t >= o->grows - 0.10f) return true;
+    o->cut = true;
+    while (o->list_count && o->lists[o->list_count - 1].at > o->t) o->list_count--;
+    while (o->ask_count && o->asks[o->ask_count - 1].at - 0.17f > o->t) o->ask_count--;
+    o->grows = fmaxf(o->t, OPENS + 0.80f) + 0.10f;
+    o->ends = o->grows + 0.75f;
+    return true;
+}
+
 // --- What the shader gets
 
 #define SHOWN 6
@@ -676,7 +699,8 @@ static OpeningLook opening_look(const Opening *o, float scale, float gone) {
     OpeningLook l = {};
     const float t = o->t, since = t - OPENS, solid = 1 - ease(OPENS + 0.12f, OPENS + 0.50f, t);
     int n = 0;
-    float dim = ease(0, 1.0f, t) * 0.35f + ease(NAMED - 0.6f, NAMED + 0.6f, t) * 0.30f;
+    // The desktop is half there again by the time the glass has its place.
+    float dim = (ease(0, 1.0f, t) * 0.35f + ease(NAMED - 0.6f, NAMED + 0.6f, t) * 0.30f) * (1 - 0.5f * ease(o->grows, o->ends, t));
     memcpy(l.v[0], (float[4]){ o->screen_w, o->screen_h, scale, o->light }, 16);
     memcpy(l.v[1], (float[4]){ o->left, o->top, dim, 1 - gone }, 16);
     memcpy(l.v[2], (float[4]){ o->w, o->h, o->radius, o->zoom }, 16);
@@ -694,10 +718,10 @@ static OpeningLook opening_look(const Opening *o, float scale, float gone) {
         if (t >= k->at) asked = a;
     }
     show_part(&l, &n, o->lead_part, 0, 0, ease(0.24f, 0.52f, since) * (1 - leaves), 1e4f, 1, false);
-    show_part(&l, &n, o->hint_part, 0, 0, ease(0.28f, 0.58f, since) * (1 - soft(ASKS - 0.02f, ASKS + 0.05f, t)), 1e4f, 1, false);
+    show_part(&l, &n, o->hint_part, 0, 0, ease(0.28f, 0.58f, since) * (1 - soft(ASKS - 0.02f, ASKS + 0.05f, t)) * (1 - leaves), 1e4f, 1, false);
     for (int a = 0; a <= asked; a++) {
         const OpeningAsk *k = &o->asks[a];
-        float seen = a == o->ask_count - 1 ? 1 - leaves : 1 - soft(k->end, k->end + 0.12f, t);
+        float seen = (1 - leaves) * (1 - soft(k->end, k->end + 0.12f, t));
         // Such words move on with each letter, and the caret stays where it is.
         if (k->back) {
             float left = a == asked ? k->x[k->letters] - caret : 0;
@@ -721,7 +745,7 @@ static OpeningLook opening_look(const Opening *o, float scale, float gone) {
     memcpy(l.v[6], (float[4]){ lit * (o->light ? 0.075f : 0.105f), 54.6f + caret, ease(0.32f, 0.58f, since) * typing * (1 - leaves), o->lit[4] }, 16);
     float comes = ease(NAMED + 0.12f, NAMED + 0.85f, t), goes = soft(MELTS - 0.28f, MELTS + 0.08f, t);
     memcpy(l.v[7], (float[4]){ o->name_part.y, NAME_H, fmaxf(1 - comes, goes), 588 - 72 + 8 * (1 - comes) - 6 * goes }, 16);
-    l.v[UNIFORMS - 2][0] = o->right;
+    memcpy(l.v[UNIFORMS - 2], (float[4]){ o->right, o->at_x, o->at_y, 0 }, 16);
     return l;
 }
 
@@ -781,7 +805,7 @@ vec4 over(vec4 under, vec3 c, float a) { return vec4(under.rgb * (1.0 - a) + c *
 vec4 glass(vec2 p, vec4 under) {
     float zoom = u[2].w;
     vec2 size = u[2].xy;
-    vec2 q = (p - vec2(720.0, 450.0)) / zoom;
+    vec2 q = (p - vec2(720.0, 450.0) - u[20].yz) / zoom;
     float d = box_at(q, size, u[2].z);
     float light = u[0].w;
     float fall = max(box_at(q - vec2(0.0, 16.0), size, u[2].z), 0.0);
