@@ -17,6 +17,8 @@
 | Cmd+, | Settings |
 | Cmd+R, Cmd+Q | Reload your files, or quit |
 
+On Linux, Cmd is Ctrl and Option is Alt. More about it is [below](#on-linux).
+
 With a mouse, the highlight follows the pointer. Click to open. The button at the end of the row, or a right click, opens the same menu as Cmd+K.
 
 ## What you can type
@@ -30,8 +32,7 @@ With a mouse, the highlight follows the pointer. Click to open. The button at th
 - **A bill.** `20% tip on $45`, `$120 split 4 ways`, `15% off $80`.
 - **Something made up.** `new password`, `password 32`, `pin 4`, `uuid`, `random 1-100`, `flip a coin`, `2d6`. Make Another in Cmd+K tries again.
 - **A color.** `#ff8800`, `rgb(255, 136, 0)` or `hsl(32, 100%, 50%)`, written another way. Add `to hsl` for the one you want.
-- **A timer.** `timer 10m`, `timer 25 min tea`, `10 minute timer`, `remind me in 20 minutes to call`. The time left stands on top of the search, where Return stops it. A sound and a message tell when it is up.
-  A running timer keeps the computer from falling asleep by itself, and it ends when Bloodcast quits.
+- **A timer.** `timer 10m`, `timer 25 min tea`, `10 minute timer`, `remind me in 20 minutes to call`. The time left stands on top of the search, where Return stops it. A sound and a message tell when it is up, and so does the next opening if you missed them. A running timer keeps the computer from falling asleep by itself, and it ends when Bloodcast quits.
 - **A window command,** such as `left half` or its initials, `lh`.
 - **A system action or a settings pane.** Volume, media keys, Wi-Fi, lock, sleep, dark mode, Hide All Other Apps, Empty Trash, restart and more. The ones that could cost you work ask first. Pick Color copies a color from anywhere on the screen. Keep Awake keeps the computer and its display on until you choose Stop Keeping Awake or quit Bloodcast, or for 1 or 4 hours.
 - **A file name,** from three letters on.
@@ -97,7 +98,7 @@ Search for Bookmarks, or give it a shortcut. It finds those of Chrome, Edge, Bra
 
 ## Running processes
 
-Search for Running Processes, or type `kill`. It lists your own apps and programs with the memory and the processor time they take, the helpers of an app in one row. Cmd+P sorts by either. Return quits an app or stops a program, after asking. Cmd+K has Force Quit, the process ID and the path. What the system needs to keep you logged in is left out.
+Search for Running Processes, or type `kill`. It lists your own apps and programs with the memory and the processor time they take, the helpers of an app in one row. Cmd+P sorts by either. Return quits an app or stops a program, after asking. Two with the same name are told apart by their process ID. Cmd+K has Force Quit, the process ID and the path. What the system needs to keep you logged in is left out.
 
 ## Pasting into other apps
 
@@ -107,6 +108,14 @@ macOS needs your permission, which also covers window commands and media keys. T
 - **Before that:** turn on Bloodcast under Accessibility.
 
 Bloodcast is signed ad hoc, so macOS forgets this after each update and you have to allow it again. To avoid that, set `BLOODCAST_SIGN_ID` to a signing identity before building.
+
+## On Linux
+
+- **The shortcut** is Alt+Space. On a desktop that lets no app have shortcuts, add one in its settings that runs `bloodcast toggle`.
+- **Pasting, window commands and the list of windows** work as far as your desktop allows. Settings says what is missing, and what your desktop can't do is left out of the search.
+- **Ctrl+Y** shows a file in Bloodcast itself.
+- **The text in screenshots** is read when Tesseract is installed, and kept in `~/.cache/bloodcast/screenshots.tsv`.
+- **The icon** is in the system tray. GNOME needs the AppIndicator extension for it.
 
 ## Your files
 
@@ -186,7 +195,7 @@ Bloodcast goes online for one thing, and for a second one if you turn that on. I
 
 Convert currencies in Settings, Search is off at first. While it is on, Bloodcast gets one public file with [exchange rates](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html) from the European Central Bank, once a day at most, and less often when no new ones are due. When none come, it tries again after one, two and then every four hours. The bank sees your IP address and nothing of what you type: the converting is done here, through the euro where neither currency is one. The rates are kept in `rates.tsv` in your folder, readable only by your account. Turning it off deletes that file.
 
-What you copy stays in memory and is never written to disk, unless you save it as a snippet. The text in your screenshots is read on this Mac and kept in a file only your account can open, `~/Library/Caches/io.github.chloevpin.bloodcast/screenshots.tsv`. Turning it off in Settings, Files deletes that file. Anything a password manager marks as secret is never read, or is removed if the mark comes late. A password copied from an app that doesn't mark it stays in the history until you delete it or quit. One that Bloodcast makes up is marked, and never in the history.
+What you copy stays in memory and is never written to disk, unless you save it as a snippet. The text in your screenshots is read on your computer and kept in a file only your account can open, on a Mac `~/Library/Caches/io.github.chloevpin.bloodcast/screenshots.tsv`. Turning it off in Settings, Files deletes that file. Anything a password manager marks as secret is never read, or is removed if the mark comes late. A password copied from an app that doesn't mark it stays in the history until you delete it or quit. One that Bloodcast makes up is marked, and never in the history.
 
 ## If something doesn't work
 
