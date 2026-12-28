@@ -149,7 +149,7 @@ test "every control on every page, in every state, means something" {
 test "a search in the sidebar looks through every page" {
     let s = opened()
     s.pane.page = .About
-    for q in [("dark mode", "Search › Show in the main search"), ("LOGIN", "General"), ("ocr", "Files › Screenshots"), ("hotkey apps", "Shortcuts"), ("duckduckgo", "Search"), ("ignored", "Clipboard › Never keep copies from")] {
+    for q in [("appearance", "General"), ("LOGIN", "General"), ("ocr", "Files › Screenshots"), ("hotkey apps", "Shortcuts"), ("duckduckgo", "Search"), ("ignored", "Clipboard › Never keep copies from")] {
         update(mut s, .Pane(.FindSetting(q.0.clone())))
         let groups = found_settings(s)
         assert groups.len() == 1u64 && groups[0].title == q.1

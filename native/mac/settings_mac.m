@@ -221,7 +221,7 @@ static void announce(NSWindow *w, NSString *text) {
         CGFloat at = i / 10.0, gone = whole ? 0 : at * at * (3 - 2 * at);
         CGFloat alpha = whole ? 1 : dark ? 0.92 - 0.24 * gone : 0.94 - 0.17 * gone;
         CGFloat n = self.night, was = whole ? 1 : 1 - 0.3 * gone;
-        [colors addObject:(id)[NSColor colorWithSRGBRed:(dark ? 0.024 : 0.955) * (1 - n) + 0.016 * n green:(dark ? 0.020 : 0.955) * (1 - n) + 0.012 * n blue:(dark ? 0.024 : 0.965) * (1 - n) + 0.014 * n alpha:alpha * (1 - n) + was * n].CGColor];
+        [colors addObject:(id)[NSColor colorWithSRGBRed:(dark ? 0.024 : 0.955) * (1 - n) + (dark ? 0.016 : 0.972) * n green:(dark ? 0.020 : 0.955) * (1 - n) + (dark ? 0.012 : 0.968) * n blue:(dark ? 0.024 : 0.965) * (1 - n) + (dark ? 0.014 : 0.972) * n alpha:alpha * (1 - n) + was * n].CGColor];
     }
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
@@ -1400,7 +1400,6 @@ static BOOL put_file(NSString *path, NSData *data, NSNumber *rights) {
 // Whether the palette is turning into this window, and what the loop has to do next, see bloodcast_flow_state.
 static BOOL g_flowing;
 static uint64_t g_flow;
-static CFTimeInterval g_flow_began;
 
 // The glass a whole window lies on, with the shade above it.
 static NSView *bloodcast_window_glass(void) {
@@ -2415,11 +2414,13 @@ NSWindow *bloodcast_settings_window(void) { return g_settings.window; }
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
     self.shade.night = 1 - ramp(g, 0, 0.9);
-    self.left.alphaValue = ramp(g, 0.1, 0.7);
-    self.right.alphaValue = ramp(g, 0.3, 0.95);
+    // On the way in they show from the first step on, as nothing else does then.
+    BOOL in = self.flow.goal > 0;
+    self.left.alphaValue = in ? ramp(g, 0, 0.5) : ramp(g, 0.1, 0.7);
+    self.right.alphaValue = in ? ramp(g, 0, 0.7) : ramp(g, 0.3, 0.95);
     self.left_at.constant = -36 * (1 - g);
     self.right_at.constant = 18 * (1 - g);
-    [self.window standardWindowButton:NSWindowCloseButton].superview.superview.alphaValue = ramp(g, 0.3, 0.95);
+    [self.window standardWindowButton:NSWindowCloseButton].superview.superview.alphaValue = in ? ramp(g, 0, 0.7) : ramp(g, 0.3, 0.95);
     if (self.appears) self.window.alphaValue = ramp(g, 0, 0.45);
     [self.window setFrame:now display:YES];
     [CATransaction commit];
@@ -2470,10 +2471,6 @@ uint64_t bloodcast_flow_start(void) {
     if (!p.visible || !p.onActiveSpace || g_settings.window.miniaturized) return 0;
     g_flowing = YES;
     p.ignoresMouseEvents = YES;
-    palette_words(0, still() ? 0.12 : 0.08);
-    // On its way before the other window is made, which takes about as long.
-    [CATransaction flush];
-    g_flow_began = CACurrentMediaTime();
     return 1;
 }
 
@@ -2569,12 +2566,23 @@ void bloodcast_form_open(const uint8_t *text, size_t len) {
         }
         if (!out) [g_settings come_forward:20];
         if (out) {
-            // The words of the palette go first. What is left of it looks like this window, which takes over then.
+            // The words of the palette go first. What is left of it looks like this window, which takes over then. They wait
+            // until this one is made, has been drawn once and has the keyboard, all unseen: that takes a quarter of a second
+            // the first time, and the glass would stand empty meanwhile.
             BloodcastSettings *s = g_settings;
-            // Only then does it get the keyboard: the glass of a window without it looks different.
-            int64_t left = still() ? 0 : (int64_t)(MAX(0, 0.08 - (CACurrentMediaTime() - g_flow_began)) * NSEC_PER_SEC);
-            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, left), dispatch_get_main_queue(), ^{
-                if (g_settings == s) [s come_forward:20];
+            if (!still()) {
+                [w orderWindow:NSWindowBelow relativeTo:p.windowNumber];
+                [s flow_to:0.9];
+                [CATransaction flush];
+                [s flow_to:0];
+            }
+            [s come_forward:20];
+            [CATransaction flush];
+            // What macOS has to tell a window that comes to the front would hold up the first steps.
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, still() ? 0 : 20 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+            if (g_flowing && g_settings == s) palette_words(0, still() ? 0.12 : 0.08);
+            [CATransaction flush];
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, still() ? 0 : 75 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
                 if (!g_flowing || g_settings != s) { s.window.alphaValue = 1; if (s) [s flow:1]; return; }
                 if (still()) {
                     [NSAnimationContext runAnimationGroup:^(NSAnimationContext *c) { c.duration = 0.16; w.animator.alphaValue = 1; p.animator.alphaValue = 0; } completionHandler:^{ if (g_flowing) [p orderOut:nil]; }];
@@ -2585,6 +2593,7 @@ void bloodcast_form_open(const uint8_t *text, size_t len) {
                 [CATransaction flush];
                 [p orderOut:nil];
                 [s flow:1];
+            });
             });
         } else if (w.alphaValue < 1 && still()) {
             [NSAnimationContext runAnimationGroup:^(NSAnimationContext *c) { c.duration = 0.16; w.animator.alphaValue = 1; } completionHandler:nil];

@@ -45,6 +45,86 @@ static CAGradientLayer *g_shade;
 static BloodcastGlass *g_controls[MAX_CONTROLS] API_AVAILABLE(macos(26.0));
 #endif
 
+// Whether the palette is light.
+static BOOL g_light;
+
+#define LOOK_FADE 0.30
+// Until when the words of the palette keep the look they had.
+static CFTimeInterval g_words_wait;
+
+static void fade_layer(CALayer *l) {
+    if (!l) return;
+    CATransition *t = [CATransition animation];
+    t.type = kCATransitionFade;
+    t.duration = LOOK_FADE;
+    t.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut];
+    [l addAnimation:t forKey:@"look"];
+}
+
+// Lets every window that shows fade into its other look. It has to be told before the first of them changes. The words of the
+// palette are no part of such a fade, as Metal draws them: they go, change while nobody sees them, and come back.
+static void fade_looks(void) {
+    // It is told before and after each change.
+    static CFTimeInterval until;
+    if (CACurrentMediaTime() < until) return;
+    until = CACurrentMediaTime() + 0.05;
+    NSWindow *palette = bloodcast_palette_window();
+    for (NSWindow *w in NSApp.windows) {
+        if (!w.visible) continue;
+        if (w != palette) { fade_layer(w.contentView.superview.layer ?: w.contentView.layer); continue; }
+        for (NSView *v in w.contentView.subviews) {
+            if (![v.layer isKindOfClass:CAMetalLayer.class]) { fade_layer(v.layer); continue; }
+            CAKeyframeAnimation *k = [CAKeyframeAnimation animationWithKeyPath:@"opacity"];
+            k.values = @[@1, @0, @0, @1];
+            k.keyTimes = @[@0, @0.38, @0.55, @1];
+            k.duration = LOOK_FADE;
+            [v.layer addAnimation:k forKey:@"look"];
+            g_words_wait = CACurrentMediaTime() + LOOK_FADE * 0.38;
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(LOOK_FADE * 0.39 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ bloodcast_wake_loop(); });
+        }
+    }
+}
+
+@interface BloodcastLooks : NSObject
+@end
+@implementation BloodcastLooks
+- (void)observeValueForKeyPath:(NSString *)path ofObject:(id)o change:(NSDictionary *)change context:(void *)c { fade_looks(); bloodcast_wake_loop(); }
+@end
+
+static void sync_scrim(float alpha, float clear_h);
+static float g_scrim_alpha = -1, g_scrim_clear;
+
+// Every window goes by the app: the palette's glass, Settings, menus, alerts and what is told at the bottom of the screen.
+uint64_t bloodcast_appear(uint64_t how) {
+    static uint64_t last = 0;
+    static BloodcastLooks *looks;
+    if (!looks) {
+        looks = [BloodcastLooks new];
+        [NSApp addObserver:looks forKeyPath:@"effectiveAppearance" options:NSKeyValueObservingOptionPrior context:NULL];
+    }
+    if (how != last) {
+        last = how;
+        NSApp.appearance = how ? [NSAppearance appearanceNamed:how == 1 ? NSAppearanceNameAqua : NSAppearanceNameDarkAqua] : nil;
+    }
+    g_light = ![[NSApp.effectiveAppearance bestMatchFromAppearancesWithNames:@[NSAppearanceNameAqua, NSAppearanceNameDarkAqua]] isEqualToString:NSAppearanceNameDarkAqua];
+    static BOOL glass, words;
+    if (glass != g_light) {
+        glass = g_light;
+        // The glass does not wait for the words.
+        [CATransaction begin];
+        [CATransaction setDisableActions:YES];
+        if (g_scrim_alpha >= 0) sync_scrim(g_scrim_alpha, g_scrim_clear);
+#if __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000
+        if (@available(macOS 26.0, *)) {
+            for (int i = 0; i < MAX_CONTROLS; i++) g_controls[i].appearance = [NSAppearance appearanceNamed:g_light ? NSAppearanceNameAqua : NSAppearanceNameDarkAqua];
+        }
+#endif
+        [CATransaction commit];
+    }
+    if (CACurrentMediaTime() >= g_words_wait) words = g_light;
+    return words;
+}
+
 static NSView *metal_view_in(NSView *root) {
     for (NSView *v in root.subviews) {
         if ([v.className isEqualToString:@"UiMetalView"]) return v;
@@ -178,6 +258,7 @@ CGFloat bloodcast_same_fade(CALayer *mask) {
 #define SHADE_LEFT 0.7f
 static void sync_scrim(float alpha, float clear_h) {
     static float drawn_alpha = -1, drawn_clear = -1;
+    static BOOL drawn_light;
     CGFloat h = g_scrim.bounds.size.height;
     if (!(h > 0.0)) return;
     if (!g_shade) {
@@ -187,14 +268,15 @@ static void sync_scrim(float alpha, float clear_h) {
         g_shade.endPoint = CGPointMake(0.5, 0.0);
     }
     if (g_shade.superlayer != g_scrim.layer) [g_scrim.layer addSublayer:g_shade];
-    if (CGRectEqualToRect(g_shade.frame, g_scrim.layer.bounds) && drawn_alpha == alpha && drawn_clear == clear_h) return;
-    drawn_alpha = alpha;
-    drawn_clear = clear_h;
+    if (CGRectEqualToRect(g_shade.frame, g_scrim.layer.bounds) && drawn_alpha == alpha && drawn_clear == clear_h && drawn_light == g_light) return;
+    g_scrim_alpha = drawn_alpha = alpha;
+    g_scrim_clear = drawn_clear = clear_h;
+    drawn_light = g_light;
     NSMutableArray *colors = [NSMutableArray array], *places = [NSMutableArray array];
     for (int i = 0; i <= SHADE_STEPS; i++) {
         // Starts and ends flat. A straight line would show an edge at both ends.
         float at = (float)i / SHADE_STEPS, gone = clear_h > 0 ? at * at * (3 - 2 * at) * (1 - SHADE_LEFT) : 0;
-        [colors addObject:(id)[NSColor colorWithSRGBRed:0.016 green:0.012 blue:0.014 alpha:alpha * (1 - gone)].CGColor];
+        [colors addObject:(id)[NSColor colorWithSRGBRed:g_light ? 0.972 : 0.016 green:g_light ? 0.968 : 0.012 blue:g_light ? 0.972 : 0.014 alpha:alpha * (1 - gone)].CGColor];
         [places addObject:@(1.0 - clear_h * (1 - at) / h)];
     }
     g_shade.colors = colors;
@@ -294,7 +376,7 @@ uint64_t bloodcast_glass_sync(float scrim_alpha, float fade_h, float clear_h, co
             if (!g) {
                 g = [[BloodcastGlass alloc] initWithFrame:frame];
                 g.style = NSGlassEffectViewStyleRegular;
-                g.appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
+                g.appearance = [NSAppearance appearanceNamed:g_light ? NSAppearanceNameAqua : NSAppearanceNameDarkAqua];
                 [root addSubview:g positioned:NSWindowAbove relativeTo:under];
                 g_controls[i] = g;
             }
@@ -1082,10 +1164,10 @@ static void tell_for(const uint8_t *text, size_t len, int64_t seconds) {
         panel.backgroundColor = NSColor.clearColor;
         panel.level = NSStatusWindowLevel;
         panel.collectionBehavior = NSWindowCollectionBehaviorCanJoinAllSpaces | NSWindowCollectionBehaviorFullScreenAuxiliary | NSWindowCollectionBehaviorIgnoresCycle;
-        panel.appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
+        panel.appearance = [NSAppearance appearanceNamed:g_light ? NSAppearanceNameAqua : NSAppearanceNameDarkAqua];
         NSView *back = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, f.size.width, f.size.height)];
         back.wantsLayer = YES;
-        back.layer.backgroundColor = [NSColor colorWithWhite:0.11 alpha:0.94].CGColor;
+        back.layer.backgroundColor = [NSColor colorWithWhite:g_light ? 0.98 : 0.11 alpha:0.94].CGColor;
         back.layer.cornerRadius = f.size.height / 2;
         words.frame = NSMakeRect(16, 10, w, h);
         [back addSubview:words];

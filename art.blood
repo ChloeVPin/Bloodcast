@@ -34,6 +34,8 @@ pub const INK_GLYPH: u32 = 0xDCD9DAu32
 /// Words that warn, on the glass of a menu or a message, and on a menu's lit row, which is much brighter.
 pub const INK_DANGER: u32 = 0xFF8A82u32
 pub const INK_DANGER_LIT: u32 = 0xFFE4E1u32
+/// The same on the light panel, where one red is dark enough for both.
+pub const INK_DANGER_LIGHT: u32 = 0xC4122Bu32
 /// Bloodcast's crimson. It fills one thing at a time: what the Return key, or the shortcut, stands on.
 pub const INK_BRAND: u32 = 0xC8152Fu32
 /// The same for a line as thin as the caret, which needs more light to be seen.
@@ -79,6 +81,13 @@ pub fn glyph(name: str, pt: f32, ink: u32) -> ArtSpec {
     ArtSpec { kind: .Glyph, name: name.clone(), size: GLYPH_BOX, pt, ink }
 }
 
+/// A drawing in the ink that it has on the light panel. Everything else is the same on both.
+pub fn in_light(a: ArtSpec, light: bool) -> ArtSpec {
+    if !light || !(a.kind is .Glyph) { return a.clone() }
+    let ink = if a.ink == INK_GLYPH { 0x2F2C2Eu32 } else if a.ink == INK_SOFT { 0x605E63u32 } else if a.ink == INK_FAINT { 0x86848Au32 } else { a.ink }
+    ArtSpec { ink, ..a.clone() }
+}
+
 /// The icon at the start of a result's row: the real one of an app or a System Settings pane, and a plain
 /// symbol for everything else.
 pub fn row_art(item: ResultItem) -> ArtSpec {
@@ -120,10 +129,10 @@ pub fn look_art(s: State, item: ResultItem) -> ArtSpec {
 pub fn large_art(item: ResultItem) -> ArtSpec { ArtSpec { kind: .File, name: item.payload.clone(), size: 96.0 } }
 
 /// Every icon the palette's next frame draws, rows just out of sight included.
-pub fn wanted_art(s: State) -> Vec<ArtSpec> { art_of(s, drawn_rows(s)) }
+pub fn wanted_art(s: State) -> Vec<ArtSpec> { [in_light(a, is_light(s)) for a in art_of(s, drawn_rows(s))] }
 
 /// Those that can be seen.
-pub fn seen_art(s: State) -> Vec<ArtSpec> { art_of(s, rows_within(s, 0.0)) }
+pub fn seen_art(s: State) -> Vec<ArtSpec> { [in_light(a, is_light(s)) for a in art_of(s, rows_within(s, 0.0))] }
 
 priv fn art_of(s: State, span: (u64, u64)) -> Vec<ArtSpec> {
     let out: Vec<ArtSpec> = [lead_art(s), more_art()]

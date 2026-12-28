@@ -91,13 +91,18 @@ pub fn empty_subtitle(s: State) -> str {
     }
 }
 
-fn white(alpha: f32) -> ui.Color {
-    ui.Color.srgb(255u8, 255u8, 255u8, alpha)
+/// Whether the search window is light. On Linux its glass is always dark so far.
+pub fn is_light(s: State) -> bool { !(s.os is .Linux) && pane_light(s) }
+
+/// White at `dark` on the dark panel, and black at `light` on the light one. The two are not the same number: white blends in
+/// linear light over a transparent layer, where a little goes a long way, and black does not.
+fn ink_of(light: bool, dark: f32, on_light: f32) -> ui.Color {
+    if light { ui.Color.srgb(0u8, 0u8, 0u8, on_light) } else { ui.Color.srgb(255u8, 255u8, 255u8, dark) }
 }
 
-/// A faint light wash on the panel. White would need an alpha so small that it rounds to nothing.
-fn wash(alpha: f32) -> ui.Color {
-    ui.Color.srgb(128u8, 128u8, 132u8, alpha)
+/// A faint wash on the panel. White would need an alpha so small that it rounds to nothing.
+fn wash(light: bool, dark: f32, on_light: f32) -> ui.Color {
+    if light { ui.Color.srgb(0u8, 0u8, 0u8, on_light) } else { ui.Color.srgb(128u8, 128u8, 132u8, dark) }
 }
 
 /// The round button that opens the menu of a result. Its glass is native where there is some.
@@ -129,7 +134,7 @@ fn face_shown(s: State, skin: bool, grown: f32) -> f32 {
 
 /// An icon, or a gap of its size until it is ready.
 fn icon(mut v: ui.View<Msg>, s: State, key: str, spec: ArtSpec, st: ui.StyleId) {
-    v.image_styled(key, ui.Size { w: spec.size, h: if spec.tall > 0.0 { spec.tall } else { spec.size } }, s.art.find(spec), st)
+    v.image_styled(key, ui.Size { w: spec.size, h: if spec.tall > 0.0 { spec.tall } else { spec.size } }, s.art.find(in_light(spec, is_light(s))), st)
 }
 
 /// `text` cut to one line of at most `room` points, with an ellipsis when it was cut.
@@ -479,13 +484,15 @@ fn skin_shown(s: State, grown: f32) -> f32 { if s.root.button { 1.0 } else { std
 /// a sheet beside texts. It is all greys, so that nothing pulls the eye from the results.
 fn draw(s: State, mut v: ui.View<Msg>) {
     // Alphas blend in linear light over a transparent layer, so faint washes need tiny values.
-    let ink = white(1.0)
-    let ink_title = white(0.72)
-    let ink_soft = white(if s.more_contrast { 0.72 } else { 0.36 })
-    let ink_quiet = white(if s.more_contrast { 0.42 } else { 0.16 })
-    let ink_hint = white(if s.more_contrast { 0.36 } else { 0.09 })
-    let red = ui.Color.from_rgb(INK_DANGER, 1.0)
-    let sel_fill = wash(0.034)
+    let light = is_light(s)
+    let more = s.more_contrast
+    let ink = ink_of(light, 1.0, if more { 1.0 } else { 0.92 })
+    let ink_title = ink_of(light, 0.72, if more { 0.92 } else { 0.80 })
+    let ink_soft = if more { ink_of(light, 0.72, 0.80) } else { ink_of(light, 0.36, 0.60) }
+    let ink_quiet = if more { ink_of(light, 0.42, 0.68) } else { ink_of(light, 0.16, 0.50) }
+    let ink_hint = if more { ink_of(light, 0.36, 0.60) } else { ink_of(light, 0.09, 0.36) }
+    let red = ui.Color.from_rgb(if light { INK_DANGER_LIGHT } else { INK_DANGER }, 1.0)
+    let sel_fill = wash(light, 0.034, 0.065)
     let clear = ui.Color.clear()
     let menu = s.menu.open
     // How far what was opened last has come in, from 0 to 1. It counts up, as a spring can only start at rest.
@@ -499,7 +506,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     // With native controls the scrim is a native layer too, below their glass.
     // On Linux it is part of the glass, which `native/linux` draws under everything.
     let linux = s.os is .Linux
-    let scrim = if s.native_glass || linux { clear } else { ui.Color.srgb(14u8, 11u8, 11u8, scrim_alpha(s)) }
+    let scrim = if s.native_glass || linux { clear } else if light { ui.Color.srgb(248u8, 247u8, 248u8, scrim_alpha(s)) } else { ui.Color.srgb(14u8, 11u8, 11u8, scrim_alpha(s)) }
     let root_st = v.style(ui.Style { bg: .Some(scrim) })
     let field_font = ui.Font.sized(20.0, ui.FACE_REGULAR)
     let field_st = v.style(ui.Style {
@@ -537,16 +544,16 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     let answer_st = v.style(ui.Style { font: answer_font, color: .Some(ink) })
     let empty_title_st = v.style(ui.Style { font: ui.Font.aligned(17.0, ui.FACE_SEMIBOLD, ui.TextAlign.Center), color: .Some(ink) })
     let empty_sub_st = v.style(ui.Style { font: ui.Font.aligned(13.0, ui.FACE_REGULAR, ui.TextAlign.Center), color: .Some(ink_quiet) })
-    let sheet_st = v.style(ui.Style { bg: .Some(wash(0.018)), radius: FLOAT_RADIUS, corners: .Squircle })
+    let sheet_st = v.style(ui.Style { bg: .Some(wash(light, 0.018, 0.035)), radius: FLOAT_RADIUS, corners: .Squircle })
     let body_st = v.style(ui.Style { font: ui.Font.sized(13.0, ui.FACE_REGULAR), color: .Some(ink_title) })
     let body_rtl_st = v.style(ui.Style { font: ui.Font.aligned(13.0, ui.FACE_REGULAR, ui.TextAlign.Right), color: .Some(ink_title) })
     let fact_st = v.style(ui.Style { font: quiet_font, color: .Some(ink_soft) })
-    let dot_st = v.style(ui.Style { bg: .Some(white(0.45)), radius: 1.5 })
+    let dot_st = v.style(ui.Style { bg: .Some(ink_of(light, 0.45, 0.55)), radius: 1.5 })
     let plain = ui.StyleId.none()
     // Round like the button in it and the panel around it.
     let glide_st = v.style(ui.Style { bg: .Some(sel_fill), radius: FLOAT_RADIUS })
-    let menu_glide_st = v.style(ui.Style { bg: .Some(white(0.014)), radius: 10.0, corners: .Squircle, overlay: true, blocks_input: false })
-    let cap_st = v.style(ui.Style { bg: .Some(white(0.007)), radius: CAP_D / 2.0 })
+    let menu_glide_st = v.style(ui.Style { bg: .Some(ink_of(light, 0.014, 0.085)), radius: 10.0, corners: .Squircle, overlay: true, blocks_input: false })
+    let cap_st = v.style(ui.Style { bg: .Some(ink_of(light, 0.007, 0.06)), radius: CAP_D / 2.0 })
     let cap_ink = v.style(ui.Style { font: cap_font(), color: .Some(ink_soft) })
     let sum_font = ui.Font.sized(12.0, ui.FACE_REGULAR)
     let sum_st = v.style(ui.Style { font: sum_font, color: .Some(ink_soft) })
@@ -560,20 +567,20 @@ fn draw(s: State, mut v: ui.View<Msg>) {
         blocks_input: false
         frost: 0.92
         // Nearly solid, or the row behind it shows between its words.
-        bg: .Some(ui.Color.srgb(24u8, 24u8, 28u8, 0.94))
+        bg: .Some(if light { ui.Color.srgb(253u8, 253u8, 254u8, 0.96) } else { ui.Color.srgb(24u8, 24u8, 28u8, 0.94) })
         glass: .Pill
         glass_rim: .Some(ui.GlassRim { width: 0.75, glow_spread: 10.0, glow: 0.06, sheen: 0.7, corner: 0.3, wash: 0.03 })
-        border: .Some(white(0.08))
+        border: .Some(ink_of(light, 0.08, 0.14))
         border_w: 0.5
         shadow_blur: 14.0
         shadow_dy: 4.0
-        shadow_alpha: 0.34
+        shadow_alpha: if light { 0.16 } else { 0.34 }
     } }
     // Icons on native glass go on the overlay layer with the labels.
     let over_st = v.style(ui.Style { overlay: true, blocks_input: false })
     let hint_st = v.style(ui.Style { font: quiet_font, color: .Some(ink_soft) })
     let more_in = face_shown(s, menu || grown > 0.01, grown)
-    let more_face_st = v.style(if linux { ui.Style { opacity: more_in, ..glass_style(GLASS_REGULAR, MORE_D / 2.0, if more_lit { 0.08 } else { 0.0 }) } } else { ui.Style { bg: .Some(if s.native_glass { if more_lit { white(0.020 * more_in) } else { clear } } else if more_lit { wash(0.110 * more_in) } else { wash(0.045 * more_in) }), radius: MORE_D / 2.0, overlay: s.native_glass, blocks_input: false } })
+    let more_face_st = v.style(if linux { ui.Style { opacity: more_in, ..glass_style(GLASS_REGULAR, MORE_D / 2.0, if more_lit { 0.08 } else { 0.0 }) } } else { ui.Style { bg: .Some(if s.native_glass { if more_lit { ink_of(light, 0.020 * more_in, 0.07 * more_in) } else { clear } } else if more_lit { wash(light, 0.110 * more_in, 0.13 * more_in) } else { wash(light, 0.045 * more_in, 0.07 * more_in) }), radius: MORE_D / 2.0, overlay: s.native_glass, blocks_input: false } })
     // The dots are there again just before it is a button again.
     let dots_st = v.style(ui.Style { overlay: s.native_glass || linux, blocks_input: false, opacity: step_back(grown) * more_shown(s) })
     let name_st = v.style(ui.Style { font: quiet_font, color: .Some(ink) })
@@ -581,15 +588,15 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     let unseen = ui.Style { bg: .Some(clear), hover_bg: .Some(clear), pressed_bg: .Some(clear), color: .Some(clear), pad: ui.Insets.zero() }
     let unseen_st = v.style(unseen)
     // The button has the pointer, not what it lies on, so the light under the pointer is its own.
-    let press_st = v.style(ui.Style { hover_bg: .Some(wash(0.024)), pressed_bg: .Some(wash(0.060)), radius: 12.0, ..unseen })
-    let filter_st = v.style(ui.Style { bg: .Some(wash(0.024)), hover_bg: .Some(wash(0.060)), radius: 12.0, pad: ui.Insets.xy(11.0, 0.0) })
+    let press_st = v.style(ui.Style { hover_bg: .Some(wash(light, 0.024, 0.05)), pressed_bg: .Some(wash(light, 0.060, 0.10)), radius: 12.0, ..unseen })
+    let filter_st = v.style(ui.Style { bg: .Some(wash(light, 0.024, 0.05)), hover_bg: .Some(wash(light, 0.060, 0.10)), radius: 12.0, pad: ui.Insets.xy(11.0, 0.0) })
     let tile_st = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(clear), radius: 12.0, corners: .Squircle, opacity: faded })
     let tile_sel_st = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(clear), radius: 12.0, corners: .Squircle })
-    let tile_glide_st = v.style(ui.Style { bg: .Some(wash(0.050)), radius: 12.0, corners: .Squircle })
+    let tile_glide_st = v.style(ui.Style { bg: .Some(wash(light, 0.050, 0.08)), radius: 12.0, corners: .Squircle })
     let pill_st = v.style(ui.Style { radius: FLOAT_RADIUS, pad: ui.Insets.xy(12.0, 0.0), ..glass_base })
     // A key at its end lies as far from the round end as from the sides.
     let keys_st = v.style(ui.Style { radius: FLOAT_RADIUS, pad: ui.Insets { left: (PILL_H - CAP_D) / 2.0, right: 12.0 }, ..glass_base })
-    let button_pill_st = v.style(ui.Style { radius: FLOAT_RADIUS, pad: ui.Insets.xy(12.0, 0.0), hover_bg: .Some(white(0.020)), ..glass_base })
+    let button_pill_st = v.style(ui.Style { radius: FLOAT_RADIUS, pad: ui.Insets.xy(12.0, 0.0), hover_bg: .Some(ink_of(light, 0.020, 0.07)), ..glass_base })
     let say_st = v.style(ui.Style { font: word_font, color: .Some(if s.status_bad { red } else { ink_title }) })
 
     // The words wait until the glass reaches under all of them, or for a few frames they stand beside it.
@@ -599,8 +606,8 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     let menu_row_st = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(clear), radius: 10.0, corners: .Squircle, pad: ui.Insets { left: 10.0, right: 6.0 } })
     let menu_text_st = v.style(ui.Style { font: title_font, color: .Some(ink) })
     let menu_red_st = v.style(ui.Style { font: title_font, color: .Some(red) })
-    let menu_red_lit_st = v.style(ui.Style { font: title_font, color: .Some(ui.Color.from_rgb(INK_DANGER_LIT, 1.0)) })
-    let menu_line_st = v.style(ui.Style { bg: .Some(white(0.020)) })
+    let menu_red_lit_st = v.style(ui.Style { font: title_font, color: .Some(ui.Color.from_rgb(if light { INK_DANGER_LIGHT } else { INK_DANGER_LIT }, 1.0)) })
+    let menu_line_st = v.style(ui.Style { bg: .Some(ink_of(light, 0.020, 0.10)) })
 
     v.stack("root", ui.Box { w: .Fill, h: .Fill, style: root_st }) { mut v =>
         v.key(ui.KeyIn.Escape, ui.Mods {}, .Hide)
@@ -785,7 +792,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                     v.stack("icon", ui.Box { w: .Fixed { pt: ROW_ICON }, h: .Fill }) { mut v =>
                                         v.col("face", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
                                             if color is .Some(rgb) {
-                                                v.rect("ink", ui.Box { w: .Fixed { pt: 20.0 }, h: .Fixed { pt: 20.0 }, style: v.style(ui.Style { bg: .Some(ui.Color.from_rgb(rgb, 1.0)), border: .Some(white(0.10)), border_w: 1.0, radius: 5.5 }) })
+                                                v.rect("ink", ui.Box { w: .Fixed { pt: 20.0 }, h: .Fixed { pt: 20.0 }, style: v.style(ui.Style { bg: .Some(ui.Color.from_rgb(rgb, 1.0)), border: .Some(ink_of(light, 0.10, 0.14)), border_w: 1.0, radius: 5.5 }) })
                                             } else {
                                                 icon(mut v, s, "ic", row_art(item), plain)
                                             }
@@ -839,7 +846,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                     // An open menu says it all, so the row says nothing.
                                     if caps.len() > 0u64 && !(item.kind is .MenuItem) && !menu {
                                         let fading = clear_of < 1.0
-                                        keycaps(mut v, "caps", caps, if fading { v.style(ui.Style { bg: .Some(white(0.007)), radius: CAP_D / 2.0, opacity: clear_of }) } else { cap_st }, if fading { v.style(ui.Style { font: cap_font(), color: .Some(ink_soft), opacity: clear_of }) } else { cap_ink })
+                                        keycaps(mut v, "caps", caps, if fading { v.style(ui.Style { bg: .Some(ink_of(light, 0.007, 0.06)), radius: CAP_D / 2.0, opacity: clear_of }) } else { cap_st }, if fading { v.style(ui.Style { font: cap_font(), color: .Some(ink_soft), opacity: clear_of }) } else { cap_ink })
                                     }
                                     if word.len() > 0u64 && !menu {
                                         // Room for the word of the highlight.
@@ -879,7 +886,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                     let text = if clip && s.clipboard[item.source].files { std.text.join([file_name(p) for p in head_of(s.clipboard[item.source].text, PREVIEW_CHARS).lines()], "\n") } else if clip { head_of(s.clipboard[item.source].text, PREVIEW_CHARS) } else if s.mode is .Notes { note_preview(s, item) } else { head_of(s.snippets[item.source].body, PREVIEW_CHARS) }
                                     v.scroll("text", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets.xy(18.0, 16.0) }) { mut v =>
                                         if hex_color(text) is .Some(rgb) {
-                                            v.rect("swatch", ui.Box { w: .Fill, h: .Fixed { pt: 56.0 }, style: v.style(ui.Style { bg: .Some(ui.Color.from_rgb(rgb, 1.0)), border: .Some(white(0.10)), border_w: 1.0, radius: 10.0, corners: .Squircle }) })
+                                            v.rect("swatch", ui.Box { w: .Fill, h: .Fixed { pt: 56.0 }, style: v.style(ui.Style { bg: .Some(ui.Color.from_rgb(rgb, 1.0)), border: .Some(ink_of(light, 0.10, 0.14)), border_w: 1.0, radius: 10.0, corners: .Squircle }) })
                                             v.spacer("swatch_gap", .Fill, .Fixed { pt: 14.0 })
                                         }
                                         if is_rtl(text) { v.text_box("words", text, .Fill, .Hug, body_rtl_st) } else { v.text("words", text, body_st) }

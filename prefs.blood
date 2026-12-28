@@ -11,7 +11,7 @@ pub fn default_skip(os: Os) -> str { os.pick("Passwords, Keychain Access", "KeeP
 
 /// The settings file to start with.
 pub fn default_settings(os: Os) -> str {
-    if !(os is .Linux) { return SETTINGS.clone() }
+    if !(os is .Linux) { return "$SETTINGS#\n# Whether Bloodcast is light or dark: auto goes by the system.\nappearance = auto\n" }
     let out = SETTINGS.replace("Cmd+", "Ctrl+").replace("of cmd, option, ctrl", "of super, alt, ctrl").replace("option+space", "alt+space")
     out = out.replace(default_skip(.Mac), default_skip(.Linux)).replace("or mac.", "or mac, which is this whole computer.")
     out = out.replace("on this Mac", "on this computer").replace("in the menu bar", "in the system tray")
@@ -46,9 +46,9 @@ pub struct Prefs {
     pub web: str = "google"
     /// The number of a tone in `TONES`.
     pub skin_tone: u64 = 0
-    /// On Linux, where the desktop has no such setting: how much shows through the glass, up to 100, and whether the
-    /// settings window is light or dark.
+    /// On Linux, where the desktop has no such setting: how much shows through the glass, up to 100.
     pub glass: i64 = 25
+    /// Light, dark, or as the system is. On Linux only the settings window goes by it so far.
     pub appearance: str = "auto"
     pub moved: Away = Away {}
 }
@@ -93,7 +93,7 @@ pub const ENGINES: [(str, str, str); 5] = [
     ("kagi", "Kagi", "https://kagi.com/search?q=")
 ]
 
-pub const APPEARANCES: [(str, str); 3] = [("auto", "Automatic"), ("light", "Light"), ("dark", "Dark")]
+pub const APPEARANCES: [(str, str); 3] = [("auto", "System"), ("light", "Light"), ("dark", "Dark")]
 
 /// The places files are looked for in.
 pub fn places(os: Os) -> Vec<(str, str)> {

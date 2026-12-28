@@ -306,7 +306,33 @@ test "the look on Linux is in the settings file, and only there" {
     let s = pane_on(.General)
     assert form(s).contains("slide\tglass\t25") && form(s).contains("parts\tappearance\tauto")
     s.os = .Mac
-    assert !form(s).contains("\tglass\t") && !form(s).contains("appearance")
+    assert !form(s).contains("\tglass\t")
+}
+
+test "the search window is light or dark as the user chose, or as the Mac is" {
+    let bad: Vec<str> = []
+    assert default_settings(.Mac).contains("appearance = auto") && parse_prefs(default_settings(.Mac), mut bad).appearance == "auto" && bad.len() == 0u64
+    let s = pane_on(.General)
+    s.os = .Mac
+    assert form(s).contains("parts\tappearance\tauto")
+    for light in [false, true] {
+        s.pane.light = light
+        for how in [("auto", light), ("light", true), ("dark", false)] {
+            update(mut s, .Pane(.Appear(how.0.clone())))
+            assert is_light(s) == how.1
+        }
+    }
+    s.os = .Linux
+    s.prefs.appearance = "light"
+    assert !is_light(s)
+}
+
+test "a drawing changes its ink on the light panel, and pictures and reds stay" {
+    let gray = ArtSpec { kind: .Glyph, name: "x", size: 16.0, ink: INK_GLYPH }
+    let red = ArtSpec { kind: .Glyph, name: "x", size: 16.0, ink: INK_BRAND }
+    let app = ArtSpec { kind: .File, name: "x", size: 16.0, ink: INK_GLYPH }
+    assert in_light(gray, false) == gray && !(in_light(gray, true) == gray)
+    assert in_light(red, true) == red && in_light(app, true) == app
 }
 
 test "the space bar and Return press what has the keyboard" {

@@ -8,7 +8,8 @@ A new look in glass, and a lot more to find: emoji, windows, bookmarks, timers, 
 
 [The search in black and glass, with a menu that grows out of its button](https://github.com/ChloeVPin/Bloodcast/releases/download/v0.1.4/a-new-look.mp4)
 
-- **Clearer glass.** On macOS 26 the search is dark behind the results and thins into clear glass at the bottom, and results fade out along one soft edge
+- **Clearer glass.** On macOS 26 the search is solid behind the results and thins into clear glass at the bottom, and results fade out along one soft edge
+- **Light, dark or system.** Bloodcast looks the way your system does and changes along with it, or stays the way you choose in Settings, General
 - **One quiet button.** The chosen result has one round glass button in place of the red key. Its menu grows out of it and shrinks back. Copying from that menu leaves Bloodcast open and says what was copied
 - **Settings, made anew.** Laid out as in System Settings, on the same glass, with your shortcut large on top. Menus grow out of the button you click. Record a new shortcut and its keys run together into one, then part into the new ones
 - **Edit your files in Settings.** Search opens your commands and links right there. The editor keeps what you have not saved, asks before it writes over what another app changed, and marks a line with a mistake

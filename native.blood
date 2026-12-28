@@ -67,6 +67,8 @@ extern service Native {
     fn form_choose_app() = "bloodcast_form_choose_app"
     fn form_record(on: u64) = "bloodcast_form_record"
     fn desktop_colors() -> u64 = "bloodcast_desktop_colors"
+    /// Give every window the looks of `how`, 0 for the system's, 1 for light and 2 for dark. Returns 1 when that is light now.
+    fn appear(how: u64) -> u64 = "bloodcast_appear"
     fn drag_window() = "bloodcast_drag_window"
     fn fold_window(now: u64) -> u64 = "bloodcast_fold_window"
     fn form_choose_export() = "bloodcast_form_choose_export"

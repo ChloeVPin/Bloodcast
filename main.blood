@@ -76,6 +76,8 @@ struct PaletteWindow {
     grabbed: bool = false
     /// It stays when another app gets the keyboard, to take pictures of it. For development only.
     pinned: bool = false
+    /// What its glass was made for last.
+    light: bool = false
 }
 
 /// Give Bloodcast a menu bar and a Dock icon of its own, or take them away. macOS shows the palette over
@@ -256,6 +258,17 @@ fn PaletteWindow.show(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
     p.had_focus = false
     p.left = false
     p.lost_at = 0u64
+}
+
+/// Light or dark, as the user chose or as the Mac is now.
+fn PaletteWindow.dress(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native } {
+    if s.os is .Linux { return }
+    if !s.headless { s.pane.light = Native.appear(if s.prefs.appearance == "light" { 1u64 } else if s.prefs.appearance == "dark" { 2u64 } else { 0u64 }) == 1u64 }
+    if is_light(s) == p.light { return }
+    p.light = is_light(s)
+    let _ = p.sh.set_theme(if p.light { ui.tokens.Theme.Light } else { ui.tokens.Theme.Dark })
+    p.w.invalidate()
+    s.dirty = true
 }
 
 /// Draw what changed.
@@ -477,6 +490,8 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
     apply_hotkeys(mut state, mut p.sh)
     if pressed == HOTKEY_ID { state.summon = true } else if pressed > HOTKEY_ID { p.press(mut state, [pressed]) }
     if state.sandbox { check_first_shortcut(mut check, mut p, mut state) }
+    if state.sandbox { state.prefs.appearance = if (std.sys.Env.var("BLOODCAST_LIGHT") ?? "") == "1" { "light" } else { "dark" } }
+    p.dress(mut state)
     if state.by_hand && !quiet { tell_refusal(mut state, "This desktop lets no app have shortcuts. Settings says what to do") }
     // What it was started for, before the picture that would show something else.
     if !headless { poll_wanted(mut state) }
@@ -487,6 +502,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
     let read_at = state.shows
     while p.sh.is_open() {
         Native.turn()
+        p.dress(mut state)
         if headless { Native.offscreen_turn() } else { poll_wanted(mut state) }
         if state.sandbox { selfcheck_tick(mut check, p, mut state) }
         if state.need_reload {
