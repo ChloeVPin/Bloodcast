@@ -42,9 +42,9 @@ static void tell(NSString *key, NSString *value) {
 
 static NSString *field(NSArray<NSString *> *line, NSUInteger i) { return i < line.count ? line[i] : @""; }
 
-static NSTextField *label(NSString *text, CGFloat size, NSFontWeight weight, NSColor *color) {
+static NSTextField *label(NSString *text, CGFloat size, int role, NSColor *color) {
     NSTextField *t = [NSTextField labelWithString:text];
-    t.font = [NSFont systemFontOfSize:size weight:weight];
+    t.font = bloodcast_font(size, role);
     t.textColor = color;
     t.translatesAutoresizingMaskIntoConstraints = NO;
     t.lineBreakMode = NSLineBreakByTruncatingTail;
@@ -54,7 +54,7 @@ static NSTextField *label(NSString *text, CGFloat size, NSFontWeight weight, NSC
 
 // Text that breaks into as many lines as it needs.
 static NSTextField *paragraph(NSString *text, CGFloat size, NSColor *color) {
-    NSTextField *t = label(text, size, NSFontWeightRegular, color);
+    NSTextField *t = label(text, size, size < 13 ? TYPE_NOTE : TYPE_TEXT, color);
     t.lineBreakMode = NSLineBreakByWordWrapping;
     t.maximumNumberOfLines = 0;
     t.cell.wraps = YES;
@@ -135,7 +135,7 @@ static NSString *said_caps(NSString *caps) {
     self.bezelColor = on ? NSColor.controlAccentColor : nil;
     NSColor *ink = on ? NSColor.whiteColor : empty ? NSColor.secondaryLabelColor : NSColor.controlTextColor;
     self.attributedTitle = [[NSAttributedString alloc] initWithString:on ? W(@"Type a Shortcut") : empty ? W(@"Record") : said_caps(caps)
-        attributes:@{NSForegroundColorAttributeName: ink, NSFontAttributeName: [NSFont systemFontOfSize:NSFont.systemFontSize]}];
+        attributes:@{NSForegroundColorAttributeName: ink, NSFontAttributeName: bloodcast_font(NSFont.systemFontSize, empty || on ? TYPE_TEXT : TYPE_KEY)}];
     self.accessibilityLabel = [W(@"Shortcut for {1}") stringByReplacingOccurrencesOfString:@"{1}" withString:name ?: @""];
     self.accessibilityValue = on ? W(@"Recording, type a shortcut") : empty ? W(@"None") : said_caps(caps);
     if (on && !was) [self.window makeFirstResponder:self];
@@ -417,7 +417,7 @@ static const CGFloat kKey = 60, kKeyGap = 12, kStage = 640;
     CGFloat all = -kKeyGap;
     for (NSString *cap in want.length ? [want componentsSeparatedByString:@" "] : @[on ? W(@"Press the new keys") : W(@"Record")]) {
         BOOL one = cap.length < 2;
-        NSTextField *t = label(cap_word(cap), one ? 26 : 17, NSFontWeightMedium, NSColor.labelColor);
+        NSTextField *t = label(cap_word(cap), one ? 26 : 17, TYPE_KEY, NSColor.labelColor);
         t.translatesAutoresizingMaskIntoConstraints = YES;
         [t sizeToFit];
         CGFloat w = one ? kKey : ceil(t.frame.size.width) + 72;
@@ -487,6 +487,7 @@ static NSView *glass_of(CGFloat radius) {
     BloodcastWell *w = [self new];
     w.translatesAutoresizingMaskIntoConstraints = NO;
     w.field = f;
+    f.font = bloodcast_font(13, TYPE_TEXT);
     f.bezeled = f.bordered = NO;
     f.drawsBackground = NO;
     f.backgroundColor = NSColor.clearColor;
@@ -595,7 +596,7 @@ static BloodcastMenu *g_menu;
     NSWindow *w = b.window;
     NSRect at = [w convertRectToScreen:[b convertRect:b.bounds toView:nil]];
     CGFloat wide = at.size.width + 8;
-    for (NSMenuItem *i in b.itemArray) wide = MAX(wide, ceil([i.title sizeWithAttributes:@{NSFontAttributeName: [NSFont systemFontOfSize:13]}].width) + 2 * kPad + 48);
+    for (NSMenuItem *i in b.itemArray) wide = MAX(wide, ceil([i.title sizeWithAttributes:@{NSFontAttributeName: bloodcast_font(13, TYPE_TEXT)}].width) + 2 * kPad + 48);
     CGFloat high = b.numberOfItems * kLine + 2 * kPad;
     // The top right corner stays, and all else opens away from it: up when there is no room below, and to the right when
     // there is none on the left.
@@ -650,7 +651,7 @@ static BloodcastMenu *g_menu;
         l.accessibilityParent = self.sheet;
         __weak BloodcastMenu *me = self;
         l.take = ^{ [me take:i]; };
-        NSTextField *t = label([b itemTitleAtIndex:i], 13, NSFontWeightRegular, NSColor.labelColor);
+        NSTextField *t = label([b itemTitleAtIndex:i], 13, TYPE_TEXT, NSColor.labelColor);
         t.translatesAutoresizingMaskIntoConstraints = YES;
         [t sizeToFit];
         t.accessibilityElement = NO;
@@ -869,8 +870,8 @@ static BloodcastMenu *g_menu;
     i.imageScaling = NSImageScaleProportionallyDown;
     i.contentTintColor = NSColor.secondaryLabelColor;
     self.imageView = i;
-    self.name = label(@"", 13, NSFontWeightRegular, NSColor.labelColor);
-    self.kind = label(@"", 11, NSFontWeightRegular, NSColor.secondaryLabelColor);
+    self.name = label(@"", 13, TYPE_TEXT, NSColor.labelColor);
+    self.kind = label(@"", 11, TYPE_NOTE, NSColor.secondaryLabelColor);
     // A name that is cut off is there in full under the pointer.
     self.name.allowsExpansionToolTips = self.kind.allowsExpansionToolTips = YES;
     self.textField = self.name;
@@ -1069,6 +1070,7 @@ static BOOL put_file(NSString *path, NSData *data, NSNumber *rights) {
 
 - (NSButton *)button:(NSString *)title does:(SEL)what {
     NSButton *b = [NSButton buttonWithTitle:title target:self action:what];
+    b.font = bloodcast_font(13, TYPE_TEXT);
     b.focusRingType = NSFocusRingTypeNone;
     b.translatesAutoresizingMaskIntoConstraints = NO;
     [b setContentHuggingPriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
@@ -1099,7 +1101,7 @@ static BOOL put_file(NSString *path, NSData *data, NSNumber *rights) {
     self.sheet.wantsLayer = YES;
     [self.clip addSubview:self.sheet];
 
-    NSTextField *name = label(title, 14, NSFontWeightSemibold, NSColor.labelColor), *file = label(path.lastPathComponent, 11, NSFontWeightRegular, NSColor.secondaryLabelColor);
+    NSTextField *name = label(title, 14, TYPE_LABEL, NSColor.labelColor), *file = label(path.lastPathComponent, 11, TYPE_NOTE, NSColor.secondaryLabelColor);
     name.accessibilityRole = @"AXHeading";
     self.save = [self button:W(@"Save") does:@selector(write:)];
     self.save.keyEquivalent = @"s";
@@ -1113,7 +1115,7 @@ static BOOL put_file(NSString *path, NSData *data, NSNumber *rights) {
     shut.translatesAutoresizingMaskIntoConstraints = NO;
     self.yes = [self button:@"" does:@selector(agree:)];
     self.no = [self button:@"" does:@selector(refuse:)];
-    self.foot = label(@"", 11, NSFontWeightRegular, NSColor.secondaryLabelColor);
+    self.foot = label(@"", 11, TYPE_NOTE, NSColor.secondaryLabelColor);
 
     // The words lie on a card, so that they can be read over anything.
     BloodcastCard *card = [BloodcastCard with:FaceCard];
@@ -1662,7 +1664,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     fade.wantsLayer = YES;
     fade.translatesAutoresizingMaskIntoConstraints = NO;
     [fade addSubview:self.scroll];
-    self.name = label(@"", 15, NSFontWeightSemibold, NSColor.labelColor);
+    self.name = label(@"", 15, TYPE_LABEL, NSColor.labelColor);
     self.name.accessibilityRole = @"AXHeading";
 
     // The Shortcuts page: a table, with what narrows it above.
@@ -1674,6 +1676,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     self.find_target.delegate = self;
     BloodcastWell *find = [BloodcastWell search:self.find_target];
     self.shown = [[BloodcastPopup alloc] initWithFrame:NSZeroRect pullsDown:NO];
+    self.shown.font = bloodcast_font(13, TYPE_TEXT);
     self.shown.target = self;
     self.shown.focusRingType = NSFocusRingTypeNone;
     self.shown.action = @selector(narrow:);
@@ -1706,7 +1709,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     self.grid.drawsBackground = NO;
     self.grid.translatesAutoresizingMaskIntoConstraints = NO;
 
-    self.none = label(@"", 13, NSFontWeightRegular, NSColor.secondaryLabelColor);
+    self.none = label(@"", 13, TYPE_TEXT, NSColor.secondaryLabelColor);
     self.none.hidden = YES;
 
     // What came of the last change floats over the page, so that nothing under the pointer moves.
@@ -1722,7 +1725,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     back.hidden = YES;
     // A warning says what to do about it, which can take two lines.
     self.note = paragraph(@"", 12, NSColor.labelColor);
-    self.note.font = [NSFont systemFontOfSize:12 weight:NSFontWeightMedium];
+    self.note.font = bloodcast_font(12, TYPE_TITLE);
     [back addSubview:self.note];
 
     for (NSView *x in @[fade, self.name, self.head, self.grid, self.none, back]) [v addSubview:x];
@@ -1857,7 +1860,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
 - (NSView *)side_cell:(NSArray<NSString *> *)p {
     NSTableCellView *c = [NSTableCellView new];
     BOOL page = [field(p, 0) isEqualToString:@"S"];
-    NSTextField *t = label(field(p, 1), page ? 13 : 11, page ? NSFontWeightRegular : NSFontWeightSemibold, page ? NSColor.labelColor : NSColor.secondaryLabelColor);
+    NSTextField *t = label(field(p, 1), page ? 13 : 11, page ? TYPE_TEXT : TYPE_LABEL, page ? NSColor.labelColor : NSColor.secondaryLabelColor);
     [c addSubview:t];
     c.textField = t;
     if (!page) {
@@ -2029,6 +2032,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
         made = b;
     }
     made.identifier = key;
+    if (![kind isEqualToString:@"switch"]) made.font = bloodcast_font(13, TYPE_TEXT);
     made.focusRingType = NSFocusRingTypeNone;
     made.translatesAutoresizingMaskIntoConstraints = NO;
     [made setContentHuggingPriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
@@ -2121,7 +2125,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
 // What a page is most about, large and in the middle: its control above its words.
 - (NSView *)lead:(NSArray<NSString *> *)r controls:(NSArray<NSArray<NSString *> *> *)controls {
     NSView *box = [NSView new];
-    NSTextField *title = label(field(r, 2), 15, NSFontWeightSemibold, NSColor.labelColor), *sub = paragraph(field(r, 3), 12, NSColor.secondaryLabelColor);
+    NSTextField *title = label(field(r, 2), 15, TYPE_LABEL, NSColor.labelColor), *sub = paragraph(field(r, 3), 12, NSColor.secondaryLabelColor);
     sub.alignment = NSTextAlignmentCenter;
     self.subs[field(r, 1)] = sub;
     NSMutableArray<NSView *> *all = [NSMutableArray array];
@@ -2152,7 +2156,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     [icon.widthAnchor constraintEqualToConstant:80].active = YES;
     [icon.heightAnchor constraintEqualToConstant:80].active = YES;
     [icon show];
-    NSStackView *s = [NSStackView stackViewWithViews:@[icon, label(field(h, 1), 22, NSFontWeightBold, NSColor.labelColor), label(field(h, 2), 13, NSFontWeightRegular, NSColor.secondaryLabelColor), label(field(h, 3), 11, NSFontWeightRegular, NSColor.tertiaryLabelColor)]];
+    NSStackView *s = [NSStackView stackViewWithViews:@[icon, label(field(h, 1), 22, TYPE_LARGE, NSColor.labelColor), label(field(h, 2), 13, TYPE_TEXT, NSColor.secondaryLabelColor), label(field(h, 3), 11, TYPE_NOTE, NSColor.tertiaryLabelColor)]];
     s.orientation = NSUserInterfaceLayoutOrientationVertical;
     s.alignment = NSLayoutAttributeCenterX;
     s.spacing = 3;
@@ -2204,7 +2208,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
             [ground addSubview:card];
             [NSLayoutConstraint activateConstraints:@[[card.topAnchor constraintEqualToAnchor:ground.topAnchor], [card.bottomAnchor constraintEqualToAnchor:ground.bottomAnchor], [card.leadingAnchor constraintEqualToAnchor:ground.leadingAnchor], [card.trailingAnchor constraintEqualToAnchor:ground.trailingAnchor]]];
             if (field(l, 1).length) {
-                NSTextField *t = label(field(l, 1), 13, NSFontWeightSemibold, NSColor.labelColor);
+                NSTextField *t = label(field(l, 1), 13, TYPE_LABEL, NSColor.labelColor);
                 NSView *box = [NSView new];
                 [box addSubview:t];
                 [NSLayoutConstraint activateConstraints:@[[t.leadingAnchor constraintEqualToAnchor:box.leadingAnchor constant:kInset], [t.topAnchor constraintEqualToAnchor:box.topAnchor], [t.bottomAnchor constraintEqualToAnchor:box.bottomAnchor]]];

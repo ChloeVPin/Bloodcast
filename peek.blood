@@ -52,8 +52,8 @@ fn words_style(mut v: ui.View<Msg>, words: str, size: f32, ink: ui.Color) -> ui.
 
 /// The selected file, over the whole room of the list.
 fn draw_peek(s: State, item: ResultItem, mut v: ui.View<Msg>, ink: ui.Color, ink_title: ui.Color, ink_quiet: ui.Color) {
-    let name_font = ui.Font.sized(13.0, ui.FACE_SEMIBOLD)
-    let small_font = ui.Font.sized(12.0, ui.FACE_REGULAR)
+    let name_font = ui.Font.sized(13.0, TYPE_LABEL)
+    let small_font = ui.Font.sized(12.0, TYPE_NOTE)
     let name_st = v.style(ui.Style { font: name_font, color: .Some(ink) })
     let small_st = v.style(ui.Style { font: small_font, color: .Some(ink_quiet) })
     let sheet = v.style(ui.Style { bg: .Some(wash(ground(s), 0.018, 0.035)), radius: PANEL_RADIUS - EDGE, corners: .Squircle })

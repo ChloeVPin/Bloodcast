@@ -186,8 +186,8 @@ fn editor_sheet(mut v: ui.View<Msg>, s: State, t: Tones) {
 priv fn sheet(mut v: ui.View<Msg>, s: State, t: Tones, left: f32, top: f32) {
     let e = s.pane.editor
     let say = e.foot(s.problems)
-    let head = v.style(ui.Style { font: ui.Font.sized(14.0, ui.FACE_SEMIBOLD), color: .Some(t.ink), overlay: true, blocks_input: false })
-    let small = ui.Font.sized(11.0, ui.FACE_REGULAR)
+    let head = v.style(ui.Style { font: ui.Font.sized(14.0, TYPE_LABEL), color: .Some(t.ink), overlay: true, blocks_input: false })
+    let small = ui.Font.sized(11.0, TYPE_NOTE)
     placed(mut v, "title", 22.0, 14.0, 300.0, 17.0) { mut v =>
         v.row("line", ui.Box { w: .Fill, h: .Fill, align: .Center }) { mut v =>
             v.text("text", s.tongue.say(e.title), head)
@@ -223,7 +223,7 @@ priv fn sheet(mut v: ui.View<Msg>, s: State, t: Tones, left: f32, top: f32) {
 /// A push button on the glass of the editor.
 priv fn sheet_button(mut v: ui.View<Msg>, s: State, t: Tones, key: str, english: str, ready: bool, move msg: EditorMsg) {
     let label = s.tongue.say(english)
-    let font = ui.Font.aligned(13.0, ui.FACE_REGULAR, ui.TextAlign.Center)
+    let font = ui.Font.aligned(13.0, TYPE_TEXT, ui.TextAlign.Center)
     let wide = std.f32.ceil(v.measure_text(label, font)) + 24.0
     let back = if ready { t.button } else { t.button.with_alpha(t.button.a * 0.5) }
     v.stack(key, ui.Box { w: .Fixed { pt: wide }, h: .Fixed { pt: BUTTON_H } }) { mut v =>

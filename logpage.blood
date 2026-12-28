@@ -81,15 +81,15 @@ pub fn read_log(mut s: State, version: str) {
 priv fn font_of(kind: LogKind, ink: Ink) -> ui.Font {
     if ink is .Code { return ui.Font.sized(11.5, ui.FACE_MONO) }
     let (size, face): (f32, u8) = match kind {
-        .Version => (46.0, ui.FACE_BOLD)
-        .Day | .End => (12.0, ui.FACE_REGULAR)
-        .Intro => (15.0, ui.FACE_REGULAR)
-        .Part => (18.0, ui.FACE_SEMIBOLD)
-        .Title => (13.0, ui.FACE_SEMIBOLD)
+        .Version => (46.0, TYPE_LARGE)
+        .Day | .End => (12.0, TYPE_NOTE)
+        .Intro => (15.0, TYPE_TEXT)
+        .Part => (18.0, TYPE_LARGE)
+        .Title => (13.0, TYPE_LABEL)
         .Code => (11.5, ui.FACE_MONO)
-        .Text | .Item | .Film => (13.0, ui.FACE_REGULAR)
+        .Text | .Item | .Film => (13.0, TYPE_TEXT)
     }
-    ui.Font.sized(size, if ink is .Bold { ui.FACE_SEMIBOLD } else { face })
+    ui.Font.sized(size, if ink is .Bold { TYPE_LABEL } else { face })
 }
 
 priv fn height_of(kind: LogKind) -> f32 {
@@ -478,7 +478,7 @@ fn draw_log(s: State, mut v: ui.View<Msg>, ink: ui.Color, ink_title: ui.Color, i
         if n > 1u64 {
             v.col("side", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets { left: RAIL_PAD, right: EDGE, top: 14.0 } }) { mut v =>
                 let here = log_part(s)
-                let font = ui.Font.sized(12.0, ui.FACE_MEDIUM)
+                let font = ui.Font.sized(12.0, TYPE_TITLE)
                 let at = v.spring("part_${s.shows}_${log_version(s)}", (if here < n { here } else { n - 1u64 }).to_f32() * RAIL_ROW_H, ui.motion.LEAD)
                 v.col("glide", ui.Box { w: .Fill, h: .Fixed { pt: 0.0 } }) { mut v =>
                     v.spacer("drop", .Fill, .Fixed { pt: at })

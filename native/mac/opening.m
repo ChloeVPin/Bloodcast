@@ -13,8 +13,8 @@ uint64_t bloodcast_draw_icon(uint64_t kind, uint64_t wait, float box, float pt, 
 struct Paper { uint8_t *rgba; size_t w, h; float scale; CGContextRef on; bool light; };
 
 static CTLineRef line_of(NSString *text, float pt, int face, CGColorRef ink) {
-    static const NSFontWeight *const weights[] = { &NSFontWeightRegular, &NSFontWeightMedium, &NSFontWeightSemibold };
-    NSMutableDictionary *how = [@{ NSFontAttributeName: [NSFont systemFontOfSize:pt weight:*weights[face]] } mutableCopy];
+    int role = face == FACE_PLAIN ? pt < 13 ? TYPE_NOTE : TYPE_TEXT : face == FACE_MIDDLE ? TYPE_TITLE : pt < 17 ? TYPE_LABEL : TYPE_LARGE;
+    NSMutableDictionary *how = [@{ NSFontAttributeName: bloodcast_font(pt, role) } mutableCopy];
     if (ink) how[(id)kCTForegroundColorAttributeName] = (__bridge id)ink;
     return CTLineCreateWithAttributedString((__bridge CFAttributedStringRef)[[NSAttributedString alloc] initWithString:text attributes:how]);
 }

@@ -2,6 +2,7 @@
 #import <AppKit/AppKit.h>
 #include <stddef.h>
 #include <stdint.h>
+#include "../type.inc"
 
 // Bytes from Blood as text, and text as bytes for Blood: the byte count, or 0 when it does not fit.
 NSString *bloodcast_text_of(const uint8_t *bytes, size_t len);
@@ -60,6 +61,8 @@ uint64_t bloodcast_texts_unread(void);
 void bloodcast_whole_letters(void);
 // The emoji `text` in the middle of a square, see native/mac/emoji.m.
 uint64_t bloodcast_emoji_draw(NSString *text, float box, float pt, float scale, uint8_t *out, size_t cap);
+// The letters for one of the things in ../type.inc, see type.m.
+NSFont *bloodcast_font(CGFloat pt, int role);
 // The path of the running program.
 const char *bloodcast_self_path(void);
 // Runs `program`, which reads from `in`. What it prints is kept for `bloodcast_run_read`. Returns its run number, or 0.

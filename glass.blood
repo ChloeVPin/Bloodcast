@@ -278,7 +278,7 @@ const TURNED: f32 = 0.01
 pub const FIELD_H: f32 = 30.0
 pub const ALIAS_H: f32 = 26.0
 
-fn control_font() -> ui.Font { ui.Font.sized(13.0, ui.FACE_REGULAR) }
+fn control_font() -> ui.Font { ui.Font.sized(13.0, TYPE_TEXT) }
 
 fn clamped(x: f32) -> f32 { if x < 0.0 { 0.0 } else if x > 1.0 { 1.0 } else { x } }
 
@@ -404,7 +404,7 @@ pub enum Face {
 /// A push button as wide as its words need, or `w` points. The keyboard puts a ring around it: that is no press, though
 /// Blood takes it for one.
 fn push_control(mut v: ui.View<Msg>, s: State, t: Tones, key: str, label: str, face: Face, w: f32, move msg: Msg) {
-    let font = ui.Font.aligned(13.0, if face is .Brand | .Accent { ui.FACE_MEDIUM } else { ui.FACE_REGULAR }, ui.TextAlign.Center)
+    let font = ui.Font.aligned(13.0, if face is .Brand | .Accent { TYPE_TITLE } else { TYPE_TEXT }, ui.TextAlign.Center)
     let wide = if w > 0.0 { w } else { std.f32.ceil(v.measure_text(label, font)) + 24.0 }
     let back = match face {
         .Brand => ui.Color.from_rgb(INK_BRAND, 1.0)

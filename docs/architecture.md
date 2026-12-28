@@ -62,6 +62,7 @@
 | `native/mac/films.m` | The videos in What’s New |
 | `native/mac/switches.m` | The switches of macOS in the setup |
 | `changelog.blood`, `logpage.blood` | What’s New: the notes from GitHub or the app, taken apart into plain lines; the view that lays them out and shows them |
+| `type.blood`, `native/type.inc`, `native/mac/type.m` | The letters: what there are words for, what each looks like, and handing them to Blood and AppKit |
 | `art.blood` | Which icons a frame needs, and keeping them ready |
 | `timers.blood`, `watch.blood` | Timers: reading a question, their rows, ringing, handing them over; the stopwatch |
 | `selfcheck.blood` | The live self-check |

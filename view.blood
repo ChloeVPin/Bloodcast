@@ -465,7 +465,7 @@ fn arrived(at: f32, n: u64) -> f32 {
 /// How large a key is. Its ends are round, like those of the pill it stands in.
 const CAP_D: f32 = 18.0
 
-fn cap_font() -> ui.Font { ui.Font.aligned(11.0, ui.FACE_MEDIUM, ui.TextAlign.Center) }
+fn cap_font() -> ui.Font { ui.Font.aligned(11.0, TYPE_KEY, ui.TextAlign.Center) }
 
 /// How wide the small key for `cap` is: a circle for a sign, and a capsule around a word.
 fn cap_width(mut v: ui.View<Msg>, cap: str) -> f32 {
@@ -537,7 +537,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     let linux = s.os is .Linux
     let scrim = if s.native_glass || linux { clear } else if light { ui.Color.srgb(248u8, 247u8, 248u8, scrim_alpha(s)) } else { ui.Color.srgb(14u8, 11u8, 11u8, scrim_alpha(s)) }
     let root_st = v.style(ui.Style { bg: .Some(scrim) })
-    let field_font = ui.Font.sized(20.0, ui.FACE_REGULAR)
+    let field_font = ui.Font.sized(20.0, TYPE_TEXT)
     let field_st = v.style(ui.Style {
         bg: .Some(clear)
         hover_bg: .Some(clear)
@@ -548,14 +548,14 @@ fn draw(s: State, mut v: ui.View<Msg>) {
         font: field_font
     })
     let field_spec = ui.FieldSpec { w: .Fill, h: .Fixed { pt: 26.0 }, font: .Some(field_font), style: field_st }
-    let quiet_font = ui.Font.sized(12.0, ui.FACE_REGULAR)
-    let word_font = ui.Font.sized(12.0, ui.FACE_MEDIUM)
+    let quiet_font = ui.Font.sized(12.0, TYPE_NOTE)
+    let word_font = ui.Font.sized(12.0, TYPE_TITLE)
     let quiet_st = v.style(ui.Style { font: quiet_font, color: .Some(ink_quiet) })
     let word_st = v.style(ui.Style { font: word_font, color: .Some(ink_title) })
     let command_st = v.style(ui.Style { font: quiet_font, color: .Some(ink_soft), pad: ui.Insets { left: 4.0 } })
     // Behind an open menu everything but the row it is about steps back.
     let faded: f32 = if menu { 0.45 } else { 1.0 }
-    let section_font = ui.Font.sized(11.0, ui.FACE_SEMIBOLD)
+    let section_font = ui.Font.sized(11.0, TYPE_LABEL)
     let section_st = v.style(ui.Style { font: section_font, color: .Some(ink_quiet), opacity: faded })
     let row = ui.Style { radius: 10.0, corners: .Squircle, clip_children: true }
     // It does not cut its children to its corners, or a click in one would miss the button and open the row.
@@ -563,19 +563,19 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     let more_lit = v.is_hovered(selected_more_id(s))
     // The selection follows the pointer, so no other row needs a light of its own under it.
     let row_st = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(clear), pad: ui.Insets { left: 8.0, right: 11.0 }, opacity: faded, ..row })
-    let title_font = ui.Font.sized(13.0, ui.FACE_MEDIUM)
+    let title_font = ui.Font.sized(13.0, TYPE_TITLE)
     let title_sel_st = v.style(ui.Style { font: title_font, color: .Some(ink) })
     let title_st = v.style(ui.Style { font: title_font, color: .Some(ink_title) })
     let printed_font = ui.Font.sized(12.0, ui.FACE_MONO)
     let printed_sel_st = v.style(ui.Style { font: printed_font, color: .Some(ink) })
     let printed_st = v.style(ui.Style { font: printed_font, color: .Some(ink_title) })
-    let answer_font = ui.Font.sized(28.0, ui.FACE_SEMIBOLD)
+    let answer_font = ui.Font.sized(28.0, TYPE_LARGE)
     let answer_st = v.style(ui.Style { font: answer_font, color: .Some(ink) })
-    let empty_title_st = v.style(ui.Style { font: ui.Font.aligned(17.0, ui.FACE_SEMIBOLD, ui.TextAlign.Center), color: .Some(ink) })
-    let empty_sub_st = v.style(ui.Style { font: ui.Font.aligned(13.0, ui.FACE_REGULAR, ui.TextAlign.Center), color: .Some(ink_quiet) })
+    let empty_title_st = v.style(ui.Style { font: ui.Font.aligned(17.0, TYPE_LARGE, ui.TextAlign.Center), color: .Some(ink) })
+    let empty_sub_st = v.style(ui.Style { font: ui.Font.aligned(13.0, TYPE_TEXT, ui.TextAlign.Center), color: .Some(ink_quiet) })
     let sheet_st = v.style(ui.Style { bg: .Some(wash(base, 0.018, 0.035)), radius: FLOAT_RADIUS, corners: .Squircle })
-    let body_st = v.style(ui.Style { font: ui.Font.sized(13.0, ui.FACE_REGULAR), color: .Some(ink_title) })
-    let body_rtl_st = v.style(ui.Style { font: ui.Font.aligned(13.0, ui.FACE_REGULAR, ui.TextAlign.Right), color: .Some(ink_title) })
+    let body_st = v.style(ui.Style { font: ui.Font.sized(13.0, TYPE_TEXT), color: .Some(ink_title) })
+    let body_rtl_st = v.style(ui.Style { font: ui.Font.aligned(13.0, TYPE_TEXT, ui.TextAlign.Right), color: .Some(ink_title) })
     let fact_st = v.style(ui.Style { font: quiet_font, color: .Some(ink_soft) })
     let dot_st = v.style(ui.Style { bg: .Some(ink_of(base, 0.45, 0.55)), radius: 1.5 })
     let plain = ui.StyleId.none()
@@ -584,7 +584,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     let menu_glide_st = v.style(ui.Style { bg: .Some(ink_of(base, 0.014, 0.085)), radius: 10.0, corners: .Squircle, overlay: true, blocks_input: false })
     let cap_st = v.style(ui.Style { bg: .Some(ink_of(base, 0.007, 0.06)), radius: CAP_D / 2.0 })
     let cap_ink = v.style(ui.Style { font: cap_font(), color: .Some(ink_soft) })
-    let sum_font = ui.Font.sized(12.0, ui.FACE_REGULAR)
+    let sum_font = ui.Font.sized(12.0, TYPE_NOTE)
     let sum_st = v.style(ui.Style { font: sum_font, color: .Some(ink_soft) })
     // What cannot be seen at all takes no scrolling either, and a list may have to open further down.
     let view_st = v.style(ui.Style { opacity: if view_in < 0.01 { 0.01 } else { view_in } })
@@ -709,7 +709,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
             } else if s.results.len() == 0u64 {
                 v.col("empty", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, gap: 10.0, pad: ui.Insets { left: 24.0, right: 24.0, bottom: foot_h(s) }, style: view_st }) { mut v =>
                     icon(mut v, s, "empty_ic", empty_art(s), plain)
-                    v.text("empty_title", fit(mut v, s.tongue.say(empty_title(s)), ui.Font.sized(17.0, ui.FACE_SEMIBOLD), WIN_W - 80.0), empty_title_st)
+                    v.text("empty_title", fit(mut v, s.tongue.say(empty_title(s)), ui.Font.sized(17.0, TYPE_LARGE), WIN_W - 80.0), empty_title_st)
                     v.text("empty_sub", s.tongue.say(empty_subtitle(s)), empty_sub_st)
                 }
             } else if previewing(s) {

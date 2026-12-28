@@ -38,6 +38,12 @@ Many of the names of languages, currencies, units, months and days in `languages
 `languages/pinyin` says how Chinese characters are read, from [pypinyin](https://github.com/mozillazg/python-pinyin),
 Copyright (c) 2016 mozillazg, 闲耘. It is used under [its MIT license](licenses/PYPINYIN-LICENSE.txt).
 
+## Allo
+
+On a Mac, Bloodcast comes with the font [Allo](https://github.com/joshpuckett/allo) 1.2.5, Copyright 2026 Josh Puckett and
+(c) 2016 The Inter Project Authors, in `assets/mac/AlloVariable.ttf`, unchanged. It is used under
+[the SIL Open Font License](licenses/ALLO-LICENSE.txt).
+
 ## Inter
 
 On Linux, Bloodcast comes with the font [Inter](https://rsms.me/inter/), Copyright (c) 2016 The Inter Project

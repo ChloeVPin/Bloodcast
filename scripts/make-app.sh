@@ -28,6 +28,7 @@ cp LICENSE THIRD_PARTY.md "$APP/Contents/Resources/"
 cp CHANGELOG.md "$APP/Contents/Resources/"
 # The videos in What’s New come from the release on GitHub. Their first frames are here.
 if [ -d assets/news ]; then cp -R assets/news "$APP/Contents/Resources/"; fi
+cp assets/mac/AlloVariable.ttf "$APP/Contents/Resources/"
 cp -R licenses "$APP/Contents/Resources/"
 python3 scripts/texts.py pack "$APP/Contents/Resources/languages"
 # What a click on the icon in Settings, About goes through.

@@ -4,6 +4,7 @@
 #include "gpu.h"
 #include "host.h"
 #include "text.h"
+#include "../type.inc"
 #include <dlfcn.h>
 #include <fontconfig/fontconfig.h>
 #include <ft2build.h>
@@ -177,8 +178,13 @@ static int32_t find_sans(uint32_t face) {
     return find_file(FC_FAMILY, "sans-serif", weight, false, 0);
 }
 
+// What type.blood names has the weight nearest to it, until Linux has Allo as well.
+static uint32_t plain_face(uint32_t face) {
+    return face >= FACE_USER && face < FACE_USER + TYPES && g_faces[face] == 0 ? (uint32_t)k_type[face - FACE_USER].plain : face;
+}
+
 static int32_t file_of_face(uint32_t face) {
-    if (face >= FACE_SLOTS) face = 0;
+    face = face < FACE_SLOTS ? plain_face(face) : 0;
     if (g_faces[face] == 0) {
         int32_t f = -1;
         if (face < FACE_MONO) f = find_sans(face);
@@ -408,6 +414,7 @@ static int32_t picture_file(void) {
 }
 
 static int32_t file_with(uint32_t u, uint32_t face) {
+    face = plain_face(face);
     for (uint32_t i = 0; i < g_miss_count; i++) if (g_missing[i].letter == u) return g_missing[i].file;
     // Asking Fontconfig takes a while, and a font that was needed already often has this letter as well. A font with the
     // signs of another country has them all, but as they are written there.
