@@ -62,6 +62,13 @@ test "of many meanings the first ones of each kind are shown" {
     // Without anything found, the web is left.
     s = defined("")
     assert !s.results.any(|r| r.kind is .Meaning) && s.results.len() > 0u64 && s.results[0].kind is .Fallback
+    // On a Linux without WordNet, what to install.
+    assert meanings("\t", "run").len() == 0u64
+    s.meaning.nobody = true
+    rebuild_around(mut s)
+    assert s.results[0].title.starts_with("Install the package wordnet") && s.results[1].kind is .Fallback
+    update(mut s, .SetQuery("define ru"))
+    assert !s.results.any(|r| r.title.starts_with("Install"))
 }
 
 test "a long meaning takes up to three lines, and the row is as tall" {

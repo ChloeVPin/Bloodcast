@@ -122,7 +122,7 @@ static char *line_for(const char *place, const char *part, const char *word) {
 }
 
 // Writes a line for each meaning: the part of speech, the word it is about, and the meaning, apart by tabs. The part of
-// speech that people use most comes first.
+// speech that people use most comes first. Only a tab when WordNet is not installed.
 uint64_t bloodcast_meaning(const uint8_t *word, size_t len, uint8_t *out, size_t cap) {
     static const char *const parts[] = { "noun", "verb", "adj", "adv" };
     const char *place = NULL;
@@ -131,7 +131,8 @@ uint64_t bloodcast_meaning(const uint8_t *word, size_t len, uint8_t *out, size_t
         if (access(path, R_OK) == 0) place = places[i];
         free(path);
     }
-    if (!place || !len || len > 100 || memchr(word, 0, len)) return 0;
+    if (!place) return bloodcast_put_text("\t", out, cap);
+    if (!len || len > 100 || memchr(word, 0, len)) return 0;
     char *text = bloodcast_text_of(word, len);
     for (char *c = text; *c; c++) *c = *c == ' ' ? '_' : (char)tolower((unsigned char)*c);
     Text said[4] = {};

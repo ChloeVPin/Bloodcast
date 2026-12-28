@@ -29,6 +29,8 @@ pub struct Lookup {
     pub word: str = ""
     pub wanted: bool = false
     pub found: Vec<Meaning> = []
+    /// Nothing on this computer can tell, as WordNet is not installed.
+    pub nobody: bool = false
 }
 
 /// The word that `typed` asks the meaning of, or `""`.
@@ -128,6 +130,7 @@ pub fn want_meaning(mut s: State, typed: str) {
 }
 
 pub fn add_meanings(mut out: Vec<ResultItem>, s: State, score: i64) {
+    if s.meaning.nobody { out.push(ResultItem { kind: .Command, title: "Install the package wordnet to look words up", payload: "book", action: .Open(GUIDE_URL), score, section: "Results" }) }
     let n: u64 = 0
     let of_part: u64 = 0
     for i in 0..s.meaning.found.len() {
@@ -193,7 +196,9 @@ fn poll_meaning(mut s: State) needs { Native } {
     if !s.sandbox { if printed_entry(s.meaning.word) is .Some(entry) { said = entry } else { return } }
     s.meaning.wanted = false
     s.meaning.found = meanings(said, s.meaning.word)
-    if s.meaning.found.len() == 0u64 { return }
+    // As `bloodcast_meaning` in native/linux/meaning.c says it.
+    s.meaning.nobody = said == "\t"
+    if s.meaning.found.len() == 0u64 && !s.meaning.nobody { return }
     rebuild_around(mut s)
     s.dirty = true
 }
