@@ -499,16 +499,20 @@ static bool sort(Bytes *out, Sorted *to, const void *items, uint64_t count, size
 }
 
 // Blood marks the control that has the keyboard with a thin line in the color of the text, 3.5 points outside of it. On
-// macOS it is a wide one in the accent color, right at its edge.
+// macOS it is a wide one in the accent color, right at its edge, and half clear. It is mixed with what is under it here,
+// because half clear is not the same on the window's glass as on the page.
 static void color_rings(const BloodcastGpu *g, QuadInst *quads, uint64_t count) {
     uint32_t rgb = g->look.accent ? g->look.accent : g->look.light ? 0x0076F6u : 0x2D7CFCu;
-    float a = g->look.more_contrast ? 1.0f : 0.5f;
+    float ink[3];
+    for (int c = 0; c < 3; c++) {
+        uint8_t full = (uint8_t)(rgb >> (16 - 8 * c));
+        ink[c] = g->look.more_contrast ? linear(full) : g->look.light ? linear((uint8_t)((full + 250) / 2)) : (linear(full) + linear(30)) / 2;
+    }
     for (uint64_t i = 0; i < count; i++) {
         QuadInst *q = quads + i;
         if (q->kind != QUAD_RECT || q->border.x != 1.5f || q->fill.w != 0.0f || fabsf((float)q->second_ink.w - 0.8f) > 0.01f) continue;
         q->border.x = 3.5f;
-        for (int c = 0; c < 3; c++) q->second_ink[c] = (_Float16)(linear((uint8_t)(rgb >> (16 - 8 * c))) * a);
-        q->second_ink.w = (_Float16)a;
+        q->second_ink = (typeof(q->second_ink)){(_Float16)ink[0], (_Float16)ink[1], (_Float16)ink[2], (_Float16)1.0f};
     }
 }
 
