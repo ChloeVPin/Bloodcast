@@ -56,6 +56,7 @@ A shortcut works from any app and does what Return does. A view opens in Bloodca
 These move the window you came from. Give the ones you use a shortcut in Settings, Shortcuts, and they work without opening Bloodcast.
 
 - **Halves, thirds, fourths and quarters.** On an upright display, thirds and fourths lie on top of each other.
+- **Left, Right and Center Half** go on to a third, two thirds and back to a half when you repeat them.
 - **Maximize, Almost Maximize, Center, Make Larger, Make Smaller,** or only the full height or width.
 - **Next Display and Previous Display.** A window that fills half of one display fills half of the other.
 - **Restore** puts it back where it was before the first of these.

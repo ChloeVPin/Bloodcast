@@ -65,6 +65,9 @@ pub struct Moved {
     pub id: u64
     pub before: Frame
     pub after: Frame
+    /// When that was one of `CYCLES`: which one, counted from 1, and which of its sizes.
+    pub cycle: i64 = 0
+    pub step: i64 = 0
 }
 
 /// An open window in the list.
@@ -201,6 +204,23 @@ priv fn is_strip(spot: Spot) -> bool {
     spot is .CenterHalf | .FirstThird | .CenterThird | .LastThird | .FirstTwoThirds | .CenterTwoThirds | .LastTwoThirds | .FirstFourth | .SecondFourth | .ThirdFourth | .LastFourth
 }
 
+/// Commands that go through sizes when they are repeated: a half, a third, two thirds. Each has where it starts and
+/// ends, in `PARTS`.
+priv const CYCLES: Vec<(Spot, Vec<(i64, i64)>)> = [
+    (.LeftHalf, [(0, 30), (0, 20), (0, 40)])
+    (.RightHalf, [(30, 60), (40, 60), (20, 60)])
+    (.CenterHalf, [(15, 45), (20, 40), (10, 50)])
+]
+
+/// The cycle of `spot`, counted from 1, and the size that is next for a window at `now`. It is the first one unless the
+/// same command put the window there. Both are 0 for a command without sizes.
+priv fn next_step(spot: Spot, id: u64, now: Frame, moved: Vec<Moved>) -> (i64, i64) {
+    let .Some(i) = CYCLES.find_index(|c| c.0 == spot) else { return (0, 0) }
+    let cycle = i.to_i64() + 1
+    for m in moved { if m.id == id && m.cycle == cycle && is_near(m.after, now) { return (cycle, (m.step + 1) % 3) } }
+    (cycle, 0)
+}
+
 /// Where the first `n` of `PARTS` end on a side of `length`. Neighbours share this edge, so no gap opens
 /// between them.
 priv fn edge(length: i64, n: i64) -> i64 { (length * n * 2 + PARTS) / (PARTS * 2) }
@@ -208,12 +228,16 @@ priv fn edge(length: i64, n: i64) -> i64 { (length * n * 2 + PARTS) / (PARTS * 2
 /// The place of a spot on a display, or `None` when it depends on the window.
 pub fn spot_frame(spot: Spot, area: Frame) -> Option<Frame> {
     let .Some(s) = span_of(spot) else { return .None }
-    let turned = area.h > area.w && is_strip(spot)
+    .Some(part_of(s, area.h > area.w && is_strip(spot), area))
+}
+
+/// The part `s` of a display: from left to right, then from top to bottom, or the other way round when `turned`.
+priv fn part_of(s: (i64, i64, i64, i64), turned: bool, area: Frame) -> Frame {
     let left = edge(area.w, if turned { s.2 } else { s.0 })
     let right = edge(area.w, if turned { s.3 } else { s.1 })
     let top = edge(area.h, if turned { s.0 } else { s.2 })
     let bottom = edge(area.h, if turned { s.1 } else { s.3 })
-    .Some(Frame { x: area.x + left, y: area.y + top, w: right - left, h: bottom - top })
+    Frame { x: area.x + left, y: area.y + top, w: right - left, h: bottom - top }
 }
 
 priv fn least(a: i64, b: i64) -> i64 { if a < b { a } else { b } }
@@ -332,7 +356,13 @@ pub fn plan_move(spot: Spot, window: Front, areas: Vec<Frame>, moved: Vec<Moved>
             let next = (here + if spot is .NextDisplay { 1u64 } else { order.len() - 1u64 }) % order.len()
             carried_over(now, area, areas[order[next]])
         }
-        _ => spot_frame(spot, area) ?? now
+        _ => {
+            let (cycle, step) = next_step(spot, window.id, now, moved)
+            if cycle > 0 {
+                let (from, to) = CYCLES[(cycle - 1).to_u64()].1[step.to_u64()]
+                part_of((from, to, 0, PARTS), area.h > area.w && is_strip(spot), area)
+            } else { spot_frame(spot, area) ?? now }
+        }
     }
     .To(if window.fixed { fitted(goal, now, areas[display_of(goal, areas)]) } else { goal })
 }
@@ -356,6 +386,7 @@ pub fn needs_fitting(goal: Frame, got: Frame) -> bool { got.w > goal.w + 1 || go
 
 /// Remember where a window was, so that Restore finds the way back.
 pub fn note_move(mut moved: Vec<Moved>, id: u64, before: Frame, after: Frame, spot: Spot) {
+    let (cycle, step) = next_step(spot, id, before, moved)
     let first = if moved.find_index(|m| m.id == id && is_near(m.after, before)) is .Some(i) { moved[i].before } else { before }
     moved.retain(|m| m.id != id)
     if spot is .Restore { return }
@@ -363,20 +394,23 @@ pub fn note_move(mut moved: Vec<Moved>, id: u64, before: Frame, after: Frame, sp
         let oldest = moved[0].id
         moved.retain(|m| m.id != oldest)
     }
-    moved.push(Moved { id, before: first, after })
+    moved.push(Moved { id, before: first, after, cycle, step })
 }
 
 /// The list as text on one line, for the next start.
 pub fn moved_text(moved: Vec<Moved>) -> str {
-    std.text.join(["${m.id},${m.before.x},${m.before.y},${m.before.w},${m.before.h},${m.after.x},${m.after.y},${m.after.w},${m.after.h}" for m in moved], ",")
+    std.text.join(["${m.id},${m.before.x},${m.before.y},${m.before.w},${m.before.h},${m.after.x},${m.after.y},${m.after.w},${m.after.h},${m.cycle},${m.step}" for m in moved], ",")
 }
 
 /// Read what `moved_text` wrote. Returns false when it is damaged.
 pub fn read_moved(text: str, mut out: Vec<Moved>) -> bool {
     if text.len() == 0u64 { return true }
     let p = text.split(",")
-    if p.len() % 9u64 != 0u64 { return false }
-    for i in 0..p.len() / 9u64 { out.push(Moved { id: whole(p[i * 9u64]).to_u64(), before: frame_at(p, i * 9u64 + 1u64), after: frame_at(p, i * 9u64 + 5u64) }) }
+    if p.len() % 11u64 != 0u64 { return false }
+    for i in 0..p.len() / 11u64 {
+        let at = i * 11u64
+        out.push(Moved { id: whole(p[at]).to_u64(), before: frame_at(p, at + 1u64), after: frame_at(p, at + 5u64), cycle: whole(p[at + 9u64]), step: whole(p[at + 10u64]) })
+    }
     true
 }
 
