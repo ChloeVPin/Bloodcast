@@ -9,6 +9,8 @@ namespace bloodcast
 pub const GLASS_REGULAR: f32 = 0.0
 pub const GLASS_CLEAR: f32 = 1.0
 pub const GLASS_LENS: f32 = 2.0
+/// Only the light along the edge of a pane, and its shadow. What is inside stays as it is.
+pub const GLASS_RIM: f32 = 3.0
 
 /// A piece of glass on top of everything drawn so far. `lit` is more light on all of it, as under a finger.
 pub fn glass_style(kind: f32, radius: f32, lit: f32) -> ui.Style {
