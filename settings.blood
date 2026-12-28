@@ -388,8 +388,8 @@ pub fn paste_line(s: State) -> str {
     if s.pane.rights == 2u64 { return "Return pastes into the app you came from" }
     if s.pane.rights == 1u64 { return "Only into the apps you chose in System Settings" }
     match s.pane.asked {
-        .Some(true) => "In System Settings, click + and choose Bloodcast"
-        .Some(false) => s.os.pick("Turn on Bloodcast in the System Settings list", "Allow it in the window your desktop shows")
+        .Some(true) => s.os.pick("In System Settings, click + and choose Bloodcast", "Allow remote interaction in the window your desktop shows")
+        .Some(false) => s.os.pick("Turn on Bloodcast in the System Settings list", "This desktop lets no app paste")
         .None => s.os.pick("Off until macOS allows it, like window commands and media keys", "Return only copies until your desktop allows it")
     }
 }
