@@ -62,6 +62,10 @@ pub enum Action {
     Reveal(str)
     /// Ask a running app, given by its bundle path, to quit.
     QuitApp(str)
+    /// Take the windows of a running app off the screen.
+    HideApp(str)
+    /// The same as quitting, and open it again once it has.
+    RestartApp(str)
     /// End a process of the user's, and with `force` without letting it tidy up. The path tells it from another one that
     /// got its number since.
     Stop { pid: i64, path: str, force: bool }
@@ -463,7 +467,7 @@ priv fn add_fallbacks(mut out: Vec<ResultItem>, s: State, q: str) {
 /// The word that `q` asks the meaning of: `serendipity` for `define serendipity`, or `""`.
 priv fn defined_word(q: str) -> str {
     let words: Vec<str> = [w.clone() for w in q.split(" ") if w.len() > 0u64]
-    for ask in ["define", "definition of", "meaning of", "synonym of", "synonyms of", "synonym for", "synonyms for", "spelling of", "spell", "dictionary"] {
+    for ask in ["define", "definition of", "meaning of", "synonym of", "synonyms of", "synonym for", "synonyms for", "synonym", "synonyms", "antonym of", "antonym", "antonyms of", "opposite of", "thesaurus", "spelling of", "spell", "dictionary"] {
         let n = ask.split(" ").len()
         // An idiom may have a few words.
         if words.len() <= n || words.len() > n + 4u64 { continue }

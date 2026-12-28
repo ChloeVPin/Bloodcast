@@ -43,6 +43,8 @@ priv fn action_tag(a: Action) -> str {
         .Reload => "reload"
         .Reveal(_) => "reveal"
         .QuitApp(_) => "quit-app"
+        .HideApp(_) => "hide-app"
+        .RestartApp(_) => "restart-app"
         .Stop { .. } => "stop"
         .LockScreen => "lock"
         .Go(_) => "go"
@@ -73,7 +75,7 @@ priv fn action_text(a: Action) -> str {
         .Open(t) => t.clone()
         .RunShell(sh) => sh.command.clone()
         .Reveal(t) => t.clone()
-        .QuitApp(t) => t.clone()
+        .QuitApp(t) | .HideApp(t) | .RestartApp(t) => t.clone()
         _ => ""
     }
 }
@@ -328,7 +330,7 @@ test "the action menu takes the keys while open" {
     update(mut s, .OpenActions)
     assert s.menu.open && s.menu.title == "Safari"
     let last = s.menu.items.len() - 1u64
-    assert s.menu.items[last].label == "Quit Safari" && s.menu.items[last].apart
+    assert s.menu.items[last].label == "Quit Safari" && s.menu.items[last - 2u64].label == "Hide Safari" && s.menu.items[last - 2u64].apart
     update(mut s, .Move(-1))
     assert s.menu.sel == last && s.sel == 0u64
     update(mut s, .ActivateSelected)

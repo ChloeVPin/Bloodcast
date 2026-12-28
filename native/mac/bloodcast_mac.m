@@ -293,20 +293,37 @@ uint64_t bloodcast_date_words(const uint8_t *locale, size_t len, uint8_t *out, s
     }
 }
 
-// Asks the running app at `path` to quit; it can still show its save sheet. macOS may report another
-// path for an app than the one it was found under, so its identifier counts too, but never its name
-// alone: another app can share that. Returns how many instances were asked.
-uint64_t bloodcast_quit_app(const uint8_t *path, size_t len) {
-    NSString *p = bloodcast_text_of(path, len).stringByResolvingSymlinksInPath;
-    if (!p.length) return 0;
+// The running instances of the app at `path`. macOS may report another path for an app than the one it was
+// found under, so its identifier counts too, but never its name alone: another app can share that.
+static NSArray<NSRunningApplication *> *running_at(NSString *path) {
+    NSMutableArray *found = [NSMutableArray array];
+    NSString *p = path.stringByResolvingSymlinksInPath;
+    if (!p.length) return found;
     NSString *identifier = [NSBundle bundleWithPath:p].bundleIdentifier;
-    uint64_t n = 0;
     for (NSRunningApplication *app in NSWorkspace.sharedWorkspace.runningApplications) {
-        if (app.activationPolicy != NSApplicationActivationPolicyRegular) continue;
+        if (app.terminated || app.activationPolicy != NSApplicationActivationPolicyRegular) continue;
         NSString *at = app.bundleURL.path.stringByResolvingSymlinksInPath;
-        bool same = [at isEqualToString:p] || (identifier && [app.bundleIdentifier isEqualToString:identifier]
-                                               && [at.lastPathComponent isEqualToString:p.lastPathComponent]);
-        if (same && [app terminate]) n++;
+        if ([at isEqualToString:p] || (identifier && [app.bundleIdentifier isEqualToString:identifier]
+                                       && [at.lastPathComponent isEqualToString:p.lastPathComponent])) [found addObject:app];
+    }
+    return found;
+}
+
+// Asks the running app at `path` to quit; it can still show its save sheet. Returns how many instances were asked.
+uint64_t bloodcast_quit_app(const uint8_t *path, size_t len) {
+    uint64_t n = 0;
+    for (NSRunningApplication *app in running_at(bloodcast_text_of(path, len))) if ([app terminate]) n++;
+    return n;
+}
+
+// Hides the running app at `path`. Returns how many instances were in sight.
+uint64_t bloodcast_hide_app(const uint8_t *path, size_t len) {
+    uint64_t n = 0;
+    for (NSRunningApplication *app in running_at(bloodcast_text_of(path, len))) {
+        if (app.hidden) continue;
+        // It says no even when it does it.
+        [app hide];
+        n++;
     }
     return n;
 }
@@ -365,6 +382,29 @@ uint64_t bloodcast_open(uint64_t as_text, const uint8_t *what, size_t len) {
     else if (url.isFileURL && [url.pathExtension isEqualToString:@"app"]) [ws openApplicationAtURL:url configuration:how completionHandler:done];
     else [ws openURL:url configuration:how completionHandler:done];
     return run;
+}
+
+static int g_restarting;
+
+// Opens the app at `path` once it runs no more. After `left` more looks it stays closed, or open.
+static void open_once_over(NSString *path, int left) {
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 250 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+        bool runs = running_at(path).count > 0;
+        if (runs && left > 0) { open_once_over(path, left - 1); return; }
+        g_restarting--;
+        NSData *what = [path dataUsingEncoding:NSUTF8StringEncoding];
+        if (!runs) bloodcast_open(0, what.bytes, what.length);
+    });
+}
+
+// Quits the running app at `path` and opens it again. When it asks about unsaved work and gets no answer for a minute,
+// it just stays. Returns how many instances were asked.
+uint64_t bloodcast_restart_app(const uint8_t *path, size_t len) {
+    uint64_t n = bloodcast_quit_app(path, len);
+    if (!n) return 0;
+    g_restarting++;
+    open_once_over(bloodcast_text_of(path, len), 240);
+    return n;
 }
 
 // What runs printed that have ended, until Bloodcast takes it.
@@ -1276,7 +1316,7 @@ static bool g_gave_up;
 // Whether a new start would lose something under way, or a shortcut pressed just then: it waits until the
 // user pauses.
 uint64_t bloodcast_busy(void) {
-    return g_gave_up || bloodcast_texts_unread() > 0 || g_under_way > 0 || bloodcast_clipboard_lent() || g_failure_count > 0 || g_over.count > 0 || g_tell.visible || bloodcast_picks_color()
+    return g_gave_up || bloodcast_texts_unread() > 0 || g_under_way > 0 || g_restarting > 0 || bloodcast_clipboard_lent() || g_failure_count > 0 || g_over.count > 0 || g_tell.visible || bloodcast_picks_color()
         || CGEventSourceSecondsSinceLastEventType(kCGEventSourceStateCombinedSessionState, kCGAnyInputEventType) < 5.0;
 }
 

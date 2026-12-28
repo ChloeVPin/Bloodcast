@@ -942,7 +942,11 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
     let last: Vec<MenuItem> = []
     if file.len() > 0u64 { last.push(MenuItem { label: "Move to Trash", act: .Run(.Trash(file)), danger: true }) }
     if item.kind is .File && item.key.len() == 0u64 { last.push(MenuItem { label: "Move to Trash", act: .Run(.Trash(item.payload.clone())), danger: true }) }
-    if item.running { last.push(MenuItem { label: "Quit ${item.title}", act: .Run(.QuitApp(item.payload.clone())) }) }
+    if item.running {
+        if can_hide(s) { last.push(MenuItem { label: "Hide ${item.title}", act: .Run(.HideApp(item.payload.clone())) }) }
+        if s.os is .Mac { last.push(MenuItem { label: "Restart ${item.title}", act: .Run(.RestartApp(item.payload.clone())) }) }
+        last.push(MenuItem { label: "Quit ${item.title}", act: .Run(.QuitApp(item.payload.clone())) })
+    }
 
     add_group(mut first, move own)
     add_group(mut first, move last)
@@ -973,7 +977,12 @@ pub fn primary_label(s: State, item: ResultItem) -> str {
         .Calculator | .Currency | .Printed => "Copy"
         .Clipboard | .Emoji => paste_label(s)
         .Snippet => if s.snippets.get_view(item.source) is .Some(n) { if n.asks { "Fill In…" } else { paste_label(s) } } else { "" }
-        .System => if item.action is .QuitApp(_) { "Quit" } else { "Run" }
+        .System => match item.action {
+            .QuitApp(_) => "Quit"
+            .HideApp(_) => "Hide"
+            .RestartApp(_) => "Restart"
+            _ => "Run"
+        }
         .Window => "Go to Window"
         .Bookmark => "Open"
         .Process => if item.action is .QuitApp(_) || (s.os is .Mac && is_running(s.running, item.payload, false)) { "Quit" } else { "Stop" }

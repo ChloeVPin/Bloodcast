@@ -129,6 +129,22 @@ void bloodcast_windows_forget(void) {
     g_listed = NULL;
 }
 
+// Takes the windows of the app at `path` off the screen. Returns how many there were.
+uint64_t bloodcast_hide_app(const uint8_t *bytes, size_t len) {
+    char *path = bloodcast_text_of(bytes, len);
+    struct box rooms[MAX_ROOMS];
+    size_t n = 0;
+    look(rooms, &n);
+    uint64_t count = 0;
+    for (size_t i = 0; i < g_count; i++) {
+        const char *is = bloodcast_app_of(g_seen[i].app);
+        if (is && !strcmp(is, path) && !g_seen[i].small) count += desktop()->act(g_seen[i].id, ACT_MINIMIZE);
+    }
+    forget();
+    free(path);
+    return done(count);
+}
+
 uint64_t bloodcast_window_raise(uint64_t id) { return done(desktop()->act(id, ACT_RAISE)); }
 
 // Hides the other windows (0), shows the hidden ones (1), or closes those of the other apps (2) or of all (3), which can

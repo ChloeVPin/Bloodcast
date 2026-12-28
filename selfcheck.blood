@@ -199,9 +199,12 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
         51 => s.results.len() > 0u64 && shows_picture(s)
         55 => s.headless || Native.looking() == 0u64
         76 => s.showing.over
+        // It counts only what is in sight: the app once it was opened, and again after its restart.
+        103 | 105 => Native.hide_app(OTHER_APP) > 0u64
+        104 => Native.hide_app(OTHER_APP) == 0u64
         _ => true
     }
-    if !there && now < c.due + 5000000000u64 { return }
+    if !there && now < c.due + (if c.step > 102u64 { 30000000000u64 } else { 5000000000u64 }) { return }
     let turns = c.turns
     c.turns = 0u64
     match c.step {
@@ -802,15 +805,37 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
         102 => {
             expect(mut c, "a timer starts from the search", s.results.len() > 0u64 && s.results[0].title == "Start 25 Minute Timer")
             save_palette(mut c, s, p, "53-timer")
-            c.failed -= 1u64
-            c.finished = true
-            let _ = p.sh.post_event(ui.engine.EV_QUIT, 0u32, 0, 0)
+            if s.headless || !(s.os is .Mac) {
+                end_check(mut c, p)
+                return
+            }
+            expect(mut c, "another app opens", Native.open(0u64, OTHER_APP) > 0u64)
+        }
+        103 => expect(mut c, "an app that runs is hidden", there),
+        104 => {
+            expect(mut c, "and has nothing to hide then", there)
+            expect(mut c, "it is asked to quit for a restart", Native.restart_app(OTHER_APP) > 0u64)
+        }
+        105 => {
+            expect(mut c, "it is there again after the restart", there)
+            let _ = Native.quit_app(OTHER_APP)
+            end_check(mut c, p)
+            return
         }
         _ => {}
     }
     c.step += 1u64
     // Capturing a window can take longer than the delay before the next input.
     c.due = std.sys.Clock.now() + step_delay(c, s.headless)
+}
+
+/// One that every Mac has, and that asks nothing when it quits.
+priv const OTHER_APP: str = "/System/Applications/TextEdit.app"
+
+fn end_check(mut c: SelfCheck, p: PaletteWindow) needs { ui.WindowHost } {
+    c.failed -= 1u64
+    c.finished = true
+    let _ = p.sh.post_event(ui.engine.EV_QUIT, 0u32, 0, 0)
 }
 
 /// A preview as Settings shows it after a file was chosen. Nothing here is read from the user's files.

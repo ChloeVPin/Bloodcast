@@ -22,6 +22,7 @@
 - Bookmarks finds those of Chrome, Edge, Brave, Vivaldi, Opera and Firefox by name, site or folder
 - More system actions: volume, media keys, Wi-Fi, eject, hide or quit all other apps and more. Quitting and everything else that could cost work asks first
 - Clear Clipboard History, Quit Bloodcast, Import from Raycast, Shortcuts & Aliases and the guide are in the search
+- Hide or restart an app that runs from Cmd+K, or with `hide slack` and `restart slack`
 - Say what you want in a few words: `quit safari`, `turn off wifi`, `volume 30`, `heart emoji`, `clipboard invoice` or `find report`
 - Search one website: `youtube cats`, `wiki ada lovelace` or `maps berlin`. `translate good morning to german` opens Google Translate
 - Turn a text into another one while you type: `uppercase hello`, `base64 hello`, `url encode a&b` or `hello world in snake case`. `lorem ipsum 3` copies three paragraphs to fill a page with
