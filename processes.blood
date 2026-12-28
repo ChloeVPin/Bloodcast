@@ -185,7 +185,12 @@ pub fn take_processes(mut s: State, told: str, now: u64) {
     s.processes.looks += 1u64
     s.dirty = true
     tell_ends(mut s, all, now)
-    if s.mode is .Processes { rebuild_around(mut s) }
+    if s.mode is .Processes {
+        let asked = if s.menu.open { s.menu.title.clone() } else { "" }
+        let about: Option<ResultItem> = s.menu.about.clone()
+        rebuild_around(mut s)
+        if asked.len() > 0u64 && !s.menu.open { if about is .Some(item) { say(mut s, "${head_of(item.title, 60u64)} is not running any more") } }
+    }
 }
 
 /// Say which of those that were told to end did, and which did not.

@@ -38,10 +38,12 @@ test "a found process stays chosen while the list moves" {
     assert s.sel == 2u64 && s.results[s.sel].title == "b"
     update(mut s, .ActivateSelected)
     assert s.menu.asks && s.menu.title == "Stop b now?" && s.menu.items[s.menu.sel].label == "Cancel"
-    // It is gone, and the question is still about it and nothing else.
-    take_processes(mut s, "10\t1\t0\t3000000\t/bin/a\n", 3000000000u64)
-    assert s.menu.asks
+    // The question is about that one and nothing else, and goes with it.
+    take_processes(mut s, "11\t1\t0\t2000000\t/bin/b\n10\t1\t0\t3000000\t/bin/a\n", 3000000000u64)
     if s.menu.items[1].act is .Run(.Stop { pid, path, force }) { assert pid == 11 && path == "/bin/b" && !force } else { assert false }
+    assert s.menu.asks && s.status == ""
+    take_processes(mut s, "10\t1\t0\t3000000\t/bin/a\n", 4000000000u64)
+    assert !s.menu.open && s.status == "b is not running any more"
 }
 
 test "an app is asked to quit, by name, and can be made to" {

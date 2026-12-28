@@ -330,6 +330,7 @@ fn poll_timers(mut s: State, now: i64, visible: bool) -> bool needs { Native } {
         if visible {
             s.now = now
             rebuild_around(mut s)
+            say(mut s, up_line(s, up, now))
             s.dirty = true
         }
         return true
