@@ -14,7 +14,7 @@ Package {
             frameworks: ["AppKit", "Carbon", "CoreServices", "ImageIO", "Metal", "QuartzCore", "Quartz", "QuickLookThumbnailing", "ServiceManagement", "UniformTypeIdentifiers", "Vision"]
         }
         linux: Link {
-            c_sources: ["native/linux/base.c", "native/linux/behind.c", "native/linux/bus.c", "native/linux/gl.c", "native/linux/glass.c", "native/linux/gpu.c", "native/linux/keys.c", "native/linux/later.c", "native/linux/protocols.c", "native/linux/text.c", "native/linux/wayland.c", "native/linux/window.c", "native/linux/x11.c"]
+            c_sources: ["native/linux/app.c", "native/linux/base.c", "native/linux/behind.c", "native/linux/bus.c", "native/linux/clipboard.c", "native/linux/desktop.c", "native/linux/gl.c", "native/linux/glass.c", "native/linux/gpu.c", "native/linux/hotkeys.c", "native/linux/keys.c", "native/linux/later.c", "native/linux/launch.c", "native/linux/protocols.c", "native/linux/settings.c", "native/linux/target.c", "native/linux/text.c", "native/linux/wayland.c", "native/linux/window.c", "native/linux/x11.c"]
             c_flags: ["-std=gnu23"]
             libs: ["m", "dl", "dbus-1", "wayland-client", "wayland-cursor", "xcb", "xcb-icccm", "xcb-randr", "xcb-xfixes", "xcb-xinput", "xcb-xkb", "xkbcommon", "xkbcommon-x11"]
         }

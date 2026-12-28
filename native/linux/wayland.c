@@ -56,8 +56,12 @@ static double at_x, at_y;
 static float wheel_x, wheel_y;
 static bool wheel_fine;
 
-struct wl_seat *bloodcast_wl_seat(void) { return seat; }
+struct wl_seat *bloodcast_wl_seat(void) {
+    if (!seat) seat = bloodcast_wl_bind(&wl_seat_interface, 8);
+    return seat;
+}
 uint32_t bloodcast_wl_serial(void) { return serial; }
+struct wl_surface *bloodcast_wl_surface(void) { return typed_in ? ((WlWindow *)typed_in->own)->surface : NULL; }
 
 static Window *window_with(struct wl_surface *surface) {
     for (Window **w = bloodcast_windows(); surface && *w; w++) if ((*w)->with == &bloodcast_wayland && ((WlWindow *)(*w)->own)->surface == surface) return *w;
@@ -330,13 +334,17 @@ static void on_global_gone(void *data, struct wl_registry *r, uint32_t name) {
 }
 static const struct wl_registry_listener registry_events = { on_global, on_global_gone };
 
-void *bloodcast_wl_bind(const struct wl_interface *interface, uint32_t version) {
+void *bloodcast_wl_bind_as(const char *name, const struct wl_interface *interface, uint32_t version) {
     if (!bloodcast_wl()) return NULL;
     for (int i = 0; i < global_count; i++) {
-        if (!strcmp(globals[i].interface, interface->name)) return wl_registry_bind(registry, globals[i].name, interface, globals[i].version < version ? globals[i].version : version);
+        if (strcmp(globals[i].interface, name)) continue;
+        if (globals[i].version < version) version = globals[i].version;
+        return wl_proxy_marshal_flags((struct wl_proxy *)registry, WL_REGISTRY_BIND, interface, version, 0, globals[i].name, name, version, NULL);
     }
     return NULL;
 }
+
+void *bloodcast_wl_bind(const struct wl_interface *interface, uint32_t version) { return bloodcast_wl_bind_as(interface->name, interface, version); }
 
 static void over(void) {
     // The session has ended, or the compositor found fault with us.
@@ -412,8 +420,7 @@ bool bloodcast_wl_places(void) {
     wm_base = bloodcast_wl_bind(&xdg_wm_base_interface, 2);
     viewporter = bloodcast_wl_bind(&wp_viewporter_interface, 1);
     fractions = bloodcast_wl_bind(&wp_fractional_scale_manager_v1_interface, 1);
-    seat = bloodcast_wl_bind(&wl_seat_interface, 8);
-    if (!compositor || !shm || !wm_base || !seat) return false;
+    if (!compositor || !shm || !wm_base || !bloodcast_wl_seat()) return false;
     xdg_wm_base_add_listener(wm_base, &base_events, NULL);
     wl_seat_add_listener(seat, &seat_events, NULL);
     // The seat tells of its keyboard, and that of its keys.

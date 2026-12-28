@@ -77,14 +77,34 @@ void *bloodcast_x_property(xcb_window_t window, xcb_atom_t property, xcb_atom_t 
 // The Wayland display, or NULL on X11, and one of its globals, or NULL when the compositor lacks it.
 struct wl_display *bloodcast_wl(void);
 void *bloodcast_wl_bind(const struct wl_interface *interface, uint32_t version);
+// The same for one called `name`, whose messages are those of `interface`.
+void *bloodcast_wl_bind_as(const char *name, const struct wl_interface *interface, uint32_t version);
 
-// The window the user came from: of X11, or a zwlr_foreign_toplevel_handle_v1 or its successor. 0 and NULL
-// when it is not known.
+// The window the user came from, or 0 and NULL when it is not known.
+struct zwlr_foreign_toplevel_handle_v1;
 xcb_window_t bloodcast_target_window(void);
-void *bloodcast_target_toplevel(void);
+struct zwlr_foreign_toplevel_handle_v1 *bloodcast_target_toplevel(void);
+// The windows of other apps on Wayland, the one in use first. 0 where the compositor does not tell. The words are
+// good until the loop turns.
+struct toplevel {
+    struct zwlr_foreign_toplevel_handle_v1 *handle;
+    uint64_t id;
+    const char *title, *app;
+    bool minimized, full_screen;
+};
+size_t bloodcast_toplevels(struct toplevel *out, size_t most);
+
+// What a row of the menus does, as `menu_choice_at` in menus.blood has it.
+enum { MENU_OPEN = 1, MENU_SETTINGS = 4, MENU_QUIT = 6 };
+void bloodcast_choose(uint64_t row);
+// What lets the palette take the keyboard, from whoever called for it just now. To free, or NULL.
+char *bloodcast_take_front(void);
 
 typedef enum { DESKTOP_OTHER, DESKTOP_GNOME, DESKTOP_KDE, DESKTOP_SWAY, DESKTOP_HYPRLAND, DESKTOP_COSMIC, DESKTOP_NIRI } Desktop;
 Desktop bloodcast_desktop(void);
+
+// How many files are still to be read or had a picture made of them.
+uint64_t bloodcast_texts_unread(void);
 
 // The path of the running program.
 const char *bloodcast_self_path(void);
