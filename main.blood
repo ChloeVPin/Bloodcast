@@ -40,6 +40,16 @@ fn turn_ms(s: State, visible: bool) -> u64 {
     if visible || s.pane.open || s.nearly_up || (s.os is .Mac && s.prefs.clipboard && !s.paused) { TURN_MS } else { TURN_IDLE_MS }
 }
 
+/// The Mac host sends the unmodified character in a and the physical key in b.
+/// Only translate Cyrillic shortcuts. Text, composition and Latin layouts keep their own characters.
+fn palette_event(os: Os, e: ui.engine.HostEvent) -> ui.engine.HostEvent {
+    if !(os is .Mac) || (e.kind != ui.engine.EV_KEY && e.kind != ui.engine.EV_KEY_UP)
+        || (e.mods & 9u32) == 0u32 || e.a < 0x0400 || e.a > 0x052F { return e }
+    let out = e
+    out.a = ansi_shortcut(e.b, e.a)
+    return out
+}
+
 fn no_event() -> ui.engine.HostEvent { ui.engine.HostEvent { kind: 0u32, mods: 0u32, a: 0, b: 0, t_ns: 0u64 } }
 
 fn wall_seconds() -> i64 needs { std.sys.Clock } { std.sys.Clock.wall().ns / 1000000000 }
@@ -238,7 +248,11 @@ fn PaletteWindow.frame(mut p: PaletteWindow, mut s: State, dirty: bool) needs { 
 fn PaletteWindow.listen(mut p: PaletteWindow, mut s: State, wait_ms: u64) -> bool needs { ui.WindowHost, Native, std.sys.Clock } {
     std.buf.fill(mut p.ev, no_event())
     let ev: [ui.engine.HostEvent] = std.buf.slice_mut<ui.engine.HostEvent>(mut p.ev, 0u64, 32u64)
-    if !p.sh.poll_inputs_with(wait_ms, mut ev, mut p.w, mut s, ui.OutlineText {}, draw, on_msg) { return false }
+    if p.w.quit { return false }
+    let count = p.sh.poll_window(wait_ms, mut ev, mut p.w, ui.OutlineText {})
+    for i in 0..count {
+        if !ui.engine.route_event_step_with(mut p.sh, palette_event(s.os, ev[i]), mut p.w, mut s, draw, on_msg) { return false }
+    }
     let composing = p.w.eph.preedit is .Some(_)
     if composing != s.composing {
         s.composing = composing

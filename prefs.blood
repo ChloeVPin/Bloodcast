@@ -429,3 +429,11 @@ pub fn save_setting(name: str, value: str) -> bool needs { std.sys.Fs, std.sys.E
     }
     write_own("settings.txt", with_setting(text, name, value))
 }
+
+fn ansi_shortcut(code: i32, fallback: i32) -> i32 {
+    for i in 0..LETTER_CODES.len() {
+        if code == LETTER_CODES[i].to_i32() { return 97 + i.to_i32() }
+    }
+    // Cmd+comma opens Settings and Cmd+period stops a running command.
+    match code { 43 => 44, 47 => 46, _ => fallback }
+}
