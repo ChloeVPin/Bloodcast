@@ -2,11 +2,13 @@
 
 # Bloodcast
 
-A small macOS launcher written in [Blood](https://github.com/anomalyco/blood), with native Liquid Glass. It opens apps, does quick math, keeps your clipboard history, finds files and screenshots, and runs your own commands.
+A small launcher for macOS and Linux written in [Blood](https://github.com/anomalyco/blood), with Liquid Glass. It opens apps, does quick math, keeps your clipboard history, finds files and screenshots, and runs your own commands.
 
-**What you copy stays in memory, on your Mac.** Bloodcast never writes it to disk and never sends it anywhere.
+**What you copy stays in memory, on your computer.** Bloodcast never writes it to disk and never sends it anywhere.
 
 ## Install
+
+### macOS
 
 Download the zip from [Releases](https://github.com/ChloeVPin/Bloodcast/releases/latest), open it and move Bloodcast to Applications. It needs macOS 15 or later, on Apple silicon or Intel, and macOS 26 for Liquid Glass.
 
@@ -33,9 +35,21 @@ cp -R dist/Bloodcast.app /Applications/
 open /Applications/Bloodcast.app
 ```
 
+### Linux
+
+Download the package for your system from [Releases](https://github.com/ChloeVPin/Bloodcast/releases/latest), `x86_64` for Intel and AMD or `aarch64` for ARM, and install it:
+
+```sh
+sudo apt install ./bloodcast-*.deb                        # Ubuntu, Debian
+sudo dnf install ./bloodcast-*.rpm                        # Fedora
+tar -xf bloodcast-*.tar.gz && ./bloodcast-*/install.sh    # others, into ~/.local
+```
+
+It runs on X11 and Wayland. What differs from the Mac is in the [guide](docs/guide.md#on-linux). `./scripts/make-linux.sh` builds the packages.
+
 ## Usage
 
-Press **Option+Space**, type a few letters, press **Return**. **Cmd+K** or a right click shows what else you can do with a result.
+Press **Option+Space**, on Linux **Alt+Space**, type a few letters, press **Return**. **Cmd+K**, on Linux **Ctrl+K**, or a right click shows what else you can do with a result.
 
 <img src="docs/screenshot.png" alt="Bloodcast with the menu of an app open" width="480">
 

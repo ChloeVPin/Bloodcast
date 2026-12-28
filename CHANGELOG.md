@@ -5,6 +5,7 @@
 ### Linux
 
 - Runs on X11, and on Wayland with GNOME, KDE Plasma, Sway, Hyprland and others. The search, its menus and Settings are drawn in liquid glass there, with buttons, switches, sliders and fields that look and move as on macOS, in light and dark. Screen readers such as Orca can read all of it, IBus and Fcitx write Chinese, Japanese and Korean into it, and Files shows how a text file begins
+- Comes as a `.deb` for Ubuntu and Debian, an `.rpm` for Fedora and a `.tar.gz` for others, for Intel, AMD and ARM
 
 ### New views
 

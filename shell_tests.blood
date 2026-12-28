@@ -62,6 +62,22 @@ test "running a command is in the search too" {
     assert is_typing_line(s) && s.query == "> " && empty_title(s) == "Run a command"
 }
 
+test "on Linux an app comes before the view that is called the same" {
+    let s = State { os: .Linux }
+    s.apps.push(AppEntry { name: "Console", path: "/usr/share/applications/org.gnome.Console.desktop", words: "command;prompt;cmd;commandline;run;shell;terminal" })
+    update(mut s, .SetQuery("files"))
+    assert s.results[0].kind is .Command
+    s.apps.push(AppEntry { name: "Files", path: "/usr/share/applications/org.gnome.Nautilus.desktop" })
+    for q in ["files", "fil"] {
+        update(mut s, .SetQuery(q.clone()))
+        assert s.results[0].kind is .App && s.results[1].kind is .Command && s.results[1].title == "Files"
+    }
+    for q in ["terminal", "term"] {
+        update(mut s, .SetQuery(q.clone()))
+        assert s.results[0].title == "Console" && s.results.any(|x| x.title == "Run a Command")
+    }
+}
+
 test "commands typed before come back, the newest first" {
     let s = line_desk()
     for line in ["git status", "df -h", "git pull", "git status"] {
