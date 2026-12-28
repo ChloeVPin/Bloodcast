@@ -285,15 +285,21 @@ priv fn add_settings(mut out: Vec<ResultItem>, s: State, f: Search) {
     }
 }
 
+/// Pinned copies lead, also in a search.
+priv const PIN_SCORE: i64 = 100000
+
 priv fn add_clipboard(mut out: Vec<ResultItem>, s: State, f: Search) {
     for i in 0..s.clipboard.len() {
         let text = s.clipboard[i].text
         let .Some(score) = rank(f, text_score(f.q, plain(text)), 0, "") else { continue }
         let kind = clip_kind(s.clipboard[i])
         if s.only.len() > 0u64 && kind != s.only { continue }
+        let pin = s.clipboard[i].pin
+        if pin > 0u64 { score = PIN_SCORE + if f.q.len() > 0u64 { score } else { -pin.to_i64() } }
         add(mut out, ResultItem {
-            kind: .Clipboard, title: preview_of(text), payload: if kind == "link" { "link" } else if kind == "image" { "image" } else { "align-left" }, source: i, score
-            section: if f.q.len() > 0u64 { "Results" } else { day_name(s.now, s.clipboard[i].at, s.utc_offset) }
+            kind: .Clipboard, title: preview_of(text), note: if pin > 0u64 { "Pinned" } else { "" }
+            payload: if kind == "link" { "link" } else if kind == "image" { "image" } else { "align-left" }, source: i, score
+            section: if pin > 0u64 { "Pinned" } else if f.q.len() > 0u64 { "Results" } else { day_name(s.now, s.clipboard[i].at, s.utc_offset) }
         })
     }
 }

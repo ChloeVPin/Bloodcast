@@ -736,6 +736,46 @@ test "clips can be deleted one by one, and clearing asks first" {
     assert s.clipboard.len() == 0u64 && s.results.len() == 0u64
 }
 
+test "Cmd+F pins a copy to the top, where it stays when the history is cleared" {
+    let s = fixture()
+    s.now = 1000000
+    update(mut s, .SetMode(.Clipboard))
+    update(mut s, .Move(1))
+    update(mut s, .ToggleFavorite)
+    assert titles(s) == "second copied text|https://example.com/page" && in_section(s, "Pinned") == "second copied text" && s.sel == 0u64
+    assert facts(s).find_index(|f| f.0 == "Pinned") is .Some(_) && spoken(s).contains("Pinned") && !s.status_bad
+    update(mut s, .ClipboardCaptured { text: "a third text", from: "" })
+    assert titles(s) == "second copied text|a third text|https://example.com/page"
+    // In a search it still leads, and its section says why.
+    update(mut s, .SetQuery("text"))
+    assert titles(s) == "second copied text|a third text" && in_section(s, "Results") == "a third text"
+    update(mut s, .SetQuery(""))
+    update(mut s, .OpenActions)
+    assert s.menu.items.find_index(|m| m.label == "Unpin") is .Some(_)
+    s.menu.sel = s.menu.items.find_index(|m| m.label == "Clear History…") ?? 0u64
+    update(mut s, .ActivateSelected)
+    assert s.menu.title == "Clear all but pinned copies?"
+    update(mut s, .Pick(1u64))
+    assert titles(s) == "second copied text"
+    // Nothing is left to clear.
+    update(mut s, .OpenActions)
+    assert s.menu.items.find_index(|m| m.label == "Clear History…") is .None
+    s.menu.sel = s.menu.items.find_index(|m| m.label == "Unpin") ?? 0u64
+    update(mut s, .ActivateSelected)
+    assert pin_count(s.clipboard) == 0u64 && in_section(s, "Pinned") == "" && s.status == "Unpinned"
+}
+
+test "a pin that is one too many is refused with a reason" {
+    let s = fixture()
+    s.clipboard.clear()
+    for i in 0..MAX_PINS + 1u64 { s.clipboard.push(Clip { text: "text $i", pin: if i < MAX_PINS { i + 1u64 } else { 0u64 } }) }
+    update(mut s, .SetMode(.Clipboard))
+    s.sel = MAX_PINS
+    reveal_selection(mut s)
+    update(mut s, .ToggleFavorite)
+    assert s.status_bad && s.status.contains("Unpin one first") && s.sel == MAX_PINS && pin_count(s.clipboard) == MAX_PINS
+}
+
 test "a success after a problem is not shown as one" {
     let s = fixture()
     complain(mut s, "Could not open the link")

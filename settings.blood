@@ -236,7 +236,10 @@ pub fn update_pane(mut s: State, move msg: PaneMsg) {
                 s.paused = false
                 if !on { s.clipboard.clear() }
             }
-            if w is .Images && !on { s.clipboard.retain(|c| c.image.id == 0u64) }
+            if w is .Images && !on {
+                s.clipboard.retain(|c| c.image.id == 0u64)
+                settle_pins(mut s.clipboard)
+            }
             if w is .Updates { s.news.ask_at = 0 }
             rebuild(mut s)
         }
@@ -275,7 +278,7 @@ pub fn update_pane(mut s: State, move msg: PaneMsg) {
             }
             match what {
                 .ClearHistory => {
-                    s.clipboard.clear()
+                    s.clipboard.retain(|c| c.pin > 0u64)
                     pane_note(mut s, "History cleared", false)
                 }
                 .ResetRanking => {
@@ -420,10 +423,12 @@ priv fn clipboard_groups(s: State) -> Vec<FormGroup> {
     first.push(FormRow { key: "keep", title: "Forget each copy", also: "expire delete hours", controls: [Control.Choose { key: "keep", value: "${s.prefs.clip_hours}", choices: hours }] })
     let skipped = [FormRow { key: "skip:$name", title: name.clone(), also: "ignored disabled apps", controls: [button("unskip:$name", "Remove")] } for name in s.prefs.skip]
     skipped.push(FormRow { key: "skip_add", title: if s.prefs.skip.len() == 0u64 { "No apps" } else { "" }, also: "ignored disabled apps", controls: [button("skip_add", "Add App…")] })
+    let pins = pin_count(s.clipboard)
+    let loose = s.clipboard.len() - pins
     [
         FormGroup { rows: first, foot: "Copies stay in memory and are never saved to disk." }
         FormGroup { title: "Never keep copies from", rows: skipped, foot: "What an app marks as secret is never kept, whichever app it is." }
-        FormGroup { rows: [FormRow { key: "history", title: "Clear history", sub: count_of(s.clipboard.len(), "item"), also: "delete empty", controls: if s.clipboard.len() > 0u64 { [danger(s, .ClearHistory, "clear", "Clear")] } else { [] } }] }
+        FormGroup { rows: [FormRow { key: "history", title: "Clear history", sub: if pins > 0u64 { "${count_of(loose, "item")}. The $pins you pinned stay" } else { count_of(loose, "item") }, also: "delete empty pins", controls: if loose > 0u64 { [danger(s, .ClearHistory, "clear", "Clear")] } else { [] } }] }
     ]
 }
 
