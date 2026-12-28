@@ -68,7 +68,7 @@ pub fn tones(s: State) -> Tones {
     let more = s.more_contrast
     let accent = if s.pane.accent > 0u32 { s.pane.accent } else if light { ACCENT_LIGHT } else { ACCENT }
     // White words can't be read on yellow.
-    let bright = (accent >> 16u32 & 255u32) * 3u32 + (accent >> 8u32 & 255u32) * 6u32 + (accent & 255u32) > 1950u32
+    let bright = (accent >> 16u32 & 255u32) * 3u32 + (accent >> 8u32 & 255u32) * 6u32 + (accent & 255u32) > 1600u32
     let (accent_ink, behind) = (ui.Color.from_rgb(accent, 1.0), s.pane.behind)
     let both = Tones {
         light
