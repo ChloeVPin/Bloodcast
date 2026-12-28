@@ -6,7 +6,7 @@
 - New Snippet and New Link in the search, and Save as Snippet and Save as Link for a copy
 - Paste As in Cmd+K turns a copy or a snippet into something else first: other letter case, `snake_case`, sorted lines, indented JSON, URL-encoded, Base64, or a color as RGB or HSL
 - Edit a snippet, show its file or move it to the Trash from Cmd+K
-- Placeholders in snippets, links and commands: `{date}`, `{clipboard}`, `{argument}`, `{cursor}` and more. Snippets that have them as plain text need a backslash now: `\{date}`
+- Placeholders in snippets, links and commands: `{date}`, `{clipboard}`, `{selection}`, `{argument}`, `{cursor}` and more. Snippets that have them as plain text need a backslash now: `\{date}`
 - Links and commands can ask for several things, with defaults and lists to choose from
 - `shell show` in `commands.tsv` shows what a command prints, `shell copy` copies it, and `confirm` asks first
 - The import from Raycast keeps placeholders and takes links with several arguments
@@ -16,6 +16,11 @@
 - Menu Items finds what is in the menus of the app you came from, and Return chooses it
 - Bookmarks finds those of Chrome, Edge, Brave, Vivaldi, Opera and Firefox by name, site or folder
 - More system actions: volume, media keys, Wi-Fi, eject, hide or quit all other apps and more. Quitting and everything else that could cost work asks first
+- Passwords, PINs, UUIDs, random numbers, dice and coins: type `new password`, `uuid`, `random 1-100` or `2d6`
+- Type a color, such as `#c8152f`, to see it and to get it as RGB, HSL or hex. Pick Color copies one from the screen
+- Keep Awake keeps the computer and its display on, for as long as you like or for 1 or 4 hours
+- Timers: type `timer 10m`, `timer 25 min tea` or `remind me in 20 minutes to call`. The time left stands on top of the search, and a sound and a message tell when it is up
+- Running Processes shows what each app and program takes, with its helpers in one row, and quits or stops it
 - The calculator answers dates and times (`days until march 3`, `3pm london in new york`), number bases, tips, discounts and split bills, and knows about 150 units
 - It converts currencies (`100 usd to eur`) once you turn that on in Settings, Search. While it is on, Bloodcast gets the European Central Bank's rates once a day. Nothing you type leaves your computer
 

@@ -43,6 +43,8 @@ pub struct SystemEntry {
     pub symbol: str
     /// Whether to ask before running it.
     pub confirm: bool = false
+    /// What else it is found by.
+    pub words: str = ""
     /// What Bloodcast does itself, instead of a command.
     pub deed: Option<Deed> = Option.None
 }
@@ -332,6 +334,7 @@ pub fn builtin_commands() -> Vec<CommandEntry> {
         CommandEntry { name: "Open Windows", kind: "windows", value: "windows" }
         CommandEntry { name: "Menu Items", kind: "menus", value: "command" }
         CommandEntry { name: "Bookmarks", kind: "bookmarks", value: "bookmark" }
+        CommandEntry { name: "Running Processes", kind: "processes", value: "activity" }
         CommandEntry { name: "New Snippet", kind: "new-snippet", value: "file-text" }
         CommandEntry { name: "New Link", kind: "new-link", value: "link" }
         CommandEntry { name: "Bloodcast Settings", kind: "settings", value: "sliders" }

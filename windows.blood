@@ -86,8 +86,10 @@ pub const CAN_MINIMIZE: u64 = 8
 pub const CAN_QUIT: u64 = 16
 /// Only asked for on Linux.
 pub const CAN_CLEAR: u64 = 32
+/// Choosing a colour from the screen.
+pub const CAN_PICK: u64 = 64
 /// All of them, as on a Mac that has given the permission.
-const CAN_ALL: u64 = 27
+const CAN_ALL: u64 = 91
 
 pub struct Windows {
     pub powers: u64 = CAN_ALL
@@ -457,18 +459,24 @@ fn poll_windows(mut s: State, visible: bool) needs { Native } {
 
 /// Linux only knows the word by which a program calls itself. Mostly that is the name of the file that starts it, or the
 /// end of that name, as in `org.gnome.Nautilus`. Where the native side found that file, its path is there instead.
-priv fn name_app(mut w: OpenWindow, apps: Vec<AppEntry>) {
-    let called = std.text.ascii_lower_str(file_name(w.path))
-    let word = std.text.strip_suffix(called, ".desktop") ?? called
-    if word.len() == 0u64 { return }
+pub fn app_called(apps: Vec<AppEntry>, called: str) -> Option<u64> {
+    let file = std.text.ascii_lower_str(file_name(called))
+    let word = std.text.strip_suffix(file, ".desktop") ?? file
+    if word.len() == 0u64 { return .None }
     let ending = ".$word"
     let known: Option<u64> = .None
     for i in 0..apps.len() {
-        let file = std.text.ascii_lower_str(file_name(apps[i].path))
-        let id = std.text.strip_suffix(file, ".desktop") ?? file
+        let own = std.text.ascii_lower_str(file_name(apps[i].path))
+        let id = std.text.strip_suffix(own, ".desktop") ?? own
         if id == word { known = .Some(i); break }
         if known is .None && (id.ends_with(ending) || eq_ci(apps[i].name, word)) { known = .Some(i) }
     }
+    known
+}
+
+priv fn name_app(mut w: OpenWindow, apps: Vec<AppEntry>) {
+    if w.path.len() == 0u64 { return }
+    let known = app_called(apps, w.path)
     let untitled = w.title == w.app
     if known is .Some(i) {
         w.app = apps[i].name.clone()

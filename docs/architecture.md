@@ -20,7 +20,9 @@
 | `placeholders.blood` | What `{date}` and the like stand for, and filling them in |
 | `asking.blood` | The questions that a snippet, link or command asks before it is used |
 | `bookmarks.blood` | Reading the bookmark files of web browsers, Firefox's packed ones too |
+| `processes.blood` | What runs, grouped by app, with what each takes, and stopping it |
 | `recast.blood` | Paste As: other letters, lines, JSON, encodings and colours |
+| `made.blood` | What is made up on request: passwords, identifiers, random numbers, dice and coins |
 | `printed.blood` | What a command prints, line by line |
 | `look.blood` | Files and screenshots: what is asked for, what came back, the grid |
 | `emoji.blood`, `emoji_data.blood` | Emoji and symbols: the grid, the search, skin tones, and the list that `scripts/fetch-emoji.py` writes |
@@ -46,6 +48,7 @@
 | `native/mac/emoji.m` | Drawing emoji, and which ones this macOS has |
 | `native/mac/settings_mac.m` | The settings window, in AppKit |
 | `art.blood` | Which icons a frame needs, and keeping them ready |
+| `timers.blood` | Timers: reading a question, their rows, ringing, handing them over |
 | `selfcheck.blood` | The live self-check |
 
 `native.blood` lists everything Bloodcast asks of the system. `native/mac` answers it on a Mac; Linux gets the same

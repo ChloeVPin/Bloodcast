@@ -473,6 +473,13 @@ int64_t bloodcast_clipboard_stamp(void) {
     return [pb availableTypeFromArray:marks] ? -count : count;
 }
 
+// Marks what Bloodcast just copied as a secret, so that apps that keep copies leave it alone.
+void bloodcast_mark_secret(void) {
+    NSPasteboard *pb = NSPasteboard.generalPasteboard;
+    [pb addTypes:@[@"org.nspasteboard.ConcealedType"] owner:nil];
+    [pb setData:NSData.data forType:@"org.nspasteboard.ConcealedType"];
+}
+
 // Copies the clipboard's text, for a `stamp` just returned by `bloodcast_clipboard_stamp`. Returns its
 // byte count, 0 when there is none or it does not fit, or -1 when the clipboard changed or was marked
 // while being read, so that the text may not belong to `stamp`.
@@ -777,9 +784,9 @@ uint64_t bloodcast_paste(int64_t back) {
 
 static NSPanel *g_tell;
 
-// Says `text` near the bottom of the screen for a moment. It takes neither clicks nor the keyboard, and
+// Says `text` near the bottom of the screen for some seconds. It takes neither clicks nor the keyboard, and
 // shows while the app is hidden.
-void bloodcast_tell(const uint8_t *text, size_t len) {
+static void tell_for(const uint8_t *text, size_t len, int64_t seconds) {
     @autoreleasepool {
         NSTextField *words = [NSTextField labelWithString:bloodcast_text_of(text, len) ?: @""];
         words.font = [NSFont systemFontOfSize:13 weight:NSFontWeightMedium];
@@ -808,11 +815,23 @@ void bloodcast_tell(const uint8_t *text, size_t len) {
         [g_tell close];
         g_tell = panel;
         [panel orderFrontRegardless];
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, seconds * (int64_t)NSEC_PER_SEC), dispatch_get_main_queue(), ^{
             if (g_tell != panel) return;
             [panel close];
             g_tell = nil;
         });
+    }
+}
+
+void bloodcast_tell(const uint8_t *text, size_t len) { tell_for(text, len, 2); }
+
+// A timer is up: the same for longer, with a sound, and said aloud by VoiceOver.
+void bloodcast_ring(const uint8_t *text, size_t len) {
+    @autoreleasepool {
+        NSSound *sound = [NSSound soundNamed:@"Glass"];
+        if (![sound play]) NSBeep();
+        tell_for(text, len, 8);
+        NSAccessibilityPostNotificationWithUserInfo(NSApp, NSAccessibilityAnnouncementRequestedNotification, @{NSAccessibilityAnnouncementKey: bloodcast_text_of(text, len) ?: @"", NSAccessibilityPriorityKey: @(NSAccessibilityPriorityHigh)});
     }
 }
 
@@ -1167,7 +1186,7 @@ static bool g_gave_up;
 // Whether a new start would lose something under way, or a shortcut pressed just then: it waits until the
 // user pauses.
 uint64_t bloodcast_busy(void) {
-    return g_gave_up || bloodcast_texts_unread() > 0 || g_under_way > 0 || g_failure_count > 0 || g_over.count > 0 || g_tell.visible
+    return g_gave_up || bloodcast_texts_unread() > 0 || g_under_way > 0 || g_failure_count > 0 || g_over.count > 0 || g_tell.visible || bloodcast_picks_color()
         || CGEventSourceSecondsSinceLastEventType(kCGEventSourceStateCombinedSessionState, kCGAnyInputEventType) < 5.0;
 }
 

@@ -56,7 +56,7 @@ test "an address is a web address, another link or a path" {
     }
     for t in ["~", "~/My Folder", "/Applications"] { assert own_address(t).kind == "app" && own_address(t).bad == "" }
     for t in ["", "github", "two words", "see example.com"] { assert own_address(t).bad.starts_with("Type a web address") }
-    assert own_address("https://a.example/{selection}").bad == "Bloodcast can’t fill in {selection}"
+    assert own_address("https://a.example/{browser-tab}").bad == "Bloodcast can’t fill in {browser-tab}"
 }
 
 test "a new link gets a line of its own, whatever the file ends with" {
@@ -68,14 +68,14 @@ test "a new link gets a line of its own, whatever the file ends with" {
 
 test "built-in sources are complete" {
     let sys = builtin_system(.Mac, Desk {})
-    assert sys.len() == 29u64
+    assert sys.len() == 34u64
     for i in 0..sys.len() {
         assert sys[i].name.len() > 0u64
         assert (sys[i].command.len() > 0u64) != (sys[i].deed is .Some(_))
         assert sys[i].symbol.len() > 0u64
     }
     let cmds = builtin_commands()
-    assert std.text.join([c.kind.clone() for c in cmds], " ") == "clipboard files screenshots snippets emoji windows menus bookmarks new-snippet new-link settings reload"
+    assert std.text.join([c.kind.clone() for c in cmds], " ") == "clipboard files screenshots snippets emoji windows menus bookmarks processes new-snippet new-link settings reload"
     for en in sys {
         let ends = en.name == "Restart" || en.name == "Shut Down" || en.name == "Log Out" || en.name == "Empty Trash" || en.name.starts_with("Quit All")
         assert en.confirm == ends

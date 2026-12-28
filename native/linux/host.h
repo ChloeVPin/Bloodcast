@@ -21,6 +21,7 @@ struct wl_interface;
 char *bloodcast_text_of(const uint8_t *bytes, size_t len);
 uint64_t bloodcast_put_text(const char *text, uint8_t *out, size_t cap);
 void bloodcast_tell(const uint8_t *text, size_t len);
+uint64_t bloodcast_run(uint64_t own_rights, uint64_t keep, const uint8_t *command, size_t len);
 // printf into a string to free.
 char *bloodcast_format(const char *format, ...) __attribute__((format(printf, 1, 2)));
 
@@ -116,6 +117,10 @@ uint64_t bloodcast_desktop_colors(void);
 
 typedef enum { DESKTOP_OTHER, DESKTOP_GNOME, DESKTOP_KDE, DESKTOP_SWAY, DESKTOP_HYPRLAND, DESKTOP_COSMIC, DESKTOP_NIRI } Desktop;
 Desktop bloodcast_desktop(void);
+
+// Whether the user can choose a color from the screen, and is doing so now.
+bool bloodcast_can_pick(void);
+bool bloodcast_picks_color(void);
 
 // How many files are still to be read or had a picture made of them.
 uint64_t bloodcast_texts_unread(void);
