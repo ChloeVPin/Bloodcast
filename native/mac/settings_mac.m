@@ -5,6 +5,8 @@
 
 typedef NS_ENUM(NSInteger, Face) { FaceCard, FacePane, FacePill, FaceKey };
 @interface BloodcastCard : NSView
+// Whether it is white all the way, because something around it makes it thin.
+@property(nonatomic) BOOL solid;
 @property(nonatomic) Face face;
 @property(nonatomic) BOOL lit;
 + (instancetype)with:(Face)face;
@@ -188,10 +190,10 @@ static void announce(NSWindow *w, NSString *text) {
     }
     // White on the dark glass. On the light one cards and keys are lighter than it too, and only marks are dark.
     BOOL white = dark || self.face != FacePill, round = self.face == FacePill || self.face == FaceKey;
-    self.layer.backgroundColor = [NSColor colorWithWhite:white ? 1 : 0 alpha:fill].CGColor;
+    self.layer.backgroundColor = [NSColor colorWithWhite:white ? 1 : 0 alpha:self.solid ? 1 : fill].CGColor;
     self.layer.cornerRadius = !round ? 18 : MIN(self.bounds.size.width, self.bounds.size.height) / 2;
     self.layer.cornerCurve = !round ? kCACornerCurveContinuous : kCACornerCurveCircular;
-    self.layer.borderWidth = more ? 1 : self.face == FacePill ? 0 : 0.5;
+    self.layer.borderWidth = more ? 1 : self.face == FacePill || self.solid ? 0 : 0.5;
     self.layer.borderColor = more ? NSColor.labelColor.CGColor : [NSColor colorWithWhite:dark ? 1 : 0 alpha:dark ? 0.09 : 0.06].CGColor;
 }
 @end
@@ -200,14 +202,16 @@ static void announce(NSWindow *w, NSString *text) {
 // at the bottom, and it is all there is when the user wants no glass.
 @interface BloodcastShade : NSView
 @property(nonatomic) CAGradientLayer *paint;
+// How much of it is the palette's own shade, from 0 to 1, while one window turns into the other.
+@property(nonatomic) CGFloat night;
 @end
 @implementation BloodcastShade
+- (void)setNight:(CGFloat)night { _night = night; self.needsLayout = YES; }
 - (void)viewDidChangeEffectiveAppearance { [super viewDidChangeEffectiveAppearance]; self.needsLayout = YES; }
 - (void)layout {
     [super layout];
     if (!self.paint) {
         self.paint = [CAGradientLayer layer];
-        self.paint.startPoint = CGPointMake(0.5, 0.6);
         self.paint.endPoint = CGPointMake(0.5, 0.0);
         [self.layer addSublayer:self.paint];
     }
@@ -216,10 +220,12 @@ static void announce(NSWindow *w, NSString *text) {
     for (int i = 0; i <= 10; i++) {
         CGFloat at = i / 10.0, gone = whole ? 0 : at * at * (3 - 2 * at);
         CGFloat alpha = whole ? 1 : dark ? 0.92 - 0.24 * gone : 0.94 - 0.17 * gone;
-        [colors addObject:(id)[NSColor colorWithSRGBRed:dark ? 0.024 : 0.955 green:dark ? 0.020 : 0.955 blue:dark ? 0.024 : 0.965 alpha:alpha].CGColor];
+        CGFloat n = self.night, was = whole ? 1 : 1 - 0.3 * gone;
+        [colors addObject:(id)[NSColor colorWithSRGBRed:(dark ? 0.024 : 0.955) * (1 - n) + 0.016 * n green:(dark ? 0.020 : 0.955) * (1 - n) + 0.012 * n blue:(dark ? 0.024 : 0.965) * (1 - n) + 0.014 * n alpha:alpha * (1 - n) + was * n].CGColor];
     }
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
+    self.paint.startPoint = CGPointMake(0.5, 0.6 * (1 - self.night) + 200 / MAX(200, self.bounds.size.height) * self.night);
     self.paint.colors = colors;
     self.paint.frame = self.bounds;
     [CATransaction commit];
@@ -246,57 +252,142 @@ static void announce(NSWindow *w, NSString *text) {
 }
 @end
 
-// The shortcut that opens Bloodcast, as large keys of glass.
+// Goes from 0 to 1 and back as if on a spring, from wherever it is, so that what grows can turn around half way.
+@interface BloodcastSpring : NSObject
+@property(nonatomic) CGFloat grown, speed, goal;
+@property(nonatomic) CADisplayLink *beat;
+@property(nonatomic) CFTimeInterval last;
+@property(nonatomic, weak) NSView *view;
+@property(nonatomic, copy) void (^draw)(void), (^done)(void);
+@end
+@implementation BloodcastSpring
++ (instancetype)on:(NSView *)v draw:(void (^)(void))draw done:(void (^)(void))done {
+    BloodcastSpring *s = [self new];
+    s.view = v;
+    s.draw = draw;
+    s.done = done;
+    return s;
+}
+- (void)go:(CGFloat)goal {
+    self.goal = goal;
+    if (still()) { self.grown = goal; [self stop]; self.draw(); self.done(); return; }
+    if (self.beat) return;
+    self.last = 0;
+    self.beat = [self.view displayLinkWithTarget:self selector:@selector(step:)];
+    [self.beat addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
+}
+- (void)step:(CADisplayLink *)l {
+    CGFloat dt = self.last ? MIN(0.05, l.timestamp - self.last) : 1 / 60.0;
+    self.last = l.timestamp;
+    CGFloat stiff = self.goal > 0 ? 420 : 620, damp = self.goal > 0 ? 32 : 46;
+    for (int i = 0; i < 8; i++) {
+        self.speed += (stiff * (self.goal - self.grown) - damp * self.speed) * dt / 8;
+        self.grown += self.speed * dt / 8;
+    }
+    BOOL there = fabs(self.goal - self.grown) < 0.004 && fabs(self.speed) < 0.05;
+    if (there) { self.grown = self.goal; [self stop]; }
+    self.draw();
+    if (there) self.done();
+}
+- (void)stop {
+    self.speed = 0;
+    [self.beat invalidate];
+    self.beat = nil;
+}
+@end
+
+static CGFloat ramp(CGFloat at, CGFloat from, CGFloat to) { CGFloat t = MAX(0, MIN(1, (at - from) / (to - from))); return t * t * (3 - 2 * t); }
+
+// The shortcut that opens Bloodcast, as large keys of glass. To record another, the keys run together into one, which
+// parts into the new ones.
 @interface BloodcastLargeKeys : BloodcastKeys
-@property(nonatomic) NSStackView *row;
+// Wider than any of it, in the middle, so that nothing moves with the width of the button.
+@property(nonatomic) NSView *stage, *glass;
+@property(nonatomic) NSLayoutConstraint *wide;
+@property(nonatomic) NSMutableArray<NSView *> *faces;
+@property(nonatomic) NSArray<NSTextField *> *words, *old;
+@property(nonatomic) NSArray<NSNumber *> *old_alpha;
+@property(nonatomic) NSArray<NSValue *> *from, *to;
+@property(nonatomic) BloodcastSpring *spring;
 @property(nonatomic, copy) NSString *drawn;
 @end
+static const CGFloat kKey = 60, kKeyGap = 12, kStage = 640;
 @implementation BloodcastLargeKeys
 - (instancetype)initWithTarget:(NSString *)target {
     if (!(self = [super initWithTarget:target])) return nil;
     self.bordered = NO;
     self.title = @"";
-    self.row = [NSStackView new];
-    self.row.spacing = 12;
-    [self.row setHuggingPriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
-    self.row.translatesAutoresizingMaskIntoConstraints = NO;
-    [self addSubview:self.row];
+    self.clipsToBounds = NO;
+    self.faces = [NSMutableArray array];
+    self.stage = [NSView new];
+    self.glass = [NSView new];
+    NSView *under = self.glass;
+#if __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000
+    if (@available(macOS 26.0, *)) if (!plain_glass()) {
+        // Glass in here flows together where it is closer than this. The keys at rest are not.
+        NSGlassEffectContainerView *c = [NSGlassEffectContainerView new];
+        c.spacing = 9;
+        c.contentView = self.glass;
+        under = c;
+    }
+#endif
+    under.frame = self.stage.bounds;
+    under.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+    [self.stage addSubview:under];
+    self.stage.translatesAutoresizingMaskIntoConstraints = NO;
+    [self addSubview:self.stage];
+    self.wide = [self.widthAnchor constraintEqualToConstant:kKey];
     [NSLayoutConstraint activateConstraints:@[
-        [self.row.leadingAnchor constraintEqualToAnchor:self.leadingAnchor], [self.row.trailingAnchor constraintEqualToAnchor:self.trailingAnchor],
-        [self.row.topAnchor constraintEqualToAnchor:self.topAnchor], [self.row.bottomAnchor constraintEqualToAnchor:self.bottomAnchor],
+        self.wide, [self.heightAnchor constraintEqualToConstant:kKey],
+        [self.stage.centerXAnchor constraintEqualToAnchor:self.centerXAnchor], [self.stage.topAnchor constraintEqualToAnchor:self.topAnchor],
+        [self.stage.widthAnchor constraintEqualToConstant:kStage], [self.stage.heightAnchor constraintEqualToConstant:kKey],
     ]];
+    __weak BloodcastLargeKeys *k = self;
+    self.spring = [BloodcastSpring on:self draw:^{ [k draw_at:k.spring.grown]; } done:^{ [k settle]; }];
     return self;
 }
 - (NSSize)intrinsicContentSize { return NSMakeSize(NSViewNoIntrinsicMetric, NSViewNoIntrinsicMetric); }
 - (NSView *)hitTest:(NSPoint)p { return NSPointInRect([self convertPoint:p fromView:self.superview], self.bounds) ? self : nil; }
 - (void)drawRect:(NSRect)r { (void)r; }
-- (NSView *)key:(NSString *)cap {
-    BOOL one = cap.length < 2;
-    NSTextField *t = label(cap, one ? 26 : 17, NSFontWeightMedium, NSColor.labelColor);
-    [t setContentCompressionResistancePriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
-    NSView *k = [NSView new];
-    k.translatesAutoresizingMaskIntoConstraints = NO;
-    NSView *face = nil;
+- (NSView *)face {
 #if __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000
     if (@available(macOS 26.0, *)) if (!plain_glass()) {
         NSGlassEffectView *g = [NSGlassEffectView new];
         g.style = NSGlassEffectViewStyleRegular;
-        g.cornerRadius = 30;
-        g.translatesAutoresizingMaskIntoConstraints = NO;
-        face = g;
+        g.cornerRadius = kKey / 2;
+        return g;
     }
 #endif
-    if (!face) face = [BloodcastCard with:FaceKey];
-    [k addSubview:face];
-    [k addSubview:t];
-    [NSLayoutConstraint activateConstraints:@[
-        [face.leadingAnchor constraintEqualToAnchor:k.leadingAnchor], [face.trailingAnchor constraintEqualToAnchor:k.trailingAnchor],
-        [face.topAnchor constraintEqualToAnchor:k.topAnchor], [face.bottomAnchor constraintEqualToAnchor:k.bottomAnchor],
-        [k.heightAnchor constraintEqualToConstant:60], [k.widthAnchor constraintEqualToConstant:one ? 60 : ceil(t.intrinsicContentSize.width) + 72],
-        [t.centerXAnchor constraintEqualToAnchor:k.centerXAnchor], [t.centerYAnchor constraintEqualToAnchor:k.centerYAnchor],
-    ]];
-    return k;
+    BloodcastCard *c = [BloodcastCard with:FaceKey];
+    c.translatesAutoresizingMaskIntoConstraints = YES;
+    c.solid = !NSWorkspace.sharedWorkspace.accessibilityDisplayShouldIncreaseContrast;
+    return c;
 }
+// Plain keys are solid, and thin only all together, so that none shows through another while they run together.
+- (void)thin {
+    BloodcastCard *c = (BloodcastCard *)self.faces.firstObject;
+    if ([c isKindOfClass:BloodcastCard.class] && c.solid) self.glass.alphaValue = is_dark(self.effectiveAppearance) ? 0.13 : 0.75;
+}
+- (void)viewDidChangeEffectiveAppearance { [super viewDidChangeEffectiveAppearance]; [self thin]; }
+- (void)draw_at:(CGFloat)g {
+    [CATransaction begin];
+    [CATransaction setDisableActions:YES];
+    NSUInteger n = self.from.count, m = self.to.count;
+    for (NSUInteger i = 0; i < self.faces.count; i++) {
+        NSRect a = self.from[MIN(i, n - 1)].rectValue, b = self.to[MIN(i, m - 1)].rectValue;
+        self.faces[i].frame = NSMakeRect(a.origin.x + (b.origin.x - a.origin.x) * g, 0, a.size.width + (b.size.width - a.size.width) * g, kKey);
+    }
+    for (NSUInteger i = 0; i < self.old.count; i++) self.old[i].alphaValue = self.old_alpha[i].doubleValue * (1 - ramp(g, 0, 0.4));
+    for (NSView *w in self.words) w.alphaValue = ramp(g, 0.45, 0.95);
+    [CATransaction commit];
+}
+// What lies inside another by now can go without a change on screen.
+- (void)settle {
+    while (self.faces.count > self.to.count) { [self.faces.lastObject removeFromSuperview]; [self.faces removeLastObject]; }
+    for (NSView *v in self.old) [v removeFromSuperview];
+    self.old = nil;
+}
+- (void)viewDidMoveToWindow { [super viewDidMoveToWindow]; if (!self.window && self.spring.beat) { [self.spring stop]; [self draw_at:1]; [self settle]; } }
 - (void)show:(NSString *)caps recording:(BOOL)on name:(NSString *)name {
     [super show:caps recording:on name:name];
     self.attributedTitle = [[NSAttributedString alloc] initWithString:@""];
@@ -305,12 +396,42 @@ static void announce(NSWindow *w, NSString *text) {
     if (self.drawn && [want isEqualToString:self.drawn]) return;
     BOOL first = !self.drawn;
     self.drawn = want;
-    for (NSView *v in self.row.arrangedSubviews.copy) [v removeFromSuperview];
-    if (want.length) for (NSString *cap in [want componentsSeparatedByString:@" "]) [self.row addArrangedSubview:[self key:cap]];
-    else [self.row addArrangedSubview:[self key:on ? @"Press the new keys" : @"Record"]];
-    if (first || still()) return;
-    self.row.alphaValue = 0;
-    [NSAnimationContext runAnimationGroup:^(NSAnimationContext *c) { c.duration = 0.22; self.row.animator.alphaValue = 1; }];
+    // It goes on from where it is, also in the middle of the last change.
+    NSMutableArray *old = [NSMutableArray array], *seen = [NSMutableArray array], *at = [NSMutableArray array];
+    for (NSView *v in [self.old ?: @[] arrayByAddingObjectsFromArray:self.words ?: @[]]) { [old addObject:v]; [seen addObject:@(v.alphaValue)]; }
+    for (NSView *v in self.faces) [at addObject:[NSValue valueWithRect:v.frame]];
+    self.old = old;
+    self.old_alpha = seen;
+    NSMutableArray *words = [NSMutableArray array], *to = [NSMutableArray array];
+    CGFloat all = -kKeyGap;
+    for (NSString *cap in want.length ? [want componentsSeparatedByString:@" "] : @[on ? @"Press the new keys" : @"Record"]) {
+        BOOL one = cap.length < 2;
+        NSTextField *t = label(cap, one ? 26 : 17, NSFontWeightMedium, NSColor.labelColor);
+        t.translatesAutoresizingMaskIntoConstraints = YES;
+        [t sizeToFit];
+        CGFloat w = one ? kKey : ceil(t.frame.size.width) + 72;
+        [to addObject:[NSValue valueWithRect:NSMakeRect(all + kKeyGap, 0, w, kKey)]];
+        all += kKeyGap + w;
+        [words addObject:t];
+        [self.stage addSubview:t];
+    }
+    for (NSUInteger i = 0; i < to.count; i++) {
+        NSRect r = NSOffsetRect([to[i] rectValue], round((kStage - all) / 2), 0);
+        to[i] = [NSValue valueWithRect:r];
+        NSSize s = [words[i] frame].size;
+        [words[i] setFrameOrigin:NSMakePoint(round(NSMidX(r) - s.width / 2), round((kKey - s.height) / 2))];
+    }
+    self.words = words;
+    self.to = to;
+    self.from = first ? to : at;
+    while (self.faces.count < MAX(self.to.count, self.from.count)) { NSView *f = [self face]; [self.glass addSubview:f]; [self.faces addObject:f]; }
+    self.wide.constant = all;
+    [self.spring stop];
+    self.spring.grown = 0;
+    if (first) { [self thin]; [self draw_at:1]; [self settle]; return; }
+    [self thin];
+    [self draw_at:0];
+    [self.spring go:1];
 }
 @end
 
@@ -404,50 +525,6 @@ static NSView *glass_of(CGFloat radius) {
 }
 - (void)typed { self.wipe.hidden = !self.field.stringValue.length; }
 - (void)mouseDown:(NSEvent *)e { (void)e; if (self.field.editable) [self.window makeFirstResponder:self.field]; }
-@end
-
-// Goes from 0 to 1 and back as if on a spring, from wherever it is, so that what grows can turn around half way.
-@interface BloodcastSpring : NSObject
-@property(nonatomic) CGFloat grown, speed, goal;
-@property(nonatomic) CADisplayLink *beat;
-@property(nonatomic) CFTimeInterval last;
-@property(nonatomic, weak) NSView *view;
-@property(nonatomic, copy) void (^draw)(void), (^done)(void);
-@end
-@implementation BloodcastSpring
-+ (instancetype)on:(NSView *)v draw:(void (^)(void))draw done:(void (^)(void))done {
-    BloodcastSpring *s = [self new];
-    s.view = v;
-    s.draw = draw;
-    s.done = done;
-    return s;
-}
-- (void)go:(CGFloat)goal {
-    self.goal = goal;
-    if (still()) { self.grown = goal; [self stop]; self.draw(); self.done(); return; }
-    if (self.beat) return;
-    self.last = 0;
-    self.beat = [self.view displayLinkWithTarget:self selector:@selector(step:)];
-    [self.beat addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
-}
-- (void)step:(CADisplayLink *)l {
-    CGFloat dt = self.last ? MIN(0.05, l.timestamp - self.last) : 1 / 60.0;
-    self.last = l.timestamp;
-    CGFloat stiff = self.goal > 0 ? 420 : 620, damp = self.goal > 0 ? 32 : 46;
-    for (int i = 0; i < 8; i++) {
-        self.speed += (stiff * (self.goal - self.grown) - damp * self.speed) * dt / 8;
-        self.grown += self.speed * dt / 8;
-    }
-    BOOL there = fabs(self.goal - self.grown) < 0.004 && fabs(self.speed) < 0.05;
-    if (there) { self.grown = self.goal; [self stop]; }
-    self.draw();
-    if (there) self.done();
-}
-- (void)stop {
-    self.speed = 0;
-    [self.beat invalidate];
-    self.beat = nil;
-}
 @end
 
 static void bend_glass(NSView *glass, CGFloat bend) {
@@ -893,6 +970,20 @@ static BloodcastMenu *g_menu;
 @property(nonatomic) NSMutableDictionary<NSString *, NSTextField *> *subs;
 @property(nonatomic, copy) NSString *shape, *shown_note, *recording, *where, *last;
 @property(nonatomic) BOOL filling, fresh;
+// While the palette turns into this window, or back: where it was, where this one belongs, and what moves in.
+@property(nonatomic) BloodcastSpring *flow;
+@property(nonatomic) NSRect flow_from, flow_to;
+@property(nonatomic) BloodcastShade *shade;
+@property(nonatomic) NSView *left, *right;
+@property(nonatomic) NSLayoutConstraint *left_at, *right_at;
+// Whether it came out of the palette, so that Esc leads back there.
+@property(nonatomic) BOOL came, appears, handed;
+@end
+
+@interface BloodcastSettings (Flow)
+- (void)step_out;
+- (void)flow:(CGFloat)goal;
+- (void)flow_to:(CGFloat)g;
 @end
 
 #pragma mark Editor
@@ -1306,6 +1397,11 @@ static BOOL put_file(NSString *path, NSData *data, NSNumber *rights) {
 
 #pragma mark The window itself
 
+// Whether the palette is turning into this window, and what the loop has to do next, see bloodcast_flow_state.
+static BOOL g_flowing;
+static uint64_t g_flow;
+static CFTimeInterval g_flow_began;
+
 // The glass a whole window lies on, with the shade above it.
 static NSView *bloodcast_window_glass(void) {
     NSView *v = [NSView new], *back = nil;
@@ -1337,7 +1433,7 @@ static NSView *bloodcast_window_glass(void) {
 @end
 @implementation BloodcastSettingsWindow
 // Esc leaves, as it always did, unless a field or a recording has a use for it.
-- (void)cancelOperation:(id)sender { (void)sender; if (g_editor) [g_editor leave:nil]; else [self performClose:nil]; }
+- (void)cancelOperation:(id)sender { (void)sender; if (g_editor) [g_editor leave:nil]; else [(BloodcastSettings *)self.delegate step_out]; }
 // The pill is brighter while the arrow keys go through the pages.
 - (BOOL)makeFirstResponder:(NSResponder *)r {
     BOOL done = [super makeFirstResponder:r];
@@ -1397,6 +1493,7 @@ static NSView *bloodcast_window_glass(void) {
 
 static void forget_shown(void) { g_settings.last = nil; }
 
+
 // Brings a window in front of everything, and tries again until macOS has done it.
 static void bloodcast_come_forward(NSWindow *w, int tries) {
     if (NSApp.hidden) [NSApp unhideWithoutActivation];
@@ -1415,7 +1512,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 50 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
         // It may be closed by now.
         NSWindow *w = same;
-        if (!w.visible || w.miniaturized || bloodcast_palette_window().visible) return;
+        if (!w.visible || w.miniaturized || (bloodcast_palette_window().visible && !g_flowing)) return;
         if (!(NSApp.active && w.keyWindow && !NSApp.hidden && NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier == getpid())) bloodcast_come_forward(w, tries - 1);
     });
 }
@@ -1445,11 +1542,14 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     [NSLayoutConstraint activateConstraints:@[
         [glass.leadingAnchor constraintEqualToAnchor:all.leadingAnchor], [glass.trailingAnchor constraintEqualToAnchor:all.trailingAnchor],
         [glass.topAnchor constraintEqualToAnchor:all.topAnchor], [glass.bottomAnchor constraintEqualToAnchor:all.bottomAnchor],
-        [left.leadingAnchor constraintEqualToAnchor:all.leadingAnchor], [left.topAnchor constraintEqualToAnchor:all.topAnchor],
+        self.left_at = [left.leadingAnchor constraintEqualToAnchor:all.leadingAnchor], [left.topAnchor constraintEqualToAnchor:all.topAnchor],
         [left.bottomAnchor constraintEqualToAnchor:all.bottomAnchor], [left.widthAnchor constraintEqualToConstant:kSide],
-        [right.leadingAnchor constraintEqualToAnchor:left.trailingAnchor], [right.trailingAnchor constraintEqualToAnchor:all.trailingAnchor],
-        [right.topAnchor constraintEqualToAnchor:all.topAnchor], [right.bottomAnchor constraintEqualToAnchor:all.bottomAnchor],
+        [right.leadingAnchor constraintEqualToAnchor:all.leadingAnchor constant:kSide], [right.trailingAnchor constraintEqualToAnchor:all.trailingAnchor],
+        self.right_at = [right.topAnchor constraintEqualToAnchor:all.topAnchor], [right.heightAnchor constraintEqualToAnchor:all.heightAnchor],
     ]];
+    self.left = left;
+    self.right = right;
+    self.shade = (BloodcastShade *)glass.subviews.lastObject;
     w.contentView = all;
 
     NSToolbar *bar = [[NSToolbar alloc] initWithIdentifier:@"BloodcastSettings"];
@@ -1695,7 +1795,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     if (what == @selector(cancelOperation:)) {
         // The first Esc empties a field or drops an edit, the next one closes the window.
         if ([c.identifier hasPrefix:@"alias:"]) { [c abortEditing]; [self.window makeFirstResponder:self.table]; [self close_opened]; [self hint:nil]; return YES; }
-        if (!c.stringValue.length) { [self.window performClose:nil]; return YES; }
+        if (!c.stringValue.length) { [self step_out]; return YES; }
         [(BloodcastWell *)c.superview empty:nil];
         return YES;
     }
@@ -1899,7 +1999,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
         made = p;
     } else if ([kind isEqualToString:@"keys"]) {
         BloodcastKeys *k = [[(large ? BloodcastLargeKeys.class : BloodcastKeys.class) alloc] initWithTarget:key];
-        [k.widthAnchor constraintGreaterThanOrEqualToConstant:84].active = YES;
+        if (!large) [k.widthAnchor constraintGreaterThanOrEqualToConstant:84].active = YES;
         made = k;
     } else {
         NSButton *b = [NSButton buttonWithTitle:@"" target:self action:@selector(push:)];
@@ -2294,6 +2394,114 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
 
 NSWindow *bloodcast_settings_window(void) { return g_settings.window; }
 
+#pragma mark From the palette and back
+
+@implementation BloodcastSettings (Flow)
+// The glass takes on the size and the shade of the other window. The sidebar comes in from the left and the page from
+// below while there is room for them.
+- (void)flow_to:(CGFloat)g {
+    NSRect a = self.flow_from, b = self.flow_to;
+    NSRect now = NSMakeRect(a.origin.x + (b.origin.x - a.origin.x) * g, a.origin.y + (b.origin.y - a.origin.y) * g, a.size.width + (b.size.width - a.size.width) * g, a.size.height + (b.size.height - a.size.height) * g);
+    [CATransaction begin];
+    [CATransaction setDisableActions:YES];
+    self.shade.night = 1 - ramp(g, 0, 0.9);
+    self.left.alphaValue = ramp(g, 0.1, 0.7);
+    self.right.alphaValue = ramp(g, 0.3, 0.95);
+    self.left_at.constant = -36 * (1 - g);
+    self.right_at.constant = 18 * (1 - g);
+    [self.window standardWindowButton:NSWindowCloseButton].superview.superview.alphaValue = ramp(g, 0.3, 0.95);
+    if (self.appears) self.window.alphaValue = ramp(g, 0, 0.45);
+    [self.window setFrame:now display:YES];
+    [CATransaction commit];
+}
+- (void)flow:(CGFloat)goal {
+    if (!self.flow) {
+        __weak BloodcastSettings *s = self;
+        self.flow = [BloodcastSpring on:self.window.contentView draw:^{
+            [s flow_to:s.flow.grown];
+            // Less than a point is left, so the palette can come, and nobody looks at an empty glass.
+            if (s.flow.goal == 0 && s.flow.grown < 0.015 && !s.handed) { s.handed = YES; g_flow = 2; bloodcast_wake_loop(); }
+        } done:^{
+            if (s.flow.goal > 0) { s.window.alphaValue = 1; s.appears = NO; }
+        }];
+    }
+    self.handed = NO;
+    [self.flow go:goal];
+}
+// Esc goes back to the search that this window came from, and otherwise closes it.
+- (void)step_out {
+    if (!self.came || self.window.miniaturized) { [self.window performClose:nil]; return; }
+    [g_menu fold];
+    [self.window makeFirstResponder:nil];
+    g_flow = 1;
+    bloodcast_wake_loop();
+}
+@end
+
+static void palette_words(CGFloat to, CFTimeInterval lasts) {
+    for (NSView *v in bloodcast_palette_window().contentView.subviews) {
+        if (to >= 1) { [v.layer removeAnimationForKey:@"flow"]; continue; }
+        // The shade stays: it is what the other window begins with.
+        if (![v.layer isKindOfClass:CAMetalLayer.class] && ![v.className isEqualToString:@"BloodcastGlass"] && ![v.className isEqualToString:@"BloodcastScreen"]) continue;
+        CABasicAnimation *a = [CABasicAnimation animationWithKeyPath:@"opacity"];
+        a.toValue = @(to);
+        a.duration = lasts;
+        a.fillMode = kCAFillModeForwards;
+        a.removedOnCompletion = NO;
+        a.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseOut];
+        [v.layer addAnimation:a forKey:@"flow"];
+    }
+}
+
+// The palette is about to turn into Settings. Returns 0 when it is not on screen, and has to be hidden in the usual way.
+uint64_t bloodcast_flow_start(void) {
+    NSWindow *p = bloodcast_palette_window();
+    // A window in the Dock comes out of there by itself.
+    if (!p.visible || !p.onActiveSpace || g_settings.window.miniaturized) return 0;
+    g_flowing = YES;
+    p.ignoresMouseEvents = YES;
+    palette_words(0, still() ? 0.12 : 0.08);
+    // On its way before the other window is made, which takes about as long.
+    [CATransaction flush];
+    g_flow_began = CACurrentMediaTime();
+    return 1;
+}
+
+// Puts everything about the palette back as it was. To be called before it shows again.
+void bloodcast_flow_reset(void) {
+    NSWindow *p = bloodcast_palette_window();
+    g_flowing = NO;
+    palette_words(1, 0);
+    p.alphaValue = 1;
+    p.ignoresMouseEvents = NO;
+}
+
+// Settings has been told where the palette is going to be, and goes there.
+void bloodcast_flow_back(void) {
+    BloodcastSettings *s = g_settings;
+    g_flow = 0;
+    if (!s) return;
+    if (!s.flow.beat) { s.flow_to = s.window.frame; s.flow.grown = 1; }
+    s.flow_from = bloodcast_palette_window().frame;
+    if (still()) {
+        // The palette comes at once, and this window fades behind it when it closes.
+        s.handed = YES;
+        g_flow = 2;
+        bloodcast_wake_loop();
+        return;
+    }
+    [s flow:0];
+}
+
+bool bloodcast_flow_done(void) { return g_settings.handed; }
+
+// 1 once, when Esc asks for the way back to the palette, and 2 once, when Settings has its place and can go.
+uint64_t bloodcast_flow_state(void) {
+    uint64_t was = g_flow;
+    g_flow = 0;
+    return was;
+}
+
 // macOS goes to the desktop that an app's windows are on when the app comes forward. So when Settings is on another
 // one than the palette is about to open on, such as behind a full-screen app, it steps aside until the palette is gone.
 static NSHashTable<NSWindow *> *g_aside;
@@ -2328,12 +2536,49 @@ void bloodcast_form_open(const uint8_t *text, size_t len) {
         }
         [g_settings show:bloodcast_text_of(text, len)];
         NSWindow *w = g_settings.window;
+        // It takes the place of the palette, also when that was only going to open there.
+        NSWindow *p = bloodcast_palette_window();
+        BOOL out = g_flowing;
         if (fresh) {
-            NSRect room = bloodcast_pointed_screen().visibleFrame, f = w.frame;
+            NSRect at = p.frame, room = (out ? p.screen : bloodcast_pointed_screen()).visibleFrame, f = w.frame;
             f.size.height = MIN(f.size.height, room.size.height);
-            [w setFrame:NSMakeRect(round(NSMidX(room) - f.size.width / 2), round(NSMidY(room) - f.size.height / 2), f.size.width, f.size.height) display:NO];
+            if (!p) at = NSMakeRect(NSMidX(room) - 380, NSMidY(room) - 250, 760, 500);
+            f.origin.x = round(MAX(NSMinX(room), MIN(NSMidX(at) - f.size.width / 2, NSMaxX(room) - f.size.width)));
+            f.origin.y = round(MAX(NSMinY(room), MIN(NSMaxY(at) - f.size.height, NSMaxY(room) - f.size.height)));
+            [w setFrame:f display:NO];
         }
-        [g_settings come_forward:20];
+        if (!fresh && g_settings.flow.beat) { [g_settings flow:1]; out = NO; if (g_flowing) [p orderOut:nil]; }
+        else if (fresh || out) {
+            g_settings.came = out;
+            g_settings.flow_to = w.frame;
+            g_settings.flow_from = out ? p.frame : NSInsetRect(w.frame, 18, 14);
+            g_settings.appears = !out;
+            g_settings.flow.grown = 0;
+            w.alphaValue = 0;
+            if (!still()) [g_settings flow_to:0];
+        }
+        if (!out) [g_settings come_forward:20];
+        if (out) {
+            // The words of the palette go first. What is left of it looks like this window, which takes over then.
+            BloodcastSettings *s = g_settings;
+            // Only then does it get the keyboard: the glass of a window without it looks different.
+            int64_t left = still() ? 0 : (int64_t)(MAX(0, 0.08 - (CACurrentMediaTime() - g_flow_began)) * NSEC_PER_SEC);
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, left), dispatch_get_main_queue(), ^{
+                if (g_settings == s) [s come_forward:20];
+                if (!g_flowing || g_settings != s) { s.window.alphaValue = 1; if (s) [s flow:1]; return; }
+                if (still()) {
+                    [NSAnimationContext runAnimationGroup:^(NSAnimationContext *c) { c.duration = 0.16; w.animator.alphaValue = 1; p.animator.alphaValue = 0; } completionHandler:^{ if (g_flowing) [p orderOut:nil]; }];
+                    return;
+                }
+                w.alphaValue = 1;
+                p.alphaValue = 0;
+                [CATransaction flush];
+                [p orderOut:nil];
+                [s flow:1];
+            });
+        } else if (w.alphaValue < 1 && still()) {
+            [NSAnimationContext runAnimationGroup:^(NSAnimationContext *c) { c.duration = 0.16; w.animator.alphaValue = 1; } completionHandler:nil];
+        } else if (fresh) [g_settings flow:1];
     }
 }
 
@@ -2346,6 +2591,7 @@ void bloodcast_form_show(const uint8_t *text, size_t len) {
 void bloodcast_form_close(void) {
     @autoreleasepool {
         BloodcastSettings *s = g_settings;
+        [s.flow stop];
         [g_menu end];
         g_editor.then = nil;
         [g_editor end];
@@ -2353,7 +2599,11 @@ void bloodcast_form_close(void) {
         [s.window makeFirstResponder:nil];
         g_settings = nil;
         s.find.delegate = s.find_target.delegate = nil;
-        [s.window close];
+        if (s.handed && still()) {
+            NSWindow *w = s.window;
+            w.ignoresMouseEvents = YES;
+            [NSAnimationContext runAnimationGroup:^(NSAnimationContext *c) { c.duration = 0.16; w.animator.alphaValue = 0; } completionHandler:^{ [w close]; }];
+        } else [s.window close];
     }
 }
 

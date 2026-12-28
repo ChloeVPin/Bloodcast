@@ -9,6 +9,11 @@ void bloodcast_settings_back(void) {}
 void bloodcast_right_press(float x, float y, uint64_t control) { (void)x; (void)y; (void)control; }
 uint64_t bloodcast_menu_press(uint64_t row) { (void)row; return 0; }
 uint64_t bloodcast_menu_state(void) { return 0; }
+// Settings opens as a window of its own.
+uint64_t bloodcast_flow_start(void) { return 0; }
+void bloodcast_flow_reset(void) {}
+void bloodcast_flow_back(void) {}
+uint64_t bloodcast_flow_state(void) { return 0; }
 void bloodcast_form_open(const uint8_t *text, size_t text_len) { (void)text; (void)text_len; }
 void bloodcast_form_show(const uint8_t *text, size_t text_len) { (void)text; (void)text_len; }
 void bloodcast_form_close(void) {}
@@ -25,6 +30,10 @@ uint64_t bloodcast_menus_found(uint8_t *out, size_t out_len) { (void)out; (void)
 void bloodcast_menus_drop(void) {}
 uint64_t bloodcast_menus_choose(uint64_t id, const uint8_t *sorry, size_t sorry_len) { (void)id; (void)sorry; (void)sorry_len; return 0; }
 uint64_t bloodcast_photograph(uint64_t settings, const uint8_t *path, size_t path_len) { (void)settings; (void)path; (void)path_len; return 0; }
+// Videos in What’s New stay links.
+uint64_t bloodcast_film_known(const uint8_t *url, size_t url_len) { (void)url; (void)url_len; return 0; }
+void bloodcast_films(const uint8_t *urls, size_t urls_len, const float *rects, size_t count) { (void)urls; (void)urls_len; (void)rects; (void)count; }
+void bloodcast_film_press(const uint8_t *url, size_t url_len) { (void)url; (void)url_len; }
 // Without an answer, What’s New shows what the app brings.
 void bloodcast_ask_log(const uint8_t *url, size_t url_len) { (void)url; (void)url_len; }
 int64_t bloodcast_log_size(void) { return 0; }

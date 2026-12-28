@@ -104,8 +104,9 @@ static float inside(float x, float y, float x0, float y0, float x1, float y1, fl
 #define CORNER 56
 #define FADE_SCALE 2
 #define PANEL_RADIUS 26.0f
+static CALayer *g_rows, *g_rest;
+static CGFloat g_head;
 static void sync_fade(NSView *metal, float fade_h, const float *edge) {
-    static CALayer *rows, *rest;
     static float drawn[5];
     CGRect all = metal.layer.bounds;
     if (!(all.size.height > 0.0)) return;
@@ -114,13 +115,14 @@ static void sync_fade(NSView *metal, float fade_h, const float *edge) {
     float now[5] = { head, top, gone, wide, roundf(fade_h * 2) / 2 };
     if (g_fade && metal.layer.mask == g_fade && CGRectEqualToRect(g_fade.frame, all) && !memcmp(now, drawn, sizeof now)) return;
     memcpy(drawn, now, sizeof now);
+    g_head = head;
     if (!g_fade) {
         g_fade = [CALayer layer];
-        rows = [CALayer layer];
-        rest = [CALayer layer];
-        rest.backgroundColor = NSColor.blackColor.CGColor;
-        [g_fade addSublayer:rows];
-        [g_fade addSublayer:rest];
+        g_rows = [CALayer layer];
+        g_rest = [CALayer layer];
+        g_rest.backgroundColor = NSColor.blackColor.CGColor;
+        [g_fade addSublayer:g_rows];
+        [g_fade addSublayer:g_rest];
     }
     int w = (2 * CORNER + 2) * FADE_SCALE, h = ((int)head + 2 * CORNER + 2) * FADE_SCALE;
     float pw = w / FADE_SCALE, ph = h / FADE_SCALE, bottom = now[4], more = fmaxf(0, bottom - gone - margin), at_top = top > 0 ? fminf(1, top / 28) : 0;
@@ -139,16 +141,35 @@ static void sync_fade(NSView *metal, float fade_h, const float *edge) {
     CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
     CGDataProviderRef from = CGDataProviderCreateWithCFData((__bridge CFDataRef)px);
     CGImageRef image = CGImageCreate(w, h, 8, 32, (size_t)w * 4, space, (CGBitmapInfo)kCGImageAlphaPremultipliedLast, from, NULL, false, kCGRenderingIntentDefault);
-    rows.contents = (__bridge id)image;
+    g_rows.contents = (__bridge id)image;
     CGImageRelease(image);
     CGDataProviderRelease(from);
     CGColorSpaceRelease(space);
-    rows.contentsScale = FADE_SCALE;
-    rows.contentsCenter = CGRectMake(CORNER / pw, (head + CORNER) / ph, 2 / pw, 2 / ph);
+    g_rows.contentsScale = FADE_SCALE;
+    g_rows.contentsCenter = CGRectMake(CORNER / pw, (head + CORNER) / ph, 2 / pw, 2 / ph);
     g_fade.frame = all;
-    rows.frame = CGRectMake(0, 0, wide, all.size.height);
-    rest.frame = CGRectMake(wide, 0, fmax(0, all.size.width - wide), all.size.height);
+    g_rows.frame = CGRectMake(0, 0, wide, all.size.height);
+    g_rest.frame = CGRectMake(wide, 0, fmax(0, all.size.width - wide), all.size.height);
     if (metal.layer.mask != g_fade) metal.layer.mask = g_fade;
+}
+
+NSView *bloodcast_words_view(void) { return metal_view_in(bloodcast_palette_window().contentView); }
+
+CGFloat bloodcast_same_fade(CALayer *mask) {
+    if (!g_fade) { mask.backgroundColor = NSColor.blackColor.CGColor; mask.frame = bloodcast_words_view().layer.bounds; return 0; }
+    if (!mask.sublayers.count) for (int i = 0; i < 2; i++) [mask addSublayer:[CALayer layer]];
+    mask.backgroundColor = nil;
+    mask.frame = g_fade.frame;
+    CALayer *from[2] = { g_rows, g_rest };
+    for (int i = 0; i < 2; i++) {
+        CALayer *l = mask.sublayers[i];
+        l.frame = from[i].frame;
+        l.contents = from[i].contents;
+        l.contentsScale = from[i].contentsScale;
+        l.contentsCenter = from[i].contentsCenter;
+        l.backgroundColor = from[i].backgroundColor;
+    }
+    return g_head;
 }
 
 // Lays the scrim: even at `alpha`, and thinner over the last `clear_h` points, slowly at both ends so that no edge shows.
@@ -323,6 +344,7 @@ void bloodcast_rest(uint64_t rest) {
         }
         [CATransaction commit];
     }
+    if (rest) bloodcast_films(NULL, 0, NULL, 0);
     if (rest) malloc_zone_pressure_relief(NULL, 0);
 }
 
@@ -767,7 +789,8 @@ uint64_t bloodcast_front_app(uint64_t remember, uint8_t *out, size_t cap) {
     NSRunningApplication *app = NSWorkspace.sharedWorkspace.frontmostApplication;
     // The login window stands in when the app in front ended and no other came forward.
     if (app.processIdentifier == getpid() || [app.bundleIdentifier isEqualToString:@"com.apple.loginwindow"]) app = nil;
-    if (remember) g_target = app ? app.processIdentifier : 0;
+    // Back from Settings, Bloodcast itself is in front, and the app from before still is the one to paste into.
+    if (remember && (app || !bloodcast_flow_done())) g_target = app ? app.processIdentifier : 0;
     return bloodcast_put_text(app.localizedName, out, cap);
 }
 
@@ -1181,7 +1204,7 @@ static void choose(uint64_t row) {
 
 // Gets `url` and gives its body to `done` on the main thread, or nil when that failed or it was longer than
 // `most`. Nothing is kept: no cookies, no cache, no login.
-static void fetch(const uint8_t *url, size_t len, NSString *accept, NSUInteger most, void (^done)(NSData *)) {
+void bloodcast_fetch(NSString *url, NSString *accept, NSUInteger most, void (^done)(NSData *)) {
     static NSURLSession *session;
     if (!session) {
         NSURLSessionConfiguration *how = NSURLSessionConfiguration.ephemeralSessionConfiguration;
@@ -1192,7 +1215,7 @@ static void fetch(const uint8_t *url, size_t len, NSString *accept, NSUInteger m
         how.HTTPAdditionalHeaders = @{@"User-Agent": @"Bloodcast"};
         session = [NSURLSession sessionWithConfiguration:how];
     }
-    NSMutableURLRequest *ask = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:bloodcast_text_of(url, len)]];
+    NSMutableURLRequest *ask = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:url]];
     [ask setValue:accept forHTTPHeaderField:@"Accept"];
     [[session dataTaskWithRequest:ask completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
         BOOL ok = !error && [response isKindOfClass:NSHTTPURLResponse.class] && ((NSHTTPURLResponse *)response).statusCode == 200
@@ -1210,7 +1233,7 @@ static NSString *g_latest;
 // `bloodcast_latest`.
 void bloodcast_ask_latest(const uint8_t *url, size_t len) {
     g_latest = nil;
-    fetch(url, len, @"application/vnd.github+json", 4 << 20, ^(NSData *data) {
+    bloodcast_fetch(bloodcast_text_of(url, len), @"application/vnd.github+json", 4 << 20, ^(NSData *data) {
         id told = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:nil] : nil;
         id name = [told isKindOfClass:NSDictionary.class] ? told[@"tag_name"] : nil;
         g_latest = [name isKindOfClass:NSString.class] && [name length] <= 24 ? name : @"";
@@ -1231,7 +1254,7 @@ static NSData *g_rates;
 // Asks `url` for the exchange rates. The answer comes through `bloodcast_rates`.
 void bloodcast_ask_rates(const uint8_t *url, size_t len) {
     g_rates = nil;
-    fetch(url, len, @"application/json", 65536, ^(NSData *data) { g_rates = data ?: NSData.data; });
+    bloodcast_fetch(bloodcast_text_of(url, len), @"application/json", 65536, ^(NSData *data) { g_rates = data ?: NSData.data; });
 }
 
 // Writes the file with the rates, once. Returns its length, 0 when none came, or -1 while there is none yet.
@@ -1249,7 +1272,7 @@ static NSData *g_log;
 // Asks `url` for the list of releases. The answer comes through `bloodcast_log`.
 void bloodcast_ask_log(const uint8_t *url, size_t len) {
     g_log = nil;
-    fetch(url, len, @"application/vnd.github+json", 2 << 20, ^(NSData *data) { g_log = data ?: NSData.data; });
+    bloodcast_fetch(bloodcast_text_of(url, len), @"application/vnd.github+json", 2 << 20, ^(NSData *data) { g_log = data ?: NSData.data; });
 }
 
 // How long the answer is, 0 when none came, or -1 while there is none yet.

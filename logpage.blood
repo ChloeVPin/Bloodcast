@@ -38,7 +38,7 @@ pub struct LogWords {
 }
 
 @derive(Copy, Eq)
-pub enum LogKind { Version, Day, Intro, Part, Title, Text, Item, Code, End }
+pub enum LogKind { Version, Day, Intro, Part, Title, Text, Item, Code, Film, End }
 
 pub struct LogLine {
     pub kind: LogKind
@@ -87,14 +87,17 @@ priv fn font_of(kind: LogKind, ink: Ink) -> ui.Font {
         .Part => (18.0, ui.FACE_SEMIBOLD)
         .Title => (13.0, ui.FACE_SEMIBOLD)
         .Code => (11.5, ui.FACE_MONO)
-        .Text | .Item => (13.0, ui.FACE_REGULAR)
+        .Text | .Item | .Film => (13.0, ui.FACE_REGULAR)
     }
     ui.Font.sized(size, if ink is .Bold { ui.FACE_SEMIBOLD } else { face })
 }
 
 priv fn height_of(kind: LogKind) -> f32 {
-    match kind { .Version => 54.0, .Day | .End => 18.0, .Intro => 23.0, .Part => 26.0, .Code => 19.0, _ => 20.0 }
+    match kind { .Version => 54.0, .Day | .End => 18.0, .Intro => 23.0, .Part => 26.0, .Code => 19.0, .Film => FILM_H, _ => 20.0 }
 }
+
+/// How high a film is: as wide as the words, and 16 to 9.
+priv const FILM_H: f32 = 266.0
 
 /// How much stands empty above it.
 priv fn gap_before(kind: LogKind, after: Option<LogKind>) -> f32 {
@@ -104,7 +107,8 @@ priv fn gap_before(kind: LogKind, after: Option<LogKind>) -> f32 {
         .Day => 2.0
         .Intro => 20.0
         .Part => 36.0
-        .Title => if last is .Part { 12.0 } else { 18.0 }
+        .Title => if last is .Part { 12.0 } else if last is .Film { 22.0 } else { 18.0 }
+        .Film => 14.0
         .Text => if last is .Title { 2.0 } else { 14.0 }
         .Item => if last is .Item { 8.0 } else { 14.0 }
         .Code => if last is .Code { 0.0 } else { 10.0 }
@@ -222,8 +226,15 @@ priv fn titled(line: str) -> Option<(str, str)> {
     .Some((if title.ends_with(".") { title[0u64..title.len() - 1u64].clone() } else { title.clone() }, line[n + 2u64..].trim().clone()))
 }
 
+/// Where a film is, when a paragraph is only a link to one.
+priv fn film_in(line: str) -> Option<str> {
+    if !line.starts_with("P\t") { return .None }
+    let all = stretches(line[2u64..].clone())
+    if all.len() == 1u64 && all[0].1 is .Link && all[0].2.ends_with(".mp4") { .Some(all[0].2.clone()) } else { .None }
+}
+
 /// What is said about a version, as kinds and marked lines. With `find`, only what has those words.
-priv fn log_blocks(r: Release, about: str, find: str) -> Vec<(LogKind, str)> {
+priv fn log_blocks(r: Release, about: str, find: str, known: |str| -> bool) -> Vec<(LogKind, str)> {
     let out: Vec<(LogKind, str)> = []
     let q = find.trim().lower()
     if q.len() == 0u64 {
@@ -248,7 +259,7 @@ priv fn log_blocks(r: Release, about: str, find: str) -> Vec<(LogKind, str)> {
                 part = ""
             }
         }
-        if line.starts_with("C\t") { out.push((.Code, text)) } else if line.starts_with("P\t") || line.starts_with("M\t") {
+        if line.starts_with("C\t") { out.push((.Code, text)) } else if film_in(line) is .Some(url) && known(url) { out.push((.Film, text)) } else if line.starts_with("P\t") || line.starts_with("M\t") {
             out.push((if begun || q.len() > 0u64 { LogKind.Text } else { LogKind.Intro }, text))
         } else if titled(text) is .Some(t) {
             out.push((.Title, t.0.clone()))
@@ -269,6 +280,12 @@ pub fn log_page(blocks: Vec<(LogKind, str)>, width: |str, ui.Font| -> f32) -> Lo
         y += gap_before(kind, last)
         if kind is .Part { page.parts.push((std.text.join([p.0.clone() for p in stretches(text)], ""), y)) }
         let h = height_of(kind)
+        if kind is .Film {
+            for (words, ink, to) in stretches(text) { page.lines.push(LogLine { kind, y, h, runs: [LogWords { x: 0.0, w: LOG_TEXT_W, text: words.clone(), ink, to: to.clone() }], words: [], at }) }
+            y += h
+            last = .Some(kind)
+            continue
+        }
         for (runs, words) in log_breaks(text, kind, LOG_TEXT_W, width) {
             page.lines.push(LogLine { kind, y, h, runs: runs.clone(), words: words.clone(), at })
             for w in words { at += w.text.len() + 1u64 }
@@ -298,7 +315,7 @@ pub fn log_version(s: State) -> str {
 }
 
 /// Lay out what is to be read again.
-pub fn lay_log(mut s: State, shipped: str, width: |str, ui.Font| -> f32) {
+pub fn lay_log(mut s: State, shipped: str, width: |str, ui.Font| -> f32, known: |str| -> bool) {
     s.log.stale = false
     s.log.all = all_releases(read_changelog(shipped), s.log.got)
     let version = log_version(s)
@@ -306,7 +323,7 @@ pub fn lay_log(mut s: State, shipped: str, width: |str, ui.Font| -> f32) {
     if s.log.all.find(|r| r.version == version) is .Some(r) {
         let state = if version == s.news.own { "The version you have" } else if is_newer(version, s.news.own) { "Newer than yours" } else { "" }
         let day = long_day(r.day)
-        blocks = log_blocks(r, std.text.join([w.clone() for w in [day, state] if w.len() > 0u64], "  ·  "), s.query)
+        blocks = log_blocks(r, std.text.join([w.clone() for w in [day, state] if w.len() > 0u64], "  ·  "), s.query, known)
         if s.query.trim().len() == 0u64 { blocks.push((.End, if s.log.got.len() > 0u64 { "From the $LINK${"release on GitHub"}$LINK_TO$RELEASES_URL/tag/v$version$LINK_END" } else { "These notes came with Bloodcast" })) }
     }
     s.log.page = log_page(blocks, width)
@@ -408,6 +425,20 @@ priv fn log_words(mut v: ui.View<Msg>, key: str, words: Vec<LogWords>, kind: Log
     }
 }
 
+/// The films that can be seen or are close, one address in each line, and the place and opacity of each in the window.
+fn log_films(s: State) -> (str, Vec<f32>) {
+    let urls: Vec<str> = []
+    let places: Vec<f32> = []
+    if is_reading(s) {
+        for l in s.log.page.lines {
+            if !(l.kind is .Film) || l.y + l.h < s.scroll - LIST_H || l.y > s.scroll + 2.0 * LIST_H { continue }
+            urls.push(l.runs[0].to.clone())
+            for n in [LOG_X, HEADER_H + l.y - s.scroll, LOG_TEXT_W, l.h, log_shown(s, l.at)] { places.push(n) }
+        }
+    }
+    (std.text.join(urls, "\n"), places)
+}
+
 /// The notes, and beside them their parts.
 fn draw_log(s: State, mut v: ui.View<Msg>, ink: ui.Color, ink_title: ui.Color, ink_soft: ui.Color, ink_quiet: ui.Color, body: ui.StyleId) {
     let page = s.log.page
@@ -425,9 +456,18 @@ fn draw_log(s: State, mut v: ui.View<Msg>, ink: ui.Color, ink_title: ui.Color, i
                             v.rect("dot", ui.Box { w: .Fixed { pt: 4.0 }, h: .Fixed { pt: 4.0 }, style: v.style(ui.Style { bg: .Some(ink_quiet), radius: 2.0, opacity: log_shown(s, l.at) }) })
                         }
                     }
+                    if l.kind is .Film {
+                        // The film itself lies above this, see native/mac/films.m.
+                        v.row("film", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets { left: LOG_X } }) { mut v =>
+                            v.row("frame", ui.Box { w: .Fixed { pt: LOG_TEXT_W }, h: .Fill, style: v.style(ui.Style { bg: .Some(wash(0.050 * log_shown(s, l.at))), radius: 12.0 }) }) { mut v =>
+                                v.on_click(.Film(l.runs[0].to.clone()))
+                                v.describe(0u8, "Video: ${l.runs[0].text}")
+                            }
+                        }
+                    }
                     let last = l.at
                     for w in l.words { last += w.text.len() + 1u64 }
-                    if log_shown(s, last) >= 1.0 { log_words(mut v, "whole", l.runs, l.kind, l.h, |_| 1.0, ink, ink_title, ink_soft, ink_quiet) } else {
+                    if l.kind is .Film {} else if log_shown(s, last) >= 1.0 { log_words(mut v, "whole", l.runs, l.kind, l.h, |_| 1.0, ink, ink_title, ink_soft, ink_quiet) } else {
                         log_words(mut v, "words", l.words, l.kind, l.h, |n| log_shown(s, l.at + n), ink, ink_title, ink_soft, ink_quiet)
                     }
                 }

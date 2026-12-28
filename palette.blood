@@ -477,6 +477,8 @@ pub enum Msg {
     Visit(str)
     /// Go to this part of those notes.
     ToPart(u64)
+    /// Play the film at this address, or stop it.
+    Film(str)
     /// Choose the menu row at an index.
     Pick(u64)
     ToggleFavorite
@@ -1751,6 +1753,7 @@ pub fn update(mut s: State, move msg: Msg) {
         .GetUpdate => s.action = .Open(RELEASES_URL),
         .Visit(to) => s.action = .Open(to.clone()),
         .ToPart(i) => log_to_part(mut s, i),
+        .Film(url) => s.log.press = url.clone(),
         .Pick(i) => pick(mut s, i),
         .CloseMenu => close_menu(mut s),
         .ToggleFavorite => {
