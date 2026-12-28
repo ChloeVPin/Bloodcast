@@ -13,6 +13,8 @@ const KEY_ROOM: f32 = 16.0 + 24.0 + 8.0 + MORE_W
 const PREVIEW_CHARS: u64 = 4000
 /// The most room for the word at the end of a row, and for one in the footer.
 const WORD_ROOM: f32 = 240.0
+/// The most of an alias beside its title.
+const ALIAS_ROOM: f32 = 120.0
 
 fn main_id() -> ui.Id { ui.key("root").child("main") }
 fn search_id() -> ui.Id { main_id().child("header").child("search_row").child("search") }
@@ -248,7 +250,7 @@ priv fn spoken_selection(s: State) -> str {
         let about = if kind.len() > 0u64 { ", $kind" } else { "" }
         // What Up put back into the search is news too.
         let back = if s.sel == 0u64 && is_recalled(s) { "${s.query}. " } else { "" }
-        return "$back${item.title}$about, ${s.sel + 1u64} of ${s.results.len()}, ${primary_label(s, item)}"
+        return "$back${item.title}$about${spoken_binding(s, item)}, ${s.sel + 1u64} of ${s.results.len()}, ${primary_label(s, item)}"
     }
     if coming(s) { return "" }
     "${empty_title(s)}. ${empty_subtitle(s)}"
@@ -717,9 +719,11 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                     v.space()
                                 } else {
                                     let word = row_word(mut v, s, item, on, word_font)
-                                    let caps: Vec<str> = if item.kind is .MenuItem { menu_item_keys(s, item) } else { [] }
+                                    let caps: Vec<str> = if item.kind is .MenuItem { menu_item_keys(s, item) } else { keys_shown(s, item) }
                                     let left = room - KEY_ROOM - v.measure_text(word, word_font) - 16.0
                                     for cap in caps { left -= cap_width(mut v, cap) + 3.0 }
+                                    let alias = fit(mut v, alias_shown(s, item), cap_font(), ALIAS_ROOM)
+                                    if alias.len() > 0u64 { left -= cap_width(mut v, alias) + 8.0 }
                                     let command = if item.kind is .MenuItem { menu_place(s, item) } else if on { shown_command(item) } else { "" }
                                     if item.kind is .Calculator {
                                         v.col("sum", ui.Box { w: .Hug, h: .Hug, gap: 2.0 }) { mut v =>
@@ -736,20 +740,26 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                     } else {
                                         let title = fit_title(mut v, item, title_font, if command.len() > 0u64 { left / 2.0 } else { left })
                                         v.text("title", title, if on { title_sel_st } else { title_st })
+                                        if alias.len() > 0u64 { keycaps(mut v, "alias", [alias], cap_st, cap_ink) }
                                         if command.len() > 0u64 { v.text("command", fit(mut v, command, quiet_font, left - v.measure_text(title, title_font) - 12.0), command_st) }
                                     }
                                     v.space()
-                                    if caps.len() > 0u64 {
+                                    // The highlight carries a word and a key over the end of the row.
+                                    let clear_of = if on { 1.0 } else { note_shown(sel_y + sel_h / 2.0, top + head + (tall - ROW_GAP) / 2.0) }
+                                    if caps.len() > 0u64 && item.kind is .MenuItem {
                                         // They end where the Return key of the selected row starts, on every row, so that they stay put
                                         // when the highlight comes.
                                         keycaps(mut v, "caps", caps, cap_st, cap_ink)
                                         if !on { v.spacer("keep", .Fixed { pt: 53.0 }, .Fixed { pt: 1.0 }) } else if menu { v.spacer("keep", .Fixed { pt: 24.0 }, .Fixed { pt: 1.0 }) }
                                     }
                                     // An open menu says it all, so the row says nothing.
+                                    if caps.len() > 0u64 && !(item.kind is .MenuItem) && !menu {
+                                        let fading = clear_of < 1.0
+                                        keycaps(mut v, "caps", caps, if fading { v.style(ui.Style { bg: .Some(white(0.007)), radius: 5.0, corners: .Squircle, opacity: clear_of }) } else { cap_st }, if fading { v.style(ui.Style { font: cap_font(), color: .Some(ink_soft), opacity: clear_of }) } else { cap_ink })
+                                    }
                                     if word.len() > 0u64 && !menu {
-                                        // The highlight carries the word, over the room kept for it here.
+                                        // Room for the word of the highlight.
                                         if on { v.spacer("word", .Fixed { pt: v.measure_text(word, word_font) }, .Fixed { pt: 1.0 }) } else {
-                                            let clear_of = note_shown(sel_y + sel_h / 2.0, top + head + (tall - ROW_GAP) / 2.0)
                                             v.text("note", word, if clear_of < 1.0 { v.style(ui.Style { font: quiet_font, color: .Some(ink_quiet), opacity: clear_of }) } else { quiet_st })
                                         }
                                     }

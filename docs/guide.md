@@ -79,6 +79,8 @@ In Settings, Shortcuts, find an app, a command, a view, a snippet, a settings pa
 
 A shortcut works from any app and does what Return does. A view opens in Bloodcast, and the same keys hide it again. Actions you can't undo still ask first. You can have 31 shortcuts besides the one for Bloodcast.
 
+The search shows both on the results that have them.
+
 ## Links
 
 Links open Bloodcast from another app, a note or a script:
