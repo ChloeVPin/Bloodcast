@@ -225,7 +225,7 @@ static const char help[] =
 
 // Whether this process has done all it was started for: it said something to the Bloodcast that runs, or helps it.
 uint64_t bloodcast_reader(void) {
-    if (bloodcast_pictures_served() || bloodcast_fetched() || bloodcast_said()) return 1;
+    if (bloodcast_pictures_served() || bloodcast_fetched() || bloodcast_said() || bloodcast_prepared()) return 1;
     char **w = words();
     if (!w[0] || !w[1] || getenv("BLOODCAST_VERIFY_DIR")) return 0;
     if (started_with("--version") || started_with("-v")) {
@@ -258,7 +258,7 @@ uint64_t bloodcast_reader(void) {
 // When another Bloodcast is running, has it show its palette and returns 1.
 uint64_t bloodcast_hand_over(void) {
     for (int i = 0; i < 40; i++) {
-        if (open_door()) return 0;
+        if (open_door()) return bloodcast_prepare_soon(), 0;
         // It may be just starting, or just ending.
         if (tell_other(started_with("--autostart") ? "nothing" : "show")) return 1;
         usleep(50000);

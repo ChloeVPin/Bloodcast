@@ -193,6 +193,8 @@ static void on_enter(void *data, struct wl_keyboard *k, uint32_t at, struct wl_s
     (void)data, (void)k, (void)keys;
     serial = at;
     typed_in = window_with(surface);
+    // Closed again already.
+    if (typed_in && ((WlWindow *)typed_in->own)->stage == AWAY) typed_in = NULL;
     if (!typed_in) return;
     asks_back = false;
     if (turned_away && is_panel(typed_in)) return;
@@ -233,8 +235,10 @@ static void on_leave(void *data, struct wl_keyboard *k, uint32_t at, struct wl_s
     (void)data, (void)k, (void)at;
     stop_repeat();
     Window *w = window_with(surface);
+    // One that was closed in the meantime has let go of it, and may be open anew.
+    if (w != typed_in) return;
     typed_in = NULL;
-    if (is_panel(w) && !insists && bloodcast_now_ns() - eased_at < 100000000ull) {
+    if (is_panel(w) && !insists && ((WlWindow *)w->own)->stage == READY && bloodcast_now_ns() - eased_at < 100000000ull) {
         // Nobody can click that fast. This desktop is like Sway.
         insists = true;
         close_catchers();
@@ -793,7 +797,12 @@ static bool can_blur; // The user can turn it off in the desktop's settings.
 static void on_effects(void *data, struct ext_background_effect_manager_v1 *m, uint32_t flags) {
     (void)data, (void)m;
     can_blur = flags & 1u;
-    for (Window **w = bloodcast_windows(); *w; w++) if ((*w)->with == &bloodcast_wayland && ((WlWindow *)(*w)->own)->stage == READY) { fit(*w); bloodcast_draw_again(*w); }
+    for (Window **w = bloodcast_windows(); *w; w++) {
+        Stage stage = (*w)->with == &bloodcast_wayland ? ((WlWindow *)(*w)->own)->stage : AWAY;
+        // The first answer comes while the first window is on its way.
+        if (stage == ASKED || stage == READY) fit(*w);
+        if (stage == READY) bloodcast_draw_again(*w);
+    }
 }
 static const struct ext_background_effect_manager_v1_listener EFFECTS = { on_effects };
 
