@@ -726,6 +726,7 @@ static void window_event(Window *w, xcb_generic_event_t *ev) {
         }
         case XCB_KEY_RELEASE:
             if (held == ((xcb_key_release_event_t *)ev)->detail) held = 0;
+            bloodcast_key_up(w, &keyboard, ((xcb_key_release_event_t *)ev)->detail);
             break;
         case XCB_FOCUS_IN: case XCB_FOCUS_OUT: {
             xcb_focus_in_event_t *f = (void *)ev;

@@ -228,6 +228,11 @@ fn PaletteWindow.listen(mut p: PaletteWindow, mut s: State, wait_ms: u64) -> boo
     std.buf.fill(mut p.ev, no_event())
     let ev: [ui.engine.HostEvent] = std.buf.slice_mut<ui.engine.HostEvent>(mut p.ev, 0u64, 32u64)
     if !p.sh.poll_inputs_with(wait_ms, mut ev, mut p.w, mut s, ui.OutlineText {}, draw, on_msg) { return false }
+    let composing = p.w.eph.preedit is .Some(_)
+    if composing != s.composing {
+        s.composing = composing
+        s.dirty = true
+    }
     let scrolling = false
     let moved: Option<(f32, f32)> = .None
     let pressed: Vec<u32> = []

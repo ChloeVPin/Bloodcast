@@ -34,7 +34,13 @@ typedef struct {
 static const struct wl_seat_listener seat_events;
 
 typedef struct { uint32_t name, version; char *interface; } Global;
-typedef struct { uint32_t name; struct wl_output *output; char *title; int32_t scale; float fraction; } Output; // `fraction` once a window was told
+typedef struct {
+    uint32_t name;
+    struct wl_output *output;
+    char *title;
+    int32_t scale, x, y;
+    float fraction; // once a window was told
+} Output;
 
 static struct wl_display *display;
 static struct wl_registry *registry;
@@ -86,6 +92,10 @@ static Window *window_with(struct wl_surface *surface) {
 }
 
 static bool is_panel(const Window *w) { return w && ((WlWindow *)w->own)->panel; }
+
+void bloodcast_wl_origin(const Window *w, float *x, float *y) {
+    for (int i = 0; i < output_count; i++) if (outputs[i].output == ((WlWindow *)w->own)->output) *x += (float)outputs[i].x, *y += (float)outputs[i].y;
+}
 
 // --- Clicks elsewhere
 
@@ -213,6 +223,7 @@ static void on_key(void *data, struct wl_keyboard *k, uint32_t at, uint32_t time
     uint32_t code = key + 8;
     if (state != WL_KEYBOARD_KEY_STATE_PRESSED) {
         if (code == repeat_code) stop_repeat();
+        if (typed_in) bloodcast_key_up(typed_in, &keyboard, code);
         return;
     }
     if (!typed_in) return;
@@ -394,7 +405,8 @@ static const struct wl_seat_listener seat_events = { on_capabilities, on_seat_na
 // --- Displays
 
 static void on_geometry(void *data, struct wl_output *o, int32_t x, int32_t y, int32_t w, int32_t h, int32_t sub, const char *make, const char *model, int32_t turn) {
-    (void)data, (void)o, (void)x, (void)y, (void)w, (void)h, (void)sub, (void)make, (void)model, (void)turn;
+    (void)data, (void)w, (void)h, (void)sub, (void)make, (void)model, (void)turn;
+    for (int i = 0; i < output_count; i++) if (outputs[i].output == o) outputs[i].x = x, outputs[i].y = y;
 }
 static void on_mode(void *data, struct wl_output *o, uint32_t flags, int32_t w, int32_t h, int32_t rate) { (void)data, (void)o, (void)flags, (void)w, (void)h, (void)rate; }
 static void on_done(void *data, struct wl_output *o) { (void)data, (void)o; }

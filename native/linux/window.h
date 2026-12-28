@@ -70,8 +70,11 @@ struct Window {
     uint64_t frames;
     bool missed;       // a frame came while it could not be shown
 
-    ImeCursor ime;
-    char preedit[1024], commit[1024];
+    ImeCursor ime;      // the place to write in, which `ime_told` is once Blood said
+    bool ime_told;
+    char preedit[1024]; // what an input method has not decided on yet
+    char *commits[16];  // what it has, one for each event that waits
+    uint32_t commit_count;
 
     struct Thing *things; // what is in it (access.h)
     size_t thing_count;
@@ -125,6 +128,8 @@ uint32_t bloodcast_wl_serial(void);
 Keyboard *bloodcast_wl_keyboard(void);
 // The surface that has the keyboard, or NULL.
 struct wl_surface *bloodcast_wl_surface(void);
+// Adds where the display is that `w` opened on.
+void bloodcast_wl_origin(const Window *w, float *x, float *y);
 
 // --- Other apps (target.c)
 
@@ -193,6 +198,9 @@ char *bloodcast_uri_of(const char *path);
 // All windows that are open; NULL ends the list.
 Window **bloodcast_windows(void);
 void bloodcast_push(Window *w, HostEvent ev);
+// What an input method makes of the keys, with the part of it that is being chosen, in bytes. Empty for nothing more.
+void bloodcast_compose(Window *w, const char *text, int32_t from, int32_t to);
+void bloodcast_commit(Window *w, const char *text);
 void bloodcast_push_point(Window *w, uint32_t kind, uint32_t mods, float x, float y);
 void bloodcast_push_wheel(Window *w, uint32_t mods, float dx, float dy);
 void bloodcast_set_focus(Window *w, bool on);
@@ -209,8 +217,33 @@ void bloodcast_tick_in(Window *w, uint32_t ms);
 // Takes over `map` and `state`.
 void bloodcast_keyboard_set(Keyboard *k, struct xkb_keymap *map, struct xkb_state *state);
 uint32_t bloodcast_keyboard_mods(const Keyboard *k);
-// What a key that went down means to Blood. `code` is one of X, which are those of the kernel and 8 more.
+// A key as it was when it was pressed.
+typedef struct {
+    uint32_t code, sym, text, letter, mods;
+    uint32_t held; // the modifiers as X counts them
+    int32_t named;
+    bool repeat, up;
+} Press;
+// Has the key do what it does in our windows, unless an input method wants it. `code` is one of X, which are those of
+// the kernel and 8 more.
 void bloodcast_key_down(Window *w, Keyboard *k, uint32_t code, bool repeat);
+void bloodcast_key_up(Window *w, Keyboard *k, uint32_t code);
+// Tells Blood what the key means.
+void bloodcast_pressed(Window *w, Keyboard *k, const Press *p);
+// One that an input method made up.
+Press bloodcast_press_for(uint32_t sym, uint32_t held);
 bool bloodcast_key_repeats(const Keyboard *k, uint32_t code);
 // The key that `letter` is on, on an American keyboard, or 0.
 uint32_t bloodcast_american_key(uint32_t letter);
+
+// --- Input methods (method.c)
+
+// Finds out which way to one there is. Called before a window opens.
+void bloodcast_method_find(void);
+// Whether an input method may want this key. If so it is out of the caller's hands.
+bool bloodcast_method_takes(Window *w, Keyboard *k, const Press *p);
+// Whether a key that was pressed still waits for it.
+bool bloodcast_method_busy(void);
+// The place to write in moved, came or went, or the keyboard did.
+void bloodcast_method_moved(void);
+void bloodcast_method_gone(Window *w);

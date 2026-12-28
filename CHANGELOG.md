@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Runs on Linux too: on X11, and on Wayland with GNOME, KDE Plasma, Sway, Hyprland and others. The search, its menus and Settings are drawn in liquid glass there, with buttons, switches, sliders and fields that look and move as on macOS, in light and dark. Screen readers such as Orca can read all of it
+- Runs on Linux too: on X11, and on Wayland with GNOME, KDE Plasma, Sway, Hyprland and others. The search, its menus and Settings are drawn in liquid glass there, with buttons, switches, sliders and fields that look and move as on macOS, in light and dark. Screen readers such as Orca can read all of it, and IBus and Fcitx write Chinese, Japanese and Korean into it
 - Bloodcast opens faster, in steady use and after a rest
 - Pin copies in the clipboard history with Cmd+F. They stay on top and don't expire until Bloodcast quits
 - Answers, colors and whatever else Bloodcast copies for you are in the clipboard history too, except passwords and PINs it made

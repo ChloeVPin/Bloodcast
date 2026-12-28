@@ -110,21 +110,44 @@ uint32_t bloodcast_american_key(uint32_t letter) {
     return at ? 10 + (uint32_t)(at - rows) : 0;
 }
 
-void bloodcast_key_down(Window *w, Keyboard *k, uint32_t code, bool repeat) {
-    if (!k->state) return;
-    xkb_keysym_t sym = xkb_state_key_get_one_sym(k->state, code);
-    uint32_t mods = bloodcast_keyboard_mods(k);
-    int32_t named = named_key(sym);
-    uint32_t letter = named ? 0 : chord_letter(k, code, sym);
-    if (bloodcast_recorded(mods, named ? named : letter >= 32 && letter < 0xF700 ? (int32_t)letter : 0)) return;
-    if (compose(w, k, sym, mods, repeat)) return;
-    uint32_t flags = mods | (repeat ? MOD_REPEAT : 0);
-    if (named) {
-        bloodcast_push(w, (HostEvent){ .kind = EV_KEY, .mods = flags, .a = named });
-    } else if (mods & (MOD_CTRL | MOD_SUPER)) {
-        if (letter >= 32 && letter < 0xF700) bloodcast_push(w, (HostEvent){ .kind = EV_KEY, .mods = flags, .a = (int32_t)letter });
+void bloodcast_pressed(Window *w, Keyboard *k, const Press *p) {
+    if (compose(w, k, p->sym, p->mods, p->repeat)) return;
+    uint32_t flags = p->mods | (p->repeat ? MOD_REPEAT : 0);
+    if (p->named) {
+        bloodcast_push(w, (HostEvent){ .kind = EV_KEY, .mods = flags, .a = p->named });
+    } else if (p->mods & (MOD_CTRL | MOD_SUPER)) {
+        if (p->letter >= 32 && p->letter < 0xF700) bloodcast_push(w, (HostEvent){ .kind = EV_KEY, .mods = flags, .a = (int32_t)p->letter });
     } else {
         // Where Alt types nothing else, Alt and a letter are a shortcut of the menu bar. There is none.
-        type(w, xkb_state_key_get_utf32(k->state, code), flags & ~(uint32_t)MOD_ALT);
+        type(w, p->text, flags & ~(uint32_t)MOD_ALT);
     }
+}
+
+static Press press_of(const Keyboard *k, uint32_t code) {
+    Press p = { .code = code, .sym = xkb_state_key_get_one_sym(k->state, code), .text = xkb_state_key_get_utf32(k->state, code), .mods = bloodcast_keyboard_mods(k),
+        .held = xkb_state_serialize_mods(k->state, XKB_STATE_MODS_EFFECTIVE) & 0xFF };
+    p.named = named_key(p.sym);
+    if (!p.named) p.letter = chord_letter(k, code, p.sym);
+    return p;
+}
+
+Press bloodcast_press_for(uint32_t sym, uint32_t held) {
+    Press p = { .sym = sym, .text = xkb_keysym_to_utf32(sym), .letter = xkb_keysym_to_utf32(xkb_keysym_to_lower(sym)), .named = named_key(sym), .held = held };
+    p.mods = (held & 1 ? MOD_SHIFT : 0) | (held & 4 ? MOD_CTRL : 0) | (held & 8 ? MOD_ALT : 0) | (held & 64 ? MOD_SUPER : 0);
+    return p;
+}
+
+void bloodcast_key_down(Window *w, Keyboard *k, uint32_t code, bool repeat) {
+    if (!k->state) return;
+    Press p = press_of(k, code);
+    p.repeat = repeat;
+    if (bloodcast_recorded(p.mods, p.named ? p.named : p.letter >= 32 && p.letter < 0xF700 ? (int32_t)p.letter : 0)) return;
+    if (!bloodcast_method_takes(w, k, &p)) bloodcast_pressed(w, k, &p);
+}
+
+void bloodcast_key_up(Window *w, Keyboard *k, uint32_t code) {
+    if (!k->state) return;
+    Press p = press_of(k, code);
+    p.up = true;
+    bloodcast_method_takes(w, k, &p);
 }
