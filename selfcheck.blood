@@ -28,10 +28,10 @@ fn load_fixture(mut s: State) needs { std.sys.Fs } {
     s.home = "/Users/you"
     add_apps_from(mut s.apps, "/System/Applications", 1u64)
     settle_apps(mut s.apps, s.home)
-    s.system = builtin_system()
-    s.settings = settings_panes()
+    s.system = builtin_system(s.os)
+    s.settings = settings_panes(s.os)
     let skipped: Vec<u64> = []
-    s.commands = parse_commands(DEFAULT_COMMANDS, mut skipped)
+    s.commands = parse_commands(default_commands(s.os, s.os.own_folder()), mut skipped)
     s.commands.push(CommandEntry { name: "Free disk space", kind: "shell", value: "df -h / | pbcopy" })
     let texts: Vec<(str, str)> = [("Address", "1 Infinite Loop\nCupertino, CA 95014"), ("Reply: thanks", "Thank you for the report. I will look into it this week."), ("Signature", "Kind regards,\nYou")]
     for t in texts { s.snippets.push(SnippetEntry { name: t.0.clone(), preview: preview_of(t.1), body: t.1.clone() }) }
@@ -74,7 +74,7 @@ fn expect(mut c: SelfCheck, name: str, ok: bool) needs { Native, std.sys.Stdio }
 fn icons_complete() -> bool needs { Native } {
     let names: Vec<str> = ["align-left", "back", "bloodcast", "book", "choose", "clipboard", "command", "equals", "external-link", "file-text", "globe", "info", "link", "more", "out", "return", "search", "sliders", "terminal"]
     for c in builtin_commands() { names.push(c.value.clone()) }
-    for e in builtin_system() { names.push(e.symbol.clone()) }
+    for e in builtin_system(this_os()) { names.push(e.symbol.clone()) }
     let bytes = Vec.filled<u8>(4096u64, 0u8)
     for n in names {
         if Native.draw_icon(1u64, 16.0, 16.0, 1.0, 0xFFFFFFu32, n, mut bytes) != 16u64 { return false }

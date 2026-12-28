@@ -44,16 +44,16 @@ fn empty_title(s: State) -> str {
 }
 
 pub fn empty_subtitle(s: State) -> str {
-    if s.only.len() > 0u64 { return "Showing ${filter_name(s)} only. Press ⌘P to change that" }
+    if s.only.len() > 0u64 { return "Showing ${filter_name(s)} only. Press ${s.os.press("⌘P")} to change that" }
     let q = s.query.trim()
-    if still_reading(s) && s.look.slow { return "macOS is getting ready to read them. The first time takes about a minute" }
+    if still_reading(s) && s.look.slow { return "${s.os.pick("macOS", "Tesseract")} is getting ready to read them. The first time takes about a minute" }
     if still_reading(s) { return "No match for “${head_of(q, 30u64)}” so far, ${s.look.unread} left. New ones appear here" }
     if q.len() > 0u64 { return "Nothing here matches “${head_of(q, 30u64)}”" }
     match s.mode {
-        .Clipboard => if !s.prefs.clipboard { "Press ⌘, to turn it on in Settings" } else if s.paused { "Resume it from the icon in the menu bar" } else { "What you copy appears here. It is never saved to disk" }
+        .Clipboard => if !s.prefs.clipboard { "Press ${s.os.press("⌘,")} to turn it on in Settings" } else if s.paused { s.os.pick("Resume it from the icon in the menu bar", "Resume it from the icon in the system tray") } else { "What you copy appears here. It is never saved to disk" }
         .Files => "Type a name to look for older ones"
-        .Screenshots => "Press ⇧⌘4 to take one"
-        .Snippets => "Add .md or .txt files to ~/.bloodcast/snippets"
+        .Screenshots => s.os.pick("Press ⇧⌘4 to take one", "Take one with Print Screen")
+        .Snippets => "Add .md or .txt files to ${own_folder(s)}/snippets"
         .All => if is_inside(s) { "Type what to put into this link, then press Return" } else { "Try an app name, 20% of 150, or 500 km to mi" }
     }
 }
@@ -185,7 +185,7 @@ pub fn key_hints(s: State) -> Vec<(str, str)> {
             if second.len() > 0u64 { out.push(("⌘↩", second)) }
         }
         out.push(("⌘K", "Actions"))
-        if item.kind is .File { out.push(("⌘Y", "Quick Look")) }
+        if item.kind is .File { out.push(("⌘Y", s.os.pick("Quick Look", "Preview"))) }
     }
     if s.mode is .All { out.push(("⇥", "Views")) }
     out
@@ -234,7 +234,7 @@ pub fn row_note(item: ResultItem) -> str {
 
 /// Whether a row needs its note: a section named after it says the same.
 priv fn shows_note(item: ResultItem) -> bool {
-    item.note.len() > 0u64 && !(item.kind is .Snippet && item.section == "Snippets") && !(item.kind is .Setting && item.section == "System Settings")
+    item.note.len() > 0u64 && !(item.kind is .Snippet && item.section == "Snippets") && !(item.kind is .Setting && item.section == PANES)
 }
 
 /// The ground under controls, which swallows the clicks that miss them. For VoiceOver it is no button.
@@ -250,17 +250,21 @@ fn arrived(at: f32, n: u64) -> f32 {
     if p < 0.0 { 0.0 } else if p > 1.0 { 1.0 } else { p }
 }
 
-/// A shortcut as small keys, one for each sign.
-fn keycaps(mut v: ui.View<Msg>, key: str, keys: str, cap: ui.StyleId, ink: ui.StyleId) {
+fn cap_font() -> ui.Font { ui.Font.aligned(11.0, ui.FACE_MEDIUM, ui.TextAlign.Center) }
+
+/// How wide the small key for `cap` is: a square for a sign, and as wide as a word needs.
+fn cap_width(mut v: ui.View<Msg>, cap: str) -> f32 {
+    if text_counts(cap).0 < 2u64 { 18.0 } else { std.f32.ceil(v.measure_text(cap, cap_font())) + 10.0 }
+}
+
+/// A shortcut as small keys.
+fn keycaps(mut v: ui.View<Msg>, key: str, caps: Vec<str>, cap: ui.StyleId, ink: ui.StyleId) {
     v.row(key, ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 3.0 }) { mut v =>
-        let i: u64 = 0
-        for ch in keys.chars() {
-            v.row_ix(i, ui.Box { w: .Fixed { pt: 18.0 }, h: .Fixed { pt: 18.0 }, align: .Center, justify: .Center, style: cap }) { mut v =>
-                let sign = ""
-                std.text.push_scalar(mut sign, ch)
-                v.text("ch", sign, ink)
+        for i in 0..caps.len() {
+            let wide = cap_width(mut v, caps[i])
+            v.row_ix(i, ui.Box { w: .Fixed { pt: wide }, h: .Fixed { pt: 18.0 }, align: .Center, justify: .Center, style: cap }) { mut v =>
+                v.text("ch", caps[i], ink)
             }
-            i += 1
         }
     }
 }
@@ -328,7 +332,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     let glide_st = v.style(ui.Style { bg: .Some(sel_fill), radius: 10.0, corners: .Squircle })
     let menu_glide_st = v.style(ui.Style { bg: .Some(white(0.014)), radius: 10.0, corners: .Squircle, overlay: true, blocks_input: false })
     let cap_st = v.style(ui.Style { bg: .Some(white(0.007)), radius: 5.0, corners: .Squircle })
-    let cap_ink = v.style(ui.Style { font: ui.Font.aligned(11.0, ui.FACE_MEDIUM, ui.TextAlign.Center), color: .Some(ink_soft) })
+    let cap_ink = v.style(ui.Style { font: cap_font(), color: .Some(ink_soft) })
     let sum_font = ui.Font.sized(12.0, ui.FACE_REGULAR)
     let sum_st = v.style(ui.Style { font: sum_font, color: .Some(ink_soft) })
     let view_st = v.style(ui.Style { opacity: view_in })
@@ -660,7 +664,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                 v.text("menu_title", if selected_file(s).len() > 0u64 { fit_name(mut v, s.menu.title, section_font, MENU_W - 72.0) } else { fit(mut v, s.menu.title, section_font, MENU_W - 72.0) }, menu_title_st)
                                 v.describe_heading()
                                 v.space()
-                                if !s.menu.asks && s.menu.keys.len() > 0u64 { keycaps(mut v, "keys", s.menu.keys, cap_st, cap_ink) }
+                                if !s.menu.asks && s.menu.keys.len() > 0u64 { keycaps(mut v, "keys", s.os.keys(s.menu.keys), cap_st, cap_ink) }
                             }
                             for i in 0..s.menu.items.len() {
                                 let choice = s.menu.items[i]
@@ -673,7 +677,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                     if on { v.describe(ui.SELECTED, "") }
                                     v.text("label", fit(mut v, choice.label, title_font, MENU_W - 80.0), if choice.danger && on { menu_red_lit_st } else if choice.danger { menu_red_st } else { menu_text_st })
                                     v.space()
-                                    if !on && choice.hint.len() > 0u64 { keycaps(mut v, "hint", choice.hint, cap_st, cap_ink) }
+                                    if !on && choice.hint.len() > 0u64 { keycaps(mut v, "hint", s.os.keys(choice.hint), cap_st, cap_ink) }
                                 }
                             }
                         }
@@ -707,7 +711,8 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                             let room = WIN_W - 2.0 * EDGE - 120.0 - 24.0 - if newer_version(s).len() > 0u64 { 190.0 } else { 0.0 }
                             let shown: u64 = 0
                             for i in 0..hints.len() {
-                                room -= widths[i] + text_counts(hints[i].0).0.to_f32() * 21.0 + 18.0
+                                for cap in s.os.keys(hints[i].0) { room -= cap_width(mut v, cap) + 3.0 }
+                                room -= widths[i] + 18.0
                                 if room < 0.0 { break }
                                 shown += 1u64
                             }
@@ -715,7 +720,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                 v.row("hints", ui.Box { w: .Hug, h: .Fixed { pt: PILL_H }, align: .Center, gap: 14.0, style: pill_st }) { mut v =>
                                     for i in 0..shown {
                                         v.row_ix(i, ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 6.0 }) { mut v =>
-                                            keycaps(mut v, "keys", hints[i].0, cap_st, cap_ink)
+                                            keycaps(mut v, "keys", s.os.keys(hints[i].0), cap_st, cap_ink)
                                             words(mut v, "words", hints[i].1, quiet_font, hint_st)
                                         }
                                     }
@@ -726,7 +731,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                         v.row("settings", ui.Box { w: .Hug, h: .Fixed { pt: PILL_H }, align: .Center, gap: 8.0, style: button_pill_st }) { mut v =>
                             v.on_click(.OpenSettings)
                             words(mut v, "label", "Settings", word_font, word_st)
-                            words(mut v, "keys", "⌘,", quiet_font, quiet_st)
+                            words(mut v, "keys", s.os.press("⌘,"), quiet_font, quiet_st)
                         }
                     }
                 }
