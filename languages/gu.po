@@ -1456,6 +1456,76 @@ msgstr "UTC"
 msgid "In {1}"
 msgstr "{1}માં"
 
+#, fuzzy
+msgid "Could not be saved. What you typed is still here"
+msgstr "સેવ કરી શકાયું નહીં. તમે જે લખ્યું તે હજી અહીં છે"
+
+#. Do what the user did. `cell` is how far one letter goes, as only what draws it knows.
+#, fuzzy
+msgid "Commands and links"
+msgstr "કમાન્ડ અને લિંક"
+
+#. Below the editor of a file: how a line of it is made. Tab is the key. url, shell and app are typed as they are
+#, fuzzy
+msgid "A name, Tab, url, shell or app, Tab, and what to open or run"
+msgstr "નામ, ટૅબ, url, shell અથવા app, ટૅબ, અને શું ખોલવું કે ચલાવવું"
+
+#. `problems` are those that Bloodcast found in its files.
+#, fuzzy
+msgid "This file is not plain text, so Bloodcast leaves it alone"
+msgstr "આ ફાઇલ સાદી ટેક્સ્ટ નથી, તેથી Bloodcast તેમાં ફેરફાર કરતું નથી"
+
+#. `problems` are those that Bloodcast found in its files.
+#, fuzzy
+msgid "Save what you changed?"
+msgstr "તમે કરેલા ફેરફાર સેવ કરીએ?"
+
+#. `problems` are those that Bloodcast found in its files.
+#, fuzzy
+msgid "Don’t Save"
+msgstr "સેવ ન કરો"
+
+#. `problems` are those that Bloodcast found in its files.
+#, fuzzy
+msgid "Another app changed this file"
+msgstr "બીજી ઍપે આ ફાઇલ બદલી છે"
+
+#. Of two texts with one name, keep the user's own
+#, fuzzy
+msgid "Keep Mine"
+msgstr "મારું રાખો"
+
+#. A button: take what the other app wrote into the file
+#, fuzzy
+msgid "Load Theirs"
+msgstr "તેના ફેરફાર લોડ કરો"
+
+#. `problems` are those that Bloodcast found in its files.
+#, fuzzy
+msgid "Not saved yet"
+msgstr "હજી સેવ કર્યું નથી"
+
+#. {1} is a sentence about a mistake in the file, in the user's language, which begins with a small letter in English
+#. {1} is a name or a text of the user’s, left as it is: own[0]
+#, fuzzy
+msgid "Saved, but {1}"
+msgstr "સેવ થયું, પણ {1}"
+
+#. Said once a note is saved
+#, fuzzy
+msgid "Saved"
+msgstr "સેવ કર્યું"
+
+#. Take in the file, and the draft of last time if there is one.
+#, fuzzy
+msgid "What you had not saved is back"
+msgstr "તમે જે સેવ કર્યું નહોતું તે પાછું આવી ગયું છે"
+
+#. The three round buttons at the top. They work over the open editor too.
+#, fuzzy
+msgid "Close"
+msgstr "બંધ કરો"
+
 #. The light look of the app
 #, fuzzy
 msgid "Light"
@@ -2500,11 +2570,6 @@ msgstr "નોંધ્યું: {1}"
 #, fuzzy
 msgid "Added to {1}: {2}"
 msgstr "{1}માં ઉમેર્યું: {2}"
-
-#. Said once a note is saved
-#, fuzzy
-msgid "Saved"
-msgstr "સેવ કર્યું"
 
 #. Said once something is added to a note
 #, fuzzy
@@ -3661,11 +3726,6 @@ msgstr "તમારું: {1}"
 msgid "Raycast’s: {1}"
 msgstr "Raycastનું: {1}"
 
-#. Of two texts with one name, keep the user's own
-#, fuzzy
-msgid "Keep Mine"
-msgstr "મારું રાખો"
-
 #. Of two texts with one name, take the one from Raycast
 #, fuzzy
 msgid "Use Raycast’s"
@@ -4340,10 +4400,6 @@ msgstr "macOS અમુક ફોલ્ડર Bloodcastથી દૂર રા�
 msgid "Open System Settings"
 msgstr "System Settings ખોલો"
 
-#, fuzzy
-msgid "Commands and links"
-msgstr "કમાન્ડ અને લિંક"
-
 #. {1} is words that are translated as well: count_of(s.commands.len(), "line")
 #, fuzzy
 msgid "{1} in commands.tsv"
@@ -4632,12 +4688,7 @@ msgstr "પાછળ"
 msgid "Forward"
 msgstr "આગળ"
 
-#. The buttons of the window, Back and Forward on glass, and the name of the page.
-#, fuzzy
-msgid "Close"
-msgstr "બંધ કરો"
-
-#. The buttons of the window, Back and Forward on glass, and the name of the page.
+#. The three round buttons at the top. They work over the open editor too.
 #, fuzzy
 msgid "Minimize"
 msgstr "મિનિમાઇઝ કરો"
@@ -4681,7 +4732,7 @@ msgid "That’s it"
 msgstr "બરાબર"
 
 #. Large, on the first step of the setup. {1} is a shortcut, such as ⌥Space
-#. {1} is a name or a text of the user’s, left as it is: setup_keys(s, s.prefs.hotkey)
+#. {1} is a name or a text of the user’s, left as it is: said_keys(s, s.prefs.hotkey)
 #, fuzzy
 msgid "Press {1}"
 msgstr "{1} દબાવો"
@@ -4697,7 +4748,7 @@ msgid "Try one"
 msgstr "એકાદ અજમાવી જુઓ"
 
 #. {1} is a shortcut that another app has
-#. {1} is a name or a text of the user’s, left as it is: setup_keys(s, s.setup.refused)
+#. {1} is a name or a text of the user’s, left as it is: said_keys(s, s.setup.refused)
 #, fuzzy
 msgid "{1} is taken. Choose another"
 msgstr "{1} પહેલેથી વપરાશમાં છે. બીજો પસંદ કરો"
@@ -6091,45 +6142,6 @@ msgstr "Dockમાં છે તેવું"
 #, fuzzy
 msgid "Tinted"
 msgstr "એકરંગી"
-
-#, fuzzy
-msgid "What you had not saved is back"
-msgstr "તમે જે સેવ કર્યું નહોતું તે પાછું આવી ગયું છે"
-
-#, fuzzy
-msgid "This file is not plain text, so Bloodcast leaves it alone"
-msgstr "આ ફાઇલ સાદી ટેક્સ્ટ નથી, તેથી Bloodcast તેમાં ફેરફાર કરતું નથી"
-
-#, fuzzy
-msgid "Save what you changed?"
-msgstr "તમે કરેલા ફેરફાર સેવ કરીએ?"
-
-#, fuzzy
-msgid "Don’t Save"
-msgstr "સેવ ન કરો"
-
-#, fuzzy
-msgid "Another app changed this file"
-msgstr "બીજી ઍપે આ ફાઇલ બદલી છે"
-
-#. A button: take what the other app wrote into the file
-#, fuzzy
-msgid "Load Theirs"
-msgstr "તેના ફેરફાર લોડ કરો"
-
-#, fuzzy
-msgid "Not saved yet"
-msgstr "હજી સેવ કર્યું નથી"
-
-#. {1} is a sentence about a mistake in the file, in the user's language, which begins with a small letter in English
-#. {1} is a name or a text of the user’s, left as it is: a name or a problem
-#, fuzzy
-msgid "Saved, but {1}"
-msgstr "સેવ થયું, પણ {1}"
-
-#, fuzzy
-msgid "Could not be saved. What you typed is still here"
-msgstr "સેવ કરી શકાયું નહીં. તમે જે લખ્યું તે હજી અહીં છે"
 
 #, fuzzy
 msgid "Search settings"

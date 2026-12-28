@@ -105,6 +105,7 @@ WHOLE = {
 # What a text means, where it could be read in more than one way.
 ABOUT = {
     "Keyboard layout on open": "A setting: which keyboard layout is in use while the search is open", "Yours comes back when the search closes": "Your keyboard layout", "Keep current": "A choice for Keyboard layout on open", "Switch to Latin": "A choice for Keyboard layout on open: one with Latin letters", "Unavailable": "The chosen keyboard layout, which is no longer installed",
+    "A name, Tab, url, shell or app, Tab, and what to open or run": "Below the editor of a file: how a line of it is made. Tab is the key. url, shell and app are typed as they are",
     "Here": "Below the time in one's own place", "here": "In a sentence: when it is 5:00 PM here",
     "Press {1}": "Large, on the first step of the setup. {1} is a shortcut, such as ⌥Space", "That’s it": "Large, once the right keys were pressed: well done", "Add a shortcut": "Large, on the first step of the setup, where the user has to do it in the desktop’s settings",
     "It opens Bloodcast from anywhere": "It is the shortcut above", "{1} is taken. Choose another": "{1} is a shortcut that another app has", "Make it yours": "Large, above a few settings: suit it to yourself", "Never saved to disk": "Below Clipboard history: what was copied",

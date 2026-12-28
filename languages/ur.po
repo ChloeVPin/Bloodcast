@@ -1464,6 +1464,76 @@ msgstr "UTC"
 msgid "In {1}"
 msgstr "{1} بعد"
 
+#, fuzzy
+msgid "Could not be saved. What you typed is still here"
+msgstr "محفوظ نہیں ہو سکا۔ آپ نے جو لکھا وہ اب بھی یہاں ہے"
+
+#. Do what the user did. `cell` is how far one letter goes, as only what draws it knows.
+#, fuzzy
+msgid "Commands and links"
+msgstr "کمانڈیں اور لنکس"
+
+#. Below the editor of a file: how a line of it is made. Tab is the key. url, shell and app are typed as they are
+#, fuzzy
+msgid "A name, Tab, url, shell or app, Tab, and what to open or run"
+msgstr "نام، Tab، پھر url، shell یا app، پھر Tab، اور کیا کھولنا یا چلانا ہے"
+
+#. `problems` are those that Bloodcast found in its files.
+#, fuzzy
+msgid "This file is not plain text, so Bloodcast leaves it alone"
+msgstr "یہ سادہ ٹیکسٹ کی فائل نہیں ہے، اس لیے Bloodcast اسے نہیں چھیڑتا"
+
+#. `problems` are those that Bloodcast found in its files.
+#, fuzzy
+msgid "Save what you changed?"
+msgstr "تبدیلیاں محفوظ کریں؟"
+
+#. `problems` are those that Bloodcast found in its files.
+#, fuzzy
+msgid "Don’t Save"
+msgstr "محفوظ نہ کریں"
+
+#. `problems` are those that Bloodcast found in its files.
+#, fuzzy
+msgid "Another app changed this file"
+msgstr "کسی اور ایپ نے یہ فائل بدل دی ہے"
+
+#. Of two texts with one name, keep the user's own
+#, fuzzy
+msgid "Keep Mine"
+msgstr "میرا رکھیں"
+
+#. A button: take what the other app wrote into the file
+#, fuzzy
+msgid "Load Theirs"
+msgstr "اس کی تبدیلی لیں"
+
+#. `problems` are those that Bloodcast found in its files.
+#, fuzzy
+msgid "Not saved yet"
+msgstr "ابھی محفوظ نہیں ہوا"
+
+#. {1} is a sentence about a mistake in the file, in the user's language, which begins with a small letter in English
+#. {1} is a name or a text of the user’s, left as it is: own[0]
+#, fuzzy
+msgid "Saved, but {1}"
+msgstr "محفوظ ہو گیا، لیکن {1}"
+
+#. Said once a note is saved
+#, fuzzy
+msgid "Saved"
+msgstr "محفوظ ہو گیا"
+
+#. Take in the file, and the draft of last time if there is one.
+#, fuzzy
+msgid "What you had not saved is back"
+msgstr "آپ کی غیر محفوظ تبدیلیاں واپس آ گئی ہیں"
+
+#. The three round buttons at the top. They work over the open editor too.
+#, fuzzy
+msgid "Close"
+msgstr "بند کریں"
+
 #. The light look of the app
 #, fuzzy
 msgid "Light"
@@ -2508,11 +2578,6 @@ msgstr "نوٹ ہو گیا: {1}"
 #, fuzzy
 msgid "Added to {1}: {2}"
 msgstr "{1} میں شامل ہو گیا: {2}"
-
-#. Said once a note is saved
-#, fuzzy
-msgid "Saved"
-msgstr "محفوظ ہو گیا"
 
 #. Said once something is added to a note
 #, fuzzy
@@ -3669,11 +3734,6 @@ msgstr "آپ کا: {1}"
 msgid "Raycast’s: {1}"
 msgstr "Raycast کا: {1}"
 
-#. Of two texts with one name, keep the user's own
-#, fuzzy
-msgid "Keep Mine"
-msgstr "میرا رکھیں"
-
 #. Of two texts with one name, take the one from Raycast
 #, fuzzy
 msgid "Use Raycast’s"
@@ -4348,10 +4408,6 @@ msgstr "ہو سکتا ہے macOS کچھ فولڈر Bloodcast کو نہ دکھا�
 msgid "Open System Settings"
 msgstr "System Settings کھولیں"
 
-#, fuzzy
-msgid "Commands and links"
-msgstr "کمانڈیں اور لنکس"
-
 #. {1} is words that are translated as well: count_of(s.commands.len(), "line")
 #, fuzzy
 msgid "{1} in commands.tsv"
@@ -4640,12 +4696,7 @@ msgstr "پیچھے"
 msgid "Forward"
 msgstr "آگے"
 
-#. The buttons of the window, Back and Forward on glass, and the name of the page.
-#, fuzzy
-msgid "Close"
-msgstr "بند کریں"
-
-#. The buttons of the window, Back and Forward on glass, and the name of the page.
+#. The three round buttons at the top. They work over the open editor too.
 #, fuzzy
 msgid "Minimize"
 msgstr "چھوٹا کریں"
@@ -4689,7 +4740,7 @@ msgid "That’s it"
 msgstr "بالکل ٹھیک"
 
 #. Large, on the first step of the setup. {1} is a shortcut, such as ⌥Space
-#. {1} is a name or a text of the user’s, left as it is: setup_keys(s, s.prefs.hotkey)
+#. {1} is a name or a text of the user’s, left as it is: said_keys(s, s.prefs.hotkey)
 #, fuzzy
 msgid "Press {1}"
 msgstr "{1} دبائیں"
@@ -4705,7 +4756,7 @@ msgid "Try one"
 msgstr "کوئی ایک آزمائیں"
 
 #. {1} is a shortcut that another app has
-#. {1} is a name or a text of the user’s, left as it is: setup_keys(s, s.setup.refused)
+#. {1} is a name or a text of the user’s, left as it is: said_keys(s, s.setup.refused)
 #, fuzzy
 msgid "{1} is taken. Choose another"
 msgstr "‎{1}‎ پہلے سے استعمال میں ہے۔ کوئی اور منتخب کریں"
@@ -6099,45 +6150,6 @@ msgstr "Dock جیسا"
 #, fuzzy
 msgid "Tinted"
 msgstr "ایک رنگ میں"
-
-#, fuzzy
-msgid "What you had not saved is back"
-msgstr "آپ کی غیر محفوظ تبدیلیاں واپس آ گئی ہیں"
-
-#, fuzzy
-msgid "This file is not plain text, so Bloodcast leaves it alone"
-msgstr "یہ سادہ ٹیکسٹ کی فائل نہیں ہے، اس لیے Bloodcast اسے نہیں چھیڑتا"
-
-#, fuzzy
-msgid "Save what you changed?"
-msgstr "تبدیلیاں محفوظ کریں؟"
-
-#, fuzzy
-msgid "Don’t Save"
-msgstr "محفوظ نہ کریں"
-
-#, fuzzy
-msgid "Another app changed this file"
-msgstr "کسی اور ایپ نے یہ فائل بدل دی ہے"
-
-#. A button: take what the other app wrote into the file
-#, fuzzy
-msgid "Load Theirs"
-msgstr "اس کی تبدیلی لیں"
-
-#, fuzzy
-msgid "Not saved yet"
-msgstr "ابھی محفوظ نہیں ہوا"
-
-#. {1} is a sentence about a mistake in the file, in the user's language, which begins with a small letter in English
-#. {1} is a name or a text of the user’s, left as it is: a name or a problem
-#, fuzzy
-msgid "Saved, but {1}"
-msgstr "محفوظ ہو گیا، لیکن {1}"
-
-#, fuzzy
-msgid "Could not be saved. What you typed is still here"
-msgstr "محفوظ نہیں ہو سکا۔ آپ نے جو لکھا وہ اب بھی یہاں ہے"
 
 #, fuzzy
 msgid "Search settings"

@@ -1461,6 +1461,76 @@ msgstr "UTC"
 msgid "In {1}"
 msgstr "{1} കഴിഞ്ഞ്"
 
+#, fuzzy
+msgid "Could not be saved. What you typed is still here"
+msgstr "സേവ് ചെയ്യാനായില്ല. നിങ്ങൾ ടൈപ്പ് ചെയ്തത് ഇവിടെത്തന്നെയുണ്ട്"
+
+#. Do what the user did. `cell` is how far one letter goes, as only what draws it knows.
+#, fuzzy
+msgid "Commands and links"
+msgstr "കമാൻഡുകളും ലിങ്കുകളും"
+
+#. Below the editor of a file: how a line of it is made. Tab is the key. url, shell and app are typed as they are
+#, fuzzy
+msgid "A name, Tab, url, shell or app, Tab, and what to open or run"
+msgstr "പേര്, ടാബ്, url, shell അല്ലെങ്കിൽ app, ടാബ്, പിന്നെ തുറക്കേണ്ടതോ പ്രവർത്തിപ്പിക്കേണ്ടതോ"
+
+#. `problems` are those that Bloodcast found in its files.
+#, fuzzy
+msgid "This file is not plain text, so Bloodcast leaves it alone"
+msgstr "ഈ ഫയൽ വെറും ടെക്സ്റ്റല്ല, അതിനാൽ Bloodcast അതിൽ മാറ്റം വരുത്തില്ല"
+
+#. `problems` are those that Bloodcast found in its files.
+#, fuzzy
+msgid "Save what you changed?"
+msgstr "വരുത്തിയ മാറ്റങ്ങൾ സേവ് ചെയ്യണോ?"
+
+#. `problems` are those that Bloodcast found in its files.
+#, fuzzy
+msgid "Don’t Save"
+msgstr "സേവ് ചെയ്യേണ്ട"
+
+#. `problems` are those that Bloodcast found in its files.
+#, fuzzy
+msgid "Another app changed this file"
+msgstr "മറ്റൊരു ആപ്പ് ഈ ഫയൽ മാറ്റി"
+
+#. Of two texts with one name, keep the user's own
+#, fuzzy
+msgid "Keep Mine"
+msgstr "എന്റേത് നിലനിർത്തുക"
+
+#. A button: take what the other app wrote into the file
+#, fuzzy
+msgid "Load Theirs"
+msgstr "ആ മാറ്റം ലോഡ് ചെയ്യുക"
+
+#. `problems` are those that Bloodcast found in its files.
+#, fuzzy
+msgid "Not saved yet"
+msgstr "ഇതുവരെ സേവ് ചെയ്തിട്ടില്ല"
+
+#. {1} is a sentence about a mistake in the file, in the user's language, which begins with a small letter in English
+#. {1} is a name or a text of the user’s, left as it is: own[0]
+#, fuzzy
+msgid "Saved, but {1}"
+msgstr "സേവ് ചെയ്തു, പക്ഷേ {1}"
+
+#. Said once a note is saved
+#, fuzzy
+msgid "Saved"
+msgstr "സേവ് ചെയ്തു"
+
+#. Take in the file, and the draft of last time if there is one.
+#, fuzzy
+msgid "What you had not saved is back"
+msgstr "നിങ്ങൾ സേവ് ചെയ്യാതിരുന്നത് വീണ്ടെടുത്തു"
+
+#. The three round buttons at the top. They work over the open editor too.
+#, fuzzy
+msgid "Close"
+msgstr "അടയ്ക്കുക"
+
 #. The light look of the app
 #, fuzzy
 msgid "Light"
@@ -2505,11 +2575,6 @@ msgstr "കുറിച്ചുവെച്ചു: {1}"
 #, fuzzy
 msgid "Added to {1}: {2}"
 msgstr "{1}-ൽ ചേർത്തു: {2}"
-
-#. Said once a note is saved
-#, fuzzy
-msgid "Saved"
-msgstr "സേവ് ചെയ്തു"
 
 #. Said once something is added to a note
 #, fuzzy
@@ -3666,11 +3731,6 @@ msgstr "നിങ്ങളുടേത്: {1}"
 msgid "Raycast’s: {1}"
 msgstr "Raycast-ലേത്: {1}"
 
-#. Of two texts with one name, keep the user's own
-#, fuzzy
-msgid "Keep Mine"
-msgstr "എന്റേത് നിലനിർത്തുക"
-
 #. Of two texts with one name, take the one from Raycast
 #, fuzzy
 msgid "Use Raycast’s"
@@ -4345,10 +4405,6 @@ msgstr "ചില ഫോൾഡറുകൾ macOS Bloodcast-നെ കാണി�
 msgid "Open System Settings"
 msgstr "System Settings തുറക്കുക"
 
-#, fuzzy
-msgid "Commands and links"
-msgstr "കമാൻഡുകളും ലിങ്കുകളും"
-
 #. {1} is words that are translated as well: count_of(s.commands.len(), "line")
 #, fuzzy
 msgid "{1} in commands.tsv"
@@ -4637,12 +4693,7 @@ msgstr "പിന്നോട്ട്"
 msgid "Forward"
 msgstr "മുന്നോട്ട്"
 
-#. The buttons of the window, Back and Forward on glass, and the name of the page.
-#, fuzzy
-msgid "Close"
-msgstr "അടയ്ക്കുക"
-
-#. The buttons of the window, Back and Forward on glass, and the name of the page.
+#. The three round buttons at the top. They work over the open editor too.
 #, fuzzy
 msgid "Minimize"
 msgstr "മിനിമൈസ് ചെയ്യുക"
@@ -4686,7 +4737,7 @@ msgid "That’s it"
 msgstr "അതുതന്നെ"
 
 #. Large, on the first step of the setup. {1} is a shortcut, such as ⌥Space
-#. {1} is a name or a text of the user’s, left as it is: setup_keys(s, s.prefs.hotkey)
+#. {1} is a name or a text of the user’s, left as it is: said_keys(s, s.prefs.hotkey)
 #, fuzzy
 msgid "Press {1}"
 msgstr "{1} അമർത്തുക"
@@ -4702,7 +4753,7 @@ msgid "Try one"
 msgstr "ഒന്ന് പരീക്ഷിച്ചുനോക്കൂ"
 
 #. {1} is a shortcut that another app has
-#. {1} is a name or a text of the user’s, left as it is: setup_keys(s, s.setup.refused)
+#. {1} is a name or a text of the user’s, left as it is: said_keys(s, s.setup.refused)
 #, fuzzy
 msgid "{1} is taken. Choose another"
 msgstr "{1} ഉപയോഗത്തിലാണ്. മറ്റൊന്ന് തിരഞ്ഞെടുക്കുക"
@@ -6096,45 +6147,6 @@ msgstr "Dock-ലേതുപോലെ"
 #, fuzzy
 msgid "Tinted"
 msgstr "ഒറ്റനിറം"
-
-#, fuzzy
-msgid "What you had not saved is back"
-msgstr "നിങ്ങൾ സേവ് ചെയ്യാതിരുന്നത് വീണ്ടെടുത്തു"
-
-#, fuzzy
-msgid "This file is not plain text, so Bloodcast leaves it alone"
-msgstr "ഈ ഫയൽ വെറും ടെക്സ്റ്റല്ല, അതിനാൽ Bloodcast അതിൽ മാറ്റം വരുത്തില്ല"
-
-#, fuzzy
-msgid "Save what you changed?"
-msgstr "വരുത്തിയ മാറ്റങ്ങൾ സേവ് ചെയ്യണോ?"
-
-#, fuzzy
-msgid "Don’t Save"
-msgstr "സേവ് ചെയ്യേണ്ട"
-
-#, fuzzy
-msgid "Another app changed this file"
-msgstr "മറ്റൊരു ആപ്പ് ഈ ഫയൽ മാറ്റി"
-
-#. A button: take what the other app wrote into the file
-#, fuzzy
-msgid "Load Theirs"
-msgstr "ആ മാറ്റം ലോഡ് ചെയ്യുക"
-
-#, fuzzy
-msgid "Not saved yet"
-msgstr "ഇതുവരെ സേവ് ചെയ്തിട്ടില്ല"
-
-#. {1} is a sentence about a mistake in the file, in the user's language, which begins with a small letter in English
-#. {1} is a name or a text of the user’s, left as it is: a name or a problem
-#, fuzzy
-msgid "Saved, but {1}"
-msgstr "സേവ് ചെയ്തു, പക്ഷേ {1}"
-
-#, fuzzy
-msgid "Could not be saved. What you typed is still here"
-msgstr "സേവ് ചെയ്യാനായില്ല. നിങ്ങൾ ടൈപ്പ് ചെയ്തത് ഇവിടെത്തന്നെയുണ്ട്"
 
 #, fuzzy
 msgid "Search settings"

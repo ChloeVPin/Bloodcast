@@ -1455,6 +1455,76 @@ msgstr "UTC"
 msgid "In {1}"
 msgstr "{1} கழித்து"
 
+#, fuzzy
+msgid "Could not be saved. What you typed is still here"
+msgstr "சேமிக்க முடியவில்லை. நீங்கள் எழுதியது இன்னும் இங்கே உள்ளது"
+
+#. Do what the user did. `cell` is how far one letter goes, as only what draws it knows.
+#, fuzzy
+msgid "Commands and links"
+msgstr "கட்டளைகளும் இணைப்புகளும்"
+
+#. Below the editor of a file: how a line of it is made. Tab is the key. url, shell and app are typed as they are
+#, fuzzy
+msgid "A name, Tab, url, shell or app, Tab, and what to open or run"
+msgstr "பெயர், Tab, url, shell அல்லது app, Tab, பிறகு எதைத் திறப்பது அல்லது இயக்குவது"
+
+#. `problems` are those that Bloodcast found in its files.
+#, fuzzy
+msgid "This file is not plain text, so Bloodcast leaves it alone"
+msgstr "இந்தக் கோப்பு எளிய உரை அல்ல, அதனால் Bloodcast அதை மாற்றாது"
+
+#. `problems` are those that Bloodcast found in its files.
+#, fuzzy
+msgid "Save what you changed?"
+msgstr "மாற்றங்களைச் சேமிக்கவா?"
+
+#. `problems` are those that Bloodcast found in its files.
+#, fuzzy
+msgid "Don’t Save"
+msgstr "சேமிக்க வேண்டாம்"
+
+#. `problems` are those that Bloodcast found in its files.
+#, fuzzy
+msgid "Another app changed this file"
+msgstr "வேறொரு செயலி இந்தக் கோப்பை மாற்றியது"
+
+#. Of two texts with one name, keep the user's own
+#, fuzzy
+msgid "Keep Mine"
+msgstr "என்னுடையதை வைத்திரு"
+
+#. A button: take what the other app wrote into the file
+#, fuzzy
+msgid "Load Theirs"
+msgstr "அந்த மாற்றத்தை ஏற்று"
+
+#. `problems` are those that Bloodcast found in its files.
+#, fuzzy
+msgid "Not saved yet"
+msgstr "இன்னும் சேமிக்கப்படவில்லை"
+
+#. {1} is a sentence about a mistake in the file, in the user's language, which begins with a small letter in English
+#. {1} is a name or a text of the user’s, left as it is: own[0]
+#, fuzzy
+msgid "Saved, but {1}"
+msgstr "சேமிக்கப்பட்டது, ஆனால் {1}"
+
+#. Said once a note is saved
+#, fuzzy
+msgid "Saved"
+msgstr "சேமிக்கப்பட்டது"
+
+#. Take in the file, and the draft of last time if there is one.
+#, fuzzy
+msgid "What you had not saved is back"
+msgstr "நீங்கள் சேமிக்காதவை மீட்கப்பட்டன"
+
+#. The three round buttons at the top. They work over the open editor too.
+#, fuzzy
+msgid "Close"
+msgstr "மூடு"
+
 #. The light look of the app
 #, fuzzy
 msgid "Light"
@@ -2499,11 +2569,6 @@ msgstr "குறித்துக்கொள்ளப்பட்டது: {
 #, fuzzy
 msgid "Added to {1}: {2}"
 msgstr "{1} குறிப்பில் சேர்க்கப்பட்டது: {2}"
-
-#. Said once a note is saved
-#, fuzzy
-msgid "Saved"
-msgstr "சேமிக்கப்பட்டது"
 
 #. Said once something is added to a note
 #, fuzzy
@@ -3660,11 +3725,6 @@ msgstr "உங்களுடையது: {1}"
 msgid "Raycast’s: {1}"
 msgstr "Raycast-இல் உள்ளது: {1}"
 
-#. Of two texts with one name, keep the user's own
-#, fuzzy
-msgid "Keep Mine"
-msgstr "என்னுடையதை வைத்திரு"
-
 #. Of two texts with one name, take the one from Raycast
 #, fuzzy
 msgid "Use Raycast’s"
@@ -4339,10 +4399,6 @@ msgstr "சில கோப்புறைகளை macOS Bloodcast-க்கு
 msgid "Open System Settings"
 msgstr "System Settings-ஐத் திற"
 
-#, fuzzy
-msgid "Commands and links"
-msgstr "கட்டளைகளும் இணைப்புகளும்"
-
 #. {1} is words that are translated as well: count_of(s.commands.len(), "line")
 #, fuzzy
 msgid "{1} in commands.tsv"
@@ -4631,12 +4687,7 @@ msgstr "பின்செல்"
 msgid "Forward"
 msgstr "முன்செல்"
 
-#. The buttons of the window, Back and Forward on glass, and the name of the page.
-#, fuzzy
-msgid "Close"
-msgstr "மூடு"
-
-#. The buttons of the window, Back and Forward on glass, and the name of the page.
+#. The three round buttons at the top. They work over the open editor too.
 #, fuzzy
 msgid "Minimize"
 msgstr "சிறிதாக்கு"
@@ -4680,7 +4731,7 @@ msgid "That’s it"
 msgstr "அதேதான்"
 
 #. Large, on the first step of the setup. {1} is a shortcut, such as ⌥Space
-#. {1} is a name or a text of the user’s, left as it is: setup_keys(s, s.prefs.hotkey)
+#. {1} is a name or a text of the user’s, left as it is: said_keys(s, s.prefs.hotkey)
 #, fuzzy
 msgid "Press {1}"
 msgstr "{1} அழுத்தவும்"
@@ -4696,7 +4747,7 @@ msgid "Try one"
 msgstr "ஒன்றை முயன்று பாருங்கள்"
 
 #. {1} is a shortcut that another app has
-#. {1} is a name or a text of the user’s, left as it is: setup_keys(s, s.setup.refused)
+#. {1} is a name or a text of the user’s, left as it is: said_keys(s, s.setup.refused)
 #, fuzzy
 msgid "{1} is taken. Choose another"
 msgstr "{1} ஏற்கெனவே பயன்பாட்டில் உள்ளது. வேறொன்றைத் தேர்ந்தெடுக்கவும்"
@@ -6090,45 +6141,6 @@ msgstr "Dock-இல் உள்ளது போல"
 #, fuzzy
 msgid "Tinted"
 msgstr "ஒரே நிறம்"
-
-#, fuzzy
-msgid "What you had not saved is back"
-msgstr "நீங்கள் சேமிக்காதவை மீட்கப்பட்டன"
-
-#, fuzzy
-msgid "This file is not plain text, so Bloodcast leaves it alone"
-msgstr "இந்தக் கோப்பு எளிய உரை அல்ல, அதனால் Bloodcast அதை மாற்றாது"
-
-#, fuzzy
-msgid "Save what you changed?"
-msgstr "மாற்றங்களைச் சேமிக்கவா?"
-
-#, fuzzy
-msgid "Don’t Save"
-msgstr "சேமிக்க வேண்டாம்"
-
-#, fuzzy
-msgid "Another app changed this file"
-msgstr "வேறொரு செயலி இந்தக் கோப்பை மாற்றியது"
-
-#. A button: take what the other app wrote into the file
-#, fuzzy
-msgid "Load Theirs"
-msgstr "அந்த மாற்றத்தை ஏற்று"
-
-#, fuzzy
-msgid "Not saved yet"
-msgstr "இன்னும் சேமிக்கப்படவில்லை"
-
-#. {1} is a sentence about a mistake in the file, in the user's language, which begins with a small letter in English
-#. {1} is a name or a text of the user’s, left as it is: a name or a problem
-#, fuzzy
-msgid "Saved, but {1}"
-msgstr "சேமிக்கப்பட்டது, ஆனால் {1}"
-
-#, fuzzy
-msgid "Could not be saved. What you typed is still here"
-msgstr "சேமிக்க முடியவில்லை. நீங்கள் எழுதியது இன்னும் இங்கே உள்ளது"
 
 #, fuzzy
 msgid "Search settings"
