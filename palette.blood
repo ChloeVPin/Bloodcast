@@ -270,6 +270,8 @@ pub struct State {
     pub refusal: str = ""
     /// The desktop lets no app have shortcuts.
     pub by_hand: bool = false
+    /// Timers that were up while the palette was hidden, for when it opens. The message is long gone by then.
+    pub rung: Vec<Timer> = []
     /// Said on screen without the palette, once the action worked.
     pub tell: str = ""
     /// Said about something that ended in the background, wherever the user is by then.

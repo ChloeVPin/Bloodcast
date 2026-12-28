@@ -119,6 +119,12 @@ fn fit_around(mut v: ui.View<Msg>, text: str, keep: u64, font: ui.Font, room: f3
 /// The name of a file, cut in its middle: names of screenshots and versions differ at the end.
 fn fit_name(mut v: ui.View<Msg>, name: str, font: ui.Font, room: f32) -> str { fit_around(mut v, name, 9u64, font, room) }
 
+/// A question, cut in the name that it is about: `Stop a very long na… (812) now?`
+fn fit_question(mut v: ui.View<Msg>, text: str, font: ui.Font, room: f32) -> str {
+    let parts = text.split(" (")
+    fit_around(mut v, text, if text.ends_with(") now?") { parts[parts.len() - 1u64].len() + 2u64 } else if text.ends_with(" now?") { 5u64 } else { 1u64 }, font, room)
+}
+
 /// The same for a path, whose last folder says the most.
 fn fit_path(mut v: ui.View<Msg>, path: str, font: ui.Font, room: f32) -> str {
     let last = "/${file_name(path)}"
@@ -735,7 +741,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                 }
                             }
                             v.row("menu_head", ui.Box { w: .Fill, h: .Fixed { pt: MENU_HEAD_H }, align: .Center, pad: ui.Insets.xy(10.0, 0.0) }) { mut v =>
-                                v.text("menu_title", if selected_file(s).len() > 0u64 { fit_name(mut v, s.menu.title, section_font, MENU_W - 72.0) } else { fit(mut v, s.menu.title, section_font, MENU_W - 72.0) }, menu_title_st)
+                                v.text("menu_title", if s.menu.asks { fit_question(mut v, s.menu.title, section_font, MENU_W - 32.0) } else if selected_file(s).len() > 0u64 { fit_name(mut v, s.menu.title, section_font, MENU_W - 72.0) } else { fit(mut v, s.menu.title, section_font, MENU_W - 72.0) }, menu_title_st)
                                 v.describe_heading()
                                 v.space()
                                 if !s.menu.asks && s.menu.keys.len() > 0u64 { keycaps(mut v, "keys", s.os.keys(s.menu.keys), cap_st, cap_ink) }

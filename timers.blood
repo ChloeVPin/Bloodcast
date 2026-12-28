@@ -332,7 +332,7 @@ fn poll_timers(mut s: State, now: i64, visible: bool) -> bool needs { Native } {
             rebuild_around(mut s)
             say(mut s, up_line(s, up, now))
             s.dirty = true
-        }
+        } else { for t in up { s.rung.push(t.clone()) } }
         return true
     }
     if visible { tick(mut s, now) }

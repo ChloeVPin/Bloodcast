@@ -143,6 +143,9 @@ test "timers are handed over" {
     set_timer(mut s, Timer { secs: 60, name: "call Zoë at 5" }, 1000)
     set_timer(mut s, Timer { secs: 6000 }, 1000)
     assert unpack(mut more, pack(s)) && more.timers == [Timer { id: 1, name: "call Zoë at 5", secs: 60, ends: 1060 }, Timer { id: 2, secs: 6000, ends: 7000 }]
+    // Those that were up are said when the palette opens, also after a rest.
+    s.rung = timers_up(mut s, 1060)
+    assert unpack(mut more, pack(s)) && more.timers.len() == 1u64 && more.rung.len() == 1u64 && up_line(more, more.rung, 5000) == "Time was up at 00:17: call Zoë at 5"
     // From a Bloodcast without timers that was replaced while it ran.
     assert unpack(mut more, "5\t0\t0\t\t9\t2\t\t0\né") && more.timers.len() == 0u64
     assert !unpack(mut more, "5\t0\t0\t\t9\t2\t\t0\tx\né") && !unpack(mut more, "5\t0\t0\t\t9\t2\t\t0\t5 x \né")

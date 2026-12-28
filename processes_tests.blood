@@ -88,7 +88,7 @@ test "scripts and tools that lie in one app are programs of their own" {
     assert rows(s) == "Python|500.0 MB  ·  0% CPU  ·  ID 800\nPython|10.0 MB  ·  0% CPU  ·  ID 900"
     update(mut s, .ActivateSelected)
     // The one that was on top first.
-    assert s.menu.title == "Stop Python, process 800, now?"
+    assert s.menu.title == "Stop Python (800) now?"
     let xcode = "/Applications/Xcode.app/Contents"
     let told = "950\t700\t0\t9000000\t$xcode/Developer/usr/bin/git\n940\t1\t0\t700000000\t$xcode/Developer/Applications/Simulator.app/Contents/MacOS/Simulator\n930\t1\t0\t100000000\t$xcode/XPCServices/Index.xpc/Contents/MacOS/Index\n"
     let closed = by_app(read_processes(told), [])
@@ -140,10 +140,19 @@ test "one of two copies of an app is told alone" {
     update(mut s, .SetMode(.Processes))
     take_processes(mut s, "100\t1\t0\t3000000\t/usr/bin/foot\n200\t1\t0\t2000000\t/usr/bin/foot\n", 1u64)
     update(mut s, .ActivateSelected)
-    assert s.menu.title == "Stop Foot, process 100, now?"
+    assert s.menu.title == "Stop Foot (100) now?"
     if s.menu.items[1].act is .Run(.Stop { pid, .. }) { assert pid == 100 } else { assert false }
     take_processes(mut s, "200\t1\t0\t2000000\t/usr/bin/foot\n", 1u64)
     assert s.results[0].action == Action.QuitApp(app)
+}
+
+test "a question about a long name keeps the number and the question mark" {
+    let long = "a-program-whose-name-goes-on-and-on-and-on"
+    let s = looked(.Linux, "100\t1\t0\t3000000\t/usr/bin/$long\n200\t1\t0\t2000000\t/usr/bin/$long\n")
+    update(mut s, .ActivateSelected)
+    let w = shown(s)
+    let title = text_at(w, menu_id().child("menu_head").child("menu_title"))
+    assert title.starts_with("Stop a-program") && title.ends_with("… (100) now?")
 }
 
 test "what the session needs is not listed" {

@@ -229,7 +229,7 @@ pub fn takes(s: State, p: Process) -> str {
 pub fn told_apart(s: State, p: Process) -> str {
     let same: u64 = 0
     for q in s.processes.all { if q.name == p.name { same += 1u64 } }
-    if same > 1u64 { "${p.name}, process ${p.pid}," } else { p.name.clone() }
+    if same > 1u64 { "${p.name} (${p.pid})" } else { p.name.clone() }
 }
 
 pub fn process_filters() -> Vec<(str, str)> { [("", "By Memory"), ("cpu", "By Processor")] }
@@ -271,6 +271,8 @@ fn stop_process(mut s: State, pid: i64, path: str, force: bool) needs { Native, 
             say(mut s, "Stopping ${head_of(name, 60u64)}…")
         }
         0u64 => complain(mut s, "${head_of(name, 60u64)} is not running any more")
+        // It can ask about unsaved work, and needs the room for that.
+        3u64 => finish(mut s, true, "")
         _ => complain(mut s, "${head_of(name, 60u64)} can’t be stopped from here")
     }
     s.dirty = true
