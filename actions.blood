@@ -116,7 +116,8 @@ fn fill_and_use(mut s: State, mut sh: ui.Window, t: Template) needs { ui.WindowH
             return
         }
     }
-    execute_action(mut s, mut sh, act)
+    // Not among the copies, or the next one filled in could take it for one.
+    if act is .Copy(filled) { put_on_clipboard(mut s, mut sh, filled) } else { execute_action(mut s, mut sh, act) }
     if s.want_paste { s.paste_back = done.back }
     if copied && t.then is .Paste | .Copy && !s.status_bad {
         s.fill_stamp = s.clip_stamp
@@ -175,7 +176,13 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
         .Fill(t) => fill_and_use(mut s, mut sh, t),
         .SaveSnippet { name, text } => save_snippet(mut s, name, text),
         .SaveLink { name, link } => save_link(mut s, name, link),
-        .Copy(text) => put_on_clipboard(mut s, mut sh, text),
+        .Copy(text) => {
+            put_on_clipboard(mut s, mut sh, text)
+            if s.want_hide {
+                s.now = wall_seconds()
+                remember_copy(mut s, text)
+            }
+        }
         .Paste(text) => {
             put_on_clipboard(mut s, mut sh, text)
             s.want_paste = s.want_hide
@@ -265,7 +272,7 @@ fn poll_menus(mut s: State) needs { Native } {
 }
 
 /// Take what commands printed that ended since the last turn.
-fn poll_printed(mut s: State, mut sh: ui.Window, visible: bool) needs { ui.WindowHost, Native } {
+fn poll_printed(mut s: State, mut sh: ui.Window, visible: bool) needs { ui.WindowHost, Native, std.sys.Clock } {
     loop {
         let over = Native.run_over()
         if over == 0u64 { break }
@@ -275,6 +282,8 @@ fn poll_printed(mut s: State, mut sh: ui.Window, visible: bool) needs { ui.Windo
         if copy.len() > 0u64 {
             if sh.clipboard_write(copy) {
                 s.clip_stamp = Native.clipboard_stamp()
+                s.now = wall_seconds()
+                remember_copy(mut s, copy)
             } else {
                 s.told = ""
                 complain(mut s, "Could not copy it. Try again")

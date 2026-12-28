@@ -4,6 +4,7 @@
 
 - Runs on Linux too: on X11, and on Wayland with GNOME, KDE Plasma, Sway, Hyprland and others. The search, its menus and Settings are drawn in liquid glass there, with buttons, switches, sliders and fields that look and move as on macOS, in light and dark
 - Pin copies in the clipboard history with Cmd+F. They stay on top and don't expire until Bloodcast quits
+- Answers, colors and whatever else Bloodcast copies for you are in the clipboard history too, except passwords and PINs it made
 - New Snippet and New Link in the search, and Save as Snippet and Save as Link for a copy
 - Paste As in Cmd+K turns a copy or a snippet into something else first: other letter case, `snake_case`, sorted lines, indented JSON, URL-encoded, Base64, or a color as RGB or HSL
 - Edit a snippet, show its file or move it to the Trash from Cmd+K
@@ -23,7 +24,7 @@
 - Keep Awake keeps the computer and its display on, for as long as you like or for 1 or 4 hours
 - Timers: type `timer 10m`, `timer 25 min tea` or `remind me in 20 minutes to call`. The time left stands on top of the search, and a sound and a message tell when it is up
 - Running Processes shows what each app and program takes, with its helpers in one row, and quits or stops it
-- The calculator answers dates and times (`days until march 3`, `3pm london in new york`), number bases, tips, discounts and split bills, and knows about 150 units
+- The calculator answers dates and times (`days until march 3`, `3pm london in new york`), number bases, tips, discounts and split bills, and knows about 150 units. `10 km` alone is shown in miles, and `72 f` in Celsius
 - It converts currencies (`100 usd to eur`) once you turn that on in Settings, Search. While it is on, Bloodcast gets the European Central Bank's rates once a day. Nothing you type leaves your computer
 
 ## 0.1.4

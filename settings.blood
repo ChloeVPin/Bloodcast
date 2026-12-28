@@ -113,6 +113,8 @@ pub struct Pane {
     /// Another window has the keyboard. Nothing in this one is colored then, as on a Mac.
     pub behind: bool = false
     pub touch: Touch = Touch {}
+    /// What has the keyboard in this window.
+    pub focus: ui.Id = ui.Id.none()
     /// How far the table of shortcuts is scrolled, as rows out of sight are not drawn.
     pub scroll: f32 = 0.0
     /// The icons in that table. A window can only show the ones it uploaded itself.
@@ -172,6 +174,7 @@ pub fn settle_bindings(mut s: State) {
 
 /// What is left of the window once it closed: the page it was on, and what the main loop has yet to do.
 pub fn leave_pane(mut s: State) {
+    end_alias(mut s)
     s.pane = Pane { page: s.pane.page, want_login: s.pane.want_login, try_hotkey: s.pane.try_hotkey.clone(), record_for: s.pane.record_for.clone(), action: s.pane.action.clone() }
     drop_empty_bindings(mut s)
 }
@@ -179,14 +182,25 @@ pub fn leave_pane(mut s: State) {
 /// Apply one message from the settings window. Pure, like `update`.
 pub fn update_pane(mut s: State, move msg: PaneMsg) {
     if msg is .Touch(t) {
-        touch(mut s.pane.touch, t.clone())
+        if t is .TypeAlias { target, text: _ } && target != s.pane.touch.alias_of { end_alias(mut s) }
+        if t is .EndAlias { end_alias(mut s) } else { touch(mut s.pane.touch, t.clone()) }
         return
     }
-    // Doing anything else ends the typing of an alias.
-    let (named, alias) = (s.pane.touch.alias_of.clone(), s.pane.touch.alias.clone())
+    // Doing anything else ends the typing of an alias. When it could not be had, that is still said.
+    let typed = s.pane.touch.alias_of.len() > 0u64
+    end_alias(mut s)
+    let why = if typed && s.pane.note_bad { s.pane.note.clone() } else { "" }
     s.pane.touch = Touch {}
     apply_pane(mut s, move msg)
-    if named.len() > 0u64 { apply_pane(mut s, .SetAlias { target: named, text: alias }) }
+    if why.len() > 0u64 && s.pane.note.len() == 0u64 { pane_note(mut s, why, true) }
+}
+
+/// The alias that is being typed counts now, if there is one.
+pub fn end_alias(mut s: State) {
+    let (target, text) = (s.pane.touch.alias_of.clone(), s.pane.touch.alias.clone())
+    s.pane.touch.alias_of = ""
+    s.pane.touch.alias = ""
+    if target.len() > 0u64 { apply_pane(mut s, .SetAlias { target, text }) }
 }
 
 priv fn apply_pane(mut s: State, move msg: PaneMsg) {
@@ -508,7 +522,7 @@ priv fn files_groups(s: State) -> Vec<FormGroup> {
             ]
             foot: s.os.pick("Bloodcast asks Spotlight, which keeps its list on this Mac. Folders you hide from Spotlight stay hidden here.", "Bloodcast looks through your folders itself, and keeps no list. Hidden folders and what Git ignores are left out.")
         }
-        FormGroup { title: "Screenshots", rows: [FormRow { key: "read", title: "Find screenshots by their text", sub: s.os.pick("Read on this Mac and kept in a private file. Turning this off deletes it", "Tesseract reads them here, into a private file. Turning this off deletes it"), also: "ocr image words", controls: [switch_of(s.prefs, .ReadScreenshots)] }] }
+        FormGroup { title: "Screenshots", rows: [FormRow { key: "read", title: "Find screenshots by their text", sub: if s.look.no_reader { "Install Tesseract to use this. It reads them here, into a private file" } else { s.os.pick("Read on this Mac and kept in a private file. Turning this off deletes it", "Tesseract reads them here, into a private file. Turning this off deletes it") }, also: "ocr image words", controls: [switch_of(s.prefs, .ReadScreenshots)] }] }
         if s.os is .Linux { FormGroup { rows: [] } } else { FormGroup { rows: [FormRow { key: "access", title: "Something missing?", sub: "macOS may keep some folders from Bloodcast", also: "permission full disk access privacy", controls: [button("access", "Open System Settings…")] }] } }
     ]
 }
@@ -559,7 +573,7 @@ pub fn page_groups(s: State, p: Page) -> Vec<FormGroup> {
     }
 }
 
-/// The settings that fit what is typed in the sidebar, under the names of their pages.
+/// The settings that fit what is typed in the sidebar, under the names of their pages and of the groups there.
 pub fn found_settings(s: State) -> Vec<FormGroup> {
     let words = [plain(w) for w in s.pane.find.trim().split(" ") if w.len() > 0u64]
     let out: Vec<FormGroup> = []
@@ -568,11 +582,20 @@ pub fn found_settings(s: State) -> Vec<FormGroup> {
         let groups: Vec<FormGroup> = if p is .Shortcuts { [FormGroup { rows: [FormRow { key: "all_shortcuts", title: "Aliases and shortcuts", sub: "For apps, commands, views, snippets and system actions", also: "hotkey keyboard", controls: [button("page:4", "Show")] }] }] } else { page_groups(s, p) }
         let rows: Vec<FormRow> = []
         for g in groups {
+            // An app to remove says nothing without the words above it.
+            if g.title.len() > 0u64 && rows.len() > 0u64 {
+                out.push(FormGroup { title: p.label(), rows: move rows })
+                rows = []
+            }
             for r in g.rows {
                 let text = plain("${p.label()} ${g.title} ${r.title} ${r.sub} ${r.also}")
                 let fits = r.title.len() > 0u64
                 for w in words { if find_ci(w, text, 0u64) is .None { fits = false } }
                 if fits { rows.push(r.clone()) }
+            }
+            if g.title.len() > 0u64 && rows.len() > 0u64 {
+                out.push(FormGroup { title: "${p.label()} › ${g.title}", rows: move rows })
+                rows = []
             }
         }
         if rows.len() > 0u64 { out.push(FormGroup { title: p.label(), rows }) }

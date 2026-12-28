@@ -634,12 +634,19 @@ pub fn is_inside(s: State) -> bool { s.mode != .All || is_busy(s) }
 pub fn field_hint(s: State) -> str {
     if is_asking(s) { return asking_hint(s) }
     if is_showing(s) { return "${s.showing.shell.name}…" }
+    if s.mode is .Screenshots && (s.look.no_reader || !s.prefs.read_screenshots) { return "Find screenshots by name or day…" }
     if s.mode is .Menus && s.front_app.len() > 0u64 { "Find a menu item of ${s.front_app}…" } else { s.mode.hint() }
 }
 
 priv fn close_menu(mut s: State) {
     s.menu = Menu {}
     s.pointer = Pointer {}
+}
+
+/// What Return does with `item`, for a question: a command that asks for more first is still run in the end.
+priv fn plain_label(s: State, item: ResultItem) -> str {
+    let label = primary_label(s, item)
+    if label.ends_with("…") { "Run" } else { label }
 }
 
 priv fn open_confirm(mut s: State, item: ResultItem, from: Option<(f32, f32)>) {
@@ -649,7 +656,7 @@ priv fn open_confirm(mut s: State, item: ResultItem, from: Option<(f32, f32)>) {
         open: true
         asks: true
         about: .Some(item.clone())
-        title: if title == "Empty Trash" { "Empty the Trash for good?" } else if item.kind is .Command { "$title now?" } else if process_of(s, item) is .Some(p) { "${primary_label(s, item)} ${told_apart(s, p)} now?" } else if item.kind is .Timer { "${primary_label(s, item)} $title now?" } else if is_asking(s) { "${s.asking.what.name} now?" } else { "${title.replace(" Out", " out").replace(" Down", " down")} now?" }
+        title: if title == "Empty Trash" { "Empty the Trash for good?" } else if item.kind is .Command { "${plain_label(s, item)} $title now?" } else if process_of(s, item) is .Some(p) { "${primary_label(s, item)} ${told_apart(s, p)} now?" } else if item.kind is .Timer { "${primary_label(s, item)} $title now?" } else if is_asking(s) { "${plain_label(s, item)} ${s.asking.what.name} now?" } else { "${title.replace(" Out", " out").replace(" Down", " down")} now?" }
         items: [
             MenuItem { label: "Cancel", act: .Close }
             MenuItem { label: if item.kind is .Command | .Fallback | .Process | .Timer { if primary_label(s, item).ends_with("…") { "Go On" } else { primary_label(s, item) } } else { title.clone() }, act: .Run(action_of(s, item)), danger: true }
@@ -1334,6 +1341,7 @@ pub fn update(mut s: State, move msg: Msg) {
                 update(mut s, .Move(if back { -1 } else { 1 }))
                 return
             }
+            if is_asking(s) { if tab_asked(mut s, back) { return } }
             enter(mut s, if back { Mode.prev(s.mode) } else { Mode.next(s.mode) })
             restart(mut s)
         }
@@ -1344,7 +1352,16 @@ pub fn update(mut s: State, move msg: Msg) {
                 return
             }
             s.query = ""
-            if ask_again(mut s) { s.views += 1 } else { enter(mut s, .All) }
+            if ask_again(mut s) is .Some(said) {
+                s.views += 1
+                restart(mut s)
+                if s.results.find_index(|r| r.title == said) is .Some(at) {
+                    s.sel = at
+                    reveal_selection(mut s)
+                }
+                return
+            }
+            enter(mut s, .All)
             restart(mut s)
         }
         .OpenSettings => {
@@ -1363,7 +1380,11 @@ pub fn update(mut s: State, move msg: Msg) {
             }
             s.look.peek = false
             if looking { return }
-            if s.query.len() > 0u64 { update(mut s, .SetQuery("")) } else if !is_inside(s) { s.want_hide = true } else { update(mut s, .Back) }
+            if s.query.len() > 0u64 { update(mut s, .SetQuery("")) } else if !is_inside(s) { s.want_hide = true } else {
+                update(mut s, .Back)
+                // Out of here, not back to change something.
+                if is_asking(s) { update(mut s, .SetQuery("")) }
+            }
         }
         .Quit => s.want_quit = true,
         .Reload => s.need_reload = true,
@@ -1406,6 +1427,14 @@ pub fn change_clips(mut s: State, change: |mut Vec<Clip>| -> ()) {
     if at is .Some(i) { s.sel = i }
     if s.menu.about is .Some(_) { if at is .Some(i) { s.menu.about = s.results.get_cloned(i) } else { close_menu(mut s) } }
     if seen { reveal_selection(mut s) }
+}
+
+/// Keep `text`, which Bloodcast copied for the user, among the copies: an answer may be wanted again. What is there
+/// already stays where it is while the history is open, and a new password stays out.
+pub fn remember_copy(mut s: State, text: str) {
+    if !s.prefs.clipboard || s.paused || text.len() > MAX_CLIP || (text == s.chance.secret && text.len() > 0u64) { return }
+    if s.mode is .Clipboard && s.clipboard.find_index(|c| c.text == text) is .Some(_) { return }
+    update(mut s, .ClipboardCaptured { text: text.clone(), from: "Bloodcast" })
 }
 
 /// Forget copies that are too old by now.
@@ -1483,7 +1512,7 @@ pub fn reset_after_hide(mut s: State) {
     s.emoji = EmojiBook {}
     s.bookmarks = Bookmarks {}
     s.chance = Chance {}
-    s.look = Look { unread: s.look.unread, slow: s.look.slow, peeked: s.look.peeked.clone() }
+    s.look = Look { unread: s.look.unread, slow: s.look.slow, no_reader: s.look.no_reader, peeked: s.look.peeked.clone() }
     s.action = .None
     s.toggle = false
     close_menu(mut s)

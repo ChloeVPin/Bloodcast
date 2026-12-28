@@ -27,6 +27,8 @@ pub struct Look {
     pub unread: u64 = 0
     /// macOS is still getting ready to read the first one.
     pub slow: bool = false
+    /// Nothing on this computer can read them, as Tesseract is not installed.
+    pub no_reader: bool = false
     /// What is known about the selected file, as name and value, and which one that is.
     pub facts: Vec<(str, str)> = []
     pub facts_of: str = ""
@@ -200,11 +202,9 @@ fn poll_files(mut s: State, visible: bool) needs { Native } {
     if n > 0u64 { take_found(mut s, text_from(n) { mut out => Native.found(mut out) }) }
     if !visible { return }
     check_emoji(mut s)
-    let slow = Native.texts_slow() == 1u64
-    if slow != s.look.slow {
-        s.look.slow = slow
-        s.dirty = true
-    }
+    let was = (s.look.slow, s.look.no_reader)
+    ask_reader(mut s)
+    if was != (s.look.slow, s.look.no_reader) { s.dirty = true }
     let unread = Native.texts_unread()
     if unread != s.look.unread {
         s.look.unread = unread
@@ -212,6 +212,14 @@ fn poll_files(mut s: State, visible: bool) needs { Native } {
         if s.mode is .Screenshots && s.query.trim().len() > 0u64 && !s.sandbox { Native.look_for(s.look.asked) }
         s.dirty = true
     }
+}
+
+/// Find out how the reading of screenshots stands.
+fn ask_reader(mut s: State) needs { Native } {
+    if s.sandbox { return }
+    let state = Native.texts_state()
+    s.look.slow = state == 1u64
+    s.look.no_reader = state == 2u64
 }
 
 /// The facts that `Native.file_facts` tells: lines of a name, a tab and a value.

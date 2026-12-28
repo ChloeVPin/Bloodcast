@@ -410,6 +410,71 @@ priv fn pair(all: Vec<Unit>, amount: str, unit: str) -> Option<Answer> {
     .None
 }
 
+/// What an amount alone is shown in: miles for kilometers, and the other way round.
+priv fn counterpart(name: str) -> str {
+    match name {
+        "mm" | "cm" => "in"
+        "in" => "cm"
+        "m" => "ft"
+        "ft" | "yd" => "m"
+        "km" => "mi"
+        "mi" | "nmi" => "km"
+        "g" => "oz"
+        "oz" => "g"
+        "kg" => "lb"
+        "lb" | "st" => "kg"
+        "mL" => "fl oz"
+        "fl oz" | "tsp" | "tbsp" | "cups" | "pt" | "UK pt" => "mL"
+        "L" => "gal"
+        "gal" | "UK gal" | "qt" => "L"
+        "cm²" => "in²"
+        "in²" => "cm²"
+        "m²" => "ft²"
+        "ft²" | "yd²" => "m²"
+        "km²" => "mi²"
+        "mi²" => "km²"
+        "ha" => "ac"
+        "ac" => "ha"
+        "km/h" => "mph"
+        "mph" | "kn" | "m/s" => "km/h"
+        "°C" => "°F"
+        "°F" => "°C"
+        "L/100 km" => "mpg"
+        "mpg" | "UK mpg" => "L/100 km"
+        "bar" => "psi"
+        "psi" => "bar"
+        "kW" => "hp"
+        "hp" => "kW"
+        "Mbit/s" => "MB/s"
+        "MB/s" => "Mbit/s"
+        "px" => "rem"
+        "rem" => "px"
+        _ => ""
+    }
+}
+
+/// `10 km` or `5 ft 11` in the unit that others would use for it.
+priv fn alone(query: str) -> Option<Answer> {
+    let q = plain_marks(query).trim()
+    if q.len() < 2u64 || q.len() > 60u64 { return .None }
+    let first = q.byte(0u64)
+    if !digit_at(q, 0u64) && !(first == 45u8 || first == 46u8 || first == 40u8) { return .None }
+    let end = number_end(q, 0u64)
+    // 5g, 3m and 1st are something else.
+    if end == q.len() || (!is_space(q.byte(end - 1u64)) && ["g", "m", "st"].any(|n| eq_ci(n, q[end..]))) { return .None }
+    let all = units()
+    let tried: Vec<str> = []
+    for u in all {
+        if tried.contains(u.family) { continue }
+        tried.push(u.family.clone())
+        let .Some(got) = quantity(all, u.family, q) else { continue }
+        let other = counterpart(all[got.unit].names[0])
+        if other.len() == 0u64 { continue }
+        for i in 0..all.len() { if all[i].names[0] == other && all[i].family == u.family { return converted(all, got, i) } }
+    }
+    .None
+}
+
 /// `5 km + 300 m`, in the unit it starts with.
 priv fn sum_up(q: str) -> Option<Answer> {
     if !q.contains("+") && !q.contains("-") { return .None }
@@ -440,6 +505,20 @@ priv fn plain_marks(text: str) -> str { text.replace("×", "*").replace("÷", "/
 /// The text of a conversion.
 pub fn convert(query: str) -> Option<str> { convert_all(query).map { move a => if a.copy.len() > 0u64 { a.copy.clone() } else { a.text.clone() } } }
 
+/// The answer to what is typed so far when it ends with a sign that waits for more: 4 for `2+2*`. The answer would come
+/// and go with every sign otherwise.
+pub fn answer_so_far(query: str, m: Moment) -> Option<Answer> {
+    let rest = plain_marks(query).trim_end()
+    let signs: u64 = 0
+    while ["+", "-", "*", "/", "^", "("].any(|c| rest.ends_with(c)) {
+        rest = rest[0u64..rest.len() - 1u64].trim_end()
+        signs += 1u64
+    }
+    if signs == 0u64 || signs > 2u64 { return .None }
+    let a = answer(rest, m)?
+    .Some(Answer { note: "So far", ..a })
+}
+
 /// The answer to `query`: a conversion, a number in another base, a day, a time, a share, or a sum.
 pub fn answer(query: str, m: Moment) -> Option<Answer> {
     let c = convert_all(query)
@@ -460,8 +539,9 @@ pub fn answer(query: str, m: Moment) -> Option<Answer> {
     }
     let paid = money_sum(query)
     if paid is .Some(_) { return paid }
-    quick(query).map { move text =>
+    if quick(query) is .Some(text) {
         let shown = grouped(text)
-        Answer { text: shown.clone(), copy: if shown == text { "" } else { text.clone() } }
+        return .Some(Answer { text: shown.clone(), copy: if shown == text { "" } else { text.clone() } })
     }
+    alone(query)
 }

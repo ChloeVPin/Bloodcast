@@ -4,6 +4,15 @@ priv fn right(q: str) -> str {
     if answer(q, Moment {}) is .Some(a) { a.text.clone() } else { "none" }
 }
 
+test "an amount alone is shown in the unit that others use" {
+    for c in [("10 km", "6.213711922 mi"), ("5 ft 11", "1.8034 m"), ("72f", "22.22222222 °C"), ("-40 c", "-40 °F"), ("100 mbps", "12.5 MB/s"), ("7/8 in", "2.2225 cm"), ("6'2\"", "1.8796 m"), ("150 lbs", "68.0388555 kg"), ("16px", "1 rem"), ("5 g", "0.1763698097 oz"), ("30 mpg", "7.840486111 L/100 km")] {
+        let a = answer(c.0, Moment {}) ?? Answer { text: "none" }
+        assert a.text == c.1
+    }
+    // Names of other things, times, and what has no other unit.
+    for q in ["5g", "5G", "3m", "3M", "4k", "4 K", "5 min", "a mile", "10 rad", "10 km t", "km", "10", "512 GB", "- km"] { assert answer(q, Moment {}) is .None }
+}
+
 test "unit conversions" {
     assert right("500 km to mi") == "310.6855961 mi"
     assert right("1 in to cm") == "2.54 cm"
@@ -109,14 +118,14 @@ test "large numbers are shown in threes and copied without commas" {
 test "ordinary searches have no answer" {
     let m = Moment { now: 1798468920, offset: -18000, zone: "America/New_York" }
     for q in [
-        "may", "march", "sun", "10 in", "5 m", "3 d", "now", "today", "tomorrow", "time", "date", "calendar", "time zones", "screen time", "time in a bottle"
+        "may", "march", "sun", "3 d", "now", "today", "tomorrow", "time", "date", "calendar", "time zones", "screen time", "time in a bottle"
         "next week", "last christmas", "monday", "black friday", "friday the 13th", "monday to friday", "march madness", "12 monkeys", "28 days later"
         "two weeks notice", "9 to 5", "3:10 to yuma", "7-eleven", "one plus 7", "5 to 10", "1 to 1", "50 of 100", "7 out of 10", "log 2024", "round 2", "season 1 episode 2"
         "version 1.2.3", "192.168.1.1", "16:9", "16:9 to 4:3", "9:41", "5pm", "in time", "in a minute", "windows 11", "iphone 15 pro max", "mp3 to wav", "utf-8", "sha-256", "7zip"
-        "4k video", "couch to 5k", "3d to 2d", "1st", "4th of july", "march 3", "2026-12-28", "invoice 2024-03", "taxes 2024", "2024 to 2025", "week 12", "day 1", "room 101", "c++17", "c 17"
+        "4k video", "couch to 5k", "3d to 2d", "1st", "21st", "4th of july", "march 3", "2026-12-28", "invoice 2024-03", "taxes 2024", "2024 to 2025", "week 12", "day 1", "room 101", "c++17", "c 17"
         "raspberry pi 4", "e-mail", "2x", "toy story 2 & 3", "km to miles", "c to f", "usd to eur", "$$HOME", "tip", "split view", "20% off", "tax return 2024", "age of empires 2", "born in 1990"
         "week number 3 notes", "new york times", "flight london to new york", "in paris", "3 days in rome", "10 days in a madhouse", "7 years in tibet", "90 day fiance", "timer 5 min"
-        "remind me in 5 minutes", "meeting at 3pm", "how old is taylor swift", "what is love", "what time is it", "1/4 cup", "half life 2", "sum 41", "mean girls 2", "3 times a lady", "10 percent happier"
+        "remind me in 5 minutes", "meeting at 3pm", "how old is taylor swift", "what is love", "what time is it", "half life 2", "sum 41", "mean girls 2", "3 times a lady", "10 percent happier"
         "50 first dates", "8 1/2", "git log -5", "kill -9 1234", "http 404", "error -50", "555 1234", "covid-19", "m3 max", "gpt-4", "python 3.12", "photo 1 (2)", "file (1)", "e=mc2", "notepad++"
         "0 to 100", "two and a half men", "27 in monitor", "2 in 1", "1 in 5", "5 in c", "32 in tv", "5 feet apart"
     ] { assert answer(q, m) is .None }

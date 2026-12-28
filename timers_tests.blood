@@ -6,6 +6,17 @@ priv fn asks_for(query: str, secs: i64, name: str) -> bool {
     got.len() == 1u64 && got[0u64].secs == secs && got[0u64].name == name
 }
 
+test "a timer found by its name leaves out names that only have its letters" {
+    let s = State { os: .Linux, now: 1000 }
+    s.system = builtin_system(.Linux, Desk {})
+    update(mut s, .SetQuery("tea"))
+    let before = s.results.len()
+    set_timer(mut s, Timer { secs: 240, name: "tea" }, 1000)
+    update(mut s, .SetQuery("tea "))
+    let names: Vec<str> = [r.title.clone() for r in s.results if r.section == "Results"]
+    assert before > 1u64 && names == ["tea"]
+}
+
 test "a countdown and a pomodoro are timers too" {
     assert asked_timers("countdown").len() == 3u64
     let p = asked_timers("pomodoro")

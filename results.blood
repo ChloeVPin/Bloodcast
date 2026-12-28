@@ -548,8 +548,8 @@ priv const SCATTERED: i64 = 330
 
 /// Leave out names that only happen to have the letters, once something else is clearly meant: "reply" is not in
 /// Previous Display.
-priv fn drop_scattered(mut out: Vec<ResultItem>) {
-    if out.any(|r| r.score >= MEANT) { out.retain(|r| r.score >= SCATTERED) }
+priv fn drop_scattered(mut out: Vec<ResultItem>, sure: bool) {
+    if sure || out.any(|r| r.score >= MEANT) { out.retain(|r| r.score >= SCATTERED) }
 }
 
 /// Recompute `results` from the current query, mode, and data sources.
@@ -567,13 +567,15 @@ pub fn rebuild(mut s: State) {
             out = printed_rows(s, typed)
         } else {
             add_all(mut out, s, f, false)
-            if !empty { drop_scattered(mut out) }
+            if !empty { drop_scattered(mut out, false) }
             if empty {
                 lead_with_habits(mut out, s, f)
                 add_running(mut out, s)
             } else {
                 add_aliased(mut out, s, typed)
-                let sum = answer(typed, Moment { now: s.now, offset: s.utc_offset, zone: s.zone.clone(), style: s.style })
+                let moment = Moment { now: s.now, offset: s.utc_offset, zone: s.zone.clone(), style: s.style }
+                let sum = answer(typed, moment)
+                if sum is .None { sum = answer_so_far(typed, moment) }
                 let row: Option<ResultItem> = if sum is .Some(a) {
                     .Some(ResultItem { kind: .Calculator, title: a.text.clone(), note: a.note.clone(), payload: "equals", action: .Copy(if a.copy.len() > 0u64 { a.copy.clone() } else { a.text.clone() }), score: SUM_SCORE, section: "Answer" })
                 } else if wants_dice(typed) {
@@ -582,6 +584,7 @@ pub fn rebuild(mut s: State) {
                 } else if color_row(typed, SUM_SCORE) is .Some(r) { .Some(r) } else if money_row(s, typed, SUM_SCORE) is .Some(r) { .Some(r) } else { made_row(mut s, typed, SUM_SCORE) }
                 let timers: Vec<ResultItem> = []
                 let timed = add_timers(mut timers, s, f, typed, SUM_SCORE) && row is .None
+                drop_scattered(mut out, row is .Some(_) || timers.any(|t| t.score >= MEANT))
                 let found = out.len() > 0u64 || timers.len() > 0u64 || row is .Some(_)
                 if !found && bare_name(typed) is .Some(name) {
                     f = search_for(s, name)

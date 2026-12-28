@@ -69,6 +69,32 @@ test "an answer is not searched for in the view that is opened instead" {
     assert s.query == "plain"
 }
 
+test "Tab goes through the questions as through a form, and back with what was typed" {
+    let s = desk()
+    choose(mut s, "reply")
+    // Nothing is lost by a Tab: it stays where there is no answer yet.
+    update(mut s, .CycleMode(false))
+    update(mut s, .CycleMode(true))
+    assert field_hint(s) == "Reply: who (1 of 3)…"
+    update(mut s, .SetQuery("Ann"))
+    update(mut s, .CycleMode(false))
+    assert s.query == "" && field_hint(s) == "Reply: tone (2 of 3)…"
+    update(mut s, .Move(1))
+    update(mut s, .Move(1))
+    update(mut s, .CycleMode(false))
+    assert s.asking.what.answers.len() == 2u64 && key_hints(s)[1].1 == "Go Back"
+    // The last one is not used by it.
+    update(mut s, .SetQuery("Bye"))
+    update(mut s, .CycleMode(false))
+    assert s.action is .None && s.query == "Bye"
+    update(mut s, .CycleMode(true))
+    assert s.query == "" && s.results[s.sel].title == "formal" && s.results.len() == 3u64
+    update(mut s, .CycleMode(true))
+    assert s.query == "Ann" && s.asking.what.answers.len() == 0u64
+    update(mut s, .CycleMode(true))
+    assert is_asking(s) && s.query == "Ann"
+}
+
 test "one step back is one question back, and leaving forgets the answers" {
     let s = desk()
     choose(mut s, "reply")
