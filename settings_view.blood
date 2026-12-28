@@ -45,7 +45,8 @@ const TABLE_ROW_H: f32 = 36.0
 const TABLE_ROW_GAP: f32 = 5.0
 const TABLE_ICON: f32 = 24.0
 const NAME_X: f32 = 32.0
-const NAME_W: f32 = 184.0
+/// How much room there is for a name when its row has no alias.
+const NAME_W: f32 = 309.0
 const KEYS_X: f32 = 389.0
 const KEYS_W: f32 = 128.0
 const ALIAS_W: f32 = 140.0
@@ -567,9 +568,6 @@ priv fn bindings_table(mut v: ui.View<Msg>, s: State, t: Tones) {
                 for k in [(ui.KeyIn.Up, -TABLE_ROW_H), (ui.KeyIn.Down, TABLE_ROW_H), (ui.KeyIn.PageUp, -page), (ui.KeyIn.PageDown, page), (ui.KeyIn.Home, -FAR), (ui.KeyIn.End, FAR)] {
                     v.on_key(k.0, ui.Mods {}, .Pane(.Touch(.Scroll(k.1))))
                 }
-                v.col("ring", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets { left: 14.0, right: 14.0, top: 2.0, bottom: 14.0 } }) { mut v =>
-                    v.rect("shape", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { radius: 10.0, corners: .Squircle, bg: .Some(ui.Color.clear()), focus_for: table_id() }) })
-                }
                 v.scroll("scroll_${s.pane.page.index()}", ui.Box { w: .Fill, h: .Fill, gap: 0.0 }) { mut v =>
                     v.spacer("above", .Fill, .Fixed { pt: TABLE_ROW_GAP + from.to_f32() * TABLE_ROW_H })
                     for i in from..upto { v.col("b_${rows[i].target}", ui.Box { w: .Fill, h: .Fixed { pt: TABLE_ROW_H }, gap: 0.0 }) { mut v => binding_row(mut v, s, t, rows[i]) } }
@@ -625,12 +623,14 @@ priv fn binding_row(mut v: ui.View<Msg>, s: State, t: Tones, r: BindingRow) {
         let (name_font, about_font) = (ui.Font.sized(13.0, ui.FACE_REGULAR), ui.Font.sized(11.0, ui.FACE_REGULAR))
         let about = if records { if caps.len() > 0u64 { "Press new keys or Delete" } else { "Press the new keys" } } else if types { "Type it, then Enter" } else { r.about.clone() }
         let ink = v.style(ui.Style { font: about_font, color: .Some(if r.bad && !records && !types { t.bad } else { t.ink_soft }) })
-        v.col("words", ui.Box { w: .Fixed { pt: NAME_W }, h: .Hug, gap: 0.0, pad: ui.Insets { left: 8.0 } }) { mut v =>
-            v.text("name", fit(mut v, r.name, name_font, NAME_W - 14.0), v.style(ui.Style { font: name_font, color: .Some(t.ink) }))
-            v.text("about", fit(mut v, about, about_font, NAME_W - 14.0), ink)
+        let wide = alias_wide(mut v, s, r.target)
+        let room = NAME_W - wide
+        v.col("words", ui.Box { w: .Fixed { pt: room + 8.0 }, h: .Hug, gap: 0.0, pad: ui.Insets { left: 8.0 } }) { mut v =>
+            v.text("name", fit(mut v, r.name, name_font, room), v.style(ui.Style { font: name_font, color: .Some(t.ink) }))
+            v.text("about", fit(mut v, about, about_font, room), ink)
         }
         // The alias slides out from behind the keys.
-        v.row("pill", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .End }) { mut v => alias_pill(mut v, s, t, r.target) }
+        v.row("pill", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .End }) { mut v => alias_pill(mut v, s, t, r.target, wide) }
         v.spacer("gap", .Fixed { pt: 8.0 }, .Fixed { pt: 1.0 })
         keys_control(mut v, s, t, r.target, caps, KEYS_W)
         v.spacer("end", .Fixed { pt: PAGE_W - KEYS_X - KEYS_W }, .Fixed { pt: 1.0 })
@@ -638,16 +638,21 @@ priv fn binding_row(mut v: ui.View<Msg>, s: State, t: Tones, r: BindingRow) {
     v.row("line_row", ui.Box { w: .Fill, h: .Fixed { pt: 1.0 }, pad: ui.Insets { left: 30.0, right: PAGE_W - KEYS_X - KEYS_W - 4.0 } }) { mut v => v.rect("line", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { bg: .Some(t.line) }) }) }
 }
 
-/// The place for an alias: as wide as the alias, wider while it is typed, and gone when there is none.
-priv fn alias_pill(mut v: ui.View<Msg>, s: State, t: Tones, target: str) {
+/// How wide the place for an alias is now: as wide as the alias, wider while it is typed, and gone when there is none.
+priv fn alias_wide(mut v: ui.View<Msg>, s: State, target: str) -> f32 {
     let alias = shown_alias(s, target)
-    let open = s.pane.opened == target
-    let hugs = std.num.min<f32>(ALIAS_W, std.f32.ceil(v.measure_text(alias, control_font())) + 30.0)
-    let wide = v.spring("wide", if open { ALIAS_W } else if alias.len() > 0u64 { hugs } else { 0.0 }, ui.motion.MORPH)
-    if !takes_alias(s, target) && wide < 1.0 { return }
+    let hugs = std.num.min<f32>(ALIAS_W, std.f32.ceil(v.measure_text(alias, control_font())) + 23.0)
+    let wide = v.spring("wide", if s.pane.opened == target { ALIAS_W } else if alias.len() > 0u64 { hugs } else { 0.0 }, ui.motion.MORPH)
+    if takes_alias(s, target) { std.num.max<f32>(wide, 1.0) } else if wide < 1.0 { 0.0 } else { wide }
+}
+
+/// The place for an alias, `wide` points wide.
+priv fn alias_pill(mut v: ui.View<Msg>, s: State, t: Tones, target: str, wide: f32) {
+    if wide == 0.0 { return }
+    let alias = shown_alias(s, target)
     let of = target.clone()
-    v.stack("clip", ui.Box { w: .Fixed { pt: std.num.max<f32>(wide, 1.0) }, h: .Fixed { pt: ALIAS_H }, style: v.style(ui.Style { corners: .Capsule, clip_children: true, opacity: clamped(wide / 40.0) }) }) { mut v =>
-        field_control(mut v, t, "alias", "Add an alias", alias, s.marked, std.num.max<f32>(wide, 1.0), false, |move text| .Pane(.Touch(.TypeAlias { target: of.clone(), text: move text }))) { mut v =>
+    v.stack("clip", ui.Box { w: .Fixed { pt: wide }, h: .Fixed { pt: ALIAS_H }, style: v.style(ui.Style { corners: .Capsule, clip_children: true, opacity: clamped(wide / 40.0) }) }) { mut v =>
+        field_control(mut v, t, "alias", "Add an alias", alias, s.marked, wide, false, |move text| .Pane(.Touch(.TypeAlias { target: of.clone(), text: move text }))) { mut v =>
             v.on_key(ui.KeyIn.Escape, ui.Mods {}, .Pane(.Touch(.DropAlias)))
             v.on_key(ui.KeyIn.Enter, ui.Mods {}, .Pane(.Touch(.EndAlias)))
         }

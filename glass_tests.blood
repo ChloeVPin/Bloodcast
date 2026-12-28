@@ -142,15 +142,21 @@ test "the parts beside each other are chosen by a click and by dragging" {
 }
 
 priv fn hours_menu() -> Popup {
-    Popup { key: "keep", choices: [("$i", "Choice $i") for i in 0..5u64], now: 2, sel: 2, x: 500.0, y: 200.0, w: 180.0 }
+    Popup { key: "keep", choices: [("$i", "Choice $i") for i in 0..5u64], now: 2, sel: 2, x: 500.0, y: 200.0, w: 180.0, wide: 190.0 }
 }
 
-test "an open menu lies with its choice over the button, and never leaves the window" {
+test "an open menu shares a corner with its button, opens away from there, and never leaves the window" {
     let p = hours_menu()
     let wide = popup_width(p)
-    assert popup_row(p, p.x + 10.0, p.y + 12.0) == .Some(2u64)
-    assert popup_row(p, p.x + 10.0, p.y + 36.0) == .Some(3u64)
-    assert popup_row(p, p.x + 10.0, p.y + 100.0) is .None && popup_row(p, p.x - 100.0, p.y + 12.0) is .None
+    let (left, top) = popup_place(p, wide, SETTINGS_W, SETTINGS_H)
+    assert left + wide == p.x + p.w + 4.0 && top == p.y - 4.0
+    // The rows are 28 high, and 6 below the top.
+    assert popup_row(p, left + 10.0, top + 7.0) == .Some(0u64) && popup_row(p, left + 10.0, top + 6.0 + 28.0 * 3.5) == .Some(3u64)
+    assert popup_row(p, left + 10.0, top + 3.0) is .None && popup_row(p, left + 10.0, top + popup_height(p) - 3.0) is .None && popup_row(p, left - 10.0, top + 20.0) is .None
+    // Up when there is no room below, and to the right when there is none on the left.
+    let (_, above) = popup_place(Popup { y: 500.0, ..p.clone() }, wide, SETTINGS_W, SETTINGS_H)
+    assert above + popup_height(p) == 528.0
+    assert popup_place(Popup { x: 20.0, w: 60.0, ..p.clone() }, wide, SETTINGS_W, SETTINGS_H).0 == 16.0
     for at in [(500.0f32, 2.0f32), (770.0, 550.0), (2.0, 300.0)] {
         p.x = at.0
         p.y = at.1
@@ -166,11 +172,11 @@ test "one press opens a menu and chooses from it, and lets go beside it to chang
     let (x, y) = (r.x + 40.0, r.y + 12.0)
     send_pane(mut s, mut w, .Down { x, y })
     assert s.pane.touch.popup.key == "keep"
-    send_pane(mut s, mut w, .Move { x, y: y + 24.0 })
-    send_pane(mut s, mut w, .Up { x, y: y + 24.0 })
+    send_pane(mut s, mut w, .Move { x, y: y + 28.0 })
+    send_pane(mut s, mut w, .Up { x, y: y + 28.0 })
     assert s.pane.touch.popup.key == "" && s.changed.len() == 1u64
     send_pane(mut s, mut w, .Down { x, y })
-    send_pane(mut s, mut w, .Move { x, y: y + 24.0 })
+    send_pane(mut s, mut w, .Move { x, y: y + 28.0 })
     send_pane(mut s, mut w, .Move { x: 300.0, y: 500.0 })
     send_pane(mut s, mut w, .Up { x: 300.0, y: 500.0 })
     assert s.pane.touch.popup.key == "" && s.changed.len() == 1u64
@@ -204,19 +210,19 @@ test "an app is taken out of the history from a menu that scrolls, the running o
     let p = s.pane.touch.popup.clone()
     assert p.key == "skipped" && p.choices[0].1 == "App 7" && p.choices[1].1 == "App 1" && p.split == 1u64 && p.choices.len() == 59u64
     // Nothing is lit at first, so Return changes nothing. It is a long menu, and still in the window.
-    assert p.sel == 59u64 && popup_rows(p) == 12u64
+    assert p.sel == 59u64 && popup_rows(p) == 18u64
     let (_, top) = popup_place(p, popup_width(p), SETTINGS_W, SETTINGS_H)
     assert top >= 8.0 && top + popup_height(p) <= SETTINGS_H - 8.0
-    for i in 0..13u64 { send_pane(mut s, mut w, .Key { key: .Down }) }
-    assert s.pane.touch.popup.sel == 12u64 && s.pane.touch.popup.first == 1u64
+    for i in 0..19u64 { send_pane(mut s, mut w, .Key { key: .Down }) }
+    assert s.pane.touch.popup.sel == 18u64 && s.pane.touch.popup.first == 1u64
     let (left, _) = popup_place(p, popup_width(p), SETTINGS_W, SETTINGS_H)
     send_pane(mut s, mut w, .Wheel { x: left + 40.0, y: top + 60.0, dy: 30.0 })
     assert s.pane.touch.popup.first == 2u64
     // The row under the pointer is the one that is drawn there.
-    send_pane(mut s, mut w, .Move { x: left + 40.0, y: top + 18.0 + 24.0 * 3.5 })
+    send_pane(mut s, mut w, .Move { x: left + 40.0, y: top + 18.0 + 28.0 * 3.5 })
     assert s.pane.touch.popup.sel == 5u64
     send_pane(mut s, mut w, .Key { key: .End })
-    assert s.pane.touch.popup.first == 47u64 && s.pane.touch.popup.sel == 58u64
+    assert s.pane.touch.popup.first == 41u64 && s.pane.touch.popup.sel == 58u64
     let last = s.pane.touch.popup.choices[58].0.clone()
     send_pane(mut s, mut w, .Key { key: .Enter })
     assert s.pane.touch.popup.key == "" && s.prefs.skip == ["App 0", last.clone()] && s.changed[0].1 == "App 0, $last"
@@ -255,12 +261,12 @@ test "the table draws the rows in sight and no others" {
     let last = list.child("b_${rows[rows.len() - 1u64].target}")
     assert w.rect_of(list.child("b_${rows[0].target}")) is .Some(_) && w.rect_of(last) is .None
     // Further than there is, as after a search that leaves fewer rows.
-    for far in [TABLE_ROW_GAP + rows.len().to_f32() * 36.0 - 436.0, 9000.0] {
+    for far in [TABLE_ROW_GAP + rows.len().to_f32() * 36.0 - 464.0, 9000.0] {
         s.pane.scroll = far
         settle_pane(mut s, mut w)
         w.input_with(mut s, .Wheel { x: 500.0, y: 400.0, dy: 9000.0 }, draw_settings, on_msg)
         settle_pane(mut s, mut w)
-        assert w.scroll_of(list) == TABLE_ROW_GAP + rows.len().to_f32() * 36.0 - 436.0
+        assert w.scroll_of(list) == TABLE_ROW_GAP + rows.len().to_f32() * 36.0 - 464.0
     }
     assert w.rect_of(last) is .Some(_) && w.rect_of(list.child("b_${rows[0].target}")) is .None
 }
@@ -283,8 +289,9 @@ test "the table asks for the icons of the rows in sight" {
 test "the window moves by the strip at its top, but not by the controls there" {
     let s = pane_on(.General)
     let w = pane_scene(mut s)
-    assert settings_grip(w, 500.0, 20.0) && settings_grip(w, 5.0, 5.0)
-    assert !settings_grip(w, 100.0, 25.0) && !settings_grip(w, 240.0, 25.0) && !settings_grip(w, 752.0, 25.0) && !settings_grip(w, 500.0, 60.0)
+    assert settings_grip(w, 500.0, 20.0) && settings_grip(w, 5.0, 5.0) && settings_grip(w, 100.0, 25.0) && settings_grip(w, 752.0, 25.0)
+    // The buttons that close and fold the window, the way back, and the page.
+    assert !settings_grip(w, 26.0, 26.0) && !settings_grip(w, 49.0, 26.0) && !settings_grip(w, 250.0, 25.0) && !settings_grip(w, 500.0, 60.0)
 }
 
 test "the look on Linux is in the settings file, and only there" {
@@ -555,7 +562,6 @@ test "Tab goes to every control of every page, and the page scrolls along" {
         } else {
             for r in binding_rows(s) {
                 let row = settings_scroll_id(s).child("b_${r.target}").child("cells")
-                missing.push(row.child("alias").child("words").child("field"))
                 missing.push(row.child("keys_${r.target}").child("action"))
             }
         }
@@ -568,7 +574,7 @@ test "Tab goes to every control of every page, and the page scrolls along" {
                 if !missing.contains(now) { continue }
                 missing.retain(|id| id != now)
                 let r = w.rect_of(now) ?? ui.Rect.zero()
-                assert r.h > 10.0 && r.y >= (if s.pane.page is .Shortcuts { 124.0 } else { 52.0 }) && r.y + r.h <= SETTINGS_H
+                assert r.h > 10.0 && r.y >= (if s.pane.page is .Shortcuts { 96.0 } else { 52.0 }) && r.y + r.h <= SETTINGS_H
             }
             assert missing.len() == 0u64
         }
@@ -578,36 +584,76 @@ test "Tab goes to every control of every page, and the page scrolls along" {
 test "the arrows scroll the table of shortcuts once it has the keyboard" {
     let s = pane_on(.Shortcuts)
     let w = opened_pane(mut s)
-    let most = TABLE_ROW_GAP + binding_rows(s).len().to_f32() * 36.0 - 436.0
+    let most = TABLE_ROW_GAP + binding_rows(s).len().to_f32() * 36.0 - 464.0
     for _i in 0..3u64 { press_pane(mut s, mut w, .Tab, ui.Mods {}) }
-    for step in [(ui.KeyIn.Down, 36.0f32), (ui.KeyIn.Down, 72.0), (ui.KeyIn.Up, 36.0), (ui.KeyIn.PageDown, 432.0), (ui.KeyIn.PageUp, 36.0), (ui.KeyIn.End, most), (ui.KeyIn.Down, most), (ui.KeyIn.Home, 0.0), (ui.KeyIn.Up, 0.0)] {
+    for step in [(ui.KeyIn.Down, 36.0f32), (ui.KeyIn.Down, 72.0), (ui.KeyIn.Up, 36.0), (ui.KeyIn.PageDown, 468.0), (ui.KeyIn.PageUp, 36.0), (ui.KeyIn.End, most), (ui.KeyIn.Down, most), (ui.KeyIn.Home, 0.0), (ui.KeyIn.Up, 0.0)] {
         press_pane(mut s, mut w, step.0, ui.Mods {})
         assert w.scroll_of(settings_scroll_id(s)) == step.1 && s.pane.page is .Shortcuts
     }
 }
 
-test "Enter takes an alias, Esc drops it, and going to the next one takes it too" {
+/// What the window does after each of its turns.
+priv fn turn_pane(mut s: State, mut w: ui.Scene<Msg>) {
+    for _i in 0..3u64 {
+        follow_keyboard(mut s, mut w, true)
+        follow_alias(mut s, w)
+        settle_pane(mut s, mut w)
+    }
+}
+
+test "recording a shortcut offers a place for an alias, which goes again unless it is used" {
     let s = pane_on(.Shortcuts)
     let w = opened_pane(mut s)
     let rows = binding_rows(s)
-    for _i in 0..3u64 { press_pane(mut s, mut w, .Tab, ui.Mods {}) }
-    let table = w.focused()
+    let (first, field) = (rows[0].target.clone(), alias_id(s, rows[0].target))
+    let keys = settings_scroll_id(s).child("b_$first").child("cells").child("keys_$first").child("action")
+    s.now = 100
+    assert w.rect_of(field) is .None
+    update(mut s, .Pane(.Record(first.clone())))
+    turn_pane(mut s, mut w)
+    assert s.pane.recording && s.pane.opened == first && w.rect_of(field) is .Some(_)
+    // The shortcut stays where it is, and nothing beside this row moves.
+    assert (w.rect_of(keys) ?? ui.Rect.zero()).w == 128.0 && w.rect_of(alias_id(s, rows[1].target)) is .None
+    update(mut s, .Pane(.StopRecording))
+    turn_pane(mut s, mut w)
+    assert !s.pane.recording && s.pane.opened == "" && w.rect_of(field) is .None && s.binding_edits.len() == 0u64
+    // After a shortcut there is some time to go on with the alias.
+    update(mut s, .Pane(.Record(first.clone())))
+    update(mut s, .Pane(.Recorded(.Good("cmd+shift+k"))))
+    turn_pane(mut s, mut w)
+    assert !s.pane.recording && s.pane.opened == first
+    s.now = 106
+    turn_pane(mut s, mut w)
+    assert s.pane.opened == ""
+}
+
+test "Tab goes from the recording to the alias, Enter takes it, and Esc drops it" {
+    let s = pane_on(.Shortcuts)
+    let w = opened_pane(mut s)
+    let rows = binding_rows(s)
+    let field = alias_id(s, rows[0].target)
+    for text in ["one", "two"] {
+        update(mut s, .Pane(.Record(rows[0].target.clone())))
+        turn_pane(mut s, mut w)
+        update(mut s, .Pane(.ToAlias))
+        turn_pane(mut s, mut w)
+        assert w.focused() == field && !s.pane.recording && s.pane.opened == rows[0].target
+        type_in_pane(mut s, mut w, text)
+        press_pane(mut s, mut w, if text == "one" { .Escape } else { .Enter }, ui.Mods {})
+        turn_pane(mut s, mut w)
+        assert w.focused() == table_id() && s.pane.opened == "" && s.pane.touch.alias_of == "" && !s.pane.close
+        assert s.binding_edits.len() == (if text == "one" { 0u64 } else { 1u64 })
+    }
+    assert s.binding_edits[0].target == rows[0].target && s.binding_edits[0].value == "two"
+    // Now that there is one, its place stays, and Tab gets there.
     press_pane(mut s, mut w, .Tab, ui.Mods {})
-    let first = w.focused()
-    type_in_pane(mut s, mut w, "one")
-    press_pane(mut s, mut w, .Escape, ui.Mods {})
-    assert w.focused() == table && s.binding_edits.len() == 0u64 && s.pane.touch.alias_of == "" && !s.pane.close
-    press_pane(mut s, mut w, .Tab, ui.Mods {})
-    assert w.focused() == first
-    type_in_pane(mut s, mut w, "two")
-    press_pane(mut s, mut w, .Enter, ui.Mods {})
-    assert w.focused() == first && s.binding_edits.len() == 1u64 && s.binding_edits[0].target == rows[0].target && s.binding_edits[0].value == "two"
+    turn_pane(mut s, mut w)
+    assert w.focused() == field && s.pane.opened == rows[0].target
     type_in_pane(mut s, mut w, "s")
     press_pane(mut s, mut w, .Tab, ui.Mods {})
-    press_pane(mut s, mut w, .Tab, ui.Mods {})
-    type_in_pane(mut s, mut w, "three")
     assert s.binding_edits.len() == 2u64 && s.binding_edits[1].value == "twos"
     // Without a look at the keyboard in between, as when both come at once, and when the window closes.
+    update(mut s, .Pane(.Touch(.TypeAlias { target: rows[1].target.clone(), text: "three" })))
     update(mut s, .Pane(.Touch(.TypeAlias { target: rows[2].target.clone(), text: "four" })))
     leave_pane(mut s)
     assert s.binding_edits.len() == 4u64 && s.binding_edits[2].value == "three" && s.binding_edits[3].value == "four"

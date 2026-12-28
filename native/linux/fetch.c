@@ -1,4 +1,4 @@
-// Asks the internet for one small file: the version that is out, or the exchange rates. A process beside Bloodcast
+// Asks the internet for one small file: the version that is out, its notes, or the exchange rates. A process beside Bloodcast
 // does it with the system's libcurl and ends, so that nothing of it stays in memory.
 #include "host.h"
 #include <dlfcn.h>
@@ -127,6 +127,45 @@ int64_t bloodcast_rates(uint8_t *out, size_t cap) {
     rates = (Text){};
     have_rates = false;
     return (int64_t)n;
+}
+
+static Text notes;
+static bool have_notes;
+
+static void got_notes(Text *said) {
+    free(notes.data);
+    notes = *said;
+    *said = (Text){};
+    have_notes = true;
+}
+
+// Asks `url` for the list of releases. The answer comes through `bloodcast_log`.
+void bloodcast_ask_log(const uint8_t *url, size_t len) {
+    have_notes = false;
+    fetch(url, len, "application/vnd.github+json", 2 << 20, got_notes);
+}
+
+// How long the answer is, 0 when none came, or -1 while there is none yet.
+int64_t bloodcast_log_size(void) { return have_notes ? (int64_t)notes.len : -1; }
+
+// Writes the answer, once.
+uint64_t bloodcast_log(uint8_t *out, size_t cap) {
+    size_t n = have_notes && notes.len <= cap ? notes.len : 0;
+    if (n) memcpy(out, notes.data, n);
+    free(notes.data);
+    notes = (Text){};
+    have_notes = false;
+    return n;
+}
+
+// Writes the changelog that is inside the app, and returns its length.
+uint64_t bloodcast_shipped_log(uint8_t *out, size_t cap) {
+    static const uint8_t shipped[] = {
+#embed "../../CHANGELOG.md"
+    };
+    if (sizeof shipped > cap) return 0;
+    memcpy(out, shipped, sizeof shipped);
+    return sizeof shipped;
 }
 
 // --- In the process beside it
