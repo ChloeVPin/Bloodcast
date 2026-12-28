@@ -997,7 +997,8 @@ priv fn same_item(a: ResultItem, b: ResultItem) -> bool {
         .Clipboard => a.source == b.source
         .File => a.payload == b.payload
         .MenuItem | .Bookmark | .Timer => a.action == b.action
-        .Process => a.source == b.source
+        // Another program can get its number.
+        .Process => a.source == b.source && a.title == b.title
         _ => a.title == b.title && a.payload == b.payload
     }
 }
