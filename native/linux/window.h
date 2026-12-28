@@ -99,6 +99,8 @@ char *bloodcast_x_setting(const char *key);
 struct wl_seat;
 bool bloodcast_wl_places(void);
 struct wl_seat *bloodcast_wl_seat(void);
+// Another window came to the front, or was clicked, on a desktop that does not take the keyboard from the palette for it.
+void bloodcast_other_in_front(void);
 // The number of the last key or click, which Wayland wants for much of what a program does.
 uint32_t bloodcast_wl_serial(void);
 Keyboard *bloodcast_wl_keyboard(void);

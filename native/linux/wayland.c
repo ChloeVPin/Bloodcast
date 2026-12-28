@@ -28,6 +28,9 @@ typedef struct {
     bool panel;
 } WlWindow;
 
+// What the seat has is only said once, so whoever asks for the seat first has it listened to.
+static const struct wl_seat_listener seat_events;
+
 typedef struct { uint32_t name, version; char *interface; } Global;
 typedef struct { uint32_t name; struct wl_output *output; char *title; int32_t scale; } Output;
 
@@ -55,9 +58,19 @@ static unsigned repeat_timer;
 static double at_x, at_y;
 static float wheel_x, wheel_y;
 static bool wheel_fine;
+// Sway takes the keyboard from a panel that stops insisting on it. So there it insists as long as it is open, and clear
+// surfaces behind it, one for each display, tell of a click elsewhere.
+typedef struct { struct wl_surface *surface; struct zwlr_layer_surface_v1 *layer; struct wp_viewport *viewport; } Catcher;
+static Catcher catchers[16];
+static int catcher_count;
+static bool insists, over_catcher;
+static Window *insisting; // the palette while it is open like that
+// Sway hands the keyboard back at once when another window comes to the front. By then the palette is on its way out.
+static bool turned_away;
+static uint64_t eased_at; // when it stopped insisting
 
 struct wl_seat *bloodcast_wl_seat(void) {
-    if (!seat) seat = bloodcast_wl_bind(&wl_seat_interface, 8);
+    if (!seat && (seat = bloodcast_wl_bind(&wl_seat_interface, 8))) wl_seat_add_listener(seat, &seat_events, NULL);
     return seat;
 }
 uint32_t bloodcast_wl_serial(void) { return serial; }
@@ -67,6 +80,63 @@ struct wl_surface *bloodcast_wl_surface(void) { return typed_in ? ((WlWindow *)t
 static Window *window_with(struct wl_surface *surface) {
     for (Window **w = bloodcast_windows(); surface && *w; w++) if ((*w)->with == &bloodcast_wayland && ((WlWindow *)(*w)->own)->surface == surface) return *w;
     return NULL;
+}
+
+static bool is_panel(const Window *w) { return w && ((WlWindow *)w->own)->panel; }
+
+// --- Clicks elsewhere, where the panel insists on the keyboard
+
+static void on_catcher(void *data, struct zwlr_layer_surface_v1 *layer, uint32_t at, uint32_t width, uint32_t height) {
+    static struct wl_buffer *clear;
+    Catcher *c = data;
+    zwlr_layer_surface_v1_ack_configure(layer, at);
+    if (!width || !height) return;
+    if (!clear) {
+        int fd = memfd_create("bloodcast-clear", MFD_CLOEXEC);
+        if (fd < 0 || ftruncate(fd, 4)) { if (fd >= 0) close(fd); return; }
+        struct wl_shm_pool *pool = wl_shm_create_pool(shm, fd, 4);
+        clear = wl_shm_pool_create_buffer(pool, 0, 1, 1, 4, WL_SHM_FORMAT_ARGB8888);
+        wl_shm_pool_destroy(pool);
+        close(fd);
+    }
+    wp_viewport_set_destination(c->viewport, (int32_t)width, (int32_t)height);
+    wl_surface_attach(c->surface, clear, 0, 0);
+    wl_surface_damage(c->surface, 0, 0, INT32_MAX, INT32_MAX);
+    wl_surface_commit(c->surface);
+}
+static void on_catcher_closed(void *data, struct zwlr_layer_surface_v1 *layer) { (void)data, (void)layer; }
+static const struct zwlr_layer_surface_v1_listener catcher_events = { on_catcher, on_catcher_closed };
+
+static void open_catchers(void) {
+    insisting = typed_in;
+    if (catcher_count || !viewporter) return;
+    for (int i = 0; i < output_count; i++) {
+        Catcher *c = &catchers[catcher_count++];
+        c->surface = wl_compositor_create_surface(compositor);
+        c->viewport = wp_viewporter_get_viewport(viewporter, c->surface);
+        c->layer = zwlr_layer_shell_v1_get_layer_surface(layer_shell, c->surface, outputs[i].output, ZWLR_LAYER_SHELL_V1_LAYER_TOP, "bloodcast-around");
+        zwlr_layer_surface_v1_add_listener(c->layer, &catcher_events, c);
+        zwlr_layer_surface_v1_set_anchor(c->layer, ZWLR_LAYER_SURFACE_V1_ANCHOR_TOP | ZWLR_LAYER_SURFACE_V1_ANCHOR_BOTTOM | ZWLR_LAYER_SURFACE_V1_ANCHOR_LEFT | ZWLR_LAYER_SURFACE_V1_ANCHOR_RIGHT);
+        zwlr_layer_surface_v1_set_exclusive_zone(c->layer, -1);
+        wl_surface_commit(c->surface);
+    }
+}
+
+static void close_catchers(void) {
+    insisting = NULL;
+    while (catcher_count) {
+        Catcher *c = &catchers[--catcher_count];
+        wp_viewport_destroy(c->viewport);
+        zwlr_layer_surface_v1_destroy(c->layer);
+        wl_surface_destroy(c->surface);
+    }
+    over_catcher = false;
+}
+
+void bloodcast_other_in_front(void) {
+    if (!insisting) return;
+    turned_away = true;
+    bloodcast_set_focus(insisting, false);
 }
 
 // --- The keyboard
@@ -102,12 +172,16 @@ static void on_enter(void *data, struct wl_keyboard *k, uint32_t at, struct wl_s
     serial = at;
     typed_in = window_with(surface);
     if (!typed_in) return;
+    if (turned_away && is_panel(typed_in)) return;
     bloodcast_set_focus(typed_in, true);
     WlWindow *own = typed_in->own;
+    insists |= bloodcast_desktop() == DESKTOP_SWAY;
+    if (own->layer && insists) return open_catchers();
     // It had to have the keyboard at once. From here on a click elsewhere may take it away.
     if (own->layer && zwlr_layer_surface_v1_get_version(own->layer) >= ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_ON_DEMAND_SINCE_VERSION) {
         zwlr_layer_surface_v1_set_keyboard_interactivity(own->layer, ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_ON_DEMAND);
         wl_surface_commit(own->surface);
+        eased_at = bloodcast_now_ns();
     }
 }
 
@@ -115,8 +189,15 @@ static void on_leave(void *data, struct wl_keyboard *k, uint32_t at, struct wl_s
     (void)data, (void)k, (void)at;
     stop_repeat();
     Window *w = window_with(surface);
-    if (w) bloodcast_set_focus(w, false);
     typed_in = NULL;
+    if (is_panel(w) && !insists && bloodcast_now_ns() - eased_at < 100000000ull) {
+        // Nobody can click that fast. This desktop is like Sway.
+        insists = true;
+        zwlr_layer_surface_v1_set_keyboard_interactivity(((WlWindow *)w->own)->layer, ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_EXCLUSIVE);
+        wl_surface_commit(((WlWindow *)w->own)->surface);
+        return;
+    }
+    if (w) bloodcast_set_focus(w, false);
 }
 
 static void on_key(void *data, struct wl_keyboard *k, uint32_t at, uint32_t time, uint32_t key, uint32_t state) {
@@ -183,6 +264,8 @@ static void point(Window *w, uint32_t kind, uint32_t mods) {
 static void on_over(void *data, struct wl_pointer *p, uint32_t at, struct wl_surface *surface, wl_fixed_t x, wl_fixed_t y) {
     (void)data, (void)p;
     pointed_at = window_with(surface);
+    over_catcher = false;
+    for (int i = 0; i < catcher_count; i++) over_catcher |= catchers[i].surface == surface;
     at_x = wl_fixed_to_double(x);
     at_y = wl_fixed_to_double(y);
     show_arrow(at);
@@ -192,6 +275,7 @@ static void on_over(void *data, struct wl_pointer *p, uint32_t at, struct wl_sur
 static void on_gone(void *data, struct wl_pointer *p, uint32_t at, struct wl_surface *surface) {
     (void)data, (void)p, (void)at, (void)surface;
     pointed_at = NULL;
+    over_catcher = false;
 }
 
 static void on_move(void *data, struct wl_pointer *p, uint32_t time, wl_fixed_t x, wl_fixed_t y) {
@@ -205,6 +289,7 @@ static void on_button(void *data, struct wl_pointer *p, uint32_t at, uint32_t ti
     (void)data, (void)p, (void)time;
     serial = at;
     enum { LEFT = 0x110, RIGHT = 0x111, MIDDLE = 0x112 };
+    if (over_catcher && state == WL_POINTER_BUTTON_STATE_PRESSED) return bloodcast_other_in_front();
     if (!pointed_at || which < LEFT || which > MIDDLE) return;
     point(pointed_at, state == WL_POINTER_BUTTON_STATE_PRESSED ? EV_DOWN : EV_UP, which == RIGHT ? BUTTON_RIGHT : which == MIDDLE ? BUTTON_MIDDLE : 0);
 }
@@ -423,7 +508,6 @@ bool bloodcast_wl_places(void) {
     fractions = bloodcast_wl_bind(&wp_fractional_scale_manager_v1_interface, 1);
     if (!compositor || !shm || !wm_base || !bloodcast_wl_seat()) return false;
     xdg_wm_base_add_listener(wm_base, &base_events, NULL);
-    wl_seat_add_listener(seat, &seat_events, NULL);
     // The seat tells of its keyboard, and that of its keys.
     wl_display_roundtrip(display);
     wl_display_roundtrip(display);
@@ -645,6 +729,7 @@ static void wl_close(Window *w) {
     WlWindow *own = w->own;
     if (typed_in == w) typed_in = NULL;
     if (pointed_at == w) pointed_at = NULL;
+    if (own->panel) close_catchers();
     drop_role(own);
     if (own->effect) ext_background_effect_surface_v1_destroy(own->effect);
     if (own->kde_blur) org_kde_kwin_blur_release(own->kde_blur);
@@ -692,6 +777,7 @@ static void show_top(Window *w) {
 }
 
 static void wl_show(Window *w) {
+    turned_away = false;
     if (((WlWindow *)w->own)->panel) show_panel(w);
     else show_top(w);
     wl_display_flush(display);
@@ -699,6 +785,7 @@ static void wl_show(Window *w) {
 
 static void wl_hide(Window *w) {
     WlWindow *own = w->own;
+    if (own->panel) close_catchers();
     if (typed_in == w) {
         typed_in = NULL;
         stop_repeat();

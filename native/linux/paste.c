@@ -134,10 +134,12 @@ static void end_keyboard(void *board) {
 static void keyboard_press(Keys k, int64_t times) {
     const Keyboard *own = bloodcast_wl_keyboard();
     struct xkb_context *context = xkb_context_new(XKB_CONTEXT_NO_FLAGS);
-    struct xkb_keymap *map = own->map ? xkb_keymap_ref(own->map) : xkb_keymap_new_from_names(context, NULL, XKB_KEYMAP_COMPILE_NO_FLAGS);
+    // The keyboard used last may be another program's, with nothing on it but the keys that one needs.
+    bool whole = key_for(own, XKB_KEY_v, 0) && key_for(own, XKB_KEY_Control_L, 0);
+    struct xkb_keymap *map = whole ? xkb_keymap_ref(own->map) : xkb_keymap_new_from_names(context, NULL, XKB_KEYMAP_COMPILE_NO_FLAGS);
     struct zwp_virtual_keyboard_v1 *board = zwp_virtual_keyboard_manager_v1_create_virtual_keyboard(keyboards, bloodcast_wl_seat());
     if (map && send_keymap(board, map)) {
-        uint32_t group = own->state ? xkb_state_serialize_layout(own->state, XKB_STATE_LAYOUT_EFFECTIVE) : 0, held = 0;
+        uint32_t group = whole && own->state ? xkb_state_serialize_layout(own->state, XKB_STATE_LAYOUT_EFFECTIVE) : 0, held = 0;
         uint32_t ctrl = 1u << xkb_keymap_mod_get_index(map, XKB_MOD_NAME_CTRL), shift = 1u << xkb_keymap_mod_get_index(map, XKB_MOD_NAME_SHIFT);
         for (int64_t n = 0; n < k.count * times; n++) {
             int i = (int)(n % k.count);

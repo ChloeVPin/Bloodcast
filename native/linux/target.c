@@ -188,6 +188,7 @@ static void on_state(void *data, struct zwlr_foreign_toplevel_handle_v1 *h, stru
     (void)data;
     Top *t = top_of(h);
     if (!t) return;
+    bool was = t->active;
     t->active = t->minimized = t->full_screen = false;
     uint32_t *state;
     wl_array_for_each(state, states) {
@@ -195,6 +196,7 @@ static void on_state(void *data, struct zwlr_foreign_toplevel_handle_v1 *h, stru
         t->minimized |= *state == ZWLR_FOREIGN_TOPLEVEL_HANDLE_V1_STATE_MINIMIZED;
         t->full_screen |= *state == ZWLR_FOREIGN_TOPLEVEL_HANDLE_V1_STATE_FULLSCREEN;
     }
+    if (t->active && !was && t->handle != chosen) bloodcast_other_in_front();
 }
 static void on_top_done(void *data, struct zwlr_foreign_toplevel_handle_v1 *h) { (void)data, (void)h; }
 static void forget_top(Top *t) {
@@ -244,12 +246,18 @@ static bool tops_open(void) {
     return true;
 }
 
-void bloodcast_tops_close(void) {
-    if (!manager) return;
+static unsigned closing;
+static void close_tops(void *unused) {
+    (void)unused;
+    closing = 0;
+    if (!manager || bloodcast_windows()[0]) return;
+    if (bloodcast_pasting()) return bloodcast_tops_close();
     zwlr_foreign_toplevel_manager_v1_stop(manager);
     manager = NULL;
     while (top_count) forget_top(&tops[top_count - 1]);
 }
+// Not at once, since pasting waits for the window it goes to.
+void bloodcast_tops_close(void) { if (manager && !closing) closing = bloodcast_after(500, close_tops, NULL); }
 
 static bool top_is_ours(const Top *t) { return t->app && !strcmp(t->app, "bloodcast"); }
 

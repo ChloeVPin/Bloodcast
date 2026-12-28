@@ -296,6 +296,46 @@ static void lines_sync(const Set *set, const Set *old) {
 
 typedef struct { Set now, before; } Change;
 static Set applied;
+static void sync_later(void);
+
+// Both tell those who listen when that has happened.
+static int events = -1;
+
+static void hear_events(void *unused) {
+    (void)unused;
+    char said[8192];
+    bool again = false;
+    ssize_t got;
+    while ((got = recv(events, said, sizeof said, MSG_DONTWAIT)) > 0) {
+        again |= memmem(said, (size_t)got, "\"change\": \"reload\"", 18) || memmem(said, (size_t)got, "configreloaded>>", 16);
+    }
+    if (!got || errno != EAGAIN) {
+        bloodcast_unwatch(events);
+        close(events);
+        events = -1;
+    }
+    if (!again) return;
+    applied.count = 0;
+    sync_later();
+}
+
+static void listen_for_reload(void) {
+    if (events >= 0) return;
+    bool sway = bloodcast_desktop() == DESKTOP_SWAY;
+    const char *run = getenv("XDG_RUNTIME_DIR"), *which = getenv(sway ? "SWAYSOCK" : "HYPRLAND_INSTANCE_SIGNATURE");
+    if (!run || !which) return;
+    struct sockaddr_un at = { .sun_family = AF_UNIX };
+    int len = sway ? snprintf(at.sun_path, sizeof at.sun_path, "%s", which) : snprintf(at.sun_path, sizeof at.sun_path, "%s/hypr/%s/.socket2.sock", run, which);
+    if (len >= (int)sizeof at.sun_path || (events = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0)) < 0) return;
+    // sway wants to be asked: a word, the length, the number for "subscribe", and to what.
+    static const char ask[] = "i3-ipc\x0d\0\0\0\x02\0\0\0[\"workspace\"]";
+    if (connect(events, (struct sockaddr *)&at, sizeof at) || (sway && send(events, ask, sizeof ask - 1, MSG_NOSIGNAL) < 0)) {
+        close(events);
+        events = -1;
+        return;
+    }
+    bloodcast_watch(events, hear_events, NULL);
+}
 
 static void sync_in_background(void *change) {
     Change *c = change;
@@ -451,6 +491,7 @@ static void sync_soon(void *unused) {
     }
     applied = c->now;
     bloodcast_in_background(sync_in_background, c);
+    if (bloodcast_desktop() != DESKTOP_GNOME) listen_for_reload();
 }
 static void sync_later(void) {
     if (!sync_timer) sync_timer = bloodcast_after(150, sync_soon, NULL);

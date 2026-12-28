@@ -446,7 +446,7 @@ static bool wl_open(void) {
 
 static bool wl_own(void) {
     if (!device) return false;
-    struct zwlr_data_control_source_v1 *old = source;
+    // The one before is told that it is over, and goes then.
     source = zwlr_data_control_manager_v1_create_data_source(manager);
     zwlr_data_control_source_v1_add_listener(source, &source_events, NULL);
     for (size_t i = 0; i < part_count; i++) {
@@ -455,7 +455,6 @@ static bool wl_own(void) {
     }
     zwlr_data_control_device_v1_set_selection(device, source);
     wl_display_roundtrip(bloodcast_wl());
-    if (old) zwlr_data_control_source_v1_destroy(old);
     return true;
 }
 
