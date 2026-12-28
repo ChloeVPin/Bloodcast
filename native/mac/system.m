@@ -159,10 +159,12 @@ uint64_t bloodcast_processes(uint8_t *out, size_t cap) {
     }
 }
 
-// Ends a process, with `force` at once, if it still runs the file it was listed with. Returns 1, or 0 when it is gone
-// already, or 2 when macOS does not allow it.
+// Ends a process, with `force` at once, if it still runs the file it was listed with. An app is asked to quit, and can
+// still show its save sheets. Returns 1, or 0 when it is gone already, or 2 when macOS does not allow it.
 uint64_t bloodcast_stop_process(int64_t pid, uint64_t force, const uint8_t *path, size_t len) {
     char now[PROC_PIDPATHINFO_MAXSIZE];
     if (pid <= 1 || proc_pidpath((pid_t)pid, now, sizeof now) <= 0 || strlen(now) != len || memcmp(now, path, len)) return 0;
+    NSRunningApplication *app = force ? nil : [NSRunningApplication runningApplicationWithProcessIdentifier:(pid_t)pid];
+    if (app.activationPolicy == NSApplicationActivationPolicyRegular && [app terminate]) return 1;
     return kill((pid_t)pid, force ? SIGKILL : SIGTERM) == 0 ? 1 : errno == ESRCH ? 0 : 2;
 }

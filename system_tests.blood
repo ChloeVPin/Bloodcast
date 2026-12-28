@@ -78,10 +78,13 @@ test "keeping awake can be stopped only while it is on" {
 
 test "only whoever asks about it gets to stop keeping awake first" {
     let s = State { system: deed_entries(), awake: -1, apps: [AppEntry { name: "Steam", path: "/Applications/Steam.app" }, AppEntry { name: "Keynote", path: "/Applications/Keynote.app" }, AppEntry { name: "App Store", path: "/Applications/App Store.app" }, AppEntry { name: "Slack", path: "/Applications/Slack.app" }] }
-    for (q, first) in [("s", "Snippets"), ("st", "Steam"), ("k", "Keynote"), ("a", "App Store"), ("awake", "Stop Keeping Awake"), ("keep awa", "Stop Keeping Awake"), ("caffeinate", "Stop Keeping Awake"), ("stop keep", "Stop Keeping Awake")] {
+    for (q, first) in [("s", "Snippets"), ("st", "Steam"), ("k", "Keynote"), ("a", "App Store"), ("awake", "Stop Keeping Awake"), ("keep awa", "Stop Keeping Awake"), ("caffeinate", "Stop Keeping Awake"), ("stop keep", "Stop Keeping Awake"), ("stop caff", "Stop Keeping Awake"), ("let sleep", "Stop Keeping Awake")] {
         update(mut s, .SetQuery(q.clone()))
         assert s.results[0u64].title == first
     }
+    s.apps.push(AppEntry { name: "Awake", path: "/Applications/Awake.app" })
+    update(mut s, .SetQuery("awake"))
+    assert s.results[0].title == "Awake" && s.results[1].title == "Stop Keeping Awake"
     // It can have a shortcut while nothing is kept awake.
     s.awake = 0
     assert find_target(s, "sys:Stop Keeping Awake") is .Some(_)

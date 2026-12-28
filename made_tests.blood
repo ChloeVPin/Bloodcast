@@ -23,7 +23,7 @@ test "what the search asks to make up" {
         ("random 1 -5", .Number { from: 1, to: 5 }), ("random 1- 5", .Number { from: 1, to: 5 }), ("random 1 to -5", .Number { from: -5, to: 1 }), ("random numbers", .Number { from: 1, to: 100 }), ("random 1 to 1,000", .Number { from: 1, to: 1000 })
         ("password generator", .Password(20)), ("secure password", .Password(20)), ("password 16 characters", .Password(16)), ("16 character password", .Password(16)), ("strong password 12", .Password(12)), ("pin code", .Pin(6)), ("4 digit pin", .Pin(4)), ("uuid v4", .Uuid)
         ("roll 2 dice", .Dice { count: 2, sides: 6 }), ("2 dice", .Dice { count: 2, sides: 6 }), ("roll 100", .Dice { count: 1, sides: 100 })
-        ("flip a coin", .Coin), ("Heads or Tails", .Coin), ("roll a die", .Dice { count: 1, sides: 6 }), ("roll 2d6", .Dice { count: 2, sides: 6 }), ("d20", .Dice { count: 1, sides: 20 }), ("3d8", .Dice { count: 3, sides: 8 })] {
+        ("flip a coin", .Coin), ("Heads or Tails", .Coin), ("roll a die", .Dice { count: 1, sides: 6 }), ("roll 2d6", .Dice { count: 2, sides: 6 }), ("d20", .Dice { count: 1, sides: 20 }), ("3d8", .Dice { count: 3, sides: 8 }), ("roll the dice", .Dice { count: 1, sides: 6 }), ("roll two dice", .Dice { count: 2, sides: 6 }), ("12d100", .Dice { count: 12, sides: 100 }), ("2 d6", .Dice { count: 2, sides: 6 }), ("roll 3 d20", .Dice { count: 3, sides: 20 }), ("password 10 digits", .Pin(10)), ("16 digit password", .Pin(16))] {
         let .Some((found, _)) = wish_of(q) else {
             assert false
             return
@@ -177,4 +177,13 @@ test "an app that is called like it comes first" {
     assert s.results[0u64].title == "Passwords" && s.results[1u64].kind is .Calculator
     update(mut s, .SetQuery("password 24"))
     assert s.results[0u64].kind is .Calculator
+}
+
+test "dice come before the color that they would be too" {
+    let s = State {}
+    s.chance.bytes = Vec.filled<u8>(4096u64, 7u8)
+    update(mut s, .SetQuery("12d100"))
+    assert s.results[0u64].note.contains(" + ") && s.results[0u64].payload == "dice"
+    update(mut s, .SetQuery("12d10f"))
+    assert s.results[0u64].payload != "dice"
 }

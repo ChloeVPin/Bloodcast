@@ -19,9 +19,44 @@ test "a timer is asked for in many ways" {
 
 test "other searches ask for no timer" {
     for q in ["", " ", "a", "set", "timers", "time", "10 minutes", "timer app", "timer pro 2", "timer 0", "timer 0 min", "timer 2 days", "timer 25h", "timer 3 months", "timer -5 min", "timer 1:3", "timer 1:75", "timer 999999999"
-        "10 timer", "kitchen timer", "2 days timer", "remind me", "remind me to call", "remind me in", "remind me in berlin", "remind me to live in 2 cities", "remind him in 5 min", "reminders", "start", "remind me tomorrow"] {
+        "kitchen timer", "2 days timer", "remind me", "remind me to call", "remind me in", "remind me in berlin", "remind me to live in 2 cities", "remind him in 5 min", "reminders", "start", "remind me tomorrow"] {
         assert asked_timers(q).len() == 0u64
     }
+}
+
+test "a timer never starts with a length that was not meant" {
+    // Not typed to the end, misspelled, or a time of the day.
+    for q in ["timer 90 sceonds", "timer 1:", "timer 5 min 90", "alarm 7", "alarm 7:30", "set an alarm for 7:30", "reminder 5", "countdown to christmas", "timer 5 min before 6", "timer until 17:00", "timer at 17:00", "timer till 6", "timer 5:00 pm", "timer 7 pm", "timer 5 to 6", "timer 10 20", "timer 25 pomodoro"
+        "timer 10 min and", "remind me in 2 to 3 hours", "remind me at 5 min", "timer one hundred five minutes"] {
+        assert asked_timers(q).len() == 0u64
+    }
+    assert asks_for("timer an hour and a half", 5400, "") && asks_for("timer 2 and a half minutes", 150, "") && asks_for("timer twenty five minutes", 1500, "") && asks_for("timer twenty-five minutes tea", 1500, "tea")
+    assert asks_for("timer quarter of an hour", 900, "") && asks_for("timer three quarters of an hour", 2700, "") && asks_for("timer half hour", 1800, "") && asks_for("half hour timer", 1800, "")
+    assert asks_for("timer 1 hour 30", 5400, "") && asks_for("timer 5 min 30", 330, "") && asks_for("timer 1h 30 tea", 5400, "tea")
+    // The row stays while a unit is typed.
+    for part in ["timer 30 s", "timer 30 se", "timer 30sec", "timer 30 seco", "timer half a min", "timer thirty secon"] { assert asks_for(part, 30, "") }
+    assert asks_for("remind me to call in 2 ho", 7200, "call") && asks_for("timer 5 minutes 30 se", 330, "")
+    assert asks_for("set a reminder for 10 min", 600, "") && asks_for("alarm in 20 min", 1200, "") && asks_for("reminder 10 min call Ada", 600, "call Ada") && asks_for("10 minute countdown", 600, "") && asks_for("timer 1 hour and 30 minutes", 5400, "")
+    assert asks_for("timer 10 for tea", 600, "tea") && asks_for("timer 10: tea", 600, "tea") && asks_for("timer 10m.", 600, "") && asks_for("10 timer", 600, "")
+    assert asks_for("tea timer 10m", 600, "tea") && asks_for("set a tea timer for 10 min", 600, "tea") && asks_for("set a timer called tea for 10 min", 600, "tea")
+    assert asks_for("remind me to call 5 min", 300, "call") && asks_for("remind me to buy 2 kg in 30 minutes", 1800, "buy 2 kg") && asks_for("remind me in an hour and a half to call", 5400, "call")
+}
+
+test "running timers are found by their name and by what is to happen" {
+    let s = State { now: 1000 }
+    set_timer(mut s, Timer { secs: 240, name: "Pasta" }, 1000)
+    set_timer(mut s, Timer { secs: 1500 }, 1000)
+    for q in ["stop pasta", "timer pasta", "pasta timer", "cancel the pasta timer"] {
+        update(mut s, .SetQuery(q.clone()))
+        assert s.results[0u64].title == "Pasta" && s.results[0u64].kind is .Timer
+        assert s.results.len() == 1u64 || !(s.results[1u64].kind is .Timer)
+    }
+    for q in ["timers", "stop timer", "stop all timers", "stop"] {
+        update(mut s, .SetQuery(q.clone()))
+        assert s.results[0u64].title == "Pasta" && s.results[1u64].title == "25 Minute Timer"
+    }
+    update(mut s, .SetQuery("new timer"))
+    assert s.results[0u64].title == "Start 5 Minute Timer" && s.results[3u64].title == "Pasta"
 }
 
 test "a timer starts from its row, and never before an app of that name" {

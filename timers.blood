@@ -19,6 +19,8 @@ priv const LONGEST_TIMER: i64 = 86400
 priv const LONGEST_NAME: u64 = 60
 /// A timer that is up for longer, in seconds, was up while the computer slept.
 priv const LATE: i64 = 30
+/// They ask for a timer too when a length stands beside them. A number or a clock time alone is one of the day there.
+priv const LIKE_TIMERS: str = "reminder|alarm|countdown"
 /// What a bare `timer` offers, in minutes.
 priv const OFFERED: Vec<i64> = [5, 10, 25]
 
@@ -28,7 +30,7 @@ priv fn timer_span(words: Vec<str>, from: u64, to: u64, bare: bool) -> Option<i6
     if from >= to { return .None }
     let text = joined_words(words, from, to)
     // 5 min: tea
-    if text.len() > 1u64 && (text.ends_with(":") || text.ends_with(",")) { text = text[0u64..text.len() - 1u64].clone() }
+    if text.len() > 1u64 && ends_time(text) { text = text[0u64..text.len() - 1u64].clone() }
     if text.ends_with(" m") { text = "${text[0u64..text.len() - 2u64]}m" }
     let parts = text.split(":")
     let secs: i64 = 0
@@ -54,6 +56,10 @@ priv fn timer_span(words: Vec<str>, from: u64, to: u64, bare: bool) -> Option<i6
     if secs < 1 || secs > LONGEST_TIMER { .Some(0) } else { .Some(secs) }
 }
 
+priv fn ends_time(word: str) -> bool { word.ends_with(":") || word.ends_with(",") || word.ends_with(".") || word.ends_with("!") }
+
+priv fn ends_with_ci(word: str, end: str) -> bool { word.len() >= end.len() && word.is_char_boundary(word.len() - end.len()) && eq_ci(word[word.len() - end.len()..], end) }
+
 priv fn plain_number(text: str) -> Option<i64> {
     if text.len() == 0u64 || text.len() > 6u64 { return .None }
     let n: i64 = 0
@@ -78,45 +84,94 @@ priv fn among(word: str, choices: str) -> bool {
     false
 }
 
-/// A time at the start or the end of `words` from `from` on, and a name in the rest.
-priv fn time_and_name(words: Vec<str>, from: u64) -> Option<Timer> {
+/// Whether the time in `words` goes on after `to`, in a way that is not known or not typed to its end yet. What comes
+/// next is no name then, and the timer would have the wrong length.
+priv fn goes_on(words: Vec<str>, start: u64, to: u64) -> bool {
+    // 1: is on its way to 1:30
+    if to == words.len() { return words[to - 1u64].ends_with(":") }
+    let next = words[to].clone()
+    if among(next, "am|pm|a.m.|p.m.|and|oclock|o'clock|before|after|past|ago") { return true }
+    // 5 min 90, but not 6 min 2 eggs
+    if to + 1u64 == words.len() { if plain_number(next) is .Some(_) { return true } }
+    // After a number alone there has to be a word that ends it: the name could be a unit with a slip in it.
+    if to != start + 1u64 || plain_number(words[start]) is .None { return false }
+    !among(next, "for|to|called|named|about|that|-") || (to + 1u64 < words.len() && is_digit(words[to + 1u64].byte(0u64)))
+}
+
+/// Whether the word before the time says that it is one of the day, or a part of the time.
+priv fn says_when(word: str) -> bool { among(word, "at|until|till|til|by|before|and|hundred|minus") || plain_number(word) is .Some(_) }
+
+/// A time at the start or the end of `words` from `from` on, and a name in the rest. With `bare`, a number alone is in
+/// minutes.
+priv fn time_and_name(words: Vec<str>, from: u64, bare: bool) -> Option<Timer> {
     let n = words.len()
     let start = if from < n && among(words[from], "for|in") { from + 1u64 } else { from }
     let to = n
     while to > start {
-        if timer_span(words, start, to, true) is .Some(secs) { return .Some(Timer { secs, name: name_in(words, to, n) }) }
+        // 6 min 2 eggs, but 1 hour 30 tea
+        if to < n && to > start + 1u64 && plain_number(words[to - 1u64]) is .Some(_) && !["h", "hr", "hrs", "hour", "hours"].any(|u| ends_with_ci(words[to - 2u64], u)) {
+            to -= 1
+            continue
+        }
+        if timer_span(words, start, to, bare) is .Some(secs) { return if goes_on(words, start, to) { .None } else { .Some(Timer { secs, name: name_in(words, to, n) }) } }
         to -= 1
     }
-    for i in from + 1u64..n { if timer_span(words, i, n, false) is .Some(secs) { return .Some(Timer { secs, name: name_in(words, from, i) }) } }
+    for i in from + 1u64..n { if timer_span(words, i, n, false) is .Some(secs) { return if says_when(words[i - 1u64]) { .None } else { .Some(Timer { secs, name: name_in(words, from, i) }) } } }
     .None
+}
+
+priv fn timer_words_in(query: str) -> Vec<str> {
+    let clean = ""
+    for c in query.chars() { std.text.push_scalar(mut clean, if c < 32u32 || c == 127u32 { 32u32 } else { c }) }
+    let words: Vec<str> = [w.clone() for w in clean.split(" ") if w.len() > 0u64]
+    end_unit(mut words)
+    words
+}
+
+/// Write out a unit at the end, so that the row stays there while `10 minutes` is typed.
+priv fn end_unit(mut words: Vec<str>) {
+    let n = words.len()
+    if n == 0u64 { return }
+    let last = words[n - 1u64].clone()
+    let digits: u64 = 0
+    while digits < last.len() && is_digit(last.byte(digits)) { digits += 1 }
+    if last.len() < digits + 2u64 { return }
+    if digits == 0u64 {
+        if n < 2u64 || among(words[n - 2u64], "a|an|half") { return }
+        let r = read(words[n - 2u64])
+        if r.count() is .None || !r.done() { return }
+    }
+    for unit in ["seconds", "minutes", "hours"] { if find_ci(last[digits..], unit, 0u64) == .Some(0u64) { words[n - 1u64] = "${last[0u64..digits]}$unit" } }
 }
 
 /// The timers that `query` asks for: one, several to choose from for a bare `timer`, or none.
 pub fn asked_timers(query: str) -> Vec<Timer> {
     let none: Vec<Timer> = []
     if query.len() > MAX_ASKED { return none }
-    let clean = ""
-    for c in query.chars() { std.text.push_scalar(mut clean, if c < 32u32 || c == 127u32 { 32u32 } else { c }) }
-    let words: Vec<str> = [w.clone() for w in clean.split(" ") if w.len() > 0u64]
+    let words = timer_words_in(query)
     let n = words.len()
     if n == 0u64 { return none }
     if n > 2u64 && among(words[0], "remind") && among(words[1], "me") {
-        if among(words[2], "in") { return one_timer(time_and_name(words, 2u64)) }
-        // remind me to call in 20 minutes
-        if among(words[2], "to|about") { for i in 3u64..n { if among(words[i], "in") && timer_span(words, i + 1u64, n, false) is .Some(secs) { return one_timer(.Some(Timer { secs, name: name_in(words, 2u64, i) })) } } }
+        // With the time first it needs `in`. Otherwise it ends with it: remind me to call in 20 minutes
+        if among(words[2], "in") || timer_span(words, 2u64, 3u64, true) is .None { return one_timer(time_and_name(words, 2u64, true)) }
         return none
     }
     let at: u64 = 0
     if n > 1u64 && among(words[0], "set|start|new") { at = 1 }
     let bare = at
-    if bare + 1u64 < n && among(words[bare], "a") { bare += 1 }
+    if bare + 1u64 < n && among(words[bare], "a|an") { bare += 1 }
     if among(words[bare], "timer") {
         if bare + 1u64 == n { return [Timer { secs: m * 60 } for m in OFFERED] }
-        return one_timer(time_and_name(words, bare + 1u64))
+        return one_timer(time_and_name(words, bare + 1u64, true))
     }
+    if among(words[bare], LIKE_TIMERS) { return if words.any(|w| w.contains(":") && !w.ends_with(":")) { none } else { one_timer(time_and_name(words, bare + 1u64, false)) } }
     // 10 minute timer
     for i in at + 1u64..n {
-        if !among(words[i], "timer") { continue }
+        if !among(words[i], "timer") && !among(words[i], LIKE_TIMERS) { continue }
+        // tea timer 10m
+        let time = if i + 1u64 < n && among(words[i + 1u64], "for|in") { i + 2u64 } else { i + 1u64 }
+        if timer_span(words, time, n, false) is .Some(secs) { return one_timer(.Some(Timer { secs, name: name_in(words, bare, i) })) }
+        if i + 1u64 == n && i == bare + 1u64 { if timer_span(words, bare, i, true) is .Some(secs) { return one_timer(.Some(Timer { secs })) } }
         // In `a 10 minute timer` the first word counts nothing, and in `an hour timer` it does.
         if timer_span(words, at, i, false) is .Some(secs) { return one_timer(.Some(Timer { secs, name: name_in(words, i + 1u64, n) })) }
         if timer_span(words, bare, i, false) is .Some(secs) { return one_timer(.Some(Timer { secs, name: name_in(words, i + 1u64, n) })) }
@@ -176,12 +231,27 @@ pub fn add_running(mut out: Vec<ResultItem>, s: State) {
 /// Above favorites, also with the time that a timer is up taken off.
 priv const RUNNING_SCORE: i64 = 1000000000000
 
+/// What `typed` looks for among the timers that run, without the words that only say so: `pasta` for `stop pasta` and
+/// `pasta timer`, or `""` for `timers` and `stop`, which mean all of them.
+priv fn sought_timer(typed: str) -> str {
+    let words = timer_words_in(typed)
+    let from: u64 = if among(words[0u64], if words.len() > 1u64 { "stop|cancel|end" } else { "stop" }) { 1u64 } else { 0u64 }
+    std.text.join([words[i].clone() for i in from..words.len() if !among(words[i], "timer|timers|the|my|all")], " ")
+}
+
+/// An app whose name begins with it comes first.
+priv const STOP_SCORE: i64 = 830
+
 /// What `typed` finds of the timers that run, and what it starts. Returns whether it asks for timers.
 pub fn add_timers(mut out: Vec<ResultItem>, s: State, f: Search, typed: str, sure: i64) -> bool {
     let asked = asked_timers(typed)
-    let several = asked.len() > 1u64
+    let sought = if s.timers.len() > 0u64 { plain(sought_timer(typed)) } else { "" }
+    // Return on `timer` goes to those that run, and on `new timer` it starts one.
+    let all = if asked.len() > 1u64 { if eq_ci(typed, "timer") { sure + 100 } else { sure - 100 } } else if sought.len() > 0u64 { 0 } else if eq_ci(typed, "stop") { STOP_SCORE } else { sure }
     for t in s.timers {
-        let fit = if several { sure + 100 } else { best_score(f.q, timer_title(t), "Timer") }
+        let as_typed = best_score(f.q, timer_title(t), "Timer")
+        let as_sought = best_score(sought, timer_title(t), "")
+        let fit = if all > 0 { all } else if as_sought > as_typed { as_sought } else { as_typed }
         if fit > 0 { out.push(running_row(t, s.now, fit, "Results")) }
     }
     for i in 0..asked.len() {
