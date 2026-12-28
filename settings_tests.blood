@@ -240,6 +240,10 @@ test "the row that records says how to stop and how to remove" {
 test "where no app can have shortcuts, the settings say what to do instead" {
     let s = opened()
     assert form(s).contains("Shows and hides it from any app") && form(s).contains("\nC\tkeys\t")
+    tell_refusal(mut s, "Another app keeps ⌥ Space. Choose another shortcut in Settings")
+    assert form(s).contains("Another app keeps ⌥ Space. Click the shortcut to record another") && !form(s).contains("Shows and hides")
+    tell_refusal(mut s, "")
+    assert form(s).contains("Shows and hides it from any app")
     s.by_hand = true
     assert form(s).contains("runs “bloodcast toggle”") && !form(s).contains("\nC\tkeys\t")
     s.bindings = [Binding { target: "view:clipboard", shortcut: "cmd+j", refused: true }]
