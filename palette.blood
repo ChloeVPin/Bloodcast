@@ -244,6 +244,7 @@ pub struct State {
     pub bookmarks: Bookmarks = Bookmarks {}
     pub processes: Processes = Processes {}
     pub chance: Chance = Chance {}
+    pub machine: Machine = Machine {}
     /// Until when the computer is kept awake, in seconds since 1970. -1 is until told otherwise, and 0 is not at all.
     pub awake: i64 = 0
     /// The timers that run, the next one to be up first.
@@ -1587,6 +1588,7 @@ pub fn reset_after_hide(mut s: State) {
     s.emoji = EmojiBook {}
     s.bookmarks = Bookmarks {}
     s.chance = Chance {}
+    s.machine = Machine {}
     s.look = Look { unread: s.look.unread, slow: s.look.slow, no_reader: s.look.no_reader, peeked: s.look.peeked.clone() }
     s.action = .None
     s.toggle = false

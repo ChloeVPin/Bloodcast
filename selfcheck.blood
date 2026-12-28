@@ -627,6 +627,9 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             // A Linux only knows the languages that were installed.
             let french = if words_of("fr-FR") is .Some(w) { w.days[0] == "lundi" && w.months[11] == "décembre" } else { s.os is .Linux }
             expect(mut c, "the system says how dates are written", mine is .Some(_) && french && words_of("xx-XX") is .None && words_of("tlh") is .None)
+            let now = Moment { now: s.now, offset: s.utc_offset, zone: s.zone.clone(), style: s.style }
+            let facts = [fact_answer(f, fact_from_system(f), now).text.clone() for f in [Fact.Storage, .Memory, .Uptime, .System, .Name, .Address, .Battery]]
+            expect(mut c, "the computer tells about itself (${facts[0]}, ${facts[1]}, on for ${facts[2]}, ${facts[3]}, battery ${facts[6]})", facts[0].ends_with(" free") && facts[1].ends_with(" in use") && facts[2] != "0 minutes" && facts[3].starts_with(s.os.pick("macOS ", "")) && facts[3] != "Unknown" && facts[4] != "Unknown" && facts[5].len() > 0u64 && facts[6].len() > 0u64)
             update(mut s, .SetMode(.Emoji))
             // A view keeps what was typed in the one before.
             update(mut s, .SetQuery(""))
