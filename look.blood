@@ -241,7 +241,7 @@ fn follow_path(mut s: State) needs { std.sys.Fs } {
     let here = if path.len() > 0u64 && (std.sys.Fs.exists(path) ?? false) { path } else { "" }
     if here == s.look.here { return }
     s.look.here = here
-    rebuild(mut s)
+    rebuild_around(mut s)
     s.dirty = true
 }
 
