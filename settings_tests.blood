@@ -261,3 +261,30 @@ test "Edit in Settings names the file for the editor, with what is wrong in it" 
     assert sent.contains("\nC\tpush\tedit_commands\tEdit\t0\t/own/commands.tsv\n")
     assert sent.contains("\nP\tcommands.tsv: line 2 is not name, tab, kind, tab, value\n")
 }
+
+test "the palette layout is opt-in and saved by source ID on a Mac" {
+    let s = opened()
+    s.os = .Mac
+    s.pane.input_sources = [("org.example.us", "English"), ("org.example.ua", "Ukrainian")]
+    let bad: Vec<str> = []
+    s.prefs = parse_prefs("", mut bad)
+    assert s.prefs.input_source == "keep"
+    assert form(s).contains("choose\tinput_source\tkeep\tkeep\tKeep current\tlatin\tSwitch to Latin\torg.example.us\tEnglish")
+    for choice in ["org.example.us", "latin", "keep"] {
+        let .Some(event) = pane_event(s, "input_source", choice) else { assert false; return }
+        update(mut s, .Pane(event))
+        let edit = s.changed[s.changed.len() - 1u64]
+        assert edit.0 == "input_source" && edit.1 == choice
+        let saved = with_setting("input_source = old\n", edit.0, edit.1)
+        assert parse_prefs(saved, mut bad).input_source == choice
+    }
+    s.prefs = parse_prefs("input_source = org.example.missing\n", mut bad)
+    assert form(s).contains("org.example.missing\tUnavailable")
+    s.os = .Linux
+    assert !form(s).contains("input_source")
+    // Whoever has one layout never sees it.
+    s.os = .Mac
+    s.prefs.input_source = "keep"
+    s.pane.input_sources = [("org.example.us", "English")]
+    assert !form(s).contains("input_source")
+}

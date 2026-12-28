@@ -29,3 +29,7 @@ uint64_t bloodcast_photograph(uint64_t settings, const uint8_t *path, size_t pat
 uint64_t bloodcast_film_known(const uint8_t *url, size_t url_len) { (void)url; (void)url_len; return 0; }
 void bloodcast_films(const uint8_t *urls, size_t urls_len, const float *rects, size_t count) { (void)urls; (void)urls_len; (void)rects; (void)count; }
 void bloodcast_film_press(const uint8_t *url, size_t url_len) { (void)url; (void)url_len; }
+uint64_t bloodcast_input_sources(uint8_t *out, size_t cap) { (void)out; (void)cap; return 0; }
+void bloodcast_prepare_input(const uint8_t *bytes, size_t length) { (void)bytes; (void)length; }
+void bloodcast_focus_input(void) {}
+void bloodcast_restore_input(void) {}

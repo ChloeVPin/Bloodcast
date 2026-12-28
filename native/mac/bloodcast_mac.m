@@ -26,6 +26,8 @@
 #include <sys/stat.h>
 #include <sys/wait.h>
 
+#include "input_source.inc"
+
 #define MAX_CONTROLS 4
 
 #if __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000
