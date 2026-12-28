@@ -27,6 +27,8 @@ void    bloodcast_behind_place(Behind *b, const BehindPlace *at);
 void    bloodcast_behind_expect(Behind *b);
 // Looks at the screen. The window must not be on it yet.
 bool    bloodcast_behind_look(Behind *b);
+// Until this ends, what was seen last still counts: the opening lies between the window and what will be behind it.
+void    bloodcast_behind_hold(bool on);
 // Whether only that part of the screen is known, and how to look at all of it for a window that is on it already, once
 // what lies behind that was left with `leave`.
 bool    bloodcast_behind_narrow(const Behind *b);

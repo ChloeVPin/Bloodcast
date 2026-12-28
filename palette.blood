@@ -426,6 +426,7 @@ pub struct State {
     /// The targets whose shortcuts macOS has now. The first one has the number after `HOTKEY_ID`.
     pub bound: Vec<str> = []
     pub pane: Pane = Pane {}
+    pub setup: Setup = Setup {}
     pub news: News = News {}
     pub log: Changelog = Changelog {}
     pub rates: Rates = Rates {}
@@ -500,6 +501,7 @@ pub enum Msg {
     OpenSettings
     /// Something in the settings window.
     Pane(PaneMsg)
+    Setup(SetupMsg)
     SetMode(Mode)
     CycleMode(bool)
     /// Leave a view for the search over everything.
@@ -1834,6 +1836,7 @@ pub fn update(mut s: State, move msg: Msg) {
             if m is .FindSetting(_) | .Find(_) | .Touch(.TypeAlias { .. }) { s.marked = Marked {} }
             update_pane(mut s, move m)
         }
+        .Setup(m) => update_setup(mut s, move m)
         .Toggle => s.toggle = true,
         // One step back at a time: the menu, the text, the view, the palette.
         .Hide => {

@@ -44,7 +44,7 @@ static float ramp(float at, float from, float to) {
 
 static float mix(float a, float b, float t) { return a + (b - a) * t; }
 static float since_ms(uint64_t then) { return (float)(bloodcast_now_ns() - then) / 1e6f; }
-static bool is_search(const Window *w) { return (w->kind & WINDOW_KIND_MASK) == WINDOW_PANEL; }
+static bool is_search(const Window *w) { return (w->kind & WINDOW_KIND_MASK) == WINDOW_PANEL && !(w->kind & WINDOW_STAGE); }
 
 static Window *search(void) {
     for (Window **w = bloodcast_windows(); *w; w++) if ((*w)->with && is_search(*w)) return *w;

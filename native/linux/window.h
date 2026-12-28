@@ -240,6 +240,12 @@ char *bloodcast_path_of(const char *uri, size_t len);
 // All windows that are open; NULL ends the list.
 Window **bloodcast_windows(void);
 void bloodcast_push(Window *w, HostEvent ev);
+// Whoever draws it. NULL when this computer has nothing that can.
+BloodcastGpu *bloodcast_gpu_of(Window *w);
+// Opens one, and closes it, as Blood does.
+uint64_t __wrap_blood_ui_open(uint64_t w_pt, uint64_t h_pt, const uint8_t *title, uint64_t title_len, uint64_t kind);
+uint64_t __wrap_blood_ui_close(uint64_t handle);
+uint64_t __wrap_blood_ui_set_visible(uint64_t handle, uint64_t visible);
 // What an input method makes of the keys, with the part of it that is being chosen, in bytes. Empty for nothing more.
 void bloodcast_compose(Window *w, const char *text, int32_t from, int32_t to);
 void bloodcast_commit(Window *w, const char *text);

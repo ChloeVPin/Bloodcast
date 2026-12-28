@@ -1,0 +1,170 @@
+/// The setup: three steps in the search window that follow the opening on the very first start. What has been done is in
+/// settings.txt, so that it goes on where it was left. `setup_view.blood` draws it.
+namespace bloodcast
+
+pub const SETUP_STEPS: u64 = 3
+/// How long the keys stay lit before the next step comes, in seconds.
+priv const LIT_NS: u64 = 1300000000
+pub const COFFEE_URL: str = "https://buymeacoffee.com/chloevalesquez"
+/// The shortcuts to choose from. Others can be recorded in Settings.
+pub const SETUP_HOTKEYS: [str; 3] = ["option+space", "ctrl+option+space", "option+shift+space"]
+/// What can be tried at the end: its symbol, and what is typed.
+pub const SETUP_TRIES: [(str, str); 3] = [("equals", "15% off $$80"), ("timer", "timer 10m"), ("smile", "heart emoji")]
+
+pub struct Setup {
+    /// It has the place of the search.
+    pub on: bool = false
+    pub step: u64 = 0
+    /// Counted, so that each step comes in.
+    pub steps: u64 = 0
+    /// The opening is played first.
+    pub film: bool = false
+    /// The shortcut was pressed on the first step, and when, by the monotonic clock.
+    pub heard: bool = false
+    pub heard_at: u64 = 0
+    /// A shortcut that was chosen and is not registered yet, and one that could not be had.
+    pub want: str = ""
+    pub refused: str = ""
+}
+
+@derive(Eq)
+pub enum SetupMsg {
+    Next
+    Go(u64)
+    Hotkey(str)
+    Try(str)
+    Coffee
+    Skip
+}
+
+/// Start it, from the opening on.
+pub fn begin_setup(mut s: State, film: bool) {
+    s.setup = Setup { on: true, film, steps: s.setup.steps + 1u64 }
+    s.dirty = true
+}
+
+/// On the first start of all. Closed in the middle, it goes on at that step.
+pub fn first_setup(mut s: State) {
+    begin_setup(mut s, true)
+    s.prefs.setup = 1
+    s.changed.push(("setup", "1"))
+}
+
+/// Go on where it was left.
+pub fn resume_setup(mut s: State) {
+    if s.prefs.setup <= 0 { return }
+    begin_setup(mut s, false)
+    s.setup.step = (s.prefs.setup - 1).to_u64()
+}
+
+priv fn go_to(mut s: State, step: u64) {
+    if step >= SETUP_STEPS {
+        end_setup(mut s)
+        return
+    }
+    if step == s.setup.step { return }
+    s.setup.step = step
+    s.setup.steps += 1u64
+    s.setup.heard = false
+    s.setup.refused = ""
+    if s.prefs.setup > 0 { keep_step(mut s, step.to_i64() + 1) }
+}
+
+priv fn keep_step(mut s: State, at: i64) {
+    s.prefs.setup = at
+    s.changed.push(("setup", "$at"))
+}
+
+/// The search is there from now on.
+pub fn end_setup(mut s: State) {
+    s.setup = Setup { steps: s.setup.steps }
+    if s.prefs.setup > 0 { keep_step(mut s, 0) }
+    s.views += 1
+    s.dirty = true
+}
+
+pub fn update_setup(mut s: State, move msg: SetupMsg) {
+    if !s.setup.on { return }
+    match move msg {
+        .Next => go_to(mut s, s.setup.step + 1u64)
+        .Go(step) => go_to(mut s, step)
+        .Hotkey(keys) => {
+            s.setup.heard = false
+            s.setup.refused = ""
+            if keys != s.prefs.hotkey { s.setup.want = keys }
+        }
+        .Try(text) => {
+            end_setup(mut s)
+            update(mut s, .SetQuery(text))
+        }
+        .Coffee => s.action = .Open(COFFEE_URL),
+        .Skip => end_setup(mut s)
+    }
+    s.dirty = true
+}
+
+/// Whether the shortcut only lights its keys now, and neither shows nor hides anything.
+pub fn setup_listens(s: State) -> bool { s.setup.on && s.setup.step == 0u64 }
+
+/// It was pressed.
+pub fn setup_hears(mut s: State, now: u64) {
+    if !setup_listens(s) || s.setup.heard { return }
+    s.setup.heard = true
+    s.setup.heard_at = now
+    s.setup.refused = ""
+    s.dirty = true
+}
+
+/// At the last step, whatever is typed goes into the search.
+pub fn setup_typed(mut s: State, text: str) {
+    if s.setup.on && s.setup.step + 1u64 == SETUP_STEPS && text.trim().len() > 0u64 { update_setup(mut s, .Try(text.clone())) }
+}
+
+/// The next step comes by itself once the keys were lit for a moment.
+pub fn setup_turn(mut s: State, now: u64) {
+    if setup_listens(s) && s.setup.heard && now - s.setup.heard_at >= LIT_NS { update_setup(mut s, .Next) }
+}
+
+/// Large at the top of a step, and the line below it.
+pub fn setup_title(s: State) -> str {
+    match s.setup.step {
+        0 => if s.by_hand { "Add a shortcut" } else if s.setup.heard { "That’s it" } else { "Press ${s.os.shortcut(s.prefs.hotkey)}" }
+        1 => "Make it yours"
+        _ => "Try one"
+    }
+}
+
+pub fn setup_line(s: State) -> str {
+    match s.setup.step {
+        0 => if s.by_hand { "In your desktop’s settings, add a shortcut that runs “bloodcast toggle”" } else if s.setup.refused.len() > 0u64 { "${s.os.shortcut(s.setup.refused)} is taken. Choose another" } else { "It opens Bloodcast from anywhere" }
+        1 => "You can change all of this in Settings"
+        _ => "Or type anything"
+    }
+}
+
+/// Those to choose from, with the one that is set among them.
+pub fn setup_hotkeys(s: State) -> Vec<str> {
+    let now = s.prefs.hotkey.clone()
+    let out: Vec<str> = [k.clone() for k in SETUP_HOTKEYS]
+    if out.find_index(|k| parse_hotkey(k) == parse_hotkey(now)) is .None { out[0] = now }
+    out
+}
+
+/// A row of the second step.
+pub enum SetupRow {
+    Looks
+    Flip { key: str, title: str, sub: str, on: bool, msg: PaneMsg }
+}
+
+pub fn setup_rows(s: State) -> Vec<SetupRow> {
+    let out: Vec<SetupRow> = [.Looks]
+    if s.pane.login != 3u64 { out.push(.Flip { key: "login", title: "Open at login", sub: "", on: s.pane.login != 0u64, msg: .Login(s.pane.login == 0u64) }) }
+    out.push(.Flip { key: "clipboard", title: "Clipboard history", sub: "Never saved to disk", on: s.prefs.clipboard, msg: .Flip(.Clipboard) })
+    out.push(.Flip { key: "paste", title: "Paste into other apps", sub: paste_line(s), on: pastes(s), msg: .Flip(.Paste) })
+    out
+}
+
+/// What VoiceOver says when a step comes.
+pub fn setup_spoken(s: State) -> str { "${setup_title(s)}. ${setup_line(s)}" }
+
+pub fn setup_art(s: State) -> Vec<ArtSpec> { if s.setup.step == 2u64 { [glyph_row(t.0) for t in SETUP_TRIES] } else { [] } }

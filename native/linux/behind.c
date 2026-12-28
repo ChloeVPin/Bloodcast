@@ -298,7 +298,11 @@ void bloodcast_behind_expect(Behind *b) {
     if (b->kind != BLOODCAST_GPU_OFFSCREEN && !sees) ask_wallpaper();
 }
 
+static bool g_held;
+void bloodcast_behind_hold(bool on) { g_held = on; }
+
 bool bloodcast_behind_look(Behind *b) {
+    if (g_held && b && b->from == SCREEN) return false;
     if (!b || b->from == PRETENDED) return b && b->picture.pixels;
     drop(b);
     if (b->kind == BLOODCAST_GPU_OFFSCREEN) return false;

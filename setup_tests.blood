@@ -1,0 +1,101 @@
+/// The steps of the setup, and what the opening types.
+namespace bloodcast
+
+test "the first start goes through the steps, and each is remembered" {
+    let s = State {}
+    first_setup(mut s)
+    assert s.setup.on && s.setup.film && setup_listens(s) && s.changed == [("setup", "1")]
+    setup_hears(mut s, 1000)
+    setup_hears(mut s, 5000)
+    assert s.setup.heard && s.setup.heard_at == 1000u64 && setup_title(s) == "That’s it"
+    setup_turn(mut s, 2000)
+    assert s.setup.step == 0u64
+    setup_turn(mut s, 2000000000)
+    assert s.setup.step == 1u64 && !s.setup.heard && !setup_listens(s) && s.prefs.setup == 2
+    update(mut s, .Setup(.Next))
+    update(mut s, .Setup(.Try("timer 10m")))
+    assert !s.setup.on && s.prefs.setup == 0 && s.query == "timer 10m" && s.changed[s.changed.len() - 1u64].1 == "0"
+}
+
+test "a setup that was closed goes on at its step, and one that is done stays away" {
+    let bad: Vec<str> = []
+    let s = State { prefs: parse_prefs("setup = 3\n", mut bad) }
+    resume_setup(mut s)
+    assert s.setup.on && !s.setup.film && s.setup.step == 2u64
+    for text in ["", "setup = 0\n", "setup = 9\n", "setup = x\n"] {
+        let other = State { prefs: parse_prefs(text, mut bad) }
+        resume_setup(mut other)
+        assert !other.setup.on
+    }
+    assert bad.len() == 0u64
+}
+
+test "played again from Settings, it writes nothing" {
+    let s = State {}
+    update(mut s, .Pane(pane_event(s, "opening", "") ?? .StopRecording))
+    assert s.setup.on && s.setup.film && s.pane.close
+    update(mut s, .Setup(.Go(2u64)))
+    update(mut s, .Setup(.Skip))
+    assert !s.setup.on && s.changed.len() == 0u64
+}
+
+test "the shortcut that is set is always among the choices" {
+    let s = State { prefs: Prefs { hotkey: "f5" } }
+    begin_setup(mut s, false)
+    assert setup_hotkeys(s) == ["f5", "ctrl+option+space", "option+shift+space"]
+    s.prefs.hotkey = "shift+option+space"
+    assert setup_hotkeys(s).len() == 3u64 && setup_hotkeys(s)[0] == "option+space"
+    update(mut s, .Setup(.Hotkey("option+space")))
+    assert s.setup.want == "option+space"
+}
+
+test "what the opening shows is what the search finds" {
+    for os in [Os.Mac, Os.Linux] {
+        let s = State { os, now: 1798468920, utc_offset: 3600, zone: "Europe/Berlin", apps: [AppEntry { name: "Calculator", path: "/c" }] }
+        let t = trial(s)
+        t.emoji.checked = true
+        t.mode = .Emoji
+        let text = opening_text(mut t)
+        let asked = [line[4u64..].clone() for line in text.lines() if line.starts_with("ask\t")]
+        assert asked == ["time in tokyo", "party", "timer 10m", "calcu"]
+        for part in ["list\tAnswer\ttime in tokyo  ·  Tokyo", "row\t1\t", "emoji\t🎉 ", "\tStart 10 Minute Timer\tStart\ttimer\n", "\t10 Minute Timer\t9:59 left  ·  Stop\ttimer\n", "\tCalculator\tOpen\t/c\n"] { assert text.contains(part) }
+        assert s.timers.len() == 0u64 && s.query == ""
+    }
+}
+
+test "the icons of the opening are dark on a light Mac" {
+    let s = State { os: .Mac, now: 1798468920 }
+    let d = trial(s)
+    let dark = opening_text(mut d)
+    s.pane.light = true
+    let t = trial(s)
+    let light = opening_text(mut t)
+    assert dark.contains("\t${0xDCD9DAu32}\tStart 10 Minute Timer\t") && light.contains("\t${0x2F2C2Eu32}\tStart 10 Minute Timer\t")
+}
+
+test "the opening does without what is not there" {
+    let t = trial(State { now: 1798468920 })
+    t.emoji = EmojiBook { list: [Emoji { text: "→", name: "arrow", words: "party", group: "Arrows", symbol: true }], checked: true }
+    let text = opening_text(mut t)
+    assert text.contains("ask\ttime in tokyo") && !text.contains("ask\tparty") && text.contains("ask\ttimer 10m")
+}
+
+test "typing at the last step starts the search with it" {
+    let s = State {}
+    begin_setup(mut s, false)
+    setup_typed(mut s, "a")
+    assert s.setup.on && s.query == ""
+    update(mut s, .Setup(.Go(2u64)))
+    setup_typed(mut s, "a")
+    assert !s.setup.on && s.query == "a"
+}
+
+test "the words of the search wait for the glass when it turns light or dark" {
+    let s = State { os: .Mac }
+    s.prefs.appearance = "dark"
+    assert !is_light(s)
+    s.pane.words_light = .Some(true)
+    assert is_light(s) && !pane_light(s)
+    s.pane.words_light = .Some(false)
+    assert !is_light(s)
+}

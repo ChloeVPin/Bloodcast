@@ -44,3 +44,5 @@ EGLSurface bloodcast_gl_surface(Gl *gl, void *window, unsigned visual, bool alph
 unsigned bloodcast_gl_visual(Gl *gl, int (*depth)(void *, unsigned), void *native);
 bool bloodcast_gl_has(const char *list, const char *name);
 GLuint bloodcast_gl_program(const char *kind);
+// The same for one of another source than ours, which comes in two parts.
+GLuint bloodcast_gl_program_of(const char *kind, const char *vertex_head, const char *vertex, const char *fragment_head, const char *fragment);

@@ -135,6 +135,7 @@ pub fn wanted_art(s: State) -> Vec<ArtSpec> { [in_light(a, is_light(s)) for a in
 pub fn seen_art(s: State) -> Vec<ArtSpec> { [in_light(a, is_light(s)) for a in art_of(s, rows_within(s, 0.0))] }
 
 priv fn art_of(s: State, span: (u64, u64)) -> Vec<ArtSpec> {
+    if s.setup.on { return setup_art(s) }
     let out: Vec<ArtSpec> = [lead_art(s), more_art()]
     if newer_version(s).len() > 0u64 { out.push(update_art()) }
     if s.results.len() == 0u64 { out.push(empty_art(s)) }

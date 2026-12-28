@@ -154,7 +154,7 @@ uint64_t bloodcast_grab_palette(void) {
 uint64_t bloodcast_holds_palette(void) { return press.down; }
 
 Window *bloodcast_palette_window(void) {
-    for (int i = 0; windows[i]; i++) if (windows[i]->with && (windows[i]->kind & WINDOW_KIND_MASK) == WINDOW_PANEL) return windows[i];
+    for (int i = 0; windows[i]; i++) if (windows[i]->with && (windows[i]->kind & (WINDOW_KIND_MASK | WINDOW_STAGE)) == WINDOW_PANEL) return windows[i];
     return NULL;
 }
 
@@ -207,6 +207,7 @@ void bloodcast_set_focus(Window *w, bool on) {
 
 // In twentieths, which keeps the edges of our windows on whole pixels.
 float bloodcast_shrink(const Window *w, float room_w, float room_h, bool shadow_too) {
+    if (w->kind & WINDOW_STAGE) return 1;
     float gap = shadow_too ? 2 * w->margin_pt : (w->kind & WINDOW_KIND_MASK) == WINDOW_PANEL ? 16 : 0;
     float fits = fminf(room_w / (w->w_pt + gap), room_h / (w->h_pt + gap));
     return fits >= 1 ? 1 : fmaxf(floorf(fits * 20) / 20, 0.5f);
@@ -372,7 +373,7 @@ static void backdrop_ready(void *window) {
 }
 
 // Whoever draws. NULL when this computer has nothing that can.
-static BloodcastGpu *gpu_of(Window *w) {
+BloodcastGpu *bloodcast_gpu_of(Window *w) {
     if (w->gpu || w->gpu_failed) return w->gpu;
     w->on.w_pt = w->w_pt;
     w->on.h_pt = w->h_pt;
@@ -396,7 +397,7 @@ uint64_t HOST(set_visible)(uint64_t handle, uint64_t visible) {
     if (!w) return 0;
     if (!w->with) return 1;
     // It has a look at the screen before the window is on it.
-    if (visible && !gpu_of(w)) {
+    if (visible && !bloodcast_gpu_of(w)) {
         // An empty box that keeps the keyboard would be worse than nothing.
         static const char text[] = "Bloodcast can't draw. This computer has no driver for OpenGL ES 3, which Mesa brings";
         bloodcast_tell((const uint8_t *)text, sizeof text - 1);
@@ -518,7 +519,7 @@ uint64_t HOST(panel_has_key_focus)(uint64_t handle) {
 // --- Drawing
 
 static uint64_t present(Window *w, BloodcastFrame *frame, uint64_t flags) {
-    BloodcastGpu *gpu = gpu_of(w);
+    BloodcastGpu *gpu = bloodcast_gpu_of(w);
     if (!gpu) return 0;
     bool shown = w->with && !(flags & PRESENT_OFFSCREEN);
     w->active = flags & PRESENT_ACTIVE;
@@ -552,7 +553,7 @@ uint64_t HOST(gpu_fence)(uint64_t handle, uint64_t token) { (void)handle, (void)
 
 uint64_t HOST(image)(uint64_t handle, uint64_t id, const uint8_t *rgba, uint64_t len, uint64_t w_px, uint64_t h_px) {
     Window *w = window_of(handle);
-    BloodcastGpu *gpu = w ? gpu_of(w) : NULL;
+    BloodcastGpu *gpu = w ? bloodcast_gpu_of(w) : NULL;
     return gpu ? bloodcast_gpu_image(gpu, (uint32_t)id, rgba, len, (uint32_t)w_px, (uint32_t)h_px) : 0;
 }
 
@@ -613,7 +614,7 @@ uint64_t HOST(shader_reload_status)(uint64_t handle, uint8_t *out, uint64_t cap)
 
 // The last frame without the room around it, straight RGBA. To free.
 static uint8_t *picture_of(Window *w, uint32_t *width, uint32_t *height) {
-    BloodcastGpu *gpu = gpu_of(w);
+    BloodcastGpu *gpu = bloodcast_gpu_of(w);
     if (!gpu) return NULL;
     size_t cap = (size_t)((w->w_pt + 2 * w->margin_pt) * w->scale + 2) * (size_t)((w->h_pt + 2 * w->margin_pt) * w->scale + 2) * 4;
     uint8_t *all = malloc(cap);

@@ -70,6 +70,8 @@ enum { CURSOR_DEFAULT, CURSOR_POINTER, CURSOR_TEXT, CURSOR_RESIZE_EW, CURSOR_RES
 #define WINDOW_HEADLESS 0x100u
 #define WINDOW_SCALE_1X 0x2000u
 #define WINDOW_LIGHT 0x4000u
+// Ours: as large as the display, for the opening. It has no shadow, and nothing in it can be clicked.
+#define WINDOW_STAGE 0x8000u
 
 // blood_ui_present_frame's flags
 #define PRESENT_ACTIVE 1u

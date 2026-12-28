@@ -1,0 +1,195 @@
+/// What the setup looks like.
+namespace bloodcast
+
+priv const FOOT: f32 = 76.0
+priv const KEY_H: f32 = 78.0
+priv const ROW_W: f32 = 440.0
+priv const SETUP_ROW: f32 = 54.0
+priv const PART_H: f32 = 28.0
+priv const PART_PAD: f32 = 14.0
+
+/// Round, and takes no part in what the keyboard goes through.
+priv fn pill(bg: ui.Color, over: ui.Color, radius: f32) -> ui.Style { ui.Style { bg: .Some(bg), hover_bg: .Some(over), pressed_bg: .Some(over), radius, pad: ui.Insets.zero() } }
+
+/// Some choices side by side, of which one holds. The light under it goes along.
+priv fn parts(mut v: ui.View<Msg>, base: Ground, key: str, labels: Vec<str>, now: u64, msgs: Vec<Msg>) {
+    let font = ui.Font.aligned(12.0, ui.FACE_MEDIUM, ui.TextAlign.Center)
+    let widths: Vec<f32> = [std.f32.ceil(v.measure_text(l, font)) + 2.0 * PART_PAD for l in labels]
+    let start: f32 = 0.0
+    for i in 0..now { start += widths[i] }
+    let x = v.spring("${key}_x", start, ui.motion.LEAD)
+    let w = v.spring("${key}_w", widths[now], ui.motion.LEAD)
+    let all: f32 = 0.0
+    for one in widths { all += one }
+    let clear = ui.Color.clear()
+    v.stack(key, ui.Box { w: .Fixed { pt: all + 4.0 }, h: .Fixed { pt: PART_H + 4.0 }, style: v.style(ui.Style { bg: .Some(wash(base, 0.030, 0.06)), radius: PART_H / 2.0 + 2.0, pad: ui.Insets.xy(2.0, 2.0) }) }) { mut v =>
+        v.row("under", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+            v.decorative()
+            v.spacer("left", .Fixed { pt: std.f32.max(0.0, x) }, .Fixed { pt: 1.0 })
+            v.rect("light", ui.Box { w: .Fixed { pt: std.f32.max(1.0, w) }, h: .Fill, style: v.style(ui.Style { bg: .Some(if base is .Dark { wash(base, 0.130, 0.0) } else { ui.Color.srgb(255u8, 255u8, 255u8, 0.95) }), radius: PART_H / 2.0 }) })
+        }
+        v.row("row", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+            for i in 0..labels.len() {
+                v.stack("part_$i", ui.Box { w: .Fixed { pt: widths[i] }, h: .Fill }) { mut v =>
+                    v.row("face", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
+                        v.decorative()
+                        v.text("text", labels[i], v.style(ui.Style { font, color: .Some(if i == now { ink_of(base, 1.0, 0.92) } else { ink_of(base, 0.36, 0.60) }) }))
+                    }
+                    v.button_box("press", labels[i], .Fill, .Fill, v.style(ui.Style { color: .Some(clear), ..pill(clear, clear, PART_H / 2.0) }), msgs[i].clone())
+                    if i == now { v.describe(ui.SELECTED, "") }
+                }
+            }
+        }
+    }
+}
+
+priv fn flip(mut v: ui.View<Msg>, base: Ground, title: str, on: bool, move msg: Msg) {
+    let at = v.spring("at", if on { 1.0 } else { 0.0 }, ui.motion.SWIFT)
+    let to = std.f32.max(0.0, std.f32.min(1.0, at))
+    let clear = ui.Color.clear()
+    v.stack("switch", ui.Box { w: .Fixed { pt: 42.0 }, h: .Fixed { pt: 24.0 } }) { mut v =>
+        v.rect("track", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { bg: .Some(wash(base, 0.080, 0.13)), radius: 12.0 }) })
+        v.rect("lit", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { bg: .Some(ui.Color.from_rgb(INK_BRAND, 1.0)), radius: 12.0, opacity: to }) })
+        v.row("rail", ui.Box { w: .Fill, h: .Fill, align: .Center }) { mut v =>
+            v.spacer("left", .Fixed { pt: 2.0 + to * 18.0 }, .Fixed { pt: 1.0 })
+            v.rect("knob", ui.Box { w: .Fixed { pt: 20.0 }, h: .Fixed { pt: 20.0 }, style: v.style(ui.Style { bg: .Some(ui.Color.srgb(255u8, 255u8, 255u8, 1.0)), radius: 10.0, shadow_blur: 3.0, shadow_dy: 0.5, shadow_alpha: 0.2 }) })
+        }
+        v.button_box("press", title, .Fill, .Fill, v.style(ui.Style { color: .Some(clear), ..pill(clear, clear, 12.0) }), move msg)
+        v.describe_switch(on)
+    }
+}
+
+/// The shortcut as large keys, which go down and light up when it is pressed.
+priv fn large_shortcut(mut v: ui.View<Msg>, s: State, base: Ground) {
+    let caps = s.os.caps(s.prefs.hotkey)
+    let font = ui.Font.aligned(if s.os is .Linux { 21.0 } else { 26.0 }, ui.FACE_MEDIUM, ui.TextAlign.Center)
+    let lit = v.spring("lit_${s.shows}", if s.setup.heard { 1.0 } else { 0.0 }, ui.motion.MORPH)
+    let glow = std.f32.max(0.0, std.f32.min(1.0, lit))
+    let red = ui.Color.from_rgb(INK_BRAND, 1.0)
+    v.row("keys", ui.Box { w: .Hug, h: .Fixed { pt: KEY_H }, align: .Center, gap: 10.0 }) { mut v =>
+        v.describe(0u8, s.os.shortcut(s.prefs.hotkey))
+        for i in 0..caps.len() {
+            let wide = if text_counts(caps[i]).0 < 2u64 { KEY_H } else { std.f32.max(if i + 1u64 == caps.len() { 210.0 } else { KEY_H }, std.f32.ceil(v.measure_text(caps[i], font)) + 40.0) }
+            v.stack("key_$i", ui.Box { w: .Fixed { pt: wide }, h: .Fill, style: v.style(ui.Style { scale: 1.0 - 0.04 * lit }) }) { mut v =>
+                v.rect("cap", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { bg: .Some(wash(base, 0.040, 0.05)), border: .Some(ink_of(base, 0.05, 0.10)), border_w: 1.0, radius: 20.0, corners: .Squircle }) })
+                v.rect("lit", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { bg: .Some(red), radius: 20.0, corners: .Squircle, opacity: glow }) })
+                v.row("face", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
+                    v.text("ch", caps[i], v.style(ui.Style { font, color: .Some(if s.setup.heard { ink_of(.Dark, 0.92, 1.0) } else { ink_of(base, 0.92, 0.85) }) }))
+                }
+            }
+        }
+    }
+}
+
+priv fn setup_choices(mut v: ui.View<Msg>, s: State, base: Ground, ink: ui.Color, soft: ui.Color, line: ui.Color) {
+    let title_st = v.style(ui.Style { font: ui.Font.sized(14.0, ui.FACE_MEDIUM), color: .Some(ink) })
+    let sub_st = v.style(ui.Style { font: ui.Font.sized(12.0, ui.FACE_REGULAR), color: .Some(soft) })
+    let rows = setup_rows(s)
+    v.col("rows", ui.Box { w: .Fixed { pt: ROW_W }, h: .Hug, gap: 0.0 }) { mut v =>
+        for i in 0..rows.len() {
+            if i > 0u64 { v.rect("line_$i", ui.Box { w: .Fill, h: .Fixed { pt: 1.0 }, style: v.style(ui.Style { bg: .Some(line) }) }) }
+            match rows[i] {
+                .Looks => v.row("looks", ui.Box { w: .Fill, h: .Fixed { pt: SETUP_ROW }, align: .Center, gap: 12.0 }) { mut v =>
+                    v.text("title", "Appearance", title_st)
+                    v.space()
+                    let now = APPEARANCES.find_index(|a| a.0 == s.prefs.appearance) ?? 0u64
+                    let msgs: Vec<Msg> = [Msg.Pane(.Appear(a.0.clone())) for a in APPEARANCES]
+                    parts(mut v, base, "parts", [a.1.clone() for a in APPEARANCES], now, msgs)
+                }
+                .Flip { key, title, sub, on, msg } => v.row(key, ui.Box { w: .Fill, h: .Fixed { pt: SETUP_ROW }, align: .Center, gap: 12.0 }) { mut v =>
+                    v.col("words", ui.Box { w: .Fill, h: .Hug, gap: 2.0 }) { mut v =>
+                        v.text("title", fit(mut v, title, ui.Font.sized(14.0, ui.FACE_MEDIUM), ROW_W - 60.0), title_st)
+                        if sub.len() > 0u64 { v.text("sub", fit(mut v, sub, ui.Font.sized(12.0, ui.FACE_REGULAR), ROW_W - 60.0), sub_st) }
+                    }
+                    flip(mut v, base, title, on, .Pane(msg.clone()))
+                }
+            }
+        }
+    }
+}
+
+priv fn setup_tries(mut v: ui.View<Msg>, s: State, base: Ground, ink: ui.Color) {
+    let text_st = v.style(ui.Style { font: ui.Font.sized(15.0, ui.FACE_MEDIUM), color: .Some(ink) })
+    v.col("tries", ui.Box { w: .Fixed { pt: 320.0 }, h: .Hug, gap: 8.0 }) { mut v =>
+        for i in 0..SETUP_TRIES.len() {
+            v.row("try_$i", ui.Box { w: .Fill, h: .Fixed { pt: 46.0 }, align: .Center, gap: 12.0, style: v.style(ui.Style { pad: ui.Insets.xy(16.0, 0.0), ..pill(wash(base, 0.034, 0.05), wash(base, 0.080, 0.10), 23.0) }) }) { mut v =>
+                v.on_click(.Setup(.Try(SETUP_TRIES[i].1.clone())))
+                v.describe(0u8, SETUP_TRIES[i].1)
+                icon(mut v, s, "ic", glyph_row(SETUP_TRIES[i].0), ui.StyleId.none())
+                v.text("text", SETUP_TRIES[i].1, text_st)
+            }
+        }
+    }
+}
+
+/// A button with its words in the middle.
+priv fn worded(mut v: ui.View<Msg>, key: str, label: str, weight: u8, h: f32, pad: f32, least: f32, ink: ui.Color, bg: ui.Color, over: ui.Color, move msg: Msg) {
+    let font = ui.Font.aligned(13.0, weight, ui.TextAlign.Center)
+    let clear = ui.Color.clear()
+    v.stack(key, ui.Box { w: .Fixed { pt: std.f32.max(least, std.f32.ceil(v.measure_text(label, font)) + 2.0 * pad) }, h: .Fixed { pt: h } }) { mut v =>
+        v.button_box("press", label, .Fill, .Fill, v.style(ui.Style { color: .Some(clear), ..pill(bg, over, h / 2.0) }), move msg)
+        v.row("face", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
+            v.decorative()
+            v.text("text", label, v.style(ui.Style { font, color: .Some(ink) }))
+        }
+    }
+}
+
+fn draw_setup(s: State, mut v: ui.View<Msg>) {
+    let light = is_light(s)
+    let base = ground(s)
+    let more = s.more_contrast
+    let ink = ink_of(base, 1.0, if more { 1.0 } else { 0.92 })
+    let soft = if more { ink_of(base, 0.72, 0.80) } else { ink_of(base, 0.36, 0.60) }
+    let quiet = if more { ink_of(base, 0.42, 0.68) } else { ink_of(base, 0.16, 0.50) }
+    let over = wash(base, 0.024, 0.05)
+    let scrim = if s.native_glass || s.os is .Linux { ui.Color.clear() } else if light { ui.Color.srgb(248u8, 247u8, 248u8, scrim_alpha(s)) } else { ui.Color.srgb(14u8, 11u8, 11u8, scrim_alpha(s)) }
+    // Each step rises a little as it comes in.
+    let come = arrived(v.spring("setup_${s.shows}", s.setup.steps.to_f32(), ui.motion.SWIFT), s.setup.steps)
+    v.stack("root", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { bg: .Some(scrim) }) }) { mut v =>
+        v.key(ui.KeyIn.Enter, ui.Mods {}, .Setup(.Next))
+        v.key(ui.KeyIn.Escape, ui.Mods {}, .Setup(.Skip))
+        v.key(ui.KeyIn.Char { ch: 113u32 }, ui.Mods { cmd: true }, .Quit)
+        v.col("step", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, gap: 0.0, pad: ui.Insets { top: 24.0 + 14.0 * (1.0 - come), bottom: FOOT }, style: v.style(ui.Style { opacity: std.f32.max(0.01, come) }) }) { mut v =>
+            if s.setup.step == 0u64 && !s.by_hand {
+                large_shortcut(mut v, s, base)
+                v.spacer("below", .Fill, .Fixed { pt: 34.0 })
+            }
+            v.text("title", setup_title(s), v.style(ui.Style { font: ui.Font.aligned(28.0, ui.FACE_SEMIBOLD, ui.TextAlign.Center), color: .Some(ink) }))
+            v.describe_heading()
+            v.spacer("between", .Fill, .Fixed { pt: 8.0 })
+            v.text("line", setup_line(s), v.style(ui.Style { font: ui.Font.aligned(14.0, ui.FACE_REGULAR, ui.TextAlign.Center), color: .Some(soft) }))
+            v.spacer("after", .Fill, .Fixed { pt: 26.0 })
+            match s.setup.step {
+                0 => if !s.by_hand {
+                    let keys = setup_hotkeys(s)
+                    let now = keys.find_index(|k| parse_hotkey(k) == parse_hotkey(s.prefs.hotkey)) ?? 0u64
+                    let msgs: Vec<Msg> = [Msg.Setup(.Hotkey(k.clone())) for k in keys]
+                    parts(mut v, base, "parts", [s.os.shortcut(k) for k in keys], now, msgs)
+                }
+                1 => setup_choices(mut v, s, base, ink, soft, wash(base, 0.024, 0.08))
+                _ => setup_tries(mut v, s, base, ink)
+            }
+        }
+        v.col("place", ui.Box { w: .Fill, h: .Fill, justify: .End }) { mut v =>
+            v.stack("foot", ui.Box { w: .Fill, h: .Fixed { pt: FOOT } }) { mut v =>
+                v.row("dots", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, gap: 8.0 }) { mut v =>
+                    v.decorative()
+                    for i in 0..SETUP_STEPS {
+                        let on = v.spring("dot_$i", if i == s.setup.step { 1.0 } else { 0.0 }, ui.motion.SWIFT)
+                        v.rect("dot_at_$i", ui.Box { w: .Fixed { pt: 6.0 + 12.0 * std.f32.max(0.0, on) }, h: .Fixed { pt: 6.0 }, style: v.style(ui.Style { bg: .Some(if i == s.setup.step { ink } else { quiet }), radius: 3.0 }) })
+                    }
+                }
+                v.row("buttons", ui.Box { w: .Fill, h: .Fill, align: .Center, pad: ui.Insets.xy(20.0, 0.0) }) { mut v =>
+                    if s.setup.step + 1u64 < SETUP_STEPS { worded(mut v, "skip", "Skip", ui.FACE_REGULAR, 32.0, 12.0, 0.0, soft, ui.Color.clear(), over, .Setup(.Skip)) } else { worded(mut v, "coffee", "Buy me a coffee", ui.FACE_REGULAR, 32.0, 12.0, 0.0, soft, ui.Color.clear(), over, .Setup(.Coffee)) }
+                    v.space()
+                    let next = if s.setup.step + 1u64 < SETUP_STEPS { "Continue" } else { "Done" }
+                    let face = if light { ui.Color.srgb(28u8, 26u8, 28u8, 1.0) } else { ui.Color.srgb(242u8, 240u8, 241u8, 1.0) }
+                    let words = if light { ui.Color.srgb(255u8, 255u8, 255u8, 1.0) } else { ui.Color.srgb(18u8, 16u8, 17u8, 1.0) }
+                    let lit = if light { ui.Color.srgb(60u8, 57u8, 60u8, 1.0) } else { ui.Color.srgb(255u8, 255u8, 255u8, 1.0) }
+                    worded(mut v, "next", next, ui.FACE_SEMIBOLD, 36.0, 20.0, 104.0, words, face, lit, .Setup(.Next))
+                }
+            }
+        }
+    }
+}

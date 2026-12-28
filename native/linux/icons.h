@@ -2,6 +2,9 @@
 #pragma once
 #include "host.h"
 
+// The icon of a file (kind 0), one of our own (1) or an emoji (2) for Blood, see icons.c.
+uint64_t bloodcast_draw_icon(uint64_t kind, uint64_t wait, float box, float pt, float scale, uint32_t ink, const uint8_t *name, size_t len, uint8_t *out, size_t cap);
+
 // Draws one of Bloodcast's own icons at `pt` points in the middle of a side x side box, as straight RGBA. False when
 // there is none of that name.
 bool bloodcast_glyph(const char *name, float pt, float scale, uint32_t ink, size_t side, uint8_t *out);

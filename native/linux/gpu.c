@@ -1121,6 +1121,19 @@ uint64_t bloodcast_gpu_present(BloodcastGpu *g, const BloodcastFrame *f) {
     return us ? us : 1;
 }
 
+bool bloodcast_gpu_by_hand(BloodcastGpu *g, void (*paint)(void *, int, int), void *data) {
+    if (!g || !current(g)) return false;
+    if (g->surface == EGL_NO_SURFACE) return paint(data, frame_w(g), frame_h(g)), true;
+    Gl *gl = g->s->gl;
+    if (!p_eglMakeCurrent(gl->display, g->surface, g->surface, gl->context)) return false;
+    if (!g->hurries) p_eglSwapInterval(gl->display, 0);
+    g->hurries = true;
+    p_glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    p_glBindVertexArray(g->s->vao);
+    paint(data, frame_w(g), frame_h(g));
+    return p_eglSwapBuffers(gl->display, g->surface);
+}
+
 static void drop_flow(BloodcastGpu *g) {
     for (int i = 0; i < 2; i++) {
         drop_soft(&g->flow.soft[i]);

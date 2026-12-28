@@ -92,7 +92,7 @@ pub fn empty_subtitle(s: State) -> str {
 }
 
 /// Whether the search window is light.
-pub fn is_light(s: State) -> bool { pane_light(s) }
+pub fn is_light(s: State) -> bool { s.pane.words_light ?? pane_light(s) }
 
 /// What the inks are laid on: the dark panel, light glass, or a light panel that `draw` paints by itself.
 @derive(Copy)
@@ -279,6 +279,7 @@ pub fn view_hint(s: State) -> str {
 /// What VoiceOver says when the selection moves: the keyboard stays in the search field, which knows nothing of the
 /// list. A message in the footer goes first. Empty while there is nothing to tell.
 pub fn spoken(s: State) -> str {
+    if s.setup.on { return setup_spoken(s) }
     let now = spoken_selection(s)
     if s.menu.open || s.status.len() == 0u64 { now } else if now.len() == 0u64 { s.status.clone() } else { "${s.status}. $now" }
 }
@@ -405,6 +406,7 @@ priv fn within(w: ui.Scene<Msg>, id: ui.Id, x: f32, y: f32) -> bool {
 /// Whether a press at a point of the palette moves it: where there is nothing to click, to scroll or to select.
 fn palette_grip(s: State, w: ui.Scene<Msg>, x: f32, y: f32) -> bool {
     if s.menu.open || x < 0.0 || x >= WIN_W || y < 0.0 || y >= WIN_H { return false }
+    if s.setup.on { return y < HEADER_H }
     if y < HEADER_H {
         let row = main_id().child("header").child("search_row")
         // Without a text in it, the field has nothing to select either.
@@ -498,6 +500,10 @@ fn skin_shown(s: State, grown: f32) -> f32 { if s.root.button { 1.0 } else { std
 /// Draw the whole palette from `s`: a translucent glass panel with a borderless search field, icon rows and
 /// a sheet beside texts. It is all greys, so that nothing pulls the eye from the results.
 fn draw(s: State, mut v: ui.View<Msg>) {
+    if s.setup.on {
+        draw_setup(s, mut v)
+        return
+    }
     // Alphas blend in linear light over a transparent layer, so faint washes need tiny values.
     let light = is_light(s)
     let base = ground(s)

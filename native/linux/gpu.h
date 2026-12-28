@@ -96,6 +96,9 @@ typedef struct {
 // and on X11 the call returns once the frame is handed over. Returns microseconds, or 0 when nothing was drawn.
 uint64_t bloodcast_gpu_present(BloodcastGpu *g, const BloodcastFrame *f);
 
+// Has `paint` draw the whole window, which is that many pixels wide and high, and shows it (opening.c).
+bool bloodcast_gpu_by_hand(BloodcastGpu *g, void (*paint)(void *, int, int), void *data);
+
 // Returns the number of the picture, a new one for 0, or 0 when it failed. One with IMAGE_EXTERNAL is ours and not Blood's.
 uint64_t bloodcast_gpu_image(BloodcastGpu *g, uint32_t id, const uint8_t *rgba, uint64_t len, uint32_t w, uint32_t h);
 void     bloodcast_gpu_image_release(BloodcastGpu *g, uint32_t id);

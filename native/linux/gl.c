@@ -133,10 +133,8 @@ static const char g_source[] = {
     , 0
 };
 
-static GLuint shader(GLenum stage, const char *kind) {
-    char head[160];
-    snprintf(head, sizeof head, "#version 300 es\n#define %s\n#define %s\n", stage == GL_VERTEX_SHADER ? "VERTEX" : "FRAGMENT", kind);
-    const char *parts[] = {head, g_source};
+static GLuint shader(GLenum stage, const char *kind, const char *head, const char *source) {
+    const char *parts[] = {head, source};
     GLuint s = p_glCreateShader(stage);
     p_glShaderSource(s, 2, parts, NULL);
     p_glCompileShader(s);
@@ -151,7 +149,13 @@ static GLuint shader(GLenum stage, const char *kind) {
 }
 
 GLuint bloodcast_gl_program(const char *kind) {
-    GLuint p = p_glCreateProgram(), v = shader(GL_VERTEX_SHADER, kind), f = shader(GL_FRAGMENT_SHADER, kind);
+    char heads[2][160];
+    for (int i = 0; i < 2; i++) snprintf(heads[i], sizeof heads[i], "#version 300 es\n#define %s\n#define %s\n", i ? "FRAGMENT" : "VERTEX", kind);
+    return bloodcast_gl_program_of(kind, heads[0], g_source, heads[1], g_source);
+}
+
+GLuint bloodcast_gl_program_of(const char *kind, const char *vertex_head, const char *vertex, const char *fragment_head, const char *fragment) {
+    GLuint p = p_glCreateProgram(), v = shader(GL_VERTEX_SHADER, kind, vertex_head, vertex), f = shader(GL_FRAGMENT_SHADER, kind, fragment_head, fragment);
     p_glAttachShader(p, v);
     p_glAttachShader(p, f);
     p_glLinkProgram(p);

@@ -124,6 +124,8 @@ pub struct Pane {
     pub note_bad: bool = false
     /// On Linux Bloodcast draws this window itself. The desktop says whether it is light, and its accent color, or 0.
     pub light: bool = false
+    /// The same for the words of the search on a Mac, which change only once they have faded.
+    pub words_light: Option<bool> = .None
     pub accent: u32 = 0
     /// Another window has the keyboard. Nothing in this one is colored then, as on a Mac.
     pub behind: bool = false
@@ -158,6 +160,8 @@ pub enum PaneMsg {
     Flip(Switch)
     /// Ask for the latest version now.
     CheckNow
+    /// Show the opening and the setup again.
+    Replay
     KeepHours(i64)
     LookIn(str)
     InputSource(str)
@@ -352,6 +356,10 @@ priv fn apply_pane(mut s: State, move msg: PaneMsg) {
             rebuild(mut s)
         }
         .CheckNow => s.news.ask_at = 0,
+        .Replay => {
+            begin_setup(mut s, true)
+            s.pane.close = true
+        }
         .KeepHours(n) => {
             s.prefs.clip_hours = n
             s.changed.push(("clipboard_hours", "$n"))
@@ -646,6 +654,7 @@ priv fn about_groups(s: State) -> Vec<FormGroup> {
             FormRow { key: "releases", title: news_line(s), also: "new version", controls: [button("log", "What’s New"), button("releases", "See Releases")] }
         ], foot: "Bloodcast goes online only for this, for What’s New when you open it${if s.prefs.currency { ", and for exchange rates" } else { "" }}. No account, no tracking." }
         FormGroup { rows: [
+            FormRow { key: "opening", title: "Opening and setup", also: "welcome intro onboarding tour first start", controls: [button("opening", "Play Again")] }
             FormRow { key: "folder", title: "Your files", sub: "Settings, commands, shortcuts, snippets and ranking", controls: [button("folder", "Open Folder")] }
             FormRow { key: "source", title: "Source code", sub: "MIT licensed", also: "github", controls: [button("source", "Open GitHub")] }
             FormRow { key: "issues", title: "Something not working?", also: "bug report help", controls: [button("issues", "Report It")] }
@@ -943,6 +952,7 @@ pub fn pane_event(s: State, key: str, value: str) -> Option<PaneMsg> {
         "access" => .Some(.Do(.Open("x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")))
         "check_now" => .Some(.CheckNow)
         "log" => .Some(.Do(.ShowLog))
+        "opening" => .Some(.Replay)
         "releases" => .Some(.Do(.Open(RELEASES_URL)))
         "source" => .Some(.Do(.Open(REPO_URL)))
         "issues" => .Some(.Do(.Open("$REPO_URL/issues")))

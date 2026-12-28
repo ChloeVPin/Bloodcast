@@ -74,6 +74,10 @@ extern service Native {
     fn desktop_colors() -> u64 = "bloodcast_desktop_colors"
     /// Give every window the looks of `how`, 0 for the system's, 1 for light and 2 for dark. Returns 1 when that is light now.
     fn appear(how: u64) -> u64 = "bloodcast_appear"
+    /// Play the opening. Returns 0 when it can't, 1 when it was seen, and 2 when it was cut short. Its last picture stays
+    /// until `opening_leaves`.
+    fn opening(light: u64, text: [u8]) -> u64 = "bloodcast_opening"
+    fn opening_leaves() = "bloodcast_opening_leaves"
     fn drag_window() = "bloodcast_drag_window"
     fn fold_window(now: u64) -> u64 = "bloodcast_fold_window"
     fn form_choose_export() = "bloodcast_form_choose_export"
@@ -218,7 +222,7 @@ fn sync_glass(s: State, w: ui.Scene<Msg>) -> bool needs { Native } {
     let grown = if skin.w > 0.0 { (skin.w - s.root.w) / (MENU_W - s.root.w) } else { 0.0 }
     push_rect(mut rects, w, face_id(s), MORE_D / 2.0, face_shown(s, skin.w > 0.0, grown))
     push_rect(mut rects, w, skin_id(), skin_radius(s, grown), skin_shown(s, grown))
-    let list_w = if is_reading(s) { LOG_W } else if s.mode.has_preview() && s.results.len() > 0u64 && !previewing(s) { NARROW_W } else { WIN_W }
+    let list_w = if s.setup.on { 0.0 } else if is_reading(s) { LOG_W } else if s.mode.has_preview() && s.results.len() > 0u64 && !previewing(s) { NARROW_W } else { WIN_W }
     let edge: [f32; 5] = [HEADER_H, top_fade(s), if strip_h(s) == FOOTER_H { FOOTER_H / 2.0 } else { 0.0 }, list_w, EDGE]
     // Who asked for more contrast gets an even panel.
     let glass = Native.glass_sync(if s.os is .Linux || s.more_contrast { scrim_alpha(s) } else { SHADE_ALPHA }, rim_fade(s), if s.more_contrast { 0.0 } else { CLEAR_H }, edge, rects) == 1u64

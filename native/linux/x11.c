@@ -747,7 +747,7 @@ static bool x_open(Window *w) {
         own->depth = screen->root_depth;
     }
     w->scale = bloodcast_x_scale();
-    w->margin_pt = !w->on.alpha ? 0 : panel ? PANEL_SHADOW_PT : SHADOW_PT;
+    w->margin_pt = !w->on.alpha || w->kind & WINDOW_STAGE ? 0 : panel ? PANEL_SHADOW_PT : SHADOW_PT;
     own->id = xcb_generate_id(x);
     own->colors = xcb_generate_id(x);
     xcb_create_colormap(x, XCB_COLORMAP_ALLOC_NONE, own->colors, screen->root, visual);
@@ -900,6 +900,8 @@ static void x_show(Window *w) {
             set_panel_states(own->id);
             watch_clicks(w, true);
         }
+        // Without a compositor, what is behind stays until the first picture is there, and nothing black comes before it.
+        if (!composited()) xcb_change_window_attributes(x, own->id, XCB_CW_BACK_PIXMAP, (uint32_t[]){ XCB_BACK_PIXMAP_NONE });
         xcb_map_window(x, own->id);
         own->mapped = true;
     }

@@ -21,8 +21,8 @@ fn refresh_pane(mut s: State) needs { Native } {
 
 /// After sending the user to System Settings, notice when they have allowed pasting.
 fn poll_rights(mut s: State) needs { Native } {
-    if s.pane.asked is .None || !s.pane.open || s.sandbox { return }
-    Native.step_aside()
+    if s.pane.asked is .None || !(s.pane.open || s.setup.on) || s.sandbox { return }
+    if s.pane.open { Native.step_aside() }
     s.pane.rights = Native.paste_rights()
     if s.pane.rights == 0u64 { return }
     s.pane.asked = .None

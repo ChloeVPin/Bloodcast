@@ -258,7 +258,7 @@ pub fn bindings_without(u: Unbinding, now: str) -> TakenOut {
 // The files themselves
 
 /// A file's exact text. Unlike `load_own`, this keeps a byte order mark, so that undoing gives back every byte.
-priv fn load_exact(name: str) -> Loaded needs { std.sys.Fs, std.sys.Env } {
+pub fn load_exact(name: str) -> Loaded needs { std.sys.Fs, std.sys.Env } {
     let path = own_path(name)
     if path.len() == 0u64 { return .Unreadable }
     let got: Option<str> = (try std.sys.Fs.read_text(path)).ok()

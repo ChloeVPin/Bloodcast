@@ -88,6 +88,7 @@ fn PaletteWindow.be_regular(mut p: PaletteWindow, on: bool) needs { ui.WindowHos
 
 /// Put keyboard focus back in the search field when a click moved it, so typing always searches.
 fn keep_search_focus(mut s: State, mut w: ui.Scene<Msg>) {
+    if s.setup.on { return }
     if w.focused() == search_id() { return }
     w.input_with(mut s, ui.Input.Focus { id: search_id() }, draw, on_msg)
     w.invalidate()
@@ -243,7 +244,7 @@ fn PaletteWindow.show(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
     // the second makes a picture that is complete.
     p.w.invalidate()
     let _ = p.w.step_host_with(s, mut p.sh, draw)
-    p.w.input_with(mut s, ui.Input.Focus { id: search_id() }, draw, on_msg)
+    if !s.setup.on { p.w.input_with(mut s, ui.Input.Focus { id: search_id() }, draw, on_msg) }
     if s.scroll_push { push_scroll(mut s, mut p.w) }
     if !s.headless { s.native_glass = sync_glass(s, p.w) }
     p.w.invalidate()
@@ -257,6 +258,7 @@ fn PaletteWindow.show(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
         Native.focus_input()
         Native.check_icons()
     } else { present_check(mut s, mut p.sh, mut p.w, k) }
+    if s.setup.on { refresh_pane(mut s) }
     p.visible = true
     p.shown_at = std.sys.Clock.now()
     p.had_focus = false
@@ -264,9 +266,19 @@ fn PaletteWindow.show(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
     p.lost_at = 0u64
 }
 
+/// Play the opening where the palette is going to be. Returns whether its last picture still has to go.
+fn PaletteWindow.play(mut p: PaletteWindow, mut s: State) -> bool needs { ui.WindowHost, Native, std.sys.Clock } {
+    s.setup.film = false
+    p.place(s.prefs.moved)
+    s.now = wall_seconds()
+    s.utc_offset = Native.utc_offset()
+    play_opening(s)
+}
+
 /// Light or dark, as the user chose or as the system is now.
 fn PaletteWindow.dress(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native } {
     if !s.headless { s.pane.light = Native.appear(if s.prefs.appearance == "light" { 1u64 } else if s.prefs.appearance == "dark" { 2u64 } else { 0u64 }) == 1u64 }
+    if !s.headless && !(s.os is .Linux) { s.pane.words_light = .Some(s.pane.light) }
     if is_light(s) == p.light { return }
     p.light = is_light(s)
     let _ = p.sh.set_theme(if p.light { ui.tokens.Theme.Light } else { ui.tokens.Theme.Dark })
@@ -308,6 +320,8 @@ fn PaletteWindow.listen(mut p: PaletteWindow, mut s: State, wait_ms: u64) -> boo
     std.buf.fill(mut p.ev, no_event())
     let ev: [ui.engine.HostEvent] = std.buf.slice_mut<ui.engine.HostEvent>(mut p.ev, 0u64, 32u64)
     if p.w.quit { return false }
+    // The setup has no field, so the first letter after it needs one.
+    if p.visible { keep_search_focus(mut s, mut p.w) }
     let count = p.sh.poll_window(wait_ms, mut ev, mut p.w, ui.OutlineText {})
     for i in 0..count {
         if !ui.engine.route_event_step_with(mut p.sh, palette_event(s.os, ev[i]), mut p.w, mut s, draw, on_msg) { return false }
@@ -317,6 +331,11 @@ fn PaletteWindow.listen(mut p: PaletteWindow, mut s: State, wait_ms: u64) -> boo
         s.composing = composing
         s.dirty = true
     }
+    if s.setup.on {
+        let typed = ""
+        for i in 0..32u64 { if p.ev.get(i).kind == ui.engine.EV_TEXT { std.text.push_scalar(mut typed, p.ev.get(i).b.to_u32()) } }
+        setup_typed(mut s, typed)
+    }
     let scrolling = false
     let moved: Option<(f32, f32)> = .None
     let pressed: Vec<u32> = []
@@ -325,7 +344,7 @@ fn PaletteWindow.listen(mut p: PaletteWindow, mut s: State, wait_ms: u64) -> boo
         if k == ui.engine.EV_HOTKEY {
             // Not a key of the view: that has none until the palette was drawn once.
             let id = p.ev.get(i).a.to_u32()
-            if id == HOTKEY_ID { s.toggle = true } else if id > HOTKEY_ID { pressed.push(id) }
+            if id == HOTKEY_ID && p.visible && setup_listens(s) { setup_hears(mut s, std.sys.Clock.now()) } else if id == HOTKEY_ID { s.toggle = true } else if id > HOTKEY_ID { pressed.push(id) }
         }
         if k == ui.engine.EV_SCROLL {
             scrolling = true
@@ -360,7 +379,7 @@ fn PaletteWindow.listen(mut p: PaletteWindow, mut s: State, wait_ms: u64) -> boo
     let right = if s.headless { -1i64 } else { Native.right_click() }
     if !p.visible { return true }
     pull_scroll(mut s, p.w)
-    if right >= 0 {
+    if right >= 0 && !s.setup.on {
         // Holding Control makes a click a right click, but its press has reached the row already.
         p.w.input_with(mut s, .Cancel, draw, on_msg)
         update(mut s, .RightClick { x: (right / 65536).to_f32(), y: (right % 65536).to_f32() })
@@ -446,7 +465,10 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
     if start == 2u64 { return 0u8 }
     let renewed = start == 1u64
     if !state.sandbox && !renewed && Native.hand_over() == 1u64 { return 0u8 }
+    // Before the files to start with are written.
+    let first = !state.sandbox && load_exact("settings.txt") is .Missing
     if state.sandbox { load_fixture(mut state) } else { load_all(mut state) }
+    if first && state.habits.len() == 0u64 { first_setup(mut state) } else if !renewed { resume_setup(mut state) }
     show_names(mut state.apps, [], state.home)
     state.news.own = app_version()
     if !state.sandbox { greet(mut state) }
@@ -491,6 +513,13 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
     // The settings window, where Bloodcast draws that itself.
     let panes: Vec<SettingsWindow> = []
     let expired_at = state.now
+    let still = false
+    if state.setup.film && !quiet && !headless {
+        // Before the shortcuts are registered, so that any key ends it.
+        save_changes(mut state)
+        p.dress(mut state)
+        still = p.play(mut state)
+    }
     apply_hotkeys(mut state, mut p.sh)
     if pressed == HOTKEY_ID { state.summon = true } else if pressed > HOTKEY_ID { p.press(mut state, [pressed]) }
     if state.sandbox { check_first_shortcut(mut check, mut p, mut state) }
@@ -500,6 +529,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
     // What it was started for, before the picture that would show something else.
     if !headless { poll_wanted(mut state) }
     if !quiet && !state.pane.show && !state.log.show { p.show(mut state) }
+    if still { Native.opening_leaves() }
     sync_menus(state)
     let used_at = std.sys.Clock.now()
     // The time the palette opened when the user's files were read again last.
@@ -576,6 +606,26 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
             if !state.sandbox { state.pane.login = Native.set_login_item(if on { 1u64 } else { 0u64 }) }
             if on && state.pane.login == 0u64 { pane_note(mut state, state.os.pick("macOS did not allow it. Add Bloodcast in System Settings, General, Login Items & Extensions", "Could not write to ~/.config/autostart"), true) }
             state.dirty = true
+        }
+        if state.setup.film && !state.pane.open && !state.sandbox {
+            // Asked for in Settings.
+            drop_hotkeys(mut state, mut p.sh)
+            if p.visible { p.hide(mut state) }
+            let left = p.play(mut state)
+            apply_hotkeys(mut state, mut p.sh)
+            stay(mut state)
+            p.show(mut state)
+            if left { Native.opening_leaves() }
+        }
+        setup_turn(mut state, std.sys.Clock.now())
+        if state.setup.want.len() > 0u64 {
+            let want = state.setup.want.clone()
+            state.setup.want = ""
+            state.pane.record_for = ""
+            state.pane.try_hotkey = want.clone()
+            drop_hotkeys(mut state, mut p.sh)
+            try_hotkey(mut state, mut p.sh)
+            if state.prefs.hotkey != want { state.setup.refused = want }
         }
         if state.pane.recording && !unregistered {
             Native.form_record(1u64)
