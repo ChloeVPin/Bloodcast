@@ -150,8 +150,6 @@ pub struct Touch {
     /// The target whose alias is being typed, and what it is so far.
     pub alias_of: str = ""
     pub alias: str = ""
-    /// How many menus were open, so that each one comes in anew.
-    pub popups: u64 = 0
 }
 
 @derive(Eq)
@@ -181,7 +179,6 @@ pub fn touch(mut t: Touch, move msg: TouchMsg) {
     match move msg {
         .Hold { key, at, moved } => t.held = Held { key, at, moved },
         .Unfold(p) => {
-            t.popups += 1
             t.popup = p
             show_row(mut t.popup)
         }
@@ -483,7 +480,6 @@ priv fn let_go(s: State, x: f32, y: f32) -> Msg { if popup_row(s.pane.touch.popu
 fn popup_menu(mut v: ui.View<Msg>, s: State, t: Tones) {
     let p = s.pane.touch.popup
     if p.key.len() == 0u64 { return }
-    let shown = v.spring("popup_${s.pane.touch.popups}", 1.0, ui.motion.SWIFT)
     let wide = popup_width(p)
     let (x, y) = popup_place(p, wide, SETTINGS_W, SETTINGS_H)
     v.key(ui.KeyIn.Up, ui.Mods {}, .Pane(.Touch(.Step(-1))))
@@ -501,7 +497,7 @@ fn popup_menu(mut v: ui.View<Msg>, s: State, t: Tones) {
     v.col("popup_place", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets { left: x, top: y } }) { mut v =>
         let (n, edge) = (popup_rows(p), popup_edge(p))
         let holds = p.now < p.choices.len()
-        let body = v.style(ui.Style { pad: ui.Insets.xy(MENU_EDGE, 0.0), opacity: shown, ..glass_style(GLASS_REGULAR, 13.0, 0.0) })
+        let body = v.style(ui.Style { pad: ui.Insets.xy(MENU_EDGE, 0.0), fade_exit: true, ..glass_style(GLASS_REGULAR, 13.0, 0.0) })
         v.col("popup", ui.Box { w: .Fixed { pt: wide }, h: .Fixed { pt: popup_height(p) }, gap: 0.0, style: body }) { mut v =>
             menu_end(mut v, t, "above", edge, .Up, p.first > 0u64, -(n.to_i64() - 1))
             for i in p.first..p.first + n {
