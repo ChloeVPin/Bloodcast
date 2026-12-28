@@ -425,14 +425,14 @@ static uint64_t id_of(NSData *d) {
 int64_t bloodcast_clipboard_picture(int64_t stamp, uint64_t most, uint8_t *out, size_t cap) {
     @autoreleasepool {
         NSPasteboard *pb = NSPasteboard.generalPasteboard;
+        NSInteger count = pb.changeCount;
         if ([pb availableTypeFromArray:@[NSPasteboardTypeFileURL]]) return 0;
         NSData *d = [pb dataForType:NSPasteboardTypePNG];
         if (!d) {
             NSData *tiff = [pb dataForType:NSPasteboardTypeTIFF];
             if (tiff && tiff.length < 400000000) d = [[NSBitmapImageRep imageRepWithData:tiff] representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
         }
-        extern int64_t bloodcast_clipboard_stamp(void);
-        if (bloodcast_clipboard_stamp() != stamp) return -1;
+        if (bloodcast_clipboard_stamp() != stamp || bloodcast_lent_stamp() || pb.changeCount != count) return -1;
         if (!d.length || d.length > most) return 0;
         NSSize size = size_of(d);
         if (size.width < 1 || size.height < 1) return 0;
