@@ -262,7 +262,20 @@ pub fn add_timers(mut out: Vec<ResultItem>, s: State, f: Search, typed: str, sur
         let t = asked[i].clone()
         out.push(ResultItem { kind: .Timer, title: "Start ${timer_words(t.secs)}", note: t.name.clone(), payload: "timer", action: .StartTimer(t), score: sure - i.to_i64(), section: "Results" })
     }
+    if asked.len() == 0u64 { if lone_span(typed) is .Some(secs) { out.push(ResultItem { kind: .Timer, title: "Start ${timer_words(secs)}", payload: "timer", action: .StartTimer(Timer { secs }), score: OFFER_SCORE, section: "Results" }) } }
     asked.len() > 0u64
+}
+
+/// Below everything that is found, because a length alone asks for nothing.
+priv const OFFER_SCORE: i64 = 320
+
+/// The length that `typed` is, if it is one of minutes or hours that a timer takes.
+priv fn lone_span(typed: str) -> Option<i64> {
+    let words = timer_words_in(typed)
+    let n = words.len()
+    if n == 0u64 || !is_digit(words[0].byte(0u64)) || typed.contains(":") || ends_with_ci(words[n - 1u64], "s") && plain_number(words[n - 1u64][0u64..words[n - 1u64].len() - 1u64]) is .Some(_) { return .None }
+    let secs = timer_span(words, 0u64, n, false)?
+    if secs >= 60 && secs < LONGEST_TIMER { .Some(secs) } else { .None }
 }
 
 /// Put a timer among those that run.

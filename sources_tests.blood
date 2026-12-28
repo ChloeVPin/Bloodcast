@@ -2,15 +2,35 @@ namespace bloodcast
 
 test "a typed address is opened, and a name with a dot in it is not taken for one" {
     for c in [
-        ("https://example.com/a?b=c", "https://example.com/a?b=c"), ("http://x", "http://x"), ("slack://open", "slack://open"), ("mailto:ann@example.com", "mailto:ann@example.com")
+        ("https://example.com/a?b=c", "https://example.com/a?b=c"), ("http://x", "http://x"), ("slack://open", "slack://open"), ("mailto:ann@example.com", "mailto:ann@example.com"), ("ann@example.com", "mailto:ann@example.com"), ("ann.b+news@mail.example.co.uk", "mailto:ann.b+news@mail.example.co.uk")
         ("example.com", "https://example.com"), ("Example.co.uk", "https://Example.co.uk"), ("example.com/", "https://example.com/"), ("example.com/a", "https://example.com/a"), ("example.com?q=1", "https://example.com?q=1")
         ("www.example.museum", "https://www.example.museum"), ("example.com:8080", "https://example.com:8080"), ("localhost:3000", "http://localhost:3000"), ("localhost/x", "http://localhost/x")
         ("192.168.1.1", "http://192.168.1.1"), ("10.0.0.1:81/x", "http://10.0.0.1:81/x"), ("bücher.de", "https://bücher.de")
     ] { assert typed_link(c.0) == .Some(c.1.clone()) }
     for q in [
-        "", "a", "a b.com", "readme.md", "main.rs", "run.sh", "notes.txt", "photo.jpg", "version 1.2.3", "1.2.3", "1.2.3.4.5", "256.1.1.1", "3.14", "e.g.", "...", ".com", "example.", "a..com", "-a.com", "localhost", "ann@example.com"
+        "", "a", "a b.com", "readme.md", "main.rs", "run.sh", "notes.txt", "photo.jpg", "version 1.2.3", "1.2.3", "1.2.3.4.5", "256.1.1.1", "3.14", "e.g.", "...", ".com", "example.", "a..com", "-a.com", "localhost", "ann@example", "@example.com", "ann@", "a@b@example.com", "git@github.com:foo/bar", "ann@10.0.0.1"
         "file:///etc", "://x", "x://", "example.com:", "example.com:port", "10:30", "note: this", "node.js", "a_b.com", "mailto:ann", "vitamin.c", "C:/x"
     ] { assert typed_link(q) is .None }
+}
+
+test "the user's folders are found like apps, and are not for the trash" {
+    let s = State { os: .Mac, home: "/Users/ann", apps: [AppEntry { name: "Music", path: "/System/Applications/Music.app" }], folders: mac_folders("/Users/ann") }
+    update(mut s, .SetQuery("music"))
+    assert s.results[0].kind is .App && s.results[1].payload == "/Users/ann/Music" && s.results[1].kind is .File
+    update(mut s, .SetQuery("downloads"))
+    // The search for files finds it too.
+    s.look.found = [Found { path: "/Users/ann/Downloads", kind: "" }, Found { path: "/Users/ann/Documents/downloads.txt", kind: "t" }]
+    rebuild(mut s)
+    assert [r.payload.clone() for r in s.results if r.kind is .File] == ["/Users/ann/Downloads", "/Users/ann/Documents/downloads.txt"] && s.results[0].action == Action.Open("/Users/ann/Downloads")
+    open_actions(mut s, .None)
+    assert !s.menu.items.any(|m| m.label == "Move to Trash") && s.menu.items.any(|m| m.label == "Add to Favorites")
+    // It can have a shortcut, and is left out of the search with the other files.
+    assert find_target(s, "dir:/Users/ann/Downloads") is .Some(_)
+    s.prefs.files = false
+    s.look.found.clear()
+    s.menu.open = false
+    update(mut s, .SetQuery("documents"))
+    assert !s.results.any(|r| r.kind is .File)
 }
 
 test "a typed path leads somewhere however it was copied" {

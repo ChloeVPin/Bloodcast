@@ -82,6 +82,8 @@ pub enum Action {
     ChooseMenu(u64)
     /// Open a view of the palette.
     Go(Mode)
+    /// The same, to look for a text there.
+    Look { mode: Mode, text: str }
     /// Ask what to put into a text, and then use it.
     Ask(Asking)
     /// The answer to a question that is not the last one.
@@ -509,6 +511,15 @@ pub fn sort_results(mut out: Vec<ResultItem>) {
     out.sort_by { a, b => if a.score != b.score { b.score.cmp(a.score) } else { a.order.cmp(b.order) } }
 }
 
+priv fn add_folders(mut out: Vec<ResultItem>, s: State, f: Search) {
+    for d in s.folders {
+        let key = "dir:${d.path}"
+        // The app Music is meant more often than the folder.
+        let .Some(score) = rank(f, fit_score(f, d.name, d.words), -15, key) else { continue }
+        add(mut out, ResultItem { kind: .File, title: d.name.clone(), note: "Folder", payload: d.path.clone(), action: .Open(d.path.clone()), score, key, section: "Folders" })
+    }
+}
+
 /// Everything that the search covers, or with `every` also what it leaves out in the settings.
 priv fn add_all(mut out: Vec<ResultItem>, s: State, f: Search, every: bool) {
     add_apps(mut out, s, f)
@@ -517,6 +528,7 @@ priv fn add_all(mut out: Vec<ResultItem>, s: State, f: Search, every: bool) {
     if every || s.prefs.snippets { add_snippets(mut out, s, f) }
     if every || s.prefs.panes { add_settings(mut out, s, f) }
     if every || s.prefs.system { add_system(mut out, s, f, every) }
+    if every || s.prefs.files { add_folders(mut out, s, f) }
 }
 
 /// Everything that can have an alias or a shortcut and fits `query`, best first.
@@ -545,15 +557,6 @@ priv fn add_aliased(mut out: Vec<ResultItem>, s: State, typed: str) {
     for item in targets(s, typed) { if item.key == key { add(mut out, item.clone()) } }
 }
 
-/// What is looked for in `open safari` and `notes app`, when nothing is called like that.
-priv fn bare_name(typed: str) -> Option<str> {
-    let words: Vec<str> = [w.clone() for w in typed.split(" ") if w.len() > 0u64]
-    if words.len() < 2u64 { return .None }
-    let from: u64 = if ["open", "launch", "start", "run"].any(|v| eq_ci(v, words[0])) { 1u64 } else { 0u64 }
-    let to = if words.len() > from + 1u64 && eq_ci(words[words.len() - 1u64], "app") { words.len() - 1u64 } else { words.len() }
-    if to - from == words.len() { .None } else { .Some(std.text.join([words[i].clone() for i in from..to], " ")) }
-}
-
 /// A row that fits as well as this shows what is meant, such as one with a word that starts with what is typed.
 priv const MEANT: i64 = 650
 /// Below this the letters are scattered over a name. What is used often comes above it.
@@ -568,7 +571,11 @@ priv fn drop_scattered(mut out: Vec<ResultItem>, sure: bool) {
 /// The address that is typed, to open it. A link of the user's with that address goes first, as does an app of that name.
 priv fn link_row(typed: str) -> Option<ResultItem> {
     let to = typed_link(typed)?
-    .Some(ResultItem { kind: .Bookmark, title: typed.clone(), note: "Web address", payload: "globe", action: .Open(to), score: SCATTERED, section: "Results" })
+    .Some(ResultItem { kind: .Bookmark, title: typed.clone(), note: if to.starts_with("mailto:") { "New email" } else { "Web address" }, payload: "globe", action: .Open(to), score: SCATTERED, section: "Results" })
+}
+
+priv fn answer_row(a: Answer, score: i64, section: str) -> ResultItem {
+    ResultItem { kind: .Calculator, title: a.text.clone(), note: a.note.clone(), payload: "equals", action: .Copy(if a.copy.len() > 0u64 { a.copy.clone() } else { a.text.clone() }), score, section: section.clone() }
 }
 
 /// Recompute `results` from the current query, mode, and data sources.
@@ -596,20 +603,26 @@ pub fn rebuild(mut s: State) {
                 let sum = answer(typed, moment)
                 if sum is .None { sum = answer_so_far(typed, moment) }
                 let row: Option<ResultItem> = if sum is .Some(a) {
-                    .Some(ResultItem { kind: .Calculator, title: a.text.clone(), note: a.note.clone(), payload: "equals", action: .Copy(if a.copy.len() > 0u64 { a.copy.clone() } else { a.text.clone() }), score: SUM_SCORE, section: "Answer" })
+                    .Some(answer_row(a, SUM_SCORE, "Answer"))
                 } else if wants_dice(typed) {
                     // 12d100 would be a color too.
                     made_row(mut s, typed, SUM_SCORE)
-                } else if color_row(typed, SUM_SCORE) is .Some(r) { .Some(r) } else if money_row(s, typed, SUM_SCORE) is .Some(r) { .Some(r) } else if made_row(mut s, typed, SUM_SCORE) is .Some(r) { .Some(r) } else { link_row(typed) }
+                } else if color_row(typed, SUM_SCORE) is .Some(r) { .Some(r) } else if money_row(s, typed, SUM_SCORE) is .Some(r) { .Some(r) } else if made_row(mut s, typed, SUM_SCORE) is .Some(r) { .Some(r) } else if link_row(typed) is .Some(r) { .Some(r) } else { aside(typed, moment).map { move a => answer_row(a, SCATTERED, "Results") } }
                 let choices: Vec<ResultItem> = if row is .None { money_choices(s, typed, SUM_SCORE) } else { [] }
                 let timers: Vec<ResultItem> = []
                 let timed = add_timers(mut timers, s, f, typed, SUM_SCORE) && row is .None
                 drop_scattered(mut out, row is .Some(_) || choices.len() > 0u64 || timers.any(|t| t.score >= MEANT))
                 if here_row(s, "Results") is .Some(r) { out.push(r) }
+                add_volume(mut out, typed)
                 let found = out.len() > 0u64 || timers.len() > 0u64 || choices.len() > 0u64 || row is .Some(_)
-                if !found && bare_name(typed) is .Some(name) {
-                    f = search_for(s, name)
-                    add_all(mut out, s, f, false)
+                if !found {
+                    add_asked(mut out, s, typed)
+                    if out.len() == 0u64 { if bare_name(typed) is .Some(name) {
+                        f = search_for(s, name)
+                        add_all(mut out, s, f, false)
+                        if asks_change(typed) { for r in mut out { if r.kind is .System { r.score += MEANT } } }
+                    } }
+                    if out.len() == 0u64 { add_emoji_offer(mut out, typed) }
                 }
                 if !found && out.len() == 0u64 {
                     f = search_for(s, typed)

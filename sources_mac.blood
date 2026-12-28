@@ -29,6 +29,13 @@ priv fn drop_links(mut apps: Vec<AppEntry>) needs { std.sys.Fs } {
 
 /// Index `.app` bundles from the places macOS keeps them and `~/Applications`, descending one folder
 /// deep (for example `Utilities`).
+/// Nobody can delete them, so there is no need to look, which macOS would have to ask the user for.
+pub fn mac_folders(home: str) -> Vec<AppEntry> {
+    let out: Vec<AppEntry> = [AppEntry { name: "Applications", path: "/Applications", words: "Apps Programs" }]
+    for f in [("Desktop", ""), ("Documents", ""), ("Downloads", ""), ("Movies", "Videos"), ("Music", "Songs"), ("Pictures", "Images Photos")] { out.push(AppEntry { name: f.0, path: std.path.join(home, f.0), words: f.1 }) }
+    out
+}
+
 pub fn mac_apps() -> Vec<AppEntry> needs { std.sys.Fs, std.sys.Env } {
     let apps: Vec<AppEntry> = []
     let home = home_dir()

@@ -180,7 +180,7 @@ fn is_own(s: State, path: str) -> bool { s.own_dir.len() > 0u64 && path.starts_w
 fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys.Env, std.sys.Random } {
     match move act {
         // Views are opened, and questions asked, by `update` itself.
-        .None | .Go(_) | .Ask(_) | .Answer(_) => {}
+        .None | .Go(_) | .Look { .. } | .Ask(_) | .Answer(_) => {}
         .Fill(t) => fill_and_use(mut s, mut sh, t),
         .SaveSnippet { name, text } => save_snippet(mut s, name, text),
         .SaveLink { name, link } => save_link(mut s, name, link),

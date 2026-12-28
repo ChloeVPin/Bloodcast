@@ -62,6 +62,7 @@ priv fn action_tag(a: Action) -> str {
         .StartTimer(_) => "start-timer"
         .StopTimer(_) => "stop-timer"
         .ChooseMenu(_) => "choose-menu"
+        .Look { .. } => "look"
     }
 }
 
@@ -596,8 +597,8 @@ test "a link with a place for text is found by name and alias, asks for the text
 test "what Bloodcast copies is among the copies, but no password and nothing while they are off" {
     let s = fixture()
     let before = s.clipboard.len()
-    remember_copy(mut s, "310.6855961 mi")
-    assert s.clipboard.len() == before + 1u64 && s.clipboard[0].text == "310.6855961 mi" && s.clipboard[0].from == "Bloodcast"
+    remember_copy(mut s, "310.686 mi")
+    assert s.clipboard.len() == before + 1u64 && s.clipboard[0].text == "310.686 mi" && s.clipboard[0].from == "Bloodcast"
     s.chance.secret = "hunter2"
     remember_copy(mut s, "hunter2")
     s.paused = true
@@ -611,7 +612,7 @@ test "what Bloodcast copies is among the copies, but no password and nothing whi
     let last = s.clipboard[before].text.clone()
     update(mut s, .SetMode(.Clipboard))
     remember_copy(mut s, last)
-    assert s.clipboard[0].text == "310.6855961 mi"
+    assert s.clipboard[0].text == "310.686 mi"
     update(mut s, .SetMode(.All))
     remember_copy(mut s, last)
     assert s.clipboard[0].text == last && s.clipboard.len() == before + 1u64
@@ -641,9 +642,9 @@ test "a conversion is one row with its answer" {
     let s = fixture()
     update(mut s, .SetQuery("500 km to mi"))
     assert s.results[0u64].kind is .Calculator && item_height(s, 0u64) == ANSWER_H
-    assert s.results[0u64].title == "310.6855961 mi" && s.results[0u64].section == "Answer"
+    assert s.results[0u64].title == "310.686 mi" && s.results[0u64].section == "Answer"
     update(mut s, .ActivateSelected)
-    assert action_text(s.action) == "310.6855961 mi"
+    assert action_text(s.action) == "310.686 mi"
 }
 
 test "settings panes open by identifier" {

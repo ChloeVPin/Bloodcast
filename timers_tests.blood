@@ -41,6 +41,19 @@ test "other searches ask for no timer" {
     }
 }
 
+priv fn rows_for(q: str) -> str {
+    let s = State { apps: [AppEntry { name: "24 Hour Wallpaper", path: "/w" }], now: 1798468920 }
+    s.query = q.clone()
+    rebuild(mut s)
+    std.text.join([r.title.clone() for r in s.results if !(r.kind is .Fallback)], "|")
+}
+
+test "a length alone offers a timer, below everything that is found" {
+    assert rows_for("10 min") == "Start 10 Minute Timer" && rows_for("1h") == "Start 1 Hour Timer" && rows_for("90 min") == "1 hour 30 minutes|Start 1 Hour 30 Minute Timer"
+    assert rows_for("12 hour") == "Start 12 Hour Timer" && rows_for("24 hour") == "24 Hour Wallpaper|1 day"
+    for q in ["10", "30 sec", "90s", "1:30", "2 days", "min", "an hour", "10 min walk"] { assert !rows_for(q).contains("Timer") }
+}
+
 test "a timer never starts with a length that was not meant" {
     // Not typed to the end, misspelled, or a time of the day.
     for q in ["timer 90 sceonds", "timer 1:", "timer 5 min 90", "alarm 7", "alarm 7:30", "set an alarm for 7:30", "reminder 5", "countdown to christmas", "timer 5 min before 6", "timer until 17:00", "timer at 17:00", "timer till 6", "timer 5:00 pm", "timer 7 pm", "timer 5 to 6", "timer 10 20", "timer 25 pomodoro"
