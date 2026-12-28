@@ -9,6 +9,7 @@
 | Cmd+Return | The next most useful thing: show an app in Finder, copy without pasting |
 | Cmd+1 to Cmd+9 | Run that result |
 | Page Up, Page Down | A page up or down. Cmd+Up and Cmd+Down go to the first and the last result |
+| Up, right after opening | What you searched for before, and again for the one before that. It is never written to disk |
 | Cmd+K | What else you can do with the item. Type to pick a line of the menu |
 | Cmd+F | Add to or remove from favorites, or pin a copy |
 | Cmd+Option+Up, Down | Move a favorite or a pinned copy up or down among the others. On Linux, Ctrl+Shift+Up and Down |
