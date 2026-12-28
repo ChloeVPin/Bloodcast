@@ -305,6 +305,13 @@ void bloodcast_opening_leaves(void) {
         of->stage = nil;
         of->haze = nil;
         of->layer = nil;
+        // AppKit may keep this block, and with it `of`, for as long as it likes.
+        opening_free(of->o);
+        of->o = NULL;
+        for (int i = 0; i < AHEAD; i++) of->liquid[i] = nil;
+        of->words = nil;
+        of->how = nil;
+        of->queue = nil;
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), ^{ malloc_zone_pressure_relief(NULL, 0); });
     }];
 }
