@@ -29,8 +29,11 @@ def build(parent, name, revision):
     run("git", "archive", "-o", archive, revision)
     run("tar", "-xf", archive, cwd=tree)
     run(sys.executable, "-B", HERE / "workload.py", cwd=tree)
-    run("scripts/make-app.sh", cwd=tree, env={**os.environ, "BLOODCAST_SIGN_ID": "-"})
-    return tree / "dist/Bloodcast.app/Contents/MacOS/bloodcast"
+    # As scripts/make-app.sh does, but without the Intel half, which takes the longest and is not measured.
+    env = {**os.environ, "MACOSX_DEPLOYMENT_TARGET": "15.0"}
+    run("blood", "pkg", "fetch", cwd=tree)
+    run("blood", "build", "--release", "--opt", "s", cwd=tree, env=env)
+    return tree / "bloodcast"
 
 
 def measure(binary, home):
@@ -50,7 +53,11 @@ def benchmark(args, parent):
         name: run("git", "rev-parse", "--verify", "--end-of-options", ref + "^{commit}")
         for name, ref in [("base", args.base), ("candidate", args.candidate)]
     }
-    binaries = {name: build(parent, name, rev) for name, rev in commits.items()}
+    binaries = {}
+    for name, rev in commits.items():
+        # The same commit on both sides is the same build.
+        same = commits["base"] == rev and binaries.get("base")
+        binaries[name] = same or build(parent, name, rev)
     samples = {name: [] for name in commits}
     order = []
     for i in range(args.rounds + 1):
