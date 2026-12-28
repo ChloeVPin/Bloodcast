@@ -28,7 +28,10 @@
 | `files.blood` | Reading and writing the user's own folder without ever losing a file |
 | `prefs.blood` | `settings.txt` and hotkey parsing |
 | `search.blood` | Fuzzy matching |
-| `calc.blood`, `units.blood` | Arithmetic; percentages and units |
+| `units.blood` | Units, and which part of the calculator answers a query |
+| `calc.blood`, `tips.blood`, `bases.blood` | Arithmetic; percentages, tips and bills; hex, binary and the like |
+| `dates.blood`, `zones.blood`, `zone_rules.blood` | Days and times; time zones; their rules, which `scripts/make-zones.py` writes |
+| `words.blood` | Reading a question word by word, for these |
 | `native.blood`, `native/mac/bloodcast_mac.m` | Glass, menus, right clicks, opening, running commands, pasting, clipboard marks, login item, screen lock, the request to GitHub |
 | `native/mac/files_mac.m` | Spotlight, the text in screenshots, copied images, thumbnails, Quick Look |
 | `native/mac/settings_mac.m` | The settings window, in AppKit |
@@ -57,6 +60,8 @@ Raise `version` in `package.blood`, add that version to `CHANGELOG.md`, and star
 `.github/workflows/release.yml` on `main`. It tests, builds and runs the app, records which commit the zip
 came from, and drafts a release. Nothing is public until you publish the draft. The
 [Homebrew tap](https://github.com/ChloeVPin/homebrew-tap) follows within about an hour.
+
+Now and then, run `scripts/make-zones.py` on a system with current time zone data: countries change their rules.
 
 Actions are pinned to commits, and Blood to a checksum in `scripts/get-blood.sh`.
 

@@ -561,6 +561,20 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
         }
         73 => {
             expect(mut c, "and is used after the last answer", c.dropped == 4u64)
+            update(mut s, .SetMode(.All))
+            update(mut s, .SetQuery(""))
+            post_text(p.sh, "3 weeks after march 3 2027")
+        }
+        74 => {
+            expect(mut c, "a question about a date is answered", s.results.len() > 0u64 && s.results[0].kind is .Calculator && s.results[0].title == "Wednesday, March 24, 2027" && s.results[0].note.len() > 0u64)
+            save_palette(mut c, s, p, "33-date")
+            update(mut s, .SetQuery("$$86.40 for 4 people with 20% tip"))
+            s.dirty = true
+        }
+        75 => {
+            expect(mut c, "and a bill is split", s.results.len() > 0u64 && s.results[0].title == "$$25.92 each" && s.results[0].note == "Total $$103.68 · Tip $$17.28")
+            save_palette(mut c, s, p, "34-bill")
+            update(mut s, .SetQuery(""))
             let sh = Shell { name: "Free disk space", command: "echo 'Size   Used   Avail'; echo '460G   212G   231G'; echo oops >&2; exit 3", users: true, printed: .Shown }
             // The one thing that runs here, because nothing else shows that what it prints arrives.
             let run = Native.run(1u64, 2u64, sh.command)
@@ -568,7 +582,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             show_printed(mut s, sh, run)
             s.dirty = true
         }
-        74 => {
+        76 => {
             expect(mut c, "what a command prints is shown, and that it failed", s.showing.over && s.showing.code == 3u64 && s.results.len() == 3u64 && s.results[1].title == "460G   212G   231G" && s.status_bad)
             save_palette(mut c, s, p, "32-printed")
             let mine = words_of("")
