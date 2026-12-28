@@ -388,6 +388,7 @@ static int32_t file_with(uint32_t u, uint32_t face) {
 typedef struct {
     uint64_t hash, used;
     uint32_t face, px_4, len, count;
+    Runs     runs;
     float    width;
     uint8_t *bytes; // the text, after the glyphs
     Shaped  *glyphs;
@@ -442,7 +443,31 @@ static uint32_t shape_part(const Part *p, const uint8_t *s, uint32_t len, uint32
     return n;
 }
 
+static bool begins_rtl(const uint8_t *s, uint32_t len) {
+    for (uint32_t i = 0; i < len;) {
+        uint32_t u = next_letter(s, len, &i);
+        if (is_rtl(u)) return true;
+        if (is_strong(u)) return false;
+    }
+    return false;
+}
+
+bool bloodcast_text_turns(const uint8_t *s, uint32_t len, Runs *runs) {
+    for (uint32_t i = 0; i < len;) {
+        // Hebrew is the first of those scripts, and most texts have nothing from there on.
+        if (s[i] < 0xD6) { i++; continue; }
+        if (!is_rtl(next_letter(s, len, &i))) continue;
+        *runs = begins_rtl(s, len) ? RUNS_LEFT : RUNS_RIGHT;
+        return true;
+    }
+    return false;
+}
+
 const Shaped *bloodcast_text_shape(uint32_t face, uint32_t size_16, float scale, const uint8_t *s, uint32_t len, uint32_t *count, float *width) {
+    return bloodcast_text_shape_piece(face, size_16, scale, s, len, RUNS_AS_IT_BEGINS, count, width);
+}
+
+const Shaped *bloodcast_text_shape_piece(uint32_t face, uint32_t size_16, float scale, const uint8_t *s, uint32_t len, Runs runs, uint32_t *count, float *width) {
     *count = 0;
     *width = 0.0f;
     if (!s || len == 0 || len > 1u << 24) return NULL;
@@ -450,13 +475,13 @@ const Shaped *bloodcast_text_shape(uint32_t face, uint32_t size_16, float scale,
     if (own < 0) return NULL;
     uint32_t px_4 = g_fonts[own].px_4;
     Line *line = NULL;
-    uint64_t hash = 0xcbf29ce484222325u ^ ((uint64_t)face << 32 | px_4);
+    uint64_t hash = 0xcbf29ce484222325u ^ ((uint64_t)runs << 48 | (uint64_t)face << 32 | px_4);
     if (len <= KEPT_BYTES) {
         for (uint32_t i = 0; i < len; i++) hash = (hash ^ s[i]) * 0x100000001b3u;
         Line *set = &g_lines[(hash >> 7) % (KEPT / 4) * 4];
         for (int i = 0; i < 4; i++) {
             Line *l = &set[i];
-            if (l->used && l->hash == hash && l->face == face && l->px_4 == px_4 && l->len == len && memcmp(l->bytes, s, len) == 0) {
+            if (l->used && l->hash == hash && l->runs == runs && l->face == face && l->px_4 == px_4 && l->len == len && memcmp(l->bytes, s, len) == 0) {
                 l->used = ++g_clock;
                 // The fonts it was shaped with stay as well.
                 for (uint32_t k = 0; k < l->count; k++) g_fonts[l->glyphs[k].font].used = g_clock;
@@ -471,13 +496,7 @@ const Shaped *bloodcast_text_shape(uint32_t face, uint32_t size_16, float scale,
     enum { PARTS = 64 };
     Part parts[PARTS];
     uint32_t n = 0;
-    bool line_rtl = false, seen = false;
-    for (uint32_t i = 0; i < len && !seen;) {
-        uint32_t u = next_letter(s, len, &i);
-        seen = line_rtl = is_rtl(u);
-        if (is_strong(u)) seen = true;
-    }
-    bool rtl = line_rtl;
+    bool line_rtl = runs == RUNS_LEFT || (runs == RUNS_AS_IT_BEGINS && begins_rtl(s, len)), rtl = line_rtl;
     for (uint32_t i = 0; i < len;) {
         uint32_t at = i, u = next_letter(s, len, &i);
         int32_t font = own;
@@ -515,7 +534,7 @@ const Shaped *bloodcast_text_shape(uint32_t face, uint32_t size_16, float scale,
             free(line->glyphs);
             memcpy(copy, g_shaped, total * sizeof *copy);
             memcpy(copy + total, s, len);
-            *line = (Line){hash, ++g_clock, face, px_4, len, total, w, (uint8_t *)(copy + total), copy};
+            *line = (Line){hash, ++g_clock, face, px_4, len, total, runs, w, (uint8_t *)(copy + total), copy};
             return copy;
         }
     }

@@ -647,6 +647,7 @@ fn field_control(mut v: ui.View<Msg>, t: Tones, key: str, hint: str, value: str,
         let words = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(clear), pressed_bg: .Some(clear), pad: ui.Insets { right: if crossed { CROSS_W + 5.0 } else { 0.0 } }, color: .Some(if value.len() == 0u64 { t.ink_soft } else { t.ink }), caret_ink: .Some(t.lit), font })
         v.stack("words", ui.Box { w: .Fill, h: .Fixed { pt: 18.0 } }) { mut v =>
             v.field("field", hint, value, ui.FieldSpec { w: .Fill, h: .Fill, font: .Some(font), style: words }, |move text| send(move text))
+            place_letters(mut v, value, font)
             keys(mut v)
             if !crossed { return }
             // The cross is a part of the field, so that it is no stop for Tab: Esc does the same.

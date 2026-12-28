@@ -559,24 +559,32 @@ int64_t bloodcast_clipboard_stamp(void) {
     return secret ? -changes : changes;
 }
 
+// The clipboard's text, to be freed. NULL when there is none or it is longer than `most`.
+static uint8_t *text_there(size_t most, size_t *len) {
+    char **all = NULL;
+    size_t n = ours ? 0 : kinds(&all);
+    uint8_t *text = NULL;
+    *len = 0;
+    for (int i = 0; i < TEXTS && !text; i++) if (ours ? i == 0 : any_of(all, n, text_kinds[i])) text = read_kind(text_kinds[i], most, len, NULL);
+    free_kinds(all, n);
+    // Some count the zero at the end.
+    while (text && *len && !text[*len - 1]) --*len;
+    return text;
+}
+
 // Copies the clipboard's text, for a `stamp` just returned by `bloodcast_clipboard_stamp`. Returns its byte count, 0
 // when there is none or it does not fit, or -1 when the clipboard changed while being read.
 int64_t bloodcast_clipboard_text(int64_t stamp, uint8_t *out, size_t cap) {
     if (!open_any()) return 0;
-    char **all = NULL;
-    size_t n = ours ? 0 : kinds(&all), len = 0;
-    uint8_t *text = NULL;
-    for (int i = 0; i < TEXTS && !text; i++) if (ours ? i == 0 : any_of(all, n, text_kinds[i])) text = read_kind(text_kinds[i], cap, &len, NULL);
-    free_kinds(all, n);
+    size_t len;
+    uint8_t *text = text_there(cap, &len);
     if (bloodcast_clipboard_stamp() != stamp) {
         free(text);
         return -1;
     }
-    // Some count the zero at the end.
-    while (len && !text[len - 1]) len--;
     if (text) memcpy(out, text, len);
     free(text);
-    return (int64_t)len;
+    return text ? (int64_t)len : 0;
 }
 
 // Copies the text that is selected, which programs on Linux offer by itself, without a copy. Returns its byte count, 0
@@ -736,10 +744,19 @@ void bloodcast_mark_secret(void) {
     own();
 }
 
+// Asked without room for how long the text is, and then for the text, which is the same one also when it changed in between.
 uint64_t HOST(clipboard_read)(uint64_t window, uint8_t *out, uint64_t cap) {
     (void)window;
-    int64_t n = bloodcast_clipboard_text(bloodcast_clipboard_stamp(), out, cap);
-    return n > 0 ? (uint64_t)n : 0;
+    static uint8_t *text;
+    static size_t len;
+    if (!cap || !text) {
+        free(text);
+        text = open_any() ? text_there(1 << 24, &len) : NULL;
+    }
+    uint64_t n = text ? len : 0;
+    if (cap && n) memcpy(out, text, n < cap ? n : cap);
+    if (cap || !n) free(text), text = NULL;
+    return n;
 }
 
 // --- From one Bloodcast to the next

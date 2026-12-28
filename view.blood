@@ -349,6 +349,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     let linux = s.os is .Linux
     let scrim = if s.native_glass || linux { clear } else { ui.Color.srgb(14u8, 11u8, 11u8, scrim_alpha(s)) }
     let root_st = v.style(ui.Style { bg: .Some(scrim) })
+    let field_font = ui.Font.sized(20.0, ui.FACE_REGULAR)
     let field_st = v.style(ui.Style {
         bg: .Some(clear)
         hover_bg: .Some(clear)
@@ -356,9 +357,9 @@ fn draw(s: State, mut v: ui.View<Msg>) {
         pad: ui.Insets.zero()
         color: .Some(if s.query.len() == 0u64 && !s.composing { ink_hint } else { ink })
         caret_ink: .Some(ui.Color.from_rgb(INK_CARET, 1.0))
-        font: ui.Font.sized(20.0, ui.FACE_REGULAR)
+        font: field_font
     })
-    let field_spec = ui.FieldSpec { w: .Fill, h: .Fixed { pt: 26.0 }, font: .Some(ui.Font.sized(20.0, ui.FACE_REGULAR)), style: field_st }
+    let field_spec = ui.FieldSpec { w: .Fill, h: .Fixed { pt: 26.0 }, font: .Some(field_font), style: field_st }
     let quiet_font = ui.Font.sized(12.0, ui.FACE_REGULAR)
     let word_font = ui.Font.sized(12.0, ui.FACE_MEDIUM)
     let quiet_st = v.style(ui.Style { font: quiet_font, color: .Some(ink_quiet) })
@@ -467,6 +468,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                         if is_inside(s) { v.button_box("press", "Back", .Fill, .Fill, press_st, .Back) }
                     }
                     v.field("search", field_hint(s), s.query, field_spec, |move t| .SetQuery(move t))
+                    place_letters(mut v, s.query, field_font)
                     v.on_key(ui.KeyIn.Down, ui.Mods {}, .Move(1))
                     v.on_key(ui.KeyIn.Up, ui.Mods {}, .Move(-1))
                     v.on_key(ui.KeyIn.Enter, ui.Mods {}, .ActivateSelected)
@@ -697,7 +699,11 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                             v.col_ix(item.source, ui.Box { w: .Fill, h: .Fill, style: sheet_st }) { mut v =>
                                 let clip = item.kind is .Clipboard
                                 let picture = clip && s.clipboard[item.source].image.id != 0u64
-                                if item.kind is .File || picture {
+                                if item.kind is .File && s.look.words.len() > 0u64 && s.art.lacks(look_art(s, item)) {
+                                    v.scroll("start", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets.xy(18.0, 14.0) }) { mut v =>
+                                        v.text_box("words", head_of(s.look.words, PREVIEW_CHARS), .Fill, .Hug, words_style(mut v, s.look.words, 11.0, ink_title))
+                                    }
+                                } else if item.kind is .File || picture {
                                     v.col("look", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, pad: ui.Insets { left: 18.0, right: 18.0, top: 14.0, bottom: 14.0 } }) { mut v =>
                                         // The file's icon stands in for a picture that is being made, or that there is none of.
                                         let drawn = s.art.find(look_art(s, item))

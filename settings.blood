@@ -628,7 +628,7 @@ pub fn kind_name(item: ResultItem) -> str {
         .File => item.note.clone()
         .Window | .Bookmark | .Process => item.note.clone()
         .Timer => "Timer"
-        .Calculator | .Clipboard | .Fallback | .Printed | .Emoji | .MenuItem => ""
+        .Calculator | .Currency | .Clipboard | .Fallback | .Printed | .Emoji | .MenuItem => ""
         .Command => match item.action {
             .Go(_) => "View"
             .Ask(a) => if a.what.then is .Open { "Link" } else { "Command" }
