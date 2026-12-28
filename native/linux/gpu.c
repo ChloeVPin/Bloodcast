@@ -519,8 +519,8 @@ static const Program *use_glass(BloodcastGpu *g, Pass pass, GlassKind kind, bool
     const Program *p = use(g->s, pass, g->on.w_pt, g->on.h_pt, g->on.scale);
     if (!p) return NULL;
     Optics o = bloodcast_optics(kind, g->look.light, g->look.more_contrast);
-    p_glUniform4fv(p->optics, 4, (const GLfloat *)&o);
-    p_glUniform4f(p->cast, o.cast_blur, o.cast_dy, o.cast, o.line);
+    p_glUniform4fv(p->optics, sizeof o / 16, (const GLfloat *)&o);
+    p_glUniform4f(p->cast, o.cast_blur, 0.0f, 0.0f, 0.0f);
     p_glUniform1f(p->panel, panel ? 1.0f : 0.0f);
     return p;
 }
@@ -531,9 +531,7 @@ static const Program *use_glass(BloodcastGpu *g, Pass pass, GlassKind kind, bool
 static void draw_glass(BloodcastGpu *g, const QuadInst *q, size_t at, uint32_t count, GlassKind kind) {
     float scale = g->on.scale;
     Optics o = bloodcast_optics(kind, g->look.light, g->look.more_contrast);
-    if (o.cast > 0.0f) {
-        if (use_glass(g, P_GLASS_SHADOW, kind, false)) draw(g->s, P_QUAD, at, count);
-    }
+    if ((o.cast > 0.0f || o.side > 0.0f) && use_glass(g, P_GLASS_SHADOW, kind, false)) draw(g->s, P_QUAD, at, count);
     if (g->look.level == BLOODCAST_GLASS_PLAIN) {
         if (use_glass(g, P_GLASS_PLAIN, kind, false)) draw(g->s, P_QUAD, at, count);
         return;
@@ -543,10 +541,10 @@ static void draw_glass(BloodcastGpu *g, const QuadInst *q, size_t at, uint32_t c
     for (uint32_t i = 0; i < count; i++) boxes[i] = grown(quad_box(&q[i], scale), 2.0f);
     float reach = 0.0f;
     int level = 0;
-    if (o.blur > 0.0f) {
-        reach = 4.0f * o.blur * scale + 24.0f;
+    if (o.soft > 0.0f) {
+        reach = 4.0f * o.soft * scale + 24.0f;
         for (uint32_t i = 0; i < count; i++) copy(&g->scene, &g->grab, grown(boxes[i], reach));
-        level = soften(g->s, &g->soft, g->grab.tex, g->grab.w, g->grab.h, boxes, (int)count, o.blur * scale, &reach);
+        level = soften(g->s, &g->soft, g->grab.tex, g->grab.w, g->grab.h, boxes, (int)count, o.soft * scale, &reach);
     } else for (uint32_t i = 0; i < count; i++) copy(&g->scene, &g->grab, grown(boxes[i], 40.0f * scale));
     const Program *p = use_glass(g, P_GLASS, kind, false);
     draw_into(&g->scene);
@@ -608,7 +606,7 @@ static void draw_under(BloodcastGpu *g) {
     QuadInst q = {.rect = {0.0f, 0.0f, g->on.w_pt, g->on.h_pt}, .kind = QUAD_GLASS, .flags = FLAG_SQUIRCLE};
     float r = fmaxf(l->panel_radius, 0.0f);
     q.radii = (H4){(_Float16)r, (_Float16)r, (_Float16)r, (_Float16)r};
-    q.border = (H4){1.0f, GLASS_PANEL, 0.0f, 1.0f};
+    q.border = (H4){1.0f, GLASS_REGULAR, 0.0f, 1.0f};
     for (int i = 0; i < 3; i++) q.fill[i] = (_Float16)(linear((uint8_t)lroundf(fminf(fmaxf(l->scrim[i], 0.0f), 1.0f) * 255.0f)) * a);
     q.fill.w = (_Float16)a;
     p_glBufferData(GL_ARRAY_BUFFER, sizeof q, &q, GL_STREAM_DRAW);
@@ -616,13 +614,13 @@ static void draw_under(BloodcastGpu *g) {
     Softened soft = {0};
     int level = 0;
     if (b && g->desktop) {
-        Optics o = bloodcast_optics(GLASS_PANEL, l->light, l->more_contrast);
+        Optics o = bloodcast_optics(GLASS_REGULAR, l->light, l->more_contrast);
         Box all = {b->x, b->y, b->x + g->on.w_pt * b->scale, b->y + g->on.h_pt * b->scale};
         float reach;
-        level = soften(g->s, &soft, g->desktop, g->desktop_w, g->desktop_h, &all, 1, o.blur * b->scale, &reach);
+        level = soften(g->s, &soft, g->desktop, g->desktop_w, g->desktop_h, &all, 1, o.soft * b->scale, &reach);
     }
     p_glDisable(GL_BLEND);
-    const Program *p = use_glass(g, level ? P_GLASS : P_GLASS_PLAIN, GLASS_PANEL, true);
+    const Program *p = use_glass(g, level ? P_GLASS : P_GLASS_PLAIN, GLASS_REGULAR, true);
     draw_into(&g->under);
     if (p) {
         if (level) {
@@ -723,9 +721,8 @@ static void draw_window(BloodcastGpu *g, GLuint fbo, bool flip) {
     bind(0, g->scene.tex);
     const BehindPicture *b = g->desktop && !g->on.alpha ? bloodcast_behind_picture(g->behind) : NULL;
     if (b) bind(4, g->desktop);
-    Optics o = bloodcast_optics(GLASS_PANEL, g->look.light, g->look.more_contrast);
     p_glUniform4f(p->part, (float)g->scene.w, (float)g->scene.h, (float)m, g->look.panel_radius);
-    p_glUniform4f(p->shade, o.cast_blur, o.cast_dy, o.cast, o.line);
+    p_glUniform4f(p->shade, 30.0f, g->look.light ? 0.30f : 0.46f, g->look.light ? 0.14f : 0.45f, 0.0f);
     p_glUniform4f(p->at, b ? b->x : 0.0f, b ? b->y : 0.0f, b ? b->scale / g->on.scale : 0.0f, flip ? 1.0f : 0.0f);
     fill(p, (Box){0.0f, 0.0f, (float)w, (float)h});
 }

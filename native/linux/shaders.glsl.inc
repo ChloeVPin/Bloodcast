@@ -133,7 +133,7 @@ out vec2 v_pt;
 flat out vec4 v_rect, v_clip, v_clip_radii, v_radii, v_border, v_fill, v_ink, v_shadow;
 flat out uvec2 v_kind;
 #ifdef GLASS_SHADOW
-uniform vec4 u_cast; // blur, how far down, strength
+uniform vec4 u_cast; // the blur of the shadow
 #endif
 
 void main() {
@@ -142,7 +142,7 @@ void main() {
     if (a_kind.x == 0u && a_shadow.x > 0.01 && a_shadow.w > 0.001) pad = a_shadow.x * 2.4 + abs(a_shadow.y) + 2.0;
 #endif
 #ifdef GLASS_SHADOW
-    pad = u_cast.x * 2.4 + abs(u_cast.y) + 2.0;
+    pad = u_cast.x * 2.7 + 2.0;
 #endif
     v_pt = a_rect.xy - pad + corner() * (a_rect.zw + 2.0 * pad);
     v_rect = a_rect; v_radii = a_radii; v_border = a_border; v_fill = a_fill; v_ink = a_ink; v_shadow = a_shadow; v_kind = a_kind;
@@ -529,7 +529,7 @@ void main() {
 #if defined(WINDOW) && defined(FRAGMENT)
 uniform sampler2D u_from, u_behind;
 uniform vec4 u_part;  // the frame's size and its margin in pixels, the corners in points
-uniform vec4 u_shade; // the shadow's blur, how far down, strength; the dark line around
+uniform vec4 u_shade; // the shadow's blur and strength, the dark line around
 uniform vec4 u_at;    // where the frame lies in the picture behind it, and pixels of that per pixel; 0 without one
 void main() {
     vec2 px = v_px - u_part.z, box = u_part.xy * 0.5 / PX, p = px / PX - box;
@@ -543,8 +543,8 @@ void main() {
     }
     float shade = 0.0;
     if (cov < 1.0 && u_part.z > 0.0) {
-        shade = soft_box(p - vec2(0.0, u_shade.y), box, max(u_part.w, 0.0), u_shade.x, square) * u_shade.z;
-        shade = max(shade, u_shade.w * clamp(1.5 - d * max(PX, 1.0), 0.0, 1.0));
+        shade = soft_box(p - vec2(0.0, 0.3 * u_shade.x), box, max(u_part.w, 0.0), u_shade.x, square) * u_shade.y;
+        shade = max(shade, u_shade.z * clamp(1.5 - d * max(PX, 1.0), 0.0, 1.0));
         // It is gone before the surface ends.
         vec2 edge = min(v_px, u_view.xy - v_px) / (0.35 * u_part.z);
         shade *= clamp(edge.x, 0.0, 1.0) * clamp(edge.y, 0.0, 1.0);
@@ -557,38 +557,47 @@ void main() {
 
 // --- Glass
 
+#if (defined(GLASS) || defined(GLASS_PLAIN) || defined(GLASS_SHADOW)) && defined(FRAGMENT)
+uniform vec4 u_optics[5]; // `Optics` in glass.h
+#define BLACK     u_optics[0].x
+#define WHITE     u_optics[0].y
+#define CHROMA    u_optics[0].z
+#define FILL      u_optics[0].w
+#define CEILING   u_optics[1].xy
+#define HAZE      u_optics[1].w
+#define BEVEL     u_optics[2].x
+#define BEND      u_optics[2].y
+#define SPILL     u_optics[2].z
+#define LINE      u_optics[2].w
+#define GLOW      u_optics[3].x
+#define SIDE      u_optics[3].y
+#define CAST_BLUR u_optics[3].z
+#define CAST      u_optics[3].w
+#define FACE      u_optics[4]
+
+// The way out to the nearest edge. It turns at once along the diagonals, but nothing bends or shines that deep.
+vec2 outward(vec2 p, vec2 box, float r) {
+    vec2 q = abs(p) - (box - r), n = q.x > 0.0 && q.y > 0.0 ? normalize(q) : q.x > q.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+    return vec2(p.x < 0.0 ? -n.x : n.x, p.y < 0.0 ? -n.y : n.y);
+}
+#endif
+
 #if defined(GLASS_SHADOW) && defined(FRAGMENT)
-uniform vec4 u_cast;
-// Only around it, as what lies under it would show through.
+// Only around the glass, as what lies under it would show through.
 void main() {
     vec2 box = v_rect.zw * 0.5, p = v_pt - (v_rect.xy + box);
-    float r = corner_radius(p, v_radii), d = rounded(p, box, r, (v_kind.y & 1u) != 0u);
+    float r = min(corner_radius(p, v_radii), min(box.x, box.y)), d = rounded(p, box, r, (v_kind.y & 1u) != 0u);
     float cov = clamp(0.5 - d / (2.0 * SOFT), 0.0, 1.0);
-    float shade = soft_box(p - vec2(0.0, u_cast.y), box, r, u_cast.x, false) * u_cast.z;
-    // The sides of the edge get no light, and a dark line instead.
-    vec2 q = abs(p) - (box - r), n = normalize(max(q, vec2(0.0)) + 1e-4);
-    float line = clamp(1.5 - abs(d - 0.5) * max(PX, 1.0) * 2.0, 0.0, 1.0);
-    shade = max(shade, u_cast.w * n.x * n.x * line);
-    o_color = vec4(0.0, 0.0, 0.0, max(shade + noise(), 0.0) * (1.0 - cov) * v_border.w * clip_coverage(v_clip, v_clip_radii, v_pt));
+    float shade = soft_box(p - vec2(0.0, 0.25 * CAST_BLUR), box, r, CAST_BLUR, false) * CAST;
+    // An edge that faces sideways gets no light, but a dark line around it.
+    float side = pow(abs(outward(p, box, r).x), 5.0), line = clamp(0.5 - (abs(d - 0.5) - 0.5) / (2.0 * SOFT), 0.0, 1.0);
+    shade = max(shade, SIDE * side * line);
+    o_color = vec4(0.0, 0.0, 0.0, max(shade + noise(), 0.0) * (1.0 - cov) * clamp(v_border.w, 0.0, 1.0) * clip_coverage(v_clip, v_clip_radii, v_pt));
 }
 #endif
 
 #if (defined(GLASS) || defined(GLASS_PLAIN)) && defined(FRAGMENT)
-uniform vec4 u_optics[4];
 uniform float u_panel; // 1 for the window itself: its corners are cut at the very end
-#define BLUR       u_optics[0].x
-#define BEVEL      u_optics[0].y
-#define BEND       u_optics[0].z
-#define SATURATION u_optics[0].w
-#define GAIN       u_optics[1].x
-#define LIFT       u_optics[1].y
-#define FLAT       u_optics[1].z
-#define RIM        u_optics[1].w
-#define FACE       u_optics[2]
-#define RIM_ALONG  u_optics[3].x
-#define RIM_SIDE   u_optics[3].y
-#define GLOW       u_optics[3].z
-#define GLOW_DEPTH u_optics[3].w
 
 #ifdef GLASS
 uniform sampler2D u_sharp, u_soft;
@@ -603,55 +612,56 @@ vec4 smoothly(sampler2D from, vec2 at) {
     return (texture(from, lo) * a.x + texture(from, vec2(hi.x, lo.y)) * b.x) * a.y + (texture(from, vec2(lo.x, hi.y)) * a.x + texture(from, hi) * b.x) * b.y;
 }
 
-vec4 behind(vec2 pt) {
-    vec2 px = clamp(u_at.xy + pt * u_at.zw, vec2(0.5), u_part.xy - 0.5);
-    return u_part.z > 0.0 ? smoothly(u_soft, px * u_part.z) : texture(u_sharp, px / u_part.xy);
-}
+vec2 pixel(vec2 pt) { return clamp(u_at.xy + pt * u_at.zw, vec2(0.5), u_part.xy - 0.5); }
+vec3 as_seen(vec4 c) { return encode(c.rgb / max(c.a, 1e-4)); }
+const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 #endif
 
 void main() {
     vec2 box = v_rect.zw * 0.5, p = v_pt - (v_rect.xy + box);
-    float r = min(corner_radius(p, v_radii), min(box.x, box.y)), least = min(box.x, box.y);
-    float d = rounded(p, box, r, (v_kind.y & 1u) != 0u);
+    float least = min(box.x, box.y), r = min(corner_radius(p, v_radii), least), d = rounded(p, box, r, (v_kind.y & 1u) != 0u);
     float cov = (u_panel > 0.0 ? 1.0 : clamp(0.5 - d / (2.0 * SOFT), 0.0, 1.0) * clip_coverage(v_clip, v_clip_radii, v_pt)) * clamp(v_border.w, 0.0, 1.0);
     if (cov <= 0.0005) discard;
-    vec2 q = abs(p) - (box - r);
-    // The way out to the nearest edge. Along the diagonal of a sharp corner it turns at once, but there is no light there.
-    vec2 n = (q.x > 0.0 && q.y > 0.0 ? normalize(q) : q.x > q.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0)) * vec2(p.x < 0.0 ? -1.0 : 1.0, p.y < 0.0 ? -1.0 : 1.0);
-    float deep = max(-d, 0.0);
-    vec3 seen;
-    float solid = 1.0;
+    vec2 n = outward(p, box, r);
+    float deep = max(-d, 0.0), high = 2.0 * least, bevel = min(BEVEL * high, 20.0);
+    vec3 c = FACE.rgb;
+    float solid = FACE.a;
 #ifdef GLASS
-    // The edge is a quarter of a dome: at the very rim it shows what lies half the height further in.
-    float bevel = min(BEVEL * 2.0 * least, 20.0), t = clamp(1.0 - deep / max(bevel, 1e-3), 0.0, 1.0);
-    float bend = min(BEND * 2.0 * least, 60.0) * (1.0 - sqrt(max(1.0 - t * t, 0.0)));
-    vec4 under = behind(v_pt - n * bend);
-    seen = encode(under.rgb / max(under.a, 1e-4));
-    float luma = dot(seen, vec3(0.2126, 0.7152, 0.0722));
-    seen = clamp(luma * GAIN + LIFT + (seen - luma) * SATURATION, 0.0, 1.0);
-    solid = under.a;
-#else
-    seen = FACE.rgb;
-#ifdef GLASS_PLAIN
-    solid = FACE.a;
+    if (SPILL >= 0.0) {
+        // The edge is a dome a quarter of the height wide: at the very rim it shows what lies half the height further in.
+        float t = clamp(1.0 - deep / max(bevel, 1e-3), 0.0, 1.0);
+        vec2 from = v_pt - n * min(BEND * high, 60.0) * (1.0 - sqrt(max(1.0 - t * t, 0.0)));
+        vec4 under = texture(u_sharp, pixel(from) / u_part.xy);
+        c = as_seen(under);
+        solid = under.a;
+        if (u_part.z > 0.0) {
+            // Half of it stays sharp on small glass. Words behind are held down to their surroundings either way.
+            vec3 soft = as_seen(smoothly(u_soft, pixel(from) * u_part.z));
+            c = mix(c, soft, mix(HAZE, 1.0, clamp((high - 64.0) / 96.0, 0.0, 1.0)));
+            if (HAZE < 1.0) c = mix(c, FILL > 0.0 ? max(c, soft) : min(c, soft), 0.9);
+            // The outermost point catches the colours just outside.
+            if (SPILL > 0.0 && deep < 1.0 && u_panel == 0.0) c = mix(c, as_seen(smoothly(u_soft, pixel(v_pt + n * 16.0 * (1.0 - deep)) * u_part.z)), SPILL * (1.0 - deep));
+        }
+        float l = dot(c, LUMA), top = mix(CEILING.x, CEILING.y, clamp((high - 64.0) / 40.0, 0.0, 1.0));
+        float straight = BLACK + (WHITE - BLACK) * l, now = BLACK + (WHITE - BLACK) * l * mix(1.0, top, l);
+        c = clamp((straight + (c - l) * CHROMA) * now / max(straight, 1e-3), 0.0, 1.0);
+        c = mix(c, vec3(1.0), FILL);
+    }
 #endif
-#endif
-    seen = mix(seen, FACE.rgb, FLAT);
-    solid = mix(solid, 1.0, FLAT);
     // The tint, then the light on it.
-    float tint = v_fill.a;
-    seen = mix(seen, encode(v_fill.rgb / max(tint, 1e-4)), tint);
-    solid = mix(solid, 1.0, tint);
-    float along = n.y * n.y, line = clamp(0.5 - (abs(deep - 0.5 * RIM) - 0.5 * RIM) / (2.0 * SOFT), 0.0, 1.0);
-    float light = line * mix(RIM_SIDE, RIM_ALONG, along) + GLOW * along * exp(-deep / GLOW_DEPTH);
-    seen = mix(seen, vec3(1.0), clamp(light * v_border.x + v_shadow.x, 0.0, 1.0));
-    solid = mix(solid, 1.0, clamp(light, 0.0, 1.0));
-    vec4 c = vec4(decode(seen + noise()) * solid, solid);
+    c = mix(c, encode(v_fill.rgb / max(v_fill.a, 1e-4)), v_fill.a);
+    solid = mix(solid, 1.0, v_fill.a);
+    float up = n.y * n.y, line = clamp(0.5 - (abs(deep - 0.5) - 0.5) / (2.0 * SOFT), 0.0, 1.0);
+    float light = LINE * line * (SPILL < 0.0 ? 1.0 : up * up * up * up) + GLOW * up * up * up * exp(-deep / (1.7 + 0.09 * bevel));
+    light = clamp(light * v_border.x + v_shadow.x, -1.0, 1.0);
+    c = mix(c, vec3(step(0.0, light)), abs(light));
+    solid = mix(solid, 1.0, abs(light));
+    vec4 glass = vec4(decode(clamp(c + noise(), 0.0, 1.0)) * solid, solid);
 #ifdef GLASS
-    if (cov < 1.0) c = mix(texture(u_sharp, (u_at.xy + v_pt * u_at.zw) / u_part.xy), c, cov);
-    o_color = c;
+    // Laid over a copy of what is there, and not blended, as what is there may let the desktop through.
+    o_color = cov < 1.0 ? mix(texture(u_sharp, (u_at.xy + v_pt * u_at.zw) / u_part.xy), glass, cov) : glass;
 #else
-    o_color = c * cov;
+    o_color = glass * cov;
 #endif
 }
 #endif

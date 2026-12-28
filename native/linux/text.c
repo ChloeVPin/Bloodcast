@@ -272,8 +272,19 @@ static bool follows(uint32_t u) {
     return u == 0x200D || (u >= 0xFE00 && u <= 0xFE0F) || (u >= 0x1F3FB && u <= 0x1F3FF) || (u >= 0x300 && u <= 0x36F) || u == 0x20E3 || (u >= 0xE0020 && u <= 0xE007F);
 }
 
+// Signs that are pictures without being told so, as Unicode has it (Emoji_Presentation). All of the newest planes count,
+// as hardly any other font has them.
 static bool is_picture(uint32_t u) {
-    return (u >= 0x1F000 && u <= 0x1FAFF) || (u >= 0x2600 && u <= 0x27BF) || u == 0x2B50 || u == 0x2B55;
+    static const uint16_t from_to[][2] = {
+        {0x231A, 0x231B}, {0x23E9, 0x23EC}, {0x23F0, 0x23F0}, {0x23F3, 0x23F3}, {0x25FD, 0x25FE}, {0x2614, 0x2615}, {0x2648, 0x2653},
+        {0x267F, 0x267F}, {0x2693, 0x2693}, {0x26A1, 0x26A1}, {0x26AA, 0x26AB}, {0x26BD, 0x26BE}, {0x26C4, 0x26C5}, {0x26CE, 0x26CE},
+        {0x26D4, 0x26D4}, {0x26EA, 0x26EA}, {0x26F2, 0x26F3}, {0x26F5, 0x26F5}, {0x26FA, 0x26FA}, {0x26FD, 0x26FD}, {0x2705, 0x2705},
+        {0x270A, 0x270B}, {0x2728, 0x2728}, {0x274C, 0x274C}, {0x274E, 0x274E}, {0x2753, 0x2755}, {0x2757, 0x2757}, {0x2795, 0x2797},
+        {0x27B0, 0x27B0}, {0x27BF, 0x27BF}, {0x2B1B, 0x2B1C}, {0x2B50, 0x2B50}, {0x2B55, 0x2B55},
+    };
+    if (u >= 0x1F000 && u <= 0x1FAFF) return true;
+    for (size_t i = 0; u >= 0x231A && i < sizeof from_to / sizeof *from_to; i++) if (u >= from_to[i][0] && u <= from_to[i][1]) return true;
+    return false;
 }
 
 static bool is_rtl(uint32_t u) {
@@ -291,12 +302,32 @@ static bool is_strong(uint32_t u) {
 static struct { uint32_t letter; int32_t file; } g_missing[MISSES];
 static uint32_t g_miss_count;
 
+static bool has_letter(int32_t file, uint32_t u) {
+    int32_t font = file < 0 ? -1 : font_at(file, 64, 16.0f);
+    return font >= 0 && p_FT_Get_Char_Index(g_fonts[font].ft, u);
+}
+
+// The font with colour pictures, or -1.
+static int32_t picture_file(void) {
+    static int32_t file = -2;
+    if (file == -2) {
+        file = find_file(FC_FAMILY, "emoji", FC_WEIGHT_REGULAR, false, 0x1F600);
+        int32_t font = file < 0 ? -1 : font_at(file, 64, 16.0f);
+        if (font < 0 || !FT_HAS_COLOR(g_fonts[font].ft)) file = -1;
+    }
+    return file;
+}
+
 static int32_t file_with(uint32_t u, uint32_t face) {
     for (uint32_t i = 0; i < g_miss_count; i++) if (g_missing[i].letter == u) return g_missing[i].file;
-    // One that was needed already most likely has this letter as well.
-    int32_t file = -1;
-    if (is_picture(u)) file = find_file(FC_FAMILY, "emoji", FC_WEIGHT_REGULAR, false, u);
+    // Asking Fontconfig takes a while, and a font that was needed already often has this letter as well.
+    int32_t file = is_picture(u) && has_letter(picture_file(), u) ? picture_file() : -1;
+    for (uint32_t i = 0; i < g_miss_count && file < 0; i++) {
+        if ((i == 0 || g_missing[i].file != g_missing[i - 1].file) && g_missing[i].file != picture_file() && has_letter(g_missing[i].file, u)) file = g_missing[i].file;
+    }
     if (file < 0) file = find_file(FC_FAMILY, face == FACE_MONO || face == FACE_TABULAR ? "monospace" : "sans-serif", weight_of(face < 4 ? face : 0), false, u);
+    // Unifont has a box with a number in it for every letter there is.
+    if (file >= 0 && strcasestr(g_files[file].path, "unifont")) file = -1;
     uint32_t slot = g_miss_count < MISSES ? g_miss_count++ : u % MISSES;
     g_missing[slot].letter = u;
     g_missing[slot].file = file;
@@ -396,9 +427,14 @@ const Shaped *bloodcast_text_shape(uint32_t face, uint32_t size_16, float scale,
     for (uint32_t i = 0; i < len;) {
         uint32_t at = i, u = next_letter(s, len, &i);
         int32_t font = own;
+        // A sign can be told to be a picture (U+FE0F) or a letter (U+FE0E).
+        uint32_t peek = i, then = i < len ? next_letter(s, len, &peek) : 0;
+        int32_t file = -1;
         if (n && follows(u)) font = parts[n - 1].font;
-        else if (u > 126 && !p_FT_Get_Char_Index(g_fonts[own].ft, u)) {
-            int32_t file = file_with(u, face), other = file < 0 ? -1 : font_at(file, px_4, size_16 / 16.0f);
+        else if (then == 0xFE0F && has_letter(picture_file(), u)) file = picture_file();
+        else if (u > 126 && !p_FT_Get_Char_Index(g_fonts[own].ft, u)) file = file_with(u, face);
+        if (file >= 0) {
+            int32_t other = font_at(file, px_4, size_16 / 16.0f);
             if (other >= 0) font = other;
         }
         if (is_rtl(u)) rtl = true;
@@ -506,12 +542,6 @@ bool bloodcast_text_raster(uint16_t font, uint32_t gid, uint32_t quarter, Raster
 
 // --- Emoji as pictures
 
-// Unifont has a box with a number in it for every letter there is.
-static bool has_letter(int32_t file, uint32_t u) {
-    int32_t font = file < 0 || strcasestr(g_files[file].path, "unifont") ? -1 : font_at(file, 64, 16.0f);
-    return font >= 0 && p_FT_Get_Char_Index(g_fonts[font].ft, u);
-}
-
 bool bloodcast_text_has(const uint8_t *text, uint32_t len) {
     if (!text || !len || !open_libraries()) return false;
     for (uint32_t i = 0; i < len;) {
@@ -522,13 +552,10 @@ bool bloodcast_text_has(const uint8_t *text, uint32_t len) {
 }
 
 bool bloodcast_text_emoji(const uint8_t *text, uint32_t len, uint32_t px, uint8_t *out) {
-    uint32_t count, at = 0;
-    if (!text || !len || (out && (px < 1 || px > 1000)) || !open_libraries()) return false;
-    // Even digits and signs are asked of the emoji font here, as a keycap starts with one.
-    int32_t file = find_file(FC_FAMILY, "emoji", FC_WEIGHT_REGULAR, false, next_letter(text, len, &at));
-    int32_t font = file < 0 ? -1 : font_at(file, 64, 16.0f);
-    if (font < 0 || !FT_HAS_COLOR(g_fonts[font].ft)) return false;
-    count = shape_part(&(Part){0, len, font, false}, text, len, 0);
+    if (!text || !len || (out && (px < 1 || px > 1000)) || !open_libraries() || picture_file() < 0) return false;
+    int32_t font = font_at(picture_file(), 64, 16.0f);
+    if (font < 0) return false;
+    uint32_t count = shape_part(&(Part){0, len, font, false}, text, len, 0);
     const Shaped *g = NULL;
     for (uint32_t i = 0; i < count; i++) {
         if (g_shaped[i].adv <= 0.0f) continue;
@@ -537,6 +564,7 @@ bool bloodcast_text_emoji(const uint8_t *text, uint32_t len, uint32_t px, uint8_
     }
     if (!g) return false;
     Font *f = &g_fonts[font];
+    if (!out && FT_HAS_FIXED_SIZES(f->ft)) return true;
     if (p_FT_Load_Glyph(f->ft, g->gid, FT_LOAD_COLOR) != 0) return false;
     FT_GlyphSlot slot = f->ft->glyph;
     if (slot->format != FT_GLYPH_FORMAT_BITMAP && FT_IS_SCALABLE(f->ft)) {
