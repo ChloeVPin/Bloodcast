@@ -27,9 +27,11 @@ static FILE *open_fact(const char *pid, const char *what) {
 }
 
 // Writes them one per line: its number, its parent's, nanoseconds on a processor, bytes of memory that it does not share,
-// and the file it runs. Bloodcast itself is left out.
+// and the file it runs. Bloodcast itself is left out, with what helps it.
 uint64_t bloodcast_processes(uint8_t *out, size_t cap) {
     Text all = {};
+    char own[4096];
+    if (!file_of(getpid(), own, sizeof own)) own[0] = 0;
     DIR *proc = opendir("/proc");
     if (!proc) return 0;
     uint64_t tick = 1000000000ull / (uint64_t)sysconf(_SC_CLK_TCK), page = (uint64_t)sysconf(_SC_PAGESIZE);
@@ -37,7 +39,7 @@ uint64_t bloodcast_processes(uint8_t *out, size_t cap) {
         long long pid = strtoll(d->d_name, NULL, 10);
         struct stat st;
         char path[4096], line[1024];
-        if (pid <= 1 || pid == getpid() || fstatat(dirfd(proc), d->d_name, &st, 0) || st.st_uid != getuid() || !file_of(pid, path, sizeof path)) continue;
+        if (pid <= 1 || pid == getpid() || fstatat(dirfd(proc), d->d_name, &st, 0) || st.st_uid != getuid() || !file_of(pid, path, sizeof path) || !strcmp(path, own)) continue;
         FILE *stat = open_fact(d->d_name, "stat"), *statm = open_fact(d->d_name, "statm");
         long long parent = 0;
         unsigned long long user = 0, system = 0, there = 0, shared = 0;

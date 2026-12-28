@@ -190,9 +190,10 @@ fn poll_processes(mut s: State, visible: bool) needs { Native, std.sys.Clock } {
     if s.sandbox { if s.processes.looks == 0u64 { take_processes(mut s, MADE_UP_PROCESSES, now) } } else { take_processes(mut s, text_from(MAX_TOLD) { mut out => Native.processes(mut out) }, now) }
 }
 
-pub fn takes(p: Process) -> str {
+/// What `p` takes, and what tells it from another one with its name.
+pub fn takes(s: State, p: Process) -> str {
     let much = "${byte_size(p.bytes)}  ·  ${p.share}% CPU"
-    if p.count > 1u64 { "$much  ·  ${p.count} processes" } else { much }
+    if told_apart(s, p) != p.name { "$much  ·  ID ${p.pid}" } else if p.count > 1u64 { "$much  ·  ${p.count} processes" } else { much }
 }
 
 /// `p` in a question, with its number when another one has the same name.
@@ -218,7 +219,7 @@ pub fn add_processes(mut out: Vec<ResultItem>, s: State, f: Search) {
         // moves by itself.
         let asks = p.app.len() > 0u64 && is_running(s.running, p.app, false)
         add(mut out, ResultItem {
-            kind: .Process, title: p.name.clone(), note: if told_apart(s, p) == p.name { takes(p) } else { "${takes(p)}  ·  ID ${p.pid}" }, payload: if p.app.len() > 0u64 { p.app.clone() } else { "terminal" }
+            kind: .Process, title: p.name.clone(), note: takes(s, p), payload: if p.app.len() > 0u64 { p.app.clone() } else { "terminal" }
             action: if asks { .QuitApp(p.app.clone()) } else { .Stop { pid: p.pid, path: p.path.clone(), force: false } }
             confirm: true, score, source: p.pid.to_u64(), section: if f.q.len() > 0u64 { "Results" } else if by_share { "Busiest first" } else { "Largest first" }
         })

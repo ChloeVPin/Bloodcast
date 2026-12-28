@@ -83,7 +83,7 @@ test "scripts and tools that lie in one app are programs of their own" {
     // Two scripts of one Python, from two shells.
     let python = "/opt/homebrew/Frameworks/Python.framework/Versions/3.13/Resources/Python.app/Contents/MacOS/Python"
     let s = looked(.Mac, "900\t700\t0\t9000000\t$python\n800\t600\t0\t500000000\t$python\n901\t900\t0\t1000000\t$python\n")
-    assert rows(s) == "Python|500.0 MB  ·  0% CPU  ·  ID 800\nPython|10.0 MB  ·  0% CPU  ·  2 processes  ·  ID 900"
+    assert rows(s) == "Python|500.0 MB  ·  0% CPU  ·  ID 800\nPython|10.0 MB  ·  0% CPU  ·  ID 900"
     update(mut s, .ActivateSelected)
     // The one that was on top first.
     assert s.menu.title == "Stop Python, process 800, now?"
