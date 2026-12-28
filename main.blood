@@ -528,6 +528,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
                 }
             }
         }
+        poll_printed(mut state, mut p.sh, p.visible)
         poll_failures(mut state, p.visible)
         poll_menus(mut state)
         poll_news(mut state, wall_seconds())

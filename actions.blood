@@ -162,9 +162,14 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
         .Open(what) => open_thing(mut s, what, false),
         .Edit(path) => open_thing(mut s, path, true),
         .RunShell(cmd) => {
-            let run = Native.run(if cmd.users { 1u64 } else { 0u64 }, cmd.command)
-            if run > 0u64 { started(mut s, run, cmd.name, if cmd.users { .Users } else { .BuiltIn }) }
-            finish(mut s, run > 0u64, "Could not run the command")
+            // Copied is what it says, and not what it complains of.
+            let run = Native.run(if cmd.users { 1u64 } else { 0u64 }, match cmd.printed { .Dropped => 0u64, .Copied => 1u64, .Shown => 2u64 }, cmd.command)
+            if run > 0u64 { started(mut s, run, cmd.name, match cmd.printed { .Shown => Doing.Showing, .Copied => .Copying, .Dropped => if cmd.users { .Users } else { .BuiltIn } }) }
+            if run > 0u64 && cmd.printed is .Shown {
+                show_printed(mut s, cmd, run)
+                s.summon = true
+                s.dirty = true
+            } else { finish(mut s, run > 0u64, "Could not run the command") }
         }
         .Reveal(path) => finish(mut s, Native.reveal(path) == 1u64, gone(path)),
         .QuitApp(path) => finish(mut s, Native.quit_app(path) > 0u64, "${head_of(name_of(s, path), 60u64)} is not running any more"),
@@ -188,6 +193,29 @@ fn poll_menus(mut s: State) needs { Native } {
     if menu_choice_at(row) is .Some(choice) {
         menu_chosen(mut s, choice)
         if choice is .Pause { sync_menus(s) }
+    }
+}
+
+/// Take what commands printed that ended since the last turn.
+fn poll_printed(mut s: State, mut sh: ui.Window, visible: bool) needs { ui.WindowHost, Native } {
+    loop {
+        let over = Native.run_over()
+        if over == 0u64 { break }
+        let bytes = Vec.filled<u8>(MOST_PRINTED, 0u8)
+        let n = Native.run_text(over / 256u64, mut bytes)
+        let copy = take_printed(mut s, over / 256u64, over % 256u64, std.text.from_utf8_lossy(bytes.view_of()[0u64..n]))
+        if copy.len() > 0u64 {
+            if sh.clipboard_write(copy) {
+                s.clip_stamp = Native.clipboard_stamp()
+            } else {
+                s.told = ""
+                complain(mut s, "Could not copy it. Try again")
+            }
+        }
+        if s.told.len() > 0u64 { if visible { say(mut s, s.told.clone()) } else { Native.tell(s.told) } }
+        s.told = ""
+        if visible { s.notice = "" }
+        s.dirty = true
     }
 }
 

@@ -15,7 +15,14 @@ pub struct CommandEntry {
     pub name: str
     pub kind: str
     pub value: str
+    /// The words after the kind: `confirm`, and for a shell line `show` or `copy`.
+    pub words: str = ""
 }
+
+pub fn CommandEntry.has(c: CommandEntry, word: str) -> bool { c.words.split(" ").contains(word) }
+
+/// The second column of its line.
+pub fn CommandEntry.column(c: CommandEntry) -> str { if c.words.len() == 0u64 { c.kind.clone() } else { "${c.kind} ${c.words}" } }
 
 pub struct SnippetEntry {
     pub name: str
@@ -43,7 +50,7 @@ priv const MAX_SNIPPET: u64 = 1000000
 /// In a quicklink URL, stands for the typed text.
 pub const QUERY_MARK: str = "{query}"
 
-priv const COMMANDS: str = "# Bloodcast commands (one per line: name<TAB>kind<TAB>value)\n# kind: url opens in the default browser, shell runs through zsh, app opens a path.\n# A url with {query} in it asks what to put there. The first five are also offered for whatever you type.\n# Between the parts goes a tab, not spaces.\nSearch Google\turl\thttps://www.google.com/search?q={query}\nGitHub\turl\thttps://github.com\nHacker News\turl\thttps://news.ycombinator.com\nOpen config folder\tshell\topen ~/.bloodcast\n"
+priv const COMMANDS: str = "# Bloodcast commands (one per line: name<TAB>kind<TAB>value)\n# kind: url opens in the default browser, shell runs through zsh, app opens a path.\n# Write shell show to see what it prints, shell copy to copy that, and confirm after any kind to be asked first.\n# {query} asks what to put there. The first five urls with it are also offered for whatever you type.\n# Between the parts goes a tab, not spaces.\nSearch Google\turl\thttps://www.google.com/search?q={query}\nGitHub\turl\thttps://github.com\nHacker News\turl\thttps://news.ycombinator.com\nOpen config folder\tshell\topen ~/.bloodcast\n"
 
 priv const WELCOME: str = "Welcome to Bloodcast\n\nSnippets are plain files in ~/.bloodcast/snippets. Type part of a file name in Bloodcast, then press Return to paste or copy its text.\n\nCommands live in ~/.bloodcast/commands.tsv.\n"
 
@@ -180,11 +187,15 @@ pub fn parse_commands(text: str, mut skipped: Vec<u64>) -> Vec<CommandEntry> {
         let rest = l[name.len()..].trim()
         let word = first_part(rest)
         let value = rest[word.len()..].trim()
-        let kind = std.text.ascii_lower_str(word.trim())
-        if value.len() > 0u64 && (kind == "url" || kind == "shell" || kind == "app") {
+        let words: Vec<str> = []
+        for w in std.text.ascii_lower_str(word).split(" ") { if w.trim().len() > 0u64 { words.push(w.trim()) } }
+        let kind = if words.len() > 0u64 { words[0].clone() } else { "" }
+        let known = kind == "url" || kind == "shell" || kind == "app"
+        for i in 1..words.len() { if words[i] != "confirm" && !(kind == "shell" && (words[i] == "show" || words[i] == "copy")) { known = false } }
+        if value.len() > 0u64 && known {
             // A shell command may have tabs of its own. A link or a path has none: what follows is a note.
             let whole = if kind == "shell" { value.clone() } else { first_part(value).trim() }
-            out.push(CommandEntry { name: name.trim(), kind, value: whole })
+            out.push(CommandEntry { name: name.trim(), kind: kind.clone(), value: whole, words: std.text.join(words, " ")[kind.len()..].trim() })
         } else {
             skipped.push(number)
         }

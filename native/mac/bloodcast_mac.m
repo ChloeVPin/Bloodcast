@@ -350,13 +350,58 @@ uint64_t bloodcast_open(uint64_t as_text, const uint8_t *what, size_t len) {
     return run;
 }
 
-// Runs `command` through `zsh -lc`, in its own session and without input or output. Returns its run
-// number, or 0 when it did not start.
+// What runs printed that have ended, until Bloodcast takes it.
+static NSMutableDictionary<NSNumber *, NSData *> *g_printed;
+static NSMutableArray<NSNumber *> *g_over;
+// The most bytes that are kept of one.
+#define MOST_PRINTED 262144
+
+// Keeps the start of what was written to the file `kept`, and closes it.
+static void note_printed(uint64_t run, int code, int kept) {
+    NSMutableData *text = [NSMutableData dataWithLength:MOST_PRINTED];
+    ssize_t n = pread(kept, text.mutableBytes, MOST_PRINTED, 0);
+    close(kept);
+    text.length = n > 0 ? (NSUInteger)n : 0;
+    if (!g_printed) { g_printed = [NSMutableDictionary dictionary]; g_over = [NSMutableArray array]; }
+    g_printed[@(run)] = text;
+    [g_over addObject:@(run * 256 + (uint64_t)(code & 255))];
+}
+
+// The next run that ended whose output was kept, with its exit code, or 0.
+uint64_t bloodcast_run_over(void) {
+    NSNumber *first = g_over.firstObject;
+    if (!first) return 0;
+    [g_over removeObjectAtIndex:0];
+    return first.unsignedLongLongValue;
+}
+
+// Writes what `run` printed, once. Returns how many bytes that is.
+uint64_t bloodcast_run_text(uint64_t run, uint8_t *out, size_t cap) {
+    NSData *text = g_printed[@(run)];
+    [g_printed removeObjectForKey:@(run)];
+    size_t n = text.length < cap ? text.length : cap;
+    if (n) memcpy(out, text.bytes, n);
+    return n;
+}
+
+// A file without a name for what a command prints. Unlike a pipe it never fills up, and nobody waits for
+// something that the command left running.
+static int unnamed_file(void) {
+    char path[PATH_MAX];
+    snprintf(path, sizeof path, "%s/bloodcast.XXXXXX", NSTemporaryDirectory().fileSystemRepresentation);
+    int fd = mkstemp(path);
+    if (fd >= 0) unlink(path);
+    return fd;
+}
+
+// Runs `command` through `zsh -lc`, in its own session and without input. What it prints goes nowhere, or is
+// kept for `bloodcast_run_text`: with `keep` 1 its output, with 2 its error messages too. Returns its run number,
+// or 0 when it did not start.
 //
 // macOS lets a child use its parent's permissions, such as Accessibility. With `own_rights` the child
 // gives them up and has to ask for its own. The call for that is private, so it is looked up at run
 // time, and without it such a command does not run at all.
-uint64_t bloodcast_run(uint64_t own_rights, const uint8_t *command, size_t len) {
+uint64_t bloodcast_run(uint64_t own_rights, uint64_t keep, const uint8_t *command, size_t len) {
     NSString *text = bloodcast_text_of(command, len);
     if (!text.length || memchr(command, 0, len)) return 0;
     int (*disclaim)(posix_spawnattr_t *, int) = NULL;
@@ -368,6 +413,7 @@ uint64_t bloodcast_run(uint64_t own_rights, const uint8_t *command, size_t len) 
     posix_spawn_file_actions_t files;
     if (posix_spawnattr_init(&attr) != 0) return 0;
     if (posix_spawn_file_actions_init(&files) != 0) { posix_spawnattr_destroy(&attr); return 0; }
+    int kept = keep ? unnamed_file() : -1;
     sigset_t none, usual;
     sigemptyset(&none);
     sigfillset(&usual);
@@ -376,13 +422,15 @@ uint64_t bloodcast_run(uint64_t own_rights, const uint8_t *command, size_t len) 
     short flags = POSIX_SPAWN_SETSID | POSIX_SPAWN_CLOEXEC_DEFAULT | POSIX_SPAWN_SETSIGMASK | POSIX_SPAWN_SETSIGDEF;
     char *argv[] = {"zsh", "-lc", (char *)text.UTF8String, NULL};
     pid_t pid = 0;
-    int bad = posix_spawnattr_setflags(&attr, flags);
+    int bad = keep && kept < 0 ? EIO : posix_spawnattr_setflags(&attr, flags);
     if (!bad) bad = posix_spawnattr_setsigmask(&attr, &none);
     if (!bad) bad = posix_spawnattr_setsigdefault(&attr, &usual);
     if (!bad && disclaim) bad = disclaim(&attr, 1);
     if (!bad) bad = posix_spawn_file_actions_addopen(&files, STDIN_FILENO, "/dev/null", O_RDONLY, 0);
-    if (!bad) bad = posix_spawn_file_actions_addopen(&files, STDOUT_FILENO, "/dev/null", O_WRONLY, 0);
-    if (!bad) bad = posix_spawn_file_actions_addopen(&files, STDERR_FILENO, "/dev/null", O_WRONLY, 0);
+    if (!bad) bad = keep ? posix_spawn_file_actions_adddup2(&files, kept, STDOUT_FILENO)
+                         : posix_spawn_file_actions_addopen(&files, STDOUT_FILENO, "/dev/null", O_WRONLY, 0);
+    if (!bad) bad = keep == 2 ? posix_spawn_file_actions_adddup2(&files, kept, STDERR_FILENO)
+                              : posix_spawn_file_actions_addopen(&files, STDERR_FILENO, "/dev/null", O_WRONLY, 0);
     // Start in the home folder, as a terminal does: the app itself runs in "/". The newer name of this
     // call needs macOS 26.
 #pragma clang diagnostic push
@@ -392,7 +440,10 @@ uint64_t bloodcast_run(uint64_t own_rights, const uint8_t *command, size_t len) 
     if (!bad) bad = posix_spawn(&pid, "/bin/zsh", &files, &attr, argv, *_NSGetEnviron());
     posix_spawn_file_actions_destroy(&files);
     posix_spawnattr_destroy(&attr);
-    if (bad) return 0;
+    if (bad) {
+        if (kept >= 0) close(kept);
+        return 0;
+    }
     uint64_t run = ++g_runs;
     // Collect it when it ends: that prevents zombies and tells whether it worked.
     dispatch_source_t ended = dispatch_source_create(DISPATCH_SOURCE_TYPE_PROC, (uintptr_t)pid, DISPATCH_PROC_EXIT, dispatch_get_main_queue());
@@ -402,7 +453,8 @@ uint64_t bloodcast_run(uint64_t own_rights, const uint8_t *command, size_t len) 
         dispatch_source_cancel(ended);
         g_under_way--;
         int code = WIFSIGNALED(status) ? 128 + WTERMSIG(status) : WEXITSTATUS(status);
-        if (code != 0) note_failure(run, code);
+        if (keep) note_printed(run, code, kept);
+        else if (code != 0) note_failure(run, code);
     });
     dispatch_resume(ended);
     g_under_way++;
@@ -1097,7 +1149,7 @@ static bool g_gave_up;
 // Whether a new start would lose something under way, or a shortcut pressed just then: it waits until the
 // user pauses.
 uint64_t bloodcast_busy(void) {
-    return g_gave_up || bloodcast_texts_unread() > 0 || g_under_way > 0 || g_failure_count > 0 || g_tell.visible
+    return g_gave_up || bloodcast_texts_unread() > 0 || g_under_way > 0 || g_failure_count > 0 || g_over.count > 0 || g_tell.visible
         || CGEventSourceSecondsSinceLastEventType(kCGEventSourceStateCombinedSessionState, kCGAnyInputEventType) < 5.0;
 }
 
