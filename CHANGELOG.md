@@ -5,6 +5,7 @@
 - Runs on Linux too: on X11, and on Wayland with GNOME, KDE Plasma, Sway, Hyprland and others. The search, its menus and Settings are drawn in liquid glass there, with buttons, switches, sliders and fields that look and move as on macOS, in light and dark. Screen readers such as Orca can read all of it, IBus and Fcitx write Chinese, Japanese and Korean into it, and Files shows how a text file begins
 - Bloodcast opens faster, in steady use and after a rest, and slow app icons no longer hold it up
 - The cursor in the search stands between the right letters when you move it or click, also in Hebrew and Arabic. Click twice to mark a word, three times for everything, or drag
+- Page Up and Page Down go through a long list, and Cmd+Up and Cmd+Down to its ends
 - Pin copies in the clipboard history with Cmd+F. They stay on top and don't expire until Bloodcast quits
 - Answers, colors and whatever else Bloodcast copies for you are in the clipboard history too, except passwords and PINs it made
 - New Snippet and New Link in the search, and Save as Snippet and Save as Link for a copy

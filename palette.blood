@@ -382,6 +382,10 @@ pub enum Msg {
     /// The pointer marks `text` in a field, here or in Settings.
     Mark { field: str, text: str, how: Marking }
     Move(i64)
+    /// Up or down by what the list shows at once.
+    Page(i64)
+    /// To the first or the last row.
+    Jump(i64)
     Activate(u64)
     ActivateSelected
     /// Copy the selected clip or snippet without pasting it.
@@ -1274,6 +1278,18 @@ priv fn one_row(sel: u64, n: u64, delta: i64) -> u64 {
     if delta < 0 { if sel == 0u64 { 0u64 } else { sel - 1u64 } } else if sel + 1u64 >= n { sel } else { sel + 1u64 }
 }
 
+/// The last row up or down that is no further from the selected one than the list is high.
+priv fn page_away(s: State, delta: i64) -> u64 {
+    let start = item_top(s, s.sel)
+    let room = LIST_H - FOOTER_H - cell_height(s, s.sel)
+    let at = s.sel
+    loop {
+        let next = if s.mode.is_grid() { tile_below(s, at, delta) } else { one_row(at, s.results.len(), delta) }
+        if next == at || (at != s.sel && std.f32.abs(item_top(s, next) - start) > room) { return at }
+        at = next
+    }
+}
+
 /// The same in a menu, which is short and goes round.
 priv fn step(sel: u64, n: u64, delta: i64) -> u64 {
     if delta < 0 { if sel == 0u64 { n - 1u64 } else { sel - 1u64 } } else if sel + 1u64 >= n { 0u64 } else { sel + 1u64 }
@@ -1316,6 +1332,31 @@ pub fn update(mut s: State, move msg: Msg) {
             }
             if s.results.len() == 0u64 { return }
             s.sel = if s.mode.is_grid() { tile_below(s, s.sel, delta) } else { one_row(s.sel, s.results.len(), delta) }
+            s.status = ""
+            reveal_selection(mut s)
+        }
+        .Page(delta) => {
+            if menu {
+                update(mut s, .Jump(delta))
+                return
+            }
+            if s.results.len() == 0u64 { return }
+            s.pointer = Pointer {}
+            s.sel = page_away(s, delta)
+            s.status = ""
+            reveal_selection(mut s)
+        }
+        .Jump(delta) => {
+            let n = if menu { s.menu.items.len() } else { s.results.len() }
+            if n == 0u64 { return }
+            let end = if delta < 0 { 0u64 } else { n - 1u64 }
+            s.pointer = Pointer {}
+            if menu {
+                s.menu.sel = end
+                s.menu.typed = ""
+                return
+            }
+            s.sel = end
             s.status = ""
             reveal_selection(mut s)
         }

@@ -185,6 +185,17 @@ pub fn shown_command(item: ResultItem) -> str {
     ""
 }
 
+/// The keys that go further in the list than one row.
+fn far_keys() -> Vec<(ui.KeyIn, ui.Mods, Msg)> {
+    let cmd = ui.Mods { cmd: true }
+    [
+        (ui.KeyIn.PageDown, ui.Mods {}, Msg.Page(1)), (ui.KeyIn.PageUp, ui.Mods {}, .Page(-1))
+        (ui.KeyIn.Down, cmd, .Jump(1)), (ui.KeyIn.Up, cmd, .Jump(-1)), (ui.KeyIn.End, cmd, .Jump(1)), (ui.KeyIn.Home, cmd, .Jump(-1))
+        // What a text field on a Mac takes for the arrows.
+        (ui.KeyIn.Char { ch: 110u32 }, ui.Mods { ctrl: true }, .Move(1)), (ui.KeyIn.Char { ch: 112u32 }, ui.Mods { ctrl: true }, .Move(-1))
+    ]
+}
+
 /// What goes on in a view, beside the search field.
 pub fn view_hint(s: State) -> str {
     if s.mode is .Clipboard && s.paused { return "Paused" }
@@ -451,6 +462,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
         v.key(ui.KeyIn.Tab, ui.Mods { shift: true }, .CycleMode(true))
         v.key(ui.KeyIn.Down, ui.Mods {}, .Move(1))
         v.key(ui.KeyIn.Up, ui.Mods {}, .Move(-1))
+        for k in far_keys() { v.key(k.0, k.1, k.2.clone()) }
         v.key(ui.KeyIn.Char { ch: 113u32 }, ui.Mods { cmd: true }, .Quit)
         v.key(ui.KeyIn.Char { ch: 114u32 }, ui.Mods { cmd: true }, .Reload)
         v.key(ui.KeyIn.Char { ch: 44u32 }, ui.Mods { cmd: true }, .OpenSettings)
@@ -471,6 +483,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                     mind_letters(mut v, "search", s.query, field_font, s.marked, |move how| .Mark { field: "search", text: s.query.clone(), how }, 0.0, .None)
                     v.on_key(ui.KeyIn.Down, ui.Mods {}, .Move(1))
                     v.on_key(ui.KeyIn.Up, ui.Mods {}, .Move(-1))
+                    for k in far_keys() { v.on_key(k.0, k.1, k.2.clone()) }
                     v.on_key(ui.KeyIn.Enter, ui.Mods {}, .ActivateSelected)
                     v.on_key(ui.KeyIn.Enter, ui.Mods { cmd: true }, .SecondAction)
                     v.on_key(ui.KeyIn.Escape, ui.Mods {}, .Hide)
