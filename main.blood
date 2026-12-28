@@ -203,7 +203,7 @@ fn PaletteWindow.show(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
 }
 
 /// Draw what changed.
-fn PaletteWindow.frame(mut p: PaletteWindow, mut s: State, dirty: bool) needs { ui.WindowHost, Native } {
+fn PaletteWindow.frame(mut p: PaletteWindow, mut s: State, dirty: bool) needs { ui.WindowHost, Native, std.sys.Clock } {
     // Blood redraws by itself after input, so look for newly needed icons on every turn.
     let fresh = s.art.prepare(mut p.sh, wanted_art(s), seen_art(s), if s.headless { 2.0 } else { Native.scale(0u64) }, ART_PER_TURN)
     if dirty || fresh { p.w.invalidate() }

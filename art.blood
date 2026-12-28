@@ -10,6 +10,9 @@ const MAX_ART: u64 = 200
 /// before it opens, so that it appears complete.
 const ART_PER_TURN: u64 = 5
 const ART_TO_OPEN: u64 = 28
+/// How long a turn waits, for all of them together, until macOS has the icons in view. It nearly always takes a few
+/// milliseconds. Those that take longer come in as they are done.
+const ICON_WAIT_NS: u64 = 80000000
 /// Emoji are drawn quickly, and a fast scroll needs whole lines of them.
 const EMOJI_PER_TURN: u64 = 48
 /// Pictures are large, so only a few more than fit on screen are kept.
@@ -198,7 +201,7 @@ fn Shelf.drop_files(mut h: Shelf, mut sh: ui.Window) needs { ui.WindowHost } {
 /// Draw and upload the icons in `wanted` that are missing, at most `limit`; the rest follow on the next turn.
 /// Returns whether one of the new ones is in `seen`, so that the palette has to be drawn again. Only for those it waits
 /// for macOS.
-fn Shelf.prepare(mut h: Shelf, mut sh: ui.Window, wanted: Vec<ArtSpec>, seen: Vec<ArtSpec>, scale: f32, limit: u64) -> bool needs { ui.WindowHost, Native } {
+fn Shelf.prepare(mut h: Shelf, mut sh: ui.Window, wanted: Vec<ArtSpec>, seen: Vec<ArtSpec>, scale: f32, limit: u64) -> bool needs { ui.WindowHost, Native, std.sys.Clock } {
     if scale != h.scale {
         h.drop_all_but(mut sh, [])
         h.scale = scale
@@ -212,6 +215,7 @@ fn Shelf.prepare(mut h: Shelf, mut sh: ui.Window, wanted: Vec<ArtSpec>, seen: Ve
     let made: u64 = 0
     let emoji: u64 = 0
     let shows = false
+    let until = std.sys.Clock.now() + ICON_WAIT_NS
     let bytes: Vec<u8> = []
     for spec in wanted {
         if h.has(spec) { continue }
@@ -236,7 +240,9 @@ fn Shelf.prepare(mut h: Shelf, mut sh: ui.Window, wanted: Vec<ArtSpec>, seen: Ve
         let need = std.num.max<u64>(262144, std.f32.round(spec.size * scale * spec.size * scale * 4.0).to_u64())
         if bytes.len() < need { bytes = Vec.filled<u8>(need, 0u8) }
         let in_view = seen.contains(spec)
-        let side = Native.draw_icon(spec.native_kind(), if in_view { 1u64 } else { 0u64 }, spec.size, spec.pt, scale, spec.ink, spec.name, mut bytes)
+        let now = std.sys.Clock.now()
+        let wait = if in_view && now < until { (until - now) / 1000000u64 } else { 0u64 }
+        let side = Native.draw_icon(spec.native_kind(), wait, spec.size, spec.pt, scale, spec.ink, spec.name, mut bytes)
         // It is being made, and wakes the loop when it is there.
         if side == ICON_LATER { continue }
         if !(spec.kind is .Emoji) { made += 1u64 }

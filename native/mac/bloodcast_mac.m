@@ -1572,9 +1572,9 @@ void bloodcast_file_icon(NSString *path, CGFloat pt, CGFloat scale, void (^done)
 }
 
 // The pixels of a file's icon for the palette, or nil while they are being made: the loop is woken when they
-// are there. They nearly always are within a few milliseconds, so with `wait` it waits for them, but not for long,
-// and not again while macOS is being slow.
-static NSData *file_icon(NSString *path, size_t side, bool wait) {
+// are there. They nearly always are within a few milliseconds, so it waits for them for up to `wait` ms, but not
+// while macOS is being slow.
+static NSData *file_icon(NSString *path, size_t side, uint64_t wait) {
     static NSMutableDictionary *made;
     static NSMutableSet *making;
     static bool slow;
@@ -1586,13 +1586,18 @@ static NSData *file_icon(NSString *path, size_t side, bool wait) {
     [making addObject:key];
     dispatch_semaphore_t ready = dispatch_semaphore_create(0);
     __block NSData *now = nil;
+    uint64_t asked = clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
     make_file_icon(path, side, ^(NSData *d) {
         now = d;
         dispatch_semaphore_signal(ready);
+        // They are made one after the other. This is how long this one took by itself.
+        static uint64_t last;
+        uint64_t done = clock_gettime_nsec_np(CLOCK_UPTIME_RAW), took = done - MAX(asked, last);
+        last = done;
         dispatch_async(dispatch_get_main_queue(), ^{
+            slow = took > 40 * NSEC_PER_MSEC;
             if (![making containsObject:key]) return;
             [making removeObject:key];
-            if (!making.count) slow = false;
             // Those that scrolled away before they were done are nobody's any more.
             if (made.count > 100) [made removeAllObjects];
             made[key] = d;
@@ -1600,7 +1605,7 @@ static NSData *file_icon(NSString *path, size_t side, bool wait) {
         });
     });
     if (!wait || slow) return nil;
-    if (dispatch_semaphore_wait(ready, dispatch_time(DISPATCH_TIME_NOW, 300 * NSEC_PER_MSEC)) != 0) { slow = true; return nil; }
+    if (dispatch_semaphore_wait(ready, dispatch_time(DISPATCH_TIME_NOW, (int64_t)(wait * NSEC_PER_MSEC))) != 0) { slow = true; return nil; }
     [making removeObject:key];
     return now;
 }
@@ -1629,7 +1634,7 @@ static NSData *icon_key(uint64_t kind, float box, float pt, float scale, uint32_
 }
 
 // Draws one icon as straight-alpha sRGB RGBA in a square of `box` points at `scale`, and returns its
-// side in pixels, 0 when `name` has no icon, or all ones while it is being made: `wait` 1 waits for that a little.
+// side in pixels, 0 when `name` has no icon, or all ones while it is being made. It waits up to `wait` ms for it.
 //   kind 0: the icon of the app or file at path `name`, or of Bloodcast itself when `name` is empty
 //   kind 1: icon `name` in colour `ink`
 //   kind 2: the emoji `name`
@@ -1681,7 +1686,7 @@ void bloodcast_keep_icon(uint64_t kind, float box, float pt, float scale, uint32
     @autoreleasepool {
         size_t side = (size_t)lroundf(box * scale);
         NSMutableData *px = [NSMutableData dataWithLength:side * side * 4];
-        if (bloodcast_draw_icon(kind, 1, box, pt, scale, ink, name, name_len, px.mutableBytes, px.length) != side) return;
+        if (bloodcast_draw_icon(kind, 100, box, pt, scale, ink, name, name_len, px.mutableBytes, px.length) != side) return;
         NSData *key = icon_key(kind, box, pt, scale, ink, name, name_len);
         uint32_t n[2] = {(uint32_t)key.length, (uint32_t)px.length};
         if (!g_kept) g_kept = [NSMutableData data];
