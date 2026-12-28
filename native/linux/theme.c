@@ -8,7 +8,7 @@
 
 // --- Which theme
 
-static char *from_file(const char *name, const char *group, const char *key) {
+char *bloodcast_config_entry(const char *name, const char *group, const char *key) {
     char *path = bloodcast_format("%s/%s", bloodcast_config_home(), name), *text = bloodcast_read_file(path, NULL);
     char *value = text ? bloodcast_entry(text, group, key, false) : NULL;
     free(path);
@@ -34,7 +34,7 @@ static bool there(const char *theme) {
 static char *find(void) {
     static uint64_t asked_at;
     bool kde = bloodcast_desktop() == DESKTOP_KDE;
-    char *found = kde ? from_file("kdeglobals", "Icons", "Theme") : NULL;
+    char *found = kde ? bloodcast_config_entry("kdeglobals", "Icons", "Theme") : NULL;
     if (!there(found) && !kde) free(found), found = bloodcast_x_setting("Net/IconThemeName");
     if (!there(found)) {
         const char *said = bloodcast_setting(kde ? "Theme" : "icon-theme");
@@ -47,7 +47,7 @@ static char *find(void) {
         free(found);
         found = said ? strdup(said) : NULL;
     }
-    if (!there(found)) free(found), found = from_file("gtk-3.0/settings.ini", "Settings", "gtk-icon-theme-name");
+    if (!there(found)) free(found), found = bloodcast_config_entry("gtk-3.0/settings.ini", "Settings", "gtk-icon-theme-name");
     static const char *const usual[] = { "Adwaita", "breeze", "Papirus", "Yaru", "Mint-Y", "elementary", "hicolor" };
     for (size_t i = 0; i < sizeof usual / sizeof *usual && !there(found); i++) free(found), found = strdup(usual[i]);
     return found;

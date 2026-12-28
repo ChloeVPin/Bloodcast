@@ -1,5 +1,5 @@
-// What the settings window needs besides drawing, which `settings_view.blood` does: moving it, the desktop's colors,
-// shortcuts typed into it, and choosing a file. What the user did there comes to Blood the way it does on a Mac.
+// What the settings window needs besides drawing, which `settings_view.blood` does: moving it, shortcuts typed into it,
+// and choosing a file. What the user did there comes to Blood the way it does on a Mac.
 #include "desktop.h"
 #include "settings.h"
 #include "window.h"
@@ -55,22 +55,6 @@ bool bloodcast_recorded(uint32_t mods, int32_t key) {
 }
 
 void bloodcast_record_ends(void) { if (recording) tell("lost", ""); }
-
-// --- The desktop's colors
-
-// Whether the desktop is light, as 1 << 24, and its accent color below that, or 0 for one it does not say.
-uint64_t bloodcast_desktop_colors(void) {
-    const char *scheme = bloodcast_setting("color-scheme"), *accent = bloodcast_setting("accent-color"), *theme = bloodcast_setting("gtk-theme");
-    static char *x_theme;
-    static bool asked;
-    if (!theme && bloodcast_x()) {
-        if (!asked) asked = true, x_theme = bloodcast_x_setting("Net/ThemeName");
-        theme = x_theme;
-    }
-    // 1 is dark and 2 is light. Without a wish, the theme has it.
-    bool dark = scheme && *scheme == '1' ? true : scheme && *scheme == '2' ? false : theme && (strcasestr(theme, "dark") || strcasestr(theme, "noir") || strcasestr(theme, "black"));
-    return (dark ? 0 : 1u << 24) | (accent ? (uint32_t)strtoul(accent, NULL, 16) & 0xFFFFFF : 0);
-}
 
 // --- Moving the window
 

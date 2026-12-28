@@ -13,6 +13,8 @@ bool bloodcast_desktop_is(const char *name);
 // The value of `key` in `[group]` of a file in the format of desktop files, unescaped and to free, or NULL. With
 // `shown` it is the one in the user's language.
 char *bloodcast_entry(const char *text, const char *group, const char *key, bool shown);
+// The same for a file in the user's folder for settings, such as "kdeglobals", or NULL when it is empty (theme.c).
+char *bloodcast_config_entry(const char *name, const char *group, const char *key);
 // The path of the desktop file called `id`, to free, or NULL.
 char *bloodcast_desktop_file(const char *id);
 
