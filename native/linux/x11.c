@@ -415,7 +415,7 @@ static void place(Window *w) {
     uint32_t values[4] = { (uint32_t)at_x, (uint32_t)at_y, full_w, full_h };
     if (w->placed) xcb_configure_window(x, own->id, XCB_CONFIG_WINDOW_X | XCB_CONFIG_WINDOW_Y | XCB_CONFIG_WINDOW_WIDTH | XCB_CONFIG_WINDOW_HEIGHT, values);
     else xcb_configure_window(x, own->id, XCB_CONFIG_WINDOW_WIDTH | XCB_CONFIG_WINDOW_HEIGHT, values + 2);
-    if (w->gpu) bloodcast_gpu_place(w->gpu, NULL, w->x * w->scale, w->y * w->scale, (w->kind & WINDOW_KIND_MASK) != WINDOW_PANEL);
+    if (w->gpu) bloodcast_gpu_place(w->gpu, NULL, w->x * w->scale, w->y * w->scale);
 }
 
 static uint32_t depth_of(xcb_visualid_t visual) {
@@ -608,7 +608,7 @@ static void moved(Window *w) {
     if (left == w->x && top == w->y) return;
     w->x = left;
     w->y = top;
-    if (w->gpu) bloodcast_gpu_place(w->gpu, NULL, w->x * w->scale, w->y * w->scale, (w->kind & WINDOW_KIND_MASK) != WINDOW_PANEL);
+    if (w->gpu) bloodcast_gpu_place(w->gpu, NULL, w->x * w->scale, w->y * w->scale);
     if (own->mapped) bloodcast_draw_again(w);
 }
 

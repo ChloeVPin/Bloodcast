@@ -602,7 +602,8 @@ static void fit(Window *w) {
         bool fixed = w->min_w >= w->w_pt && w->min_h >= w->h_pt;
         xdg_toplevel_set_max_size(own->top, fixed ? width - 2 * m : 0, fixed ? height - 2 * m : 0);
     }
-    if (w->gpu) bloodcast_gpu_place(w->gpu, output_count == 1 ? outputs[0].title : NULL, w->x, w->y, false);
+    // Where a window that isn't a layer goes is not said. Most put a dialog in the middle.
+    if (w->gpu) bloodcast_gpu_place(w->gpu, output_count == 1 ? outputs[0].title : NULL, own->layer ? w->x : UNTOLD, own->layer ? w->y : UNTOLD);
 }
 
 static bool wl_open(Window *w) {
@@ -685,6 +686,7 @@ static void show_top(Window *w) {
     xdg_toplevel_set_title(own->top, w->title);
     xdg_toplevel_set_app_id(own->top, "bloodcast");
     fit(w);
+    if (w->gpu) bloodcast_gpu_before_show(w->gpu);
     wl_surface_commit(own->surface);
     wait_for(own, READY);
 }

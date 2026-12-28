@@ -67,25 +67,45 @@ static bool readable(const XImage *i) {
     return i->bits_per_pixel == 32 && i->byte_order == LSBFirst && i->green_mask == 0xFF00 && (i->red_mask == 0xFF0000 || i->red_mask == 0xFF);
 }
 
-static uint8_t *packed(const uint8_t *from, int stride, int w, int h) {
-    uint8_t *to = malloc((size_t)w * (size_t)h * 4);
-    for (int y = 0; to && y < h; y++) memcpy(to + (size_t)y * (size_t)w * 4, from + (size_t)y * (size_t)stride, (size_t)w * 4);
-    return to;
+// One pixel out of `step` by `step` of them.
+static void shrink(const XImage *i, int rows, int step, int w, uint8_t *to) {
+    for (int y = 0; y + step <= rows; y += step, to += (size_t)w * 4) {
+        if (step == 1) { memcpy(to, i->data + (size_t)y * (size_t)i->bytes_per_line, (size_t)w * 4); continue; }
+        for (int x = 0; x < w; x++) {
+            unsigned sum[3] = {0};
+            for (int j = 0; j < step; j++) {
+                const uint8_t *p = (const uint8_t *)i->data + (size_t)(y + j) * (size_t)i->bytes_per_line + (size_t)(x * step) * 4;
+                for (int k = 0; k < step; k++, p += 4) { sum[0] += p[0]; sum[1] += p[1]; sum[2] += p[2]; }
+            }
+            for (int c = 0; c < 3; c++) to[x * 4 + c] = (uint8_t)(sum[c] / (unsigned)(step * step));
+        }
+    }
 }
 
-static XImage *shared(Window root, int x, int y, int w, int h, uint8_t **own) {
+typedef struct { int x, y, w, h, step; } Part; // a part of the screen in its pixels, and how many make one
+
+// `band` rows at a time through memory that the server writes into.
+static bool take_shared(Window root, Part p, int band, uint8_t *to, bool *bgr) {
     XWindowAttributes a;
-    if (!g_shares || !p_XGetWindowAttributes(g_display, root, &a)) return NULL;
+    if (!g_shares || !p_XGetWindowAttributes(g_display, root, &a)) return false;
     XShmSegmentInfo memory = {.shmid = -1};
-    XImage *i = p_XShmCreateImage(g_display, a.visual, (unsigned)a.depth, ZPixmap, NULL, &memory, (unsigned)w, (unsigned)h);
-    if (!i) return NULL;
-    if (readable(i)) memory.shmid = shmget(IPC_PRIVATE, (size_t)i->bytes_per_line * (size_t)h, IPC_CREAT | 0600);
+    XImage *i = p_XShmCreateImage(g_display, a.visual, (unsigned)a.depth, ZPixmap, NULL, &memory, (unsigned)p.w, (unsigned)band);
+    if (!i) return false;
+    bool good = false;
+    if (readable(i)) memory.shmid = shmget(IPC_PRIVATE, (size_t)i->bytes_per_line * (size_t)band, IPC_CREAT | 0600);
     if (memory.shmid >= 0) {
         memory.shmaddr = i->data = shmat(memory.shmid, NULL, 0);
         if (memory.shmaddr != (char *)-1) {
             p_XShmAttach(g_display, &memory);
             p_XSync(g_display, False);
-            if (!g_failed && p_XShmGetImage(g_display, root, i, x, y, AllPlanes) && !g_failed) *own = packed((uint8_t *)i->data, i->bytes_per_line, w, h);
+            good = !g_failed;
+            // The last band goes over some of the one before, as an image can't be cut shorter.
+            for (int y = 0; good && y < p.h; y += band) {
+                int from = y + band > p.h ? p.h - band : y;
+                good = p_XShmGetImage(g_display, root, i, p.x, p.y + from, AllPlanes) && !g_failed;
+                if (good) shrink(i, band, p.step, p.w / p.step, to + (size_t)(from / p.step) * (size_t)(p.w / p.step) * 4);
+            }
+            *bgr = i->red_mask == 0xFF0000;
             p_XShmDetach(g_display, &memory);
             p_XSync(g_display, False);
             shmdt(memory.shmaddr);
@@ -93,25 +113,20 @@ static XImage *shared(Window root, int x, int y, int w, int h, uint8_t **own) {
         shmctl(memory.shmid, IPC_RMID, NULL);
     }
     i->data = NULL;
-    return i;
+    XDestroyImage(i);
+    return good;
 }
 
-// Every pixel of the result is the mean of `n` by `n`. What it is for gets blurred anyway.
-static void shrink(uint8_t *own, int *w, int *h, int n) {
-    int to_w = *w / n, to_h = *h / n;
-    for (int y = 0; y < to_h; y++) {
-        for (int x = 0; x < to_w; x++) {
-            uint32_t sum[4] = {0};
-            for (int j = 0; j < n; j++) {
-                const uint8_t *from = own + ((size_t)(y * n + j) * (size_t)*w + (size_t)(x * n)) * 4;
-                for (int i = 0; i < n * 4; i++) sum[i & 3] += from[i];
-            }
-            uint8_t *to = own + ((size_t)y * (size_t)to_w + (size_t)x) * 4;
-            for (int c = 0; c < 4; c++) to[c] = (uint8_t)(sum[c] / (uint32_t)(n * n));
-        }
+static bool take_sent(Window root, Part p, int band, uint8_t *to, bool *bgr) {
+    bool good = true;
+    for (int y = 0; good && y < p.h; y += band) {
+        int rows = y + band > p.h ? p.h - y : band;
+        XImage *i = p_XGetImage(g_display, root, p.x, p.y + y, (unsigned)p.w, (unsigned)rows, AllPlanes, ZPixmap);
+        good = i && !g_failed && readable(i);
+        if (good) { shrink(i, rows, p.step, p.w / p.step, to + (size_t)(y / p.step) * (size_t)(p.w / p.step) * 4); *bgr = i->red_mask == 0xFF0000; }
+        if (i) XDestroyImage(i);
     }
-    *w = to_w;
-    *h = to_h;
+    return good;
 }
 
 bool bloodcast_x11_take(const BehindPlace *at, BehindPicture *out, uint8_t **own) {
@@ -119,27 +134,28 @@ bool bloodcast_x11_take(const BehindPlace *at, BehindPicture *out, uint8_t **own
     if (!bloodcast_x11_sees()) return false;
     bloodcast_x11_size(&all_w, &all_h);
     float w_px = at->w * at->scale, h_px = at->h * at->scale, m = at->margin * at->scale;
-    float left = at->x < 0.0f ? ((float)all_w - w_px) / 2.0f : at->x, top = at->y < 0.0f ? ((float)all_h - h_px) / 2.0f : at->y;
+    float left = at->x <= UNTOLD ? ((float)all_w - w_px) / 2.0f : at->x, top = at->y <= UNTOLD ? ((float)all_h - h_px) / 2.0f : at->y;
     int x = (int)fmaxf(left - m, 0.0f), y = (int)fmaxf(top - m, 0.0f);
-    int w = (int)fminf(left + w_px + m, (float)all_w) - x, h = (int)fminf(top + h_px + m, (float)all_h) - y;
-    if (at->moves) { x = y = 0; w = all_w; h = all_h; }
-    if (w < 1 || h < 1) return false;
+    Part p = {x, y, (int)fminf(left + w_px + m, (float)all_w) - x, (int)fminf(top + h_px + m, (float)all_h) - y, 1};
+    int band = p.h;
+    if (at->roams) {
+        // All of the screen, with half a pixel for each point. What is that large gets blurred far more.
+        int step = (int)fmaxf(roundf(2.0f * at->scale), 1.0f);
+        p = (Part){0, 0, all_w - all_w % step, all_h - all_h % step, step};
+        band = step * 32 < p.h ? step * 32 : p.h;
+    }
+    if (p.w < 1 || p.h < 1 || !(*own = malloc((size_t)(p.w / p.step) * (size_t)(p.h / p.step) * 4))) return false;
     Window root = DefaultRootWindow(g_display);
+    bool bgr = false, good;
     g_failed = false;
     XErrorHandler before = p_XSetErrorHandler(note);
-    XImage *i = shared(root, x, y, w, h, own);
-    if (!*own) {
-        if (i) XDestroyImage(i);
-        g_failed = false;
-        i = p_XGetImage(g_display, root, x, y, (unsigned)w, (unsigned)h, AllPlanes, ZPixmap);
-        if (i && !g_failed && readable(i)) *own = packed((uint8_t *)i->data, i->bytes_per_line, w, h);
-    }
+    good = take_shared(root, p, band, *own, &bgr);
+    g_failed = false;
+    good = good || take_sent(root, p, band, *own, &bgr);
     p_XSetErrorHandler(before);
-    if (*own && at->moves && w >= 64 && h >= 64) {
-        int n = (int)lroundf(4.0f * fmaxf(at->scale, 1.0f));
-        shrink(*own, &w, &h, n);
-        *out = (BehindPicture){.pixels = *own, .w = w, .h = h, .bgr = i->red_mask == 0xFF0000, .x = left / (float)n, .y = top / (float)n, .scale = at->scale / (float)n};
-    } else if (*own) *out = (BehindPicture){.pixels = *own, .w = w, .h = h, .bgr = i->red_mask == 0xFF0000, .x = left - (float)x, .y = top - (float)y, .scale = at->scale};
-    if (i) XDestroyImage(i);
-    return *own;
+    if (!good) { free(*own); *own = NULL; return false; }
+    float less = 1.0f / (float)p.step;
+    *out = (BehindPicture){.pixels = *own, .w = p.w / p.step, .h = p.h / p.step, .bgr = bgr, .x = (left - (float)p.x) * less, .y = (top - (float)p.y) * less,
+        .scale = at->scale * less, .left = (float)p.x * less, .top = (float)p.y * less};
+    return true;
 }

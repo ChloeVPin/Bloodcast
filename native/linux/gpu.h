@@ -26,6 +26,7 @@ typedef struct {
     float    w_pt, h_pt, scale; // of Blood's frame, without the margin
     float    margin_pt; // The surface is this much larger on every side, for the shadow. 0 without alpha.
     bool     alpha;     // whether the desktop shows through where nothing is drawn
+    bool     roams;     // whether the user can move it
 } BloodcastSurface;
 
 // NULL without a usable graphics driver. `*why` then says so in a few words, for the log.
@@ -81,9 +82,9 @@ uint64_t bloodcast_gpu_read(BloodcastGpu *g, uint8_t *out, uint64_t cap, uint32_
 // --- What lies behind the window
 
 // Where the window will be: its frame's top left in pixels of the whole X screen, or on Wayland in points of
-// `output` (the wl_output's name). A negative place means the compositor chooses, and the middle is assumed.
-// `moves` says that the user can drag it from there.
-void bloodcast_gpu_place(BloodcastGpu *g, const char *output, float x, float y, bool moves);
+// `output` (the wl_output's name). UNTOLD where the compositor chooses: the middle is assumed.
+#define UNTOLD (-1e6f)
+void bloodcast_gpu_place(BloodcastGpu *g, const char *output, float x, float y);
 // Call just before the window is mapped: looks at the screen while the window is not on it yet. Takes a few
 // milliseconds at most; what is not there by then comes in with a later frame.
 void bloodcast_gpu_before_show(BloodcastGpu *g);

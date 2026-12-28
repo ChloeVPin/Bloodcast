@@ -192,6 +192,7 @@ uint64_t HOST(close)(uint64_t handle) {
     if (w->gpu) {
         int fd = bloodcast_gpu_backdrop_fd(w->gpu);
         if (fd >= 0) bloodcast_unwatch(fd);
+        if (w->visible) bloodcast_gpu_after_hide(w->gpu);
         bloodcast_gpu_destroy(w->gpu);
     }
     if (w->with) w->with->close(w);
@@ -224,6 +225,7 @@ static BloodcastGpu *gpu_of(Window *w) {
     w->on.h_pt = w->h_pt;
     w->on.scale = w->scale;
     w->on.margin_pt = w->margin_pt;
+    w->on.roams = (w->kind & WINDOW_KIND_MASK) != WINDOW_PANEL;
     const char *why = "";
     w->gpu = bloodcast_gpu_create(&w->on, &why);
     w->gpu_failed = !w->gpu;
