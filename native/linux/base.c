@@ -387,3 +387,25 @@ void bloodcast_in_background(void (*run)(void *), void *data) {
     pthread_cond_signal(&work_there);
     pthread_mutex_unlock(&work_lock);
 }
+
+// --- Older systems
+
+// From glibc 2.38 on, C23 reads numbers with functions of new names, which an older one lacks. The only difference is
+// that they know "0b1". These have the old ones do it, so that what is built on a new system runs on glibc 2.34.
+#define OLD(result, name, ...) extern result old_##name(__VA_ARGS__) __asm__(#name)
+OLD(long, strtol, const char *, char **, int);
+OLD(unsigned long, strtoul, const char *, char **, int);
+OLD(long long, strtoll, const char *, char **, int);
+OLD(unsigned long long, strtoull, const char *, char **, int);
+OLD(int, vsscanf, const char *, const char *, va_list);
+long __isoc23_strtol(const char *from, char **end, int base) { return old_strtol(from, end, base); }
+unsigned long __isoc23_strtoul(const char *from, char **end, int base) { return old_strtoul(from, end, base); }
+long long __isoc23_strtoll(const char *from, char **end, int base) { return old_strtoll(from, end, base); }
+unsigned long long __isoc23_strtoull(const char *from, char **end, int base) { return old_strtoull(from, end, base); }
+int __isoc23_sscanf(const char *from, const char *format, ...) {
+    va_list all;
+    va_start(all, format);
+    int n = old_vsscanf(from, format, all);
+    va_end(all);
+    return n;
+}
