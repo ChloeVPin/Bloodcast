@@ -19,6 +19,8 @@
 | `clips.blood` | Clipboard history |
 | `placeholders.blood` | What `{date}` and the like stand for, and filling them in |
 | `asking.blood` | The questions that a snippet, link or command asks before it is used |
+| `bookmarks.blood` | Reading the bookmark files of web browsers, Firefox's packed ones too |
+| `recast.blood` | Paste As: other letters, lines, JSON, encodings and colours |
 | `printed.blood` | What a command prints, line by line |
 | `look.blood` | Files and screenshots: what is asked for, what came back, the grid |
 | `emoji.blood`, `emoji_data.blood` | Emoji and symbols: the grid, the search, skin tones, and the list that `scripts/fetch-emoji.py` writes |
