@@ -646,6 +646,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
         82 => {
             expect(mut c, "Return on an emoji acts once", c.dropped == 5u64)
             update(mut s, .SetMode(.Windows))
+            update(mut s, .SetQuery(""))
         }
         83 => {
             expect(mut c, "open windows are listed, minimized ones last", s.mode is .Windows && s.results.len() == 4u64 && s.results[0].title == "Shopping list" && s.results[3].section == "Minimized")
