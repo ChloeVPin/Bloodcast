@@ -403,14 +403,6 @@ uint64_t bloodcast_set_login_item(uint64_t on) {
 
 // --- Small things
 
-int64_t bloodcast_utc_offset(void) {
-    time_t now = time(NULL);
-    struct tm local;
-    tzset();
-    localtime_r(&now, &local);
-    return local.tm_gmtoff;
-}
-
 uint64_t bloodcast_app_name(const uint8_t *bytes, size_t len, uint8_t *out, size_t cap) {
     char *path = bloodcast_text_of(bytes, len), *text = bloodcast_read_file(path, NULL), *name = text ? bloodcast_entry(text, "Desktop Entry", "Name", true) : NULL;
     uint64_t n = bloodcast_put_text(name, out, cap);

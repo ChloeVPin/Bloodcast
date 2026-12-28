@@ -197,8 +197,6 @@ pub fn linux_apps() -> Vec<AppEntry> needs { std.sys.Fs, std.sys.Env } {
     apps
 }
 
-pub fn linux_system() -> Vec<SystemEntry> { [] }
-
 /// The pages of the desktop's settings.
 pub fn linux_panes() -> Vec<SystemEntry> needs { std.sys.Fs, std.sys.Env } {
     let desktops = env("XDG_CURRENT_DESKTOP").split(":")

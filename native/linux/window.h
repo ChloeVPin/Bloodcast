@@ -112,6 +112,8 @@ int64_t bloodcast_target(void);
 bool bloodcast_any_focus(void);
 // Whether a Wayland desktop tells which windows there are. It may have none.
 bool bloodcast_tops_told(void);
+// The path of the desktop file for what a window calls itself, for as long as the next call, or NULL.
+const char *bloodcast_app_of(const char *name);
 // Listens no more for what other windows do.
 void bloodcast_tops_close(void);
 

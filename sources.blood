@@ -17,20 +17,34 @@ pub struct CommandEntry {
     pub name: str
     pub kind: str
     pub value: str
+    /// The words after the kind: `confirm`, and for a shell line `show` or `copy`.
+    pub words: str = ""
 }
+
+pub fn CommandEntry.has(c: CommandEntry, word: str) -> bool { c.words.split(" ").contains(word) }
+
+/// The second column of its line.
+pub fn CommandEntry.column(c: CommandEntry) -> str { if c.words.len() == 0u64 { c.kind.clone() } else { "${c.kind} ${c.words}" } }
 
 pub struct SnippetEntry {
     pub name: str
     pub body: str
     pub preview: str
+    /// What is filled in when it is used, in words, and whether that has to be asked for. See `settle_snippets`.
+    pub fills: str = ""
+    pub asks: bool = false
+    /// The name of its file, or `""` when it has none.
+    pub file: str = ""
 }
 
 pub struct SystemEntry {
     pub name: str
-    pub command: str
+    pub command: str = ""
     pub symbol: str
     /// Whether to ask before running it.
     pub confirm: bool = false
+    /// What Bloodcast does itself, instead of a command.
+    pub deed: Option<Deed> = Option.None
 }
 
 /// Stands for the native screen lock, which needs no shell command.
@@ -42,7 +56,7 @@ priv const MAX_SNIPPET: u64 = 1000000
 /// In a quicklink URL, stands for the typed text.
 pub const QUERY_MARK: str = "{query}"
 
-priv const COMMANDS: str = "# Bloodcast commands (one per line: name<TAB>kind<TAB>value)\n# kind: url opens in the default browser, shell runs through zsh, app opens a path.\n# A url with {query} in it asks what to put there. The first five are also offered for whatever you type.\n# Between the parts goes a tab, not spaces.\nSearch Google\turl\thttps://www.google.com/search?q={query}\nGitHub\turl\thttps://github.com\nHacker News\turl\thttps://news.ycombinator.com\nOpen config folder\tshell\topen ~/.bloodcast\n"
+priv const COMMANDS: str = "# Bloodcast commands (one per line: name<TAB>kind<TAB>value)\n# kind: url opens in the default browser, shell runs through zsh, app opens a path.\n# Write shell show to see what it prints, shell copy to copy that, and confirm after any kind to be asked first.\n# {query} asks what to put there. The first five urls with it are also offered for whatever you type.\n# Between the parts goes a tab, not spaces.\nSearch Google\turl\thttps://www.google.com/search?q={query}\nGitHub\turl\thttps://github.com\nHacker News\turl\thttps://news.ycombinator.com\nOpen config folder\tshell\topen ~/.bloodcast\n"
 
 priv const WELCOME: str = "Welcome to Bloodcast\n\nSnippets are plain files in ~/.bloodcast/snippets. Type part of a file name in Bloodcast, then press Return to paste or copy its text.\n\nCommands live in ~/.bloodcast/commands.tsv.\n"
 
@@ -158,7 +172,11 @@ pub fn scan_apps(os: Os) -> Vec<AppEntry> needs { std.sys.Fs, std.sys.Env } { if
 
 /// Built-in system actions. Each runs only when the user activates it; the ones that end a session
 /// or destroy something ask first.
-pub fn builtin_system(os: Os) -> Vec<SystemEntry> { if os is .Linux { linux_system() } else { mac_system() } }
+pub fn builtin_system(os: Os, desk: Desk) -> Vec<SystemEntry> {
+    let out = deed_entries()
+    for e in if os is .Linux { linux_system(desk) } else { mac_system() } { out.push(e.clone()) }
+    out
+}
 
 /// The panes of the system's own settings, as far as they are the same on every computer.
 pub fn settings_panes(os: Os) -> Vec<SystemEntry> { if os is .Linux { [] } else { mac_panes() } }
@@ -182,11 +200,15 @@ pub fn parse_commands(text: str, mut skipped: Vec<u64>) -> Vec<CommandEntry> {
         let rest = l[name.len()..].trim()
         let word = first_part(rest)
         let value = rest[word.len()..].trim()
-        let kind = std.text.ascii_lower_str(word.trim())
-        if value.len() > 0u64 && (kind == "url" || kind == "shell" || kind == "app") {
+        let words: Vec<str> = []
+        for w in std.text.ascii_lower_str(word).split(" ") { if w.trim().len() > 0u64 { words.push(w.trim()) } }
+        let kind = if words.len() > 0u64 { words[0].clone() } else { "" }
+        let known = kind == "url" || kind == "shell" || kind == "app"
+        for i in 1..words.len() { if words[i] != "confirm" && !(kind == "shell" && (words[i] == "show" || words[i] == "copy")) { known = false } }
+        if value.len() > 0u64 && known {
             // A shell command may have tabs of its own. A link or a path has none: what follows is a note.
             let whole = if kind == "shell" { value.clone() } else { first_part(value).trim() }
-            out.push(CommandEntry { name: name.trim(), kind, value: whole })
+            out.push(CommandEntry { name: name.trim(), kind: kind.clone(), value: whole, words: std.text.join(words, " ")[kind.len()..].trim() })
         } else {
             skipped.push(number)
         }
@@ -237,7 +259,7 @@ pub fn load_snippets(mut problems: Vec<str>) -> Vec<SnippetEntry> needs { std.sy
         let text: Option<str> = if small { (try std.sys.Fs.read_text(real)).ok() } else { .None }
         if text is .Some(raw) {
             let body = without_mark(raw)
-            if body.trim().len() > 0u64 { out.push(SnippetEntry { name, preview: preview_of(body), body: body.clone() }) }
+            if body.trim().len() > 0u64 { out.push(SnippetEntry { name, preview: preview_of(body), body: body.clone(), file: e.name.clone() }) }
         } else {
             bad.push(e.name.clone())
         }
@@ -247,8 +269,38 @@ pub fn load_snippets(mut problems: Vec<str>) -> Vec<SnippetEntry> needs { std.sy
     } else if bad.len() > 1u64 {
         problems.push("${bad.len()} snippets can’t be read or are too long")
     }
-    out.sort_by { a, b => by_name(a.name, b.name) }
+    settle_snippets(mut out)
     out
+}
+
+/// Put snippets in order and note what is filled in, once for all: the list and the preview ask for it often.
+pub fn settle_snippets(mut list: Vec<SnippetEntry>) {
+    list.sort_by { a, b => by_name(a.name, b.name) }
+    for i in 0..list.len() {
+        if !list[i].body.contains("{") { continue }
+        let pieces = pieces_of(list[i].body, list)
+        list[i].fills = marks_in_words(pieces)
+        list[i].asks = questions_of(pieces).len() > 0u64
+    }
+}
+
+/// What the user typed as the address of a link, or why it is none: a web address, any other link, or a path. It may
+/// have placeholders in it.
+pub fn own_address(typed: str) -> Mapped {
+    let v = typed.trim()
+    if v == "~" || v.starts_with("~/") || v.starts_with("/") { return Mapped { kind: "app", value: v.clone() } }
+    let mark = unknown_mark(v)
+    if mark.len() > 0u64 { return Mapped { bad: "Bloodcast can’t fill in $mark" } }
+    let own = ""
+    for p in read_pieces(v) { if p is .Plain(t) { own.push(t) } }
+    if own.contains(" ") || !(own.contains(".") || own.contains(":") || v.starts_with("{")) { return Mapped { bad: "Type a web address, such as example.com, or a path" } }
+    Mapped { value: v.clone() }
+}
+
+/// `text`, the user's commands, with a line for `c` at its end.
+pub fn with_command(text: str, c: CommandEntry) -> str {
+    let end = if text.contains("\r\n") { "\r\n" } else { "\n" }
+    "$text${if text.len() == 0u64 || text.ends_with("\n") { "" } else { end }}${c.name}\t${c.column()}\t${c.value}$end"
 }
 
 /// Percent-encode `text` for use inside a URL query.
@@ -276,6 +328,10 @@ pub fn builtin_commands() -> Vec<CommandEntry> {
         CommandEntry { name: "Files", kind: "files", value: "folder" }
         CommandEntry { name: "Screenshots", kind: "screenshots", value: "image" }
         CommandEntry { name: "Snippets", kind: "snippets", value: "file-text" }
+        CommandEntry { name: "Emoji & Symbols", kind: "emoji", value: "smile" }
+        CommandEntry { name: "Open Windows", kind: "windows", value: "windows" }
+        CommandEntry { name: "New Snippet", kind: "new-snippet", value: "file-text" }
+        CommandEntry { name: "New Link", kind: "new-link", value: "link" }
         CommandEntry { name: "Bloodcast Settings", kind: "settings", value: "sliders" }
         CommandEntry { name: "Reload Commands and Snippets", kind: "reload", value: "refresh" }
     ]

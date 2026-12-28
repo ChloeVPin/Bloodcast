@@ -250,6 +250,32 @@ uint64_t bloodcast_running_apps(uint8_t *out, size_t cap) {
 // How far local time is ahead of UTC, in seconds.
 int64_t bloodcast_utc_offset(void) { return (int64_t)NSTimeZone.localTimeZone.secondsFromGMT; }
 
+// Writes how dates are written in `locale`, such as fr-FR, or by the user when it is empty: the lines that
+// `date_words` reads. Returns their length, or 0 for a locale that macOS doesn't know.
+uint64_t bloodcast_date_words(const uint8_t *locale, size_t len, uint8_t *out, size_t cap) {
+    @autoreleasepool {
+        NSDateFormatter *f = [NSDateFormatter new];
+        if (len > 0) {
+            NSString *name = [bloodcast_text_of(locale, len) stringByReplacingOccurrencesOfString:@"-" withString:@"_"];
+            if (!name || ![NSLocale.availableLocaleIdentifiers containsObject:name]) return 0;
+            f.locale = [NSLocale localeWithLocaleIdentifier:name];
+        } else {
+            f.locale = NSLocale.autoupdatingCurrentLocale;
+        }
+        NSMutableArray<NSString *> *lines = [NSMutableArray array];
+        for (NSArray<NSString *> *words in @[f.monthSymbols, f.shortMonthSymbols, f.weekdaySymbols, f.shortWeekdaySymbols, @[f.AMSymbol ?: @"", f.PMSymbol ?: @""]]) [lines addObject:[words componentsJoinedByString:@"\t"]];
+        f.dateStyle = NSDateFormatterMediumStyle;
+        f.timeStyle = NSDateFormatterNoStyle;
+        [lines addObject:f.dateFormat];
+        f.dateStyle = NSDateFormatterNoStyle;
+        f.timeStyle = NSDateFormatterShortStyle;
+        [lines addObject:f.dateFormat];
+        f.dateStyle = NSDateFormatterMediumStyle;
+        [lines addObject:f.dateFormat];
+        return bloodcast_put_text([lines componentsJoinedByString:@"\n"], out, cap);
+    }
+}
+
 // Asks the running app at `path` to quit; it can still show its save sheet. macOS may report another
 // path for an app than the one it was found under, so its identifier counts too, but never its name
 // alone: another app can share that. Returns how many instances were asked.
@@ -324,13 +350,58 @@ uint64_t bloodcast_open(uint64_t as_text, const uint8_t *what, size_t len) {
     return run;
 }
 
-// Runs `command` through `zsh -lc`, in its own session and without input or output. Returns its run
-// number, or 0 when it did not start.
+// What runs printed that have ended, until Bloodcast takes it.
+static NSMutableDictionary<NSNumber *, NSData *> *g_printed;
+static NSMutableArray<NSNumber *> *g_over;
+// The most bytes that are kept of one.
+#define MOST_PRINTED 262144
+
+// Keeps the start of what was written to the file `kept`, and closes it.
+static void note_printed(uint64_t run, int code, int kept) {
+    NSMutableData *text = [NSMutableData dataWithLength:MOST_PRINTED];
+    ssize_t n = pread(kept, text.mutableBytes, MOST_PRINTED, 0);
+    close(kept);
+    text.length = n > 0 ? (NSUInteger)n : 0;
+    if (!g_printed) { g_printed = [NSMutableDictionary dictionary]; g_over = [NSMutableArray array]; }
+    g_printed[@(run)] = text;
+    [g_over addObject:@(run * 256 + (uint64_t)(code & 255))];
+}
+
+// The next run that ended whose output was kept, with its exit code, or 0.
+uint64_t bloodcast_run_over(void) {
+    NSNumber *first = g_over.firstObject;
+    if (!first) return 0;
+    [g_over removeObjectAtIndex:0];
+    return first.unsignedLongLongValue;
+}
+
+// Writes what `run` printed, once. Returns how many bytes that is.
+uint64_t bloodcast_run_text(uint64_t run, uint8_t *out, size_t cap) {
+    NSData *text = g_printed[@(run)];
+    [g_printed removeObjectForKey:@(run)];
+    size_t n = text.length < cap ? text.length : cap;
+    if (n) memcpy(out, text.bytes, n);
+    return n;
+}
+
+// A file without a name for what a command prints. Unlike a pipe it never fills up, and nobody waits for
+// something that the command left running.
+static int unnamed_file(void) {
+    char path[PATH_MAX];
+    snprintf(path, sizeof path, "%s/bloodcast.XXXXXX", NSTemporaryDirectory().fileSystemRepresentation);
+    int fd = mkstemp(path);
+    if (fd >= 0) unlink(path);
+    return fd;
+}
+
+// Runs `command` through `zsh -lc`, in its own session and without input. What it prints goes nowhere, or is
+// kept for `bloodcast_run_text`: with `keep` 1 its output, with 2 its error messages too. Returns its run number,
+// or 0 when it did not start.
 //
 // macOS lets a child use its parent's permissions, such as Accessibility. With `own_rights` the child
 // gives them up and has to ask for its own. The call for that is private, so it is looked up at run
 // time, and without it such a command does not run at all.
-uint64_t bloodcast_run(uint64_t own_rights, const uint8_t *command, size_t len) {
+uint64_t bloodcast_run(uint64_t own_rights, uint64_t keep, const uint8_t *command, size_t len) {
     NSString *text = bloodcast_text_of(command, len);
     if (!text.length || memchr(command, 0, len)) return 0;
     int (*disclaim)(posix_spawnattr_t *, int) = NULL;
@@ -342,6 +413,7 @@ uint64_t bloodcast_run(uint64_t own_rights, const uint8_t *command, size_t len) 
     posix_spawn_file_actions_t files;
     if (posix_spawnattr_init(&attr) != 0) return 0;
     if (posix_spawn_file_actions_init(&files) != 0) { posix_spawnattr_destroy(&attr); return 0; }
+    int kept = keep ? unnamed_file() : -1;
     sigset_t none, usual;
     sigemptyset(&none);
     sigfillset(&usual);
@@ -350,13 +422,15 @@ uint64_t bloodcast_run(uint64_t own_rights, const uint8_t *command, size_t len) 
     short flags = POSIX_SPAWN_SETSID | POSIX_SPAWN_CLOEXEC_DEFAULT | POSIX_SPAWN_SETSIGMASK | POSIX_SPAWN_SETSIGDEF;
     char *argv[] = {"zsh", "-lc", (char *)text.UTF8String, NULL};
     pid_t pid = 0;
-    int bad = posix_spawnattr_setflags(&attr, flags);
+    int bad = keep && kept < 0 ? EIO : posix_spawnattr_setflags(&attr, flags);
     if (!bad) bad = posix_spawnattr_setsigmask(&attr, &none);
     if (!bad) bad = posix_spawnattr_setsigdefault(&attr, &usual);
     if (!bad && disclaim) bad = disclaim(&attr, 1);
     if (!bad) bad = posix_spawn_file_actions_addopen(&files, STDIN_FILENO, "/dev/null", O_RDONLY, 0);
-    if (!bad) bad = posix_spawn_file_actions_addopen(&files, STDOUT_FILENO, "/dev/null", O_WRONLY, 0);
-    if (!bad) bad = posix_spawn_file_actions_addopen(&files, STDERR_FILENO, "/dev/null", O_WRONLY, 0);
+    if (!bad) bad = keep ? posix_spawn_file_actions_adddup2(&files, kept, STDOUT_FILENO)
+                         : posix_spawn_file_actions_addopen(&files, STDOUT_FILENO, "/dev/null", O_WRONLY, 0);
+    if (!bad) bad = keep == 2 ? posix_spawn_file_actions_adddup2(&files, kept, STDERR_FILENO)
+                              : posix_spawn_file_actions_addopen(&files, STDERR_FILENO, "/dev/null", O_WRONLY, 0);
     // Start in the home folder, as a terminal does: the app itself runs in "/". The newer name of this
     // call needs macOS 26.
 #pragma clang diagnostic push
@@ -366,7 +440,10 @@ uint64_t bloodcast_run(uint64_t own_rights, const uint8_t *command, size_t len) 
     if (!bad) bad = posix_spawn(&pid, "/bin/zsh", &files, &attr, argv, *_NSGetEnviron());
     posix_spawn_file_actions_destroy(&files);
     posix_spawnattr_destroy(&attr);
-    if (bad) return 0;
+    if (bad) {
+        if (kept >= 0) close(kept);
+        return 0;
+    }
     uint64_t run = ++g_runs;
     // Collect it when it ends: that prevents zombies and tells whether it worked.
     dispatch_source_t ended = dispatch_source_create(DISPATCH_SOURCE_TYPE_PROC, (uintptr_t)pid, DISPATCH_PROC_EXIT, dispatch_get_main_queue());
@@ -376,7 +453,8 @@ uint64_t bloodcast_run(uint64_t own_rights, const uint8_t *command, size_t len) 
         dispatch_source_cancel(ended);
         g_under_way--;
         int code = WIFSIGNALED(status) ? 128 + WTERMSIG(status) : WEXITSTATUS(status);
-        if (code != 0) note_failure(run, code);
+        if (keep) note_printed(run, code, kept);
+        else if (code != 0) note_failure(run, code);
     });
     dispatch_resume(ended);
     g_under_way++;
@@ -638,32 +716,60 @@ static void press_cmd_v(void) {
     if (source) CFRelease(source);
 }
 
+// Presses an arrow key `count` times, for a cursor that goes back into what was pasted: left, or right in text
+// that runs from right to left.
+static void press_arrow(int64_t count) {
+    CGKeyCode key = count < 0 ? kVK_RightArrow : kVK_LeftArrow;
+    CGEventSourceRef source = CGEventSourceCreate(kCGEventSourceStateCombinedSessionState);
+    for (int64_t i = 0; i < 2 * llabs(count); i++) {
+        CGEventRef e = CGEventCreateKeyboardEvent(source, key, i % 2 == 0);
+        if (!e) continue;
+        // Without the modifiers that are still held from a shortcut.
+        CGEventSetFlags(e, kCGEventFlagMaskNumericPad | kCGEventFlagMaskSecondaryFn);
+        CGEventPost(kCGSessionEventTap, e);
+        CFRelease(e);
+    }
+    if (source) CFRelease(source);
+}
+
 static bool target_in_front(void) {
     return g_target > 0 && NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier == g_target;
 }
 
 // Waits up to half a second for the target to come forward. If another app does instead, nothing is
 // pressed, and the text stays on the clipboard.
-static void paste_when_ready(int tries) {
+static void paste_when_ready(int tries, int64_t back) {
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 20 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
         if (!target_in_front()) {
-            if (tries > 0) paste_when_ready(tries - 1);
+            if (tries > 0) paste_when_ready(tries - 1, back);
             else g_under_way--;
             return;
         }
         // Its window needs a moment more to take the keyboard.
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 40 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
             if (target_in_front()) press_cmd_v();
-            g_under_way--;
+            if (back == 0) {
+                g_under_way--;
+                return;
+            }
+            // Some apps paste a moment after the key.
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 120 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+                if (target_in_front()) press_arrow(back);
+                g_under_way--;
+            });
         });
     });
 }
 
-// Presses Cmd+V in the app remembered by `bloodcast_front_app`, once the palette has made way for it.
-uint64_t bloodcast_paste(void) {
+// The most characters that the cursor goes back. Farther away, it stays at the end.
+#define MOST_BACK 2000
+
+// Presses Cmd+V in the app remembered by `bloodcast_front_app`, once the palette has made way for it, and then
+// moves the cursor `back` characters.
+uint64_t bloodcast_paste(int64_t back) {
     if (g_target <= 0 || !bloodcast_can_paste()) return 0;
     g_under_way++;
-    paste_when_ready(25);
+    paste_when_ready(25, llabs(back) > MOST_BACK ? 0 : back);
     return 1;
 }
 
@@ -731,6 +837,7 @@ static void draw_image(CGContextRef c, NSImage *image, NSRect at) {
 // The interface icons, as SVG by name.
 static const struct { const char *name, *svg; } k_icons[] = {
 #include "../own.inc"
+#include "../drawn.inc"
 #include "../icons.inc"
 };
 
@@ -1031,7 +1138,7 @@ static bool g_gave_up;
 // Whether a new start would lose something under way, or a shortcut pressed just then: it waits until the
 // user pauses.
 uint64_t bloodcast_busy(void) {
-    return g_gave_up || bloodcast_texts_unread() > 0 || g_under_way > 0 || g_failure_count > 0 || g_tell.visible
+    return g_gave_up || bloodcast_texts_unread() > 0 || g_under_way > 0 || g_failure_count > 0 || g_over.count > 0 || g_tell.visible
         || CGEventSourceSecondsSinceLastEventType(kCGEventSourceStateCombinedSessionState, kCGAnyInputEventType) < 5.0;
 }
 
@@ -1209,8 +1316,12 @@ uint64_t bloodcast_watch_key(uint64_t which, uint64_t code, uint64_t mods) {
     return 1;
 }
 
-// The number of the shortcut pressed first, or 0.
-uint64_t bloodcast_pressed_key(void) { return g_pressed; }
+// The number of the shortcut pressed first, once, or 0.
+uint64_t bloodcast_pressed_key(void) {
+    uint64_t which = g_pressed;
+    g_pressed = 0;
+    return which;
+}
 
 // Gives the shortcuts back.
 void bloodcast_drop_keys(void) {
@@ -1326,6 +1437,7 @@ static NSData *file_icon(NSString *path, size_t side) {
 // side in pixels, 0 when `name` has no icon, or all ones while it is being made.
 //   kind 0: the icon of the app or file at path `name`, or of Bloodcast itself when `name` is empty
 //   kind 1: icon `name` in colour `ink`
+//   kind 2: the emoji `name`
 uint64_t bloodcast_draw_icon(uint64_t kind, float box, float pt, float scale, uint32_t ink,
                              const uint8_t *name, size_t name_len, uint8_t *out, size_t cap) {
     @autoreleasepool {
@@ -1334,6 +1446,7 @@ uint64_t bloodcast_draw_icon(uint64_t kind, float box, float pt, float scale, ui
         memset(out, 0, side * side * 4);
         NSString *n = [[NSString alloc] initWithBytes:name length:name_len encoding:NSUTF8StringEncoding];
         if (!n) return 0;
+        if (kind == 2) return bloodcast_emoji_draw(n, box, pt, scale, out, cap);
         if (kind == 1) {
             NSData *mask = icon_coverage(n, pt, scale, side);
             if (!mask) return 0;

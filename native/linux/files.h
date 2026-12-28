@@ -1,4 +1,5 @@
-// Files: finding them (files.c), what they are (facts.c), and the text in screenshots (texts.c).
+// Files: finding them (files.c), what they are (facts.c), the days they are from (dates.c), and the
+// text in screenshots (texts.c).
 #pragma once
 #include "host.h"
 #include <time.h>
@@ -7,6 +8,8 @@
 char bloodcast_letter_of(const char *kind);
 // The time of day and the day of `when`, as the user's language writes them, with "Today" and "Yesterday". Free both.
 void bloodcast_time_words(time_t when, char **time, char **day);
+// Both in one, the day in few letters, to free.
+char *bloodcast_time_and_day(time_t when);
 // When the user last opened the file at `path`, as other apps noted it, or 0. The first call reads their lists.
 time_t bloodcast_last_opened(const char *path);
 // Calls `each` with everything on those lists, the newest first or not.

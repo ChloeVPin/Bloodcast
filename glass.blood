@@ -201,7 +201,7 @@ const MENU_TEXT_X: f32 = 25.0
 
 fn control_font() -> ui.Font { ui.Font.sized(13.0, ui.FACE_REGULAR) }
 
-fn between(x: f32) -> f32 { if x < 0.0 { 0.0 } else if x > 1.0 { 1.0 } else { x } }
+fn clamped(x: f32) -> f32 { if x < 0.0 { 0.0 } else if x > 1.0 { 1.0 } else { x } }
 
 /// Nothing to see, but it takes clicks and is read aloud.
 fn unseen_face() -> ui.Style {
@@ -234,15 +234,15 @@ fn switch_control(mut v: ui.View<Msg>, s: State, t: Tones, key: str, label: str,
         let owner = v.scope_id().child("action")
         let at = v.spring("at", goal, ui.motion.MORPH)
         let lens = v.spring("lens", if held { 1.0 } else { 0.0 }, ui.motion.SNAP)
-        let track = v.style(ui.Style { corners: .Capsule, bg: .Some(ui.Color.mix_srgb(t.track, t.accent, between(at))), focus_for: owner })
+        let track = v.style(ui.Style { corners: .Capsule, bg: .Some(ui.Color.mix_srgb(t.track, t.accent, clamped(at))), focus_for: owner })
         v.rect("track", ui.Box { w: .Fill, h: .Fill, style: track })
-        knob(mut v, t, 2.0 + between(at) * (SWITCH_W - 4.0 - KNOB_W), 2.0, KNOB_W, lens)
+        knob(mut v, t, 2.0 + clamped(at) * (SWITCH_W - 4.0 - KNOB_W), 2.0, KNOB_W, lens)
         let clear = v.style(unseen_face())
         let flipped = pane_event(s, key, if on { "0" } else { "1" }) ?? .StopRecording
         v.button_box("action", label, .Fill, .Fill, clear, .Pane(flipped.clone()))
         v.describe_switch(on)
         v.on_drag(|e: ui.DragEvent| -> Option<Msg> {
-            let to = between(rest + e.dx / (SWITCH_W - 4.0 - KNOB_W))
+            let to = clamped(rest + e.dx / (SWITCH_W - 4.0 - KNOB_W))
             let moved = s.pane.touch.held.moved || e.dx > 3.0 || e.dx < -3.0
             match e.kind {
                 .Start | .Move => .Some(.Pane(.Touch(.Hold { key: key.clone(), at: to, moved })))
@@ -259,7 +259,7 @@ fn slider_control(mut v: ui.View<Msg>, s: State, t: Tones, key: str, label: str,
     let goal = slid(s, key, value).to_f32() / 100.0
     v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: SLIDER_H } }) { mut v =>
         let owner = v.scope_id().child("action")
-        let at = between(v.spring("at", goal, ui.motion.LEAD))
+        let at = clamped(v.spring("at", goal, ui.motion.LEAD))
         let lens = v.spring("lens", if held { 1.0 } else { 0.0 }, ui.motion.SNAP)
         let run = w - SLIDER_KNOB
         v.row("rail_row", ui.Box { w: .Fill, h: .Fill, align: .Center }) { mut v =>
@@ -279,7 +279,7 @@ fn slider_control(mut v: ui.View<Msg>, s: State, t: Tones, key: str, label: str,
         v.button_box("action", label, .Fill, .Fill, v.style(unseen_face()), slide_to(s, key, value + 1))
         v.describe_u64(0u8, value.to_u64())
         v.on_drag(|e: ui.DragEvent| -> Option<Msg> {
-            let x = between((e.x - e.rect.x - SLIDER_KNOB / 2.0) / run)
+            let x = clamped((e.x - e.rect.x - SLIDER_KNOB / 2.0) / run)
             match e.kind {
                 .Start | .Move => .Some(.Pane(.Touch(.Hold { key: key.clone(), at: x, moved: true })))
                 .End => .Some(slide_to(s, key, std.f32.round(x * 100.0).to_i64()))
@@ -407,14 +407,14 @@ priv fn point_popup(p: Popup, x: f32, y: f32) -> ui.Reply<Msg> {
 }
 
 /// Take the lit row of the open menu.
-priv fn choose(s: State) -> Msg {
+priv fn take_row(s: State) -> Msg {
     let p = s.pane.touch.popup
     if p.sel >= p.choices.len() { return .Pane(.StopRecording) }
     .Pane(pane_event(s, p.key, p.choices[p.sel].0) ?? .StopRecording)
 }
 
 /// A press that opened the menu ends at a point of the window: on a row it chooses, beside the menu it only closes it.
-priv fn let_go(s: State, x: f32, y: f32) -> Msg { if popup_row(s.pane.touch.popup, x, y) is .Some(_) { choose(s) } else { .Pane(.StopRecording) } }
+priv fn let_go(s: State, x: f32, y: f32) -> Msg { if popup_row(s.pane.touch.popup, x, y) is .Some(_) { take_row(s) } else { .Pane(.StopRecording) } }
 
 /// The open menu of a pop-up button, over everything else.
 fn popup_menu(mut v: ui.View<Msg>, s: State, t: Tones) {
@@ -427,8 +427,8 @@ fn popup_menu(mut v: ui.View<Msg>, s: State, t: Tones) {
     v.key(ui.KeyIn.Down, ui.Mods {}, .Pane(.Touch(.Step(1))))
     v.key(ui.KeyIn.Home, ui.Mods {}, .Pane(.Touch(.Step(-1000))))
     v.key(ui.KeyIn.End, ui.Mods {}, .Pane(.Touch(.Step(1000))))
-    v.key(ui.KeyIn.Enter, ui.Mods {}, choose(s))
-    v.key(ui.KeyIn.Space, ui.Mods {}, choose(s))
+    v.key(ui.KeyIn.Enter, ui.Mods {}, take_row(s))
+    v.key(ui.KeyIn.Space, ui.Mods {}, take_row(s))
     v.key(ui.KeyIn.Escape, ui.Mods {}, .Pane(.StopRecording))
     // A click anywhere else only closes it.
     v.button_box("popup_away", "Close Menu", .Fill, .Fill, v.style(ui.Style { overlay: true, ..unseen_face() }), .Pane(.StopRecording))

@@ -2,7 +2,7 @@
 ///
 /// It posts input into the window queues and reports PASS or FAIL for each
 /// expectation on stderr. It works on made-up data in a sandbox: the user's files are neither read nor
-/// written, nothing is opened or run, and the clipboard and the shortcut are left alone.
+/// written, nothing is opened, only one `echo` runs, and the clipboard and the shortcut are left alone.
 namespace bloodcast
 
 /// Time for macOS to deliver a step's input and show what it did.
@@ -28,7 +28,7 @@ fn load_fixture(mut s: State) needs { std.sys.Fs } {
     s.home = "/Users/you"
     add_apps_from(mut s.apps, "/System/Applications", 1u64)
     settle_apps(mut s.apps, s.home)
-    s.system = builtin_system(s.os)
+    s.system = builtin_system(s.os, Desk { tools: TOOLS.clone() })
     s.settings = settings_panes(s.os)
     let skipped: Vec<u64> = []
     s.commands = parse_commands(default_commands(s.os, s.os.own_folder()), mut skipped)
@@ -39,6 +39,7 @@ fn load_fixture(mut s: State) needs { std.sys.Fs } {
     for i in 0..clips.len() { s.clipboard.push(Clip { text: clips[i].0.clone(), at: s.now - 90 * (i.to_i64() + 1), from: clips[i].1.clone() }) }
     for name in ["Notes", "Calendar"] { s.habits.push(Habit { key: "app:/System/Applications/$name.app", heat: 3.0, at: s.now }) }
     s.bindings = [Binding { target: "view:clipboard", alias: "cb", shortcut: "shift+cmd+v" }, Binding { target: "app:/System/Applications/Notes.app", alias: "nt" }]
+    settle_snippets(mut s.snippets)
     s.can_paste = true
     s.front_app = "Notes"
     rebuild(mut s)
@@ -74,7 +75,8 @@ fn expect(mut c: SelfCheck, name: str, ok: bool) needs { Native, std.sys.Stdio }
 fn icons_complete() -> bool needs { Native } {
     let names: Vec<str> = ["align-left", "back", "bloodcast", "book", "choose", "clipboard", "command", "equals", "external-link", "file-text", "globe", "info", "link", "more", "out", "return", "search", "sliders", "terminal"]
     for c in builtin_commands() { names.push(c.value.clone()) }
-    for e in builtin_system(this_os()) { names.push(e.symbol.clone()) }
+    for e in builtin_system(this_os(), Desk { tools: TOOLS.clone() }) { names.push(e.symbol.clone()) }
+    for c in window_commands() { names.push(c.2.clone()) }
     let bytes = Vec.filled<u8>(4096u64, 0u8)
     for n in names {
         if Native.draw_icon(1u64, 16.0, 16.0, 1.0, 0xFFFFFFu32, n, mut bytes) != 16u64 { return false }
@@ -84,6 +86,19 @@ fn icons_complete() -> bool needs { Native } {
 
 /// The button of the view at place `i` of `MODES`.
 fn view_id(i: u64) -> ui.Id { main_id().child("header").child("search_row").child("views").index(i) }
+
+/// How many emoji the list has, and how many of them come out as nothing.
+fn undrawn_emoji(s: State) -> (u64, u64) needs { Native } {
+    let bytes = Vec.filled<u8>(16384u64, 0u8)
+    let all: u64 = 0
+    let missing: u64 = 0
+    for e in s.emoji.list {
+        if e.symbol { continue }
+        all += 1u64
+        if Native.draw_icon(2u64, EMOJI_BOX, EMOJI_PT, 1.0, 0u32, e.text, mut bytes) == 0u64 { missing += 1u64 }
+    }
+    (all, missing)
+}
 
 fn save_frame(mut c: SelfCheck, sh: ui.Window, name: str) needs { ui.WindowHost, Native, std.sys.Stdio } {
     let saved = sh.screenshot(std.path.join(c.dir, name))
@@ -163,6 +178,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
         50 => p.visible
         51 => s.results.len() > 0u64 && shows_picture(s)
         55 => s.headless || Native.looking() == 0u64
+        76 => s.showing.over
         _ => true
     }
     if !there && now < c.due + 5000000000u64 { return }
@@ -500,7 +516,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
         61 => post_text(p.sh, "search google"),
         62 => post_key(p.sh, 13),
         63 => {
-            expect(mut c, "a link with a placeholder asks what to put there", s.asking.name == "Search Google" && s.query == "" && c.dropped == 2u64)
+            expect(mut c, "a link with a placeholder asks what to put there", s.asking.what.name == "Search Google" && s.query == "" && c.dropped == 2u64)
             post_text(p.sh, "blood")
         }
         64 => {
@@ -514,7 +530,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             post_click(p.sh, files.x + files.w / 2.0, files.y + files.h / 2.0)
         }
         66 => {
-            expect(mut c, "the button of a view opens it", p.visible && s.mode is .Files && s.asking.link == "")
+            expect(mut c, "the button of a view opens it", p.visible && s.mode is .Files && !is_asking(s))
             let _ = p.sh.post_event(ui.engine.EV_KEY, 1u32, 112, 0)
         }
         67 => {
@@ -524,6 +540,133 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
         }
         68 => {
             expect(mut c, "and Return narrows the view to that", !s.menu.open && s.mode is .Files && s.only == "t" && c.dropped == 3u64)
+            s.prefs.clipboard = true
+            for t in ["third", "second", "first"] { clipboard_push(mut s.clipboard, Clip { text: t.clone(), at: s.now, from: "Notes" }) }
+            update(mut s, .SetMode(.Clipboard))
+            update(mut s, .Move(1))
+            s.dirty = true
+            let _ = p.sh.post_event(ui.engine.EV_KEY, 1u32, 102, 0)
+        }
+        69 => {
+            expect(mut c, "Cmd+F pins a copy to the top", s.results.len() == 3u64 && s.results[0].title == "second" && s.results[0].section == "Pinned" && s.sel == 0u64)
+            save_palette(mut c, s, p, "29-pinned")
+            let body = "Hello {argument name=\"who\"}, see you {argument name=\"day\" options=\"today, tomorrow, on Friday\"} at the {argument name=\"place\" default=\"office\"}."
+            s.snippets.push(SnippetEntry { name: "Meeting", preview: preview_of(body), body })
+            settle_snippets(mut s.snippets)
+            update(mut s, .SetMode(.Snippets))
+            update(mut s, .SetQuery("meeting"))
+            s.dirty = true
+        }
+        70 => {
+            save_palette(mut c, s, p, "30-placeholders")
+            post_key(p.sh, 13)
+        }
+        71 => {
+            expect(mut c, "a snippet asks what to fill in", is_asking(s) && field_hint(s) == "Meeting: who (1 of 3)…" && c.dropped == 3u64)
+            post_text(p.sh, "Ann")
+            post_key(p.sh, 13)
+        }
+        72 => {
+            expect(mut c, "and offers what there is to choose from", s.results.len() == 3u64 && s.query == "")
+            save_palette(mut c, s, p, "31-choices")
+            post_key(p.sh, 63233)
+            post_key(p.sh, 13)
+            post_key(p.sh, 13)
+        }
+        73 => {
+            expect(mut c, "and is used after the last answer", c.dropped == 4u64)
+            update(mut s, .SetMode(.All))
+            update(mut s, .SetQuery(""))
+            post_text(p.sh, "3 weeks after march 3 2027")
+        }
+        74 => {
+            expect(mut c, "a question about a date is answered", s.results.len() > 0u64 && s.results[0].kind is .Calculator && s.results[0].title == "Wednesday, March 24, 2027" && s.results[0].note.len() > 0u64)
+            save_palette(mut c, s, p, "33-date")
+            update(mut s, .SetQuery("$$86.40 for 4 people with 20% tip"))
+            s.dirty = true
+        }
+        75 => {
+            expect(mut c, "and a bill is split", s.results.len() > 0u64 && s.results[0].title == "$$25.92 each" && s.results[0].note == "Total $$103.68 · Tip $$17.28")
+            save_palette(mut c, s, p, "34-bill")
+            update(mut s, .SetQuery(""))
+            let sh = Shell { name: "Free disk space", command: "echo 'Size   Used   Avail'; echo '460G   212G   231G'; echo oops >&2; exit 3", users: true, printed: .Shown }
+            // The one thing that runs here, because nothing else shows that what it prints arrives.
+            let run = Native.run(1u64, 2u64, sh.command)
+            started(mut s, run, sh.name, .Showing)
+            show_printed(mut s, sh, run)
+            s.dirty = true
+        }
+        76 => {
+            expect(mut c, "what a command prints is shown, and that it failed", s.showing.over && s.showing.code == 3u64 && s.results.len() == 3u64 && s.results[1].title == "460G   212G   231G" && s.status_bad)
+            save_palette(mut c, s, p, "32-printed")
+            let mine = words_of("")
+            let french = words_of("fr-FR") ?? DateWords {}
+            expect(mut c, "macOS says how dates are written", mine is .Some(_) && french.days[0] == "lundi" && french.months[11] == "décembre" && words_of("xx-XX") is .None && words_of("tlh") is .None)
+            update(mut s, .SetMode(.Emoji))
+            // A view keeps what was typed in the one before.
+            update(mut s, .SetQuery(""))
+            s.dirty = true
+        }
+        77 => {
+            let (all, missing) = undrawn_emoji(s)
+            expect(mut c, "every emoji in the list can be drawn ($missing of $all can not)", all > 1500u64 && missing == 0u64)
+            save_palette(mut c, s, p, "35-emoji")
+            post_key(p.sh, 63235)
+            post_key(p.sh, 63233)
+        }
+        78 => {
+            expect(mut c, "the arrows go through the emoji", s.sel == s.mode.grid().across + 1u64)
+            post_text(p.sh, "thumbs")
+        }
+        79 => {
+            expect(mut c, "a name finds its emoji", s.results.len() > 1u64 && s.results[0].payload == "👍")
+            save_palette(mut c, s, p, "36-emoji-search")
+            update(mut s, .OpenActions)
+            s.dirty = true
+        }
+        80 => {
+            save_palette(mut c, s, p, "37-emoji-actions")
+            if s.menu.items.find_index(|m| m.act is .AskTone) is .Some(at) { update(mut s, .Pick(at)) }
+            update(mut s, .Pick(4u64))
+            s.dirty = true
+        }
+        81 => {
+            expect(mut c, "a skin tone shows at once", !s.menu.open && s.results[0].payload == "👍🏾")
+            save_palette(mut c, s, p, "38-emoji-tone")
+            post_key(p.sh, 13)
+        }
+        82 => {
+            expect(mut c, "Return on an emoji acts once", c.dropped == 5u64)
+            update(mut s, .SetMode(.Windows))
+        }
+        83 => {
+            expect(mut c, "open windows are listed, minimized ones last", s.mode is .Windows && s.results.len() == 4u64 && s.results[0].title == "Shopping list" && s.results[3].section == "Minimized")
+            save_palette(mut c, s, p, "40-windows")
+            update(mut s, .SetMode(.All))
+            post_text(p.sh, "bottom r")
+        }
+        84 => {
+            expect(mut c, "a window command is found by its name", s.results.len() > 0u64 && s.results[0].action is .Arrange(.BottomRight))
+            save_palette(mut c, s, p, "41-window-command")
+            post_key(p.sh, 13)
+        }
+        85 => {
+            expect(mut c, "and Return carries it out", c.dropped == 6u64)
+            update(mut s, .SetQuery("quit all apps"))
+            post_key(p.sh, 13)
+        }
+        86 => {
+            expect(mut c, "Quit All Apps asks first, with Cancel selected", s.menu.open && s.menu.sel == 0u64 && c.dropped == 6u64)
+            update(mut s, .CloseMenu)
+            update(mut s, .SetMode(.Emoji))
+            update(mut s, .SetQuery(""))
+            s.only = ALL_SYMBOLS.clone()
+            rebuild(mut s)
+            s.dirty = true
+        }
+        87 => {
+            expect(mut c, "the symbols stand alone", s.results.len() > 500u64 && s.results[0].payload == "→")
+            save_palette(mut c, s, p, "39-symbols")
             c.failed -= 1u64
             c.finished = true
             let _ = p.sh.post_event(ui.engine.EV_QUIT, 0u32, 0, 0)
@@ -542,7 +685,7 @@ fn made_up_import(mut s: State) {
         Exported { name: "GitHub", body: "https://github.com/explore" }
         Exported { name: "DuckDuckGo", body: "https://duckduckgo.com/?q={argument}" }
         Exported { name: "Long", body: "https://example.com/a/long/address/that/goes/on/over/more/than/one/line/so/that/it/has/to/wrap?and=on&then=some", extra: "Safari" }
-        Exported { name: "Paste into a search", body: "https://example.com/{clipboard}" }
+        Exported { name: "Paste into a search", body: "https://example.com/{selection}" }
     ]
     let own = Own { commands: "GitHub\turl\thttps://github.com\n" }
     p.known = known_of(.Links, own)

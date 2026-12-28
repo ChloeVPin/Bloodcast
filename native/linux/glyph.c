@@ -4,6 +4,7 @@
 
 static const struct { const char *name, *svg; } glyphs[] = {
 #include "../own.inc"
+#include "../drawn.inc"
 #include "../icons.inc"
 };
 
