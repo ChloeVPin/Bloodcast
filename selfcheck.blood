@@ -315,11 +315,14 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
         }
         20 => {
             expect(mut c, "the arrow leads back to the search", p.visible && s.mode is .All)
-            update(mut s, .OpenActions)
+            if s.headless && s.os is .Mac {
+                let _ = p.sh.post_event(ui.engine.EV_KEY, 1u32, 0x043B, 40)
+            } else { update(mut s, .OpenActions) }
             let _ = p.sh.post_event(ui.engine.EV_MOVE, 0u32, 4800, 3200)
             s.dirty = true
         }
         21 => {
+            expect(mut c, "the Actions menu opens", s.menu.open)
             save_palette(mut c, s, p, "07-actions")
             let row = p.w.rect_of(menu_id().index(2u64)) ?? ui.Rect.zero()
             let _ = p.sh.post_event(ui.engine.EV_MOVE, 0u32, ((row.x + 60.0) * 16.0).to_i32(), ((row.y + row.h / 2.0) * 16.0).to_i32())

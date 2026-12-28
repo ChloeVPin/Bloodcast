@@ -142,3 +142,31 @@ test "every switch is read back the way it was set" {
         }
     }
 }
+
+test "Cyrillic shortcuts follow Mac key positions without changing typed text" {
+    let e = ui.engine.HostEvent { kind: ui.engine.EV_KEY, mods: 1u32, a: 0x043B, b: 40, t_ns: 7u64 }
+    assert palette_event(.Mac, e).a == 107
+    assert palette_event(.Linux, e).a == 0x043B
+    e.kind = ui.engine.EV_KEY_UP
+    assert palette_event(.Mac, e).a == 107
+    e.kind = ui.engine.EV_KEY
+    for (code, ch, want) in [(12i32, 0x0439i32, 113i32), (13, 0x0446, 119), (35, 0x0437, 112), (43, 0x0431, 44), (47, 0x044E, 46), (1, 0x0456, 115)] {
+        e.b = code
+        e.a = ch
+        assert palette_event(.Mac, e).a == want
+    }
+    e.mods = 8u32
+    e.b = 8
+    e.a = 0x0441
+    assert palette_event(.Mac, e).a == 99
+    for mods in [0u32, 2u32, 4u32] {
+        e.mods = mods
+        assert palette_event(.Mac, e).a == 0x0441
+    }
+    e.mods = 1u32
+    e.a = 97
+    assert palette_event(.Mac, e).a == 97
+    e.kind = ui.engine.EV_COMMIT
+    e.a = 0x0441
+    assert palette_event(.Mac, e).a == 0x0441
+}

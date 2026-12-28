@@ -163,6 +163,10 @@ static void announce(NSWindow *w, NSString *text) {
     if ((e.modifierFlags & (NSEventModifierFlagCommand | NSEventModifierFlagShift | NSEventModifierFlagOption | NSEventModifierFlagControl)) != NSEventModifierFlagCommand) return NO;
     NSString *k = e.charactersIgnoringModifiers;
     unichar c = k.length ? [k characterAtIndex:0] : 0;
+    if (c >= 0x0400 && c <= 0x052F) {
+        NSString *command = [e charactersByApplyingModifiers:NSEventModifierFlagCommand].lowercaseString;
+        if (command.length == 1) c = [command characterAtIndex:0];
+    }
     if (c >= '1' && c <= '6') tell([NSString stringWithFormat:@"page:%d", c - '1'], @"");
     else if (c == '[') tell(@"back", @"");
     else if (c == ']') tell(@"forward", @"");
