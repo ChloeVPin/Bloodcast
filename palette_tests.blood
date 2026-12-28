@@ -1725,7 +1725,7 @@ priv fn promised(s: State) -> Action {
     } else if selection_in_view(s) && !s.results[s.sel].confirm {
         act = action_of(s, s.results[s.sel])
     }
-    if act is .Go(_) | .Ask(_) | .Answer(_) { .None } else { act }
+    if act is .Go(_) | .Ask(_) | .Answer(_) | .Look { .. } { .None } else { act }
 }
 
 /// Keep the first thing that went wrong.

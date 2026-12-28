@@ -45,7 +45,7 @@ With a mouse, the highlight follows the pointer. Click to open. The button at th
 - **A system action or a settings pane.** Volume, media keys, Wi-Fi, lock, sleep, dark mode, Hide All Other Apps, Empty Trash, restart and more. The ones that could cost you work ask first. Pick Color copies a color from anywhere on the screen. Keep Awake keeps the computer and its display on until you choose Stop Keeping Awake or quit Bloodcast, or for as long as you say: `keep awake for 45 min`, `keep awake until 6pm`.
 - **A shortcut** from the Shortcuts app on a Mac. Return runs it, and Cmd+Return opens it there.
 - **A command,** after a `>`. See [Commands](#commands).
-- **A file name,** from three letters on.
+- **A file name,** from three letters on. `latest downloads` lists the newest ones in Downloads.
 - **Anything else.** Search the web for it, in your browser, or look a word up in Dictionary, also with `define ad hoc`.
 
 ## Commands

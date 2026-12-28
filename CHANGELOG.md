@@ -64,6 +64,7 @@
 - Fewer names that only have the letters you typed scattered in them, so that what you see is what you meant
 - Your Downloads, Documents and other folders are in the search, and can have an alias or a shortcut
 - Walk through your folders: `~/` lists your home folder, Tab goes into the selected folder and Shift+Tab back out
+- `latest downloads` lists what came into Downloads last, to open, copy or look into it. It can have a keyboard shortcut
 - Type a web address to open it, or an email address to write to it
 
 ### Speed and feel

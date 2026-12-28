@@ -228,6 +228,13 @@ pub fn press_shortcut(mut s: State, target: str, visible: bool) {
         }
         s.summon = true
     }
+    if item.action is .Look { text, .. } {
+        if visible && s.query == text && !s.menu.open {
+            s.toggle = true
+            return
+        }
+        s.summon = true
+    }
     if item.action is .Ask(a) {
         if visible && s.asking == a && !s.menu.open {
             s.toggle = true

@@ -159,3 +159,42 @@ test "Tab after ~ begins at home" {
     update(mut s, .CycleMode(false))
     assert s.query == "~/" && s.mode is .All
 }
+
+test "what was downloaded last is on top" {
+    let s = State { home: "/home/ann", now: 100000 }
+    s.folders = [AppEntry { name: "Téléchargements", path: "/home/ann/dl", words: "Downloads" }]
+    update(mut s, .SetQuery("latest d"))
+    assert s.results[0].title == "Latest Downloads" && s.results[0].key == "view:downloads"
+    update(mut s, .ActivateSelected)
+    assert s.query == LATEST && asks_latest(s)
+    s.look.folder = Folder { path: "/home/ann/dl", dated: true }
+    take_folder(mut s, "+\nf90000\told.pdf\nd99970\tphotos\nf99990\tbig.iso.part\nf99400\tnew.zip\nf99999\t.x\n")
+    rebuild(mut s)
+    assert walk_titles(s) == "photos|new.zip|old.pdf" && s.results[1].note == "10 minutes ago" && s.results[0].section == "Latest downloads"
+    // A folder can be looked into from here too.
+    assert can_go_in(s) && walked_to(s, false) == .Some("~/dl/photos/")
+    update(mut s, .Move(1))
+    assert !can_go_in(s) && s.results[1].action == Action.Open("/home/ann/dl/new.zip")
+    left_folder(mut s, "/home/ann/dl/new.zip")
+    rebuild(mut s)
+    assert walk_titles(s) == "photos|old.pdf"
+    for (told, note) in [("+\n", "Empty"), ("-\n", "Bloodcast may not look into it"), ("+\nf5\ta.part\n", "Empty")] {
+        take_folder(mut s, told)
+        rebuild(mut s)
+        assert walk_titles(s) == "dl" && s.results[0].note == note
+    }
+    // Without the folder there is nothing to offer.
+    s.folders = []
+    update(mut s, .SetQuery("latest d"))
+    assert !s.results.any(|r| r.title == "Latest Downloads")
+}
+
+test "a shortcut shows the latest downloads and hides them again" {
+    let s = State { home: "/home/ann" }
+    s.folders = [AppEntry { name: "Downloads", path: "/home/ann/Downloads" }]
+    press_shortcut(mut s, "view:downloads", false)
+    assert s.query == LATEST && s.summon && !s.toggle
+    s.summon = false
+    press_shortcut(mut s, "view:downloads", true)
+    assert s.toggle && !s.summon
+}
