@@ -20,6 +20,8 @@ int64_t bloodcast_target(void);
 // Copied pictures, for the hand-over to a fresh Bloodcast.
 NSData *bloodcast_pictures_packed(void);
 void bloodcast_pictures_unpack(const uint8_t *bytes, size_t len);
+// What macOS lets Bloodcast do with windows, see windows.blood.
+uint64_t bloodcast_window_powers(void);
 // How many screenshots are still to be read.
 uint64_t bloodcast_texts_unread(void);
 // Works around a fault of Metal on Intel Macs. To be called before the first window.

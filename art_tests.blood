@@ -40,6 +40,18 @@ test "only rows near the viewport ask for icons" {
     assert wanted_art(s).len() < 60u64
 }
 
+test "opening waits for the icons that can be seen, not for those of the rows below" {
+    let s = many(300u64)
+    let seen = seen_art(s)
+    let wanted = wanted_art(s)
+    let last = rows_within(s, 0.0).1
+    assert last > 5u64 && last < drawn_rows(s).1
+    assert seen.contains(row_art(s.results[last - 1u64])) && !seen.contains(row_art(s.results[last])) && wanted.contains(row_art(s.results[last]))
+    assert seen.contains(key_art()) && seen.len() < wanted.len()
+    // They have to be there before the palette is.
+    assert seen.len() <= ART_TO_OPEN
+}
+
 test "row icons sit on whole points, or a 1x display blurs them" {
     let s = many(40u64)
     let w = ui.Scene.open<Msg>(1024u64, WIN_W, WIN_H)

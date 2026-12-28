@@ -87,7 +87,7 @@ fn icons_complete() -> bool needs { Native } {
     for c in window_commands() { names.push(c.2.clone()) }
     let bytes = Vec.filled<u8>(4096u64, 0u8)
     for n in names {
-        if Native.draw_icon(1u64, 16.0, 16.0, 1.0, 0xFFFFFFu32, n, mut bytes) != 16u64 { return false }
+        if Native.draw_icon(1u64, 1u64, 16.0, 16.0, 1.0, 0xFFFFFFu32, n, mut bytes) != 16u64 { return false }
     }
     true
 }
@@ -103,7 +103,7 @@ fn undrawn_emoji(s: State) -> (u64, u64) needs { Native } {
     for e in s.emoji.list {
         if e.symbol { continue }
         all += 1u64
-        if Native.draw_icon(2u64, EMOJI_BOX, EMOJI_PT, 1.0, 0u32, e.text, mut bytes) == 0u64 { missing += 1u64 }
+        if Native.draw_icon(2u64, 1u64, EMOJI_BOX, EMOJI_PT, 1.0, 0u32, e.text, mut bytes) == 0u64 { missing += 1u64 }
     }
     (all, missing)
 }
@@ -477,7 +477,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             let large = large_art(s.results[0])
             let icon = !(s.art.find(large) == ui.ImageId.none())
             let room = Vec.filled<u8>(262144u64, 0u8)
-            let coming = !icon && Native.draw_icon(0u64, large.size, large.pt, Native.scale(0u64), large.ink, large.name, mut room) == ICON_LATER
+            let coming = !icon && Native.draw_icon(0u64, 1u64, large.size, large.pt, Native.scale(0u64), large.ink, large.name, mut room) == ICON_LATER
             if !shows_picture(s) { std.sys.Stdio.eprintln("[verify] note: the system made no picture of the file (its icon is there: $icon, or on its way: $coming)") }
             expect(mut c, "Files shows what was found, with facts and a picture or an icon", s.results.len() == 4u64 && s.look.facts.len() > 3u64 && (shows_picture(s) || icon || coming))
             save_palette(mut c, s, p, "23-files")

@@ -340,6 +340,60 @@ test "the action menu takes the keys while open" {
     assert s.want_hide
 }
 
+test "what the other apps are up to may come after the palette, and moves nothing" {
+    let s = State { front_app: "Notes" }
+    s.apps = [AppEntry { name: "Notes", path: "/System/Applications/Notes.app" }, AppEntry { name: "Safari", path: "/Applications/Safari.app" }]
+    s.clipboard = [Clip { text: "copied", at: 1 }]
+    rebuild(mut s)
+    s.sel = s.results.find_index(|r| r.kind is .App && r.title == "Safari") ?? 0u64
+    let held = s.sel
+    s.dirty = false
+    take_around(mut s, true, s.windows.powers, ["/Applications/Safari.app"])
+    assert s.dirty && s.can_paste && s.sel == held && s.results[held].running
+    s.dirty = false
+    take_around(mut s, true, s.windows.powers, ["/Applications/Safari.app"])
+    assert !s.dirty
+    // Settings has the last word on pasting.
+    s.prefs.paste = false
+    take_around(mut s, true, s.windows.powers, [])
+    assert s.dirty && !s.can_paste && !s.results[held].running
+}
+
+/// A second clip was chosen and Return pressed before macOS said whether Bloodcast may paste; the last time it could if `may`.
+fn hurried(may: bool) -> State {
+    let s = State { front_app: "Notes", can_paste: may, unsure: true }
+    s.clipboard = [Clip { text: "first", at: 2 }, Clip { text: "second", at: 1 }]
+    update(mut s, .SetMode(.Clipboard))
+    update(mut s, .Move(1))
+    update(mut s, .ActivateSelected)
+    // This came after Return, so it is not what was meant.
+    update(mut s, .Move(-1))
+    s
+}
+
+test "a Return before macOS has said whether Bloodcast may paste waits for that" {
+    let s = hurried(false)
+    assert s.action is .None && s.sel == 1u64
+    // The app in front is another one than the last time, whichever way that changes the answer.
+    take_around(mut s, true, s.windows.powers, [])
+    assert s.action is .Paste("second") && s.later.len() == 0u64
+    s = hurried(true)
+    take_around(mut s, false, s.windows.powers, [])
+    assert s.action is .Copy("second")
+    // The answer may also be the same, or never come.
+    s = hurried(true)
+    take_around(mut s, true, s.windows.powers, [])
+    assert s.action is .Paste("second")
+    s = hurried(true)
+    go_on(mut s)
+    assert s.action is .Paste("second") && !s.unsure
+    // Closing the palette takes it back.
+    s = hurried(true)
+    reset_after_hide(mut s)
+    take_around(mut s, true, s.windows.powers, [])
+    assert s.action is .None
+}
+
 test "typing or clicking outside closes the menu without running anything" {
     let s = fixture()
     update(mut s, .OpenActions)

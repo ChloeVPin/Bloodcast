@@ -429,9 +429,15 @@ static void add_scope(const char *id, const char *folder, void *all) {
     add_path(all, path);
 }
 
-// Writes the desktop files of the running apps, one per line. Returns the byte count.
-uint64_t bloodcast_running_apps(uint8_t *out, size_t cap) {
+// The answer to `bloodcast_ask_around`, until it is taken.
+static Text around;
+
+static void ask_now(void *data) {
+    (void)data;
     Text all = {};
+    char *rights = bloodcast_format("%d\t%llu\n", bloodcast_can_paste() ? 1 : 0, (unsigned long long)bloodcast_window_powers());
+    bloodcast_add(&all, rights);
+    free(rights);
     if (tops_open()) {
         for (size_t i = 0; i < top_count; i++) add_path(&all, bloodcast_app_of(tops[i].app));
     } else {
@@ -445,9 +451,25 @@ uint64_t bloodcast_running_apps(uint8_t *out, size_t cap) {
         free(windows);
         if (bloodcast_wl()) each_scope(add_scope, &all);
     }
-    uint64_t n = bloodcast_put_text(all.data, out, cap);
-    free(all.data);
-    return n;
+    free(around.data);
+    around = all;
+    bloodcast_wake_loop();
+}
+
+// Finds out, once the palette has its first picture, whether Bloodcast may paste into the app remembered by
+// `bloodcast_front_app`, what it may do with windows, and which apps run. The answer comes through `bloodcast_around`.
+void bloodcast_ask_around(void) { bloodcast_on_main(ask_now, NULL); }
+
+// Writes that answer, once: a line with 1 when Bloodcast may paste, else 0, a tab and `bloodcast_window_powers`, then
+// the desktop file of each running app. Returns the length, or 0 while there is nothing new. When `out` is too small it
+// only returns the length.
+uint64_t bloodcast_around(uint8_t *out, size_t cap) {
+    size_t need = around.data ? strlen(around.data) : 0;
+    if (!need || cap < need) return need;
+    memcpy(out, around.data, need);
+    free(around.data);
+    around = (Text){};
+    return need;
 }
 
 // Asks the windows of one process to close, which can still ask what to do with unsaved work. Returns whether it has any.
