@@ -22,17 +22,22 @@
 - More system actions: volume, media keys, Wi-Fi, eject, hide or quit all other apps and more. Quitting and everything else that could cost work asks first
 - Clear Clipboard History, Quit Bloodcast, Import from Raycast, Shortcuts & Aliases and the guide are in the search
 - Say what you want in a few words: `quit safari`, `turn off wifi`, `volume 30`, `heart emoji`, `clipboard invoice` or `find report`
+- Search one website: `youtube cats`, `wiki ada lovelace` or `maps berlin`. `translate good morning to german` opens Google Translate
+- Turn a text into another one while you type: `uppercase hello`, `base64 hello`, `url encode a&b` or `hello world in snake case`. `lorem ipsum 3` copies three paragraphs to fill a page with
 - Ask about your computer: `my ip`, `battery`, `disk space`, `memory usage`, `uptime`, `os version` or `hostname`
 - Your Downloads, Documents and other folders are in the search, and can have an alias or a shortcut
+- Fewer names that only have the letters you typed scattered in them, so that what you see is what you meant
 - The search knows other words for things: `reboot` finds Restart, `do not disturb` finds Focus, `imessage` finds Messages, and `help` finds the guide to Bloodcast
 - Passwords, PINs, UUIDs, random numbers, dice and coins: type `new password`, `uuid`, `random 1-100` or `2d6`
 - Type a web address or a path to open it, or an email address to write to it
 - Type a color, such as `#c8152f`, to see it and to get it as RGB, HSL or hex. Pick Color copies one from the screen
 - Keep Awake keeps the computer and its display on, for as long as you like or for 1 or 4 hours
 - Timers: type `timer 10m`, `timer 25 min tea` or `remind me in 20 minutes to call`. The time left stands on top of the search, Cmd+K there adds minutes, and a sound and a message tell when it is up
+- Alarms for the next 24 hours: `alarm 7am` or `remind me to call mom at 5pm`
 - Running Processes shows what each app and program takes, with its helpers in one row, and quits or stops it
-- The calculator answers dates and times (`days until march 3`, `3pm london in new york`), number bases, tips, discounts and split bills, and knows about 150 units. `10 km` alone is shown in miles, `72 f` in Celsius, `march 3` with its weekday, and `90 min` in hours, with a timer to start for it
-- It converts about 150 currencies (`100 usd to eur`) once you turn that on in Settings, Search. While it is on, Bloodcast gets one table of rates from [Frankfurter](https://frankfurter.dev) once a day. Nothing you type leaves your computer. `100 usd in` lists what you can convert to, with the currencies you use first
+- The calculator answers dates and times (`days until march 3`, `3pm london in new york`), number bases, tips, discounts and split bills, and knows about 150 units. `10 km` alone is shown in miles, `72 f` in Celsius, `march 3` with its weekday, and `90 min` in hours, with a timer to start for it. `tokyo` tells the time there, and `christmas` the day
+- It also takes sums in words (`max 3 5 9`, `double 50`), a parenthesis that is still open, and numbers written `1 234,5` or `1.234,5`. `5 gb at 100 mbps` tells how long a download takes, and `10 km in 50 min` how fast a run was
+- It converts about 150 currencies (`100 usd to eur`) once you turn that on in Settings, Search. While it is on, Bloodcast gets one table of rates from [Frankfurter](https://frankfurter.dev) once a day. Nothing you type leaves your computer. `100 usd in` lists what you can convert to, with the currencies you use first, and `$20` alone is shown in three
 
 ## 0.1.4
 
