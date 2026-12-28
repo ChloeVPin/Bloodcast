@@ -1326,10 +1326,16 @@ uint64_t bloodcast_menu_icon(uint64_t show) {
 @end
 
 static bool g_reopened;
+static NSString *g_wanted; // A link that was opened.
 
 @interface BloodcastRest : NSObject <NSApplicationDelegate>
 @end
 @implementation BloodcastRest
+- (void)application:(NSApplication *)app openURLs:(NSArray<NSURL *> *)links {
+    (void)app;
+    g_wanted = links.lastObject.absoluteString;
+    bloodcast_wake_loop();
+}
 - (BOOL)applicationShouldHandleReopen:(NSApplication *)app hasVisibleWindows:(BOOL)any {
     (void)app; (void)any;
     g_reopened = true;
@@ -1363,6 +1369,16 @@ void bloodcast_start(void) {
             NSEvent *e = [NSApp nextEventMatchingMask:NSEventMaskAny untilDate:[NSDate dateWithTimeIntervalSinceNow:0.01] inMode:NSDefaultRunLoopMode dequeue:YES];
             if (e) [NSApp sendEvent:e];
         }
+    }
+}
+
+// Takes the link that was opened since, for `wanted_by` in links.blood. With no room for it, only its length.
+uint64_t bloodcast_wanted(uint8_t *out, size_t cap) {
+    @autoreleasepool {
+        if (!g_wanted || !cap) return [g_wanted lengthOfBytesUsingEncoding:NSUTF8StringEncoding];
+        uint64_t n = bloodcast_put_text(g_wanted, out, cap);
+        g_wanted = nil;
+        return n;
     }
 }
 
@@ -1417,7 +1433,8 @@ struct handover {
     uint64_t length;
     uint64_t pictures; // How many bytes of copied pictures follow the text.
     uint64_t icons; // And how many of drawn icons after those.
-    uint32_t reopened; // The user opened the app while the old one was already leaving.
+    uint32_t reopened; // The user opened the app while the old one was already leaving,
+    char link[1024]; // perhaps with a link.
 };
 
 // Takes the place of the app's delegate while a process is on its way out. When the user opens the app then,
@@ -1431,6 +1448,11 @@ struct handover {
     (void)app; (void)any;
     self.opened = YES;
     return NO;
+}
+- (void)application:(NSApplication *)app openURLs:(NSArray<NSURL *> *)links {
+    (void)app;
+    g_wanted = links.lastObject.absoluteString;
+    self.opened = YES;
 }
 @end
 
@@ -1491,6 +1513,7 @@ uint64_t bloodcast_renew(const uint8_t *keep, size_t len) {
     h->pictures = pictures.length;
     h->icons = g_kept.length;
     h->reopened = false;
+    h->link[0] = 0;
     memcpy(h + 1, keep, len);
     memcpy((uint8_t *)(h + 1) + len, pictures.bytes, pictures.length);
     memcpy((uint8_t *)(h + 1) + len + pictures.length, g_kept.bytes, g_kept.length);
@@ -1509,6 +1532,7 @@ uint64_t bloodcast_renew(const uint8_t *keep, size_t len) {
     // Too late to take it back: the new one is waiting for this one to go.
     if (!atomic_compare_exchange_strong(&h->state, &offered, 2)) {
         h->reopened = opened_meanwhile();
+        if (g_wanted) strlcpy(h->link, g_wanted.UTF8String, sizeof h->link);
         _exit(0);
     }
     shm_unlink(name);
@@ -1537,6 +1561,7 @@ uint64_t bloodcast_renewed(void) {
     // Until it is gone, its shortcuts and its icon are in the way.
     for (int i = 0; i < 1000 && kill(h->old, 0) == 0; i++) usleep(2000);
     if (h->reopened) g_reopened = true;
+    if (h->link[0]) g_wanted = @(h->link);
     g_handover = h;
     g_handover_size = size;
     return 1;

@@ -26,6 +26,7 @@
 - On a Mac, what you made in the Shortcuts app is in the search. Return runs it, Cmd+Return opens it there, and Cmd+K shows or copies what it hands back. It can have an alias or a keyboard shortcut too
 - Window commands: halves, thirds, quarters, center, maximize, restore, next display and more, from the search, an alias or a global shortcut. Repeat Left, Right or Center Half for a third, then two thirds
 - More system actions: volume, media keys, Wi-Fi, hidden files in the Finder, Bluetooth on Linux, eject, hide or quit all other apps and more. Quitting and everything else that could cost work asks first
+- Links open Bloodcast from other apps, notes and scripts: `bloodcast://clipboard`, or `bloodcast://search?text=10+km+to+mi`. On Linux, `bloodcast open clipboard` and `bloodcast search 10 km to mi` do the same in a terminal
 - Hide or restart an app that runs from Cmd+K, or with `hide slack` and `restart slack`
 - Keep Awake keeps the computer and its display on, for as long as you like, for 1 or 4 hours, or as you say: `keep awake for 45 min` or `keep awake until 6pm`
 - Clear Clipboard History, Quit Bloodcast, Import from Raycast, Shortcuts & Aliases and the guide are in the search

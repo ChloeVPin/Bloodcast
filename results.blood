@@ -299,7 +299,7 @@ priv fn add_commands(mut out: Vec<ResultItem>, s: State, f: Search) {
     }
 }
 
-priv fn view_named(kind: str) -> Option<Mode> {
+pub fn view_named(kind: str) -> Option<Mode> {
     match kind {
         "clipboard" => .Some(.Clipboard)
         "files" => .Some(.Files)
