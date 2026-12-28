@@ -1,4 +1,4 @@
-.PHONY: check test test-ui screenshots test-native verify
+.PHONY: check test test-ui screenshots test-native verify benchmark
 
 verify: check test test-ui
 
@@ -17,3 +17,6 @@ test-ui:
 
 test-native:
 	./tests/ui/run.sh native
+
+benchmark:
+	@python3 -B benchmarks/run.py

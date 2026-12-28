@@ -1,0 +1,53 @@
+"""Check an actual benchmark report against its raw durations."""
+
+import json
+import math
+import sys
+
+
+def check(report):
+    rounds = report["rounds"]
+    if rounds < 2 or rounds % 2:
+        raise ValueError("unbalanced rounds")
+    pair = ["base", "candidate"]
+    if report["order"] != [pair, pair[::-1]] * (rounds // 2):
+        raise ValueError("unexpected execution order")
+    for side in pair:
+        rows = report["samples"][side]
+        if len(rows) != rounds:
+            raise ValueError(f"{side}: missing or extra samples")
+        for row in rows:
+            for field in ("launch_ms", "idle_mib", "end_mib", "peak_rss_mib"):
+                if not math.isfinite(row[field]) or row[field] <= 0:
+                    raise ValueError(f"{side}: invalid {field}")
+            if not math.isfinite(row["idle_cpu_pct"]) or row["idle_cpu_pct"] < 0:
+                raise ValueError(f"{side}: invalid CPU usage")
+            for name in ("open", "search"):
+                values = sorted(row["cycles_ns"]["BC_" + name.upper()])
+                if len(values) != 100 or not all(
+                    isinstance(v, int) and v > 0 for v in values
+                ):
+                    raise ValueError(f"{side}: invalid {name} cycles")
+                if row[name + "_median_ms"] != (values[49] + values[50]) / 2e6:
+                    raise ValueError(f"{side}: wrong {name} median")
+                if row[name + "_p95_ms"] != values[94] / 1e6:
+                    raise ValueError(f"{side}: wrong {name} p95")
+            if not math.isclose(row["growth_mib"], row["end_mib"] - row["idle_mib"]):
+                raise ValueError(f"{side}: wrong footprint change")
+        for key in rows[0].keys() - {"cycles_ns"}:
+            values = sorted(row[key] for row in rows)
+            mid = rounds // 2
+            expected = (values[mid - 1] + values[mid]) / 2
+            if not math.isfinite(expected) or report["median"][side][key] != expected:
+                raise ValueError(f"{side}: wrong {key} summary")
+    for key, base in report["median"]["base"].items():
+        if report["delta"][key] != report["median"]["candidate"][key] - base:
+            raise ValueError(f"wrong {key} difference")
+
+
+if __name__ == "__main__":
+    try:
+        check(json.load(sys.stdin))
+    except (KeyError, TypeError, ValueError) as error:
+        sys.exit(f"Invalid report: {error}")
+    print("Verified cycles, medians, p95 and differences")
