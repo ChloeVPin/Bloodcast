@@ -219,8 +219,9 @@ static int unnamed_file(void) {
     return fd < 0 ? memfd_create("printed", MFD_CLOEXEC) : fd;
 }
 
-// With `keep` 1 its output is kept for `bloodcast_run_read`, with 2 its error messages too.
-static uint64_t spawn(char *const *argv, const char *folder, const char *unit, bool is_app, uint64_t keep) {
+// With `keep` 1 its output is kept for `bloodcast_run_read`, with 2 its error messages too. It reads from `in`, or with -1
+// from nothing.
+static uint64_t spawn(char *const *argv, const char *folder, const char *unit, bool is_app, uint64_t keep, int in) {
     int kept = keep ? unnamed_file() : -1;
     if (keep && kept < 0) return 0;
     char *token = is_app ? bloodcast_front_token(unit) : NULL;
@@ -246,7 +247,8 @@ static uint64_t spawn(char *const *argv, const char *folder, const char *unit, b
     posix_spawnattr_setsigmask(&how, &none);
     posix_spawnattr_setsigdefault(&how, &usual);
     posix_spawn_file_actions_init(&files);
-    posix_spawn_file_actions_addopen(&files, STDIN_FILENO, "/dev/null", O_RDONLY, 0);
+    if (in >= 0) posix_spawn_file_actions_adddup2(&files, in, STDIN_FILENO);
+    else posix_spawn_file_actions_addopen(&files, STDIN_FILENO, "/dev/null", O_RDONLY, 0);
     if (keep) posix_spawn_file_actions_adddup2(&files, kept, STDOUT_FILENO);
     else posix_spawn_file_actions_addopen(&files, STDOUT_FILENO, "/dev/null", O_WRONLY, 0);
     if (keep == 2) posix_spawn_file_actions_adddup2(&files, kept, STDERR_FILENO);
@@ -283,7 +285,8 @@ static uint64_t spawn(char *const *argv, const char *folder, const char *unit, b
     return number;
 }
 
-uint64_t bloodcast_spawn(char *const *argv, const char *folder, const char *unit, bool is_app) { return spawn(argv, folder, unit, is_app, 0); }
+uint64_t bloodcast_spawn(char *const *argv, const char *folder, const char *unit, bool is_app) { return spawn(argv, folder, unit, is_app, 0, -1); }
+uint64_t bloodcast_spawn_kept(char *const *argv, int in) { return spawn(argv, NULL, NULL, false, 1, in); }
 
 // After Bloodcast has begun anew in its own place, what the one before it started is still its child, and would stay
 // around as a dead one.
@@ -577,7 +580,7 @@ uint64_t bloodcast_run(uint64_t own_rights, uint64_t keep, const uint8_t *comman
     (void)own_rights;
     if (!len || memchr(command, 0, len)) return 0;
     char *text = bloodcast_text_of(command, len);
-    uint64_t run = spawn((char *[]){ usual_shell(), "-lc", text, NULL }, NULL, "command", false, keep);
+    uint64_t run = spawn((char *[]){ usual_shell(), "-lc", text, NULL }, NULL, "command", false, keep, -1);
     free(text);
     return run;
 }
@@ -597,7 +600,7 @@ uint64_t bloodcast_run_in_terminal(const uint8_t *command, size_t len) {
         add_word(&words, strdup("bloodcast"));
         add_word(&words, bloodcast_text_of(command, len));
         add_word(&words, strdup(own && access(own, X_OK) == 0 ? own : shell));
-        run = spawn(words.words, NULL, words.words[0], true, 0);
+        run = spawn(words.words, NULL, words.words[0], true, 0, -1);
     }
     free_words(&words);
     return run;

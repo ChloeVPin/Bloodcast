@@ -55,6 +55,8 @@ pub enum Action {
     PastePicture(u64)
     CopyFile(str)
     PasteFile(str)
+    /// Read the text in the picture at `path`, or with none in the copied picture `id`, and copy that.
+    CopyWords { id: u64, path: str }
     OpenWith { path: str, app: str }
     Trash(str)
     /// Have macOS ask the user to allow pasting.

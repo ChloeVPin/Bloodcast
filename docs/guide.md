@@ -95,7 +95,7 @@ The last 60 copies, with a preview and the app each came from. Images count too,
 
 Cmd+F pins a copy, up to 40. Pinned ones stay on top and don't expire, until Bloodcast quits. To keep a copy for good, choose Save as Snippet or Save as Link in Cmd+K.
 
-Paste As in Cmd+K turns a copy or a snippet into something else first: `UPPERCASE`, `Title Case`, `snake_case`, sorted lines, everything on one line, indented JSON, URL-encoded, Base64, or a color as RGB or HSL. The copy itself stays as it is.
+Paste As in Cmd+K turns a copy or a snippet into something else first: `UPPERCASE`, `Title Case`, `snake_case`, sorted lines, everything on one line, indented JSON, URL-encoded, Base64, or a color as RGB or HSL. The copy itself stays as it is. Copy Text in Image reads the text in a copied image, line by line.
 
 <img src="clipboard.png" alt="Clipboard history with a preview" width="480">
 
@@ -103,7 +103,7 @@ Paste As in Cmd+K turns a copy or a snippet into something else first: `UPPERCAS
 
 Files finds what Spotlight knows, by name. Choose where to look in Settings, Files. Screenshots shows those taken with macOS, and finds them by name, by day such as `yesterday`, or by the text in them. The first time, macOS needs about a minute to get ready for that.
 
-Return opens a file, and pastes or copies a screenshot. Cmd+K has the rest, such as Open With and Move to Trash.
+Return opens a file, and pastes or copies a screenshot. Cmd+K has the rest, such as Open With, Copy Text in Image and Move to Trash.
 
 ## Emoji and symbols
 
@@ -217,7 +217,7 @@ Bloodcast goes online for one thing, and for a second one if you turn that on. I
 
 Convert currencies in Settings, Search is off at first. While it is on, Bloodcast gets one public table of exchange rates from [Frankfurter](https://frankfurter.dev), a free service that puts together the rates of many central banks, once a day. When none come, it tries again after one, two and then every four hours. Frankfurter, and Cloudflare in front of it, see your IP address and nothing of what you type: the converting is done here, through the euro where neither currency is one. The rates are kept in `rates.tsv` in your folder, readable only by your account. Turning it off deletes that file.
 
-What you copy stays in memory and is never written to disk, unless you save it as a snippet. So do the commands you type after a `>`. What a command prints goes to a file without a name, which is gone once you have seen it. The text in your screenshots is read on your computer and kept in a file only your account can open, on a Mac `~/Library/Caches/io.github.chloevpin.bloodcast/screenshots.tsv`. Turning it off in Settings, Files deletes that file. Anything a password manager marks as secret is never read, or is removed if the mark comes late. A password copied from an app that doesn't mark it stays in the history until you delete it or quit. One that Bloodcast makes up is marked, and never in the history.
+What you copy stays in memory and is never written to disk, unless you save it as a snippet. So do the commands you type after a `>`. What a command prints, and the text read in an image you copied, goes to a file without a name, which is gone once you have it. The text in your screenshots is read on your computer and kept in a file only your account can open, on a Mac `~/Library/Caches/io.github.chloevpin.bloodcast/screenshots.tsv`. Turning it off in Settings, Files deletes that file. Anything a password manager marks as secret is never read, or is removed if the mark comes late. A password copied from an app that doesn't mark it stays in the history until you delete it or quit. One that Bloodcast makes up is marked, and never in the history.
 
 ## If something doesn't work
 

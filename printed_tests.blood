@@ -136,3 +136,31 @@ test "lines are shown as a terminal would leave them" {
     let wide = "x".repeat(5000u64)
     assert text_counts(printed_lines(wide).0[0u64]).0 == 2001u64
 }
+
+test "the text in a picture can be copied" {
+    for path in ["/a/b.png", "/a/Photo.JPEG", "/a.b/c.heic"] { assert is_picture(path) }
+    for path in ["/a/png", "/a/b.pdf", "/a/b.png/notes.txt", ".png2"] { assert !is_picture(path) }
+    let s = State { now: 1700000000 }
+    // A long reading is not forgotten over what is started meanwhile.
+    started(mut s, 4, "", .Reading)
+    for run in 5..40u64 { started(mut s, run, "Something", .Opening) }
+    assert is_copying(s, 4) && take_copied(mut s, 4, 0, "First line\nSecond line\n\x0c") == "First line\nSecond line" && s.told == "Copied the text in the image"
+    started(mut s, 41, "", .Reading)
+    assert take_copied(mut s, 41, 0, " \n\x0c") == "" && s.told == "There is no text in that image" && !is_copying(s, 41)
+    started(mut s, 42, "", .Reading)
+    assert take_copied(mut s, 42, 1, "") == "" && s.status == NOT_READ && s.status_bad
+}
+
+test "Copy Text is there for pictures only" {
+    let s = State { mode: .Clipboard }
+    remember_copy(mut s, "words")
+    update(mut s, .PictureCaptured { image: Picture { id: 9, w: 10, h: 10, bytes: 99 }, from: "Preview" })
+    update(mut s, .Jump(-1))
+    open_actions(mut s, .None)
+    let at = s.menu.items.find_index(|m| m.label == "Copy Text in Image")
+    assert at is .Some(i) && s.menu.items[i].act == MenuAct.Run(.CopyWords { id: 9, path: "" })
+    update(mut s, .CloseMenu)
+    update(mut s, .Jump(1))
+    open_actions(mut s, .None)
+    assert !s.menu.items.any(|m| m.label == "Copy Text in Image") && s.menu.items.len() > 1u64
+}

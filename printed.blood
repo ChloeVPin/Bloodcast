@@ -204,12 +204,22 @@ pub fn take_text(mut s: State, text: str, size: u64, code: Option<u64>) {
 }
 
 /// Whether what `run` prints goes to the clipboard.
-pub fn is_copying(s: State, run: u64) -> bool { s.runs.any(|r| r.run == run && r.doing is .Copying) }
+pub fn is_copying(s: State, run: u64) -> bool { s.runs.any(|r| r.run == run && r.doing is .Copying | .Reading) }
+
+/// What is said when the text in a picture could not be read.
+pub const NOT_READ: str = "Could not read that image"
+
+/// Whether the file at `path` is a picture, by its name.
+pub fn is_picture(path: str) -> bool {
+    for end in ["png", "jpg", "jpeg", "heic", "heif", "webp", "tif", "tiff", "gif", "bmp", "avif"] { if ends_with_ci(path, ".$end") { return true } }
+    false
+}
 
 /// Take what `run` printed, now that it has ended with `code`. Returns what to put on the clipboard, or `""`.
 pub fn take_copied(mut s: State, run: u64, code: u64, text: str) -> str {
     let .Some(at) = s.runs.find_index(|r| r.run == run) else { return "" }
     let name = s.runs[at].name.clone()
+    let reads = s.runs[at].doing is .Reading
     let whole = text.trim_end()
     s.dirty = true
     if code != 0u64 {
@@ -217,6 +227,12 @@ pub fn take_copied(mut s: State, run: u64, code: u64, text: str) -> str {
         return ""
     }
     s.runs.retain(|r| r.run != run)
+    if reads {
+        // Tesseract ends each page with a sign for a new one.
+        whole = whole.replace("\x0c", "").trim_end()
+        s.told = if whole.trim().len() == 0u64 { "There is no text in that image" } else { "Copied the text in the image" }
+        return if whole.trim().len() == 0u64 { "" } else { whole }
+    }
     s.told = if whole.trim().len() == 0u64 { "“$name” is done and printed nothing" } else { "What “$name” printed is copied" }
     if whole.trim().len() == 0u64 { "" } else { whole }
 }

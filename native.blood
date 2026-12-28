@@ -61,6 +61,7 @@ extern service Native {
     fn clipboard_picture(stamp: i64, most: u64, mut out: [u8]) -> i64 = "bloodcast_clipboard_picture"
     fn picture_copy(id: u64) -> u64 = "bloodcast_picture_copy"
     fn pictures_keep(ids: [u8]) = "bloodcast_pictures_keep"
+    fn read_picture(id: u64, path: [u8]) -> u64 = "bloodcast_read_picture"
     fn file_copy(path: [u8]) -> u64 = "bloodcast_file_copy"
     fn thumb(name: [u8], w: f32, h: f32, scale: f32, radius: f32, mut out: [u8]) -> u64 = "bloodcast_thumb"
     fn file_facts(path: [u8], mut out: [u8]) -> u64 = "bloodcast_file_facts"

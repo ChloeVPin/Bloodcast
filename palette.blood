@@ -456,6 +456,8 @@ pub enum Doing {
     /// The same, but what it prints is shown or copied.
     Showing
     Copying
+    /// The text in a picture is read, to copy it.
+    Reading
     /// One from the Shortcuts app of a Mac.
     Shortcut
 }
@@ -470,7 +472,7 @@ pub struct Started {
 /// Remember what was started last. Success is never reported, so old entries just drop out.
 pub fn started(mut s: State, run: u64, name: str, doing: Doing) {
     s.runs.push(Started { run, name: name.clone(), doing })
-    s.runs.retain(|r| r.doing is .Showing | .Copying || r.run + 16u64 > run)
+    s.runs.retain(|r| r.doing is .Showing | .Copying | .Reading || r.run + 16u64 > run)
 }
 
 /// Load every file-backed source into `s` and rebuild the result list.
@@ -904,8 +906,10 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
         first.push(MenuItem { label: s.os.pick("Quick Look", "Preview"), act: .Peek, hint: "⌘Y" })
         first.push(MenuItem { label: s.os.show_label(), act: .Run(.Reveal(path.clone())), hint: "⌘↩" })
         if !(main is .CopyFile(_)) { first.push(MenuItem { label: "Copy", act: .Run(.CopyFile(path.clone())), apart: true }) }
+        if is_picture(path) { first.push(MenuItem { label: "Copy Text in Image", act: .Run(.CopyWords { id: 0, path: path.clone() }) }) }
         first.push(MenuItem { label: "Copy Path", act: .Run(.Copy(path)) })
     }
+    if clip && s.clipboard[item.source].image.id != 0u64 { first.push(MenuItem { label: "Copy Text in Image", act: .Run(.CopyWords { id: s.clipboard[item.source].image.id, path: "" }) }) }
     if item.kind is .Calculator | .Currency {
         if s.can_paste { if main is .Copy(text) { first.push(MenuItem { label: "Paste", act: .Run(.Paste(text.clone())) }) } }
         if wish_of(s.query.trim()) is .Some(_) && s.chance.bytes.len() > 0u64 { first.push(MenuItem { label: "Make Another", act: .Another }) }
@@ -1583,6 +1587,7 @@ pub fn update(mut s: State, move msg: Msg) {
                 .BuiltIn => "“$name” failed${s.os.pick(". Check System Settings, Privacy & Security, Automation", ". This desktop may not offer it")}"
                 // It ends that way too when the user cancels it. What went wrong is only told in that app.
                 .Shortcut => "“$name” did not finish. Open it in Shortcuts to see why"
+                .Reading => NOT_READ.clone()
                 .Users | .Showing | .Copying => "“$name” failed with exit code $code"
             }
             s.runs.retain(|r| r.run != run)
