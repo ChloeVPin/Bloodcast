@@ -205,7 +205,9 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
         76 | 110 | 111 => s.showing.over
         109 => s.results.len() > 0u64 && listens_there(s)
         // It counts only what is in sight: the app once it was opened, and again after its restart.
-        115 | 117 => Native.hide_app(OTHER_APP) > 0u64
+        // A slow Mac needs a moment more before the app hides for good: asked too early, it stays in sight.
+        115 => now > c.due + 5000000000u64 && Native.hide_app(OTHER_APP) > 0u64
+        117 => Native.hide_app(OTHER_APP) > 0u64
         116 => Native.hide_app(OTHER_APP) == 0u64
         114 => s.showing.over
         113 => s.listing == 0u64
