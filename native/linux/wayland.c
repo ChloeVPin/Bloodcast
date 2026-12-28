@@ -58,13 +58,14 @@ static unsigned repeat_timer;
 static double at_x, at_y;
 static float wheel_x, wheel_y;
 static bool wheel_fine;
-// Sway takes the keyboard from a panel that stops insisting on it. So there it insists as long as it is open, and clear
-// surfaces behind it, one for each display, tell of a click elsewhere.
+// Clear surfaces behind the palette, one for each display, tell of a click on the bare desktop, which takes the keyboard
+// from nobody. Sway takes it from a panel that stops insisting on it. So there the palette insists as long as it is open,
+// and the clear surfaces are above all windows.
 typedef struct { struct wl_surface *surface; struct zwlr_layer_surface_v1 *layer; struct wp_viewport *viewport; } Catcher;
 static Catcher catchers[16];
 static int catcher_count;
 static bool insists, over_catcher;
-static Window *insisting; // the palette while it is open like that
+static Window *caught; // the palette they are behind
 // Sway hands the keyboard back at once when another window comes to the front. By then the palette is on its way out.
 static bool turned_away;
 static uint64_t eased_at; // when it stopped insisting
@@ -84,7 +85,7 @@ static Window *window_with(struct wl_surface *surface) {
 
 static bool is_panel(const Window *w) { return w && ((WlWindow *)w->own)->panel; }
 
-// --- Clicks elsewhere, where the panel insists on the keyboard
+// --- Clicks elsewhere
 
 static void on_catcher(void *data, struct zwlr_layer_surface_v1 *layer, uint32_t at, uint32_t width, uint32_t height) {
     static struct wl_buffer *clear;
@@ -108,13 +109,13 @@ static void on_catcher_closed(void *data, struct zwlr_layer_surface_v1 *layer) {
 static const struct zwlr_layer_surface_v1_listener catcher_events = { on_catcher, on_catcher_closed };
 
 static void open_catchers(void) {
-    insisting = typed_in;
+    caught = typed_in;
     if (catcher_count || !viewporter) return;
     for (int i = 0; i < output_count; i++) {
         Catcher *c = &catchers[catcher_count++];
         c->surface = wl_compositor_create_surface(compositor);
         c->viewport = wp_viewporter_get_viewport(viewporter, c->surface);
-        c->layer = zwlr_layer_shell_v1_get_layer_surface(layer_shell, c->surface, outputs[i].output, ZWLR_LAYER_SHELL_V1_LAYER_TOP, "bloodcast-around");
+        c->layer = zwlr_layer_shell_v1_get_layer_surface(layer_shell, c->surface, outputs[i].output, insists ? ZWLR_LAYER_SHELL_V1_LAYER_TOP : ZWLR_LAYER_SHELL_V1_LAYER_BOTTOM, "bloodcast-around");
         zwlr_layer_surface_v1_add_listener(c->layer, &catcher_events, c);
         zwlr_layer_surface_v1_set_anchor(c->layer, ZWLR_LAYER_SURFACE_V1_ANCHOR_TOP | ZWLR_LAYER_SURFACE_V1_ANCHOR_BOTTOM | ZWLR_LAYER_SURFACE_V1_ANCHOR_LEFT | ZWLR_LAYER_SURFACE_V1_ANCHOR_RIGHT);
         zwlr_layer_surface_v1_set_exclusive_zone(c->layer, -1);
@@ -123,7 +124,7 @@ static void open_catchers(void) {
 }
 
 static void close_catchers(void) {
-    insisting = NULL;
+    caught = NULL;
     while (catcher_count) {
         Catcher *c = &catchers[--catcher_count];
         wp_viewport_destroy(c->viewport);
@@ -133,11 +134,13 @@ static void close_catchers(void) {
     over_catcher = false;
 }
 
-void bloodcast_other_in_front(void) {
-    if (!insisting) return;
+static void turn_away(void) {
+    if (!caught) return;
     turned_away = true;
-    bloodcast_set_focus(insisting, false);
+    bloodcast_set_focus(caught, false);
 }
+
+void bloodcast_other_in_front(void) { if (insists) turn_away(); }
 
 // --- The keyboard
 
@@ -176,7 +179,8 @@ static void on_enter(void *data, struct wl_keyboard *k, uint32_t at, struct wl_s
     bloodcast_set_focus(typed_in, true);
     WlWindow *own = typed_in->own;
     insists |= bloodcast_desktop() == DESKTOP_SWAY;
-    if (own->layer && insists) return open_catchers();
+    if (own->layer) open_catchers();
+    if (insists) return;
     // It had to have the keyboard at once. From here on a click elsewhere may take it away.
     if (own->layer && zwlr_layer_surface_v1_get_version(own->layer) >= ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_ON_DEMAND_SINCE_VERSION) {
         zwlr_layer_surface_v1_set_keyboard_interactivity(own->layer, ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_ON_DEMAND);
@@ -193,6 +197,7 @@ static void on_leave(void *data, struct wl_keyboard *k, uint32_t at, struct wl_s
     if (is_panel(w) && !insists && bloodcast_now_ns() - eased_at < 100000000ull) {
         // Nobody can click that fast. This desktop is like Sway.
         insists = true;
+        close_catchers();
         zwlr_layer_surface_v1_set_keyboard_interactivity(((WlWindow *)w->own)->layer, ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_EXCLUSIVE);
         wl_surface_commit(((WlWindow *)w->own)->surface);
         return;
@@ -289,7 +294,7 @@ static void on_button(void *data, struct wl_pointer *p, uint32_t at, uint32_t ti
     (void)data, (void)p, (void)time;
     serial = at;
     enum { LEFT = 0x110, RIGHT = 0x111, MIDDLE = 0x112 };
-    if (over_catcher && state == WL_POINTER_BUTTON_STATE_PRESSED) return bloodcast_other_in_front();
+    if (over_catcher && state == WL_POINTER_BUTTON_STATE_PRESSED) return turn_away();
     if (!pointed_at || which < LEFT || which > MIDDLE) return;
     point(pointed_at, state == WL_POINTER_BUTTON_STATE_PRESSED ? EV_DOWN : EV_UP, which == RIGHT ? BUTTON_RIGHT : which == MIDDLE ? BUTTON_MIDDLE : 0);
 }

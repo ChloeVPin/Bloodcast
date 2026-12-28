@@ -381,6 +381,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
     apply_hotkeys(mut state, mut p.sh)
     if pressed == HOTKEY_ID { state.summon = true } else if pressed > HOTKEY_ID { p.press(mut state, [pressed]) }
     if state.sandbox { check_first_shortcut(mut check, mut p, mut state) }
+    if state.by_hand && !quiet { tell_refusal(mut state, "This desktop lets no app have shortcuts. Settings says what to do") }
     if !quiet { p.show(mut state) }
     sync_menus(state)
     let used_at = std.sys.Clock.now()

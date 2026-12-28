@@ -692,6 +692,8 @@ uint64_t bloodcast_shortcut_taken(uint64_t code, uint64_t mods) {
     return 0;
 }
 
+uint64_t bloodcast_shortcut_by_hand(void) { return 0; }
+
 // Whether another app keeps a shortcut for itself, so that macOS would accept it here and never deliver it. An
 // app that merely has the same one can't be noticed: then both answer.
 uint64_t bloodcast_shortcut_kept(uint64_t code, uint64_t mods) {

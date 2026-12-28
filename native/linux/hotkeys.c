@@ -591,5 +591,4 @@ uint64_t bloodcast_shortcut_kept(uint64_t code, uint64_t mods) {
     return 0;
 }
 
-// 0 when the desktop lets us have shortcuts, and 1 when the user has to add one that runs `bloodcast toggle`.
 uint64_t bloodcast_shortcut_by_hand(void) { return way() == WAY_NONE; }
