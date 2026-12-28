@@ -539,6 +539,17 @@ static struct wl_region *panel_region(const Window *w) {
     return region;
 }
 
+static void fit(Window *w);
+
+static bool can_blur; // The user can turn it off in the desktop's settings.
+
+static void on_effects(void *data, struct ext_background_effect_manager_v1 *m, uint32_t flags) {
+    (void)data, (void)m;
+    can_blur = flags & 1u;
+    for (Window **w = bloodcast_windows(); *w; w++) if ((*w)->with == &bloodcast_wayland && ((WlWindow *)(*w)->own)->stage == READY) { fit(*w); bloodcast_draw_again(*w); }
+}
+static const struct ext_background_effect_manager_v1_listener EFFECTS = { on_effects };
+
 // Has the compositor blur what lies behind the panel, where it knows how.
 static void blur(Window *w, struct wl_region *region) {
     static struct ext_background_effect_manager_v1 *effects;
@@ -548,7 +559,8 @@ static void blur(Window *w, struct wl_region *region) {
     if (!tried) {
         tried = true;
         effects = bloodcast_wl_bind(&ext_background_effect_manager_v1_interface, 1);
-        if (!effects) kde = bloodcast_wl_bind(&org_kde_kwin_blur_manager_interface, 1);
+        if (effects) ext_background_effect_manager_v1_add_listener(effects, &EFFECTS, NULL);
+        else kde = bloodcast_wl_bind(&org_kde_kwin_blur_manager_interface, 1);
     }
     bool want = w->gpu && bloodcast_gpu_wants_blur(w->gpu);
     if (effects) {
@@ -562,6 +574,11 @@ static void blur(Window *w, struct wl_region *region) {
         org_kde_kwin_blur_manager_unset(kde, own->surface);
         org_kde_kwin_blur_release(own->kde_blur);
         own->kde_blur = NULL;
+    }
+    bool does = want && (effects ? can_blur : kde != NULL);
+    if (w->gpu && does != w->look.blurs) {
+        w->look.blurs = does;
+        bloodcast_gpu_look(w->gpu, &w->look);
     }
 }
 
