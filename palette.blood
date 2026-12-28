@@ -314,6 +314,11 @@ pub struct State {
     pub jobs: Vec<Showing> = []
     /// The commands typed into the search, newest first. They are never saved to disk.
     pub lines: Vec<str> = []
+    /// The searches before this one, newest first, and which one of them was brought back, counted from 1.
+    pub past: Vec<str> = []
+    pub recalled: u64 = 0
+    /// The selection went somewhere since the list was filled.
+    pub went: bool = false
     /// Something that went wrong while the palette was hidden, for when it opens.
     pub notice: str = ""
     /// What was said last about the shortcut that opens Bloodcast not working, or `""` when it works.
@@ -695,6 +700,7 @@ pub fn selection_in_view(s: State) -> bool {
 /// Rebuild for a new query or mode, starting again from the top.
 priv fn restart(mut s: State) {
     s.sel = 0
+    s.went = false
     s.pointer = Pointer {}
     s.status = ""
     rebuild(mut s)
@@ -1285,6 +1291,7 @@ pub fn clear_copies(mut s: State) { s.clipboard.retain(|c| c.pin > 0u64) }
 
 /// Do `act`, and remember that `key` was used.
 pub fn run_item(mut s: State, key: str, act: Action) {
+    remember_search(mut s, true)
     s.used = key.clone()
     if key.len() > 0u64 {
         note_use(mut s.habits, key, s.now)
@@ -1384,7 +1391,7 @@ priv fn pick(mut s: State, index: u64) {
         }
         .Another => make_another(mut s),
         .ForgetLine(line) => {
-            s.lines.retain(|l| l != line)
+            forget_line(mut s, line)
             rebuild(mut s)
             say(mut s, "Forgotten")
         }
@@ -1499,7 +1506,9 @@ pub fn update(mut s: State, move msg: Msg) {
                 s.menu.typed = ""
                 return
             }
+            if delta < 0 && recall(mut s) { return }
             if s.results.len() == 0u64 { return }
+            s.went = true
             s.sel = if s.mode.is_grid() { tile_below(s, s.sel, delta) } else { one_row(s.sel, s.results.len(), delta) }
             s.status = ""
             reveal_selection(mut s)
@@ -1511,6 +1520,7 @@ pub fn update(mut s: State, move msg: Msg) {
             }
             if s.results.len() == 0u64 { return }
             s.pointer = Pointer {}
+            s.went = true
             s.sel = page_away(s, delta)
             s.status = ""
             reveal_selection(mut s)
@@ -1694,6 +1704,7 @@ pub fn update(mut s: State, move msg: Msg) {
                 restart_at(mut s, t.typed)
                 return
             }
+            remember_search(mut s, false)
             if s.query.len() > 0u64 { update(mut s, .SetQuery("")) } else if !is_inside(s) { s.want_hide = true } else {
                 update(mut s, .Back)
                 // Out of here, not back to change something.
@@ -1855,6 +1866,7 @@ pub fn passed_over(mut s: State, text: str, skipped: bool) -> bool {
 
 /// Clear the transient session state when the palette hides so the next summon starts fresh.
 pub fn reset_after_hide(mut s: State) {
+    remember_search(mut s, false)
     s.unsure = false
     s.later = []
     s.query = ""
