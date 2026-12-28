@@ -532,7 +532,9 @@ priv fn general_groups(s: State) -> Vec<FormGroup> {
         3 => "Only when Bloodcast runs as an app"
         _ => "Starts hidden, ready for the shortcut"
     }
-    let looks = FormRow { key: "appearance", title: "Appearance", also: "dark light mode theme look system automatic", controls: [Control.Parts { key: "appearance", value: s.prefs.appearance.clone(), choices: [(a.0.clone(), a.1.clone()) for a in APPEARANCES] }] }
+    let ways: Vec<(str, str)> = [(a.0.clone(), a.1.clone()) for a in APPEARANCES]
+    let how = s.prefs.appearance.clone()
+    let looks = FormRow { key: "appearance", title: "Appearance", also: "dark light mode theme look system automatic", controls: [if s.os is .Linux { Control.Parts { key: "appearance", value: how, choices: ways } } else { Control.Choose { key: "appearance", value: how, choices: ways } }] }
     let out: Vec<FormGroup> = [
         FormGroup { lead: true, rows: [
             FormRow { key: "hotkey", title: "Open Bloodcast", sub: if s.by_hand { "In your desktop’s settings, add a shortcut that runs “bloodcast toggle”" } else if recording { "Esc cancels" } else if refused { "${s.refusal[0u64..find_ci(". ", s.refusal, 0u64) ?? s.refusal.len()]}. Click the shortcut to record another" } else { "Shows and hides it from any app. Click the keys to change them" }, bad: refused, also: "shortcut hotkey keyboard", controls: if s.by_hand { [] } else { [Control.Keys { target: "", caps: std.text.join(s.os.caps(s.prefs.hotkey), " ") }] } }

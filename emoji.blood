@@ -305,8 +305,8 @@ fn draw_emoji_line(s: State, mut v: ui.View<Msg>, i: u64, quiet: f32) {
     let tile_st = v.style(ui.Style { bg: .Some(ui.Color.clear()), hover_bg: .Some(ui.Color.clear()), opacity: quiet })
     let on_st = v.style(ui.Style { bg: .Some(ui.Color.clear()), hover_bg: .Some(ui.Color.clear()) })
     let font = ui.Font.aligned(SYMBOL_PT, ui.FACE_REGULAR, ui.TextAlign.Center)
-    let sign_st = v.style(ui.Style { font, color: .Some(ink_of(is_light(s), 0.72, 0.80)) })
-    let sign_on_st = v.style(ui.Style { font, color: .Some(ink_of(is_light(s), 1.0, 0.92)) })
+    let sign_st = v.style(ui.Style { font, color: .Some(ink_of(ground(s), 0.72, 0.80)) })
+    let sign_on_st = v.style(ui.Style { font, color: .Some(ink_of(ground(s), 1.0, 0.92)) })
     v.row_ix(200000u64 + i, ui.Box { w: .Fill, h: .Fixed { pt: g.h - ROW_GAP }, gap: g.gap }) { mut v =>
         for k in i..i + g.across {
             if k >= s.results.len() || (k > i && s.results[k].col == 0u64) { break }

@@ -314,7 +314,7 @@ test "the search window is light or dark as the user chose, or as the system is"
     assert default_settings(.Mac).contains("appearance = auto") && parse_prefs(default_settings(.Mac), mut bad).appearance == "auto" && bad.len() == 0u64
     let s = pane_on(.General)
     s.os = .Mac
-    assert form(s).contains("parts\tappearance\tauto")
+    assert form(s).contains("C\tchoose\tappearance\tauto\tauto\tSystem\tlight\tLight\tdark\tDark\n")
     for light in [false, true] {
         s.pane.light = light
         for how in [("auto", light), ("light", true), ("dark", false)] {

@@ -56,7 +56,7 @@ fn draw_peek(s: State, item: ResultItem, mut v: ui.View<Msg>, ink: ui.Color, ink
     let small_font = ui.Font.sized(12.0, ui.FACE_REGULAR)
     let name_st = v.style(ui.Style { font: name_font, color: .Some(ink) })
     let small_st = v.style(ui.Style { font: small_font, color: .Some(ink_quiet) })
-    let sheet = v.style(ui.Style { bg: .Some(wash(is_light(s), 0.018, 0.035)), radius: PANEL_RADIUS - EDGE, corners: .Squircle })
+    let sheet = v.style(ui.Style { bg: .Some(wash(ground(s), 0.018, 0.035)), radius: PANEL_RADIUS - EDGE, corners: .Squircle })
     let plain = ui.StyleId.none()
     v.col("peek", ui.Box { w: .Fill, h: .Fixed { pt: LIST_H - FOOTER_H }, pad: ui.Insets.xy(EDGE, 0.0) }) { mut v =>
         v.col("sheet", ui.Box { w: .Fill, h: .Fill, style: sheet }) { mut v =>
@@ -67,7 +67,7 @@ fn draw_peek(s: State, item: ResultItem, mut v: ui.View<Msg>, ink: ui.Color, ink
                         v.decorative()
                         sign(mut v, "sign", .Cross, 15.0, ink_title, 1.7, true)
                     }
-                    let press = v.style(ui.Style { overlay: true, blocks_input: false, corners: .Capsule, hover_bg: .Some(ink_of(is_light(s), 0.05, 0.07)), pressed_bg: .Some(ink_of(is_light(s), 0.14, 0.14)), ..unseen_face() })
+                    let press = v.style(ui.Style { overlay: true, blocks_input: false, corners: .Capsule, hover_bg: .Some(ink_of(ground(s), 0.05, 0.07)), pressed_bg: .Some(ink_of(ground(s), 0.14, 0.14)), ..unseen_face() })
                     v.button_box("action", "Close Preview", .Fill, .Fill, press, .Peek)
                 }
                 v.text("name", fit_name(mut v, file_name(item.payload), name_font, PEEK_W - 60.0 - v.measure_text(told, small_font)), name_st)
