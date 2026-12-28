@@ -33,3 +33,4 @@ bool bloodcast_is_sway(void);
 bool bloodcast_is_hyprland(void);
 bool bloodcast_is_kwin(void);
 bool bloodcast_has_buttons(void);
+bool bloodcast_kwin_front(char **app, char **title);

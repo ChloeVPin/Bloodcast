@@ -1,6 +1,7 @@
 // Other apps: which one is in front, which ones run, and giving the keyboard back to where it came from.
 #include "desktop.h"
 #include "window.h"
+#include "windows.h"
 #include "wayland-protocols.h"
 #include <ctype.h>
 #include <dirent.h>
@@ -285,6 +286,7 @@ size_t bloodcast_toplevels(struct toplevel *out, size_t most) {
 
 static xcb_window_t target;
 static char *target_app;
+static bool elsewhere; // KDE told of a window in front
 
 xcb_window_t bloodcast_target_window(void) { return target; }
 struct zwlr_foreign_toplevel_handle_v1 *bloodcast_target_toplevel(void) { return chosen; }
@@ -300,6 +302,8 @@ uint64_t bloodcast_front_app(uint64_t remember, uint8_t *out, size_t cap) {
         if (remember) chosen = t ? t->handle : NULL;
         if (t) called = strdup(t->app ? t->app : ""), title = strdup(t->title ? t->title : "");
         if (!remember && !bloodcast_windows()[0]) bloodcast_tops_close();
+    } else if (bloodcast_wl() && bloodcast_desktop() == DESKTOP_KDE && bloodcast_is_kwin()) {
+        elsewhere = bloodcast_kwin_front(&called, &title);
     } else {
         xcb_window_t window = x_active();
         if (window && x_is_ours(window)) window = 0;
@@ -322,7 +326,7 @@ uint64_t bloodcast_front_app(uint64_t remember, uint8_t *out, size_t cap) {
 int64_t bloodcast_target(void) {
     if (manager) return chosen ? 1 : 0;
     if (target) return (int64_t)target;
-    return bloodcast_wl() && !bloodcast_wl_places() ? 1 : 0;
+    return elsewhere || (bloodcast_wl() && !bloodcast_wl_places()) ? 1 : 0;
 }
 
 // Whether the window the palette was opened over has the keyboard again.
