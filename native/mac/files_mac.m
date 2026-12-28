@@ -385,7 +385,7 @@ static void read_texts(NSArray<NSString *> *keys, uint64_t since) {
 uint64_t bloodcast_texts_unread(void) { return g_unread; }
 
 // Whether the first one takes long. macOS then gets its text recognition ready for a new app, for up to a minute.
-uint64_t bloodcast_texts_slow(void) { return g_first_since > 0 && CFAbsoluteTimeGetCurrent() - g_first_since > 3; }
+uint64_t bloodcast_texts_state(void) { return g_first_since > 0 && CFAbsoluteTimeGetCurrent() - g_first_since > 3; }
 
 // Stops reading, and forgets every text, also on disk.
 void bloodcast_texts_forget(void) {

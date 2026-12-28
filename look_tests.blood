@@ -236,7 +236,17 @@ test "no screenshot found is not said for sure while some are unread" {
     s.look.slow = true
     assert empty_subtitle(s).contains("about a minute")
     s.look.unread = 0
-    assert empty_title(s) == "No results" && empty_subtitle(s).starts_with("Nothing here matches")
+    assert empty_title(s) == "No results" && empty_subtitle(s).starts_with("Nothing here matches") && field_hint(s).contains("their text")
+    // Without Tesseract only the name and the day are known, and it says so.
+    s.look.no_reader = true
+    assert empty_subtitle(s).starts_with("Install Tesseract") && field_hint(s) == "Find screenshots by name or day…" && found_settings_say(s, "Install Tesseract")
+    s.prefs.read_screenshots = false
+    assert empty_subtitle(s).starts_with("Nothing here matches") && field_hint(s) == "Find screenshots by name or day…"
+}
+
+priv fn found_settings_say(s: State, what: str) -> bool {
+    for g in page_groups(s, .Files) { for r in g.rows { if r.sub.contains(what) { return true } } }
+    false
 }
 
 priv fn shown(s: State) -> ui.Scene<Msg> {

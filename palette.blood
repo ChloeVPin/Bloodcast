@@ -634,6 +634,7 @@ pub fn is_inside(s: State) -> bool { s.mode != .All || is_busy(s) }
 pub fn field_hint(s: State) -> str {
     if is_asking(s) { return asking_hint(s) }
     if is_showing(s) { return "${s.showing.shell.name}…" }
+    if s.mode is .Screenshots && (s.look.no_reader || !s.prefs.read_screenshots) { return "Find screenshots by name or day…" }
     if s.mode is .Menus && s.front_app.len() > 0u64 { "Find a menu item of ${s.front_app}…" } else { s.mode.hint() }
 }
 
@@ -1505,7 +1506,7 @@ pub fn reset_after_hide(mut s: State) {
     s.emoji = EmojiBook {}
     s.bookmarks = Bookmarks {}
     s.chance = Chance {}
-    s.look = Look { unread: s.look.unread, slow: s.look.slow, peeked: s.look.peeked.clone() }
+    s.look = Look { unread: s.look.unread, slow: s.look.slow, no_reader: s.look.no_reader, peeked: s.look.peeked.clone() }
     s.action = .None
     s.toggle = false
     close_menu(mut s)
