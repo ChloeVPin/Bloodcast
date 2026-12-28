@@ -107,7 +107,11 @@ priv fn push_rect(mut out: Vec<f32>, w: ui.Scene<Msg>, id: ui.Id, radius: f32) {
     out.push(radius)
 }
 
-fn scrim_alpha(s: State) -> f32 { if s.more_contrast { SCRIM_ALPHA_MORE } else { SCRIM_ALPHA } }
+fn scrim_alpha(s: State) -> f32 {
+    if s.more_contrast { return SCRIM_ALPHA_MORE }
+    // On Linux the user chooses, and 25 looks like a Mac. Never so little that words get lost.
+    if s.os is .Linux { 1.0 - slid(s, "glass", s.prefs.glass).to_f32() * 0.008 } else { SCRIM_ALPHA }
+}
 
 /// Move the native glass under the controls where the scene last laid them out. Returns false on
 /// systems without native glass, where `draw` paints its own scrim and controls instead.

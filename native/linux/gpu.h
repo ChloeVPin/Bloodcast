@@ -45,6 +45,7 @@ typedef struct {
     BloodcastGlassLevel level;
     bool  light;         // light mode
     bool  more_contrast;
+    uint32_t accent;     // 0xRRGGBB, or 0 for macOS's blue
     float panel_radius;  // The whole window is one panel of glass with these corners. Below 0 it is opaque and square.
     float scrim[4];      // straight sRGB, laid over the panel's glass
     float fade_pt;       // how far above the lower edge the base layer begins to fade out

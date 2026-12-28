@@ -25,12 +25,14 @@ pub fn glass_style(kind: f32, radius: f32, lit: f32) -> ui.Style {
 }
 
 /// The colors of the settings window and of the controls in it.
-@derive(Copy)
 pub struct Tones {
     pub light: bool
     /// The color that the user chose for the desktop, and words on it.
     pub accent: ui.Color
     pub on_accent: ui.Color
+    /// The same on the rail of a slider, and for signs and words.
+    pub fill: ui.Color
+    pub lit: ui.Color
     pub ink: ui.Color
     pub ink_soft: ui.Color
     pub ink_quiet: ui.Color
@@ -58,15 +60,21 @@ pub const ACCENT_LIGHT: u32 = 0x0076F6u32
 
 fn grey(n: u32) -> ui.Color { ui.Color.from_rgb(n * 0x010101u32, 1.0) }
 
+/// Whether the settings window is light: as the user chose, or else as the desktop is.
+pub fn pane_light(s: State) -> bool { if s.prefs.appearance == "auto" { s.pane.light } else { s.prefs.appearance == "light" } }
+
 pub fn tones(s: State) -> Tones {
-    let light = s.pane.light
+    let light = pane_light(s)
     let more = s.more_contrast
     let accent = if s.pane.accent > 0u32 { s.pane.accent } else if light { ACCENT_LIGHT } else { ACCENT }
     // White words can't be read on yellow.
     let bright = (accent >> 16u32 & 255u32) * 3u32 + (accent >> 8u32 & 255u32) * 6u32 + (accent & 255u32) > 1950u32
+    let (accent_ink, behind) = (ui.Color.from_rgb(accent, 1.0), s.pane.behind)
     let both = Tones {
         light
-        accent: ui.Color.from_rgb(accent, 1.0)
+        accent: if behind { grey(if light { 216u32 } else { 61u32 }) } else { accent_ink }
+        fill: if behind { grey(if light { 195u32 } else { 80u32 }) } else { accent_ink }
+        lit: if behind { grey(if light { 125u32 } else { 165u32 }) } else { accent_ink }
         on_accent: if bright { grey(20u32) } else { grey(255u32) }
         ink: grey(225u32)
         ink_soft: grey(if more { 205u32 } else { 165u32 })
@@ -203,8 +211,7 @@ fn unseen_face() -> ui.Style {
 
 /// A knob at `x`, `w` points wide, which turns into a drop of glass as `lens` goes from 0 to 1.
 priv fn knob(mut v: ui.View<Msg>, t: Tones, x: f32, y: f32, w: f32, lens: f32) {
-    let place = v.style(ui.Style { pad: ui.Insets { left: x, top: y } })
-    v.col("rail", ui.Box { w: .Fill, h: .Fill, style: place }) { mut v =>
+    v.col("rail", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { pad: ui.Insets { left: x, top: y } }) }) { mut v =>
         v.decorative()
         v.stack("knob", ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: KNOB_H } }) { mut v =>
             if lens < 0.99 {
@@ -212,8 +219,7 @@ priv fn knob(mut v: ui.View<Msg>, t: Tones, x: f32, y: f32, w: f32, lens: f32) {
                 v.rect("body", ui.Box { w: .Fill, h: .Fill, style: body })
             }
             if lens > 0.01 {
-                let drop = v.style(ui.Style { scale: 1.0 + LENS_GROWS * lens, opacity: lens, ..glass_style(GLASS_LENS, KNOB_H / 2.0, 0.0) })
-                v.rect("drop", ui.Box { w: .Fill, h: .Fill, style: drop })
+                v.rect("drop", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { scale: 1.0 + LENS_GROWS * lens, opacity: lens, ..glass_style(GLASS_LENS, KNOB_H / 2.0, 0.0) }) })
             }
         }
     }
@@ -260,19 +266,17 @@ fn slider_control(mut v: ui.View<Msg>, s: State, t: Tones, key: str, label: str,
             v.decorative()
             let rail = v.style(ui.Style { corners: .Capsule, bg: .Some(t.track) })
             v.row("rail", ui.Box { w: .Fill, h: .Fixed { pt: 6.0 }, style: rail }) { mut v =>
-                let full = v.style(ui.Style { corners: .Capsule, bg: .Some(t.accent) })
+                let full = v.style(ui.Style { corners: .Capsule, bg: .Some(t.fill) })
                 v.rect("full", ui.Box { w: .Fixed { pt: at * run + SLIDER_KNOB / 2.0 }, h: .Fill, style: full })
             }
         }
         // The ring of the keyboard focus goes around the knob, as it does on a Mac.
-        let ring = v.style(ui.Style { pad: ui.Insets { left: at * run, top: (SLIDER_H - KNOB_H) / 2.0 } })
-        v.col("ring", ui.Box { w: .Fill, h: .Fill, style: ring }) { mut v =>
+        v.col("ring", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { pad: ui.Insets { left: at * run, top: (SLIDER_H - KNOB_H) / 2.0 } }) }) { mut v =>
             let shape = v.style(ui.Style { corners: .Capsule, bg: .Some(ui.Color.clear()), focus_for: owner })
             v.rect("shape", ui.Box { w: .Fixed { pt: SLIDER_KNOB }, h: .Fixed { pt: KNOB_H }, style: shape })
         }
         knob(mut v, t, at * run, (SLIDER_H - KNOB_H) / 2.0, SLIDER_KNOB, lens)
-        let clear = v.style(unseen_face())
-        v.button_box("action", label, .Fill, .Fill, clear, slide_to(s, key, value + 1))
+        v.button_box("action", label, .Fill, .Fill, v.style(unseen_face()), slide_to(s, key, value + 1))
         v.describe_u64(0u8, value.to_u64())
         v.on_drag(|e: ui.DragEvent| -> Option<Msg> {
             let x = between((e.x - e.rect.x - SLIDER_KNOB / 2.0) / run)
@@ -360,7 +364,7 @@ fn popup_control(mut v: ui.View<Msg>, s: State, t: Tones, key: str, label: str, 
                 .Down { button, clicks: _ } => if button is .Left { .Send(unfold(key, value, choices, e.rect)) } else { .Pass }
                 // The button keeps the pointer until it is let go, so one press can open the menu and choose.
                 .Move => if open { point_popup(s.pane.touch.popup, e.rect.x + e.x, e.rect.y + e.y) } else { .Pass }
-                .Up { button: _ } => if open && s.pane.touch.popup.went { .Send(choose(s)) } else { .Take }
+                .Up { button: _ } => if open && s.pane.touch.popup.went { .Send(let_go(s, e.rect.x + e.x, e.rect.y + e.y)) } else { .Take }
                 .Key { key: k, repeat } => if !repeat && !open && (k is .Space | .Enter | .Down | .Up) { .Send(unfold(key, value, choices, e.rect)) } else { .Pass }
                 _ => .Pass
             }
@@ -409,6 +413,9 @@ priv fn choose(s: State) -> Msg {
     .Pane(pane_event(s, p.key, p.choices[p.sel].0) ?? .StopRecording)
 }
 
+/// A press that opened the menu ends at a point of the window: on a row it chooses, beside the menu it only closes it.
+priv fn let_go(s: State, x: f32, y: f32) -> Msg { if popup_row(s.pane.touch.popup, x, y) is .Some(_) { choose(s) } else { .Pane(.StopRecording) } }
+
 /// The open menu of a pop-up button, over everything else.
 fn popup_menu(mut v: ui.View<Msg>, s: State, t: Tones) {
     let p = s.pane.touch.popup
@@ -424,8 +431,7 @@ fn popup_menu(mut v: ui.View<Msg>, s: State, t: Tones) {
     v.key(ui.KeyIn.Space, ui.Mods {}, choose(s))
     v.key(ui.KeyIn.Escape, ui.Mods {}, .Pane(.StopRecording))
     // A click anywhere else only closes it.
-    let away = v.style(ui.Style { overlay: true, ..unseen_face() })
-    v.button_box("popup_away", "Close Menu", .Fill, .Fill, away, .Pane(.StopRecording))
+    v.button_box("popup_away", "Close Menu", .Fill, .Fill, v.style(ui.Style { overlay: true, ..unseen_face() }), .Pane(.StopRecording))
     v.col("popup_place", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets { left: x, top: y } }) { mut v =>
         let body = v.style(ui.Style { pad: ui.Insets.all(MENU_EDGE), opacity: shown, ..glass_style(GLASS_REGULAR, 13.0, 0.0) })
         v.col("popup", ui.Box { w: .Fixed { pt: wide }, h: .Fixed { pt: popup_height(p) }, style: body }) { mut v =>
@@ -462,15 +468,13 @@ fn parts_control(mut v: ui.View<Msg>, s: State, t: Tones, key: str, value: str, 
     v.stack(key, ui.Box { w: .Fixed { pt: each * n.to_f32() }, h: .Fixed { pt: BUTTON_H }, style: back }) { mut v =>
         let at = v.spring("at", goal, ui.motion.SETTLE)
         let lens = v.spring("lens", if held { 1.0 } else { 0.0 }, ui.motion.SNAP)
-        let place = v.style(ui.Style { pad: ui.Insets { left: at * each } })
-        v.row("light", ui.Box { w: .Fill, h: .Fill, style: place }) { mut v =>
+        v.row("light", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { pad: ui.Insets { left: at * each } }) }) { mut v =>
             v.decorative()
             v.stack("part", ui.Box { w: .Fixed { pt: each }, h: .Fill }) { mut v =>
                 let body = v.style(ui.Style { radius: 7.0, corners: .Squircle, bg: .Some(t.part), opacity: 1.0 - lens })
                 v.rect("body", ui.Box { w: .Fill, h: .Fill, style: body })
                 if lens > 0.01 {
-                    let drop = v.style(ui.Style { opacity: lens, scale: 1.0 + 0.12 * lens, ..glass_style(GLASS_LENS, 10.0, 0.0) })
-                    v.rect("drop", ui.Box { w: .Fill, h: .Fill, style: drop })
+                    v.rect("drop", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { opacity: lens, scale: 1.0 + 0.12 * lens, ..glass_style(GLASS_LENS, 10.0, 0.0) }) })
                 }
             }
         }
@@ -513,19 +517,18 @@ fn field_control(mut v: ui.View<Msg>, t: Tones, key: str, hint: str, value: str,
     let radius: f32 = if lens { BUTTON_H / 2.0 } else { 6.0 }
     let owner = v.scope_id().child(key).child("field")
     let st = v.style(ui.Style { radius, corners: .Squircle, bg: .Some(back), border: .Some(line), border_w: 1.0, focus_for: owner })
-    v.row(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: BUTTON_H }, align: .Center, gap: 5.0, pad: ui.Insets { left: if lens { 7.0 } else { 7.0 }, right: 6.0 }, style: st }) { mut v =>
+    v.row(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: BUTTON_H }, align: .Center, gap: 5.0, pad: ui.Insets { left: 7.0, right: 6.0 }, style: st }) { mut v =>
         if lens { sign(mut v, "lens", .Lens, 13.0, t.ink_soft, 1.3, false) }
         let clear = ui.Color.clear()
         let font = control_font()
-        let words = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(clear), pressed_bg: .Some(clear), pad: ui.Insets.zero(), color: .Some(if value.len() == 0u64 { t.ink_soft } else { t.ink }), caret_ink: .Some(t.accent), font })
+        let words = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(clear), pressed_bg: .Some(clear), pad: ui.Insets.zero(), color: .Some(if value.len() == 0u64 { t.ink_soft } else { t.ink }), caret_ink: .Some(t.lit), font })
         v.field("field", hint, value, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 18.0 }, font: .Some(font), style: words }, |move text| send(move text))
         if lens && value.len() > 0u64 {
             v.stack("clear", ui.Box { w: .Fixed { pt: 14.0 }, h: .Fixed { pt: 14.0 } }) { mut v =>
                 let round = v.style(ui.Style { corners: .Circle, bg: .Some(t.ink_soft) })
                 v.rect("round", ui.Box { w: .Fill, h: .Fill, style: round })
                 sign(mut v, "cross", .Cross, 14.0, back.with_alpha(1.0), 1.3, false)
-                let none = v.style(unseen_face())
-                v.button_box("action", "Clear", .Fill, .Fill, none, send(""))
+                v.button_box("action", "Clear", .Fill, .Fill, v.style(unseen_face()), send(""))
             }
         }
     }
@@ -574,8 +577,7 @@ priv fn round_box(mut c: ui.canvas.Ctx, k: f32, st: ui.canvas.StrokeStyle, x: f3
 
 /// `what` in a square of `size` points, in lines `wide` points wide. `over` puts it on glass.
 fn sign(mut v: ui.View<Msg>, key: str, what: Sign, size: f32, ink: ui.Color, wide: f32, over: bool) {
-    let st = v.style(ui.Style { overlay: over, blocks_input: false })
-    v.canvas_static_styled(key, ui.Size { w: size, h: size }, st, |mut c| {
+    v.canvas_static_styled(key, ui.Size { w: size, h: size }, v.style(ui.Style { overlay: over, blocks_input: false }), |mut c| {
         let line = ui.canvas.StrokeStyle { width: wide, ink, caps: ui.CAP_ROUND }
         let k = size / 16.0
         let turn = 2.0 * std.f32.PI

@@ -30,18 +30,24 @@ const KEYS_W: f32 = 132.0
 
 /// The window's glass. The corners of all it holds are cut to its own.
 pub fn settings_glass(s: State) -> ui.GlassKnobs {
-    ui.GlassKnobs { tint_rgb: if s.pane.light { SETTINGS_TINT_LIGHT } else { SETTINGS_TINT }, tint_alpha: if s.more_contrast { 1.0 } else { SETTINGS_TINT_ALPHA }, ..ui.GlassKnobs.glass(ui.GlassStyle.Regular, SETTINGS_RADIUS) }
+    ui.GlassKnobs { tint_rgb: if pane_light(s) { SETTINGS_TINT_LIGHT } else { SETTINGS_TINT }, tint_alpha: if s.more_contrast { 1.0 } else { SETTINGS_TINT_ALPHA }, ..ui.GlassKnobs.glass(ui.GlassStyle.Regular, SETTINGS_RADIUS) }
 }
 
 priv fn window_id() -> ui.Id { ui.key("settings") }
 priv fn header_id() -> ui.Id { window_id().child("header") }
 /// What scrolls on the page: see `Pane.scroll`.
-pub fn settings_scroll_id(s: State) -> ui.Id { window_id().child("body").child("page").child("scroll_${s.pane.page.index()}") }
+pub fn settings_scroll_id(s: State) -> ui.Id {
+    let page = window_id().child("body").child("page")
+    (if table_shows(s) { page.child("table") } else { page }).child("scroll_${s.pane.page.index()}")
+}
+
+/// Whether the page is the table of shortcuts, and not cards.
+priv fn table_shows(s: State) -> bool { s.pane.page is .Shortcuts && s.pane.find.trim().len() == 0u64 }
 
 /// Whether a press at a point of the window moves it: on the strip at the top, beside the controls there.
 pub fn settings_grip(w: ui.Scene<Msg>, x: f32, y: f32) -> bool {
     if y < 0.0 || y >= SETTINGS_HEADER_H { return false }
-    for id in [header_id().child("nav"), header_id().child("close"), window_id().child("body").child("side").child("find")] {
+    for id in [header_id().child("nav_place").child("nav"), header_id().child("close_place").child("close"), window_id().child("body").child("side").child("find")] {
         if w.rect_of(id) is .Some(r) { if x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h { return false } }
     }
     true
@@ -75,7 +81,7 @@ fn draw_settings(s: State, mut v: ui.View<Msg>) {
             sidebar(mut v, s, t, typed)
             let back = v.style(ui.Style { bg: .Some(t.page), clip_children: true })
             v.stack("page", ui.Box { w: .Fill, h: .Fill, style: back }) { mut v =>
-                if s.pane.page is .Shortcuts && !typed { bindings_table(mut v, s, t) } else { page_cards(mut v, s, t, typed) }
+                if table_shows(s) { bindings_table(mut v, s, t) } else { page_cards(mut v, s, t, typed) }
             }
         }
         header(mut v, s, t, typed)
@@ -100,8 +106,8 @@ priv fn sidebar(mut v: ui.View<Msg>, s: State, t: Tones, typed: bool) {
             v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: SIDE_ROW_H }, align: .Center, gap: 10.0, pad: ui.Insets { left: 10.0, right: 8.0 }, style: row }) { mut v =>
                 v.on_click(.Pane(.Go(p)))
                 v.describe(if on { ui.SELECTED } else { 0u8 }, p.label())
-                let ink = if t.light && on { t.accent } else { t.ink }
-                sign(mut v, "sign", page_sign(p), 16.0, if t.light { ink } else { t.accent }, 1.3, false)
+                let ink = if t.light && on { t.lit } else { t.ink }
+                sign(mut v, "sign", page_sign(p), 16.0, if t.light { ink } else { t.lit }, 1.3, false)
                 let st = v.style(ui.Style { font: ui.Font.sized(13.0, if on { ui.FACE_SEMIBOLD } else { ui.FACE_REGULAR }), color: .Some(ink) })
                 v.text("label", p.label(), st)
             }
@@ -117,8 +123,7 @@ priv fn header(mut v: ui.View<Msg>, s: State, t: Tones, typed: bool) {
             v.text("title", if typed { "Search" } else { s.pane.page.label() }, st)
             v.describe_heading()
         }
-        let place = v.style(ui.Style { pad: ui.Insets { left: SIDE_W + 8.0, top: 8.0 } })
-        v.row("nav_place", ui.Box { w: .Fill, h: .Fill, style: place }) { mut v =>
+        v.row("nav_place", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { pad: ui.Insets { left: SIDE_W + 8.0, top: 8.0 } }) }) { mut v =>
             v.row("nav", ui.Box { w: .Fixed { pt: NAV_W }, h: .Fixed { pt: NAV_H }, align: .Center, style: v.style(glass_style(GLASS_REGULAR, NAV_H / 2.0, 0.0)) }) { mut v =>
                 nav_button(mut v, t, "back", "Back", .Back, s.pane.past.len() > 0u64, .Back)
                 let line = v.style(ui.Style { bg: .Some(if t.light { ui.Color.srgb(0u8, 0u8, 0u8, 0.10) } else { ui.Color.srgb(255u8, 255u8, 255u8, 0.10) }), overlay: true, blocks_input: false })
@@ -126,8 +131,7 @@ priv fn header(mut v: ui.View<Msg>, s: State, t: Tones, typed: bool) {
                 nav_button(mut v, t, "forward", "Forward", .Forward, s.pane.future.len() > 0u64, .Forward)
             }
         }
-        let corner = v.style(ui.Style { pad: ui.Insets { left: SETTINGS_W - 14.0 - 28.0, top: 12.0 } })
-        v.row("close_place", ui.Box { w: .Fill, h: .Fill, style: corner }) { mut v =>
+        v.row("close_place", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { pad: ui.Insets { left: SETTINGS_W - 14.0 - 28.0, top: 12.0 } }) }) { mut v =>
             v.stack("close", ui.Box { w: .Fixed { pt: 28.0 }, h: .Fixed { pt: 28.0 }, style: v.style(glass_style(GLASS_REGULAR, 14.0, 0.0)) }) { mut v => glass_button(mut v, t, "Close", .Cross, 18.0, true, .Pane(.Close)) }
         }
     }
@@ -228,6 +232,8 @@ priv fn form_row(mut v: ui.View<Msg>, s: State, t: Tones, r: FormRow) {
                 .Toggle { key, on } => switch_control(mut v, s, t, key, r.title, on)
                 .Push { key, label, danger } => push_control(mut v, t, key, label, if danger { .Danger } else { .Plain }, 0.0, .Pane(pane_event(s, key, "") ?? .StopRecording))
                 .Choose { key, value, choices } => popup_control(mut v, s, t, key, r.title, value, choices, 0.0)
+                .Slide { key, value } => slider_control(mut v, s, t, key, r.title, value, 170.0)
+                .Parts { key, value, choices } => parts_control(mut v, s, t, key, value, choices)
                 .Keys { target, caps } => keys_control(mut v, s, t, target, caps, 0.0)
             }
         }
@@ -267,7 +273,9 @@ priv fn bindings_table(mut v: ui.View<Msg>, s: State, t: Tones) {
             }
         } else {
             let seen = SETTINGS_H - TABLE_TOP
-            let first = (s.pane.scroll / TABLE_ROW_H).to_u64()
+            // The list may have become shorter since it was scrolled.
+            let most = rows.len().to_f32() * TABLE_ROW_H - seen
+            let first = ((if s.pane.scroll < most { s.pane.scroll } else if most > 0.0 { most } else { 0.0 }) / TABLE_ROW_H).to_u64()
             let from = if first > 4u64 { first - 4u64 } else { 0u64 }
             let upto = std.num.min<u64>(rows.len(), first + (seen / TABLE_ROW_H).to_u64() + 6u64)
             v.scroll("scroll_${s.pane.page.index()}", ui.Box { w: .Fill, h: .Fill, gap: 0.0 }) { mut v =>
