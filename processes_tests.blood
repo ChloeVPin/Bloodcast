@@ -56,7 +56,17 @@ test "an app is asked to quit, by name, and can be made to" {
     assert s.menu.items.map(|m| m.label.clone()).any(|l| l == "Copy Process ID")
     let last = s.menu.items[s.menu.items.len() - 1u64].clone()
     assert last.label == "Force Quit" && last.danger
-    if last.act is .Run(.Stop { pid, path, force }) { assert pid == 400 && path == "/Applications/Browser.app/Contents/MacOS/Browser" && force } else { assert false }
+    // It asks first too. The rows in between don't.
+    let copy = s.menu.items.find_index(|m| m.label == "Copy Process ID") ?? 0u64
+    update(mut s, .Pick(s.menu.items.len() - 1u64))
+    assert s.menu.asks && s.menu.title == "Force Quit Browser now?" && s.menu.items[s.menu.sel].label == "Cancel" && s.action is .None
+    if s.menu.items[1].act is .Run(.Stop { pid, path, force }) { assert pid == 400 && path == "/Applications/Browser.app/Contents/MacOS/Browser" && force } else { assert false }
+    update(mut s, .Pick(1u64))
+    assert s.action is .Stop { .. } && !s.menu.open
+    s.action = .None
+    update(mut s, .OpenActions)
+    update(mut s, .Pick(copy))
+    assert s.action == Action.Copy("400")
 }
 
 test "a process is found by its app, its file and its number" {
@@ -67,6 +77,52 @@ test "a process is found by its app, its file and its number" {
     }
     update(mut s, .SetQuery("nothing like it"))
     assert s.results.len() == 0u64
+}
+
+test "scripts and tools that lie in one app are programs of their own" {
+    // Two scripts of one Python, from two shells.
+    let python = "/opt/homebrew/Frameworks/Python.framework/Versions/3.13/Resources/Python.app/Contents/MacOS/Python"
+    let s = looked(.Mac, "900\t700\t0\t9000000\t$python\n800\t600\t0\t500000000\t$python\n901\t900\t0\t1000000\t$python\n")
+    assert rows(s) == "Python|500.0 MB  ·  0% CPU  ·  ID 800\nPython|10.0 MB  ·  0% CPU  ·  2 processes  ·  ID 900"
+    update(mut s, .ActivateSelected)
+    // The one that was on top first.
+    assert s.menu.title == "Stop Python, process 800, now?"
+    let xcode = "/Applications/Xcode.app/Contents"
+    let told = "950\t700\t0\t9000000\t$xcode/Developer/usr/bin/git\n940\t1\t0\t700000000\t$xcode/Developer/Applications/Simulator.app/Contents/MacOS/Simulator\n930\t1\t0\t100000000\t$xcode/XPCServices/Index.xpc/Contents/MacOS/Index\n"
+    let closed = by_app(read_processes(told), [])
+    assert closed.map(|p| p.name.clone()) == ["git", "Simulator", "Index"] && closed.map(|p| p.app.len() > 0u64) == [false, true, false]
+    // With Xcode open, what macOS started for it belongs to it, and an app in it with windows of its own doesn't.
+    let open = by_app(read_processes("${told}920\t1\t0\t900000000\t$xcode/MacOS/Xcode\n"), ["/Applications/Xcode.app", "$xcode/Developer/Applications/Simulator.app"])
+    assert open.map(|p| p.pid) == [950, 940, 920] && open[2].count == 2u64
+}
+
+test "an app in another one is asked to quit itself" {
+    let inner = "/Applications/Docker.app/Contents/MacOS/Docker Desktop.app"
+    let s = State { os: .Mac, running: [inner.clone()] }
+    update(mut s, .SetMode(.Processes))
+    take_processes(mut s, "20\t1\t0\t9000000\t/Applications/Docker.app/Contents/MacOS/com.docker.backend\n21\t20\t0\t80000000\t$inner/Contents/MacOS/Docker Desktop\n22\t21\t0\t1000000\t$inner/Contents/Frameworks/Docker Desktop Helper.app/Contents/MacOS/Docker Desktop Helper\n", 1u64)
+    assert rows(s) == "Docker Desktop|81.0 MB  ·  0% CPU  ·  2 processes\nDocker|9.0 MB  ·  0% CPU"
+    assert s.results[0].action == Action.QuitApp(inner.clone())
+    if s.results[1].action is .Stop { pid, .. } { assert pid == 20 } else { assert false }
+}
+
+test "the row on top stays chosen when another one gets there" {
+    let s = looked(.Mac, "10\t1\t0\t3000000\t/bin/node\n11\t2\t0\t2000000\t/bin/node\n")
+    take_processes(mut s, "10\t1\t0\t3000000\t/bin/node\n11\t2\t0\t4000000\t/bin/node\n", 3000000000u64)
+    assert s.sel == 1u64 && s.results[s.sel].source == 10u64
+}
+
+test "it says that a program stopped only when it did" {
+    let s = looked(.Mac, "10\t1\t0\t3000000\t/bin/bash\n11\t1\t0\t2000000\t/bin/b\n")
+    s.processes.ending = .Some(Ending { pid: 10, path: "/bin/bash", name: "bash", at: 1000000000 })
+    take_processes(mut s, "10\t1\t0\t3000000\t/bin/bash\n", 2000000000u64)
+    assert s.status == "" && s.processes.ending is .Some(_)
+    take_processes(mut s, "10\t1\t0\t3000000\t/bin/bash\n", 4100000000u64)
+    assert s.status == "bash did not stop. ⌘K has Force Quit" && s.status_bad && s.processes.ending is .None
+    s.processes.ending = .Some(Ending { pid: 10, path: "/bin/bash", name: "bash", at: 5000000000 })
+    // Another program has its number by now.
+    take_processes(mut s, "10\t1\t0\t3000000\t/bin/c\n", 5500000000u64)
+    assert s.status == "Stopped bash" && !s.status_bad
 }
 
 test "what the session needs is not listed" {
@@ -88,5 +144,5 @@ test "lines that make no sense are left out" {
 }
 
 test "parents that go in a circle" {
-    assert by_app(read_processes("10\t11\t0\t1\t/a\n11\t10\t0\t1\t/a\n")).len() <= 2u64
+    assert by_app(read_processes("10\t11\t0\t1\t/a\n11\t10\t0\t1\t/a\n"), []).len() == 2u64
 }

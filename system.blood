@@ -39,11 +39,11 @@ pub fn deed_entries() -> Vec<SystemEntry> {
         SystemEntry { name: "Play or Pause", deed: .Some(.Play), symbol: "play" }
         SystemEntry { name: "Next Track", deed: .Some(.NextTrack), symbol: "next" }
         SystemEntry { name: "Previous Track", deed: .Some(.PreviousTrack), symbol: "previous" }
-        SystemEntry { name: "Keep Awake", deed: .Some(.KeepAwake(0)), symbol: "cup" }
-        SystemEntry { name: "Keep Awake for 1 Hour", deed: .Some(.KeepAwake(60)), symbol: "cup" }
-        SystemEntry { name: "Keep Awake for 4 Hours", deed: .Some(.KeepAwake(240)), symbol: "cup" }
-        SystemEntry { name: "Stop Keeping Awake", deed: .Some(.LetSleep), symbol: "moon" }
-        SystemEntry { name: "Pick Color", deed: .Some(.PickColor), symbol: "pipette" }
+        SystemEntry { name: "Keep Awake", words: "Caffeinate Caffeine", deed: .Some(.KeepAwake(0)), symbol: "cup" }
+        SystemEntry { name: "Keep Awake for 1 Hour", words: "Caffeinate Caffeine", deed: .Some(.KeepAwake(60)), symbol: "cup" }
+        SystemEntry { name: "Keep Awake for 4 Hours", words: "Caffeinate Caffeine", deed: .Some(.KeepAwake(240)), symbol: "cup" }
+        SystemEntry { name: "Stop Keeping Awake", words: "Caffeinate Caffeine Decaffeinate", deed: .Some(.LetSleep), symbol: "moon" }
+        SystemEntry { name: "Pick Color", words: "Eyedropper Colour", deed: .Some(.PickColor), symbol: "pipette" }
         SystemEntry { name: "Hide All Other Apps", deed: .Some(.HideOthers), symbol: "eye-off" }
         SystemEntry { name: "Show All Hidden Apps", deed: .Some(.ShowHidden), symbol: "eye" }
         SystemEntry { name: "Quit All Other Apps", deed: .Some(.QuitOthers), symbol: "quit", confirm: true }
@@ -142,7 +142,10 @@ fn carry_out(mut s: State, deed: Deed) needs { Native } {
         .QuitOthers => finish(mut s, Native.all_apps(2u64) > 0u64, "No other app is running")
         .QuitAll => finish(mut s, Native.all_apps(3u64) > 0u64, "No other app is running")
         .KeepAwake(minutes) => keep_awake(mut s, minutes)
-        .LetSleep => {
+        .LetSleep => if s.awake == 0 {
+            Native.tell("Nothing keeps it awake")
+            s.want_hide = true
+        } else {
             finish(mut s, stay_awake(mut s, 0), "Your desktop did not take that")
             if s.want_hide { Native.tell("It can sleep again") }
         }

@@ -5,7 +5,7 @@ priv fn wished(q: str) -> str { if wish_of(q) is .Some((w, clear)) { "$w${if cle
 priv fn mixed(seed: u64) -> Vec<u8> {
     let x = (seed * 2654435761u64 + 1u64) % 2147483648u64
     let out: Vec<u8> = []
-    for _ in 0..1024 {
+    for _ in 0..4096 {
         x = (x * 1103515245u64 + 12345u64) % 2147483648u64
         out.push(((x >> 16u64) & 255u64).to_u8())
     }
@@ -13,12 +13,16 @@ priv fn mixed(seed: u64) -> Vec<u8> {
 }
 priv fn made(q: str, seed: u64) -> str {
     let .Some((w, _)) = wish_of(q) else { return "-" }
-    if made_up(w, mixed(seed)) is .Some((text, _)) { text.clone() } else { "-" }
+    let d = Draw { bytes: mixed(seed) }
+    if made_up(w, mut d) is .Some((text, _)) { text.clone() } else { "-" }
 }
 
 test "what the search asks to make up" {
     for (q, w) in [("password", Wish.Password(20)), ("Password 32", .Password(32)), ("new password", .Password(20)), ("generate a strong password", .Password(20)), ("pin 4", .Pin(4)), ("uuid", .Uuid), ("random uuid", .Uuid), ("random number", .Number { from: 1, to: 100 })
         ("random 1-6", .Number { from: 1, to: 6 }), ("random 1 to 6", .Number { from: 1, to: 6 }), ("random number between 5 and 10", .Number { from: 5, to: 10 }), ("random 10..5", .Number { from: 5, to: 10 }), ("random 50", .Number { from: 1, to: 50 }), ("random -5 to 5", .Number { from: -5, to: 5 }), ("random -5--2", .Number { from: -5, to: -2 })
+        ("random 1 -5", .Number { from: 1, to: 5 }), ("random 1- 5", .Number { from: 1, to: 5 }), ("random 1 to -5", .Number { from: -5, to: 1 }), ("random numbers", .Number { from: 1, to: 100 }), ("random 1 to 1,000", .Number { from: 1, to: 1000 })
+        ("password generator", .Password(20)), ("secure password", .Password(20)), ("password 16 characters", .Password(16)), ("16 character password", .Password(16)), ("strong password 12", .Password(12)), ("pin code", .Pin(6)), ("4 digit pin", .Pin(4)), ("uuid v4", .Uuid)
+        ("roll 2 dice", .Dice { count: 2, sides: 6 }), ("2 dice", .Dice { count: 2, sides: 6 }), ("roll 100", .Dice { count: 1, sides: 100 })
         ("flip a coin", .Coin), ("Heads or Tails", .Coin), ("roll a die", .Dice { count: 1, sides: 6 }), ("roll 2d6", .Dice { count: 2, sides: 6 }), ("d20", .Dice { count: 1, sides: 20 }), ("3d8", .Dice { count: 3, sides: 8 })] {
         let .Some((found, _)) = wish_of(q) else {
             assert false
@@ -40,7 +44,7 @@ test "a bare word can be an app, so it comes last" {
 }
 
 test "everything else is left alone" {
-    for q in ["", "a", "new", "make", "passwords", "password manager", "1password", "password 3", "password 500", "pin 2", "pin board", "uuid 5", "random access memories", "random 5 5", "random 1", "random 1-", "dad", "d", "d1", "0d6", "21d6", "roll over", "coinbase", "random 99999999999999999999", "number 5", "3 days", std.text.repeat("random ", 20u64)] {
+    for q in ["", "a", "new", "make", "passwords", "password manager", "1password", "password 3", "password 500", "pin 2", "pin board", "uuid 5", "random access memories", "random 5 5", "random 1", "random 1-", "dad", "d", "d1", "0d6", "21d6", "roll over", "coinbase", "random 99999999999999999999", "number 5", "3 days", "random 7 wonders", "random 10 songs", "random 2 chainz", "random 1-100 even", "random 5-", "random 5 to", "random 1,2", "uuid v7", "0 dice", "99 dice", "video dice", "password 12 34", "pin 4 password", "generator", std.text.repeat("random ", 20u64)] {
         assert wish_of(q) is .None
     }
 }
@@ -61,6 +65,8 @@ test "passwords have what sites ask for" {
         let p = made("password $n", 5u64)
         assert p.len() == n && !p.ends_with("-")
     }
+    // A short one has no character to spare for hyphens.
+    assert !made("password 11", 5u64).contains("-") && made("password 12", 5u64).contains("-")
     assert made("password", 1u64) != made("password", 2u64) && made("password", 1u64) == made("password", 1u64)
     assert made("pin 4", 3u64).len() == 4u64
 }
@@ -86,7 +92,8 @@ test "identifiers, coins and dice" {
     let heads: u64 = 0
     for seed in 0u64..200u64 { if made("coin", seed) == "Heads" { heads += 1u64 } }
     assert heads > 60u64 && heads < 140u64
-    let .Some((sum, note)) = made_up(.Dice { count: 3, sides: 6 }, mixed(4u64)) else {
+    let d = Draw { bytes: mixed(4u64) }
+    let .Some((sum, note)) = made_up(.Dice { count: 3, sides: 6 }, mut d) else {
             assert false
             return
         }
@@ -94,7 +101,8 @@ test "identifiers, coins and dice" {
     for part in note.split(" + ") { total += (try std.text.parse_i64(part)).ok() ?? 100 }
     assert sum == "$total" && note.split(" + ").len() == 3u64
     // Without random bytes there is no answer, rather than one that is always the same.
-    assert made_up(.Coin, []) is .None && made_up(.Password(20), []) is .None
+    let none = Draw { bytes: [] }
+    assert made_up(.Coin, mut none) is .None && made_up(.Password(20), mut none) is .None
 }
 
 test "an answer stays while it is shown, and another one is made on request" {
@@ -112,15 +120,55 @@ test "an answer stays while it is shown, and another one is made on request" {
     let at = s.menu.items.find_index(|m| m.act is .Another) ?? 99u64
     assert at < 99u64
     update(mut s, .Pick(at))
-    assert s.chance.wanted && s.chance.bytes.len() == 0u64 && !s.want_hide
-    s.chance.bytes = mixed(2u64)
-    rebuild(mut s)
-    assert s.results[0u64].title != first
+    assert s.results[0u64].kind is .Calculator && s.results[0u64].title != first && s.chance.secret == s.results[0u64].title && !s.want_hide
     // Something else that is typed is no secret, and nothing is kept once the palette is hidden.
     update(mut s, .SetQuery("2+2"))
     assert s.chance.secret == ""
     reset_after_hide(mut s)
     assert s.chance.bytes.len() == 0u64
+}
+
+test "nothing is made of the same bytes twice" {
+    let s = State { chance: Chance { bytes: mixed(3u64) } }
+    let shown: Vec<str> = []
+    for q in ["pin 4", "pin 6", "new password", "password 28", "2d6", "", "2d6"] {
+        update(mut s, .SetQuery(q.clone()))
+        if q.len() == 0u64 { continue }
+        if s.chance.bytes.len() == 0u64 {
+            // They ran out.
+            assert s.chance.wanted
+            s.chance.bytes = mixed(4u64)
+            rebuild(mut s)
+        }
+        assert s.results[0u64].kind is .Calculator
+        shown.push(s.results[0u64].title.clone())
+    }
+    assert !shown[1].starts_with(shown[0]) && !shown[3].starts_with(shown[2][0u64..6u64])
+    // More than there are bytes for at once.
+    for i in 0..60 {
+        update(mut s, .SetQuery("password ${20 + i % 3}"))
+        if s.chance.wanted { s.chance = Chance { bytes: mixed(i + 9u64) } }
+        rebuild(mut s)
+        assert s.results[0u64].kind is .Calculator && s.results[0u64].title.len() == 20u64 + i % 3u64
+    }
+}
+
+test "the same side of a coin twice is said, because nothing else changes" {
+    let s = State { chance: Chance { bytes: Vec.filled<u8>(4096u64, 7u8) } }
+    update(mut s, .SetQuery("flip a coin"))
+    assert s.results[0u64].title == "Tails"
+    make_another(mut s)
+    assert s.results[0u64].title == "Tails" && s.status == "Tails again"
+}
+
+test "what somebody has with that name comes first, and with a bare word also what only contains it" {
+    let s = State { chance: Chance { bytes: mixed(1u64) }, apps: [AppEntry { name: "1Password", path: "/Applications/1Password.app" }], snippets: [SnippetEntry { name: "UUID", preview: "x", body: "x" }, SnippetEntry { name: "Pin map", preview: "x", body: "x" }, SnippetEntry { name: "Shopping", preview: "x", body: "x" }] }
+    for (q, first) in [("uuid", "UUID"), ("password", "1Password"), ("pin", "Pin map")] {
+        update(mut s, .SetQuery(q.clone()))
+        assert s.results[0u64].title == first && s.results[1u64].kind is .Calculator
+    }
+    update(mut s, .SetQuery("new uuid"))
+    assert s.results[0u64].kind is .Calculator
 }
 
 test "an app that is called like it comes first" {

@@ -285,7 +285,7 @@ priv fn add_builtin(mut out: Vec<ResultItem>, s: State, f: Search) {
         // Only the views are worth remembering: the rest is housekeeping.
         let view = view_named(c.kind) is .Some(_)
         let key = if view { "view:${c.kind}" } else { "" }
-        let .Some(score) = rank(f, fit_score(f, c.name, if c.kind.starts_with("new-") { "Create Add Save" } else if c.kind == "processes" { "Kill Force Quit Stop Activity" } else { "Bloodcast" }), if view { 5 } else { -10 }, key) else { continue }
+        let .Some(score) = rank(f, fit_score(f, c.name, if c.kind.starts_with("new-") { "Create Add Save" } else if c.kind == "processes" { "Kill Force Quit Stop Activity Task Manager" } else { "Bloodcast" }), if view { 5 } else { -10 }, key) else { continue }
         let action: Action = if view_named(c.kind) is .Some(m) { .Go(m) } else {
             match c.kind {
                 "reload" => .Reload
@@ -310,14 +310,16 @@ priv fn add_snippets(mut out: Vec<ResultItem>, s: State, f: Search) {
     }
 }
 
-priv fn add_system(mut out: Vec<ResultItem>, s: State, f: Search) {
+priv fn add_system(mut out: Vec<ResultItem>, s: State, f: Search, every: bool) {
     for en in s.system {
         // Never guess at something that ends the session.
         if f.guess && en.confirm { continue }
-        if en.deed is .Some(d) { if !d.is_possible(s) { continue } }
+        // A shortcut for it stays while nothing is kept awake.
+        if en.deed is .Some(d) { if !d.is_possible(s) && !(every && d is .LetSleep) { continue } }
         let key = "sys:${en.name}"
-        // Whoever looks for it while the computer is kept awake wants that to end.
-        let .Some(score) = rank(f, fit_score(f, en.name, ""), if en.deed == .Some(.LetSleep) { 500 } else { -30 }, key) else { continue }
+        // Whoever asks about that while the computer is kept awake wants it to end.
+        let ends = en.deed == .Some(.LetSleep) && (find_ci("awa", f.q, 0u64) is .Some(_) || f.q.starts_with("caff"))
+        let .Some(score) = rank(f, fit_score(f, en.name, en.words), if ends { 500 } else { -30 }, key) else { continue }
         add(mut out, ResultItem {
             kind: .System, title: en.name.clone(), payload: en.symbol.clone(), confirm: en.confirm, note: if s.awake != 0 && en.deed == .Some(.LetSleep) { awake_line(s) } else { "" }
             action: if en.deed is .Some(d) { .Carry(d) } else if en.command == LOCK_COMMAND { .LockScreen } else { .RunShell(Shell { name: en.name.clone(), command: en.command.clone(), users: false }) }
@@ -455,7 +457,7 @@ priv fn add_all(mut out: Vec<ResultItem>, s: State, f: Search, every: bool) {
     add_builtin(mut out, s, f)
     if every || s.prefs.snippets { add_snippets(mut out, s, f) }
     if every || s.prefs.panes { add_settings(mut out, s, f) }
-    if every || s.prefs.system { add_system(mut out, s, f) }
+    if every || s.prefs.system { add_system(mut out, s, f, every) }
 }
 
 /// Everything that can have an alias or a shortcut and fits `query`, best first.
@@ -487,9 +489,9 @@ priv fn add_aliased(mut out: Vec<ResultItem>, s: State, typed: str) {
 /// Recompute `results` from the current query, mode, and data sources.
 pub fn rebuild(mut s: State) {
     s.rows += 1
-    s.chance.secret = ""
     let out: Vec<ResultItem> = []
     let typed = s.query.trim()
+    forget_wish(mut s, if s.mode is .All { typed } else { "" })
     let empty = typed.len() == 0u64
     let f = search_for(s, typed)
     match s.mode {
@@ -513,8 +515,14 @@ pub fn rebuild(mut s: State) {
                 }
                 for r in mut out { r.section = if f.guess { "Did you mean" } else { "Results" } }
                 if row is .Some(r) {
-                    // Whoever types 8x8 and has an app of that name means the app.
-                    for o in mut out { if o.kind is .App && find_ci(f.q, plain(o.title), 0u64) == .Some(0u64) { o.score += SUM_SCORE } }
+                    // Whoever types 8x8 and has an app of that name means the app, and a word such as "password" can be a part
+                    // of what is looked for.
+                    let sure = r.score == SUM_SCORE
+                    for o in mut out {
+                        let title = plain(o.title)
+                        let at = find_ci(f.q, title, 0u64)
+                        if eq_ci(title, f.q) || (at == .Some(0u64) && (o.kind is .App || !sure)) || (at is .Some(_) && o.kind is .App && !sure) { o.score += SUM_SCORE }
+                    }
                     out.push(r.clone())
                 }
             }

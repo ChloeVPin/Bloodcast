@@ -16,6 +16,8 @@ static NSString *selected_in(AXUIElementRef app) {
     id focus = fact(app, kAXFocusedUIElementAttribute);
     if (!focus) return nil;
     AXUIElementRef element = (__bridge AXUIElementRef)focus;
+    // Each element has a limit of its own.
+    AXUIElementSetMessagingTimeout(element, 0.25);
     if ([fact(element, kAXSubroleAttribute) isEqual:(__bridge id)kAXSecureTextFieldSubrole]) return @"";
     id text = fact(element, kAXSelectedTextAttribute);
     if ([text isKindOfClass:NSString.class] && [text length]) return text;
@@ -26,6 +28,9 @@ static NSString *selected_in(AXUIElementRef app) {
     return [text isKindOfClass:NSString.class] ? text : nil;
 }
 
+// For how long an app may keep the palette waiting, in seconds.
+static const CFTimeInterval kPatience = 0.8;
+
 // Copies the selected text. Returns its byte count, 0 when there is none, -1 when macOS wants the user's permission
 // first, or -2 when it is longer than `cap`.
 int64_t bloodcast_selected_text(uint8_t *out, size_t cap) {
@@ -33,18 +38,21 @@ int64_t bloodcast_selected_text(uint8_t *out, size_t cap) {
         if (bloodcast_target() <= 0) return 0;
         if (!bloodcast_can_paste()) return -1;
         AXUIElementRef app = AXUIElementCreateApplication((pid_t)bloodcast_target());
-        AXUIElementSetMessagingTimeout(app, 0.5);
+        AXUIElementSetMessagingTimeout(app, 0.25);
+        CFAbsoluteTime until = CFAbsoluteTimeGetCurrent() + kPatience;
         NSString *text = selected_in(app);
-        if (!text) {
+        if (!text && CFAbsoluteTimeGetCurrent() < until - kPatience / 2) {
             // Apps built on Chromium describe their pages only once somebody asks for it, and need a moment.
-            CFStringRef ask[] = { CFSTR("AXManualAccessibility"), CFSTR("AXEnhancedUserInterface") };
-            for (int i = 0; i < 2; i++) AXUIElementSetAttributeValue(app, ask[i], kCFBooleanTrue);
-            for (int i = 0; i < 10 && !text.length; i++) {
+            CFStringRef enhanced = CFSTR("AXEnhancedUserInterface");
+            bool was = [fact(app, enhanced) isEqual:@YES];
+            AXUIElementSetAttributeValue(app, CFSTR("AXManualAccessibility"), kCFBooleanTrue);
+            if (!was) AXUIElementSetAttributeValue(app, enhanced, kCFBooleanTrue);
+            while (!text.length && CFAbsoluteTimeGetCurrent() < until) {
                 usleep(50000);
                 text = selected_in(app);
             }
-            // Left on, the second one makes windows move slowly.
-            AXUIElementSetAttributeValue(app, ask[1], kCFBooleanFalse);
+            // Left on, it makes windows move slowly. VoiceOver turns it on for itself.
+            if (!was) AXUIElementSetAttributeValue(app, enhanced, kCFBooleanFalse);
         }
         CFRelease(app);
         NSUInteger len = [text lengthOfBytesUsingEncoding:NSUTF8StringEncoding];

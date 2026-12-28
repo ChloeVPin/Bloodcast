@@ -76,6 +76,19 @@ test "keeping awake can be stopped only while it is on" {
     assert menu_choice_at(13u64) == .Some(.LetSleep)
 }
 
+test "only whoever asks about it gets to stop keeping awake first" {
+    let s = State { system: deed_entries(), awake: -1, apps: [AppEntry { name: "Steam", path: "/Applications/Steam.app" }, AppEntry { name: "Keynote", path: "/Applications/Keynote.app" }, AppEntry { name: "App Store", path: "/Applications/App Store.app" }, AppEntry { name: "Slack", path: "/Applications/Slack.app" }] }
+    for (q, first) in [("s", "Snippets"), ("st", "Steam"), ("k", "Keynote"), ("a", "App Store"), ("awake", "Stop Keeping Awake"), ("keep awa", "Stop Keeping Awake"), ("caffeinate", "Stop Keeping Awake"), ("stop keep", "Stop Keeping Awake")] {
+        update(mut s, .SetQuery(q.clone()))
+        assert s.results[0u64].title == first
+    }
+    // It can have a shortcut while nothing is kept awake.
+    s.awake = 0
+    assert find_target(s, "sys:Stop Keeping Awake") is .Some(_)
+    update(mut s, .SetQuery("caffeine"))
+    assert s.results[0u64].title == "Keep Awake" && !finds(s, "Stop Keeping Awake")
+}
+
 test "a color is picked only where the desktop lets apps do that" {
     let s = State { system: deed_entries() }
     update(mut s, .SetQuery("pick color"))

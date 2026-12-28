@@ -128,7 +128,7 @@ fn watch_key(id: u32, text: str) needs { Native } {
 }
 
 /// Carry out the shortcut with this number when that takes no window of ours, and say whether it did.
-fn act_resting(mut s: State, pressed: u32) -> bool needs { Native } {
+fn act_resting(mut s: State, pressed: u32) -> bool needs { Native, std.sys.Clock } {
     let id = HOTKEY_ID
     for b in s.bindings {
         if b.shortcut.len() == 0u64 { continue }
@@ -138,6 +138,9 @@ fn act_resting(mut s: State, pressed: u32) -> bool needs { Native } {
         // Choosing a colour from the screen takes a while, and its answer the main loop.
         if item.confirm || !(item.action is .Arrange(_) | .Carry(_)) || item.action == Action.Carry(.PickColor) { return false }
         s.front_app = front_app(true)
+        // Nothing has looked at the clock since the rest began.
+        s.now = wall_seconds()
+        s.utc_offset = Native.utc_offset()
         if item.action is .Arrange(spot) { arrange(mut s, spot) }
         if item.action is .Carry(deed) { carry_out(mut s, deed) }
         s.want_hide = false
