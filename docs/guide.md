@@ -77,7 +77,7 @@ If you have more than one keyboard layout on a Mac, General can switch to a Lati
 
 ## Aliases and shortcuts
 
-In Settings, Shortcuts, find an app, a command, a view, a snippet, a settings pane, a system action or one of Apple's shortcuts. Then click Record and press the keys, or click Add an alias beside it and type one. To take a shortcut away, click it and press Delete.
+In Settings, Shortcuts, find an app, a command, a view, a snippet, a settings pane, a system action or one of Apple's shortcuts. Then click Record and press the keys, or type an alias in the field that comes out beside it. To take a shortcut away, click it and press Delete.
 
 For an arrow key, hold Command, Option or Control (Super, Alt or Ctrl on Linux). For example, `ctrl+shift+cmd+left` moves the window left when assigned to Left Half.
 
@@ -174,6 +174,8 @@ Bloodcast is signed ad hoc, so macOS forgets this after each update and you have
 - **Your files** are in `~/.config/bloodcast/`.
 - **The text in screenshots** is read when Tesseract is installed, and kept in `~/.cache/bloodcast/screenshots.tsv`.
 - **The icon** is in the system tray. GNOME needs the AppIndicator extension for it.
+- **The search turns into Settings** on X11, Sway and KDE Plasma. Elsewhere one fades into the other.
+- **The videos** in What’s New play when GStreamer and its good plugins are installed. Otherwise you see a picture.
 
 ## Your files
 
