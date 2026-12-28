@@ -21,6 +21,8 @@ typedef struct {
 static xcb_connection_t *x;
 static xcb_screen_t *screen;
 static xcb_window_t helper;
+static xcb_window_t under; // see `watch_clicks`
+static bool dismissed;
 static Keyboard keyboard;
 static uint8_t fixes_event, randr_event, xkb_event, input_opcode;
 static uint16_t master_pointer; // the one that pressed last
@@ -239,6 +241,24 @@ static void button(Window *w, bool down, uint32_t which, double px, double py) {
     }
 }
 
+// Whether the palette lost the keyboard to a click elsewhere, though X11 may still give it the keys.
+bool bloodcast_x_dismissed(void) { return dismissed; }
+
+// A click that is not on the palette closes it.
+static void clicked_somewhere(void) {
+    for (Window **w = bloodcast_windows(); *w; w++) {
+        XWindow *own = (*w)->own;
+        if ((*w)->with != &bloodcast_x11 || ((*w)->kind & WINDOW_KIND_MASK) != WINDOW_PANEL || !own->mapped) continue;
+        xcb_query_pointer_reply_t *at = xcb_query_pointer_reply(x, xcb_query_pointer(x, own->id), NULL);
+        float left = at ? inside(*w, at->win_x) : 0, top = at ? inside(*w, at->win_y) : 0;
+        if (at && (left < 0 || top < 0 || left >= (*w)->w_pt || top >= (*w)->h_pt)) {
+            dismissed = true;
+            bloodcast_set_focus(*w, false);
+        }
+        free(at);
+    }
+}
+
 static void pointer_event(xcb_generic_event_t *ev) {
     xcb_ge_generic_event_t *ge = (void *)ev;
     if (ge->event_type == XCB_INPUT_DEVICE_CHANGED || ge->event_type == XCB_INPUT_HIERARCHY) {
@@ -248,6 +268,11 @@ static void pointer_event(xcb_generic_event_t *ev) {
     if (ge->event_type == XCB_INPUT_ENTER) {
         // What was scrolled elsewhere is not for us.
         for (int i = 0; i < wheel_count; i++) wheels[i].known = false;
+        return;
+    }
+    if (ge->event_type == XCB_INPUT_RAW_BUTTON_PRESS) {
+        // The wheel is four of the buttons.
+        if (((xcb_input_raw_button_press_event_t *)ev)->detail <= 3) clicked_somewhere();
         return;
     }
     if (ge->event_type != XCB_INPUT_MOTION && ge->event_type != XCB_INPUT_BUTTON_PRESS && ge->event_type != XCB_INPUT_BUTTON_RELEASE) return;
@@ -491,9 +516,34 @@ static bool x_open(Window *w) {
     return true;
 }
 
+// Other windows take the keyboard when they are clicked, but the bare desktop may not. X11 tells of every click. On
+// Wayland it only tells of those on windows of X11, so there a clear one lies on the desktop while the palette is open.
+static void watch_clicks(Window *w, bool on) {
+    if (!bloodcast_wl()) {
+        if (!input_opcode) return;
+        struct { xcb_input_event_mask_t head; uint32_t mask; } want = { { XCB_INPUT_DEVICE_ALL_MASTER, 1 }, on ? XCB_INPUT_XI_EVENT_MASK_RAW_BUTTON_PRESS : 0 };
+        xcb_input_xi_select_events(x, screen->root, 1, &want.head);
+        return;
+    }
+    if (under) xcb_destroy_window(x, under);
+    under = 0;
+    xcb_get_geometry_reply_t *all = on && w->on.alpha ? xcb_get_geometry_reply(x, xcb_get_geometry(x, screen->root), NULL) : NULL;
+    if (!all) return;
+    under = xcb_generate_id(x);
+    xcb_create_window(x, 32, under, screen->root, 0, 0, all->width, all->height, 0, XCB_WINDOW_CLASS_INPUT_OUTPUT, w->on.visual,
+        XCB_CW_BACK_PIXEL | XCB_CW_BORDER_PIXEL | XCB_CW_EVENT_MASK | XCB_CW_COLORMAP, (uint32_t[]){ 0, 0, XCB_EVENT_MASK_BUTTON_PRESS, ((XWindow *)w->own)->colors });
+    static const char *const types[] = { "_NET_WM_WINDOW_TYPE_DESKTOP" };
+    set_atoms(under, "_NET_WM_WINDOW_TYPE", types, 1);
+    // It never wants the keyboard.
+    set_numbers(under, "WM_HINTS", XCB_ATOM_WM_HINTS, (uint32_t[]){ 1, 0, 1, 0, 0, 0, 0, 0, 0 }, 9);
+    xcb_map_window(x, under);
+    free(all);
+}
+
 static void x_close(Window *w) {
     XWindow *own = w->own;
     bloodcast_cancel(own->insist);
+    if (own->mapped && (w->kind & WINDOW_KIND_MASK) == WINDOW_PANEL) watch_clicks(w, false);
     xcb_destroy_window(x, own->id);
     xcb_free_colormap(x, own->colors);
     xcb_flush(x);
@@ -537,6 +587,7 @@ static void center(Window *w) {
 
 static void x_show(Window *w) {
     XWindow *own = w->own;
+    dismissed = false;
     xcb_timestamp_t now = bloodcast_x_time();
     set_numbers(own->id, "_NET_WM_USER_TIME", XCB_ATOM_CARDINAL, &now, 1);
     if (!own->mapped) {
@@ -545,6 +596,7 @@ static void x_show(Window *w) {
         place(w);
         shape(w);
         if (w->gpu) bloodcast_gpu_before_show(w->gpu);
+        if ((w->kind & WINDOW_KIND_MASK) == WINDOW_PANEL) watch_clicks(w, true);
         xcb_map_window(x, own->id);
         own->mapped = true;
     }
@@ -571,6 +623,7 @@ static void x_hide(Window *w) {
     if ((w->kind & WINDOW_KIND_MASK) == WINDOW_PANEL) {
         static const char *const states[] = { "_NET_WM_STATE_ABOVE", "_NET_WM_STATE_SKIP_TASKBAR", "_NET_WM_STATE_SKIP_PAGER", "_NET_WM_STATE_STICKY" };
         set_atoms(own->id, "_NET_WM_STATE", states, 4);
+        watch_clicks(w, false);
     }
     xcb_flush(x);
 }
@@ -697,6 +750,7 @@ void bloodcast_x_event(xcb_generic_event_t *ev) {
     uint8_t type = ev->response_type & 0x7F;
     if (type == 0) return; // An error. Windows of others come and go while we look at them.
     if (xkb_event && type == xkb_event) return keyboard_event(ev);
+    if (type == XCB_BUTTON_PRESS && under && ((xcb_button_press_event_t *)ev)->event == under) return clicked_somewhere();
     if (type == XCB_GE_GENERIC && input_opcode && ((xcb_ge_generic_event_t *)ev)->extension == input_opcode) return pointer_event(ev);
     if (type == XCB_PROPERTY_NOTIFY && ((xcb_property_notify_event_t *)ev)->window == screen->root && ((xcb_property_notify_event_t *)ev)->atom == XCB_ATOM_RESOURCE_MANAGER) rescale();
     xcb_window_t id = about(ev);

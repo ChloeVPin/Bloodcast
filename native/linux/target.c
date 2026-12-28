@@ -488,7 +488,7 @@ uint64_t bloodcast_quit_app(const uint8_t *bytes, size_t len) {
 
 // Where the keyboard went when the palette lost it: 0 nowhere, 2 to another app or window. Linux takes it only for good.
 uint64_t bloodcast_keys_went(void) {
-    if (bloodcast_wl_places()) return 2;
+    if (bloodcast_wl_places() || bloodcast_x_dismissed()) return 2;
     xcb_window_t window = x_active();
     return window && x_is_ours(window) ? 0 : 2;
 }
