@@ -584,5 +584,7 @@ pub fn aside(query: str, m: Moment) -> Option<Answer> {
     if r.tokens.len() == 0u64 { return .None }
     let d = tell_dates(mut r, m)
     if d is .Some(_) { return d }
+    let z = tell_place(mut r, m)
+    if z is .Some(_) { return z }
     bare_call(query).map { move text => sum_answer(query, text) }
 }

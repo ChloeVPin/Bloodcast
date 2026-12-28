@@ -101,8 +101,7 @@ priv fn press_media(mut s: State, which: u64) needs { Native } {
 /// The time of day at `at`, the way the system writes it.
 pub fn time_of_day(s: State, at: i64) -> str {
     let secs = (at + s.utc_offset) % 86400
-    let style = s.style ?? DateStyle {}
-    clock_text(secs - secs % 60, style.twelve)
+    clock_text(secs - secs % 60, writes_twelve(moment_of(s)))
 }
 
 /// When it stops keeping the computer awake, the way the system writes times.

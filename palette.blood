@@ -896,7 +896,8 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
     if item.kind is .Timer { if main is .StopTimer(id) {
         first.push(MenuItem { label: "Add 1 Minute", act: .MoreTime { id, secs: 60 } })
         first.push(MenuItem { label: "Add 5 Minutes", act: .MoreTime { id, secs: 300 } })
-        first.push(MenuItem { label: "Start Over", act: .MoreTime { id, secs: 0 } })
+        // An alarm has a time, and no length to start with again.
+        if s.timers.any(|t| t.id == id && t.secs > 0) { first.push(MenuItem { label: "Start Over", act: .MoreTime { id, secs: 0 } }) }
     } }
     if item.kind is .MenuItem { first.push(MenuItem { label: "Copy Name", act: .Run(.Copy("${item.note} › ${item.title}")) }) }
     if can_recast(recast_text(s, item)) { first.push(MenuItem { label: if s.can_paste { "Paste As…" } else { "Copy As…" }, act: .AskRecast }) }
@@ -963,7 +964,7 @@ pub fn primary_label(s: State, item: ResultItem) -> str {
         .Window => "Go to Window"
         .Bookmark => "Open"
         .Process => if item.action is .QuitApp(_) || (s.os is .Mac && is_running(s.running, item.payload, false)) { "Quit" } else { "Stop" }
-        .Timer => if item.action is .StopTimer(_) { "Stop" } else { "Start" }
+        .Timer => if item.action is .StopTimer(_) { "Stop" } else if item.title.starts_with("Set") { "Set" } else { "Start" }
         .Fallback => "Search"
         .MenuItem => "Choose"
         .Command => match item.action {

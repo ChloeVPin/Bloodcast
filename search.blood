@@ -91,12 +91,19 @@ pub fn is_boundary(text: str, pos: u64) -> bool {
     ((prev >= 97u8 && prev <= 122u8) || (prev >= 48u8 && prev <= 57u8)) && cur >= 65u8 && cur <= 90u8
 }
 
-/// Score a scattered in-order subsequence match, or `-1` when `q` is not a subsequence.
+/// Score the letters of `q` scattered in `text`, in their order, or `-1`. The first one starts a word: letters from the
+/// middle of words on are in too many names that nobody meant, as those of `paris` are in Clipboard History.
 fn subseq_score(q: str, text: str) -> i64 {
+    let best: i64 = -1
+    for at in 0..text.len() { if ascii_lower(text.byte(at)) == ascii_lower(q.byte(0u64)) && is_boundary(text, at) { best = std.num.max<i64>(best, subseq_from(q, text, at)) } }
+    best
+}
+
+priv fn subseq_from(q: str, text: str, from: u64) -> i64 {
     let ql = q.len()
     let tl = text.len()
     let qi: u64 = 0
-    let ti: u64 = 0
+    let ti = from
     let first: u64 = 0
     let gaps: u64 = 0
     let last: i64 = -1

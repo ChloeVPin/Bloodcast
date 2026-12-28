@@ -600,7 +600,7 @@ pub fn rebuild(mut s: State) {
                 add_running(mut out, s)
             } else {
                 add_aliased(mut out, s, typed)
-                let moment = Moment { now: s.now, offset: s.utc_offset, zone: s.zone.clone(), style: s.style }
+                let moment = moment_of(s)
                 let sum = answer(typed, moment)
                 if sum is .None { sum = answer_so_far(typed, moment) }
                 let row: Option<ResultItem> = if sum is .Some(a) {
@@ -611,11 +611,13 @@ pub fn rebuild(mut s: State) {
                 } else if color_row(typed, SUM_SCORE) is .Some(r) { .Some(r) } else if money_row(s, typed, SUM_SCORE) is .Some(r) { .Some(r) } else if made_row(mut s, typed, SUM_SCORE) is .Some(r) { .Some(r) } else if fact_row(mut s, typed, SUM_SCORE, moment) is .Some(r) { .Some(r) } else if link_row(typed) is .Some(r) { .Some(r) } else { aside(typed, moment).map { move a => answer_row(a, SCATTERED, "Results") } }
                 let choices: Vec<ResultItem> = if row is .None { money_choices(s, typed, SUM_SCORE) } else { [] }
                 let timers: Vec<ResultItem> = []
-                let timed = add_timers(mut timers, s, f, typed, SUM_SCORE) && row is .None
+                let timed = add_timers(mut timers, s, f, typed, SUM_SCORE, moment) && row is .None
                 drop_scattered(mut out, row is .Some(_) || choices.len() > 0u64 || timers.any(|t| t.score >= MEANT))
                 if here_row(s, "Results") is .Some(r) { out.push(r) }
                 add_volume(mut out, typed)
-                let found = out.len() > 0u64 || timers.len() > 0u64 || choices.len() > 0u64 || row is .Some(_)
+                // What is only told by the way leaves room for the rest: Tokyo is a tower among the emoji too.
+                let told = if row is .Some(r) { r.score == SCATTERED && r.kind is .Calculator } else { false }
+                let found = out.len() > 0u64 || timers.any(|t| t.score >= MEANT) || choices.len() > 0u64 || (row is .Some(_) && !told)
                 if !found {
                     add_asked(mut out, s, typed)
                     if out.len() == 0u64 { if bare_name(typed) is .Some(name) {
@@ -623,9 +625,9 @@ pub fn rebuild(mut s: State) {
                         add_all(mut out, s, f, false)
                         if asks_change(typed) { for r in mut out { if r.kind is .System { r.score += MEANT } } }
                     } }
-                    if out.len() == 0u64 { add_emoji_offer(mut out, typed) }
+                    if out.len() == 0u64 { add_emoji_offer(mut out, typed, if told { SCATTERED - 1 } else { MEANT - 1 }) }
                 }
-                if !found && out.len() == 0u64 {
+                if !found && !told && timers.len() == 0u64 && out.len() == 0u64 {
                     f = search_for(s, typed)
                     f.guess = true
                     add_all(mut out, s, f, false)

@@ -205,6 +205,11 @@ pub fn Reader.twelve(r: Reader, m: Moment) -> bool {
         if t == ":" && !(i > 1u64 && (r.tokens[i - 2u64].text == "+" || r.tokens[i - 2u64].text == "-")) { colon = true }
     }
     if colon { return false }
+    writes_twelve(m)
+}
+
+/// Whether 5 PM is written there, and not 17:00.
+pub fn writes_twelve(m: Moment) -> bool {
     if m.style is .Some(style) { return style.twelve }
     month_first(m) || is_among(m.zone, TWELVE_HOUR)
 }
@@ -238,6 +243,14 @@ priv fn now_there(mut r: Reader, m: Moment) -> Option<Answer> {
     let _ = r.any("time")
     let _ = r.any("right now|now")
     let .Some(p) = found else { return .None }
+    if !r.done() || p.here { return .None }
+    .Some(time_there(m, p, r.twelve(m)))
+}
+
+/// What time it is in a place that is named alone: `tokyo`.
+pub fn tell_place(mut r: Reader, m: Moment) -> Option<Answer> {
+    r.at = 0
+    let .Some(p) = r.place(m, false) else { return .None }
     if !r.done() || p.here { return .None }
     .Some(time_there(m, p, r.twelve(m)))
 }

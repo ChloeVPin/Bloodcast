@@ -557,7 +557,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
         if !state.sandbox { poll_color(mut p.sh) }
         poll_app_menus(mut state, p.visible)
         if p.visible { follow_file(mut state) }
-        if !state.sandbox && !styled && state.results.any(|r| r.kind is .Calculator) {
+        if !state.sandbox && !styled && state.results.any(|r| r.kind is .Calculator | .Timer) {
             // Not at the start, because opening would wait for it.
             styled = true
             if date_words(text_from(4096u64) { mut out => Native.date_words("", mut out) }) is .Some(w) {
