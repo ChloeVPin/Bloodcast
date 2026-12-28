@@ -274,6 +274,13 @@ static int32_t font_at(int32_t file, uint32_t px_4, float pt) {
         f->descent = -(float)f->ft->descender * m->y_scale / 65536.0f / 64.0f;
     }
     f->line = fmaxf(m->height / 64.0f, f->ascent + f->descent);
+    const char *family = f->ft->family_name;
+    if (family && (strncmp(family, "Inter", 5) == 0 || strcmp(family, "Adwaita Sans") == 0)) {
+        // Lines stand where the letters of macOS put them.
+        f->ascent = px_4 / 4.0f * 0.9668f;
+        f->descent = px_4 / 4.0f * 0.2114f;
+        f->line = f->ascent + f->descent;
+    }
     const TT_OS2 *os2 = p_FT_Get_Sfnt_Table(f->ft, FT_SFNT_OS2);
     if (os2 && os2->version >= 2 && os2->version != 0xFFFF && os2->sCapHeight > 0) f->cap = (float)os2->sCapHeight * m->y_scale / 65536.0f / 64.0f;
     else f->cap = f->ascent * 0.74f;

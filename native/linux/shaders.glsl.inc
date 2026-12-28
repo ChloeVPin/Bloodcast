@@ -528,11 +528,12 @@ in vec2 v_px;
 #if defined(SMALLER) && defined(FRAGMENT)
 uniform sampler2D u_from;
 uniform vec4 u_part; // the source's size, and how much of it is filled
+uniform vec4 u_at;   // where the target begins in the source, and pixels of the source per pixel
 // Half as large. Four taps cover a square of four pixels each, so that nothing shimmers when what is behind moves.
 void main() {
-    vec2 at = v_px * 2.0, texel = 1.0 / u_part.xy, last = u_part.zw - 0.5;
-    vec4 c = texture(u_from, min(at + vec2(-0.75, -0.75), last) * texel) + texture(u_from, min(at + vec2(0.75, -0.75), last) * texel)
-        + texture(u_from, min(at + vec2(-0.75, 0.75), last) * texel) + texture(u_from, min(at + vec2(0.75, 0.75), last) * texel);
+    vec2 at = u_at.xy + v_px * u_at.zw, by = 0.375 * u_at.zw, texel = 1.0 / u_part.xy, last = u_part.zw - 0.5;
+    vec4 c = texture(u_from, min(at - by, last) * texel) + texture(u_from, min(at + vec2(by.x, -by.y), last) * texel)
+        + texture(u_from, min(at + vec2(-by.x, by.y), last) * texel) + texture(u_from, min(at + by, last) * texel);
     o_color = c * 0.25;
 }
 #endif
@@ -581,10 +582,15 @@ float shown(vec2 pt) {
     return in_by <= 0.0 ? 0.0 : out_by <= 0.0 ? 1.0 : smoothstep(0.0, 1.0, in_by / (in_by + out_by));
 }
 // Lays one of Blood's layers over the rest. Within a layer its colours mix in linear light, but macOS puts a layer on
-// others as it is stored, and faint colours come out much brighter that way. What `draw` asks for counts on that.
+// others as it is stored, and faint colours come out much brighter that way. What `draw` asks for counts on that. A
+// colour that is more than its alpha has room for then goes through the screen's curve too, which lifts it once more.
 void main() {
     vec4 c = texelFetch(u_from, ivec2(v_px), 0);
-    o_color = vec4(u_view.w > 0.5 ? c.rgb : encode(c.rgb), c.a) * shown(v_px / PX);
+    if (u_view.w < 0.5) {
+        c.rgb = encode(c.rgb);
+        c.rgb *= pow(max(c.rgb / max(c.a, 1e-4), 1.0), vec3(0.18));
+    }
+    o_color = c * shown(v_px / PX);
 }
 #endif
 
@@ -596,7 +602,7 @@ uniform vec4 u_at;    // where the frame lies in the picture behind it, and pixe
 void main() {
     vec2 px = v_px - u_part.z, box = u_part.xy * 0.5 / PX, p = px / PX - box;
     bool square = u_part.w < 0.0;
-    float d = square ? max(abs(p.x) - box.x, abs(p.y) - box.y) : rounded(p, box, u_part.w, true);
+    float d = square ? max(abs(p.x) - box.x, abs(p.y) - box.y) : rounded(p, box, u_part.w, false);
     float cov = clamp(0.5 - d / (2.0 * SOFT), 0.0, 1.0);
     vec4 c = vec4(0.0);
     if (cov > 0.0) {
@@ -647,7 +653,7 @@ vec2 outward(vec2 p, vec2 box, float r) {
 // Only around the glass, as what lies under it would show through.
 void main() {
     vec2 box = v_rect.zw * 0.5, p = v_pt - (v_rect.xy + box);
-    float r = min(corner_radius(p, v_radii), min(box.x, box.y)), d = rounded(p, box, r, (v_kind.y & 1u) != 0u);
+    float r = min(corner_radius(p, v_radii), min(box.x, box.y)), d = rounded(p, box, r, false);
     float cov = clamp(0.5 - d / (2.0 * SOFT), 0.0, 1.0);
     float shade = soft_box(p - vec2(0.0, 0.25 * CAST_BLUR), box, r, CAST_BLUR, false) * CAST;
     // An edge that faces sideways gets no light, but a dark line around it.
@@ -665,6 +671,8 @@ uniform float u_panel; // 1 for the window itself: its corners are cut at the ve
 uniform sampler2D u_sharp, u_soft;
 uniform vec4 u_at;   // where the frame's points lie in what is behind: an offset and a scale
 uniform vec4 u_part; // the size of the sharp picture, and pixels of the soft one per pixel of it; 0 without one
+uniform sampler2D u_near, u_far;
+uniform vec4 u_wide; // where the frame begins in those two, in points, and their pixels per point; 0 without them
 
 // A small picture drawn large again without its squares showing: a cubic B-spline out of four taps.
 vec4 smoothly(sampler2D from, vec2 at) {
@@ -676,12 +684,13 @@ vec4 smoothly(sampler2D from, vec2 at) {
 
 vec2 pixel(vec2 pt) { return clamp(u_at.xy + pt * u_at.zw, vec2(0.5), u_part.xy - 0.5); }
 vec3 as_seen(vec4 c) { return c.rgb / max(c.a, 1e-4); }
+vec3 around(sampler2D from, vec2 pt, float by) { return as_seen(smoothly(from, max(u_wide.x + pt, 0.0) * by)); }
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 #endif
 
 void main() {
     vec2 box = v_rect.zw * 0.5, p = v_pt - (v_rect.xy + box);
-    float least = min(box.x, box.y), r = min(corner_radius(p, v_radii), least), d = rounded(p, box, r, (v_kind.y & 1u) != 0u);
+    float least = min(box.x, box.y), r = min(corner_radius(p, v_radii), least), d = rounded(p, box, r, false);
     float cov = (u_panel > 0.0 ? 1.0 : clamp(0.5 - d / (2.0 * SOFT), 0.0, 1.0) * clip_coverage(v_clip, v_clip_radii, v_pt)) * clamp(v_border.w, 0.0, 1.0);
     if (cov <= 0.0005) discard;
     vec2 n = outward(p, box, r);
@@ -701,8 +710,14 @@ void main() {
             vec3 soft = as_seen(smoothly(u_soft, pixel(from) * u_part.z));
             c = mix(c, soft, mix(HAZE, 1.0, clamp((high - 64.0) / 96.0, 0.0, 1.0)));
             if (HAZE < 1.0) c = mix(c, FILL > 0.0 ? max(c, soft) : min(c, soft), 0.9);
+            // Light from all around gets into it, also from beside the window, and further into large glass.
+            float large = clamp((high - 64.0) / 40.0, 0.0, 1.0);
+            if (u_wide.y > 0.0) c = mix(c, large < 1.0 ? mix(around(u_near, v_pt, u_wide.y), around(u_far, v_pt, u_wide.z), large) : around(u_far, v_pt, u_wide.z), mix(0.20, 0.36, large));
             // The outermost point catches the colours just outside.
-            if (SPILL > 0.0 && deep < 1.0 && u_panel == 0.0) c = mix(c, as_seen(smoothly(u_soft, pixel(v_pt + n * 16.0 * (1.0 - deep)) * u_part.z)), SPILL * (1.0 - deep));
+            if (SPILL > 0.0 && deep < 1.0 && u_panel == 0.0) {
+                vec2 out_there = v_pt + n * 16.0 * (1.0 - deep);
+                c = mix(c, u_wide.y > 0.0 ? around(u_near, out_there, u_wide.y) : as_seen(smoothly(u_soft, pixel(out_there) * u_part.z)), SPILL * (1.0 - deep));
+            }
         }
         float l = dot(c, LUMA), top = mix(CEILING.x, CEILING.y, clamp((high - 64.0) / 40.0, 0.0, 1.0));
         float straight = BLACK + (WHITE - BLACK) * l, now = BLACK + (WHITE - BLACK) * l * mix(1.0, top, l);
@@ -716,7 +731,9 @@ void main() {
     c = mix(c, encode(v_fill.rgb / max(v_fill.a, 1e-4)), tint);
     solid = mix(solid, 1.0, tint);
     float up = n.y * n.y, line = clamp(0.5 - (abs(deep - 0.5) - 0.5) / (2.0 * SOFT), 0.0, 1.0);
-    float light = LINE * line * (SPILL < 0.0 || u_panel > 1.5 ? 1.0 : up * up * up * up) + GLOW * up * up * up * exp(-deep / (1.7 + 0.09 * bevel));
+    float light = LINE * line * (SPILL < 0.0 || u_panel > 1.5 ? 1.0 : up * up * up * up) + GLOW * mix(1.0, 0.65, clamp((high - 64.0) / 40.0, 0.0, 1.0)) * up * up * up * exp(-deep / (1.7 + 0.09 * bevel));
+    // The search panel has a fine line all around, brighter where its shade is gone.
+    if (u_panel == 1.0 && SPILL >= 0.0) light = LINE * mix(1.0, 1.65, smoothstep(0.5, 1.0, n.y)) * exp(-2.1 * max(deep - 0.75, 0.0));
     light = clamp(light * v_border.x + v_shadow.x, -1.0, 1.0);
     vec4 glass = mix(vec4(clamp(c + noise(), 0.0, 1.0) * solid, solid), vec4(vec3(step(0.0, light)), 1.0), abs(light));
 #ifdef GLASS

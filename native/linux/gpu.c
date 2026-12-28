@@ -17,7 +17,7 @@ typedef struct { float x0, y0, x1, y1; } Box;
 typedef enum { P_QUAD, P_TRIANGLE, P_IMAGE, P_STROKE, P_GLYPH, P_GLASS_SHADOW, P_GLASS, P_GLASS_PLAIN, P_SMALLER, P_SOFTER, P_LAYER, P_WINDOW, PROGRAMS } Pass;
 static const char *const PASS_NAMES[PROGRAMS] = {"QUAD", "TRIANGLE", "IMAGE", "STROKE", "GLYPH", "GLASS_SHADOW", "GLASS", "GLASS_PLAIN", "SMALLER", "SOFTER", "LAYER", "WINDOW"};
 
-#define UNIFORMS(X) X(view) X(clips) X(image) X(atlas) X(pictures) X(cast) X(to) X(from) X(part) X(blur) X(optics) X(sharp) X(soft) X(at) X(panel) X(behind) X(shade) X(edge)
+#define UNIFORMS(X) X(view) X(clips) X(image) X(atlas) X(pictures) X(cast) X(to) X(from) X(part) X(blur) X(optics) X(sharp) X(soft) X(at) X(panel) X(behind) X(shade) X(edge) X(near) X(far) X(wide)
 typedef struct {
     GLuint id;
     bool   tried;
@@ -94,6 +94,9 @@ struct BloodcastGpu {
     Picture          scene, under, layer, grab, shot;
     bool             in_layer;          // something was drawn on `layer` that `scene` lacks
     Softened         soft;
+    Picture          around;            // the panel and the desktop beside it, small
+    Softened         near, far;         // the same, blurred by little and by a lot
+    int              near_level, far_level; // 0 without them
     bool             under_stale, drew;
     bool             hurries; // it was told not to wait for the screen
     Image           *images;
@@ -119,7 +122,7 @@ static const Program *use(Shared *s, Pass pass, float w, float h, float scale) {
         // Unit 0 is what a pass reads, 1 the clips, 2 and 3 the letters, 4 a second picture.
         p_glUniform1i(p->image, 0); p_glUniform1i(p->from, 0); p_glUniform1i(p->sharp, 0);
         p_glUniform1i(p->clips, 1); p_glUniform1i(p->atlas, 2); p_glUniform1i(p->pictures, 3);
-        p_glUniform1i(p->soft, 4); p_glUniform1i(p->behind, 4);
+        p_glUniform1i(p->soft, 4); p_glUniform1i(p->behind, 4); p_glUniform1i(p->near, 5); p_glUniform1i(p->far, 6);
     }
     if (!p->id) return NULL;
     p_glUseProgram(p->id);
@@ -218,6 +221,7 @@ static int soften(Shared *s, Softened *soft, GLuint from, int w, int h, const Bo
         draw_into(to);
         bind(0, tex);
         p_glUniform4f(p->part, (float)tw, (float)th, (float)tw, (float)th);
+        p_glUniform4f(p->at, 0.0f, 0.0f, 2.0f, 2.0f);
         for (int k = 0; k < n; k++) fill(p, scaled(grown(boxes[k], *reach), 1.0f / (float)(1 << i), to));
         tex = to->tex;
         tw = to->w;
@@ -627,6 +631,9 @@ static void in_layer(BloodcastGpu *g) {
     p_glClear(GL_COLOR_BUFFER_BIT);
 }
 
+#define AROUND_PT 64.0f // how much of the desktop beside the panel throws light on glass near its edge
+#define AROUND_BY 4.0f  // points per pixel of the picture for it
+
 // Pieces of glass that don't lie on each other. What is under them is drawn already: they bend a copy of it.
 static void draw_glass(BloodcastGpu *g, const QuadInst *q, size_t at, uint32_t count, GlassKind kind) {
     float scale = g->on.scale;
@@ -652,6 +659,12 @@ static void draw_glass(BloodcastGpu *g, const QuadInst *q, size_t at, uint32_t c
         bind(4, soft->tex);
         p_glUniform4f(p->at, 0.0f, 0.0f, scale, scale);
         p_glUniform4f(p->part, (float)g->grab.w, (float)g->grab.h, level ? 1.0f / (float)(1 << level) : 0.0f, 0.0f);
+        bool wide = kind == GLASS_REGULAR && g->near_level && g->far_level;
+        if (wide) {
+            bind(5, g->near.level[g->near_level].tex);
+            bind(6, g->far.level[g->far_level].tex);
+        }
+        p_glUniform4f(p->wide, AROUND_PT, wide ? 1.0f / (AROUND_BY * (float)(1 << g->near_level)) : 0.0f, wide ? 1.0f / (AROUND_BY * (float)(1 << g->far_level)) : 0.0f, 0.0f);
         draw(g->s, P_QUAD, at, count);
     }
     p_glEnable(GL_BLEND);
@@ -706,6 +719,29 @@ static void draw_images(BloodcastGpu *g, const ImageInst *all, size_t at, uint32
 
 // --- The panel's glass, kept until what lies behind the window changes
 
+// Light from what lies around gets into the glass on the panel, also from beside the window, as on a Mac.
+static void look_around(BloodcastGpu *g, const BehindPicture *b, const Picture *desktop, int level) {
+    g->near_level = g->far_level = 0;
+    int w = (int)ceilf((g->on.w_pt + 2.0f * AROUND_PT) / AROUND_BY), h = (int)ceilf((g->on.h_pt + 2.0f * AROUND_PT) / AROUND_BY);
+    if (!picture(&g->around, w, h, GL_RGBA8)) return;
+    const Program *p = use(g->s, P_SMALLER, (float)w, (float)h, 1.0f);
+    if (!p) return;
+    draw_into(&g->around);
+    float by = b->scale / (float)(1 << level), scale = g->on.scale, at = AROUND_PT / AROUND_BY;
+    bind(0, desktop->tex);
+    p_glUniform4f(p->part, (float)desktop->w, (float)desktop->h, (float)desktop->w, (float)desktop->h);
+    p_glUniform4f(p->at, b->x / (float)(1 << level) - AROUND_PT * by, b->y / (float)(1 << level) - AROUND_PT * by, AROUND_BY * by, AROUND_BY * by);
+    Box all = {0.0f, 0.0f, (float)w, (float)h};
+    fill(p, all);
+    bind(0, g->under.tex);
+    p_glUniform4f(p->part, (float)g->under.w, (float)g->under.h, (float)g->under.w, (float)g->under.h);
+    p_glUniform4f(p->at, -AROUND_PT * scale, -AROUND_PT * scale, AROUND_BY * scale, AROUND_BY * scale);
+    fill(p, (Box){at, at, at + g->on.w_pt / AROUND_BY, at + g->on.h_pt / AROUND_BY});
+    float reach;
+    g->near_level = soften(g->s, &g->near, g->around.tex, w, h, &all, 1, 14.0f / AROUND_BY, &reach);
+    g->far_level = soften(g->s, &g->far, g->around.tex, w, h, &all, 1, 32.0f / AROUND_BY, &reach);
+}
+
 static void draw_under(BloodcastGpu *g) {
     if (!g->under_stale && g->under.fbo && g->under.w == g->scene.w && g->under.h == g->scene.h) return;
     if (!picture(&g->under, g->scene.w, g->scene.h, GL_RGBA8)) return;
@@ -713,7 +749,7 @@ static void draw_under(BloodcastGpu *g) {
     const BloodcastLook *l = &g->look;
     float a = l->scrim[3];
     GlassKind kind = l->clear ? GLASS_CLEAR : GLASS_REGULAR;
-    QuadInst q = {.rect = {0.0f, 0.0f, g->on.w_pt, g->on.h_pt}, .kind = QUAD_GLASS, .flags = FLAG_SQUIRCLE};
+    QuadInst q = {.rect = {0.0f, 0.0f, g->on.w_pt, g->on.h_pt}, .kind = QUAD_GLASS};
     float r = fmaxf(l->panel_radius, 0.0f);
     q.radii = (H4){(_Float16)r, (_Float16)r, (_Float16)r, (_Float16)r};
     q.border = (H4){1.0f, (_Float16)kind, 0.0f, 1.0f};
@@ -726,16 +762,16 @@ static void draw_under(BloodcastGpu *g) {
     Softened soft = {0};
     int level = 0;
     Optics o = bloodcast_optics(kind, l->settings, l->light, l->more_contrast);
-    if (g->on.roams) {
-        // The side of a window is a flat pane. Only what stands out has edges that bend and shine.
-        o.bend = 0.0f;
-        if (!l->more_contrast && !l->settings) o.glow = o.line = 0.0f;
-    }
+    if (!l->more_contrast && !l->settings) o.line = l->light ? 0.45f : 0.10f;
+    // The side of a window is a flat pane. Only what stands out has edges that bend.
+    if (g->on.roams) o.bend = 0.0f;
     if (b && g->desktop) {
         Box all = {b->x, b->y, b->x + g->on.w_pt * b->scale, b->y + g->on.h_pt * b->scale};
         float reach;
+        if (!l->settings) all = grown(all, AROUND_PT * b->scale);
         level = soften(g->s, &soft, g->desktop, g->desktop_w, g->desktop_h, &all, 1, o.soft * b->scale, &reach);
     }
+    g->near_level = g->far_level = 0;
     p_glDisable(GL_BLEND);
     const Program *p = use_glass(g, level ? P_GLASS : P_GLASS_PLAIN, kind, true);
     draw_into(&g->under);
@@ -755,6 +791,7 @@ static void draw_under(BloodcastGpu *g) {
         }
         draw(g->s, P_QUAD, LEAD, 1);
     }
+    if (level && !l->settings && !l->more_contrast) look_around(g, b, &soft.level[level], level);
     drop_soft(&soft);
 }
 
@@ -855,7 +892,8 @@ static void draw_window(BloodcastGpu *g, GLuint fbo, bool flip) {
     const BehindPicture *b = g->desktop && !g->on.alpha ? bloodcast_behind_picture(g->behind) : NULL;
     if (b) bind(4, g->desktop);
     p_glUniform4f(p->part, (float)g->scene.w, (float)g->scene.h, (float)m, g->look.panel_radius);
-    p_glUniform4f(p->shade, 30.0f, g->look.light ? 0.30f : 0.46f, g->look.light ? 0.14f : 0.45f, 0.0f);
+    if (g->look.settings) p_glUniform4f(p->shade, 30.0f, g->look.light ? 0.30f : 0.46f, g->look.light ? 0.14f : 0.45f, 0.0f);
+    else p_glUniform4f(p->shade, 14.6f, 0.28f, 0.87f, 0.0f);
     p_glUniform4f(p->at, b ? b->x : 0.0f, b ? b->y : 0.0f, b ? b->scale / g->on.scale : 0.0f, flip ? 1.0f : 0.0f);
     fill(p, (Box){0.0f, 0.0f, (float)w, (float)h});
 }
@@ -1086,6 +1124,10 @@ static void drop_pictures(BloodcastGpu *g) {
     drop(&g->under);
     drop(&g->grab);
     drop_soft(&g->soft);
+    drop(&g->around);
+    drop_soft(&g->near);
+    drop_soft(&g->far);
+    g->near_level = g->far_level = 0;
     if (g->desktop) p_glDeleteTextures(1, &g->desktop);
     g->desktop = 0;
     g->under_stale = true;
