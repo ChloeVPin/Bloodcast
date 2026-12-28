@@ -189,6 +189,52 @@ test "one press opens a menu and chooses from it, and lets go beside it to chang
     assert s.pane.touch.popup.key == "" && !s.pane.close
 }
 
+test "an app is taken out of the history from a menu that scrolls, the running ones first" {
+    let s = pane_on(.Clipboard)
+    s.running = ["/usr/share/applications/app7.desktop"]
+    s.prefs.skip = ["App 0"]
+    let w = pane_scene(mut s)
+    let r = control_at(w, s, 1u64, "skip_add", "skipped")
+    let (x, y) = (r.x + 10.0, r.y + 12.0)
+    send_pane(mut s, mut w, .Down { x, y })
+    send_pane(mut s, mut w, .Up { x, y })
+    let p = s.pane.touch.popup.clone()
+    assert p.key == "skipped" && p.choices[0].1 == "App 7" && p.choices[1].1 == "App 1" && p.split == 1u64 && p.choices.len() == 59u64
+    // Nothing is lit at first, so Return changes nothing. It is a long menu, and still in the window.
+    assert p.sel == 59u64 && popup_rows(p) == 12u64
+    let (_, top) = popup_place(p, popup_width(p), SETTINGS_W, SETTINGS_H)
+    assert top >= 8.0 && top + popup_height(p) <= SETTINGS_H - 8.0
+    for i in 0..13u64 { send_pane(mut s, mut w, .Key { key: .Down }) }
+    assert s.pane.touch.popup.sel == 12u64 && s.pane.touch.popup.first == 1u64
+    let (left, _) = popup_place(p, popup_width(p), SETTINGS_W, SETTINGS_H)
+    send_pane(mut s, mut w, .Wheel { x: left + 40.0, y: top + 60.0, dy: 30.0 })
+    assert s.pane.touch.popup.first == 2u64
+    // The row under the pointer is the one that is drawn there.
+    send_pane(mut s, mut w, .Move { x: left + 40.0, y: top + 18.0 + 24.0 * 3.5 })
+    assert s.pane.touch.popup.sel == 5u64
+    send_pane(mut s, mut w, .Key { key: .End })
+    assert s.pane.touch.popup.first == 47u64 && s.pane.touch.popup.sel == 58u64
+    let last = s.pane.touch.popup.choices[58].0.clone()
+    send_pane(mut s, mut w, .Key { key: .Enter })
+    assert s.pane.touch.popup.key == "" && s.prefs.skip == ["App 0", last.clone()] && s.changed[0].1 == "App 0, $last"
+    // An app is not offered twice.
+    send_pane(mut s, mut w, .Focus { id: settings_scroll_id(s).index(1u64).child("card").child("row_skip_add").child("skipped").child("action") })
+    send_pane(mut s, mut w, .Key { key: .Space })
+    assert s.pane.touch.popup.choices.len() == 58u64
+}
+
+test "a letter goes to the next choice that starts with it" {
+    let t = Touch { popup: Popup { key: "x", choices: [("a", "Alpha"), ("b", "Beta"), ("c", "books"), ("d", "Delta")], now: 4, sel: 4 } }
+    touch(mut t, .Jump("b"))
+    assert t.popup.sel == 1u64
+    touch(mut t, .Jump("B"))
+    assert t.popup.sel == 2u64
+    touch(mut t, .Jump("b"))
+    assert t.popup.sel == 1u64
+    touch(mut t, .Jump("z"))
+    assert t.popup.sel == 1u64
+}
+
 test "an alias counts once the typing is over" {
     let s = pane_on(.Shortcuts)
     update(mut s, .Pane(.Touch(.TypeAlias { target: "view:files", text: "f" })))
