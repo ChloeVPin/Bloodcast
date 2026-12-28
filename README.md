@@ -52,3 +52,5 @@ Press **Option+Space**, or Alt+Space on Linux, type a few letters, press **Retur
 ## License
 
 [MIT](LICENSE). Icons, and the bolt in the logo, by [IconMCP](https://iconmcp.com), also [MIT](THIRD_PARTY.md). Inspired by [Tinycast](https://github.com/abue-ammar/tinycast), with no shared code or assets and no affiliation.
+
+<a href="https://www.buymeacoffee.com/chloevalesquez" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" style="height: 60px !important;width: 217px !important;" ></a>
