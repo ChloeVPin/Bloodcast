@@ -135,6 +135,33 @@ void bloodcast_x_tell(xcb_window_t window, const char *type, uint32_t a, uint32_
     xcb_flush(x);
 }
 
+// One message about the start of an app, as the desktops expect it: cut into pieces, with a zero after the last.
+static void tell_of_start(const char *message) {
+    size_t len = strlen(message) + 1;
+    for (size_t at = 0; at < len; at += 20) {
+        xcb_client_message_event_t ev = { .response_type = XCB_CLIENT_MESSAGE, .format = 8, .window = helper, .type = bloodcast_x_atom(at ? "_NET_STARTUP_INFO" : "_NET_STARTUP_INFO_BEGIN") };
+        memcpy(ev.data.data8, message + at, len - at < 20 ? len - at : 20);
+        xcb_send_event(x, 0, screen->root, XCB_EVENT_MASK_PROPERTY_CHANGE, (const char *)&ev);
+    }
+    xcb_flush(x);
+}
+
+static void start_over(void *id) {
+    char *message = bloodcast_format("remove: ID=%s", (char *)id);
+    tell_of_start(message);
+    free(message);
+    free(id);
+}
+
+// Tells the desktop that an app gets the word `id`. GNOME lets a running one come to the front only with one it knows,
+// and the pointer waits until the app has used it, or for `ms`.
+void bloodcast_x_announce(const char *id, uint32_t ms) {
+    char *message = bloodcast_format("new: ID=%s NAME=Bloodcast SCREEN=0", id);
+    tell_of_start(message);
+    free(message);
+    bloodcast_after(ms, start_over, strdup(id));
+}
+
 static bool process(void);
 
 xcb_timestamp_t bloodcast_x_time(void) {

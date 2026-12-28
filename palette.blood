@@ -726,6 +726,18 @@ priv fn open_confirm(mut s: State, item: ResultItem, from: Option<(f32, f32)>) {
     place_menu(mut s, from)
 }
 
+/// Ask whether to end the app `name`, which can't be asked to quit and so loses what is not saved.
+pub fn ask_to_end(mut s: State, path: str, name: str, anew: bool) {
+    let verb = if anew { "Restart" } else { "Quit" }
+    s.pointer = Pointer {}
+    s.menu = Menu {
+        open: true, asks: true, title: "$verb $name without saving?"
+        items: [MenuItem { label: "Cancel", act: .Close }, MenuItem { label: "$verb $name", act: .Run(.EndApp { path: path.clone(), anew }), danger: true }]
+    }
+    place_menu(mut s, .None)
+    s.dirty = true
+}
+
 /// Where row `index` of a menu starts, below the menu's top edge.
 pub fn menu_row_top(m: Menu, index: u64) -> f32 {
     let y = MENU_PAD + MENU_HEAD_H

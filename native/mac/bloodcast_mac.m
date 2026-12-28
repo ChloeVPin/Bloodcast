@@ -407,6 +407,9 @@ uint64_t bloodcast_restart_app(const uint8_t *path, size_t len) {
     return n;
 }
 
+// Every app can be asked to quit here.
+uint64_t bloodcast_end_app(uint64_t anew, const uint8_t *path, size_t len) { return 0; }
+
 // What a run prints, kept in a file until Bloodcast drops it.
 @interface BloodcastKept : NSObject {
 @public

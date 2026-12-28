@@ -39,6 +39,15 @@ priv fn name_of(s: State, what: str) -> str {
     if s.apps.find_index(|a| a.path == what) is .Some(i) { s.apps[i].name.clone() } else { open_name(what) }
 }
 
+/// What the desktop says of an app that it lets nobody ask to quit.
+priv const MUST_END: u64 = 4294967296
+
+/// Go on after the app at `path` was asked to quit by `asked` of its windows or processes.
+priv fn was_quit(mut s: State, path: str, anew: bool, asked: u64) {
+    let name = name_of(s, path)
+    if asked == MUST_END { ask_to_end(mut s, path, name, anew) } else { finish(mut s, asked > 0u64, "${head_of(name, 60u64)} is not running any more") }
+}
+
 /// What to say when a file is gone. A long name would push the reason off the end of the line.
 pub fn gone(path: str) -> str { "${head_of(open_name(path), 60u64)} is not there any more" }
 
@@ -266,9 +275,10 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
         .StopRun { run, force } => if Native.run_stop(run, if force { 1u64 } else { 0u64 }) == 1u64 { note_stop(mut s, run) },
         .Reveal(path) => finish(mut s, Native.reveal(path) == 1u64, gone(path)),
         .Stop { pid, path, force } => stop_process(mut s, pid, path, force),
-        .QuitApp(path) => finish(mut s, Native.quit_app(path) > 0u64, "${head_of(name_of(s, path), 60u64)} is not running any more"),
+        .QuitApp(path) => was_quit(mut s, path, false, Native.quit_app(path)),
         .HideApp(path) => finish(mut s, Native.hide_app(path) > 0u64, "${head_of(name_of(s, path), 60u64)} has nothing to hide"),
-        .RestartApp(path) => finish(mut s, Native.restart_app(path) > 0u64, "${head_of(name_of(s, path), 60u64)} is not running any more"),
+        .RestartApp(path) => was_quit(mut s, path, true, Native.restart_app(path)),
+        .EndApp { path, anew } => was_quit(mut s, path, anew, Native.end_app(if anew { 1u64 } else { 0u64 }, path)),
         .LockScreen => finish(mut s, Native.lock_screen() == 1u64, s.os.pick("macOS did not lock the screen", "The screen did not lock. Your desktop may need a screen locker")),
         .Arrange(spot) => arrange(mut s, spot),
         .Raise(id) => finish(mut s, Native.window_raise(id) == 1u64, "That window is not there any more"),
