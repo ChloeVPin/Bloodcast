@@ -201,6 +201,7 @@ typedef struct {
     hb_font_t *hb;
     float      ascent, descent, line, cap;
     float      zoom;       // of colour bitmaps, which come in one size only
+    float      apart;      // room added after each letter
     uint64_t   used;       // 0 free
 } Font;
 
@@ -231,6 +232,19 @@ static void vary(FT_Face ft, const char *spec, float pt) {
     }
     p_FT_Set_Var_Design_Coordinates(ft, n, at);
     p_FT_Done_MM_Var(g_ft, mm);
+}
+
+// macOS sets its letters closer or wider with the size. With this, lines of Inter come out as long as there, and break
+// at the same words. In shares of the size.
+static float letters_apart(float pt, const char *spec) {
+    static const float at[][2] = {{11.0f, 0.004f}, {12.0f, -0.008f}, {13.0f, -0.007f}, {15.0f, -0.0177f}, {17.0f, -0.016f}, {20.0f, 0.003f}, {46.0f, 0.023f}};
+    const char *weight = spec ? strstr(spec, "wght=") : NULL;
+    float more = fminf(fmaxf(weight ? (float)(strtod(weight + 5, NULL) - 400.0) : 0.0f, 0.0f), 300.0f) * 0.00004f;
+    size_t last = sizeof at / sizeof *at - 1, i = 0;
+    if (pt <= at[0][0]) return at[0][1] + more;
+    if (pt >= at[last][0]) return at[last][1] + more;
+    while (pt > at[i + 1][0]) i++;
+    return at[i][1] + (at[i + 1][1] - at[i][1]) * (pt - at[i][0]) / (at[i + 1][0] - at[i][0]) + more;
 }
 
 static int32_t font_at(int32_t file, uint32_t px_4, float pt) {
@@ -280,6 +294,7 @@ static int32_t font_at(int32_t file, uint32_t px_4, float pt) {
         f->ascent = px_4 / 4.0f * 0.9668f;
         f->descent = px_4 / 4.0f * 0.2114f;
         f->line = f->ascent + f->descent;
+        f->apart = letters_apart(pt, ff->variations) * px_4 / 4.0f;
     }
     const TT_OS2 *os2 = p_FT_Get_Sfnt_Table(f->ft, FT_SFNT_OS2);
     if (os2 && os2->version >= 2 && os2->version != 0xFFFF && os2->sCapHeight > 0) f->cap = (float)os2->sCapHeight * m->y_scale / 65536.0f / 64.0f;
@@ -440,6 +455,7 @@ static uint32_t shape_part(const Part *p, const uint8_t *s, uint32_t len, uint32
             .gid = info[i].codepoint, .cluster = info[i].cluster, .font = (uint16_t)p->font,
             .adv = pos[i].x_advance / 64.0f * f->zoom, .dx = pos[i].x_offset / 64.0f * f->zoom, .dy = pos[i].y_offset / 64.0f * f->zoom,
         };
+        if (g_shaped[n].adv > 0.0f) g_shaped[n].adv += f->apart;
         // Fonts have a box for these. A tab is as wide as four spaces, and the others take no room.
         uint8_t c = s[info[i].cluster];
         if (c < 32 || c == 127) {
