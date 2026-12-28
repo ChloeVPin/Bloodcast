@@ -1,5 +1,6 @@
 // The app in front on GNOME, which tells nobody. Its apps say of their windows which one is in use, to whatever helps
 // the user to read them. That is all we ask for. Apps made with other toolkits only do so when such help is turned on.
+// And its overview.
 #include "window.h"
 #include <unistd.h>
 
@@ -139,4 +140,53 @@ char *bloodcast_gnome_front(void) {
     if (!asked_at || bloodcast_now_ns() - asked_at > 100000000u) free(last), last = ask();
     asked_at = bloodcast_now_ns();
     return last ? strdup(last) : NULL;
+}
+
+// GNOME's overview covers our windows and takes the keys, but tells no window that it lost the keyboard.
+static DBusHandlerResult overview_came(DBusConnection *bus, DBusMessage *m, void *unused) {
+    (void)bus, (void)unused;
+    DBusMessageIter all, pairs;
+    if (!dbus_message_is_signal(m, "org.freedesktop.DBus.Properties", "PropertiesChanged") || !dbus_message_has_path(m, "/org/gnome/Shell") || !dbus_message_has_signature(m, "sa{sv}as")) return DBUS_HANDLER_RESULT_NOT_YET_HANDLED;
+    dbus_message_iter_init(m, &all);
+    dbus_message_iter_next(&all);
+    for (dbus_message_iter_recurse(&all, &pairs); dbus_message_iter_get_arg_type(&pairs) == DBUS_TYPE_DICT_ENTRY; dbus_message_iter_next(&pairs)) {
+        DBusMessageIter pair, value;
+        const char *name;
+        dbus_bool_t open = FALSE;
+        dbus_message_iter_recurse(&pairs, &pair);
+        dbus_message_iter_get_basic(&pair, &name);
+        dbus_message_iter_next(&pair);
+        dbus_message_iter_recurse(&pair, &value);
+        if (strcmp(name, "OverviewActive") || dbus_message_iter_get_arg_type(&value) != DBUS_TYPE_BOOLEAN) continue;
+        dbus_message_iter_get_basic(&value, &open);
+        for (Window **w = bloodcast_windows(); open && *w; w++) if (((*w)->kind & WINDOW_KIND_MASK) == WINDOW_PANEL) bloodcast_dismiss(*w);
+    }
+    return DBUS_HANDLER_RESULT_NOT_YET_HANDLED;
+}
+
+// Closes the overview, which is open after logging in, so that a window of ours can be seen.
+void bloodcast_gnome_make_way(void) {
+    DBusConnection *bus = bloodcast_bus();
+    if (!bus) return;
+    static bool listens;
+    if (!listens) {
+        dbus_bus_add_match(bus, "type='signal',path='/org/gnome/Shell',interface='org.freedesktop.DBus.Properties',member='PropertiesChanged'", NULL);
+        dbus_connection_add_filter(bus, overview_came, NULL, NULL);
+        listens = true;
+    }
+    DBusMessage *call = dbus_message_new_method_call("org.gnome.Shell", "/org/gnome/Shell", "org.freedesktop.DBus.Properties", "Set");
+    const char *of = "org.gnome.Shell", *name = "OverviewActive";
+    dbus_bool_t open = FALSE;
+    DBusMessageIter all, value;
+    dbus_message_iter_init_append(call, &all);
+    dbus_message_iter_append_basic(&all, DBUS_TYPE_STRING, &of);
+    dbus_message_iter_append_basic(&all, DBUS_TYPE_STRING, &name);
+    dbus_message_iter_open_container(&all, DBUS_TYPE_VARIANT, "b", &value);
+    dbus_message_iter_append_basic(&value, DBUS_TYPE_BOOLEAN, &open);
+    dbus_message_iter_close_container(&all, &value);
+    dbus_message_set_no_reply(call, TRUE);
+    dbus_message_set_auto_start(call, FALSE);
+    dbus_connection_send(bus, call, NULL);
+    dbus_connection_flush(bus);
+    dbus_message_unref(call);
 }
