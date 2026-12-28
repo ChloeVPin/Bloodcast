@@ -9,6 +9,7 @@ static struct { const char *group, *key; char *value; } settings[] = {
     { "org.freedesktop.appearance", "contrast", NULL }, { "org.freedesktop.appearance", "reduced-motion", NULL }, { "org.gnome.desktop.interface", "enable-animations", NULL },
     { "org.gnome.desktop.interface", "icon-theme", NULL }, { "org.gnome.desktop.a11y.interface", "high-contrast", NULL }, { "org.kde.kdeglobals.KDE", "AnimationDurationFactor", NULL },
     { "org.kde.kdeglobals.Icons", "Theme", NULL }, { "org.freedesktop.appearance", "color-scheme", NULL }, { "org.freedesktop.appearance", "accent-color", NULL }, { "org.gnome.desktop.interface", "gtk-theme", NULL },
+    { "org.gnome.desktop.interface", "cursor-theme", NULL }, { "org.gnome.desktop.interface", "cursor-size", NULL },
 };
 #define COUNT (sizeof settings / sizeof *settings)
 

@@ -35,6 +35,8 @@ static void state_came(DBusPendingCall *pending, void *bus) {
 static void ask_each(DBusConnection *bus, DBusMessage *answer, const char *what, DBusPendingCallNotifyFunction done) {
     DBusMessageIter all, list;
     if (!dbus_message_has_signature(answer, "a(so)")) return;
+    // We are in no state to answer meanwhile.
+    const char *us = bloodcast_reader_name();
     dbus_message_iter_init(answer, &all);
     dbus_message_iter_recurse(&all, &list);
     for (int i = 0; i < 100 && dbus_message_iter_get_arg_type(&list) == DBUS_TYPE_STRUCT; i++, dbus_message_iter_next(&list)) {
@@ -44,7 +46,7 @@ static void ask_each(DBusConnection *bus, DBusMessage *answer, const char *what,
         dbus_message_iter_get_basic(&one, &who);
         dbus_message_iter_next(&one);
         dbus_message_iter_get_basic(&one, &path);
-        if (*who) send_to(bus, who, path, what, done);
+        if (*who && (!us || strcmp(who, us))) send_to(bus, who, path, what, done);
     }
 }
 

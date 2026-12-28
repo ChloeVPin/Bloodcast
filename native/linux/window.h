@@ -40,6 +40,8 @@ typedef struct {
     bool (*display)(Window *w, bool at_pointer, DisplayMetrics *out);
     // Lets the pointer, which is down on it, move it.
     void (*drag)(Window *w);
+    // Shows the pointer as the one for text, or as the arrow again.
+    void (*point)(Window *w, bool text);
 } Backend;
 
 struct Window {
@@ -71,6 +73,12 @@ struct Window {
     ImeCursor ime;
     char preedit[1024], commit[1024];
 
+    struct Thing *things; // what is in it (access.h)
+    size_t thing_count;
+    uint64_t chosen; // the one of them that has the keyboard
+    float over_x, over_y; // where the pointer is on it
+    bool over, over_text;
+
     void *own; // the backend's
 };
 
@@ -94,6 +102,14 @@ bool bloodcast_x_dismissed(void);
 // The display with the pointer, its scale, and what a window there is made of. Whether that can be see-through.
 bool bloodcast_x_place(float *scale, xcb_rectangle_t *on, xcb_visualid_t *visual, uint8_t *depth);
 Keyboard *bloodcast_x_keyboard(void);
+// A pointer other than the arrow, as the desktop has it (pointer.c).
+typedef enum { POINTER_TEXT, POINTER_CROSS } Pointer;
+xcb_cursor_t bloodcast_x_pointer(Pointer which);
+void bloodcast_x_pointers_changed(void);
+// How much larger than usual the user wants everything there.
+float bloodcast_x_scale(void);
+// One of the X resources, such as "Xft.dpi", to free, or NULL.
+char *bloodcast_x_resource(const char *key);
 // What the desktop's settings daemon tells X apps, such as "Net/ThemeName", to free, or NULL.
 char *bloodcast_x_setting(const char *key);
 
@@ -140,6 +156,23 @@ void bloodcast_pressed_in(Window *w);
 // Takes a key while a shortcut is recorded, `key` being 0 for one that can't be part of it.
 bool bloodcast_recorded(uint32_t mods, int32_t key);
 void bloodcast_record_ends(void);
+
+// --- What is in our windows (access.c)
+
+// The pointer is on `w` at that point, or no longer. It is another one over text that can be written in.
+void bloodcast_over(Window *w, bool on, float x, float y);
+void bloodcast_access_free(Window *w);
+
+// --- The screen reader (reader.c)
+
+// Finds out whether there is one, and listens for when there is.
+void bloodcast_reader_find(void);
+// A window came or went, or has the keyboard now.
+void bloodcast_reader_windows(void);
+// The place to write in moved.
+void bloodcast_reader_caret(Window *w);
+// What we are called on the bus of the screen readers, or NULL.
+const char *bloodcast_reader_name(void);
 
 // --- Pasting (paste.c)
 

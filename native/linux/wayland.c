@@ -1,5 +1,6 @@
 // Windows, keys and the pointer on Wayland. The palette is a surface of the layer shell, which KDE, the wlroots
 // desktops, Hyprland, COSMIC and niri have and GNOME does not.
+#include "settings.h"
 #include "window.h"
 #include "wayland-protocols.h"
 #include <math.h>
@@ -238,29 +239,44 @@ static const struct wl_keyboard_listener keyboard_events = { on_keymap, on_enter
 
 // --- The pointer
 
-static struct wl_surface *arrow_surface;
-static struct wl_cursor_theme *arrows;
-static int32_t arrow_scale;
+static struct wp_cursor_shape_device_v1 *shape;
+static struct wl_surface *shape_surface;
+static struct wl_cursor_theme *shapes;
+static int32_t shape_scale;
+static uint32_t over_serial; // of when the pointer came, which it takes to change it
 
-static void show_arrow(uint32_t at) {
-    int32_t scale = pointed_at ? (int32_t)ceilf(pointed_at->scale) : 1;
-    if (!arrows || arrow_scale != scale) {
-        if (arrows) wl_cursor_theme_destroy(arrows);
-        const char *size = getenv("XCURSOR_SIZE");
-        int points = size ? atoi(size) : 0;
-        arrows = wl_cursor_theme_load(getenv("XCURSOR_THEME"), (points > 0 ? points : 24) * scale, shm);
-        arrow_scale = scale;
+// The size and the look are the desktop's. Where it doesn't draw the pointer itself, we find both.
+static void show_pointer(bool text) {
+    static bool asked;
+    static struct wp_cursor_shape_manager_v1 *by;
+    if (!asked) by = bloodcast_wl_bind(&wp_cursor_shape_manager_v1_interface, 1);
+    asked = true;
+    if (!mouse) return;
+    if (by) {
+        if (!shape) shape = wp_cursor_shape_manager_v1_get_pointer(by, mouse);
+        return wp_cursor_shape_device_v1_set_shape(shape, over_serial, text ? WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_TEXT : WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_DEFAULT);
     }
-    struct wl_cursor *arrow = arrows ? wl_cursor_theme_get_cursor(arrows, "default") : NULL;
-    if (!arrow && arrows) arrow = wl_cursor_theme_get_cursor(arrows, "left_ptr");
-    if (!arrow) return;
-    struct wl_cursor_image *image = arrow->images[0];
-    if (!arrow_surface) arrow_surface = wl_compositor_create_surface(compositor);
-    wl_surface_set_buffer_scale(arrow_surface, scale);
-    wl_surface_attach(arrow_surface, wl_cursor_image_get_buffer(image), 0, 0);
-    wl_surface_damage(arrow_surface, 0, 0, INT32_MAX, INT32_MAX);
-    wl_surface_commit(arrow_surface);
-    wl_pointer_set_cursor(mouse, at, arrow_surface, (int32_t)image->hotspot_x / scale, (int32_t)image->hotspot_y / scale);
+    int32_t scale = pointed_at ? (int32_t)ceilf(pointed_at->scale) : 1;
+    if (!shapes || shape_scale != scale) {
+        if (shapes) wl_cursor_theme_destroy(shapes);
+        const char *name = getenv("XCURSOR_THEME"), *size = getenv("XCURSOR_SIZE");
+        if (!name || !*name) name = bloodcast_setting("cursor-theme");
+        if (!size || !*size) size = bloodcast_setting("cursor-size");
+        int points = size ? atoi(size) : 0;
+        shapes = wl_cursor_theme_load(name, (points > 0 ? points : 24) * scale, shm);
+        shape_scale = scale;
+    }
+    static const char *const names[2][3] = { { "default", "left_ptr", "arrow" }, { "text", "xterm", "ibeam" } };
+    struct wl_cursor *found = NULL;
+    for (int i = 0; shapes && i < 3 && !found; i++) found = wl_cursor_theme_get_cursor(shapes, names[text][i]);
+    if (!found) return;
+    struct wl_cursor_image *image = found->images[0];
+    if (!shape_surface) shape_surface = wl_compositor_create_surface(compositor);
+    wl_surface_set_buffer_scale(shape_surface, scale);
+    wl_surface_attach(shape_surface, wl_cursor_image_get_buffer(image), 0, 0);
+    wl_surface_damage(shape_surface, 0, 0, INT32_MAX, INT32_MAX);
+    wl_surface_commit(shape_surface);
+    wl_pointer_set_cursor(mouse, over_serial, shape_surface, (int32_t)image->hotspot_x / scale, (int32_t)image->hotspot_y / scale);
 }
 
 static void point(Window *w, uint32_t kind, uint32_t mods) {
@@ -274,12 +290,15 @@ static void on_over(void *data, struct wl_pointer *p, uint32_t at, struct wl_sur
     for (int i = 0; i < catcher_count; i++) over_catcher |= catchers[i].surface == surface;
     at_x = wl_fixed_to_double(x);
     at_y = wl_fixed_to_double(y);
-    show_arrow(at);
+    over_serial = at;
+    if (pointed_at) bloodcast_over(pointed_at, true, (float)at_x - pointed_at->margin_pt, (float)at_y - pointed_at->margin_pt);
+    show_pointer(pointed_at && pointed_at->over_text);
     // Having been opened under a pointer that rests is no move.
 }
 
 static void on_gone(void *data, struct wl_pointer *p, uint32_t at, struct wl_surface *surface) {
     (void)data, (void)p, (void)at, (void)surface;
+    if (pointed_at) bloodcast_over(pointed_at, false, 0, 0);
     pointed_at = NULL;
     over_catcher = false;
 }
@@ -288,7 +307,9 @@ static void on_move(void *data, struct wl_pointer *p, uint32_t time, wl_fixed_t 
     (void)data, (void)p, (void)time;
     at_x = wl_fixed_to_double(x);
     at_y = wl_fixed_to_double(y);
-    if (pointed_at) point(pointed_at, EV_MOVE, 0);
+    if (!pointed_at) return;
+    point(pointed_at, EV_MOVE, 0);
+    bloodcast_over(pointed_at, true, (float)at_x - pointed_at->margin_pt, (float)at_y - pointed_at->margin_pt);
 }
 
 static void on_button(void *data, struct wl_pointer *p, uint32_t at, uint32_t time, uint32_t which, uint32_t state) {
@@ -359,6 +380,8 @@ static void on_capabilities(void *data, struct wl_seat *s, uint32_t can) {
         mouse = wl_seat_get_pointer(s);
         wl_pointer_add_listener(mouse, &pointer_events, NULL);
     } else if (!(can & WL_SEAT_CAPABILITY_POINTER) && mouse) {
+        if (shape) wp_cursor_shape_device_v1_destroy(shape);
+        shape = NULL;
         wl_pointer_destroy(mouse);
         mouse = NULL;
         pointed_at = NULL;
@@ -886,7 +909,9 @@ static void wl_drag(Window *w) {
     bloodcast_push_point(w, EV_UP, 0, -1, -1);
 }
 
+static void wl_point(Window *w, bool text) { if (w == pointed_at) show_pointer(text); }
+
 const Backend bloodcast_wayland = {
     .open = wl_open, .close = wl_close, .show = wl_show, .hide = wl_hide, .resize = wl_resize, .rename = wl_rename, .move = wl_resize,
-    .ready = wl_ready, .before_frame = wl_before, .after_frame = wl_after, .display = wl_display_of, .drag = wl_drag,
+    .ready = wl_ready, .before_frame = wl_before, .after_frame = wl_after, .display = wl_display_of, .drag = wl_drag, .point = wl_point,
 };

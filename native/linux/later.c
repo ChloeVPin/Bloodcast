@@ -4,7 +4,6 @@ void bloodcast_leave(void) {}
 void bloodcast_has_keys(void) {}
 void bloodcast_settings_aside(void) {}
 void bloodcast_settings_back(void) {}
-void bloodcast_announce(const uint8_t *text, size_t text_len) { (void)text; (void)text_len; }
 void bloodcast_right_press(float x, float y, uint64_t control) { (void)x; (void)y; (void)control; }
 uint64_t bloodcast_menu_press(uint64_t row) { (void)row; return 0; }
 uint64_t bloodcast_menu_state(void) { return 0; }

@@ -290,6 +290,7 @@ void bloodcast_start(void) {
     atexit(at_the_end);
     open_door();
     bloodcast_settings_read();
+    bloodcast_reader_find();
     bloodcast_paste_find();
     if (started_with("settings")) menu_choice = MENU_SETTINGS;
 }

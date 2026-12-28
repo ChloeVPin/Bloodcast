@@ -266,9 +266,12 @@ static void pointer_event(xcb_generic_event_t *ev) {
         read_wheels();
         return;
     }
-    if (ge->event_type == XCB_INPUT_ENTER) {
+    if (ge->event_type == XCB_INPUT_ENTER || ge->event_type == XCB_INPUT_LEAVE) {
+        xcb_input_enter_event_t *e = (void *)ev;
+        Window *w = window_with(e->event);
         // What was scrolled elsewhere is not for us.
         for (int i = 0; i < wheel_count; i++) wheels[i].known = false;
+        if (w) bloodcast_over(w, ge->event_type == XCB_INPUT_ENTER, inside(w, e->event_x / 65536.0), inside(w, e->event_y / 65536.0));
         return;
     }
     if (ge->event_type == XCB_INPUT_RAW_BUTTON_PRESS) {
@@ -289,6 +292,7 @@ static void pointer_event(xcb_generic_event_t *ev) {
     }
     uint32_t mods = bloodcast_keyboard_mods(&keyboard);
     bloodcast_push_point(w, EV_MOVE, mods, inside(w, px), inside(w, py));
+    bloodcast_over(w, true, inside(w, px), inside(w, py));
     const uint32_t *mask = xcb_input_button_press_valuator_mask(b);
     const xcb_input_fp3232_t *value = xcb_input_button_press_axisvalues(b);
     float dx = 0, dy = 0;
@@ -313,11 +317,23 @@ static void pointer_event(xcb_generic_event_t *ev) {
 
 // --- Displays
 
-static float text_scale(void) {
-    char *all = bloodcast_x_property(screen->root, XCB_ATOM_RESOURCE_MANAGER, XCB_ATOM_STRING, NULL);
-    char *at = all ? strstr(all, "Xft.dpi:") : NULL;
-    float dpi = at ? strtof(at + 8, NULL) : 96.0f;
+char *bloodcast_x_resource(const char *key) {
+    char *all = bloodcast_x_property(bloodcast_x_root(), XCB_ATOM_RESOURCE_MANAGER, XCB_ATOM_STRING, NULL), *found = NULL;
+    size_t n = strlen(key);
+    for (char *line = all; line && !found; line = strchr(line, '\n'), line += line != NULL) {
+        if (strncmp(line, key, n) || line[n] != ':') continue;
+        char *value = line + n + 1;
+        value += strspn(value, " \t");
+        found = strndup(value, strcspn(value, "\n"));
+    }
     free(all);
+    return found;
+}
+
+float bloodcast_x_scale(void) {
+    char *told = bloodcast_x_resource("Xft.dpi");
+    float dpi = told ? strtof(told, NULL) : 96.0f;
+    free(told);
     // In eighths, so that whole points stay near whole pixels.
     float scale = roundf(dpi / 96.0f * 8.0f) / 8.0f;
     return scale < 1.0f ? 1.0f : scale > 4.0f ? 4.0f : scale;
@@ -459,7 +475,7 @@ static uint32_t depth_of(xcb_visualid_t visual) {
 bool bloodcast_x_place(float *scale, xcb_rectangle_t *on, xcb_visualid_t *visual, uint8_t *depth) {
     Box all;
     bool primary;
-    *scale = text_scale();
+    *scale = bloodcast_x_scale();
     monitor_box(NULL, true, &all, &primary);
     *on = (xcb_rectangle_t){ (int16_t)all.x, (int16_t)all.y, (uint16_t)all.w, (uint16_t)all.h };
     *visual = screen->root_visual;
@@ -494,7 +510,7 @@ static bool x_open(Window *w) {
         visual = screen->root_visual;
         own->depth = screen->root_depth;
     }
-    w->scale = text_scale();
+    w->scale = bloodcast_x_scale();
     w->margin_pt = w->on.alpha ? SHADOW_PT : 0;
     own->id = xcb_generate_id(x);
     own->colors = xcb_generate_id(x);
@@ -506,7 +522,7 @@ static bool x_open(Window *w) {
         XCB_WINDOW_CLASS_INPUT_OUTPUT, visual, XCB_CW_BACK_PIXEL | XCB_CW_BORDER_PIXEL | XCB_CW_EVENT_MASK | XCB_CW_COLORMAP, values);
     if (input_opcode) {
         struct { xcb_input_event_mask_t head; uint32_t mask; } want = { { XCB_INPUT_DEVICE_ALL_MASTER, 1 },
-            XCB_INPUT_XI_EVENT_MASK_BUTTON_PRESS | XCB_INPUT_XI_EVENT_MASK_BUTTON_RELEASE | XCB_INPUT_XI_EVENT_MASK_MOTION | XCB_INPUT_XI_EVENT_MASK_ENTER | XCB_INPUT_XI_EVENT_MASK_DEVICE_CHANGED };
+            XCB_INPUT_XI_EVENT_MASK_BUTTON_PRESS | XCB_INPUT_XI_EVENT_MASK_BUTTON_RELEASE | XCB_INPUT_XI_EVENT_MASK_MOTION | XCB_INPUT_XI_EVENT_MASK_ENTER | XCB_INPUT_XI_EVENT_MASK_LEAVE | XCB_INPUT_XI_EVENT_MASK_DEVICE_CHANGED };
         xcb_input_xi_select_events(x, own->id, 1, &want.head);
     }
     w->own = own;
@@ -686,9 +702,14 @@ static void x_drag(Window *w) {
     free(at);
 }
 
+static void x_point(Window *w, bool text) {
+    xcb_change_window_attributes(x, ((XWindow *)w->own)->id, XCB_CW_CURSOR, (uint32_t[]){ text ? bloodcast_x_pointer(POINTER_TEXT) : XCB_NONE });
+    xcb_flush(x);
+}
+
 const Backend bloodcast_x11 = {
     .open = x_open, .close = x_close, .show = x_show, .hide = x_hide, .resize = x_resize, .rename = x_rename, .move = x_move,
-    .ready = x_ready_for, .before_frame = x_before, .after_frame = x_after, .display = x_display, .drag = x_drag,
+    .ready = x_ready_for, .before_frame = x_before, .after_frame = x_after, .display = x_display, .drag = x_drag, .point = x_point,
 };
 
 // --- Events
@@ -722,6 +743,7 @@ static void window_event(Window *w, xcb_generic_event_t *ev) {
         case XCB_MOTION_NOTIFY: {
             xcb_motion_notify_event_t *m = (void *)ev;
             bloodcast_push_point(w, EV_MOVE, bloodcast_keyboard_mods(&keyboard), inside(w, m->event_x), inside(w, m->event_y));
+            bloodcast_over(w, true, inside(w, m->event_x), inside(w, m->event_y));
             break;
         }
         case XCB_CONFIGURE_NOTIFY: {
@@ -763,7 +785,7 @@ static xcb_window_t about(const xcb_generic_event_t *ev) {
 }
 
 static void rescale(void) {
-    float scale = text_scale();
+    float scale = bloodcast_x_scale();
     for (Window **w = bloodcast_windows(); *w; w++) {
         if ((*w)->with != &bloodcast_x11 || (*w)->scale == scale) continue;
         bloodcast_window_sized(*w, (*w)->w_pt, (*w)->h_pt, scale);
@@ -777,7 +799,10 @@ void bloodcast_x_event(xcb_generic_event_t *ev) {
     if (xkb_event && type == xkb_event) return keyboard_event(ev);
     if (type == XCB_BUTTON_PRESS && under && ((xcb_button_press_event_t *)ev)->event == under) return clicked_somewhere();
     if (type == XCB_GE_GENERIC && input_opcode && ((xcb_ge_generic_event_t *)ev)->extension == input_opcode) return pointer_event(ev);
-    if (type == XCB_PROPERTY_NOTIFY && ((xcb_property_notify_event_t *)ev)->window == screen->root && ((xcb_property_notify_event_t *)ev)->atom == XCB_ATOM_RESOURCE_MANAGER) rescale();
+    if (type == XCB_PROPERTY_NOTIFY && ((xcb_property_notify_event_t *)ev)->window == screen->root && ((xcb_property_notify_event_t *)ev)->atom == XCB_ATOM_RESOURCE_MANAGER) {
+        rescale();
+        bloodcast_x_pointers_changed();
+    }
     xcb_window_t id = about(ev);
     Window *w = id ? window_with(id) : NULL;
     if (w) return window_event(w, ev);

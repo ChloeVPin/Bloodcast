@@ -77,6 +77,9 @@ DBusConnection *bloodcast_bus(void);
 int bloodcast_bus_fd(void);
 void bloodcast_keep_old_bus(int fd);
 void bloodcast_leave_old_bus(void);
+// Has the loop listen to one more, which is ours alone, and ends it.
+void bloodcast_join_bus(DBusConnection *with);
+void bloodcast_part_bus(DBusConnection *with);
 // Sends `call` and hands the answer to `done`, or NULL when none came. Takes over `call`.
 void bloodcast_ask(DBusConnection *bus, DBusMessage *call, int timeout_ms, void (*done)(DBusMessage *, void *), void *data);
 

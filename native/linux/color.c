@@ -1,6 +1,6 @@
 // Choosing a color from the screen. On X11 Bloodcast shows a magnifier of its own, and on Wayland, where no app sees the
 // screen, the desktop's portal does it.
-#include "host.h"
+#include "window.h"
 #include <pthread.h>
 #include <unistd.h>
 #include <xcb/xfixes.h>
@@ -20,16 +20,19 @@ static void chosen(void *rgb) {
 // --- X11
 
 // The magnifier shows so many pixels across, each so large, in a circle.
-enum { SEEN = 15, CELL = 9, ACROSS = SEEN * CELL, RIM = 3, AWAY = 22 };
+enum { SEEN = 15, CELL = 9, RIM = 3, AWAY = 22 };
 // Keys by their place on the keyboard, which is the same on every one.
-enum { KEY_ESC = 9, KEY_RETURN = 36, KEY_SPACE = 65, KEY_UP = 111, KEY_LEFT = 113, KEY_RIGHT = 114, KEY_DOWN = 116 };
+enum { AT_ESC = 9, AT_RETURN = 36, AT_SPACE = 65, AT_UP = 111, AT_LEFT = 113, AT_RIGHT = 114, AT_DOWN = 116 };
 
 typedef struct {
     xcb_connection_t *x;
     xcb_screen_t *screen;
     xcb_window_t glass;
     xcb_gcontext_t gc;
-    uint32_t px[ACROSS * ACROSS];
+    xcb_cursor_t cross;
+    // In pixels: each of those shown, the whole circle, a line, and the way from the pointer.
+    int cell, across, line, away;
+    uint32_t *px;
 } Picker;
 
 // The pixels around a point, black where the screen ends.
@@ -56,42 +59,42 @@ static int64_t color_of(const Picker *p, uint32_t pixel) {
 static void show(Picker *p, int x, int y) {
     uint32_t seen[SEEN * SEEN];
     if (!look(p, x, y, seen)) return;
-    double middle = (ACROSS - 1) / 2.0;
-    int first = SEEN / 2 * CELL, last = first + CELL - 1;
-    for (int row = 0; row < ACROSS; row++) for (int col = 0; col < ACROSS; col++) {
+    int across = p->across, cell = p->cell, line = p->line, first = SEEN / 2 * cell, last = first + cell - 1;
+    double middle = (across - 1) / 2.0;
+    for (int row = 0; row < across; row++) for (int col = 0; col < across; col++) {
         double off = __builtin_hypot(row - middle, col - middle);
         // The one that a click takes has a frame, black inside white, that shows on every color.
-        bool in = row >= first - 1 && row <= last + 1 && col >= first - 1 && col <= last + 1, edge = row < first || row > last || col < first || col > last;
-        bool inner = !edge && (row == first || row == last || col == first || col == last);
-        p->px[row * ACROSS + col] = off > ACROSS / 2.0 - RIM || (in && edge) ? 0xffffffff : inner ? 0xff000000 : seen[row / CELL * SEEN + col / CELL];
+        bool in = row >= first - line && row <= last + line && col >= first - line && col <= last + line, edge = row < first || row > last || col < first || col > last;
+        bool inner = !edge && (row < first + line || row > last - line || col < first + line || col > last - line);
+        p->px[row * across + col] = off > across / 2.0 - RIM * line || (in && edge) ? 0xffffffff : inner ? 0xff000000 : seen[row / cell * SEEN + col / cell];
     }
     // On the other side of the pointer where the screen ends.
-    int left = x + AWAY + ACROSS > p->screen->width_in_pixels ? x - AWAY - ACROSS : x + AWAY, top = y + AWAY + ACROSS > p->screen->height_in_pixels ? y - AWAY - ACROSS : y + AWAY;
+    int left = x + p->away + across > p->screen->width_in_pixels ? x - p->away - across : x + p->away, top = y + p->away + across > p->screen->height_in_pixels ? y - p->away - across : y + p->away;
     xcb_configure_window(p->x, p->glass, XCB_CONFIG_WINDOW_X | XCB_CONFIG_WINDOW_Y | XCB_CONFIG_WINDOW_STACK_MODE, (uint32_t[]){ (uint32_t)left, (uint32_t)top, XCB_STACK_MODE_ABOVE });
     xcb_map_window(p->x, p->glass);
-    xcb_put_image(p->x, XCB_IMAGE_FORMAT_Z_PIXMAP, p->glass, p->gc, ACROSS, ACROSS, 0, 0, 0, p->screen->root_depth, sizeof p->px, (uint8_t *)p->px);
+    xcb_put_image(p->x, XCB_IMAGE_FORMAT_Z_PIXMAP, p->glass, p->gc, (uint16_t)across, (uint16_t)across, 0, 0, 0, p->screen->root_depth, (uint32_t)(across * across) * 4, (uint8_t *)p->px);
     xcb_flush(p->x);
 }
 
 static void make_round(Picker *p) {
     free(xcb_xfixes_query_version_reply(p->x, xcb_xfixes_query_version(p->x, 5, 0), NULL));
-    xcb_rectangle_t rows[ACROSS];
-    double r = ACROSS / 2.0;
-    for (int i = 0; i < ACROSS; i++) {
+    xcb_rectangle_t rows[p->across];
+    double r = p->across / 2.0;
+    for (int i = 0; i < p->across; i++) {
         double up = i + 0.5 - r, half = __builtin_sqrt(r * r - up * up);
         rows[i] = (xcb_rectangle_t){ (int16_t)(r - half + 0.5), (int16_t)i, (uint16_t)(2 * half), 1 };
     }
     xcb_xfixes_region_t region = xcb_generate_id(p->x), none = xcb_generate_id(p->x);
-    xcb_xfixes_create_region(p->x, region, ACROSS, rows);
+    xcb_xfixes_create_region(p->x, region, (uint32_t)p->across, rows);
     xcb_xfixes_create_region(p->x, none, 0, NULL);
     xcb_xfixes_set_window_shape_region(p->x, p->glass, XCB_SHAPE_SK_BOUNDING, 0, 0, region);
     xcb_xfixes_set_window_shape_region(p->x, p->glass, XCB_SHAPE_SK_INPUT, 0, 0, none);
 }
 
 // Takes the pointer and the keyboard. The palette may still have them.
-static bool take_input(Picker *p, xcb_cursor_t cross) {
+static bool take_input(Picker *p) {
     for (int i = 0; i < 40; i++, usleep(25000)) {
-        xcb_grab_pointer_reply_t *a = xcb_grab_pointer_reply(p->x, xcb_grab_pointer(p->x, false, p->screen->root, XCB_EVENT_MASK_BUTTON_PRESS | XCB_EVENT_MASK_POINTER_MOTION, XCB_GRAB_MODE_ASYNC, XCB_GRAB_MODE_ASYNC, XCB_NONE, cross, XCB_CURRENT_TIME), NULL);
+        xcb_grab_pointer_reply_t *a = xcb_grab_pointer_reply(p->x, xcb_grab_pointer(p->x, false, p->screen->root, XCB_EVENT_MASK_BUTTON_PRESS | XCB_EVENT_MASK_POINTER_MOTION, XCB_GRAB_MODE_ASYNC, XCB_GRAB_MODE_ASYNC, XCB_NONE, p->cross, XCB_CURRENT_TIME), NULL);
         xcb_grab_keyboard_reply_t *b = xcb_grab_keyboard_reply(p->x, xcb_grab_keyboard(p->x, false, p->screen->root, XCB_CURRENT_TIME, XCB_GRAB_MODE_ASYNC, XCB_GRAB_MODE_ASYNC), NULL);
         bool have = a && b && a->status == XCB_GRAB_STATUS_SUCCESS && b->status == XCB_GRAB_STATUS_SUCCESS;
         free(a), free(b);
@@ -134,8 +137,8 @@ static int64_t choose(Picker *p) {
             case XCB_KEY_PRESS: {
                 xcb_key_press_event_t *k = (xcb_key_press_event_t *)e;
                 int by = k->state & XCB_MOD_MASK_SHIFT ? 10 : 1;
-                take = k->detail == KEY_RETURN || k->detail == KEY_SPACE, stop = k->detail == KEY_ESC;
-                int to_x = k->detail == KEY_LEFT ? -by : k->detail == KEY_RIGHT ? by : 0, to_y = k->detail == KEY_UP ? -by : k->detail == KEY_DOWN ? by : 0;
+                take = k->detail == AT_RETURN || k->detail == AT_SPACE, stop = k->detail == AT_ESC;
+                int to_x = k->detail == AT_LEFT ? -by : k->detail == AT_RIGHT ? by : 0, to_y = k->detail == AT_UP ? -by : k->detail == AT_DOWN ? by : 0;
                 if (to_x || to_y) xcb_warp_pointer(p->x, XCB_NONE, XCB_NONE, 0, 0, 0, 0, (int16_t)to_x, (int16_t)to_y), xcb_flush(p->x);
                 break;
             }
@@ -148,31 +151,42 @@ static int64_t choose(Picker *p) {
     return GAVE_UP;
 }
 
-static void *choose_on_x(void *unused) {
-    (void)unused;
+static void *choose_on_x(void *picker) {
     int number = 0;
     int64_t rgb = GAVE_UP;
-    Picker *p = calloc(1, sizeof *p);
+    Picker *p = picker;
     // A connection of its own, so that the loop goes on meanwhile.
-    if (p && (p->x = xcb_connect(NULL, &number)) && !xcb_connection_has_error(p->x)) {
+    p->x = xcb_connect(NULL, &number);
+    if (!xcb_connection_has_error(p->x)) {
         xcb_screen_iterator_t screens = xcb_setup_roots_iterator(xcb_get_setup(p->x));
         while (number-- > 0 && screens.rem > 1) xcb_screen_next(&screens);
         p->screen = screens.data;
         p->glass = xcb_generate_id(p->x), p->gc = xcb_generate_id(p->x);
-        xcb_create_window(p->x, XCB_COPY_FROM_PARENT, p->glass, p->screen->root, 0, 0, ACROSS, ACROSS, 0, XCB_WINDOW_CLASS_INPUT_OUTPUT, p->screen->root_visual, XCB_CW_OVERRIDE_REDIRECT, (uint32_t[]){ 1 });
+        xcb_create_window(p->x, XCB_COPY_FROM_PARENT, p->glass, p->screen->root, 0, 0, (uint16_t)p->across, (uint16_t)p->across, 0, XCB_WINDOW_CLASS_INPUT_OUTPUT, p->screen->root_visual, XCB_CW_OVERRIDE_REDIRECT, (uint32_t[]){ 1 });
         xcb_create_gc(p->x, p->gc, p->glass, 0, NULL);
         make_round(p);
-        xcb_font_t font = xcb_generate_id(p->x);
-        xcb_cursor_t cross = xcb_generate_id(p->x);
-        xcb_open_font(p->x, font, 6, "cursor");
-        // The crosshair of the cursor font, and its outline after it.
-        xcb_create_glyph_cursor(p->x, cross, font, font, 34, 35, 0, 0, 0, 65535, 65535, 65535);
-        if (take_input(p, cross)) rgb = choose(p);
+        if (take_input(p)) rgb = choose(p);
     }
-    if (p && p->x) xcb_disconnect(p->x);
+    xcb_disconnect(p->x);
+    free(p->px);
     free(p);
     bloodcast_on_main(chosen, (void *)(intptr_t)rgb);
     return NULL;
+}
+
+static bool start_on_x(void) {
+    float scale = bloodcast_x_scale();
+    Picker *p = calloc(1, sizeof *p);
+    if (!p) return false;
+    p->cell = (int)(CELL * scale + 0.5f), p->line = (int)(scale + 0.25f), p->away = (int)(AWAY * scale), p->across = SEEN * p->cell;
+    p->px = malloc((size_t)(p->across * p->across) * 4);
+    p->cross = bloodcast_x_pointer(POINTER_CROSS);
+    // The other connection must find it there.
+    free(xcb_get_input_focus_reply(bloodcast_x(), xcb_get_input_focus(bloodcast_x()), NULL));
+    pthread_t thread;
+    if (!p->px || pthread_create(&thread, NULL, choose_on_x, p)) return free(p->px), free(p), false;
+    pthread_detach(thread);
+    return true;
 }
 
 // --- The portal
@@ -293,9 +307,7 @@ bool bloodcast_can_pick(void) {
 
 uint64_t bloodcast_pick_color(void) {
     if (picking) return 1;
-    pthread_t thread;
-    if (!on_x()) picking = ask_portal();
-    else if ((picking = pthread_create(&thread, NULL, choose_on_x, NULL) == 0)) pthread_detach(thread);
+    picking = on_x() ? start_on_x() : ask_portal();
     return picking;
 }
 

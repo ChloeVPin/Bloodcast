@@ -75,6 +75,7 @@ void bloodcast_set_focus(Window *w, bool on) {
     w->focused = on;
     if (!on) bloodcast_record_ends();
     bloodcast_push(w, (HostEvent){ .kind = on ? EV_FOCUS : EV_BLUR });
+    bloodcast_reader_windows();
 }
 
 void bloodcast_window_sized(Window *w, float w_pt, float h_pt, float scale) {
@@ -151,7 +152,7 @@ uint64_t HOST(now_ns)(void) { return bloodcast_now_ns(); }
 // --- Windows
 
 uint64_t HOST(capabilities)(void) {
-    return CAP_TRIS | CAP_GLASS | CAP_HOTKEYS | CAP_PANEL_ORIGIN | CAP_LAYER_OVERLAY | CAP_HIDE_TO_APP | CAP_IME;
+    return CAP_TRIS | CAP_GLASS | CAP_HOTKEYS | CAP_PANEL_ORIGIN | CAP_LAYER_OVERLAY | CAP_HIDE_TO_APP | CAP_A11Y | CAP_IME;
 }
 
 uint64_t HOST(open)(uint64_t w_pt, uint64_t h_pt, const uint8_t *title, uint64_t title_len, uint64_t kind) {
@@ -199,6 +200,8 @@ uint64_t HOST(close)(uint64_t handle) {
     int slot = 0;
     while (windows[slot] != w) slot++;
     for (; windows[slot]; slot++) windows[slot] = windows[slot + 1];
+    bloodcast_reader_windows();
+    bloodcast_access_free(w);
     free(w->title);
     free(w);
     return 0;
@@ -258,11 +261,13 @@ uint64_t HOST(set_visible)(uint64_t handle, uint64_t visible) {
         if (w->missed && w->with->ready(w)) bloodcast_draw_again(w);
         // Ticks that were due while it was away.
         if (!was && w->active) bloodcast_tick_in(w, 1);
+        bloodcast_reader_windows();
     } else if (w->visible) {
         w->visible = false;
         w->with->hide(w);
         bloodcast_set_focus(w, false);
         if (w->gpu) bloodcast_gpu_after_hide(w->gpu);
+        bloodcast_reader_windows();
     }
     return 1;
 }
@@ -505,7 +510,9 @@ float HOST(ui_scale)(uint64_t handle) { (void)handle; return 1.0f; }
 uint64_t HOST(set_ime_cursor)(uint64_t handle, const ImeCursor *at, uint64_t len) {
     Window *w = window_of(handle);
     if (!w || !len) return 0;
+    bool moved = w->ime.sel_start != at->sel_start || w->ime.sel_end != at->sel_end;
     w->ime = *at;
+    if (moved) bloodcast_reader_caret(w);
     return 1;
 }
 uint64_t HOST(ime_preedit)(uint64_t handle, uint8_t *out, uint64_t cap) {
@@ -519,15 +526,11 @@ uint64_t HOST(ime_commit)(uint64_t handle, uint8_t *out, uint64_t cap) {
 
 // --- What Linux has no use for
 
-uint64_t HOST(set_cursor)(uint64_t handle, uint32_t kind) { (void)handle, (void)kind; return 0; }
+uint64_t HOST(set_cursor)(uint64_t handle, uint32_t kind) { (void)handle, (void)kind; return 0; } // see access.c
 uint64_t HOST(haptic)(uint64_t handle, uint64_t kind) { (void)handle, (void)kind; return 0; }
 uint64_t HOST(set_screen_share_private)(uint64_t handle, uint64_t hidden) { (void)handle, (void)hidden; return 0; }
 uint64_t HOST(set_dock_icon_visible)(uint64_t handle, uint64_t visible) { (void)handle, (void)visible; return 1; }
 int32_t HOST(launch_prev_pid)(uint64_t handle) { (void)handle; return 0; }
-uint64_t HOST(a11y_update)(uint64_t handle, const A11yNode *nodes, uint64_t count, const uint64_t *removed, uint64_t removed_count, const uint8_t *text, uint64_t len, uint64_t focus, uint64_t focus_changed) {
-    (void)handle, (void)nodes, (void)count, (void)removed, (void)removed_count, (void)text, (void)len, (void)focus, (void)focus_changed;
-    return 0;
-}
 uint64_t HOST(a11y_announce)(uint64_t handle, const uint8_t *text, uint64_t len, uint64_t polite) { (void)handle, (void)text, (void)len, (void)polite; return 0; }
 uint64_t HOST(watch_fd)(uint64_t handle, int32_t fd, uint32_t kind) { (void)handle, (void)fd, (void)kind; return 0; }
 uint64_t HOST(rearm_fd)(uint64_t watch) { (void)watch; return 0; }
