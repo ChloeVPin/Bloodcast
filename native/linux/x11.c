@@ -963,6 +963,19 @@ static void x_drag(Window *w) {
     free(at);
 }
 
+static bool x_fold(Window *w, bool now) {
+    static int can = -1;
+    if (can < 0) can = bloodcast_x_supports("_NET_WM_STATE_HIDDEN");
+    if (!can) return false;
+    if (now) {
+        // 3 is the state of an icon, which is what it was called once.
+        xcb_client_message_event_t ev = { .response_type = XCB_CLIENT_MESSAGE, .format = 32, .window = ((XWindow *)w->own)->id, .type = bloodcast_x_atom("WM_CHANGE_STATE"), .data.data32 = { 3 } };
+        xcb_send_event(x, 0, screen->root, XCB_EVENT_MASK_SUBSTRUCTURE_NOTIFY | XCB_EVENT_MASK_SUBSTRUCTURE_REDIRECT, (const char *)&ev);
+        xcb_flush(x);
+    }
+    return true;
+}
+
 static void x_carry(Window *w) {
     XWindow *own = w->own;
     bloodcast_cancel(own->landed);
@@ -975,7 +988,7 @@ static void x_carry(Window *w) {
 
 const Backend bloodcast_x11 = {
     .open = x_open, .close = x_close, .show = x_show, .hide = x_hide, .resize = x_resize, .rename = x_rename, .move = x_move,
-    .ready = x_ready_for, .before_frame = x_before, .after_frame = x_after, .display = x_display, .drag = x_drag, .carry = x_carry, .point = x_point,
+    .ready = x_ready_for, .before_frame = x_before, .after_frame = x_after, .display = x_display, .drag = x_drag, .carry = x_carry, .point = x_point, .fold = x_fold,
 };
 
 // --- Events

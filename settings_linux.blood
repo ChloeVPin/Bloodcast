@@ -16,6 +16,11 @@ priv fn take_colors(mut s: State) needs { Native } {
     let light = said >= 0x1000000u64
     let accent = (said % 0x1000000u64).to_u32()
     let contrast = Native.more_contrast() == 1u64
+    let folds = Native.fold_window(0u64) == 1u64
+    if folds != s.pane.folds {
+        s.pane.folds = folds
+        s.dirty = true
+    }
     if light == s.pane.light && accent == s.pane.accent && contrast == s.more_contrast { return }
     s.pane.light = light
     s.pane.accent = accent
@@ -62,7 +67,7 @@ fn SettingsWindow.frame(mut q: SettingsWindow, mut s: State, dirty: bool) needs 
 }
 
 /// Take the window's input. Returns false when it was closed from outside.
-fn SettingsWindow.listen(mut q: SettingsWindow, mut s: State) -> bool needs { ui.WindowHost, Native } {
+fn SettingsWindow.listen(mut q: SettingsWindow, mut s: State) -> bool needs { ui.WindowHost, Native, std.sys.Clock } {
     std.buf.fill(mut q.ev, no_event())
     let ev: [ui.engine.HostEvent] = std.buf.slice_mut<ui.engine.HostEvent>(mut q.ev, 0u64, 32u64)
     if !q.sh.poll_inputs_with(0u64, mut ev, mut q.w, mut s, ui.OutlineText {}, draw_settings, on_msg) { return false }
@@ -79,7 +84,13 @@ fn SettingsWindow.listen(mut q: SettingsWindow, mut s: State) -> bool needs { ui
             Native.drag_window()
         }
     }
+    if s.pane.fold {
+        s.pane.fold = false
+        let _ = Native.fold_window(1u64)
+    }
     follow_keyboard(mut s, mut q.w, by_key)
+    s.now = wall_seconds()
+    follow_alias(mut s, q.w)
     let y = q.w.scroll_of(settings_scroll_id(s))
     if y != s.pane.scroll {
         s.pane.scroll = y

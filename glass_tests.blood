@@ -48,7 +48,7 @@ test "every page of the settings window draws in light, dark and more contrast" 
                 s.pane.note = "Saved"
                 let w = pane_scene(mut s)
                 assert w.node_count() > 40u64 && w.node_count() < 1024u64
-                assert tones(s).light == light && settings_glass(s).tint_alpha == (if more { 1.0 } else { SETTINGS_TINT_ALPHA })
+                assert tones(s).light == light && settings_glass(s).tint_alpha == (if more { 1.0 } else { if light { 0.94 } else { 0.92 } })
             }
         }
     }

@@ -44,6 +44,8 @@ typedef struct {
     void (*carry)(Window *w);
     // Shows the pointer as the one for text, or as the arrow again.
     void (*point)(Window *w, bool text);
+    // Whether the desktop can put it away among the others, and does it `now`.
+    bool (*fold)(Window *w, bool now);
 } Backend;
 
 struct Window {

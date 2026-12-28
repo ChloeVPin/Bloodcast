@@ -556,6 +556,14 @@ uint64_t HOST(set_glass)(uint64_t handle, const GlassKnobs *knobs, uint64_t len)
     for (int i = 0; i < 3; i++) w->look.scrim[i] = (float)(knobs->tint_rgb >> (16 - 8 * i) & 255) / 255.0f;
     w->look.scrim[3] = knobs->tint_alpha;
     w->look.backdrop = true;
+    if ((w->kind & WINDOW_KIND_MASK) != WINDOW_PANEL) {
+        // Settings. Its tint gets thinner over the lower part of the window, down to `glass_opacity`. What scrolls fades at
+        // both ends if there is any `frost_opacity`.
+        w->look.settings = true;
+        w->look.fades = knobs->frost_opacity > 0.0f;
+        w->look.scrim_low = knobs->glass_opacity;
+        w->look.clear_pt = knobs->glass_opacity < knobs->tint_alpha ? 0.6f * w->h_pt : 0.0f;
+    }
     if (w->gpu) bloodcast_gpu_look(w->gpu, &w->look);
     return 1;
 }

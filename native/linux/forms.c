@@ -41,6 +41,9 @@ void bloodcast_form_record(uint64_t on) { recording = on; }
 bool bloodcast_recorded(uint32_t mods, int32_t key) {
     if (!recording) return false;
     if (key == KEY_ESCAPE && !mods) tell("stop", "");
+    // Tab goes on to the alias.
+    else if (key == KEY_TAB && !(mods & ~(uint32_t)MOD_SHIFT)) tell("to_alias", "");
+    else if ((key == KEY_BACKSPACE || key == KEY_DELETE) && !mods) tell("clear_keys", "");
     else if (key) {
         // Super stands where the Mac has Cmd, and Ctrl is Ctrl.
         uint32_t as = (mods & MOD_SUPER ? 1 : 0) | (mods & MOD_SHIFT ? 2 : 0) | (mods & MOD_ALT ? 4 : 0) | (mods & MOD_CTRL ? 8 : 0);
@@ -77,6 +80,12 @@ void bloodcast_pressed_in(Window *w) { pressed = w->handle; }
 // Moves the window that was just pressed along with the pointer, until it is let go.
 void bloodcast_drag_window(void) {
     for (Window **w = bloodcast_windows(); *w; w++) if ((*w)->handle == pressed && (*w)->with) (*w)->with->drag(*w);
+}
+
+// Whether the desktop can put the settings window away among the others. It does so `now`.
+uint64_t bloodcast_fold_window(uint64_t now) {
+    for (Window **w = bloodcast_windows(); *w; w++) if (((*w)->kind & WINDOW_KIND_MASK) != WINDOW_PANEL && (*w)->with) return (*w)->with->fold(*w, now);
+    return 0;
 }
 
 // --- Choosing a file. The desktop's own window for it comes from the portal, or else from a small program.

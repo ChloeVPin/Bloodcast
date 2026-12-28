@@ -6,7 +6,7 @@ precision highp float;
 precision highp int;
 precision highp sampler2D;
 
-uniform vec4 u_view;  // the size of the frame in points, pixels per point
+uniform vec4 u_view;  // the size of the frame in points, pixels per point, and 1 where colours mix as they are stored, 2 where a page fades as well
 uniform sampler2D u_clips;
 
 #define PX (u_view.z)
@@ -44,15 +44,17 @@ float clip_coverage(vec4 box, vec4 radii, vec2 pt) {
     if (box == vec4(0.0)) return 1.0;
     vec2 lo = box.xy, hi = box.xy + box.zw;
     if (!(box.z > 0.0 && box.w > 0.0) || any(lessThan(pt, lo)) || any(greaterThan(pt, hi))) return 0.0;
+    // What scrolls in the settings window fades out before the header and the lower edge, as `BloodcastFade` has it.
+    float left = u_view.w > 1.5 && box.x >= 200.0 ? clamp(min((pt.y - 36.0) / 18.0, (558.0 - pt.y) / 24.0), 0.0, 1.0) : 1.0;
     vec4 r = vec4(greaterThan(radii, vec4(0.01))) * radii;
-    if (max(max(r.x, r.y), max(r.z, r.w)) <= 0.01) return 1.0;
+    if (max(max(r.x, r.y), max(r.z, r.w)) <= 0.01) return left;
     vec2 q = max(lo - pt, pt - hi);
     float d = max(q.x, q.y);
     if (r.x > 0.0 && pt.x < lo.x + r.x && pt.y < lo.y + r.x) d = max(d, length(pt - (lo + r.x)) - r.x);
     if (r.y > 0.0 && pt.x > hi.x - r.y && pt.y < lo.y + r.y) d = max(d, length(pt - vec2(hi.x - r.y, lo.y + r.y)) - r.y);
     if (r.z > 0.0 && pt.x > hi.x - r.z && pt.y > hi.y - r.z) d = max(d, length(pt - (hi - r.z)) - r.z);
     if (r.w > 0.0 && pt.x < lo.x + r.w && pt.y > hi.y - r.w) d = max(d, length(pt - vec2(lo.x + r.w, hi.y - r.w)) - r.w);
-    return clamp(0.5 - d / (2.0 * SOFT), 0.0, 1.0);
+    return left * clamp(0.5 - d / (2.0 * SOFT), 0.0, 1.0);
 }
 
 vec3 encode(vec3 c) {
@@ -65,6 +67,10 @@ vec3 decode(vec3 c) {
 
 // Half a step of noise, so that a soft ramp shows no bands in 8 bits.
 float noise() { return (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0; }
+
+// What a part of a frame hands over. Blood mixes in linear light, but the settings window of a Mac is macOS's own, which
+// mixes colours as they are stored. Here that window does so too, so that it can have the same colours.
+vec4 mixes(vec4 c) { return u_view.w > 0.5 ? vec4(encode(c.rgb / max(c.a, 1e-5)) * c.a, c.a) : c; }
 
 vec4 dithered(vec4 c) {
     vec3 slope = clamp(2.27488 * pow(max(c.rgb / max(c.a, 1e-6), vec3(0.0031308)), vec3(7.0 / 12.0)), vec3(1.0 / 12.92), vec3(1.0));
@@ -170,7 +176,7 @@ void main() {
         float d2 = dot(p / max(box, vec2(1e-4)), p / max(box, vec2(1e-4)));
         if (d2 >= 1.0) discard;
         float sigma = v_shadow.x > 0.01 ? v_shadow.x : 0.45, k = 0.5 / (sigma * sigma), rest = exp(-k);
-        o_color = dithered(v_fill * (clamp((exp(-k * d2) - rest) / max(1.0 - rest, 1e-5), 0.0, 1.0) * (1.0 - d2) * clipped));
+        o_color = mixes(dithered(v_fill * (clamp((exp(-k * d2) - rest) / max(1.0 - rest, 1e-5), 0.0, 1.0) * (1.0 - d2) * clipped)));
         return;
     }
     float most = max(max(v_radii.x, v_radii.y), max(v_radii.z, v_radii.w));
@@ -181,7 +187,7 @@ void main() {
         if (cov <= 0.0005) discard;
         vec2 at = clamp((v_pt - v_rect.xy) / max(v_rect.zw, vec2(1.0)), 0.0, 1.0);
         float ring = v_border.x > 0.01 && v_shadow.y > 0.001 ? clamp(v_shadow.y * (cov - clamp(0.5 - (d + v_border.x) / (2.0 * SOFT), 0.0, 1.0)), 0.0, 1.0) : 0.0;
-        o_color = dithered((vec4(ring) + mix(v_fill, v_ink, v_shadow.x > 0.5 ? at.y : at.x) * max(cov - ring, 0.0)) * clipped);
+        o_color = mixes(dithered((vec4(ring) + mix(v_fill, v_ink, v_shadow.x > 0.5 ? at.y : at.x) * max(cov - ring, 0.0)) * clipped));
         return;
     }
     vec4 shade = vec4(0.0);
@@ -193,7 +199,7 @@ void main() {
     vec4 face = line + v_fill * max(cov - line.a, 0.0);
     vec4 c = (face + shade * (1.0 - clamp(face.a, 0.0, 1.0))) * clipped;
     if (c.a <= 0.0005) discard;
-    o_color = shade.a > 0.0 && face.a < 1.0 ? dithered(c) : c;
+    o_color = mixes(shade.a > 0.0 && face.a < 1.0 ? dithered(c) : c);
 }
 #endif
 
@@ -324,7 +330,7 @@ void main() {
     if (dashed && fract(t * len / period) > float(v_info.y) / 255.0) discard;
     vec4 c = v_ink * cov;
     if (c.a <= 0.0005) discard;
-    o_color = feather > 0.01 ? dithered(c) : c;
+    o_color = mixes(feather > 0.01 ? dithered(c) : c);
 }
 #endif
 #endif
@@ -374,7 +380,7 @@ void main() {
     if (cov <= 0.0005) discard;
     vec3 w = max(vec3(s1, s2, s0) / area, vec3(0.0));
     w /= max(w.x + w.y + w.z, 1e-6);
-    o_color = dithered((v_ink_a * w.x + v_ink_b * w.y + v_ink_c * w.z) * cov);
+    o_color = mixes(dithered((v_ink_a * w.x + v_ink_b * w.y + v_ink_c * w.z) * cov));
 }
 #endif
 #endif
@@ -406,7 +412,7 @@ uniform sampler2D u_image;
 void main() {
     vec4 c = texture(u_image, v_uv) * v_tint * clip_coverage(v_clip, v_clip_radii, v_pt);
     if (c.a <= 0.0005) discard;
-    o_color = c;
+    o_color = mixes(c);
 }
 #endif
 #endif
@@ -458,7 +464,7 @@ void main() {
     if (feather > 0.0) left *= clamp(min(v_pt.y - v_clip.y, v_clip.y + v_clip.w - v_pt.y) / feather, 0.0, 1.0);
     if (left <= 0.0005) discard;
     if ((v_how & 4u) != 0u) {
-        o_color = texture(u_pictures, v_uv) * (v_ink.a * left);
+        o_color = mixes(texture(u_pictures, v_uv) * (v_ink.a * left));
         return;
     }
     float cov = texture(u_atlas, v_uv).r;
@@ -466,8 +472,8 @@ void main() {
     float ink = clamp(dot(v_ink.rgb / max(v_ink.a, 1e-6), vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
     uint ground = v_how & 3u;
     float on_light = ground == 2u ? 0.0 : seen(cov, ink, 0.94), on_dark = ground == 1u ? 0.0 : seen(cov, ink, 0.06);
-    cov = ground == 1u ? on_light : ground == 2u ? on_dark : mix(on_light, on_dark, smoothstep(0.35, 0.65, light(ink)));
-    o_color = v_ink * (cov * left);
+    if (u_view.w < 0.5) cov = ground == 1u ? on_light : ground == 2u ? on_dark : mix(on_light, on_dark, smoothstep(0.35, 0.65, light(ink)));
+    o_color = mixes(v_ink * (cov * left));
 }
 #endif
 #endif
@@ -552,7 +558,7 @@ float shown(vec2 pt) {
 // others as it is stored, and faint colours come out much brighter that way. What `draw` asks for counts on that.
 void main() {
     vec4 c = texelFetch(u_from, ivec2(v_px), 0);
-    o_color = vec4(encode(c.rgb), c.a) * shown(v_px / PX);
+    o_color = vec4(u_view.w > 0.5 ? c.rgb : encode(c.rgb), c.a) * shown(v_px / PX);
 }
 #endif
 

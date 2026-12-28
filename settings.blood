@@ -68,6 +68,9 @@ pub struct Pane {
     /// The main loop should open the window, or bring it to the front.
     pub show: bool = false
     pub close: bool = false
+    /// The same for putting it away among the others, where the desktop has a way to do that. On a Mac AppKit sees to it.
+    pub fold: bool = false
+    pub folds: bool = false
     pub page: Page = .General
     /// The next key press becomes the shortcut.
     pub recording: bool = false
@@ -75,6 +78,10 @@ pub struct Pane {
     pub try_hotkey: str = ""
     /// What it is for: a target of the Shortcuts page, or `""` for Bloodcast itself.
     pub record_for: str = ""
+    /// The row of the Shortcuts page that shows a place for an alias, though it has none: the one that is changed. After
+    /// new keys it does until a time, in case an alias is wanted too, or as long as the keyboard is there.
+    pub opened: str = ""
+    pub open_until: i64 = 0
     /// What is typed in the sidebar, which looks through every page.
     pub find: str = ""
     /// What the Shortcuts page is narrowed to: typed words, and one of `SHOWN`.
@@ -135,6 +142,8 @@ pub enum PaneMsg {
     StopRecording
     /// Take away the shortcut that is being recorded anew.
     ClearShortcut
+    /// Type an alias for what a shortcut is being recorded for.
+    ToAlias
     Recorded(Chord)
     Login(bool)
     Flip(Switch)
@@ -157,6 +166,8 @@ pub enum PaneMsg {
     Show(u64)
     /// Another window took the keyboard while a shortcut was recorded.
     LostKeyboard
+    /// Put the window away among the others.
+    Fold
     SetAlias { target: str, text: str }
     Import(ImportMsg)
     Do(Action)
@@ -186,14 +197,18 @@ pub fn leave_pane(mut s: State) {
 pub fn update_pane(mut s: State, move msg: PaneMsg) {
     if msg is .Touch(t) {
         if t is .TypeAlias { target, text: _ } && target != s.pane.touch.alias_of { end_alias(mut s) }
-        if t is .EndAlias { end_alias(mut s) } else { touch(mut s.pane.touch, t.clone()) }
+        if t is .EndAlias { end_alias(mut s) }
+        touch(mut s.pane.touch, t.clone())
         return
     }
     // Doing anything else ends the typing of an alias. When it could not be had, that is still said.
     let typed = s.pane.touch.alias_of.len() > 0u64
     end_alias(mut s)
     let why = if typed && s.pane.note_bad { s.pane.note.clone() } else { "" }
-    s.pane.touch = Touch {}
+    // A menu goes back into its button with what was chosen in it.
+    let left = s.pane.touch.popup.clone()
+    if left.sel < left.choices.len() && left.now < left.choices.len() && pane_event(s, left.key, left.choices[left.sel].0) == .Some(msg.clone()) { left.now = left.sel }
+    s.pane.touch = Touch { left }
     apply_pane(mut s, move msg)
     if why.len() > 0u64 && s.pane.note.len() == 0u64 { pane_note(mut s, why, true) }
 }
@@ -209,6 +224,8 @@ pub fn end_alias(mut s: State) {
 priv fn apply_pane(mut s: State, move msg: PaneMsg) {
     let sure = s.pane.sure
     s.pane.sure = .None
+    // The place for an alias stays open for the row that is changed, see `Pane.opened`.
+    if !(msg is .SetAlias { .. }) { s.pane.opened = "" }
     if msg is .Recorded(_) {
         // The key may also have pressed the button that has the keyboard focus.
         s.pane.recording = true
@@ -248,9 +265,17 @@ priv fn apply_pane(mut s: State, move msg: PaneMsg) {
         }
         .FindSetting(text) => s.pane.find = text,
         .Close => s.pane.close = true,
+        .Fold => s.pane.fold = true,
         .Record(target) => {
             s.pane.recording = true
-            s.pane.record_for = target
+            s.pane.record_for = target.clone()
+            s.pane.opened = target
+            s.pane.open_until = 0
+        }
+        .ToAlias => {
+            s.pane.opened = s.pane.record_for.clone()
+            s.pane.open_until = 0
+            s.pane.touch.seek = alias_id(s, s.pane.opened)
         }
         .StopRecording => {}
         .LostKeyboard => pane_note(mut s, "Another app came forward, so nothing changed. If it uses that shortcut, change it there, then record again", true)
@@ -262,6 +287,8 @@ priv fn apply_pane(mut s: State, move msg: PaneMsg) {
             .Good(text) => {
                 s.pane.recording = false
                 s.pane.try_hotkey = text.clone()
+                s.pane.opened = s.pane.record_for.clone()
+                s.pane.open_until = s.now + 5
             }
             .NeedsModifier => pane_note(mut s, s.os.pick("Hold ⌘, ⌥ or ⌃ with it", "Hold Ctrl, Alt or Super with it"), true)
             .Unusable => pane_note(mut s, "Use a letter, a digit, Space or F1 to F12", true)
@@ -818,6 +845,7 @@ pub fn pane_event(s: State, key: str, value: str) -> Option<PaneMsg> {
         "stop" => .Some(.StopRecording)
         "lost" => .Some(.LostKeyboard)
         "clear_keys" => .Some(.ClearShortcut)
+        "to_alias" => .Some(.ToAlias)
         "chord" => {
             let parts = value.split(" ")
             if parts.len() != 2u64 { return .None }

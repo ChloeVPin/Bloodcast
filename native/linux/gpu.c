@@ -63,6 +63,7 @@ typedef struct {
 typedef struct {
     Gl      *gl;
     uint32_t windows;
+    float    mixes;  // see `u_view`
     Program  programs[PROGRAMS];
     GLuint   vao, stream, clips;
     uint32_t clip_rows;
@@ -120,7 +121,7 @@ static const Program *use(Shared *s, Pass pass, float w, float h, float scale) {
     }
     if (!p->id) return NULL;
     p_glUseProgram(p->id);
-    p_glUniform4f(p->view, w, h, scale, 0.0f);
+    p_glUniform4f(p->view, w, h, scale, s->mixes);
     return p;
 }
 
@@ -771,7 +772,8 @@ static bool draw_scene(BloodcastGpu *g, const BloodcastFrame *f) {
     static Sorted quads, tris, images, strokes, runs;
     static uint32_t glyph_first[KEYS + 1];
     Shared *s = g->s;
-    if (!picture(&g->scene, frame_w(g), frame_h(g), GL_RGBA8) || !picture(&g->layer, frame_w(g), frame_h(g), GL_SRGB8_ALPHA8)) return false;
+    s->mixes = g->look.fades ? 2.0f : g->look.settings ? 1.0f : 0.0f;
+    if (!picture(&g->scene, frame_w(g), frame_h(g), GL_RGBA8) || !picture(&g->layer, frame_w(g), frame_h(g), g->look.settings ? GL_RGBA8 : GL_SRGB8_ALPHA8)) return false;
     p_glBindVertexArray(s->vao);
     p_glBindBuffer(GL_ARRAY_BUFFER, s->stream);
     draw_under(g);
@@ -1123,6 +1125,7 @@ void bloodcast_gpu_look(BloodcastGpu *g, const BloodcastLook *look) {
     // Rows that fade elsewhere leave the glass under them as it is, and it takes the longest to draw.
     g->look.fade = look->fade;
     if (memcmp(&g->look, look, sizeof *look) == 0) return;
+    if (g->look.settings != look->settings && g->layer.fbo && current(g)) drop(&g->layer);
     g->look = *look;
     g->under_stale = true;
 }

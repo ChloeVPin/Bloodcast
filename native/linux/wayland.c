@@ -696,7 +696,7 @@ bool bloodcast_wl_places(void) {
     if (!layer_shell && bloodcast_x()) return false;
     compositor = bloodcast_wl_bind(&wl_compositor_interface, 4);
     shm = bloodcast_wl_bind(&wl_shm_interface, 1);
-    wm_base = bloodcast_wl_bind(&xdg_wm_base_interface, 4);
+    wm_base = bloodcast_wl_bind(&xdg_wm_base_interface, 5);
     viewporter = bloodcast_wl_bind(&wp_viewporter_interface, 1);
     fractions = bloodcast_wl_bind(&wp_fractional_scale_manager_v1_interface, 1);
     if (!compositor || !shm || !wm_base || !bloodcast_wl_seat()) return false;
@@ -779,7 +779,13 @@ static void on_top_bounds(void *window, struct xdg_toplevel *top, int32_t width,
     Window *w = window;
     if (width > 0 && height > 0 && ((WlWindow *)w->own)->stage != READY) make_room(w, (float)width, (float)height);
 }
-static void on_top_can(void *window, struct xdg_toplevel *top, struct wl_array *what) { (void)window, (void)top, (void)what; }
+// What the desktop does with a window. One that never says so is an old one, and does it all.
+static bool folds = true;
+static void on_top_can(void *window, struct xdg_toplevel *top, struct wl_array *what) {
+    (void)window, (void)top;
+    folds = false;
+    for (const uint32_t *w = what->data; (const char *)w < (const char *)what->data + what->size; w++) if (*w == XDG_TOPLEVEL_WM_CAPABILITIES_MINIMIZE) folds = true;
+}
 static const struct xdg_toplevel_listener top_events = { on_top_configure, on_top_close, on_top_bounds, on_top_can };
 
 static Output *output_of(const struct wl_output *o) {
@@ -1152,9 +1158,19 @@ static void wl_carry(Window *w) {
     own->from_y = own->at_y;
 }
 
+static bool wl_fold(Window *w, bool now) {
+    WlWindow *own = w->own;
+    if (!own->top || !folds) return false;
+    if (now) {
+        xdg_toplevel_set_minimized(own->top);
+        wl_display_flush(display);
+    }
+    return true;
+}
+
 static void wl_point(Window *w, bool text) { if (w == pointed_at) show_pointer(text); }
 
 const Backend bloodcast_wayland = {
     .open = wl_open, .close = wl_close, .show = wl_show, .hide = wl_hide, .resize = wl_resize, .rename = wl_rename, .move = wl_resize,
-    .ready = wl_ready, .before_frame = wl_before, .after_frame = wl_after, .display = wl_display_of, .drag = wl_drag, .carry = wl_carry, .point = wl_point,
+    .ready = wl_ready, .before_frame = wl_before, .after_frame = wl_after, .display = wl_display_of, .drag = wl_drag, .carry = wl_carry, .point = wl_point, .fold = wl_fold,
 };
