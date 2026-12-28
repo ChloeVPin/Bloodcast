@@ -323,7 +323,7 @@ priv fn start_row(s: State, t: Timer, score: i64) -> ResultItem {
         if day.len() == 0u64 { day = "In ${length_text(std.num.max<i64>((t.ends - s.now + 59) / 60, 1) * 60)}" }
         note = if note.len() > 0u64 { "$day · $note" } else { day }
     }
-    ResultItem { kind: .Timer, title: if alarm { "Set Alarm for ${time_of_day(s, t.ends)}" } else { "Start ${timer_words(t.secs)}" }, note, payload: "timer", action: .StartTimer(t.clone()), score, section: "Results" }
+    ResultItem { kind: .Timer, title: if alarm { "Set Alarm for ${time_of_day(s, t.ends)}" } else { "Start ${timer_words(t.secs)}" }, note, payload: if alarm { "alarm" } else { "timer" }, action: .StartTimer(t.clone()), score, section: "Results" }
 }
 
 /// `9:05` or `1:09:05`, until `t` is up.
@@ -351,7 +351,7 @@ pub fn spoken_left(s: State, item: ResultItem) -> str {
 }
 
 priv fn running_row(s: State, t: Timer, score: i64, section: str) -> ResultItem {
-    ResultItem { kind: .Timer, title: timer_title(s, t), note: left_text(s, t), payload: "timer", action: .StopTimer(t.id), confirm: true, score, section: section.clone() }
+    ResultItem { kind: .Timer, title: timer_title(s, t), note: left_text(s, t), payload: if t.secs == 0 { "alarm" } else { "timer" }, action: .StopTimer(t.id), confirm: true, score, section: section.clone() }
 }
 
 /// The timers that run, the next one to be up first, above everything else in the list of an empty search.
