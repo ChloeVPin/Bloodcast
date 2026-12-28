@@ -541,6 +541,17 @@ priv fn bare_name(typed: str) -> Option<str> {
     if to - from == words.len() { .None } else { .Some(std.text.join([words[i].clone() for i in from..to], " ")) }
 }
 
+/// A row that fits as well as this shows what is meant, such as one with a word that starts with what is typed.
+priv const MEANT: i64 = 650
+/// Below this the letters are scattered over a name. What is used often comes above it.
+priv const SCATTERED: i64 = 330
+
+/// Leave out names that only happen to have the letters, once something else is clearly meant: "reply" is not in
+/// Previous Display.
+priv fn drop_scattered(mut out: Vec<ResultItem>) {
+    if out.any(|r| r.score >= MEANT) { out.retain(|r| r.score >= SCATTERED) }
+}
+
 /// Recompute `results` from the current query, mode, and data sources.
 pub fn rebuild(mut s: State) {
     s.rows += 1
@@ -556,6 +567,7 @@ pub fn rebuild(mut s: State) {
             out = printed_rows(s, typed)
         } else {
             add_all(mut out, s, f, false)
+            if !empty { drop_scattered(mut out) }
             if empty {
                 lead_with_habits(mut out, s, f)
                 add_running(mut out, s)
