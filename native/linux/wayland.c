@@ -797,7 +797,12 @@ static bool can_blur; // The user can turn it off in the desktop's settings.
 static void on_effects(void *data, struct ext_background_effect_manager_v1 *m, uint32_t flags) {
     (void)data, (void)m;
     can_blur = flags & 1u;
-    for (Window **w = bloodcast_windows(); *w; w++) if ((*w)->with == &bloodcast_wayland && ((WlWindow *)(*w)->own)->stage == READY) { fit(*w); bloodcast_draw_again(*w); }
+    for (Window **w = bloodcast_windows(); *w; w++) {
+        Stage stage = (*w)->with == &bloodcast_wayland ? ((WlWindow *)(*w)->own)->stage : AWAY;
+        // The first answer comes while the first window is on its way.
+        if (stage == ASKED || stage == READY) fit(*w);
+        if (stage == READY) bloodcast_draw_again(*w);
+    }
 }
 static const struct ext_background_effect_manager_v1_listener EFFECTS = { on_effects };
 
