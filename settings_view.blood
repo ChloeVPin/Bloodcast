@@ -241,6 +241,7 @@ priv fn form_row(mut v: ui.View<Msg>, s: State, t: Tones, r: FormRow) {
                 .Toggle { key, on } => switch_control(mut v, s, t, key, r.title, on)
                 .Push { key, label, danger } => push_control(mut v, t, key, label, if danger { .Danger } else { .Plain }, 0.0, .Pane(pane_event(s, key, "") ?? .StopRecording))
                 .Choose { key, value, choices } => popup_control(mut v, s, t, key, r.title, value, choices, 0.0)
+                .Add { key, label, choices, split } => menu_control(mut v, s, t, key, label, choices, split)
                 .Slide { key, value } => slider_control(mut v, s, t, key, r.title, value, 170.0)
                 .Parts { key, value, choices } => parts_control(mut v, s, t, key, value, choices)
                 .Keys { target, caps } => keys_control(mut v, s, t, target, caps, 0.0)
