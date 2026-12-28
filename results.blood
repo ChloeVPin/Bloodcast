@@ -466,7 +466,7 @@ priv fn add_fallbacks(mut out: Vec<ResultItem>, s: State, q: str) {
     let n: u64 = 0
     for c in s.commands {
         if !s.prefs.commands { break }
-        if c.kind != "url" || !c.value.contains("{") { continue }
+        if c.kind != "url" || !c.value.contains("{") || s.hidden.contains("cmd:${c.name}") { continue }
         let t = command_template(c)
         let asked = questions_of(pieces_of(t.text, s.snippets))
         // A choice of a few is not for any text.
@@ -558,6 +558,7 @@ priv fn add_all(mut out: Vec<ResultItem>, s: State, f: Search, every: bool) {
     if every || s.prefs.panes { add_settings(mut out, s, f) }
     if every || s.prefs.system { add_system(mut out, s, f, every) }
     if every || s.prefs.files { add_folders(mut out, s, f) }
+    if !every && s.hidden.len() > 0u64 { out.retain(|r| !s.hidden.contains(r.key)) }
 }
 
 /// Everything that can have an alias or a shortcut and fits `query`, best first.

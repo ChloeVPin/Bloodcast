@@ -508,7 +508,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
         reads = state.prefs.read_screenshots
         if state.habits_dirty {
             state.habits_dirty = false
-            if !state.sandbox && !save_habits(state.habits, state.favorites) { complain(mut state, "Could not save to ${own_folder(state)}") }
+            if !state.sandbox && !(save_habits(state.habits, state.favorites) && save_hidden(state.hidden)) { complain(mut state, "Could not save to ${own_folder(state)}") }
         }
         if !save_timers(mut state) { complain(mut state, "Could not save to ${own_folder(state)}") }
         if state.summon {

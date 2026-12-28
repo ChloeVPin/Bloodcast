@@ -91,8 +91,13 @@ pub fn load_habits(mut problems: Vec<str>) -> Vec<Habit> needs { std.sys.Fs, std
 }
 
 pub fn load_favorites(mut problems: Vec<str>) -> Vec<str> needs { std.sys.Fs, std.sys.Env } {
+    keys_in(read_own("favorites.txt", mut problems))
+}
+
+/// One key per line, each once.
+pub fn keys_in(text: str) -> Vec<str> {
     let out: Vec<str> = []
-    for line in read_own("favorites.txt", mut problems).lines() {
+    for line in text.lines() {
         let key = line.trim()
         if key.len() > 0u64 && !out.contains(key) { out.push(key) }
     }

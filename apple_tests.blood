@@ -65,7 +65,7 @@ test "a shortcut can be changed, and what it hands back shown or copied" {
     let s = shortcut_desk()
     update(mut s, .SetQuery("resize"))
     open_actions(mut s, .None)
-    assert [m.label.clone() for m in s.menu.items] == ["Run", "Open in Shortcuts", "Run and Show Output", "Run and Copy Output", "Add to Favorites"]
+    assert [m.label.clone() for m in s.menu.items] == ["Run", "Open in Shortcuts", "Run and Show Output", "Run and Copy Output", "Add to Favorites", "Hide from Search"]
     assert s.menu.items[1].act == MenuAct.Run(.Open("shortcuts://open-shortcut?name=Resize%20Images%20%28small%29"))
     let .Run(shows) = s.menu.items[2].act.clone() else { return assert false }
     let .RunShell(sh) = shows else { return assert false }

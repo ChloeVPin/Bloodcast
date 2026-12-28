@@ -1534,7 +1534,7 @@ test "Cmd+Return, Cmd+1 and Quick Look first show what was scrolled away" {
 }
 
 test "a question and a filter take no shortcut meant for the row behind them" {
-    for m in [Msg.SecondAction, Msg.ToggleFavorite, Msg.Peek] {
+    for m in [Msg.SecondAction, Msg.ToggleFavorite, Msg.Order(1), Msg.Peek] {
         let s = with_notes(3u64)
         s.can_paste = true
         update(mut s, .OpenFilter)
@@ -1675,7 +1675,7 @@ priv fn full() -> State {
 /// One thing that a user can do, as a message.
 priv fn anything(mut r: std.rand.Rng) -> Msg {
     let words = ["", "s", "sa", "saf", "note", "restart", "empty trash", "rs", "wk", "clip", "2+2", "zzzz", "sagari", "a", "e"]
-    match r.below(26u64) {
+    match r.below(28u64) {
         0 | 1 | 2 => .SetQuery(words[r.below(words.len())].clone())
         3 | 4 | 5 => .Move(1)
         6 => .Move(-1)
@@ -1694,6 +1694,7 @@ priv fn anything(mut r: std.rand.Rng) -> Msg {
         22 => .Back
         23 => .ClipboardCaptured { text: "copy ${r.below(40u64)}", from: "" }
         24 => .ClipboardMarked(r.below(20u64).to_i64())
+        25 | 26 => .Order(if r.below(2u64) == 0u64 { -1 } else { 1 })
         _ => .Hide
     }
 }

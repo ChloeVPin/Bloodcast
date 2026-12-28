@@ -200,6 +200,19 @@ fn far_keys() -> Vec<(ui.KeyIn, ui.Mods, Msg)> {
     ]
 }
 
+/// The keys that move a favorite or a pinned copy among its like, see `order_keys`.
+fn order_moves(s: State) -> Vec<(ui.KeyIn, ui.Mods, Msg)> {
+    let held = if s.os is .Linux { ui.Mods { cmd: true, shift: true } } else { ui.Mods { cmd: true, opt: true } }
+    // With letters in the field, these mark them.
+    if s.query.len() > 0u64 { return [] }
+    let out: Vec<(ui.KeyIn, ui.Mods, Msg)> = [(ui.KeyIn.Up, held, .Order(-1)), (ui.KeyIn.Down, held, .Order(1))]
+    if s.mode.is_grid() {
+        out.push((ui.KeyIn.Left, held, .Order(-1)))
+        out.push((ui.KeyIn.Right, held, .Order(1)))
+    }
+    out
+}
+
 /// What goes on in a view, beside the search field.
 pub fn view_hint(s: State) -> str {
     if s.mode is .Clipboard && s.paused { return "Paused" }
@@ -473,6 +486,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
         v.key(ui.KeyIn.Tab, ui.Mods { shift: true }, .CycleMode(true))
         v.key(ui.KeyIn.Down, ui.Mods {}, .Move(1))
         v.key(ui.KeyIn.Up, ui.Mods {}, .Move(-1))
+        for k in order_moves(s) { v.key(k.0, k.1, k.2.clone()) }
         for k in far_keys() { v.key(k.0, k.1, k.2.clone()) }
         v.key(ui.KeyIn.Char { ch: 113u32 }, ui.Mods { cmd: true }, .Quit)
         v.key(ui.KeyIn.Char { ch: 114u32 }, ui.Mods { cmd: true }, .Reload)
@@ -494,6 +508,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                     mind_letters(mut v, "search", s.query, field_font, s.marked, |move how| .Mark { field: "search", text: s.query.clone(), how }, 0.0, .None)
                     v.on_key(ui.KeyIn.Down, ui.Mods {}, .Move(1))
                     v.on_key(ui.KeyIn.Up, ui.Mods {}, .Move(-1))
+                    for k in order_moves(s) { v.on_key(k.0, k.1, k.2.clone()) }
                     for k in far_keys() { v.on_key(k.0, k.1, k.2.clone()) }
                     v.on_key(ui.KeyIn.Enter, ui.Mods {}, .ActivateSelected)
                     v.on_key(ui.KeyIn.Enter, ui.Mods { cmd: true }, .SecondAction)

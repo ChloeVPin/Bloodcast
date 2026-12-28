@@ -11,6 +11,7 @@
 | Page Up, Page Down | A page up or down. Cmd+Up and Cmd+Down go to the first and the last result |
 | Cmd+K | What else you can do with the item. Type to pick a line of the menu |
 | Cmd+F | Add to or remove from favorites, or pin a copy |
+| Cmd+Option+Up, Down | Move a favorite or a pinned copy up or down among the others. On Linux, Ctrl+Shift+Up and Down |
 | Tab, Shift+Tab | Search, Clipboard History, Files, Screenshots, Snippets, Emoji & Symbols, or the rows of an open menu |
 | Cmd+P | Narrow the clipboard history, the files or the emoji to one kind |
 | Cmd+. | Stop the command whose output you see. Press it again to force it |
@@ -26,6 +27,7 @@ With a mouse, the highlight follows the pointer. Click to open. The button at th
 ## What you can type
 
 - **An app name.** Favorites and what you use most come first. A dot marks what is running.
+  Hide from Search in Cmd+K leaves out what you never want to see, until you choose Show Again in Settings, Search.
 - **An alias.** A short name of your own, such as `dc` for Discord. It puts that result first.
 - **A sum.** `1,000 x 3`, `100 + 10%`, `sqrt(81)`, `255 in hex`. Start with `=` when it could be something else, as in `=24/7`.
 - **A conversion.** `500 km to mi`, `5'11" in cm`, `100 c to f`, `100 Mbps to MB/s`. An amount alone, such as `10 km` or `72 f`, is shown in the unit that others use for it.
@@ -153,7 +155,7 @@ Everything is in `~/.bloodcast/`, created on first run. Type `New Snippet`, `New
 | `scripts/` | Your [scripts](#scripts), also in folders |
 | `rates.tsv` | Exchange rates, while Convert currencies is on |
 | `import-undo.json` | What your imports from Raycast changed, so that you can undo them |
-| `favorites.txt`, `habits.tsv`, `timers.txt` | Written by Bloodcast. To start fresh, quit it and delete them |
+| `favorites.txt`, `hidden.txt`, `habits.tsv`, `timers.txt` | Written by Bloodcast. To start fresh, quit it and delete them |
 
 A `url` that contains `{query}` asks what to put there. Find it by its name or alias and press Return, then type. The first five are also offered for whatever you type in the search:
 
