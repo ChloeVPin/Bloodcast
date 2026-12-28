@@ -22,6 +22,7 @@ typedef struct {
     struct org_kde_kwin_blur *kde_blur;
     struct ext_background_effect_surface_v1 *effect;
     struct wl_callback *frame;
+    struct wl_output *output; // the display it opened on, where that is known
     Stage stage;
     float room_w, room_h; // what docks and bars leave free of the display
     int32_t told_w, told_h;
@@ -32,7 +33,7 @@ typedef struct {
 static const struct wl_seat_listener seat_events;
 
 typedef struct { uint32_t name, version; char *interface; } Global;
-typedef struct { uint32_t name; struct wl_output *output; char *title; int32_t scale; } Output;
+typedef struct { uint32_t name; struct wl_output *output; char *title; int32_t scale; float fraction; } Output; // `fraction` once a window was told
 
 static struct wl_display *display;
 static struct wl_registry *registry;
@@ -100,7 +101,7 @@ static void on_catcher(void *data, struct zwlr_layer_surface_v1 *layer, uint32_t
         wl_shm_pool_destroy(pool);
         close(fd);
     }
-    wp_viewport_set_destination(c->viewport, (int32_t)width, (int32_t)height);
+    if (c->viewport) wp_viewport_set_destination(c->viewport, (int32_t)width, (int32_t)height);
     wl_surface_attach(c->surface, clear, 0, 0);
     wl_surface_damage(c->surface, 0, 0, INT32_MAX, INT32_MAX);
     wl_surface_commit(c->surface);
@@ -402,7 +403,7 @@ static void on_global(void *data, struct wl_registry *r, uint32_t name, const ch
     if (global_count < 128) globals[global_count++] = (Global){ name, version, strdup(interface) };
     if (strcmp(interface, wl_output_interface.name) || output_count == 16) return;
     struct wl_output *o = wl_registry_bind(r, name, &wl_output_interface, version < 4 ? version : 4);
-    outputs[output_count++] = (Output){ name, o, NULL, 1 };
+    outputs[output_count++] = (Output){ name, o, NULL, 1, 0 };
     wl_output_add_listener(o, &output_events, NULL);
 }
 
@@ -459,11 +460,11 @@ static void readable(void *unused) {
 }
 
 // Waits until `done` says so, for a compositor that answers in a moment or not at all.
-static bool wait_for(const WlWindow *own, Stage stage) {
-    uint64_t until = bloodcast_now_ns() + 400000000;
-    while (own->stage < stage) {
+static bool wait_for(const Stage *at, Stage stage, uint64_t ms) {
+    uint64_t until = bloodcast_now_ns() + ms * 1000000;
+    while (*at < stage) {
         while (wl_display_prepare_read(display)) if (wl_display_dispatch_pending(display) < 0) over();
-        if (own->stage >= stage) {
+        if (*at >= stage) {
             wl_display_cancel_read(display);
             break;
         }
@@ -574,23 +575,63 @@ static void rescale(Window *w, float scale) {
     if (!((WlWindow *)w->own)->viewport) wl_surface_set_buffer_scale(((WlWindow *)w->own)->surface, (int32_t)scale);
 }
 
+static Output *output_of(const struct wl_output *o) {
+    for (int i = 0; o && i < output_count; i++) if (outputs[i].output == o) return &outputs[i];
+    return NULL;
+}
+
 static void on_fraction(void *window, struct wp_fractional_scale_v1 *f, uint32_t scale) {
     (void)f;
+    WlWindow *own = ((Window *)window)->own;
+    Output *o = output_of(own->output);
+    if (o && own->layer && own->stage < READY) o->fraction = (float)scale / 120.0f;
     rescale(window, (float)scale / 120.0f);
 }
 static const struct wp_fractional_scale_v1_listener fraction_events = { on_fraction };
 
 static void on_surface_enter(void *window, struct wl_surface *s, struct wl_output *o) {
     (void)s;
-    WlWindow *own = ((Window *)window)->own;
-    for (int i = 0; i < output_count && !own->fraction; i++) if (outputs[i].output == o) rescale(window, (float)outputs[i].scale);
+    Output *on = output_of(o);
+    if (on && !((WlWindow *)((Window *)window)->own)->fraction) rescale(window, (float)on->scale);
 }
 static void on_surface_leave(void *window, struct wl_surface *s, struct wl_output *o) { (void)window, (void)s, (void)o; }
 static const struct wl_surface_listener surface_events = { .enter = on_surface_enter, .leave = on_surface_leave };
 
+static struct wl_output *entered;
+static Stage probe_stage;
+static void on_probe_enter(void *data, struct wl_surface *s, struct wl_output *o) {
+    (void)data, (void)s;
+    entered = o;
+    probe_stage = READY;
+}
+static const struct wl_surface_listener probe_events = { .enter = on_probe_enter, .leave = on_surface_leave };
+
+// The display that the next window opens on. The compositor only tells that of a surface that is there, so among several
+// displays a clear one of a single point goes ahead.
+static void find_output(Window *w) {
+    WlWindow *own = w->own;
+    own->output = output_count == 1 ? outputs[0].output : NULL;
+    if (output_count > 1 && layer_shell) {
+        Catcher probe = { .surface = wl_compositor_create_surface(compositor) };
+        probe_stage = AWAY;
+        wl_surface_add_listener(probe.surface, &probe_events, NULL);
+        probe.layer = zwlr_layer_shell_v1_get_layer_surface(layer_shell, probe.surface, NULL, ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY, "bloodcast-around");
+        zwlr_layer_surface_v1_add_listener(probe.layer, &catcher_events, &probe);
+        zwlr_layer_surface_v1_set_size(probe.layer, 1, 1);
+        wl_surface_commit(probe.surface);
+        if (wait_for(&probe_stage, READY, 60)) own->output = entered;
+        zwlr_layer_surface_v1_destroy(probe.layer);
+        wl_surface_destroy(probe.surface);
+    }
+    // Drawn as sharp as that one is from the first picture on.
+    Output *on = output_of(own->output);
+    if (on && (on->fraction > 0 || !own->fraction)) rescale(w, on->fraction > 0 ? on->fraction : (float)on->scale);
+}
+
 static void open_layer(Window *w) {
     WlWindow *own = w->own;
-    own->layer = zwlr_layer_shell_v1_get_layer_surface(layer_shell, own->surface, NULL, ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY, "bloodcast");
+    find_output(w);
+    own->layer = zwlr_layer_shell_v1_get_layer_surface(layer_shell, own->surface, own->output, ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY, "bloodcast");
     zwlr_layer_surface_v1_add_listener(own->layer, &layer_events, w);
     own->stage = AWAY;
 }
@@ -603,7 +644,7 @@ static bool measure(Window *w) {
     zwlr_layer_surface_v1_set_size(own->layer, 0, 0);
     zwlr_layer_surface_v1_set_anchor(own->layer, ZWLR_LAYER_SURFACE_V1_ANCHOR_TOP | ZWLR_LAYER_SURFACE_V1_ANCHOR_BOTTOM | ZWLR_LAYER_SURFACE_V1_ANCHOR_LEFT | ZWLR_LAYER_SURFACE_V1_ANCHOR_RIGHT);
     wl_surface_commit(own->surface);
-    return wait_for(own, MEASURED);
+    return wait_for(&own->stage, MEASURED, 400);
 }
 
 static bool wl_display_of(Window *w, bool at_pointer, DisplayMetrics *out) {
@@ -692,7 +733,8 @@ static void fit(Window *w) {
         xdg_toplevel_set_max_size(own->top, fixed ? width - 2 * m : 0, fixed ? height - 2 * m : 0);
     }
     // Where a window that isn't a layer goes is not said. Most put a dialog in the middle.
-    if (w->gpu) bloodcast_gpu_place(w->gpu, output_count == 1 ? outputs[0].title : NULL, own->layer ? w->x : UNTOLD, own->layer ? w->y : UNTOLD);
+    Output *on = output_of(own->output);
+    if (w->gpu) bloodcast_gpu_place(w->gpu, on ? on->title : NULL, own->layer ? w->x : UNTOLD, own->layer ? w->y : UNTOLD);
 }
 
 static bool wl_open(Window *w) {
@@ -763,12 +805,13 @@ static void show_panel(Window *w) {
     zwlr_layer_surface_v1_set_keyboard_interactivity(own->layer, ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_EXCLUSIVE);
     own->stage = ASKED;
     wl_surface_commit(own->surface);
-    wait_for(own, READY);
+    wait_for(&own->stage, READY, 400);
 }
 
 static void show_top(Window *w) {
     WlWindow *own = w->own;
     if (own->top) return bloodcast_own_to_front();
+    find_output(w);
     own->xdg = xdg_wm_base_get_xdg_surface(wm_base, own->surface);
     xdg_surface_add_listener(own->xdg, &xdg_events, w);
     own->top = xdg_surface_get_toplevel(own->xdg);
@@ -778,7 +821,7 @@ static void show_top(Window *w) {
     fit(w);
     if (w->gpu) bloodcast_gpu_before_show(w->gpu);
     wl_surface_commit(own->surface);
-    wait_for(own, READY);
+    wait_for(&own->stage, READY, 400);
 }
 
 static void wl_show(Window *w) {
