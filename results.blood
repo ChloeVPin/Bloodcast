@@ -5,6 +5,8 @@ namespace bloodcast
 pub enum Kind {
     App
     Calculator
+    /// An amount in one of the currencies to choose from.
+    Currency
     Clipboard
     Snippet
     Command
@@ -599,11 +601,12 @@ pub fn rebuild(mut s: State) {
                     // 12d100 would be a color too.
                     made_row(mut s, typed, SUM_SCORE)
                 } else if color_row(typed, SUM_SCORE) is .Some(r) { .Some(r) } else if money_row(s, typed, SUM_SCORE) is .Some(r) { .Some(r) } else if made_row(mut s, typed, SUM_SCORE) is .Some(r) { .Some(r) } else { link_row(typed) }
+                let choices: Vec<ResultItem> = if row is .None { money_choices(s, typed, SUM_SCORE) } else { [] }
                 let timers: Vec<ResultItem> = []
                 let timed = add_timers(mut timers, s, f, typed, SUM_SCORE) && row is .None
-                drop_scattered(mut out, row is .Some(_) || timers.any(|t| t.score >= MEANT))
+                drop_scattered(mut out, row is .Some(_) || choices.len() > 0u64 || timers.any(|t| t.score >= MEANT))
                 if here_row(s, "Results") is .Some(r) { out.push(r) }
-                let found = out.len() > 0u64 || timers.len() > 0u64 || row is .Some(_)
+                let found = out.len() > 0u64 || timers.len() > 0u64 || choices.len() > 0u64 || row is .Some(_)
                 if !found && bare_name(typed) is .Some(name) {
                     f = search_for(s, name)
                     add_all(mut out, s, f, false)
@@ -626,6 +629,7 @@ pub fn rebuild(mut s: State) {
                 }
                 if row is .Some(r) { out.push(r.clone()) }
                 for t in timers { out.push(t.clone()) }
+                for c in choices { out.push(c.clone()) }
             }
         }
         .Clipboard => add_clipboard(mut out, s, f),

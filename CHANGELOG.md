@@ -14,7 +14,7 @@
 - `shell show` in `commands.tsv` shows what a command prints, `shell copy` copies it, and `confirm` asks first
 - The import from Raycast keeps placeholders and takes links with several arguments
 - Emoji & Symbols: find any emoji or symbol by name or meaning, with the ones you used last first, your skin tone, and Return to paste it
-- Window commands: halves, thirds, quarters, center, maximize, restore, next display and more, from the search, an alias or a global shortcut
+- Window commands: halves, thirds, quarters, center, maximize, restore, next display and more, from the search, an alias or a global shortcut. Repeat Left, Right or Center Half for a third, then two thirds
 - Open Windows lists every window, and Return goes there
 - Menu Items finds what is in the menus of the app you came from, and Return chooses it
 - Bookmarks finds those of Chrome, Edge, Brave, Vivaldi, Opera and Firefox by name, site or folder
@@ -28,7 +28,7 @@
 - Timers: type `timer 10m`, `timer 25 min tea` or `remind me in 20 minutes to call`. The time left stands on top of the search, Cmd+K there adds minutes, and a sound and a message tell when it is up
 - Running Processes shows what each app and program takes, with its helpers in one row, and quits or stops it
 - The calculator answers dates and times (`days until march 3`, `3pm london in new york`), number bases, tips, discounts and split bills, and knows about 150 units. `10 km` alone is shown in miles, and `72 f` in Celsius
-- It converts currencies (`100 usd to eur`) once you turn that on in Settings, Search. While it is on, Bloodcast gets the European Central Bank's rates once a day. Nothing you type leaves your computer
+- It converts about 150 currencies (`100 usd to eur`) once you turn that on in Settings, Search. While it is on, Bloodcast gets one table of rates from [Frankfurter](https://frankfurter.dev) once a day. Nothing you type leaves your computer. `100 usd in` lists what you can convert to, with the currencies you use first
 
 ## 0.1.4
 
