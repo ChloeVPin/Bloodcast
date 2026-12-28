@@ -147,6 +147,19 @@ test "a screenshot is pasted, and its menu stands beside it" {
     }
 }
 
+test "a menu with longer words never lies over the button of its tile" {
+    let s = gallery()
+    s.tongue.wide = true
+    for i in 0..3u64 {
+        s.sel = i
+        update(mut s, .OpenActions)
+        let button = more_place(s)
+        assert s.menu.x + menu_w(s) <= button.x || s.menu.x >= button.x + MORE_D
+        assert s.menu.x >= EDGE && s.menu.x + menu_w(s) <= WIN_W - EDGE
+        update(mut s, .CloseMenu)
+    }
+}
+
 test "copied pictures are pasted, narrowed to, deleted and handed over" {
     let s = State { now: 500 }
     update(mut s, .ClipboardCaptured { text: "words", from: "Notes" })

@@ -83,6 +83,8 @@ extern service Native {
     /// until `opening_leaves`.
     fn opening(light: u64, text: [u8]) -> u64 = "bloodcast_opening"
     fn opening_leaves() = "bloodcast_opening_leaves"
+    /// Whether the palette is a window like any other (1), for the setup, or floats over all apps (0).
+    fn palette_plain(on: u64) = "bloodcast_palette_plain"
     fn drag_window() = "bloodcast_drag_window"
     fn fold_window(now: u64) -> u64 = "bloodcast_fold_window"
     fn form_choose_export() = "bloodcast_form_choose_export"

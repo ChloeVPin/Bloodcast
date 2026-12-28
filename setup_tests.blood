@@ -189,6 +189,57 @@ test "the second step has room for a switch in each row, which the keyboard turn
     }
 }
 
+test "the rows of the second step are as wide as their words need, and inside the window" {
+    let s = State { os: .Mac }
+    begin_setup(mut s, false)
+    s.setup.step = 1
+    let rows = ui.key("root").child("step").child("rows")
+    assert (setup_scene(mut s).rect_of(rows) ?? ui.Rect.zero()).w == ROWS_LEAST
+    let title = "Paste into other apps"
+    for more in [8u64, 40u64] {
+        let long = title.clone()
+        for _ in 0..more { long = "$long and more" }
+        s.tongue = tongue_of("de", "0\t$title\n0\tDone", "de\t0\t0\t1\t0\n$long\nFertig") ?? s.tongue
+        assert s.tongue.say(title) == long
+        let w = setup_scene(mut s)
+        let r = w.rect_of(rows) ?? ui.Rect.zero()
+        assert r.w > ROWS_LEAST && r.w <= ROWS_MOST && r.x >= INSET && r.x + r.w <= WIN_W - INSET
+        let words = w.rect_of(rows.child("switch:paste").child("words").child("title")) ?? ui.Rect.zero()
+        let flip = w.rect_of(switch_id("switch:paste")) ?? ui.Rect.zero()
+        assert words.w > 300.0 && words.x + words.w <= flip.x && flip.x + flip.w == r.x + r.w
+    }
+}
+
+test "the setup is in the middle, wherever the search was moved to" {
+    let s = State { prefs: Prefs { moved: Away { right: 400, down: -60 } } }
+    assert wanted_place(s) == s.prefs.moved
+    begin_setup(mut s, true)
+    assert wanted_place(s) == Away {}
+    s.setup.film = false
+    assert wanted_place(s) == Away {}
+    update(mut s, .Setup(.Skip))
+    assert wanted_place(s) == s.prefs.moved && s.prefs.moved.right == 400
+}
+
+test "the setup stays when the user goes elsewhere, and the search does not" {
+    let s = State { os: .Mac }
+    assert !setup_stays(s)
+    begin_setup(mut s, false)
+    assert setup_stays(s) && !setup_stays(State { os: .Linux, setup: Setup { on: true } })
+    update(mut s, .Setup(.Skip))
+    assert !setup_stays(s)
+}
+
+test "the shortcut brings the setup back to the front, and hides it only from there" {
+    let s = State {}
+    begin_setup(mut s, false)
+    assert setup_pressed(mut s, true, 1000u64) && s.setup.heard && !s.summon
+    update(mut s, .Setup(.Go(1u64)))
+    assert setup_pressed(mut s, false, 1000u64) && s.summon && !s.setup.heard
+    s.summon = false
+    assert !setup_pressed(mut s, true, 1000u64) && !s.summon
+}
+
 test "played again from Settings, it writes nothing" {
     let s = State {}
     update(mut s, .Pane(pane_event(s, "opening", "") ?? .StopRecording))

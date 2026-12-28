@@ -282,13 +282,27 @@ uint64_t bloodcast_opening(uint64_t light, const uint8_t *text, size_t len) {
     return result;
 }
 
+// Where the palette is among other windows, once the opening has left.
+static NSInteger g_level = NSFloatingWindowLevel;
+static bool g_leaving;
+
+// The setup is a window like any other (1). The search floats over all apps, on every desktop (0).
+void bloodcast_palette_plain(uint64_t on) {
+    static NSWindowCollectionBehavior was;
+    NSWindow *w = bloodcast_palette_window();
+    if (!was) was = w.collectionBehavior;
+    g_level = on ? NSNormalWindowLevel : NSFloatingWindowLevel;
+    w.collectionBehavior = on ? NSWindowCollectionBehaviorMoveToActiveSpace | NSWindowCollectionBehaviorFullScreenNone : was;
+    if (!g_leaving) w.level = g_level;
+}
+
 // The search is there now, and takes its place.
 void bloodcast_opening_leaves(void) {
     BloodcastOpening *of = g_opening;
     if (!of) return;
     g_opening = nil;
     NSWindow *search = bloodcast_palette_window();
-    const NSInteger level = search.level;
+    g_leaving = true;
     search.level = of->stage.level + 1;
     of->stage.ignoresMouseEvents = YES;
     [NSAnimationContext runAnimationGroup:^(NSAnimationContext *how) {
@@ -296,7 +310,8 @@ void bloodcast_opening_leaves(void) {
         how.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut];
         of->stage.animator.alphaValue = 0;
     } completionHandler:^{
-        search.level = level;
+        g_leaving = false;
+        search.level = g_level;
         [of->stage orderOut:nil];
         // Its pictures are as large as the screen, and go when the size changes, not only when the last of it is let go.
         [CATransaction begin];

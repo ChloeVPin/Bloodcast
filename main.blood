@@ -74,8 +74,14 @@ struct PaletteWindow {
     left: bool = false
     /// Bloodcast has a menu bar and a Dock icon now.
     regular: bool = false
+    /// It is a window like any other now, for the setup.
+    plain: bool = false
     /// The user is moving it.
     grabbed: bool = false
+    /// From where, and whether that is a place of the search and not of the setup.
+    grabbed_x: f32 = 0.0
+    grabbed_y: f32 = 0.0
+    grabbed_search: bool = false
     /// It stays when another app gets the keyboard, to take pictures of it. For development only.
     pinned: bool = false
     /// What its glass was made for last.
@@ -83,9 +89,16 @@ struct PaletteWindow {
 }
 
 /// Give Bloodcast a menu bar and a Dock icon of its own, or take them away. macOS shows the palette over
-/// full-screen apps only without them, so they are there for Settings alone.
+/// full-screen apps only without them, so they are there for Settings and the setup alone.
 fn PaletteWindow.be_regular(mut p: PaletteWindow, on: bool) needs { ui.WindowHost } {
     if p.regular != on && p.sh.set_dock_icon_visible(on) { p.regular = on }
+}
+
+/// While the setup is in it, the palette neither floats over other apps nor is on every desktop.
+fn PaletteWindow.be_plain(mut p: PaletteWindow, on: bool) needs { Native } {
+    if p.plain == on { return }
+    p.plain = on
+    Native.palette_plain(if on { 1u64 } else { 0u64 })
 }
 
 /// Put keyboard focus back in the search field when a click moved it, so typing always searches.
@@ -136,12 +149,25 @@ fn PaletteWindow.place(mut p: PaletteWindow, moved: Away) needs { ui.WindowHost 
     let _ = p.sh.set_panel_origin(at.0, at.1)
 }
 
+/// Where it goes on screen. The opening and the setup are in the middle, wherever the user has put the search: the film is
+/// much larger than that, and would be cut off by the edge of the screen.
+pub fn wanted_place(s: State) -> Away { if s.setup.on || s.setup.film { Away {} } else { s.prefs.moved } }
+
 /// The palette was pressed where nothing is. It goes along with the pointer, and a double click puts it back.
 fn PaletteWindow.grab(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native } {
     let how = Native.grab_palette()
     if how == 0u64 { return }
-    if how == 1u64 { p.grabbed = true } else {
+    if how == 1u64 {
+        p.grabbed = true
+        p.grabbed_x = Native.palette_x()
+        p.grabbed_y = Native.palette_y()
+        p.grabbed_search = !s.setup.on
+    } else {
         p.grabbed = false
+        if s.setup.on {
+            p.place(wanted_place(s))
+            return
+        }
         s.prefs.moved = Away {}
         p.place(s.prefs.moved)
         keep_place(mut s)
@@ -154,6 +180,9 @@ fn PaletteWindow.grab(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
 fn PaletteWindow.settle(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native } {
     if !p.grabbed || Native.holds_palette() == 1u64 { return }
     p.grabbed = false
+    // Where the setup is moved says nothing about the search. That may still be where the setup was, and a click there moves
+    // nothing.
+    if !p.grabbed_search || (p.grabbed_x == Native.palette_x() && p.grabbed_y == Native.palette_y()) { return }
     let r = (p.sh.window_display() ?? ui.DisplayMetrics.zero()).visible_rect()
     if r.w <= 0.0 || r.h <= 0.0 { return }
     let moved = palette_moved(r, Native.palette_x(), Native.palette_y())
@@ -207,7 +236,7 @@ fn PaletteWindow.show(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
     s.now = wall_seconds()
     if !s.sandbox && s.os is .Mac && s.prefs.input_source != "keep" { Native.prepare_input(s.prefs.input_source) }
     let front = if s.headless { "" } else { front_app(!s.sandbox) }
-    if front.len() > 0u64 { p.be_regular(false) }
+    if s.setup.on && !s.headless { p.be_regular(true) } else if front.len() > 0u64 { p.be_regular(false) }
     if !s.sandbox {
         s.utc_offset = Native.utc_offset()
         // Back from Settings nothing else is in front, and the app from before still counts.
@@ -234,7 +263,8 @@ fn PaletteWindow.show(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
     poll_files(mut s, true)
     if !s.headless {
         Native.flow_reset()
-        p.place(s.prefs.moved)
+        p.place(wanted_place(s))
+        p.be_plain(s.setup.on)
     }
     s.shows += 1
     p.w.prefer(if s.headless { ui.MotionPref.Instant } else { motion_pref() })
@@ -273,8 +303,10 @@ fn PaletteWindow.show(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
 
 /// Play the opening where the palette is going to be. Returns whether its last picture still has to go.
 fn PaletteWindow.play(mut p: PaletteWindow, mut s: State) -> bool needs { ui.WindowHost, Native, std.sys.Clock } {
+    p.place(wanted_place(s))
     s.setup.film = false
-    p.place(s.prefs.moved)
+    // Before the film, which covers the menu bar while macOS changes that.
+    p.be_regular(true)
     s.now = wall_seconds()
     s.utc_offset = Native.utc_offset()
     play_opening(s)
@@ -359,7 +391,9 @@ fn PaletteWindow.listen(mut p: PaletteWindow, mut s: State, wait_ms: u64) -> boo
         if k == ui.engine.EV_HOTKEY {
             // Not a key of the view: that has none until the palette was drawn once.
             let id = p.ev.get(i).a.to_u32()
-            if id == HOTKEY_ID && p.visible && setup_listens(s) { setup_hears(mut s, std.sys.Clock.now()) } else if id == HOTKEY_ID { s.toggle = true } else if id > HOTKEY_ID { pressed.push(id) }
+            if id == HOTKEY_ID && p.visible && s.setup.on && setup_pressed(mut s, p.had_focus, std.sys.Clock.now()) {
+                // The setup has taken it.
+            } else if id == HOTKEY_ID { s.toggle = true } else if id > HOTKEY_ID { pressed.push(id) }
         }
         if k == ui.engine.EV_SCROLL {
             scrolling = true
@@ -373,7 +407,7 @@ fn PaletteWindow.listen(mut p: PaletteWindow, mut s: State, wait_ms: u64) -> boo
             if !s.headless && palette_grip(s, p.w, p.ev.get(i).a.to_f32() / 16.0, p.ev.get(i).b.to_f32() / 16.0) { p.grab(mut s) }
         } else if k == ui.EV_REOPEN {
             // The user opened the app again while it was running.
-            if !p.visible { s.toggle = true }
+            if !p.visible { s.toggle = true } else if setup_stays(s) { s.summon = true }
         } else if k == ui.engine.EV_FOCUS || k == ui.engine.EV_KEY || k == ui.engine.EV_TEXT || k == ui.engine.EV_HOTKEY {
             if p.visible { p.had_focus = true }
             if k == ui.engine.EV_FOCUS {
@@ -385,7 +419,7 @@ fn PaletteWindow.listen(mut p: PaletteWindow, mut s: State, wait_ms: u64) -> boo
             if p.visible && s.look.peek && Native.looking() == 1u64 {
                 s.look.away = true
             } else if p.visible && p.had_focus && !p.pinned {
-                if s.headless { s.want_hide = true; p.left = true } else { p.lost_at = std.sys.Clock.now() }
+                if s.headless && setup_stays(s) { p.lost_at = 0u64 } else if s.headless { s.want_hide = true; p.left = true } else { p.lost_at = std.sys.Clock.now() }
             }
             p.had_focus = false
         }
@@ -460,6 +494,8 @@ fn PaletteWindow.after_loss(mut p: PaletteWindow, mut s: State) needs { ui.Windo
         p.had_focus = true
         return
     }
+    // The setup is a window like any other, which a click elsewhere leaves where it is.
+    if setup_stays(s) { return }
     s.want_hide = true
     p.left = true
 }
@@ -602,7 +638,10 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
             state.copied = ""
             let row = state.results.get_cloned(state.sel)
             let reads_image = act is .CopyWords { .. }
+            let leaves = !(setup_stays(state))
             execute_action(mut state, mut p.sh, move act)
+            // The browser comes in front of the setup.
+            if !leaves { stay(mut state) }
             if state.want_hide && p.visible && copied.len() > 0u64 { stay_copied(mut state, row, if reads_image { "Reading the text…" } else { copied }) }
             if state.want_hide && tell.len() > 0u64 { Native.tell(state.tongue.say(tell)) }
             if !p.visible && state.status_bad {
@@ -646,6 +685,8 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
             if left { Native.opening_leaves() }
         }
         setup_turn(mut state, std.sys.Clock.now())
+        // The search has its place again. Its menu bar goes when it does, or macOS would take the keyboard from it.
+        if p.visible && !headless { p.be_plain(state.setup.on) }
         if state.setup.want.len() > 0u64 {
             let want = state.setup.want.clone()
             state.setup.want = ""
@@ -717,7 +758,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
             state.pane.show = false
             if !p.visible {
                 // It opens where the palette would.
-                if !state.pane.open { p.place(state.prefs.moved) }
+                if !state.pane.open { p.place(wanted_place(state)) }
             } else if Native.flow_start() == 1u64 { p.hand_over(mut state) } else { p.hide(mut state) }
             stay(mut state)
             p.be_regular(true)
@@ -733,7 +774,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
             1u64 => {
                 // Esc in Settings: it goes back to where the palette is going to be, and then that is there.
                 if p.visible { state.pane.close = true } else {
-                    p.place(state.prefs.moved)
+                    p.place(wanted_place(state))
                     Native.flow_back()
                 }
             }
@@ -828,7 +869,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
                 state.pane.leave = false
                 if state.pane.close && !p.visible && Native.flow_came() == 1u64 {
                     state.pane.close = false
-                    p.place(state.prefs.moved)
+                    p.place(wanted_place(state))
                     Native.flow_back()
                 }
             }
@@ -836,8 +877,8 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
                 for q in mut panes { q.sh.close() }
                 panes.clear()
                 close_pane(mut state)
-                // Without a window, give the keyboard back.
-                if !p.visible {
+                // Without a window, give the keyboard back. The opening comes at once, and takes it.
+                if !p.visible && !state.setup.film {
                     let _ = p.sh.hide_to_app(0i32)
                     p.be_regular(false)
                 }

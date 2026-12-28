@@ -154,8 +154,21 @@ pub fn update_setup(mut s: State, move msg: SetupMsg) {
     s.dirty = true
 }
 
+/// Whether the setup stays when the user goes elsewhere, as a window of its own. On Linux the palette holds the keyboard for as
+/// long as it is open, so there it goes, and is back at its step the next time.
+pub fn setup_stays(s: State) -> bool { s.setup.on && !(s.os is .Linux) }
+
 /// Whether the shortcut only lights its keys now, and neither shows nor hides anything.
 pub fn setup_listens(s: State) -> bool { s.setup.on && s.setup.step == 0u64 }
+
+/// The shortcut was pressed while the setup is on screen, `in_front` or behind other windows. Returns whether that was for the
+/// setup: it lights the keys, and brings the setup to the front. Otherwise it hides the window, as it does with the search.
+pub fn setup_pressed(mut s: State, in_front: bool, now: u64) -> bool {
+    let hears = setup_listens(s)
+    setup_hears(mut s, now)
+    if !in_front { s.summon = true }
+    hears || !in_front
+}
 
 /// It was pressed.
 pub fn setup_hears(mut s: State, now: u64) {

@@ -128,7 +128,7 @@ test "copied files are kept as files" {
     update(mut s, .SetMode(.Clipboard))
     assert s.results.len() == 4u64 && s.results[1].title == "2 files: one.png, two.txt" && s.results[1].payload == "/a/one.png" && s.results[2].title == "plan.pdf"
     assert action_of(s, s.results[1]) is .PasteFile(p) && p == "/a/one.png\n/a/two.txt" && primary_label(s, s.results[1]) == "Paste into Mail"
-    assert row_art(s.results[1]).kind is .File && row_art(s.results[0]).kind is .Glyph
+    assert row_art(s.results[1], false).kind is .File && row_art(s.results[0], false).kind is .Glyph
     s.sel = 1u64
     assert selected_file(s) == ""
     update(mut s, .OpenActions)

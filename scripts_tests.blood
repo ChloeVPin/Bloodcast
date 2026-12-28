@@ -59,11 +59,11 @@ priv fn reply(mut s: State, said: str) {
 
 test "a script has its own icon" {
     let s = script_desk("# @raycast.title Sun\n# @raycast.icon 🌤\n")
-    assert row_art(s.results[0]).kind is .Emoji && row_art(s.results[0]).name == "🌤"
+    assert row_art(s.results[0], false).kind is .Emoji && row_art(s.results[0], false).name == "🌤"
     s = script_desk("# @raycast.title Sun\n# @raycast.icon images/sun.png\n")
-    assert row_art(s.results[0]).kind is .Thumb
+    assert row_art(s.results[0], false).kind is .Thumb
     s = script_desk("# @raycast.title Sun\n")
-    assert row_art(s.results[0]) == glyph_row("terminal")
+    assert row_art(s.results[0], false) == ArtSpec { stands: .Left, ..glyph_row("terminal") }
 }
 
 test "a script asks for what it needs" {

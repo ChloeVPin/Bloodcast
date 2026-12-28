@@ -33,7 +33,7 @@ test "a shortcut is found by its name and runs by its identifier" {
     update(mut s, .SetQuery("good m"))
     assert s.results[0].title == "Good Morning" && s.results[0].note == "Shortcut" && s.results[0].kind is .Command
     assert primary_label(s, s.results[0]) == "Run" && second_label(s, s.results[0]) == "Open in Shortcuts" && kind_name(s.results[0]) == "Shortcut"
-    assert row_art(s.results[0]).kind is .File && row_art(s.results[0]).name == SHORTCUTS_APP
+    assert row_art(s.results[0], false).kind is .File && row_art(s.results[0], false).name == SHORTCUTS_APP
     update(mut s, .ActivateSelected)
     let .RunShell(sh) = s.action.clone() else { return assert false }
     assert sh.command == "/usr/bin/shortcuts run '$MORNING'" && sh.name == "Good Morning" && sh.users && runs_shortcut(sh)

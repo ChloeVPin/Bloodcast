@@ -179,7 +179,7 @@ static float list_height(const OpeningList *l) {
 }
 
 // How long a timer runs before something else is typed. It goes on until its list is gone.
-#define TIMED 1.85f
+#define TIMED 2.5f
 
 // When everything is typed and shown. A letter takes its time, and nobody types like a clock.
 static float typed_at(int letter) { return 0.071f * (float)letter + 0.018f * sinf((float)letter * 2.3f); }

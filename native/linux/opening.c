@@ -309,6 +309,9 @@ static void leave(void *unused) {
     show.timer = bloodcast_after(8, leave, NULL);
 }
 
+// The desktop decides where its window is among others.
+void bloodcast_palette_plain(uint64_t on) { (void)on; }
+
 // The search is there now, in front of it.
 void bloodcast_opening_leaves(void) {
     if (!show.on) return;

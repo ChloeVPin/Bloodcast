@@ -7,16 +7,21 @@ pub const WIN_H: f32 = 500.0
 pub const HEADER_H: f32 = 56.0
 /// The one margin: rows, the sheet, the menu and the controls all end on the same line.
 pub const EDGE: f32 = 10.0
-/// The button at the end of the selected row, as tall as the row and out to its edge.
-pub const MORE_W: f32 = 34.0
-/// The round button in the middle of that.
+/// All that can be read begins this far from the left of the window, and ends as far from its right: icons, labels, emoji,
+/// words, and the round button. The film in `native/opening.inc` has the same.
+pub const INSET: f32 = 24.0
+/// The same within a row, which begins at the margin.
+pub const ROW_PAD: f32 = INSET - EDGE
+/// The round button that opens the menu of a result.
 pub const MORE_D: f32 = 24.0
+/// What can be clicked for it at the end of the selected row: as tall as the row and out to its edge.
+pub const MORE_W: f32 = 5.0 + MORE_D + ROW_PAD
 pub const MENU_W: f32 = 248.0
 /// The same in a language whose words need more.
 pub const MENU_WIDER: f32 = 304.0
 pub const MENU_PAD: f32 = 6.0
 /// The title. With the edge above it, it is as tall as a row, so that no choice lies over the button.
-pub const MENU_HEAD_H: f32 = MORE_W - MENU_PAD
+pub const MENU_HEAD_H: f32 = ROW_H - ROW_GAP - MENU_PAD
 pub const MENU_ROW_H: f32 = 30.0
 /// A line between two groups of a menu, with the room around it.
 pub const MENU_APART_H: f32 = 11.0
@@ -42,9 +47,12 @@ pub const SECTION_H: f32 = 34.0
 pub const LIST_H: f32 = WIN_H - HEADER_H
 /// Pictures stand three to a line. A tile holds the picture, and under it a line with its name and the key.
 pub const TILES: u64 = 3
-pub const TILE_W: f32 = 242.0
-pub const TILE_GAP: f32 = 7.0
+pub const TILE_W: f32 = 236.0
+pub const TILE_GAP: f32 = 8.0
+/// Around the picture and its line. The picture is what stands at `INSET`, and the tile reaches further out.
 pub const TILE_PAD: f32 = 6.0
+/// What can be clicked for the menu at the end of a tile's line.
+pub const TILE_MORE_W: f32 = 5.0 + MORE_D + TILE_PAD
 pub const TILE_PIC_H: f32 = 136.0
 pub const TILE_FOOT_H: f32 = 32.0
 pub const TILE_H: f32 = TILE_PAD + TILE_PIC_H + TILE_FOOT_H + ROW_GAP
@@ -57,10 +65,12 @@ pub struct Grid {
     pub w: f32
     pub gap: f32
     pub h: f32
+    /// Where the first of a line starts.
+    pub left: f32
 }
 
 pub fn Mode.grid(m: Mode) -> Grid {
-    if m is .Emoji { Grid { across: 12u64, w: 58.0, gap: 4.0, h: 54.0 + ROW_GAP } } else { Grid { across: TILES, w: TILE_W, gap: TILE_GAP, h: TILE_H } }
+    if m is .Emoji { Grid { across: 12u64, w: 58.0, gap: 4.0, h: 54.0 + ROW_GAP, left: EDGE } } else { Grid { across: TILES, w: TILE_W, gap: TILE_GAP, h: TILE_H, left: INSET - TILE_PAD } }
 }
 
 /// Rows kept laid out beyond each edge of the list, so a fast scroll never shows a gap.
@@ -880,10 +890,10 @@ pub fn more_place(s: State) -> Root {
         let g = s.mode.grid()
         let left = tile_x(g, s.results[s.sel].col)
         if s.mode is .Emoji { return Root { x: left + (g.w - MORE_D) / 2.0, y: top + (tall - MORE_D) / 2.0 } }
-        return Root { x: left + g.w - (MORE_W + MORE_D) / 2.0, y: top + tall - (TILE_FOOT_H + MORE_D) / 2.0, button: true }
+        return Root { x: left + g.w - TILE_PAD - MORE_D, y: top + tall - (TILE_FOOT_H + MORE_D) / 2.0, button: true }
     }
     let width = if s.mode.has_preview() { NARROW_W } else { WIN_W }
-    Root { x: width - EDGE - (MORE_W + MORE_D) / 2.0, y: top + (tall - MORE_D) / 2.0, button: true }
+    Root { x: width - INSET - MORE_D, y: top + (tall - MORE_D) / 2.0, button: true }
 }
 
 /// How wide a menu is.
@@ -906,7 +916,7 @@ priv fn place_menu(mut s: State, from: Option<(f32, f32)>) {
         let bottom = top + cell_height(s, s.sel) - ROW_GAP
         let above = top - ROW_GAP - menu_height(s.menu)
         // A taller row has the pointer lower than the title reaches.
-        y = if bottom - top <= MORE_W { top } else { bottom + ROW_GAP }
+        y = if bottom - top <= ROW_H - ROW_GAP { top } else { bottom + ROW_GAP }
         s.root = more_place(s)
         if s.mode.has_preview() {
             x = NARROW_W
@@ -916,6 +926,8 @@ priv fn place_menu(mut s: State, from: Option<(f32, f32)>) {
             let g = s.mode.grid()
             let left = tile_x(g, s.results[s.sel].col)
             x = if left + g.w + 1.0 + menu_w(s) <= WIN_W - EDGE { left + g.w + 1.0 } else { left - 1.0 - menu_w(s) }
+            // A wide one fits on neither side of the tile in the middle. It ends before the button then.
+            if x < EDGE { x = left + g.w - TILE_MORE_W - 1.0 - menu_w(s) }
             y = top
         } else if y > lowest && above >= EDGE {
             y = above
@@ -1007,7 +1019,7 @@ pub fn row_at(s: State, x: f32, y: f32) -> Option<u64> {
 }
 
 /// Where the tiles of column `col` start.
-pub fn tile_x(g: Grid, col: u64) -> f32 { EDGE + col.to_f32() * (g.w + g.gap) }
+pub fn tile_x(g: Grid, col: u64) -> f32 { g.left + col.to_f32() * (g.w + g.gap) }
 
 /// What Cmd+Enter does with `item`: the action people want next.
 priv fn second_action(s: State, item: ResultItem) -> Action {
