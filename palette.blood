@@ -1112,6 +1112,9 @@ pub fn show_snippet(mut s: State, name: str) {
     reveal_selection(mut s)
 }
 
+/// Forget all copies but the pinned ones.
+pub fn clear_copies(mut s: State) { s.clipboard.retain(|c| c.pin > 0u64) }
+
 /// Do `act`, and remember that `key` was used.
 pub fn run_item(mut s: State, key: str, act: Action) {
     if key.len() > 0u64 {
@@ -1205,7 +1208,7 @@ priv fn pick(mut s: State, index: u64) {
             place_menu(mut s, from)
         }
         .ClearClips => {
-            s.clipboard.retain(|c| c.pin > 0u64)
+            clear_copies(mut s)
             restart(mut s)
             say(mut s, "History cleared")
         }

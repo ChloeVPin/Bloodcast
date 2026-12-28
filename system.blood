@@ -21,6 +21,10 @@ pub enum Deed {
     /// Keep the display on and the computer awake for so many minutes, or with 0 until told otherwise.
     KeepAwake(u64)
     LetSleep
+    /// Forget all copies but the pinned ones.
+    ClearCopies
+    /// Bloodcast itself.
+    Quit
     /// Choose a colour anywhere on the screen, and copy it.
     PickColor
 }
@@ -39,15 +43,17 @@ pub fn deed_entries() -> Vec<SystemEntry> {
         SystemEntry { name: "Play or Pause", deed: .Some(.Play), symbol: "play" }
         SystemEntry { name: "Next Track", deed: .Some(.NextTrack), symbol: "next" }
         SystemEntry { name: "Previous Track", deed: .Some(.PreviousTrack), symbol: "previous" }
-        SystemEntry { name: "Keep Awake", words: "Caffeinate Caffeine, Prevent Sleep, No Sleep", deed: .Some(.KeepAwake(0)), symbol: "cup" }
+        SystemEntry { name: "Keep Awake", words: "Caffeinate Caffeine Coffee, Prevent Sleep, No Sleep", deed: .Some(.KeepAwake(0)), symbol: "cup" }
         SystemEntry { name: "Keep Awake for 1 Hour", words: "Caffeinate Caffeine, Prevent Sleep, No Sleep", deed: .Some(.KeepAwake(60)), symbol: "cup" }
         SystemEntry { name: "Keep Awake for 4 Hours", words: "Caffeinate Caffeine, Prevent Sleep, No Sleep", deed: .Some(.KeepAwake(240)), symbol: "cup" }
         SystemEntry { name: "Stop Keeping Awake", words: "Caffeinate Caffeine Decaffeinate, Stop Caffeinate, Let Sleep, Allow Sleep", deed: .Some(.LetSleep), symbol: "moon" }
         SystemEntry { name: "Pick Color", words: "Color Picker, Colour Picker, Eyedropper", deed: .Some(.PickColor), symbol: "pipette" }
+        SystemEntry { name: "Clear Clipboard History", deed: .Some(.ClearCopies), symbol: "clipboard-clear", confirm: true }
         SystemEntry { name: "Hide All Other Apps", deed: .Some(.HideOthers), symbol: "eye-off" }
         SystemEntry { name: "Show All Hidden Apps", deed: .Some(.ShowHidden), symbol: "eye" }
         SystemEntry { name: "Quit All Other Apps", deed: .Some(.QuitOthers), symbol: "quit", confirm: true }
         SystemEntry { name: "Quit All Apps", deed: .Some(.QuitAll), symbol: "quit", confirm: true }
+        SystemEntry { name: "Quit Bloodcast", deed: .Some(.Quit), symbol: "quit", confirm: true }
     ]
 }
 
@@ -157,6 +163,12 @@ fn carry_out(mut s: State, deed: Deed) needs { Native } {
             finish(mut s, stay_awake(mut s, 0), "Your desktop did not take that")
             if s.want_hide { Native.tell("It can sleep again") }
         }
+        .ClearCopies => {
+            clear_copies(mut s)
+            finish(mut s, true, "")
+            Native.tell("Clipboard history cleared")
+        }
+        .Quit => s.want_quit = true
         .PickColor => finish(mut s, Native.pick_color() == 1u64, "Your desktop did not take that")
     }
 }
