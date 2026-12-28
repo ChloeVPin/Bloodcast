@@ -282,7 +282,7 @@ priv fn view_named(kind: str) -> Option<Mode> {
 /// What else a command of Bloodcast's own is found by.
 priv fn command_words(kind: str) -> str {
     match kind {
-        "clipboard" => "Bloodcast, Paste Copied Pasteboard"
+        "clipboard" => "Bloodcast, Paste Copy Copied Pasteboard"
         "screenshots" => "Bloodcast, Screen Captures"
         "emoji" => "Bloodcast, Smileys, Special Characters, Unicode"
         "windows" => "Bloodcast, Switch Windows"
@@ -291,8 +291,9 @@ priv fn command_words(kind: str) -> str {
         "processes" => "Kill Force Quit Stop Activity Task Manager, CPU Memory RAM Usage"
         "new-snippet" => "Create Add Save"
         "new-link" => "Create Add Save, Quicklink, Quick Link"
-        "settings" => "Bloodcast, Preferences Options"
+        "settings" => "Bloodcast, Preferences Prefs Options"
         "shortcuts" => "Bloodcast, Hotkeys Keyboard, Global Shortcuts, Settings"
+        "import" => "Bloodcast, Snippets Quicklinks, Move Switch"
         "guide" => "Help Manual Documentation Docs, How To"
         "about" => "Version, Check for Updates, Updates Upgrade, Changelog"
         _ => "Bloodcast"
@@ -319,6 +320,7 @@ priv fn add_builtin(mut out: Vec<ResultItem>, s: State, f: Search) {
         let action: Action = if view_named(c.kind) is .Some(m) { .Go(m) } else {
             match c.kind {
                 "reload" => .Reload
+                "import" => .OpenPage(.Search)
                 "shortcuts" => .OpenPage(.Shortcuts)
                 "guide" => .Open(GUIDE_URL)
                 "about" => .OpenPage(.About)

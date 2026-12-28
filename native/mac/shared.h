@@ -17,6 +17,13 @@ NSWindow *bloodcast_settings_window(void);
 NSScreen *bloodcast_pointed_screen(void);
 // The process the palette was opened over, or 0.
 int64_t bloodcast_target(void);
+// The clipboard's change count, negative for a secret. It is the same again once what an app copied for Bloodcast is gone.
+int64_t bloodcast_clipboard_stamp(void);
+// Whether an app may be copying for Bloodcast, and the stamp from before when what is on the clipboard came from that, or 0.
+bool bloodcast_clipboard_lent(void);
+int64_t bloodcast_lent_stamp(void);
+// Marks what was put back on the clipboard: with the change count it got, and the stamp it had.
+extern NSPasteboardType const BloodcastPutBack;
 // Copied pictures, for the hand-over to a fresh Bloodcast.
 NSData *bloodcast_pictures_packed(void);
 void bloodcast_pictures_unpack(const uint8_t *bytes, size_t len);

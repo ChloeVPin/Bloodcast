@@ -331,7 +331,7 @@ priv fn apply_pane(mut s: State, move msg: PaneMsg) {
             }
             match what {
                 .ClearHistory => {
-                    s.clipboard.retain(|c| c.pin > 0u64)
+                    clear_copies(mut s)
                     pane_note(mut s, "History cleared", false)
                 }
                 .ResetRanking => {
