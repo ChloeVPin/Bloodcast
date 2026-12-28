@@ -11,8 +11,9 @@ static BOOL onDesktop(pid_t pid) {
 
 static BOOL checkFrames(NSString *dir) {
     NSArray *names = [NSFileManager.defaultManager contentsOfDirectoryAtPath:dir error:nil];
-    if (names.count != 17) {
-        fprintf(stderr, "Expected 17 UI frames, got %lu\n", (unsigned long)names.count);
+    // The self-check itself fails when one of them can't be saved.
+    if (names.count < 40) {
+        fprintf(stderr, "Only %lu UI frames\n", (unsigned long)names.count);
         return NO;
     }
     NSData *previous = nil;
