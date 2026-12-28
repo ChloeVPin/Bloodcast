@@ -98,6 +98,7 @@ A new look in glass, and a lot more to find: emoji, windows, bookmarks, timers, 
 - **Hide from Search.** Cmd+K leaves out what you never look for, and Settings, Search shows it again
 - **Searched before.** Up in an empty search brings it back. Results show their alias and shortcut
 - **Shortcuts for every keyboard.** They can use the arrow keys, such as `ctrl+option+left` for Left Half. Inside Bloodcast they work with a Russian, Greek, Arabic, Korean or any other keyboard, and Cmd+1 to Cmd+9 with a French one
+- **A keyboard layout for the search.** If you have several on a Mac, it can open with a Latin one, or one you choose, and give yours back when it closes
 
 ### Speed and feel
 

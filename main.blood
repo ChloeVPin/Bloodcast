@@ -163,6 +163,7 @@ fn keep_place(mut s: State) { s.changed.push(("position", "${s.prefs.moved.right
 
 fn PaletteWindow.hide(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native } {
     if !s.headless {
+        Native.restore_input()
         let target = Native.target()
         if !has_window(s) {
             // Hiding the whole app gives the keyboard back to the one before.
@@ -200,6 +201,7 @@ priv fn PaletteWindow.gone(mut p: PaletteWindow, mut s: State) needs { ui.Window
 
 fn PaletteWindow.show(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native, std.sys.Clock } {
     s.now = wall_seconds()
+    if !s.sandbox && s.os is .Mac && s.prefs.input_source != "keep" { Native.prepare_input(s.prefs.input_source) }
     let front = if s.headless { "" } else { front_app(!s.sandbox) }
     if front.len() > 0u64 { p.be_regular(false) }
     if !s.sandbox {
@@ -251,6 +253,7 @@ fn PaletteWindow.show(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
         Native.settings_aside()
         Native.arrive()
         p.sh.set_visible(true)
+        Native.focus_input()
         Native.check_icons()
     } else { present_check(mut s, mut p.sh, mut p.w, k) }
     p.visible = true
@@ -340,7 +343,7 @@ fn PaletteWindow.listen(mut p: PaletteWindow, mut s: State, wait_ms: u64) -> boo
             if p.visible { p.had_focus = true }
             if k == ui.engine.EV_FOCUS {
                 p.lost_at = 0u64
-                if p.visible && !s.headless { Native.has_keys() }
+                if p.visible && !s.headless { Native.has_keys(); Native.focus_input() }
             }
         } else if k == ui.engine.EV_BLUR {
             // Quick Look may take the keyboard for a click. It belongs to the palette.
@@ -784,6 +787,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
         if state.changed.len() > 0u64 || state.binding_edits.len() > 0u64 { save_changes(mut state) }
     }
     drop_hotkeys(mut state, mut p.sh)
+    Native.restore_input()
     p.sh.close()
     if check.failed > 0u64 || (headless && !check.finished) { 1u8 } else { 0u8 }
 }

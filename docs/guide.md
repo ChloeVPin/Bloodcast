@@ -73,6 +73,8 @@ Press Cmd+, or click Settings. Changes apply at once.
 
 <img src="settings.png" alt="The Clipboard page of the settings window" width="480">
 
+If you have more than one keyboard layout on a Mac, General can switch to a Latin one, or to one you choose, whenever the search opens. Yours comes back when it closes.
+
 ## Aliases and shortcuts
 
 In Settings, Shortcuts, find an app, a command, a view, a snippet, a settings pane, a system action or one of Apple's shortcuts. Then click Record and press the keys, or click Add an alias beside it and type one. To take a shortcut away, click it and press Delete.
