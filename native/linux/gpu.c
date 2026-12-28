@@ -356,6 +356,12 @@ static void put_range(Pen *p, const Shaped *g, uint32_t from, uint32_t to, float
     }
 }
 
+// How far a line that leaves `room` in its box starts from the left.
+static float aside(const TextRun *r, float room) {
+    uint32_t align = r->align & 3u;
+    return room > 0.0f && align ? room * (align == 1 ? 0.5f : 1.0f) : 0.0f;
+}
+
 static void put_line(Pen *p, const TextRun *r, const uint8_t *s, float scale, const FontMetrics *m) {
     uint32_t n, keep;
     float width, box = r->rect.z * scale, x = r->rect.x * scale, dots_w = 0.0f;
@@ -368,12 +374,41 @@ static void put_line(Pen *p, const TextRun *r, const uint8_t *s, float scale, co
         for (keep = 0; keep < n && width + g[keep].adv <= box - dots_w; keep++) width += g[keep].adv;
         width += dots_w;
     }
-    uint32_t align = r->align & 3u;
-    if (width < box && align) x += (box - width) * (align == 1 ? 0.5f : 1.0f);
+    x += aside(r, box - width);
     float up = r->align & RUN_TRIM_CAP ? m->cap : m->ascent - m->descent;
     float base = r->rect.y * scale + (r->rect.w * scale + up) * 0.5f;
     put_range(p, g, 0, keep, x, base);
     if (keep < n) put(p, &dots, x + width - dots_w, base);
+}
+
+// A paragraph with words that run from right to left. It breaks in the order in which it is read, and each line is put in
+// order by itself. `base` is where its first line stands, and then the line after it.
+static void put_turned(Pen *p, const TextRun *r, const uint8_t *s, uint32_t len, Runs runs, float scale, const FontMetrics *m, float *base) {
+    float x = r->rect.x * scale, box = r->rect.z * scale, bottom = (r->rect.y + r->rect.w) * scale, width;
+    uint32_t n;
+    const Shaped *g = bloodcast_text_shape(r->face, r->size_milli, scale, s, len, &n, &width);
+    // How much room the letters from each byte on take.
+    float *room = calloc(len, sizeof *room);
+    if (!room) return;
+    for (uint32_t i = 0; i < n; i++) room[g[i].cluster] += g[i].adv;
+    for (uint32_t start = 0, next; start < len && *base + m->descent <= bottom + 0.5f; start = next, *base += m->line) {
+        uint32_t i = start, gap = UINT32_MAX;
+        float w = 0.0f;
+        for (; i < len; i++) {
+            bool space = s[i] == ' ' || s[i] == '\t';
+            if (room[i] > 0.0f && w + room[i] > box && i > start) {
+                if (space && gap != i - 1) gap = i;
+                break;
+            }
+            if (space) gap = i;
+            w += room[i];
+        }
+        uint32_t end = next = i;
+        if (i < len && gap != UINT32_MAX && gap > start) { end = gap; next = gap + 1; }
+        g = bloodcast_text_shape_piece(r->face, r->size_milli, scale, s + start, end - start, runs, &n, &width);
+        put_range(p, g, 0, n, x + aside(r, box - width), *base);
+    }
+    free(room);
 }
 
 // More than two lines high: each paragraph breaks at its spaces.
@@ -384,6 +419,12 @@ static void put_wrapped(Pen *p, const TextRun *r, const uint8_t *s, float scale,
         for (to = from; to < r->byte_len && s[to] != '\n'; to++) {}
         uint32_t n = 0, start = 0;
         float width;
+        Runs runs;
+        if (bloodcast_text_turns(s + from, to - from, &runs)) {
+            put_turned(p, r, s + from, to - from, runs, scale, m, &base);
+            if (base + m->descent > bottom + 0.5f) return;
+            continue;
+        }
         const Shaped *g = to > from ? bloodcast_text_shape(r->face, r->size_milli, scale, s + from, to - from, &n, &width) : NULL;
         do {
             if (base + m->descent > bottom + 0.5f) return;
@@ -400,7 +441,8 @@ static void put_wrapped(Pen *p, const TextRun *r, const uint8_t *s, float scale,
             }
             uint32_t end = i, next = i;
             if (i < n && gap != UINT32_MAX && gap > start) { end = gap; next = gap + 1; }
-            put_range(p, g, start, end, x, base);
+            for (w = 0.0f, i = start; i < end; i++) w += g[i].adv;
+            put_range(p, g, start, end, x + aside(r, box - w), base);
             base += m->line;
             start = next;
         } while (start < n);
