@@ -6,6 +6,12 @@ priv fn asks_for(query: str, secs: i64, name: str) -> bool {
     got.len() == 1u64 && got[0u64].secs == secs && got[0u64].name == name
 }
 
+test "a countdown and a pomodoro are timers too" {
+    assert asked_timers("countdown").len() == 3u64
+    let p = asked_timers("pomodoro")
+    assert p.len() == 1u64 && p[0].secs == 1500 && p[0].name == "Pomodoro"
+}
+
 test "a timer is asked for in many ways" {
     assert asks_for("timer 10m", 600, "") && asks_for("Timer 10 minutes", 600, "") && asks_for("timer 10", 600, "") && asks_for("timer 10 m", 600, "") && asks_for("timer for 90 sec", 90, "")
     assert asks_for("timer 25 min tea", 1500, "tea") && asks_for("timer 25 min for Tea with Zoë", 1500, "Tea with Zoë") && asks_for("timer 6 min 2 eggs", 360, "2 eggs")

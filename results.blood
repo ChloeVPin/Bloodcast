@@ -288,8 +288,9 @@ priv fn command_words(kind: str) -> str {
         "windows" => "Bloodcast, Switch Windows"
         "menus" => "Bloodcast, Menu Bar"
         "bookmarks" => "Bloodcast, Favorites"
-        "processes" => "Kill Force Quit Stop Activity Task Manager"
-        "new-snippet" | "new-link" => "Create Add Save"
+        "processes" => "Kill Force Quit Stop Activity Task Manager, CPU Memory RAM Usage"
+        "new-snippet" => "Create Add Save"
+        "new-link" => "Create Add Save, Quicklink, Quick Link"
         "settings" => "Bloodcast, Preferences Options"
         _ => "Bloodcast"
     }
@@ -531,6 +532,15 @@ priv fn add_aliased(mut out: Vec<ResultItem>, s: State, typed: str) {
     for item in targets(s, typed) { if item.key == key { add(mut out, item.clone()) } }
 }
 
+/// What is looked for in `open safari` and `notes app`, when nothing is called like that.
+priv fn bare_name(typed: str) -> Option<str> {
+    let words: Vec<str> = [w.clone() for w in typed.split(" ") if w.len() > 0u64]
+    if words.len() < 2u64 { return .None }
+    let from: u64 = if ["open", "launch", "start", "run"].any(|v| eq_ci(v, words[0])) { 1u64 } else { 0u64 }
+    let to = if words.len() > from + 1u64 && eq_ci(words[words.len() - 1u64], "app") { words.len() - 1u64 } else { words.len() }
+    if to - from == words.len() { .None } else { .Some(std.text.join([words[i].clone() for i in from..to], " ")) }
+}
+
 /// Recompute `results` from the current query, mode, and data sources.
 pub fn rebuild(mut s: State) {
     s.rows += 1
@@ -560,7 +570,13 @@ pub fn rebuild(mut s: State) {
                 } else if color_row(typed, SUM_SCORE) is .Some(r) { .Some(r) } else if money_row(s, typed, SUM_SCORE) is .Some(r) { .Some(r) } else { made_row(mut s, typed, SUM_SCORE) }
                 let timers: Vec<ResultItem> = []
                 let timed = add_timers(mut timers, s, f, typed, SUM_SCORE) && row is .None
-                if out.len() == 0u64 && timers.len() == 0u64 && row is .None {
+                let found = out.len() > 0u64 || timers.len() > 0u64 || row is .Some(_)
+                if !found && bare_name(typed) is .Some(name) {
+                    f = search_for(s, name)
+                    add_all(mut out, s, f, false)
+                }
+                if !found && out.len() == 0u64 {
+                    f = search_for(s, typed)
                     f.guess = true
                     add_all(mut out, s, f, false)
                 }

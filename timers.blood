@@ -161,9 +161,11 @@ pub fn asked_timers(query: str) -> Vec<Timer> {
     let bare = at
     if bare + 1u64 < n && among(words[bare], "a|an") { bare += 1 }
     if among(words[bare], "timer") {
-        if bare + 1u64 == n { return [Timer { secs: m * 60 } for m in OFFERED] }
+        if bare + 1u64 == n { return offered() }
         return one_timer(time_and_name(words, bare + 1u64, true))
     }
+    if n == 1u64 && among(words[0], "countdown") { return offered() }
+    if n == 1u64 && among(words[0], "pomodoro") { return [Timer { secs: 1500, name: "Pomodoro" }] }
     if among(words[bare], LIKE_TIMERS) { return if words.any(|w| w.contains(":") && !w.ends_with(":")) { none } else { one_timer(time_and_name(words, bare + 1u64, false)) } }
     // 10 minute timer
     for i in at + 1u64..n {
@@ -179,6 +181,8 @@ pub fn asked_timers(query: str) -> Vec<Timer> {
     }
     none
 }
+
+priv fn offered() -> Vec<Timer> { [Timer { secs: m * 60 } for m in OFFERED] }
 
 priv fn one_timer(t: Option<Timer>) -> Vec<Timer> {
     if t is .Some(it) { if it.secs > 0 { return [it.clone()] } }
