@@ -27,7 +27,6 @@ uint64_t bloodcast_found(uint8_t *out, size_t out_len) { (void)out; (void)out_le
 uint64_t bloodcast_texts_unread(void) { return 0; }
 uint64_t bloodcast_texts_slow(void) { return 0; }
 void bloodcast_texts_forget(void) {}
-uint64_t bloodcast_thumb(const uint8_t *name, size_t name_len, float w, float h, float scale, float radius, uint8_t *out, size_t out_len) { (void)name; (void)name_len; (void)w; (void)h; (void)scale; (void)radius; (void)out; (void)out_len; return 0; }
 uint64_t bloodcast_file_facts(const uint8_t *path, size_t path_len, uint8_t *out, size_t out_len) { (void)path; (void)path_len; (void)out; (void)out_len; return 0; }
 uint64_t bloodcast_openers(const uint8_t *path, size_t path_len, uint8_t *out, size_t out_len) { (void)path; (void)path_len; (void)out; (void)out_len; return 0; }
 uint64_t bloodcast_trash(const uint8_t *path, size_t path_len) { (void)path; (void)path_len; return 0; }
@@ -35,5 +34,4 @@ void bloodcast_look(const uint8_t *path, size_t path_len) { (void)path; (void)pa
 uint64_t bloodcast_looking(void) { return 0; }
 uint64_t bloodcast_lock_screen(void) { return 0; }
 void bloodcast_step_aside(void) {}
-uint64_t bloodcast_draw_icon(uint64_t kind, float box, float pt, float scale, uint32_t ink, const uint8_t *name, size_t name_len, uint8_t *out, size_t out_len) { (void)kind; (void)box; (void)pt; (void)scale; (void)ink; (void)name; (void)name_len; (void)out; (void)out_len; return 0; }
 uint64_t bloodcast_photograph(uint64_t settings, const uint8_t *path, size_t path_len) { (void)settings; (void)path; (void)path_len; return 0; }

@@ -180,10 +180,10 @@ typedef struct { void (*run)(void *); void *data; } Task;
 typedef struct { int fd; Task ready; } Watch;
 typedef struct { unsigned id; uint64_t at; Task due; } Timer;
 
-static Watch watches[64];
-static int watch_count;
-static Timer timers[64];
-static int timer_count;
+static Watch *watches;
+static int watch_count, watch_cap;
+static Timer *timers;
+static int timer_count, timer_cap;
 static unsigned last_timer;
 
 static pthread_mutex_t tasks_lock = PTHREAD_MUTEX_INITIALIZER;
@@ -228,7 +228,11 @@ void bloodcast_on_main(void (*run)(void *), void *data) {
 void bloodcast_watch(int fd, void (*ready)(void *), void *data) {
     if (fd < 0) return;
     bloodcast_unwatch(fd);
-    if (watch_count == 64) abort();
+    if (watch_count == watch_cap) {
+        watch_cap = watch_cap ? watch_cap * 2 : 32;
+        watches = realloc(watches, (size_t)watch_cap * sizeof *watches);
+        if (!watches) abort();
+    }
     watches[watch_count++] = (Watch){ fd, { ready, data } };
 }
 
@@ -241,7 +245,11 @@ void bloodcast_unwatch(int fd) {
 }
 
 unsigned bloodcast_after(uint32_t ms, void (*due)(void *), void *data) {
-    if (timer_count == 64) abort();
+    if (timer_count == timer_cap) {
+        timer_cap = timer_cap ? timer_cap * 2 : 16;
+        timers = realloc(timers, (size_t)timer_cap * sizeof *timers);
+        if (!timers) abort();
+    }
     if (!++last_timer) last_timer = 1;
     timers[timer_count++] = (Timer){ last_timer, bloodcast_now_ns() + ms * 1000000ull, { due, data } };
     return last_timer;
@@ -298,8 +306,14 @@ void bloodcast_each_turn(bool (*turn)(void)) {
 
 void bloodcast_pump(uint32_t ms) {
     for (int i = 0; i < turn_count; i++) if (turns[i]()) ms = 0;
-    struct pollfd fds[65];
+    static struct pollfd *fds;
+    static int fd_cap;
     int count = watch_count;
+    if (count >= fd_cap) {
+        fd_cap = watch_cap + 1;
+        fds = realloc(fds, (size_t)fd_cap * sizeof *fds);
+        if (!fds) abort();
+    }
     fds[0] = (struct pollfd){ wake_fd, POLLIN, 0 };
     for (int i = 0; i < count; i++) fds[i + 1] = (struct pollfd){ watches[i].fd, POLLIN, 0 };
     int wait = atomic_load(&woken) ? 0 : until_timer(ms > 60000 ? 60000 : (int)ms);

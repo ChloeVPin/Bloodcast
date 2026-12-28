@@ -110,6 +110,8 @@ bool bloodcast_target_is_terminal(void);
 int64_t bloodcast_target(void);
 // Whether one of our windows has the keyboard.
 bool bloodcast_any_focus(void);
+// Whether a Wayland desktop tells which windows there are. It may have none.
+bool bloodcast_tops_told(void);
 // Listens no more for what other windows do.
 void bloodcast_tops_close(void);
 
@@ -124,6 +126,7 @@ void bloodcast_paste_find(void);
 
 // Whether a command has not ended yet.
 bool bloodcast_runs_under_way(void);
+void bloodcast_adopt(void);
 char *bloodcast_front_token(const char *app);
 char *bloodcast_uri_of(const char *path);
 

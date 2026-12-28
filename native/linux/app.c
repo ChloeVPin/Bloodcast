@@ -2,6 +2,7 @@
 #include "clipboard.h"
 #include "desktop.h"
 #include "hotkeys.h"
+#include "icons.h"
 #include "settings.h"
 #include "window.h"
 #include <errno.h>
@@ -190,6 +191,7 @@ static const char help[] =
 
 // Whether this process has done all it was started for: it said something to the Bloodcast that runs, or helps it.
 uint64_t bloodcast_reader(void) {
+    if (bloodcast_pictures_served()) return 1;
     char **w = words();
     if (!w[0] || !w[1] || getenv("BLOODCAST_VERIFY_DIR")) return 0;
     if (started_with("--version") || started_with("-v")) {
@@ -323,6 +325,7 @@ uint64_t bloodcast_renewed(void) {
     uint8_t *all = size > 8 ? mmap(NULL, size, PROT_READ, MAP_PRIVATE, fd, 0) : MAP_FAILED;
     close(fd);
     open_door();
+    bloodcast_adopt();
     if (all == MAP_FAILED) return 1;
     uint64_t text;
     memcpy(&text, all, sizeof text);

@@ -331,6 +331,9 @@ void bloodcast_to_target(void) {
     }
 }
 
+// Whether this desktop tells which windows there are.
+bool bloodcast_tops_told(void) { return tops_open(); }
+
 bool bloodcast_any_focus(void) {
     for (Window **w = bloodcast_windows(); *w; w++) if ((*w)->focused) return true;
     return false;
