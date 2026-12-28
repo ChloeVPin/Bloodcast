@@ -3,7 +3,8 @@
 ## Unreleased
 
 - Pin copies in the clipboard history with Cmd+F. They stay on top and don't expire until Bloodcast quits
-- Save a copy as a snippet
+- New Snippet and New Link in the search, and Save as Snippet and Save as Link for a copy
+- Edit a snippet, show its file or move it to the Trash from Cmd+K
 - Placeholders in snippets, links and commands: `{date}`, `{clipboard}`, `{argument}`, `{cursor}` and more. Snippets that have them as plain text need a backslash now: `\{date}`
 - Links and commands can ask for several things, with defaults and lists to choose from
 - `shell show` in `commands.tsv` shows what a command prints, `shell copy` copies it, and `confirm` asks first

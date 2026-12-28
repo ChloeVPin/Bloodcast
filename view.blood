@@ -33,7 +33,7 @@ fn still_reading(s: State) -> bool { s.mode is .Screenshots && s.look.unread > 0
 
 fn empty_title(s: State) -> str {
     if still_reading(s) { return "Still reading your screenshots" }
-    if s.query.trim().len() > 0u64 { return "No results" }
+    if s.query.trim().len() > 0u64 { return if asking_problem(s).len() > 0u64 { "Not an address yet" } else { "No results" } }
     match s.mode {
         .Clipboard => if !s.prefs.clipboard { "Clipboard history is off" } else if s.paused { "Clipboard history is paused" } else { "Nothing copied yet" }
         .Files => "No recent files"
@@ -50,13 +50,14 @@ pub fn empty_subtitle(s: State) -> str {
     let q = s.query.trim()
     if still_reading(s) && s.look.slow { return "${s.os.pick("macOS", "Tesseract")} is getting ready to read them. The first time takes about a minute" }
     if still_reading(s) { return "No match for “${head_of(q, 30u64)}” so far, ${s.look.unread} left. New ones appear here" }
+    if asking_problem(s).len() > 0u64 && q.len() > 0u64 { return asking_problem(s) }
     if q.len() > 0u64 { return "Nothing here matches “${head_of(q, 30u64)}”" }
     match s.mode {
         .Clipboard => if !s.prefs.clipboard { "Press ${s.os.press("⌘,")} to turn it on in Settings" } else if s.paused { s.os.pick("Resume it from the icon in the menu bar", "Resume it from the icon in the system tray") } else { "What you copy appears here. It is never saved to disk" }
         .Files => "Type a name to look for older ones"
         .Screenshots => s.os.pick("Press ⇧⌘4 to take one", "Take one with Print Screen")
         .Emoji => "Install one, such as Noto Color Emoji"
-        .Snippets => "Add .md or .txt files to ${own_folder(s)}/snippets"
+        .Snippets => "Make one with New Snippet, or add .md or .txt files to ${own_folder(s)}/snippets"
         .All => if is_asking(s) { asking_help(s) } else if is_showing(s) { printed_help(s) } else { "Try an app name, 20% of 150, or 500 km to mi" }
     }
 }

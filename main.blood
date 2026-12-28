@@ -374,6 +374,8 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
     if !quiet { p.show(mut state) }
     sync_menus(state)
     let used_at = std.sys.Clock.now()
+    // The time the palette opened when the user's files were read again last.
+    let read_at = state.shows
     while p.sh.is_open() {
         Native.turn()
         if headless { Native.offscreen_turn() }
@@ -389,6 +391,16 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
                 pane_note(mut state, text, state.pane.importing.said_bad)
                 state.pane.importing.said = ""
             }
+            apply_hotkeys(mut state, mut p.sh)
+            sync_menus(state)
+            state.dirty = true
+        }
+        if state.edited && p.visible && state.shows != read_at {
+            // The user may have saved something in their editor since.
+            read_at = state.shows
+            reload_files(mut state)
+            let bad = problem_summary(state)
+            if bad.len() > 0u64 { complain(mut state, bad) }
             apply_hotkeys(mut state, mut p.sh)
             sync_menus(state)
             state.dirty = true
