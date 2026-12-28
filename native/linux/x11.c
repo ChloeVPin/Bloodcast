@@ -746,7 +746,7 @@ static bool x_open(Window *w) {
         own->depth = screen->root_depth;
     }
     w->scale = bloodcast_x_scale();
-    w->margin_pt = w->on.alpha ? SHADOW_PT : 0;
+    w->margin_pt = !w->on.alpha ? 0 : panel ? PANEL_SHADOW_PT : SHADOW_PT;
     own->id = xcb_generate_id(x);
     own->colors = xcb_generate_id(x);
     xcb_create_colormap(x, XCB_COLORMAP_ALLOC_NONE, own->colors, screen->root, visual);

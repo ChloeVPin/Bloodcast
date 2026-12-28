@@ -597,12 +597,20 @@ static void draw(Shared *s, Pass layout, size_t at, uint32_t count) {
 static Box quad_box(const QuadInst *q, float scale) { return (Box){q->rect.x * scale, q->rect.y * scale, (q->rect.x + q->rect.z) * scale, (q->rect.y + q->rect.w) * scale}; }
 static bool touch(Box a, Box b) { return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1; }
 
+// The glass on the settings has no light on it while another window has the keyboard.
+static Optics optics_of(const BloodcastLook *l, GlassKind kind) {
+    Optics o = bloodcast_optics(kind, l->settings && (l->rests || kind == GLASS_CLEAR), l->light, l->more_contrast);
+    if (l->settings && kind == GLASS_REGULAR) o.cast = 0.0f;
+    return o;
+}
+
 static const Program *use_glass(BloodcastGpu *g, Pass pass, GlassKind kind, bool panel) {
     const Program *p = use(g->s, pass, g->on.w_pt, g->on.h_pt, g->on.scale);
     if (!p) return NULL;
-    Optics o = bloodcast_optics(kind, g->look.settings, g->look.light, g->look.more_contrast);
+    Optics o = optics_of(&g->look, kind);
     p_glUniform4fv(p->optics, sizeof o / 16, (const GLfloat *)&o);
     p_glUniform4f(p->cast, o.cast_blur, 0.0f, 0.0f, 0.0f);
+    p_glUniform4f(p->wide, 0.0f, 0.0f, 0.0f, 0.0f);
     p_glUniform1f(p->panel, !panel ? 0.0f : g->look.settings ? 2.0f : 1.0f);
     return p;
 }
@@ -638,7 +646,7 @@ static void in_layer(BloodcastGpu *g) {
 static void draw_glass(BloodcastGpu *g, const QuadInst *q, size_t at, uint32_t count, GlassKind kind) {
     float scale = g->on.scale;
     lay_down(g, false);
-    Optics o = bloodcast_optics(kind, g->look.settings, g->look.light, g->look.more_contrast);
+    Optics o = optics_of(&g->look, kind);
     if ((o.cast > 0.0f || o.side != 0.0f) && use_glass(g, P_GLASS_SHADOW, kind, false)) draw(g->s, P_QUAD, at, count);
     if (!picture(&g->grab, g->scene.w, g->scene.h, GL_RGBA8)) return;
     Box boxes[TOGETHER];
@@ -761,10 +769,22 @@ static void draw_under(BloodcastGpu *g) {
     const BehindPicture *b = l->backdrop ? bloodcast_behind_picture(g->behind) : NULL;
     Softened soft = {0};
     int level = 0;
-    Optics o = bloodcast_optics(kind, l->settings, l->light, l->more_contrast);
+    Optics o = optics_of(l, kind);
     if (!l->more_contrast && !l->settings) o.line = l->light ? 0.45f : 0.10f;
     // The side of a window is a flat pane. Only what stands out has edges that bend.
-    if (g->on.roams) o.bend = 0.0f;
+    if (g->on.roams && !l->settings) o.bend = 0.0f;
+    // While another window has the keyboard, macOS shows no more than colours through this glass.
+    if (l->settings && l->rests && !l->more_contrast) {
+        o.soft = 16.0f;
+        o.ceiling = o.ceiling_large = 0.82f;
+        o.bend = 0.0f;
+    } else if (l->settings && !l->light && !l->more_contrast) {
+        o.line = 0.125f;
+        o.black = 0.05f;
+        o.white = 1.11f;
+        o.chroma = 1.2f;
+        o.ceiling = o.ceiling_large = 1.0f;
+    }
     if (b && g->desktop) {
         Box all = {b->x, b->y, b->x + g->on.w_pt * b->scale, b->y + g->on.h_pt * b->scale};
         float reach;
@@ -892,8 +912,10 @@ static void draw_window(BloodcastGpu *g, GLuint fbo, bool flip) {
     const BehindPicture *b = g->desktop && !g->on.alpha ? bloodcast_behind_picture(g->behind) : NULL;
     if (b) bind(4, g->desktop);
     p_glUniform4f(p->part, (float)g->scene.w, (float)g->scene.h, (float)m, g->look.panel_radius);
-    if (g->look.settings) p_glUniform4f(p->shade, 30.0f, g->look.light ? 0.30f : 0.46f, g->look.light ? 0.14f : 0.45f, 0.0f);
-    else p_glUniform4f(p->shade, 14.6f, 0.28f, 0.87f, 0.0f);
+    const BloodcastLook *l = &g->look;
+    if (!l->settings) p_glUniform4f(p->shade, 14.6f, 0.28f, 0.87f, 4.4f);
+    else if (l->rests) p_glUniform4f(p->shade, 14.8f, l->light ? 0.20f : 0.42f, l->light ? 0.285f : 0.86f, 7.4f);
+    else p_glUniform4f(p->shade, 38.6f, l->light ? 0.30f : 0.62f, l->light ? 0.33f : 0.98f, 17.0f);
     p_glUniform4f(p->at, b ? b->x : 0.0f, b ? b->y : 0.0f, b ? b->scale / g->on.scale : 0.0f, flip ? 1.0f : 0.0f);
     fill(p, (Box){0.0f, 0.0f, (float)w, (float)h});
 }

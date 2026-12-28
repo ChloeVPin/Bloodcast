@@ -595,9 +595,19 @@ void main() {
 #endif
 
 #if defined(WINDOW) && defined(FRAGMENT)
+// `soft_box` shows its seams around the corners once a shadow is as wide as that of a window. This one adds up slices of the
+// box, each as wide as the corners leave it there.
+float soft_window(vec2 p, vec2 box, float r, float s) {
+    float lo = clamp(-3.0 * s, p.y - box.y, p.y + box.y), hi = clamp(3.0 * s, p.y - box.y, p.y + box.y), by = (hi - lo) / 12.0, k = 1.0 / (1.41421356 * s), sum = 0.0;
+    for (int i = 0; i < 12; i++) {
+        float y = lo + (float(i) + 0.5) * by, in_corner = min(box.y - r - abs(p.y - y), 0.0), half_w = box.x - r + sqrt(max(r * r - in_corner * in_corner, 0.0));
+        sum += 0.5 * (erf((p.x + half_w) * k) - erf((p.x - half_w) * k)) * exp(-0.5 * y * y / (s * s));
+    }
+    return clamp(sum * by * 0.39894228 / s, 0.0, 1.0);
+}
 uniform sampler2D u_from, u_behind;
 uniform vec4 u_part;  // the frame's size and its margin in pixels, the corners in points
-uniform vec4 u_shade; // the shadow's blur and strength, the dark line around
+uniform vec4 u_shade; // the shadow's blur and strength, the dark line around, and how far down the shadow lies
 uniform vec4 u_at;    // where the frame lies in the picture behind it, and pixels of that per pixel; 0 without one
 void main() {
     vec2 px = v_px - u_part.z, box = u_part.xy * 0.5 / PX, p = px / PX - box;
@@ -610,7 +620,7 @@ void main() {
     }
     float shade = 0.0;
     if (cov < 1.0 && u_part.z > 0.0) {
-        shade = soft_box(p - vec2(0.0, 0.3 * u_shade.x), box, max(u_part.w, 0.0), u_shade.x, square) * u_shade.y;
+        shade = soft_window(p - vec2(0.0, u_shade.w), box, max(u_part.w, 0.0), u_shade.x * 0.5) * u_shade.y;
         shade = max(shade, u_shade.z * clamp(1.5 - d * max(PX, 1.0), 0.0, 1.0));
         // It is gone before the surface ends.
         vec2 edge = min(v_px, u_view.xy - v_px) / (0.35 * u_part.z);
@@ -721,7 +731,7 @@ void main() {
         }
         float l = dot(c, LUMA), top = mix(CEILING.x, CEILING.y, clamp((high - 64.0) / 40.0, 0.0, 1.0));
         float straight = BLACK + (WHITE - BLACK) * l, now = BLACK + (WHITE - BLACK) * l * mix(1.0, top, l);
-        c = clamp((straight + (c - l) * CHROMA) * now / max(straight, 1e-3), 0.0, 1.0);
+        c = clamp((straight + (c - l) * CHROMA) * now / max(straight, 1e-3), 0.0, max(WHITE, 1.0));
         c = mix(c, vec3(1.0), FILL);
     }
 #endif
@@ -732,8 +742,8 @@ void main() {
     solid = mix(solid, 1.0, tint);
     float up = n.y * n.y, line = clamp(0.5 - (abs(deep - 0.5) - 0.5) / (2.0 * SOFT), 0.0, 1.0);
     float light = LINE * line * (SPILL < 0.0 || u_panel > 1.5 ? 1.0 : up * up * up * up) + GLOW * mix(1.0, 0.65, clamp((high - 64.0) / 40.0, 0.0, 1.0)) * up * up * up * exp(-deep / (1.7 + 0.09 * bevel));
-    // The search panel has a fine line all around, brighter where its shade is gone.
-    if (u_panel == 1.0 && SPILL >= 0.0) light = LINE * mix(1.0, 1.65, smoothstep(0.5, 1.0, n.y)) * exp(-2.1 * max(deep - 0.75, 0.0));
+    // A window has a fine line all around. That of the search is brighter where its shade is gone.
+    if (u_panel > 0.0 && SPILL >= 0.0) light = LINE * (u_panel > 1.5 ? 1.0 : mix(1.0, 1.65, smoothstep(0.5, 1.0, n.y))) * exp(-2.0 * max(deep - 0.75, 0.0));
     light = clamp(light * v_border.x + v_shadow.x, -1.0, 1.0);
     vec4 glass = mix(vec4(clamp(c + noise(), 0.0, 1.0) * solid, solid), vec4(vec3(step(0.0, light)), 1.0), abs(light));
 #ifdef GLASS

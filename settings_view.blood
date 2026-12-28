@@ -6,7 +6,7 @@ pub const SETTINGS_W: f32 = 780.0
 pub const SETTINGS_H: f32 = 560.0
 /// The strip at the top that moves the window, see `settings_grip`.
 pub const SETTINGS_HEADER_H: f32 = 52.0
-pub const SETTINGS_RADIUS: f32 = 26.0
+pub const SETTINGS_RADIUS: f32 = 20.0
 /// What the window's glass is tinted with, and how strongly.
 pub const SETTINGS_TINT: u32 = 0x060506u32
 pub const SETTINGS_TINT_LIGHT: u32 = 0xF4F4F6u32
@@ -299,14 +299,14 @@ priv fn side_row(mut v: ui.View<Msg>, t: Tones, p: Page, on: bool, here: bool) {
     // A row is a little wider than the field above it, and the tile as far from its end as from its sides.
     v.row_ix(p.index(), ui.Box { w: .Fill, h: .Fixed { pt: SIDE_ROW_H }, align: .Center, gap: 9.0, pad: ui.Insets { left: (SIDE_ROW_H - PAGE_TILE) / 2.0, right: 8.0 }, style: row }) { mut v =>
         page_tile(mut v, p)
-        v.text("label", p.label(), v.style(ui.Style { font: ui.Font.sized(13.0, ui.FACE_REGULAR), color: .Some(t.ink) }))
+        v.text("label", p.label(), v.style(ui.Style { font: ui.Font.sized(13.0, ui.FACE_REGULAR), color: .Some(t.ink), pad: ui.Insets { top: 2.0 } }))
     }
 }
 
 /// The buttons of the window, Back and Forward on glass, and the name of the page.
 priv fn header(mut v: ui.View<Msg>, s: State, t: Tones, typed: bool) {
     v.stack("header", ui.Box { w: .Fill, h: .Fixed { pt: SETTINGS_HEADER_H } }) { mut v =>
-        v.row("title_row", ui.Box { w: .Fill, h: .Fill, align: .Center, pad: ui.Insets { left: 330.0 } }) { mut v =>
+        v.row("title_row", ui.Box { w: .Fill, h: .Fill, align: .Center, pad: ui.Insets { left: 330.0, bottom: 2.0 } }) { mut v =>
             let st = v.style(ui.Style { font: ui.Font.sized(15.0, ui.FACE_SEMIBOLD), color: .Some(t.ink), overlay: true, blocks_input: false })
             v.text("title", if typed { "Search" } else { s.pane.page.label() }, st)
             v.describe_heading()
@@ -391,9 +391,9 @@ priv fn page_cards(mut v: ui.View<Msg>, s: State, t: Tones, typed: bool) {
 }
 
 priv fn about_head(mut v: ui.View<Msg>, s: State, t: Tones) {
-    v.col("about", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 3.0, pad: ui.Insets { bottom: 20.0 } }) { mut v =>
-        let name = v.style(ui.Style { font: ui.Font.aligned(22.0, ui.FACE_BOLD, ui.TextAlign.Center), color: .Some(t.ink) })
-        let small = v.style(ui.Style { font: ui.Font.aligned(13.0, ui.FACE_REGULAR, ui.TextAlign.Center), color: .Some(t.ink_soft) })
+    v.col("about", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 3.0, pad: ui.Insets { bottom: 20.5 } }) { mut v =>
+        let name = v.style(ui.Style { font: ui.Font.aligned(22.0, ui.FACE_BOLD, ui.TextAlign.Center), color: .Some(t.ink), pad: ui.Insets { top: 4.7 } })
+        let small = v.style(ui.Style { font: ui.Font.aligned(13.0, ui.FACE_REGULAR, ui.TextAlign.Center), color: .Some(t.ink_soft), pad: ui.Insets { top: 1.3 } })
         let least = v.style(ui.Style { font: ui.Font.aligned(11.0, ui.FACE_REGULAR, ui.TextAlign.Center), color: .Some(t.ink_quiet) })
         let icon = own_art()
         v.image_styled("icon", ui.Size { w: icon.size, h: icon.size }, s.pane.art.find(icon), v.style(ui.Style {}))
@@ -428,27 +428,27 @@ priv fn card(mut v: ui.View<Msg>, s: State, t: Tones, g: FormGroup) {
     }
     if g.foot.len() > 0u64 {
         let foot = v.style(ui.Style { font: ui.Font.sized(11.0, ui.FACE_REGULAR), color: .Some(t.ink_soft) })
-        v.row("foot", ui.Box { w: .Fill, h: .Hug, pad: ui.Insets { left: CARD_PAD, right: CARD_PAD, top: 8.0 } }) { mut v => v.text_box("text", g.foot, .Fill, .Hug, foot) }
+        v.row("foot", ui.Box { w: .Fill, h: .Hug, pad: ui.Insets { left: CARD_PAD, right: CARD_PAD, top: 8.0, bottom: 1.0 } }) { mut v => v.text_box("text", g.foot, .Fill, .Hug, foot) }
     }
     v.spacer("after", .Fill, .Fixed { pt: 20.0 })
 }
 
 /// What the page is most about, large and in the middle.
 priv fn lead_row(mut v: ui.View<Msg>, s: State, t: Tones, r: FormRow) {
-    v.col("row_${r.key}", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 0.0, pad: ui.Insets { left: CARD_PAD, right: CARD_PAD, top: 34.0, bottom: 22.0 } }) { mut v =>
+    v.col("row_${r.key}", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 0.0, pad: ui.Insets { left: CARD_PAD, right: CARD_PAD, top: 34.0, bottom: 22.3 } }) { mut v =>
         v.describe(0u8, r.title)
         for c in r.controls {
             if c is .Keys { target, caps } { large_keys(mut v, s, t, target, caps) } else { draw_control(mut v, s, t, c, r.title) }
             v.spacer("below", .Fill, .Fixed { pt: 20.0 })
         }
         v.text("title", r.title, v.style(ui.Style { font: ui.Font.aligned(15.0, ui.FACE_SEMIBOLD, ui.TextAlign.Center), color: .Some(t.ink) }))
-        v.spacer("between", .Fill, .Fixed { pt: 4.0 })
+        v.spacer("between", .Fill, .Fixed { pt: 5.7 })
         v.text_box("sub", r.sub, .Fill, .Hug, v.style(ui.Style { font: ui.Font.aligned(12.0, ui.FACE_REGULAR, ui.TextAlign.Center), color: .Some(if r.bad { t.bad } else { t.ink_soft }) }))
     }
 }
 
 priv fn form_row(mut v: ui.View<Msg>, s: State, t: Tones, r: FormRow) {
-    v.row("row_${r.key}", ui.Box { w: .Fill, h: .Hug, min_h: 42.0, align: .Center, gap: 10.0, pad: ui.Insets.xy(0.0, 9.0) }) { mut v =>
+    v.row("row_${r.key}", ui.Box { w: .Fill, h: .Hug, min_h: if r.sub.len() > 0u64 { 50.0 } else { 42.0 }, align: .Center, gap: 10.0, pad: ui.Insets.xy(0.0, 9.0) }) { mut v =>
         // These don't say themselves what they are for.
         if r.controls.any(|c| c is .Keys { target: _, caps: _ } | .Parts { key: _, value: _, choices: _ } | .Push { key: _, label: _, danger: _ }) { v.describe(0u8, r.title) }
         let title = v.style(ui.Style { font: ui.Font.sized(13.0, ui.FACE_REGULAR), color: .Some(if r.bad && r.sub.len() == 0u64 { t.bad } else { t.ink }) })
@@ -625,7 +625,7 @@ priv fn binding_row(mut v: ui.View<Msg>, s: State, t: Tones, r: BindingRow) {
         let ink = v.style(ui.Style { font: about_font, color: .Some(if r.bad && !records && !types { t.bad } else { t.ink_soft }) })
         let wide = alias_wide(mut v, s, r.target)
         let room = NAME_W - wide
-        v.col("words", ui.Box { w: .Fixed { pt: room + 8.0 }, h: .Hug, gap: 0.0, pad: ui.Insets { left: 8.0 } }) { mut v =>
+        v.col("words", ui.Box { w: .Fixed { pt: room + 8.0 }, h: .Hug, gap: 0.5, pad: ui.Insets { left: 8.0 } }) { mut v =>
             v.text("name", fit(mut v, r.name, name_font, room), v.style(ui.Style { font: name_font, color: .Some(t.ink) }))
             v.text("about", fit(mut v, about, about_font, room), ink)
         }

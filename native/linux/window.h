@@ -5,7 +5,9 @@
 #include "gpu.h"
 
 // The room around a window for its shadow, in points.
-#define SHADOW_PT 40.0f
+// Room around the search for its shadow, and around any other window, whose shadow reaches further.
+#define PANEL_SHADOW_PT 40.0f
+#define SHADOW_PT 72.0f
 
 typedef struct Window Window;
 

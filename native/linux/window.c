@@ -197,6 +197,8 @@ void bloodcast_push_wheel(Window *w, uint32_t mods, float dx, float dy) {
 void bloodcast_set_focus(Window *w, bool on) {
     if (w->focused == on) return;
     w->focused = on;
+    w->look.rests = !on;
+    if (w->gpu) bloodcast_gpu_look(w->gpu, &w->look);
     if (!on) bloodcast_record_ends();
     bloodcast_method_moved();
     bloodcast_push(w, (HostEvent){ .kind = on ? EV_FOCUS : EV_BLUR });

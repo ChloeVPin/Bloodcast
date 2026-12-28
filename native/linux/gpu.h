@@ -45,6 +45,7 @@ typedef struct {
     bool  more_contrast;
     bool  settings;      // colours mix as they are stored and not in linear light
     bool  fades;         // and what scrolls there fades out at the top and the bottom
+    bool  rests;         // another window has the keyboard: the glass of the settings goes dull, and their shadow small
     float panel_radius;  // The whole window is one panel of glass with these corners. Below 0 it is opaque and square.
     bool  clear;         // its glass shows what is behind it nearly as it is
     float scrim[4];      // straight sRGB, laid over the panel's glass

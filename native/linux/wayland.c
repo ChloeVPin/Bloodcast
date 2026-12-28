@@ -984,7 +984,7 @@ static bool wl_open(Window *w) {
     w->on.display = display;
     w->on.surface = own->surface;
     w->on.alpha = true;
-    w->margin_pt = SHADOW_PT;
+    w->margin_pt = (w->kind & WINDOW_KIND_MASK) == WINDOW_PANEL ? PANEL_SHADOW_PT : SHADOW_PT;
     w->scale = own->sharp = output_count ? (float)outputs[0].scale : 1.0f;
     own->shrink = 1;
     return true;
