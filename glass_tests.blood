@@ -309,7 +309,7 @@ test "the look on Linux is in the settings file, and only there" {
     assert !form(s).contains("\tglass\t")
 }
 
-test "the search window is light or dark as the user chose, or as the Mac is" {
+test "the search window is light or dark as the user chose, or as the system is" {
     let bad: Vec<str> = []
     assert default_settings(.Mac).contains("appearance = auto") && parse_prefs(default_settings(.Mac), mut bad).appearance == "auto" && bad.len() == 0u64
     let s = pane_on(.General)
@@ -322,9 +322,6 @@ test "the search window is light or dark as the user chose, or as the Mac is" {
             assert is_light(s) == how.1
         }
     }
-    s.os = .Linux
-    s.prefs.appearance = "light"
-    assert !is_light(s)
 }
 
 test "a drawing changes its ink on the light panel, and pictures and reds stay" {

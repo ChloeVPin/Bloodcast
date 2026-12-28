@@ -74,7 +74,7 @@ static bool desktop_tells(const Window *w) {
 // Has the next picture of `w` be asked for even where nothing of it can be seen, since then the desktop may not ask.
 static void go_on(Window *w) { bloodcast_tick_in(w, w->with == &bloodcast_x11 ? 16 : 40); }
 
-static void again(Window *w) {
+void bloodcast_show_again(Window *w) {
     if (w->with->ready(w)) {
         w->with->before_frame(w);
         bloodcast_gpu_again(w->gpu);
@@ -195,7 +195,7 @@ void bloodcast_flow_step(Window *w) {
             return;
         }
         lay_out_search(words(), 1);
-        again(w);
+        bloodcast_show_again(w);
         return;
     }
     switch (flow.stage) {
@@ -216,18 +216,18 @@ void bloodcast_flow_step(Window *w) {
             if (since_ms(flow.mapped) < flow.leaves) return go_on(w);
             flow.stage = COVERS;
             lay_out_with(1, 0); // the search still has one
-            again(w);
+            bloodcast_show_again(w);
             return;
         case COVERS:
             // The screen has that picture. Without a last empty one, some desktops would have the search fade over it.
             lay_out_search(0, 0);
-            again(flow.search);
+            bloodcast_show_again(flow.search);
             drop_search();
             flow.stage = MOVES;
             flow.last = 0;
             flow.goal = 1;
             lay_out(1);
-            again(w);
+            bloodcast_show_again(w);
             return;
         case MOVES:
             step_spring();
@@ -238,19 +238,19 @@ void bloodcast_flow_step(Window *w) {
                 flow.stage = NONE;
                 if (flow.off_x != 0 || flow.off_y != 0) w->with->shift(w, flow.at_x + flow.off_x, flow.at_y + flow.off_y);
                 lay_out(1);
-                again(w);
+                bloodcast_show_again(w);
                 return tell(2);
             }
             if (flow.off_x != 0 || flow.off_y != 0) w->with->shift(w, flow.at_x + flow.off_x * (1 - flow.grown), flow.at_y + flow.off_y * (1 - flow.grown));
             lay_out(seen());
-            again(w);
+            bloodcast_show_again(w);
             return;
         case FADES: {
             const float t = fminf(since_ms(flow.began) / FADE_MS, 1);
             flow.grown = 1;
             if (t >= 1 && flow.goal > 0) return arrived();
             lay_out(flow.goal > 0 ? t : 1 - t);
-            again(w);
+            bloodcast_show_again(w);
             if (t >= 1) {
                 flow.stage = NONE;
                 tell(2);
@@ -327,7 +327,7 @@ void bloodcast_flow_closes(Window *w) {
         // The search is there now. Some desktops let a window fade that goes, and this one is still under it.
         if (flow.came && flow.stage == NONE && flow.grown == 0 && w->visible) {
             lay_out(0);
-            again(w);
+            bloodcast_show_again(w);
         }
         flow.settings = NULL;
         flow.stage = NONE;
@@ -360,7 +360,7 @@ uint64_t bloodcast_flow_start(void) {
         flow.off_x = flow.off_y = 0;
         flow.grown = flow.speed = 0;
         lay_out(0);
-        again(open);
+        bloodcast_show_again(open);
     } else for (Window **w = bloodcast_windows(); *w; w++) if (*w != s && (*w)->with) return 0;
     flow.search = s;
     flow.stage = EMPTIES;

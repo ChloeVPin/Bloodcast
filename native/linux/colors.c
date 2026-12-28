@@ -43,6 +43,9 @@ static Ground without_portal(void) {
     return is;
 }
 
+// Whether the desktop is light. What the user chose instead only Blood has to know: each window is told, see `set_theme`.
+uint64_t bloodcast_appear(uint64_t how) { return (void)how, bloodcast_desktop_colors() >> 24; }
+
 // Whether the desktop is light, as 1 << 24, and its accent color below that, or 0 for one it does not say.
 uint64_t bloodcast_desktop_colors(void) {
     static Ground other, last;

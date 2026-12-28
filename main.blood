@@ -260,9 +260,8 @@ fn PaletteWindow.show(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
     p.lost_at = 0u64
 }
 
-/// Light or dark, as the user chose or as the Mac is now.
+/// Light or dark, as the user chose or as the system is now.
 fn PaletteWindow.dress(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native } {
-    if s.os is .Linux { return }
     if !s.headless { s.pane.light = Native.appear(if s.prefs.appearance == "light" { 1u64 } else if s.prefs.appearance == "dark" { 2u64 } else { 0u64 }) == 1u64 }
     if is_light(s) == p.light { return }
     p.light = is_light(s)

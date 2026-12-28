@@ -267,6 +267,8 @@ float bloodcast_shrink(const Window *w, float room_w, float room_h, bool shadow_
 void bloodcast_window_sized(Window *w, float w_pt, float h_pt, float scale);
 // Has Blood draw it again, though nothing in it changed.
 void bloodcast_draw_again(Window *w);
+// Shows its last frame once more, while something goes on that Blood does not draw, and then has a tick come.
+void bloodcast_show_again(Window *w);
 // Sends a tick now, or in `ms`.
 void bloodcast_tick(Window *w);
 void bloodcast_tick_in(Window *w, uint32_t ms);

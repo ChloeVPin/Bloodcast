@@ -91,8 +91,8 @@ pub fn empty_subtitle(s: State) -> str {
     }
 }
 
-/// Whether the search window is light. On Linux its glass is always dark so far.
-pub fn is_light(s: State) -> bool { !(s.os is .Linux) && pane_light(s) }
+/// Whether the search window is light.
+pub fn is_light(s: State) -> bool { pane_light(s) }
 
 /// White at `dark` on the dark panel, and black at `light` on the light one. The two are not the same number: white blends in
 /// linear light over a transparent layer, where a little goes a long way, and black does not.

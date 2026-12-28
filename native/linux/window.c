@@ -227,6 +227,8 @@ void bloodcast_tick(Window *w) {
     w->tick_timer = 0;
     w->tick_waits = false;
     if (w->visible) bloodcast_flow_step(w);
+    // While it goes from light to dark and nothing else in it moves.
+    if (w->visible && !w->active && bloodcast_gpu_turns(w->gpu)) bloodcast_show_again(w);
     if (w->active && w->visible) bloodcast_push(w, (HostEvent){ .kind = EV_TICK });
 }
 
@@ -446,6 +448,7 @@ uint64_t HOST(set_title)(uint64_t handle, const uint8_t *title, uint64_t len) {
 uint64_t HOST(set_theme)(uint64_t handle, uint64_t light) {
     Window *w = window_of(handle);
     if (!w) return 0;
+    if (w->visible && w->look.light != (bool)light) bloodcast_gpu_turn(w->gpu);
     w->look.light = light;
     if (w->gpu) bloodcast_gpu_look(w->gpu, &w->look);
     return 1;
@@ -530,6 +533,7 @@ static uint64_t present(Window *w, BloodcastFrame *frame, uint64_t flags) {
     if (shown) {
         w->with->after_frame(w);
         bloodcast_flow_drawn(w);
+        if (!w->active && bloodcast_gpu_turns(gpu)) bloodcast_tick_in(w, 16);
     } else if (w->active) bloodcast_tick_in(w, 8);
     return us ? us : 1;
 }
@@ -587,7 +591,9 @@ uint64_t bloodcast_glass_sync(float scrim_alpha, float fade_h, float clear_h, co
         Window *w = windows[i];
         if ((w->kind & WINDOW_KIND_MASK) != WINDOW_PANEL) continue;
         bool even = !(clear_h > 0);
-        memcpy(w->look.scrim, (float[4]){ 0.016f, 0.012f, 0.014f, even ? scrim_alpha : fminf(scrim_alpha + 0.2f, 1) }, sizeof w->look.scrim);
+        const float ground[2][3] = { { 0.016f, 0.012f, 0.014f }, { 0.972f, 0.968f, 0.972f } };
+        memcpy(w->look.scrim, ground[w->look.light], sizeof *ground);
+        w->look.scrim[3] = even ? scrim_alpha : fminf(scrim_alpha + 0.2f, 1);
         w->look.clear_pt = clear_h;
         w->look.scrim_low = even ? scrim_alpha : fmaxf(1.5f * scrim_alpha - 0.5f, 0);
         if (edges == 5) w->look.fade = (typeof(w->look.fade)){ .head = edge[0], .top = edge[1], .gone = edge[2], .whole = fade_h, .wide = edge[3], .margin = edge[4] };

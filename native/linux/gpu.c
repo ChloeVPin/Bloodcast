@@ -1,6 +1,7 @@
 #include "gpu.h"
 #include "behind.h"
 #include "gl.h"
+#include "host.h"
 #include "glass.h"
 #include "text.h"
 #include <dlfcn.h>
@@ -114,6 +115,11 @@ struct BloodcastGpu {
         int           level[2]; // what is behind, blurred as each of them has it. Below 0 when that is not made yet
         Picture       pane[2];
     } flow;
+    struct {
+        Picture  was;      // its last frame in the look before this one, as long as that fades out
+        bool     light;
+        uint64_t began;    // when the first frame of the new look came, or 0 before
+    } turn;
     bool             under_stale, drew;
     bool             hurries; // it was told not to wait for the screen
     Image           *images;
@@ -994,7 +1000,7 @@ static bool draw_scene(BloodcastGpu *g, const BloodcastFrame *f) {
 
 // The shadow of a window: its blur and strength, the dark line around, and how far down it lies.
 static void shade_of(const BloodcastLook *l, float out[4]) {
-    const float search[] = {14.6f, 0.28f, 0.87f, 4.4f}, rests[] = {14.8f, l->light ? 0.20f : 0.42f, l->light ? 0.285f : 0.86f, 7.4f};
+    const float search[] = {14.6f, 0.28f, l->light ? 0.33f : 0.87f, 4.4f}, rests[] = {14.8f, l->light ? 0.20f : 0.42f, l->light ? 0.285f : 0.86f, 7.4f};
     const float front[] = {38.6f, l->light ? 0.30f : 0.62f, l->light ? 0.33f : 0.98f, 17.0f};
     memcpy(out, !l->settings ? search : l->rests ? rests : front, sizeof search);
 }
@@ -1039,6 +1045,13 @@ static void draw_flow(BloodcastGpu *g, GLuint fbo, int w, int h, bool flip) {
     fill(p, (Box){0.0f, 0.0f, (float)w, (float)h});
 }
 
+// How far the window has gone from its last look to this one. As long as the Mac's own windows take.
+#define TURN_NS 280000000.0f
+static float turned(const BloodcastGpu *g) {
+    if (!g->turn.was.fbo || g->turn.was.w != g->scene.w || g->turn.was.h != g->scene.h) return 1.0f;
+    return g->turn.began ? fminf((float)(bloodcast_now_ns() - g->turn.began) / TURN_NS, 1.0f) : 0.0f;
+}
+
 // The frame with its round corners and its shadow, as the screen wants it: not linear, and top row last.
 static void draw_window(BloodcastGpu *g, GLuint fbo, bool flip) {
     int m = margin(g), w = frame_w(g) + 2 * m, h = frame_h(g) + 2 * m;
@@ -1053,6 +1066,16 @@ static void draw_window(BloodcastGpu *g, GLuint fbo, bool flip) {
     if (b) bind(4, g->desktop);
     float shade[4];
     shade_of(&g->look, shade);
+    const float t = turned(g), left = 1.0f - t * t * (3.0f - 2.0f * t);
+    if (left > 0.0f) {
+        BloodcastLook l = g->look;
+        float was[4];
+        l.light = g->turn.light;
+        shade_of(&l, was);
+        for (int i = 0; i < 4; i++) shade[i] += (was[i] - shade[i]) * left;
+        bind(5, g->turn.was.tex);
+    }
+    p_glUniform4f(p->wide, left, 0.0f, 0.0f, 0.0f);
     p_glUniform4fv(p->shade, 1, shade);
     p_glUniform4f(p->part, (float)g->scene.w, (float)g->scene.h, (float)m, g->look.panel_radius);
     p_glUniform4f(p->at, b ? b->x : 0.0f, b ? b->y : 0.0f, b ? b->scale / g->on.scale : 0.0f, flip ? 1.0f : 0.0f);
@@ -1066,12 +1089,22 @@ static bool current(BloodcastGpu *g) {
     return p_eglMakeCurrent(gl->display, EGL_NO_SURFACE, EGL_NO_SURFACE, gl->context);
 }
 
+void bloodcast_gpu_turn(BloodcastGpu *g) {
+    if (!g || !g->drew || !g->scene.fbo || !current(g) || !picture(&g->turn.was, g->scene.w, g->scene.h, GL_RGBA8)) return;
+    copy(&g->scene, &g->turn.was, (Box){0.0f, 0.0f, (float)g->scene.w, (float)g->scene.h});
+    g->turn.light = g->look.light;
+    g->turn.began = 0;
+}
+
+bool bloodcast_gpu_turns(const BloodcastGpu *g) { return g && g->turn.was.fbo; }
+
 static bool onto_window(BloodcastGpu *g) {
     Gl *gl = g->s->gl;
     if (!p_eglMakeCurrent(gl->display, g->surface, g->surface, gl->context)) return false;
     if (!g->hurries) p_eglSwapInterval(gl->display, 0);
     g->hurries = true;
     draw_window(g, 0, true);
+    if (g->turn.was.fbo && turned(g) >= 1.0f) drop(&g->turn.was);
     return p_eglSwapBuffers(gl->display, g->surface);
 }
 
@@ -1081,6 +1114,7 @@ uint64_t bloodcast_gpu_present(BloodcastGpu *g, const BloodcastFrame *f) {
     clock_gettime(CLOCK_MONOTONIC, &from);
     if (!draw_scene(g, f)) return 0;
     g->drew = true;
+    if (g->turn.was.fbo && !g->turn.began) g->turn.began = bloodcast_now_ns();
     if (g->surface != EGL_NO_SURFACE && !onto_window(g)) return 0;
     clock_gettime(CLOCK_MONOTONIC, &to);
     uint64_t us = (uint64_t)((to.tv_sec - from.tv_sec) * 1000000 + (to.tv_nsec - from.tv_nsec) / 1000);
@@ -1312,6 +1346,7 @@ static void drop_pictures(BloodcastGpu *g) {
     drop(&g->grab);
     drop_soft(&g->soft);
     drop(&g->around);
+    drop(&g->turn.was);
     drop_soft(&g->near);
     drop_soft(&g->far);
     drop_flow(g);

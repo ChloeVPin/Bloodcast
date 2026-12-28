@@ -15,7 +15,7 @@ pub fn default_settings(os: Os) -> str {
     let out = SETTINGS.replace("Cmd+", "Ctrl+").replace("of cmd, option, ctrl", "of super, alt, ctrl").replace("option+space", "alt+space")
     out = out.replace(default_skip(.Mac), default_skip(.Linux)).replace("or mac.", "or mac, which is this whole computer.")
     out = out.replace("on this Mac", "on this computer").replace("in the menu bar", "in the system tray")
-    "$out#\n# How much of the desktop shows through the glass, from 0 to 100, and whether the settings window is\n# auto, light or dark.\nglass = 25\nappearance = auto\n"
+    "$out#\n# How much of the desktop shows through the glass, from 0 to 100, and whether Bloodcast is light or\n# dark: auto goes by the desktop.\nglass = 25\nappearance = auto\n"
 }
 
 /// Ten years, which is as good as forever and keeps the arithmetic safe.
@@ -48,7 +48,7 @@ pub struct Prefs {
     pub skin_tone: u64 = 0
     /// On Linux, where the desktop has no such setting: how much shows through the glass, up to 100.
     pub glass: i64 = 25
-    /// Light, dark, or as the system is. On Linux only the settings window goes by it so far.
+    /// Light, dark, or as the system is.
     pub appearance: str = "auto"
     pub moved: Away = Away {}
 }

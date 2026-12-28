@@ -60,6 +60,9 @@ typedef struct {
 } BloodcastLook;
 
 void bloodcast_gpu_look(BloodcastGpu *g, const BloodcastLook *look);
+// What the window shows now fades into its next look, over the next frames, or while `bloodcast_gpu_again` shows the last one.
+void bloodcast_gpu_turn(BloodcastGpu *g);
+bool bloodcast_gpu_turns(const BloodcastGpu *g);
 
 // A window on its way from the place, the size and the shade of another one to its own, or back. Its last frame stays, and
 // what is on its glass lies on a pane of another size, the sidebar and the page each by itself.
