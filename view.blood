@@ -185,6 +185,7 @@ pub fn key_hints(s: State) -> Vec<(str, str)> {
             if second.len() > 0u64 { out.push(("⌘↩", second)) }
         }
         out.push(("⌘K", "Actions"))
+        if item.kind is .Clipboard { out.push(("⌘F", pin_label(s, item))) }
         if item.kind is .File { out.push(("⌘Y", s.os.pick("Quick Look", "Preview"))) }
     }
     if s.mode is .All { out.push(("⇥", "Views")) }
@@ -208,6 +209,7 @@ pub fn facts(s: State) -> Vec<(str, str)> {
                 if kind == "text" { push_counts(mut out, c.text) }
             }
             out.push(("Copied", ago(s.now, c.at)))
+            if c.pin > 0u64 { out.push(("Pinned", "Until Bloodcast quits")) }
         }
         .Snippet => push_counts(mut out, s.snippets[item.source].body),
         .File => for f in s.look.facts { out.push((f.0.clone(), f.1.clone())) }

@@ -753,8 +753,9 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
         if heat_of(s.habits, item.key, s.now) > 0.0 { own.push(MenuItem { label: "Forget Past Use", act: .Forget }) }
     }
     if clip {
+        own.push(MenuItem { label: pin_label(s, item), act: .ToggleFavorite, hint: "⌘F" })
         own.push(MenuItem { label: "Delete from History", act: .DeleteClip { text: s.clipboard[item.source].text.clone(), image: s.clipboard[item.source].image.id } })
-        own.push(MenuItem { label: "Clear History…", act: .AskClear, danger: true })
+        if pin_count(s.clipboard) < s.clipboard.len() { own.push(MenuItem { label: "Clear History…", act: .AskClear, danger: true }) }
     }
 
     let last: Vec<MenuItem> = []
@@ -812,7 +813,17 @@ priv fn open_filter(mut s: State) {
     s.menu = Menu { open: true, title: "Show", items, sel: at, keys: "⌘P", x: WIN_W - 20.0 - VIEWS_W - 10.0 - MENU_W, y: HEADER_H - 6.0 }
 }
 
+pub fn pin_label(s: State, item: ResultItem) -> str { if s.clipboard[item.source].pin > 0u64 { "Unpin" } else { "Pin" } }
+
+/// What is wanted again and again goes to the top: a copy in its history, everything else in the search.
 priv fn toggle_favorite(mut s: State, item: ResultItem) {
+    if item.kind is .Clipboard {
+        let problem = flip_pin(mut s.clipboard, item.source)
+        if problem.len() > 0u64 { complain(mut s, problem) } else { say(mut s, if s.clipboard[item.source].pin > 0u64 { "Pinned until Bloodcast quits" } else { "Unpinned" }) }
+        rebuild(mut s)
+        let _ = follow(mut s, item)
+        return
+    }
     if item.key.len() == 0u64 { return }
     if s.favorites.contains(item.key) {
         s.favorites.retain(|k| k != item.key)
@@ -940,6 +951,7 @@ priv fn pick(mut s: State, index: u64) {
         .Peek => if item is .Some(it) { s.look.peek = selected_file(s) == it.payload },
         .DeleteClip { text, image } => {
             s.clipboard.retain(|c| c.image.id != image || c.text != text)
+            settle_pins(mut s.clipboard)
             rebuild(mut s)
             say(mut s, "Deleted")
         }
@@ -947,7 +959,7 @@ priv fn pick(mut s: State, index: u64) {
             s.menu = Menu {
                 open: true
                 asks: true
-                title: "Clear all clipboard history?"
+                title: if pin_count(s.clipboard) > 0u64 { "Clear all but pinned copies?" } else { "Clear all clipboard history?" }
                 items: [
                     MenuItem { label: "Cancel", act: .Close }
                     MenuItem { label: "Clear History", act: .ClearClips, danger: true }
@@ -956,7 +968,7 @@ priv fn pick(mut s: State, index: u64) {
             place_menu(mut s, from)
         }
         .ClearClips => {
-            s.clipboard.clear()
+            s.clipboard.retain(|c| c.pin > 0u64)
             restart(mut s)
             say(mut s, "History cleared")
         }
@@ -1181,6 +1193,7 @@ pub fn change_clips(mut s: State, change: |mut Vec<Clip>| -> ()) {
     let held: Option<Clip> = if !shown || (s.sel == 0u64 && !s.menu.open) { .None } else if s.results.get_view(s.sel) is .Some(r) { s.clipboard.get_cloned(r.source) } else { .None }
     let seen = selection_in_view(s)
     change(mut s.clipboard)
+    settle_pins(mut s.clipboard)
     if !shown { return }
     rebuild(mut s)
     let .Some(clip) = held else { return }
@@ -1194,7 +1207,7 @@ pub fn change_clips(mut s: State, change: |mut Vec<Clip>| -> ()) {
 pub fn expire_clips(mut s: State) {
     let hours = s.prefs.clip_hours
     let now = s.now
-    if hours > 0 && s.clipboard.find_index(|c| now - c.at >= hours * 3600) is .Some(_) {
+    if hours > 0 && s.clipboard.find_index(|c| c.pin == 0u64 && now - c.at >= hours * 3600) is .Some(_) {
         change_clips(mut s) { mut items => drop_expired(mut items, now, hours) }
         s.dirty = true
     }
