@@ -2470,10 +2470,6 @@ uint64_t bloodcast_flow_start(void) {
     if (!p.visible || !p.onActiveSpace || g_settings.window.miniaturized) return 0;
     g_flowing = YES;
     p.ignoresMouseEvents = YES;
-    palette_words(0, still() ? 0.12 : 0.08);
-    // On its way before the other window is made, which takes about as long.
-    [CATransaction flush];
-    g_flow_began = CACurrentMediaTime();
     return 1;
 }
 
@@ -2569,7 +2565,19 @@ void bloodcast_form_open(const uint8_t *text, size_t len) {
         }
         if (!out) [g_settings come_forward:20];
         if (out) {
-            // The words of the palette go first. What is left of it looks like this window, which takes over then.
+            // The words of the palette go first. What is left of it looks like this window, which takes over then. They wait
+            // until this one is made, or the glass would stand empty meanwhile: the first time that takes a third of a second.
+            palette_words(0, still() ? 0.12 : 0.08);
+            [CATransaction flush];
+            g_flow_began = CACurrentMediaTime();
+            // All of it is drawn for the first time while they go, before anyone sees it.
+            if (!still()) {
+                [w orderWindow:NSWindowBelow relativeTo:p.windowNumber];
+                [g_settings flow_to:0.9];
+                [CATransaction flush];
+                [g_settings flow_to:0];
+                [CATransaction flush];
+            }
             BloodcastSettings *s = g_settings;
             // Only then does it get the keyboard: the glass of a window without it looks different.
             int64_t left = still() ? 0 : (int64_t)(MAX(0, 0.08 - (CACurrentMediaTime() - g_flow_began)) * NSEC_PER_SEC);

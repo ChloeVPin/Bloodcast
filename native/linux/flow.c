@@ -1,6 +1,6 @@
 // The search turns into Settings, and Settings into the search again. No desktop here lets two windows be one, so it is
 // Settings that draws it, all inside of its own window: glass that begins where the search is, with its size and its shade.
-// The words of the search fade first. What is left of it looks like the first picture of Settings, which takes over then.
+// The words of the search fade once it is made. What is left of that looks like the first picture of Settings, which takes over.
 //
 // That takes a desktop that says where a window is. Elsewhere, and where the window was taken far away from the search, one
 // goes and the other comes.
@@ -16,7 +16,7 @@
 
 typedef enum {
     NONE,
-    EMPTIES, // the words of the search fade, and Settings is made meanwhile
+    EMPTIES, // Settings is made, and then the words of the search fade
     COVERS,  // Settings shows the glass of the search, which is still over it
     MOVES,   // the spring is on its way to `goal`
     FADES,   // to `goal`, without going anywhere
@@ -25,8 +25,8 @@ typedef enum {
 static struct {
     Stage stage;
     Window *search, *settings;
-    uint64_t began, last, mapped; // when the words began to go, when the last step was, and when Settings was there
-    float words, leaves;          // how much of the words was left then, and how long that takes to go
+    uint64_t began, last, mapped; // when it was asked for, when the last step was, and when Settings was there
+    float leaves;                 // how long the words take to go then
     float grown, speed, goal;     // 0 is the search and 1 is Settings
     float x, y, w, h;             // the search, in points of the frame of Settings
     float off_x, off_y;           // how far Settings itself goes, where the user has moved it, and from where
@@ -60,13 +60,10 @@ static bool desktop_animates(void) {
     return d == DESKTOP_GNOME || d == DESKTOP_KDE || d == DESKTOP_HYPRLAND || d == DESKTOP_NIRI || d == DESKTOP_COSMIC;
 }
 
-// How much of the words of the search shows. The first half goes at once, and the rest when Settings is there, or the glass
-// would be empty for as long as that takes to be made. For the first time it can be long.
+// How much of the words of the search shows. They stay until Settings is made, or the glass would be empty meanwhile.
 static float words(void) {
-    const float left = 1 - fminf(since_ms(flow.began) / 120, 1);
-    if (!flow.mapped) return (1 + left * left) / 2;
-    const float rest = 1 - fminf(since_ms(flow.mapped) / flow.leaves, 1);
-    return flow.words * rest * rest;
+    const float left = flow.mapped ? 1 - fminf(since_ms(flow.mapped) / flow.leaves, 1) : 1;
+    return left * left;
 }
 
 // Whether we can say where a window goes, or at least learn it.
@@ -205,8 +202,7 @@ void bloodcast_flow_step(Window *w) {
         case EMPTIES:
             // It is on the screen now, though nobody sees it.
             if (!flow.mapped) {
-                flow.words = words();
-                flow.leaves = desktop_animates() ? OPEN_MS : 60;
+                flow.leaves = desktop_animates() ? OPEN_MS : 80;
                 flow.mapped = bloodcast_now_ns();
             }
             if (!flow.lies && !find_places(true)) flow.x = -1e6f;
@@ -359,7 +355,6 @@ uint64_t bloodcast_flow_start(void) {
         flow.search = s;
         if (!open->gpu || !find_places(false) || !within()) return 0;
         flow.came = flow.lies = true;
-        flow.words = 1;
         flow.leaves = 80;
         flow.mapped = bloodcast_now_ns();
         flow.off_x = flow.off_y = 0;
@@ -370,8 +365,7 @@ uint64_t bloodcast_flow_start(void) {
     flow.search = s;
     flow.stage = EMPTIES;
     if (!open) flow.mapped = 0;
-    // The first picture of it is on its way before the other window is made.
-    flow.began = bloodcast_now_ns() - 12000000;
+    flow.began = bloodcast_now_ns();
     bloodcast_flow_step(s);
     return 1;
 }
