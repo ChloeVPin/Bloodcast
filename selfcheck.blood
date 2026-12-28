@@ -2,7 +2,7 @@
 ///
 /// It posts input into the window queues and reports PASS or FAIL for each
 /// expectation on stderr. It works on made-up data in a sandbox: the user's files are neither read nor
-/// written, nothing is opened, only `echo` and `sleep` run, and the clipboard and the shortcut are left alone.
+/// written, nothing is opened, only commands without a trace run, and the clipboard and the shortcut are left alone.
 namespace bloodcast
 
 /// Time for macOS to deliver a step's input and show what it did.
@@ -199,7 +199,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
         51 => s.results.len() > 0u64 && shows_picture(s)
         55 => s.headless || Native.looking() == 0u64
         76 | 105 => s.showing.over
-        104 => s.results.len() > 0u64
+        104 => s.results.len() > 0u64 && listens_there(s)
         // It counts only what is in sight: the app once it was opened, and again after its restart.
         106 | 108 => Native.hide_app(OTHER_APP) > 0u64
         107 => Native.hide_app(OTHER_APP) == 0u64
@@ -807,7 +807,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             expect(mut c, "a timer starts from the search", s.results.len() > 0u64 && s.results[0].title == "Start 25 Minute Timer")
             save_palette(mut c, s, p, "53-timer")
             for line in ["git status", "df -h"] { remember_line(mut s, line) }
-            update(mut s, .SetQuery("> echo one; echo two; sleep 60"))
+            update(mut s, .SetQuery("> echo one; echo two; ${s.os.pick("nc -l $TEST_PORT", "sleep 60")}"))
             s.dirty = true
         }
         103 => {
@@ -823,6 +823,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
         104 => {
             expect(mut c, "what it prints is shown while it runs", !s.showing.over && s.results.len() == 2u64 && s.results[1].title == "two" && s.sel == 1u64)
             save_palette(mut c, s, p, "55-running")
+            expect(mut c, "it is told where a program listens", listens_there(s))
             let run = s.showing.run
             expect(mut c, "it is asked to stop", Native.run_stop(run, 0u64) == 1u64)
             note_stop(mut s, run)
@@ -852,6 +853,11 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
     // Capturing a window can take longer than the delay before the next input.
     c.due = std.sys.Clock.now() + step_delay(c, s.headless)
 }
+
+/// Where the command that is stopped again listens. Not every Linux has a tool for that.
+priv const TEST_PORT: u64 = 38471
+
+fn listens_there(s: State) -> bool needs { Native } { s.os is .Linux || text_from(524288u64) { mut out => Native.processes(mut out) }.contains("\t$TEST_PORT\n") }
 
 /// One that every Mac has, and that asks nothing when it quits.
 priv const OTHER_APP: str = "/System/Applications/TextEdit.app"
