@@ -364,6 +364,16 @@ pub fn color_row(typed: str, score: i64) -> Option<ResultItem> {
     let text = std.text.lower(typed)
     let into: Option<Recast> = .None
     let forms: Vec<(str, Recast)> = [("rgb", Recast.Rgb), ("hsl", .Hsl), ("hex", .Hex)]
+    for lead in ["convert ", "color ", "colour "] { if text.starts_with(lead) { text = text[lead.len()..].trim() } }
+    // What it is to be can come first: `hex to rgb #ff8800`, `hsl #ff8800`
+    for f in forms {
+        for g in forms {
+            if !text.starts_with("${f.0} to ${g.0} ") { continue }
+            let rest = text[11u64..].trim()
+            text = "${if color_in(rest) is .None { "${f.0} " } else { "" }}$rest to ${g.0}"
+        }
+        if text.starts_with("${f.0} ") && color_in(text[4u64..].trim()) is .Some(_) { text = "${text[4u64..].trim()} to ${f.0}" }
+    }
     for link in [" into", " to", " in", " as"] {
         let .Some(at) = (try text.find(link)).ok() else { continue }
         let rest = text[at + link.len()..].clone()

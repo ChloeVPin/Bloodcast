@@ -374,7 +374,7 @@ priv fn add_system(mut out: Vec<ResultItem>, s: State, f: Search, every: bool) {
         // Third Fourth is no third. Those that fit about as well stay in their order: left before right.
         let fourth = c.1.ends_with("Fourth")
         let also = also_called(WINDOW_WORDS, c.1)
-        let fit = fit_score(f, c.1, if also.len() > 0u64 { "$also, Window Snap Tile Resize" } else { "Window Snap Tile Resize" })
+        let fit = fit_score(f, c.1, if also.len() > 0u64 { "Window Snap Tile Resize, $also" } else { "Window Snap Tile Resize" })
         let .Some(score) = rank(f, fit - fit % 10, if fourth { -180 } else { -30 }, key) else { continue }
         add(mut out, ResultItem { kind: .System, title: c.1.clone(), note: "Window", payload: c.2.clone(), action: .Arrange(c.0), score, key, section: "Windows" })
     }
