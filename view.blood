@@ -137,8 +137,8 @@ fn row_word(mut v: ui.View<Msg>, s: State, item: ResultItem, on: bool, font: ui.
     // What it takes is what one looks for there, and the footer says the rest.
     if !on || item.kind is .Process { return fit(mut v, row_note(item), font, WORD_ROOM) }
     let does = primary_label(s, item)
-    // So is the time that is left.
-    if item.note.len() > 0u64 && (item.kind is .Timer || item.action == Action.Carry(.LetSleep)) {
+    // So is the time that is left, and what tells it from another one of its name.
+    if item.note.len() > 0u64 && (item.kind is .Timer | .Window | .Bookmark | .File || item.action == Action.Carry(.LetSleep)) {
         does = "  ·  $does"
         return "${fit(mut v, item.note, font, WORD_ROOM - v.measure_text(does, font))}$does"
     }
