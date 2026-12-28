@@ -390,7 +390,7 @@ static void put_wrapped(Pen *p, const TextRun *r, const uint8_t *s, float scale,
             uint32_t i = start, gap = UINT32_MAX;
             float w = 0.0f;
             for (; i < n; i++) {
-                bool space = s[from + g[i].cluster] == ' ';
+                bool space = s[from + g[i].cluster] == ' ' || s[from + g[i].cluster] == '\t';
                 if (w + g[i].adv > box && i > start) {
                     if (space && gap != i - 1) gap = i;
                     break;
