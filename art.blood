@@ -92,7 +92,14 @@ pub fn more_art() -> ArtSpec { glyph("more", 16.0, INK_GLYPH) }
 pub fn update_art() -> ArtSpec { ArtSpec { size: 12.0, ..glyph("out", 16.0, INK_GLYPH) } }
 /// At the start of the search field: a lens, or the way back out of a view.
 pub fn lead_art(inside: bool) -> ArtSpec { ArtSpec { size: 24.0, ..glyph(if !inside { "search" } else { "back" }, 20.0, INK_SOFT) } }
-pub fn empty_art(m: Mode) -> ArtSpec { ArtSpec { size: 40.0, ..glyph(m.symbol(), 32.0, INK_FAINT) } }
+pub fn empty_art(s: State) -> ArtSpec { ArtSpec { size: 40.0, ..glyph(what_symbol(s), 32.0, INK_FAINT) } }
+
+/// The sign of the view, or of what has taken its place.
+pub fn what_symbol(s: State) -> str {
+    if is_showing(s) { return "terminal" }
+    if !is_asking(s) { return s.mode.symbol() }
+    match s.asking.what.then { .Open => "search", .Run => "terminal", .SaveLink => "link", _ => "file-text" }
+}
 
 /// On the button of a view.
 pub fn view_art(m: Mode, on: bool) -> ArtSpec { ArtSpec { size: 16.0, ..glyph(m.symbol(), 16.0, if on { INK_GLYPH } else { INK_FAINT }) } }
@@ -110,7 +117,7 @@ pub fn large_art(item: ResultItem) -> ArtSpec { ArtSpec { kind: .File, name: ite
 pub fn wanted_art(s: State) -> Vec<ArtSpec> {
     let out: Vec<ArtSpec> = [lead_art(is_inside(s)), key_art(), more_art()]
     if newer_version(s).len() > 0u64 { out.push(update_art()) }
-    if s.results.len() == 0u64 { out.push(empty_art(s.mode)) }
+    if s.results.len() == 0u64 { out.push(empty_art(s)) }
     let span = drawn_rows(s)
     for m in MODES { out.push(view_art(m, m == s.mode)) }
     if filters(s.mode).len() > 0u64 { out.push(filter_art()) }
