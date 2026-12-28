@@ -4,6 +4,7 @@
 
 - Pin copies in the clipboard history with Cmd+F. They stay on top and don't expire until Bloodcast quits
 - New Snippet and New Link in the search, and Save as Snippet and Save as Link for a copy
+- Paste As in Cmd+K turns a copy or a snippet into something else first: other letter case, `snake_case`, sorted lines, indented JSON, URL-encoded, Base64, or a color as RGB or HSL
 - Edit a snippet, show its file or move it to the Trash from Cmd+K
 - Placeholders in snippets, links and commands: `{date}`, `{clipboard}`, `{argument}`, `{cursor}` and more. Snippets that have them as plain text need a backslash now: `\{date}`
 - Links and commands can ask for several things, with defaults and lists to choose from

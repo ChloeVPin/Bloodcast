@@ -166,6 +166,9 @@ pub enum MenuAct {
     /// Ask for the skin tone of emoji, and use the one with this number.
     AskTone
     Tone(u64)
+    /// Ask what to turn a text into, and use what it becomes.
+    AskRecast
+    Recast(Recast)
 }
 
 pub struct MenuItem {
@@ -821,6 +824,7 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
         }
     }
     if item.kind is .MenuItem { first.push(MenuItem { label: "Copy Name", act: .Run(.Copy("${item.note} › ${item.title}")) }) }
+    if can_recast(recast_text(s, item)) { first.push(MenuItem { label: if s.can_paste { "Paste As…" } else { "Copy As…" }, act: .AskRecast }) }
     if clip && s.clipboard[item.source].image.id == 0u64 { first.push(MenuItem { label: "Save as Snippet…", act: .Run(ask_name(s.clipboard[item.source].text)) }) }
     if clip && is_link(s.clipboard[item.source].text) {
         first.push(MenuItem { label: "Save as Link…", act: .Run(ask_link(s.clipboard[item.source].text.trim())) })
@@ -1096,6 +1100,13 @@ priv fn pick(mut s: State, index: u64) {
         .Tone(n) => {
             set_tone(mut s, n)
             if item is .Some(it) { let _ = follow(mut s, it) }
+        }
+        .AskRecast => if item is .Some(it) {
+            s.menu = recast_menu(s, it)
+            place_menu(mut s, from)
+        }
+        .Recast(r) => if item is .Some(it) {
+            if r.of(recast_text(s, it)) is .Some(text) { run_item(mut s, "", if s.can_paste { .Paste(text) } else { .Copy(text) }) }
         }
         .AskClear => {
             s.menu = Menu {

@@ -69,6 +69,8 @@ The last 60 copies, with a preview and the app each came from. Images count too,
 
 Cmd+F pins a copy, up to 40. Pinned ones stay on top and don't expire, until Bloodcast quits. To keep a copy for good, choose Save as Snippet or Save as Link in Cmd+K.
 
+Paste As in Cmd+K turns a copy or a snippet into something else first: `UPPERCASE`, `Title Case`, `snake_case`, sorted lines, everything on one line, indented JSON, URL-encoded, Base64, or a color as RGB or HSL. The copy itself stays as it is.
+
 <img src="clipboard.png" alt="Clipboard history with a preview" width="480">
 
 ## Files and screenshots
