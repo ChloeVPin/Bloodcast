@@ -36,11 +36,11 @@ test "a running app is hidden or restarted when it is told to" {
     update(mut s, .SetQuery("safari"))
     update(mut s, .OpenActions)
     assert std.text.join([i.label.clone() for i in s.menu.items], "|").ends_with("Hide Safari|Restart Safari|Quit Safari")
-    // Where an app can't be told to start again, and windows can't be minimized.
+    // Where windows can't be minimized.
     s.os = .Linux
     update(mut s, .CloseMenu)
     update(mut s, .OpenActions)
-    assert !s.menu.items.any(|i| i.label.starts_with("Hide") || i.label.starts_with("Restart"))
+    assert !s.menu.items.any(|i| i.label.starts_with("Hide")) && s.menu.items.any(|i| i.label == "Restart Safari")
     s.windows.powers = CAN_MINIMIZE
     update(mut s, .CloseMenu)
     update(mut s, .OpenActions)

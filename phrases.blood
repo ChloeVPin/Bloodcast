@@ -139,7 +139,7 @@ pub fn add_asked(mut out: Vec<ResultItem>, s: State, typed: str) {
     }
     let hides = if can_hide(s) { led_by(words, 0u64, HIDE_WORDS) } else { 0u64 }
     if hides > 0u64 && hides < n { if app_that_runs(s, joined_words(words, hides, n)) is .Some(a) { out.push(ResultItem { kind: .System, title: "Hide ${a.name}", payload: "eye-off", action: .HideApp(a.path.clone()), score: MEANT }) } }
-    let again = if s.os is .Mac { led_by(words, 0u64, RESTART_WORDS) } else { 0u64 }
+    let again = led_by(words, 0u64, RESTART_WORDS)
     if again > 0u64 && again < n { if app_that_runs(s, joined_words(words, again, n)) is .Some(a) { out.push(ResultItem { kind: .System, title: "Restart ${a.name}", payload: "refresh", action: .RestartApp(a.path.clone()), score: MEANT }) } }
     for p in PLACES {
         if !has_view(s, p.0) { continue }

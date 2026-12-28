@@ -497,16 +497,21 @@ bool bloodcast_close_windows_of(int64_t pid) {
 
 typedef struct { const char *path; uint64_t asked; } Quit;
 
+// The first process of a scope, which started the others, or 0.
+static int first_in(const char *folder) {
+    char *list = bloodcast_format("%s/cgroup.procs", folder), *text = bloodcast_read_file(list, NULL);
+    int pid = text ? atoi(text) : 0;
+    free(list);
+    free(text);
+    return pid;
+}
+
 static void quit_scope(const char *id, const char *folder, void *data) {
     Quit *q = data;
     const char *path = bloodcast_app_of(id);
     if (!path || strcmp(path, q->path)) return;
-    char *list = bloodcast_format("%s/cgroup.procs", folder), *text = bloodcast_read_file(list, NULL);
-    // Its first process started the others.
-    int pid = text ? atoi(text) : 0;
+    int pid = first_in(folder);
     if (pid > 1 && kill(pid, SIGTERM) == 0) q->asked++;
-    free(list);
-    free(text);
 }
 
 // Asks the app at `path` to close all its windows; it can still ask what to do with unsaved work. Returns how many
@@ -541,7 +546,85 @@ uint64_t bloodcast_quit_app(const uint8_t *bytes, size_t len) {
 }
 
 // Only on a Mac: closing its windows does not end every app here.
-uint64_t bloodcast_restart_app(const uint8_t *bytes, size_t len) { (void)bytes; (void)len; return 0; }
+// An app that is to be opened again once it is over.
+typedef struct {
+    char *path;
+    pid_t ids[16];
+    size_t count;
+    bool told; // to end, for want of windows that could be closed
+    int left, ends; // how many more looks its windows get, and then its processes
+} Again;
+
+static int again;
+
+bool bloodcast_restarts(void) { return again > 0; }
+
+static void add_id(Again *a, int64_t id) { if (id > 1 && a->count < sizeof a->ids / sizeof *a->ids) a->ids[a->count++] = (pid_t)id; }
+
+static void add_scope_id(const char *id, const char *folder, void *data) {
+    Again *a = data;
+    const char *path = bloodcast_app_of(id);
+    if (path && !strcmp(path, a->path)) add_id(a, first_in(folder));
+}
+
+// How many windows the app at `path` has, as far as they can be seen. Adds their processes to `a`.
+static size_t windows_left(const char *path, Again *a) {
+    size_t n = 0, count;
+    if (tops_open()) {
+        for (size_t i = 0; i < top_count; i++) {
+            const char *is = bloodcast_app_of(tops[i].app);
+            n += is && !strcmp(is, path);
+        }
+        return n;
+    }
+    uint32_t *windows = x_windows(&count);
+    for (size_t i = 0; i < count; i++) {
+        char *class = x_class(windows[i]);
+        const char *is = bloodcast_app_of(class);
+        free(class);
+        if (!is || strcmp(is, path)) continue;
+        n++;
+        if (a) add_id(a, x_number(windows[i], "_NET_WM_PID", XCB_ATOM_CARDINAL));
+    }
+    free(windows);
+    return n;
+}
+
+static void open_once_over(void *data) {
+    Again *a = data;
+    bool lives = false;
+    for (size_t i = 0; i < a->count; i++) lives |= kill(a->ids[i], 0) == 0;
+    bool open = windows_left(a->path, NULL) > 0 || (a->told && lives);
+    // Opened while it is still ending, many an app only finds itself. One that lives on without windows shows them again.
+    if (open ? a->left-- > 0 : lives && a->ends-- > 0) {
+        bloodcast_after(250, open_once_over, a);
+        return;
+    }
+    again--;
+    if (!open) bloodcast_launch(a->path, NULL, NULL);
+    free(a->path);
+    free(a);
+}
+
+// Quits the running app at `path` and opens it again. When it asks about unsaved work and gets no answer for a minute,
+// it just stays. Returns how many were asked, as `bloodcast_quit_app` does.
+uint64_t bloodcast_restart_app(const uint8_t *bytes, size_t len) {
+    Again *a = calloc(1, sizeof *a);
+    a->path = bloodcast_text_of(bytes, len);
+    a->left = 240;
+    a->ends = 12;
+    a->told = !windows_left(a->path, a);
+    if (bloodcast_wl()) each_scope(add_scope_id, a);
+    uint64_t n = bloodcast_quit_app(bytes, len);
+    if (!n) {
+        free(a->path);
+        free(a);
+        return 0;
+    }
+    again++;
+    bloodcast_after(250, open_once_over, a);
+    return n;
+}
 
 // Where the keyboard went when the palette lost it: 0 nowhere, 2 to another app or window. Linux takes it only for good.
 uint64_t bloodcast_keys_went(void) {
