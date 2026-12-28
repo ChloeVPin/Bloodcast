@@ -27,7 +27,7 @@ With a mouse, the highlight follows the pointer. Click to open. The button at th
 - **An alias.** A short name of your own, such as `dc` for Discord. It puts that result first.
 - **A sum.** `1,000 x 3`, `100 + 10%`, `sqrt(81)`, `255 in hex`. Start with `=` when it could be something else, as in `=24/7`.
 - **A conversion.** `500 km to mi`, `5'11" in cm`, `100 c to f`, `100 Mbps to MB/s`. An amount alone, such as `10 km` or `72 f`, is shown in the unit that others use for it.
-- **A currency.** `100 usd to eur`, `$20 + 15% in pounds`, once you turn it on in Settings, Search. The rates are for information: a bank or a card uses its own.
+- **A currency.** `100 usd to eur`, `$20 + 15% in pounds`, once you turn it on in Settings, Search. `100 usd in` lists what you can convert to. The rates are for information: a bank or a card uses its own.
 - **A date or a time.** `days until march 3`, `3 weeks from today`, `9am to 5:30pm`, `time in tokyo`, `3pm london in new york`.
 - **A bill.** `20% tip on $45`, `$120 split 4 ways`, `15% off $80`.
 - **Something made up.** `new password`, `password 32`, `pin 4`, `uuid`, `random 1-100`, `flip a coin`, `2d6`. Make Another in Cmd+K tries again.
@@ -56,6 +56,7 @@ A shortcut works from any app and does what Return does. A view opens in Bloodca
 These move the window you came from. Give the ones you use a shortcut in Settings, Shortcuts, and they work without opening Bloodcast.
 
 - **Halves, thirds, fourths and quarters.** On an upright display, thirds and fourths lie on top of each other.
+- **Left, Right and Center Half** go on to a third, two thirds and back to a half when you repeat them.
 - **Maximize, Almost Maximize, Center, Make Larger, Make Smaller,** or only the full height or width.
 - **Next Display and Previous Display.** A window that fills half of one display fills half of the other.
 - **Restore** puts it back where it was before the first of these.
@@ -195,7 +196,7 @@ When a newer version is out, a pill at the bottom left of the palette says so. C
 
 Bloodcast goes online for one thing, and for a second one if you turn that on. It asks GitHub for the number of the latest release, when it starts, then every four hours, or hourly until it gets an answer. Check Now in Settings, About asks right away. GitHub sees your IP address, as with any visit, and Bloodcast sends nothing else about you. Turn it off in Settings, About.
 
-Convert currencies in Settings, Search is off at first. While it is on, Bloodcast gets one public file with [exchange rates](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html) from the European Central Bank, once a day at most, and less often when no new ones are due. When none come, it tries again after one, two and then every four hours. The bank sees your IP address and nothing of what you type: the converting is done here, through the euro where neither currency is one. The rates are kept in `rates.tsv` in your folder, readable only by your account. Turning it off deletes that file.
+Convert currencies in Settings, Search is off at first. While it is on, Bloodcast gets one public table of exchange rates from [Frankfurter](https://frankfurter.dev), a free service that puts together the rates of many central banks, once a day. When none come, it tries again after one, two and then every four hours. Frankfurter, and Cloudflare in front of it, see your IP address and nothing of what you type: the converting is done here, through the euro where neither currency is one. The rates are kept in `rates.tsv` in your folder, readable only by your account. Turning it off deletes that file.
 
 What you copy stays in memory and is never written to disk, unless you save it as a snippet. The text in your screenshots is read on your computer and kept in a file only your account can open, on a Mac `~/Library/Caches/io.github.chloevpin.bloodcast/screenshots.tsv`. Turning it off in Settings, Files deletes that file. Anything a password manager marks as secret is never read, or is removed if the mark comes late. A password copied from an app that doesn't mark it stays in the history until you delete it or quit. One that Bloodcast makes up is marked, and never in the history.
 
@@ -207,6 +208,6 @@ What you copy stays in memory and is never written to disk, unless you save it a
 
 ## Limits
 
-- Currencies: the 29 that the European Central Bank has rates for, and the euro. The rates are from the last working day.
+- Currencies: about 150, with rates that are up to a few days old. The answer says from when they are. They are averages, not what a bank or a card charges.
 - Files are found by name, not by what is in them.
 - Lock Screen uses a private macOS call, because there is no public one.

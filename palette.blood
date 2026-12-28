@@ -860,7 +860,7 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
         first.push(MenuItem { label: "Copy All", act: .Run(.Copy(all_printed(s))), hint: "⌘↩" })
         first.push(MenuItem { label: "Run Again", act: .Run(.RunShell(s.showing.shell.clone())) })
     }
-    if item.kind is .Calculator {
+    if item.kind is .Calculator | .Currency {
         if s.can_paste { if main is .Copy(text) { first.push(MenuItem { label: "Paste", act: .Run(.Paste(text.clone())) }) } }
         if wish_of(s.query.trim()) is .Some(_) && s.chance.bytes.len() > 0u64 { first.push(MenuItem { label: "Make Another", act: .Another }) }
     }
@@ -900,7 +900,7 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
 
     let own: Vec<MenuItem> = []
     if item.key.len() > 0u64 {
-        own.push(MenuItem { label: if s.favorites.contains(item.key) { "Remove from Favorites" } else { "Add to Favorites" }, act: .ToggleFavorite, hint: "⌘F" })
+        if can_favor(item) { own.push(MenuItem { label: if s.favorites.contains(item.key) { "Remove from Favorites" } else { "Add to Favorites" }, act: .ToggleFavorite, hint: "⌘F" }) }
         if heat_of(s.habits, item.key, s.now) > 0.0 { own.push(MenuItem { label: "Forget Past Use", act: .Forget }) }
     }
     if clip {
@@ -947,7 +947,7 @@ pub fn primary_label(s: State, item: ResultItem) -> str {
     match item.kind {
         .App | .Setting => "Open"
         .File => if s.mode is .Screenshots { paste_label(s) } else { "Open" }
-        .Calculator | .Printed => "Copy"
+        .Calculator | .Currency | .Printed => "Copy"
         .Clipboard | .Emoji => paste_label(s)
         .Snippet => if s.snippets.get_view(item.source) is .Some(n) { if n.asks { "Fill In…" } else { paste_label(s) } } else { "" }
         .System => "Run"
@@ -995,6 +995,9 @@ priv fn open_filter(mut s: State) {
     s.menu = Menu { open: true, title: if s.mode is .Processes { "Sort" } else { "Show" }, items, sel: at, keys: "⌘P", x: WIN_W - 20.0 - VIEWS_W - 10.0 - MENU_W, y: HEADER_H - 6.0 }
 }
 
+/// Whether `item` can be a favorite. A currency has a key only to remember its use: its answer goes with the question.
+priv fn can_favor(item: ResultItem) -> bool { item.key.len() > 0u64 && !item.key.starts_with(MONEY_KEY) }
+
 pub fn pin_label(s: State, item: ResultItem) -> str { if s.clipboard[item.source].pin > 0u64 { "Unpin" } else { "Pin" } }
 
 /// What is wanted again and again goes to the top: a copy in its history, everything else in the search.
@@ -1006,7 +1009,7 @@ priv fn toggle_favorite(mut s: State, item: ResultItem) {
         let _ = follow(mut s, item)
         return
     }
-    if item.key.len() == 0u64 { return }
+    if !can_favor(item) { return }
     if s.favorites.contains(item.key) {
         s.favorites.retain(|k| k != item.key)
         say(mut s, "Removed from Favorites")
@@ -1339,7 +1342,7 @@ pub fn update(mut s: State, move msg: Msg) {
             }
             if s.results.get_cloned(s.sel) is .Some(item) {
                 let act = second_action(s, item)
-                let used = item.kind is .Snippet | .Calculator | .Emoji
+                let used = item.kind is .Snippet | .Calculator | .Currency | .Emoji
                 if !(act is .None) { run_item(mut s, if used { item.key.clone() } else { "" }, act) }
             }
         }
