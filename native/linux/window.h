@@ -1,0 +1,120 @@
+// A window of Bloodcast's, and what draws the line between window.c and the two ways to have one: x11.c, wayland.c.
+#pragma once
+#include "host.h"
+#include "blood.h"
+#include "gpu.h"
+
+// The room around a window for its shadow, in points.
+#define SHADOW_PT 40.0f
+
+typedef struct Window Window;
+
+struct xkb_state;
+struct xkb_context;
+struct xkb_keymap;
+typedef struct Keyboard {
+    struct xkb_context *context;
+    struct xkb_keymap *map;
+    struct xkb_state *state;
+    void *compose;
+    bool composing;
+} Keyboard;
+
+typedef struct {
+    // Makes the window without showing it.
+    bool (*open)(Window *w);
+    void (*close)(Window *w);
+    // Shows it with the keyboard, or once more takes the keyboard.
+    void (*show)(Window *w);
+    void (*hide)(Window *w);
+    // `w_pt`, `h_pt`, `title` or the place are new.
+    void (*resize)(Window *w);
+    void (*rename)(Window *w);
+    void (*move)(Window *w);
+    // Whether it can take a frame. One that comes too early is asked for again.
+    bool (*ready)(Window *w);
+    // Called around every frame that is shown.
+    void (*before_frame)(Window *w);
+    void (*after_frame)(Window *w);
+    // The display a window would open on, with the y axis pointing down.
+    bool (*display)(Window *w, bool at_pointer, DisplayMetrics *out);
+} Backend;
+
+struct Window {
+    uint64_t handle;
+    const Backend *with; // NULL for one that is only drawn to memory
+    uint64_t kind;
+    char *title;
+    float w_pt, h_pt, min_w, min_h;
+    float scale;
+    float margin_pt;
+    float x, y; // where its frame is in points, the y axis pointing down
+    bool placed;
+    bool visible;
+    bool focused;
+
+    BloodcastSurface on; // what it is drawn to; the backend names the window in `open`
+    BloodcastGpu *gpu;
+    bool gpu_failed;
+    BloodcastLook look;
+
+    HostEvent events[256];
+    uint32_t head, tail;
+    bool active;       // Blood wants a tick for each frame
+    bool tick_waits;   // one is on its way
+    unsigned tick_timer;
+    uint64_t frames;
+    bool missed;       // a frame came while it could not be shown
+
+    ImeCursor ime;
+    char preedit[1024], commit[1024];
+
+    void *own; // the backend's
+};
+
+extern const Backend bloodcast_x11, bloodcast_wayland;
+
+// --- X11, for more than windows (x11.c)
+
+// Gets the events that no window of ours takes, until one returns true.
+void bloodcast_x_listen(bool (*heard)(xcb_generic_event_t *));
+// The server's time, which it wants for anything that takes the keyboard.
+xcb_timestamp_t bloodcast_x_time(void);
+// A window that is never shown, for the clipboard.
+xcb_window_t bloodcast_x_helper(void);
+// Tells the window manager something about `window`.
+void bloodcast_x_tell(xcb_window_t window, const char *type, uint32_t a, uint32_t b, uint32_t c);
+// Whether the window manager knows `name`, one of `_NET_SUPPORTED`.
+bool bloodcast_x_supports(const char *name);
+Keyboard *bloodcast_x_keyboard(void);
+
+// --- Wayland, for more than windows (wayland.c)
+
+struct wl_seat;
+bool bloodcast_wl_places(void);
+struct wl_seat *bloodcast_wl_seat(void);
+// The number of the last key or click, which Wayland wants for much of what a program does.
+uint32_t bloodcast_wl_serial(void);
+
+// All windows that are open; NULL ends the list.
+Window **bloodcast_windows(void);
+void bloodcast_push(Window *w, HostEvent ev);
+void bloodcast_push_point(Window *w, uint32_t kind, uint32_t mods, float x, float y);
+void bloodcast_push_wheel(Window *w, uint32_t mods, float dx, float dy);
+void bloodcast_set_focus(Window *w, bool on);
+// It has another size or scale now.
+void bloodcast_window_sized(Window *w, float w_pt, float h_pt, float scale);
+// Has Blood draw it again, though nothing in it changed.
+void bloodcast_draw_again(Window *w);
+// Sends a tick now, or in `ms`.
+void bloodcast_tick(Window *w);
+void bloodcast_tick_in(Window *w, uint32_t ms);
+
+// --- The keyboard, the same for both (keys.c)
+
+// Takes over `map` and `state`.
+void bloodcast_keyboard_set(Keyboard *k, struct xkb_keymap *map, struct xkb_state *state);
+uint32_t bloodcast_keyboard_mods(const Keyboard *k);
+// What a key that went down means to Blood. `code` is one of X, which are those of the kernel and 8 more.
+void bloodcast_key_down(Window *w, Keyboard *k, uint32_t code, bool repeat);
+bool bloodcast_key_repeats(const Keyboard *k, uint32_t code);
