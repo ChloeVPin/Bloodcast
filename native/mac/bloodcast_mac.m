@@ -131,9 +131,14 @@ static void appear(NSView *control) {
     [control.layer addAnimation:fade forKey:@"appear"];
 }
 
+// What `bloodcast_tell` shows.
+static NSPanel *g_tell;
+
 // The palette is about to be shown: it fades in while it rises the last few points. Keys reach it from the
-// start, and hiding never waits for anything.
+// start, and hiding never waits for anything. What was still told near the bottom of the screen would lie over it.
 void bloodcast_arrive(void) {
+    [g_tell close];
+    g_tell = nil;
     NSWindow *w = bloodcast_palette_window();
     if (!w || w.visible || bloodcast_less_motion()) { w.alphaValue = 1.0; return; }
     NSRect rest = w.frame;
@@ -781,8 +786,6 @@ uint64_t bloodcast_paste(int64_t back) {
     paste_when_ready(25, llabs(back) > MOST_BACK ? 0 : back);
     return 1;
 }
-
-static NSPanel *g_tell;
 
 // Says `text` near the bottom of the screen for some seconds. It takes neither clicks nor the keyboard, and
 // shows while the app is hidden.
