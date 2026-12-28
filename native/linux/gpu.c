@@ -92,6 +92,7 @@ struct BloodcastGpu {
     bool             in_layer;          // something was drawn on `layer` that `scene` lacks
     Softened         soft;
     bool             under_stale, drew;
+    bool             hurries; // it was told not to wait for the screen
     Image           *images;
     uint32_t         image_count, image_cap;
 };
@@ -834,9 +835,20 @@ static void draw_window(BloodcastGpu *g, GLuint fbo, bool flip) {
     fill(p, (Box){0.0f, 0.0f, (float)w, (float)h});
 }
 
+// Without the window: Mesa takes a buffer for that as soon as it is current, and keeps it when the window gets another
+// size or scale before the frame is there.
 static bool current(BloodcastGpu *g) {
     Gl *gl = g->s->gl;
-    return p_eglMakeCurrent(gl->display, g->surface, g->surface, gl->context);
+    return p_eglMakeCurrent(gl->display, EGL_NO_SURFACE, EGL_NO_SURFACE, gl->context);
+}
+
+static bool onto_window(BloodcastGpu *g) {
+    Gl *gl = g->s->gl;
+    if (!p_eglMakeCurrent(gl->display, g->surface, g->surface, gl->context)) return false;
+    if (!g->hurries) p_eglSwapInterval(gl->display, 0);
+    g->hurries = true;
+    draw_window(g, 0, true);
+    return p_eglSwapBuffers(gl->display, g->surface);
 }
 
 uint64_t bloodcast_gpu_present(BloodcastGpu *g, const BloodcastFrame *f) {
@@ -845,10 +857,7 @@ uint64_t bloodcast_gpu_present(BloodcastGpu *g, const BloodcastFrame *f) {
     clock_gettime(CLOCK_MONOTONIC, &from);
     if (!draw_scene(g, f)) return 0;
     g->drew = true;
-    if (g->surface != EGL_NO_SURFACE) {
-        draw_window(g, 0, true);
-        if (!p_eglSwapBuffers(g->s->gl->display, g->surface)) return 0;
-    }
+    if (g->surface != EGL_NO_SURFACE && !onto_window(g)) return 0;
     clock_gettime(CLOCK_MONOTONIC, &to);
     uint64_t us = (uint64_t)((to.tv_sec - from.tv_sec) * 1000000 + (to.tv_nsec - from.tv_nsec) / 1000);
     return us ? us : 1;
@@ -987,7 +996,6 @@ BloodcastGpu *bloodcast_gpu_create(const BloodcastSurface *on, const char **why)
         if (!window) { *why = "no libwayland-egl"; goto failed; }
         g->surface = bloodcast_gl_surface(g->s->gl, platform == ON_X11 ? (void *)xid : window, on->visual, on->alpha);
         if (g->surface == EGL_NO_SURFACE || !current(g)) { *why = "no surface to draw on"; goto failed; }
-        p_eglSwapInterval(g->s->gl->display, 0);
     }
     *why = NULL;
     return g;

@@ -40,10 +40,11 @@ typedef struct { uint32_t name, version; char *interface; } Global;
 typedef struct {
     uint32_t name;
     struct wl_output *output;
-    struct zxdg_output_v1 *place; // tells where it is among the others, once somebody wants to know
+    struct zxdg_output_v1 *place; // tells the next four
     char *title;
-    int32_t scale, x, y, w, h;
-    float fraction; // once a window was told
+    int32_t x, y, w, h; // where it is among the others, in points
+    int32_t px_w, px_h; // its pixels, before it is turned
+    int32_t scale;      // in whole numbers
 } Output;
 
 static struct wl_display *display;
@@ -436,7 +437,10 @@ static const struct wl_seat_listener seat_events = { on_capabilities, on_seat_na
 static void on_geometry(void *data, struct wl_output *o, int32_t x, int32_t y, int32_t w, int32_t h, int32_t sub, const char *make, const char *model, int32_t turn) {
     (void)data, (void)o, (void)x, (void)y, (void)w, (void)h, (void)sub, (void)make, (void)model, (void)turn;
 }
-static void on_mode(void *data, struct wl_output *o, uint32_t flags, int32_t w, int32_t h, int32_t rate) { (void)data, (void)o, (void)flags, (void)w, (void)h, (void)rate; }
+static void on_mode(void *data, struct wl_output *o, uint32_t flags, int32_t w, int32_t h, int32_t rate) {
+    (void)data, (void)rate;
+    for (int i = 0; i < output_count; i++) if (outputs[i].output == o && flags & WL_OUTPUT_MODE_CURRENT) outputs[i].px_w = w, outputs[i].px_h = h;
+}
 static void on_done(void *data, struct wl_output *o) { (void)data, (void)o; }
 static void on_scale(void *data, struct wl_output *o, int32_t scale) {
     (void)data;
@@ -473,9 +477,7 @@ static void ask_places(void) {
     }
 }
 
-// The first answer is too late for this time. There is more to tell with every letter.
 void bloodcast_wl_origin(const Window *w, float *x, float *y) {
-    ask_places();
     for (int i = 0; i < output_count; i++) if (outputs[i].output == ((WlWindow *)w->own)->output) *x += (float)outputs[i].x, *y += (float)outputs[i].y;
 }
 
@@ -604,6 +606,7 @@ bool bloodcast_wl_places(void) {
     fractions = bloodcast_wl_bind(&wp_fractional_scale_manager_v1_interface, 1);
     if (!compositor || !shm || !wm_base || !bloodcast_wl_seat()) return false;
     xdg_wm_base_add_listener(wm_base, &base_events, NULL);
+    ask_places();
     // The seat tells of its keyboard, and that of its keys.
     wl_display_roundtrip(display);
     wl_display_roundtrip(display);
@@ -691,9 +694,6 @@ static Output *output_of(const struct wl_output *o) {
 
 static void on_fraction(void *window, struct wp_fractional_scale_v1 *f, uint32_t scale) {
     (void)f;
-    WlWindow *own = ((Window *)window)->own;
-    Output *o = output_of(own->output);
-    if (o && own->layer && own->stage < READY) o->fraction = (float)scale / 120.0f;
     rescale(window, (float)scale / 120.0f);
 }
 static const struct wp_fractional_scale_v1_listener fraction_events = { on_fraction };
@@ -732,9 +732,14 @@ static void find_output(Window *w) {
         zwlr_layer_surface_v1_destroy(probe.layer);
         wl_surface_destroy(probe.surface);
     }
-    // Drawn as sharp as that one is from the first picture on.
+    // Drawn as sharp as that one is from the first picture on. KWin tells how sharp that is once the window is there, and
+    // Sway not at all when it was on another display before.
     Output *on = output_of(own->output);
-    if (on && (on->fraction > 0 || !own->fraction)) rescale(w, on->fraction > 0 ? on->fraction : (float)on->scale);
+    ask_places();
+    if (on && on->place && !on->w) wl_display_roundtrip(display);
+    float points = on ? fmaxf((float)on->w, (float)on->h) : 0, pixels = on ? fmaxf((float)on->px_w, (float)on->px_h) : 0;
+    if (on && !own->fraction) rescale(w, (float)on->scale);
+    else if (points > 0 && pixels > 0) rescale(w, roundf(pixels / points * 120) / 120);
 }
 
 static void open_layer(Window *w) {
@@ -927,8 +932,6 @@ static void show_top(Window *w) {
     find_output(w);
     // Not every desktop says by itself how large a window may be.
     Output *on = output_of(own->output);
-    ask_places();
-    if (on && on->place && !on->w) wl_display_roundtrip(display);
     if (on && on->w > 0 && on->h > 0) make_room(w, (float)on->w, (float)on->h);
     own->xdg = xdg_wm_base_get_xdg_surface(wm_base, own->surface);
     xdg_surface_add_listener(own->xdg, &xdg_events, w);
