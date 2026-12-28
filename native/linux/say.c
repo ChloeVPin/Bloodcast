@@ -97,7 +97,7 @@ static void put_glyph(Picture *p, const Shaped *g, float *pen, int32_t base) {
 static float inside(const Picture *p, int32_t x, int32_t y, float in) {
     float r = (float)p->h / 2 - in, cx = (float)x + 0.5f, cy = (float)y + 0.5f - (float)p->h / 2, middle = (float)p->h / 2;
     float dx = cx < middle ? middle - cx : cx > (float)p->w - middle ? cx - ((float)p->w - middle) : 0;
-    float cover = r - hypotf(dx, cy) + 0.5f;
+    float cover = r - sqrtf(dx * dx + cy * cy) + 0.5f;
     return cover < 0 ? 0 : cover > 1 ? 1 : cover;
 }
 
