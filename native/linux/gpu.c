@@ -821,6 +821,8 @@ static const uint8_t *premultiplied(const uint8_t *rgba, uint64_t len) {
 uint64_t bloodcast_gpu_image(BloodcastGpu *g, uint32_t id, const uint8_t *rgba, uint64_t len, uint32_t w, uint32_t h) {
     if (!g || !rgba || !w || !h || w > 4096 || h > 4096 || len < (uint64_t)w * h * 4 || !current(g)) return 0;
     len = (uint64_t)w * h * 4;
+    // 0 asks for a new one, by the first number that is free.
+    if (!id) do id++; while (find_image(g, id));
     Image *i = (Image *)find_image(g, id);
     if (!i) {
         if (g->image_count == g->image_cap) {
@@ -842,7 +844,7 @@ uint64_t bloodcast_gpu_image(BloodcastGpu *g, uint32_t id, const uint8_t *rgba, 
     if (ready != rgba) free((void *)ready);
     i->w = w;
     i->h = h;
-    return len;
+    return id;
 }
 
 void bloodcast_gpu_image_release(BloodcastGpu *g, uint32_t id) {
