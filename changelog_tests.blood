@@ -173,6 +173,11 @@ test "a link to a film we have is the film" {
     assert films.len() == 1u64
     assert films[0].runs[0].text == "What it shows"
     assert films[0].runs[0].to == film
+    assert log_films(s).0 == film && log_films(s).1.len() == 5u64
+    // The setup has its place in the palette.
+    s.setup.on = true
+    assert log_films(s).0 == "" && log_films(s).1.len() == 0u64
+    s.setup.on = false
     lay_log(mut s, notes, as_wide, |_| false)
     assert !s.log.page.lines.any(|l| l.kind is .Film)
 }

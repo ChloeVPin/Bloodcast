@@ -426,10 +426,11 @@ priv fn log_words(mut v: ui.View<Msg>, key: str, words: Vec<LogWords>, kind: Log
 }
 
 /// The films that can be seen or are close, one address in each line, and the place and opacity of each in the window.
+/// There are none while the setup has the place of the notes.
 fn log_films(s: State) -> (str, Vec<f32>) {
     let urls: Vec<str> = []
     let places: Vec<f32> = []
-    if is_reading(s) {
+    if is_reading(s) && !s.setup.on {
         for l in s.log.page.lines {
             if !(l.kind is .Film) || l.y + l.h < s.scroll - LIST_H || l.y > s.scroll + 2.0 * LIST_H { continue }
             urls.push(l.runs[0].to.clone())

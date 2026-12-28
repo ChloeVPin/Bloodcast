@@ -109,9 +109,15 @@ test "started with nobody there, the opening waits for the search to open" {
     assert started_as(settings_after(s, ""), "0.1.5", false, .ToRest).setup.waits
 }
 
-test "a rest, a self-check and Play Again leave the opening alone" {
-    let s = started_as("opening = shown\nsetup = 2\n", "0.1.4", false, .ToRest)
-    assert !s.setup.on && !s.setup.waits
+test "however Bloodcast starts, an unfinished setup goes on at its step without the opening" {
+    for how in [Begun.ByHand, .AtLogin, .ToRest] {
+        let s = started_as("opening = shown\nsetup = 2\n", "0.1.4", false, how)
+        assert s.setup.on && !s.setup.film && !s.setup.waits && s.setup.step == 1u64 && s.changed.len() == 0u64
+        assert !started_as("opening = shown\nsetup = 0\n", "0.1.4", false, how).setup.on
+    }
+}
+
+test "a self-check and Play Again leave the opening alone" {
     let check = State { sandbox: true }
     check.news.own = "0.1.4"
     start_setup(mut check, true, .ByHand)

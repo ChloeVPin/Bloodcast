@@ -462,14 +462,15 @@ pub fn load_prefs(mut problems: Vec<str>) -> Prefs needs { std.sys.Fs, std.sys.E
     parse_prefs(text, mut problems)
 }
 
-/// Write one setting back. Returns false when the file could not be changed.
-pub fn save_setting(name: str, value: str) -> bool needs { std.sys.Fs, std.sys.Env } {
+/// Write settings back in one step, so that none is there without the others. Returns false when the file could not be changed.
+pub fn save_settings(changed: [(str, str)]) -> bool needs { std.sys.Fs, std.sys.Env } {
     let text = match load_exact("settings.txt") {
         .Ready(t) => t.clone()
         .Missing => default_settings(this_os())
         .Unreadable => return false
     }
-    write_own("settings.txt", with_setting(text, name, value))
+    for c in changed { text = with_setting(text, c.0, c.1) }
+    write_own("settings.txt", text)
 }
 
 /// What the key `code` of a Mac is in a shortcut when it types `typed`. Where a layout has no Latin letters, such as a

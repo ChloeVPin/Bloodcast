@@ -64,7 +64,7 @@ pub enum Begun {
 pub fn start_setup(mut s: State, first: bool, how: Begun) {
     if s.sandbox { return }
     if !opening_due(s.prefs.opening, first, s.news.own) {
-        if how != .ToRest { resume_setup(mut s) }
+        resume_setup(mut s)
         return
     }
     if how == .ByHand {
@@ -93,7 +93,7 @@ pub fn first_setup(mut s: State) {
     s.changed.push(("setup", "1"))
 }
 
-/// Go on where it was left.
+/// Go on where it was left, once the search opens.
 pub fn resume_setup(mut s: State) {
     if s.prefs.setup <= 0 { return }
     begin_setup(mut s, false)
