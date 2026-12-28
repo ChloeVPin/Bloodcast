@@ -455,7 +455,8 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
         }
         48 => {
             let waited = (now - c.pressed) / 1000000u64
-            expect(mut c, "a menu row wakes the sleeping loop ($waited ms)", waited < 1000u64)
+            let shown = if p.shown_at > c.pressed { (p.shown_at - c.pressed) / 1000000u64 } else { 0u64 }
+            expect(mut c, "a menu row wakes the sleeping loop (shown after $shown ms, looked at after $waited ms and $turns turns)", waited < 1000u64)
             expect(mut c, "and opens the view it names", p.visible && s.mode is .Snippets)
             let _ = Native.menu_press(5u64)
         }
