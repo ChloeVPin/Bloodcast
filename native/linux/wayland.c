@@ -939,6 +939,14 @@ static void blur(Window *w, struct wl_region *region) {
     }
 }
 
+// Tells the glass where it is, as far as that is known.
+void bloodcast_wl_place(Window *w) {
+    const WlWindow *own = w->own;
+    // Where a window that isn't a layer goes is not said. Most put a dialog in the middle.
+    const Output *on = output_of(own->output);
+    if (w->gpu) bloodcast_gpu_place(w->gpu, on ? on->title : NULL, own->layer || w->told ? w->x : UNTOLD, own->layer || w->told ? w->y : UNTOLD, own->shrink);
+}
+
 static void fit(Window *w) {
     WlWindow *own = w->own;
     int32_t width = whole(w, w->w_pt), height = whole(w, w->h_pt), m = (int32_t)lroundf(w->margin_pt * own->shrink);
@@ -967,9 +975,7 @@ static void fit(Window *w) {
         bool fixed = w->min_w >= w->w_pt && w->min_h >= w->h_pt;
         xdg_toplevel_set_max_size(own->top, fixed ? width - 2 * m : 0, fixed ? height - 2 * m : 0);
     }
-    // Where a window that isn't a layer goes is not said. Most put a dialog in the middle.
-    Output *on = output_of(own->output);
-    if (w->gpu) bloodcast_gpu_place(w->gpu, on ? on->title : NULL, own->layer || w->told ? w->x : UNTOLD, own->layer || w->told ? w->y : UNTOLD, own->shrink);
+    bloodcast_wl_place(w);
 }
 
 static bool wl_open(Window *w) {

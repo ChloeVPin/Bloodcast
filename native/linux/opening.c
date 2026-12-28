@@ -73,7 +73,7 @@ static void paper_icon(Paper *p, uint64_t kind, const char *name, float pt, uint
     uint8_t *rgba = malloc(cap);
     uint64_t got = 0;
     // Pictures of files are made elsewhere, in a moment.
-    for (int i = 0; rgba && i < 12 && ((got = bloodcast_draw_icon(kind, 0, box, pt, p->scale, ink, (const uint8_t *)name, strlen(name), rgba, cap)) == UINT64_MAX); i++) bloodcast_pump(8);
+    for (int i = 0; rgba && i < 30 && ((got = bloodcast_draw_icon(kind, 0, box, pt, p->scale, ink, (const uint8_t *)name, strlen(name), rgba, cap)) == UINT64_MAX); i++) bloodcast_pump(8);
     int left = (int)lroundf(x * p->scale - (float)side / 2), top = (int)lroundf(y * p->scale - (float)side / 2);
     for (size_t i = 0; got && got != UINT64_MAX && i < side * side; i++) {
         const uint8_t *c = rgba + i * 4;
@@ -84,14 +84,18 @@ static void paper_icon(Paper *p, uint64_t kind, const char *name, float pt, uint
 
 // --- The graphics
 
+// In points, about what macOS blurs with behind something that takes the whole screen.
+#define HAZE 30.0f
+
 static struct {
     Opening *o;
     Window *on;
-    GLuint program, field, paper;
+    GLuint program, field, paper, haze;
     GLint look, size;
+    float haze_at[4];
     bool failed;
-    uint64_t last, leaves;
-    float gone;
+    uint64_t last;
+    float leaves, gone;
     unsigned timer;
 } show;
 
@@ -100,12 +104,22 @@ static const char k_vertex[] =
 static const char k_head[] = "#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\n";
 static const char k_fragment_head[] =
     "#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\n"
-    "uniform vec4 u[20]; uniform vec4 u_size; uniform sampler2D u_field; uniform sampler2D u_paper; out vec4 o_color;\n"
+    "uniform vec4 u[20]; uniform vec4 u_size; uniform vec4 u_haze_at; uniform sampler2D u_field; uniform sampler2D u_paper; uniform sampler2D u_haze; out vec4 o_color;\n"
     "vec4 field_at(vec2 at) { return textureLod(u_field, at, 0.0); }\n"
     "vec4 paper_at(vec2 at) { return textureLod(u_paper, at / u_size.xy, 0.0); }\n"
     "vec4 paint(vec2 at, float noise);\n"
+    // It is small, so it is drawn with a smooth curve through more of its pixels.
+    "vec3 haze(vec2 at) {\n"
+    "    vec2 size = vec2(textureSize(u_haze, 0)), c = at * size - 0.5, i = floor(c), f = c - i, g = 1.0 - f;\n"
+    "    vec2 a = g * g * g / 6.0, b = (3.0 * f * f * f - 6.0 * f * f + 4.0) / 6.0, d = f * f * f / 6.0, e = 1.0 - a - b - d;\n"
+    "    vec2 low = a + b, high = e + d, p = (i - 0.5 + b / low) / size, q = (i + 1.5 + d / high) / size;\n"
+    "    return (textureLod(u_haze, p, 0.0).rgb * low.x + textureLod(u_haze, vec2(q.x, p.y), 0.0).rgb * high.x) * low.y\n"
+    "        + (textureLod(u_haze, vec2(p.x, q.y), 0.0).rgb * low.x + textureLod(u_haze, q, 0.0).rgb * high.x) * high.y;\n"
+    "}\n"
     "void main() { vec2 at = vec2(gl_FragCoord.x, u_size.z - gl_FragCoord.y);\n"
-    "    o_color = paint(at / u[0].z, fract(52.9829189 * fract(dot(at, vec2(0.06711056, 0.00583715))))); }\n";
+    "    float noise = fract(52.9829189 * fract(dot(at, vec2(0.06711056, 0.00583715))));\n"
+    "    o_color = paint(at / u[0].z, noise);\n"
+    "    if (u_size.w > 0.0) o_color += vec4(haze(u_haze_at.xy + at / u[0].z * u_haze_at.zw) + (noise - 0.5) / 255.0, 1.0) * u_size.w * (1.0 - o_color.a); }\n";
 _Static_assert(UNIFORMS == 20, "the shader has as many");
 
 static GLuint texture(void) {
@@ -156,11 +170,16 @@ static void paint(void *data, int w, int h) {
     if (o->there) p_glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, FIELD_W, FIELD_H, GL_RGBA, GL_HALF_FLOAT, o->field);
     p_glActiveTexture(GL_TEXTURE0 + 1);
     p_glBindTexture(GL_TEXTURE_2D, show.paper);
+    p_glActiveTexture(GL_TEXTURE0 + 2);
+    p_glBindTexture(GL_TEXTURE_2D, show.haze);
     p_glUseProgram(show.program);
     p_glUniform4fv(show.look, UNIFORMS, look.v[0]);
-    p_glUniform4f(show.size, o->paper_w, o->paper_h, (float)h, 0);
+    // What is behind gets out of focus as it gets darker, or lighter.
+    p_glUniform4f(show.size, o->paper_w, o->paper_h, (float)h, show.haze ? clampf(look.v[1][2] / 0.65f, 0, 1) * look.v[1][3] : 0);
+    p_glUniform4fv(p_glGetUniformLocation(show.program, "u_haze_at"), 1, show.haze_at);
     p_glUniform1i(p_glGetUniformLocation(show.program, "u_field"), 0);
     p_glUniform1i(p_glGetUniformLocation(show.program, "u_paper"), 1);
+    p_glUniform1i(p_glGetUniformLocation(show.program, "u_haze"), 2);
     p_glViewport(0, 0, w, h);
     p_glDisable(GL_BLEND);
     p_glDisable(GL_SCISSOR_TEST);
@@ -216,7 +235,7 @@ static int news(Window *w) {
     int is = 0;
     for (; w->head != w->tail; w->head = (w->head + 1) % 256) {
         uint32_t kind = w->events[w->head].kind;
-        int k = kind == EV_TICK ? 1 : kind == EV_QUIT ? 3 : kind == EV_KEY || kind == EV_DOWN || kind == EV_HOTKEY ? 2 : 0;
+        int k = kind == EV_TICK ? 1 : kind == EV_QUIT ? 3 : kind == EV_KEY || kind == EV_TEXT || kind == EV_DOWN || kind == EV_HOTKEY ? 2 : 0;
         if (k > is) is = k;
     }
     return is;
@@ -239,12 +258,15 @@ uint64_t bloodcast_opening(uint64_t light, const uint8_t *text, size_t len) {
     show.on->x = on.frame.x * by;
     show.on->y = on.frame.y * by;
     show.on->placed = true;
+    show.on->look.backdrop = true;
     // The search looks at the screen before this covers it.
     BloodcastGpu *glass = bloodcast_gpu_of(of);
-    if (glass && of->with != &bloodcast_wayland) bloodcast_gpu_place(glass, NULL, of->x * of->scale, of->y * of->scale, 1);
+    if (glass && of->with == &bloodcast_wayland) bloodcast_wl_place(of);
+    else if (glass) bloodcast_gpu_place(glass, NULL, of->x * of->scale, of->y * of->scale, 1);
     if (glass) bloodcast_gpu_before_show(glass);
     bloodcast_behind_hold(true);
     __wrap_blood_ui_set_visible(handle, 1);
+    show.haze = bloodcast_gpu_haze(show.on->gpu, HAZE, show.haze_at);
     uint64_t result = 1, until = bloodcast_now_ns() + 90000000000ull;
     bool due = true;
     while (show.on->visible && !opening_done(show.o) && bloodcast_now_ns() < until) {
@@ -269,7 +291,9 @@ uint64_t bloodcast_opening(uint64_t light, const uint8_t *text, size_t len) {
 static void leave(void *unused) {
     (void)unused;
     show.timer = 0;
-    show.gone = ease(0, 1, (float)(bloodcast_now_ns() - show.leaves) / 6e8f);
+    // The first pictures of the search may take longer than all of this.
+    show.leaves += fminf(since_last(), 0.04f);
+    show.gone = ease(0, 1, show.leaves / 0.6f);
     if (show.gone >= 1 || !show.on->visible || !draw()) return end();
     news(show.on);
     show.timer = bloodcast_after(8, leave, NULL);
@@ -278,6 +302,6 @@ static void leave(void *unused) {
 // The search is there now, in front of it.
 void bloodcast_opening_leaves(void) {
     if (!show.on) return;
-    show.leaves = bloodcast_now_ns();
+    since_last();
     leave(NULL);
 }

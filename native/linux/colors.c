@@ -43,8 +43,19 @@ static Ground without_portal(void) {
     return is;
 }
 
+// On the first start of all nothing tells how it was the last time, and the opening should not begin in the wrong look.
+static void hear_it_once(void) {
+    static bool done;
+    if (done) return;
+    done = true;
+    char *was = bloodcast_settings_known() || !bloodcast_bus() ? NULL : bloodcast_kept("ground");
+    const uint64_t until = bloodcast_now_ns() + 800000000;
+    while (!was && !bloodcast_settings_known() && bloodcast_bus() && bloodcast_now_ns() < until) bloodcast_pump(20);
+    free(was);
+}
+
 // Whether the desktop is light. What the user chose instead only Blood has to know: each window is told, see `set_theme`.
-uint64_t bloodcast_appear(uint64_t how) { return (void)how, bloodcast_desktop_colors() >> 24; }
+uint64_t bloodcast_appear(uint64_t how) { return hear_it_once(), (void)how, bloodcast_desktop_colors() >> 24; }
 
 // Whether the desktop is light, as 1 << 24, and its accent color below that, or 0 for one it does not say.
 uint64_t bloodcast_desktop_colors(void) {

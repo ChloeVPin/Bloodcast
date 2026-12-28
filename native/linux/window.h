@@ -157,6 +157,7 @@ struct wl_surface *bloodcast_wl_surface(void);
 void bloodcast_wl_origin(const Window *w, float *x, float *y);
 // How many of the desktop's points one of ours is there.
 float bloodcast_wl_shrink(const Window *w);
+void bloodcast_wl_place(Window *w);
 
 // --- Other apps (target.c)
 
