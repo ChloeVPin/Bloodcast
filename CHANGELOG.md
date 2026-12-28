@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
 ### Linux
 
@@ -84,9 +84,6 @@
 - Bloodcast opens faster, in steady use and after a rest, and slow app icons no longer hold it up
 - The cursor in the search stands between the right letters when you move it or click, also in Hebrew and Arabic. Click twice to mark a word, three times for everything, or drag
 - Page Up and Page Down go through a long list, and Cmd+Up and Cmd+Down to its ends
-
-## 0.1.4
-
 - Looks for a newer version every four hours instead of once a day, and at once with Check Now in Settings, About
 - The palette no longer goes away when it is opened right after Settings, when macOS takes the keyboard for a moment, or when Quick Look is closed while it still opens
 

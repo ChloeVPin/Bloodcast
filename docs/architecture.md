@@ -38,6 +38,7 @@
 | `menusearch.blood`, `native/mac/menusearch.m` | The menus of the app in front: reading them, finding an item, choosing it |
 | `updates.blood` | Asking GitHub for the latest version, and telling of a newer one |
 | `bindings.blood` | Aliases, and global shortcuts for what the search finds |
+| `past.blood` | The searches before, which Up brings back |
 | `links.blood` | `bloodcast://` links, and the same words after `bloodcast` in a terminal on Linux |
 | `scripts.blood` | The user's scripts: the comments at their top, asking, running them |
 | `raycast.blood` | Importing Raycast's snippets and quicklinks: reading, what becomes of each, the preview |
