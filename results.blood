@@ -246,12 +246,13 @@ priv fn add_apps(mut out: Vec<ResultItem>, s: State, f: Search) {
     }
 }
 
-/// An address without what they all start with, unless that is typed too.
+/// An address without what they all start with, unless that is typed too, and without the part that no one reads.
 priv fn site_of(q: str, link: str) -> str {
     if find_ci("http", q, 0u64) == .Some(0u64) { return link.clone() }
     let from = if find_ci("://", link, 0u64) is .Some(p) { p + 3u64 } else { 0u64 }
     if find_ci("www.", link, from) == .Some(from) { from += 4u64 }
-    link[from..].clone()
+    let to = if q.contains("=") { link.len() } else { find_ci("?", link, from) ?? link.len() }
+    link[from..to].clone()
 }
 
 priv fn add_commands(mut out: Vec<ResultItem>, s: State, f: Search) {
@@ -294,11 +295,11 @@ priv fn command_words(kind: str) -> str {
         "bookmarks" => "Bloodcast, Favorites"
         "processes" => "Kill Force Quit Stop Activity Task Manager, CPU Memory RAM Usage"
         "new-snippet" => "Create Add Save"
-        "new-link" => "Create Add Save, Quicklink, Quick Link"
+        "new-link" => "Create Add Save, Quicklinks, Quick Link"
         "settings" => "Bloodcast, Preferences Prefs Options"
         "shortcuts" => "Bloodcast, Hotkeys Keyboard, Global Shortcuts, Settings"
         "import" => "Bloodcast, Snippets Quicklinks, Move Switch"
-        "guide" => "Help Manual Documentation Docs, How To"
+        "guide" => "Help Manual Documentation Docs ?, How To"
         "about" => "Version, Check for Updates, Updates Upgrade, Changelog"
         _ => "Bloodcast"
     }
@@ -462,7 +463,7 @@ priv fn add_fallbacks(mut out: Vec<ResultItem>, s: State, q: str) {
 /// The word that `q` asks the meaning of: `serendipity` for `define serendipity`, or `""`.
 priv fn defined_word(q: str) -> str {
     let words: Vec<str> = [w.clone() for w in q.split(" ") if w.len() > 0u64]
-    for ask in ["define", "definition of", "meaning of"] {
+    for ask in ["define", "definition of", "meaning of", "synonym of", "synonyms of", "synonym for", "synonyms for", "spelling of", "spell", "dictionary"] {
         let n = ask.split(" ").len()
         // An idiom may have a few words.
         if words.len() <= n || words.len() > n + 4u64 { continue }
@@ -578,6 +579,8 @@ pub fn answer_row(a: Answer, score: i64, section: str) -> ResultItem {
     ResultItem { kind: .Calculator, title: a.text.clone(), note: a.note.clone(), payload: "equals", action: .Copy(if a.copy.len() > 0u64 { a.copy.clone() } else { a.text.clone() }), score, section: section.clone() }
 }
 
+priv fn starts_word(title: str, at: Option<u64>) -> bool { if at is .Some(i) { is_boundary(title, i) } else { false } }
+
 /// Recompute `results` from the current query, mode, and data sources.
 pub fn rebuild(mut s: State) {
     s.rows += 1
@@ -600,7 +603,7 @@ pub fn rebuild(mut s: State) {
                 add_running(mut out, s)
             } else {
                 add_aliased(mut out, s, typed)
-                let moment = Moment { now: s.now, offset: s.utc_offset, zone: s.zone.clone(), style: s.style }
+                let moment = moment_of(s)
                 let sum = answer(typed, moment)
                 if sum is .None { sum = answer_so_far(typed, moment) }
                 let row: Option<ResultItem> = if sum is .Some(a) {
@@ -608,14 +611,18 @@ pub fn rebuild(mut s: State) {
                 } else if wants_dice(typed) {
                     // 12d100 would be a color too.
                     made_row(mut s, typed, SUM_SCORE)
-                } else if color_row(typed, SUM_SCORE) is .Some(r) { .Some(r) } else if money_row(s, typed, SUM_SCORE) is .Some(r) { .Some(r) } else if made_row(mut s, typed, SUM_SCORE) is .Some(r) { .Some(r) } else if fact_row(mut s, typed, SUM_SCORE, moment) is .Some(r) { .Some(r) } else if link_row(typed) is .Some(r) { .Some(r) } else { aside(typed, moment).map { move a => answer_row(a, SCATTERED, "Results") } }
+                } else if color_row(typed, SUM_SCORE) is .Some(r) { .Some(r) } else if money_row(s, typed, SUM_SCORE) is .Some(r) { .Some(r) } else if made_row(mut s, typed, SUM_SCORE) is .Some(r) { .Some(r) } else if fact_row(mut s, typed, SUM_SCORE, moment) is .Some(r) { .Some(r) } else if text_answer(typed) is .Some(a) { .Some(answer_row(a, SUM_SCORE, "Answer")) } else if link_row(typed) is .Some(r) { .Some(r) } else { aside(typed, moment).map { move a => answer_row(a, SCATTERED, "Results") } }
                 let choices: Vec<ResultItem> = if row is .None { money_choices(s, typed, SUM_SCORE) } else { [] }
+                if row is .None && choices.len() == 0u64 { choices = lone_money(s, typed, SCATTERED) }
                 let timers: Vec<ResultItem> = []
-                let timed = add_timers(mut timers, s, f, typed, SUM_SCORE) && row is .None
+                let timed = add_timers(mut timers, s, f, typed, SUM_SCORE, moment) && row is .None
                 drop_scattered(mut out, row is .Some(_) || choices.len() > 0u64 || timers.any(|t| t.score >= MEANT))
                 if here_row(s, "Results") is .Some(r) { out.push(r) }
                 add_volume(mut out, typed)
-                let found = out.len() > 0u64 || timers.len() > 0u64 || choices.len() > 0u64 || row is .Some(_)
+                add_awake(mut out, s, typed)
+                // What is only told by the way leaves room for the rest: Tokyo is a tower among the emoji too.
+                let told = if row is .Some(r) { r.score == SCATTERED && r.kind is .Calculator } else { false }
+                let found = out.len() > 0u64 || timers.any(|t| t.score >= MEANT) || choices.len() > 0u64 || (row is .Some(_) && !told)
                 if !found {
                     add_asked(mut out, s, typed)
                     if out.len() == 0u64 { if bare_name(typed) is .Some(name) {
@@ -623,9 +630,10 @@ pub fn rebuild(mut s: State) {
                         add_all(mut out, s, f, false)
                         if asks_change(typed) { for r in mut out { if r.kind is .System { r.score += MEANT } } }
                     } }
-                    if out.len() == 0u64 { add_emoji_offer(mut out, typed) }
+                    if out.len() == 0u64 { add_site(mut out, s, typed) }
+                    if out.len() == 0u64 { add_emoji_offer(mut out, typed, if told { SCATTERED - 1 } else { MEANT - 1 }) }
                 }
-                if !found && out.len() == 0u64 {
+                if !found && !told && timers.len() == 0u64 && out.len() == 0u64 {
                     f = search_for(s, typed)
                     f.guess = true
                     add_all(mut out, s, f, false)
@@ -638,7 +646,7 @@ pub fn rebuild(mut s: State) {
                     for o in mut out {
                         let title = plain(o.title)
                         let at = find_ci(f.q, title, 0u64)
-                        if eq_ci(title, f.q) || (at == .Some(0u64) && (o.kind is .App || !sure)) || (at is .Some(_) && o.kind is .App && !sure) { o.score += SUM_SCORE }
+                        if eq_ci(title, f.q) || (at == .Some(0u64) && (o.kind is .App || !sure)) || (o.kind is .App && !sure && starts_word(title, at)) { o.score += SUM_SCORE }
                     }
                 }
                 if row is .Some(r) { out.push(r.clone()) }

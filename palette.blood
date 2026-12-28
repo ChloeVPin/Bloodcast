@@ -249,6 +249,12 @@ pub struct State {
     pub awake: i64 = 0
     /// The timers that run, the next one to be up first.
     pub timers: Vec<Timer> = []
+    /// They are not written yet.
+    pub timers_dirty: bool = false
+    /// The computer is kept from sleeping for them.
+    pub time_kept: bool = false
+    /// The next one is up in a moment, and must not ring late.
+    pub nearly_up: bool = false
     pub sel: u64 = 0
     /// How far the list is scrolled, in points.
     pub scroll: f32 = 0.0
@@ -289,6 +295,8 @@ pub struct State {
     pub settings: Vec<SystemEntry> = []
     pub windows: Windows = Windows {}
     pub habits: Vec<Habit> = []
+    /// The key of the habit that the last action added to, until it is known whether it worked.
+    pub used: str = ""
     pub favorites: Vec<str> = []
     pub habits_dirty: bool = false
     /// Bundle paths of running apps.
@@ -454,6 +462,7 @@ pub fn load_all(mut s: State) needs { std.sys.Fs, std.sys.Env } {
     let unread: Vec<str> = []
     s.habits = load_habits(mut unread)
     s.favorites = load_favorites(mut unread)
+    s.timers = load_timers(mut unread)
     for u in unread { s.problems.push(u.clone()) }
     settle_habits(mut s.habits, s.now)
     s.notice = problem_summary(s)
@@ -896,7 +905,8 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
     if item.kind is .Timer { if main is .StopTimer(id) {
         first.push(MenuItem { label: "Add 1 Minute", act: .MoreTime { id, secs: 60 } })
         first.push(MenuItem { label: "Add 5 Minutes", act: .MoreTime { id, secs: 300 } })
-        first.push(MenuItem { label: "Start Over", act: .MoreTime { id, secs: 0 } })
+        // An alarm has a time, and no length to start with again.
+        if s.timers.any(|t| t.id == id && t.secs > 0) { first.push(MenuItem { label: "Start Over", act: .MoreTime { id, secs: 0 } }) }
     } }
     if item.kind is .MenuItem { first.push(MenuItem { label: "Copy Name", act: .Run(.Copy("${item.note} › ${item.title}")) }) }
     if can_recast(recast_text(s, item)) { first.push(MenuItem { label: if s.can_paste { "Paste As…" } else { "Copy As…" }, act: .AskRecast }) }
@@ -963,8 +973,8 @@ pub fn primary_label(s: State, item: ResultItem) -> str {
         .Window => "Go to Window"
         .Bookmark => "Open"
         .Process => if item.action is .QuitApp(_) || (s.os is .Mac && is_running(s.running, item.payload, false)) { "Quit" } else { "Stop" }
-        .Timer => if item.action is .StopTimer(_) { "Stop" } else { "Start" }
-        .Fallback => "Search"
+        .Timer => if item.action is .StopTimer(_) { "Stop" } else if item.title.starts_with("Set") { "Set" } else { "Start" }
+        .Fallback => if item.title.starts_with("Translate ") { "Translate" } else if item.title.starts_with("Find ") { "Open" } else { "Search" }
         .MenuItem => "Choose"
         .Command => match item.action {
             .Ask(a) => if a.what.then is .Run { "Run…" } else if a.what.then is .Save | .SaveLink { "Create…" } else if a.questions.len() == 1u64 && a.questions[0u64].name.len() == 0u64 || a.questions[0u64].name == "query" { "Search…" } else { "Open…" }
@@ -1124,11 +1134,18 @@ pub fn show_snippet(mut s: State, name: str) {
     reveal_selection(mut s)
 }
 
+/// What the user chose last did not work, and is no habit then.
+pub fn not_used(mut s: State) {
+    if s.used.len() > 0u64 { undo_use(mut s.habits, s.used, s.now) }
+    s.used = ""
+}
+
 /// Forget all copies but the pinned ones.
 pub fn clear_copies(mut s: State) { s.clipboard.retain(|c| c.pin > 0u64) }
 
 /// Do `act`, and remember that `key` was used.
 pub fn run_item(mut s: State, key: str, act: Action) {
+    s.used = key.clone()
     if key.len() > 0u64 {
         note_use(mut s.habits, key, s.now)
         s.habits_dirty = true
