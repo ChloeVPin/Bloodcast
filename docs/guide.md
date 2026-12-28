@@ -77,6 +77,8 @@ Press Cmd+, or click Settings. Changes apply at once.
 
 In Settings, Shortcuts, find an app, a command, a view, a snippet, a settings pane, a system action or one of Apple's shortcuts. Then click Record and press the keys, or click Add an alias beside it and type one. To take a shortcut away, click it and press Delete.
 
+For an arrow key, hold Command, Option or Control (Super, Alt or Ctrl on Linux). For example, `ctrl+shift+cmd+left` moves the window left when assigned to Left Half.
+
 A shortcut works from any app and does what Return does. A view opens in Bloodcast, and the same keys hide it again. Actions you can't undo still ask first. You can have 31 shortcuts besides the one for Bloodcast.
 
 The search shows both on the results that have them.
@@ -225,7 +227,7 @@ Every script in `scripts/` is in the search, in whatever language it is. Raycast
 | Comment | Says |
 |---|---|
 | `title`, `packageName`, `description` | What it is found by. Without a title, the name of its file |
-| `mode` | `fullOutput` shows what it prints. `compact`, `silent` and `inline` tell the last line in a message |
+| `mode` | `fullOutput` shows what it prints. `compact` and `silent` tell the last line in a message. `inline` shows it in the row of the script |
 | `icon` | An emoji, or the path of an image |
 | `argument1` to `argument3` | What to ask for: `text`, or a `dropdown` with its `data`. Also `optional` and `percentEncoded` |
 | `needsConfirmation` | `true` asks before it runs |

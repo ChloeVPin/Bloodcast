@@ -31,7 +31,7 @@ A new look in glass, and a lot more to find: emoji, windows, bookmarks, timers, 
 
 - **Run a command.** Type `>` and then the command, such as `> git status`, and see what it prints while it runs. Cmd+. stops it, Cmd+Return runs it in the terminal, and Return on `>` finds the ones you ran before
 - **Servers.** Type `ssh` to see those from your `~/.ssh/config`, or `ssh root@10.0.0.7` for any other
-- **Your own scripts.** Put them into `~/.bloodcast/scripts/`, or begin one with New Script. Those written for Raycast’s Script Commands work as they are
+- **Your own scripts.** Put them into `~/.bloodcast/scripts/`, or begin one with New Script. Those written for Raycast’s Script Commands work as they are, and one with the mode `inline` shows its last line in its row
 - **More for your commands.** In `commands.tsv`, `shell show` shows what a command prints, `shell copy` copies it, `shell tell` tells its last line, and `confirm` asks first. One that fails says so at once
 - **Apple’s Shortcuts.** On a Mac, those you made are in the search. Return runs one, and Cmd+K shows or copies what it hands back
 - **Arrange windows.** Halves, thirds, quarters, center, maximize, next display and more, from the search, an alias or a shortcut. Repeat Left, Right or Center Half for a third, then two thirds
@@ -86,6 +86,7 @@ A new look in glass, and a lot more to find: emoji, windows, bookmarks, timers, 
 - **Your order.** Cmd+Option+Up and Down move favorites, pinned copies and favorite emoji
 - **Hide from Search.** Cmd+K leaves out what you never look for, and Settings, Search shows it again
 - **Searched before.** Up in an empty search brings it back. Results show their alias and shortcut
+- **Shortcuts for every keyboard.** They can use the arrow keys, such as `ctrl+option+left` for Left Half. Inside Bloodcast they work with a Russian, Greek, Arabic, Korean or any other keyboard, and Cmd+1 to Cmd+9 with a French one
 
 ### Speed and feel
 

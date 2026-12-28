@@ -141,7 +141,7 @@ pub fn read_script(folder: str, file: str, text: str, runs: bool, home: str, mut
     out.note = one_line(said_of(told, "packageName"), 60u64)
     if out.note.len() == 0u64 { out.note = if file.contains("/") { folder_name("/$file") } else { "Script" } }
     let mode = std.text.ascii_lower_str(said_of(told, "mode"))
-    out.printed = if mode == "silent" || mode == "compact" || mode == "inline" { .Told } else { .Shown }
+    out.printed = if mode == "silent" || mode == "compact" { .Told } else if mode == "inline" { .InRow } else { .Shown }
     let at = std.path.join(folder, file)[0u64..path.len() - name.len() - 1u64].clone()
     if out.icon.contains(".") && !out.icon.starts_with("/") && !out.icon.contains("://") { out.icon = place_of(at, out.icon, home) }
     // Nothing is fetched for an icon, and a word is none.
@@ -157,6 +157,8 @@ pub fn read_script(folder: str, file: str, text: str, runs: bool, home: str, mut
             break
         }
     }
+    // What it was asked with differs, so its row says nothing of it.
+    if out.printed is .InRow && out.asks.len() > 0u64 { out.printed = .Told }
     out.command = "cd ${shell_quoted(place_of(at, said_of(told, "currentDirectoryPath"), home))} && exec ${if runs { "" } else { "${by ?? "/bin/sh"} " }}${shell_quoted(path)}"
     .Some(out)
 }
