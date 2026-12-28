@@ -102,6 +102,8 @@ void bloodcast_x_tell(xcb_window_t window, const char *type, uint32_t a, uint32_
 // Whether the window manager knows `name`, one of `_NET_SUPPORTED`.
 bool bloodcast_x_supports(const char *name);
 bool bloodcast_x_dismissed(void);
+// Takes the keyboard from the palette, which closes it.
+void bloodcast_dismiss(Window *w);
 // The display with the pointer, its scale, and what a window there is made of. Whether that can be see-through.
 bool bloodcast_x_place(float *scale, xcb_rectangle_t *on, xcb_visualid_t *visual, uint8_t *depth);
 Keyboard *bloodcast_x_keyboard(void);
@@ -143,6 +145,7 @@ bool bloodcast_close_windows_of(int64_t pid);
 bool bloodcast_target_is_old_terminal(void);
 bool bloodcast_target_unknown(void);
 char *bloodcast_gnome_front(void);
+void bloodcast_gnome_make_way(void);
 bool bloodcast_own_primary(void);
 int64_t bloodcast_target(void);
 uint64_t bloodcast_can_paste(void);

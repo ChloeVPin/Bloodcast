@@ -359,6 +359,10 @@ static void button(Window *w, bool down, uint32_t which, double px, double py) {
 
 // Whether the palette lost the keyboard to a click elsewhere, though X11 may still give it the keys.
 bool bloodcast_x_dismissed(void) { return dismissed; }
+void bloodcast_dismiss(Window *w) {
+    dismissed = true;
+    bloodcast_set_focus(w, false);
+}
 
 // A click that is not on the palette closes it.
 static void clicked_somewhere(void) {
@@ -367,10 +371,7 @@ static void clicked_somewhere(void) {
         if ((*w)->with != &bloodcast_x11 || ((*w)->kind & WINDOW_KIND_MASK) != WINDOW_PANEL || !own->mapped) continue;
         xcb_query_pointer_reply_t *at = xcb_query_pointer_reply(x, xcb_query_pointer(x, own->id), NULL);
         float left = at ? inside(*w, at->win_x) : 0, top = at ? inside(*w, at->win_y) : 0;
-        if (at && (left < 0 || top < 0 || left >= (*w)->w_pt || top >= (*w)->h_pt)) {
-            dismissed = true;
-            bloodcast_set_focus(*w, false);
-        }
+        if (at && (left < 0 || top < 0 || left >= (*w)->w_pt || top >= (*w)->h_pt)) bloodcast_dismiss(*w);
         free(at);
     }
 }
@@ -659,7 +660,9 @@ static bool x_open(Window *w) {
     // A dialog floats where other windows are tiled, and gets the keyboard, which a utility window may not.
     // Cinnamon and MATE put every dialog that belongs to no window into the list of windows, whatever its states say.
     bool plain = panel && (bloodcast_desktop_is("X-Cinnamon") || bloodcast_desktop_is("MATE"));
-    const char *const types[] = { plain ? "_NET_WM_WINDOW_TYPE_NORMAL" : "_NET_WM_WINDOW_TYPE_DIALOG" };
+    // GNOME does too, but leaves out utility windows, which it also shows at once, and gives them the keyboard when asked.
+    bool utility = panel && bloodcast_desktop() == DESKTOP_GNOME;
+    const char *const types[] = { plain ? "_NET_WM_WINDOW_TYPE_NORMAL" : utility ? "_NET_WM_WINDOW_TYPE_UTILITY" : "_NET_WM_WINDOW_TYPE_DIALOG" };
     set_atoms(own->id, "_NET_WM_WINDOW_TYPE", types, 1);
     if (panel) {
         set_numbers(own->id, "_NET_WM_DESKTOP", XCB_ATOM_CARDINAL, (uint32_t[]){ 0xFFFFFFFFu }, 1);
