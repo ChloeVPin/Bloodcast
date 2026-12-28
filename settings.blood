@@ -105,6 +105,12 @@ pub struct Pane {
     /// The result of the last change.
     pub note: str = ""
     pub note_bad: bool = false
+    /// On Linux Bloodcast draws this window itself. The desktop says whether it is light, and its accent color, or 0.
+    pub light: bool = false
+    pub accent: u32 = 0
+    pub touch: Touch = Touch {}
+    /// How far the table of shortcuts is scrolled, as rows out of sight are not drawn.
+    pub scroll: f32 = 0.0
 }
 
 @derive(Eq)
@@ -140,6 +146,8 @@ pub enum PaneMsg {
     SetAlias { target: str, text: str }
     Import(ImportMsg)
     Do(Action)
+    /// The pointer or a key did something in a window that Bloodcast draws itself, but chose nothing yet.
+    Touch(TouchMsg)
 }
 
 pub fn pane_note(mut s: State, text: str, bad: bool) {
@@ -161,6 +169,18 @@ pub fn leave_pane(mut s: State) {
 
 /// Apply one message from the settings window. Pure, like `update`.
 pub fn update_pane(mut s: State, move msg: PaneMsg) {
+    if msg is .Touch(t) {
+        touch(mut s.pane.touch, t.clone())
+        return
+    }
+    // Doing anything else ends the typing of an alias.
+    let (named, alias) = (s.pane.touch.alias_of.clone(), s.pane.touch.alias.clone())
+    s.pane.touch = Touch { popups: s.pane.touch.popups }
+    apply_pane(mut s, move msg)
+    if named.len() > 0u64 { apply_pane(mut s, .SetAlias { target: named, text: alias }) }
+}
+
+priv fn apply_pane(mut s: State, move msg: PaneMsg) {
     let sure = s.pane.sure
     s.pane.sure = .None
     if msg is .Recorded(_) {
@@ -318,6 +338,7 @@ pub fn update_pane(mut s: State, move msg: PaneMsg) {
             update_import(mut s.pane.importing, move m)
         }
         .Do(act) => s.pane.action = act,
+        .Touch(_) => {}
     }
 }
 
