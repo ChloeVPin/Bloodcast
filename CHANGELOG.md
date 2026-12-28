@@ -77,8 +77,6 @@ A new look in glass, and a lot more to find: emoji, windows, bookmarks, timers, 
 
 [Ask for a time, a date or a pace, and the answer is there as you type](https://github.com/ChloeVPin/Bloodcast/releases/download/v0.1.4/answers-while-you-type.mp4)
 
-[Ask for a time, a date or a pace, and the answer is there as you type](https://github.com/ChloeVPin/Bloodcast/releases/download/v0.1.4/answers-while-you-type.mp4)
-
 - **Dates and times.** `days until march 3`, `3pm london in new york`, or just `tokyo` and `christmas`
 - **Units.** About 150 of them. `10 km` alone is shown in miles, `72 f` in Celsius, and `90 min` in hours, with a timer to start for it
 - **Money.** Tips, discounts and split bills, and about 150 currencies: `100 usd to eur`. Turn those on in Settings, Search, and Bloodcast gets one table of rates from [Frankfurter](https://frankfurter.dev) once a day. Nothing you type leaves your computer

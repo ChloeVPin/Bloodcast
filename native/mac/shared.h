@@ -30,7 +30,8 @@ NSView *bloodcast_words_view(void);
 CGFloat bloodcast_same_fade(CALayer *mask);
 uint64_t bloodcast_less_motion(void);
 // Lays the films of What's New over its words, or without any takes them away.
-void bloodcast_films(const uint8_t *urls, size_t len, const float *rects, size_t count);
+uint64_t bloodcast_films(const uint8_t *urls, size_t len, const float *rects, size_t count);
+void bloodcast_films_go(uint64_t window);
 // Asks `url` for at most `most` bytes, and hands over nil without an answer. On the main thread.
 void bloodcast_fetch(NSString *url, NSString *accept, NSUInteger most, void (^done)(NSData *));
 // Whether the palette is about to come back out of Settings.

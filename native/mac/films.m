@@ -146,15 +146,17 @@ uint64_t bloodcast_film_known(const uint8_t *url, size_t len) {
 @end
 
 // Lays the films over the notes. `urls` has one in each line, and `rects` x, y, width, height and opacity of each, in
-// points from the window's top left. Those that are not named any more go.
-void bloodcast_films(const uint8_t *urls, size_t len, const float *rects, size_t count) {
-    if (!count && !g_films.count) return;
+// points from the window's top left. Those that are not named any more go. Returns 1 when one of them moved. That
+// is not shown before `bloodcast_films_go`.
+uint64_t bloodcast_films(const uint8_t *urls, size_t len, const float *rects, size_t count) {
+    if (!count && !g_films.count) return 0;
+    uint64_t moved = 0;
     @autoreleasepool {
         NSView *root = bloodcast_palette_window().contentView, *words = bloodcast_words_view();
         NSArray<NSString *> *names = count ? [bloodcast_text_of(urls, len) componentsSeparatedByString:@"\n"] : @[];
         if (!g_films) g_films = [NSMutableDictionary dictionary];
         for (NSString *u in g_films.allKeys) if (![names containsObject:u]) { [g_films[u] end]; [g_films removeObjectForKey:u]; }
-        if (!count || !root || !words) { [g_screen removeFromSuperview]; g_screen = nil; return; }
+        if (!count || !root || !words) { [g_screen removeFromSuperview]; g_screen = nil; return 0; }
         [CATransaction begin];
         [CATransaction setDisableActions:YES];
         if (g_screen.superview != root) {
@@ -181,15 +183,33 @@ void bloodcast_films(const uint8_t *urls, size_t len, const float *rects, size_t
             }
             // The notes are turned round for a language that is written from the right.
             NSRect at = NSMakeRect(bloodcast_from_right() ? list.size.width - r[0] - r[2] : r[0], r[1] - head, r[2], r[3]);
-            if (!NSEqualRects(f.view.frame, at)) f.view.frame = at;
-            f.view.alphaValue = r[4];
+            if (!NSEqualRects(f.view.frame, at) || f.view.alphaValue != r[4]) {
+                f.view.frame = at;
+                f.view.alphaValue = r[4];
+                moved = 1;
+            }
             BOOL seen = r[4] > 0 && NSIntersectsRect(at, g_screen.bounds);
             if (seen != f.seen) { f.seen = seen; [f go]; }
             // One that comes next is fetched before it does.
             else if (!seen && f.wanted) [f ask];
         }
-        [CATransaction commit];
+        // Left open when one moved, or it would be on its way before the words are drawn.
+        if (!moved) [CATransaction commit];
     }
+    return moved;
+}
+
+// Of Blood: 0 when the last picture of a window is finished.
+extern uint64_t blood_ui_gpu_fence(uint64_t window, uint64_t picture);
+
+// Shows what `bloodcast_films` moved, with the words that were drawn since. macOS would show the words of the time before
+// when their picture is not ready yet, so this waits for it, never longer than a frame. A picture that is finished takes
+// up to 2 ms more until macOS has it, which was measured and is nowhere to be asked.
+void bloodcast_films_go(uint64_t window) {
+    CFTimeInterval late = CACurrentMediaTime() + 0.005;
+    while (blood_ui_gpu_fence(window, 0) && CACurrentMediaTime() < late) usleep(200);
+    usleep(2500);
+    [CATransaction commit];
 }
 
 // Plays the film, or stops it.

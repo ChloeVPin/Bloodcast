@@ -234,11 +234,12 @@ void bloodcast_films_end(void) { for (int i = 0; i < FILMS; i++) if (films[i].ur
 
 // Lays the films over the notes. `urls` has one in each line, and `rects` x, y, width, height and opacity of each, in
 // points from the window's top left. Those that are not named any more go.
-void bloodcast_films(const uint8_t *urls, size_t len, const float *rects, size_t count) {
+// Always 0: the window draws them itself, together with the words.
+uint64_t bloodcast_films(const uint8_t *urls, size_t len, const float *rects, size_t count) {
     static bool any;
     const Window *w = bloodcast_palette_window();
     if (!w || !w->visible) count = 0;
-    if (!count && !any) return;
+    if (!count && !any) return 0;
     bool named[FILMS] = {};
     char *all = bloodcast_text_of(urls, len), *rest = all;
     for (size_t i = 0; i + 4 < count && rest; i += 5) {
@@ -281,7 +282,10 @@ void bloodcast_films(const uint8_t *urls, size_t len, const float *rects, size_t
         if (named[i]) any = true;
         else end(&films[i]);
     }
+    return 0;
 }
+
+void bloodcast_films_go(uint64_t window) { (void)window; }
 
 // Plays the film, or stops it.
 void bloodcast_film_press(const uint8_t *url, size_t len) {

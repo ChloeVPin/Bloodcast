@@ -313,7 +313,14 @@ fn PaletteWindow.frame(mut p: PaletteWindow, mut s: State, dirty: bool) needs { 
     // The glass first: macOS shows it a moment later than what Blood draws.
     let native = sync_glass(s, p.w)
     turn_frame(s, 0u64, p.sh, p.w, ui.key("root"))
-    let _ = p.sh.present(mut p.w, kind, p.w.wants_frame())
+    let (films, places) = log_films(s)
+    if Native.films(films, places) == 1u64 {
+        // The words and the films between them move in one step.
+        let _ = p.sh.flush_sync(p.w.slab.v.decl.bytes.view_of(), kind, p.w.wants_frame())
+        Native.films_go(p.sh.host_handle())
+    } else {
+        let _ = p.sh.present(mut p.w, kind, p.w.wants_frame())
+    }
     Native.turn_back()
     if native != s.native_glass {
         s.native_glass = native
