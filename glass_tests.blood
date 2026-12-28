@@ -181,6 +181,8 @@ test "one press opens a menu and chooses from it, and lets go beside it to chang
     send_pane(mut s, mut w, .Key { key: .End })
     send_pane(mut s, mut w, .Key { key: .Up })
     assert s.pane.touch.popup.sel == s.pane.touch.popup.choices.len() - 2u64 && s.prefs.clip_hours == before
+    let n = s.pane.touch.popup.choices.len()
+    assert spoken_pane(s) == "${s.pane.touch.popup.choices[n - 2u64].1}, ${n - 1u64} of $n"
     send_pane(mut s, mut w, .Key { key: .Enter })
     assert s.pane.touch.popup.key == "" && s.prefs.clip_hours != before
     send_pane(mut s, mut w, .Down { x, y })

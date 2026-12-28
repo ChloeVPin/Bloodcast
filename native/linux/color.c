@@ -20,7 +20,7 @@ static void chosen(void *rgb) {
 // --- X11
 
 // The magnifier shows so many pixels across, each so large, in a circle.
-enum { SEEN = 15, CELL = 9, RIM = 3, AWAY = 22 };
+enum { SEEN = 15, CELL = 9, RIM = 4, AWAY = 22 };
 // Keys by their place on the keyboard, which is the same on every one.
 enum { AT_ESC = 9, AT_RETURN = 36, AT_SPACE = 65, AT_UP = 111, AT_LEFT = 113, AT_RIGHT = 114, AT_DOWN = 116 };
 
@@ -66,7 +66,8 @@ static void show(Picker *p, int x, int y) {
         // The one that a click takes has a frame, black inside white, that shows on every color.
         bool in = row >= first - line && row <= last + line && col >= first - line && col <= last + line, edge = row < first || row > last || col < first || col > last;
         bool inner = !edge && (row < first + line || row > last - line || col < first + line || col > last - line);
-        p->px[row * across + col] = off > across / 2.0 - RIM * line || (in && edge) ? 0xffffffff : inner ? 0xff000000 : seen[row / cell * SEEN + col / cell];
+        // A white rim, and a grey line around it for when all is white.
+        p->px[row * across + col] = off > across / 2.0 - line ? 0xff8e8e93 : off > across / 2.0 - RIM * line || (in && edge) ? 0xffffffff : inner ? 0xff000000 : seen[row / cell * SEEN + col / cell];
     }
     // On the other side of the pointer where the screen ends.
     int left = x + p->away + across > p->screen->width_in_pixels ? x - p->away - across : x + p->away, top = y + p->away + across > p->screen->height_in_pixels ? y - p->away - across : y + p->away;

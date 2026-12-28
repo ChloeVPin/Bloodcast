@@ -545,7 +545,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
                 state.dirty = true
             }
         }
-        let now_said = if p.visible { spoken(state) } else { "" }
+        let now_said = if p.visible { spoken(state) } else if state.os is .Linux && state.pane.open { spoken_pane(state) } else { "" }
         if now_said != said {
             said = now_said.clone()
             if !headless && said.len() > 0u64 { Native.announce(said) }

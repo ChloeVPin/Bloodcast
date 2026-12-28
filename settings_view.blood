@@ -377,6 +377,8 @@ priv fn card(mut v: ui.View<Msg>, s: State, t: Tones, g: FormGroup) {
 
 priv fn form_row(mut v: ui.View<Msg>, s: State, t: Tones, r: FormRow) {
     v.row("row_${r.key}", ui.Box { w: .Fill, h: .Hug, min_h: if r.sub.len() > 0u64 { 50.0 } else { 42.0 }, align: .Center, gap: 8.0, pad: ui.Insets.xy(0.0, 7.0) }) { mut v =>
+        // These don't say themselves what they are for.
+        if r.controls.any(|c| c is .Keys { target: _, caps: _ } | .Parts { key: _, value: _, choices: _ } | .Push { key: _, label: _, danger: _ }) { v.describe(0u8, r.title) }
         let title = v.style(ui.Style { font: ui.Font.sized(13.0, ui.FACE_REGULAR), color: .Some(if r.bad && r.sub.len() == 0u64 { t.bad } else { t.ink }) })
         let sub = v.style(ui.Style { font: ui.Font.sized(11.0, ui.FACE_REGULAR), color: .Some(if r.bad { t.bad } else { t.ink_soft }) })
         v.col("words", ui.Box { w: .Fill, h: .Hug, gap: 2.0 }) { mut v =>
@@ -403,6 +405,13 @@ priv fn keys_control(mut v: ui.View<Msg>, s: State, t: Tones, target: str, caps:
     let face: Face = if recording { .Accent } else if target.len() == 0u64 { .Brand } else if caps.len() == 0u64 { .Empty } else { .Plain }
     let label = if recording { "Type a Shortcut" } else if caps.len() == 0u64 { "Record" } else { caps.clone() }
     push_control(mut v, s, t, "keys_$target", label, face, w, .Pane(if recording { .StopRecording } else { .Record(target.clone()) }))
+}
+
+/// What a screen reader says besides what has the keyboard: the choice in an open menu, or the result of a change.
+pub fn spoken_pane(s: State) -> str {
+    let p = s.pane.touch.popup
+    if p.key.len() > 0u64 && p.sel < p.choices.len() { return "${p.choices[p.sel].1}, ${p.sel + 1u64} of ${p.choices.len()}" }
+    s.pane.note.clone()
 }
 
 /// The rows of the table that are drawn, of `n`.
@@ -480,6 +489,7 @@ priv fn binding_row(mut v: ui.View<Msg>, s: State, t: Tones, r: BindingRow) {
     let caps = if at is .Some(i) { if s.bindings[i].shortcut.len() > 0u64 { std.text.join(s.os.caps(s.bindings[i].shortcut), " ") } else { "" } } else { "" }
     let alias = if s.pane.touch.alias_of == r.target { s.pane.touch.alias.clone() } else if at is .Some(i) { s.bindings[i].alias.clone() } else { "" }
     v.row("cells", ui.Box { w: .Fill, h: .Fill, align: .Center, gap: 0.0, pad: ui.Insets { left: 20.0 } }) { mut v =>
+        v.describe(0u8, r.name)
         v.image_styled("icon", ui.Size { w: TABLE_ICON, h: TABLE_ICON }, s.pane.art.find(binding_art(r, t.light)), v.style(ui.Style {}))
         let name_font = ui.Font.sized(12.0, ui.FACE_REGULAR)
         let name = v.style(ui.Style { font: name_font, color: .Some(t.ink) })

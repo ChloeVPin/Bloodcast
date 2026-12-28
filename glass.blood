@@ -613,7 +613,7 @@ fn parts_control(mut v: ui.View<Msg>, s: State, t: Tones, key: str, value: str, 
                     let lit = v.style(word)
                     let msg = pane_event(s, key, choices[i].0) ?? .StopRecording
                     v.button_box("action", choices[i].1, .Fill, .Fill, lit, .Pane(msg.clone()))
-                    if i == now { v.describe(ui.SELECTED, "") }
+                    v.describe(if i == now { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
                     v.on_drag(|e: ui.DragEvent| -> Option<Msg> {
                         let x = (e.x - e.rect.x) / each + i.to_f32() - 0.5
                         let far = (n - 1u64).to_f32()
