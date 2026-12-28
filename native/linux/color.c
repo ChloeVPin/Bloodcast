@@ -62,7 +62,7 @@ static void show(Picker *p, int x, int y) {
     int across = p->across, cell = p->cell, line = p->line, first = SEEN / 2 * cell, last = first + cell - 1;
     double middle = (across - 1) / 2.0;
     for (int row = 0; row < across; row++) for (int col = 0; col < across; col++) {
-        double off = __builtin_hypot(row - middle, col - middle);
+        double off = __builtin_sqrt((row - middle) * (row - middle) + (col - middle) * (col - middle));
         // The one that a click takes has a frame, black inside white, that shows on every color.
         bool in = row >= first - line && row <= last + line && col >= first - line && col <= last + line, edge = row < first || row > last || col < first || col > last;
         bool inner = !edge && (row < first + line || row > last - line || col < first + line || col > last - line);

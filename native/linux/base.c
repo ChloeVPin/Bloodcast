@@ -422,6 +422,7 @@ OLD(unsigned long, strtoul, const char *, char **, int);
 OLD(long long, strtoll, const char *, char **, int);
 OLD(unsigned long long, strtoull, const char *, char **, int);
 OLD(int, vsscanf, const char *, const char *, va_list);
+OLD(int, vfscanf, FILE *, const char *, va_list);
 long __isoc23_strtol(const char *from, char **end, int base) { return old_strtol(from, end, base); }
 unsigned long __isoc23_strtoul(const char *from, char **end, int base) { return old_strtoul(from, end, base); }
 long long __isoc23_strtoll(const char *from, char **end, int base) { return old_strtoll(from, end, base); }
@@ -430,6 +431,13 @@ int __isoc23_sscanf(const char *from, const char *format, ...) {
     va_list all;
     va_start(all, format);
     int n = old_vsscanf(from, format, all);
+    va_end(all);
+    return n;
+}
+int __isoc23_fscanf(FILE *from, const char *format, ...) {
+    va_list all;
+    va_start(all, format);
+    int n = old_vfscanf(from, format, all);
     va_end(all);
     return n;
 }
