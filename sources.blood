@@ -182,7 +182,7 @@ pub fn builtin_system(os: Os, desk: Desk) -> Vec<SystemEntry> {
 }
 
 /// What else people call the system actions, wherever they come from.
-priv const ACTION_WORDS: str = "Toggle Mute|Unmute Sound Audio Silence
+priv const ACTION_WORDS: str = "Toggle Mute|Unmute Volume Sound Audio Silence
 Volume Up|Louder Sound Audio
 Volume Down|Quieter Lower Sound Audio
 Toggle Microphone|Mute Unmute Mic
@@ -439,6 +439,9 @@ pub fn builtin_commands() -> Vec<CommandEntry> {
         CommandEntry { name: "New Snippet", kind: "new-snippet", value: "file-text" }
         CommandEntry { name: "New Link", kind: "new-link", value: "link" }
         CommandEntry { name: "Bloodcast Settings", kind: "settings", value: "sliders" }
+        CommandEntry { name: "Shortcuts & Aliases", kind: "shortcuts", value: "keyboard" }
+        CommandEntry { name: "Bloodcast Guide", kind: "guide", value: "book" }
+        CommandEntry { name: "About Bloodcast", kind: "about", value: "info" }
         CommandEntry { name: "Reload Commands and Snippets", kind: "reload", value: "refresh" }
     ]
 }
