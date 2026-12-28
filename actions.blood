@@ -4,7 +4,10 @@ namespace bloodcast
 
 /// Hide after an action that worked; otherwise stay open and say why.
 fn finish(mut s: State, ok: bool, problem: str) {
-    if ok { s.want_hide = true } else { complain(mut s, problem) }
+    if ok { s.want_hide = true } else {
+        complain(mut s, problem)
+        not_used(mut s)
+    }
     s.dirty = true
 }
 

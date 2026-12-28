@@ -289,6 +289,8 @@ pub struct State {
     pub settings: Vec<SystemEntry> = []
     pub windows: Windows = Windows {}
     pub habits: Vec<Habit> = []
+    /// The key of the habit that the last action added to, until it is known whether it worked.
+    pub used: str = ""
     pub favorites: Vec<str> = []
     pub habits_dirty: bool = false
     /// Bundle paths of running apps.
@@ -1125,11 +1127,18 @@ pub fn show_snippet(mut s: State, name: str) {
     reveal_selection(mut s)
 }
 
+/// What the user chose last did not work, and is no habit then.
+pub fn not_used(mut s: State) {
+    if s.used.len() > 0u64 { undo_use(mut s.habits, s.used, s.now) }
+    s.used = ""
+}
+
 /// Forget all copies but the pinned ones.
 pub fn clear_copies(mut s: State) { s.clipboard.retain(|c| c.pin > 0u64) }
 
 /// Do `act`, and remember that `key` was used.
 pub fn run_item(mut s: State, key: str, act: Action) {
+    s.used = key.clone()
     if key.len() > 0u64 {
         note_use(mut s.habits, key, s.now)
         s.habits_dirty = true
