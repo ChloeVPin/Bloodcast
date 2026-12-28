@@ -129,6 +129,22 @@ static void lend_front(pid_t pid, uint64_t number, void (^then)(bool)) {
     settle(pid, number, 0, 70, then);
 }
 
+// The same for the moment in which its selected text is read: then the keyboard is with the app too. Returns whether
+// Bloodcast was in front.
+bool bloodcast_make_way(pid_t pid) {
+    NSRunningApplication *app = [NSRunningApplication runningApplicationWithProcessIdentifier:pid];
+    if (!bloodcast_palette_window().visible || !app || g_front != OURS) return false;
+    g_front = LENDING;
+    [NSApp yieldActivationToApplication:app];
+    [app activateWithOptions:0];
+    return true;
+}
+
+// Ends that. Bloodcast is in front again, unless the palette closes with what was read.
+void bloodcast_made_way(void) {
+    dispatch_async(dispatch_get_main_queue(), ^{ if (NSApp.hidden) g_front = OURS; else take_front(); });
+}
+
 #pragma mark Reading
 
 typedef struct {

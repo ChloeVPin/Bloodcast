@@ -8,10 +8,12 @@
 uint64_t bloodcast_can_paste(void);
 uint64_t bloodcast_clipboard_denied(void);
 uint64_t bloodcast_key_code(uint64_t ch, uint64_t cmd, uint64_t fallback);
+bool bloodcast_make_way(pid_t pid);
+void bloodcast_made_way(void);
 
-// For how long an app may keep the palette waiting, in seconds. And for how long to ask again once it says where the
-// cursor is, because some say only then what is selected there. And for how long to wait for a copy.
-static const CFTimeInterval kPatience = 0.8, kSettled = 0.15, kCopied = 0.4;
+// For how long an app may keep the palette waiting, in seconds. How long it may take to say where the cursor is, and then
+// what is selected there, which some know only a little later. And how long a copy may take.
+static const CFTimeInterval kPatience = 0.8, kCursor = 0.3, kSettled = 0.15, kCopied = 0.4;
 // How long one question may take. That is longer than the palette waits, so that silence isn't taken for "nothing".
 static const float kQuestion = 1;
 
@@ -59,17 +61,26 @@ static bool look(AXUIElementRef app, BloodcastSelection *found) {
     return true;
 }
 
-// Asks until there is an answer or it is `until`.
-static void ask(pid_t pid, CFAbsoluteTime until, BloodcastSelection *found) {
+static void ask(pid_t pid, BloodcastSelection *found) {
     AXUIElementRef app = AXUIElementCreateApplication(pid);
     AXUIElementSetMessagingTimeout(app, kQuestion);
     // Browsers describe their pages only once somebody asks what kind of app they are, and need a moment then.
     fact(app, kAXRoleAttribute);
-    for (bool known = false; CFAbsoluteTimeGetCurrent() < until; usleep(25000)) {
+    CFAbsoluteTime until = CFAbsoluteTimeGetCurrent() + kCursor;
+    for (bool known = false; CFAbsoluteTimeGetCurrent() < until; usleep(20000)) {
         bool now = look(app, found);
         if (found.text) break;
-        if (now && !known) known = true, until = MIN(until, CFAbsoluteTimeGetCurrent() + kSettled);
+        if (now && !known) known = true, until = CFAbsoluteTimeGetCurrent() + kSettled;
     }
+    CFRelease(app);
+}
+
+// Waits until the app is the one in front, by its own account.
+static void await_front(pid_t pid) {
+    AXUIElementRef app = AXUIElementCreateApplication(pid);
+    AXUIElementSetMessagingTimeout(app, kQuestion);
+    CFAbsoluteTime until = CFAbsoluteTimeGetCurrent() + kCursor;
+    while (![fact(app, kAXFrontmostAttribute) boolValue] && CFAbsoluteTimeGetCurrent() < until) usleep(5000);
     CFRelease(app);
 }
 
@@ -86,9 +97,9 @@ static void press_copy(pid_t pid, CGKeyCode key) {
     if (source) CFRelease(source);
 }
 
-// Has the app copy what is selected, reads that, and puts back what was on the clipboard before.
-static NSString *copy_there(pid_t pid, CGKeyCode key) {
-    CFAbsoluteTime start = CFAbsoluteTimeGetCurrent();
+// Has the app copy what is selected, reads that, and puts back what was on the clipboard before. Does nothing when it
+// can't start by `latest`.
+static NSString *copy_there(pid_t pid, CGKeyCode key, CFAbsoluteTime latest) {
     NSPasteboard *pb = NSPasteboard.generalPasteboard;
     NSMutableArray<NSPasteboardItem *> *before = [NSMutableArray array];
     for (NSPasteboardItem *item in pb.pasteboardItems) {
@@ -99,11 +110,11 @@ static NSString *copy_there(pid_t pid, CGKeyCode key) {
         }
         [before addObject:kept];
     }
-    // What takes this long to keep would come too late.
-    if (CFAbsoluteTimeGetCurrent() - start > kPatience) return nil;
+    if (CFAbsoluteTimeGetCurrent() > latest) return nil;
     NSInteger count = pb.changeCount;
     press_copy(pid, key);
-    for (start = CFAbsoluteTimeGetCurrent(); pb.changeCount == count && CFAbsoluteTimeGetCurrent() - start < kCopied; usleep(5000));
+    CFAbsoluteTime start = CFAbsoluteTimeGetCurrent();
+    for (; pb.changeCount == count && CFAbsoluteTimeGetCurrent() - start < kCopied; usleep(5000));
     if (pb.changeCount == count) return nil;
     // An app empties the clipboard first, and then fills it.
     NSString *text = nil;
@@ -125,10 +136,10 @@ static int64_t found_by(void (^find)(BloodcastSelection *), CFTimeInterval most,
         if (!queue) queue = dispatch_queue_create("selected", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INTERACTIVE, 0));
         BloodcastSelection *found = [BloodcastSelection new];
         dispatch_semaphore_t done = dispatch_semaphore_create(0);
-        CFAbsoluteTime until = CFAbsoluteTimeGetCurrent() + most;
+        CFAbsoluteTime end = CFAbsoluteTimeGetCurrent() + most;
         dispatch_async(queue, ^{
             @autoreleasepool {
-                if (CFAbsoluteTimeGetCurrent() < until) find(found);
+                if (CFAbsoluteTimeGetCurrent() < end) find(found);
                 dispatch_semaphore_signal(done);
             }
         });
@@ -147,14 +158,23 @@ int64_t bloodcast_selected_text(uint8_t *out, size_t cap) {
     pid_t pid = (pid_t)bloodcast_target();
     if (pid <= 0) return 0;
     if (!bloodcast_can_paste()) return -1;
-    CFAbsoluteTime until = CFAbsoluteTimeGetCurrent() + kPatience - 0.1;
-    return found_by(^(BloodcastSelection *found) { ask(pid, until, found); }, kPatience, out, cap);
+    return found_by(^(BloodcastSelection *found) { ask(pid, found); }, kPatience, out, cap);
 }
 
-// The same by copying in the app, for what it keeps to itself. The clipboard is as it was afterwards, with another stamp.
+// The same with the app in front, because Safari says nothing while the palette is, and by copying there what it keeps to
+// itself even then. The clipboard is as it was afterwards, with another stamp.
 int64_t bloodcast_copied_there(uint8_t *out, size_t cap) {
     pid_t pid = (pid_t)bloodcast_target();
-    if (pid <= 0 || bloodcast_clipboard_denied()) return 0;
+    if (pid <= 0) return 0;
     CGKeyCode key = (CGKeyCode)bloodcast_key_code('c', 1, kVK_ANSI_C);
-    return found_by(^(BloodcastSelection *found) { found.text = copy_there(pid, key); }, 2 * kPatience, out, cap);
+    bool way = bloodcast_make_way(pid), may = !bloodcast_clipboard_denied();
+    CFAbsoluteTime latest = CFAbsoluteTimeGetCurrent() + 1.5 * kPatience;
+    int64_t n = found_by(^(BloodcastSelection *found) {
+        found.unsure = true;
+        if (way) await_front(pid), ask(pid, found);
+        if (!found.text && found.unsure && may) found.text = copy_there(pid, key, latest);
+        found.unsure = false;
+    }, 2.5 * kPatience, out, cap);
+    if (way) bloodcast_made_way();
+    return n;
 }
