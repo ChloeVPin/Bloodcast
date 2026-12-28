@@ -46,6 +46,7 @@ fn empty_title(s: State) -> str {
         .Bookmarks => "No bookmarks found"
         .Projects => "No projects yet"
         .Notes => "No notes yet"
+        .Examples => ""
         .Processes => if s.only == "port" { "Nothing listens on a port" } else { "Nothing is running" }
         .Menus => ""
         .All => if is_asking(s) { s.asking.what.name.clone() } else if is_showing(s) { s.showing.shell.name.clone() } else { "Nothing to show" }
@@ -77,7 +78,7 @@ pub fn empty_subtitle(s: State) -> str {
         .Notes => "Type one here, or note and some words in the search"
         .Projects => "What you open in VS Code, Cursor, IntelliJ and the like appears here"
         .Processes => "Programs that you started appear here"
-        .Menus => ""
+        .Menus | .Examples => ""
         .All => if is_asking(s) { asking_help(s) } else if is_showing(s) { printed_help(s) } else { "Try an app name, 20% of 150, or 500 km to mi" }
     }
 }
@@ -149,13 +150,15 @@ fn fit_title(mut v: ui.View<Msg>, item: ResultItem, font: ui.Font, room: f32) ->
 fn row_word(mut v: ui.View<Msg>, s: State, item: ResultItem, on: bool, font: ui.Font) -> str {
     // The shortcut stands there, and the footer tells what Return does.
     if item.kind is .MenuItem | .Meaning { return "" }
+    // An example is short, and what it does is what one reads.
+    let room = if s.mode is .Examples { WORD_ROOM * 1.6 } else { WORD_ROOM }
     // What it takes is what one looks for there, and the footer says the rest.
-    if !on || item.kind is .Process | .Project { return fit(mut v, row_note(item), font, WORD_ROOM) }
+    if !on || item.kind is .Process | .Project { return fit(mut v, row_note(item), font, room) }
     let does = primary_label(s, item)
     // So is the time that is left, and what tells it from another one of its name.
-    if item.note.len() > 0u64 && (item.kind is .Timer | .Window | .Bookmark | .File || item.action is .Answer(_) | .Carry(.LetSleep) | .Carry(.Stopwatch) | .ShowRun(_) | .RunInTerminal(_)) {
+    if item.note.len() > 0u64 && (item.kind is .Timer | .Window | .Bookmark | .File || item.action is .Answer(_) | .Carry(.LetSleep) | .Carry(.Stopwatch) | .ShowRun(_) | .RunInTerminal(_) | .Look { .. }) {
         does = "  ·  $does"
-        return "${fit(mut v, item.note, font, WORD_ROOM - v.measure_text(does, font))}$does"
+        return "${fit(mut v, item.note, font, room - v.measure_text(does, font))}$does"
     }
     fit(mut v, does, font, WORD_ROOM)
 }
@@ -442,7 +445,8 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     let cap_ink = v.style(ui.Style { font: cap_font(), color: .Some(ink_soft) })
     let sum_font = ui.Font.sized(12.0, ui.FACE_REGULAR)
     let sum_st = v.style(ui.Style { font: sum_font, color: .Some(ink_soft) })
-    let view_st = v.style(ui.Style { opacity: view_in })
+    // What cannot be seen at all takes no scrolling either, and a list may have to open further down.
+    let view_st = v.style(ui.Style { opacity: if view_in < 0.01 { 0.01 } else { view_in } })
 
     // Without native glass the controls fall back to Blood's own lit pill.
     // Control labels go on the overlay layer, above the native glass.

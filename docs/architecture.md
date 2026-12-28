@@ -21,6 +21,7 @@
 | `asking.blood` | The questions that a snippet, link or command asks before it is used |
 | `bookmarks.blood` | Reading the bookmark files of web browsers, Firefox's packed ones too |
 | `projects.blood` | What the code editors on this computer had open last, from their own files |
+| `examples.blood` | What You Can Type: the examples, and which ones this computer can do |
 | `filing.blood` | Renaming, moving and copying files |
 | `notes.blood` | Quick Notes: what asks for one, its file, and the boxes in it |
 | `meaning.blood` | What a word means, from the entries of macOS or WordNet |

@@ -312,6 +312,7 @@ pub fn view_named(kind: str) -> Option<Mode> {
         "projects" => .Some(.Projects)
         "processes" => .Some(.Processes)
         "notes" => .Some(.Notes)
+        "examples" => .Some(.Examples)
         _ => .None
     }
 }
@@ -337,6 +338,7 @@ priv fn command_words(kind: str) -> str {
         "settings" => "Bloodcast, Preferences Prefs Options"
         "shortcuts" => "Bloodcast, Hotkeys Keyboard, Global Shortcuts, Settings"
         "import" => "Bloodcast, Snippets Quicklinks, Move Switch"
+        "examples" => "Help ?, How To, Examples Tips Tricks"
         "guide" => "Help Manual Documentation Docs ?, How To"
         "about" => "Version, Check for Updates, Updates Upgrade, Changelog"
         _ => "Bloodcast"
@@ -382,6 +384,13 @@ priv fn add_builtin(mut out: Vec<ResultItem>, s: State, f: Search) {
             kind: .Command, title: c.name.clone(), payload: c.value.clone()
             action, score, key, section: "Commands"
         })
+    }
+    if notes_row(s) is .Some(r) {
+        if rank(f, fit_score(f, plain(r.title), "Bloodcast, Changelog, Release Notes"), -10, "") is .Some(score) {
+            let item = r.clone()
+            item.score = score
+            add(mut out, move item)
+        }
     }
 }
 
@@ -530,7 +539,8 @@ priv fn is_word(q: str) -> bool {
 priv fn lead_with_habits(mut out: Vec<ResultItem>, s: State, f: Search) {
     let warm: Vec<(u64, f64)> = []
     for i in 0..out.len() {
-        if out[i].key.len() == 0u64 { continue }
+        // Nobody opens those twice.
+        if out[i].key.len() == 0u64 || out[i].key.starts_with("news:") { continue }
         if s.favorites.find_index(|k| k == out[i].key) is .Some(at) {
             out[i].section = "Favorites"
             out[i].score = 1000000 - at.to_i64()
@@ -545,6 +555,8 @@ priv fn lead_with_habits(mut out: Vec<ResultItem>, s: State, f: Search) {
         if warm.len() >= MAX_SUGGESTIONS { break }
         if out[i].action is .Go(_) && out[i].section == "Commands" && warm.find_index(|w| w.0 == i) is .None { warm.push((i, 0.0)) }
     }
+    if has_news(s) { if out.find_index(|r| r.key.starts_with("news:")) is .Some(i) { warm.push((i, 0.0)) } }
+    if is_new_here(s) { if out.find_index(|r| r.key == "view:examples") is .Some(i) { if !warm.any(|w| w.0 == i) { warm.push((i, 0.0)) } } }
     for n in 0..warm.len() {
         out[warm[n].0].section = "Suggestions"
         out[warm[n].0].score = 1000 - n.to_i64()
@@ -726,6 +738,7 @@ pub fn rebuild(mut s: State) {
         .Projects => add_project_rows(mut out, s, f),
         .Processes => add_processes(mut out, s, f),
         .Notes => add_note_rows(mut out, s, f, typed),
+        .Examples => add_examples(mut out, s, f),
         .Snippets => {
             add_snippets(mut out, s, f)
             if !empty { for r in mut out { r.section = "Results" } }

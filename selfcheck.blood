@@ -88,6 +88,7 @@ fn expect(mut c: SelfCheck, name: str, ok: bool) needs { Native, std.sys.Stdio }
 fn icons_complete() -> bool needs { Native } {
     let names: Vec<str> = ["alarm", "align-left", "back", "bloodcast", "book", "bookmark", "choice", "choice-default", "choose", "clipboard", "code", "command", "dice", "equals", "external-link", "file-text", "globe", "info", "link", "lock", "more", "note", "out", "return", "search", "sliders", "terminal", "timer"]
     for c in builtin_commands() { names.push(c.value.clone()) }
+    for e in EXAMPLES { names.push(e.1.clone()) }
     for e in builtin_system(this_os(), Desk { tools: TOOLS.clone() }) { names.push(e.symbol.clone()) }
     for c in window_commands() { names.push(c.2.clone()) }
     let bytes = Vec.filled<u8>(4096u64, 0u8)
@@ -201,16 +202,16 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
         50 => p.visible
         51 => s.results.len() > 0u64 && shows_picture(s)
         55 => s.headless || Native.looking() == 0u64
-        76 | 109 | 110 => s.showing.over
-        108 => s.results.len() > 0u64 && listens_there(s)
+        76 | 110 | 111 => s.showing.over
+        109 => s.results.len() > 0u64 && listens_there(s)
         // It counts only what is in sight: the app once it was opened, and again after its restart.
-        114 | 116 => Native.hide_app(OTHER_APP) > 0u64
-        115 => Native.hide_app(OTHER_APP) == 0u64
-        113 => s.showing.over
-        112 => s.listing == 0u64
+        115 | 117 => Native.hide_app(OTHER_APP) > 0u64
+        116 => Native.hide_app(OTHER_APP) == 0u64
+        114 => s.showing.over
+        113 => s.listing == 0u64
         _ => true
     }
-    if !there && now < c.due + (if c.step > 106u64 { 30000000000u64 } else { 5000000000u64 }) { return }
+    if !there && now < c.due + (if c.step > 107u64 { 30000000000u64 } else { 5000000000u64 }) { return }
     let turns = c.turns
     c.turns = 0u64
     match c.step {
@@ -768,11 +769,17 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
         97 => {
             expect(mut c, "Quick Notes shows a note beside the list", s.notes.read && s.results.len() == 4u64 && s.results[0].title == "Shopping" && facts(s).len() == 3u64)
             save_palette(mut c, s, p, "61-notes")
+            update(mut s, .SetMode(.Examples))
+            s.dirty = true
+        }
+        98 => {
+            expect(mut c, "examples show what can be typed", s.results.len() > 25u64 && primary_label(s, s.results[0]) == "Try")
+            save_palette(mut c, s, p, "62-examples")
             update(mut s, .SetMode(.All))
             update(mut s, .SetQuery("define ephemeral"))
             s.dirty = true
         }
-        98 => {
+        99 => {
             expect(mut c, "a word is explained", s.results.len() > 3u64 && s.results[0].kind is .Meaning && s.results[0].title == "lasting a very short time" && meaning_lines(s.results[1].title).len() > 1u64)
             save_palette(mut c, s, p, "60-meaning")
             update(mut s, .SetQuery(""))
@@ -783,7 +790,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             if s.menu.items.find_index(|m| m.act is .AskRecast) is .Some(at) { update(mut s, .Pick(at)) }
             s.dirty = true
         }
-        99 => {
+        100 => {
             expect(mut c, "a copy can be turned into something else", s.menu.open && s.menu.items.any(|m| m.label == "snake_case"))
             save_palette(mut c, s, p, "47-recast")
             update(mut s, .CloseMenu)
@@ -791,20 +798,20 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             update(mut s, .SetQuery("new password"))
             s.dirty = true
         }
-        100 => {
+        101 => {
             expect(mut c, "a password is made up", s.results.len() > 0u64 && s.results[0].kind is .Calculator && s.results[0].title.len() == 20u64 && s.chance.secret == s.results[0].title)
             save_palette(mut c, s, p, "48-password")
             update(mut s, .SetQuery("#ff8800"))
             s.dirty = true
         }
-        101 => {
+        102 => {
             expect(mut c, "a color is written another way", s.results.len() > 0u64 && s.results[0].title == "rgb(255, 136, 0)")
             save_palette(mut c, s, p, "49-color")
             s.awake = -1
             update(mut s, .SetQuery("awake"))
             s.dirty = true
         }
-        102 => {
+        103 => {
             expect(mut c, "what keeps the computer awake can be stopped", s.results.len() > 3u64 && s.results[0].title == "Stop Keeping Awake")
             save_palette(mut c, s, p, "50-awake")
             s.awake = 0
@@ -812,7 +819,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             update(mut s, .SetQuery(""))
             s.dirty = true
         }
-        103 => {
+        104 => {
             expect(mut c, "what runs is listed, an app and its helpers in one row", s.results.len() == 4u64 && s.results[0].title == "Browser" && s.results[2].title == "node")
             save_palette(mut c, s, p, "51-processes")
             update(mut s, .SetMode(.All))
@@ -822,14 +829,14 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             tick(mut s, s.now + 15)
             s.dirty = true
         }
-        104 => {
+        105 => {
             expect(mut c, "running timers stand on top with the time left", s.results.len() > 2u64 && s.results[0].title == "Tea" && s.results[0].note == "3:45 left" && s.results[1].note == "1:29:45 left")
             save_palette(mut c, s, p, "52-timers")
             s.timers.clear()
             update(mut s, .SetQuery("~/"))
             s.dirty = true
         }
-        105 => {
+        106 => {
             expect(mut c, "a typed folder shows what is in it, folders first", s.results.len() == 7u64 && s.results[0].title == "Documents" && s.results[4].title == "budget 9.ods")
             save_palette(mut c, s, p, "58-folder")
             update(mut s, .Move(1))
@@ -838,14 +845,14 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             update(mut s, .SetQuery("timer 25 min tea"))
             s.dirty = true
         }
-        106 => {
+        107 => {
             expect(mut c, "a timer starts from the search", s.results.len() > 0u64 && s.results[0].title == "Start 25 Minute Timer")
             save_palette(mut c, s, p, "53-timer")
             for line in ["git status", "df -h"] { remember_line(mut s, line) }
             update(mut s, .SetQuery("> echo one; echo two; ${s.os.pick("nc -l $TEST_PORT", "sleep 60")}"))
             s.dirty = true
         }
-        107 => {
+        108 => {
             expect(mut c, "a command can be typed", s.results.len() == 1u64 && s.results[0].section == "Run a command" && key_hints(s).any(|h| h.1 == "Run in Terminal"))
             save_palette(mut c, s, p, "54-command")
             if s.results[0].action.clone() is .RunShell(sh) {
@@ -855,7 +862,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             }
             s.dirty = true
         }
-        108 => {
+        109 => {
             expect(mut c, "what it prints is shown while it runs", !s.showing.over && s.results.len() == 2u64 && s.results[1].title == "two" && s.sel == 1u64)
             save_palette(mut c, s, p, "55-running")
             expect(mut c, "it is told where a program listens", listens_there(s))
@@ -863,7 +870,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             expect(mut c, "it is asked to stop", Native.run_stop(run, 0u64) == 1u64)
             note_stop(mut s, run)
         }
-        109 => {
+        110 => {
             expect(mut c, "and stops", s.showing.over && s.showing.code != 0u64 && s.status == "Stopped" && !s.status_bad)
             let files = Shell { name: "Files", command: filing_trial(s.os, "/tmp/Bloodcast's check $now"), users: true, printed: .Shown }
             let run = Native.run(0u64, 1u64, files.command)
@@ -871,7 +878,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             show_printed(mut s, files, run)
             s.dirty = true
         }
-        110 => {
+        111 => {
             let said = std.text.join([r.title.clone() for r in s.results], "|")
             expect(mut c, "files are renamed, copied and moved, and none is written over: $said", said == "0|0|0|17|No such file or directory|1|.|./A.txt|./sub|./sub/it's b.txt")
             if !(s.os is .Mac) {
@@ -883,14 +890,14 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             update(mut s, .SetQuery("morning"))
             s.dirty = true
         }
-        111 => {
+        112 => {
             expect(mut c, "a shortcut of the Shortcuts app is found", s.results.len() > 0u64 && s.results[0].title == "Good Morning" && s.results[0].note == "Shortcut")
             save_palette(mut c, s, p, "56-shortcut")
             list_shortcuts(mut s, wall_seconds())
             expect(mut c, "macOS is asked for them", s.listing > 0u64)
             let _ = printed_entry("run")
         }
-        112 => {
+        113 => {
             // Told only: which dictionaries there are depends on the Mac.
             std.sys.Stdio.eprintln("[verify] NOTE the dictionary says: ${one_line(printed_entry("run") ?? "nothing yet", 2500u64)}")
             // Told only: the tool wants a service that a Mac without a user may not have.
@@ -902,7 +909,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             show_printed(mut s, Shell { name: "Text in an image", command: "", users: true, printed: .Shown }, run)
             s.dirty = true
         }
-        113 => {
+        114 => {
             // Told only: the first time on a Mac this can take a minute.
             std.sys.Stdio.eprintln("[verify] NOTE ${if !s.showing.over { "macOS is still reading" } else { "macOS read, with exit code ${s.showing.code}: ${std.text.join([r.title.clone() for r in s.results], " | ")}" }}")
             save_palette(mut c, s, p, "57-read")
@@ -912,12 +919,12 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             }
             expect(mut c, "another app opens", Native.open(0u64, OTHER_APP) > 0u64)
         }
-        114 => expect(mut c, "an app that runs is hidden", there),
-        115 => {
+        115 => expect(mut c, "an app that runs is hidden", there),
+        116 => {
             expect(mut c, "and has nothing to hide then", there)
             expect(mut c, "it is asked to quit for a restart", Native.restart_app(OTHER_APP) > 0u64)
         }
-        116 => {
+        117 => {
             expect(mut c, "it is there again after the restart", there)
             let _ = Native.quit_app(OTHER_APP)
             end_check(mut c, p)

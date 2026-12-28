@@ -234,7 +234,7 @@ static const char help[] =
     "  bloodcast search TEXT\n"
     "  bloodcast open VIEW [TEXT]\n"
     "                       look in clipboard, files, screenshots, snippets, emoji, windows,\n"
-    "                       bookmarks, projects, processes, notes or downloads\n"
+    "                       bookmarks, projects, processes, notes, downloads or examples\n"
     "  bloodcast settings   open the settings\n"
     "  bloodcast quit       end it\n"
     "  bloodcast --version\n";

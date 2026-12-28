@@ -77,6 +77,7 @@ pub enum Mode {
     Projects
     Processes
     Notes
+    Examples
 }
 
 /// The views in the order of Tab. The others are found by name: going past them must not make macOS ask for
@@ -103,6 +104,7 @@ pub fn Mode.title(m: Mode) -> str {
         .Projects => "Recent Projects"
         .Processes => "Running Processes"
         .Notes => "Quick Notes"
+        .Examples => "What You Can Type"
     }
 }
 
@@ -120,6 +122,7 @@ pub fn Mode.symbol(m: Mode) -> str {
         .Projects => "code"
         .Processes => "activity"
         .Notes => "note"
+        .Examples => "idea"
     }
 }
 
@@ -138,6 +141,7 @@ pub fn Mode.hint(m: Mode) -> str {
         .Projects => "Open a project…"
         .Processes => "Find what is running…"
         .Notes => "Find a note or write a new one…"
+        .Examples => "Find something to try…"
     }
 }
 
@@ -148,14 +152,14 @@ pub fn Mode.next(m: Mode) -> Mode {
         .Files => .Screenshots
         .Screenshots => .Snippets
         .Snippets => .Emoji
-        .Emoji | .Windows | .Menus | .Bookmarks | .Projects | .Processes | .Notes => .All
+        .Emoji | .Windows | .Menus | .Bookmarks | .Projects | .Processes | .Notes | .Examples => .All
     }
 }
 
 pub fn Mode.prev(m: Mode) -> Mode {
     match m {
         .All => .Emoji
-        .Clipboard | .Windows | .Menus | .Bookmarks | .Projects | .Processes | .Notes => .All
+        .Clipboard | .Windows | .Menus | .Bookmarks | .Projects | .Processes | .Notes | .Examples => .All
         .Files => .Clipboard
         .Screenshots => .Files
         .Snippets => .Screenshots
@@ -402,6 +406,8 @@ pub struct State {
     pub want_hide: bool = false
     pub want_quit: bool = false
     pub need_reload: bool = false
+    /// The example that is being tried.
+    pub tried: Option<Tried> = Option.None
     /// Whether the user's files were opened from here, so that they may have changed when the palette opens again.
     pub edited: bool = false
     pub dirty: bool = true
@@ -715,6 +721,7 @@ priv fn enter(mut s: State, m: Mode) {
         s.look.waiting = false
     }
     s.mode = m
+    s.tried = .None
     // An answer, or what narrowed down a command's lines, is nothing to search for elsewhere.
     if is_busy(s) { s.query = "" }
     s.asking = Asking {}
@@ -1094,7 +1101,8 @@ pub fn primary_label(s: State, item: ResultItem) -> str {
             .ShowRun(_) => "Show"
             .SaveNote { to, .. } => if to.len() == 0u64 { "Save" } else { "Add" }
             .RunInTerminal(_) => "Connect"
-            .Open(_) | .Go(_) | .Look { .. } | .OpenSettings | .OpenPage(_) => "Open"
+            .Look { .. } => if s.mode is .Examples { "Try" } else { "Open" }
+            .Open(_) | .Go(_) | .OpenSettings | .OpenPage(_) => "Open"
             .Fill(t) => if t.then is .Open { "Open" } else { "Run" }
             _ => "Run"
         }
@@ -1279,8 +1287,10 @@ pub fn run_item(mut s: State, key: str, act: Action) {
         return
     }
     if act is .Look { mode, text } {
+        let from: Option<Tried> = if s.mode is .Examples { .Some(Tried { query: s.query.clone(), typed: text.clone() }) } else { .None }
         update(mut s, .SetMode(mode))
         update(mut s, .SetQuery(text.clone()))
+        s.tried = from
         return
     }
     if act is .Ask(a) {
@@ -1467,6 +1477,7 @@ pub fn update(mut s: State, move msg: Msg) {
             }
             s.query = query_of(text)
             s.marked = Marked {}
+            if s.query.len() == 0u64 { s.tried = .None }
             restart(mut s)
         }
         .Mark { field, text, how } => mark(mut s.marked, field, text, how)
@@ -1664,6 +1675,14 @@ pub fn update(mut s: State, move msg: Msg) {
             }
             s.look.peek = false
             if looking { return }
+            let tried = s.tried.clone()
+            if tried is .Some(t) {
+                // It was one example of many.
+                enter(mut s, .Examples)
+                s.query = t.query.clone()
+                restart_at(mut s, t.typed)
+                return
+            }
             if s.query.len() > 0u64 { update(mut s, .SetQuery("")) } else if !is_inside(s) { s.want_hide = true } else {
                 update(mut s, .Back)
                 // Out of here, not back to change something.
@@ -1820,6 +1839,7 @@ pub fn reset_after_hide(mut s: State) {
     s.query = ""
     s.mode = .All
     s.asking = Asking {}
+    s.tried = .None
     leave_printed(mut s)
     s.only = ""
     s.emoji = EmojiBook {}
