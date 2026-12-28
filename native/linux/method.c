@@ -35,7 +35,8 @@ static struct { int32_t x, y, w, h; } told_at;
 static struct { char *text, *commit; int32_t from, to; } comes; // until all of it is there
 
 static void tell_desktop_where(bool always) {
-    int32_t x = (int32_t)lroundf(in->ime.x + in->margin_pt), y = (int32_t)lroundf(in->ime.y + in->margin_pt), w = (int32_t)fmaxf(in->ime.w, 1), h = (int32_t)fmaxf(in->ime.h, 1);
+    float by = bloodcast_wl_shrink(in);
+    int32_t x = (int32_t)lroundf((in->ime.x + in->margin_pt) * by), y = (int32_t)lroundf((in->ime.y + in->margin_pt) * by), w = (int32_t)fmaxf(in->ime.w * by, 1), h = (int32_t)fmaxf(in->ime.h * by, 1);
     bool same = x == told_at.x && y == told_at.y && w == told_at.w && h == told_at.h;
     if (same && !always) return;
     told_at.x = x, told_at.y = y, told_at.w = w, told_at.h = h;
@@ -192,11 +193,11 @@ static void ask_about(Key *key) {
 static void tell_ibus_where(void) {
     if (!in->ime_told) return;
     bool on_x = in->with == &bloodcast_x11;
-    float by = on_x ? in->scale : 1.0f, left = in->x + in->ime.x, top = in->y + in->ime.y, high = in->ime.h;
+    float by = on_x ? in->scale : bloodcast_wl_shrink(in), from_x = 0, from_y = 0, left = in->x + in->ime.x, top = in->y + in->ime.y, high = in->ime.h;
     // Its list comes through Xwayland and would be behind the palette. So it has to find room below or above that.
     if (!on_x && (in->kind & WINDOW_KIND_MASK) == WINDOW_PANEL) top = in->y, high = in->h_pt;
-    if (!on_x) bloodcast_wl_origin(in, &left, &top);
-    int32_t x = (int32_t)lroundf(left * by), y = (int32_t)lroundf(top * by), w = (int32_t)lroundf(fmaxf(in->ime.w, 1) * by), h = (int32_t)lroundf(high * by);
+    if (!on_x) bloodcast_wl_origin(in, &from_x, &from_y);
+    int32_t x = (int32_t)lroundf(from_x + left * by), y = (int32_t)lroundf(from_y + top * by), w = (int32_t)lroundf(fmaxf(in->ime.w, 1) * by), h = (int32_t)lroundf(high * by);
     if (x == told_at.x && y == told_at.y && w == told_at.w && h == told_at.h) return;
     told_at.x = x, told_at.y = y, told_at.w = w, told_at.h = h;
     DBusMessage *m = to_context("SetCursorLocation");

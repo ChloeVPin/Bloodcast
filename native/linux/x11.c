@@ -450,6 +450,14 @@ static bool monitor_box(Window *w, bool at_pointer, Box *out, bool *primary) {
     return true;
 }
 
+// Draws it smaller for a display that it is too large for. Some window managers push a window aside until all of its
+// shadow is on the display too.
+static void make_room(Window *w, Box on) {
+    float scale = bloodcast_x_scale(), by = bloodcast_shrink(w, (float)on.w / scale, (float)on.h / scale, true);
+    if (by < 1 && bloodcast_x_supports("_GTK_FRAME_EXTENTS")) by = bloodcast_shrink(w, (float)on.w / scale, (float)on.h / scale, false);
+    bloodcast_window_sized(w, w->w_pt, w->h_pt, scale * by);
+}
+
 static bool x_display(Window *w, bool at_pointer, DisplayMetrics *out) {
     Box all, room;
     bool primary;
@@ -466,6 +474,7 @@ static bool x_display(Window *w, bool at_pointer, DisplayMetrics *out) {
         if (r.w > all.w / 2 && r.h > all.h / 2) room = r;
     }
     free(work);
+    if (!((XWindow *)w->own)->mapped) make_room(w, room);
     float s = w->scale;
     *out = (DisplayMetrics){
         .frame = { all.x / s, all.y / s, all.w / s, all.h / s }, .visible = { room.x / s, room.y / s, room.w / s, room.h / s },
@@ -538,7 +547,7 @@ static void place(Window *w) {
     uint32_t values[4] = { (uint32_t)at_x, (uint32_t)at_y, full_w, full_h };
     if (w->placed) xcb_configure_window(x, own->id, XCB_CONFIG_WINDOW_X | XCB_CONFIG_WINDOW_Y | XCB_CONFIG_WINDOW_WIDTH | XCB_CONFIG_WINDOW_HEIGHT, values);
     else xcb_configure_window(x, own->id, XCB_CONFIG_WINDOW_WIDTH | XCB_CONFIG_WINDOW_HEIGHT, values + 2);
-    if (w->gpu) bloodcast_gpu_place(w->gpu, NULL, w->x * w->scale, w->y * w->scale);
+    if (w->gpu) bloodcast_gpu_place(w->gpu, NULL, w->x * w->scale, w->y * w->scale, 1);
 }
 
 static void set_panel_states(xcb_window_t id) {
@@ -682,7 +691,7 @@ static void moved(Window *w) {
     if (left == w->x && top == w->y) return;
     w->x = left;
     w->y = top;
-    if (w->gpu) bloodcast_gpu_place(w->gpu, NULL, w->x * w->scale, w->y * w->scale);
+    if (w->gpu) bloodcast_gpu_place(w->gpu, NULL, w->x * w->scale, w->y * w->scale, 1);
     if (own->mapped) bloodcast_draw_again(w);
 }
 
@@ -703,6 +712,7 @@ static void center(Window *w) {
     Box on;
     bool primary;
     if (!monitor_box(w, true, &on, &primary)) return;
+    make_room(w, on);
     w->x = floorf((on.x + (on.w - w->w_pt * w->scale) / 2) / w->scale);
     w->y = floorf((on.y + (on.h - w->h_pt * w->scale) / 2) / w->scale);
     w->placed = true;

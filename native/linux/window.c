@@ -141,6 +141,13 @@ void bloodcast_set_focus(Window *w, bool on) {
     bloodcast_reader_windows();
 }
 
+// In twentieths, which keeps the edges of our windows on whole pixels.
+float bloodcast_shrink(const Window *w, float room_w, float room_h, bool shadow_too) {
+    float gap = shadow_too ? 2 * w->margin_pt : (w->kind & WINDOW_KIND_MASK) == WINDOW_PANEL ? 16 : 0;
+    float fits = fminf(room_w / (w->w_pt + gap), room_h / (w->h_pt + gap));
+    return fits >= 1 ? 1 : fmaxf(floorf(fits * 20) / 20, 0.5f);
+}
+
 void bloodcast_window_sized(Window *w, float w_pt, float h_pt, float scale) {
     bool sized = w_pt != w->w_pt || h_pt != w->h_pt;
     if (!sized && scale == w->scale) return;
