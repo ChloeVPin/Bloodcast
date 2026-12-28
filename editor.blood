@@ -598,9 +598,10 @@ priv fn Editor.read(mut e: Editor) needs { std.sys.Fs } {
     let left: Option<str> = try std.sys.Fs.read_text(draft_of(e.path))
     let .Some(draft) = left else { return }
     if draft == e.text { return }
-    // What is in the file now may be newer than the draft, so then saving asks first.
+    // What is in the file now may be newer than the draft, so then saving asks first. A file that was put in its place
+    // may look older, but not the day it came here.
     if (try std.sys.Fs.stat(real)) is .Ok(now) && (try std.sys.Fs.stat(draft_of(e.path))) is .Ok(then) {
-        if now.modified.ns > then.modified.ns { e.base = .None }
+        if std.num.max(now.modified.ns, now.changed.ns) > then.modified.ns { e.base = .None }
     }
     e.fill(draft)
     e.dirty = true
