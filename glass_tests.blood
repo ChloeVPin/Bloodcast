@@ -270,7 +270,12 @@ test "the table asks for the icons of the rows in sight" {
     assert some.len() > 10u64 && some.len() < 24u64 && some[0].kind is .File && some[0].name.starts_with("/usr/share/applications/")
     s.pane.scroll = 9000.0
     assert settings_art(s)[0].name != some[0].name
+    s.pane.page = .Files
+    assert settings_art(s).len() == 0u64
+    // Bloodcast's own icon has no name.
     s.pane.page = .About
+    assert settings_art(s).len() == 1u64 && settings_art(s)[0].kind is .File && settings_art(s)[0].name == ""
+    s.pane.find = "update"
     assert settings_art(s).len() == 0u64
 }
 

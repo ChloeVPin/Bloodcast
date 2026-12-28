@@ -20,6 +20,7 @@
 - More system actions: volume, media keys, Wi-Fi, eject, hide or quit all other apps and more. Quitting and everything else that could cost work asks first
 - The search knows other words for things: `reboot` finds Restart, `do not disturb` finds Focus, and `imessage` finds Messages
 - Passwords, PINs, UUIDs, random numbers, dice and coins: type `new password`, `uuid`, `random 1-100` or `2d6`
+- Type a web address or a path to open it
 - Type a color, such as `#c8152f`, to see it and to get it as RGB, HSL or hex. Pick Color copies one from the screen
 - Keep Awake keeps the computer and its display on, for as long as you like or for 1 or 4 hours
 - Timers: type `timer 10m`, `timer 25 min tea` or `remind me in 20 minutes to call`. The time left stands on top of the search, and a sound and a message tell when it is up

@@ -552,6 +552,12 @@ priv fn drop_scattered(mut out: Vec<ResultItem>, sure: bool) {
     if sure || out.any(|r| r.score >= MEANT) { out.retain(|r| r.score >= SCATTERED) }
 }
 
+/// The address that is typed, to open it. A link of the user's with that address goes first, as does an app of that name.
+priv fn link_row(typed: str) -> Option<ResultItem> {
+    let to = typed_link(typed)?
+    .Some(ResultItem { kind: .Bookmark, title: typed.clone(), note: "Web address", payload: "globe", action: .Open(to), score: SCATTERED, section: "Results" })
+}
+
 /// Recompute `results` from the current query, mode, and data sources.
 pub fn rebuild(mut s: State) {
     s.rows += 1
@@ -581,10 +587,11 @@ pub fn rebuild(mut s: State) {
                 } else if wants_dice(typed) {
                     // 12d100 would be a color too.
                     made_row(mut s, typed, SUM_SCORE)
-                } else if color_row(typed, SUM_SCORE) is .Some(r) { .Some(r) } else if money_row(s, typed, SUM_SCORE) is .Some(r) { .Some(r) } else { made_row(mut s, typed, SUM_SCORE) }
+                } else if color_row(typed, SUM_SCORE) is .Some(r) { .Some(r) } else if money_row(s, typed, SUM_SCORE) is .Some(r) { .Some(r) } else if made_row(mut s, typed, SUM_SCORE) is .Some(r) { .Some(r) } else { link_row(typed) }
                 let timers: Vec<ResultItem> = []
                 let timed = add_timers(mut timers, s, f, typed, SUM_SCORE) && row is .None
                 drop_scattered(mut out, row is .Some(_) || timers.any(|t| t.score >= MEANT))
+                if here_row(s, "Results") is .Some(r) { out.push(r) }
                 let found = out.len() > 0u64 || timers.len() > 0u64 || row is .Some(_)
                 if !found && bare_name(typed) is .Some(name) {
                     f = search_for(s, name)

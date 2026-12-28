@@ -186,7 +186,8 @@ priv fn answers_for(s: State, typed: str) -> Vec<ResultItem> {
     if q.choices.len() > 0u64 {
         for c in q.choices {
             if typed.len() > 0u64 && !has_words(plain(typed), c) { continue }
-            out.push(ResultItem { kind: .Fallback, title: c.clone(), note: if q.otherwise == .Some(c.clone()) { "Default" } else { "" }, payload: "check", action: .Answer(c.clone()), section: section.clone(), order: out.len() })
+            let usual = q.otherwise == .Some(c.clone())
+            out.push(ResultItem { kind: .Fallback, title: c.clone(), note: if usual { "Default" } else { "" }, payload: if usual { "choice-default" } else { "choice" }, action: .Answer(c.clone()), section: section.clone(), order: out.len() })
         }
         // What is chosen without choosing comes first.
         if typed.len() == 0u64 { if out.find_index(|r| r.note.len() > 0u64) is .Some(at) { out[at].score = 1 } }

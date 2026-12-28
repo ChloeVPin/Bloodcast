@@ -339,6 +339,8 @@ priv fn converted(all: Vec<Unit>, q: Quantity, to: u64) -> Option<Answer> {
     let base = settled(q.value + shift, std.f64.max(q.size, std.f64.abs(shift)))
     let out = tidy(if all[to].inverse { all[to].factor / base } else { base / all[to].factor })
     if !std.f64.is_finite(out) { return .None }
+    // Nothing is colder than this.
+    if all[to].family == "temperature" && q.value + all[q.unit].offset < -273.1500001 { return .None }
     let name = all[to].names[0].clone()
     // Units that are words are counted: 1 year, 2 years.
     if name.len() >= 4u64 && name.ends_with("s") && !name.contains("/") && out == 1.0 { name = all[to].names[1].clone() }
@@ -453,21 +455,37 @@ priv fn counterpart(name: str) -> str {
     }
 }
 
-/// `10 km` or `5 ft 11` in the unit that others would use for it.
+/// Whether `number` is one, and no sum, date or phone number: `12`, `-4.5`, `1,200`, `1/4`.
+priv fn is_plain_number(number: str) -> bool {
+    let parts: u64 = 0
+    for i in 0..number.len() {
+        let b = number.byte(i)
+        if b == 47u8 { parts += 1u64 }
+        if !(digit_at(number, i) || b == 44u8 || b == 46u8 || b == 47u8 || (b == 45u8 && i == 0u64)) || parts > 1u64 { return false }
+    }
+    number.len() > 0u64
+}
+
+/// `10 km` or `5 ft 11` in the unit that others would use for it. A sum needs an equal sign: `=2*3 km`.
 priv fn alone(query: str) -> Option<Answer> {
     let q = plain_marks(query).trim()
+    let sum = q.starts_with("=")
+    if sum { q = q[1u64..].trim() }
     if q.len() < 2u64 || q.len() > 60u64 { return .None }
-    let first = q.byte(0u64)
-    if !digit_at(q, 0u64) && !(first == 45u8 || first == 46u8 || first == 40u8) { return .None }
     let end = number_end(q, 0u64)
-    // 5g, 3m and 1st are something else.
-    if end == q.len() || (!is_space(q.byte(end - 1u64)) && ["g", "m", "st"].any(|n| eq_ci(n, q[end..]))) { return .None }
+    let number = q[0u64..end].trim()
+    if end == q.len() || !(sum || is_plain_number(number)) { return .None }
+    let unit = q[end..].clone()
+    // 5g, 3m and 1st are something else, and so is a year: 2027 in review.
+    if number.len() == end && ["g", "m", "st"].any(|n| eq_ci(n, unit)) { return .None }
+    if number.len() == 4u64 && (number.starts_with("19") || number.starts_with("20")) && digit_at(number, 2u64) && digit_at(number, 3u64) && ["in", "g", "c", "f", "m"].any(|n| eq_ci(n, unit)) { return .None }
     let all = units()
     let tried: Vec<str> = []
     for u in all {
         if tried.contains(u.family) { continue }
         tried.push(u.family.clone())
         let .Some(got) = quantity(all, u.family, q) else { continue }
+        if got.signed && !sum { continue }
         let other = counterpart(all[got.unit].names[0])
         if other.len() == 0u64 { continue }
         for i in 0..all.len() { if all[i].names[0] == other && all[i].family == u.family { return converted(all, got, i) } }

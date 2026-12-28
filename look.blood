@@ -23,6 +23,9 @@ pub struct Look {
     pub asked: str = ""
     pub waiting: bool = false
     pub found: Vec<Found> = []
+    /// The path that is typed, and the same when there is something.
+    pub path: str = ""
+    pub here: str = ""
     /// Screenshots whose text is still to be read.
     pub unread: u64 = 0
     /// macOS is still getting ready to read the first one.
@@ -120,6 +123,7 @@ priv fn is_dated(name: str) -> bool {
 /// Rows for the found files. Until the answer to the newest letters or filter comes, those that no longer fit are
 /// left out, so that Return never opens one of them.
 pub fn add_files(mut out: Vec<ResultItem>, s: State, q: str) {
+    if s.mode is .Files && s.only.len() == 0u64 { if here_row(s, "Files") is .Some(r) { out.push(r) } }
     let shots = s.mode is .Screenshots
     // The main loop asks a moment after the letters are typed.
     let early = s.look.waiting || s.look.asked != wanted_files(s)
@@ -133,6 +137,13 @@ pub fn add_files(mut out: Vec<ResultItem>, s: State, q: str) {
             section: if shots { f.day.clone() } else if s.mode is .Files && q.len() == 0u64 { "Recent" } else { "Files" }
         })
     }
+}
+
+/// The file or folder whose path is typed.
+pub fn here_row(s: State, section: str) -> Option<ResultItem> {
+    let path = s.look.here.clone()
+    if path.len() == 0u64 || path != typed_path(s.query, s.home) { return .None }
+    .Some(ResultItem { kind: .File, title: file_name(path), note: folder_name(path), payload: path.clone(), action: .Open(path.clone()), score: 2000, section: section.clone() })
 }
 
 /// Give every tile its place in its line. A day starts a new line.
@@ -220,6 +231,18 @@ fn ask_reader(mut s: State) needs { Native } {
     let state = Native.texts_state()
     s.look.slow = state == 1u64
     s.look.no_reader = state == 2u64
+}
+
+/// See whether there is something at the path that is typed.
+fn follow_path(mut s: State) needs { std.sys.Fs } {
+    let path = if (s.mode is .All && !is_busy(s) || s.mode is .Files) && !s.sandbox { typed_path(s.query, s.home) } else { "" }
+    if path == s.look.path { return }
+    s.look.path = path.clone()
+    let here = if path.len() > 0u64 && (std.sys.Fs.exists(path) ?? false) { path } else { "" }
+    if here == s.look.here { return }
+    s.look.here = here
+    rebuild_around(mut s)
+    s.dirty = true
 }
 
 /// The facts that `Native.file_facts` tells: lines of a name, a tab and a value.

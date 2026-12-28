@@ -314,7 +314,7 @@ priv fn shown_groups(s: State) -> Vec<FormGroup> {
 priv fn page_cards(mut v: ui.View<Msg>, s: State, t: Tones, typed: bool) {
     let groups = shown_groups(s)
     v.scroll("scroll_${s.pane.page.index()}", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets { left: CARD_X, right: CARD_X, top: 60.0, bottom: 20.0 }, gap: 0.0 }) { mut v =>
-        if s.pane.page is .About && !typed { about_head(mut v, s, t) }
+        if about_shows(s) { about_head(mut v, s, t) }
         for i in 0..groups.len() {
             if groups[i].rows.len() == 0u64 && groups[i].title.len() == 0u64 { continue }
             v.col_ix(i, ui.Box { w: .Fill, h: .Hug, gap: 0.0 }) { mut v => card(mut v, s, t, groups[i]) }
@@ -340,10 +340,12 @@ priv fn veil(mut v: ui.View<Msg>, t: Tones) {
 }
 
 priv fn about_head(mut v: ui.View<Msg>, s: State, t: Tones) {
-    v.col("about", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 4.0, pad: ui.Insets { top: 4.0, bottom: 18.0 } }) { mut v =>
+    v.col("about", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 3.0, pad: ui.Insets { bottom: 18.0 } }) { mut v =>
         let name = v.style(ui.Style { font: ui.Font.aligned(22.0, ui.FACE_BOLD, ui.TextAlign.Center), color: .Some(t.ink) })
-        let small = v.style(ui.Style { font: ui.Font.aligned(12.0, ui.FACE_REGULAR, ui.TextAlign.Center), color: .Some(t.ink_soft) })
+        let small = v.style(ui.Style { font: ui.Font.aligned(13.0, ui.FACE_REGULAR, ui.TextAlign.Center), color: .Some(t.ink_soft) })
         let least = v.style(ui.Style { font: ui.Font.aligned(11.0, ui.FACE_REGULAR, ui.TextAlign.Center), color: .Some(t.ink_quiet) })
+        let icon = own_art()
+        v.image_styled("icon", ui.Size { w: icon.size, h: icon.size }, s.pane.art.find(icon), v.style(ui.Style {}))
         v.text("name", "Bloodcast", name)
         v.describe_heading()
         if s.pane.version.len() > 0u64 { v.text("version", "Version ${s.pane.version}", small) }
@@ -429,8 +431,13 @@ priv fn binding_art(r: BindingRow, light: bool) -> ArtSpec {
     ArtSpec { size: TABLE_ICON, ..glyph(r.icon, 16.0, if light { 0x6E6E73u32 } else { INK_SOFT }) }
 }
 
+/// Bloodcast's own icon, on the About page. It is in the program.
+priv fn own_art() -> ArtSpec { ArtSpec { kind: .File, name: "", size: 80.0 } }
+priv fn about_shows(s: State) -> bool { s.pane.page is .About && s.pane.find.trim().len() == 0u64 }
+
 /// Every icon the next frame of the settings window shows.
 pub fn settings_art(s: State) -> Vec<ArtSpec> {
+    if about_shows(s) { return [own_art()] }
     if !table_shows(s) { return [] }
     let rows = binding_rows(s)
     let (from, upto) = rows_in_sight(s, rows.len())
