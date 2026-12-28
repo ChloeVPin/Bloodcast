@@ -65,13 +65,21 @@ priv fn page_sign(p: Page) -> Sign {
     }
 }
 
+/// What Esc does: it ends the recording, empties a search, or closes the window.
+priv fn leave(s: State) -> Msg {
+    if s.pane.recording { return .Pane(.StopRecording) }
+    if s.pane.find.len() > 0u64 { return .Pane(.FindSetting("")) }
+    if s.pane.page is .Shortcuts && s.pane.find_target.len() > 0u64 { return .Pane(.Find("")) }
+    .Pane(.Close)
+}
+
 /// Draw the whole settings window from `s`.
 fn draw_settings(s: State, mut v: ui.View<Msg>) {
     let t = tones(s)
     let typed = s.pane.find.trim().len() > 0u64
     v.stack("settings", ui.Box { w: .Fill, h: .Fill }) { mut v =>
         let menu = s.pane.touch.popup.key.len() > 0u64
-        if !menu { v.key(ui.KeyIn.Escape, ui.Mods {}, .Pane(if s.pane.recording { .StopRecording } else { .Close })) }
+        if !menu { v.key(ui.KeyIn.Escape, ui.Mods {}, leave(s)) }
         v.key(ui.KeyIn.Char { ch: 119u32 }, ui.Mods { cmd: true }, .Pane(.Close))
         v.key(ui.KeyIn.Char { ch: 114u32 }, ui.Mods { cmd: true }, .Pane(.Do(.Reload)))
         v.key(ui.KeyIn.Char { ch: 113u32 }, ui.Mods { cmd: true }, .Quit)

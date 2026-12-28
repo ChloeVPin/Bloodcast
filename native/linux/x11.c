@@ -23,6 +23,7 @@ static xcb_screen_t *screen;
 static xcb_window_t helper;
 static Keyboard keyboard;
 static uint8_t fixes_event, randr_event, xkb_event, input_opcode;
+static uint16_t master_pointer; // the one that pressed last
 static int32_t keyboard_id;
 static uint32_t held; // the key that is down, to tell a repeat from a press
 static bool (*listeners[8])(xcb_generic_event_t *);
@@ -84,6 +85,28 @@ bool bloodcast_x_supports(const char *name) {
     for (size_t i = 0; all && i < len / 4; i++) found |= all[i] == want;
     free(all);
     return found;
+}
+
+char *bloodcast_x_setting(const char *key) {
+    if (!bloodcast_x()) return NULL;
+    size_t n = strlen(key);
+    char *name = NULL;
+    xcb_get_selection_owner_reply_t *who = xcb_get_selection_owner_reply(bloodcast_x(), xcb_get_selection_owner(bloodcast_x(), bloodcast_x_atom("_XSETTINGS_S0")), NULL);
+    size_t len = 0;
+    xcb_atom_t all = bloodcast_x_atom("_XSETTINGS_SETTINGS");
+    uint8_t *list = who && who->owner ? bloodcast_x_property(who->owner, all, all, &len) : NULL;
+    // The type, a gap, the name's length, the name, a serial of four bytes, then the value's length and the value.
+    uint8_t *at = list ? memmem(list, len, key, n) : NULL;
+    if (at) {
+        uint8_t *value = at + (n + 3) / 4 * 4 + 4;
+        uint32_t size = 0;
+        if (value + 4 <= list + len) memcpy(&size, value, 4);
+        if (list[0] != 0) size = __builtin_bswap32(size);
+        if (size && size < 128 && value + 4 + size <= list + len) name = strndup((char *)value + 4, size);
+    }
+    free(list);
+    free(who);
+    return name;
 }
 
 static bool managed(void) { return number_property(screen->root, "_NET_SUPPORTING_WM_CHECK", XCB_ATOM_WINDOW) != 0; }
@@ -233,6 +256,7 @@ static void pointer_event(xcb_generic_event_t *ev) {
     if (!w) return;
     double px = b->event_x / 65536.0, py = b->event_y / 65536.0;
     if (ge->event_type != XCB_INPUT_MOTION) {
+        master_pointer = b->deviceid;
         // The wheel comes as a button too, for those who don't know better.
         if (!(b->flags & XCB_INPUT_POINTER_EVENT_FLAGS_POINTER_EMULATED)) button(w, ge->event_type == XCB_INPUT_BUTTON_PRESS, b->detail, px, py);
         return;
@@ -382,7 +406,8 @@ static void place(Window *w) {
         xcb_icccm_size_hints_set_win_gravity(&hints, XCB_GRAVITY_STATIC);
     }
     xcb_icccm_size_hints_set_size(&hints, 1, (int32_t)full_w, (int32_t)full_h);
-    bool fixed = (w->kind & WINDOW_KIND_MASK) == WINDOW_PANEL;
+    // So is one that may not get any smaller than it is.
+    bool fixed = (w->kind & WINDOW_KIND_MASK) == WINDOW_PANEL || (w->min_w >= w->w_pt && w->min_h >= w->h_pt);
     uint32_t min_w = fixed ? full_w : px(w, w->min_w + 2 * w->margin_pt), min_h = fixed ? full_h : px(w, w->min_h + 2 * w->margin_pt);
     xcb_icccm_size_hints_set_min_size(&hints, (int32_t)min_w, (int32_t)min_h);
     if (fixed) xcb_icccm_size_hints_set_max_size(&hints, (int32_t)full_w, (int32_t)full_h);
@@ -541,12 +566,40 @@ static void x_after(Window *w) {
     if (w->active) bloodcast_tick_in(w, 1000 / 60);
 }
 
+static void x_drag(Window *w) {
+    xcb_query_pointer_reply_t *at = xcb_query_pointer_reply(x, xcb_query_pointer(x, screen->root), NULL);
+    if (!at) return;
+    // The window manager takes over the pointer, which a press has given to us.
+    if (input_opcode) xcb_input_xi_ungrab_device(x, XCB_CURRENT_TIME, master_pointer);
+    xcb_ungrab_pointer(x, XCB_CURRENT_TIME);
+    xcb_client_message_event_t ev = { .response_type = XCB_CLIENT_MESSAGE, .format = 32, .window = ((XWindow *)w->own)->id, .type = bloodcast_x_atom("_NET_WM_MOVERESIZE"),
+        .data.data32 = { (uint32_t)at->root_x, (uint32_t)at->root_y, 8, 1, 1 } };
+    xcb_send_event(x, 0, screen->root, XCB_EVENT_MASK_SUBSTRUCTURE_NOTIFY | XCB_EVENT_MASK_SUBSTRUCTURE_REDIRECT, (const char *)&ev);
+    xcb_flush(x);
+    // Nobody tells us any more when it is let go.
+    bloodcast_push_point(w, EV_UP, 0, -1, -1);
+    free(at);
+}
+
 const Backend bloodcast_x11 = {
     .open = x_open, .close = x_close, .show = x_show, .hide = x_hide, .resize = x_resize, .rename = x_rename, .move = x_move,
-    .ready = x_ready_for, .before_frame = x_before, .after_frame = x_after, .display = x_display,
+    .ready = x_ready_for, .before_frame = x_before, .after_frame = x_after, .display = x_display, .drag = x_drag,
 };
 
 // --- Events
+
+// The user moved it, and its glass shows something else now.
+static void moved(Window *w) {
+    XWindow *own = w->own;
+    xcb_translate_coordinates_reply_t *at = xcb_translate_coordinates_reply(x, xcb_translate_coordinates(x, own->id, screen->root, 0, 0), NULL);
+    float left = at ? at->dst_x / w->scale + w->margin_pt : w->x, top = at ? at->dst_y / w->scale + w->margin_pt : w->y;
+    free(at);
+    if (left == w->x && top == w->y) return;
+    w->x = left;
+    w->y = top;
+    if (w->gpu) bloodcast_gpu_place(w->gpu, NULL, w->x * w->scale, w->y * w->scale);
+    if (own->mapped) bloodcast_draw_again(w);
+}
 
 static void window_event(Window *w, xcb_generic_event_t *ev) {
     XWindow *own = w->own;
@@ -580,6 +633,7 @@ static void window_event(Window *w, xcb_generic_event_t *ev) {
         }
         case XCB_CONFIGURE_NOTIFY: {
             xcb_configure_notify_event_t *c = (void *)ev;
+            if ((w->kind & WINDOW_KIND_MASK) != WINDOW_PANEL) moved(w);
             float w_pt = c->width / w->scale - 2 * w->margin_pt, h_pt = c->height / w->scale - 2 * w->margin_pt;
             // Sizes that came from us come back rounded to pixels.
             if (fabsf(w_pt - w->w_pt) < 1.0f && fabsf(h_pt - w->h_pt) < 1.0f) break;

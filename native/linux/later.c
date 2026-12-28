@@ -16,9 +16,7 @@ uint64_t bloodcast_menu_state(void) { return 0; }
 void bloodcast_form_open(const uint8_t *text, size_t text_len) { (void)text; (void)text_len; }
 void bloodcast_form_show(const uint8_t *text, size_t text_len) { (void)text; (void)text_len; }
 void bloodcast_form_close(void) {}
-uint64_t bloodcast_form_event(uint8_t *out, size_t out_len) { (void)out; (void)out_len; return 0; }
 void bloodcast_form_choose_app(void) {}
-void bloodcast_form_choose_export(void) {}
 uint64_t bloodcast_form_press(const uint8_t *name, size_t name_len) { (void)name; (void)name_len; return 0; }
 void bloodcast_form_key(uint64_t ch, uint64_t code, uint64_t mods) { (void)ch; (void)code; (void)mods; }
 uint64_t bloodcast_form_state(void) { return 0; }

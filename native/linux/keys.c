@@ -104,14 +104,15 @@ void bloodcast_key_down(Window *w, Keyboard *k, uint32_t code, bool repeat) {
     if (!k->state) return;
     xkb_keysym_t sym = xkb_state_key_get_one_sym(k->state, code);
     uint32_t mods = bloodcast_keyboard_mods(k);
+    int32_t named = named_key(sym);
+    uint32_t letter = named ? 0 : chord_letter(k, code, sym);
+    if (bloodcast_recorded(mods, named ? named : letter >= 32 && letter < 0xF700 ? (int32_t)letter : 0)) return;
     if (compose(w, k, sym, mods, repeat)) return;
     uint32_t flags = mods | (repeat ? MOD_REPEAT : 0);
-    int32_t named = named_key(sym);
     if (named) {
         bloodcast_push(w, (HostEvent){ .kind = EV_KEY, .mods = flags, .a = named });
     } else if (mods & (MOD_CTRL | MOD_SUPER)) {
-        uint32_t ch = chord_letter(k, code, sym);
-        if (ch >= 32 && ch < 0xF700) bloodcast_push(w, (HostEvent){ .kind = EV_KEY, .mods = flags, .a = (int32_t)ch });
+        if (letter >= 32 && letter < 0xF700) bloodcast_push(w, (HostEvent){ .kind = EV_KEY, .mods = flags, .a = (int32_t)letter });
     } else {
         // Where Alt types nothing else, Alt and a letter are a shortcut of the menu bar. There is none.
         type(w, xkb_state_key_get_utf32(k->state, code), flags & ~(uint32_t)MOD_ALT);

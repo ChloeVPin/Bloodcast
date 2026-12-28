@@ -61,6 +61,7 @@ int64_t bloodcast_right_click(void) {
 
 void bloodcast_push_point(Window *w, uint32_t kind, uint32_t mods, float x, float y) {
     bool inside = x >= 0 && y >= 0 && x < w->w_pt && y < w->h_pt;
+    if (kind == EV_DOWN) bloodcast_pressed_in(w);
     if (kind == EV_DOWN && mods & BUTTON_RIGHT && inside && (w->kind & WINDOW_KIND_MASK) == WINDOW_PANEL) right_at = (int64_t)x * 65536 + (int64_t)y;
     bloodcast_push(w, (HostEvent){ .kind = kind, .mods = mods, .a = sixteenth(x), .b = sixteenth(y) });
 }
@@ -72,6 +73,7 @@ void bloodcast_push_wheel(Window *w, uint32_t mods, float dx, float dy) {
 void bloodcast_set_focus(Window *w, bool on) {
     if (w->focused == on) return;
     w->focused = on;
+    if (!on) bloodcast_record_ends();
     bloodcast_push(w, (HostEvent){ .kind = on ? EV_FOCUS : EV_BLUR });
 }
 

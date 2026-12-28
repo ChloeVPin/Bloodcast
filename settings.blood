@@ -504,7 +504,7 @@ priv fn files_groups(s: State) -> Vec<FormGroup> {
             ]
             foot: s.os.pick("Bloodcast asks Spotlight, which keeps its list on this Mac. Folders you hide from Spotlight stay hidden here.", "Bloodcast looks through your folders itself, and keeps no list. Hidden folders and what Git ignores are left out.")
         }
-        FormGroup { title: "Screenshots", rows: [FormRow { key: "read", title: "Find screenshots by their text", sub: s.os.pick("Read on this Mac and kept in a private file. Turning this off deletes it", "Read on this computer by Tesseract, and kept in a private file. Turning this off deletes it"), also: "ocr image words", controls: [switch_of(s.prefs, .ReadScreenshots)] }] }
+        FormGroup { title: "Screenshots", rows: [FormRow { key: "read", title: "Find screenshots by their text", sub: s.os.pick("Read on this Mac and kept in a private file. Turning this off deletes it", "Tesseract reads them here, into a private file. Turning this off deletes it"), also: "ocr image words", controls: [switch_of(s.prefs, .ReadScreenshots)] }] }
         if s.os is .Linux { FormGroup { rows: [] } } else { FormGroup { rows: [FormRow { key: "access", title: "Something missing?", sub: "macOS may keep some folders from Bloodcast", also: "permission full disk access privacy", controls: [button("access", "Open System Settings…")] }] } }
     ]
 }

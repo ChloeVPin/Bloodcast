@@ -38,6 +38,8 @@ typedef struct {
     void (*after_frame)(Window *w);
     // The display a window would open on, with the y axis pointing down.
     bool (*display)(Window *w, bool at_pointer, DisplayMetrics *out);
+    // Lets the pointer, which is down on it, move it.
+    void (*drag)(Window *w);
 } Backend;
 
 struct Window {
@@ -89,6 +91,8 @@ void bloodcast_x_tell(xcb_window_t window, const char *type, uint32_t a, uint32_
 // Whether the window manager knows `name`, one of `_NET_SUPPORTED`.
 bool bloodcast_x_supports(const char *name);
 Keyboard *bloodcast_x_keyboard(void);
+// What the desktop's settings daemon tells X apps, such as "Net/ThemeName", to free, or NULL.
+char *bloodcast_x_setting(const char *key);
 
 // --- Wayland, for more than windows (wayland.c)
 
@@ -116,6 +120,14 @@ bool bloodcast_tops_told(void);
 const char *bloodcast_app_of(const char *name);
 // Listens no more for what other windows do.
 void bloodcast_tops_close(void);
+
+// --- The settings window (forms.c)
+
+// The pointer went down in it.
+void bloodcast_pressed_in(Window *w);
+// Takes a key while a shortcut is recorded, `key` being 0 for one that can't be part of it.
+bool bloodcast_recorded(uint32_t mods, int32_t key);
+void bloodcast_record_ends(void);
 
 // --- Pasting (paste.c)
 
