@@ -11,6 +11,9 @@ static struct { const char *group, *key; char *value; } settings[] = {
 };
 #define COUNT (sizeof settings / sizeof *settings)
 
+static bool known;
+bool bloodcast_settings_known(void) { return known; }
+
 const char *bloodcast_setting(const char *key) {
     for (size_t i = 0; i < COUNT; i++) if (!strcmp(settings[i].key, key)) return settings[i].value;
     return NULL;
@@ -59,7 +62,8 @@ static void take_value(const char *group, const char *key, DBusMessageIter *valu
 static void all_came(DBusMessage *answer, void *unused) {
     (void)unused;
     DBusMessageIter all, groups;
-    if (!answer || !dbus_message_iter_init(answer, &all) || dbus_message_iter_get_arg_type(&all) != DBUS_TYPE_ARRAY) return;
+    known = true;
+    if (!answer || !dbus_message_iter_init(answer, &all) || dbus_message_iter_get_arg_type(&all) != DBUS_TYPE_ARRAY) return bloodcast_tray_colors();
     for (dbus_message_iter_recurse(&all, &groups); dbus_message_iter_get_arg_type(&groups) == DBUS_TYPE_DICT_ENTRY; dbus_message_iter_next(&groups)) {
         DBusMessageIter group, pairs;
         const char *name;
@@ -75,6 +79,7 @@ static void all_came(DBusMessage *answer, void *unused) {
             take_value(name, key, &pair);
         }
     }
+    bloodcast_tray_colors();
     bloodcast_wake_loop();
 }
 
@@ -88,6 +93,7 @@ static DBusHandlerResult heard(DBusConnection *bus, DBusMessage *m, void *unused
     dbus_message_iter_get_basic(&all, &key);
     dbus_message_iter_next(&all);
     take_value(group, key, &all);
+    bloodcast_tray_colors();
     bloodcast_wake_loop();
     return DBUS_HANDLER_RESULT_NOT_YET_HANDLED;
 }

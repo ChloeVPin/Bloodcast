@@ -64,6 +64,11 @@ uint64_t bloodcast_now_ns(void);
 
 // The session's bus, or NULL. Only for the main thread. Answers to calls are taken by the loop.
 DBusConnection *bloodcast_bus(void);
+// Bloodcast's own socket to it, or -1. A new Bloodcast that takes our place keeps it for a moment, so that the icon in
+// the bar is never gone, and leaves it once there is a new one.
+int bloodcast_bus_fd(void);
+void bloodcast_keep_old_bus(int fd);
+void bloodcast_leave_old_bus(void);
 // Sends `call` and hands the answer to `done`, or NULL when none came. Takes over `call`.
 void bloodcast_ask(DBusConnection *bus, DBusMessage *call, int timeout_ms, void (*done)(DBusMessage *, void *), void *data);
 
@@ -99,6 +104,11 @@ enum { MENU_OPEN = 1, MENU_SETTINGS = 4, MENU_QUIT = 6 };
 void bloodcast_choose(uint64_t row);
 // What lets the palette take the keyboard, from whoever called for it just now. To free, or NULL.
 char *bloodcast_take_front(void);
+void bloodcast_give_front(const char *token);
+// For the icon in the bar: the desktop's colors are known now, or changed.
+void bloodcast_tray_colors(void);
+// The accent color in the low 24 bits, or 0, and the bit above them when the desktop is light.
+uint64_t bloodcast_desktop_colors(void);
 
 typedef enum { DESKTOP_OTHER, DESKTOP_GNOME, DESKTOP_KDE, DESKTOP_SWAY, DESKTOP_HYPRLAND, DESKTOP_COSMIC, DESKTOP_NIRI } Desktop;
 Desktop bloodcast_desktop(void);
@@ -108,6 +118,11 @@ uint64_t bloodcast_texts_unread(void);
 
 // The path of the running program.
 const char *bloodcast_self_path(void);
+// The nth word this process was started with, or NULL, and whether the first after the program's name is `word`.
+char *bloodcast_word(size_t n);
+bool bloodcast_started_as(const char *word);
+// Whether this process was started to fetch something. If so, it has done so when this returns.
+bool bloodcast_fetched(void);
 // A folder of the user's: `$XDG_…_HOME`, or `fallback` in the home folder. Never freed.
 const char *bloodcast_config_home(void);
 const char *bloodcast_cache_home(void);

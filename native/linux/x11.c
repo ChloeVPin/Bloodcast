@@ -510,11 +510,22 @@ static void insist(void *window) {
     xcb_flush(x);
 }
 
+static void center(Window *w) {
+    Box on;
+    bool primary;
+    if (!monitor_box(w, true, &on, &primary)) return;
+    w->x = floorf((on.x + (on.w - w->w_pt * w->scale) / 2) / w->scale);
+    w->y = floorf((on.y + (on.h - w->h_pt * w->scale) / 2) / w->scale);
+    w->placed = true;
+}
+
 static void x_show(Window *w) {
     XWindow *own = w->own;
     xcb_timestamp_t now = bloodcast_x_time();
     set_numbers(own->id, "_NET_WM_USER_TIME", XCB_ATOM_CARDINAL, &now, 1);
     if (!own->mapped) {
+        // Its glass needs to know where it will be, so that is not left to the window manager.
+        if (!w->placed) center(w);
         place(w);
         shape(w);
         if (w->gpu) bloodcast_gpu_before_show(w->gpu);

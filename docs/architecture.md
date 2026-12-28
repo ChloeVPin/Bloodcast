@@ -22,6 +22,7 @@
 | `printed.blood` | What a command prints, line by line |
 | `look.blood` | Files and screenshots: what is asked for, what came back, the grid |
 | `emoji.blood`, `emoji_data.blood` | Emoji and symbols: the grid, the search, skin tones, and the list that `scripts/fetch-emoji.py` writes |
+| `menusearch.blood`, `native/mac/menusearch.m` | The menus of the app in front: reading them, finding an item, choosing it |
 | `updates.blood` | Asking GitHub for the latest version, and telling of a newer one |
 | `bindings.blood` | Aliases, and global shortcuts for what the search finds |
 | `raycast.blood` | Importing Raycast's snippets and quicklinks: reading, what becomes of each, the preview |
@@ -34,6 +35,7 @@
 | `units.blood` | Units, and which part of the calculator answers a query |
 | `calc.blood`, `tips.blood`, `bases.blood` | Arithmetic; percentages, tips and bills; hex, binary and the like |
 | `dates.blood`, `zones.blood`, `zone_rules.blood` | Days and times; time zones; their rules, which `scripts/make-zones.py` writes |
+| `currency.blood` | Currencies: reading a question, getting the rates once a day, keeping them |
 | `words.blood` | Reading a question word by word, for these |
 | `native.blood`, `native/mac/bloodcast_mac.m` | Glass, menus, right clicks, opening, running commands, pasting, clipboard marks, login item, screen lock, the request to GitHub |
 | `native/mac/windows.m`, `native/mac/system.m` | Windows of other apps, through Accessibility; volume, media keys, hiding and quitting |
@@ -62,11 +64,10 @@ by their numbers.
 
 ## Releasing
 
-Raise `version` in `package.blood`, add that version to `CHANGELOG.md`, and push a tag such as `v0.1.1`.
-`.github/workflows/release.yml` then tests and builds it, records which commit the zip came from, and drafts
-a release with the changelog section as its text. Nothing is public until you publish the draft.
-After that, put the new `version` and the zip's `sha256` in `Casks/bloodcast.rb` in
-[homebrew-tap](https://github.com/ChloeVPin/homebrew-tap), or Homebrew keeps installing the old version.
+Raise `version` in `package.blood`, add that version to `CHANGELOG.md`, and start
+`.github/workflows/release.yml` on `main`. It tests, builds and runs the app, records which commit the zip
+came from, and drafts a release. Nothing is public until you publish the draft. The
+[Homebrew tap](https://github.com/ChloeVPin/homebrew-tap) follows within about an hour.
 
 Now and then, run `scripts/make-zones.py` on a system with current time zone data: countries change their rules.
 

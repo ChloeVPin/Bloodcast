@@ -31,7 +31,7 @@ proportions. No code, text or assets were copied, and Bloodcast shares no source
 | App search and launch | Fuzzy search, real icons | Done |
 | Favorites, suggestions | Both, plus learned ranking and Cmd+F | Done |
 | Aliases | One for each app, command, view, snippet, settings pane or system action, with an optional global shortcut | Done |
-| Calculator | Arithmetic, percentages, units, dates, time zones, bases, tips | Partial: no currency |
+| Calculator | Arithmetic, percentages, units, currencies, dates, time zones, bases, tips | Done |
 | Clipboard history | 60 copies in memory, images included, preview, pins, delete, expiry, secrets skipped | Partial: pins last until it quits, no saving |
 | Paste into the previous app | Return, once macOS allows it | Done |
 | Snippets | Files, with preview, pasting and placeholders | Partial: no keyword expansion |
@@ -46,10 +46,12 @@ proportions. No code, text or assets were copied, and Bloodcast shares no source
 | Backup, iCloud sync | Plain files | Out of scope |
 | Raycast import | Snippets and quicklinks, from Raycast's plain JSON exports | Partial: no settings or clipboard history |
 | AI chat, quick actions, dictation, MCP | None | Out of scope |
-| Notes, calendar, camera, emoji, widgets | None | Out of scope |
+| Emoji picker | Emoji and symbols, by name or meaning, with skin tones | Done |
+| Notes, calendar, camera, widgets | None | Out of scope |
 | File search | By name, through Spotlight | Done |
 | Screenshot search | By day or the text in them | Done |
-| Menu search, Apple Shortcuts, deeplinks | None | Out of scope |
+| Menu search | What the app in front offers now, with its shortcuts | Done |
+| Apple Shortcuts, deeplinks | None | Out of scope |
 | Window management | 31 commands and a list of open windows. No layouts or rooms | Done |
 | Updates | Tells of a newer version and opens the releases page | Partial: installs nothing |
 | Uninstaller | None | Out of scope |

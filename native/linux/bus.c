@@ -1,5 +1,6 @@
 // The session's D-Bus, as part of the loop.
 #include "host.h"
+#include <unistd.h>
 
 static DBusConnection *bus;
 
@@ -53,6 +54,25 @@ static bool turn(void) {
     }
     dbus_connection_flush(bus);
     return any;
+}
+
+static int old_bus = -1;
+
+void bloodcast_leave_old_bus(void) {
+    if (old_bus >= 0) close(old_bus);
+    old_bus = -1;
+}
+
+static void leave_old_bus(void *unused) { (void)unused, bloodcast_leave_old_bus(); }
+
+void bloodcast_keep_old_bus(int fd) {
+    old_bus = fd;
+    bloodcast_after(3000, leave_old_bus, NULL);
+}
+
+int bloodcast_bus_fd(void) {
+    int fd = -1;
+    return bus && dbus_connection_get_socket(bus, &fd) ? fd : -1;
 }
 
 DBusConnection *bloodcast_bus(void) {
