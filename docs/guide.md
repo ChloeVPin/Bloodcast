@@ -142,7 +142,7 @@ Bloodcast is signed ad hoc, so macOS forgets this after each update and you have
 
 ## Your files
 
-Everything is in `~/.bloodcast/`, created on first run. Type `New Snippet` or `New Link` in the search to add one. To change one, choose Edit in Cmd+K. If you open a file yourself, press Cmd+R after an edit. A file or line that Bloodcast can't read is named in Settings, Search, and never written over.
+Everything is in `~/.bloodcast/`, created on first run. Type `New Snippet`, `New Link` or `New Script` in the search to add one. To change one, choose Edit in Cmd+K. If you open a file yourself, press Cmd+R after an edit. A file or line that Bloodcast can't read is named in Settings, Search, and never written over.
 
 | File | Holds |
 |---|---|
@@ -150,6 +150,7 @@ Everything is in `~/.bloodcast/`, created on first run. Type `New Snippet` or `N
 | `commands.tsv` | One `name<TAB>kind<TAB>value` per line. `kind` is `url`, `shell` or `app` |
 | `bindings.tsv` | Your aliases and shortcuts, one `target<TAB>alias<TAB>shortcut` per line. Made by your first change in Settings |
 | `snippets/` | One `.md` or `.txt` file per snippet |
+| `scripts/` | Your [scripts](#scripts), also in folders |
 | `rates.tsv` | Exchange rates, while Convert currencies is on |
 | `import-undo.json` | What your imports from Raycast changed, so that you can undo them |
 | `favorites.txt`, `habits.tsv`, `timers.txt` | Written by Bloodcast. To start fresh, quit it and delete them |
@@ -162,7 +163,7 @@ Wikipedia	url	https://en.wikipedia.org/w/index.php?search={query}
 
 A `shell` line runs in `zsh` from your home folder. The row shows the command before you run it, and Bloodcast tells you if it failed. It doesn't get Bloodcast's macOS permissions: a script that needs any asks for its own.
 
-After `shell`, write `show` to see what the command prints, or `copy` to copy that. After any kind, `confirm` asks before it goes on:
+After `shell`, write `show` to see what the command prints, `copy` to copy that, or `tell` for a message with its last line. After any kind, `confirm` asks before it goes on:
 
 ```
 Free disk space	shell show	df -h /
@@ -177,6 +178,28 @@ app:/Applications/Discord.app	dc
 cmd:Play or Pause	sp	ctrl+option+p
 view:clipboard	cb	cmd+shift+v
 ```
+
+## Scripts
+
+Every script in `scripts/` is in the search, in whatever language it is. Raycast's Script Commands work as they are: copy them there, or link their folder, as in `ln -s ~/raycast-scripts ~/.bloodcast/scripts/mine`. Comments at the top say what a script is called and how it runs:
+
+```
+#!/bin/bash
+# @raycast.title Look Up a Word
+# @raycast.mode compact
+# @raycast.argument1 { "type": "text", "placeholder": "Word" }
+```
+
+| Comment | Says |
+|---|---|
+| `title`, `packageName`, `description` | What it is found by. Without a title, the name of its file |
+| `mode` | `fullOutput` shows what it prints. `compact`, `silent` and `inline` tell the last line in a message |
+| `icon` | An emoji, or the path of an image |
+| `argument1` to `argument3` | What to ask for: `text`, or a `dropdown` with its `data`. Also `optional` and `percentEncoded` |
+| `needsConfirmation` | `true` asks before it runs |
+| `currentDirectoryPath` | The folder it runs in, otherwise its own |
+
+`refreshTime` and icons from the web do nothing, and what you type for a `password` can be seen.
 
 ## Placeholders
 
@@ -199,6 +222,8 @@ Snippets and `commands.tsv` can hold these. Bloodcast fills them in when you use
 In a link, values are percent-encoded unless you add `raw`. In a command they are passed as text and never run. Copies marked as secret are not filled in. Write `\{date}` to paste `{date}` itself.
 
 ## From Raycast
+
+Script Commands go into [`scripts/`](#scripts).
 
 In Raycast, run Export Snippets or Export Quicklinks. Then click Import in Settings, Search and choose the `.json` file. Nothing changes until you click Import in the preview.
 

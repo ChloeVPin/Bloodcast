@@ -7,6 +7,8 @@ pub enum Printed {
     Dropped
     Shown
     Copied
+    /// Its last line is told once it ends.
+    Told
 }
 
 /// A command that was started to see what it prints.
@@ -204,7 +206,7 @@ pub fn take_text(mut s: State, text: str, size: u64, code: Option<u64>) {
 }
 
 /// Whether what `run` prints goes to the clipboard.
-pub fn is_copying(s: State, run: u64) -> bool { s.runs.any(|r| r.run == run && r.doing is .Copying | .Reading) }
+pub fn is_copying(s: State, run: u64) -> bool { s.runs.any(|r| r.run == run && r.doing is .Copying | .Reading | .Telling) }
 
 /// What is said when the text in a picture could not be read.
 pub const NOT_READ: str = "Could not read that image"
@@ -215,18 +217,43 @@ pub fn is_picture(path: str) -> bool {
     false
 }
 
+/// The last line of `text` that has something on it, no longer than a message can be.
+priv fn end_of_it(text: str) -> str {
+    let lines = text.split("\n")
+    let i = lines.len()
+    while i > 0u64 {
+        i -= 1u64
+        let line = as_shown(lines[i]).trim()
+        if line.len() > 0u64 { return head_of(line, 120u64) }
+    }
+    ""
+}
+
 /// Take what `run` printed, now that it has ended with `code`. Returns what to put on the clipboard, or `""`.
 pub fn take_copied(mut s: State, run: u64, code: u64, text: str) -> str {
     let .Some(at) = s.runs.find_index(|r| r.run == run) else { return "" }
     let name = s.runs[at].name.clone()
     let reads = s.runs[at].doing is .Reading
+    let tells = s.runs[at].doing is .Telling
     let whole = text.trim_end()
     s.dirty = true
+    let last = if tells { end_of_it(whole) } else { "" }
+    if code != 0u64 && last.len() > 0u64 {
+        s.runs.retain(|r| r.run != run)
+        let why = "“$name” failed: $last"
+        complain(mut s, why)
+        s.notice = why
+        return ""
+    }
     if code != 0u64 {
         update(mut s, .CommandFailed { run, code })
         return ""
     }
     s.runs.retain(|r| r.run != run)
+    if tells {
+        s.told = if last.len() > 0u64 { last } else { "“$name” is done" }
+        return ""
+    }
     if reads {
         // Tesseract ends each page with a sign for a new one.
         whole = whole.replace("\x0c", "").trim_end()

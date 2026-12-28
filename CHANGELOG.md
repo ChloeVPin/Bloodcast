@@ -18,6 +18,8 @@
 
 - Run a command: type `>` and then the command, such as `> git status`. You see what it prints while it runs, Cmd+. stops it, and Return on `>` finds the ones you ran before. Cmd+Return runs it in the terminal, and Cmd+K can copy what it prints or save it under a name
 - `shell show` in `commands.tsv` shows what a command prints while it runs, `shell copy` copies it, and `confirm` asks first. Leave one running, and it stands on top of the search until you look at it again
+- Put your own scripts into `~/.bloodcast/scripts/`, or begin one with New Script. Those written for Raycast's Script Commands work as they are, with their names, icons and questions
+- A command that fails says so at once, also when Bloodcast is closed. `shell tell` in `commands.tsv` tells the last line of what a command prints
 - On a Mac, what you made in the Shortcuts app is in the search. Return runs it, Cmd+Return opens it there, and Cmd+K shows or copies what it hands back. It can have an alias or a keyboard shortcut too
 - Window commands: halves, thirds, quarters, center, maximize, restore, next display and more, from the search, an alias or a global shortcut. Repeat Left, Right or Center Half for a third, then two thirds
 - More system actions: volume, media keys, Wi-Fi, eject, hide or quit all other apps and more. Quitting and everything else that could cost work asks first

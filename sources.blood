@@ -17,7 +17,7 @@ pub struct CommandEntry {
     pub name: str
     pub kind: str
     pub value: str
-    /// The words after the kind: `confirm`, and for a shell line `show` or `copy`.
+    /// The words after the kind: `confirm`, and for a shell line `show`, `copy` or `tell`.
     pub words: str = ""
 }
 
@@ -58,7 +58,7 @@ priv const MAX_SNIPPET: u64 = 1000000
 /// In a quicklink URL, stands for the typed text.
 pub const QUERY_MARK: str = "{query}"
 
-priv const COMMANDS: str = "# Bloodcast commands (one per line: name<TAB>kind<TAB>value)\n# kind: url opens in the default browser, shell runs through zsh, app opens a path.\n# Write shell show to see what it prints, shell copy to copy that, and confirm after any kind to be asked first.\n# {query} asks what to put there. The first five urls with it are also offered for whatever you type.\n# Between the parts goes a tab, not spaces.\nSearch Google\turl\thttps://www.google.com/search?q={query}\nGitHub\turl\thttps://github.com\nHacker News\turl\thttps://news.ycombinator.com\nOpen config folder\tshell\topen ~/.bloodcast\n"
+priv const COMMANDS: str = "# Bloodcast commands (one per line: name<TAB>kind<TAB>value)\n# kind: url opens in the default browser, shell runs through zsh, app opens a path.\n# Write shell show to see what it prints, shell copy to copy that,\n# shell tell for its last line only, and confirm after any kind to be asked first.\n# {query} asks what to put there. The first five urls with it are also offered for whatever you type.\n# Between the parts goes a tab, not spaces.\nSearch Google\turl\thttps://www.google.com/search?q={query}\nGitHub\turl\thttps://github.com\nHacker News\turl\thttps://news.ycombinator.com\nOpen config folder\tshell\topen ~/.bloodcast\n"
 
 priv const WELCOME: str = "Welcome to Bloodcast\n\nSnippets are plain files in ~/.bloodcast/snippets. Type part of a file name in Bloodcast, then press Return to paste or copy its text.\n\nCommands live in ~/.bloodcast/commands.tsv.\n"
 
@@ -248,7 +248,7 @@ pub fn parse_commands(text: str, mut skipped: Vec<u64>) -> Vec<CommandEntry> {
         for w in std.text.ascii_lower_str(word).split(" ") { if w.trim().len() > 0u64 { words.push(w.trim()) } }
         let kind = if words.len() > 0u64 { words[0].clone() } else { "" }
         let known = kind == "url" || kind == "shell" || kind == "app"
-        for i in 1..words.len() { if words[i] != "confirm" && !(kind == "shell" && (words[i] == "show" || words[i] == "copy")) { known = false } }
+        for i in 1..words.len() { if words[i] != "confirm" && !(kind == "shell" && (words[i] == "show" || words[i] == "copy" || words[i] == "tell")) { known = false } }
         if value.len() > 0u64 && known {
             // A shell command may have tabs of its own. A link or a path has none: what follows is a note.
             let whole = if kind == "shell" { value.clone() } else { first_part(value).trim() }
@@ -461,6 +461,7 @@ pub fn builtin_commands() -> Vec<CommandEntry> {
         CommandEntry { name: "Run a Command", kind: "command", value: "terminal" }
         CommandEntry { name: "New Snippet", kind: "new-snippet", value: "file-text" }
         CommandEntry { name: "New Link", kind: "new-link", value: "link" }
+        CommandEntry { name: "New Script", kind: "new-script", value: "terminal" }
         CommandEntry { name: "Bloodcast Settings", kind: "settings", value: "sliders" }
         CommandEntry { name: "Import from Raycast", kind: "import", value: "import" }
         CommandEntry { name: "Shortcuts & Aliases", kind: "shortcuts", value: "keyboard" }

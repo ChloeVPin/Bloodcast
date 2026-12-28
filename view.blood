@@ -184,6 +184,7 @@ pub fn asked_line(query: str, note: str) -> str { if note.len() > 0u64 { "$query
 pub fn shown_command(item: ResultItem) -> str {
     // What a switch in Settings would do, for whoever has not turned it on.
     if item.action is .OpenPage(_) { return item.note.clone() }
+    if is_script(item) { return "scripts/${item.key[SCRIPT_KEY.len()..]}" }
     if item.action is .RunShell(sh) { if sh.users && !sh.typed { return one_line(sh.command, 400u64) } }
     ""
 }

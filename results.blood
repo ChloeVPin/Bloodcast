@@ -108,6 +108,8 @@ pub enum Action {
     /// Add a line to the user's commands.
     SaveLink { name: str, link: str }
     SaveCommand { name: str, line: str }
+    /// Begin a script with this name in the text editor.
+    MakeScript(str)
 }
 
 pub struct ResultItem {
@@ -312,6 +314,7 @@ priv fn command_words(kind: str) -> str {
         "command" => "Terminal, Shell, Console Prompt, Command Line, Execute Script, Bash Zsh Cmd >"
         "new-snippet" => "Create Add Save"
         "new-link" => "Create Add Save, Quicklinks, Quick Link"
+        "new-script" => "Create Add Save, Script Commands, Shell Bash Python"
         "settings" => "Bloodcast, Preferences Prefs Options"
         "shortcuts" => "Bloodcast, Hotkeys Keyboard, Global Shortcuts, Settings"
         "import" => "Bloodcast, Snippets Quicklinks, Move Switch"
@@ -324,7 +327,7 @@ priv fn command_words(kind: str) -> str {
 priv fn add_builtin(mut out: Vec<ResultItem>, s: State, f: Search) {
     for c in builtin_commands() {
         // What is made would not be found.
-        if (c.kind == "new-snippet" && !s.prefs.snippets) || (c.kind == "new-link" && !s.prefs.commands) { continue }
+        if (c.kind == "new-snippet" && !s.prefs.snippets) || (c.kind == "new-link" || c.kind == "new-script") && !s.prefs.commands { continue }
         if c.kind == "windows" && s.windows.powers & CAN_LIST == 0u64 { continue }
         // Few apps on Linux let others see their menus.
         if c.kind == "menus" && s.os is .Linux { continue }
@@ -348,6 +351,7 @@ priv fn add_builtin(mut out: Vec<ResultItem>, s: State, f: Search) {
                 "command" => .Look { mode: .All, text: "> " }
                 "new-snippet" => ask_snippet()
                 "new-link" => ask_link("")
+                "new-script" => ask_script()
                 _ => .OpenSettings
             }
         }
@@ -541,7 +545,10 @@ priv fn add_folders(mut out: Vec<ResultItem>, s: State, f: Search) {
 /// Everything that the search covers, or with `every` also what it leaves out in the settings.
 priv fn add_all(mut out: Vec<ResultItem>, s: State, f: Search, every: bool) {
     add_apps(mut out, s, f)
-    if every || s.prefs.commands { add_commands(mut out, s, f) }
+    if every || s.prefs.commands {
+        add_commands(mut out, s, f)
+        add_scripts(mut out, s, f)
+    }
     if every || s.prefs.shortcuts { add_shortcuts(mut out, s, f) }
     add_builtin(mut out, s, f)
     if every || s.prefs.snippets { add_snippets(mut out, s, f) }

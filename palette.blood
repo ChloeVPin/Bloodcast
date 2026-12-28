@@ -273,6 +273,7 @@ pub struct State {
     pub folders: Vec<AppEntry> = []
     pub commands: Vec<CommandEntry> = []
     pub snippets: Vec<SnippetEntry> = []
+    pub scripts: Vec<Script> = []
     pub system: Vec<SystemEntry> = []
     pub clipboard: Vec<Clip> = []
     /// How many pictures it had when the native side was last told which to keep.
@@ -458,6 +459,8 @@ pub enum Doing {
     /// The same, but what it prints is shown or copied.
     Showing
     Copying
+    /// The same, but the last line of it is told.
+    Telling
     /// The text in a picture is read, to copy it.
     Reading
     /// One from the Shortcuts app of a Mac.
@@ -474,7 +477,7 @@ pub struct Started {
 /// Remember what was started last. Success is never reported, so old entries just drop out.
 pub fn started(mut s: State, run: u64, name: str, doing: Doing) {
     s.runs.push(Started { run, name: name.clone(), doing })
-    s.runs.retain(|r| r.doing is .Showing | .Copying | .Reading || r.run + 16u64 > run)
+    s.runs.retain(|r| r.doing is .Showing | .Copying | .Reading | .Telling || r.run + 16u64 > run)
 }
 
 /// Load every file-backed source into `s` and rebuild the result list.
@@ -513,6 +516,7 @@ pub fn reload_files(mut s: State) needs { std.sys.Fs, std.sys.Env } {
     s.prefs = load_prefs(mut problems)
     if s.prefs.currency != converts { switch_rates(mut s) }
     s.commands = load_commands(mut problems)
+    s.scripts = load_scripts(mut problems)
     s.snippets = load_snippets(mut problems)
     s.bindings = load_bindings(s.prefs.hotkey, mut problems)
     s.problems = problems
@@ -867,6 +871,7 @@ pub fn tile_x(g: Grid, col: u64) -> f32 { EDGE + col.to_f32() * (g.w + g.gap) }
 priv fn second_action(s: State, item: ResultItem) -> Action {
     if item.kind is .File { return .Reveal(item.payload.clone()) }
     if item.kind is .Printed { return .Copy(all_printed(s)) }
+    if is_script(item) { return .Edit(script_path(s, item)) }
     let main = action_of(s, item)
     let copy = copying(main)
     if !(copy is .None) { return copy }
@@ -925,6 +930,7 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
     if item.kind is .Command | .Fallback | .Bookmark {
         match main {
             .Open(what) => first.push(MenuItem { label: if what.starts_with("/") { "Copy Path" } else { "Copy Link" }, act: .Run(.Copy(what.clone())), hint: "⌘↩" })
+            .RunShell(_) | .Ask(_) if is_script(item) => for m in script_actions(s, item) { first.push(m.clone()) }
             .RunShell(sh) => for m in if is_apple_shortcut(item) { shortcut_actions(item) } else { shell_actions(s, item, sh) } { first.push(m.clone()) }
             .ShowRun(run) => if s.jobs.find_index(|j| j.run == run && !j.over) is .Some(at) { first.push(MenuItem { label: stop_label(s.jobs[at]), act: .Run(stop_of(s.jobs[at])), danger: s.jobs[at].stops > 0u64 }) }
             .Fill(t) => if t.then is .Open | .Run { first.push(MenuItem { label: if t.then is .Run { "Copy Command" } else { "Copy Link" }, act: .Run(copying(main)), hint: "⌘↩" }) }
@@ -1025,7 +1031,7 @@ pub fn primary_label(s: State, item: ResultItem) -> str {
         .Fallback => if item.title.starts_with("Translate ") { "Translate" } else if item.title.starts_with("Find ") { "Open" } else { "Search" }
         .MenuItem => "Choose"
         .Command => match item.action {
-            .Ask(a) => if a.what.then is .Run { "Run…" } else if a.what.then is .Save | .SaveLink | .SaveCommand { "Create…" } else if a.questions.len() == 1u64 && a.questions[0u64].name.len() == 0u64 || a.questions[0u64].name == "query" { "Search…" } else { "Open…" }
+            .Ask(a) => if a.what.then is .Run { "Run…" } else if a.what.then is .Save | .SaveLink | .SaveCommand | .MakeScript { "Create…" } else if a.questions.len() == 1u64 && a.questions[0u64].name.len() == 0u64 || a.questions[0u64].name == "query" { "Search…" } else { "Open…" }
             .AllowPaste => "Allow…"
             .ShowRun(_) => "Show"
             .Open(_) | .Go(_) | .Look { .. } | .OpenSettings | .OpenPage(_) => "Open"
@@ -1046,6 +1052,7 @@ pub fn second_label(s: State, item: ResultItem) -> str {
         .Reveal(_) => s.os.show_label()
         .RunInTerminal(_) => "Run in Terminal"
         .Open(_) => "Open in Shortcuts"
+        .Edit(_) => "Edit Script"
         .Copy(_) | .CopyPicture(_) | .Fill(_) | .Ask(_) => if primary_label(s, item) == "Copy" { "" } else { "Copy" }
         _ => ""
     }
@@ -1605,7 +1612,7 @@ pub fn update(mut s: State, move msg: Msg) {
                 // It ends that way too when the user cancels it. What went wrong is only told in that app.
                 .Shortcut => "“$name” did not finish. Open it in Shortcuts to see why"
                 .Reading => NOT_READ.clone()
-                .Users | .Showing | .Copying => "“$name” failed with exit code $code"
+                .Users | .Showing | .Copying | .Telling => "“$name” failed with exit code $code"
             }
             s.runs.retain(|r| r.run != run)
             complain(mut s, text)
