@@ -93,8 +93,6 @@ Gl *bloodcast_gl(GlPlatform on, void *native, const char **why) {
         bloodcast_gl_close(gl);
         return NULL;
     }
-    const char *renderer = (const char *)p_glGetString(GL_RENDERER);
-    gl->software = renderer && (strstr(renderer, "llvmpipe") || strstr(renderer, "softpipe") || strstr(renderer, "SwiftShader") || strstr(renderer, "swrast"));
     gl->skips_decode = bloodcast_gl_has((const char *)p_glGetString(GL_EXTENSIONS), "GL_EXT_texture_sRGB_decode");
     return gl;
 }

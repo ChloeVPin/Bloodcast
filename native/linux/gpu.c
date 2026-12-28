@@ -568,10 +568,6 @@ static void draw_glass(BloodcastGpu *g, const QuadInst *q, size_t at, uint32_t c
     lay_down(g, 0.0f);
     Optics o = bloodcast_optics(kind, g->look.light, g->look.more_contrast);
     if ((o.cast > 0.0f || o.side > 0.0f) && use_glass(g, P_GLASS_SHADOW, kind, false)) draw(g->s, P_QUAD, at, count);
-    if (g->look.level == BLOODCAST_GLASS_PLAIN) {
-        if (use_glass(g, P_GLASS_PLAIN, kind, false)) draw(g->s, P_QUAD, at, count);
-        return;
-    }
     if (!picture(&g->grab, g->scene.w, g->scene.h, GL_RGBA8)) return;
     Box boxes[TOGETHER];
     for (uint32_t i = 0; i < count; i++) boxes[i] = grown(quad_box(&q[i], scale), 2.0f);
@@ -647,7 +643,7 @@ static void draw_under(BloodcastGpu *g) {
     for (int i = 0; i < 3; i++) q.fill[i] = (_Float16)(linear((uint8_t)lroundf(fminf(fmaxf(l->scrim[i], 0.0f), 1.0f) * 255.0f)) * a);
     q.fill.w = (_Float16)a;
     p_glBufferData(GL_ARRAY_BUFFER, sizeof q, &q, GL_STREAM_DRAW);
-    const BehindPicture *b = l->backdrop && l->level == BLOODCAST_GLASS_FULL ? bloodcast_behind_picture(g->behind) : NULL;
+    const BehindPicture *b = l->backdrop ? bloodcast_behind_picture(g->behind) : NULL;
     Softened soft = {0};
     int level = 0;
     if (b && g->desktop) {
@@ -660,7 +656,7 @@ static void draw_under(BloodcastGpu *g) {
     const Program *p = use_glass(g, level ? P_GLASS : P_GLASS_PLAIN, GLASS_REGULAR, true);
     draw_into(&g->under);
     if (p) {
-        if (!level && l->blurs && l->level == BLOODCAST_GLASS_FULL && !l->more_contrast) {
+        if (!level && l->blurs && !l->more_contrast) {
             // The compositor lays this over what it blurred, which comes to nearly the same colours.
             Optics o = bloodcast_optics(GLASS_REGULAR, l->light, false);
             float through = (o.white - o.black) * o.ceiling_large * (1.0f - o.fill), flat = (o.black * (1.0f - o.fill) + o.fill) / (1.0f - through);
@@ -992,8 +988,6 @@ void bloodcast_gpu_look(BloodcastGpu *g, const BloodcastLook *look) {
     g->under_stale = true;
 }
 
-bool bloodcast_gpu_fast(const BloodcastGpu *g) { return g && !g->s->gl->software; }
-
 // --- What lies behind the window
 
 static void take_behind(BloodcastGpu *g) {
@@ -1057,5 +1051,5 @@ bool bloodcast_gpu_backdrop_changed(BloodcastGpu *g) {
 }
 
 int bloodcast_gpu_backdrop_fd(BloodcastGpu *g) { return g ? bloodcast_behind_fd(g->behind) : -1; }
-bool bloodcast_gpu_wants_blur(BloodcastGpu *g) { return g && g->look.backdrop && g->look.level == BLOODCAST_GLASS_FULL && !bloodcast_behind_picture(g->behind); }
+bool bloodcast_gpu_wants_blur(BloodcastGpu *g) { return g && g->look.backdrop && !bloodcast_behind_picture(g->behind); }
 Behind *bloodcast_gpu_behind(BloodcastGpu *g) { return g->behind; }

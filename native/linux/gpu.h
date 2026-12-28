@@ -37,13 +37,7 @@ void bloodcast_gpu_resize(BloodcastGpu *g, float w_pt, float h_pt, float scale, 
 // A visual with alpha that every driver can draw to, or 0. Asked before the window is made.
 uint32_t bloodcast_gpu_x11_visual(void);
 
-typedef enum {
-    BLOODCAST_GLASS_FULL,  // bends and blurs what lies behind it
-    BLOODCAST_GLASS_PLAIN, // a flat, nearly solid surface: slow drivers, or the user wants less of it
-} BloodcastGlassLevel;
-
 typedef struct {
-    BloodcastGlassLevel level;
     bool  light;         // light mode
     bool  more_contrast;
     uint32_t accent;     // 0xRRGGBB, or 0 for macOS's blue
@@ -55,8 +49,6 @@ typedef struct {
 } BloodcastLook;
 
 void bloodcast_gpu_look(BloodcastGpu *g, const BloodcastLook *look);
-// False when this machine draws in software, where FULL would be slow.
-bool bloodcast_gpu_fast(const BloodcastGpu *g);
 
 typedef struct {
     const QuadInst   *quads;   uint64_t quad_count;

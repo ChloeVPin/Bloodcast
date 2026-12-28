@@ -242,12 +242,18 @@ uint64_t HOST(set_visible)(uint64_t handle, uint64_t visible) {
     Window *w = window_of(handle);
     if (!w) return 0;
     if (!w->with) return 1;
+    // It has a look at the screen before the window is on it.
+    if (visible && !gpu_of(w)) {
+        // An empty box that keeps the keyboard would be worse than nothing.
+        static const char text[] = "Bloodcast can't draw. This computer has no driver for OpenGL ES 3, which Mesa brings";
+        bloodcast_tell((const uint8_t *)text, sizeof text - 1);
+        return 0;
+    }
     if (visible) {
         bool was = w->visible;
         w->visible = true;
         w->look.more_contrast = bloodcast_more_contrast();
         if (w->gpu) bloodcast_gpu_look(w->gpu, &w->look);
-        gpu_of(w); // It has a look at the screen before the window is on it.
         w->with->show(w);
         if (w->missed && w->with->ready(w)) bloodcast_draw_again(w);
         // Ticks that were due while it was away.
@@ -393,7 +399,6 @@ uint64_t HOST(image_release)(uint64_t handle, uint64_t id) {
 uint64_t HOST(set_glass)(uint64_t handle, const GlassKnobs *knobs, uint64_t len) {
     Window *w = window_of(handle);
     if (!w || !len) return 0;
-    w->look.level = BLOODCAST_GLASS_FULL;
     w->look.panel_radius = knobs->corner_radius;
     for (int i = 0; i < 3; i++) w->look.scrim[i] = (float)(knobs->tint_rgb >> (16 - 8 * i) & 255) / 255.0f;
     w->look.scrim[3] = knobs->tint_alpha;

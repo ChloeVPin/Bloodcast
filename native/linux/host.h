@@ -20,6 +20,7 @@ struct wl_interface;
 // Bytes from Blood as a string to free, and a string as bytes for Blood: the byte count, or 0 when it does not fit.
 char *bloodcast_text_of(const uint8_t *bytes, size_t len);
 uint64_t bloodcast_put_text(const char *text, uint8_t *out, size_t cap);
+void bloodcast_tell(const uint8_t *text, size_t len);
 // printf into a string to free.
 char *bloodcast_format(const char *format, ...) __attribute__((format(printf, 1, 2)));
 
