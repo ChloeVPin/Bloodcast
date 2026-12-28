@@ -225,4 +225,12 @@ void bloodcast_kwin_raise_own(void) {
     free(run(script));
 }
 
+// The search is a window there too, but has no title.
+bool bloodcast_kwin_own(struct box *at, bool put) {
+    char script[400], where[120] = "";
+    if (put) snprintf(where, sizeof where, "const g = w.frameGeometry; w.frameGeometry = {x: %lld, y: %lld, width: g.width, height: g.height};", (long long)at->x, (long long)at->y);
+    snprintf(script, sizeof script, "const w = all.find(w => w.pid === %d && (w.normalWindow || w.dialog) && w.caption);\nif (w) { %s }\nsay(w ? frame(w) : '');\n", (int)getpid(), where);
+    return read_box(run(script), at);
+}
+
 const struct desktop bloodcast_on_kwin = {1 | 2 | 8 | 16 | 32, look, move, act};

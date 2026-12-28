@@ -506,17 +506,17 @@ void main() {
 
 // --- Whole pictures: smaller, softer, and out to the window
 
-#if defined(SMALLER) || defined(SOFTER) || defined(LAYER) || defined(WINDOW)
+#if defined(SMALLER) || defined(SOFTER) || defined(LAYER) || defined(WINDOW) || defined(FLOW)
 #ifdef VERTEX
 uniform vec4 u_to; // the part to draw, in the pixels of the target, whose size is in u_view
-#ifdef WINDOW
+#if defined(WINDOW) || defined(FLOW)
 uniform vec4 u_at;
 #endif
 out vec2 v_px;
 void main() {
     v_px = u_to.xy + corner() * u_to.zw;
     gl_Position = place(v_px);
-#ifdef WINDOW
+#if defined(WINDOW) || defined(FLOW)
     if (u_at.w > 0.0) gl_Position.y = -gl_Position.y; // a window's first row is its lowest
 #endif
 }
@@ -594,7 +594,7 @@ void main() {
 }
 #endif
 
-#if defined(WINDOW) && defined(FRAGMENT)
+#if (defined(WINDOW) || defined(FLOW)) && defined(FRAGMENT)
 // `soft_box` shows its seams around the corners once a shadow is as wide as that of a window. This one adds up slices of the
 // box, each as wide as the corners leave it there.
 float soft_window(vec2 p, vec2 box, float r, float s) {
@@ -608,6 +608,44 @@ float soft_window(vec2 p, vec2 box, float r, float s) {
 uniform sampler2D u_from, u_behind;
 uniform vec4 u_part;  // the frame's size and its margin in pixels, the corners in points
 uniform vec4 u_shade; // the shadow's blur and strength, the dark line around, and how far down the shadow lies
+
+// The shadow around a box, `d` points from its edge.
+float shadow_at(vec2 p, vec2 box, float d) {
+    float shade = soft_window(p - vec2(0.0, u_shade.w), box, max(u_part.w, 0.0), u_shade.x * 0.5) * u_shade.y;
+    shade = max(shade, u_shade.z * clamp(1.5 - d * max(PX, 1.0), 0.0, 1.0));
+    // It is gone before the surface ends.
+    vec2 edge = min(v_px, u_view.xy - v_px) / (0.35 * u_part.z);
+    shade *= clamp(edge.x, 0.0, 1.0) * clamp(edge.y, 0.0, 1.0);
+    return max(shade + noise(), 0.0);
+}
+
+#ifdef FLOW
+uniform sampler2D u_near, u_far; // the glass as the window has it, and as the other one does
+uniform vec4 u_at;     // how much of all shows, in z
+uniform vec4 u_edge;   // where the glass is, in pixels of the frame
+uniform vec4 u_optics; // how far the sidebar and the page are from their places
+uniform vec4 u_wide;   // how much of those two shows, where the page begins, and how much the glass is the other window's
+
+// What the last frame has more than its glass, between two columns of it.
+vec4 on_glass(vec2 px, float from, float to) {
+    if (px.x < from || px.x >= to || px.y < 0.0 || px.y >= u_part.y) return vec4(0.0);
+    return texture(u_from, px / u_part.xy) - texture(u_behind, px / u_part.xy);
+}
+
+void main() {
+    vec2 px = v_px - u_part.z, box = u_edge.zw * 0.5 / PX, p = (px - u_edge.xy) / PX - box;
+    float d = rounded(p, box, u_part.w, false), cov = clamp(0.5 - d / (2.0 * SOFT), 0.0, 1.0);
+    vec4 c = vec4(0.0);
+    if (cov > 0.0) {
+        vec2 at = clamp(px, u_edge.xy + 0.5, u_edge.xy + u_edge.zw - 0.5) + u_part.z;
+        c = u_wide.w <= 0.0 ? texture(u_near, at / u_view.xy) : u_wide.w >= 1.0 ? texture(u_far, at / u_view.xy) : mix(texture(u_near, at / u_view.xy), texture(u_far, at / u_view.xy), u_wide.w);
+        c += u_wide.x * on_glass(px - u_optics.xy, 0.0, u_wide.z) + u_wide.y * on_glass(px - u_optics.zw, u_wide.z, u_part.x);
+        c = clamp(c, 0.0, 1.0);
+    }
+    float shade = cov < 1.0 ? shadow_at(p, box, d) : 0.0;
+    o_color = (c * cov + vec4(0.0, 0.0, 0.0, shade * (1.0 - cov))) * u_at.z;
+}
+#else
 uniform vec4 u_at;    // where the frame lies in the picture behind it, and pixels of that per pixel; 0 without one
 void main() {
     vec2 px = v_px - u_part.z, box = u_part.xy * 0.5 / PX, p = px / PX - box;
@@ -620,16 +658,12 @@ void main() {
     }
     float shade = 0.0;
     if (cov < 1.0 && u_part.z > 0.0) {
-        shade = soft_window(p - vec2(0.0, u_shade.w), box, max(u_part.w, 0.0), u_shade.x * 0.5) * u_shade.y;
-        shade = max(shade, u_shade.z * clamp(1.5 - d * max(PX, 1.0), 0.0, 1.0));
-        // It is gone before the surface ends.
-        vec2 edge = min(v_px, u_view.xy - v_px) / (0.35 * u_part.z);
-        shade *= clamp(edge.x, 0.0, 1.0) * clamp(edge.y, 0.0, 1.0);
-        shade = max(shade + noise(), 0.0);
+        shade = shadow_at(p, box, d);
     }
     o_color = c * cov + vec4(0.0, 0.0, 0.0, shade * (1.0 - cov));
     if (u_at.z > 0.0) o_color = vec4(o_color.rgb + texture(u_behind, (u_at.xy + px * u_at.z) / vec2(textureSize(u_behind, 0))).rgb * (1.0 - o_color.a), 1.0);
 }
+#endif
 #endif
 
 // --- Glass
@@ -737,7 +771,7 @@ void main() {
 #endif
     // The tint, then the light on it. That of the window may thin out towards the bottom, slowly at both ends.
     float tint = v_fill.a;
-    if (u_panel > 0.0 && v_ink.x > 0.0) tint = mix(tint, v_ink.y, smoothstep(0.0, v_ink.x, v_pt.y - v_rect.w + v_ink.x));
+    if (u_panel > 0.0 && v_ink.x > 0.0) tint = mix(tint, v_ink.y, smoothstep(0.0, v_ink.x, v_pt.y - v_rect.y - v_rect.w + v_ink.x));
     c = mix(c, encode(v_fill.rgb / max(v_fill.a, 1e-4)), tint);
     solid = mix(solid, 1.0, tint);
     float up = n.y * n.y, line = clamp(0.5 - (abs(deep - 0.5) - 0.5) / (2.0 * SOFT), 0.0, 1.0);

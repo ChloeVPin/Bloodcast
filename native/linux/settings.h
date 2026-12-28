@@ -9,3 +9,4 @@ bool bloodcast_settings_known(void);
 // The value of a key such as "icon-theme", or NULL as long as it is not known. Good until the loop turns.
 const char *bloodcast_setting(const char *key);
 uint64_t bloodcast_more_contrast(void);
+uint64_t bloodcast_less_motion(void);

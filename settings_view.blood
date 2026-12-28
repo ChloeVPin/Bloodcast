@@ -227,7 +227,7 @@ fn draw_settings(s: State, mut v: ui.View<Msg>) {
     v.stack("settings", ui.Box { w: .Fill, h: .Fill }) { mut v =>
         let menu = s.pane.touch.popup.key.len() > 0u64
         // A field has its own use for Esc.
-        if !menu { v.key(ui.KeyIn.Escape, ui.Mods {}, .Pane(if s.pane.recording { .StopRecording } else { .Close })) }
+        if !menu { v.key(ui.KeyIn.Escape, ui.Mods {}, .Pane(if s.pane.recording { .StopRecording } else { .Leave })) }
         if !menu { v.key(ui.KeyIn.Char { ch: 102u32 }, ui.Mods { cmd: true }, .Pane(.Touch(.Seek(if table_shows(s) { find_target_id() } else { find_id() })))) }
         v.key(ui.KeyIn.Char { ch: 119u32 }, ui.Mods { cmd: true }, .Pane(.Close))
         v.key(ui.KeyIn.Char { ch: 114u32 }, ui.Mods { cmd: true }, .Pane(.Do(.Reload)))
@@ -256,7 +256,7 @@ priv fn surface(s: State, t: Tones, face: ui.Color) -> ui.Style {
 priv fn sidebar(mut v: ui.View<Msg>, s: State, t: Tones, typed: bool) {
     v.col("side", ui.Box { w: .Fixed { pt: SIDE_W }, h: .Fill, align: .Center, pad: ui.Insets { left: PANE_EDGE, top: SETTINGS_HEADER_H }, gap: 0.0 }) { mut v =>
         field_control(mut v, t, "find", "Search", s.pane.find, s.marked, PANE_W - 20.0, true, |move text| .Pane(.FindSetting(move text))) { mut v =>
-            v.on_key(ui.KeyIn.Escape, ui.Mods {}, .Pane(if s.pane.find.len() > 0u64 { .FindSetting("") } else { .Close }))
+            v.on_key(ui.KeyIn.Escape, ui.Mods {}, .Pane(if s.pane.find.len() > 0u64 { .FindSetting("") } else { .Leave }))
             v.on_key(ui.KeyIn.Down, ui.Mods {}, .Pane(.Touch(.Seek(pages_id()))))
         }
         v.spacer("gap", .Fill, .Fixed { pt: SIDE_TOP - SETTINGS_HEADER_H - FIELD_H })
@@ -550,7 +550,7 @@ priv fn bindings_table(mut v: ui.View<Msg>, s: State, t: Tones) {
             let choices: Vec<(str, str)> = [("$i", SHOWN[i].clone()) for i in 0..SHOWN.len()]
             let wide = popup_wide(mut v, choices)
             field_control(mut v, t, "find_target", "Find an app, command or action", s.pane.find_target, s.marked, CARD_W - 10.0 - wide, true, |move text| .Pane(.Find(move text))) { mut v =>
-                v.on_key(ui.KeyIn.Escape, ui.Mods {}, .Pane(if s.pane.find_target.len() > 0u64 { .Find("") } else { .Close }))
+                v.on_key(ui.KeyIn.Escape, ui.Mods {}, .Pane(if s.pane.find_target.len() > 0u64 { .Find("") } else { .Leave }))
             }
             popup_control(mut v, s, t, "shown", "Show", "${s.pane.shown}", choices, wide)
         }

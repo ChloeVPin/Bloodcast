@@ -226,6 +226,7 @@ void bloodcast_tick(Window *w) {
     if (w->tick_timer) bloodcast_cancel(w->tick_timer);
     w->tick_timer = 0;
     w->tick_waits = false;
+    if (w->visible) bloodcast_flow_step(w);
     if (w->active && w->visible) bloodcast_push(w, (HostEvent){ .kind = EV_TICK });
 }
 
@@ -332,6 +333,7 @@ uint64_t HOST(open)(uint64_t w_pt, uint64_t h_pt, const uint8_t *title, uint64_t
 uint64_t HOST(close)(uint64_t handle) {
     Window *w = window_of(handle);
     if (!w) return 0;
+    bloodcast_flow_closes(w);
     if (w->tick_timer) bloodcast_cancel(w->tick_timer);
     if (w->gpu) {
         int fd = bloodcast_gpu_backdrop_fd(w->gpu);
@@ -400,6 +402,7 @@ uint64_t HOST(set_visible)(uint64_t handle, uint64_t visible) {
     }
     if (visible) {
         bool was = w->visible;
+        if (!was) bloodcast_flow_opens(w);
         w->visible = true;
         w->look.more_contrast = bloodcast_more_contrast();
         if (w->gpu) bloodcast_gpu_look(w->gpu, &w->look);
@@ -419,6 +422,8 @@ uint64_t HOST(set_visible)(uint64_t handle, uint64_t visible) {
     }
     return 1;
 }
+
+void bloodcast_put_away(Window *w) { HOST(set_visible)(w->handle, 0); }
 
 // Hides the palette and gives the keyboard to the window the user came from. The desktop does so by itself, unless
 // Settings is open too, which `target` then says.
@@ -520,8 +525,10 @@ static uint64_t present(Window *w, const BloodcastFrame *frame, uint64_t flags) 
     if (shown) w->with->before_frame(w);
     uint64_t us = bloodcast_gpu_present(gpu, frame);
     w->frames++;
-    if (shown) w->with->after_frame(w);
-    else if (w->active) bloodcast_tick_in(w, 8);
+    if (shown) {
+        w->with->after_frame(w);
+        bloodcast_flow_drawn(w);
+    } else if (w->active) bloodcast_tick_in(w, 8);
     return us ? us : 1;
 }
 

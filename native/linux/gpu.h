@@ -61,6 +61,24 @@ typedef struct {
 
 void bloodcast_gpu_look(BloodcastGpu *g, const BloodcastLook *look);
 
+// A window on its way from the place, the size and the shade of another one to its own, or back. Its last frame stays, and
+// what is on its glass lies on a pane of another size, the sidebar and the page each by itself.
+typedef struct {
+    float x, y, w, h;       // the pane, in points of the frame
+    float radius;
+    float other;            // how much it still has the shade of the other window
+    float split;            // where the page begins
+    float side, side_x, side_y, page, page_x, page_y; // how much of them shows, and how far they are from their places
+    float seen, shade;      // how much of the whole window shows, and of its shadow
+} BloodcastFlow;
+
+// `of` is how the other window looks. NULL for `at` ends it.
+void bloodcast_gpu_flow(BloodcastGpu *g, const BloodcastFlow *at, const BloodcastLook *of);
+// Shows the last frame again, as the flow has it now. False when there is none.
+bool bloodcast_gpu_again(BloodcastGpu *g);
+// The screen shows this window for a moment longer, and another one of ours is about to look at what is behind it.
+void bloodcast_gpu_step_aside(BloodcastGpu *g);
+
 typedef struct {
     const QuadInst   *quads;   uint64_t quad_count;
     const TriInst    *tris;    uint64_t tri_count;

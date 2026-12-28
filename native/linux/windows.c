@@ -22,6 +22,11 @@ static const struct desktop *desktop(void) {
     return found;
 }
 
+bool bloodcast_can_place_own(void) { return desktop() == &bloodcast_on_sway || desktop() == &bloodcast_on_kwin; }
+bool bloodcast_place_own(struct box *at, bool put) {
+    return desktop() == &bloodcast_on_sway ? bloodcast_sway_own(at, put) : desktop() == &bloodcast_on_kwin && bloodcast_kwin_own(at, put);
+}
+
 // Nothing listens to other windows while none of ours is open.
 static uint64_t done(uint64_t result) {
     if (!bloodcast_windows()[0]) bloodcast_tops_close();

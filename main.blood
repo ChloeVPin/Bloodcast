@@ -724,6 +724,14 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
         if state.pane.open {
             let _ = poll_pane(mut state)
             poll_import(mut state)
+            if state.pane.leave {
+                state.pane.leave = false
+                if state.pane.close && !p.visible && Native.flow_came() == 1u64 {
+                    state.pane.close = false
+                    p.place(state.prefs.moved)
+                    Native.flow_back()
+                }
+            }
             if state.pane.close {
                 for q in mut panes { q.sh.close() }
                 panes.clear()

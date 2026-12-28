@@ -48,6 +48,10 @@ typedef struct {
     void (*point)(Window *w, bool text);
     // Whether the desktop can put it away among the others, and does it `now`.
     bool (*fold)(Window *w, bool now);
+    // Moves it there with the next picture, or NULL where only the desktop does so.
+    void (*shift)(Window *w, float x, float y);
+    // Only this part of it is there now, or all of it again for NULL. NULL where the desktop has nothing to do with that.
+    void (*reshape)(Window *w, const BloodcastFlow *part);
 } Backend;
 
 struct Window {
@@ -60,6 +64,7 @@ struct Window {
     float margin_pt;
     float x, y; // where its frame is in points, the y axis pointing down
     bool placed;
+    bool told;    // a window on Wayland is where it says, which is not known of most
     bool shifted; // it goes there with the next frame, so that its glass shows what is behind it all the time
     bool visible;
     bool focused;
@@ -230,6 +235,18 @@ void bloodcast_compose(Window *w, const char *text, int32_t from, int32_t to);
 void bloodcast_commit(Window *w, const char *text);
 void bloodcast_push_point(Window *w, uint32_t kind, uint32_t mods, float x, float y);
 void bloodcast_push_wheel(Window *w, uint32_t mods, float dx, float dy);
+// Hides it without anybody having asked for that.
+void bloodcast_put_away(Window *w);
+
+// --- The search turns into Settings and back (flow.c)
+
+// Settings is about to be shown, has drawn something, goes away; and the next picture of a window is due.
+void bloodcast_flow_opens(Window *w);
+void bloodcast_flow_drawn(Window *w);
+void bloodcast_flow_closes(Window *w);
+void bloodcast_flow_step(Window *w);
+bool bloodcast_flows(const Window *w);
+
 // Whether the pointer moves it right now. Its backend then says where to, and nobody hears of the pointer.
 bool bloodcast_carries(const Window *w);
 void bloodcast_carry_to(Window *w, float x, float y);

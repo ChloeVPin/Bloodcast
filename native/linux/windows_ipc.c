@@ -153,7 +153,7 @@ bool bloodcast_is_sway(void) {
     return fd >= 0;
 }
 
-struct walk { struct window *out; size_t count, most; const char *shown; uint64_t want; bool away, small, full, found, ours; };
+struct walk { struct window *out; size_t count, most; const char *shown; uint64_t want; bool own, away, small, full, found, ours; };
 
 static bool is_shown(const char *workspaces, const char *name) {
     char want[200], have[200];
@@ -191,7 +191,7 @@ static void walk(const char *node, struct walk *k) {
         struct window w = {.id = (uint64_t)number(get(node, "id")), .at = sway_box(node), .full = k->full, .small = k->small, .away = k->away, .pid = (int)number(get(node, "pid"))};
         text(wayland ? wayland : get(about, "class"), w.app, sizeof w.app);
         text(get(node, "name"), w.title, sizeof w.title);
-        if (w.id == k->want) {
+        if (k->own ? w.pid == getpid() : w.id == k->want) {
             k->found = true;
             k->out[0] = w;
             for (const char *m = first(get(node, "marks")); m; m = after(m)) k->ours |= !strncmp(m, "\"_bloodcast", 11);
@@ -285,6 +285,22 @@ static bool sway_act(uint64_t id, enum act what) {
     case ACT_BACK: return sway_find(id, &w, &ours) && ours && sway_do(id, "unmark _bloodcast") && sway_do(id, "floating disable");
     default: return false;
     }
+}
+
+bool bloodcast_sway_own(struct box *at, bool put) {
+    if (put) {
+        char line[160];
+        snprintf(line, sizeof line, "[pid=%d] move absolute position %lld px %lld px", (int)getpid(), (long long)at->x, (long long)at->y);
+        free(sway(SWAY_COMMAND, line));
+    }
+    char *tree = sway(SWAY_TREE, ""), *spaces = sway(SWAY_WORKSPACES, "");
+    struct window own;
+    struct walk k = {.out = &own, .own = true, .shown = spaces};
+    if (tree && spaces) walk(tree, &k);
+    free(tree);
+    free(spaces);
+    if (k.found) *at = own.at;
+    return k.found;
 }
 
 const struct desktop bloodcast_on_sway = {1 | 2 | 16, sway_look, sway_move, sway_act};

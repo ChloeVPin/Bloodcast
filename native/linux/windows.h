@@ -40,3 +40,9 @@ bool bloodcast_has_buttons(void);
 bool bloodcast_kwin_front(char **app, char **title);
 const char *bloodcast_kwin_apps(void);
 void bloodcast_kwin_raise_own(void);
+// Whether a Wayland desktop says where our own window is, that of the settings, and lets us `put` it to `at`. That is its
+// frame then.
+bool bloodcast_can_place_own(void);
+bool bloodcast_place_own(struct box *at, bool put);
+bool bloodcast_sway_own(struct box *at, bool put);
+bool bloodcast_kwin_own(struct box *at, bool put);

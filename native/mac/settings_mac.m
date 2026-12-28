@@ -2657,6 +2657,7 @@ void bloodcast_form_record(uint64_t on) {}
 uint64_t bloodcast_desktop_colors(void) { return 0; }
 void bloodcast_drag_window(void) {}
 uint64_t bloodcast_fold_window(uint64_t now) { (void)now; return 0; }
+uint64_t bloodcast_flow_came(void) { return 0; }
 
 // For the self-check. Clicks the control that `form` named, as "switch:switch:files" or "push:clear", or a row
 // of the sidebar as "side:2". Returns 0 when there is none.

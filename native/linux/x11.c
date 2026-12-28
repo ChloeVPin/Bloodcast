@@ -20,6 +20,7 @@ typedef struct {
     xcb_colormap_t colors;
     uint32_t depth;
     bool mapped, rounded;
+    bool shifts; // we move it, and hear of each step later
     unsigned insist; // the timer that takes the keyboard when the window manager does not give it
     int asked; // how often it has asked GNOME for it since it was shown
     float from_x, from_y; // where it was when the pointer took it along
@@ -833,6 +834,8 @@ static void x_close(Window *w) {
 // The user moved it, and its glass shows something else now.
 static void moved(Window *w) {
     XWindow *own = w->own;
+    if (own->shifts && bloodcast_flows(w)) return;
+    own->shifts = false;
     xcb_translate_coordinates_reply_t *at = xcb_translate_coordinates_reply(x, xcb_translate_coordinates(x, own->id, screen->root, 0, 0), NULL);
     float left = at ? at->dst_x / w->scale + w->margin_pt : w->x, top = at ? at->dst_y / w->scale + w->margin_pt : w->y;
     free(at);
@@ -986,9 +989,16 @@ static void x_carry(Window *w) {
     own->from_y = w->y;
 }
 
+static void x_shift(Window *w, float to_x, float to_y) {
+    ((XWindow *)w->own)->shifts = true;
+    w->x = roundf(to_x * w->scale) / w->scale;
+    w->y = roundf(to_y * w->scale) / w->scale;
+    w->shifted = true;
+}
+
 const Backend bloodcast_x11 = {
     .open = x_open, .close = x_close, .show = x_show, .hide = x_hide, .resize = x_resize, .rename = x_rename, .move = x_move,
-    .ready = x_ready_for, .before_frame = x_before, .after_frame = x_after, .display = x_display, .drag = x_drag, .carry = x_carry, .point = x_point, .fold = x_fold,
+    .ready = x_ready_for, .before_frame = x_before, .after_frame = x_after, .display = x_display, .drag = x_drag, .carry = x_carry, .point = x_point, .fold = x_fold, .shift = x_shift,
 };
 
 // --- Events

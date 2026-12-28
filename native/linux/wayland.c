@@ -872,19 +872,23 @@ static bool wl_display_of(Window *w, bool at_pointer, DisplayMetrics *out) {
     return true;
 }
 
-// A region with the panel's round corners, in points of the surface.
-static struct wl_region *panel_region(const Window *w) {
-    float by = bloodcast_wl_shrink(w);
+// A region with round corners, in points of the surface.
+static struct wl_region *round_region(int32_t x, int32_t y, int32_t width, int32_t height, int32_t r) {
     struct wl_region *region = wl_compositor_create_region(compositor);
-    int32_t m = (int32_t)lroundf(w->margin_pt * by), width = (int32_t)lroundf(w->w_pt * by), height = (int32_t)lroundf(w->h_pt * by), r = (int32_t)ceilf(fmaxf(w->look.panel_radius * by, 0));
-    wl_region_add(region, m, m + r, width, height - 2 * r);
+    wl_region_add(region, x, y + r, width, height - 2 * r);
     for (int32_t i = 0; i < r; i++) {
         double up = r - i - 0.5;
         int32_t in = (int32_t)lround(r - sqrt(r * (double)r - up * up));
-        wl_region_add(region, m + in, m + i, width - 2 * in, 1);
-        wl_region_add(region, m + in, m + height - 1 - i, width - 2 * in, 1);
+        wl_region_add(region, x + in, y + i, width - 2 * in, 1);
+        wl_region_add(region, x + in, y + height - 1 - i, width - 2 * in, 1);
     }
     return region;
+}
+
+static struct wl_region *panel_region(const Window *w) {
+    float by = bloodcast_wl_shrink(w);
+    int32_t m = (int32_t)lroundf(w->margin_pt * by);
+    return round_region(m, m, (int32_t)lroundf(w->w_pt * by), (int32_t)lroundf(w->h_pt * by), (int32_t)ceilf(fmaxf(w->look.panel_radius * by, 0)));
 }
 
 static void fit(Window *w);
@@ -965,7 +969,7 @@ static void fit(Window *w) {
     }
     // Where a window that isn't a layer goes is not said. Most put a dialog in the middle.
     Output *on = output_of(own->output);
-    if (w->gpu) bloodcast_gpu_place(w->gpu, on ? on->title : NULL, own->layer ? w->x : UNTOLD, own->layer ? w->y : UNTOLD, own->shrink);
+    if (w->gpu) bloodcast_gpu_place(w->gpu, on ? on->title : NULL, own->layer || w->told ? w->x : UNTOLD, own->layer || w->told ? w->y : UNTOLD, own->shrink);
 }
 
 static bool wl_open(Window *w) {
@@ -1134,7 +1138,7 @@ static void wl_before(Window *w) {
     WlWindow *own = w->own;
     // It gets there together with this picture, on whose glass is what lies behind it there.
     if (w->shifted && !own->landing) fit(w);
-    if (!w->active || own->frame) return;
+    if (!(w->active || bloodcast_flows(w)) || own->frame) return;
     own->frame = wl_surface_frame(own->surface);
     wl_callback_add_listener(own->frame, &frame_events, w);
 }
@@ -1168,9 +1172,20 @@ static bool wl_fold(Window *w, bool now) {
     return true;
 }
 
+// The compositor blurs only what the glass covers now.
+static void wl_reshape(Window *w, const BloodcastFlow *part) {
+    if (!w->gpu || !bloodcast_gpu_wants_blur(w->gpu)) return;
+    float by = bloodcast_wl_shrink(w), m = w->margin_pt;
+    int32_t x = part ? (int32_t)ceilf((m + part->x) * by) : 0, y = part ? (int32_t)ceilf((m + part->y) * by) : 0;
+    struct wl_region *region = !part ? panel_region(w) : part->seen < 0.5f ? wl_compositor_create_region(compositor)
+        : round_region(x, y, (int32_t)((m + part->x + part->w) * by) - x, (int32_t)((m + part->y + part->h) * by) - y, (int32_t)ceilf(part->radius * by));
+    blur(w, region);
+    wl_region_destroy(region);
+}
+
 static void wl_point(Window *w, bool text) { if (w == pointed_at) show_pointer(text); }
 
 const Backend bloodcast_wayland = {
     .open = wl_open, .close = wl_close, .show = wl_show, .hide = wl_hide, .resize = wl_resize, .rename = wl_rename, .move = wl_resize,
-    .ready = wl_ready, .before_frame = wl_before, .after_frame = wl_after, .display = wl_display_of, .drag = wl_drag, .carry = wl_carry, .point = wl_point, .fold = wl_fold,
+    .ready = wl_ready, .before_frame = wl_before, .after_frame = wl_after, .display = wl_display_of, .drag = wl_drag, .carry = wl_carry, .point = wl_point, .fold = wl_fold, .reshape = wl_reshape,
 };
