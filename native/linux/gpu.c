@@ -35,13 +35,15 @@ typedef struct {
 } GlyphInst;
 _Static_assert(sizeof(GlyphInst) == 56, "GlyphInst");
 
-typedef struct { GLint size; GLenum type; uint8_t offset; } Lane;
-typedef struct { uint32_t stride; Lane lanes[8]; } Layout;
+#define LANES 9
+typedef struct { GLint size; GLenum type; int16_t offset; } Lane;
+typedef struct { uint32_t stride; Lane lanes[LANES]; } Layout;
 static const Layout LAYOUTS[] = {
     [P_QUAD] = {sizeof(QuadInst), {{4, GL_FLOAT, 0}, {4, GL_FLOAT, 16}, {2, GL_UNSIGNED_INT, 32}, {4, GL_HALF_FLOAT, 40}, {4, GL_HALF_FLOAT, 48}, {4, GL_HALF_FLOAT, 56}, {4, GL_HALF_FLOAT, 64}, {4, GL_HALF_FLOAT, 72}}},
     [P_TRIANGLE] = {sizeof(TriInst), {{4, GL_FLOAT, 0}, {2, GL_FLOAT, 16}, {4, GL_HALF_FLOAT, 24}, {4, GL_HALF_FLOAT, 32}, {4, GL_HALF_FLOAT, 40}, {4, GL_UNSIGNED_INT, 48}}},
     [P_IMAGE] = {sizeof(ImageInst), {{4, GL_FLOAT, 0}, {4, GL_FLOAT, 16}, {4, GL_FLOAT, 32}, {4, GL_HALF_FLOAT, 48}, {2, GL_UNSIGNED_INT, 56}}},
-    [P_STROKE] = {sizeof(StrokeInst), {{4, GL_FLOAT, 0}, {4, GL_FLOAT, 16}, {4, GL_HALF_FLOAT, 32}, {4, GL_HALF_FLOAT, 40}, {4, GL_UNSIGNED_INT, 48}}},
+    // With the stroke before it: its ends, its ink and what it is.
+    [P_STROKE] = {sizeof(StrokeInst), {{4, GL_FLOAT, 0}, {4, GL_FLOAT, 16}, {4, GL_HALF_FLOAT, 32}, {4, GL_HALF_FLOAT, 40}, {4, GL_UNSIGNED_INT, 48}, {4, GL_FLOAT, -64}, {4, GL_FLOAT, -48}, {4, GL_HALF_FLOAT, -24}, {4, GL_UNSIGNED_INT, -16}}},
     [P_GLYPH] = {sizeof(GlyphInst), {{4, GL_FLOAT, 0}, {4, GL_FLOAT, 16}, {4, GL_UNSIGNED_SHORT, 32}, {4, GL_HALF_FLOAT, 40}, {2, GL_UNSIGNED_INT, 48}}},
 };
 
@@ -543,22 +545,29 @@ static bool sort(Bytes *out, Sorted *to, const void *items, uint64_t count, size
 }
 
 // Blood marks the control that has the keyboard with a thin line, 3.5 points outside of it. As in Settings on a Mac it is
-// a quiet grey outline here, and a field has none: its own edge gets stronger instead. The grey is mixed with what is
-// under it here, because half clear is not the same on the window's glass as on the page.
+// a quiet outline here, a little closer, and a field of glass gets a soft edge of its own shape instead.
 static void quiet_rings(const BloodcastGpu *g, QuadInst *quads, uint64_t count) {
-    const bool light = g->look.light, more = g->look.more_contrast;
+    const bool more = g->look.more_contrast;
+    const _Float16 ink = g->look.light ? 0.0f : 1.0f;
     for (uint64_t i = 0; i < count; i++) {
         QuadInst *q = quads + i;
         if (q->kind != QUAD_RECT || q->border.x != 1.5f || q->fill.w != 0.0f || fabsf((float)q->second_ink.w - 0.8f) > 0.01f) continue;
         QuadInst *field = NULL;
         for (uint64_t k = 0; k < count && !field; k++) {
             QuadInst *f = quads + k;
-            if (f->kind == QUAD_RECT && f->border.x == 1.0f && fabsf(f->rect.x - q->rect.x - 3.5f) < 0.3f && fabsf(f->rect.y - q->rect.y - 3.5f) < 0.3f && fabsf(q->rect.z - f->rect.z - 7.0f) < 0.6f) field = f;
+            if (f->kind == QUAD_GLASS_PILL && fabsf(f->rect.x - q->rect.x - 3.5f) < 0.3f && fabsf(f->rect.y - q->rect.y - 3.5f) < 0.3f && fabsf(q->rect.z - f->rect.z - 7.0f) < 0.6f) field = f;
         }
-        const _Float16 grey = (_Float16)linear(more ? (light ? 0 : 255) : field ? (light ? 170 : field->fill.w < 1.0f ? 130 : 105) : light ? 140 : 130);
-        q->border.x = field ? 0.0f : 2.0f;
-        if (field) q->second_ink.w = (_Float16)0.0f;
-        (field ? field : q)->second_ink = (typeof(q->second_ink)){grey, grey, grey, (_Float16)1.0f};
+        const _Float16 a = more ? 1.0f : field ? 0.25f : 0.495f, in = field && !more && !g->look.light ? 0.065f : 0.0f;
+        q->border.x = field && !more ? 1.0f : 2.0f;
+        if (field) { q->rect = field->rect; q->radii = field->radii; }
+        else { q->rect.x += 0.5f; q->rect.y += 0.5f; q->rect.z -= 1.0f; q->rect.w -= 1.0f; }
+        q->second_ink = (typeof(q->second_ink)){ink * a, ink * a, ink * a, a};
+        q->fill = (typeof(q->fill)){in, in, in, in};
+        if (field > q && quad_key(field) == quad_key(q)) { // on the glass, not under it
+            const QuadInst ring = *q;
+            memmove(q, q + 1, (size_t)(field - q) * sizeof *q);
+            *field = ring;
+        }
     }
 }
 
@@ -570,7 +579,7 @@ static void draw(Shared *s, Pass layout, size_t at, uint32_t count) {
     const Layout *l = &LAYOUTS[layout];
     (void)s;
     if (!count) return;
-    for (GLuint i = 0; i < 8; i++) {
+    for (GLuint i = 0; i < LANES; i++) {
         const Lane *n = &l->lanes[i];
         if (!n->size) { p_glEnableVertexAttribArray(i); p_glVertexAttribPointer(i, 4, GL_FLOAT, GL_FALSE, (GLsizei)l->stride, (void *)at); p_glVertexAttribDivisor(i, 1); continue; }
         p_glEnableVertexAttribArray(i);
@@ -587,10 +596,10 @@ static bool touch(Box a, Box b) { return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.
 static const Program *use_glass(BloodcastGpu *g, Pass pass, GlassKind kind, bool panel) {
     const Program *p = use(g->s, pass, g->on.w_pt, g->on.h_pt, g->on.scale);
     if (!p) return NULL;
-    Optics o = bloodcast_optics(kind, g->look.light, g->look.more_contrast);
+    Optics o = bloodcast_optics(kind, g->look.settings, g->look.light, g->look.more_contrast);
     p_glUniform4fv(p->optics, sizeof o / 16, (const GLfloat *)&o);
     p_glUniform4f(p->cast, o.cast_blur, 0.0f, 0.0f, 0.0f);
-    p_glUniform1f(p->panel, panel ? 1.0f : 0.0f);
+    p_glUniform1f(p->panel, !panel ? 0.0f : g->look.settings ? 2.0f : 1.0f);
     return p;
 }
 
@@ -622,8 +631,8 @@ static void in_layer(BloodcastGpu *g) {
 static void draw_glass(BloodcastGpu *g, const QuadInst *q, size_t at, uint32_t count, GlassKind kind) {
     float scale = g->on.scale;
     lay_down(g, false);
-    Optics o = bloodcast_optics(kind, g->look.light, g->look.more_contrast);
-    if ((o.cast > 0.0f || o.side > 0.0f) && use_glass(g, P_GLASS_SHADOW, kind, false)) draw(g->s, P_QUAD, at, count);
+    Optics o = bloodcast_optics(kind, g->look.settings, g->look.light, g->look.more_contrast);
+    if ((o.cast > 0.0f || o.side != 0.0f) && use_glass(g, P_GLASS_SHADOW, kind, false)) draw(g->s, P_QUAD, at, count);
     if (!picture(&g->grab, g->scene.w, g->scene.h, GL_RGBA8)) return;
     Box boxes[TOGETHER];
     for (uint32_t i = 0; i < count; i++) boxes[i] = grown(quad_box(&q[i], scale), 2.0f);
@@ -716,11 +725,11 @@ static void draw_under(BloodcastGpu *g) {
     const BehindPicture *b = l->backdrop ? bloodcast_behind_picture(g->behind) : NULL;
     Softened soft = {0};
     int level = 0;
-    Optics o = bloodcast_optics(kind, l->light, l->more_contrast);
+    Optics o = bloodcast_optics(kind, l->settings, l->light, l->more_contrast);
     if (g->on.roams) {
         // The side of a window is a flat pane. Only what stands out has edges that bend and shine.
         o.bend = 0.0f;
-        if (!l->more_contrast) o.glow = o.line = 0.0f;
+        if (!l->more_contrast && !l->settings) o.glow = o.line = 0.0f;
     }
     if (b && g->desktop) {
         Box all = {b->x, b->y, b->x + g->on.w_pt * b->scale, b->y + g->on.h_pt * b->scale};
@@ -797,7 +806,7 @@ static bool draw_scene(BloodcastGpu *g, const BloodcastFrame *f) {
     if (!lead) return false;
     memset(lead, 0, LEAD);
     if (!sort(&stream, &quads, f->quads, f->quad_count, sizeof *f->quads, quad_key) || !sort(&stream, &tris, f->tris, f->tri_count, sizeof *f->tris, tri_key)
-        || !sort(&stream, &images, f->images, f->image_count, sizeof *f->images, image_key) || !sort(&stream, &strokes, f->strokes, f->stroke_count, sizeof *f->strokes, stroke_key)) return false;
+        || !sort(&stream, &images, f->images, f->image_count, sizeof *f->images, image_key) || !(lead = more(&stream, sizeof(StrokeInst))) || !memset(lead, 0, sizeof(StrokeInst)) || !sort(&stream, &strokes, f->strokes, f->stroke_count, sizeof *f->strokes, stroke_key)) return false;
     quiet_rings(g, (QuadInst *)(stream.bytes + quads.at), f->quad_count);
     size_t letters_at = stream.len = (stream.len + 15) & ~(size_t)15;
     if (letters.len) {

@@ -17,8 +17,20 @@ static const Optics GLASS[2][GLASS_KINDS] = {
     },
 };
 
-Optics bloodcast_optics(GlassKind kind, bool light, bool more_contrast) {
-    Optics o = GLASS[light][kind];
+// Measured on a Mac over black and over white. The line of the window itself is the light along its edge.
+static const Optics PANE[2][2] = {
+    { // dark
+        [GLASS_REGULAR] = {0.10f, 1.15f, 1.30f, 0.0f, 0.60f, 0.35f, 8.0f, 0.5f, 0.25f, 0.50f, 0.60f, 0.0f, 0.0f, -0.65f, 14.0f, 0.0f, {0.185f, 0.178f, 0.183f, 1.0f}},
+        [GLASS_CLEAR] = {0.08f, 1.015f, 1.06f, 0.0f, 0.92f, 0.92f, 0.75f, 1.0f, 0.36f, 0.0f, 0.0f, 0.10f, 0.0f, 0.0f, 14.0f, 0.0f, {0.240f, 0.235f, 0.240f, 1.0f}},
+    },
+    { // light
+        [GLASS_REGULAR] = {0.40f, 1.03f, 1.20f, 0.20f, 0.857f, 0.857f, 8.0f, 0.5f, 0.25f, 0.50f, 0.60f, 0.0f, 0.0f, -0.20f, 16.0f, 0.0f, {0.975f, 0.975f, 0.980f, 1.0f}},
+        [GLASS_CLEAR] = {0.35f, 1.018f, 1.06f, 0.0f, 0.92f, 0.92f, 0.75f, 1.0f, 0.36f, 0.0f, 0.0f, 0.10f, 0.0f, 0.0f, 14.0f, 0.0f, {0.930f, 0.930f, 0.935f, 1.0f}},
+    },
+};
+
+Optics bloodcast_optics(GlassKind kind, bool pane, bool light, bool more_contrast) {
+    Optics o = pane && kind <= GLASS_CLEAR ? PANE[light][kind] : GLASS[light][kind];
     if (more_contrast) {
         // Nothing shows through, and a line goes all around, dark on light: `spill` and `line` below 0 ask for that.
         o.spill = -1.0f;

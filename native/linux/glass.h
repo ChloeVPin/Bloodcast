@@ -18,8 +18,10 @@ typedef struct {
                                           // blur, and how much of it small glass takes: large glass takes all
     float bevel, bend, spill, line;       // how wide the edge that bends is, how far it bends at most, how much of
                                           // what lies outside shows on the very edge, and the lit line
-    float glow, side, cast_blur, cast;    // light inside the edge, the dark line at the sides, the shadow
+    float glow, side, cast_blur, cast;    // light inside the edge, the dark line at the sides, or below 0 all around, the
+                                          // shadow
     float face[4];                        // all there is when nothing can be seen through it, and how solid it is
 } Optics;
 
-Optics bloodcast_optics(GlassKind kind, bool light, bool more_contrast);
+// `pane` is the glass of a whole window and of what stands on it, as in the settings: flat, with a thin dark line around.
+Optics bloodcast_optics(GlassKind kind, bool pane, bool light, bool more_contrast);

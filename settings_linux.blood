@@ -8,6 +8,7 @@ struct SettingsWindow {
     /// What the glass was made for last.
     light: bool
     contrast: bool
+    table: bool
 }
 
 /// The desktop says whether it is light, and which color its controls have.
@@ -40,7 +41,7 @@ fn open_settings_window(mut s: State) -> Option<SettingsWindow> needs { ui.Windo
     // The pages have the keyboard first, and look like it from the first frame on.
     s.pane.focus = pages_id()
     s.pane.touch.seek = pages_id()
-    let q = SettingsWindow { sh, w, ev: std.buf.filled<ui.engine.HostEvent>(32u64, no_event()), light: pane_light(s), contrast: s.more_contrast }
+    let q = SettingsWindow { sh, w, ev: std.buf.filled<ui.engine.HostEvent>(32u64, no_event()), light: pane_light(s), contrast: s.more_contrast, table: table_shows(s) }
     q.frame(mut s, true)
     follow_keyboard(mut s, mut q.w, false)
     q.sh.set_visible(true)
@@ -50,9 +51,10 @@ fn open_settings_window(mut s: State) -> Option<SettingsWindow> needs { ui.Windo
 /// Draw what changed.
 fn SettingsWindow.frame(mut q: SettingsWindow, mut s: State, dirty: bool) needs { ui.WindowHost, Native, std.sys.Clock } {
     take_colors(mut s)
-    if q.light != pane_light(s) || q.contrast != s.more_contrast {
+    if q.light != pane_light(s) || q.contrast != s.more_contrast || q.table != table_shows(s) {
         q.light = pane_light(s)
         q.contrast = s.more_contrast
+        q.table = table_shows(s)
         let _ = q.sh.set_theme(theme_of(s))
         let _ = q.sh.set_glass(settings_glass(s))
         q.w.invalidate()

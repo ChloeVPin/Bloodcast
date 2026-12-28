@@ -212,8 +212,13 @@ layout(location = 1) in vec4 a_end;
 layout(location = 2) in vec4 a_arc;
 layout(location = 3) in vec4 a_ink;
 layout(location = 4) in uvec4 a_info;
+layout(location = 5) in vec4 a_last_ctrl; // the stroke before this one
+layout(location = 6) in vec4 a_last_end;
+layout(location = 7) in vec4 a_last_ink;
+layout(location = 8) in uvec4 a_last_info;
 out vec2 v_pt;
-flat out vec4 v_ctrl, v_end, v_arc, v_ink, v_clip, v_clip_radii;
+flat out vec4 v_ctrl, v_end, v_arc, v_ink, v_clip, v_clip_radii, v_last;
+flat out float v_last_is;
 flat out uvec4 v_info;
 
 void main() {
@@ -228,13 +233,31 @@ void main() {
     }
     v_pt = mix(lo, hi, corner());
     v_ctrl = a_ctrl; v_end = a_end; v_arc = a_arc; v_ink = a_ink; v_info = a_info;
+    // Straight lines and whole circles are known to the next stroke of the same drawing: see `before`.
+    bool same = a_ink.a < 0.999 && a_last_ink == a_ink && a_last_info.xyz == a_info.xyz && a_last_end.z == a_end.z && a_arc.xy == vec2(0.0, 1.0);
+    bool straight = distance(a_last_ctrl.zw, mix(a_last_ctrl.xy, a_last_end.xy, 0.5)) < 0.01, ring = abs(a_last_ctrl.w - a_last_ctrl.z) > 6.28;
+    v_last = vec4(a_last_ctrl.xy, a_last_end.xy);
+    v_last_is = !same ? 0.0 : a_last_info.w == 2u ? (ring ? 2.0 : 0.0) : straight ? 1.0 : 0.0;
     clip_at(a_info.x, v_clip, v_clip_radii);
     gl_Position = place(v_pt);
 }
 #else
 in vec2 v_pt;
-flat in vec4 v_ctrl, v_end, v_arc, v_ink, v_clip, v_clip_radii;
+flat in vec4 v_ctrl, v_end, v_arc, v_ink, v_clip, v_clip_radii, v_last;
+flat in float v_last_is;
 flat in uvec4 v_info;
+
+// How much the stroke before this one covers here. Where two of a drawing meet, ink that lets something through would
+// show twice.
+float before(float half_w, float soft) {
+    if (v_last_is < 0.5) return 0.0;
+    float d = abs(length(v_pt - v_last.xy) - v_last.z);
+    if (v_last_is < 1.5) {
+        vec2 along = v_last.zw - v_last.xy, at = v_pt - v_last.xy;
+        d = length(at - along * clamp(dot(at, along) / max(dot(along, along), 1e-6), 0.0, 1.0));
+    }
+    return clamp((half_w + 0.5 * soft - d) / max(soft, 1e-4), 0.0, 1.0);
+}
 
 vec2 curve(float t) { return mix(mix(v_ctrl.xy, v_ctrl.zw, t), mix(v_ctrl.zw, v_end.xy, t), t); }
 
@@ -326,6 +349,9 @@ void main() {
     if (feather > 0.01) {
         float fade = clamp((t - s0) * max(len * PX, 1e-3) / feather, 0.0, 1.0);
         cov *= fade * fade;
+    } else {
+        float had = v_ink.a * before(half_w, soft) * clipped;
+        cov = max(cov - had / max(v_ink.a, 1e-4), 0.0) / (1.0 - had);
     }
     if (dashed && fract(t * len / period) > float(v_info.y) / 255.0) discard;
     vec4 c = v_ink * cov;
@@ -626,13 +652,14 @@ void main() {
     float shade = soft_box(p - vec2(0.0, 0.25 * CAST_BLUR), box, r, CAST_BLUR, false) * CAST;
     // An edge that faces sideways gets no light, but a dark line around it.
     float side = pow(abs(outward(p, box, r).x), 5.0), line = clamp(0.5 - (abs(d - 0.5) - 0.5) / (2.0 * SOFT), 0.0, 1.0);
-    shade = max(shade, SIDE * side * line);
+    if (SIDE < 0.0) side = mix(0.68, 1.0, side);
+    shade = max(shade, abs(SIDE) * side * line);
     o_color = vec4(0.0, 0.0, 0.0, max(shade + noise(), 0.0) * (1.0 - cov) * clamp(v_border.w, 0.0, 1.0) * clip_coverage(v_clip, v_clip_radii, v_pt));
 }
 #endif
 
 #if (defined(GLASS) || defined(GLASS_PLAIN)) && defined(FRAGMENT)
-uniform float u_panel; // 1 for the window itself: its corners are cut at the very end
+uniform float u_panel; // 1 for the window itself: its corners are cut at the very end. 2 when its line goes all around.
 
 #ifdef GLASS
 uniform sampler2D u_sharp, u_soft;
@@ -689,7 +716,7 @@ void main() {
     c = mix(c, encode(v_fill.rgb / max(v_fill.a, 1e-4)), tint);
     solid = mix(solid, 1.0, tint);
     float up = n.y * n.y, line = clamp(0.5 - (abs(deep - 0.5) - 0.5) / (2.0 * SOFT), 0.0, 1.0);
-    float light = LINE * line * (SPILL < 0.0 ? 1.0 : up * up * up * up) + GLOW * up * up * up * exp(-deep / (1.7 + 0.09 * bevel));
+    float light = LINE * line * (SPILL < 0.0 || u_panel > 1.5 ? 1.0 : up * up * up * up) + GLOW * up * up * up * exp(-deep / (1.7 + 0.09 * bevel));
     light = clamp(light * v_border.x + v_shadow.x, -1.0, 1.0);
     vec4 glass = mix(vec4(clamp(c + noise(), 0.0, 1.0) * solid, solid), vec4(vec3(step(0.0, light)), 1.0), abs(light));
 #ifdef GLASS

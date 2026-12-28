@@ -57,9 +57,7 @@ pub struct Tones {
     pub parts: ui.Color
     pub part: ui.Color
     pub knob: ui.Color
-    /// A place to type in, its outline, and what the cross in it is cut out with.
-    pub field: ui.Color
-    pub field_line: ui.Color
+    /// What the cross in a field is cut out with.
     pub cut: ui.Color
     /// A button of the window that has no color.
     pub off: ui.Color
@@ -106,8 +104,6 @@ pub fn tones(s: State) -> Tones {
         parts: faint(light, 0.095)
         part: faint(light, 0.18)
         knob: grey(255u32)
-        field: faint(light, 0.11)
-        field_line: faint(light, if more { 0.6 } else { 0.0 })
         cut: grey(40u32)
         off: faint(light, 0.2)
     }
@@ -126,8 +122,6 @@ pub fn tones(s: State) -> Tones {
         track: faint(light, if more { 0.3 } else { 0.134 })
         parts: faint(light, 0.056)
         part: faint(light, 0.165)
-        field: ui.Color.srgb(255u8, 255u8, 255u8, 0.1)
-        field_line: faint(light, if more { 0.6 } else { 0.14 })
         cut: grey(240u32)
         off: faint(light, 0.04)
         ..both
@@ -699,14 +693,14 @@ fn parts_control(mut v: ui.View<Msg>, s: State, t: Tones, key: str, value: str, 
 fn field_control(mut v: ui.View<Msg>, t: Tones, key: str, hint: str, value: str, marked: Marked, w: f32, lens: bool, send: |move str| -> Msg, keys: |mut ui.View<Msg>| -> ()) {
     let high = if lens { FIELD_H } else { ALIAS_H }
     let owner = v.scope_id().child(key).child("words").child("field")
-    let st = v.style(ui.Style { corners: .Capsule, bg: .Some(t.field), border: .Some(t.field_line), border_w: 1.0, focus_for: owner })
-    v.row(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: high }, align: .Center, gap: 4.0, pad: ui.Insets { left: if lens { 10.0 } else { 10.0 }, right: if lens { 9.0 } else { 10.0 } }, style: st }) { mut v =>
-        if lens { sign(mut v, "lens", .Lens, 12.0, t.ink_soft, 1.4, false) }
+    let st = v.style(ui.Style { focus_for: owner, ..glass_style(GLASS_REGULAR, high / 2.0, 0.0) })
+    v.row(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: high }, align: .Center, gap: 4.0, pad: ui.Insets { left: 10.0, right: if lens { 9.0 } else { 10.0 } }, style: st }) { mut v =>
+        if lens { sign(mut v, "lens", .Lens, 13.0, t.ink_soft, 1.4, true) }
         let clear = ui.Color.clear()
         let font = control_font()
         let crossed = lens && value.len() > 0u64
         let aside: f32 = if crossed { CROSS_W + 5.0 } else { 0.0 }
-        let words = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(clear), pressed_bg: .Some(clear), pad: ui.Insets { right: aside }, color: .Some(if value.len() == 0u64 { t.ink_soft } else { t.ink }), caret_ink: .Some(t.lit), font })
+        let words = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(clear), pressed_bg: .Some(clear), pad: ui.Insets { right: aside }, color: .Some(if value.len() == 0u64 { t.ink_soft } else { t.ink }), caret_ink: .Some(t.lit), font, overlay: true })
         v.stack("words", ui.Box { w: .Fill, h: .Fixed { pt: 18.0 } }) { mut v =>
             v.field("field", hint, value, ui.FieldSpec { w: .Fill, h: .Fill, font: .Some(font), style: words }, |move text| send(move text))
             // The cross is a part of the field, so that it is no stop for Tab: Esc does the same.
@@ -716,8 +710,8 @@ fn field_control(mut v: ui.View<Msg>, t: Tones, key: str, hint: str, value: str,
             v.row("cross_place", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .End }) { mut v =>
                 v.decorative()
                 v.stack("cross", ui.Box { w: .Fixed { pt: CROSS_W }, h: .Fixed { pt: CROSS_W } }) { mut v =>
-                    v.rect("round", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { corners: .Circle, bg: .Some(t.ink_soft) }) })
-                    sign(mut v, "cross", .Cross, CROSS_W, t.cut, 1.3, false)
+                    v.rect("round", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { corners: .Circle, bg: .Some(t.ink_soft), overlay: true, blocks_input: false }) })
+                    sign(mut v, "cross", .Cross, CROSS_W, t.cut, 1.3, true)
                 }
             }
         }
