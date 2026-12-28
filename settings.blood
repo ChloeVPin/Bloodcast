@@ -597,7 +597,7 @@ priv fn general_groups(s: State) -> Vec<FormGroup> {
         if !sources.any(|entry| entry.0 == s.prefs.input_source) {
             sources.push((s.prefs.input_source.clone(), "Unavailable"))
         }
-        out[0].rows.push(FormRow { key: "input_source", title: "Keyboard layout on open", sub: "Yours comes back when the search closes", also: "input source language latin", controls: [Control.Choose { key: "input_source", value: s.prefs.input_source.clone(), choices: sources }] })
+        out[1].rows.push(FormRow { key: "input_source", title: "Keyboard layout on open", sub: "Yours comes back when the search closes", also: "input source language latin", controls: [Control.Choose { key: "input_source", value: s.prefs.input_source.clone(), choices: sources }] })
     }
     if s.tongue.all.len() > 0u64 {
         let choices: Vec<(str, str)> = [("auto", "Same as the system"), ("en", "English")]

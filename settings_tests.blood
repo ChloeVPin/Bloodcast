@@ -270,6 +270,9 @@ test "the palette layout is opt-in and saved by source ID on a Mac" {
     s.prefs = parse_prefs("", mut bad)
     assert s.prefs.input_source == "keep"
     assert form(s).contains("choose\tinput_source\tkeep\tkeep\tKeep current\tlatin\tSwitch to Latin\torg.example.us\tEnglish")
+    // Only the shortcut stands large above the rest.
+    let groups = page_groups(s, .General)
+    assert groups[0].lead && groups[0].rows.len() == 1u64 && groups[1].rows.any(|r| r.key == "input_source")
     for choice in ["org.example.us", "latin", "keep"] {
         let .Some(event) = pane_event(s, "input_source", choice) else { assert false; return }
         update(mut s, .Pane(event))
