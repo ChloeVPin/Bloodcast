@@ -257,6 +257,7 @@ pub struct State {
     pub app_menus: AppMenus = AppMenus {}
     pub bookmarks: Bookmarks = Bookmarks {}
     pub projects: Projects = Projects {}
+    pub ssh: SshBook = SshBook {}
     pub processes: Processes = Processes {}
     pub chance: Chance = Chance {}
     pub machine: Machine = Machine {}
@@ -907,6 +908,7 @@ priv fn second_action(s: State, item: ResultItem) -> Action {
     match main {
         .Open(what) => .Copy(what.clone())
         .RunShell(sh) => if runs_shortcut(sh) { open_shortcut(sh.name) } else if sh.typed { .RunInTerminal(sh.command.clone()) } else { .Copy(sh.command.clone()) }
+        .RunInTerminal(line) => .Copy(line.clone())
         _ => .None
     }
 }
@@ -958,6 +960,7 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
         match main {
             .Open(what) => first.push(MenuItem { label: if what.starts_with("/") { "Copy Path" } else { "Copy Link" }, act: .Run(.Copy(what.clone())), hint: "⌘↩" })
             .RunShell(_) | .Ask(_) if is_script(item) => for m in script_actions(s, item) { first.push(m.clone()) }
+            .RunInTerminal(line) => for m in line_actions(line) { first.push(m.clone()) }
             .RunShell(sh) => for m in if is_apple_shortcut(item) { shortcut_actions(item) } else { shell_actions(s, item, sh) } { first.push(m.clone()) }
             .ShowRun(run) => if s.jobs.find_index(|j| j.run == run && !j.over) is .Some(at) { first.push(MenuItem { label: stop_label(s.jobs[at]), act: .Run(stop_of(s.jobs[at])), danger: s.jobs[at].stops > 0u64 }) }
             .Fill(t) => if t.then is .Open | .Run { first.push(MenuItem { label: if t.then is .Run { "Copy Command" } else { "Copy Link" }, act: .Run(copying(main)), hint: "⌘↩" }) }
@@ -1066,6 +1069,7 @@ pub fn primary_label(s: State, item: ResultItem) -> str {
             .Ask(a) => if a.what.then is .Run { "Run…" } else if a.what.then is .Save | .SaveLink | .SaveCommand | .MakeScript { "Create…" } else if a.questions.len() == 1u64 && a.questions[0u64].name.len() == 0u64 || a.questions[0u64].name == "query" { "Search…" } else { "Open…" }
             .AllowPaste => "Allow…"
             .ShowRun(_) => "Show"
+            .RunInTerminal(_) => "Connect"
             .Open(_) | .Go(_) | .Look { .. } | .OpenSettings | .OpenPage(_) => "Open"
             .Fill(t) => if t.then is .Open { "Open" } else { "Run" }
             _ => "Run"
@@ -1784,6 +1788,7 @@ pub fn reset_after_hide(mut s: State) {
     s.emoji = EmojiBook {}
     s.bookmarks = Bookmarks {}
     s.projects = Projects {}
+    s.ssh = SshBook {}
     s.chance = Chance {}
     s.machine = Machine {}
     s.look = Look { unread: s.look.unread, slow: s.look.slow, no_reader: s.look.no_reader, peeked: s.look.peeked.clone() }

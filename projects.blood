@@ -184,7 +184,7 @@ pub fn newest_projects(move all: Vec<Project>) -> Vec<Project> {
     out
 }
 
-priv fn small_file(path: str, most: u64) -> str needs { std.sys.Fs } {
+pub fn small_file(path: str, most: u64) -> str needs { std.sys.Fs } {
     let .Ok(stat) = try std.sys.Fs.stat(path) else { return "" }
     if stat.kind is .File && stat.len <= most { std.sys.Fs.read_text(path) ?? "" } else { "" }
 }

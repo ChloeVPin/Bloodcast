@@ -320,7 +320,9 @@ uint64_t bloodcast_quit_app(const uint8_t *path, size_t len) {
 uint64_t bloodcast_hide_app(const uint8_t *path, size_t len) {
     uint64_t n = 0;
     for (NSRunningApplication *app in running_at(bloodcast_text_of(path, len))) {
-        if (app.hidden) continue;
+        // One that is asked while it still starts takes itself for hidden, shows its windows all the same, and does not
+        // listen any more.
+        if (app.hidden || !app.finishedLaunching) continue;
         // It says no even when it does it.
         [app hide];
         n++;
