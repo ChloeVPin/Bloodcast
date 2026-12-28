@@ -297,6 +297,7 @@ pub struct State {
     pub commands: Vec<CommandEntry> = []
     pub snippets: Vec<SnippetEntry> = []
     pub scripts: Vec<Script> = []
+    pub row_lines: Vec<RowLine> = []
     pub system: Vec<SystemEntry> = []
     pub clipboard: Vec<Clip> = []
     /// How many pictures it had when the native side was last told which to keep.
@@ -496,6 +497,8 @@ pub enum Doing {
     Copying
     /// The same, but the last line of it is told.
     Telling
+    /// The same, but the last line of it stands in its row.
+    Lining
     /// The text in a picture is read, to copy it.
     Reading
     /// One from the Shortcuts app of a Mac.
@@ -514,7 +517,7 @@ pub struct Started {
 /// Remember what was started last. Success is never reported, so old entries just drop out.
 pub fn started(mut s: State, run: u64, name: str, doing: Doing) {
     s.runs.push(Started { run, name: name.clone(), doing })
-    s.runs.retain(|r| r.doing is .Showing | .Copying | .Reading | .Telling | .Filing || r.run + 16u64 > run)
+    s.runs.retain(|r| r.doing is .Showing | .Copying | .Reading | .Telling | .Lining | .Filing || r.run + 16u64 > run)
 }
 
 /// Load every file-backed source into `s` and rebuild the result list.
@@ -555,6 +558,7 @@ pub fn reload_files(mut s: State) needs { std.sys.Fs, std.sys.Env } {
     if s.prefs.currency != converts { switch_rates(mut s) }
     s.commands = load_commands(mut problems)
     s.scripts = load_scripts(mut problems)
+    s.row_lines = []
     s.snippets = load_snippets(mut problems)
     s.notes = Notes {}
     s.bindings = load_bindings(s.prefs.hotkey, mut problems)
@@ -1736,7 +1740,7 @@ pub fn update(mut s: State, move msg: Msg) {
                 .Shortcut => "“$name” did not finish. Open it in Shortcuts to see why"
                 .Reading => NOT_READ.clone()
                 .Filing => "Could not finish with “$name”"
-                .Users | .Showing | .Copying | .Telling => "“$name” failed with exit code $code"
+                .Users | .Showing | .Copying | .Telling | .Lining => "“$name” failed with exit code $code"
             }
             s.runs.retain(|r| r.run != run)
             complain(mut s, text)

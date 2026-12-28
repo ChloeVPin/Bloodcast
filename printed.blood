@@ -9,6 +9,31 @@ pub enum Printed {
     Copied
     /// Its last line is told once it ends.
     Told
+    /// Its last line stands in its row.
+    InRow
+}
+
+/// What a command left in its row when it ran last.
+pub struct RowLine {
+    pub command: str
+    pub run: u64
+    /// Empty while it runs.
+    pub line: str = ""
+}
+
+/// Give `command` a new line in its row, now that it has started as `run`. What an earlier run prints doesn't count.
+pub fn begin_line(mut s: State, command: str, run: u64) {
+    s.row_lines.retain(|l| l.command != command)
+    s.row_lines.push(RowLine { command: command.clone(), run })
+    s.dirty = true
+}
+
+/// What stands in the row of `item` from its last run, or `""`.
+pub fn row_line(s: State, item: ResultItem) -> str {
+    let .RunShell(sh) = item.action else { return "" }
+    if !(sh.printed is .InRow) { return "" }
+    for l in s.row_lines { if l.command == sh.command { return if l.line.len() > 0u64 { l.line.clone() } else { "Running…" } } }
+    ""
 }
 
 /// A command that was started to see what it prints.
@@ -206,7 +231,7 @@ pub fn take_text(mut s: State, text: str, size: u64, code: Option<u64>) {
 }
 
 /// Whether what `run` prints goes to the clipboard.
-pub fn is_copying(s: State, run: u64) -> bool { s.runs.any(|r| r.run == run && r.doing is .Copying | .Reading | .Telling) }
+pub fn is_copying(s: State, run: u64) -> bool { s.runs.any(|r| r.run == run && r.doing is .Copying | .Reading | .Telling | .Lining) }
 
 /// What is said when the text in a picture could not be read.
 pub const NOT_READ: str = "Could not read that image"
@@ -234,10 +259,12 @@ pub fn take_copied(mut s: State, run: u64, code: u64, text: str) -> str {
     let .Some(at) = s.runs.find_index(|r| r.run == run) else { return "" }
     let name = s.runs[at].name.clone()
     let reads = s.runs[at].doing is .Reading
-    let tells = s.runs[at].doing is .Telling
+    let lines = s.runs[at].doing is .Lining
+    let tells = lines || s.runs[at].doing is .Telling
     let whole = text.trim_end()
     s.dirty = true
     let last = if tells { end_of_it(whole) } else { "" }
+    if lines && code != 0u64 { s.row_lines.retain(|l| l.run != run) }
     if code != 0u64 && last.len() > 0u64 {
         s.runs.retain(|r| r.run != run)
         let why = "“$name” failed: $last"
@@ -251,7 +278,8 @@ pub fn take_copied(mut s: State, run: u64, code: u64, text: str) -> str {
     }
     s.runs.retain(|r| r.run != run)
     if tells {
-        s.told = if last.len() > 0u64 { last } else { "“$name” is done" }
+        s.told = if last.len() > 0u64 { last.clone() } else { "“$name” is done" }
+        if s.row_lines.find_index(|l| l.run == run) is .Some(i) { s.row_lines[i].line = if last.len() > 0u64 { last } else { "Done" } }
         return ""
     }
     if reads {
