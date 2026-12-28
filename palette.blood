@@ -270,6 +270,8 @@ pub struct State {
     pub refusal: str = ""
     /// The desktop lets no app have shortcuts.
     pub by_hand: bool = false
+    /// Timers that were up while the palette was hidden, for when it opens. The message is long gone by then.
+    pub rung: Vec<Timer> = []
     /// Said on screen without the palette, once the action worked.
     pub tell: str = ""
     /// Said about something that ended in the background, wherever the user is by then.
@@ -920,7 +922,7 @@ pub fn primary_label(s: State, item: ResultItem) -> str {
         .System => "Run"
         .Window => "Go to Window"
         .Bookmark => "Open"
-        .Process => if item.action is .QuitApp(_) { "Quit" } else { "Stop" }
+        .Process => if item.action is .QuitApp(_) || (s.os is .Mac && is_running(s.running, item.payload, false)) { "Quit" } else { "Stop" }
         .Timer => if item.action is .StopTimer(_) { "Stop" } else { "Start" }
         .Fallback => "Search"
         .MenuItem => "Choose"
@@ -997,7 +999,8 @@ priv fn same_item(a: ResultItem, b: ResultItem) -> bool {
         .Clipboard => a.source == b.source
         .File => a.payload == b.payload
         .MenuItem | .Bookmark | .Timer => a.action == b.action
-        .Process => a.source == b.source
+        // Another program can get its number.
+        .Process => a.source == b.source && a.title == b.title
         _ => a.title == b.title && a.payload == b.payload
     }
 }
@@ -1025,8 +1028,9 @@ pub fn rebuild_around(mut s: State) {
     rebuild(mut s)
     let .Some(item) = held else { return }
     let there = select(mut s, item)
-    // The menu of something that is gone goes too. A question stays: a shortcut asks about what the search leaves out.
-    if !there && !s.menu.asks && s.menu.about is .Some(_) { close_menu(mut s) }
+    // The menu of something that is gone goes too. A question stays when a shortcut can have asked it: it is about what
+    // the search leaves out.
+    if !there { if s.menu.about.clone() is .Some(about) { if !s.menu.asks || about.kind is .Process | .Timer { close_menu(mut s) } } }
     if seen { reveal_selection(mut s) }
 }
 

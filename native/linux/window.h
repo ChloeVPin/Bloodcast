@@ -114,6 +114,7 @@ struct wl_surface *bloodcast_wl_surface(void);
 bool bloodcast_target_in_front(void);
 void bloodcast_to_target(void);
 bool bloodcast_target_is_terminal(void);
+bool bloodcast_close_windows_of(int64_t pid);
 bool bloodcast_target_is_old_terminal(void);
 bool bloodcast_target_unknown(void);
 char *bloodcast_gnome_front(void);

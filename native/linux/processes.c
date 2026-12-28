@@ -1,5 +1,5 @@
 // The user's own processes, from /proc.
-#include "host.h"
+#include "window.h"
 #include <dirent.h>
 #include <errno.h>
 #include <signal.h>
@@ -61,9 +61,10 @@ uint64_t bloodcast_processes(uint8_t *out, size_t cap) {
 }
 
 // Ends a process, with `force` at once, if it still runs the file it was listed with. Returns 1, or 0 when it is gone
-// already, or 2 when that is not allowed.
+// already, or 2 when that is not allowed, or 3 when its windows were asked to close.
 uint64_t bloodcast_stop_process(int64_t pid, uint64_t force, const uint8_t *path, size_t len) {
     char now[4096];
     if (pid <= 1 || !file_of(pid, now, sizeof now) || strlen(now) != len || memcmp(now, path, len)) return 0;
+    if (!force && bloodcast_close_windows_of(pid)) return 3;
     return kill((pid_t)pid, force ? SIGKILL : SIGTERM) == 0 ? 1 : errno == ESRCH ? 0 : 2;
 }

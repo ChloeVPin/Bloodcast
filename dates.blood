@@ -538,7 +538,8 @@ priv fn Reader.when(mut r: Reader, m: Moment, lean: Lean, near: i64) -> Option<W
 /// Larger counts than this are not worked with.
 const MAX_COUNT: f64 = 100000000.0
 
-/// Read a length such as `3 weeks`, `1 hour 30 min`, `2h30` or `a year and 2 days`. With `minutes`, `45m` is one too.
+/// Read a length such as `3 weeks`, `1 hour 30 min`, `2h30`, `an hour and a half` or `a year and 2 days`. With
+/// `minutes`, `45m` is one too, and what is left of `1 hour 30` and `5 min 30`.
 pub fn Reader.length(mut r: Reader, minutes: bool) -> Option<Length> {
     let out = Length {}
     let start = r.at
@@ -551,17 +552,21 @@ pub fn Reader.length(mut r: Reader, minutes: bool) -> Option<Length> {
             r.at = before
             break
         }
+        if !r.done() && !r.is_tight(0u64) { if r.phrase("and a half") { n += 0.5 } }
         let unit: Option<u64> = if (last == 4u64 || minutes) && r.is_tight(0u64) && r.phrase("m") {
             .Some(5u64)
         } else if last == 4u64 && r.at == before + 1u64 && r.tokens[before].tight && r.done() {
             // 2h30
             .Some(5u64)
+        } else if minutes && (last == 4u64 || last == 5u64) && r.done() && r.at == before + 1u64 && r.tokens[before].sort is .Digits && n < 60.0 {
+            .Some(last + 1u64)
         } else if r.any("business days|business day|working days|working day|work days|work day") { .Some(9u64) } else { r.one_of(LENGTHS) }
         let .Some(u) = unit else {
             r.at = before
             break
         }
         if n > MAX_COUNT { return .None }
+        if r.phrase("and a half") { n += 0.5 }
         let one: f64 = match u {
             0u64 => 12.0
             2u64 => 7.0

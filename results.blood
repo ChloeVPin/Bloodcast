@@ -323,7 +323,8 @@ priv fn add_system(mut out: Vec<ResultItem>, s: State, f: Search, every: bool) {
         let key = "sys:${en.name}"
         // Whoever asks about that while the computer is kept awake wants it to end.
         let ends = en.deed == .Some(.LetSleep) && (find_ci("awa", f.q, 0u64) is .Some(_) || f.q.starts_with("caff"))
-        let .Some(score) = rank(f, fit_score(f, en.name, en.words), if ends { 500 } else { -30 }, key) else { continue }
+        let bias: i64 = if !ends { -30 } else if s.apps.any(|a| eq_ci(plain(a.name), f.q)) { 250 } else { 500 }
+        let .Some(score) = rank(f, fit_score(f, en.name, en.words), bias, key) else { continue }
         add(mut out, ResultItem {
             kind: .System, title: en.name.clone(), payload: en.symbol.clone(), confirm: en.confirm, note: if s.awake != 0 && en.deed == .Some(.LetSleep) { awake_line(s) } else { "" }
             action: if en.deed is .Some(d) { .Carry(d) } else if en.command == LOCK_COMMAND { .LockScreen } else { .RunShell(Shell { name: en.name.clone(), command: en.command.clone(), users: false }) }
@@ -513,6 +514,9 @@ pub fn rebuild(mut s: State) {
                 let sum = answer(typed, Moment { now: s.now, offset: s.utc_offset, zone: s.zone.clone(), style: s.style })
                 let row: Option<ResultItem> = if sum is .Some(a) {
                     .Some(ResultItem { kind: .Calculator, title: a.text.clone(), note: a.note.clone(), payload: "equals", action: .Copy(if a.copy.len() > 0u64 { a.copy.clone() } else { a.text.clone() }), score: SUM_SCORE, section: "Answer" })
+                } else if wants_dice(typed) {
+                    // 12d100 would be a color too.
+                    made_row(mut s, typed, SUM_SCORE)
                 } else if color_row(typed, SUM_SCORE) is .Some(r) { .Some(r) } else if money_row(s, typed, SUM_SCORE) is .Some(r) { .Some(r) } else { made_row(mut s, typed, SUM_SCORE) }
                 let timers: Vec<ResultItem> = []
                 let timed = add_timers(mut timers, s, f, typed, SUM_SCORE) && row is .None

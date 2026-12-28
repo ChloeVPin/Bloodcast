@@ -141,6 +141,7 @@ pub fn wish_of(query: str) -> Option<(Wish, bool)> {
     if words.len() == 0u64 { return if all.contains("random") { .Some((.Number { from: 1, to: 100 }, all.len() > 1u64)) } else { .None } }
     let first = words[0u64].clone()
     let pin = words.any(|x| x == "pin")
+    let numbers = pin || words.any(|x| x == "digits" || x == "digit")
     if pin || words.any(|x| x == "password") {
         // `password 16`, `16 character password` or `4 digit pin`.
         let sizes: Vec<str> = [w.clone() for w in words if w != (if pin { "pin" } else { "password" }) && !SIZE_WORDS.any(|x| x == w)]
@@ -148,16 +149,22 @@ pub fn wish_of(query: str) -> Option<(Wish, bool)> {
         if sizes.len() > 0u64 && size is .None { return .None }
         let n = size ?? (if pin { DEFAULT_PIN } else { DEFAULT_PASSWORD }).to_i64()
         if n < (if pin { 3 } else { 8 }) || n > (if pin { 12 } else { 64 }) { return .None }
-        return .Some((if pin { Wish.Pin(n.to_u64()) } else { Wish.Password(n.to_u64()) }, asked || words.len() > 1u64))
+        return .Some((if numbers { Wish.Pin(n.to_u64()) } else { Wish.Password(n.to_u64()) }, asked || words.len() > 1u64))
     }
     if (first == "uuid" || first == "guid") && (words.len() == 1u64 || (words.len() == 2u64 && (words[1u64] == "v4" || words[1u64] == "4"))) { return .Some((.Uuid, true)) }
     let line = std.text.join(words, " ")
     if line == "coin" { return .Some((.Coin, asked)) }
     if ["flip coin", "coin flip", "toss coin", "coin toss", "heads or tails"].any(|x| x == line) { return .Some((.Coin, true)) }
     if line == "dice" || line == "die" || line == "roll" { return .Some((.Dice { count: 1, sides: 6 }, asked)) }
-    if ["roll dice", "roll die", "dice roll"].any(|x| x == line) { return .Some((.Dice { count: 1, sides: 6 }, true)) }
+    if ["roll dice", "roll die", "roll the dice", "dice roll"].any(|x| x == line) { return .Some((.Dice { count: 1, sides: 6 }, true)) }
     let last = words[words.len() - 1u64].clone()
-    if (last == "dice" || last == "die") && (words.len() == 2u64 || (words.len() == 3u64 && first == "roll")) { return dice_of("${words[words.len() - 2u64]}d6").map { move d => (d, true) } }
+    if (last == "dice" || last == "die") && (words.len() == 2u64 || (words.len() == 3u64 && first == "roll")) {
+        let many = words[words.len() - 2u64].clone()
+        for i in 0..COUNT_WORDS.split(" ").len() { if COUNT_WORDS.split(" ")[i] == many { many = "$i" } }
+        return dice_of("${many}d6").map { move d => (d, true) }
+    }
+    // 2 d6
+    if last.starts_with("d") && (words.len() == 2u64 || (words.len() == 3u64 && first == "roll")) { if whole_number(words[words.len() - 2u64]) is .Some(n) { if dice_of("$n$last") is .Some(d) { return .Some((d, true)) } } }
     if words.len() == 2u64 && first == "roll" { return dice_of(if whole_number(last) is .Some(_) { "d$last" } else { last }).map { move d => (d, true) } }
     if words.len() == 1u64 { if dice_of(first) is .Some(d) { return .Some((d, true)) } }
     if !all.contains("random") { return .None }
@@ -225,6 +232,9 @@ pub fn made_up(w: Wish, mut d: Draw) -> Option<(str, str)> {
         }
     }
 }
+
+/// Whether `typed` asks for dice, and nothing else that looks like it.
+pub fn wants_dice(typed: str) -> bool { if wish_of(typed) is .Some((.Dice { .. }, _)) { true } else { false } }
 
 /// The row for something to make up, with a point less than `sure` when that may not be what is meant.
 pub fn made_row(mut s: State, typed: str, sure: i64) -> Option<ResultItem> {

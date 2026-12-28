@@ -450,6 +450,19 @@ uint64_t bloodcast_running_apps(uint8_t *out, size_t cap) {
     return n;
 }
 
+// Asks the windows of one process to close, which can still ask what to do with unsaved work. Returns whether it has any.
+bool bloodcast_close_windows_of(int64_t pid) {
+    size_t count;
+    uint32_t *windows = x_windows(&count);
+    bool any = false;
+    for (size_t i = 0; i < count; i++) if (x_number(windows[i], "_NET_WM_PID", XCB_ATOM_CARDINAL) == (uint32_t)pid) {
+        bloodcast_x_tell(windows[i], "_NET_CLOSE_WINDOW", bloodcast_x_time(), 2, 0);
+        any = true;
+    }
+    free(windows);
+    return any;
+}
+
 typedef struct { const char *path; uint64_t asked; } Quit;
 
 static void quit_scope(const char *id, const char *folder, void *data) {

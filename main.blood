@@ -157,7 +157,8 @@ fn PaletteWindow.show(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
         let text = s.notice.clone()
         complain(mut s, text)
         s.notice = ""
-    }
+    } else if s.rung.len() > 0u64 { say(mut s, up_line(s, s.rung, s.now)) }
+    s.rung = []
     // Asked before the first frame, which would say that there are no files.
     poll_files(mut s, true)
     if !s.headless { p.place() }

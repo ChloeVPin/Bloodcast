@@ -38,10 +38,12 @@ test "a found process stays chosen while the list moves" {
     assert s.sel == 2u64 && s.results[s.sel].title == "b"
     update(mut s, .ActivateSelected)
     assert s.menu.asks && s.menu.title == "Stop b now?" && s.menu.items[s.menu.sel].label == "Cancel"
-    // It is gone, and the question is still about it and nothing else.
-    take_processes(mut s, "10\t1\t0\t3000000\t/bin/a\n", 3000000000u64)
-    assert s.menu.asks
+    // The question is about that one and nothing else, and goes with it.
+    take_processes(mut s, "11\t1\t0\t2000000\t/bin/b\n10\t1\t0\t3000000\t/bin/a\n", 3000000000u64)
     if s.menu.items[1].act is .Run(.Stop { pid, path, force }) { assert pid == 11 && path == "/bin/b" && !force } else { assert false }
+    assert s.menu.asks && s.status == ""
+    take_processes(mut s, "10\t1\t0\t3000000\t/bin/a\n", 4000000000u64)
+    assert !s.menu.open && s.status == "b is not running any more"
 }
 
 test "an app is asked to quit, by name, and can be made to" {
@@ -86,7 +88,7 @@ test "scripts and tools that lie in one app are programs of their own" {
     assert rows(s) == "Python|500.0 MB  ·  0% CPU  ·  ID 800\nPython|10.0 MB  ·  0% CPU  ·  ID 900"
     update(mut s, .ActivateSelected)
     // The one that was on top first.
-    assert s.menu.title == "Stop Python, process 800, now?"
+    assert s.menu.title == "Stop Python (800) now?"
     let xcode = "/Applications/Xcode.app/Contents"
     let told = "950\t700\t0\t9000000\t$xcode/Developer/usr/bin/git\n940\t1\t0\t700000000\t$xcode/Developer/Applications/Simulator.app/Contents/MacOS/Simulator\n930\t1\t0\t100000000\t$xcode/XPCServices/Index.xpc/Contents/MacOS/Index\n"
     let closed = by_app(read_processes(told), [])
@@ -114,20 +116,59 @@ test "the row on top stays chosen when another one gets there" {
 
 test "it says that a program stopped only when it did" {
     let s = looked(.Mac, "10\t1\t0\t3000000\t/bin/bash\n11\t1\t0\t2000000\t/bin/b\n")
-    s.processes.ending = .Some(Ending { pid: 10, path: "/bin/bash", name: "bash", at: 1000000000 })
+    s.processes.ending = [Ending { pid: 10, path: "/bin/bash", name: "bash", at: 1000000000 }]
     take_processes(mut s, "10\t1\t0\t3000000\t/bin/bash\n", 2000000000u64)
-    assert s.status == "" && s.processes.ending is .Some(_)
+    assert s.status == "" && s.processes.ending.len() == 1u64
     take_processes(mut s, "10\t1\t0\t3000000\t/bin/bash\n", 4100000000u64)
-    assert s.status == "bash did not stop. ⌘K has Force Quit" && s.status_bad && s.processes.ending is .None
-    s.processes.ending = .Some(Ending { pid: 10, path: "/bin/bash", name: "bash", at: 5000000000 })
+    assert s.status == "bash did not stop. ⌘K has Force Quit" && s.status_bad && s.processes.ending.len() == 0u64
+    s.processes.ending = [Ending { pid: 10, path: "/bin/bash", name: "bash", at: 5000000000 }]
     // Another program has its number by now.
     take_processes(mut s, "10\t1\t0\t3000000\t/bin/c\n", 5500000000u64)
     assert s.status == "Stopped bash" && !s.status_bad
+    // Two right after each other.
+    s.processes.ending = [Ending { pid: 10, path: "/bin/c", name: "c", at: 6000000000 }, Ending { pid: 11, path: "/bin/b", name: "b", at: 6100000000 }]
+    take_processes(mut s, "12\t1\t0\t3000000\t/bin/d\n", 6500000000u64)
+    assert s.status == "Stopped c and b"
+    s.processes.ending = [Ending { pid: 12, path: "/bin/d", name: "d", at: 6000000000 }, Ending { pid: 11, path: "/bin/b", name: "b", at: 6100000000 }]
+    take_processes(mut s, "12\t1\t0\t3000000\t/bin/d\n", 9500000000u64)
+    assert s.status == "Stopped b. d did not stop. ⌘K has Force Quit" && s.status_bad
+}
+
+test "one of two copies of an app is told alone" {
+    let app = "/usr/share/applications/foot.desktop"
+    let s = State { os: .Linux, apps: [AppEntry { name: "Foot", path: app.clone() }], running: [app.clone()] }
+    update(mut s, .SetMode(.Processes))
+    take_processes(mut s, "100\t1\t0\t3000000\t/usr/bin/foot\n200\t1\t0\t2000000\t/usr/bin/foot\n", 1u64)
+    update(mut s, .ActivateSelected)
+    assert s.menu.title == "Stop Foot (100) now?"
+    if s.menu.items[1].act is .Run(.Stop { pid, .. }) { assert pid == 100 } else { assert false }
+    take_processes(mut s, "200\t1\t0\t2000000\t/usr/bin/foot\n", 1u64)
+    assert s.results[0].action == Action.QuitApp(app)
+}
+
+test "a Mac quits one of two copies of an app" {
+    let s = State { os: .Mac, running: ["/Applications/Notes.app"] }
+    update(mut s, .SetMode(.Processes))
+    take_processes(mut s, "100\t1\t0\t3000000\t/Applications/Notes.app/Contents/MacOS/Notes\n200\t1\t0\t2000000\t/Applications/Notes.app/Contents/MacOS/Notes\n", 1u64)
+    update(mut s, .ActivateSelected)
+    assert s.menu.title == "Quit Notes (100) now?" && s.menu.items[1].label == "Quit"
+    if s.menu.items[1].act is .Run(.Stop { pid, .. }) { assert pid == 100 } else { assert false }
+}
+
+test "a question about a long name keeps the number and the question mark" {
+    let long = "a-program-whose-name-goes-on-and-on-and-on"
+    let s = looked(.Linux, "100\t1\t0\t3000000\t/usr/bin/$long\n200\t1\t0\t2000000\t/usr/bin/$long\n")
+    update(mut s, .ActivateSelected)
+    let w = shown(s)
+    let title = text_at(w, menu_id().child("menu_head").child("menu_title"))
+    assert title.starts_with("Stop a-program") && title.ends_with("… (100) now?")
 }
 
 test "what the session needs is not listed" {
     assert looked(.Mac, "5\t1\t0\t100\t/sbin/launchd\n6\t1\t0\t100\t/System/Library/CoreServices/loginwindow.app/Contents/MacOS/loginwindow\n").results.len() == 0u64
     assert looked(.Linux, "5\t1\t0\t100\t/usr/lib/systemd/systemd\n6\t5\t0\t100\t/usr/bin/gnome-shell\n7\t5\t0\t100\t/usr/bin/Xwayland\n8\t5\t0\t100\t/usr/bin/dbus-broker\n").results.len() == 0u64
+    // Neither is what waits for it to end.
+    assert rows(looked(.Linux, "5\t1\t0\t100\t/usr/bin/bash\n6\t5\t0\t100\t/usr/bin/dbus-run-session\n7\t6\t0\t100\t/usr/bin/labwc\n8\t7\t0\t100\t/usr/bin/foot\n")) == "foot|100 bytes  ·  0% CPU"
 }
 
 test "programs with an icon have their name on Linux" {

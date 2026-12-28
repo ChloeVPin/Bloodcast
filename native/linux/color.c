@@ -181,7 +181,15 @@ static char *awaited;
 
 static DBusHandlerResult portal_said(DBusConnection *bus, DBusMessage *m, void *unused) {
     (void)bus, (void)unused;
-    const char *path = dbus_message_get_path(m);
+    const char *path = dbus_message_get_path(m), *name, *before, *after;
+    // It went away with the question. It comes the same way when the question starts it.
+    if (awaited && dbus_message_is_signal(m, DBUS_INTERFACE_DBUS, "NameOwnerChanged") && dbus_message_get_args(m, NULL, DBUS_TYPE_STRING, &name, DBUS_TYPE_STRING, &before, DBUS_TYPE_STRING, &after, DBUS_TYPE_INVALID)
+        && !strcmp(name, "org.freedesktop.portal.Desktop") && !*after) {
+        free(awaited);
+        awaited = NULL;
+        chosen((void *)(intptr_t)GAVE_UP);
+        return DBUS_HANDLER_RESULT_NOT_YET_HANDLED;
+    }
     if (!awaited || !path || !dbus_message_is_signal(m, "org.freedesktop.portal.Request", "Response") || strcmp(path, awaited)) return DBUS_HANDLER_RESULT_NOT_YET_HANDLED;
     free(awaited);
     awaited = NULL;
@@ -226,6 +234,7 @@ static bool ask_portal(void) {
     if (!listens) {
         listens = true;
         dbus_bus_add_match(bus, "type='signal',interface='org.freedesktop.portal.Request',member='Response'", NULL);
+        dbus_bus_add_match(bus, "type='signal',sender='org.freedesktop.DBus',member='NameOwnerChanged',arg0='org.freedesktop.portal.Desktop'", NULL);
         dbus_connection_add_filter(bus, portal_said, NULL, NULL);
     }
     static unsigned last;

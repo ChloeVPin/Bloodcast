@@ -256,6 +256,10 @@ test "a long folder leaves room for the file's name, which keeps its end" {
     let r = w.rect_of(list_id().index(at).child("title")) ?? ui.Rect.zero()
     assert title.starts_with("report about") && title.ends_with("on 12.pdf") && title.contains("…")
     assert note.w > 100.0 && note.w <= WORD_ROOM && r.x + r.w < note.x
+    // On the selected row it stands before what Return does.
+    s.sel = at
+    let chosen = text_at(shown(s), list_id().child("glide").child("light").child("word"))
+    assert chosen.starts_with("a folder with") && chosen.ends_with("  ·  Open")
 }
 
 test "a long path is cut before its last folder" {
