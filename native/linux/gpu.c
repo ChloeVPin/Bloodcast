@@ -1018,7 +1018,7 @@ static void take_behind(BloodcastGpu *g) {
 
 void bloodcast_gpu_place(BloodcastGpu *g, const char *output, float x, float y) {
     if (!g) return;
-    BehindPlace at = {.x = x, .y = y, .w = g->on.w_pt, .h = g->on.h_pt, .scale = g->on.scale, .margin = g->on.margin_pt};
+    BehindPlace at = {.x = x, .y = y, .w = g->on.w_pt, .h = g->on.h_pt, .scale = g->on.scale, .margin = g->on.margin_pt, .roams = g->on.roams};
     snprintf(at.output, sizeof at.output, "%s", output ? output : "");
     bloodcast_behind_place(g->behind, &at);
     g->under_stale = true;
@@ -1028,8 +1028,24 @@ void bloodcast_gpu_before_show(BloodcastGpu *g) {
     if (g && g->look.backdrop && bloodcast_behind_look(g->behind, g->look.light)) take_behind(g);
 }
 
+// Hands on what lay behind the window, for the next one that opens in its place.
+static void leave_behind(BloodcastGpu *g) {
+    uint8_t *own = g->desktop && bloodcast_behind_picture(g->behind) ? malloc((size_t)g->desktop_w * (size_t)g->desktop_h * 4) : NULL;
+    GLuint fbo = 0;
+    if (!own) return;
+    p_glGenFramebuffers(1, &fbo);
+    p_glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+    p_glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, g->desktop, 0);
+    p_glPixelStorei(GL_PACK_ALIGNMENT, 4);
+    p_glReadPixels(0, 0, g->desktop_w, g->desktop_h, GL_RGBA, GL_UNSIGNED_BYTE, own);
+    p_glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    p_glDeleteFramebuffers(1, &fbo);
+    bloodcast_behind_leave(g->behind, own);
+}
+
 void bloodcast_gpu_after_hide(BloodcastGpu *g) {
     if (!g) return;
+    if (current(g)) leave_behind(g);
     bloodcast_behind_forget(g->behind, g->look.light);
     if (current(g)) drop_pictures(g);
 }

@@ -252,7 +252,7 @@ bool bloodcast_wayland_take(Seer *s, const BehindPlace *at, BehindPicture *out, 
     Output *o = output_named(s, at->output);
     if (!o || o->turned || o->w < 1) return false; // a turned screen comes turned
     float all_w = (float)o->w / at->scale, all_h = (float)o->h / at->scale;
-    float left = at->x < 0.0f ? (all_w - at->w) / 2.0f : at->x, top = at->y < 0.0f ? (all_h - at->h) / 2.0f : at->y;
+    float left = at->x <= UNTOLD ? (all_w - at->w) / 2.0f : at->x, top = at->y <= UNTOLD ? (all_h - at->h) / 2.0f : at->y;
     int x = (int)floorf(fmaxf(left - at->margin, 0.0f)), y = (int)floorf(fmaxf(top - at->margin, 0.0f));
     int w = (int)ceilf(fminf(left + at->w + at->margin, all_w)) - x, h = (int)ceilf(fminf(top + at->h + at->margin, all_h)) - y;
     if (w < 1 || h < 1) return false;
@@ -288,6 +288,6 @@ bool bloodcast_wayland_take(Seer *s, const BehindPlace *at, BehindPicture *out, 
     p_wl_proxy_marshal_flags(frame, FRAME_DESTROY, NULL, 1, WL_MARSHAL_FLAG_DESTROY);
     p_wl_display_flush(s->display);
     float scale = (float)shot.w / (float)w;
-    if (*own) *out = (BehindPicture){.pixels = *own, .w = (int)shot.w, .h = (int)shot.h, .bgr = bgr, .x = (left - (float)x) * scale, .y = (top - (float)y) * scale, .scale = scale};
+    if (*own) *out = (BehindPicture){.pixels = *own, .w = (int)shot.w, .h = (int)shot.h, .bgr = bgr, .x = (left - (float)x) * scale, .y = (top - (float)y) * scale, .scale = scale, .left = (float)x * scale, .top = (float)y * scale};
     return *own;
 }

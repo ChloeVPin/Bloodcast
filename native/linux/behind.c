@@ -9,6 +9,7 @@
 #include <sys/eventfd.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include "window.h"
 
 // --- The wallpaper, for desktops that show an app nothing else: GNOME, Cinnamon and Budgie on Wayland. It is read
 // small and on another thread, as decoding a large one takes a while.
@@ -169,7 +170,7 @@ Behind *bloodcast_behind_open(BloodcastGpuKind kind, void *wayland) {
     Behind *b = calloc(1, sizeof *b);
     if (!b) return NULL;
     b->kind = kind;
-    b->at = (BehindPlace){.x = -1.0f, .y = -1.0f, .scale = 1.0f};
+    b->at = (BehindPlace){.x = UNTOLD, .y = UNTOLD, .scale = 1.0f};
     if (kind == BLOODCAST_GPU_WAYLAND) b->seer = bloodcast_wayland_open(wayland);
     return b;
 }
@@ -197,8 +198,8 @@ static void lay_wallpaper(Behind *b) {
     if (w < 1 || h < 1 || b->picture.w < 1) return;
     float all_w = (float)w * to_pt, all_h = (float)h * to_pt, x = b->at.x, y = b->at.y;
     if (b->kind == BLOODCAST_GPU_X11) { x *= to_pt; y *= to_pt; }
-    if (b->at.x < 0.0f) x = (all_w - b->at.w) / 2.0f;
-    if (b->at.y < 0.0f) y = (all_h - b->at.h) / 2.0f;
+    if (b->at.x <= UNTOLD) x = (all_w - b->at.w) / 2.0f;
+    if (b->at.y <= UNTOLD) y = (all_h - b->at.h) / 2.0f;
     float each = fmaxf(all_w / (float)b->picture.w, all_h / (float)b->picture.h);
     b->picture.scale = 1.0f / each;
     b->picture.x = (x + ((float)b->picture.w * each - all_w) / 2.0f) / each;
@@ -226,13 +227,65 @@ static bool take_wallpaper(Behind *b) {
 void bloodcast_behind_place(Behind *b, const BehindPlace *at) {
     if (!b) return;
     // A window that moves takes its glass over what was there before.
-    if (b->from == SCREEN && b->at.x >= 0.0f && at->x >= 0.0f) {
-        float to_px = b->kind == BLOODCAST_GPU_X11 ? 1.0f : b->picture.scale;
+    if (b->from == SCREEN && b->at.x > UNTOLD && at->x > UNTOLD) {
+        float to_px = b->kind == BLOODCAST_GPU_X11 ? b->picture.scale / b->at.scale : b->picture.scale;
         b->picture.x += (at->x - b->at.x) * to_px;
         b->picture.y += (at->y - b->at.y) * to_px;
     }
     b->at = *at;
     if (b->from == WALLPAPER) lay_wallpaper(b);
+}
+
+// --- A window of ours that has just gone. A compositor lets it fade, and what was below it draws itself anew, so for
+// a moment a look at the screen still shows it. What lay behind it is known.
+
+#define GONE_MS 500
+
+static struct {
+    BehindPicture picture;
+    uint8_t *own;
+    char     output[64];
+    unsigned timer;
+} g_gone;
+
+static void gone(void *unused) {
+    (void)unused;
+    free(g_gone.own);
+    g_gone.own = NULL;
+    g_gone.timer = 0;
+}
+
+void bloodcast_behind_leave(Behind *b, uint8_t *own) {
+    if (!own) return;
+    if (g_gone.timer) bloodcast_cancel(g_gone.timer);
+    gone(NULL);
+    if (b->from != SCREEN) { free(own); return; }
+    g_gone.picture = b->picture;
+    g_gone.own = own;
+    memcpy(g_gone.output, b->at.output, sizeof g_gone.output);
+    g_gone.timer = bloodcast_after(GONE_MS, gone, NULL);
+}
+
+static void mend(Behind *b) {
+    const BehindPicture *from = &g_gone.picture, *to = &b->picture;
+    if (!g_gone.own || from->bgr != to->bgr || strcmp(g_gone.output, b->at.output) != 0) return;
+    float each = from->scale / to->scale;
+    int wide = (int)fmaxf(lroundf(each), 1.0f);
+    for (int y = 0; y < to->h; y++) {
+        int at_y = (int)lroundf((to->top + (float)y) * each - from->top);
+        if (at_y < 0 || at_y + wide > from->h) continue;
+        for (int x = 0; x < to->w; x++) {
+            int at_x = (int)lroundf((to->left + (float)x) * each - from->left);
+            if (at_x < 0 || at_x + wide > from->w) continue;
+            unsigned sum[3] = {0};
+            for (int j = 0; j < wide; j++) {
+                const uint8_t *p = g_gone.own + ((size_t)(at_y + j) * (size_t)from->w + (size_t)at_x) * 4;
+                for (int i = 0; i < wide; i++, p += 4) for (int k = 0; k < 3; k++) sum[k] += p[k];
+            }
+            uint8_t *out = b->own + ((size_t)y * (size_t)to->w + (size_t)x) * 4;
+            for (int k = 0; k < 3; k++) out[k] = (uint8_t)(sum[k] / (unsigned)(wide * wide));
+        }
+    }
 }
 
 // The window comes later. Where only the wallpaper can be had, that is read now.
@@ -246,7 +299,7 @@ bool bloodcast_behind_look(Behind *b, bool light) {
     drop(b);
     if (b->kind == BLOODCAST_GPU_OFFSCREEN) return false;
     bool seen = b->kind == BLOODCAST_GPU_X11 ? bloodcast_x11_take(&b->at, &b->picture, &b->own) : bloodcast_wayland_take(b->seer, &b->at, &b->picture, &b->own);
-    if (seen) { b->from = SCREEN; return true; }
+    if (seen) { b->from = SCREEN; mend(b); return true; }
     bool have = take_wallpaper(b);
     if (!have || g_wall.light != light) ask_wallpaper(light);
     return have;
