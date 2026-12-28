@@ -79,6 +79,7 @@ extern service Native {
     fn quit_app(path: [u8]) -> u64 = "bloodcast_quit_app"
     fn hide_app(path: [u8]) -> u64 = "bloodcast_hide_app"
     fn restart_app(path: [u8]) -> u64 = "bloodcast_restart_app"
+    fn end_app(anew: u64, path: [u8]) -> u64 = "bloodcast_end_app"
     fn open(as_text: u64, what: [u8]) -> u64 = "bloodcast_open"
     fn reveal(path: [u8]) -> u64 = "bloodcast_reveal"
     fn run(own_rights: u64, keep: u64, command: [u8]) -> u64 = "bloodcast_run"

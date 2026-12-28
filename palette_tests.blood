@@ -48,6 +48,7 @@ priv fn action_tag(a: Action) -> str {
         .QuitApp(_) => "quit-app"
         .HideApp(_) => "hide-app"
         .RestartApp(_) => "restart-app"
+        .EndApp { .. } => "end-app"
         .Stop { .. } => "stop"
         .LockScreen => "lock"
         .Go(_) => "go"
@@ -851,6 +852,20 @@ test "Enter pastes where macOS allows it, and Cmd+Enter only copies" {
     assert action_tag(s.action) == "paste" && action_text(s.action) == "https://example.com/page"
     update(mut s, .SecondAction)
     assert action_tag(s.action) == "copy"
+}
+
+test "an app that can't be asked to quit is only ended after a question, and Enter twice is safe" {
+    let s = fixture()
+    ask_to_end(mut s, "/usr/share/applications/editor.desktop", "Text Editor", false)
+    assert s.menu.open && s.menu.asks && s.menu.title == "Quit Text Editor without saving?"
+    assert s.menu.items.len() == 2u64 && s.menu.items[1].danger
+    update(mut s, .ActivateSelected)
+    assert s.action is .None && !s.menu.open
+    ask_to_end(mut s, "/usr/share/applications/editor.desktop", "Text Editor", true)
+    assert s.menu.title == "Restart Text Editor without saving?"
+    update(mut s, .Move(1))
+    update(mut s, .ActivateSelected)
+    assert s.action is .EndApp { path, anew } && path == "/usr/share/applications/editor.desktop" && anew
 }
 
 test "clips can be deleted one by one, and clearing asks first" {

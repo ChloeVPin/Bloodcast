@@ -79,6 +79,8 @@ pub enum Action {
     HideApp(str)
     /// The same as quitting, and open it again once it has.
     RestartApp(str)
+    /// End an app that nobody can ask to quit, and open it `anew`.
+    EndApp { path: str, anew: bool }
     /// End a process of the user's, and with `force` without letting it tidy up. The path tells it from another one that
     /// got its number since.
     Stop { pid: i64, path: str, force: bool }

@@ -207,11 +207,28 @@ priv fn read_code(mut out: Vec<Project>, store: str, home: str, parts: Vec<str>,
     }
 }
 
+/// What the editors made by JetBrains, whose settings are in `folder`, list.
+fn read_jetbrains(mut out: Vec<Project>, folder: str, home: str, apps: Vec<AppEntry>) needs { std.sys.Fs } {
+    let entries: Vec<std.sys.DirEntry> = std.sys.Fs.list(folder) ?? []
+    for e in entries {
+        for line in JETBRAINS.lines() {
+            let parts = line.split("|")
+            if parts.len() != 2u64 || !e.name.starts_with(parts[0]) { continue }
+            let version = e.name[parts[0].len()..]
+            if version.len() == 0u64 || version.byte(0u64) < 48u8 || version.byte(0u64) > 57u8 { continue }
+            let .Some(app) = editor_app(apps, parts[1], true) else { continue }
+            for file in ["recentProjects.xml", "recentSolutions.xml"] {
+                for p in listed_projects(small_file("$folder/${e.name}/options/$file", MOST_LIST), home) { out.push(Project { editor: std.text.strip_suffix(parts[1], " Community") ?? parts[1].clone(), app: app.clone(), ..p.clone() }) }
+            }
+        }
+    }
+}
+
 /// Read what the editors among `apps` worked in, newest first.
-pub fn read_projects(os: Os, home: str, apps: Vec<AppEntry>) -> Vec<Project> needs { std.sys.Fs } {
+pub fn read_projects(os: Os, home: str, apps: Vec<AppEntry>) -> Vec<Project> needs { std.sys.Fs, std.sys.Env } {
     let all: Vec<Project> = []
     if home.len() == 0u64 { return all }
-    let base = std.path.join(home, os.pick("Library/Application Support", ".config"))
+    let base = home_path(home, os.pick("Library/Application Support", ".config"))
     for (from, list) in [(base.clone(), CODE_EDITORS.clone()), (home.clone(), os.pick("", CODE_FLATPAKS))] {
         for line in list.lines() {
             let parts = line.split("|")
@@ -219,21 +236,13 @@ pub fn read_projects(os: Os, home: str, apps: Vec<AppEntry>) -> Vec<Project> nee
             if editor_app(apps, parts[1], false) is .Some(app) { read_code(mut all, "$from/${parts[0]}/User/workspaceStorage", home, parts, app) }
         }
     }
-    for maker in ["JetBrains", "Google"] {
-        let entries: Vec<std.sys.DirEntry> = std.sys.Fs.list("$base/$maker") ?? []
-        for e in entries {
-            for line in JETBRAINS.lines() {
-                let parts = line.split("|")
-                if parts.len() != 2u64 || !e.name.starts_with(parts[0]) { continue }
-                let version = e.name[parts[0].len()..]
-                if version.len() == 0u64 || version.byte(0u64) < 48u8 || version.byte(0u64) > 57u8 { continue }
-                let .Some(app) = editor_app(apps, parts[1], true) else { continue }
-                for file in ["recentProjects.xml", "recentSolutions.xml"] {
-                    for p in listed_projects(small_file("$base/$maker/${e.name}/options/$file", MOST_LIST), home) { all.push(Project { editor: std.text.strip_suffix(parts[1], " Community") ?? parts[1].clone(), app: app.clone(), ..p.clone() }) }
-                }
-            }
-        }
+    let bases: Vec<str> = [base.clone()]
+    if os is .Linux {
+        // Those from Flathub have a folder of their own here as well.
+        let own: Vec<std.sys.DirEntry> = std.sys.Fs.list(std.path.join(home, ".var/app")) ?? []
+        for e in own { if e.name.starts_with("com.jetbrains.") || e.name.starts_with("com.google.AndroidStudio") { bases.push("$home/.var/app/${e.name}/config") } }
     }
+    for from in bases { for maker in ["JetBrains", "Google"] { read_jetbrains(mut all, "$from/$maker", home, apps) } }
     let out: Vec<Project> = []
     for p in newest_projects(move all) {
         if out.len() == MOST_PROJECTS { break }
@@ -245,7 +254,7 @@ pub fn read_projects(os: Os, home: str, apps: Vec<AppEntry>) -> Vec<Project> nee
 }
 
 /// Read them when their view opens.
-fn poll_projects(mut s: State, visible: bool) needs { std.sys.Fs } {
+fn poll_projects(mut s: State, visible: bool) needs { std.sys.Fs, std.sys.Env } {
     if !visible || !(s.mode is .Projects) || s.projects.read { return }
     take_projects(mut s, if s.sandbox { made_up_projects(s.now) } else { read_projects(s.os, s.home, s.apps) })
 }

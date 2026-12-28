@@ -91,6 +91,12 @@ pub fn home_dir() -> str needs { std.sys.Env } {
 /// The folder with the user's own files, or `""` when HOME is unset.
 pub fn config_dir() -> str needs { std.sys.Env } { this_os().own_dir(home_dir(), std.sys.Env.var("XDG_CONFIG_HOME") ?? "") }
 
+/// Where `path` in the home folder is. What apps keep in `.config` on Linux goes along when that is somewhere else.
+pub fn home_path(home: str, path: str) -> str needs { std.sys.Env } {
+    let moved = std.sys.Env.var("XDG_CONFIG_HOME") ?? ""
+    if (path == ".config" || path.starts_with(".config/")) && moved.starts_with("/") { "$moved${path[7u64..]}" } else { std.path.join(home, path) }
+}
+
 /// Single-line preview of `text`, at most 56 characters and a mark where it goes on.
 pub fn preview_of(text: str) -> str { one_line(text, 56u64) }
 

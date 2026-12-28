@@ -181,8 +181,9 @@ static void token_came(void *out, struct xdg_activation_token_v1 *token, const c
 }
 static const struct xdg_activation_token_v1_listener token_events = { token_came };
 
-// A word that lets the app we start take the keyboard, to free, or NULL. The desktop gives it only to who has it.
-char *bloodcast_front_token(const char *app) {
+// A word that lets the app we start take the keyboard, to free, or NULL. The desktop gives it only to who has it. When
+// GNOME gets no use of it, it is void after `ms`.
+char *bloodcast_front_token_for(const char *app, uint32_t ms) {
     if (bloodcast_wl_places()) {
         static struct xdg_activation_v1 *activation;
         if (!activation) activation = bloodcast_wl_bind(&xdg_activation_v1_interface, 1);
@@ -201,7 +202,35 @@ char *bloodcast_front_token(const char *app) {
     }
     if (!bloodcast_x()) return NULL;
     static unsigned count;
-    return bloodcast_format("bloodcast-%d-%u-%s_TIME%u", (int)getpid(), ++count, app ? app : "app", bloodcast_x_time());
+    char *token = bloodcast_format("bloodcast-%d-%u-%s_TIME%u", (int)getpid(), ++count, app ? app : "app", bloodcast_x_time());
+    if (bloodcast_wl() && bloodcast_desktop() == DESKTOP_GNOME) bloodcast_x_announce(token, ms);
+    return token;
+}
+
+char *bloodcast_front_token(const char *app) {
+    const char *path = app ? bloodcast_app_with_id(app) : NULL;
+    char *text = path ? bloodcast_read_file(path, NULL) : NULL, *tells = text ? bloodcast_entry(text, "Desktop Entry", "StartupNotify", false) : NULL;
+    // Only these say when they are there.
+    char *token = bloodcast_front_token_for(app, tells && !strcmp(tells, "true") ? 3000 : 1000);
+    free(tells);
+    free(text);
+    return token;
+}
+
+// Adds it to a call as what the caller knows about the desktop.
+void bloodcast_add_token(DBusMessageIter *call, const char *token) {
+    DBusMessageIter all, pair, value;
+    dbus_message_iter_open_container(call, DBUS_TYPE_ARRAY, "{sv}", &all);
+    static const char *const keys[] = { "desktop-startup-id", "activation-token" };
+    for (int i = 0; token && i < 2; i++) {
+        dbus_message_iter_open_container(&all, DBUS_TYPE_DICT_ENTRY, NULL, &pair);
+        dbus_message_iter_append_basic(&pair, DBUS_TYPE_STRING, &keys[i]);
+        dbus_message_iter_open_container(&pair, DBUS_TYPE_VARIANT, "s", &value);
+        dbus_message_iter_append_basic(&value, DBUS_TYPE_STRING, &token);
+        dbus_message_iter_close_container(&pair, &value);
+        dbus_message_iter_close_container(&all, &pair);
+    }
+    dbus_message_iter_close_container(call, &all);
 }
 
 // --- Processes
@@ -416,17 +445,36 @@ static void add_terminal(Words *out) {
     }
 }
 
-// Has an app that only lives on the bus open itself.
-static uint64_t launch_on_bus(const char *id, const char *what) {
+static uint64_t launch(const char *desktop_file, const char *what, const char *action, bool may_bus);
+
+// What an app on the bus was asked for, in case it can't.
+typedef struct { char *app, *what, *action; uint64_t from; } Launch;
+
+static void came_up(DBusMessage *answer, void *data) {
+    Launch *l = data;
+    // Then its command does it. One that only took too long is still coming.
+    if (!answer && bloodcast_now_ns() - l->from < 20000000000u) launch(l->app, l->what, l->action, false);
+    free(l->app);
+    free(l->what);
+    free(l->action);
+    free(l);
+}
+
+// Has an app on the bus open itself.
+static uint64_t launch_on_bus(const char *desktop_file, const char *id, const char *what, const char *action) {
     DBusConnection *bus = bloodcast_bus();
     char *path = bloodcast_format("/%s", id);
     for (char *c = path; *c; c++) *c = *c == '.' ? '/' : *c == '-' ? '_' : *c;
-    DBusMessage *call = bus ? dbus_message_new_method_call(id, path, "org.freedesktop.Application", what ? "Open" : "Activate") : NULL;
+    DBusMessage *call = bus && dbus_validate_bus_name(id, NULL) ? dbus_message_new_method_call(id, path, "org.freedesktop.Application", action ? "ActivateAction" : what ? "Open" : "Activate") : NULL;
     free(path);
     if (!call) return 0;
-    DBusMessageIter all, list, data;
+    DBusMessageIter all, list;
     dbus_message_iter_init_append(call, &all);
-    if (what) {
+    if (action) {
+        dbus_message_iter_append_basic(&all, DBUS_TYPE_STRING, &action);
+        dbus_message_iter_open_container(&all, DBUS_TYPE_ARRAY, "v", &list);
+        dbus_message_iter_close_container(&all, &list);
+    } else if (what) {
         char *uri = what[0] == '/' ? bloodcast_uri_of(what) : strdup(what);
         dbus_message_iter_open_container(&all, DBUS_TYPE_ARRAY, "s", &list);
         dbus_message_iter_append_basic(&list, DBUS_TYPE_STRING, &uri);
@@ -434,24 +482,15 @@ static uint64_t launch_on_bus(const char *id, const char *what) {
         free(uri);
     }
     char *token = bloodcast_front_token(id);
-    dbus_message_iter_open_container(&all, DBUS_TYPE_ARRAY, "{sv}", &data);
-    static const char *const keys[] = { "desktop-startup-id", "activation-token" };
-    for (int i = 0; token && i < 2; i++) {
-        DBusMessageIter pair, value;
-        dbus_message_iter_open_container(&data, DBUS_TYPE_DICT_ENTRY, NULL, &pair);
-        dbus_message_iter_append_basic(&pair, DBUS_TYPE_STRING, &keys[i]);
-        dbus_message_iter_open_container(&pair, DBUS_TYPE_VARIANT, "s", &value);
-        dbus_message_iter_append_basic(&value, DBUS_TYPE_STRING, &token);
-        dbus_message_iter_close_container(&pair, &value);
-        dbus_message_iter_close_container(&data, &pair);
-    }
-    dbus_message_iter_close_container(&all, &data);
+    bloodcast_add_token(&all, token);
     free(token);
-    bloodcast_ask(bus, call, 25000, NULL, NULL);
+    Launch *l = malloc(sizeof *l);
+    *l = (Launch){ strdup(desktop_file), what ? strdup(what) : NULL, action ? strdup(action) : NULL, bloodcast_now_ns() };
+    bloodcast_ask(bus, call, 25000, came_up, l);
     return ++runs;
 }
 
-uint64_t bloodcast_launch(const char *desktop_file, const char *what, const char *action) {
+static uint64_t launch(const char *desktop_file, const char *what, const char *action, bool may_bus) {
     char *text = bloodcast_read_file(desktop_file, NULL);
     if (!text) return 0;
     char *group = action ? bloodcast_format("Desktop Action %s", action) : strdup("Desktop Entry");
@@ -462,13 +501,17 @@ uint64_t bloodcast_launch(const char *desktop_file, const char *what, const char
     char *ending = strstr(id, ".desktop");
     if (ending) *ending = 0;
     uint64_t run = 0;
-    if (line && *line) {
+    bool has_line = line && *line;
+    // GNOME starts these over the bus, and some come to the front only that way. Elsewhere what the bus starts may not
+    // know of the display, so there it has to run already.
+    if (may_bus && on_bus && !strcmp(on_bus, "true") && (!has_line || bloodcast_desktop() == DESKTOP_GNOME || bloodcast_bus_process(desktop_file))) run = launch_on_bus(desktop_file, id, what, action);
+    if (!run && has_line) {
         Words words = {};
         if (terminal && !strcmp(terminal, "true")) add_terminal(&words);
         take_apart(&words, line, what, text, desktop_file);
         if (words.n) run = bloodcast_spawn(words.words, folder, id, true);
         free_words(&words);
-    } else if (on_bus && !strcmp(on_bus, "true")) run = launch_on_bus(id, what);
+    }
     free(text);
     free(group);
     free(line);
@@ -478,6 +521,8 @@ uint64_t bloodcast_launch(const char *desktop_file, const char *what, const char
     free(id);
     return run;
 }
+
+uint64_t bloodcast_launch(const char *desktop_file, const char *what, const char *action) { return launch(desktop_file, what, action, true); }
 
 // --- What Blood asks for
 

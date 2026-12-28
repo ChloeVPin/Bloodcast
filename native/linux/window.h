@@ -95,6 +95,7 @@ void bloodcast_x_listen(bool (*heard)(xcb_generic_event_t *));
 void bloodcast_x_event(xcb_generic_event_t *ev);
 // The server's time, which it wants for anything that takes the keyboard.
 xcb_timestamp_t bloodcast_x_time(void);
+void bloodcast_x_announce(const char *id, uint32_t ms);
 // A window that is never shown, for the clipboard.
 xcb_window_t bloodcast_x_helper(void);
 // Tells the window manager something about `window`.
@@ -146,6 +147,10 @@ bool bloodcast_target_is_old_terminal(void);
 bool bloodcast_target_unknown(void);
 char *bloodcast_gnome_front(void);
 void bloodcast_gnome_make_way(void);
+void bloodcast_gnome_apps(void (*done)(char *paths));
+int bloodcast_bus_process(const char *desktop_file);
+bool bloodcast_gnome_quit(const char *desktop_file, const int *ids, size_t count);
+size_t bloodcast_processes_of(const char *path, int *ids, size_t most);
 bool bloodcast_own_primary(void);
 int64_t bloodcast_target(void);
 uint64_t bloodcast_can_paste(void);
@@ -155,6 +160,7 @@ bool bloodcast_any_focus(void);
 bool bloodcast_tops_told(void);
 // The path of the desktop file for what a window calls itself, for as long as the next call, or NULL.
 const char *bloodcast_app_of(const char *name);
+const char *bloodcast_app_with_id(const char *id);
 // Brings our settings window to the front on Wayland, where that is up to the desktop.
 void bloodcast_own_to_front(void);
 // Listens no more for what other windows do.
@@ -203,6 +209,8 @@ void bloodcast_paste_find(void);
 bool bloodcast_runs_under_way(void);
 void bloodcast_adopt(void);
 char *bloodcast_front_token(const char *app);
+char *bloodcast_front_token_for(const char *app, uint32_t ms);
+void bloodcast_add_token(DBusMessageIter *call, const char *token);
 char *bloodcast_uri_of(const char *path);
 
 // All windows that are open; NULL ends the list.

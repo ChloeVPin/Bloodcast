@@ -301,9 +301,7 @@ uint64_t bloodcast_reopened(void) {
     return was;
 }
 
-void bloodcast_turn(void) {
-    if (atomic_exchange(&ending, false)) menu_choice = MENU_QUIT;
-}
+void bloodcast_turn(void) {}
 void bloodcast_offscreen_turn(void) { bloodcast_pump(0); }
 
 // --- Resting: Bloodcast becomes a new process in its own place, and hands itself what it knows in memory.
@@ -398,7 +396,7 @@ void bloodcast_rest(uint64_t rest) {
 // --- Its icon in the bar, and the menu (tray.c shows them)
 
 uint64_t bloodcast_menu_choice(void) {
-    uint64_t row = menu_choice;
+    uint64_t row = atomic_exchange(&ending, false) ? MENU_QUIT : menu_choice;
     menu_choice = 0;
     if (row == MENU_QUIT) shut_door();
     return row;
