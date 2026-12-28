@@ -357,6 +357,13 @@ priv fn running_row(s: State, t: Timer, score: i64, section: str) -> ResultItem 
 /// The timers that run, the next one to be up first, above everything else in the list of an empty search.
 pub fn add_running(mut out: Vec<ResultItem>, s: State) {
     for t in s.timers { out.push(running_row(s, t, RUNNING_SCORE - t.ends, "Timers")) }
+    if s.watch is .None { return }
+    // It is among the favorites or the system actions otherwise.
+    for r in mut out {
+        if !is_watch(r) { continue }
+        r.section = "Timers"
+        r.score = RUNNING_SCORE
+    }
 }
 
 /// Above favorites, also with the time that a timer is up taken off.
@@ -443,10 +450,16 @@ pub fn timers_up(mut s: State, now: i64) -> Vec<Timer> {
 
 /// Move the time left on by to `now`. Nothing else in the list changes.
 pub fn tick(mut s: State, now: i64) {
-    if s.timers.len() == 0u64 || s.now == now { return }
+    let runs = if s.watch is .Some(w) { w.since > 0 } else { false }
+    if (s.timers.len() == 0u64 && !runs) || s.now == now { return }
     s.now = now
+    let watch = if runs { watch_note(s) } else { "" }
     let left: Vec<(i64, str)> = [(t.id, left_text(s, t)) for t in s.timers]
     for r in mut s.results {
+        if runs && is_watch(r) {
+            r.note = watch.clone()
+            s.dirty = true
+        }
         let .StopTimer(id) = r.action else { continue }
         for t in left { if t.0 == id { r.note = t.1.clone() } }
         s.dirty = true
@@ -483,6 +496,7 @@ fn stop_timer(mut s: State, id: i64) needs { Native } {
 /// Ring for the timers that are up, and move on the time of the others while the palette is open. Returns whether
 /// it rang.
 fn poll_timers(mut s: State, now: i64, visible: bool) -> bool needs { Native } {
+    if !s.sandbox && visible && s.timers.len() == 0u64 { tick(mut s, now) }
     if s.sandbox || (s.timers.len() == 0u64 && !s.time_kept) { return false }
     let up = timers_up(mut s, now)
     // One that is days away lets the computer sleep until then.
@@ -538,11 +552,23 @@ fn load_timers(mut problems: Vec<str>) -> Vec<Timer> needs { std.sys.Fs, std.sys
     out
 }
 
-/// Write the timers that run, if they changed. Returns false when that failed.
+/// The stopwatch as it was when Bloodcast quit. Its line stands before the timers.
+fn load_watch() -> Option<Watch> needs { std.sys.Fs, std.sys.Env } {
+    let ignored: Vec<str> = []
+    for line in read_own("timers.txt", mut ignored).lines() {
+        if line.starts_with(KEPT_WATCH) { return read_watch(line[KEPT_WATCH.len()..].clone()) ?? Option.None }
+    }
+    .None
+}
+
+/// What begins its line. Bloodcast before 0.2 takes that for a damaged timer, and leaves it out.
+priv const KEPT_WATCH: str = "stopwatch "
+
+/// Write the timers that run and the stopwatch, if they changed. Returns false when that failed.
 fn save_timers(mut s: State) -> bool needs { std.sys.Fs, std.sys.Env } {
     if !s.timers_dirty { return true }
     s.timers_dirty = false
-    s.sandbox || write_own("timers.txt", timers_text(s.timers).replace("\r", "\n"))
+    s.sandbox || write_own("timers.txt", "${if s.watch is .Some(_) { "$KEPT_WATCH${kept_watch(s.watch)}\n" } else { "" }}${timers_text(s.timers).replace("\r", "\n")}\n")
 }
 
 priv fn plain_long(text: str) -> i64 { try { std.text.parse_i64(text)? } catch { std.Malformed { .. } => 0, std.Overflow { .. } => 0 } }

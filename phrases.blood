@@ -9,6 +9,8 @@ priv const CHANGE_WORDS: str = "turn on|turn off|turn|switch on|switch off|toggl
 /// They say nothing about what to look for: `new file`, `close window`, `kill all`.
 priv const VAGUE_WORDS: str = "new|open|close|all|the|a|my|this|next|last|other|show|hide"
 priv const QUIT_WORDS: str = "force quit|force close|quit|close|exit|kill"
+priv const HIDE_WORDS: str = "hide|minimize|minimise"
+priv const RESTART_WORDS: str = "quit and reopen|restart|relaunch|reopen"
 
 /// The words that ask for a view, before what to look for there or, but for the last ones, behind it.
 priv const PLACES: Vec<(Mode, str, str)> = [
@@ -110,6 +112,9 @@ priv fn app_that_runs(s: State, name: str) -> Option<AppEntry> {
     found
 }
 
+/// Whether the windows of an app can be taken off the screen.
+pub fn can_hide(s: State) -> bool { s.os is .Mac || s.windows.powers & CAN_MINIMIZE != 0u64 }
+
 priv fn has_view(s: State, mode: Mode) -> bool {
     match mode {
         .Windows => s.windows.powers & CAN_LIST != 0u64
@@ -132,6 +137,10 @@ pub fn add_asked(mut out: Vec<ResultItem>, s: State, typed: str) {
     if to - from < n && to > from {
         if app_that_runs(s, joined_words(words, from, to)) is .Some(a) { out.push(ResultItem { kind: .System, title: "Quit ${a.name}", payload: "quit", action: .QuitApp(a.path.clone()), score: MEANT }) }
     }
+    let hides = if can_hide(s) { led_by(words, 0u64, HIDE_WORDS) } else { 0u64 }
+    if hides > 0u64 && hides < n { if app_that_runs(s, joined_words(words, hides, n)) is .Some(a) { out.push(ResultItem { kind: .System, title: "Hide ${a.name}", payload: "eye-off", action: .HideApp(a.path.clone()), score: MEANT }) } }
+    let again = if s.os is .Mac { led_by(words, 0u64, RESTART_WORDS) } else { 0u64 }
+    if again > 0u64 && again < n { if app_that_runs(s, joined_words(words, again, n)) is .Some(a) { out.push(ResultItem { kind: .System, title: "Restart ${a.name}", payload: "refresh", action: .RestartApp(a.path.clone()), score: MEANT }) } }
     for p in PLACES {
         if !has_view(s, p.0) { continue }
         let before = led_by(words, 0u64, p.1)

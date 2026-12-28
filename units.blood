@@ -371,6 +371,12 @@ priv fn converted(all: Vec<Unit>, q: Quantity, to: u64) -> Option<Answer> {
 /// What a fraction of a foot, a pound or an hour is in the unit below.
 priv fn in_parts(all: Vec<Unit>, v: f64, unit: u64) -> str {
     let size = std.f64.abs(v)
+    // How tall someone is, is told in both.
+    if all[unit].names[0] == "in" && size >= 36.0 && size < 1200.0 {
+        let feet = std.f64.trunc(size / 12.0)
+        let left = std.f64.round((size - feet * 12.0) * 10.0) / 10.0
+        return if left >= 12.0 { "${format_value(feet + 1.0)} ft" } else { "${format_value(feet)} ft${if left > 0.0 { " ${format_value(left)} in" } else { "" }}" }
+    }
     if size == std.f64.trunc(size) || size < 1.0 || size > 1.0e7 { return "" }
     if all[unit].family == "time" {
         let secs = std.f64.round(size * all[unit].factor)

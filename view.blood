@@ -34,6 +34,7 @@ fn still_reading(s: State) -> bool { s.mode is .Screenshots && s.look.unread > 0
 fn empty_title(s: State) -> str {
     if still_reading(s) { return "Still reading your screenshots" }
     if s.mode is .Menus && s.app_menus.items.len() == 0u64 { return no_menus(s).0 }
+    if is_typing_line(s) { return "Run a command" }
     if s.query.trim().len() > 0u64 { return if asking_problem(s).len() > 0u64 { "Not an address yet" } else { "No results" } }
     match s.mode {
         .Clipboard => if !s.prefs.clipboard { "Clipboard history is off" } else if s.paused { "Clipboard history is paused" } else { "Nothing copied yet" }
@@ -43,7 +44,7 @@ fn empty_title(s: State) -> str {
         .Emoji => "No font for emoji"
         .Windows => "No open windows"
         .Bookmarks => "No bookmarks found"
-        .Processes => "Nothing is running"
+        .Processes => if s.only == "port" { "Nothing listens on a port" } else { "Nothing is running" }
         .Menus => ""
         .All => if is_asking(s) { s.asking.what.name.clone() } else if is_showing(s) { s.showing.shell.name.clone() } else { "Nothing to show" }
     }
@@ -59,6 +60,8 @@ pub fn empty_subtitle(s: State) -> str {
     if asking_problem(s).len() > 0u64 && q.len() > 0u64 { return asking_problem(s) }
     if s.mode is .Screenshots && q.len() > 0u64 && s.look.no_reader && s.prefs.read_screenshots { return "Install Tesseract to find them by what they say, too" }
     if s.mode is .Menus { return "Nothing you can choose in ${menus_owner(s)} now matches “${head_of(q, 30u64)}”" }
+    if is_typing_line(s) { return "Type it after the >, such as > ${s.os.pick("df -h", "free -h")}. What it prints appears here" }
+    if s.mode is .Processes { if asked_port(q) is .Some(port) { return "No program of yours listens on ${if port.len() == 0u64 { "a port" } else { "port $port" }}" } }
     if q.len() > 0u64 { return "Nothing here matches “${head_of(q, 30u64)}”" }
     match s.mode {
         .Clipboard => if !s.prefs.clipboard { "Press ${s.os.press("⌘,")} to turn it on in Settings" } else if s.paused { s.os.pick("Resume it from the icon in the menu bar", "Resume it from the icon in the system tray") } else { "What you copy appears here. It is never saved to disk" }
@@ -145,7 +148,7 @@ fn row_word(mut v: ui.View<Msg>, s: State, item: ResultItem, on: bool, font: ui.
     if !on || item.kind is .Process { return fit(mut v, row_note(item), font, WORD_ROOM) }
     let does = primary_label(s, item)
     // So is the time that is left, and what tells it from another one of its name.
-    if item.note.len() > 0u64 && (item.kind is .Timer | .Window | .Bookmark | .File || item.action == Action.Carry(.LetSleep)) {
+    if item.note.len() > 0u64 && (item.kind is .Timer | .Window | .Bookmark | .File || item.action is .Carry(.LetSleep) | .Carry(.Stopwatch) | .ShowRun(_)) {
         does = "  ·  $does"
         return "${fit(mut v, item.note, font, WORD_ROOM - v.measure_text(does, font))}$does"
     }
@@ -181,7 +184,7 @@ pub fn asked_line(query: str, note: str) -> str { if note.len() > 0u64 { "$query
 pub fn shown_command(item: ResultItem) -> str {
     // What a switch in Settings would do, for whoever has not turned it on.
     if item.action is .OpenPage(_) { return item.note.clone() }
-    if item.action is .RunShell(sh) { if sh.users { return one_line(sh.command, 400u64) } }
+    if item.action is .RunShell(sh) { if sh.users && !sh.typed { return one_line(sh.command, 400u64) } }
     ""
 }
 
@@ -219,7 +222,7 @@ priv fn spoken_selection(s: State) -> str {
         return if s.menu.sel < s.menu.items.len() { "${s.menu.items[s.menu.sel].label}, ${s.menu.sel + 1u64} of ${s.menu.items.len()}, ${s.menu.title}" } else { s.menu.title.clone() }
     }
     if s.results.get_view(s.sel) is .Some(item) {
-        let kind = if item.kind is .Calculator { if item.note.len() > 0u64 { item.note.clone() } else { "answer" } } else if item.kind is .MenuItem { spoken_menu_item(s, item) } else if item.kind is .Timer { spoken_left(s, item) } else { row_note(item) }
+        let kind = if item.kind is .Calculator { if item.note.len() > 0u64 { item.note.clone() } else { "answer" } } else if item.kind is .MenuItem { spoken_menu_item(s, item) } else if item.kind is .Timer { spoken_left(s, item) } else if is_watch(item) && s.watch is .Some(_) { spoken_watch(s) } else { row_note(item) }
         let about = if kind.len() > 0u64 { ", $kind" } else { "" }
         return "${item.title}$about, ${s.sel + 1u64} of ${s.results.len()}, ${primary_label(s, item)}"
     }
@@ -242,7 +245,11 @@ pub fn key_hints(s: State) -> Vec<(str, str)> {
         if item.kind is .Clipboard { out.push(("⌘F", pin_label(s, item))) }
         if item.kind is .File { out.push(("⌘Y", if previewing(s) { "Close Preview" } else { s.os.pick("Quick Look", "Preview") })) }
     }
-    if is_asking(s) && (s.asking.questions.len() > 1u64 || s.query.len() > 0u64) {
+    if is_showing(s) && !s.showing.over { out.push(("⌘.", stop_label(s.showing))) }
+    if is_typing_line(s) {
+        if s.results.get_view(s.sel) is .Some(item) { if item.action is .RunShell(_) { out.push(("⌘↩", second_label(s, item))) } }
+        if completed_line(s) is .Some(_) { out.push(("⇥", "Edit")) }
+    } else if is_asking(s) && (s.asking.questions.len() > 1u64 || s.query.len() > 0u64) {
         if s.asking.what.answers.len() > 0u64 { out.push(("⇧⇥", "Go Back")) }
     } else if s.mode is .All { out.push(("⇥", "Views")) }
     out
@@ -476,7 +483,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
             v.col("header", ui.Box { w: .Fill, h: .Hug, pad: ui.Insets { left: 20.0, right: 20.0, top: 4.0, bottom: 4.0 } }) { mut v =>
                 v.row("search_row", ui.Box { w: .Fill, h: .Fixed { pt: HEADER_H - 8.0 }, align: .Center, gap: 10.0 }) { mut v =>
                     v.stack("lead", ui.Box { w: .Fixed { pt: 24.0 }, h: .Fixed { pt: 24.0 } }) { mut v =>
-                        v.row("face", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v => icon(mut v, s, "ic", lead_art(is_inside(s)), plain) }
+                        v.row("face", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v => icon(mut v, s, "ic", lead_art(s), plain) }
                         if is_inside(s) { v.button_box("press", "Back", .Fill, .Fill, press_st, .Back) }
                     }
                     v.field("search", field_hint(s), s.query, field_spec, |move t| .SetQuery(move t))
@@ -489,6 +496,11 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                     v.on_key(ui.KeyIn.Escape, ui.Mods {}, .Hide)
                     v.on_key(ui.KeyIn.Tab, ui.Mods {}, .CycleMode(false))
                     v.on_key(ui.KeyIn.Tab, ui.Mods { shift: true }, .CycleMode(true))
+                    if is_showing(s) && !s.showing.over {
+                        v.on_key(ui.KeyIn.Char { ch: 46u32 }, ui.Mods { cmd: true }, .StopShown)
+                        // As in a terminal. Elsewhere this one copies.
+                        if s.os is .Mac { v.on_key(ui.KeyIn.Char { ch: 99u32 }, ui.Mods { ctrl: true }, .StopShown) }
+                    }
                     // Off a Mac the field would take this one for itself, to redo.
                     if selected_file(s).len() > 0u64 { v.on_key(ui.KeyIn.Char { ch: 121u32 }, ui.Mods { cmd: true }, .Peek) }
                     // Deleting what is not there steps out of a view.

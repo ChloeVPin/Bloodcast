@@ -540,6 +540,9 @@ uint64_t bloodcast_quit_app(const uint8_t *bytes, size_t len) {
     return q.asked;
 }
 
+// Only on a Mac: closing its windows does not end every app here.
+uint64_t bloodcast_restart_app(const uint8_t *bytes, size_t len) { (void)bytes; (void)len; return 0; }
+
 // Where the keyboard went when the palette lost it: 0 nowhere, 2 to another app or window. Linux takes it only for good.
 uint64_t bloodcast_keys_went(void) {
     if (bloodcast_wl_places() || bloodcast_x_dismissed()) return 2;

@@ -13,6 +13,7 @@
 | Cmd+F | Add to or remove from favorites, or pin a copy |
 | Tab, Shift+Tab | Search, Clipboard History, Files, Screenshots, Snippets, Emoji & Symbols, or the rows of an open menu |
 | Cmd+P | Narrow the clipboard history, the files or the emoji to one kind |
+| Cmd+. | Stop the command whose output you see. Press it again to force it |
 | Cmd+Y | Quick Look at a file or a screenshot |
 | Esc | One step back: the menu, the text, the question, the view, then hide |
 | Cmd+, | Settings |
@@ -36,12 +37,26 @@ With a mouse, the highlight follows the pointer. Click to open. The button at th
 - **A color.** `#ff8800`, `rgb(255, 136, 0)` or `hsl(32, 100%, 50%)`, written another way. Add `to hsl` for the one you want.
 - **A timer.** `timer 10m`, `timer 25 min tea`, `10 minute timer`, `remind me in 20 minutes to call`. The time left stands on top of the search, where Return stops it and Cmd+K adds minutes or starts it over. A sound and a message tell when it is up. If that was while the search was closed, the next opening says so as well. A running timer keeps the computer from falling asleep by itself.
 - **An alarm or a reminder.** `alarm 7am`, `remind me to call mom at 5pm`, `remind me friday to pay rent`, `remind me on march 3 at noon to renew`. A day without a time means 9 in the morning. One that is more than a day away lets the computer sleep. Bloodcast has to run for it to ring: alarms and timers stay when it quits, and it tells what it missed when it starts again.
+- **The stopwatch.** `stopwatch` starts it. It stands on top of the search then, where Return pauses it or lets it go on, and Cmd+K copies its time or takes it off. A keyboard shortcut does the same as Return from any app.
 - **One website.** `youtube cats`, `wiki ada lovelace`, `translate good morning to german`.
 - **A text to turn into another.** `uppercase hello`, `base64 hello`, `hello world in snake case`, `lorem ipsum 3`.
 - **A window command,** such as `left half` or its initials, `lh`.
 - **A system action or a settings pane.** Volume, media keys, Wi-Fi, lock, sleep, dark mode, Hide All Other Apps, Empty Trash, restart and more. The ones that could cost you work ask first. Pick Color copies a color from anywhere on the screen. Keep Awake keeps the computer and its display on until you choose Stop Keeping Awake or quit Bloodcast, or for as long as you say: `keep awake for 45 min`, `keep awake until 6pm`.
+- **A shortcut** from the Shortcuts app on a Mac. Return runs it, and Cmd+Return opens it there.
+- **A command,** after a `>`. See [Commands](#commands).
 - **A file name,** from three letters on.
 - **Anything else.** Search the web for it, in your browser, or look a word up in Dictionary, also with `define ad hoc`.
+
+## Commands
+
+Type `>` and a command, such as `> git status`, and press Return. It runs in `zsh` from your home folder, on Linux in your own shell, and what it prints appears line by line. Type to find a line, press Return to copy it, or Cmd+Return to copy all of them.
+
+- **Stop it** with Cmd+., which does what Ctrl+C does in a terminal. If it doesn't listen, press Cmd+. again.
+- **Leave it running** with Esc, or hide Bloodcast. It stands on top of the search until you look at it again, and Bloodcast tells you when it is done.
+- **Change it** with Esc, which brings back what you typed.
+- **The ones you ran before** appear below a `>`. Tab puts the selected one into the search. Like the clipboard history, they are never written to disk, and Cmd+K forgets one at once.
+- **Run in Terminal** with Cmd+Return. A command that asks for something, such as a password, needs that.
+- **Save as Command** in Cmd+K keeps it under a name.
 
 ## Settings
 
@@ -51,7 +66,7 @@ Press Cmd+, or click Settings. Changes apply at once.
 
 ## Aliases and shortcuts
 
-In Settings, Shortcuts, find an app, a command, a view, a snippet, a settings pane or a system action. Then type an alias, or click Record and press the keys. To take a shortcut away, click it and press Delete.
+In Settings, Shortcuts, find an app, a command, a view, a snippet, a settings pane, a system action or one of Apple's shortcuts. Then type an alias, or click Record and press the keys. To take a shortcut away, click it and press Delete.
 
 A shortcut works from any app and does what Return does. A view opens in Bloodcast, and the same keys hide it again. Actions you can't undo still ask first. You can have 31 shortcuts besides the one for Bloodcast.
 
@@ -80,7 +95,7 @@ The last 60 copies, with a preview and the app each came from. Images count too,
 
 Cmd+F pins a copy, up to 40. Pinned ones stay on top and don't expire, until Bloodcast quits. To keep a copy for good, choose Save as Snippet or Save as Link in Cmd+K.
 
-Paste As in Cmd+K turns a copy or a snippet into something else first: `UPPERCASE`, `Title Case`, `snake_case`, sorted lines, everything on one line, indented JSON, URL-encoded, Base64, or a color as RGB or HSL. The copy itself stays as it is.
+Paste As in Cmd+K turns a copy or a snippet into something else first: `UPPERCASE`, `Title Case`, `snake_case`, sorted lines, everything on one line, indented JSON, URL-encoded, Base64, or a color as RGB or HSL. The copy itself stays as it is. Copy Text in Image reads the text in a copied image, line by line.
 
 <img src="clipboard.png" alt="Clipboard history with a preview" width="480">
 
@@ -88,7 +103,7 @@ Paste As in Cmd+K turns a copy or a snippet into something else first: `UPPERCAS
 
 Files finds what Spotlight knows, by name. Choose where to look in Settings, Files. Screenshots shows those taken with macOS, and finds them by name, by day such as `yesterday`, or by the text in them. The first time, macOS needs about a minute to get ready for that.
 
-Return opens a file, and pastes or copies a screenshot. Cmd+K has the rest, such as Open With and Move to Trash.
+Return opens a file, and pastes or copies a screenshot. Cmd+K has the rest, such as Open With, Copy Text in Image and Move to Trash.
 
 ## Emoji and symbols
 
@@ -104,7 +119,7 @@ Search for Bookmarks, or give it a shortcut. It finds those of Chrome, Edge, Bra
 
 ## Running processes
 
-Search for Running Processes, or type `kill`. It lists your own apps and programs with the memory and the processor time they take, the helpers of an app in one row. Cmd+P sorts by either. Return quits an app or stops a program, after asking. Two with the same name are told apart by their process ID. Cmd+K has Force Quit, the process ID and the path. What the system needs to keep you logged in is left out.
+Search for Running Processes, or type `kill`. It lists your own apps and programs with the memory and the processor time they take, the helpers of an app in one row. Cmd+P sorts by either, or shows only those that listen on a port. Type `port 3000` in the search to see what holds that one, and to stop it. Return quits an app or stops a program, after asking. Two with the same name are told apart by their process ID. Cmd+K has Force Quit, the process ID and the path. What the system needs to keep you logged in is left out.
 
 ## Pasting into other apps
 
@@ -202,7 +217,7 @@ Bloodcast goes online for one thing, and for a second one if you turn that on. I
 
 Convert currencies in Settings, Search is off at first. While it is on, Bloodcast gets one public table of exchange rates from [Frankfurter](https://frankfurter.dev), a free service that puts together the rates of many central banks, once a day. When none come, it tries again after one, two and then every four hours. Frankfurter, and Cloudflare in front of it, see your IP address and nothing of what you type: the converting is done here, through the euro where neither currency is one. The rates are kept in `rates.tsv` in your folder, readable only by your account. Turning it off deletes that file.
 
-What you copy stays in memory and is never written to disk, unless you save it as a snippet. The text in your screenshots is read on your computer and kept in a file only your account can open, on a Mac `~/Library/Caches/io.github.chloevpin.bloodcast/screenshots.tsv`. Turning it off in Settings, Files deletes that file. Anything a password manager marks as secret is never read, or is removed if the mark comes late. A password copied from an app that doesn't mark it stays in the history until you delete it or quit. One that Bloodcast makes up is marked, and never in the history.
+What you copy stays in memory and is never written to disk, unless you save it as a snippet. So do the commands you type after a `>`. What a command prints, and the text read in an image you copied, goes to a file without a name, which is gone once you have it. The text in your screenshots is read on your computer and kept in a file only your account can open, on a Mac `~/Library/Caches/io.github.chloevpin.bloodcast/screenshots.tsv`. Turning it off in Settings, Files deletes that file. Anything a password manager marks as secret is never read, or is removed if the mark comes late. A password copied from an app that doesn't mark it stays in the history until you delete it or quit. One that Bloodcast makes up is marked, and never in the history.
 
 ## If something doesn't work
 

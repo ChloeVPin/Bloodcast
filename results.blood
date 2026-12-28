@@ -35,6 +35,8 @@ pub struct Shell {
     /// Whether it comes from the user's file. It then runs without Bloodcast's own macOS permissions.
     pub users: bool
     pub printed: Printed = .Dropped
+    /// Whether it was typed into the search, where it goes back to.
+    pub typed: bool = false
 }
 
 /// What activation does; the main loop carries it out.
@@ -53,15 +55,27 @@ pub enum Action {
     PastePicture(u64)
     CopyFile(str)
     PasteFile(str)
+    /// Read the text in the picture at `path`, or with none in the copied picture `id`, and copy that.
+    CopyWords { id: u64, path: str }
     OpenWith { path: str, app: str }
     Trash(str)
     /// Have macOS ask the user to allow pasting.
     AllowPaste
     RunShell(Shell)
+    /// Run a command line in a window of the terminal.
+    RunInTerminal(str)
+    /// Go back to what the command that was started with this number prints.
+    ShowRun(u64)
+    /// Have it end, and with `force` without letting it tidy up.
+    StopRun { run: u64, force: bool }
     /// Show a file in Finder.
     Reveal(str)
     /// Ask a running app, given by its bundle path, to quit.
     QuitApp(str)
+    /// Take the windows of a running app off the screen.
+    HideApp(str)
+    /// The same as quitting, and open it again once it has.
+    RestartApp(str)
     /// End a process of the user's, and with `force` without letting it tidy up. The path tells it from another one that
     /// got its number since.
     Stop { pid: i64, path: str, force: bool }
@@ -93,6 +107,7 @@ pub enum Action {
     SaveSnippet { name: str, text: str }
     /// Add a line to the user's commands.
     SaveLink { name: str, link: str }
+    SaveCommand { name: str, line: str }
 }
 
 pub struct ResultItem {
@@ -293,7 +308,8 @@ priv fn command_words(kind: str) -> str {
         "windows" => "Bloodcast, Switch Windows"
         "menus" => "Bloodcast, Menu Bar"
         "bookmarks" => "Bloodcast, Favorites"
-        "processes" => "Kill Force Quit Stop Activity Task Manager, CPU Memory RAM Usage"
+        "processes" => "Kill Force Quit Stop Activity Task Manager, CPU Memory RAM Usage, Listening Ports"
+        "command" => "Terminal, Shell, Console Prompt, Command Line, Execute Script, Bash Zsh Cmd >"
         "new-snippet" => "Create Add Save"
         "new-link" => "Create Add Save, Quicklinks, Quick Link"
         "settings" => "Bloodcast, Preferences Prefs Options"
@@ -329,6 +345,7 @@ priv fn add_builtin(mut out: Vec<ResultItem>, s: State, f: Search) {
                 "shortcuts" => .OpenPage(.Shortcuts)
                 "guide" => .Open(GUIDE_URL)
                 "about" => .OpenPage(.About)
+                "command" => .Look { mode: .All, text: "> " }
                 "new-snippet" => ask_snippet()
                 "new-link" => ask_link("")
                 _ => .OpenSettings
@@ -359,11 +376,11 @@ priv fn add_system(mut out: Vec<ResultItem>, s: State, f: Search, every: bool) {
         let key = "sys:${en.name}"
         // Whoever asks about that while the computer is kept awake wants it to end.
         let ends = en.deed == .Some(.LetSleep) && (find_ci("awa", f.q, 0u64) is .Some(_) || f.q.starts_with("caff"))
-        // "set" is for the settings.
-        let bias: i64 = if en.deed is .Some(.Volume(_)) { -180 } else if !ends { -30 } else if s.apps.any(|a| eq_ci(plain(a.name), f.q)) { 250 } else { 500 }
+        // "set" is for the settings, and "stop" for a timer that runs.
+        let bias: i64 = if en.deed is .Some(.Volume(_)) || (en.deed is .Some(.Stopwatch) && s.watch is .None && s.timers.len() > 0u64) { -180 } else if !ends { -30 } else if s.apps.any(|a| eq_ci(plain(a.name), f.q)) { 250 } else { 500 }
         let .Some(score) = rank(f, fit_score(f, en.name, en.words), bias, key) else { continue }
         add(mut out, ResultItem {
-            kind: .System, title: en.name.clone(), payload: en.symbol.clone(), confirm: en.confirm, note: if s.awake != 0 && en.deed == .Some(.LetSleep) { awake_line(s) } else { "" }
+            kind: .System, title: en.name.clone(), payload: en.symbol.clone(), confirm: en.confirm, note: if s.awake != 0 && en.deed == .Some(.LetSleep) { awake_line(s) } else if en.deed == .Some(.Stopwatch) { watch_note(s) } else { "" }
             action: if en.deed is .Some(d) { .Carry(d) } else if en.command == LOCK_COMMAND { .LockScreen } else { .RunShell(Shell { name: en.name.clone(), command: en.command.clone(), users: false }) }
             score, key, section: "System actions"
         })
@@ -463,7 +480,7 @@ priv fn add_fallbacks(mut out: Vec<ResultItem>, s: State, q: str) {
 /// The word that `q` asks the meaning of: `serendipity` for `define serendipity`, or `""`.
 priv fn defined_word(q: str) -> str {
     let words: Vec<str> = [w.clone() for w in q.split(" ") if w.len() > 0u64]
-    for ask in ["define", "definition of", "meaning of", "synonym of", "synonyms of", "synonym for", "synonyms for", "spelling of", "spell", "dictionary"] {
+    for ask in ["define", "definition of", "meaning of", "synonym of", "synonyms of", "synonym for", "synonyms for", "synonym", "synonyms", "antonym of", "antonym", "antonyms of", "opposite of", "thesaurus", "spelling of", "spell", "dictionary"] {
         let n = ask.split(" ").len()
         // An idiom may have a few words.
         if words.len() <= n || words.len() > n + 4u64 { continue }
@@ -525,6 +542,7 @@ priv fn add_folders(mut out: Vec<ResultItem>, s: State, f: Search) {
 priv fn add_all(mut out: Vec<ResultItem>, s: State, f: Search, every: bool) {
     add_apps(mut out, s, f)
     if every || s.prefs.commands { add_commands(mut out, s, f) }
+    if every || s.prefs.shortcuts { add_shortcuts(mut out, s, f) }
     add_builtin(mut out, s, f)
     if every || s.prefs.snippets { add_snippets(mut out, s, f) }
     if every || s.prefs.panes { add_settings(mut out, s, f) }
@@ -545,7 +563,7 @@ pub fn targets(s: State, query: str) -> Vec<ResultItem> {
 /// What `key` stands for, if it is there.
 pub fn find_target(s: State, key: str) -> Option<ResultItem> {
     let all = targets(s, "")
-    let .Some(at) = all.find_index(|r| r.key == key) else { return .None }
+    let .Some(at) = all.find_index(|r| r.key == key) else { return untold_shortcut(s, key) }
     all.get_cloned(at)
 }
 
@@ -595,12 +613,15 @@ pub fn rebuild(mut s: State) {
             out = asking_rows(s, typed)
         } else if is_showing(s) {
             out = printed_rows(s, typed)
+        } else if shell_line(typed) is .Some(line) {
+            out = line_rows(s, line)
         } else {
             add_all(mut out, s, f, false)
             if !empty { drop_scattered(mut out, false) }
             if empty {
                 lead_with_habits(mut out, s, f)
                 add_running(mut out, s)
+                add_jobs(mut out, s, "")
             } else {
                 add_aliased(mut out, s, typed)
                 let moment = moment_of(s)
@@ -618,7 +639,9 @@ pub fn rebuild(mut s: State) {
                 let timed = add_timers(mut timers, s, f, typed, SUM_SCORE, moment) && row is .None
                 drop_scattered(mut out, row is .Some(_) || choices.len() > 0u64 || timers.any(|t| t.score >= MEANT))
                 if here_row(s, "Results") is .Some(r) { out.push(r) }
+                add_jobs(mut out, s, f.q)
                 add_volume(mut out, typed)
+                add_ports(mut out, typed, MEANT)
                 add_awake(mut out, s, typed)
                 // What is only told by the way leaves room for the rest: Tokyo is a tower among the emoji too.
                 let told = if row is .Some(r) { r.score == SCATTERED && r.kind is .Calculator } else { false }
@@ -674,7 +697,7 @@ pub fn rebuild(mut s: State) {
         .Menus => add_app_menus(mut out, s, f),
     }
     sort_results(mut out)
-    if s.mode is .All && !empty && !is_busy(s) {
+    if s.mode is .All && !empty && !is_busy(s) && !is_typing_line(s) {
         add_fallbacks(mut out, s, typed)
         // Last, because they come a moment later: nothing above them moves.
         add_files(mut out, s, f.q)

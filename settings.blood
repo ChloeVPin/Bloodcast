@@ -530,13 +530,15 @@ priv fn files_groups(s: State) -> Vec<FormGroup> {
 
 priv fn search_groups(s: State) -> Vec<FormGroup> {
     let engines = [(e.0.clone(), e.1.clone()) for e in ENGINES]
+    let shown: Vec<FormRow> = [
+        FormRow { key: "commands", title: "Commands and links", sub: "${count_of(s.commands.len(), "line")} in commands.tsv", controls: [button("edit_commands", "Edit…"), switch_of(s.prefs, .Commands)] }
+        FormRow { key: "snippets", title: "Snippets", sub: count_of(s.snippets.len(), "text file"), controls: [button("open_snippets", "Open Folder…"), switch_of(s.prefs, .Snippets)] }
+        FormRow { key: "panes", title: "System Settings", controls: [switch_of(s.prefs, .Panes)] }
+        FormRow { key: "system", title: "System actions", sub: "Windows, volume, media, lock, sleep, Empty Trash and more", also: "dark mode mute wi-fi eject restart", controls: [switch_of(s.prefs, .System)] }
+    ]
+    if s.os is .Mac { shown.push(FormRow { key: "apple", title: "Apple Shortcuts", sub: if s.shortcuts.len() > 0u64 { "${s.shortcuts.len()} from the Shortcuts app" } else { "What you make in the Shortcuts app" }, also: "automation workflow siri", controls: [switch_of(s.prefs, .Shortcuts)] }) }
     let out: Vec<FormGroup> = [
-        FormGroup { title: "Show in the main search", rows: [
-            FormRow { key: "commands", title: "Commands and links", sub: "${count_of(s.commands.len(), "line")} in commands.tsv", controls: [button("edit_commands", "Edit…"), switch_of(s.prefs, .Commands)] }
-            FormRow { key: "snippets", title: "Snippets", sub: count_of(s.snippets.len(), "text file"), controls: [button("open_snippets", "Open Folder…"), switch_of(s.prefs, .Snippets)] }
-            FormRow { key: "panes", title: "System Settings", controls: [switch_of(s.prefs, .Panes)] }
-            FormRow { key: "system", title: "System actions", sub: "Windows, volume, media, lock, sleep, Empty Trash and more", also: "dark mode mute wi-fi eject restart", controls: [switch_of(s.prefs, .System)] }
-        ], foot: "After you edit a file, press ${s.os.press("⌘R")}." }
+        FormGroup { title: "Show in the main search", rows: shown, foot: "After you edit a file, press ${s.os.press("⌘R")}." }
         FormGroup { rows: [
             FormRow { key: "web", title: "Search the web with", also: "google duckduckgo engine", controls: [Control.Choose { key: "web", value: s.prefs.web.clone(), choices: engines }] }
             FormRow { key: "ranking", title: "What you use most comes first", sub: "Favorites stay when you reset it", also: "habits learned order", controls: if s.habits.len() > 0u64 { [danger(s, .ResetRanking, "reset", "Reset")] } else { [] } }
@@ -634,6 +636,7 @@ pub fn kind_name(item: ResultItem) -> str {
             .Ask(a) => if a.what.then is .Open { "Link" } else { "Command" }
             .Fill(t) => if t.then is .Open { "Link" } else { "Command" }
             .Open(what) => if what.starts_with("/") { "Command" } else { "Link" }
+            .RunShell(sh) => if runs_shortcut(sh) { "Shortcut" } else { "Command" }
             _ => "Command"
         }
     }
@@ -784,7 +787,7 @@ pub fn pane_event(s: State, key: str, value: str) -> Option<PaneMsg> {
         "alias" => .Some(.SetAlias { target: rest, text: value.clone() })
         "login" => .Some(.Login(value == "1"))
         "switch" => {
-            let all: Vec<Switch> = [.Clipboard, .Commands, .Snippets, .Panes, .System, .Paste, .MenuBar, .Updates, .Currency, .Images, .Files, .ReadScreenshots]
+            let all: Vec<Switch> = [.Clipboard, .Commands, .Snippets, .Panes, .Shortcuts, .System, .Paste, .MenuBar, .Updates, .Currency, .Images, .Files, .ReadScreenshots]
             for w in all { if w.name() == rest { return .Some(.Flip(w)) } }
             .None
         }
