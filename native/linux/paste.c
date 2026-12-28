@@ -187,30 +187,6 @@ static bool asking; // the user, not for a paste
 static unsigned give_up;
 static void (*next_step)(DBusMessageIter *results);
 
-static char *token_path(void) {
-    const char *state = getenv("XDG_STATE_HOME");
-    return state && state[0] == '/' ? bloodcast_format("%s/bloodcast/paste", state) : bloodcast_format("%s/.local/state/bloodcast/paste", bloodcast_home());
-}
-
-static char *token(void) {
-    char *path = token_path(), *text = bloodcast_read_file(path, NULL);
-    free(path);
-    if (text && !*text) free(text), text = NULL;
-    return text;
-}
-
-static void keep_token(const char *text) {
-    char *path = token_path();
-    // The folders on the way there.
-    for (char *slash = strchr(path + 1, '/'); slash; slash = strchr(slash + 1, '/')) *slash = 0, mkdir(path, 0700), *slash = '/';
-    if (!text) unlink(path);
-    else {
-        FILE *f = fopen(path, "we");
-        if (f) fchmod(fileno(f), 0600), fputs(text, f), fclose(f);
-    }
-    free(path);
-}
-
 static DBusMessage *remote(const char *method) { return dbus_message_new_method_call(DESKTOP_PORTAL, DESKTOP_PATH, REMOTE, method); }
 
 static void portal_done(void) {
@@ -279,7 +255,7 @@ static DBusHandlerResult portal_said(DBusConnection *bus, DBusMessage *m, void *
     if (said == 0) next_step(&results);
     else {
         // The user said no, or took it back. Then the word is worth nothing any more.
-        if (!asking || said == 1) keep_token(NULL);
+        if (!asking || said == 1) bloodcast_keep("paste", NULL);
         portal_done();
     }
     return DBUS_HANDLER_RESULT_HANDLED;
@@ -327,7 +303,7 @@ static void portal_arrows(void *unused) {
 
 static void portal_keys(DBusMessageIter *results) {
     const char *fresh = word_in(results, "restore_token");
-    if (fresh) keep_token(fresh);
+    if (fresh) bloodcast_keep("paste", fresh);
     if (!asking) {
         portal_press(keys_for_paste(bloodcast_wl_places() || bloodcast_wl_keyboard()->map ? bloodcast_wl_keyboard() : bloodcast_x_keyboard()), 1);
         if (back) {
@@ -360,7 +336,7 @@ static void portal_choose(DBusMessageIter *results) {
     const char *made = word_in(results, "session_handle");
     if (!made) return portal_done();
     session = strdup(made);
-    char *name = expect(portal_start), *known = token();
+    char *name = expect(portal_start), *known = bloodcast_kept("paste");
     DBusMessage *call = remote("SelectDevices");
     DBusMessageIter all, list;
     uint32_t keyboard = 1, until_revoked = 2;
@@ -448,7 +424,7 @@ void bloodcast_paste_find(void) { way(); }
 uint64_t bloodcast_paste_rights(void) {
     Way by = way();
     if (by != BY_PORTAL) return by == NO_WAY ? 0 : 2;
-    char *known = token();
+    char *known = bloodcast_kept("paste");
     uint64_t rights = known ? 2 : 0;
     free(known);
     return rights;

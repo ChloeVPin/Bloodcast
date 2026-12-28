@@ -216,22 +216,26 @@ typedef struct { Hotkey keys[64]; size_t count; } Set;
 
 // Alt+Space opens a window's menu on most desktops, and would never reach us. Whether this one had it for that, and gave
 // it up.
+static char *menu_schema(void) {
+    return bloodcast_desktop_is("MATE") ? "org.mate.Marco.window-keybindings" : bloodcast_desktop_is("X-Cinnamon") ? "org.cinnamon.desktop.keybindings.wm" : "org.gnome.desktop.wm.keybindings";
+}
+
 static bool make_room(const char *name) {
     char *now, *rest = NULL;
     if (bloodcast_desktop_is("XFCE")) {
         char *at = bloodcast_format("/xfwm4/custom/%s", name);
         now = OUTPUT_OF("xfconf-query", "-c", "xfce4-keyboard-shortcuts", "-p", at);
         bool is = now && strstr(now, "popup_menu_key");
-        if (is) free(OUTPUT_OF("xfconf-query", "-c", "xfce4-keyboard-shortcuts", "-p", at, "-r"));
+        if (is) bloodcast_keep("window-menu", name), free(OUTPUT_OF("xfconf-query", "-c", "xfce4-keyboard-shortcuts", "-p", at, "-r"));
         free(at), free(now);
         return is;
     }
     bool mate = bloodcast_desktop_is("MATE");
-    char *schema = mate ? "org.mate.Marco.window-keybindings" : bloodcast_desktop_is("X-Cinnamon") ? "org.cinnamon.desktop.keybindings.wm" : "org.gnome.desktop.wm.keybindings";
+    char *schema = menu_schema();
     now = OUTPUT_OF("gsettings", "get", schema, "activate-window-menu");
     bool is = now && in_list(now, name);
     if (is) rest = mate ? strdup("disabled") : without(now, name);
-    if (rest) free(OUTPUT_OF("gsettings", "set", schema, "activate-window-menu", rest));
+    if (rest) bloodcast_keep("window-menu", name), free(OUTPUT_OF("gsettings", "set", schema, "activate-window-menu", rest));
     free(rest), free(now);
     return is;
 }
@@ -276,6 +280,20 @@ static void gnome_sync(const Set *set) {
     if (strcmp(list, want)) free(OUTPUT_OF("gsettings", "set", MEDIA_KEYS, "custom-keybindings", (char *)want));
     free(next.data);
     free(list);
+}
+
+// When Bloodcast is removed, the desktop gets back what it gave up.
+void bloodcast_give_back(void) {
+    gnome_sync(&(Set){});
+    char *name = bloodcast_kept("window-menu");
+    if (!name) return;
+    if (bloodcast_desktop_is("XFCE")) {
+        char *at = bloodcast_format("/xfwm4/custom/%s", name);
+        free(OUTPUT_OF("xfconf-query", "-c", "xfce4-keyboard-shortcuts", "-p", at, "-n", "-t", "string", "-s", "popup_menu_key"));
+        free(at);
+    } else free(OUTPUT_OF("gsettings", "reset", menu_schema(), "activate-window-menu"));
+    bloodcast_keep("window-menu", NULL);
+    free(name);
 }
 
 // sway and Hyprland take a line of their configuration at any time, and forget it when they read that anew.

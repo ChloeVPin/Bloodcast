@@ -33,7 +33,8 @@ TO="${XDG_DATA_HOME:-$HOME/.local/share}"
 BIN="$HOME/.local/bin"
 [ ! -x "$BIN/bloodcast" ] || "$BIN/bloodcast" quit || true
 if [ "${1:-}" = --remove ]; then
-    rm -rf "$BIN/bloodcast" "$TO/applications/bloodcast.desktop" "$TO/icons/hicolor/512x512/apps/bloodcast.png" \
+    [ ! -x "$BIN/bloodcast" ] || "$BIN/bloodcast" --give-back || true
+    rm -rf "$BIN/bloodcast" "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/bloodcast.desktop" "$TO/applications/bloodcast.desktop" "$TO/icons/hicolor/512x512/apps/bloodcast.png" \
         "$TO/icons/hicolor/symbolic/apps/bloodcast-symbolic.svg" "$TO/doc/bloodcast" "$TO/bloodcast"
     echo "Bloodcast is gone"
     exit
