@@ -73,19 +73,9 @@ fn copies_for(s: State, pieces: Vec<Piece>) -> Result<Vec<str>, str> needs { Nat
 }
 
 /// The text that is selected in the app in front. Without any it says why, and gives `None`.
-fn selection_for(mut s: State) -> Option<str> needs { Native, std.sys.Clock } {
+fn selection_for(mut s: State) -> Option<str> needs { Native } {
     let bytes = Vec.filled<u8>(MAX_CLIP, 0u8)
     let n = Native.selected_text(mut bytes)
-    if n == -4 {
-        // This goes over the clipboard. What was copied before has to be in the history by then, and this never gets there.
-        let _ = poll_clipboard(mut s)
-        let (known, filled) = (Native.clipboard_stamp() == s.clip_stamp, s.fill_stamp != 0 && s.fill_stamp == s.clip_stamp)
-        n = Native.copied_there(mut bytes)
-        if known {
-            s.clip_stamp = Native.clipboard_stamp()
-            if filled { s.fill_stamp = s.clip_stamp }
-        }
-    }
     if n > 0 { return .Some(std.text.from_utf8_slice(bytes.view_of()[0u64..n.to_u64()]) ?? "") }
     if n == -1 {
         ask_rights(mut s, "Reading what is selected needs the permission that pasting needs")
