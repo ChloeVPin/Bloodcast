@@ -51,6 +51,7 @@ fn open_settings_window(mut s: State) -> Option<SettingsWindow> needs { ui.Windo
 /// Draw what changed.
 fn SettingsWindow.frame(mut q: SettingsWindow, mut s: State, dirty: bool) needs { ui.WindowHost, Native, std.sys.Clock } {
     take_colors(mut s)
+    follow_keys(mut s)
     if q.light != pane_light(s) || q.contrast != s.more_contrast || q.table != table_shows(s) {
         q.light = pane_light(s)
         q.contrast = s.more_contrast

@@ -9,6 +9,7 @@ typedef enum {
     GLASS_LENS,    // the knob of a switch or slider under the finger
     GLASS_RIM,     // only the light all along the edge of a pane, and its shadow
     GLASS_KINDS,
+    GLASS_FLUID = GLASS_KINDS, // regular glass that runs together with what is next to it
 } GlassKind;
 
 // Goes to the shader as it is. Lengths in points, colours and amounts as seen (sRGB), shares of the glass's height.

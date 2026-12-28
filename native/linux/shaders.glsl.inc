@@ -141,17 +141,24 @@ flat out uvec2 v_kind;
 #ifdef GLASS_SHADOW
 uniform vec4 u_cast; // the blur of the shadow
 #endif
+#ifndef QUAD
+uniform vec4 u_run;
+#endif
 
 void main() {
     float pad = 1.5;
+    v_rect = a_rect;
 #ifdef QUAD
     if (a_kind.x == 0u && a_shadow.x > 0.01 && a_shadow.w > 0.001) pad = a_shadow.x * 2.4 + abs(a_shadow.y) + 2.0;
 #endif
 #ifdef GLASS_SHADOW
     pad = u_cast.x * 2.7 + 2.0;
 #endif
-    v_pt = a_rect.xy - pad + corner() * (a_rect.zw + 2.0 * pad);
-    v_rect = a_rect; v_radii = a_radii; v_border = a_border; v_fill = a_fill; v_ink = a_ink; v_shadow = a_shadow; v_kind = a_kind;
+#ifndef QUAD
+    if (u_run.x > 0.0) v_rect.xz = u_run.yz;
+#endif
+    v_pt = v_rect.xy - pad + corner() * (v_rect.zw + 2.0 * pad);
+    v_radii = a_radii; v_border = a_border; v_fill = a_fill; v_ink = a_ink; v_shadow = a_shadow; v_kind = a_kind;
     clip_of(a_kind.y, a_clip, v_clip, v_clip_radii);
     gl_Position = place(v_pt);
 }
@@ -691,17 +698,44 @@ vec2 outward(vec2 p, vec2 box, float r) {
     vec2 q = abs(p) - (box - r), n = q.x > 0.0 && q.y > 0.0 ? normalize(q) : q.x > q.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
     return vec2(p.x < 0.0 ? -n.x : n.x, p.y < 0.0 ? -n.y : n.y);
 }
+
+uniform vec4 u_run;       // how many pieces run together to this glass, or 0, and from where they go how far
+uniform vec4 u_pieces[8]; // `Run` in gpu.c
+
+// How far it is to the edge, and the way out to that.
+float edge(vec2 p, vec2 box, float r, out vec2 n) {
+    n = outward(p, box, r);
+    float d = rounded(p, box, r, false);
+    if (u_run.x < 1.5) return d;
+    for (int i = 0; i < int(u_run.x); i++) {
+        vec4 piece = u_pieces[i];
+        vec2 one = vec2((piece.y - piece.x) * 0.5, box.y), at = vec2(v_pt.x - piece.x - one.x, p.y), out_of = outward(at, one, r);
+        float next = rounded(at, one, r, false);
+        if (i == 0) { d = next; n = out_of; continue; }
+        // Between two of them the edge is drawn in, and turns from the one into the other.
+        float near = piece.z > 0.0 ? max(1.0 - abs(next - d) / piece.z, 0.0) : 0.0;
+        n = next < d ? mix(out_of, n, near * 0.5) : mix(n, out_of, near * 0.5);
+        d = min(next, d) - near * near * piece.z * 0.25;
+    }
+    // None of it is higher than one of them.
+    float flat_edge = abs(p.y) - box.y;
+    if (flat_edge > d) { d = flat_edge; n = vec2(0.0, sign(p.y)); }
+    // In the very middle of where two meet there is no way out, and so no light and nothing to bend.
+    n /= max(length(n), 0.35);
+    return d;
+}
 #endif
 
 #if defined(GLASS_SHADOW) && defined(FRAGMENT)
 // Only around the glass, as what lies under it would show through.
 void main() {
     vec2 box = v_rect.zw * 0.5, p = v_pt - (v_rect.xy + box);
-    float r = min(corner_radius(p, v_radii), min(box.x, box.y)), d = rounded(p, box, r, false);
+    vec2 n;
+    float r = min(corner_radius(p, v_radii), min(box.x, box.y)), d = edge(p, box, r, n);
     float cov = clamp(0.5 - d / (2.0 * SOFT), 0.0, 1.0);
     float shade = soft_box(p - vec2(0.0, 0.25 * CAST_BLUR), box, r, CAST_BLUR, false) * CAST;
     // An edge that faces sideways gets no light, but a dark line around it.
-    float side = pow(abs(outward(p, box, r).x), 5.0), line = clamp(0.5 - (abs(d - 0.5) - 0.5) / (2.0 * SOFT), 0.0, 1.0);
+    float side = pow(abs(n.x), 5.0), line = clamp(0.5 - (abs(d - 0.5) - 0.5) / (2.0 * SOFT), 0.0, 1.0);
     if (SIDE < 0.0) side = mix(0.68, 1.0, side);
     shade = max(shade, abs(SIDE) * side * line);
     o_color = vec4(0.0, 0.0, 0.0, max(shade + noise(), 0.0) * (1.0 - cov) * clamp(v_border.w, 0.0, 1.0) * clip_coverage(v_clip, v_clip_radii, v_pt));
@@ -734,10 +768,10 @@ const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 
 void main() {
     vec2 box = v_rect.zw * 0.5, p = v_pt - (v_rect.xy + box);
-    float least = min(box.x, box.y), r = min(corner_radius(p, v_radii), least), d = rounded(p, box, r, false);
+    vec2 n;
+    float least = min(box.x, box.y), r = min(corner_radius(p, v_radii), least), d = edge(p, box, r, n);
     float cov = (u_panel > 0.0 ? 1.0 : clamp(0.5 - d / (2.0 * SOFT), 0.0, 1.0) * clip_coverage(v_clip, v_clip_radii, v_pt)) * clamp(v_border.w, 0.0, 1.0);
     if (cov <= 0.0005) discard;
-    vec2 n = outward(p, box, r);
     float deep = max(-d, 0.0), high = 2.0 * least, bevel = min(BEVEL * high, 20.0);
     vec3 c = FACE.rgb;
     float solid = FACE.a;

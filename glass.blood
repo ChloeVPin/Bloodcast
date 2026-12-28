@@ -11,6 +11,11 @@ pub const GLASS_CLEAR: f32 = 1.0
 pub const GLASS_LENS: f32 = 2.0
 /// Only the light along the edge of a pane, and its shadow. What is inside stays as it is.
 pub const GLASS_RIM: f32 = 3.0
+/// Regular glass, as high as the pieces of it that are drawn next to it. Those that are close run together.
+pub const GLASS_FLUID: f32 = 4.0
+
+/// How the glass of the settings changes its shape: there, and back.
+const GLASS_SPRING: ui.motion.Token = ui.motion.Token { enter: ui.motion.Spring { duration: 0.3066, bounce: 0.2193 }, exit: ui.motion.Spring { duration: 0.2523, bounce: 0.0763 } }
 
 /// A piece of glass on top of everything drawn so far. `lit` is more light on all of it, as under a finger.
 pub fn glass_style(kind: f32, radius: f32, lit: f32) -> ui.Style {
@@ -281,6 +286,12 @@ fn control_font() -> ui.Font { ui.Font.sized(13.0, ui.FACE_REGULAR) }
 
 fn clamped(x: f32) -> f32 { if x < 0.0 { 0.0 } else if x > 1.0 { 1.0 } else { x } }
 
+/// From 0 to 1 while `at` goes from one number to the other, slowly at both ends.
+fn ramp(at: f32, from: f32, to: f32) -> f32 {
+    let t = clamped((at - from) / (to - from))
+    t * t * (3.0 - 2.0 * t)
+}
+
 /// Nothing to see, but it takes clicks and is read aloud.
 fn unseen_face() -> ui.Style {
     let clear = ui.Color.clear()
@@ -548,7 +559,7 @@ priv fn let_go(s: State, x: f32, y: f32) -> Msg { if popup_row(s.pane.touch.popu
 fn popup_menu(mut v: ui.View<Msg>, s: State, t: Tones) {
     let open = s.pane.touch.popup.key.len() > 0u64
     let p = if open { s.pane.touch.popup } else { s.pane.touch.left }
-    let grown = v.spring("popup_grown", if open { 1.0 } else { 0.0 }, ui.motion.MORPH)
+    let grown = v.spring("popup_grown", if open { 1.0 } else { 0.0 }, GLASS_SPRING)
     if p.key.len() == 0u64 || !open && grown < TURNED { return }
     if open { popup_keys(mut v, s, p) }
     let holds = p.now < p.choices.len()

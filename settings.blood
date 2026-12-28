@@ -80,6 +80,9 @@ pub struct Pane {
     pub try_hotkey: str = ""
     /// What it is for: a target of the Shortcuts page, or `""` for Bloodcast itself.
     pub record_for: str = ""
+    /// What the large keys on General say, after what they said before, and how often that has changed.
+    pub keys: Vec<str> = []
+    pub keys_turn: u64 = 0
     /// The row of the Shortcuts page that shows a place for an alias, though it has none: the one that is changed. After
     /// new keys it does until a time, in case an alias is wanted too, or as long as the keyboard is there.
     pub opened: str = ""
@@ -223,6 +226,26 @@ pub fn end_alias(mut s: State) {
     s.pane.touch.alias_of = ""
     s.pane.touch.alias = ""
     if target.len() > 0u64 { apply_pane(mut s, .SetAlias { target, text }) }
+}
+
+/// What is on the large keys at the top of General, with a tab between two of them.
+pub fn large_key_words(s: State) -> str {
+    if s.pane.recording && s.pane.record_for.len() == 0u64 { return "Press the new keys" }
+    let caps = std.text.join(s.os.caps(s.prefs.hotkey), "\t")
+    if caps.len() == 0u64 { "Record" } else { caps }
+}
+
+/// Keeps what they said, as they turn from one into the other.
+pub fn follow_keys(mut s: State) {
+    let now = large_key_words(s)
+    let n = s.pane.keys.len()
+    if n > 0u64 {
+        if s.pane.keys[n - 1u64] == now { return }
+        s.pane.keys_turn += 1
+    }
+    s.pane.keys.push(now)
+    // More than two turns are never under way.
+    if s.pane.keys.len() > 3u64 { s.pane.keys = s.pane.keys[1u64..4u64].to_vec() }
 }
 
 priv fn apply_pane(mut s: State, move msg: PaneMsg) {

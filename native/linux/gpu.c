@@ -17,7 +17,7 @@ typedef struct { float x0, y0, x1, y1; } Box;
 typedef enum { P_QUAD, P_TRIANGLE, P_IMAGE, P_STROKE, P_GLYPH, P_GLASS_SHADOW, P_GLASS, P_GLASS_PLAIN, P_SMALLER, P_SOFTER, P_LAYER, P_WINDOW, P_FLOW, PROGRAMS } Pass;
 static const char *const PASS_NAMES[PROGRAMS] = {"QUAD", "TRIANGLE", "IMAGE", "STROKE", "GLYPH", "GLASS_SHADOW", "GLASS", "GLASS_PLAIN", "SMALLER", "SOFTER", "LAYER", "WINDOW", "FLOW"};
 
-#define UNIFORMS(X) X(view) X(clips) X(image) X(atlas) X(pictures) X(cast) X(to) X(from) X(part) X(blur) X(optics) X(sharp) X(soft) X(at) X(panel) X(behind) X(shade) X(edge) X(near) X(far) X(wide)
+#define UNIFORMS(X) X(view) X(clips) X(image) X(atlas) X(pictures) X(cast) X(to) X(from) X(part) X(blur) X(optics) X(sharp) X(soft) X(at) X(panel) X(behind) X(shade) X(edge) X(near) X(far) X(wide) X(run) X(pieces)
 typedef struct {
     GLuint id;
     bool   tried;
@@ -54,6 +54,15 @@ typedef struct {
     int16_t  left, top;
     bool     color;
 } Glyph;
+
+#define PIECES 8 // as in shaders.glsl.inc
+
+// Glass that runs together: from where to where in points, from left to right, and how far each flows into the last one.
+typedef struct {
+    int   count;
+    float x, w;
+    float each[PIECES][4];
+} Run;
 
 typedef struct {
     GLuint   tex;
@@ -612,6 +621,36 @@ static Optics optics_of(const BloodcastLook *l, GlassKind kind) {
     return o;
 }
 
+// Pieces that lie in each other are one. Closer than 9 points two flow together, and more so the closer they are.
+static Run run_of(const QuadInst *q, uint32_t count) {
+    Run r = {0};
+    float from[PIECES], upto[PIECES];
+    int n = 0;
+    for (uint32_t i = 0; i < count; i++) {
+        const float x = q[i].rect.x, end = x + q[i].rect.z;
+        int at = n++;
+        for (; at > 0 && from[at - 1] > x; at--) from[at] = from[at - 1], upto[at] = upto[at - 1];
+        from[at] = x;
+        upto[at] = end;
+    }
+    const float high = q[0].rect.w;
+    for (int i = 0; i < n; i++) {
+        float *last = r.count ? r.each[r.count - 1] : NULL;
+        const float gap = last ? from[i] - last[1] : 0;
+        if (last && gap <= -high) {
+            last[1] = fmaxf(last[1], upto[i]);
+            continue;
+        }
+        float *it = r.each[r.count++];
+        it[0] = from[i];
+        it[1] = upto[i];
+        it[2] = !last ? 0 : 18.0f * (gap > 0 ? fminf(1, fmaxf(0, (12.0f - gap) / 3.0f)) : 1.0f + gap / high);
+    }
+    r.x = r.each[0][0];
+    r.w = r.each[r.count - 1][1] - r.x;
+    return r;
+}
+
 static const Program *use_glass(BloodcastGpu *g, Pass pass, GlassKind kind) {
     const Program *p = use(g->s, pass, g->on.w_pt, g->on.h_pt, g->on.scale);
     if (!p) return NULL;
@@ -620,6 +659,7 @@ static const Program *use_glass(BloodcastGpu *g, Pass pass, GlassKind kind) {
     p_glUniform4f(p->cast, o.cast_blur, 0.0f, 0.0f, 0.0f);
     p_glUniform4f(p->wide, 0.0f, 0.0f, 0.0f, 0.0f);
     p_glUniform1f(p->panel, 0.0f);
+    p_glUniform4f(p->run, 0.0f, 0.0f, 0.0f, 0.0f);
     return p;
 }
 
@@ -650,12 +690,31 @@ static void in_layer(BloodcastGpu *g) {
 #define AROUND_PT 64.0f // how much of the desktop beside the panel throws light on glass near its edge
 #define AROUND_BY 4.0f  // points per pixel of the picture for it
 
-// Pieces of glass that don't lie on each other. What is under them is drawn already: they bend a copy of it.
-static void draw_glass(BloodcastGpu *g, const QuadInst *q, size_t at, uint32_t count, GlassKind kind) {
+static void say_run(const Program *p, const Run *r) {
+    if (!r) return;
+    p_glUniform4f(p->run, (float)r->count, r->x, r->w, 0.0f);
+    p_glUniform4fv(p->pieces, r->count, r->each[0]);
+}
+
+// Pieces of glass that don't lie on each other, or one that `run` makes of them. What is under them is drawn already:
+// they bend a copy of it.
+static void draw_glass(BloodcastGpu *g, const QuadInst *q, size_t at, uint32_t count, GlassKind kind, const Run *run) {
     float scale = g->on.scale;
+    QuadInst all;
+    if (run) {
+        all = q[0];
+        all.rect.x = run->x;
+        all.rect.z = run->w;
+        q = &all;
+        count = 1;
+    }
     lay_down(g, false);
     Optics o = optics_of(&g->look, kind);
-    if ((o.cast > 0.0f || o.side != 0.0f) && use_glass(g, P_GLASS_SHADOW, kind)) draw(g->s, P_QUAD, at, count);
+    const Program *p = o.cast > 0.0f || o.side != 0.0f ? use_glass(g, P_GLASS_SHADOW, kind) : NULL;
+    if (p) {
+        say_run(p, run);
+        draw(g->s, P_QUAD, at, count);
+    }
     if (!picture(&g->grab, g->scene.w, g->scene.h, GL_RGBA8)) return;
     Box boxes[TOGETHER];
     for (uint32_t i = 0; i < count; i++) boxes[i] = grown(quad_box(&q[i], scale), 2.0f);
@@ -666,9 +725,10 @@ static void draw_glass(BloodcastGpu *g, const QuadInst *q, size_t at, uint32_t c
         for (uint32_t i = 0; i < count; i++) copy(&g->scene, &g->grab, grown(boxes[i], reach));
         level = soften(g->s, &g->soft, g->grab.tex, g->grab.w, g->grab.h, boxes, (int)count, o.soft * scale, &reach);
     } else for (uint32_t i = 0; i < count; i++) copy(&g->scene, &g->grab, grown(boxes[i], 40.0f * scale));
-    const Program *p = use_glass(g, P_GLASS, kind);
+    p = use_glass(g, P_GLASS, kind);
     draw_into(&g->scene);
     if (p) {
+        say_run(p, run);
         p_glDisable(GL_BLEND);
         bind(0, g->grab.tex);
         const Picture *soft = level ? &g->soft.level[level] : &g->grab;
@@ -707,12 +767,19 @@ static void draw_quads(BloodcastGpu *g, const QuadInst *q, size_t at, uint32_t c
                 draw_rim(g, at + i++ * sizeof *q);
                 continue;
             }
+            if (kind == GLASS_FLUID) {
+                while (++n < count && n - i < PIECES && (float)q[n].border.y == GLASS_FLUID) {}
+                const Run run = run_of(&q[i], n - i);
+                draw_glass(g, &q[i], at + i * sizeof *q, n - i, GLASS_REGULAR, &run);
+                i = n;
+                continue;
+            }
             for (n = i + 1; n < count && n - i < TOGETHER && (q[n].kind == QUAD_GLASS || q[n].kind == QUAD_GLASS_PILL) && (float)q[n].border.y == kind; n++) {
                 bool apart = true;
                 for (uint32_t k = i; k < n && apart; k++) apart = !touch(quad_box(&q[k], scale), quad_box(&q[n], scale));
                 if (!apart) break;
             }
-            draw_glass(g, &q[i], at + i * sizeof *q, n - i, kind >= 0.0f && kind < GLASS_KINDS ? (GlassKind)kind : GLASS_REGULAR);
+            draw_glass(g, &q[i], at + i * sizeof *q, n - i, kind >= 0.0f && kind < GLASS_KINDS ? (GlassKind)kind : GLASS_REGULAR, NULL);
         }
         i = n;
     }

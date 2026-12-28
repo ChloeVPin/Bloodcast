@@ -32,6 +32,9 @@ const CARD_W: f32 = PAGE_W - 2.0 * CARD_X
 const CONTROL_GAP: f32 = 26.0
 /// How high the keys at the top of General are.
 const LARGE_KEY: f32 = 60.0
+const LARGE_KEY_GAP: f32 = 12.0
+/// Wider than any of them, in the middle, so that nothing moves with the width of the button.
+const KEYS_STAGE: f32 = 640.0
 const NAV_X: f32 = 228.0
 const NAV_W: f32 = 87.0
 const NAV_H: f32 = 36.0
@@ -438,7 +441,7 @@ priv fn lead_row(mut v: ui.View<Msg>, s: State, t: Tones, r: FormRow) {
     v.col("row_${r.key}", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 0.0, pad: ui.Insets { left: CARD_PAD, right: CARD_PAD, top: 34.0, bottom: 22.3 } }) { mut v =>
         v.describe(0u8, r.title)
         for c in r.controls {
-            if c is .Keys { target, caps } { large_keys(mut v, s, t, target, caps) } else { draw_control(mut v, s, t, c, r.title) }
+            if c is .Keys { target, caps: _ } { large_keys(mut v, s, t, target) } else { draw_control(mut v, s, t, c, r.title) }
             v.spacer("below", .Fill, .Fixed { pt: 20.0 })
         }
         v.text("title", r.title, v.style(ui.Style { font: ui.Font.aligned(15.0, ui.FACE_SEMIBOLD, ui.TextAlign.Center), color: .Some(t.ink) }))
@@ -483,26 +486,75 @@ priv fn keys_control(mut v: ui.View<Msg>, s: State, t: Tones, target: str, caps:
     push_control(mut v, s, t, "keys_$target", label, face, w, .Pane(if recording { .StopRecording } else { .Record(target.clone()) }))
 }
 
-/// A shortcut as the keys themselves, round or as long as their names.
-priv fn large_keys(mut v: ui.View<Msg>, s: State, t: Tones, target: str, caps: str) {
+/// One of the large keys: where it is, from the middle of all of them, and what it says.
+struct LargeKey {
+    x: f32
+    w: f32
+    word: str
+    font: ui.Font
+}
+
+/// The keys that say `words`, round or as long as their names.
+priv fn large_keys_of(mut v: ui.View<Msg>, words: str) -> Vec<LargeKey> {
+    let out: Vec<LargeKey> = []
+    let all = 0.0f32
+    for word in words.split("\t") {
+        let one = std.text.char_count(word) < 2u64
+        let font = ui.Font.aligned(if one { 26.0 } else { 17.0 }, ui.FACE_MEDIUM, ui.TextAlign.Center)
+        let w = if one { LARGE_KEY } else { std.f32.ceil(v.measure_text(word, font)) + 72.0 }
+        out.push(LargeKey { x: all, w, word: word.clone(), font })
+        all += w + LARGE_KEY_GAP
+    }
+    let half = (all - LARGE_KEY_GAP) / 2.0
+    for key in mut out { key.x -= half }
+    out
+}
+
+priv fn width_of(keys: Vec<LargeKey>) -> f32 { -2.0 * keys[0].x }
+
+/// The shortcut that opens Bloodcast, as large keys of glass. To record another, the keys run together into one, which
+/// parts into the new ones.
+priv fn large_keys(mut v: ui.View<Msg>, s: State, t: Tones, target: str) {
     let recording = s.pane.recording && s.pane.record_for == target
-    let label = if recording { "Press the new keys" } else if caps.len() == 0u64 { "Record" } else { caps.clone() }
-    let keys: Vec<str> = if recording || caps.len() == 0u64 { [label.clone()] } else { caps.split(" ") }
-    v.stack("keys_$target", ui.Box { w: .Hug, h: .Fixed { pt: LARGE_KEY } }) { mut v =>
-        let ring = v.style(ui.Style { corners: .Capsule, bg: .Some(ui.Color.clear()), focus_for: v.scope_id().child("action") })
-        v.row("caps", ui.Box { w: .Hug, h: .Fill, gap: 12.0, style: ring }) { mut v =>
-            v.decorative()
-            let face = v.style(glass_style(GLASS_REGULAR, LARGE_KEY / 2.0, 0.0))
-            for i in 0..keys.len() {
-                let one = std.text.char_count(keys[i]) < 2u64
-                let font = ui.Font.aligned(if one { 26.0 } else { 17.0 }, ui.FACE_MEDIUM, ui.TextAlign.Center)
-                let wide = if one { LARGE_KEY } else { std.f32.ceil(v.measure_text(keys[i], font)) + 72.0 }
-                v.row_ix(i, ui.Box { w: .Fixed { pt: wide }, h: .Fill, align: .Center, justify: .Center, style: face }) { mut v =>
-                    v.text("cap", keys[i], v.style(ui.Style { font, color: .Some(t.ink), overlay: true, blocks_input: false }))
+    let said: Vec<str> = if s.pane.keys.len() > 0u64 { s.pane.keys.clone() } else { [large_key_words(s)].to_vec() }
+    let last = said.len() - 1u64
+    // How far the last turn is still to go. Changed again on the way, the keys first go through what they had to become.
+    let left = s.pane.keys_turn.to_f32() - v.spring("keys_turn", s.pane.keys_turn.to_f32(), GLASS_SPRING)
+    let now = if left > 1.0 && last > 1u64 { last - 1u64 } else { last }
+    let g = if now == 0u64 { 1.0 } else { std.f32.max(0.0, 1.0 + (last - now).to_f32() - left) }
+    let to = large_keys_of(mut v, said[now])
+    let from = large_keys_of(mut v, said[if now > 0u64 { now - 1u64 } else { 0u64 }])
+    let wide = width_of(large_keys_of(mut v, said[last]))
+    v.stack("keys_$target", ui.Box { w: .Fixed { pt: wide }, h: .Fixed { pt: LARGE_KEY } }) { mut v =>
+        v.col("middle", ui.Box { w: .Fill, h: .Fill, align: .Center }) { mut v =>
+            v.stack("stage", ui.Box { w: .Fixed { pt: KEYS_STAGE }, h: .Fill }) { mut v =>
+                v.decorative()
+                let face = v.style(glass_style(GLASS_FLUID, LARGE_KEY / 2.0, 0.0))
+                // Those that have run together are one.
+                for i in 0..(if g == 1.0 { to.len() } else { std.num.max<u64>(from.len(), to.len()) }) {
+                    let (a, b) = (std.num.min<u64>(i, from.len() - 1u64), std.num.min<u64>(i, to.len() - 1u64))
+                    v.row("at_$i", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets { left: KEYS_STAGE / 2.0 + from[a].x + (to[b].x - from[a].x) * g } }) { mut v =>
+                        v.rect("glass", ui.Box { w: .Fixed { pt: from[a].w + (to[b].w - from[a].w) * g }, h: .Fill, style: face })
+                    }
                 }
+                if g < 0.4 { large_words(mut v, t, "old", from, 1.0 - ramp(g, 0.0, 0.4)) }
+                large_words(mut v, t, "new", to, ramp(g, 0.45, 0.95))
             }
         }
+        v.rect("ring", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { corners: .Capsule, bg: .Some(ui.Color.clear()), focus_for: v.scope_id().child("action") }) })
+        let label = if recording { "Press the new keys" } else { said[last].replace("\t", " ") }
         v.button_box("action", label, .Fill, .Fill, v.style(unseen_face()), .Pane(if recording { .StopRecording } else { .Record(target.clone()) }))
+    }
+}
+
+/// What the large keys say.
+priv fn large_words(mut v: ui.View<Msg>, t: Tones, key: str, keys: Vec<LargeKey>, seen: f32) {
+    for i in 0..keys.len() {
+        v.row("${key}_$i", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets { left: KEYS_STAGE / 2.0 + keys[i].x } }) { mut v =>
+            v.row("room", ui.Box { w: .Fixed { pt: keys[i].w }, h: .Fill, align: .Center, justify: .Center }) { mut v =>
+                v.text("word", keys[i].word, v.style(ui.Style { font: keys[i].font, color: .Some(t.ink), overlay: true, blocks_input: false, opacity: seen }))
+            }
+        }
     }
 }
 
