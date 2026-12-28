@@ -239,7 +239,7 @@ priv fn answers_for(s: State, typed: str) -> Vec<ResultItem> {
     }
     if typed.len() > 0u64 {
         // A search says what it looks for. What goes into a text speaks for itself.
-        let title = if s.asking.what.then is .Open && s.asking.questions.len() == 1u64 { "$name: $typed" } else { typed.clone() }
+        let title = if s.asking.what.then is .Open && s.asking.questions.len() == 1u64 { if name.starts_with("Search ") { "Search ${name[7u64..]} for “$typed”" } else { "$name: $typed" } } else { typed.clone() }
         out.push(ResultItem { kind: .Fallback, title, payload: what_symbol(s), action: .Answer(typed.clone()), section })
     } else if q.otherwise is .Some(d) {
         out.push(ResultItem { kind: .Fallback, title: if d.len() == 0u64 { "Leave it empty" } else { d.clone() }, note: if d.len() == 0u64 { "" } else { "Default" }, payload: what_symbol(s), action: .Answer(d.clone()), section })

@@ -40,6 +40,12 @@ On Linux, `.github/workflows/portable.yml` names what the build needs, and `./sc
 New behaviour needs a test. Anything that ends a session or destroys data must ask first, with Cancel
 selected.
 
+## Translations
+
+Every language is a file in `languages/`, which any editor for `.po` files opens. Most of the texts were translated by a
+computer. Correct what reads wrong, and take the word `fuzzy` away from each text you checked. The notes in the file say
+where a text stands, and `python3 scripts/texts.py check de` finds what is missing or too much.
+
 ## Clean-room rule
 
 Tinycast is AGPL-3.0. Do not copy its code, text or assets into Bloodcast.

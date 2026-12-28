@@ -27,7 +27,7 @@ test "shortcuts read as macOS shows them" {
         ((0u64, 0u64, 0u64, 0u64), ""), ((0u64, 0u64, 0u64, 8u64), "")
     ]
     for c in cases { assert std.text.join(menu_keys(c.0.0, c.0.1, c.0.2, c.0.3), " ") == c.1 }
-    assert spoken_keys(menu_keys(115u64, 0u64, 0u64, 5u64)) == "Control Shift Command S"
+    assert spoken_keys(Tongue {}, menu_keys(115u64, 0u64, 0u64, 5u64)) == "Control Shift Command S"
 }
 
 test "the menus are listed in their order, under the name of each" {

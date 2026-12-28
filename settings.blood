@@ -169,6 +169,7 @@ pub enum PaneMsg {
     /// How much shows through the glass, and whether the settings window is light, on Linux.
     SeeThrough(i64)
     Appear(str)
+    Speak(str)
     ChooseApp
     SkipApp(str)
     KeepApp(str)
@@ -387,6 +388,11 @@ priv fn apply_pane(mut s: State, move msg: PaneMsg) {
             s.prefs.appearance = how.clone()
             s.changed.push(("appearance", how))
         }
+        .Speak(code) => {
+            s.prefs.language = code.clone()
+            s.changed.push(("language", code))
+            s.want_tongue = true
+        }
         .ChooseApp => s.pane.want_app = true,
         .SkipApp(name) => {
             let plain_name = skip_name(name)
@@ -564,6 +570,13 @@ priv fn general_groups(s: State) -> Vec<FormGroup> {
         }
         out[0].rows.push(FormRow { key: "input_source", title: "Keyboard layout on open", sub: "Yours comes back when the search closes", also: "input source language latin", controls: [Control.Choose { key: "input_source", value: s.prefs.input_source.clone(), choices: sources }] })
     }
+    if s.tongue.all.len() > 0u64 {
+        let choices: Vec<(str, str)> = [("auto", "Same as the system"), ("en", "English")]
+        for a in s.tongue.all { choices.push(a.clone()) }
+        let rows: Vec<FormRow> = [FormRow { key: "language", title: "Language", also: "translation english", controls: [Control.Choose { key: "language", value: s.prefs.language.clone(), choices }] }]
+        if !s.tongue.checked { rows.push(FormRow { key: "improve", title: "Something reads wrong?", sub: "This translation was made by a computer, and nobody who speaks the language has checked it yet", controls: [button("improve", "Help Improve It")] }) }
+        out.push(FormGroup { rows })
+    }
     if s.os is .Linux { out.push(FormGroup { rows: [
         FormRow { key: "glass", title: "See-through glass", sub: "How much of the desktop shows through the search window", also: "transparency opacity transparent look", controls: [Control.Slide { key: "glass", value: s.prefs.glass }] }
         looks
@@ -674,6 +687,25 @@ pub fn page_groups(s: State, p: Page) -> Vec<FormGroup> {
     }
 }
 
+/// `groups` in the user's language.
+pub fn said_groups(s: State, groups: Vec<FormGroup>) -> Vec<FormGroup> {
+    let t = s.tongue
+    if t.code.len() == 0u64 { return groups.clone() }
+    [FormGroup { title: t.say(g.title), foot: t.say(g.foot), more: [said_control(t, c) for c in g.more], rows: [FormRow { title: t.say(r.title), sub: t.say(r.sub), controls: [said_control(t, c) for c in r.controls], ..r.clone() } for r in g.rows], ..g.clone() } for g in groups]
+}
+
+priv fn said_control(t: Tongue, c: Control) -> Control {
+    match c {
+        .Push { key, label, danger } => .Push { key: key.clone(), label: t.say(label), danger }
+        .Choose { key, value, choices } => .Choose { key: key.clone(), value: value.clone(), choices: said_choices(t, choices) }
+        .Add { key, label, choices, split } => .Add { key: key.clone(), label: t.say(label), choices: said_choices(t, choices), split }
+        .Parts { key, value, choices } => .Parts { key: key.clone(), value: value.clone(), choices: said_choices(t, choices) }
+        _ => c.clone()
+    }
+}
+
+priv fn said_choices(t: Tongue, choices: Vec<(str, str)>) -> Vec<(str, str)> { [(c.0.clone(), t.say(c.1)) for c in choices] }
+
 /// The settings that fit what is typed in the sidebar, under the names of their pages and of the groups there.
 pub fn found_settings(s: State) -> Vec<FormGroup> {
     let words = [plain(w) for w in s.pane.find.trim().split(" ") if w.len() > 0u64]
@@ -689,7 +721,7 @@ pub fn found_settings(s: State) -> Vec<FormGroup> {
                 rows = []
             }
             for r in g.rows {
-                let text = plain("${p.label()} ${g.title} ${r.title} ${r.sub} ${r.also}")
+                let text = plain("${p.label()} ${g.title} ${r.title} ${r.sub} ${r.also} ${s.tongue.say(p.label())} ${s.tongue.say(g.title)} ${s.tongue.say(r.title)} ${s.tongue.say(r.sub)}")
                 let fits = r.title.len() > 0u64
                 for w in words { if find_ci(w, text, 0u64) is .None { fits = false } }
                 if fits { rows.push(r.clone()) }
@@ -719,6 +751,15 @@ pub struct BindingRow {
 }
 
 /// The word for what a result is.
+/// The name of a page. `Search` is a button elsewhere.
+pub fn said_page(s: State, label: str) -> str { if label == "Search" { s.tongue.meant(label, "page") } else { s.tongue.say(label) } }
+
+/// `kind_name` in the user's language.
+pub fn said_kind(s: State, item: ResultItem) -> str {
+    let name = kind_name(item)
+    if name == "Shortcut" { s.tongue.meant(name, "app") } else { s.tongue.say(name) }
+}
+
 pub fn kind_name(item: ResultItem) -> str {
     if is_script(item) { return item.note.clone() }
     match item.kind {
@@ -763,7 +804,7 @@ pub fn binding_rows(s: State) -> Vec<BindingRow> {
     let shown = s.pane.shown
     for target in s.pane.led {
         if all.find_index(|r| r.key == target) is .Some(i) {
-            if is_shown(shown, all[i]) { out.push(BindingRow { target: target.clone(), name: all[i].title.clone(), about: kind_name(all[i]), icon: setting_icon(all[i]) }) }
+            if is_shown(shown, all[i]) { out.push(BindingRow { target: target.clone(), name: said_title(s, all[i]), about: said_kind(s, all[i]), icon: setting_icon(all[i]) }) }
         } else if !typed && shown < 2u64 {
             out.push(BindingRow { target: target.clone(), name: target_name(s, target), about: "Not there any more", bad: true })
         }
@@ -772,7 +813,7 @@ pub fn binding_rows(s: State) -> Vec<BindingRow> {
         // Reading the files again can bring some that were not in use when the page was opened.
         if shown == 1u64 && s.bindings.find_index(|b| b.target == item.key && (b.alias.len() > 0u64 || b.shortcut.len() > 0u64)) is .None { continue }
         if !is_shown(shown, item) || s.pane.led.contains(item.key) { continue }
-        out.push(BindingRow { target: item.key.clone(), name: item.title.clone(), about: kind_name(item), icon: setting_icon(item) })
+        out.push(BindingRow { target: item.key.clone(), name: said_title(s, item), about: said_kind(s, item), icon: setting_icon(item) })
     }
     for i in 0..out.len() {
         let target = out[i].target.clone()
@@ -849,28 +890,28 @@ pub fn form(s: State) -> str {
     let about = s.pane.page is .About && !typed
     let table = s.pane.page is .Shortcuts && !typed
     let recording = if s.pane.recording { "1${s.pane.record_for}" } else { "" }
-    put(mut out, ["W", "${s.pane.page.index()}", s.pane.note.clone(), flag(s.pane.note_bad), s.pane.find.clone(), flag(s.pane.past.len() > 0u64), flag(s.pane.future.len() > 0u64), recording, if typed { "Search" } else { s.pane.page.label() }, flag(table), s.pane.find_target.clone(), "${s.pane.shown}"])
+    put(mut out, ["W", "${s.pane.page.index()}", s.tongue.say(s.pane.note), flag(s.pane.note_bad), s.pane.find.clone(), flag(s.pane.past.len() > 0u64), flag(s.pane.future.len() > 0u64), recording, said_page(s, if typed { "Search" } else { s.pane.page.label() }), flag(table), s.pane.find_target.clone(), "${s.pane.shown}"])
     for i in 0..PAGE_COUNT {
         // General and About stand apart from what Bloodcast can do.
-        if page_at(i) is .Clipboard { put(mut out, ["T", "Features"]) } else if page_at(i) is .About { put(mut out, ["T", ""]) }
-        put(mut out, ["S", page_at(i).label(), page_symbol(page_at(i)), "${page_color(page_at(i))}"])
+        if page_at(i) is .Clipboard { put(mut out, ["T", s.tongue.say("Features")]) } else if page_at(i) is .About { put(mut out, ["T", ""]) }
+        put(mut out, ["S", s.tongue.say(page_at(i).label()), page_symbol(page_at(i)), "${page_color(page_at(i))}"])
     }
-    for p in s.problems { put(mut out, ["P", p.clone()]) }
-    if about { put(mut out, ["H", "Bloodcast", if s.pane.version.len() > 0u64 { "Version ${s.pane.version}" } else { "" }, "Made in Blood"]) }
+    for p in s.problems { put(mut out, ["P", s.tongue.say(p)]) }
+    if about { put(mut out, ["H", "Bloodcast", if s.pane.version.len() > 0u64 { s.tongue.say("Version ${s.pane.version}") } else { "" }, s.tongue.say("Made in Blood")]) }
     if table {
-        for n in SHOWN { put(mut out, ["N", n.clone()]) }
+        for n in SHOWN { put(mut out, ["N", s.tongue.say(n)]) }
         let rows = binding_rows(s)
-        if rows.len() == 0u64 { put(mut out, ["E", if s.pane.find_target.trim().len() > 0u64 { "No results" } else { "Nothing here yet" }]) }
+        if rows.len() == 0u64 { put(mut out, ["E", s.tongue.say(if s.pane.find_target.trim().len() > 0u64 { "No results" } else { "Nothing here yet" })]) }
         for r in rows {
             let at = s.bindings.find_index(|b| b.target == r.target)
             let alias = if at is .Some(i) { s.bindings[i].alias.clone() } else { "" }
             let keys = if at is .Some(i) { s.bindings[i].shortcut.clone() } else { "" }
-            put(mut out, ["B", r.target.clone(), r.name.clone(), r.about.clone(), flag(r.bad), r.icon.clone(), alias, if keys.len() > 0u64 { std.text.join(s.os.caps(keys), " ") } else { "" }])
+            put(mut out, ["B", r.target.clone(), r.name.clone(), s.tongue.say(r.about), flag(r.bad), r.icon.clone(), alias, if keys.len() > 0u64 { std.text.join(s.os.caps(keys), " ") } else { "" }])
         }
         return out
     }
     let importing = s.pane.page is .Search && s.pane.importing.rows.len() > 0u64
-    let groups = if typed { found_settings(s) } else if importing { import_groups(s.pane.importing) } else { page_groups(s, s.pane.page) }
+    let groups = said_groups(s, if typed { found_settings(s) } else if importing { import_groups(s.pane.importing) } else { page_groups(s, s.pane.page) })
     for g in groups {
         put(mut out, ["G", g.title.clone(), if g.lead && !typed { "lead" } else { "" }])
         for c in g.more { put_control(mut out, s, c) }
@@ -882,7 +923,7 @@ pub fn form(s: State) -> str {
         }
         if g.foot.len() > 0u64 { put(mut out, ["F", g.foot.clone()]) }
     }
-    if typed && groups.len() == 0u64 { put(mut out, ["E", "No settings found for “${head_of(s.pane.find.trim(), 30u64)}”"]) }
+    if typed && groups.len() == 0u64 { put(mut out, ["E", s.tongue.say("No settings found for “${head_of(s.pane.find.trim(), 30u64)}”")]) }
     out
 }
 
@@ -922,6 +963,8 @@ pub fn pane_event(s: State, key: str, value: str) -> Option<PaneMsg> {
         "input_source" => .Some(.InputSource(value.clone()))
         "web" => .Some(.SearchWith(value.clone()))
         "glass" => .Some(.SeeThrough(std.num.parse_i64(value) ?? 25))
+        "language" => .Some(.Speak(value.clone()))
+        "improve" => .Some(.Do(.Open("$REPO_URL/tree/main/languages")))
         "appearance" => .Some(.Appear(value.clone()))
         "skip_add" => .Some(.ChooseApp)
         "skipped" => .Some(.SkipApp(value.clone()))

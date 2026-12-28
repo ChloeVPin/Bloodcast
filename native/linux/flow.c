@@ -88,13 +88,20 @@ static void lay_out_with(float seen, float shade) {
     Window *w = flow.settings;
     const float g = flow.grown, x = mix(flow.x, 0, g), y = mix(flow.y, 0, g), wide = mix(flow.w, w->w_pt, g);
     const BloodcastLook *of = flow.came && flow.search ? &flow.search->look : &w->look;
-    const BloodcastFlow f = {
+    BloodcastFlow f = {
         .x = x, .y = y, .w = wide, .h = mix(flow.h, w->h_pt, g), .radius = mix(of->panel_radius, w->look.panel_radius, fminf(g, 1)),
         .other = flow.came ? 1 - ramp(g, 0, 0.9f) : 0, .split = SPLIT, .seen = seen, .shade = shade,
         .side = ramp(g, 0.1f, 0.7f), .side_x = x - 36 * (1 - g), .side_y = y,
         // What stands at its right side goes along with that, and its words with the left one.
         .page = ramp(g, 0.3f, 0.95f), .page_x = x + (wide - w->w_pt) / 2, .page_y = y + 18 * (1 - g),
     };
+    if (bloodcast_turned(w)) {
+        // The sidebar stands on the right, and comes in from there.
+        const BloodcastFlow was = f;
+        f.split = w->w_pt - SPLIT;
+        f.side = was.page, f.side_x = was.page_x, f.side_y = was.page_y;
+        f.page = was.side, f.page_x = x + wide - w->w_pt + 36 * (1 - g), f.page_y = was.side_y;
+    }
     bloodcast_gpu_flow(w->gpu, &f, of);
     if (w->with->reshape) w->with->reshape(w, &f);
 }

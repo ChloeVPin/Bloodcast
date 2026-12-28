@@ -86,7 +86,7 @@ fn expect(mut c: SelfCheck, name: str, ok: bool) needs { Native, std.sys.Stdio }
 
 /// Whether every icon that rows and menus can ask for exists.
 fn icons_complete() -> bool needs { Native } {
-    let names: Vec<str> = ["alarm", "align-left", "back", "bloodcast", "book", "bookmark", "choice", "choice-default", "choose", "clipboard", "code", "command", "dice", "equals", "external-link", "file-text", "globe", "info", "link", "lock", "more", "note", "out", "search", "sliders", "terminal", "timer"]
+    let names: Vec<str> = ["alarm", "align-left", "back", "back-right", "bloodcast", "book", "bookmark", "choice", "choice-default", "choose", "clipboard", "code", "command", "dice", "equals", "external-link", "file-text", "globe", "info", "link", "lock", "more", "note", "out", "out-left", "search", "sliders", "terminal", "timer"]
     for c in builtin_commands() { names.push(c.value.clone()) }
     for e in EXAMPLES { names.push(e.1.clone()) }
     for e in builtin_system(this_os(), Desk { tools: TOOLS.clone() }) { names.push(e.symbol.clone()) }
@@ -120,6 +120,9 @@ fn save_frame(mut c: SelfCheck, sh: ui.Window, name: str) needs { ui.WindowHost,
 fn post_key(sh: ui.Window, code: i32) needs { ui.WindowHost } {
     let _ = sh.post_event(ui.engine.EV_KEY, 0u32, code, 0)
 }
+
+/// The arrow that goes on in a line.
+fn onward_key(s: State) -> i32 { if s.tongue.right { 63234 } else { 63235 } }
 
 fn post_text(sh: ui.Window, text: str) needs { ui.WindowHost } {
     for ch in text.chars() {
@@ -529,7 +532,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             s.dirty = true
         }
         56 => {
-            post_key(p.sh, 63235)
+            post_key(p.sh, onward_key(s))
             post_key(p.sh, 63233)
         }
         57 => {
@@ -655,7 +658,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             let (all, missing) = undrawn_emoji(s)
             expect(mut c, "every emoji in the list can be drawn ($missing of $all can not)", all > 1500u64 && missing == 0u64)
             save_palette(mut c, s, p, "35-emoji")
-            post_key(p.sh, 63235)
+            post_key(p.sh, onward_key(s))
             post_key(p.sh, 63233)
         }
         78 => {

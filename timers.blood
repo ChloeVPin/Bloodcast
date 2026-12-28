@@ -478,7 +478,7 @@ fn start_timer(mut s: State, asked: Timer) needs { Native, std.sys.Clock } {
     s.want_hide = true
     s.dirty = true
     learn_style(mut s)
-    Native.tell("${if asked.name.len() > 0u64 { asked.name.clone() } else if asked.secs == 0 { "Alarm" } else { "Timer" }} ${when_up(s, if asked.secs == 0 { asked.ends } else { now + asked.secs })}")
+    Native.tell(s.tongue.say("${if asked.name.len() > 0u64 { asked.name.clone() } else if asked.secs == 0 { "Alarm" } else { "Timer" }} ${when_up(s, if asked.secs == 0 { asked.ends } else { now + asked.secs })}"))
 }
 
 fn stop_timer(mut s: State, id: i64) needs { Native } {
@@ -490,7 +490,7 @@ fn stop_timer(mut s: State, id: i64) needs { Native } {
     s.timers.retain(|t| t.id != id)
     s.timers_dirty = true
     finish(mut s, true, "")
-    Native.tell("Stopped $title")
+    Native.tell(s.tongue.say("Stopped $title"))
 }
 
 /// Ring for the timers that are up, and move on the time of the others while the palette is open. Returns whether
@@ -507,7 +507,7 @@ fn poll_timers(mut s: State, now: i64, visible: bool) -> bool needs { Native } {
     if up.len() > 0u64 {
         s.now = now
         learn_style(mut s)
-        Native.ring(up_line(s, up, now))
+        Native.ring(s.tongue.say(up_line(s, up, now)))
         if visible {
             rebuild_around(mut s)
             say(mut s, up_line(s, up, now))

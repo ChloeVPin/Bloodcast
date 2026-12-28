@@ -106,9 +106,9 @@ pub fn glyph_row(name: str) -> ArtSpec { ArtSpec { size: ROW_ICON, ..glyph(name,
 /// The button after it, for everything else the row can do.
 pub fn more_art() -> ArtSpec { glyph("more", 16.0, INK_GLYPH) }
 /// On the pill that tells of a newer version: it leads out of the app.
-pub fn update_art() -> ArtSpec { ArtSpec { size: 12.0, ..glyph("out", 16.0, INK_GLYPH) } }
+pub fn update_art(s: State) -> ArtSpec { ArtSpec { size: 12.0, ..glyph(if s.tongue.right { "out-left" } else { "out" }, 16.0, INK_GLYPH) } }
 /// At the start of the search field: the sign of the view, which lists them all, or the way back out of a question or a command.
-pub fn lead_art(s: State) -> ArtSpec { ArtSpec { size: 24.0, ..glyph(if is_busy(s) { "back" } else if is_typing_line(s) { "terminal" } else { s.mode.symbol() }, 20.0, INK_SOFT) } }
+pub fn lead_art(s: State) -> ArtSpec { ArtSpec { size: 24.0, ..glyph(if is_busy(s) { if s.tongue.right { "back-right" } else { "back" } } else if is_typing_line(s) { "terminal" } else { s.mode.symbol() }, 20.0, INK_SOFT) } }
 pub fn empty_art(s: State) -> ArtSpec { ArtSpec { size: 40.0, ..glyph(what_symbol(s), 32.0, INK_FAINT) } }
 
 /// The sign of the view, or of what has taken its place.
@@ -137,7 +137,7 @@ pub fn seen_art(s: State) -> Vec<ArtSpec> { [in_light(a, is_light(s)) for a in a
 priv fn art_of(s: State, span: (u64, u64)) -> Vec<ArtSpec> {
     if s.setup.on { return setup_art(s) }
     let out: Vec<ArtSpec> = [lead_art(s), more_art()]
-    if newer_version(s).len() > 0u64 { out.push(update_art()) }
+    if newer_version(s).len() > 0u64 { out.push(update_art(s)) }
     if s.results.len() == 0u64 { out.push(empty_art(s)) }
     if filters_now(s).len() > 0u64 { out.push(filter_art()) }
     for i in span.0..span.1 {

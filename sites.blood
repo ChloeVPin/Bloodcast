@@ -50,7 +50,7 @@ priv fn translation(words: Vec<str>) -> Option<ResultItem> {
     }
     let text = joined_words(words, 1u64, to)
     let into = if code.len() > 0u64 { "&tl=$code" } else { "" }
-    .Some(ResultItem { kind: .Fallback, title: "Translate “${head_of(text, 40u64)}”${if named.len() > 0u64 { " to $named" } else { "" }}", note: "Google Translate", payload: "globe", action: .Open("https://translate.google.com/?sl=auto$into&op=translate&text=${url_encode(text)}"), score: MEANT - 1 })
+    .Some(ResultItem { kind: .Fallback, title: if named.len() > 0u64 { "Translate “${head_of(text, 40u64)}” to $named" } else { "Translate “${head_of(text, 40u64)}”" }, note: "Google Translate", payload: "globe", action: .Open("https://translate.google.com/?sl=auto$into&op=translate&text=${url_encode(text)}"), score: MEANT - 1 })
 }
 
 /// Add the search of the site that `typed` names, if it names one.

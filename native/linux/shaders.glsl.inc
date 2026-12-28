@@ -6,7 +6,7 @@ precision highp float;
 precision highp int;
 precision highp sampler2D;
 
-uniform vec4 u_view;  // the size of the frame in points, pixels per point, and 1 where colours mix as they are stored, 2 where a page fades as well
+uniform vec4 u_view;  // the size of the frame in points, pixels per point, and 1 where colours mix as they are stored, 2 where a page fades as well, 3 where that is on the left
 uniform sampler2D u_clips;
 
 #define PX (u_view.z)
@@ -45,7 +45,8 @@ float clip_coverage(vec4 box, vec4 radii, vec2 pt) {
     vec2 lo = box.xy, hi = box.xy + box.zw;
     if (!(box.z > 0.0 && box.w > 0.0) || any(lessThan(pt, lo)) || any(greaterThan(pt, hi))) return 0.0;
     // What scrolls in the settings window fades out before the header and the lower edge, as `BloodcastFade` has it.
-    float left = u_view.w > 1.5 && box.x >= 200.0 ? clamp(min((pt.y - 36.0) / 18.0, (558.0 - pt.y) / 24.0), 0.0, 1.0) : 1.0;
+    bool page = u_view.w > 2.5 ? box.x + box.z <= u_view.x - 200.0 : u_view.w > 1.5 && box.x >= 200.0;
+    float left = page ? clamp(min((pt.y - 36.0) / 18.0, (558.0 - pt.y) / 24.0), 0.0, 1.0) : 1.0;
     vec4 r = vec4(greaterThan(radii, vec4(0.01))) * radii;
     if (max(max(r.x, r.y), max(r.z, r.w)) <= 0.01) return left;
     vec2 q = max(lo - pt, pt - hi);
@@ -581,7 +582,9 @@ float within(vec2 pt, vec2 lo, vec2 hi, float above, float below) {
 
 // Whole inside the margin and gone at the edge, as `sync_fade` does it on a Mac.
 float shown(vec2 pt) {
-    float head = u_part.x, top = u_part.y, gone = u_part.z, whole = u_part.w, wide = u_edge.x, margin = u_edge.y, r = u_edge.z;
+    float head = u_part.x, top = u_part.y, gone = u_part.z, whole = u_part.w, wide = abs(u_edge.x), margin = u_edge.y, r = u_edge.z;
+    // Less than nothing counts from the right.
+    if (u_edge.x < 0.0) pt.x = u_view.x / PX - pt.x;
     if (whole <= 0.0 || pt.y <= head || pt.x >= wide) return 1.0;
     float high = u_view.y / PX, at_top = clamp(top / 28.0, 0.0, 1.0), more = max(whole - gone - margin, 0.0);
     float in_by = within(pt, vec2(0.0, head), vec2(wide, high - gone), r * at_top, r);

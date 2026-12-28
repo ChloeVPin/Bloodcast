@@ -26,7 +26,7 @@
     X(FT_Get_MM_Var) X(FT_Done_MM_Var) X(FT_Set_Var_Design_Coordinates) \
     X(FT_Outline_EmboldenXY) X(FT_Outline_Translate)
 #define HB_CALLS(X) X(hb_buffer_create) X(hb_buffer_clear_contents) X(hb_buffer_add_utf8) X(hb_buffer_guess_segment_properties) \
-    X(hb_buffer_set_direction) X(hb_buffer_get_glyph_infos) X(hb_buffer_get_glyph_positions) X(hb_shape) \
+    X(hb_buffer_set_direction) X(hb_buffer_set_language) X(hb_language_from_string) X(hb_buffer_get_glyph_infos) X(hb_buffer_get_glyph_positions) X(hb_shape) \
     X(hb_ft_font_create_referenced) X(hb_ft_font_set_load_flags) X(hb_font_destroy)
 #define FC_CALLS(X) X(FcInit) X(FcPatternCreate) X(FcPatternDestroy) X(FcPatternAddString) X(FcPatternAddInteger) \
     X(FcPatternAddCharSet) X(FcPatternAddBool) X(FcCharSetCreate) X(FcCharSetAddChar) X(FcCharSetDestroy) X(FcCharSetHasChar) \
@@ -34,6 +34,10 @@
 
 #define POINTER(name) static typeof(&name) p_##name;
 FT_CALLS(POINTER) HB_CALLS(POINTER) FC_CALLS(POINTER)
+
+// What the language of the interface has to do with letters, see `follow_language`.
+static hb_language_t g_language;
+static const char *g_han_language, *g_han_family;
 
 static bool g_ready;
 static FT_Library g_ft;
@@ -103,6 +107,10 @@ static int32_t keep_file(const char *path, int index, const char *variations) {
     return (int32_t)g_file_count++;
 }
 
+static bool is_han(uint32_t u) { return (u >= 0x2E80 && u <= 0x9FFF) || (u >= 0xF900 && u <= 0xFAFF) || (u >= 0xFE30 && u <= 0xFE4F) || (u >= 0xFF00 && u <= 0xFFEF) || (u >= 0x20000 && u <= 0x3FFFF); }
+// Those that the fonts for one country in the east have.
+static bool is_eastern(uint32_t u) { return is_han(u) || (u >= 0xAC00 && u <= 0xD7AF) || (u >= 0x1100 && u <= 0x11FF); }
+
 static bool is_named(FcPattern *m, const char *object, const char *name) {
     FcChar8 *got = NULL;
     for (int i = 0; p_FcPatternGetString(m, object, i, &got) == FcResultMatch; i++) if (strcasecmp((const char *)got, name) == 0) return true;
@@ -117,6 +125,8 @@ static int32_t find_file(const char *object, const char *name, int weight, bool 
     p_FcPatternAddString(want, object, (const FcChar8 *)name);
     p_FcPatternAddInteger(want, FC_WEIGHT, weight);
     p_FcPatternAddInteger(want, FC_SLANT, FC_SLANT_ROMAN);
+    // The same sign is written in another way in each country.
+    if (is_eastern(letter) && g_han_language) p_FcPatternAddString(want, FC_LANG, (const FcChar8 *)g_han_language);
     if (letter) {
         FcCharSet *set = p_FcCharSetCreate();
         p_FcCharSetAddChar(set, letter);
@@ -325,8 +335,30 @@ static uint32_t next_letter(const uint8_t *s, uint32_t len, uint32_t *at) {
 }
 
 // Joiners and marks stay with the letter before them, whatever font has them.
+static bool is_mark(uint32_t u) {
+    if (u < 0x483) return u >= 0x300 && u <= 0x36F;
+    static const uint16_t from_to[][2] = {
+        {0x0483, 0x0489}, {0x0591, 0x05BD}, {0x05BF, 0x05BF}, {0x05C1, 0x05C2}, {0x05C4, 0x05C5}, {0x05C7, 0x05C7}, {0x0610, 0x061A}, {0x064B, 0x065F},
+        {0x0670, 0x0670}, {0x06D6, 0x06DC}, {0x06DF, 0x06E4}, {0x06E7, 0x06E8}, {0x06EA, 0x06ED}, {0x0711, 0x0711}, {0x0730, 0x074A}, {0x07A6, 0x07B0},
+        {0x07EB, 0x07F3}, {0x0816, 0x082D}, {0x0898, 0x089F}, {0x08CA, 0x0903}, {0x093A, 0x093C}, {0x093E, 0x094F}, {0x0DCA, 0x0DDF}, {0x0DF2, 0x0DF3},
+        {0x0E31, 0x0E31}, {0x0E34, 0x0E3A}, {0x0E47, 0x0E4E}, {0x0EB1, 0x0EB1}, {0x0EB4, 0x0EBC}, {0x0EC8, 0x0ECE}, {0x0F18, 0x0F19}, {0x0F35, 0x0F39},
+        {0x0F71, 0x0F84}, {0x0F86, 0x0F87}, {0x0F8D, 0x0FBC}, {0x102B, 0x103E}, {0x1056, 0x1059}, {0x105E, 0x1060}, {0x1062, 0x1064}, {0x1067, 0x106D},
+        {0x1071, 0x1074}, {0x1082, 0x108D}, {0x135D, 0x135F}, {0x17B4, 0x17D3}, {0x1AB0, 0x1ACE}, {0x1DC0, 0x1DFF}, {0x20D0, 0x20F0}, {0x3099, 0x309A},
+    };
+    // From Devanagari to Malayalam each script has 128 places, laid out alike.
+    if (u >= 0x900 && u < 0xD80) {
+        uint32_t at = u & 127;
+        if (at <= 3 || at == 0x3C || (at >= 0x3E && at <= 0x4D) || (at >= 0x51 && at <= 0x57) || at == 0x62 || at == 0x63) return true;
+    }
+    for (size_t i = 0; i < sizeof from_to / sizeof *from_to && u >= from_to[i][0]; i++) if (u <= from_to[i][1]) return true;
+    return false;
+}
+
+// Signs that only tell how others are joined, ordered or broken. No font has to have them.
+static bool is_silent(uint32_t u) { return (u >= 0x200B && u <= 0x200F) || (u >= 0x202A && u <= 0x202E) || (u >= 0x2060 && u <= 0x2069) || u == 0xFEFF || u == 0xAD || u == 0x61C; }
+
 static bool follows(uint32_t u) {
-    return u == 0x200D || (u >= 0xFE00 && u <= 0xFE0F) || (u >= 0x1F3FB && u <= 0x1F3FF) || (u >= 0x300 && u <= 0x36F) || u == 0x20E3 || (u >= 0xE0020 && u <= 0xE007F);
+    return is_silent(u) || (u >= 0xFE00 && u <= 0xFE0F) || (u >= 0x1F3FB && u <= 0x1F3FF) || is_mark(u) || (u >= 0xE0020 && u <= 0xE007F);
 }
 
 // Signs that are pictures without being told so, as Unicode has it (Emoji_Presentation). All of the newest planes count,
@@ -377,11 +409,13 @@ static int32_t picture_file(void) {
 
 static int32_t file_with(uint32_t u, uint32_t face) {
     for (uint32_t i = 0; i < g_miss_count; i++) if (g_missing[i].letter == u) return g_missing[i].file;
-    // Asking Fontconfig takes a while, and a font that was needed already often has this letter as well.
+    // Asking Fontconfig takes a while, and a font that was needed already often has this letter as well. A font with the
+    // signs of another country has them all, but as they are written there.
     int32_t file = is_picture(u) && has_letter(picture_file(), u) ? picture_file() : -1;
     for (uint32_t i = 0; i < g_miss_count && file < 0; i++) {
-        if ((i == 0 || g_missing[i].file != g_missing[i - 1].file) && g_missing[i].file != picture_file() && has_letter(g_missing[i].file, u)) file = g_missing[i].file;
+        if ((i == 0 || g_missing[i].file != g_missing[i - 1].file) && g_missing[i].file != picture_file() && is_eastern(g_missing[i].letter) == is_eastern(u) && has_letter(g_missing[i].file, u)) file = g_missing[i].file;
     }
+    if (file < 0 && is_eastern(u) && g_han_family) file = find_file(FC_FAMILY, g_han_family, weight_of(face < 4 ? face : 0), true, u);
     if (file < 0) file = find_file(FC_FAMILY, face == FACE_MONO || face == FACE_TABULAR ? "monospace" : "sans-serif", weight_of(face < 4 ? face : 0), false, u);
     // Unifont has a box with a number in it for every letter there is.
     if (file >= 0 && strcasestr(g_files[file].path, "unifont")) file = -1;
@@ -409,7 +443,25 @@ static Line     g_lines[KEPT];
 static Shaped  *g_shaped;
 static uint32_t g_shaped_cap;
 
-typedef struct { uint32_t from, to; int32_t font; bool rtl; } Part;
+typedef struct { uint32_t from, to; int32_t font; uint8_t level; } Part;
+
+// Some letters look different in another language. What was found and shaped for the one before is no good then.
+static void follow_language(void) {
+    static uint32_t last;
+    uint32_t turn;
+    const char *code = bloodcast_language(&turn);
+    if (turn == last) return;
+    last = turn;
+    // With the font that nearly every desktop has for it. Some have an older one that is said to do for all of them.
+    static const char *const han[][3] = {{"zh-HK", "zh-hk", "Noto Sans CJK HK"}, {"zh-Hant", "zh-tw", "Noto Sans CJK TC"}, {"zh", "zh-cn", "Noto Sans CJK SC"},
+        {"ja", "ja", "Noto Sans CJK JP"}, {"ko", "ko", "Noto Sans CJK KR"}};
+    const char *was = g_han_language;
+    g_han_language = g_han_family = NULL;
+    for (size_t i = 0; i < sizeof han / sizeof *han && !g_han_language; i++) if (!strncmp(code, han[i][0], strlen(han[i][0]))) g_han_language = han[i][1], g_han_family = han[i][2];
+    g_language = *code ? p_hb_language_from_string(code, -1) : NULL;
+    if (was != g_han_language) g_miss_count = 0;
+    for (int i = 0; i < KEPT; i++) g_lines[i].used = 0;
+}
 
 // Lines shaped with a font that makes room for another.
 static void forget_lines(int32_t font) {
@@ -423,7 +475,8 @@ static uint32_t shape_part(const Part *p, const uint8_t *s, uint32_t len, uint32
     p_hb_buffer_clear_contents(g_buf);
     p_hb_buffer_add_utf8(g_buf, (const char *)s, (int)len, p->from, (int)(p->to - p->from));
     p_hb_buffer_guess_segment_properties(g_buf);
-    p_hb_buffer_set_direction(g_buf, p->rtl ? HB_DIRECTION_RTL : HB_DIRECTION_LTR);
+    if (g_language) p_hb_buffer_set_language(g_buf, g_language);
+    p_hb_buffer_set_direction(g_buf, p->level & 1 ? HB_DIRECTION_RTL : HB_DIRECTION_LTR);
     Font *f = &g_fonts[p->font];
     p_hb_shape(f->hb, g_buf, NULL, 0);
     unsigned count = 0;
@@ -455,11 +508,61 @@ static uint32_t shape_part(const Part *p, const uint8_t *s, uint32_t len, uint32
     return n;
 }
 
+// --- The order of a line with words that run from right to left, after Unicode's UAX #9. The signs that force an order are
+// not looked at, but for the two marks.
+
+typedef enum { TO_RIGHT, TO_LEFT, ARABIC, NUMBER, ARABIC_NUMBER, PLUS, UNIT, COMMA, MARK, NEUTRAL } Way;
+
+static Way way_of(uint32_t u) {
+    if (u >= '0' && u <= '9') return NUMBER;
+    if (u == '+' || u == '-' || u == 0x2212) return PLUS;
+    if (u == '#' || u == '$' || u == '%' || (u >= 0xA2 && u <= 0xA5) || u == 0xB0 || u == 0xB1 || u == 0x66A || (u >= 0x2030 && u <= 0x2034) || (u >= 0x20A0 && u <= 0x20CF)) return UNIT;
+    if (u == ',' || u == '.' || u == '/' || u == ':' || u == 0xA0 || u == 0x60C || u == 0x202F) return COMMA;
+    if (u == 0x200F) return TO_LEFT;
+    if (u == 0x200E) return TO_RIGHT;
+    if (follows(u)) return MARK;
+    if ((u >= 0x660 && u <= 0x669) || u == 0x66B || u == 0x66C) return ARABIC_NUMBER;
+    if (u >= 0x6F0 && u <= 0x6F9) return NUMBER;
+    if (is_rtl(u)) return u < 0x600 || (u >= 0x7C0 && u <= 0x85F) || (u >= 0xFB1D && u <= 0xFB4F) || (u >= 0x10800 && u <= 0x10CFF) ? TO_LEFT : ARABIC;
+    return is_strong(u) ? TO_RIGHT : NEUTRAL;
+}
+
+// How deep each of the `n` letters is in words that run the other way: odd numbers run from right to left.
+static void find_levels(uint8_t *way, size_t n, bool line_rtl) {
+    uint8_t base = line_rtl ? TO_LEFT : TO_RIGHT, strong = base;
+    for (size_t i = 0; i < n; i++) if (way[i] == MARK) way[i] = i ? way[i - 1] : base;
+    for (size_t i = 0; i < n; i++) {
+        if (way[i] <= ARABIC) strong = way[i];
+        else if (way[i] == NUMBER && strong == ARABIC) way[i] = ARABIC_NUMBER;
+    }
+    for (size_t i = 0; i < n; i++) if (way[i] == ARABIC) way[i] = TO_LEFT;
+    // What is between two digits is a part of the number.
+    for (size_t i = 1; i + 1 < n; i++) {
+        if (way[i - 1] == way[i + 1] && ((way[i - 1] == NUMBER && (way[i] == PLUS || way[i] == COMMA)) || (way[i - 1] == ARABIC_NUMBER && way[i] == COMMA))) way[i] = way[i - 1];
+    }
+    for (size_t i = 0, end; i < n; i = end) {
+        for (end = i + 1; way[i] == UNIT && end < n && way[end] == UNIT; end++) {}
+        if (way[i] == UNIT && ((i && way[i - 1] == NUMBER) || (end < n && way[end] == NUMBER))) memset(way + i, NUMBER, end - i);
+    }
+    strong = base;
+    for (size_t i = 0; i < n; i++) {
+        if (way[i] <= TO_LEFT) strong = way[i];
+        else if (way[i] == NUMBER && strong == TO_RIGHT) way[i] = TO_RIGHT;
+        else if (way[i] >= PLUS) way[i] = NEUTRAL;
+    }
+    for (size_t i = 0, end; i < n; i = end) {
+        for (end = i + 1; way[i] == NEUTRAL && end < n && way[end] == NEUTRAL; end++) {}
+        if (way[i] != NEUTRAL) continue;
+        bool before = i ? way[i - 1] != TO_RIGHT : line_rtl, after = end < n ? way[end] != TO_RIGHT : line_rtl;
+        memset(way + i, before == after ? before ? TO_LEFT : TO_RIGHT : base, end - i);
+    }
+    for (size_t i = 0; i < n; i++) way[i] = way[i] == TO_LEFT ? 1 : way[i] == TO_RIGHT ? line_rtl ? 2 : 0 : 2;
+}
+
 static bool begins_rtl(const uint8_t *s, uint32_t len) {
     for (uint32_t i = 0; i < len;) {
-        uint32_t u = next_letter(s, len, &i);
-        if (is_rtl(u)) return true;
-        if (is_strong(u)) return false;
+        Way way = way_of(next_letter(s, len, &i));
+        if (way <= ARABIC) return way != TO_RIGHT;
     }
     return false;
 }
@@ -483,6 +586,7 @@ const Shaped *bloodcast_text_shape_piece(uint32_t face, uint32_t size_16, float 
     *count = 0;
     *width = 0.0f;
     if (!s || len == 0 || len > 1u << 24) return NULL;
+    if (open_libraries()) follow_language();
     int32_t own = font_of(face, size_16, scale);
     if (own < 0) return NULL;
     uint32_t px_4 = g_fonts[own].px_4;
@@ -508,7 +612,21 @@ const Shaped *bloodcast_text_shape_piece(uint32_t face, uint32_t size_16, float 
     enum { PARTS = 64 };
     Part parts[PARTS];
     uint32_t n = 0;
-    bool line_rtl = runs == RUNS_LEFT || (runs == RUNS_AS_IT_BEGINS && begins_rtl(s, len)), rtl = line_rtl;
+    Runs whole = RUNS_RIGHT;
+    bool turns = bloodcast_text_turns(s, len, &whole), line_rtl = runs == RUNS_LEFT || (runs == RUNS_AS_IT_BEGINS && turns && whole == RUNS_LEFT);
+    static uint8_t *levels;
+    static size_t room;
+    if (turns || line_rtl) {
+        if (room < len) {
+            free(levels);
+            levels = malloc(room = len * 2);
+            if (!levels) return room = 0, NULL;
+        }
+        size_t letters = 0;
+        for (uint32_t i = 0; i < len;) levels[letters++] = way_of(next_letter(s, len, &i));
+        find_levels(levels, letters, line_rtl);
+    }
+    size_t letter = 0;
     for (uint32_t i = 0; i < len;) {
         uint32_t at = i, u = next_letter(s, len, &i);
         int32_t font = own;
@@ -517,25 +635,23 @@ const Shaped *bloodcast_text_shape_piece(uint32_t face, uint32_t size_16, float 
         int32_t file = -1;
         if (n && follows(u)) font = parts[n - 1].font;
         else if (then == 0xFE0F && has_letter(picture_file(), u)) file = picture_file();
-        else if (u > 126 && !p_FT_Get_Char_Index(g_fonts[own].ft, u)) file = file_with(u, face);
+        else if (u > 126 && !is_silent(u) && !p_FT_Get_Char_Index(g_fonts[own].ft, u)) file = file_with(u, face);
         if (file >= 0) {
             int32_t other = font_at(file, px_4, size_16 / 16.0f);
             if (other >= 0) font = other;
         }
-        if (is_rtl(u)) rtl = true;
-        else if (is_strong(u) || (u >= '0' && u <= '9')) rtl = false;
-        else if (rtl != line_rtl && !follows(u)) {
-            // A space or a sign goes with the words around it only when they run the same way.
-            uint32_t next = i, v = u;
-            while (next < len && !is_strong(v) && !is_rtl(v)) v = next_letter(s, len, &next);
-            if (is_rtl(v) != rtl || !(is_rtl(v) || is_strong(v))) rtl = line_rtl;
-        }
-        if (n && parts[n - 1].font == font && parts[n - 1].rtl == rtl) parts[n - 1].to = i;
-        else if (n < PARTS) parts[n++] = (Part){at, i, font, rtl};
+        uint8_t level = turns || line_rtl ? levels[letter++] : 0;
+        if (n && parts[n - 1].font == font && parts[n - 1].level == level) parts[n - 1].to = i;
+        else if (n < PARTS) parts[n++] = (Part){at, i, font, level};
         else parts[n - 1].to = i;
     }
+    // From the deepest on, what is at least that deep changes its order.
+    for (uint8_t level = 2; level; level--) for (uint32_t k = 0, end; k < n; k = end) {
+        for (end = k + 1; parts[k].level >= level && end < n && parts[end].level >= level; end++) {}
+        if (parts[k].level >= level) for (uint32_t i = k, j = end - 1; i < j; i++, j--) { Part p = parts[i]; parts[i] = parts[j]; parts[j] = p; }
+    }
     uint32_t total = 0;
-    for (uint32_t k = 0; k < n; k++) total = shape_part(&parts[line_rtl ? n - 1 - k : k], s, len, total);
+    for (uint32_t k = 0; k < n; k++) total = shape_part(&parts[k], s, len, total);
     float w = 0.0f;
     for (uint32_t i = 0; i < total; i++) w += g_shaped[i].adv;
     *count = total;
@@ -551,6 +667,55 @@ const Shaped *bloodcast_text_shape_piece(uint32_t face, uint32_t size_16, float 
         }
     }
     return g_shaped;
+}
+
+// --- Where a line may end without a space
+
+// Thai has none between its words. libthai knows them, which comes along with GTK. It takes the letters as TIS-620.
+static void break_thai(const uint8_t *s, uint32_t len, bool *can) {
+    static int (*find)(const unsigned char *, int *, size_t);
+    static bool looked;
+    if (!looked) {
+        void *lib = dlopen("libthai.so.0", RTLD_NOW | RTLD_LOCAL);
+        if (lib) find = (typeof(find))dlsym(lib, "th_brk");
+        looked = true;
+    }
+    unsigned char *thai = find ? malloc(len + 1) : NULL;
+    uint32_t *from = malloc((len + 1) * sizeof *from), n = 0;
+    int *at = malloc((len + 1) * sizeof *at);
+    if (thai && from && at) {
+        for (uint32_t i = 0; i < len; n++) {
+            from[n] = i;
+            uint32_t u = next_letter(s, len, &i);
+            thai[n] = u >= 0xE01 && u <= 0xE5B ? (unsigned char)(u - 0xE00 + 0xA0) : u && u < 128 ? (unsigned char)u : ' ';
+        }
+        thai[n] = 0;
+        int count = find(thai, at, n);
+        for (int i = 0; i < count; i++) if (at[i] > 0 && (uint32_t)at[i] < n && (thai[at[i]] > 127 || thai[at[i] - 1] > 127)) can[from[at[i]]] = true;
+    }
+    free(thai);
+    free(from);
+    free(at);
+}
+
+bool bloodcast_text_breaks(const uint8_t *s, uint32_t len, bool *can) {
+    bool any = false, thai = false;
+    uint32_t before = 0;
+    for (uint32_t i = 0; i < len;) {
+        uint32_t at = i, u = next_letter(s, len, &i);
+        thai |= u >= 0xE01 && u <= 0xE5B;
+        // Chinese and Japanese break anywhere, except before a sign that closes or goes on, and after one that opens. Korean
+        // has spaces.
+        static const uint32_t closes[] = U"、。〉》」』】〕〗〙〛ゝゞ々ーぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ・！），．：；？］｝～”’…", opens[] = U"〈《「『【〔〖〘〚（［｛“‘";
+        bool stays = follows(u) || u == ' ' || !before || before == ' ';
+        for (size_t k = 0; closes[k] && !stays; k++) stays = u == closes[k];
+        for (size_t k = 0; opens[k] && !stays; k++) stays = before == opens[k];
+        can[at] = !stays && (is_han(u) || is_han(before));
+        any |= can[at];
+        before = u;
+    }
+    if (thai) break_thai(s, len, can);
+    return any || thai;
 }
 
 bool bloodcast_text_ellipsis(uint32_t face, uint32_t size_16, float scale, Shaped *out) {

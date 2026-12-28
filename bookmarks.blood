@@ -259,7 +259,7 @@ pub fn add_bookmark_rows(mut out: Vec<ResultItem>, s: State, f: Search) {
     for i in 0..all.len() {
         let b = all[i]
         let site = host_of(b.link)
-        let .Some(score) = rank(f, fit_score(f, b.name, "${b.name} $site ${b.place}"), 0, "") else { continue }
+        let .Some(score) = rank(f, fit_score(f, s, b.name, "${b.name} $site ${b.place}"), 0, "") else { continue }
         add(mut out, ResultItem {
             kind: .Bookmark, title: b.name.clone(), note: if site == b.name { "" } else { site }, payload: "bookmark"
             action: .Open(b.link.clone()), score, source: i

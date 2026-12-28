@@ -179,7 +179,8 @@ void bloodcast_films(const uint8_t *urls, size_t len, const float *rects, size_t
                 g_films[names[i]] = f = [[BloodcastFilm alloc] initWith:names[i]];
                 [g_screen addSubview:f.view];
             }
-            NSRect at = NSMakeRect(r[0], r[1] - head, r[2], r[3]);
+            // The notes are turned round for a language that is written from the right.
+            NSRect at = NSMakeRect(bloodcast_from_right() ? list.size.width - r[0] - r[2] : r[0], r[1] - head, r[2], r[3]);
             if (!NSEqualRects(f.view.frame, at)) f.view.frame = at;
             f.view.alphaValue = r[4];
             BOOL seen = r[4] > 0 && NSIntersectsRect(at, g_screen.bounds);

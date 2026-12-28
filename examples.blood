@@ -72,6 +72,8 @@ pub fn add_examples(mut out: Vec<ResultItem>, s: State, f: Search) {
         let item = row.clone()
         if f.q.len() > 0u64 {
             item.score = text_score(f.q, "${plain(item.title)}, ${plain(item.note)}, ${plain(item.section)}")
+            let said = text_score(f.q, "${plain(s.tongue.say(item.note))}, ${plain(s.tongue.say(item.section))}")
+            if said > item.score { item.score = said }
             if item.score < SCATTERED { continue }
             item.section = "Results"
         }

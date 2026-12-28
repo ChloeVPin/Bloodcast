@@ -363,7 +363,7 @@ fn save_note(mut s: State, text: str, to: str, stay: bool) needs { Native, std.s
     let title = head_of(note_title(text, file), 40u64)
     if !stay {
         finish(mut s, true, "")
-        Native.tell(if to.len() == 0u64 { "Noted: $title" } else { "Added to ${std.text.strip_suffix(file, ".md") ?? file}: $title" })
+        Native.tell(s.tongue.say(if to.len() == 0u64 { "Noted: $title" } else { "Added to ${std.text.strip_suffix(file, ".md") ?? file}: $title" }))
         return
     }
     update(mut s, .SetMode(.Notes))

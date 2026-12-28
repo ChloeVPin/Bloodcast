@@ -97,6 +97,10 @@ struct Window {
     void *own; // the backend's
 };
 
+// Where a box of the layout is drawn, which is somewhere else in a language that is written from right to left.
+bool bloodcast_turned(const Window *w);
+float bloodcast_turned_x(const Window *w, float x, float y, float wide, float high);
+
 extern const Backend bloodcast_x11, bloodcast_wayland;
 // NULL as long as there is none that can be shown.
 Window *bloodcast_palette_window(void);

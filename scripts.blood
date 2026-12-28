@@ -193,7 +193,7 @@ pub fn script_path(s: State, item: ResultItem) -> str { std.path.join(s.own_dir,
 pub fn add_scripts(mut out: Vec<ResultItem>, s: State, f: Search) {
     for c in s.scripts {
         let key = "$SCRIPT_KEY${c.file}"
-        let .Some(score) = rank(f, fit_score(f, c.name, "${c.note} ${c.about}, Script"), -10, key) else { continue }
+        let .Some(score) = rank(f, fit_score(f, s, c.name, "${c.note} ${c.about}, Script"), -10, key) else { continue }
         let action = begin_script(c)
         add(mut out, ResultItem {
             kind: .Command, title: c.name.clone(), note: c.note.clone(), payload: if c.icon.len() > 0u64 { c.icon.clone() } else { "terminal" }

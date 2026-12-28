@@ -33,6 +33,8 @@ typedef enum { RUNS_AS_IT_BEGINS, RUNS_RIGHT, RUNS_LEFT } Runs;
 const Shaped *bloodcast_text_shape_piece(uint32_t face, uint32_t size_16, float scale, const uint8_t *s, uint32_t len, Runs runs, uint32_t *count, float *width);
 // Whether any of it is written from right to left, and then how the whole of it runs.
 bool          bloodcast_text_turns(const uint8_t *s, uint32_t len, Runs *runs);
+// Sets `can` for each byte that may begin a line although no space is before it, and returns whether there is any.
+bool          bloodcast_text_breaks(const uint8_t *s, uint32_t len, bool *can);
 bool          bloodcast_text_ellipsis(uint32_t face, uint32_t size_16, float scale, Shaped *out);
 bool          bloodcast_text_raster(uint16_t font, uint32_t gid, uint32_t quarter, bool heavy, Raster *out);
 // Which size and file a sized font stands for: what a glyph's picture is kept under.

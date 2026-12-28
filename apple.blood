@@ -76,7 +76,7 @@ pub fn add_shortcuts(mut out: Vec<ResultItem>, s: State, f: Search) {
     // Whoever types the word wants to see them all. Two letters of it can mean anything.
     let words = if f.q.len() >= 5u64 { "Shortcuts" } else { "" }
     for a in s.shortcuts {
-        let .Some(score) = rank(f, fit_score(f, a.name, words), -12, "$SHORTCUT_KEY${a.id}") else { continue }
+        let .Some(score) = rank(f, fit_score(f, s, a.name, words), -12, "$SHORTCUT_KEY${a.id}") else { continue }
         add(mut out, shortcut_row(a.name, a.id, score))
     }
 }

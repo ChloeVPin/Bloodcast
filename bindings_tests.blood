@@ -324,7 +324,7 @@ test "a result shows its alias, and its shortcut when that works" {
     let item = s.results[0].clone()
     assert item.key == DISCORD && alias_shown(s, item) == "dc"
     assert std.text.join(keys_shown(s, item), " ") == "⇧ ⌘ D"
-    assert spoken(s).starts_with("Discord, ") && spoken(s).contains(", alias dc, Shift Command D, 1 of ")
+    assert spoken(s).starts_with("Discord, ") && spoken(s).contains(", Alias “dc”, Shift Command D, 1 of ")
     s.os = .Linux
     assert std.text.join(keys_shown(s, item), " ") == "Shift Super D"
     for i in 0..3u64 {

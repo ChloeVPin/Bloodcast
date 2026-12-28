@@ -124,10 +124,10 @@ static void announce(NSWindow *w, NSString *text) {
     BOOL empty = !on && !caps.length;
     self.bezelColor = on ? NSColor.controlAccentColor : nil;
     NSColor *ink = on ? NSColor.whiteColor : empty ? NSColor.secondaryLabelColor : NSColor.controlTextColor;
-    self.attributedTitle = [[NSAttributedString alloc] initWithString:on ? @"Type a Shortcut" : empty ? @"Record" : caps
+    self.attributedTitle = [[NSAttributedString alloc] initWithString:on ? W(@"Type a Shortcut") : empty ? W(@"Record") : caps
         attributes:@{NSForegroundColorAttributeName: ink, NSFontAttributeName: [NSFont systemFontOfSize:NSFont.systemFontSize]}];
-    self.accessibilityLabel = [NSString stringWithFormat:@"Shortcut for %@", name];
-    self.accessibilityValue = on ? @"Recording, type a shortcut" : empty ? @"None" : caps;
+    self.accessibilityLabel = [W(@"Shortcut for {1}") stringByReplacingOccurrencesOfString:@"{1}" withString:name ?: @""];
+    self.accessibilityValue = on ? W(@"Recording, type a shortcut") : empty ? W(@"None") : caps;
     if (on && !was) [self.window makeFirstResponder:self];
 }
 - (BOOL)acceptsFirstResponder { return self.recording || super.acceptsFirstResponder; }
@@ -404,7 +404,7 @@ static const CGFloat kKey = 60, kKeyGap = 12, kStage = 640;
     self.old_alpha = seen;
     NSMutableArray *words = [NSMutableArray array], *to = [NSMutableArray array];
     CGFloat all = -kKeyGap;
-    for (NSString *cap in want.length ? [want componentsSeparatedByString:@" "] : @[on ? @"Press the new keys" : @"Record"]) {
+    for (NSString *cap in want.length ? [want componentsSeparatedByString:@" "] : @[on ? W(@"Press the new keys") : W(@"Record")]) {
         BOOL one = cap.length < 2;
         NSTextField *t = label(cap, one ? 26 : 17, NSFontWeightMedium, NSColor.labelColor);
         t.translatesAutoresizingMaskIntoConstraints = YES;
@@ -507,7 +507,7 @@ static NSView *glass_of(CGFloat radius) {
     w.wipe.bordered = NO;
     w.wipe.focusRingType = NSFocusRingTypeNone;
     w.wipe.contentTintColor = NSColor.secondaryLabelColor;
-    w.wipe.accessibilityLabel = @"Clear";
+    w.wipe.accessibilityLabel = W(@"Clear");
     w.wipe.hidden = YES;
     for (NSView *v in @[mark, w.wipe]) { v.translatesAutoresizingMaskIntoConstraints = NO; [w addSubview:v]; [v.centerYAnchor constraintEqualToAnchor:w.centerYAnchor].active = YES; }
     [NSLayoutConstraint activateConstraints:@[
@@ -590,6 +590,8 @@ static BloodcastMenu *g_menu;
     // there is none on the left.
     NSRect room = (w.screen ?: NSScreen.mainScreen).visibleFrame;
     BOOL up = NSMaxY(at) + 4 - high < NSMinY(room) + 8, right = NSMaxX(at) + 4 - wide < NSMinX(room) + 8;
+    // From right to left it is the top left one.
+    if (bloodcast_from_right()) right = NSMinX(at) - 4 + wide <= NSMaxX(room) - 8;
     self.to = NSMakeRect(right ? NSMinX(at) - 4 : NSMaxX(at) + 4 - wide, up ? NSMinY(at) - 4 : NSMaxY(at) + 4 - high, wide, high);
     self.from = at;
     NSRect all = NSInsetRect(NSUnionRect(self.from, self.to), -kAir, -kAir);
@@ -641,14 +643,14 @@ static BloodcastMenu *g_menu;
         t.translatesAutoresizingMaskIntoConstraints = YES;
         [t sizeToFit];
         t.accessibilityElement = NO;
-        [t setFrameOrigin:NSMakePoint(kWords - 2, round((kLine - t.frame.size.height) / 2))];
+        [t setFrameOrigin:NSMakePoint(bloodcast_from_right() ? l.frame.size.width - kWords + 2 - t.frame.size.width : kWords - 2, round((kLine - t.frame.size.height) / 2))];
         [l addSubview:t];
         if (i == b.indexOfSelectedItem) {
             l.accessibilitySelected = YES;
             NSImageView *mark = [NSImageView imageViewWithImage:[NSImage imageWithSystemSymbolName:@"checkmark" accessibilityDescription:nil]];
             mark.symbolConfiguration = [NSImageSymbolConfiguration configurationWithPointSize:11 weight:NSFontWeightSemibold];
             mark.contentTintColor = NSColor.labelColor;
-            mark.frame = NSMakeRect(9, 6, 16, 16);
+            mark.frame = NSMakeRect(bloodcast_from_right() ? l.frame.size.width - 25 : 9, 6, 16, 16);
             mark.accessibilityElement = NO;
             [l addSubview:mark];
             self.mark = mark;
@@ -688,12 +690,13 @@ static BloodcastMenu *g_menu;
     // The list goes along with the choice in the button, which is one of its lines all the way.
     NSInteger now = MAX(0, own ? own.indexOfSelectedItem : self.sel);
     CGFloat x = a.origin.x + kFirst - kPad - kWords, top = NSMidY(a) + kPad + (now + 0.5) * kLine;
+    if (bloodcast_from_right()) x = NSMaxX(a) - kFirst + kPad + kWords - b.size.width;
     x += (b.origin.x - x) * in;
     top += (NSMaxY(b) - top) * in;
     self.sheet.frame = NSMakeRect(x - f.origin.x, top - b.size.height - f.origin.y, b.size.width, b.size.height);
     for (NSInteger i = 0; i < (NSInteger)self.lines.count; i++) self.lines[(NSUInteger)i].alphaValue = i == now ? 1 : rest;
     self.mark.alphaValue = self.lit.alphaValue = rest;
-    self.arrows.frame = NSMakeRect(NSMaxX(a) - 24, NSMidY(a) - 10, 20, 20);
+    self.arrows.frame = NSMakeRect(bloodcast_from_right() ? NSMinX(a) + 4 : NSMaxX(a) - 24, NSMidY(a) - 10, 20, 20);
     self.arrows.alphaValue = 1 - turned;
     own.alphaValue = 0;
     [CATransaction commit];
@@ -838,7 +841,7 @@ static BloodcastMenu *g_menu;
     if (!(self = [super initWithFrame:f])) return nil;
     self.keys = [[BloodcastKeys alloc] initWithTarget:@""];
     self.alias = [BloodcastAlias textFieldWithString:@""];
-    self.alias.placeholderString = @"Add an alias";
+    self.alias.placeholderString = W(@"Add an alias");
     self.alias.usesSingleLineMode = YES;
     self.alias.cell.scrollable = YES;
     self.pill = [BloodcastWell with:self.alias high:26];
@@ -915,8 +918,8 @@ static BloodcastMenu *g_menu;
     return [theme hasSuffix:@"Dark"] || (![theme hasSuffix:@"Light"] && is_dark(self.effectiveAppearance)) ? 2 : 1;
 }
 - (void)show {
-    self.accessibilityLabel = @"Icon of Bloodcast";
-    NSArray<NSString *> *names = @[@"As in the Dock", @"Light", @"Dark", @"Clear", @"Tinted"];
+    self.accessibilityLabel = W(@"Icon of Bloodcast");
+    NSArray<NSString *> *names = @[W(@"As in the Dock"), @"Light", @"Dark", W(@"Clear"), W(@"Tinted")];
     self.toolTip = self.accessibilityValue = names[(NSUInteger)self.style];
     NSString *file = @[@"", @"Light", @"Dark", is_dark(self.effectiveAppearance) ? @"ClearDark" : @"ClearLight", @"Tinted"][(NSUInteger)self.style];
     NSString *path = file.length ? [NSBundle.mainBundle pathForResource:file ofType:@"png" inDirectory:@"icons"] : nil;
@@ -1087,7 +1090,7 @@ static BOOL put_file(NSString *path, NSData *data, NSNumber *rights) {
 
     NSTextField *name = label(title, 14, NSFontWeightSemibold, NSColor.labelColor), *file = label(path.lastPathComponent, 11, NSFontWeightRegular, NSColor.secondaryLabelColor);
     name.accessibilityRole = @"AXHeading";
-    self.save = [self button:@"Save" does:@selector(write:)];
+    self.save = [self button:W(@"Save") does:@selector(write:)];
     self.save.keyEquivalent = @"s";
     self.save.keyEquivalentModifierMask = NSEventModifierFlagCommand;
     BloodcastPlus *shut = [BloodcastPlus buttonWithImage:[NSImage imageWithSystemSymbolName:@"xmark" accessibilityDescription:nil] target:self action:@selector(shut:)];
@@ -1095,7 +1098,7 @@ static BOOL put_file(NSString *path, NSData *data, NSNumber *rights) {
     shut.bezelStyle = NSBezelStyleCircular;
     shut.controlSize = NSControlSizeLarge;
     shut.focusRingType = NSFocusRingTypeNone;
-    shut.toolTip = shut.accessibilityLabel = @"Close";
+    shut.toolTip = shut.accessibilityLabel = W(@"Close");
     shut.translatesAutoresizingMaskIntoConstraints = NO;
     self.yes = [self button:@"" does:@selector(agree:)];
     self.no = [self button:@"" does:@selector(refuse:)];
@@ -1191,7 +1194,7 @@ static BOOL put_file(NSString *path, NSData *data, NSNumber *rights) {
         [self fill:left];
         self.dirty = YES;
         [self tell_foot];
-        self.foot.stringValue = @"What you had not saved is back";
+        self.foot.stringValue = W(@"What you had not saved is back");
         return;
     }
     [self tell_foot];
@@ -1205,12 +1208,12 @@ static BOOL put_file(NSString *path, NSData *data, NSNumber *rights) {
 - (void)tell_foot {
     NSString *say = self.help, *yes = @"", *no = @"";
     BOOL bad = NO;
-    if (self.locked) { say = @"This file is not plain text, so Bloodcast leaves it alone"; bad = YES; }
-    else if (self.asks == AskLeave) { say = @"Save what you changed?"; yes = @"Save"; no = @"Don’t Save"; }
-    else if (self.asks == AskTheirs) { say = @"Another app changed this file"; bad = YES; yes = @"Keep Mine"; no = @"Load Theirs"; }
-    else if (self.dirty) say = @"Not saved yet";
-    else if (self.problems.count) { say = [@"Saved, but " stringByAppendingString:self.problems[0]]; bad = YES; if (!self.saved) say = [self.problems[0] stringByReplacingCharactersInRange:NSMakeRange(0, MIN(1, self.problems[0].length)) withString:[self.problems[0] substringToIndex:MIN(1, self.problems[0].length)].uppercaseString]; }
-    else if (self.saved) say = @"Saved";
+    if (self.locked) { say = W(@"This file is not plain text, so Bloodcast leaves it alone"); bad = YES; }
+    else if (self.asks == AskLeave) { say = W(@"Save what you changed?"); yes = W(@"Save"); no = W(@"Don’t Save"); }
+    else if (self.asks == AskTheirs) { say = W(@"Another app changed this file"); bad = YES; yes = W(@"Keep Mine"); no = W(@"Load Theirs"); }
+    else if (self.dirty) say = W(@"Not saved yet");
+    else if (self.problems.count) { say = [W(@"Saved, but {1}") stringByReplacingOccurrencesOfString:@"{1}" withString:self.problems[0]]; bad = YES; if (!self.saved) say = [self.problems[0] stringByReplacingCharactersInRange:NSMakeRange(0, MIN(1, self.problems[0].length)) withString:[self.problems[0] substringToIndex:MIN(1, self.problems[0].length)].uppercaseString]; }
+    else if (self.saved) say = W(@"Saved");
     BOOL news = ![say isEqualToString:self.foot.stringValue];
     self.foot.stringValue = self.foot.toolTip = say;
     self.foot.textColor = bad ? NSColor.systemRedColor : NSColor.secondaryLabelColor;
@@ -1287,7 +1290,7 @@ static BOOL put_file(NSString *path, NSData *data, NSNumber *rights) {
     NSData *d = self.data;
     if (!put_file(self.real, d, nil)) {
         [self tell_foot];
-        self.foot.stringValue = @"Could not be saved. What you typed is still here";
+        self.foot.stringValue = W(@"Could not be saved. What you typed is still here");
         self.foot.textColor = NSColor.systemRedColor;
         announce(self.veil.window, self.foot.stringValue);
         self.then = nil;
@@ -1360,7 +1363,7 @@ static BOOL put_file(NSString *path, NSData *data, NSNumber *rights) {
     if (b.window) self.from = [b convertRect:b.bounds toView:self.veil];
     CGFloat g = self.spring.grown, in = MAX(0, MIN(1, g));
     NSSize all = self.veil.bounds.size;
-    NSRect a = self.from, to = NSMakeRect(kSide + 8, 8, all.width - kSide - 16, all.height - kTop - 10);
+    NSRect a = self.from, to = NSMakeRect(bloodcast_from_right() ? 8 : kSide + 8, 8, all.width - kSide - 16, all.height - kTop - 10);
     NSRect f = NSMakeRect(a.origin.x + (to.origin.x - a.origin.x) * g, a.origin.y + (to.origin.y - a.origin.y) * g, MAX(1, a.size.width + (to.size.width - a.size.width) * g), MAX(1, a.size.height + (to.size.height - a.size.height) * g));
     CGFloat bend = MIN(MIN(f.size.width, f.size.height) / 2, 12 + 6 * in);
     [CATransaction begin];
@@ -1535,7 +1538,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
         backing:NSBackingStoreBuffered defer:YES];
     self.window = w;
     w.releasedWhenClosed = NO;
-    w.title = @"Bloodcast Settings";
+    w.title = W(@"Bloodcast Settings");
     w.delegate = self;
     w.toolbarStyle = NSWindowToolbarStyleUnified;
     w.collectionBehavior = NSWindowCollectionBehaviorMoveToActiveSpace | NSWindowCollectionBehaviorFullScreenNone;
@@ -1592,10 +1595,10 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     BloodcastCard *pane = [BloodcastCard with:FacePane];
     [v addSubview:pane];
     self.find = [NSTextField textFieldWithString:@""];
-    self.find.placeholderString = @"Search";
+    self.find.placeholderString = W(@"Search");
     self.find.delegate = self;
     BloodcastWell *find = [BloodcastWell search:self.find];
-    self.find.accessibilityLabel = @"Search settings";
+    self.find.accessibilityLabel = W(@"Search settings");
     self.side = [NSTableView new];
     self.side.style = NSTableViewStylePlain;
     self.side.backgroundColor = NSColor.clearColor;
@@ -1608,7 +1611,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     self.side.dataSource = self;
     self.side.delegate = self;
     self.side.allowsEmptySelection = YES;
-    self.side.accessibilityLabel = @"Pages";
+    self.side.accessibilityLabel = W(@"Pages");
     [self.side addTableColumn:[[NSTableColumn alloc] initWithIdentifier:@"page"]];
     // One pill glides to the chosen page, as the palette's highlight does.
     self.pill = [BloodcastCard with:FacePill];
@@ -1655,7 +1658,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     self.head = [NSView new];
     self.head.translatesAutoresizingMaskIntoConstraints = NO;
     self.find_target = [NSTextField textFieldWithString:@""];
-    self.find_target.placeholderString = @"Find an app, command or action";
+    self.find_target.placeholderString = W(@"Find an app, command or action");
     self.find_target.accessibilityLabel = self.find_target.placeholderString;
     self.find_target.delegate = self;
     BloodcastWell *find = [BloodcastWell search:self.find_target];
@@ -1663,7 +1666,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     self.shown.target = self;
     self.shown.focusRingType = NSFocusRingTypeNone;
     self.shown.action = @selector(narrow:);
-    self.shown.accessibilityLabel = @"Show";
+    self.shown.accessibilityLabel = W(@"Show");
     self.shown.translatesAutoresizingMaskIntoConstraints = NO;
     [self.shown setContentHuggingPriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
     [self.head addSubview:find];
@@ -1680,7 +1683,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     self.table.gridStyleMask = NSTableViewSolidHorizontalGridLineMask;
     self.table.dataSource = self;
     self.table.delegate = self;
-    self.table.accessibilityLabel = @"Aliases and shortcuts";
+    self.table.accessibilityLabel = W(@"Aliases and shortcuts");
     NSTableColumn *only = [[NSTableColumn alloc] initWithIdentifier:@"row"];
     only.minWidth = 300;
     [self.table addTableColumn:only];
@@ -1764,7 +1767,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     }
     if (![name isEqualToString:@"ways"]) return nil;
     NSImage *back = [NSImage imageWithSystemSymbolName:@"chevron.backward" accessibilityDescription:@"Back"], *on = [NSImage imageWithSystemSymbolName:@"chevron.forward" accessibilityDescription:@"Forward"];
-    self.ways = [NSToolbarItemGroup groupWithItemIdentifier:name images:@[back, on] selectionMode:NSToolbarItemGroupSelectionModeMomentary labels:@[@"Back", @"Forward"] target:self action:@selector(go:)];
+    self.ways = [NSToolbarItemGroup groupWithItemIdentifier:name images:@[back, on] selectionMode:NSToolbarItemGroupSelectionModeMomentary labels:@[W(@"Back"), W(@"Forward")] target:self action:@selector(go:)];
     self.ways.autovalidates = NO;
     for (NSToolbarItem *i in self.ways.subitems) i.autovalidates = NO;
     return self.ways;
@@ -1916,7 +1919,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     BOOL on = [self.recording isEqualToString:[@"1" stringByAppendingString:target]];
     [c.keys show:field(r, 7) recording:on name:field(r, 2)];
     c.keys.accessibilityHelp = field(r, 3);
-    c.alias.accessibilityLabel = [NSString stringWithFormat:@"Alias for %@", field(r, 2)];
+    c.alias.accessibilityLabel = [W(@"Alias for {1}") stringByReplacingOccurrencesOfString:@"{1}" withString:field(r, 2)];
     // What is being typed stays as it is.
     if (other || !c.alias.currentEditor) {
         c.alias.identifier = [@"alias:" stringByAppendingString:target];
@@ -1944,7 +1947,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     BOOL bad = [field(r, 4) isEqualToString:@"1"], on = [self.recording isEqualToString:[@"1" stringByAppendingString:field(r, 1)]];
     BOOL types = !on && c.alias.currentEditor;
     NSTextField *kind = c.kind;
-    kind.stringValue = on ? field(r, 7).length ? @"Press new keys or Delete" : @"Press the new keys" : types ? @"Type it, then Return" : field(r, 3);
+    kind.stringValue = on ? field(r, 7).length ? W(@"Press new keys or Delete") : W(@"Press the new keys") : types ? W(@"Type it, then Return") : field(r, 3);
     kind.textColor = bad && !on && !types ? NSColor.systemRedColor : NSColor.secondaryLabelColor;
 }
 // Closes the pill of the row that was changed last.
@@ -2640,8 +2643,8 @@ void bloodcast_form_choose_app(void) {
     NSOpenPanel *p = [NSOpenPanel openPanel];
     p.allowedContentTypes = @[UTTypeApplicationBundle];
     p.directoryURL = [NSURL fileURLWithPath:@"/Applications"];
-    p.prompt = @"Add";
-    p.message = @"Choose an app whose copies Bloodcast should never keep.";
+    p.prompt = W(@"Add");
+    p.message = W(@"Choose an app whose copies Bloodcast should never keep.");
     [p beginSheetModalForWindow:g_settings.window completionHandler:^(NSModalResponse r) {
         NSString *path = r == NSModalResponseOK ? p.URL.path : nil;
         NSString *name = path ? [NSFileManager.defaultManager displayNameAtPath:path] : @"";
@@ -2654,8 +2657,8 @@ void bloodcast_form_choose_export(void) {
     if (!g_settings) return;
     NSOpenPanel *p = [NSOpenPanel openPanel];
     p.allowedContentTypes = @[UTTypeJSON];
-    p.prompt = @"Preview";
-    p.message = @"Choose the .json file from Raycast’s Export Snippets or Export Quicklinks.";
+    p.prompt = W(@"Preview");
+    p.message = W(@"Choose the .json file from Raycast’s Export Snippets or Export Quicklinks.");
     [p beginSheetModalForWindow:g_settings.window completionHandler:^(NSModalResponse r) {
         if (r == NSModalResponseOK && p.URL.path) tell(@"import_file", p.URL.path);
     }];

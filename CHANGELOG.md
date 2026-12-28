@@ -32,6 +32,12 @@ A new look in glass, and a lot more to find: emoji, windows, bookmarks, timers, 
 - **Running Processes.** What each app and program takes, with its helpers in one row, and a way to stop it. `port 3000` tells what listens there, and `kill port 3000` ends it
 - **What You Can Type.** About 30 examples of what the search understands. Type `?` to see them, and Return to try one
 
+### Your language
+
+- **50 languages, besides English.** Bloodcast speaks the one of your computer, or the one you choose in Settings, General. A computer translated it, and a second pass compared every text with its meaning. Where something reads wrong, Help Improve It is right below
+- **Search in your words.** Commands are found by their translated name and by the English one, and Chinese names by pinyin too
+- **From right to left.** Arabic, Hebrew and Urdu turn the whole window around
+
 ### Commands and apps
 
 - **Run a command.** Type `>` and then the command, such as `> git status`, and see what it prints while it runs. Cmd+. stops it, Cmd+Return runs it in the terminal, and Return on `>` finds the ones you ran before

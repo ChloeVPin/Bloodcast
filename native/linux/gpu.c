@@ -3,6 +3,7 @@
 #include "gl.h"
 #include "host.h"
 #include "glass.h"
+#include "host.h"
 #include "text.h"
 #include <dlfcn.h>
 #include <math.h>
@@ -399,16 +400,22 @@ static void put_line(Pen *p, const TextRun *r, const uint8_t *s, float scale, co
     const Shaped *g = bloodcast_text_shape(r->face, r->size_milli, scale, s, r->byte_len, &n, &width);
     Shaped dots;
     keep = n;
+    uint32_t from = 0;
+    Runs runs;
     if (width > box + scale && r->rect.z > 20.0f && bloodcast_text_ellipsis(r->face, r->size_milli, scale, &dots)) {
         dots_w = dots.adv;
         width = 0.0f;
-        for (keep = 0; keep < n && width + g[keep].adv <= box - dots_w; keep++) width += g[keep].adv;
+        // It ends on the left when it runs from the right.
+        if (bloodcast_text_turns(s, r->byte_len, &runs) && runs == RUNS_LEFT) {
+            for (from = n; from && width + g[from - 1].adv <= box - dots_w; from--) width += g[from - 1].adv;
+        } else for (keep = 0; keep < n && width + g[keep].adv <= box - dots_w; keep++) width += g[keep].adv;
         width += dots_w;
     }
     x += aside(r, box - width);
     float up = r->align & RUN_TRIM_CAP ? m->cap : m->ascent - m->descent;
     float base = r->rect.y * scale + (r->rect.w * scale + up) * 0.5f;
-    put_range(p, g, 0, keep, x, base);
+    if (from) put(p, &dots, x, base);
+    put_range(p, g, from, keep, x + (from ? dots_w : 0.0f), base);
     if (keep < n) put(p, &dots, x + width - dots_w, base);
 }
 
@@ -457,12 +464,15 @@ static void put_wrapped(Pen *p, const TextRun *r, const uint8_t *s, float scale,
             continue;
         }
         const Shaped *g = to > from ? bloodcast_text_shape(r->face, r->size_milli, scale, s + from, to - from, &n, &width) : NULL;
+        bool *can = calloc(to - from + 1, sizeof *can);
+        if (can && !bloodcast_text_breaks(s + from, to - from, can)) free(can), can = NULL;
         do {
-            if (base + m->descent > bottom + 0.5f) return;
-            uint32_t i = start, gap = UINT32_MAX;
+            if (base + m->descent > bottom + 0.5f) break;
+            uint32_t i = start, gap = UINT32_MAX, soft = start;
             float w = 0.0f;
             for (; i < n; i++) {
                 bool space = s[from + g[i].cluster] == ' ' || s[from + g[i].cluster] == '\t';
+                if (can && can[g[i].cluster] && i > start && g[i].cluster != g[i - 1].cluster) soft = i;
                 if (w + g[i].adv > box && i > start) {
                     if (space && gap != i - 1) gap = i;
                     break;
@@ -471,12 +481,15 @@ static void put_wrapped(Pen *p, const TextRun *r, const uint8_t *s, float scale,
                 w += g[i].adv;
             }
             uint32_t end = i, next = i;
-            if (i < n && gap != UINT32_MAX && gap > start) { end = gap; next = gap + 1; }
+            if (i < n && soft > start && (gap == UINT32_MAX || soft > gap)) end = next = soft;
+            else if (i < n && gap != UINT32_MAX && gap > start) { end = gap; next = gap + 1; }
             for (w = 0.0f, i = start; i < end; i++) w += g[i].adv;
             put_range(p, g, start, end, x + aside(r, box - w), base);
             base += m->line;
             start = next;
         } while (start < n);
+        free(can);
+        if (base + m->descent > bottom + 0.5f) return;
     }
 }
 
@@ -511,7 +524,9 @@ static void put_run(Pen *p, const TextRun *r, const BloodcastFrame *f, float sca
         if (isfinite(zoom[1]) && zoom[1] > 0.0f) p->zoom_y = zoom[1];
     }
     if (!is_finite(clip)) return;
-    Box box = {r->rect.x + sx, r->rect.y + sy, r->rect.x + sx + r->rect.z, r->rect.y + sy + r->rect.w};
+    // Letters of other scripts reach further up and down than the line, which has the height of the first font.
+    float over = (float)r->size_milli / 1000.0f * 0.45f * p->zoom_y;
+    Box box = {r->rect.x + sx, r->rect.y + sy - over, r->rect.x + sx + r->rect.z, r->rect.y + sy + r->rect.w + over};
     if (is_box(clip)) box = (Box){fmaxf(box.x0, clip.x), fmaxf(box.y0, clip.y), fminf(box.x1, clip.x + clip.z), fminf(box.y1, clip.y + clip.w)};
     if (box.x1 - box.x0 <= 0.5f || box.y1 - box.y0 <= 0.5f) return;
     FontMetrics m;
@@ -936,7 +951,7 @@ static bool draw_scene(BloodcastGpu *g, const BloodcastFrame *f) {
     static Sorted quads, tris, images, strokes, runs;
     static uint32_t glyph_first[KEYS + 1];
     Shared *s = g->s;
-    s->mixes = g->look.fades ? 2.0f : g->look.settings ? 1.0f : 0.0f;
+    s->mixes = g->look.fades ? bloodcast_from_right() ? 3.0f : 2.0f : g->look.settings ? 1.0f : 0.0f;
     if (!picture(&g->scene, frame_w(g), frame_h(g), GL_RGBA8) || !picture(&g->layer, frame_w(g), frame_h(g), g->look.settings ? GL_RGBA8 : GL_SRGB8_ALPHA8)) return false;
     p_glBindVertexArray(s->vao);
     p_glBindBuffer(GL_ARRAY_BUFFER, s->stream);

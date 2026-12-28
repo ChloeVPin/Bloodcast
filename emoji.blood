@@ -234,7 +234,7 @@ pub fn emoji_actions(s: State, item: ResultItem) -> Vec<MenuItem> {
 /// The menu that asks for the skin tone, with the present one selected.
 pub fn tone_menu(s: State, item: ResultItem) -> Menu {
     let items: Vec<MenuItem> = []
-    for i in 0..TONES.len() { items.push(MenuItem { label: TONES[i].clone(), act: .Tone(i) }) }
+    for i in 0..TONES.len() { items.push(MenuItem { label: s.tongue.meant(TONES[i], "skin"), act: .Tone(i) }) }
     Menu { open: true, title: "Skin Tone", items, sel: s.prefs.skin_tone, keys: "", about: .Some(item.clone()) }
 }
 

@@ -53,8 +53,10 @@ fn no_event() -> ui.engine.HostEvent { ui.engine.HostEvent { kind: 0u32, mods: 0
 
 fn wall_seconds() -> i64 needs { std.sys.Clock } { std.sys.Clock.wall().ns / 1000000000 }
 
-fn present_check(mut s: State, mut sh: ui.Window, mut w: ui.Scene<Msg>, kind: ui.engine.FrameKind) needs { ui.WindowHost } {
+fn present_check(mut s: State, mut sh: ui.Window, mut w: ui.Scene<Msg>, kind: ui.engine.FrameKind) needs { ui.WindowHost, Native } {
+    turn_frame(s, 0u64, sh, w, ui.key("root"))
     if sh.present_offscreen(mut w, kind, true) == 0u64 { s.render_failed = true }
+    Native.turn_back()
 }
 
 /// The palette's window, and whether it is on screen.
@@ -251,7 +253,9 @@ fn PaletteWindow.show(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
     let k = p.w.step_host_with(s, mut p.sh, draw)
     s.dirty = false
     if !s.headless {
+        turn_frame(s, 0u64, p.sh, p.w, ui.key("root"))
         let _ = p.sh.present(mut p.w, k, p.w.wants_frame())
+        Native.turn_back()
         Native.settings_aside()
         Native.arrive()
         p.sh.set_visible(true)
@@ -308,7 +312,9 @@ fn PaletteWindow.frame(mut p: PaletteWindow, mut s: State, dirty: bool) needs { 
     }
     // The glass first: macOS shows it a moment later than what Blood draws.
     let native = sync_glass(s, p.w)
+    turn_frame(s, 0u64, p.sh, p.w, ui.key("root"))
     let _ = p.sh.present(mut p.w, kind, p.w.wants_frame())
+    Native.turn_back()
     if native != s.native_glass {
         s.native_glass = native
         s.dirty = true
@@ -470,6 +476,9 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
     if state.sandbox { load_fixture(mut state) } else { load_all(mut state) }
     if first && state.habits.len() == 0u64 { first_setup(mut state) } else if !renewed { resume_setup(mut state) }
     show_names(mut state.apps, [], state.home)
+    // A check shows its own texts, in English unless it is told otherwise.
+    let forced = if state.sandbox { std.sys.Env.var("BLOODCAST_LANGUAGE") ?? "en" } else { "" }
+    load_tongue(mut state, forced)
     state.news.own = app_version()
     if !state.sandbox { greet(mut state) }
     if !state.sandbox { state.zone = local_zone() }
@@ -542,6 +551,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
         if state.need_reload {
             state.need_reload = false
             if !state.sandbox { reload_files(mut state) }
+            load_tongue(mut state, forced)
             distrust_shortcuts(mut state)
             let bad = problem_summary(state)
             if bad.len() > 0u64 { complain(mut state, bad) } else { say(mut state, "Reloaded") }
@@ -580,7 +590,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
             let reads_image = act is .CopyWords { .. }
             execute_action(mut state, mut p.sh, move act)
             if state.want_hide && p.visible && copied.len() > 0u64 { stay_copied(mut state, row, if reads_image { "Reading the text…" } else { copied }) }
-            if state.want_hide && tell.len() > 0u64 { Native.tell(tell) }
+            if state.want_hide && tell.len() > 0u64 { Native.tell(state.tongue.say(tell)) }
             if !p.visible && state.status_bad {
                 state.notice = state.status.clone()
                 state.summon = true
@@ -639,8 +649,10 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
         }
         if state.changed.len() > 0u64 || state.binding_edits.len() > 0u64 {
             save_changes(mut state)
+            if state.want_tongue { change_tongue(mut state, forced) }
             sync_menus(state)
         }
+        if state.want_tongue { change_tongue(mut state, forced) }
         if !state.prefs.read_screenshots && reads {
             reads = false
             if !state.sandbox { Native.texts_forget() }
@@ -743,7 +755,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
         poll_machine(mut state)
         poll_awake(mut state, wall_seconds())
         let _ = poll_timers(mut state, wall_seconds(), p.visible)
-        if !state.sandbox { poll_color(mut p.sh) }
+        if !state.sandbox { poll_color(state, mut p.sh) }
         poll_app_menus(mut state, p.visible)
         if p.visible { follow_file(mut state) }
         if !state.sandbox && !styled && state.results.any(|r| r.kind is .Calculator | .Timer) {
@@ -848,4 +860,12 @@ pub fn main() -> u8 needs { std.sys.Clock, std.sys.Fs, std.sys.Env, std.sys.Stdi
     provide { ui.WindowHost, Native } {
         run()
     }
+}
+
+/// Take the language that is wanted now, or what else the names on the list need.
+priv fn change_tongue(mut s: State, forced: str) needs { Native, std.sys.Fs } {
+    s.want_tongue = false
+    load_tongue(mut s, forced)
+    rebuild(mut s)
+    s.dirty = true
 }

@@ -682,8 +682,15 @@ uint64_t bloodcast_file_facts(const uint8_t *path, size_t len, uint8_t *out, siz
         NSDictionary *v = [url resourceValuesForKeys:@[NSURLLocalizedTypeDescriptionKey, NSURLFileSizeKey, NSURLIsDirectoryKey, NSURLContentModificationDateKey] error:nil];
         if (!v) return bloodcast_put_text(@"gone\t1", out, cap);
         static NSDateFormatter *when;
-        if (!when) {
+        static uint32_t said_in;
+        uint32_t turn;
+        const char *language = bloodcast_language(&turn);
+        if (!when || said_in != turn) {
+            said_in = turn;
             when = [NSDateFormatter new];
+            // In the language of Bloodcast, as the user's country has it. macOS goes by the languages that an app is made in.
+            NSString *country = NSLocale.currentLocale.countryCode;
+            if (*language) when.locale = [NSLocale localeWithLocaleIdentifier:country && !strchr(language, '-') ? [NSString stringWithFormat:@"%s_%@", language, country] : @(language)];
             when.dateStyle = NSDateFormatterMediumStyle;
             when.timeStyle = NSDateFormatterShortStyle;
             when.doesRelativeDateFormatting = YES;

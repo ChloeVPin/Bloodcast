@@ -174,7 +174,7 @@ char *bloodcast_own_file(const char *name) {
     char *end = n > 0 ? (self[n] = 0, strrchr(self, '/')) : NULL;
     if (!end) return NULL;
     *end = 0;
-    const char *const places[][2] = {{self, "/../share/bloodcast"}, {bloodcast_data_home(), "/bloodcast"}, {self, "/assets/linux"}, {self, "/assets"}};
+    const char *const places[][2] = {{self, "/../share/bloodcast"}, {bloodcast_data_home(), "/bloodcast"}, {self, "/assets/linux"}, {self, "/assets"}, {self, "/build"}};
     for (size_t i = 0; i < sizeof places / sizeof *places; i++) {
         char *path = bloodcast_format("%s%s/%s", places[i][0], places[i][1], name);
         if (access(path, R_OK) == 0) return path;

@@ -275,7 +275,7 @@ pub fn add_project_rows(mut out: Vec<ResultItem>, s: State, f: Search) {
     let all = s.projects.all
     for i in 0..all.len() {
         let p = all[i]
-        let .Some(score) = rank(f, fit_score(f, p.name, "${p.place} ${p.editor}"), 0, "") else { continue }
+        let .Some(score) = rank(f, fit_score(f, s, p.name, "${p.place} ${p.editor}"), 0, "") else { continue }
         add(mut out, ResultItem {
             kind: .Project, title: p.name.clone(), note: p.place.clone(), payload: p.app.clone(), action: open_project(p), score, source: i
             section: if f.q.len() > 0u64 { "Results" } else { day_name(s.now, p.at, s.utc_offset) }

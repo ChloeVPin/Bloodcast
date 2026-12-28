@@ -62,6 +62,8 @@ pub struct Tones {
     pub parts: ui.Color
     pub part: ui.Color
     pub knob: ui.Color
+    /// The window is turned round, see `turn.blood`.
+    pub right: bool = false
     /// What the cross in a field is cut out with.
     pub cut: ui.Color
     /// A button of the window that has no color.
@@ -89,6 +91,7 @@ pub fn tones(s: State) -> Tones {
     let (accent_ink, behind) = (ui.Color.from_rgb(accent, 1.0), s.pane.behind)
     let both = Tones {
         light
+        right: s.tongue.right
         accent: if behind { grey(if light { 216u32 } else { 61u32 }) } else { accent_ink }
         fill: if behind { grey(if light { 195u32 } else { 80u32 }) } else { accent_ink }
         lit: if behind { grey(if light { 125u32 } else { 165u32 }) } else { accent_ink }
@@ -375,7 +378,7 @@ fn slider_control(mut v: ui.View<Msg>, s: State, t: Tones, key: str, label: str,
                 .Cancel => .Some(.Pane(.Touch(.Hold { key: "", at: 0.0, moved: false })))
             }
         })
-        for k in [(ui.KeyIn.Left, -5i64), (ui.KeyIn.Down, -5), (ui.KeyIn.Right, 5), (ui.KeyIn.Up, 5), (ui.KeyIn.PageDown, -20), (ui.KeyIn.PageUp, 20), (ui.KeyIn.Home, -100), (ui.KeyIn.End, 100)] {
+        for k in [(ui.KeyIn.Left, -5 * onward(s)), (ui.KeyIn.Down, -5), (ui.KeyIn.Right, 5 * onward(s)), (ui.KeyIn.Up, 5), (ui.KeyIn.PageDown, -20), (ui.KeyIn.PageUp, 20), (ui.KeyIn.Home, -100), (ui.KeyIn.End, 100)] {
             v.on_key(k.0, ui.Mods {}, slide_to(s, key, value + k.1))
         }
     }
@@ -387,6 +390,9 @@ priv fn slide_to(s: State, key: str, n: i64) -> Msg { .Pane(pane_event(s, key, "
 pub fn slid(s: State, key: str, value: i64) -> i64 {
     if s.pane.touch.held.key == key { std.f32.round(s.pane.touch.held.at * 100.0).to_i64() } else { value }
 }
+
+/// What the cross at the end of a field takes of it.
+const CROSS_ROOM: f32 = CROSS_W + 5.0
 
 /// How a push button looks.
 @derive(Copy, Eq)
@@ -588,7 +594,7 @@ fn popup_menu(mut v: ui.View<Msg>, s: State, t: Tones) {
     let above = if y + edge < 0.0 { (-(y + edge) / MENU_ROW).to_u64() + 1u64 } else { 0u64 }
     v.col("popup_place", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { overlay: true, blocks_input: false, pad: ui.Insets { left: x, top: if above > 0u64 { y + edge + above.to_f32() * MENU_ROW } else { y } } }) }) { mut v =>
         v.col("popup", ui.Box { w: .Fixed { pt: to.w }, h: .Fixed { pt: to.h }, gap: 0.0, style: v.style(ui.Style { pad: ui.Insets.xy(MENU_EDGE, 0.0), overlay: true, blocks_input: false }) }) { mut v =>
-            if above == 0u64 { menu_end(mut v, t, "above", edge, .Up, open && p.first > 0u64, -(n.to_i64() - 1)) }
+            if above == 0u64 { menu_end(mut v, s, t, "above", edge, .Up, open && p.first > 0u64, -(n.to_i64() - 1)) }
             for i in p.first + above..p.first + n {
                 let on = i == p.sel
                 // What does not fit on the glass yet is not there yet.
@@ -607,7 +613,7 @@ fn popup_menu(mut v: ui.View<Msg>, s: State, t: Tones) {
                     }
                     v.row("words", ui.Box { w: .Fill, h: .Fill, align: .Center, gap: 0.0, pad: ui.Insets { left: if holds { 11.5 } else { BUTTON_PAD } } }) { mut v =>
                         if holds {
-                            if i == p.now { sign(mut v, "check", .Check, 11.0, t.ink.with_alpha(t.ink.a * rest), 1.7, true) } else { v.spacer("check", .Fixed { pt: 11.0 }, .Fixed { pt: 11.0 }) }
+                            if i == p.now { sign(mut v, "check", if t.right { .CheckTurned } else { .Check }, 11.0, t.ink.with_alpha(t.ink.a * rest), 1.7, true) } else { v.spacer("check", .Fixed { pt: 11.0 }, .Fixed { pt: 11.0 }) }
                             v.spacer("gap", .Fixed { pt: MENU_TEXT_X - 22.5 }, .Fixed { pt: 1.0 })
                         }
                         v.text("word", fit(mut v, p.choices[i].1, control_font(), to.w - 2.0 * MENU_EDGE - 20.0), v.style(ui.Style { font: control_font(), color: .Some(t.ink), overlay: true, opacity: seen }))
@@ -615,7 +621,7 @@ fn popup_menu(mut v: ui.View<Msg>, s: State, t: Tones) {
                 }
                 if i + 1u64 == p.split && i + 1u64 < p.first + n { menu_line(mut v, t) }
             }
-            menu_end(mut v, t, "below", edge, .Down, open && p.first + n < p.choices.len(), n.to_i64() - 1)
+            menu_end(mut v, s, t, "below", edge, .Down, open && p.first + n < p.choices.len(), n.to_i64() - 1)
         }
         if open { v.on_input(|move e: ui.InputEvent| -> ui.Reply<Msg> {
             match e.kind {
@@ -642,18 +648,18 @@ priv fn popup_keys(mut v: ui.View<Msg>, s: State, p: Popup) {
     v.key(ui.KeyIn.Enter, ui.Mods {}, take_row(s))
     v.key(ui.KeyIn.Space, ui.Mods {}, take_row(s))
     v.key(ui.KeyIn.Escape, ui.Mods {}, .Pane(.StopRecording))
-    v.button_box("popup_away", "Close Menu", .Fill, .Fill, v.style(ui.Style { overlay: true, ..unseen_face() }), .Pane(.StopRecording))
+    v.button_box("popup_away", s.tongue.say("Close Menu"), .Fill, .Fill, v.style(ui.Style { overlay: true, ..unseen_face() }), .Pane(.StopRecording))
 }
 
 /// The room at one end of a menu. When there is more that way, an arrow says so, and a click on it goes there.
-priv fn menu_end(mut v: ui.View<Msg>, t: Tones, key: str, h: f32, what: Sign, more: bool, by: i64) {
+priv fn menu_end(mut v: ui.View<Msg>, s: State, t: Tones, key: str, h: f32, what: Sign, more: bool, by: i64) {
     v.stack(key, ui.Box { w: .Fill, h: .Fixed { pt: h } }) { mut v =>
         if !more { return }
         v.row("face", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
             v.decorative()
             sign(mut v, "arrow", what, 11.0, t.ink_soft, 1.6, true)
         }
-        v.button_box("action", if by < 0 { "Scroll Up" } else { "Scroll Down" }, .Fill, .Fill, v.style(ui.Style { overlay: true, ..unseen_face() }), .Pane(.Touch(.Roll(by))))
+        v.button_box("action", s.tongue.say(if by < 0 { "Scroll Up" } else { "Scroll Down" }), .Fill, .Fill, v.style(ui.Style { overlay: true, ..unseen_face() }), .Pane(.Touch(.Roll(by))))
     }
 }
 
@@ -730,11 +736,11 @@ fn field_control(mut v: ui.View<Msg>, t: Tones, key: str, hint: str, value: str,
     let high = if lens { FIELD_H } else { ALIAS_H }
     let owner = v.scope_id().child(key).child("words").child("field")
     v.row(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: high }, align: .Center, gap: 4.0, pad: ui.Insets { left: if lens { 10.0 } else { 11.0 }, right: if lens { 9.0 } else { 7.0 } }, style: v.style(ui.Style { focus_for: owner, ..glass_style(GLASS_REGULAR, high / 2.0, 0.0) }) }) { mut v =>
-        if lens { sign(mut v, "lens", .Lens, 13.0, t.ink_soft, 1.4, true) }
+        if lens { sign(mut v, "lens", if t.right { .LensTurned } else { .Lens }, 13.0, t.ink_soft, 1.4, true) }
         let clear = ui.Color.clear()
         let font = control_font()
         let crossed = lens && value.len() > 0u64
-        let aside: f32 = if crossed { CROSS_W + 5.0 } else { 0.0 }
+        let aside: f32 = if crossed { CROSS_ROOM } else { 0.0 }
         let words = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(clear), pressed_bg: .Some(clear), pad: ui.Insets { right: aside }, color: .Some(if value.len() == 0u64 { t.ink_soft } else { t.ink }), caret_ink: .Some(t.lit), font, overlay: true })
         v.stack("words", ui.Box { w: .Fill, h: .Fixed { pt: 18.0 } }) { mut v =>
             v.field("field", hint, value, ui.FieldSpec { w: .Fill, h: .Fill, font: .Some(font), style: words }, |move text| send(move text))
@@ -767,6 +773,9 @@ pub enum Sign {
     Up
     Down
     Lens
+    /// The two that never face the other way, for a window that is turned round.
+    CheckTurned
+    LensTurned
 }
 
 priv fn pt(x: f32, y: f32) -> ui.canvas.Pt { ui.canvas.Pt.new(x, y) }
@@ -805,6 +814,11 @@ fn sign(mut v: ui.View<Msg>, key: str, what: Sign, size: f32, ink: ui.Color, wid
                 path(mut c, k, line, [4.0, 10.0, 8.0, 14.0, 12.0, 10.0])
             }
             .Check => path(mut c, k, line, [2.5, 9.0, 6.5, 13.0, 13.5, 3.0])
+            .CheckTurned => path(mut c, k, line, [13.5, 9.0, 9.5, 13.0, 2.5, 3.0])
+            .LensTurned => {
+                c.arc(pt(9.4 * k, 6.6 * k), 4.9 * k, 0.0, turn, line)
+                path(mut c, k, line, [5.8, 10.2, 1.6, 14.4])
+            }
             .Cross => {
                 path(mut c, k, line, [5.0, 5.0, 11.0, 11.0])
                 path(mut c, k, line, [11.0, 5.0, 5.0, 11.0])
@@ -830,16 +844,19 @@ fn sign(mut v: ui.View<Msg>, key: str, what: Sign, size: f32, ink: ui.Color, wid
 pub const PAGE_TILE: f32 = 22.0
 
 /// A white sign on a round tile of the page's own color, as in System Settings on a Mac.
-fn page_tile(mut v: ui.View<Msg>, p: Page) {
+fn page_tile(mut v: ui.View<Msg>, p: Page, right: bool) {
     let base = ui.Color.from_rgb(page_color(p), 1.0)
     let face = v.style(ui.Style { corners: .Capsule, gradient: .Some(ui.Gradient { from: ui.Color.mix_srgb(base, grey(255u32), 0.22), to: base, vertical: true }) })
     v.row("tile", ui.Box { w: .Fixed { pt: PAGE_TILE }, h: .Fixed { pt: PAGE_TILE }, align: .Center, justify: .Center, style: face }) { mut v =>
-        v.canvas_static_styled("sign", ui.Size { w: 13.0, h: 13.0 }, v.style(ui.Style {})) { mut c => page_sign(mut c, p, 13.0 / 16.0, base) }
+        v.canvas_static_styled(if right { "turned" } else { "sign" }, ui.Size { w: 13.0, h: 13.0 }, v.style(ui.Style {})) { mut c => page_sign(mut c, p, 13.0 / 16.0, base, right) }
     }
 }
 
+/// `x` on the grid of 16, seen from the other side when the window is turned round.
+priv fn facing(right: bool, x: f32) -> f32 { if right { 16.0 - x } else { x } }
+
 /// The sign of a page on a grid of 16. What is cut out of it has the color of the tile.
-priv fn page_sign(mut c: ui.canvas.Ctx, p: Page, k: f32, back: ui.Color) {
+priv fn page_sign(mut c: ui.canvas.Ctx, p: Page, k: f32, back: ui.Color, right: bool) {
     let turn = 2.0 * std.f32.PI
     let white = grey(255u32)
     match p {
@@ -862,8 +879,8 @@ priv fn page_sign(mut c: ui.canvas.Ctx, p: Page, k: f32, back: ui.Color) {
             path(mut c, k, pen(1.0 * k, back), [1.6, 7.2, 14.4, 7.2])
         }
         .Search => {
-            c.arc(pt(6.8 * k, 6.8 * k), 4.6 * k, 0.0, turn, pen(2.0 * k, white))
-            path(mut c, k, pen(2.2 * k, white), [10.4, 10.4, 14.0, 14.0])
+            c.arc(pt(facing(right, 6.8) * k, 6.8 * k), 4.6 * k, 0.0, turn, pen(2.0 * k, white))
+            path(mut c, k, pen(2.2 * k, white), [facing(right, 10.4), 10.4, facing(right, 14.0), 14.0])
         }
         .Shortcuts => {
             solid_box(mut c, k, 0.8, 3.2, 14.4, 9.6, pen(2.4 * k, white))
@@ -872,9 +889,9 @@ priv fn page_sign(mut c: ui.canvas.Ctx, p: Page, k: f32, back: ui.Color) {
         }
         .About => {
             for a in [(9.4f32, 1.6f32, 3.6f32, 9.0f32, 8.2f32, 7.0f32), (3.6, 9.0, 7.6, 9.0, 8.2, 7.0), (7.6, 9.0, 6.6, 14.4, 12.4, 7.0), (7.6, 9.0, 12.4, 7.0, 8.2, 7.0)] {
-                c.tri_solid(pt(a.0 * k, a.1 * k), pt(a.2 * k, a.3 * k), pt(a.4 * k, a.5 * k), grey(255u32), 0u32)
+                c.tri_solid(pt(facing(right, a.0) * k, a.1 * k), pt(facing(right, a.2) * k, a.3 * k), pt(facing(right, a.4) * k, a.5 * k), grey(255u32), 0u32)
             }
-            path(mut c, k, pen(1.0 * k, white), [9.4, 1.6, 3.6, 9.0, 7.6, 9.0, 6.6, 14.4, 12.4, 7.0, 8.2, 7.0, 9.4, 1.6])
+            path(mut c, k, pen(1.0 * k, white), [facing(right, 9.4), 1.6, facing(right, 3.6), 9.0, facing(right, 7.6), 9.0, facing(right, 6.6), 14.4, facing(right, 12.4), 7.0, facing(right, 8.2), 7.0, facing(right, 9.4), 1.6])
         }
     }
 }

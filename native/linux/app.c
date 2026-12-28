@@ -51,6 +51,24 @@ static void own_version(char *out, size_t cap) {
     snprintf(out, cap, "%.*s", (int)(end - from), from);
 }
 
+static void bloodcast_words_changed(void) {}
+#include "../words.inc"
+
+// Where the languages are, and the ones this session is set to.
+uint64_t bloodcast_tongues(uint8_t *out, size_t cap) {
+    char *folder = bloodcast_own_file("languages");
+    const char *one = getenv("LC_ALL"), *many = getenv("LANGUAGE");
+    if (!one || !*one) one = getenv("LC_MESSAGES");
+    if (!one || !*one) one = getenv("LANG");
+    // As gettext has it, the list counts only when there is a language at all.
+    bool plain = !one || !*one || !strcmp(one, "C") || !strcmp(one, "POSIX");
+    char *text = bloodcast_format("%s\n%s %s", folder ?: "", many && !plain ? many : "", one ?: "");
+    for (char *c = strchr(text, '\n'); *c; c++) if (*c == ':') *c = ' ';
+    uint64_t n = bloodcast_put_text(text, out, cap);
+    free(text), free(folder);
+    return n;
+}
+
 // Writes the version, or nothing when it was not installed but built here.
 uint64_t bloodcast_version(uint8_t *out, size_t cap) {
     char text[32], *file = getenv("APPIMAGE") ? strdup("") : bloodcast_desktop_file("bloodcast.desktop");

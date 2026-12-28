@@ -653,9 +653,9 @@ pub fn run_undo(mut p: Importing) needs { std.sys.Fs, std.sys.Env } {
     let saved = save_past(left)
     look_back(mut p)
     if u.rest.len() > 0u64 {
-        let more = if u.rest.len() > 1u64 { " and ${u.rest.len() - 1u64} more" } else { "" }
-        return tell_import(mut p, "Could not change ${u.rest[0].name}$more. ${if u.rest.len() == last.files.len() { "Nothing is undone yet" } else { "The rest is undone" }}. Try again", true)
+        let left = if u.rest.len() > 1u64 { "${u.rest[0].name} and ${u.rest.len() - 1u64} more" } else { u.rest[0].name.clone() }
+        return tell_import(mut p, if u.rest.len() == last.files.len() { "Could not change $left. Nothing is undone yet. Try again" } else { "Could not change $left. The rest is undone. Try again" }, true)
     }
     if !saved { return tell_import(mut p, "The import is undone, but $UNDO_FILE could not be changed", true) }
-    tell_import(mut p, if u.kept == 0u64 { "The import is undone" } else { "The import is undone, but ${if u.kept == 1u64 { "one thing you changed since stays" } else { "${u.kept} things you changed since stay" }}" }, false)
+    tell_import(mut p, if u.kept == 0u64 { "The import is undone" } else if u.kept == 1u64 { "The import is undone, but one thing you changed since stays" } else { "The import is undone, but ${u.kept} things you changed since stay" }, false)
 }

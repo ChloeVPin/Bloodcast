@@ -1491,7 +1491,7 @@ test "the button on a row opens that row's menu, wherever on the row's end it is
 /// Where the menu is drawn, which is where the state says.
 priv fn menu_rect(s: State) -> ui.Rect {
     let r = drawn(s).rect_of(menu_id()) ?? ui.Rect.zero()
-    assert r.w == MENU_W && r.h == menu_height(s.menu) && r.x == s.menu.x && r.y == s.menu.y
+    assert r.w == menu_w(s) && r.h == menu_height(s.menu) && r.x == s.menu.x && r.y == s.menu.y
     assert r.x >= EDGE && r.y >= EDGE && r.x + r.w <= WIN_W - EDGE && r.y + r.h <= WIN_H - EDGE
     r
 }
@@ -1521,6 +1521,17 @@ test "a menu opens at its row, inside the window, and has no choice over the but
         assert menu_rect(n).x == NARROW_W
         update(mut n, .CloseMenu)
         update(mut n, .Move(1))
+    }
+}
+
+test "a menu has more room where words are longer" {
+    let s = fixture()
+    s.tongue.wide = true
+    let first = drawn(s).rect_of(list_id().index(0u64)) ?? ui.Rect.zero()
+    for x in [200.0f32, 440.0, 740.0] {
+        update(mut s, .RightClick { x, y: first.y + 5.0 })
+        assert menu_w(s) == MENU_WIDER && menu_rect(s).w == MENU_WIDER && menu_rect(s).x >= EDGE && menu_rect(s).x + MENU_WIDER <= WIN_W - EDGE
+        update(mut s, .CloseMenu)
     }
 }
 

@@ -53,6 +53,17 @@ pub fn icon_rows(s: State) -> str {
     "1\t$key\t$mods\tOpen Bloodcast\n2\t0\t0\tClipboard History\n10\t0\t0\tFiles\n11\t0\t0\tScreenshots\n3\t0\t0\tSnippets\n12\t0\t0\tEmoji & Symbols\n\n${if s.awake == 0 { "" } else { "13\t0\t0\tStop Keeping Awake\n" }}${pause}4\t44\t$own\tSettings\n\n6\t113\t$own\tQuit Bloodcast\n"
 }
 
+/// `rows` in the user's language.
+fn said_rows(t: Tongue, rows: str) -> str {
+    let out: Vec<str> = []
+    for line in rows.split("\n") {
+        let parts = line.split("\t")
+        if parts.len() == 4u64 { parts[3] = t.say(parts[3]) }
+        out.push(std.text.join(parts, "\t"))
+    }
+    std.text.join(out, "\n")
+}
+
 /// Apply a choice. Pure, like `update`.
 pub fn menu_chosen(mut s: State, choice: MenuChoice) {
     match choice {

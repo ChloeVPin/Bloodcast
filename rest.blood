@@ -200,7 +200,7 @@ fn act_resting(mut s: State, pressed: u32) -> bool needs { Native, std.sys.Clock
         if item.action is .Arrange(spot) { arrange(mut s, spot) }
         if item.action is .Carry(deed) { carry_out(mut s, deed) }
         s.want_hide = false
-        if s.status_bad { Native.tell(s.status) }
+        if s.status_bad { Native.tell(s.tongue.say(s.status)) }
         s.status = ""
         s.status_bad = false
         return true

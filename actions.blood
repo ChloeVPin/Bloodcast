@@ -263,7 +263,7 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
             finish(mut s, run > 0u64, if path.len() > 0u64 { gone(path) } else { "The image is not there any more" })
             if run > 0u64 {
                 started(mut s, run, "", .Reading)
-                if s.copied.len() == 0u64 { Native.tell("Reading the text…") }
+                if s.copied.len() == 0u64 { Native.tell(s.tongue.say("Reading the text…")) }
             }
         }
         .OpenWith { path, app } => finish(mut s, Native.open_with(path, app) == 1u64, gone(path)),
@@ -347,7 +347,7 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
 /// Show the menus as the settings have them now.
 fn sync_menus(s: State) needs { Native } {
     if s.headless { return }
-    let _ = Native.set_menus(APP_ROWS, HELP_ROWS, icon_rows(s))
+    let _ = Native.set_menus(said_rows(s.tongue, APP_ROWS), said_rows(s.tongue, HELP_ROWS), said_rows(s.tongue, icon_rows(s)))
     let _ = Native.menu_icon(if !s.prefs.menu_bar { 0u64 } else if s.paused { 2u64 } else { 1u64 })
 }
 
@@ -424,10 +424,10 @@ fn poll_printed(mut s: State, mut sh: ui.Window, visible: bool) needs { ui.Windo
             s.now = wall_seconds()
             if !ended_alone(mut s, run, over % 256u64) { Native.run_drop(run) }
         }
-        if s.told.len() > 0u64 { if visible { say(mut s, s.told.clone()) } else { Native.tell(s.told) } }
+        if s.told.len() > 0u64 { if visible { say(mut s, s.told.clone()) } else { Native.tell(s.tongue.say(s.told)) } }
         s.told = ""
         // What went wrong is told at once, and once more when Bloodcast is opened: nobody may have looked.
-        if visible { s.notice = "" } else if s.notice.len() > 0u64 { Native.tell(s.notice) } else { s.notice = before }
+        if visible { s.notice = "" } else if s.notice.len() > 0u64 { Native.tell(s.tongue.say(s.notice)) } else { s.notice = before }
         s.dirty = true
     }
     // One that is done in a moment is shown from its start. Any other is followed.

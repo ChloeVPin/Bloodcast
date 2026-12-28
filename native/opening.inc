@@ -56,6 +56,7 @@ typedef struct {
     char *text;
     float at, end;
     int letters;
+    bool back;  // it runs from the left in a search that runs from the right
     float x[MOST_LETTERS + 1]; // how wide its first letters are
 } OpeningAsk;
 
@@ -67,7 +68,7 @@ typedef struct {
     OpeningAsk asks[MOST_ASKED];
     OpeningList lists[MOST_SHOWN];
     int ask_count, list_count;
-    bool light;
+    bool light, right; // `right`: everything stands where a mirror would show it, and the words don't
     float grows, ends;  // when the search becomes the whole window, and when it is that
     float screen_w, screen_h, left, top; // in points, and where its corner is
     // The bits: where they belong, where they are, and how fast they go.
@@ -124,6 +125,7 @@ static bool opening_read(Opening *o, const uint8_t *text, size_t len) {
         const char *is = parts[0];
         if (!strcmp(is, "name")) o->name = parts[1];
         else if (!strcmp(is, "hint")) o->hint = parts[1];
+        else if (!strcmp(is, "right")) o->right = true;
         else if (!strcmp(is, "ask") && o->ask_count < MOST_ASKED) o->asks[o->ask_count++].text = parts[1];
         else if (!strcmp(is, "list") && o->ask_count && o->list_count < MOST_SHOWN) {
             list = &o->lists[o->list_count++];
@@ -204,6 +206,16 @@ static size_t letters_long(const char *text, int n) {
     return i;
 }
 
+// Whether its first letter is one of those that run from the right.
+static bool from_right(const char *text) {
+    for (; *text; text++) {
+        uint8_t c = (uint8_t)*text;
+        if (c >= 0xD6 && c <= 0xDB) return true;
+        if (c >= 0xC3 || (c | 32) - 'a' < 26u) return false;
+    }
+    return false;
+}
+
 // Finds the place of each picture, and the size of the paper.
 static void opening_lay_out(Opening *o) {
     float y = 0;
@@ -219,19 +231,29 @@ static void opening_lay_out(Opening *o) {
     o->paper_h = y;
     for (int i = 0; i < o->ask_count; i++) {
         OpeningAsk *a = &o->asks[i];
+        a->back = o->right && !from_right(a->text);
         while (a->letters < MOST_LETTERS && a->text[letters_long(a->text, a->letters)]) a->letters++;
         for (int n = 0; n <= MOST_LETTERS; n++) a->x[n] = words_width(a->text, letters_long(a->text, n < a->letters ? n : a->letters), 20, FACE_PLAIN);
     }
 }
 
+// Words and icons where they stand on the paper. The shader looks at that from the other side when all runs from the right.
+static float put_words(const Opening *o, Paper *p, const char *text, float x, float baseline, float pt, int face, float a, int side, float room) {
+    return paper_words(p, text, o->right ? BAR_W - x : x, baseline, pt, face, a, o->right && side < 2 ? 1 - side : side, room);
+}
+
+static void put_icon(const Opening *o, Paper *p, uint64_t kind, const char *name, float pt, uint32_t ink, float x, float y, float box) {
+    paper_icon(p, kind, name, pt, ink, o->right ? BAR_W - x : x, y, box);
+}
+
 static void opening_draw_list(const Opening *o, Paper *p, const OpeningList *l, float y) {
     const float strong = o->light ? 0.92f : 1, quiet = o->light ? 0.52f : 0.46f;
     y -= BAR_H;
-    paper_words(p, l->label, 18, y + 76, 11, FACE_STRONG, quiet, 0, 300);
+    put_words(o, p, l->label, 18, y + 76, 11, FACE_STRONG, quiet, 0, 300);
     if (l->emoji) {
         char *all = strdup(l->emoji), *rest = all, *one;
         for (int i = 0; all && i < l->emoji_count && (one = next_field(&rest, ' ')); i++)
-            paper_icon(p, 2, one, 30, 0, TILES_AT + (float)(i % 8) * TILE_STEP + TILE_FACE / 2 + 2, y + ROWS_AT + (float)(i / 8) * TILE + TILE_FACE / 2, 36);
+            put_icon(o, p, 2, one, 30, 0, TILES_AT + (float)(i % 8) * TILE_STEP + TILE_FACE / 2 + 2, y + ROWS_AT + (float)(i / 8) * TILE + TILE_FACE / 2, 36);
         free(all);
         return;
     }
@@ -239,22 +261,22 @@ static void opening_draw_list(const Opening *o, Paper *p, const OpeningList *l, 
         const OpeningRow *r = &l->rows[i];
         bool tall = is_answer(l);
         float mid = y + ROWS_AT + (float)i * ROW + (tall ? ANSWER_FACE : ROW_FACE) / 2;
-        paper_icon(p, r->kind, r->icon, r->pt, r->ink, 32, mid, 28);
-        float word = paper_words(p, r->word, i ? BAR_W - 22 : BAR_W - 52, mid + 4.3f, 12, FACE_PLAIN, quiet, 1, 200);
+        put_icon(o, p, r->kind, r->icon, r->pt, r->ink, 32, mid, 28);
+        float word = put_words(o, p, r->word, i ? BAR_W - 22 : BAR_W - 52, mid + 4.3f, 12, FACE_PLAIN, quiet, 1, 200);
         float room = BAR_W - 54 - 52 - word - 16;
         if (tall) {
-            paper_words(p, l->asked, 54, y + ROWS_AT + 25, 12, FACE_PLAIN, o->light ? 0.60f : 0.55f, 0, room);
-            paper_words(p, r->title, 54, y + ROWS_AT + 58, 28, FACE_STRONG, strong, 0, room);
-        } else paper_words(p, r->title, 54, mid + 4.6f, 13, FACE_MIDDLE, i ? (o->light ? 0.85f : 0.88f) : strong, 0, room);
-        if (!i) paper_icon(p, 1, "more", 16, o->light ? 0x3A3A3E : 0xDCD9DA, BAR_W - 27, mid, 20);
+            put_words(o, p, l->asked, 54, y + ROWS_AT + 25, 12, FACE_PLAIN, o->light ? 0.60f : 0.55f, 0, room);
+            put_words(o, p, r->title, 54, y + ROWS_AT + 58, 28, FACE_STRONG, strong, 0, room);
+        } else put_words(o, p, r->title, 54, mid + 4.6f, 13, FACE_MIDDLE, i ? (o->light ? 0.85f : 0.88f) : strong, 0, room);
+        if (!i) put_icon(o, p, 1, "more", 16, o->light ? 0x3A3A3E : 0xDCD9DA, BAR_W - 27, mid, 20);
     }
 }
 
 static void opening_draw_words(const Opening *o, Paper *p) {
-    paper_words(p, o->name, BAR_W / 2, o->name_part.y + 72, NAME_PT, FACE_STRONG, 1, 2, BAR_W - 40);
-    paper_icon(p, 1, "search", 20, o->light ? 0x55555A : 0xB0B0B5, 32, o->lead_part.y + 28, 24);
-    paper_words(p, o->hint, 54, o->hint_part.y + 35.4f, 20, FACE_PLAIN, o->light ? 0.38f : 0.42f, 0, BAR_W - 74);
-    for (int i = 0; i < o->ask_count; i++) paper_words(p, o->asks[i].text, 54, o->ask_parts[i].y + 35.4f, 20, FACE_PLAIN, o->light ? 0.92f : 1, 0, BAR_W - 74);
+    put_words(o, p, o->name, BAR_W / 2, o->name_part.y + 72, NAME_PT, FACE_STRONG, 1, 2, BAR_W - 40);
+    put_icon(o, p, 1, "search", 20, o->light ? 0x55555A : 0xB0B0B5, 32, o->lead_part.y + 28, 24);
+    put_words(o, p, o->hint, 54, o->hint_part.y + 35.4f, 20, FACE_PLAIN, o->light ? 0.38f : 0.42f, 0, BAR_W - 74);
+    for (int i = 0; i < o->ask_count; i++) put_words(o, p, o->asks[i].text, 54, o->ask_parts[i].y + 35.4f, 20, FACE_PLAIN, o->light ? 0.92f : 1, 0, BAR_W - 74);
     for (int i = 0; i < o->list_count; i++) opening_draw_list(o, p, &o->lists[i], o->list_parts[i].y);
 }
 
@@ -541,16 +563,16 @@ static bool opening_done(const Opening *o) { return o->t >= o->ends; }
 // --- What the shader gets
 
 #define SHOWN 6
-#define UNIFORMS (8 + 2 * SHOWN)
+#define UNIFORMS (9 + 2 * SHOWN)
 
 typedef struct { float v[UNIFORMS][4]; } OpeningLook;
 
-static void show_part(OpeningLook *l, int *n, OpeningPart part, float x, float y, float a, float from, float width) {
+static void show_part(OpeningLook *l, int *n, OpeningPart part, float x, float y, float a, float from, float width, bool back) {
     if (a <= 0.002f || *n == SHOWN) return;
     float *at = l->v[8 + *n * 2], *how = l->v[9 + *n * 2];
     at[0] = x, at[1] = y, at[2] = part.y, at[3] = part.h;
-    // Shown up to `from`, over `width` points.
-    how[0] = a, how[1] = from, how[2] = width, how[3] = 0;
+    // Shown up to `from`, over `width` points, or from there on when it runs `back`.
+    how[0] = a, how[1] = from, how[2] = width, how[3] = back;
     (*n)++;
 }
 
@@ -576,26 +598,33 @@ static OpeningLook opening_look(const Opening *o, float scale, float gone) {
         caret = between(caret, 0, a ? ease(k->at - 0.16f, k->at - 0.01f, t) : 0) + typed;
         if (t >= k->at) asked = a;
     }
-    show_part(&l, &n, o->lead_part, 0, 0, ease(0.24f, 0.52f, since) * (1 - leaves), 1e4f, 1);
-    show_part(&l, &n, o->hint_part, 0, 0, ease(0.28f, 0.58f, since) * (1 - soft(ASKS - 0.02f, ASKS + 0.05f, t)), 1e4f, 1);
+    show_part(&l, &n, o->lead_part, 0, 0, ease(0.24f, 0.52f, since) * (1 - leaves), 1e4f, 1, false);
+    show_part(&l, &n, o->hint_part, 0, 0, ease(0.28f, 0.58f, since) * (1 - soft(ASKS - 0.02f, ASKS + 0.05f, t)), 1e4f, 1, false);
     for (int a = 0; a <= asked; a++) {
         const OpeningAsk *k = &o->asks[a];
-        show_part(&l, &n, o->ask_parts[a], 0, 0, (a == o->ask_count - 1 ? 1 - leaves : 1 - soft(k->end, k->end + 0.12f, t)), a == asked ? 54 + caret - 0.6f : 1e4f, 0.7f);
+        float seen = a == o->ask_count - 1 ? 1 - leaves : 1 - soft(k->end, k->end + 0.12f, t);
+        // Such words move on with each letter, and the caret stays where it is.
+        if (k->back) {
+            float left = a == asked ? k->x[k->letters] - caret : 0;
+            show_part(&l, &n, o->ask_parts[a], -left, 0, seen, a == asked ? 54 + left + 0.6f : -1e4f, 0.7f, true);
+        } else show_part(&l, &n, o->ask_parts[a], 0, 0, seen, a == asked ? 54 + caret - 0.6f : 1e4f, 0.7f, false);
     }
     float lit = 0;
     for (int i = 0; i < o->list_count; i++) {
         const OpeningList *k = &o->lists[i];
         float off = i + 1 < o->list_count ? o->lists[i + 1].at : o->grows - 0.02f, a = ease(k->at, k->at + 0.19f, t) * (1 - ease(off - 0.01f, off + 0.11f, t));
         // Emoji come in one after the other.
-        show_part(&l, &n, o->list_parts[i], 0, BAR_H, a, k->emoji ? -120 + 900 * (t - k->at) / 0.42f : 1e4f, k->emoji ? 120 : 1);
+        show_part(&l, &n, o->list_parts[i], 0, BAR_H, a, k->emoji ? -120 + 900 * (t - k->at) / 0.42f : 1e4f, k->emoji ? 120 : 1, false);
         if (t >= k->at) lit = i ? 1 : ease(k->at, k->at + 0.19f, t);
     }
+    if (asked >= 0 && o->asks[asked].back) caret = -1.4f;
     lit *= 1 - ease(o->grows - 0.03f, o->grows + 0.10f, t);
     memcpy(l.v[5], (float[4]){ o->lit[0], o->lit[1], o->lit[2], o->lit[3] }, 16);
     float typing = t < ASKS || t > o->grows ? 0.5f + 0.5f * clampf(cosf((since - 0.6f) * 5.8f) * 2.2f + 0.9f, -1, 1) : 1;
     memcpy(l.v[6], (float[4]){ lit * (o->light ? 0.075f : 0.105f), 54.6f + caret, ease(0.32f, 0.58f, since) * typing * (1 - leaves), o->lit[4] }, 16);
     float comes = ease(NAMED + 0.12f, NAMED + 0.85f, t), goes = soft(MELTS - 0.28f, MELTS + 0.08f, t);
     memcpy(l.v[7], (float[4]){ o->name_part.y, NAME_H, fmaxf(1 - comes, goes), 588 - 72 + 8 * (1 - comes) - 6 * goes }, 16);
+    l.v[UNIFORMS - 1][0] = o->right;
     return l;
 }
 
@@ -667,6 +696,8 @@ vec4 glass(vec2 p, vec4 under) {
     float slope = 1.0 - clamp(deep / u[3].z, 0.0, 1.0);
     vec2 at = q + size * 0.5;
     float low = soft_step(0.0, 1.0, 1.0 - (size.y - at.y) / 200.0) * u[3].w;
+    float right = u[20].x;
+    at.x = mix(at.x, size.x - at.x, right);
     vec3 body = light > 0.5 ? vec3(0.965, 0.965, 0.975) : vec3(0.028, 0.024, 0.027);
     float a = u[3].y * mix(light > 0.5 ? 0.94 : 0.972, light > 0.5 ? 0.72 : 0.60, low);
     vec4 g = vec4(body * a, a);
@@ -691,8 +722,8 @@ vec4 glass(vec2 p, vec4 under) {
         vec4 how = u[9 + i * 2];
         vec2 o = at - place.xy;
         if (how.x <= 0.0 || o.y < 0.0 || o.y >= place.w || o.x < 0.0 || o.x >= 560.0) continue;
-        vec4 w = paper_at(vec2(o.x, o.y + place.z));
-        float s = how.x * clamp((how.y - o.x - o.y * 0.8 * step(2.0, how.z)) / how.z + 0.5, 0.0, 1.0);
+        vec4 w = paper_at(vec2(mix(o.x, 560.0 - o.x, right), o.y + place.z));
+        float s = how.x * clamp((how.y - o.x - o.y * 0.8 * step(2.0, how.z)) * (1.0 - 2.0 * how.w) / how.z + 0.5, 0.0, 1.0);
         if (place.y > 1.0) s *= soft_step(0.0, 10.0, -d);
         g = g * (1.0 - w.a * s) + w * s;
     }

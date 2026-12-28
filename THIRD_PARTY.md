@@ -31,6 +31,13 @@ this license:
 character data and CLDR annotations, Copyright (c) Unicode, Inc. They are used under
 [the Unicode license](licenses/UNICODE-LICENSE.txt). The pictures come from the system's own font.
 
+Many of the names of languages, currencies, units, months and days in `languages/` are CLDR's too, under the same license.
+
+## Chinese readings
+
+`languages/pinyin` says how Chinese characters are read, from [pypinyin](https://github.com/mozillazg/python-pinyin),
+Copyright (c) 2016 mozillazg, 闲耘. It is used under [its MIT license](licenses/PYPINYIN-LICENSE.txt).
+
 ## Inter
 
 On Linux, Bloodcast comes with the font [Inter](https://rsms.me/inter/), Copyright (c) 2016 The Inter Project

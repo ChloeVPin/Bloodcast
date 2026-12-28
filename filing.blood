@@ -95,7 +95,7 @@ pub fn folder_rows(s: State, typed: str) -> Vec<ResultItem> {
     let moves = s.asking.what.then is .MoveTo
     let paths: Vec<(str, str)> = []
     if walked_folders(s) is .Some(found) { paths = found } else {
-        for f in s.folders { if typed.len() == 0u64 || fit_score(search_for(s, typed), f.name, f.words) >= 400 { paths.push((f.path.clone(), "Folders")) } }
+        for f in s.folders { if typed.len() == 0u64 || own_score(search_for(s, typed), s, f.name, f.words) >= 400 { paths.push((f.path.clone(), "Folders")) } }
         if typed.len() > 0u64 { for f in s.look.found { if f.kind == "d" && has_words(plain(typed), file_name(f.path)) { paths.push((f.path.clone(), "Folders")) } } }
     }
     for p in paths {

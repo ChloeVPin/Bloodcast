@@ -123,10 +123,12 @@ static bool ask_program(char *const *argv) {
 }
 
 static void without_portal(void) {
-    char *const zenity[] = { "zenity", "--file-selection", "--title=Choose a file from Raycast", "--file-filter=*.json", NULL };
-    char *const kdialog[] = { "kdialog", "--title", "Choose a file from Raycast", "--getopenfilename", (char *)bloodcast_home(), "*.json", NULL };
+    char *title = W("Choose a File from Raycast"), *over = bloodcast_format("--title=%s", title);
+    char *const zenity[] = { "zenity", "--file-selection", over, "--file-filter=*.json", NULL };
+    char *const kdialog[] = { "kdialog", "--title", title, "--getopenfilename", (char *)bloodcast_home(), "*.json", NULL };
     bool kde = bloodcast_desktop() == DESKTOP_KDE;
     if (from_chooser < 0 && !ask_program(kde ? kdialog : zenity) && !ask_program(kde ? zenity : kdialog)) tell("no_chooser", "");
+    free(title), free(over);
 }
 
 static DBusHandlerResult portal_said(DBusConnection *bus, DBusMessage *m, void *unused) {
@@ -210,7 +212,8 @@ void bloodcast_form_choose_export(void) {
     // On X11 the portal puts its window over ours.
     char *parent = NULL;
     for (Window **w = bloodcast_windows(); *w; w++) if ((*w)->focused && (*w)->on.window) parent = bloodcast_format("x11:%x", (unsigned)(*w)->on.window);
-    const char *title = "Choose a File from Raycast", *over = parent ?: "";
+    char *title = W("Choose a File from Raycast");
+    const char *over = parent ?: "";
     DBusMessage *call = dbus_message_new_method_call("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop", "org.freedesktop.portal.FileChooser", "OpenFile");
     DBusMessageIter all, list;
     dbus_message_iter_init_append(call, &all);

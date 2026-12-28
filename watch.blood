@@ -85,5 +85,5 @@ fn carry_watch(mut s: State) needs { Native } {
     s.watch = .Some(w)
     s.timers_dirty = true
     finish(mut s, true, "")
-    Native.tell(if first { "Stopwatch started" } else if w.since > 0 { "Stopwatch goes on from ${watch_text(w, s.now)}" } else { "Stopwatch paused at ${watch_text(w, s.now)}" })
+    Native.tell(s.tongue.say(if first { "Stopwatch started" } else if w.since > 0 { "Stopwatch goes on from ${watch_text(w, s.now)}" } else { "Stopwatch paused at ${watch_text(w, s.now)}" }))
 }

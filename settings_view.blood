@@ -69,7 +69,7 @@ pub fn settings_glass(s: State) -> ui.GlassKnobs {
     }
 }
 
-priv fn window_id() -> ui.Id { ui.key("settings") }
+fn window_id() -> ui.Id { ui.key("settings") }
 priv fn header_id() -> ui.Id { window_id().child("header") }
 priv fn lights_id() -> ui.Id { header_id().child("lights_place").child("lights") }
 /// What scrolls on the page: see `Pane.scroll`.
@@ -80,6 +80,8 @@ pub fn settings_scroll_id(s: State) -> ui.Id {
 /// What can have the keyboard beside the page: the search, the pages under it, and over the table of shortcuts another
 /// search. The table has it as a whole, to be scrolled.
 fn find_id() -> ui.Id { window_id().child("body").child("side").child("find").child("words").child("field") }
+/// How much of a field the cross at its end takes.
+fn field_aside(id: ui.Id, filled: bool) -> f32 { if filled && (id == find_id() || id == find_target_id()) { CROSS_ROOM } else { 0.0 } }
 fn pages_id() -> ui.Id { window_id().child("body").child("side").child("pages").child("action") }
 fn find_target_id() -> ui.Id { tools_id().child("find_target").child("words").child("field") }
 fn table_id() -> ui.Id { shortcuts_id().child("list").child("action") }
@@ -258,7 +260,7 @@ priv fn surface(s: State, t: Tones, face: ui.Color) -> ui.Style {
 
 priv fn sidebar(mut v: ui.View<Msg>, s: State, t: Tones, typed: bool) {
     v.col("side", ui.Box { w: .Fixed { pt: SIDE_W }, h: .Fill, align: .Center, pad: ui.Insets { left: PANE_EDGE, top: SETTINGS_HEADER_H }, gap: 0.0 }) { mut v =>
-        field_control(mut v, t, "find", "Search", s.pane.find, s.marked, PANE_W - 20.0, true, |move text| .Pane(.FindSetting(move text))) { mut v =>
+        field_control(mut v, t, "find", s.tongue.meant("Search", "page"), s.pane.find, s.marked, PANE_W - 20.0, true, |move text| .Pane(.FindSetting(move text))) { mut v =>
             v.on_key(ui.KeyIn.Escape, ui.Mods {}, .Pane(if s.pane.find.len() > 0u64 { .FindSetting("") } else { .Leave }))
             v.on_key(ui.KeyIn.Down, ui.Mods {}, .Pane(.Touch(.Seek(pages_id()))))
         }
@@ -273,16 +275,16 @@ priv fn sidebar(mut v: ui.View<Msg>, s: State, t: Tones, typed: bool) {
                     let p = page_at(i)
                     if p is .Clipboard {
                         let head = v.style(ui.Style { font: ui.Font.sized(11.0, ui.FACE_SEMIBOLD), color: .Some(t.ink_soft) })
-                        v.row("features", ui.Box { w: .Fill, h: .Fixed { pt: SIDE_HEAD_H }, align: .End, pad: ui.Insets { left: 8.0, bottom: 7.0 } }) { mut v => v.text("text", "Features", head) }
+                        v.row("features", ui.Box { w: .Fill, h: .Fixed { pt: SIDE_HEAD_H }, align: .End, pad: ui.Insets { left: 8.0, bottom: 7.0 } }) { mut v => v.text("text", s.tongue.say("Features"), head) }
                     } else if p is .About {
                         v.spacer("apart", .Fill, .Fixed { pt: SIDE_GAP })
                     }
-                    side_row(mut v, t, p, p == s.pane.page && !typed, here)
+                    side_row(mut v, s, t, p, p == s.pane.page && !typed, here)
                     v.spacer("after_$i", .Fill, .Fixed { pt: SIDE_ROW_GAP })
                 }
             }
-            v.button_box("action", "Pages", .Fill, .Fill, v.style(unseen_face()), .Miss)
-            v.describe(0u8, if typed { "" } else { s.pane.page.label() })
+            v.button_box("action", s.tongue.say("Pages"), .Fill, .Fill, v.style(unseen_face()), .Miss)
+            v.describe(0u8, if typed { "" } else { s.tongue.say(s.pane.page.label()) })
             for k in [(ui.KeyIn.Up, -1i64), (ui.KeyIn.Down, 1), (ui.KeyIn.Home, -PAGE_COUNT.to_i64()), (ui.KeyIn.End, PAGE_COUNT.to_i64())] {
                 v.on_key(k.0, ui.Mods {}, .Pane(.Go(page_beside(s, k.1))))
             }
@@ -297,12 +299,12 @@ priv fn sidebar(mut v: ui.View<Msg>, s: State, t: Tones, typed: bool) {
 }
 
 /// A page in the sidebar. The pill under the chosen one is stronger while the keyboard is `here`.
-priv fn side_row(mut v: ui.View<Msg>, t: Tones, p: Page, on: bool, here: bool) {
+priv fn side_row(mut v: ui.View<Msg>, s: State, t: Tones, p: Page, on: bool, here: bool) {
     let row = v.style(ui.Style { bg: .Some(if on && here { t.chosen_here } else if on { t.chosen } else { ui.Color.clear() }), corners: .Capsule })
     // A row is a little wider than the field above it, and the tile as far from its end as from its sides.
     v.row_ix(p.index(), ui.Box { w: .Fill, h: .Fixed { pt: SIDE_ROW_H }, align: .Center, gap: 9.0, pad: ui.Insets { left: (SIDE_ROW_H - PAGE_TILE) / 2.0, right: 8.0 }, style: row }) { mut v =>
-        page_tile(mut v, p)
-        v.text("label", p.label(), v.style(ui.Style { font: ui.Font.sized(13.0, ui.FACE_REGULAR), color: .Some(t.ink), pad: ui.Insets { top: 2.0 } }))
+        page_tile(mut v, p, t.right)
+        v.text("label", s.tongue.say(p.label()), v.style(ui.Style { font: ui.Font.sized(13.0, ui.FACE_REGULAR), color: .Some(t.ink), pad: ui.Insets { top: 2.0 } }))
     }
 }
 
@@ -311,7 +313,7 @@ priv fn header(mut v: ui.View<Msg>, s: State, t: Tones, typed: bool) {
     v.stack("header", ui.Box { w: .Fill, h: .Fixed { pt: SETTINGS_HEADER_H } }) { mut v =>
         v.row("title_row", ui.Box { w: .Fill, h: .Fill, align: .Center, pad: ui.Insets { left: 330.0, bottom: 2.0 } }) { mut v =>
             let st = v.style(ui.Style { font: ui.Font.sized(15.0, ui.FACE_SEMIBOLD), color: .Some(t.ink), overlay: true, blocks_input: false })
-            v.text("title", if typed { "Search" } else { s.pane.page.label() }, st)
+            v.text("title", said_page(s, if typed { "Search" } else { s.pane.page.label() }), st)
             v.describe_heading()
         }
         v.row("nav_place", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { pad: ui.Insets { left: NAV_X, top: 8.0 } }) }) { mut v =>
@@ -348,7 +350,7 @@ priv fn window_light(mut v: ui.View<Msg>, s: State, t: Tones, key: str, label: s
                 v.row("mark", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, style: v.style(ui.Style { opacity: 0.0, hover_opacity: .Some(1.0), inherit_hover: true }) }) { mut v => sign(mut v, "sign", what, 12.0, ui.Color.srgb(0u8, 0u8, 0u8, 0.55), 1.6, false) }
             }
         }
-        v.button_box("action", label, .Fill, .Fill, v.style(unseen_face()), move msg)
+        v.button_box("action", s.tongue.say(label), .Fill, .Fill, v.style(unseen_face()), move msg)
     }
 }
 
@@ -367,13 +369,13 @@ priv fn glass_button(mut v: ui.View<Msg>, s: State, t: Tones, label: str, what: 
     let owner = v.scope_id().child("action")
     let down = light.with_alpha(if s.pane.focus == owner { 0.0 } else { 0.14 })
     let st = v.style(ui.Style { focus_for: owner, overlay: true, blocks_input: false, corners: .Capsule, hover_bg: .Some(light.with_alpha(0.05)), pressed_bg: .Some(down), ..unseen_face() })
-    v.button_box("action", label, .Fill, .Fill, st, move msg)
+    v.button_box("action", s.tongue.say(label), .Fill, .Fill, st, move msg)
 }
 
 /// The groups on the page now: what a search finds, or what is about to be imported, or else its own.
 priv fn shown_groups(s: State) -> Vec<FormGroup> {
-    if s.pane.find.trim().len() > 0u64 { return found_settings(s) }
-    if s.pane.page is .Search && s.pane.importing.rows.len() > 0u64 { import_groups(s.pane.importing) } else { page_groups(s, s.pane.page) }
+    if s.pane.find.trim().len() > 0u64 { return said_groups(s, found_settings(s)) }
+    said_groups(s, if s.pane.page is .Search && s.pane.importing.rows.len() > 0u64 { import_groups(s.pane.importing) } else { page_groups(s, s.pane.page) })
 }
 
 /// The groups of a page, one card each. They scroll under the header.
@@ -388,7 +390,7 @@ priv fn page_cards(mut v: ui.View<Msg>, s: State, t: Tones, typed: bool) {
         if typed && groups.len() == 0u64 {
             let st = v.style(ui.Style { font: ui.Font.aligned(13.0, ui.FACE_REGULAR, ui.TextAlign.Center), color: .Some(t.ink_soft) })
             v.spacer("above", .Fill, .Fixed { pt: 140.0 })
-            v.text_box("none", "No settings found for “${head_of(s.pane.find.trim(), 30u64)}”", .Fill, .Hug, st)
+            v.text_box("none", s.tongue.say("No settings found for “${head_of(s.pane.find.trim(), 30u64)}”"), .Fill, .Hug, st)
         }
     }
 }
@@ -402,8 +404,8 @@ priv fn about_head(mut v: ui.View<Msg>, s: State, t: Tones) {
         v.image_styled("icon", ui.Size { w: icon.size, h: icon.size }, s.pane.art.find(icon), v.style(ui.Style {}))
         v.text("name", "Bloodcast", name)
         v.describe_heading()
-        if s.pane.version.len() > 0u64 { v.text("version", "Version ${s.pane.version}", small) }
-        v.text("made", "Made in Blood", least)
+        if s.pane.version.len() > 0u64 { v.text("version", s.tongue.say("Version ${s.pane.version}"), small) }
+        v.text("made", s.tongue.say("Made in Blood"), least)
     }
 }
 
@@ -482,7 +484,7 @@ priv fn draw_control(mut v: ui.View<Msg>, s: State, t: Tones, c: Control, title:
 priv fn keys_control(mut v: ui.View<Msg>, s: State, t: Tones, target: str, caps: str, w: f32) {
     let recording = s.pane.recording && s.pane.record_for == target
     let face: Face = if recording { .Accent } else if target.len() == 0u64 { .Brand } else if caps.len() == 0u64 { .Empty } else { .Plain }
-    let label = if recording { "Type a Shortcut" } else if caps.len() == 0u64 { "Record" } else { caps.clone() }
+    let label = if recording { s.tongue.say("Type a Shortcut") } else if caps.len() == 0u64 { s.tongue.say("Record") } else { std.text.join(s.tongue.caps(caps.split(" ")), " ") }
     push_control(mut v, s, t, "keys_$target", label, face, w, .Pane(if recording { .StopRecording } else { .Record(target.clone()) }))
 }
 
@@ -512,6 +514,11 @@ priv fn large_keys_of(mut v: ui.View<Msg>, words: str) -> Vec<LargeKey> {
 
 priv fn width_of(keys: Vec<LargeKey>) -> f32 { -2.0 * keys[0].x }
 
+/// `words` in the user's language, and turned round where the window is.
+priv fn large_key_said(s: State, words: str) -> str {
+    if words.contains("\t") { std.text.join(in_key_order(s.tongue.right, s.tongue.caps(words.split("\t"))), "\t") } else { s.tongue.say(words) }
+}
+
 /// The shortcut that opens Bloodcast, as large keys of glass. To record another, the keys run together into one, which
 /// parts into the new ones.
 priv fn large_keys(mut v: ui.View<Msg>, s: State, t: Tones, target: str) {
@@ -522,9 +529,9 @@ priv fn large_keys(mut v: ui.View<Msg>, s: State, t: Tones, target: str) {
     let left = s.pane.keys_turn.to_f32() - v.spring("keys_turn", s.pane.keys_turn.to_f32(), GLASS_SPRING)
     let now = if left > 1.0 && last > 1u64 { last - 1u64 } else { last }
     let g = if now == 0u64 { 1.0 } else { std.f32.max(0.0, 1.0 + (last - now).to_f32() - left) }
-    let to = large_keys_of(mut v, said[now])
-    let from = large_keys_of(mut v, said[if now > 0u64 { now - 1u64 } else { 0u64 }])
-    let wide = width_of(large_keys_of(mut v, said[last]))
+    let to = large_keys_of(mut v, large_key_said(s, said[now]))
+    let from = large_keys_of(mut v, large_key_said(s, said[if now > 0u64 { now - 1u64 } else { 0u64 }]))
+    let wide = width_of(large_keys_of(mut v, large_key_said(s, said[last])))
     v.stack("keys_$target", ui.Box { w: .Fixed { pt: wide }, h: .Fixed { pt: LARGE_KEY } }) { mut v =>
         v.col("middle", ui.Box { w: .Fill, h: .Fill, align: .Center }) { mut v =>
             v.stack("stage", ui.Box { w: .Fixed { pt: KEYS_STAGE }, h: .Fill }) { mut v =>
@@ -542,7 +549,7 @@ priv fn large_keys(mut v: ui.View<Msg>, s: State, t: Tones, target: str) {
             }
         }
         v.rect("ring", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { corners: .Capsule, bg: .Some(ui.Color.clear()), focus_for: v.scope_id().child("action") }) })
-        let label = if recording { "Press the new keys" } else { said[last].replace("\t", " ") }
+        let label = if recording { s.tongue.say("Press the new keys") } else { std.text.join([if said[last].contains("\t") && c != "Space" { c.clone() } else { s.tongue.say(c) } for c in said[last].split("\t")], " ") }
         v.button_box("action", label, .Fill, .Fill, v.style(unseen_face()), .Pane(if recording { .StopRecording } else { .Record(target.clone()) }))
     }
 }
@@ -561,8 +568,8 @@ priv fn large_words(mut v: ui.View<Msg>, t: Tones, key: str, keys: Vec<LargeKey>
 /// What a screen reader says besides what has the keyboard: the choice in an open menu, or the result of a change.
 pub fn spoken_pane(s: State) -> str {
     let p = s.pane.touch.popup
-    if p.key.len() > 0u64 && p.sel < p.choices.len() { return "${p.choices[p.sel].1}, ${p.sel + 1u64} of ${p.choices.len()}" }
-    s.pane.note.clone()
+    if p.key.len() > 0u64 && p.sel < p.choices.len() { return "${p.choices[p.sel].1}, ${s.tongue.say("${p.sel + 1u64} of ${p.choices.len()}")}" }
+    s.tongue.say(s.pane.note)
 }
 
 /// The rows of the table that are drawn, of `n`.
@@ -599,23 +606,23 @@ priv fn bindings_table(mut v: ui.View<Msg>, s: State, t: Tones) {
     v.col("table", ui.Box { w: .Fill, h: .Fill, gap: 0.0 }) { mut v =>
         v.spacer("header", .Fill, .Fixed { pt: SETTINGS_HEADER_H })
         v.row("tools", ui.Box { w: .Fill, h: .Fixed { pt: TABLE_TOP - SETTINGS_HEADER_H }, align: .Center, gap: 10.0, pad: ui.Insets { left: CARD_X, right: CARD_X, bottom: 4.0 } }) { mut v =>
-            let choices: Vec<(str, str)> = [("$i", SHOWN[i].clone()) for i in 0..SHOWN.len()]
+            let choices: Vec<(str, str)> = [("$i", s.tongue.say(SHOWN[i])) for i in 0..SHOWN.len()]
             let wide = popup_wide(mut v, choices)
-            field_control(mut v, t, "find_target", "Find an app, command or action", s.pane.find_target, s.marked, CARD_W - 10.0 - wide, true, |move text| .Pane(.Find(move text))) { mut v =>
+            field_control(mut v, t, "find_target", s.tongue.say("Find an app, command or action"), s.pane.find_target, s.marked, CARD_W - 10.0 - wide, true, |move text| .Pane(.Find(move text))) { mut v =>
                 v.on_key(ui.KeyIn.Escape, ui.Mods {}, .Pane(if s.pane.find_target.len() > 0u64 { .Find("") } else { .Leave }))
             }
-            popup_control(mut v, s, t, "shown", "Show", "${s.pane.shown}", choices, wide)
+            popup_control(mut v, s, t, "shown", s.tongue.say("Show"), "${s.pane.shown}", choices, wide)
         }
         if rows.len() == 0u64 {
             v.col("none", ui.Box { w: .Fill, h: .Fill, align: .Center, pad: ui.Insets { top: 90.0 } }) { mut v =>
                 let st = v.style(ui.Style { font: ui.Font.aligned(13.0, ui.FACE_REGULAR, ui.TextAlign.Center), color: .Some(t.ink_soft) })
-                v.text("text", if s.pane.find_target.trim().len() > 0u64 { "No results" } else { "Nothing here yet" }, st)
+                v.text("text", s.tongue.say(if s.pane.find_target.trim().len() > 0u64 { "No results" } else { "Nothing here yet" }), st)
             }
         } else {
             let (from, upto) = rows_in_sight(s, rows.len())
             v.stack("list", ui.Box { w: .Fill, h: .Fill }) { mut v =>
                 // The table is a stop for Tab too, before what is in it. The arrows scroll it then.
-                v.button_box("action", "Aliases and shortcuts", .Fill, .Fill, v.style(unseen_face()), .Miss)
+                v.button_box("action", s.tongue.say("Aliases and shortcuts"), .Fill, .Fill, v.style(unseen_face()), .Miss)
                 let page = std.f32.round((SETTINGS_H - TABLE_TOP) / TABLE_ROW_H - 1.0) * TABLE_ROW_H
                 for k in [(ui.KeyIn.Up, -TABLE_ROW_H), (ui.KeyIn.Down, TABLE_ROW_H), (ui.KeyIn.PageUp, -page), (ui.KeyIn.PageDown, page), (ui.KeyIn.Home, -FAR), (ui.KeyIn.End, FAR)] {
                     v.on_key(k.0, ui.Mods {}, .Pane(.Touch(.Scroll(k.1))))
@@ -674,6 +681,7 @@ priv fn binding_row(mut v: ui.View<Msg>, s: State, t: Tones, r: BindingRow) {
         v.image_styled("icon", ui.Size { w: TABLE_ICON, h: TABLE_ICON }, s.pane.art.find(binding_art(r, t.light)), v.style(ui.Style {}))
         let (name_font, about_font) = (ui.Font.sized(13.0, ui.FACE_REGULAR), ui.Font.sized(11.0, ui.FACE_REGULAR))
         let about = if records { if caps.len() > 0u64 { "Press new keys or Delete" } else { "Press the new keys" } } else if types { "Type it, then Enter" } else { r.about.clone() }
+        about = s.tongue.say(about)
         let ink = v.style(ui.Style { font: about_font, color: .Some(if r.bad && !records && !types { t.bad } else { t.ink_soft }) })
         let wide = alias_wide(mut v, s, r.target)
         let room = NAME_W - wide
@@ -704,7 +712,7 @@ priv fn alias_pill(mut v: ui.View<Msg>, s: State, t: Tones, target: str, wide: f
     let alias = shown_alias(s, target)
     let of = target.clone()
     v.stack("clip", ui.Box { w: .Fixed { pt: wide }, h: .Fixed { pt: ALIAS_H }, style: v.style(ui.Style { corners: .Capsule, clip_children: true, opacity: clamped(wide / 40.0) }) }) { mut v =>
-        field_control(mut v, t, "alias", "Add an alias", alias, s.marked, wide, false, |move text| .Pane(.Touch(.TypeAlias { target: of.clone(), text: move text }))) { mut v =>
+        field_control(mut v, t, "alias", s.tongue.say("Add an alias"), alias, s.marked, wide, false, |move text| .Pane(.Touch(.TypeAlias { target: of.clone(), text: move text }))) { mut v =>
             v.on_key(ui.KeyIn.Escape, ui.Mods {}, .Pane(.Touch(.DropAlias)))
             v.on_key(ui.KeyIn.Enter, ui.Mods {}, .Pane(.Touch(.EndAlias)))
         }
@@ -719,7 +727,7 @@ priv fn note(mut v: ui.View<Msg>, s: State, t: Tones) {
         let st = v.style(ui.Style { fade_enter: true, ..glass_style(GLASS_REGULAR, 15.0, 0.0) })
         v.row("note", ui.Box { w: .Hug, h: .Fixed { pt: 30.0 }, align: .Center, pad: ui.Insets.xy(14.0, 0.0), style: st }) { mut v =>
             let ink = v.style(ui.Style { font, color: .Some(if s.pane.note_bad { t.bad } else { t.ink }), overlay: true, blocks_input: false })
-            v.text("text", fit(mut v, s.pane.note, font, PAGE_W - 80.0), ink)
+            v.text("text", fit(mut v, s.tongue.say(s.pane.note), font, PAGE_W - 80.0), ink)
         }
     }
 }

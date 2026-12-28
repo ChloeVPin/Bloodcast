@@ -90,7 +90,9 @@ static void add_tip(It *to) {
     dbus_message_iter_open_container(&tip, DBUS_TYPE_ARRAY, "(iiay)", &none);
     dbus_message_iter_close_container(&tip, &none);
     add_text(&tip, "Bloodcast");
-    add_text(&tip, shown == 2 ? "Clipboard history is paused" : "");
+    char *paused = shown == 2 ? W("Clipboard history is paused") : strdup("");
+    add_text(&tip, paused);
+    free(paused);
     dbus_message_iter_close_container(&v, &tip);
     dbus_message_iter_close_container(to, &v);
 }
@@ -180,7 +182,7 @@ static const char *const menu_has[] = { "Version", "TextDirection", "Status", "I
 
 static bool add_menu_value(It *to, const char *name) {
     if (!strcmp(name, "Version")) value(to, "u", &(uint32_t){ 3 });
-    else if (!strcmp(name, "TextDirection")) value_text(to, "ltr");
+    else if (!strcmp(name, "TextDirection")) value_text(to, bloodcast_from_right() ? "rtl" : "ltr");
     else if (!strcmp(name, "Status")) value_text(to, "normal");
     else if (!strcmp(name, "IconThemePath")) {
         It v, none;

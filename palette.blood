@@ -12,6 +12,8 @@ pub const MORE_W: f32 = 34.0
 /// The round button in the middle of that.
 pub const MORE_D: f32 = 24.0
 pub const MENU_W: f32 = 248.0
+/// The same in a language whose words need more.
+pub const MENU_WIDER: f32 = 304.0
 pub const MENU_PAD: f32 = 6.0
 /// The title. With the edge above it, it is as tall as a row, so that no choice lies over the button.
 pub const MENU_HEAD_H: f32 = MORE_W - MENU_PAD
@@ -273,6 +275,10 @@ pub struct State {
     /// The system it runs on. The tests are for the Mac unless they say otherwise.
     pub os: Os = .Mac
     pub query: str = ""
+    /// Another language was chosen, which the main loop has to read.
+    pub want_tongue: bool = false
+    pub tongue: Tongue = Tongue {}
+    pub pinyin: Pinyin = Pinyin {}
     /// An input method, as for Chinese, has text in the search field that is not part of the query yet.
     pub composing: bool = false
     pub marked: Marked = Marked {}
@@ -827,7 +833,7 @@ priv fn open_confirm(mut s: State, item: ResultItem, from: Option<(f32, f32)>) {
         open: true
         asks: true
         about: .Some(item.clone())
-        title: if title == "Empty Trash" { "Empty the Trash for good?" } else if item.kind is .Command { "${plain_label(s, item)} $title now?" } else if process_of(s, item) is .Some(p) { "${primary_label(s, item)} ${told_apart(s, p)} now?" } else if item.kind is .Timer { "${primary_label(s, item)} $title now?" } else if is_asking(s) { "${plain_label(s, item)} ${s.asking.what.name} now?" } else { "${title.replace(" Out", " out").replace(" Down", " down")} now?" }
+        title: if title == "Empty Trash" { "Empty the Trash for good?" } else if title == "Clear Clipboard History" { "Clear all clipboard history?" } else if item.kind is .Command { "${plain_label(s, item)} $title now?" } else if process_of(s, item) is .Some(p) { "${primary_label(s, item)} ${told_apart(s, p)} now?" } else if item.kind is .Timer { "${primary_label(s, item)} $title now?" } else if is_asking(s) { "${plain_label(s, item)} ${s.asking.what.name} now?" } else { "${title.replace(" Out", " out").replace(" Down", " down")} now?" }
         items: [
             MenuItem { label: "Cancel", act: .Close }
             MenuItem { label: if item.kind is .Command | .Fallback | .Process | .Timer { if asks_first(s, item) { "Go On" } else { primary_label(s, item) } } else { title.clone() }, act: .Run(action_of(s, item)), danger: true }
@@ -880,16 +886,19 @@ pub fn more_place(s: State) -> Root {
     Root { x: width - EDGE - (MORE_W + MORE_D) / 2.0, y: top + (tall - MORE_D) / 2.0, button: true }
 }
 
+/// How wide a menu is.
+pub fn menu_w(s: State) -> f32 { if s.tongue.wide { MENU_WIDER } else { MENU_W } }
+
 /// Put the open menu at the pointer, or else at the selected row: over the button that it grows out of, above
 /// the row where there is no room below, and beside the list in a view. No choice is ever under the pointer, only the
 /// title, so that a second click by mistake chooses nothing.
 priv fn place_menu(mut s: State, from: Option<(f32, f32)>) {
     s.menus += 1
     let lowest = WIN_H - EDGE - menu_height(s.menu)
-    let x = WIN_W - EDGE - MENU_W
+    let x = WIN_W - EDGE - menu_w(s)
     let y = lowest
     if from is .Some(p) {
-        x = if p.0 + 2.0 + MENU_W <= WIN_W - EDGE { p.0 + 2.0 } else { p.0 - 2.0 - MENU_W }
+        x = if p.0 + 2.0 + menu_w(s) <= WIN_W - EDGE { p.0 + 2.0 } else { p.0 - 2.0 - menu_w(s) }
         y = p.1
         s.root = Root { x: p.0 - MORE_D / 2.0, y: p.1 - MORE_D / 2.0 }
     } else if s.sel < s.results.len() {
@@ -906,7 +915,7 @@ priv fn place_menu(mut s: State, from: Option<(f32, f32)>) {
             // Beside the tile, so that its picture stays in sight.
             let g = s.mode.grid()
             let left = tile_x(g, s.results[s.sel].col)
-            x = if left + g.w + 1.0 + MENU_W <= WIN_W - EDGE { left + g.w + 1.0 } else { left - 1.0 - MENU_W }
+            x = if left + g.w + 1.0 + menu_w(s) <= WIN_W - EDGE { left + g.w + 1.0 } else { left - 1.0 - menu_w(s) }
             y = top
         } else if y > lowest && above >= EDGE {
             y = above
@@ -1236,7 +1245,7 @@ priv fn open_filter(mut s: State) {
     if items.len() == 0u64 { return }
     s.pointer = Pointer {}
     s.menus += 1
-    s.menu = Menu { open: true, title: if is_reading(s) { "Version" } else if s.mode is .Processes { "Sort" } else { "Show" }, items, sel: at, keys: "⌘P", x: WIN_W - EDGE - MENU_W, y: HEADER_H - 6.0 }
+    s.menu = Menu { open: true, title: if is_reading(s) { "Version" } else if s.mode is .Processes { "Sort" } else { "Show" }, items, sel: at, keys: "⌘P", x: WIN_W - EDGE - menu_w(s), y: HEADER_H - 6.0 }
     s.root = Root { x: WIN_W - 20.0 - 90.0, y: 16.0, w: 90.0 }
 }
 
@@ -1747,7 +1756,7 @@ pub fn update(mut s: State, move msg: Msg) {
         .RightClick { x, y } => {
             if menu {
                 let m = s.menu
-                if x >= m.x && x < m.x + MENU_W && y >= m.y && y < m.y + menu_height(m) { return }
+                if x >= m.x && x < m.x + menu_w(s) && y >= m.y && y < m.y + menu_height(m) { return }
                 close_menu(mut s)
             }
             if row_at(s, x, y) is .Some(i) {
@@ -1947,6 +1956,7 @@ pub fn take_apps(mut s: State, move apps: Vec<AppEntry>) {
     }
     if same { return }
     s.apps = move apps
+    if !s.pinyin.is_known() && needs_pinyin(s) { s.want_tongue = true }
     rebuild_around(mut s)
     s.dirty = true
 }

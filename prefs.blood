@@ -52,6 +52,8 @@ pub struct Prefs {
     pub glass: i64 = 25
     /// Light, dark, or as the system is.
     pub appearance: str = "auto"
+    /// `auto` for the one of the system, `en`, or another one that Bloodcast has, such as `pt-BR`.
+    pub language: str = "auto"
     pub moved: Away = Away {}
     /// The step of the setup to go on with, counted from 1, or 0 when it is done.
     pub setup: i64 = 0
@@ -441,6 +443,8 @@ pub fn parse_prefs(text: str, mut problems: Vec<str>) -> Prefs {
     // Nobody writes this one by hand.
     let step = std.num.parse_i64(setting(text, "setup")) ?? 0
     if step > 0 && step <= SETUP_STEPS.to_i64() { p.setup = step }
+    let language = setting(text, "language")
+    if language.len() > 0u64 { p.language = language }
     let appearance = std.text.ascii_lower_str(setting(text, "appearance"))
     if appearance.len() > 0u64 {
         if APPEARANCES.find_index(|x| x.0 == appearance) is .Some(_) { p.appearance = appearance } else { problems.push("settings.txt: appearance should be auto, light or dark") }

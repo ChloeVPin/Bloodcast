@@ -38,6 +38,8 @@ extern service Native {
     fn pressed_key() -> u64 = "bloodcast_pressed_key"
     fn drop_keys() = "bloodcast_drop_keys"
     fn glass_sync(scrim_alpha: f32, fade_h: f32, clear_h: f32, edge: [f32], rects: [f32]) -> u64 = "bloodcast_glass_sync"
+    fn turn_frame(window: u64, width: f32, fields: [f32], quads: [ui.engine.QuadInst], tris: [ui.engine.TriInst], runs: [ui.engine.TextRun], strokes: [ui.engine.StrokeInst], images: [ui.engine.ImageInst], clips: [ui.engine.ClipRect]) = "bloodcast_turn_frame"
+    fn turn_back() = "bloodcast_turn_back"
     fn set_menus(app: [u8], help: [u8], icon: [u8]) -> u64 = "bloodcast_set_menus"
     fn menu_icon(show: u64) -> u64 = "bloodcast_menu_icon"
     fn menu_choice() -> u64 = "bloodcast_menu_choice"
@@ -148,6 +150,10 @@ extern service Native {
     fn set_login_item(on: u64) -> u64 = "bloodcast_set_login_item"
     fn opened_at_login() -> u64 = "bloodcast_opened_at_login"
     fn hand_over() -> u64 = "bloodcast_hand_over"
+    /// The folder of the languages, and in a new line the ones the system is set to, the most wanted first.
+    fn tongues(mut out: [u8]) -> u64 = "bloodcast_tongues"
+    /// Hand over the texts in the language that is used, for what the native side says itself.
+    fn words(text: [u8], right: u64, code: [u8]) = "bloodcast_words"
     fn version(mut out: [u8]) -> u64 = "bloodcast_version"
     fn app_name(path: [u8], mut out: [u8]) -> u64 = "bloodcast_app_name"
     fn utc_offset() -> i64 = "bloodcast_utc_offset"
@@ -219,7 +225,7 @@ fn sync_glass(s: State, w: ui.Scene<Msg>) -> bool needs { Native } {
     push_rect(mut rects, w, footer_id().child(left), FLOAT_RADIUS, 1.0)
     push_rect(mut rects, w, footer_id().child("news").child("update"), FLOAT_RADIUS, 1.0)
     let skin = w.rect_of(skin_id()) ?? ui.Rect.zero()
-    let grown = if skin.w > 0.0 { (skin.w - s.root.w) / (MENU_W - s.root.w) } else { 0.0 }
+    let grown = if skin.w > 0.0 { (skin.w - s.root.w) / (menu_w(s) - s.root.w) } else { 0.0 }
     push_rect(mut rects, w, face_id(s), MORE_D / 2.0, face_shown(s, skin.w > 0.0, grown))
     push_rect(mut rects, w, skin_id(), skin_radius(s, grown), skin_shown(s, grown))
     let list_w = if s.setup.on { 0.0 } else if is_reading(s) { LOG_W } else if s.mode.has_preview() && s.results.len() > 0u64 && !previewing(s) { NARROW_W } else { WIN_W }

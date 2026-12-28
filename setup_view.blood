@@ -61,20 +61,22 @@ priv fn flip(mut v: ui.View<Msg>, base: Ground, title: str, on: bool, move msg: 
 
 /// The shortcut as large keys, which go down and light up when it is pressed.
 priv fn large_shortcut(mut v: ui.View<Msg>, s: State, base: Ground) {
-    let caps = s.os.caps(s.prefs.hotkey)
+    let caps = in_key_order(s.tongue.right, s.tongue.caps(s.os.caps(s.prefs.hotkey)))
+    // The space bar is the last one, or the first where the frame is turned over.
+    let long = if s.tongue.right { 0u64 } else { caps.len() - 1u64 }
     let font = ui.Font.aligned(if s.os is .Linux { 21.0 } else { 26.0 }, ui.FACE_MEDIUM, ui.TextAlign.Center)
     let lit = v.spring("lit_${s.shows}", if s.setup.heard { 1.0 } else { 0.0 }, ui.motion.MORPH)
     let glow = std.f32.max(0.0, std.f32.min(1.0, lit))
     let red = ui.Color.from_rgb(INK_BRAND, 1.0)
     v.row("keys", ui.Box { w: .Hug, h: .Fixed { pt: KEY_H }, align: .Center, gap: 10.0 }) { mut v =>
-        v.describe(0u8, s.os.shortcut(s.prefs.hotkey))
+        v.describe(0u8, setup_keys(s, s.prefs.hotkey))
         for i in 0..caps.len() {
-            let wide = if text_counts(caps[i]).0 < 2u64 { KEY_H } else { std.f32.max(if i + 1u64 == caps.len() { 210.0 } else { KEY_H }, std.f32.ceil(v.measure_text(caps[i], font)) + 40.0) }
+            let wide = if text_counts(caps[i]).0 < 2u64 { KEY_H } else { std.f32.max(if i == long { 210.0 } else { KEY_H }, std.f32.ceil(v.measure_text(caps[i], font)) + 40.0) }
             v.stack("key_$i", ui.Box { w: .Fixed { pt: wide }, h: .Fill, style: v.style(ui.Style { scale: 1.0 - 0.04 * lit }) }) { mut v =>
                 v.rect("cap", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { bg: .Some(wash(base, 0.040, 0.05)), border: .Some(ink_of(base, 0.05, 0.10)), border_w: 1.0, radius: 20.0, corners: .Squircle }) })
                 v.rect("lit", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { bg: .Some(red), radius: 20.0, corners: .Squircle, opacity: glow }) })
                 v.row("face", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
-                    v.text("ch", caps[i], v.style(ui.Style { font, color: .Some(if s.setup.heard { ink_of(.Dark, 0.92, 1.0) } else { ink_of(base, 0.92, 0.85) }) }))
+                    v.text("ch", caps[i], v.style(ui.Style { font, color: .Some(if !(base is .Dark) && !s.setup.heard { ink_of(base, 1.0, 0.85) } else { ink_of(.Dark, 0.92, 1.0) }) }))
                 }
             }
         }
@@ -90,18 +92,18 @@ priv fn setup_choices(mut v: ui.View<Msg>, s: State, base: Ground, ink: ui.Color
             if i > 0u64 { v.rect("line_$i", ui.Box { w: .Fill, h: .Fixed { pt: 1.0 }, style: v.style(ui.Style { bg: .Some(line) }) }) }
             match rows[i] {
                 .Looks => v.row("looks", ui.Box { w: .Fill, h: .Fixed { pt: SETUP_ROW }, align: .Center, gap: 12.0 }) { mut v =>
-                    v.text("title", "Appearance", title_st)
+                    v.text("title", s.tongue.say("Appearance"), title_st)
                     v.space()
                     let now = APPEARANCES.find_index(|a| a.0 == s.prefs.appearance) ?? 0u64
                     let msgs: Vec<Msg> = [Msg.Pane(.Appear(a.0.clone())) for a in APPEARANCES]
-                    parts(mut v, base, "parts", [a.1.clone() for a in APPEARANCES], now, msgs)
+                    parts(mut v, base, "parts", [s.tongue.say(a.1) for a in APPEARANCES], now, msgs)
                 }
                 .Flip { key, title, sub, on, msg } => v.row(key, ui.Box { w: .Fill, h: .Fixed { pt: SETUP_ROW }, align: .Center, gap: 12.0 }) { mut v =>
                     v.col("words", ui.Box { w: .Fill, h: .Hug, gap: 2.0 }) { mut v =>
-                        v.text("title", fit(mut v, title, ui.Font.sized(14.0, ui.FACE_MEDIUM), ROW_W - 60.0), title_st)
-                        if sub.len() > 0u64 { v.text("sub", fit(mut v, sub, ui.Font.sized(12.0, ui.FACE_REGULAR), ROW_W - 60.0), sub_st) }
+                        v.text("title", fit(mut v, s.tongue.say(title), ui.Font.sized(14.0, ui.FACE_MEDIUM), ROW_W - 60.0), title_st)
+                        if sub.len() > 0u64 { v.text("sub", fit(mut v, s.tongue.say(sub), ui.Font.sized(12.0, ui.FACE_REGULAR), ROW_W - 60.0), sub_st) }
                     }
-                    flip(mut v, base, title, on, .Pane(msg.clone()))
+                    flip(mut v, base, s.tongue.say(title), on, .Pane(msg.clone()))
                 }
             }
         }
@@ -136,14 +138,13 @@ priv fn worded(mut v: ui.View<Msg>, key: str, label: str, weight: u8, h: f32, pa
 }
 
 fn draw_setup(s: State, mut v: ui.View<Msg>) {
-    let light = is_light(s)
     let base = ground(s)
     let more = s.more_contrast
     let ink = ink_of(base, 1.0, if more { 1.0 } else { 0.92 })
     let soft = if more { ink_of(base, 0.72, 0.80) } else { ink_of(base, 0.36, 0.60) }
     let quiet = if more { ink_of(base, 0.42, 0.68) } else { ink_of(base, 0.16, 0.50) }
     let over = wash(base, 0.024, 0.05)
-    let scrim = if s.native_glass || s.os is .Linux { ui.Color.clear() } else if light { ui.Color.srgb(248u8, 247u8, 248u8, scrim_alpha(s)) } else { ui.Color.srgb(14u8, 11u8, 11u8, scrim_alpha(s)) }
+    let scrim = if s.native_glass || s.os is .Linux { ui.Color.clear() } else if base is .Dark { ui.Color.srgb(14u8, 11u8, 11u8, scrim_alpha(s)) } else { ui.Color.srgb(248u8, 247u8, 248u8, scrim_alpha(s)) }
     // Each step rises a little as it comes in.
     let come = arrived(v.spring("setup_${s.shows}", s.setup.steps.to_f32(), ui.motion.SWIFT), s.setup.steps)
     v.stack("root", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { bg: .Some(scrim) }) }) { mut v =>
@@ -155,17 +156,17 @@ fn draw_setup(s: State, mut v: ui.View<Msg>) {
                 large_shortcut(mut v, s, base)
                 v.spacer("below", .Fill, .Fixed { pt: 34.0 })
             }
-            v.text("title", setup_title(s), v.style(ui.Style { font: ui.Font.aligned(28.0, ui.FACE_SEMIBOLD, ui.TextAlign.Center), color: .Some(ink) }))
+            v.text("title", s.tongue.say(setup_title(s)), v.style(ui.Style { font: ui.Font.aligned(28.0, ui.FACE_SEMIBOLD, ui.TextAlign.Center), color: .Some(ink) }))
             v.describe_heading()
             v.spacer("between", .Fill, .Fixed { pt: 8.0 })
-            v.text("line", setup_line(s), v.style(ui.Style { font: ui.Font.aligned(14.0, ui.FACE_REGULAR, ui.TextAlign.Center), color: .Some(soft) }))
+            v.text("line", s.tongue.say(setup_line(s)), v.style(ui.Style { font: ui.Font.aligned(14.0, ui.FACE_REGULAR, ui.TextAlign.Center), color: .Some(soft) }))
             v.spacer("after", .Fill, .Fixed { pt: 26.0 })
             match s.setup.step {
                 0 => if !s.by_hand {
                     let keys = setup_hotkeys(s)
                     let now = keys.find_index(|k| parse_hotkey(k) == parse_hotkey(s.prefs.hotkey)) ?? 0u64
                     let msgs: Vec<Msg> = [Msg.Setup(.Hotkey(k.clone())) for k in keys]
-                    parts(mut v, base, "parts", [s.os.shortcut(k) for k in keys], now, msgs)
+                    parts(mut v, base, "parts", [setup_keys(s, k) for k in keys], now, msgs)
                 }
                 1 => setup_choices(mut v, s, base, ink, soft, wash(base, 0.024, 0.08))
                 _ => setup_tries(mut v, s, base, ink)
@@ -181,12 +182,12 @@ fn draw_setup(s: State, mut v: ui.View<Msg>) {
                     }
                 }
                 v.row("buttons", ui.Box { w: .Fill, h: .Fill, align: .Center, pad: ui.Insets.xy(20.0, 0.0) }) { mut v =>
-                    if s.setup.step + 1u64 < SETUP_STEPS { worded(mut v, "skip", "Skip", ui.FACE_REGULAR, 32.0, 12.0, 0.0, soft, ui.Color.clear(), over, .Setup(.Skip)) } else { worded(mut v, "coffee", "Buy me a coffee", ui.FACE_REGULAR, 32.0, 12.0, 0.0, soft, ui.Color.clear(), over, .Setup(.Coffee)) }
+                    if s.setup.step + 1u64 < SETUP_STEPS { worded(mut v, "skip", s.tongue.say("Skip"), ui.FACE_REGULAR, 32.0, 12.0, 0.0, soft, ui.Color.clear(), over, .Setup(.Skip)) } else { worded(mut v, "coffee", s.tongue.say("Buy me a coffee"), ui.FACE_REGULAR, 32.0, 12.0, 0.0, soft, ui.Color.clear(), over, .Setup(.Coffee)) }
                     v.space()
-                    let next = if s.setup.step + 1u64 < SETUP_STEPS { "Continue" } else { "Done" }
-                    let face = if light { ui.Color.srgb(28u8, 26u8, 28u8, 1.0) } else { ui.Color.srgb(242u8, 240u8, 241u8, 1.0) }
-                    let words = if light { ui.Color.srgb(255u8, 255u8, 255u8, 1.0) } else { ui.Color.srgb(18u8, 16u8, 17u8, 1.0) }
-                    let lit = if light { ui.Color.srgb(60u8, 57u8, 60u8, 1.0) } else { ui.Color.srgb(255u8, 255u8, 255u8, 1.0) }
+                    let next = if s.setup.step + 1u64 < SETUP_STEPS { s.tongue.say("Continue") } else { s.tongue.meant("Done", "button") }
+                    let face = if base is .Dark { ui.Color.srgb(242u8, 240u8, 241u8, 1.0) } else { ui.Color.srgb(28u8, 26u8, 28u8, 1.0) }
+                    let words = if base is .Dark { ui.Color.srgb(18u8, 16u8, 17u8, 1.0) } else { ui.Color.srgb(255u8, 255u8, 255u8, 1.0) }
+                    let lit = if base is .Dark { ui.Color.srgb(255u8, 255u8, 255u8, 1.0) } else { ui.Color.srgb(60u8, 57u8, 60u8, 1.0) }
                     worded(mut v, "next", next, ui.FACE_SEMIBOLD, 36.0, 20.0, 104.0, words, face, lit, .Setup(.Next))
                 }
             }

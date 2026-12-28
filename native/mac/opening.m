@@ -73,7 +73,7 @@ static const char k_head[] =
     "typedef float2 vec2;\n"
     "typedef float3 vec3;\n"
     "typedef float4 vec4;\n"
-    "struct Look { float4 u[20]; float4 size; };\n"
+    "struct Look { float4 u[21]; float4 size; };\n"
     "struct Scene {\n"
     "constant float4 *u;\n"
     "float2 size;\n"
@@ -88,7 +88,7 @@ static const char k_foot[] =
     "    Scene s = { look.u, look.size.xy, liquid_in, words_in };\n"
     "    return s.paint(at.xy / look.u[0].z, fract(52.9829189 * fract(dot(at.xy, float2(0.06711056, 0.00583715)))));\n"
     "}\n";
-_Static_assert(UNIFORMS == 20, "the shader has as many");
+_Static_assert(UNIFORMS == 21, "the shader has as many");
 
 @interface BloodcastStage : NSPanel
 @end

@@ -2,7 +2,7 @@
 # Build Bloodcast for the Linux that this runs on, and pack it into dist/: as a .tar.gz whose install.sh puts it into
 # ~/.local, and as a .rpm and a .deb where the tools for them are.
 #
-# On Ubuntu 24.04 this needs clang-19, wayland-protocols and the packages that libs in package.blood come from.
+# On Ubuntu 24.04 this needs python3, clang-19, wayland-protocols and the packages that libs in package.blood come from.
 set -eu
 cd "$(dirname "$0")/.."
 VERSION=$(sed -n 's/^ *version: "\(.*\)"$/\1/p' package.blood)
@@ -22,6 +22,7 @@ install -Dm644 assets/linux/bloodcast.desktop "$ROOT/share/applications/bloodcas
 install -Dm644 assets/icon.png "$ROOT/share/icons/hicolor/512x512/apps/bloodcast.png"
 install -Dm644 assets/linux/Inter.ttf "$ROOT/share/bloodcast/Inter.ttf"
 install -Dm644 -t "$ROOT/share/bloodcast/news" assets/news/*.jpg
+python3 scripts/texts.py pack "$ROOT/share/bloodcast/languages"
 install -Dm644 assets/linux/bloodcast-symbolic.svg "$ROOT/share/icons/hicolor/symbolic/apps/bloodcast-symbolic.svg"
 install -Dm644 -t "$ROOT/share/doc/bloodcast" LICENSE THIRD_PARTY.md
 install -Dm644 -t "$ROOT/share/doc/bloodcast/licenses" licenses/*
@@ -68,7 +69,7 @@ URL: https://github.com/ChloeVPin/Bloodcast
 # Those that it opens by itself. The others are found in it.
 Requires: $(for LIB in EGL.so.1 GLESv2.so.2 X11.so.6 Xext.so.6 fontconfig.so.1 freetype.so.6 harfbuzz.so.0 wayland-egl.so.1; do printf 'lib%s()(64bit) ' "$LIB"; done)
 Recommends: google-noto-color-emoji-fonts, gstreamer1-plugins-base, gstreamer1-plugins-good, mesa-dri-drivers, tesseract, xdg-desktop-portal
-Suggests: wordnet
+Suggests: google-noto-sans-cjk-fonts, google-noto-sans-arabic-fonts, google-noto-sans-hebrew-fonts, google-noto-sans-devanagari-fonts, google-noto-sans-thai-fonts, libthai, wordnet
 # It is built already, and as small as it gets.
 %global debug_package %{nil}
 %global __os_install_post %{nil}
@@ -113,7 +114,7 @@ Priority: optional
 Homepage: https://github.com/ChloeVPin/Bloodcast
 Depends: libc6 (>= 2.34), libdbus-1-3, libegl1, libfontconfig1, libfreetype6, libgles2, libharfbuzz0b, libwayland-client0 (>= 1.20), libwayland-cursor0, libwayland-egl1, libx11-6, libxcb1, libxext6, libxkbcommon0
 Recommends: fonts-noto-color-emoji, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, libcairo2, libgl1-mesa-dri, libxkbcommon-x11-0, libcurl4t64 | libcurl4 | libcurl3t64-gnutls | libcurl3-gnutls, libgdk-pixbuf-2.0-0, libgstreamer-plugins-base1.0-0, librsvg2-2, tesseract-ocr, xdg-desktop-portal
-Suggests: wordnet
+Suggests: fonts-noto-cjk, fonts-noto-core, libthai0, wordnet
 Description: $SUMMARY
  Open apps, find files and screenshots, paste what you copied, move windows,
  calculate and convert, all from the keyboard.

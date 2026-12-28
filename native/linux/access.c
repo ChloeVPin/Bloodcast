@@ -28,6 +28,7 @@ Place bloodcast_thing_box(const Window *w, const Thing *t) {
     Place box = t->box;
     int deep = 0;
     for (const Thing *in = t; deep < 128 && (in = bloodcast_thing(w, in->in)); deep++) box.x += in->box.x, box.y += in->box.y;
+    box.x = bloodcast_turned_x(w, box.x, box.y, box.w, box.h);
     return box;
 }
 

@@ -131,7 +131,7 @@ pub fn add_hosts(mut out: Vec<ResultItem>, s: State, typed: str, score: i64) {
     let same = false
     for i in 0..s.ssh.all.len() {
         let h = s.ssh.all[i]
-        let fit: Option<i64> = if wanted.len() == 0u64 { .Some(0) } else { rank(f, fit_score(f, h.name, "${h.user} ${h.address}"), 0, "") }
+        let fit: Option<i64> = if wanted.len() == 0u64 { .Some(0) } else { rank(f, fit_score(f, s, h.name, "${h.user} ${h.address}"), 0, "") }
         let .Some(n) = fit else { continue }
         if eq_ci(h.name, wanted) { same = true }
         let to = if h.address.len() == 0u64 { "" } else if h.user.len() > 0u64 { "${h.user}@${h.address}" } else { h.address.clone() }

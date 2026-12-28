@@ -15,6 +15,8 @@
 #include <fcntl.h>
 #include <mach-o/dyld.h>
 #include <malloc/malloc.h>
+#include <math.h>
+#include <objc/runtime.h>
 #include <os/lock.h>
 #include <signal.h>
 #include <spawn.h>
@@ -194,7 +196,7 @@ static void sync_fade(NSView *metal, float fade_h, const float *edge) {
     if (!(all.size.height > 0.0)) return;
     // Half points are finer than the eye sees, and spare drawing it for every step of a slow scroll.
     float head = edge[0], top = roundf(edge[1] * 2) / 2, gone = edge[2], wide = edge[3], margin = edge[4];
-    float now[5] = { head, top, gone, wide, roundf(fade_h * 2) / 2 };
+    float now[5] = { head, top, gone, bloodcast_from_right() ? -wide : wide, roundf(fade_h * 2) / 2 };
     if (g_fade && metal.layer.mask == g_fade && CGRectEqualToRect(g_fade.frame, all) && !memcmp(now, drawn, sizeof now)) return;
     memcpy(drawn, now, sizeof now);
     g_head = head;
@@ -230,8 +232,9 @@ static void sync_fade(NSView *metal, float fade_h, const float *edge) {
     g_rows.contentsScale = FADE_SCALE;
     g_rows.contentsCenter = CGRectMake(CORNER / pw, (head + CORNER) / ph, 2 / pw, 2 / ph);
     g_fade.frame = all;
-    g_rows.frame = CGRectMake(0, 0, wide, all.size.height);
-    g_rest.frame = CGRectMake(wide, 0, fmax(0, all.size.width - wide), all.size.height);
+    bool right = bloodcast_from_right();
+    g_rows.frame = CGRectMake(right ? all.size.width - wide : 0, 0, wide, all.size.height);
+    g_rest.frame = CGRectMake(right ? 0 : wide, 0, fmax(0, all.size.width - wide), all.size.height);
     if (metal.layer.mask != g_fade) metal.layer.mask = g_fade;
 }
 
@@ -373,7 +376,7 @@ uint64_t bloodcast_glass_sync(float scrim_alpha, float fade_h, float clear_h, co
             const float *r = rects + i * 6;
             if (i >= n || !(r[2] > 0.0f) || !(r[3] > 0.0f) || !(r[5] > 0.0f)) { g_controls[i].hidden = YES; if (g_controls[i]) under = g_controls[i]; continue; }
             CGFloat y = root.isFlipped ? r[1] : root.bounds.size.height - r[1] - r[3];
-            NSRect frame = NSMakeRect(r[0], y, r[2], r[3]);
+            NSRect frame = NSMakeRect(bloodcast_from_right() ? root.bounds.size.width - r[0] - r[2] : r[0], y, r[2], r[3]);
             BloodcastGlass *g = g_controls[i];
             if (!g) {
                 g = [[BloodcastGlass alloc] initWithFrame:frame];
@@ -858,6 +861,32 @@ uint64_t bloodcast_app_name(const uint8_t *path, size_t len, uint8_t *out, size_
         // Finder can be set to show the ending.
         return bloodcast_put_text([name.pathExtension isEqualToString:@"app"] ? name.stringByDeletingPathExtension : name, out, cap);
     }
+}
+
+static void bloodcast_words_changed(void);
+#include "../words.inc"
+
+static NSUserInterfaceLayoutDirection app_direction(id self, SEL name) {
+    (void)self, (void)name;
+    return words_right ? NSUserInterfaceLayoutDirectionRightToLeft : NSUserInterfaceLayoutDirectionLeftToRight;
+}
+
+// The menus and the settings window are AppKit's. It turns them round by itself, but it looks at the language of macOS, and
+// the user may have chosen another one here. What is open already stays as it is.
+static void bloodcast_words_changed(void) {
+    static bool ours;
+    if (!ours && (NSApp.userInterfaceLayoutDirection == NSUserInterfaceLayoutDirectionRightToLeft) == words_right) return;
+    if (!ours) class_replaceMethod(NSApplication.class, @selector(userInterfaceLayoutDirection), (IMP)app_direction, "q@:");
+    ours = true;
+    NSMutableDictionary *said = [[NSUserDefaults.standardUserDefaults volatileDomainForName:NSArgumentDomain] ?: @{} mutableCopy];
+    said[@"AppleTextDirection"] = said[@"NSForceRightToLeftWritingDirection"] = @(words_right);
+    [NSUserDefaults.standardUserDefaults setVolatileDomain:said forName:NSArgumentDomain];
+}
+
+// Where the languages are, and the ones macOS is set to. For an app, macOS puts first what was chosen for it alone.
+uint64_t bloodcast_tongues(uint8_t *out, size_t cap) {
+    NSString *folder = [NSBundle.mainBundle.resourcePath stringByAppendingPathComponent:@"languages"] ?: @"";
+    return bloodcast_put_text([NSString stringWithFormat:@"%@\n%@", folder, [NSLocale.preferredLanguages componentsJoinedByString:@" "]], out, cap);
 }
 
 uint64_t bloodcast_version(uint8_t *out, size_t cap) {
@@ -1380,6 +1409,40 @@ uint64_t bloodcast_shipped_log(uint8_t *out, size_t cap) {
     return data.length;
 }
 
+#include "../turn.inc"
+
+static NSPoint (*g_point)(id, SEL, NSPoint, NSView *);
+static NSRect (*g_box)(id, SEL, NSRect, NSView *);
+
+// Where the pointer is on the palette, for all that asks for it.
+static NSPoint turned_point(id self, SEL name, NSPoint p, NSView *from) {
+    NSPoint at = g_point(self, name, p, from);
+    Turned *t = &turned[TURN_PALETTE];
+    if (from || !(t->width > 0)) return at;
+    // It is asked for more than once for each event, so a press ends with what comes after it.
+    NSEventType type = NSApp.currentEvent.type;
+    if (type != NSEventTypeLeftMouseDragged && type != NSEventTypeLeftMouseUp) t->held = 0;
+    at.x = turn_pointer(t, (float)at.x, (float)at.y, type == NSEventTypeLeftMouseDown, false);
+    return at;
+}
+
+// Where something of the palette is on the screen, for input methods and VoiceOver.
+static NSRect turned_box(id self, SEL name, NSRect r, NSView *to) {
+    if (!to && turned[TURN_PALETTE].width > 0) r.origin.x = turn_box(&turned[TURN_PALETTE], (float)r.origin.x, (float)r.origin.y, (float)r.size.width, (float)r.size.height);
+    return g_box(self, name, r, to);
+}
+
+// Blood's view on the Mac says where things are, and only the palette has one. Nothing changes from left to right.
+static void turn_view(void) {
+    Class view = g_point || !(turned[TURN_PALETTE].width > 0) ? nil : NSClassFromString(@"UiMetalView");
+    if (!view) return;
+    Method point = class_getInstanceMethod(view, @selector(convertPoint:fromView:)), box = class_getInstanceMethod(view, @selector(convertRect:toView:));
+    g_point = (NSPoint (*)(id, SEL, NSPoint, NSView *))method_getImplementation(point);
+    g_box = (NSRect (*)(id, SEL, NSRect, NSView *))method_getImplementation(box);
+    class_replaceMethod(view, @selector(convertPoint:fromView:), (IMP)turned_point, method_getTypeEncoding(point));
+    class_replaceMethod(view, @selector(convertRect:toView:), (IMP)turned_box, method_getTypeEncoding(box));
+}
+
 static int64_t g_right = -1;
 // The last press of the left button in the palette, until it was asked for.
 static NSEvent *g_press;
@@ -1401,6 +1464,7 @@ int64_t bloodcast_right_click(void) {
             return e;
         }];
     }
+    turn_view();
     int64_t at = g_right;
     g_right = -1;
     return at;
@@ -1431,6 +1495,7 @@ void bloodcast_right_press(float x, float y, uint64_t control) {
     NSWindow *w = bloodcast_palette_window();
     NSView *metal = metal_view_in(w.contentView);
     if (!metal) return;
+    if (turned[TURN_PALETTE].width > 0) x = turn_box(&turned[TURN_PALETTE], x, y, 0, 0);
     NSPoint at = [metal convertPoint:NSMakePoint(x, y) toView:nil];
     NSEventType types[] = { control ? NSEventTypeLeftMouseDown : NSEventTypeRightMouseDown, control ? NSEventTypeLeftMouseUp : NSEventTypeRightMouseUp };
     NSEvent *down = [NSEvent mouseEventWithType:types[0] location:at modifierFlags:control ? NSEventModifierFlagControl : 0 timestamp:NSProcessInfo.processInfo.systemUptime
@@ -1486,8 +1551,8 @@ uint64_t bloodcast_set_menus(const uint8_t *app, size_t app_len, const uint8_t *
         for (NSMenuItem *top in bar.itemArray) {
             if ([top.submenu indexOfItemWithTarget:nil andAction:@selector(toggleFullScreen:)] >= 0) { [bar removeItem:top]; break; }
         }
-        NSMenuItem *top = [bar addItemWithTitle:@"Help" action:nil keyEquivalent:@""];
-        top.submenu = [[NSMenu alloc] initWithTitle:@"Help"];
+        NSMenuItem *top = [bar addItemWithTitle:W(@"Help") action:nil keyEquivalent:@""];
+        top.submenu = [[NSMenu alloc] initWithTitle:W(@"Help")];
         add_rows(top.submenu, 0, bloodcast_text_of(help, help_len));
         NSApp.helpMenu = top.submenu;
     }

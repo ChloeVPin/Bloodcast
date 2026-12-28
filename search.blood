@@ -24,6 +24,28 @@ pub fn eq_ci(a: str, b: str) -> bool {
 /// The unaccented letters of U+00C0 to U+017F, or `.` where there is none.
 priv const BASE_LETTERS: str = "AAAAAA.CEEEEIIII.NOOOOO.OUUUUY..aaaaaa.ceeeeiiii.nooooo.ouuuuy.yAaAaAaCcCcCcCcDdDdEeEeEeEeEeGgGgGgGgHhHhIiIiIiIiIi..JjKk.LlLlLl..LlNnNnNn...OoOoOo..RrRrRrSsSsSsSsTtTtTtUuUuUuUuUuUuWwYyYZzZzZz."
 
+/// The same for the Vietnamese ones from U+1EA0 to U+1EF9.
+priv const VIET_LETTERS: str = "AaAaAaAaAaAaAaAaAaAaAaAaEeEeEeEeEeEeEeEeIiIiOoOoOoOoOoOoOoOoOoOoOoOoUuUuUuUuUuUuUuYyYyYyYy"
+
+/// Letters of other scripts as people type them: Greek and Arabic without their marks, `ё` as `е`. All are small already.
+priv fn other_letter(c: u32) -> u32 {
+    match c {
+        0x3AC => 0x3B1
+        0x3AD => 0x3B5
+        0x3AE => 0x3B7
+        0x3AF | 0x3CA | 0x390 => 0x3B9
+        0x3CC => 0x3BF
+        0x3CD | 0x3CB | 0x3B0 => 0x3C5
+        0x3CE => 0x3C9
+        0x3C2 => 0x3C3
+        0x451 => 0x435
+        0x622 | 0x623 | 0x625 | 0x671 => 0x627
+        0x649 => 0x64A
+        0x629 => 0x647
+        _ => c
+    }
+}
+
 /// `text` as it is searched: accents dropped, so that "cafe" finds "Café", and other scripts in lower
 /// case. Marks that nobody sees are left out: some apps, such as WhatsApp, have one in their name. ASCII
 /// stays as it is, because its capitals tell where words start.
@@ -35,7 +57,7 @@ pub fn plain(text: str) -> str {
         // Combining marks follow their letter in names that come from the file system.
         if c >= 0x300u32 && c <= 0x36Fu32 { continue }
         // Soft hyphens, direction marks, joiners and what picks the look of an emoji.
-        if c == 0xADu32 || (c >= 0x200Bu32 && c <= 0x200Fu32) || (c >= 0x202Au32 && c <= 0x202Eu32) || (c >= 0x2060u32 && c <= 0x2069u32) || c == 0xFE0Fu32 || c == 0xFEFFu32 { continue }
+        if c == 0xADu32 || (c >= 0x200Bu32 && c <= 0x200Fu32) || (c >= 0x202Au32 && c <= 0x202Eu32) || (c >= 0x2060u32 && c <= 0x2069u32) || c == 0xFE0Fu32 || c == 0xFEFFu32 || c == 0x640u32 || (c >= 0x64Bu32 && c <= 0x652u32) { continue }
         if c == 0xA0u32 || c == 0x202Fu32 {
             std.text.push_scalar(mut out, 32u32)
             continue
@@ -51,7 +73,15 @@ pub fn plain(text: str) -> str {
                 continue
             }
         }
-        std.text.push_scalar(mut out, if c < 128u32 { c } else { std.text.fold_char(c) })
+        if c >= 0x1EA0u32 && c <= 0x1EF9u32 {
+            std.text.push_scalar(mut out, VIET_LETTERS.byte((c - 0x1EA0u32).to_u64()).to_u32())
+            continue
+        }
+        if c == 0x1A0u32 || c == 0x1A1u32 || c == 0x1AFu32 || c == 0x1B0u32 {
+            std.text.push_scalar(mut out, if c < 0x1AFu32 { 111u32 } else { 117u32 })
+            continue
+        }
+        std.text.push_scalar(mut out, if c < 128u32 { c } else { other_letter(std.text.fold_char(c)) })
     }
     out
 }
@@ -158,13 +188,24 @@ priv fn words_score(q: str, text: str) -> i64 {
 priv fn initials_score(q: str, text: str) -> i64 {
     if q.len() < 2u64 { return -1 }
     let n: u64 = 0
+    let letters: u64 = 0
     for at in 0..text.len() {
         if !is_boundary(text, at) || (text.byte(at) < 128u8 && !is_letter_or_digit(text.byte(at))) { continue }
-        if n == q.len() { return 660 }
-        if ascii_lower(text.byte(at)) != ascii_lower(q.byte(n)) { return -1 }
-        n += 1u64
+        if n == q.len() { return if letters > 1u64 { 660 } else { -1 } }
+        // A letter is several bytes in most scripts.
+        let end = n + 1u64
+        while end < q.len() && !q.is_char_boundary(end) { end += 1 }
+        for i in 0..end - n { if at + i >= text.len() || ascii_lower(text.byte(at + i)) != ascii_lower(q.byte(n + i)) { return -1 } }
+        n = end
+        letters += 1u64
     }
+    if letters < 2u64 { return -1 }
     if n == q.len() { 750 } else { -1 }
+}
+
+priv fn is_ascii(text: str) -> bool {
+    for i in 0..text.len() { if text.byte(i) >= 128u8 { return false } }
+    true
 }
 
 /// Score how well `query` matches `text`. `-1` means no match.
@@ -175,7 +216,8 @@ pub fn score_plain(q: str, text: str) -> i64 {
     let whole = text_score(q, text)
     if whole >= 800 { return whole }
     let initials = initials_score(q, text)
-    if initials > whole { initials } else if whole >= 0 { whole } else { subseq_score(q, text) }
+    // Letters of more than one byte can't be told apart one byte at a time.
+    if initials > whole { initials } else if whole >= 0 || !is_ascii(q) { whole } else { subseq_score(q, text) }
 }
 
 /// The same for a longer text, where scattered letters mean nothing: they are in nearly every one.
@@ -233,7 +275,7 @@ priv const GUESS_FROM: u64 = 5
 
 /// Score a word of `text` that `q` misses by one letter, or `-1`. Both are `plain` already.
 pub fn guess_score(q: str, text: str) -> i64 {
-    if q.len() < GUESS_FROM { return -1 }
+    if q.len() < GUESS_FROM || (!is_ascii(q) && (has_chinese(q) || std.text.char_count(q) < GUESS_FROM)) { return -1 }
     for at in 0..text.len() {
         if is_boundary(text, at) && nearly_starts(q, text, at) { return 300 - (if at > 40u64 { 40 } else { at.to_i64() }) }
     }

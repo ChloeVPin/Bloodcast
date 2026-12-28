@@ -6,6 +6,15 @@
 // Bytes from Blood as text, and text as bytes for Blood: the byte count, or 0 when it does not fit.
 NSString *bloodcast_text_of(const uint8_t *bytes, size_t len);
 uint64_t bloodcast_put_text(NSString *text, uint8_t *out, size_t cap);
+// `english` in the user's language, see native/words.inc. scripts/texts.py finds the texts by this name.
+const char *bloodcast_translated(const char *english, size_t *len);
+bool bloodcast_from_right(void);
+const char *bloodcast_language(uint32_t *turn);
+static inline NSString *W(NSString *english) {
+    size_t len;
+    const char *said = bloodcast_translated(english.UTF8String, &len);
+    return [[NSString alloc] initWithBytes:said length:len encoding:NSUTF8StringEncoding] ?: english;
+}
 // Ends the loop's wait for something that reaches the app without an event Blood knows.
 void bloodcast_wake_loop(void);
 // One of the interface icons, or nil.

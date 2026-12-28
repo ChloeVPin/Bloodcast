@@ -33,7 +33,7 @@ priv fn theme_of(s: State) -> ui.tokens.Theme { if pane_light(s) { .Light } else
 
 fn open_settings_window(mut s: State) -> Option<SettingsWindow> needs { ui.WindowHost, Native, std.sys.Clock } {
     take_colors(mut s)
-    let sh = ui.Window.open(SETTINGS_W, SETTINGS_H, "Bloodcast Settings", theme_of(s), ui.SurfaceMode.Standard { start_hidden: true, min_w_pt: SETTINGS_W, min_h_pt: SETTINGS_H })
+    let sh = ui.Window.open(SETTINGS_W, SETTINGS_H, s.tongue.say("Bloodcast Settings"), theme_of(s), ui.SurfaceMode.Standard { start_hidden: true, min_w_pt: SETTINGS_W, min_h_pt: SETTINGS_H })
     if !sh.is_open() { return .None }
     let _ = sh.set_glass(settings_glass(s))
     let w: ui.Scene<Msg> = ui.Scene.open<Msg>(2048u64, SETTINGS_W, SETTINGS_H)
@@ -66,7 +66,9 @@ fn SettingsWindow.frame(mut q: SettingsWindow, mut s: State, dirty: bool) needs 
     if !(dirty || fresh || q.w.wants_frame() || q.sh.has_pending_submit()) { return }
     let kind = q.w.step_host_with(s, mut q.sh, draw_settings)
     if kind is .Idle && !q.sh.has_pending_submit() { return }
+    turn_frame(s, 1u64, q.sh, q.w, window_id())
     let _ = q.sh.present(mut q.w, kind, q.w.wants_frame())
+    Native.turn_back()
 }
 
 /// Take the window's input. Returns false when it was closed from outside.

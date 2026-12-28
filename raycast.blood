@@ -849,7 +849,8 @@ priv fn rows_of(p: Importing, fate: Fate, title: str, foot: str) -> FormGroup {
         rows.push(FormRow { key: "import_row:$i:${r.name}", title: r.name.clone(), sub: row_sub(p, r), controls })
     }
     let n = rows.len() + left
-    if left > 0u64 { rows.push(FormRow { key: "import_more_${fate_count(p.rows, fate)}", title: "$left more", controls: [button("import_more", "Show More")] }) }
+    let many = left
+    if left > 0u64 { rows.push(FormRow { key: "import_more_${fate_count(p.rows, fate)}", title: if many == 1u64 { "1 more entry" } else { "$many more entries" }, controls: [button("import_more", "Show More")] }) }
     FormGroup { title: "$title ($n)", rows, foot: foot.clone() }
 }
 

@@ -91,6 +91,17 @@ void bloodcast_commit(Window *w, const char *text) {
     }
 }
 
+#include "../turn.inc"
+
+static Turned *turned_window(const Window *w) { return &turned[(w->kind & WINDOW_KIND_MASK) == WINDOW_PANEL ? TURN_PALETTE : TURN_SETTINGS]; }
+
+bool bloodcast_turned(const Window *w) { return turned_window(w)->width > 0; }
+
+float bloodcast_turned_x(const Window *w, float x, float y, float wide, float high) {
+    const Turned *t = turned_window(w);
+    return t->width > 0 ? turn_box(t, x, y, wide, high) : x;
+}
+
 static int32_t sixteenth(float v) { return (int32_t)lroundf(fmaxf(-1e6f, fminf(v, 1e6f)) * 16.0f); }
 
 static int64_t right_at = -1;
@@ -183,10 +194,10 @@ void bloodcast_push_point(Window *w, uint32_t kind, uint32_t mods, float x, floa
         return put_selected(w);
     }
     if (kind == EV_DOWN) bloodcast_pressed_in(w);
-    if ((w->kind & WINDOW_KIND_MASK) == WINDOW_PANEL) {
-        if (!(mods & BUTTON_RIGHT)) note_press(w, kind, x, y);
-        else if (kind == EV_DOWN && inside) right_at = (int64_t)x * 65536 + (int64_t)y;
-    }
+    bool panel = (w->kind & WINDOW_KIND_MASK) == WINDOW_PANEL;
+    if (panel && !(mods & BUTTON_RIGHT)) note_press(w, kind, x, y);
+    x = turn_pointer(turned_window(w), x, y, kind == EV_DOWN, kind == EV_UP);
+    if (panel && mods & BUTTON_RIGHT && kind == EV_DOWN && inside) right_at = (int64_t)x * 65536 + (int64_t)y;
     bloodcast_push(w, (HostEvent){ .kind = kind, .mods = mods, .a = sixteenth(x), .b = sixteenth(y) });
 }
 
@@ -597,7 +608,7 @@ uint64_t bloodcast_glass_sync(float scrim_alpha, float fade_h, float clear_h, co
         w->look.scrim[3] = even ? scrim_alpha : fminf(scrim_alpha + 0.2f, 1);
         w->look.clear_pt = clear_h;
         w->look.scrim_low = even ? scrim_alpha : fmaxf(1.5f * scrim_alpha - 0.5f, 0);
-        if (edges == 5) w->look.fade = (typeof(w->look.fade)){ .head = edge[0], .top = edge[1], .gone = edge[2], .whole = fade_h, .wide = edge[3], .margin = edge[4] };
+        if (edges == 5) w->look.fade = (typeof(w->look.fade)){ .head = edge[0], .top = edge[1], .gone = edge[2], .whole = fade_h, .wide = bloodcast_from_right() ? -edge[3] : edge[3], .margin = edge[4] };
         if (w->gpu) bloodcast_gpu_look(w->gpu, &w->look);
     }
     return 0;
@@ -690,6 +701,7 @@ uint64_t HOST(set_ime_cursor)(uint64_t handle, const ImeCursor *at, uint64_t len
     if (!w || !len) return 0;
     bool moved = w->ime.sel_start != at->sel_start || w->ime.sel_end != at->sel_end;
     w->ime = *at;
+    w->ime.x = bloodcast_turned_x(w, at->x, at->y, at->w, at->h);
     w->ime_told = true;
     if (moved) bloodcast_reader_caret(w);
     bloodcast_method_moved();

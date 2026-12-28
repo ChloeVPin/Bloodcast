@@ -231,9 +231,16 @@ priv fn alias_score(f: Search, key: str) -> i64 {
 }
 
 /// How well `title` fits, or `also`, which counts for less.
-priv fn fit_score(f: Search, title: str, also: str) -> i64 {
+priv fn fit_score(f: Search, s: State, title: str, also: str) -> i64 {
     if f.guess { return guess_score(f.q, plain(title)) }
-    best_score(f.q, title, also)
+    std.num.max<i64>(best_score(f.q, title, also), pinyin_score(s.pinyin, f.q, title))
+}
+
+/// The same for a text of Bloodcast's own, which has its name in the user's language and in English.
+priv fn own_score(f: Search, s: State, title: str, also: str) -> i64 {
+    let said = s.tongue.word(title)
+    let fit = fit_score(f, s, title, also)
+    if said == title { fit } else { std.num.max<i64>(fit, fit_score(f, s, said, "")) }
 }
 
 /// The score of a result that belongs in the list, or `None`. Everything belongs to an empty query.
@@ -258,8 +265,8 @@ priv fn add(mut out: Vec<ResultItem>, move item: ResultItem) {
 const WORDS_PENALTY: i64 = 300
 
 /// The best of an app's shown name, its file name and what it is for.
-priv fn app_score(f: Search, app: AppEntry) -> i64 {
-    let shown = if f.guess { guess_score(f.q, plain(app.name)) } else { score_plain(f.q, plain(app.name)) }
+priv fn app_score(f: Search, s: State, app: AppEntry) -> i64 {
+    let shown = if f.guess { guess_score(f.q, plain(app.name)) } else { std.num.max<i64>(score_plain(f.q, plain(app.name)), pinyin_score(s.pinyin, f.q, app.name)) }
     if shown >= 1000 || (app.file.len() == 0u64 && app.words.len() == 0u64) { return shown }
     let file = if app.file.len() == 0u64 { -1i64 } else if f.guess { guess_score(f.q, plain(app.file)) } else { score_plain(f.q, plain(app.file)) }
     // Whatever is called that comes first. Only whole words and how they begin count here.
@@ -271,7 +278,7 @@ priv fn app_score(f: Search, app: AppEntry) -> i64 {
 priv fn add_apps(mut out: Vec<ResultItem>, s: State, f: Search) {
     for app in s.apps {
         let key = "app:${app.path}"
-        let .Some(score) = rank(f, app_score(f, app), 0, key) else { continue }
+        let .Some(score) = rank(f, app_score(f, s, app), 0, key) else { continue }
         let shared = app.place.len() > 0u64
         add(mut out, ResultItem {
             kind: .App, title: app.name.clone(), note: if shared { app.place.clone() } else { "" }, payload: app.path.clone()
@@ -293,7 +300,7 @@ priv fn add_commands(mut out: Vec<ResultItem>, s: State, f: Search) {
     for c in s.commands {
         let link = c.kind == "url"
         let key = "cmd:${c.name}"
-        let .Some(score) = rank(f, fit_score(f, c.name, if link { site_of(f.q, c.value) } else { c.value.clone() }), -10, key) else { continue }
+        let .Some(score) = rank(f, fit_score(f, s, c.name, if link { site_of(f.q, c.value) } else { c.value.clone() }), -10, key) else { continue }
         let action = begin(command_template(c), s.snippets, s.home)
         add(mut out, ResultItem {
             kind: .Command, title: c.name.clone(), payload: if link { if action is .Ask(_) { "search" } else { "link" } } else if c.kind == "shell" { "terminal" } else { "external-link" }
@@ -360,7 +367,7 @@ priv fn add_builtin(mut out: Vec<ResultItem>, s: State, f: Search) {
         // Only the views are worth remembering: the rest is housekeeping.
         let view = view_named(c.kind) is .Some(_)
         let key = if view || c.kind == "downloads" || c.kind == "command" { "view:${c.kind}" } else { "" }
-        let .Some(score) = rank(f, fit_score(f, c.name, command_words(c.kind)), match c.kind {
+        let .Some(score) = rank(f, own_score(f, s, c.name, command_words(c.kind)), match c.kind {
             // On Linux most file managers are called that too, and are meant more often.
             "files" => if s.os is .Linux && s.apps.any(|a| a.name == c.name) { -10 } else { 5 }
             // So is a terminal there, whatever it is called.
@@ -394,7 +401,7 @@ priv fn add_builtin(mut out: Vec<ResultItem>, s: State, f: Search) {
         })
     }
     if notes_row(s) is .Some(r) {
-        if rank(f, fit_score(f, plain(r.title), "Bloodcast, Changelog, Release Notes"), -10, "") is .Some(score) {
+        if rank(f, own_score(f, s, r.title, "Bloodcast, Changelog, Release Notes"), -10, "") is .Some(score) {
             let item = r.clone()
             item.score = score
             add(mut out, move item)
@@ -406,7 +413,7 @@ priv fn add_snippets(mut out: Vec<ResultItem>, s: State, f: Search) {
     for i in 0..s.snippets.len() {
         let sn = s.snippets[i]
         let key = "snip:${sn.name}"
-        let .Some(score) = rank(f, fit_score(f, sn.name, sn.preview), -20, key) else { continue }
+        let .Some(score) = rank(f, fit_score(f, s, sn.name, sn.preview), -20, key) else { continue }
         add(mut out, ResultItem { kind: .Snippet, title: sn.name.clone(), note: "Snippet", payload: "file-text", source: i, score, key, section: "Snippets" })
     }
 }
@@ -422,7 +429,7 @@ priv fn add_system(mut out: Vec<ResultItem>, s: State, f: Search, every: bool) {
         let ends = en.deed == .Some(.LetSleep) && (find_ci("awa", f.q, 0u64) is .Some(_) || f.q.starts_with("caff"))
         // "set" is for the settings, and "stop" for a timer that runs.
         let bias: i64 = if en.deed is .Some(.Volume(_)) || (en.deed is .Some(.Stopwatch) && s.watch is .None && s.timers.len() > 0u64) { -180 } else if !ends { -30 } else if s.apps.any(|a| eq_ci(plain(a.name), f.q)) { 250 } else { 500 }
-        let .Some(score) = rank(f, fit_score(f, en.name, en.words), bias, key) else { continue }
+        let .Some(score) = rank(f, own_score(f, s, en.name, en.words), bias, key) else { continue }
         add(mut out, ResultItem {
             kind: .System, title: en.name.clone(), payload: en.symbol.clone(), confirm: en.confirm, note: if s.awake != 0 && en.deed == .Some(.LetSleep) { awake_line(s) } else if en.deed == .Some(.Stopwatch) { watch_note(s) } else { "" }
             action: if en.deed is .Some(d) { .Carry(d) } else if en.command == LOCK_COMMAND { .LockScreen } else { .RunShell(Shell { name: en.name.clone(), command: en.command.clone(), users: false }) }
@@ -435,7 +442,7 @@ priv fn add_system(mut out: Vec<ResultItem>, s: State, f: Search, every: bool) {
         // Third Fourth is no third. Those that fit about as well stay in their order: left before right.
         let fourth = c.1.ends_with("Fourth")
         let also = also_called(WINDOW_WORDS, c.1)
-        let fit = fit_score(f, c.1, if also.len() > 0u64 { "Window Snap Tile Resize, $also" } else { "Window Snap Tile Resize" })
+        let fit = own_score(f, s, c.1, if also.len() > 0u64 { "Window Snap Tile Resize, $also" } else { "Window Snap Tile Resize" })
         let .Some(score) = rank(f, fit - fit % 10, if fourth { -180 } else { -30 }, key) else { continue }
         add(mut out, ResultItem { kind: .System, title: c.1.clone(), note: "Window", payload: c.2.clone(), action: .Arrange(c.0), score, key, section: "Windows" })
     }
@@ -448,7 +455,7 @@ priv fn add_windows(mut out: Vec<ResultItem>, s: State, f: Search) {
         return
     }
     for w in s.windows.open {
-        let .Some(score) = rank(f, fit_score(f, w.title, w.app), 0, "") else { continue }
+        let .Some(score) = rank(f, fit_score(f, s, w.title, w.app), 0, "") else { continue }
         add(mut out, ResultItem {
             kind: .Window, title: w.title.clone(), note: if w.title == w.app { "" } else { w.app.clone() }, payload: w.path.clone()
             action: .Raise(w.id), score, section: if f.q.len() > 0u64 { "Results" } else if w.minimized { "Minimized" } else { "Open" }
@@ -459,7 +466,7 @@ priv fn add_windows(mut out: Vec<ResultItem>, s: State, f: Search) {
 priv fn add_settings(mut out: Vec<ResultItem>, s: State, f: Search) {
     for en in s.settings {
         let key = "set:${en.name}"
-        let .Some(score) = rank(f, fit_score(f, en.name, en.words), -25, key) else { continue }
+        let .Some(score) = rank(f, own_score(f, s, en.name, en.words), -25, key) else { continue }
         add(mut out, ResultItem {
             kind: .Setting, title: en.name.clone(), note: PANES.clone(), payload: en.symbol.clone()
             action: .Open(en.command.clone()), score, key, section: PANES.clone()
@@ -580,7 +587,7 @@ priv fn add_folders(mut out: Vec<ResultItem>, s: State, f: Search) {
     for d in s.folders {
         let key = "dir:${d.path}"
         // The app Music is meant more often than the folder.
-        let .Some(score) = rank(f, fit_score(f, d.name, d.words), -15, key) else { continue }
+        let .Some(score) = rank(f, own_score(f, s, d.name, d.words), -15, key) else { continue }
         add(mut out, ResultItem { kind: .File, title: d.name.clone(), note: "Folder", payload: d.path.clone(), action: .Open(d.path.clone()), score, key, section: "Folders" })
     }
 }

@@ -84,10 +84,10 @@ pub fn menu_keys(ch: u64, glyph: u64, code: u64, mods: u64) -> Vec<str> {
 }
 
 /// A shortcut as it is read aloud.
-pub fn spoken_keys(keys: Vec<str>) -> str {
+pub fn spoken_keys(t: Tongue, keys: Vec<str>) -> str {
     let out: Vec<str> = []
     for k in keys {
-        out.push(match k {
+        let name = match k {
             "fn" => "Function"
             "⌃" => "Control"
             "⌥" => "Option"
@@ -111,7 +111,8 @@ pub fn spoken_keys(keys: Vec<str>) -> str {
             "⇟" => "Page Down"
             "⌽" => "Power"
             _ => k.clone()
-        })
+        }
+        out.push(if name == "Command" || name == "Clear" { t.meant(name, "key") } else { t.say(name) })
     }
     std.text.join(out, " ")
 }
@@ -186,8 +187,8 @@ pub fn menu_place(s: State, item: ResultItem) -> str {
 pub fn spoken_menu_item(s: State, item: ResultItem) -> str {
     let out = item.note.replace(INSIDE, ", ")
     let .Some(m) = s.app_menus.items.get_view(item.source) else { return out }
-    if m.on { out.push(", ticked") }
-    if m.keys.len() > 0u64 { out.push(", ${spoken_keys(m.keys)}") }
+    if m.on { out.push(s.tongue.say(", ticked")) }
+    if m.keys.len() > 0u64 { out.push(", ${spoken_keys(s.tongue, m.keys)}") }
     out
 }
 

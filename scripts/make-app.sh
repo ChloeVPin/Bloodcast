@@ -29,6 +29,7 @@ cp CHANGELOG.md "$APP/Contents/Resources/"
 # The videos in What’s New come from the release on GitHub. Their first frames are here.
 if [ -d assets/news ]; then cp -R assets/news "$APP/Contents/Resources/"; fi
 cp -R licenses "$APP/Contents/Resources/"
+python3 scripts/texts.py pack "$APP/Contents/Resources/languages"
 # What a click on the icon in Settings, About goes through.
 cp -R assets/icons "$APP/Contents/Resources/"
 # The layered icon that macOS shows. The .icns is for tools that only read that.
@@ -42,6 +43,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>CFBundleIconFile</key><string>Bloodcast</string>
     <key>CFBundleIconName</key><string>AppIcon</string>
     <key>CFBundleIdentifier</key><string>io.github.chloevpin.bloodcast</string>
+    <key>CFBundleDevelopmentRegion</key><string>en</string>
+    <key>CFBundleLocalizations</key><array><string>en</string>$(for PO in languages/*.po; do [ ! -e "$PO" ] || printf '<string>%s</string>' "$(basename "$PO" .po)"; done)</array>
     <key>CFBundleName</key><string>Bloodcast</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>$VERSION</string>

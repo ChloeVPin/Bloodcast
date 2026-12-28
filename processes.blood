@@ -241,7 +241,9 @@ pub fn takes(s: State, p: Process) -> str {
 /// `ports` in words, the first few of them.
 priv fn ports_text(ports: Vec<u64>) -> str {
     let some: Vec<str> = ["${ports[i]}" for i in 0..ports.len() if i < 3u64]
-    "${if ports.len() == 1u64 { "Port" } else { "Ports" }} ${std.text.join(some, ", ")}${if ports.len() > 3u64 { "…" } else { "" }}"
+    if ports.len() == 1u64 { return "Port ${ports[0]}" }
+    let list = "${std.text.join(some, ", ")}${if ports.len() > 3u64 { "…" } else { "" }}"
+    "Ports $list"
 }
 
 /// The digits of the port that `typed` asks for, `""` when it asks for ports without one, or `None`.
@@ -301,7 +303,7 @@ pub fn add_processes(mut out: Vec<ResultItem>, s: State, f: Search) {
         let fit: Option<i64> = if asked is .Some(digits) {
             // The one that is asked for comes before those that only begin like it.
             if p.ports.any(|n| "$n" == digits) { .Some(2) } else if p.ports.any(|n| "$n".starts_with(digits)) { .Some(1) } else { .None }
-        } else { rank(f, fit_score(f, p.name, "${file_name(p.path)} ${p.pid} ${std.text.join(["$n" for n in p.ports], " ")}"), 0, "") }
+        } else { rank(f, fit_score(f, s, p.name, "${file_name(p.path)} ${p.pid} ${std.text.join(["$n" for n in p.ports], " ")}"), 0, "") }
         let .Some(score) = fit else { continue }
         // An app that has windows is asked, and can ask back about what is not saved. Bloodcast always asks first: the list
         // moves by itself.

@@ -60,7 +60,7 @@ fn draw_peek(s: State, item: ResultItem, mut v: ui.View<Msg>, ink: ui.Color, ink
     let plain = ui.StyleId.none()
     v.col("peek", ui.Box { w: .Fill, h: .Fixed { pt: LIST_H - FOOTER_H }, pad: ui.Insets.xy(EDGE, 0.0) }) { mut v =>
         v.col("sheet", ui.Box { w: .Fill, h: .Fill, style: sheet }) { mut v =>
-            let told = peek_facts(s)
+            let told = s.tongue.say(peek_facts(s))
             v.row("head", ui.Box { w: .Fill, h: .Fixed { pt: PEEK_HEAD_H }, align: .Center, gap: 10.0, pad: ui.Insets { left: 10.0, right: PEEK_PAD } }) { mut v =>
                 v.stack("close", ui.Box { w: .Fixed { pt: 24.0 }, h: .Fixed { pt: 24.0 }, style: v.style(glass_style(GLASS_REGULAR, 12.0, 0.0)) }) { mut v =>
                     v.row("face", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
@@ -68,7 +68,7 @@ fn draw_peek(s: State, item: ResultItem, mut v: ui.View<Msg>, ink: ui.Color, ink
                         sign(mut v, "sign", .Cross, 15.0, ink_title, 1.7, true)
                     }
                     let press = v.style(ui.Style { overlay: true, blocks_input: false, corners: .Capsule, hover_bg: .Some(ink_of(ground(s), 0.05, 0.07)), pressed_bg: .Some(ink_of(ground(s), 0.14, 0.14)), ..unseen_face() })
-                    v.button_box("action", "Close Preview", .Fill, .Fill, press, .Peek)
+                    v.button_box("action", s.tongue.say("Close Preview"), .Fill, .Fill, press, .Peek)
                 }
                 v.text("name", fit_name(mut v, file_name(item.payload), name_font, PEEK_W - 60.0 - v.measure_text(told, small_font)), name_st)
                 v.describe_heading()

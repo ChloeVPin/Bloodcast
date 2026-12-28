@@ -104,7 +104,7 @@ static const char k_vertex[] =
 static const char k_head[] = "#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\n";
 static const char k_fragment_head[] =
     "#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\n"
-    "uniform vec4 u[20]; uniform vec4 u_size; uniform vec4 u_haze_at; uniform sampler2D u_field; uniform sampler2D u_paper; uniform sampler2D u_haze; out vec4 o_color;\n"
+    "uniform vec4 u[21]; uniform vec4 u_size; uniform vec4 u_haze_at; uniform sampler2D u_field; uniform sampler2D u_paper; uniform sampler2D u_haze; out vec4 o_color;\n"
     "vec4 field_at(vec2 at) { return textureLod(u_field, at, 0.0); }\n"
     "vec4 paper_at(vec2 at) { return textureLod(u_paper, at / u_size.xy, 0.0); }\n"
     "vec4 paint(vec2 at, float noise);\n"
@@ -120,7 +120,7 @@ static const char k_fragment_head[] =
     "    float noise = fract(52.9829189 * fract(dot(at, vec2(0.06711056, 0.00583715))));\n"
     "    o_color = paint(at / u[0].z, noise);\n"
     "    if (u_size.w > 0.0) o_color += vec4(haze(u_haze_at.xy + at / u[0].z * u_haze_at.zw) + (noise - 0.5) / 255.0, 1.0) * u_size.w * (1.0 - o_color.a); }\n";
-_Static_assert(UNIFORMS == 20, "the shader has as many");
+_Static_assert(UNIFORMS == 21, "the shader has as many");
 
 static GLuint texture(void) {
     GLuint t = 0;
