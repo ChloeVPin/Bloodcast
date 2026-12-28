@@ -192,6 +192,16 @@ test "one word is offered to the dictionary, and the web is searched where the u
     assert s.results.find_index(|r| r.title == "Search DuckDuckGo") is .Some(_)
     update(mut s, .SetQuery("two words"))
     assert s.results.find_index(|r| r.title == "Look Up in Dictionary") is .None
+    for q in ["define ad hoc", "Definition of  ad hoc", "meaning of ad hoc"] {
+        update(mut s, .SetQuery(q.clone()))
+        assert s.results[0].title == "Look Up in Dictionary" && s.results[1].title == "Search DuckDuckGo"
+        if s.results[0].action is .Open(link) { assert link == "dict://ad%20hoc" } else { assert false }
+    }
+    update(mut s, .SetQuery("Fernweh meaning"))
+    if s.results[0].action is .Open(link) { assert link == "dict://Fernweh" } else { assert false }
+    s.os = .Linux
+    update(mut s, .SetQuery("define ad hoc"))
+    assert s.results[0].title == "Search DuckDuckGo" && s.results.find_index(|r| r.title == "Look Up in Dictionary") is .None
 }
 
 test "every view has a button that opens it, clear of the search field" {

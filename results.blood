@@ -393,6 +393,10 @@ priv fn add_fallbacks(mut out: Vec<ResultItem>, s: State, q: str) {
     let section = "Look elsewhere"
     let encoded = url_encode(q)
     let engine = engine_of(s.prefs)
+    // Only macOS has a dictionary that opens like this.
+    let meant = if s.os is .Mac { defined_word(q) } else { "" }
+    let look_up = ResultItem { kind: .Fallback, title: "Look Up in Dictionary", payload: "book", action: .Open("dict://${url_encode(if meant.len() > 0u64 { meant.clone() } else { q.clone() })}"), section: section.clone() }
+    if meant.len() > 0u64 { add(mut out, look_up.clone()) }
     let web = false
     let n: u64 = 0
     for c in s.commands {
@@ -412,8 +416,20 @@ priv fn add_fallbacks(mut out: Vec<ResultItem>, s: State, q: str) {
         add(mut out, ResultItem { kind: .Fallback, title: c.name.clone(), payload: "search", action: what, section: section.clone() })
     }
     if !web { add(mut out, ResultItem { kind: .Fallback, title: "Search ${engine.1}", payload: "globe", action: .Open("${engine.2}$encoded"), section: section.clone() }) }
-    // Only macOS has one that opens like this.
-    if s.os is .Mac && is_word(q) { add(mut out, ResultItem { kind: .Fallback, title: "Look Up in Dictionary", payload: "book", action: .Open("dict://$encoded"), section }) }
+    if s.os is .Mac && meant.len() == 0u64 && is_word(q) { add(mut out, look_up) }
+}
+
+/// The word that `q` asks the meaning of: `serendipity` for `define serendipity`, or `""`.
+priv fn defined_word(q: str) -> str {
+    let words: Vec<str> = [w.clone() for w in q.split(" ") if w.len() > 0u64]
+    for ask in ["define", "definition of", "meaning of"] {
+        let n = ask.split(" ").len()
+        // An idiom may have a few words.
+        if words.len() <= n || words.len() > n + 4u64 { continue }
+        if eq_ci(std.text.join([words[i].clone() for i in 0..n], " "), ask) { return std.text.join([words[i].clone() for i in n..words.len()], " ") }
+    }
+    // serendipity meaning
+    if words.len() == 2u64 && (eq_ci(words[1], "meaning") || eq_ci(words[1], "definition")) { words[0].clone() } else { "" }
 }
 
 /// Whether `q` is a single word, which a dictionary may have.
