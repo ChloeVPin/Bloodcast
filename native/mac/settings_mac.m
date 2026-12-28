@@ -163,9 +163,11 @@ static void announce(NSWindow *w, NSString *text) {
     if ((e.modifierFlags & (NSEventModifierFlagCommand | NSEventModifierFlagShift | NSEventModifierFlagOption | NSEventModifierFlagControl)) != NSEventModifierFlagCommand) return NO;
     NSString *k = e.charactersIgnoringModifiers;
     unichar c = k.length ? [k characterAtIndex:0] : 0;
-    if (c >= 0x0400 && c <= 0x052F) {
-        NSString *command = [e charactersByApplyingModifiers:NSEventModifierFlagCommand].lowercaseString;
-        if (command.length == 1) c = [command characterAtIndex:0];
+    // Without Latin letters on the keyboard, Command types them. A French one has its digits behind Shift.
+    if (c < '0' || c > '9') {
+        NSString *other = [e charactersByApplyingModifiers:c >= 0x0370 && c < 0xF700 ? NSEventModifierFlagCommand : NSEventModifierFlagShift].lowercaseString;
+        unichar o = other.length == 1 ? [other characterAtIndex:0] : 0;
+        if (c >= 0x0370 ? is_plain(o) || o == '[' || o == ']' : c != '[' && c != ']' && o >= '1' && o <= '6') c = o;
     }
     if (c >= '1' && c <= '6') tell([NSString stringWithFormat:@"page:%d", c - '1'], @"");
     else if (c == '[') tell(@"back", @"");

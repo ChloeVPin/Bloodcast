@@ -151,6 +151,14 @@ test "the four arrow shortcuts register on their own physical keys" {
     assert chord_of(2u32, 0xF701) == Chord.NeedsModifier
 }
 
+test "shortcuts work with every keyboard" {
+    // Greek, Hebrew, Arabic, Hindi, Thai, Korean and Japanese on the K key, and digits in Arabic, French and Czech.
+    for ch in [0x03BAi32, 0x05DC, 0x0646, 0x0915, 0x0E32, 0x314F, 0x306E] { assert shortcut_char(40, ch) == 107 }
+    for ch in [0x0661i32, 38, 43, 49] { assert shortcut_char(18, ch) == 49 }
+    // A Latin layout that has its letters elsewhere keeps them, and so do letters on the row of digits.
+    assert shortcut_char(12, 97) == 97 && shortcut_char(40, 0xE7) == 0xE7 && shortcut_char(18, 97) == 97 && shortcut_char(126, 0xF700) == 0xF700
+}
+
 test "Cyrillic shortcuts follow Mac key positions without changing typed text" {
     let e = ui.engine.HostEvent { kind: ui.engine.EV_KEY, mods: 1u32, a: 0x043B, b: 40, t_ns: 7u64 }
     assert palette_event(.Mac, e).a == 107

@@ -40,14 +40,13 @@ fn turn_ms(s: State, visible: bool) -> u64 {
     if visible || s.pane.open || s.nearly_up || (s.os is .Mac && s.prefs.clipboard && !s.paused) { TURN_MS } else { TURN_IDLE_MS }
 }
 
-/// The Mac host sends the unmodified character in a and the physical key in b.
-/// Only translate Cyrillic shortcuts. Text, composition and Latin layouts keep their own characters.
+/// A key held with Cmd or Ctrl, as the shortcuts name it, whatever the keyboard is for. A Mac sends what the key types in
+/// `a` and which key it is in `b`. Linux does this in `keys.c`.
 fn palette_event(os: Os, e: ui.engine.HostEvent) -> ui.engine.HostEvent {
-    if !(os is .Mac) || (e.kind != ui.engine.EV_KEY && e.kind != ui.engine.EV_KEY_UP)
-        || (e.mods & 9u32) == 0u32 || e.a < 0x0400 || e.a > 0x052F { return e }
+    if !(os is .Mac) || (e.kind != ui.engine.EV_KEY && e.kind != ui.engine.EV_KEY_UP) || (e.mods & 9u32) == 0u32 { return e }
     let out = e
-    out.a = ansi_shortcut(e.b, e.a)
-    return out
+    out.a = shortcut_char(e.b, e.a)
+    out
 }
 
 fn no_event() -> ui.engine.HostEvent { ui.engine.HostEvent { kind: 0u32, mods: 0u32, a: 0, b: 0, t_ns: 0u64 } }

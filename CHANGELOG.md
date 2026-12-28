@@ -68,6 +68,8 @@
 
 - Say what you want in a few words: `quit safari`, `turn off wifi`, `volume 30`, `heart emoji`, `clipboard invoice` or `find report`
 - Results show their alias and shortcut
+- Shortcuts can use the arrow keys, such as `ctrl+option+left` for Left Half
+- Shortcuts inside Bloodcast work with a Russian, Greek, Arabic, Korean or any other keyboard, and Cmd+1 to Cmd+9 with a French one
 - Up in an empty search brings back what you searched for before
 - Search one website: `youtube cats`, `wiki ada lovelace` or `maps berlin`. `translate good morning to german` opens Google Translate
 - The search knows other words for things: `reboot` finds Restart, `do not disturb` finds Focus, and `imessage` finds Messages

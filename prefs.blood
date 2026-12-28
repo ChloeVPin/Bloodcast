@@ -430,10 +430,13 @@ pub fn save_setting(name: str, value: str) -> bool needs { std.sys.Fs, std.sys.E
     write_own("settings.txt", with_setting(text, name, value))
 }
 
-fn ansi_shortcut(code: i32, fallback: i32) -> i32 {
-    for i in 0..LETTER_CODES.len() {
-        if code == LETTER_CODES[i].to_i32() { return 97 + i.to_i32() }
-    }
-    // Cmd+comma opens Settings and Cmd+period stops a running command.
-    match code { 43 => 44, 47 => 46, _ => fallback }
+/// What the key `code` of a Mac is in a shortcut when it types `typed`. Where a layout has no Latin letters, such as a
+/// Russian, Greek or Arabic one, its place counts. So it does for a digit that takes Shift, as on a French one.
+fn shortcut_char(code: i32, typed: i32) -> i32 {
+    let latin = (typed >= 97 && typed <= 122) || (typed >= 48 && typed <= 57)
+    if !latin { for i in 0..DIGIT_CODES.len() { if code == DIGIT_CODES[i].to_i32() { return 48 + i.to_i32() } } }
+    // From Greek on, up to the keys that type nothing.
+    if typed < 0x0370 || typed >= 0xF700 { return typed }
+    for i in 0..LETTER_CODES.len() { if code == LETTER_CODES[i].to_i32() { return 97 + i.to_i32() } }
+    match code { 43 => 44, 47 => 46, _ => typed }
 }
