@@ -252,7 +252,8 @@ pub fn asked_money(query: str) -> Option<Exchange> {
     // usd to eur
     r.at = 0
     if r.money_code() is .Some(from) {
-        if from.1 && r.any("to|in|into") { if r.money_code() is .Some(to) { if to.1 && r.done() { return exchange(1.0, from.0, to.0) } } }
+        let _ = r.any("to|in|into")
+        if from.1 { if r.money_code() is .Some(to) { if to.1 && r.done() { return exchange(1.0, from.0, to.0) } } }
     }
     counted_money(unasked(query))
 }
@@ -602,6 +603,38 @@ pub fn money_choices(s: State, typed: str, score: i64) -> Vec<ResultItem> {
     fit.sort_by { a, b => if a.0 != b.0 { if a.0 { .Less } else { .Greater } } else if a.1 > b.1 { .Less } else if a.1 < b.1 { .Greater } else { .Equal } }
     let out: Vec<ResultItem> = []
     for f in fit { out.push(ResultItem { score: score - out.len().to_i64(), ..f.2.clone() }) }
+    out
+}
+
+/// `$20` alone in the currencies that the user converts to most, or else in those that most people do.
+pub fn lone_money(s: State, typed: str, score: i64) -> Vec<ResultItem> {
+    let out: Vec<ResultItem> = []
+    if !s.prefs.currency || s.rates.each.len() == 0u64 || !has_digit(typed) { return out }
+    let r = read(typed)
+    let start = r.at
+    let code = r.money_code()
+    let n = r.count()
+    // Euro 2024 is a cup.
+    if code is .None || r.tokens[0u64].text.len() > 3u64 {
+        r.at = start
+        n = r.count()
+        code = r.money_code()
+    }
+    let .Some(amount) = n else { return out }
+    let .Some((from, sure)) = code else { return out }
+    if !sure || !r.done() { return out }
+    let common: Vec<(f64, str)> = []
+    for line in MONEY_NAMES.lines() {
+        let to = line.split("|")[0].clone()
+        if to.len() > 0u64 && to != from { common.push((heat_of(s.habits, "$MONEY_KEY$to", s.now), to)) }
+    }
+    common.sort_by { a, b => if a.0 > b.0 { .Less } else if a.0 < b.0 { .Greater } else { .Equal } }
+    for c in common {
+        if out.len() == 3u64 { break }
+        let .Some(x) = exchange(amount, from, c.1) else { continue }
+        let .Some(a) = exchanged(x, s.rates, moment_of(s)) else { continue }
+        out.push(ResultItem { kind: .Calculator, title: a.text.clone(), note: a.note.clone(), payload: "equals", action: .Copy(a.copy.clone()), score: score - out.len().to_i64(), key: "$MONEY_KEY${c.1}", section: "Results" })
+    }
     out
 }
 
