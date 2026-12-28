@@ -1159,14 +1159,16 @@ uint64_t bloodcast_gpu_image(BloodcastGpu *g, uint32_t id, const uint8_t *rgba, 
             g->image_cap = cap;
         }
         i = &g->images[g->image_count++];
-        *i = (Image){.id = id, .tex = texture(GL_LINEAR_MIPMAP_LINEAR)};
+        *i = (Image){.id = id, .tex = texture(id & IMAGE_EXTERNAL ? GL_LINEAR : GL_LINEAR_MIPMAP_LINEAR)};
     }
     const uint8_t *ready = premultiplied(rgba, len);
     if (!ready) return 0;
     bind(0, i->tex);
     p_glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
-    p_glTexImage2D(GL_TEXTURE_2D, 0, GL_SRGB8_ALPHA8, (GLsizei)w, (GLsizei)h, 0, GL_RGBA, GL_UNSIGNED_BYTE, ready);
-    p_glGenerateMipmap(GL_TEXTURE_2D);
+    // The next picture of a film takes the place of the last one. It has the size that it is shown at.
+    if (id & IMAGE_EXTERNAL && i->w == w && i->h == h) p_glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, (GLsizei)w, (GLsizei)h, GL_RGBA, GL_UNSIGNED_BYTE, ready);
+    else p_glTexImage2D(GL_TEXTURE_2D, 0, GL_SRGB8_ALPHA8, (GLsizei)w, (GLsizei)h, 0, GL_RGBA, GL_UNSIGNED_BYTE, ready);
+    if (!(id & IMAGE_EXTERNAL)) p_glGenerateMipmap(GL_TEXTURE_2D);
     if (ready != rgba) free((void *)ready);
     i->w = w;
     i->h = h;

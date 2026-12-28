@@ -153,14 +153,14 @@ uint64_t bloodcast_grab_palette(void) {
 
 uint64_t bloodcast_holds_palette(void) { return press.down; }
 
-static const Window *palette(void) {
+Window *bloodcast_palette_window(void) {
     for (int i = 0; windows[i]; i++) if (windows[i]->with && (windows[i]->kind & WINDOW_KIND_MASK) == WINDOW_PANEL) return windows[i];
     return NULL;
 }
 
 // Where the palette is: its lower left corner, in points. Blood counts from the bottom, see `display`.
-float bloodcast_palette_x(void) { const Window *w = palette(); return w ? w->x : 0; }
-float bloodcast_palette_y(void) { const Window *w = palette(); return w ? -(w->y + w->h_pt) : 0; }
+float bloodcast_palette_x(void) { const Window *w = bloodcast_palette_window(); return w ? w->x : 0; }
+float bloodcast_palette_y(void) { const Window *w = bloodcast_palette_window(); return w ? -(w->y + w->h_pt) : 0; }
 
 // The middle button puts the text that is selected anywhere to where it is pressed, as everywhere on Linux.
 static void put_selected(Window *w) {
@@ -414,6 +414,7 @@ uint64_t HOST(set_visible)(uint64_t handle, uint64_t visible) {
         bloodcast_reader_windows();
     } else if (w->visible) {
         w->visible = false;
+        if ((w->kind & WINDOW_KIND_MASK) == WINDOW_PANEL) bloodcast_films_end();
         forget_press(w);
         w->with->hide(w);
         bloodcast_set_focus(w, false);
@@ -513,7 +514,7 @@ uint64_t HOST(panel_has_key_focus)(uint64_t handle) {
 
 // --- Drawing
 
-static uint64_t present(Window *w, const BloodcastFrame *frame, uint64_t flags) {
+static uint64_t present(Window *w, BloodcastFrame *frame, uint64_t flags) {
     BloodcastGpu *gpu = gpu_of(w);
     if (!gpu) return 0;
     bool shown = w->with && !(flags & PRESENT_OFFSCREEN);
@@ -523,6 +524,7 @@ static uint64_t present(Window *w, const BloodcastFrame *frame, uint64_t flags) 
         return 1;
     }
     if (shown) w->with->before_frame(w);
+    if (shown && (w->kind & WINDOW_KIND_MASK) == WINDOW_PANEL) bloodcast_films_in(w, frame);
     uint64_t us = bloodcast_gpu_present(gpu, frame);
     w->frames++;
     if (shown) {

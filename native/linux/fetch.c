@@ -1,4 +1,4 @@
-// Asks the internet for one small file: the version that is out, its notes, or the exchange rates. A process beside Bloodcast
+// Asks the internet for one small file: the version that is out, its notes, one of their films, or the exchange rates. A process beside Bloodcast
 // does it with the system's libcurl and ends, so that nothing of it stays in memory.
 #include "host.h"
 #include <dlfcn.h>
@@ -19,7 +19,8 @@ typedef struct {
     pid_t pid;
     size_t most;
     Text got;
-    void (*done)(Text *);
+    void (*done)(Text *, void *);
+    void *data;
 } Fetch;
 
 static void heard(void *data) {
@@ -36,44 +37,50 @@ static void heard(void *data) {
     int how = 1;
     while (waitpid(f->pid, &how, 0) < 0 && errno == EINTR) {}
     if (how || f->got.len > f->most) free(f->got.data), f->got = (Text){};
-    f->done(&f->got);
+    f->done(&f->got, f->data);
     free(f->got.data);
     free(f);
     bloodcast_wake_loop();
 }
 
-// Gets `url` and gives its body to `done`, or nothing when that failed or it was longer than `most`.
-static void fetch(const uint8_t *url, size_t len, const char *accept, size_t most, void (*done)(Text *)) {
+void bloodcast_fetch(const char *url, const char *accept, size_t most, void (*done)(Text *, void *), void *data) {
     int ends[2];
     Fetch *f = calloc(1, sizeof *f);
     if (!f) abort();
-    char *from = bloodcast_text_of(url, len), *header = bloodcast_format("Accept: %s", accept);
+    char *header = bloodcast_format("Accept: %s", accept);
     bool ok = pipe2(ends, O_CLOEXEC) == 0;
     if (ok) {
         posix_spawn_file_actions_t files;
         posix_spawn_file_actions_init(&files);
         posix_spawn_file_actions_addopen(&files, 0, "/dev/null", O_RDONLY, 0);
         posix_spawn_file_actions_adddup2(&files, ends[1], 1);
-        char *argv[] = { "bloodcast", "--fetch", from, header, NULL };
+        char *argv[] = { "bloodcast", "--fetch", (char *)url, header, NULL };
         ok = posix_spawn(&f->pid, "/proc/self/exe", &files, NULL, argv, environ) == 0;
         posix_spawn_file_actions_destroy(&files);
         close(ends[1]);
         if (!ok) close(ends[0]);
     }
-    free(from), free(header);
-    f->fd = ends[0], f->most = most, f->done = done;
+    free(header);
+    f->fd = ends[0], f->most = most, f->done = done, f->data = data;
     if (ok) bloodcast_watch(f->fd, heard, f);
     else {
-        done(&f->got);
+        done(&f->got, data);
         free(f);
     }
+}
+
+static void fetch(const uint8_t *url, size_t len, const char *accept, size_t most, void (*done)(Text *, void *)) {
+    char *from = bloodcast_text_of(url, len);
+    bloodcast_fetch(from, accept, most, done, NULL);
+    free(from);
 }
 
 // --- What Blood asks for
 
 static char *latest;
 
-static void got_latest(Text *said) {
+static void got_latest(Text *said, void *data) {
+    (void)data;
     // In a text of GitHub's JSON the quotes have a backslash before them, so this is only ever the key.
     static const char key[] = "\"tag_name\":";
     const char *at = said->data ? strstr(said->data, key) : NULL;
@@ -105,7 +112,8 @@ int64_t bloodcast_latest(uint8_t *out, size_t cap) {
 static Text rates;
 static bool have_rates;
 
-static void got_rates(Text *said) {
+static void got_rates(Text *said, void *data) {
+    (void)data;
     free(rates.data);
     rates = *said;
     *said = (Text){};
@@ -132,7 +140,8 @@ int64_t bloodcast_rates(uint8_t *out, size_t cap) {
 static Text notes;
 static bool have_notes;
 
-static void got_notes(Text *said) {
+static void got_notes(Text *said, void *data) {
+    (void)data;
     free(notes.data);
     notes = *said;
     *said = (Text){};

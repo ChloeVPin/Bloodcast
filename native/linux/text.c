@@ -148,23 +148,10 @@ static int weight_of(uint32_t w) {
 
 // Inter as it comes with Bloodcast, beside it or in the folder it is built in, or NULL.
 static const char *own_letters(void) {
-    static char path[4200]; // empty without it
+    static char *path; // NULL without it
     static bool looked;
-    if (!looked) {
-        looked = true;
-        char self[4096];
-        ssize_t n = readlink("/proc/self/exe", self, sizeof self - 1);
-        char *end = n > 0 ? (self[n] = 0, strrchr(self, '/')) : NULL;
-        if (!end) return NULL;
-        *end = 0;
-        const char *const places[][2] = {{self, "/../share/bloodcast"}, {bloodcast_data_home(), "/bloodcast"}, {self, "/assets/linux"}};
-        for (size_t i = 0; i < sizeof places / sizeof *places; i++) {
-            snprintf(path, sizeof path, "%s%s/Inter.ttf", places[i][0], places[i][1]);
-            if (access(path, R_OK) == 0) return path;
-        }
-        path[0] = 0;
-    }
-    return path[0] ? path : NULL;
+    if (!looked) looked = true, path = bloodcast_own_file("Inter.ttf");
+    return path;
 }
 
 // The interface's own letters: Inter is the closest free font to that of macOS, and GNOME's is made from it.

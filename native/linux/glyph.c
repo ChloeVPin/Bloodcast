@@ -6,6 +6,7 @@ static const struct { const char *name, *svg; } glyphs[] = {
 #include "../own.inc"
 #include "../drawn.inc"
 #include "../icons.inc"
+{"play.fill", "<svg stroke-width=\"2.4\" stroke-linejoin=\"round\"><path d=\"M3.4 2.4 L13.3 8 L3.4 13.6 Z\"/></svg>"}, // on a video
 };
 
 typedef struct { float x0, y0, x1, y1; } Line;

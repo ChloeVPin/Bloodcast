@@ -25,7 +25,3 @@ uint64_t bloodcast_menus_found(uint8_t *out, size_t out_len) { (void)out; (void)
 void bloodcast_menus_drop(void) {}
 uint64_t bloodcast_menus_choose(uint64_t id, const uint8_t *sorry, size_t sorry_len) { (void)id; (void)sorry; (void)sorry_len; return 0; }
 uint64_t bloodcast_photograph(uint64_t settings, const uint8_t *path, size_t path_len) { (void)settings; (void)path; (void)path_len; return 0; }
-// Videos in What’s New stay links.
-uint64_t bloodcast_film_known(const uint8_t *url, size_t url_len) { (void)url; (void)url_len; return 0; }
-void bloodcast_films(const uint8_t *urls, size_t urls_len, const float *rects, size_t count) { (void)urls; (void)urls_len; (void)rects; (void)count; }
-void bloodcast_film_press(const uint8_t *url, size_t url_len) { (void)url; (void)url_len; }

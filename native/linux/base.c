@@ -168,6 +168,21 @@ const char *bloodcast_config_home(void) { static char *kept; return base_folder(
 const char *bloodcast_cache_home(void) { static char *kept; return base_folder(&kept, "XDG_CACHE_HOME", ".cache"); }
 const char *bloodcast_data_home(void) { static char *kept; return base_folder(&kept, "XDG_DATA_HOME", ".local/share"); }
 
+char *bloodcast_own_file(const char *name) {
+    char self[4096];
+    ssize_t n = readlink("/proc/self/exe", self, sizeof self - 1);
+    char *end = n > 0 ? (self[n] = 0, strrchr(self, '/')) : NULL;
+    if (!end) return NULL;
+    *end = 0;
+    const char *const places[][2] = {{self, "/../share/bloodcast"}, {bloodcast_data_home(), "/bloodcast"}, {self, "/assets/linux"}, {self, "/assets"}};
+    for (size_t i = 0; i < sizeof places / sizeof *places; i++) {
+        char *path = bloodcast_format("%s%s/%s", places[i][0], places[i][1], name);
+        if (access(path, R_OK) == 0) return path;
+        free(path);
+    }
+    return NULL;
+}
+
 const char *bloodcast_self_path(void) {
     static char path[4096];
     if (!path[0]) {

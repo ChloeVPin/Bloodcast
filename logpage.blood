@@ -457,7 +457,7 @@ fn draw_log(s: State, mut v: ui.View<Msg>, ink: ui.Color, ink_title: ui.Color, i
                         }
                     }
                     if l.kind is .Film {
-                        // The film itself lies above this, see native/mac/films.m.
+                        // The film itself lies above this, see `films` in native/mac and native/linux.
                         v.row("film", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets { left: LOG_X } }) { mut v =>
                             v.row("frame", ui.Box { w: .Fixed { pt: LOG_TEXT_W }, h: .Fill, style: v.style(ui.Style { bg: .Some(wash(0.050 * log_shown(s, l.at))), radius: 12.0 }) }) { mut v =>
                                 v.on_click(.Film(l.runs[0].to.clone()))

@@ -6,6 +6,8 @@ A new look in glass, and a lot more to find: emoji, windows, bookmarks, timers, 
 
 ### A new look
 
+[The search in black and glass, with a menu that grows out of its button](https://github.com/ChloeVPin/Bloodcast/releases/download/v0.1.4/a-new-look.mp4)
+
 - **Clearer glass.** On macOS 26 the search is dark behind the results and thins into clear glass at the bottom, and results fade out along one soft edge
 - **One quiet button.** The chosen result has one round glass button in place of the red key. Its menu grows out of it and shrinks back. Copying from that menu leaves Bloodcast open and says what was copied
 - **Settings, made anew.** Laid out as in System Settings, on the same glass, with your shortcut large on top. Menus grow out of the button you click. Record a new shortcut and its keys run together into one, then part into the new ones
@@ -17,6 +19,8 @@ A new look in glass, and a lot more to find: emoji, windows, bookmarks, timers, 
 - **The icon in four styles.** On a Mac, click it in Settings, About to see it light, dark, clear or tinted
 
 ### New views
+
+[Type what you mean, such as party, and see the emoji for it](https://github.com/ChloeVPin/Bloodcast/releases/download/v0.1.4/emoji-by-meaning.mp4)
 
 - **Emoji & Symbols.** Find any of them by name or meaning, with the ones you used last first and in your skin tone
 - **Open Windows.** Lists every window, and Return goes there
@@ -54,12 +58,16 @@ A new look in glass, and a lot more to find: emoji, windows, bookmarks, timers, 
 
 ### Timers
 
+[The time left stands on top of the search, and its menu adds five minutes](https://github.com/ChloeVPin/Bloodcast/releases/download/v0.1.4/timers.mp4)
+
 - **Timers.** Type `timer 10m`, `timer 25 min tea` or `remind me in 20 minutes to call`. The time left stands on top of the search, and a sound and a message tell when it is up
 - **Alarms and reminders.** For any day of the year ahead: `alarm 7am`, `remind me to call mom at 5pm` or `remind me friday to pay rent`
 - **A stopwatch.** Type `stopwatch`. Return pauses it and lets it go on, and Cmd+Return copies its time
 - **They stay.** Also when Bloodcast quits or the computer restarts
 
 ### Answers while you type
+
+[Ask for a time, a date or a pace, and the answer is there as you type](https://github.com/ChloeVPin/Bloodcast/releases/download/v0.1.4/answers-while-you-type.mp4)
 
 [Ask for a time, a date or a pace, and the answer is there as you type](https://github.com/ChloeVPin/Bloodcast/releases/download/v0.1.4/answers-while-you-type.mp4)
 
@@ -75,6 +83,8 @@ A new look in glass, and a lot more to find: emoji, windows, bookmarks, timers, 
 - **Your computer.** `my ip`, `battery`, `disk space`, `memory usage`, `uptime`, `os version` or `hostname`
 
 ### Search
+
+[The search window turns into Settings, and back again](https://github.com/ChloeVPin/Bloodcast/releases/download/v0.1.4/search-into-settings.mp4)
 
 - **Say what you want.** `quit safari`, `turn off wifi`, `volume 30`, `heart emoji`, `clipboard invoice` or `find report`
 - **Other words for things.** `reboot` finds Restart, `do not disturb` finds Focus, and `imessage` finds Messages. Fewer names show up that only have your letters scattered in them

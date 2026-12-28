@@ -98,6 +98,16 @@ struct Window {
 };
 
 extern const Backend bloodcast_x11, bloodcast_wayland;
+// NULL as long as there is none that can be shown.
+Window *bloodcast_palette_window(void);
+
+// --- The videos in What's New (films.c)
+
+// Adds those that can be seen to a frame of the palette. It is gone when this ends all of them.
+void bloodcast_films_in(Window *w, BloodcastFrame *f);
+void bloodcast_films_end(void);
+// Whether this process was started to play one. If so, it has done so when this returns.
+bool bloodcast_film_played(void);
 
 // --- X11, for more than windows (x11.c)
 

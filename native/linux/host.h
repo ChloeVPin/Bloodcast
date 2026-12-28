@@ -147,4 +147,9 @@ void bloodcast_prepare_soon(void);
 const char *bloodcast_config_home(void);
 const char *bloodcast_cache_home(void);
 const char *bloodcast_data_home(void);
+// One of the files that come with the app, beside it or where it was built, to free, or NULL.
+char *bloodcast_own_file(const char *name);
+// Gets `url` in a process beside this one (fetch.c) and gives its body to `done`, or nothing when that failed or it was
+// longer than `most`.
+void bloodcast_fetch(const char *url, const char *accept, size_t most, void (*done)(Text *, void *), void *data);
 const char *bloodcast_home(void);
