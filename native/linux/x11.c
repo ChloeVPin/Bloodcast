@@ -1,6 +1,7 @@
 // Windows, keys and the pointer on X11. GNOME's Wayland gives an app no say in where its window goes, so there the
 // palette comes through Xwayland and this file too.
 #include "window.h"
+#include "desktop.h"
 #include <math.h>
 #include <xcb/randr.h>
 #include <xcb/xcb_icccm.h>
@@ -496,7 +497,9 @@ static bool x_open(Window *w) {
     static const char *const protocols[] = { "WM_DELETE_WINDOW", "_NET_WM_PING" };
     set_atoms(own->id, "WM_PROTOCOLS", protocols, 2);
     // A dialog floats where other windows are tiled, and gets the keyboard, which a utility window may not.
-    static const char *const types[] = { "_NET_WM_WINDOW_TYPE_DIALOG" };
+    // Cinnamon and MATE put every dialog that belongs to no window into the list of windows, whatever its states say.
+    bool plain = panel && (bloodcast_desktop_is("X-Cinnamon") || bloodcast_desktop_is("MATE"));
+    const char *const types[] = { plain ? "_NET_WM_WINDOW_TYPE_NORMAL" : "_NET_WM_WINDOW_TYPE_DIALOG" };
     set_atoms(own->id, "_NET_WM_WINDOW_TYPE", types, 1);
     if (panel) {
         set_numbers(own->id, "_NET_WM_DESKTOP", XCB_ATOM_CARDINAL, (uint32_t[]){ 0xFFFFFFFFu }, 1);
