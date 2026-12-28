@@ -17,7 +17,7 @@ typedef struct {
 // Where the window is: on X11 in pixels of the whole screen, else in points of `output`.
 typedef struct {
     char  output[64];
-    float x, y, w, h, scale, margin;
+    float x, y, w, h, scale, margin, shrink;
     bool  roams; // the user can move it, and will want glass wherever it goes
 } BehindPlace;
 

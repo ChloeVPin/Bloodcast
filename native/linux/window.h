@@ -130,6 +130,8 @@ Keyboard *bloodcast_wl_keyboard(void);
 struct wl_surface *bloodcast_wl_surface(void);
 // Adds where the display is that `w` opened on.
 void bloodcast_wl_origin(const Window *w, float *x, float *y);
+// How many of the desktop's points one of ours is there.
+float bloodcast_wl_shrink(const Window *w);
 
 // --- Other apps (target.c)
 
@@ -209,6 +211,8 @@ void bloodcast_commit(Window *w, const char *text);
 void bloodcast_push_point(Window *w, uint32_t kind, uint32_t mods, float x, float y);
 void bloodcast_push_wheel(Window *w, uint32_t mods, float dx, float dy);
 void bloodcast_set_focus(Window *w, bool on);
+// How much smaller a window has to be drawn to fit into this many of the desktop's points.
+float bloodcast_shrink(const Window *w, float room_w, float room_h, bool shadow_too);
 // It has another size or scale now.
 void bloodcast_window_sized(Window *w, float w_pt, float h_pt, float scale);
 // Has Blood draw it again, though nothing in it changed.
@@ -250,6 +254,8 @@ void bloodcast_method_find(void);
 bool bloodcast_method_takes(Window *w, Keyboard *k, const Press *p);
 // Whether a key that was pressed still waits for it.
 bool bloodcast_method_busy(void);
+// Whether it takes what is typed in the window right now, and may show a list of its own for that.
+bool bloodcast_method_writes(const Window *w);
 // The place to write in moved, came or went, or the keyboard did.
 void bloodcast_method_moved(void);
 void bloodcast_method_gone(Window *w);
