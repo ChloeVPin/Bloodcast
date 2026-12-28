@@ -1,5 +1,6 @@
 // What the user has set in their desktop: less motion, more contrast, the icon theme.
 #include "settings.h"
+#include "icons.h"
 #include <strings.h>
 
 #define PORTAL "org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop", "org.freedesktop.portal.Settings"
@@ -63,6 +64,7 @@ static void all_came(DBusMessage *answer, void *unused) {
     (void)unused;
     DBusMessageIter all, groups;
     known = true;
+    bloodcast_check_icons();
     if (!answer || !dbus_message_iter_init(answer, &all) || dbus_message_iter_get_arg_type(&all) != DBUS_TYPE_ARRAY) return bloodcast_tray_colors();
     for (dbus_message_iter_recurse(&all, &groups); dbus_message_iter_get_arg_type(&groups) == DBUS_TYPE_DICT_ENTRY; dbus_message_iter_next(&groups)) {
         DBusMessageIter group, pairs;
@@ -80,7 +82,6 @@ static void all_came(DBusMessage *answer, void *unused) {
         }
     }
     bloodcast_tray_colors();
-    bloodcast_wake_loop();
 }
 
 static DBusHandlerResult heard(DBusConnection *bus, DBusMessage *m, void *unused) {
@@ -94,7 +95,7 @@ static DBusHandlerResult heard(DBusConnection *bus, DBusMessage *m, void *unused
     dbus_message_iter_next(&all);
     take_value(group, key, &all);
     bloodcast_tray_colors();
-    bloodcast_wake_loop();
+    bloodcast_check_icons();
     return DBUS_HANDLER_RESULT_NOT_YET_HANDLED;
 }
 
