@@ -85,7 +85,7 @@ The search shows both on the results that have them.
 
 Links open Bloodcast from another app, a note or a script:
 
-- `bloodcast://clipboard`, and in the same way `files`, `screenshots`, `snippets`, `emoji`, `windows`, `menus`, `bookmarks`, `projects`, `processes`, `notes`, `examples`, `downloads` and `settings`
+- `bloodcast://clipboard`, and in the same way `files`, `screenshots`, `snippets`, `emoji`, `windows`, `menus`, `bookmarks`, `projects`, `processes`, `notes`, `examples`, `downloads`, `settings` and `new` for What’s New
 - `bloodcast://search?text=10+km+to+mi` types something into the search. It works for the others too, such as `bloodcast://emoji?text=heart`
 
 A link only shows something. It never runs, opens or changes anything by itself, and it can't fill in a command after `>`. In a terminal, use `open bloodcast://clipboard` on a Mac, and `bloodcast open clipboard` or `bloodcast search 10 km to mi` on Linux.
@@ -267,11 +267,13 @@ Undo in the same place takes back the last import, then the one before it. What 
 
 ## Updates
 
-When a newer version is out, a pill at the bottom left of the palette says so. Click it for the releases page. Bloodcast never downloads or installs anything by itself: quit it, then replace the copy in Applications. If you installed it with Homebrew, run `brew upgrade --cask chloevpin/tap/bloodcast` instead.
+When a newer version is out, a pill at the bottom left of the palette says so. Click it for the releases page. What’s New, in the search or in Settings, About, tells what changed in this version and the ones before. Type to find a change, press Tab for the next part and Cmd+P for another version. Bloodcast never downloads or installs anything by itself: quit it, then replace the copy in Applications. If you installed it with Homebrew, run `brew upgrade --cask chloevpin/tap/bloodcast` instead.
 
 ## Privacy
 
-Bloodcast goes online for one thing, and for a second one if you turn that on. It asks GitHub for the number of the latest release, when it starts, then every four hours, or hourly until it gets an answer. Check Now in Settings, About asks right away. GitHub sees your IP address, as with any visit, and Bloodcast sends nothing else about you. Turn it off in Settings, About.
+Bloodcast goes online for two things, and for a third one if you turn that on. It asks GitHub for the number of the latest release, when it starts, then every four hours, or hourly until it gets an answer. Check Now in Settings, About asks right away. GitHub sees your IP address, as with any visit, and Bloodcast sends nothing else about you. Turn it off in Settings, About.
+
+What’s New gets the published release notes from GitHub, only when you open it and at most every ten minutes. They are shown as plain text, and links in them open in your browser. Without an answer it shows the notes that came with the app.
 
 Convert currencies in Settings, Search is off at first. While it is on, Bloodcast gets one public table of exchange rates from [Frankfurter](https://frankfurter.dev), a free service that puts together the rates of many central banks, once a day. When none come, it tries again after one, two and then every four hours. Frankfurter, and Cloudflare in front of it, see your IP address and nothing of what you type: the converting is done here, through the euro where neither currency is one. The rates are kept in `rates.tsv` in your folder, readable only by your account. Turning it off deletes that file.
 

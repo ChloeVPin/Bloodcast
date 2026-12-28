@@ -84,6 +84,10 @@ uint64_t bloodcast_emoji_draw(NSString *text, float box, float pt, float scale, 
     CFRelease(font);
     CGContextRelease(ctx);
     if (!drawn) return 0;
+    // A few pictures, such as the saluting face, are wider than the font says. They are drawn smaller, until they fit.
+    BOOL cut = NO;
+    for (size_t i = 0; i < side && !cut; i++) cut = out[i * 4 + 3] > 40 || out[(side * (side - 1) + i) * 4 + 3] > 40 || out[i * side * 4 + 3] > 40 || out[(i * side + side - 1) * 4 + 3] > 40;
+    if (cut && pt > box / 2) return bloodcast_emoji_draw(text, box, pt * 0.88f, scale, out, cap);
     for (size_t i = 0; i < side * side; i++) {
         uint8_t *p = out + i * 4;
         if (p[3] > 0 && p[3] < 255) for (int k = 0; k < 3; k++) p[k] = (uint8_t)MIN(255, (p[k] * 255 + p[3] / 2) / p[3]);

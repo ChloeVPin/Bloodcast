@@ -333,6 +333,7 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
         .ChooseMenu(id) => choose_menu(mut s, id),
         .Reload => s.need_reload = true,
         .OpenSettings => s.pane.show = true,
+        .ShowLog => s.log.show = true,
         .OpenPage(p) => {
             update(mut s, .Pane(.Go(p)))
             s.pane.show = true

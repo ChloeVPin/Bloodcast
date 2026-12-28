@@ -151,14 +151,14 @@ pub fn unpack(mut s: State, text: str) -> bool {
 
 /// Whether nothing is left that only a running Bloodcast can finish or tell.
 pub fn may_rest(s: State) -> bool {
-    !s.sandbox && !s.pane.open && !s.pane.show && s.action is .None && s.notice.len() == 0u64 && !s.news.asking && !s.rates.asking
+    !s.sandbox && !has_window(s) && !s.pane.show && !s.log.show && !s.log.asking && s.action is .None && s.notice.len() == 0u64 && !s.news.asking && !s.rates.asking
         && !s.toggle && !s.summon && !s.want_hide && !s.want_quit && !s.need_reload && s.changed.len() == 0u64
         && s.binding_edits.len() == 0u64 && !s.habits_dirty && !s.timers_dirty && s.jobs.len() == 0u64 && s.listing == 0u64 && s.filed.len() == 0u64
 }
 
 /// Whether something was asked for that needs the palette, Settings or the main loop.
 priv fn called(s: State) -> bool {
-    s.toggle || s.summon || s.pane.show || s.want_quit || s.need_reload || !(s.action is .None) || !(s.pane.action is .None)
+    s.toggle || s.summon || s.pane.show || s.log.show || s.want_quit || s.need_reload || !(s.action is .None) || !(s.pane.action is .None)
         || s.changed.len() > 0u64
 }
 

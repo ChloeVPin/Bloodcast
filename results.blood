@@ -98,6 +98,8 @@ pub enum Action {
     StopTimer(i64)
     Reload
     OpenSettings
+    /// What is new, in a window of its own.
+    ShowLog
     /// The settings window, on that page.
     OpenPage(Page)
     /// Choose a menu item of the app in front, by its number.
@@ -665,6 +667,9 @@ pub fn rebuild(mut s: State) {
             out = asking_rows(s, typed)
         } else if is_showing(s) {
             out = printed_rows(s, typed)
+        } else if is_reading(s) {
+            // Notes are no rows. They are laid out again for what is typed.
+            s.log.stale = true
         } else if shell_line(typed) is .Some(line) {
             out = line_rows(s, line)
         } else if walk_rows(s) is .Some(rows) {

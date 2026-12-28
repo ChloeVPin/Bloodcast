@@ -37,7 +37,7 @@ fn turn_ms(s: State, visible: bool) -> u64 {
     if s.pane.open && s.pane.art.more { return 0u64 }
     if visible && is_showing(s) && !s.showing.over { return TURN_LIVE_MS }
     // A Linux desktop tells at once when something is copied. A Mac has to be asked.
-    if visible || s.pane.open || s.nearly_up || (s.os is .Mac && s.prefs.clipboard && !s.paused) { TURN_MS } else { TURN_IDLE_MS }
+    if visible || has_window(s) || s.nearly_up || (s.os is .Mac && s.prefs.clipboard && !s.paused) { TURN_MS } else { TURN_IDLE_MS }
 }
 
 fn no_event() -> ui.engine.HostEvent { ui.engine.HostEvent { kind: 0u32, mods: 0u32, a: 0, b: 0, t_ns: 0u64 } }
@@ -105,7 +105,7 @@ fn push_scroll(mut s: State, mut w: ui.Scene<Msg>) {
 }
 
 fn pull_scroll(mut s: State, w: ui.Scene<Msg>) {
-    if s.scroll_push || s.results.len() == 0u64 { return }
+    if s.scroll_push || !has_list(s) { return }
     let y = w.scroll_of(list_id())
     if y != s.scroll {
         // An open menu belongs to a row, so the list goes back to where it was.
@@ -153,7 +153,7 @@ fn keep_place(mut s: State) { s.changed.push(("position", "${s.prefs.moved.right
 fn PaletteWindow.hide(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native } {
     if !s.headless {
         let target = Native.target()
-        if !s.pane.open {
+        if !has_window(s) {
             // Hiding the whole app gives the keyboard back to the one before.
             let _ = p.sh.hide_to_app(0i32)
         } else if p.left || target <= 0 {
@@ -161,7 +161,7 @@ fn PaletteWindow.hide(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
         } else {
             let _ = p.sh.hide_to_app(target.to_i32())
         }
-        if !s.pane.open && !s.pane.show { p.be_regular(false) }
+        if !has_window(s) && !s.pane.show { p.be_regular(false) }
         Native.settings_back()
         Native.rest(1u64)
     }
@@ -194,6 +194,7 @@ fn PaletteWindow.show(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
     }
     expire_clips(mut s)
     rebuild(mut s)
+    poll_log(mut s, p.sh, s.now)
     s.status = ""
     if s.notice.len() > 0u64 {
         let text = s.notice.clone()
@@ -285,6 +286,8 @@ fn PaletteWindow.listen(mut p: PaletteWindow, mut s: State, wait_ms: u64) -> boo
         }
         if k == ui.engine.EV_SCROLL {
             scrolling = true
+            // The hand goes before the way to a part.
+            s.log.moving = false
         } else if k == ui.engine.EV_MOVE {
             let x = p.ev.get(i).a.to_f32() / 16.0
             let y = p.ev.get(i).b.to_f32() / 16.0
@@ -450,7 +453,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
     if state.by_hand && !quiet { tell_refusal(mut state, "This desktop lets no app have shortcuts. Settings says what to do") }
     // What it was started for, before the picture that would show something else.
     if !headless { poll_wanted(mut state) }
-    if !quiet && !state.pane.show { p.show(mut state) }
+    if !quiet && !state.pane.show && !state.log.show { p.show(mut state) }
     sync_menus(state)
     let used_at = std.sys.Clock.now()
     // The time the palette opened when the user's files were read again last.
@@ -551,6 +554,12 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
             if !state.sandbox && !(save_habits(state.habits, state.favorites) && save_hidden(state.hidden)) { complain(mut state, "Could not save to ${own_folder(state)}") }
         }
         if !save_timers(mut state) { complain(mut state, "Could not save to ${own_folder(state)}") }
+        if state.log.show {
+            // Asked for from Settings, the menu bar or a link.
+            state.log.show = false
+            read_log(mut state, "")
+            state.summon = true
+        }
         if state.summon {
             state.summon = false
             state.toggle = false
@@ -645,9 +654,13 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
             for q in mut panes { state.pane.art.drop_files(mut q.sh) }
             state.dirty = true
         }
+        poll_log(mut state, p.sh, wall_seconds())
         let dirty = state.dirty
         state.dirty = false
-        if p.visible { p.frame(mut state, dirty) }
+        if p.visible {
+            log_tick(mut state, std.sys.Clock.now(), headless || Native.less_motion() == 1u64)
+            p.frame(mut state, dirty || state.dirty)
+        }
         for q in mut panes { q.frame(mut state, dirty) }
         if state.pane.open && dirty && panes.len() == 0u64 { Native.form_show(form(state)) }
         if p.visible && !state.sandbox && wall_seconds() - state.scanned_at >= RESCAN_S && std.sys.Clock.now() - p.shown_at >= RESCAN_AFTER_NS {
@@ -692,7 +705,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
             state.now = expired_at
             expire_clips(mut state)
         }
-        if p.visible || state.pane.open {
+        if p.visible || has_window(state) {
             used_at = std.sys.Clock.now()
         } else if std.sys.Clock.now() - used_at >= REST_AFTER_NS {
             renew(state)

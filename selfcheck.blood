@@ -203,8 +203,8 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
         76 | 110 | 111 => s.showing.over
         109 => s.results.len() > 0u64 && listens_there(s)
         // It counts only what is in sight: the app once it was opened, and again after its restart.
-        115 | 117 => Native.hide_app(OTHER_APP) > 0u64
-        116 => Native.hide_app(OTHER_APP) == 0u64
+        120 | 122 => Native.hide_app(OTHER_APP) > 0u64
+        121 => Native.hide_app(OTHER_APP) == 0u64
         114 => s.showing.over
         113 => s.listing == 0u64
         _ => true
@@ -916,18 +916,47 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             // Told only: the first time on a Mac this can take a minute.
             std.sys.Stdio.eprintln("[verify] NOTE ${if !s.showing.over { "macOS is still reading" } else { "macOS read, with exit code ${s.showing.code}: ${std.text.join([r.title.clone() for r in s.results], " | ")}" }}")
             save_palette(mut c, s, p, "57-read")
+        }
+        115 => {
+            // The row and the menu bar lead here too. No answer is asked for in the self-check.
+            s.news.own = app_version()
+            s.log.show = true
+        }
+        116 => {
+            expect(mut c, "what is new is read in the palette, from what the app brings", is_reading(s) && p.visible && s.log.page.parts.len() > 3u64 && p.w.rect_of(list_id()) is .Some(_))
+            expect(mut c, "every line of it has room", s.log.page.lines.all(|l| l.runs.all(|w| w.x + w.w <= LOG_TEXT_W + 0.01)))
+            save_palette(mut c, s, p, "70-whats-new")
+            post_key(p.sh, 9)
+            post_key(p.sh, 9)
+        }
+        117 => {
+            expect(mut c, "tab goes to the next part", log_part(s) == 1u64 && s.scroll > 100.0)
+            save_palette(mut c, s, p, "71-next-part")
+            update(mut s, .Jump(1))
+        }
+        118 => {
+            expect(mut c, "the last part is reached at the end", log_part(s) + 1u64 == s.log.page.parts.len())
+            save_palette(mut c, s, p, "72-last-part")
+            post_text(p.sh, "emoji")
+        }
+        119 => {
+            expect(mut c, "the notes can be searched", s.query == "emoji" && has_list(s) && s.scroll == 0.0)
+            save_palette(mut c, s, p, "73-notes-found")
+            update(mut s, .Hide)
+            update(mut s, .Hide)
+            expect(mut c, "and are left for the search", !is_reading(s) && !s.want_hide)
             if s.headless {
                 end_check(mut c, p)
                 return
             }
             expect(mut c, "another app opens", Native.open(0u64, OTHER_APP) > 0u64)
         }
-        115 => expect(mut c, "an app that runs is hidden", there),
-        116 => {
+        120 => expect(mut c, "an app that runs is hidden", there),
+        121 => {
             expect(mut c, "and has nothing to hide then", there)
             expect(mut c, "it is asked to quit for a restart", Native.restart_app(OTHER_APP) > 0u64)
         }
-        117 => {
+        122 => {
             expect(mut c, "it is there again after the restart", there)
             let _ = Native.quit_app(OTHER_APP)
             end_check(mut c, p)

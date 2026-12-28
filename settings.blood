@@ -566,8 +566,8 @@ priv fn about_groups(s: State) -> Vec<FormGroup> {
     [
         FormGroup { rows: [
             FormRow { key: "updates", title: "Check for updates", sub: "Asks GitHub for the latest version every four hours", controls: if s.prefs.updates { [button("check_now", "Check Now"), switch_of(s.prefs, .Updates)] } else { [switch_of(s.prefs, .Updates)] } }
-            FormRow { key: "releases", title: news_line(s), also: "new version", controls: [button("releases", "See Releases")] }
-        ], foot: if s.prefs.currency { "Bloodcast goes online only for this and for exchange rates. No account, no tracking." } else { "This is the only time Bloodcast goes online. No account, no tracking." } }
+            FormRow { key: "releases", title: news_line(s), also: "new version", controls: [button("log", "What’s New"), button("releases", "See Releases")] }
+        ], foot: "Bloodcast goes online only for this, for What’s New when you open it${if s.prefs.currency { ", and for exchange rates" } else { "" }}. No account, no tracking." }
         FormGroup { rows: [
             FormRow { key: "folder", title: "Your files", sub: "Settings, commands, shortcuts, snippets and ranking", controls: [button("folder", "Open Folder")] }
             FormRow { key: "source", title: "Source code", sub: "MIT licensed", also: "github", controls: [button("source", "Open GitHub")] }
@@ -863,6 +863,7 @@ pub fn pane_event(s: State, key: str, value: str) -> Option<PaneMsg> {
         "folder" => .Some(.Do(.Open(dir)))
         "access" => .Some(.Do(.Open("x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")))
         "check_now" => .Some(.CheckNow)
+        "log" => .Some(.Do(.ShowLog))
         "releases" => .Some(.Do(.Open(RELEASES_URL)))
         "source" => .Some(.Do(.Open(REPO_URL)))
         "issues" => .Some(.Do(.Open("$REPO_URL/issues")))

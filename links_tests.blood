@@ -21,7 +21,7 @@ test "links and words name a view and what to look for" {
         let w = wanted_by(asked)
         assert w.mode == mode && w.text == text && w.unknown == "" && !w.settings
     }
-    assert wanted_by("bloodcast://settings").settings && wanted_by("settings").settings
+    assert wanted_by("bloodcast://settings").settings && wanted_by("settings").settings && wanted_by("bloodcast://new").news
     assert wanted_by("bloodcast://nothing?text=x").unknown == "nothing" && wanted_by("bloodcast://a%2").unknown.len() > 0u64 && wanted_by("bloodcast").unknown == "bloodcast"
 }
 

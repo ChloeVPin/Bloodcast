@@ -1,5 +1,6 @@
 /// Telling that a newer version is out. Every few hours Bloodcast asks GitHub for the number of the latest
-/// release. Besides `currency.blood`, which is off at first, nothing else goes online. It downloads nothing:
+/// release. Besides `currency.blood`, which is off at first, and `changelog.blood`, which asks when the notes are
+/// opened, nothing else goes online. It downloads nothing:
 /// getting the new version is up to the user, on the releases page.
 namespace bloodcast
 
@@ -73,10 +74,10 @@ pub fn has_news(s: State) -> bool {
     key.len() > 0u64 && s.habits.any(|h| h.key == key && h.heat < 0.5 && s.now - h.at < NEW_FOR_S)
 }
 
-/// The row that opens the notes about this version in the browser, or `None` where it has no number.
+/// The row that opens the notes about this version, on Linux in the browser, or `None` where it has no number.
 pub fn notes_row(s: State) -> Option<ResultItem> {
     if s.news.own.len() == 0u64 { return .None }
-    .Some(ResultItem { kind: .Command, title: "What’s New in ${s.news.own}", payload: "out", action: .Open("$RELEASES_URL/tag/v${s.news.own}"), key: notes_key(s), section: "Commands" })
+    .Some(ResultItem { kind: .Command, title: "What’s New in ${s.news.own}", payload: "note", action: .ShowLog, key: notes_key(s), section: "Commands" })
 }
 
 /// Whether to ask now. A clock that was set back must not put it off for longer than that.

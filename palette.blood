@@ -426,6 +426,7 @@ pub struct State {
     pub bound: Vec<str> = []
     pub pane: Pane = Pane {}
     pub news: News = News {}
+    pub log: Changelog = Changelog {}
     pub rates: Rates = Rates {}
     pub toggle: bool = false
     /// Show the palette, or bring it to the front, whatever else was asked.
@@ -472,6 +473,10 @@ pub enum Msg {
     Miss
     /// Go to the page that has the newer version.
     GetUpdate
+    /// Open a page that the notes about a version name.
+    Visit(str)
+    /// Go to this part of those notes.
+    ToPart(u64)
     /// Choose the menu row at an index.
     Pick(u64)
     ToggleFavorite
@@ -688,11 +693,15 @@ pub fn foot_h(s: State) -> f32 { if shows_hints(s) || newer_version(s).len() > 0
 /// How much of the bottom belongs to controls, for clicks. A message lies over the rows for a moment, and moves none.
 pub fn strip_h(s: State) -> f32 { if s.status.len() > 0u64 || foot_h(s) == FOOTER_H { FOOTER_H } else { 0.0 } }
 
+/// Whether there is anything to scroll through, and how tall it is.
+pub fn has_list(s: State) -> bool { s.results.len() > 0u64 || (is_reading(s) && s.log.page.lines.len() > 0u64) }
+pub fn list_end(s: State) -> f32 { if is_reading(s) { s.log.page.tall } else { item_top(s, s.results.len()) } }
+
 /// Keep the selection inside the results and the scroll inside the list.
 pub fn normalize(mut s: State) {
     let n = s.results.len()
     if s.sel >= n { s.sel = if n == 0u64 { 0u64 } else { n - 1u64 } }
-    let most = item_top(s, n) + foot_h(s) - LIST_H
+    let most = list_end(s) + foot_h(s) - LIST_H
     if s.scroll > most { scroll_to(mut s, if most > 0.0 { most } else { 0.0 }) }
 }
 
@@ -776,6 +785,7 @@ pub fn is_inside(s: State) -> bool { s.mode != .All || is_busy(s) }
 pub fn field_hint(s: State) -> str {
     if is_asking(s) { return asking_hint(s) }
     if is_showing(s) { return s.showing.shell.name.clone() }
+    if is_reading(s) { return "What’s New" }
     if s.mode is .Screenshots && (s.look.no_reader || !s.prefs.read_screenshots) { return "Find screenshots by name or day" }
     if s.mode is .Menus && s.front_app.len() > 0u64 { "Find a menu item of ${s.front_app}" } else { s.mode.hint() }
 }
@@ -1181,7 +1191,7 @@ pub fn primary_label(s: State, item: ResultItem) -> str {
             .SaveNote { to, .. } => if to.len() == 0u64 { "Save" } else { "Add" }
             .RunInTerminal(_) => "Connect"
             .Look { .. } => if s.mode is .Examples { "Try" } else { "Open" }
-            .Open(_) | .Go(_) | .OpenSettings | .OpenPage(_) => "Open"
+            .Open(_) | .Go(_) | .OpenSettings | .OpenPage(_) | .ShowLog => "Open"
             .Fill(t) => if t.then is .Open { "Open" } else { "Run" }
             _ => "Run"
         }
@@ -1207,16 +1217,18 @@ pub fn second_label(s: State, item: ResultItem) -> str {
 
 /// Let the user choose what kind of thing the view shows. The menu hangs from the button in the header.
 priv fn open_filter(mut s: State) {
+    let choices = filters_now(s)
+    let chosen = if is_reading(s) { log_version(s) } else { s.only.clone() }
     let items: Vec<MenuItem> = []
     let at: u64 = 0
-    for f in filters(s.mode) {
-        if f.0 == s.only { at = items.len() }
+    for f in choices {
+        if f.0 == chosen { at = items.len() }
         items.push(MenuItem { label: f.1.clone(), act: .Only(f.0.clone()) })
     }
     if items.len() == 0u64 { return }
     s.pointer = Pointer {}
     s.menus += 1
-    s.menu = Menu { open: true, title: if s.mode is .Processes { "Sort" } else { "Show" }, items, sel: at, keys: "⌘P", x: WIN_W - EDGE - MENU_W, y: HEADER_H - 6.0 }
+    s.menu = Menu { open: true, title: if is_reading(s) { "Version" } else if s.mode is .Processes { "Sort" } else { "Show" }, items, sel: at, keys: "⌘P", x: WIN_W - EDGE - MENU_W, y: HEADER_H - 6.0 }
     s.root = Root { x: WIN_W - 20.0 - 90.0, y: 16.0, w: 90.0 }
 }
 
@@ -1378,6 +1390,10 @@ pub fn run_item(mut s: State, key: str, act: Action) {
         restart(mut s)
         return
     }
+    if act is .ShowLog {
+        read_log(mut s, "")
+        return
+    }
     if act is .Look { mode, text } {
         let from: Option<Tried> = if s.mode is .Examples { .Some(Tried { query: s.query.clone(), typed: text.clone() }) } else { .None }
         update(mut s, .SetMode(mode))
@@ -1441,7 +1457,7 @@ priv fn choose_row(mut s: State, index: u64) {
         .Order(delta) => move_in_order(mut s, delta),
         .LeaveOut => if item is .Some(it) { leave_out(mut s, it) },
         .View(m) => update(mut s, .SetMode(m)),
-        .Only(kind) => {
+        .Only(kind) => if is_reading(s) { read_log(mut s, kind) } else {
             s.only = kind.clone()
             restart(mut s)
         }
@@ -1615,6 +1631,10 @@ pub fn update(mut s: State, move msg: Msg) {
                 s.menu.typed = ""
                 return
             }
+            if is_reading(s) {
+                log_move(mut s, log_step(delta))
+                return
+            }
             if delta < 0 && recall(mut s) { return }
             if s.results.len() == 0u64 { return }
             s.went = true
@@ -1627,6 +1647,7 @@ pub fn update(mut s: State, move msg: Msg) {
                 update(mut s, .Jump(delta))
                 return
             }
+            if is_reading(s) { log_move(mut s, if delta < 0 { -LIST_H + 2.0 * FOOTER_H } else { LIST_H - 2.0 * FOOTER_H }) }
             if s.results.len() == 0u64 { return }
             s.pointer = Pointer {}
             s.went = true
@@ -1635,6 +1656,7 @@ pub fn update(mut s: State, move msg: Msg) {
             reveal_selection(mut s)
         }
         .Jump(delta) => {
+            if is_reading(s) && !menu { log_go(mut s, if delta < 0 { 0.0 } else { list_end(s) }) }
             let n = if menu { s.menu.items.len() } else { s.results.len() }
             if n == 0u64 { return }
             let end = if delta < 0 { 0u64 } else { n - 1u64 }
@@ -1699,6 +1721,10 @@ pub fn update(mut s: State, move msg: Msg) {
         }
         .SecondAction => {
             if !leave_menu(mut s) { return }
+            if is_reading(s) {
+                s.action = .Open("$RELEASES_URL/tag/v${log_version(s)}")
+                return
+            }
             if !selection_in_view(s) {
                 reveal_selection(mut s)
                 return
@@ -1723,6 +1749,8 @@ pub fn update(mut s: State, move msg: Msg) {
         }
         .Miss => {},
         .GetUpdate => s.action = .Open(RELEASES_URL),
+        .Visit(to) => s.action = .Open(to.clone()),
+        .ToPart(i) => log_to_part(mut s, i),
         .Pick(i) => pick(mut s, i),
         .CloseMenu => close_menu(mut s),
         .ToggleFavorite => {
@@ -1739,6 +1767,10 @@ pub fn update(mut s: State, move msg: Msg) {
             if menu {
                 // Tab goes through a menu as it does through the buttons of a question elsewhere.
                 update(mut s, .Move(if back { -1 } else { 1 }))
+                return
+            }
+            if is_reading(s) {
+                log_next(mut s, back)
                 return
             }
             if is_asking(s) && !(asks_folder(s) && (is_walking(s) || walked_to(s, back) is .Some(_))) { if tab_asked(mut s, back) { return } }
