@@ -297,7 +297,7 @@ bool bloodcast_target_is_old_terminal(void) {
     for (size_t i = 0; target_app && i < sizeof names / sizeof *names; i++) if (!strcasecmp(target_app, names[i])) return true;
     return false;
 }
-// GNOME does not tell which app it is.
+// GNOME does not tell which app it is, and not every app does.
 bool bloodcast_target_unknown(void) { return bloodcast_wl() && !target && !target_app; }
 
 // Writes the name of the app in front, or nothing when that is this app or nobody knows. With `remember` it becomes
@@ -317,6 +317,7 @@ uint64_t bloodcast_front_app(uint64_t remember, uint8_t *out, size_t cap) {
         if (window && x_is_ours(window)) window = 0;
         if (remember) target = window;
         if (window) called = x_class(window), title = x_title(window);
+        else if (bloodcast_wl() && !bloodcast_any_focus()) called = bloodcast_gnome_front();
     }
     if (remember) {
         free(target_app);

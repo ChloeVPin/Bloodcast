@@ -116,6 +116,7 @@ void bloodcast_to_target(void);
 bool bloodcast_target_is_terminal(void);
 bool bloodcast_target_is_old_terminal(void);
 bool bloodcast_target_unknown(void);
+char *bloodcast_gnome_front(void);
 bool bloodcast_own_primary(void);
 int64_t bloodcast_target(void);
 // Whether one of our windows has the keyboard.
