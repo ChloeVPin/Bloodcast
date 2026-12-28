@@ -39,7 +39,7 @@ fn empty_title(s: State) -> str {
         .Files => "No recent files"
         .Screenshots => "No screenshots yet"
         .Snippets => "No snippets yet"
-        .All => if is_asking(s) { s.asking.what.name.clone() } else { "Nothing to show" }
+        .All => if is_asking(s) { s.asking.what.name.clone() } else if is_showing(s) { s.showing.shell.name.clone() } else { "Nothing to show" }
     }
 }
 
@@ -54,7 +54,7 @@ pub fn empty_subtitle(s: State) -> str {
         .Files => "Type a name to look for older ones"
         .Screenshots => s.os.pick("Press ⇧⌘4 to take one", "Take one with Print Screen")
         .Snippets => "Add .md or .txt files to ${own_folder(s)}/snippets"
-        .All => if is_asking(s) { asking_help(s) } else { "Try an app name, 20% of 150, or 500 km to mi" }
+        .All => if is_asking(s) { asking_help(s) } else if is_showing(s) { printed_help(s) } else { "Try an app name, 20% of 150, or 500 km to mi" }
     }
 }
 
@@ -324,6 +324,9 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     let title_font = ui.Font.sized(13.0, ui.FACE_MEDIUM)
     let title_sel_st = v.style(ui.Style { font: title_font, color: .Some(ink) })
     let title_st = v.style(ui.Style { font: title_font, color: .Some(ink_title) })
+    let printed_font = ui.Font.sized(12.0, ui.FACE_MONO)
+    let printed_sel_st = v.style(ui.Style { font: printed_font, color: .Some(ink) })
+    let printed_st = v.style(ui.Style { font: printed_font, color: .Some(ink_title) })
     let answer_font = ui.Font.sized(28.0, ui.FACE_SEMIBOLD)
     let answer_st = v.style(ui.Style { font: answer_font, color: .Some(ink) })
     let empty_title_st = v.style(ui.Style { font: ui.Font.aligned(17.0, ui.FACE_SEMIBOLD, ui.TextAlign.Center), color: .Some(ink) })
@@ -553,17 +556,22 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                 v.on_click(.Activate(i))
                                 if on { v.describe(ui.SELECTED, "") }
                                 let color: Option<u32> = if item.kind is .Clipboard { hex_color(item.title) } else { .None }
-                                v.stack("icon", ui.Box { w: .Fixed { pt: ROW_ICON }, h: .Fill }) { mut v =>
-                                    v.col("face", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
-                                        if color is .Some(rgb) {
-                                            v.rect("ink", ui.Box { w: .Fixed { pt: 20.0 }, h: .Fixed { pt: 20.0 }, style: v.style(ui.Style { bg: .Some(ui.Color.from_rgb(rgb, 1.0)), border: .Some(white(0.10)), border_w: 1.0, radius: 5.5 }) })
-                                        } else {
-                                            icon(mut v, s, "ic", row_art(item), plain)
+                                if item.kind is .Printed {
+                                    // Columns line up only at the edge.
+                                    v.spacer("icon", .Fixed { pt: 2.0 }, .Fixed { pt: 1.0 })
+                                } else {
+                                    v.stack("icon", ui.Box { w: .Fixed { pt: ROW_ICON }, h: .Fill }) { mut v =>
+                                        v.col("face", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
+                                            if color is .Some(rgb) {
+                                                v.rect("ink", ui.Box { w: .Fixed { pt: 20.0 }, h: .Fixed { pt: 20.0 }, style: v.style(ui.Style { bg: .Some(ui.Color.from_rgb(rgb, 1.0)), border: .Some(white(0.10)), border_w: 1.0, radius: 5.5 }) })
+                                            } else {
+                                                icon(mut v, s, "ic", row_art(item), plain)
+                                            }
                                         }
-                                    }
-                                    if item.running {
-                                        v.col("run", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .End, pad: ui.Insets.xy(0.0, 1.0) }) { mut v =>
-                                            v.rect("dot", ui.Box { w: .Fixed { pt: 4.0 }, h: .Fixed { pt: 3.0 }, style: dot_st })
+                                        if item.running {
+                                            v.col("run", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .End, pad: ui.Insets.xy(0.0, 1.0) }) { mut v =>
+                                                v.rect("dot", ui.Box { w: .Fixed { pt: 4.0 }, h: .Fixed { pt: 3.0 }, style: dot_st })
+                                            }
                                         }
                                     }
                                 }
@@ -580,6 +588,8 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                             v.text("asked", fit(mut v, s.query.trim(), sum_font, left), sum_st)
                                             v.text("title", fit(mut v, item.title, answer_font, left), answer_st)
                                         }
+                                    } else if item.kind is .Printed {
+                                        v.text("title", fit(mut v, item.title, printed_font, left), if on { printed_sel_st } else { printed_st })
                                     } else {
                                         let title = fit_title(mut v, item, title_font, if command.len() > 0u64 { left / 2.0 } else { left })
                                         v.text("title", title, if on { title_sel_st } else { title_st })
