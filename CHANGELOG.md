@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Runs on Linux too: on X11, and on Wayland with GNOME, KDE Plasma, Sway, Hyprland and others. The search, its menus and Settings are drawn in liquid glass there, with buttons, switches, sliders and fields that look and move as on macOS, in light and dark. Screen readers such as Orca can read all of it, and Files shows how a text file begins
+- Runs on Linux too: on X11, and on Wayland with GNOME, KDE Plasma, Sway, Hyprland and others. The search, its menus and Settings are drawn in liquid glass there, with buttons, switches, sliders and fields that look and move as on macOS, in light and dark. Screen readers such as Orca can read all of it, IBus and Fcitx write Chinese, Japanese and Korean into it, and Files shows how a text file begins
 - Bloodcast opens faster, in steady use and after a rest
 - The cursor in the search stands between the right letters when you move it or click, also in Hebrew and Arabic. Click twice to mark a word, three times for everything, or drag
 - Pin copies in the clipboard history with Cmd+F. They stay on top and don't expire until Bloodcast quits

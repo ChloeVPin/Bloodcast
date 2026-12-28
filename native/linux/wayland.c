@@ -28,13 +28,20 @@ typedef struct {
     float room_w, room_h; // what docks and bars leave free of the display
     int32_t told_w, told_h;
     bool panel;
+    bool in_front; // the desktop counts it as the window in use, which only one that is no panel is told
 } WlWindow;
 
 // What the seat has is only said once, so whoever asks for the seat first has it listened to.
 static const struct wl_seat_listener seat_events;
 
 typedef struct { uint32_t name, version; char *interface; } Global;
-typedef struct { uint32_t name; struct wl_output *output; char *title; int32_t scale; float fraction; } Output; // `fraction` once a window was told
+typedef struct {
+    uint32_t name;
+    struct wl_output *output;
+    char *title;
+    int32_t scale, x, y;
+    float fraction; // once a window was told
+} Output;
 
 static struct wl_display *display;
 static struct wl_registry *registry;
@@ -86,6 +93,10 @@ static Window *window_with(struct wl_surface *surface) {
 }
 
 static bool is_panel(const Window *w) { return w && ((WlWindow *)w->own)->panel; }
+
+void bloodcast_wl_origin(const Window *w, float *x, float *y) {
+    for (int i = 0; i < output_count; i++) if (outputs[i].output == ((WlWindow *)w->own)->output) *x += (float)outputs[i].x, *y += (float)outputs[i].y;
+}
 
 // --- Clicks elsewhere
 
@@ -204,7 +215,8 @@ static void on_leave(void *data, struct wl_keyboard *k, uint32_t at, struct wl_s
         wl_surface_commit(((WlWindow *)w->own)->surface);
         return;
     }
-    if (w) bloodcast_set_focus(w, false);
+    // GNOME takes the keyboard for a moment to show what one writes with now. The palette stays.
+    if (w && !((w->kind & WINDOW_KIND_MASK) == WINDOW_PANEL && ((WlWindow *)w->own)->in_front)) bloodcast_set_focus(w, false);
 }
 
 static void on_key(void *data, struct wl_keyboard *k, uint32_t at, uint32_t time, uint32_t key, uint32_t state) {
@@ -213,6 +225,7 @@ static void on_key(void *data, struct wl_keyboard *k, uint32_t at, uint32_t time
     uint32_t code = key + 8;
     if (state != WL_KEYBOARD_KEY_STATE_PRESSED) {
         if (code == repeat_code) stop_repeat();
+        if (typed_in) bloodcast_key_up(typed_in, &keyboard, code);
         return;
     }
     if (!typed_in) return;
@@ -394,7 +407,8 @@ static const struct wl_seat_listener seat_events = { on_capabilities, on_seat_na
 // --- Displays
 
 static void on_geometry(void *data, struct wl_output *o, int32_t x, int32_t y, int32_t w, int32_t h, int32_t sub, const char *make, const char *model, int32_t turn) {
-    (void)data, (void)o, (void)x, (void)y, (void)w, (void)h, (void)sub, (void)make, (void)model, (void)turn;
+    (void)data, (void)w, (void)h, (void)sub, (void)make, (void)model, (void)turn;
+    for (int i = 0; i < output_count; i++) if (outputs[i].output == o) outputs[i].x = x, outputs[i].y = y;
 }
 static void on_mode(void *data, struct wl_output *o, uint32_t flags, int32_t w, int32_t h, int32_t rate) { (void)data, (void)o, (void)flags, (void)w, (void)h, (void)rate; }
 static void on_done(void *data, struct wl_output *o) { (void)data, (void)o; }
@@ -426,7 +440,7 @@ static void on_global(void *data, struct wl_registry *r, uint32_t name, const ch
     if (global_count < 128) globals[global_count++] = (Global){ name, version, strdup(interface) };
     if (strcmp(interface, wl_output_interface.name) || output_count == 16) return;
     struct wl_output *o = wl_registry_bind(r, name, &wl_output_interface, version < 4 ? version : 4);
-    outputs[output_count++] = (Output){ name, o, NULL, 1, 0 };
+    outputs[output_count++] = (Output){ .name = name, .output = o, .scale = 1 };
     wl_output_add_listener(o, &output_events, NULL);
 }
 
@@ -578,10 +592,15 @@ static void on_xdg_configure(void *window, struct xdg_surface *xdg, uint32_t at)
 static const struct xdg_surface_listener xdg_events = { on_xdg_configure };
 
 static void on_top_configure(void *window, struct xdg_toplevel *top, int32_t width, int32_t height, struct wl_array *states) {
-    (void)top, (void)states;
-    WlWindow *own = ((Window *)window)->own;
+    (void)top;
+    Window *w = window;
+    WlWindow *own = w->own;
     own->told_w = width;
     own->told_h = height;
+    own->in_front = false;
+    uint32_t *state;
+    wl_array_for_each(state, states) own->in_front |= *state == XDG_TOPLEVEL_STATE_ACTIVATED;
+    if (!own->in_front && typed_in != w) bloodcast_set_focus(w, false);
 }
 static void on_top_close(void *window, struct xdg_toplevel *top) {
     (void)top;

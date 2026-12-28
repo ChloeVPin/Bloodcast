@@ -355,7 +355,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
         hover_bg: .Some(clear)
         pressed_bg: .Some(clear)
         pad: ui.Insets.zero()
-        color: .Some(if s.query.len() == 0u64 { ink_hint } else { ink })
+        color: .Some(if s.query.len() == 0u64 && !s.composing { ink_hint } else { ink })
         caret_ink: .Some(ui.Color.from_rgb(INK_CARET, 1.0))
         font: field_font
     })

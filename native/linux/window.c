@@ -20,6 +20,12 @@ static Window *window_of(uint64_t handle) {
 
 // --- Events
 
+static void drop_commit(Window *w) {
+    if (!w->commit_count) return;
+    free(w->commits[0]);
+    memmove(w->commits, w->commits + 1, --w->commit_count * sizeof *w->commits);
+}
+
 void bloodcast_push(Window *w, HostEvent ev) {
     if (!ev.t_ns) ev.t_ns = bloodcast_now_ns();
     if (w->head != w->tail) {
@@ -36,6 +42,7 @@ void bloodcast_push(Window *w, HostEvent ev) {
         uint32_t k = w->head;
         while (k != w->tail && w->events[k].kind != EV_MOVE && w->events[k].kind != EV_TICK && w->events[k].kind != EV_SCROLL) k = (k + 1) % 256;
         if (k == w->tail) k = w->head;
+        if (w->events[k].kind == EV_COMMIT) drop_commit(w);
         for (uint32_t from = (k + 1) % 256; from != w->tail; from = (from + 1) % 256) {
             w->events[k] = w->events[from];
             k = from;
@@ -45,6 +52,43 @@ void bloodcast_push(Window *w, HostEvent ev) {
     }
     w->events[w->tail] = ev;
     w->tail = next;
+}
+
+// Blood asks for this text once it gets to the event. By then there is only the newest.
+static void outdate_preedits(Window *w) {
+    for (uint32_t i = w->head; i != w->tail; i = (i + 1) % 256) if (w->events[i].kind == EV_PREEDIT) w->events[i].mods = 0, w->events[i].a = w->events[i].b = 0;
+}
+
+// The longest part of `text` that fits and ends with a whole character.
+static size_t fitting(const char *text, size_t most) {
+    size_t n = strlen(text);
+    if (n > most) for (n = most; n && (text[n] & 0xC0) == 0x80;) n--;
+    return n;
+}
+
+void bloodcast_compose(Window *w, const char *text, int32_t from, int32_t to) {
+    if (!*text && !w->preedit[0]) return;
+    int32_t n = (int32_t)fitting(text, sizeof w->preedit - 1);
+    outdate_preedits(w);
+    memcpy(w->preedit, text, (size_t)n);
+    w->preedit[n] = 0;
+    bloodcast_push(w, (HostEvent){ .kind = EV_PREEDIT, .mods = (uint32_t)n, .a = from < 0 || from > n ? n : from, .b = to < 0 || to > n ? n : to });
+}
+
+void bloodcast_commit(Window *w, const char *text) {
+    bool composed = w->preedit[0];
+    outdate_preedits(w);
+    w->preedit[0] = 0;
+    for (size_t n; (n = fitting(text, 1000)) && w->commit_count < sizeof w->commits / sizeof *w->commits; text += n, composed = false) {
+        char *part = strndup(text, n);
+        if (!part) return;
+        const uint8_t *c = (const uint8_t *)part;
+        int more = *c < 0xC0 ? 0 : *c < 0xE0 ? 1 : *c < 0xF0 ? 2 : 3;
+        int32_t first = more ? *c & 0x3F >> more : *c;
+        for (int i = 1; i <= more; i++) first = first << 6 | (c[i] & 0x3F);
+        w->commits[w->commit_count++] = part;
+        bloodcast_push(w, (HostEvent){ .kind = EV_COMMIT, .mods = composed, .a = (int32_t)n, .b = first });
+    }
 }
 
 static int32_t sixteenth(float v) { return (int32_t)lroundf(fmaxf(-1e6f, fminf(v, 1e6f)) * 16.0f); }
@@ -59,8 +103,26 @@ int64_t bloodcast_right_click(void) {
     return at;
 }
 
+// The middle button puts the text that is selected anywhere to where it is pressed, as everywhere on Linux.
+static void put_selected(Window *w) {
+    enum { MOST = 8000 };
+    uint8_t *text = malloc(MOST + 1);
+    int64_t len = text ? bloodcast_selected_text(text, MOST) : 0;
+    // It becomes one line.
+    while (len > 0 && text[len - 1] < ' ') len--;
+    for (int64_t i = 0; i < len; i++) if (text[i] < ' ' || text[i] == 127) text[i] = ' ';
+    if (len > 0) text[len] = 0, bloodcast_commit(w, (const char *)text);
+    free(text);
+}
+
 void bloodcast_push_point(Window *w, uint32_t kind, uint32_t mods, float x, float y) {
     bool inside = x >= 0 && y >= 0 && x < w->w_pt && y < w->h_pt;
+    if (mods & BUTTON_MIDDLE) {
+        if (kind != EV_DOWN || !inside || !w->over_text) return;
+        bloodcast_push_point(w, EV_DOWN, 0, x, y);
+        bloodcast_push_point(w, EV_UP, 0, x, y);
+        return put_selected(w);
+    }
     if (kind == EV_DOWN) bloodcast_pressed_in(w);
     if (kind == EV_DOWN && mods & BUTTON_RIGHT && inside && (w->kind & WINDOW_KIND_MASK) == WINDOW_PANEL) right_at = (int64_t)x * 65536 + (int64_t)y;
     bloodcast_push(w, (HostEvent){ .kind = kind, .mods = mods, .a = sixteenth(x), .b = sixteenth(y) });
@@ -74,6 +136,7 @@ void bloodcast_set_focus(Window *w, bool on) {
     if (w->focused == on) return;
     w->focused = on;
     if (!on) bloodcast_record_ends();
+    bloodcast_method_moved();
     bloodcast_push(w, (HostEvent){ .kind = on ? EV_FOCUS : EV_BLUR });
     bloodcast_reader_windows();
 }
@@ -129,6 +192,9 @@ uint64_t HOST(poll_live)(uint64_t handle, uint64_t wait_ms, HostEvent *out, uint
         bloodcast_pump(events_wait() || now >= until ? 0 : (uint32_t)((until - now + 999999) / 1000000));
         if (bloodcast_take_wake() || events_wait() || bloodcast_now_ns() >= until) break;
     }
+    // An input method takes one key after another. Drawing a frame between them would have fast typing lag behind.
+    until = bloodcast_now_ns() + 12000000;
+    for (uint64_t now; bloodcast_method_busy() && (now = bloodcast_now_ns()) < until;) bloodcast_pump((uint32_t)((until - now + 999999) / 1000000));
     Window *w = window_of(handle);
     return w ? take_events(w, out, cap) : 0;
 }
@@ -176,6 +242,7 @@ uint64_t HOST(open)(uint64_t w_pt, uint64_t h_pt, const uint8_t *title, uint64_t
         w->visible = true;
     } else {
         w->with = bloodcast_wl_places() ? &bloodcast_wayland : &bloodcast_x11;
+        bloodcast_method_find();
         if (!w->with->open(w)) {
             free(w->title);
             free(w);
@@ -201,12 +268,14 @@ uint64_t HOST(close)(uint64_t handle) {
         if (w->visible) bloodcast_gpu_after_hide(w->gpu);
         bloodcast_gpu_destroy(w->gpu);
     }
+    bloodcast_method_gone(w);
     if (w->with) w->with->close(w);
     int slot = 0;
     while (windows[slot] != w) slot++;
     for (; windows[slot]; slot++) windows[slot] = windows[slot + 1];
     bloodcast_reader_windows();
     bloodcast_access_free(w);
+    while (w->commit_count) drop_commit(w);
     free(w->title);
     free(w);
     return 0;
@@ -517,7 +586,9 @@ uint64_t HOST(set_ime_cursor)(uint64_t handle, const ImeCursor *at, uint64_t len
     if (!w || !len) return 0;
     bool moved = w->ime.sel_start != at->sel_start || w->ime.sel_end != at->sel_end;
     w->ime = *at;
+    w->ime_told = true;
     if (moved) bloodcast_reader_caret(w);
+    bloodcast_method_moved();
     return 1;
 }
 uint64_t HOST(ime_preedit)(uint64_t handle, uint8_t *out, uint64_t cap) {
@@ -526,7 +597,10 @@ uint64_t HOST(ime_preedit)(uint64_t handle, uint8_t *out, uint64_t cap) {
 }
 uint64_t HOST(ime_commit)(uint64_t handle, uint8_t *out, uint64_t cap) {
     Window *w = window_of(handle);
-    return w ? bloodcast_put_text(w->commit, out, cap) : 0;
+    if (!w || !w->commit_count) return 0;
+    uint64_t n = bloodcast_put_text(w->commits[0], out, cap);
+    drop_commit(w);
+    return n;
 }
 
 // --- What Linux has no use for

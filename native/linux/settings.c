@@ -10,6 +10,7 @@ static struct { const char *group, *key; char *value; } settings[] = {
     { "org.gnome.desktop.interface", "icon-theme", NULL }, { "org.gnome.desktop.a11y.interface", "high-contrast", NULL }, { "org.kde.kdeglobals.KDE", "AnimationDurationFactor", NULL },
     { "org.kde.kdeglobals.Icons", "Theme", NULL }, { "org.freedesktop.appearance", "color-scheme", NULL }, { "org.freedesktop.appearance", "accent-color", NULL }, { "org.gnome.desktop.interface", "gtk-theme", NULL },
     { "org.gnome.desktop.interface", "cursor-theme", NULL }, { "org.gnome.desktop.interface", "cursor-size", NULL },
+    { "org.gnome.desktop.input-sources", "sources", NULL },
 };
 #define COUNT (sizeof settings / sizeof *settings)
 
@@ -48,6 +49,17 @@ static void take_value(const char *group, const char *key, DBusMessageIter *valu
                 if (ok) rgb = rgb << 8 | (uint32_t)(v.dbl * 255 + 0.5);
             }
             if (ok) text = bloodcast_format("%06x", rgb);
+            break;
+        }
+        case DBUS_TYPE_ARRAY: {
+            // What the user writes with, each a kind and a name. "ibus" when an input method is among them.
+            DBusMessageIter each, part;
+            for (dbus_message_iter_recurse(value, &each); dbus_message_iter_get_arg_type(&each) == DBUS_TYPE_STRUCT; dbus_message_iter_next(&each)) {
+                dbus_message_iter_recurse(&each, &part);
+                if (dbus_message_iter_get_arg_type(&part) != DBUS_TYPE_STRING) break;
+                dbus_message_iter_get_basic(&part, &v);
+                if (!text || !strcmp(v.str, "ibus")) free(text), text = strdup(v.str);
+            }
             break;
         }
         default: return;
@@ -106,9 +118,9 @@ void bloodcast_settings_read(void) {
     dbus_bus_add_match(bus, "type='signal',interface='org.freedesktop.portal.Settings',member='SettingChanged'", NULL);
     dbus_connection_add_filter(bus, heard, NULL, NULL);
     DBusMessage *call = dbus_message_new_method_call(PORTAL, "ReadAll");
-    static const char *const groups[] = { "org.freedesktop.appearance", "org.gnome.desktop.interface", "org.gnome.desktop.a11y.interface", "org.kde.kdeglobals.KDE", "org.kde.kdeglobals.Icons" };
+    static const char *const groups[] = { "org.freedesktop.appearance", "org.gnome.desktop.interface", "org.gnome.desktop.a11y.interface", "org.kde.kdeglobals.KDE", "org.kde.kdeglobals.Icons", "org.gnome.desktop.input-sources" };
     const char *const *list = groups;
-    dbus_message_append_args(call, DBUS_TYPE_ARRAY, DBUS_TYPE_STRING, &list, 5, DBUS_TYPE_INVALID);
+    dbus_message_append_args(call, DBUS_TYPE_ARRAY, DBUS_TYPE_STRING, &list, (int)(sizeof groups / sizeof *groups), DBUS_TYPE_INVALID);
     bloodcast_ask(bus, call, 10000, all_came, NULL);
 }
 

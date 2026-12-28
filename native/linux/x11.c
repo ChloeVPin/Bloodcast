@@ -2,7 +2,9 @@
 // palette comes through Xwayland and this file too.
 #include "window.h"
 #include "desktop.h"
+#include "hotkeys.h"
 #include <math.h>
+#include <pthread.h>
 #include <xcb/randr.h>
 #include <xcb/xcb_icccm.h>
 #include <unistd.h>
@@ -168,6 +170,66 @@ static void read_keymap(void) {
     else xkb_keymap_unref(map);
 }
 
+// Programs that type for the user, such as xdotool and what puts in emoji with it, have a letter that is on no key on a
+// spare one for a moment. Once a frame is drawn that is over, so a connection of its own looks at once.
+typedef struct { xcb_timestamp_t at; xcb_keycode_t key; xcb_keysym_t plain, shifted; } Lent;
+static Lent lent[64];
+static uint32_t lent_count;
+static pthread_mutex_t lent_lock = PTHREAD_MUTEX_INITIALIZER;
+
+static void *watch_spare_keys(void *unused) {
+    xcb_connection_t *c = xcb_connect(NULL, NULL);
+    const xcb_query_extension_reply_t *there = xcb_connection_has_error(c) ? NULL : xcb_get_extension_data(c, &xcb_xkb_id);
+    if (there && there->present) {
+        free(xcb_xkb_use_extension_reply(c, xcb_xkb_use_extension(c, 1, 0), NULL));
+        xcb_xkb_select_events_details_t none = {};
+        xcb_xkb_select_events_aux(c, XCB_XKB_ID_USE_CORE_KBD, XCB_XKB_EVENT_TYPE_MAP_NOTIFY, 0, 0, XCB_XKB_MAP_PART_KEY_SYMS, XCB_XKB_MAP_PART_KEY_SYMS, &none);
+        xcb_flush(c);
+        for (xcb_generic_event_t *ev; (ev = xcb_wait_for_event(c)); free(ev)) {
+            xcb_xkb_map_notify_event_t *m = (void *)ev;
+            if ((ev->response_type & 0x7F) != there->first_event || ev->pad0 != XCB_XKB_MAP_NOTIFY || !(m->changed & XCB_XKB_MAP_PART_KEY_SYMS) || m->nKeySyms != 1) continue;
+            xcb_get_keyboard_mapping_reply_t *map = xcb_get_keyboard_mapping_reply(c, xcb_get_keyboard_mapping(c, m->firstKeySym, 1), NULL);
+            if (!map) continue;
+            const xcb_keysym_t *syms = xcb_get_keyboard_mapping_keysyms(map);
+            Lent now = { m->time, m->firstKeySym, map->keysyms_per_keycode > 0 ? syms[0] : 0, map->keysyms_per_keycode > 1 ? syms[1] : 0 };
+            pthread_mutex_lock(&lent_lock);
+            lent[lent_count++ % 64] = now;
+            pthread_mutex_unlock(&lent_lock);
+            free(map);
+        }
+    }
+    xcb_disconnect(c);
+    return unused;
+}
+
+static void look_at_spare_keys(void) {
+    static bool looks;
+    if (looks || !xkb_event) return;
+    looks = true;
+    pthread_t thread;
+    pthread_attr_t little;
+    pthread_attr_init(&little);
+    pthread_attr_setstacksize(&little, 65536);
+    if (!pthread_create(&thread, &little, watch_spare_keys, NULL)) pthread_detach(thread);
+    pthread_attr_destroy(&little);
+}
+
+// What was on the key when it was pressed, if it was put there just before, or 0.
+static xcb_keysym_t lent_to(const xcb_key_press_event_t *k) {
+    xcb_keysym_t is = 0;
+    pthread_mutex_lock(&lent_lock);
+    for (uint32_t back = 1; back <= 64 && back <= lent_count; back++) {
+        const Lent *l = &lent[(lent_count - back) % 64];
+        int32_t since = (int32_t)(k->time - l->at);
+        // In the same moment it was the letter that came first.
+        if (l->key != k->detail || since < 0 || (!since && !l->plain)) continue;
+        if (since < 1000) is = k->state & XCB_MOD_MASK_SHIFT && l->shifted ? l->shifted : l->plain;
+        break;
+    }
+    pthread_mutex_unlock(&lent_lock);
+    return is;
+}
+
 static void open_keyboard(void) {
     if (!xkb_x11_setup_xkb_extension(x, XKB_X11_MIN_MAJOR_XKB_VERSION, XKB_X11_MIN_MINOR_XKB_VERSION, XKB_X11_SETUP_XKB_EXTENSION_NO_FLAGS, NULL, NULL, &xkb_event, NULL)) return;
     keyboard_id = xkb_x11_get_core_keyboard_device_id(x);
@@ -186,11 +248,30 @@ static void open_keyboard(void) {
     read_keymap();
 }
 
+static bool keys_are_old; // what we know of them
+static unsigned keys_timer;
+
+static void renew_keys(void) {
+    if (keys_are_old) read_keymap();
+    keys_are_old = false;
+}
+
+static void keys_moved(void *unused) {
+    (void)unused;
+    keys_timer = 0;
+    renew_keys();
+    bloodcast_x_keys_moved();
+}
+
 static void keyboard_event(xcb_generic_event_t *ev) {
     xcb_xkb_state_notify_event_t *s = (void *)ev;
     if (ev->pad0 == XCB_XKB_STATE_NOTIFY) {
         if (keyboard.state) xkb_state_update_mask(keyboard.state, s->baseMods, s->latchedMods, s->lockedMods, (xkb_layout_index_t)s->baseGroup, (xkb_layout_index_t)s->latchedGroup, s->lockedGroup);
-    } else if (ev->pad0 == XCB_XKB_NEW_KEYBOARD_NOTIFY || ev->pad0 == XCB_XKB_MAP_NOTIFY) read_keymap();
+    } else if (ev->pad0 == XCB_XKB_NEW_KEYBOARD_NOTIFY || ev->pad0 == XCB_XKB_MAP_NOTIFY) {
+        // Many of these come at once, and reading them all takes a while.
+        keys_are_old = true;
+        if (!keys_timer) keys_timer = bloodcast_after(100, keys_moved, NULL);
+    }
 }
 
 // --- The pointer. XInput tells how far a touchpad scrolled; the old way only knows whole notches.
@@ -630,6 +711,7 @@ static void center(Window *w) {
 static void x_show(Window *w) {
     XWindow *own = w->own;
     dismissed = false;
+    look_at_spare_keys();
     xcb_timestamp_t now = bloodcast_x_time();
     set_numbers(own->id, "_NET_WM_USER_TIME", XCB_ATOM_CARDINAL, &now, 1);
     if (!own->mapped) {
@@ -719,12 +801,20 @@ static void window_event(Window *w, xcb_generic_event_t *ev) {
     switch (ev->response_type & 0x7F) {
         case XCB_KEY_PRESS: {
             xcb_key_press_event_t *k = (void *)ev;
-            bloodcast_key_down(w, &keyboard, k->detail, held == k->detail);
+            xcb_keysym_t sym = lent_to(k);
+            if (sym) {
+                Press p = bloodcast_press_for(k->detail, sym, k->state & 0xFF);
+                bloodcast_press(w, &keyboard, &p);
+            } else {
+                renew_keys();
+                bloodcast_key_down(w, &keyboard, k->detail, held == k->detail);
+            }
             held = k->detail;
             break;
         }
         case XCB_KEY_RELEASE:
             if (held == ((xcb_key_release_event_t *)ev)->detail) held = 0;
+            bloodcast_key_up(w, &keyboard, ((xcb_key_release_event_t *)ev)->detail);
             break;
         case XCB_FOCUS_IN: case XCB_FOCUS_OUT: {
             xcb_focus_in_event_t *f = (void *)ev;

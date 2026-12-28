@@ -227,6 +227,8 @@ pub struct State {
     /// The system it runs on. The tests are for the Mac unless they say otherwise.
     pub os: Os = .Mac
     pub query: str = ""
+    /// An input method, as for Chinese, has text in the search field that is not part of the query yet.
+    pub composing: bool = false
     pub marked: Marked = Marked {}
     pub mode: Mode = .All
     /// The text that waits for what to put into it. The search shows nothing else then.
