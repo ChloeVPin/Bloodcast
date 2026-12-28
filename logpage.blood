@@ -81,7 +81,7 @@ pub fn read_log(mut s: State, version: str) {
 priv fn font_of(kind: LogKind, ink: Ink) -> ui.Font {
     if ink is .Code { return ui.Font.sized(11.5, ui.FACE_MONO) }
     let (size, face): (f32, u8) = match kind {
-        .Version => (46.0, TYPE_LARGE)
+        .Version => (46.0, TYPE_NAME)
         .Day | .End => (12.0, TYPE_NOTE)
         .Intro => (15.0, TYPE_TEXT)
         .Part => (18.0, TYPE_LARGE)

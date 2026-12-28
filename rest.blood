@@ -12,7 +12,7 @@ pub fn pack(s: State) -> str {
     let lines = std.text.join(s.lines, "\n")
     let told = shortcuts_text(s.shortcuts)
     let past = std.text.join(s.past, "\n")
-    let out = "${s.clip_stamp}\t${if s.paused { "1" } else { "0" }}\t${s.news.ask_at}\t${s.news.latest}\t${s.fill_stamp}\t${s.fill_from.len()}\t${moved_text(s.windows.moved)}\t${s.awake}\t${timers_text(s.timers)}\t${timers_text(s.rung)}\t${s.clip_passed}\t${if s.can_paste { "1" } else { "0" }}\t${lines.len()}\t${s.shortcuts_at}\t${told.len()}\t${kept_watch(s.watch)}\t${past.len()}\n${s.fill_from}$lines$told$past"
+    let out = "${s.clip_stamp}\t${if s.paused { "1" } else { "0" }}\t${s.news.ask_at}\t${s.news.latest}\t${s.fill_stamp}\t${s.fill_from.len()}\t${moved_text(s.windows.moved)}\t${s.awake}\t${timers_text(s.timers)}\t${timers_text(s.rung)}\t${s.clip_passed}\t${if s.can_paste { "1" } else { "0" }}\t${lines.len()}\t${s.shortcuts_at}\t${told.len()}\t${kept_watch(s.watch)}\t${past.len()}\t${if s.prefs.opening == "shown" { "1" } else { "0" }}\n${s.fill_from}$lines$told$past"
     for c in s.clipboard {
         out.push("${c.at}\t${c.stamp}\t${c.from.len()}\t${c.text.len()}\t${c.image.id}\t${c.image.w}\t${c.image.h}\t${c.image.bytes}\t${c.pin}\t${if c.files { 1u64 } else { 0u64 }}\n")
         out.push(c.from)
@@ -45,8 +45,9 @@ pub fn unpack(mut s: State, text: str) -> bool {
     // that forgot those that were up, with ten from one that took what an app left behind for a copy from the next, with
     // eleven from one that asked whether it may paste before it showed the palette, with twelve from one that ran no
     // typed commands, with thirteen from one that knew no shortcuts
-    // and had no stopwatch, and with sixteen from one that forgot the searches. Each was replaced while it ran.
-    if head.0.len() < 4u64 || head.0.len() == 5u64 || head.0.len() == 14u64 || head.0.len() == 15u64 || head.0.len() > 17u64 { return false }
+    // and had no stopwatch, with sixteen from one that forgot the searches, and with seventeen from one that did not say
+    // whether the opening was shown. Each was replaced while it ran.
+    if head.0.len() < 4u64 || head.0.len() == 5u64 || head.0.len() == 14u64 || head.0.len() == 15u64 || head.0.len() > 18u64 { return false }
     let moved: Vec<Moved> = []
     if head.0.len() > 6u64 && !read_moved(head.0[6], mut moved) { return false }
     let awake: i64 = 0
@@ -144,6 +145,8 @@ pub fn unpack(mut s: State, text: str) -> bool {
     s.timers = move timers
     s.rung = move rung
     s.can_paste = s.prefs.paste && head.0.len() > 11u64 && head.0[11] == "1"
+    // Settings.txt says it as well, unless that cannot be written.
+    if head.0.len() > 17u64 && head.0[17] == "1" { s.prefs.opening = "shown" }
     s.news.ask_at = ask_at
     s.news.latest = head.0[3].clone()
     true

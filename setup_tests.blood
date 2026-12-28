@@ -100,6 +100,13 @@ test "started with nobody there, the opening waits for the search to open" {
         setup_at_last(mut s)
         assert !s.setup.on && s.toggle
         s.notice = ""
+        s.asking = Asking { questions: [Question { key: "a", name: "A" }] }
+        setup_at_last(mut s)
+        s.asking = Asking {}
+        s.log.on = true
+        setup_at_last(mut s)
+        assert !s.setup.on && s.setup.waits && s.toggle
+        s.log.on = false
         setup_at_last(mut s)
         assert s.setup.on && s.setup.film && !s.setup.waits && !s.toggle && s.changed[0] == ("opening", "shown")
     }
@@ -107,6 +114,26 @@ test "started with nobody there, the opening waits for the search to open" {
     let s = started_as("", "0.1.5", true, .AtLogin)
     assert s.setup.waits && s.changed == [("opening", "waits")]
     assert started_as(settings_after(s, ""), "0.1.5", false, .ToRest).setup.waits
+}
+
+test "the opening is shown once also when settings.txt cannot be written" {
+    let s = started_as("", "0.1.4", false, .ByHand)
+    assert s.setup.film && s.habits_dirty
+    s.changed.clear()
+    // The one that takes over while it rests, and one that starts anew with what is remembered elsewhere.
+    let next = State {}
+    next.news.own = "0.1.4"
+    assert unpack(mut next, pack(s))
+    start_setup(mut next, false, .ToRest)
+    let anew = State { habits: parse_habits(format_habits(s.habits)) }
+    anew.news.own = "0.1.4"
+    start_setup(mut anew, false, .ByHand)
+    for later in [next, anew] { assert !later.setup.on && !later.setup.waits }
+    let never = State {}
+    never.news.own = "0.1.4"
+    assert unpack(mut never, pack(State {}))
+    start_setup(mut never, false, .ToRest)
+    assert never.setup.waits
 }
 
 test "however Bloodcast starts, an unfinished setup goes on at its step without the opening" {

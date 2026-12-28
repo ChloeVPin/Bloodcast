@@ -13,19 +13,27 @@ static NSURL *font_file(void) {
 }
 
 static NSFont *system_font(CGFloat pt, int role) {
-    return [NSFont systemFontOfSize:pt weight:(const CGFloat[]){NSFontWeightRegular, NSFontWeightMedium, NSFontWeightSemibold}[k_type[role].plain]];
+    return [NSFont systemFontOfSize:pt weight:(const CGFloat[]){NSFontWeightRegular, NSFontWeightMedium, NSFontWeightSemibold, NSFontWeightBold}[k_type[role].plain]];
+}
+
+// Allo has only two Greek letters, and not all that Kazakh needs. A word would be in two fonts, so these languages keep
+// the system's.
+static bool lacks_letters(void) {
+    uint32_t turn;
+    const char *language = bloodcast_language(&turn);
+    return !strcmp(language, "el") || !strcmp(language, "kk");
 }
 
 // What the letters of `role` are at any size. The system's font takes their place when the file is not there.
 static NSFontDescriptor *look_of(int role) {
-    static NSFontDescriptor *all[TYPES];
+    static NSFontDescriptor *all[TYPES], *systems[TYPES];
     static dispatch_once_t once;
     dispatch_once(&once, ^{
         NSURL *file = font_file();
         NSArray *found = file ? CFBridgingRelease(CTFontManagerCreateFontDescriptorsFromURL((__bridge CFURLRef)file)) : nil;
         for (int i = 0; i < TYPES; i++) {
             NSFont *plain = system_font(13, i);
-            all[i] = plain.fontDescriptor;
+            all[i] = systems[i] = plain.fontDescriptor;
             if (!found.count) continue;
             const TypeLook *l = &k_type[i];
             // An arrow that somebody typed stays as it was typed.
@@ -35,6 +43,8 @@ static NSFontDescriptor *look_of(int role) {
             NSMutableDictionary *with = [@{
                 (id)kCTFontVariationAttribute: @{@((uint32_t)'wght'): @(l->weight), @((uint32_t)'ROND'): @(l->round)},
                 (id)kCTFontFeatureSettingsAttribute: how,
+                // Without this the letters keep the shapes for 14 pt at every size.
+                (id)kCTFontOpticalSizeAttribute: @"auto",
             } mutableCopy];
             // Letters that Allo lacks come from where the system's own font takes them, and first from that font.
             NSArray *others = CFBridgingRelease(CTFontCopyDefaultCascadeListForLanguages((__bridge CTFontRef)plain, (__bridge CFArrayRef)NSLocale.preferredLanguages));
@@ -42,7 +52,7 @@ static NSFontDescriptor *look_of(int role) {
             all[i] = [(NSFontDescriptor *)found.firstObject fontDescriptorByAddingAttributes:with];
         }
     });
-    return all[role];
+    return lacks_letters() ? systems[role] : all[role];
 }
 
 NSFont *bloodcast_font(CGFloat pt, int role) { return [NSFont fontWithDescriptor:look_of(role) size:pt] ?: system_font(pt, role); }

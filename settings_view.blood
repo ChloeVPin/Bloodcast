@@ -414,7 +414,7 @@ priv fn page_cards(mut v: ui.View<Msg>, s: State, t: Tones, typed: bool) {
 
 priv fn about_head(mut v: ui.View<Msg>, s: State, t: Tones) {
     v.col("about", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 3.0, pad: ui.Insets { bottom: 20.5 } }) { mut v =>
-        let name = v.style(ui.Style { font: ui.Font.aligned(22.0, TYPE_LARGE, ui.TextAlign.Center), color: .Some(t.ink), pad: ui.Insets { top: 4.7 } })
+        let name = v.style(ui.Style { font: ui.Font.aligned(22.0, TYPE_NAME, ui.TextAlign.Center), color: .Some(t.ink), pad: ui.Insets { top: 4.7 } })
         let small = v.style(ui.Style { font: ui.Font.aligned(13.0, TYPE_TEXT, ui.TextAlign.Center), color: .Some(t.ink_soft), pad: ui.Insets { top: 1.3 } })
         let least = v.style(ui.Style { font: ui.Font.aligned(11.0, TYPE_NOTE, ui.TextAlign.Center), color: .Some(t.ink_quiet) })
         let icon = own_art()

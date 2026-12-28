@@ -565,7 +565,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
         if state.need_reload {
             state.need_reload = false
             if !state.sandbox { reload_files(mut state) }
-            load_tongue(mut state, forced)
+            change_tongue(mut state, mut p.sh, forced)
             distrust_shortcuts(mut state)
             let bad = problem_summary(state)
             if bad.len() > 0u64 { complain(mut state, bad) } else { say(mut state, "Reloaded") }
@@ -667,10 +667,10 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
         }
         if state.changed.len() > 0u64 || state.binding_edits.len() > 0u64 {
             save_changes(mut state)
-            if state.want_tongue { change_tongue(mut state, forced) }
+            if state.want_tongue { change_tongue(mut state, mut p.sh, forced) }
             sync_menus(state)
         }
-        if state.want_tongue { change_tongue(mut state, forced) }
+        if state.want_tongue { change_tongue(mut state, mut p.sh, forced) }
         if !state.prefs.read_screenshots && reads {
             reads = false
             if !state.sandbox { Native.texts_forget() }
@@ -881,9 +881,10 @@ pub fn main() -> u8 needs { std.sys.Clock, std.sys.Fs, std.sys.Env, std.sys.Stdi
 }
 
 /// Take the language that is wanted now, or what else the names on the list need.
-priv fn change_tongue(mut s: State, forced: str) needs { Native, std.sys.Fs } {
+priv fn change_tongue(mut s: State, mut sh: ui.Window, forced: str) needs { ui.WindowHost, Native, std.sys.Fs } {
     s.want_tongue = false
     load_tongue(mut s, forced)
+    set_type(mut sh, s.os)
     rebuild(mut s)
     s.dirty = true
 }
