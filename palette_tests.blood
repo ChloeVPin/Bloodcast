@@ -137,7 +137,7 @@ test "an answer says what it leaves open, and copies what other apps can read" {
     assert s.results[0u64].title == "2,469,134"
     update(mut s, .ActivateSelected)
     assert action_tag(s.action) == "copy" && action_text(s.action) == "2469134"
-    for q in ["may", "10 in", "time", "time zone", "sleep"] {
+    for q in ["may", "time", "time zone", "sleep"] {
         update(mut s, .SetQuery(q.clone()))
         for r in s.results { assert !(r.kind is .Calculator) }
     }

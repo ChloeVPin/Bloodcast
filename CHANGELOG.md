@@ -23,7 +23,7 @@
 - Keep Awake keeps the computer and its display on, for as long as you like or for 1 or 4 hours
 - Timers: type `timer 10m`, `timer 25 min tea` or `remind me in 20 minutes to call`. The time left stands on top of the search, and a sound and a message tell when it is up
 - Running Processes shows what each app and program takes, with its helpers in one row, and quits or stops it
-- The calculator answers dates and times (`days until march 3`, `3pm london in new york`), number bases, tips, discounts and split bills, and knows about 150 units
+- The calculator answers dates and times (`days until march 3`, `3pm london in new york`), number bases, tips, discounts and split bills, and knows about 150 units. `10 km` alone is shown in miles, and `72 f` in Celsius
 - It converts currencies (`100 usd to eur`) once you turn that on in Settings, Search. While it is on, Bloodcast gets the European Central Bank's rates once a day. Nothing you type leaves your computer
 
 ## 0.1.4
