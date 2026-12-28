@@ -16,6 +16,7 @@ void bloodcast_form_key(uint64_t ch, uint64_t code, uint64_t mods) { (void)ch; (
 uint64_t bloodcast_form_state(void) { return 0; }
 void bloodcast_look(const uint8_t *path, size_t path_len) { (void)path; (void)path_len; }
 uint64_t bloodcast_looking(void) { return 0; }
+int64_t bloodcast_copied_there(uint8_t *out, size_t out_len) { (void)out; (void)out_len; return 0; }
 uint64_t bloodcast_lock_screen(void) { return 0; }
 void bloodcast_step_aside(void) {}
 uint64_t bloodcast_menus_read(void) { return 0; }

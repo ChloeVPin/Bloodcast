@@ -73,17 +73,35 @@ fn copies_for(s: State, pieces: Vec<Piece>) -> Result<Vec<str>, str> needs { Nat
 }
 
 /// The text that is selected in the app in front. Without any it says why, and gives `None`.
-fn selection_for(mut s: State) -> Option<str> needs { Native } {
+fn selection_for(mut s: State) -> Option<str> needs { Native, std.sys.Clock } {
     let bytes = Vec.filled<u8>(MAX_CLIP, 0u8)
     let n = Native.selected_text(mut bytes)
+    if n == -4 {
+        // This goes over the clipboard. What was copied before has to be in the history by then, and this never gets there.
+        let _ = poll_clipboard(mut s)
+        let (known, filled) = (Native.clipboard_stamp() == s.clip_stamp, s.fill_stamp != 0 && s.fill_stamp == s.clip_stamp)
+        n = Native.copied_there(mut bytes)
+        if known {
+            s.clip_stamp = Native.clipboard_stamp()
+            if filled { s.fill_stamp = s.clip_stamp }
+        }
+    }
     if n > 0 { return .Some(std.text.from_utf8_slice(bytes.view_of()[0u64..n.to_u64()]) ?? "") }
     if n == -1 {
         ask_rights(mut s, "Reading what is selected needs the permission that pasting needs")
         return .None
     }
-    let app = head_of(s.front_app, 60u64)
-    finish(mut s, false, if n == -2 { "Too much is selected to fill it in" } else if app.len() > 0u64 { "No text is selected in $app" } else { "No text is selected" })
+    finish(mut s, false, no_selection(n, head_of(s.front_app, 60u64)))
     .None
+}
+
+/// Why there is no selected text from `app`, after what `Native.selected_text` said.
+pub fn no_selection(n: i64, app: str) -> str {
+    match n {
+        -2 => "Too much is selected to fill it in"
+        -3 => "${if app.len() > 0u64 { app.clone() } else { "The app" }} does not answer. Try again in a moment"
+        _ => if app.len() > 0u64 { "No text is selected in $app" } else { "No text is selected" }
+    }
 }
 
 /// Look up what goes into `t` and use it.
