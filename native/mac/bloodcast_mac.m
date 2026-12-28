@@ -26,6 +26,8 @@
 #include <sys/stat.h>
 #include <sys/wait.h>
 
+#include "input_source.inc"
+
 #define MAX_CONTROLS 4
 // The place of the menu among them, as `sync_glass` in native.blood gives them.
 #define MENU_CONTROL 3

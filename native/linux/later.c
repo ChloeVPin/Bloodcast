@@ -25,3 +25,7 @@ uint64_t bloodcast_menus_found(uint8_t *out, size_t out_len) { (void)out; (void)
 void bloodcast_menus_drop(void) {}
 uint64_t bloodcast_menus_choose(uint64_t id, const uint8_t *sorry, size_t sorry_len) { (void)id; (void)sorry; (void)sorry_len; return 0; }
 uint64_t bloodcast_photograph(uint64_t settings, const uint8_t *path, size_t path_len) { (void)settings; (void)path; (void)path_len; return 0; }
+uint64_t bloodcast_input_sources(uint8_t *out, size_t cap) { (void)out; (void)cap; return 0; }
+void bloodcast_prepare_input(const uint8_t *bytes, size_t length) { (void)bytes; (void)length; }
+void bloodcast_focus_input(void) {}
+void bloodcast_restore_input(void) {}
