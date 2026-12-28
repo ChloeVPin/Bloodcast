@@ -179,6 +179,8 @@ pub enum MenuAct {
     Recast(Recast)
     /// Make up another password, number or whatever it is.
     Another
+    /// Give the timer with this number that many more seconds, or with 0 all of its time again.
+    MoreTime { id: i64, secs: i64 }
     /// Ask `question` before this row does what it says.
     AskFirst { question: str, act: Action }
 }
@@ -882,6 +884,11 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
         first.push(MenuItem { label: s.os.show_label(), act: .Run(.Reveal(if p.app.starts_with("/") { p.app.clone() } else { p.path.clone() })), hint: "⌘↩" })
         first.push(MenuItem { label: "Force Quit", act: .AskFirst { question: "Force Quit ${told_apart(s, p)} now?", act: .Stop { pid: p.pid, path: p.path.clone(), force: true } }, danger: true, apart: true })
     }
+    if item.kind is .Timer { if main is .StopTimer(id) {
+        first.push(MenuItem { label: "Add 1 Minute", act: .MoreTime { id, secs: 60 } })
+        first.push(MenuItem { label: "Add 5 Minutes", act: .MoreTime { id, secs: 300 } })
+        first.push(MenuItem { label: "Start Over", act: .MoreTime { id, secs: 0 } })
+    } }
     if item.kind is .MenuItem { first.push(MenuItem { label: "Copy Name", act: .Run(.Copy("${item.note} › ${item.title}")) }) }
     if can_recast(recast_text(s, item)) { first.push(MenuItem { label: if s.can_paste { "Paste As…" } else { "Copy As…" }, act: .AskRecast }) }
     if clip && s.clipboard[item.source].image.id == 0u64 { first.push(MenuItem { label: "Save as Snippet…", act: .Run(ask_name(s.clipboard[item.source].text)) }) }
@@ -1174,6 +1181,10 @@ priv fn pick(mut s: State, index: u64) {
             if r.of(recast_text(s, it)) is .Some(text) { run_item(mut s, "", if s.can_paste { .Paste(text) } else { .Copy(text) }) }
         }
         .Another => make_another(mut s),
+        .MoreTime { id, secs } => if item is .Some(it) {
+            more_time(mut s, id, secs)
+            let _ = follow(mut s, it)
+        }
         .AskFirst { question, act } => {
             s.menu = Menu {
                 open: true, asks: true, about: item.clone(), title: question.clone()

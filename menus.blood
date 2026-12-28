@@ -83,7 +83,7 @@ pub fn menu_chosen(mut s: State, choice: MenuChoice) {
             update(mut s, .OpenSettings)
         }
         .Quit => update(mut s, .Quit),
-        .Guide => s.pane.action = .Open("$REPO_URL/blob/main/docs/guide.md"),
+        .Guide => s.pane.action = .Open(GUIDE_URL),
         .Pause => s.paused = !s.paused,
         // `poll_menus` does that at once.
         .LetSleep => {}
