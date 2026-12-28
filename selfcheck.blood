@@ -478,7 +478,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             let icon = !(s.art.find(large) == ui.ImageId.none())
             let room = Vec.filled<u8>(262144u64, 0u8)
             let coming = !icon && Native.draw_icon(0u64, large.size, large.pt, Native.scale(0u64), large.ink, large.name, mut room) == ICON_LATER
-            if !shows_picture(s) { std.sys.Stdio.eprintln("[verify] note: macOS made no picture of the file (its icon is there: $icon, or on its way: $coming)") }
+            if !shows_picture(s) { std.sys.Stdio.eprintln("[verify] note: the system made no picture of the file (its icon is there: $icon, or on its way: $coming)") }
             expect(mut c, "Files shows what was found, with facts and a picture or an icon", s.results.len() == 4u64 && s.look.facts.len() > 3u64 && (shows_picture(s) || icon || coming))
             save_palette(mut c, s, p, "23-files")
             update(mut s, .OpenFilter)

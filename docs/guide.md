@@ -17,7 +17,7 @@
 | Cmd+, | Settings |
 | Cmd+R, Cmd+Q | Reload your files, or quit |
 
-On Linux, Cmd is Ctrl and Option is Alt. More about it is [below](#on-linux).
+On Linux, Cmd is Ctrl, Option is Alt and Return is Enter. More about it is [below](#on-linux).
 
 With a mouse, the highlight follows the pointer. Click to open. The button at the end of the row, or a right click, opens the same menu as Cmd+K.
 
@@ -32,11 +32,11 @@ With a mouse, the highlight follows the pointer. Click to open. The button at th
 - **A bill.** `20% tip on $45`, `$120 split 4 ways`, `15% off $80`.
 - **Something made up.** `new password`, `password 32`, `pin 4`, `uuid`, `random 1-100`, `flip a coin`, `2d6`. Make Another in Cmd+K tries again.
 - **A color.** `#ff8800`, `rgb(255, 136, 0)` or `hsl(32, 100%, 50%)`, written another way. Add `to hsl` for the one you want.
-- **A timer.** `timer 10m`, `timer 25 min tea`, `10 minute timer`, `remind me in 20 minutes to call`. The time left stands on top of the search, where Return stops it. A sound and a message tell when it is up, and so does the next opening if you missed them. A running timer keeps the computer from falling asleep by itself, and it ends when Bloodcast quits.
+- **A timer.** `timer 10m`, `timer 25 min tea`, `10 minute timer`, `remind me in 20 minutes to call`. The time left stands on top of the search, where Return stops it. A sound and a message tell when it is up. If that was while the search was closed, the next opening says so as well. A running timer keeps the computer from falling asleep by itself, and it ends when Bloodcast quits.
 - **A window command,** such as `left half` or its initials, `lh`.
 - **A system action or a settings pane.** Volume, media keys, Wi-Fi, lock, sleep, dark mode, Hide All Other Apps, Empty Trash, restart and more. The ones that could cost you work ask first. Pick Color copies a color from anywhere on the screen. Keep Awake keeps the computer and its display on until you choose Stop Keeping Awake or quit Bloodcast, or for 1 or 4 hours.
 - **A file name,** from three letters on.
-- **Anything else.** Search the web for it, in your browser, or look a word up in Dictionary.
+- **Anything else.** Search the web for it, in your browser, or look a word up in Dictionary, also with `define ad hoc`.
 
 ## Settings
 
@@ -114,6 +114,7 @@ Bloodcast is signed ad hoc, so macOS forgets this after each update and you have
 - **The shortcut** is Alt+Space. On a desktop that lets no app have shortcuts, add one in its settings that runs `bloodcast toggle`.
 - **Pasting, window commands and the list of windows** work as far as your desktop allows. Settings says what is missing, and what your desktop can't do is left out of the search.
 - **Ctrl+Y** shows a file in Bloodcast itself.
+- **Your files** are in `~/.config/bloodcast/`.
 - **The text in screenshots** is read when Tesseract is installed, and kept in `~/.cache/bloodcast/screenshots.tsv`.
 - **The icon** is in the system tray. GNOME needs the AppIndicator extension for it.
 

@@ -426,10 +426,18 @@ static uint32_t shape_part(const Part *p, const uint8_t *s, uint32_t len, uint32
         g_shaped_cap = cap;
     }
     for (unsigned i = 0; i < count; i++) {
-        g_shaped[n++] = (Shaped){
+        g_shaped[n] = (Shaped){
             .gid = info[i].codepoint, .cluster = info[i].cluster, .font = (uint16_t)p->font,
             .adv = pos[i].x_advance / 64.0f * f->zoom, .dx = pos[i].x_offset / 64.0f * f->zoom, .dy = pos[i].y_offset / 64.0f * f->zoom,
         };
+        // Fonts have a box for these. A tab is as wide as four spaces, and the others take no room.
+        uint8_t c = s[info[i].cluster];
+        if (c < 32 || c == 127) {
+            FT_UInt gid = p_FT_Get_Char_Index(f->ft, ' ');
+            g_shaped[n].gid = gid;
+            g_shaped[n].adv = c == '\t' && gid && p_FT_Load_Glyph(f->ft, gid, load_flags(f)) == 0 ? f->ft->glyph->linearHoriAdvance / 65536.0f * f->zoom * 4.0f : 0.0f;
+        }
+        n++;
     }
     return n;
 }

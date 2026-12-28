@@ -222,8 +222,8 @@ const WORDS_PENALTY: i64 = 300
 /// The best of an app's shown name, its file name and what it is for.
 priv fn app_score(f: Search, app: AppEntry) -> i64 {
     let shown = if f.guess { guess_score(f.q, plain(app.name)) } else { score_plain(f.q, plain(app.name)) }
-    if app.file.len() == 0u64 || shown >= 1000 { return shown }
-    let file = if f.guess { guess_score(f.q, plain(app.file)) } else { score_plain(f.q, plain(app.file)) }
+    if shown >= 1000 || (app.file.len() == 0u64 && app.words.len() == 0u64) { return shown }
+    let file = if app.file.len() == 0u64 { -1i64 } else if f.guess { guess_score(f.q, plain(app.file)) } else { score_plain(f.q, plain(app.file)) }
     // Whatever is called that comes first. Only whole words and how they begin count here.
     let what = if app.words.len() == 0u64 || f.guess || f.q.len() < 3u64 { -1i64 } else { text_score(f.q, plain(app.words)) }
     let best = if file > shown { file } else { shown }
@@ -279,6 +279,23 @@ priv fn view_named(kind: str) -> Option<Mode> {
     }
 }
 
+/// What else a command of Bloodcast's own is found by.
+priv fn command_words(kind: str) -> str {
+    match kind {
+        "clipboard" => "Bloodcast, Paste Copied Pasteboard"
+        "screenshots" => "Bloodcast, Screen Captures"
+        "emoji" => "Bloodcast, Smileys, Special Characters, Unicode"
+        "windows" => "Bloodcast, Switch Windows"
+        "menus" => "Bloodcast, Menu Bar"
+        "bookmarks" => "Bloodcast, Favorites"
+        "processes" => "Kill Force Quit Stop Activity Task Manager, CPU Memory RAM Usage"
+        "new-snippet" => "Create Add Save"
+        "new-link" => "Create Add Save, Quicklink, Quick Link"
+        "settings" => "Bloodcast, Preferences Options"
+        _ => "Bloodcast"
+    }
+}
+
 priv fn add_builtin(mut out: Vec<ResultItem>, s: State, f: Search) {
     for c in builtin_commands() {
         // What is made would not be found.
@@ -289,7 +306,11 @@ priv fn add_builtin(mut out: Vec<ResultItem>, s: State, f: Search) {
         // Only the views are worth remembering: the rest is housekeeping.
         let view = view_named(c.kind) is .Some(_)
         let key = if view { "view:${c.kind}" } else { "" }
-        let .Some(score) = rank(f, fit_score(f, c.name, if c.kind.starts_with("new-") { "Create Add Save" } else if c.kind == "processes" { "Kill Force Quit Stop Activity Task Manager" } else { "Bloodcast" }), if view { 5 } else { -10 }, key) else { continue }
+        let .Some(score) = rank(f, fit_score(f, c.name, command_words(c.kind)), match c.kind {
+            "clipboard" | "files" | "screenshots" | "snippets" | "emoji" => 5
+            // An app whose name begins the same way is meant more often: Messages for "me", Books for "book".
+            _ => -10
+        }, key) else { continue }
         let action: Action = if view_named(c.kind) is .Some(m) { .Go(m) } else {
             match c.kind {
                 "reload" => .Reload
@@ -323,7 +344,8 @@ priv fn add_system(mut out: Vec<ResultItem>, s: State, f: Search, every: bool) {
         let key = "sys:${en.name}"
         // Whoever asks about that while the computer is kept awake wants it to end.
         let ends = en.deed == .Some(.LetSleep) && (find_ci("awa", f.q, 0u64) is .Some(_) || f.q.starts_with("caff"))
-        let bias: i64 = if !ends { -30 } else if s.apps.any(|a| eq_ci(plain(a.name), f.q)) { 250 } else { 500 }
+        // "set" is for the settings.
+        let bias: i64 = if en.deed is .Some(.Volume(_)) { -180 } else if !ends { -30 } else if s.apps.any(|a| eq_ci(plain(a.name), f.q)) { 250 } else { 500 }
         let .Some(score) = rank(f, fit_score(f, en.name, en.words), bias, key) else { continue }
         add(mut out, ResultItem {
             kind: .System, title: en.name.clone(), payload: en.symbol.clone(), confirm: en.confirm, note: if s.awake != 0 && en.deed == .Some(.LetSleep) { awake_line(s) } else { "" }
@@ -334,7 +356,10 @@ priv fn add_system(mut out: Vec<ResultItem>, s: State, f: Search, every: bool) {
     for c in window_commands() {
         if !c.0.is_possible(s.windows.powers) { continue }
         let key = "sys:${c.1}"
-        let .Some(score) = rank(f, fit_score(f, c.1, "Window"), -30, key) else { continue }
+        // Third Fourth is no third. Those that fit about as well stay in their order: left before right.
+        let fourth = c.1.ends_with("Fourth")
+        let fit = fit_score(f, c.1, "Window Snap Tile Resize")
+        let .Some(score) = rank(f, fit - fit % 10, if fourth { -180 } else { -30 }, key) else { continue }
         add(mut out, ResultItem { kind: .System, title: c.1.clone(), note: "Window", payload: c.2.clone(), action: .Arrange(c.0), score, key, section: "Windows" })
     }
 }
@@ -357,7 +382,7 @@ priv fn add_windows(mut out: Vec<ResultItem>, s: State, f: Search) {
 priv fn add_settings(mut out: Vec<ResultItem>, s: State, f: Search) {
     for en in s.settings {
         let key = "set:${en.name}"
-        let .Some(score) = rank(f, fit_score(f, en.name, ""), -25, key) else { continue }
+        let .Some(score) = rank(f, fit_score(f, en.name, en.words), -25, key) else { continue }
         add(mut out, ResultItem {
             kind: .Setting, title: en.name.clone(), note: PANES.clone(), payload: en.symbol.clone()
             action: .Open(en.command.clone()), score, key, section: PANES.clone()
@@ -393,6 +418,10 @@ priv fn add_fallbacks(mut out: Vec<ResultItem>, s: State, q: str) {
     let section = "Look elsewhere"
     let encoded = url_encode(q)
     let engine = engine_of(s.prefs)
+    // Only macOS has a dictionary that opens like this.
+    let meant = if s.os is .Mac { defined_word(q) } else { "" }
+    let look_up = ResultItem { kind: .Fallback, title: "Look Up in Dictionary", payload: "book", action: .Open("dict://${url_encode(if meant.len() > 0u64 { meant.clone() } else { q.clone() })}"), section: section.clone() }
+    if meant.len() > 0u64 { add(mut out, look_up.clone()) }
     let web = false
     let n: u64 = 0
     for c in s.commands {
@@ -412,8 +441,20 @@ priv fn add_fallbacks(mut out: Vec<ResultItem>, s: State, q: str) {
         add(mut out, ResultItem { kind: .Fallback, title: c.name.clone(), payload: "search", action: what, section: section.clone() })
     }
     if !web { add(mut out, ResultItem { kind: .Fallback, title: "Search ${engine.1}", payload: "globe", action: .Open("${engine.2}$encoded"), section: section.clone() }) }
-    // Only macOS has one that opens like this.
-    if s.os is .Mac && is_word(q) { add(mut out, ResultItem { kind: .Fallback, title: "Look Up in Dictionary", payload: "book", action: .Open("dict://$encoded"), section }) }
+    if s.os is .Mac && meant.len() == 0u64 && is_word(q) { add(mut out, look_up) }
+}
+
+/// The word that `q` asks the meaning of: `serendipity` for `define serendipity`, or `""`.
+priv fn defined_word(q: str) -> str {
+    let words: Vec<str> = [w.clone() for w in q.split(" ") if w.len() > 0u64]
+    for ask in ["define", "definition of", "meaning of"] {
+        let n = ask.split(" ").len()
+        // An idiom may have a few words.
+        if words.len() <= n || words.len() > n + 4u64 { continue }
+        if eq_ci(std.text.join([words[i].clone() for i in 0..n], " "), ask) { return std.text.join([words[i].clone() for i in n..words.len()], " ") }
+    }
+    // serendipity meaning
+    if words.len() == 2u64 && (eq_ci(words[1], "meaning") || eq_ci(words[1], "definition")) { words[0].clone() } else { "" }
 }
 
 /// Whether `q` is a single word, which a dictionary may have.
@@ -491,6 +532,26 @@ priv fn add_aliased(mut out: Vec<ResultItem>, s: State, typed: str) {
     for item in targets(s, typed) { if item.key == key { add(mut out, item.clone()) } }
 }
 
+/// What is looked for in `open safari` and `notes app`, when nothing is called like that.
+priv fn bare_name(typed: str) -> Option<str> {
+    let words: Vec<str> = [w.clone() for w in typed.split(" ") if w.len() > 0u64]
+    if words.len() < 2u64 { return .None }
+    let from: u64 = if ["open", "launch", "start", "run"].any(|v| eq_ci(v, words[0])) { 1u64 } else { 0u64 }
+    let to = if words.len() > from + 1u64 && eq_ci(words[words.len() - 1u64], "app") { words.len() - 1u64 } else { words.len() }
+    if to - from == words.len() { .None } else { .Some(std.text.join([words[i].clone() for i in from..to], " ")) }
+}
+
+/// A row that fits as well as this shows what is meant, such as one with a word that starts with what is typed.
+priv const MEANT: i64 = 650
+/// Below this the letters are scattered over a name. What is used often comes above it.
+priv const SCATTERED: i64 = 330
+
+/// Leave out names that only happen to have the letters, once something else is clearly meant: "reply" is not in
+/// Previous Display.
+priv fn drop_scattered(mut out: Vec<ResultItem>) {
+    if out.any(|r| r.score >= MEANT) { out.retain(|r| r.score >= SCATTERED) }
+}
+
 /// Recompute `results` from the current query, mode, and data sources.
 pub fn rebuild(mut s: State) {
     s.rows += 1
@@ -506,6 +567,7 @@ pub fn rebuild(mut s: State) {
             out = printed_rows(s, typed)
         } else {
             add_all(mut out, s, f, false)
+            if !empty { drop_scattered(mut out) }
             if empty {
                 lead_with_habits(mut out, s, f)
                 add_running(mut out, s)
@@ -520,7 +582,13 @@ pub fn rebuild(mut s: State) {
                 } else if color_row(typed, SUM_SCORE) is .Some(r) { .Some(r) } else if money_row(s, typed, SUM_SCORE) is .Some(r) { .Some(r) } else { made_row(mut s, typed, SUM_SCORE) }
                 let timers: Vec<ResultItem> = []
                 let timed = add_timers(mut timers, s, f, typed, SUM_SCORE) && row is .None
-                if out.len() == 0u64 && timers.len() == 0u64 && row is .None {
+                let found = out.len() > 0u64 || timers.len() > 0u64 || row is .Some(_)
+                if !found && bare_name(typed) is .Some(name) {
+                    f = search_for(s, name)
+                    add_all(mut out, s, f, false)
+                }
+                if !found && out.len() == 0u64 {
+                    f = search_for(s, typed)
                     f.guess = true
                     add_all(mut out, s, f, false)
                 }

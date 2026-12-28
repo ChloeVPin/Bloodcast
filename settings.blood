@@ -384,13 +384,13 @@ pub fn pastes(s: State) -> bool { s.prefs.paste && s.pane.rights > 0u64 }
 
 pub fn paste_line(s: State) -> str {
     // The permission is wanted for windows and media keys too, whatever this is set to.
-    if !s.prefs.paste && (s.pane.rights > 0u64 || s.pane.asked is .None) { return "Return only copies" }
-    if s.pane.rights == 2u64 { return "Return pastes into the app you came from" }
+    if !s.prefs.paste && (s.pane.rights > 0u64 || s.pane.asked is .None) { return "${s.os.enter()} only copies" }
+    if s.pane.rights == 2u64 { return "${s.os.enter()} pastes into the app you came from" }
     if s.pane.rights == 1u64 { return "Only into the apps you chose in System Settings" }
     match s.pane.asked {
         .Some(true) => s.os.pick("In System Settings, click + and choose Bloodcast", "Allow remote interaction in the window your desktop shows")
         .Some(false) => s.os.pick("Turn on Bloodcast in the System Settings list", "This desktop lets no app paste")
-        .None => s.os.pick("Off until macOS allows it, like window commands and media keys", "Return only copies until your desktop allows it")
+        .None => s.os.pick("Off until macOS allows it, like window commands and media keys", "Enter only copies until your desktop allows it")
     }
 }
 
@@ -439,6 +439,7 @@ priv fn danger(s: State, what: Danger, key: str, label: str) -> Control {
 
 priv fn general_groups(s: State) -> Vec<FormGroup> {
     let recording = s.pane.recording && s.pane.record_for.len() == 0u64
+    let refused = s.refusal.len() > 0u64 && !s.by_hand && !recording
     let login = match s.pane.login {
         2 => "Allow it in System Settings, General, Login Items & Extensions"
         3 => "Only when Bloodcast runs as an app"
@@ -446,7 +447,7 @@ priv fn general_groups(s: State) -> Vec<FormGroup> {
     }
     let out: Vec<FormGroup> = [
         FormGroup { rows: [
-            FormRow { key: "hotkey", title: "Open Bloodcast", sub: if s.by_hand { "In your desktop’s settings, add a shortcut that runs “bloodcast toggle”" } else if recording { "Esc cancels" } else { "Shows and hides it from any app" }, also: "shortcut hotkey keyboard", controls: if s.by_hand { [] } else { [Control.Keys { target: "", caps: std.text.join(s.os.caps(s.prefs.hotkey), " ") }] } }
+            FormRow { key: "hotkey", title: "Open Bloodcast", sub: if s.by_hand { "In your desktop’s settings, add a shortcut that runs “bloodcast toggle”" } else if recording { "Esc cancels" } else if refused { "${s.refusal[0u64..find_ci(". ", s.refusal, 0u64) ?? s.refusal.len()]}. Click the shortcut to record another" } else { "Shows and hides it from any app" }, bad: refused, also: "shortcut hotkey keyboard", controls: if s.by_hand { [] } else { [Control.Keys { target: "", caps: std.text.join(s.os.caps(s.prefs.hotkey), " ") }] } }
         ] }
         FormGroup { rows: [
             FormRow { key: "login", title: "Open at login", sub: login, bad: s.pane.login == 2u64, also: "start startup launch", controls: if s.pane.login == 3u64 { [] } else { [Control.Toggle { key: "login", on: s.pane.login != 0u64 }] } }

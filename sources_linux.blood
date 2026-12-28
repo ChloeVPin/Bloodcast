@@ -201,7 +201,7 @@ pub fn linux_apps() -> Vec<AppEntry> needs { std.sys.Fs, std.sys.Env } {
 /// The pages of the desktop's settings.
 pub fn linux_panes() -> Vec<SystemEntry> needs { std.sys.Fs, std.sys.Env } {
     let desktops = env("XDG_CURRENT_DESKTOP").split(":")
-    let out: Vec<SystemEntry> = [SystemEntry { name: f.entry.name.clone(), command: f.path.clone(), symbol: f.path.clone() } for f in entries() if f.entry.is_pane(desktops)]
+    let out: Vec<SystemEntry> = [SystemEntry { name: f.entry.name.clone(), command: f.path.clone(), symbol: f.path.clone(), words: f.entry.words.clone() } for f in entries() if f.entry.is_pane(desktops)]
     out.sort_by(|a, b| by_name(a.name, b.name))
     out
 }
