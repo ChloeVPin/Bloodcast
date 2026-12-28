@@ -107,8 +107,8 @@ void bloodcast_dismiss(Window *w);
 // The display with the pointer, its scale, and what a window there is made of. Whether that can be see-through.
 bool bloodcast_x_place(float *scale, xcb_rectangle_t *on, xcb_visualid_t *visual, uint8_t *depth);
 Keyboard *bloodcast_x_keyboard(void);
-// A pointer other than the arrow, as the desktop has it (pointer.c).
-typedef enum { POINTER_TEXT, POINTER_CROSS } Pointer;
+// A pointer as the desktop has it (pointer.c). The arrow is there without asking, except on GNOME.
+typedef enum { POINTER_TEXT, POINTER_CROSS, POINTER_ARROW } Pointer;
 xcb_cursor_t bloodcast_x_pointer(Pointer which);
 void bloodcast_x_pointers_changed(void);
 // How much larger than usual the user wants everything there.

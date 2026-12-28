@@ -755,6 +755,13 @@ static void center(Window *w) {
     w->placed = true;
 }
 
+static void x_point(Window *w, bool text) {
+    // GNOME's own arrow for X11 keeps the size it had before the display's scale was changed.
+    xcb_cursor_t arrow = bloodcast_wl() ? bloodcast_x_pointer(POINTER_ARROW) : XCB_NONE;
+    xcb_change_window_attributes(x, ((XWindow *)w->own)->id, XCB_CW_CURSOR, (uint32_t[]){ text ? bloodcast_x_pointer(POINTER_TEXT) : arrow });
+    xcb_flush(x);
+}
+
 static void x_show(Window *w) {
     XWindow *own = w->own;
     dismissed = false;
@@ -766,6 +773,7 @@ static void x_show(Window *w) {
         if (!w->placed) center(w);
         place(w);
         shape(w);
+        x_point(w, w->over_text);
         if (w->gpu) bloodcast_gpu_before_show(w->gpu);
         if ((w->kind & WINDOW_KIND_MASK) == WINDOW_PANEL) {
             // The window manager took the states away when it was closed.
@@ -829,11 +837,6 @@ static void x_drag(Window *w) {
     // Nobody tells us any more when it is let go.
     bloodcast_push_point(w, EV_UP, 0, -1, -1);
     free(at);
-}
-
-static void x_point(Window *w, bool text) {
-    xcb_change_window_attributes(x, ((XWindow *)w->own)->id, XCB_CW_CURSOR, (uint32_t[]){ text ? bloodcast_x_pointer(POINTER_TEXT) : XCB_NONE });
-    xcb_flush(x);
 }
 
 const Backend bloodcast_x11 = {
