@@ -146,6 +146,15 @@ test "one of two copies of an app is told alone" {
     assert s.results[0].action == Action.QuitApp(app)
 }
 
+test "a Mac quits one of two copies of an app" {
+    let s = State { os: .Mac, running: ["/Applications/Notes.app"] }
+    update(mut s, .SetMode(.Processes))
+    take_processes(mut s, "100\t1\t0\t3000000\t/Applications/Notes.app/Contents/MacOS/Notes\n200\t1\t0\t2000000\t/Applications/Notes.app/Contents/MacOS/Notes\n", 1u64)
+    update(mut s, .ActivateSelected)
+    assert s.menu.title == "Quit Notes (100) now?" && s.menu.items[1].label == "Quit"
+    if s.menu.items[1].act is .Run(.Stop { pid, .. }) { assert pid == 100 } else { assert false }
+}
+
 test "a question about a long name keeps the number and the question mark" {
     let long = "a-program-whose-name-goes-on-and-on-and-on"
     let s = looked(.Linux, "100\t1\t0\t3000000\t/usr/bin/$long\n200\t1\t0\t2000000\t/usr/bin/$long\n")

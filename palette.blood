@@ -922,7 +922,7 @@ pub fn primary_label(s: State, item: ResultItem) -> str {
         .System => "Run"
         .Window => "Go to Window"
         .Bookmark => "Open"
-        .Process => if item.action is .QuitApp(_) { "Quit" } else { "Stop" }
+        .Process => if item.action is .QuitApp(_) || (s.os is .Mac && is_running(s.running, item.payload, false)) { "Quit" } else { "Stop" }
         .Timer => if item.action is .StopTimer(_) { "Stop" } else { "Start" }
         .Fallback => "Search"
         .MenuItem => "Choose"
