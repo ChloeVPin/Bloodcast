@@ -1,6 +1,7 @@
 // Blood's window host on Linux. Blood 0.0.23 has one of its own there, but it knows no panels, no shortcuts and no
 // glass, and wants a graphics library of 30 MB beside it. `scripts/cc-linux.sh` has the linker send all calls to
 // that one here.
+#include "settings.h"
 #include "window.h"
 #include <math.h>
 #include <unistd.h>
@@ -48,7 +49,19 @@ void bloodcast_push(Window *w, HostEvent ev) {
 
 static int32_t sixteenth(float v) { return (int32_t)lroundf(fmaxf(-1e6f, fminf(v, 1e6f)) * 16.0f); }
 
+static int64_t right_at = -1;
+
+// Where the palette was right-clicked since the last call, as x * 65536 + y in whole points from its top left, or
+// -1. Blood has no message for the right button.
+int64_t bloodcast_right_click(void) {
+    int64_t at = right_at;
+    right_at = -1;
+    return at;
+}
+
 void bloodcast_push_point(Window *w, uint32_t kind, uint32_t mods, float x, float y) {
+    bool inside = x >= 0 && y >= 0 && x < w->w_pt && y < w->h_pt;
+    if (kind == EV_DOWN && mods & BUTTON_RIGHT && inside && (w->kind & WINDOW_KIND_MASK) == WINDOW_PANEL) right_at = (int64_t)x * 65536 + (int64_t)y;
     bloodcast_push(w, (HostEvent){ .kind = kind, .mods = mods, .a = sixteenth(x), .b = sixteenth(y) });
 }
 
@@ -228,6 +241,8 @@ uint64_t HOST(set_visible)(uint64_t handle, uint64_t visible) {
     if (visible) {
         bool was = w->visible;
         w->visible = true;
+        w->look.more_contrast = bloodcast_more_contrast();
+        if (w->gpu) bloodcast_gpu_look(w->gpu, &w->look);
         gpu_of(w); // It has a look at the screen before the window is on it.
         w->with->show(w);
         if (w->missed && w->with->ready(w)) bloodcast_draw_again(w);
@@ -239,6 +254,14 @@ uint64_t HOST(set_visible)(uint64_t handle, uint64_t visible) {
         bloodcast_set_focus(w, false);
         if (w->gpu) bloodcast_gpu_after_hide(w->gpu);
     }
+    return 1;
+}
+
+// Hides the palette and gives the keyboard to the window the user came from. The desktop does so by itself, unless
+// Settings is open too, which `target` then says.
+uint64_t HOST(hide_to_app)(uint64_t handle, int32_t target) {
+    HOST(set_visible)(handle, 0);
+    if (target) bloodcast_to_target();
     return 1;
 }
 
@@ -368,9 +391,24 @@ uint64_t HOST(set_glass)(uint64_t handle, const GlassKnobs *knobs, uint64_t len)
     if (!w || !len) return 0;
     w->look.level = BLOODCAST_GLASS_FULL;
     w->look.panel_radius = knobs->corner_radius;
+    for (int i = 0; i < 3; i++) w->look.scrim[i] = (float)(knobs->tint_rgb >> (16 - 8 * i) & 255) / 255.0f;
+    w->look.scrim[3] = knobs->tint_alpha;
     w->look.backdrop = true;
     if (w->gpu) bloodcast_gpu_look(w->gpu, &w->look);
     return 1;
+}
+
+// The palette's own glass. That of its controls comes with their quads.
+uint64_t bloodcast_glass_sync(float scrim_alpha, float fade_h, const float *rects, size_t count) {
+    (void)rects, (void)count;
+    for (int i = 0; windows[i]; i++) {
+        Window *w = windows[i];
+        if ((w->kind & WINDOW_KIND_MASK) != WINDOW_PANEL) continue;
+        w->look.scrim[3] = scrim_alpha;
+        w->look.fade_pt = fade_h;
+        if (w->gpu) bloodcast_gpu_look(w->gpu, &w->look);
+    }
+    return 0;
 }
 
 uint64_t HOST(upload_external_pixels)(uint64_t handle, uint64_t slot, const uint8_t *pixels, uint64_t len, uint64_t w, uint64_t h, uint64_t row, uint64_t order) {

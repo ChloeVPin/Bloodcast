@@ -97,6 +97,7 @@ bool bloodcast_wl_places(void);
 struct wl_seat *bloodcast_wl_seat(void);
 // The number of the last key or click, which Wayland wants for much of what a program does.
 uint32_t bloodcast_wl_serial(void);
+Keyboard *bloodcast_wl_keyboard(void);
 // The surface that has the keyboard, or NULL.
 struct wl_surface *bloodcast_wl_surface(void);
 
@@ -106,10 +107,18 @@ struct wl_surface *bloodcast_wl_surface(void);
 bool bloodcast_target_in_front(void);
 void bloodcast_to_target(void);
 bool bloodcast_target_is_terminal(void);
+int64_t bloodcast_target(void);
 // Whether one of our windows has the keyboard.
 bool bloodcast_any_focus(void);
 // Listens no more for what other windows do.
 void bloodcast_tops_close(void);
+
+// --- Pasting (paste.c)
+
+// How many pastes have not been made yet.
+uint64_t bloodcast_pasting(void);
+// Finds out how it can be done here.
+void bloodcast_paste_find(void);
 
 // --- Starting things (launch.c)
 

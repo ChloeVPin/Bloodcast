@@ -251,6 +251,7 @@ void bloodcast_start(void) {
     atexit(at_the_end);
     open_door();
     bloodcast_settings_read();
+    bloodcast_paste_find();
     if (started_with("settings")) menu_choice = MENU_SETTINGS;
 }
 
@@ -270,7 +271,7 @@ void bloodcast_offscreen_turn(void) { bloodcast_pump(0); }
 static uint8_t *carried;
 static size_t carried_len, carried_text;
 
-uint64_t bloodcast_busy(void) { return bloodcast_runs_under_way() || bloodcast_texts_unread() > 0; }
+uint64_t bloodcast_busy(void) { return bloodcast_runs_under_way() || bloodcast_pasting() || bloodcast_texts_unread() > 0; }
 
 static void keep_open(const char *name, int fd) {
     if (fd < 0) return;

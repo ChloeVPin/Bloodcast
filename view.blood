@@ -288,7 +288,9 @@ fn draw(s: State, mut v: ui.View<Msg>) {
 
     // The panel scrim over the native glass: dark, translucent, rounded by the window layer.
     // With native controls the scrim is a native layer too, below their glass.
-    let scrim = if s.native_glass { clear } else { ui.Color.srgb(14u8, 11u8, 11u8, scrim_alpha(s)) }
+    // On Linux it is part of the glass, which `native/linux` draws under everything.
+    let linux = s.os is .Linux
+    let scrim = if s.native_glass || linux { clear } else { ui.Color.srgb(14u8, 11u8, 11u8, scrim_alpha(s)) }
     let root_st = v.style(ui.Style { bg: .Some(scrim) })
     let field_st = v.style(ui.Style {
         bg: .Some(clear)
@@ -339,7 +341,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
 
     // Without native glass the controls fall back to Blood's own lit pill.
     // Control labels go on the overlay layer, above the native glass.
-    let glass_base = if s.native_glass { ui.Style { bg: .Some(clear), overlay: true, blocks_input: false } } else { ui.Style {
+    let glass_base = if s.native_glass { ui.Style { bg: .Some(clear), overlay: true, blocks_input: false } } else if linux { glass_style(GLASS_REGULAR, FLOAT_RADIUS, 0.0) } else { ui.Style {
         overlay: true
         blocks_input: false
         frost: 0.92

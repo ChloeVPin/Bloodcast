@@ -61,6 +61,7 @@ struct wl_seat *bloodcast_wl_seat(void) {
     return seat;
 }
 uint32_t bloodcast_wl_serial(void) { return serial; }
+Keyboard *bloodcast_wl_keyboard(void) { return &keyboard; }
 struct wl_surface *bloodcast_wl_surface(void) { return typed_in ? ((WlWindow *)typed_in->own)->surface : NULL; }
 
 static Window *window_with(struct wl_surface *surface) {
