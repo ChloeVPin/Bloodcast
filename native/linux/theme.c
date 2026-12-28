@@ -8,29 +8,6 @@
 
 // --- Which theme
 
-// What X apps are told by the desktop's settings daemon.
-static char *x_theme(void) {
-    if (!bloodcast_x()) return NULL;
-    static const char key[] = "Net/IconThemeName";
-    char *name = NULL;
-    xcb_get_selection_owner_reply_t *who = xcb_get_selection_owner_reply(bloodcast_x(), xcb_get_selection_owner(bloodcast_x(), bloodcast_x_atom("_XSETTINGS_S0")), NULL);
-    size_t len = 0;
-    xcb_atom_t all = bloodcast_x_atom("_XSETTINGS_SETTINGS");
-    uint8_t *list = who && who->owner ? bloodcast_x_property(who->owner, all, all, &len) : NULL;
-    // The type, a gap, the name's length, the name, a serial of four bytes, then the value's length and the value.
-    uint8_t *at = list ? memmem(list, len, key, sizeof key - 1) : NULL;
-    if (at) {
-        uint8_t *value = at + (sizeof key - 1 + 3) / 4 * 4 + 4;
-        uint32_t n = 0;
-        if (value + 4 <= list + len) memcpy(&n, value, 4);
-        if (list[0] != 0) n = __builtin_bswap32(n);
-        if (n && n < 128 && value + 4 + n <= list + len) name = strndup((char *)value + 4, n);
-    }
-    free(list);
-    free(who);
-    return name;
-}
-
 static char *from_file(const char *name, const char *group, const char *key) {
     char *path = bloodcast_format("%s/%s", bloodcast_config_home(), name), *text = bloodcast_read_file(path, NULL);
     char *value = text ? bloodcast_entry(text, group, key, false) : NULL;
@@ -59,7 +36,7 @@ const char *bloodcast_icon_theme(void) {
     if (name) return name;
     bool kde = bloodcast_desktop() == DESKTOP_KDE;
     char *found = kde ? from_file("kdeglobals", "Icons", "Theme") : NULL;
-    if (!there(found) && !kde) free(found), found = x_theme();
+    if (!there(found) && !kde) free(found), found = bloodcast_x_setting("Net/IconThemeName");
     if (!there(found)) {
         const char *said = bloodcast_setting(kde ? "Theme" : "icon-theme");
         // The desktop answers soon, if it does.

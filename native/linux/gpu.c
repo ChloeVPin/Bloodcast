@@ -498,6 +498,20 @@ static bool sort(Bytes *out, Sorted *to, const void *items, uint64_t count, size
     return true;
 }
 
+// Blood marks the control that has the keyboard with a thin line in the color of the text, 3.5 points outside of it. On
+// macOS it is a wide one in the accent color, right at its edge.
+static void color_rings(const BloodcastGpu *g, QuadInst *quads, uint64_t count) {
+    uint32_t rgb = g->look.accent ? g->look.accent : g->look.light ? 0x0076F6u : 0x2D7CFCu;
+    float a = g->look.more_contrast ? 1.0f : 0.5f;
+    for (uint64_t i = 0; i < count; i++) {
+        QuadInst *q = quads + i;
+        if (q->kind != QUAD_RECT || q->border.x != 1.5f || q->fill.w != 0.0f || fabsf((float)q->second_ink.w - 0.8f) > 0.01f) continue;
+        q->border.x = 3.5f;
+        for (int c = 0; c < 3; c++) q->second_ink[c] = (_Float16)(linear((uint8_t)(rgb >> (16 - 8 * c))) * a);
+        q->second_ink.w = (_Float16)a;
+    }
+}
+
 static void draw(Shared *s, Pass layout, size_t at, uint32_t count) {
     const Layout *l = &LAYOUTS[layout];
     (void)s;
@@ -709,6 +723,7 @@ static bool draw_scene(BloodcastGpu *g, const BloodcastFrame *f) {
     stream.len = 0;
     if (!sort(&stream, &quads, f->quads, f->quad_count, sizeof *f->quads, quad_key) || !sort(&stream, &tris, f->tris, f->tri_count, sizeof *f->tris, tri_key)
         || !sort(&stream, &images, f->images, f->image_count, sizeof *f->images, image_key) || !sort(&stream, &strokes, f->strokes, f->stroke_count, sizeof *f->strokes, stroke_key)) return false;
+    color_rings(g, (QuadInst *)(stream.bytes + quads.at), f->quad_count);
     size_t letters_at = stream.len = (stream.len + 15) & ~(size_t)15;
     if (letters.len) {
         void *to = more(&stream, letters.len);

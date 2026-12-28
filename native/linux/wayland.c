@@ -582,6 +582,8 @@ static void fit(Window *w) {
     } else if (own->top) {
         xdg_surface_set_window_geometry(own->xdg, m, m, width - 2 * m, height - 2 * m);
         xdg_toplevel_set_min_size(own->top, (int32_t)w->min_w, (int32_t)w->min_h);
+        bool fixed = w->min_w >= w->w_pt && w->min_h >= w->h_pt;
+        xdg_toplevel_set_max_size(own->top, fixed ? width - 2 * m : 0, fixed ? height - 2 * m : 0);
     }
     if (w->gpu) bloodcast_gpu_place(w->gpu, output_count == 1 ? outputs[0].title : NULL, w->x, w->y);
 }
@@ -721,7 +723,16 @@ static void wl_before(Window *w) {
 
 static void wl_after(Window *w) { (void)w; }
 
+static void wl_drag(Window *w) {
+    WlWindow *own = w->own;
+    if (!own->top) return;
+    xdg_toplevel_move(own->top, seat, serial);
+    wl_display_flush(display);
+    // Nobody tells us any more when it is let go.
+    bloodcast_push_point(w, EV_UP, 0, -1, -1);
+}
+
 const Backend bloodcast_wayland = {
     .open = wl_open, .close = wl_close, .show = wl_show, .hide = wl_hide, .resize = wl_resize, .rename = wl_rename, .move = wl_resize,
-    .ready = wl_ready, .before_frame = wl_before, .after_frame = wl_after, .display = wl_display_of,
+    .ready = wl_ready, .before_frame = wl_before, .after_frame = wl_after, .display = wl_display_of, .drag = wl_drag,
 };

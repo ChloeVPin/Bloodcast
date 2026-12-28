@@ -43,6 +43,9 @@ extern service Native {
     fn form_close() = "bloodcast_form_close"
     fn form_event(mut out: [u8]) -> u64 = "bloodcast_form_event"
     fn form_choose_app() = "bloodcast_form_choose_app"
+    fn form_record(on: u64) = "bloodcast_form_record"
+    fn desktop_colors() -> u64 = "bloodcast_desktop_colors"
+    fn drag_window() = "bloodcast_drag_window"
     fn form_choose_export() = "bloodcast_form_choose_export"
     fn form_press(name: [u8]) -> u64 = "bloodcast_form_press"
     fn form_key(ch: u64, code: u64, mods: u64) = "bloodcast_form_key"
@@ -122,7 +125,11 @@ priv fn push_rect(mut out: Vec<f32>, w: ui.Scene<Msg>, id: ui.Id, radius: f32) {
     out.push(radius)
 }
 
-fn scrim_alpha(s: State) -> f32 { if s.more_contrast { SCRIM_ALPHA_MORE } else { SCRIM_ALPHA } }
+fn scrim_alpha(s: State) -> f32 {
+    if s.more_contrast { return SCRIM_ALPHA_MORE }
+    // On Linux the user chooses, and 25 looks like a Mac. Never so little that words get lost.
+    if s.os is .Linux { 1.0 - slid(s, "glass", s.prefs.glass).to_f32() * 0.008 } else { SCRIM_ALPHA }
+}
 
 /// Move the native glass under the controls where the scene last laid them out. Returns false on
 /// systems without native glass, where `draw` paints its own scrim and controls instead.

@@ -7,7 +7,7 @@
 static struct { const char *group, *key; char *value; } settings[] = {
     { "org.freedesktop.appearance", "contrast", NULL }, { "org.freedesktop.appearance", "reduced-motion", NULL }, { "org.gnome.desktop.interface", "enable-animations", NULL },
     { "org.gnome.desktop.interface", "icon-theme", NULL }, { "org.gnome.desktop.a11y.interface", "high-contrast", NULL }, { "org.kde.kdeglobals.KDE", "AnimationDurationFactor", NULL },
-    { "org.kde.kdeglobals.Icons", "Theme", NULL },
+    { "org.kde.kdeglobals.Icons", "Theme", NULL }, { "org.freedesktop.appearance", "color-scheme", NULL }, { "org.freedesktop.appearance", "accent-color", NULL }, { "org.gnome.desktop.interface", "gtk-theme", NULL },
 };
 #define COUNT (sizeof settings / sizeof *settings)
 
@@ -30,6 +30,21 @@ static void take_value(const char *group, const char *key, DBusMessageIter *valu
         case DBUS_TYPE_INT32: dbus_message_iter_get_basic(value, &v), text = bloodcast_format("%d", v.i32); break;
         case DBUS_TYPE_BOOLEAN: dbus_message_iter_get_basic(value, &v), text = strdup(v.bool_val ? "true" : "false"); break;
         case DBUS_TYPE_DOUBLE: dbus_message_iter_get_basic(value, &v), text = bloodcast_format("%g", v.dbl); break;
+        case DBUS_TYPE_STRUCT: {
+            // A color: three parts, or numbers out of range for none.
+            DBusMessageIter part;
+            uint32_t rgb = 0;
+            bool ok = true;
+            dbus_message_iter_recurse(value, &part);
+            for (int i = 0; i < 3 && ok; i++, dbus_message_iter_next(&part)) {
+                ok = dbus_message_iter_get_arg_type(&part) == DBUS_TYPE_DOUBLE;
+                if (ok) dbus_message_iter_get_basic(&part, &v);
+                ok = ok && v.dbl >= 0 && v.dbl <= 1;
+                if (ok) rgb = rgb << 8 | (uint32_t)(v.dbl * 255 + 0.5);
+            }
+            if (ok) text = bloodcast_format("%06x", rgb);
+            break;
+        }
         default: return;
     }
     for (size_t i = 0; i < COUNT; i++) {
@@ -73,6 +88,7 @@ static DBusHandlerResult heard(DBusConnection *bus, DBusMessage *m, void *unused
     dbus_message_iter_get_basic(&all, &key);
     dbus_message_iter_next(&all);
     take_value(group, key, &all);
+    bloodcast_wake_loop();
     return DBUS_HANDLER_RESULT_NOT_YET_HANDLED;
 }
 
