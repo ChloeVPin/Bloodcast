@@ -276,7 +276,7 @@ pub fn load_snippets(mut problems: Vec<str>) -> Vec<SnippetEntry> needs { std.sy
     if dir.len() == 0u64 { return [] }
     if !(std.sys.Fs.exists(dir) ?? true) {
         let made = try std.sys.Fs.make_dir_all(dir)
-        if made is .Ok { let _ = write_own("snippets/Welcome.md", welcome_snippet(in_home(config_dir(), home_dir()), this_os().pick("Return", "Enter"))) }
+        if made is .Ok { let _ = write_own("snippets/Welcome.md", welcome_snippet(in_home(config_dir(), home_dir()), this_os().enter())) }
     }
     let listed = (try std.sys.Fs.list(dir)).ok()
     if listed is .None { problems.push("The snippets folder can’t be read") }

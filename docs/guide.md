@@ -17,7 +17,7 @@
 | Cmd+, | Settings |
 | Cmd+R, Cmd+Q | Reload your files, or quit |
 
-On Linux, Cmd is Ctrl and Option is Alt. More about it is [below](#on-linux).
+On Linux, Cmd is Ctrl, Option is Alt and Return is Enter. More about it is [below](#on-linux).
 
 With a mouse, the highlight follows the pointer. Click to open. The button at the end of the row, or a right click, opens the same menu as Cmd+K.
 
@@ -114,6 +114,7 @@ Bloodcast is signed ad hoc, so macOS forgets this after each update and you have
 - **The shortcut** is Alt+Space. On a desktop that lets no app have shortcuts, add one in its settings that runs `bloodcast toggle`.
 - **Pasting, window commands and the list of windows** work as far as your desktop allows. Settings says what is missing, and what your desktop can't do is left out of the search.
 - **Ctrl+Y** shows a file in Bloodcast itself.
+- **Your files** are in `~/.config/bloodcast/`.
 - **The text in screenshots** is read when Tesseract is installed, and kept in `~/.cache/bloodcast/screenshots.tsv`.
 - **The icon** is in the system tray. GNOME needs the AppIndicator extension for it.
 

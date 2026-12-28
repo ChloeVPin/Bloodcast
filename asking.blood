@@ -208,10 +208,10 @@ pub fn asking_hint(s: State) -> str {
 pub fn asking_help(s: State) -> str {
     if s.asking.what.then is .Save | .SaveLink {
         if question(s).key == "address" { return "Type a web address or a path. {query} in it asks each time" }
-        return "Type a name for the ${if s.asking.what.then is .Save { "snippet" } else { "link" }}, then press Return"
+        return "Type a name for the ${if s.asking.what.then is .Save { "snippet" } else { "link" }}, then press ${s.os.enter()}"
     }
     let into = match s.asking.what.then { .Open => "link", .Run => "command", _ => "snippet" }
-    "Type what to put into this $into, then press Return"
+    "Type what to put into this $into, then press ${s.os.enter()}"
 }
 
 /// Why what is typed can't be an answer, or `""`.

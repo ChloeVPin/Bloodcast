@@ -384,13 +384,13 @@ pub fn pastes(s: State) -> bool { s.prefs.paste && s.pane.rights > 0u64 }
 
 pub fn paste_line(s: State) -> str {
     // The permission is wanted for windows and media keys too, whatever this is set to.
-    if !s.prefs.paste && (s.pane.rights > 0u64 || s.pane.asked is .None) { return "Return only copies" }
-    if s.pane.rights == 2u64 { return "Return pastes into the app you came from" }
+    if !s.prefs.paste && (s.pane.rights > 0u64 || s.pane.asked is .None) { return "${s.os.enter()} only copies" }
+    if s.pane.rights == 2u64 { return "${s.os.enter()} pastes into the app you came from" }
     if s.pane.rights == 1u64 { return "Only into the apps you chose in System Settings" }
     match s.pane.asked {
         .Some(true) => s.os.pick("In System Settings, click + and choose Bloodcast", "Allow remote interaction in the window your desktop shows")
         .Some(false) => s.os.pick("Turn on Bloodcast in the System Settings list", "This desktop lets no app paste")
-        .None => s.os.pick("Off until macOS allows it, like window commands and media keys", "Return only copies until your desktop allows it")
+        .None => s.os.pick("Off until macOS allows it, like window commands and media keys", "Enter only copies until your desktop allows it")
     }
 }
 
