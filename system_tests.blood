@@ -62,7 +62,7 @@ test "a desktop is asked in its own words" {
 
 test "what can't work is left out" {
     let bare = linux_system(Desk { names: "sway", wayland: true, tools: ["loginctl"] })
-    for gone in ["Toggle Wi-Fi", "Sleep Displays", "Toggle Dark Mode", "Eject All Disks", "Open Trash", "Empty Trash"] { assert command_of(bare, gone) == "" }
+    for gone in ["Toggle Wi-Fi", "Toggle Bluetooth", "Sleep Displays", "Toggle Dark Mode", "Eject All Disks", "Open Trash", "Empty Trash"] { assert command_of(bare, gone) == "" }
     // Without systemd, elogind has the same words.
     assert command_of(bare, "Sleep") == "loginctl suspend"
     // Nothing would wake the displays again.
