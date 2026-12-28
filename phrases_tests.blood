@@ -32,6 +32,22 @@ test "a switch goes before its settings when it is to be turned" {
     assert told_to("volume 30") == "Set Volume to 30%" && told_to("set volume to 5%") == "Set Volume to 5%" && told_to("vol 101") == "" && told_to("volume 50") == "Set Volume to 50%"
 }
 
+test "the computer stays awake for as long as it is said" {
+    let s = talker()
+    s.now = 1798486778
+    s.utc_offset = -18000
+    s.zone = "America/New_York"
+    for c in [("keep awake for 45 min", "Keep Awake for 45 Minutes", 45u64), ("caffeinate 2h", "Keep Awake for 2 Hours", 120u64), ("keep my mac awake 1 hour 30 min", "Keep Awake for 1 Hour 30 Minutes", 90u64), ("keep awake until 6pm", "Keep Awake Until 6:00 PM", 201u64), ("stay awake until 6", "Keep Awake Until 6:00 PM", 201u64), ("keep awake for 1 hour", "Keep Awake for 1 Hour", 60u64)] {
+        update(mut s, .SetQuery(c.0.clone()))
+        assert s.results[0u64].title == c.1 && s.results[0u64].action == Action.Carry(.KeepAwake(c.2))
+        assert s.results.len() == 1u64 || !s.results[1u64].title.starts_with("Keep Awake")
+    }
+    for q in ["keep awake", "keep awake for", "keep awake 5", "coffee 5 beans", "keep awake for 3 days", "stay awake forever"] {
+        update(mut s, .SetQuery(q.clone()))
+        assert !s.results.any(|r| r.title.contains("Until") || r.title.contains("Minutes") || r.title.contains("Day"))
+    }
+}
+
 test "a view is asked for with what to look for in it" {
     assert told_to("clipboard invoice") == "Find “invoice” in Clipboard History" && told_to("find report") == "Find “report” in Files" && told_to("github bookmark") == "Find “github” in Bookmarks"
     assert told_to("heart emoji") == "Find “heart” in Emoji & Symbols" && told_to("shrug") == "Find “shrug” in Emoji & Symbols" && told_to("euro sign") == "Find “euro” in Emoji & Symbols"

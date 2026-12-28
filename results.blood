@@ -619,6 +619,7 @@ pub fn rebuild(mut s: State) {
                 drop_scattered(mut out, row is .Some(_) || choices.len() > 0u64 || timers.any(|t| t.score >= MEANT))
                 if here_row(s, "Results") is .Some(r) { out.push(r) }
                 add_volume(mut out, typed)
+                add_awake(mut out, s, typed)
                 // What is only told by the way leaves room for the rest: Tokyo is a tower among the emoji too.
                 let told = if row is .Some(r) { r.score == SCATTERED && r.kind is .Calculator } else { false }
                 let found = out.len() > 0u64 || timers.any(|t| t.score >= MEANT) || choices.len() > 0u64 || (row is .Some(_) && !told)

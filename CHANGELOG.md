@@ -31,7 +31,7 @@
 - Passwords, PINs, UUIDs, random numbers, dice and coins: type `new password`, `uuid`, `random 1-100` or `2d6`
 - Type a web address or a path to open it, or an email address to write to it
 - Type a color, such as `#c8152f`, to see it and to get it as RGB, HSL or hex. Pick Color copies one from the screen
-- Keep Awake keeps the computer and its display on, for as long as you like or for 1 or 4 hours
+- Keep Awake keeps the computer and its display on, for as long as you like, for 1 or 4 hours, or as you say: `keep awake for 45 min` or `keep awake until 6pm`
 - Timers: type `timer 10m`, `timer 25 min tea` or `remind me in 20 minutes to call`. The time left stands on top of the search, Cmd+K there adds minutes, and a sound and a message tell when it is up
 - Alarms for the next 24 hours: `alarm 7am` or `remind me to call mom at 5pm`
 - Running Processes shows what each app and program takes, with its helpers in one row, and quits or stops it
