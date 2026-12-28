@@ -217,6 +217,8 @@ uint64_t bloodcast_reader(void) {
     }
     if (started_with("--help") || started_with("-h") || started_with("help")) return fputs(help, stdout), 1;
     if (started_with("quit")) return tell_other("quit"), 1;
+    // For install.sh --remove.
+    if (started_with("--give-back")) return bloodcast_give_back(), 1;
     static const char *const known[] = { "toggle", "show", "settings", "press", "--autostart", NULL };
     bool is_known = false;
     for (int i = 0; known[i]; i++) is_known |= !strcmp(w[1], known[i]);

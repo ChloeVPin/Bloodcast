@@ -68,6 +68,9 @@ test "the paste switch asks macOS first, then turns pasting off and on" {
     s.pane.want_paste = false
     s.pane.asked = .Some(true)
     assert paste_line(s) == "In System Settings, click + and choose Bloodcast"
+    s.os = .Linux
+    assert paste_line(s) == "Allow remote interaction in the window your desktop shows"
+    s.os = .Mac
     s.pane.rights = 2
     assert pastes(s) && paste_line(s) == "Return pastes into the app you came from"
     update(mut s, .Pane(.Flip(.Paste)))

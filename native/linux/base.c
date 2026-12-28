@@ -71,6 +71,30 @@ char *bloodcast_read_file(const char *path, size_t *len) {
     return t.data;
 }
 
+static char *kept_path(const char *name) {
+    const char *state = getenv("XDG_STATE_HOME");
+    return state && state[0] == '/' ? bloodcast_format("%s/bloodcast/%s", state, name) : bloodcast_format("%s/.local/state/bloodcast/%s", bloodcast_home(), name);
+}
+
+char *bloodcast_kept(const char *name) {
+    char *path = kept_path(name), *text = bloodcast_read_file(path, NULL);
+    free(path);
+    if (text && !*text) free(text), text = NULL;
+    return text;
+}
+
+void bloodcast_keep(const char *name, const char *text) {
+    char *path = kept_path(name);
+    // The folders on the way there.
+    for (char *slash = strchr(path + 1, '/'); slash; slash = strchr(slash + 1, '/')) *slash = 0, mkdir(path, 0700), *slash = '/';
+    if (!text) unlink(path);
+    else {
+        FILE *f = fopen(path, "we");
+        if (f) fchmod(fileno(f), 0600), fputs(text, f), fclose(f);
+    }
+    free(path);
+}
+
 static uint32_t crc_of(uint32_t crc, const uint8_t *bytes, size_t len) {
     crc = ~crc;
     for (size_t i = 0; i < len; i++) {

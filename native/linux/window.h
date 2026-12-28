@@ -90,6 +90,7 @@ xcb_window_t bloodcast_x_helper(void);
 void bloodcast_x_tell(xcb_window_t window, const char *type, uint32_t a, uint32_t b, uint32_t c);
 // Whether the window manager knows `name`, one of `_NET_SUPPORTED`.
 bool bloodcast_x_supports(const char *name);
+bool bloodcast_x_dismissed(void);
 Keyboard *bloodcast_x_keyboard(void);
 // What the desktop's settings daemon tells X apps, such as "Net/ThemeName", to free, or NULL.
 char *bloodcast_x_setting(const char *key);
@@ -113,6 +114,8 @@ struct wl_surface *bloodcast_wl_surface(void);
 bool bloodcast_target_in_front(void);
 void bloodcast_to_target(void);
 bool bloodcast_target_is_terminal(void);
+bool bloodcast_target_unknown(void);
+bool bloodcast_own_primary(void);
 int64_t bloodcast_target(void);
 // Whether one of our windows has the keyboard.
 bool bloodcast_any_focus(void);

@@ -291,6 +291,8 @@ static bool elsewhere; // KDE told of a window in front
 xcb_window_t bloodcast_target_window(void) { return target; }
 struct zwlr_foreign_toplevel_handle_v1 *bloodcast_target_toplevel(void) { return chosen; }
 bool bloodcast_target_is_terminal(void) { return is_terminal(target_app); }
+// GNOME does not tell which app it is.
+bool bloodcast_target_unknown(void) { return bloodcast_wl() && !target && !target_app; }
 
 // Writes the name of the app in front, or nothing when that is this app or nobody knows. With `remember` it becomes
 // where pasting goes.
@@ -488,7 +490,7 @@ uint64_t bloodcast_quit_app(const uint8_t *bytes, size_t len) {
 
 // Where the keyboard went when the palette lost it: 0 nowhere, 2 to another app or window. Linux takes it only for good.
 uint64_t bloodcast_keys_went(void) {
-    if (bloodcast_wl_places()) return 2;
+    if (bloodcast_wl_places() || bloodcast_x_dismissed()) return 2;
     xcb_window_t window = x_active();
     return window && x_is_ours(window) ? 0 : 2;
 }

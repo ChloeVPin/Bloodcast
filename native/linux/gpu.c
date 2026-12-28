@@ -891,6 +891,7 @@ static Shared *share(GlPlatform on, void *native, const char **why) {
     if (!s) {
         s = calloc(1, sizeof *s);
         if (!s) return NULL;
+        bloodcast_hurry();
         if (!(s->gl = bloodcast_gl(on, native, why))) { free(s); return NULL; }
         p_glGenVertexArrays(1, &s->vao);
         p_glGenBuffers(1, &s->stream);
@@ -988,7 +989,7 @@ uint32_t bloodcast_gpu_x11_visual(void) {
 
 void bloodcast_gpu_look(BloodcastGpu *g, const BloodcastLook *look) {
     if (!g || memcmp(&g->look, look, sizeof *look) == 0) return;
-    if (look->backdrop && (look->light != g->look.light || !g->look.backdrop)) bloodcast_behind_expect(g->behind, look->light);
+    if (look->backdrop && !g->look.backdrop) bloodcast_behind_expect(g->behind);
     g->look = *look;
     g->under_stale = true;
 }
@@ -1024,7 +1025,7 @@ void bloodcast_gpu_place(BloodcastGpu *g, const char *output, float x, float y) 
 }
 
 void bloodcast_gpu_before_show(BloodcastGpu *g) {
-    if (g && g->look.backdrop && bloodcast_behind_look(g->behind, g->look.light)) take_behind(g);
+    if (g && g->look.backdrop && bloodcast_behind_look(g->behind)) take_behind(g);
 }
 
 // Hands on what lay behind the window, for the next one that opens in its place.
@@ -1045,7 +1046,7 @@ static void leave_behind(BloodcastGpu *g) {
 void bloodcast_gpu_after_hide(BloodcastGpu *g) {
     if (!g) return;
     if (current(g)) leave_behind(g);
-    bloodcast_behind_forget(g->behind, g->look.light);
+    bloodcast_behind_forget(g->behind);
     if (current(g)) drop_pictures(g);
 }
 

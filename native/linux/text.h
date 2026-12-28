@@ -4,6 +4,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+void bloodcast_hurry(void);
+
 // One shaped glyph: `font` is a sized font, for `bloodcast_text_raster`. Lengths are in pixels.
 typedef struct {
     uint32_t gid, cluster;
