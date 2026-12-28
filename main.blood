@@ -33,7 +33,8 @@ fn on_msg(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
 fn turn_ms(s: State, visible: bool) -> u64 {
     if s.dirty || (visible && (s.scroll_push || s.art.more)) { return 0u64 }
     if s.pane.open && s.pane.art.more { return 0u64 }
-    if visible || s.pane.open || s.timers.len() > 0u64 || (s.prefs.clipboard && !s.paused) { TURN_MS } else { TURN_IDLE_MS }
+    // A Linux desktop tells at once when something is copied. A Mac has to be asked.
+    if visible || s.pane.open || s.timers.len() > 0u64 || (s.os is .Mac && s.prefs.clipboard && !s.paused) { TURN_MS } else { TURN_IDLE_MS }
 }
 
 fn no_event() -> ui.engine.HostEvent { ui.engine.HostEvent { kind: 0u32, mods: 0u32, a: 0, b: 0, t_ns: 0u64 } }
