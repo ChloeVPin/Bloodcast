@@ -361,6 +361,17 @@ priv fn is_host(host: str) -> bool {
     false
 }
 
+/// Whether `v` is an email address.
+priv fn is_mailbox(v: str) -> bool {
+    let parts = v.split("@")
+    if parts.len() != 2u64 || parts[0].len() == 0u64 || !is_host(parts[1]) { return false }
+    for i in 0..parts[0].len() {
+        let b = parts[0].byte(i)
+        if !(is_alnum(b) || b >= 128u8 || b == 43u8 || b == 45u8 || b == 46u8 || b == 95u8) { return false }
+    }
+    parts[1].byte(parts[1].len() - 1u64) > 57u8
+}
+
 /// The address to open for `typed`, when it is one.
 pub fn typed_link(typed: str) -> Option<str> {
     let v = typed.trim()
@@ -372,6 +383,7 @@ pub fn typed_link(typed: str) -> Option<str> {
         let fine = scheme.len() > 1u64 && scheme.len() + 3u64 < v.len() && !eq_ci(scheme, "file") && open_target(v, "") == v
         return if fine { .Some(v.clone()) } else { .None }
     }
+    if is_mailbox(v) { return .Some("mailto:$v") }
     let end = v.len()
     for i in 0..v.len() {
         if v.byte(i) == 47u8 || v.byte(i) == 63u8 || v.byte(i) == 35u8 {

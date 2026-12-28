@@ -23,12 +23,12 @@
 - Clear Clipboard History, Quit Bloodcast, Import from Raycast, Shortcuts & Aliases and the guide are in the search
 - The search knows other words for things: `reboot` finds Restart, `do not disturb` finds Focus, `imessage` finds Messages, and `help` finds the guide to Bloodcast
 - Passwords, PINs, UUIDs, random numbers, dice and coins: type `new password`, `uuid`, `random 1-100` or `2d6`
-- Type a web address or a path to open it
+- Type a web address or a path to open it, or an email address to write to it
 - Type a color, such as `#c8152f`, to see it and to get it as RGB, HSL or hex. Pick Color copies one from the screen
 - Keep Awake keeps the computer and its display on, for as long as you like or for 1 or 4 hours
 - Timers: type `timer 10m`, `timer 25 min tea` or `remind me in 20 minutes to call`. The time left stands on top of the search, Cmd+K there adds minutes, and a sound and a message tell when it is up
 - Running Processes shows what each app and program takes, with its helpers in one row, and quits or stops it
-- The calculator answers dates and times (`days until march 3`, `3pm london in new york`), number bases, tips, discounts and split bills, and knows about 150 units. `10 km` alone is shown in miles, and `72 f` in Celsius
+- The calculator answers dates and times (`days until march 3`, `3pm london in new york`), number bases, tips, discounts and split bills, and knows about 150 units. `10 km` alone is shown in miles, `72 f` in Celsius, `march 3` with its weekday, and `90 min` in hours, with a timer to start for it
 - It converts about 150 currencies (`100 usd to eur`) once you turn that on in Settings, Search. While it is on, Bloodcast gets one table of rates from [Frankfurter](https://frankfurter.dev) once a day. Nothing you type leaves your computer. `100 usd in` lists what you can convert to, with the currencies you use first
 
 ## 0.1.4

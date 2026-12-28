@@ -2,13 +2,13 @@ namespace bloodcast
 
 test "a typed address is opened, and a name with a dot in it is not taken for one" {
     for c in [
-        ("https://example.com/a?b=c", "https://example.com/a?b=c"), ("http://x", "http://x"), ("slack://open", "slack://open"), ("mailto:ann@example.com", "mailto:ann@example.com")
+        ("https://example.com/a?b=c", "https://example.com/a?b=c"), ("http://x", "http://x"), ("slack://open", "slack://open"), ("mailto:ann@example.com", "mailto:ann@example.com"), ("ann@example.com", "mailto:ann@example.com"), ("ann.b+news@mail.example.co.uk", "mailto:ann.b+news@mail.example.co.uk")
         ("example.com", "https://example.com"), ("Example.co.uk", "https://Example.co.uk"), ("example.com/", "https://example.com/"), ("example.com/a", "https://example.com/a"), ("example.com?q=1", "https://example.com?q=1")
         ("www.example.museum", "https://www.example.museum"), ("example.com:8080", "https://example.com:8080"), ("localhost:3000", "http://localhost:3000"), ("localhost/x", "http://localhost/x")
         ("192.168.1.1", "http://192.168.1.1"), ("10.0.0.1:81/x", "http://10.0.0.1:81/x"), ("bücher.de", "https://bücher.de")
     ] { assert typed_link(c.0) == .Some(c.1.clone()) }
     for q in [
-        "", "a", "a b.com", "readme.md", "main.rs", "run.sh", "notes.txt", "photo.jpg", "version 1.2.3", "1.2.3", "1.2.3.4.5", "256.1.1.1", "3.14", "e.g.", "...", ".com", "example.", "a..com", "-a.com", "localhost", "ann@example.com"
+        "", "a", "a b.com", "readme.md", "main.rs", "run.sh", "notes.txt", "photo.jpg", "version 1.2.3", "1.2.3", "1.2.3.4.5", "256.1.1.1", "3.14", "e.g.", "...", ".com", "example.", "a..com", "-a.com", "localhost", "ann@example", "@example.com", "ann@", "a@b@example.com", "git@github.com:foo/bar", "ann@10.0.0.1"
         "file:///etc", "://x", "x://", "example.com:", "example.com:port", "10:30", "note: this", "node.js", "a_b.com", "mailto:ann", "vitamin.c", "C:/x"
     ] { assert typed_link(q) is .None }
 }

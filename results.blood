@@ -568,7 +568,11 @@ priv fn drop_scattered(mut out: Vec<ResultItem>, sure: bool) {
 /// The address that is typed, to open it. A link of the user's with that address goes first, as does an app of that name.
 priv fn link_row(typed: str) -> Option<ResultItem> {
     let to = typed_link(typed)?
-    .Some(ResultItem { kind: .Bookmark, title: typed.clone(), note: "Web address", payload: "globe", action: .Open(to), score: SCATTERED, section: "Results" })
+    .Some(ResultItem { kind: .Bookmark, title: typed.clone(), note: if to.starts_with("mailto:") { "New email" } else { "Web address" }, payload: "globe", action: .Open(to), score: SCATTERED, section: "Results" })
+}
+
+priv fn answer_row(a: Answer, score: i64, section: str) -> ResultItem {
+    ResultItem { kind: .Calculator, title: a.text.clone(), note: a.note.clone(), payload: "equals", action: .Copy(if a.copy.len() > 0u64 { a.copy.clone() } else { a.text.clone() }), score, section: section.clone() }
 }
 
 /// Recompute `results` from the current query, mode, and data sources.
@@ -596,11 +600,11 @@ pub fn rebuild(mut s: State) {
                 let sum = answer(typed, moment)
                 if sum is .None { sum = answer_so_far(typed, moment) }
                 let row: Option<ResultItem> = if sum is .Some(a) {
-                    .Some(ResultItem { kind: .Calculator, title: a.text.clone(), note: a.note.clone(), payload: "equals", action: .Copy(if a.copy.len() > 0u64 { a.copy.clone() } else { a.text.clone() }), score: SUM_SCORE, section: "Answer" })
+                    .Some(answer_row(a, SUM_SCORE, "Answer"))
                 } else if wants_dice(typed) {
                     // 12d100 would be a color too.
                     made_row(mut s, typed, SUM_SCORE)
-                } else if color_row(typed, SUM_SCORE) is .Some(r) { .Some(r) } else if money_row(s, typed, SUM_SCORE) is .Some(r) { .Some(r) } else if made_row(mut s, typed, SUM_SCORE) is .Some(r) { .Some(r) } else { link_row(typed) }
+                } else if color_row(typed, SUM_SCORE) is .Some(r) { .Some(r) } else if money_row(s, typed, SUM_SCORE) is .Some(r) { .Some(r) } else if made_row(mut s, typed, SUM_SCORE) is .Some(r) { .Some(r) } else if link_row(typed) is .Some(r) { .Some(r) } else { aside(typed, moment).map { move a => answer_row(a, SCATTERED, "Results") } }
                 let choices: Vec<ResultItem> = if row is .None { money_choices(s, typed, SUM_SCORE) } else { [] }
                 let timers: Vec<ResultItem> = []
                 let timed = add_timers(mut timers, s, f, typed, SUM_SCORE) && row is .None

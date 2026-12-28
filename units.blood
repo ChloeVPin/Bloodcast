@@ -209,14 +209,24 @@ priv fn number_end(s: str, from: u64) -> u64 {
 }
 
 /// Round away float noise, keeping ten significant digits for small and large values alike.
-pub fn tidy(v: f64) -> f64 {
+pub fn tidy(v: f64) -> f64 { rounded(v, 1000000000.0) }
+
+/// `v` with as many digits after the point as make its size at least `least`, which is 100 for three digits in all.
+priv fn rounded(v: f64, least: f64) -> f64 {
     if v == 0.0 { return v }
     let size = std.f64.abs(v)
     // Shown with an exponent, and so with few digits already.
     if size < 1.0e-6 || size >= 1.0e15 { return v }
     let scale: f64 = 1.0
-    while size * scale < 1000000000.0 && scale < 1.0e15 { scale = scale * 10.0 }
+    while size * scale < least && scale < 1.0e15 { scale = scale * 10.0 }
     std.f64.round(v * scale) / scale
+}
+
+/// `v`, which came out of a conversion, with six digits, or two more where that is all there are. Further ones only
+/// make it hard to read.
+priv fn brief(v: f64) -> f64 {
+    let whole = rounded(v, 10000000.0)
+    if std.f64.abs(whole - tidy(v)) <= std.f64.abs(v) * 1.0e-12 { whole } else { rounded(v, 100000.0) }
 }
 
 /// An amount in units of one family: `5 km`, `5 ft 11 in`, `2 h + 30 min`.
@@ -341,12 +351,13 @@ priv fn converted(all: Vec<Unit>, q: Quantity, to: u64) -> Option<Answer> {
     if !std.f64.is_finite(out) { return .None }
     // Nothing is colder than this.
     if all[to].family == "temperature" && q.value + all[q.unit].offset < -273.1500001 { return .None }
+    let shown = if all[to].family == "temperature" { std.f64.round(out * 100.0) / 100.0 } else { brief(out) }
     let name = all[to].names[0].clone()
     // Units that are words are counted: 1 year, 2 years.
-    if name.len() >= 4u64 && name.ends_with("s") && !name.contains("/") && out == 1.0 { name = all[to].names[1].clone() }
-    let text = "${format_value(out)} $name"
-    let shown = grouped(text)
-    .Some(Answer { text: shown.clone(), note: in_parts(all, out, to), copy: if shown == text { "" } else { text } })
+    if name.len() >= 4u64 && name.ends_with("s") && !name.contains("/") && shown == 1.0 { name = all[to].names[1].clone() }
+    let text = "${format_value(shown)} $name"
+    let apart = grouped(text)
+    .Some(Answer { text: apart.clone(), note: in_parts(all, out, to), copy: if apart == text { "" } else { text } })
 }
 
 /// What a fraction of a foot, a pound or an hour is in the unit below.
@@ -557,9 +568,21 @@ pub fn answer(query: str, m: Moment) -> Option<Answer> {
     }
     let paid = money_sum(query)
     if paid is .Some(_) { return paid }
-    if quick(query) is .Some(text) {
-        let shown = grouped(text)
-        return .Some(Answer { text: shown.clone(), copy: if shown == text { "" } else { text.clone() } })
-    }
+    if quick(query) is .Some(text) { return .Some(sum_answer(query, text)) }
     alone(query)
+}
+
+priv fn sum_answer(query: str, text: str) -> Answer {
+    let shown = grouped(text)
+    Answer { text: shown.clone(), note: angle_note(query), copy: if shown == text { "" } else { text.clone() } }
+}
+
+/// What can be said about `query` that is no question, and may as well be a part of a name that is looked for: `march 3`,
+/// `90 min`, `log 100`. It comes after what has that name.
+pub fn aside(query: str, m: Moment) -> Option<Answer> {
+    let r = read(query)
+    if r.tokens.len() == 0u64 { return .None }
+    let d = tell_dates(mut r, m)
+    if d is .Some(_) { return d }
+    bare_call(query).map { move text => sum_answer(query, text) }
 }

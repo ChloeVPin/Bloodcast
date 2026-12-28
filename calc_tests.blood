@@ -10,7 +10,7 @@ priv fn rejects(expr: str) -> bool {
 }
 
 test "an answer stays while the sum goes on" {
-    for c in [("2+2*", "4"), ("2+2×", "4"), ("1,200 + 3 -", "1203"), ("2+2*(", "4"), ("5 km to mi +", "3.106855961 mi")] {
+    for c in [("2+2*", "4"), ("2+2×", "4"), ("1,200 + 3 -", "1203"), ("2+2*(", "4"), ("5 km to mi +", "3.10686 mi")] {
         let a = answer_so_far(c.0, Moment {}) ?? Answer { text: "" }
         assert a.text == c.1 && a.note == "So far" && answer(c.0, Moment {}) is .None
     }
