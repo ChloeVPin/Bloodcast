@@ -162,3 +162,9 @@ test "random text never stops it" (seed: u64) {
         assert !has_marks(as_written(text)) && said(as_written(text), []) == text
     }
 }
+
+test "why there is no selected text" {
+    assert no_selection(0, "Notes") == "No text is selected in Notes" && no_selection(0, "") == "No text is selected"
+    assert no_selection(-3, "Notes") == "Notes does not answer. Try again in a moment"
+    assert no_selection(-2, "Notes") == "Too much is selected to fill it in"
+}
