@@ -14,7 +14,7 @@ priv fn fixture() -> State {
     s.snippets = [
         SnippetEntry { name: "Welcome", preview: "Snippets are plain files", body: "Welcome body" }
     ]
-    s.system = builtin_system()
+    s.system = builtin_system(.Mac)
     s.clipboard = [Clip { text: "https://example.com/page" }, Clip { text: "second copied text" }]
     rebuild(mut s)
     s
@@ -455,7 +455,7 @@ test "Return and the arrows do nothing in a view without results" {
 test "of many links only the first few are offered for any text, beside the chosen web search" {
     let s = fixture()
     s.prefs.files = false
-    s.commands = parse_commands(DEFAULT_COMMANDS, mut [])
+    s.commands = parse_commands(default_commands(.Mac, "~/.bloodcast"), mut [])
     for i in 0..30u64 { s.commands.push(CommandEntry { name: "Link $i", kind: "url", value: "https://l$i.example/{query}" }) }
     update(mut s, .SetQuery("zq zq"))
     let shown: Vec<str> = [r.title.clone() for r in s.results]
@@ -521,7 +521,7 @@ test "a conversion is one row with its answer" {
 
 test "settings panes open by identifier" {
     let s = fixture()
-    s.settings = settings_panes()
+    s.settings = settings_panes(.Mac)
     update(mut s, .SetQuery("bluetooth"))
     assert s.results[0u64].kind is .Setting
     update(mut s, .ActivateSelected)
@@ -570,7 +570,7 @@ test "a row notes only what its title and section do not tell" {
     assert row_note(s.results[0u64]) == "View" && row_note(s.results[4u64]) == ""
     update(mut s, .SetQuery("welcome"))
     assert s.results[0u64].note == "Snippet" && row_note(s.results[0u64]) == "Snippet"
-    s.settings = settings_panes()
+    s.settings = settings_panes(.Mac)
     update(mut s, .SetQuery("sound"))
     assert s.results[0u64].note == "System Settings"
     update(mut s, .SetQuery("sleep"))
@@ -1478,7 +1478,7 @@ test "a shortcut that works by now is not complained about when the palette open
 priv fn full() -> State {
     let s = fixture()
     s.now = 1000000
-    s.settings = settings_panes()
+    s.settings = settings_panes(.Mac)
     s.commands.push(CommandEntry { name: "Wiki", kind: "url", value: "https://wiki.example/{query}" })
     s.bindings = [Binding { target: "cmd:Wiki", alias: "wk" }, Binding { target: "sys:Restart", alias: "rs" }]
     for i in 0..20u64 { s.clipboard.push(Clip { text: if i % 3u64 == 0u64 { "https://example.com/$i" } else { "a note" }, at: s.now - i.to_i64() * 9000, stamp: i.to_i64(), image: Picture { id: if i % 5u64 == 1u64 { i } else { 0u64 } } }) }

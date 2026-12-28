@@ -14,7 +14,10 @@ pub enum Kind {
     File
 }
 
-/// A command line for `zsh`, and the name to report it under.
+/// The section of what `settings_panes` lists.
+pub const PANES: str = "System Settings"
+
+/// A command line for the shell, and the name to report it under.
 @derive(Eq)
 pub struct Shell {
     pub name: str
@@ -276,8 +279,8 @@ priv fn add_settings(mut out: Vec<ResultItem>, s: State, f: Search) {
         let key = "set:${en.name}"
         let .Some(score) = rank(f, fit_score(f, en.name, ""), -25, key) else { continue }
         add(mut out, ResultItem {
-            kind: .Setting, title: en.name.clone(), note: "System Settings", payload: en.symbol.clone()
-            action: .Open(en.command.clone()), score, key, section: "System Settings"
+            kind: .Setting, title: en.name.clone(), note: PANES.clone(), payload: en.symbol.clone()
+            action: .Open(en.command.clone()), score, key, section: PANES.clone()
         })
     }
 }
@@ -321,7 +324,8 @@ priv fn add_fallbacks(mut out: Vec<ResultItem>, s: State, q: str) {
         add(mut out, ResultItem { kind: .Fallback, title: c.name.clone(), payload: "search", action: .Open(what), section: section.clone() })
     }
     if !web { add(mut out, ResultItem { kind: .Fallback, title: "Search ${engine.1}", payload: "globe", action: .Open("${engine.2}$encoded"), section: section.clone() }) }
-    if is_word(q) { add(mut out, ResultItem { kind: .Fallback, title: "Look Up in Dictionary", payload: "book", action: .Open("dict://$encoded"), section }) }
+    // Only macOS has one that opens like this.
+    if s.os is .Mac && is_word(q) { add(mut out, ResultItem { kind: .Fallback, title: "Look Up in Dictionary", payload: "book", action: .Open("dict://$encoded"), section }) }
 }
 
 /// Whether `q` is a single word, which a dictionary may have.

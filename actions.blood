@@ -27,14 +27,19 @@ pub fn open_name(what: str) -> str {
     if !what.starts_with("/") { return "The link" }
     let parts = what.split("/")
     let file = parts[parts.len() - 1u64].clone()
-    std.text.strip_suffix(file, ".app") ?? file
+    std.text.strip_suffix(file, ".app") ?? std.text.strip_suffix(file, ".desktop") ?? file
+}
+
+/// The same for something of the user's: an app is called what the list calls it.
+priv fn name_of(s: State, what: str) -> str {
+    if s.apps.find_index(|a| a.path == what) is .Some(i) { s.apps[i].name.clone() } else { open_name(what) }
 }
 
 /// What to say when a file is gone. A long name would push the reason off the end of the line.
 pub fn gone(path: str) -> str { "${head_of(open_name(path), 60u64)} is not there any more" }
 
 fn open_thing(mut s: State, what: str, as_text: bool) needs { Native } {
-    let name = open_name(what)
+    let name = name_of(s, what)
     let run = Native.open(if as_text { 1u64 } else { 0u64 }, what)
     if run > 0u64 { started(mut s, run, name, .Opening) }
     finish(mut s, run > 0u64, if what.starts_with("/") { gone(what) } else { "No app opens this link" })
@@ -66,7 +71,7 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
                 rebuild(mut s)
                 say(mut s, "Moved to the Trash")
             } else {
-                complain(mut s, "macOS did not let Bloodcast move it to the Trash. Try it in Finder")
+                complain(mut s, s.os.pick("macOS did not let Bloodcast move it to the Trash. Try it in Finder", "It could not be moved to the Trash. Try it in your file manager"))
             }
             s.dirty = true
         }
@@ -84,8 +89,8 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
             finish(mut s, run > 0u64, "Could not run the command")
         }
         .Reveal(path) => finish(mut s, Native.reveal(path) == 1u64, gone(path)),
-        .QuitApp(path) => finish(mut s, Native.quit_app(path) > 0u64, "${head_of(open_name(path), 60u64)} is not running any more"),
-        .LockScreen => finish(mut s, Native.lock_screen() == 1u64, "macOS did not lock the screen"),
+        .QuitApp(path) => finish(mut s, Native.quit_app(path) > 0u64, "${head_of(name_of(s, path), 60u64)} is not running any more"),
+        .LockScreen => finish(mut s, Native.lock_screen() == 1u64, s.os.pick("macOS did not lock the screen", "The screen did not lock. Your desktop may need a screen locker")),
         .Reload => s.need_reload = true,
         .OpenSettings => s.pane.show = true,
     }
@@ -213,8 +218,8 @@ fn apply_hotkeys(mut s: State, mut sh: ui.Window) needs { ui.WindowHost, Native 
         let took = s.sandbox || register(mut sh, HOTKEY_ID + s.bound.len().to_u32(), s.bindings[i].shortcut)
         s.bindings[i].refused = !took
     }
-    let caps = std.text.join(hotkey_caps(s.prefs.hotkey), " ")
-    tell_refusal(mut s, if ok { "" } else { "${if kept { "Another app keeps" } else { "macOS refused" }} $caps. Choose another shortcut in Settings" })
+    let caps = s.os.shortcut(s.prefs.hotkey)
+    tell_refusal(mut s, if ok { "" } else { "${if kept { "Another app keeps" } else { s.os.pick("macOS refused", "Your desktop refused") }} $caps. Choose another shortcut in Settings" })
 }
 
 /// Switch to the shortcut that was just recorded, for Bloodcast itself or for a target. When it cannot be
@@ -226,7 +231,7 @@ fn try_hotkey(mut s: State, mut sh: ui.Window) needs { ui.WindowHost, Native } {
     s.dirty = true
     let hk = parse_hotkey(text) ?? Hotkey {}
     let mods = mods_of(hk)
-    let caps = std.text.join(hotkey_caps(text), " ")
+    let caps = s.os.shortcut(text)
     let owner = shortcut_owner(s, text, target)
     let old = if target.len() > 0u64 { shortcut_of(s, target) } else { s.prefs.hotkey.clone() }
     let problem = if owner.len() > 0u64 {
@@ -234,12 +239,12 @@ fn try_hotkey(mut s: State, mut sh: ui.Window) needs { ui.WindowHost, Native } {
     } else if target.len() > 0u64 && old.len() == 0u64 && shortcut_count(s.bindings) >= MAX_SHORTCUTS {
         "All $MAX_SHORTCUTS shortcuts are in use. Remove one first"
     } else if Native.shortcut_taken(hotkey_code(text, hk).to_u64(), mods) == 1u64 {
-        "macOS uses $caps itself. Record another one"
+        "${s.os.pick("macOS", "Your desktop")} uses $caps itself. Record another one"
     } else if !s.sandbox && Native.shortcut_kept(hotkey_code(text, hk).to_u64(), mods) == 1u64 {
         "Another app keeps $caps for itself. Record another one"
     } else if !s.sandbox && !register(mut sh, HOTKEY_ID, text) {
         // Tried under Bloodcast's own number, which is free while recording.
-        "macOS refused $caps. Record another one"
+        "${s.os.pick("macOS", "Your desktop")} refused $caps. Record another one"
     } else { "" }
     if problem.len() > 0u64 {
         pane_note(mut s, problem, true)
