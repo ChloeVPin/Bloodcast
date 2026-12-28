@@ -38,7 +38,7 @@ void    bloodcast_behind_pretend(Behind *b, const uint8_t *rgba, int w, int h, f
 // --- The two ways to see the screen. Both give the memory to free in `own`.
 
 // The one Xlib connection of the app, which the renderer draws through as well. NULL without a display.
-void *bloodcast_x11(void);
+void *bloodcast_x11_display(void);
 int   bloodcast_x11_depth(void *display, unsigned visual);
 void  bloodcast_x11_size(int *w, int *h);
 bool  bloodcast_x11_sees(void);

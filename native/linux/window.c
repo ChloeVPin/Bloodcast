@@ -368,9 +368,24 @@ uint64_t HOST(set_glass)(uint64_t handle, const GlassKnobs *knobs, uint64_t len)
     if (!w || !len) return 0;
     w->look.level = BLOODCAST_GLASS_FULL;
     w->look.panel_radius = knobs->corner_radius;
+    for (int i = 0; i < 3; i++) w->look.scrim[i] = (float)(knobs->tint_rgb >> (16 - 8 * i) & 255) / 255.0f;
+    w->look.scrim[3] = knobs->tint_alpha;
     w->look.backdrop = true;
     if (w->gpu) bloodcast_gpu_look(w->gpu, &w->look);
     return 1;
+}
+
+// The palette's own glass. That of its controls comes with their quads.
+uint64_t bloodcast_glass_sync(float scrim_alpha, float fade_h, const float *rects, size_t count) {
+    (void)rects, (void)count;
+    for (int i = 0; windows[i]; i++) {
+        Window *w = windows[i];
+        if ((w->kind & WINDOW_KIND_MASK) != WINDOW_PANEL) continue;
+        w->look.scrim[3] = scrim_alpha;
+        w->look.fade_pt = fade_h;
+        if (w->gpu) bloodcast_gpu_look(w->gpu, &w->look);
+    }
+    return 0;
 }
 
 uint64_t HOST(upload_external_pixels)(uint64_t handle, uint64_t slot, const uint8_t *pixels, uint64_t len, uint64_t w, uint64_t h, uint64_t row, uint64_t order) {

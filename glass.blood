@@ -1,0 +1,22 @@
+/// Liquid Glass where the system has none: Linux. `native/linux/glass.c` says how each kind of it looks, and the
+/// shaders beside it draw it. On a Mac the glass is the system's own, and nothing here is used.
+namespace bloodcast
+
+/// What `ui.GlassRim.glow_spread` means to the renderer, as `GlassKind` in `native/linux/glass.h` has it.
+pub const GLASS_REGULAR: f32 = 0.0
+pub const GLASS_CLEAR: f32 = 1.0
+pub const GLASS_LENS: f32 = 2.0
+
+/// A piece of glass on top of everything drawn so far. `lit` is more light on all of it, as under a finger.
+pub fn glass_style(kind: f32, radius: f32, lit: f32) -> ui.Style {
+    ui.Style {
+        overlay: true
+        blocks_input: false
+        radius
+        corners: .Squircle
+        frost: 1.0
+        bg: .Some(ui.Color.clear())
+        glass: .Pill
+        glass_rim: .Some(ui.GlassRim { width: 1.0, glow_spread: kind, glow: 0.0, prism: 0.0, sheen: lit, corner: 0.0, wash: 0.0 })
+    }
+}

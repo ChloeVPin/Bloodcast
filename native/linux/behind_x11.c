@@ -35,7 +35,7 @@ static bool open_libraries(void) {
 }
 
 // It stays open, as the graphics driver keeps hold of it.
-void *bloodcast_x11(void) {
+void *bloodcast_x11_display(void) {
     if (g_display || !open_libraries() || !(g_display = p_XOpenDisplay(NULL))) return g_display;
     int op, event, error;
     g_nested = p_XQueryExtension(g_display, "XWAYLAND", &op, &event, &error);
@@ -56,10 +56,10 @@ void bloodcast_x11_size(int *w, int *h) {
     XWindowAttributes root;
     *w = *h = 0;
     // `DisplayWidth` stays what it was when a screen is added.
-    if (bloodcast_x11() && p_XGetWindowAttributes(g_display, DefaultRootWindow(g_display), &root)) { *w = root.width; *h = root.height; }
+    if (bloodcast_x11_display() && p_XGetWindowAttributes(g_display, DefaultRootWindow(g_display), &root)) { *w = root.width; *h = root.height; }
 }
 
-bool bloodcast_x11_sees(void) { return bloodcast_x11() && !g_nested; }
+bool bloodcast_x11_sees(void) { return bloodcast_x11_display() && !g_nested; }
 
 static int note(Display *d, XErrorEvent *e) { (void)d; (void)e; g_failed = true; return 0; }
 

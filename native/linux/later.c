@@ -21,13 +21,12 @@ uint64_t bloodcast_reopened(void) { return 0; }
 uint64_t bloodcast_watch_key(uint64_t id, uint64_t code, uint64_t mods) { (void)id; (void)code; (void)mods; return 0; }
 uint64_t bloodcast_pressed_key(void) { return 0; }
 void bloodcast_drop_keys(void) {}
-uint64_t bloodcast_glass_sync(float scrim_alpha, float fade_h, const float *rects, size_t rects_len) { (void)scrim_alpha; (void)fade_h; (void)rects; (void)rects_len; return 0; }
 uint64_t bloodcast_set_menus(const uint8_t *app, size_t app_len, const uint8_t *help, size_t help_len, const uint8_t *icon, size_t icon_len) { (void)app; (void)app_len; (void)help; (void)help_len; (void)icon; (void)icon_len; return 0; }
 uint64_t bloodcast_menu_icon(uint64_t show) { (void)show; return 0; }
 uint64_t bloodcast_menu_choice(void) { return 0; }
 void bloodcast_ask_latest(const uint8_t *url, size_t url_len) { (void)url; (void)url_len; }
 int64_t bloodcast_latest(uint8_t *out, size_t out_len) { (void)out; (void)out_len; return 0; }
-int64_t bloodcast_right_click(void) { return 0; }
+int64_t bloodcast_right_click(void) { return -1; }
 void bloodcast_right_press(float x, float y, uint64_t control) { (void)x; (void)y; (void)control; }
 uint64_t bloodcast_menu_press(uint64_t row) { (void)row; return 0; }
 uint64_t bloodcast_menu_state(void) { return 0; }

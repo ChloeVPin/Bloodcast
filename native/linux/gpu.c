@@ -14,8 +14,8 @@ typedef struct { float x0, y0, x1, y1; } Box;
 
 // --- What all windows share
 
-typedef enum { P_QUAD, P_TRIANGLE, P_IMAGE, P_STROKE, P_GLYPH, P_GLASS_SHADOW, P_GLASS, P_GLASS_PLAIN, P_SMALLER, P_SOFTER, P_WINDOW, PROGRAMS } Pass;
-static const char *const PASS_NAMES[PROGRAMS] = {"QUAD", "TRIANGLE", "IMAGE", "STROKE", "GLYPH", "GLASS_SHADOW", "GLASS", "GLASS_PLAIN", "SMALLER", "SOFTER", "WINDOW"};
+typedef enum { P_QUAD, P_TRIANGLE, P_IMAGE, P_STROKE, P_GLYPH, P_GLASS_SHADOW, P_GLASS, P_GLASS_PLAIN, P_SMALLER, P_SOFTER, P_LAYER, P_WINDOW, PROGRAMS } Pass;
+static const char *const PASS_NAMES[PROGRAMS] = {"QUAD", "TRIANGLE", "IMAGE", "STROKE", "GLYPH", "GLASS_SHADOW", "GLASS", "GLASS_PLAIN", "SMALLER", "SOFTER", "LAYER", "WINDOW"};
 
 #define UNIFORMS(X) X(view) X(clips) X(image) X(atlas) X(pictures) X(cast) X(to) X(from) X(part) X(blur) X(optics) X(sharp) X(soft) X(at) X(panel) X(behind) X(shade)
 typedef struct {
@@ -88,7 +88,8 @@ struct BloodcastGpu {
     Behind          *behind;
     GLuint           desktop;           // what lies behind the window
     int              desktop_w, desktop_h;
-    Picture          scene, under, grab, shot;
+    Picture          scene, under, layer, grab, shot;
+    bool             in_layer;          // something was drawn on `layer` that `scene` lacks
     Softened         soft;
     bool             under_stale, drew;
     Image           *images;
@@ -207,7 +208,7 @@ static int soften(Shared *s, Softened *soft, GLuint from, int w, int h, const Bo
     int tw = w, th = h;
     for (int i = 1; i <= level; i++) {
         Picture *to = &soft->level[i];
-        if (!picture(to, (tw + 1) / 2, (th + 1) / 2, GL_SRGB8_ALPHA8)) return 0;
+        if (!picture(to, (tw + 1) / 2, (th + 1) / 2, GL_RGBA8)) return 0;
         const Program *p = use(s, P_SMALLER, (float)to->w, (float)to->h, 1.0f);
         if (!p) return 0;
         draw_into(to);
@@ -219,7 +220,7 @@ static int soften(Shared *s, Softened *soft, GLuint from, int w, int h, const Bo
         th = to->h;
     }
     Picture *last = &soft->level[level];
-    if (!picture(&soft->turn, last->w, last->h, GL_SRGB8_ALPHA8)) return 0;
+    if (!picture(&soft->turn, last->w, last->h, GL_RGBA8)) return 0;
     const Program *p = use(s, P_SOFTER, (float)last->w, (float)last->h, 1.0f);
     if (!p) return 0;
     p_glUniform4f(p->part, (float)last->w, (float)last->h, (float)last->w, (float)last->h);
@@ -527,16 +528,37 @@ static const Program *use_glass(BloodcastGpu *g, Pass pass, GlassKind kind, bool
 
 #define TOGETHER 16
 
+// What was drawn of a layer goes on the rest, and the next one begins.
+static void lay_down(BloodcastGpu *g, float fade) {
+    if (!g->in_layer) return;
+    g->in_layer = false;
+    const Program *p = use(g->s, P_LAYER, (float)g->scene.w, (float)g->scene.h, g->on.scale);
+    draw_into(&g->scene);
+    if (!p) return;
+    bind(0, g->layer.tex);
+    p_glUniform4f(p->part, (float)g->scene.h - fade, fade, 0.0f, 0.0f);
+    fill(p, (Box){0.0f, 0.0f, (float)g->scene.w, (float)g->scene.h});
+}
+
+static void in_layer(BloodcastGpu *g) {
+    if (g->in_layer) return;
+    g->in_layer = true;
+    draw_into(&g->layer);
+    p_glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+    p_glClear(GL_COLOR_BUFFER_BIT);
+}
+
 // Pieces of glass that don't lie on each other. What is under them is drawn already: they bend a copy of it.
 static void draw_glass(BloodcastGpu *g, const QuadInst *q, size_t at, uint32_t count, GlassKind kind) {
     float scale = g->on.scale;
+    lay_down(g, 0.0f);
     Optics o = bloodcast_optics(kind, g->look.light, g->look.more_contrast);
     if ((o.cast > 0.0f || o.side > 0.0f) && use_glass(g, P_GLASS_SHADOW, kind, false)) draw(g->s, P_QUAD, at, count);
     if (g->look.level == BLOODCAST_GLASS_PLAIN) {
         if (use_glass(g, P_GLASS_PLAIN, kind, false)) draw(g->s, P_QUAD, at, count);
         return;
     }
-    if (!picture(&g->grab, g->scene.w, g->scene.h, GL_SRGB8_ALPHA8)) return;
+    if (!picture(&g->grab, g->scene.w, g->scene.h, GL_RGBA8)) return;
     Box boxes[TOGETHER];
     for (uint32_t i = 0; i < count; i++) boxes[i] = grown(quad_box(&q[i], scale), 2.0f);
     float reach = 0.0f;
@@ -566,6 +588,7 @@ static void draw_quads(BloodcastGpu *g, const QuadInst *q, size_t at, uint32_t c
         uint32_t n = i;
         if (q[i].kind != QUAD_GLASS && q[i].kind != QUAD_GLASS_PILL) {
             while (n < count && q[n].kind != QUAD_GLASS && q[n].kind != QUAD_GLASS_PILL) n++;
+            in_layer(g);
             if (use(g->s, P_QUAD, w, h, scale)) draw(g->s, P_QUAD, at + i * sizeof *q, n - i);
         } else {
             float kind = q[i].border.y;
@@ -599,7 +622,7 @@ static void draw_images(BloodcastGpu *g, const ImageInst *all, size_t at, uint32
 
 static void draw_under(BloodcastGpu *g) {
     if (!g->under_stale && g->under.fbo && g->under.w == g->scene.w && g->under.h == g->scene.h) return;
-    if (!picture(&g->under, g->scene.w, g->scene.h, GL_SRGB8_ALPHA8)) return;
+    if (!picture(&g->under, g->scene.w, g->scene.h, GL_RGBA8)) return;
     g->under_stale = false;
     const BloodcastLook *l = &g->look;
     float a = l->scrim[3];
@@ -665,7 +688,7 @@ static bool draw_scene(BloodcastGpu *g, const BloodcastFrame *f) {
     static Sorted quads, tris, images, strokes, runs;
     static uint32_t glyph_first[KEYS + 1];
     Shared *s = g->s;
-    if (!picture(&g->scene, frame_w(g), frame_h(g), GL_SRGB8_ALPHA8)) return false;
+    if (!picture(&g->scene, frame_w(g), frame_h(g), GL_RGBA8) || !picture(&g->layer, frame_w(g), frame_h(g), GL_SRGB8_ALPHA8)) return false;
     p_glBindVertexArray(s->vao);
     p_glBindBuffer(GL_ARRAY_BUFFER, s->stream);
     draw_under(g);
@@ -703,8 +726,10 @@ static bool draw_scene(BloodcastGpu *g, const BloodcastFrame *f) {
     if (s->pictures.tex) bind(3, s->pictures.tex);
     float w = g->on.w_pt, h = g->on.h_pt, scale = g->on.scale;
     for (uint32_t k = 0; k < KEYS; k++) {
+        if (k == KEYS / 2) lay_down(g, g->look.fade_pt * scale);
         uint32_t n = quads.first[k + 1] - quads.first[k], from = quads.first[k];
         if (n) draw_quads(g, (const QuadInst *)(stream.bytes + quads.at) + from, quads.at + from * sizeof(QuadInst), n);
+        if (tris.first[k + 1] + images.first[k + 1] + strokes.first[k + 1] + glyph_first[k + 1] > tris.first[k] + images.first[k] + strokes.first[k] + glyph_first[k]) in_layer(g);
         n = tris.first[k + 1] - tris.first[k];
         if (n && use(s, P_TRIANGLE, w, h, scale)) draw(s, P_TRIANGLE, tris.at + tris.first[k] * sizeof(TriInst), n);
         n = images.first[k + 1] - (from = images.first[k]);
@@ -714,6 +739,7 @@ static bool draw_scene(BloodcastGpu *g, const BloodcastFrame *f) {
         n = glyph_first[k + 1] - glyph_first[k];
         if (n && use(s, P_GLYPH, w, h, scale)) draw(s, P_GLYPH, letters_at + glyph_first[k] * sizeof(GlyphInst), n);
     }
+    lay_down(g, 0.0f);
     p_glDisable(GL_BLEND);
     return true;
 }
@@ -874,7 +900,7 @@ BloodcastGpu *bloodcast_gpu_create(const BloodcastSurface *on, const char **why)
     g->under_stale = true;
     g->behind = bloodcast_behind_open(on->kind, on->display);
     GlPlatform platform = on->kind == BLOODCAST_GPU_X11 ? ON_X11 : on->kind == BLOODCAST_GPU_WAYLAND ? ON_WAYLAND : ON_NOTHING;
-    void *native = platform == ON_X11 ? bloodcast_x11() : on->display;
+    void *native = platform == ON_X11 ? bloodcast_x11_display() : on->display;
     if (platform == ON_X11 && !native) { *why = "no X display"; goto failed; }
     if (!(g->s = share(platform, native, why))) goto failed;
     if (platform != ON_NOTHING) {
@@ -896,6 +922,7 @@ failed:
 
 static void drop_pictures(BloodcastGpu *g) {
     drop(&g->scene);
+    drop(&g->layer);
     drop(&g->under);
     drop(&g->grab);
     drop_soft(&g->soft);
@@ -932,7 +959,7 @@ void bloodcast_gpu_resize(BloodcastGpu *g, float w_pt, float h_pt, float scale, 
 }
 
 uint32_t bloodcast_gpu_x11_visual(void) {
-    void *display = bloodcast_x11();
+    void *display = bloodcast_x11_display();
     const char *why;
     Shared *s = display ? share(ON_X11, display, &why) : NULL;
     // The window that asked comes next, and shares what is open now.
@@ -958,7 +985,7 @@ static void take_behind(BloodcastGpu *g) {
     if (!g->desktop || g->desktop_w != b->w || g->desktop_h != b->h) {
         if (g->desktop) p_glDeleteTextures(1, &g->desktop);
         g->desktop = texture(GL_LINEAR);
-        p_glTexImage2D(GL_TEXTURE_2D, 0, GL_SRGB8_ALPHA8, b->w, b->h, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+        p_glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, b->w, b->h, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
         g->desktop_w = b->w;
         g->desktop_h = b->h;
     }

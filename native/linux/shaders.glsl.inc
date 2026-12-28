@@ -474,7 +474,7 @@ void main() {
 
 // --- Whole pictures: smaller, softer, and out to the window
 
-#if defined(SMALLER) || defined(SOFTER) || defined(WINDOW)
+#if defined(SMALLER) || defined(SOFTER) || defined(LAYER) || defined(WINDOW)
 #ifdef VERTEX
 uniform vec4 u_to; // the part to draw, in the pixels of the target, whose size is in u_view
 #ifdef WINDOW
@@ -526,6 +526,18 @@ void main() {
 
 // --- Out to the window: round corners, the shadow, and colours as the screen wants them
 
+#if defined(LAYER) && defined(FRAGMENT)
+uniform sampler2D u_from;
+uniform vec4 u_part; // where it begins to fade out, and over how many pixels, or 0
+// Lays one of Blood's layers over the rest. Within a layer its colours mix in linear light, but macOS puts a layer on
+// others as it is stored, and faint colours come out much brighter that way. What `draw` asks for counts on that.
+void main() {
+    vec4 c = texelFetch(u_from, ivec2(v_px), 0);
+    float left = u_part.y > 0.0 ? 1.0 - 0.88 * clamp((v_px.y - u_part.x) / u_part.y, 0.0, 1.0) : 1.0;
+    o_color = vec4(encode(c.rgb), c.a) * left;
+}
+#endif
+
 #if defined(WINDOW) && defined(FRAGMENT)
 uniform sampler2D u_from, u_behind;
 uniform vec4 u_part;  // the frame's size and its margin in pixels, the corners in points
@@ -539,7 +551,6 @@ void main() {
     vec4 c = vec4(0.0);
     if (cov > 0.0) {
         c = texelFetch(u_from, clamp(ivec2(px), ivec2(0), ivec2(u_part.xy) - 1), 0);
-        c.rgb = encode(c.rgb / max(c.a, 1e-4)) * c.a;
     }
     float shade = 0.0;
     if (cov < 1.0 && u_part.z > 0.0) {
@@ -551,7 +562,7 @@ void main() {
         shade = max(shade + noise(), 0.0);
     }
     o_color = c * cov + vec4(0.0, 0.0, 0.0, shade * (1.0 - cov));
-    if (u_at.z > 0.0) o_color = vec4(o_color.rgb + encode(texture(u_behind, (u_at.xy + px * u_at.z) / vec2(textureSize(u_behind, 0))).rgb) * (1.0 - o_color.a), 1.0);
+    if (u_at.z > 0.0) o_color = vec4(o_color.rgb + texture(u_behind, (u_at.xy + px * u_at.z) / vec2(textureSize(u_behind, 0))).rgb * (1.0 - o_color.a), 1.0);
 }
 #endif
 
@@ -613,7 +624,7 @@ vec4 smoothly(sampler2D from, vec2 at) {
 }
 
 vec2 pixel(vec2 pt) { return clamp(u_at.xy + pt * u_at.zw, vec2(0.5), u_part.xy - 0.5); }
-vec3 as_seen(vec4 c) { return encode(c.rgb / max(c.a, 1e-4)); }
+vec3 as_seen(vec4 c) { return c.rgb / max(c.a, 1e-4); }
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 #endif
 
@@ -656,7 +667,7 @@ void main() {
     light = clamp(light * v_border.x + v_shadow.x, -1.0, 1.0);
     c = mix(c, vec3(step(0.0, light)), abs(light));
     solid = mix(solid, 1.0, abs(light));
-    vec4 glass = vec4(decode(clamp(c + noise(), 0.0, 1.0)) * solid, solid);
+    vec4 glass = vec4(clamp(c + noise(), 0.0, 1.0) * solid, solid);
 #ifdef GLASS
     // Laid over a copy of what is there, and not blended, as what is there may let the desktop through.
     o_color = cov < 1.0 ? mix(texture(u_sharp, (u_at.xy + v_pt * u_at.zw) / u_part.xy), glass, cov) : glass;
