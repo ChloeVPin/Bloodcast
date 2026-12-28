@@ -33,7 +33,8 @@ With a mouse, the highlight follows the pointer. Click to open. The button at th
 - **A date or a time.** `days until march 3`, `3 weeks from today`, `9am to 5:30pm`, `time in tokyo`, `3pm london in new york`.
 - **A bill.** `20% tip on $45`, `$120 split 4 ways`, `15% off $80`.
 - **Something made up.** `new password`, `password 32`, `pin 4`, `uuid`, `random 1-100`, `flip a coin`, `2d6`. Make Another in Cmd+K tries again.
-- **An address or a path.** `example.com`, `localhost:3000` or `~/Documents`, to open it.
+- **An address.** `example.com` or `localhost:3000`, to open it.
+- **A path.** `~/` lists your home folder, and `~/Documents/ta` what begins with those letters in Documents. Tab goes into the selected folder, Shift+Tab back out, and Return opens it. Type the dot to see hidden files: `~/.`.
 - **A color.** `#ff8800`, `rgb(255, 136, 0)` or `hsl(32, 100%, 50%)`, written another way. Add `to hsl` for the one you want.
 - **A timer.** `timer 10m`, `timer 25 min tea`, `10 minute timer`, `remind me in 20 minutes to call`. The time left stands on top of the search, where Return stops it and Cmd+K adds minutes or starts it over. A sound and a message tell when it is up. If that was while the search was closed, the next opening says so as well. A running timer keeps the computer from falling asleep by itself.
 - **An alarm or a reminder.** `alarm 7am`, `remind me to call mom at 5pm`, `remind me friday to pay rent`, `remind me on march 3 at noon to renew`. A day without a time means 9 in the morning. One that is more than a day away lets the computer sleep. Bloodcast has to run for it to ring: alarms and timers stay when it quits, and it tells what it missed when it starts again.
@@ -44,7 +45,7 @@ With a mouse, the highlight follows the pointer. Click to open. The button at th
 - **A system action or a settings pane.** Volume, media keys, Wi-Fi, lock, sleep, dark mode, Hide All Other Apps, Empty Trash, restart and more. The ones that could cost you work ask first. Pick Color copies a color from anywhere on the screen. Keep Awake keeps the computer and its display on until you choose Stop Keeping Awake or quit Bloodcast, or for as long as you say: `keep awake for 45 min`, `keep awake until 6pm`.
 - **A shortcut** from the Shortcuts app on a Mac. Return runs it, and Cmd+Return opens it there.
 - **A command,** after a `>`. See [Commands](#commands).
-- **A file name,** from three letters on.
+- **A file name,** from three letters on. `latest downloads` lists the newest ones in Downloads.
 - **Anything else.** Search the web for it, in your browser, or look a word up in Dictionary, also with `define ad hoc`.
 
 ## Commands
@@ -103,7 +104,7 @@ Paste As in Cmd+K turns a copy or a snippet into something else first: `UPPERCAS
 
 Files finds what Spotlight knows, by name. Choose where to look in Settings, Files. Screenshots shows those taken with macOS, and finds them by name, by day such as `yesterday`, or by the text in them. The first time, macOS needs about a minute to get ready for that.
 
-Return opens a file, and pastes or copies a screenshot. Cmd+K has the rest, such as Open With, Copy Text in Image and Move to Trash.
+Return opens a file, and pastes or copies a screenshot. Cmd+K has the rest, such as Open With, Copy Text in Image and Move to Trash. For a folder, Look Inside lists what is in it.
 
 ## Emoji and symbols
 
@@ -141,7 +142,7 @@ Bloodcast is signed ad hoc, so macOS forgets this after each update and you have
 
 ## Your files
 
-Everything is in `~/.bloodcast/`, created on first run. Type `New Snippet` or `New Link` in the search to add one. To change one, choose Edit in Cmd+K. If you open a file yourself, press Cmd+R after an edit. A file or line that Bloodcast can't read is named in Settings, Search, and never written over.
+Everything is in `~/.bloodcast/`, created on first run. Type `New Snippet`, `New Link` or `New Script` in the search to add one. To change one, choose Edit in Cmd+K. If you open a file yourself, press Cmd+R after an edit. A file or line that Bloodcast can't read is named in Settings, Search, and never written over.
 
 | File | Holds |
 |---|---|
@@ -149,6 +150,7 @@ Everything is in `~/.bloodcast/`, created on first run. Type `New Snippet` or `N
 | `commands.tsv` | One `name<TAB>kind<TAB>value` per line. `kind` is `url`, `shell` or `app` |
 | `bindings.tsv` | Your aliases and shortcuts, one `target<TAB>alias<TAB>shortcut` per line. Made by your first change in Settings |
 | `snippets/` | One `.md` or `.txt` file per snippet |
+| `scripts/` | Your [scripts](#scripts), also in folders |
 | `rates.tsv` | Exchange rates, while Convert currencies is on |
 | `import-undo.json` | What your imports from Raycast changed, so that you can undo them |
 | `favorites.txt`, `habits.tsv`, `timers.txt` | Written by Bloodcast. To start fresh, quit it and delete them |
@@ -161,7 +163,7 @@ Wikipedia	url	https://en.wikipedia.org/w/index.php?search={query}
 
 A `shell` line runs in `zsh` from your home folder. The row shows the command before you run it, and Bloodcast tells you if it failed. It doesn't get Bloodcast's macOS permissions: a script that needs any asks for its own.
 
-After `shell`, write `show` to see what the command prints, or `copy` to copy that. After any kind, `confirm` asks before it goes on:
+After `shell`, write `show` to see what the command prints, `copy` to copy that, or `tell` for a message with its last line. After any kind, `confirm` asks before it goes on:
 
 ```
 Free disk space	shell show	df -h /
@@ -176,6 +178,28 @@ app:/Applications/Discord.app	dc
 cmd:Play or Pause	sp	ctrl+option+p
 view:clipboard	cb	cmd+shift+v
 ```
+
+## Scripts
+
+Every script in `scripts/` is in the search, in whatever language it is. Raycast's Script Commands work as they are: copy them there, or link their folder, as in `ln -s ~/raycast-scripts ~/.bloodcast/scripts/mine`. Comments at the top say what a script is called and how it runs:
+
+```
+#!/bin/bash
+# @raycast.title Look Up a Word
+# @raycast.mode compact
+# @raycast.argument1 { "type": "text", "placeholder": "Word" }
+```
+
+| Comment | Says |
+|---|---|
+| `title`, `packageName`, `description` | What it is found by. Without a title, the name of its file |
+| `mode` | `fullOutput` shows what it prints. `compact`, `silent` and `inline` tell the last line in a message |
+| `icon` | An emoji, or the path of an image |
+| `argument1` to `argument3` | What to ask for: `text`, or a `dropdown` with its `data`. Also `optional` and `percentEncoded` |
+| `needsConfirmation` | `true` asks before it runs |
+| `currentDirectoryPath` | The folder it runs in, otherwise its own |
+
+`refreshTime` and icons from the web do nothing, and what you type for a `password` can be seen.
 
 ## Placeholders
 
@@ -198,6 +222,8 @@ Snippets and `commands.tsv` can hold these. Bloodcast fills them in when you use
 In a link, values are percent-encoded unless you add `raw`. In a command they are passed as text and never run. Copies marked as secret are not filled in. Write `\{date}` to paste `{date}` itself.
 
 ## From Raycast
+
+Script Commands go into [`scripts/`](#scripts).
 
 In Raycast, run Export Snippets or Export Quicklinks. Then click Import in Settings, Search and choose the `.json` file. Nothing changes until you click Import in the preview.
 

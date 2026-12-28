@@ -256,6 +256,20 @@ uint64_t bloodcast_found(uint8_t *out, size_t cap) {
     return n;
 }
 
+#pragma mark One folder
+
+// Apps, and documents that are folders inside. Only names with an ending are.
+static bool folder_is_file(const char *folder, const char *name) {
+    if (!strchr(name + 1, '.')) return false;
+    @autoreleasepool {
+        NSString *path = [@(folder) stringByAppendingPathComponent:@(name)];
+        NSNumber *package = nil;
+        [[NSURL fileURLWithPath:path isDirectory:YES] getResourceValue:&package forKey:NSURLIsPackageKey error:nil];
+        return package.boolValue;
+    }
+}
+#include "../folders.inc"
+
 #pragma mark The text in screenshots
 
 // Reading text takes a lot of memory for a while, so a second Bloodcast does it, and gives everything back when

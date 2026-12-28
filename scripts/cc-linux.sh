@@ -8,10 +8,18 @@ cc=${CC:-$(command -v clang-21 || command -v clang-20 || command -v clang-19 || 
 root=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
 native=$root/native/linux
 
+# Whether nothing has changed since the file $1 was written.
+fresh() { [ -z "$(find "$native/protocols" "$native/../../scripts/cc-linux.sh" -newer "$1" 2>&1 | head -n 1)" ]; }
+
 # Turns the descriptions of Wayland's protocols into C, once.
 protocols() {
     made=$root/build/protocols
-    [ -z "$(find "$native/protocols" "$0" -newer "$made/done" 2>&1 | head -n 1)" ] && return
+    fresh "$made/done" && return
+    # Blood runs many of us at once. The first one makes them while the others wait, and none reads half of them.
+    mkdir -p "$root/build"
+    exec 9> "$made.lock"
+    if command -v flock > /dev/null; then flock 9; fi
+    if fresh "$made/done"; then exec 9>&-; return; fi
     own=$made.$$
     mkdir -p "$own"
     system=$(pkg-config --variable=pkgdatadir wayland-protocols)
@@ -27,9 +35,9 @@ protocols() {
     done
     rm "$own"/one.*
     touch "$own/done"
-    # Several of us may be at it at once.
     rm -rf "$made"
     mv -T "$own" "$made" 2>/dev/null || rm -rf "$own"
+    exec 9>&-
 }
 
 case " $* " in

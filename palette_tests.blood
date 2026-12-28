@@ -61,7 +61,7 @@ priv fn action_tag(a: Action) -> str {
         .Ask(_) => "ask"
         .Answer(_) => "answer"
         .Fill(_) => "fill"
-        .SaveSnippet { .. } | .SaveLink { .. } | .SaveCommand { .. } => "save"
+        .SaveSnippet { .. } | .SaveLink { .. } | .SaveCommand { .. } | .MakeScript(_) => "save"
         .Arrange(_) => "arrange"
         .Raise(_) => "raise"
         .Carry(_) => "carry"
@@ -99,7 +99,7 @@ priv fn in_section(s: State, section: str) -> str {
 test "empty query lists every source in its own section, apps first" {
     let s = fixture()
     assert in_section(s, "Applications") == "Notes|Safari|Visual Studio Code"
-    assert in_section(s, "Commands") == "GitHub|Open config folder|Open Windows|Menu Items|Bookmarks|Running Processes|Run a Command|New Snippet|New Link|Bloodcast Settings|Import from Raycast|Shortcuts & Aliases|Bloodcast Guide|About Bloodcast|Reload Commands and Snippets"
+    assert in_section(s, "Commands") == "GitHub|Open config folder|Open Windows|Menu Items|Bookmarks|Running Processes|Run a Command|New Snippet|New Link|New Script|Bloodcast Settings|Import from Raycast|Shortcuts & Aliases|Bloodcast Guide|About Bloodcast|Reload Commands and Snippets"
     assert in_section(s, "Snippets") == "Welcome"
     // The views come first, so that a new user finds them.
     assert in_section(s, "Suggestions") == "Clipboard History|Files|Screenshots|Snippets|Emoji & Symbols"
@@ -1740,7 +1740,7 @@ priv fn promised(s: State) -> Action {
     } else if selection_in_view(s) && !s.results[s.sel].confirm {
         act = action_of(s, s.results[s.sel])
     }
-    if act is .Go(_) | .Ask(_) | .Answer(_) { .None } else { act }
+    if act is .Go(_) | .Ask(_) | .Answer(_) | .Look { .. } { .None } else { act }
 }
 
 /// Keep the first thing that went wrong.

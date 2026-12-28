@@ -52,7 +52,7 @@ pub fn same_shortcut(a: str, b: str) -> bool {
 
 /// Whether `target` is of a kind that can be bound.
 priv fn is_target(target: str) -> bool {
-    for kind in ["app:", "cmd:", "view:", "snip:", "sys:", "set:"] { if target.starts_with(kind) && target.len() > kind.len() { return true } }
+    for kind in ["app:", "cmd:", "view:", "snip:", "sys:", "set:", "dir:", SHORTCUT_KEY, SCRIPT_KEY] { if target.starts_with(kind) && target.len() > kind.len() { return true } }
     false
 }
 
@@ -223,6 +223,13 @@ pub fn press_shortcut(mut s: State, target: str, visible: bool) {
     }
     if item.action is .Go(m) {
         if visible && s.mode == m && !s.menu.open {
+            s.toggle = true
+            return
+        }
+        s.summon = true
+    }
+    if item.action is .Look { text, .. } {
+        if visible && s.query == text && !s.menu.open {
             s.toggle = true
             return
         }

@@ -23,12 +23,15 @@
 | `processes.blood` | What runs, grouped by app, with what each takes, and stopping it |
 | `recast.blood` | Paste As: other letters, lines, JSON, encodings and colours |
 | `made.blood` | What is made up on request: passwords, identifiers, random numbers, dice and coins |
-| `printed.blood` | What a command prints, line by line |
+| `shell.blood`, `printed.blood` | Commands typed after a `>`; what a command prints, line by line, while it runs |
+| `apple.blood` | Shortcuts of the Shortcuts app on a Mac: listing and running them |
 | `look.blood` | Files and screenshots: what is asked for, what came back, the grid |
+| `walk.blood` | Going through folders by typing a path |
 | `emoji.blood`, `emoji_data.blood` | Emoji and symbols: the grid, the search, skin tones, and the list that `scripts/fetch-emoji.py` writes |
 | `menusearch.blood`, `native/mac/menusearch.m` | The menus of the app in front: reading them, finding an item, choosing it |
 | `updates.blood` | Asking GitHub for the latest version, and telling of a newer one |
 | `bindings.blood` | Aliases, and global shortcuts for what the search finds |
+| `scripts.blood` | The user's scripts: the comments at their top, asking, running them |
 | `raycast.blood` | Importing Raycast's snippets and quicklinks: reading, what becomes of each, the preview |
 | `undo.blood` | Writing an import, and undoing it |
 | `rest.blood` | Starting anew without a window once hidden for a minute, to give memory back |
@@ -48,7 +51,7 @@
 | `native/mac/emoji.m` | Drawing emoji, and which ones this macOS has |
 | `native/mac/settings_mac.m` | The settings window, in AppKit |
 | `art.blood` | Which icons a frame needs, and keeping them ready |
-| `timers.blood` | Timers: reading a question, their rows, ringing, handing them over |
+| `timers.blood`, `watch.blood` | Timers: reading a question, their rows, ringing, handing them over; the stopwatch |
 | `selfcheck.blood` | The live self-check |
 
 `native.blood` lists everything Bloodcast asks of the system. `native/mac` answers it on a Mac, and

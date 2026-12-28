@@ -532,6 +532,7 @@ priv fn search_groups(s: State) -> Vec<FormGroup> {
     let engines = [(e.0.clone(), e.1.clone()) for e in ENGINES]
     let shown: Vec<FormRow> = [
         FormRow { key: "commands", title: "Commands and links", sub: "${count_of(s.commands.len(), "line")} in commands.tsv", controls: [button("edit_commands", "Edit…"), switch_of(s.prefs, .Commands)] }
+        FormRow { key: "scripts", title: "Scripts", sub: if s.scripts.len() > 0u64 { "${count_of(s.scripts.len(), "file")}, also Raycast’s Script Commands" } else { "Your own, or Raycast’s Script Commands" }, also: "bash python shell raycast script commands", controls: [button("open_scripts", "Open Folder…")] }
         FormRow { key: "snippets", title: "Snippets", sub: count_of(s.snippets.len(), "text file"), controls: [button("open_snippets", "Open Folder…"), switch_of(s.prefs, .Snippets)] }
         FormRow { key: "panes", title: "System Settings", controls: [switch_of(s.prefs, .Panes)] }
         FormRow { key: "system", title: "System actions", sub: "Windows, volume, media, lock, sleep, Empty Trash and more", also: "dark mode mute wi-fi eject restart", controls: [switch_of(s.prefs, .System)] }
@@ -622,6 +623,7 @@ pub struct BindingRow {
 
 /// The word for what a result is.
 pub fn kind_name(item: ResultItem) -> str {
+    if is_script(item) { return item.note.clone() }
     match item.kind {
         .App => if item.note.len() > 0u64 { item.note.clone() } else { "App" }
         .Snippet => "Snippet"
@@ -642,6 +644,9 @@ pub fn kind_name(item: ResultItem) -> str {
     }
 }
 
+/// Settings draws no emoji.
+priv fn setting_icon(item: ResultItem) -> str { if is_script(item) && !item.payload.starts_with("/") { "terminal" } else { item.payload.clone() } }
+
 priv fn is_shown(shown: u64, item: ResultItem) -> bool {
     match shown {
         2 => item.kind is .App
@@ -660,7 +665,7 @@ pub fn binding_rows(s: State) -> Vec<BindingRow> {
     let shown = s.pane.shown
     for target in s.pane.led {
         if all.find_index(|r| r.key == target) is .Some(i) {
-            if is_shown(shown, all[i]) { out.push(BindingRow { target: target.clone(), name: all[i].title.clone(), about: kind_name(all[i]), icon: all[i].payload.clone() }) }
+            if is_shown(shown, all[i]) { out.push(BindingRow { target: target.clone(), name: all[i].title.clone(), about: kind_name(all[i]), icon: setting_icon(all[i]) }) }
         } else if !typed && shown < 2u64 {
             out.push(BindingRow { target: target.clone(), name: target_name(s, target), about: "Not there any more", bad: true })
         }
@@ -669,7 +674,7 @@ pub fn binding_rows(s: State) -> Vec<BindingRow> {
         // Reading the files again can bring some that were not in use when the page was opened.
         if shown == 1u64 && s.bindings.find_index(|b| b.target == item.key && (b.alias.len() > 0u64 || b.shortcut.len() > 0u64)) is .None { continue }
         if !is_shown(shown, item) || s.pane.led.contains(item.key) { continue }
-        out.push(BindingRow { target: item.key.clone(), name: item.title.clone(), about: kind_name(item), icon: item.payload.clone() })
+        out.push(BindingRow { target: item.key.clone(), name: item.title.clone(), about: kind_name(item), icon: setting_icon(item) })
     }
     for i in 0..out.len() {
         let target = out[i].target.clone()
@@ -817,6 +822,7 @@ pub fn pane_event(s: State, key: str, value: str) -> Option<PaneMsg> {
         "import_cancel" => .Some(.Import(.Cancel))
         "import_undo" => .Some(.Dangerous(.UndoImport))
         "edit_commands" => .Some(.Do(.Edit("$dir/commands.tsv")))
+        "open_scripts" => .Some(.Do(.Open("$dir/scripts")))
         "open_snippets" => .Some(.Do(.Open("$dir/snippets")))
         "folder" => .Some(.Do(.Open(dir)))
         "access" => .Some(.Do(.Open("x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")))
