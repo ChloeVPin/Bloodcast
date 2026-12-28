@@ -449,6 +449,8 @@ static void add_scope(const char *id, const char *folder, void *all) {
 // The answer to `bloodcast_ask_around`, until it is taken.
 static Text around;
 
+static int by_text(const void *a, const void *b) { return strcmp(*(char *const *)a, *(char *const *)b); }
+
 static void answer_around(char *more) {
     Text all = {};
     char *rights = bloodcast_format("%d\t%llu\n", bloodcast_can_paste() ? 1 : 0, (unsigned long long)bloodcast_window_powers());
@@ -473,6 +475,14 @@ static void answer_around(char *more) {
     char *rest = more;
     for (char *path; (path = strsep(&rest, "\n"));) if (*path) add_path(&all, path);
     free(more);
+    // Always in the same order, or the same apps look like others and the palette is drawn once more.
+    char *paths[256], *after = strchr(all.data, '\n') + 1, *left = strdup(after);
+    size_t n = 0;
+    for (char *path = strtok_r(left, "\n", &rest); path && n < 256; path = strtok_r(NULL, "\n", &rest)) paths[n++] = path;
+    qsort(paths, n, sizeof *paths, by_text);
+    for (size_t i = 0; i < n; i++) after += sprintf(after, "%s\n", paths[i]);
+    *after = 0;
+    free(left);
     free(around.data);
     around = all;
     bloodcast_wake_loop();
