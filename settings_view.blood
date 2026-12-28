@@ -154,7 +154,7 @@ priv fn nav_button(mut v: ui.View<Msg>, t: Tones, key: str, label: str, what: Si
 priv fn glass_button(mut v: ui.View<Msg>, t: Tones, label: str, what: Sign, size: f32, ready: bool, move msg: Msg) {
     v.row("face", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
         v.decorative()
-        sign(mut v, "sign", what, size, if ready { t.ink } else { t.ink_quiet }, 1.7, true)
+        sign(mut v, "sign", what, size, if ready { t.ink } else { grey(if t.light { 160u32 } else { 120u32 }) }, 1.7, true)
     }
     if !ready { return }
     let light = if t.light { ui.Color.srgb(0u8, 0u8, 0u8, 1.0) } else { ui.Color.srgb(255u8, 255u8, 255u8, 1.0) }
