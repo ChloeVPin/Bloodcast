@@ -14,6 +14,7 @@
 #include <hb-ft.h>
 #include <hb.h>
 #include <math.h>
+#include <pthread.h>
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
@@ -33,25 +34,42 @@
 #define POINTER(name) static typeof(&name) p_##name;
 FT_CALLS(POINTER) HB_CALLS(POINTER) FC_CALLS(POINTER)
 
-static int g_ready; // 1 open, -1 not possible
+static bool g_ready;
 static FT_Library g_ft;
 static hb_buffer_t *g_buf;
 
-static bool open_libraries(void) {
-    if (g_ready) return g_ready > 0;
-    g_ready = -1;
+static void load_libraries(void) {
     void *ft = dlopen("libfreetype.so.6", RTLD_NOW | RTLD_LOCAL);
     void *hb = dlopen("libharfbuzz.so.0", RTLD_NOW | RTLD_LOCAL);
     void *fc = dlopen("libfontconfig.so.1", RTLD_NOW | RTLD_LOCAL);
-    if (!ft || !hb || !fc) return false;
-#define FROM_FT(name) if (!(p_##name = (typeof(&name))dlsym(ft, #name))) return false;
-#define FROM_HB(name) if (!(p_##name = (typeof(&name))dlsym(hb, #name))) return false;
-#define FROM_FC(name) if (!(p_##name = (typeof(&name))dlsym(fc, #name))) return false;
+    if (!ft || !hb || !fc) return;
+#define FROM_FT(name) if (!(p_##name = (typeof(&name))dlsym(ft, #name))) return;
+#define FROM_HB(name) if (!(p_##name = (typeof(&name))dlsym(hb, #name))) return;
+#define FROM_FC(name) if (!(p_##name = (typeof(&name))dlsym(fc, #name))) return;
     FT_CALLS(FROM_FT) HB_CALLS(FROM_HB) FC_CALLS(FROM_FC)
-    if (p_FT_Init_FreeType(&g_ft) != 0 || !p_FcInit()) return false;
+    if (p_FT_Init_FreeType(&g_ft) != 0 || !p_FcInit()) return;
     g_buf = p_hb_buffer_create();
-    g_ready = 1;
-    return true;
+    g_ready = true;
+}
+
+static pthread_once_t g_once = PTHREAD_ONCE_INIT;
+
+static bool open_libraries(void) {
+    pthread_once(&g_once, load_libraries);
+    return g_ready;
+}
+
+static void *open_beside(void *none) {
+    open_libraries();
+    return none;
+}
+
+// A window is about to open: the libraries load while OpenGL does.
+void bloodcast_hurry(void) {
+    static bool began;
+    pthread_t thread;
+    if (!began && pthread_create(&thread, NULL, open_beside, NULL) == 0) pthread_detach(thread);
+    began = true;
 }
 
 // --- Font files

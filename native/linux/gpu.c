@@ -891,6 +891,7 @@ static Shared *share(GlPlatform on, void *native, const char **why) {
     if (!s) {
         s = calloc(1, sizeof *s);
         if (!s) return NULL;
+        bloodcast_hurry();
         if (!(s->gl = bloodcast_gl(on, native, why))) { free(s); return NULL; }
         p_glGenVertexArrays(1, &s->vao);
         p_glGenBuffers(1, &s->stream);
