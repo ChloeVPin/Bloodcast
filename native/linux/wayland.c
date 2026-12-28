@@ -602,7 +602,7 @@ static void fit(Window *w) {
         bool fixed = w->min_w >= w->w_pt && w->min_h >= w->h_pt;
         xdg_toplevel_set_max_size(own->top, fixed ? width - 2 * m : 0, fixed ? height - 2 * m : 0);
     }
-    if (w->gpu) bloodcast_gpu_place(w->gpu, output_count == 1 ? outputs[0].title : NULL, w->x, w->y);
+    if (w->gpu) bloodcast_gpu_place(w->gpu, output_count == 1 ? outputs[0].title : NULL, w->x, w->y, false);
 }
 
 static bool wl_open(Window *w) {

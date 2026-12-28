@@ -34,6 +34,17 @@ static bool started_with(const char *word) {
     return false;
 }
 
+char *bloodcast_word(size_t n) {
+    char **w = words();
+    for (size_t i = 0; w[i]; i++) if (i == n) return w[i];
+    return NULL;
+}
+
+bool bloodcast_started_as(const char *word) {
+    char *first = bloodcast_word(1);
+    return first && !strcmp(first, word);
+}
+
 static const uint8_t package[] = {
 #embed "../../package.blood"
 };
@@ -105,6 +116,11 @@ static bool tell_other(const char *what) {
 
 static uint64_t menu_choice;
 
+void bloodcast_give_front(const char *token) {
+    free(front);
+    front = *token ? strdup(token) : NULL;
+}
+
 char *bloodcast_take_front(void) {
     char *was = front;
     front = NULL;
@@ -136,8 +152,7 @@ static void somebody_came(void *unused) {
     char *token = strchr(line, '\n');
     if (token) {
         *token++ = 0;
-        free(bloodcast_take_front());
-        if (*token) front = strdup(token);
+        bloodcast_give_front(token);
         do_as_told(line);
     }
     (void)!write(fd, "", 1);
@@ -191,7 +206,7 @@ static const char help[] =
 
 // Whether this process has done all it was started for: it said something to the Bloodcast that runs, or helps it.
 uint64_t bloodcast_reader(void) {
-    if (bloodcast_pictures_served()) return 1;
+    if (bloodcast_pictures_served() || bloodcast_fetched()) return 1;
     char **w = words();
     if (!w[0] || !w[1] || getenv("BLOODCAST_VERIFY_DIR")) return 0;
     if (started_with("--version") || started_with("-v")) {
@@ -305,11 +320,14 @@ uint64_t bloodcast_renew(const uint8_t *keep, size_t len) {
         setenv("BLOODCAST_CARRIED", text, 1);
         keep_open("BLOODCAST_LOCK", lock);
         keep_open("BLOODCAST_DOOR", door);
+        keep_open("BLOODCAST_BUS", bloodcast_bus_fd());
         // The same program, even when an update has put another one in its place.
         execv("/proc/self/exe", argv);
         unsetenv("BLOODCAST_CARRIED");
         unsetenv("BLOODCAST_LOCK");
         unsetenv("BLOODCAST_DOOR");
+        unsetenv("BLOODCAST_BUS");
+        if (bloodcast_bus_fd() >= 0) fcntl(bloodcast_bus_fd(), F_SETFD, FD_CLOEXEC);
         if (lock >= 0) fcntl(lock, F_SETFD, FD_CLOEXEC);
         if (door >= 0) fcntl(door, F_SETFD, FD_CLOEXEC);
     }
@@ -325,6 +343,7 @@ uint64_t bloodcast_renewed(void) {
     uint8_t *all = size > 8 ? mmap(NULL, size, PROT_READ, MAP_PRIVATE, fd, 0) : MAP_FAILED;
     close(fd);
     open_door();
+    bloodcast_keep_old_bus(kept_fd("BLOODCAST_BUS"));
     bloodcast_adopt();
     if (all == MAP_FAILED) return 1;
     uint64_t text;

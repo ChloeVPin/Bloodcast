@@ -17,6 +17,7 @@ typedef struct {
 typedef struct {
     char  output[64];
     float x, y, w, h, scale, margin;
+    bool  moves; // the user can drag it, so on X11 the whole screen is of interest, small
 } BehindPlace;
 
 Behind *bloodcast_behind_open(BloodcastGpuKind kind, void *wayland);

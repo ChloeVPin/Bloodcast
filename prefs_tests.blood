@@ -36,6 +36,16 @@ test "every setting has a default, and nonsense keeps it" {
     }
 }
 
+test "every switch can be written as on and as off" {
+    let all: Vec<Switch> = [.Clipboard, .Commands, .Snippets, .Panes, .System, .Paste, .MenuBar, .Updates, .Currency, .Images, .Files, .ReadScreenshots]
+    let problems: Vec<str> = []
+    for w in all {
+        assert parse_prefs("${w.name()} = on\n", mut problems).is_on(w)
+        assert !parse_prefs("${w.name()} = off\n", mut problems).is_on(w)
+    }
+    assert problems.len() == 0u64
+}
+
 test "changing a setting keeps the rest of the file" {
     let text = "# mine\nhotkey = cmd+k\r\n\n# clipboard = off\nother = 1\n"
     let out = with_setting(text, "clipboard", "off")

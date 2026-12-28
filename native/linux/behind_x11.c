@@ -96,6 +96,24 @@ static XImage *shared(Window root, int x, int y, int w, int h, uint8_t **own) {
     return i;
 }
 
+// Every pixel of the result is the mean of `n` by `n`. What it is for gets blurred anyway.
+static void shrink(uint8_t *own, int *w, int *h, int n) {
+    int to_w = *w / n, to_h = *h / n;
+    for (int y = 0; y < to_h; y++) {
+        for (int x = 0; x < to_w; x++) {
+            uint32_t sum[4] = {0};
+            for (int j = 0; j < n; j++) {
+                const uint8_t *from = own + ((size_t)(y * n + j) * (size_t)*w + (size_t)(x * n)) * 4;
+                for (int i = 0; i < n * 4; i++) sum[i & 3] += from[i];
+            }
+            uint8_t *to = own + ((size_t)y * (size_t)to_w + (size_t)x) * 4;
+            for (int c = 0; c < 4; c++) to[c] = (uint8_t)(sum[c] / (uint32_t)(n * n));
+        }
+    }
+    *w = to_w;
+    *h = to_h;
+}
+
 bool bloodcast_x11_take(const BehindPlace *at, BehindPicture *out, uint8_t **own) {
     int all_w, all_h;
     if (!bloodcast_x11_sees()) return false;
@@ -104,6 +122,7 @@ bool bloodcast_x11_take(const BehindPlace *at, BehindPicture *out, uint8_t **own
     float left = at->x < 0.0f ? ((float)all_w - w_px) / 2.0f : at->x, top = at->y < 0.0f ? ((float)all_h - h_px) / 2.0f : at->y;
     int x = (int)fmaxf(left - m, 0.0f), y = (int)fmaxf(top - m, 0.0f);
     int w = (int)fminf(left + w_px + m, (float)all_w) - x, h = (int)fminf(top + h_px + m, (float)all_h) - y;
+    if (at->moves) { x = y = 0; w = all_w; h = all_h; }
     if (w < 1 || h < 1) return false;
     Window root = DefaultRootWindow(g_display);
     g_failed = false;
@@ -116,7 +135,11 @@ bool bloodcast_x11_take(const BehindPlace *at, BehindPicture *out, uint8_t **own
         if (i && !g_failed && readable(i)) *own = packed((uint8_t *)i->data, i->bytes_per_line, w, h);
     }
     p_XSetErrorHandler(before);
-    if (*own) *out = (BehindPicture){.pixels = *own, .w = w, .h = h, .bgr = i->red_mask == 0xFF0000, .x = left - (float)x, .y = top - (float)y, .scale = at->scale};
+    if (*own && at->moves && w >= 64 && h >= 64) {
+        int n = (int)lroundf(4.0f * fmaxf(at->scale, 1.0f));
+        shrink(*own, &w, &h, n);
+        *out = (BehindPicture){.pixels = *own, .w = w, .h = h, .bgr = i->red_mask == 0xFF0000, .x = left / (float)n, .y = top / (float)n, .scale = at->scale / (float)n};
+    } else if (*own) *out = (BehindPicture){.pixels = *own, .w = w, .h = h, .bgr = i->red_mask == 0xFF0000, .x = left - (float)x, .y = top - (float)y, .scale = at->scale};
     if (i) XDestroyImage(i);
     return *own;
 }

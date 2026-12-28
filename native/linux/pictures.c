@@ -109,13 +109,7 @@ static void helper_said(void *data) {
 }
 
 // Whether this program was started to be a helper. One never starts others, or there would be no end to them.
-static bool is_helper(void) {
-    size_t len = 0;
-    char *line = bloodcast_read_file("/proc/self/cmdline", &len);
-    bool is = line && len > strlen(line) + 1 && !strcmp(line + strlen(line) + 1, "--pictures");
-    free(line);
-    return is;
-}
+static bool is_helper(void) { return bloodcast_started_as("--pictures"); }
 
 static bool start_helper(Helper *h) {
     int ends[2];

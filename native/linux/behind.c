@@ -226,8 +226,8 @@ static bool take_wallpaper(Behind *b) {
 void bloodcast_behind_place(Behind *b, const BehindPlace *at) {
     if (!b) return;
     // A window that moves takes its glass over what was there before.
-    if (b->from == SCREEN && b->at.x >= 0.0f && at->x >= 0.0f) {
-        float to_px = b->kind == BLOODCAST_GPU_X11 ? 1.0f : b->picture.scale;
+    if (b->from == SCREEN && (b->kind == BLOODCAST_GPU_X11 || (b->at.x >= 0.0f && at->x >= 0.0f))) {
+        float to_px = b->kind == BLOODCAST_GPU_X11 ? b->picture.scale / b->at.scale : b->picture.scale;
         b->picture.x += (at->x - b->at.x) * to_px;
         b->picture.y += (at->y - b->at.y) * to_px;
     }

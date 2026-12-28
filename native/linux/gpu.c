@@ -1016,9 +1016,9 @@ static void take_behind(BloodcastGpu *g) {
     g->under_stale = true;
 }
 
-void bloodcast_gpu_place(BloodcastGpu *g, const char *output, float x, float y) {
+void bloodcast_gpu_place(BloodcastGpu *g, const char *output, float x, float y, bool moves) {
     if (!g) return;
-    BehindPlace at = {.x = x, .y = y, .w = g->on.w_pt, .h = g->on.h_pt, .scale = g->on.scale, .margin = g->on.margin_pt};
+    BehindPlace at = {.x = x, .y = y, .w = g->on.w_pt, .h = g->on.h_pt, .scale = g->on.scale, .margin = g->on.margin_pt, .moves = moves};
     snprintf(at.output, sizeof at.output, "%s", output ? output : "");
     bloodcast_behind_place(g->behind, &at);
     g->under_stale = true;
