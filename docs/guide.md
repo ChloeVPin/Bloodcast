@@ -73,6 +73,17 @@ Press Cmd+, or click Settings. Changes apply at once.
 
 <img src="settings.png" alt="The Clipboard page of the settings window" width="480">
 
+## Keyboard layout on Mac
+
+In Settings → General, **Keyboard layout on open** starts at **Keep current**.
+Choose **Switch to Latin** for the most recently used ASCII-capable input
+source, or choose an enabled keyboard layout by name. This can help when
+you type in Cyrillic and use English aliases.
+
+Bloodcast restores the previous layout when search closes unless you changed
+it yourself. A missing layout leaves the keyboard alone. In `settings.txt`,
+`input_source` is `keep`, `latin` or the macOS input source ID.
+
 ## Aliases and shortcuts
 
 In Settings, Shortcuts, find an app, a command, a view, a snippet, a settings pane, a system action or one of Apple's shortcuts. Then type an alias, or click Record and press the keys. To take a shortcut away, click it and press Delete.

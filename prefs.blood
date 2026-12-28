@@ -43,6 +43,7 @@ pub struct Prefs {
     /// Apps whose copies are never kept, by the names the system shows.
     pub skip: Vec<str> = names_of(default_skip(this_os()))
     pub files_in: str = "home"
+    pub input_source: str = "keep"
     pub web: str = "google"
     /// The number of a tone in `TONES`.
     pub skin_tone: u64 = 0
@@ -364,6 +365,8 @@ priv fn has_setting(text: str, name: str) -> bool {
 /// Read every setting. A value that makes no sense leaves the default and adds a line to `problems`.
 pub fn parse_prefs(text: str, mut problems: Vec<str>) -> Prefs {
     let p = Prefs {}
+    let source = setting(text, "input_source")
+    if source.len() > 0u64 && !source.contains("\t") { p.input_source = source }
     let hotkey = setting(text, "hotkey")
     if parse_hotkey(hotkey) is .Some(_) {
         p.hotkey = hotkey
