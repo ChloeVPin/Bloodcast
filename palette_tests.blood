@@ -117,6 +117,24 @@ test "calculator answers inline and ranks first" {
     assert s.results[0u64].title == "144"
 }
 
+test "an answer says what it leaves open, and copies what other apps can read" {
+    let s = fixture()
+    s.now = 1798468920
+    s.utc_offset = -18000
+    s.zone = "America/New_York"
+    update(mut s, .SetQuery("days until march 3"))
+    assert s.results[0u64].title == "65 days" && s.results[0u64].note == "Wednesday, March 3, 2027 · 2 months 3 days"
+    assert asked_line("days until march 3", s.results[0u64].note).starts_with("days until march 3  ·  Wednesday") && asked_line("2+2", "") == "2+2"
+    update(mut s, .SetQuery("1234567 * 2"))
+    assert s.results[0u64].title == "2,469,134"
+    update(mut s, .ActivateSelected)
+    assert action_tag(s.action) == "copy" && action_text(s.action) == "2469134"
+    for q in ["may", "10 in", "time", "time zone", "sleep"] {
+        update(mut s, .SetQuery(q.clone()))
+        for r in s.results { assert !(r.kind is .Calculator) }
+    }
+}
+
 test "snippets, commands, and system actions carry the right action" {
     let s = fixture()
     update(mut s, .SetQuery("welcome"))

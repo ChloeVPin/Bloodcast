@@ -23,7 +23,10 @@ With a mouse, the highlight follows the pointer. Click to open. The button at th
 
 - **An app name.** Favorites and what you use most come first. A dot marks what is running.
 - **An alias.** A short name of your own, such as `dc` for Discord. It puts that result first.
-- **A sum or a conversion.** `1,000 x 3`, `100 + 10%`, `sqrt(81)`, `500 km to mi`, `100 c to f`.
+- **A sum.** `1,000 x 3`, `100 + 10%`, `sqrt(81)`, `255 in hex`. Start with `=` when it could be something else, as in `=24/7`.
+- **A conversion.** `500 km to mi`, `5'11" in cm`, `100 c to f`, `100 Mbps to MB/s`.
+- **A date or a time.** `days until march 3`, `3 weeks from today`, `9am to 5:30pm`, `time in tokyo`, `3pm london in new york`.
+- **A bill.** `20% tip on $45`, `$120 split 4 ways`, `15% off $80`.
 - **A system action or a settings pane.** Lock, sleep, dark mode, mute, Empty Trash, restart and more. The ones you can't undo ask first.
 - **A file name,** from three letters on.
 - **Anything else.** Search the web for it, in your browser, or look a word up in Dictionary.
