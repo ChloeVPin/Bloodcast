@@ -986,17 +986,17 @@ uint64_t bloodcast_around(uint8_t *out, size_t cap) {
 }
 
 // Loads in the background what the first picture needs, while the main thread makes the window: the graphics driver
-// and the system font, in the sizes and weights of view.blood.
+// and the letters, in the sizes of view.blood.
 void bloodcast_hurry(void) {
     dispatch_queue_t q = dispatch_get_global_queue(QOS_CLASS_USER_INTERACTIVE, 0);
     dispatch_async(q, ^{ @autoreleasepool { (void)[MTLCreateSystemDefaultDevice() newCommandQueue]; } });
     dispatch_async(q, ^{
         @autoreleasepool {
-            static const struct { CGFloat pt, weight; } kinds[] = {{20, 0}, {13, 0}, {13, 0.23}, {12, 0}, {12, 0.23}, {11, 0.23}, {11, 0.3}};
+            static const struct { CGFloat pt; int role; } kinds[] = {{20, TYPE_TEXT}, {13, TYPE_TEXT}, {13, TYPE_TITLE}, {12, TYPE_NOTE}, {12, TYPE_TITLE}, {11, TYPE_KEY}, {11, TYPE_LABEL}};
             uint8_t px[64 * 32];
             CGContextRef c = CGBitmapContextCreate(px, 64, 32, 8, 64, NULL, (CGBitmapInfo)kCGImageAlphaOnly);
             for (size_t i = 0; c && i < sizeof kinds / sizeof *kinds; i++) {
-                NSDictionary *how = @{NSFontAttributeName: [NSFont systemFontOfSize:kinds[i].pt weight:kinds[i].weight]};
+                NSDictionary *how = @{NSFontAttributeName: bloodcast_font(kinds[i].pt, kinds[i].role)};
                 CTLineRef line = CTLineCreateWithAttributedString((__bridge CFAttributedStringRef)[[NSAttributedString alloc] initWithString:@"Bloodcast" attributes:how]);
                 CGContextSetTextPosition(c, 2, 8);
                 CTLineDraw(line, c);
@@ -1180,7 +1180,7 @@ uint64_t bloodcast_paste(int64_t back) {
 static void tell_for(const uint8_t *text, size_t len, int64_t seconds) {
     @autoreleasepool {
         NSTextField *words = [NSTextField labelWithString:bloodcast_text_of(text, len) ?: @""];
-        words.font = [NSFont systemFontOfSize:13 weight:NSFontWeightMedium];
+        words.font = bloodcast_font(13, TYPE_TITLE);
         words.lineBreakMode = NSLineBreakByTruncatingMiddle;
         NSSize fit = words.fittingSize;
         NSRect room = bloodcast_pointed_screen().visibleFrame;

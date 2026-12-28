@@ -516,6 +516,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
         std.sys.Stdio.eprintln("bloodcast: could not open the palette window")
         return 2u8
     }
+    set_type(mut sh, state.os)
     if !headless && !sh.set_glass(ui.GlassKnobs.glass(ui.GlassStyle.Clear, PANEL_RADIUS)) {
         std.sys.Stdio.eprintln("bloodcast: native glass is not available on this system")
     }
