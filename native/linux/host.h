@@ -138,6 +138,9 @@ char *bloodcast_word(size_t n);
 bool bloodcast_started_as(const char *word);
 // Whether this process was started to fetch something. If so, it has done so when this returns.
 bool bloodcast_fetched(void);
+// The same for a process that has the graphics driver ready for the first opening, and the call that starts one.
+bool bloodcast_prepared(void);
+void bloodcast_prepare_soon(void);
 // A folder of the user's: `$XDG_…_HOME`, or `fallback` in the home folder. Never freed.
 const char *bloodcast_config_home(void);
 const char *bloodcast_cache_home(void);
