@@ -252,7 +252,7 @@ priv fn pane_frame(mut v: ui.View<Msg>, t: Tones) {
 priv fn sidebar(mut v: ui.View<Msg>, s: State, t: Tones, typed: bool) {
     v.col("side", ui.Box { w: .Fixed { pt: SIDE_W }, h: .Fill, align: .Center, pad: ui.Insets { left: PANE_EDGE + 10.0, right: 10.0, top: PANE_EDGE + 12.0 }, gap: 0.0 }) { mut v =>
         let back = if t.light { ui.Color.srgb(0u8, 0u8, 0u8, 0.07) } else { ui.Color.srgb(255u8, 255u8, 255u8, 0.032) }
-        field_control(mut v, t, "find", "Search", s.pane.find, PANE_W - 24.0, true, back, if s.more_contrast { t.field_line } else { ui.Color.clear() }, |move text| .Pane(.FindSetting(move text))) { mut v =>
+        field_control(mut v, t, "find", "Search", s.pane.find, s.marked, PANE_W - 24.0, true, back, if s.more_contrast { t.field_line } else { ui.Color.clear() }, |move text| .Pane(.FindSetting(move text))) { mut v =>
             v.on_key(ui.KeyIn.Escape, ui.Mods {}, .Pane(if s.pane.find.len() > 0u64 { .FindSetting("") } else { .Close }))
             v.on_key(ui.KeyIn.Down, ui.Mods {}, .Pane(.Touch(.Seek(pages_id()))))
         }
@@ -479,7 +479,7 @@ priv fn bindings_table(mut v: ui.View<Msg>, s: State, t: Tones) {
         v.spacer("header", .Fill, .Fixed { pt: SETTINGS_HEADER_H - 1.0 })
         v.rect("header_line", ui.Box { w: .Fill, h: .Fixed { pt: 1.0 }, style: line })
         v.row("tools", ui.Box { w: .Fill, h: .Fixed { pt: 90.0 - SETTINGS_HEADER_H }, gap: 8.0, pad: ui.Insets { left: CARD_X, right: CARD_X, top: 8.0 } }) { mut v =>
-            field_control(mut v, t, "find_target", "Find an app, command or action", s.pane.find_target, CARD_W - 8.0 - 180.0, true, t.field, t.field_line, |move text| .Pane(.Find(move text))) { mut v =>
+            field_control(mut v, t, "find_target", "Find an app, command or action", s.pane.find_target, s.marked, CARD_W - 8.0 - 180.0, true, t.field, t.field_line, |move text| .Pane(.Find(move text))) { mut v =>
                 v.on_key(ui.KeyIn.Escape, ui.Mods {}, .Pane(if s.pane.find_target.len() > 0u64 { .Find("") } else { .Close }))
             }
             let choices: Vec<(str, str)> = [("$i", SHOWN[i].clone()) for i in 0..SHOWN.len()]
@@ -536,7 +536,7 @@ priv fn binding_row(mut v: ui.View<Msg>, s: State, t: Tones, r: BindingRow) {
             v.text("about", fit(mut v, r.about, ui.Font.sized(10.0, ui.FACE_REGULAR), ALIAS_X - NAME_X - TABLE_ICON - 18.0), about)
         }
         let target = r.target.clone()
-        field_control(mut v, t, "alias", "Add", alias, 94.0, false, t.field, t.field_line, |move text| .Pane(.Touch(.TypeAlias { target: target.clone(), text: move text }))) { mut v =>
+        field_control(mut v, t, "alias", "Add", alias, s.marked, 94.0, false, t.field, t.field_line, |move text| .Pane(.Touch(.TypeAlias { target: target.clone(), text: move text }))) { mut v =>
             v.on_key(ui.KeyIn.Escape, ui.Mods {}, .Pane(.Touch(.DropAlias)))
             v.on_key(ui.KeyIn.Enter, ui.Mods {}, .Pane(.Touch(.EndAlias)))
         }
