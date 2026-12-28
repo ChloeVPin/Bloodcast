@@ -659,6 +659,13 @@ uint64_t HOST(clipboard_write)(uint64_t window, const uint8_t *text, uint64_t le
     return own();
 }
 
+// Marks what Bloodcast just copied as a secret, so that apps that keep copies leave it alone.
+void bloodcast_mark_secret(void) {
+    if (!ours) return;
+    add_part(SECRET, "secret", 6);
+    own();
+}
+
 uint64_t HOST(clipboard_read)(uint64_t window, uint8_t *out, uint64_t cap) {
     (void)window;
     int64_t n = bloodcast_clipboard_text(bloodcast_clipboard_stamp(), out, cap);

@@ -114,6 +114,10 @@ uint64_t bloodcast_desktop_colors(void);
 typedef enum { DESKTOP_OTHER, DESKTOP_GNOME, DESKTOP_KDE, DESKTOP_SWAY, DESKTOP_HYPRLAND, DESKTOP_COSMIC, DESKTOP_NIRI } Desktop;
 Desktop bloodcast_desktop(void);
 
+// Whether the user can choose a color from the screen, and is doing so now.
+bool bloodcast_can_pick(void);
+bool bloodcast_picks_color(void);
+
 // How many files are still to be read or had a picture made of them.
 uint64_t bloodcast_texts_unread(void);
 
