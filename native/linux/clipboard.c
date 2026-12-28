@@ -562,7 +562,14 @@ int64_t bloodcast_selected_text(uint8_t *out, size_t cap) {
     if (device) {
         wl_display_roundtrip(bloodcast_wl());
         if (selected_kind) text = wl_read(selected, selected_kind, cap, &len, &too_much);
-    } else for (int i = 0; i < 2 && !text && !too_much; i++) text = x_read(XCB_ATOM_PRIMARY, i ? XCB_ATOM_STRING : bloodcast_x_atom("UTF8_STRING"), cap, &len, &too_much);
+    } else {
+        xcb_get_selection_owner_reply_t *r = xcb_get_selection_owner_reply(bloodcast_x(), xcb_get_selection_owner(bloodcast_x(), XCB_ATOM_PRIMARY), NULL);
+        xcb_window_t from = r ? r->owner : 0;
+        free(r);
+        // It is ours after a paste, and then nothing is selected.
+        if (!from || from == bloodcast_x_helper()) return 0;
+        for (int i = 0; i < 2 && !text && !too_much; i++) text = x_read(XCB_ATOM_PRIMARY, i ? XCB_ATOM_STRING : bloodcast_x_atom("UTF8_STRING"), cap, &len, &too_much);
+    }
     while (len && !text[len - 1]) len--;
     if (text) memcpy(out, text, len);
     free(text);

@@ -3,6 +3,7 @@
 #include "window.h"
 #include "hotkeys.h"
 #include "wayland-protocols.h"
+#include <dirent.h>
 #include <errno.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
@@ -477,13 +478,24 @@ static void press_when_there(void *tries) {
     }
 }
 
+// Whether a terminal is open anywhere, in a window of its own or inside of another app.
+static bool any_terminal(void) {
+    DIR *all = opendir("/dev/pts");
+    bool found = !all;
+    for (struct dirent *e; !found && (e = readdir(all));) found = e->d_name[0] >= '0' && e->d_name[0] <= '9';
+    if (all) closedir(all);
+    return found;
+}
+
 // Pastes into the app remembered by `bloodcast_front_app`, once the palette has made way for it, and then moves the
 // cursor `characters` back.
 uint64_t bloodcast_paste(int64_t characters) {
     if (!bloodcast_can_paste()) return 0;
     back = llabs(characters) > MOST_BACK ? 0 : characters;
     under_way++;
-    by_insert = (bloodcast_target_unknown() || bloodcast_target_is_old_terminal()) && bloodcast_own_primary();
+    // Text that is selected in a GTK app is no longer so when we have the other clipboard, and then is not replaced. So we
+    // only take that when it has to be.
+    by_insert = ((bloodcast_target_unknown() && any_terminal()) || bloodcast_target_is_old_terminal()) && bloodcast_own_primary();
     bloodcast_after(40, press_when_there, (void *)(intptr_t)30);
     return 1;
 }
