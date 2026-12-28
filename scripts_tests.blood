@@ -15,7 +15,7 @@ test "the comments at the top of a script say what it is" {
     for sign in ["// ", "-- ", "#", "; ", "* ", "## "] { assert script("${sign}@raycast.title Hi\n").name == "Hi" }
     // Only comments count.
     assert script("echo @raycast.title Hi\n").name == "Do it" && script("print('# @raycast.title Hi')").name == "Do it"
-    for (mode, printed) in [("fullOutput", Printed.Shown), ("silent", .Told), ("inline", .Told), ("compact", .Told), ("odd", .Shown)] { assert script("# @raycast.mode $mode\n").printed == printed }
+    for (mode, printed) in [("fullOutput", Printed.Shown), ("silent", .Told), ("inline", .InRow), ("compact", .Told), ("odd", .Shown)] { assert script("# @raycast.mode $mode\n").printed == printed }
 }
 
 test "a script without comments has the name of its file" {
@@ -124,6 +124,27 @@ test "the last line of what a script prints is told" {
     assert take_copied(mut s, 9u64, 1u64, "a\nNo disk\n") == "" && s.status == "“Say” failed: No disk" && s.status_bad && !is_copying(s, 9u64)
     started(mut s, 10u64, "Say", .Telling)
     assert take_copied(mut s, 10u64, 2u64, "") == "" && s.status == "“Say” failed with exit code 2"
+}
+
+test "an inline script shows its last line in its row" {
+    let s = script_desk("# @raycast.title Say\n# @raycast.mode inline\n")
+    let item = s.results[0].clone()
+    assert item.action is .RunShell(sh) && sh.printed is .InRow && row_line(s, item) == ""
+    let .RunShell(sh) = item.action else { return }
+    for run in [7u64, 8u64] {
+        begin_line(mut s, sh.command, run)
+        started(mut s, run, "Say", .Lining)
+    }
+    assert row_line(s, item) == "Running…" && spoken(s).contains(", Running…, 1 of ")
+    // The first run comes in late.
+    assert take_copied(mut s, 7u64, 0u64, "old\n") == "" && row_line(s, item) == "Running…"
+    assert take_copied(mut s, 8u64, 0u64, "Checking…\nAll checks passed\n\n") == "" && row_line(s, item) == "All checks passed"
+    begin_line(mut s, sh.command, 9u64)
+    started(mut s, 9u64, "Say", .Lining)
+    assert take_copied(mut s, 9u64, 1u64, "No disk\n") == "" && s.status == "“Say” failed: No disk" && row_line(s, item) == ""
+    // With something to ask for, it is told as before.
+    let asking = script_desk("# @raycast.title Say\n# @raycast.mode inline\n# @raycast.argument1 { \"type\": \"text\" }\n")
+    assert asking.results[0].action is .Ask(a) && a.what.printed is .Told
 }
 
 test "the scripts folder is read with the folders in it" {

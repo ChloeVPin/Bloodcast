@@ -15,6 +15,17 @@ void bloodcast_file_icon(NSString *path, CGFloat pt, CGFloat scale, void (^done)
 NSWindow *bloodcast_palette_window(void);
 NSWindow *bloodcast_settings_window(void);
 NSScreen *bloodcast_pointed_screen(void);
+// The view that has the words of the palette, and its fade at the edges of the list, given to `mask` as well.
+// Returns how far from the top the list starts.
+NSView *bloodcast_words_view(void);
+CGFloat bloodcast_same_fade(CALayer *mask);
+uint64_t bloodcast_less_motion(void);
+// Lays the films of What's New over its words, or without any takes them away.
+void bloodcast_films(const uint8_t *urls, size_t len, const float *rects, size_t count);
+// Asks `url` for at most `most` bytes, and hands over nil without an answer. On the main thread.
+void bloodcast_fetch(NSString *url, NSString *accept, NSUInteger most, void (^done)(NSData *));
+// Whether the palette is about to come back out of Settings.
+bool bloodcast_flow_done(void);
 // The process the palette was opened over, or 0.
 int64_t bloodcast_target(void);
 // The clipboard's change count, negative for a secret. It is the same again once what an app copied for Bloodcast is gone.

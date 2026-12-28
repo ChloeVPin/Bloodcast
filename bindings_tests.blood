@@ -278,7 +278,7 @@ test "every shortcut that can be recorded reads back as itself, and as no other"
     let keys: Vec<i32> = [32i32]
     for k in 97..123i32 { keys.push(k) }
     for k in 48..58i32 { keys.push(k) }
-    for k in 0xF704..0xF710i32 { keys.push(k) }
+    for k in 0xF700..0xF710i32 { keys.push(k) }
     for mods in 0..16u32 {
         for key in keys {
             let .Good(text) = chord_of(mods, key) else { continue }
@@ -287,7 +287,7 @@ test "every shortcut that can be recorded reads back as itself, and as no other"
             let signs = "${if hk.ctrl { "⌃" } else { "" }}${if hk.opt { "⌥" } else { "" }}${if hk.shift { "⇧" } else { "" }}${if hk.cmd { "⌘" } else { "" }}"
             let parts = text.split("+")
             let last = parts[parts.len() - 1u64].clone()
-            assert std.text.join(hotkey_caps(text), "") == "$signs${if last == "space" { "Space" } else { std.text.ascii_upper_str(last) }}"
+            assert std.text.join(hotkey_caps(text), "") == "$signs${match last { "space" => "Space", "up" => "↑", "down" => "↓", "left" => "←", "right" => "→", _ => std.text.ascii_upper_str(last) }}"
             assert menu_key(text) == (key.to_u64(), mods.to_u64())
             let id = hk.code.to_u64() * 16u64 + mods.to_u64()
             assert !seen.contains(id)
@@ -295,7 +295,7 @@ test "every shortcut that can be recorded reads back as itself, and as no other"
         }
     }
     // Every set of modifiers but none and Shift alone, which only the F keys can do with.
-    assert seen.len() == 14u64 * 37u64 + 16u64 * 12u64
+    assert seen.len() == 14u64 * 41u64 + 16u64 * 12u64
 }
 
 test "changing a binding keeps the line ends and the mark that an editor made" {

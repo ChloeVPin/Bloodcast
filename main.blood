@@ -40,6 +40,15 @@ fn turn_ms(s: State, visible: bool) -> u64 {
     if visible || has_window(s) || s.nearly_up || (s.os is .Mac && s.prefs.clipboard && !s.paused) { TURN_MS } else { TURN_IDLE_MS }
 }
 
+/// A key held with Cmd or Ctrl, as the shortcuts name it, whatever the keyboard is for. A Mac sends what the key types in
+/// `a` and which key it is in `b`. Linux does this in `keys.c`.
+fn palette_event(os: Os, e: ui.engine.HostEvent) -> ui.engine.HostEvent {
+    if !(os is .Mac) || (e.kind != ui.engine.EV_KEY && e.kind != ui.engine.EV_KEY_UP) || (e.mods & 9u32) == 0u32 { return e }
+    let out = e
+    out.a = shortcut_char(e.b, e.a)
+    out
+}
+
 fn no_event() -> ui.engine.HostEvent { ui.engine.HostEvent { kind: 0u32, mods: 0u32, a: 0, b: 0, t_ns: 0u64 } }
 
 fn wall_seconds() -> i64 needs { std.sys.Clock } { std.sys.Clock.wall().ns / 1000000000 }
@@ -165,6 +174,16 @@ fn PaletteWindow.hide(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
         Native.settings_back()
         Native.rest(1u64)
     }
+    p.gone(mut s)
+}
+
+/// Settings takes the place of the palette on screen, so nothing of it is hidden here.
+fn PaletteWindow.hand_over(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native } {
+    Native.rest(1u64)
+    p.gone(mut s)
+}
+
+priv fn PaletteWindow.gone(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native } {
     p.visible = false
     p.had_focus = false
     p.left = false
@@ -183,7 +202,8 @@ fn PaletteWindow.show(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
     if front.len() > 0u64 { p.be_regular(false) }
     if !s.sandbox {
         s.utc_offset = Native.utc_offset()
-        s.front_app = front
+        // Back from Settings nothing else is in front, and the app from before still counts.
+        if front.len() > 0u64 || Native.target() <= 0 { s.front_app = front }
         if came_from_shortcuts(s) { distrust_shortcuts(mut s) }
         // What was true the last time is shown until the answer comes, a moment after the palette.
         s.unsure = true
@@ -204,7 +224,10 @@ fn PaletteWindow.show(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
     s.rung = []
     // Asked before the first frame, which would say that there are no files.
     poll_files(mut s, true)
-    if !s.headless { p.place(s.prefs.moved) }
+    if !s.headless {
+        Native.flow_reset()
+        p.place(s.prefs.moved)
+    }
     s.shows += 1
     p.w.prefer(if s.headless { ui.MotionPref.Instant } else { motion_pref() })
     s.more_contrast = Native.more_contrast() == 1u64
@@ -268,7 +291,11 @@ fn PaletteWindow.frame(mut p: PaletteWindow, mut s: State, dirty: bool) needs { 
 fn PaletteWindow.listen(mut p: PaletteWindow, mut s: State, wait_ms: u64) -> bool needs { ui.WindowHost, Native, std.sys.Clock } {
     std.buf.fill(mut p.ev, no_event())
     let ev: [ui.engine.HostEvent] = std.buf.slice_mut<ui.engine.HostEvent>(mut p.ev, 0u64, 32u64)
-    if !p.sh.poll_inputs_with(wait_ms, mut ev, mut p.w, mut s, ui.OutlineText {}, draw, on_msg) { return false }
+    if p.w.quit { return false }
+    let count = p.sh.poll_window(wait_ms, mut ev, mut p.w, ui.OutlineText {})
+    for i in 0..count {
+        if !ui.engine.route_event_step_with(mut p.sh, palette_event(s.os, ev[i]), mut p.w, mut s, draw, on_msg) { return false }
+    }
     let composing = p.w.eph.preedit is .Some(_)
     if composing != s.composing {
         s.composing = composing
@@ -587,8 +614,11 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
             return 1u8
         }
         if state.pane.show {
-            if p.visible { p.hide(mut state) }
             state.pane.show = false
+            if !p.visible {
+                // It opens where the palette would.
+                if !state.pane.open { p.place(state.prefs.moved) }
+            } else if Native.flow_start() == 1u64 { p.hand_over(mut state) } else { p.hide(mut state) }
             stay(mut state)
             p.be_regular(true)
             open_pane(mut state)
@@ -598,6 +628,20 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
                 }
                 for q in mut panes { q.sh.set_visible(true) }
             }
+        }
+        match Native.flow_state() {
+            1u64 => {
+                // Esc in Settings: it goes back to where the palette is going to be, and then that is there.
+                if p.visible { state.pane.close = true } else {
+                    p.place(state.prefs.moved)
+                    Native.flow_back()
+                }
+            }
+            2u64 => {
+                if !p.visible { p.show(mut state) }
+                state.pane.close = true
+            }
+            _ => {}
         }
         if state.pane.want_paste {
             // Last, so that System Settings opens above our own window.

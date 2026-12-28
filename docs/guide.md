@@ -77,6 +77,8 @@ Press Cmd+, or click Settings. Changes apply at once.
 
 In Settings, Shortcuts, find an app, a command, a view, a snippet, a settings pane, a system action or one of Apple's shortcuts. Then click Record and press the keys, or click Add an alias beside it and type one. To take a shortcut away, click it and press Delete.
 
+For an arrow key, hold Command, Option or Control (Super, Alt or Ctrl on Linux). For example, `ctrl+shift+cmd+left` moves the window left when assigned to Left Half.
+
 A shortcut works from any app and does what Return does. A view opens in Bloodcast, and the same keys hide it again. Actions you can't undo still ask first. You can have 31 shortcuts besides the one for Bloodcast.
 
 The search shows both on the results that have them.
@@ -225,7 +227,7 @@ Every script in `scripts/` is in the search, in whatever language it is. Raycast
 | Comment | Says |
 |---|---|
 | `title`, `packageName`, `description` | What it is found by. Without a title, the name of its file |
-| `mode` | `fullOutput` shows what it prints. `compact`, `silent` and `inline` tell the last line in a message |
+| `mode` | `fullOutput` shows what it prints. `compact` and `silent` tell the last line in a message. `inline` shows it in the row of the script |
 | `icon` | An emoji, or the path of an image |
 | `argument1` to `argument3` | What to ask for: `text`, or a `dropdown` with its `data`. Also `optional` and `percentEncoded` |
 | `needsConfirmation` | `true` asks before it runs |
@@ -273,7 +275,7 @@ When a newer version is out, a pill at the bottom left of the palette says so. C
 
 Bloodcast goes online for two things, and for a third one if you turn that on. It asks GitHub for the number of the latest release, when it starts, then every four hours, or hourly until it gets an answer. Check Now in Settings, About asks right away. GitHub sees your IP address, as with any visit, and Bloodcast sends nothing else about you. Turn it off in Settings, About.
 
-What’s New gets the published release notes from GitHub, only when you open it and at most every ten minutes. They are shown as plain text, and links in them open in your browser. Without an answer it shows the notes that came with the app.
+What’s New gets the published release notes from GitHub, only when you open it and at most every ten minutes. They are shown as plain text, and links in them open in your browser. A short video is fetched from the same release when you get to it, and kept in `~/Library/Caches/Bloodcast/`. Click it to stop it. Without an answer it shows the notes that came with the app.
 
 Convert currencies in Settings, Search is off at first. While it is on, Bloodcast gets one public table of exchange rates from [Frankfurter](https://frankfurter.dev), a free service that puts together the rates of many central banks, once a day. When none come, it tries again after one, two and then every four hours. Frankfurter, and Cloudflare in front of it, see your IP address and nothing of what you type: the converting is done here, through the euro where neither currency is one. The rates are kept in `rates.tsv` in your folder, readable only by your account. Turning it off deletes that file.
 

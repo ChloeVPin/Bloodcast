@@ -8,8 +8,9 @@ A new look in glass, and a lot more to find: emoji, windows, bookmarks, timers, 
 
 - **Clearer glass.** On macOS 26 the search is dark behind the results and thins into clear glass at the bottom, and results fade out along one soft edge
 - **One quiet button.** The chosen result has one round glass button in place of the red key. Its menu grows out of it and shrinks back. Copying from that menu leaves Bloodcast open and says what was copied
-- **Settings, made anew.** Laid out as in System Settings, on the same glass, with your shortcut large on top. Menus grow out of the button you click
+- **Settings, made anew.** Laid out as in System Settings, on the same glass, with your shortcut large on top. Menus grow out of the button you click. Record a new shortcut and its keys run together into one, then part into the new ones
 - **Edit your files in Settings.** Search opens your commands and links right there. The editor keeps what you have not saved, asks before it writes over what another app changed, and marks a line with a mistake
+- **The search turns into Settings.** One window becomes the other, and Esc brings you back
 - **Aliases while you record.** On the Shortcuts page, Record also offers an alias, which slides out beside it
 - **What’s New, inside Bloodcast.** You are reading it. It comes from GitHub when you open it, and from the app itself when you are offline
 - **Move it.** Drag the search by any empty place. It opens there from then on, on every display, and a double click puts it back
@@ -30,7 +31,7 @@ A new look in glass, and a lot more to find: emoji, windows, bookmarks, timers, 
 
 - **Run a command.** Type `>` and then the command, such as `> git status`, and see what it prints while it runs. Cmd+. stops it, Cmd+Return runs it in the terminal, and Return on `>` finds the ones you ran before
 - **Servers.** Type `ssh` to see those from your `~/.ssh/config`, or `ssh root@10.0.0.7` for any other
-- **Your own scripts.** Put them into `~/.bloodcast/scripts/`, or begin one with New Script. Those written for Raycast’s Script Commands work as they are
+- **Your own scripts.** Put them into `~/.bloodcast/scripts/`, or begin one with New Script. Those written for Raycast’s Script Commands work as they are, and one with the mode `inline` shows its last line in its row
 - **More for your commands.** In `commands.tsv`, `shell show` shows what a command prints, `shell copy` copies it, `shell tell` tells its last line, and `confirm` asks first. One that fails says so at once
 - **Apple’s Shortcuts.** On a Mac, those you made are in the search. Return runs one, and Cmd+K shows or copies what it hands back
 - **Arrange windows.** Halves, thirds, quarters, center, maximize, next display and more, from the search, an alias or a shortcut. Repeat Left, Right or Center Half for a third, then two thirds
@@ -60,6 +61,8 @@ A new look in glass, and a lot more to find: emoji, windows, bookmarks, timers, 
 
 ### Answers while you type
 
+[Ask for a time, a date or a pace, and the answer is there as you type](https://github.com/ChloeVPin/Bloodcast/releases/download/v0.1.4/answers-while-you-type.mp4)
+
 - **Dates and times.** `days until march 3`, `3pm london in new york`, or just `tokyo` and `christmas`
 - **Units.** About 150 of them. `10 km` alone is shown in miles, `72 f` in Celsius, and `90 min` in hours, with a timer to start for it
 - **Money.** Tips, discounts and split bills, and about 150 currencies: `100 usd to eur`. Turn those on in Settings, Search, and Bloodcast gets one table of rates from [Frankfurter](https://frankfurter.dev) once a day. Nothing you type leaves your computer
@@ -83,6 +86,7 @@ A new look in glass, and a lot more to find: emoji, windows, bookmarks, timers, 
 - **Your order.** Cmd+Option+Up and Down move favorites, pinned copies and favorite emoji
 - **Hide from Search.** Cmd+K leaves out what you never look for, and Settings, Search shows it again
 - **Searched before.** Up in an empty search brings it back. Results show their alias and shortcut
+- **Shortcuts for every keyboard.** They can use the arrow keys, such as `ctrl+option+left` for Left Half. Inside Bloodcast they work with a Russian, Greek, Arabic, Korean or any other keyboard, and Cmd+1 to Cmd+9 with a French one
 
 ### Speed and feel
 

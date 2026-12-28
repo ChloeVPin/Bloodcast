@@ -127,6 +127,10 @@ static void add_chord(It *to, const Row *r) {
     char key[8] = { (char)r->key };
     if (r->key == ' ') snprintf(key, sizeof key, "space");
     else if (r->key == ',') snprintf(key, sizeof key, "comma");
+    else if (r->key >= 0xF700 && r->key <= 0xF703) {
+        static const char *arrows[] = { "Up", "Down", "Left", "Right" };
+        snprintf(key, sizeof key, "%s", arrows[r->key - 0xF700]);
+    }
     else if (r->key >= 0xF704) snprintf(key, sizeof key, "F%u", r->key - 0xF703);
     It v, chords, one;
     dbus_message_iter_open_container(to, DBUS_TYPE_VARIANT, "aas", &v);

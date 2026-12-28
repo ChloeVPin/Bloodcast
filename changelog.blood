@@ -44,6 +44,8 @@ pub struct Changelog {
     pub from: f32 = 0.0
     pub to: f32 = 0.0
     pub left: u64 = 0
+    /// The film that was clicked, until macOS was told.
+    pub press: str = ""
 }
 
 /// Bold begins or ends, code begins or ends, and a link: its words, its address, its end.
@@ -313,6 +315,10 @@ fn poll_log(mut s: State, sh: ui.Window, now: i64) needs { Native, ui.WindowHost
         }
     }
     if !is_reading(s) { return }
+    if s.log.press.len() > 0u64 {
+        Native.film_press(s.log.press)
+        s.log.press = ""
+    }
     if s.log.fresh {
         s.log.fresh = false
         if time_for_log(s, now) {
@@ -320,5 +326,5 @@ fn poll_log(mut s: State, sh: ui.Window, now: i64) needs { Native, ui.WindowHost
             Native.ask_log(LOG_URL)
         }
     }
-    if s.log.stale { lay_log(mut s, shipped_log(), |text, font| sh.measure_text(text, font.size_pt, font.face, "")) }
+    if s.log.stale { lay_log(mut s, shipped_log(), |text, font| sh.measure_text(text, font.size_pt, font.face, ""), |url| Native.film_known(url) == 1u64) }
 }

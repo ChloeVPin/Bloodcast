@@ -44,6 +44,9 @@ extern service Native {
     fn log_size() -> i64 = "bloodcast_log_size"
     fn log(mut out: [u8]) -> u64 = "bloodcast_log"
     fn shipped_log(mut out: [u8]) -> u64 = "bloodcast_shipped_log"
+    fn film_known(url: [u8]) -> u64 = "bloodcast_film_known"
+    fn films(urls: [u8], rects: [f32]) = "bloodcast_films"
+    fn film_press(url: [u8]) = "bloodcast_film_press"
     fn right_click() -> i64 = "bloodcast_right_click"
     fn grab_palette() -> u64 = "bloodcast_grab_palette"
     fn holds_palette() -> u64 = "bloodcast_holds_palette"
@@ -55,6 +58,10 @@ extern service Native {
     fn form_open(text: [u8]) = "bloodcast_form_open"
     fn form_show(text: [u8]) = "bloodcast_form_show"
     fn form_close() = "bloodcast_form_close"
+    fn flow_start() -> u64 = "bloodcast_flow_start"
+    fn flow_reset() = "bloodcast_flow_reset"
+    fn flow_back() = "bloodcast_flow_back"
+    fn flow_state() -> u64 = "bloodcast_flow_state"
     fn form_event(mut out: [u8]) -> u64 = "bloodcast_form_event"
     fn form_choose_app() = "bloodcast_form_choose_app"
     fn form_record(on: u64) = "bloodcast_form_record"
@@ -206,7 +213,10 @@ fn sync_glass(s: State, w: ui.Scene<Msg>) -> bool needs { Native } {
     let list_w = if is_reading(s) { LOG_W } else if s.mode.has_preview() && s.results.len() > 0u64 && !previewing(s) { NARROW_W } else { WIN_W }
     let edge: [f32; 5] = [HEADER_H, top_fade(s), if strip_h(s) == FOOTER_H { FOOTER_H / 2.0 } else { 0.0 }, list_w, EDGE]
     // Who asked for more contrast gets an even panel.
-    Native.glass_sync(if s.os is .Linux || s.more_contrast { scrim_alpha(s) } else { SHADE_ALPHA }, rim_fade(s), if s.more_contrast { 0.0 } else { CLEAR_H }, edge, rects) == 1u64
+    let glass = Native.glass_sync(if s.os is .Linux || s.more_contrast { scrim_alpha(s) } else { SHADE_ALPHA }, rim_fade(s), if s.more_contrast { 0.0 } else { CLEAR_H }, edge, rects) == 1u64
+    let (films, places) = log_films(s)
+    Native.films(films, places)
+    glass
 }
 
 /// Things move, unless the user asked macOS for less motion.

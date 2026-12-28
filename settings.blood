@@ -291,7 +291,7 @@ priv fn apply_pane(mut s: State, move msg: PaneMsg) {
                 s.pane.open_until = s.now + 5
             }
             .NeedsModifier => pane_note(mut s, s.os.pick("Hold ⌘, ⌥ or ⌃ with it", "Hold Ctrl, Alt or Super with it"), true)
-            .Unusable => pane_note(mut s, "Use a letter, a digit, Space or F1 to F12", true)
+            .Unusable => pane_note(mut s, "Use a letter, a digit, an arrow, Space or F1 to F12", true)
         }
         .Login(on) => s.pane.want_login = .Some(on),
         .Flip(w) => {

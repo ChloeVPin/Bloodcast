@@ -69,7 +69,7 @@ priv fn reading(shipped: str) -> State {
     let s = State { now: 1000 }
     s.news.own = "0.2.0"
     read_log(mut s, "")
-    lay_log(mut s, shipped, as_wide)
+    lay_log(mut s, shipped, as_wide, |_| false)
     s
 }
 
@@ -87,10 +87,10 @@ test "the palette shows the notes of a version, and what is there stays when Git
     heard_log(mut s, "[{\"tag_name\":\"v0.3.0\",\"published_at\":\"2027-01-05T00:00:00Z\",\"body\":\"## What changed\\n- New\"}]", 1000)
     assert !time_for_log(s, 1100) && time_for_log(s, 1600) && time_for_log(s, 900)
     // The version that is there is shown first, also when there is a newer one.
-    lay_log(mut s, shipped, as_wide)
+    lay_log(mut s, shipped, as_wide, |_| false)
     assert log_version(s) == "0.2.0" && filters_now(s)[0].0 == "0.3.0"
     read_log(mut s, "0.3.0")
-    lay_log(mut s, shipped, as_wide)
+    lay_log(mut s, shipped, as_wide, |_| false)
     assert laid(s) == "0.3.0\nJanuary 5, 2027 · Newer than yours\nNew\nFrom the release on GitHub"
     heard_log(mut s, "", 1700)
     assert s.log.got.len() == 1u64
@@ -142,10 +142,10 @@ test "the notes are searched, scrolled and left with the keys" {
     update(mut s, .Move(1))
     assert !s.log.moving
     update(mut s, .SetQuery("thing 3 4"))
-    lay_log(mut s, "## 0.2.0\n\n$body", as_wide)
+    lay_log(mut s, "## 0.2.0\n\n$body", as_wide, |_| false)
     assert laid(s).starts_with("Part 3\nThing 3 4\nWords about it") && s.scroll == 0.0
     update(mut s, .SetQuery("zebra"))
-    lay_log(mut s, "## 0.2.0\n\n$body", as_wide)
+    lay_log(mut s, "## 0.2.0\n\n$body", as_wide, |_| false)
     assert !has_list(s) && empty_title(s) == "No results"
     // One step out at a time: the words, then the notes, then the palette.
     update(mut s, .Hide)
@@ -159,4 +159,20 @@ test "Bloodcast stays awake while the notes are on their way" {
     assert may_rest(s)
     s.log.asking = true
     assert !may_rest(s)
+}
+
+test "a link to a film we have is the film" {
+    let s = State {}
+    s.news.own = "0.1.4"
+    s.log.on = true
+    let film = "https://github.com/ChloeVPin/Bloodcast/releases/download/v0.1.4/one.mp4"
+    let notes = "## 0.1.4\n\n### Part\n\n[What it shows]($film)\n\n- **Title.** Text\n\nSee [this]($film)"
+    lay_log(mut s, notes, as_wide, |url| url == film)
+    let films = [l.clone() for l in s.log.page.lines if l.kind is .Film]
+    // The second one stands among other words, and stays a link.
+    assert films.len() == 1u64
+    assert films[0].runs[0].text == "What it shows"
+    assert films[0].runs[0].to == film
+    lay_log(mut s, notes, as_wide, |_| false)
+    assert !s.log.page.lines.any(|l| l.kind is .Film)
 }
