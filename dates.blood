@@ -882,6 +882,12 @@ priv fn lone_day(mut r: Reader, m: Moment) -> Option<Answer> {
     .Some(if d.day == local_day(m) { about_today(m) } else { when_answer(r, m, When { day: d.day }) })
 }
 
+/// `December 27, 2024, 7:00 PM`, for seconds since 1970.
+pub fn moment_text(at: i64, m: Moment) -> str {
+    let local = at + here(m).zone.ahead(at)
+    "${date_text(floor_div(local, 86400), m)}, ${clock_text(floor_mod(local, 86400) / 60 * 60, (Reader {}).twelve(m))}"
+}
+
 /// The number of the week as in ISO 8601: weeks start on Monday, and the first one has the first Thursday.
 priv fn week_number(day: i64) -> i64 {
     let thursday = day - weekday(day) + 3

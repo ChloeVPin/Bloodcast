@@ -551,6 +551,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
         poll_bookmarks(mut state, p.visible)
         poll_processes(mut state, p.visible)
         poll_chance(mut state)
+        poll_machine(mut state)
         poll_awake(mut state, wall_seconds())
         let _ = poll_timers(mut state, wall_seconds(), p.visible)
         if !state.sandbox { poll_color(mut p.sh) }
