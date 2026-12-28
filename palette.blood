@@ -301,6 +301,8 @@ pub struct State {
     pub want_hide: bool = false
     pub want_quit: bool = false
     pub need_reload: bool = false
+    /// Whether the user's files were opened from here, so that they may have changed when the palette opens again.
+    pub edited: bool = false
     pub dirty: bool = true
     /// The self-check is running: nothing is opened, run, saved or copied.
     pub sandbox: bool = false
@@ -795,7 +797,10 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
         }
     }
     if clip && s.clipboard[item.source].image.id == 0u64 { first.push(MenuItem { label: "Save as Snippet…", act: .Run(ask_name(s.clipboard[item.source].text)) }) }
-    if clip && is_link(s.clipboard[item.source].text) { first.push(MenuItem { label: "Open Link", act: .Run(.Open(s.clipboard[item.source].text.trim())) }) }
+    if clip && is_link(s.clipboard[item.source].text) {
+        first.push(MenuItem { label: "Save as Link…", act: .Run(ask_link(s.clipboard[item.source].text.trim())) })
+        first.push(MenuItem { label: "Open Link", act: .Run(.Open(s.clipboard[item.source].text.trim())) })
+    }
     if (clip || item.kind is .Snippet | .Emoji) && s.prefs.paste && !s.can_paste && s.front_app.len() > 0u64 { first.push(MenuItem { label: "Turn On Pasting…", act: .Run(.AllowPaste) }) }
 
     let own: Vec<MenuItem> = []
@@ -809,7 +814,15 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
         if pin_count(s.clipboard) < s.clipboard.len() { own.push(MenuItem { label: "Clear History…", act: .AskClear, danger: true }) }
     }
 
+    let file = if item.kind is .Snippet { snippet_file(s, s.snippets[item.source]) } else { "" }
+    if file.len() > 0u64 {
+        own.push(MenuItem { label: "Edit", act: .Run(.Edit(file.clone())), apart: own.len() > 0u64 })
+        own.push(MenuItem { label: s.os.show_label(), act: .Run(.Reveal(file.clone())) })
+    }
+    if item.key.starts_with("cmd:") && s.own_dir.len() > 0u64 { own.push(MenuItem { label: "Edit commands.tsv", act: .Run(.Edit(std.path.join(s.own_dir, "commands.tsv"))), apart: own.len() > 0u64 }) }
+
     let last: Vec<MenuItem> = []
+    if file.len() > 0u64 { last.push(MenuItem { label: "Move to Trash", act: .Run(.Trash(file)), danger: true }) }
     if item.kind is .File { last.push(MenuItem { label: "Move to Trash", act: .Run(.Trash(item.payload.clone())), danger: true }) }
     if item.running { last.push(MenuItem { label: "Quit ${item.title}", act: .Run(.QuitApp(item.payload.clone())) }) }
 
@@ -819,6 +832,9 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
     s.menu = Menu { open: true, title: item.title.clone(), about: .Some(item.clone()), items: first }
     place_menu(mut s, from)
 }
+
+/// Where the file of a snippet is, or `""`.
+pub fn snippet_file(s: State, n: SnippetEntry) -> str { if s.own_dir.len() == 0u64 || n.file.len() == 0u64 { "" } else { std.path.join(std.path.join(s.own_dir, "snippets"), n.file) } }
 
 /// Whether `act` ends with pasting.
 priv fn pastes_with(act: Action) -> bool {
@@ -832,7 +848,7 @@ priv fn pastes_with(act: Action) -> bool {
 
 /// What Return does with `item`. The row shows it beside the key.
 pub fn primary_label(s: State, item: ResultItem) -> str {
-    if is_asking(s) { return answer_label(s) }
+    if is_asking(s) { return answer_label(s, item.action) }
     match item.kind {
         .App | .Setting => "Open"
         .File => if s.mode is .Screenshots { paste_label(s) } else { "Open" }
@@ -842,7 +858,7 @@ pub fn primary_label(s: State, item: ResultItem) -> str {
         .System => "Run"
         .Fallback => "Search"
         .Command => match item.action {
-            .Ask(a) => if a.what.then is .Run { "Run…" } else if a.questions.len() == 1u64 && a.questions[0u64].name.len() == 0u64 || a.questions[0u64].name == "query" { "Search…" } else { "Open…" }
+            .Ask(a) => if a.what.then is .Run { "Run…" } else if a.what.then is .Save | .SaveLink { "Create…" } else if a.questions.len() == 1u64 && a.questions[0u64].name.len() == 0u64 || a.questions[0u64].name == "query" { "Search…" } else { "Open…" }
             .Open(_) | .Go(_) | .OpenSettings => "Open"
             .Fill(t) => if t.then is .Open { "Open" } else { "Run" }
             _ => "Run"
@@ -973,6 +989,14 @@ pub fn ask_first(mut s: State, item: ResultItem) {
     restart(mut s)
     let _ = follow(mut s, item)
     open_confirm(mut s, item, .None)
+}
+
+/// Show the user's command called `name`.
+pub fn show_command(mut s: State, name: str) {
+    update(mut s, .SetMode(.All))
+    update(mut s, .SetQuery(name.clone()))
+    if s.results.find_index(|r| r.key == "cmd:$name") is .Some(at) { s.sel = at }
+    reveal_selection(mut s)
 }
 
 /// Show the snippet called `name` among the others.

@@ -53,7 +53,7 @@ priv fn action_tag(a: Action) -> str {
         .Ask(_) => "ask"
         .Answer(_) => "answer"
         .Fill(_) => "fill"
-        .SaveSnippet { .. } => "save"
+        .SaveSnippet { .. } | .SaveLink { .. } => "save"
     }
 }
 
@@ -83,7 +83,7 @@ priv fn in_section(s: State, section: str) -> str {
 test "empty query lists every source in its own section, apps first" {
     let s = fixture()
     assert in_section(s, "Applications") == "Notes|Safari|Visual Studio Code"
-    assert in_section(s, "Commands") == "GitHub|Open config folder|Bloodcast Settings|Reload Commands and Snippets"
+    assert in_section(s, "Commands") == "GitHub|Open config folder|New Snippet|New Link|Bloodcast Settings|Reload Commands and Snippets"
     assert in_section(s, "Snippets") == "Welcome"
     // The views come first, so that a new user finds them.
     assert in_section(s, "Suggestions") == "Clipboard History|Files|Screenshots|Snippets|Emoji & Symbols"
