@@ -33,7 +33,7 @@ With a mouse, the highlight follows the pointer. Click to open. The button at th
 - **Something made up.** `new password`, `password 32`, `pin 4`, `uuid`, `random 1-100`, `flip a coin`, `2d6`. Make Another in Cmd+K tries again.
 - **An address or a path.** `example.com`, `localhost:3000` or `~/Documents`, to open it.
 - **A color.** `#ff8800`, `rgb(255, 136, 0)` or `hsl(32, 100%, 50%)`, written another way. Add `to hsl` for the one you want.
-- **A timer.** `timer 10m`, `timer 25 min tea`, `10 minute timer`, `remind me in 20 minutes to call`. The time left stands on top of the search, where Return stops it. A sound and a message tell when it is up. If that was while the search was closed, the next opening says so as well. A running timer keeps the computer from falling asleep by itself, and it ends when Bloodcast quits.
+- **A timer.** `timer 10m`, `timer 25 min tea`, `10 minute timer`, `remind me in 20 minutes to call`. The time left stands on top of the search, where Return stops it and Cmd+K adds minutes or starts it over. A sound and a message tell when it is up. If that was while the search was closed, the next opening says so as well. A running timer keeps the computer from falling asleep by itself, and it ends when Bloodcast quits.
 - **A window command,** such as `left half` or its initials, `lh`.
 - **A system action or a settings pane.** Volume, media keys, Wi-Fi, lock, sleep, dark mode, Hide All Other Apps, Empty Trash, restart and more. The ones that could cost you work ask first. Pick Color copies a color from anywhere on the screen. Keep Awake keeps the computer and its display on until you choose Stop Keeping Awake or quit Bloodcast, or for 1 or 4 hours.
 - **A file name,** from three letters on.

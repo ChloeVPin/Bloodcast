@@ -275,6 +275,16 @@ pub fn set_timer(mut s: State, asked: Timer, now: i64) {
     s.timers.sort_by { a, b => a.ends.cmp(b.ends) }
 }
 
+/// Give timer `id` that many more seconds, or with 0 all of its time again.
+pub fn more_time(mut s: State, id: i64, secs: i64) {
+    let .Some(at) = s.timers.find_index(|t| t.id == id) else { return }
+    s.timers[at].ends = if secs > 0 { s.timers[at].ends + secs } else { s.now + s.timers[at].secs }
+    let ends = s.timers[at].ends
+    s.timers.sort_by { a, b => a.ends.cmp(b.ends) }
+    rebuild(mut s)
+    say(mut s, "Up at ${time_of_day(s, ends)}")
+}
+
 /// Take out and return the timers that are up.
 pub fn timers_up(mut s: State, now: i64) -> Vec<Timer> {
     let up: Vec<Timer> = [t.clone() for t in s.timers if t.ends <= now]

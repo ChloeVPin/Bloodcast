@@ -140,6 +140,26 @@ test "Return on a running timer asks before it stops" {
     assert !s.menu.open
 }
 
+test "a running timer gets more time, or all of it again" {
+    let s = State { now: 1000 }
+    set_timer(mut s, Timer { secs: 240, name: "tea" }, 1000)
+    set_timer(mut s, Timer { secs: 300, name: "eggs" }, 1000)
+    rebuild(mut s)
+    tick(mut s, 1100)
+    update(mut s, .OpenActions)
+    assert std.text.join([m.label.clone() for m in s.menu.items], " | ") == "Stop | Add 1 Minute | Add 5 Minutes | Start Over"
+    update(mut s, .Pick(2u64))
+    // It is up last now, and still selected.
+    assert !s.menu.open && s.action is .None && s.results[0u64].title == "eggs" && s.sel == 1u64 && s.results[1u64].note == "7:20 left" && s.status == "Up at 00:25"
+    update(mut s, .OpenActions)
+    update(mut s, .Pick(3u64))
+    assert s.results[s.sel].title == "tea" && s.results[s.sel].note == "4:00 left"
+    // The one that starts a timer has no time to add to.
+    update(mut s, .SetQuery("timer 5m"))
+    update(mut s, .OpenActions)
+    assert s.menu.items.len() == 1u64
+}
+
 test "timers are up in order, also after a sleep" {
     let s = State { now: 1800000000, utc_offset: 3600 }
     set_timer(mut s, Timer { secs: 600 }, 1800000000)
