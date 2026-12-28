@@ -1,0 +1,52 @@
+/// Where the letters of a field begin.
+namespace bloodcast
+
+/// So many bytes are measured from the start for each letter, as the letters before one decide how close it stands.
+/// In a longer text it takes too many measurements, so each stretch of this length is shared out among its letters.
+priv const STRETCH: u64 = 64
+
+/// Widths as `place_letters` has found them, from the start of the text up to each byte.
+priv layer Placed(upto: Vec<f32>): ui.SpanWidth {
+    fn width(text: Vec<u8>, lo: u64, hi: u64) -> f32 { if hi <= text.len() && hi < upto.len() && lo < hi { upto[hi] - upto[lo] } else { 0.0 } }
+}
+
+/// How wide `text` is up to the end of each letter. The bytes of one letter all have its end, and `ends` are its ends.
+priv fn widths<Msg>(mut v: ui.View<Msg>, text: str, font: ui.Font, mut ends: Vec<u64>) -> Vec<f32> {
+    let upto: Vec<f32> = [0.0f32]
+    let from: u64 = 0
+    while from < text.len() {
+        let until = if text.len() <= STRETCH { text.len() } else { text.floor_char_boundary(from + STRETCH) }
+        let start = upto[from]
+        let sum: f32 = 0.0
+        let at = from
+        while at < until {
+            let next = std.text.next_grapheme(text, at)
+            sum = if text.len() <= STRETCH { v.measure_text(text[0u64..next], font) } else { sum + v.measure_text(text[at..next], font) }
+            while upto.len() <= next { upto.push(start + sum) }
+            ends.push(next)
+            at = next
+        }
+        if text.len() > STRETCH && sum > 0.0 {
+            let share = v.measure_text(text[from..at], font) / sum
+            for i in from + 1u64..=at { upto[i] = start + (upto[i] - start) * share }
+        }
+        from = at
+    }
+    upto
+}
+
+/// Tells Blood where the letters of the field declared last begin. It takes all of them to be equally wide otherwise, and
+/// the cursor, what is marked and what a click hits are off then.
+pub fn place_letters<Msg>(mut v: ui.View<Msg>, text: str, font: ui.Font) {
+    if text.len() == 0u64 || v.is_probe || v.request is .Some(_) || v.fields.len() == 0u64 { return }
+    let field = v.fields.len() - 1u64
+    if v.fields[field].value_len.to_u64() != text.len() || v.fields[field].stop_count > 0u32 { return }
+    let ends: Vec<u64> = [0u64]
+    let upto = widths(mut v, text, font, mut ends)
+    let x: Vec<f32> = []
+    provide { Placed(upto) } { ui.bidi_offsets(std.bytes.of_str(text), ends, mut x) }
+    if x.len() != ends.len() { return }
+    v.fields[field].first_stop = v.field_stops.len().to_u32()
+    v.fields[field].stop_count = ends.len().to_u32()
+    for i in 0..ends.len() { v.field_stops.push(ui.authority.GlyphStop { byte: ends[i], x: x[i] }) }
+}
