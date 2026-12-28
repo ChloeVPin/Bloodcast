@@ -62,9 +62,11 @@ pub fn opening_text(mut t: State) -> str {
         set_timer(mut t, Timer { secs: 600 }, t.now - 1)
         look_up(mut t, "")
         out.push(rows_text(t, 1u64))
-        // The same row a second later.
-        tick(mut t, t.now + 1)
-        if t.results.get_view(0u64) is .Some(r) { out.push("tick\t${on_line(end_word(t, r, true))}\n") }
+        // The same row in each of the seconds after it.
+        for _ in 0..2 {
+            tick(mut t, t.now + 1)
+            if t.results.get_view(0u64) is .Some(r) { out.push("tick\t${on_line(end_word(t, r, true))}\n") }
+        }
         t.timers.clear()
     }
     let app = ""

@@ -38,7 +38,13 @@
 #define MOST_LETTERS 32
 #define MOST_ROWS 3
 
+#define MOST_TICKS 3
+
 typedef struct { uint64_t kind; float pt; uint32_t ink; char *title, *word, *icon; } OpeningRow;
+
+// What the end of a timer's row says some seconds after it came: from when on, and from where to where on the paper that
+// is something else than at first.
+typedef struct { char *says; float at, from, to; } OpeningTick;
 
 // One list of results.
 typedef struct {
@@ -48,8 +54,8 @@ typedef struct {
     int row_count;
     char *emoji;       // or lines of these, with spaces between them
     int emoji_count;
-    char *later;       // for a timer that runs: what the end of its row says a second after it came
-    float ticks, tick_from, tick_to; // when it does, and from where to where on the paper that is something else
+    OpeningTick ticks[MOST_TICKS]; // for a timer that runs, one for each second
+    int tick_count;
     int asked_by;
     float at, h;       // when it comes, and how high the glass is around it
 } OpeningList;
@@ -134,7 +140,7 @@ static bool opening_read(Opening *o, const uint8_t *text, size_t len) {
             *list = (OpeningList){ .label = parts[1], .asked = parts[2], .asked_by = o->ask_count - 1 };
         } else if (!strcmp(is, "row") && list && list->row_count < MOST_ROWS) {
             list->rows[list->row_count++] = (OpeningRow){ strtoull(parts[1], NULL, 10), strtof(parts[2], NULL), (uint32_t)strtoul(parts[3], NULL, 10), parts[4], parts[5], parts[6] };
-        } else if (!strcmp(is, "tick") && list && list->row_count == 1 && *parts[1]) list->later = parts[1];
+        } else if (!strcmp(is, "tick") && list && list->row_count == 1 && list->tick_count < MOST_TICKS && *parts[1]) list->ticks[list->tick_count++].says = parts[1];
         else if (!strcmp(is, "emoji") && list) {
             list->emoji = parts[1];
             list->emoji_count = 1;
@@ -151,9 +157,18 @@ static bool opening_read(Opening *o, const uint8_t *text, size_t len) {
 #define ANSWER_FACE 72.0f
 #define TILE 58.0f
 #define TILE_FACE 54.0f
-#define TILES_AT 34.0f
-#define TILE_STEP 62.0f
 #define EDGE 10.0f
+// All that can be seen begins this far from the left of the glass, and ends as far from its right: icons, labels, emoji,
+// words, and the round button.
+#define INSET 24.0f
+// Where the words beside an icon begin.
+#define WORDS_AT 54.0f
+// As wide as this, and its middle where the shader has it, at 524.
+#define BUTTON 24.0f
+// How wide an emoji is, and from where to where the eight in a line are.
+#define EMOJI 30.0f
+#define TILES_AT (INSET + EMOJI / 2 - TILE_FACE / 2)
+#define TILE_STEP ((BAR_W - 2 * INSET - EMOJI) / 7)
 
 static bool is_answer(const OpeningList *l) { return l->asked && *l->asked; }
 
@@ -163,8 +178,8 @@ static float list_height(const OpeningList *l) {
     return ROWS_AT + (float)l->row_count * ROW - (ROW - ROW_FACE) + EDGE;
 }
 
-// How long the second time of a timer stays, so that it can be read.
-#define TICKED 0.85f
+// How long a timer runs before something else is typed. It goes on until its list is gone.
+#define TIMED 1.85f
 
 // When everything is typed and shown. A letter takes its time, and nobody types like a clock.
 static float typed_at(int letter) { return 0.071f * (float)letter + 0.018f * sinf((float)letter * 2.3f); }
@@ -181,11 +196,11 @@ static void opening_plan(Opening *o) {
             at += first ? 0 : 0.62f;
             l->at = at;
             l->h = list_height(l);
-            // A second as long as any other.
-            l->ticks = at + 1;
+            // Seconds as long as any other.
+            for (int i = 0; i < l->tick_count; i++) l->ticks[i].at = at + (float)(i + 1);
         }
         // What takes longer to read stays longer.
-        at += n && o->lists[n - 1].later ? 1 + TICKED : n && (is_answer(&o->lists[n - 1]) || o->lists[n - 1].emoji) ? 1.65f : 1.25f;
+        at += n && o->lists[n - 1].tick_count ? TIMED : n && (is_answer(&o->lists[n - 1]) || o->lists[n - 1].emoji) ? 1.65f : 1.25f;
         ask->end = at - 0.14f;
     }
     o->grows = at;
@@ -201,6 +216,8 @@ typedef struct Paper Paper;
 static float paper_words(Paper *p, const char *text, float x, float baseline, float pt, int face, float a, int side, float room);
 static void paper_icon(Paper *p, uint64_t kind, const char *name, float pt, uint32_t ink, float x, float y, float box);
 static float words_width(const char *text, size_t len, float pt, int face);
+// Its pixels, with all that was drawn so far.
+static uint8_t *paper_pixels(Paper *p);
 
 enum { FACE_PLAIN = 0, FACE_MIDDLE = 1, FACE_STRONG = 2 };
 
@@ -226,12 +243,13 @@ static bool from_right(const char *text) {
 
 #define WORD_PT 12
 #define WORD_ROOM 200
-#define WORD_ENDS 52
+// Left of the button.
+#define WORD_ENDS (INSET + BUTTON + 13)
 
 // Finds the digits that a tick changes. Only they are taken from the second picture, so that nothing beside them moves,
 // however wide a digit is in the font.
-static void find_tick(const Opening *o, OpeningList *l) {
-    const char *was = l->rows[0].word, *now = l->later;
+static void find_tick(const Opening *o, const OpeningList *l, OpeningTick *k) {
+    const char *was = l->rows[0].word, *now = k->says;
     const size_t a = strlen(was), b = strlen(now);
     size_t p = 0, s = 0;
     while (p < a && p < b && was[p] == now[p]) p++;
@@ -247,9 +265,9 @@ static void find_tick(const Opening *o, OpeningList *l) {
         while (time && was[time - 1] >= '0' && was[time - 1] <= ':') time--;
         before = words_width(was + a - s, s, WORD_PT, FACE_PLAIN) + words_width(was + time, p - time, WORD_PT, FACE_PLAIN);
     }
-    if (all > WORD_ROOM) l->tick_from = o->right ? WORD_ENDS : BAR_W - WORD_ENDS - WORD_ROOM, l->tick_to = l->tick_from + WORD_ROOM;
-    else if (o->right) l->tick_from = WORD_ENDS + before, l->tick_to = l->tick_from + wide;
-    else l->tick_to = BAR_W - WORD_ENDS - (all - before - changes), l->tick_from = l->tick_to - wide;
+    if (all > WORD_ROOM) k->from = o->right ? WORD_ENDS : BAR_W - WORD_ENDS - WORD_ROOM, k->to = k->from + WORD_ROOM;
+    else if (o->right) k->from = WORD_ENDS + before, k->to = k->from + wide;
+    else k->to = BAR_W - WORD_ENDS - (all - before - changes), k->from = k->to - wide;
 }
 
 // Finds the place of each picture, and the size of the paper.
@@ -263,8 +281,8 @@ static void opening_lay_out(Opening *o) {
     // From under the field to the last row.
     for (int i = 0; i < o->list_count; i++) {
         PART(o->list_parts[i], list_height(&o->lists[i]) - BAR_H);
-        // Right under it, as the shader knows, all of it again with the other time.
-        if (o->lists[i].later) y += o->list_parts[i].h + 4, find_tick(o, &o->lists[i]);
+        // Right under it, as the shader knows, all of it again with each other time.
+        for (int k = 0; k < o->lists[i].tick_count; k++) y += o->list_parts[i].h + 4, find_tick(o, &o->lists[i], &o->lists[i].ticks[k]);
     }
 #undef PART
     o->paper_w = BAR_W;
@@ -286,15 +304,43 @@ static void put_icon(const Opening *o, Paper *p, uint64_t kind, const char *name
     paper_icon(p, kind, name, pt, ink, o->right ? BAR_W - x : x, y, box);
 }
 
+// Moves what was drawn between `top` and `bottom`, up to `wide` from the edge, so that what can be seen of it begins at
+// INSET. Icons and letters have room of their own around them, each another.
+static void line_up(const Opening *o, Paper *p, float top, float bottom, float wide) {
+    uint8_t *all = paper_pixels(p);
+    const float s = o->paper_scale;
+    const long w = (long)ceilf(o->paper_w * s), high = (long)ceilf(o->paper_h * s), n = lroundf(wide * s), left = o->right ? w - n : 0;
+    const long y0 = lroundf(fmaxf(top, 0) * s), y1 = lroundf(bottom * s) < high ? lroundf(bottom * s) : high;
+    long first = n;
+#define SOLID(i) all[(y * w + (o->right ? w - 1 - (i) : (i))) * 4 + 3]
+    // A pixel at the edge that is less than half as solid as the rest does not count.
+    int most = 0;
+    for (long y = y0; y < y1; y++) for (long i = 0; i < n; i++) if (SOLID(i) > most) most = SOLID(i);
+    for (long y = y0; y < y1; y++) for (long i = 0; i < first; i++) if (SOLID(i) * 2 > most) first = i;
+#undef SOLID
+    const long by = lroundf(INSET * s) - first, far = by < 0 ? -by : by;
+    if (first == n || !by || far >= n) return;
+    // To the right, or where all is mirrored to the left.
+    const bool on = (by > 0) != o->right;
+    for (long y = y0; y < y1; y++) {
+        uint8_t *line = all + (y * w + left) * 4;
+        memmove(line + (on ? far * 4 : 0), line + (on ? 0 : far * 4), (size_t)(n - far) * 4);
+        memset(line + (on ? 0 : (n - far) * 4), 0, (size_t)far * 4);
+    }
+}
+
 static void opening_draw_list(const Opening *o, Paper *p, const OpeningList *l, float y) {
     const float strong = o->light ? 0.92f : 1, quiet = o->light ? 0.52f : 0.46f;
     y -= BAR_H;
-    put_words(o, p, l->label, 18, y + 76, 11, FACE_STRONG, quiet, 0, 300);
+    put_words(o, p, l->label, INSET, y + 76, 11, FACE_STRONG, quiet, 0, 300);
+    line_up(o, p, y + 62, y + 82, 340);
     if (l->emoji) {
         char *all = strdup(l->emoji), *rest = all, *one;
         for (int i = 0; all && i < l->emoji_count && (one = next_field(&rest, ' ')); i++)
-            put_icon(o, p, 2, one, 30, 0, TILES_AT + (float)(i % 8) * TILE_STEP + TILE_FACE / 2 + 2, y + ROWS_AT + (float)(i / 8) * TILE + TILE_FACE / 2, 36);
+            put_icon(o, p, 2, one, 30, 0, TILES_AT + (float)(i % 8) * TILE_STEP + TILE_FACE / 2, y + ROWS_AT + (float)(i / 8) * TILE + TILE_FACE / 2, 36);
         free(all);
+        // All that stand first in a line, and nothing of those beside them.
+        line_up(o, p, y + ROWS_AT, y + l->h, TILES_AT + TILE_FACE);
         return;
     }
     for (int i = 0; i < l->row_count; i++) {
@@ -302,27 +348,30 @@ static void opening_draw_list(const Opening *o, Paper *p, const OpeningList *l, 
         bool tall = is_answer(l);
         float mid = y + ROWS_AT + (float)i * ROW + (tall ? ANSWER_FACE : ROW_FACE) / 2;
         put_icon(o, p, r->kind, r->icon, r->pt, r->ink, 32, mid, 28);
-        float word = put_words(o, p, r->word, i ? BAR_W - 22 : BAR_W - WORD_ENDS, mid + 4.3f, WORD_PT, FACE_PLAIN, quiet, 1, WORD_ROOM);
-        float room = BAR_W - 54 - 52 - word - 16;
+        line_up(o, p, mid - 16, mid + 16, WORDS_AT - 1);
+        float word = put_words(o, p, r->word, BAR_W - (i ? INSET : WORD_ENDS), mid + 4.3f, WORD_PT, FACE_PLAIN, quiet, 1, WORD_ROOM);
+        float room = BAR_W - WORDS_AT - WORD_ENDS - word - 16;
         if (tall) {
-            put_words(o, p, l->asked, 54, y + ROWS_AT + 25, 12, FACE_PLAIN, o->light ? 0.60f : 0.55f, 0, room);
-            put_words(o, p, r->title, 54, y + ROWS_AT + 58, 28, FACE_STRONG, strong, 0, room);
-        } else put_words(o, p, r->title, 54, mid + 4.6f, 13, FACE_MIDDLE, i ? (o->light ? 0.85f : 0.88f) : strong, 0, room);
-        if (!i) put_icon(o, p, 1, "more", 16, o->light ? 0x3A3A3E : 0xDCD9DA, BAR_W - 27, mid, 20);
+            put_words(o, p, l->asked, WORDS_AT, y + ROWS_AT + 25, 12, FACE_PLAIN, o->light ? 0.60f : 0.55f, 0, room);
+            put_words(o, p, r->title, WORDS_AT, y + ROWS_AT + 58, 28, FACE_STRONG, strong, 0, room);
+        } else put_words(o, p, r->title, WORDS_AT, mid + 4.6f, 13, FACE_MIDDLE, i ? (o->light ? 0.85f : 0.88f) : strong, 0, room);
+        if (!i) put_icon(o, p, 1, "more", 16, o->light ? 0x3A3A3E : 0xDCD9DA, BAR_W - INSET - BUTTON / 2, mid, 20);
     }
 }
 
 static void opening_draw_words(const Opening *o, Paper *p) {
     put_words(o, p, o->name, BAR_W / 2, o->name_part.y + 72, NAME_PT, FACE_STRONG, 1, 2, BAR_W - 40);
     put_icon(o, p, 1, "search", 20, o->light ? 0x55555A : 0xB0B0B5, 32, o->lead_part.y + 28, 24);
-    put_words(o, p, o->hint, 54, o->hint_part.y + 35.4f, 20, FACE_PLAIN, o->light ? 0.38f : 0.42f, 0, BAR_W - 74);
-    for (int i = 0; i < o->ask_count; i++) put_words(o, p, o->asks[i].text, 54, o->ask_parts[i].y + 35.4f, 20, FACE_PLAIN, o->light ? 0.92f : 1, 0, BAR_W - 74);
+    line_up(o, p, o->lead_part.y + 14, o->lead_part.y + 42, WORDS_AT - 1);
+    put_words(o, p, o->hint, WORDS_AT, o->hint_part.y + 35.4f, 20, FACE_PLAIN, o->light ? 0.38f : 0.42f, 0, BAR_W - WORDS_AT - INSET);
+    for (int i = 0; i < o->ask_count; i++) put_words(o, p, o->asks[i].text, WORDS_AT, o->ask_parts[i].y + 35.4f, 20, FACE_PLAIN, o->light ? 0.92f : 1, 0, BAR_W - WORDS_AT - INSET);
     for (int i = 0; i < o->list_count; i++) {
         OpeningList l = o->lists[i];
         opening_draw_list(o, p, &l, o->list_parts[i].y);
-        if (!l.later) continue;
-        l.rows[0].word = l.later;
-        opening_draw_list(o, p, &l, o->list_parts[i].y + o->list_parts[i].h + 4);
+        for (int k = 0; k < l.tick_count; k++) {
+            l.rows[0].word = l.ticks[k].says;
+            opening_draw_list(o, p, &l, o->list_parts[i].y + (float)(k + 1) * (o->list_parts[i].h + 4));
+        }
     }
 }
 
@@ -609,7 +658,7 @@ static bool opening_done(const Opening *o) { return o->t >= o->ends; }
 // --- What the shader gets
 
 #define SHOWN 6
-#define UNIFORMS (9 + 2 * SHOWN)
+#define UNIFORMS (10 + 2 * SHOWN)
 
 typedef struct { float v[UNIFORMS][4]; } OpeningLook;
 
@@ -662,7 +711,8 @@ static OpeningLook opening_look(const Opening *o, float scale, float gone) {
         // Emoji come in one after the other.
         show_part(&l, &n, o->list_parts[i], 0, BAR_H, a, k->emoji ? -120 + 900 * (t - k->at) / 0.42f : 1e4f, k->emoji ? 120 : 1, false);
         if (t >= k->at) lit = i ? 1 : ease(k->at, k->at + 0.19f, t);
-        if (k->later && t >= k->ticks) memcpy(l.v[UNIFORMS - 1] + 1, (float[3]){ k->tick_from, k->tick_to, o->list_parts[i].y }, 12);
+        for (int j = 0; j < k->tick_count && t >= k->ticks[j].at; j++)
+            memcpy(l.v[UNIFORMS - 1], (float[4]){ k->ticks[j].from, k->ticks[j].to, o->list_parts[i].y, (float)(j + 1) * (o->list_parts[i].h + 4) }, 16);
     }
     if (asked >= 0 && o->asks[asked].back) caret = -1.4f;
     lit *= 1 - ease(o->grows - 0.03f, o->grows + 0.10f, t);
@@ -671,7 +721,7 @@ static OpeningLook opening_look(const Opening *o, float scale, float gone) {
     memcpy(l.v[6], (float[4]){ lit * (o->light ? 0.075f : 0.105f), 54.6f + caret, ease(0.32f, 0.58f, since) * typing * (1 - leaves), o->lit[4] }, 16);
     float comes = ease(NAMED + 0.12f, NAMED + 0.85f, t), goes = soft(MELTS - 0.28f, MELTS + 0.08f, t);
     memcpy(l.v[7], (float[4]){ o->name_part.y, NAME_H, fmaxf(1 - comes, goes), 588 - 72 + 8 * (1 - comes) - 6 * goes }, 16);
-    l.v[UNIFORMS - 1][0] = o->right;
+    l.v[UNIFORMS - 2][0] = o->right;
     return l;
 }
 
@@ -761,8 +811,8 @@ vec4 glass(vec2 p, vec4 under) {
     if (u[6].x > 0.0) {
         float r = box_at(at - vec2(u[5].z + u[6].w * 0.5, u[5].x + u[5].y * 0.5), vec2(u[6].w, u[5].y), u[5].w);
         g = over(g, ink, u[6].x * clamp(0.5 - r * px, 0.0, 1.0));
-        float button = length(at - vec2(u[5].z + u[6].w - 17.0, u[5].x + u[5].y * 0.5)) - 12.0;
-        g = over(g, ink, u[6].x * 1.1 * clamp((u[6].w - 440.0) / 80.0, 0.0, 1.0) * clamp(0.5 - button * px, 0.0, 1.0));
+        float button = length(at - vec2(524.0, u[5].x + u[5].y * 0.5)) - 12.0;
+        g = over(g, ink, u[6].x * 1.1 * clamp((u[6].w - 490.0) / 45.0, 0.0, 1.0) * clamp(0.5 - button * px, 0.0, 1.0));
     }
     for (int i = 0; i < 6; i++) {
         vec4 place = u[8 + i * 2];
@@ -770,7 +820,7 @@ vec4 glass(vec2 p, vec4 under) {
         vec2 o = at - place.xy;
         if (how.x <= 0.0 || o.y < 0.0 || o.y >= place.w || o.x < 0.0 || o.x >= 560.0) continue;
         vec2 from = vec2(mix(o.x, 560.0 - o.x, right), o.y + place.z);
-        if (u[20].w > 0.0 && abs(place.z - u[20].w) < 0.5 && from.x >= u[20].y && from.x < u[20].z) from.y += place.w + 4.0;
+        if (u[21].w > 0.0 && abs(place.z - u[21].z) < 0.5 && from.x >= u[21].x && from.x < u[21].y) from.y += u[21].w;
         vec4 w = paper_at(from);
         float s = how.x * clamp((how.y - o.x - o.y * 0.8 * step(2.0, how.z)) * (1.0 - 2.0 * how.w) / how.z + 0.5, 0.0, 1.0);
         if (place.y > 1.0) s *= soft_step(0.0, 10.0, -d);

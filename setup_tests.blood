@@ -217,7 +217,7 @@ test "what the opening shows is what the search finds" {
         let text = opening_text(mut t)
         let asked = [line[4u64..].clone() for line in text.lines() if line.starts_with("ask\t")]
         assert asked == ["time in tokyo", "party", "timer 10m", "calcu"]
-        for part in ["list\tAnswer\ttime in tokyo  ·  Tokyo", "row\t1\t", "emoji\t🎉 ", "\tStart 10 Minute Timer\tStart\ttimer\n", "\t10 Minute Timer\t9:59 left  ·  Stop\ttimer\ntick\t9:58 left  ·  Stop\nask\tcalcu\n", "\tCalculator\tOpen\t/c\n"] { assert text.contains(part) }
+        for part in ["list\tAnswer\ttime in tokyo  ·  Tokyo", "row\t1\t", "emoji\t🎉 ", "\tStart 10 Minute Timer\tStart\ttimer\n", "\t10 Minute Timer\t9:59 left  ·  Stop\ttimer\ntick\t9:58 left  ·  Stop\ntick\t9:57 left  ·  Stop\nask\tcalcu\n", "\tCalculator\tOpen\t/c\n"] { assert text.contains(part) }
         assert s.timers.len() == 0u64 && s.query == ""
     }
 }
