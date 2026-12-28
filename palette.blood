@@ -172,6 +172,8 @@ pub struct Pointer {
 }
 
 pub struct State {
+    /// The system it runs on. The tests are for the Mac unless they say otherwise.
+    pub os: Os = .Mac
     pub query: str = ""
     pub mode: Mode = .All
     /// The link that waits for what to put into it. The search shows nothing else then.
@@ -242,6 +244,8 @@ pub struct State {
     pub can_paste: bool = false
     pub want_paste: bool = false
     pub home: str = ""
+    /// Where the user's own files are.
+    pub own_dir: str = ""
     pub prefs: Prefs = Prefs {}
     /// Settings changed in the window and not saved yet, as name and value.
     pub changed: Vec<(str, str)> = []
@@ -341,9 +345,10 @@ pub fn started(mut s: State, run: u64, name: str, doing: Doing) {
 /// Load every file-backed source into `s` and rebuild the result list.
 pub fn load_all(mut s: State) needs { std.sys.Fs, std.sys.Env } {
     s.home = home_dir()
-    s.apps = scan_apps()
-    s.system = builtin_system()
-    s.settings = settings_panes()
+    s.own_dir = config_dir()
+    s.apps = scan_apps(s.os)
+    s.system = builtin_system(s.os)
+    s.settings = settings_panes(s.os)
     reload_files(mut s)
     let unread: Vec<str> = []
     s.habits = load_habits(mut unread)
@@ -353,6 +358,9 @@ pub fn load_all(mut s: State) needs { std.sys.Fs, std.sys.Env } {
     s.notice = problem_summary(s)
     rebuild(mut s)
 }
+
+/// Where the user's own files are, in a sentence.
+pub fn own_folder(s: State) -> str { if s.own_dir.len() == 0u64 { s.os.own_folder() } else { in_home(s.own_dir, s.home) } }
 
 /// The first problem with the user's files, and how many more there are, or `""`.
 pub fn problem_summary(s: State) -> str {
@@ -720,13 +728,13 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
         let path = item.payload.clone()
         if !(main is .Open(_)) { first.push(MenuItem { label: "Open", act: .Run(.Open(path.clone())) }) }
         first.push(MenuItem { label: "Open With…", act: .OpenWith(path.clone()) })
-        first.push(MenuItem { label: "Quick Look", act: .Peek, hint: "⌘Y" })
-        first.push(MenuItem { label: "Show in Finder", act: .Run(.Reveal(path.clone())), hint: "⌘↩" })
+        first.push(MenuItem { label: s.os.pick("Quick Look", "Preview"), act: .Peek, hint: "⌘Y" })
+        first.push(MenuItem { label: s.os.show_label(), act: .Run(.Reveal(path.clone())), hint: "⌘↩" })
         if !(main is .CopyFile(_)) { first.push(MenuItem { label: "Copy", act: .Run(.CopyFile(path.clone())), apart: true }) }
         first.push(MenuItem { label: "Copy Path", act: .Run(.Copy(path)) })
     }
     if item.kind is .App {
-        first.push(MenuItem { label: "Show in Finder", act: .Run(.Reveal(item.payload.clone())), hint: "⌘↩" })
+        first.push(MenuItem { label: s.os.show_label(), act: .Run(.Reveal(item.payload.clone())), hint: "⌘↩" })
         first.push(MenuItem { label: "Copy Path", act: .Run(.Copy(item.payload.clone())) })
     }
     if item.kind is .Command | .Fallback {
@@ -784,7 +792,7 @@ priv fn paste_label(s: State) -> str {
 /// What Cmd+Enter does with `item`, in words, or `""`.
 pub fn second_label(s: State, item: ResultItem) -> str {
     match second_action(s, item) {
-        .Reveal(_) => "Show in Finder"
+        .Reveal(_) => s.os.show_label()
         .Copy(_) | .CopyPicture(_) => if primary_label(s, item) == "Copy" { "" } else { "Copy" }
         _ => ""
     }
@@ -1156,7 +1164,7 @@ pub fn update(mut s: State, move msg: Msg) {
             let name = s.runs[at].name.clone()
             let text = match s.runs[at].doing {
                 .Opening => "$name did not open"
-                .BuiltIn => "“$name” failed. Check System Settings, Privacy & Security, Automation"
+                .BuiltIn => "“$name” failed${s.os.pick(". Check System Settings, Privacy & Security, Automation", ". This desktop may not offer it")}"
                 .Users => "“$name” failed with exit code $code"
             }
             s.runs.retain(|r| r.run != run)
