@@ -20,6 +20,7 @@ pub enum Kind {
     Window
     MenuItem
     Bookmark
+    Project
     Process
     Timer
 }
@@ -296,6 +297,7 @@ priv fn view_named(kind: str) -> Option<Mode> {
         "windows" => .Some(.Windows)
         "menus" => .Some(.Menus)
         "bookmarks" => .Some(.Bookmarks)
+        "projects" => .Some(.Projects)
         "processes" => .Some(.Processes)
         _ => .None
     }
@@ -310,6 +312,7 @@ priv fn command_words(kind: str) -> str {
         "windows" => "Bloodcast, Switch Windows"
         "menus" => "Bloodcast, Menu Bar"
         "bookmarks" => "Bloodcast, Favorites"
+        "projects" => "Repositories Repos Workspaces Folders, Code Editor IDE, VS Code Cursor IntelliJ JetBrains"
         "processes" => "Kill Force Quit Stop Activity Task Manager, CPU Memory RAM Usage, Listening Ports"
         "downloads" => "Newest Recent Last Download, Files"
         "command" => "Terminal, Shell, Console Prompt, Command Line, Execute Script, Bash Zsh Cmd >"
@@ -332,6 +335,7 @@ priv fn add_builtin(mut out: Vec<ResultItem>, s: State, f: Search) {
         if c.kind == "windows" && s.windows.powers & CAN_LIST == 0u64 { continue }
         // Few apps on Linux let others see their menus.
         if c.kind == "menus" && s.os is .Linux { continue }
+        if c.kind == "projects" && !has_editor(s.apps) { continue }
         if c.kind == "downloads" && !(s.folders.any(|d| d.name == "Downloads" || d.words.starts_with("Downloads"))) { continue }
         // Only the views are worth remembering: the rest is housekeeping.
         let view = view_named(c.kind) is .Some(_)
@@ -697,6 +701,7 @@ pub fn rebuild(mut s: State) {
         .Files | .Screenshots => if walk_rows(s) is .Some(rows) { out = rows } else { add_files(mut out, s, f.q) },
         .Windows => add_windows(mut out, s, f),
         .Bookmarks => add_bookmark_rows(mut out, s, f),
+        .Projects => add_project_rows(mut out, s, f),
         .Processes => add_processes(mut out, s, f),
         .Snippets => {
             add_snippets(mut out, s, f)

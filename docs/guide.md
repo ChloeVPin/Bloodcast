@@ -120,6 +120,10 @@ Search for Menu Items, or give it a shortcut in Settings, Shortcuts. It lists wh
 
 Search for Bookmarks, or give it a shortcut. It finds those of Chrome, Edge, Brave, Vivaldi, Opera, Chromium and Firefox by name, site or folder. Return opens one in your default browser. Bloodcast reads them when the view opens and keeps none. Firefox saves its own once a day, so new ones come later. Safari's need access to your whole disk, which Bloodcast doesn't ask for.
 
+## Recent projects
+
+Search for Recent Projects, or type `project` and a name. It lists what you last had open in VS Code and the editors made from it, such as Cursor, Windsurf and VSCodium, and in those of JetBrains and Android Studio, when they are installed. Projects on a server that you reach with SSH are there too. Return opens one in the editor that had it last. Cmd+K opens it with another app or in the terminal, or looks inside. Bloodcast reads them when the view opens and keeps none.
+
 ## Running processes
 
 Search for Running Processes, or type `kill`. It lists your own apps and programs with the memory and the processor time they take, the helpers of an app in one row. Cmd+P sorts by either, or shows only those that listen on a port. Type `port 3000` in the search to see what holds that one, and to stop it. Return quits an app or stops a program, after asking. Two with the same name are told apart by their process ID. Cmd+K has Force Quit, the process ID and the path. What the system needs to keep you logged in is left out.

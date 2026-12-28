@@ -74,6 +74,7 @@ pub enum Mode {
     Windows
     Menus
     Bookmarks
+    Projects
     Processes
 }
 
@@ -98,6 +99,7 @@ pub fn Mode.title(m: Mode) -> str {
         .Windows => "Open Windows"
         .Menus => "Menu Items"
         .Bookmarks => "Bookmarks"
+        .Projects => "Recent Projects"
         .Processes => "Running Processes"
     }
 }
@@ -113,6 +115,7 @@ pub fn Mode.symbol(m: Mode) -> str {
         .Windows => "windows"
         .Menus => "command"
         .Bookmarks => "bookmark"
+        .Projects => "code"
         .Processes => "activity"
     }
 }
@@ -129,6 +132,7 @@ pub fn Mode.hint(m: Mode) -> str {
         .Windows => "Go to a window…"
         .Menus => "Find a menu item…"
         .Bookmarks => "Find a bookmark…"
+        .Projects => "Open a project…"
         .Processes => "Find what is running…"
     }
 }
@@ -140,14 +144,14 @@ pub fn Mode.next(m: Mode) -> Mode {
         .Files => .Screenshots
         .Screenshots => .Snippets
         .Snippets => .Emoji
-        .Emoji | .Windows | .Menus | .Bookmarks | .Processes => .All
+        .Emoji | .Windows | .Menus | .Bookmarks | .Projects | .Processes => .All
     }
 }
 
 pub fn Mode.prev(m: Mode) -> Mode {
     match m {
         .All => .Emoji
-        .Clipboard | .Windows | .Menus | .Bookmarks | .Processes => .All
+        .Clipboard | .Windows | .Menus | .Bookmarks | .Projects | .Processes => .All
         .Files => .Clipboard
         .Screenshots => .Files
         .Snippets => .Screenshots
@@ -252,6 +256,7 @@ pub struct State {
     pub emoji: EmojiBook = EmojiBook {}
     pub app_menus: AppMenus = AppMenus {}
     pub bookmarks: Bookmarks = Bookmarks {}
+    pub projects: Projects = Projects {}
     pub processes: Processes = Processes {}
     pub chance: Chance = Chance {}
     pub machine: Machine = Machine {}
@@ -879,6 +884,7 @@ pub fn tile_x(g: Grid, col: u64) -> f32 { EDGE + col.to_f32() * (g.w + g.gap) }
 priv fn second_action(s: State, item: ResultItem) -> Action {
     if item.kind is .File { return .Reveal(item.payload.clone()) }
     if item.kind is .Printed { return .Copy(all_printed(s)) }
+    if project_of(s, item) is .Some(p) { return if p.host.len() == 0u64 { .Reveal(p.path.clone()) } else { .Copy(p.path.clone()) } }
     if is_script(item) { return .Edit(script_path(s, item)) }
     let main = action_of(s, item)
     let copy = copying(main)
@@ -918,6 +924,7 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
         let path = item.payload.clone()
         if !(main is .Open(_)) { first.push(MenuItem { label: "Open", act: .Run(.Open(path.clone())) }) }
         if is_folder(s, path) { first.push(MenuItem { label: "Look Inside", act: .LookInside(path.clone()), hint: if can_go_in(s) { "⇥" } else { "" } }) }
+        if is_folder(s, path) { first.push(MenuItem { label: "Open in Terminal", act: .Run(shell_in(path, "")) }) }
         first.push(MenuItem { label: "Open With…", act: .OpenWith(path.clone()) })
         first.push(MenuItem { label: s.os.pick("Quick Look", "Preview"), act: .Peek, hint: "⌘Y" })
         first.push(MenuItem { label: s.os.show_label(), act: .Run(.Reveal(path.clone())), hint: "⌘↩" })
@@ -946,6 +953,7 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
         }
     }
     if item.kind is .Bookmark { if main is .Open(link) { first.push(MenuItem { label: "Save as Link…", act: .Run(ask_link(link)) }) } }
+    if project_of(s, item) is .Some(p) { for m in project_actions(s, p) { first.push(m.clone()) } }
     if process_of(s, item) is .Some(p) {
         for i in 0..p.ports.len() { if i < 3u64 { first.push(MenuItem { label: "Open localhost:${p.ports[i]}", act: .Run(.Open("http://localhost:${p.ports[i]}")) }) } }
         first.push(MenuItem { label: "Copy Process ID", act: .Run(.Copy("${p.pid}")) })
@@ -1037,6 +1045,7 @@ pub fn primary_label(s: State, item: ResultItem) -> str {
         }
         .Window => "Go to Window"
         .Bookmark => "Open"
+        .Project => if project_of(s, item) is .Some(p) { "Open in ${p.editor}" } else { "Open" }
         .Process => if item.action is .QuitApp(_) || (s.os is .Mac && is_running(s.running, item.payload, false)) { "Quit" } else { "Stop" }
         .Timer => if item.action is .StopTimer(_) { "Stop" } else if item.title.starts_with("Set") { "Set" } else { "Start" }
         .Fallback => if item.title.starts_with("Translate ") { "Translate" } else if item.title.starts_with("Find ") { "Open" } else { "Search" }
@@ -1125,6 +1134,7 @@ priv fn same_item(a: ResultItem, b: ResultItem) -> bool {
         .MenuItem | .Bookmark | .Timer => a.action == b.action
         // Another program can get its number.
         .Process => a.source == b.source && a.title == b.title
+        .Project => a.note == b.note
         _ => a.title == b.title && a.payload == b.payload
     }
 }
@@ -1292,6 +1302,8 @@ priv fn pick(mut s: State, index: u64) {
             if r.of(recast_text(s, it)) is .Some(text) { run_item(mut s, "", if s.can_paste { .Paste(text) } else { .Copy(text) }) }
         }
         .LookInside(path) => {
+            // Projects are no place to walk through folders in.
+            if s.mode is .Projects { enter(mut s, .All) }
             s.only = ""
             s.query = search_inside(s, path)
             s.views += 1
@@ -1759,6 +1771,7 @@ pub fn reset_after_hide(mut s: State) {
     s.only = ""
     s.emoji = EmojiBook {}
     s.bookmarks = Bookmarks {}
+    s.projects = Projects {}
     s.chance = Chance {}
     s.machine = Machine {}
     s.look = Look { unread: s.look.unread, slow: s.look.slow, no_reader: s.look.no_reader, peeked: s.look.peeked.clone() }

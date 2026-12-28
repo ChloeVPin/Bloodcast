@@ -635,7 +635,7 @@ pub fn kind_name(item: ResultItem) -> str {
         .System => if item.note.len() > 0u64 { item.note.clone() } else { "System action" }
         .Setting => "System Settings"
         .File => item.note.clone()
-        .Window | .Bookmark | .Process => item.note.clone()
+        .Window | .Bookmark | .Project | .Process => item.note.clone()
         .Timer => "Timer"
         .Calculator | .Currency | .Clipboard | .Fallback | .Printed | .Emoji | .MenuItem => ""
         .Command => match item.action {
