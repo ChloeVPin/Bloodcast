@@ -172,6 +172,8 @@ test "copied pictures are pasted, narrowed to, deleted and handed over" {
     assert unpack(mut more, pack(s))
     s.awake = 1700000000
     assert unpack(mut more, pack(s)) && more.awake == 1700000000 && more.windows.moved == s.windows.moved
+    s.clip_passed = 77
+    assert more.clip_passed == 0 && unpack(mut more, pack(s)) && more.clip_passed == 77
     assert unpack(mut more, "5\t0\t0\t\t9\t2\t\né") && more.awake == 0 && !unpack(mut more, "5\t0\t0\t\t9\t2\t\tx\né")
     assert unpack(mut more, pack(s))
     assert !unpack(mut more, "5\t0\t0\t\t9\t3\né") && !unpack(mut more, "5\t0\t0\t\t9\t1\né") && !unpack(mut more, "5\t0\t0\t\t9\t-1\né") && more.clipboard.len() == 2u64

@@ -325,10 +325,10 @@ static float text_scale(void) {
 
 typedef struct { int32_t x, y, w, h; } Box;
 
+// The display that `w` is on. With none, or `at_pointer`, it is the one with the pointer.
 static bool monitor_box(Window *w, bool at_pointer, Box *out, bool *primary) {
     int32_t px = 0, py = 0;
-    XWindow *own = w->own;
-    if (at_pointer || !own->mapped) {
+    if (at_pointer || !((XWindow *)w->own)->mapped) {
         xcb_query_pointer_reply_t *p = xcb_query_pointer_reply(x, xcb_query_pointer(x, screen->root), NULL);
         if (p) px = p->root_x, py = p->root_y;
         free(p);
@@ -454,6 +454,26 @@ static uint32_t depth_of(xcb_visualid_t visual) {
         for (xcb_visualtype_iterator_t v = xcb_depth_visuals_iterator(d.data); v.rem; xcb_visualtype_next(&v)) if (v.data->visual_id == visual) return d.data->depth;
     }
     return 0;
+}
+
+bool bloodcast_x_place(float *scale, xcb_rectangle_t *on, xcb_visualid_t *visual, uint8_t *depth) {
+    Box all;
+    bool primary;
+    *scale = text_scale();
+    monitor_box(NULL, true, &all, &primary);
+    *on = (xcb_rectangle_t){ (int16_t)all.x, (int16_t)all.y, (uint16_t)all.w, (uint16_t)all.h };
+    *visual = screen->root_visual;
+    *depth = screen->root_depth;
+    if (!composited()) return false;
+    for (xcb_depth_iterator_t d = xcb_screen_allowed_depths_iterator(screen); d.rem; xcb_depth_next(&d)) {
+        for (xcb_visualtype_iterator_t v = xcb_depth_visuals_iterator(d.data); d.data->depth == 32 && v.rem; xcb_visualtype_next(&v)) {
+            if (v.data->_class != XCB_VISUAL_CLASS_TRUE_COLOR || v.data->red_mask != 0xFF0000) continue;
+            *visual = v.data->visual_id;
+            *depth = 32;
+            return true;
+        }
+    }
+    return false;
 }
 
 static void x_rename(Window *w) {

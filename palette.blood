@@ -298,6 +298,8 @@ pub struct State {
     pub clip_stamp: i64 = 0
     /// A newer one that is given a moment to show a secret mark, since when, and the app in front then.
     pub clip_fresh: i64 = 0
+    /// What `text_number` makes of the last text from an app that is left out of the history, or 0.
+    pub clip_passed: i64 = 0
     pub clip_since: i64 = 0
     pub clip_from: str = ""
     /// Copies are not kept for now, until the user goes on or Bloodcast quits.
@@ -1456,6 +1458,19 @@ pub fn clipboard_turn(mut s: State, stamp: i64, ms: i64, from: str) -> bool {
         return false
     }
     ms - s.clip_since >= CLIP_SETTLE_MS
+}
+
+/// Whether `text`, which is on the clipboard now, stays out of the history: it comes from a `skipped` app, or it is what
+/// such an app copied last. A Linux desktop goes on offering that by itself once the app is closed.
+pub fn passed_over(mut s: State, text: str, skipped: bool) -> bool {
+    if skipped {
+        s.clip_passed = if s.os is .Mac || text.len() == 0u64 { 0 } else { text_number(text) }
+        return true
+    }
+    if s.clip_passed == 0 { return false }
+    if text_number(text) == s.clip_passed { return true }
+    s.clip_passed = 0
+    false
 }
 
 /// Clear the transient session state when the palette hides so the next summon starts fresh.

@@ -91,6 +91,8 @@ void bloodcast_x_tell(xcb_window_t window, const char *type, uint32_t a, uint32_
 // Whether the window manager knows `name`, one of `_NET_SUPPORTED`.
 bool bloodcast_x_supports(const char *name);
 bool bloodcast_x_dismissed(void);
+// The display with the pointer, its scale, and what a window there is made of. Whether that can be see-through.
+bool bloodcast_x_place(float *scale, xcb_rectangle_t *on, xcb_visualid_t *visual, uint8_t *depth);
 Keyboard *bloodcast_x_keyboard(void);
 // What the desktop's settings daemon tells X apps, such as "Net/ThemeName", to free, or NULL.
 char *bloodcast_x_setting(const char *key);
