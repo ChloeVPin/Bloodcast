@@ -70,8 +70,7 @@ static const char *last_part(const char *id) {
     return dot && dot[1] ? dot + 1 : id;
 }
 
-// The path of the desktop file for what a window calls itself, never freed, or NULL.
-static const char *app_of(const char *name) {
+const char *bloodcast_app_of(const char *name) {
     if (!name || !*name) return NULL;
     for (int again = 0; again < 2; again++) {
         if (!known || again) {
@@ -97,7 +96,7 @@ static const char *app_of(const char *name) {
 
 // The app's name as people know it, to free.
 static char *name_of(const char *called, const char *title) {
-    const char *path = app_of(called);
+    const char *path = bloodcast_app_of(called);
     char *text = path ? bloodcast_read_file(path, NULL) : NULL, *name = text ? bloodcast_entry(text, "Desktop Entry", "Name", true) : NULL;
     free(text);
     if (name && *name) return name;
@@ -109,7 +108,7 @@ static char *name_of(const char *called, const char *title) {
 }
 
 static bool is_terminal(const char *called) {
-    const char *path = app_of(called);
+    const char *path = bloodcast_app_of(called);
     char *text = path ? bloodcast_read_file(path, NULL) : NULL, *kinds = text ? bloodcast_entry(text, "Desktop Entry", "Categories", false) : NULL;
     bool is = kinds && strstr(kinds, "TerminalEmulator");
     free(kinds);
@@ -398,7 +397,7 @@ static void each_scope(void (*found)(const char *id, const char *folder, void *d
 
 static void add_scope(const char *id, const char *folder, void *all) {
     (void)folder;
-    const char *path = app_of(id);
+    const char *path = bloodcast_app_of(id);
     for (size_t i = 0; path && i < known_count; i++) if (known[i].path == path && known[i].hidden) path = NULL;
     add_path(all, path);
 }
@@ -407,13 +406,13 @@ static void add_scope(const char *id, const char *folder, void *all) {
 uint64_t bloodcast_running_apps(uint8_t *out, size_t cap) {
     Text all = {};
     if (tops_open()) {
-        for (size_t i = 0; i < top_count; i++) add_path(&all, app_of(tops[i].app));
+        for (size_t i = 0; i < top_count; i++) add_path(&all, bloodcast_app_of(tops[i].app));
     } else {
         size_t count;
         uint32_t *windows = x_windows(&count);
         for (size_t i = 0; i < count; i++) {
             char *class = x_class(windows[i]);
-            add_path(&all, app_of(class));
+            add_path(&all, bloodcast_app_of(class));
             free(class);
         }
         free(windows);
@@ -428,7 +427,7 @@ typedef struct { const char *path; uint64_t asked; } Quit;
 
 static void quit_scope(const char *id, const char *folder, void *data) {
     Quit *q = data;
-    const char *path = app_of(id);
+    const char *path = bloodcast_app_of(id);
     if (!path || strcmp(path, q->path)) return;
     char *list = bloodcast_format("%s/cgroup.procs", folder), *text = bloodcast_read_file(list, NULL);
     // Its first process started the others.
@@ -445,7 +444,7 @@ uint64_t bloodcast_quit_app(const uint8_t *bytes, size_t len) {
     Quit q = { path, 0 };
     if (tops_open()) {
         for (size_t i = 0; i < top_count; i++) {
-            const char *is = app_of(tops[i].app);
+            const char *is = bloodcast_app_of(tops[i].app);
             if (!is || strcmp(is, path)) continue;
             zwlr_foreign_toplevel_handle_v1_close(tops[i].handle);
             q.asked++;
@@ -456,7 +455,7 @@ uint64_t bloodcast_quit_app(const uint8_t *bytes, size_t len) {
         uint32_t *windows = x_windows(&count);
         for (size_t i = 0; i < count; i++) {
             char *class = x_class(windows[i]);
-            const char *is = app_of(class);
+            const char *is = bloodcast_app_of(class);
             free(class);
             if (!is || strcmp(is, path)) continue;
             bloodcast_x_tell(windows[i], "_NET_CLOSE_WINDOW", bloodcast_x_time(), 2, 0);
