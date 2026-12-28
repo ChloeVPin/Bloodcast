@@ -45,11 +45,10 @@ by their numbers.
 
 ## Releasing
 
-Raise `version` in `package.blood`, add that version to `CHANGELOG.md`, and push a tag such as `v0.1.1`.
-`.github/workflows/release.yml` then tests and builds it, records which commit the zip came from, and drafts
-a release with the changelog section as its text. Nothing is public until you publish the draft.
-After that, put the new `version` and the zip's `sha256` in `Casks/bloodcast.rb` in
-[homebrew-tap](https://github.com/ChloeVPin/homebrew-tap), or Homebrew keeps installing the old version.
+Raise `version` in `package.blood`, add that version to `CHANGELOG.md`, and start
+`.github/workflows/release.yml` on `main`. It tests, builds and runs the app, records which commit the zip
+came from, and drafts a release. Nothing is public until you publish the draft. The
+[Homebrew tap](https://github.com/ChloeVPin/homebrew-tap) follows within about an hour.
 
 Actions are pinned to commits, and Blood to a checksum in `scripts/get-blood.sh`.
 
