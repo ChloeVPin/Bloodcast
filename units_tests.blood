@@ -124,7 +124,7 @@ test "a day or a length alone is told about, below what has that name" {
         ("2h 30m", "2.5 hours", "150 minutes"), ("2h30", "2.5 hours", "150 minutes"), ("1 hour 20 min", "80 minutes", "1.33 hours"), ("5 min 30", "330 seconds", "5.5 minutes")
         ("now", "9:42 AM", "Monday, December 28, 2026"), ("week", "Week 53", "Dec 28 to Jan 3"), ("epoch", "1798468920", "Seconds since January 1, 1970"), ("1798468920", "December 28, 2026, 9:42 AM", "Today")
         ("5pm", "In 7 hours 18 minutes", "5:00 PM today"), ("9 am", "In 23 hours 18 minutes", "9:00 AM tomorrow"), ("17:30", "In 7 hours 48 minutes", "17:30 today"), ("friday", "Friday, January 1, 2027", "In 4 days · week 53"), ("christmas", "Saturday, December 25, 2027", "In 362 days · week 51")
-        ("tokyo", "11:42 PM", "Tokyo · Monday, December 28, 2026 · 14 hours ahead"), ("utc", "2:42 PM", "UTC · Monday, December 28, 2026 · 5 hours ahead")
+        ("tokyo", "11:42 PM", "Monday, December 28, 2026 · 14 hours ahead"), ("utc", "2:42 PM", "Monday, December 28, 2026 · 5 hours ahead")
         ("log 100", "2", ""), ("sin 30°", "0.5", ""), ("tan 45", "1.6197751905", "The angle is in radians. Type 30° for degrees")
     ] {
         assert answer(c.0, m) is .None

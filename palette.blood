@@ -965,7 +965,7 @@ pub fn primary_label(s: State, item: ResultItem) -> str {
         .Bookmark => "Open"
         .Process => if item.action is .QuitApp(_) || (s.os is .Mac && is_running(s.running, item.payload, false)) { "Quit" } else { "Stop" }
         .Timer => if item.action is .StopTimer(_) { "Stop" } else if item.title.starts_with("Set") { "Set" } else { "Start" }
-        .Fallback => "Search"
+        .Fallback => if item.title.starts_with("Translate ") { "Translate" } else if item.title.starts_with("Find ") { "Open" } else { "Search" }
         .MenuItem => "Choose"
         .Command => match item.action {
             .Ask(a) => if a.what.then is .Run { "Run…" } else if a.what.then is .Save | .SaveLink { "Create…" } else if a.questions.len() == 1u64 && a.questions[0u64].name.len() == 0u64 || a.questions[0u64].name == "query" { "Search…" } else { "Open…" }

@@ -252,7 +252,11 @@ pub fn tell_place(mut r: Reader, m: Moment) -> Option<Answer> {
     r.at = 0
     let .Some(p) = r.place(m, false) else { return .None }
     if !r.done() || p.here { return .None }
-    .Some(time_there(m, p, r.twelve(m)))
+    let a = time_there(m, p, r.twelve(m))
+    // What is typed stands before the note already.
+    let named = std.text.join([t.text.clone() for t in r.tokens], " ")
+    if eq_ci(named, p.name) { a.note = a.note[p.name.len() + " · ".len()..].clone() }
+    .Some(a)
 }
 
 /// A time of day, the day if it was said, and where that is.

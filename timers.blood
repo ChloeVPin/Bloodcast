@@ -285,7 +285,7 @@ priv fn start_row(s: State, t: Timer, score: i64) -> ResultItem {
     let note = t.name.clone()
     if alarm {
         let left = length_text(std.num.max<i64>((t.ends - s.now + 59) / 60, 1) * 60)
-        let day = if floor_div(t.ends + s.utc_offset, 86400) > floor_div(s.now + s.utc_offset, 86400) { "tomorrow, in $left" } else { "in $left" }
+        let day = if floor_div(t.ends + s.utc_offset, 86400) > floor_div(s.now + s.utc_offset, 86400) { "tomorrow" } else { "in $left" }
         note = if note.len() > 0u64 { "$note · $day" } else { "${if day.starts_with("t") { "Tomorrow" } else { "In" }}${day[if day.starts_with("t") { 8u64 } else { 2u64 }..]}" }
     }
     ResultItem { kind: .Timer, title: if alarm { "Set Alarm for ${time_of_day(s, t.ends)}" } else { "Start ${timer_words(t.secs)}" }, note, payload: "timer", action: .StartTimer(t.clone()), score, section: "Results" }

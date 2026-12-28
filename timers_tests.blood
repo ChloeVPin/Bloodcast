@@ -100,7 +100,7 @@ priv fn rows_at(q: str) -> str {
 }
 
 test "an alarm says when it rings, starts from its row and has no length to start over with" {
-    assert rows_at("alarm 5pm") == "Set Alarm for 5:00 PM <In 2 hours 21 minutes>" && rows_at("remind me tomorrow at 9am to call") == "Set Alarm for 9:00 AM <call · tomorrow, in 18 hours 21 minutes>"
+    assert rows_at("alarm 5pm") == "Set Alarm for 5:00 PM <In 2 hours 21 minutes>" && rows_at("remind me tomorrow at 9am to call") == "Set Alarm for 9:00 AM <call · tomorrow>"
     assert rows_at("5pm") == "Set Alarm for 5:00 PM <In 2 hours 21 minutes>" && rows_at("17:30") == "Set Alarm for 5:30 PM <In 2 hours 51 minutes>" && rows_at("2:30") == ""
     // Without a time it asks how long.
     assert rows_at("remind me to call Ada") == "Start 10 Minute Timer <call Ada>|Start 30 Minute Timer <call Ada>|Start 1 Hour Timer <call Ada>"
