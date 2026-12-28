@@ -65,7 +65,8 @@ static struct wl_seat *seat;
 static struct wl_keyboard *board;
 static struct wl_pointer *mouse;
 static Keyboard keyboard;
-static Window *typed_in, *pointed_at;
+static Window *typed_in, *pointed_at, *let_go; // the last one is where the keyboard just was
+static uint64_t let_go_at;
 static uint32_t serial, repeat_rate = 25, repeat_delay = 600, repeat_code;
 static unsigned repeat_timer;
 static double at_x, at_y;
@@ -238,6 +239,8 @@ static void on_leave(void *data, struct wl_keyboard *k, uint32_t at, struct wl_s
     // One that was closed in the meantime has let go of it, and may be open anew.
     if (w != typed_in) return;
     typed_in = NULL;
+    let_go = w;
+    let_go_at = bloodcast_now_ns();
     if (is_panel(w) && !insists && ((WlWindow *)w->own)->stage == READY && bloodcast_now_ns() - eased_at < 100000000ull) {
         // Nobody can click that fast. This desktop is like Sway.
         insists = true;
@@ -420,6 +423,10 @@ static void on_capabilities(void *data, struct wl_seat *s, uint32_t can) {
         stop_repeat();
         wl_keyboard_destroy(board);
         board = NULL;
+        typed_in = NULL;
+        // The last keyboard is gone, say a wireless one that fell asleep. That is not the user going elsewhere.
+        for (Window **w = bloodcast_windows(); *w; w++) if (*w == let_go && (*w)->visible && bloodcast_now_ns() - let_go_at < 50000000ull) bloodcast_set_focus(*w, true);
+        let_go = NULL;
     }
     if (can & WL_SEAT_CAPABILITY_POINTER && !mouse) {
         mouse = wl_seat_get_pointer(s);
