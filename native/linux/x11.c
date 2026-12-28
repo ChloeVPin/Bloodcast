@@ -120,7 +120,6 @@ xcb_timestamp_t bloodcast_x_time(void) {
             free(ev);
         } else kept[count++] = ev;
     }
-    extern void bloodcast_x_event(xcb_generic_event_t *);
     for (int i = 0; i < count; i++) {
         bloodcast_x_event(kept[i]);
         free(kept[i]);

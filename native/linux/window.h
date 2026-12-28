@@ -78,6 +78,8 @@ extern const Backend bloodcast_x11, bloodcast_wayland;
 
 // Gets the events that no window of ours takes, until one returns true.
 void bloodcast_x_listen(bool (*heard)(xcb_generic_event_t *));
+// Deals with an event that somebody took out of the queue while waiting for another.
+void bloodcast_x_event(xcb_generic_event_t *ev);
 // The server's time, which it wants for anything that takes the keyboard.
 xcb_timestamp_t bloodcast_x_time(void);
 // A window that is never shown, for the clipboard.
@@ -95,6 +97,35 @@ bool bloodcast_wl_places(void);
 struct wl_seat *bloodcast_wl_seat(void);
 // The number of the last key or click, which Wayland wants for much of what a program does.
 uint32_t bloodcast_wl_serial(void);
+Keyboard *bloodcast_wl_keyboard(void);
+// The surface that has the keyboard, or NULL.
+struct wl_surface *bloodcast_wl_surface(void);
+
+// --- Other apps (target.c)
+
+// Whether the window the palette was opened over has the keyboard again, and giving it back.
+bool bloodcast_target_in_front(void);
+void bloodcast_to_target(void);
+bool bloodcast_target_is_terminal(void);
+int64_t bloodcast_target(void);
+// Whether one of our windows has the keyboard.
+bool bloodcast_any_focus(void);
+// Listens no more for what other windows do.
+void bloodcast_tops_close(void);
+
+// --- Pasting (paste.c)
+
+// How many pastes have not been made yet.
+uint64_t bloodcast_pasting(void);
+// Finds out how it can be done here.
+void bloodcast_paste_find(void);
+
+// --- Starting things (launch.c)
+
+// Whether a command has not ended yet.
+bool bloodcast_runs_under_way(void);
+char *bloodcast_front_token(const char *app);
+char *bloodcast_uri_of(const char *path);
 
 // All windows that are open; NULL ends the list.
 Window **bloodcast_windows(void);
