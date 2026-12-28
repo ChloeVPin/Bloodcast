@@ -165,6 +165,7 @@ struct Behind {
     BehindPicture picture;
     uint8_t      *own;
     enum { NOTHING, SCREEN, WALLPAPER, PRETENDED } from;
+    bool          whole; // it is of all the screen, though the window needed only a part
     uint32_t      wall_made;
 };
 
@@ -182,6 +183,7 @@ static void drop(Behind *b) {
     b->own = NULL;
     b->picture = (BehindPicture){0};
     b->from = NOTHING;
+    b->whole = false;
 }
 
 void bloodcast_behind_close(Behind *b) {
@@ -305,6 +307,23 @@ bool bloodcast_behind_look(Behind *b) {
     bool have = take_wallpaper(b);
     if (!have) ask_wallpaper();
     return have;
+}
+
+bool bloodcast_behind_narrow(const Behind *b) { return b && b->from == SCREEN && !b->whole && !b->at.roams; }
+
+bool bloodcast_behind_widen(Behind *b) {
+    BehindPlace all = b->at;
+    all.roams = true;
+    BehindPicture seen;
+    uint8_t *own = NULL;
+    if (!(b->kind == BLOODCAST_GPU_X11 ? bloodcast_x11_take(&all, &seen, &own) : bloodcast_wayland_take(b->seer, &all, &seen, &own))) return false;
+    drop(b);
+    b->own = own;
+    b->picture = seen;
+    b->from = SCREEN;
+    b->whole = true;
+    mend(b);
+    return true;
 }
 
 void bloodcast_behind_forget(Behind *b) {

@@ -103,11 +103,64 @@ int64_t bloodcast_right_click(void) {
     return at;
 }
 
-// The palette stays where the desktop puts it, for now.
-uint64_t bloodcast_grab_palette(void) { return 0; }
-uint64_t bloodcast_holds_palette(void) { return 0; }
-float bloodcast_palette_x(void) { return 0; }
-float bloodcast_palette_y(void) { return 0; }
+// --- Moving the palette. It is no window that a desktop would let the user move, so it goes after the pointer itself.
+
+// The last press of the left button on it.
+static struct { Window *on; uint64_t at; float x, y; bool down, twice, moves, moved; } press;
+
+static void note_press(Window *w, uint32_t kind, float x, float y) {
+    if (kind == EV_UP) {
+        // What an input method shows stands beside the text.
+        if (press.moved && press.down) bloodcast_method_moved();
+        press.down = false;
+    } else if (kind == EV_DOWN) {
+        uint64_t now = bloodcast_now_ns();
+        bool twice = press.on == w && !press.twice && !press.moved && now - press.at < 400000000ull && fabsf(x - press.x) < 5 && fabsf(y - press.y) < 5;
+        press = (typeof(press)){ .on = w, .at = now, .x = x, .y = y, .down = true, .twice = twice };
+    }
+}
+
+static void forget_press(const Window *w) { if (press.on == w) press = (typeof(press)){}; }
+
+bool bloodcast_carries(const Window *w) { return press.on == w && press.down && press.moves; }
+
+void bloodcast_carry_to(Window *w, float x, float y) {
+    if (x == w->x && y == w->y) return;
+    // A hand is never quite still.
+    if (!press.moved && fabsf(x - w->x) < 3 && fabsf(y - w->y) < 3) return;
+    if (!press.moved) bloodcast_gpu_carry(w->gpu);
+    press.moved = true;
+    w->x = x;
+    w->y = y;
+    w->shifted = true;
+    bloodcast_draw_again(w);
+}
+
+// The palette was just pressed where nothing is. Moves it along with the pointer until that is let go, and returns 1.
+// Returns 2 for the second click of a double click, and else 0 when the button is up already.
+uint64_t bloodcast_grab_palette(void) {
+    Window *w = press.on;
+    if (!w || !w->visible) return 0;
+    if (press.twice) {
+        bloodcast_gpu_carry(w->gpu);
+        return 2;
+    }
+    if (!press.down) return 0;
+    press.moves = true;
+    w->with->carry(w);
+    return 1;
+}
+
+uint64_t bloodcast_holds_palette(void) { return press.down; }
+
+static const Window *palette(void) {
+    for (int i = 0; windows[i]; i++) if (windows[i]->with && (windows[i]->kind & WINDOW_KIND_MASK) == WINDOW_PANEL) return windows[i];
+    return NULL;
+}
+
+// Where the palette is: its lower left corner, in points. Blood counts from the bottom, see `display`.
+float bloodcast_palette_x(void) { const Window *w = palette(); return w ? w->x : 0; }
+float bloodcast_palette_y(void) { const Window *w = palette(); return w ? -(w->y + w->h_pt) : 0; }
 
 // The middle button puts the text that is selected anywhere to where it is pressed, as everywhere on Linux.
 static void put_selected(Window *w) {
@@ -130,7 +183,10 @@ void bloodcast_push_point(Window *w, uint32_t kind, uint32_t mods, float x, floa
         return put_selected(w);
     }
     if (kind == EV_DOWN) bloodcast_pressed_in(w);
-    if (kind == EV_DOWN && mods & BUTTON_RIGHT && inside && (w->kind & WINDOW_KIND_MASK) == WINDOW_PANEL) right_at = (int64_t)x * 65536 + (int64_t)y;
+    if ((w->kind & WINDOW_KIND_MASK) == WINDOW_PANEL) {
+        if (!(mods & BUTTON_RIGHT)) note_press(w, kind, x, y);
+        else if (kind == EV_DOWN && inside) right_at = (int64_t)x * 65536 + (int64_t)y;
+    }
     bloodcast_push(w, (HostEvent){ .kind = kind, .mods = mods, .a = sixteenth(x), .b = sixteenth(y) });
 }
 
@@ -282,6 +338,7 @@ uint64_t HOST(close)(uint64_t handle) {
         bloodcast_gpu_destroy(w->gpu);
     }
     bloodcast_method_gone(w);
+    forget_press(w);
     if (w->with) w->with->close(w);
     int slot = 0;
     while (windows[slot] != w) slot++;
@@ -352,6 +409,7 @@ uint64_t HOST(set_visible)(uint64_t handle, uint64_t visible) {
         bloodcast_reader_windows();
     } else if (w->visible) {
         w->visible = false;
+        forget_press(w);
         w->with->hide(w);
         bloodcast_set_focus(w, false);
         if (w->gpu) bloodcast_gpu_after_hide(w->gpu);
@@ -437,6 +495,7 @@ uint64_t HOST(set_panel_origin)(uint64_t handle, float x, float y) {
     w->y = -(y + w->h_pt);
     w->placed = true;
     w->with->move(w);
+    if (w->visible) bloodcast_draw_again(w);
     return 1;
 }
 
@@ -493,6 +552,7 @@ uint64_t HOST(set_glass)(uint64_t handle, const GlassKnobs *knobs, uint64_t len)
     Window *w = window_of(handle);
     if (!w || !len) return 0;
     w->look.panel_radius = knobs->corner_radius;
+    w->look.clear = knobs->style == 1;
     for (int i = 0; i < 3; i++) w->look.scrim[i] = (float)(knobs->tint_rgb >> (16 - 8 * i) & 255) / 255.0f;
     w->look.scrim[3] = knobs->tint_alpha;
     w->look.backdrop = true;
@@ -500,14 +560,18 @@ uint64_t HOST(set_glass)(uint64_t handle, const GlassKnobs *knobs, uint64_t len)
     return 1;
 }
 
-// The palette's own glass. That of its controls comes with their quads.
+// The palette's own glass. That of its controls comes with their quads. macOS shows nothing behind the upper rows, and three
+// tenths of it at the lower edge. That is 0.8 here, where the user says how much they want to see.
 uint64_t bloodcast_glass_sync(float scrim_alpha, float fade_h, float clear_h, const float *edge, size_t edges, const float *rects, size_t count) {
-    (void)clear_h, (void)edge, (void)edges, (void)rects, (void)count;
+    (void)rects, (void)count;
     for (int i = 0; windows[i]; i++) {
         Window *w = windows[i];
         if ((w->kind & WINDOW_KIND_MASK) != WINDOW_PANEL) continue;
-        w->look.scrim[3] = scrim_alpha;
-        w->look.fade_pt = fade_h;
+        bool even = !(clear_h > 0);
+        memcpy(w->look.scrim, (float[4]){ 0.016f, 0.012f, 0.014f, even ? scrim_alpha : fminf(scrim_alpha + 0.2f, 1) }, sizeof w->look.scrim);
+        w->look.clear_pt = clear_h;
+        w->look.scrim_low = even ? scrim_alpha : fmaxf(1.5f * scrim_alpha - 0.5f, 0);
+        if (edges == 5) w->look.fade = (typeof(w->look.fade)){ .head = edge[0], .top = edge[1], .gone = edge[2], .whole = fade_h, .wide = edge[3], .margin = edge[4] };
         if (w->gpu) bloodcast_gpu_look(w->gpu, &w->look);
     }
     return 0;

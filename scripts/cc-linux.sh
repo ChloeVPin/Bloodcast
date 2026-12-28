@@ -27,7 +27,7 @@ protocols() {
         "$system"/staging/xdg-activation/xdg-activation-v1.xml "$system"/unstable/xdg-decoration/xdg-decoration-unstable-v1.xml \
         "$system"/staging/ext-data-control/ext-data-control-v1.xml "$system"/staging/ext-background-effect/ext-background-effect-v1.xml \
         "$system"/staging/cursor-shape/cursor-shape-v1.xml "$system"/unstable/text-input/text-input-unstable-v3.xml \
-        "$system"/unstable/xdg-output/xdg-output-unstable-v1.xml "$native"/protocols/*.xml; do
+        "$system"/unstable/xdg-output/xdg-output-unstable-v1.xml "$system"/unstable/relative-pointer/relative-pointer-unstable-v1.xml "$native"/protocols/*.xml; do
         wayland-scanner client-header "$xml" "$own/one.h"
         cat "$own/one.h" >> "$own/wayland-protocols.h"
         wayland-scanner private-code "$xml" "$own/one.c"

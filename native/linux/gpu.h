@@ -26,7 +26,7 @@ typedef struct {
     float    w_pt, h_pt, scale; // of Blood's frame, without the margin
     float    margin_pt; // The surface is this much larger on every side, for the shadow. 0 without alpha.
     bool     alpha;     // whether the desktop shows through where nothing is drawn
-    bool     roams;     // whether the user can move it
+    bool     roams;     // whether it is a window as others are, which the user moves about
 } BloodcastSurface;
 
 // NULL without a usable graphics driver. `*why` then says so in a few words, for the log.
@@ -45,10 +45,16 @@ typedef struct {
     bool  more_contrast;
     uint32_t accent;     // 0xRRGGBB, or 0 for macOS's blue
     float panel_radius;  // The whole window is one panel of glass with these corners. Below 0 it is opaque and square.
+    bool  clear;         // its glass shows what is behind it nearly as it is
     float scrim[4];      // straight sRGB, laid over the panel's glass
-    float fade_pt;       // how far above the lower edge the base layer begins to fade out
+    float clear_pt;      // over how much of the bottom the scrim thins out, and how solid it still is at the edge
+    float scrim_low;
     bool  backdrop;      // whether to look at what lies behind the window
     bool  blurs;         // whether the compositor does what `bloodcast_gpu_wants_blur` asked for
+    // Where the rows on the base layer fade, along one rounded edge that follows the panel's own: how far down they start,
+    // how far below that they are whole, how far from the bottom they are gone and whole, how wide the list is, and the
+    // margin. Above the list and beside it everything is whole. All of it is when `whole` is 0.
+    struct { float head, top, gone, whole, wide, margin; } fade;
 } BloodcastLook;
 
 void bloodcast_gpu_look(BloodcastGpu *g, const BloodcastLook *look);
@@ -84,6 +90,8 @@ void bloodcast_gpu_place(BloodcastGpu *g, const char *output, float x, float y, 
 // Call just before the window is mapped: looks at the screen while the window is not on it yet. Takes a few
 // milliseconds at most; what is not there by then comes in with a later frame.
 void bloodcast_gpu_before_show(BloodcastGpu *g);
+// The user moves the palette now, which so far knows only what lies right behind it.
+void bloodcast_gpu_carry(BloodcastGpu *g);
 // Lets go of the picture of the screen, and of the largest buffers.
 void bloodcast_gpu_after_hide(BloodcastGpu *g);
 // Whether the picture behind the window changed and the last frame should be shown again. `fd` is for poll,

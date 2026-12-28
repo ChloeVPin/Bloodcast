@@ -23,6 +23,10 @@ typedef struct {
     struct org_kde_kwin_blur *kde_blur;
     struct ext_background_effect_surface_v1 *effect;
     struct wl_callback *frame;
+    struct wl_callback *landing; // the compositor is about to move the palette from `was` to `at`
+    float was_x, was_y, at_x, at_y;
+    float held_x, held_y, from_x, from_y; // where on it the left button was pressed, and where it was then
+    bool lands; // that is in what gets committed next
     struct wl_output *output; // the display it opened on, where that is known
     Stage stage;
     float room_w, room_h; // the size of the display
@@ -351,11 +355,82 @@ static void on_gone(void *data, struct wl_pointer *p, uint32_t at, struct wl_sur
     over_catcher = false;
 }
 
+// While the button is down, KWin and others count the pointer's points from where the palette is by now, Sway and others
+// from where it was when it was pressed. So from the first step on this adds up how far the pointer goes, which nearly all
+// of them tell too.
+static struct zwp_relative_pointer_v1 *travels;
+static bool travel_told;
+static float hand_x, hand_y; // where the pointer is on the palette's display, in our points
+
+// The pointer stops where the displays end, whatever the hand does.
+static void stop_hand(const WlWindow *own) {
+    const Output *on = NULL;
+    for (int i = 0; i < output_count; i++) if (outputs[i].output == own->output) on = &outputs[i];
+    float left = 0, top = 0, right = own->room_w, bottom = own->room_h;
+    for (int i = 0; on && i < output_count; i++) {
+        const Output *o = &outputs[i];
+        left = fminf(left, (float)(o->x - on->x) / own->shrink);
+        top = fminf(top, (float)(o->y - on->y) / own->shrink);
+        right = fmaxf(right, (float)(o->x + o->w - on->x) / own->shrink);
+        bottom = fmaxf(bottom, (float)(o->y + o->h - on->y) / own->shrink);
+    }
+    hand_x = fmaxf(left, fminf(hand_x, right));
+    hand_y = fmaxf(top, fminf(hand_y, bottom));
+}
+
+static void on_travel(void *window, struct zwp_relative_pointer_v1 *p, uint32_t high, uint32_t low, wl_fixed_t dx, wl_fixed_t dy, wl_fixed_t raw_x, wl_fixed_t raw_y) {
+    (void)p, (void)high, (void)low, (void)raw_x, (void)raw_y;
+    const WlWindow *own = ((Window *)window)->own;
+    travel_told = true;
+    hand_x += (float)wl_fixed_to_double(dx) / own->shrink;
+    hand_y += (float)wl_fixed_to_double(dy) / own->shrink;
+    stop_hand(own);
+}
+static const struct zwp_relative_pointer_v1_listener travel_events = { on_travel };
+
+static void end_travel(void) {
+    if (travels) zwp_relative_pointer_v1_destroy(travels);
+    travels = NULL;
+}
+
+static void begin_travel(Window *w) {
+    static struct zwp_relative_pointer_manager_v1 *all;
+    if (!all) all = bloodcast_wl_bind(&zwp_relative_pointer_manager_v1_interface, 1);
+    end_travel();
+    travel_told = false;
+    if (all && (travels = zwp_relative_pointer_manager_v1_get_relative_pointer(all, mouse))) zwp_relative_pointer_v1_add_listener(travels, &travel_events, w);
+}
+
+// Moves the palette along with the pointer. Another display would take another window, so it stays on this one.
+static void go_along(Window *w) {
+    WlWindow *own = w->own;
+    bool still = !own->landing && !own->lands && own->at_x == own->from_x && own->at_y == own->from_y;
+    if (still || !travel_told) {
+        // A virtual machine's pointer goes to a place and not by a way. Until the compositor has the palette where it was
+        // sent last, KWin counts from the place before.
+        bool now = bloodcast_desktop() == DESKTOP_KDE;
+        hand_x = inside(w, at_x) + (!now ? own->from_x : own->landing ? own->was_x : own->at_x);
+        hand_y = inside(w, at_y) + (!now ? own->from_y : own->landing ? own->was_y : own->at_y);
+    }
+    float x = fmaxf(0, fminf(hand_x - own->held_x, own->room_w - w->w_pt)), y = fmaxf(0, fminf(hand_y - own->held_y, own->room_h - w->h_pt));
+    // Only to whole points of the desktop, which is all that a margin can be.
+    bloodcast_carry_to(w, roundf(x * own->shrink) / own->shrink, roundf(y * own->shrink) / own->shrink);
+}
+
+static bool went_on;
+static void on_frame(void *data, struct wl_pointer *p);
+
 static void on_move(void *data, struct wl_pointer *p, uint32_t time, wl_fixed_t x, wl_fixed_t y) {
     (void)data, (void)p, (void)time;
     at_x = wl_fixed_to_double(x);
     at_y = wl_fixed_to_double(y);
     if (!pointed_at) return;
+    if (bloodcast_carries(pointed_at)) {
+        // How far it went comes along with this, but not always before it.
+        went_on = true;
+        if (wl_pointer_get_version(p) < WL_POINTER_FRAME_SINCE_VERSION) on_frame(data, p);
+        return;
+    }
     point(pointed_at, EV_MOVE, 0);
     bloodcast_over(pointed_at, true, inside(pointed_at, at_x), inside(pointed_at, at_y));
 }
@@ -366,6 +441,13 @@ static void on_button(void *data, struct wl_pointer *p, uint32_t at, uint32_t ti
     enum { LEFT = 0x110, RIGHT = 0x111, MIDDLE = 0x112 };
     if (over_catcher && state == WL_POINTER_BUTTON_STATE_PRESSED) return turn_away();
     if (!pointed_at || which < LEFT || which > MIDDLE) return;
+    if (which == LEFT && state == WL_POINTER_BUTTON_STATE_PRESSED) {
+        WlWindow *own = pointed_at->own;
+        own->held_x = inside(pointed_at, at_x);
+        own->held_y = inside(pointed_at, at_y);
+        if (own->layer) begin_travel(pointed_at);
+    }
+    if (which == LEFT && state == WL_POINTER_BUTTON_STATE_RELEASED) end_travel();
     point(pointed_at, state == WL_POINTER_BUTTON_STATE_PRESSED ? EV_DOWN : EV_UP, which == RIGHT ? BUTTON_RIGHT : which == MIDDLE ? BUTTON_MIDDLE : 0);
 }
 
@@ -379,6 +461,8 @@ static void on_axis(void *data, struct wl_pointer *p, uint32_t time, uint32_t ax
 
 static void on_frame(void *data, struct wl_pointer *p) {
     (void)data, (void)p;
+    if (went_on && pointed_at && bloodcast_carries(pointed_at)) go_along(pointed_at);
+    went_on = false;
     if (pointed_at && (wheel_x != 0 || wheel_y != 0)) {
         point(pointed_at, EV_MOVE, 0);
         bloodcast_push_wheel(pointed_at, bloodcast_keyboard_mods(&keyboard) | (wheel_fine ? WHEEL_PRECISE : 0), wheel_x, wheel_y);
@@ -856,6 +940,14 @@ static void fit(Window *w) {
     blur(w, region);
     wl_region_destroy(region);
     if (own->layer) {
+        if (own->stage == READY && (own->at_x != w->x || own->at_y != w->y)) {
+            // One that is under way already has the pointer's points count from the last place still.
+            if (!own->landing) own->was_x = own->at_x, own->was_y = own->at_y;
+            own->lands = true;
+        }
+        own->at_x = w->x;
+        own->at_y = w->y;
+        w->shifted = false;
         zwlr_layer_surface_v1_set_size(own->layer, (uint32_t)width, (uint32_t)height);
         zwlr_layer_surface_v1_set_anchor(own->layer, ZWLR_LAYER_SURFACE_V1_ANCHOR_TOP | ZWLR_LAYER_SURFACE_V1_ANCHOR_LEFT);
         zwlr_layer_surface_v1_set_margin(own->layer, (int32_t)lroundf(w->y * own->shrink) - m, 0, 0, (int32_t)lroundf(w->x * own->shrink) - m);
@@ -893,12 +985,15 @@ static bool wl_open(Window *w) {
 }
 
 static void drop_role(WlWindow *own) {
+    end_travel();
     if (own->frame) wl_callback_destroy(own->frame);
+    if (own->landing) wl_callback_destroy(own->landing);
     if (own->layer) zwlr_layer_surface_v1_destroy(own->layer);
     if (own->frame_by) zxdg_toplevel_decoration_v1_destroy(own->frame_by);
     if (own->top) xdg_toplevel_destroy(own->top);
     if (own->xdg) xdg_surface_destroy(own->xdg);
-    own->frame = NULL;
+    own->frame = own->landing = NULL;
+    own->lands = false;
     own->layer = NULL;
     own->frame_by = NULL;
     own->top = NULL;
@@ -982,11 +1077,35 @@ static void wl_hide(Window *w) {
     wl_display_flush(display);
 }
 
+static void on_landed(void *window, struct wl_callback *callback, uint32_t time) {
+    (void)time;
+    Window *w = window;
+    WlWindow *own = w->own;
+    if (own->landing == callback) own->landing = NULL;
+    wl_callback_destroy(callback);
+    // It was let go before it got there, and nobody says where on it a pointer is that rests.
+    if (w == pointed_at && !bloodcast_carries(w)) at_x += (own->was_x - own->at_x) * own->shrink, at_y += (own->was_y - own->at_y) * own->shrink;
+    // The pointer went on meanwhile.
+    if (w->shifted) bloodcast_draw_again(w);
+}
+static const struct wl_callback_listener landing_events = { on_landed };
+
+// Something was committed. Once the compositor says that it got this far, the pointer's points count from the new place.
+static void committed(Window *w) {
+    WlWindow *own = w->own;
+    if (!own->lands) return;
+    own->lands = false;
+    if (own->landing) wl_callback_destroy(own->landing);
+    own->landing = wl_display_sync(display);
+    wl_callback_add_listener(own->landing, &landing_events, w);
+}
+
 static void wl_resize(Window *w) {
     WlWindow *own = w->own;
     if (own->stage != READY) return;
     fit(w);
     wl_surface_commit(own->surface);
+    committed(w);
 }
 
 static void wl_rename(Window *w) {
@@ -1007,12 +1126,14 @@ static const struct wl_callback_listener frame_events = { on_shown };
 
 static void wl_before(Window *w) {
     WlWindow *own = w->own;
+    // It gets there together with this picture, on whose glass is what lies behind it there.
+    if (w->shifted && !own->landing) fit(w);
     if (!w->active || own->frame) return;
     own->frame = wl_surface_frame(own->surface);
     wl_callback_add_listener(own->frame, &frame_events, w);
 }
 
-static void wl_after(Window *w) { (void)w; }
+static void wl_after(Window *w) { committed(w); }
 
 static void wl_drag(Window *w) {
     WlWindow *own = w->own;
@@ -1023,9 +1144,17 @@ static void wl_drag(Window *w) {
     bloodcast_push_point(w, EV_UP, 0, -1, -1);
 }
 
+static void wl_carry(Window *w) {
+    WlWindow *own = w->own;
+    // Where the palette is a window like any other, the desktop moves it, and doesn't say where to.
+    if (!own->layer) return wl_drag(w);
+    own->from_x = own->at_x;
+    own->from_y = own->at_y;
+}
+
 static void wl_point(Window *w, bool text) { if (w == pointed_at) show_pointer(text); }
 
 const Backend bloodcast_wayland = {
     .open = wl_open, .close = wl_close, .show = wl_show, .hide = wl_hide, .resize = wl_resize, .rename = wl_rename, .move = wl_resize,
-    .ready = wl_ready, .before_frame = wl_before, .after_frame = wl_after, .display = wl_display_of, .drag = wl_drag, .point = wl_point,
+    .ready = wl_ready, .before_frame = wl_before, .after_frame = wl_after, .display = wl_display_of, .drag = wl_drag, .carry = wl_carry, .point = wl_point,
 };

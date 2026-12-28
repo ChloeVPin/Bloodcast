@@ -23,7 +23,7 @@
 
 On Linux, Cmd is Ctrl, Option is Alt and Return is Enter. More about it is [below](#on-linux).
 
-With a mouse, the highlight follows the pointer. Click to open. The button at the end of the row, or a right click, opens the same menu as Cmd+K. On a Mac, drag any empty place to move Bloodcast. It opens there from then on, and a double click on an empty place puts it back.
+With a mouse, the highlight follows the pointer. Click to open. The button at the end of the row, or a right click, opens the same menu as Cmd+K. Drag any empty place to move Bloodcast. It opens there from then on, and a double click on an empty place puts it back.
 
 ## What you can type
 

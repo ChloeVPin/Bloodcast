@@ -22,6 +22,8 @@ typedef struct {
     bool mapped, rounded;
     unsigned insist; // the timer that takes the keyboard when the window manager does not give it
     int asked; // how often it has asked GNOME for it since it was shown
+    float from_x, from_y; // where it was when the pointer took it along
+    unsigned landed; // the timer that looks where it really is after that
 } XWindow;
 
 static xcb_connection_t *x;
@@ -32,6 +34,7 @@ static bool dismissed;
 static Keyboard keyboard;
 static uint8_t fixes_event, randr_event, xkb_event, input_opcode;
 static uint16_t master_pointer; // the one that pressed last
+static double pressed_x, pressed_y; // where on the screen
 static int32_t keyboard_id;
 static uint32_t held; // the key that is down, to tell a repeat from a press
 static bool (*listeners[8])(xcb_generic_event_t *);
@@ -375,7 +378,20 @@ static Window *window_with(xcb_window_t id) {
 
 static float inside(const Window *w, double px) { return (float)(px / w->scale) - w->margin_pt; }
 
+static void moved(Window *w);
+static void landed(void *window) {
+    Window *w = window;
+    ((XWindow *)w->own)->landed = 0;
+    moved(w);
+}
+
 static void button(Window *w, bool down, uint32_t which, double px, double py) {
+    XWindow *own = w->own;
+    if (which == 1 && !down && bloodcast_carries(w)) {
+        // The window manager has the last word on where it is let go, but takes a moment.
+        bloodcast_cancel(own->landed);
+        own->landed = bloodcast_after(200, landed, w);
+    }
     uint32_t mods = bloodcast_keyboard_mods(&keyboard);
     float px_pt = inside(w, px), py_pt = inside(w, py);
     if (which >= 1 && which <= 3) bloodcast_push_point(w, down ? EV_DOWN : EV_UP, mods | (which == 3 ? BUTTON_RIGHT : which == 2 ? BUTTON_MIDDLE : 0), px_pt, py_pt);
@@ -405,6 +421,16 @@ static void clicked_somewhere(void) {
     }
 }
 
+// Moves the palette along, if that is what the pointer does. Both are points of the whole screen, so it doesn't matter
+// how far the palette has got already.
+static bool carried(Window *w, double root_x, double root_y) {
+    if (!bloodcast_carries(w)) return false;
+    XWindow *own = w->own;
+    // Only to whole pixels, which is all that X11 knows.
+    bloodcast_carry_to(w, own->from_x + (float)round(root_x - pressed_x) / w->scale, own->from_y + (float)round(root_y - pressed_y) / w->scale);
+    return true;
+}
+
 static void pointer_event(xcb_generic_event_t *ev) {
     xcb_ge_generic_event_t *ge = (void *)ev;
     if (ge->event_type == XCB_INPUT_DEVICE_CHANGED || ge->event_type == XCB_INPUT_HIERARCHY) {
@@ -431,10 +457,12 @@ static void pointer_event(xcb_generic_event_t *ev) {
     double px = b->event_x / 65536.0, py = b->event_y / 65536.0;
     if (ge->event_type != XCB_INPUT_MOTION) {
         master_pointer = b->deviceid;
+        if (ge->event_type == XCB_INPUT_BUTTON_PRESS && b->detail == 1) pressed_x = b->root_x / 65536.0, pressed_y = b->root_y / 65536.0;
         // The wheel comes as a button too, for those who don't know better.
         if (!(b->flags & XCB_INPUT_POINTER_EVENT_FLAGS_POINTER_EMULATED)) button(w, ge->event_type == XCB_INPUT_BUTTON_PRESS, b->detail, px, py);
         return;
     }
+    if (carried(w, b->root_x / 65536.0, b->root_y / 65536.0)) return;
     uint32_t mods = bloodcast_keyboard_mods(&keyboard);
     bloodcast_push_point(w, EV_MOVE, mods, inside(w, px), inside(w, py));
     bloodcast_over(w, true, inside(w, px), inside(w, py));
@@ -794,6 +822,7 @@ static void watch_clicks(Window *w, bool on) {
 static void x_close(Window *w) {
     XWindow *own = w->own;
     bloodcast_cancel(own->insist);
+    bloodcast_cancel(own->landed);
     if (own->mapped && (w->kind & WINDOW_KIND_MASK) == WINDOW_PANEL) watch_clicks(w, false);
     xcb_destroy_window(x, own->id);
     xcb_free_colormap(x, own->colors);
@@ -885,7 +914,8 @@ static void x_show(Window *w) {
 static void x_hide(Window *w) {
     XWindow *own = w->own;
     bloodcast_cancel(own->insist);
-    own->insist = 0;
+    bloodcast_cancel(own->landed);
+    own->insist = own->landed = 0;
     own->mapped = false;
     xcb_unmap_window(x, own->id);
     // The window manager is told as well, in case it had it out of sight already.
@@ -907,7 +937,12 @@ static void x_move(Window *w) {
 }
 
 static bool x_ready_for(Window *w) { return ((XWindow *)w->own)->mapped; }
-static void x_before(Window *w) { (void)w; }
+
+static void x_before(Window *w) {
+    if (!w->shifted) return;
+    w->shifted = false;
+    x_move(w);
+}
 
 static void x_after(Window *w) {
     if (w->active) bloodcast_tick_in(w, 1000 / 60);
@@ -928,9 +963,19 @@ static void x_drag(Window *w) {
     free(at);
 }
 
+static void x_carry(Window *w) {
+    XWindow *own = w->own;
+    bloodcast_cancel(own->landed);
+    own->landed = 0;
+    // The window manager may have put it elsewhere.
+    moved(w);
+    own->from_x = w->x;
+    own->from_y = w->y;
+}
+
 const Backend bloodcast_x11 = {
     .open = x_open, .close = x_close, .show = x_show, .hide = x_hide, .resize = x_resize, .rename = x_rename, .move = x_move,
-    .ready = x_ready_for, .before_frame = x_before, .after_frame = x_after, .display = x_display, .drag = x_drag, .point = x_point,
+    .ready = x_ready_for, .before_frame = x_before, .after_frame = x_after, .display = x_display, .drag = x_drag, .carry = x_carry, .point = x_point,
 };
 
 // --- Events
@@ -966,11 +1011,13 @@ static void window_event(Window *w, xcb_generic_event_t *ev) {
         }
         case XCB_BUTTON_PRESS: case XCB_BUTTON_RELEASE: {
             xcb_button_press_event_t *b = (void *)ev;
+            if ((ev->response_type & 0x7F) == XCB_BUTTON_PRESS && b->detail == 1) pressed_x = b->root_x, pressed_y = b->root_y;
             button(w, (ev->response_type & 0x7F) == XCB_BUTTON_PRESS, b->detail, b->event_x, b->event_y);
             break;
         }
         case XCB_MOTION_NOTIFY: {
             xcb_motion_notify_event_t *m = (void *)ev;
+            if (carried(w, m->root_x, m->root_y)) break;
             bloodcast_push_point(w, EV_MOVE, bloodcast_keyboard_mods(&keyboard), inside(w, m->event_x), inside(w, m->event_y));
             bloodcast_over(w, true, inside(w, m->event_x), inside(w, m->event_y));
             break;

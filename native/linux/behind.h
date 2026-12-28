@@ -18,7 +18,7 @@ typedef struct {
 typedef struct {
     char  output[64];
     float x, y, w, h, scale, margin, shrink;
-    bool  roams; // the user can move it, and will want glass wherever it goes
+    bool  roams; // the user moves it, and wants glass wherever it goes
 } BehindPlace;
 
 Behind *bloodcast_behind_open(BloodcastGpuKind kind, void *wayland);
@@ -27,6 +27,10 @@ void    bloodcast_behind_place(Behind *b, const BehindPlace *at);
 void    bloodcast_behind_expect(Behind *b);
 // Looks at the screen. The window must not be on it yet.
 bool    bloodcast_behind_look(Behind *b);
+// Whether only that part of the screen is known, and how to look at all of it for a window that is on it already, once
+// what lies behind that was left with `leave`.
+bool    bloodcast_behind_narrow(const Behind *b);
+bool    bloodcast_behind_widen(Behind *b);
 void    bloodcast_behind_forget(Behind *b);
 // The window is going, but the screen may show it for a moment yet. `own` is the picture's pixels, which this frees.
 void    bloodcast_behind_leave(Behind *b, uint8_t *own);

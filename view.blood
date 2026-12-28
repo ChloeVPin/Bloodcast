@@ -118,6 +118,15 @@ fn more_shown(s: State) -> f32 {
     std.f32.max(0.0, std.f32.min(1.0, std.f32.min(from_top, from_bottom)))
 }
 
+/// How much is left of the button and its dots while a menu opens.
+priv fn step_back(grown: f32) -> f32 { std.f32.max(0.0, 1.0 - grown * 5.0) }
+
+/// How much of the button's glass shows. It turns into the menu's own glass, `skin`, and makes room for a menu that opens
+/// at the pointer: the dots are drawn over every glass, and would shine through.
+fn face_shown(s: State, skin: bool, grown: f32) -> f32 {
+    if !skin { more_shown(s) } else if s.root.button { 0.0 } else { step_back(grown) * more_shown(s) }
+}
+
 /// An icon, or a gap of its size until it is ready.
 fn icon(mut v: ui.View<Msg>, s: State, key: str, spec: ArtSpec, st: ui.StyleId) {
     v.image_styled(key, ui.Size { w: spec.size, h: if spec.tall > 0.0 { spec.tall } else { spec.size } }, s.art.find(spec), st)
@@ -554,12 +563,10 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     // Icons on native glass go on the overlay layer with the labels.
     let over_st = v.style(ui.Style { overlay: true, blocks_input: false })
     let hint_st = v.style(ui.Style { font: quiet_font, color: .Some(ink_soft) })
-    // The button turns into the menu's glass while that is open.
-    let more_in = if s.root.button && grown > 0.01 { 0.0 } else { more_shown(s) }
-    let more_face_st = v.style(ui.Style { bg: .Some(if s.native_glass { if more_lit { white(0.020 * more_in) } else { clear } } else if more_lit { wash(0.110 * more_in) } else { wash(0.045 * more_in) }), radius: MORE_D / 2.0, overlay: s.native_glass, blocks_input: false })
+    let more_in = face_shown(s, menu || grown > 0.01, grown)
+    let more_face_st = v.style(if linux { ui.Style { opacity: more_in, ..glass_style(GLASS_REGULAR, MORE_D / 2.0, if more_lit { 0.08 } else { 0.0 }) } } else { ui.Style { bg: .Some(if s.native_glass { if more_lit { white(0.020 * more_in) } else { clear } } else if more_lit { wash(0.110 * more_in) } else { wash(0.045 * more_in) }), radius: MORE_D / 2.0, overlay: s.native_glass, blocks_input: false } })
     // The dots are there again just before it is a button again.
-    let dots_in = if s.root.button { std.f32.max(0.0, 1.0 - grown * 5.0) * more_shown(s) } else { more_in }
-    let dots_st = v.style(ui.Style { overlay: s.native_glass, blocks_input: false, opacity: dots_in })
+    let dots_st = v.style(ui.Style { overlay: s.native_glass || linux, blocks_input: false, opacity: step_back(grown) * more_shown(s) })
     let name_st = v.style(ui.Style { font: quiet_font, color: .Some(ink) })
     // The words of a button that shows an icon: for VoiceOver, not for the eye.
     let unseen = ui.Style { bg: .Some(clear), hover_bg: .Some(clear), pressed_bg: .Some(clear), color: .Some(clear), pad: ui.Insets.zero() }

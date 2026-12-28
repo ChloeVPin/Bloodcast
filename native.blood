@@ -6,7 +6,6 @@ const SCRIM_ALPHA: f32 = 0.80
 const SHADE_ALPHA: f32 = 1.0
 /// The same when the user asked macOS for more contrast: hardly anything behind the palette shows through.
 const SCRIM_ALPHA_MORE: f32 = 0.95
-const FADE_H: f32 = 64.0
 /// Over how much of the bottom the scrim thins out.
 const CLEAR_H: f32 = 200.0
 
@@ -179,7 +178,7 @@ fn scrim_alpha(s: State) -> f32 {
 
 /// How far from the bottom the rows start to fade: over controls, or at the margin, and further up while more follow.
 fn rim_fade(s: State) -> f32 {
-    if strip_h(s) == FOOTER_H { return if s.os is .Linux { FADE_H } else { FOOTER_H } }
+    if strip_h(s) == FOOTER_H { return FOOTER_H }
     let rest = item_top(s, s.results.len()) + foot_h(s) - LIST_H - s.scroll
     EDGE + std.f32.max(0.0, std.f32.min(MORE_FADE, rest))
 }
@@ -197,7 +196,7 @@ fn sync_glass(s: State, w: ui.Scene<Msg>) -> bool needs { Native } {
     push_rect(mut rects, w, footer_id().child("news").child("update"), FLOAT_RADIUS, 1.0)
     let skin = w.rect_of(skin_id()) ?? ui.Rect.zero()
     let grown = if skin.w > 0.0 { (skin.w - s.root.w) / (MENU_W - s.root.w) } else { 0.0 }
-    push_rect(mut rects, w, face_id(s), MORE_D / 2.0, if s.root.button && skin.w > 0.0 { 0.0 } else { more_shown(s) })
+    push_rect(mut rects, w, face_id(s), MORE_D / 2.0, face_shown(s, skin.w > 0.0, grown))
     push_rect(mut rects, w, skin_id(), skin_radius(s, grown), skin_shown(s, grown))
     let list_w = if s.mode.has_preview() && s.results.len() > 0u64 && !previewing(s) { NARROW_W } else { WIN_W }
     let edge: [f32; 5] = [HEADER_H, top_fade(s), if strip_h(s) == FOOTER_H { FOOTER_H / 2.0 } else { 0.0 }, list_w, EDGE]

@@ -40,6 +40,8 @@ typedef struct {
     bool (*display)(Window *w, bool at_pointer, DisplayMetrics *out);
     // Lets the pointer, which is down on it, move it.
     void (*drag)(Window *w);
+    // The palette's own way of that: from here on it goes along with the pointer. See `bloodcast_carries`.
+    void (*carry)(Window *w);
     // Shows the pointer as the one for text, or as the arrow again.
     void (*point)(Window *w, bool text);
 } Backend;
@@ -54,6 +56,7 @@ struct Window {
     float margin_pt;
     float x, y; // where its frame is in points, the y axis pointing down
     bool placed;
+    bool shifted; // it goes there with the next frame, so that its glass shows what is behind it all the time
     bool visible;
     bool focused;
 
@@ -223,6 +226,9 @@ void bloodcast_compose(Window *w, const char *text, int32_t from, int32_t to);
 void bloodcast_commit(Window *w, const char *text);
 void bloodcast_push_point(Window *w, uint32_t kind, uint32_t mods, float x, float y);
 void bloodcast_push_wheel(Window *w, uint32_t mods, float dx, float dy);
+// Whether the pointer moves it right now. Its backend then says where to, and nobody hears of the pointer.
+bool bloodcast_carries(const Window *w);
+void bloodcast_carry_to(Window *w, float x, float y);
 void bloodcast_set_focus(Window *w, bool on);
 // How much smaller a window has to be drawn to fit into this many of the desktop's points.
 float bloodcast_shrink(const Window *w, float room_w, float room_h, bool shadow_too);

@@ -257,6 +257,7 @@ bool bloodcast_wayland_take(Seer *s, const BehindPlace *at, BehindPicture *out, 
     float by = at->shrink, most_w = floorf(all_w * by + 0.01f), most_h = floorf(all_h * by + 0.01f);
     int x = (int)floorf(fmaxf(left - at->margin, 0.0f) * by), y = (int)floorf(fmaxf(top - at->margin, 0.0f) * by);
     int w = (int)fminf(ceilf((left + at->w + at->margin) * by), most_w) - x, h = (int)fminf(ceilf((top + at->h + at->margin) * by), most_h) - y;
+    if (at->roams) x = y = 0, w = (int)most_w, h = (int)most_h;
     if (w < 1 || h < 1) return false;
 
     Shot shot = {0};

@@ -528,13 +528,31 @@ void main() {
 
 #if defined(LAYER) && defined(FRAGMENT)
 uniform sampler2D u_from;
-uniform vec4 u_part; // where it begins to fade out, and over how many pixels, or 0
+uniform vec4 u_part; // `BloodcastLook.fade`: head, top, gone and whole, all in points. Nothing fades when that is 0
+uniform vec4 u_edge; // its width and margin, and the panel's corners
+
+// How far a point is inside a rounded box, negative outside. The upper corners have a radius of their own.
+float within(vec2 pt, vec2 lo, vec2 hi, float above, float below) {
+    vec2 middle = (lo + hi) * 0.5;
+    float r = pt.y < middle.y ? above : below;
+    vec2 d = abs(pt - middle) - (hi - lo) * 0.5 + r;
+    return r - length(max(d, vec2(0.0))) - min(max(d.x, d.y), 0.0);
+}
+
+// Whole inside the margin and gone at the edge, as `sync_fade` does it on a Mac.
+float shown(vec2 pt) {
+    float head = u_part.x, top = u_part.y, gone = u_part.z, whole = u_part.w, wide = u_edge.x, margin = u_edge.y, r = u_edge.z;
+    if (whole <= 0.0 || pt.y <= head || pt.x >= wide) return 1.0;
+    float high = u_view.y / PX, at_top = clamp(top / 28.0, 0.0, 1.0), more = max(whole - gone - margin, 0.0);
+    float in_by = within(pt, vec2(0.0, head), vec2(wide, high - gone), r * at_top, r);
+    float out_by = -within(pt, vec2(margin, head + top), vec2(wide - margin, high - whole), (r - margin + top) * at_top, r - margin + more);
+    return in_by <= 0.0 ? 0.0 : out_by <= 0.0 ? 1.0 : smoothstep(0.0, 1.0, in_by / (in_by + out_by));
+}
 // Lays one of Blood's layers over the rest. Within a layer its colours mix in linear light, but macOS puts a layer on
 // others as it is stored, and faint colours come out much brighter that way. What `draw` asks for counts on that.
 void main() {
     vec4 c = texelFetch(u_from, ivec2(v_px), 0);
-    float left = u_part.y > 0.0 ? 1.0 - 0.88 * clamp((v_px.y - u_part.x) / u_part.y, 0.0, 1.0) : 1.0;
-    o_color = vec4(encode(c.rgb), c.a) * left;
+    o_color = vec4(encode(c.rgb), c.a) * shown(v_px / PX);
 }
 #endif
 
@@ -659,9 +677,11 @@ void main() {
         c = mix(c, vec3(1.0), FILL);
     }
 #endif
-    // The tint, then the light on it.
-    c = mix(c, encode(v_fill.rgb / max(v_fill.a, 1e-4)), v_fill.a);
-    solid = mix(solid, 1.0, v_fill.a);
+    // The tint, then the light on it. That of the window may thin out towards the bottom, slowly at both ends.
+    float tint = v_fill.a;
+    if (u_panel > 0.0 && v_ink.x > 0.0) tint = mix(tint, v_ink.y, smoothstep(0.0, v_ink.x, v_pt.y - v_rect.w + v_ink.x));
+    c = mix(c, encode(v_fill.rgb / max(v_fill.a, 1e-4)), tint);
+    solid = mix(solid, 1.0, tint);
     float up = n.y * n.y, line = clamp(0.5 - (abs(deep - 0.5) - 0.5) / (2.0 * SOFT), 0.0, 1.0);
     float light = LINE * line * (SPILL < 0.0 ? 1.0 : up * up * up * up) + GLOW * up * up * up * exp(-deep / (1.7 + 0.09 * bevel));
     light = clamp(light * v_border.x + v_shadow.x, -1.0, 1.0);

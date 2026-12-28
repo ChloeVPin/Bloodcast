@@ -17,7 +17,7 @@ typedef struct { float x0, y0, x1, y1; } Box;
 typedef enum { P_QUAD, P_TRIANGLE, P_IMAGE, P_STROKE, P_GLYPH, P_GLASS_SHADOW, P_GLASS, P_GLASS_PLAIN, P_SMALLER, P_SOFTER, P_LAYER, P_WINDOW, PROGRAMS } Pass;
 static const char *const PASS_NAMES[PROGRAMS] = {"QUAD", "TRIANGLE", "IMAGE", "STROKE", "GLYPH", "GLASS_SHADOW", "GLASS", "GLASS_PLAIN", "SMALLER", "SOFTER", "LAYER", "WINDOW"};
 
-#define UNIFORMS(X) X(view) X(clips) X(image) X(atlas) X(pictures) X(cast) X(to) X(from) X(part) X(blur) X(optics) X(sharp) X(soft) X(at) X(panel) X(behind) X(shade)
+#define UNIFORMS(X) X(view) X(clips) X(image) X(atlas) X(pictures) X(cast) X(to) X(from) X(part) X(blur) X(optics) X(sharp) X(soft) X(at) X(panel) X(behind) X(shade) X(edge)
 typedef struct {
     GLuint id;
     bool   tried;
@@ -594,14 +594,16 @@ static const Program *use_glass(BloodcastGpu *g, Pass pass, GlassKind kind, bool
 #define TOGETHER 16
 
 // What was drawn of a layer goes on the rest, and the next one begins.
-static void lay_down(BloodcastGpu *g, float fade) {
+static void lay_down(BloodcastGpu *g, bool fades) {
     if (!g->in_layer) return;
     g->in_layer = false;
     const Program *p = use(g->s, P_LAYER, (float)g->scene.w, (float)g->scene.h, g->on.scale);
     draw_into(&g->scene);
     if (!p) return;
     bind(0, g->layer.tex);
-    p_glUniform4f(p->part, (float)g->scene.h - fade, fade, 0.0f, 0.0f);
+    const typeof(g->look.fade) *f = &g->look.fade;
+    p_glUniform4f(p->part, f->head, f->top, f->gone, fades ? f->whole : 0.0f);
+    p_glUniform4f(p->edge, f->wide, f->margin, fmaxf(g->look.panel_radius, 0.0f), 0.0f);
     fill(p, (Box){0.0f, 0.0f, (float)g->scene.w, (float)g->scene.h});
 }
 
@@ -616,7 +618,7 @@ static void in_layer(BloodcastGpu *g) {
 // Pieces of glass that don't lie on each other. What is under them is drawn already: they bend a copy of it.
 static void draw_glass(BloodcastGpu *g, const QuadInst *q, size_t at, uint32_t count, GlassKind kind) {
     float scale = g->on.scale;
-    lay_down(g, 0.0f);
+    lay_down(g, false);
     Optics o = bloodcast_optics(kind, g->look.light, g->look.more_contrast);
     if ((o.cast > 0.0f || o.side > 0.0f) && use_glass(g, P_GLASS_SHADOW, kind, false)) draw(g->s, P_QUAD, at, count);
     if (!picture(&g->grab, g->scene.w, g->scene.h, GL_RGBA8)) return;
@@ -645,7 +647,7 @@ static void draw_glass(BloodcastGpu *g, const QuadInst *q, size_t at, uint32_t c
 
 // The edge of a pane that something else fills.
 static void draw_rim(BloodcastGpu *g, size_t at) {
-    lay_down(g, 0.0f);
+    lay_down(g, false);
     if (use_glass(g, P_GLASS_SHADOW, GLASS_RIM, false)) draw(g->s, P_QUAD, at, 1);
     if (use_glass(g, P_GLASS_PLAIN, GLASS_RIM, false)) draw(g->s, P_QUAD, at, 1);
 }
@@ -698,10 +700,12 @@ static void draw_under(BloodcastGpu *g) {
     g->under_stale = false;
     const BloodcastLook *l = &g->look;
     float a = l->scrim[3];
+    GlassKind kind = l->clear ? GLASS_CLEAR : GLASS_REGULAR;
     QuadInst q = {.rect = {0.0f, 0.0f, g->on.w_pt, g->on.h_pt}, .kind = QUAD_GLASS, .flags = FLAG_SQUIRCLE};
     float r = fmaxf(l->panel_radius, 0.0f);
     q.radii = (H4){(_Float16)r, (_Float16)r, (_Float16)r, (_Float16)r};
-    q.border = (H4){1.0f, GLASS_REGULAR, 0.0f, 1.0f};
+    q.border = (H4){1.0f, (_Float16)kind, 0.0f, 1.0f};
+    q.second_ink = (H4){(_Float16)l->clear_pt, (_Float16)l->scrim_low, 0.0f, 0.0f};
     for (int i = 0; i < 3; i++) q.fill[i] = (_Float16)(linear((uint8_t)lroundf(fminf(fmaxf(l->scrim[i], 0.0f), 1.0f) * 255.0f)) * a);
     q.fill.w = (_Float16)a;
     const struct { uint8_t lead[LEAD]; QuadInst q; } sent = {.q = q};
@@ -709,7 +713,7 @@ static void draw_under(BloodcastGpu *g) {
     const BehindPicture *b = l->backdrop ? bloodcast_behind_picture(g->behind) : NULL;
     Softened soft = {0};
     int level = 0;
-    Optics o = bloodcast_optics(GLASS_REGULAR, l->light, l->more_contrast);
+    Optics o = bloodcast_optics(kind, l->light, l->more_contrast);
     if (g->on.roams) {
         // The side of a window is a flat pane. Only what stands out has edges that bend and shine.
         o.bend = 0.0f;
@@ -721,7 +725,7 @@ static void draw_under(BloodcastGpu *g) {
         level = soften(g->s, &soft, g->desktop, g->desktop_w, g->desktop_h, &all, 1, o.soft * b->scale, &reach);
     }
     p_glDisable(GL_BLEND);
-    const Program *p = use_glass(g, level ? P_GLASS : P_GLASS_PLAIN, GLASS_REGULAR, true);
+    const Program *p = use_glass(g, level ? P_GLASS : P_GLASS_PLAIN, kind, true);
     draw_into(&g->under);
     if (p) {
         if (!level && l->blurs && !l->more_contrast) {
@@ -808,7 +812,7 @@ static bool draw_scene(BloodcastGpu *g, const BloodcastFrame *f) {
     if (s->pictures.tex) bind(3, s->pictures.tex);
     float w = g->on.w_pt, h = g->on.h_pt, scale = g->on.scale;
     for (uint32_t k = 0; k < KEYS; k++) {
-        if (k == KEYS / 2) lay_down(g, g->look.fade_pt * scale);
+        if (k == KEYS / 2) lay_down(g, true);
         uint32_t n = quads.first[k + 1] - quads.first[k], from = quads.first[k];
         if (n) draw_quads(g, (const QuadInst *)(stream.bytes + quads.at) + from, quads.at + from * sizeof(QuadInst), n);
         if (tris.first[k + 1] + images.first[k + 1] + strokes.first[k + 1] + glyph_first[k + 1] > tris.first[k] + images.first[k] + strokes.first[k] + glyph_first[k]) in_layer(g);
@@ -821,7 +825,7 @@ static bool draw_scene(BloodcastGpu *g, const BloodcastFrame *f) {
         n = glyph_first[k + 1] - glyph_first[k];
         if (n && use(s, P_GLYPH, w, h, scale)) draw(s, P_GLYPH, letters_at + glyph_first[k] * sizeof(GlyphInst), n);
     }
-    lay_down(g, 0.0f);
+    lay_down(g, false);
     p_glDisable(GL_BLEND);
     return true;
 }
@@ -1042,7 +1046,7 @@ void bloodcast_gpu_prepare(BloodcastGpuKind kind, void *display) {
         const ImageInst pictures[] = {{.rect = box, .uv = whole, .tint = ink, .image = images[0]}, {.rect = box, .uv = whole, .tint = ink, .image = images[1]}};
         const TextRun run = {.rect = {20.0f, 100.0f, 200.0f, 20.0f}, .byte_len = 9, .size_milli = 13 * 16, .rgba = {255, 255, 255, 255}};
         const BloodcastFrame f = {quads, 3, &tri, 1, &run, 1, (const uint8_t *)"Bloodcast", 9, &stroke, 1, pictures, 2, NULL, 0};
-        BloodcastLook look = {.panel_radius = 20.0f, .scrim = {0.0f, 0.0f, 0.0f, 0.5f}, .fade_pt = 40.0f, .backdrop = true};
+        BloodcastLook look = {.panel_radius = 20.0f, .scrim = {0.0f, 0.0f, 0.0f, 0.5f}, .backdrop = true, .fade = {.whole = 40.0f, .wide = 240.0f}};
         bloodcast_gpu_look(g, &look);
         bloodcast_behind_pretend(g->behind, white, 100, 100, 0.0f, 0.0f, 0.4f);
         take_behind(g);
@@ -1114,6 +1118,9 @@ uint32_t bloodcast_gpu_x11_visual(void) {
 void bloodcast_gpu_look(BloodcastGpu *g, const BloodcastLook *look) {
     if (!g || memcmp(&g->look, look, sizeof *look) == 0) return;
     if (look->backdrop && !g->look.backdrop) bloodcast_behind_expect(g->behind);
+    // Rows that fade elsewhere leave the glass under them as it is, and it takes the longest to draw.
+    g->look.fade = look->fade;
+    if (memcmp(&g->look, look, sizeof *look) == 0) return;
     g->look = *look;
     g->under_stale = true;
 }
@@ -1165,6 +1172,12 @@ static void leave_behind(BloodcastGpu *g) {
     p_glBindFramebuffer(GL_FRAMEBUFFER, 0);
     p_glDeleteFramebuffers(1, &fbo);
     bloodcast_behind_leave(g->behind, own);
+}
+
+void bloodcast_gpu_carry(BloodcastGpu *g) {
+    if (!g || !bloodcast_behind_narrow(g->behind) || !current(g)) return;
+    leave_behind(g);
+    if (bloodcast_behind_widen(g->behind)) take_behind(g);
 }
 
 void bloodcast_gpu_after_hide(BloodcastGpu *g) {

@@ -70,7 +70,7 @@
 - Settings are laid out as in System Settings, on the same glass, with your shortcut large on top. Buttons and menu items no longer end in dots, and no blue outline is drawn around what you clicked. A menu grows out of the arrows of its button. On the Shortcuts page, Record also offers an alias, which slides out beside it. One icon shows the view you are in and lists the others, and the keys stand at the bottom only inside views. Settings is on Cmd+, and in the menu bar
 - Edit in Settings, Search opens your commands and links right there, in an editor that grows out of the button. It keeps what you have not saved, asks before it writes over what another app changed, and marks the line with a mistake
 - A click on the icon in Settings, About shows it in the next style of macOS: light, dark, clear or tinted
-- On a Mac, drag the search by any empty place to move it. It opens there from then on, on every display, and a double click on an empty place puts it back
+- Drag the search by any empty place to move it. It opens there from then on, on every display, and a double click on an empty place puts it back
 - Say what you want in a few words: `quit safari`, `turn off wifi`, `volume 30`, `heart emoji`, `clipboard invoice` or `find report`
 - Results show their alias and shortcut
 - Up in an empty search brings back what you searched for before
