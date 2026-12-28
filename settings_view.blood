@@ -24,6 +24,7 @@ const NAV_H: f32 = 36.0
 /// The table of shortcuts: its head, its rows, and where its columns start.
 const TABLE_TOP: f32 = 124.0
 const TABLE_ROW_H: f32 = 36.0
+const TABLE_ICON: f32 = 24.0
 const ALIAS_X: f32 = 296.0
 const KEYS_X: f32 = 408.0
 const KEYS_W: f32 = 132.0
@@ -248,6 +249,29 @@ priv fn keys_control(mut v: ui.View<Msg>, s: State, t: Tones, target: str, caps:
     push_control(mut v, t, "keys_$target", label, face, w, .Pane(if recording { .StopRecording } else { .Record(target.clone()) }))
 }
 
+/// The rows of the table that are drawn, of `n`.
+priv fn rows_in_sight(s: State, n: u64) -> (u64, u64) {
+    let seen = SETTINGS_H - TABLE_TOP
+    // The list may have become shorter since it was scrolled.
+    let most = n.to_f32() * TABLE_ROW_H - seen
+    let first = ((if s.pane.scroll < most { s.pane.scroll } else if most > 0.0 { most } else { 0.0 }) / TABLE_ROW_H).to_u64()
+    (if first > 4u64 { first - 4u64 } else { 0u64 }, std.num.min<u64>(n, first + (seen / TABLE_ROW_H).to_u64() + 6u64))
+}
+
+/// The icon of a row: its own, or a plain drawing.
+priv fn binding_art(r: BindingRow, light: bool) -> ArtSpec {
+    if r.icon.starts_with("/") { return ArtSpec { kind: .File, name: r.icon.clone(), size: TABLE_ICON } }
+    ArtSpec { size: TABLE_ICON, ..glyph(r.icon, 16.0, if light { 0x6E6E73u32 } else { INK_SOFT }) }
+}
+
+/// Every icon the next frame of the settings window shows.
+pub fn settings_art(s: State) -> Vec<ArtSpec> {
+    if !table_shows(s) { return [] }
+    let rows = binding_rows(s)
+    let (from, upto) = rows_in_sight(s, rows.len())
+    [binding_art(rows[i], pane_light(s)) for i in from..upto if rows[i].icon.len() > 0u64]
+}
+
 /// Everything that can have an alias or a shortcut. Only the rows in sight are drawn.
 priv fn bindings_table(mut v: ui.View<Msg>, s: State, t: Tones) {
     let rows = binding_rows(s)
@@ -272,12 +296,7 @@ priv fn bindings_table(mut v: ui.View<Msg>, s: State, t: Tones) {
                 v.text("text", if s.pane.find_target.trim().len() > 0u64 { "No results" } else { "Nothing here yet" }, st)
             }
         } else {
-            let seen = SETTINGS_H - TABLE_TOP
-            // The list may have become shorter since it was scrolled.
-            let most = rows.len().to_f32() * TABLE_ROW_H - seen
-            let first = ((if s.pane.scroll < most { s.pane.scroll } else if most > 0.0 { most } else { 0.0 }) / TABLE_ROW_H).to_u64()
-            let from = if first > 4u64 { first - 4u64 } else { 0u64 }
-            let upto = std.num.min<u64>(rows.len(), first + (seen / TABLE_ROW_H).to_u64() + 6u64)
+            let (from, upto) = rows_in_sight(s, rows.len())
             v.scroll("scroll_${s.pane.page.index()}", ui.Box { w: .Fill, h: .Fill, gap: 0.0 }) { mut v =>
                 v.spacer("above", .Fill, .Fixed { pt: from.to_f32() * TABLE_ROW_H })
                 for i in from..upto { v.col("b_${rows[i].target}", ui.Box { w: .Fill, h: .Fixed { pt: TABLE_ROW_H }, gap: 0.0 }) { mut v => binding_row(mut v, s, t, rows[i]) } }
@@ -292,7 +311,7 @@ priv fn binding_row(mut v: ui.View<Msg>, s: State, t: Tones, r: BindingRow) {
     let caps = if at is .Some(i) { if s.bindings[i].shortcut.len() > 0u64 { std.text.join(s.os.caps(s.bindings[i].shortcut), " ") } else { "" } } else { "" }
     let alias = if s.pane.touch.alias_of == r.target { s.pane.touch.alias.clone() } else if at is .Some(i) { s.bindings[i].alias.clone() } else { "" }
     v.row("cells", ui.Box { w: .Fill, h: .Fill, align: .Center, gap: 0.0, pad: ui.Insets { left: 20.0 } }) { mut v =>
-        v.spacer("icon", .Fixed { pt: 24.0 }, .Fixed { pt: 24.0 })
+        v.image_styled("icon", ui.Size { w: TABLE_ICON, h: TABLE_ICON }, s.pane.art.find(binding_art(r, t.light)), v.style(ui.Style {}))
         let name_font = ui.Font.sized(12.0, ui.FACE_REGULAR)
         let name = v.style(ui.Style { font: name_font, color: .Some(t.ink) })
         let about = v.style(ui.Style { font: ui.Font.sized(10.0, ui.FACE_REGULAR), color: .Some(if r.bad { t.bad } else { t.ink_soft }) })

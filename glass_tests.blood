@@ -216,6 +216,16 @@ test "the table draws the rows in sight and no others" {
     assert w.rect_of(last) is .Some(_) && w.rect_of(list.child("b_${rows[0].target}")) is .None
 }
 
+test "the table asks for the icons of the rows in sight" {
+    let s = pane_on(.Shortcuts)
+    let some = settings_art(s)
+    assert some.len() > 10u64 && some.len() < 24u64 && some[0].kind is .File && some[0].name.starts_with("/usr/share/applications/")
+    s.pane.scroll = 9000.0
+    assert settings_art(s)[0].name != some[0].name
+    s.pane.page = .About
+    assert settings_art(s).len() == 0u64
+}
+
 test "the window moves by the strip at its top, but not by the controls there" {
     let s = pane_on(.General)
     let w = pane_scene(mut s)
