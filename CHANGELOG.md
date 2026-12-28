@@ -21,6 +21,7 @@
 - Bookmarks finds those of Chrome, Edge, Brave, Vivaldi, Opera and Firefox by name, site or folder
 - More system actions: volume, media keys, Wi-Fi, eject, hide or quit all other apps and more. Quitting and everything else that could cost work asks first
 - Clear Clipboard History, Quit Bloodcast, Import from Raycast, Shortcuts & Aliases and the guide are in the search
+- Say what you want in a few words: `quit safari`, `turn off wifi`, `volume 30`, `heart emoji`, `clipboard invoice` or `find report`
 - The search knows other words for things: `reboot` finds Restart, `do not disturb` finds Focus, `imessage` finds Messages, and `help` finds the guide to Bloodcast
 - Passwords, PINs, UUIDs, random numbers, dice and coins: type `new password`, `uuid`, `random 1-100` or `2d6`
 - Type a web address or a path to open it, or an email address to write to it

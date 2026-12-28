@@ -82,6 +82,8 @@ pub enum Action {
     ChooseMenu(u64)
     /// Open a view of the palette.
     Go(Mode)
+    /// The same, to look for a text there.
+    Look { mode: Mode, text: str }
     /// Ask what to put into a text, and then use it.
     Ask(Asking)
     /// The answer to a question that is not the last one.
@@ -545,15 +547,6 @@ priv fn add_aliased(mut out: Vec<ResultItem>, s: State, typed: str) {
     for item in targets(s, typed) { if item.key == key { add(mut out, item.clone()) } }
 }
 
-/// What is looked for in `open safari` and `notes app`, when nothing is called like that.
-priv fn bare_name(typed: str) -> Option<str> {
-    let words: Vec<str> = [w.clone() for w in typed.split(" ") if w.len() > 0u64]
-    if words.len() < 2u64 { return .None }
-    let from: u64 = if ["open", "launch", "start", "run"].any(|v| eq_ci(v, words[0])) { 1u64 } else { 0u64 }
-    let to = if words.len() > from + 1u64 && eq_ci(words[words.len() - 1u64], "app") { words.len() - 1u64 } else { words.len() }
-    if to - from == words.len() { .None } else { .Some(std.text.join([words[i].clone() for i in from..to], " ")) }
-}
-
 /// A row that fits as well as this shows what is meant, such as one with a word that starts with what is typed.
 priv const MEANT: i64 = 650
 /// Below this the letters are scattered over a name. What is used often comes above it.
@@ -610,10 +603,16 @@ pub fn rebuild(mut s: State) {
                 let timed = add_timers(mut timers, s, f, typed, SUM_SCORE) && row is .None
                 drop_scattered(mut out, row is .Some(_) || choices.len() > 0u64 || timers.any(|t| t.score >= MEANT))
                 if here_row(s, "Results") is .Some(r) { out.push(r) }
+                add_volume(mut out, typed)
                 let found = out.len() > 0u64 || timers.len() > 0u64 || choices.len() > 0u64 || row is .Some(_)
-                if !found && bare_name(typed) is .Some(name) {
-                    f = search_for(s, name)
-                    add_all(mut out, s, f, false)
+                if !found {
+                    add_asked(mut out, s, typed)
+                    if out.len() == 0u64 { if bare_name(typed) is .Some(name) {
+                        f = search_for(s, name)
+                        add_all(mut out, s, f, false)
+                        if asks_change(typed) { for r in mut out { if r.kind is .System { r.score += MEANT } } }
+                    } }
+                    if out.len() == 0u64 { add_emoji_offer(mut out, typed) }
                 }
                 if !found && out.len() == 0u64 {
                     f = search_for(s, typed)
