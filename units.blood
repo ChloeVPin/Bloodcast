@@ -440,6 +440,20 @@ priv fn plain_marks(text: str) -> str { text.replace("×", "*").replace("÷", "/
 /// The text of a conversion.
 pub fn convert(query: str) -> Option<str> { convert_all(query).map { move a => if a.copy.len() > 0u64 { a.copy.clone() } else { a.text.clone() } } }
 
+/// The answer to what is typed so far when it ends with a sign that waits for more: 4 for `2+2*`. The answer would come
+/// and go with every sign otherwise.
+pub fn answer_so_far(query: str, m: Moment) -> Option<Answer> {
+    let rest = plain_marks(query).trim_end()
+    let signs: u64 = 0
+    while ["+", "-", "*", "/", "^", "("].any(|c| rest.ends_with(c)) {
+        rest = rest[0u64..rest.len() - 1u64].trim_end()
+        signs += 1u64
+    }
+    if signs == 0u64 || signs > 2u64 { return .None }
+    let a = answer(rest, m)?
+    .Some(Answer { note: "So far", ..a })
+}
+
 /// The answer to `query`: a conversion, a number in another base, a day, a time, a share, or a sum.
 pub fn answer(query: str, m: Moment) -> Option<Answer> {
     let c = convert_all(query)
