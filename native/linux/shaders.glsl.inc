@@ -622,7 +622,7 @@ uniform vec4 u_shade; // the shadow's blur and strength, the dark line around, a
 // The shadow around a box, `d` points from its edge.
 float shadow_at(vec2 p, vec2 box, float d) {
     float shade = soft_window(p - vec2(0.0, u_shade.w), box, max(u_part.w, 0.0), u_shade.x * 0.5) * u_shade.y;
-    shade = max(shade, u_shade.z * clamp(1.5 - d * max(PX, 1.0), 0.0, 1.0));
+    shade = 1.0 - (1.0 - shade) * (1.0 - u_shade.z * clamp(1.5 - d * max(PX, 1.0), 0.0, 1.0));
     // It is gone before the surface ends.
     vec2 edge = min(v_px, u_view.xy - v_px) / (0.35 * u_part.z);
     shade *= clamp(edge.x, 0.0, 1.0) * clamp(edge.y, 0.0, 1.0);
@@ -744,6 +744,11 @@ void main() {
     // An edge that faces sideways gets no light, but a dark line around it.
     float side = pow(abs(n.x), 5.0), line = clamp(0.5 - (abs(d - 0.5) - 0.5) / (2.0 * SOFT), 0.0, 1.0);
     if (SIDE < 0.0) side = mix(0.68, 1.0, side);
+    // In light it is there above and below as well, and lies on the shadow, which is fainter under small glass.
+    if (FILL > 0.0) {
+        shade *= mix(0.35, 1.0, clamp((2.0 * min(box.x, box.y) - 64.0) / 40.0, 0.0, 1.0));
+        shade += (1.0 - shade) * SIDE * mix(0.31, 1.0, side) * line;
+    }
     shade = max(shade, abs(SIDE) * side * line);
     o_color = vec4(0.0, 0.0, 0.0, max(shade + noise(), 0.0) * (1.0 - cov) * clamp(v_border.w, 0.0, 1.0) * clip_coverage(v_clip, v_clip_radii, v_pt));
 }
@@ -808,6 +813,8 @@ void main() {
         float straight = BLACK + (WHITE - BLACK) * l, now = BLACK + (WHITE - BLACK) * l * mix(1.0, top, l);
         c = clamp((straight + (c - l) * CHROMA) * now / max(straight, 1e-3), 0.0, max(WHITE, 1.0));
         c = mix(c, vec3(1.0), FILL);
+        // Light glass is a little darker along its edge, but not at the bottom.
+        if (FILL > 0.0) c -= 0.02 * (1.0 - smoothstep(5.0, 18.0, deep)) * (1.0 - 0.6 * n.y * n.y);
     }
 #endif
     // The tint, then the light on it. That of the window may thin out towards the bottom, slowly at both ends.
@@ -817,8 +824,8 @@ void main() {
     solid = mix(solid, 1.0, tint);
     float up = n.y * n.y, line = clamp(0.5 - (abs(deep - 0.5) - 0.5) / (2.0 * SOFT), 0.0, 1.0);
     float light = LINE * line * (SPILL < 0.0 || u_panel > 1.5 ? 1.0 : up * up * up * up) + GLOW * mix(1.0, 0.65, clamp((high - 64.0) / 40.0, 0.0, 1.0)) * up * up * up * exp(-deep / (1.7 + 0.09 * bevel));
-    // A window has a fine line all around. That of the search is brighter where its shade is gone.
-    if (u_panel > 0.0 && SPILL >= 0.0) light = LINE * (u_panel > 1.5 ? 1.0 : mix(1.0, 1.65, smoothstep(0.5, 1.0, n.y))) * exp(-2.0 * max(deep - 0.75, 0.0));
+    // A window has a fine line all around. That of the search is brighter where its shade is gone, `GLOW` times.
+    if (u_panel > 0.0 && SPILL >= 0.0) light = LINE * (u_panel > 1.5 ? 1.0 : mix(1.0, GLOW, smoothstep(0.5, 1.0, n.y))) * exp(-2.0 * max(deep - 0.75, 0.0));
     light = clamp(light * v_border.x + v_shadow.x, -1.0, 1.0);
     vec4 glass = mix(vec4(clamp(c + noise(), 0.0, 1.0) * solid, solid), vec4(vec3(step(0.0, light)), 1.0), abs(light));
 #ifdef GLASS

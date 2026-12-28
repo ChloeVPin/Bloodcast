@@ -638,7 +638,8 @@ static bool touch(Box a, Box b) { return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.
 // The glass on the settings has no light on it while another window has the keyboard.
 static Optics optics_of(const BloodcastLook *l, GlassKind kind) {
     Optics o = bloodcast_optics(kind, l->settings && (l->rests || kind == GLASS_CLEAR), l->light, l->more_contrast);
-    if (l->settings && kind == GLASS_REGULAR) o.cast = 0.0f;
+    if (l->settings && kind == GLASS_REGULAR && l->light && !l->more_contrast) o.side = 0.245f;
+    else if (l->settings && kind == GLASS_REGULAR) o.cast = 0.0f;
     return o;
 }
 
@@ -849,7 +850,8 @@ static void look_around(BloodcastGpu *g, const BehindPicture *b, const Picture *
 // How the glass of a window looks.
 static Optics pane_optics(const BloodcastGpu *g, const BloodcastLook *l) {
     Optics o = optics_of(l, l->clear ? GLASS_CLEAR : GLASS_REGULAR);
-    if (!l->more_contrast && !l->settings) o.line = l->light ? 0.45f : 0.10f;
+    if (!l->more_contrast && !l->settings) o.line = l->light ? 0.17f : 0.10f;
+    o.glow = !l->settings && l->light ? 3.0f : 1.65f;
     // The side of a window is a flat pane. Only what stands out has edges that bend.
     if (g->on.roams && !l->settings) o.bend = 0.0f;
     // While another window has the keyboard, macOS shows no more than colours through this glass.
@@ -1015,8 +1017,8 @@ static bool draw_scene(BloodcastGpu *g, const BloodcastFrame *f) {
 
 // The shadow of a window: its blur and strength, the dark line around, and how far down it lies.
 static void shade_of(const BloodcastLook *l, float out[4]) {
-    const float search[] = {14.6f, 0.28f, l->light ? 0.33f : 0.87f, 4.4f}, rests[] = {14.8f, l->light ? 0.20f : 0.42f, l->light ? 0.285f : 0.86f, 7.4f};
-    const float front[] = {38.6f, l->light ? 0.30f : 0.62f, l->light ? 0.33f : 0.98f, 17.0f};
+    const float search[] = {15.0f, l->light ? 0.25f : 0.303f, l->light ? 0.276f : 0.851f, 4.0f}, rests[] = {15.1f, l->light ? 0.218f : 0.45f, search[2], 7.05f};
+    const float front[] = {38.6f, l->light ? 0.30f : 0.62f, l->light ? 0.276f : 0.97f, 17.0f};
     memcpy(out, !l->settings ? search : l->rests ? rests : front, sizeof search);
 }
 

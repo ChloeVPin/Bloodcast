@@ -530,9 +530,8 @@ pub enum Control {
     Choose { key: str, value: str, choices: Vec<(str, str)> }
     /// A button that opens a menu of what it can add, the first `split` of them above a line.
     Add { key: str, label: str, choices: Vec<(str, str)>, split: u64 }
-    /// A slider from 0 to 100, and choices side by side. Only a window that Bloodcast draws itself has them.
+    /// A slider from 0 to 100. Only a window that Bloodcast draws itself has one.
     Slide { key: str, value: i64 }
-    Parts { key: str, value: str, choices: Vec<(str, str)> }
     /// A shortcut that a click records anew. `""` is the one that opens Bloodcast.
     Keys { target: str, caps: str }
 }
@@ -578,7 +577,7 @@ priv fn general_groups(s: State) -> Vec<FormGroup> {
     }
     let ways: Vec<(str, str)> = [(a.0.clone(), a.1.clone()) for a in APPEARANCES]
     let how = s.prefs.appearance.clone()
-    let looks = FormRow { key: "appearance", title: "Appearance", also: "dark light mode theme look system automatic", controls: [if s.os is .Linux { Control.Parts { key: "appearance", value: how, choices: ways } } else { Control.Choose { key: "appearance", value: how, choices: ways } }] }
+    let looks = FormRow { key: "appearance", title: "Appearance", also: "dark light mode theme look system automatic", controls: [Control.Choose { key: "appearance", value: how, choices: ways }] }
     let out: Vec<FormGroup> = [
         FormGroup { lead: true, rows: [
             FormRow { key: "hotkey", title: "Open Bloodcast", sub: if s.by_hand { "In your desktop’s settings, add a shortcut that runs “bloodcast toggle”" } else if recording { "Esc cancels" } else if refused { "${s.refusal[0u64..find_ci(". ", s.refusal, 0u64) ?? s.refusal.len()]}. Click the shortcut to record another" } else { "Shows and hides it from any app. Click the keys to change them" }, bad: refused, also: "shortcut hotkey keyboard", controls: if s.by_hand { [] } else { [Control.Keys { target: "", caps: std.text.join(s.os.caps(s.prefs.hotkey), " ") }] } }
@@ -608,8 +607,8 @@ priv fn general_groups(s: State) -> Vec<FormGroup> {
         out.push(FormGroup { rows })
     }
     if s.os is .Linux { out.push(FormGroup { rows: [
-        FormRow { key: "glass", title: "See-through glass", sub: "How much of the desktop shows through the search window", also: "transparency opacity transparent look", controls: [Control.Slide { key: "glass", value: s.prefs.glass }] }
         looks
+        FormRow { key: "glass", title: "See-through glass", sub: "How much of the desktop shows through the search window", also: "transparency opacity transparent look", controls: [Control.Slide { key: "glass", value: s.prefs.glass }] }
     ] }) } else { out.push(FormGroup { rows: [looks] }) }
     out
 }
@@ -729,7 +728,6 @@ priv fn said_control(t: Tongue, c: Control) -> Control {
         .Push { key, label, danger } => .Push { key: key.clone(), label: t.say(label), danger }
         .Choose { key, value, choices } => .Choose { key: key.clone(), value: value.clone(), choices: said_choices(t, choices) }
         .Add { key, label, choices, split } => .Add { key: key.clone(), label: t.say(label), choices: said_choices(t, choices), split }
-        .Parts { key, value, choices } => .Parts { key: key.clone(), value: value.clone(), choices: said_choices(t, choices) }
         _ => c.clone()
     }
 }
@@ -908,7 +906,6 @@ priv fn put_control(mut out: str, s: State, c: Control) {
         .Keys { target, caps } => put(mut out, ["C", "keys", target.clone(), caps.clone()])
         .Add { key, label, choices: _, split: _ } => put(mut out, ["C", "add", key.clone(), label.clone()])
         .Slide { key, value } => put(mut out, ["C", "slide", key.clone(), "$value"])
-        .Parts { key, value, choices: _ } => put(mut out, ["C", "parts", key.clone(), value.clone()])
     }
 }
 

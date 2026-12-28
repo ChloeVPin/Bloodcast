@@ -122,7 +122,6 @@ priv fn in_header(id: ui.Id) -> bool {
 priv fn push_ids(mut out: Vec<ui.Id>, row: ui.Id, c: Control) {
     match c {
         .Toggle { key, .. } | .Push { key, .. } | .Choose { key, .. } | .Add { key, .. } | .Slide { key, .. } => out.push(row.child(key).child("action"))
-        .Parts { key, choices, .. } => for n in 0..choices.len() { out.push(row.child(key).child("words").index(n).child("action")) }
         .Keys { target, .. } => out.push(row.child("keys_$target").child("action"))
     }
 }
@@ -473,7 +472,7 @@ priv fn lead_row(mut v: ui.View<Msg>, s: State, t: Tones, r: FormRow) {
 priv fn form_row(mut v: ui.View<Msg>, s: State, t: Tones, r: FormRow) {
     v.row("row_${r.key}", ui.Box { w: .Fill, h: .Hug, min_h: if r.sub.len() > 0u64 { 50.0 } else { 42.0 }, align: .Center, gap: 10.0, pad: ui.Insets.xy(0.0, 9.0) }) { mut v =>
         // These don't say themselves what they are for.
-        if r.controls.any(|c| c is .Keys { target: _, caps: _ } | .Parts { key: _, value: _, choices: _ } | .Push { key: _, label: _, danger: _ }) { v.describe(0u8, r.title) }
+        if r.controls.any(|c| c is .Keys { target: _, caps: _ } | .Push { key: _, label: _, danger: _ }) { v.describe(0u8, r.title) }
         let title = v.style(ui.Style { font: ui.Font.sized(13.0, ui.FACE_REGULAR), color: .Some(if r.bad && r.sub.len() == 0u64 { t.bad } else { t.ink }) })
         let sub = v.style(ui.Style { font: ui.Font.sized(11.0, ui.FACE_REGULAR), color: .Some(if r.bad { t.bad } else { t.ink_soft }) })
         v.col("words", ui.Box { w: .Fill, h: .Hug, gap: 2.0 }) { mut v =>
@@ -493,7 +492,6 @@ priv fn draw_control(mut v: ui.View<Msg>, s: State, t: Tones, c: Control, title:
         .Choose { key, value, choices } => popup_control(mut v, s, t, key, title, value, choices, 0.0)
         .Add { key, label, choices, split } => menu_control(mut v, s, t, key, label, choices, split)
         .Slide { key, value } => slider_control(mut v, s, t, key, title, value, 170.0)
-        .Parts { key, value, choices } => parts_control(mut v, s, t, key, value, choices)
         .Keys { target, caps } => keys_control(mut v, s, t, target, caps, 0.0)
     }
 }

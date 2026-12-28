@@ -58,9 +58,6 @@ pub struct Tones {
     pub button_down: ui.Color
     /// Under the knob of a switch that is off, and of a slider.
     pub track: ui.Color
-    /// Under all parts of a segmented control, and under the chosen one.
-    pub parts: ui.Color
-    pub part: ui.Color
     pub knob: ui.Color
     /// The window is turned round, see `turn.blood`.
     pub right: bool = false
@@ -109,8 +106,6 @@ pub fn tones(s: State) -> Tones {
         button: faint(light, if more { 0.2 } else { 0.095 })
         button_down: faint(light, 0.2)
         track: faint(light, if more { 0.3 } else { 0.16 })
-        parts: faint(light, 0.095)
-        part: faint(light, 0.18)
         knob: grey(255u32)
         cut: grey(40u32)
         off: faint(light, 0.2)
@@ -128,8 +123,6 @@ pub fn tones(s: State) -> Tones {
         button: faint(light, if more { 0.2 } else { 0.065 })
         button_down: faint(light, 0.15)
         track: faint(light, if more { 0.3 } else { 0.134 })
-        parts: faint(light, 0.056)
-        part: faint(light, 0.165)
         cut: grey(240u32)
         off: faint(light, 0.04)
         ..both
@@ -668,65 +661,6 @@ priv fn menu_line(mut v: ui.View<Msg>, t: Tones) {
     let ink = if t.light { ui.Color.srgb(0u8, 0u8, 0u8, 0.12) } else { ui.Color.srgb(255u8, 255u8, 255u8, 0.14) }
     v.stack("split", ui.Box { w: .Fill, h: .Fixed { pt: 0.0 } }) { mut v =>
         v.rect("line", ui.Box { w: .Fill, h: .Fixed { pt: 1.0 }, style: v.style(ui.Style { bg: .Some(ink), overlay: true, blocks_input: false }) })
-    }
-}
-
-/// Some choices side by side, of which one holds. Its light glides to the one that is clicked, and is a drop of glass
-/// while it is held.
-fn parts_control(mut v: ui.View<Msg>, s: State, t: Tones, key: str, value: str, choices: Vec<(str, str)>) {
-    let font = ui.Font.aligned(13.0, ui.FACE_REGULAR, ui.TextAlign.Center)
-    let most: f32 = 0.0
-    for c in choices { most = std.num.max<f32>(most, std.f32.ceil(v.measure_text(c.1, font))) }
-    let each = most + 24.0
-    let n = choices.len()
-    let now = choices.find_index(|c| c.0 == value) ?? 0u64
-    let held = s.pane.touch.held.key == key
-    let goal = if held { s.pane.touch.held.at } else { now.to_f32() }
-    let back = v.style(ui.Style { radius: 7.0, corners: .Squircle, bg: .Some(t.parts) })
-    v.stack(key, ui.Box { w: .Fixed { pt: each * n.to_f32() }, h: .Fixed { pt: BUTTON_H }, style: back }) { mut v =>
-        let at = v.spring("at", goal, ui.motion.SETTLE)
-        let lens = v.spring("lens", if held { 1.0 } else { 0.0 }, ui.motion.SNAP)
-        v.row("light", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { pad: ui.Insets { left: at * each } }) }) { mut v =>
-            v.decorative()
-            v.stack("part", ui.Box { w: .Fixed { pt: each }, h: .Fill }) { mut v =>
-                let body = v.style(ui.Style { radius: 7.0, corners: .Squircle, bg: .Some(t.part), opacity: 1.0 - lens })
-                v.rect("body", ui.Box { w: .Fill, h: .Fill, style: body })
-                if lens > 0.01 {
-                    v.rect("drop", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { opacity: lens, scale: 1.0 + 0.12 * lens, ..glass_style(GLASS_LENS, 10.0, 0.0) }) })
-                }
-            }
-        }
-        v.row("words", ui.Box { w: .Fill, h: .Fill }) { mut v =>
-            for i in 0..n {
-                v.stack_ix(i, ui.Box { w: .Fixed { pt: each }, h: .Fill }) { mut v =>
-                    // Nothing divides the chosen part from those beside it.
-                    if i > 0u64 && i != now && i != now + 1u64 {
-                        v.row("between", ui.Box { w: .Fill, h: .Fill, align: .Center }) { mut v =>
-                            let line = v.style(ui.Style { bg: .Some(t.part) })
-                            v.rect("line", ui.Box { w: .Fixed { pt: 1.0 }, h: .Fixed { pt: 12.0 }, style: line })
-                        }
-                    }
-                    let owner = v.scope_id().child("action")
-                    let st = v.style(ui.Style { font, radius: 7.0, corners: .Squircle, focus_for: owner, ..unseen_face() })
-                    let word = ui.Style { color: .Some(t.ink), ..v.lookup_style(st) }
-                    let lit = v.style(word)
-                    let msg = pane_event(s, key, choices[i].0) ?? .StopRecording
-                    v.button_box("action", choices[i].1, .Fill, .Fill, lit, .Pane(msg.clone()))
-                    v.describe(if i == now { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
-                    v.on_drag(|e: ui.DragEvent| -> Option<Msg> {
-                        let x = (e.x - e.rect.x) / each + i.to_f32() - 0.5
-                        let far = (n - 1u64).to_f32()
-                        let to = if x < 0.0 { 0.0 } else if x > far { far } else { x }
-                        match e.kind {
-                            .Start => if i == now { .Some(.Pane(.Touch(.Hold { key: key.clone(), at: now.to_f32(), moved: false }))) } else { .None }
-                            .Move => if held { .Some(.Pane(.Touch(.Hold { key: key.clone(), at: to, moved: true }))) } else { .None }
-                            .End => .Some(.Pane(if held && s.pane.touch.held.moved { pane_event(s, key, choices[std.f32.round(to).to_u64()].0) ?? .StopRecording } else { msg.clone() }))
-                            .Cancel => .Some(.Pane(.Touch(.Hold { key: "", at: 0.0, moved: false })))
-                        }
-                    })
-                }
-            }
-        }
     }
 }
 
