@@ -47,8 +47,17 @@ test "a time after a date stays as it is" {
     assert (Tongue {}).moment("Sep 6, 2026, 14:29") == "Sep 6, 2026, 14:29"
 }
 
+test "a time goes by the language's words and order" {
+    let t = tongue_of("ja", "0\tTuesday\n0\ttomorrow\n0\t\u{1}v1 AM\n0\t\u{1}v1 PM\n0\tIn \u{1}v1, when it is \u{1}v2 here", "日本語\t0\t0\t0\t1\n火曜日\n明日\n午前{1}\n午後{1}\nここが{2}のときの{1}の時刻") ?? Tongue {}
+    assert t.say("4:23 AM Tuesday") == "火曜日 午前4:23" && t.say("16:23 Tuesday") == "火曜日 16:23" && t.say("4:23 PM") == "午後4:23" && t.say("4:23 PM tomorrow") == "明日 午後4:23"
+    assert t.say("In Tokyo, when it is 5:00 PM here") == "ここが午後5:00のときのTokyoの時刻"
+    assert polish().say("March 4, 2026, 19:00") == "${polish().say("March 4, 2026")}, 19:00" && t.say("Report 5 PM") == "Report 5 PM"
+    assert t.say("16:23") == "16:23" && t.say("4:2 AM") == "4:2 AM" && t.say("4:23 Report") == "4:23 Report"
+}
+
 test "notes beside each other are translated one by one" {
     let t = polish()
+    assert t.say("Tokyo · Friday, March 4, 2026 · 3 days ago") == "Tokyo · piątek, 4 marca 2026 · 3 dni temu"
     assert t.say("Today · report.pdf") == "Dzisiaj · report.pdf" && t.say("Files and Today") == "Pliki i Dzisiaj" && t.say("Files and x") == "Files and x"
 }
 

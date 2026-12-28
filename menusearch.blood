@@ -193,7 +193,7 @@ pub fn spoken_menu_item(s: State, item: ResultItem) -> str {
 }
 
 pub fn menu_item_keys(s: State, item: ResultItem) -> Vec<str> {
-    if s.app_menus.items.get_view(item.source) is .Some(m) { m.keys.clone() } else { [] }
+    if s.app_menus.items.get_view(item.source) is .Some(m) { s.tongue.caps(m.keys) } else { [] }
 }
 
 /// What the empty view says, in a title and a line below it.

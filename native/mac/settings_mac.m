@@ -102,6 +102,16 @@ static void announce(NSWindow *w, NSString *text) {
 // What Tab does while it records.
 @property(nonatomic, copy) void (^tab)(void);
 @end
+// The space bar is the only key whose name is a word.
+static NSString *cap_word(NSString *cap) { return [cap isEqualToString:@"Space"] ? W(@"Space") : cap; }
+
+// `caps` with their names, as they are read.
+static NSString *said_caps(NSString *caps) {
+    NSMutableArray<NSString *> *all = [NSMutableArray array];
+    for (NSString *cap in [caps componentsSeparatedByString:@" "]) [all addObject:cap_word(cap)];
+    return [all componentsJoinedByString:@" "];
+}
+
 @implementation BloodcastKeys
 - (instancetype)initWithTarget:(NSString *)target {
     if (!(self = [super initWithFrame:NSZeroRect])) return nil;
@@ -124,10 +134,10 @@ static void announce(NSWindow *w, NSString *text) {
     BOOL empty = !on && !caps.length;
     self.bezelColor = on ? NSColor.controlAccentColor : nil;
     NSColor *ink = on ? NSColor.whiteColor : empty ? NSColor.secondaryLabelColor : NSColor.controlTextColor;
-    self.attributedTitle = [[NSAttributedString alloc] initWithString:on ? W(@"Type a Shortcut") : empty ? W(@"Record") : caps
+    self.attributedTitle = [[NSAttributedString alloc] initWithString:on ? W(@"Type a Shortcut") : empty ? W(@"Record") : said_caps(caps)
         attributes:@{NSForegroundColorAttributeName: ink, NSFontAttributeName: [NSFont systemFontOfSize:NSFont.systemFontSize]}];
     self.accessibilityLabel = [W(@"Shortcut for {1}") stringByReplacingOccurrencesOfString:@"{1}" withString:name ?: @""];
-    self.accessibilityValue = on ? W(@"Recording, type a shortcut") : empty ? W(@"None") : caps;
+    self.accessibilityValue = on ? W(@"Recording, type a shortcut") : empty ? W(@"None") : said_caps(caps);
     if (on && !was) [self.window makeFirstResponder:self];
 }
 - (BOOL)acceptsFirstResponder { return self.recording || super.acceptsFirstResponder; }
@@ -393,9 +403,10 @@ static const CGFloat kKey = 60, kKeyGap = 12, kStage = 640;
     self.attributedTitle = [[NSAttributedString alloc] initWithString:@""];
     self.bezelColor = nil;
     NSString *want = on ? @"" : caps;
-    if (self.drawn && [want isEqualToString:self.drawn]) return;
+    NSString *said = said_caps(want);
+    if (self.drawn && [said isEqualToString:self.drawn]) return;
     BOOL first = !self.drawn;
-    self.drawn = want;
+    self.drawn = said;
     // It goes on from where it is, also in the middle of the last change.
     NSMutableArray *old = [NSMutableArray array], *seen = [NSMutableArray array], *at = [NSMutableArray array];
     for (NSView *v in [self.old ?: @[] arrayByAddingObjectsFromArray:self.words ?: @[]]) { [old addObject:v]; [seen addObject:@(v.alphaValue)]; }
@@ -406,7 +417,7 @@ static const CGFloat kKey = 60, kKeyGap = 12, kStage = 640;
     CGFloat all = -kKeyGap;
     for (NSString *cap in want.length ? [want componentsSeparatedByString:@" "] : @[on ? W(@"Press the new keys") : W(@"Record")]) {
         BOOL one = cap.length < 2;
-        NSTextField *t = label(cap, one ? 26 : 17, NSFontWeightMedium, NSColor.labelColor);
+        NSTextField *t = label(cap_word(cap), one ? 26 : 17, NSFontWeightMedium, NSColor.labelColor);
         t.translatesAutoresizingMaskIntoConstraints = YES;
         [t sizeToFit];
         CGFloat w = one ? kKey : ceil(t.frame.size.width) + 72;

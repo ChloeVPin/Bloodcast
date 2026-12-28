@@ -69,7 +69,7 @@ priv fn large_shortcut(mut v: ui.View<Msg>, s: State, base: Ground) {
     let glow = std.f32.max(0.0, std.f32.min(1.0, lit))
     let red = ui.Color.from_rgb(INK_BRAND, 1.0)
     v.row("keys", ui.Box { w: .Hug, h: .Fixed { pt: KEY_H }, align: .Center, gap: 10.0 }) { mut v =>
-        v.describe(0u8, setup_keys(s, s.prefs.hotkey))
+        v.describe(0u8, said_keys(s, s.prefs.hotkey))
         for i in 0..caps.len() {
             let wide = if text_counts(caps[i]).0 < 2u64 { KEY_H } else { std.f32.max(if i == long { 210.0 } else { KEY_H }, std.f32.ceil(v.measure_text(caps[i], font)) + 40.0) }
             v.stack("key_$i", ui.Box { w: .Fixed { pt: wide }, h: .Fill, style: v.style(ui.Style { scale: 1.0 - 0.04 * lit }) }) { mut v =>
@@ -166,7 +166,7 @@ fn draw_setup(s: State, mut v: ui.View<Msg>) {
                     let keys = setup_hotkeys(s)
                     let now = keys.find_index(|k| parse_hotkey(k) == parse_hotkey(s.prefs.hotkey)) ?? 0u64
                     let msgs: Vec<Msg> = [Msg.Setup(.Hotkey(k.clone())) for k in keys]
-                    parts(mut v, base, "parts", [setup_keys(s, k) for k in keys], now, msgs)
+                    parts(mut v, base, "parts", [said_keys(s, k) for k in keys], now, msgs)
                 }
                 1 => setup_choices(mut v, s, base, ink, soft, wash(base, 0.024, 0.08))
                 _ => setup_tries(mut v, s, base, ink)

@@ -564,7 +564,7 @@ fn apply_hotkeys(mut s: State, mut sh: ui.Window) needs { ui.WindowHost, Native 
         let took = s.sandbox || register(mut sh, HOTKEY_ID + s.bound.len().to_u32(), s.bindings[i].shortcut)
         s.bindings[i].refused = !took
     }
-    let caps = s.os.shortcut(s.prefs.hotkey)
+    let caps = said_keys(s, s.prefs.hotkey)
     s.by_hand = !s.sandbox && Native.shortcut_by_hand() == 1u64
     tell_refusal(mut s, if ok || s.by_hand { "" } else { "${if kept { "Another app keeps" } else { s.os.pick("macOS refused", "Your desktop refused") }} $caps. Choose another shortcut in Settings" })
 }
@@ -578,7 +578,7 @@ fn try_hotkey(mut s: State, mut sh: ui.Window) needs { ui.WindowHost, Native } {
     s.dirty = true
     let hk = parse_hotkey(text) ?? Hotkey {}
     let mods = mods_of(hk)
-    let caps = s.os.shortcut(text)
+    let caps = said_keys(s, text)
     let owner = shortcut_owner(s, text, target)
     let old = if target.len() > 0u64 { shortcut_of(s, target) } else { s.prefs.hotkey.clone() }
     let problem = if owner.len() > 0u64 {

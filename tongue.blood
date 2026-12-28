@@ -130,7 +130,8 @@ priv fn Tongue.find(t: Tongue, text: str, deep: u64) -> Option<str> {
     if line_of(t.whole, text) is .Some(i) { return .Some(t.said[i].clone()) }
     if line_of(t.ones, text) is .Some(i) { return .Some(form_for(t, i, "1").replace(ONE_GAP, "1")) }
     if deep > 4u64 || !has_letter(text) { return .None }
-    for g in t.gapped { if fill_gaps(t, g, text, deep) is .Some(said) { return .Some(said) } }
+    if said_time(t, text) is .Some(said) { return .Some(said) }
+    for g in t.gapped { if !of_clock(g, " AM") && !of_clock(g, " PM") { if fill_gaps(t, g, text, deep) is .Some(said) { return .Some(said) } } }
     // Notes put side by side, of which some may be the user's.
     if said_parts(t, text, "  ·  ", false, deep) is .Some(said) { return .Some(said) }
     if said_parts(t, text, " · ", false, deep) is .Some(said) { return .Some(said) }
@@ -185,11 +186,56 @@ priv fn said_parts(t: Tongue, text: str, by: str, every: bool, deep: u64) -> Opt
         let gap = if is_wide(t) { "" } else { " " }
         return .Some(std.text.join(out, "$gap$both$gap"))
     }
-    .Some(std.text.join(out, if !is_wide(t) { by.clone() } else if by == ", " { "、" } else if by == ". " { "。" } else { by.clone() }))
+    .Some(std.text.join(out, if by == ", " { comma(t) } else if !is_wide(t) { by.clone() } else if by == ". " { "。" } else { by.clone() }))
 }
 
 /// Chinese and Japanese have no spaces between words, and signs with their own room.
 priv fn is_wide(t: Tongue) -> bool { t.code.starts_with("zh") || t.code == "ja" }
+
+/// `4:23 AM`, `16:23 Tuesday` or `4:23 PM tomorrow`. Other languages have the day first. Whether the clock has 12 hours or 24
+/// is up to the system.
+priv fn said_time(t: Tongue, text: str) -> Option<str> {
+    // After a date: `March 4, 2026, 7:00 PM`.
+    let parts = text.split(", ")
+    if parts.len() > 1u64 {
+        let time = parts[parts.len() - 1u64]
+        if !is_clock(time.split(" ")[0]) { return .None }
+        let day = t.find(text[0u64..text.len() - time.len() - 2u64], 1u64) ?? return .None
+        return .Some("$day${if is_wide(t) { " " } else { comma(t) }}${said_time(t, time) ?? time.clone()}")
+    }
+    let words = text.split(" ")
+    if words.len() > 3u64 || !is_clock(words[0]) { return .None }
+    let half = words.len() > 1u64 && (words[1] == "AM" || words[1] == "PM")
+    let clock = words[0].clone()
+    if half {
+        for g in t.gapped { if of_clock(g, " ${words[1]}") { clock = t.said[g.at].replace(ONE_GAP, words[0]) } }
+    }
+    let rest = if half { 2u64 } else { 1u64 }
+    if words.len() == rest { return if half { .Some(clock) } else { .None } }
+    if words.len() > rest + 1u64 { return .None }
+    let .Some(day) = line_of(t.whole, words[rest]) else { return .None }
+    .Some("${t.said[day]} $clock")
+}
+
+/// Whether `g` is the text for the hours before noon or after it.
+priv fn of_clock(g: Gapped, half: str) -> bool { g.starts.len() == 0u64 && g.gaps.len() == 1u64 && g.gaps[0].2 == half }
+
+/// `4:23`, `16:23` or `16:23:05`.
+priv fn is_clock(text: str) -> bool {
+    let parts = text.split(":")
+    if parts.len() < 2u64 || parts.len() > 3u64 || parts[0].len() > 2u64 { return false }
+    for i in 0..parts.len() {
+        if parts[i].len() == 0u64 || (i > 0u64 && parts[i].len() != 2u64) { return false }
+        for k in 0..parts[i].len() { if !is_digit(parts[i].byte(k)) { return false } }
+    }
+    true
+}
+
+/// A shortcut within a sentence, with the space bar by its name.
+pub fn said_keys(s: State, shortcut: str) -> str { s.os.shortcut(shortcut).replace("Space", s.tongue.say("Space")) }
+
+/// Between two of a list, with the room after it.
+priv fn comma(t: Tongue) -> str { if is_wide(t) { "、" } else if t.code == "ar" || t.code == "ur" { "، " } else { ", " } }
 
 /// `3 days 4 hours`: numbers, each with its word.
 priv fn said_length(t: Tongue, text: str) -> Option<str> {
@@ -280,11 +326,13 @@ priv fn find_from(text: str, what: str, from: u64) -> Option<u64> {
 priv fn hold(t: Tongue, gap: Gap, text: str, letters: u64, deep: u64) -> Option<str> {
     match gap {
         // Notes beside each other are looked up one by one.
-        .Theirs => if text.contains("  ·  ") { .None } else { .Some(text.clone()) }
+        .Theirs => if text.contains("  ·  ") { .None } else { .Some(said_time(t, text) ?? text.clone()) }
         .Number => if is_count(text) { .Some(text.clone()) } else { .None }
         .Month => if line_of(t.whole, "of $text") is .Some(i) { .Some(t.said[i].clone()) } else if line_of(t.whole, "on $text") is .Some(i) { .Some(t.said[i].clone()) } else if line_of(t.whole, text) is .Some(i) { .Some(t.said[i].clone()) } else { .None }
         .Ours => {
             if text.len() == 0u64 || !has_letter(text) { return .Some(text.clone()) }
+            // Those are notes beside each other, of which only the last one is meant.
+            if text.contains(" · ") { return .None }
             let said = t.find(text, deep + 1u64)
             // A short text around it, such as `in {1}`, says too little to tell whose words these are.
             if said is .None && letters >= 8u64 {

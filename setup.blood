@@ -125,13 +125,10 @@ pub fn setup_turn(mut s: State, now: u64) {
     if setup_listens(s) && s.setup.heard && now - s.setup.heard_at >= LIT_NS { update_setup(mut s, .Next) }
 }
 
-/// A shortcut as text, with the space bar by the name it has in the user's language.
-pub fn setup_keys(s: State, keys: str) -> str { s.os.shortcut(keys).replace("Space", s.tongue.say("Space")) }
-
 /// Large at the top of a step, and the line below it.
 pub fn setup_title(s: State) -> str {
     match s.setup.step {
-        0 => if s.by_hand { "Add a shortcut" } else if s.setup.heard { "That’s it" } else { "Press ${setup_keys(s, s.prefs.hotkey)}" }
+        0 => if s.by_hand { "Add a shortcut" } else if s.setup.heard { "That’s it" } else { "Press ${said_keys(s, s.prefs.hotkey)}" }
         1 => "Make it yours"
         _ => "Try one"
     }
@@ -139,7 +136,7 @@ pub fn setup_title(s: State) -> str {
 
 pub fn setup_line(s: State) -> str {
     match s.setup.step {
-        0 => if s.by_hand { "In your desktop’s settings, add a shortcut that runs “bloodcast toggle”" } else if s.setup.refused.len() > 0u64 { "${setup_keys(s, s.setup.refused)} is taken. Choose another" } else { "It opens Bloodcast from anywhere" }
+        0 => if s.by_hand { "In your desktop’s settings, add a shortcut that runs “bloodcast toggle”" } else if s.setup.refused.len() > 0u64 { "${said_keys(s, s.setup.refused)} is taken. Choose another" } else { "It opens Bloodcast from anywhere" }
         1 => "You can change all of this in Settings"
         _ => "Or type anything"
     }
