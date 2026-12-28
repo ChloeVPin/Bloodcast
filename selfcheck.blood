@@ -177,7 +177,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
         50 => p.visible
         51 => s.results.len() > 0u64 && shows_picture(s)
         55 => s.headless || Native.looking() == 0u64
-        74 => s.showing.over
+        76 => s.showing.over
         _ => true
     }
     if !there && now < c.due + 5000000000u64 { return }
@@ -606,44 +606,44 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             update(mut s, .SetQuery(""))
             s.dirty = true
         }
-        75 => {
+        77 => {
             let (all, missing) = undrawn_emoji(s)
             expect(mut c, "every emoji in the list can be drawn ($missing of $all can not)", all > 1500u64 && missing == 0u64)
-            save_palette(mut c, s, p, "33-emoji")
+            save_palette(mut c, s, p, "35-emoji")
             post_key(p.sh, 63235)
             post_key(p.sh, 63233)
         }
-        76 => {
+        78 => {
             expect(mut c, "the arrows go through the emoji", s.sel == s.mode.grid().across + 1u64)
             post_text(p.sh, "thumbs")
         }
-        77 => {
+        79 => {
             expect(mut c, "a name finds its emoji", s.results.len() > 1u64 && s.results[0].payload == "👍")
-            save_palette(mut c, s, p, "34-emoji-search")
+            save_palette(mut c, s, p, "36-emoji-search")
             update(mut s, .OpenActions)
             s.dirty = true
         }
-        78 => {
-            save_palette(mut c, s, p, "35-emoji-actions")
+        80 => {
+            save_palette(mut c, s, p, "37-emoji-actions")
             if s.menu.items.find_index(|m| m.act is .AskTone) is .Some(at) { update(mut s, .Pick(at)) }
             update(mut s, .Pick(4u64))
             s.dirty = true
         }
-        79 => {
+        81 => {
             expect(mut c, "a skin tone shows at once", !s.menu.open && s.results[0].payload == "👍🏾")
-            save_palette(mut c, s, p, "36-emoji-tone")
+            save_palette(mut c, s, p, "38-emoji-tone")
             post_key(p.sh, 13)
         }
-        80 => {
+        82 => {
             expect(mut c, "Return on an emoji acts once", c.dropped == 5u64)
             update(mut s, .SetQuery(""))
             s.only = ALL_SYMBOLS.clone()
             rebuild(mut s)
             s.dirty = true
         }
-        81 => {
+        83 => {
             expect(mut c, "the symbols stand alone", s.results.len() > 500u64 && s.results[0].payload == "→")
-            save_palette(mut c, s, p, "37-symbols")
+            save_palette(mut c, s, p, "39-symbols")
             c.failed -= 1u64
             c.finished = true
             let _ = p.sh.post_event(ui.engine.EV_QUIT, 0u32, 0, 0)
