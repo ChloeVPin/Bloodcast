@@ -291,6 +291,12 @@ static bool elsewhere; // KDE told of a window in front
 xcb_window_t bloodcast_target_window(void) { return target; }
 struct zwlr_foreign_toplevel_handle_v1 *bloodcast_target_toplevel(void) { return chosen; }
 bool bloodcast_target_is_terminal(void) { return is_terminal(target_app); }
+// The old terminals know neither Ctrl+V nor Ctrl+Shift+V.
+bool bloodcast_target_is_old_terminal(void) {
+    static const char *const names[] = { "XTerm", "UXTerm", "URxvt", "Rxvt" };
+    for (size_t i = 0; target_app && i < sizeof names / sizeof *names; i++) if (!strcasecmp(target_app, names[i])) return true;
+    return false;
+}
 // GNOME does not tell which app it is.
 bool bloodcast_target_unknown(void) { return bloodcast_wl() && !target && !target_app; }
 

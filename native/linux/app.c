@@ -194,6 +194,25 @@ static bool open_door(void) {
     return true;
 }
 
+// From here on this one listens to nobody, so that a Bloodcast that starts now waits for its end instead of leaving to it.
+static void shut_door(void) {
+    if (door < 0) return;
+    struct sockaddr_un at = door_address();
+    unlink(at.sun_path);
+    bloodcast_unwatch(door);
+    close(door);
+    door = -1;
+}
+
+// Waits until no Bloodcast runs any more, for a few seconds at most.
+static void wait_for_end(void) {
+    char *path = door_path(".lock");
+    int fd = open(path, O_RDWR | O_CLOEXEC | O_NOFOLLOW);
+    free(path);
+    for (int i = 0; fd >= 0 && i < 300 && flock(fd, LOCK_EX | LOCK_NB); i++) usleep(10000);
+    if (fd >= 0) close(fd);
+}
+
 // --- Starting
 
 static const char help[] =
@@ -216,7 +235,10 @@ uint64_t bloodcast_reader(void) {
         return 1;
     }
     if (started_with("--help") || started_with("-h") || started_with("help")) return fputs(help, stdout), 1;
-    if (started_with("quit")) return tell_other("quit"), 1;
+    if (started_with("quit")) {
+        if (tell_other("quit")) wait_for_end();
+        return 1;
+    }
     // For install.sh --remove.
     if (started_with("--give-back")) return bloodcast_give_back(), 1;
     static const char *const known[] = { "toggle", "show", "settings", "press", "--autostart", NULL };
@@ -256,10 +278,8 @@ static void asked_to_end(int unused) {
 }
 
 static void at_the_end(void) {
+    shut_door();
     bloodcast_clipboard_leave();
-    if (door < 0) return;
-    struct sockaddr_un at = door_address();
-    unlink(at.sun_path);
 }
 
 void bloodcast_start(void) {
@@ -379,6 +399,7 @@ void bloodcast_rest(uint64_t rest) {
 uint64_t bloodcast_menu_choice(void) {
     uint64_t row = menu_choice;
     menu_choice = 0;
+    if (row == MENU_QUIT) shut_door();
     return row;
 }
 
