@@ -106,7 +106,7 @@ struct toplevel {
     struct zwlr_foreign_toplevel_handle_v1 *handle;
     uint64_t id;
     const char *title, *app;
-    bool minimized, full_screen;
+    bool minimized, full_screen, child;
 };
 size_t bloodcast_toplevels(struct toplevel *out, size_t most);
 

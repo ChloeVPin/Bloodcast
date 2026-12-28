@@ -184,7 +184,7 @@ static uint32_t *x_windows(size_t *count) {
 // --- Wayland, where the compositor tells of other windows
 
 #define MAX_TOPS 256
-typedef struct { struct zwlr_foreign_toplevel_handle_v1 *handle; char *title, *app; bool active, minimized, full_screen, gone; } Top;
+typedef struct { struct zwlr_foreign_toplevel_handle_v1 *handle; char *title, *app; bool active, minimized, full_screen, child; } Top;
 static struct zwlr_foreign_toplevel_manager_v1 *manager;
 static Top tops[MAX_TOPS];
 static size_t top_count;
@@ -229,7 +229,7 @@ static void on_top_closed(void *data, struct zwlr_foreign_toplevel_handle_v1 *h)
     Top *t = top_of(h);
     if (t) forget_top(t);
 }
-static void on_parent(void *data, struct zwlr_foreign_toplevel_handle_v1 *h, struct zwlr_foreign_toplevel_handle_v1 *parent) { (void)data, (void)h, (void)parent; }
+static void on_parent(void *data, struct zwlr_foreign_toplevel_handle_v1 *h, struct zwlr_foreign_toplevel_handle_v1 *parent) { (void)data; Top *t = top_of(h); if (t) t->child = parent; }
 static const struct zwlr_foreign_toplevel_handle_v1_listener top_events = { on_title, on_app, on_output, on_output, on_state, on_top_done, on_top_closed, on_parent };
 
 static void on_top(void *data, struct zwlr_foreign_toplevel_manager_v1 *m, struct zwlr_foreign_toplevel_handle_v1 *handle) {
@@ -293,7 +293,7 @@ size_t bloodcast_toplevels(struct toplevel *out, size_t most) {
             // The one in use comes first. Of the others nobody knows when they were.
             bool first = t->handle == chosen || (!chosen && t->active);
             if (top_is_ours(t) || first != (turn == 0)) continue;
-            out[n++] = (struct toplevel){ t->handle, (uint64_t)(uintptr_t)t->handle, t->title ? t->title : "", t->app ? t->app : "", t->minimized, t->full_screen };
+            out[n++] = (struct toplevel){ t->handle, (uint64_t)(uintptr_t)t->handle, t->title ? t->title : "", t->app ? t->app : "", t->minimized, t->full_screen, t->child };
         }
     }
     return n;
