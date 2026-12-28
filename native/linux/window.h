@@ -180,6 +180,11 @@ void bloodcast_reader_caret(Window *w);
 // What we are called on the bus of the screen readers, or NULL.
 const char *bloodcast_reader_name(void);
 
+// --- The clipboard (clipboard.c)
+
+// Copies the text that is selected in any app. Returns its byte count, or less than 1.
+int64_t bloodcast_selected_text(uint8_t *out, size_t cap);
+
 // --- Pasting (paste.c)
 
 // How many pastes have not been made yet.
@@ -228,10 +233,11 @@ typedef struct {
 // the kernel and 8 more.
 void bloodcast_key_down(Window *w, Keyboard *k, uint32_t code, bool repeat);
 void bloodcast_key_up(Window *w, Keyboard *k, uint32_t code);
+void bloodcast_press(Window *w, Keyboard *k, const Press *p);
 // Tells Blood what the key means.
 void bloodcast_pressed(Window *w, Keyboard *k, const Press *p);
-// One that an input method made up.
-Press bloodcast_press_for(uint32_t sym, uint32_t held);
+// One for `sym`, whatever is on that key.
+Press bloodcast_press_for(uint32_t code, uint32_t sym, uint32_t held);
 bool bloodcast_key_repeats(const Keyboard *k, uint32_t code);
 // The key that `letter` is on, on an American keyboard, or 0.
 uint32_t bloodcast_american_key(uint32_t letter);

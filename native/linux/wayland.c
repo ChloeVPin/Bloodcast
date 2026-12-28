@@ -440,7 +440,7 @@ static void on_global(void *data, struct wl_registry *r, uint32_t name, const ch
     if (global_count < 128) globals[global_count++] = (Global){ name, version, strdup(interface) };
     if (strcmp(interface, wl_output_interface.name) || output_count == 16) return;
     struct wl_output *o = wl_registry_bind(r, name, &wl_output_interface, version < 4 ? version : 4);
-    outputs[output_count++] = (Output){ name, o, NULL, 1, 0 };
+    outputs[output_count++] = (Output){ .name = name, .output = o, .scale = 1 };
     wl_output_add_listener(o, &output_events, NULL);
 }
 

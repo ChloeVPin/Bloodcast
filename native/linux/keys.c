@@ -113,7 +113,11 @@ uint32_t bloodcast_american_key(uint32_t letter) {
 void bloodcast_pressed(Window *w, Keyboard *k, const Press *p) {
     if (compose(w, k, p->sym, p->mods, p->repeat)) return;
     uint32_t flags = p->mods | (p->repeat ? MOD_REPEAT : 0);
-    if (p->named) {
+    // The older way to cut, copy and paste, which a Mac doesn't know.
+    int32_t older = p->mods == MOD_SHIFT && p->named == KEY_INSERT ? 'v' : p->mods == MOD_CTRL && p->named == KEY_INSERT ? 'c' : p->mods == MOD_SHIFT && p->named == KEY_DELETE ? 'x' : 0;
+    if (older) {
+        bloodcast_push(w, (HostEvent){ .kind = EV_KEY, .mods = MOD_CTRL | (flags & MOD_REPEAT), .a = older });
+    } else if (p->named) {
         bloodcast_push(w, (HostEvent){ .kind = EV_KEY, .mods = flags, .a = p->named });
     } else if (p->mods & (MOD_CTRL | MOD_SUPER)) {
         if (p->letter >= 32 && p->letter < 0xF700) bloodcast_push(w, (HostEvent){ .kind = EV_KEY, .mods = flags, .a = (int32_t)p->letter });
@@ -131,8 +135,8 @@ static Press press_of(const Keyboard *k, uint32_t code) {
     return p;
 }
 
-Press bloodcast_press_for(uint32_t sym, uint32_t held) {
-    Press p = { .sym = sym, .text = xkb_keysym_to_utf32(sym), .letter = xkb_keysym_to_utf32(xkb_keysym_to_lower(sym)), .named = named_key(sym), .held = held };
+Press bloodcast_press_for(uint32_t code, uint32_t sym, uint32_t held) {
+    Press p = { .code = code, .sym = sym, .text = xkb_keysym_to_utf32(sym), .letter = xkb_keysym_to_utf32(xkb_keysym_to_lower(sym)), .named = named_key(sym), .held = held };
     p.mods = (held & 1 ? MOD_SHIFT : 0) | (held & 4 ? MOD_CTRL : 0) | (held & 8 ? MOD_ALT : 0) | (held & 64 ? MOD_SUPER : 0);
     return p;
 }
@@ -141,8 +145,12 @@ void bloodcast_key_down(Window *w, Keyboard *k, uint32_t code, bool repeat) {
     if (!k->state) return;
     Press p = press_of(k, code);
     p.repeat = repeat;
-    if (bloodcast_recorded(p.mods, p.named ? p.named : p.letter >= 32 && p.letter < 0xF700 ? (int32_t)p.letter : 0)) return;
-    if (!bloodcast_method_takes(w, k, &p)) bloodcast_pressed(w, k, &p);
+    bloodcast_press(w, k, &p);
+}
+
+void bloodcast_press(Window *w, Keyboard *k, const Press *p) {
+    if (bloodcast_recorded(p->mods, p->named ? p->named : p->letter >= 32 && p->letter < 0xF700 ? (int32_t)p->letter : 0)) return;
+    if (!bloodcast_method_takes(w, k, p)) bloodcast_pressed(w, k, p);
 }
 
 void bloodcast_key_up(Window *w, Keyboard *k, uint32_t code) {

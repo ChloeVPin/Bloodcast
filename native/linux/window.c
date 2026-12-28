@@ -103,8 +103,26 @@ int64_t bloodcast_right_click(void) {
     return at;
 }
 
+// The middle button puts the text that is selected anywhere to where it is pressed, as everywhere on Linux.
+static void put_selected(Window *w) {
+    enum { MOST = 8000 };
+    uint8_t *text = malloc(MOST + 1);
+    int64_t len = text ? bloodcast_selected_text(text, MOST) : 0;
+    // It becomes one line.
+    while (len > 0 && text[len - 1] < ' ') len--;
+    for (int64_t i = 0; i < len; i++) if (text[i] < ' ' || text[i] == 127) text[i] = ' ';
+    if (len > 0) text[len] = 0, bloodcast_commit(w, (const char *)text);
+    free(text);
+}
+
 void bloodcast_push_point(Window *w, uint32_t kind, uint32_t mods, float x, float y) {
     bool inside = x >= 0 && y >= 0 && x < w->w_pt && y < w->h_pt;
+    if (mods & BUTTON_MIDDLE) {
+        if (kind != EV_DOWN || !inside || !w->over_text) return;
+        bloodcast_push_point(w, EV_DOWN, 0, x, y);
+        bloodcast_push_point(w, EV_UP, 0, x, y);
+        return put_selected(w);
+    }
     if (kind == EV_DOWN) bloodcast_pressed_in(w);
     if (kind == EV_DOWN && mods & BUTTON_RIGHT && inside && (w->kind & WINDOW_KIND_MASK) == WINDOW_PANEL) right_at = (int64_t)x * 65536 + (int64_t)y;
     bloodcast_push(w, (HostEvent){ .kind = kind, .mods = mods, .a = sixteenth(x), .b = sixteenth(y) });

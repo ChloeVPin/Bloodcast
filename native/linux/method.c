@@ -271,7 +271,7 @@ static DBusHandlerResult heard(DBusConnection *bus, DBusMessage *m, void *unused
     else if (!strcmp(what, "ForwardKeyEvent")) {
         uint32_t sym, code, held;
         if (dbus_message_get_args(m, NULL, DBUS_TYPE_UINT32, &sym, DBUS_TYPE_UINT32, &code, DBUS_TYPE_UINT32, &held, DBUS_TYPE_INVALID) && !(held & 1u << 30)) {
-            Press p = bloodcast_press_for(sym, held & 0xFF);
+            Press p = bloodcast_press_for(code + 8, sym, held & 0xFF);
             bloodcast_pressed(in, in->with == &bloodcast_x11 ? bloodcast_x_keyboard() : bloodcast_wl_keyboard(), &p);
         }
     }
