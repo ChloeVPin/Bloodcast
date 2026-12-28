@@ -193,6 +193,8 @@ static void on_enter(void *data, struct wl_keyboard *k, uint32_t at, struct wl_s
     (void)data, (void)k, (void)keys;
     serial = at;
     typed_in = window_with(surface);
+    // Closed again already.
+    if (typed_in && ((WlWindow *)typed_in->own)->stage == AWAY) typed_in = NULL;
     if (!typed_in) return;
     asks_back = false;
     if (turned_away && is_panel(typed_in)) return;
@@ -233,8 +235,10 @@ static void on_leave(void *data, struct wl_keyboard *k, uint32_t at, struct wl_s
     (void)data, (void)k, (void)at;
     stop_repeat();
     Window *w = window_with(surface);
+    // One that was closed in the meantime has let go of it, and may be open anew.
+    if (w != typed_in) return;
     typed_in = NULL;
-    if (is_panel(w) && !insists && bloodcast_now_ns() - eased_at < 100000000ull) {
+    if (is_panel(w) && !insists && ((WlWindow *)w->own)->stage == READY && bloodcast_now_ns() - eased_at < 100000000ull) {
         // Nobody can click that fast. This desktop is like Sway.
         insists = true;
         close_catchers();
