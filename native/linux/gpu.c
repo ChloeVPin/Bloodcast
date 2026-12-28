@@ -1149,9 +1149,9 @@ bool bloodcast_gpu_by_hand(BloodcastGpu *g, void (*paint)(void *, int, int), voi
     return p_eglSwapBuffers(gl->display, g->surface);
 }
 
-uint32_t bloodcast_gpu_haze(BloodcastGpu *g, float soft, float at[4]) {
+BloodcastHaze bloodcast_gpu_haze(BloodcastGpu *g, float soft) {
     const BehindPicture *b = g ? bloodcast_behind_picture(g->behind) : NULL;
-    if (!b || !g->desktop || !current(g)) return 0;
+    if (!b || !g->desktop || !current(g)) return (BloodcastHaze){};
     const float w = (float)g->desktop_w, h = (float)g->desktop_h;
     float reach;
     p_glBindVertexArray(g->s->vao);
@@ -1159,8 +1159,8 @@ uint32_t bloodcast_gpu_haze(BloodcastGpu *g, float soft, float at[4]) {
     int level = soften(g->s, &g->soft, g->desktop, g->desktop_w, g->desktop_h, &(Box){0.0f, 0.0f, w, h}, 1, fmaxf(soft * b->scale, 1.0f), &reach);
     // The smaller pictures end a little later than what they are made of.
     const float one = (float)(1 << level), all_w = (float)g->soft.level[level].w * one, all_h = (float)g->soft.level[level].h * one;
-    memcpy(at, (float[4]){b->x / all_w, b->y / all_h, b->scale / all_w, b->scale / all_h}, sizeof(float[4]));
-    return level ? g->soft.level[level].tex : 0;
+    return (BloodcastHaze){.sharp = g->desktop, .blurred = level ? g->soft.level[level].tex : 0,
+        .sharp_at = {b->x / w, b->y / h, b->scale / w, b->scale / h}, .blurred_at = {b->x / all_w, b->y / all_h, b->scale / all_w, b->scale / all_h}};
 }
 
 static void drop_flow(BloodcastGpu *g) {

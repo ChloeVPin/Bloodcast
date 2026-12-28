@@ -90,9 +90,9 @@ static void paper_icon(Paper *p, uint64_t kind, const char *name, float pt, uint
 static struct {
     Opening *o;
     Window *on;
-    GLuint program, field, paper, haze;
+    GLuint program, field, paper;
     GLint look, size;
-    float haze_at[4];
+    BloodcastHaze behind;
     bool failed;
     uint64_t last;
     float leaves, gone;
@@ -104,7 +104,7 @@ static const char k_vertex[] =
 static const char k_head[] = "#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\n";
 static const char k_fragment_head[] =
     "#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\n"
-    "uniform vec4 u[21]; uniform vec4 u_size; uniform vec4 u_haze_at; uniform sampler2D u_field; uniform sampler2D u_paper; uniform sampler2D u_haze; out vec4 o_color;\n"
+    "uniform vec4 u[21]; uniform vec4 u_size; uniform vec4 u_haze_at; uniform vec4 u_sharp_at; uniform sampler2D u_field; uniform sampler2D u_paper; uniform sampler2D u_haze; uniform sampler2D u_sharp; out vec4 o_color;\n"
     "vec4 field_at(vec2 at) { return textureLod(u_field, at, 0.0); }\n"
     "vec4 paper_at(vec2 at) { return textureLod(u_paper, at / u_size.xy, 0.0); }\n"
     "vec4 paint(vec2 at, float noise);\n"
@@ -119,7 +119,9 @@ static const char k_fragment_head[] =
     "void main() { vec2 at = vec2(gl_FragCoord.x, u_size.z - gl_FragCoord.y);\n"
     "    float noise = fract(52.9829189 * fract(dot(at, vec2(0.06711056, 0.00583715))));\n"
     "    o_color = paint(at / u[0].z, noise);\n"
-    "    if (u_size.w > 0.0) o_color += vec4(haze(u_haze_at.xy + at / u[0].z * u_haze_at.zw) + (noise - 0.5) / 255.0, 1.0) * u_size.w * (1.0 - o_color.a); }\n";
+    "    vec4 under = u_size.w > 0.0 ? vec4(haze(u_haze_at.xy + at / u[0].z * u_haze_at.zw) + (noise - 0.5) / 255.0, 1.0) * u_size.w : vec4(0.0);\n"
+    "    if (u_sharp_at.z > 0.0) under += vec4(textureLod(u_sharp, u_sharp_at.xy + at / u[0].z * u_sharp_at.zw, 0.0).rgb, 1.0) * (1.0 - u_size.w);\n"
+    "    o_color += under * (1.0 - o_color.a); }\n";
 _Static_assert(UNIFORMS == 21, "the shader has as many");
 
 static GLuint texture(void) {
@@ -171,15 +173,20 @@ static void paint(void *data, int w, int h) {
     p_glActiveTexture(GL_TEXTURE0 + 1);
     p_glBindTexture(GL_TEXTURE_2D, show.paper);
     p_glActiveTexture(GL_TEXTURE0 + 2);
-    p_glBindTexture(GL_TEXTURE_2D, show.haze);
+    p_glBindTexture(GL_TEXTURE_2D, show.behind.blurred);
+    p_glActiveTexture(GL_TEXTURE0 + 3);
+    p_glBindTexture(GL_TEXTURE_2D, show.behind.sharp);
     p_glUseProgram(show.program);
     p_glUniform4fv(show.look, UNIFORMS, look.v[0]);
     // What is behind gets out of focus as it gets darker, or lighter.
-    p_glUniform4f(show.size, o->paper_w, o->paper_h, (float)h, show.haze ? clampf(look.v[1][2] / 0.65f, 0, 1) * look.v[1][3] : 0);
-    p_glUniform4fv(p_glGetUniformLocation(show.program, "u_haze_at"), 1, show.haze_at);
+    p_glUniform4f(show.size, o->paper_w, o->paper_h, (float)h, show.behind.blurred ? clampf(look.v[1][2] / 0.65f, 0, 1) * look.v[1][3] : 0);
+    p_glUniform4fv(p_glGetUniformLocation(show.program, "u_haze_at"), 1, show.behind.blurred_at);
+    // Nothing shines through on X11 without a compositor, so there it is drawn as well.
+    p_glUniform4fv(p_glGetUniformLocation(show.program, "u_sharp_at"), 1, show.on->on.alpha ? (float[4]){} : show.behind.sharp_at);
     p_glUniform1i(p_glGetUniformLocation(show.program, "u_field"), 0);
     p_glUniform1i(p_glGetUniformLocation(show.program, "u_paper"), 1);
     p_glUniform1i(p_glGetUniformLocation(show.program, "u_haze"), 2);
+    p_glUniform1i(p_glGetUniformLocation(show.program, "u_sharp"), 3);
     p_glViewport(0, 0, w, h);
     p_glDisable(GL_BLEND);
     p_glDisable(GL_SCISSOR_TEST);
@@ -266,7 +273,7 @@ uint64_t bloodcast_opening(uint64_t light, const uint8_t *text, size_t len) {
     if (glass) bloodcast_gpu_before_show(glass);
     bloodcast_behind_hold(true);
     __wrap_blood_ui_set_visible(handle, 1);
-    show.haze = bloodcast_gpu_haze(show.on->gpu, HAZE, show.haze_at);
+    show.behind = bloodcast_gpu_haze(show.on->gpu, HAZE);
     uint64_t result = 1, until = bloodcast_now_ns() + 90000000000ull;
     bool due = true;
     while (show.on->visible && !opening_done(show.o) && bloodcast_now_ns() < until) {

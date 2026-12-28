@@ -15,6 +15,7 @@ A new look in glass, and a lot more to find: emoji, windows, bookmarks, timers, 
 - **Edit your files in Settings.** Search opens your commands and links right there. The editor keeps what you have not saved, asks before it writes over what another app changed, and marks a line with a mistake
 - **The search turns into Settings.** One window becomes the other, and Esc brings you back
 - **Aliases while you record.** On the Shortcuts page, Record also offers an alias, which slides out beside it
+- **A new opening.** On its first start Bloodcast comes in with a short film, then sets itself up with you in three steps. Settings, About plays both again
 - **What’s New, inside Bloodcast.** You are reading it. It comes from GitHub when you open it, and from the app itself when you are offline
 - **Move it.** Drag the search by any empty place. It opens there from then on, on every display, and a double click puts it back
 - **The icon in four styles.** On a Mac, click it in Settings, About to see it light, dark, clear or tinted
