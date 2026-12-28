@@ -74,6 +74,7 @@ pub enum Mode {
     Windows
     Menus
     Bookmarks
+    Projects
     Processes
 }
 
@@ -98,6 +99,7 @@ pub fn Mode.title(m: Mode) -> str {
         .Windows => "Open Windows"
         .Menus => "Menu Items"
         .Bookmarks => "Bookmarks"
+        .Projects => "Recent Projects"
         .Processes => "Running Processes"
     }
 }
@@ -113,6 +115,7 @@ pub fn Mode.symbol(m: Mode) -> str {
         .Windows => "windows"
         .Menus => "command"
         .Bookmarks => "bookmark"
+        .Projects => "code"
         .Processes => "activity"
     }
 }
@@ -129,6 +132,7 @@ pub fn Mode.hint(m: Mode) -> str {
         .Windows => "Go to a window…"
         .Menus => "Find a menu item…"
         .Bookmarks => "Find a bookmark…"
+        .Projects => "Open a project…"
         .Processes => "Find what is running…"
     }
 }
@@ -140,14 +144,14 @@ pub fn Mode.next(m: Mode) -> Mode {
         .Files => .Screenshots
         .Screenshots => .Snippets
         .Snippets => .Emoji
-        .Emoji | .Windows | .Menus | .Bookmarks | .Processes => .All
+        .Emoji | .Windows | .Menus | .Bookmarks | .Projects | .Processes => .All
     }
 }
 
 pub fn Mode.prev(m: Mode) -> Mode {
     match m {
         .All => .Emoji
-        .Clipboard | .Windows | .Menus | .Bookmarks | .Processes => .All
+        .Clipboard | .Windows | .Menus | .Bookmarks | .Projects | .Processes => .All
         .Files => .Clipboard
         .Screenshots => .Files
         .Snippets => .Screenshots
@@ -161,7 +165,10 @@ pub enum MenuAct {
     Close
     Run(Action)
     ToggleFavorite
+    /// Change places with the favorite or pinned copy before this one, or with 1 the one after it.
+    Order(i64)
     Forget
+    LeaveOut
     /// By what it is: the list can move while the menu is open.
     DeleteClip { text: str, image: u64 }
     AskClear
@@ -249,6 +256,7 @@ pub struct State {
     pub emoji: EmojiBook = EmojiBook {}
     pub app_menus: AppMenus = AppMenus {}
     pub bookmarks: Bookmarks = Bookmarks {}
+    pub projects: Projects = Projects {}
     pub processes: Processes = Processes {}
     pub chance: Chance = Chance {}
     pub machine: Machine = Machine {}
@@ -311,6 +319,8 @@ pub struct State {
     /// The key of the habit that the last action added to, until it is known whether it worked.
     pub used: str = ""
     pub favorites: Vec<str> = []
+    /// The keys of what the user never wants to see in the search.
+    pub hidden: Vec<str> = []
     pub habits_dirty: bool = false
     /// Bundle paths of running apps.
     pub running: Vec<str> = []
@@ -419,6 +429,8 @@ pub enum Msg {
     /// Choose the menu row at an index.
     Pick(u64)
     ToggleFavorite
+    /// Move the selected favorite or pinned copy one place up or down among them.
+    Order(i64)
     /// To the next picture in a line, or the one before.
     Side(i64)
     /// Show or close Quick Look.
@@ -492,6 +504,7 @@ pub fn load_all(mut s: State) needs { std.sys.Fs, std.sys.Env } {
     let unread: Vec<str> = []
     s.habits = load_habits(mut unread)
     s.favorites = load_favorites(mut unread)
+    s.hidden = load_hidden(mut unread)
     s.timers = load_timers(mut unread)
     s.watch = load_watch()
     for u in unread { s.problems.push(u.clone()) }
@@ -883,6 +896,7 @@ pub fn tile_x(g: Grid, col: u64) -> f32 { EDGE + col.to_f32() * (g.w + g.gap) }
 priv fn second_action(s: State, item: ResultItem) -> Action {
     if item.kind is .File { return .Reveal(item.payload.clone()) }
     if item.kind is .Printed { return .Copy(all_printed(s)) }
+    if project_of(s, item) is .Some(p) { return if p.host.len() == 0u64 { .Reveal(p.path.clone()) } else { .Copy(p.path.clone()) } }
     if is_script(item) { return .Edit(script_path(s, item)) }
     let main = action_of(s, item)
     let copy = copying(main)
@@ -922,6 +936,7 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
         let path = item.payload.clone()
         if !(main is .Open(_)) { first.push(MenuItem { label: "Open", act: .Run(.Open(path.clone())) }) }
         if is_folder(s, path) { first.push(MenuItem { label: "Look Inside", act: .LookInside(path.clone()), hint: if can_go_in(s) { "⇥" } else { "" } }) }
+        if is_folder(s, path) { first.push(MenuItem { label: "Open in Terminal", act: .Run(shell_in(path, "")) }) }
         first.push(MenuItem { label: "Open With…", act: .OpenWith(path.clone()) })
         first.push(MenuItem { label: s.os.pick("Quick Look", "Preview"), act: .Peek, hint: "⌘Y" })
         first.push(MenuItem { label: s.os.show_label(), act: .Run(.Reveal(path.clone())), hint: "⌘↩" })
@@ -950,6 +965,7 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
         }
     }
     if item.kind is .Bookmark { if main is .Open(link) { first.push(MenuItem { label: "Save as Link…", act: .Run(ask_link(link)) }) } }
+    if project_of(s, item) is .Some(p) { for m in project_actions(s, p) { first.push(m.clone()) } }
     if process_of(s, item) is .Some(p) {
         for i in 0..p.ports.len() { if i < 3u64 { first.push(MenuItem { label: "Open localhost:${p.ports[i]}", act: .Run(.Open("http://localhost:${p.ports[i]}")) }) } }
         first.push(MenuItem { label: "Copy Process ID", act: .Run(.Copy("${p.pid}")) })
@@ -976,10 +992,13 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
     let own: Vec<MenuItem> = []
     if item.key.len() > 0u64 {
         if can_favor(item) { own.push(MenuItem { label: if s.favorites.contains(item.key) { "Remove from Favorites" } else { "Add to Favorites" }, act: .ToggleFavorite, hint: "⌘F" }) }
+        for m in order_actions(s, s.sel) { own.push(m.clone()) }
         if heat_of(s.habits, item.key, s.now) > 0.0 { own.push(MenuItem { label: "Forget Past Use", act: .Forget }) }
+        if can_leave_out(s, item) { own.push(MenuItem { label: "Hide from Search", act: .LeaveOut }) }
     }
     if clip {
         own.push(MenuItem { label: pin_label(s, item), act: .ToggleFavorite, hint: "⌘F" })
+        for m in order_actions(s, s.sel) { own.push(m.clone()) }
         own.push(MenuItem { label: "Delete from History", act: .DeleteClip { text: s.clipboard[item.source].text.clone(), image: s.clipboard[item.source].image.id } })
         if pin_count(s.clipboard) < s.clipboard.len() { own.push(MenuItem { label: "Clear History…", act: .AskClear, danger: true }) }
     }
@@ -1038,6 +1057,7 @@ pub fn primary_label(s: State, item: ResultItem) -> str {
         }
         .Window => "Go to Window"
         .Bookmark => "Open"
+        .Project => if project_of(s, item) is .Some(p) { "Open in ${p.editor}" } else { "Open" }
         .Process => if item.action is .QuitApp(_) || (s.os is .Mac && is_running(s.running, item.payload, false)) { "Quit" } else { "Stop" }
         .Timer => if item.action is .StopTimer(_) { "Stop" } else if item.title.starts_with("Set") { "Set" } else { "Start" }
         .Fallback => if item.title.starts_with("Translate ") { "Translate" } else if item.title.starts_with("Find ") { "Open" } else { "Search" }
@@ -1126,6 +1146,7 @@ priv fn same_item(a: ResultItem, b: ResultItem) -> bool {
         .MenuItem | .Bookmark | .Timer => a.action == b.action
         // Another program can get its number.
         .Process => a.source == b.source && a.title == b.title
+        .Project => a.note == b.note
         _ => a.title == b.title && a.payload == b.payload
     }
 }
@@ -1263,6 +1284,8 @@ priv fn pick(mut s: State, index: u64) {
     match choice.act {
         .Close => {}
         .ToggleFavorite => if item is .Some(it) { toggle_favorite(mut s, it) },
+        .Order(delta) => move_in_order(mut s, delta),
+        .LeaveOut => if item is .Some(it) { leave_out(mut s, it) },
         .Only(kind) => {
             s.only = kind.clone()
             restart(mut s)
@@ -1291,6 +1314,8 @@ priv fn pick(mut s: State, index: u64) {
             if r.of(recast_text(s, it)) is .Some(text) { run_item(mut s, "", if s.can_paste { .Paste(text) } else { .Copy(text) }) }
         }
         .LookInside(path) => {
+            // Projects are no place to walk through folders in.
+            if s.mode is .Projects { enter(mut s, .All) }
             s.only = ""
             s.query = search_inside(s, path)
             s.views += 1
@@ -1522,6 +1547,7 @@ pub fn update(mut s: State, move msg: Msg) {
             if !leave_menu(mut s) { return }
             if s.results.get_cloned(s.sel) is .Some(item) { toggle_favorite(mut s, item) }
         }
+        .Order(delta) => if leave_menu(mut s) { move_in_order(mut s, delta) },
         .SetMode(m) => {
             close_menu(mut s)
             enter(mut s, m)
@@ -1757,6 +1783,7 @@ pub fn reset_after_hide(mut s: State) {
     s.only = ""
     s.emoji = EmojiBook {}
     s.bookmarks = Bookmarks {}
+    s.projects = Projects {}
     s.chance = Chance {}
     s.machine = Machine {}
     s.look = Look { unread: s.look.unread, slow: s.look.slow, no_reader: s.look.no_reader, peeked: s.look.peeked.clone() }

@@ -99,7 +99,7 @@ priv fn in_section(s: State, section: str) -> str {
 test "empty query lists every source in its own section, apps first" {
     let s = fixture()
     assert in_section(s, "Applications") == "Notes|Safari|Visual Studio Code"
-    assert in_section(s, "Commands") == "GitHub|Open config folder|Open Windows|Menu Items|Bookmarks|Running Processes|Run a Command|New Snippet|New Link|New Script|Bloodcast Settings|Import from Raycast|Shortcuts & Aliases|Bloodcast Guide|About Bloodcast|Reload Commands and Snippets"
+    assert in_section(s, "Commands") == "GitHub|Open config folder|Open Windows|Menu Items|Bookmarks|Recent Projects|Running Processes|Run a Command|New Snippet|New Link|New Script|Bloodcast Settings|Import from Raycast|Shortcuts & Aliases|Bloodcast Guide|About Bloodcast|Reload Commands and Snippets"
     assert in_section(s, "Snippets") == "Welcome"
     // The views come first, so that a new user finds them.
     assert in_section(s, "Suggestions") == "Clipboard History|Files|Screenshots|Snippets|Emoji & Symbols"
@@ -1060,7 +1060,7 @@ test "sources can be left out of All and still have their mode" {
     for w in [Switch.Commands, Switch.Snippets, Switch.System] { update(mut s, .Pane(.Flip(w))) }
     assert in_section(s, "Snippets") == "" && in_section(s, "System actions") == ""
     // The way back to the settings stays.
-    assert in_section(s, "Commands") == "Open Windows|Menu Items|Bookmarks|Running Processes|Run a Command|Bloodcast Settings|Import from Raycast|Shortcuts & Aliases|Bloodcast Guide|About Bloodcast|Reload Commands and Snippets"
+    assert in_section(s, "Commands") == "Open Windows|Menu Items|Bookmarks|Recent Projects|Running Processes|Run a Command|Bloodcast Settings|Import from Raycast|Shortcuts & Aliases|Bloodcast Guide|About Bloodcast|Reload Commands and Snippets"
     assert in_section(s, "Suggestions") == "Clipboard History|Files|Screenshots|Snippets|Emoji & Symbols"
     assert s.changed.len() == 3u64 && s.changed[0].0 == "commands" && s.changed[0].1 == "off"
     update(mut s, .SetMode(.Snippets))
@@ -1549,7 +1549,7 @@ test "Cmd+Return, Cmd+1 and Quick Look first show what was scrolled away" {
 }
 
 test "a question and a filter take no shortcut meant for the row behind them" {
-    for m in [Msg.SecondAction, Msg.ToggleFavorite, Msg.Peek] {
+    for m in [Msg.SecondAction, Msg.ToggleFavorite, Msg.Order(1), Msg.Peek] {
         let s = with_notes(3u64)
         s.can_paste = true
         update(mut s, .OpenFilter)
@@ -1690,7 +1690,7 @@ priv fn full() -> State {
 /// One thing that a user can do, as a message.
 priv fn anything(mut r: std.rand.Rng) -> Msg {
     let words = ["", "s", "sa", "saf", "note", "restart", "empty trash", "rs", "wk", "clip", "2+2", "zzzz", "sagari", "a", "e"]
-    match r.below(26u64) {
+    match r.below(28u64) {
         0 | 1 | 2 => .SetQuery(words[r.below(words.len())].clone())
         3 | 4 | 5 => .Move(1)
         6 => .Move(-1)
@@ -1709,6 +1709,7 @@ priv fn anything(mut r: std.rand.Rng) -> Msg {
         22 => .Back
         23 => .ClipboardCaptured { text: "copy ${r.below(40u64)}", from: "" }
         24 => .ClipboardMarked(r.below(20u64).to_i64())
+        25 | 26 => .Order(if r.below(2u64) == 0u64 { -1 } else { 1 })
         _ => .Hide
     }
 }

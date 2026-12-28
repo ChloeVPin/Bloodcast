@@ -44,6 +44,7 @@ fn empty_title(s: State) -> str {
         .Emoji => "No font for emoji"
         .Windows => "No open windows"
         .Bookmarks => "No bookmarks found"
+        .Projects => "No projects yet"
         .Processes => if s.only == "port" { "Nothing listens on a port" } else { "Nothing is running" }
         .Menus => ""
         .All => if is_asking(s) { s.asking.what.name.clone() } else if is_showing(s) { s.showing.shell.name.clone() } else { "Nothing to show" }
@@ -71,6 +72,7 @@ pub fn empty_subtitle(s: State) -> str {
         .Snippets => "Make one with New Snippet, or add .md or .txt files to ${own_folder(s)}/snippets"
         .Windows => "Windows of other apps on this desktop appear here"
         .Bookmarks => "Reads those of Chrome, Edge, Brave, Vivaldi, Opera and Firefox"
+        .Projects => "What you open in VS Code, Cursor, IntelliJ and the like appears here"
         .Processes => "Programs that you started appear here"
         .Menus => ""
         .All => if is_asking(s) { asking_help(s) } else if is_showing(s) { printed_help(s) } else { "Try an app name, 20% of 150, or 500 km to mi" }
@@ -145,7 +147,7 @@ fn row_word(mut v: ui.View<Msg>, s: State, item: ResultItem, on: bool, font: ui.
     // The shortcut stands there, and the footer tells what Return does.
     if item.kind is .MenuItem { return "" }
     // What it takes is what one looks for there, and the footer says the rest.
-    if !on || item.kind is .Process { return fit(mut v, row_note(item), font, WORD_ROOM) }
+    if !on || item.kind is .Process | .Project { return fit(mut v, row_note(item), font, WORD_ROOM) }
     let does = primary_label(s, item)
     // So is the time that is left, and what tells it from another one of its name.
     if item.note.len() > 0u64 && (item.kind is .Timer | .Window | .Bookmark | .File || item.action is .Carry(.LetSleep) | .Carry(.Stopwatch) | .ShowRun(_)) {
@@ -200,6 +202,19 @@ fn far_keys() -> Vec<(ui.KeyIn, ui.Mods, Msg)> {
     ]
 }
 
+/// The keys that move a favorite or a pinned copy among its like, see `order_keys`.
+fn order_moves(s: State) -> Vec<(ui.KeyIn, ui.Mods, Msg)> {
+    let held = if s.os is .Linux { ui.Mods { cmd: true, shift: true } } else { ui.Mods { cmd: true, opt: true } }
+    // With letters in the field, these mark them.
+    if s.query.len() > 0u64 { return [] }
+    let out: Vec<(ui.KeyIn, ui.Mods, Msg)> = [(ui.KeyIn.Up, held, .Order(-1)), (ui.KeyIn.Down, held, .Order(1))]
+    if s.mode.is_grid() {
+        out.push((ui.KeyIn.Left, held, .Order(-1)))
+        out.push((ui.KeyIn.Right, held, .Order(1)))
+    }
+    out
+}
+
 /// What goes on in a view, beside the search field.
 pub fn view_hint(s: State) -> str {
     if s.mode is .Clipboard && s.paused { return "Paused" }
@@ -216,7 +231,7 @@ pub fn spoken(s: State) -> str {
 }
 
 /// Nothing is there, and something may still come in a moment.
-fn coming(s: State) -> bool { s.results.len() == 0u64 && (s.look.waiting || s.windows.waiting || menus_pending(s) || bookmarks_pending(s)) }
+fn coming(s: State) -> bool { s.results.len() == 0u64 && (s.look.waiting || s.windows.waiting || menus_pending(s) || bookmarks_pending(s) || projects_pending(s)) }
 
 priv fn spoken_selection(s: State) -> str {
     if s.menu.open {
@@ -473,6 +488,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
         v.key(ui.KeyIn.Tab, ui.Mods { shift: true }, .CycleMode(true))
         v.key(ui.KeyIn.Down, ui.Mods {}, .Move(1))
         v.key(ui.KeyIn.Up, ui.Mods {}, .Move(-1))
+        for k in order_moves(s) { v.key(k.0, k.1, k.2.clone()) }
         for k in far_keys() { v.key(k.0, k.1, k.2.clone()) }
         v.key(ui.KeyIn.Char { ch: 113u32 }, ui.Mods { cmd: true }, .Quit)
         v.key(ui.KeyIn.Char { ch: 114u32 }, ui.Mods { cmd: true }, .Reload)
@@ -494,6 +510,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                     mind_letters(mut v, "search", s.query, field_font, s.marked, |move how| .Mark { field: "search", text: s.query.clone(), how }, 0.0, .None)
                     v.on_key(ui.KeyIn.Down, ui.Mods {}, .Move(1))
                     v.on_key(ui.KeyIn.Up, ui.Mods {}, .Move(-1))
+                    for k in order_moves(s) { v.on_key(k.0, k.1, k.2.clone()) }
                     for k in far_keys() { v.on_key(k.0, k.1, k.2.clone()) }
                     v.on_key(ui.KeyIn.Enter, ui.Mods {}, .ActivateSelected)
                     v.on_key(ui.KeyIn.Enter, ui.Mods { cmd: true }, .SecondAction)

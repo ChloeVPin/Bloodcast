@@ -40,7 +40,7 @@ test "a running app is hidden or restarted when it is told to" {
     s.os = .Linux
     update(mut s, .CloseMenu)
     update(mut s, .OpenActions)
-    assert !s.menu.items.any(|i| i.label.starts_with("Hide")) && s.menu.items.any(|i| i.label == "Restart Safari")
+    assert !s.menu.items.any(|i| i.label == "Hide Safari") && s.menu.items.any(|i| i.label == "Restart Safari")
     s.windows.powers = CAN_MINIMIZE
     update(mut s, .CloseMenu)
     update(mut s, .OpenActions)

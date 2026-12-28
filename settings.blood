@@ -149,6 +149,8 @@ pub enum PaneMsg {
     ChooseApp
     SkipApp(str)
     KeepApp(str)
+    /// Show what was hidden from the search, by its key.
+    ShowAgain(str)
     Dangerous(Danger)
     /// Look for something to give an alias or a shortcut.
     Find(str)
@@ -324,6 +326,7 @@ priv fn apply_pane(mut s: State, move msg: PaneMsg) {
             s.prefs.skip.retain(|n| n != name)
             s.changed.push(("clipboard_skip", std.text.join(s.prefs.skip, ", ")))
         }
+        .ShowAgain(key) => bring_back(mut s, key),
         .Dangerous(what) => {
             if sure != .Some(what) {
                 s.pane.sure = .Some(what)
@@ -547,6 +550,8 @@ priv fn search_groups(s: State) -> Vec<FormGroup> {
         FormGroup { title: "Calculator", rows: [FormRow { key: "currency", title: "Convert currencies", sub: rates_line(s), also: "money exchange rates online euro dollar", controls: [switch_of(s.prefs, .Currency)] }], foot: if s.prefs.currency { "For information, not for payments: a bank or a card uses its own rates." } else { "" } }
         import_entry(s)
     ]
+    let hidden = [FormRow { key: "hidden:${h.0}", title: h.1.clone(), also: "ignored disabled excluded", controls: [button("unhide:${h.0}", "Show Again")] } for h in hidden_names(s)]
+    if hidden.len() > 0u64 { out.push(FormGroup { title: "Hidden from the search", rows: hidden, foot: "An alias or a shortcut still reaches them." }) }
     if s.problems.len() > 0u64 { out.push(FormGroup { title: "In your files", rows: [FormRow { key: "problem_$i", title: s.problems[i].clone(), bad: true } for i in 0..s.problems.len()] }) }
     out
 }
@@ -630,7 +635,7 @@ pub fn kind_name(item: ResultItem) -> str {
         .System => if item.note.len() > 0u64 { item.note.clone() } else { "System action" }
         .Setting => "System Settings"
         .File => item.note.clone()
-        .Window | .Bookmark | .Process => item.note.clone()
+        .Window | .Bookmark | .Project | .Process => item.note.clone()
         .Timer => "Timer"
         .Calculator | .Currency | .Clipboard | .Fallback | .Printed | .Emoji | .MenuItem => ""
         .Command => match item.action {
@@ -804,6 +809,7 @@ pub fn pane_event(s: State, key: str, value: str) -> Option<PaneMsg> {
         "skip_add" => .Some(.ChooseApp)
         "skipped" => .Some(.SkipApp(value.clone()))
         "unskip" => .Some(.KeepApp(rest))
+        "unhide" => .Some(.ShowAgain(rest))
         "clear" => .Some(.Dangerous(.ClearHistory))
         "reset" => .Some(.Dangerous(.ResetRanking))
         "import" => .Some(.Import(.ChooseFile))

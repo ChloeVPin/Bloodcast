@@ -12,6 +12,7 @@
 - Open Windows lists every window, and Return goes there
 - Menu Items finds what is in the menus of the app you came from, and Return chooses it
 - Bookmarks finds those of Chrome, Edge, Brave, Vivaldi, Opera and Firefox by name, site or folder
+- Recent Projects lists the folders you last had open in VS Code, Cursor, Windsurf, VSCodium, IntelliJ, Android Studio and others, also those on servers. Return opens one in its editor, and Cmd+K opens a terminal there
 - Running Processes shows what each app and program takes, with its helpers in one row, and quits or stops it. It also tells which one listens on a port: type `port 3000` or `kill port 3000`
 
 ### Commands and apps
@@ -62,6 +63,8 @@
 - Search one website: `youtube cats`, `wiki ada lovelace` or `maps berlin`. `translate good morning to german` opens Google Translate
 - The search knows other words for things: `reboot` finds Restart, `do not disturb` finds Focus, `imessage` finds Messages, and `help` finds the guide to Bloodcast
 - Fewer names that only have the letters you typed scattered in them, so that what you see is what you meant
+- Give your favorites the order you like, with Cmd+Option+Up and Down or from Cmd+K. It works for pinned copies and favorite emoji too
+- Hide from Search in Cmd+K leaves out what you never look for. Settings, Search shows it again
 - Your Downloads, Documents and other folders are in the search, and can have an alias or a shortcut
 - Walk through your folders: `~/` lists your home folder, Tab goes into the selected folder and Shift+Tab back out
 - `latest downloads` lists what came into Downloads last, to open, copy or look into it. It can have a keyboard shortcut

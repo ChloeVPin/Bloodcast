@@ -86,7 +86,7 @@ pub fn row_art(item: ResultItem) -> ArtSpec {
         if is_picture(item.payload) { return ArtSpec { kind: .Thumb, name: item.payload.clone(), size: ROW_ICON, tall: ROW_ICON } }
         if item.payload.byte(0u64) >= 128u8 { return ArtSpec { kind: .Emoji, name: item.payload.clone(), size: ROW_ICON, pt: ROW_GLYPH } }
     }
-    if item.kind is .App | .Setting | .File | .Window { return ArtSpec { kind: .File, name: item.payload.clone(), size: ROW_ICON } }
+    if item.kind is .App | .Setting | .File | .Window | .Project { return ArtSpec { kind: .File, name: item.payload.clone(), size: ROW_ICON } }
     if item.kind is .Process | .Command && item.payload.starts_with("/") { return ArtSpec { kind: .File, name: item.payload.clone(), size: ROW_ICON } }
     glyph_row(item.payload)
 }
