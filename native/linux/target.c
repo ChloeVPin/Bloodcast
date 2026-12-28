@@ -10,10 +10,20 @@
 
 // --- Which desktop file a window belongs to
 
-typedef struct { char *id, *class, *path; bool hidden; } Known;
+typedef struct { char *id, *class, *program, *path; bool hidden; } Known;
 static Known *known;
 static size_t known_count;
 static uint64_t known_at;
+
+// The name of the program that an entry starts, or NULL.
+static char *program_in(const char *text) {
+    char *exec = bloodcast_entry(text, "Desktop Entry", "Exec", false);
+    size_t len = exec ? strcspn(exec, " ") : 0;
+    if (exec) exec[len] = 0;
+    char *slash = exec ? strrchr(exec, '/') : NULL, *name = exec && *exec ? strdup(slash ? slash + 1 : exec) : NULL;
+    free(exec);
+    return name;
+}
 
 static void add_known(const char *folder, const char *prefix, int depth) {
     DIR *dir = opendir(folder);
@@ -28,7 +38,7 @@ static void add_known(const char *folder, const char *prefix, int depth) {
             if (more) {
                 known = more;
                 known[known_count++] = (Known){
-                    bloodcast_format("%s%.*s", prefix, (int)(ending - e->d_name), e->d_name), bloodcast_entry(text, "Desktop Entry", "StartupWMClass", false), path, hidden && !strcmp(hidden, "true"),
+                    bloodcast_format("%s%.*s", prefix, (int)(ending - e->d_name), e->d_name), bloodcast_entry(text, "Desktop Entry", "StartupWMClass", false), program_in(text), path, hidden && !strcmp(hidden, "true"),
                 };
                 path = NULL;
             }
@@ -45,7 +55,7 @@ static void add_known(const char *folder, const char *prefix, int depth) {
 }
 
 static void read_known(void) {
-    for (size_t i = 0; i < known_count; i++) free(known[i].id), free(known[i].class), free(known[i].path);
+    for (size_t i = 0; i < known_count; i++) free(known[i].id), free(known[i].class), free(known[i].program), free(known[i].path);
     known_count = 0;
     known_at = bloodcast_now_ns();
     for (const char *const *dir = bloodcast_data_dirs(); *dir; dir++) {
@@ -69,12 +79,13 @@ static const char *app_of(const char *name) {
             if (known && bloodcast_now_ns() - known_at < 30000000000ull) return NULL;
             read_known();
         }
-        // Some call themselves by their class, some by the name of the file, and some only by its last part.
-        for (int how = 0; how < 3; how++) {
+        // Some call themselves by their class, some by the name of the file, some only by its last part, and old ones by
+        // their program.
+        for (int how = 0; how < 4; how++) {
             const Known *hidden = NULL;
             for (size_t i = 0; i < known_count; i++) {
                 const Known *k = &known[i];
-                bool same = how == 0 ? k->class && !strcasecmp(k->class, name) : how == 1 ? !strcasecmp(k->id, name) : !strcasecmp(last_part(k->id), name) || !strcasecmp(k->id, last_part(name));
+                bool same = how == 0 ? k->class && !strcasecmp(k->class, name) : how == 1 ? !strcasecmp(k->id, name) : how == 2 ? !strcasecmp(last_part(k->id), name) || !strcasecmp(k->id, last_part(name)) : k->program && !strcasecmp(k->program, name);
                 if (same && !k->hidden) return k->path;
                 if (same && !hidden) hidden = k;
             }

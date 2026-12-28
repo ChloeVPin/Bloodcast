@@ -1,7 +1,9 @@
 // Desktop files, and which kinds of files their apps open.
 #include "desktop.h"
 #include <ctype.h>
+#include <fnmatch.h>
 #include <locale.h>
+#include <pthread.h>
 #include <strings.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -40,6 +42,39 @@ const char *const *bloodcast_data_dirs(void) {
     add_folder(&all, &n, strdup("/usr/local/share"));
     add_folder(&all, &n, strdup("/usr/share"));
     return (const char *const *)all;
+}
+
+static char *user_dirs;
+static void read_user_dirs(void) {
+    char *path = bloodcast_format("%s/user-dirs.dirs", bloodcast_config_home());
+    user_dirs = bloodcast_read_file(path, NULL);
+    free(path);
+}
+
+const char *bloodcast_user_folder(const char *key) {
+    static struct { const char *key; char *path; } known[12];
+    static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
+    pthread_mutex_lock(&lock);
+    if (!user_dirs) read_user_dirs();
+    size_t i = 0, len = strlen(key);
+    while (i < 11 && known[i].key && strcmp(known[i].key, key)) i++;
+    if (!known[i].key) {
+        known[i].key = key;
+        for (const char *line = user_dirs; line && *line; line = strchr(line, '\n') ? strchr(line, '\n') + 1 : NULL) {
+            const char *value = line + len + 2, *end = strncmp(line, key, len) || strncmp(line + len, "=\"", 2) ? NULL : strpbrk(value, "\"\n");
+            if (!end || *end != '"') continue;
+            free(known[i].path);
+            bool home = !strncmp(value, "$HOME", 5);
+            known[i].path = bloodcast_format("%s%.*s", home ? bloodcast_home() : "", (int)(end - value) - (home ? 5 : 0), value + (home ? 5 : 0));
+            // One that is turned off stands for the home folder.
+            size_t n = strlen(known[i].path);
+            if (n && known[i].path[n - 1] == '/') known[i].path[--n] = 0;
+            if (!strcmp(known[i].path, bloodcast_home())) free(known[i].path), known[i].path = NULL;
+        }
+    }
+    const char *path = known[i].path;
+    pthread_mutex_unlock(&lock);
+    return path;
 }
 
 bool bloodcast_desktop_is(const char *name) {
@@ -167,16 +202,27 @@ static char *mime_file(const char *name) {
 }
 
 typedef struct { const char *glob; const char *kind; int weight; } Glob;
-static Glob *globs;
-static size_t glob_count;
+// "*.png" and the like, which nearly all are, by what follows the star. The others one after the other.
+static Glob *endings, *globs;
+static size_t ending_room, glob_count;
+
+static Glob *ending_at(const char *ending) {
+    uint32_t h = 2166136261u;
+    for (const char *c = ending; *c; c++) h = (h ^ (uint8_t)tolower((uint8_t)*c)) * 16777619u;
+    size_t at = h % ending_room;
+    while (endings[at].glob && strcasecmp(endings[at].glob, ending)) at = (at + 1) % ending_room;
+    return &endings[at];
+}
 
 static void read_globs(void) {
-    static bool done;
-    if (done) return;
-    done = true;
     // Kept for good: the names stay in it.
     char *text = mime_file("globs2");
-    size_t cap = 0;
+    size_t lines = 1;
+    for (const char *c = text; c && *c; c++) lines += *c == '\n';
+    ending_room = lines * 2;
+    endings = calloc(ending_room, sizeof *endings);
+    globs = calloc(lines, sizeof *globs);
+    if (!endings || !globs) abort();
     for (char *line = text; line && *line;) {
         char *end = strchrnul(line, '\n'), *next = *end ? end + 1 : end;
         *end = 0;
@@ -185,33 +231,29 @@ static void read_globs(void) {
             *kind++ = 0;
             *glob++ = 0;
             glob[strcspn(glob, ":")] = 0;
-            if (glob_count == cap) {
-                Glob *more = realloc(globs, (cap = cap ? cap * 2 : 2048) * sizeof *more);
-                if (!more) return;
-                globs = more;
-            }
-            globs[glob_count++] = (Glob){ glob, kind, atoi(line) };
+            Glob g = { glob, kind, atoi(line) };
+            if (glob[0] == '*' && glob[1] == '.' && !strpbrk(glob + 1, "*?[")) {
+                g.glob++;
+                Glob *there = ending_at(g.glob);
+                if (!there->glob || g.weight > there->weight) *there = g;
+            } else globs[glob_count++] = g;
         }
         line = next;
     }
 }
 
-static const char *kind_by_name(const char *name) {
-    read_globs();
-    const char *best = NULL;
-    size_t best_len = 0, len = strlen(name);
-    int best_weight = -1;
-    for (size_t i = 0; i < glob_count; i++) {
-        const Glob *g = &globs[i];
-        size_t want = strlen(g->glob);
-        bool hit = g->glob[0] == '*' && !strpbrk(g->glob + 1, "*?[") ? len >= want - 1 && !strcasecmp(name + len - (want - 1), g->glob + 1) : !strcasecmp(g->glob, name);
-        if (hit && (g->weight > best_weight || (g->weight == best_weight && want > best_len))) {
-            best = g->kind;
-            best_len = want;
-            best_weight = g->weight;
-        }
+const char *bloodcast_kind_by_name(const char *name) {
+    static pthread_once_t once = PTHREAD_ONCE_INIT;
+    pthread_once(&once, read_globs);
+    const Glob *best = NULL;
+    // The longest ending says most: ".tar.gz" before ".gz".
+    for (const char *dot = strchr(name, '.'); dot; dot = strchr(dot + 1, '.')) {
+        const Glob *g = ending_at(dot);
+        if (g->glob && (!best || g->weight > best->weight)) best = g;
     }
-    return best;
+    if (best) return best->kind;
+    for (size_t i = 0; i < glob_count; i++) if (fnmatch(globs[i].glob, name, FNM_CASEFOLD) == 0 && (!best || globs[i].weight > best->weight)) best = &globs[i];
+    return best ? best->kind : NULL;
 }
 
 const char *bloodcast_kind_of(const char *path) {
@@ -219,7 +261,7 @@ const char *bloodcast_kind_of(const char *path) {
     if (stat(path, &st)) return "application/octet-stream";
     if (S_ISDIR(st.st_mode)) return "inode/directory";
     const char *name = strrchr(path, '/');
-    const char *kind = kind_by_name(name ? name + 1 : path);
+    const char *kind = bloodcast_kind_by_name(name ? name + 1 : path);
     if (kind) return kind;
     unsigned char head[1024];
     FILE *f = S_ISREG(st.st_mode) ? fopen(path, "re") : NULL;

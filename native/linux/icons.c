@@ -77,32 +77,15 @@ static Making *begin(const char *key, PictureBox box, const char *path, const ui
 
 // The folders of the user's that have an icon of their own.
 static const char *special_folder(const char *path) {
-    static struct { const char *key, *icon; char *path; } known[] = {
-        { "XDG_DESKTOP_DIR", "user-desktop", NULL }, { "XDG_DOWNLOAD_DIR", "folder-download", NULL }, { "XDG_DOCUMENTS_DIR", "folder-documents", NULL }, { "XDG_MUSIC_DIR", "folder-music", NULL },
-        { "XDG_PICTURES_DIR", "folder-pictures", NULL }, { "XDG_VIDEOS_DIR", "folder-videos", NULL }, { "XDG_TEMPLATES_DIR", "folder-templates", NULL }, { "XDG_PUBLICSHARE_DIR", "folder-publicshare", NULL },
+    static const char *const known[][2] = {
+        { "XDG_DESKTOP_DIR", "user-desktop" }, { "XDG_DOWNLOAD_DIR", "folder-download" }, { "XDG_DOCUMENTS_DIR", "folder-documents" }, { "XDG_MUSIC_DIR", "folder-music" },
+        { "XDG_PICTURES_DIR", "folder-pictures" }, { "XDG_VIDEOS_DIR", "folder-videos" }, { "XDG_TEMPLATES_DIR", "folder-templates" }, { "XDG_PUBLICSHARE_DIR", "folder-publicshare" },
     };
-    static bool read;
-    if (!read) {
-        read = true;
-        char *file = bloodcast_format("%s/user-dirs.dirs", bloodcast_config_home()), *text = bloodcast_read_file(file, NULL), *rest = text;
-        for (char *line; (line = strsep(&rest, "\n"));) {
-            for (size_t i = 0; i < sizeof known / sizeof *known; i++) {
-                size_t len = strlen(known[i].key);
-                if (strncmp(line, known[i].key, len) || strncmp(line + len, "=\"", 2)) continue;
-                char *value = line + len + 2, *end = strrchr(value, '"');
-                if (!end || known[i].path) continue;
-                *end = 0;
-                known[i].path = !strncmp(value, "$HOME", 5) ? bloodcast_format("%s%s", bloodcast_home(), value + 5) : strdup(value);
-                // One that is turned off stands for the home folder.
-                size_t n = strlen(known[i].path);
-                if (n && known[i].path[n - 1] == '/') known[i].path[n - 1] = 0;
-            }
-        }
-        free(file);
-        free(text);
-    }
     if (!strcmp(path, bloodcast_home())) return "user-home";
-    for (size_t i = 0; i < sizeof known / sizeof *known; i++) if (known[i].path && !strcmp(known[i].path, path)) return known[i].icon;
+    for (size_t i = 0; i < sizeof known / sizeof *known; i++) {
+        const char *folder = bloodcast_user_folder(known[i][0]);
+        if (folder && !strcmp(folder, path)) return known[i][1];
+    }
     return NULL;
 }
 

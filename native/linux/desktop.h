@@ -4,6 +4,9 @@
 
 // The folders that may hold `applications`, `icons` and `mime`: the user's own, then the system's. NULL ends the list.
 const char *const *bloodcast_data_dirs(void);
+// Where the user keeps, say, "XDG_DOCUMENTS_DIR", or NULL when that is nowhere of its own. `key` must stay. From any
+// thread.
+const char *bloodcast_user_folder(const char *key);
 // `$XDG_CURRENT_DESKTOP` has this name in it.
 bool bloodcast_desktop_is(const char *name);
 
@@ -15,6 +18,8 @@ char *bloodcast_desktop_file(const char *id);
 
 // What kind of file it is, such as "image/png". Never freed.
 const char *bloodcast_kind_of(const char *path);
+// The same by its name alone, or NULL. From any thread.
+const char *bloodcast_kind_by_name(const char *name);
 // The icon's name for such a kind, and a plainer one for it.
 void bloodcast_kind_icons(const char *kind, char *own, char *plain, size_t cap);
 // The desktop files of the apps that open such files, or links of "x-scheme-handler/…", the usual one first. Returns
