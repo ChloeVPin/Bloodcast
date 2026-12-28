@@ -57,6 +57,18 @@ test "a snippet asks one thing after another and pastes the whole" {
     assert s.action == Action.Paste("Dear Ann,\na kind answer. ")
 }
 
+test "an answer is not searched for in the view that is opened instead" {
+    let s = desk()
+    choose(mut s, "wiki")
+    update(mut s, .SetQuery("blood"))
+    update(mut s, .SetMode(.Snippets))
+    assert !is_asking(s) && s.query == "" && s.results.len() == 4u64
+    // A search goes along.
+    update(mut s, .SetQuery("plain"))
+    update(mut s, .SetMode(.All))
+    assert s.query == "plain"
+}
+
 test "one step back is one question back, and leaving forgets the answers" {
     let s = desk()
     choose(mut s, "reply")

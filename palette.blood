@@ -577,6 +577,8 @@ priv fn enter(mut s: State, m: Mode) {
         s.look.asked = ""
     }
     s.mode = m
+    // An answer, or what narrowed down a command's lines, is nothing to search for elsewhere.
+    if is_busy(s) { s.query = "" }
     s.asking = Asking {}
     s.showing = Showing {}
 }
