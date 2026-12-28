@@ -443,6 +443,11 @@ static void place(Window *w) {
     if (w->gpu) bloodcast_gpu_place(w->gpu, NULL, w->x * w->scale, w->y * w->scale);
 }
 
+static void set_panel_states(xcb_window_t id) {
+    static const char *const states[] = { "_NET_WM_STATE_ABOVE", "_NET_WM_STATE_SKIP_TASKBAR", "_NET_WM_STATE_SKIP_PAGER", "_NET_WM_STATE_STICKY" };
+    set_atoms(id, "_NET_WM_STATE", states, 4);
+}
+
 static uint32_t depth_of(xcb_visualid_t visual) {
     for (xcb_depth_iterator_t d = xcb_screen_allowed_depths_iterator(screen); d.rem; xcb_depth_next(&d)) {
         for (xcb_visualtype_iterator_t v = xcb_depth_visuals_iterator(d.data); v.rem; xcb_visualtype_next(&v)) if (v.data->visual_id == visual) return d.data->depth;
@@ -494,8 +499,6 @@ static bool x_open(Window *w) {
     static const char *const types[] = { "_NET_WM_WINDOW_TYPE_DIALOG" };
     set_atoms(own->id, "_NET_WM_WINDOW_TYPE", types, 1);
     if (panel) {
-        static const char *const states[] = { "_NET_WM_STATE_ABOVE", "_NET_WM_STATE_SKIP_TASKBAR", "_NET_WM_STATE_SKIP_PAGER", "_NET_WM_STATE_STICKY" };
-        set_atoms(own->id, "_NET_WM_STATE", states, 4);
         set_numbers(own->id, "_NET_WM_DESKTOP", XCB_ATOM_CARDINAL, (uint32_t[]){ 0xFFFFFFFFu }, 1);
     }
     // No frame and no title bar.
@@ -596,7 +599,11 @@ static void x_show(Window *w) {
         place(w);
         shape(w);
         if (w->gpu) bloodcast_gpu_before_show(w->gpu);
-        if ((w->kind & WINDOW_KIND_MASK) == WINDOW_PANEL) watch_clicks(w, true);
+        if ((w->kind & WINDOW_KIND_MASK) == WINDOW_PANEL) {
+            // The window manager took the states away when it was closed.
+            set_panel_states(own->id);
+            watch_clicks(w, true);
+        }
         xcb_map_window(x, own->id);
         own->mapped = true;
     }
@@ -619,12 +626,7 @@ static void x_hide(Window *w) {
     // The window manager is told as well, in case it had it out of sight already.
     xcb_unmap_notify_event_t ev = { .response_type = XCB_UNMAP_NOTIFY, .event = screen->root, .window = own->id };
     xcb_send_event(x, 0, screen->root, XCB_EVENT_MASK_SUBSTRUCTURE_NOTIFY | XCB_EVENT_MASK_SUBSTRUCTURE_REDIRECT, (const char *)&ev);
-    // It takes the states away with the window.
-    if ((w->kind & WINDOW_KIND_MASK) == WINDOW_PANEL) {
-        static const char *const states[] = { "_NET_WM_STATE_ABOVE", "_NET_WM_STATE_SKIP_TASKBAR", "_NET_WM_STATE_SKIP_PAGER", "_NET_WM_STATE_STICKY" };
-        set_atoms(own->id, "_NET_WM_STATE", states, 4);
-        watch_clicks(w, false);
-    }
+    if ((w->kind & WINDOW_KIND_MASK) == WINDOW_PANEL) watch_clicks(w, false);
     xcb_flush(x);
 }
 

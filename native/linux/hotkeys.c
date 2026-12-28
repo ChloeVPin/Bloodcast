@@ -214,15 +214,26 @@ static char *without(const char *list, const char *name) {
 
 typedef struct { Hotkey keys[64]; size_t count; } Set;
 
-// Alt+Space opens a window's menu there, and would never reach us.
-static void gnome_make_room(const char *name) {
-    char *now = OUTPUT_OF("gsettings", "get", "org.gnome.desktop.wm.keybindings", "activate-window-menu");
-    if (now && in_list(now, name)) {
-        char *rest = without(now, name);
-        free(OUTPUT_OF("gsettings", "set", "org.gnome.desktop.wm.keybindings", "activate-window-menu", rest));
-        free(rest);
+// Alt+Space opens a window's menu on most desktops, and would never reach us. Whether this one had it for that, and gave
+// it up.
+static bool make_room(const char *name) {
+    char *now, *rest = NULL;
+    if (bloodcast_desktop_is("XFCE")) {
+        char *at = bloodcast_format("/xfwm4/custom/%s", name);
+        now = OUTPUT_OF("xfconf-query", "-c", "xfce4-keyboard-shortcuts", "-p", at);
+        bool is = now && strstr(now, "popup_menu_key");
+        if (is) free(OUTPUT_OF("xfconf-query", "-c", "xfce4-keyboard-shortcuts", "-p", at, "-r"));
+        free(at), free(now);
+        return is;
     }
-    free(now);
+    bool mate = bloodcast_desktop_is("MATE");
+    char *schema = mate ? "org.mate.Marco.window-keybindings" : bloodcast_desktop_is("X-Cinnamon") ? "org.cinnamon.desktop.keybindings.wm" : "org.gnome.desktop.wm.keybindings";
+    now = OUTPUT_OF("gsettings", "get", schema, "activate-window-menu");
+    bool is = now && in_list(now, name);
+    if (is) rest = mate ? strdup("disabled") : without(now, name);
+    if (rest) free(OUTPUT_OF("gsettings", "set", schema, "activate-window-menu", rest));
+    free(rest), free(now);
+    return is;
 }
 
 static void gnome_sync(const Set *set) {
@@ -243,7 +254,7 @@ static void gnome_sync(const Set *set) {
         const Hotkey *h = &set->keys[i];
         char *path = bloodcast_format(OWN_KEYS "%llu/", (unsigned long long)h->id), *schema = bloodcast_format(MEDIA_KEYS ".custom-keybinding:%s", path);
         char *name = gnome_name(h), *command = press_command(h->id);
-        gnome_make_room(name);
+        make_room(name);
         // Written only when it differs: GNOME tells everybody of each change.
         const char *const pairs[][2] = { { "name", h->id == 1 ? "Bloodcast" : "Bloodcast shortcut" }, { "command", command }, { "binding", name } };
         for (int k = 0; k < 3; k++) {
@@ -499,12 +510,25 @@ static void sync_later(void) {
 
 static uint64_t taken_by_desktop; // ids for which X11 was refused and the desktop was asked instead
 
+// Asks the window manager to give up the key when it is only for a window's menu.
+static bool x_get(const Hotkey *h) {
+    if (x_take(h->code, h->mods)) return true;
+    char *name = gnome_name(h);
+    bool room = make_room(name), ok = false;
+    free(name);
+    for (int i = 0; room && !ok && i < 12; i++) {
+        usleep(40000);
+        ok = x_take(h->code, h->mods);
+    }
+    return ok;
+}
+
 static bool take(Hotkey h) {
     if (wanted_count == 64 || !bloodcast_sym_of(h.code)) return false;
     bool ok = false;
     switch (way()) {
         case WAY_X:
-            ok = x_take(h.code, h.mods);
+            ok = x_get(&h);
             if (!ok && bloodcast_desktop() == DESKTOP_KDE) ok = kde_take(&h), taken_by_desktop |= ok ? 1ull << (h.id & 63) : 0;
             break;
         case WAY_KDE: ok = kde_take(&h); break;
@@ -586,7 +610,7 @@ uint64_t bloodcast_shortcut_taken(uint64_t code, uint64_t mods) {
 uint64_t bloodcast_shortcut_kept(uint64_t code, uint64_t mods) {
     if (way() != WAY_X || bloodcast_desktop() == DESKTOP_KDE) return 0;
     for (size_t i = 0; i < wanted_count; i++) if (wanted[i].code == code && wanted[i].mods == mods) return 0;
-    if (!x_take((uint32_t)code, (uint32_t)mods)) return 1;
+    if (!x_get(&(Hotkey){ 0, 0, (uint32_t)code, (uint32_t)mods & 15 })) return 1;
     x_release((uint32_t)code, (uint32_t)mods);
     return 0;
 }
