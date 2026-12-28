@@ -14,6 +14,8 @@ pub enum Then {
     SaveLink
     SaveCommand
     MakeScript
+    /// Keep it as a note, or add it to the one in the file that `text` names.
+    SaveNote
 }
 
 @derive(Eq)
@@ -58,6 +60,7 @@ pub fn conclude(t: Template, snippets: Vec<SnippetEntry>, home: str) -> Action {
     if t.then is .Save { return .SaveSnippet { name: told(t, "name"), text: if t.text.len() > 0u64 { t.text.clone() } else { told(t, "text") } } }
     if t.then is .SaveLink { return .SaveLink { name: told(t, "name"), link: if t.text.len() > 0u64 { t.text.clone() } else { told(t, "address") } } }
     if t.then is .SaveCommand { return .SaveCommand { name: told(t, "name"), line: t.text.clone() } }
+    if t.then is .SaveNote { return .SaveNote { text: told(t, "text"), to: t.text.clone(), stay: true } }
     if t.asks.len() > 0u64 { return .RunShell(Shell { name: t.name.clone(), command: with_answers(t.text, t.asks, t.answers), users: true, printed: t.printed }) }
     if t.then is .MakeScript { return .MakeScript(told(t, "name")) }
     let pieces = pieces_of(t.text, snippets)
@@ -72,7 +75,7 @@ pub fn use_filled(t: Template, text: str, home: str) -> Action {
         .Paste => .Paste(text.clone())
         .Copy => .Copy(if t.into is .Link | .Path { open_target(text, home) } else { text.clone() })
         .Run => .RunShell(Shell { name: t.name.clone(), command: text.clone(), users: true, printed: t.printed })
-        .Save | .SaveLink | .SaveCommand | .MakeScript => .None
+        .Save | .SaveLink | .SaveCommand | .MakeScript | .SaveNote => .None
     }
 }
 
@@ -197,11 +200,11 @@ priv fn answers_for(s: State, typed: str) -> Vec<ResultItem> {
     let q = question(s)
     let name = s.asking.what.name.clone()
     let section = if s.asking.questions.len() == 1u64 { name.clone() } else { "$name, ${s.asking.what.answers.len() + 1u64} of ${s.asking.questions.len()}" }
-    if s.asking.what.then is .Save | .SaveLink | .SaveCommand | .MakeScript {
+    if s.asking.what.then is .Save | .SaveLink | .SaveCommand | .MakeScript | .SaveNote {
         let icon = what_symbol(s)
         if typed.len() == 0u64 {
             // A long text is not for one line.
-            if q.key == "text" { out.push(ResultItem { kind: .Fallback, title: "Write it in your text editor", payload: icon, action: .Answer(""), section }) }
+            if q.key == "text" { out.push(ResultItem { kind: .Fallback, title: if s.asking.what.then is .SaveNote && s.asking.what.text.len() > 0u64 { "Open it in your text editor" } else { "Write it in your text editor" }, payload: icon, action: .Answer(""), section }) }
             return out
         }
         if q.key == "name" {
@@ -250,6 +253,7 @@ pub fn asking_hint(s: State) -> str {
 
 /// What to do while nothing is typed.
 pub fn asking_help(s: State) -> str {
+    if s.asking.what.then is .SaveNote { return if s.asking.what.text.len() == 0u64 { "Type the note, then press ${s.os.enter()}" } else { "Type what to add, then press ${s.os.enter()}" } }
     if s.asking.what.then is .Save | .SaveLink | .SaveCommand | .MakeScript {
         if question(s).key == "address" { return "Type a web address or a path. {query} in it asks each time" }
         return "Type a name for the ${match s.asking.what.then { .Save => "snippet", .SaveLink => "link", .MakeScript => "script", _ => "command" }}, then press ${s.os.enter()}"
@@ -271,6 +275,7 @@ pub fn answer_label(s: State, answer: Action) -> str {
         .Copy => "Copy"
         .Run => "Run"
         .Save | .SaveLink | .SaveCommand => if answer == Action.Answer("") { "Open Editor" } else { "Save" }
+        .SaveNote => if answer == Action.Answer("") { "Open Editor" } else if s.asking.what.text.len() == 0u64 { "Save" } else { "Add" }
         .MakeScript => "Open Editor"
     }
 }

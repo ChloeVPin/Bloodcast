@@ -45,6 +45,7 @@ fn empty_title(s: State) -> str {
         .Windows => "No open windows"
         .Bookmarks => "No bookmarks found"
         .Projects => "No projects yet"
+        .Notes => "No notes yet"
         .Processes => if s.only == "port" { "Nothing listens on a port" } else { "Nothing is running" }
         .Menus => ""
         .All => if is_asking(s) { s.asking.what.name.clone() } else if is_showing(s) { s.showing.shell.name.clone() } else { "Nothing to show" }
@@ -72,6 +73,7 @@ pub fn empty_subtitle(s: State) -> str {
         .Snippets => "Make one with New Snippet, or add .md or .txt files to ${own_folder(s)}/snippets"
         .Windows => "Windows of other apps on this desktop appear here"
         .Bookmarks => "Reads those of Chrome, Edge, Brave, Vivaldi, Opera and Firefox"
+        .Notes => "Type one here, or note and some words in the search"
         .Projects => "What you open in VS Code, Cursor, IntelliJ and the like appears here"
         .Processes => "Programs that you started appear here"
         .Menus => ""
@@ -231,7 +233,7 @@ pub fn spoken(s: State) -> str {
 }
 
 /// Nothing is there, and something may still come in a moment.
-fn coming(s: State) -> bool { s.results.len() == 0u64 && (s.look.waiting || s.windows.waiting || menus_pending(s) || bookmarks_pending(s) || projects_pending(s)) }
+fn coming(s: State) -> bool { s.results.len() == 0u64 && (s.look.waiting || s.windows.waiting || menus_pending(s) || bookmarks_pending(s) || projects_pending(s) || notes_pending(s)) }
 
 priv fn spoken_selection(s: State) -> str {
     if s.menu.open {
@@ -296,6 +298,10 @@ pub fn facts(s: State) -> Vec<(str, str)> {
         .Snippet => {
             push_counts(mut out, s.snippets[item.source].body)
             if s.snippets[item.source].fills.len() > 0u64 { out.push(("Fills in", s.snippets[item.source].fills.clone())) }
+        }
+        .Note => if note_of(s, item) is .Some(n) {
+            push_counts(mut out, unmarked(n.text))
+            out.push(("Changed", ago(s.now, n.at)))
         }
         .File => for f in s.look.facts { out.push((f.0.clone(), f.1.clone())) }
         _ => {}
@@ -767,7 +773,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                     }
                                 } else {
                                     // A copy can be long, and this is done for every frame.
-                                    let text = if clip { head_of(s.clipboard[item.source].text, PREVIEW_CHARS) } else { head_of(s.snippets[item.source].body, PREVIEW_CHARS) }
+                                    let text = if clip { head_of(s.clipboard[item.source].text, PREVIEW_CHARS) } else if s.mode is .Notes { note_preview(s, item) } else { head_of(s.snippets[item.source].body, PREVIEW_CHARS) }
                                     v.scroll("text", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets.xy(18.0, 16.0) }) { mut v =>
                                         if hex_color(text) is .Some(rgb) {
                                             v.rect("swatch", ui.Box { w: .Fill, h: .Fixed { pt: 56.0 }, style: v.style(ui.Style { bg: .Some(ui.Color.from_rgb(rgb, 1.0)), border: .Some(white(0.10)), border_w: 1.0, radius: 10.0, corners: .Squircle }) })

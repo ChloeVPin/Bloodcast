@@ -13,6 +13,7 @@
 - Menu Items finds what is in the menus of the app you came from, and Return chooses it
 - Bookmarks finds those of Chrome, Edge, Brave, Vivaldi, Opera and Firefox by name, site or folder
 - Recent Projects lists the folders you last had open in VS Code, Cursor, Windsurf, VSCodium, IntelliJ, Android Studio and others, also those on servers. Return opens one in its editor, and Cmd+K opens a terminal there
+- Quick Notes: type `note buy milk` to keep something, `add bread to shopping` to go on with a note, and Tick Off in Cmd+K for lists. Each one is a text file in `~/.bloodcast/notes/`, and the search finds what is in it
 - Running Processes shows what each app and program takes, with its helpers in one row, and quits or stops it. It also tells which one listens on a port: type `port 3000` or `kill port 3000`
 
 ### Commands and apps

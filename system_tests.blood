@@ -28,7 +28,7 @@ test "apps, actions and panes are found by what else people call them, and what 
     s.apps.push(AppEntry { name: "Notes", path: "/System/Applications/Notes.app" })
     s.apps.push(AppEntry { name: "Keynote", path: "/Applications/Keynote.app" })
     update(mut s, .SetQuery("note"))
-    assert s.results[0].title == "Notes" && s.results[1].title == "Keynote" && !s.results.any(|r| r.title == "Control Center")
+    assert s.results[0].title == "Notes" && s.results.any(|r| r.title == "Keynote") && !s.results.any(|r| r.title == "Control Center")
     assert also_called("Sleep|A\nSleep Displays|B", "Sleep Displays") == "B" && also_called("Sleep|A", "Slee") == ""
 }
 
