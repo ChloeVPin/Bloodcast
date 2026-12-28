@@ -609,6 +609,15 @@ priv fn restart(mut s: State) {
     scroll_to(mut s, 0.0)
 }
 
+/// The same, with the row called `title` selected when it is there.
+priv fn restart_at(mut s: State, title: str) {
+    restart(mut s)
+    if s.results.find_index(|r| r.title == title) is .Some(at) {
+        s.sel = at
+        reveal_selection(mut s)
+    }
+}
+
 priv fn enter(mut s: State, m: Mode) {
     if m != s.mode {
         s.views += 1
@@ -1114,8 +1123,7 @@ pub fn run_item(mut s: State, key: str, act: Action) {
     if act is .Answer(answer) {
         s.query = ""
         s.views += 1
-        take_answer(mut s, answer)
-        restart(mut s)
+        if take_answer(mut s, answer) is .Some(said) { restart_at(mut s, said) } else { restart(mut s) }
         return
     }
     s.action = act.clone()
@@ -1354,11 +1362,7 @@ pub fn update(mut s: State, move msg: Msg) {
             s.query = ""
             if ask_again(mut s) is .Some(said) {
                 s.views += 1
-                restart(mut s)
-                if s.results.find_index(|r| r.title == said) is .Some(at) {
-                    s.sel = at
-                    reveal_selection(mut s)
-                }
+                restart_at(mut s, said)
                 return
             }
             enter(mut s, .All)

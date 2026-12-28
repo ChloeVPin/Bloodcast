@@ -32,6 +32,8 @@ pub struct Template {
 pub struct Asking {
     pub what: Template = Template {}
     pub questions: Vec<Question> = []
+    /// What stood at the questions that Shift+Tab went back from, by their keys.
+    pub left: Vec<(str, str)> = []
 }
 
 pub fn is_asking(s: State) -> bool { s.asking.questions.len() > 0u64 }
@@ -114,11 +116,24 @@ pub fn answered(s: State, answer: str) -> Action {
     conclude(t, s.snippets, s.home)
 }
 
-/// Take `answer` and go to the next question.
-pub fn take_answer(mut s: State, answer: str) {
-    if !is_asking(s) || is_last(s) { return }
+/// Take `answer` and go to the next question. Returns what stood there when Shift+Tab went back from it.
+pub fn take_answer(mut s: State, answer: str) -> Option<str> {
+    if !is_asking(s) || is_last(s) { return .None }
     let key = question(s).key
     s.asking.what.answers.push((key, answer.clone()))
+    let next = question(s).key
+    let at = s.asking.left.find_index(|a| a.0 == next)?
+    let said = s.asking.left[at].1.clone()
+    s.asking.left.retain(|a| a.0 != next)
+    put_back(mut s, said)
+    .Some(said)
+}
+
+/// Put what was said at the question on screen into its field.
+priv fn put_back(mut s: State, said: str) {
+    let q = question(s)
+    // A choice is made from the list, which this would narrow.
+    s.query = if q.choices.len() > 0u64 || q.otherwise == .Some(said.clone()) { "" } else { said.clone() }
 }
 
 /// Go back to the question before, with what was typed there. Returns what the answer was, or `None` at the first one.
@@ -127,9 +142,7 @@ pub fn ask_again(mut s: State) -> Option<str> {
     if n == 0u64 { return .None }
     let said = s.asking.what.answers[n - 1u64].1.clone()
     s.asking.what.answers.truncate(n - 1u64)
-    let q = question(s)
-    // A choice is made from the list, which this would narrow.
-    s.query = if q.choices.len() > 0u64 || q.otherwise == .Some(said.clone()) { "" } else { said.clone() }
+    put_back(mut s, said)
     .Some(said)
 }
 
@@ -137,7 +150,13 @@ pub fn ask_again(mut s: State) -> Option<str> {
 /// leave as it does elsewhere, because there is one question and nothing typed.
 pub fn tab_asked(mut s: State, back: bool) -> bool {
     if s.asking.questions.len() == 1u64 && s.query.len() == 0u64 { return false }
-    if back { if s.asking.what.answers.len() > 0u64 { update(mut s, .Back) } } else if !is_last(s) { update(mut s, .ActivateSelected) }
+    if back {
+        if s.asking.what.answers.len() == 0u64 { return true }
+        let q = question(s)
+        let stands = if q.choices.len() == 0u64 { s.query.clone() } else if s.results.get_cloned(s.sel) is .Some(r) { r.title } else { "" }
+        if stands.len() > 0u64 { s.asking.left.push((q.key, stands)) }
+        update(mut s, .Back)
+    } else if !is_last(s) { update(mut s, .ActivateSelected) }
     true
 }
 

@@ -93,6 +93,16 @@ test "Tab goes through the questions as through a form, and back with what was t
     assert s.query == "Ann" && s.asking.what.answers.len() == 0u64
     update(mut s, .CycleMode(true))
     assert is_asking(s) && s.query == "Ann"
+    // What stood further on is still there, unless it was taken away before going back.
+    update(mut s, .SetQuery("Bo"))
+    update(mut s, .CycleMode(false))
+    assert s.query == "" && s.results[s.sel].title == "formal" && s.results.len() == 3u64
+    update(mut s, .CycleMode(false))
+    assert s.query == "Bye"
+    update(mut s, .SetQuery(""))
+    update(mut s, .CycleMode(true))
+    update(mut s, .CycleMode(false))
+    assert s.query == "" && s.asking.what.answers.len() == 2u64
 }
 
 test "one step back is one question back, and leaving forgets the answers" {
