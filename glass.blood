@@ -635,7 +635,7 @@ fn parts_control(mut v: ui.View<Msg>, s: State, t: Tones, key: str, value: str, 
 
 /// A place to type in, with `keys` of its own. With `lens` it is a search field: a capsule with a lens, and a cross
 /// once something is in it.
-fn field_control(mut v: ui.View<Msg>, t: Tones, key: str, hint: str, value: str, w: f32, lens: bool, back: ui.Color, line: ui.Color, send: |move str| -> Msg, keys: |mut ui.View<Msg>| -> ()) {
+fn field_control(mut v: ui.View<Msg>, t: Tones, key: str, hint: str, value: str, marked: Marked, w: f32, lens: bool, back: ui.Color, line: ui.Color, send: |move str| -> Msg, keys: |mut ui.View<Msg>| -> ()) {
     let radius: f32 = if lens { BUTTON_H / 2.0 } else { 6.0 }
     let owner = v.scope_id().child(key).child("words").child("field")
     let st = v.style(ui.Style { radius, corners: .Squircle, bg: .Some(back), border: .Some(line), border_w: 1.0, focus_for: owner })
@@ -644,16 +644,14 @@ fn field_control(mut v: ui.View<Msg>, t: Tones, key: str, hint: str, value: str,
         let clear = ui.Color.clear()
         let font = control_font()
         let crossed = lens && value.len() > 0u64
-        let words = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(clear), pressed_bg: .Some(clear), pad: ui.Insets { right: if crossed { CROSS_W + 5.0 } else { 0.0 } }, color: .Some(if value.len() == 0u64 { t.ink_soft } else { t.ink }), caret_ink: .Some(t.lit), font })
+        let aside: f32 = if crossed { CROSS_W + 5.0 } else { 0.0 }
+        let words = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(clear), pressed_bg: .Some(clear), pad: ui.Insets { right: aside }, color: .Some(if value.len() == 0u64 { t.ink_soft } else { t.ink }), caret_ink: .Some(t.lit), font })
         v.stack("words", ui.Box { w: .Fill, h: .Fixed { pt: 18.0 } }) { mut v =>
             v.field("field", hint, value, ui.FieldSpec { w: .Fill, h: .Fill, font: .Some(font), style: words }, |move text| send(move text))
-            place_letters(mut v, value, font)
+            // The cross is a part of the field, so that it is no stop for Tab: Esc does the same.
+            mind_letters(mut v, key, value, font, marked, |move how| .Mark { field: key.clone(), text: value.clone(), how }, aside, if crossed { .Some(send("")) } else { .None })
             keys(mut v)
             if !crossed { return }
-            // The cross is a part of the field, so that it is no stop for Tab: Esc does the same.
-            v.on_input(|move e: ui.InputEvent| -> ui.Reply<Msg> {
-                if e.kind is .Down { button: .Left, clicks: _ } && e.x >= e.rect.w - CROSS_W - 3.0 { .Send(send("")) } else { .Pass }
-            })
             v.row("cross_place", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .End }) { mut v =>
                 v.decorative()
                 v.stack("cross", ui.Box { w: .Fixed { pt: CROSS_W }, h: .Fixed { pt: CROSS_W } }) { mut v =>

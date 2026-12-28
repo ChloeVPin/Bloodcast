@@ -227,6 +227,7 @@ pub struct State {
     /// The system it runs on. The tests are for the Mac unless they say otherwise.
     pub os: Os = .Mac
     pub query: str = ""
+    pub marked: Marked = Marked {}
     pub mode: Mode = .All
     /// The text that waits for what to put into it. The search shows nothing else then.
     pub asking: Asking = Asking {}
@@ -365,6 +366,8 @@ pub struct State {
 @derive(Eq)
 pub enum Msg {
     SetQuery(str)
+    /// The pointer marks `text` in a field, here or in Settings.
+    Mark { field: str, text: str, how: Marking }
     Move(i64)
     Activate(u64)
     ActivateSelected
@@ -1272,8 +1275,10 @@ pub fn update(mut s: State, move msg: Msg) {
                 return
             }
             s.query = query_of(text)
+            s.marked = Marked {}
             restart(mut s)
         }
+        .Mark { field, text, how } => mark(mut s.marked, field, text, how)
         .Move(delta) => {
             s.pointer = Pointer {}
             if menu {
@@ -1400,7 +1405,10 @@ pub fn update(mut s: State, move msg: Msg) {
             close_menu(mut s)
             s.action = .OpenSettings
         }
-        .Pane(m) => update_pane(mut s, move m),
+        .Pane(m) => {
+            if m is .FindSetting(_) | .Find(_) | .Touch(.TypeAlias { .. }) { s.marked = Marked {} }
+            update_pane(mut s, move m)
+        }
         .Toggle => s.toggle = true,
         // One step back at a time: the menu, the text, the view, the palette.
         .Hide => {

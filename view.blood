@@ -468,7 +468,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                         if is_inside(s) { v.button_box("press", "Back", .Fill, .Fill, press_st, .Back) }
                     }
                     v.field("search", field_hint(s), s.query, field_spec, |move t| .SetQuery(move t))
-                    place_letters(mut v, s.query, field_font)
+                    mind_letters(mut v, "search", s.query, field_font, s.marked, |move how| .Mark { field: "search", text: s.query.clone(), how }, 0.0, .None)
                     v.on_key(ui.KeyIn.Down, ui.Mods {}, .Move(1))
                     v.on_key(ui.KeyIn.Up, ui.Mods {}, .Move(-1))
                     v.on_key(ui.KeyIn.Enter, ui.Mods {}, .ActivateSelected)
