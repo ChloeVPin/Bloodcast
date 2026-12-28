@@ -443,7 +443,7 @@ pub struct FormRow {
 pub struct FormGroup {
     pub title: str = ""
     pub foot: str = ""
-    /// What the page is most about: a Mac shows it large, above the rest.
+    /// What the page is most about. It stands large above the rest.
     pub lead: bool = false
     /// What stands at the end of its heading.
     pub more: Vec<Control> = []
@@ -725,14 +725,14 @@ priv fn page_symbol(p: Page) -> str {
 }
 
 /// The color of its tile in the sidebar.
-priv fn page_color(p: Page) -> str {
+pub fn page_color(p: Page) -> u32 {
     match p {
-        .General => "8E8E93"
-        .Clipboard => "FF9500"
-        .Files => "2E9BF0"
-        .Search => "5E5CE6"
-        .Shortcuts => "34B35A"
-        .About => "C8152F"
+        .General => 0x8E8E93u32
+        .Clipboard => 0xFF9500u32
+        .Files => 0x2E9BF0u32
+        .Search => 0x5E5CE6u32
+        .Shortcuts => 0x34B35Au32
+        .About => INK_BRAND
     }
 }
 
@@ -767,7 +767,7 @@ pub fn form(s: State) -> str {
     for i in 0..PAGE_COUNT {
         // General and About stand apart from what Bloodcast can do.
         if page_at(i) is .Clipboard { put(mut out, ["T", "Features"]) } else if page_at(i) is .About { put(mut out, ["T", ""]) }
-        put(mut out, ["S", page_at(i).label(), page_symbol(page_at(i)), page_color(page_at(i))])
+        put(mut out, ["S", page_at(i).label(), page_symbol(page_at(i)), "${page_color(page_at(i))}"])
     }
     for p in s.problems { put(mut out, ["P", p.clone()]) }
     if about { put(mut out, ["H", "Bloodcast", if s.pane.version.len() > 0u64 { "Version ${s.pane.version}" } else { "" }, "Made in Blood"]) }

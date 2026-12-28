@@ -1119,8 +1119,11 @@ static BOOL put_file(NSString *path, NSData *data, NSNumber *rights) {
 - (void)keep {
     [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(keep) object:nil];
     if (self.locked) return;
-    if (self.dirty) put_file(self.draft, [self.text.string dataUsingEncoding:NSUTF8StringEncoding], @0600);
-    else [NSFileManager.defaultManager removeItemAtPath:self.draft error:nil];
+    NSFileManager *files = NSFileManager.defaultManager;
+    if (!self.dirty) { [files removeItemAtPath:self.draft error:nil]; return; }
+    put_file(self.draft, [self.text.string dataUsingEncoding:NSUTF8StringEncoding], @0600);
+    // The file changed since it was read. The draft then counts as older, so that saving asks the next time too.
+    if (![self same]) [files setAttributes:@{NSFileModificationDate: [NSDate dateWithTimeIntervalSince1970:0]} ofItemAtPath:self.draft error:nil];
 }
 
 // Whether the file is still as it was when it was read.
@@ -1156,8 +1159,8 @@ static BOOL put_file(NSString *path, NSData *data, NSNumber *rights) {
     (void)sender;
     BOOL theirs = self.asks == AskTheirs;
     self.asks = AskNothing;
-    if (![self write_over:theirs]) return;
-    [self.text.window makeFirstResponder:self.text];
+    // Closing gives the keyboard back to the button that opened it.
+    if ([self write_over:theirs] && !self.closing) [self.text.window makeFirstResponder:self.text];
 }
 - (void)refuse:(id)sender {
     (void)sender;
@@ -1669,8 +1672,7 @@ static void forget_shown(void) { g_settings.last = nil; }
     tile.wantsLayer = YES;
     tile.translatesAutoresizingMaskIntoConstraints = NO;
     CAGradientLayer *paint = [CAGradientLayer layer];
-    unsigned rgb = 0;
-    [[NSScanner scannerWithString:field(p, 3)] scanHexInt:&rgb];
+    NSInteger rgb = field(p, 3).integerValue;
     NSColor *base = [NSColor colorWithSRGBRed:(rgb >> 16 & 255) / 255.0 green:(rgb >> 8 & 255) / 255.0 blue:(rgb & 255) / 255.0 alpha:1];
     paint.colors = @[(id)base.CGColor, (id)[base blendedColorWithFraction:0.22 ofColor:NSColor.whiteColor].CGColor];
     paint.frame = CGRectMake(0, 0, 22, 22);

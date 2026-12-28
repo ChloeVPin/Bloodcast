@@ -541,21 +541,23 @@ static bool sort(Bytes *out, Sorted *to, const void *items, uint64_t count, size
     return true;
 }
 
-// Blood marks the control that has the keyboard with a thin line in the color of the text, 3.5 points outside of it. On
-// macOS it is a wide one in the accent color, right at its edge, and half clear. It is mixed with what is under it here,
-// because half clear is not the same on the window's glass as on the page.
-static void color_rings(const BloodcastGpu *g, QuadInst *quads, uint64_t count) {
-    uint32_t rgb = g->look.accent ? g->look.accent : g->look.light ? 0x0076F6u : 0x2D7CFCu;
-    float ink[3];
-    for (int c = 0; c < 3; c++) {
-        uint8_t full = (uint8_t)(rgb >> (16 - 8 * c));
-        ink[c] = g->look.more_contrast ? linear(full) : g->look.light ? linear((uint8_t)((full + 250) / 2)) : (linear(full) + linear(30)) / 2;
-    }
+// Blood marks the control that has the keyboard with a thin line, 3.5 points outside of it. As in Settings on a Mac it is
+// a quiet grey outline here, and a field has none: its own edge gets stronger instead. The grey is mixed with what is
+// under it here, because half clear is not the same on the window's glass as on the page.
+static void quiet_rings(const BloodcastGpu *g, QuadInst *quads, uint64_t count) {
+    const bool light = g->look.light, more = g->look.more_contrast;
     for (uint64_t i = 0; i < count; i++) {
         QuadInst *q = quads + i;
         if (q->kind != QUAD_RECT || q->border.x != 1.5f || q->fill.w != 0.0f || fabsf((float)q->second_ink.w - 0.8f) > 0.01f) continue;
-        q->border.x = 3.5f;
-        q->second_ink = (typeof(q->second_ink)){(_Float16)ink[0], (_Float16)ink[1], (_Float16)ink[2], (_Float16)1.0f};
+        QuadInst *field = NULL;
+        for (uint64_t k = 0; k < count && !field; k++) {
+            QuadInst *f = quads + k;
+            if (f->kind == QUAD_RECT && f->border.x == 1.0f && fabsf(f->rect.x - q->rect.x - 3.5f) < 0.3f && fabsf(f->rect.y - q->rect.y - 3.5f) < 0.3f && fabsf(q->rect.z - f->rect.z - 7.0f) < 0.6f) field = f;
+        }
+        const _Float16 grey = (_Float16)linear(more ? (light ? 0 : 255) : field ? (light ? 170 : field->fill.w < 1.0f ? 130 : 105) : light ? 140 : 130);
+        q->border.x = field ? 0.0f : 2.0f;
+        if (field) q->second_ink.w = (_Float16)0.0f;
+        (field ? field : q)->second_ink = (typeof(q->second_ink)){grey, grey, grey, (_Float16)1.0f};
     }
 }
 
@@ -794,7 +796,7 @@ static bool draw_scene(BloodcastGpu *g, const BloodcastFrame *f) {
     memset(lead, 0, LEAD);
     if (!sort(&stream, &quads, f->quads, f->quad_count, sizeof *f->quads, quad_key) || !sort(&stream, &tris, f->tris, f->tri_count, sizeof *f->tris, tri_key)
         || !sort(&stream, &images, f->images, f->image_count, sizeof *f->images, image_key) || !sort(&stream, &strokes, f->strokes, f->stroke_count, sizeof *f->strokes, stroke_key)) return false;
-    color_rings(g, (QuadInst *)(stream.bytes + quads.at), f->quad_count);
+    quiet_rings(g, (QuadInst *)(stream.bytes + quads.at), f->quad_count);
     size_t letters_at = stream.len = (stream.len + 15) & ~(size_t)15;
     if (letters.len) {
         void *to = more(&stream, letters.len);

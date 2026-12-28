@@ -16,7 +16,11 @@ const SETTINGS_TINT_ALPHA: f32 = 0.86
 const PANE_EDGE: f32 = 8.0
 const PANE_W: f32 = 212.0
 const SIDE_W: f32 = PANE_EDGE + PANE_W
-const SIDE_ROW_H: f32 = 30.0
+/// Its rows, the space between them, the heading over what Bloodcast can do, and the gap after that.
+const SIDE_ROW_H: f32 = 32.0
+const SIDE_ROW_GAP: f32 = 2.0
+const SIDE_HEAD_H: f32 = 32.0
+const SIDE_GAP: f32 = 12.0
 const PAGE_W: f32 = SETTINGS_W - SIDE_W
 /// The cards stand this far from the edges of the page, and what is in them from theirs.
 const CARD_X: f32 = 20.0
@@ -24,6 +28,8 @@ const CARD_PAD: f32 = 12.0
 const CARD_W: f32 = PAGE_W - 2.0 * CARD_X
 /// A control that Tab goes to stays this far from the edges of what is in sight.
 const CONTROL_GAP: f32 = 26.0
+/// How high the keys at the top of General are.
+const LARGE_KEY: f32 = 60.0
 const NAV_W: f32 = 78.0
 const NAV_H: f32 = 36.0
 /// The table of shortcuts: its head, its rows, and where its columns start.
@@ -72,15 +78,9 @@ pub fn settings_grip(w: ui.Scene<Msg>, x: f32, y: f32) -> bool {
     true
 }
 
-priv fn page_sign(p: Page) -> Sign {
-    match p {
-        .General => .Gear
-        .Clipboard => .Board
-        .Files => .Folder
-        .Search => .Lens
-        .Shortcuts => .Keys
-        .About => .Info
-    }
+/// How far down the list in the sidebar a page is. General and About stand apart from what Bloodcast can do.
+fn side_y(p: Page) -> f32 {
+    p.index().to_f32() * (SIDE_ROW_H + SIDE_ROW_GAP) + (if p is .General { 0.0 } else { SIDE_HEAD_H }) + (if p is .About { SIDE_GAP } else { 0.0 })
 }
 
 /// The page that an arrow in the sidebar leads to. During a search none is chosen, and the arrows start at the ends.
@@ -254,19 +254,29 @@ priv fn pane_frame(mut v: ui.View<Msg>, t: Tones) {
 
 priv fn sidebar(mut v: ui.View<Msg>, s: State, t: Tones, typed: bool) {
     v.col("side", ui.Box { w: .Fixed { pt: SIDE_W }, h: .Fill, align: .Center, pad: ui.Insets { left: PANE_EDGE + 10.0, right: 10.0, top: PANE_EDGE + 12.0 }, gap: 0.0 }) { mut v =>
-        let back = if t.light { ui.Color.srgb(0u8, 0u8, 0u8, 0.07) } else { ui.Color.srgb(255u8, 255u8, 255u8, 0.032) }
-        field_control(mut v, t, "find", "Search", s.pane.find, s.marked, PANE_W - 24.0, true, back, if s.more_contrast { t.field_line } else { ui.Color.clear() }, |move text| .Pane(.FindSetting(move text))) { mut v =>
+        let back = if t.light { ui.Color.srgb(255u8, 255u8, 255u8, 0.7) } else { ui.Color.srgb(0u8, 0u8, 0u8, 0.3) }
+        field_control(mut v, t, "find", "Search", s.pane.find, s.marked, PANE_W - 24.0, true, back, if s.more_contrast { t.field_line } else if t.light { ui.Color.srgb(0u8, 0u8, 0u8, 0.08) } else { ui.Color.srgb(255u8, 255u8, 255u8, 0.01) }, |move text| .Pane(.FindSetting(move text))) { mut v =>
             v.on_key(ui.KeyIn.Escape, ui.Mods {}, .Pane(if s.pane.find.len() > 0u64 { .FindSetting("") } else { .Close }))
             v.on_key(ui.KeyIn.Down, ui.Mods {}, .Pane(.Touch(.Seek(pages_id()))))
         }
-        v.spacer("gap", .Fill, .Fixed { pt: 8.0 })
+        v.spacer("gap", .Fill, .Fixed { pt: 12.0 })
         // One stop for Tab, as a list is on a Mac: the arrows go through it.
-        v.stack("pages", ui.Box { w: .Fill, h: .Fixed { pt: PAGE_COUNT.to_f32() * SIDE_ROW_H } }) { mut v =>
+        v.stack("pages", ui.Box { w: .Fill, h: .Fixed { pt: side_y(.About) + SIDE_ROW_H } }) { mut v =>
             let here = s.pane.focus == pages_id() && !s.pane.behind
-            let rows = v.style(ui.Style { radius: 9.0, corners: .Squircle, bg: .Some(ui.Color.clear()), focus_for: if typed { pages_id() } else { ui.Id.none() } })
+            let rows = v.style(ui.Style { radius: SIDE_ROW_H / 2.0, corners: .Squircle, bg: .Some(ui.Color.clear()), focus_for: if typed { pages_id() } else { ui.Id.none() } })
             v.col("rows", ui.Box { w: .Fill, h: .Fill, gap: 0.0, style: rows }) { mut v =>
                 v.decorative()
-                for i in 0..PAGE_COUNT { side_row(mut v, t, page_at(i), page_at(i) == s.pane.page && !typed, here) }
+                for i in 0..PAGE_COUNT {
+                    let p = page_at(i)
+                    if p is .Clipboard {
+                        let head = v.style(ui.Style { font: ui.Font.sized(11.0, ui.FACE_SEMIBOLD), color: .Some(t.ink_soft) })
+                        v.row("features", ui.Box { w: .Fill, h: .Fixed { pt: SIDE_HEAD_H }, align: .End, pad: ui.Insets { left: 8.0, bottom: 7.0 } }) { mut v => v.text("text", "Features", head) }
+                    } else if p is .About {
+                        v.spacer("apart", .Fill, .Fixed { pt: SIDE_GAP })
+                    }
+                    side_row(mut v, t, p, p == s.pane.page && !typed, here)
+                    v.spacer("after_$i", .Fill, .Fixed { pt: SIDE_ROW_GAP })
+                }
             }
             v.button_box("action", "Pages", .Fill, .Fill, v.style(unseen_face()), .Miss)
             v.describe(0u8, if typed { "" } else { s.pane.page.label() })
@@ -274,21 +284,22 @@ priv fn sidebar(mut v: ui.View<Msg>, s: State, t: Tones, typed: bool) {
                 v.on_key(k.0, ui.Mods {}, .Pane(.Go(page_beside(s, k.1))))
             }
             v.on_input(|move e: ui.InputEvent| -> ui.Reply<Msg> {
-                if e.kind is .Down { button: .Left, clicks: _ } && e.y >= 0.0 { .Send(.Pane(.Go(page_at(std.num.min<u64>((e.y / SIDE_ROW_H).to_u64(), PAGE_COUNT - 1u64))))) } else { .Pass }
+                if e.kind is .Down { button: .Left, clicks: _ } {
+                    for i in 0..PAGE_COUNT { if e.y >= side_y(page_at(i)) && e.y < side_y(page_at(i)) + SIDE_ROW_H { return .Send(.Pane(.Go(page_at(i)))) } }
+                }
+                .Pass
             })
         }
     }
 }
 
-/// A page in the sidebar. The chosen one has the color of the controls while the keyboard is `here`.
+/// A page in the sidebar. The pill under the chosen one is stronger while the keyboard is `here`.
 priv fn side_row(mut v: ui.View<Msg>, t: Tones, p: Page, on: bool, here: bool) {
-    let row = v.style(ui.Style { bg: .Some(if on && here { t.accent } else if on { t.chosen } else { ui.Color.clear() }), radius: 9.0, corners: .Squircle })
-    // A row is a little wider than the field above it.
-    v.row_ix(p.index(), ui.Box { w: .Fill, h: .Fixed { pt: SIDE_ROW_H }, align: .Center, gap: 10.0, pad: ui.Insets { left: 12.0, right: 8.0 }, style: row }) { mut v =>
-        let ink = if on && here { t.on_accent } else if t.light && on { t.lit } else { t.ink }
-        sign(mut v, "sign", page_sign(p), 16.0, if t.light || (on && here) { ink } else { t.lit }, 1.3, false)
-        let st = v.style(ui.Style { font: ui.Font.sized(13.0, if on && here { ui.FACE_MEDIUM } else { ui.FACE_REGULAR }), color: .Some(ink) })
-        v.text("label", p.label(), st)
+    let row = v.style(ui.Style { bg: .Some(if on && here { t.chosen_here } else if on { t.chosen } else { ui.Color.clear() }), corners: .Capsule })
+    // A row is a little wider than the field above it, and the tile as far from its end as from its sides.
+    v.row_ix(p.index(), ui.Box { w: .Fill, h: .Fixed { pt: SIDE_ROW_H }, align: .Center, gap: 9.0, pad: ui.Insets { left: (SIDE_ROW_H - PAGE_TILE) / 2.0, right: 8.0 }, style: row }) { mut v =>
+        page_tile(mut v, p)
+        v.text("label", p.label(), v.style(ui.Style { font: ui.Font.sized(13.0, ui.FACE_REGULAR), color: .Some(t.ink) }))
     }
 }
 
@@ -391,7 +402,9 @@ priv fn card(mut v: ui.View<Msg>, s: State, t: Tones, g: FormGroup) {
             for c in g.more { draw_control(mut v, s, t, c, g.title) }
         }
     }
-    if g.rows.len() > 0u64 {
+    if g.lead {
+        v.col("card", ui.Box { w: .Fill, h: .Hug, gap: 0.0 }) { mut v => for r in g.rows { lead_row(mut v, s, t, r) } }
+    } else if g.rows.len() > 0u64 {
         let face = v.style(ui.Style { bg: .Some(t.card), radius: 12.0, corners: .Squircle, border: .Some(if s.more_contrast { t.line } else { ui.Color.clear() }), border_w: if s.more_contrast { 1.0 } else { 0.0 } })
         v.col("card", ui.Box { w: .Fill, h: .Hug, gap: 0.0, pad: ui.Insets.xy(CARD_PAD, 0.0), style: face }) { mut v =>
             for i in 0..g.rows.len() {
@@ -405,6 +418,20 @@ priv fn card(mut v: ui.View<Msg>, s: State, t: Tones, g: FormGroup) {
         v.row("foot", ui.Box { w: .Fill, h: .Hug, pad: ui.Insets { left: CARD_PAD, right: CARD_PAD, top: 8.0 } }) { mut v => v.text_box("text", g.foot, .Fill, .Hug, foot) }
     }
     v.spacer("after", .Fill, .Fixed { pt: 20.0 })
+}
+
+/// What the page is most about, large and in the middle.
+priv fn lead_row(mut v: ui.View<Msg>, s: State, t: Tones, r: FormRow) {
+    v.col("row_${r.key}", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 0.0, pad: ui.Insets { left: CARD_PAD, right: CARD_PAD, top: 34.0, bottom: 22.0 } }) { mut v =>
+        v.describe(0u8, r.title)
+        for c in r.controls {
+            if c is .Keys { target, caps } { large_keys(mut v, s, t, target, caps) } else { draw_control(mut v, s, t, c, r.title) }
+            v.spacer("below", .Fill, .Fixed { pt: 20.0 })
+        }
+        v.text("title", r.title, v.style(ui.Style { font: ui.Font.aligned(15.0, ui.FACE_SEMIBOLD, ui.TextAlign.Center), color: .Some(t.ink) }))
+        v.spacer("between", .Fill, .Fixed { pt: 4.0 })
+        v.text_box("sub", r.sub, .Fill, .Hug, v.style(ui.Style { font: ui.Font.aligned(12.0, ui.FACE_REGULAR, ui.TextAlign.Center), color: .Some(if r.bad { t.bad } else { t.ink_soft }) }))
+    }
 }
 
 priv fn form_row(mut v: ui.View<Msg>, s: State, t: Tones, r: FormRow) {
@@ -441,6 +468,29 @@ priv fn keys_control(mut v: ui.View<Msg>, s: State, t: Tones, target: str, caps:
     let face: Face = if recording { .Accent } else if target.len() == 0u64 { .Brand } else if caps.len() == 0u64 { .Empty } else { .Plain }
     let label = if recording { "Type a Shortcut" } else if caps.len() == 0u64 { "Record" } else { caps.clone() }
     push_control(mut v, s, t, "keys_$target", label, face, w, .Pane(if recording { .StopRecording } else { .Record(target.clone()) }))
+}
+
+/// A shortcut as the keys themselves, round or as long as their names.
+priv fn large_keys(mut v: ui.View<Msg>, s: State, t: Tones, target: str, caps: str) {
+    let recording = s.pane.recording && s.pane.record_for == target
+    let label = if recording { "Press the new keys" } else if caps.len() == 0u64 { "Record" } else { caps.clone() }
+    let keys: Vec<str> = if recording || caps.len() == 0u64 { [label.clone()] } else { caps.split(" ") }
+    v.stack("keys_$target", ui.Box { w: .Hug, h: .Fixed { pt: LARGE_KEY } }) { mut v =>
+        let ring = v.style(ui.Style { corners: .Capsule, bg: .Some(ui.Color.clear()), focus_for: v.scope_id().child("action") })
+        v.row("caps", ui.Box { w: .Hug, h: .Fill, gap: 12.0, style: ring }) { mut v =>
+            v.decorative()
+            let face = v.style(ui.Style { corners: .Capsule, bg: .Some(t.key), border: .Some(t.field_line), border_w: 1.0 })
+            for i in 0..keys.len() {
+                let one = std.text.char_count(keys[i]) < 2u64
+                let font = ui.Font.aligned(if one { 26.0 } else { 17.0 }, ui.FACE_MEDIUM, ui.TextAlign.Center)
+                let wide = if one { LARGE_KEY } else { std.f32.ceil(v.measure_text(keys[i], font)) + 72.0 }
+                v.row_ix(i, ui.Box { w: .Fixed { pt: wide }, h: .Fill, align: .Center, justify: .Center, style: face }) { mut v =>
+                    v.text("cap", keys[i], v.style(ui.Style { font, color: .Some(t.ink) }))
+                }
+            }
+        }
+        v.button_box("action", label, .Fill, .Fill, v.style(unseen_face()), .Pane(if recording { .StopRecording } else { .Record(target.clone()) }))
+    }
 }
 
 /// What a screen reader says besides what has the keyboard: the choice in an open menu, or the result of a change.

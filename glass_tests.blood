@@ -377,10 +377,13 @@ test "a click in the sidebar opens the page under it, and the arrows go on from 
     let w = opened_pane(mut s)
     let top = (w.rect_of(w.focused()) ?? ui.Rect.zero()).y
     for i in [3u64, 0, 5, 2] {
-        send_pane(mut s, mut w, .Down { x: 60.0, y: top + i.to_f32() * 30.0 + 12.0 })
-        send_pane(mut s, mut w, .Up { x: 60.0, y: top + i.to_f32() * 30.0 + 12.0 })
+        send_pane(mut s, mut w, .Down { x: 60.0, y: top + side_y(page_at(i)) + 12.0 })
+        send_pane(mut s, mut w, .Up { x: 60.0, y: top + side_y(page_at(i)) + 12.0 })
         assert s.pane.page == page_at(i)
     }
+    // The heading above the second page is none.
+    for e in [ui.Input.Down { x: 60.0, y: top + side_y(.Clipboard) - 10.0 }, ui.Input.Up { x: 60.0, y: top + side_y(.Clipboard) - 10.0 }] { send_pane(mut s, mut w, e) }
+    assert s.pane.page is .Files
     press_pane(mut s, mut w, .Down, ui.Mods {})
     assert s.pane.page is .Search
 }

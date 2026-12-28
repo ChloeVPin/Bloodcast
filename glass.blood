@@ -45,6 +45,10 @@ pub struct Tones {
     /// Laid over the glass of the sidebar, on the page that is shown. A color of its own could be that of the glass, and
     /// its round corners would shine.
     pub chosen: ui.Color
+    /// The same while the keyboard is there.
+    pub chosen_here: ui.Color
+    /// A large key.
+    pub key: ui.Color
     pub button: ui.Color
     pub button_down: ui.Color
     /// Under the knob of a switch that is off, and of a slider.
@@ -86,7 +90,9 @@ pub fn tones(s: State) -> Tones {
         page: grey(30u32)
         card: grey(38u32)
         line: grey(if more { 140u32 } else { 62u32 })
-        chosen: ui.Color.srgb(255u8, 255u8, 255u8, if more { 0.05 } else { 0.016 })
+        chosen: ui.Color.srgb(255u8, 255u8, 255u8, if more { 0.05 } else { 0.018 })
+        chosen_here: ui.Color.srgb(255u8, 255u8, 255u8, if more { 0.09 } else { 0.032 })
+        key: grey(if more { 74u32 } else { 50u32 })
         button: grey(if more { 74u32 } else { 57u32 })
         button_down: grey(80u32)
         track: grey(if more { 90u32 } else { 58u32 })
@@ -105,7 +111,9 @@ pub fn tones(s: State) -> Tones {
         page: grey(255u32)
         card: grey(248u32)
         line: grey(if more { 120u32 } else { 226u32 })
-        chosen: ui.Color.srgb(0u8, 0u8, 0u8, if more { 0.15 } else { 0.055 })
+        chosen: ui.Color.srgb(0u8, 0u8, 0u8, if more { 0.16 } else { 0.08 })
+        chosen_here: ui.Color.srgb(0u8, 0u8, 0u8, if more { 0.24 } else { 0.136 })
+        key: grey(if more { 236u32 } else { 248u32 })
         button: grey(if more { 210u32 } else { 229u32 })
         button_down: grey(206u32)
         track: grey(if more { 165u32 } else { 217u32 })
@@ -150,6 +158,9 @@ pub struct Popup {
 pub struct Touch {
     pub held: Held = Held {}
     pub popup: Popup = Popup {}
+    /// The arrows that the last menu grew out of, and the menu.
+    pub grew_from: ui.Rect = ui.Rect { x: 0.0, y: 0.0, w: 0.0, h: 0.0 }
+    pub grew_to: ui.Rect = ui.Rect { x: 0.0, y: 0.0, w: 0.0, h: 0.0 }
     /// The target whose alias is being typed, and what it is so far.
     pub alias_of: str = ""
     pub alias: str = ""
@@ -195,6 +206,9 @@ pub fn touch(mut t: Touch, move msg: TouchMsg) {
         .Unfold(p) => {
             t.popup = p
             show_row(mut t.popup)
+            let at = t.popup
+            t.grew_from = ui.Rect { x: at.x + at.w - BUTTON_H, y: at.y, w: BUTTON_H, h: BUTTON_H }
+            t.grew_to = popup_rect(at)
         }
         .Point(i) => {
             t.popup.sel = i
@@ -473,6 +487,12 @@ pub fn popup_place(p: Popup, wide: f32, win_w: f32, win_h: f32) -> (f32, f32) {
     (if x > most_x { most_x } else if x < 8.0 { 8.0 } else { x }, if y > most_y { most_y } else if y < 8.0 { 8.0 } else { y })
 }
 
+priv fn popup_rect(p: Popup) -> ui.Rect {
+    let wide = popup_width(p)
+    let (x, y) = popup_place(p, wide, SETTINGS_W, SETTINGS_H)
+    ui.Rect { x, y, w: wide, h: popup_height(p) }
+}
+
 /// How wide the open menu is.
 fn popup_width(p: Popup) -> f32 { if p.now < p.choices.len() { p.w + MENU_TEXT_X - 12.0 } else { p.w } }
 
@@ -503,12 +523,23 @@ priv fn take_row(s: State) -> Msg {
 /// A press that opened the menu ends at a point of the window: on a row it chooses, beside the menu it only closes it.
 priv fn let_go(s: State, x: f32, y: f32) -> Msg { if popup_row(s.pane.touch.popup, x, y) is .Some(_) { take_row(s) } else { .Pane(.StopRecording) } }
 
-/// The open menu of a pop-up button, over everything else.
+/// The open menu of a pop-up button, over everything else. Its glass grows out of the button's arrows and goes back into
+/// them. The words follow once there is room for them, and go at once.
 fn popup_menu(mut v: ui.View<Msg>, s: State, t: Tones) {
     let p = s.pane.touch.popup
-    if p.key.len() == 0u64 { return }
-    let wide = popup_width(p)
-    let (x, y) = popup_place(p, wide, SETTINGS_W, SETTINGS_H)
+    let open = p.key.len() > 0u64
+    let grown = v.spring("popup_grown", if open { 1.0 } else { 0.0 }, ui.motion.MORPH)
+    let from = s.pane.touch.grew_from
+    let to = if open { popup_rect(p) } else { s.pane.touch.grew_to }
+    let (x, y, wide) = (to.x, to.y, to.w)
+    if open || grown > 0.01 {
+        let (left, top) = (from.x + (x - from.x) * grown, from.y + (y - from.y) * grown)
+        v.col("popup_skin", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { overlay: true, blocks_input: false, pad: ui.Insets { left, top } }) }) { mut v =>
+            let radius = BUTTON_H / 2.0 + (13.0 - BUTTON_H / 2.0) * clamped(grown)
+            v.rect("glass", ui.Box { w: .Fixed { pt: from.w + (wide - from.w) * grown }, h: .Fixed { pt: from.h + (to.h - from.h) * grown }, style: v.style(ui.Style { opacity: clamped(grown * 4.0), ..glass_style(GLASS_REGULAR, radius, 0.0) }) })
+        }
+    }
+    if !open { return }
     v.key(ui.KeyIn.Up, ui.Mods {}, .Pane(.Touch(.Step(-1))))
     v.key(ui.KeyIn.Down, ui.Mods {}, .Pane(.Touch(.Step(1))))
     let page = popup_rows(p).to_i64() - 1
@@ -524,7 +555,7 @@ fn popup_menu(mut v: ui.View<Msg>, s: State, t: Tones) {
     v.col("popup_place", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets { left: x, top: y } }) { mut v =>
         let (n, edge) = (popup_rows(p), popup_edge(p))
         let holds = p.now < p.choices.len()
-        let body = v.style(ui.Style { pad: ui.Insets.xy(MENU_EDGE, 0.0), fade_exit: true, ..glass_style(GLASS_REGULAR, 13.0, 0.0) })
+        let body = v.style(ui.Style { pad: ui.Insets.xy(MENU_EDGE, 0.0), overlay: true, blocks_input: false, opacity: clamped((grown - 0.6) / 0.35) })
         v.col("popup", ui.Box { w: .Fixed { pt: wide }, h: .Fixed { pt: popup_height(p) }, gap: 0.0, style: body }) { mut v =>
             menu_end(mut v, t, "above", edge, .Up, p.first > 0u64, -(n.to_i64() - 1))
             for i in p.first..p.first + n {
@@ -676,11 +707,6 @@ pub enum Sign {
     Up
     Down
     Lens
-    Gear
-    Board
-    Folder
-    Keys
-    Info
 }
 
 priv fn pt(x: f32, y: f32) -> ui.canvas.Pt { ui.canvas.Pt.new(x, y) }
@@ -731,40 +757,68 @@ fn sign(mut v: ui.View<Msg>, key: str, what: Sign, size: f32, ink: ui.Color, wid
                 c.arc(pt(6.6 * k, 6.6 * k), 4.9 * k, 0.0, turn, line)
                 path(mut c, k, line, [10.2, 10.2, 14.4, 14.4])
             }
-            .Gear => {
-                c.arc(pt(8.0 * k, 8.0 * k), 5.2 * k, 0.0, turn, line)
-                c.arc(pt(8.0 * k, 8.0 * k), 2.1 * k, 0.0, turn, line)
-                for i in 0..8u64 {
-                    let a = turn * (i.to_f32() + 0.5) / 8.0
-                    let (x, y) = (std.f32.cos(a), std.f32.sin(a))
-                    path(mut c, k, line, [8.0 + 5.4 * x, 8.0 + 5.4 * y, 8.0 + 6.9 * x, 8.0 + 6.9 * y])
-                }
-            }
-            .Board => {
-                round_box(mut c, k, line, 2.8, 2.8, 10.4, 12.0, 2.2)
-                round_box(mut c, k, line, 5.6, 1.2, 4.8, 3.2, 1.2)
-            }
-            .Folder => {
-                path(mut c, k, line, [1.4, 11.6, 1.4, 4.2])
-                c.arc(pt(3.0 * k, 4.2 * k), 1.6 * k, turn / 2.0, turn * 0.75, line)
-                path(mut c, k, line, [3.0, 2.6, 5.8, 2.6, 7.4, 4.4, 13.0, 4.4])
-                c.arc(pt(13.0 * k, 6.0 * k), 1.6 * k, turn * 0.75, turn, line)
-                path(mut c, k, line, [14.6, 6.0, 14.6, 11.6])
-                c.arc(pt(13.0 * k, 11.6 * k), 1.6 * k, 0.0, turn / 4.0, line)
-                path(mut c, k, line, [13.0, 13.2, 3.0, 13.2])
-                c.arc(pt(3.0 * k, 11.6 * k), 1.6 * k, turn / 4.0, turn / 2.0, line)
-                path(mut c, k, line, [1.4, 6.6, 14.6, 6.6])
-            }
-            .Keys => {
-                round_box(mut c, k, line, 1.2, 3.4, 13.6, 9.2, 2.0)
-                for x in [4.2f32, 6.7, 9.2, 11.7] { path(mut c, k, line, [x, 6.4, x + 0.1, 6.4]) }
-                path(mut c, k, line, [4.6, 9.6, 11.4, 9.6])
-            }
-            .Info => {
-                c.arc(pt(8.0 * k, 8.0 * k), 6.6 * k, 0.0, turn, line)
-                path(mut c, k, line, [8.0, 7.4, 8.0, 11.2])
-                path(mut c, k, line, [8.0, 4.9, 8.05, 4.9])
-            }
         }
     })
+}
+
+/// The side of the tile in front of a page's name in the sidebar.
+pub const PAGE_TILE: f32 = 22.0
+
+/// A white sign on a round tile of the page's own color, as in System Settings on a Mac.
+fn page_tile(mut v: ui.View<Msg>, p: Page) {
+    let base = ui.Color.from_rgb(page_color(p), 1.0)
+    let face = v.style(ui.Style { corners: .Capsule, gradient: .Some(ui.Gradient { from: ui.Color.mix_srgb(base, grey(255u32), 0.22), to: base, vertical: true }) })
+    v.row("tile", ui.Box { w: .Fixed { pt: PAGE_TILE }, h: .Fixed { pt: PAGE_TILE }, align: .Center, justify: .Center, style: face }) { mut v =>
+        v.canvas_static_styled("sign", ui.Size { w: 13.0, h: 13.0 }, v.style(ui.Style {})) { mut c => page_sign(mut c, p, 13.0 / 16.0, base) }
+    }
+}
+
+/// The sign of a page on a grid of 16. What is cut out of it has the color of the tile.
+priv fn page_sign(mut c: ui.canvas.Ctx, p: Page, k: f32, back: ui.Color) {
+    let turn = 2.0 * std.f32.PI
+    let white = grey(255u32)
+    match p {
+        .General => {
+            c.arc(pt(8.0 * k, 8.0 * k), 3.9 * k, 0.0, turn, pen(3.2 * k, white))
+            for i in 0..8u64 {
+                let a = turn * i.to_f32() / 8.0
+                let (x, y) = (std.f32.cos(a), std.f32.sin(a))
+                path(mut c, k, pen(2.0 * k, white), [8.0 + 5.4 * x, 8.0 + 5.4 * y, 8.0 + 6.6 * x, 8.0 + 6.6 * y])
+            }
+        }
+        .Clipboard => {
+            solid_box(mut c, k, 2.8, 2.4, 10.4, 12.8, pen(2.4 * k, white))
+            round_box(mut c, k, pen(3.4 * k, back), 6.2, 1.8, 3.6, 1.4, 0.7)
+            round_box(mut c, k, pen(1.4 * k, white), 6.2, 1.8, 3.6, 1.4, 0.7)
+        }
+        .Files => {
+            path(mut c, k, pen(2.4 * k, white), [2.4, 4.0, 5.6, 4.0, 7.0, 5.4])
+            solid_box(mut c, k, 1.2, 4.2, 13.6, 9.4, pen(2.4 * k, white))
+            path(mut c, k, pen(1.0 * k, back), [1.6, 7.2, 14.4, 7.2])
+        }
+        .Search => {
+            c.arc(pt(6.8 * k, 6.8 * k), 4.6 * k, 0.0, turn, pen(2.0 * k, white))
+            path(mut c, k, pen(2.2 * k, white), [10.4, 10.4, 14.0, 14.0])
+        }
+        .Shortcuts => {
+            solid_box(mut c, k, 0.8, 3.2, 14.4, 9.6, pen(2.4 * k, white))
+            for x in [4.0f32, 6.7, 9.4, 12.1] { path(mut c, k, pen(1.4 * k, back), [x, 6.4, x + 0.1, 6.4]) }
+            path(mut c, k, pen(1.4 * k, back), [5.0, 9.7, 11.0, 9.7])
+        }
+        .About => {
+            for a in [(9.4f32, 1.6f32, 3.6f32, 9.0f32, 8.2f32, 7.0f32), (3.6, 9.0, 7.6, 9.0, 8.2, 7.0), (7.6, 9.0, 6.6, 14.4, 12.4, 7.0), (7.6, 9.0, 12.4, 7.0, 8.2, 7.0)] {
+                c.tri_solid(pt(a.0 * k, a.1 * k), pt(a.2 * k, a.3 * k), pt(a.4 * k, a.5 * k), grey(255u32), 0u32)
+            }
+            path(mut c, k, pen(1.0 * k, white), [9.4, 1.6, 3.6, 9.0, 7.6, 9.0, 6.6, 14.4, 12.4, 7.0, 8.2, 7.0, 9.4, 1.6])
+        }
+    }
+}
+
+priv fn pen(width: f32, ink: ui.Color) -> ui.canvas.StrokeStyle { ui.canvas.StrokeStyle { width, ink, caps: ui.CAP_ROUND } }
+
+/// A filled rectangle, whose corners are as round as the pen.
+priv fn solid_box(mut c: ui.canvas.Ctx, k: f32, x: f32, y: f32, w: f32, h: f32, st: ui.canvas.StrokeStyle) {
+    let r = st.width / k / 2.0
+    path(mut c, k, st, [x + r, y + r, x + w - r, y + r, x + w - r, y + h - r, x + r, y + h - r, x + r, y + r])
+    path(mut c, k, ui.canvas.StrokeStyle { width: (h - 2.0 * r) * k, caps: 0u32, ..st }, [x + r, y + h / 2.0, x + w - r, y + h / 2.0])
 }
