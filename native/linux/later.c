@@ -28,5 +28,8 @@ uint64_t bloodcast_photograph(uint64_t settings, const uint8_t *path, size_t pat
 uint64_t bloodcast_input_sources(uint8_t *out, size_t cap) { (void)out; (void)cap; return 0; }
 void bloodcast_prepare_input(const uint8_t *bytes, size_t length) { (void)bytes; (void)length; }
 void bloodcast_focus_input(void) {}
+// Bloodcast draws its own here.
+uint64_t bloodcast_switches(const uint8_t *lines, size_t len, const float *rects, size_t count) { (void)lines; (void)len; (void)rects; (void)count; return 0; }
+uint64_t bloodcast_switch_event(uint8_t *out, size_t cap) { (void)out; (void)cap; return 0; }
 void bloodcast_restore_input(void) {}
 void bloodcast_recover_input(void) {}

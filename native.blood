@@ -54,6 +54,8 @@ extern service Native {
     fn film_known(url: [u8]) -> u64 = "bloodcast_film_known"
     fn films(urls: [u8], rects: [f32]) -> u64 = "bloodcast_films"
     fn films_go(window: u64) = "bloodcast_films_go"
+    fn switches(lines: [u8], rects: [f32]) -> u64 = "bloodcast_switches"
+    fn switch_event(mut out: [u8]) -> u64 = "bloodcast_switch_event"
     fn film_press(url: [u8]) = "bloodcast_film_press"
     fn right_click() -> i64 = "bloodcast_right_click"
     fn grab_palette() -> u64 = "bloodcast_grab_palette"
@@ -234,6 +236,37 @@ fn sync_glass(s: State, w: ui.Scene<Msg>) -> bool needs { Native } {
     // Who asked for more contrast gets an even panel.
     let glass = Native.glass_sync(if s.os is .Linux || s.more_contrast { scrim_alpha(s) } else { SHADE_ALPHA }, rim_fade(s), if s.more_contrast { 0.0 } else { CLEAR_H }, edge, rects) == 1u64
     glass
+}
+
+/// Lay the switches of macOS over the second step of the setup, or take them away. Returns whether one of them moved, which
+/// shows with `Native.films_go`.
+fn sync_switches(s: State, w: ui.Scene<Msg>) -> bool needs { Native } {
+    if s.os is .Linux || s.headless { return false }
+    let lines: Vec<str> = []
+    let rects: Vec<f32> = []
+    if s.setup.on && s.setup.step == 1u64 {
+        let come = (w.rect_of(came_id()) ?? ui.Rect.zero()).w / CAME_W
+        for row in setup_rows(s) {
+            let .Flip { key, on, .. } = row else { continue }
+            let .Some(r) = w.rect_of(switch_id(key)) else { continue }
+            lines.push("$key\t${if on { "1" } else { "0" }}")
+            for n in [r.x, r.y, r.w, r.h, come] { rects.push(n) }
+        }
+    }
+    Native.switches(std.text.join(lines, "\n"), rects) == 1u64
+}
+
+/// Do what the user did with them.
+fn poll_switches(mut s: State) needs { Native } {
+    if s.os is .Linux || s.headless { return }
+    loop {
+        let event = text_from(256u64) { mut out => Native.switch_event(mut out) }
+        if event.len() == 0u64 { return }
+        let parts = event.split("\t")
+        if !s.setup.on || parts.len() != 2u64 { continue }
+        if pane_event(s, parts[0], parts[1]) is .Some(msg) { update(mut s, .Pane(msg)) }
+        s.dirty = true
+    }
 }
 
 /// Things move, unless the user asked macOS for less motion.

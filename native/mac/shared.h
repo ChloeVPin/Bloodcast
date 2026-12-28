@@ -32,6 +32,10 @@ uint64_t bloodcast_less_motion(void);
 // Lays the films of What's New over its words, or without any takes them away.
 uint64_t bloodcast_films(const uint8_t *urls, size_t len, const float *rects, size_t count);
 void bloodcast_films_go(uint64_t window);
+// Lays switches over the words, or without any takes them away, and the view that they are in, see switches.m.
+uint64_t bloodcast_switches(const uint8_t *lines, size_t len, const float *rects, size_t count);
+void bloodcast_switches_look(bool light);
+NSView *bloodcast_switches_view(void);
 // Asks `url` for at most `most` bytes, and hands over nil without an answer. On the main thread.
 void bloodcast_fetch(NSString *url, NSString *accept, NSUInteger most, void (^done)(NSData *));
 // Whether the palette is about to come back out of Settings.

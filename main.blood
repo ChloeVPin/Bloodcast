@@ -256,6 +256,7 @@ fn PaletteWindow.show(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
         turn_frame(s, 0u64, p.sh, p.w, ui.key("root"))
         let _ = p.sh.present(mut p.w, k, p.w.wants_frame())
         Native.turn_back()
+        if sync_switches(s, p.w) { Native.films_go(p.sh.host_handle()) }
         Native.settings_aside()
         Native.arrive()
         p.sh.set_visible(true)
@@ -314,8 +315,9 @@ fn PaletteWindow.frame(mut p: PaletteWindow, mut s: State, dirty: bool) needs { 
     let native = sync_glass(s, p.w)
     turn_frame(s, 0u64, p.sh, p.w, ui.key("root"))
     let (films, places) = log_films(s)
-    if Native.films(films, places) == 1u64 {
-        // The words and the films between them move in one step.
+    let switched = sync_switches(s, p.w)
+    if Native.films(films, places) == 1u64 || switched {
+        // The words and the films or switches between them move in one step.
         let _ = p.sh.flush_sync(p.w.slab.v.decl.bytes.view_of(), kind, p.w.wants_frame())
         Native.films_go(p.sh.host_handle())
     } else {
@@ -481,7 +483,8 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
     // Before the files to start with are written.
     let first = !state.sandbox && load_exact("settings.txt") is .Missing
     if state.sandbox { load_fixture(mut state) } else { load_all(mut state) }
-    if first && state.habits.len() == 0u64 { first_setup(mut state) } else if !renewed { resume_setup(mut state) }
+    // Before this start leaves traces of its own.
+    first = first && state.habits.len() == 0u64
     show_names(mut state.apps, [], state.home)
     // A check shows its own texts, in English unless it is told otherwise.
     let forced = if state.sandbox { std.sys.Env.var("BLOODCAST_LANGUAGE") ?? "en" } else { "" }
@@ -509,6 +512,9 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
     }
     // Nobody asked to see it when macOS starts it at login.
     let quiet = !headless && (renewed || Native.opened_at_login() == 1u64)
+    start_setup(mut state, first, if renewed { .ToRest } else if quiet { .AtLogin } else { .ByHand })
+    // What waits to be written would end the rest.
+    if quiet { save_changes(mut state) }
     let pressed = if quiet { rest(mut state) } else { 0u32 }
     if state.want_quit { return 0u8 }
     let sh = ui.Window.open(WIN_W, WIN_H, "Bloodcast", ui.tokens.Theme.Dark, if headless { ui.SurfaceMode.Headless {} } else { ui.SurfaceMode.FloatingPanel { start_hidden: true, focus: ui.PanelFocus.Activating, min_w_pt: 460.0, min_h_pt: 320.0 } })
@@ -625,8 +631,10 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
             if on && state.pane.login == 0u64 { pane_note(mut state, state.os.pick("macOS did not allow it. Add Bloodcast in System Settings, General, Login Items & Extensions", "Could not write to ~/.config/autostart"), true) }
             state.dirty = true
         }
+        if !p.visible { setup_at_last(mut state) }
         if state.setup.film && !state.pane.open && !state.sandbox {
-            // Asked for in Settings.
+            // Asked for in Settings, or it waited for the search to open.
+            save_changes(mut state)
             drop_hotkeys(mut state, mut p.sh)
             if p.visible { p.hide(mut state) }
             let left = p.play(mut state)
@@ -635,6 +643,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
             p.show(mut state)
             if left { Native.opening_leaves() }
         }
+        poll_switches(mut state)
         setup_turn(mut state, std.sys.Clock.now())
         if state.setup.want.len() > 0u64 {
             let want = state.setup.want.clone()

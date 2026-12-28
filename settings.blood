@@ -388,7 +388,7 @@ priv fn apply_pane(mut s: State, move msg: PaneMsg) {
         }
         .CheckNow => s.news.ask_at = 0,
         .Replay => {
-            begin_setup(mut s, true)
+            if s.setup.waits { first_setup(mut s) } else { begin_setup(mut s, true) }
             s.pane.close = true
         }
         .KeepHours(n) => {

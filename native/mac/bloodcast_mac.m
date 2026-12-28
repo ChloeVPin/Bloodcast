@@ -123,6 +123,7 @@ uint64_t bloodcast_appear(uint64_t how) {
             for (int i = 0; i < MAX_CONTROLS; i++) g_controls[i].appearance = [NSAppearance appearanceNamed:g_light ? NSAppearanceNameAqua : NSAppearanceNameDarkAqua];
         }
 #endif
+        bloodcast_switches_look(g_light);
         [CATransaction commit];
     }
     if (CACurrentMediaTime() >= g_words_wait) words = g_light;
@@ -320,12 +321,13 @@ void bloodcast_arrive(void) {
     warm = true;
     if (moves) {
         for (NSView *v in w.contentView.subviews) {
-            if (![v.layer isKindOfClass:CAMetalLayer.class]) continue;
+            const bool switches = v == bloodcast_switches_view();
+            if (![v.layer isKindOfClass:CAMetalLayer.class] && !switches) continue;
             CABasicAnimation *fade = [CABasicAnimation animationWithKeyPath:@"opacity"], *rise = [CABasicAnimation animationWithKeyPath:@"transform.translation.y"];
             fade.fromValue = @0.4;
             rise.fromValue = @-5.0;
             CAAnimationGroup *both = [CAAnimationGroup animation];
-            both.animations = rises ? @[fade, rise] : @[fade];
+            both.animations = rises || switches ? @[fade, rise] : @[fade];
             both.duration = 0.1;
             // Its first moment is held until it starts, or the whole picture shows for an instant before it.
             both.fillMode = kCAFillModeBackwards;
@@ -432,6 +434,7 @@ void bloodcast_rest(uint64_t rest) {
         [CATransaction commit];
     }
     if (rest) bloodcast_films(NULL, 0, NULL, 0);
+    if (rest) bloodcast_switches(NULL, 0, NULL, 0);
     if (rest) malloc_zone_pressure_relief(NULL, 0);
 }
 

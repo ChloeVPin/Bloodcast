@@ -43,18 +43,17 @@ priv fn parts(mut v: ui.View<Msg>, base: Ground, key: str, labels: Vec<str>, now
     }
 }
 
-priv fn flip(mut v: ui.View<Msg>, base: Ground, title: str, on: bool, move msg: Msg) {
-    let at = v.spring("at", if on { 1.0 } else { 0.0 }, ui.motion.SWIFT)
-    let to = std.f32.max(0.0, std.f32.min(1.0, at))
-    let clear = ui.Color.clear()
-    v.stack("switch", ui.Box { w: .Fixed { pt: 42.0 }, h: .Fixed { pt: 24.0 } }) { mut v =>
-        v.rect("track", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { bg: .Some(wash(base, 0.080, 0.13)), radius: 12.0 }) })
-        v.rect("lit", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { bg: .Some(ui.Color.from_rgb(INK_BRAND, 1.0)), radius: 12.0, opacity: to }) })
-        v.row("rail", ui.Box { w: .Fill, h: .Fill, align: .Center }) { mut v =>
-            v.spacer("left", .Fixed { pt: 2.0 + to * 18.0 }, .Fixed { pt: 1.0 })
-            v.rect("knob", ui.Box { w: .Fixed { pt: 20.0 }, h: .Fixed { pt: 20.0 }, style: v.style(ui.Style { bg: .Some(ui.Color.srgb(255u8, 255u8, 255u8, 1.0)), radius: 10.0, shadow_blur: 3.0, shadow_dy: 0.5, shadow_alpha: 0.2 }) })
-        }
-        v.button_box("press", title, .Fill, .Fill, v.style(ui.Style { color: .Some(clear), ..pill(clear, clear, 12.0) }), move msg)
+/// How wide `came_id` is once a step has come in. Nothing shows there: it tells `sync_switches` how far that is.
+const CAME_W: f32 = 100.0
+fn came_id() -> ui.Id { ui.key("root").child("came") }
+fn switch_id(key: str) -> ui.Id { ui.key("root").child("step").child("rows").child(key).child(key) }
+
+/// Room for a switch of macOS, which `sync_switches` lays over it. What is here takes the keyboard and is read aloud.
+priv fn switch_room(mut v: ui.View<Msg>, s: State, key: str, label: str, on: bool) {
+    v.stack(key, ui.Box { w: .Fixed { pt: SWITCH_W }, h: .Fixed { pt: SWITCH_H } }) { mut v =>
+        let owner = v.scope_id().child("action")
+        v.rect("track", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { corners: .Capsule, bg: .Some(ui.Color.clear()), focus_for: owner }) })
+        v.button_box("action", label, .Fill, .Fill, v.style(unseen_face()), .Pane(pane_event(s, key, if on { "0" } else { "1" }) ?? .StopRecording))
         v.describe_switch(on)
     }
 }
@@ -98,12 +97,13 @@ priv fn setup_choices(mut v: ui.View<Msg>, s: State, base: Ground, ink: ui.Color
                     let msgs: Vec<Msg> = [Msg.Pane(.Appear(a.0.clone())) for a in APPEARANCES]
                     parts(mut v, base, "parts", [s.tongue.say(a.1) for a in APPEARANCES], now, msgs)
                 }
-                .Flip { key, title, sub, on, msg } => v.row(key, ui.Box { w: .Fill, h: .Fixed { pt: SETUP_ROW }, align: .Center, gap: 12.0 }) { mut v =>
+                .Flip { key, title, sub, on } => v.row(key, ui.Box { w: .Fill, h: .Fixed { pt: SETUP_ROW }, align: .Center, gap: 12.0 }) { mut v =>
                     v.col("words", ui.Box { w: .Fill, h: .Hug, gap: 2.0 }) { mut v =>
                         v.text("title", fit(mut v, s.tongue.say(title), ui.Font.sized(14.0, ui.FACE_MEDIUM), ROW_W - 60.0), title_st)
                         if sub.len() > 0u64 { v.text("sub", fit(mut v, s.tongue.say(sub), ui.Font.sized(12.0, ui.FACE_REGULAR), ROW_W - 60.0), sub_st) }
                     }
-                    flip(mut v, base, s.tongue.say(title), on, .Pane(msg.clone()))
+                    // Pictures that are made without a window have no controls of macOS.
+                    if s.os is .Linux || s.headless { switch_control(mut v, s, tones(s), key, s.tongue.say(title), on) } else { switch_room(mut v, s, key, s.tongue.say(title), on) }
                 }
             }
         }
@@ -149,6 +149,7 @@ fn draw_setup(s: State, mut v: ui.View<Msg>) {
     let come = arrived(v.spring("setup_${s.shows}", s.setup.steps.to_f32(), ui.motion.SWIFT), s.setup.steps)
     v.stack("root", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { bg: .Some(scrim) }) }) { mut v =>
         v.key(ui.KeyIn.Enter, ui.Mods {}, .Setup(.Next))
+        v.spacer("came", .Fixed { pt: CAME_W * come }, .Fixed { pt: 1.0 })
         v.key(ui.KeyIn.Escape, ui.Mods {}, .Setup(.Skip))
         v.key(ui.KeyIn.Char { ch: 113u32 }, ui.Mods { cmd: true }, .Quit)
         v.col("step", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, gap: 0.0, pad: ui.Insets { top: 24.0 + 14.0 * (1.0 - come), bottom: FOOT }, style: v.style(ui.Style { opacity: std.f32.max(0.01, come) }) }) { mut v =>

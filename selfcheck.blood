@@ -951,11 +951,9 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             update(mut s, .Hide)
             update(mut s, .Hide)
             expect(mut c, "and are left for the search", !is_reading(s) && !s.want_hide)
-            if s.headless {
-                end_check(mut c, p)
-                return
-            }
-            expect(mut c, "another app opens", Native.open(0u64, OTHER_APP) > 0u64)
+            begin_setup(mut s, false)
+            s.setup.step = 1
+            c.step = 122
         }
         120 => expect(mut c, "an app that runs is hidden", there),
         121 => {
@@ -967,6 +965,21 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             let _ = Native.quit_app(OTHER_APP)
             end_check(mut c, p)
             return
+        }
+        123 | 124 => {
+            expect(mut c, "the second step of the setup has its switches", p.w.rect_of(switch_id("switch:clipboard")) is .Some(_) && p.w.rect_of(switch_id("switch:paste")) is .Some(_))
+            save_palette(mut c, s, p, if c.step == 123u64 { "74-setup" } else { "75-setup-other-look" })
+            // Once in each look, and then back.
+            s.prefs.appearance = if s.prefs.appearance == "light" { "dark" } else { "light" }
+            if c.step == 124u64 {
+                end_setup(mut s)
+                if s.headless {
+                    end_check(mut c, p)
+                    return
+                }
+                expect(mut c, "another app opens", Native.open(0u64, OTHER_APP) > 0u64)
+                c.step = 119
+            }
         }
         _ => {}
     }
