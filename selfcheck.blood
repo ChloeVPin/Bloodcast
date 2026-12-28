@@ -157,11 +157,12 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
     // The main loop handles actions and hide requests after this check.
     if c.turns == 1u64 && (s.want_hide || !(s.action is .None)) { return }
     // Some things take a slow Mac a few seconds: to bring Settings to the front, to open the palette beside it,
-    // and to make the first picture of a file. They have to happen, but not by the next step.
+    // to make the first picture of a file, and to close Quick Look. They have to happen, but not by the next step.
     let there = match c.step {
         49 => Native.form_state() == 31u64
         50 => p.visible
         51 => s.results.len() > 0u64 && shows_picture(s)
+        55 => s.headless || Native.looking() == 0u64
         _ => true
     }
     if !there && now < c.due + 5000000000u64 { return }
