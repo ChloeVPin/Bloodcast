@@ -92,8 +92,9 @@ fn poll_import(mut s: State) needs { std.sys.Fs, std.sys.Env, Native } {
 }
 
 /// Close the window, and take what was typed in it last.
-fn close_pane(mut s: State) needs { Native } {
+fn close_pane(mut s: State) needs { Native, std.sys.Fs } {
     Native.form_close()
     let _ = poll_pane(mut s)
+    if !s.sandbox { s.pane.editor.keep() }
     leave_pane(mut s)
 }

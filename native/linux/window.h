@@ -92,7 +92,7 @@ struct Window {
     size_t thing_count;
     uint64_t chosen; // the one of them that has the keyboard
     float over_x, over_y; // where the pointer is on it
-    bool over, over_text;
+    bool over, over_text, over_lines; // on it, on what can be written in, and on the lines of the editor
 
     void *own; // the backend's
 };

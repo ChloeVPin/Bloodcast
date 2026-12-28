@@ -37,7 +37,7 @@ priv fn widths<Msg>(mut v: ui.View<Msg>, text: str, font: ui.Font, mut ends: Vec
 }
 
 /// Each place in `text` where the cursor can stand, and how far from the left that is.
-priv fn stops_of<Msg>(mut v: ui.View<Msg>, text: str, font: ui.Font) -> Vec<ui.authority.GlyphStop> {
+fn stops_of<Msg>(mut v: ui.View<Msg>, text: str, font: ui.Font) -> Vec<ui.authority.GlyphStop> {
     let ends: Vec<u64> = [0u64]
     let upto = widths(mut v, text, font, mut ends)
     let x: Vec<f32> = []

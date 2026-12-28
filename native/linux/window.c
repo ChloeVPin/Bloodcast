@@ -178,9 +178,9 @@ static void put_selected(Window *w) {
     enum { MOST = 8000 };
     uint8_t *text = malloc(MOST + 1);
     int64_t len = text ? bloodcast_selected_text(text, MOST) : 0;
-    // It becomes one line.
-    while (len > 0 && text[len - 1] < ' ') len--;
-    for (int64_t i = 0; i < len; i++) if (text[i] < ' ' || text[i] == 127) text[i] = ' ';
+    // It becomes one line, but not in the editor.
+    while (!w->over_lines && len > 0 && text[len - 1] < ' ') len--;
+    for (int64_t i = 0; i < len; i++) if ((text[i] < ' ' && !(w->over_lines && (text[i] == '\n' || text[i] == '\t'))) || text[i] == 127) text[i] = ' ';
     if (len > 0) text[len] = 0, bloodcast_commit(w, (const char *)text);
     free(text);
 }
@@ -721,7 +721,16 @@ uint64_t HOST(ime_commit)(uint64_t handle, uint8_t *out, uint64_t cap) {
 
 // --- What Linux has no use for
 
-uint64_t HOST(set_cursor)(uint64_t handle, uint32_t kind) { (void)handle, (void)kind; return 0; } // see access.c
+
+// Only the editor asks for it. Over a field we know it from what a screen reader is told, see access.c.
+uint64_t HOST(set_cursor)(uint64_t handle, uint32_t kind) {
+    enum { CURSOR_TEXT = 2 };
+    Window *w = window_of(handle);
+    if (!w) return 0;
+    w->over_lines = kind == CURSOR_TEXT;
+    bloodcast_over(w, w->over, w->over_x, w->over_y);
+    return 1;
+}
 uint64_t HOST(haptic)(uint64_t handle, uint64_t kind) { (void)handle, (void)kind; return 0; }
 uint64_t HOST(set_screen_share_private)(uint64_t handle, uint64_t hidden) { (void)handle, (void)hidden; return 0; }
 uint64_t HOST(set_dock_icon_visible)(uint64_t handle, uint64_t visible) { (void)handle, (void)visible; return 1; }

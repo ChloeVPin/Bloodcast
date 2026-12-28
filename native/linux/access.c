@@ -46,7 +46,7 @@ static void sort_out(Window *w) {
 }
 
 static void look_under(Window *w) {
-    bool text = false;
+    bool text = w->over && w->over_lines;
     for (size_t i = 0; w->over && i < w->thing_count && !text; i++) {
         const Thing *t = &w->things[i];
         if (t->role != THING_FIELD || t->flags & THING_DISABLED) continue;

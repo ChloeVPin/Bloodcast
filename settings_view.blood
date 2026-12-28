@@ -71,7 +71,7 @@ pub fn settings_glass(s: State) -> ui.GlassKnobs {
 
 fn window_id() -> ui.Id { ui.key("settings") }
 priv fn header_id() -> ui.Id { window_id().child("header") }
-priv fn lights_id() -> ui.Id { header_id().child("lights_place").child("lights") }
+priv fn lights_id() -> ui.Id { window_id().child("lights_place").child("lights") }
 /// What scrolls on the page: see `Pane.scroll`.
 pub fn settings_scroll_id(s: State) -> ui.Id {
     (if table_shows(s) { shortcuts_id().child("list") } else { window_id().child("body").child("page") }).child("scroll_${s.pane.page.index()}")
@@ -94,7 +94,7 @@ priv fn table_shows(s: State) -> bool { s.pane.page is .Shortcuts && s.pane.find
 /// Whether a press at a point of the window moves it: on the strip at the top, beside the controls there.
 pub fn settings_grip(w: ui.Scene<Msg>, x: f32, y: f32) -> bool {
     if y < 0.0 || y >= SETTINGS_HEADER_H { return false }
-    for id in [header_id().child("nav_place").child("nav"), header_id().child("lights_place").child("lights"), window_id().child("body").child("side").child("find")] {
+    for id in [header_id().child("nav_place").child("nav"), lights_id(), window_id().child("body").child("side").child("find")] {
         if w.rect_of(id) is .Some(r) { if x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h { return false } }
     }
     true
@@ -148,6 +148,18 @@ priv fn page_controls(s: State) -> Vec<ui.Id> {
     out
 }
 
+/// The control on the page with this key, or none.
+pub fn control_id(s: State, key: str) -> ui.Id {
+    let page = settings_scroll_id(s)
+    let groups = shown_groups(s)
+    for i in 0..groups.len() {
+        for r in groups[i].rows {
+            if r.controls.any(|c| c is .Push { key: k, .. } && k == key) { return page.index(i).child("card").child("row_${r.key}").child(key).child("action") }
+        }
+    }
+    ui.Id.none()
+}
+
 fn alias_id(s: State, target: str) -> ui.Id { settings_scroll_id(s).child("b_$target").child("cells").child("pill").child("clip").child("alias").child("words").child("field") }
 
 /// Take the keyboard and the page to where the state wants them, and tell the state where the keyboard is.
@@ -158,7 +170,7 @@ pub fn follow_keyboard(mut s: State, mut w: ui.Scene<Msg>, by_key: bool) {
         s.pane.touch.tries += 1u64
         if w.focused() == to {
             // What is typed next takes the place of what is there.
-            w.input_with(mut s, ui.Input.Key { key: ui.KeyIn.Char { ch: 97u32 }, mods: ui.Mods { cmd: true } }, draw_settings, on_msg)
+            if to != editor_id() { w.input_with(mut s, ui.Input.Key { key: ui.KeyIn.Char { ch: 97u32 }, mods: ui.Mods { cmd: true } }, draw_settings, on_msg) }
             w.invalidate()
         }
         // What has just scrolled into sight can have it after the next frame.
@@ -175,7 +187,7 @@ pub fn follow_keyboard(mut s: State, mut w: ui.Scene<Msg>, by_key: bool) {
     let now = w.focused()
     // What the pointer holds, and a button with an open menu, need the keyboard for that long.
     if now != was && (!w.pressed().is_none() || s.pane.touch.popup.key.len() > 0u64) { return }
-    let takes = by_key || s.pane.recording || now == pages_id() || now == table_id() || w.field_route(now) is .Some(_)
+    let takes = by_key || (now == to && !to.is_none()) || s.pane.recording || now == pages_id() || now == table_id() || w.field_route(now) is .Some(_)
     if now != was && (now.is_none() || !takes) {
         // As on a Mac, a click on a button leaves the keyboard where it was. The pages get it from what went away.
         for id in [was, pages_id()] { if w.focused() != was { w.input_with(mut s, ui.Input.Focus { id }, draw_settings, on_msg) } }
@@ -250,6 +262,8 @@ fn draw_settings(s: State, mut v: ui.View<Msg>) {
         header(mut v, s, t, typed)
         note(mut v, s, t)
         popup_menu(mut v, s, t)
+        editor_sheet(mut v, s, t)
+        lights(mut v, s, t)
     }
 }
 
@@ -323,13 +337,17 @@ priv fn header(mut v: ui.View<Msg>, s: State, t: Tones, typed: bool) {
                 nav_button(mut v, s, t, "forward", "Forward", .Forward, s.pane.future.len() > 0u64, .Forward)
             }
         }
-        v.row("lights_place", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets { left: 26.0 - LIGHT_STEP / 2.0, top: 26.0 - LIGHT_STEP / 2.0 } }) { mut v =>
-            v.row("lights", ui.Box { w: .Hug, h: .Fixed { pt: LIGHT_STEP }, gap: 0.0 }) { mut v =>
-                window_light(mut v, s, t, "close", "Close", 0xFF5F57u32, .Cross, .Pane(.Close))
-                if s.pane.folds { window_light(mut v, s, t, "fold", "Minimize", 0xFEBC2Eu32, .Minus, .Pane(.Fold)) } else { no_light(mut v, t, "fold") }
-                // The window has one size, so its last button does nothing, as on a Mac.
-                no_light(mut v, t, "zoom")
-            }
+    }
+}
+
+/// The three round buttons at the top. They work over the open editor too.
+priv fn lights(mut v: ui.View<Msg>, s: State, t: Tones) {
+    v.row("lights_place", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { overlay: true, blocks_input: false, pad: ui.Insets { left: 26.0 - LIGHT_STEP / 2.0, top: 26.0 - LIGHT_STEP / 2.0 } }) }) { mut v =>
+        v.row("lights", ui.Box { w: .Hug, h: .Fixed { pt: LIGHT_STEP }, gap: 0.0 }) { mut v =>
+            window_light(mut v, s, t, "close", "Close", 0xFF5F57u32, .Cross, .Pane(.Close))
+            if s.pane.folds { window_light(mut v, s, t, "fold", "Minimize", 0xFEBC2Eu32, .Minus, .Pane(.Fold)) } else { no_light(mut v, t, "fold") }
+            // The window has one size, so its last button does nothing, as on a Mac.
+            no_light(mut v, t, "zoom")
         }
     }
 }
@@ -569,6 +587,7 @@ priv fn large_words(mut v: ui.View<Msg>, t: Tones, key: str, keys: Vec<LargeKey>
 pub fn spoken_pane(s: State) -> str {
     let p = s.pane.touch.popup
     if p.key.len() > 0u64 && p.sel < p.choices.len() { return "${p.choices[p.sel].1}, ${s.tongue.say("${p.sel + 1u64} of ${p.choices.len()}")}" }
+    if s.pane.editor.open() { return s.tongue.say(s.pane.editor.foot(s.problems).say) }
     s.tongue.say(s.pane.note)
 }
 

@@ -99,7 +99,7 @@ pub fn tones(s: State) -> Tones {
         ink: faint(light, if more { 1.0 } else { 0.85 })
         ink_soft: faint(light, if more { 0.75 } else { 0.55 })
         ink_quiet: faint(light, if more { 0.6 } else { 0.25 })
-        bad: ui.Color.from_rgb(0xFF6961u32, 1.0)
+        bad: ui.Color.from_rgb(if more { 0xFF6165u32 } else { 0xFF4245u32 }, 1.0)
         pane: faint(light, 0.052)
         card: faint(light, 0.077)
         edge: faint(light, 0.105)
@@ -118,7 +118,7 @@ pub fn tones(s: State) -> Tones {
     if !light { return both }
     Tones {
         ink_soft: faint(light, if more { 0.75 } else { 0.5 })
-        bad: ui.Color.from_rgb(0xD70015u32, 1.0)
+        bad: ui.Color.from_rgb(if more { 0xE9152Du32 } else { 0xFF383Cu32 }, 1.0)
         pane: ui.Color.srgb(255u8, 255u8, 255u8, 0.35)
         card: ui.Color.srgb(255u8, 255u8, 255u8, 0.55)
         edge: faint(light, 0.06)

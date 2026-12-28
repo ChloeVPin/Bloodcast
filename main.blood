@@ -548,6 +548,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
         p.dress(mut state)
         if headless { Native.offscreen_turn() } else { poll_wanted(mut state) }
         if state.sandbox { selfcheck_tick(mut check, p, mut state) }
+        editor_turn(mut state)
         if state.need_reload {
             state.need_reload = false
             if !state.sandbox { reload_files(mut state) }

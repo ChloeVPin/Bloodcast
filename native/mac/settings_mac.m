@@ -1793,7 +1793,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     if (!path.length) { tell(b.identifier, @""); return; }
     if (g_editor) return;
     g_editor = [BloodcastEditor new];
-    [g_editor open:b path:path title:self.titles[b.identifier] help:@"A name, Tab, url, shell or app, Tab, and what to open or run"];
+    [g_editor open:b path:path title:self.titles[b.identifier] help:W(@"A name, Tab, url, shell or app, Tab, and what to open or run")];
     [g_editor found:self.problems];
 }
 - (void)choose:(NSPopUpButton *)p { tell(p.identifier, p.selectedItem.representedObject ?: @""); }

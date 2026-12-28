@@ -134,6 +134,8 @@ pub struct Pane {
     pub focus: ui.Id = ui.Id.none()
     /// How far the table of shortcuts is scrolled, as rows out of sight are not drawn.
     pub scroll: f32 = 0.0
+    /// The file that is edited in the window, see `editor.blood`.
+    pub editor: Editor = Editor {}
     /// The icons in that table. A window can only show the ones it uploaded itself.
     pub art: Shelf = Shelf {}
 }
@@ -188,7 +190,12 @@ pub enum PaneMsg {
     Do(Action)
     /// The pointer or a key did something in a window that Bloodcast draws itself, but chose nothing yet.
     Touch(TouchMsg)
+    /// The same in the editor. `cell` is how far one letter goes there, or 0.
+    Write { msg: EditorMsg, cell: f32 }
 }
+
+/// The button that opens the commands in the editor.
+const EDIT_BUTTON: str = "edit_commands"
 
 pub fn pane_note(mut s: State, text: str, bad: bool) {
     s.pane.note = text.clone()
@@ -216,6 +223,23 @@ pub fn update_pane(mut s: State, move msg: PaneMsg) {
         touch(mut s.pane.touch, t.clone())
         return
     }
+    if msg is .Write { msg: what, cell } {
+        let open = s.pane.editor.open()
+        if what is .Open(_) {
+            end_alias(mut s)
+            s.pane.recording = false
+            pane_note(mut s, "", false)
+        }
+        s.pane.editor.take(what.clone(), cell)
+        turn_to_editor(mut s, open)
+        return
+    }
+    if (msg is .Close | .Leave | .Fold) && s.pane.editor.open() {
+        // What is not saved yet comes first.
+        if msg is .Fold { s.pane.fold = true } else { s.pane.editor.take(.Leave { window: true }, 0.0) }
+        turn_to_editor(mut s, true)
+        return
+    }
     // Doing anything else ends the typing of an alias. When it could not be had, that is still said.
     let typed = s.pane.touch.alias_of.len() > 0u64
     end_alias(mut s)
@@ -226,6 +250,12 @@ pub fn update_pane(mut s: State, move msg: PaneMsg) {
     s.pane.touch = Touch { left }
     apply_pane(mut s, move msg)
     if why.len() > 0u64 && s.pane.note.len() == 0u64 { pane_note(mut s, why, true) }
+}
+
+/// The words of the editor have the keyboard once it opens, and in the end the button that opened it.
+pub fn turn_to_editor(mut s: State, was: bool) {
+    let open = s.pane.editor.open()
+    if open != was { s.pane.touch = Touch { seek: if open { editor_id() } else { control_id(s, EDIT_BUTTON) } } }
 }
 
 /// The alias that is being typed counts now, if there is one.
@@ -456,7 +486,7 @@ priv fn apply_pane(mut s: State, move msg: PaneMsg) {
             update_import(mut s.pane.importing, move m)
         }
         .Do(act) => s.pane.action = act,
-        .Touch(_) => {}
+        .Touch(_) | .Write { .. } => {}
     }
 }
 
@@ -637,7 +667,7 @@ priv fn files_groups(s: State) -> Vec<FormGroup> {
 priv fn search_groups(s: State) -> Vec<FormGroup> {
     let engines = [(e.0.clone(), e.1.clone()) for e in ENGINES]
     let shown: Vec<FormRow> = [
-        FormRow { key: "commands", title: "Commands and links", sub: "${count_of(s.commands.len(), "line")} in commands.tsv", controls: [button("edit_commands", "Edit"), switch_of(s.prefs, .Commands)] }
+        FormRow { key: "commands", title: "Commands and links", sub: "${count_of(s.commands.len(), "line")} in commands.tsv", controls: [button(EDIT_BUTTON, "Edit"), switch_of(s.prefs, .Commands)] }
         FormRow { key: "scripts", title: "Scripts", sub: if s.scripts.len() > 0u64 { "${count_of(s.scripts.len(), "file")}, also Raycast’s Script Commands" } else { "Your own, or Raycast’s Script Commands" }, also: "bash python shell raycast script commands", controls: [button("open_scripts", "Open Folder")] }
         FormRow { key: "snippets", title: "Snippets", sub: count_of(s.snippets.len(), "text file"), controls: [button("open_snippets", "Open Folder"), switch_of(s.prefs, .Snippets)] }
         FormRow { key: "notes", title: "Quick Notes", sub: "Type note and what to remember", also: "memo write down", controls: [button("open_notes", "Open Folder"), switch_of(s.prefs, .Notes)] }
@@ -866,7 +896,7 @@ pub fn page_color(p: Page) -> u32 {
 priv fn put_control(mut out: str, s: State, c: Control) {
     match c {
         .Toggle { key, on } => put(mut out, ["C", "switch", key.clone(), flag(on)])
-        .Push { key, label, danger } => put(mut out, ["C", "push", key.clone(), label.clone(), flag(danger), if key == "edit_commands" && s.own_dir.len() > 0u64 { std.path.join(s.own_dir, "commands.tsv") } else { "" }])
+        .Push { key, label, danger } => put(mut out, ["C", "push", key.clone(), label.clone(), flag(danger), if key == EDIT_BUTTON && s.own_dir.len() > 0u64 { std.path.join(s.own_dir, "commands.tsv") } else { "" }])
         .Choose { key, value, choices } => {
             let fields: Vec<str> = ["C", "choose", key.clone(), value.clone()]
             for x in choices {
@@ -987,7 +1017,8 @@ pub fn pane_event(s: State, key: str, value: str) -> Option<PaneMsg> {
         "import_run" => .Some(.Import(.Run))
         "import_cancel" => .Some(.Import(.Cancel))
         "import_undo" => .Some(.Dangerous(.UndoImport))
-        "edit_commands" => .Some(.Do(.Edit("$dir/commands.tsv")))
+        // A Mac opens its own editor itself.
+        "edit_commands" => .Some(if s.os is .Linux { .Write { msg: .Open("$dir/commands.tsv"), cell: 0.0 } } else { .Do(.Edit("$dir/commands.tsv")) })
         "open_scripts" => .Some(.Do(.Open("$dir/scripts")))
         "open_snippets" => .Some(.Do(.Open("$dir/snippets")))
         "open_notes" => .Some(.Do(.Open("$dir/notes")))
