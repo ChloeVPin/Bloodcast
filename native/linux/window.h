@@ -250,6 +250,8 @@ void bloodcast_method_find(void);
 bool bloodcast_method_takes(Window *w, Keyboard *k, const Press *p);
 // Whether a key that was pressed still waits for it.
 bool bloodcast_method_busy(void);
+// Whether it takes what is typed in the window right now, and may show a list of its own for that.
+bool bloodcast_method_writes(const Window *w);
 // The place to write in moved, came or went, or the keyboard did.
 void bloodcast_method_moved(void);
 void bloodcast_method_gone(Window *w);

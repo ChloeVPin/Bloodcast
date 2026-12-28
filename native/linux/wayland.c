@@ -25,7 +25,7 @@ typedef struct {
     struct wl_callback *frame;
     struct wl_output *output; // the display it opened on, where that is known
     Stage stage;
-    float room_w, room_h; // what docks and bars leave free of the display
+    float room_w, room_h; // the size of the display
     int32_t told_w, told_h;
     bool panel;
     bool in_front; // the desktop counts it as the window in use, which only one that is no panel is told
@@ -38,6 +38,7 @@ typedef struct { uint32_t name, version; char *interface; } Global;
 typedef struct {
     uint32_t name;
     struct wl_output *output;
+    struct zxdg_output_v1 *place; // tells where it is among the others, once somebody wants to know
     char *title;
     int32_t scale, x, y;
     float fraction; // once a window was told
@@ -78,6 +79,9 @@ static Window *caught; // the palette they are behind
 // Sway hands the keyboard back at once when another window comes to the front. By then the palette is on its way out.
 static bool turned_away;
 static uint64_t eased_at; // when it stopped insisting
+// Sway gives it to the list of an input method as well, when that comes through Xwayland, and has to be asked for it.
+static bool asks_back;
+static unsigned given_up; // the timer for that
 
 struct wl_seat *bloodcast_wl_seat(void) {
     if (!seat && (seat = bloodcast_wl_bind(&wl_seat_interface, 8))) wl_seat_add_listener(seat, &seat_events, NULL);
@@ -93,10 +97,6 @@ static Window *window_with(struct wl_surface *surface) {
 }
 
 static bool is_panel(const Window *w) { return w && ((WlWindow *)w->own)->panel; }
-
-void bloodcast_wl_origin(const Window *w, float *x, float *y) {
-    for (int i = 0; i < output_count; i++) if (outputs[i].output == ((WlWindow *)w->own)->output) *x += (float)outputs[i].x, *y += (float)outputs[i].y;
-}
 
 // --- Clicks elsewhere
 
@@ -153,7 +153,7 @@ static void turn_away(void) {
     bloodcast_set_focus(caught, false);
 }
 
-void bloodcast_other_in_front(void) { if (insists) turn_away(); }
+void bloodcast_other_in_front(void) { if (insists && !asks_back) turn_away(); }
 
 // --- The keyboard
 
@@ -188,6 +188,7 @@ static void on_enter(void *data, struct wl_keyboard *k, uint32_t at, struct wl_s
     serial = at;
     typed_in = window_with(surface);
     if (!typed_in) return;
+    asks_back = false;
     if (turned_away && is_panel(typed_in)) return;
     bloodcast_set_focus(typed_in, true);
     WlWindow *own = typed_in->own;
@@ -200,6 +201,26 @@ static void on_enter(void *data, struct wl_keyboard *k, uint32_t at, struct wl_s
         wl_surface_commit(own->surface);
         eased_at = bloodcast_now_ns();
     }
+}
+
+static void not_given_back(void *unused) {
+    (void)unused;
+    given_up = 0;
+    if (!asks_back) return;
+    asks_back = false;
+    if (caught) bloodcast_set_focus(caught, false);
+}
+
+// Sway only looks at who insists when that changes. The window behind has the keyboard in between.
+static void ask_back(Window *w) {
+    WlWindow *own = w->own;
+    asks_back = true;
+    zwlr_layer_surface_v1_set_keyboard_interactivity(own->layer, ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_NONE);
+    wl_surface_commit(own->surface);
+    zwlr_layer_surface_v1_set_keyboard_interactivity(own->layer, ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_EXCLUSIVE);
+    wl_surface_commit(own->surface);
+    bloodcast_cancel(given_up);
+    given_up = bloodcast_after(300, not_given_back, NULL);
 }
 
 static void on_leave(void *data, struct wl_keyboard *k, uint32_t at, struct wl_surface *surface) {
@@ -215,6 +236,7 @@ static void on_leave(void *data, struct wl_keyboard *k, uint32_t at, struct wl_s
         wl_surface_commit(((WlWindow *)w->own)->surface);
         return;
     }
+    if (w && insists && w == caught && !asks_back && bloodcast_method_writes(w)) return ask_back(w);
     // GNOME takes the keyboard for a moment to show what one writes with now. The palette stays.
     if (w && !((w->kind & WINDOW_KIND_MASK) == WINDOW_PANEL && ((WlWindow *)w->own)->in_front)) bloodcast_set_focus(w, false);
 }
@@ -407,8 +429,7 @@ static const struct wl_seat_listener seat_events = { on_capabilities, on_seat_na
 // --- Displays
 
 static void on_geometry(void *data, struct wl_output *o, int32_t x, int32_t y, int32_t w, int32_t h, int32_t sub, const char *make, const char *model, int32_t turn) {
-    (void)data, (void)w, (void)h, (void)sub, (void)make, (void)model, (void)turn;
-    for (int i = 0; i < output_count; i++) if (outputs[i].output == o) outputs[i].x = x, outputs[i].y = y;
+    (void)data, (void)o, (void)x, (void)y, (void)w, (void)h, (void)sub, (void)make, (void)model, (void)turn;
 }
 static void on_mode(void *data, struct wl_output *o, uint32_t flags, int32_t w, int32_t h, int32_t rate) { (void)data, (void)o, (void)flags, (void)w, (void)h, (void)rate; }
 static void on_done(void *data, struct wl_output *o) { (void)data, (void)o; }
@@ -426,6 +447,25 @@ static void on_name(void *data, struct wl_output *o, const char *name) {
 }
 static void on_words(void *data, struct wl_output *o, const char *words) { (void)data, (void)o, (void)words; }
 static const struct wl_output_listener output_events = { on_geometry, on_mode, on_done, on_scale, on_name, on_words };
+
+static void on_place(void *data, struct zxdg_output_v1 *place, int32_t x, int32_t y) {
+    (void)data;
+    for (int i = 0; i < output_count; i++) if (outputs[i].place == place) outputs[i].x = x, outputs[i].y = y;
+}
+static void on_logical_size(void *data, struct zxdg_output_v1 *place, int32_t w, int32_t h) { (void)data, (void)place, (void)w, (void)h; }
+static void on_place_done(void *data, struct zxdg_output_v1 *place) { (void)data, (void)place; }
+static void on_place_words(void *data, struct zxdg_output_v1 *place, const char *words) { (void)data, (void)place, (void)words; }
+static const struct zxdg_output_v1_listener place_events = { on_place, on_logical_size, on_place_done, on_place_words, on_place_words };
+
+// The first answer is too late for this time. There is more to tell with every letter.
+void bloodcast_wl_origin(const Window *w, float *x, float *y) {
+    static struct zxdg_output_manager_v1 *places;
+    if (!places) places = bloodcast_wl_bind(&zxdg_output_manager_v1_interface, 2);
+    for (int i = 0; places && i < output_count; i++) {
+        if (!outputs[i].place) zxdg_output_v1_add_listener(outputs[i].place = zxdg_output_manager_v1_get_xdg_output(places, outputs[i].output), &place_events, NULL);
+        if (outputs[i].output == ((WlWindow *)w->own)->output) *x += (float)outputs[i].x, *y += (float)outputs[i].y;
+    }
+}
 
 // --- The server
 
@@ -454,6 +494,7 @@ static void on_global_gone(void *data, struct wl_registry *r, uint32_t name) {
     }
     for (int i = 0; i < output_count; i++) {
         if (outputs[i].name != name) continue;
+        if (outputs[i].place) zxdg_output_v1_destroy(outputs[i].place);
         if (wl_output_get_version(outputs[i].output) >= WL_OUTPUT_RELEASE_SINCE_VERSION) wl_output_release(outputs[i].output);
         else wl_output_destroy(outputs[i].output);
         free(outputs[i].title);
@@ -675,6 +716,8 @@ static void open_layer(Window *w) {
     find_output(w);
     own->layer = zwlr_layer_shell_v1_get_layer_surface(layer_shell, own->surface, own->output, ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY, "bloodcast");
     zwlr_layer_surface_v1_add_listener(own->layer, &layer_events, w);
+    // Places count from the edge of the whole display. How much of it a bar takes is told, but not on which side.
+    zwlr_layer_surface_v1_set_exclusive_zone(own->layer, -1);
     own->stage = AWAY;
 }
 

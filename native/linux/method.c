@@ -112,6 +112,7 @@ typedef struct { Window *w; Keyboard *k; Press p; uintptr_t id; uint64_t at; enu
 static Key keys[64];
 static int key_count;
 static uintptr_t last_id;
+static uint64_t took_at; // when it last took one
 
 static DBusMessage *to_context(const char *what) {
     DBusMessage *m = dbus_message_new_method_call(PORTAL, context, CONTEXT, what);
@@ -165,6 +166,7 @@ static void key_answered(DBusMessage *answer, void *id) {
     if (heard) {
         anew = false;
         key->now = taken ? TAKEN : FREE;
+        if (taken) took_at = bloodcast_now_ns();
         return go_on();
     }
     hangs = bloodcast_now_ns() - key->at > 500000000;
@@ -190,9 +192,11 @@ static void ask_about(Key *key) {
 static void tell_ibus_where(void) {
     if (!in->ime_told) return;
     bool on_x = in->with == &bloodcast_x11;
-    float by = on_x ? in->scale : 1.0f, left = in->x + in->ime.x, top = in->y + in->ime.y;
+    float by = on_x ? in->scale : 1.0f, left = in->x + in->ime.x, top = in->y + in->ime.y, high = in->ime.h;
+    // Its list comes through Xwayland and would be behind the palette. So it has to find room below or above that.
+    if (!on_x && (in->kind & WINDOW_KIND_MASK) == WINDOW_PANEL) top = in->y, high = in->h_pt;
     if (!on_x) bloodcast_wl_origin(in, &left, &top);
-    int32_t x = (int32_t)lroundf(left * by), y = (int32_t)lroundf(top * by), w = (int32_t)lroundf(fmaxf(in->ime.w, 1) * by), h = (int32_t)lroundf(in->ime.h * by);
+    int32_t x = (int32_t)lroundf(left * by), y = (int32_t)lroundf(top * by), w = (int32_t)lroundf(fmaxf(in->ime.w, 1) * by), h = (int32_t)lroundf(high * by);
     if (x == told_at.x && y == told_at.y && w == told_at.w && h == told_at.h) return;
     told_at.x = x, told_at.y = y, told_at.w = w, told_at.h = h;
     DBusMessage *m = to_context("SetCursorLocation");
@@ -414,6 +418,10 @@ void bloodcast_method_gone(Window *w) {
 bool bloodcast_method_busy(void) {
     for (int i = 0; i < key_count; i++) if (!keys[i].p.up) return true;
     return false;
+}
+
+bool bloodcast_method_writes(const Window *w) {
+    return w && in == w && context && (key_count || bloodcast_now_ns() - took_at < 1000000000);
 }
 
 bool bloodcast_method_takes(Window *w, Keyboard *k, const Press *p) {
