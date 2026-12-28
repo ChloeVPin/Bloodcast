@@ -37,6 +37,7 @@ With a mouse, the highlight follows the pointer. Click to open. The button at th
 - **A color.** `#ff8800`, `rgb(255, 136, 0)` or `hsl(32, 100%, 50%)`, written another way. Add `to hsl` for the one you want.
 - **A timer.** `timer 10m`, `timer 25 min tea`, `10 minute timer`, `remind me in 20 minutes to call`. The time left stands on top of the search, where Return stops it and Cmd+K adds minutes or starts it over. A sound and a message tell when it is up. If that was while the search was closed, the next opening says so as well. A running timer keeps the computer from falling asleep by itself.
 - **An alarm or a reminder.** `alarm 7am`, `remind me to call mom at 5pm`, `remind me friday to pay rent`, `remind me on march 3 at noon to renew`. A day without a time means 9 in the morning. One that is more than a day away lets the computer sleep. Bloodcast has to run for it to ring: alarms and timers stay when it quits, and it tells what it missed when it starts again.
+- **The stopwatch.** `stopwatch` starts it. It stands on top of the search then, where Return pauses it or lets it go on, and Cmd+K copies its time or takes it off. A keyboard shortcut does the same as Return from any app.
 - **One website.** `youtube cats`, `wiki ada lovelace`, `translate good morning to german`.
 - **A text to turn into another.** `uppercase hello`, `base64 hello`, `hello world in snake case`, `lorem ipsum 3`.
 - **A window command,** such as `left half` or its initials, `lh`.

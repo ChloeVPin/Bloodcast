@@ -172,7 +172,12 @@ test "timers are still there after Bloodcast quits" {
         assert load_timers(mut bad) == s.timers && bad.len() == 0u64
         // What makes no sense is left out.
         assert write_own("timers.txt", "x\n5 5\n\n99999999999999 60 never\n${m.now + 5} 0 b\n${m.now} 60 a\n${m.now} 60 a\tb\n${m.now} -1 c")
-        assert std.text.join([t.name.clone() for t in load_timers(mut bad)], ",") == "a,b"
+        assert std.text.join([t.name.clone() for t in load_timers(mut bad)], ",") == "a,b" && load_watch() is .None
+        // The stopwatch stands in the same file.
+        s.watch = .Some(Watch { since: m.now, had: 65 })
+        s.timers_dirty = true
+        assert save_timers(mut s) && load_watch() == s.watch && load_timers(mut bad) == s.timers
+        assert write_own("timers.txt", "stopwatch 5\n${m.now} 60 a") && load_watch() is .None && load_timers(mut bad).len() == 1u64
     }
 }
 

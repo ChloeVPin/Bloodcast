@@ -181,6 +181,9 @@ pub enum MenuAct {
     Another
     /// Give the timer with this number that many more seconds, or with 0 all of its time again.
     MoreTime { id: i64, secs: i64 }
+    /// Copy what the stopwatch shows by then, or take it off.
+    CopyWatch
+    ResetWatch
     /// Do not remember this command any more.
     ForgetLine(str)
     /// Ask `question` before this row does what it says.
@@ -253,6 +256,7 @@ pub struct State {
     pub timers: Vec<Timer> = []
     /// They are not written yet.
     pub timers_dirty: bool = false
+    pub watch: Option<Watch> = Option.None
     /// The computer is kept from sleeping for them.
     pub time_kept: bool = false
     /// The next one is up in a moment, and must not ring late.
@@ -482,6 +486,7 @@ pub fn load_all(mut s: State) needs { std.sys.Fs, std.sys.Env } {
     s.habits = load_habits(mut unread)
     s.favorites = load_favorites(mut unread)
     s.timers = load_timers(mut unread)
+    s.watch = load_watch()
     for u in unread { s.problems.push(u.clone()) }
     settle_habits(mut s.habits, s.now)
     s.notice = problem_summary(s)
@@ -862,6 +867,7 @@ priv fn second_action(s: State, item: ResultItem) -> Action {
     let copy = copying(main)
     if !(copy is .None) { return copy }
     if item.kind is .App { return .Reveal(item.payload.clone()) }
+    if is_watch(item) { if s.watch is .Some(w) { return .Copy(watch_text(w, s.now)) } }
     if !(item.kind is .Command | .Fallback | .Bookmark) { return .None }
     match main {
         .Open(what) => .Copy(what.clone())
@@ -932,6 +938,7 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
         // An alarm has a time, and no length to start with again.
         if s.timers.any(|t| t.id == id && t.secs > 0) { first.push(MenuItem { label: "Start Over", act: .MoreTime { id, secs: 0 } }) }
     } }
+    if is_watch(item) { for m in watch_actions(s) { first.push(m.clone()) } }
     if item.kind is .MenuItem { first.push(MenuItem { label: "Copy Name", act: .Run(.Copy("${item.note} › ${item.title}")) }) }
     if can_recast(recast_text(s, item)) { first.push(MenuItem { label: if s.can_paste { "Paste As…" } else { "Copy As…" }, act: .AskRecast }) }
     if clip && s.clipboard[item.source].image.id == 0u64 { first.push(MenuItem { label: "Save as Snippet…", act: .Run(ask_name(s.clipboard[item.source].text)) }) }
@@ -1001,6 +1008,7 @@ pub fn primary_label(s: State, item: ResultItem) -> str {
             .QuitApp(_) => "Quit"
             .HideApp(_) => "Hide"
             .RestartApp(_) => "Restart"
+            .Carry(.Stopwatch) => watch_label(s)
             _ => "Run"
         }
         .Window => "Go to Window"
@@ -1266,6 +1274,8 @@ priv fn pick(mut s: State, index: u64) {
             more_time(mut s, id, secs)
             let _ = follow(mut s, it)
         }
+        .CopyWatch => if s.watch is .Some(w) { run_item(mut s, "", .Copy(watch_text(w, s.now))) }
+        .ResetWatch => reset_watch(mut s),
         .AskFirst { question, act } => {
             s.menu = Menu {
                 open: true, asks: true, about: item.clone(), title: question.clone()

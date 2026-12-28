@@ -11,7 +11,7 @@ const REST_AFTER_NS: u64 = 60000000000
 pub fn pack(s: State) -> str {
     let lines = std.text.join(s.lines, "\n")
     let told = shortcuts_text(s.shortcuts)
-    let out = "${s.clip_stamp}\t${if s.paused { "1" } else { "0" }}\t${s.news.ask_at}\t${s.news.latest}\t${s.fill_stamp}\t${s.fill_from.len()}\t${moved_text(s.windows.moved)}\t${s.awake}\t${timers_text(s.timers)}\t${timers_text(s.rung)}\t${s.clip_passed}\t${if s.can_paste { "1" } else { "0" }}\t${lines.len()}\t${s.shortcuts_at}\t${told.len()}\n${s.fill_from}$lines$told"
+    let out = "${s.clip_stamp}\t${if s.paused { "1" } else { "0" }}\t${s.news.ask_at}\t${s.news.latest}\t${s.fill_stamp}\t${s.fill_from.len()}\t${moved_text(s.windows.moved)}\t${s.awake}\t${timers_text(s.timers)}\t${timers_text(s.rung)}\t${s.clip_passed}\t${if s.can_paste { "1" } else { "0" }}\t${lines.len()}\t${s.shortcuts_at}\t${told.len()}\t${kept_watch(s.watch)}\n${s.fill_from}$lines$told"
     for c in s.clipboard {
         out.push("${c.at}\t${c.stamp}\t${c.from.len()}\t${c.text.len()}\t${c.image.id}\t${c.image.w}\t${c.image.h}\t${c.image.bytes}\t${c.pin}\n")
         out.push(c.from)
@@ -43,8 +43,9 @@ pub fn unpack(mut s: State, text: str) -> bool {
     // from one that kept nothing awake, with eight from one without timers, with nine from one
     // that forgot those that were up, with ten from one that took what an app left behind for a copy from the next, with
     // eleven from one that asked whether it may paste before it showed the palette, with twelve from one that ran no
-    // typed commands, and with thirteen from one that knew no shortcuts. Each was replaced while it ran.
-    if head.0.len() < 4u64 || head.0.len() == 5u64 || head.0.len() == 14u64 || head.0.len() > 15u64 { return false }
+    // typed commands, and with thirteen from one that knew no shortcuts
+    // and had no stopwatch. Each was replaced while it ran.
+    if head.0.len() < 4u64 || head.0.len() == 5u64 || head.0.len() == 14u64 || head.0.len() == 15u64 || head.0.len() > 16u64 { return false }
     let moved: Vec<Moved> = []
     if head.0.len() > 6u64 && !read_moved(head.0[6], mut moved) { return false }
     let awake: i64 = 0
@@ -84,10 +85,13 @@ pub fn unpack(mut s: State, text: str) -> bool {
     }
     let shortcuts: Vec<AppleShortcut> = []
     let told_at: i64 = 0
-    if head.0.len() > 14u64 {
+    let watch: Option<Watch> = .None
+    if head.0.len() > 15u64 {
         let .Some(when) = number(head.0[13]) else { return false }
         let .Some(size) = number(head.0[14]) else { return false }
         if size < 0 || size > (text.len() - at).to_i64() || !text.is_char_boundary(at + size.to_u64()) { return false }
+        let .Some(kept) = read_watch(head.0[15]) else { return false }
+        watch = kept
         told_at = when
         shortcuts = read_shortcuts(text[at..at + size.to_u64()].clone())
         at += size.to_u64()
@@ -119,6 +123,7 @@ pub fn unpack(mut s: State, text: str) -> bool {
     s.lines = move lines
     s.shortcuts = move shortcuts
     s.shortcuts_at = told_at
+    s.watch = watch
     s.clip_stamp = stamp
     s.clip_passed = passed
     s.fill_stamp = fill_stamp

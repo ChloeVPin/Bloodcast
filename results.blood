@@ -374,11 +374,11 @@ priv fn add_system(mut out: Vec<ResultItem>, s: State, f: Search, every: bool) {
         let key = "sys:${en.name}"
         // Whoever asks about that while the computer is kept awake wants it to end.
         let ends = en.deed == .Some(.LetSleep) && (find_ci("awa", f.q, 0u64) is .Some(_) || f.q.starts_with("caff"))
-        // "set" is for the settings.
-        let bias: i64 = if en.deed is .Some(.Volume(_)) { -180 } else if !ends { -30 } else if s.apps.any(|a| eq_ci(plain(a.name), f.q)) { 250 } else { 500 }
+        // "set" is for the settings, and "stop" for a timer that runs.
+        let bias: i64 = if en.deed is .Some(.Volume(_)) || (en.deed is .Some(.Stopwatch) && s.watch is .None && s.timers.len() > 0u64) { -180 } else if !ends { -30 } else if s.apps.any(|a| eq_ci(plain(a.name), f.q)) { 250 } else { 500 }
         let .Some(score) = rank(f, fit_score(f, en.name, en.words), bias, key) else { continue }
         add(mut out, ResultItem {
-            kind: .System, title: en.name.clone(), payload: en.symbol.clone(), confirm: en.confirm, note: if s.awake != 0 && en.deed == .Some(.LetSleep) { awake_line(s) } else { "" }
+            kind: .System, title: en.name.clone(), payload: en.symbol.clone(), confirm: en.confirm, note: if s.awake != 0 && en.deed == .Some(.LetSleep) { awake_line(s) } else if en.deed == .Some(.Stopwatch) { watch_note(s) } else { "" }
             action: if en.deed is .Some(d) { .Carry(d) } else if en.command == LOCK_COMMAND { .LockScreen } else { .RunShell(Shell { name: en.name.clone(), command: en.command.clone(), users: false }) }
             score, key, section: "System actions"
         })
