@@ -580,6 +580,8 @@ priv fn enter(mut s: State, m: Mode) {
         // What another view found is not what this one shows, and Return must not take it for that.
         s.look.found.clear()
         s.look.asked = ""
+        // Nor does it wait for that: a view that asks for nothing would stay blank.
+        s.look.waiting = false
     }
     s.mode = m
     // An answer, or what narrowed down a command's lines, is nothing to search for elsewhere.

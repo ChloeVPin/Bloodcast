@@ -163,6 +163,11 @@ fn check_first_shortcut(mut c: SelfCheck, mut p: PaletteWindow, mut s: State) ne
     s.toggle = false
 }
 
+/// What Settings shows of a recording, to tell a key that never came from one that was refused.
+fn recording_now(s: State) -> str needs { Native } {
+    "${if s.pane.recording { "recording" } else { "not recording" }}, state ${Native.form_state()}, says '${s.pane.note}'"
+}
+
 /// Run the next step once its wait has passed: check what the last input did, then post another.
 fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Stdio } {
     let now = std.sys.Clock.now()
@@ -172,8 +177,11 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
     // The main loop handles actions and hide requests after this check.
     if c.turns == 1u64 && (s.want_hide || !(s.action is .None)) { return }
     // Some things take a slow Mac a few seconds: to bring Settings to the front, to open the palette beside it,
-    // to make the first picture of a file, and to close Quick Look. They have to happen, but not by the next step.
+    // to make the first picture of a file, to hand over a key, and to close Quick Look. They have to happen, but not
+    // by the next step.
     let there = match c.step {
+        31 | 43 => s.pane.note_bad
+        32 => s.prefs.hotkey == "ctrl+option+k"
         49 => Native.form_state() == 31u64
         50 => p.visible
         51 => s.results.len() > 0u64 && shows_picture(s)
@@ -347,11 +355,11 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             Native.form_key(107u64, 40u64, 2u64)
         }
         31 => {
-            expect(mut c, "Shift alone is refused and recording goes on", s.pane.recording && s.pane.note_bad)
+            expect(mut c, "Shift alone is refused and recording goes on (${recording_now(s)})", s.pane.recording && s.pane.note_bad)
             Native.form_key(107u64, 40u64, 12u64)
         }
         32 => {
-            expect(mut c, "a good shortcut is taken", !s.pane.recording && s.prefs.hotkey == "ctrl+option+k")
+            expect(mut c, "a good shortcut is taken (${recording_now(s)})", !s.pane.recording && s.prefs.hotkey == "ctrl+option+k")
             let _ = Native.form_press("side:0")
             Native.form_key(50u64, 19u64, 1u64)
         }
@@ -406,7 +414,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             Native.form_key(107u64, 40u64, 12u64)
         }
         43 => {
-            expect(mut c, "the shortcut that opens Bloodcast is not given twice", !s.pane.recording && s.pane.note_bad && shortcut_of(s, "view:clipboard") == "shift+cmd+v")
+            expect(mut c, "the shortcut that opens Bloodcast is not given twice (${recording_now(s)})", !s.pane.recording && s.pane.note_bad && shortcut_of(s, "view:clipboard") == "shift+cmd+v")
             save_window(mut c, "18-shortcut-taken", true)
             Native.form_key(102u64, 3u64, 1u64)
             for ch in "calendar".chars() { Native.form_key(ch.to_u64(), 0u64, 0u64) }
