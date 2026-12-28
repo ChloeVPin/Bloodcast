@@ -87,6 +87,10 @@ Type a name, a meaning or a face such as `:)`: `tada` finds ðŸŽ‰, `lol` finds ðŸ
 
 Search for Menu Items, or give it a shortcut in Settings, Shortcuts. It lists what you can choose now in the menus of the app in front, with the shortcut of each. Return chooses it. Words from the menus count too: `file pdf` finds Export as PDF. It needs the permission below.
 
+## Bookmarks
+
+Search for Bookmarks, or give it a shortcut. It finds those of Chrome, Edge, Brave, Vivaldi, Opera, Chromium and Firefox by name, site or folder. Return opens one in your default browser. Bloodcast reads them when the view opens and keeps none. Firefox saves its own once a day, so new ones come later. Safari's need access to your whole disk, which Bloodcast doesn't ask for.
+
 ## Pasting into other apps
 
 macOS needs your permission, which also covers window commands and media keys. Turn on "Paste into other apps" in Settings, General: System Settings opens on the right page, and the switch turns on by itself once you have allowed it. Without it, Return and a snippet's shortcut copy instead.
