@@ -66,9 +66,10 @@ static void read_known(void) {
     }
 }
 
+// Of org.gnome.Console, but not of "LibreOffice 24.2".
 static const char *last_part(const char *id) {
     const char *dot = strrchr(id, '.');
-    return dot && dot[1] ? dot + 1 : id;
+    return dot && isalpha((unsigned char)dot[1]) ? dot + 1 : id;
 }
 
 const char *bloodcast_app_of(const char *name) {
