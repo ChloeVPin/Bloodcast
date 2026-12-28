@@ -366,6 +366,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
     let p = PaletteWindow { sh, w, ev: std.buf.filled<ui.engine.HostEvent>(32u64, no_event()) }
     let unregistered = false
     let reads = true
+    let styled = false
     let said = ""
     let expired_at = state.now
     apply_hotkeys(mut state, mut p.sh)
@@ -505,6 +506,15 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
         if state.want_quit { break }
         poll_files(mut state, p.visible)
         if p.visible { follow_file(mut state) }
+        if !state.sandbox && !styled && state.results.any(|r| r.kind is .Calculator) {
+            // Not at the start, because opening would wait for it.
+            styled = true
+            if date_words(text_from(4096u64) { mut out => Native.date_words("", mut out) }) is .Some(w) {
+                state.style = .Some(style_of(w.date, w.time))
+                rebuild(mut state)
+                state.dirty = true
+            }
+        }
         let now_said = if p.visible { spoken(state) } else { "" }
         if now_said != said {
             said = now_said.clone()

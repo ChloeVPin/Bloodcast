@@ -20,6 +20,37 @@ pub struct Moment {
     pub offset: i64 = 0
     /// The local time zone, such as `Europe/Berlin`, or empty when it is not known.
     pub zone: str = ""
+    /// How the system writes dates, when it said so.
+    pub style: Option<DateStyle> = .None
+}
+
+/// What the user chose in the system's settings, or what comes with the region.
+@derive(Copy)
+pub struct DateStyle {
+    /// 3/4 is March 4.
+    pub month_first: bool = false
+    /// 5 PM, and not 17:00.
+    pub twelve: bool = false
+}
+
+/// The style of a pattern for dates, such as `MMM d, yyyy`, and of one for times, such as `h:mm a`.
+pub fn style_of(date: str, time: str) -> DateStyle {
+    let d = unquoted(date)
+    let t = unquoted(time)
+    DateStyle { month_first: (find_byte(d, 77u8) ?? find_byte(d, 76u8) ?? d.len()) < (find_byte(d, 100u8) ?? 0u64), twelve: find_byte(t, 104u8) is .Some(_) || find_byte(t, 75u8) is .Some(_) }
+}
+
+/// A pattern without the words in it, as in `d 'de' MMMM`.
+priv fn unquoted(pattern: str) -> str {
+    let out = ""
+    let parts = pattern.split("'")
+    for i in 0..parts.len() { if i % 2u64 == 0u64 { out.push(parts[i]) } }
+    out
+}
+
+priv fn find_byte(text: str, b: u8) -> Option<u64> {
+    for i in 0..text.len() { if text.byte(i) == b { return .Some(i) } }
+    .None
 }
 
 @derive(Copy, Eq)
