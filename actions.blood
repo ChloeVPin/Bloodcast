@@ -223,6 +223,7 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
         .Trash(path) => {
             if Native.trash(path) == 1u64 {
                 s.look.found.retain(|f| f.path != path)
+                left_folder(mut s, path)
                 let gone: Vec<str> = [n.file.clone() for n in s.snippets if snippet_file(s, n) == path]
                 s.snippets.retain(|n| !gone.contains(n.file))
                 rebuild(mut s)

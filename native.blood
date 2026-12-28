@@ -55,6 +55,8 @@ extern service Native {
     fn reader() -> u64 = "bloodcast_reader"
     fn look_for(what: [u8]) = "bloodcast_look_for"
     fn found(mut out: [u8]) -> u64 = "bloodcast_found"
+    fn list_folder(path: [u8]) = "bloodcast_list_folder"
+    fn folder(mut out: [u8]) -> u64 = "bloodcast_folder"
     fn texts_unread() -> u64 = "bloodcast_texts_unread"
     fn texts_state() -> u64 = "bloodcast_texts_state"
     fn texts_forget() = "bloodcast_texts_forget"

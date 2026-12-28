@@ -26,6 +26,7 @@
 | `shell.blood`, `printed.blood` | Commands typed after a `>`; what a command prints, line by line, while it runs |
 | `apple.blood` | Shortcuts of the Shortcuts app on a Mac: listing and running them |
 | `look.blood` | Files and screenshots: what is asked for, what came back, the grid |
+| `walk.blood` | Going through folders by typing a path |
 | `emoji.blood`, `emoji_data.blood` | Emoji and symbols: the grid, the search, skin tones, and the list that `scripts/fetch-emoji.py` writes |
 | `menusearch.blood`, `native/mac/menusearch.m` | The menus of the app in front: reading them, finding an item, choosing it |
 | `updates.blood` | Asking GitHub for the latest version, and telling of a newer one |

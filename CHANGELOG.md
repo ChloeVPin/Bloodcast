@@ -61,13 +61,15 @@
 - The search knows other words for things: `reboot` finds Restart, `do not disturb` finds Focus, `imessage` finds Messages, and `help` finds the guide to Bloodcast
 - Fewer names that only have the letters you typed scattered in them, so that what you see is what you meant
 - Your Downloads, Documents and other folders are in the search, and can have an alias or a shortcut
-- Type a web address or a path to open it, or an email address to write to it
+- Walk through your folders: `~/` lists your home folder, Tab goes into the selected folder and Shift+Tab back out
+- Type a web address to open it, or an email address to write to it
 
 ### Speed and feel
 
 - Bloodcast opens faster, in steady use and after a rest, and slow app icons no longer hold it up
 - The cursor in the search stands between the right letters when you move it or click, also in Hebrew and Arabic. Click twice to mark a word, three times for everything, or drag
 - Page Up and Page Down go through a long list, and Cmd+Up and Cmd+Down to its ends
+
 ## 0.1.4
 
 - Looks for a newer version every four hours instead of once a day, and at once with Check Now in Settings, About

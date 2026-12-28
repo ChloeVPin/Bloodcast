@@ -603,6 +603,8 @@ priv fn starts_word(title: str, at: Option<u64>) -> bool { if at is .Some(i) { i
 pub fn rebuild(mut s: State) {
     s.rows += 1
     let out: Vec<ResultItem> = []
+    // A folder that is walked through is all there is to see.
+    let walked = false
     let typed = s.query.trim()
     forget_wish(mut s, if s.mode is .All { typed } else { "" })
     forget_fact(mut s, if s.mode is .All { typed } else { "" })
@@ -615,6 +617,9 @@ pub fn rebuild(mut s: State) {
             out = printed_rows(s, typed)
         } else if shell_line(typed) is .Some(line) {
             out = line_rows(s, line)
+        } else if walk_rows(s) is .Some(rows) {
+            out = rows
+            walked = true
         } else {
             add_all(mut out, s, f, false)
             if !empty { drop_scattered(mut out, false) }
@@ -678,7 +683,7 @@ pub fn rebuild(mut s: State) {
             }
         }
         .Clipboard => add_clipboard(mut out, s, f),
-        .Files | .Screenshots => add_files(mut out, s, f.q),
+        .Files | .Screenshots => if walk_rows(s) is .Some(rows) { out = rows } else { add_files(mut out, s, f.q) },
         .Windows => add_windows(mut out, s, f),
         .Bookmarks => add_bookmark_rows(mut out, s, f),
         .Processes => add_processes(mut out, s, f),
@@ -697,7 +702,7 @@ pub fn rebuild(mut s: State) {
         .Menus => add_app_menus(mut out, s, f),
     }
     sort_results(mut out)
-    if s.mode is .All && !empty && !is_busy(s) && !is_typing_line(s) {
+    if s.mode is .All && !empty && !is_busy(s) && !is_typing_line(s) && !walked {
         add_fallbacks(mut out, s, typed)
         // Last, because they come a moment later: nothing above them moves.
         add_files(mut out, s, f.q)

@@ -171,6 +171,8 @@ pub enum MenuAct {
     /// Ask which app to open a file with.
     OpenWith(str)
     Peek
+    /// List what is in the folder at this path.
+    LookInside(str)
     /// Ask for the skin tone of emoji, and use the one with this number.
     AskTone
     Tone(u64)
@@ -902,6 +904,7 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
     if item.kind is .File {
         let path = item.payload.clone()
         if !(main is .Open(_)) { first.push(MenuItem { label: "Open", act: .Run(.Open(path.clone())) }) }
+        if is_folder(s, path) { first.push(MenuItem { label: "Look Inside", act: .LookInside(path.clone()), hint: if can_go_in(s) { "⇥" } else { "" } }) }
         first.push(MenuItem { label: "Open With…", act: .OpenWith(path.clone()) })
         first.push(MenuItem { label: s.os.pick("Quick Look", "Preview"), act: .Peek, hint: "⌘Y" })
         first.push(MenuItem { label: s.os.show_label(), act: .Run(.Reveal(path.clone())), hint: "⌘↩" })
@@ -972,7 +975,7 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
 
     let last: Vec<MenuItem> = []
     if file.len() > 0u64 { last.push(MenuItem { label: "Move to Trash", act: .Run(.Trash(file)), danger: true }) }
-    if item.kind is .File && item.key.len() == 0u64 { last.push(MenuItem { label: "Move to Trash", act: .Run(.Trash(item.payload.clone())), danger: true }) }
+    if item.kind is .File && item.key.len() == 0u64 && !holds_home(s, item.payload) { last.push(MenuItem { label: "Move to Trash", act: .Run(.Trash(item.payload.clone())), danger: true }) }
     if item.running {
         if can_hide(s) { last.push(MenuItem { label: "Hide ${item.title}", act: .Run(.HideApp(item.payload.clone())) }) }
         if s.os is .Mac { last.push(MenuItem { label: "Restart ${item.title}", act: .Run(.RestartApp(item.payload.clone())) }) }
@@ -1268,6 +1271,12 @@ priv fn pick(mut s: State, index: u64) {
         .Recast(r) => if item is .Some(it) {
             if r.of(recast_text(s, it)) is .Some(text) { run_item(mut s, "", if s.can_paste { .Paste(text) } else { .Copy(text) }) }
         }
+        .LookInside(path) => {
+            s.only = ""
+            s.query = search_inside(s, path)
+            s.views += 1
+            restart(mut s)
+        }
         .Another => make_another(mut s),
         .ForgetLine(line) => {
             s.lines.retain(|l| l != line)
@@ -1513,6 +1522,14 @@ pub fn update(mut s: State, move msg: Msg) {
                     s.views += 1
                     restart(mut s)
                 }
+                return
+            }
+            if is_walking(s) || walked_to(s, back) is .Some(_) {
+                if walked_to(s, back) is .Some(path) {
+                    s.query = path
+                    s.views += 1
+                    restart(mut s)
+                } else if !back && s.sel == 0u64 && s.results.len() > 1u64 { update(mut s, .Move(1)) }
                 return
             }
             enter(mut s, if back { Mode.prev(s.mode) } else { Mode.next(s.mode) })
