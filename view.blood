@@ -39,7 +39,7 @@ fn empty_title(s: State) -> str {
         .Files => "No recent files"
         .Screenshots => "No screenshots yet"
         .Snippets => "No snippets yet"
-        .All => if is_inside(s) { s.asking.name.clone() } else { "Nothing to show" }
+        .All => if is_asking(s) { s.asking.what.name.clone() } else { "Nothing to show" }
     }
 }
 
@@ -54,7 +54,7 @@ pub fn empty_subtitle(s: State) -> str {
         .Files => "Type a name to look for older ones"
         .Screenshots => s.os.pick("Press ⇧⌘4 to take one", "Take one with Print Screen")
         .Snippets => "Add .md or .txt files to ${own_folder(s)}/snippets"
-        .All => if is_inside(s) { "Type what to put into this link, then press Return" } else { "Try an app name, 20% of 150, or 500 km to mi" }
+        .All => if is_asking(s) { asking_help(s) } else { "Try an app name, 20% of 150, or 500 km to mi" }
     }
 }
 
@@ -211,7 +211,10 @@ pub fn facts(s: State) -> Vec<(str, str)> {
             out.push(("Copied", ago(s.now, c.at)))
             if c.pin > 0u64 { out.push(("Pinned", "Until Bloodcast quits")) }
         }
-        .Snippet => push_counts(mut out, s.snippets[item.source].body),
+        .Snippet => {
+            push_counts(mut out, s.snippets[item.source].body)
+            if s.snippets[item.source].fills.len() > 0u64 { out.push(("Fills in", s.snippets[item.source].fills.clone())) }
+        }
         .File => for f in s.look.facts { out.push((f.0.clone(), f.1.clone())) }
         _ => {}
     }

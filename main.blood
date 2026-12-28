@@ -320,7 +320,7 @@ fn PaletteWindow.after_loss(mut p: PaletteWindow, mut s: State) needs { ui.Windo
     p.left = true
 }
 
-fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys.Env, std.sys.Stdio } {
+fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Random } {
     // The second Bloodcast that reads the text in screenshots, and nothing else.
     if Native.reader() == 1u64 { return 0u8 }
     let check = SelfCheck { dir: std.sys.Env.var("BLOODCAST_VERIFY_DIR") ?? "" }
@@ -485,8 +485,9 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
         if state.want_hide {
             state.want_hide = false
             if p.visible { p.hide(mut state) }
-            if state.want_paste && !state.sandbox { let _ = Native.paste() }
+            if state.want_paste && !state.sandbox { let _ = Native.paste(state.paste_back) }
             state.want_paste = false
+            state.paste_back = 0
         }
         if state.want_quit { break }
         poll_files(mut state, p.visible)
@@ -552,7 +553,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
     if check.failed > 0u64 || (headless && !check.finished) { 1u8 } else { 0u8 }
 }
 
-pub fn main() -> u8 needs { std.sys.Clock, std.sys.Fs, std.sys.Env, std.sys.Stdio } {
+pub fn main() -> u8 needs { std.sys.Clock, std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Random } {
     provide { ui.WindowHost, Native } {
         run()
     }
