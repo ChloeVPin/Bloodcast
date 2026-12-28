@@ -176,8 +176,11 @@ static bool kept(const char *at, uint8_t *out, size_t need) {
 
 static uint64_t file_icon(const char *name, size_t side, uint8_t *out) {
     size_t need = side * side * 4;
-    char key[4200];
-    snprintf(key, sizeof key, "%zu %s", side, name);
+    const char *theme = *name ? bloodcast_icon_theme() : "";
+    // What the desktop answers wakes the loop, and if it does not, the next turn comes anyway.
+    if (!theme) return LATER;
+    char key[4400];
+    snprintf(key, sizeof key, "%zu %s %s", side, theme, name);
     Making *m = made(key);
     if (m && !m->done) return LATER;
     if (m) {
@@ -191,9 +194,6 @@ static uint64_t file_icon(const char *name, size_t side, uint8_t *out) {
         begin(key, box, NULL, logo, sizeof logo);
         return LATER;
     }
-    const char *theme = bloodcast_icon_theme();
-    // What the desktop answers wakes the loop, and if it does not, the next turn comes anyway.
-    if (!theme) return LATER;
     char *keep_at = strstr(name, ".desktop") ? kept_path(name, theme, side) : NULL;
     if (kept(keep_at, out, need)) return free(keep_at), side;
     char *file = icon_of(name, theme, (int)side);

@@ -312,7 +312,8 @@ fn poll_clipboard(mut s: State) -> bool needs { Native, std.sys.Clock } {
     }
     let from = if stamp > 0 && stamp != s.clip_fresh { front_app(false) } else { "" }
     if !clipboard_turn(mut s, stamp, (std.sys.Clock.now() / 1000000u64).to_i64(), from) { return stamp != s.clip_stamp }
-    if s.prefs.skip.find_index(|name| same_alias(skip_name(name), skip_name(s.clip_from))) is .Some(_) {
+    let skipped = s.prefs.skip.find_index(|name| same_alias(skip_name(name), skip_name(s.clip_from))) is .Some(_)
+    if skipped && s.os is .Mac {
         s.clip_stamp = stamp
         return false
     }
@@ -322,9 +323,12 @@ fn poll_clipboard(mut s: State) -> bool needs { Native, std.sys.Clock } {
     if n < 0 { return true }
     s.clip_stamp = stamp
     let text = std.text.from_utf8_slice(bytes.view_of()[0u64..n.to_u64()]) ?? ""
+    if passed_over(mut s, text, skipped) { return false }
     if text.len() > 0u64 {
         s.now = wall_seconds()
-        let source = s.clip_from.clone()
+        // When an app is closed, a Linux desktop goes on offering what was copied there. That is no copy from the next app.
+        let again = !(s.os is .Mac) && s.clipboard.len() > 0u64 && s.clipboard[0].text == text
+        let source = if again { "" } else { s.clip_from.clone() }
         update(mut s, .ClipboardCaptured { text, from: source })
         s.dirty = true
     } else if s.prefs.images {

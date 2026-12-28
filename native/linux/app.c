@@ -225,7 +225,7 @@ static const char help[] =
 
 // Whether this process has done all it was started for: it said something to the Bloodcast that runs, or helps it.
 uint64_t bloodcast_reader(void) {
-    if (bloodcast_pictures_served() || bloodcast_fetched()) return 1;
+    if (bloodcast_pictures_served() || bloodcast_fetched() || bloodcast_said()) return 1;
     char **w = words();
     if (!w[0] || !w[1] || getenv("BLOODCAST_VERIFY_DIR")) return 0;
     if (started_with("--version") || started_with("-v")) {
@@ -474,6 +474,14 @@ static void add_hint(DBusMessageIter *list, const char *key, int type, const voi
     dbus_message_iter_close_container(list, &pair);
 }
 
+typedef struct { int32_t ms; char text[]; } Said;
+
+static void notified(DBusMessage *answer, void *data) {
+    Said *said = data;
+    if (!answer) bloodcast_say(said->text, said->ms);
+    free(said);
+}
+
 // Says `text` for `ms`. With a `sound`, by its name in the desktop's theme, it stays in the desktop's list after that.
 static void notify(const char *text, int32_t ms, const char *sound) {
     DBusMessage *call = dbus_message_new_method_call("org.freedesktop.Notifications", "/org/freedesktop/Notifications", "org.freedesktop.Notifications", "Notify");
@@ -494,7 +502,10 @@ static void notify(const char *text, int32_t ms, const char *sound) {
     else add_hint(&list, "transient", DBUS_TYPE_BOOLEAN, &yes);
     dbus_message_iter_close_container(&all, &list);
     dbus_message_iter_append_basic(&all, DBUS_TYPE_INT32, &ms);
-    bloodcast_ask(bloodcast_bus(), call, 5000, NULL, NULL);
+    Said *said = malloc(sizeof *said + strlen(text) + 1);
+    if (said) said->ms = ms, strcpy(said->text, text);
+    // A desktop that lacks them may still have a file of another one's, which starts nothing.
+    bloodcast_ask(bloodcast_bus(), call, 1200, said ? notified : NULL, said);
 }
 
 // Says `text` for a moment, while the palette is hidden.
@@ -523,5 +534,5 @@ void bloodcast_ring(const uint8_t *bytes, size_t len) {
     char *text = bloodcast_text_of(bytes, len);
     notify(text, 10000, ALARM);
     free(text);
-    bloodcast_ask(bloodcast_bus(), dbus_message_new_method_call("org.freedesktop.Notifications", "/org/freedesktop/Notifications", "org.freedesktop.Notifications", "GetCapabilities"), 5000, sound_unless_played, NULL);
+    bloodcast_ask(bloodcast_bus(), dbus_message_new_method_call("org.freedesktop.Notifications", "/org/freedesktop/Notifications", "org.freedesktop.Notifications", "GetCapabilities"), 1200, sound_unless_played, NULL);
 }

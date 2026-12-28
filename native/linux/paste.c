@@ -279,40 +279,50 @@ static void portal_answered(DBusMessage *answer, void *unused) {
     if (!answer && awaited) portal_done();
 }
 
-static void portal_press(Keys k, int64_t times) {
-    for (int64_t n = 0; n < k.count * times; n++) {
-        DBusMessage *call = remote("NotifyKeyboardKeycode");
-        DBusMessageIter all, list;
-        int32_t code = (int32_t)k.codes[n % k.count];
-        uint32_t state = k.down[n % k.count];
-        const char *of = session;
-        dbus_message_iter_init_append(call, &all);
-        dbus_message_iter_append_basic(&all, DBUS_TYPE_OBJECT_PATH, &of);
-        open_options(&all, &list);
-        dbus_message_iter_close_container(&all, &list);
-        dbus_message_iter_append_basic(&all, DBUS_TYPE_INT32, &code);
-        dbus_message_iter_append_basic(&all, DBUS_TYPE_UINT32, &state);
-        bloodcast_ask(bloodcast_bus(), call, 5000, NULL, NULL);
-    }
+static void portal_key(uint32_t code, uint32_t down) {
+    DBusMessage *call = remote("NotifyKeyboardKeycode");
+    DBusMessageIter all, list;
+    int32_t key = (int32_t)code;
+    const char *of = session;
+    dbus_message_iter_init_append(call, &all);
+    dbus_message_iter_append_basic(&all, DBUS_TYPE_OBJECT_PATH, &of);
+    open_options(&all, &list);
+    dbus_message_iter_close_container(&all, &list);
+    dbus_message_iter_append_basic(&all, DBUS_TYPE_INT32, &key);
+    dbus_message_iter_append_basic(&all, DBUS_TYPE_UINT32, &down);
+    bloodcast_ask(bloodcast_bus(), call, 5000, NULL, NULL);
 }
 
 static void portal_arrows(void *unused) {
     (void)unused;
-    if (session && bloodcast_target_in_front()) portal_press(keys_for_arrow(), llabs(back));
+    Keys k = keys_for_arrow();
+    if (session && bloodcast_target_in_front()) for (int64_t n = 0; n < k.count * llabs(back); n++) portal_key(k.codes[n % k.count], k.down[n % k.count]);
     portal_done();
+}
+
+static Keys to_press;
+static int pressed;
+
+// One key after the other. At once, GNOME now and then hands the app the V without the keys that are held with it.
+static void portal_next_key(void *unused) {
+    (void)unused;
+    if (!session) return;
+    portal_key(to_press.codes[pressed], to_press.down[pressed]);
+    if (++pressed < to_press.count) bloodcast_after(10, portal_next_key, NULL);
+    else if (back) bloodcast_after(120, portal_arrows, NULL);
+    else portal_done();
 }
 
 static void portal_keys(DBusMessageIter *results) {
     const char *fresh = word_in(results, "restore_token");
     if (fresh) bloodcast_keep("paste", fresh);
     if (!asking) {
-        portal_press(keys_for_paste(bloodcast_wl_places() || bloodcast_wl_keyboard()->map ? bloodcast_wl_keyboard() : bloodcast_x_keyboard()), 1);
-        if (back) {
-            bloodcast_cancel(give_up);
-            give_up = 0;
-            bloodcast_after(120, portal_arrows, NULL);
-            return;
-        }
+        bloodcast_cancel(give_up);
+        give_up = 0;
+        to_press = keys_for_paste(bloodcast_wl_places() || bloodcast_wl_keyboard()->map ? bloodcast_wl_keyboard() : bloodcast_x_keyboard());
+        pressed = 0;
+        portal_next_key(NULL);
+        return;
     }
     portal_done();
 }

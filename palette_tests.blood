@@ -1530,6 +1530,16 @@ test "copies go when the file says not to keep them, like when a switch does" {
     assert s.clipboard.len() == 0u64 && s.results.len() == 0u64 && !s.paused
 }
 
+test "what an ignored app copied stays out of the history when the desktop offers it on its own" {
+    let s = State { os: .Linux }
+    assert passed_over(mut s, "secret", true) && passed_over(mut s, "secret", false)
+    assert !passed_over(mut s, "other", false) && !passed_over(mut s, "secret", false)
+    // Pictures have no text to compare.
+    assert passed_over(mut s, "", true) && !passed_over(mut s, "", false)
+    let mac = State { os: .Mac }
+    assert passed_over(mut mac, "secret", true) && !passed_over(mut mac, "secret", false)
+}
+
 test "a shortcut that works by now is not complained about when the palette opens" {
     let s = fixture()
     tell_refusal(mut s, "macOS refused ⌥ Space")
