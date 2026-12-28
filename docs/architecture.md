@@ -21,6 +21,7 @@
 | `asking.blood` | The questions that a snippet, link or command asks before it is used |
 | `bookmarks.blood` | Reading the bookmark files of web browsers, Firefox's packed ones too |
 | `projects.blood` | What the code editors on this computer had open last, from their own files |
+| `meaning.blood` | What a word means, from the entries of macOS or WordNet |
 | `ssh.blood` | The servers named in `~/.ssh/config` |
 | `order.blood` | The order of favorites and pinned copies, and what is hidden from the search |
 | `processes.blood` | What runs, grouped by app, with what each takes, and stopping it |

@@ -22,6 +22,8 @@ pub enum Kind {
     Bookmark
     Project
     Process
+    /// What a word means.
+    Meaning
     Timer
 }
 
@@ -622,6 +624,7 @@ pub fn rebuild(mut s: State) {
     let walked = false
     let typed = s.query.trim()
     forget_wish(mut s, if s.mode is .All { typed } else { "" })
+    want_meaning(mut s, if s.mode is .All && !is_busy(s) { typed } else { "" })
     forget_fact(mut s, if s.mode is .All { typed } else { "" })
     let empty = typed.len() == 0u64
     let f = search_for(s, typed)
@@ -666,7 +669,7 @@ pub fn rebuild(mut s: State) {
                 add_awake(mut out, s, typed)
                 // What is only told by the way leaves room for the rest: Tokyo is a tower among the emoji too.
                 let told = if row is .Some(r) { r.score == SCATTERED && r.kind is .Calculator } else { false }
-                let found = out.len() > 0u64 || timers.any(|t| t.score >= MEANT) || choices.len() > 0u64 || (row is .Some(_) && !told)
+                let found = out.len() > 0u64 || timers.any(|t| t.score >= MEANT) || choices.len() > 0u64 || (row is .Some(_) && !told) || s.meaning.wanted || s.meaning.found.len() > 0u64
                 if !found {
                     add_asked(mut out, s, typed)
                     if out.len() == 0u64 { if bare_name(typed) is .Some(name) {
@@ -696,6 +699,7 @@ pub fn rebuild(mut s: State) {
                 if row is .Some(r) { out.push(r.clone()) }
                 for t in timers { out.push(t.clone()) }
                 for c in choices { out.push(c.clone()) }
+                add_meanings(mut out, s, SUM_SCORE)
             }
         }
         .Clipboard => add_clipboard(mut out, s, f),

@@ -53,6 +53,7 @@
 - The calculator answers dates and times (`days until march 3`, `3pm london in new york`), number bases, tips, discounts and split bills, and knows about 150 units. `10 km` alone is shown in miles, `72 f` in Celsius, `march 3` with its weekday, and `90 min` in hours, with a timer to start for it. `tokyo` tells the time there, and `christmas` the day
 - It also takes sums in words (`max 3 5 9`, `double 50`), a parenthesis that is still open, and numbers written `1 234,5` or `1.234,5`. `5 gb at 100 mbps` tells how long a download takes, and `10 km in 50 min` how fast a run was
 - It converts about 150 currencies (`100 usd to eur`) once you turn that on in Settings, Search. While it is on, Bloodcast gets one table of rates from [Frankfurter](https://frankfurter.dev) once a day. Nothing you type leaves your computer. `100 usd in` lists what you can convert to, with the currencies you use first, and `$20` alone is shown in three
+- `define serendipity` tells what a word means, from the dictionaries of your Mac, or on Linux from WordNet when it is installed
 - Passwords, PINs, UUIDs, random numbers, dice and coins: type `new password`, `uuid`, `random 1-100` or `2d6`
 - Type a color, such as `#c8152f`, to see it and to get it as RGB, HSL or hex. Pick Color copies one from the screen
 - Turn a text into another one while you type: `uppercase hello`, `base64 hello`, `url encode a&b` or `hello world in snake case`. `lorem ipsum 3` copies three paragraphs to fill a page with

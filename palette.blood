@@ -258,6 +258,7 @@ pub struct State {
     pub bookmarks: Bookmarks = Bookmarks {}
     pub projects: Projects = Projects {}
     pub ssh: SshBook = SshBook {}
+    pub meaning: Lookup = Lookup {}
     pub processes: Processes = Processes {}
     pub chance: Chance = Chance {}
     pub machine: Machine = Machine {}
@@ -569,7 +570,7 @@ pub fn item_height(s: State, i: u64) -> f32 {
 /// How tall result `i` itself is.
 pub fn cell_height(s: State, i: u64) -> f32 {
     if s.mode.is_grid() { return s.mode.grid().h }
-    match s.results[i].kind { .Calculator => ANSWER_H, .Printed => LINE_H, _ => ROW_H }
+    match s.results[i].kind { .Calculator => ANSWER_H, .Printed => LINE_H, .Meaning => meaning_height(s.results[i].title), _ => ROW_H }
 }
 
 /// The list's `y` where result `index` starts, its section header included.
@@ -1036,7 +1037,7 @@ pub fn primary_label(s: State, item: ResultItem) -> str {
     match item.kind {
         .App | .Setting => "Open"
         .File => if s.mode is .Screenshots { paste_label(s) } else { "Open" }
-        .Calculator | .Currency | .Printed => "Copy"
+        .Calculator | .Currency | .Printed | .Meaning => "Copy"
         .Clipboard | .Emoji => paste_label(s)
         .Snippet => if s.snippets.get_view(item.source) is .Some(n) { if n.asks { "Fill In…" } else { paste_label(s) } } else { "" }
         .System => match item.action {
@@ -1777,6 +1778,7 @@ pub fn reset_after_hide(mut s: State) {
     s.bookmarks = Bookmarks {}
     s.projects = Projects {}
     s.ssh = SshBook {}
+    s.meaning = Lookup {}
     s.chance = Chance {}
     s.machine = Machine {}
     s.look = Look { unread: s.look.unread, slow: s.look.slow, no_reader: s.look.no_reader, peeked: s.look.peeked.clone() }

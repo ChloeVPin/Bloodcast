@@ -34,6 +34,7 @@ With a mouse, the highlight follows the pointer. Click to open. The button at th
 - **A currency.** `100 usd to eur`, `$20 + 15% in pounds`, once you turn it on in Settings, Search. `100 usd in` lists what you can convert to. The rates are for information: a bank or a card uses its own.
 - **A date or a time.** `days until march 3`, `3 weeks from today`, `9am to 5:30pm`, `time in tokyo`, `3pm london in new york`.
 - **A bill.** `20% tip on $45`, `$120 split 4 ways`, `15% off $80`.
+- **What a word means.** `define ad hoc` or `serendipity meaning`. It comes from the dictionaries you turned on in the Dictionary app, or on Linux from WordNet, once `wordnet` is installed. Return copies a meaning.
 - **Something made up.** `new password`, `password 32`, `pin 4`, `uuid`, `random 1-100`, `flip a coin`, `2d6`. Make Another in Cmd+K tries again.
 - **An address.** `example.com` or `localhost:3000`, to open it.
 - **A path.** `~/` lists your home folder, and `~/Documents/ta` what begins with those letters in Documents. Tab goes into the selected folder, Shift+Tab back out, and Return opens it. Type the dot to see hidden files: `~/.`.
@@ -49,7 +50,7 @@ With a mouse, the highlight follows the pointer. Click to open. The button at th
 - **A command,** after a `>`. See [Commands](#commands).
 - **A server.** `ssh` lists those from your `~/.ssh/config`, and Return connects to one in the terminal.
 - **A file name,** from three letters on. `latest downloads` lists the newest ones in Downloads.
-- **Anything else.** Search the web for it, in your browser, or look a word up in Dictionary, also with `define ad hoc`.
+- **Anything else.** Search the web for it, in your browser, or look a word up in Dictionary.
 
 ## Commands
 
