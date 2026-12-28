@@ -112,7 +112,10 @@ jobs:
           pattern: linux-*
           merge-multiple: true
           path: linux
-      - run: mv linux/dist/* out/
+      # A .deb, an .rpm and a .tar.gz for each of the two.
+      - run: |
+          find linux -type f -name "bloodcast-*-linux-*" -exec mv -t out {} +
+          [ "$(find out -name "*-linux-*" | wc -l)" = 6 ]
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
