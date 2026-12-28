@@ -145,6 +145,8 @@ fn running_apps() -> Vec<str> needs { Native } {
 
 /// Give freshly scanned `apps` the names that macOS shows. Those in `known` keep theirs, which saves asking.
 fn show_names(mut apps: Vec<AppEntry>, known: Vec<AppEntry>, home: str) needs { Native } {
+    // On Linux they are in the files the apps were found by.
+    if this_os() is .Linux { return }
     let old: Map<str, str> = Map.new<str, str>()
     for a in known { old.insert(a.path.clone(), a.name.clone()) }
     let shown: Vec<str> = []
