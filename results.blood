@@ -662,6 +662,7 @@ pub fn rebuild(mut s: State) {
                 add_jobs(mut out, s, f.q)
                 add_volume(mut out, typed)
                 add_ports(mut out, typed, MEANT)
+                add_hosts(mut out, s, typed, MEANT)
                 add_awake(mut out, s, typed)
                 // What is only told by the way leaves room for the rest: Tokyo is a tower among the emoji too.
                 let told = if row is .Some(r) { r.score == SCATTERED && r.kind is .Calculator } else { false }
