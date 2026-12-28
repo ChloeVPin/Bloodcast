@@ -254,6 +254,8 @@ pub struct State {
     /// `scroll` was set here and the scene has yet to follow.
     pub scroll_push: bool = false
     pub apps: Vec<AppEntry> = []
+    /// The user's Downloads, Documents and the like.
+    pub folders: Vec<AppEntry> = []
     pub commands: Vec<CommandEntry> = []
     pub snippets: Vec<SnippetEntry> = []
     pub system: Vec<SystemEntry> = []
@@ -444,6 +446,7 @@ pub fn load_all(mut s: State) needs { std.sys.Fs, std.sys.Env } {
     s.home = home_dir()
     s.own_dir = config_dir()
     s.apps = scan_apps(s.os)
+    s.folders = scan_folders(s.os, s.home)
     s.system = builtin_system(s.os, if s.os is .Linux { this_desk() } else { Desk {} })
     s.settings = scan_panes(s.os)
     reload_files(mut s)
@@ -923,7 +926,7 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
 
     let last: Vec<MenuItem> = []
     if file.len() > 0u64 { last.push(MenuItem { label: "Move to Trash", act: .Run(.Trash(file)), danger: true }) }
-    if item.kind is .File { last.push(MenuItem { label: "Move to Trash", act: .Run(.Trash(item.payload.clone())), danger: true }) }
+    if item.kind is .File && item.key.len() == 0u64 { last.push(MenuItem { label: "Move to Trash", act: .Run(.Trash(item.payload.clone())), danger: true }) }
     if item.running { last.push(MenuItem { label: "Quit ${item.title}", act: .Run(.QuitApp(item.payload.clone())) }) }
 
     add_group(mut first, move own)

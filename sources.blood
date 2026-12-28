@@ -214,6 +214,14 @@ pub fn also_called(table: str, name: str) -> str {
     ""
 }
 
+/// The folders that everybody has.
+pub fn scan_folders(os: Os, home: str) -> Vec<AppEntry> needs { std.sys.Fs, std.sys.Env } {
+    if home.len() == 0u64 { return [] }
+    let out = if os is .Linux { linux_folders(home) } else { mac_folders(home) }
+    out.push(AppEntry { name: "Home Folder", path: home.clone(), words: "${file_name(home)}, User" })
+    out
+}
+
 /// The panes of the system's own settings, as far as they are the same on every computer.
 pub fn settings_panes(os: Os) -> Vec<SystemEntry> { if os is .Linux { [] } else { mac_panes() } }
 
