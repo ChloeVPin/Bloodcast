@@ -48,6 +48,7 @@ typedef struct {
     float panel_radius;  // The whole window is one panel of glass with these corners. Below 0 it is opaque and square.
     float scrim[4];      // straight sRGB, laid over the panel's glass
     bool  backdrop;      // whether to look at what lies behind the window
+    bool  blurs;         // whether the compositor does what `bloodcast_gpu_wants_blur` asked for
 } BloodcastLook;
 
 void bloodcast_gpu_look(BloodcastGpu *g, const BloodcastLook *look);

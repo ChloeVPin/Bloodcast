@@ -623,6 +623,14 @@ static void draw_under(BloodcastGpu *g) {
     const Program *p = use_glass(g, level ? P_GLASS : P_GLASS_PLAIN, GLASS_REGULAR, true);
     draw_into(&g->under);
     if (p) {
+        if (!level && l->blurs && l->level == BLOODCAST_GLASS_FULL && !l->more_contrast) {
+            // The compositor lays this over what it blurred, which comes to nearly the same colours.
+            Optics o = bloodcast_optics(GLASS_REGULAR, l->light, false);
+            float through = (o.white - o.black) * o.ceiling_large * (1.0f - o.fill), flat = (o.black * (1.0f - o.fill) + o.fill) / (1.0f - through);
+            o.face[0] = o.face[1] = o.face[2] = fminf(flat, 1.0f);
+            o.face[3] = 1.0f - through;
+            p_glUniform4fv(p->optics, sizeof o / 16, (const GLfloat *)&o);
+        }
         if (level) {
             bind(0, g->desktop);
             bind(4, soft.level[level].tex);
@@ -864,9 +872,9 @@ BloodcastGpu *bloodcast_gpu_create(const BloodcastSurface *on, const char **why)
     g->on = *on;
     g->look = (BloodcastLook){.panel_radius = 0.0f};
     g->under_stale = true;
-    g->behind = bloodcast_behind_open(on->kind);
+    g->behind = bloodcast_behind_open(on->kind, on->display);
     GlPlatform platform = on->kind == BLOODCAST_GPU_X11 ? ON_X11 : on->kind == BLOODCAST_GPU_WAYLAND ? ON_WAYLAND : ON_NOTHING;
-    void *native = platform == ON_X11 ? bloodcast_behind_display(g->behind) : on->display;
+    void *native = platform == ON_X11 ? bloodcast_x11() : on->display;
     if (platform == ON_X11 && !native) { *why = "no X display"; goto failed; }
     if (!(g->s = share(platform, native, why))) goto failed;
     if (platform != ON_NOTHING) {
@@ -924,19 +932,18 @@ void bloodcast_gpu_resize(BloodcastGpu *g, float w_pt, float h_pt, float scale, 
 }
 
 uint32_t bloodcast_gpu_x11_visual(void) {
-    Behind *b = bloodcast_behind_open(BLOODCAST_GPU_X11);
-    void *display = bloodcast_behind_display(b);
+    void *display = bloodcast_x11();
     const char *why;
     Shared *s = display ? share(ON_X11, display, &why) : NULL;
     // The window that asked comes next, and shares what is open now.
-    uint32_t visual = s ? bloodcast_gl_visual(s->gl, bloodcast_behind_depth, display) : 0;
+    uint32_t visual = s ? bloodcast_gl_visual(s->gl, bloodcast_x11_depth, display) : 0;
     if (s) s->windows--;
-    bloodcast_behind_close(b);
     return visual;
 }
 
 void bloodcast_gpu_look(BloodcastGpu *g, const BloodcastLook *look) {
     if (!g || memcmp(&g->look, look, sizeof *look) == 0) return;
+    if (look->backdrop && (look->light != g->look.light || !g->look.backdrop)) bloodcast_behind_expect(g->behind, look->light);
     g->look = *look;
     g->under_stale = true;
 }
@@ -947,7 +954,7 @@ bool bloodcast_gpu_fast(const BloodcastGpu *g) { return g && !g->s->gl->software
 
 static void take_behind(BloodcastGpu *g) {
     const BehindPicture *b = bloodcast_behind_picture(g->behind);
-    if (!b || !current(g)) return;
+    if (!b || !b->pixels || !current(g)) return;
     if (!g->desktop || g->desktop_w != b->w || g->desktop_h != b->h) {
         if (g->desktop) p_glDeleteTextures(1, &g->desktop);
         g->desktop = texture(GL_LINEAR);
@@ -956,13 +963,21 @@ static void take_behind(BloodcastGpu *g) {
         g->desktop_h = b->h;
     }
     bind(0, g->desktop);
+    p_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_R, b->bgr ? GL_BLUE : GL_RED);
+    p_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_B, b->bgr ? GL_RED : GL_BLUE);
+    p_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_A, GL_ONE);
     p_glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
-    p_glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, b->w, b->h, GL_RGBA, GL_UNSIGNED_BYTE, b->rgba);
+    p_glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, b->w, b->h, GL_RGBA, GL_UNSIGNED_BYTE, b->pixels);
+    bloodcast_behind_taken(g->behind);
     g->under_stale = true;
 }
 
 void bloodcast_gpu_place(BloodcastGpu *g, const char *output, float x, float y) {
-    if (g) bloodcast_behind_place(g->behind, output, x, y, g->on.w_pt, g->on.h_pt, g->on.scale, g->on.margin_pt, g->on.window);
+    if (!g) return;
+    BehindPlace at = {.x = x, .y = y, .w = g->on.w_pt, .h = g->on.h_pt, .scale = g->on.scale, .margin = g->on.margin_pt};
+    snprintf(at.output, sizeof at.output, "%s", output ? output : "");
+    bloodcast_behind_place(g->behind, &at);
+    g->under_stale = true;
 }
 
 void bloodcast_gpu_before_show(BloodcastGpu *g) {
@@ -971,7 +986,7 @@ void bloodcast_gpu_before_show(BloodcastGpu *g) {
 
 void bloodcast_gpu_after_hide(BloodcastGpu *g) {
     if (!g) return;
-    bloodcast_behind_forget(g->behind);
+    bloodcast_behind_forget(g->behind, g->look.light);
     if (current(g)) drop_pictures(g);
 }
 
