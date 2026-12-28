@@ -450,7 +450,7 @@ pub fn rebuild(mut s: State) {
                 lead_with_habits(mut out, s, f)
             } else {
                 add_aliased(mut out, s, typed)
-                let sum = answer(typed, Moment { now: s.now, offset: s.utc_offset, zone: s.zone.clone() })
+                let sum = answer(typed, Moment { now: s.now, offset: s.utc_offset, zone: s.zone.clone(), style: s.style })
                 if out.len() == 0u64 && sum is .None {
                     f.guess = true
                     add_all(mut out, s, f, false)

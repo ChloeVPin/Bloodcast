@@ -254,6 +254,8 @@ pub struct State {
     pub utc_offset: i64 = 0
     /// The local time zone, such as `Europe/Berlin`, or empty when it is not known.
     pub zone: str = ""
+    /// How the system writes dates, once an answer needed it.
+    pub style: Option<DateStyle> = .None
     pub scanned_at: i64 = 0
     /// The clipboard change last dealt with.
     pub clip_stamp: i64 = 0

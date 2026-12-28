@@ -57,6 +57,22 @@ test "dates are read and written as is usual where the user is" {
     assert (answer("5pm + 1h", b) ?? Answer { text: "" }).text == "6:00 PM"
 }
 
+test "the system says how dates are written" {
+    let us = style_of("MMM d, yyyy", "h:mm a")
+    assert us.month_first && us.twelve
+    let spain = style_of("d 'de' MMM 'de' y", "H:mm 'h'")
+    assert !spain.month_first && !spain.twelve
+    let korea = style_of("y. M. d.", "a h:mm")
+    assert korea.month_first && korea.twelve
+    // An American who chose 24 hours.
+    let m = monday()
+    m.style = .Some(style_of("MMM d, yyyy", "HH:mm"))
+    assert (answer("in 90 minutes", m) ?? Answer { text: "" }).text == "11:12" && (answer("time in tokyo", m) ?? Answer { text: "" }).text == "23:42"
+    // Someone from Berlin who is in New York.
+    m.style = .Some(style_of("d. MMM y", "HH:mm"))
+    assert (answer("days until 3/4", m) ?? Answer { text: "" }).note.starts_with("Saturday, 3 April 2027")
+}
+
 test "hours go over a change of the clock" {
     // Summer time starts on March 14 in New York.
     let before = Moment { now: 1804957200, offset: -18000, zone: "America/New_York" }

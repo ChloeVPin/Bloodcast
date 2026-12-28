@@ -190,7 +190,10 @@ priv fn is_among(zone: str, list: str) -> bool {
     false
 }
 
-pub fn month_first(m: Moment) -> bool { !m.zone.contains("/") || m.zone.starts_with("US/") || m.zone.starts_with("America/Indiana/") || is_among(m.zone, MONTH_FIRST) }
+pub fn month_first(m: Moment) -> bool {
+    if m.style is .Some(style) { return style.month_first }
+    !m.zone.contains("/") || m.zone.starts_with("US/") || m.zone.starts_with("America/Indiana/") || is_among(m.zone, MONTH_FIRST)
+}
 
 /// Whether to answer with am and pm: as in the question, or else as is usual where the user is.
 pub fn Reader.twelve(r: Reader, m: Moment) -> bool {
@@ -201,7 +204,9 @@ pub fn Reader.twelve(r: Reader, m: Moment) -> bool {
         // Not the one in UTC+5:30.
         if t == ":" && !(i > 1u64 && (r.tokens[i - 2u64].text == "+" || r.tokens[i - 2u64].text == "-")) { colon = true }
     }
-    if colon { false } else { month_first(m) || is_among(m.zone, TWELVE_HOUR) }
+    if colon { return false }
+    if m.style is .Some(style) { return style.twelve }
+    month_first(m) || is_among(m.zone, TWELVE_HOUR)
 }
 
 /// `9 hours`, `5 hours 30 minutes`, of minutes that may be negative.
