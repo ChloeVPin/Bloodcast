@@ -41,8 +41,8 @@ static void press(Keys *k, uint32_t code, bool down) {
     k->down[k->count++] = down;
 }
 
-// Where nobody tells whether the app is a terminal. Shift+Insert pastes text in both, but in a terminal it is that of the
-// other clipboard.
+// Where nobody tells whether the app is a terminal, or it is an old one. Shift+Insert pastes text everywhere, but in a
+// terminal it is that of the other clipboard.
 static bool by_insert;
 
 static Keys keys_for_paste(const Keyboard *board) {
@@ -483,7 +483,7 @@ uint64_t bloodcast_paste(int64_t characters) {
     if (!bloodcast_can_paste()) return 0;
     back = llabs(characters) > MOST_BACK ? 0 : characters;
     under_way++;
-    by_insert = bloodcast_target_unknown() && bloodcast_own_primary();
+    by_insert = (bloodcast_target_unknown() || bloodcast_target_is_old_terminal()) && bloodcast_own_primary();
     bloodcast_after(40, press_when_there, (void *)(intptr_t)30);
     return 1;
 }
