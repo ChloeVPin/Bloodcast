@@ -78,7 +78,7 @@ NEWEST=$(objdump -T "$ROOT/bin/bloodcast" | grep -o 'GLIBC_[0-9.]*' | sort -V | 
 if objdump -p "$ROOT/bin/bloodcast" | grep -q GLIBC_ABI; then NEWEST=GLIBC_2.36; fi
 [ "$(printf '%s\nGLIBC_2.34\n' "$NEWEST" | sort -V | tail -n 1)" = GLIBC_2.34 ] || { echo "make-linux.sh: this needs $NEWEST" >&2; exit 1; }
 for LIB in $(objdump -p "$ROOT/bin/bloodcast" | awk '$1 == "NEEDED" { print $2 }'); do
-    PACKAGE=$(dpkg -S "*/$LIB" | sed -n 's/:.*//p' | sort -u | head -n 1)
+    PACKAGE=$(dpkg -S "*/$LIB" | sed -n '/^diversion/d; s/:.*//p' | sort -u | head -n 1)
     grep -Eq "^Depends:.* $PACKAGE(,| |$)" dist/linux/DEBIAN/control || { echo "make-linux.sh: Depends lacks $PACKAGE" >&2; exit 1; }
 done
 dpkg-deb --root-owner-group --build dist/linux "dist/$NAME.deb"
