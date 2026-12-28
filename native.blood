@@ -34,6 +34,8 @@ extern service Native {
     fn menu_choice() -> u64 = "bloodcast_menu_choice"
     fn ask_latest(url: [u8]) = "bloodcast_ask_latest"
     fn latest(mut out: [u8]) -> i64 = "bloodcast_latest"
+    fn ask_rates(url: [u8]) = "bloodcast_ask_rates"
+    fn rates(mut out: [u8]) -> i64 = "bloodcast_rates"
     fn right_click() -> i64 = "bloodcast_right_click"
     fn right_press(x: f32, y: f32, control: u64) = "bloodcast_right_press"
     fn menu_press(row: u64) -> u64 = "bloodcast_menu_press"
@@ -113,6 +115,10 @@ extern service Native {
     fn name_key(name: [u8], mut out: [u8]) -> u64 = "bloodcast_name_key"
     fn draw_icon(kind: u64, box: f32, pt: f32, scale: f32, ink: u32, name: [u8], mut out: [u8]) -> u64 = "bloodcast_draw_icon"
     fn emoji_known(lines: [u8], mut out: [u8]) -> u64 = "bloodcast_emoji_known"
+    fn menus_read() -> u64 = "bloodcast_menus_read"
+    fn menus_found(mut out: [u8]) -> u64 = "bloodcast_menus_found"
+    fn menus_drop() = "bloodcast_menus_drop"
+    fn menus_choose(id: u64, sorry: [u8]) -> u64 = "bloodcast_menus_choose"
     fn photograph(settings: u64, path: [u8]) -> u64 = "bloodcast_photograph"
 }
 
