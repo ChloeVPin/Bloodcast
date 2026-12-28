@@ -6,6 +6,10 @@ namespace bloodcast
 
 /// How often the app list may be read again, in seconds, when the palette opens.
 const RESCAN_S: i64 = 30
+/// How long the palette must have been open for that, in nanoseconds, so that the first keys never wait for the disk.
+const RESCAN_AFTER_NS: u64 = 400000000
+/// How long Return may wait for whether Bloodcast may paste, in nanoseconds.
+const UNSURE_NS: u64 = 500000000
 /// How long to sleep without input, in milliseconds: while the clipboard is watched, right after it
 /// changed, and when there is nothing to watch.
 const TURN_MS: u64 = 250
@@ -46,6 +50,7 @@ struct PaletteWindow {
     w: ui.Scene<Msg>
     ev: buf<ui.engine.HostEvent>
     visible: bool = false
+    shown_at: u64 = 0
     /// It has had the keyboard since it was shown, so losing it means the user went elsewhere.
     had_focus: bool = false
     /// When it lost the keyboard and it is not known yet to whom, or 0.
@@ -142,13 +147,17 @@ fn PaletteWindow.hide(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
 
 fn PaletteWindow.show(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native, std.sys.Clock } {
     s.now = wall_seconds()
-    if !s.headless && front_app(false).len() > 0u64 { p.be_regular(false) }
+    let front = if s.headless { "" } else { front_app(!s.sandbox) }
+    if front.len() > 0u64 { p.be_regular(false) }
     if !s.sandbox {
-        s.windows.powers = Native.window_powers()
         s.utc_offset = Native.utc_offset()
-        s.running = running_apps()
-        s.front_app = front_app(true)
-        s.can_paste = s.prefs.paste && Native.can_paste() == 1u64
+        s.front_app = front
+        // What was true the last time is shown until the answer comes, a moment after the palette.
+        s.unsure = true
+        Native.ask_around()
+        poll_around(mut s)
+        // This view is empty without the permission, and says so in its first picture.
+        if s.mode is .Windows { s.windows.powers = Native.window_powers() }
     }
     expire_clips(mut s)
     rebuild(mut s)
@@ -165,33 +174,37 @@ fn PaletteWindow.show(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
     s.shows += 1
     p.w.prefer(if s.headless { ui.MotionPref.Instant } else { motion_pref() })
     s.more_contrast = Native.more_contrast() == 1u64
-    if !s.headless {
-        Native.rest(0u64)
-        s.native_glass = sync_glass(s, p.w)
-    }
-    let _ = s.art.prepare(mut p.sh, wanted_art(s), if s.headless { 2.0 } else { Native.scale(0u64) }, ART_TO_OPEN)
+    if !s.headless { Native.rest(0u64) }
+    let seen = seen_art(s)
+    let _ = s.art.prepare(mut p.sh, seen, seen, if s.headless { 2.0 } else { Native.scale(0u64) }, ART_TO_OPEN)
+    // Everything has its place after the first round, so that the keyboard, the scroll and the glass find theirs, and
+    // the second makes a picture that is complete.
+    p.w.invalidate()
+    let _ = p.w.step_host_with(s, mut p.sh, draw)
+    p.w.input_with(mut s, ui.Input.Focus { id: search_id() }, draw, on_msg)
+    if s.scroll_push { push_scroll(mut s, mut p.w) }
+    if !s.headless { s.native_glass = sync_glass(s, p.w) }
     p.w.invalidate()
     let k = p.w.step_host_with(s, mut p.sh, draw)
+    s.dirty = false
     if !s.headless {
-        let _ = p.sh.present(mut p.w, k, true)
-        let _ = sync_glass(s, p.w)
+        let _ = p.sh.present(mut p.w, k, p.w.wants_frame())
         Native.settings_aside()
         Native.arrive()
         p.sh.set_visible(true)
+        Native.check_icons()
     } else { present_check(mut s, mut p.sh, mut p.w, k) }
-    p.w.input_with(mut s, ui.Input.Focus { id: search_id() }, draw, on_msg)
-    p.w.invalidate()
     p.visible = true
+    p.shown_at = std.sys.Clock.now()
     p.had_focus = false
     p.left = false
     p.lost_at = 0u64
-    s.dirty = true
 }
 
 /// Draw what changed.
 fn PaletteWindow.frame(mut p: PaletteWindow, mut s: State, dirty: bool) needs { ui.WindowHost, Native } {
     // Blood redraws by itself after input, so look for newly needed icons on every turn.
-    let fresh = s.art.prepare(mut p.sh, wanted_art(s), if s.headless { 2.0 } else { Native.scale(0u64) }, ART_PER_TURN)
+    let fresh = s.art.prepare(mut p.sh, wanted_art(s), seen_art(s), if s.headless { 2.0 } else { Native.scale(0u64) }, ART_PER_TURN)
     if dirty || fresh { p.w.invalidate() }
     if !(dirty || fresh || s.scroll_push || p.w.wants_frame() || p.sh.has_pending_submit()) { return }
     if s.scroll_push { push_scroll(mut s, mut p.w) }
@@ -275,8 +288,8 @@ fn PaletteWindow.press(p: PaletteWindow, mut s: State, pressed: Vec<u32>) needs 
         let .Some(target) = s.bound.get_cloned((id - HOTKEY_ID - 1u32).to_u64()) else { continue }
         s.now = wall_seconds()
         // A snippet is pasted into the app in front, with or without the palette.
-        if !p.visible && !s.sandbox {
-            s.front_app = front_app(true)
+        if !s.sandbox && (!p.visible || s.unsure) {
+            if !p.visible { s.front_app = front_app(true) }
             s.can_paste = s.prefs.paste && Native.can_paste() == 1u64
         }
         press_shortcut(mut s, target, p.visible)
@@ -553,13 +566,17 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
         }
         p.after_look(mut state)
         p.after_loss(mut state)
+        if Native.icons_outdated() == 1u64 {
+            state.art.drop_files(mut p.sh)
+            for q in mut panes { state.pane.art.drop_files(mut q.sh) }
+            state.dirty = true
+        }
         let dirty = state.dirty
         state.dirty = false
         if p.visible { p.frame(mut state, dirty) }
         for q in mut panes { q.frame(mut state, dirty) }
         if state.pane.open && dirty && panes.len() == 0u64 { Native.form_show(form(state)) }
-        if p.visible && !state.sandbox && wall_seconds() - state.scanned_at >= RESCAN_S {
-            // After the first frame, so that opening never waits for the disk.
+        if p.visible && !state.sandbox && wall_seconds() - state.scanned_at >= RESCAN_S && std.sys.Clock.now() - p.shown_at >= RESCAN_AFTER_NS {
             state.scanned_at = wall_seconds()
             let apps = scan_apps(state.os)
             show_names(mut apps, state.apps, state.home)
@@ -586,6 +603,9 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
                 }
             }
         }
+        if !state.sandbox { poll_around(mut state) }
+        // Return has to do something even when macOS does not answer.
+        if state.unsure && std.sys.Clock.now() - p.shown_at >= UNSURE_NS { go_on(mut state) }
         poll_printed(mut state, mut p.sh, p.visible)
         poll_failures(mut state, p.visible)
         poll_menus(mut state)

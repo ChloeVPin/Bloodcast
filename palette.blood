@@ -317,6 +317,10 @@ pub struct State {
     pub front_app: str = ""
     /// Whether Return pastes: it is on, and macOS lets Bloodcast press Cmd+V there.
     pub can_paste: bool = false
+    /// The palette just opened, and macOS has yet to say whether that is still so. What Return and the like ask for
+    /// waits in `later` until it did.
+    pub unsure: bool = false
+    pub later: Vec<Msg> = []
     pub want_paste: bool = false
     /// How many characters the cursor goes back after that.
     pub paste_back: i64 = 0
@@ -540,16 +544,18 @@ pub fn stay(mut s: State) {
 }
 
 /// The results `first..end` near enough to the viewport to be drawn.
-pub fn drawn_rows(s: State) -> (u64, u64) {
+pub fn drawn_rows(s: State) -> (u64, u64) { rows_within(s, if s.mode is .Emoji { EMOJI_LINES_BEYOND * s.mode.grid().h } else { OVERSCAN }) }
+
+/// The results `first..end` that are in the viewport or at most `margin` away from it.
+pub fn rows_within(s: State, margin: f32) -> (u64, u64) {
     let first = s.results.len()
     let end = first
     let y: f32 = 0.0
-    let beyond = if s.mode is .Emoji { EMOJI_LINES_BEYOND * s.mode.grid().h } else { OVERSCAN }
     for i in 0..s.results.len() {
         let top = y
         y += section_height(s, i) + item_height(s, i)
-        if y >= s.scroll - beyond && first == s.results.len() { first = i }
-        if top > s.scroll + LIST_H + beyond {
+        if y >= s.scroll - margin && first == s.results.len() { first = i }
+        if top > s.scroll + LIST_H + margin {
             end = i
             break
         }
@@ -1228,6 +1234,11 @@ priv fn query_of(text: str) -> str {
 /// `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`,
 /// `state.changed`, `state.binding_edits` and `state.pane`.
 pub fn update(mut s: State, move msg: Msg) {
+    // What came after something that waits must not overtake it.
+    if s.later.len() > 0u64 || (s.unsure && msg is .Activate(_) | .ActivateSelected | .SecondAction | .OpenActions | .RightClick { .. } | .Pick(_)) {
+        s.later.push(move msg)
+        return
+    }
     let menu = s.menu.open
     match move msg {
         .SetQuery(text) => {
@@ -1460,6 +1471,29 @@ pub fn take_apps(mut s: State, move apps: Vec<AppEntry>) {
     s.dirty = true
 }
 
+/// Take which apps run, by their bundle paths, whether Bloodcast may paste into the one it was opened over, and what
+/// it may do with windows.
+pub fn take_around(mut s: State, may_paste: bool, powers: u64, move running: Vec<str>) {
+    let can_paste = s.prefs.paste && may_paste
+    if can_paste != s.can_paste || powers != s.windows.powers || running != s.running {
+        s.can_paste = can_paste
+        s.windows.powers = powers
+        s.running = move running
+        rebuild_around(mut s)
+        s.dirty = true
+    }
+    go_on(mut s)
+}
+
+/// Do what waited for that answer.
+pub fn go_on(mut s: State) {
+    s.unsure = false
+    for msg in std.mem.take(mut s.later) {
+        update(mut s, msg.clone())
+        s.dirty = true
+    }
+}
+
 /// How long a new clipboard change must stand before its text is read, in milliseconds. An app may add
 /// its secret mark a moment after the text.
 priv const CLIP_SETTLE_MS: i64 = 120
@@ -1504,6 +1538,8 @@ pub fn passed_over(mut s: State, text: str, skipped: bool) -> bool {
 
 /// Clear the transient session state when the palette hides so the next summon starts fresh.
 pub fn reset_after_hide(mut s: State) {
+    s.unsure = false
+    s.later = []
     s.query = ""
     s.mode = .All
     s.asking = Asking {}
