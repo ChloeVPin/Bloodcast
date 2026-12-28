@@ -189,7 +189,17 @@ pub fn filters(m: Mode) -> Vec<(str, str)> {
     }
 }
 
+/// What there is to choose from now. While the notes are read, that is a version.
+pub fn filters_now(s: State) -> Vec<(str, str)> {
+    if !is_reading(s) { return filters(s.mode) }
+    let out: Vec<(str, str)> = []
+    // The menu has room for so many.
+    for r in s.log.all { if out.len() < 11u64 { out.push((r.version.clone(), r.version.clone())) } }
+    if out.len() > 1u64 { out } else { [] }
+}
+
 pub fn filter_name(s: State) -> str {
+    if is_reading(s) { return log_version(s) }
     for f in filters(s.mode) { if f.0 == s.only { return f.1.clone() } }
     ""
 }

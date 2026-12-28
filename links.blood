@@ -7,6 +7,7 @@ pub struct Wanted {
     /// What to look for there.
     pub text: str = ""
     pub settings: bool = false
+    pub news: bool = false
     /// The word that names no view, or `""`.
     pub unknown: str = ""
 }
@@ -48,6 +49,7 @@ pub fn wanted_by(asked: str) -> Wanted {
         text = one_line(line[cut..], 500u64)
     }
     if eq_ci(name, "settings") { return Wanted { settings: true } }
+    if eq_ci(name, "new") { return Wanted { news: true } }
     if eq_ci(name, "downloads") { return Wanted { text: LATEST } }
     let .Some(mode) = view_called(name) else { return Wanted { unknown: head_of(name, 40u64) } }
     // Return would run a command that somebody else wrote.
@@ -61,6 +63,10 @@ pub fn open_wanted(mut s: State, asked: str) {
     // Few apps on Linux let others see their menus.
     if w.mode is .Menus && s.os is .Linux { w = Wanted { unknown: "menus" } }
     s.dirty = true
+    if w.news {
+        s.action = if notes_row(s) is .Some(r) { r.action.clone() } else { .Open(RELEASES_URL) }
+        return
+    }
     if w.settings {
         s.pane.show = true
         return

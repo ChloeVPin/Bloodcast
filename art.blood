@@ -129,7 +129,7 @@ priv fn art_of(s: State, span: (u64, u64)) -> Vec<ArtSpec> {
     let out: Vec<ArtSpec> = [lead_art(s), more_art()]
     if newer_version(s).len() > 0u64 { out.push(update_art()) }
     if s.results.len() == 0u64 { out.push(empty_art(s)) }
-    if filters(s.mode).len() > 0u64 { out.push(filter_art()) }
+    if filters_now(s).len() > 0u64 { out.push(filter_art()) }
     for i in span.0..span.1 {
         if s.mode is .Emoji {
             if emoji_art(s, s.results[i]) is .Some(picture) { out.push(move picture) }

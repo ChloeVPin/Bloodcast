@@ -91,7 +91,7 @@ test "while it is off nothing is asked, and the row leads to the switch" {
     s.pane.page = .Search
     assert form(s).contains("switch:currency\t0") && form(s).contains("What you type stays on this")
     s.pane.page = .About
-    assert form(s).contains("This is the only time Bloodcast goes online")
+    assert form(s).contains("Bloodcast goes online only for this, for What’s New when you open it. No account")
 }
 
 test "turned on it asks at once, and turned off it forgets" {
@@ -105,7 +105,7 @@ test "turned on it asks at once, and turned off it forgets" {
     // The answer takes the place of the row.
     assert s.results[0].title == "€93.50" && rates_line(s) == "Rates from Frankfurter, December 27, 2026"
     s.pane.page = .About
-    assert form(s).contains("only for this and for exchange rates")
+    assert form(s).contains("for What’s New when you open it, and for exchange rates")
     update(mut s, .Pane(.Flip(.Currency)))
     assert s.rates.each.len() == 0u64 && !s.rates.settled && !time_for_rates(s, MONDAY) && s.results[0].title == "Turn On Currency Conversion"
 }

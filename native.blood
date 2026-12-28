@@ -40,6 +40,10 @@ extern service Native {
     fn latest(mut out: [u8]) -> i64 = "bloodcast_latest"
     fn ask_rates(url: [u8]) = "bloodcast_ask_rates"
     fn rates(mut out: [u8]) -> i64 = "bloodcast_rates"
+    fn ask_log(url: [u8]) = "bloodcast_ask_log"
+    fn log_size() -> i64 = "bloodcast_log_size"
+    fn log(mut out: [u8]) -> u64 = "bloodcast_log"
+    fn shipped_log(mut out: [u8]) -> u64 = "bloodcast_shipped_log"
     fn right_click() -> i64 = "bloodcast_right_click"
     fn grab_palette() -> u64 = "bloodcast_grab_palette"
     fn holds_palette() -> u64 = "bloodcast_holds_palette"
@@ -180,12 +184,12 @@ fn scrim_alpha(s: State) -> f32 {
 /// How far from the bottom the rows start to fade: over controls, or at the margin, and further up while more follow.
 fn rim_fade(s: State) -> f32 {
     if strip_h(s) == FOOTER_H { return FOOTER_H }
-    let rest = item_top(s, s.results.len()) + foot_h(s) - LIST_H - s.scroll
+    let rest = list_end(s) + foot_h(s) - LIST_H - s.scroll
     EDGE + std.f32.max(0.0, std.f32.min(MORE_FADE, rest))
 }
 
 /// Over how much of the top they fade: only under what is scrolled away.
-fn top_fade(s: State) -> f32 { if previewing(s) || s.results.len() == 0u64 { 0.0 } else { std.f32.max(0.0, std.f32.min(TOP_FADE, s.scroll)) } }
+fn top_fade(s: State) -> f32 { if previewing(s) || !has_list(s) { 0.0 } else { std.f32.max(0.0, std.f32.min(TOP_FADE, s.scroll)) } }
 
 /// Move the native glass under the controls where the scene last laid them out. Returns false on
 /// systems without native glass, where `draw` paints its own scrim and controls instead.
@@ -199,7 +203,7 @@ fn sync_glass(s: State, w: ui.Scene<Msg>) -> bool needs { Native } {
     let grown = if skin.w > 0.0 { (skin.w - s.root.w) / (MENU_W - s.root.w) } else { 0.0 }
     push_rect(mut rects, w, face_id(s), MORE_D / 2.0, face_shown(s, skin.w > 0.0, grown))
     push_rect(mut rects, w, skin_id(), skin_radius(s, grown), skin_shown(s, grown))
-    let list_w = if s.mode.has_preview() && s.results.len() > 0u64 && !previewing(s) { NARROW_W } else { WIN_W }
+    let list_w = if is_reading(s) { LOG_W } else if s.mode.has_preview() && s.results.len() > 0u64 && !previewing(s) { NARROW_W } else { WIN_W }
     let edge: [f32; 5] = [HEADER_H, top_fade(s), if strip_h(s) == FOOTER_H { FOOTER_H / 2.0 } else { 0.0 }, list_w, EDGE]
     // Who asked for more contrast gets an even panel.
     Native.glass_sync(if s.os is .Linux || s.more_contrast { scrim_alpha(s) } else { SHADE_ALPHA }, rim_fade(s), if s.more_contrast { 0.0 } else { CLEAR_H }, edge, rects) == 1u64

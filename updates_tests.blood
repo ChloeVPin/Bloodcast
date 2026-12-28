@@ -99,7 +99,7 @@ test "what is new is offered once, to whoever knew an older version" {
     assert s.habits.len() == 2u64 && s.habits_dirty && has_news(s)
     rebuild(mut s)
     let .Some(at) = s.results.find_index(|r| r.section == "Suggestions" && r.title == "What’s New in 0.2.0") else { assert false }
-    assert action_text(s.results[at].action) == "https://github.com/ChloeVPin/Bloodcast/releases/tag/v0.2.0"
+    assert s.results[at].action is .ShowLog
     // It goes after some days, and stays in the search.
     s.now += 3 * 86400
     assert !has_news(s)
@@ -109,7 +109,8 @@ test "what is new is offered once, to whoever knew an older version" {
     }
     s.now = 5000060
     update(mut s, .ActivateSelected)
-    assert !has_news(s)
+    assert !has_news(s) && is_reading(s)
+    update(mut s, .Hide)
     update(mut s, .SetQuery(""))
     assert !in_section(s, "Suggestions").contains("New in")
     let back = parse_habits(format_habits([Habit { key: "news:0.2.0", heat: 0.001, at: 5 }]))

@@ -177,8 +177,8 @@ fn fit_title(mut v: ui.View<Msg>, item: ResultItem, font: ui.Font, room: f32) ->
 fn row_word(mut v: ui.View<Msg>, s: State, item: ResultItem, on: bool, font: ui.Font) -> str {
     // The shortcut stands there, and the footer tells what Return does.
     if item.kind is .MenuItem | .Meaning { return "" }
-    // An example is short, and what it does is what one reads.
-    let room = if s.mode is .Examples { WORD_ROOM * 1.6 } else { WORD_ROOM }
+    // Examples and processes have short names, and the rest is what one reads.
+    let room = if s.mode is .Examples || item.kind is .Process { WORD_ROOM * 1.6 } else { WORD_ROOM }
     // What it takes is what one looks for there, and the footer says the rest.
     if !on || item.kind is .Process | .Project { return fit(mut v, row_note(item), font, room) }
     let does = primary_label(s, item)
@@ -277,6 +277,7 @@ priv fn spoken_selection(s: State) -> str {
         let back = if s.sel == 0u64 && is_recalled(s) { "${s.query}. " } else { "" }
         return "$back${item.title}$about${spoken_binding(s, item)}, ${s.sel + 1u64} of ${s.results.len()}, ${primary_label(s, item)}"
     }
+    if is_reading(s) && s.log.page.lines.len() > 0u64 { return "What’s New in ${log_version(s)}" }
     if coming(s) { return "" }
     "${empty_title(s)}. ${empty_subtitle(s)}"
 }
@@ -287,6 +288,12 @@ pub fn shows_hints(s: State) -> bool { is_inside(s) || is_typing_line(s) || is_w
 /// The keys that do something now, and what, for the footer.
 pub fn key_hints(s: State) -> Vec<(str, str)> {
     let out: Vec<(str, str)> = []
+    if is_reading(s) {
+        if s.log.page.parts.len() > 1u64 { out.push(("⇥", "Next Part")) }
+        if filters_now(s).len() > 0u64 { out.push(("⌘P", "Versions")) }
+        out.push(("⌘↩", "Open on GitHub"))
+        return out
+    }
     if s.results.get_view(s.sel) is .Some(item) {
         // A tile has no room for a name.
         if item.kind is .Emoji { out.push(("", item.title.clone())) }
@@ -385,6 +392,7 @@ fn palette_grip(s: State, w: ui.Scene<Msg>, x: f32, y: f32) -> bool {
     }
     if y >= WIN_H - strip_h(s) { return !within(w, footer_id().child("news").child("update"), x, y) }
     if previewing(s) { return false }
+    if is_reading(s) { return !within(w, main_id().child("body"), x, y) }
     if s.results.len() == 0u64 { return true }
     // Beside the list is what the chosen row holds.
     x < (if s.mode.has_preview() { NARROW_W } else { WIN_W }) && row_at(s, x, y) is .None
@@ -645,7 +653,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                     }
                     let hint = view_hint(s)
                     if hint.len() > 0u64 { v.text("hint", hint, quiet_st) }
-                    if filters(s.mode).len() > 0u64 {
+                    if filters_now(s).len() > 0u64 {
                         v.row("filter", ui.Box { w: .Hug, h: .Fixed { pt: 24.0 }, align: .Center, gap: 6.0, style: filter_st }) { mut v =>
                             v.on_click(.OpenFilter)
                             v.describe(0u8, "Filter: ${filter_name(s)}")
@@ -658,6 +666,8 @@ fn draw(s: State, mut v: ui.View<Msg>) {
             if coming(s) {
                 // Spotlight or the app answers in a moment. Words that flash by would only be in the way.
                 v.spacer("wait", .Fill, .Fill)
+            } else if is_reading(s) && (s.log.stale || s.log.page.lines.len() > 0u64) {
+                draw_log(s, mut v, ink, ink_title, ink_soft, ink_quiet, view_st)
             } else if s.results.len() == 0u64 {
                 v.col("empty", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, gap: 10.0, pad: ui.Insets { left: 24.0, right: 24.0, bottom: foot_h(s) }, style: view_st }) { mut v =>
                     icon(mut v, s, "empty_ic", empty_art(s), plain)

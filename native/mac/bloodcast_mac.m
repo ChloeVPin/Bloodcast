@@ -1244,6 +1244,35 @@ int64_t bloodcast_rates(uint8_t *out, size_t cap) {
     return (int64_t)data.length;
 }
 
+static NSData *g_log;
+
+// Asks `url` for the list of releases. The answer comes through `bloodcast_log`.
+void bloodcast_ask_log(const uint8_t *url, size_t len) {
+    g_log = nil;
+    fetch(url, len, @"application/vnd.github+json", 2 << 20, ^(NSData *data) { g_log = data ?: NSData.data; });
+}
+
+// How long the answer is, 0 when none came, or -1 while there is none yet.
+int64_t bloodcast_log_size(void) { return g_log ? (int64_t)g_log.length : -1; }
+
+// Writes the answer, once.
+uint64_t bloodcast_log(uint8_t *out, size_t cap) {
+    NSData *data = g_log;
+    g_log = nil;
+    if (data.length > cap) return 0;
+    [data getBytes:out length:data.length];
+    return data.length;
+}
+
+// Writes the changelog that is inside the app. Returns its length, or 0 when there is none.
+uint64_t bloodcast_shipped_log(uint8_t *out, size_t cap) {
+    NSString *path = [NSBundle.mainBundle pathForResource:@"CHANGELOG" ofType:@"md"];
+    NSData *data = path ? [NSData dataWithContentsOfFile:path] : nil;
+    if (data.length > cap) return 0;
+    [data getBytes:out length:data.length];
+    return data.length;
+}
+
 static int64_t g_right = -1;
 // The last press of the left button in the palette, until it was asked for.
 static NSEvent *g_press;
@@ -1420,6 +1449,14 @@ static NSString *g_wanted; // A link that was opened.
     g_wanted = links.lastObject.absoluteString;
     bloodcast_wake_loop();
 }
+// Links come here, since the delegate of Blood's window has no use for them.
+- (void)opened:(NSAppleEventDescriptor *)event with:(NSAppleEventDescriptor *)reply {
+    (void)reply;
+    NSURL *link = [NSURL URLWithString:[event paramDescriptorForKeyword:keyDirectObject].stringValue ?: @""];
+    if (!link) return;
+    id<NSApplicationDelegate> now = NSApp.delegate;
+    [([now respondsToSelector:@selector(application:openURLs:)] ? now : self) application:NSApp openURLs:@[link]];
+}
 - (BOOL)applicationShouldHandleReopen:(NSApplication *)app hasVisibleWindows:(BOOL)any {
     (void)app; (void)any;
     g_reopened = true;
@@ -1448,6 +1485,7 @@ void bloodcast_start(void) {
         NSApp.delegate = delegate;
         [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
         [NSApp finishLaunching];
+        [NSAppleEventManager.sharedAppleEventManager setEventHandler:delegate andSelector:@selector(opened:with:) forEventClass:kInternetEventClass andEventID:kAEGetURL];
         // How it was opened comes with the first events.
         for (int i = 0; i < 20 && !g_launched; i++) {
             NSEvent *e = [NSApp nextEventMatchingMask:NSEventMaskAny untilDate:[NSDate dateWithTimeIntervalSinceNow:0.01] inMode:NSDefaultRunLoopMode dequeue:YES];

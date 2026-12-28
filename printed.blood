@@ -33,8 +33,8 @@ pub struct Showing {
 
 pub fn is_showing(s: State) -> bool { s.showing.run > 0u64 }
 
-/// Whether something has taken the place of the search: a question, or what a command printed.
-pub fn is_busy(s: State) -> bool { is_asking(s) || is_showing(s) }
+/// Whether something has taken the place of the search: a question, what a command printed, or what is new.
+pub fn is_busy(s: State) -> bool { is_asking(s) || is_showing(s) || is_reading(s) }
 
 /// The most bytes of it that are looked at, those at its end.
 pub const MOST_PRINTED: u64 = 262144
@@ -155,6 +155,7 @@ priv fn bring(mut s: State, what: Showing) {
 pub fn leave_printed(mut s: State) {
     if is_showing(s) && !s.showing.over { s.jobs.push(Showing { shell: s.showing.shell.clone(), run: s.showing.run, stops: s.showing.stops }) }
     s.showing = Showing {}
+    s.log.on = false
 }
 
 /// Go back to what the command that was left as `run` prints. Returns false when nobody knows it any more.

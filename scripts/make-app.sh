@@ -24,6 +24,8 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 lipo -create bloodcast bloodcast-intel -output "$APP/Contents/MacOS/bloodcast"
 cp assets/Bloodcast.icns "$APP/Contents/Resources/Bloodcast.icns"
 cp LICENSE THIRD_PARTY.md "$APP/Contents/Resources/"
+# What’s New shows it when GitHub can’t be reached.
+cp CHANGELOG.md "$APP/Contents/Resources/"
 cp -R licenses "$APP/Contents/Resources/"
 # What a click on the icon in Settings, About goes through.
 cp -R assets/icons "$APP/Contents/Resources/"

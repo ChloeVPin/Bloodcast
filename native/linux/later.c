@@ -25,3 +25,8 @@ uint64_t bloodcast_menus_found(uint8_t *out, size_t out_len) { (void)out; (void)
 void bloodcast_menus_drop(void) {}
 uint64_t bloodcast_menus_choose(uint64_t id, const uint8_t *sorry, size_t sorry_len) { (void)id; (void)sorry; (void)sorry_len; return 0; }
 uint64_t bloodcast_photograph(uint64_t settings, const uint8_t *path, size_t path_len) { (void)settings; (void)path; (void)path_len; return 0; }
+// Without an answer, What’s New shows what the app brings.
+void bloodcast_ask_log(const uint8_t *url, size_t url_len) { (void)url; (void)url_len; }
+int64_t bloodcast_log_size(void) { return 0; }
+uint64_t bloodcast_log(uint8_t *out, size_t out_len) { (void)out; (void)out_len; return 0; }
+uint64_t bloodcast_shipped_log(uint8_t *out, size_t out_len) { (void)out; (void)out_len; return 0; }
