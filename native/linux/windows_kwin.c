@@ -209,4 +209,10 @@ bool bloodcast_kwin_front(char **app, char **title) {
     return tab;
 }
 
+void bloodcast_kwin_raise_own(void) {
+    char script[200];
+    snprintf(script, sizeof script, "const w = all.find(w => w.pid === %d && w.normalWindow);\nif (w) { if (six) workspace.activeWindow = w; else workspace.activeClient = w; }\nsay('');\n", (int)getpid());
+    free(run(script));
+}
+
 const struct desktop bloodcast_on_kwin = {1 | 2 | 8 | 16 | 32, look, move, act};

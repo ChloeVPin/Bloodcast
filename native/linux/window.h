@@ -120,6 +120,8 @@ bool bloodcast_any_focus(void);
 bool bloodcast_tops_told(void);
 // The path of the desktop file for what a window calls itself, for as long as the next call, or NULL.
 const char *bloodcast_app_of(const char *name);
+// Brings our settings window to the front on Wayland, where that is up to the desktop.
+void bloodcast_own_to_front(void);
 // Listens no more for what other windows do.
 void bloodcast_tops_close(void);
 

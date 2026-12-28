@@ -353,6 +353,12 @@ void bloodcast_to_target(void) {
     }
 }
 
+void bloodcast_own_to_front(void) {
+    if (bloodcast_desktop() == DESKTOP_KDE && bloodcast_is_kwin()) return bloodcast_kwin_raise_own();
+    if (!tops_open() || !bloodcast_wl_seat()) return;
+    for (size_t i = 0; i < top_count; i++) if (top_is_ours(&tops[i]) && !tops[i].active) zwlr_foreign_toplevel_handle_v1_activate(tops[i].handle, bloodcast_wl_seat());
+}
+
 // Whether this desktop tells which windows there are.
 bool bloodcast_tops_told(void) { return tops_open(); }
 

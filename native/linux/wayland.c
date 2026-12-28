@@ -768,7 +768,7 @@ static void show_panel(Window *w) {
 
 static void show_top(Window *w) {
     WlWindow *own = w->own;
-    if (own->top) return; // Coming to the front is for the compositor to say.
+    if (own->top) return bloodcast_own_to_front();
     own->xdg = xdg_wm_base_get_xdg_surface(wm_base, own->surface);
     xdg_surface_add_listener(own->xdg, &xdg_events, w);
     own->top = xdg_surface_get_toplevel(own->xdg);
