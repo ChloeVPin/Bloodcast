@@ -186,11 +186,11 @@ static void bring_question(void *data) {
     struct box rooms[MAX_ROOMS];
     size_t n = 0;
     look_on(on, rooms, &n);
-    // The first is the one used last.
+    // The first is the one used last, but the question itself goes before its window.
     const struct window *best = NULL;
     for (size_t i = 0; i < g_count; i++) {
         const struct window *w = &g_seen[i];
-        if (is_of(w, c->path, c->pid) && (!best || (best->small && !w->small))) best = w;
+        if (is_of(w, c->path, c->pid) && (!best || (best->small && !w->small) || (!best->child && w->child))) best = w;
     }
     if (best) on->act(best->id, ACT_RAISE);
     forget();

@@ -9,6 +9,7 @@ struct window {
     struct box at;
     // It has a fixed size, is in full screen, is minimized, or is on another desktop.
     bool fixed, full, small, away;
+    bool child; // it belongs to another window, as a question does. Only where the keyboard would go to that one
     int pid; // or 0 where nobody tells
     char title[400], app[200];
 };
