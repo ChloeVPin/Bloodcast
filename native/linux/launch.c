@@ -193,6 +193,22 @@ uint64_t bloodcast_spawn(char *const *argv, const char *folder, const char *unit
     return number;
 }
 
+// After Bloodcast has begun anew in its own place, what the one before it started is still its child, and would stay
+// around as a dead one.
+void bloodcast_adopt(void) {
+    char *list = bloodcast_read_file("/proc/thread-self/children", NULL), *rest = list;
+    for (char *one; list && (one = strsep(&rest, " "));) {
+        pid_t pid = (pid_t)atoi(one);
+        int fd = pid > 0 ? (int)syscall(SYS_pidfd_open, pid, 0) : -1;
+        Run *run = fd >= 0 ? malloc(sizeof *run) : NULL;
+        if (!run) continue;
+        *run = (Run){ 0, 0, pid, fd, true };
+        fcntl(fd, F_SETFD, FD_CLOEXEC);
+        bloodcast_watch(fd, ended, run);
+    }
+    free(list);
+}
+
 // --- Exec lines
 
 typedef struct { char *words[128]; size_t n; } Words;

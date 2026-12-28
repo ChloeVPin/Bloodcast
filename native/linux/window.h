@@ -124,6 +124,7 @@ void bloodcast_paste_find(void);
 
 // Whether a command has not ended yet.
 bool bloodcast_runs_under_way(void);
+void bloodcast_adopt(void);
 char *bloodcast_front_token(const char *app);
 char *bloodcast_uri_of(const char *path);
 
