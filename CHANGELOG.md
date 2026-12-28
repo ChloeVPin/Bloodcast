@@ -3,7 +3,7 @@
 ## 0.1.4
 
 - Looks for a newer version every four hours instead of once a day, and at once with Check Now in Settings, About
-- The palette no longer goes away when it is opened right after Settings
+- The palette no longer goes away when it is opened right after Settings, when macOS takes the keyboard for a moment, or when Quick Look is closed while it still opens
 
 ## 0.1.3
 

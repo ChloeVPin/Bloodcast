@@ -11,6 +11,10 @@ const RESCAN_S: i64 = 30
 const TURN_MS: u64 = 250
 const TURN_SOON_MS: u64 = 60
 const TURN_IDLE_MS: u64 = 1500
+/// How long a loss of the keyboard may last before the palette acts on it, in nanoseconds.
+const LOSS_NS: u64 = 200000000
+/// How often it looks meanwhile, so that it goes at once when the user went to another app.
+const TURN_LOSS_MS: u64 = 30
 
 /// UI callback: run the pure update, keep the `ui.Cmds` sink untouched.
 fn on_msg(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
@@ -43,6 +47,8 @@ struct PaletteWindow {
     visible: bool = false
     /// It has had the keyboard since it was shown, so losing it means the user went elsewhere.
     had_focus: bool = false
+    /// When it lost the keyboard and it is not known yet to whom, or 0.
+    lost_at: u64 = 0
     /// It just lost the keyboard to another window.
     left: bool = false
     /// Bloodcast has a menu bar and a Dock icon now.
@@ -124,6 +130,7 @@ fn PaletteWindow.hide(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
     p.visible = false
     p.had_focus = false
     p.left = false
+    p.lost_at = 0u64
     Native.look("")
     s.look.peeked = ""
     s.art.drop_thumbs_but(mut p.sh, [])
@@ -174,6 +181,7 @@ fn PaletteWindow.show(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
     p.visible = true
     p.had_focus = false
     p.left = false
+    p.lost_at = 0u64
     s.dirty = true
 }
 
@@ -224,13 +232,16 @@ fn PaletteWindow.listen(mut p: PaletteWindow, mut s: State, wait_ms: u64) -> boo
             if !p.visible { s.toggle = true }
         } else if k == ui.engine.EV_FOCUS || k == ui.engine.EV_KEY || k == ui.engine.EV_TEXT || k == ui.engine.EV_HOTKEY {
             if p.visible { p.had_focus = true }
+            if k == ui.engine.EV_FOCUS {
+                p.lost_at = 0u64
+                if p.visible && !s.headless { Native.has_keys() }
+            }
         } else if k == ui.engine.EV_BLUR {
             // Quick Look may take the keyboard for a click. It belongs to the palette.
             if p.visible && s.look.peek && Native.looking() == 1u64 {
                 s.look.away = true
             } else if p.visible && p.had_focus {
-                s.want_hide = true
-                p.left = true
+                if s.headless { s.want_hide = true; p.left = true } else { p.lost_at = std.sys.Clock.now() }
             }
             p.had_focus = false
         }
@@ -291,6 +302,22 @@ fn PaletteWindow.after_look(mut p: PaletteWindow, mut s: State) needs { ui.Windo
         // Or the app from before would be fetched in front of the one the user went to.
         p.left = true
     } else { p.sh.set_visible(true) }
+}
+
+/// The palette lost the keyboard. It goes away when another app or window has it, and takes it back when none does.
+fn PaletteWindow.after_loss(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native, std.sys.Clock } {
+    if p.lost_at == 0u64 || !p.visible || s.look.away { return }
+    let went = Native.keys_went()
+    if went != 2u64 && std.sys.Clock.now() - p.lost_at < LOSS_NS { return }
+    p.lost_at = 0u64
+    if went == 0u64 {
+        p.sh.set_visible(true)
+        // macOS may say nothing, when the window was the active one all along.
+        p.had_focus = true
+        return
+    }
+    s.want_hide = true
+    p.left = true
 }
 
 fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys.Env, std.sys.Stdio } {
@@ -470,6 +497,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
             if !headless && said.len() > 0u64 { Native.announce(said) }
         }
         p.after_look(mut state)
+        p.after_loss(mut state)
         let dirty = state.dirty
         state.dirty = false
         if p.visible { p.frame(mut state, dirty) }
@@ -484,6 +512,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
         let soon = !state.sandbox && poll_clipboard(mut state)
         let rest = turn_ms(state, p.visible)
         let wait = if soon && rest > TURN_SOON_MS { TURN_SOON_MS } else { rest }
+        if p.lost_at > 0u64 && wait > TURN_LOSS_MS { wait = TURN_LOSS_MS }
         if headless { wait = headless_wait(check, wait) }
         if !p.listen(mut state, wait) { break }
         if state.pane.open {

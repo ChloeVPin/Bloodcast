@@ -212,16 +212,21 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
         }
         8 => {
             expect(mut c, "the shortcut shows a fresh palette", p.visible && s.query == "" && s.mode is .All)
+            // macOS takes the keyboard for a moment now and then, and no other app gets it.
+            if !s.headless { let _ = p.sh.post_event(ui.engine.EV_BLUR, 0u32, 0, 0) }
             post_text(p.sh, "100+10%")
         }
         9 => {
             let answer = if s.results.get_view(0u64) is .Some(item) { item.title.clone() } else { "" }
             expect(mut c, "the calculator answers in the list", answer == "110")
             save_palette(mut c, s, p, "03-calculator")
-            let _ = p.sh.post_event(ui.engine.EV_BLUR, 0u32, 0, 0)
+            if s.headless { let _ = p.sh.post_event(ui.engine.EV_BLUR, 0u32, 0, 0) } else {
+                expect(mut c, "a moment without the keyboard does not hide it", p.visible)
+                Native.leave()
+            }
         }
         10 => {
-            expect(mut c, "losing focus hides", !p.visible)
+            expect(mut c, "going to another app hides", !p.visible)
             expect(mut c, "hidden, the loop sleeps ($turns turns)", turns < 30u64)
             let _ = p.sh.post_event(ui.engine.EV_HOTKEY, 0u32, HOTKEY_ID.to_i32() + 1i32, 0)
         }
