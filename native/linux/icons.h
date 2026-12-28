@@ -30,3 +30,6 @@ void bloodcast_picture_ask(PictureBox box, const char *path, const uint8_t *byte
 void bloodcast_pictures_drop(void);
 // Whether this process was started to decode pictures. If so, it has done so when this returns.
 bool bloodcast_pictures_served(void);
+// In emoji.c: draws the emoji `text`, `pt` points large, in the middle of a square of `box` points at `scale`, as RGBA
+// with straight alpha. Returns the square's side in pixels, or 0 when there is no such emoji.
+uint64_t bloodcast_emoji_draw(const uint8_t *text, size_t len, float box, float pt, float scale, uint8_t *out, size_t cap);

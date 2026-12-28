@@ -10,7 +10,7 @@
 #include <xcb/xtest.h>
 
 // Keys as the kernel numbers them.
-enum { CODE_CTRL = 29, CODE_SHIFT = 42, CODE_V = 47, CODE_INSERT = 110 };
+enum { CODE_CTRL = 29, CODE_SHIFT = 42, CODE_V = 47, CODE_LEFT = 105, CODE_RIGHT = 106 };
 // X counts from 8.
 #define X_CODES 8
 
@@ -55,6 +55,18 @@ static Keys keys_for_paste(const Keyboard *board) {
     return k;
 }
 
+// How many characters the cursor goes back into what was pasted: left, or right in text that runs from right to left.
+static int64_t back;
+// The most of them. Farther away, it stays at the end.
+#define MOST_BACK 2000
+
+static Keys keys_for_arrow(void) {
+    Keys k = {};
+    press(&k, back < 0 ? CODE_RIGHT : CODE_LEFT, true);
+    press(&k, back < 0 ? CODE_RIGHT : CODE_LEFT, false);
+    return k;
+}
+
 // --- X11
 
 static bool x_can(void) {
@@ -91,10 +103,9 @@ static void x_let_go(void) {
     free(held);
 }
 
-static void x_press(void) {
+static void x_press(Keys k, int64_t times) {
     if (x_mods_held()) x_let_go();
-    Keys k = keys_for_paste(bloodcast_x_keyboard());
-    for (int i = 0; i < k.count; i++) x_key(k.codes[i], k.down[i]);
+    for (int64_t i = 0; i < k.count * times; i++) x_key(k.codes[i % k.count], k.down[i % k.count]);
     xcb_flush(bloodcast_x());
 }
 
@@ -120,7 +131,7 @@ static void end_keyboard(void *board) {
     wl_display_flush(bloodcast_wl());
 }
 
-static void keyboard_press(void) {
+static void keyboard_press(Keys k, int64_t times) {
     const Keyboard *own = bloodcast_wl_keyboard();
     struct xkb_context *context = xkb_context_new(XKB_CONTEXT_NO_FLAGS);
     struct xkb_keymap *map = own->map ? xkb_keymap_ref(own->map) : xkb_keymap_new_from_names(context, NULL, XKB_KEYMAP_COMPILE_NO_FLAGS);
@@ -128,8 +139,8 @@ static void keyboard_press(void) {
     if (map && send_keymap(board, map)) {
         uint32_t group = own->state ? xkb_state_serialize_layout(own->state, XKB_STATE_LAYOUT_EFFECTIVE) : 0, held = 0;
         uint32_t ctrl = 1u << xkb_keymap_mod_get_index(map, XKB_MOD_NAME_CTRL), shift = 1u << xkb_keymap_mod_get_index(map, XKB_MOD_NAME_SHIFT);
-        Keys k = keys_for_paste(own);
-        for (int i = 0; i < k.count; i++) {
+        for (int64_t n = 0; n < k.count * times; n++) {
+            int i = (int)(n % k.count);
             uint32_t is = k.codes[i] == CODE_CTRL ? ctrl : k.codes[i] == CODE_SHIFT ? shift : 0;
             zwp_virtual_keyboard_v1_key(board, (uint32_t)(bloodcast_now_ns() / 1000000), k.codes[i], k.down[i]);
             if (!is) continue;
@@ -146,9 +157,8 @@ static void keyboard_press(void) {
 
 // --- KDE. It gives this only to programs whose desktop file asks for it.
 
-static void kde_press(void) {
-    Keys k = keys_for_paste(bloodcast_wl_keyboard());
-    for (int i = 0; i < k.count; i++) org_kde_kwin_fake_input_keyboard_key(kde, k.codes[i], k.down[i]);
+static void kde_press(Keys k, int64_t times) {
+    for (int64_t i = 0; i < k.count * times; i++) org_kde_kwin_fake_input_keyboard_key(kde, k.codes[i % k.count], k.down[i % k.count]);
     wl_display_flush(bloodcast_wl());
 }
 
@@ -279,24 +289,39 @@ static void portal_answered(DBusMessage *answer, void *unused) {
     if (!answer && awaited) portal_done();
 }
 
+static void portal_press(Keys k, int64_t times) {
+    for (int64_t n = 0; n < k.count * times; n++) {
+        DBusMessage *call = remote("NotifyKeyboardKeycode");
+        DBusMessageIter all, list;
+        int32_t code = (int32_t)k.codes[n % k.count];
+        uint32_t state = k.down[n % k.count];
+        const char *of = session;
+        dbus_message_iter_init_append(call, &all);
+        dbus_message_iter_append_basic(&all, DBUS_TYPE_OBJECT_PATH, &of);
+        open_options(&all, &list);
+        dbus_message_iter_close_container(&all, &list);
+        dbus_message_iter_append_basic(&all, DBUS_TYPE_INT32, &code);
+        dbus_message_iter_append_basic(&all, DBUS_TYPE_UINT32, &state);
+        bloodcast_ask(bloodcast_bus(), call, 5000, NULL, NULL);
+    }
+}
+
+static void portal_arrows(void *unused) {
+    (void)unused;
+    if (session && bloodcast_target_in_front()) portal_press(keys_for_arrow(), llabs(back));
+    portal_done();
+}
+
 static void portal_keys(DBusMessageIter *results) {
     const char *fresh = word_in(results, "restore_token");
     if (fresh) keep_token(fresh);
     if (!asking) {
-        Keys k = keys_for_paste(bloodcast_wl_places() || bloodcast_wl_keyboard()->map ? bloodcast_wl_keyboard() : bloodcast_x_keyboard());
-        for (int i = 0; i < k.count; i++) {
-            DBusMessage *call = remote("NotifyKeyboardKeycode");
-            DBusMessageIter all, list;
-            int32_t code = (int32_t)k.codes[i];
-            uint32_t state = k.down[i];
-            const char *of = session;
-            dbus_message_iter_init_append(call, &all);
-            dbus_message_iter_append_basic(&all, DBUS_TYPE_OBJECT_PATH, &of);
-            open_options(&all, &list);
-            dbus_message_iter_close_container(&all, &list);
-            dbus_message_iter_append_basic(&all, DBUS_TYPE_INT32, &code);
-            dbus_message_iter_append_basic(&all, DBUS_TYPE_UINT32, &state);
-            bloodcast_ask(bloodcast_bus(), call, 5000, NULL, NULL);
+        portal_press(keys_for_paste(bloodcast_wl_places() || bloodcast_wl_keyboard()->map ? bloodcast_wl_keyboard() : bloodcast_x_keyboard()), 1);
+        if (back) {
+            bloodcast_cancel(give_up);
+            give_up = 0;
+            bloodcast_after(120, portal_arrows, NULL);
+            return;
         }
     }
     portal_done();
@@ -423,19 +448,36 @@ uint64_t bloodcast_ask_paste(void) { return way() == BY_PORTAL && portal_open(tr
 
 // --- Pasting
 
+static void press_arrows(void *unused) {
+    (void)unused;
+    Keys k = keys_for_arrow();
+    if (bloodcast_target_in_front()) switch (way()) {
+        case BY_X: x_press(k, llabs(back)); break;
+        case BY_KEYBOARD: keyboard_press(k, llabs(back)); break;
+        case BY_KDE: kde_press(k, llabs(back)); break;
+        default: break;
+    }
+    under_way--;
+}
+
 static void press_when_there(void *tries) {
     int64_t left = (int64_t)(intptr_t)tries;
     bool there = bloodcast_target_in_front();
     // The user may still hold the keys of a shortcut.
     if (there && (way() != BY_X || !x_mods_held() || left < 5)) {
         switch (way()) {
-            case BY_X: x_press(); break;
-            case BY_KEYBOARD: keyboard_press(); break;
-            case BY_KDE: kde_press(); break;
-            case BY_PORTAL: if (portal_open(false)) return; break;
+            case BY_X: x_press(keys_for_paste(bloodcast_x_keyboard()), 1); break;
+            case BY_KEYBOARD: keyboard_press(keys_for_paste(bloodcast_wl_keyboard()), 1); break;
+            case BY_KDE: kde_press(keys_for_paste(bloodcast_wl_keyboard()), 1); break;
+            case BY_PORTAL:
+                // It goes on by itself.
+                if (!portal_open(false)) under_way--;
+                return;
             default: break;
         }
-        under_way--;
+        // Some apps paste a moment after the key.
+        if (back) bloodcast_after(120, press_arrows, NULL);
+        else under_way--;
         return;
     }
     // If another app comes forward instead, nothing is pressed, and what was chosen stays on the clipboard.
@@ -446,9 +488,11 @@ static void press_when_there(void *tries) {
     }
 }
 
-// Pastes into the app remembered by `bloodcast_front_app`, once the palette has made way for it.
-uint64_t bloodcast_paste(void) {
+// Pastes into the app remembered by `bloodcast_front_app`, once the palette has made way for it, and then moves the
+// cursor `characters` back.
+uint64_t bloodcast_paste(int64_t characters) {
     if (!bloodcast_can_paste()) return 0;
+    back = llabs(characters) > MOST_BACK ? 0 : characters;
     under_way++;
     bloodcast_after(40, press_when_there, (void *)(intptr_t)30);
     return 1;

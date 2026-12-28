@@ -7,6 +7,7 @@
 #include <fcntl.h>
 #include <signal.h>
 #include <spawn.h>
+#include <sys/mman.h>
 #include <sys/stat.h>
 #include <sys/syscall.h>
 #include <sys/wait.h>
@@ -22,7 +23,7 @@ static size_t failure_count;
 static uint64_t runs;
 static int under_way;
 
-typedef struct { uint64_t number, from; pid_t pid; int fd; bool is_app; } Run;
+typedef struct { uint64_t number, from; pid_t pid; int fd, kept; bool is_app; } Run;
 
 bool bloodcast_runs_under_way(void) { return under_way > 0; }
 
@@ -39,6 +40,48 @@ uint64_t bloodcast_run_failure(void) {
     return first;
 }
 
+// What runs printed that have ended, until Bloodcast takes it.
+typedef struct Printed { struct Printed *next; uint64_t run; int code; bool told; size_t len; char *text; } Printed;
+static Printed *printed;
+// The most bytes that are kept of one.
+#define MOST_PRINTED 262144
+
+// Keeps the start of what was written to the file `kept`, and closes it.
+static void note_printed(uint64_t run, int code, int kept) {
+    Printed *p = calloc(1, sizeof *p), **last = &printed;
+    char *text = p ? malloc(MOST_PRINTED) : NULL;
+    ssize_t n = text ? pread(kept, text, MOST_PRINTED, 0) : 0;
+    close(kept);
+    if (!text) return free(p);
+    *p = (Printed){ .run = run, .code = code, .len = n > 0 ? (size_t)n : 0 };
+    p->text = realloc(text, p->len + 1) ?: text;
+    while (*last) last = &(*last)->next;
+    *last = p;
+    bloodcast_wake_loop();
+}
+
+// The next run that ended whose output was kept, with its exit code, or 0.
+uint64_t bloodcast_run_over(void) {
+    Printed *p = printed;
+    while (p && p->told) p = p->next;
+    if (!p) return 0;
+    p->told = true;
+    return p->run * 256 + (uint64_t)(p->code & 255);
+}
+
+// Writes what `run` printed, once. Returns how many bytes that is.
+uint64_t bloodcast_run_text(uint64_t run, uint8_t *out, size_t cap) {
+    for (Printed **at = &printed, *p; (p = *at); at = &p->next) {
+        if (p->run != run) continue;
+        size_t n = p->len < cap ? p->len : cap;
+        memcpy(out, p->text, n);
+        *at = p->next;
+        free(p->text), free(p);
+        return n;
+    }
+    return 0;
+}
+
 static void ended(void *data) {
     Run *run = data;
     int status = 0;
@@ -47,7 +90,8 @@ static void ended(void *data) {
     if (waitpid(run->pid, &status, WNOHANG) == run->pid) {
         int code = WIFSIGNALED(status) ? 128 + WTERMSIG(status) : WEXITSTATUS(status);
         // How an app fares later on is its own affair. One that gives up at once did not start.
-        if (code && (!run->is_app || bloodcast_now_ns() - run->from < 3000000000ull)) note_failure(run->number, code);
+        if (run->kept >= 0) note_printed(run->number, code, run->kept);
+        else if (code && (!run->is_app || bloodcast_now_ns() - run->from < 3000000000ull)) note_failure(run->number, code);
     }
     if (!run->is_app) under_way--;
     free(run);
@@ -139,13 +183,23 @@ static bool ours(const char *entry) {
     return false;
 }
 
-uint64_t bloodcast_spawn(char *const *argv, const char *folder, const char *unit, bool is_app) {
+// A file without a name for what a command prints. Unlike a pipe it never fills up, and nobody waits for something that
+// the command left running.
+static int unnamed_file(void) {
+    int fd = open(bloodcast_cache_home(), O_TMPFILE | O_RDWR | O_CLOEXEC, 0600);
+    return fd < 0 ? memfd_create("printed", MFD_CLOEXEC) : fd;
+}
+
+// With `keep` 1 its output is kept for `bloodcast_run_text`, with 2 its error messages too.
+static uint64_t spawn(char *const *argv, const char *folder, const char *unit, bool is_app, uint64_t keep) {
+    int kept = keep ? unnamed_file() : -1;
+    if (keep && kept < 0) return 0;
     char *token = is_app ? bloodcast_front_token(unit) : NULL;
     size_t n = 0;
     while (environ[n]) n++;
     char **env = calloc(n + 3, sizeof *env);
     char *words[2] = {};
-    if (!env) return 0;
+    if (!env) abort();
     size_t k = 0;
     for (size_t i = 0; i < n; i++) if (!ours(environ[i])) env[k++] = environ[i];
     if (token) {
@@ -164,8 +218,10 @@ uint64_t bloodcast_spawn(char *const *argv, const char *folder, const char *unit
     posix_spawnattr_setsigdefault(&how, &usual);
     posix_spawn_file_actions_init(&files);
     posix_spawn_file_actions_addopen(&files, STDIN_FILENO, "/dev/null", O_RDONLY, 0);
-    posix_spawn_file_actions_addopen(&files, STDOUT_FILENO, "/dev/null", O_WRONLY, 0);
-    posix_spawn_file_actions_addopen(&files, STDERR_FILENO, "/dev/null", O_WRONLY, 0);
+    if (keep) posix_spawn_file_actions_adddup2(&files, kept, STDOUT_FILENO);
+    else posix_spawn_file_actions_addopen(&files, STDOUT_FILENO, "/dev/null", O_WRONLY, 0);
+    if (keep == 2) posix_spawn_file_actions_adddup2(&files, kept, STDERR_FILENO);
+    else posix_spawn_file_actions_addopen(&files, STDERR_FILENO, "/dev/null", O_WRONLY, 0);
     posix_spawn_file_actions_addchdir_np(&files, folder && access(folder, X_OK) == 0 ? folder : bloodcast_home());
     pid_t pid = 0;
     int bad = posix_spawnp(&pid, argv[0], &files, &how, argv, env);
@@ -175,23 +231,29 @@ uint64_t bloodcast_spawn(char *const *argv, const char *folder, const char *unit
     free(words[0]);
     free(words[1]);
     free(token);
-    if (bad) return 0;
+    if (bad) {
+        if (kept >= 0) close(kept);
+        return 0;
+    }
     own_scope(pid, unit);
 
     Run *run = malloc(sizeof *run);
     int fd = (int)syscall(SYS_pidfd_open, pid, 0);
     uint64_t number = ++runs;
     if (run && fd >= 0) {
-        *run = (Run){ number, bloodcast_now_ns(), pid, fd, is_app };
+        *run = (Run){ number, bloodcast_now_ns(), pid, fd, kept, is_app };
         if (!is_app) under_way++;
         fcntl(fd, F_SETFD, FD_CLOEXEC);
         bloodcast_watch(fd, ended, run);
     } else {
         free(run);
         if (fd >= 0) close(fd);
+        if (kept >= 0) close(kept);
     }
     return number;
 }
+
+uint64_t bloodcast_spawn(char *const *argv, const char *folder, const char *unit, bool is_app) { return spawn(argv, folder, unit, is_app, 0); }
 
 // After Bloodcast has begun anew in its own place, what the one before it started is still its child, and would stay
 // around as a dead one.
@@ -202,7 +264,7 @@ void bloodcast_adopt(void) {
         int fd = pid > 0 ? (int)syscall(SYS_pidfd_open, pid, 0) : -1;
         Run *run = fd >= 0 ? malloc(sizeof *run) : NULL;
         if (!run) continue;
-        *run = (Run){ 0, 0, pid, fd, true };
+        *run = (Run){ 0, 0, pid, fd, -1, true };
         fcntl(fd, F_SETFD, FD_CLOEXEC);
         bloodcast_watch(fd, ended, run);
     }
@@ -469,16 +531,18 @@ uint64_t bloodcast_reveal(const uint8_t *bytes, size_t len) {
     return 1;
 }
 
-// Runs `command` in the user's shell as if they had logged in, so that it finds their programs. Returns its run
-// number, or 0 when it did not start. Linux has no rights of our own a command could use, so `own_rights` changes nothing.
-uint64_t bloodcast_run(uint64_t own_rights, const uint8_t *command, size_t len) {
+// Runs `command` in the user's shell as if they had logged in, so that it finds their programs. What it prints
+// goes nowhere, or is kept for `bloodcast_run_text`: with `keep` 1 its output, with 2 its error messages too. Returns its
+// run number, or 0 when it did not start. Linux has no rights of our own a command could use, so `own_rights` changes
+// nothing.
+uint64_t bloodcast_run(uint64_t own_rights, uint64_t keep, const uint8_t *command, size_t len) {
     (void)own_rights;
     if (!len || memchr(command, 0, len)) return 0;
     char *text = bloodcast_text_of(command, len);
     const char *shell = getenv("SHELL"), *name = shell ? strrchr(shell, '/') : NULL;
     // Others don't take these flags, or have a language of their own.
     if (!name || access(shell, X_OK) || (strcmp(name, "/bash") && strcmp(name, "/zsh") && strcmp(name, "/dash") && strcmp(name, "/ksh"))) shell = access("/bin/bash", X_OK) == 0 ? "/bin/bash" : "/bin/sh";
-    uint64_t run = bloodcast_spawn((char *[]){ (char *)shell, "-lc", text, NULL }, NULL, "command", false);
+    uint64_t run = spawn((char *[]){ (char *)shell, "-lc", text, NULL }, NULL, "command", false, keep);
     free(text);
     return run;
 }

@@ -503,7 +503,11 @@ uint64_t HOST(unregister_hotkey)(uint64_t window, uint64_t id) {
 uint64_t bloodcast_watch_key(uint64_t which, uint64_t code, uint64_t mods) { return take((Hotkey){ which, 0, (uint32_t)code, (uint32_t)mods & 15 }); }
 
 // The number of the shortcut pressed first, or 0.
-uint64_t bloodcast_pressed_key(void) { return pressed_id; }
+uint64_t bloodcast_pressed_key(void) {
+    uint64_t which = pressed_id;
+    pressed_id = 0;
+    return which;
+}
 
 void bloodcast_drop_keys(void) {
     pressed_id = 0;

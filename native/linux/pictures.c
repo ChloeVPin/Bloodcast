@@ -108,9 +108,18 @@ static void helper_said(void *data) {
     give_work();
 }
 
+// Whether this program was started to be a helper. One never starts others, or there would be no end to them.
+static bool is_helper(void) {
+    size_t len = 0;
+    char *line = bloodcast_read_file("/proc/self/cmdline", &len);
+    bool is = line && len > strlen(line) + 1 && !strcmp(line + strlen(line) + 1, "--pictures");
+    free(line);
+    return is;
+}
+
 static bool start_helper(Helper *h) {
     int ends[2];
-    if (socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, ends)) return false;
+    if (is_helper() || socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, ends)) return false;
     posix_spawn_file_actions_t files;
     posix_spawn_file_actions_init(&files);
     posix_spawn_file_actions_adddup2(&files, ends[1], 0);
@@ -397,11 +406,7 @@ static bool draw_any(const PictureBox *box, const char *path, uint8_t *out, int 
 }
 
 bool bloodcast_pictures_served(void) {
-    size_t len = 0;
-    char *line = bloodcast_read_file("/proc/self/cmdline", &len);
-    bool is = line && len > strlen(line) + 1 && !strcmp(line + strlen(line) + 1, "--pictures");
-    free(line);
-    if (!is) return false;
+    if (!is_helper()) return false;
     prctl(PR_SET_PDEATHSIG, SIGKILL);
     // A picture that claims to be endless must not fill the memory.
     setrlimit(RLIMIT_AS, &(struct rlimit){ 4ull << 30, 4ull << 30 });

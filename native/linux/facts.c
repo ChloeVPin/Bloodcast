@@ -5,7 +5,6 @@
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
-#include <langinfo.h>
 #include <locale.h>
 #include <pthread.h>
 #include <sys/stat.h>
@@ -24,65 +23,6 @@ char bloodcast_letter_of(const char *kind) {
     for (size_t i = 0; i < sizeof documents / sizeof *documents; i++) if (strstr(kind, documents[i])) return 't';
     for (size_t i = 0; i < sizeof archives / sizeof *archives; i++) if (strstr(kind, archives[i])) return 'z';
     return 'o';
-}
-
-// --- Times
-
-static locale_t users;
-static const char *clock_format, *day_format, *short_day_format;
-static void read_locale(void) {
-    users = newlocale(LC_TIME_MASK | LC_CTYPE_MASK, "", (locale_t)0);
-    if (!users) users = newlocale(LC_TIME_MASK, "C.UTF-8", (locale_t)0);
-    const char *time = users ? nl_langinfo_l(T_FMT, users) : "", *day = users ? nl_langinfo_l(D_FMT, users) : "";
-    bool plain = !users || !strcmp(nl_langinfo_l(DAY_1, users), "Sunday");
-    clock_format = strstr(time, "%r") || strstr(time, "%I") || strstr(time, "%p") || strstr(time, "%l") ? "%-I:%M %p" : "%H:%M";
-    // Without a language, the way the rest of Bloodcast's words are written.
-    bool month_first = !strncmp(day, "%m", 2), year_first = !strncmp(day, "%Y", 2) || strstr(day, "年");
-    day_format = month_first ? "%A, %B %-d, %Y" : year_first && !plain ? "%x %A" : "%A, %-d %B %Y";
-    short_day_format = month_first ? "%b %-d, %Y" : year_first && !plain ? "%x" : "%-d %b %Y";
-}
-
-static char *written(time_t when, const char *format) {
-    static pthread_once_t once = PTHREAD_ONCE_INIT;
-    pthread_once(&once, read_locale);
-    char out[160];
-    struct tm then;
-    localtime_r(&when, &then);
-    // The formats are known only once the locale is.
-    format = format == (void *)1 ? clock_format : format == (void *)2 ? day_format : format == (void *)3 ? short_day_format : format;
-    size_t n = users ? strftime_l(out, sizeof out, format, &then, users) : strftime(out, sizeof out, format, &then);
-    out[n] = 0;
-    return strdup(out);
-}
-#define CLOCK ((const char *)1)
-#define DAY ((const char *)2)
-#define SHORT_DAY ((const char *)3)
-
-static const char *near_day(time_t when) {
-    time_t now = time(NULL);
-    struct tm then, today, before;
-    localtime_r(&when, &then);
-    localtime_r(&now, &today);
-    before = today;
-    before.tm_mday--;
-    before.tm_hour = 12;
-    before.tm_isdst = -1;
-    mktime(&before);
-    if (then.tm_year == today.tm_year && then.tm_yday == today.tm_yday) return "Today";
-    return then.tm_year == before.tm_year && then.tm_yday == before.tm_yday ? "Yesterday" : NULL;
-}
-
-void bloodcast_time_words(time_t when, char **time, char **day) {
-    const char *near = near_day(when);
-    *time = written(when, CLOCK);
-    *day = near ? strdup(near) : written(when, DAY);
-}
-
-static char *time_and_day(time_t when) {
-    const char *near = near_day(when);
-    char *time = written(when, CLOCK), *day = near ? strdup(near) : written(when, SHORT_DAY), *both = bloodcast_format("%s, %s", day, time);
-    free(time), free(day);
-    return both;
 }
 
 // --- When files were opened, from the lists that GTK's and KDE's apps keep
@@ -309,7 +249,7 @@ uint64_t bloodcast_file_facts(const uint8_t *bytes, size_t len, uint8_t *out, si
     read_opened();
     pthread_mutex_unlock(&opened_lock);
     time_t last = bloodcast_last_opened(path);
-    char *when = last ? time_and_day(last) : NULL, *changed = time_and_day(st.st_mtime);
+    char *when = last ? bloodcast_time_and_day(last) : NULL, *changed = bloodcast_time_and_day(st.st_mtime);
     add_fact(&all, "Where", where);
     add_fact(&all, "Kind", name ? name : kind);
     add_fact(&all, "Size", size);
