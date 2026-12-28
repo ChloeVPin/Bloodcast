@@ -21,6 +21,8 @@ struct SelfCheck {
     turns: u64 = 0
     /// When a menu row was pressed, by the monotonic clock.
     pressed: u64 = 0
+    /// When the loop turned again after that.
+    woke: u64 = 0
 }
 
 /// Where the app `name` is, for the made-up data. On Linux it need not be there.
@@ -181,6 +183,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
     let now = std.sys.Clock.now()
     if c.due == 0u64 { c.due = now + step_delay(c, s.headless) }
     c.turns += 1u64
+    if c.woke == 0u64 { c.woke = now }
     if now < c.due || (s.headless && c.turns < 3u64) { return }
     // The main loop handles actions and hide requests after this check.
     if c.turns == 1u64 && (s.want_hide || !(s.action is .None)) { return }
@@ -451,11 +454,14 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             expect(mut c, "without Settings there is no Dock icon (state $menus)", menus == 3u64)
             // The history is off by now, so the loop sleeps for TURN_IDLE_MS unless something wakes it.
             c.pressed = now
+            c.woke = 0u64
             let _ = Native.menu_press(3u64)
         }
         48 => {
-            let waited = (now - c.pressed) / 1000000u64
-            expect(mut c, "a menu row wakes the sleeping loop ($waited ms)", waited < 1000u64)
+            // When the palette is there is said too, because a slow Mac can take a second over its first picture.
+            let woke = (c.woke - c.pressed) / 1000000u64
+            let shown = if p.shown_at > c.pressed { (p.shown_at - c.pressed) / 1000000u64 } else { 0u64 }
+            expect(mut c, "a menu row wakes the sleeping loop ($woke ms, shown after $shown ms)", woke < 1000u64)
             expect(mut c, "and opens the view it names", p.visible && s.mode is .Snippets)
             let _ = Native.menu_press(5u64)
         }
