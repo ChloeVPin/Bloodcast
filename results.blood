@@ -26,13 +26,6 @@ pub struct Shell {
     pub users: bool
 }
 
-/// A link with a place for what the user types.
-@derive(Eq)
-pub struct Asking {
-    pub name: str = ""
-    pub link: str = ""
-}
-
 /// What activation does; the main loop carries it out.
 @derive(Eq)
 pub enum Action {
@@ -63,8 +56,13 @@ pub enum Action {
     OpenSettings
     /// Open a view of the palette.
     Go(Mode)
-    /// Ask what to put into a link, and then open it.
+    /// Ask what to put into a text, and then use it.
     Ask(Asking)
+    /// The answer to a question that is not the last one.
+    Answer(str)
+    /// Look up the time, the clipboard and the like, fill them in and use the text.
+    Fill(Template)
+    SaveSnippet { name: str, text: str }
 }
 
 pub struct ResultItem {
@@ -98,6 +96,12 @@ pub fn action_of(s: State, item: ResultItem) -> Action {
             if c.image.id != 0u64 { return if s.can_paste { .PastePicture(c.image.id) } else { .CopyPicture(c.image.id) } }
         }
     }
+    if item.kind is .Snippet {
+        if s.snippets.get_view(item.source) is .Some(n) {
+            if n.fills.len() > 0u64 || n.body.contains("\\{") { return begin(Template { name: n.name.clone(), text: n.body.clone(), into: .Text, then: if s.can_paste { .Paste } else { .Copy } }, s.snippets, s.home) }
+        }
+    }
+    if is_asking(s) { if item.action is .Answer(answer) { return answered(s, answer) } }
     let text: Option<str> = match item.kind {
         .Clipboard => if s.clipboard.get_view(item.source) is .Some(c) { .Some(c.text.clone()) } else { .None }
         .Snippet => if s.snippets.get_view(item.source) is .Some(n) { .Some(n.body.clone()) } else { .None }
@@ -215,14 +219,12 @@ priv fn site_of(q: str, link: str) -> str {
 priv fn add_commands(mut out: Vec<ResultItem>, s: State, f: Search) {
     for c in s.commands {
         let link = c.kind == "url"
-        let asks = link && c.value.contains(QUERY_MARK)
         let key = "cmd:${c.name}"
         let .Some(score) = rank(f, fit_score(f, c.name, if link { site_of(f.q, c.value) } else { c.value.clone() }), -10, key) else { continue }
-        let shell = c.kind == "shell"
+        let action = begin(command_template(c), s.snippets, s.home)
         add(mut out, ResultItem {
-            kind: .Command, title: c.name.clone(), payload: if asks { "search" } else if link { "link" } else if shell { "terminal" } else { "external-link" }
-            action: if asks { .Ask(Asking { name: c.name.clone(), link: c.value.clone() }) } else if shell { .RunShell(Shell { name: c.name.clone(), command: c.value.clone(), users: true }) } else { .Open(open_target(c.value, s.home)) }
-            score, key, section: "Commands"
+            kind: .Command, title: c.name.clone(), payload: if link { if action is .Ask(_) { "search" } else { "link" } } else if c.kind == "shell" { "terminal" } else { "external-link" }
+            action, score, key, section: "Commands"
         })
     }
 }
@@ -304,13 +306,10 @@ priv fn add_clipboard(mut out: Vec<ResultItem>, s: State, f: Search) {
     }
 }
 
-/// What opens when `q` is put into the link `value`.
-fn filled(value: str, q: str, home: str) -> str { open_target(value.replace(QUERY_MARK, url_encode(q)), home) }
-
 /// The most links of the user's that are offered for whatever was typed. All of them are found by name.
 pub const MAX_FALLBACKS: u64 = 5
 
-/// Offer the first links with a `{query}` mark for whatever was typed, and the web search from the settings
+/// Offer the first links that ask for one thing for whatever was typed, and the web search from the settings
 /// unless one of them is that.
 priv fn add_fallbacks(mut out: Vec<ResultItem>, s: State, q: str) {
     let section = "Look elsewhere"
@@ -320,14 +319,19 @@ priv fn add_fallbacks(mut out: Vec<ResultItem>, s: State, q: str) {
     let n: u64 = 0
     for c in s.commands {
         if !s.prefs.commands { break }
-        if c.kind != "url" || !c.value.contains(QUERY_MARK) { continue }
+        if c.kind != "url" || !c.value.contains("{") { continue }
+        let t = command_template(c)
+        let asked = questions_of(pieces_of(t.text, s.snippets))
+        // A choice of a few is not for any text.
+        if asked.len() != 1u64 || asked[0u64].choices.len() > 0u64 { continue }
         // The line that Bloodcast starts the file with gives way to another engine from the settings.
         if engine.0 != "google" && c.name == "Search Google" && c.value == "https://www.google.com/search?q=$QUERY_MARK" { continue }
         if n == MAX_FALLBACKS { break }
         n += 1u64
-        let what = filled(c.value, q, s.home)
-        if what == "${engine.2}$encoded" { web = true }
-        add(mut out, ResultItem { kind: .Fallback, title: c.name.clone(), payload: "search", action: .Open(what), section: section.clone() })
+        t.answers.push((asked[0u64].key.clone(), q.clone()))
+        let what = conclude(t, s.snippets, s.home)
+        if what is .Open(link) { if link == "${engine.2}$encoded" { web = true } }
+        add(mut out, ResultItem { kind: .Fallback, title: c.name.clone(), payload: "search", action: what, section: section.clone() })
     }
     if !web { add(mut out, ResultItem { kind: .Fallback, title: "Search ${engine.1}", payload: "globe", action: .Open("${engine.2}$encoded"), section: section.clone() }) }
     // Only macOS has one that opens like this.
@@ -417,9 +421,8 @@ pub fn rebuild(mut s: State) {
     let empty = typed.len() == 0u64
     let f = search_for(s, typed)
     match s.mode {
-        .All => if s.asking.link.len() > 0u64 {
-            // One row, which opens the link with what was typed.
-            if !empty { add(mut out, ResultItem { kind: .Fallback, title: "${s.asking.name}: $typed", payload: "search", action: .Open(filled(s.asking.link, typed, s.home)), section: s.asking.name.clone() }) }
+        .All => if is_asking(s) {
+            out = asking_rows(s, typed)
         } else {
             add_all(mut out, s, f, false)
             if empty {
@@ -447,7 +450,7 @@ pub fn rebuild(mut s: State) {
         }
     }
     sort_results(mut out)
-    if s.mode is .All && !empty && s.asking.link.len() == 0u64 {
+    if s.mode is .All && !empty && !is_asking(s) {
         add_fallbacks(mut out, s, typed)
         // Last, because they come a moment later: nothing above them moves.
         add_files(mut out, s, f.q)

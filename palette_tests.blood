@@ -51,6 +51,9 @@ priv fn action_tag(a: Action) -> str {
         .OpenWith { .. } => "open-with"
         .Trash(_) => "trash"
         .Ask(_) => "ask"
+        .Answer(_) => "answer"
+        .Fill(_) => "fill"
+        .SaveSnippet { .. } => "save"
     }
 }
 
@@ -495,14 +498,14 @@ test "a link with a place for text is found by name and alias, asks for the text
         assert !is_inside(s) && !s.want_hide && s.results.len() > 1u64
     }
     for m in [Msg.CycleMode(false), Msg.Back, Msg.SetMode(.All)] {
-        run_item(mut s, "", .Ask(Asking { name: "x", link: "https://x.example/{query}" }))
+        run_item(mut s, "", begin(Template { name: "x", text: "https://x.example/{query}" }, [], ""))
         assert is_inside(s)
         update(mut s, m.clone())
-        assert s.asking.link == ""
+        assert !is_asking(s)
     }
     // A shortcut opens the palette on it, and hides that again.
     press_shortcut(mut s, "cmd:Wikipedia", false)
-    assert s.summon && s.asking.name == "Wikipedia" && s.action is .None
+    assert s.summon && s.asking.what.name == "Wikipedia" && s.action is .None
     s.summon = false
     press_shortcut(mut s, "cmd:Wikipedia", true)
     assert s.toggle && !s.summon
@@ -1561,7 +1564,8 @@ priv fn broken(s: State) -> str {
     let most = item_top(s, n) + FOOTER_H - LIST_H
     if s.scroll < 0.0 || (s.scroll > 0.0 && s.scroll > most) { return "the list is scrolled past its end" }
     if s.only.len() > 0u64 && filter_name(s).len() == 0u64 { return "a filter that the view does not have" }
-    if s.asking.link.len() > 0u64 && !(s.mode is .All) { return "a link asks in a view" }
+    if is_asking(s) && !(s.mode is .All) { return "something asks in a view" }
+    if is_asking(s) && s.asking.what.answers.len() >= s.asking.questions.len() { return "it asks although everything is answered" }
     if !s.menu.open { return "" }
     let m = s.menu
     if m.sel >= m.items.len() { return "the selection is outside the menu" }
@@ -1580,7 +1584,7 @@ priv fn promised(s: State) -> Action {
     } else if selection_in_view(s) && !s.results[s.sel].confirm {
         act = action_of(s, s.results[s.sel])
     }
-    if act is .Go(_) | .Ask(_) { .None } else { act }
+    if act is .Go(_) | .Ask(_) | .Answer(_) { .None } else { act }
 }
 
 /// Keep the first thing that went wrong.
@@ -1641,9 +1645,9 @@ test "whatever is done in whatever order, the palette never surprises" {
                     // Escape is out of everywhere in a few steps, and each one can be seen.
                     for _ in 0..5 {
                         if s.want_hide { break }
-                        let before = "${s.menu.open} ${s.look.peek && selected_file(s).len() > 0u64} ${s.query} ${s.mode} ${s.asking.link}"
+                        let before = "${s.menu.open} ${s.look.peek && selected_file(s).len() > 0u64} ${s.query} ${s.mode} ${s.asking.questions.len()} ${s.asking.what.answers.len()}"
                         update(mut s, .Hide)
-                        must(mut wrong, s.want_hide || before != "${s.menu.open} ${s.look.peek && selected_file(s).len() > 0u64} ${s.query} ${s.mode} ${s.asking.link}", "$at: Escape did nothing")
+                        must(mut wrong, s.want_hide || before != "${s.menu.open} ${s.look.peek && selected_file(s).len() > 0u64} ${s.query} ${s.mode} ${s.asking.questions.len()} ${s.asking.what.answers.len()}", "$at: Escape did nothing")
                     }
                     must(mut wrong, s.want_hide, "$at: Escape does not lead out")
                 }

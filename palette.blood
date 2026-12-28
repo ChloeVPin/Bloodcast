@@ -176,7 +176,7 @@ pub struct State {
     pub os: Os = .Mac
     pub query: str = ""
     pub mode: Mode = .All
-    /// The link that waits for what to put into it. The search shows nothing else then.
+    /// The text that waits for what to put into it. The search shows nothing else then.
     pub asking: Asking = Asking {}
     /// The one kind of thing that the view shows, or empty for everything.
     pub only: str = ""
@@ -243,6 +243,11 @@ pub struct State {
     /// Whether Return pastes: it is on, and macOS lets Bloodcast press Cmd+V there.
     pub can_paste: bool = false
     pub want_paste: bool = false
+    /// How many characters the cursor goes back after that.
+    pub paste_back: i64 = 0
+    /// The clipboard change that Bloodcast made from what the user had copied before, and what that was.
+    pub fill_stamp: i64 = 0
+    pub fill_from: str = ""
     pub home: str = ""
     /// Where the user's own files are.
     pub own_dir: str = ""
@@ -534,10 +539,10 @@ priv fn enter(mut s: State, m: Mode) {
 }
 
 /// Whether the arrow in front of the search leads anywhere.
-pub fn is_inside(s: State) -> bool { s.mode != .All || s.asking.link.len() > 0u64 }
+pub fn is_inside(s: State) -> bool { s.mode != .All || is_asking(s) }
 
 /// What the empty search field says.
-pub fn field_hint(s: State) -> str { if s.asking.link.len() > 0u64 { "${s.asking.name}…" } else { s.mode.hint() } }
+pub fn field_hint(s: State) -> str { if is_asking(s) { asking_hint(s) } else { s.mode.hint() } }
 
 priv fn close_menu(mut s: State) {
     s.menu = Menu {}
@@ -695,14 +700,12 @@ pub fn tile_x(col: u64) -> f32 { EDGE + col.to_f32() * (TILE_W + TILE_GAP) }
 /// What Cmd+Enter does with `item`: the action people want next.
 priv fn second_action(s: State, item: ResultItem) -> Action {
     if item.kind is .File { return .Reveal(item.payload.clone()) }
-    match action_of(s, item) {
-        .PastePicture(id) | .CopyPicture(id) => return .CopyPicture(id)
-        .Paste(text) | .Copy(text) => return .Copy(text.clone())
-        _ => {}
-    }
+    let main = action_of(s, item)
+    let copy = copying(main)
+    if !(copy is .None) { return copy }
     if item.kind is .App { return .Reveal(item.payload.clone()) }
     if !(item.kind is .Command | .Fallback) { return .None }
-    match item.action {
+    match main {
         .Open(what) => .Copy(what.clone())
         .RunShell(sh) => .Copy(sh.command.clone())
         _ => .None
@@ -722,8 +725,7 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
     let main = action_of(s, item)
     let clip = item.kind is .Clipboard
     let first: Vec<MenuItem> = [MenuItem { label: primary_label(s, item), act: .Run(main.clone()) }]
-    if main is .Paste(text) { first.push(MenuItem { label: "Copy", act: .Run(.Copy(text.clone())), hint: "⌘↩" }) }
-    if main is .PastePicture(id) { first.push(MenuItem { label: "Copy", act: .Run(.CopyPicture(id)), hint: "⌘↩" }) }
+    if pastes_with(main) { first.push(MenuItem { label: "Copy", act: .Run(copying(main)), hint: "⌘↩" }) }
     if item.kind is .File {
         let path = item.payload.clone()
         if !(main is .Open(_)) { first.push(MenuItem { label: "Open", act: .Run(.Open(path.clone())) }) }
@@ -738,12 +740,14 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
         first.push(MenuItem { label: "Copy Path", act: .Run(.Copy(item.payload.clone())) })
     }
     if item.kind is .Command | .Fallback {
-        match item.action {
+        match main {
             .Open(what) => first.push(MenuItem { label: if what.starts_with("/") { "Copy Path" } else { "Copy Link" }, act: .Run(.Copy(what.clone())), hint: "⌘↩" })
             .RunShell(sh) => first.push(MenuItem { label: "Copy Command", act: .Run(.Copy(sh.command.clone())), hint: "⌘↩" })
+            .Fill(t) => if t.then is .Open | .Run { first.push(MenuItem { label: if t.then is .Run { "Copy Command" } else { "Copy Link" }, act: .Run(copying(main)), hint: "⌘↩" }) }
             _ => {}
         }
     }
+    if clip && s.clipboard[item.source].image.id == 0u64 { first.push(MenuItem { label: "Save as Snippet…", act: .Run(ask_name(s.clipboard[item.source].text)) }) }
     if clip && is_link(s.clipboard[item.source].text) { first.push(MenuItem { label: "Open Link", act: .Run(.Open(s.clipboard[item.source].text.trim())) }) }
     if (clip || item.kind is .Snippet) && s.prefs.paste && !s.can_paste && s.front_app.len() > 0u64 { first.push(MenuItem { label: "Turn On Pasting…", act: .Run(.AllowPaste) }) }
 
@@ -769,24 +773,37 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
     place_menu(mut s, from)
 }
 
+/// Whether `act` ends with pasting.
+priv fn pastes_with(act: Action) -> bool {
+    match act {
+        .Paste(_) | .PastePicture(_) => true
+        .Fill(t) => t.then is .Paste
+        .Ask(a) => a.what.then is .Paste
+        _ => false
+    }
+}
+
 /// What Return does with `item`. The row shows it beside the key.
 pub fn primary_label(s: State, item: ResultItem) -> str {
+    if is_asking(s) { return answer_label(s) }
     match item.kind {
         .App | .Setting => "Open"
         .File => if s.mode is .Screenshots { paste_label(s) } else { "Open" }
         .Calculator => "Copy"
-        .Clipboard | .Snippet => paste_label(s)
+        .Clipboard => paste_label(s)
+        .Snippet => if s.snippets.get_view(item.source) is .Some(n) { if n.asks { "Fill In…" } else { paste_label(s) } } else { "" }
         .System => "Run"
         .Fallback => "Search"
         .Command => match item.action {
-            .Ask(_) => "Search…"
+            .Ask(a) => if a.what.then is .Run { "Run…" } else if a.questions.len() == 1u64 && a.questions[0u64].name.len() == 0u64 || a.questions[0u64].name == "query" { "Search…" } else { "Open…" }
             .Open(_) | .Go(_) | .OpenSettings => "Open"
+            .Fill(t) => if t.then is .Open { "Open" } else { "Run" }
             _ => "Run"
         }
     }
 }
 
-priv fn paste_label(s: State) -> str {
+pub fn paste_label(s: State) -> str {
     if !s.can_paste { "Copy" } else if s.front_app.len() > 0u64 { "Paste into ${s.front_app}" } else { "Paste" }
 }
 
@@ -794,7 +811,7 @@ priv fn paste_label(s: State) -> str {
 pub fn second_label(s: State, item: ResultItem) -> str {
     match second_action(s, item) {
         .Reveal(_) => s.os.show_label()
-        .Copy(_) | .CopyPicture(_) => if primary_label(s, item) == "Copy" { "" } else { "Copy" }
+        .Copy(_) | .CopyPicture(_) | .Fill(_) | .Ask(_) => if primary_label(s, item) == "Copy" { "" } else { "Copy" }
         _ => ""
     }
 }
@@ -908,6 +925,13 @@ pub fn ask_first(mut s: State, item: ResultItem) {
     open_confirm(mut s, item, .None)
 }
 
+/// Show the snippet called `name` among the others.
+pub fn show_snippet(mut s: State, name: str) {
+    update(mut s, .SetMode(.Snippets))
+    if s.results.find_index(|r| r.title == name) is .Some(at) { s.sel = at }
+    reveal_selection(mut s)
+}
+
 /// Do `act`, and remember that `key` was used.
 pub fn run_item(mut s: State, key: str, act: Action) {
     if key.len() > 0u64 {
@@ -926,6 +950,13 @@ pub fn run_item(mut s: State, key: str, act: Action) {
         enter(mut s, .All)
         s.views += 1
         s.asking = a.clone()
+        restart(mut s)
+        return
+    }
+    if act is .Answer(answer) {
+        s.query = ""
+        s.views += 1
+        take_answer(mut s, answer)
         restart(mut s)
         return
     }
@@ -1139,7 +1170,7 @@ pub fn update(mut s: State, move msg: Msg) {
                 return
             }
             s.query = ""
-            enter(mut s, .All)
+            if ask_again(mut s) { s.views += 1 } else { enter(mut s, .All) }
             restart(mut s)
         }
         .OpenSettings => {

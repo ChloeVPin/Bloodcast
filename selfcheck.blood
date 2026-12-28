@@ -39,6 +39,7 @@ fn load_fixture(mut s: State) needs { std.sys.Fs } {
     for i in 0..clips.len() { s.clipboard.push(Clip { text: clips[i].0.clone(), at: s.now - 90 * (i.to_i64() + 1), from: clips[i].1.clone() }) }
     for name in ["Notes", "Calendar"] { s.habits.push(Habit { key: "app:/System/Applications/$name.app", heat: 3.0, at: s.now }) }
     s.bindings = [Binding { target: "view:clipboard", alias: "cb", shortcut: "shift+cmd+v" }, Binding { target: "app:/System/Applications/Notes.app", alias: "nt" }]
+    settle_snippets(mut s.snippets)
     s.can_paste = true
     s.front_app = "Notes"
     rebuild(mut s)
@@ -500,7 +501,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
         61 => post_text(p.sh, "search google"),
         62 => post_key(p.sh, 13),
         63 => {
-            expect(mut c, "a link with a placeholder asks what to put there", s.asking.name == "Search Google" && s.query == "" && c.dropped == 2u64)
+            expect(mut c, "a link with a placeholder asks what to put there", s.asking.what.name == "Search Google" && s.query == "" && c.dropped == 2u64)
             post_text(p.sh, "blood")
         }
         64 => {
@@ -514,7 +515,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             post_click(p.sh, files.x + files.w / 2.0, files.y + files.h / 2.0)
         }
         66 => {
-            expect(mut c, "the button of a view opens it", p.visible && s.mode is .Files && s.asking.link == "")
+            expect(mut c, "the button of a view opens it", p.visible && s.mode is .Files && !is_asking(s))
             let _ = p.sh.post_event(ui.engine.EV_KEY, 1u32, 112, 0)
         }
         67 => {
@@ -542,7 +543,7 @@ fn made_up_import(mut s: State) {
         Exported { name: "GitHub", body: "https://github.com/explore" }
         Exported { name: "DuckDuckGo", body: "https://duckduckgo.com/?q={argument}" }
         Exported { name: "Long", body: "https://example.com/a/long/address/that/goes/on/over/more/than/one/line/so/that/it/has/to/wrap?and=on&then=some", extra: "Safari" }
-        Exported { name: "Paste into a search", body: "https://example.com/{clipboard}" }
+        Exported { name: "Paste into a search", body: "https://example.com/{selection}" }
     ]
     let own = Own { commands: "GitHub\turl\thttps://github.com\n" }
     p.known = known_of(.Links, own)

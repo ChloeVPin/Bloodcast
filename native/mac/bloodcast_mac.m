@@ -250,6 +250,32 @@ uint64_t bloodcast_running_apps(uint8_t *out, size_t cap) {
 // How far local time is ahead of UTC, in seconds.
 int64_t bloodcast_utc_offset(void) { return (int64_t)NSTimeZone.localTimeZone.secondsFromGMT; }
 
+// Writes how dates are written in `locale`, such as fr-FR, or by the user when it is empty: the lines that
+// `date_words` reads. Returns their length, or 0 for a locale that macOS doesn't know.
+uint64_t bloodcast_date_words(const uint8_t *locale, size_t len, uint8_t *out, size_t cap) {
+    @autoreleasepool {
+        NSDateFormatter *f = [NSDateFormatter new];
+        if (len > 0) {
+            NSString *name = [bloodcast_text_of(locale, len) stringByReplacingOccurrencesOfString:@"-" withString:@"_"];
+            if (!name || ![NSLocale.availableLocaleIdentifiers containsObject:name]) return 0;
+            f.locale = [NSLocale localeWithLocaleIdentifier:name];
+        } else {
+            f.locale = NSLocale.autoupdatingCurrentLocale;
+        }
+        NSMutableArray<NSString *> *lines = [NSMutableArray array];
+        for (NSArray<NSString *> *words in @[f.monthSymbols, f.shortMonthSymbols, f.weekdaySymbols, f.shortWeekdaySymbols, @[f.AMSymbol ?: @"", f.PMSymbol ?: @""]]) [lines addObject:[words componentsJoinedByString:@"\t"]];
+        f.dateStyle = NSDateFormatterMediumStyle;
+        f.timeStyle = NSDateFormatterNoStyle;
+        [lines addObject:f.dateFormat];
+        f.dateStyle = NSDateFormatterNoStyle;
+        f.timeStyle = NSDateFormatterShortStyle;
+        [lines addObject:f.dateFormat];
+        f.dateStyle = NSDateFormatterMediumStyle;
+        [lines addObject:f.dateFormat];
+        return bloodcast_put_text([lines componentsJoinedByString:@"\n"], out, cap);
+    }
+}
+
 // Asks the running app at `path` to quit; it can still show its save sheet. macOS may report another
 // path for an app than the one it was found under, so its identifier counts too, but never its name
 // alone: another app can share that. Returns how many instances were asked.
@@ -638,32 +664,60 @@ static void press_cmd_v(void) {
     if (source) CFRelease(source);
 }
 
+// Presses an arrow key `count` times, for a cursor that goes back into what was pasted: left, or right in text
+// that runs from right to left.
+static void press_arrow(int64_t count) {
+    CGKeyCode key = count < 0 ? kVK_RightArrow : kVK_LeftArrow;
+    CGEventSourceRef source = CGEventSourceCreate(kCGEventSourceStateCombinedSessionState);
+    for (int64_t i = 0; i < 2 * llabs(count); i++) {
+        CGEventRef e = CGEventCreateKeyboardEvent(source, key, i % 2 == 0);
+        if (!e) continue;
+        // Without the modifiers that are still held from a shortcut.
+        CGEventSetFlags(e, kCGEventFlagMaskNumericPad | kCGEventFlagMaskSecondaryFn);
+        CGEventPost(kCGSessionEventTap, e);
+        CFRelease(e);
+    }
+    if (source) CFRelease(source);
+}
+
 static bool target_in_front(void) {
     return g_target > 0 && NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier == g_target;
 }
 
 // Waits up to half a second for the target to come forward. If another app does instead, nothing is
 // pressed, and the text stays on the clipboard.
-static void paste_when_ready(int tries) {
+static void paste_when_ready(int tries, int64_t back) {
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 20 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
         if (!target_in_front()) {
-            if (tries > 0) paste_when_ready(tries - 1);
+            if (tries > 0) paste_when_ready(tries - 1, back);
             else g_under_way--;
             return;
         }
         // Its window needs a moment more to take the keyboard.
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 40 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
             if (target_in_front()) press_cmd_v();
-            g_under_way--;
+            if (back == 0) {
+                g_under_way--;
+                return;
+            }
+            // Some apps paste a moment after the key.
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 120 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+                if (target_in_front()) press_arrow(back);
+                g_under_way--;
+            });
         });
     });
 }
 
-// Presses Cmd+V in the app remembered by `bloodcast_front_app`, once the palette has made way for it.
-uint64_t bloodcast_paste(void) {
+// The most characters that the cursor goes back. Farther away, it stays at the end.
+#define MOST_BACK 2000
+
+// Presses Cmd+V in the app remembered by `bloodcast_front_app`, once the palette has made way for it, and then
+// moves the cursor `back` characters.
+uint64_t bloodcast_paste(int64_t back) {
     if (g_target <= 0 || !bloodcast_can_paste()) return 0;
     g_under_way++;
-    paste_when_ready(25);
+    paste_when_ready(25, llabs(back) > MOST_BACK ? 0 : back);
     return 1;
 }
 

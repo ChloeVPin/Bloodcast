@@ -21,6 +21,9 @@ pub struct SnippetEntry {
     pub name: str
     pub body: str
     pub preview: str
+    /// What is filled in when it is used, in words, and whether that has to be asked for. See `settle_snippets`.
+    pub fills: str = ""
+    pub asks: bool = false
 }
 
 pub struct SystemEntry {
@@ -242,8 +245,19 @@ pub fn load_snippets(mut problems: Vec<str>) -> Vec<SnippetEntry> needs { std.sy
     } else if bad.len() > 1u64 {
         problems.push("${bad.len()} snippets can’t be read or are too long")
     }
-    out.sort_by { a, b => by_name(a.name, b.name) }
+    settle_snippets(mut out)
     out
+}
+
+/// Put snippets in order and note what is filled in, once for all: the list and the preview ask for it often.
+pub fn settle_snippets(mut list: Vec<SnippetEntry>) {
+    list.sort_by { a, b => by_name(a.name, b.name) }
+    for i in 0..list.len() {
+        if !list[i].body.contains("{") { continue }
+        let pieces = pieces_of(list[i].body, list)
+        list[i].fills = marks_in_words(pieces)
+        list[i].asks = questions_of(pieces).len() > 0u64
+    }
 }
 
 /// Percent-encode `text` for use inside a URL query.
