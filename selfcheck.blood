@@ -2,7 +2,7 @@
 ///
 /// It posts input into the window queues and reports PASS or FAIL for each
 /// expectation on stderr. It works on made-up data in a sandbox: the user's files are neither read nor
-/// written, nothing is opened, only one `echo` runs, and the clipboard and the shortcut are left alone.
+/// written, nothing is opened, only `echo` and `sleep` run, and the clipboard and the shortcut are left alone.
 namespace bloodcast
 
 /// Time for macOS to deliver a step's input and show what it did.
@@ -198,10 +198,11 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
         50 => p.visible
         51 => s.results.len() > 0u64 && shows_picture(s)
         55 => s.headless || Native.looking() == 0u64
-        76 => s.showing.over
+        76 | 105 => s.showing.over
+        104 => s.results.len() > 0u64
         // It counts only what is in sight: the app once it was opened, and again after its restart.
-        103 | 105 => Native.hide_app(OTHER_APP) > 0u64
-        104 => Native.hide_app(OTHER_APP) == 0u64
+        106 | 108 => Native.hide_app(OTHER_APP) > 0u64
+        107 => Native.hide_app(OTHER_APP) == 0u64
         _ => true
     }
     if !there && now < c.due + (if c.step > 102u64 { 30000000000u64 } else { 5000000000u64 }) { return }
@@ -805,18 +806,41 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
         102 => {
             expect(mut c, "a timer starts from the search", s.results.len() > 0u64 && s.results[0].title == "Start 25 Minute Timer")
             save_palette(mut c, s, p, "53-timer")
+            for line in ["git status", "df -h"] { remember_line(mut s, line) }
+            update(mut s, .SetQuery("> echo one; echo two; sleep 60"))
+            s.dirty = true
+        }
+        103 => {
+            expect(mut c, "a command can be typed", s.results.len() == 1u64 && s.results[0].section == "Run a command" && key_hints(s).any(|h| h.1 == "Run in Terminal"))
+            save_palette(mut c, s, p, "54-command")
+            if s.results[0].action.clone() is .RunShell(sh) {
+                let run = Native.run(1u64, 2u64, sh.command)
+                started(mut s, run, sh.name, .Showing)
+                show_printed(mut s, sh, run)
+            }
+            s.dirty = true
+        }
+        104 => {
+            expect(mut c, "what it prints is shown while it runs", !s.showing.over && s.results.len() == 2u64 && s.results[1].title == "two" && s.sel == 1u64)
+            save_palette(mut c, s, p, "55-running")
+            let run = s.showing.run
+            expect(mut c, "it is asked to stop", Native.run_stop(run, 0u64) == 1u64)
+            note_stop(mut s, run)
+        }
+        105 => {
+            expect(mut c, "and stops", s.showing.over && s.showing.code != 0u64 && s.status == "Stopped" && !s.status_bad)
             if s.headless || !(s.os is .Mac) {
                 end_check(mut c, p)
                 return
             }
             expect(mut c, "another app opens", Native.open(0u64, OTHER_APP) > 0u64)
         }
-        103 => expect(mut c, "an app that runs is hidden", there),
-        104 => {
+        106 => expect(mut c, "an app that runs is hidden", there),
+        107 => {
             expect(mut c, "and has nothing to hide then", there)
             expect(mut c, "it is asked to quit for a restart", Native.restart_app(OTHER_APP) > 0u64)
         }
-        105 => {
+        108 => {
             expect(mut c, "it is there again after the restart", there)
             let _ = Native.quit_app(OTHER_APP)
             end_check(mut c, p)

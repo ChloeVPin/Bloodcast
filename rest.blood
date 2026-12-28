@@ -6,10 +6,11 @@ namespace bloodcast
 /// How long the palette and Settings must have been away, in nanoseconds.
 const REST_AFTER_NS: u64 = 60000000000
 
-/// What the next start needs to go on, as text: a line of facts with what was filled in last after it, then a
-/// line for each copy with the bytes of its two texts after it.
+/// What the next start needs to go on, as text: a line of facts with what was filled in last and the commands
+/// typed after it, then a line for each copy with the bytes of its two texts after it.
 pub fn pack(s: State) -> str {
-    let out = "${s.clip_stamp}\t${if s.paused { "1" } else { "0" }}\t${s.news.ask_at}\t${s.news.latest}\t${s.fill_stamp}\t${s.fill_from.len()}\t${moved_text(s.windows.moved)}\t${s.awake}\t${timers_text(s.timers)}\t${timers_text(s.rung)}\t${s.clip_passed}\t${if s.can_paste { "1" } else { "0" }}\n${s.fill_from}"
+    let lines = std.text.join(s.lines, "\n")
+    let out = "${s.clip_stamp}\t${if s.paused { "1" } else { "0" }}\t${s.news.ask_at}\t${s.news.latest}\t${s.fill_stamp}\t${s.fill_from.len()}\t${moved_text(s.windows.moved)}\t${s.awake}\t${timers_text(s.timers)}\t${timers_text(s.rung)}\t${s.clip_passed}\t${if s.can_paste { "1" } else { "0" }}\t${lines.len()}\n${s.fill_from}$lines"
     for c in s.clipboard {
         out.push("${c.at}\t${c.stamp}\t${c.from.len()}\t${c.text.len()}\t${c.image.id}\t${c.image.w}\t${c.image.h}\t${c.image.bytes}\t${c.pin}\n")
         out.push(c.from)
@@ -39,9 +40,10 @@ pub fn unpack(mut s: State, text: str) -> bool {
     let .Some(head) = cut_line(text, 0u64) else { return false }
     // With four it comes from a Bloodcast that filled nothing in, with six from one that moved no windows, with seven
     // from one that kept nothing awake, with eight from one without timers, with nine from one
-    // that forgot those that were up, with ten from one that took what an app left behind for a copy from the next, and
-    // with eleven from one that asked whether it may paste before it showed the palette. Each was replaced while it ran.
-    if head.0.len() < 4u64 || head.0.len() == 5u64 || head.0.len() > 12u64 { return false }
+    // that forgot those that were up, with ten from one that took what an app left behind for a copy from the next, with
+    // eleven from one that asked whether it may paste before it showed the palette, and with twelve from one that ran no
+    // typed commands. Each was replaced while it ran.
+    if head.0.len() < 4u64 || head.0.len() == 5u64 || head.0.len() > 13u64 { return false }
     let moved: Vec<Moved> = []
     if head.0.len() > 6u64 && !read_moved(head.0[6], mut moved) { return false }
     let awake: i64 = 0
@@ -71,6 +73,14 @@ pub fn unpack(mut s: State, text: str) -> bool {
         fill_from = text[at..at + size.to_u64()].clone()
         at += size.to_u64()
     }
+    let lines: Vec<str> = []
+    if head.0.len() > 12u64 {
+        let .Some(size) = number(head.0[12]) else { return false }
+        if size < 0 || size > (text.len() - at).to_i64() || !text.is_char_boundary(at + size.to_u64()) { return false }
+        let said = text[at..at + size.to_u64()].clone()
+        for line in said.split("\n") { if line.len() > 0u64 { lines.push(line.clone()) } }
+        at += size.to_u64()
+    }
     let clips: Vec<Clip> = []
     while at < text.len() {
         let .Some(line) = cut_line(text, at) else { return false }
@@ -95,6 +105,7 @@ pub fn unpack(mut s: State, text: str) -> bool {
         at = end
     }
     s.clipboard = move clips
+    s.lines = move lines
     s.clip_stamp = stamp
     s.clip_passed = passed
     s.fill_stamp = fill_stamp
@@ -114,7 +125,7 @@ pub fn unpack(mut s: State, text: str) -> bool {
 pub fn may_rest(s: State) -> bool {
     !s.sandbox && !s.pane.open && !s.pane.show && s.action is .None && s.notice.len() == 0u64 && !s.news.asking && !s.rates.asking
         && !s.toggle && !s.summon && !s.want_hide && !s.want_quit && !s.need_reload && s.changed.len() == 0u64
-        && s.binding_edits.len() == 0u64 && !s.habits_dirty && !s.timers_dirty
+        && s.binding_edits.len() == 0u64 && !s.habits_dirty && !s.timers_dirty && s.jobs.len() == 0u64
 }
 
 /// Whether something was asked for that needs the palette, Settings or the main loop.

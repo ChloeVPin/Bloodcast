@@ -35,6 +35,8 @@ pub struct Shell {
     /// Whether it comes from the user's file. It then runs without Bloodcast's own macOS permissions.
     pub users: bool
     pub printed: Printed = .Dropped
+    /// Whether it was typed into the search, where it goes back to.
+    pub typed: bool = false
 }
 
 /// What activation does; the main loop carries it out.
@@ -58,6 +60,12 @@ pub enum Action {
     /// Have macOS ask the user to allow pasting.
     AllowPaste
     RunShell(Shell)
+    /// Run a command line in a window of the terminal.
+    RunInTerminal(str)
+    /// Go back to what the command that was started with this number prints.
+    ShowRun(u64)
+    /// Have it end, and with `force` without letting it tidy up.
+    StopRun { run: u64, force: bool }
     /// Show a file in Finder.
     Reveal(str)
     /// Ask a running app, given by its bundle path, to quit.
@@ -97,6 +105,7 @@ pub enum Action {
     SaveSnippet { name: str, text: str }
     /// Add a line to the user's commands.
     SaveLink { name: str, link: str }
+    SaveCommand { name: str, line: str }
 }
 
 pub struct ResultItem {
@@ -298,6 +307,7 @@ priv fn command_words(kind: str) -> str {
         "menus" => "Bloodcast, Menu Bar"
         "bookmarks" => "Bloodcast, Favorites"
         "processes" => "Kill Force Quit Stop Activity Task Manager, CPU Memory RAM Usage"
+        "command" => "Terminal, Shell, Console Prompt, Command Line, Execute Script >"
         "new-snippet" => "Create Add Save"
         "new-link" => "Create Add Save, Quicklinks, Quick Link"
         "settings" => "Bloodcast, Preferences Prefs Options"
@@ -333,6 +343,7 @@ priv fn add_builtin(mut out: Vec<ResultItem>, s: State, f: Search) {
                 "shortcuts" => .OpenPage(.Shortcuts)
                 "guide" => .Open(GUIDE_URL)
                 "about" => .OpenPage(.About)
+                "command" => .Look { mode: .All, text: "> " }
                 "new-snippet" => ask_snippet()
                 "new-link" => ask_link("")
                 _ => .OpenSettings
@@ -599,12 +610,15 @@ pub fn rebuild(mut s: State) {
             out = asking_rows(s, typed)
         } else if is_showing(s) {
             out = printed_rows(s, typed)
+        } else if shell_line(typed) is .Some(line) {
+            out = line_rows(s, line)
         } else {
             add_all(mut out, s, f, false)
             if !empty { drop_scattered(mut out, false) }
             if empty {
                 lead_with_habits(mut out, s, f)
                 add_running(mut out, s)
+                add_jobs(mut out, s, "")
             } else {
                 add_aliased(mut out, s, typed)
                 let moment = moment_of(s)
@@ -622,6 +636,7 @@ pub fn rebuild(mut s: State) {
                 let timed = add_timers(mut timers, s, f, typed, SUM_SCORE, moment) && row is .None
                 drop_scattered(mut out, row is .Some(_) || choices.len() > 0u64 || timers.any(|t| t.score >= MEANT))
                 if here_row(s, "Results") is .Some(r) { out.push(r) }
+                add_jobs(mut out, s, f.q)
                 add_volume(mut out, typed)
                 add_awake(mut out, s, typed)
                 // What is only told by the way leaves room for the rest: Tokyo is a tower among the emoji too.
@@ -678,7 +693,7 @@ pub fn rebuild(mut s: State) {
         .Menus => add_app_menus(mut out, s, f),
     }
     sort_results(mut out)
-    if s.mode is .All && !empty && !is_busy(s) {
+    if s.mode is .All && !empty && !is_busy(s) && !is_typing_line(s) {
         add_fallbacks(mut out, s, typed)
         // Last, because they come a moment later: nothing above them moves.
         add_files(mut out, s, f.q)

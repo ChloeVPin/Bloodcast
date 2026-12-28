@@ -13,6 +13,7 @@
 | Cmd+F | Add to or remove from favorites, or pin a copy |
 | Tab, Shift+Tab | Search, Clipboard History, Files, Screenshots, Snippets, Emoji & Symbols, or the rows of an open menu |
 | Cmd+P | Narrow the clipboard history, the files or the emoji to one kind |
+| Cmd+. | Stop the command whose output you see. Press it again to force it |
 | Cmd+Y | Quick Look at a file or a screenshot |
 | Esc | One step back: the menu, the text, the question, the view, then hide |
 | Cmd+, | Settings |
@@ -40,8 +41,20 @@ With a mouse, the highlight follows the pointer. Click to open. The button at th
 - **A text to turn into another.** `uppercase hello`, `base64 hello`, `hello world in snake case`, `lorem ipsum 3`.
 - **A window command,** such as `left half` or its initials, `lh`.
 - **A system action or a settings pane.** Volume, media keys, Wi-Fi, lock, sleep, dark mode, Hide All Other Apps, Empty Trash, restart and more. The ones that could cost you work ask first. Pick Color copies a color from anywhere on the screen. Keep Awake keeps the computer and its display on until you choose Stop Keeping Awake or quit Bloodcast, or for as long as you say: `keep awake for 45 min`, `keep awake until 6pm`.
+- **A command,** after a `>`. See [Commands](#commands).
 - **A file name,** from three letters on.
 - **Anything else.** Search the web for it, in your browser, or look a word up in Dictionary, also with `define ad hoc`.
+
+## Commands
+
+Type `>` and a command, such as `> git status`, and press Return. It runs in `zsh` from your home folder, on Linux in your own shell, and what it prints appears line by line. Type to find a line, press Return to copy it, or Cmd+Return to copy all of them.
+
+- **Stop it** with Cmd+., which does what Ctrl+C does in a terminal. If it doesn't listen, press Cmd+. again.
+- **Leave it running** with Esc, or hide Bloodcast. It stands on top of the search until you look at it again, and Bloodcast tells you when it is done.
+- **Change it** with Esc, which brings back what you typed.
+- **The ones you ran before** appear below a `>`. Tab puts the selected one into the search. Like the clipboard history, they are never written to disk, and Cmd+K forgets one at once.
+- **Run in Terminal** with Cmd+Return. A command that asks for something, such as a password, needs that.
+- **Save as Command** in Cmd+K keeps it under a name.
 
 ## Settings
 
@@ -202,7 +215,7 @@ Bloodcast goes online for one thing, and for a second one if you turn that on. I
 
 Convert currencies in Settings, Search is off at first. While it is on, Bloodcast gets one public table of exchange rates from [Frankfurter](https://frankfurter.dev), a free service that puts together the rates of many central banks, once a day. When none come, it tries again after one, two and then every four hours. Frankfurter, and Cloudflare in front of it, see your IP address and nothing of what you type: the converting is done here, through the euro where neither currency is one. The rates are kept in `rates.tsv` in your folder, readable only by your account. Turning it off deletes that file.
 
-What you copy stays in memory and is never written to disk, unless you save it as a snippet. The text in your screenshots is read on your computer and kept in a file only your account can open, on a Mac `~/Library/Caches/io.github.chloevpin.bloodcast/screenshots.tsv`. Turning it off in Settings, Files deletes that file. Anything a password manager marks as secret is never read, or is removed if the mark comes late. A password copied from an app that doesn't mark it stays in the history until you delete it or quit. One that Bloodcast makes up is marked, and never in the history.
+What you copy stays in memory and is never written to disk, unless you save it as a snippet. So do the commands you type after a `>`. What a command prints goes to a file without a name, which is gone once you have seen it. The text in your screenshots is read on your computer and kept in a file only your account can open, on a Mac `~/Library/Caches/io.github.chloevpin.bloodcast/screenshots.tsv`. Turning it off in Settings, Files deletes that file. Anything a password manager marks as secret is never read, or is removed if the mark comes late. A password copied from an app that doesn't mark it stays in the history until you delete it or quit. One that Bloodcast makes up is marked, and never in the history.
 
 ## If something doesn't work
 

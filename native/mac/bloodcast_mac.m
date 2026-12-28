@@ -407,24 +407,32 @@ uint64_t bloodcast_restart_app(const uint8_t *path, size_t len) {
     return n;
 }
 
-// What runs printed that have ended, until Bloodcast takes it.
-static NSMutableDictionary<NSNumber *, NSData *> *g_printed;
-static NSMutableArray<NSNumber *> *g_over;
-// The most bytes that are kept of one.
-#define MOST_PRINTED 262144
+// What a run prints, kept in a file until Bloodcast drops it.
+@interface BloodcastKept : NSObject {
+@public
+    pid_t pid;
+    int fd;
+    uint64_t cut;
+    bool over;
+}
+@end
+@implementation BloodcastKept
+- (void)dealloc { close(fd); }
+@end
 
-// Keeps the start of what was written to the file `kept`, and closes it.
-static void note_printed(uint64_t run, int code, int kept) {
-    NSMutableData *text = [NSMutableData dataWithLength:MOST_PRINTED];
-    ssize_t n = pread(kept, text.mutableBytes, MOST_PRINTED, 0);
-    close(kept);
-    text.length = n > 0 ? (NSUInteger)n : 0;
-    if (!g_printed) { g_printed = [NSMutableDictionary dictionary]; g_over = [NSMutableArray array]; }
-    g_printed[@(run)] = text;
-    [g_over addObject:@(run * 256 + (uint64_t)(code & 255))];
+static NSMutableDictionary<NSNumber *, BloodcastKept *> *g_kept_runs;
+// Those that ended, with their exit codes, until Bloodcast has been told.
+static NSMutableArray<NSNumber *> *g_over;
+
+static void keep_run(uint64_t run, pid_t pid, int fd) {
+    if (!g_kept_runs) { g_kept_runs = [NSMutableDictionary dictionary]; g_over = [NSMutableArray array]; }
+    BloodcastKept *k = [BloodcastKept new];
+    k->pid = pid;
+    k->fd = fd;
+    g_kept_runs[@(run)] = k;
 }
 
-// The next run that ended whose output was kept, with its exit code, or 0.
+// The next run that ended whose output is kept, as its number * 256 + exit code, or 0.
 uint64_t bloodcast_run_over(void) {
     NSNumber *first = g_over.firstObject;
     if (!first) return 0;
@@ -432,13 +440,37 @@ uint64_t bloodcast_run_over(void) {
     return first.unsignedLongLongValue;
 }
 
-// Writes what `run` printed, once. Returns how many bytes that is.
-uint64_t bloodcast_run_text(uint64_t run, uint8_t *out, size_t cap) {
-    NSData *text = g_printed[@(run)];
-    [g_printed removeObjectForKey:@(run)];
-    size_t n = text.length < cap ? text.length : cap;
-    if (n) memcpy(out, text.bytes, n);
-    return n;
+// The most of it that stays on the disk, so that a command that prints without end does not fill it.
+#define MOST_KEPT (64ull << 20)
+
+// How many bytes `run` has printed so far.
+uint64_t bloodcast_run_size(uint64_t run) {
+    BloodcastKept *k = g_kept_runs[@(run)];
+    struct stat st;
+    if (!k || fstat(k->fd, &st)) return 0;
+    uint64_t size = (uint64_t)st.st_size;
+    if (size > k->cut + MOST_KEPT) {
+        uint64_t cut = (size - (1ull << 20)) & ~0xffffull;
+        fpunchhole_t hole = { .fp_offset = (off_t)k->cut, .fp_length = (off_t)(cut - k->cut) };
+        if (fcntl(k->fd, F_PUNCHHOLE, &hole) == 0) k->cut = cut;
+    }
+    return size;
+}
+
+// Writes what `run` printed, from the byte `from` on. Returns how many bytes that is.
+uint64_t bloodcast_run_read(uint64_t run, uint64_t from, uint8_t *out, size_t cap) {
+    BloodcastKept *k = g_kept_runs[@(run)];
+    ssize_t n = k ? pread(k->fd, out, cap, (off_t)from) : 0;
+    return n > 0 ? (uint64_t)n : 0;
+}
+
+// Forgets what `run` printed.
+void bloodcast_run_drop(uint64_t run) { [g_kept_runs removeObjectForKey:@(run)]; }
+
+// Ends `run` and what it started, as Ctrl+C in a terminal does, or with `force` without asking. Returns whether it ran.
+uint64_t bloodcast_run_stop(uint64_t run, uint64_t force) {
+    BloodcastKept *k = g_kept_runs[@(run)];
+    return k && !k->over && kill(-k->pid, force ? SIGKILL : SIGINT) == 0;
 }
 
 // A file without a name for what a command prints. Unlike a pipe it never fills up, and nobody waits for
@@ -452,7 +484,7 @@ static int unnamed_file(void) {
 }
 
 // Runs `command` through `zsh -lc`, in its own session and without input. What it prints goes nowhere, or is
-// kept for `bloodcast_run_text`: with `keep` 1 its output, with 2 its error messages too. Returns its run number,
+// kept for `bloodcast_run_read`: with `keep` 1 its output, with 2 its error messages too. Returns its run number,
 // or 0 when it did not start.
 //
 // macOS lets a child use its parent's permissions, such as Accessibility. With `own_rights` the child
@@ -502,6 +534,7 @@ uint64_t bloodcast_run(uint64_t own_rights, uint64_t keep, const uint8_t *comman
         return 0;
     }
     uint64_t run = ++g_runs;
+    if (keep) keep_run(run, pid, kept);
     // Collect it when it ends: that prevents zombies and tells whether it worked.
     dispatch_source_t ended = dispatch_source_create(DISPATCH_SOURCE_TYPE_PROC, (uintptr_t)pid, DISPATCH_PROC_EXIT, dispatch_get_main_queue());
     dispatch_source_set_event_handler(ended, ^{
@@ -510,12 +543,30 @@ uint64_t bloodcast_run(uint64_t own_rights, uint64_t keep, const uint8_t *comman
         dispatch_source_cancel(ended);
         g_under_way--;
         int code = WIFSIGNALED(status) ? 128 + WTERMSIG(status) : WEXITSTATUS(status);
-        if (keep) note_printed(run, code, kept);
-        else if (code != 0) note_failure(run, code);
+        BloodcastKept *k = g_kept_runs[@(run)];
+        if (k) {
+            k->over = true;
+            [g_over addObject:@(run * 256 + (uint64_t)(code & 255))];
+        } else if (code != 0) note_failure(run, code);
     });
     dispatch_resume(ended);
     g_under_way++;
     return run;
+}
+
+// Runs `command` in a new window of the terminal, where it can ask for things, and leaves the user a shell there.
+// Terminals open files, so it gets one with the command, which is gone half a minute later. Returns its run number, or 0
+// when that failed.
+uint64_t bloodcast_run_in_terminal(const uint8_t *command, size_t len) {
+    NSString *text = bloodcast_text_of(command, len);
+    if (!text.length || memchr(command, 0, len)) return 0;
+    NSString *quoted = [NSString stringWithFormat:@"'%@'", [text stringByReplacingOccurrencesOfString:@"'" withString:@"'\\''"]];
+    NSString *script = [NSString stringWithFormat:@"#!/bin/zsh -l\ncd\nclear\nprint -r -- '%%' %@\neval %@\nexec \"$SHELL\" -l\n", quoted, quoted];
+    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"Bloodcast %@.command", NSUUID.UUID.UUIDString]];
+    if (![NSFileManager.defaultManager createFileAtPath:path contents:[script dataUsingEncoding:NSUTF8StringEncoding] attributes:@{ NSFilePosixPermissions: @0700 }]) return 0;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 30 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ [NSFileManager.defaultManager removeItemAtPath:path error:nil]; });
+    NSData *what = [path dataUsingEncoding:NSUTF8StringEncoding];
+    return bloodcast_open(0, what.bytes, what.length);
 }
 
 // The clipboard's change count, negative while its owner marks the content as secret or temporary (the

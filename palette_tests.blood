@@ -36,6 +36,9 @@ priv fn action_tag(a: Action) -> str {
         .Paste(_) => "paste"
         .AllowPaste => "allow-paste"
         .RunShell(_) => "shell"
+        .RunInTerminal(_) => "terminal"
+        .ShowRun(_) => "show-run"
+        .StopRun { .. } => "stop-run"
         .Open(_) => "open"
         .Edit(_) => "edit"
         .OpenSettings => "settings"
@@ -57,7 +60,7 @@ priv fn action_tag(a: Action) -> str {
         .Ask(_) => "ask"
         .Answer(_) => "answer"
         .Fill(_) => "fill"
-        .SaveSnippet { .. } | .SaveLink { .. } => "save"
+        .SaveSnippet { .. } | .SaveLink { .. } | .SaveCommand { .. } => "save"
         .Arrange(_) => "arrange"
         .Raise(_) => "raise"
         .Carry(_) => "carry"
@@ -94,7 +97,7 @@ priv fn in_section(s: State, section: str) -> str {
 test "empty query lists every source in its own section, apps first" {
     let s = fixture()
     assert in_section(s, "Applications") == "Notes|Safari|Visual Studio Code"
-    assert in_section(s, "Commands") == "GitHub|Open config folder|Open Windows|Menu Items|Bookmarks|Running Processes|New Snippet|New Link|Bloodcast Settings|Import from Raycast|Shortcuts & Aliases|Bloodcast Guide|About Bloodcast|Reload Commands and Snippets"
+    assert in_section(s, "Commands") == "GitHub|Open config folder|Open Windows|Menu Items|Bookmarks|Running Processes|Run a Command|New Snippet|New Link|Bloodcast Settings|Import from Raycast|Shortcuts & Aliases|Bloodcast Guide|About Bloodcast|Reload Commands and Snippets"
     assert in_section(s, "Snippets") == "Welcome"
     // The views come first, so that a new user finds them.
     assert in_section(s, "Suggestions") == "Clipboard History|Files|Screenshots|Snippets|Emoji & Symbols"
@@ -1041,7 +1044,7 @@ test "sources can be left out of All and still have their mode" {
     for w in [Switch.Commands, Switch.Snippets, Switch.System] { update(mut s, .Pane(.Flip(w))) }
     assert in_section(s, "Snippets") == "" && in_section(s, "System actions") == ""
     // The way back to the settings stays.
-    assert in_section(s, "Commands") == "Open Windows|Menu Items|Bookmarks|Running Processes|Bloodcast Settings|Import from Raycast|Shortcuts & Aliases|Bloodcast Guide|About Bloodcast|Reload Commands and Snippets"
+    assert in_section(s, "Commands") == "Open Windows|Menu Items|Bookmarks|Running Processes|Run a Command|Bloodcast Settings|Import from Raycast|Shortcuts & Aliases|Bloodcast Guide|About Bloodcast|Reload Commands and Snippets"
     assert in_section(s, "Suggestions") == "Clipboard History|Files|Screenshots|Snippets|Emoji & Symbols"
     assert s.changed.len() == 3u64 && s.changed[0].0 == "commands" && s.changed[0].1 == "off"
     update(mut s, .SetMode(.Snippets))

@@ -15,6 +15,8 @@ const UNSURE_NS: u64 = 500000000
 const TURN_MS: u64 = 250
 const TURN_SOON_MS: u64 = 60
 const TURN_IDLE_MS: u64 = 1500
+/// While a command shows what it prints.
+const TURN_LIVE_MS: u64 = 100
 /// How long a loss of the keyboard may last before the palette acts on it, in nanoseconds.
 const LOSS_NS: u64 = 200000000
 /// How often it looks meanwhile, so that it goes at once when the user went to another app.
@@ -33,6 +35,7 @@ fn on_msg(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
 fn turn_ms(s: State, visible: bool) -> u64 {
     if s.dirty || (visible && (s.scroll_push || s.art.more)) { return 0u64 }
     if s.pane.open && s.pane.art.more { return 0u64 }
+    if visible && is_showing(s) && !s.showing.over { return TURN_LIVE_MS }
     // A Linux desktop tells at once when something is copied. A Mac has to be asked.
     if visible || s.pane.open || s.nearly_up || (s.os is .Mac && s.prefs.clipboard && !s.paused) { TURN_MS } else { TURN_IDLE_MS }
 }
@@ -208,7 +211,14 @@ fn PaletteWindow.frame(mut p: PaletteWindow, mut s: State, dirty: bool) needs { 
     let fresh = s.art.prepare(mut p.sh, wanted_art(s), seen_art(s), if s.headless { 2.0 } else { Native.scale(0u64) }, ART_PER_TURN)
     if dirty || fresh { p.w.invalidate() }
     if !(dirty || fresh || s.scroll_push || p.w.wants_frame() || p.sh.has_pending_submit()) { return }
-    if s.scroll_push { push_scroll(mut s, mut p.w) }
+    if s.scroll_push {
+        push_scroll(mut s, mut p.w)
+        // The scene knows the rows that it drew last. When there are more now, it has to see them before it can go there.
+        if std.f32.abs(p.w.scroll_of(list_id()) - s.scroll) > 0.5 {
+            let _ = p.w.step_host_with(s, mut p.sh, draw)
+            push_scroll(mut s, mut p.w)
+        }
+    }
     let kind = p.w.step_host_with(s, mut p.sh, draw)
     if kind is .Idle && !p.sh.has_pending_submit() { return }
     if s.headless {
