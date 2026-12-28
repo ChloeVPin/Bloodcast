@@ -29,3 +29,4 @@ uint64_t bloodcast_input_sources(uint8_t *out, size_t cap) { (void)out; (void)ca
 void bloodcast_prepare_input(const uint8_t *bytes, size_t length) { (void)bytes; (void)length; }
 void bloodcast_focus_input(void) {}
 void bloodcast_restore_input(void) {}
+void bloodcast_recover_input(void) {}

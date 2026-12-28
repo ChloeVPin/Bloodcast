@@ -32,6 +32,24 @@ uint64_t bloodcast_input_sources(uint8_t *out, size_t cap) {
 static id previous_source;
 static NSString *requested_source, *selected_source;
 
+// What a start after a crash needs to give the source back: the one selected here, and the one before.
+static NSString *const LEFT_SOURCE = @"InputSourceToRestore";
+
+static id source_named(NSString *name) {
+    for (id source in keyboard_sources()) if ([source_id(source) isEqualToString:name]) return source;
+    return nil;
+}
+
+void bloodcast_recover_input(void) {
+    NSArray *left = [NSUserDefaults.standardUserDefaults stringArrayForKey:LEFT_SOURCE];
+    if (!left) return;
+    [NSUserDefaults.standardUserDefaults removeObjectForKey:LEFT_SOURCE];
+    id current = CFBridgingRelease(TISCopyCurrentKeyboardInputSource());
+    if (left.count != 2 || ![source_id(current) isEqualToString:left[0]]) return;
+    id before = source_named(left[1]);
+    if (before) TISSelectInputSource((__bridge TISInputSourceRef)before);
+}
+
 void bloodcast_prepare_input(const uint8_t *bytes, size_t length) {
     if (previous_source) return;
     previous_source = CFBridgingRelease(TISCopyCurrentKeyboardInputSource());
@@ -45,16 +63,15 @@ void bloodcast_focus_input(void) {
     id target = nil;
     if ([request isEqualToString:@"latin"]) {
         target = CFBridgingRelease(TISCopyCurrentASCIICapableKeyboardInputSource());
-    } else {
-        for (id source in keyboard_sources()) {
-            if ([source_id(source) isEqualToString:request]) { target = source; break; }
-        }
-    }
+    } else target = source_named(request);
     if (!target) return;
     id current = CFBridgingRelease(TISCopyCurrentKeyboardInputSource());
     if (current && ![source_id(target) isEqualToString:source_id(current)] &&
-        TISSelectInputSource((__bridge TISInputSourceRef)target) == noErr)
+        TISSelectInputSource((__bridge TISInputSourceRef)target) == noErr) {
         selected_source = source_id(target);
+        NSString *before = source_id(previous_source);
+        if (before) [NSUserDefaults.standardUserDefaults setObject:@[selected_source, before] forKey:LEFT_SOURCE];
+    }
 }
 
 void bloodcast_restore_input(void) {
@@ -63,6 +80,7 @@ void bloodcast_restore_input(void) {
         id current = CFBridgingRelease(TISCopyCurrentKeyboardInputSource());
         if ([source_id(current) isEqualToString:selected_source])
             TISSelectInputSource((__bridge TISInputSourceRef)previous_source);
+        [NSUserDefaults.standardUserDefaults removeObjectForKey:LEFT_SOURCE];
     }
     requested_source = selected_source = nil;
     previous_source = nil;

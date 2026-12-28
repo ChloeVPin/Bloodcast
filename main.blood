@@ -182,6 +182,7 @@ fn PaletteWindow.hide(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
 
 /// Settings takes the place of the palette on screen, so nothing of it is hidden here.
 fn PaletteWindow.hand_over(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native } {
+    Native.restore_input()
     Native.rest(1u64)
     p.gone(mut s)
 }
@@ -462,6 +463,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
         state.notice = ""
     }
     Native.start()
+    if !state.sandbox { Native.recover_input() }
     // On Linux it is up to the desktop which window commands there are.
     if state.os is .Linux && !state.sandbox {
         state.windows.powers = Native.window_powers()
