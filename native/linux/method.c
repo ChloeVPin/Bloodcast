@@ -366,7 +366,8 @@ void bloodcast_method_find(void) {
     }
     asked = true;
     if (looks || context || asks || hangs) return;
-    if (!bloodcast_bus()) return settle(writes ? DESKTOP : NONE);
+    // GNOME knows IBus better than we do.
+    if (!bloodcast_bus() || (writes && bloodcast_desktop() == DESKTOP_GNOME)) return settle(writes ? DESKTOP : NONE);
     looks = true;
     ask_owned(PORTAL, ibus_answered, (void *)PORTAL);
 }

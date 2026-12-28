@@ -28,6 +28,7 @@ typedef struct {
     float room_w, room_h; // what docks and bars leave free of the display
     int32_t told_w, told_h;
     bool panel;
+    bool in_front; // the desktop counts it as the window in use, which only one that is no panel is told
 } WlWindow;
 
 // What the seat has is only said once, so whoever asks for the seat first has it listened to.
@@ -214,7 +215,8 @@ static void on_leave(void *data, struct wl_keyboard *k, uint32_t at, struct wl_s
         wl_surface_commit(((WlWindow *)w->own)->surface);
         return;
     }
-    if (w) bloodcast_set_focus(w, false);
+    // GNOME takes the keyboard for a moment to show what one writes with now. The palette stays.
+    if (w && !((w->kind & WINDOW_KIND_MASK) == WINDOW_PANEL && ((WlWindow *)w->own)->in_front)) bloodcast_set_focus(w, false);
 }
 
 static void on_key(void *data, struct wl_keyboard *k, uint32_t at, uint32_t time, uint32_t key, uint32_t state) {
@@ -590,10 +592,15 @@ static void on_xdg_configure(void *window, struct xdg_surface *xdg, uint32_t at)
 static const struct xdg_surface_listener xdg_events = { on_xdg_configure };
 
 static void on_top_configure(void *window, struct xdg_toplevel *top, int32_t width, int32_t height, struct wl_array *states) {
-    (void)top, (void)states;
-    WlWindow *own = ((Window *)window)->own;
+    (void)top;
+    Window *w = window;
+    WlWindow *own = w->own;
     own->told_w = width;
     own->told_h = height;
+    own->in_front = false;
+    uint32_t *state;
+    wl_array_for_each(state, states) own->in_front |= *state == XDG_TOPLEVEL_STATE_ACTIVATED;
+    if (!own->in_front && typed_in != w) bloodcast_set_focus(w, false);
 }
 static void on_top_close(void *window, struct xdg_toplevel *top) {
     (void)top;
