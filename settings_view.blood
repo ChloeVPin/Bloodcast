@@ -128,7 +128,7 @@ priv fn sidebar(mut v: ui.View<Msg>, s: State, t: Tones, typed: bool) {
 priv fn header(mut v: ui.View<Msg>, s: State, t: Tones, typed: bool) {
     v.stack("header", ui.Box { w: .Fill, h: .Fixed { pt: SETTINGS_HEADER_H } }) { mut v =>
         v.row("title_row", ui.Box { w: .Fill, h: .Fill, align: .Center, pad: ui.Insets { left: SIDE_W + 8.0 + NAV_W + 12.0 } }) { mut v =>
-            let st = v.style(ui.Style { font: ui.Font.sized(15.0, ui.FACE_BOLD), color: .Some(t.ink), overlay: true, blocks_input: false })
+            let st = v.style(ui.Style { font: ui.Font.sized(15.0, ui.FACE_SEMIBOLD), color: .Some(t.ink), overlay: true, blocks_input: false })
             v.text("title", if typed { "Search" } else { s.pane.page.label() }, st)
             v.describe_heading()
         }
@@ -207,7 +207,7 @@ priv fn about_head(mut v: ui.View<Msg>, s: State, t: Tones) {
 priv fn card(mut v: ui.View<Msg>, s: State, t: Tones, g: FormGroup) {
     if g.title.len() > 0u64 {
         let head = v.style(ui.Style { font: ui.Font.sized(13.0, ui.FACE_SEMIBOLD), color: .Some(t.ink) })
-        v.row("head", ui.Box { w: .Fill, h: .Fixed { pt: 28.0 }, pad: ui.Insets { left: CARD_PAD, top: 2.0 } }) { mut v =>
+        v.row("head", ui.Box { w: .Fill, h: .Fixed { pt: 26.0 }, pad: ui.Insets { left: CARD_PAD } }) { mut v =>
             v.text("title", g.title, head)
             v.describe_heading()
         }
@@ -225,11 +225,11 @@ priv fn card(mut v: ui.View<Msg>, s: State, t: Tones, g: FormGroup) {
         let foot = v.style(ui.Style { font: ui.Font.sized(11.0, ui.FACE_REGULAR), color: .Some(t.ink_soft) })
         v.row("foot", ui.Box { w: .Fill, h: .Hug, pad: ui.Insets { left: CARD_PAD, right: CARD_PAD, top: 8.0 } }) { mut v => v.text_box("text", g.foot, .Fill, .Hug, foot) }
     }
-    v.spacer("after", .Fill, .Fixed { pt: 20.0 })
+    v.spacer("after", .Fill, .Fixed { pt: 19.0 })
 }
 
 priv fn form_row(mut v: ui.View<Msg>, s: State, t: Tones, r: FormRow) {
-    v.row("row_${r.key}", ui.Box { w: .Fill, h: .Hug, min_h: if r.sub.len() > 0u64 { 50.0 } else { 43.0 }, align: .Center, gap: 8.0, pad: ui.Insets.xy(0.0, 7.0) }) { mut v =>
+    v.row("row_${r.key}", ui.Box { w: .Fill, h: .Hug, min_h: if r.sub.len() > 0u64 { 50.0 } else { 42.0 }, align: .Center, gap: 8.0, pad: ui.Insets.xy(0.0, 7.0) }) { mut v =>
         let title = v.style(ui.Style { font: ui.Font.sized(13.0, ui.FACE_REGULAR), color: .Some(if r.bad && r.sub.len() == 0u64 { t.bad } else { t.ink }) })
         let sub = v.style(ui.Style { font: ui.Font.sized(11.0, ui.FACE_REGULAR), color: .Some(if r.bad { t.bad } else { t.ink_soft }) })
         v.col("words", ui.Box { w: .Fill, h: .Hug, gap: 2.0 }) { mut v =>

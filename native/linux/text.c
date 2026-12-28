@@ -2,12 +2,14 @@
 // Fonts and shaping on Linux: Fontconfig finds a file for each face and for each letter that face lacks, HarfBuzz
 // shapes, FreeType draws. Everything is kept by its size in pixels, so windows of different scales share it.
 #include "gpu.h"
+#include "host.h"
 #include "text.h"
 #include <dlfcn.h>
 #include <fontconfig/fontconfig.h>
 #include <ft2build.h>
 #include FT_FREETYPE_H
 #include FT_MULTIPLE_MASTERS_H
+#include FT_OUTLINE_H
 #include FT_TRUETYPE_TABLES_H
 #include <hb-ft.h>
 #include <hb.h>
@@ -15,10 +17,12 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#include <unistd.h>
 
 #define FT_CALLS(X) X(FT_Init_FreeType) X(FT_New_Face) X(FT_Done_Face) X(FT_Set_Char_Size) X(FT_Select_Size) \
     X(FT_Load_Glyph) X(FT_Render_Glyph) X(FT_Set_Transform) X(FT_Get_Char_Index) X(FT_Get_Sfnt_Table) \
-    X(FT_Get_MM_Var) X(FT_Done_MM_Var) X(FT_Set_Var_Design_Coordinates)
+    X(FT_Get_MM_Var) X(FT_Done_MM_Var) X(FT_Set_Var_Design_Coordinates) \
+    X(FT_Outline_EmboldenXY) X(FT_Outline_Translate)
 #define HB_CALLS(X) X(hb_buffer_create) X(hb_buffer_clear_contents) X(hb_buffer_add_utf8) X(hb_buffer_guess_segment_properties) \
     X(hb_buffer_set_direction) X(hb_buffer_get_glyph_infos) X(hb_buffer_get_glyph_positions) X(hb_shape) \
     X(hb_ft_font_create_referenced) X(hb_ft_font_set_load_flags) X(hb_font_destroy)
@@ -123,8 +127,32 @@ static int weight_of(uint32_t w) {
     return w == 0 ? FC_WEIGHT_REGULAR : w == 1 ? FC_WEIGHT_MEDIUM : w == 2 ? FC_WEIGHT_SEMIBOLD : FC_WEIGHT_BOLD;
 }
 
+// Inter as it comes with Bloodcast, beside it or in the folder it is built in, or NULL.
+static const char *own_letters(void) {
+    static char path[4200]; // empty without it
+    static bool looked;
+    if (!looked) {
+        looked = true;
+        char self[4096];
+        ssize_t n = readlink("/proc/self/exe", self, sizeof self - 1);
+        char *end = n > 0 ? (self[n] = 0, strrchr(self, '/')) : NULL;
+        if (!end) return NULL;
+        *end = 0;
+        const char *const places[][2] = {{self, "/../share/bloodcast"}, {bloodcast_data_home(), "/bloodcast"}, {self, "/assets/linux"}};
+        for (size_t i = 0; i < sizeof places / sizeof *places; i++) {
+            snprintf(path, sizeof path, "%s%s/Inter.ttf", places[i][0], places[i][1]);
+            if (access(path, R_OK) == 0) return path;
+        }
+        path[0] = 0;
+    }
+    return path[0] ? path : NULL;
+}
+
 // The interface's own letters: Inter is the closest free font to that of macOS, and GNOME's is made from it.
-static int32_t find_sans(int weight) {
+static int32_t find_sans(uint32_t face) {
+    int weight = weight_of(face);
+    static const char *const heavy[] = {"wght=400", "wght=500", "wght=600", "wght=700"};
+    if (own_letters()) return keep_file(own_letters(), 0, heavy[face < 4 ? face : 0]);
     static const char *const names[] = {"Inter", "Inter Variable", "Adwaita Sans"};
     for (size_t i = 0; i < sizeof names / sizeof *names; i++) {
         int32_t f = find_file(FC_FAMILY, names[i], weight, true, 0);
@@ -137,8 +165,7 @@ static int32_t file_of_face(uint32_t face) {
     if (face >= FACE_SLOTS) face = 0;
     if (g_faces[face] == 0) {
         int32_t f = -1;
-        if (face < FACE_MONO) f = find_sans(weight_of(face));
-        else if (face == FACE_LIGHT) f = find_sans(FC_WEIGHT_LIGHT);
+        if (face < FACE_MONO) f = find_sans(face);
         else if (face == FACE_MONO || face == FACE_TABULAR) f = find_file(FC_FAMILY, "monospace", FC_WEIGHT_REGULAR, false, 0);
         g_faces[face] = f >= 0 ? f + 1 : -1;
     }
@@ -163,8 +190,8 @@ static uint64_t g_clock;
 static void     forget_lines(int32_t font);
 
 static int32_t load_flags(const Font *f) {
-    // Letters stand on whole pixels on a plain display. On a sharp one they keep their shape, as on macOS.
-    return FT_HAS_COLOR(f->ft) ? FT_LOAD_COLOR : f->px_4 < 4 * 20 ? FT_LOAD_TARGET_LIGHT : FT_LOAD_NO_HINTING;
+    // Letters keep their shape, as on macOS.
+    return FT_HAS_COLOR(f->ft) ? FT_LOAD_COLOR : FT_LOAD_NO_HINTING;
 }
 
 static void vary(FT_Face ft, const char *spec, float pt) {
@@ -177,7 +204,8 @@ static void vary(FT_Face ft, const char *spec, float pt) {
         char tag[5] = {(char)(mm->axis[i].tag >> 24), (char)(mm->axis[i].tag >> 16), (char)(mm->axis[i].tag >> 8), (char)mm->axis[i].tag, 0};
         const char *p = spec ? strstr(spec, tag) : NULL;
         if (p && p[4] == '=') at[i] = (FT_Fixed)(strtod(p + 5, NULL) * 65536.0);
-        else if (strcmp(tag, "opsz") == 0) at[i] = (FT_Fixed)(pt * 65536.0f);
+        // Large letters get the tighter shapes for headlines as soon as they do on macOS.
+        else if (strcmp(tag, "opsz") == 0) at[i] = (FT_Fixed)((pt > 17.0f ? pt * 6.0f - 85.0f : pt) * 65536.0f);
         else if (ft->face_index >> 16 && (FT_UInt)(ft->face_index >> 16) <= mm->num_namedstyles) at[i] = mm->namedstyle[(ft->face_index >> 16) - 1].coords[i];
         if (at[i] < mm->axis[i].minimum) at[i] = mm->axis[i].minimum;
         if (at[i] > mm->axis[i].maximum) at[i] = mm->axis[i].maximum;
@@ -516,13 +544,18 @@ static bool shrink(const FT_Bitmap *b, float zoom, Raster *out) {
     return true;
 }
 
-bool bloodcast_text_raster(uint16_t font, uint32_t gid, uint32_t quarter, Raster *out) {
+// How much wider and higher heavy strokes are, in 64ths of a pixel.
+#define WIDER  34
+#define HIGHER 14
+
+bool bloodcast_text_raster(uint16_t font, uint32_t gid, uint32_t quarter, bool heavy, Raster *out) {
     Font *f = &g_fonts[font];
     *out = (Raster){0};
     FT_Vector by = {(FT_Pos)(quarter * 16), 0};
     p_FT_Set_Transform(f->ft, NULL, &by);
     FT_Error bad = p_FT_Load_Glyph(f->ft, gid, load_flags(f));
     FT_GlyphSlot slot = f->ft->glyph;
+    if (!bad && heavy && slot->format == FT_GLYPH_FORMAT_OUTLINE && p_FT_Outline_EmboldenXY(&slot->outline, WIDER, HIGHER) == 0) p_FT_Outline_Translate(&slot->outline, -WIDER / 2, -HIGHER / 2);
     if (!bad && slot->format != FT_GLYPH_FORMAT_BITMAP) bad = p_FT_Render_Glyph(slot, FT_RENDER_MODE_NORMAL);
     p_FT_Set_Transform(f->ft, NULL, NULL);
     if (bad) return false;
