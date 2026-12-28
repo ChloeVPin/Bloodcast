@@ -588,7 +588,8 @@ priv fn over_time(query: str) -> Option<Answer> {
     for lead in ["how long does it take to download ", "how long to download ", "time to download ", "download ", "upload ", "copy "] { if q.len() > lead.len() && eq_ci(q[0u64..q.floor_char_boundary(lead.len())], lead) { q = q[lead.len()..].trim() } }
     for run in [("half marathon ", "21.0975 km "), ("a half marathon ", "21.0975 km "), ("marathon ", "42.195 km "), ("a marathon ", "42.195 km ")] { if q.len() > run.0.len() && eq_ci(q[0u64..q.floor_char_boundary(run.0.len())], run.0) { q = "${run.1}${q[run.0.len()..]}" } }
     if q.len() < 8u64 || q.len() > 80u64 || !digit_at(q, 0u64) { return .None }
-    // A 5k is a run.
+    // A 5k is a run, but 4k at 60 fps is a video.
+    if find_ci("fps", q, 0u64) is .Some(_) { return .None }
     let first = q[0u64..find_ci(" ", q, 0u64) ?? 0u64].clone()
     if first.len() > 1u64 && first.len() < 5u64 && ascii_lower(first.byte(first.len() - 1u64)) == 107u8 && is_amount(first[0u64..first.len() - 1u64]) { q = "${first[0u64..first.len() - 1u64]} km${q[first.len()..]}" }
     for sep in [" at ", " @ ", " over ", " / "] {

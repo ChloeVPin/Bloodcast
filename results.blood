@@ -578,6 +578,8 @@ pub fn answer_row(a: Answer, score: i64, section: str) -> ResultItem {
     ResultItem { kind: .Calculator, title: a.text.clone(), note: a.note.clone(), payload: "equals", action: .Copy(if a.copy.len() > 0u64 { a.copy.clone() } else { a.text.clone() }), score, section: section.clone() }
 }
 
+priv fn starts_word(title: str, at: Option<u64>) -> bool { if at is .Some(i) { is_boundary(title, i) } else { false } }
+
 /// Recompute `results` from the current query, mode, and data sources.
 pub fn rebuild(mut s: State) {
     s.rows += 1
@@ -640,7 +642,7 @@ pub fn rebuild(mut s: State) {
                     for o in mut out {
                         let title = plain(o.title)
                         let at = find_ci(f.q, title, 0u64)
-                        if eq_ci(title, f.q) || (at == .Some(0u64) && (o.kind is .App || !sure)) || (at is .Some(_) && o.kind is .App && !sure) { o.score += SUM_SCORE }
+                        if eq_ci(title, f.q) || (at == .Some(0u64) && (o.kind is .App || !sure)) || (o.kind is .App && !sure && starts_word(title, at)) { o.score += SUM_SCORE }
                     }
                 }
                 if row is .Some(r) { out.push(r.clone()) }
