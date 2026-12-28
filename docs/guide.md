@@ -117,7 +117,7 @@ Search for Bookmarks, or give it a shortcut. It finds those of Chrome, Edge, Bra
 
 ## Running processes
 
-Search for Running Processes, or type `kill`. It lists your own apps and programs with the memory and the processor time they take, the helpers of an app in one row. Cmd+P sorts by either. Return quits an app or stops a program, after asking. Two with the same name are told apart by their process ID. Cmd+K has Force Quit, the process ID and the path. What the system needs to keep you logged in is left out.
+Search for Running Processes, or type `kill`. It lists your own apps and programs with the memory and the processor time they take, the helpers of an app in one row. Cmd+P sorts by either, or shows only those that listen on a port. Type `port 3000` in the search to see what holds that one, and to stop it. Return quits an app or stops a program, after asking. Two with the same name are told apart by their process ID. Cmd+K has Force Quit, the process ID and the path. What the system needs to keep you logged in is left out.
 
 ## Pasting into other apps
 

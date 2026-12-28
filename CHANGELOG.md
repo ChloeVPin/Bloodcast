@@ -39,7 +39,7 @@
 - Timers: type `timer 10m`, `timer 25 min tea` or `remind me in 20 minutes to call`. The time left stands on top of the search, Cmd+K there adds minutes, and a sound and a message tell when it is up
 - Alarms and reminders for any day of the year ahead: `alarm 7am`, `remind me to call mom at 5pm` or `remind me friday to pay rent`
 - Timers and alarms stay when Bloodcast quits or the computer restarts
-- Running Processes shows what each app and program takes, with its helpers in one row, and quits or stops it
+- Running Processes shows what each app and program takes, with its helpers in one row, and quits or stops it. It also tells which one listens on a port: type `port 3000` or `kill port 3000`
 - The calculator answers dates and times (`days until march 3`, `3pm london in new york`), number bases, tips, discounts and split bills, and knows about 150 units. `10 km` alone is shown in miles, `72 f` in Celsius, `march 3` with its weekday, and `90 min` in hours, with a timer to start for it. `tokyo` tells the time there, and `christmas` the day
 - It also takes sums in words (`max 3 5 9`, `double 50`), a parenthesis that is still open, and numbers written `1 234,5` or `1.234,5`. `5 gb at 100 mbps` tells how long a download takes, and `10 km in 50 min` how fast a run was
 - It converts about 150 currencies (`100 usd to eur`) once you turn that on in Settings, Search. While it is on, Bloodcast gets one table of rates from [Frankfurter](https://frankfurter.dev) once a day. Nothing you type leaves your computer. `100 usd in` lists what you can convert to, with the currencies you use first, and `$20` alone is shown in three

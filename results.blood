@@ -306,8 +306,8 @@ priv fn command_words(kind: str) -> str {
         "windows" => "Bloodcast, Switch Windows"
         "menus" => "Bloodcast, Menu Bar"
         "bookmarks" => "Bloodcast, Favorites"
-        "processes" => "Kill Force Quit Stop Activity Task Manager, CPU Memory RAM Usage"
-        "command" => "Terminal, Shell, Console Prompt, Command Line, Execute Script >"
+        "processes" => "Kill Force Quit Stop Activity Task Manager, CPU Memory RAM Usage, Listening Ports"
+        "command" => "Terminal, Shell, Console Prompt, Command Line, Execute Script, Bash Zsh Cmd >"
         "new-snippet" => "Create Add Save"
         "new-link" => "Create Add Save, Quicklinks, Quick Link"
         "settings" => "Bloodcast, Preferences Prefs Options"
@@ -638,6 +638,7 @@ pub fn rebuild(mut s: State) {
                 if here_row(s, "Results") is .Some(r) { out.push(r) }
                 add_jobs(mut out, s, f.q)
                 add_volume(mut out, typed)
+                add_ports(mut out, typed, MEANT)
                 add_awake(mut out, s, typed)
                 // What is only told by the way leaves room for the rest: Tokyo is a tower among the emoji too.
                 let told = if row is .Some(r) { r.score == SCATTERED && r.kind is .Calculator } else { false }

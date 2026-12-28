@@ -913,6 +913,7 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
     }
     if item.kind is .Bookmark { if main is .Open(link) { first.push(MenuItem { label: "Save as Link…", act: .Run(ask_link(link)) }) } }
     if process_of(s, item) is .Some(p) {
+        for i in 0..p.ports.len() { if i < 3u64 { first.push(MenuItem { label: "Open localhost:${p.ports[i]}", act: .Run(.Open("http://localhost:${p.ports[i]}")) }) } }
         first.push(MenuItem { label: "Copy Process ID", act: .Run(.Copy("${p.pid}")) })
         first.push(MenuItem { label: "Copy Path", act: .Run(.Copy(p.path.clone())) })
         first.push(MenuItem { label: s.os.show_label(), act: .Run(.Reveal(if p.app.starts_with("/") { p.app.clone() } else { p.path.clone() })), hint: "⌘↩" })
