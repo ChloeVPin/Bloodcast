@@ -26,6 +26,8 @@ With a mouse, the highlight follows the pointer. Click to open. The button at th
 
 ## What you can type
 
+Bloodcast shows examples itself: type `?`, or `help timer` for those about something. Return tries the selected one, and Esc goes back to the list.
+
 - **An app name.** Favorites and what you use most come first. A dot marks what is running.
   Hide from Search in Cmd+K leaves out what you never want to see, until you choose Show Again in Settings, Search.
 - **An alias.** A short name of your own, such as `dc` for Discord. It puts that result first.
@@ -80,7 +82,7 @@ A shortcut works from any app and does what Return does. A view opens in Bloodca
 
 Links open Bloodcast from another app, a note or a script:
 
-- `bloodcast://clipboard`, and in the same way `files`, `screenshots`, `snippets`, `emoji`, `windows`, `menus`, `bookmarks`, `projects`, `processes`, `notes`, `downloads` and `settings`
+- `bloodcast://clipboard`, and in the same way `files`, `screenshots`, `snippets`, `emoji`, `windows`, `menus`, `bookmarks`, `projects`, `processes`, `notes`, `examples`, `downloads` and `settings`
 - `bloodcast://search?text=10+km+to+mi` types something into the search. It works for the others too, such as `bloodcast://emoji?text=heart`
 
 A link only shows something. It never runs, opens or changes anything by itself, and it can't fill in a command after `>`. In a terminal, use `open bloodcast://clipboard` on a Mac, and `bloodcast open clipboard` or `bloodcast search 10 km to mi` on Linux.

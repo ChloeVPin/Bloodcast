@@ -371,6 +371,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
     if state.sandbox { load_fixture(mut state) } else { load_all(mut state) }
     show_names(mut state.apps, [], state.home)
     state.news.own = app_version()
+    if !state.sandbox { greet(mut state) }
     if !state.sandbox { state.zone = local_zone() }
     rebuild(mut state)
     state.scanned_at = state.now

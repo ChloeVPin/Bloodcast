@@ -25,6 +25,7 @@ priv const PLACES: Vec<(Mode, str, str)> = [
     (.Windows, "windows|window", "")
     (.Menus, "menu items|menu item|menu", "")
     (.Processes, "processes|process", "force quit|force close|kill")
+    (.Examples, "help with|help|examples|example", "")
 ]
 
 priv fn said_words(typed: str) -> Vec<str> { [w.clone() for w in typed.split(" ") if w.len() > 0u64] }

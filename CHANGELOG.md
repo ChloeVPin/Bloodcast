@@ -13,6 +13,7 @@
 - Menu Items finds what is in the menus of the app you came from, and Return chooses it
 - Bookmarks finds those of Chrome, Edge, Brave, Vivaldi, Opera and Firefox by name, site or folder
 - Recent Projects lists the folders you last had open in VS Code, Cursor, Windsurf, VSCodium, IntelliJ, Android Studio and others, also those on servers. Return opens one in its editor, and Cmd+K opens a terminal there
+- What You Can Type: about 30 examples of what the search understands. Type `?` or `help` to see them, and Return to try one. After an update, the search offers What’s New for a few days
 - Quick Notes: type `note buy milk` to keep something, `add bread to shopping` to go on with a note, and Tick Off in Cmd+K for lists. Each one is a text file in `~/.bloodcast/notes/`, and the search finds what is in it
 - Running Processes shows what each app and program takes, with its helpers in one row, and quits or stops it. It also tells which one listens on a port: type `port 3000` or `kill port 3000`
 
@@ -65,7 +66,7 @@
 
 - Say what you want in a few words: `quit safari`, `turn off wifi`, `volume 30`, `heart emoji`, `clipboard invoice` or `find report`
 - Search one website: `youtube cats`, `wiki ada lovelace` or `maps berlin`. `translate good morning to german` opens Google Translate
-- The search knows other words for things: `reboot` finds Restart, `do not disturb` finds Focus, `imessage` finds Messages, and `help` finds the guide to Bloodcast
+- The search knows other words for things: `reboot` finds Restart, `do not disturb` finds Focus, and `imessage` finds Messages
 - Fewer names that only have the letters you typed scattered in them, so that what you see is what you meant
 - Give your favorites the order you like, with Cmd+Option+Up and Down or from Cmd+K. It works for pinned copies and favorite emoji too
 - Hide from Search in Cmd+K leaves out what you never look for. Settings, Search shows it again
