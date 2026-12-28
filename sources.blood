@@ -9,7 +9,7 @@ pub struct AppEntry {
     pub place: str = ""
     /// Its file name, when macOS shows another one: people may look for either.
     pub file: str = ""
-    /// What else it can be found by, such as "Web Browser". macOS has nothing of the kind.
+    /// What else it can be found by, such as "Web Browser". macOS says nothing of the kind, see `name_known`.
     pub words: str = ""
 }
 
@@ -177,7 +177,39 @@ pub fn scan_apps(os: Os) -> Vec<AppEntry> needs { std.sys.Fs, std.sys.Env } { if
 pub fn builtin_system(os: Os, desk: Desk) -> Vec<SystemEntry> {
     let out = deed_entries()
     for e in if os is .Linux { linux_system(desk) } else { mac_system() } { out.push(e.clone()) }
+    for e in mut out { if e.words.len() == 0u64 { e.words = also_called(ACTION_WORDS, e.name) } }
     out
+}
+
+/// What else people call the system actions, wherever they come from.
+priv const ACTION_WORDS: str = "Toggle Mute|Unmute Sound Audio Silence
+Volume Up|Louder Sound Audio
+Volume Down|Quieter Lower Sound Audio
+Toggle Microphone|Mute Unmute Mic
+Play or Pause|Resume Music Song Media Video
+Next Track|Skip Song Music Media
+Previous Track|Last Song Back Music Media
+Hide All Other Apps|Hide Others
+Quit All Other Apps|Quit Others, Close All
+Quit All Apps|Close All
+Lock Screen|Lock Computer
+Sleep|Suspend Standby
+Sleep Displays|Turn Off Screen Monitor
+Start Screen Saver|Screensaver
+Toggle Dark Mode|Light Mode Appearance Theme
+Toggle Wi-Fi|Turn Off Wireless WLAN
+Show Desktop|Hide Windows
+Eject All Disks|Unmount Drives USB
+Open Trash|Bin, Recycle Bin
+Empty Trash|Bin, Recycle Bin
+Log Out|Sign Out, Signout, Logoff
+Restart|Reboot
+Shut Down|Power Off, Poweroff, Turn Off"
+
+/// What `table` has for `name`: lines of a name, a bar and the other words for it.
+pub fn also_called(table: str, name: str) -> str {
+    for line in table.lines() { if line.len() > name.len() && line.byte(name.len()) == 124u8 && line.starts_with(name) { return line[name.len() + 1u64..].clone() } }
+    ""
 }
 
 /// The panes of the system's own settings, as far as they are the same on every computer.

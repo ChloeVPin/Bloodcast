@@ -188,6 +188,8 @@ test "window commands are found by name, by their initials and by what they are 
     assert first_title(searched("lh")) == "Left Half"
     assert first_title(searched("max")) == "Maximize"
     assert first_title(searched("next d")) == "Next Display"
+    assert first_title(searched("snap left")) == "Left Half" && first_title(searched("half")) == "Left Half"
+    assert first_title(searched("third")) == "First Third"
     let all = searched("window")
     assert first_title(all) == "Open Windows"
     let n: u64 = 0

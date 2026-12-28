@@ -17,6 +17,7 @@
 - Menu Items finds what is in the menus of the app you came from, and Return chooses it
 - Bookmarks finds those of Chrome, Edge, Brave, Vivaldi, Opera and Firefox by name, site or folder
 - More system actions: volume, media keys, Wi-Fi, eject, hide or quit all other apps and more. Quitting and everything else that could cost work asks first
+- The search knows other words for things: `reboot` finds Restart, `do not disturb` finds Focus, and `imessage` finds Messages
 - Passwords, PINs, UUIDs, random numbers, dice and coins: type `new password`, `uuid`, `random 1-100` or `2d6`
 - Type a color, such as `#c8152f`, to see it and to get it as RGB, HSL or hex. Pick Color copies one from the screen
 - Keep Awake keeps the computer and its display on, for as long as you like or for 1 or 4 hours
