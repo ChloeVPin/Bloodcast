@@ -116,7 +116,7 @@ test "an answer stays while it is shown, and another one is made on request" {
     rebuild(mut s)
     assert s.results[0u64].title == first
     update(mut s, .OpenActions)
-    assert s.menu.items.any(|m| m.label == "Paste") && !s.menu.items.any(|m| m.label == "Paste As…")
+    assert s.menu.items.any(|m| m.label == "Paste") && !s.menu.items.any(|m| m.label == "Paste As")
     let at = s.menu.items.find_index(|m| m.act is .Another) ?? 99u64
     assert at < 99u64
     update(mut s, .Pick(at))

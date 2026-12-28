@@ -110,7 +110,7 @@ test "the skin tone is chosen in the actions, saved, and shown at once" {
     update(mut s, .OpenActions)
     let labels = [m.label.clone() for m in s.menu.items]
     assert labels.contains("Paste into Notes") && labels.contains("Copy") && labels.contains("Copy Name") && labels.contains("Copy Unicode") && labels.contains("Add to Favorites")
-    let at = (labels.find_index(|l| l == "Skin Tone…") ?? 99u64)
+    let at = (labels.find_index(|l| l == "Skin Tone") ?? 99u64)
     update(mut s, .Pick(at))
     assert s.menu.open && s.menu.title == "Skin Tone" && s.menu.sel == 0u64 && s.menu.items.len() == 6u64
     update(mut s, .Pick(4u64))
@@ -122,7 +122,7 @@ test "the skin tone is chosen in the actions, saved, and shown at once" {
     assert s.habits.len() == 1u64 && s.habits[0].key == "emoji:👍"
     update(mut s, .SetQuery("rocket"))
     update(mut s, .OpenActions)
-    assert s.menu.items.find_index(|m| m.label == "Skin Tone…") is .None
+    assert s.menu.items.find_index(|m| m.label == "Skin Tone") is .None
 }
 
 test "the setting for the skin tone is read, and nonsense is reported" {

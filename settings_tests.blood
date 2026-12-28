@@ -140,7 +140,7 @@ test "every control on every page, in every state, means something" {
                 assert pane_event(s, k.0, k.1) is .Some(_)
                 seen += 1u64
             }
-            for line in form(s).lines() { assert "WSGRCFHBNE".contains(line.split("\t")[0]) && line.split("\t").len() > 1u64 }
+            for line in form(s).lines() { assert "WSTPGRCFHBNE".contains(line.split("\t")[0]) && line.split("\t").len() > 1u64 }
         }
     }
     assert seen > 80u64 && pane_event(s, "nonsense", "") is .None && pane_event(s, "switch:nonsense", "1") is .None
@@ -153,7 +153,7 @@ test "a search in the sidebar looks through every page" {
         update(mut s, .Pane(.FindSetting(q.0.clone())))
         let groups = found_settings(s)
         assert groups.len() == 1u64 && groups[0].title == q.1
-        assert form(s).contains("G\t${q.1}\n")
+        assert form(s).contains("G\t${q.1}\t\n")
     }
     update(mut s, .Pane(.FindSetting("clipboard")))
     let titles: Vec<str> = [g.title.clone() for g in found_settings(s)]
@@ -252,4 +252,12 @@ test "where no app can have shortcuts, the settings say what to do instead" {
     s.bindings = [Binding { target: "view:clipboard", shortcut: "cmd+j", refused: true }]
     update(mut s, .Pane(.Go(.Shortcuts)))
     assert binding_rows(s)[0].about == "This desktop lets no app have shortcuts"
+}
+
+test "Edit in Settings names the file for the editor, with what is wrong in it" {
+    let s = State { own_dir: "/own", problems: ["commands.tsv: line 2 is not name, tab, kind, tab, value"] }
+    s.pane.page = .Search
+    let sent = form(s)
+    assert sent.contains("\nC\tpush\tedit_commands\tEdit\t0\t/own/commands.tsv\n")
+    assert sent.contains("\nP\tcommands.tsv: line 2 is not name, tab, kind, tab, value\n")
 }

@@ -24,7 +24,7 @@ test "parts of a path" {
 
 test "a file gets another name" {
     let s = asked(ask_rename("/home/me/Documents/plan.md"))
-    assert s.query == "plan.md" && asking_hint(s) == "Rename “plan.md”…" && s.results.len() == 0u64 && empty_subtitle(s).starts_with("Change the name")
+    assert s.query == "plan.md" && asking_hint(s) == "Rename “plan.md”" && s.results.len() == 0u64 && empty_subtitle(s).starts_with("Change the name")
     update(mut s, .SetQuery("Plan 2.md"))
     assert shown_titles(s) == "Plan 2.md" && s.results[0].note == "" && primary_label(s, s.results[0]) == "Rename"
     assert action_of(s, s.results[0]) == Action.File { deal: .Rename, from: "/home/me/Documents/plan.md", to: "/home/me/Documents/Plan 2.md" }
@@ -45,7 +45,7 @@ test "a file gets another name" {
 
 test "a folder is chosen from a few, by its name or by its path" {
     let s = asked(ask_folder("/home/me/Downloads/plan.md", false))
-    assert asking_hint(s) == "Move “plan.md” to…" && shown_titles(s) == "Documents|Home Folder" && primary_label(s, s.results[0]) == "Move" && s.results[0].note == ""
+    assert asking_hint(s) == "Move “plan.md” to" && shown_titles(s) == "Documents|Home Folder" && primary_label(s, s.results[0]) == "Move" && s.results[0].note == ""
     assert action_of(s, s.results[0]) == Action.File { deal: .Move, from: "/home/me/Downloads/plan.md", to: "/home/me/Documents/plan.md" }
     update(mut s, .SetQuery("docu"))
     assert shown_titles(s) == "Documents"
@@ -93,15 +93,15 @@ test "the menu of a file offers it, but not for the folders that everybody has" 
     s.look.here = "/home/me/a.txt"
     update(mut s, .SetQuery("~/a.txt"))
     update(mut s, .OpenActions)
-    for label in ["Rename…", "Move to…", "Copy to…"] { assert s.menu.items.any(|m| m.label == label) }
+    for label in ["Rename", "Move to", "Copy to"] { assert s.menu.items.any(|m| m.label == label) }
     let d = filer("documents")
     update(mut d, .OpenActions)
-    assert d.menu.items.any(|m| m.label == "Copy Path") && !d.menu.items.any(|m| m.label == "Rename…")
+    assert d.menu.items.any(|m| m.label == "Copy Path") && !d.menu.items.any(|m| m.label == "Rename")
     s.look.here = "/home"
     update(mut s, .CloseMenu)
     update(mut s, .SetQuery("/home"))
     update(mut s, .OpenActions)
-    assert s.menu.open && !s.menu.items.any(|m| m.label == "Move to…")
+    assert s.menu.open && !s.menu.items.any(|m| m.label == "Move to")
 }
 
 test "how it ended is told" {

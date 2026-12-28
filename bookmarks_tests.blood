@@ -120,7 +120,7 @@ test "the view lists them by folder, finds them by name, site and folder, and fo
     }
     update(mut s, .SetQuery("bread"))
     update(mut s, .OpenActions)
-    assert std.text.join([m.label.clone() for m in s.menu.items], "|") == "Open|Copy Link|Save as Link…"
+    assert std.text.join([m.label.clone() for m in s.menu.items], "|") == "Open|Copy Link|Save as Link"
     update(mut s, .CloseMenu)
     // With one browser its name says nothing.
     take_bookmarks(mut s, [b.clone() for b in made_up_bookmarks() if b.browser == "Chrome"])

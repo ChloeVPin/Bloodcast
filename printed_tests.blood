@@ -30,7 +30,7 @@ test "a command shows its lines, which are found, copied and run again" {
     assert sh.printed is .Shown && sh.command == "df -h"
     started(mut s, 5u64, "Disk", .Showing)
     show_printed(mut s, sh, 5u64)
-    assert is_showing(s) && is_inside(s) && s.query == "" && s.results.len() == 0u64 && field_hint(s) == "Disk…"
+    assert is_showing(s) && is_inside(s) && s.query == "" && s.results.len() == 0u64 && field_hint(s) == "Disk"
     assert empty_title(s) == "Disk" && empty_subtitle(s) == "Running…" && wanted_files(s) == ""
     take_text(mut s, "Size  Used\n\n10G   4G\r\n\u{1B}[31m20G\u{1B}[0m   9G \n", 50u64, .Some(0u64))
     assert s.results.len() == 3u64 && s.results[2u64].title == "20G   9G" && s.results[0u64].section == "Disk" && s.status == ""

@@ -63,6 +63,10 @@ struct PaletteWindow {
     left: bool = false
     /// Bloodcast has a menu bar and a Dock icon now.
     regular: bool = false
+    /// The user is moving it.
+    grabbed: bool = false
+    /// It stays when another app gets the keyboard, to take pictures of it. For development only.
+    pinned: bool = false
 }
 
 /// Give Bloodcast a menu bar and a Dock icon of its own, or take them away. macOS shows the palette over
@@ -110,17 +114,41 @@ fn pull_scroll(mut s: State, w: ui.Scene<Msg>) {
     }
 }
 
-fn PaletteWindow.place(mut p: PaletteWindow) needs { ui.WindowHost } {
+fn PaletteWindow.place(mut p: PaletteWindow, moved: Away) needs { ui.WindowHost } {
     let d = p.sh.display_at_pointer() ?? p.sh.window_display() ?? ui.DisplayMetrics.zero()
     let r = d.visible_rect()
     if r.w <= 0.0 || r.h <= 0.0 { return }
-    let x = r.x + (r.w - WIN_W) / 2.0
-    // A small display has no room for the usual gap above.
-    let usual = r.y + r.h - r.h * 0.12 - WIN_H
-    let y = if usual < r.y + 8.0 { r.y + 8.0 } else { usual }
-    // On whole points, or a 1x display would blur everything.
-    let _ = p.sh.set_panel_origin(std.f32.round(x), std.f32.round(y))
+    let at = palette_place(r, moved)
+    let _ = p.sh.set_panel_origin(at.0, at.1)
 }
+
+/// The palette was pressed where nothing is. It goes along with the pointer, and a double click puts it back.
+fn PaletteWindow.grab(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native } {
+    let how = Native.grab_palette()
+    if how == 0u64 { return }
+    if how == 1u64 { p.grabbed = true } else {
+        p.grabbed = false
+        s.prefs.moved = Away {}
+        p.place(s.prefs.moved)
+        keep_place(mut s)
+    }
+    // Nobody tells the view when it is let go.
+    p.w.input_with(mut s, .Cancel, draw, on_msg)
+}
+
+/// Once the palette is let go, remember where.
+fn PaletteWindow.settle(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native } {
+    if !p.grabbed || Native.holds_palette() == 1u64 { return }
+    p.grabbed = false
+    let r = (p.sh.window_display() ?? ui.DisplayMetrics.zero()).visible_rect()
+    if r.w <= 0.0 || r.h <= 0.0 { return }
+    let moved = palette_moved(r, Native.palette_x(), Native.palette_y())
+    if moved == s.prefs.moved { return }
+    s.prefs.moved = moved
+    keep_place(mut s)
+}
+
+fn keep_place(mut s: State) { s.changed.push(("position", "${s.prefs.moved.right} ${s.prefs.moved.down}")) }
 
 fn PaletteWindow.hide(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native } {
     if !s.headless {
@@ -175,7 +203,7 @@ fn PaletteWindow.show(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
     s.rung = []
     // Asked before the first frame, which would say that there are no files.
     poll_files(mut s, true)
-    if !s.headless { p.place() }
+    if !s.headless { p.place(s.prefs.moved) }
     s.shows += 1
     p.w.prefer(if s.headless { ui.MotionPref.Instant } else { motion_pref() })
     s.more_contrast = Native.more_contrast() == 1u64
@@ -226,8 +254,9 @@ fn PaletteWindow.frame(mut p: PaletteWindow, mut s: State, dirty: bool) needs { 
         present_check(mut s, mut p.sh, mut p.w, kind)
         return
     }
-    let _ = p.sh.present(mut p.w, kind, p.w.wants_frame())
+    // The glass first: macOS shows it a moment later than what Blood draws.
     let native = sync_glass(s, p.w)
+    let _ = p.sh.present(mut p.w, kind, p.w.wants_frame())
     if native != s.native_glass {
         s.native_glass = native
         s.dirty = true
@@ -260,6 +289,8 @@ fn PaletteWindow.listen(mut p: PaletteWindow, mut s: State, wait_ms: u64) -> boo
             let x = p.ev.get(i).a.to_f32() / 16.0
             let y = p.ev.get(i).b.to_f32() / 16.0
             moved = .Some((x, y))
+        } else if k == ui.engine.EV_DOWN {
+            if !s.headless && palette_grip(s, p.w, p.ev.get(i).a.to_f32() / 16.0, p.ev.get(i).b.to_f32() / 16.0) { p.grab(mut s) }
         } else if k == ui.EV_REOPEN {
             // The user opened the app again while it was running.
             if !p.visible { s.toggle = true }
@@ -273,7 +304,7 @@ fn PaletteWindow.listen(mut p: PaletteWindow, mut s: State, wait_ms: u64) -> boo
             // Quick Look may take the keyboard for a click. It belongs to the palette.
             if p.visible && s.look.peek && Native.looking() == 1u64 {
                 s.look.away = true
-            } else if p.visible && p.had_focus {
+            } else if p.visible && p.had_focus && !p.pinned {
                 if s.headless { s.want_hide = true; p.left = true } else { p.lost_at = std.sys.Clock.now() }
             }
             p.had_focus = false
@@ -331,6 +362,7 @@ fn PaletteWindow.after_look(mut p: PaletteWindow, mut s: State) needs { ui.Windo
     if now == 1u64 { return }
     s.look.away = false
     if now == 2u64 {
+        if p.pinned { return }
         s.want_hide = true
         // Or the app from before would be fetched in front of the one the user went to.
         p.left = true
@@ -399,12 +431,12 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
         std.sys.Stdio.eprintln("bloodcast: could not open the palette window")
         return 2u8
     }
-    if !headless && !sh.set_glass(ui.GlassKnobs.glass(ui.GlassStyle.Regular, PANEL_RADIUS)) {
+    if !headless && !sh.set_glass(ui.GlassKnobs.glass(ui.GlassStyle.Clear, PANEL_RADIUS)) {
         std.sys.Stdio.eprintln("bloodcast: native glass is not available on this system")
     }
     if !headless { let _ = sh.set_dock_icon_visible(false) }
     let w: ui.Scene<Msg> = ui.Scene.open<Msg>(512u64, WIN_W, WIN_H)
-    let p = PaletteWindow { sh, w, ev: std.buf.filled<ui.engine.HostEvent>(32u64, no_event()) }
+    let p = PaletteWindow { sh, w, ev: std.buf.filled<ui.engine.HostEvent>(32u64, no_event()), pinned: !state.sandbox && (std.sys.Env.var("BLOODCAST_PINNED") ?? "") == "1" }
     let unregistered = false
     let reads = true
     let styled = false
@@ -462,7 +494,12 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
         } else if !(act is .None) {
             // With the palette hidden, a global shortcut asked for it, and a problem brings the palette.
             if !p.visible { say(mut state, "") }
+            let copied = state.copied.clone()
+            state.copied = ""
+            let row = state.results.get_cloned(state.sel)
+            let reads_image = act is .CopyWords { .. }
             execute_action(mut state, mut p.sh, move act)
+            if state.want_hide && p.visible && copied.len() > 0u64 { stay_copied(mut state, row, if reads_image { "Reading the text…" } else { copied }) }
             if state.want_hide && tell.len() > 0u64 { Native.tell(tell) }
             if !p.visible && state.status_bad {
                 state.notice = state.status.clone()
@@ -602,6 +639,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
         }
         p.after_look(mut state)
         p.after_loss(mut state)
+        p.settle(mut state)
         if Native.icons_outdated() == 1u64 {
             state.art.drop_files(mut p.sh)
             for q in mut panes { state.pane.art.drop_files(mut q.sh) }

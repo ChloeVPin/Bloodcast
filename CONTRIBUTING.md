@@ -10,6 +10,13 @@ elsewhere. `make test-ui` runs the palette alone. Its pictures go to `dist/`.
 Settings, Quick Look, the menus and the glass need real windows: `make test-native` runs the live
 self-check below.
 
+To take pictures of the palette, start it so that it stays open when you click elsewhere. Esc and the
+shortcut still close it. Quit Bloodcast first:
+
+```sh
+open --env BLOODCAST_PINNED=1 dist/Bloodcast.app
+```
+
 ## Before you send a change
 
 ```sh

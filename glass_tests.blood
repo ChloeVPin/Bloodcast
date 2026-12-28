@@ -196,7 +196,8 @@ test "an app is taken out of the history from a menu that scrolls, the running o
     s.running = ["/usr/share/applications/app7.desktop"]
     s.prefs.skip = ["App 0"]
     let w = pane_scene(mut s)
-    let r = control_at(w, s, 1u64, "skip_add", "skipped")
+    let add = settings_scroll_id(s).index(1u64).child("head").child("skipped").child("action")
+    let .Some(r) = w.rect_of(add) else { return assert false }
     let (x, y) = (r.x + 10.0, r.y + 12.0)
     send_pane(mut s, mut w, .Down { x, y })
     send_pane(mut s, mut w, .Up { x, y })
@@ -220,7 +221,7 @@ test "an app is taken out of the history from a menu that scrolls, the running o
     send_pane(mut s, mut w, .Key { key: .Enter })
     assert s.pane.touch.popup.key == "" && s.prefs.skip == ["App 0", last.clone()] && s.changed[0].1 == "App 0, $last"
     // An app is not offered twice.
-    send_pane(mut s, mut w, .Focus { id: settings_scroll_id(s).index(1u64).child("card").child("row_skip_add").child("skipped").child("action") })
+    send_pane(mut s, mut w, .Focus { id: add })
     send_pane(mut s, mut w, .Key { key: .Space })
     assert s.pane.touch.popup.choices.len() == 58u64
 }

@@ -32,6 +32,22 @@ iconutil -c icns "$SET" -o assets/Bloodcast.icns
 cp "$SET/icon_512x512.png" assets/icon.png
 echo "wrote assets/Bloodcast.icns and icon.png"
 
+# The icon in each style of macOS, for the About page.
+mkdir -p assets/icons
+style() {
+    out=$1 look=$2
+    shift 2
+    if [ -n "${ICTOOL:-}" ]; then run() { "$ICTOOL" "$@"; }; else run() { macbuild ictool "$@"; }; fi
+    run assets/Bloodcast.icon --export-image --output-file "assets/icons/$out.png" --platform macOS --rendition "$look" \
+        --width 80 --height 80 --scale 2 "$@" >/dev/null
+}
+style Light Default
+style Dark Dark
+style ClearLight ClearLight
+style ClearDark ClearDark
+style Tinted TintedLight --tint-color 0.97 --tint-strength 0.8
+echo "wrote assets/icons"
+
 # The layered Liquid Glass icon. It is kept in the project, so building the app needs no Xcode.
 macbuild icon assets/Bloodcast.icon "$TMP/layered"
 cp "$TMP/layered/Assets.car" assets/Assets.car

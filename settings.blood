@@ -443,6 +443,10 @@ pub struct FormRow {
 pub struct FormGroup {
     pub title: str = ""
     pub foot: str = ""
+    /// What the page is most about: a Mac shows it large, above the rest.
+    pub lead: bool = false
+    /// What stands at the end of its heading.
+    pub more: Vec<Control> = []
     pub rows: Vec<FormRow>
 }
 
@@ -452,7 +456,7 @@ priv fn button(key: str, label: str) -> Control { .Push { key: key.clone(), labe
 /// A button that destroys something, and says so once it was clicked.
 priv fn danger(s: State, what: Danger, key: str, label: str) -> Control {
     let asked = s.pane.sure == .Some(what)
-    .Push { key: key.clone(), label: if asked { "Click Again to $label" } else { "$label…" }, danger: asked }
+    .Push { key: key.clone(), label: if asked { "Click Again to $label" } else { "$label" }, danger: asked }
 }
 
 priv fn general_groups(s: State) -> Vec<FormGroup> {
@@ -464,8 +468,8 @@ priv fn general_groups(s: State) -> Vec<FormGroup> {
         _ => "Starts hidden, ready for the shortcut"
     }
     let out: Vec<FormGroup> = [
-        FormGroup { rows: [
-            FormRow { key: "hotkey", title: "Open Bloodcast", sub: if s.by_hand { "In your desktop’s settings, add a shortcut that runs “bloodcast toggle”" } else if recording { "Esc cancels" } else if refused { "${s.refusal[0u64..find_ci(". ", s.refusal, 0u64) ?? s.refusal.len()]}. Click the shortcut to record another" } else { "Shows and hides it from any app" }, bad: refused, also: "shortcut hotkey keyboard", controls: if s.by_hand { [] } else { [Control.Keys { target: "", caps: std.text.join(s.os.caps(s.prefs.hotkey), " ") }] } }
+        FormGroup { lead: true, rows: [
+            FormRow { key: "hotkey", title: "Open Bloodcast", sub: if s.by_hand { "In your desktop’s settings, add a shortcut that runs “bloodcast toggle”" } else if recording { "Esc cancels" } else if refused { "${s.refusal[0u64..find_ci(". ", s.refusal, 0u64) ?? s.refusal.len()]}. Click the shortcut to record another" } else { "Shows and hides it from any app. Click the keys to change them" }, bad: refused, also: "shortcut hotkey keyboard", controls: if s.by_hand { [] } else { [Control.Keys { target: "", caps: std.text.join(s.os.caps(s.prefs.hotkey), " ") }] } }
         ] }
         FormGroup { rows: [
             FormRow { key: "login", title: "Open at login", sub: login, bad: s.pane.login == 2u64, also: "start startup launch", controls: if s.pane.login == 3u64 { [] } else { [Control.Toggle { key: "login", on: s.pane.login != 0u64 }] } }
@@ -494,7 +498,7 @@ priv fn add_app(s: State) -> Control {
         }
         if running { split = choices.len() }
     }
-    .Add { key: "skipped", label: "Add App…", choices, split }
+    .Add { key: "skipped", label: "Add App", choices, split }
 }
 
 priv fn clipboard_groups(s: State) -> Vec<FormGroup> {
@@ -506,12 +510,13 @@ priv fn clipboard_groups(s: State) -> Vec<FormGroup> {
     if hours.find_index(|h| h.0 == "${s.prefs.clip_hours}") is .None { hours.push(("${s.prefs.clip_hours}", keep_label(s.prefs.clip_hours))) }
     first.push(FormRow { key: "keep", title: "Forget each copy", also: "expire delete hours", controls: [Control.Choose { key: "keep", value: "${s.prefs.clip_hours}", choices: hours }] })
     let skipped = [FormRow { key: "skip:$name", title: name.clone(), also: "ignored disabled apps", controls: [button("unskip:$name", "Remove")] } for name in s.prefs.skip]
-    skipped.push(FormRow { key: "skip_add", title: if s.prefs.skip.len() == 0u64 { "No apps" } else { "" }, also: "ignored disabled apps", controls: [if s.os is .Linux { add_app(s) } else { button("skip_add", "Add App…") }] })
+    if skipped.len() == 0u64 { skipped.push(FormRow { key: "skip_none", title: "No apps", also: "ignored disabled apps" }) }
+    let add = if s.os is .Linux { add_app(s) } else { button("skip_add", "Add App") }
     let pins = pin_count(s.clipboard)
     let loose = s.clipboard.len() - pins
     [
         FormGroup { rows: first, foot: "Copies stay in memory and are never saved to disk." }
-        FormGroup { title: "Never keep copies from", rows: skipped, foot: "What an app marks as secret is never kept, whichever app it is." }
+        FormGroup { title: "Never keep copies from", more: [add], rows: skipped, foot: "What an app marks as secret is never kept, whichever app it is." }
         FormGroup { rows: [FormRow { key: "history", title: "Clear history", sub: if pins > 0u64 { "${count_of(loose, "item")}. The $pins you pinned stay" } else { count_of(loose, "item") }, also: "delete empty pins", controls: if loose > 0u64 { [danger(s, .ClearHistory, "clear", "Clear")] } else { [] } }] }
     ]
 }
@@ -527,23 +532,23 @@ priv fn files_groups(s: State) -> Vec<FormGroup> {
             foot: s.os.pick("Bloodcast asks Spotlight, which keeps its list on this Mac. Folders you hide from Spotlight stay hidden here.", "Bloodcast looks through your folders itself, and keeps no list. Hidden folders and what Git ignores are left out.")
         }
         FormGroup { title: "Screenshots", rows: [FormRow { key: "read", title: "Find screenshots by their text", sub: if s.look.no_reader { "Install Tesseract to use this. It reads them here, into a private file" } else { s.os.pick("Read on this Mac and kept in a private file. Turning this off deletes it", "Tesseract reads them here, into a private file. Turning this off deletes it") }, also: "ocr image words", controls: [switch_of(s.prefs, .ReadScreenshots)] }] }
-        if s.os is .Linux { FormGroup { rows: [] } } else { FormGroup { rows: [FormRow { key: "access", title: "Something missing?", sub: "macOS may keep some folders from Bloodcast", also: "permission full disk access privacy", controls: [button("access", "Open System Settings…")] }] } }
+        if s.os is .Linux { FormGroup { rows: [] } } else { FormGroup { rows: [FormRow { key: "access", title: "Something missing?", sub: "macOS may keep some folders from Bloodcast", also: "permission full disk access privacy", controls: [button("access", "Open System Settings")] }] } }
     ]
 }
 
 priv fn search_groups(s: State) -> Vec<FormGroup> {
     let engines = [(e.0.clone(), e.1.clone()) for e in ENGINES]
     let shown: Vec<FormRow> = [
-        FormRow { key: "commands", title: "Commands and links", sub: "${count_of(s.commands.len(), "line")} in commands.tsv", controls: [button("edit_commands", "Edit…"), switch_of(s.prefs, .Commands)] }
-        FormRow { key: "scripts", title: "Scripts", sub: if s.scripts.len() > 0u64 { "${count_of(s.scripts.len(), "file")}, also Raycast’s Script Commands" } else { "Your own, or Raycast’s Script Commands" }, also: "bash python shell raycast script commands", controls: [button("open_scripts", "Open Folder…")] }
-        FormRow { key: "snippets", title: "Snippets", sub: count_of(s.snippets.len(), "text file"), controls: [button("open_snippets", "Open Folder…"), switch_of(s.prefs, .Snippets)] }
-        FormRow { key: "notes", title: "Quick Notes", sub: "Type note and what to remember", also: "memo write down", controls: [button("open_notes", "Open Folder…"), switch_of(s.prefs, .Notes)] }
+        FormRow { key: "commands", title: "Commands and links", sub: "${count_of(s.commands.len(), "line")} in commands.tsv", controls: [button("edit_commands", "Edit"), switch_of(s.prefs, .Commands)] }
+        FormRow { key: "scripts", title: "Scripts", sub: if s.scripts.len() > 0u64 { "${count_of(s.scripts.len(), "file")}, also Raycast’s Script Commands" } else { "Your own, or Raycast’s Script Commands" }, also: "bash python shell raycast script commands", controls: [button("open_scripts", "Open Folder")] }
+        FormRow { key: "snippets", title: "Snippets", sub: count_of(s.snippets.len(), "text file"), controls: [button("open_snippets", "Open Folder"), switch_of(s.prefs, .Snippets)] }
+        FormRow { key: "notes", title: "Quick Notes", sub: "Type note and what to remember", also: "memo write down", controls: [button("open_notes", "Open Folder"), switch_of(s.prefs, .Notes)] }
         FormRow { key: "panes", title: "System Settings", controls: [switch_of(s.prefs, .Panes)] }
         FormRow { key: "system", title: "System actions", sub: "Windows, volume, media, lock, sleep, Empty Trash and more", also: "dark mode mute wi-fi eject restart", controls: [switch_of(s.prefs, .System)] }
     ]
     if s.os is .Mac { shown.push(FormRow { key: "apple", title: "Apple Shortcuts", sub: if s.shortcuts.len() > 0u64 { "${s.shortcuts.len()} from the Shortcuts app" } else { "What you make in the Shortcuts app" }, also: "automation workflow siri", controls: [switch_of(s.prefs, .Shortcuts)] }) }
     let out: Vec<FormGroup> = [
-        FormGroup { title: "Show in the main search", rows: shown, foot: "After you edit a file, press ${s.os.press("⌘R")}." }
+        FormGroup { title: "Show in the main search", rows: shown, foot: "After you edit a file in another app, press ${s.os.press("⌘R")}." }
         FormGroup { rows: [
             FormRow { key: "web", title: "Search the web with", also: "google duckduckgo engine", controls: [Control.Choose { key: "web", value: s.prefs.web.clone(), choices: engines }] }
             FormRow { key: "ranking", title: "What you use most comes first", sub: "Favorites stay when you reset it", also: "habits learned order", controls: if s.habits.len() > 0u64 { [danger(s, .ResetRanking, "reset", "Reset")] } else { [] } }
@@ -561,12 +566,12 @@ priv fn about_groups(s: State) -> Vec<FormGroup> {
     [
         FormGroup { rows: [
             FormRow { key: "updates", title: "Check for updates", sub: "Asks GitHub for the latest version every four hours", controls: if s.prefs.updates { [button("check_now", "Check Now"), switch_of(s.prefs, .Updates)] } else { [switch_of(s.prefs, .Updates)] } }
-            FormRow { key: "releases", title: news_line(s), also: "new version", controls: [button("releases", "See Releases…")] }
+            FormRow { key: "releases", title: news_line(s), also: "new version", controls: [button("releases", "See Releases")] }
         ], foot: if s.prefs.currency { "Bloodcast goes online only for this and for exchange rates. No account, no tracking." } else { "This is the only time Bloodcast goes online. No account, no tracking." } }
         FormGroup { rows: [
-            FormRow { key: "folder", title: "Your files", sub: "Settings, commands, shortcuts, snippets and ranking", controls: [button("folder", "Open Folder…")] }
-            FormRow { key: "source", title: "Source code", sub: "MIT licensed", also: "github", controls: [button("source", "Open GitHub…")] }
-            FormRow { key: "issues", title: "Something not working?", also: "bug report help", controls: [button("issues", "Report It…")] }
+            FormRow { key: "folder", title: "Your files", sub: "Settings, commands, shortcuts, snippets and ranking", controls: [button("folder", "Open Folder")] }
+            FormRow { key: "source", title: "Source code", sub: "MIT licensed", also: "github", controls: [button("source", "Open GitHub")] }
+            FormRow { key: "issues", title: "Something not working?", also: "bug report help", controls: [button("issues", "Report It")] }
         ] }
     ]
 }
@@ -604,7 +609,7 @@ pub fn found_settings(s: State) -> Vec<FormGroup> {
                 if fits { rows.push(r.clone()) }
             }
             if g.title.len() > 0u64 && rows.len() > 0u64 {
-                out.push(FormGroup { title: "${p.label()} › ${g.title}", rows: move rows })
+                out.push(FormGroup { title: "${p.label()} › ${g.title}", more: g.more.clone(), rows: move rows })
                 rows = []
             }
         }
@@ -710,16 +715,47 @@ priv fn flag(on: bool) -> str { if on { "1" } else { "0" } }
 
 priv fn page_symbol(p: Page) -> str {
     match p {
-        .General => "gearshape"
-        .Clipboard => "clipboard"
-        .Files => "folder"
+        .General => "gearshape.fill"
+        .Clipboard => "clipboard.fill"
+        .Files => "folder.fill"
         .Search => "magnifyingglass"
         .Shortcuts => "command"
-        .About => "info.circle"
+        .About => "bolt.fill"
     }
 }
 
-/// The whole window as text, a line for each thing in it: `W` the window, `S` a page in the sidebar, `G` a
+/// The color of its tile in the sidebar.
+priv fn page_color(p: Page) -> str {
+    match p {
+        .General => "8E8E93"
+        .Clipboard => "FF9500"
+        .Files => "2E9BF0"
+        .Search => "5E5CE6"
+        .Shortcuts => "34B35A"
+        .About => "C8152F"
+    }
+}
+
+priv fn put_control(mut out: str, s: State, c: Control) {
+    match c {
+        .Toggle { key, on } => put(mut out, ["C", "switch", key.clone(), flag(on)])
+        .Push { key, label, danger } => put(mut out, ["C", "push", key.clone(), label.clone(), flag(danger), if key == "edit_commands" && s.own_dir.len() > 0u64 { std.path.join(s.own_dir, "commands.tsv") } else { "" }])
+        .Choose { key, value, choices } => {
+            let fields: Vec<str> = ["C", "choose", key.clone(), value.clone()]
+            for x in choices {
+                fields.push(x.0.clone())
+                fields.push(x.1.clone())
+            }
+            put(mut out, fields)
+        }
+        .Keys { target, caps } => put(mut out, ["C", "keys", target.clone(), caps.clone()])
+        .Add { key, label, choices: _, split: _ } => put(mut out, ["C", "add", key.clone(), label.clone()])
+        .Slide { key, value } => put(mut out, ["C", "slide", key.clone(), "$value"])
+        .Parts { key, value, choices: _ } => put(mut out, ["C", "parts", key.clone(), value.clone()])
+    }
+}
+
+/// The whole window as text, a line for each thing in it: `W` the window, `S` a page in the sidebar, `T` a heading or a gap there, `P` a problem in a file, `G` a
 /// group, `R` a row, `C` a control of that row, `F` a remark, `H` the head of About, `B` a row of the table.
 pub fn form(s: State) -> str {
     let out = ""
@@ -728,7 +764,12 @@ pub fn form(s: State) -> str {
     let table = s.pane.page is .Shortcuts && !typed
     let recording = if s.pane.recording { "1${s.pane.record_for}" } else { "" }
     put(mut out, ["W", "${s.pane.page.index()}", s.pane.note.clone(), flag(s.pane.note_bad), s.pane.find.clone(), flag(s.pane.past.len() > 0u64), flag(s.pane.future.len() > 0u64), recording, if typed { "Search" } else { s.pane.page.label() }, flag(table), s.pane.find_target.clone(), "${s.pane.shown}"])
-    for i in 0..PAGE_COUNT { put(mut out, ["S", page_at(i).label(), page_symbol(page_at(i))]) }
+    for i in 0..PAGE_COUNT {
+        // General and About stand apart from what Bloodcast can do.
+        if page_at(i) is .Clipboard { put(mut out, ["T", "Features"]) } else if page_at(i) is .About { put(mut out, ["T", ""]) }
+        put(mut out, ["S", page_at(i).label(), page_symbol(page_at(i)), page_color(page_at(i))])
+    }
+    for p in s.problems { put(mut out, ["P", p.clone()]) }
     if about { put(mut out, ["H", "Bloodcast", if s.pane.version.len() > 0u64 { "Version ${s.pane.version}" } else { "" }, "Made in Blood"]) }
     if table {
         for n in SHOWN { put(mut out, ["N", n.clone()]) }
@@ -745,26 +786,12 @@ pub fn form(s: State) -> str {
     let importing = s.pane.page is .Search && s.pane.importing.rows.len() > 0u64
     let groups = if typed { found_settings(s) } else if importing { import_groups(s.pane.importing) } else { page_groups(s, s.pane.page) }
     for g in groups {
-        put(mut out, ["G", g.title.clone()])
+        put(mut out, ["G", g.title.clone(), if g.lead && !typed { "lead" } else { "" }])
+        for c in g.more { put_control(mut out, s, c) }
         for r in g.rows {
             put(mut out, ["R", r.key.clone(), r.title.clone(), r.sub.clone(), flag(r.bad)])
             for c in r.controls {
-                match c {
-                    .Toggle { key, on } => put(mut out, ["C", "switch", key.clone(), flag(on)])
-                    .Push { key, label, danger } => put(mut out, ["C", "push", key.clone(), label.clone(), flag(danger)])
-                    .Choose { key, value, choices } => {
-                        let fields: Vec<str> = ["C", "choose", key.clone(), value.clone()]
-                        for x in choices {
-                            fields.push(x.0.clone())
-                            fields.push(x.1.clone())
-                        }
-                        put(mut out, fields)
-                    }
-                    .Keys { target, caps } => put(mut out, ["C", "keys", target.clone(), caps.clone()])
-                    .Add { key, label, choices: _, split: _ } => put(mut out, ["C", "add", key.clone(), label.clone()])
-                    .Slide { key, value } => put(mut out, ["C", "slide", key.clone(), "$value"])
-                    .Parts { key, value, choices: _ } => put(mut out, ["C", "parts", key.clone(), value.clone()])
-                }
+                put_control(mut out, s, c)
             }
         }
         if g.foot.len() > 0u64 { put(mut out, ["F", g.foot.clone()]) }

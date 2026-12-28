@@ -97,7 +97,7 @@ test "without the permission one row says what is missing and asks for it" {
     assert s.action is .None
     // It stays there whatever is typed.
     update(mut s, .SetQuery("save"))
-    assert s.results.len() == 1u64 && primary_label(s, s.results[0]) == "Allow…"
+    assert s.results.len() == 1u64 && primary_label(s, s.results[0]) == "Allow"
     update(mut s, .ActivateSelected)
     assert s.action is .AllowPaste
 }
@@ -129,7 +129,7 @@ test "the view opens by its name, a shortcut hides it again, and Tab never leads
     update(mut s, .SetQuery("menu items"))
     assert s.results[0].key == "view:menus"
     update(mut s, .ActivateSelected)
-    assert s.mode is .Menus && s.query == "" && field_hint(s) == "Find a menu item of Notes…"
+    assert s.mode is .Menus && s.query == "" && field_hint(s) == "Find a menu item of Notes"
     press_shortcut(mut s, "view:menus", true)
     assert s.toggle
     update(mut s, .CycleMode(false))

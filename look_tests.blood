@@ -210,24 +210,17 @@ test "one word is offered to the dictionary, and the web is searched where the u
     assert s.results[0].title == "Search DuckDuckGo" && s.results.find_index(|r| r.title == "Look Up in Dictionary") is .None
 }
 
-test "every view has a button that opens it, clear of the search field" {
+test "the sign of a view lists them all, and a click there goes to one" {
     let s = State {}
     for m in MODES {
         update(mut s, .SetMode(m))
-        let w = ui.Scene.open<Msg>(1024u64, WIN_W, WIN_H)
-        w.prefer(.Instant)
-        let sh = ui.FakeShell {}
-        let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
-        let strip = main_id().child("header").child("search_row").child("views")
-        let field = w.rect_of(search_id()) ?? ui.Rect.zero()
-        for i in 0..MODES.len() {
-            let r = w.rect_of(strip.index(i)) ?? ui.Rect.zero()
-            assert r.w == VIEW_W && r.x >= field.x + field.w && r.x + r.w <= WIN_W - 19.0
-        }
-        let r = w.rect_of(strip.index(3u64)) ?? ui.Rect.zero()
-        w.input_with(mut s, ui.Input.Down { x: r.x + 9.0, y: r.y + 9.0 }, draw, on_msg)
-        w.input_with(mut s, ui.Input.Up { x: r.x + 9.0, y: r.y + 9.0 }, draw, on_msg)
-        assert s.mode is .Screenshots
+        assert lead_art(s).name == m.symbol()
+        let sign = shown(s).rect_of(back_id()) ?? ui.Rect.zero()
+        click(mut s, sign.x + 9.0, sign.y + 9.0)
+        assert s.menu.open && s.menu.title == "Views" && s.menu.items.len() == MODES.len() && MODES[s.menu.sel] == m
+        let r = shown(s).rect_of(menu_id().index(3u64)) ?? ui.Rect.zero()
+        click(mut s, r.x + 9.0, r.y + 9.0)
+        assert !s.menu.open && s.mode is .Screenshots
     }
 }
 
@@ -243,9 +236,9 @@ test "no screenshot found is not said for sure while some are unread" {
     assert empty_title(s) == "No results" && empty_subtitle(s).starts_with("Nothing here matches") && field_hint(s).contains("their text")
     // Without Tesseract only the name and the day are known, and it says so.
     s.look.no_reader = true
-    assert empty_subtitle(s).starts_with("Install Tesseract") && field_hint(s) == "Find screenshots by name or day…" && found_settings_say(s, "Install Tesseract")
+    assert empty_subtitle(s).starts_with("Install Tesseract") && field_hint(s) == "Find screenshots by name or day" && found_settings_say(s, "Install Tesseract")
     s.prefs.read_screenshots = false
-    assert empty_subtitle(s).starts_with("Nothing here matches") && field_hint(s) == "Find screenshots by name or day…"
+    assert empty_subtitle(s).starts_with("Nothing here matches") && field_hint(s) == "Find screenshots by name or day"
 }
 
 priv fn found_settings_say(s: State, what: str) -> bool {
@@ -329,19 +322,16 @@ test "a file that is gone says so in words" {
 test "a button lights up under the pointer, in a grid too" {
     let s = gallery()
     let w = shown(s)
-    let back = back_id().child("press")
-    let views = main_id().child("header").child("search_row").child("views")
-    for id in [back, views.index(0u64).child("press"), selected_more_id(s)] {
+    let sign = back_id().child("press")
+    for id in [sign, selected_more_id(s)] {
         let r = w.rect_of(id) ?? ui.Rect.zero()
         w.input_with(mut s, ui.Input.Move { x: r.x + 5.0, y: r.y + 5.0 }, draw, on_msg)
         assert r.w > 0.0 && w.hovered() == id
     }
     // The colour under the pointer belongs to the button itself, as only that one has the pointer.
     let d = w.slab.v.decl
-    for id in [back, views.index(0u64).child("press")] {
-        let i = d.id.find_index(|x| x == id) ?? 0u64
-        assert !(d.styles[d.style[i].to_u64()].hover_bg == .Some(ui.Color.clear()))
-    }
+    let i = d.id.find_index(|x| x == sign) ?? 0u64
+    assert !(d.styles[d.style[i].to_u64()].hover_bg == .Some(ui.Color.clear()))
 }
 
 test "VoiceOver finds the selected row, headings, and no button that does nothing" {
@@ -351,15 +341,14 @@ test "VoiceOver finds the selected row, headings, and no button that does nothin
     let w = shown(s)
     assert w.a11y.speak(list_id().index(0u64)).ends_with("button, selected") && !w.a11y.speak(list_id().index(1u64)).contains("selected")
     assert w.a11y.speak(list_id().index(100000u64).child("label")).contains("heading")
-    assert w.a11y.speak(footer_id()) == "group" && w.a11y.speak(footer_id().child("settings")).starts_with("Settings")
+    assert w.a11y.speak(footer_id()) == "group" && w.a11y.speak(back_id().child("press")) == "Views, Search, button"
     update(mut s, .OpenActions)
     let m = shown(s)
     assert m.a11y.speak(ui.key("root").child("close")) == "Close Menu, button" && m.a11y.speak(ui.key("root").child("chrome")) == "group"
     assert m.a11y.speak(menu_id()) == "group" && m.a11y.speak(menu_id().index(0u64)).ends_with("button, selected")
     update(mut s, .SetMode(.Clipboard))
-    let views = main_id().child("header").child("search_row").child("views")
     let c = shown(s)
-    assert c.a11y.speak(views.index(1u64).child("press")) == "Clipboard History, button, selected" && c.a11y.speak(views.index(0u64).child("press")) == "Search, button"
+    assert c.a11y.speak(back_id().child("press")) == "Views, Clipboard History, button"
     assert c.a11y.speak(main_id().child("header").child("search_row").child("filter")).contains("Filter: Everything")
 }
 

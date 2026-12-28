@@ -656,6 +656,6 @@ pub fn money_row(s: State, typed: str, score: i64) -> Option<ResultItem> {
         let .Some(a) = exchanged(x, s.rates, moment_of(s)) else { return .None }
         return .Some(ResultItem { kind: .Calculator, title: a.text.clone(), note: a.note.clone(), payload: "equals", action: .Copy(a.copy.clone()), score, key: "$MONEY_KEY${x.to}", section: "Answer" })
     }
-    let (title, note) = if !s.prefs.currency { ("Turn On Currency Conversion…", "Gets rates from Frankfurter once a day") } else if s.rates.failed > 0 { ("No Exchange Rates Yet", "Could not get them. Trying again later") } else { ("No Exchange Rates Yet", "Getting them now") }
+    let (title, note) = if !s.prefs.currency { ("Turn On Currency Conversion", "Gets rates from Frankfurter once a day") } else if s.rates.failed > 0 { ("No Exchange Rates Yet", "Could not get them. Trying again later") } else { ("No Exchange Rates Yet", "Getting them now") }
     .Some(ResultItem { kind: .Command, title, note, payload: "sliders", action: .OpenPage(.Search), score, section: "Answer" })
 }

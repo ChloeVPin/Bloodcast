@@ -100,7 +100,7 @@ test "commands typed before come back, the newest first" {
     assert s.query == "> git pull" && s.views > views && s.mode is .All
     update(mut s, .OpenActions)
     let labels = menu_labels(s)
-    assert labels == ["Run", "Run and Copy Output", "Run in Terminal", "Copy Command", "Save as Command…", "Forget This Command"]
+    assert labels == ["Run", "Run and Copy Output", "Run in Terminal", "Copy Command", "Save as Command", "Forget This Command"]
     update(mut s, .Pick(5u64))
     update(mut s, .SetQuery(">"))
     assert titles_of(s) == ["git status", "df -h"]
@@ -170,7 +170,7 @@ test "a command is stopped, and the second time without asking" {
     run_line(mut s, "> sleep 100", 3u64)
     // There is a menu without any line in it, too.
     update(mut s, .OpenActions)
-    assert s.menu.open && s.menu.title == "sleep 100" && menu_labels(s) == ["Stop", "Run in Terminal", "Save as Command…"]
+    assert s.menu.open && s.menu.title == "sleep 100" && menu_labels(s) == ["Stop", "Run in Terminal", "Save as Command"]
     update(mut s, .Pick(0u64))
     assert s.action == Action.StopRun { run: 3u64, force: false } && !s.menu.open
     note_stop(mut s, 3u64)
@@ -251,9 +251,9 @@ test "a command is kept under a name" {
     let s = line_desk()
     update(mut s, .SetQuery("> echo {date} hi"))
     update(mut s, .OpenActions)
-    let at = s.menu.items.find_index(|m| m.label == "Save as Command…") ?? 0u64
+    let at = s.menu.items.find_index(|m| m.label == "Save as Command") ?? 0u64
     update(mut s, .Pick(at))
-    assert is_asking(s) && field_hint(s) == "Save as Command: name…" && what_symbol(s) == "terminal" && empty_subtitle(s) == "Type a name for the command, then press Return"
+    assert is_asking(s) && field_hint(s) == "Save as Command: name" && what_symbol(s) == "terminal" && empty_subtitle(s) == "Type a name for the command, then press Return"
     update(mut s, .SetQuery("Hi"))
     assert s.results[0].title == "Save as “Hi”" && primary_label(s, s.results[0]) == "Save"
     update(mut s, .ActivateSelected)

@@ -23,7 +23,7 @@
 
 On Linux, Cmd is Ctrl, Option is Alt and Return is Enter. More about it is [below](#on-linux).
 
-With a mouse, the highlight follows the pointer. Click to open. The button at the end of the row, or a right click, opens the same menu as Cmd+K.
+With a mouse, the highlight follows the pointer. Click to open. The button at the end of the row, or a right click, opens the same menu as Cmd+K. On a Mac, drag any empty place to move Bloodcast. It opens there from then on, and a double click on an empty place puts it back.
 
 ## What you can type
 
@@ -75,7 +75,7 @@ Press Cmd+, or click Settings. Changes apply at once.
 
 ## Aliases and shortcuts
 
-In Settings, Shortcuts, find an app, a command, a view, a snippet, a settings pane, a system action or one of Apple's shortcuts. Then type an alias, or click Record and press the keys. To take a shortcut away, click it and press Delete.
+In Settings, Shortcuts, find an app, a command, a view, a snippet, a settings pane, a system action or one of Apple's shortcuts. Then click Record and press the keys, or click Add an alias beside it and type one. To take a shortcut away, click it and press Delete.
 
 A shortcut works from any app and does what Return does. A view opens in Bloodcast, and the same keys hide it again. Actions you can't undo still ask first. You can have 31 shortcuts besides the one for Bloodcast.
 
@@ -173,7 +173,7 @@ Bloodcast is signed ad hoc, so macOS forgets this after each update and you have
 
 ## Your files
 
-Everything is in `~/.bloodcast/`, created on first run. Type `New Note`, `New Snippet`, `New Link` or `New Script` in the search to add one. To change one, choose Edit in Cmd+K. If you open a file yourself, press Cmd+R after an edit. A file or line that Bloodcast can't read is named in Settings, Search, and never written over.
+Everything is in `~/.bloodcast/`, created on first run. Type `New Note`, `New Snippet`, `New Link` or `New Script` in the search to add one. To change one, choose Edit in Cmd+K. On a Mac, Edit in Settings, Search opens `commands.tsv` right there: Cmd+S saves it, and a line with a mistake turns red. If you open a file yourself, press Cmd+R after an edit. A file or line that Bloodcast can't read is named in Settings, Search, and never written over.
 
 | File | Holds |
 |---|---|

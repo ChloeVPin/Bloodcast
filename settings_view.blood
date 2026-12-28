@@ -96,6 +96,15 @@ priv fn in_header(id: ui.Id) -> bool {
     id == nav.child("back").child("action") || id == nav.child("forward").child("action") || id == header_id().child("close_place").child("close").child("action")
 }
 
+/// What Tab stops at in a control.
+priv fn push_ids(mut out: Vec<ui.Id>, row: ui.Id, c: Control) {
+    match c {
+        .Toggle { key, .. } | .Push { key, .. } | .Choose { key, .. } | .Add { key, .. } | .Slide { key, .. } => out.push(row.child(key).child("action"))
+        .Parts { key, choices, .. } => for n in 0..choices.len() { out.push(row.child(key).child("words").index(n).child("action")) }
+        .Keys { target, .. } => out.push(row.child("keys_$target").child("action"))
+    }
+}
+
 /// The controls that scroll with the page, in sight or not, as Tab goes through them.
 priv fn page_controls(s: State) -> Vec<ui.Id> {
     let page = settings_scroll_id(s)
@@ -109,15 +118,9 @@ priv fn page_controls(s: State) -> Vec<ui.Id> {
     }
     let groups = shown_groups(s)
     for i in 0..groups.len() {
+        for c in groups[i].more { push_ids(mut out, page.index(i).child("head"), c) }
         for r in groups[i].rows {
-            let row = page.index(i).child("card").child("row_${r.key}")
-            for c in r.controls {
-                match c {
-                    .Toggle { key, .. } | .Push { key, .. } | .Choose { key, .. } | .Add { key, .. } | .Slide { key, .. } => out.push(row.child(key).child("action"))
-                    .Parts { key, choices, .. } => for n in 0..choices.len() { out.push(row.child(key).child("words").index(n).child("action")) }
-                    .Keys { target, .. } => out.push(row.child("keys_$target").child("action"))
-                }
-            }
+            for c in r.controls { push_ids(mut out, page.index(i).child("card").child("row_${r.key}"), c) }
         }
     }
     out
@@ -381,9 +384,11 @@ priv fn about_head(mut v: ui.View<Msg>, s: State, t: Tones) {
 priv fn card(mut v: ui.View<Msg>, s: State, t: Tones, g: FormGroup) {
     if g.title.len() > 0u64 {
         let head = v.style(ui.Style { font: ui.Font.sized(13.0, ui.FACE_SEMIBOLD), color: .Some(t.ink) })
-        v.row("head", ui.Box { w: .Fill, h: .Fixed { pt: 24.0 }, pad: ui.Insets { left: CARD_PAD } }) { mut v =>
+        v.row("head", ui.Box { w: .Fill, h: .Fixed { pt: if g.more.len() > 0u64 { 32.0 } else { 24.0 } }, pad: ui.Insets { left: CARD_PAD, right: CARD_PAD } }) { mut v =>
             v.text("title", g.title, head)
             v.describe_heading()
+            if g.more.len() > 0u64 { v.spacer("between", .Fill, .Fixed { pt: 1.0 }) }
+            for c in g.more { draw_control(mut v, s, t, c, g.title) }
         }
     }
     if g.rows.len() > 0u64 {
@@ -413,16 +418,20 @@ priv fn form_row(mut v: ui.View<Msg>, s: State, t: Tones, r: FormRow) {
             if r.sub.len() > 0u64 { v.text_box("sub", r.sub, .Fill, .Hug, sub) }
         }
         for c in r.controls {
-            match c {
-                .Toggle { key, on } => switch_control(mut v, s, t, key, r.title, on)
-                .Push { key, label, danger } => push_control(mut v, s, t, key, label, if danger { .Danger } else { .Plain }, 0.0, .Pane(pane_event(s, key, "") ?? .StopRecording))
-                .Choose { key, value, choices } => popup_control(mut v, s, t, key, r.title, value, choices, 0.0)
-                .Add { key, label, choices, split } => menu_control(mut v, s, t, key, label, choices, split)
-                .Slide { key, value } => slider_control(mut v, s, t, key, r.title, value, 170.0)
-                .Parts { key, value, choices } => parts_control(mut v, s, t, key, value, choices)
-                .Keys { target, caps } => keys_control(mut v, s, t, target, caps, 0.0)
-            }
+            draw_control(mut v, s, t, c, r.title)
         }
+    }
+}
+
+priv fn draw_control(mut v: ui.View<Msg>, s: State, t: Tones, c: Control, title: str) {
+    match c {
+        .Toggle { key, on } => switch_control(mut v, s, t, key, title, on)
+        .Push { key, label, danger } => push_control(mut v, s, t, key, label, if danger { .Danger } else { .Plain }, 0.0, .Pane(pane_event(s, key, "") ?? .StopRecording))
+        .Choose { key, value, choices } => popup_control(mut v, s, t, key, title, value, choices, 0.0)
+        .Add { key, label, choices, split } => menu_control(mut v, s, t, key, label, choices, split)
+        .Slide { key, value } => slider_control(mut v, s, t, key, title, value, 170.0)
+        .Parts { key, value, choices } => parts_control(mut v, s, t, key, value, choices)
+        .Keys { target, caps } => keys_control(mut v, s, t, target, caps, 0.0)
     }
 }
 

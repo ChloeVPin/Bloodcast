@@ -71,7 +71,10 @@ has it done. That is what makes nearly everything testable without a window.
 
 The window is layered, bottom to top: panel `NSGlassEffectView`, dark scrim, the Metal view with the
 rows, one `NSGlassEffectView` for each control and the open menu, then Blood's overlay Metal view with
-their labels. That order lets rows slide under real glass.
+their labels. That order lets rows slide under real glass. The panel is clear glass: the
+scrim is solid behind the upper rows and thins out over the last `CLEAR_H` points. The rows run
+down to the edge, or to the controls while there are any (`foot_h`). They fade
+along one rounded edge that follows the window's (`sync_fade`).
 
 The selection follows the pointer, so no row has a hover colour. What acts on a row sits on that row, and
 everything around the controls swallows clicks, so that a near miss opens nothing.

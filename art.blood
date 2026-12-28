@@ -94,13 +94,12 @@ pub fn row_art(item: ResultItem) -> ArtSpec {
 pub fn glyph_row(name: str) -> ArtSpec { ArtSpec { size: ROW_ICON, ..glyph(name, ROW_GLYPH, INK_GLYPH) } }
 
 /// The arrow on the Return key.
-pub fn key_art() -> ArtSpec { glyph("return", 14.0, 0xFFFFFFu32) }
 /// The button after it, for everything else the row can do.
 pub fn more_art() -> ArtSpec { glyph("more", 16.0, INK_GLYPH) }
 /// On the pill that tells of a newer version: it leads out of the app.
 pub fn update_art() -> ArtSpec { ArtSpec { size: 12.0, ..glyph("out", 16.0, INK_GLYPH) } }
-/// At the start of the search field: the way back out of a view, or a lens, which gives way to a terminal for a command.
-pub fn lead_art(s: State) -> ArtSpec { ArtSpec { size: 24.0, ..glyph(if is_inside(s) { "back" } else if is_typing_line(s) { "terminal" } else { "search" }, 20.0, INK_SOFT) } }
+/// At the start of the search field: the sign of the view, which lists them all, or the way back out of a question or a command.
+pub fn lead_art(s: State) -> ArtSpec { ArtSpec { size: 24.0, ..glyph(if is_busy(s) { "back" } else if is_typing_line(s) { "terminal" } else { s.mode.symbol() }, 20.0, INK_SOFT) } }
 pub fn empty_art(s: State) -> ArtSpec { ArtSpec { size: 40.0, ..glyph(what_symbol(s), 32.0, INK_FAINT) } }
 
 /// The sign of the view, or of what has taken its place.
@@ -110,8 +109,6 @@ pub fn what_symbol(s: State) -> str {
     match s.asking.what.then { .Open => "search", .Run | .SaveCommand | .MakeScript => "terminal", .SaveLink => "link", .SaveNote => "note", .MoveTo | .CopyTo => "folder", _ => "file-text" }
 }
 
-/// On the button of a view.
-pub fn view_art(m: Mode, on: bool) -> ArtSpec { ArtSpec { size: 16.0, ..glyph(m.symbol(), 16.0, if on { INK_GLYPH } else { INK_FAINT }) } }
 /// On the button that narrows a view.
 pub fn filter_art() -> ArtSpec { ArtSpec { size: 12.0, ..glyph("choose", 9.0, INK_SOFT) } }
 /// The picture in a tile, and the large one beside the list.
@@ -129,10 +126,9 @@ pub fn wanted_art(s: State) -> Vec<ArtSpec> { art_of(s, drawn_rows(s)) }
 pub fn seen_art(s: State) -> Vec<ArtSpec> { art_of(s, rows_within(s, 0.0)) }
 
 priv fn art_of(s: State, span: (u64, u64)) -> Vec<ArtSpec> {
-    let out: Vec<ArtSpec> = [lead_art(s), key_art(), more_art()]
+    let out: Vec<ArtSpec> = [lead_art(s), more_art()]
     if newer_version(s).len() > 0u64 { out.push(update_art()) }
     if s.results.len() == 0u64 { out.push(empty_art(s)) }
-    for m in MODES { out.push(view_art(m, m == s.mode)) }
     if filters(s.mode).len() > 0u64 { out.push(filter_art()) }
     for i in span.0..span.1 {
         if s.mode is .Emoji {

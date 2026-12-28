@@ -259,7 +259,7 @@ pub fn asking_hint(s: State) -> str {
     let out = s.asking.what.name.clone()
     if what.len() > 0u64 { out.push(": $what") }
     if s.asking.questions.len() > 1u64 { out.push(" (${s.asking.what.answers.len() + 1u64} of ${s.asking.questions.len()})") }
-    "$out…"
+    "$out"
 }
 
 /// What to do while nothing is typed.

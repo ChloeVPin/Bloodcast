@@ -103,6 +103,12 @@ int64_t bloodcast_right_click(void) {
     return at;
 }
 
+// The palette stays where the desktop puts it, for now.
+uint64_t bloodcast_grab_palette(void) { return 0; }
+uint64_t bloodcast_holds_palette(void) { return 0; }
+float bloodcast_palette_x(void) { return 0; }
+float bloodcast_palette_y(void) { return 0; }
+
 // The middle button puts the text that is selected anywhere to where it is pressed, as everywhere on Linux.
 static void put_selected(Window *w) {
     enum { MOST = 8000 };
@@ -495,8 +501,8 @@ uint64_t HOST(set_glass)(uint64_t handle, const GlassKnobs *knobs, uint64_t len)
 }
 
 // The palette's own glass. That of its controls comes with their quads.
-uint64_t bloodcast_glass_sync(float scrim_alpha, float fade_h, const float *rects, size_t count) {
-    (void)rects, (void)count;
+uint64_t bloodcast_glass_sync(float scrim_alpha, float fade_h, float clear_h, const float *edge, size_t edges, const float *rects, size_t count) {
+    (void)clear_h, (void)edge, (void)edges, (void)rects, (void)count;
     for (int i = 0; windows[i]; i++) {
         Window *w = windows[i];
         if ((w->kind & WINDOW_KIND_MASK) != WINDOW_PANEL) continue;

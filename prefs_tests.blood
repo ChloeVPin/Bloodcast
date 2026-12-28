@@ -106,6 +106,17 @@ test "names in the settings file are read in any case, and a wrong one says what
     for e in ENGINES { assert bad[1].contains(e.0) }
 }
 
+test "the place of the palette is two whole numbers" {
+    let bad: Vec<str> = []
+    let p = parse_prefs("position = 120  -40\n", mut bad)
+    assert p.moved == Away { right: 120, down: -40 } && bad.len() == 0u64
+    for wrong in ["12", "1 2 3", "a b", "99999 0"] {
+        let q = parse_prefs("position = $wrong\n", mut bad)
+        assert q.moved == Away {}
+    }
+    assert bad.len() == 4u64
+}
+
 test "changing one setting keeps comments, unknown names and what was edited by hand meanwhile" {
     provide { std.sys.Env.Test, std.sys.MemFs } {
         std.sys.Env.Test.set("HOME", "/home/tester")

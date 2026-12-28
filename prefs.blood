@@ -50,6 +50,28 @@ pub struct Prefs {
     /// settings window is light or dark.
     pub glass: i64 = 25
     pub appearance: str = "auto"
+    pub moved: Away = Away {}
+}
+
+/// How far the user moved the palette from its usual place, in points.
+@derive(Copy, Eq)
+pub struct Away {
+    pub right: i64 = 0
+    pub down: i64 = 0
+}
+
+/// Farther than any display goes.
+priv const MOST_MOVED: i64 = 20000
+
+/// What the settings file says for `position`: two whole numbers, such as `120 -40`.
+priv fn parse_moved(text: str) -> Option<Away> {
+    let parts: Vec<str> = []
+    for part in text.split(" ") { if part.trim().len() > 0u64 { parts.push(part.trim()) } }
+    if parts.len() != 2u64 { return .None }
+    let x = std.num.parse_i64(parts[0]) ?? MOST_MOVED + 1
+    let y = std.num.parse_i64(parts[1]) ?? MOST_MOVED + 1
+    if x < -MOST_MOVED || x > MOST_MOVED || y < -MOST_MOVED || y > MOST_MOVED { return .None }
+    .Some(Away { right: x, down: y })
 }
 
 /// Names separated by commas.
@@ -384,6 +406,10 @@ pub fn parse_prefs(text: str, mut problems: Vec<str>) -> Prefs {
     if glass.len() > 0u64 {
         let n = std.num.parse_i64(glass) ?? -1
         if n >= 0 && n <= 100 { p.glass = n } else { problems.push("settings.txt: glass should be a whole number from 0 to 100") }
+    }
+    let moved = setting(text, "position")
+    if moved.len() > 0u64 {
+        if parse_moved(moved) is .Some(at) { p.moved = at } else { problems.push("settings.txt: position should be two whole numbers, or 0 0 for the usual place") }
     }
     let appearance = std.text.ascii_lower_str(setting(text, "appearance"))
     if appearance.len() > 0u64 {

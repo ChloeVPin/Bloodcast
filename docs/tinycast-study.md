@@ -15,8 +15,8 @@ proportions. No code, text or assets were copied, and Bloodcast shares no source
 
 ## Where Bloodcast differs
 
-- Its own look: greys only, but for one crimson key on the row that Return acts on, and a bolt for a mark.
-- The main action is named on the row itself, and so is the button for the rest. The footer has Settings and the keys that work now.
+- Its own look: greys only, and a bolt for a mark.
+- The main action is named on the row itself, and so is the button for the rest. Inside a view, the footer has the keys that work now.
 - Clips and snippets are views of their own, with the full text on a sheet beside the list.
 - Tinycast uses SwiftUI's glass. Bloodcast places `NSGlassEffectView`s between two Metal views, so rows
   slide beneath the footer and menus.

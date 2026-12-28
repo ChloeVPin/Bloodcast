@@ -84,7 +84,7 @@ test "while it is off nothing is asked, and the row leads to the switch" {
     let s = fixture()
     assert !s.prefs.currency && !time_for_rates(s, MONDAY) && !time_for_rates(s, 99999999999)
     update(mut s, .SetQuery("100 usd to eur"))
-    assert s.results[0].title == "Turn On Currency Conversion…" && s.results[0].note == "Gets rates from Frankfurter once a day" && s.results[0].key == ""
+    assert s.results[0].title == "Turn On Currency Conversion" && s.results[0].note == "Gets rates from Frankfurter once a day" && s.results[0].key == ""
     assert shown_command(s.results[0]) == s.results[0].note
     update(mut s, .ActivateSelected)
     assert action_tag(s.action) == "page"
@@ -107,7 +107,7 @@ test "turned on it asks at once, and turned off it forgets" {
     s.pane.page = .About
     assert form(s).contains("only for this and for exchange rates")
     update(mut s, .Pane(.Flip(.Currency)))
-    assert s.rates.each.len() == 0u64 && !s.rates.settled && !time_for_rates(s, MONDAY) && s.results[0].title == "Turn On Currency Conversion…"
+    assert s.rates.each.len() == 0u64 && !s.rates.settled && !time_for_rates(s, MONDAY) && s.results[0].title == "Turn On Currency Conversion"
 }
 
 test "it asks again a day after the last answer" {

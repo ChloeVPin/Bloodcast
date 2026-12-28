@@ -68,11 +68,11 @@ test "a script has its own icon" {
 
 test "a script asks for what it needs" {
     let s = script_desk("# @raycast.title Look up\n# @raycast.mode silent\n# @raycast.argument1 { \"type\": \"text\", \"placeholder\": \"Word\", \"percentEncoded\": true }\n# @raycast.argument2 {\"type\":\"dropdown\",\"placeholder\":\"In\",\"data\":[{\"title\":\"English\",\"value\":\"en\"},{\"title\":\"German\",\"value\":\"de\"}]}\n# @raycast.argument3 { \"type\": \"text\", \"placeholder\": \"How\", \"optional\": true }\n")
-    assert s.results[0].title == "Look up" && primary_label(s, s.results[0]) == "Run…"
+    assert s.results[0].title == "Look up" && primary_label(s, s.results[0]) == "Run"
     update(mut s, .ActivateSelected)
-    assert is_asking(s) && asking_hint(s) == "Look up: Word (1 of 3)…" && asking_help(s).starts_with("Type what to give this script")
+    assert is_asking(s) && asking_hint(s) == "Look up: Word (1 of 3)" && asking_help(s).starts_with("Type what to give this script")
     reply(mut s, "it's {date} & so")
-    assert asking_hint(s) == "Look up: In (2 of 3)…" && std.text.join([r.title.clone() for r in s.results], "|") == "English|German"
+    assert asking_hint(s) == "Look up: In (2 of 3)" && std.text.join([r.title.clone() for r in s.results], "|") == "English|German"
     reply(mut s, "ger")
     assert s.results.len() == 1u64 && s.results[0].title == "Leave it empty"
     update(mut s, .ActivateSelected)

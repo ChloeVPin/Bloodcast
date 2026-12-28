@@ -86,7 +86,7 @@ fn expect(mut c: SelfCheck, name: str, ok: bool) needs { Native, std.sys.Stdio }
 
 /// Whether every icon that rows and menus can ask for exists.
 fn icons_complete() -> bool needs { Native } {
-    let names: Vec<str> = ["alarm", "align-left", "back", "bloodcast", "book", "bookmark", "choice", "choice-default", "choose", "clipboard", "code", "command", "dice", "equals", "external-link", "file-text", "globe", "info", "link", "lock", "more", "note", "out", "return", "search", "sliders", "terminal", "timer"]
+    let names: Vec<str> = ["alarm", "align-left", "back", "bloodcast", "book", "bookmark", "choice", "choice-default", "choose", "clipboard", "code", "command", "dice", "equals", "external-link", "file-text", "globe", "info", "link", "lock", "more", "note", "out", "search", "sliders", "terminal", "timer"]
     for c in builtin_commands() { names.push(c.value.clone()) }
     for e in EXAMPLES { names.push(e.1.clone()) }
     for e in builtin_system(this_os(), Desk { tools: TOOLS.clone() }) { names.push(e.symbol.clone()) }
@@ -98,8 +98,6 @@ fn icons_complete() -> bool needs { Native } {
     true
 }
 
-/// The button of the view at place `i` of `MODES`.
-fn view_id(i: u64) -> ui.Id { main_id().child("header").child("search_row").child("views").index(i) }
 
 /// How many emoji the list has, and how many of them come out as nothing.
 fn undrawn_emoji(s: State) -> (u64, u64) needs { Native } {
@@ -311,10 +309,13 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
         19 => {
             save_palette(mut c, s, p, "06-snippets")
             let back = p.w.rect_of(back_id()) ?? ui.Rect.zero()
+            // From Snippets up to the search, in the list that this opens.
             post_click(p.sh, back.x + back.w / 2.0, back.y + back.h / 2.0)
+            for _ in 0..4u64 { post_key(p.sh, 63232) }
+            post_key(p.sh, 13)
         }
         20 => {
-            expect(mut c, "the arrow leads back to the search", p.visible && s.mode is .All)
+            expect(mut c, "the sign of the view leads to the others", p.visible && s.mode is .All)
             update(mut s, .OpenActions)
             let _ = p.sh.post_event(ui.engine.EV_MOVE, 0u32, 4800, 3200)
             s.dirty = true
@@ -341,11 +342,13 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
         24 => {
             expect(mut c, if s.headless { "retargeting the context menu runs nothing" } else { "a Control-click does too, and opens nothing" }, s.menu.open && s.sel == 1u64 && c.dropped == 1u64)
             update(mut s, .Hide)
+            s.status = "Said"
             s.dirty = true
             post_click(p.sh, 400.0, WIN_H - 20.0)
         }
         25 => {
-            expect(mut c, "a click beside the Settings button does nothing", p.visible && !s.menu.open && s.sel == 1u64 && c.dropped == 1u64)
+            expect(mut c, "a click beside a message opens no row under it", p.visible && !s.menu.open && s.sel == 1u64 && c.dropped == 1u64)
+            s.status = ""
             expect(mut c, "no newer version, no pill", p.w.rect_of(footer_id().child("news").child("update")) is .None)
             s.news.own = "0.1.1"
             heard_latest(mut s, "v0.2.0", s.now)
@@ -559,11 +562,11 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
         }
         65 => {
             expect(mut c, "Return opens the link once", c.dropped == 3u64)
-            let files = p.w.rect_of(view_id(2u64)) ?? ui.Rect.zero()
-            post_click(p.sh, files.x + files.w / 2.0, files.y + files.h / 2.0)
+            update(mut s, .SetMode(.Files))
+            s.dirty = true
         }
         66 => {
-            expect(mut c, "the button of a view opens it", p.visible && s.mode is .Files && !is_asking(s))
+            expect(mut c, "a view takes the place of a question", p.visible && s.mode is .Files && !is_asking(s))
             let _ = p.sh.post_event(ui.engine.EV_KEY, 1u32, 112, 0)
         }
         67 => {
@@ -596,7 +599,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             post_key(p.sh, 13)
         }
         71 => {
-            expect(mut c, "a snippet asks what to fill in", is_asking(s) && field_hint(s) == "Meeting: who (1 of 3)…" && c.dropped == 3u64)
+            expect(mut c, "a snippet asks what to fill in", is_asking(s) && field_hint(s) == "Meeting: who (1 of 3)" && c.dropped == 3u64)
             post_text(p.sh, "Ann")
             post_key(p.sh, 13)
         }

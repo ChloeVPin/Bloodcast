@@ -59,7 +59,7 @@ pub fn shell_actions(s: State, item: ResultItem, sh: Shell) -> Vec<MenuItem> {
     }
     out.push(MenuItem { label: "Copy Command", act: .Run(.Copy(sh.command.clone())), hint: if sh.typed { "" } else { "⌘↩" }, apart: true })
     if sh.typed {
-        out.push(MenuItem { label: "Save as Command…", act: .Run(ask_command(sh.command)) })
+        out.push(MenuItem { label: "Save as Command", act: .Run(ask_command(sh.command)) })
         if s.lines.contains(sh.command) { out.push(MenuItem { label: "Forget This Command", act: .ForgetLine(sh.command.clone()) }) }
     }
     out
@@ -81,7 +81,7 @@ pub fn output_actions(s: State, item: Option<ResultItem>) -> Vec<MenuItem> {
         out.push(MenuItem { label: stop_label(s.showing), act: .Run(stop_of(s.showing)), hint: "⌘.", danger: s.showing.stops > 0u64, apart: out.len() > 0u64 })
     }
     out.push(MenuItem { label: "Run in Terminal", act: .Run(.RunInTerminal(sh.command.clone())) })
-    if sh.typed { out.push(MenuItem { label: "Save as Command…", act: .Run(ask_command(sh.command)) }) }
+    if sh.typed { out.push(MenuItem { label: "Save as Command", act: .Run(ask_command(sh.command)) }) }
     out
 }
 

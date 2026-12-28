@@ -263,7 +263,7 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
             finish(mut s, run > 0u64, if path.len() > 0u64 { gone(path) } else { "The image is not there any more" })
             if run > 0u64 {
                 started(mut s, run, "", .Reading)
-                Native.tell("Reading the text…")
+                if s.copied.len() == 0u64 { Native.tell("Reading the text…") }
             }
         }
         .OpenWith { path, app } => finish(mut s, Native.open_with(path, app) == 1u64, gone(path)),

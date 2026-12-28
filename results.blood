@@ -442,7 +442,7 @@ priv fn add_system(mut out: Vec<ResultItem>, s: State, f: Search, every: bool) {
 /// The open windows, in the order in which they lie on top of each other.
 priv fn add_windows(mut out: Vec<ResultItem>, s: State, f: Search) {
     if s.windows.powers & MUST_ASK != 0u64 {
-        add(mut out, ResultItem { kind: .Command, title: "Allow Bloodcast to See Windows…", payload: "windows", action: .AllowPaste, section: "Windows" })
+        add(mut out, ResultItem { kind: .Command, title: "Allow Bloodcast to See Windows", payload: "windows", action: .AllowPaste, section: "Windows" })
         return
     }
     for w in s.windows.open {

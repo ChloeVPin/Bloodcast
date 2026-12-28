@@ -321,9 +321,9 @@ pub fn note_preview(s: State, item: ResultItem) -> str {
 pub fn note_actions(s: State, n: Note) -> Vec<MenuItem> {
     let out: Vec<MenuItem> = [MenuItem { label: "Copy", act: .Run(.Copy(n.text.clone())), hint: "⌘↩" }]
     if s.can_paste { out.push(MenuItem { label: paste_label(s), act: .Run(.Paste(n.text.clone())) }) }
-    out.push(MenuItem { label: "Add to It…", act: .Run(ask_note(n.file, n.title)) })
-    if boxes_in(n.text).len() > 0u64 { out.push(MenuItem { label: "Tick Off…", act: .AskTick }) }
-    out.push(MenuItem { label: "Save as Snippet…", act: .Run(ask_name(n.text.trim())) })
+    out.push(MenuItem { label: "Add to It", act: .Run(ask_note(n.file, n.title)) })
+    if boxes_in(n.text).len() > 0u64 { out.push(MenuItem { label: "Tick Off", act: .AskTick }) }
+    out.push(MenuItem { label: "Save as Snippet", act: .Run(ask_name(n.text.trim())) })
     let path = note_path(s, n)
     if path.len() > 0u64 {
         out.push(MenuItem { label: s.os.show_label(), act: .Run(.Reveal(path.clone())), apart: true })

@@ -297,7 +297,7 @@ pub fn project_actions(s: State, p: Project) -> Vec<MenuItem> {
     // A file that lists what belongs to it is no folder, but lies in one.
     let folder = if project_name(p.path) == (std.path.file_name_view(p.path) ?? "") { p.path.clone() } else { std.path.parent(p.path) ?? "/" }
     if p.host.len() == 0u64 {
-        out.push(MenuItem { label: "Open With…", act: .OpenWith(p.path.clone()) })
+        out.push(MenuItem { label: "Open With", act: .OpenWith(p.path.clone()) })
         out.push(MenuItem { label: "Look Inside", act: .LookInside(folder.clone()) })
     }
     out.push(MenuItem { label: "Open in Terminal", act: .Run(shell_in(folder, p.host)) })

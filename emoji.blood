@@ -227,7 +227,7 @@ pub fn emoji_actions(s: State, item: ResultItem) -> Vec<MenuItem> {
         MenuItem { label: "Copy Name", act: .Run(.Copy(item.title.clone())), apart: true }
         MenuItem { label: "Copy Unicode", act: .Run(.Copy(code_points(item.payload))) }
     ]
-    if s.emoji.list.get_view(item.source) is .Some(e) { if e.tones.len() > 0u64 { out.push(MenuItem { label: "Skin Tone…", act: .AskTone }) } }
+    if s.emoji.list.get_view(item.source) is .Some(e) { if e.tones.len() > 0u64 { out.push(MenuItem { label: "Skin Tone", act: .AskTone }) } }
     out
 }
 

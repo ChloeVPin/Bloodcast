@@ -95,7 +95,7 @@ test "a copy is pasted or copied as something else from its menu" {
         s.can_paste = paste
         update(mut s, .OpenActions)
         let .Some(at) = s.menu.items.find_index(|m| m.act is .AskRecast) else { assert false; return }
-        assert s.menu.items[at].label == if paste { "Paste As…" } else { "Copy As…" }
+        assert s.menu.items[at].label == if paste { "Paste As" } else { "Copy As" }
         update(mut s, .Pick(at))
         assert s.menu.open && s.menu.title == if paste { "Paste As" } else { "Copy As" }
         let .Some(snake) = s.menu.items.find_index(|m| m.label == "snake_case") else { assert false; return }

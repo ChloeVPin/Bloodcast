@@ -145,6 +145,6 @@ pub fn add_hosts(mut out: Vec<ResultItem>, s: State, typed: str, score: i64) {
 pub fn line_actions(line: str) -> Vec<MenuItem> {
     [
         MenuItem { label: "Copy Command", act: .Run(.Copy(line.clone())), hint: "⌘↩" }
-        MenuItem { label: "Save as Command…", act: .Run(ask_command(line)) }
+        MenuItem { label: "Save as Command", act: .Run(ask_command(line)) }
     ]
 }

@@ -34,7 +34,7 @@ priv fn titles_under(s: State, section: str) -> str {
 test "a snippet asks one thing after another and pastes the whole" {
     let s = desk()
     choose(mut s, "reply")
-    assert is_asking(s) && s.action is .None && s.results.len() == 0u64 && field_hint(s) == "Reply: who (1 of 3)…"
+    assert is_asking(s) && s.action is .None && s.results.len() == 0u64 && field_hint(s) == "Reply: who (1 of 3)"
     assert empty_title(s) == "Reply" && empty_subtitle(s) == "Type what to put into this snippet, then press Return"
     // Without a default, nothing goes on before there is an answer.
     update(mut s, .ActivateSelected)
@@ -42,7 +42,7 @@ test "a snippet asks one thing after another and pastes the whole" {
     update(mut s, .SetQuery("Ann"))
     assert titles_now(s) == "Ann" && s.results[0u64].section == "Reply, 1 of 3" && primary_label(s, s.results[0u64]) == "Next"
     update(mut s, .ActivateSelected)
-    assert s.query == "" && field_hint(s) == "Reply: tone (2 of 3)…"
+    assert s.query == "" && field_hint(s) == "Reply: tone (2 of 3)"
     // The default leads the choices, and letters narrow them down.
     assert titles_now(s) == "short|kind|formal" && s.results[0u64].note == "Default"
     update(mut s, .SetQuery("for"))
@@ -75,10 +75,10 @@ test "Tab goes through the questions as through a form, and back with what was t
     // Nothing is lost by a Tab: it stays where there is no answer yet.
     update(mut s, .CycleMode(false))
     update(mut s, .CycleMode(true))
-    assert field_hint(s) == "Reply: who (1 of 3)…"
+    assert field_hint(s) == "Reply: who (1 of 3)"
     update(mut s, .SetQuery("Ann"))
     update(mut s, .CycleMode(false))
-    assert s.query == "" && field_hint(s) == "Reply: tone (2 of 3)…"
+    assert s.query == "" && field_hint(s) == "Reply: tone (2 of 3)"
     update(mut s, .Move(1))
     update(mut s, .Move(1))
     update(mut s, .CycleMode(false))
@@ -110,7 +110,7 @@ test "one step back is one question back, and leaving forgets the answers" {
     choose(mut s, "reply")
     choose(mut s, "Ann")
     update(mut s, .SetQuery("k"))
-    for hint in ["Reply: tone (2 of 3)…", "Reply: who (1 of 3)…"] {
+    for hint in ["Reply: tone (2 of 3)", "Reply: who (1 of 3)"] {
         update(mut s, .Hide)
         assert s.query == "" && field_hint(s) == hint && !s.want_hide
     }
@@ -130,9 +130,9 @@ test "copying instead asks the same" {
     let s = desk()
     update(mut s, .SetMode(.Snippets))
     update(mut s, .SetQuery("reply"))
-    assert primary_label(s, s.results[0u64]) == "Fill In…" && second_label(s, s.results[0u64]) == "Copy"
+    assert primary_label(s, s.results[0u64]) == "Fill In" && second_label(s, s.results[0u64]) == "Copy"
     update(mut s, .OpenActions)
-    assert s.menu.items[0u64].label == "Fill In…" && s.menu.items[1u64].label == "Copy" && s.menu.items[1u64].hint == "⌘↩"
+    assert s.menu.items[0u64].label == "Fill In" && s.menu.items[1u64].label == "Copy" && s.menu.items[1u64].hint == "⌘↩"
     update(mut s, .CloseMenu)
     update(mut s, .SecondAction)
     assert is_asking(s) && s.mode is .All
@@ -175,7 +175,7 @@ test "links and commands ask too, and only links with one question are offered f
     assert s.results[0u64].action == Action.Open("https://w.example/zq%20zq") && s.results[1u64].action is .Fill(_)
     choose(mut s, "two")
     choose(mut s, "1 2")
-    assert field_hint(s) == "Two: b (2 of 2)…"
+    assert field_hint(s) == "Two: b (2 of 2)"
     update(mut s, .SetQuery("3/4"))
     assert titles_now(s) == "3/4" && primary_label(s, s.results[0u64]) == "Open" && second_label(s, s.results[0u64]) == "Copy"
     update(mut s, .ActivateSelected)
@@ -194,7 +194,7 @@ test "links and commands ask too, and only links with one question are offered f
     assert s.action == Action.Open("/Users/me/Journal/a b.md")
     update(mut s, .SetMode(.All))
     update(mut s, .SetQuery("say"))
-    assert primary_label(s, s.results[0u64]) == "Run…"
+    assert primary_label(s, s.results[0u64]) == "Run"
     update(mut s, .ActivateSelected)
     assert empty_subtitle(s) == "Type what to put into this command, then press Return"
     choose(mut s, "it's; ls")
@@ -210,9 +210,9 @@ test "a copy becomes a snippet under a name that is free" {
     s.clipboard = [Clip { text: "copied {date}" }, Clip { text: "Image 1 × 1", image: Picture { id: 4, w: 1, h: 1, bytes: 9 } }]
     update(mut s, .SetMode(.Clipboard))
     update(mut s, .OpenActions)
-    let .Some(at) = s.menu.items.find_index(|m| m.label == "Save as Snippet…") else { return assert false }
+    let .Some(at) = s.menu.items.find_index(|m| m.label == "Save as Snippet") else { return assert false }
     update(mut s, .Pick(at))
-    assert is_asking(s) && field_hint(s) == "Save as Snippet: name…" && empty_subtitle(s) == "Type a name for the snippet, then press Return" && s.results.len() == 0u64
+    assert is_asking(s) && field_hint(s) == "Save as Snippet: name" && empty_subtitle(s) == "Type a name for the snippet, then press Return" && s.results.len() == 0u64
     update(mut s, .SetQuery("today"))
     assert titles_now(s) == "Save as “today 2”" && s.results[0u64].note == "“today” is there already" && primary_label(s, s.results[0u64]) == "Save" && second_label(s, s.results[0u64]) == ""
     update(mut s, .SetQuery("a/b"))
@@ -223,17 +223,17 @@ test "a copy becomes a snippet under a name that is free" {
     update(mut s, .SetMode(.Clipboard))
     update(mut s, .Move(1))
     update(mut s, .OpenActions)
-    assert s.menu.items.find_index(|m| m.label == "Save as Snippet…") is .None
+    assert s.menu.items.find_index(|m| m.label == "Save as Snippet") is .None
 }
 
 test "a snippet is made from its name and text, or in the text editor" {
     let s = desk()
     choose(mut s, "new snippet")
-    assert is_asking(s) && field_hint(s) == "New Snippet: name (1 of 2)…" && empty_subtitle(s) == "Type a name for the snippet, then press Return"
+    assert is_asking(s) && field_hint(s) == "New Snippet: name (1 of 2)" && empty_subtitle(s) == "Type a name for the snippet, then press Return"
     update(mut s, .SetQuery("plain"))
     assert titles_now(s) == "plain 2" && s.results[0u64].note == "“plain” is there already" && primary_label(s, s.results[0u64]) == "Next"
     choose(mut s, "Hi")
-    assert field_hint(s) == "New Snippet: text (2 of 2)…" && titles_now(s) == "Write it in your text editor" && primary_label(s, s.results[0u64]) == "Open Editor"
+    assert field_hint(s) == "New Snippet: text (2 of 2)" && titles_now(s) == "Write it in your text editor" && primary_label(s, s.results[0u64]) == "Open Editor"
     update(mut s, .ActivateSelected)
     assert s.action == Action.SaveSnippet { name: "Hi", text: "" }
     update(mut s, .SetMode(.All))
@@ -247,7 +247,7 @@ test "a snippet is made from its name and text, or in the text editor" {
 test "a link is made from its name and address" {
     let s = desk()
     choose(mut s, "new link")
-    assert field_hint(s) == "New Link: name (1 of 2)…" && primary_label(s, ResultItem { kind: .Command, title: "New Link", payload: "", action: ask_link("") }) == "Next"
+    assert field_hint(s) == "New Link: name (1 of 2)" && primary_label(s, ResultItem { kind: .Command, title: "New Link", payload: "", action: ask_link("") }) == "Next"
     update(mut s, .SetQuery("wiki"))
     assert titles_now(s) == "wiki 2"
     choose(mut s, "# Blood")
@@ -269,9 +269,9 @@ test "a copied link becomes a link of its own" {
     s.clipboard = [Clip { text: " https://a.example/{date} " }]
     update(mut s, .SetMode(.Clipboard))
     update(mut s, .OpenActions)
-    let .Some(at) = s.menu.items.find_index(|m| m.label == "Save as Link…") else { return assert false }
+    let .Some(at) = s.menu.items.find_index(|m| m.label == "Save as Link") else { return assert false }
     update(mut s, .Pick(at))
-    assert field_hint(s) == "Save as Link: name…" && empty_subtitle(s) == "Type a name for the link, then press Return"
+    assert field_hint(s) == "Save as Link: name" && empty_subtitle(s) == "Type a name for the link, then press Return"
     choose(mut s, "A")
     // It goes where it went, and fills nothing in.
     assert s.action == Action.SaveLink { name: "A", link: "https://a.example/\\{date}" }
