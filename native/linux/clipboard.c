@@ -61,7 +61,16 @@ static xcb_timestamp_t owned_at;
 static xcb_window_t owner;
 
 // Whatever others copy arrives through a property of our helper window, large things in pieces.
-static uint8_t *x_read(xcb_atom_t kind, size_t most, size_t *len, bool *too_much);
+static uint8_t *x_read(xcb_atom_t from, xcb_atom_t kind, size_t most, size_t *len, bool *too_much);
+
+// What programs call plain text, the best first.
+enum { TEXTS = 5 };
+static const char *const text_kinds[TEXTS] = { TEXT, "text/plain;charset=UTF-8", "UTF8_STRING", "text/plain", "STRING" };
+
+static bool any_of(char *const *all, size_t n, const char *kind) {
+    for (size_t i = 0; i < n; i++) if (!strcmp(all[i], kind)) return true;
+    return false;
+}
 
 typedef struct { xcb_window_t to; xcb_atom_t property, kind; uint8_t *bytes; size_t len, at; uint64_t since; } Slow;
 static Slow slow[8]; // pieces under way to other apps
@@ -145,7 +154,7 @@ static bool x_heard(xcb_generic_event_t *ev) {
         secret = false;
         if (s->owner) {
             size_t len = 0;
-            uint8_t *hint = x_read(bloodcast_x_atom(SECRET), 64, &len, NULL);
+            uint8_t *hint = x_read(clipboard, bloodcast_x_atom(SECRET), 64, &len, NULL);
             secret = hint && len >= 6 && !memcmp(hint, "secret", 6);
             free(hint);
         }
@@ -203,7 +212,7 @@ static bool x_wait(uint8_t want, xcb_atom_t property, uint64_t until, xcb_atom_t
     }
 }
 
-static uint8_t *x_read(xcb_atom_t kind, size_t most, size_t *len, bool *too_much) {
+static uint8_t *x_read(xcb_atom_t from, xcb_atom_t kind, size_t most, size_t *len, bool *too_much) {
     static bool busy; // An app that hangs must not have us wait inside of a wait.
     *len = 0;
     if (busy) return NULL;
@@ -212,7 +221,7 @@ static uint8_t *x_read(xcb_atom_t kind, size_t most, size_t *len, bool *too_much
     xcb_atom_t property = bloodcast_x_atom("BLOODCAST_CLIP"), got = 0;
     uint8_t *out = NULL;
     xcb_delete_property(x, bloodcast_x_helper(), property);
-    xcb_convert_selection(x, bloodcast_x_helper(), clipboard, kind, property, XCB_CURRENT_TIME);
+    xcb_convert_selection(x, bloodcast_x_helper(), from, kind, property, XCB_CURRENT_TIME);
     xcb_flush(x);
     if (x_wait(XCB_SELECTION_NOTIFY, 0, bloodcast_now_ns() + 700000000, &got) && got) {
         xcb_get_property_reply_t *about = xcb_get_property_reply(x, xcb_get_property(x, 0, bloodcast_x_helper(), property, XCB_GET_PROPERTY_TYPE_ANY, 0, 0), NULL);
@@ -260,7 +269,7 @@ static char *x_atom_name(xcb_atom_t atom) {
 
 static void x_kinds(char ***out, size_t *count) {
     size_t len;
-    xcb_atom_t *all = (xcb_atom_t *)x_read(bloodcast_x_atom("TARGETS"), 65536, &len, NULL);
+    xcb_atom_t *all = (xcb_atom_t *)x_read(clipboard, bloodcast_x_atom("TARGETS"), 65536, &len, NULL);
     *count = 0;
     *out = calloc(len / 4 + 1, sizeof **out);
     for (size_t i = 0; all && i < len / 4 && i < 128; i++) {
@@ -283,9 +292,10 @@ static bool x_own(void) {
 
 static struct zwlr_data_control_manager_v1 *manager;
 static struct zwlr_data_control_device_v1 *device;
-static struct zwlr_data_control_offer_v1 *offer, *coming;
+static struct zwlr_data_control_offer_v1 *offer, *coming, *selected;
 static char *offered[64], *coming_kinds[64];
 static size_t offered_count, coming_count;
+static const char *selected_kind; // of the selected text
 static struct zwlr_data_control_source_v1 *source;
 static bool first_offer = true;
 
@@ -308,11 +318,11 @@ static void on_offer(void *data, struct zwlr_data_control_device_v1 *d, struct z
     zwlr_data_control_offer_v1_add_listener(o, &offer_events, NULL);
 }
 
-static uint8_t *wl_read(const char *kind, size_t most, size_t *len, bool *too_much) {
+static uint8_t *wl_read(struct zwlr_data_control_offer_v1 *from, const char *kind, size_t most, size_t *len, bool *too_much) {
     *len = 0;
     int ends[2];
-    if (!offer || pipe2(ends, O_CLOEXEC)) return NULL;
-    zwlr_data_control_offer_v1_receive(offer, kind, ends[1]);
+    if (!from || pipe2(ends, O_CLOEXEC)) return NULL;
+    zwlr_data_control_offer_v1_receive(from, kind, ends[1]);
     wl_display_flush(bloodcast_wl());
     close(ends[1]);
     fcntl(ends[0], F_SETFL, O_NONBLOCK);
@@ -369,7 +379,7 @@ static void on_selection(void *data, struct zwlr_data_control_device_v1 *d, stru
     secret = false;
     if (wl_has(SECRET)) {
         size_t len;
-        uint8_t *hint = wl_read(SECRET, 64, &len, NULL);
+        uint8_t *hint = wl_read(offer, SECRET, 64, &len, NULL);
         secret = hint && len >= 6 && !memcmp(hint, "secret", 6);
         free(hint);
     }
@@ -377,7 +387,14 @@ static void on_selection(void *data, struct zwlr_data_control_device_v1 *d, stru
 }
 static void on_primary(void *data, struct zwlr_data_control_device_v1 *d, struct zwlr_data_control_offer_v1 *o) {
     (void)data, (void)d;
-    if (o && o == coming) drop_offer(&coming, coming_kinds, &coming_count);
+    if (selected) zwlr_data_control_offer_v1_destroy(selected);
+    selected = NULL;
+    selected_kind = NULL;
+    if (!o || o != coming) return;
+    for (int i = 0; i < TEXTS && !selected_kind; i++) if (any_of(coming_kinds, coming_count, text_kinds[i])) selected_kind = text_kinds[i];
+    selected = coming;
+    coming = NULL;
+    drop_offer(&coming, coming_kinds, &coming_count);
 }
 static void on_finished(void *data, struct zwlr_data_control_device_v1 *d) {
     (void)data;
@@ -470,8 +487,8 @@ static uint8_t *read_kind(const char *kind, size_t most, size_t *len, bool *too_
         if (copy) memcpy(copy, p->bytes, p->len), copy[p->len] = 0;
         return copy;
     }
-    if (device) return wl_read(kind, most, len, too_much);
-    return owner ? x_read(bloodcast_x_atom(kind), most, len, too_much) : (*len = 0, NULL);
+    if (device) return wl_read(offer, kind, most, len, too_much);
+    return owner ? x_read(clipboard, bloodcast_x_atom(kind), most, len, too_much) : (*len = 0, NULL);
 }
 
 static bool own(void) {
@@ -496,11 +513,6 @@ static size_t kinds(char ***out) {
     return n;
 }
 
-static bool any_of(char *const *all, size_t n, const char *kind) {
-    for (size_t i = 0; i < n; i++) if (!strcmp(all[i], kind)) return true;
-    return false;
-}
-
 static void free_kinds(char **all, size_t n) {
     for (size_t i = 0; i < n; i++) free(all[i]);
     free(all);
@@ -519,8 +531,7 @@ int64_t bloodcast_clipboard_text(int64_t stamp, uint8_t *out, size_t cap) {
     char **all = NULL;
     size_t n = ours ? 0 : kinds(&all), len = 0;
     uint8_t *text = NULL;
-    static const char *const names[] = { TEXT, "text/plain;charset=UTF-8", "UTF8_STRING", "text/plain", "STRING" };
-    for (int i = 0; i < 5 && !text; i++) if (ours ? i == 0 : any_of(all, n, names[i])) text = read_kind(names[i], cap, &len, NULL);
+    for (int i = 0; i < TEXTS && !text; i++) if (ours ? i == 0 : any_of(all, n, text_kinds[i])) text = read_kind(text_kinds[i], cap, &len, NULL);
     free_kinds(all, n);
     if (bloodcast_clipboard_stamp() != stamp) {
         free(text);
@@ -531,6 +542,23 @@ int64_t bloodcast_clipboard_text(int64_t stamp, uint8_t *out, size_t cap) {
     if (text) memcpy(out, text, len);
     free(text);
     return (int64_t)len;
+}
+
+// Copies the text that is selected, which programs on Linux offer by itself, without a copy. Returns its byte count, 0
+// when there is none, or -2 when it is longer than `cap`.
+int64_t bloodcast_selected_text(uint8_t *out, size_t cap) {
+    if (!open_any()) return 0;
+    size_t len = 0;
+    bool too_much = false;
+    uint8_t *text = NULL;
+    if (device) {
+        wl_display_roundtrip(bloodcast_wl());
+        if (selected_kind) text = wl_read(selected, selected_kind, cap, &len, &too_much);
+    } else for (int i = 0; i < 2 && !text && !too_much; i++) text = x_read(XCB_ATOM_PRIMARY, i ? XCB_ATOM_STRING : bloodcast_x_atom("UTF8_STRING"), cap, &len, &too_much);
+    while (len && !text[len - 1]) len--;
+    if (text) memcpy(out, text, len);
+    free(text);
+    return too_much ? -2 : (int64_t)len;
 }
 
 uint64_t bloodcast_clipboard_denied(void) { return !open_any(); }
