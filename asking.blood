@@ -121,10 +121,23 @@ pub fn take_answer(mut s: State, answer: str) {
     s.asking.what.answers.push((key, answer.clone()))
 }
 
-/// Go back to the question before. Returns false at the first one.
-pub fn ask_again(mut s: State) -> bool {
-    if s.asking.what.answers.len() == 0u64 { return false }
-    s.asking.what.answers.truncate(s.asking.what.answers.len() - 1u64)
+/// Go back to the question before, with what was typed there. Returns what the answer was, or `None` at the first one.
+pub fn ask_again(mut s: State) -> Option<str> {
+    let n = s.asking.what.answers.len()
+    if n == 0u64 { return .None }
+    let said = s.asking.what.answers[n - 1u64].1.clone()
+    s.asking.what.answers.truncate(n - 1u64)
+    let q = question(s)
+    // A choice is made from the list, which this would narrow.
+    s.query = if q.choices.len() > 0u64 || q.otherwise == .Some(said.clone()) { "" } else { said.clone() }
+    .Some(said)
+}
+
+/// Tab while there is something to ask: to the next question or the one before, as in a form. Returns false when it can
+/// leave as it does elsewhere, because there is one question and nothing typed.
+pub fn tab_asked(mut s: State, back: bool) -> bool {
+    if s.asking.questions.len() == 1u64 && s.query.len() == 0u64 { return false }
+    if back { if s.asking.what.answers.len() > 0u64 { update(mut s, .Back) } } else if !is_last(s) { update(mut s, .ActivateSelected) }
     true
 }
 

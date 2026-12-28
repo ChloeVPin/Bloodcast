@@ -539,6 +539,30 @@ test "a link with a place for text is found by name and alias, asks for the text
     assert !is_inside(s)
 }
 
+test "what Bloodcast copies is among the copies, but no password and nothing while they are off" {
+    let s = fixture()
+    let before = s.clipboard.len()
+    remember_copy(mut s, "310.6855961 mi")
+    assert s.clipboard.len() == before + 1u64 && s.clipboard[0].text == "310.6855961 mi" && s.clipboard[0].from == "Bloodcast"
+    s.chance.secret = "hunter2"
+    remember_copy(mut s, "hunter2")
+    s.paused = true
+    remember_copy(mut s, "2")
+    s.paused = false
+    s.prefs.clipboard = false
+    remember_copy(mut s, "3")
+    s.prefs.clipboard = true
+    assert s.clipboard.len() == before + 1u64
+    // The list does not move under the hand that copies from it.
+    let last = s.clipboard[before].text.clone()
+    update(mut s, .SetMode(.Clipboard))
+    remember_copy(mut s, last)
+    assert s.clipboard[0].text == "310.6855961 mi"
+    update(mut s, .SetMode(.All))
+    remember_copy(mut s, last)
+    assert s.clipboard[0].text == last && s.clipboard.len() == before + 1u64
+}
+
 test "a conversion is one row with its answer" {
     let s = fixture()
     update(mut s, .SetQuery("500 km to mi"))
