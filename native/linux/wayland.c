@@ -304,6 +304,7 @@ static void show_pointer(bool text) {
     if (!asked) by = bloodcast_wl_bind(&wp_cursor_shape_manager_v1_interface, 1);
     asked = true;
     if (!mouse) return;
+    if (pointed_at && pointed_at->over_film) return wl_pointer_set_cursor(mouse, over_serial, NULL, 0, 0);
     if (by) {
         if (!shape) shape = wp_cursor_shape_manager_v1_get_pointer(by, mouse);
         return wp_cursor_shape_device_v1_set_shape(shape, over_serial, text ? WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_TEXT : WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_DEFAULT);

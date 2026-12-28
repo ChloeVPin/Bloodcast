@@ -93,6 +93,7 @@ struct Window {
     uint64_t chosen; // the one of them that has the keyboard
     float over_x, over_y; // where the pointer is on it
     bool over, over_text, over_lines; // on it, on what can be written in, and on the lines of the editor
+    bool over_film; // which hides it until it moves
 
     void *own; // the backend's
 };
@@ -137,6 +138,7 @@ Keyboard *bloodcast_x_keyboard(void);
 // A pointer as the desktop has it (pointer.c). The arrow is there without asking, except on GNOME.
 typedef enum { POINTER_TEXT, POINTER_CROSS, POINTER_ARROW } Pointer;
 xcb_cursor_t bloodcast_x_pointer(Pointer which);
+xcb_cursor_t bloodcast_x_no_pointer(void);
 void bloodcast_x_pointers_changed(void);
 // How much larger than usual the user wants everything there.
 float bloodcast_x_scale(void);

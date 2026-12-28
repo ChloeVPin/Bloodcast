@@ -266,6 +266,7 @@ uint64_t bloodcast_opening(uint64_t light, const uint8_t *text, size_t len) {
     show.on->y = on.frame.y * by;
     show.on->placed = true;
     show.on->look.backdrop = true;
+    show.on->over_film = true;
     // The search looks at the screen before this covers it.
     BloodcastGpu *glass = bloodcast_gpu_of(of);
     if (glass && of->with == &bloodcast_wayland) bloodcast_wl_place(of);

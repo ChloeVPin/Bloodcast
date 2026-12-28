@@ -878,7 +878,7 @@ static void center(Window *w) {
 static void x_point(Window *w, bool text) {
     // GNOME's own arrow for X11 keeps the size it had before the display's scale was changed.
     xcb_cursor_t arrow = bloodcast_wl() ? bloodcast_x_pointer(POINTER_ARROW) : XCB_NONE;
-    xcb_change_window_attributes(x, ((XWindow *)w->own)->id, XCB_CW_CURSOR, (uint32_t[]){ text ? bloodcast_x_pointer(POINTER_TEXT) : arrow });
+    xcb_change_window_attributes(x, ((XWindow *)w->own)->id, XCB_CW_CURSOR, (uint32_t[]){ w->over_film ? bloodcast_x_no_pointer() : text ? bloodcast_x_pointer(POINTER_TEXT) : arrow });
     xcb_flush(x);
 }
 

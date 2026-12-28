@@ -111,6 +111,22 @@ xcb_cursor_t bloodcast_x_pointer(Pointer which) {
     return made[which];
 }
 
+// One that nobody sees.
+xcb_cursor_t bloodcast_x_no_pointer(void) {
+    static xcb_cursor_t none;
+    if (none) return none;
+    xcb_connection_t *x = bloodcast_x();
+    xcb_pixmap_t clear = xcb_generate_id(x);
+    xcb_gcontext_t with = xcb_generate_id(x);
+    xcb_create_pixmap(x, 1, clear, bloodcast_x_root(), 1, 1);
+    xcb_create_gc(x, with, clear, XCB_GC_FOREGROUND, (uint32_t[]){ 0 });
+    xcb_poly_fill_rectangle(x, clear, with, 1, &(xcb_rectangle_t){ 0, 0, 1, 1 });
+    xcb_create_cursor(x, none = xcb_generate_id(x), clear, clear, 0, 0, 0, 0, 0, 0, 0, 0);
+    xcb_free_gc(x, with);
+    xcb_free_pixmap(x, clear);
+    return none;
+}
+
 // The desktop has another theme now, or another size.
 void bloodcast_x_pointers_changed(void) {
     for (size_t i = 0; i < COUNT; i++) if (made[i]) xcb_free_cursor(bloodcast_x(), made[i]), made[i] = 0;
