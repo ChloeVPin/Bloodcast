@@ -2,6 +2,7 @@
 // palette comes through Xwayland and this file too.
 #include "window.h"
 #include "desktop.h"
+#include "hotkeys.h"
 #include <math.h>
 #include <xcb/randr.h>
 #include <xcb/xcb_icccm.h>
@@ -190,7 +191,7 @@ static void keyboard_event(xcb_generic_event_t *ev) {
     xcb_xkb_state_notify_event_t *s = (void *)ev;
     if (ev->pad0 == XCB_XKB_STATE_NOTIFY) {
         if (keyboard.state) xkb_state_update_mask(keyboard.state, s->baseMods, s->latchedMods, s->lockedMods, (xkb_layout_index_t)s->baseGroup, (xkb_layout_index_t)s->latchedGroup, s->lockedGroup);
-    } else if (ev->pad0 == XCB_XKB_NEW_KEYBOARD_NOTIFY || ev->pad0 == XCB_XKB_MAP_NOTIFY) read_keymap();
+    } else if (ev->pad0 == XCB_XKB_NEW_KEYBOARD_NOTIFY || ev->pad0 == XCB_XKB_MAP_NOTIFY) read_keymap(), bloodcast_x_keys_moved();
 }
 
 // --- The pointer. XInput tells how far a touchpad scrolled; the old way only knows whole notches.

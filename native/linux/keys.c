@@ -86,18 +86,28 @@ static bool compose(Window *w, Keyboard *k, xkb_keysym_t sym, uint32_t mods, boo
     return k->composing = now != XKB_COMPOSE_NOTHING;
 }
 
+// The keys of an American keyboard, from the 1 on.
+static const char rows[] = "1234567890-=\b\tqwertyuiop[]\r\0asdfghjkl;'`\0\\zxcvbnm,./";
+
 // The letter a shortcut is written with. On a layout without Latin letters the one that the first layout
 // with them has on that key counts, as in every other app.
 static uint32_t chord_letter(const Keyboard *k, uint32_t code, xkb_keysym_t sym) {
     uint32_t ch = xkb_keysym_to_utf32(xkb_keysym_to_lower(sym));
+    // A French keyboard has the digits with Shift. They count without it too, as in a browser.
+    const xkb_keysym_t *shifted;
+    if (xkb_keymap_key_get_syms_by_level(k->map, code, xkb_state_key_get_layout(k->state, code), 1, &shifted) == 1 && shifted[0] >= XKB_KEY_0 && shifted[0] <= XKB_KEY_9) return shifted[0];
     if (ch < 128) return ch;
     for (xkb_layout_index_t i = 0; i < xkb_keymap_num_layouts_for_key(k->map, code); i++) {
         const xkb_keysym_t *syms;
         if (xkb_keymap_key_get_syms_by_level(k->map, code, i, 0, &syms) == 1 && syms[0] >= XKB_KEY_space && syms[0] <= XKB_KEY_asciitilde) return syms[0];
     }
     // Only one layout is set up. Letters are where they are on an American keyboard then.
-    static const char rows[] = "1234567890-=\b\tqwertyuiop[]\r\0asdfghjkl;'`\0\\zxcvbnm,./";
     return code >= 10 && code < 10 + sizeof rows - 1 && rows[code - 10] >= ' ' ? (uint32_t)rows[code - 10] : ch;
+}
+
+uint32_t bloodcast_american_key(uint32_t letter) {
+    const char *at = letter > ' ' && letter < 127 ? memchr(rows, (int)letter, sizeof rows - 1) : NULL;
+    return at ? 10 + (uint32_t)(at - rows) : 0;
 }
 
 void bloodcast_key_down(Window *w, Keyboard *k, uint32_t code, bool repeat) {

@@ -212,3 +212,5 @@ uint32_t bloodcast_keyboard_mods(const Keyboard *k);
 // What a key that went down means to Blood. `code` is one of X, which are those of the kernel and 8 more.
 void bloodcast_key_down(Window *w, Keyboard *k, uint32_t code, bool repeat);
 bool bloodcast_key_repeats(const Keyboard *k, uint32_t code);
+// The key that `letter` is on, on an American keyboard, or 0.
+uint32_t bloodcast_american_key(uint32_t letter);

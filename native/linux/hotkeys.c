@@ -84,6 +84,8 @@ static size_t key_codes(uint32_t sym, uint8_t *out, size_t most) {
             if (types) out[n++] = (uint8_t)k;
         }
     }
+    // Only a layout without Latin letters is set up.
+    if (!n && most && bloodcast_american_key(sym)) out[n++] = (uint8_t)bloodcast_american_key(sym);
     return n;
 }
 
@@ -145,6 +147,12 @@ static bool on_x(void) {
         if (is) bloodcast_x_listen(x_heard);
     }
     return is;
+}
+
+void bloodcast_x_keys_moved(void) {
+    if (!wanted_count || !on_x()) return;
+    xcb_ungrab_key(bloodcast_x(), XCB_GRAB_ANY, bloodcast_x_root(), XCB_MOD_MASK_ANY);
+    for (size_t i = 0; i < wanted_count; i++) x_take(wanted[i].code, wanted[i].mods);
 }
 
 // --- Programs of the desktops. These run in the background, one after another.
