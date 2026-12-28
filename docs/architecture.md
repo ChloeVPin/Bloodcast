@@ -15,6 +15,9 @@
 | `sources_mac.blood`, `sources_linux.blood` | Apps, settings panes and system actions of each |
 | `platform.blood` | Which system this is, and the words that differ |
 | `clips.blood` | Clipboard history |
+| `placeholders.blood` | What `{date}` and the like stand for, and filling them in |
+| `asking.blood` | The questions that a snippet, link or command asks before it is used |
+| `printed.blood` | What a command prints, line by line |
 | `look.blood` | Files and screenshots: what is asked for, what came back, the grid |
 | `updates.blood` | Asking GitHub for the latest version, and telling of a newer one |
 | `bindings.blood` | Aliases, and global shortcuts for what the search finds |
