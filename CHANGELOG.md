@@ -13,6 +13,7 @@
 - Menu Items finds what is in the menus of the app you came from, and Return chooses it
 - Bookmarks finds those of Chrome, Edge, Brave, Vivaldi, Opera and Firefox by name, site or folder
 - Recent Projects lists the folders you last had open in VS Code, Cursor, Windsurf, VSCodium, IntelliJ, Android Studio and others, also those on servers. Return opens one in its editor, and Cmd+K opens a terminal there
+- Quick Notes: type `note buy milk` to keep something, `add bread to shopping` to go on with a note, and Tick Off in Cmd+K for lists. Each one is a text file in `~/.bloodcast/notes/`, and the search finds what is in it
 - Running Processes shows what each app and program takes, with its helpers in one row, and quits or stops it. It also tells which one listens on a port: type `port 3000` or `kill port 3000`
 
 ### Commands and apps
@@ -25,6 +26,7 @@
 - On a Mac, what you made in the Shortcuts app is in the search. Return runs it, Cmd+Return opens it there, and Cmd+K shows or copies what it hands back. It can have an alias or a keyboard shortcut too
 - Window commands: halves, thirds, quarters, center, maximize, restore, next display and more, from the search, an alias or a global shortcut. Repeat Left, Right or Center Half for a third, then two thirds
 - More system actions: volume, media keys, Wi-Fi, hidden files in the Finder, Bluetooth on Linux, eject, hide or quit all other apps and more. Quitting and everything else that could cost work asks first
+- Links open Bloodcast from other apps, notes and scripts: `bloodcast://clipboard`, or `bloodcast://search?text=10+km+to+mi`. On Linux, `bloodcast open clipboard` and `bloodcast search 10 km to mi` do the same in a terminal
 - Hide or restart an app that runs from Cmd+K, or with `hide slack` and `restart slack`
 - Keep Awake keeps the computer and its display on, for as long as you like, for 1 or 4 hours, or as you say: `keep awake for 45 min` or `keep awake until 6pm`
 - Clear Clipboard History, Quit Bloodcast, Import from Raycast, Shortcuts & Aliases and the guide are in the search
@@ -53,6 +55,7 @@
 - The calculator answers dates and times (`days until march 3`, `3pm london in new york`), number bases, tips, discounts and split bills, and knows about 150 units. `10 km` alone is shown in miles, `72 f` in Celsius, `march 3` with its weekday, and `90 min` in hours, with a timer to start for it. `tokyo` tells the time there, and `christmas` the day
 - It also takes sums in words (`max 3 5 9`, `double 50`), a parenthesis that is still open, and numbers written `1 234,5` or `1.234,5`. `5 gb at 100 mbps` tells how long a download takes, and `10 km in 50 min` how fast a run was
 - It converts about 150 currencies (`100 usd to eur`) once you turn that on in Settings, Search. While it is on, Bloodcast gets one table of rates from [Frankfurter](https://frankfurter.dev) once a day. Nothing you type leaves your computer. `100 usd in` lists what you can convert to, with the currencies you use first, and `$20` alone is shown in three
+- `define serendipity` tells what a word means, from the dictionaries of your Mac, or on Linux from WordNet when it is installed
 - Passwords, PINs, UUIDs, random numbers, dice and coins: type `new password`, `uuid`, `random 1-100` or `2d6`
 - Type a color, such as `#c8152f`, to see it and to get it as RGB, HSL or hex. Pick Color copies one from the screen
 - Turn a text into another one while you type: `uppercase hello`, `base64 hello`, `url encode a&b` or `hello world in snake case`. `lorem ipsum 3` copies three paragraphs to fill a page with
@@ -68,6 +71,7 @@
 - Hide from Search in Cmd+K leaves out what you never look for. Settings, Search shows it again
 - Your Downloads, Documents and other folders are in the search, and can have an alias or a shortcut
 - Walk through your folders: `~/` lists your home folder, Tab goes into the selected folder and Shift+Tab back out
+- Rename, move or copy a file or a folder from Cmd+K. Bloodcast asks for the name or the folder, never writes over anything, and shows the file where it is then
 - `latest downloads` lists what came into Downloads last, to open, copy or look into it. It can have a keyboard shortcut
 - Type a web address to open it, or an email address to write to it
 

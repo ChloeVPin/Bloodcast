@@ -34,6 +34,7 @@ With a mouse, the highlight follows the pointer. Click to open. The button at th
 - **A currency.** `100 usd to eur`, `$20 + 15% in pounds`, once you turn it on in Settings, Search. `100 usd in` lists what you can convert to. The rates are for information: a bank or a card uses its own.
 - **A date or a time.** `days until march 3`, `3 weeks from today`, `9am to 5:30pm`, `time in tokyo`, `3pm london in new york`.
 - **A bill.** `20% tip on $45`, `$120 split 4 ways`, `15% off $80`.
+- **What a word means.** `define ad hoc` or `serendipity meaning`. It comes from the dictionaries you turned on in the Dictionary app, or on Linux from WordNet, once `wordnet` is installed. Return copies a meaning.
 - **Something made up.** `new password`, `password 32`, `pin 4`, `uuid`, `random 1-100`, `flip a coin`, `2d6`. Make Another in Cmd+K tries again.
 - **An address.** `example.com` or `localhost:3000`, to open it.
 - **A path.** `~/` lists your home folder, and `~/Documents/ta` what begins with those letters in Documents. Tab goes into the selected folder, Shift+Tab back out, and Return opens it. Type the dot to see hidden files: `~/.`.
@@ -47,9 +48,10 @@ With a mouse, the highlight follows the pointer. Click to open. The button at th
 - **A system action or a settings pane.** Volume, media keys, Wi-Fi, lock, sleep, dark mode, Hide All Other Apps, Empty Trash, restart and more. The ones that could cost you work ask first. Pick Color copies a color from anywhere on the screen. Keep Awake keeps the computer and its display on until you choose Stop Keeping Awake or quit Bloodcast, or for as long as you say: `keep awake for 45 min`, `keep awake until 6pm`.
 - **A shortcut** from the Shortcuts app on a Mac. Return runs it, and Cmd+Return opens it there.
 - **A command,** after a `>`. See [Commands](#commands).
+- **A note.** `note buy milk` keeps it, and `add bread to shopping` goes on with the note that begins with that word. See [Quick notes](#quick-notes).
 - **A server.** `ssh` lists those from your `~/.ssh/config`, and Return connects to one in the terminal.
 - **A file name,** from three letters on. `latest downloads` lists the newest ones in Downloads.
-- **Anything else.** Search the web for it, in your browser, or look a word up in Dictionary, also with `define ad hoc`.
+- **Anything else.** Search the web for it, in your browser, or look a word up in Dictionary.
 
 ## Commands
 
@@ -74,6 +76,15 @@ In Settings, Shortcuts, find an app, a command, a view, a snippet, a settings pa
 
 A shortcut works from any app and does what Return does. A view opens in Bloodcast, and the same keys hide it again. Actions you can't undo still ask first. You can have 31 shortcuts besides the one for Bloodcast.
 
+## Links
+
+Links open Bloodcast from another app, a note or a script:
+
+- `bloodcast://clipboard`, and in the same way `files`, `screenshots`, `snippets`, `emoji`, `windows`, `menus`, `bookmarks`, `projects`, `processes`, `notes`, `downloads` and `settings`
+- `bloodcast://search?text=10+km+to+mi` types something into the search. It works for the others too, such as `bloodcast://emoji?text=heart`
+
+A link only shows something. It never runs, opens or changes anything by itself, and it can't fill in a command after `>`. In a terminal, use `open bloodcast://clipboard` on a Mac, and `bloodcast open clipboard` or `bloodcast search 10 km to mi` on Linux.
+
 ## Windows
 
 These move the window you came from. Give the ones you use a shortcut in Settings, Shortcuts, and they work without opening Bloodcast.
@@ -97,7 +108,7 @@ The bolt in the menu bar opens Bloodcast, a view or Settings. It can also pause 
 
 The last 60 copies, with a preview and the app each came from. Images count too, the newest ones up to 16 MB together. In Settings you can turn it off, leave out images or some apps, or have it forget each copy after an hour, 8 hours, a day or a week.
 
-Cmd+F pins a copy, up to 40. Pinned ones stay on top and don't expire, until Bloodcast quits. To keep a copy for good, choose Save as Snippet or Save as Link in Cmd+K.
+Cmd+F pins a copy, up to 40. Pinned ones stay on top and don't expire, until Bloodcast quits. To keep a copy for good, choose Save as Snippet, Save as Note or Save as Link in Cmd+K.
 
 Paste As in Cmd+K turns a copy or a snippet into something else first: `UPPERCASE`, `Title Case`, `snake_case`, sorted lines, everything on one line, indented JSON, URL-encoded, Base64, or a color as RGB or HSL. The copy itself stays as it is. Copy Text in Image reads the text in a copied image, line by line.
 
@@ -107,11 +118,19 @@ Paste As in Cmd+K turns a copy or a snippet into something else first: `UPPERCAS
 
 Files finds what Spotlight knows, by name. Choose where to look in Settings, Files. Screenshots shows those taken with macOS, and finds them by name, by day such as `yesterday`, or by the text in them. The first time, macOS needs about a minute to get ready for that.
 
-Return opens a file, and pastes or copies a screenshot. Cmd+K has the rest, such as Open With, Copy Text in Image and Move to Trash. For a folder, Look Inside lists what is in it.
+Return opens a file, and pastes or copies a screenshot. Cmd+K has the rest, such as Open With, Rename, Copy Text in Image and Move to Trash. For a folder, Look Inside lists what is in it.
+
+Move to and Copy to ask for a folder: type its name, or a path with Tab to go in and Shift+Tab to go back out. Nothing is ever written over, and the search shows the file where it is then.
 
 ## Emoji and symbols
 
 Type a name, a meaning or a face such as `:)`: `tada` finds 🎉, `lol` finds 😂 and `not equal` finds ≠. Return pastes. What you used last stands first, and Cmd+F keeps one at the very top. Cmd+K sets the skin tone and copies the name or the Unicode number.
+
+## Quick notes
+
+Type `note` and what to remember, or search for Quick Notes and type there. The view lists what you wrote, the newest first, and finds every word in it. Return opens a note in your text editor, and Cmd+Return copies it. Cmd+K has Add to It, which goes on with a list as a list, and Tick Off for lines that begin with `- [ ]`. A copy becomes a note with Save as Note.
+
+Each note is a text file in `~/.bloodcast/notes/`. To keep them in a folder that syncs, put a link to it there.
 
 ## Menu items
 
@@ -149,7 +168,7 @@ Bloodcast is signed ad hoc, so macOS forgets this after each update and you have
 
 ## Your files
 
-Everything is in `~/.bloodcast/`, created on first run. Type `New Snippet`, `New Link` or `New Script` in the search to add one. To change one, choose Edit in Cmd+K. If you open a file yourself, press Cmd+R after an edit. A file or line that Bloodcast can't read is named in Settings, Search, and never written over.
+Everything is in `~/.bloodcast/`, created on first run. Type `New Note`, `New Snippet`, `New Link` or `New Script` in the search to add one. To change one, choose Edit in Cmd+K. If you open a file yourself, press Cmd+R after an edit. A file or line that Bloodcast can't read is named in Settings, Search, and never written over.
 
 | File | Holds |
 |---|---|
@@ -157,6 +176,7 @@ Everything is in `~/.bloodcast/`, created on first run. Type `New Snippet`, `New
 | `commands.tsv` | One `name<TAB>kind<TAB>value` per line. `kind` is `url`, `shell` or `app` |
 | `bindings.tsv` | Your aliases and shortcuts, one `target<TAB>alias<TAB>shortcut` per line. Made by your first change in Settings |
 | `snippets/` | One `.md` or `.txt` file per snippet |
+| `notes/` | The same for your [quick notes](#quick-notes) |
 | `scripts/` | Your [scripts](#scripts), also in folders |
 | `rates.tsv` | Exchange rates, while Convert currencies is on |
 | `import-undo.json` | What your imports from Raycast changed, so that you can undo them |
@@ -250,7 +270,7 @@ Bloodcast goes online for one thing, and for a second one if you turn that on. I
 
 Convert currencies in Settings, Search is off at first. While it is on, Bloodcast gets one public table of exchange rates from [Frankfurter](https://frankfurter.dev), a free service that puts together the rates of many central banks, once a day. When none come, it tries again after one, two and then every four hours. Frankfurter, and Cloudflare in front of it, see your IP address and nothing of what you type: the converting is done here, through the euro where neither currency is one. The rates are kept in `rates.tsv` in your folder, readable only by your account. Turning it off deletes that file.
 
-What you copy stays in memory and is never written to disk, unless you save it as a snippet. So do the commands you type after a `>`. What a command prints, and the text read in an image you copied, goes to a file without a name, which is gone once you have it. The text in your screenshots is read on your computer and kept in a file only your account can open, on a Mac `~/Library/Caches/io.github.chloevpin.bloodcast/screenshots.tsv`. Turning it off in Settings, Files deletes that file. Anything a password manager marks as secret is never read, or is removed if the mark comes late. A password copied from an app that doesn't mark it stays in the history until you delete it or quit. One that Bloodcast makes up is marked, and never in the history.
+What you copy stays in memory and is never written to disk, unless you save it as a snippet or a note. So do the commands you type after a `>`. What a command prints, and the text read in an image you copied, goes to a file without a name, which is gone once you have it. The text in your screenshots is read on your computer and kept in a file only your account can open, on a Mac `~/Library/Caches/io.github.chloevpin.bloodcast/screenshots.tsv`. Turning it off in Settings, Files deletes that file. Anything a password manager marks as secret is never read, or is removed if the mark comes late. A password copied from an app that doesn't mark it stays in the history until you delete it or quit. One that Bloodcast makes up is marked, and never in the history.
 
 ## If something doesn't work
 

@@ -107,7 +107,7 @@ pub fn empty_art(s: State) -> ArtSpec { ArtSpec { size: 40.0, ..glyph(what_symbo
 pub fn what_symbol(s: State) -> str {
     if is_showing(s) || is_typing_line(s) { return "terminal" }
     if !is_asking(s) { return s.mode.symbol() }
-    match s.asking.what.then { .Open => "search", .Run | .SaveCommand | .MakeScript => "terminal", .SaveLink => "link", _ => "file-text" }
+    match s.asking.what.then { .Open => "search", .Run | .SaveCommand | .MakeScript => "terminal", .SaveLink => "link", .SaveNote => "note", .MoveTo | .CopyTo => "folder", _ => "file-text" }
 }
 
 /// On the button of a view.

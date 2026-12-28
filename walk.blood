@@ -65,11 +65,9 @@ priv fn walk_now(s: State) -> Option<Walk> {
 }
 
 /// A view that shows one kind of file has no use for the others.
-priv fn can_walk(s: State) -> bool { (s.mode is .All && !is_busy(s)) || (s.mode is .Files && s.only.len() == 0u64) }
+priv fn can_walk(s: State) -> bool { (s.mode is .All && (!is_busy(s) || asks_folder(s))) || (s.mode is .Files && s.only.len() == 0u64) }
 
 pub fn is_walking(s: State) -> bool { walk_now(s) is .Some(_) }
-
-priv fn path_in(folder: str, name: str) -> str { if folder == "/" { "/$name" } else { "$folder/$name" } }
 
 /// What there is to say about a folder that shows nothing.
 priv fn bare_note(f: Folder) -> str {
@@ -116,10 +114,32 @@ pub fn walk_rows(s: State) -> Option<Vec<ResultItem>> {
     if out.len() == 0u64 { .None } else { .Some(out) }
 }
 
+/// The folder of the typed path and those in it, each with its section, while the palette asks for a folder.
+pub fn walked_folders(s: State) -> Option<Vec<(str, str)>> {
+    let w = walk_now(s)?
+    let q = plain(w.rest).trim().clone()
+    let out: Vec<(str, str)> = []
+    let later: Vec<(str, str)> = []
+    if q.len() == 0u64 && s.look.folder.read && !s.look.folder.shut { out.push((w.folder.clone(), "This folder")) }
+    for e in s.look.folder.inside {
+        if !e.folder || e.name.starts_with(".") != q.starts_with(".") || out.len() >= MOST_INSIDE { continue }
+        let .Some(at) = find_ci(q, e.plain, 0u64) else { continue }
+        let row = (path_in(w.folder, e.name), in_home(w.folder, s.home))
+        if at == 0u64 { out.push(row) } else { later.push(row) }
+    }
+    for r in later { if out.len() < MOST_INSIDE { out.push(r.clone()) } }
+    .Some(out)
+}
+
 /// What Tab makes of the typed path: the selected row, with a slash after a folder, or with `back` the folder around.
 /// `None` when that changes nothing.
 pub fn walked_to(s: State, back: bool) -> Option<str> {
     if !back && can_walk(s) && s.query.trim() == "~" { return .Some("~/") }
+    if !back && asks_folder(s) {
+        let path = chosen_folder(s)
+        let to = search_inside(s, path)
+        return if path.len() == 0u64 || to == s.query { .None } else { .Some(to) }
+    }
     if !back && asks_latest(s) && s.look.folder.dated {
         let item = s.results.get_cloned(s.sel)?
         return if item.kind is .File && is_folder(s, item.payload) { .Some(search_inside(s, item.payload)) } else { .None }
@@ -194,7 +214,7 @@ pub fn left_folder(mut s: State, path: str) {
 
 /// The search that lists what is in the folder at `path`.
 pub fn search_inside(s: State, path: str) -> str {
-    if s.home.len() > 1u64 && path.starts_with("${s.home}/") { "~${path[s.home.len()..]}/" } else { "$path/" }
+    if path == "/" { "/" } else { "${in_home(path, s.home)}/" }
 }
 
 /// Which of two names without accents comes first, with the numbers in them by their size: `page 9` before `page 10`.

@@ -425,7 +425,7 @@ priv const HALF_FILE: str = ".import-half"
 /// that a full disk or a crash never leaves half a snippet that nobody can tell from one the user changed.
 fn make_file(name: str, text: str) -> bool needs { std.sys.Fs, std.sys.Env } {
     let script = name.starts_with("scripts/")
-    let half = own_path(if name.starts_with("snippets/") { "snippets/$HALF_FILE" } else if script { "scripts/$HALF_FILE" } else { HALF_FILE })
+    let half = own_path(if name.starts_with("snippets/") { "snippets/$HALF_FILE" } else if name.starts_with("notes/") { "notes/$HALF_FILE" } else if script { "scripts/$HALF_FILE" } else { HALF_FILE })
     // A script may be run.
     let opened = try std.sys.Fs.open_mode_os(std.path.OsPath.from_str(half), .Truncate, if script { 448u32 } else { 384u32 })
     let whole = match move opened {

@@ -143,7 +143,7 @@ pub fn unpack(mut s: State, text: str) -> bool {
 pub fn may_rest(s: State) -> bool {
     !s.sandbox && !s.pane.open && !s.pane.show && s.action is .None && s.notice.len() == 0u64 && !s.news.asking && !s.rates.asking
         && !s.toggle && !s.summon && !s.want_hide && !s.want_quit && !s.need_reload && s.changed.len() == 0u64
-        && s.binding_edits.len() == 0u64 && !s.habits_dirty && !s.timers_dirty && s.jobs.len() == 0u64 && s.listing == 0u64
+        && s.binding_edits.len() == 0u64 && !s.habits_dirty && !s.timers_dirty && s.jobs.len() == 0u64 && s.listing == 0u64 && s.filed.len() == 0u64
 }
 
 /// Whether something was asked for that needs the palette, Settings or the main loop.
@@ -217,6 +217,7 @@ fn rest(mut s: State) -> u32 needs { ui.WindowHost, Native, std.sys.Clock, std.s
         Native.turn()
         pressed = Native.pressed_key().to_u32()
         if Native.reopened() == 1u64 { s.summon = true }
+        poll_wanted(mut s)
         poll_menus(mut s)
         if pressed != 0u32 && act_resting(mut s, pressed) {
             pressed = 0

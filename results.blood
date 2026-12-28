@@ -22,7 +22,11 @@ pub enum Kind {
     Bookmark
     Project
     Process
+    /// What a word means.
+    Meaning
     Timer
+    /// One of the user's notes.
+    Note
 }
 
 /// The section of what `settings_panes` lists.
@@ -113,6 +117,12 @@ pub enum Action {
     SaveCommand { name: str, line: str }
     /// Begin a script with this name in the text editor.
     MakeScript(str)
+    /// Keep a text as a note, or add it to the one in the file `to`, and with `stay` go on to show that.
+    SaveNote { text: str, to: str, stay: bool }
+    /// Tick the box in this line of the note in `file`, or take its tick away.
+    TickNote { file: str, line: str }
+    /// Rename, move or copy a file. Both are whole paths.
+    File { deal: Deal, from: str, to: str }
 }
 
 pub struct ResultItem {
@@ -289,7 +299,7 @@ priv fn add_commands(mut out: Vec<ResultItem>, s: State, f: Search) {
     }
 }
 
-priv fn view_named(kind: str) -> Option<Mode> {
+pub fn view_named(kind: str) -> Option<Mode> {
     match kind {
         "clipboard" => .Some(.Clipboard)
         "files" => .Some(.Files)
@@ -301,6 +311,7 @@ priv fn view_named(kind: str) -> Option<Mode> {
         "bookmarks" => .Some(.Bookmarks)
         "projects" => .Some(.Projects)
         "processes" => .Some(.Processes)
+        "notes" => .Some(.Notes)
         _ => .None
     }
 }
@@ -318,6 +329,8 @@ priv fn command_words(kind: str) -> str {
         "processes" => "Kill Force Quit Stop Activity Task Manager, CPU Memory RAM Usage, Listening Ports"
         "downloads" => "Newest Recent Last Download, Files"
         "command" => "Terminal, Shell, Console Prompt, Command Line, Execute Script, Bash Zsh Cmd >"
+        "notes" => "Bloodcast, Memo Jot Write Down Scratchpad"
+        "new-note" => "Create Add Save Write Jot, Quick Note, Memo"
         "new-snippet" => "Create Add Save"
         "new-link" => "Create Add Save, Quicklinks, Quick Link"
         "new-script" => "Create Add Save, Script Commands, Shell Bash Python"
@@ -333,11 +346,10 @@ priv fn command_words(kind: str) -> str {
 priv fn add_builtin(mut out: Vec<ResultItem>, s: State, f: Search) {
     for c in builtin_commands() {
         // What is made would not be found.
-        if (c.kind == "new-snippet" && !s.prefs.snippets) || (c.kind == "new-link" || c.kind == "new-script") && !s.prefs.commands { continue }
+        if (c.kind == "new-snippet" && !s.prefs.snippets) || (c.kind == "new-note" && !s.prefs.notes) || (c.kind == "new-link" || c.kind == "new-script") && !s.prefs.commands { continue }
         if c.kind == "windows" && s.windows.powers & CAN_LIST == 0u64 { continue }
         // Few apps on Linux let others see their menus.
         if c.kind == "menus" && s.os is .Linux { continue }
-        if c.kind == "projects" && !has_editor(s.apps) { continue }
         if c.kind == "downloads" && !(s.folders.any(|d| d.name == "Downloads" || d.words.starts_with("Downloads"))) { continue }
         // Only the views are worth remembering: the rest is housekeeping.
         let view = view_named(c.kind) is .Some(_)
@@ -349,6 +361,7 @@ priv fn add_builtin(mut out: Vec<ResultItem>, s: State, f: Search) {
             // An app whose name begins the same way is meant more often: Messages for "me", Books for "book".
             _ => -10
         }, key) else { continue }
+        if c.kind == "projects" && !has_editor(s.apps) { continue }
         let action: Action = if view_named(c.kind) is .Some(m) { .Go(m) } else {
             match c.kind {
                 "reload" => .Reload
@@ -358,6 +371,7 @@ priv fn add_builtin(mut out: Vec<ResultItem>, s: State, f: Search) {
                 "about" => .OpenPage(.About)
                 "command" => .Look { mode: .All, text: "> " }
                 "downloads" => .Look { mode: .All, text: LATEST }
+                "new-note" => ask_note("", "")
                 "new-snippet" => ask_snippet()
                 "new-link" => ask_link("")
                 "new-script" => ask_script()
@@ -624,6 +638,7 @@ pub fn rebuild(mut s: State) {
     let walked = false
     let typed = s.query.trim()
     forget_wish(mut s, if s.mode is .All { typed } else { "" })
+    want_meaning(mut s, if s.mode is .All && !is_busy(s) { typed } else { "" })
     forget_fact(mut s, if s.mode is .All { typed } else { "" })
     let empty = typed.len() == 0u64
     let f = search_for(s, typed)
@@ -663,12 +678,14 @@ pub fn rebuild(mut s: State) {
                 if here_row(s, "Results") is .Some(r) { out.push(r) }
                 add_jobs(mut out, s, f.q)
                 add_volume(mut out, typed)
+                add_found_notes(mut out, s, f, false)
+                add_noted(mut out, s, typed, MEANT)
                 add_ports(mut out, typed, MEANT)
                 add_hosts(mut out, s, typed, MEANT)
                 add_awake(mut out, s, typed)
                 // What is only told by the way leaves room for the rest: Tokyo is a tower among the emoji too.
                 let told = if row is .Some(r) { r.score == SCATTERED && r.kind is .Calculator } else { false }
-                let found = out.len() > 0u64 || timers.any(|t| t.score >= MEANT) || choices.len() > 0u64 || (row is .Some(_) && !told)
+                let found = out.len() > 0u64 || timers.any(|t| t.score >= MEANT) || choices.len() > 0u64 || (row is .Some(_) && !told) || s.meaning.wanted || s.meaning.found.len() > 0u64
                 if !found {
                     add_asked(mut out, s, typed)
                     if out.len() == 0u64 { if bare_name(typed) is .Some(name) {
@@ -685,6 +702,7 @@ pub fn rebuild(mut s: State) {
                     add_all(mut out, s, f, false)
                 }
                 for r in mut out { r.section = if f.guess { "Did you mean" } else { "Results" } }
+                add_found_notes(mut out, s, f, true)
                 if row is .Some(_) || timed {
                     // Whoever types 8x8 and has an app of that name means the app, and a word such as "password" can be a part
                     // of what is looked for.
@@ -698,6 +716,7 @@ pub fn rebuild(mut s: State) {
                 if row is .Some(r) { out.push(r.clone()) }
                 for t in timers { out.push(t.clone()) }
                 for c in choices { out.push(c.clone()) }
+                add_meanings(mut out, s, SUM_SCORE)
             }
         }
         .Clipboard => add_clipboard(mut out, s, f),
@@ -706,6 +725,7 @@ pub fn rebuild(mut s: State) {
         .Bookmarks => add_bookmark_rows(mut out, s, f),
         .Projects => add_project_rows(mut out, s, f),
         .Processes => add_processes(mut out, s, f),
+        .Notes => add_note_rows(mut out, s, f, typed),
         .Snippets => {
             add_snippets(mut out, s, f)
             if !empty { for r in mut out { r.section = "Results" } }

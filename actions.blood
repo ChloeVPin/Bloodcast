@@ -215,6 +215,15 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
         .Fill(t) => fill_and_use(mut s, mut sh, t),
         .MakeScript(name) => make_script(mut s, name),
         .SaveSnippet { name, text } => save_snippet(mut s, name, text),
+        .SaveNote { text, to, stay } => save_note(mut s, text, to, stay),
+        .File { deal, from, to } => do_filing(mut s, deal, from, to),
+        .TickNote { file, line } => {
+            let kept = match load_own("notes/$file") {
+                .Ready(text) => if ticked(text, line) is .Some(now) { write_own("notes/$file", now) } else { false }
+                _ => false
+            }
+            if !kept { complain(mut s, "Could not change $file in ${own_folder(s)}/notes") }
+        }
         .SaveLink { name, link } => {
             let to = own_address(link)
             save_command(mut s, CommandEntry { name, kind: to.kind, value: to.value })
@@ -257,6 +266,8 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
                 left_folder(mut s, path)
                 let gone: Vec<str> = [n.file.clone() for n in s.snippets if snippet_file(s, n) == path]
                 s.snippets.retain(|n| !gone.contains(n.file))
+                let dropped: Vec<str> = [n.file.clone() for n in s.notes.all if note_path(s, n) == path]
+                s.notes.all.retain(|n| !dropped.contains(n.file))
                 rebuild(mut s)
                 say(mut s, "Moved to the Trash")
             } else {
@@ -271,7 +282,11 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
             s.pane.want_paste = true
         }
         .Open(what) => {
-            if is_own(s, what) { s.edited = true }
+            if is_own(s, what) {
+                s.edited = true
+                // It is made with the first note.
+                if what == "${s.own_dir}/notes" { if (try std.sys.Fs.make_dir_all(what)) is .Err { return complain(mut s, "Could not make it in ${own_folder(s)}") } }
+            }
             open_thing(mut s, what, false)
         }
         .Edit(path) => {
@@ -376,6 +391,9 @@ fn poll_printed(mut s: State, mut sh: ui.Window, visible: bool) needs { ui.Windo
             s.showing.over = true
             s.showing.code = over % 256u64
             read_printed(mut s)
+        } else if s.filed.any(|f| f.run == run) {
+            filing_ended(mut s, run, over % 256u64, printed_by(run).0)
+            Native.run_drop(run)
         } else if is_copying(s, run) {
             let copy = take_copied(mut s, run, over % 256u64, printed_by(run).0)
             Native.run_drop(run)

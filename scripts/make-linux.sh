@@ -38,6 +38,7 @@ if [ "${1:-}" = --remove ]; then
     [ ! -x "$BIN/bloodcast" ] || "$BIN/bloodcast" --give-back || true
     rm -rf "$BIN/bloodcast" "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/bloodcast.desktop" "$TO/applications/bloodcast.desktop" "$TO/icons/hicolor/512x512/apps/bloodcast.png" \
         "$TO/icons/hicolor/symbolic/apps/bloodcast-symbolic.svg" "$TO/doc/bloodcast" "$TO/bloodcast"
+    update-desktop-database -q "$TO/applications" 2>/dev/null || true
     echo "Bloodcast is gone"
     exit
 fi
@@ -46,6 +47,8 @@ install -m755 bin/bloodcast "$BIN/bloodcast"
 cp -R share/icons share/doc share/bloodcast "$TO/"
 # The desktop may not look for programs in ~/.local/bin.
 sed "s|^Exec=bloodcast|Exec=\"$BIN/bloodcast\"|" share/applications/bloodcast.desktop > "$TO/applications/bloodcast.desktop"
+# So that links to it open.
+update-desktop-database -q "$TO/applications" 2>/dev/null || true
 echo "Bloodcast is installed. Open it from your apps, or run $BIN/bloodcast"
 INSTALL
 chmod 755 "dist/$NAME/install.sh"

@@ -537,6 +537,7 @@ priv fn search_groups(s: State) -> Vec<FormGroup> {
         FormRow { key: "commands", title: "Commands and links", sub: "${count_of(s.commands.len(), "line")} in commands.tsv", controls: [button("edit_commands", "Edit…"), switch_of(s.prefs, .Commands)] }
         FormRow { key: "scripts", title: "Scripts", sub: if s.scripts.len() > 0u64 { "${count_of(s.scripts.len(), "file")}, also Raycast’s Script Commands" } else { "Your own, or Raycast’s Script Commands" }, also: "bash python shell raycast script commands", controls: [button("open_scripts", "Open Folder…")] }
         FormRow { key: "snippets", title: "Snippets", sub: count_of(s.snippets.len(), "text file"), controls: [button("open_snippets", "Open Folder…"), switch_of(s.prefs, .Snippets)] }
+        FormRow { key: "notes", title: "Quick Notes", sub: "Type note and what to remember", also: "memo write down", controls: [button("open_notes", "Open Folder…"), switch_of(s.prefs, .Notes)] }
         FormRow { key: "panes", title: "System Settings", controls: [switch_of(s.prefs, .Panes)] }
         FormRow { key: "system", title: "System actions", sub: "Windows, volume, media, lock, sleep, Empty Trash and more", also: "dark mode mute wi-fi eject restart", controls: [switch_of(s.prefs, .System)] }
     ]
@@ -632,12 +633,13 @@ pub fn kind_name(item: ResultItem) -> str {
     match item.kind {
         .App => if item.note.len() > 0u64 { item.note.clone() } else { "App" }
         .Snippet => "Snippet"
+        .Note => "Note"
         .System => if item.note.len() > 0u64 { item.note.clone() } else { "System action" }
         .Setting => "System Settings"
         .File => item.note.clone()
         .Window | .Bookmark | .Project | .Process => item.note.clone()
         .Timer => "Timer"
-        .Calculator | .Currency | .Clipboard | .Fallback | .Printed | .Emoji | .MenuItem => ""
+        .Calculator | .Currency | .Clipboard | .Fallback | .Printed | .Meaning | .Emoji | .MenuItem => ""
         .Command => match item.action {
             .Go(_) => "View"
             .Ask(a) => if a.what.then is .Open { "Link" } else { "Command" }
@@ -797,7 +799,7 @@ pub fn pane_event(s: State, key: str, value: str) -> Option<PaneMsg> {
         "alias" => .Some(.SetAlias { target: rest, text: value.clone() })
         "login" => .Some(.Login(value == "1"))
         "switch" => {
-            let all: Vec<Switch> = [.Clipboard, .Commands, .Snippets, .Panes, .Shortcuts, .System, .Paste, .MenuBar, .Updates, .Currency, .Images, .Files, .ReadScreenshots]
+            let all: Vec<Switch> = [.Clipboard, .Commands, .Snippets, .Notes, .Panes, .Shortcuts, .System, .Paste, .MenuBar, .Updates, .Currency, .Images, .Files, .ReadScreenshots]
             for w in all { if w.name() == rest { return .Some(.Flip(w)) } }
             .None
         }
@@ -830,6 +832,7 @@ pub fn pane_event(s: State, key: str, value: str) -> Option<PaneMsg> {
         "edit_commands" => .Some(.Do(.Edit("$dir/commands.tsv")))
         "open_scripts" => .Some(.Do(.Open("$dir/scripts")))
         "open_snippets" => .Some(.Do(.Open("$dir/snippets")))
+        "open_notes" => .Some(.Do(.Open("$dir/notes")))
         "folder" => .Some(.Do(.Open(dir)))
         "access" => .Some(.Do(.Open("x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")))
         "check_now" => .Some(.CheckNow)

@@ -63,6 +63,7 @@ pub fn folder_name(path: str) -> str {
 /// What the palette needs from Spotlight now, in the form that `Native.look_for` takes, or `""`.
 pub fn wanted_files(s: State) -> str {
     let q = s.query.trim().replace("\t", " ")
+    if asks_folder(s) { return if q.len() >= MIN_FILE_QUERY && walk_of(q, s.home) is .None { "few\nd\n${s.prefs.files_in}\n0\n$q" } else { "" } }
     match s.mode {
         .All => if s.prefs.files && !is_busy(s) && !is_typing_line(s) && q.len() >= MIN_FILE_QUERY && walk_of(q, s.home) is .None { "few\n-\n${s.prefs.files_in}\n0\n$q" } else { "" }
         .Files => "files\n${if s.only.len() > 0u64 { s.only.clone() } else { "-" }}\n${s.prefs.files_in}\n0\n$q"
