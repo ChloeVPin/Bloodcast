@@ -800,6 +800,15 @@ void bloodcast_clipboard_unpack(const uint8_t *bytes, size_t len) {
 
 void bloodcast_clipboard_leave(void) {
     if (!ours || device || !bloodcast_x()) return;
+    if (marked) {
+        // A secret goes with us. GNOME would go on offering it, and nobody could tell any more what it is.
+        if (!bloodcast_wl()) return;
+        drop_parts();
+        add_part(TEXT, "", 0);
+        own();
+        for (uint64_t end = bloodcast_now_ns() + 150000000u, now; (now = bloodcast_now_ns()) < end;) bloodcast_pump((uint32_t)((end - now) / 1000000u) + 1);
+        return;
+    }
     xcb_get_selection_owner_reply_t *manager_is = xcb_get_selection_owner_reply(bloodcast_x(), xcb_get_selection_owner(bloodcast_x(), bloodcast_x_atom("CLIPBOARD_MANAGER")), NULL);
     bool there = manager_is && manager_is->owner;
     free(manager_is);

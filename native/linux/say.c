@@ -29,11 +29,15 @@ static void ended(void *unused) {
     saying = 0;
 }
 
+// The palette is about to be shown, which tells the same.
+void bloodcast_arrive(void) {
+    if (!saying) return;
+    kill(saying, SIGKILL);
+    ended(NULL);
+}
+
 void bloodcast_say(const char *text, int32_t ms) {
-    if (saying) {
-        kill(saying, SIGKILL);
-        ended(NULL);
-    }
+    bloodcast_arrive();
     int ends[2];
     if (pipe2(ends, O_CLOEXEC)) return;
     char for_ms[16], *argv[] = { "bloodcast", "--say", for_ms, NULL };

@@ -1,6 +1,5 @@
 // What Linux has no answer for yet, or never will.
 #include "host.h"
-void bloodcast_arrive(void) {}
 void bloodcast_leave(void) {}
 void bloodcast_has_keys(void) {}
 void bloodcast_settings_aside(void) {}
