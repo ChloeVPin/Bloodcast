@@ -526,6 +526,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
             state.paste_back = 0
         }
         if state.want_quit { break }
+        if p.visible { follow_path(mut state) }
         poll_files(mut state, p.visible)
         poll_windows(mut state, p.visible)
         poll_bookmarks(mut state, p.visible)

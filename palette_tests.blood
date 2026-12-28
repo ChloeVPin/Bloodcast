@@ -563,6 +563,26 @@ test "what Bloodcast copies is among the copies, but no password and nothing whi
     assert s.clipboard[0].text == last && s.clipboard.len() == before + 1u64
 }
 
+test "an address or a path in the search can be opened" {
+    let s = fixture()
+    update(mut s, .SetQuery("https://example.com/a"))
+    assert s.results[0].title == "https://example.com/a" && primary_label(s, s.results[0]) == "Open" && action_text(action_of(s, s.results[0])) == "https://example.com/a"
+    // A link of that name goes first.
+    s.commands = [CommandEntry { name: "Example", kind: "url", value: "https://example.com" }]
+    update(mut s, .SetQuery("example.com"))
+    let titles: Vec<str> = [r.title.clone() for r in s.results if r.section == "Results"]
+    assert titles == ["Example", "example.com"]
+    // A path only when there is something.
+    s.home = "/home/ann"
+    update(mut s, .SetQuery("~/plan.md"))
+    assert s.results.find_index(|r| r.kind is .File) is .None
+    s.look.here = "/home/ann/plan.md"
+    rebuild(mut s)
+    assert s.results[0].kind is .File && s.results[0].title == "plan.md" && selected_file(s) == "/home/ann/plan.md"
+    update(mut s, .SetQuery("~/plan.mdx"))
+    assert s.results.find_index(|r| r.kind is .File) is .None
+}
+
 test "a conversion is one row with its answer" {
     let s = fixture()
     update(mut s, .SetQuery("500 km to mi"))
