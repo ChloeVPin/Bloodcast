@@ -321,4 +321,6 @@ bool bloodcast_method_busy(void);
 bool bloodcast_method_writes(const Window *w);
 // The place to write in moved, came or went, or the keyboard did.
 void bloodcast_method_moved(void);
+// The pointer is about to press something there, which may take the cursor elsewhere.
+void bloodcast_method_pressed(Window *w);
 void bloodcast_method_gone(Window *w);

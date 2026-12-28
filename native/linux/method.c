@@ -17,6 +17,16 @@ static Window *in;    // the window with the place that is written in, as far as
 
 static void moved_on(void);
 
+// Leaves what is not decided yet as it is, so that nobody has to write it again. The search is gone by then, and begins anew.
+static void leave_text(Window *w, bool stays) {
+    char *text = stays && w->preedit[0] ? strdup(w->preedit) : NULL;
+    if (text) bloodcast_commit(w, text);
+    else bloodcast_compose(w, "", 0, 0);
+    free(text);
+}
+
+static bool keeps_text(const Window *w) { return (w->kind & WINDOW_KIND_MASK) != WINDOW_PANEL; }
+
 static Window *window_in_use(void) {
     for (Window **w = bloodcast_windows(); *w; w++) {
         if (!(*w)->with || !(*w)->focused) continue;
@@ -69,7 +79,7 @@ static void on_leave(void *data, TextInput *t, struct wl_surface *surface) {
     (void)data, (void)t, (void)surface;
     disable();
     entered = NULL;
-    if (way == DESKTOP && in) bloodcast_compose(in, "", 0, 0);
+    if (way == DESKTOP && in) leave_text(in, keeps_text(in));
 }
 
 static void on_text(void *data, TextInput *t, const char *text, int32_t from, int32_t to) {
@@ -382,7 +392,7 @@ void bloodcast_method_find(void) {
 static void moved_on(void) {
     Window *now = window_in_use();
     if (in && in != now) {
-        bloodcast_compose(in, "", 0, 0);
+        leave_text(in, keeps_text(in));
         if (way == BUS) leave_ibus();
         else if (way == DESKTOP) disable();
         in = NULL;
@@ -406,6 +416,14 @@ void bloodcast_method_moved(void) {
     if (has && !had && way != BUS) bloodcast_method_find();
     had = has;
     moved_on();
+}
+
+void bloodcast_method_pressed(Window *w) {
+    if (in != w || !w->preedit[0]) return;
+    leave_text(w, true);
+    // It would go on with that where the cursor is next.
+    if (way == BUS) leave_ibus(), enter_ibus();
+    else if (way == DESKTOP) disable(), enable();
 }
 
 void bloodcast_method_gone(Window *w) {

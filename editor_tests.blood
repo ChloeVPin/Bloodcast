@@ -273,6 +273,12 @@ test "a press in the lines finds its letter, in every direction of the window" {
         w.input_with(mut s, .Up { x: at, y: SHEET_Y + 60.0 + TEXT_Y + 1.5 * TEXT_LINE }, draw_settings, on_msg)
         assert s.pane.editor.caret == 12u64 && !s.pane.editor.held
         assert over_text(s.pane.editor, at, SHEET_Y + 100.0) && !over_text(s.pane.editor, SHEET_X - 4.0, SHEET_Y + 100.0)
+        // The bar that scrolls it is none of its lines, once there is one.
+        let low = SHEET_Y + SHEET_TEXT.y + TEXT_H - BAR_W
+        s.pane.editor.wide = 0.0
+        assert over_text(s.pane.editor, at, low)
+        s.pane.editor.wide = 2.0 * TEXT_W
+        assert !over_text(s.pane.editor, at, low)
     }
 }
 

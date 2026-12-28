@@ -193,7 +193,7 @@ void bloodcast_push_point(Window *w, uint32_t kind, uint32_t mods, float x, floa
         bloodcast_push_point(w, EV_UP, 0, x, y);
         return put_selected(w);
     }
-    if (kind == EV_DOWN) bloodcast_pressed_in(w);
+    if (kind == EV_DOWN) bloodcast_pressed_in(w), bloodcast_method_pressed(w);
     bool panel = (w->kind & WINDOW_KIND_MASK) == WINDOW_PANEL;
     if (panel && !(mods & BUTTON_RIGHT)) note_press(w, kind, x, y);
     x = turn_pointer(turned_window(w), x, y, kind == EV_DOWN, kind == EV_UP);

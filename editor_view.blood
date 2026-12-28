@@ -23,7 +23,10 @@ fn writes(move msg: EditorMsg) -> Msg { .Pane(.Write { msg, cell: 0.0 }) }
 /// Whether a point of the window is over the lines of the open editor.
 fn over_text(e: Editor, x: f32, y: f32) -> bool {
     let (left, top) = (x - SHEET_X - SHEET_TEXT.x, y - SHEET_Y - SHEET_TEXT.y)
-    e.open() && !e.locked && left >= 0.0 && left < TEXT_W && top >= 0.0 && top < TEXT_H
+    // Not over the two bars that scroll it.
+    let wide = TEXT_W - (if e.most_top() > 0.0 { BAR_EDGE + BAR_W } else { 0.0 })
+    let high = TEXT_H - (if e.most_left() > 0.0 { BAR_EDGE + BAR_W } else { 0.0 })
+    e.open() && !e.locked && left >= 0.0 && left < wide && top >= 0.0 && top < high
 }
 
 /// What the keys do for the window while the editor is open.
