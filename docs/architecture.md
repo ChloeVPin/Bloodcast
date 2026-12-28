@@ -82,8 +82,8 @@ by their numbers.
 ## Releasing
 
 Raise `version` in `package.blood`, add that version to `CHANGELOG.md`, and start
-`.github/workflows/release.yml` on `main`. It tests, builds and runs the app, records which commit the zip
-came from, and drafts a release. Nothing is public until you publish the draft. The
+`.github/workflows/release.yml` on `main`. It tests, builds and runs the app on macOS and Linux, records which
+commit each download came from, and drafts a release. Nothing is public until you publish the draft. The
 [Homebrew tap](https://github.com/ChloeVPin/homebrew-tap) follows within about an hour.
 
 Now and then, run `scripts/make-zones.py` on a system with current time zone data: countries change their rules.

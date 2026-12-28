@@ -1,6 +1,6 @@
 #!/bin/sh
-# Build Bloodcast for the Linux that this runs on, and pack it twice into dist/: as a .deb, and as a .tar.gz whose
-# install.sh puts it into ~/.local.
+# Build Bloodcast for the Linux that this runs on, and pack it into dist/: as a .tar.gz whose install.sh puts it into
+# ~/.local, and as a .rpm and a .deb where the tools for them are.
 #
 # On Ubuntu 24.04 this needs clang-19, wayland-protocols and the packages that libs in package.blood come from.
 set -eu
@@ -53,7 +53,47 @@ echo "Bloodcast is installed. Open it from your apps, or run $BIN/bloodcast"
 INSTALL
 chmod 755 "dist/$NAME/install.sh"
 tar -C dist --owner=0 --group=0 -czf "dist/$NAME.tar.gz" "$NAME"
-rm -rf "dist/$NAME"
+rm -rf "dist/$NAME" "dist/$NAME.rpm" "dist/$NAME.deb"
+
+SUMMARY="Launcher with search, clipboard history and snippets"
+if command -v rpmbuild > /dev/null; then
+    cat > dist/linux/bloodcast.spec <<SPEC
+Name: bloodcast
+Version: $VERSION
+Release: 1
+Summary: $SUMMARY
+License: MIT
+URL: https://github.com/ChloeVPin/Bloodcast
+# Those that it opens by itself. The others are found in it.
+Requires: $(for LIB in EGL.so.1 GLESv2.so.2 X11.so.6 Xext.so.6 fontconfig.so.1 freetype.so.6 harfbuzz.so.0 wayland-egl.so.1; do printf 'lib%s()(64bit) ' "$LIB"; done)
+Recommends: google-noto-color-emoji-fonts, mesa-dri-drivers, tesseract, xdg-desktop-portal
+Suggests: wordnet
+# It is built already, and as small as it gets.
+%global debug_package %{nil}
+%global __os_install_post %{nil}
+%global _build_id_links none
+%global _binary_payload w6.xzdio
+%description
+Open apps, find files and screenshots, paste what you copied, move windows,
+calculate and convert, all from the keyboard.
+%install
+cp -R "$PWD/$ROOT" "%{buildroot}/usr"
+%files
+%attr(-, root, root) /usr/bin/bloodcast
+%attr(-, root, root) /usr/share/applications/bloodcast.desktop
+%attr(-, root, root) /usr/share/icons/hicolor/*/apps/bloodcast*
+%attr(-, root, root) /usr/share/bloodcast
+%attr(-, root, root) /usr/share/doc/bloodcast
+SPEC
+    rpmbuild -bb --quiet --define "_topdir $PWD/dist/linux/rpm" dist/linux/bloodcast.spec
+    mv dist/linux/rpm/RPMS/*/*.rpm "dist/$NAME.rpm"
+    rm -rf dist/linux/rpm dist/linux/bloodcast.spec
+fi
+if ! command -v dpkg-deb > /dev/null; then
+    rm -rf dist/linux
+    ls -l "dist/$NAME".*
+    exit
+fi
 
 case "$MACHINE" in
     x86_64) ARCH=amd64 ;;
@@ -73,7 +113,7 @@ Homepage: https://github.com/ChloeVPin/Bloodcast
 Depends: libc6 (>= 2.34), libdbus-1-3, libegl1, libfontconfig1, libfreetype6, libgles2, libharfbuzz0b, libwayland-client0 (>= 1.20), libwayland-cursor0, libwayland-egl1, libx11-6, libxcb1, libxext6, libxkbcommon0
 Recommends: fonts-noto-color-emoji, libcairo2, libgl1-mesa-dri, libxkbcommon-x11-0, libcurl4t64 | libcurl4 | libcurl3t64-gnutls | libcurl3-gnutls, libgdk-pixbuf-2.0-0, librsvg2-2, tesseract-ocr, xdg-desktop-portal
 Suggests: wordnet
-Description: Launcher with search, clipboard history and snippets
+Description: $SUMMARY
  Open apps, find files and screenshots, paste what you copied, move windows,
  calculate and convert, all from the keyboard.
 CONTROL
@@ -87,4 +127,4 @@ for LIB in $(objdump -p "$ROOT/bin/bloodcast" | awk '$1 == "NEEDED" { print $2 }
 done
 dpkg-deb --root-owner-group --build dist/linux "dist/$NAME.deb"
 rm -rf dist/linux
-ls -l "dist/$NAME.tar.gz" "dist/$NAME.deb"
+ls -l "dist/$NAME".*
