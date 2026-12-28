@@ -18,9 +18,16 @@ test "an entry of macOS is taken apart" {
     assert std.text.join(["${m.part}: ${m.text}" for m in list], "|") == "noun: a procedure to establish the quality of something, before it is taken into use|noun: a short examination of a person|noun: Metallurgy a movable hearth|verb: take measures to check|verb: act like a noun or a verb"
     assert list[0].word == "test  test" && meanings("MP3 | ˌempēˈTHrē | noun a means of compressing a sound.", "mp3")[0].word.starts_with("MP3 ")
 
+    // The forms of a word are no part of its meaning, in the ways that macOS 15 and 26 list them.
+    let mow = "a machine cuts grass: she mows it. noun (plural mows) 1 a heap of hay. 2 (in a barn) the place for it. adjective (chiefly of grass) short."
+    for forms in ["(mows, mowing | ˈmōiNG |; past mowed | mōd |; past participle mown | mōn |) 1 [with object]", "(mows) (, mowing | ˈmōiNG |) (past; mowed | mōd |) 1 [with object]", "(mows) [with object]", "(mows, mowing)"] {
+        let found = meanings("mow | mō | verb $forms $mow", "mow")
+        assert std.text.join(["${m.part}: ${m.text}" for m in found], "|") == "verb: a machine cuts grass|noun: a heap of hay|noun: (in a barn) the place for it|adjective: (chiefly of grass) short"
+    }
+
     // Another language, or one that is written in another way, is one meaning.
     assert std.text.join([m.text.clone() for m in meanings("Haus, das; -es, Häuser: Gebäude", "haus")], "|") == "Haus, das; -es, Häuser"
-    for odd in ["", " ", "|", "||", "| |", "[", "[]", "•", "noun", "1", ":", "a | b | noun", "\n\n"] { let _ = meanings(odd, "a") }
+    for odd in ["", " ", "|", "||", "| |", "[", "[]", "•", "noun", "1", ":", "a | b | noun", "a | b | noun (", "a | b | noun (a | (b)", "a | b | noun ()", "\n\n"] { let _ = meanings(odd, "a") }
     for n in 0..said.len() { if said.is_char_boundary(n) { assert meanings(said[0u64..n].clone(), "ephemeral").len() <= 3u64 } }
 }
 
