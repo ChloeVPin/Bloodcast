@@ -587,6 +587,40 @@ int64_t bloodcast_clipboard_text(int64_t stamp, uint8_t *out, size_t cap) {
     return text ? (int64_t)len : 0;
 }
 
+// Whether files are copied. A file manager may add a picture to them. An app may add a file to a picture, but then there is
+// no text, and the file is soon gone.
+static bool has_files(char *const *all, size_t n) {
+    if (ours) return part_for(LINKS);
+    if (any_of(all, n, FILES)) return true;
+    bool text = false;
+    for (int i = 0; i < TEXTS; i++) text = text || any_of(all, n, text_kinds[i]);
+    return any_of(all, n, LINKS) && (text || !any_of(all, n, PNG));
+}
+
+// The same for copied files: the path of each on a line. 0 when there are none, or something else than files with them.
+int64_t bloodcast_clipboard_files(int64_t stamp, uint8_t *out, size_t cap) {
+    if (!open_any()) return 0;
+    char **all = NULL;
+    size_t n = ours ? 0 : kinds(&all), len = 0;
+    char *links = has_files(all, n) ? (char *)read_kind(LINKS, cap * 3, &len, NULL) : NULL;
+    free_kinds(all, n);
+    Text paths = {};
+    bool only = true;
+    for (size_t at = 0, end; links && at < len; at = end + 1) {
+        for (end = at; end < len && links[end] && links[end] != '\r' && links[end] != '\n';) end++;
+        if (end == at || links[at] == '#') continue;
+        char *path = bloodcast_path_of(links + at, end - at);
+        only = only && path && !strchr(path, '\n');
+        if (only) bloodcast_add(&paths, paths.len ? "\n" : ""), bloodcast_add(&paths, path);
+        free(path);
+    }
+    free(links);
+    int64_t size = bloodcast_clipboard_stamp() != stamp ? -1 : only && paths.len <= cap ? (int64_t)paths.len : 0;
+    if (size > 0) memcpy(out, paths.data, paths.len);
+    free(paths.data);
+    return size;
+}
+
 // Copies the text that is selected, which programs on Linux offer by itself, without a copy. Returns its byte count, 0
 // when there is none, or -2 when it is longer than `cap`.
 int64_t bloodcast_selected_text(uint8_t *out, size_t cap) {
@@ -660,8 +694,7 @@ int64_t bloodcast_clipboard_picture(int64_t stamp, uint64_t most, uint8_t *out, 
     if (!open_any()) return 0;
     char **all = NULL;
     size_t n = ours ? 0 : kinds(&all), len = 0;
-    // A copied file is no picture, though its file manager may add one.
-    uint8_t *png = any_of(all, n, LINKS) || any_of(all, n, FILES) || !(ours || any_of(all, n, PNG)) ? NULL : read_kind(PNG, most, &len, NULL);
+    uint8_t *png = has_files(all, n) || !(ours || any_of(all, n, PNG)) ? NULL : read_kind(PNG, most, &len, NULL);
     free_kinds(all, n);
     if (bloodcast_clipboard_stamp() != stamp) {
         free(png);
@@ -705,26 +738,37 @@ void bloodcast_pictures_keep(const uint8_t *keep, size_t len) {
     free(names);
 }
 
-// Puts a file on the clipboard, and for an image also what is in it, so that it can be pasted as either.
+// Puts files on the clipboard, with the path of each on a line, and for a single image also what is in it, so that it can
+// be pasted as either. Returns 0, with nothing changed, when one is gone.
 uint64_t bloodcast_file_copy(const uint8_t *path, size_t len) {
     char *name = bloodcast_text_of(path, len);
-    if (access(name, F_OK)) {
-        free(name);
+    Text links = {}, files = {};
+    bool there = *name;
+    bloodcast_add(&files, "copy");
+    for (char *at = name, *end; there && *at; at = *end ? end + 1 : end) {
+        end = strchrnul(at, '\n');
+        char *one = strndup(at, (size_t)(end - at)), *uri = bloodcast_uri_of(one);
+        there = access(one, F_OK) == 0;
+        bloodcast_add(&links, uri), bloodcast_add(&links, "\r\n");
+        bloodcast_add(&files, "\n"), bloodcast_add(&files, uri);
+        free(one), free(uri);
+    }
+    if (!there) {
+        free(name), free(links.data), free(files.data);
         return 0;
     }
-    char *uri = bloodcast_uri_of(name), *links = bloodcast_format("%s\r\n", uri), *files = bloodcast_format("copy\n%s", uri);
     drop_parts();
-    add_part(LINKS, links, strlen(links));
-    add_part(FILES, files, strlen(files));
+    add_part(LINKS, links.data, links.len);
+    add_part(FILES, files.data, files.len);
     add_part(TEXT, name, strlen(name));
-    if (!strcmp(bloodcast_kind_of(name), PNG)) {
+    if (!strchr(name, '\n') && !strcmp(bloodcast_kind_of(name), PNG)) {
         size_t size;
         struct stat st;
         char *png = stat(name, &st) == 0 && st.st_size <= 64000000 ? bloodcast_read_file(name, &size) : NULL;
         if (png) add_part(PNG, png, size);
         free(png);
     }
-    free(name), free(uri), free(links), free(files);
+    free(name), free(links.data), free(files.data);
     return own();
 }
 

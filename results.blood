@@ -58,6 +58,7 @@ pub enum Action {
     /// The same for a copied picture, by its number, and for a file.
     CopyPicture(u64)
     PastePicture(u64)
+    /// Files, with the path of each on a line.
     CopyFile(str)
     PasteFile(str)
     /// Read the text in the picture at `path`, or with none in the copied picture `id`, and copy that.
@@ -154,6 +155,7 @@ pub fn action_of(s: State, item: ResultItem) -> Action {
     if item.kind is .Clipboard {
         if s.clipboard.get_view(item.source) is .Some(c) {
             if c.image.id != 0u64 { return if s.can_paste { .PastePicture(c.image.id) } else { .CopyPicture(c.image.id) } }
+            if c.files { return if s.can_paste { .PasteFile(c.text.clone()) } else { .CopyFile(c.text.clone()) } }
         }
     }
     if item.kind is .Snippet {
@@ -464,7 +466,7 @@ priv const PIN_SCORE: i64 = 100000
 
 priv fn add_clipboard(mut out: Vec<ResultItem>, s: State, f: Search) {
     for i in 0..s.clipboard.len() {
-        let text = s.clipboard[i].text
+        let text = s.clipboard[i].title()
         let .Some(score) = rank(f, text_score(f.q, plain(text)), 0, "") else { continue }
         let kind = clip_kind(s.clipboard[i])
         if s.only.len() > 0u64 && kind != s.only { continue }
@@ -472,7 +474,7 @@ priv fn add_clipboard(mut out: Vec<ResultItem>, s: State, f: Search) {
         if pin > 0u64 { score = PIN_SCORE + if f.q.len() > 0u64 { score } else { -pin.to_i64() } }
         add(mut out, ResultItem {
             kind: .Clipboard, title: preview_of(text), note: if pin > 0u64 { "Pinned" } else { "" }
-            payload: if kind == "link" { "link" } else if kind == "image" { "image" } else { "align-left" }, source: i, score
+            payload: if kind == "link" { "link" } else if kind == "image" { "image" } else if kind == "file" { s.clipboard[i].text.lines()[0].clone() } else { "align-left" }, source: i, score
             section: if pin > 0u64 { "Pinned" } else if f.q.len() > 0u64 { "Results" } else { day_name(s.now, s.clipboard[i].at, s.utc_offset) }
         })
     }

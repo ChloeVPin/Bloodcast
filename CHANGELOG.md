@@ -35,6 +35,7 @@
 ### Clipboard and snippets
 
 - Pin copies in the clipboard history with Cmd+F. They stay on top and don't expire until Bloodcast quits
+- Files you copy in the Finder or another file manager are in the clipboard history as files, with their icon and a preview. Return pastes them again, also several at once
 - Copy Text in Image in Cmd+K, for a copied image, a screenshot or any other image file. It is read on your computer
 - Paste As in Cmd+K turns a copy or a snippet into something else first: other letter case, `snake_case`, sorted lines, indented JSON, URL-encoded, Base64, or a color as RGB or HSL
 - Answers, colors and whatever else Bloodcast copies for you are in the clipboard history too, except passwords and PINs it made

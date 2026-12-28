@@ -212,6 +212,8 @@ char *bloodcast_front_token(const char *app);
 char *bloodcast_front_token_for(const char *app, uint32_t ms);
 void bloodcast_add_token(DBusMessageIter *call, const char *token);
 char *bloodcast_uri_of(const char *path);
+// The path of a file:// address, `len` bytes long, to free. NULL for any other.
+char *bloodcast_path_of(const char *uri, size_t len);
 
 // All windows that are open; NULL ends the list.
 Window **bloodcast_windows(void);

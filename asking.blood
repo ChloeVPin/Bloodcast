@@ -122,6 +122,7 @@ pub fn ask_link(link: str) -> Action {
 pub fn copying(act: Action) -> Action {
     match act {
         .PastePicture(id) | .CopyPicture(id) => .CopyPicture(id)
+        .PasteFile(paths) | .CopyFile(paths) => .CopyFile(paths.clone())
         .Paste(text) | .Copy(text) => .Copy(text.clone())
         .Fill(t) => .Fill(Template { name: t.name.clone(), text: t.text.clone(), into: t.into, then: .Copy, answers: t.answers.clone() })
         .Ask(a) => if a.what.then is .Paste | .Copy { .Ask(Asking { what: Template { name: a.what.name.clone(), text: a.what.text.clone(), into: a.what.into, then: .Copy }, questions: a.questions.clone() }) } else { .None }

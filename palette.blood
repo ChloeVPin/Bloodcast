@@ -178,7 +178,7 @@ pub enum MenuAct {
     Forget
     LeaveOut
     /// By what it is: the list can move while the menu is open.
-    DeleteClip { text: str, image: u64 }
+    DeleteClip { text: str, image: u64, files: bool }
     AskClear
     ClearClips
     /// Show only one kind of thing, see `filters`.
@@ -472,6 +472,7 @@ pub enum Msg {
     Reload
     ClipboardCaptured { text: str, from: str }
     PictureCaptured { image: Picture, from: str }
+    FilesCaptured { paths: str, from: str }
     /// The clip that came with this clipboard change turned out to be a secret.
     ClipboardMarked(i64)
     /// A command ended with this exit code.
@@ -954,7 +955,7 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
     let main = action_of(s, item)
     let clip = item.kind is .Clipboard
     let first: Vec<MenuItem> = [MenuItem { label: primary_label(s, item), act: .Run(main.clone()) }]
-    if pastes_with(main) { first.push(MenuItem { label: "Copy", act: .Run(copying(main)), hint: "⌘↩" }) }
+    if pastes_with(main) || (clip && main is .PasteFile(_)) { first.push(MenuItem { label: "Copy", act: .Run(copying(main)), hint: "⌘↩" }) }
     if item.kind is .File {
         let path = item.payload.clone()
         if !(main is .Open(_)) { first.push(MenuItem { label: "Open", act: .Run(.Open(path.clone())) }) }
@@ -971,6 +972,16 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
             first.push(MenuItem { label: "Move to…", act: .Run(ask_folder(path, false)) })
             first.push(MenuItem { label: "Copy to…", act: .Run(ask_folder(path, true)) })
         }
+    }
+    if clip && s.clipboard[item.source].files {
+        let paths = s.clipboard[item.source].text.clone()
+        if selected_file(s).len() > 0u64 {
+            first.push(MenuItem { label: "Open", act: .Run(.Open(paths.clone())), apart: true })
+            first.push(MenuItem { label: s.os.pick("Quick Look", "Preview"), act: .Peek, hint: "⌘Y" })
+            if is_picture(paths) { first.push(MenuItem { label: "Copy Text in Image", act: .Run(.CopyWords { id: 0, path: paths.clone() }) }) }
+        }
+        first.push(MenuItem { label: s.os.show_label(), act: .Run(.Reveal(item.payload.clone())) })
+        first.push(MenuItem { label: if paths.contains("\n") { "Copy Paths" } else { "Copy Path" }, act: .Run(.Copy(paths)) })
     }
     if clip && s.clipboard[item.source].image.id != 0u64 { first.push(MenuItem { label: "Copy Text in Image", act: .Run(.CopyWords { id: s.clipboard[item.source].image.id, path: "" }) }) }
     if item.kind is .Calculator | .Currency {
@@ -1012,8 +1023,8 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
     if is_watch(item) { for m in watch_actions(s) { first.push(m.clone()) } }
     if item.kind is .MenuItem { first.push(MenuItem { label: "Copy Name", act: .Run(.Copy("${item.note} › ${item.title}")) }) }
     if can_recast(recast_text(s, item)) { first.push(MenuItem { label: if s.can_paste { "Paste As…" } else { "Copy As…" }, act: .AskRecast }) }
-    if clip && s.clipboard[item.source].image.id == 0u64 { first.push(MenuItem { label: "Save as Snippet…", act: .Run(ask_name(s.clipboard[item.source].text)) }) }
-    if clip && s.clipboard[item.source].image.id == 0u64 { first.push(MenuItem { label: "Save as Note", act: .Run(.SaveNote { text: s.clipboard[item.source].text.clone(), to: "", stay: true }) }) }
+    if clip && s.clipboard[item.source].is_words() { first.push(MenuItem { label: "Save as Snippet…", act: .Run(ask_name(s.clipboard[item.source].text)) }) }
+    if clip && s.clipboard[item.source].is_words() { first.push(MenuItem { label: "Save as Note", act: .Run(.SaveNote { text: s.clipboard[item.source].text.clone(), to: "", stay: true }) }) }
     if clip && is_link(s.clipboard[item.source].text) {
         first.push(MenuItem { label: "Save as Link…", act: .Run(ask_link(s.clipboard[item.source].text.trim())) })
         first.push(MenuItem { label: "Open Link", act: .Run(.Open(s.clipboard[item.source].text.trim())) })
@@ -1030,7 +1041,7 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
     if clip {
         own.push(MenuItem { label: pin_label(s, item), act: .ToggleFavorite, hint: "⌘F" })
         for m in order_actions(s, s.sel) { own.push(m.clone()) }
-        own.push(MenuItem { label: "Delete from History", act: .DeleteClip { text: s.clipboard[item.source].text.clone(), image: s.clipboard[item.source].image.id } })
+        own.push(MenuItem { label: "Delete from History", act: .DeleteClip { text: s.clipboard[item.source].text.clone(), image: s.clipboard[item.source].image.id, files: s.clipboard[item.source].files } })
         if pin_count(s.clipboard) < s.clipboard.len() { own.push(MenuItem { label: "Clear History…", act: .AskClear, danger: true }) }
     }
 
@@ -1121,7 +1132,7 @@ pub fn second_label(s: State, item: ResultItem) -> str {
         .RunInTerminal(_) => "Run in Terminal"
         .Open(_) => "Open in Shortcuts"
         .Edit(_) => "Edit Script"
-        .Copy(_) | .CopyPicture(_) | .Fill(_) | .Ask(_) => if primary_label(s, item) == "Copy" { "" } else { "Copy" }
+        .Copy(_) | .CopyPicture(_) | .CopyFile(_) | .Fill(_) | .Ask(_) => if primary_label(s, item) == "Copy" { "" } else { "Copy" }
         _ => ""
     }
 }
@@ -1330,8 +1341,8 @@ priv fn pick(mut s: State, index: u64) {
         }
         .OpenWith(path) => s.look.open_with = path.clone(),
         .Peek => if item is .Some(it) { s.look.peek = selected_file(s) == it.payload },
-        .DeleteClip { text, image } => {
-            s.clipboard.retain(|c| c.image.id != image || c.text != text)
+        .DeleteClip { text, image, files } => {
+            s.clipboard.retain(|c| c.image.id != image || c.files != files || c.text != text)
             settle_pins(mut s.clipboard)
             rebuild(mut s)
             say(mut s, "Deleted")
@@ -1699,6 +1710,10 @@ pub fn update(mut s: State, move msg: Msg) {
             let clip = Clip { text: "Image ${image.w} × ${image.h}", at: s.now, from, stamp: s.clip_stamp, image }
             change_clips(mut s) { mut items => clipboard_push(mut items, clip.clone()) }
         }
+        .FilesCaptured { paths, from } => {
+            let clip = Clip { text: paths, files: true, at: s.now, from, stamp: s.clip_stamp }
+            change_clips(mut s) { mut items => clipboard_push(mut items, clip.clone()) }
+        }
         .ClipboardMarked(stamp) => change_clips(mut s) { mut items => items.retain(|c| c.stamp != stamp) },
         .CommandFailed { run, code } => {
             let .Some(at) = s.runs.find_index(|r| r.run == run) else { return }
@@ -1740,8 +1755,14 @@ pub fn change_clips(mut s: State, change: |mut Vec<Clip>| -> ()) {
 /// already stays where it is while the history is open, and a new password stays out.
 pub fn remember_copy(mut s: State, text: str) {
     if !s.prefs.clipboard || s.paused || text.len() > MAX_CLIP || (text == s.chance.secret && text.len() > 0u64) { return }
-    if s.mode is .Clipboard && s.clipboard.find_index(|c| c.text == text) is .Some(_) { return }
+    if s.mode is .Clipboard && s.clipboard.any(|c| !c.files && c.text == text) { return }
     update(mut s, .ClipboardCaptured { text: text.clone(), from: "Bloodcast" })
+}
+
+/// The same for the files at `paths`.
+pub fn remember_files(mut s: State, paths: str) {
+    if !s.prefs.clipboard || s.paused || (s.mode is .Clipboard && s.clipboard.any(|c| c.files && c.text == paths)) { return }
+    update(mut s, .FilesCaptured { paths: paths.clone(), from: "Bloodcast" })
 }
 
 /// Forget copies that are too old by now.

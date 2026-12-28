@@ -108,7 +108,7 @@ The bolt in the menu bar opens Bloodcast, a view or Settings. It can also pause 
 
 ## Clipboard history
 
-The last 60 copies, with a preview and the app each came from. Images count too, the newest ones up to 16 MB together. In Settings you can turn it off, leave out images or some apps, or have it forget each copy after an hour, 8 hours, a day or a week.
+The last 60 copies, with a preview and the app each came from. Images count too, the newest ones up to 16 MB together, and so do files copied in the Finder or another file manager. Of those only the place is remembered: one that was moved or deleted since can’t be pasted. In Settings you can turn it off, leave out images or some apps, or have it forget each copy after an hour, 8 hours, a day or a week.
 
 Cmd+F pins a copy, up to 40. Pinned ones stay on top and don't expire, until Bloodcast quits. To keep a copy for good, choose Save as Snippet, Save as Note or Save as Link in Cmd+K.
 

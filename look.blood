@@ -172,13 +172,16 @@ pub fn tile_below(s: State, sel: u64, delta: i64) -> u64 {
 /// The path of the selected file, or `""`.
 pub fn selected_file(s: State) -> str {
     let .Some(r) = s.results.get_view(s.sel) else { return "" }
-    if r.kind is .File { r.payload.clone() } else { "" }
+    if r.kind is .File { return r.payload.clone() }
+    // A single one that was copied.
+    if r.kind is .Clipboard { if s.clipboard.get_view(r.source) is .Some(c) { if c.files && !c.text.contains("\n") { return c.text.clone() } } }
+    ""
 }
 
 /// What a view can be narrowed to, as the filter's value and its name. The first one is everything.
 pub fn filters(m: Mode) -> Vec<(str, str)> {
     match m {
-        .Clipboard => [("", "Everything"), ("text", "Text"), ("link", "Links"), ("image", "Images"), ("color", "Colors")]
+        .Clipboard => [("", "Everything"), ("text", "Text"), ("link", "Links"), ("image", "Images"), ("file", "Files"), ("color", "Colors")]
         .Files => [("", "Everything"), ("t", "Documents"), ("i", "Images"), ("d", "Folders"), ("v", "Videos"), ("a", "Audio"), ("z", "Archives")]
         .Emoji => emoji_filters()
         .Processes => process_filters()
@@ -258,7 +261,7 @@ fn read_facts(told: str) -> Vec<(str, str)> {
 fn follow_file(mut s: State) needs { Native, std.sys.Fs } {
     let path = selected_file(s)
     let own = s.os is .Linux
-    let about = if s.mode is .Files || previewing(s) { path.clone() } else { "" }
+    let about = if s.mode is .Files | .Clipboard || previewing(s) { path.clone() } else { "" }
     if about != s.look.facts_of {
         s.look.facts.clear()
         if about.len() > 0u64 {

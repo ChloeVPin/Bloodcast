@@ -374,6 +374,21 @@ char *bloodcast_uri_of(const char *path) {
     return t.data;
 }
 
+char *bloodcast_path_of(const char *uri, size_t len) {
+    if (len < 8 || strncasecmp(uri, "file://", 7)) return NULL;
+    // The name of a computer may stand before the path.
+    const char *from = memchr(uri + 7, '/', len - 7);
+    if (!from) return NULL;
+    char *path = strndup(from, len - (size_t)(from - uri)), *to = path;
+    for (const char *c = path; c && *c; c++) {
+        unsigned byte;
+        if (*c == '%' && isxdigit((unsigned char)c[1]) && isxdigit((unsigned char)c[2]) && sscanf(c + 1, "%2x", &byte) == 1) *to++ = (char)byte, c += 2;
+        else *to++ = *c;
+    }
+    if (path) *to = 0;
+    return path;
+}
+
 // Takes an Exec line apart and puts what is to be opened in its place.
 static void take_apart(Words *out, const char *line, const char *what, const char *text, const char *file) {
     bool link = what && what[0] != '/', put = false;

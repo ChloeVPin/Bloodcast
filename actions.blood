@@ -49,7 +49,7 @@ priv fn was_quit(mut s: State, path: str, anew: bool, asked: u64) {
 }
 
 /// What to say when a file is gone. A long name would push the reason off the end of the line.
-pub fn gone(path: str) -> str { "${head_of(open_name(path), 60u64)} is not there any more" }
+pub fn gone(path: str) -> str { if path.contains("\n") { "One of these files is not there any more" } else { "${head_of(open_name(path), 60u64)} is not there any more" } }
 
 fn open_thing(mut s: State, what: str, as_text: bool) needs { Native } {
     let name = name_of(s, what)
@@ -245,7 +245,14 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
             was_copied(mut s, Native.picture_copy(id) == 1u64, "The image is not there any more")
             s.want_paste = s.want_hide
         }
-        .CopyFile(path) => was_copied(mut s, Native.file_copy(path) == 1u64, gone(path)),
+        .CopyFile(path) => {
+            let ok = Native.file_copy(path) == 1u64
+            was_copied(mut s, ok, gone(path))
+            if ok && s.want_hide {
+                s.now = wall_seconds()
+                remember_files(mut s, path)
+            }
+        }
         .PasteFile(path) => {
             was_copied(mut s, Native.file_copy(path) == 1u64, gone(path))
             s.want_paste = s.want_hide
@@ -467,7 +474,9 @@ fn poll_clipboard(mut s: State) -> bool needs { Native, std.sys.Clock } {
         return false
     }
     let bytes = Vec.filled<u8>(MAX_CLIP, 0u8)
-    let n = Native.clipboard_text(stamp, mut bytes)
+    // A copied file has its name as a text too.
+    let files = Native.clipboard_files(stamp, mut bytes)
+    let n = if files == 0 { Native.clipboard_text(stamp, mut bytes) } else { files }
     // It changed, or was marked, while being read.
     if n < 0 { return true }
     s.clip_stamp = stamp
@@ -476,9 +485,9 @@ fn poll_clipboard(mut s: State) -> bool needs { Native, std.sys.Clock } {
     if text.len() > 0u64 {
         s.now = wall_seconds()
         // When an app is closed, a Linux desktop goes on offering what was copied there. That is no copy from the next app.
-        let again = !(s.os is .Mac) && s.clipboard.len() > 0u64 && s.clipboard[0].text == text
+        let again = !(s.os is .Mac) && s.clipboard.len() > 0u64 && s.clipboard[0].files == (files > 0) && s.clipboard[0].text == text
         let source = if again { "" } else { s.clip_from.clone() }
-        update(mut s, .ClipboardCaptured { text, from: source })
+        if files > 0 { update(mut s, .FilesCaptured { paths: text, from: source }) } else { update(mut s, .ClipboardCaptured { text, from: source }) }
         s.dirty = true
     } else if s.prefs.images {
         let about = Vec.filled<u8>(256u64, 0u8)

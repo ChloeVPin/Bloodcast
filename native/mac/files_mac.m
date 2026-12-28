@@ -449,14 +449,20 @@ static uint64_t id_of(NSData *d) {
     return id_ ?: 1;
 }
 
+// Whether files are copied. Finder has their names as a text too. An app may add a file to a picture, but then there is no
+// text, and the file is soon gone.
+static BOOL has_files(NSPasteboard *pb) {
+    return [pb availableTypeFromArray:@[NSPasteboardTypeFileURL]] && ([pb availableTypeFromArray:@[NSPasteboardTypeString]] || ![pb availableTypeFromArray:@[NSPasteboardTypePNG, NSPasteboardTypeTIFF]]);
+}
+
 // Keeps the picture on the clipboard, for a `stamp` just returned by `bloodcast_clipboard_stamp`, when it is at
 // most `most` bytes. Writes its number, width, height and bytes. Returns the length, 0 when there is none, or -1
-// when the clipboard changed meanwhile. A copied file is no picture, though Finder adds one of its icon.
+// when the clipboard changed meanwhile.
 int64_t bloodcast_clipboard_picture(int64_t stamp, uint64_t most, uint8_t *out, size_t cap) {
     @autoreleasepool {
         NSPasteboard *pb = NSPasteboard.generalPasteboard;
         NSInteger count = pb.changeCount;
-        if ([pb availableTypeFromArray:@[NSPasteboardTypeFileURL]]) return 0;
+        if (has_files(pb)) return 0;
         NSData *d = [pb dataForType:NSPasteboardTypePNG];
         if (!d) {
             NSData *tiff = [pb dataForType:NSPasteboardTypeTIFF];
@@ -546,25 +552,47 @@ void bloodcast_pictures_unpack(const uint8_t *bytes, size_t len) {
     }
 }
 
-// Puts a file on the clipboard, and for an image also what is in it, so that it can be pasted as either.
+// Reads the copied files, for a `stamp` just returned by `bloodcast_clipboard_stamp`: the path of each on a line. Returns
+// the length, 0 when there are none, or -1 when the clipboard changed meanwhile.
+int64_t bloodcast_clipboard_files(int64_t stamp, uint8_t *out, size_t cap) {
+    @autoreleasepool {
+        NSPasteboard *pb = NSPasteboard.generalPasteboard;
+        NSInteger count = pb.changeCount;
+        if (!has_files(pb)) return 0;
+        NSMutableArray<NSString *> *paths = [NSMutableArray array];
+        for (NSURL *url in [pb readObjectsForClasses:@[NSURL.class] options:@{NSPasteboardURLReadingFileURLsOnlyKey: @YES}]) {
+            NSString *path = url.filePathURL.path;
+            if (path.length && ![path containsString:@"\n"]) [paths addObject:path];
+        }
+        if (bloodcast_clipboard_stamp() != stamp || bloodcast_lent_stamp() || pb.changeCount != count) return -1;
+        return (int64_t)bloodcast_put_text([paths componentsJoinedByString:@"\n"], out, cap);
+    }
+}
+
+// Puts files on the clipboard, with the path of each on a line, and for a single image also what is in it, so that it can
+// be pasted as either. Returns 0, with nothing changed, when one is gone.
 uint64_t bloodcast_file_copy(const uint8_t *path, size_t len) {
     @autoreleasepool {
-        NSURL *url = [NSURL fileURLWithPath:bloodcast_text_of(path, len)];
-        if (![url checkResourceIsReachableAndReturnError:nil]) return 0;
-        NSPasteboardItem *item = [NSPasteboardItem new];
-        [item setString:url.absoluteString forType:NSPasteboardTypeFileURL];
+        NSMutableArray<NSPasteboardItem *> *items = [NSMutableArray array];
+        NSURL *url = nil;
+        for (NSString *one in [bloodcast_text_of(path, len) componentsSeparatedByString:@"\n"]) {
+            url = [NSURL fileURLWithPath:one];
+            if (![url checkResourceIsReachableAndReturnError:nil]) return 0;
+            [items addObject:[NSPasteboardItem new]];
+            [items.lastObject setString:url.absoluteString forType:NSPasteboardTypeFileURL];
+        }
         UTType *type = nil;
-        [url getResourceValue:&type forKey:NSURLContentTypeKey error:nil];
+        if (items.count == 1) [url getResourceValue:&type forKey:NSURLContentTypeKey error:nil];
         if ([type conformsToType:UTTypePNG]) {
             NSData *d = [NSData dataWithContentsOfURL:url options:NSDataReadingMappedIfSafe error:nil];
-            if (d) [item setData:d forType:NSPasteboardTypePNG];
+            if (d) [items[0] setData:d forType:NSPasteboardTypePNG];
         } else if ([type conformsToType:UTTypeImage]) {
             NSData *d = [[NSImage alloc] initWithContentsOfURL:url].TIFFRepresentation;
-            if (d) [item setData:d forType:NSPasteboardTypeTIFF];
+            if (d) [items[0] setData:d forType:NSPasteboardTypeTIFF];
         }
         NSPasteboard *pb = NSPasteboard.generalPasteboard;
         [pb clearContents];
-        return [pb writeObjects:@[item]];
+        return [pb writeObjects:items];
     }
 }
 

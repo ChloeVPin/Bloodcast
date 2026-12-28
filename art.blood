@@ -87,7 +87,7 @@ pub fn row_art(item: ResultItem) -> ArtSpec {
         if item.payload.byte(0u64) >= 128u8 { return ArtSpec { kind: .Emoji, name: item.payload.clone(), size: ROW_ICON, pt: ROW_GLYPH } }
     }
     if item.kind is .App | .Setting | .File | .Window | .Project { return ArtSpec { kind: .File, name: item.payload.clone(), size: ROW_ICON } }
-    if item.kind is .Process | .Command && item.payload.starts_with("/") { return ArtSpec { kind: .File, name: item.payload.clone(), size: ROW_ICON } }
+    if item.kind is .Process | .Command | .Clipboard && item.payload.starts_with("/") { return ArtSpec { kind: .File, name: item.payload.clone(), size: ROW_ICON } }
     glyph_row(item.payload)
 }
 
@@ -117,7 +117,7 @@ pub fn filter_art() -> ArtSpec { ArtSpec { size: 12.0, ..glyph("choose", 9.0, IN
 /// The picture in a tile, and the large one beside the list.
 pub fn tile_art(item: ResultItem) -> ArtSpec { ArtSpec { kind: .Thumb, name: item.payload.clone(), size: TILE_W - 2.0 * TILE_PAD, tall: TILE_PIC_H } }
 pub fn look_art(s: State, item: ResultItem) -> ArtSpec {
-    ArtSpec { kind: .Thumb, name: if item.kind is .File { item.payload.clone() } else { "#${s.clipboard[item.source].image.id}" }, size: LOOK_W, tall: LOOK_H }
+    ArtSpec { kind: .Thumb, name: if item.kind is .File || item.payload.starts_with("/") { item.payload.clone() } else { "#${s.clipboard[item.source].image.id}" }, size: LOOK_W, tall: LOOK_H }
 }
 /// Instead of a picture while there is none.
 pub fn large_art(item: ResultItem) -> ArtSpec { ArtSpec { kind: .File, name: item.payload.clone(), size: 96.0 } }
@@ -148,8 +148,8 @@ priv fn art_of(s: State, span: (u64, u64)) -> Vec<ArtSpec> {
         out.push(peek_art(item))
     }
     if s.mode.has_preview() && s.results.get_view(s.sel) is .Some(item) {
-        if item.kind is .File { out.push(large_art(item)) }
-        if item.kind is .File || (item.kind is .Clipboard && s.clipboard[item.source].image.id != 0u64) { out.push(look_art(s, item)) }
+        if selected_file(s).len() > 0u64 { out.push(large_art(item)) }
+        if selected_file(s).len() > 0u64 || (item.kind is .Clipboard && s.clipboard[item.source].image.id != 0u64) { out.push(look_art(s, item)) }
     }
     out
 }
