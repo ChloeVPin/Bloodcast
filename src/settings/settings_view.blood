@@ -17,6 +17,8 @@ const SIDE_TOP: f32 = 94.0
 /// Its rows, the space between them, the heading over what Bloodcast can do, and the gap after that.
 const SIDE_ROW_H: f32 = 32.0
 const SIDE_ROW_GAP: f32 = 2.0
+/// Its corners share their centers with those of the tile in it, as on a row of the search.
+const SIDE_ROW_RADIUS: f32 = PAGE_TILE_RADIUS + (SIDE_ROW_H - PAGE_TILE) / 2.0
 const SIDE_HEAD_H: f32 = 32.0
 const SIDE_GAP: f32 = 12.0
 const PAGE_W: f32 = SETTINGS_W - SIDE_W
@@ -275,7 +277,7 @@ priv fn sidebar(mut v: ui.View<Msg>, s: State, t: Tones, typed: bool) {
         // One stop for Tab, as a list is on a Mac: the arrows go through it.
         v.stack("pages", ui.Box { w: .Fixed { pt: PANE_W - 16.0 }, h: .Fixed { pt: side_y(.About) + SIDE_ROW_H } }) { mut v =>
             let here = s.pane.focus == pages_id() && !s.pane.behind
-            let rows = v.style(ui.Style { radius: SIDE_ROW_H / 2.0, corners: .Squircle, bg: .Some(ui.Color.clear()), focus_for: if typed { pages_id() } else { ui.Id.none() } })
+            let rows = v.style(ui.Style { radius: SIDE_ROW_RADIUS, corners: .Squircle, bg: .Some(ui.Color.clear()), focus_for: if typed { pages_id() } else { ui.Id.none() } })
             v.col("rows", ui.Box { w: .Fill, h: .Fill, gap: 0.0, style: rows }) { mut v =>
                 v.decorative()
                 for i in 0..PAGE_COUNT {
@@ -307,7 +309,7 @@ priv fn sidebar(mut v: ui.View<Msg>, s: State, t: Tones, typed: bool) {
 
 /// A page in the sidebar. The pill under the chosen one is stronger while the keyboard is `here`.
 priv fn side_row(mut v: ui.View<Msg>, s: State, t: Tones, p: Page, on: bool, here: bool) {
-    let row = v.style(ui.Style { bg: .Some(if on && here { t.chosen_here } else if on { t.chosen } else { ui.Color.clear() }), corners: .Capsule })
+    let row = v.style(ui.Style { bg: .Some(if on && here { t.chosen_here } else if on { t.chosen } else { ui.Color.clear() }), radius: SIDE_ROW_RADIUS, corners: .Squircle })
     // A row is a little wider than the field above it, and the tile as far from its end as from its sides.
     v.row_ix(p.index(), ui.Box { w: .Fill, h: .Fixed { pt: SIDE_ROW_H }, align: .Center, gap: 9.0, pad: ui.Insets { left: (SIDE_ROW_H - PAGE_TILE) / 2.0, right: 8.0 }, style: row }) { mut v =>
         page_tile(mut v, p, t.right)

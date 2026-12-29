@@ -319,7 +319,7 @@ fn switch_control(mut v: ui.View<Msg>, s: State, t: Tones, key: str, label: str,
         let owner = v.scope_id().child("action")
         let at = v.spring("at", goal, ui.motion.MORPH)
         let lens = v.spring("lens", if held { 1.0 } else { 0.0 }, ui.motion.SNAP)
-        let track = v.style(ui.Style { corners: .Capsule, bg: .Some(ui.Color.mix_srgb(t.track, t.accent, clamped(at))), focus_for: owner })
+        let track = v.style(ui.Style { corners: .Capsule, bg: .Some(ui.Color.mix_srgb(t.track, if s.pane.behind { t.accent } else { ui.Color.from_rgb(INK_BRAND, 1.0) }, clamped(at))), focus_for: owner })
         v.rect("track", ui.Box { w: .Fill, h: .Fill, style: track })
         knob(mut v, t, 2.0 + clamped(at) * (SWITCH_W - 4.0 - KNOB_W), 2.0, KNOB_W, lens)
         let clear = v.style(unseen_face())
@@ -783,11 +783,13 @@ fn sign(mut v: ui.View<Msg>, key: str, what: Sign, size: f32, ink: ui.Color, wid
 
 /// The side of the tile in front of a page's name in the sidebar.
 pub const PAGE_TILE: f32 = 22.0
+/// As those of an app's icon on a Mac.
+pub const PAGE_TILE_RADIUS: f32 = 0.26 * PAGE_TILE
 
-/// A white sign on a round tile of the page's own color, as in System Settings on a Mac.
+/// A white sign on a tile of the page's own color, in the shape of an app's icon.
 fn page_tile(mut v: ui.View<Msg>, p: Page, right: bool) {
     let base = ui.Color.from_rgb(page_color(p), 1.0)
-    let face = v.style(ui.Style { corners: .Capsule, gradient: .Some(ui.Gradient { from: ui.Color.mix_srgb(base, grey(255u32), 0.22), to: base, vertical: true }) })
+    let face = v.style(ui.Style { radius: PAGE_TILE_RADIUS, corners: .Squircle, gradient: .Some(ui.Gradient { from: ui.Color.mix_srgb(base, grey(255u32), 0.22), to: base, vertical: true }) })
     v.row("tile", ui.Box { w: .Fixed { pt: PAGE_TILE }, h: .Fixed { pt: PAGE_TILE }, align: .Center, justify: .Center, style: face }) { mut v =>
         v.canvas_static_styled(if right { "turned" } else { "sign" }, ui.Size { w: 13.0, h: 13.0 }, v.style(ui.Style {})) { mut c => page_sign(mut c, p, 13.0 / 16.0, base, right) }
     }

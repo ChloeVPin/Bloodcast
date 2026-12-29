@@ -3,7 +3,7 @@
 #import "shared.h"
 #import <QuartzCore/QuartzCore.h>
 
-@interface BloodcastSwitch : NSSwitch
+@interface BloodcastSwitch : BloodcastRedSwitch
 @end
 @implementation BloodcastSwitch
 - (BOOL)acceptsFirstResponder { return NO; }

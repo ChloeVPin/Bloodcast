@@ -3,7 +3,7 @@
 // only shows it. What the user does is queued as a key and a value until `bloodcast_form_event` asks for it.
 #import "shared.h"
 
-typedef NS_ENUM(NSInteger, Face) { FaceCard, FacePane, FacePill, FaceKey };
+typedef NS_ENUM(NSInteger, Face) { FaceCard, FacePane, FacePill, FaceRow, FaceKey };
 @interface BloodcastCard : NSView
 // Whether it is white all the way, because something around it makes it thin.
 @property(nonatomic) BOOL solid;
@@ -22,7 +22,7 @@ typedef NS_ENUM(NSInteger, Face) { FaceCard, FacePane, FacePill, FaceKey };
 #import <QuartzCore/QuartzCore.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 
-static const CGFloat kSide = 212, kEdge = 8, kMargin = 24, kInset = 16, kWidest = 620, kTop = 52, kRoom = 132, kWays = 94, kRowH = 32;
+static const CGFloat kSide = 212, kEdge = 8, kMargin = 24, kInset = 16, kWidest = 620, kTop = 52, kRoom = 132, kWays = 94, kRowH = 32, kTile = 22, kIcon = 0.26 * kTile;
 
 @class BloodcastSettings;
 static BloodcastSettings *g_settings;
@@ -180,7 +180,7 @@ static NSString *said_caps(NSString *caps) {
 }
 @end
 
-// A surface on the glass: a card of rows, the pane of the sidebar, the pill of the chosen page, a key.
+// A surface on the glass: a card of rows, the pane of the sidebar, the lit row of a menu, a key, and the chosen page, whose corners share their centers with its tile's.
 @implementation BloodcastCard
 + (instancetype)with:(Face)face {
     BloodcastCard *c = [self new];
@@ -199,15 +199,15 @@ static NSString *said_caps(NSString *caps) {
     switch (self.face) {
         case FaceCard: fill = dark ? 0.065 : 0.55; break;
         case FacePane: fill = dark ? 0.045 : 0.35; break;
-        case FacePill: fill = (dark ? 0.11 : 0.08) * (self.lit ? 1.7 : 1); break;
+        case FacePill: case FaceRow: fill = (dark ? 0.11 : 0.08) * (self.lit ? 1.7 : 1); break;
         case FaceKey: fill = dark ? 0.13 : 0.75; break;
     }
     // White on the dark glass. On the light one cards and keys are lighter than it too, and only marks are dark.
-    BOOL white = dark || self.face != FacePill, round = self.face == FacePill || self.face == FaceKey;
+    BOOL row = self.face == FaceRow, mark = self.face == FacePill || row, white = dark || !mark, round = self.face == FacePill || self.face == FaceKey;
     self.layer.backgroundColor = [NSColor colorWithWhite:white ? 1 : 0 alpha:self.solid ? 1 : fill].CGColor;
-    self.layer.cornerRadius = !round ? 18 : MIN(self.bounds.size.width, self.bounds.size.height) / 2;
+    self.layer.cornerRadius = row ? kIcon + (kRowH - kTile) / 2 : !round ? 18 : MIN(self.bounds.size.width, self.bounds.size.height) / 2;
     self.layer.cornerCurve = !round ? kCACornerCurveContinuous : kCACornerCurveCircular;
-    self.layer.borderWidth = more ? 1 : self.face == FacePill || self.solid ? 0 : 0.5;
+    self.layer.borderWidth = more ? 1 : mark || self.solid ? 0 : 0.5;
     self.layer.borderColor = more ? NSColor.labelColor.CGColor : [NSColor colorWithWhite:dark ? 1 : 0 alpha:dark ? 0.09 : 0.06].CGColor;
 }
 @end
@@ -1749,7 +1749,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     self.side.allowsEmptySelection = YES;
     [self.side addTableColumn:[[NSTableColumn alloc] initWithIdentifier:@"page"]];
     // One pill glides to the chosen page, as the palette's highlight does.
-    self.pill = [BloodcastCard with:FacePill];
+    self.pill = [BloodcastCard with:FaceRow];
     self.pill.translatesAutoresizingMaskIntoConstraints = YES;
     self.pill.hidden = YES;
     [self.side addSubview:self.pill positioned:NSWindowBelow relativeTo:nil];
@@ -1990,7 +1990,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
         [NSLayoutConstraint activateConstraints:@[[t.leadingAnchor constraintEqualToAnchor:c.leadingAnchor constant:8], [t.bottomAnchor constraintEqualToAnchor:c.bottomAnchor constant:-5]]];
         return c;
     }
-    // A white sign on a tile of its own color, as in System Settings. It is as far from the pill's end as from its sides.
+    // A white sign on a tile of its own color, in the shape of an app's icon, whose corners are 0.26 of its width.
     NSView *tile = [NSView new];
     tile.wantsLayer = YES;
     tile.translatesAutoresizingMaskIntoConstraints = NO;
@@ -1998,8 +1998,8 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     NSInteger rgb = field(p, 3).integerValue;
     NSColor *base = [NSColor colorWithSRGBRed:(rgb >> 16 & 255) / 255.0 green:(rgb >> 8 & 255) / 255.0 blue:(rgb & 255) / 255.0 alpha:1];
     paint.colors = @[(id)base.CGColor, (id)[base blendedColorWithFraction:0.22 ofColor:NSColor.whiteColor].CGColor];
-    paint.frame = CGRectMake(0, 0, 22, 22);
-    paint.cornerRadius = 11;
+    paint.frame = CGRectMake(0, 0, kTile, kTile);
+    paint.cornerRadius = kIcon, paint.cornerCurve = kCACornerCurveContinuous;
     [tile.layer addSublayer:paint];
     NSImageView *i = [NSImageView new];
     i.translatesAutoresizingMaskIntoConstraints = NO;
@@ -2011,8 +2011,8 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     [c addSubview:tile];
     [c addSubview:i];
     [NSLayoutConstraint activateConstraints:@[
-        [tile.leadingAnchor constraintEqualToAnchor:c.leadingAnchor constant:5], [tile.centerYAnchor constraintEqualToAnchor:c.centerYAnchor],
-        [tile.widthAnchor constraintEqualToConstant:22], [tile.heightAnchor constraintEqualToConstant:22],
+        [tile.leadingAnchor constraintEqualToAnchor:c.leadingAnchor constant:(kRowH - kTile) / 2], [tile.centerYAnchor constraintEqualToAnchor:c.centerYAnchor],
+        [tile.widthAnchor constraintEqualToConstant:kTile], [tile.heightAnchor constraintEqualToConstant:kTile],
         [i.centerXAnchor constraintEqualToAnchor:tile.centerXAnchor], [i.centerYAnchor constraintEqualToAnchor:tile.centerYAnchor],
         [t.leadingAnchor constraintEqualToAnchor:tile.trailingAnchor constant:9], [t.trailingAnchor constraintEqualToAnchor:c.trailingAnchor constant:-8], [t.centerYAnchor constraintEqualToAnchor:c.centerYAnchor],
     ]];
@@ -2132,7 +2132,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     NSString *kind = field(c, 1), *key = field(c, 2);
     NSControl *made;
     if ([kind isEqualToString:@"switch"]) {
-        NSSwitch *s = [NSSwitch new];
+        NSSwitch *s = [BloodcastRedSwitch new];
         s.controlSize = NSControlSizeSmall;
         s.target = self;
         s.action = @selector(flip:);
