@@ -10,6 +10,7 @@ void bloodcast_sync_shade(void) {}
 NSImage *bloodcast_icon_named(NSString *name) { return [NSImage imageWithSystemSymbolName:@"circle" accessibilityDescription:name]; }
 void bloodcast_file_icon(NSString *path, CGFloat pt, CGFloat scale, void (^done)(NSImage *)) { (void)path, (void)pt, (void)scale; done(nil); }
 NSWindow *bloodcast_palette_window(void) { return nil; }
+NSView *bloodcast_words_view(void) { return nil; }
 NSScreen *bloodcast_pointed_screen(void) { return NSScreen.mainScreen; }
 // Beside assets, as an executable that is not in an app.
 const char *bloodcast_self_path(void) {

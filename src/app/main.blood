@@ -24,7 +24,7 @@ const TURN_LOSS_MS: u64 = 30
 
 /// UI callback: run the pure update, keep the `ui.Cmds` sink untouched.
 fn on_msg(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
-    update(mut s, move msg)
+    take_in(mut s, move msg)
     // What changed here may show in the other window too.
     if s.pane.open { s.dirty = true }
     cmds
@@ -157,13 +157,6 @@ fn PaletteWindow.room_now(p: PaletteWindow) -> ui.Rect needs { ui.WindowHost } {
     p.room ?? (p.sh.display_at_pointer() ?? p.sh.window_display() ?? ui.DisplayMetrics.zero()).visible_rect()
 }
 
-fn PaletteWindow.place(mut p: PaletteWindow, moved: Away) needs { ui.WindowHost } {
-    let r = p.room_now()
-    if r.w <= 0.0 || r.h <= 0.0 { return }
-    let at = palette_place(r, moved)
-    let _ = p.sh.set_panel_origin(at.0, at.1)
-}
-
 /// Where it goes on screen.
 pub fn wanted_place(s: State) -> Away { if s.setup.on { s.setup.place ?? s.prefs.moved } else { s.prefs.moved } }
 
@@ -180,11 +173,11 @@ fn PaletteWindow.grab(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
         p.grabbed = false
         if s.setup.on {
             s.setup.place = .Some(Away {})
-            p.place(wanted_place(s))
+            p.place(s)
             return
         }
         s.prefs.moved = Away {}
-        p.place(s.prefs.moved)
+        p.place(s)
         keep_place(mut s)
     }
     // Nobody tells the view when it is let go.
@@ -199,7 +192,7 @@ fn PaletteWindow.settle(mut p: PaletteWindow, mut s: State) needs { ui.WindowHos
     if p.grabbed_x == Native.palette_x() && p.grabbed_y == Native.palette_y() { return }
     let r = (p.sh.window_display() ?? ui.DisplayMetrics.zero()).visible_rect()
     if r.w <= 0.0 || r.h <= 0.0 { return }
-    let moved = palette_moved(r, Native.palette_x(), Native.palette_y())
+    let moved = p.left_at(s, r)
     // Where the setup is moved says nothing about the search.
     if !p.grabbed_search {
         if s.setup.on { s.setup.place = .Some(moved) }
@@ -240,6 +233,7 @@ fn PaletteWindow.hand_over(mut p: PaletteWindow, mut s: State) needs { ui.Window
 
 priv fn PaletteWindow.gone(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native } {
     p.visible = false
+    s.unfolded = false
     p.had_focus = false
     p.left = false
     p.lost_at = 0u64
@@ -282,7 +276,7 @@ fn PaletteWindow.show(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
     poll_files(mut s, true)
     if !s.headless {
         Native.flow_reset()
-        p.place(wanted_place(s))
+        p.place(s)
         p.room = .None
         p.be_plain(s.setup.on)
     }
@@ -329,7 +323,7 @@ fn PaletteWindow.play(mut p: PaletteWindow, mut s: State) -> bool needs { ui.Win
     let there = r.w > 0.0 && r.h > 0.0
     let at: (f32, f32) = if there { palette_place(r, wanted_place(s)) } else { (0.0, 0.0) }
     let middle = if there { palette_place(r, Away {}) } else { at }
-    p.place(wanted_place(s))
+    p.place(s)
     s.setup.film = false
     // Before the film, which covers the menu bar while macOS changes that.
     p.be_regular(true)
@@ -367,10 +361,12 @@ fn PaletteWindow.dress(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost
 
 /// Draw what changed.
 fn PaletteWindow.frame(mut p: PaletteWindow, mut s: State, dirty: bool) needs { ui.WindowHost, Native, std.sys.Clock } {
+    stay_unfolded(mut s)
     // Blood redraws by itself after input, so look for newly needed icons on every turn.
     s.art.lie_on(mut p.sh, !(ground(s) is .Paint))
     let fresh = s.art.prepare(mut p.sh, wanted_art(s), seen_art(s), if s.headless { 2.0 } else { Native.scale(0u64) }, ART_PER_TURN)
     if dirty || fresh { p.w.invalidate() }
+    if dirty { p.catch_up(mut s) }
     if !(dirty || fresh || s.scroll_push || p.w.wants_frame() || p.sh.has_pending_submit()) { return }
     if s.scroll_push {
         push_scroll(mut s, mut p.w)
@@ -598,7 +594,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
     if quiet { save_changes(mut state) }
     let pressed = if quiet { rest(mut state) } else { 0u32 }
     if state.want_quit { return 0u8 }
-    let sh = ui.Window.open(WIN_W, WIN_H, "Bloodcast", ui.tokens.Theme.Dark, if headless { ui.SurfaceMode.Headless {} } else { ui.SurfaceMode.FloatingPanel { start_hidden: true, focus: ui.PanelFocus.Activating, min_w_pt: 460.0, min_h_pt: 320.0 } })
+    let sh = ui.Window.open(WIN_W, WIN_H, "Bloodcast", ui.tokens.Theme.Dark, if headless { ui.SurfaceMode.Headless {} } else { ui.SurfaceMode.FloatingPanel { start_hidden: true, focus: ui.PanelFocus.Activating, min_w_pt: 460.0, min_h_pt: HEADER_H } })
     if !sh.is_open() {
         std.sys.Stdio.eprintln("bloodcast: could not open the palette window")
         return 2u8
@@ -825,7 +821,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
             state.pane.show = false
             if !p.visible {
                 // It opens where the palette would.
-                if !state.pane.open { p.place(wanted_place(state)) }
+                if !state.pane.open { p.place(state) }
             } else if Native.flow_start() == 1u64 { p.hand_over(mut state) } else { p.hide(mut state) }
             stay(mut state)
             p.be_regular(true)
@@ -841,7 +837,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
             1u64 => {
                 // Esc in Settings: it goes back to where the palette is going to be, and then that is there.
                 if p.visible { state.pane.close = true } else {
-                    p.place(wanted_place(state))
+                    p.place(state)
                     Native.flow_back()
                 }
             }
@@ -936,7 +932,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
                 state.pane.leave = false
                 if state.pane.close && !p.visible && Native.flow_came() == 1u64 {
                     state.pane.close = false
-                    p.place(wanted_place(state))
+                    p.place(state)
                     Native.flow_back()
                 }
             }

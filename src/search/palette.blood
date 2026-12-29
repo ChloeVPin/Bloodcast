@@ -416,13 +416,13 @@ pub struct State {
     pub paused: bool = false
     pub menu: Menu = Menu {}
     pub root: Root = Root {}
-    /// Counted so that `draw` can tell what moves from what is new. The highlight glides from row to row
-    /// until the rows themselves change: `rows` counts that. `menus` and `views` count what was opened, and
-    /// `shows` how often the palette came up, which starts everything at rest.
+    /// Counted so that `draw` can tell what moves from what is new: `rows` when the rows change, until when the highlight glides,
+    /// `menus` and `views` what was opened, `shows` how often the palette came up, which starts everything at rest.
     pub rows: u64 = 0
     pub menus: u64 = 0
     pub views: u64 = 0
     pub shows: u64 = 0
+    pub unfolded: bool = false // The bar became the whole window, see shape.blood.
     pub pointer: Pointer = Pointer {}
     /// The app the palette was opened over, where pasting goes.
     pub front_app: str = ""

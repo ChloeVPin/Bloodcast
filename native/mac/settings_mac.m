@@ -70,6 +70,8 @@ static BOOL plain_glass(void) {
     return w.accessibilityDisplayShouldIncreaseContrast || w.accessibilityDisplayShouldReduceTransparency;
 }
 static BOOL still(void) { return NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion; }
+// The search and Settings fade into each other instead of growing: a bar is far too low for what is in Settings.
+static BOOL fades(void) { return still() || bloodcast_palette_window().frame.size.height < bloodcast_words_view().frame.size.height; }
 static BOOL is_dark(NSAppearance *a) { return [[a bestMatchFromAppearancesWithNames:@[NSAppearanceNameAqua, NSAppearanceNameDarkAqua]] isEqualToString:NSAppearanceNameDarkAqua]; }
 
 static BOOL is_plain(unichar c) { return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9'); }
@@ -137,7 +139,7 @@ static NSString *said_caps(NSString *caps) {
     self.recording = on;
     BOOL empty = !on && !caps.length;
     self.bezelColor = on ? NSColor.controlAccentColor : nil;
-    NSColor *ink = on ? NSColor.alternateSelectedControlTextColor : empty ? NSColor.secondaryLabelColor : NSColor.controlTextColor;
+    NSColor *ink = on ? bloodcast_on_accent() : empty ? NSColor.secondaryLabelColor : NSColor.controlTextColor;
     self.attributedTitle = [[NSAttributedString alloc] initWithString:on ? W(@"Type a Shortcut") : empty ? W(@"Record") : said_caps(caps)
         attributes:@{NSForegroundColorAttributeName: ink, NSFontAttributeName: bloodcast_font(NSFont.systemFontSize, empty || on ? TYPE_TEXT : TYPE_KEY)}];
     self.accessibilityLabel = [W(@"Shortcut for {1}") stringByReplacingOccurrencesOfString:@"{1}" withString:name ?: @""];
@@ -2644,7 +2646,7 @@ void bloodcast_flow_back(void) {
     if (!s) return;
     if (!s.flow.beat) { s.flow_to = s.window.frame; s.flow.grown = 1; }
     s.flow_from = bloodcast_palette_window().frame;
-    if (still()) {
+    if (fades()) {
         // The palette comes at once, and this window fades behind it when it closes.
         s.handed = YES;
         g_flow = 2;
@@ -2708,6 +2710,7 @@ void bloodcast_form_open(const uint8_t *text, size_t len) {
         // It takes the place of the palette, also when that was only going to open there.
         NSWindow *p = bloodcast_palette_window();
         BOOL out = g_flowing && p.visible;
+        const BOOL fade = out ? fades() : still();
         if (fresh) {
             NSRect at = p.frame, room = (out ? p.screen : bloodcast_pointed_screen()).visibleFrame, f = w.frame;
             f.size.height = MIN(f.size.height, room.size.height);
@@ -2724,7 +2727,7 @@ void bloodcast_form_open(const uint8_t *text, size_t len) {
             g_settings.appears = !out;
             g_settings.flow.grown = 0;
             w.alphaValue = 0;
-            if (!still()) [g_settings flow_to:0];
+            if (!fade) [g_settings flow_to:0];
         }
         if (!out) [g_settings come_forward:20];
         if (out) {
@@ -2732,7 +2735,7 @@ void bloodcast_form_open(const uint8_t *text, size_t len) {
             // until this one is made, has been drawn once and has the keyboard, all unseen: that takes a quarter of a second
             // the first time, and the glass would stand empty meanwhile.
             BloodcastSettings *s = g_settings;
-            if (!still()) {
+            if (!fade) {
                 [w orderWindow:NSWindowBelow relativeTo:p.windowNumber];
                 [s flow_to:0.9];
                 [CATransaction flush];
@@ -2742,12 +2745,12 @@ void bloodcast_form_open(const uint8_t *text, size_t len) {
             [s come_forward:20];
             [CATransaction flush];
             // What macOS has to tell a window that comes to the front would hold up the first steps.
-            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, still() ? 0 : 20 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
-            if (g_flowing && g_settings == s) palette_words(0, still() ? 0.12 : 0.08);
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, fade ? 0 : 20 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+            if (g_flowing && g_settings == s) palette_words(0, fade ? 0.12 : 0.08);
             [CATransaction flush];
-            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, still() ? 0 : 75 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, fade ? 0 : 75 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
                 if (!g_flowing || g_settings != s) { s.window.alphaValue = 1; if (s) [s flow:1]; return; }
-                if (still()) {
+                if (fade) {
                     [NSAnimationContext runAnimationGroup:^(NSAnimationContext *c) { c.duration = 0.16; w.animator.alphaValue = 1; p.animator.alphaValue = 0; } completionHandler:^{ if (g_flowing) [p orderOut:nil]; }];
                     return;
                 }
@@ -2805,7 +2808,7 @@ void bloodcast_form_close(void) {
         [s.window makeFirstResponder:nil];
         g_settings = nil;
         s.find.delegate = s.find_target.delegate = nil;
-        if (s.handed && still()) {
+        if (s.handed && fades()) {
             NSWindow *w = s.window;
             w.ignoresMouseEvents = YES;
             [NSAnimationContext runAnimationGroup:^(NSAnimationContext *c) { c.duration = 0.16; w.animator.alphaValue = 0; } completionHandler:^{ [w close]; }];

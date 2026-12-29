@@ -84,7 +84,7 @@ priv fn large_shortcut(mut v: ui.View<Msg>, s: State, base: Ground) {
                 v.rect("cap", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { bg: .Some(wash(base, 0.040, 0.05)), border: .Some(ink_of(base, 0.05, 0.10)), border_w: 1.0, radius: 20.0, corners: .Squircle }) })
                 v.rect("lit", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { bg: .Some(accent), radius: 20.0, corners: .Squircle, opacity: glow }) })
                 v.row("face", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
-                    v.text("ch", caps[i], v.style(ui.Style { font, color: .Some(if !(base is .Dark) && !s.setup.heard { ink_of(base, 1.0, 0.85) } else { ink_of(.Dark, 0.92, 1.0) }) }))
+                    v.text("ch", caps[i], v.style(ui.Style { font, color: .Some(if s.setup.heard && is_bright(accent_of(s)) { grey(20u32) } else if !(base is .Dark) && !s.setup.heard { ink_of(base, 1.0, 0.85) } else { ink_of(.Dark, 0.92, 1.0) }) }))
                 }
             }
         }

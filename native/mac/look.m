@@ -54,7 +54,7 @@ float bloodcast_solid(void) {
 
 // The color as 0xRRGGBB, or 0 while it is Bloodcast's own.
 uint64_t bloodcast_desktop_colors(void) {
-    static bool known;
+    static bool known, was_dark;
     static uint64_t is;
     static id told;
     if (!told) told = [NSNotificationCenter.defaultCenter addObserverForName:NSSystemColorsDidChangeNotification object:nil queue:nil usingBlock:^(NSNotification *n) {
@@ -62,14 +62,28 @@ uint64_t bloodcast_desktop_colors(void) {
         known = false;
         bloodcast_wake_loop();
     }];
-    if (known) return is;
+    // Each has a shade for light and one for dark, and Bloodcast may be either in spite of macOS.
+    NSAppearance *look = NSApp.effectiveAppearance ?: NSAppearance.currentDrawingAppearance;
+    const bool dark = [[look bestMatchFromAppearancesWithNames:@[NSAppearanceNameAqua, NSAppearanceNameDarkAqua]] isEqualToString:NSAppearanceNameDarkAqua];
+    if (known && dark == was_dark) return is;
     known = true;
-    NSColor *now = [NSColor.controlAccentColor colorUsingColorSpace:NSColorSpace.sRGBColorSpace], *own = [[NSColor colorNamed:@"AccentColor"] colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+    was_dark = dark;
+    __block NSColor *now, *own;
+    [look performAsCurrentDrawingAppearance:^{
+        now = [NSColor.controlAccentColor colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+        own = [[NSColor colorNamed:@"AccentColor"] colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+    }];
     uint64_t rgb[2] = { 0, 0 };
     NSColor *const both[] = { now, own };
     for (int i = 0; i < 2; i++) if (both[i]) rgb[i] = (uint64_t)lround(both[i].redComponent * 255) << 16 | (uint64_t)lround(both[i].greenComponent * 255) << 8 | (uint64_t)lround(both[i].blueComponent * 255);
     // Without the app around it, as in a check, there is no color of its own to tell it from.
     return is = own && rgb[0] != rgb[1] ? rgb[0] : 0;
+}
+
+// What is written on it: white can't be read on yellow.
+NSColor *bloodcast_on_accent(void) {
+    NSColor *c = [NSColor.controlAccentColor colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+    return c.redComponent * 3 + c.greenComponent * 6 + c.blueComponent > 6.27 ? [NSColor colorWithWhite:0.08 alpha:1] : NSColor.whiteColor;
 }
 
 @implementation BloodcastTile {
@@ -115,8 +129,7 @@ uint64_t bloodcast_desktop_colors(void) {
     if (lit) {
         low = [NSColor.controlAccentColor colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
         top = [low blendedColorWithFraction:0.22 ofColor:NSColor.whiteColor];
-        // White can't be read on yellow.
-        ink = low.redComponent * 3 + low.greenComponent * 6 + low.blueComponent > 6.27 ? [NSColor colorWithWhite:0.08 alpha:1] : NSColor.whiteColor;
+        ink = bloodcast_on_accent();
     } else {
         const CGFloat white = dark ? 1 : 0;
         top = [NSColor colorWithWhite:white alpha:dark ? 0.17 : 0.07];

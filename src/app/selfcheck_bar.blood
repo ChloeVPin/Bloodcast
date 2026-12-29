@@ -1,0 +1,19 @@
+/// The steps of the self-check in which the search is a bar, see src/search/shape.blood.
+namespace bloodcast
+
+fn check_bar(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native, std.sys.Stdio } {
+    if c.step == 127u64 {
+        expect(mut c, "the search can be a bar with round buttons", s.os is .Linux || is_bar(s) && p.w.rect_of(round_id(0u64)) is .Some(_))
+        save_palette(mut c, s, p, "76-bar")
+        post_text(p.sh, "no")
+        return
+    }
+    expect(mut c, "which unfolds with the first letter", s.query == "no" && !is_bar(s) && p.w.rect_of(list_id()) is .Some(_))
+    save_palette(mut c, s, p, "77-bar-unfolded")
+    take_in(mut s, .Hide)
+    expect(mut c, "and folds on Esc", (s.os is .Linux || is_bar(s)) && !s.want_hide)
+    s.prefs.bar = false
+    begin_setup(mut s, false)
+    s.setup.step = 1
+    c.step = 122
+}

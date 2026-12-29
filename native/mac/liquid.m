@@ -53,6 +53,8 @@ static NSString *const AMOUNT = @"inputInnerRefractionAmount", *const WIDE = @"i
     NSPoint was;
     CFTimeInterval last;
     float held;
+    // How far it bends and from how far in, at the height it has.
+    float bend, wide;
 }
 @end
 @implementation BloodcastPool
@@ -84,11 +86,11 @@ static NSView *panel_in(NSView *v) {
     return nil;
 }
 
-static void set_bend(CALayer *l) {
+static void set_bend(CALayer *l, BloodcastPool *p) {
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
-    [l setValue:@(BEND) forKeyPath:in_filter(AMOUNT)];
-    [l setValue:@(BEND_WIDE) forKeyPath:in_filter(WIDE)];
+    [l setValue:@(p->bend) forKeyPath:in_filter(AMOUNT)];
+    [l setValue:@(p->wide) forKeyPath:in_filter(WIDE)];
     [CATransaction commit];
 }
 
@@ -101,10 +103,10 @@ void bloodcast_liquid_push(NSWindow *w, float by) {
     p->held = fminf(1, fmaxf(-1, p->held * (float)exp((p->last - now) * 5) + by));
     p->last = now;
     NSNumber *shown = [l.presentationLayer valueForKeyPath:in_filter(AMOUNT)];
-    float from = shown ? shown.floatValue : BEND;
+    float from = shown ? shown.floatValue : p->bend;
     CASpringAnimation *a = [CASpringAnimation animationWithKeyPath:in_filter(AMOUNT)];
-    a.fromValue = @(from + (BEND * (1 - GIVE * p->held) - from) * 0.7f);
-    a.toValue = @(BEND);
+    a.fromValue = @(from + (p->bend * (1 - GIVE * p->held) - from) * 0.7f);
+    a.toValue = @(p->bend);
     a.stiffness = STIFF;
     a.damping = DAMP;
     a.duration = a.settlingDuration;
@@ -145,8 +147,12 @@ void bloodcast_liquid(NSWindow *w) {
         follow_moves();
     }
     // Not the glass of buttons in the title bar.
-    if (!p->behind) p->behind = layer_behind(panel_in(w.contentView).layer);
+    NSView *panel = panel_in(w.contentView);
+    if (!p->behind) p->behind = layer_behind(panel.layer);
+    // In a low one the bends from above and below would meet in a crease.
+    p->wide = fminf(BEND_WIDE, 0.4f * (float)panel.bounds.size.height);
+    p->bend = BEND * p->wide / BEND_WIDE;
     CALayer *l = p->behind;
     // macOS writes its own numbers again when the window becomes active or its look changes.
-    if (l && ([[l valueForKeyPath:in_filter(AMOUNT)] floatValue] != BEND || [[l valueForKeyPath:in_filter(WIDE)] floatValue] != BEND_WIDE)) set_bend(l);
+    if (l && ([[l valueForKeyPath:in_filter(AMOUNT)] floatValue] != p->bend || [[l valueForKeyPath:in_filter(WIDE)] floatValue] != p->wide)) set_bend(l, p);
 }

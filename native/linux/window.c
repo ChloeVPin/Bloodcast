@@ -194,6 +194,7 @@ Window *bloodcast_palette_window(void) {
 }
 
 // Where the palette is: its lower left corner, in points. Blood counts from the bottom, see `display`.
+void bloodcast_palette_tall(float tall) { (void)tall; }
 float bloodcast_palette_x(void) { const Window *w = bloodcast_palette_window(); return w ? w->x : 0; }
 float bloodcast_palette_y(void) { const Window *w = bloodcast_palette_window(); return w ? -(w->y + w->h_pt) : 0; }
 
@@ -641,7 +642,7 @@ uint64_t bloodcast_glass_sync(float scrim_alpha, float fade_h, const float *edge
         Window *w = windows[i];
         if ((w->kind & WINDOW_KIND_MASK) != WINDOW_PANEL) continue;
         lay_shade(w, scrim_alpha);
-        if (edges == 5) w->look.fade = (typeof(w->look.fade)){ .head = edge[0], .top = edge[1], .gone = edge[2], .whole = fade_h, .wide = bloodcast_from_right() ? -edge[3] : edge[3], .margin = edge[4] };
+        if (edges >= 5) w->look.fade = (typeof(w->look.fade)){ .head = edge[0], .top = edge[1], .gone = edge[2], .whole = fade_h, .wide = bloodcast_from_right() ? -edge[3] : edge[3], .margin = edge[4] };
         if (w->gpu) bloodcast_gpu_look(w->gpu, &w->look);
     }
     return 0;

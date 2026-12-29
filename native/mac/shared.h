@@ -41,6 +41,7 @@ uint64_t bloodcast_more_contrast(void);
 // The look that the user chose, see look.m: how solid glass is, from 0 to 1 and 0.5 unless they changed it, or 2 with more
 // contrast, and how often the look of icons changed since the start. The notification comes after either did.
 float bloodcast_solid(void);
+NSColor *bloodcast_on_accent(void);
 unsigned bloodcast_icon_turn(void);
 extern NSNotificationName const BloodcastLookChanged;
 // What every window of glass has, see liquid.m. Lays the shade between the glass and the words in `l`, has the glass of `w`
@@ -48,6 +49,10 @@ extern NSNotificationName const BloodcastLookChanged;
 void bloodcast_shade(CAGradientLayer *l, CGRect in, bool light);
 // The same for the search, when it isn't as it should be.
 void bloodcast_sync_shade(void);
+// The glass of the search in its light or its dark look.
+void bloodcast_glass_light(bool light);
+// The view that Blood draws in, of the window with this content.
+NSView *bloodcast_metal_in(NSView *root);
 void bloodcast_liquid(NSWindow *w);
 void bloodcast_liquid_push(NSWindow *w, float by);
 // Lays the films of What's New over its words, or without any takes them away.

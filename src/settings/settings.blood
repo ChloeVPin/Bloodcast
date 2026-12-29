@@ -610,7 +610,10 @@ priv fn general_groups(s: State) -> Vec<FormGroup> {
     if s.os is .Linux { out.push(FormGroup { rows: [
         looks
         FormRow { key: "glass", title: "See-through glass", sub: "How much of the desktop shows through the search window", also: "transparency opacity transparent look", controls: [Control.Slide { key: "glass", value: s.prefs.glass }] }
-    ] }) } else { out.push(FormGroup { rows: [looks] }) }
+    ] }) } else { out.push(FormGroup { rows: [
+        looks
+        FormRow { key: "search_bar", title: "Open as a search bar", sub: "It unfolds when you type", also: "compact small pill window size", controls: [switch_of(s.prefs, .Bar)] }
+    ] }) }
     out
 }
 
@@ -971,7 +974,7 @@ pub fn pane_event(s: State, key: str, value: str) -> Option<PaneMsg> {
         "alias" => .Some(.SetAlias { target: rest, text: value.clone() })
         "login" => .Some(.Login(value == "1"))
         "switch" => {
-            let all: Vec<Switch> = [.Clipboard, .Commands, .Snippets, .Notes, .Panes, .Shortcuts, .System, .Paste, .MenuBar, .Updates, .Currency, .Images, .Files, .ReadScreenshots]
+            let all: Vec<Switch> = [.Clipboard, .Commands, .Snippets, .Notes, .Panes, .Shortcuts, .System, .Paste, .MenuBar, .Bar, .Updates, .Currency, .Images, .Files, .ReadScreenshots]
             for w in all { if w.name() == rest { return .Some(.Flip(w)) } }
             .None
         }
