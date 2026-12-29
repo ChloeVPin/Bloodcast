@@ -35,6 +35,10 @@ static void put_on_tile(uint8_t *px, size_t side, float scale, bool light) {
     const float half = roundf(TILE_SIDE * scale) / 2, corner = 0.31f * 2 * half, line = scale / 2, middle = (float)side / 2, shade = light ? 0 : 1;
     for (size_t y = 0; y < side; y++) for (size_t x = 0; x < side; x++) {
         const float dx = (float)x + 0.5f - middle, dy = (float)y + 0.5f - middle, down = fminf(1, fmaxf(0, (dy + half) / (2 * half)));
+        if (fabsf(dx) > half || fabsf(dy) > half) {
+            px[(y * side + x) * 4 + 3] = 0;
+            continue;
+        }
         const float in = tile_covers(dx, dy, half, corner), rim = in - tile_covers(dx, dy, half - line, corner - line);
         float face = in * (light ? 0.07f + 0.03f * down : 0.17f - 0.08f * down);
         const float edge = fmaxf(0, rim) * (light ? 0.05f : 0.10f);
