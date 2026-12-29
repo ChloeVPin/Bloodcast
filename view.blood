@@ -735,7 +735,9 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     let pill_st = v.style(ui.Style { radius: FLOAT_RADIUS, pad: ui.Insets.xy(12.0, 0.0), ..glass_base })
     // A key at its end lies as far from the round end as from the sides.
     let keys_st = v.style(ui.Style { radius: FLOAT_RADIUS, pad: ui.Insets { left: (PILL_H - CAP_D) / 2.0, right: 12.0 }, ..glass_base })
-    let button_pill_st = v.style(ui.Style { radius: FLOAT_RADIUS, pad: ui.Insets.xy(12.0, 0.0), hover_bg: .Some(ink_of(base, 0.020, 0.07)), ..glass_base })
+    // Without native glass the light under the pointer has to be as solid, or the rows show through the words.
+    let pill_lit = if s.native_glass || linux { ink_of(base, 0.020, 0.07) } else if light { ui.Color.srgb(238u8, 238u8, 240u8, 0.96) } else { ui.Color.srgb(52u8, 52u8, 57u8, 0.96) }
+    let button_pill_st = v.style(ui.Style { radius: FLOAT_RADIUS, pad: ui.Insets.xy(12.0, 0.0), hover_bg: .Some(pill_lit), ..glass_base })
     let say_st = v.style(ui.Style { font: word_font, color: .Some(if s.status_bad { red } else { ink_title }) })
 
     // The words wait until the glass reaches under all of them, or for a few frames they stand beside it.
