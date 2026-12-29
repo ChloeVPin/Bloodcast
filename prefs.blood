@@ -11,12 +11,12 @@ pub fn default_skip(os: Os) -> str { os.pick("Passwords, Keychain Access", "KeeP
 
 /// The settings file to start with.
 pub fn default_settings(os: Os) -> str {
-    if !(os is .Linux) { return "$SETTINGS#\n# How much of the desktop shows through the glass, from 0 to 100, and whether Bloodcast is light or\n# dark: auto goes by the system.\nglass = 25\nappearance = auto\n#\n# What the round buttons beside the search bar open: apps, a view such as view:snippets, or the key of a\n# favorite as it stands in favorites.txt.\nbutton_1 = apps\nbutton_2 = view:files\nbutton_3 = view:clipboard\n" }
+    if !(os is .Linux) { return "$SETTINGS#\n# How much of the desktop shows through the glass, from 0 to 100.\nglass = 25\n#\n# What the round buttons beside the search bar open: apps, a view such as view:snippets, or the key of a\n# favorite as it stands in favorites.txt.\nbutton_1 = apps\nbutton_2 = view:files\nbutton_3 = view:clipboard\n" }
     let out = SETTINGS.replace("Cmd+", "Ctrl+").replace("of cmd, option, ctrl", "of super, alt, ctrl").replace("option+space", "alt+space")
     out = out.replace(default_skip(.Mac), default_skip(.Linux)).replace("or mac.", "or mac, which is this whole computer.")
     out = out.replace("#\n# The keyboard layout for the search on a Mac: keep, latin or the ID of one.\ninput_source = keep\n", "")
     out = out.replace("on this Mac", "on this computer").replace("in the menu bar", "in the system tray")
-    "$out#\n# How much of the desktop shows through the glass, from 0 to 100, and whether Bloodcast is light or\n# dark: auto goes by the desktop.\nglass = 25\nappearance = auto\n"
+    "$out#\n# How much of the desktop shows through the glass, from 0 to 100.\nglass = 25\n"
 }
 
 /// Ten years, which is as good as forever and keeps the arithmetic safe.
@@ -36,6 +36,8 @@ pub struct Prefs {
     pub system: bool = true
     pub paste: bool = true
     pub menu_bar: bool = true
+    /// Four fingers that come together on a trackpad show the apps, and apart they put Bloodcast away.
+    pub pinch: bool = false
     pub updates: bool = true
     pub currency: bool = false
     pub images: bool = true
@@ -50,10 +52,11 @@ pub struct Prefs {
     pub skin_tone: u64 = 0
     /// What the round buttons open, as `APPS_BUTTON` or the key of a result.
     pub rounds: Vec<str> = usual_rounds()
+    /// How large the window is.
+    pub apps_w: i64 = 760
+    pub apps_h: i64 = 500
     /// How much shows through the glass, up to 100.
     pub glass: i64 = 25
-    /// Light, dark, or as the system is.
-    pub appearance: str = "auto"
     /// `auto` for the one of the system, `en`, or another one that Bloodcast has, such as `pt-BR`.
     pub language: str = "auto"
     pub moved: Away = Away {}
@@ -103,7 +106,6 @@ pub const ENGINES: [(str, str, str); 5] = [
     ("kagi", "Kagi", "https://kagi.com/search?q=")
 ]
 
-pub const APPEARANCES: [(str, str); 3] = [("auto", "System"), ("light", "Light"), ("dark", "Dark")]
 
 /// The places files are looked for in.
 pub fn places(os: Os) -> Vec<(str, str)> {
@@ -131,6 +133,7 @@ pub enum Switch {
     System
     Paste
     MenuBar
+    Pinch
     Updates
     Currency
     Images
@@ -150,6 +153,7 @@ pub fn Switch.name(w: Switch) -> str {
         .System => "system_actions"
         .Paste => "paste"
         .MenuBar => "menu_bar"
+        .Pinch => "pinch"
         .Updates => "updates"
         .Currency => "currency"
         .Images => "clipboard_images"
@@ -169,6 +173,7 @@ pub fn Prefs.is_on(p: Prefs, w: Switch) -> bool {
         .System => p.system
         .Paste => p.paste
         .MenuBar => p.menu_bar
+        .Pinch => p.pinch
         .Updates => p.updates
         .Currency => p.currency
         .Images => p.images
@@ -188,6 +193,7 @@ pub fn Prefs.set(mut p: Prefs, w: Switch, on: bool) {
         .System => p.system = on,
         .Paste => p.paste = on,
         .MenuBar => p.menu_bar = on,
+        .Pinch => p.pinch = on,
         .Updates => p.updates = on,
         .Currency => p.currency = on,
         .Images => p.images = on,
@@ -404,7 +410,7 @@ pub fn parse_prefs(text: str, mut problems: Vec<str>) -> Prefs {
     } else if hotkey.len() > 0u64 {
         problems.push("settings.txt: hotkey should be like option+space, which is used for now")
     }
-    let all: Vec<Switch> = [.Clipboard, .Commands, .Snippets, .Notes, .Panes, .Shortcuts, .System, .Paste, .MenuBar, .Updates, .Currency, .Images, .Files, .ReadScreenshots]
+    let all: Vec<Switch> = [.Clipboard, .Commands, .Snippets, .Notes, .Panes, .Shortcuts, .System, .Paste, .MenuBar, .Pinch, .Updates, .Currency, .Images, .Files, .ReadScreenshots]
     for w in all {
         let v = setting(text, w.name())
         if v.len() == 0u64 { continue }
@@ -448,16 +454,19 @@ pub fn parse_prefs(text: str, mut problems: Vec<str>) -> Prefs {
     if moved.len() > 0u64 {
         if parse_moved(moved) is .Some(at) { p.moved = at } else { problems.push("settings.txt: position should be two whole numbers, or 0 0 for the usual place") }
     }
+    let size = setting(text, "apps_size")
+    if size.len() > 0u64 {
+        if parse_moved(size) is .Some(at) && at.right >= APPS_LEAST_W && at.right <= APPS_MOST && at.down >= 300 && at.down <= APPS_MOST {
+            p.apps_w = at.right
+            p.apps_h = at.down
+        } else { problems.push("settings.txt: apps_size should be a width and a height, such as 760 500") }
+    }
     // Nobody writes these two by hand.
     p.opening = setting(text, "opening")
     let step = std.num.parse_i64(setting(text, "setup")) ?? 0
     if step > 0 && step <= SETUP_STEPS.to_i64() { p.setup = step }
     let language = setting(text, "language")
     if language.len() > 0u64 { p.language = language }
-    let appearance = std.text.ascii_lower_str(setting(text, "appearance"))
-    if appearance.len() > 0u64 {
-        if APPEARANCES.find_index(|x| x.0 == appearance) is .Some(_) { p.appearance = appearance } else { problems.push("settings.txt: appearance should be auto, light or dark") }
-    }
     p
 }
 

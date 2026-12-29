@@ -173,6 +173,25 @@ Window *bloodcast_palette_window(void) {
 }
 
 // Where the palette is: its lower left corner, in points. Blood counts from the bottom, see `display`.
+// The palette has one size here.
+float bloodcast_pointer_x(void) { return 0; }
+float bloodcast_pointer_y(void) { return 0; }
+uint64_t bloodcast_edge_press(void) { return 0; }
+// Each desktop has a dock of its own kind, or none.
+uint64_t bloodcast_docked(const uint8_t *paths, size_t len, uint8_t *out, size_t cap) { (void)paths, (void)len, (void)out, (void)cap; return 0; }
+uint64_t bloodcast_dock(uint64_t keep, const uint8_t *path, size_t len) { (void)keep, (void)path, (void)len; return 0; }
+// Apps are no files that could be moved here.
+uint64_t bloodcast_drag_app(const uint8_t *path, size_t len, uint64_t movable, float x, float y, float side, float top, float gap, const float *tiles, size_t count) {
+    (void)path, (void)len, (void)movable, (void)x, (void)y, (void)side, (void)top, (void)gap, (void)tiles, (void)count;
+    return 0;
+}
+int64_t bloodcast_drag_end(void) { return -1; }
+// The desktop tells at once when the keyboard went elsewhere.
+uint64_t bloodcast_clicked_away(void) { return 0; }
+void bloodcast_give_back(void) {}
+void bloodcast_has_edges(uint64_t on) { (void)on; }
+void bloodcast_edge_cursor(uint64_t edges) { (void)edges; }
+void bloodcast_palette_frame(float x, float y, float w, float h) { (void)x, (void)y, (void)w, (void)h; }
 float bloodcast_palette_x(void) { const Window *w = bloodcast_palette_window(); return w ? w->x : 0; }
 float bloodcast_palette_y(void) { const Window *w = bloodcast_palette_window(); return w ? -(w->y + w->h_pt) : 0; }
 

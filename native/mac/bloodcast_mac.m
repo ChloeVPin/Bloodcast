@@ -391,6 +391,8 @@ void bloodcast_arrive(void) {
     g_tell = nil;
     NSWindow *w = bloodcast_palette_window();
     if (!w || w.visible) return;
+    // macOS fades a panel in and out by itself, which makes every opening and closing a fifth of a second longer.
+    w.animationBehavior = NSWindowAnimationBehaviorNone;
     // The first window of a program can keep macOS busy for a moment right after it came up. A fade would stand still
     // halfway then, so after a rest the palette is there at once.
     warm = true;
@@ -432,12 +434,14 @@ NSRect bloodcast_palette_panel(void) {
 
 // --- The pointer, while the palette is on screen
 
-static id g_watches[2];
+static id g_watches[3];
+static bool g_away; // A click went to another app.
 static NSPoint g_from;
 static bool g_stirred;
 
 // Most of the window may be empty, and a click there is for what lies beneath. macOS asks nobody about a single click, so the
 // window takes none for as long as the pointer is beside the panel and the round buttons.
+static bool g_edges; // Its edges can be held, also where a round corner leaves the window empty.
 static void aim(void) {
     NSWindow *w = g_root.window;
     // While a button is down, the palette may be on its way with the pointer.
@@ -446,7 +450,7 @@ static void aim(void) {
     BOOL beside = YES;
     for (int i = 0; i <= ROUNDS; i++) {
         const NSRect r = g_shapes[i];
-        if (r.size.width > 0 && inside(p.x, p.y, NSMinX(r), NSMinY(r), NSMaxX(r), NSMaxY(r), g_bends[i], g_bends[i]) >= 0) beside = NO;
+        if (r.size.width > 0 && (inside(p.x, p.y, NSMinX(r), NSMinY(r), NSMaxX(r), NSMaxY(r), g_bends[i], g_bends[i]) >= 0 || (g_edges && i == 0 && NSPointInRect(p, r)))) beside = NO;
     }
     if (w.ignoresMouseEvents != beside) w.ignoresMouseEvents = beside;
 }
@@ -461,18 +465,57 @@ static void pointer_went(void) {
     aim();
 }
 
+// Whether what lies under the pointer is the desktop or a window of an app, and nothing that lies over all of them, such as the
+// frame of an app that takes pictures of the screen.
+static bool on_app(void) {
+    const CGEventRef now = CGEventCreate(NULL);
+    const CGPoint p = now ? CGEventGetLocation(now) : CGPointZero;
+    if (now) CFRelease(now);
+    NSArray<NSDictionary *> *all = CFBridgingRelease(CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly, kCGNullWindowID));
+    for (NSDictionary *w in all) {
+        CGRect r;
+        if (!CGRectMakeWithDictionaryRepresentation((__bridge CFDictionaryRef)w[(id)kCGWindowBounds], &r) || !CGRectContainsPoint(r, p)) continue;
+        // The empty room around the panel takes no clicks.
+        if ([w[(id)kCGWindowOwnerPID] intValue] == getpid() || [w[(id)kCGWindowAlpha] doubleValue] <= 0) continue;
+        return [w[(id)kCGWindowLayer] integerValue] < NSPopUpMenuWindowLevel;
+    }
+    return true;
+}
+
+// Whether the user clicked elsewhere since this was asked last. macOS takes a while to say that the keyboard went there too.
+uint64_t bloodcast_clicked_away(void) {
+    const bool was = g_away;
+    g_away = false;
+    return was;
+}
+
+// The palette went at a click. Where that went to nothing that takes the keyboard, the app from before gets it back.
+void bloodcast_give_back(void) {
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 250 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+        if (!NSApp.active) return;
+        for (NSWindow *w in NSApp.windows) if (w.visible && w.canBecomeKeyWindow) return;
+        [NSApp hide:nil];
+    });
+}
+
 // The global one sees what goes to other apps, which is everything once the window takes no clicks.
 static void watch_pointer(bool on) {
     if (!on) {
-        for (int i = 0; i < 2; i++) if (g_watches[i]) { [NSEvent removeMonitor:g_watches[i]]; g_watches[i] = nil; }
+        for (int i = 0; i < 3; i++) if (g_watches[i]) { [NSEvent removeMonitor:g_watches[i]]; g_watches[i] = nil; }
         return;
     }
     g_from = NSEvent.mouseLocation;
-    g_stirred = false;
+    g_stirred = g_away = false;
     if (g_watches[0]) return;
     const NSEventMask what = NSEventMaskMouseMoved | NSEventMaskLeftMouseUp;
     g_watches[0] = [NSEvent addLocalMonitorForEventsMatchingMask:what handler:^NSEvent *(NSEvent *e) { pointer_went(); return e; }];
     g_watches[1] = [NSEvent addGlobalMonitorForEventsMatchingMask:what handler:^(NSEvent *e) { (void)e; pointer_went(); }];
+    g_watches[2] = [NSEvent addGlobalMonitorForEventsMatchingMask:NSEventMaskLeftMouseDown | NSEventMaskRightMouseDown | NSEventMaskOtherMouseDown handler:^(NSEvent *e) {
+        (void)e;
+        if (!on_app()) return;
+        g_away = true;
+        bloodcast_wake_loop();
+    }];
 }
 
 // Whether the pointer moved a few points since the palette was shown, or since this was 1 last.
@@ -1722,6 +1765,42 @@ uint64_t bloodcast_grab_palette(void) {
 }
 
 uint64_t bloodcast_holds_palette(void) { return left_is_down(); }
+
+NSEvent *bloodcast_last_press(void) {
+    NSEvent *press = g_press;
+    g_press = nil;
+    return press;
+}
+
+// The palette was just pressed at an edge: 1 while that holds, 2 for the second click of a double click, and 0 when the button
+// is up already.
+uint64_t bloodcast_edge_press(void) {
+    NSEvent *press = g_press;
+    g_press = nil;
+    return !press || !left_is_down() ? 0 : press.clickCount == 2 ? 2 : 1;
+}
+
+// Where the pointer is, in points of the screen.
+float bloodcast_pointer_x(void) { return (float)NSEvent.mouseLocation.x; }
+float bloodcast_pointer_y(void) { return (float)NSEvent.mouseLocation.y; }
+
+void bloodcast_has_edges(uint64_t on) {
+    if (g_edges == (on != 0)) return;
+    g_edges = on != 0;
+    aim();
+}
+
+// Shows the pointer that macOS has for a window's edges: 1 left, 2 right, 4 above, 8 below, or two of them at a corner. 0 is the
+// usual one.
+void bloodcast_edge_cursor(uint64_t edges) {
+    if (!edges) { [NSCursor.arrowCursor set]; return; }
+    const NSCursorFrameResizePosition at = (edges & 1 ? NSCursorFrameResizePositionLeft : 0) | (edges & 2 ? NSCursorFrameResizePositionRight : 0)
+                                         | (edges & 4 ? NSCursorFrameResizePositionTop : 0) | (edges & 8 ? NSCursorFrameResizePositionBottom : 0);
+    [[NSCursor frameResizeCursorFromPosition:at inDirections:NSCursorFrameResizeDirectionsAll] set];
+}
+
+// Gives the palette's window this place and size. Blood hears of it from its view.
+void bloodcast_palette_frame(float x, float y, float w, float h) { [bloodcast_palette_window() setFrame:NSMakeRect(x, y, w, h) display:NO]; }
 
 // Where the palette is: its lower left corner, in points of the screen.
 float bloodcast_palette_x(void) { return (float)bloodcast_palette_window().frame.origin.x; }

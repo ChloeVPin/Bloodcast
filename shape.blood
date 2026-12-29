@@ -3,11 +3,7 @@
 /// Then what stands in that sheet beside the rows: the chips, the rest of a title in the field, and the end of a row.
 namespace bloodcast
 
-/// The sheet of the search, and the bar that it unfolds from, which is as high as the header.
-pub const SEARCH_W: f32 = 640.0
-pub const SEARCH_H: f32 = 469.0
-/// The bar once the round buttons stand beside it, and the gap before each of them.
-pub const SPLIT_W: f32 = 445.0
+/// The gap before each of the round buttons, which take their room from the bar.
 pub const SPLIT_GAP: f32 = 6.0
 pub const ROUND_D: f32 = HEADER_H
 /// The strip of the chips, and a chip in it.
@@ -97,23 +93,27 @@ pub fn is_bar(s: State) -> bool { can_fold(s) && !s.unfolded && !s.menu.open && 
 /// Whether the round buttons stand beside the bar.
 pub fn is_split(s: State) -> bool { is_bar(s) && s.stirred }
 
-/// The sheet as it is once unfolded, in the window.
+/// Whether what shows is the sheet that the bar unfolds into, with rows from side to side.
+pub fn is_sheet(s: State) -> bool { s.os is .Mac && !s.setup.on && !is_reading(s) && !s.mode.has_preview() && !s.mode.is_grid() && !previewing(s) }
+
+/// How wide the bar is beside its round buttons. With them it is as wide as without.
+pub fn split_w(s: State) -> f32 { open_panel(s).w - ROUNDS.to_f32() * (ROUND_D + SPLIT_GAP) }
+
+/// The panel as it is once unfolded, in the window.
 pub fn open_panel(s: State) -> ui.Rect {
-    // On Linux the glass is the whole window, which `native/linux` draws.
-    if !(s.os is .Mac) || s.setup.on || is_reading(s) || s.mode.has_preview() || s.mode.is_grid() || previewing(s) { return ui.Rect { x: 0.0, y: 0.0, w: WIN_W, h: WIN_H } }
-    ui.Rect { x: (WIN_W - SEARCH_W) / 2.0, y: 0.0, w: SEARCH_W, h: SEARCH_H }
+    ui.Rect { x: 0.0, y: 0.0, w: win_w(s), h: win_h(s) }
 }
 
 /// The glass that everything stands on.
 pub fn panel(s: State) -> ui.Rect {
     let r = open_panel(s)
     if !is_bar(s) { return r }
-    ui.Rect { x: r.x, y: 0.0, w: if is_split(s) { SPLIT_W } else { r.w }, h: HEADER_H }
+    ui.Rect { x: r.x, y: 0.0, w: if is_split(s) { split_w(s) } else { r.w }, h: HEADER_H }
 }
 
 /// Where the round button `i` stands beside the bar.
 pub fn round_rect(s: State, i: u64) -> ui.Rect {
-    ui.Rect { x: open_panel(s).x + SPLIT_W + SPLIT_GAP + i.to_f32() * (ROUND_D + SPLIT_GAP), y: 0.0, w: ROUND_D, h: ROUND_D }
+    ui.Rect { x: open_panel(s).x + split_w(s) + SPLIT_GAP + i.to_f32() * (ROUND_D + SPLIT_GAP), y: 0.0, w: ROUND_D, h: ROUND_D }
 }
 
 /// Where the list starts, and how much of it can be seen once it is unfolded.
@@ -169,6 +169,8 @@ pub fn second_line(s: State, item: ResultItem) -> str {
     if command.len() > 0u64 { return command }
     // Of two apps with one name it tells where each is.
     if item.kind is .App { return said_note(s, item) }
+    // The pane that a setting is in.
+    if item.kind is .Setting && item.note != PANES { return s.tongue.say(item.note) }
     // The answer card and a meaning say it themselves, and the header above a pinned copy does.
     if item.kind is .Setting | .Fallback | .Calculator | .Currency | .Printed | .Meaning || item.note == item.section { return "" }
     said_row_note(s, item)

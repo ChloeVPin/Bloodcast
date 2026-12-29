@@ -52,6 +52,7 @@ priv fn action_tag(a: Action) -> str {
         .EndApp { .. } => "end-app"
         .Stop { .. } => "stop"
         .LockScreen => "lock"
+        .Dock { path, .. } => "dock:$path"
         .Go(_) => "go"
         .CopyPicture(_) => "copy-picture"
         .PastePicture(_) => "paste-picture"
@@ -1374,7 +1375,7 @@ test "the selection in the list follows the pointer, but not a palette that open
         assert r.h > 0.0 && row_at(s, 300.0, r.y + 1.0) == .Some(i) && row_at(s, 300.0, r.y + r.h - 1.0) == .Some(i)
         assert row_at(s, 300.0, r.y - 1.0) == (if i == 0u64 { Option.None } else { .Some(i - 1u64) }) && row_at(s, 2.0, r.y + 5.0) is .None
     }
-    assert pointed_row(s, w, 300.0, WIN_H - 20.0) is .None
+    assert pointed_row(s, w, 300.0, WIN_H + 2.0) is .None
     point_at(mut s, 300.0, 100.0, .Some(2u64))
     assert s.sel == 0u64
     point_at(mut s, 300.0, 120.0, .Some(1u64))
@@ -1600,7 +1601,7 @@ test "a right click opens the menu of the row under it, at the pointer" {
     // Off the rows it only closes one.
     update(mut s, .RightClick { x: 300.0, y: 20.0 })
     assert !s.menu.open
-    update(mut s, .RightClick { x: 300.0, y: WIN_H - 10.0 })
+    update(mut s, .RightClick { x: 300.0, y: WIN_H + 10.0 })
     assert !s.menu.open && s.sel == 0u64 && s.action is .None
     // What it asks next stands where it stood.
     let c = with_notes(3u64)

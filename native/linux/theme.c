@@ -86,6 +86,12 @@ void bloodcast_check_icons(void) {
 uint64_t bloodcast_icon_look(void) { return 0; }
 // The view draws the shade of its glass by itself.
 void bloodcast_see_through(int64_t much) { (void)much; }
+// A desktop's own settings have no such lists, and gestures belong to the desktop.
+void bloodcast_panes_ask(const uint8_t *paths, size_t len) { (void)paths, (void)len; }
+uint64_t bloodcast_panes_found(uint8_t *out, size_t cap) { (void)out, (void)cap; return 0; }
+uint64_t bloodcast_can_pinch(void) { return 0; }
+void bloodcast_watch_pinch(uint64_t on) { (void)on; }
+uint64_t bloodcast_pinched(void) { return 0; }
 
 uint64_t bloodcast_icons_outdated(void) {
     if (!look_again || !name) return 0;

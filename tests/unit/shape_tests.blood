@@ -41,11 +41,11 @@ priv fn late_file(mut s: State, name: str) {
 
 test "with nothing typed there is only the bar, and the keys of the list show it from its top" {
     let s = bar_desk()
-    assert is_bar(s) && s.results.len() > 0u64 && panel(s).h == HEADER_H && panel(s).w == SEARCH_W && panel(s).x == 60.0
+    assert is_bar(s) && s.results.len() > 0u64 && panel(s).h == HEADER_H && panel(s).w == WIN_W && panel(s).x == 0.0
     for m in [Msg.Move(1), Msg.Page(1), Msg.Page(-1), Msg.Jump(1), Msg.Jump(-1)] {
         let t = bar_desk()
         update(mut t, m.clone())
-        assert !is_bar(t) && t.sel == 0u64 && !is_chosen(t) && panel(t).h == SEARCH_H
+        assert !is_bar(t) && t.sel == 0u64 && !is_chosen(t) && panel(t).h == WIN_H
         update(mut t, .Move(1))
         assert t.sel == 1u64 && is_chosen(t)
     }
@@ -128,7 +128,7 @@ test "Escape goes back one step at a time" {
 test "the palette opens as a bar, unless it has something to tell or shows a view" {
     let s = bar_desk()
     update(mut s, .Stir)
-    assert is_split(s) && panel(s).w == SPLIT_W && round_rect(s, 2u64).x + ROUND_D == 700.0
+    assert is_split(s) && panel(s).w == split_w(s) && round_rect(s, 2u64).x + ROUND_D == WIN_W
     update(mut s, .Move(1))
     assert !is_split(s)
     reset_after_hide(mut s)
@@ -155,7 +155,10 @@ test "the palette opens as a bar, unless it has something to tell or shows a vie
 test "the round buttons lead to the apps, the files and the copies" {
     let s = bar_desk()
     update(mut s, .Beside(0u64))
-    assert !is_bar(s) && s.results.len() == 4u64 && s.results.all(|r| r.kind is .App) && kinds_of(s).starts_with("app ")
+    assert !is_bar(s) && s.mode is .Apps && s.results.len() == 4u64 && s.results.all(|r| r.kind is .App)
+    // One step back is the bar.
+    update(mut s, .Hide)
+    assert is_bar(s) && !s.want_hide
     update(mut s, .Beside(1u64))
     assert s.mode is .Files && s.only == ""
     reset_after_hide(mut s)
@@ -384,8 +387,8 @@ test "rows are hit in the sheet, one right below the other, and nowhere beside i
     assert list_top(s) == HEADER_H + CHIPS_H && item_top(s, 0u64) == 0.0 && row_gap(s) == 0.0
     for i in 0..s.results.len() { assert section_height(s, i) == 0.0 && item_top(s, i) == i.to_f32() * ROW_H }
     let y = list_top(s)
-    assert row_at(s, 70.0, y) == .Some(0u64) && row_at(s, 689.0, y + ROW_H - 1.0) == .Some(0u64) && row_at(s, 300.0, y + ROW_H) == .Some(1u64)
-    assert row_at(s, 69.0, y + 5.0) is .None && row_at(s, 690.0, y + 5.0) is .None && row_at(s, 300.0, y - 1.0) is .None
+    assert row_at(s, EDGE, y) == .Some(0u64) && row_at(s, WIN_W - EDGE - 1.0, y + ROW_H - 1.0) == .Some(0u64) && row_at(s, 300.0, y + ROW_H) == .Some(1u64)
+    assert row_at(s, EDGE - 1.0, y + 5.0) is .None && row_at(s, WIN_W - EDGE, y + 5.0) is .None && row_at(s, 300.0, y - 1.0) is .None
     // Nothing found but one kind: a little room takes the place of the chips.
     type_it(mut s, "qqqq")
     assert chips(s).len() == 0u64 && s.results.len() > 0u64 && item_top(s, 0u64) == LIST_PAD
@@ -402,13 +405,13 @@ test "the last row that is hit ends with the sheet" {
     let s = bar_desk()
     for i in 0..40u64 { s.apps.push(AppEntry { name: "App $i", path: "/Applications/App $i.app" }) }
     type_it(mut s, "app")
-    assert list_h(s) == SEARCH_H - HEADER_H - CHIPS_H && row_at(s, 300.0, SEARCH_H - 1.0) is .Some(_) && row_at(s, 300.0, SEARCH_H) is .None
+    assert list_h(s) == WIN_H - HEADER_H - CHIPS_H && row_at(s, 300.0, WIN_H - 1.0) is .Some(_) && row_at(s, 300.0, WIN_H) is .None
     // Every row can be brought into it, whole.
     for _ in 0..s.results.len() {
         let top = list_top(s) + item_top(s, s.sel) - s.scroll
-        assert selection_in_view(s) && top >= list_top(s) && top + ROW_H <= SEARCH_H - EDGE
+        assert selection_in_view(s) && top >= list_top(s) && top + ROW_H <= WIN_H - EDGE
         let more = more_place(s)
-        assert more.button && more.w == BADGE_W && more.h == BADGE_H && more.x + more.w == 700.0 - EDGE - END_PAD && more.y > top && more.y + more.h < top + ROW_H
+        assert more.button && more.w == BADGE_W && more.h == BADGE_H && more.x + more.w == WIN_W - EDGE - END_PAD && more.y > top && more.y + more.h < top + ROW_H
         assert row_at(s, more.x + 1.0, more.y + 1.0) == .Some(s.sel)
         update(mut s, .Move(1))
     }
@@ -442,7 +445,7 @@ test "menus stay inside the sheet, with no choice over the badge" {
             let m = s.menu
             assert is_inside_panel(s) && (m.y >= b.y + b.h || m.y + menu_height(m) <= b.y || m.x + menu_w(s) <= b.x)
             update(mut s, .CloseMenu)
-            for x in [70.0f32, 400.0, 689.0] {
+            for x in [10.0f32, 400.0, 749.0] {
                 update(mut s, .RightClick { x, y: b.y })
                 assert is_inside_panel(s)
                 update(mut s, .CloseMenu)
@@ -450,6 +453,6 @@ test "menus stay inside the sheet, with no choice over the badge" {
             update(mut s, .Move(1))
         }
         update(mut s, .OpenViews)
-        assert is_inside_panel(s) && s.root.x == 80.0
+        assert is_inside_panel(s) && s.root.x == 20.0
     }
 }

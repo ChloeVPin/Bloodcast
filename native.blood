@@ -88,6 +88,26 @@ extern service Native {
     fn opening_leaves() = "bloodcast_opening_leaves"
     /// Whether the palette is a window like any other (1), for the setup, or floats over all apps (0).
     fn palette_plain(on: u64) = "bloodcast_palette_plain"
+    /// Where the pointer is on screen, from the lower left.
+    fn pointer_x() -> f32 = "bloodcast_pointer_x"
+    fn pointer_y() -> f32 = "bloodcast_pointer_y"
+    /// Whether the press that came last still holds (1), is the second of a double click (2), or is over (0).
+    fn edge_press() -> u64 = "bloodcast_edge_press"
+    /// Have macOS carry an app or a file away with the pointer, see `native/mac/drag.m`.
+    fn drag_app(path: [u8], kind: u64, x: f32, y: f32, side: f32, top: f32, gap: f32, tiles: [f32]) -> u64 = "bloodcast_drag_app"
+    fn drag_end() -> i64 = "bloodcast_drag_end"
+    /// Which of the apps at these paths, one in a line, are kept in the Dock.
+    fn docked(paths: [u8], mut out: [u8]) -> u64 = "bloodcast_docked"
+    /// Keep an app in the Dock, or take it out.
+    fn dock(keep: u64, path: [u8]) -> u64 = "bloodcast_dock"
+    /// Whether the user clicked in another app since this was asked last.
+    fn clicked_away() -> u64 = "bloodcast_clicked_away"
+    fn give_back() = "bloodcast_give_back"
+    /// Whether the window is held at its edges too, and its round corners belong to it.
+    fn has_edges(on: u64) = "bloodcast_has_edges"
+    /// Show the pointer for these edges, see `edges_at`, or with 0 the usual one.
+    fn edge_cursor(edges: u64) = "bloodcast_edge_cursor"
+    fn palette_frame(x: f32, y: f32, w: f32, h: f32) = "bloodcast_palette_frame"
     fn drag_window() = "bloodcast_drag_window"
     fn fold_window(now: u64) -> u64 = "bloodcast_fold_window"
     fn form_choose_export() = "bloodcast_form_choose_export"
@@ -197,6 +217,14 @@ extern service Native {
     fn icons_outdated() -> u64 = "bloodcast_icons_outdated"
     fn icon_look() -> u64 = "bloodcast_icon_look"
     fn see_through(much: i64) = "bloodcast_see_through"
+    /// Read what there is in the panes of System Settings at these paths, one in a line.
+    fn panes_ask(paths: [u8]) = "bloodcast_panes_ask"
+    fn panes_found(mut out: [u8]) -> u64 = "bloodcast_panes_found"
+    /// Whether there is a trackpad that a pinch with four fingers can be told of.
+    fn can_pinch() -> u64 = "bloodcast_can_pinch"
+    fn watch_pinch(on: u64) = "bloodcast_watch_pinch"
+    /// 1 when four fingers came together since this was asked last, 2 when they spread, or 0.
+    fn pinched() -> u64 = "bloodcast_pinched"
     fn emoji_known(lines: [u8], mut out: [u8]) -> u64 = "bloodcast_emoji_known"
     fn menus_read() -> u64 = "bloodcast_menus_read"
     fn menus_found(mut out: [u8]) -> u64 = "bloodcast_menus_found"
@@ -232,8 +260,8 @@ priv fn panel_laid_out(s: State, w: ui.Scene<Msg>) -> ui.Rect {
 }
 
 /// How far the bar has made room for the round buttons.
-priv fn split_shown(now: ui.Rect) -> f32 {
-    if std.f32.abs(now.h - HEADER_H) > 2.0 { 0.0 } else { std.f32.max(0.0, std.f32.min(1.0, (SEARCH_W - now.w) / (SEARCH_W - SPLIT_W))) }
+priv fn split_shown(s: State, now: ui.Rect) -> f32 {
+    if std.f32.abs(now.h - HEADER_H) > 2.0 { 0.0 } else { std.f32.max(0.0, std.f32.min(1.0, (open_panel(s).w - now.w) / (open_panel(s).w - split_w(s)))) }
 }
 
 /// Move the native glass to where the scene last laid out the panel, the round buttons and the controls. Returns false on
@@ -244,7 +272,7 @@ fn sync_glass(s: State, w: ui.Scene<Msg>) -> bool needs { Native } {
     push_place(mut rects, now, panel_radius(now.h), 1.0)
     for i in 0..ROUNDS {
         let r = w.rect_of(round_id(i)) ?? ui.Rect.zero()
-        push_place(mut rects, r, r.h / 2.0, split_shown(now))
+        push_place(mut rects, r, r.h / 2.0, split_shown(s, now))
     }
     // A message takes the place of the key hints.
     let left = if w.rect_of(footer_id().child("say")) is .Some(_) { "say" } else { "hints" }
@@ -257,7 +285,7 @@ fn sync_glass(s: State, w: ui.Scene<Msg>) -> bool needs { Native } {
     let open = open_panel(s)
     let strip = strip_h(s) == FOOTER_H
     // The sheet of the search cuts its rows off, unless controls stand there.
-    let cuts = open.w < WIN_W
+    let cuts = is_sheet(s)
     let list_w = if s.setup.on { 0.0 } else if is_reading(s) { LOG_W } else if s.mode.has_preview() && s.results.len() > 0u64 && !previewing(s) { NARROW_W } else { open.w }
     let edge: Vec<f32> = [list_top(s), top_fade(s), if strip { FOOTER_H / 2.0 } else { 0.0 }, list_w, if cuts { 0.0 } else { EDGE }]
     if s.os is .Mac { for n in [open.x, open.w, open.h] { edge.push(n) } }

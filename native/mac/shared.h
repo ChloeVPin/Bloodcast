@@ -33,6 +33,8 @@ NSRect bloodcast_palette_panel(void);
 float bloodcast_shade(bool light);
 void bloodcast_see_through(int64_t much);
 NSWindow *bloodcast_settings_window(void);
+// The press of the left button that came last in the palette, once, or nil.
+NSEvent *bloodcast_last_press(void);
 NSScreen *bloodcast_pointed_screen(void);
 // The view that has the words of the palette, and its fade at the edges of the list, given to `mask` as well.
 // Returns how far from the top the list starts.

@@ -59,6 +59,9 @@ fn present_check(mut s: State, mut sh: ui.Window, mut w: ui.Scene<Msg>, kind: ui
     Native.turn_back()
 }
 
+/// While the user pulls at an edge of the window.
+const TURN_SIZING_MS: u64 = 8
+
 /// What `Native.form_middle` says without a settings window.
 const NOWHERE: f32 = -1000000.0
 
@@ -75,6 +78,8 @@ struct PaletteWindow {
     lost_at: u64 = 0
     /// It just lost the keyboard to another window.
     left: bool = false
+    /// The user clicked elsewhere, and macOS is still on its way there.
+    clicked: bool = false
     /// Bloodcast has a menu bar and a Dock icon now.
     regular: bool = false
     /// It is a window like any other now, for the setup.
@@ -89,6 +94,16 @@ struct PaletteWindow {
     room: Option<ui.Rect> = .None
     /// It stays when another app gets the keyboard, to take pictures of it. For development only.
     pinned: bool = false
+    /// How large the window is.
+    wide: f32 = WIN_W
+    tall: f32 = WIN_H
+    /// The user is changing that.
+    sizing: Option<Sizing> = .None
+    /// The row that was pressed, and where, until the pointer goes far enough to drag it, and what is on its way.
+    pressed: Option<(u64, f32, f32)> = .None
+    dragged: Option<ResultItem> = .None
+    /// The pointer shows that it is at an edge.
+    at_edge: bool = false
     /// What its glass was made for last.
     light: bool = false
 }
@@ -160,8 +175,109 @@ fn PaletteWindow.room_now(p: PaletteWindow) -> ui.Rect needs { ui.WindowHost } {
 fn PaletteWindow.place(mut p: PaletteWindow, moved: Away) needs { ui.WindowHost } {
     let r = p.room_now()
     if r.w <= 0.0 || r.h <= 0.0 { return }
-    let at = palette_place(r, moved)
+    let at = sized_place(r, moved, p.wide, p.tall)
     let _ = p.sh.set_panel_origin(at.0, at.1)
+}
+
+/// Give the window the size that what it shows has.
+fn PaletteWindow.fit(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native } {
+    if s.headless || !(s.os is .Mac) { return }
+    Native.has_edges(if is_sizable(s) && !is_bar(s) { 1u64 } else { 0u64 })
+    if is_sizable(s) {
+        let r = if p.visible { (p.sh.window_display() ?? ui.DisplayMetrics.zero()).visible_rect() } else { p.room_now() }
+        if r.w > 0.0 && r.h > 0.0 {
+            let across = grid_of(s).across
+            s.fits_w = std.f32.floor(r.w - 16.0)
+            s.fits_h = std.f32.floor(r.h - 16.0)
+            if grid_of(s).across != across { rebuild_around(mut s) }
+        }
+    }
+    let w = win_w(s)
+    let h = win_h(s)
+    if w == p.wide && h == p.tall { return }
+    p.wide = w
+    p.tall = h
+    let r = if p.visible { (p.sh.window_display() ?? ui.DisplayMetrics.zero()).visible_rect() } else { p.room_now() }
+    let at = if r.w > 0.0 && r.h > 0.0 { sized_place(r, wanted_place(s), w, h) } else { (Native.palette_x(), Native.palette_y()) }
+    Native.palette_frame(at.0, at.1, w, h)
+    p.w.input_with(mut s, ui.Input.Resize { width: w, height: h }, draw, on_msg)
+    s.dirty = true
+}
+
+/// The window was pressed at some edges. A double click there gives it its usual size back.
+fn PaletteWindow.hold_edge(mut p: PaletteWindow, mut s: State, edges: u64) needs { ui.WindowHost, Native } {
+    let how = Native.edge_press()
+    if how == 1u64 {
+        p.sizing = .Some(Sizing { edges, w: p.wide, h: p.tall, top: Native.palette_y() + p.tall, x: Native.pointer_x(), y: Native.pointer_y(), down: s.prefs.moved.down })
+    } else if how == 2u64 {
+        let usual = Prefs {}
+        size_apps(mut s, usual.apps_w.to_f32(), usual.apps_h.to_f32())
+        keep_apps_size(mut s)
+    }
+    // Nobody tells the view when it is let go.
+    p.w.input_with(mut s, .Cancel, draw, on_msg)
+}
+
+/// The edge goes along with the pointer.
+fn PaletteWindow.resize(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native } {
+    let .Some(z) = p.sizing else { return }
+    let r = (p.sh.window_display() ?? ui.DisplayMetrics.zero()).visible_rect()
+    if !is_sizable(s) || !p.visible || r.w <= 0.0 || r.h <= 0.0 {
+        p.sizing = .None
+        return
+    }
+    let (w, h, down) = sized_by(z, Native.pointer_x(), Native.pointer_y(), r)
+    if std.f32.abs(w - win_w(s)) >= 1.0 || std.f32.abs(h - win_h(s)) >= 1.0 {
+        s.prefs.moved.down = down
+        size_apps(mut s, w, h)
+        p.fit(mut s)
+    }
+    // A window of another size gets the usual pointer.
+    Native.edge_cursor(z.edges)
+    if Native.holds_palette() == 1u64 { return }
+    p.sizing = .None
+    if win_w(s) != z.w || win_h(s) != z.h { keep_apps_size(mut s) }
+    if s.prefs.moved.down != z.down { keep_place(mut s) }
+}
+
+/// How large the icon is that goes along with the pointer, but for one from the grid of the apps, which goes as it is.
+const DRAG_ICON: f32 = 48.0
+
+/// The pointer goes to (`x`, `y`) with the button held on a row: from a few points on, an app or a file goes along.
+fn PaletteWindow.pull(mut p: PaletteWindow, mut s: State, x: f32, y: f32) needs { ui.WindowHost, Native } {
+    let .Some(from) = p.pressed else { return }
+    if std.f32.abs(x - from.1) + std.f32.abs(y - from.2) < 5.0 { return }
+    p.pressed = .None
+    let .Some(item) = s.results.get_cloned(from.0) else { return }
+    let path = drag_path(s, item)
+    if path.len() == 0u64 { return }
+    let tiles: Vec<f32> = []
+    for i in app_slots(s) {
+        let t = app_place(s, i)
+        for n in [t.x, t.y, t.w, t.h] { tiles.push(n) }
+    }
+    let side = if s.mode is .Apps { APP_ICON } else { DRAG_ICON }
+    let icon = if s.mode is .Apps {
+        let at = app_place(s, from.0)
+        (at.x + (at.w - APP_ICON) / 2.0, at.y + APP_ICON_TOP)
+    } else { (x - DRAG_ICON / 2.0, y - DRAG_ICON / 2.0) }
+    if Native.drag_app(path, drag_kind(s, item), icon.0, icon.1, side, list_top(s), row_gap(s), tiles) == 0u64 { return }
+    p.dragged = .Some(item)
+    // Nobody tells the view when it is let go.
+    p.w.input_with(mut s, .Cancel, draw, on_msg)
+}
+
+/// See what became of what was dragged.
+fn PaletteWindow.dropped(mut p: PaletteWindow, mut s: State) needs { Native, std.sys.Clock, std.sys.Fs } {
+    let .Some(item) = p.dragged.clone() else { return }
+    let end = Native.drag_end()
+    if end < 0 { return }
+    p.dragged = .None
+    if end >= DROP_PLACES { drop_app(mut s, item, (end - DROP_PLACES).to_u64()) }
+    if end == 1 { took(mut s, item, !(std.sys.Fs.exists(item.payload) ?? true)) }
+    // An app may still wait for a password.
+    if end == 1 && item.kind is .App { s.scanned_at = wall_seconds() - RESCAN_S + 2 }
+    if end == 2 && p.visible { if item.kind is .App { confirm_trash(mut s, item) } else { s.action = .Trash(item.payload.clone()) } }
 }
 
 /// Where it goes on screen.
@@ -199,7 +315,7 @@ fn PaletteWindow.settle(mut p: PaletteWindow, mut s: State) needs { ui.WindowHos
     if p.grabbed_x == Native.palette_x() && p.grabbed_y == Native.palette_y() { return }
     let r = (p.sh.window_display() ?? ui.DisplayMetrics.zero()).visible_rect()
     if r.w <= 0.0 || r.h <= 0.0 { return }
-    let moved = palette_moved(r, Native.palette_x(), Native.palette_y())
+    let moved = sized_moved(r, Native.palette_x(), Native.palette_y(), p.wide, p.tall)
     // Where the setup is moved says nothing about the search.
     if !p.grabbed_search {
         if s.setup.on { s.setup.place = .Some(moved) }
@@ -216,7 +332,11 @@ fn PaletteWindow.hide(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
     if !s.headless {
         Native.restore_input()
         let target = Native.target()
-        if !has_window(s) {
+        if p.clicked {
+            // To hide the whole app would bring the one from before in front of the one that was clicked.
+            p.sh.set_visible(false)
+            Native.give_back()
+        } else if !has_window(s) {
             // Hiding the whole app gives the keyboard back to the one before.
             let _ = p.sh.hide_to_app(0i32)
         } else if p.left || target <= 0 {
@@ -242,6 +362,7 @@ priv fn PaletteWindow.gone(mut p: PaletteWindow, mut s: State) needs { ui.Window
     p.visible = false
     p.had_focus = false
     p.left = false
+    p.clicked = false
     p.lost_at = 0u64
     Native.look("")
     s.look.peeked = ""
@@ -283,6 +404,7 @@ fn PaletteWindow.show(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
     poll_files(mut s, true)
     if !s.headless {
         Native.flow_reset()
+        p.fit(mut s)
         p.place(wanted_place(s))
         p.room = .None
         p.be_plain(s.setup.on)
@@ -325,6 +447,8 @@ fn PaletteWindow.show(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
     if s.setup.on { refresh_pane(mut s) }
     p.visible = true
     p.shown_at = std.sys.Clock.now()
+    // Only menus tell of it, and opening must not wait for it.
+    if !s.headless { look_at_dock(mut s) }
     p.had_focus = false
     p.left = false
     p.lost_at = 0u64
@@ -356,9 +480,9 @@ fn PaletteWindow.takes_over(mut p: PaletteWindow, mut s: State, on: Option<ui.Di
     s.setup.place = .Some(palette_moved(r, middle - WIN_W / 2.0, Native.form_top() - WIN_H))
 }
 
-/// Light or dark, as the user chose or as the system is now.
+/// Dark, whatever the system is.
 fn PaletteWindow.dress(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native } {
-    if !s.headless { s.pane.light = Native.appear(if s.prefs.appearance == "light" { 1u64 } else if s.prefs.appearance == "dark" { 2u64 } else { 0u64 }) == 1u64 }
+    if !s.headless { let _ = Native.appear(2u64) }
     if !s.headless && !(s.os is .Linux) { s.pane.words_light = .Some(s.pane.light) }
     // Not while the slider moves, which tells it by itself.
     if !s.headless && s.seen_through != s.prefs.glass {
@@ -453,7 +577,14 @@ fn PaletteWindow.listen(mut p: PaletteWindow, mut s: State, wait_ms: u64) -> boo
             let y = p.ev.get(i).b.to_f32() / 16.0
             moved = .Some((x, y))
         } else if k == ui.engine.EV_DOWN {
-            if !s.headless && palette_grip(s, p.w, p.ev.get(i).a.to_f32() / 16.0, p.ev.get(i).b.to_f32() / 16.0) { p.grab(mut s) }
+            let x = p.ev.get(i).a.to_f32() / 16.0
+            let y = p.ev.get(i).b.to_f32() / 16.0
+            let edges = edges_at(s, x, y)
+            // The right button and the middle one open menus, and drag nothing.
+            p.pressed = if edges == 0u64 && !s.sandbox && !s.menu.open && (p.ev.get(i).mods >> 16u32) & 3u32 == 0u32 { row_at(s, x, y).map { move r => (r, x, y) } } else { .None }
+            if s.headless {} else if edges != 0u64 { p.hold_edge(mut s, edges) } else if palette_grip(s, p.w, x, y) { p.grab(mut s) }
+        } else if k == ui.engine.EV_UP {
+            p.pressed = .None
         } else if k == ui.EV_REOPEN {
             // The user opened the app again while it was running.
             if !p.visible { s.toggle = true } else if setup_stays(s) { s.summon = true }
@@ -480,13 +611,20 @@ fn PaletteWindow.listen(mut p: PaletteWindow, mut s: State, wait_ms: u64) -> boo
     let right = if s.headless { -1i64 } else { Native.right_click() }
     if !p.visible { return true }
     pull_scroll(mut s, p.w)
+    if right >= 0 { p.pressed = .None }
     if right >= 0 && !s.setup.on {
         // Holding Control makes a click a right click, but its press has reached the row already.
         p.w.input_with(mut s, .Cancel, draw, on_msg)
         update(mut s, .RightClick { x: (right / 65536).to_f32(), y: (right % 65536).to_f32() })
         s.dirty = true
     }
-    if moved is .Some(at) {
+    if moved is .Some(at) { p.pull(mut s, at.0, at.1) }
+    if moved is .Some(at) && !s.headless && p.sizing is .None {
+        let edges = edges_at(s, at.0, at.1)
+        if edges != 0u64 || p.at_edge { Native.edge_cursor(edges) }
+        p.at_edge = edges != 0u64
+    }
+    if moved is .Some(at) && p.sizing is .None {
         let row = pointed_row(s, p.w, at.0, at.1)
         point_at(mut s, at.0, at.1, row)
     }
@@ -536,6 +674,14 @@ fn PaletteWindow.after_look(mut p: PaletteWindow, mut s: State) needs { ui.Windo
 
 /// The palette lost the keyboard. It goes away when another app or window has it, and takes it back when none does.
 fn PaletteWindow.after_loss(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native, std.sys.Clock } {
+    // What is dropped on another app may bring that in front.
+    if p.dragged is .Some(_) { return }
+    if !s.headless && Native.clicked_away() == 1u64 && p.visible && !p.pinned && !s.look.away && !s.look.peek && !setup_stays(s) {
+        s.want_hide = true
+        p.left = true
+        p.clicked = true
+        return
+    }
     if p.lost_at == 0u64 || !p.visible || s.look.away { return }
     let went = Native.keys_went()
     if went != 2u64 && std.sys.Clock.now() - p.lost_at < LOSS_NS { return }
@@ -633,7 +779,6 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
     apply_hotkeys(mut state, mut p.sh)
     if pressed == HOTKEY_ID { state.summon = true } else if pressed > HOTKEY_ID { p.press(mut state, [pressed]) }
     if state.sandbox { check_first_shortcut(mut check, mut p, mut state) }
-    if state.sandbox { state.prefs.appearance = if (std.sys.Env.var("BLOODCAST_LIGHT") ?? "") == "1" { "light" } else { "dark" } }
     p.dress(mut state)
     if !headless { state.icon_look = Native.icon_look() }
     if state.by_hand && !quiet { tell_refusal(mut state, "This desktop lets no app have shortcuts. Settings says what to do") }
@@ -650,7 +795,11 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
     while p.sh.is_open() {
         Native.turn()
         p.dress(mut state)
-        if headless { Native.offscreen_turn() } else { poll_wanted(mut state) }
+        if headless { Native.offscreen_turn() } else {
+            poll_wanted(mut state)
+            poll_pinch(mut state, p.visible)
+            poll_panes(mut state, p.visible)
+        }
         if state.sandbox { selfcheck_tick(mut check, p, mut state) }
         editor_turn(mut state)
         if state.need_reload {
@@ -790,7 +939,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
         reads = state.prefs.read_screenshots
         if state.habits_dirty {
             state.habits_dirty = false
-            if !state.sandbox && !(save_habits(state.habits, state.favorites) && save_hidden(state.hidden)) { complain(mut state, "Could not save to ${own_folder(state)}") }
+            if !state.sandbox && !(save_habits(state.habits, state.favorites) && save_hidden(state.hidden) && save_app_order(state.app_order)) { complain(mut state, "Could not save to ${own_folder(state)}") }
         }
         if !save_timers(mut state) { complain(mut state, "Could not save to ${own_folder(state)}") }
         if state.log.show {
@@ -908,6 +1057,9 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
         p.after_look(mut state)
         p.after_loss(mut state)
         p.settle(mut state)
+        p.resize(mut state)
+        p.dropped(mut state)
+        if p.visible { p.fit(mut state) }
         if Native.icons_outdated() == 1u64 {
             state.art.drop_files(mut p.sh)
             for q in mut panes { state.pane.art.drop_files(mut q.sh) }
@@ -938,6 +1090,9 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
         let rest = turn_ms(state, p.visible)
         let wait = if soon && rest > TURN_SOON_MS { TURN_SOON_MS } else { rest }
         if p.lost_at > 0u64 && wait > TURN_LOSS_MS { wait = TURN_LOSS_MS }
+        if p.sizing is .Some(_) && wait > TURN_SIZING_MS { wait = TURN_SIZING_MS }
+        // It comes and goes at once.
+        if state.want_hide || state.summon || state.toggle { wait = 0 }
         if headless { wait = headless_wait(check, wait) }
         if !p.listen(mut state, wait) { break }
         for q in mut panes { if !q.listen(mut state) { state.pane.close = true } }

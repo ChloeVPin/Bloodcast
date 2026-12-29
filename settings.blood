@@ -109,6 +109,8 @@ pub struct Pane {
     pub denied: bool = false
     /// Whether a Linux desktop has no place for the icon.
     pub no_tray: bool = false
+    /// Whether there is a trackpad, see `bloodcast_can_pinch`.
+    pub can_pinch: bool = false
     /// Where macOS lets Bloodcast press Cmd+V: 0 nowhere, 1 in some apps, 2 in all.
     pub rights: u64 = 0
     /// The user was sent to System Settings to allow it. True when they find Bloodcast behind its + button.
@@ -172,7 +174,6 @@ pub enum PaneMsg {
     SeeThrough(i64)
     /// What the round button of that number opens.
     SetRound { at: u64, target: str }
-    Appear(str)
     Speak(str)
     ChooseApp
     SkipApp(str)
@@ -435,10 +436,6 @@ priv fn apply_pane(mut s: State, move msg: PaneMsg) {
             s.changed.push(("button_${at + 1u64}", target))
             settle_rounds(mut s)
         }
-        .Appear(how) => {
-            s.prefs.appearance = how.clone()
-            s.changed.push(("appearance", how))
-        }
         .Speak(code) => {
             s.prefs.language = code.clone()
             s.changed.push(("language", code))
@@ -611,9 +608,6 @@ priv fn general_groups(s: State) -> Vec<FormGroup> {
         3 => "Only when Bloodcast runs as an app"
         _ => "Starts hidden, ready for the shortcut"
     }
-    let ways: Vec<(str, str)> = [(a.0.clone(), a.1.clone()) for a in APPEARANCES]
-    let how = s.prefs.appearance.clone()
-    let looks = FormRow { key: "appearance", title: "Appearance", also: "dark light mode theme look system automatic", controls: [Control.Choose { key: "appearance", value: how, choices: ways }] }
     let out: Vec<FormGroup> = [
         FormGroup { lead: true, rows: [
             FormRow { key: "hotkey", title: "Open Bloodcast", sub: if s.by_hand { "In your desktop’s settings, add a shortcut that runs “bloodcast toggle”" } else if recording { "Esc cancels" } else if refused { "${s.refusal[0u64..find_ci(". ", s.refusal, 0u64) ?? s.refusal.len()]}. Click the shortcut to record another" } else { "Shows and hides it from any app. Click the keys to change them" }, bad: refused, also: "shortcut hotkey keyboard", controls: if s.by_hand { [] } else { [Control.Keys { target: "", caps: std.text.join(s.os.caps(s.prefs.hotkey), " ") }] } }
@@ -626,6 +620,9 @@ priv fn general_groups(s: State) -> Vec<FormGroup> {
             FormRow { key: "paste", title: "Paste into other apps", sub: paste_line(s), also: "permission accessibility windows media keys", controls: [Control.Toggle { key: "switch:paste", on: pastes(s) }] }
         ] }
     ]
+    if s.os is .Mac && (s.pane.can_pinch || s.prefs.pinch) {
+        out[1].rows.push(FormRow { key: "pinch", title: "Show apps with a four-finger pinch", sub: "Spread them to close. Turn off the gesture of macOS in System Settings, Trackpad, More Gestures", also: "trackpad gesture thumb fingers launchpad applications grid", controls: [switch_of(s.prefs, .Pinch)] })
+    }
     // With one layout there is nothing to choose.
     if s.os is .Mac && (s.pane.input_sources.len() > 1u64 || s.prefs.input_source != "keep") {
         let sources: Vec<(str, str)> = [("keep", "Keep current"), ("latin", "Switch to Latin")]
@@ -643,7 +640,6 @@ priv fn general_groups(s: State) -> Vec<FormGroup> {
         out.push(FormGroup { rows })
     }
     out.push(FormGroup { rows: [
-        looks
         FormRow { key: "glass", title: "See-through glass", sub: "How much of the desktop shows through the search window", also: "transparency opacity transparent look", controls: [Control.Slide { key: "glass", value: s.prefs.glass }] }
     ] })
     if s.os is .Mac { out.push(FormGroup { rows: round_rows(s) }) }
@@ -1019,7 +1015,7 @@ pub fn pane_event(s: State, key: str, value: str) -> Option<PaneMsg> {
         "alias" => .Some(.SetAlias { target: rest, text: value.clone() })
         "login" => .Some(.Login(value == "1"))
         "switch" => {
-            let all: Vec<Switch> = [.Clipboard, .Commands, .Snippets, .Notes, .Panes, .Shortcuts, .System, .Paste, .MenuBar, .Updates, .Currency, .Images, .Files, .ReadScreenshots]
+            let all: Vec<Switch> = [.Clipboard, .Commands, .Snippets, .Notes, .Panes, .Shortcuts, .System, .Paste, .MenuBar, .Pinch, .Updates, .Currency, .Images, .Files, .ReadScreenshots]
             for w in all { if w.name() == rest { return .Some(.Flip(w)) } }
             .None
         }
@@ -1031,7 +1027,6 @@ pub fn pane_event(s: State, key: str, value: str) -> Option<PaneMsg> {
         "round" => .Some(.SetRound { at: std.text.parse_u64(rest) ?? 9u64, target: value.clone() })
         "language" => .Some(.Speak(value.clone()))
         "improve" => .Some(.Do(.Open("$REPO_URL/tree/main/languages")))
-        "appearance" => .Some(.Appear(value.clone()))
         "skip_add" => .Some(.ChooseApp)
         "skipped" => .Some(.SkipApp(value.clone()))
         "unskip" => .Some(.KeepApp(rest))

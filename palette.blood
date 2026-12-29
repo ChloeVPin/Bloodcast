@@ -76,7 +76,17 @@ pub struct Grid {
 }
 
 pub fn Mode.grid(m: Mode) -> Grid {
-    if m is .Emoji { Grid { across: 12u64, w: 58.0, gap: 4.0, h: 54.0 + ROW_GAP, left: EDGE } } else { Grid { across: TILES, w: TILE_W, gap: TILE_GAP, h: TILE_H, left: INSET - TILE_PAD } }
+    if m is .Apps { apps_grid(WIN_W) } else if m is .Emoji { Grid { across: 12u64, w: 58.0, gap: 4.0, h: 54.0 + ROW_GAP, left: EDGE } } else { Grid { across: TILES, w: TILE_W, gap: TILE_GAP, h: TILE_H, left: INSET - TILE_PAD } }
+}
+
+/// The same for what is shown now, in a window that may be wider: as many to a line as there is room for, in its middle.
+pub fn grid_of(s: State) -> Grid {
+    let wide = win_w(s)
+    if s.mode is .Apps { return apps_grid(wide) }
+    let g = s.mode.grid()
+    let across = std.num.max<u64>(1u64, ((wide - 2.0 * g.left + g.gap) / (g.w + g.gap)).to_u64())
+    let n = across.to_f32()
+    Grid { across, left: std.f32.floor((wide - n * g.w - (n - 1.0) * g.gap) / 2.0), ..g }
 }
 
 /// Rows kept laid out beyond each edge of the list, so a fast scroll never shows a gap.
@@ -101,6 +111,7 @@ pub enum Mode {
     Processes
     Notes
     Examples
+    Apps
 }
 
 /// The views in the order of Tab. The others are found by name: going past them must not make macOS ask for
@@ -111,7 +122,7 @@ pub const MODES: [Mode; 6] = [Mode.All, Mode.Clipboard, Mode.Files, Mode.Screens
 pub fn Mode.has_preview(m: Mode) -> bool { m is .Clipboard | .Files | .Snippets | .Notes }
 
 /// Whether the mode shows pictures in lines instead of rows.
-pub fn Mode.is_grid(m: Mode) -> bool { m is .Screenshots | .Emoji }
+pub fn Mode.is_grid(m: Mode) -> bool { m is .Screenshots | .Emoji | .Apps }
 
 pub fn Mode.title(m: Mode) -> str {
     match m {
@@ -128,6 +139,7 @@ pub fn Mode.title(m: Mode) -> str {
         .Processes => "Running Processes"
         .Notes => "Quick Notes"
         .Examples => "What You Can Type"
+        .Apps => "Apps"
     }
 }
 
@@ -146,13 +158,14 @@ pub fn Mode.symbol(m: Mode) -> str {
         .Processes => "activity"
         .Notes => "note"
         .Examples => "idea"
+        .Apps => "apps"
     }
 }
 
 /// What the empty search field says.
 pub fn Mode.hint(m: Mode) -> str {
     match m {
-        .All => "Search, calculate, or convert"
+        .All | .Apps => "Search, calculate, or convert"
         .Clipboard => "Filter what you copied"
         .Files => "Find files by name"
         .Screenshots => "Find screenshots by their text or day"
@@ -175,14 +188,14 @@ pub fn Mode.next(m: Mode) -> Mode {
         .Files => .Screenshots
         .Screenshots => .Snippets
         .Snippets => .Emoji
-        .Emoji | .Windows | .Menus | .Bookmarks | .Projects | .Processes | .Notes | .Examples => .All
+        .Emoji | .Windows | .Menus | .Bookmarks | .Projects | .Processes | .Notes | .Examples | .Apps => .All
     }
 }
 
 pub fn Mode.prev(m: Mode) -> Mode {
     match m {
         .All => .Emoji
-        .Clipboard | .Windows | .Menus | .Bookmarks | .Projects | .Processes | .Notes | .Examples => .All
+        .Clipboard | .Windows | .Menus | .Bookmarks | .Projects | .Processes | .Notes | .Examples | .Apps => .All
         .Files => .Clipboard
         .Screenshots => .Files
         .Snippets => .Screenshots
@@ -495,6 +508,17 @@ pub struct State {
     pub chip_order: Vec<str> = []
     /// The app whose own things are searched, see `inside.blood`.
     pub within: Option<Within> = Option.None
+    /// The paths of the apps that are kept in the Dock, as it was when the palette opened.
+    pub docked: Vec<str> = []
+    /// What is typed was typed at the grid of the apps, which comes back without it.
+    pub from_apps: bool = false
+    /// The keys of the apps in the order that the user gave them, or none for that of their names.
+    pub app_order: Vec<str> = []
+    /// The most room that the display has for the apps, see `win_w`.
+    pub fits_w: f32 = 100000.0
+    pub fits_h: f32 = 100000.0
+    /// What is in the panes of System Settings, see `panes.blood`.
+    pub panes: Panes = .{}
     /// The user asked macOS for more contrast.
     pub more_contrast: bool = false
 }
@@ -624,6 +648,7 @@ pub fn load_all(mut s: State) needs { std.sys.Fs, std.sys.Env } {
     s.habits = load_habits(mut unread)
     s.favorites = load_favorites(mut unread)
     s.hidden = load_hidden(mut unread)
+    s.app_order = load_app_order(mut unread)
     s.timers = load_timers(mut unread)
     s.watch = load_watch()
     for u in unread { s.problems.push(u.clone()) }
@@ -696,13 +721,13 @@ pub fn section_height(s: State, i: u64) -> f32 {
 /// How far the list goes on after result `i`. The tiles of a line stand beside each other, so only its last one
 /// adds something.
 pub fn item_height(s: State, i: u64) -> f32 {
-    if s.mode.is_grid() { return if i + 1u64 < s.results.len() && s.results[i + 1u64].col > 0u64 { 0.0 } else { s.mode.grid().h } }
+    if s.mode.is_grid() { return if i + 1u64 < s.results.len() && s.results[i + 1u64].col > 0u64 { 0.0 } else { grid_of(s).h } }
     cell_height(s, i)
 }
 
 /// How tall result `i` itself is.
 pub fn cell_height(s: State, i: u64) -> f32 {
-    if s.mode.is_grid() { return s.mode.grid().h }
+    if s.mode.is_grid() { return grid_of(s).h }
     match s.results[i].kind { .Calculator => ANSWER_H, .Printed => LINE_H, .Meaning => meaning_height(s.results[i].title), _ => ROW_H }
 }
 
@@ -752,7 +777,7 @@ pub fn stay(mut s: State) {
 }
 
 /// The results `first..end` near enough to the viewport to be drawn.
-pub fn drawn_rows(s: State) -> (u64, u64) { rows_within(s, if s.mode is .Emoji { EMOJI_LINES_BEYOND * s.mode.grid().h } else { OVERSCAN }) }
+pub fn drawn_rows(s: State) -> (u64, u64) { rows_within(s, if s.mode is .Emoji { EMOJI_LINES_BEYOND * grid_of(s).h } else { OVERSCAN }) }
 
 /// The results `first..end` that are in the viewport or at most `margin` away from it.
 pub fn rows_within(s: State, margin: f32) -> (u64, u64) {
@@ -806,7 +831,7 @@ pub fn reveal_selection(mut s: State) {
     let bottom = top + section_height(s, s.sel) + cell_height(s, s.sel)
     let room = list_h(s) - foot_h(s)
     // Nothing fades at the bottom of the search's sheet.
-    let under = if foot_h(s) == FOOTER_H || open_panel(s).w == SEARCH_W { 0.0 } else { MORE_FADE }
+    let under = if foot_h(s) == FOOTER_H || is_sheet(s) { 0.0 } else { MORE_FADE }
     let most = item_top(s, s.results.len()) - room
     if top < s.scroll + TOP_FADE && s.scroll > 0.0 {
         scroll_to(mut s, std.f32.max(0.0, top - TOP_FADE))
@@ -867,6 +892,7 @@ priv fn enter(mut s: State, m: Mode) {
     if is_busy(s) { s.query = "" }
     s.asking = Asking {}
     s.within = .None
+    s.from_apps = false
     leave_printed(mut s)
 }
 
@@ -963,9 +989,9 @@ pub fn more_place(s: State) -> Root {
     let top = list_top(s) - s.scroll + item_top(s, s.sel) + section_height(s, s.sel)
     let tall = cell_height(s, s.sel) - row_gap(s)
     if s.mode.is_grid() {
-        let g = s.mode.grid()
+        let g = grid_of(s)
         let left = tile_x(g, s.results[s.sel].col)
-        if s.mode is .Emoji { return Root { x: left + (g.w - MORE_D) / 2.0, y: top + (tall - MORE_D) / 2.0 } }
+        if s.mode is .Emoji | .Apps { return Root { x: left + (g.w - MORE_D) / 2.0, y: top + (tall - MORE_D) / 2.0 } }
         return Root { x: left + g.w - TILE_PAD - MORE_D, y: top + tall - (TILE_FOOT_H + MORE_D) / 2.0, button: true }
     }
     Root { x: list_right(s) - EDGE - END_PAD - BADGE_W, y: top + (tall - BADGE_H) / 2.0, w: BADGE_W, h: BADGE_H, button: true }
@@ -1000,7 +1026,7 @@ priv fn place_menu(mut s: State, from: Option<(f32, f32)>) {
             y = top
         } else if s.mode.is_grid() {
             // Beside the tile, so that its picture stays in sight.
-            let g = s.mode.grid()
+            let g = grid_of(s)
             let left = tile_x(g, s.results[s.sel].col)
             x = if left + g.w + 1.0 + menu_w(s) <= right { left + g.w + 1.0 } else { left - 1.0 - menu_w(s) }
             // A wide one fits on neither side of the tile in the middle. It ends before the button then.
@@ -1076,7 +1102,7 @@ pub fn point_at(mut s: State, x: f32, y: f32, row: Option<u64>) {
 pub fn row_at(s: State, x: f32, y: f32) -> Option<u64> {
     if previewing(s) || is_bar(s) { return .None }
     let grid = s.mode.is_grid()
-    let g = s.mode.grid()
+    let g = grid_of(s)
     let p = open_panel(s)
     if x < p.x + EDGE || x >= list_right(s) - EDGE || y < list_top(s) || y >= p.y + p.h - strip_h(s) { return .None }
     let at = y - list_top(s) + s.scroll
@@ -1178,6 +1204,12 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
     if item.kind is .App {
         first.push(MenuItem { label: s.os.show_label(), act: .Run(.Reveal(item.payload.clone())), hint: "⌘↩" })
         first.push(MenuItem { label: "Copy Path", act: .Run(.Copy(item.payload.clone())) })
+        // The Finder is always there.
+        if s.os is .Mac && file_name(item.payload) != "Finder.app" {
+            let there = s.docked.contains(item.payload)
+            first.push(MenuItem { label: if there { "Remove from Dock" } else { "Add to Dock" }, act: .Run(.Dock { path: item.payload.clone(), keep: !there }) })
+        }
+        if is_movable_app(s.os, item.payload) { first.push(MenuItem { label: "Move to", act: .Run(ask_folder(item.payload, false)) }) }
     }
     if item.kind is .Command | .Fallback | .Bookmark {
         match main {
@@ -1247,6 +1279,7 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
         last.push(MenuItem { label: "Restart ${item.title}", act: .Run(.RestartApp(item.payload.clone())) })
         last.push(MenuItem { label: "Quit ${item.title}", act: .Run(.QuitApp(item.payload.clone())) })
     }
+    if item.kind is .App && is_movable_app(s.os, item.payload) { last.push(MenuItem { label: "Move to Trash", act: ask_trash(item), danger: true }) }
 
     add_group(mut first, move own)
     add_group(mut first, move last)
@@ -1343,10 +1376,16 @@ priv fn open_filter(mut s: State) {
 
 /// List the views under the sign of the one that is open.
 priv fn open_views(mut s: State) {
-    let items: Vec<MenuItem> = [MenuItem { label: m.title(), act: .View(m) } for m in MODES]
+    // The apps are not on the way of Tab, but right after the search.
+    let views: Vec<Mode> = []
+    for m in MODES {
+        views.push(m)
+        if m is .All { views.push(.Apps) }
+    }
+    let items: Vec<MenuItem> = [MenuItem { label: m.title(), act: .View(m) } for m in views]
     s.pointer = Pointer {}
     s.menus += 1
-    s.menu = Menu { open: true, title: "Views", items, sel: MODES.find_index(|m| m == s.mode) ?? 0u64, keys: "⇥", x: open_panel(s).x + EDGE, y: HEADER_H - 6.0 }
+    s.menu = Menu { open: true, title: "Views", items, sel: views.find_index(|m| m == s.mode) ?? 0u64, keys: "⇥", x: open_panel(s).x + EDGE, y: HEADER_H - 6.0 }
     s.root = Root { x: open_panel(s).x + 20.0, y: 16.0 }
 }
 
@@ -1756,6 +1795,11 @@ pub fn update(mut s: State, move msg: Msg) {
             }
             s.query = query_of(text)
             s.marked = Marked {}
+            // The grid of the apps and the search are one: typing there searches everything, and without a text the grid is back.
+            if s.mode is .Apps && s.query.trim().len() > 0u64 {
+                enter(mut s, .All)
+                s.from_apps = true
+            } else if s.from_apps && s.query.len() == 0u64 { enter(mut s, .Apps) }
             if s.query.len() == 0u64 { s.tried = .None }
             restart(mut s)
         }
@@ -1848,7 +1892,7 @@ pub fn update(mut s: State, move msg: Msg) {
         .Beside(i) => {
             let .Some(r) = s.rounds.get_cloned(i) else { return }
             if r.target == APPS_BUTTON {
-                s.only = "app"
+                enter(mut s, .Apps)
                 restart(mut s)
             } else { press_shortcut(mut s, r.target, true) }
         }
@@ -2201,6 +2245,7 @@ pub fn reset_after_hide(mut s: State) {
     s.mode = .All
     s.asking = Asking {}
     s.tried = .None
+    s.from_apps = false
     s.within = .None
     leave_printed(mut s)
     s.only = ""
