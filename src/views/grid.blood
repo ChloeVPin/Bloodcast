@@ -32,3 +32,11 @@ pub fn Mode.is_grid(m: Mode) -> bool { m is .Screenshots | .Emoji | .Apps }
 
 /// Where the tiles of column `col` start.
 pub fn tile_x(g: Grid, col: u64) -> f32 { g.left + col.to_f32() * (g.w + g.gap) }
+
+/// Select the tile that `key` has elsewhere. The one among the favorites goes when it is no favorite any more, and the same
+/// key on the keyboard has to take that back.
+pub fn go_to_other(mut s: State, key: str) {
+    let .Some(at) = s.results.find_index(|r| r.key == key) else { return }
+    s.sel = at
+    reveal_selection(mut s)
+}

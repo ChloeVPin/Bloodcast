@@ -7,6 +7,8 @@ pub enum Deal {
     Rename
     Move
     Copy
+    /// An app, see trash.blood.
+    Trash
 }
 
 /// The work that goes on, for when it is done.
@@ -119,7 +121,7 @@ pub fn chosen_folder(s: State) -> str {
 pub fn filing_script(os: Os, deal: Deal, from: str, to: str) -> str {
     let work = match deal {
         .Copy => os.pick("/bin/cp -Rpc", "cp -a --reflink=auto")
-        .Rename | .Move => "mv $$how"
+        .Rename | .Move | .Trash => "mv $$how"
     }
     let same = if deal is .Copy { "false" } else { "[ \"$$from\" -ef \"$$to\" ]" }
     "from=${shell_quoted(from)}; to=${shell_quoted(to)}; how=-n; if [ -e \"$$to\" ] || [ -L \"$$to\" ]; then $same && how=-f || exit 17; fi; why=$$(LC_ALL=C command $work -- \"$$from\" \"$$to\" 2>&1) || { echo \"$${why##*: }\"; exit 1; }"
@@ -129,6 +131,7 @@ pub fn filing_script(os: Os, deal: Deal, from: str, to: str) -> str {
 priv fn done_text(f: Filed) -> str {
     let place = if parent_of(f.to) == "/" { "/" } else { file_name(parent_of(f.to)) }
     match f.deal {
+        .Trash => ""
         .Rename => "Renamed to “${head_of(file_name(f.to), 60u64)}”"
         .Move => "Moved to $place"
         .Copy => if parent_of(f.to) == parent_of(f.from) { "Made “${head_of(file_name(f.to), 60u64)}”" } else { "Copied to $place" }
@@ -138,7 +141,7 @@ priv fn done_text(f: Filed) -> str {
 priv fn failed_text(f: Filed, code: u64, why: str) -> str {
     let name = head_of(file_name(f.from), 60u64)
     if code == 17u64 { return "There is a “${head_of(file_name(f.to), 60u64)}” already" }
-    let what = match f.deal { .Rename => "rename", .Move => "move", .Copy => "copy" }
+    let what = match f.deal { .Rename => "rename", .Move | .Trash => "move", .Copy => "copy" }
     "Could not $what “$name”${if why.trim().len() > 0u64 { ": ${one_line(why.trim(), 80u64)}" } else { "" }}"
 }
 
@@ -148,6 +151,7 @@ pub fn filing_ended(mut s: State, run: u64, code: u64, why: str) {
     let f = Filed { ..s.filed[at] }
     s.filed.retain(|x| x.run != run)
     s.runs.retain(|r| r.run != run)
+    if f.deal is .Trash { return app_trashed(mut s, f, code, why) }
     // What was known about both places is old.
     s.look.folder = Folder {}
     s.look.path = ""
@@ -168,6 +172,7 @@ pub fn filing_ended(mut s: State, run: u64, code: u64, why: str) {
 pub fn typed_as(s: State, path: str) -> str { in_home(path, s.home) }
 
 fn do_filing(mut s: State, deal: Deal, from: str, to: str) needs { Native } {
+    if deal is .Trash { return trash_app(mut s, from) }
     let run = Native.run(0u64, 1u64, filing_script(s.os, deal, from, to))
     if run == 0u64 { return complain(mut s, "Could not start it. Try again") }
     started(mut s, run, file_name(from), .Filing)

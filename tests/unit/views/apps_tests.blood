@@ -158,3 +158,13 @@ test "no frame wants more icons than there is room for, and the large ones go wh
     }
     assert app_art(s.results[0]).bulk() == 1u64 && row_art(s.results[0], false).bulk() == 0u64
 }
+
+test "the same key takes back what it did to a favorite" {
+    let s = apps_view()
+    let safari = s.results[0].key.clone()
+    let calendar = s.results[1].key.clone()
+    update(mut s, .ToggleFavorite)
+    assert s.results[s.sel].key == safari && s.results[s.sel].section == "Applications" && s.favorites.contains(calendar) && !s.favorites.contains(safari)
+    update(mut s, .ToggleFavorite)
+    assert s.favorites.contains(calendar) && s.favorites.contains(safari)
+}

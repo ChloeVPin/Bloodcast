@@ -187,7 +187,7 @@ fn fit_name(mut v: ui.View<Msg>, name: str, font: ui.Font, room: f32) -> str { f
 /// A question, cut in the name that it is about: `Stop a very long na… (812) now?`
 fn fit_question(mut v: ui.View<Msg>, text: str, font: ui.Font, room: f32) -> str {
     let parts = text.split(" (")
-    fit_around(mut v, text, if text.ends_with(") now?") { parts[parts.len() - 1u64].len() + 2u64 } else if text.ends_with(" now?") { 5u64 } else { 1u64 }, font, room)
+    fit_around(mut v, text, if text.ends_with(") now?") { parts[parts.len() - 1u64].len() + 2u64 } else if text.ends_with(" now?") { 5u64 } else if text.ends_with(" to the Trash?") { 14u64 } else { 1u64 }, font, room)
 }
 
 /// The same for a path, whose last folder says the most.
@@ -980,7 +980,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                 let choice = s.menu.items[i]
                                 let on = i == s.menu.sel
                                 let hint = s.os.keys(choice.hint)
-                                let label_room = std.f32.min(menu_w(s) - 80.0, menu_w(s) - 32.0 - caps_room(mut v, hint))
+                                let label_room = menu_w(s) - 32.0 - caps_room(mut v, hint)
                                 if choice.apart {
                                     v.col("apart_$i", ui.Box { w: .Fill, h: .Fixed { pt: MENU_APART_H }, pad: ui.Insets.xy(10.0, 5.0) }) { mut v => v.rect("line", ui.Box { w: .Fill, h: .Fill, style: menu_line_st }) }
                                 }

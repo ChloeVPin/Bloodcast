@@ -205,11 +205,15 @@ priv fn latest_rows(s: State) -> Option<Vec<ResultItem>> {
 /// Whether the home folder is at `path` or somewhere in it: nobody means to throw that away.
 pub fn holds_home(s: State, path: str) -> bool { path == "/" || s.home == path || s.home.starts_with("$path/") }
 
+/// Whether two paths lead to the same file. On most Macs one can be typed in other capitals.
+priv fn same_path(os: Os, a: str, b: str) -> bool { a == b || (os is .Mac && eq_ci(a, b)) }
+
 /// The file at `path` is gone.
 pub fn left_folder(mut s: State, path: str) {
-    if s.look.here == path { s.look.here = "" }
+    let os = s.os
+    if same_path(os, s.look.here, path) { s.look.here = "" }
     let folder = s.look.folder.path.clone()
-    s.look.folder.inside.retain(|e| path_in(folder, e.name) != path)
+    s.look.folder.inside.retain(|e| !same_path(os, path_in(folder, e.name), path))
 }
 
 /// The search that lists what is in the folder at `path`.

@@ -33,7 +33,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `native.blood`, `native/mac/bloodcast_mac.m` | Glass, menus, right clicks, opening, running commands, pasting, clipboard marks, login item, screen lock, the request to GitHub |
 | `hand.blood`, `native/mac/drag.m` | Moving the window with the pointer, and dragging something out of it into another app |
 | `lookups.blood` | Asking, turn by turn, whether what was looked for in the background is there |
-| `selfcheck.blood`, `selfcheck_more.blood`, `selfcheck_bar.blood`, `selfcheck_apps.blood` | The live self-check. New steps go into `selfcheck_more.blood` |
+| `selfcheck.blood`, `selfcheck_more.blood`, `selfcheck_bar.blood`, `selfcheck_apps.blood`, `selfcheck_trash.blood` | The live self-check. New steps go into `selfcheck_more.blood` |
 
 ### src/search
 
@@ -85,6 +85,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `projects.blood` | What the code editors on this computer had open last, from their own files |
 | `examples.blood` | What You Can Type: the examples, and which ones this computer can do |
 | `filing.blood` | Renaming, moving and copying files |
+| `trash.blood` | Moving an app to the Trash, through Finder |
 | `notes.blood` | Quick Notes: what asks for one, its file, and the boxes in it |
 | `processes.blood` | What runs, grouped by app, with what each takes, and stopping it |
 | `look.blood` | Files and screenshots: what is asked for, what came back, the grid |

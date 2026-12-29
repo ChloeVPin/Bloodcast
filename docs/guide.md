@@ -132,6 +132,8 @@ The bolt in the menu bar opens Bloodcast, a view or Settings. It can also pause 
 
 Type `all apps`, or choose it from the sign at the start of the search field. Your favorites stand first, then every app by its name. Type to find one. Cmd+F keeps an app at the top, and Cmd+K has what else you can do with it.
 
+On a Mac, Cmd+K also moves an app to the Trash, after a question. An open app is asked to quit first, and stays if it doesn’t. Finder does the moving, so it may ask for your password, and Put Back in the Trash brings the app back. Its settings and files stay where they are. Apps that come with macOS are left alone.
+
 ## Clipboard history
 
 The last 60 copies, with a preview and the app each came from. Type the name of an app to see what was copied there, or `safari bread` for what of it is about bread. Images count too, the newest ones up to 16 MB together, and so do files copied in the Finder or another file manager. Of those only the place is remembered: one that was moved or deleted since can’t be pasted. In Settings you can turn it off, leave out images or some apps, or have it forget each copy after an hour, 8 hours, a day or a week.
@@ -306,7 +308,7 @@ What you copy stays in memory and is never written to disk, unless you save it a
 
 - **Option+Space does nothing, opens two apps or can't be recorded.** Another app has it too, which Bloodcast can't always tell. Change or turn it off in that app, then record it again. Or open Bloodcast from Applications, press Cmd+, and record another one.
 - **There is no Dock icon.** That is intended. One shows only while Settings is open. Open at login is in Settings, General.
-- **macOS asks for permission.** It does so the first time you use dark mode, Empty Trash, log out, restart or shut down, and when Bloodcast first shows a file or screenshot from Desktop, Documents or Downloads.
+- **macOS asks for permission.** It does so the first time you use dark mode, Empty Trash, move an app to the Trash, log out, restart or shut down, and when Bloodcast first shows a file or screenshot from Desktop, Documents or Downloads.
 
 ## Limits
 

@@ -1,4 +1,4 @@
-// System actions that no command line tool does well: volume, media keys, and all apps at once.
+// System actions that no command line tool does well: volume, media keys, and apps.
 #import "shared.h"
 #import <AudioToolbox/AudioToolbox.h>
 #import <CoreAudio/CoreAudio.h>
@@ -9,6 +9,7 @@
 #include <mach/mach_time.h>
 #include <signal.h>
 #include <sys/resource.h>
+#include <sys/stat.h>
 
 static AudioObjectID device_for(AudioObjectPropertySelector which) {
     AudioObjectPropertyAddress at = {which, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain};
@@ -85,6 +86,27 @@ uint64_t bloodcast_all_apps(uint64_t what) {
         else if (what == 1) [app unhide];
         else if (![app terminate]) continue;
         n++;
+    }
+    return n;
+}
+
+// Whether Finder can put the app at `path` into the Trash, by what `trash_script` in trash.blood looks at once more.
+static bool may_go(const char *path, struct stat *app) {
+    struct stat apps, home;
+    if (lstat(path, app) || !S_ISDIR(app->st_mode) || app->st_flags & SF_RESTRICTED) return false;
+    if ((stat("/Applications", &apps) || apps.st_dev != app->st_dev) && (stat(NSHomeDirectory().fileSystemRepresentation, &home) || home.st_dev != app->st_dev)) return false;
+    return ![[NSBundle bundleWithPath:@(path)].bundleIdentifier isEqualToString:NSBundle.mainBundle.bundleIdentifier ?: @""];
+}
+
+// Asks all that runs from the app at `path` to quit, also what only stands in the menu bar, if it can go to the Trash.
+// Another copy of the app is left alone, unlike in `bloodcast_quit_app`. Returns how many instances were asked.
+uint64_t bloodcast_quit_there(const uint8_t *path, size_t len) {
+    struct stat app, other;
+    if (!may_go(bloodcast_text_of(path, len).fileSystemRepresentation, &app)) return 0;
+    uint64_t n = 0;
+    for (NSRunningApplication *a in NSWorkspace.sharedWorkspace.runningApplications) {
+        const char *at = a.bundleURL.fileSystemRepresentation;
+        if (at && !a.terminated && !stat(at, &other) && other.st_dev == app.st_dev && other.st_ino == app.st_ino && [a terminate]) n++;
     }
     return n;
 }

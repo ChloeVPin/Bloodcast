@@ -1151,13 +1151,12 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
 
     let last: Vec<MenuItem> = []
     if note_of(s, item) is .Some(n) { file = note_path(s, n) }
-    if file.len() > 0u64 { last.push(MenuItem { label: "Move to Trash", act: .Run(.Trash(file)), danger: true }) }
-    if item.kind is .File && item.key.len() == 0u64 && !holds_home(s, item.payload) { last.push(MenuItem { label: "Move to Trash", act: .Run(.Trash(item.payload.clone())), danger: true }) }
     if item.running {
         if can_hide(s) { last.push(MenuItem { label: "Hide ${item.title}", act: .Run(.HideApp(item.payload.clone())) }) }
         last.push(MenuItem { label: "Restart ${item.title}", act: .Run(.RestartApp(item.payload.clone())) })
         last.push(MenuItem { label: "Quit ${item.title}", act: .Run(.QuitApp(item.payload.clone())) })
     }
+    for m in trash_rows(s, item, file) { last.push(m.clone()) }
 
     add_group(mut first, move own)
     add_group(mut first, move last)
@@ -1284,7 +1283,7 @@ priv fn toggle_favorite(mut s: State, item: ResultItem) {
     }
     s.habits_dirty = true
     rebuild(mut s)
-    let _ = follow(mut s, item)
+    if !follow(mut s, item) { go_to_other(mut s, item.key) }
 }
 
 /// Whether two results, from before and after the list was rebuilt, are the same thing.
@@ -1954,7 +1953,7 @@ pub fn take_apps(mut s: State, move apps: Vec<AppEntry>) {
     let same = apps.len() == s.apps.len()
     for i in 0..apps.len() {
         if !same { break }
-        same = apps[i].path == s.apps[i].path
+        same = apps[i].path == s.apps[i].path && apps[i].link == s.apps[i].link
     }
     if same { return }
     s.apps = move apps

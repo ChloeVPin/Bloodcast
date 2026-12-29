@@ -35,7 +35,7 @@ pub fn open_name(what: str) -> str {
 }
 
 /// The same for something of the user's: an app is called what the list calls it.
-priv fn name_of(s: State, what: str) -> str {
+pub fn name_of(s: State, what: str) -> str {
     if s.apps.find_index(|a| a.path == what) is .Some(i) { s.apps[i].name.clone() } else { open_name(what) }
 }
 

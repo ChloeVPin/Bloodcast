@@ -24,6 +24,8 @@ void bloodcast_drag_near(const uint8_t *paths, size_t len, uint64_t picture, uin
 uint64_t bloodcast_drag_out(uint64_t kind, uint64_t picture, const uint8_t *what, size_t what_len, const uint8_t *name, size_t name_len, const float *box, size_t count) { (void)kind; (void)picture; (void)what; (void)what_len; (void)name; (void)name_len; (void)box; (void)count; return 0; }
 uint64_t bloodcast_drag_end(void) { return 0; }
 void bloodcast_drag_finish(void) {}
+// An app is no bundle here that could go to the Trash, see trash.blood.
+uint64_t bloodcast_quit_there(const uint8_t *path, size_t len) { (void)path; (void)len; return 0; }
 uint64_t bloodcast_lock_screen(void) { return 0; }
 // The pages of a Linux desktop's settings say what is on them in their own files, see sources_linux.blood.
 uint64_t bloodcast_places(const uint8_t *pages, size_t len, uint8_t *out, size_t cap) { (void)pages; (void)len; (void)out; (void)cap; return 0; }

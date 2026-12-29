@@ -15,16 +15,19 @@ priv fn add_apps_from(mut apps: Vec<AppEntry>, dir: str, depth: u64) needs { std
     }
 }
 
-/// Leave out links to nothing, and links to an app that is in the list itself. Others stay: Safari is one.
+/// Leave out links to nothing, and links to an app that is in the list itself. Others stay, marked: Safari is one.
 priv fn drop_links(mut apps: Vec<AppEntry>) needs { std.sys.Fs } {
     let drop: Vec<str> = []
+    let links: Vec<str> = []
     for a in apps {
         let stat = try std.sys.Fs.lstat(a.path)
         if !(stat is .Ok(st) && st.kind is .Symlink) { continue }
+        links.push(a.path.clone())
         let real: str = std.sys.Fs.resolve(a.path) ?? ""
         if !(std.sys.Fs.exists(real) ?? false) || apps.find_index(|o| o.path == real) is .Some(_) { drop.push(a.path.clone()) }
     }
     apps.retain(|a| !drop.contains(a.path))
+    for a in mut apps { a.link = links.contains(a.path) }
 }
 
 /// Index `.app` bundles from the places macOS keeps them and `~/Applications`, descending one folder
