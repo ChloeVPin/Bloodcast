@@ -178,9 +178,9 @@ static int32_t find_sans(uint32_t face) {
     return find_file(FC_FAMILY, "sans-serif", weight, false, 0);
 }
 
-// What type.blood names has the weight nearest to it, until Linux has Allo as well.
+// What type.blood names is one of the four weights here.
 static uint32_t plain_face(uint32_t face) {
-    return face >= FACE_USER && face < FACE_USER + TYPES && g_faces[face] == 0 ? (uint32_t)k_type[face - FACE_USER].plain : face;
+    return face >= FACE_USER && face < FACE_USER + TYPES && g_faces[face] == 0 ? (uint32_t)k_type[face - FACE_USER].weight : face;
 }
 
 static int32_t file_of_face(uint32_t face) {
