@@ -35,10 +35,10 @@ pub struct Tones {
     /// The color that the user chose for the desktop, and words on it.
     pub accent: ui.Color
     pub on_accent: ui.Color
-    /// The same on the rail of a slider, and for signs and words.
+    /// The full part of the rail of a slider, and the rail of a switch that is on: Bloodcast's red.
     pub fill: ui.Color
-    /// The rail of a switch that is on.
     pub on: ui.Color
+    /// The color of the desktop for signs and words.
     pub lit: ui.Color
     pub ink: ui.Color
     pub ink_soft: ui.Color
@@ -90,7 +90,7 @@ pub fn tones(s: State) -> Tones {
         right: s.tongue.right
         accent: if behind { grey(if light { 216u32 } else { 61u32 }) } else { accent_ink }
         // Without the keyboard they let what is under them through, like everything else.
-        fill: if behind { faint(light, if light { 0.21 } else { 0.226 }) } else { accent_ink }
+        fill: if behind { faint(light, if light { 0.21 } else { 0.226 }) } else { ui.Color.from_rgb(INK_BRAND, 1.0) }
         on: if behind { ui.Color.from_rgb(if light { 0x0D0D0Du32 } else { 0xB1B1B1u32 }, 0.213) } else { ui.Color.from_rgb(INK_BRAND, 1.0) }
         lit: if behind { grey(if light { 125u32 } else { 165u32 }) } else { accent_ink }
         on_accent: if bright { grey(20u32) } else { grey(255u32) }

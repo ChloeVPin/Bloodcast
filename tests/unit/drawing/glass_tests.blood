@@ -81,7 +81,7 @@ test "the color that the desktop asks for is used, except in a window at the bac
 
 test "in a window at the back the switches and sliders lose their color and are seen through" {
     let s = pane_on(.General)
-    assert tones(s).on == ui.Color.from_rgb(INK_BRAND, 1.0) && tones(s).fill.a == 1.0
+    assert tones(s).on == ui.Color.from_rgb(INK_BRAND, 1.0) && tones(s).fill == tones(s).on
     s.pane.behind = true
     for light in [false, true] {
         s.pane.light = light

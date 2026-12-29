@@ -2,6 +2,7 @@
 // before it is shown. All else is the system's own: how it slides, the glass under the finger, keyboard and VoiceOver.
 #import "shared.h"
 #import <CoreImage/CoreImage.h>
+#import <objc/runtime.h>
 #import <QuartzCore/QuartzCore.h>
 
 // INK_BRAND in art.blood.
@@ -9,30 +10,44 @@ static const CGFloat kRed[] = { 200 / 255.0, 21 / 255.0, 47 / 255.0 };
 static NSHashTable<BloodcastRedSwitch *> *g_shown;
 static CFRunLoopObserverRef g_watch;
 
-// Whether `c` is the color of a switch that is on, and not our red yet. What is off, or in a window behind, is a faint white or black.
-static bool is_lit(CGColorRef c, bool rail, CGFloat *alpha) {
+// `c` with as much of our red in it as it has of `accent`, the color of the Mac, or NULL when it has none. On its way to off
+// macOS blends that into a faint white or black, and a switch that dropped our red at some point would go dark and light again.
+static CGColorRef reddened(CGColorRef c, const CGFloat accent[3], CGFloat gray) CF_RETURNS_RETAINED {
     NSColor *n = c ? [[NSColor colorWithCGColor:c] colorUsingColorSpace:NSColorSpace.sRGBColorSpace] : nil;
-    if (!n) return false;
-    CGFloat r, g, b;
-    [n getRed:&r green:&g blue:&b alpha:alpha];
-    if (fabs(r - kRed[0]) + fabs(g - kRed[1]) + fabs(b - kRed[2]) < 0.02) return false;
-    // The gray that one can choose as the color of the whole Mac is told by how much it covers.
-    return MAX(r, MAX(g, b)) - MIN(r, MIN(g, b)) > 0.05 || (rail && *alpha > 0.4);
+    if (!n) return NULL;
+    CGFloat is[4], part = 0, most = 0;
+    [n getRed:&is[0] green:&is[1] blue:&is[2] alpha:&is[3]];
+    const CGFloat pale = (accent[0] + accent[1] + accent[2]) / 3;
+    for (int i = 0; i < 3; i++) part += is[i] * (accent[i] - pale), most += (accent[i] - pale) * (accent[i] - pale);
+    if (most > 0.001) part /= most;
+    else {
+        // The color of the Mac may be a gray too. It is told by how far it is from the one of a switch that is off.
+        if (gray < 0) return NULL;
+        part = (gray - is[1]) / (gray - accent[1]);
+        if (part > 1.05) return NULL;
+    }
+    if (fabs(part) < 0.004) return NULL;
+    // The rest is the gray that it goes to. It swings a little too far there, which leaves less than nothing of the color.
+    const CGFloat red = MIN(MAX(part, 0), 1), rest = part < 0.99 ? MIN(MAX(((is[0] + is[1] + is[2]) / 3 - part * pale) / (1 - part), 0), 1) : 0;
+    for (int i = 0; i < 3; i++) is[i] = red * kRed[i] + (1 - red) * rest;
+    return CGColorCreateSRGB(is[0], is[1], is[2], is[3]);
 }
 
-static void redden(CALayer *over) {
+static void redden(CALayer *over, const CGFloat accent[3], CGFloat gray) {
+    static char ours;
     for (CALayer *l in over.sublayers) {
-        CGFloat alpha = 0;
+        const CGColorRef is = l.backgroundColor, was = (__bridge CGColorRef)objc_getAssociatedObject(l, &ours);
         // The knob is not as long as the rail for its height.
-        if (is_lit(l.backgroundColor, l.bounds.size.width > 1.8 * l.bounds.size.height, &alpha)) {
-            CGColorRef red = CGColorCreateSRGB(kRed[0], kRed[1], kRed[2], alpha);
+        CGColorRef red = is && !(was && CGColorEqualToColor(is, was)) ? reddened(is, accent, l.bounds.size.width > 1.8 * l.bounds.size.height ? gray : -1) : NULL;
+        if (red) {
             [CATransaction begin];
             [CATransaction setDisableActions:YES];
             l.backgroundColor = red;
             [CATransaction commit];
+            objc_setAssociatedObject(l, &ours, (__bridge id)red, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
             CGColorRelease(red);
         }
-        redden(l);
+        redden(l, accent, gray);
     }
 }
 
@@ -57,7 +72,15 @@ static CIFilter *filter(void) {
 
 @implementation BloodcastRedSwitch
 - (void)paint {
-    if (@available(macOS 26.0, *)) redden(self.layer);
+    if (@available(macOS 26.0, *)) {
+        __block NSColor *mac;
+        [self.effectiveAppearance performAsCurrentDrawingAppearance:^{ mac = [NSColor.controlAccentColor colorUsingColorSpace:NSColorSpace.sRGBColorSpace]; }];
+        CGFloat accent[4];
+        [mac getRed:&accent[0] green:&accent[1] blue:&accent[2] alpha:&accent[3]];
+        const BOOL dark = [[self.effectiveAppearance bestMatchFromAppearancesWithNames:@[NSAppearanceNameAqua, NSAppearanceNameDarkAqua]] isEqualToString:NSAppearanceNameDarkAqua];
+        // In a window behind nothing has a color, but a gray.
+        redden(self.layer, accent, !(self.window.isKeyWindow || self.window.isMainWindow) ? -1 : dark ? 1 : 0);
+    }
 }
 - (void)setState:(NSControlStateValue)state { [super setState:state]; [self paint]; }
 - (void)layout { [super layout]; [self paint]; }
