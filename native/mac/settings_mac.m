@@ -1649,6 +1649,17 @@ static NSView *bloodcast_window_glass(void) {
 static void forget_shown(void) { g_settings.last = nil; }
 
 
+// Whether macOS still has to give Bloodcast the menu bar, now that it has a Dock icon.
+static bool lacks_menu_bar(void) {
+    return NSApp.activationPolicy == NSApplicationActivationPolicyRegular && NSWorkspace.sharedWorkspace.menuBarOwningApplication.processIdentifier != getpid();
+}
+
+// macOS gives the menu bar to an app as it comes to the front. One that is there already when it gets its Dock icon, as when the
+// palette turns into Settings, has to come there once more: after the Dock, which shows nothing when it is in front.
+static void bloodcast_ask_menu_bar(void) {
+    if (NSApp.active && lacks_menu_bar()) [[NSRunningApplication runningApplicationsWithBundleIdentifier:@"com.apple.dock"].firstObject activateWithOptions:0];
+}
+
 // Brings a window in front of everything, and tries again until macOS has done it.
 static void bloodcast_come_forward(NSWindow *w, int tries) {
     if (NSApp.hidden) [NSApp unhideWithoutActivation];
@@ -1668,7 +1679,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
         // It may be closed by now.
         NSWindow *w = same;
         if (!w.visible || w.miniaturized || (bloodcast_palette_window().visible && !g_flowing)) return;
-        if (!(NSApp.active && w.keyWindow && !NSApp.hidden && NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier == getpid())) bloodcast_come_forward(w, tries - 1);
+        if (!(NSApp.active && w.keyWindow && !NSApp.hidden && NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier == getpid()) || lacks_menu_bar()) bloodcast_come_forward(w, tries - 1);
     });
 }
 
@@ -2766,6 +2777,7 @@ void bloodcast_form_open(const uint8_t *text, size_t len) {
                 [CATransaction flush];
                 [s flow_to:0];
             }
+            bloodcast_ask_menu_bar();
             [s come_forward:20];
             [CATransaction flush];
             // What macOS has to tell a window that comes to the front would hold up the first steps.

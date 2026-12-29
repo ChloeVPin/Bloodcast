@@ -197,7 +197,9 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
     // but not by the next step.
     let there = match c.step {
         10 => !p.visible
+        29 => Native.menu_state() == 15u64
         31 | 43 => s.pane.note_bad
+        126 => Native.menu_state() == 3u64
         32 => s.prefs.hotkey == "ctrl+option+k"
         49 => Native.form_state() == 31u64
         50 => p.visible
@@ -471,8 +473,15 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
         }
         47 => {
             expect(mut c, "Esc closes Settings", !s.pane.open && Native.form_state() == 0u64)
+            expect(mut c, "and goes back to the search", p.visible)
+            // The Dock icon stays until the search goes: without it macOS would take the keyboard away.
+            s.want_hide = true
+            c.step = 125u64
+        }
+        126 => {
             let menus = Native.menu_state()
-            expect(mut c, "without Settings there is no Dock icon (state $menus)", menus == 3u64)
+            expect(mut c, "without a window there is no Dock icon (state $menus)", !p.visible && menus == 3u64)
+            c.step = 47u64
             // The history is off by now, so the loop sleeps for TURN_IDLE_MS unless something wakes it.
             c.pressed = now
             c.woke = 0u64
