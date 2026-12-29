@@ -27,7 +27,7 @@ this license:
 
 ## Emoji and symbols
 
-`emoji_data.blood` holds the names, order and search words of emoji and symbols, from Unicode's emoji list,
+`src/views/emoji_data.blood` holds the names, order and search words of emoji and symbols, from Unicode's emoji list,
 character data and CLDR annotations, Copyright (c) Unicode, Inc. They are used under
 [the Unicode license](licenses/UNICODE-LICENSE.txt). The pictures come from the system's own font.
 

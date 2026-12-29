@@ -11,7 +11,7 @@ echo "UI output: $frames"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 # Build the working sources, including uncommitted changes, without replacing the running app.
-cp -R ./*.blood package.lock native scripts assets languages licenses LICENSE THIRD_PARTY.md CHANGELOG.md "$tmp/"
+cp -R package.blood package.lock src native scripts assets languages licenses LICENSE THIRD_PARTY.md CHANGELOG.md "$tmp/"
 (cd "$tmp" && BLOODCAST_SIGN_ID=- scripts/make-app.sh)
 app="$tmp/dist/Bloodcast.app/Contents/MacOS/bloodcast"
 mkdir "$tmp/home"

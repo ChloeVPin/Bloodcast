@@ -2,59 +2,130 @@
 
 ## Files
 
+The Blood code is in `src`, the code that talks to each system in `native`, and the tests of `src/NAME` in `tests/unit/NAME`.
+
+| Folder | Holds |
+|---|---|
+| `src/app` | Starting, the event loop, the system below, and the user's own files |
+| `src/search` | The search: what is in it, in which order, and how it looks |
+| `src/answers` | What is worked out from the typed words |
+| `src/views` | The lists and views that open inside the search |
+| `src/commands` | The user's commands, scripts and snippets, and what the system does |
+| `src/settings` | Settings, its editor, and the setup |
+| `src/drawing` | Glass, icons and letters |
+| `native/mac`, `native/linux` | What `src` asks of each system. What both share is beside them |
+| `languages` | A file for each translation |
+| `scripts` | Building, packing, installing, and writing the generated files |
+
+### src/app
+
+| File | Holds |
+|---|---|
+| `main.blood`, `settings_window.blood` | The two windows and the event loop |
+| `actions.blood` | Carrying out actions, the clipboard, the shortcut |
+| `platform.blood` | Which system this is, and the words that differ |
+| `updates.blood` | Asking GitHub for the latest version, and telling of a newer one |
+| `links.blood` | `bloodcast://` links, and the same words after `bloodcast` in a terminal on Linux |
+| `rest.blood` | Starting anew without a window once hidden for a minute, to give memory back |
+| `files.blood` | Reading and writing the user's own folder without ever losing a file |
+| `prefs.blood` | `settings.txt` and hotkey parsing |
+| `tongue.blood` | The user’s language: finding the translation of a text where it is shown |
+| `native.blood`, `native/mac/bloodcast_mac.m` | Glass, menus, right clicks, opening, running commands, pasting, clipboard marks, login item, screen lock, the request to GitHub |
+| `selfcheck.blood` | The live self-check |
+
+### src/search
+
 | File | Holds |
 |---|---|
 | `palette.blood` | `State`, `Msg`, the list layout and the pure `update` function |
 | `results.blood` | What matches a query, in which order |
 | `view.blood` | Drawing the palette |
 | `menus.blood` | The rows of the menus macOS draws |
-| `settings.blood` | The settings window's state, update function and what each page holds |
-| `main.blood`, `settings_window.blood` | The two windows and the event loop |
-| `actions.blood` | Carrying out actions, the clipboard, the shortcut |
 | `sources.blood` | Commands and snippets, and what the system has to open |
 | `sources_mac.blood`, `sources_linux.blood` | Apps, settings panes and system actions of each |
-| `windows.blood` | Where each window command puts a window, and the list of open windows |
-| `system.blood`, `system_linux.blood` | Volume, media keys and all apps at once; what does the rest on each Linux desktop |
-| `platform.blood` | Which system this is, and the words that differ |
-| `clips.blood` | Clipboard history |
-| `placeholders.blood` | What `{date}` and the like stand for, and filling them in |
-| `asking.blood` | The questions that a snippet, link or command asks before it is used |
-| `bookmarks.blood` | Reading the bookmark files of web browsers, Firefox's packed ones too |
-| `projects.blood` | What the code editors on this computer had open last, from their own files |
-| `examples.blood` | What You Can Type: the examples, and which ones this computer can do |
-| `filing.blood` | Renaming, moving and copying files |
-| `notes.blood` | Quick Notes: what asks for one, its file, and the boxes in it |
-| `meaning.blood` | What a word means, from the entries of macOS or WordNet |
-| `ssh.blood` | The servers named in `~/.ssh/config` |
 | `order.blood` | The order of favorites and pinned copies, and what is hidden from the search |
-| `processes.blood` | What runs, grouped by app, with what each takes, and stopping it |
-| `recast.blood` | Paste As: other letters, lines, JSON, encodings and colours |
-| `made.blood` | What is made up on request: passwords, identifiers, random numbers, dice and coins |
-| `shell.blood`, `printed.blood` | Commands typed after a `>`; what a command prints, line by line, while it runs |
-| `apple.blood` | Shortcuts of the Shortcuts app on a Mac: listing and running them |
-| `look.blood` | Files and screenshots: what is asked for, what came back, the grid |
-| `walk.blood` | Going through folders by typing a path |
-| `emoji.blood`, `emoji_data.blood` | Emoji and symbols: the grid, the search, skin tones, and the list that `scripts/fetch-emoji.py` writes |
-| `menusearch.blood`, `native/mac/menusearch.m` | The menus of the app in front: reading them, finding an item, choosing it |
-| `updates.blood` | Asking GitHub for the latest version, and telling of a newer one |
 | `bindings.blood` | Aliases, and global shortcuts for what the search finds |
 | `past.blood` | The searches before, which Up brings back |
-| `links.blood` | `bloodcast://` links, and the same words after `bloodcast` in a terminal on Linux |
-| `scripts.blood` | The user's scripts: the comments at their top, asking, running them |
-| `imports.blood` | Importing snippets and quicklinks: reading, what becomes of each, the preview |
-| `undo.blood` | Writing an import, and undoing it |
-| `rest.blood` | Starting anew without a window once hidden for a minute, to give memory back |
 | `habits.blood` | Learned ranking and favorites |
-| `files.blood` | Reading and writing the user's own folder without ever losing a file |
-| `prefs.blood` | `settings.txt` and hotkey parsing |
 | `search.blood` | Fuzzy matching |
+| `phrases.blood` | Small sentences such as `quit safari` or `volume 30` |
+| `pinyin.blood` | Chinese names by how they are read |
+
+### src/answers
+
+| File | Holds |
+|---|---|
+| `meaning.blood` | What a word means, from the entries of macOS or WordNet |
+| `recast.blood` | Paste As: other letters, lines, JSON, encodings and colours |
+| `made.blood` | What is made up on request: passwords, identifiers, random numbers, dice and coins |
 | `units.blood` | Units, and which part of the calculator answers a query |
 | `calc.blood`, `tips.blood`, `bases.blood` | Arithmetic; percentages, tips and bills; hex, binary and the like |
 | `dates.blood`, `zones.blood`, `zone_rules.blood` | Days and times; time zones; their rules, which `scripts/make-zones.py` writes |
 | `currency.blood` | Currencies: reading a question, getting the rates once a day, keeping them |
 | `words.blood` | Reading a question word by word, for these |
 | `chinese.blood` | Questions typed in Chinese, turned into the English ones that these answer |
-| `native.blood`, `native/mac/bloodcast_mac.m` | Glass, menus, right clicks, opening, running commands, pasting, clipboard marks, login item, screen lock, the request to GitHub |
+| `wording.blood` | Texts turned into others while they are typed: `uppercase hello` |
+| `machine.blood` | What it tells about this computer: address, battery, storage, memory |
+| `sites.blood` | Searching one website: `youtube cats` |
+
+### src/views
+
+| File | Holds |
+|---|---|
+| `windows.blood` | Where each window command puts a window, and the list of open windows |
+| `clips.blood` | Clipboard history |
+| `bookmarks.blood` | Reading the bookmark files of web browsers, Firefox's packed ones too |
+| `projects.blood` | What the code editors on this computer had open last, from their own files |
+| `examples.blood` | What You Can Type: the examples, and which ones this computer can do |
+| `filing.blood` | Renaming, moving and copying files |
+| `notes.blood` | Quick Notes: what asks for one, its file, and the boxes in it |
+| `processes.blood` | What runs, grouped by app, with what each takes, and stopping it |
+| `look.blood` | Files and screenshots: what is asked for, what came back, the grid |
+| `peek.blood` | The large look at a file, for a system without Quick Look |
+| `walk.blood` | Going through folders by typing a path |
+| `emoji.blood`, `emoji_data.blood` | Emoji and symbols: the grid, the search, skin tones, and the list that `scripts/fetch-emoji.py` writes |
+| `menusearch.blood`, `native/mac/menusearch.m` | The menus of the app in front: reading them, finding an item, choosing it |
+| `changelog.blood`, `logpage.blood` | What’s New: the notes from GitHub or the app, taken apart into plain lines; the view that lays them out and shows them |
+| `timers.blood`, `watch.blood` | Timers: reading a question, their rows, ringing, handing them over; the stopwatch |
+
+### src/commands
+
+| File | Holds |
+|---|---|
+| `system.blood`, `system_linux.blood` | Volume, media keys and all apps at once; what does the rest on each Linux desktop |
+| `placeholders.blood` | What `{date}` and the like stand for, and filling them in |
+| `asking.blood` | The questions that a snippet, link or command asks before it is used |
+| `ssh.blood` | The servers named in `~/.ssh/config` |
+| `shell.blood`, `printed.blood` | Commands typed after a `>`; what a command prints, line by line, while it runs |
+| `apple.blood` | Shortcuts of the Shortcuts app on a Mac: listing and running them |
+| `scripts.blood` | The user's scripts: the comments at their top, asking, running them |
+| `imports.blood` | Importing snippets and quicklinks: reading, what becomes of each, the preview |
+| `undo.blood` | Writing an import, and undoing it |
+
+### src/settings
+
+| File | Holds |
+|---|---|
+| `settings.blood` | The settings window's state, update function and what each page holds |
+| `settings_linux.blood`, `settings_view.blood` | That window on Linux, where Bloodcast draws it itself |
+| `editor.blood`, `editor_view.blood` | Editing a text file in Settings on Linux, and how that looks |
+| `opening.blood` | What the opening types into the search, the first time |
+| `setup.blood`, `setup_view.blood` | The three steps that follow it, and how they look |
+
+### src/drawing
+
+| File | Holds |
+|---|---|
+| `type.blood`, `native/type.inc`, `native/mac/type.m` | The letters: what there are words for, what each looks like, and handing the system’s font to Blood and AppKit |
+| `art.blood` | Which icons a frame needs, and keeping them ready |
+| `glass.blood` | The glass and the controls on Linux, which has none of its own |
+| `letters.blood` | The letters of a field, and marking them with the pointer |
+| `turn.blood` | Turning the window round for a language written from right to left |
+
+### native and tests
+
+| File | Holds |
+|---|---|
 | `native/mac/windows.m`, `native/mac/system.m` | Windows of other apps, through Accessibility; volume, media keys, hiding and quitting |
 | `native/linux/windows.c` and its `_x11`, `_ipc`, `_kwin` | The same on X11, on Sway, i3 and Hyprland, and on KDE |
 | `native/mac/files_mac.m` | Spotlight, the text in screenshots, copied images, thumbnails, Quick Look |
@@ -65,11 +136,6 @@
 | `native/mac/liquid.m` | The glass of the search and of Settings: its shade, and how it bends and swings |
 | `native/linux/glass.c`, `native/linux/liquid.c` | How each kind of glass looks on Linux; how that of a window swings |
 | `native/mac/photograph.m` | Pictures of Bloodcast’s own windows, for the self-check |
-| `changelog.blood`, `logpage.blood` | What’s New: the notes from GitHub or the app, taken apart into plain lines; the view that lays them out and shows them |
-| `type.blood`, `native/type.inc`, `native/mac/type.m` | The letters: what there are words for, what each looks like, and handing the system’s font to Blood and AppKit |
-| `art.blood` | Which icons a frame needs, and keeping them ready |
-| `timers.blood`, `watch.blood` | Timers: reading a question, their rows, ringing, handing them over; the stopwatch |
-| `selfcheck.blood` | The live self-check |
 | `tests/unit`, `tests/native`, `tests/ui` | Tests of each file above; of the native code, on a Mac; of the whole app |
 
 `native.blood` lists everything Bloodcast asks of the system. `native/mac` answers it on a Mac, and
@@ -96,7 +162,9 @@ by their numbers.
 Raise `version` in `package.blood`, add that version to `CHANGELOG.md`, and start
 `.github/workflows/release.yml` on `main`. It tests, builds and runs the app on macOS and Linux, records which
 commit each download came from, and drafts a release. Nothing is public until you publish the draft.
-Before that, add the videos that `CHANGELOG.md` links to, each also as `.webm` for Linux and with its first frame as `.jpg` from `assets/news/`.
+It stops when `README.md` or the guide shows an older look, and leaves new pictures to put into `docs/`, made by
+`scripts/make-pictures.sh`. Before you publish, add the videos that `CHANGELOG.md` links to, each also as `.webm` for Linux and
+with its first frame as `.jpg`. They live only on GitHub, and What’s New gets them from there.
 Another run makes a new draft, which needs them again. The
 [Homebrew tap](https://github.com/ChloeVPin/homebrew-tap) follows within about an hour.
 

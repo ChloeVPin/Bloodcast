@@ -315,7 +315,7 @@ def permissions():
 
 def tongues():
     """The languages that `translate good morning to german` knows, as the row about it writes them."""
-    known = re.search(r'LANGUAGES: str = "([^"]+)"', open(os.path.join(ROOT, "sites.blood"), encoding="utf-8").read())
+    known = re.search(r'LANGUAGES: str = "([^"]+)"', open(os.path.join(ROOT, "src/answers/sites.blood"), encoding="utf-8").read())
     return {pair.split("=")[0].capitalize(): pair.split("=")[1] for pair in known.group(1).split()}
 
 
@@ -356,7 +356,7 @@ def texts():
         if note and note not in t.notes:
             t.notes.append(note)
 
-    for path in sorted(glob.glob(os.path.join(ROOT, "*.blood"))):
+    for path in sorted(glob.glob(os.path.join(ROOT, "src/*/*.blood")), key=os.path.basename):
         name = os.path.basename(path)
         if name in NOT_THESE:
             continue
@@ -395,7 +395,7 @@ def texts():
     for path in sorted(glob.glob(os.path.join(ROOT, "native/*/*.[cm]")) + glob.glob(os.path.join(ROOT, "native/*/*.inc"))):
         for m in re.finditer(r'\bW\(@?"((?:[^"\\]|\\.)*)"\)', open(path, encoding="utf-8").read()):
             add(m.group(1).replace('\\"', '"'), "v" * 4, ["a name or a problem"] * 4, os.path.relpath(path, ROOT), "")
-    for line in open(os.path.join(ROOT, "currency.blood"), encoding="utf-8").read().split('MONEY_NAMES: str = """\n')[1].split('\n"""')[0].split("\n"):
+    for line in open(os.path.join(ROOT, "src/answers/currency.blood"), encoding="utf-8").read().split('MONEY_NAMES: str = """\n')[1].split('\n"""')[0].split("\n"):
         # Unicode, where the other names are from, has none for three of the pounds.
         if "|" in line and not NAMES.match(line.split("|")[1]):
             add(line.split("|")[1], "", [], "currency.blood", "A currency, after an amount of it")

@@ -124,7 +124,8 @@ if __name__ == "__main__":
         "--check", action="store_true", help="only see whether main.blood still fits"
     )
     args = parser.parse_args()
-    main = args.archive / "main.blood"
+    # Until 0.1.4 it was beside package.blood.
+    main = next(p for p in (args.archive / "src/app/main.blood", args.archive / "main.blood") if p.exists())
     changed = instrumented(main.read_text())
     if not args.check:
         if (args.archive / ".git").exists() or main.is_symlink():

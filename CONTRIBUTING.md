@@ -42,7 +42,7 @@ On Linux, `.github/workflows/portable.yml` names what the build needs, and `./sc
 `blood lint --dead` also names what nothing uses any more, and `sizes.py` what has grown too long: a file may have 1000
 lines and a function 120. The few that are longer are in `scripts/sizes.txt` and may only shrink.
 
-New behaviour needs a test. Those of `calc.blood` are in `tests/unit/calc_tests.blood`, and so on. `tests/native` checks the
+New behaviour needs a test. Those of `src/answers/calc.blood` are in `tests/unit/answers/calc_tests.blood`, and so on. `tests/native` checks the
 native code for a Mac, and `tests/ui` runs the whole app. Anything that ends a session or destroys data must ask first, with Cancel
 selected.
 

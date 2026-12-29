@@ -192,7 +192,7 @@ for section, chars in SYMBOLS.items():
 
 body = "\n".join(lines)
 assert '"' not in body and lines[0] == "Smileys"
-out = pathlib.Path(__file__).resolve().parent.parent / "emoji_data.blood"
+out = pathlib.Path(__file__).resolve().parent.parent / "src/views/emoji_data.blood"
 out.write_text(f'''/// Every emoji and the symbols, with their names and the words that find them. From Unicode's emoji {EMOJI} list,
 /// character data and CLDR annotations, Copyright (c) Unicode, Inc., Unicode License (see THIRD_PARTY.md).
 /// Written by scripts/fetch-emoji.py; do not edit.

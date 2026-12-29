@@ -235,7 +235,7 @@ def main():
         raise SystemExit(f"no such zones: {unknown}")
     lines = ["|".join((r, b, " ".join(i), ",".join(p))) for (r, b), (i, p) in groups.items()]
     text = "\n".join(lines)
-    out = pathlib.Path(__file__).parent.parent / "zone_rules.blood"
+    out = pathlib.Path(__file__).parent.parent / "src/answers/zone_rules.blood"
     out.write_text(
         f"/// Time zones, written by `scripts/make-zones.py` from version {version} of the public time zone data.\n"
         "namespace bloodcast\n\n"

@@ -34,7 +34,7 @@ def functions(lines):
 
 def measure():
     sizes = {}
-    sources = [*(p for p in ROOT.glob("*.blood") if not p.stem.endswith("_data")), *(ROOT / "native").rglob("*.[cmh]")]
+    sources = [*(p for p in (ROOT / "src").rglob("*.blood") if not p.stem.endswith("_data")), *(ROOT / "native").rglob("*.[cmh]")]
     for path in sorted(sources):
         name = path.relative_to(ROOT).as_posix()
         lines = path.read_text(encoding="utf-8").splitlines()
