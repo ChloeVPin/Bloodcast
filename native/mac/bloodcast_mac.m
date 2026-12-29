@@ -56,7 +56,7 @@ API_AVAILABLE(macos(26.0))
 @public
     CAGradientLayer *shade;
     CALayer *line;
-    float drawn[5];
+    float drawn[6];
 }
 @end
 @implementation BloodcastTint
@@ -298,16 +298,23 @@ CGFloat bloodcast_same_fade(CALayer *mask) {
     return g_head;
 }
 
-// Shades a glass, without a color of its own. A dark one is hardly shaded, see DARK_ALPHA. A light one is even at `alpha`, and thinner over the last `clear_h`
+// Shades a glass, without a color of its own. A dark one is hardly shaded, see `bloodcast_shade`. A light one is even at `alpha`, and thinner over the last `clear_h`
 // points, slowly at both ends so that no edge shows. Most of it stays, so that the panel stays one piece over a plain
 // window, where the glass has nothing to show. Without `clear_h`, for more contrast, both are even at `alpha`.
 #define SHADE_STEPS 10
 #define SHADE_LEFT 0.7f
-// So little that what lies behind the glass shows, and enough to read white words over a white page.
-#define DARK_ALPHA 0.22f
 // The dark line at the very edge, and the light one within it.
 #define LINE_OUT 0.5
 #define LINE_IN 1.0
+// How much of the desktop shows, as the user set it. At 25 dark glass is shaded so little that what lies behind it shows, and
+// enough to read white words over a white page.
+static int64_t g_see = 25;
+float bloodcast_shade(bool light) {
+    const float n = (float)g_see;
+    if (light) return n <= 25 ? 0.62f + (25 - n) / 25 * 0.38f : 0.62f - (n - 25) / 75 * 0.42f;
+    return n <= 25 ? 0.22f + (25 - n) / 25 * 0.55f : 0.22f * (1 - (n - 25) / 75);
+}
+
 static void color_tint(BloodcastTint *v, float radius, float alpha, float clear_h) {
     const CGRect all = v.layer.bounds;
     if (!(all.size.height > 0.0)) return;
@@ -325,7 +332,7 @@ static void color_tint(BloodcastTint *v, float radius, float alpha, float clear_
         [v.layer addSublayer:v->line];
         v->drawn[2] = -1;
     }
-    const float now[5] = { (float)all.size.height, g_light, radius, alpha, clear_h };
+    const float now[6] = { (float)all.size.height, g_light, radius, alpha, clear_h, (float)g_see };
     v->shade.frame = all;
     v->line.frame = CGRectInset(all, LINE_OUT, LINE_OUT);
     if (!memcmp(now, v->drawn, sizeof now)) return;
@@ -336,7 +343,7 @@ static void color_tint(BloodcastTint *v, float radius, float alpha, float clear_
     v->line.borderColor = [NSColor colorWithWhite:1 alpha:g_light ? 0.5 : 0.15].CGColor;
     // No more than two fifths of a low bar, as of the whole window.
     const float h = (float)all.size.height, clear = g_light ? fminf(clear_h, h * 0.4f) : 0;
-    if (!g_light && clear_h > 0) alpha *= DARK_ALPHA;
+    if (clear_h > 0) alpha *= bloodcast_shade(g_light);
     NSMutableArray *colors = [NSMutableArray array], *places = [NSMutableArray array];
     for (int i = 0; i <= SHADE_STEPS; i++) {
         // Starts and ends flat. A straight line would show an edge at both ends.
@@ -346,6 +353,17 @@ static void color_tint(BloodcastTint *v, float radius, float alpha, float clear_
     }
     v->shade.colors = colors;
     v->shade.locations = places;
+}
+
+// While the slider moves, everything follows it.
+void bloodcast_see_through(int64_t much) {
+    if (much == g_see) return;
+    g_see = much;
+    [CATransaction begin];
+    [CATransaction setDisableActions:YES];
+    for (int i = 0; i <= ROUNDS; i++) if (g_tints[i].layer) color_tint(g_tints[i], g_tints[i]->drawn[2], g_tints[i]->drawn[3], g_tints[i]->drawn[4]);
+    [CATransaction commit];
+    bloodcast_settings_shade();
 }
 
 // Has VoiceOver say `text`, once it is done with what the user typed.

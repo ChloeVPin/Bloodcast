@@ -823,8 +823,8 @@ vec4 glass(vec2 p, vec4 under) {
     float low = soft_step(0.0, 1.0, 1.0 - (size.y - at.y) / 200.0) * u[3].w;
     float right = u[20].x;
     at.x = mix(at.x, size.x - at.x, right);
-    vec3 body = light > 0.5 ? vec3(0.965, 0.965, 0.975) : vec3(0.028, 0.024, 0.027);
-    float a = u[3].y * mix(light > 0.5 ? 0.94 : 0.972, light > 0.5 ? 0.72 : 0.60, low);
+    vec3 body = light > 0.5 ? vec3(0.965, 0.965, 0.975) : vec3(0.075, 0.073, 0.078);
+    float a = u[3].y * mix(light > 0.5 ? 0.94 : 0.90, light > 0.5 ? 0.72 : 0.60, low);
     vec4 g = vec4(body * a, a);
     float up = 0.5 + 0.5 * dot(n, vec2(-0.33, -0.94));
     float down = 0.5 + 0.5 * dot(n, vec2(0.33, 0.94));

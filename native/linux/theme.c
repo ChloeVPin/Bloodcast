@@ -84,6 +84,8 @@ void bloodcast_check_icons(void) {
 
 // An icon theme has no style that could be told.
 uint64_t bloodcast_icon_look(void) { return 0; }
+// The view draws the shade of its glass by itself.
+void bloodcast_see_through(int64_t much) { (void)much; }
 
 uint64_t bloodcast_icons_outdated(void) {
     if (!look_again || !name) return 0;

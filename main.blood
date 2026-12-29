@@ -360,6 +360,11 @@ fn PaletteWindow.takes_over(mut p: PaletteWindow, mut s: State, on: Option<ui.Di
 fn PaletteWindow.dress(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native } {
     if !s.headless { s.pane.light = Native.appear(if s.prefs.appearance == "light" { 1u64 } else if s.prefs.appearance == "dark" { 2u64 } else { 0u64 }) == 1u64 }
     if !s.headless && !(s.os is .Linux) { s.pane.words_light = .Some(s.pane.light) }
+    // Not while the slider moves, which tells it by itself.
+    if !s.headless && s.seen_through != s.prefs.glass {
+        s.seen_through = s.prefs.glass
+        Native.see_through(s.prefs.glass)
+    }
     if is_light(s) == p.light { return }
     p.light = is_light(s)
     let _ = p.sh.set_theme(if p.light { ui.tokens.Theme.Light } else { ui.tokens.Theme.Dark })

@@ -168,7 +168,7 @@ pub enum PaneMsg {
     LookIn(str)
     InputSource(str)
     SearchWith(str)
-    /// How much shows through the glass, and whether the settings window is light, on Linux.
+    /// How much shows through the glass, and whether Bloodcast is light.
     SeeThrough(i64)
     Appear(str)
     Speak(str)
@@ -543,7 +543,7 @@ pub enum Control {
     Choose { key: str, value: str, choices: Vec<(str, str)> }
     /// A button that opens a menu of what it can add, the first `split` of them above a line.
     Add { key: str, label: str, choices: Vec<(str, str)>, split: u64 }
-    /// A slider from 0 to 100. Only a window that Bloodcast draws itself has one.
+    /// A slider from 0 to 100.
     Slide { key: str, value: i64 }
     /// A shortcut that a click records anew. `""` is the one that opens Bloodcast.
     Keys { target: str, caps: str }
@@ -619,10 +619,10 @@ priv fn general_groups(s: State) -> Vec<FormGroup> {
         if !s.tongue.checked { rows.push(FormRow { key: "improve", title: "Something reads wrong?", sub: "This translation was made by a computer, and nobody who speaks the language has checked it yet", controls: [button("improve", "Help Improve It")] }) }
         out.push(FormGroup { rows })
     }
-    if s.os is .Linux { out.push(FormGroup { rows: [
+    out.push(FormGroup { rows: [
         looks
         FormRow { key: "glass", title: "See-through glass", sub: "How much of the desktop shows through the search window", also: "transparency opacity transparent look", controls: [Control.Slide { key: "glass", value: s.prefs.glass }] }
-    ] }) } else { out.push(FormGroup { rows: [looks] }) }
+    ] })
     out
 }
 

@@ -29,6 +29,10 @@ NSImage *bloodcast_icon_named(NSString *name);
 void bloodcast_file_icon(NSString *path, CGFloat pt, CGFloat scale, void (^done)(NSImage *));
 NSWindow *bloodcast_palette_window(void);
 NSRect bloodcast_palette_panel(void);
+// How strongly glass is shaded, dark or light, for how much the user wants to see through it, from 0 to 100.
+float bloodcast_shade(bool light);
+void bloodcast_see_through(int64_t much);
+void bloodcast_settings_shade(void);
 NSWindow *bloodcast_settings_window(void);
 NSScreen *bloodcast_pointed_screen(void);
 // The view that has the words of the palette, and its fade at the edges of the list, given to `mask` as well.

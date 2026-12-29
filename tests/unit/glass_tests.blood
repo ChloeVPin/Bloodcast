@@ -281,11 +281,12 @@ test "the window moves by the strip at its top, but not by the controls there" {
     assert !settings_grip(w, 26.0, 26.0) && !settings_grip(w, 49.0, 26.0) && !settings_grip(w, 250.0, 25.0) && !settings_grip(w, 500.0, 60.0)
 }
 
-test "the look on Linux is in the settings file, and only there" {
+test "the look is in the settings file" {
     let bad: Vec<str> = []
     let p = parse_prefs(default_settings(.Linux), mut bad)
     assert bad.len() == 0u64 && p.glass == 25 && p.appearance == "auto"
-    assert !default_settings(.Mac).contains("glass =")
+    p = parse_prefs(default_settings(.Mac), mut bad)
+    assert bad.len() == 0u64 && p.glass == 25
     p = parse_prefs("glass = 60\nappearance = Dark\n", mut bad)
     assert bad.len() == 0u64 && p.glass == 60 && p.appearance == "dark"
     p = parse_prefs("glass = 101\nappearance = pink\n", mut bad)
@@ -293,7 +294,7 @@ test "the look on Linux is in the settings file, and only there" {
     let s = pane_on(.General)
     assert form(s).contains("slide\tglass\t25") && form(s).contains("choose\tappearance\tauto")
     s.os = .Mac
-    assert !form(s).contains("\tglass\t")
+    assert form(s).contains("slide\tglass\t25")
 }
 
 test "the search window is light or dark as the user chose, or as the system is" {
