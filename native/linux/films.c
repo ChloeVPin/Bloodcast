@@ -328,13 +328,13 @@ void bloodcast_film_press(const uint8_t *url, size_t len) {
 
 // --- On the screen
 
-static void *longer(void **kept, size_t *room, const void *items, size_t count, size_t more, size_t size, bool first) {
+static void *longer(void **kept, size_t *room, const void *items, size_t count, size_t more, size_t size, size_t before) {
     if ((count + more) * size > *room) {
         *room = (count + more) * 2 * size;
         free(*kept);
         if (!(*kept = malloc(*room))) abort();
     }
-    if (count) memcpy((char *)*kept + (first ? more * size : 0), items, count * size);
+    if (count) memcpy((char *)*kept + before * size, items, count * size);
     return *kept;
 }
 
@@ -353,10 +353,10 @@ void bloodcast_films_in(Window *w, BloodcastFrame *f) {
     int count = 0;
     for (int i = 0; i < FILMS; i++) count += films[i].url && films[i].shown > 0;
     if (!count || !w->gpu || f->clip_count + FILMS > 0xFFFF) return;
-    ImageInst *images = longer(&kept[1], &room[1], f->images, f->image_count, 2 * FILMS, sizeof *images, false);
-    ClipRect *clips = longer(&kept[2], &room[2], f->clips, f->clip_count, FILMS, sizeof *clips, false);
-    QuadInst buttons[2 * FILMS];
-    size_t still = 0;
+    ImageInst *images = longer(&kept[1], &room[1], f->images, f->image_count, 2 * FILMS, sizeof *images, 0);
+    ClipRect *clips = longer(&kept[2], &room[2], f->clips, f->clip_count, FILMS, sizeof *clips, 0);
+    QuadInst buttons[FILMS], empty[FILMS];
+    size_t still = 0, waiting = 0;
     for (int i = 0; i < FILMS; i++) {
         Film *m = &films[i];
         if (!m->url || !(m->shown > 0)) continue;
@@ -375,7 +375,7 @@ void bloodcast_films_in(Window *w, BloodcastFrame *f) {
         // What stands there until the picture comes.
         if (!m->image) {
             _Float16 grey = 0.07f * a, b = BEND;
-            buttons[still++] = (QuadInst){ .rect = { m->x, m->y + off, m->w, m->h - off }, .kind = QUAD_RECT, .radii = { b, b, b, b }, .fill = { grey, grey, grey, grey } };
+            empty[waiting++] = (QuadInst){ .rect = { m->x, m->y + off, m->w, m->h - off }, .kind = QUAD_RECT, .radii = { b, b, b, b }, .fill = { grey, grey, grey, 2 * grey } };
         } else images[f->image_count++] = (ImageInst){
             .rect = { m->x, m->y + off, m->w, m->h - off }, .uv = { 0, off / m->h, 1, 1 }, .tint = { a, a, a, a }, .image = m->image,
             .flags = 255u << 8 | FLAG_CLIP_INDEX | (uint32_t)f->clip_count++ << 16,
@@ -397,12 +397,13 @@ void bloodcast_films_in(Window *w, BloodcastFrame *f) {
         // A triangle looks right a little right of the middle.
         if (sign) images[f->image_count++] = (ImageInst){ .rect = buttons[still - 1].rect + (F4){ 2, 0, 0, 0 }, .uv = { 0, 0, 1, 1 }, .tint = { seen, seen, seen, seen }, .image = sign, .flags = FLAG_OVERLAY };
     }
-    if (still) {
-        // Under the glass that was there before them.
-        QuadInst *quads = longer(&kept[0], &room[0], f->quads, f->quad_count, still, sizeof *quads, true);
+    if (still || waiting) {
+        // The buttons under the glass that was there before them, and what is empty over the window's own ground.
+        QuadInst *quads = longer(&kept[0], &room[0], f->quads, f->quad_count, still + waiting, sizeof *quads, still);
         memcpy(quads, buttons, still * sizeof *quads);
+        memcpy(quads + still + f->quad_count, empty, waiting * sizeof *quads);
         f->quads = quads;
-        f->quad_count += still;
+        f->quad_count += still + waiting;
     }
     f->images = images;
     f->clips = clips;
