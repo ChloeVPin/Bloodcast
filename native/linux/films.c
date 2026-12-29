@@ -1,5 +1,5 @@
-// The short videos in What's New. Each has a still picture beside the app, which is its first frame: that shows at once,
-// stays when there is no network, and is all there is until a click for who asked for less motion.
+// The short videos in What's New. Each has a still picture, which is its first frame: that is small and comes first, and is all
+// there is until a click for who asked for less motion. Both come from the release on GitHub, once.
 //
 // The desktop's own GStreamer decodes them, in a process beside Bloodcast that ends with the film. It hands its pictures
 // over in memory that both have, and gpu.c lays them between the words and the glass on top of them.
@@ -28,6 +28,8 @@ uint64_t bloodcast_open(uint64_t as_text, const uint8_t *bytes, size_t len);
 #define PLAY 52.0f
 #define MOST (4u << 20)
 #define FILMS 8
+// How long after no answer it asks again.
+#define AGAIN 30000000000u
 // Pictures that a film and Bloodcast have in common: one on its way to the screen, one that waits, one being made.
 #define TURNS 3
 
@@ -41,7 +43,7 @@ typedef struct {
     uint32_t image; // what gpu.c has of it, or 0
     // Whether any of it can be seen, whether it is to play then, and whether its file and its still were asked for.
     bool seen, wanted, asked, posed;
-    uint64_t failed;
+    uint64_t failed, unposed;
     // The process that plays it, and its pictures. `turn` is the one to show next, or below 0.
     pid_t pid;
     int fd, turn;
@@ -67,19 +69,37 @@ static bool name_of(const char *url, char out[88], char tag[88]) {
     return true;
 }
 
-static char *shipped(const char *url, const char *type) {
+// Where its file of `type` is kept after the first time. Each release has a folder of its own there.
+static char *place_of(const char *url, const char *type) {
     char name[88], tag[88];
-    if (!name_of(url, name, tag)) return NULL;
-    char *file = bloodcast_format("news/%s.%s", name, type), *path = bloodcast_own_file(file);
-    free(file);
+    return name_of(url, name, tag) ? bloodcast_format("%s/bloodcast/news/%s/%s.%s", bloodcast_cache_home(), tag, name, type) : NULL;
+}
+
+static void fetch(const char *url, const char *type, void (*done)(Text *, void *)) {
+    char *from = bloodcast_format("%.*s%s", (int)strlen(url) - 3, url, type);
+    bloodcast_fetch(from, "application/octet-stream", MOST, done, strdup(url));
+    free(from);
+}
+
+// Keeps what came, when it begins as a file of `type` does. The path of it, or NULL.
+static char *keep(const char *url, const char *type, const Text *said, const char *start) {
+    char *path = said->len > strlen(start) && !memcmp(said->data, start, strlen(start)) ? place_of(url, type) : NULL;
+    if (!path) return NULL;
+    char *fresh = bloodcast_format("%s.new", path);
+    for (char *slash = strchr(path + 1, '/'); slash; slash = strchr(slash + 1, '/')) *slash = 0, mkdir(path, 0700), *slash = '/';
+    int fd = open(fresh, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
+    bool whole = fd >= 0 && write(fd, said->data, said->len) == (ssize_t)said->len;
+    if (fd >= 0) close(fd);
+    if (!whole || rename(fresh, path)) unlink(fresh), free(path), path = NULL;
+    free(fresh);
     return path;
 }
 
 // Whether `url` is a film that can be shown here. Another one stays a link.
 uint64_t bloodcast_film_known(const uint8_t *url, size_t len) {
-    char *text = bloodcast_text_of(url, len), *still = shipped(text, "jpg");
-    bool known = still;
-    free(still), free(text);
+    char *text = bloodcast_text_of(url, len), name[88], tag[88];
+    bool known = name_of(text, name, tag);
+    free(text);
     return known;
 }
 
@@ -161,39 +181,24 @@ static void play(Film *f, const char *file) {
 static void go(Film *f);
 
 static void got_film(Text *said, void *data) {
-    char *url = data, name[88], tag[88];
+    char *url = data, *path = keep(url, "webm", said, "\x1A\x45\xDF\xA3");
     Film *f = film_at(url);
     // Without an answer the picture stays, and later is another try.
-    if (said->len < 4 || memcmp(said->data, "\x1A\x45\xDF\xA3", 4) || !name_of(url, name, tag)) {
-        if (f) f->asked = false, f->failed = bloodcast_now_ns();
-        free(url);
-        return;
-    }
-    char *path = bloodcast_format("%s/bloodcast/news/%s/%s.webm", bloodcast_cache_home(), tag, name), *fresh = bloodcast_format("%s.new", path);
-    for (char *slash = strchr(path + 1, '/'); slash; slash = strchr(slash + 1, '/')) *slash = 0, mkdir(path, 0700), *slash = '/';
-    int fd = open(fresh, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
-    bool whole = fd >= 0 && write(fd, said->data, said->len) == (ssize_t)said->len;
-    if (fd >= 0) close(fd);
-    if (!whole || rename(fresh, path)) unlink(fresh), whole = false;
+    if (f && !path) f->asked = false, f->failed = bloodcast_now_ns();
     // It can have been asked for twice, when it was out of sight meanwhile.
-    if (f && whole && !f->pid) play(f, path);
-    if (f && whole) go(f);
-    free(fresh), free(path), free(url);
+    if (f && path && !f->pid) play(f, path);
+    if (f && path) go(f);
+    free(path), free(url);
 }
 
-// From beside the app, from the last time, or from GitHub.
+// From the last time, or from GitHub.
 static void ask(Film *f) {
-    char name[88], tag[88];
-    if (never || f->asked || (f->failed && bloodcast_now_ns() - f->failed < 30000000000u) || !name_of(f->url, name, tag)) return;
+    if (never || f->asked || (f->failed && bloodcast_now_ns() - f->failed < AGAIN)) return;
     f->asked = true;
-    char *file = shipped(f->url, "webm") ?: bloodcast_format("%s/bloodcast/news/%s/%s.webm", bloodcast_cache_home(), tag, name);
-    if (access(file, R_OK) == 0) play(f, file);
-    else {
-        // Beside the one for macOS there is one that every Linux can play.
-        char *url = bloodcast_format("%.*swebm", (int)strlen(f->url) - 3, f->url);
-        bloodcast_fetch(url, "application/octet-stream", MOST, got_film, strdup(f->url));
-        free(url);
-    }
+    char *file = place_of(f->url, "webm");
+    // Beside the one for macOS there is one that every Linux can play.
+    if (file && access(file, R_OK) == 0) play(f, file);
+    else fetch(f->url, "webm", got_film);
     free(file);
 }
 
@@ -216,6 +221,31 @@ static void posed(void *data, const uint8_t *rgba) {
         draw_again();
     }
     free(p->url), free(p);
+}
+
+static void show_still(Film *f, const char *file) {
+    const Window *w = bloodcast_palette_window();
+    Pose *p = w ? malloc(sizeof *p) : NULL;
+    if (!p) return;
+    *p = (Pose){ strdup(f->url), f->px_w, f->px_h };
+    bloodcast_picture_ask((PictureBox){ PICTURE_ICON, (uint32_t)f->px_w, (uint32_t)f->px_h, w->scale, 0 }, file, NULL, 0, posed, p);
+}
+
+static void got_still(Text *said, void *data) {
+    char *url = data, *path = keep(url, "jpg", said, "\xFF\xD8\xFF");
+    Film *f = film_at(url);
+    if (f && path) show_still(f, path);
+    else if (f) f->posed = false, f->unposed = bloodcast_now_ns();
+    free(path), free(url);
+}
+
+static void pose(Film *f) {
+    if (f->posed || (f->unposed && bloodcast_now_ns() - f->unposed < AGAIN)) return;
+    f->posed = true;
+    char *file = place_of(f->url, "jpg");
+    if (file && access(file, R_OK) == 0) show_still(f, file);
+    else fetch(f->url, "jpg", got_still);
+    free(file);
 }
 
 static void drop_image(Film *f) {
@@ -265,14 +295,7 @@ uint64_t bloodcast_films(const uint8_t *urls, size_t len, const float *rects, si
         f->x = roundf(x * w->scale) / w->scale, f->y = roundf(r[1] * w->scale) / w->scale;
         f->w = (float)px_w / w->scale, f->h = (float)px_h / w->scale;
         f->shown = r[4];
-        if (!f->posed) {
-            f->posed = true;
-            char *still = shipped(url, "jpg");
-            Pose *p = still ? malloc(sizeof *p) : NULL;
-            if (p) *p = (Pose){ strdup(url), px_w, px_h };
-            if (p) bloodcast_picture_ask((PictureBox){ PICTURE_ICON, (uint32_t)px_w, (uint32_t)px_h, w->scale, 0 }, still, NULL, 0, posed, p);
-            free(still);
-        }
+        pose(f);
         bool seen = f->shown > 0 && f->y < w->h_pt && f->y + f->h > w->look.fade.head;
         if (seen != f->seen || (seen && f->wanted && !f->pid)) f->seen = seen, go(f);
         // One that comes next is fetched before it does.
@@ -332,7 +355,7 @@ void bloodcast_films_in(Window *w, BloodcastFrame *f) {
     if (!count || !w->gpu || f->clip_count + FILMS > 0xFFFF) return;
     ImageInst *images = longer(&kept[1], &room[1], f->images, f->image_count, 2 * FILMS, sizeof *images, false);
     ClipRect *clips = longer(&kept[2], &room[2], f->clips, f->clip_count, FILMS, sizeof *clips, false);
-    QuadInst buttons[FILMS];
+    QuadInst buttons[2 * FILMS];
     size_t still = 0;
     for (int i = 0; i < FILMS; i++) {
         Film *m = &films[i];
@@ -344,13 +367,16 @@ void bloodcast_films_in(Window *w, BloodcastFrame *f) {
             tell(m, (uint8_t)m->turn);
             m->turn = -1;
         }
-        if (!m->image) continue;
         // It starts below the search field, where the notes do.
         float off = fmaxf(0, w->look.fade.head - m->y);
         if (off >= m->h) continue;
         _Float16 a = (_Float16)m->shown;
         clips[f->clip_count] = (ClipRect){ .rect = { m->x, m->y, m->w, m->h }, .radii = { BEND, BEND, BEND, BEND } };
-        images[f->image_count++] = (ImageInst){
+        // What stands there until the picture comes.
+        if (!m->image) {
+            _Float16 grey = 0.07f * a, b = BEND;
+            buttons[still++] = (QuadInst){ .rect = { m->x, m->y + off, m->w, m->h - off }, .kind = QUAD_RECT, .radii = { b, b, b, b }, .fill = { grey, grey, grey, grey } };
+        } else images[f->image_count++] = (ImageInst){
             .rect = { m->x, m->y + off, m->w, m->h - off }, .uv = { 0, off / m->h, 1, 1 }, .tint = { a, a, a, a }, .image = m->image,
             .flags = 255u << 8 | FLAG_CLIP_INDEX | (uint32_t)f->clip_count++ << 16,
         };

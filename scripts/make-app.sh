@@ -26,9 +26,6 @@ cp assets/Bloodcast.icns "$APP/Contents/Resources/Bloodcast.icns"
 cp LICENSE THIRD_PARTY.md "$APP/Contents/Resources/"
 # What’s New shows it when GitHub can’t be reached.
 cp CHANGELOG.md "$APP/Contents/Resources/"
-# The videos in What’s New come from the release on GitHub. Their first frames are here.
-if [ -d assets/news ]; then cp -R assets/news "$APP/Contents/Resources/"; fi
-cp assets/mac/AlloVariable.ttf "$APP/Contents/Resources/"
 cp -R licenses "$APP/Contents/Resources/"
 python3 scripts/texts.py pack "$APP/Contents/Resources/languages"
 python3 scripts/texts.py permissions "$APP/Contents/Resources"

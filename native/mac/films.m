@@ -1,6 +1,6 @@
 // The short videos in What's New. macOS plays them in a view between the words of the palette and its glass buttons,
-// so that Bloodcast itself draws nothing for them. Each has a still picture inside the app, which is its first frame:
-// that shows at once, stays when there is no network, and is all there is until a click for who asked for less motion.
+// so that Bloodcast itself draws nothing for them. Each has a still picture, which is its first frame: that is small and comes
+// first, and is all there is until a click for who asked for less motion. Both come from the release on GitHub, once.
 #import "shared.h"
 #import <AVFoundation/AVFoundation.h>
 #import <QuartzCore/QuartzCore.h>
@@ -25,9 +25,9 @@
 @property(nonatomic) AVQueuePlayer *player;
 @property(nonatomic) AVPlayerLooper *looper;
 @property(nonatomic) AVPlayerLayer *picture;
-// Whether any of it can be seen, whether it is to play then, and whether its file was asked for.
-@property(nonatomic) BOOL seen, wanted, asked;
-@property(nonatomic) CFTimeInterval failed;
+// Whether any of it can be seen, whether it is to play then, and whether its file and its still were asked for.
+@property(nonatomic) BOOL seen, wanted, asked, posed;
+@property(nonatomic) CFTimeInterval failed, unposed;
 @end
 
 static NSMutableDictionary<NSString *, BloodcastFilm *> *g_films;
@@ -44,12 +44,10 @@ static NSString *film_name(NSString *url) {
     return p[1].stringByDeletingPathExtension;
 }
 
-static NSString *shipped(NSString *name, NSString *type) { return name ? [NSBundle.mainBundle pathForResource:name ofType:type inDirectory:@"news"] : nil; }
-
 // Whether `url` is a film that can be shown here. Another one stays a link, and before macOS 26 they all do: there is no glass
 // that cuts them off below the search field.
 uint64_t bloodcast_film_known(const uint8_t *url, size_t len) {
-    if (@available(macOS 26.0, *)) @autoreleasepool { return shipped(film_name(bloodcast_text_of(url, len)), @"jpg") != nil; }
+    if (@available(macOS 26.0, *)) @autoreleasepool { return film_name(bloodcast_text_of(url, len)) != nil; }
     return 0;
 }
 
@@ -65,7 +63,8 @@ uint64_t bloodcast_film_known(const uint8_t *url, size_t len) {
     self.view.layer.cornerCurve = kCACornerCurveContinuous;
     self.view.layer.masksToBounds = YES;
     self.view.layer.contentsGravity = kCAGravityResizeAspectFill;
-    self.view.layer.contents = [[NSImage alloc] initWithContentsOfFile:shipped(self.name, @"jpg")];
+    // What stands there until the picture comes.
+    self.view.layer.backgroundColor = [NSColor colorWithWhite:0.5 alpha:0.14].CGColor;
     [self sign];
     return self;
 }
@@ -103,24 +102,39 @@ uint64_t bloodcast_film_known(const uint8_t *url, size_t len) {
 - (void)go {
     if (self.seen && self.wanted) { if (self.player) [self.player play]; else [self ask]; } else [self.player pause];
 }
-// From the app, from the last time, or from GitHub.
-- (void)ask {
-    if (self.asked || (self.failed && CACurrentMediaTime() - self.failed < 30)) return;
-    self.asked = YES;
-    NSString *own = shipped(self.name, @"mp4");
-    if (own) { [self open:[NSURL fileURLWithPath:own]]; return; }
+// Hands over its file of `type`, from the last time or from GitHub. It begins with `start`, `skip` bytes in. Without one it
+// gets nil, and later is another try.
+- (void)get:(NSString *)type start:(NSData *)start skip:(NSUInteger)skip then:(void (^)(NSURL *))then {
     NSURL *kept = [NSFileManager.defaultManager URLsForDirectory:NSCachesDirectory inDomains:NSUserDomainMask].firstObject;
     // Each release has a folder of its own there, too.
     kept = [[kept URLByAppendingPathComponent:@"Bloodcast/news" isDirectory:YES] URLByAppendingPathComponent:self.url.stringByDeletingLastPathComponent.lastPathComponent isDirectory:YES];
-    NSURL *file = [kept URLByAppendingPathComponent:self.url.lastPathComponent];
-    if ([file checkResourceIsReachableAndReturnError:nil]) { [self open:file]; return; }
-    __weak BloodcastFilm *same = self;
-    bloodcast_fetch(self.url, @"application/octet-stream", FILM_MOST, ^(NSData *data) {
-        // Without an answer the picture stays, and later is another try.
-        if (data.length < 12 || memcmp((const char *)data.bytes + 4, "ftyp", 4)) { same.asked = NO; same.failed = CACurrentMediaTime(); return; }
+    NSURL *file = [kept URLByAppendingPathComponent:[self.name stringByAppendingPathExtension:type]];
+    if ([file checkResourceIsReachableAndReturnError:nil]) { then(file); return; }
+    NSString *from = [[self.url substringToIndex:self.url.length - self.url.pathExtension.length] stringByAppendingString:type];
+    bloodcast_fetch(from, @"application/octet-stream", FILM_MOST, ^(NSData *data) {
+        if (data.length < skip + start.length || ![[data subdataWithRange:NSMakeRange(skip, start.length)] isEqual:start]) { then(nil); return; }
         [NSFileManager.defaultManager createDirectoryAtURL:kept withIntermediateDirectories:YES attributes:nil error:nil];
-        if ([data writeToURL:file atomically:YES]) [same open:file];
+        then([data writeToURL:file atomically:YES] ? file : nil);
     });
+}
+- (void)pose {
+    if (self.posed || (self.unposed && CACurrentMediaTime() - self.unposed < 30)) return;
+    self.posed = YES;
+    __weak BloodcastFilm *same = self;
+    [self get:@"jpg" start:[NSData dataWithBytes:"\xFF\xD8\xFF" length:3] skip:0 then:^(NSURL *file) {
+        NSImage *still = file ? [[NSImage alloc] initWithContentsOfURL:file] : nil;
+        if (still) same.view.layer.contents = still;
+        else same.posed = NO, same.unposed = CACurrentMediaTime();
+    }];
+}
+- (void)ask {
+    if (self.asked || (self.failed && CACurrentMediaTime() - self.failed < 30)) return;
+    self.asked = YES;
+    __weak BloodcastFilm *same = self;
+    [self get:@"mp4" start:[NSData dataWithBytes:"ftyp" length:4] skip:4 then:^(NSURL *file) {
+        if (file) [same open:file];
+        else same.asked = NO, same.failed = CACurrentMediaTime();
+    }];
 }
 - (void)open:(NSURL *)file {
     // Loaded with the first film, and not whenever Bloodcast starts.
@@ -190,6 +204,7 @@ uint64_t bloodcast_films(const uint8_t *urls, size_t len, const float *rects, si
                 f.view.alphaValue = r[4];
                 moved = 1;
             }
+            [f pose];
             BOOL seen = r[4] > 0 && NSIntersectsRect(at, g_screen.bounds);
             if (seen != f.seen) { f.seen = seen; [f go]; }
             // One that comes next is fetched before it does.
