@@ -5,7 +5,8 @@ verify: check test test-mac test-ui
 check:
 	blood pkg fetch
 	blood check
-	blood lint
+	blood lint --dead
+	python3 -B scripts/sizes.py
 	python3 -B benchmarks/workload.py --check
 	python3 -B scripts/texts.py check
 

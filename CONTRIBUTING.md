@@ -23,7 +23,8 @@ open --env BLOODCAST_PINNED=1 dist/Bloodcast.app
 ```sh
 blood pkg fetch
 blood check
-blood lint
+blood lint --dead
+python3 scripts/sizes.py
 blood test
 ./scripts/make-app.sh
 mkdir -p /tmp/bc && BLOODCAST_VERIFY_DIR=/tmp/bc dist/Bloodcast.app/Contents/MacOS/bloodcast
@@ -37,6 +38,9 @@ The files ending in `-window.png` show the windows with their glass.
 
 On Linux, `.github/workflows/portable.yml` names what the build needs, and `./scripts/make-linux.sh` takes the place of
 `make-app.sh`. The self-check runs without windows there: put `BLOODCAST_HEADLESS=1` before it.
+
+`blood lint --dead` also names what nothing uses any more, and `sizes.py` what has grown too long: a file may have 1000
+lines and a function 120. The few that are longer are in `scripts/sizes.txt` and may only shrink.
 
 New behaviour needs a test. Those of `calc.blood` are in `tests/unit/calc_tests.blood`, and so on. `tests/native` checks the
 native code for a Mac, and `tests/ui` runs the whole app. Anything that ends a session or destroys data must ask first, with Cancel
