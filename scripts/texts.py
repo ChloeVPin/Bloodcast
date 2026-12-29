@@ -358,7 +358,7 @@ def texts():
 
     for path in sorted(glob.glob(os.path.join(ROOT, "*.blood"))):
         name = os.path.basename(path)
-        if name.endswith("_tests.blood") or name in NOT_THESE:
+        if name in NOT_THESE:
             continue
         src = open(path, encoding="utf-8").read()
         for m in re.finditer(r'\b(counted|count_of|count_ago)\((?:[^()"]|\([^()]*\))*, "([a-z ]+)"\)', src):

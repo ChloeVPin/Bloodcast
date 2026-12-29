@@ -67,6 +67,7 @@
 | `art.blood` | Which icons a frame needs, and keeping them ready |
 | `timers.blood`, `watch.blood` | Timers: reading a question, their rows, ringing, handing them over; the stopwatch |
 | `selfcheck.blood` | The live self-check |
+| `tests/unit`, `tests/native`, `tests/ui` | Tests of each file above; of the native code for a Mac; of the whole app |
 
 `native.blood` lists everything Bloodcast asks of the system. `native/mac` answers it on a Mac, and
 `native/linux` on Linux, for X11 and Wayland. Shared code never says "Mac": where words differ it uses `s.os.pick`.

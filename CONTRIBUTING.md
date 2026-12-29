@@ -38,7 +38,8 @@ The files ending in `-window.png` show the windows with their glass.
 On Linux, `.github/workflows/portable.yml` names what the build needs, and `./scripts/make-linux.sh` takes the place of
 `make-app.sh`. The self-check runs without windows there: put `BLOODCAST_HEADLESS=1` before it.
 
-New behaviour needs a test. Anything that ends a session or destroys data must ask first, with Cancel
+New behaviour needs a test. Those of `calc.blood` are in `tests/unit/calc_tests.blood`, and so on. `tests/native` checks the
+native code for a Mac, and `tests/ui` runs the whole app. Anything that ends a session or destroys data must ask first, with Cancel
 selected.
 
 ## Translations
