@@ -488,6 +488,8 @@ uint64_t bloodcast_picture_copy(uint64_t name) {
     return [pb setData:d forType:NSPasteboardTypePNG];
 }
 
+NSData *bloodcast_picture(uint64_t name) { return g_pictures[@(name)]; }
+
 // Lets go of every picture but those in `keep`, numbers separated by spaces.
 void bloodcast_pictures_keep(const uint8_t *keep, size_t len) {
     if (!g_pictures.count) return;

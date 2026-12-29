@@ -1215,15 +1215,15 @@ static void turn_view(void) {
 }
 
 static int64_t g_right = -1;
-// The last press of the left button in the palette, until it was asked for.
+// The last press of the left button in the palette, until it is over.
 static NSEvent *g_press;
-
 // Where the palette was right-clicked since the last call, as x * 65536 + y in whole points from its top left,
 // or -1. Blood has no message for the right button, so the first call begins to listen for it.
 int64_t bloodcast_right_click(void) {
     static id monitor;
     if (!monitor) {
-        monitor = [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskRightMouseDown | NSEventMaskLeftMouseDown handler:^NSEvent *(NSEvent *e) {
+        monitor = [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskRightMouseDown | NSEventMaskLeftMouseDown | NSEventMaskLeftMouseUp handler:^NSEvent *(NSEvent *e) {
+            if (e.type == NSEventTypeLeftMouseUp) { g_press = nil; return e; }
             BOOL right = e.type == NSEventTypeRightMouseDown || (e.modifierFlags & NSEventModifierFlagControl);
             g_press = !right && e.window && e.window == bloodcast_palette_window() ? e : nil;
             NSView *metal = right && e.window && e.window == bloodcast_palette_window() ? bloodcast_metal_in(e.window.contentView) : nil;
@@ -1242,6 +1242,7 @@ int64_t bloodcast_right_click(void) {
 }
 
 static bool left_is_down(void) { return NSEvent.pressedMouseButtons & 1; }
+NSEvent *bloodcast_last_press(void) { return g_press; }
 
 // The palette was just pressed where nothing is. Moves it along with the pointer until that is let go, and returns 1.
 // Returns 2 for the second click of a double click, and 0 when the button is up already.
@@ -1478,7 +1479,7 @@ static bool g_gave_up;
 // Whether a new start would lose something under way, or a shortcut pressed just then: it waits until the
 // user pauses.
 uint64_t bloodcast_busy(void) {
-    return g_gave_up || bloodcast_texts_unread() > 0 || g_under_way > 0 || g_restarting > 0 || bloodcast_clipboard_lent() || g_failure_count > 0 || g_over.count > 0 || g_tell.visible || bloodcast_picks_color()
+    return g_gave_up || bloodcast_texts_unread() > 0 || g_under_way > 0 || g_restarting > 0 || bloodcast_clipboard_lent() || g_failure_count > 0 || g_over.count > 0 || g_tell.visible || bloodcast_picks_color() || bloodcast_drag_busy()
         || CGEventSourceSecondsSinceLastEventType(kCGEventSourceStateCombinedSessionState, kCGAnyInputEventType) < 5.0;
 }
 

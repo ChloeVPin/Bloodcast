@@ -50,6 +50,20 @@ pub fn Clip.title(c: Clip) -> str {
     if names.len() == 1u64 { names[0].clone() } else { "${names.len()} files: ${std.text.join(names, ", ")}" }
 }
 
+/// How well a copy fits: by what it says, or else by the app it was copied in. `safari` finds what came from there, and
+/// `safari bread` what of it is about bread. `q` is plain already.
+pub fn clip_score(q: str, text: str, from: str) -> i64 {
+    let words = plain(text)
+    let own = text_score(q, words)
+    // One letter begins too many names.
+    if own >= 0 || q.len() < 2u64 { return own }
+    let app = plain(from)
+    // Only how a word of the name begins, for which there are 700 or more, and below whatever says it itself.
+    if text_score(q, app) >= 700 { return 400 }
+    if !q.contains(" ") { return -1 }
+    if text_score(q, "$app $words") > 0 { 300 } else { -1 }
+}
+
 /// A number that most likely no other text has.
 pub fn text_number(text: str) -> i64 {
     let n: u64 = 14695981039346656037

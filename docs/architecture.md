@@ -31,7 +31,9 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `prefs.blood` | `settings.txt` and hotkey parsing |
 | `tongue.blood` | The user’s language: finding the translation of a text where it is shown |
 | `native.blood`, `native/mac/bloodcast_mac.m` | Glass, menus, right clicks, opening, running commands, pasting, clipboard marks, login item, screen lock, the request to GitHub |
-| `selfcheck.blood`, `selfcheck_bar.blood` | The live self-check |
+| `hand.blood`, `native/mac/drag.m` | Moving the window with the pointer, and dragging something out of it into another app |
+| `lookups.blood` | Asking, turn by turn, whether what was looked for in the background is there |
+| `selfcheck.blood`, `selfcheck_more.blood`, `selfcheck_bar.blood` | The live self-check. New steps go into `selfcheck_more.blood` |
 
 ### src/search
 
@@ -44,6 +46,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `menus.blood` | The rows of the menus macOS draws |
 | `sources.blood` | Commands and snippets, and what the system has to open |
 | `sources_mac.blood`, `sources_linux.blood` | Apps, settings panes and system actions of each |
+| `places.blood`, `native/mac/places.m` | The single settings that macOS lists for each of its pages |
 | `order.blood` | The order of favorites and pinned copies, and what is hidden from the search |
 | `bindings.blood` | Aliases, and global shortcuts for what the search finds |
 | `past.blood` | The searches before, which Up brings back |
@@ -75,6 +78,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 |---|---|
 | `windows.blood` | Where each window command puts a window, and the list of open windows |
 | `clips.blood` | Clipboard history |
+| `loads.blood` | What of the results can be dragged, and as what |
 | `bookmarks.blood` | Reading the bookmark files of web browsers, Firefox's packed ones too |
 | `projects.blood` | What the code editors on this computer had open last, from their own files |
 | `examples.blood` | What You Can Type: the examples, and which ones this computer can do |

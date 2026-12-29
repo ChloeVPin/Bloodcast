@@ -86,6 +86,7 @@ struct PaletteWindow {
     grabbed_x: f32 = 0.0
     grabbed_y: f32 = 0.0
     grabbed_search: bool = false
+    hand: Hand = Hand {}
     /// The room of the display that the opening is on, until the palette is there too. The pointer may go elsewhere meanwhile.
     room: Option<ui.Rect> = .None
     /// It stays when another app gets the keyboard, to take pictures of it. For development only.
@@ -160,51 +161,6 @@ fn PaletteWindow.room_now(p: PaletteWindow) -> ui.Rect needs { ui.WindowHost } {
 /// Where it goes on screen.
 pub fn wanted_place(s: State) -> Away { if s.setup.on { s.setup.place ?? s.prefs.moved } else { s.prefs.moved } }
 
-/// The palette was pressed where nothing is. It goes along with the pointer, and a double click puts it back.
-fn PaletteWindow.grab(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native } {
-    let how = Native.grab_palette()
-    if how == 0u64 { return }
-    if how == 1u64 {
-        p.grabbed = true
-        p.grabbed_x = Native.palette_x()
-        p.grabbed_y = Native.palette_y()
-        p.grabbed_search = !s.setup.on
-    } else {
-        p.grabbed = false
-        if s.setup.on {
-            s.setup.place = .Some(Away {})
-            p.place(s)
-            return
-        }
-        s.prefs.moved = Away {}
-        p.place(s)
-        keep_place(mut s)
-    }
-    // Nobody tells the view when it is let go.
-    p.w.input_with(mut s, .Cancel, draw, on_msg)
-}
-
-/// Once the palette is let go, remember where.
-fn PaletteWindow.settle(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native } {
-    if !p.grabbed || Native.holds_palette() == 1u64 { return }
-    p.grabbed = false
-    // The search may still be where the setup was, and a click there moves nothing.
-    if p.grabbed_x == Native.palette_x() && p.grabbed_y == Native.palette_y() { return }
-    let r = (p.sh.window_display() ?? ui.DisplayMetrics.zero()).visible_rect()
-    if r.w <= 0.0 || r.h <= 0.0 { return }
-    let moved = p.left_at(s, r)
-    // Where the setup is moved says nothing about the search.
-    if !p.grabbed_search {
-        if s.setup.on { s.setup.place = .Some(moved) }
-        return
-    }
-    if moved == s.prefs.moved { return }
-    s.prefs.moved = moved
-    keep_place(mut s)
-}
-
-fn keep_place(mut s: State) { s.changed.push(("position", "${s.prefs.moved.right} ${s.prefs.moved.down}")) }
-
 fn PaletteWindow.hide(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native } {
     if !s.headless {
         Native.restore_input()
@@ -212,7 +168,7 @@ fn PaletteWindow.hide(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
         if !has_window(s) {
             // Hiding the whole app gives the keyboard back to the one before.
             let _ = p.sh.hide_to_app(0i32)
-        } else if p.left || target <= 0 {
+        } else if p.left || target <= 0 || p.lost_at != 0u64 && Native.keys_went() == 2u64 {
             p.sh.set_visible(false)
         } else {
             let _ = p.sh.hide_to_app(target.to_i32())
@@ -237,6 +193,7 @@ priv fn PaletteWindow.gone(mut p: PaletteWindow, mut s: State) needs { ui.Window
     p.had_focus = false
     p.left = false
     p.lost_at = 0u64
+    p.hand = Hand {}
     Native.look("")
     s.look.peeked = ""
     s.art.drop_thumbs_but(mut p.sh, [])
@@ -410,7 +367,7 @@ fn PaletteWindow.listen(mut p: PaletteWindow, mut s: State, wait_ms: u64) -> boo
     if p.visible { keep_search_focus(mut s, mut p.w) }
     let count = p.sh.poll_window(wait_ms, mut ev, mut p.w, ui.OutlineText {})
     for i in 0..count {
-        if !ui.engine.route_event_step_with(mut p.sh, palette_event(s.os, ev[i]), mut p.w, mut s, draw, on_msg) { return false }
+        if !ui.engine.route_event_step_with(mut p.sh, p.hand.heard(s.os, ev[i]), mut p.w, mut s, draw, on_msg) { return false }
     }
     let composing = p.w.eph.preedit is .Some(_)
     if composing != s.composing {
@@ -443,7 +400,11 @@ fn PaletteWindow.listen(mut p: PaletteWindow, mut s: State, wait_ms: u64) -> boo
             let y = p.ev.get(i).b.to_f32() / 16.0
             moved = .Some((x, y))
         } else if k == ui.engine.EV_DOWN {
-            if !s.headless && palette_grip(s, p.w, p.ev.get(i).a.to_f32() / 16.0, p.ev.get(i).b.to_f32() / 16.0) { p.grab(mut s) }
+            p.press_on(mut s, p.ev.get(i).a.to_f32() / 16.0, p.ev.get(i).b.to_f32() / 16.0)
+        } else if k == ui.engine.EV_UP {
+            p.hand.pressed = .None
+            // Nothing is dragged for real in the self-check, so nobody says when it ends.
+            if s.sandbox { p.hand.carries = false }
         } else if k == ui.EV_REOPEN {
             // The user opened the app again while it was running.
             if !p.visible { s.toggle = true } else if setup_stays(s) { s.summon = true }
@@ -477,8 +438,10 @@ fn PaletteWindow.listen(mut p: PaletteWindow, mut s: State, wait_ms: u64) -> boo
         s.dirty = true
     }
     if moved is .Some(at) {
-        let row = pointed_row(s, p.w, at.0, at.1)
-        point_at(mut s, at.0, at.1, row)
+        if !p.pull(mut s, at.0, at.1) {
+            let row = pointed_row(s, p.w, at.0, at.1)
+            point_at(mut s, at.0, at.1, row)
+        }
     }
     // Come to rest on a whole point, so icons and text stay sharp.
     if !scrolling && !s.scroll_push && s.scroll != std.f32.round(s.scroll) { scroll_to(mut s, std.f32.round(s.scroll)) }
@@ -526,7 +489,7 @@ fn PaletteWindow.after_look(mut p: PaletteWindow, mut s: State) needs { ui.Windo
 
 /// The palette lost the keyboard. It goes away when another app or window has it, and takes it back when none does.
 fn PaletteWindow.after_loss(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native, std.sys.Clock } {
-    if p.lost_at == 0u64 || !p.visible || s.look.away { return }
+    if p.lost_at == 0u64 || !p.visible || s.look.away || p.hand.carries { return }
     let went = Native.keys_went()
     if went != 2u64 && std.sys.Clock.now() - p.lost_at < LOSS_NS { return }
     p.lost_at = 0u64
@@ -883,8 +846,8 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
             if !headless && said.len() > 0u64 { Native.announce(said) }
         }
         p.after_look(mut state)
-        p.after_loss(mut state)
         p.settle(mut state)
+        p.after_loss(mut state)
         if Native.icons_outdated() == 1u64 {
             state.art.drop_files(mut p.sh)
             for q in mut panes { state.pane.art.drop_files(mut q.sh) }
@@ -961,6 +924,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
         // An alias may still have been in the making.
         if state.changed.len() > 0u64 || state.binding_edits.len() > 0u64 { save_changes(mut state) }
     }
+    Native.drag_finish()
     drop_hotkeys(mut state, mut p.sh)
     Native.restore_input()
     p.sh.close()

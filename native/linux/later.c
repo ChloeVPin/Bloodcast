@@ -19,6 +19,11 @@ uint64_t bloodcast_form_state(void) { return 0; }
 float bloodcast_form_room(uint64_t side) { (void)side; return 0; }
 void bloodcast_look(const uint8_t *path, size_t path_len) { (void)path; (void)path_len; }
 uint64_t bloodcast_looking(void) { return 0; }
+// Nothing can be dragged out of the search yet, see loads.blood.
+void bloodcast_drag_near(const uint8_t *paths, size_t len, uint64_t picture, uint64_t pictured) { (void)paths; (void)len; (void)picture; (void)pictured; }
+uint64_t bloodcast_drag_out(uint64_t kind, uint64_t picture, const uint8_t *what, size_t what_len, const uint8_t *name, size_t name_len, const float *box, size_t count) { (void)kind; (void)picture; (void)what; (void)what_len; (void)name; (void)name_len; (void)box; (void)count; return 0; }
+uint64_t bloodcast_drag_end(void) { return 0; }
+void bloodcast_drag_finish(void) {}
 uint64_t bloodcast_lock_screen(void) { return 0; }
 // The pages of a Linux desktop's settings say what is on them in their own files, see sources_linux.blood.
 uint64_t bloodcast_places(const uint8_t *pages, size_t len, uint8_t *out, size_t cap) { (void)pages; (void)len; (void)out; (void)cap; return 0; }

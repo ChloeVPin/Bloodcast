@@ -965,7 +965,6 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             s.prefs.bar = true
             c.step = 126
         }
-        127 | 128 | 129 => check_bar(mut c, p, mut s)
         120 => expect(mut c, "an app that runs is hidden", there),
         121 => {
             expect(mut c, "and has nothing to hide then", there)
@@ -992,7 +991,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
                 c.step = 119
             }
         }
-        _ => {}
+        _ => check_more(mut c, p, mut s)
     }
     c.step += 1u64
     // Capturing a window can take longer than the delay before the next input.

@@ -179,3 +179,22 @@ test "files go to the clipboard of a Mac and come back" {
         assert said == "" && gone == 0u64
     }
 }
+
+/// The copies that `q` finds, in their order.
+priv fn copies_found(mut s: State, q: str) -> str {
+    update(mut s, .SetQuery(q.clone()))
+    std.text.join([s.clipboard[r.source].text.clone() for r in s.results], " / ")
+}
+
+test "a copy is found by the app it came from" {
+    let s = State {}
+    s.clipboard = [Clip { text: "Rye bread, 500 g", from: "Safari" }, Clip { text: "Milk", from: "Safari" }, Clip { text: "On safari in Kenya", from: "Notes" }, Clip { text: "Bread knife", from: "Mail" }, Clip { text: "bread and safari" }]
+    update(mut s, .SetMode(.Clipboard))
+    // What says it itself comes first.
+    assert copies_found(mut s, "safari") == "On safari in Kenya / bread and safari / Rye bread, 500 g / Milk"
+    assert copies_found(mut s, "safari bread") == "bread and safari / Rye bread, 500 g"
+    assert copies_found(mut s, "bread safari") == "bread and safari / Rye bread, 500 g"
+    assert copies_found(mut s, "Mai") == "Bread knife"
+    // Not in the middle of a name, nor by one letter.
+    assert copies_found(mut s, "fari kni") == "" && clip_score("fari", "Milk", "Safari") == -1 && clip_score("s", "Milk", "Safari") == -1
+}

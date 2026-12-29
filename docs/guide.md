@@ -25,6 +25,8 @@ On Linux, Cmd is Ctrl, Option is Alt and Return is Enter. More about it is [belo
 
 With a mouse, the highlight follows the pointer. Click to open. The button at the end of the row, or a right click, opens the same menu as Cmd+K. Drag any empty place to move Bloodcast. It opens there from then on, and a double click on an empty place puts it back.
 
+On a Mac, drag a file, an app or a copy out of the list into another app, a folder or the Dock. It is copied or linked, never moved. Esc lets go of it.
+
 ## What you can type
 
 Bloodcast shows examples itself: type `?`, or `help timer` for those about something. Return tries the selected one, and Esc goes back to the list.
@@ -128,7 +130,7 @@ The bolt in the menu bar opens Bloodcast, a view or Settings. It can also pause 
 
 ## Clipboard history
 
-The last 60 copies, with a preview and the app each came from. Images count too, the newest ones up to 16 MB together, and so do files copied in the Finder or another file manager. Of those only the place is remembered: one that was moved or deleted since can’t be pasted. In Settings you can turn it off, leave out images or some apps, or have it forget each copy after an hour, 8 hours, a day or a week.
+The last 60 copies, with a preview and the app each came from. Type the name of an app to see what was copied there, or `safari bread` for what of it is about bread. Images count too, the newest ones up to 16 MB together, and so do files copied in the Finder or another file manager. Of those only the place is remembered: one that was moved or deleted since can’t be pasted. In Settings you can turn it off, leave out images or some apps, or have it forget each copy after an hour, 8 hours, a day or a week.
 
 Cmd+F pins a copy, up to 40. Pinned ones stay on top and don't expire, until Bloodcast quits. To keep a copy for good, choose Save as Snippet, Save as Note or Save as Link in Cmd+K.
 

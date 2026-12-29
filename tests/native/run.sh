@@ -19,6 +19,7 @@ plutil -create xml1 "$tmp/Look.app/Contents/Info.plist"
 for pair in CFBundleExecutable=look CFBundleIdentifier=io.github.chloevpin.bloodcast.look CFBundlePackageType=APPL "$(sed -n 's/.*<key>\(NSAccentColorName\)<.key><string>\(.*\)<.string>/\1=\2/p' scripts/make-app.sh)"; do
     plutil -insert "${pair%%=*}" -string "${pair#*=}" "$tmp/Look.app/Contents/Info.plist"
 done
+clang -fobjc-arc -framework AppKit -framework CoreText -framework ImageIO -framework UniformTypeIdentifiers tests/native/drag.m native/mac/drag.m native/mac/type.m -o "$tmp/drag"
 clang -fobjc-arc -framework AppKit tests/native/sharp.m native/mac/sharp.m -o "$tmp/sharp"
 clang -Wall -Wextra -Werror tests/native/swing.c native/linux/liquid.c -o "$tmp/swing"
 tests/native/install.sh
@@ -31,6 +32,7 @@ look="$tmp/Look.app/Contents/MacOS/look"
 defaults read -g AppleAccentColor >/dev/null 2>&1 || "$look" C8152F 1
 # Where the check kept how clear glass is.
 defaults delete io.github.chloevpin.bloodcast.look >/dev/null 2>&1 || true
+"$tmp/drag"
 "$tmp/sharp"
 "$tmp/swing"
 "$tmp/menu_bar" "$tmp/languages"

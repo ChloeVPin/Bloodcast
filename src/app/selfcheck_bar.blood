@@ -1,4 +1,4 @@
-/// The last steps of the self-check before the setup: the search as a bar, see src/search/shape.blood, and a single setting of
+/// Steps of the self-check, see selfcheck_more.blood: the search as a bar, see src/search/shape.blood, and a single setting of
 /// macOS, see src/search/places.blood.
 namespace bloodcast
 
@@ -6,9 +6,6 @@ fn check_bar(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.Window
     if c.step == 129u64 {
         expect(mut c, "a single setting is found by the start of its name", s.os is .Linux || s.results.any(|r| r.kind is .Setting && r.key.contains("/")))
         save_palette(mut c, s, p, "78-one-setting")
-        begin_setup(mut s, false)
-        s.setup.step = 1
-        c.step = 122
         return
     }
     if c.step == 127u64 {
