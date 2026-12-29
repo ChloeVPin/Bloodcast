@@ -50,6 +50,8 @@ cp -R share/icons share/doc share/bloodcast "$TO/"
 sed "s|^Exec=bloodcast|Exec=\"$BIN/bloodcast\"|" share/applications/bloodcast.desktop > "$TO/applications/bloodcast.desktop"
 # So that links to it open.
 update-desktop-database -q "$TO/applications" 2>/dev/null || true
+MISSING=$(ldd "$BIN/bloodcast" 2>/dev/null | awk '/not found/ { print $1 }' | sort -u | tr '\n' ' ')
+[ -z "$MISSING" ] || { echo "Bloodcast is installed, but can't start before these are too: $MISSING" >&2; exit 1; }
 echo "Bloodcast is installed. Open it from your apps, or run $BIN/bloodcast"
 INSTALL
 chmod 755 "dist/$NAME/install.sh"

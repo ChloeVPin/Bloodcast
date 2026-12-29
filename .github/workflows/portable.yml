@@ -50,6 +50,17 @@ jobs:
         run: |
           mkdir home frames
           HOME=$PWD/home BLOODCAST_HEADLESS=1 BLOODCAST_VERIFY_DIR=$PWD/frames timeout 120 ./bloodcast
+      - name: Install it the way people do, as a package and into the home folder
+        run: |
+          export BLOODCAST_FILES=$PWD/dist
+          ./scripts/install-linux.sh
+          dpkg -s bloodcast | grep -Fx 'Status: install ok installed'
+          mkdir home-deb home-tar
+          HOME=$PWD/home-deb BLOODCAST_HEADLESS=1 BLOODCAST_VERIFY_DIR=$PWD/home-deb timeout 120 bloodcast > /dev/null
+          sudo apt-get remove -y bloodcast
+          mkdir -p home-tar/.local/bin && install -m755 bloodcast home-tar/.local/bin/
+          HOME=$PWD/home-tar ./scripts/install-linux.sh
+          HOME=$PWD/home-tar BLOODCAST_HEADLESS=1 BLOODCAST_VERIFY_DIR=$PWD/home-tar timeout 120 home-tar/.local/bin/bloodcast > /dev/null
       - name: See that it takes no processor time at rest
         run: |
           HOME=$PWD/home xvfb-run -a sh -c './bloodcast --autostart & sleep 4

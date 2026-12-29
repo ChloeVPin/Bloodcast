@@ -284,7 +284,7 @@ Undo in the same place takes back the last import, then the one before it. What 
 
 ## Updates
 
-When a newer version is out, a pill at the bottom left of the palette says so. Click it for the releases page. What’s New, in the search or in Settings, About, tells what changed in this version and the ones before. Type to find a change, press Tab for the next part and Cmd+P for another version. Bloodcast never downloads or installs anything by itself: quit it, then replace the copy in Applications. If you installed it with Homebrew, run `brew upgrade --cask chloevpin/tap/bloodcast` instead.
+When a newer version is out, a pill at the bottom left of the palette says so. Click it for the releases page. What’s New, in the search or in Settings, About, tells what changed in this version and the ones before. Type to find a change, press Tab for the next part and Cmd+P for another version. Bloodcast never downloads or installs anything by itself: quit it, then replace the copy in Applications. If you installed it with Homebrew, run `brew upgrade --cask chloevpin/tap/bloodcast` instead. On Linux, run the [install command](../README.md#linux) again.
 
 ## Privacy
 

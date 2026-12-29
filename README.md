@@ -37,7 +37,13 @@ open /Applications/Bloodcast.app
 
 ### Linux
 
-The Linux version is new. [Releases](https://github.com/ChloeVPin/Bloodcast/releases/latest) has a `.deb`, an `.rpm` and a `.tar.gz` for Intel and ARM. Install the first with `sudo apt install ./bloodcast-*.deb` and the second with `sudo dnf install ./bloodcast-*.rpm`. The third goes into your home folder with its `install.sh`. What differs from the Mac is in the [guide](docs/guide.md#on-linux).
+```sh
+curl -fsSL https://raw.githubusercontent.com/ChloeVPin/Bloodcast/main/scripts/install-linux.sh | sh
+```
+
+It installs the package for your system, or puts Bloodcast into your home folder where there is none. Run it again to update.
+
+To do it by hand, take a file from [Releases](https://github.com/ChloeVPin/Bloodcast/releases/latest) and run `sudo apt install ./bloodcast-*.deb`, `sudo dnf install ./bloodcast-*.rpm`, or the `install.sh` in the `.tar.gz`. If Ubuntu's App Center answers a double click on the `.deb` with "Something went wrong", any of these still works. What differs from the Mac is in the [guide](docs/guide.md#on-linux).
 
 ## Usage
 

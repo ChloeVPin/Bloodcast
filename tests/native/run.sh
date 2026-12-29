@@ -14,6 +14,7 @@ clang -fobjc-arc -framework AppKit -framework QuartzCore -framework AVFoundation
 clang -fobjc-arc -framework AppKit -framework QuartzCore tests/native/liquid.m native/mac/liquid.m -o "$tmp/liquid"
 clang -fobjc-arc -framework AppKit tests/native/sharp.m native/mac/sharp.m -o "$tmp/sharp"
 clang -Wall -Wextra -Werror tests/native/swing.c native/linux/liquid.c -o "$tmp/swing"
+tests/native/install.sh
 "$tmp/layouts"
 "$tmp/liquid"
 "$tmp/sharp"
