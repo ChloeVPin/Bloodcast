@@ -807,8 +807,8 @@ pub fn kind_name(item: ResultItem) -> str {
         .Calculator | .Currency | .Clipboard | .Fallback | .Printed | .Meaning | .Emoji | .MenuItem => ""
         .Command => match item.action {
             .Go(_) => "View"
-            .Ask(a) => if a.what.then is .Open { "Link" } else { "Command" }
-            .Fill(t) => if t.then is .Open { "Link" } else { "Command" }
+            .Ask(a) => if a.what.then is .Open && !(a.what.into is .Path) { "Link" } else { "Command" }
+            .Fill(t) => if t.then is .Open && !(t.into is .Path) { "Link" } else { "Command" }
             .Open(what) => if what.starts_with("/") { "Command" } else { "Link" }
             .RunShell(sh) => if runs_shortcut(sh) { "Shortcut" } else { "Command" }
             _ => "Command"

@@ -9,6 +9,7 @@ priv const IS_WEB: u64 = 16
 /// What the search over everything can be narrowed to, in the order of the menu: its bit, the filter's value and its name.
 priv const KINDS: [(u64, str, str); 5] = [(IS_APP, "app", "Apps"), (IS_FILE, "file", "Files"), (IS_COMMAND, "command", "Commands"), (IS_SETTING, "setting", "Settings"), (IS_WEB, "web", "Web")]
 
+@derive(Copy)
 pub struct Narrow {
     /// The bits of the kinds there are for these words.
     pub there: u64 = 0
@@ -65,8 +66,9 @@ fn finish_search(mut s: State, mut out: Vec<ResultItem>, typed: str, q: str, wal
     let .Some(at) = KINDS.find_index(|k| k.1 == s.only) else { return }
     let bit = KINDS[at].0
     out.retain(|r| kind_bit(r) == bit)
-    // The heading says what is shown.
-    for r in mut out { if r.section != "Did you mean" { r.section = KINDS[at].2.clone() } }
+    // The heading says what is shown. A link that was found asks what to look for, and the same one below looks for these
+    // words at once.
+    for r in mut out { if r.section != "Did you mean" && !(r.kind is .Fallback) { r.section = KINDS[at].2.clone() } }
 }
 
 /// Whether there is something to choose from. It is asked for every frame, and `filters_now` makes a list.

@@ -951,12 +951,12 @@ priv fn type_in_menu(mut s: State, text: str) {
     let from = text.floor_char_boundary(same)
     let added = text[from..text.floor_char_boundary(from + text.len() - s.query.len())].clone()
     for word in ["${s.menu.typed}$added", added.clone()] {
-        for i in 0..s.menu.items.len() {
-            if !has_word(word, s.menu.items[i].label) { continue }
-            s.menu.sel = i
-            s.menu.typed = word.clone()
-            return
-        }
+        // By what it is called here, and then by its English name.
+        let at = s.menu.items.find_index(|m| has_word(plain(word), plain(s.tongue.say(m.label)))) ?? s.menu.items.find_index(|m| has_word(word, m.label)) ?? s.menu.items.len()
+        if at == s.menu.items.len() { continue }
+        s.menu.sel = at
+        s.menu.typed = word.clone()
+        return
     }
 }
 

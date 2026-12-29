@@ -41,7 +41,8 @@ test "each kind shows only its own, under its name" {
     for (only, name) in [("app", "Apps"), ("command", "Commands"), ("setting", "Settings"), ("web", "Web")] {
         narrow_to(mut s, only)
         assert s.only == only && filter_name(s) == name && s.query == "s" && s.sel == 0u64 && s.scroll == 0.0
-        assert s.results.len() > 0u64 && s.results.len() < all && s.results.all(|r| r.section == name)
+        assert s.results.len() > 0u64 && s.results.len() < all
+        assert s.results.all(|r| r.section == (if r.kind is .Fallback { "Look elsewhere" } else { name }))
     }
     narrow_to(mut s, "")
     assert s.results.len() == all && filter_name(s) == "Everything"
@@ -57,6 +58,14 @@ test "a row is of the kind that it is called" {
         s.only = only.clone()
         rebuild(mut s)
         assert std.text.ascii_lower_str(first) == query && s.results.any(|r| r.title == first)
+    }
+    // A file on this computer is no link, also when its path is filled in first.
+    for path in ["~/Notes/{date}.md", "~/Notes/{query}.md", "~/Notes/log.md"] {
+        s.commands = [CommandEntry { name: "Daily Log", kind: "app", value: path.clone() }]
+        s.only = ""
+        update(mut s, .SetQuery(""))
+        update(mut s, .SetQuery("daily log"))
+        assert kind_bit(s.results[0]) == IS_COMMAND
     }
     let dictionary = ResultItem { kind: .Fallback, title: "Look Up", payload: "", action: .Open("dict://a") }
     let answer = ResultItem { kind: .Calculator, title: "4", payload: "", action: .Copy("4") }
@@ -181,4 +190,37 @@ test "a folded bar has no filter" {
     narrow_to(mut s, "app")
     take_in(mut s, .Hide)
     assert is_bar(s) && s.only == "" && !has_filter(s)
+}
+
+test "nothing found says so at once while the files that are looked for would not show" {
+    let s = many_kinds()
+    update(mut s, .SetQuery("s"))
+    narrow_to(mut s, "app")
+    update(mut s, .SetQuery("szzz"))
+    s.look.waiting = true
+    assert s.results.len() == 0u64 && !coming(s) && spoken(s).starts_with("No results")
+    s.only = "file"
+    assert coming(s) && spoken(s) == ""
+}
+
+test "a link that is found and the search for the same words keep apart" {
+    let s = many_kinds()
+    s.commands = [CommandEntry { name: "Search Shop", kind: "url", value: "https://example.com/?q={query}" }, CommandEntry { name: "Search Mail", kind: "shell", value: "true" }]
+    update(mut s, .SetQuery("search"))
+    narrow_to(mut s, "web")
+    let shops = [r.section.clone() for r in s.results if r.title == "Search Shop"]
+    assert shops == ["Web", "Look elsewhere"]
+}
+
+test "letters in a menu pick a row by the name it has here" {
+    let s = many_kinds()
+    s.tongue = tongue_of("ru", "0\tEverything\n0\tSettings", "Русский\t0\t0\t0\t0\nВсё\nНастройки") ?? Tongue {}
+    update(mut s, .SetQuery("s"))
+    update(mut s, .OpenFilter)
+    assert said_menu_title(s) == s.tongue.say("Show")
+    update(mut s, .SetQuery("sн"))
+    assert s.menu.items[s.menu.sel].label == "Settings"
+    // Its English name still does.
+    update(mut s, .SetQuery("sf"))
+    assert s.menu.items[s.menu.sel].label == "Files" && s.query == "s"
 }
