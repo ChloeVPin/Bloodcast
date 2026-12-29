@@ -333,6 +333,11 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
         .Carry(deed) => carry_out(mut s, deed),
         .StartTimer(t) => start_timer(mut s, t),
         .StopTimer(id) => stop_timer(mut s, id),
+        .Dock { path, keep } => {
+            // The palette stays, for the next one.
+            if Native.dock(if keep { 1u64 } else { 0u64 }, path) == 1u64 { note_docked(mut s, path, keep) } else { complain(mut s, "macOS did not let Bloodcast change the Dock") }
+            s.dirty = true
+        }
         .ChooseMenu(id) => choose_menu(mut s, id),
         .Reload => s.need_reload = true,
         .OpenSettings => s.pane.show = true,
@@ -349,6 +354,7 @@ fn sync_menus(s: State) needs { Native } {
     if s.headless { return }
     let _ = Native.set_menus(said_rows(s.tongue, APP_ROWS), said_rows(s.tongue, HELP_ROWS), said_rows(s.tongue, icon_rows(s)))
     let _ = Native.menu_icon(if !s.prefs.menu_bar { 0u64 } else if s.paused { 2u64 } else { 1u64 })
+    if !s.sandbox { Native.watch_pinch(if s.prefs.pinch { 1u64 } else { 0u64 }) }
 }
 
 /// Do what was chosen in a menu since the last turn.
