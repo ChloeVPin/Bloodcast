@@ -137,6 +137,7 @@ priv fn Tongue.find(t: Tongue, text: str, deep: u64) -> Option<str> {
     if said_parts(t, text, " · ", false, deep) is .Some(said) { return .Some(said) }
     if said_parts(t, text, " › ", false, deep) is .Some(said) { return .Some(said) }
     if said_parts(t, text, ". ", true, deep) is .Some(said) { return .Some(said) }
+    if said_and_more(t, text, deep) is .Some(said) { return .Some(said) }
     if said_parts(t, text, ", ", true, deep) is .Some(said) { return .Some(said) }
     if said_parts(t, text, " and ", true, deep) is .Some(said) { return .Some(said) }
     if said_length(t, text) is .Some(said) { return .Some(said) }
@@ -187,6 +188,18 @@ priv fn said_parts(t: Tongue, text: str, by: str, every: bool, deep: u64) -> Opt
         return .Some(std.text.join(out, "$gap$both$gap"))
     }
     .Some(std.text.join(out, if by == ", " { comma(t) } else if !is_wide(t) { by.clone() } else if by == ". " { "。" } else { by.clone() }))
+}
+
+/// A text of several sentences with another one after it.
+priv fn said_and_more(t: Tongue, text: str, deep: u64) -> Option<str> {
+    let from: u64 = 0
+    while find_from(text, ". ", from) is .Some(i) {
+        if line_of(t.whole, text[0u64..i + 1u64]) is .Some(at) {
+            if t.find(text[i + 2u64..], deep + 1u64) is .Some(said) { return .Some("${t.said[at]}${if is_wide(t) { "" } else { " " }}$said") }
+        }
+        from = i + 1u64
+    }
+    .None
 }
 
 /// Chinese and Japanese have no spaces between words, and signs with their own room.

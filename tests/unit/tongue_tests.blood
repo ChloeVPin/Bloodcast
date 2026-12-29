@@ -83,3 +83,12 @@ test "the language is the system's unless another one is chosen" {
     assert choose_tongue("auto", "pt", have) == "pt-BR" && choose_tongue("auto", "pt_PT", have) == "pt-PT" && choose_tongue("auto", "es-MX", have) == "es-419" && choose_tongue("auto", "nn_NO", have) == "nb"
     assert choose_tongue("en", "de", have) == "" && choose_tongue("fr", "de", have) == "fr" && choose_tongue("xx", "de", have) == ""
 }
+
+test "a sentence after a text of two is translated as well" {
+    let texts = "0\tLinks go into a file. The rest is left out.\n0\tNot brought over: \u{1}t1."
+    let german = tongue_of("de", texts, "Deutsch\t0\t1\t0\t1\nLinks kommen in eine Datei. Der Rest entfällt.\nNicht übernommen: {1}.") ?? Tongue {}
+    assert german.say("Links go into a file. The rest is left out. Not brought over: icon, openWith.") == "Links kommen in eine Datei. Der Rest entfällt. Nicht übernommen: icon, openWith."
+    assert german.say("Links go into a file. The rest is left out. Something else.") == "Links go into a file. The rest is left out. Something else."
+    let chinese = tongue_of("zh-Hans", texts, "简体中文\t0\t0\t0\t1\n链接会加入文件。其余不导入。\n未导入：{1}。") ?? Tongue {}
+    assert chinese.say("Links go into a file. The rest is left out. Not brought over: icon.") == "链接会加入文件。其余不导入。未导入：icon。"
+}

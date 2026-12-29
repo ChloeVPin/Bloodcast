@@ -55,7 +55,7 @@ RULES = {
 NOT_THESE = {"emoji_data.blood", "chinese.blood", "zone_rules.blood", "selfcheck.blood", "package.blood", "zones.blood", "words.blood", "wording.blood",
     "habits.blood", "past.blood", "search.blood", "apple.blood:LIST_SHORTCUTS", "meaning.blood:SPEECH_PARTS", "native.blood"}
 SKIP = re.compile(r"""(?x)^(
-    actions.blood:(open_name|fill_and_use) | asking.blood:(conclude|command_template|asked_for) | bases.blood:(?!base_answer).* |
+    actions.blood:open_name | asking.blood:(conclude|command_template|asked_for) | bases.blood:(?!base_answer).* |
     bindings.blood:(BINDINGS_HEAD|bindings_head|is_target) | bookmarks.blood:(MOZ_MARK|FIREFOX_\w+|made_up_\w+|read_bookmarks) |
     calc.blood:(?!quick|angle_note).* | currency.blood:(RATES_\w+|\w+_MONEY|MONEY_SIGNS|rate_of|parse_rates|write_rates) |
     dates.blood:(LENGTHS|COUNTED|MONTHS|WEEKDAYS|HOLIDAYS|DAY_LEADS) | files.blood:.* | filing.blood:filing_script |
@@ -69,10 +69,10 @@ SKIP = re.compile(r"""(?x)^(
     tongue.blood:.* | undo.blood:(HALF_FILE|put_below) | main.blood:XXX )$""")
 # Words that look like a text and are a name, a key or a command.
 NAMES = re.compile(r"""(?x)^( Bloodcast | GitHub | Google | Google\ Chrome | Chrome | Firefox | Safari | Finder | CPU | macOS | VPN | Wi-Fi | RAYCFG | EUR | USD | JetBrains |
-    [A-Z0-9_]+ | (?s:.*\|.*) | \{argument.* | Window\ Snap.* | Bloodcast,\ .* | (Power|Login)[A-Z]\w+ | \w+Settings | (UK|Display)\S*\ .* | [KMGT]i?[Bb](it|ps)? | [KMGT]?(Bps|bps|Wh|Hz|Pa) | \{1\}\ to\ (usd|eur) | Apps\ Programs | Images\ Photos | Localization | UsersGroups | DisplaysExt | LockScreen | DateAndTime\ .* | Cal | Mac | Tesseract | PNG | SSH | Ctrl | Alt | Super | VS\ Code | .*\ before\ import.* | (?!\{1\}\ in\ ).*\.(tsv|txt|md|xml|vscdb|json|jsonlz4|code-workspace|app|extension|desktop)(\ .*)? | [\w./~-]*/[\w./~${}\ -]* | [A-Z]\w+Extension | \w+://.* | com\.\S+ | x-apple.* | [a-z_]+:.* |
+    [A-Z0-9_]+ | (?s:.*\|.*) | \{argument.* | Window\ Snap.* | Bloodcast,\ .* | (Power|Login)[A-Z]\w+ | \w+Settings | (UK|Display)\S*\ .* | [KMGT]i?[Bb](it|ps)? | [KMGT]?(Bps|bps|Wh|Hz|Pa) | \{1\}\ to\ (usd|eur) | Apps\ Programs | Images\ Photos | Localization | UsersGroups | DisplaysExt | LockScreen | DateAndTime\ .* | Cal | Mac | Tesseract | PNG | SSH | Ctrl | Alt | Super | VS\ Code | .*\ before\ import.* | (?!\{1\}\ in\ |\S+\ is\ damaged)\S*\.(tsv|txt|md|xml|vscdb|json|jsonlz4|code-workspace|app|extension|desktop)(\ .*)? | [\w./~-]*/[\w./~${}\ -]* | [A-Z]\w+Extension | \w+://.* | com\.\S+ | x-apple.* | [a-z_]+:.* |
     macOS\ refused | Bloodcast\ \{1\} | (Guernsey|Isle\ of\ Man|Jersey)\ Pound | IntelliJ.* | VS\ Code.* | Profile | Default\ Bookmarks | EEEE | [dMyHhm:,\ .]+ )$""")
 # Small letters that are shown all the same.
-SMALL = {"just now", "today", "tomorrow", "yesterday", "in {1}", "{1} ago", "{1} left", "the app in front", ", ticked", "answer", "less than a minute left", "{1} each", "no change",
+SMALL = {"import-undo.json is damaged. Move it out of {1} to import again", "just now", "today", "tomorrow", "yesterday", "in {1}", "{1} ago", "{1} left", "the app in front", ", ticked", "answer", "less than a minute left", "{1} each", "no change",
     "{1} more", "{1} less", "{1} free", "{1} of {2}", "tomorrow {1}", "yesterday {1}", "at {1}", "tomorrow at {1}", "{1} is a leap year", "text file", "in {1} years"}
 # Texts put together from words that other languages would bend: each is a text of its own.
 WHOLE = {

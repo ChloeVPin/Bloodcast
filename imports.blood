@@ -872,7 +872,7 @@ pub fn import_groups(p: Importing) -> Vec<FormGroup> {
     let word = if p.kind is .Snippets { "snippet" } else { "quicklink" }
     let ends: Vec<Control> = [button("import_cancel", "Cancel")]
     if n > 0u64 { ends.push(button("import_run", "Import $n")) }
-    let foot = if p.kind is .Snippets { "Snippets go into your snippets folder. A keyword becomes an alias, which finds the snippet in Bloodcast but doesn’t expand while you type." } else { "Quicklinks go into commands.tsv and open what they name, as in Raycast. Scripts and other files that run something are left out." }
+    let foot = if p.kind is .Snippets { "Snippets go into your snippets folder. A keyword becomes an alias, which finds the snippet in Bloodcast but doesn’t expand while you type." } else { "Quicklinks go into commands.tsv and open what they name. Scripts and other files that run something are left out." }
     if p.unused.len() > 0u64 { foot.push(" Not brought over: ${std.text.join(p.unused, ", ")}.") }
     let out: Vec<FormGroup> = [FormGroup { title: "Import from a File", rows: [FormRow { key: "import_file", title: p.file.clone(), sub: "${count_of(p.rows.len(), word)}. Nothing is changed yet", controls: ends }], foot }]
     let clashes = fate_count(p.rows, .Clash)
