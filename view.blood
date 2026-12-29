@@ -588,8 +588,8 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     let fact_st = v.style(ui.Style { font: quiet_font, color: .Some(ink_soft) })
     let dot_st = v.style(ui.Style { bg: .Some(ink_of(base, 0.45, 0.55)), radius: 1.5 })
     let plain = ui.StyleId.none()
-    // Round like the button in it and the panel around it.
-    let glide_st = v.style(ui.Style { bg: .Some(sel_fill), radius: FLOAT_RADIUS })
+    // The shape of the icon in it, and as far from it on every side.
+    let glide_st = v.style(ui.Style { bg: .Some(sel_fill), radius: ROW_RADIUS, corners: .Squircle })
     let menu_glide_st = v.style(ui.Style { bg: .Some(ink_of(base, 0.014, 0.085)), radius: 10.0, corners: .Squircle, overlay: true, blocks_input: false })
     let cap_st = v.style(ui.Style { bg: .Some(ink_of(base, 0.007, 0.06)), radius: CAP_D / 2.0 })
     let cap_ink = v.style(ui.Style { font: cap_font(), color: .Some(ink_soft) })
@@ -737,7 +737,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                         let sel_word = if split || menu { "" } else if s.results.get_view(s.sel) is .Some(it) { row_word(mut v, s, it, true, quiet_font) } else { "" }
                         let sel_h = cell_height(s, s.sel) - ROW_GAP
                         let sel_y = v.spring("glide_${s.shows}_${s.rows}", item_top(s, s.sel) + section_height(s, s.sel), ui.motion.LEAD)
-                        v.col("glide", ui.Box { w: .Fill, h: .Fixed { pt: 0.0 } }) { mut v =>
+                        v.col("glide", ui.Box { w: .Fill, h: .Fixed { pt: 0.0 }, pad: ui.Insets.xy(if grid { 0.0 } else { ROW_PAD - LIGHT_ROOM }, 0.0) }) { mut v =>
                             v.spacer("drop", .Fill, .Fixed { pt: sel_y })
                             if grid {
                                 let g = s.mode.grid()
@@ -757,7 +757,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                 v.space()
                                 // What Return does and the button are one thing, and move as one.
                                 if sel_word.len() > 0u64 { v.text("word", sel_word, hint_st) }
-                                more_button(mut v, s, more_face_st, dots_st, ROW_PAD)
+                                more_button(mut v, s, more_face_st, dots_st, LIGHT_ROOM)
                             } }
                         }
                         let above: f32 = 0.0

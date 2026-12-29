@@ -107,6 +107,44 @@ test "an icon that fills its square is made smaller, and others are left alone" 
     assert count == 12u64 && small[(1u64 * 20u64 + 10u64) * 4u64 + 3u64] == 0u8 && small[(10u64 * 20u64 + 10u64) * 4u64 + 3u64] == 255u8
 }
 
+test "an icon made smaller has no half pixels at its edges" {
+    let px = Vec.filled<u8>(28u64 * 28u64 * 4u64, 255u8)
+    // As many as are asked for, or one less when they cannot stand in the middle.
+    for how in [(24u64, 24u64), (23u64, 22u64)] {
+        let small = px.clone()
+        slim(mut small, 28u64, how.0)
+        let whole: u64 = 0
+        for x in 0..28u64 {
+            let a = small[(14u64 * 28u64 + x) * 4u64 + 3u64]
+            assert a == 0u8 || a == 255u8
+            if a == 255u8 { whole += 1u64 }
+        }
+        assert whole == how.1
+    }
+}
+
+test "the edge of an icon gives as much light on glass as other apps give it" {
+    // White, a color and black, each covering a part of a pixel, and one that is whole.
+    let px: Vec<u8> = [255u8, 255u8, 255u8, 82u8, 200u8, 100u8, 20u8, 128u8, 0u8, 0u8, 0u8, 128u8, 250u8, 120u8, 7u8, 255u8]
+    let soft = px.clone()
+    soften(mut soft, 2u64)
+    for i in 0..4u64 {
+        let a = px[i * 4u64 + 3u64].to_f32() / 255.0
+        // As solid as before, so that as much of the glass is seen.
+        assert soft[i * 4u64 + 3u64] == px[i * 4u64 + 3u64]
+        for k in i * 4u64..i * 4u64 + 3u64 {
+            // What Blood stores: the light of as much of the pixel as is covered.
+            let c = soft[k].to_f32() / 255.0
+            let light = if c <= 0.04045 { c / 12.92 * a } else { std.f32.pow((c + 0.055) / 1.055, 2.4) * a }
+            let stored = if light <= 0.0031308 { light * 12.92 } else { 1.055 * std.f32.pow(light, 1.0 / 2.4) - 0.055 }
+            assert std.f32.abs(stored * 255.0 - px[k].to_f32() * a) < 1.0
+        }
+    }
+    let empty = Vec.filled<u8>(16u64, 0u8)
+    soften(mut empty, 2u64)
+    assert empty == Vec.filled<u8>(16u64, 0u8)
+}
+
 test "icons, labels, pictures and emoji begin where the search does, and rows end as far from the other side" {
     let s = many(40u64)
     let w = drawn(s)

@@ -290,6 +290,7 @@ fn PaletteWindow.show(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
     s.more_contrast = Native.more_contrast() == 1u64
     if !s.headless { Native.rest(0u64) }
     let seen = seen_art(s)
+    s.art.lie_on(mut p.sh, !(ground(s) is .Paint))
     let _ = s.art.prepare(mut p.sh, seen, seen, if s.headless { 2.0 } else { Native.scale(0u64) }, ART_TO_OPEN)
     // Everything has its place after the first round, so that the keyboard, the scroll and the glass find theirs, and
     // the second makes a picture that is complete.
@@ -360,6 +361,7 @@ fn PaletteWindow.dress(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost
 /// Draw what changed.
 fn PaletteWindow.frame(mut p: PaletteWindow, mut s: State, dirty: bool) needs { ui.WindowHost, Native, std.sys.Clock } {
     // Blood redraws by itself after input, so look for newly needed icons on every turn.
+    s.art.lie_on(mut p.sh, !(ground(s) is .Paint))
     let fresh = s.art.prepare(mut p.sh, wanted_art(s), seen_art(s), if s.headless { 2.0 } else { Native.scale(0u64) }, ART_PER_TURN)
     if dirty || fresh { p.w.invalidate() }
     if !(dirty || fresh || s.scroll_push || p.w.wants_frame() || p.sh.has_pending_submit()) { return }

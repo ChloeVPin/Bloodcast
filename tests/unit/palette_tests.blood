@@ -1119,11 +1119,12 @@ priv fn drawn_scrolled(mut s: State) -> ui.Scene<Msg> {
     w
 }
 
-/// Whether the highlight of the list or of a menu lies on row `i`, and on no other.
+/// Whether the highlight of the list or of a menu lies on row `i`, and on no other. In the list it begins later than the row.
 priv fn key_on(w: ui.Scene<Msg>, place: ui.Id, i: u64) -> bool {
     let k = w.rect_of(place.child("glide").child("light")) ?? ui.Rect.zero()
     let r = w.rect_of(place.index(i)) ?? ui.Rect.zero()
-    k.h > 0.0 && k.x == r.x && k.w == r.w && k.h == r.h && std.f32.abs(k.y - r.y) < 0.1
+    let inset = if place == list_id() { ROW_PAD - LIGHT_ROOM } else { 0.0 }
+    k.h > 0.0 && k.x == r.x + inset && k.w == r.w - 2.0 * inset && k.h == r.h && std.f32.abs(k.y - r.y) < 0.1
 }
 
 test "one highlight is on screen, on what Return would act on" {
@@ -1151,6 +1152,15 @@ priv fn at(mut s: State, mut w: ui.Scene<Msg>, ms: u64) {
     w.invalidate()
     w.input_with(mut s, ui.Input.Tick { now_ns: ms * 1000000u64 }, draw, on_msg)
     let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
+}
+
+test "the highlight is as far from an icon on every side" {
+    let w = drawn(fixture())
+    let light = w.rect_of(list_id().child("glide").child("light")) ?? ui.Rect.zero()
+    // An app's icon is seen from here on, and as wide as a picture.
+    assert INSET - light.x == LIGHT_ROOM && light.h == ROW_PICTURE + 2.0 * LIGHT_ROOM
+    // On the other side is the round button.
+    assert WIN_W - INSET + LIGHT_ROOM == light.x + light.w
 }
 
 test "the highlight glides between rows, and starts afresh when the rows change" {

@@ -165,6 +165,8 @@ static bool opening_read(Opening *o, const uint8_t *text, size_t len) {
 // All that can be seen begins this far from the left of the glass, and ends as far from its right: icons, labels, emoji,
 // words, and the round button.
 #define INSET 24.0f
+// The light on a row lies 6 points around an icon.
+#define LIT_AT (INSET - 6)
 // Where the words beside an icon begin.
 #define WORDS_AT 54.0f
 // As wide as this, and its middle where the shader has it, at 524.
@@ -639,7 +641,7 @@ static void move_pane(Opening *o, float dt) {
     for (int i = 0; i < o->list_count; i++) if (t >= o->lists[i].at) now = i;
     if (now < 0) return;
     const OpeningList *l = &o->lists[now];
-    const float to[5] = { ROWS_AT, l->emoji ? TILE_FACE : is_answer(l) ? ANSWER_FACE : ROW_FACE, l->emoji ? TILES_AT : EDGE, l->emoji ? 12 : 16, l->emoji ? TILE_FACE : BAR_W - 2 * EDGE }, w = turns(0.34f);
+    const float to[5] = { ROWS_AT, l->emoji ? TILE_FACE : is_answer(l) ? ANSWER_FACE : ROW_FACE, l->emoji ? TILES_AT : LIT_AT, 12, l->emoji ? TILE_FACE : BAR_W - 2 * LIT_AT }, w = turns(0.34f);
     for (int i = 0; i < 5; i++) {
         if (now == 0 && t - l->at < 0.03f) o->lit[i] = to[i], o->lit_v[i] = 0;
         o->lit_v[i] += (w * w * (to[i] - o->lit[i]) - 2 * w * o->lit_v[i]) * dt;

@@ -27,6 +27,10 @@ const ICON_LATER: u64 = 0xFFFF_FFFF_FFFF_FFFFu64
 const ROW_ICON: f32 = 28.0
 /// A picture fills its square, and is as wide as an app's icon looks.
 const ROW_PICTURE: f32 = 22.0
+/// How much larger than an icon the light on a row is, on every side. Its corners are as much rounder than the icon's, which are
+/// a quarter of its width.
+pub const LIGHT_ROOM: f32 = 6.0
+pub const ROW_RADIUS: f32 = 12.0
 /// No icon of a file looks wider than this in a row.
 const ROW_WIDEST: f32 = 23.5
 const GLYPH_BOX: f32 = 20.0
@@ -88,6 +92,8 @@ pub struct Art {
 pub struct Shelf {
     pub art: Vec<Art> = []
     pub scale: f32 = 0.0
+    /// They lie on glass, and not on something that Blood paints.
+    pub on_glass: bool = false
     /// Icons are still missing: the last turn stopped at its limit.
     pub more: bool = false
 }
@@ -281,8 +287,10 @@ pub fn stand(mut px: Vec<u8>, side: u64, tall: u64, at: Stands, off: u64, least:
 /// would come close to the words beside it.
 pub fn slim(mut px: Vec<u8>, side: u64, most: u64) {
     let (first, end) = seen_columns(px, side, side, SEEN)
-    if first >= end || end - first <= most || most == 0u64 { return }
-    let step = (end - first).to_f32() / most.to_f32()
+    if first >= end || end - first <= most || most < 2u64 { return }
+    // As far from the middle as a whole pixel, or both edges would be half of one.
+    let whole = if (side - most) % 2u64 == 0u64 { most } else { most - 1u64 }
+    let step = (end - first).to_f32() / whole.to_f32()
     let middle = side.to_f32() / 2.0
     let was: Vec<u8> = []
     for i in 0..side * side * 4u64 { was.push(px[i]) }
@@ -313,6 +321,28 @@ pub fn slim(mut px: Vec<u8>, side: u64, most: u64) {
             px[to + 3u64] = std.f32.round(std.f32.min(255.0, sum[3] / (step * step))).to_u8()
         }
     }
+}
+
+priv fn to_linear(c: f32) -> f32 { if c <= 0.04045 { c / 12.92 } else { std.f32.pow((c + 0.055) / 1.055, 2.4) } }
+
+priv fn as_seen(c: f32) -> f32 { if c <= 0.0031308 { c * 12.92 } else { 1.055 * std.f32.pow(c, 1.0 / 2.4) - 0.055 } }
+
+/// Darken the pixels that an icon only partly covers. Blood reckons in linear light and lays the result on the glass as it is
+/// stored, where such a pixel comes out up to twice too bright, and stands around the icon as a ring of single pixels. Now it
+/// gives as much light as when any other app draws the icon, whatever lies behind it.
+pub fn soften(mut px: Vec<u8>, side: u64) {
+    for i in 0..side * side {
+        let at = i * 4u64
+        if px[at + 3u64] == 0u8 || px[at + 3u64] == 255u8 { continue }
+        let a = px[at + 3u64].to_f32() / 255.0
+        for k in at..at + 3u64 { px[k] = std.f32.round(as_seen(to_linear(px[k].to_f32() / 255.0 * a) / a) * 255.0).to_u8() }
+    }
+}
+
+/// Say whether the window's icons lie on glass, or on a panel that Blood paints, where their edges are another colour.
+fn Shelf.lie_on(mut h: Shelf, mut sh: ui.Window, glass: bool) needs { ui.WindowHost } {
+    if h.on_glass != glass { h.drop_files(mut sh) }
+    h.on_glass = glass
 }
 
 /// Draw and upload the icons in `wanted` that are missing, at most `limit`; the rest follow on the next turn.
@@ -369,6 +399,7 @@ fn Shelf.prepare(mut h: Shelf, mut sh: ui.Window, wanted: Vec<ArtSpec>, seen: Ve
         // A name without an icon is remembered too, or every turn would try it again.
         if side != 0u64 && spec.kind is .File && spec.stands != .Middle && spec.size <= ROW_ICON { slim(mut bytes, side, std.f32.round(ROW_WIDEST * scale).to_u64()) }
         if side != 0u64 { stand(mut bytes, side, side, spec.stands, std.f32.round(spec.off * scale).to_u64(), SEEN) }
+        if side != 0u64 && spec.kind is .File && h.on_glass { soften(mut bytes, side) }
         let image = if side == 0u64 { ui.ImageId.none() } else { sh.upload_image(bytes.view_of()[0u64..side * side * 4u64], side, side) }
         h.art.push(Art { spec: spec.clone(), image })
     }

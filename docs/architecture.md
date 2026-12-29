@@ -113,6 +113,9 @@ use another one, add its name to `scripts/fetch-icons.py` and run it. `folder`, 
 image. Keep icons on whole points: on a 1x display anything else blurs. Don't use Blood's `v.icon`; it
 scales app icons from 64 pixels in one rough step.
 
+`native/mac/sharp.m` makes an app's icon a whole number of pixels wide, or it has a gray line around it. `soften` in `art.blood`
+then darkens its half-covered pixels, on Linux too, because the glass would show them twice too bright.
+
 The app icon is `assets/Bloodcast.icon`, an Icon Composer document. After changing it, run
 `scripts/make-icon.sh`, which needs [Macbuild](https://github.com/ChloeVPin/Macbuild) but not an installed
 Xcode. The results are kept in `assets`, so building the app needs neither.

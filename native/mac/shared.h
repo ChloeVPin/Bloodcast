@@ -27,6 +27,7 @@ void bloodcast_wake_loop(void);
 NSImage *bloodcast_icon_named(NSString *name);
 // The icon of the app or file at `path`, `pt` points wide, made in the background and handed over on the main thread.
 void bloodcast_file_icon(NSString *path, CGFloat pt, CGFloat scale, void (^done)(NSImage *));
+NSData *bloodcast_sharp_icon(NSImage *icon, size_t side);
 NSWindow *bloodcast_palette_window(void);
 NSWindow *bloodcast_settings_window(void);
 NSScreen *bloodcast_pointed_screen(void);

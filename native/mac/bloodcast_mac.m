@@ -1982,11 +1982,7 @@ static void make_file_icon(NSString *path, size_t side, void (^done)(NSData *)) 
     dispatch_once(&once, ^{ q = dispatch_queue_create("bloodcast.icons", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INTERACTIVE, 0)); });
     dispatch_async(q, ^{
         @autoreleasepool {
-            NSMutableData *px = [NSMutableData dataWithLength:side * side * 4];
-            CGContextRef c = bitmap(px.mutableBytes, side);
-            if (c) draw_image(c, icon_at(path), NSMakeRect(0, 0, side, side));
-            CGContextRelease(c);
-            done(px);
+            done(bloodcast_sharp_icon(icon_at(path), side));
         }
     });
 }
