@@ -68,7 +68,7 @@ fn drop_of(w: ui.Scene<Msg>) -> [f32; 4] {
     let r = w.rect_of(drop_glass_id()) ?? ui.Rect.zero()
     if r.w <= 0.0 { return [0.0, 0.0, 0.0, 0.0] }
     // The turn ends where the lower corner begins.
-    let room = std.f32.max(0.0, r.h - HEADER_H - PANEL_RADIUS)
+    let room = std.f32.max(0.0, r.h - shape_of(w)[0] - PANEL_RADIUS)
     [r.w, r.h, std.f32.max(PANEL_RADIUS, HEADER_H - r.h / 2.0), std.f32.min(DROP_BEND, room)]
 }
 
@@ -82,9 +82,9 @@ fn mind_drop(mut s: State, w: ui.Scene<Msg>) {
     } else if s.menu.fresh && drop_of(w)[1] >= HEADER_H + DROPS.len().to_f32() * DROP_ROW_H { s.menu.fresh = false }
 }
 
-/// `open` is how far the bar is unfolded, for `opened_now`.
-fn draw_drop(s: State, mut v: ui.View<Msg>, open: f32) {
-    v.spacer("opened", .Fixed { pt: OPENED_W * open }, .Fixed { pt: 0.0 })
+/// `open` is how far the bar is unfolded, for `opened_now`, and `view_in` how much shows of the view, for `come_now`.
+fn draw_drop(s: State, mut v: ui.View<Msg>, open: f32, view_in: f32) {
+    v.spacer("opened", .Fixed { pt: OPENED_W * open }, .Fixed { pt: OPENED_W * view_in })
     if !wants_bar(s) { return }
     let on = s.menu.drops
     let at = v.spring("dropped_${s.shows}", if on { 1.0 } else { 0.0 }, ui.motion.MORPH)
@@ -99,7 +99,7 @@ fn draw_drop(s: State, mut v: ui.View<Msg>, open: f32) {
     wide += TITLE_X + INSET
     let size = drop_size(wide, at)
     // On the way back all of it goes ahead of the glass, and at once where the rows of a view come in.
-    let back = if on { 1.0 } else if is_bar(s) { at * at * at } else { std.f32.max(0.0, at * 6.0 - 5.0) }
+    let back = if on { 1.0 } else if is_bar(s) { at * at * at } else { 0.0 }
     if on {
         let unseen = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(clear), pressed_bg: .Some(clear), color: .Some(clear), pad: ui.Insets.zero() })
         v.button_box("close", s.tongue.say("Close Menu"), .Fill, .Fill, unseen, .CloseMenu)

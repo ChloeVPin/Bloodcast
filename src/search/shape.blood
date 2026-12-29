@@ -4,7 +4,8 @@
 namespace bloodcast
 
 const UNFOLD: ui.motion.Token = ui.motion.Token { enter: ui.motion.Spring { duration: 0.30, bounce: 0.0 }, exit: ui.motion.Spring { duration: 0.26, bounce: 0.0 } }
-/// How wide `opened_id` is when all of it shows. It tells `sync_glass` how far that is.
+/// How wide `opened_id` is when all of it shows, and how high when what was opened last has come in. It tells both to
+/// `sync_glass`.
 const OPENED_W: f32 = 100.0
 
 fn opened_id() -> ui.Id { ui.key("root").child("opened") }
@@ -12,8 +13,11 @@ fn opened_id() -> ui.Id { ui.key("root").child("opened") }
 /// Whether the user looks for something, or at a view.
 priv fn is_used(s: State) -> bool { s.composing || s.query.len() > 0u64 || is_inside(s) }
 
+/// Whether something came up by itself that a bar has no room for.
+priv fn came_up(s: State) -> bool { s.status.len() > 0u64 || s.timers.len() > 0u64 || s.watch is .Some(_) }
+
 /// Whether there is something that a bar has no room for.
-fn needs_room(s: State) -> bool { is_used(s) || s.setup.on || (s.menu.open && !s.menu.drops) || s.status.len() > 0u64 || s.timers.len() > 0u64 || s.watch is .Some(_) }
+fn needs_room(s: State) -> bool { is_used(s) || s.setup.on || (s.menu.open && !s.menu.drops) || came_up(s) }
 
 fn wants_bar(s: State) -> bool { s.prefs.bar && s.os is .Mac }
 
@@ -39,7 +43,10 @@ pub fn take_in(mut s: State, move msg: Msg) {
     }
     // Esc goes one step at a time: what lies on the list, the letters or the view, the list, and then all of it.
     if msg is .Hide && s.unfolded && wants_bar(s) && !needs_room(s) && !(s.look.peek && selected_file(s).len() > 0u64) {
+        // As after the last letter: from the top, and without Quick Look for whatever is selected next.
         s.unfolded = false
+        s.look.peek = false
+        update(mut s, .SetQuery(""))
         s.dirty = true
         return
     }
@@ -49,6 +56,9 @@ pub fn take_in(mut s: State, move msg: Msg) {
     if used && !is_used(s) { s.unfolded = false }
 }
 
+/// What came up unfolds it for good. The message goes with the first step through the list, which must not fold then.
+fn mind_bar(mut s: State) { if wants_bar(s) && came_up(s) { s.unfolded = true } }
+
 /// How far it is unfolded, from 0 to 1.
 fn unfolding(mut v: ui.View<Msg>, s: State) -> f32 { v.spring("opened_${s.shows}", if is_bar(s) { 0.0 } else { 1.0 }, UNFOLD) }
 
@@ -56,6 +66,9 @@ fn unfolding(mut v: ui.View<Msg>, s: State) -> f32 { v.spring("opened_${s.shows}
 fn covered(open: f32) -> f32 { std.f32.max(0.0, 1.0 - LIST_H * std.f32.max(0.0, 1.0 - open) / ((FOOTER_H - PILL_H) / 2.0)) }
 
 fn opened_now(w: ui.Scene<Msg>) -> f32 { (w.rect_of(opened_id()) ?? ui.Rect { w: OPENED_W, ..ui.Rect.zero() }).w / OPENED_W }
+
+/// How much shows of what was opened last.
+fn come_now(w: ui.Scene<Msg>) -> f32 { std.f32.max(0.0, std.f32.min(1.0, (w.rect_of(opened_id()) ?? ui.Rect { h: OPENED_W, ..ui.Rect.zero() }).h / OPENED_W)) }
 
 /// The height and corners of the glass, for `sync_glass`.
 fn shape_of(w: ui.Scene<Msg>) -> [f32; 2] {

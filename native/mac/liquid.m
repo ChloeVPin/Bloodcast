@@ -148,6 +148,10 @@ void bloodcast_liquid(NSWindow *w) {
     }
     // Not the glass of buttons in the title bar.
     NSView *panel = bloodcast_panel_in(w.contentView);
+    // The glass has another layer once it is in a container, and the old one can live on.
+    CALayer *top = p->behind;
+    while (top && top != w.contentView.layer) top = top.superlayer;
+    if (!top) p->behind = nil;
     if (!p->behind) {
         // In a container the glass is a layer of that.
         NSView *from = panel;

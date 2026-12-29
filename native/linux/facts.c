@@ -227,6 +227,9 @@ static char *size_words(int64_t bytes) {
     return bloodcast_format(unit && n < 99.95 ? "%.1f %s" : "%.0f %s", n, units[unit]);
 }
 
+// Here the first file takes no longer than the others.
+void bloodcast_facts_soon(void) {}
+
 // Lines of a name, a tab and a value about the file at `path`.
 uint64_t bloodcast_file_facts(const uint8_t *bytes, size_t len, uint8_t *out, size_t cap) {
     char *path = bloodcast_text_of(bytes, len);

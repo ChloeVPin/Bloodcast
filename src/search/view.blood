@@ -289,7 +289,7 @@ pub fn view_hint(s: State) -> str {
 /// list. A message in the footer goes first. Empty while there is nothing to tell.
 pub fn spoken(s: State) -> str {
     if s.setup.on { return setup_spoken(s) }
-    let now = if is_bar(s) { "" } else { spoken_selection(s) }
+    let now = if is_bar(s) && !s.menu.open { "" } else { spoken_selection(s) }
     if s.menu.open || s.status.len() == 0u64 { now } else if now.len() == 0u64 { said_status(s) } else { "${said_status(s)}. $now" }
 }
 
@@ -596,8 +596,8 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     let cap_ink = v.style(ui.Style { font: cap_font(), color: .Some(ink_soft) })
     let sum_font = ui.Font.sized(12.0, TYPE_NOTE)
     let sum_st = v.style(ui.Style { font: sum_font, color: .Some(ink_soft) })
-    // What cannot be seen at all takes no scrolling either, and a list may have to open further down.
-    let view_st = v.style(ui.Style { opacity: if view_in < 0.01 { 0.01 } else { view_in } })
+    // What cannot be seen at all takes no scrolling, and a list may open further down. Native glass fades the rest, see `sync_shape`.
+    let view_st = v.style(ui.Style { opacity: if view_in < 0.01 { 0.01 } else if s.native_glass { 1.0 } else { view_in } })
 
     // Without native glass the controls fall back to Blood's own lit pill.
     // Control labels go on the overlay layer, above the native glass.
@@ -687,8 +687,8 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                     }
                     // Off a Mac the field would take this one for itself, to redo.
                     if selected_file(s).len() > 0u64 { v.on_key(ui.KeyIn.Char { ch: 121u32 }, ui.Mods { cmd: true }, .Peek) }
-                    // Deleting what is not there steps out of a view.
-                    if is_inside(s) && s.query.len() == 0u64 { v.on_key(ui.KeyIn.Backspace, ui.Mods {}, .Back) }
+                    // Deleting what is not there steps out of a view, or takes back what was typed for a menu.
+                    if (is_inside(s) || s.menu.open) && s.query.len() == 0u64 { v.on_key(ui.KeyIn.Backspace, ui.Mods {}, .Back) }
                     // In lines of pictures the arrows go sideways too.
                     if s.mode.is_grid() {
                         v.on_key(ui.KeyIn.Left, ui.Mods {}, .Side(-onward(s)))
@@ -699,7 +699,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                     draw_filter(s, mut v)
                 }
             }
-            if coming(s) || open < 0.004 {
+            if coming(s) || is_bar(s) {
                 // A bar shows nothing else, or Spotlight or the app answers in a moment. Words that flash by would only be in the way.
                 v.spacer("wait", .Fill, .Fill)
             } else if is_reading(s) && (s.log.stale || s.log.page.lines.len() > 0u64) {
@@ -1033,6 +1033,6 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                 }
             }
         }
-        draw_drop(s, mut v, open)
+        draw_drop(s, mut v, open, view_in)
     }
 }

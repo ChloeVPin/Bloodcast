@@ -70,7 +70,7 @@ static BOOL plain_glass(void) {
     return w.accessibilityDisplayShouldIncreaseContrast || w.accessibilityDisplayShouldReduceTransparency;
 }
 static BOOL still(void) { return NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion; }
-// The search and Settings fade into each other instead of growing: a bar is far too low for what is in Settings.
+// The search and Settings fade into each other instead of growing: a bar is far too low for what is in Settings, with its views open too.
 static BOOL fades(void) { return still() || bloodcast_palette_window().frame.size.height < bloodcast_words_view().frame.size.height; }
 static BOOL is_dark(NSAppearance *a) { return [[a bestMatchFromAppearancesWithNames:@[NSAppearanceNameAqua, NSAppearanceNameDarkAqua]] isEqualToString:NSAppearanceNameDarkAqua]; }
 
@@ -2707,10 +2707,10 @@ void bloodcast_form_open(const uint8_t *text, size_t len) {
         }
         [g_settings show:bloodcast_text_of(text, len)];
         NSWindow *w = g_settings.window;
-        // It takes the place of the palette, also when that was only going to open there.
-        NSWindow *p = bloodcast_palette_window();
+        // It takes the place of the palette, also when that was only going to open there. Before macOS 26 that has no glass view.
+        NSWindow *p = bloodcast_palette_window(); NSView *glass = bloodcast_panel_in(p.contentView);
         BOOL out = g_flowing && p.visible;
-        const BOOL fade = out ? fades() : still();
+        const BOOL fade = out ? fades() || (glass && glass.frame.size.height < p.frame.size.height) : still();
         if (fresh) {
             NSRect at = p.frame, room = (out ? p.screen : bloodcast_pointed_screen()).visibleFrame, f = w.frame;
             f.size.height = MIN(f.size.height, room.size.height);

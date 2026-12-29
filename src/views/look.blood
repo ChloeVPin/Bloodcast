@@ -37,6 +37,8 @@ pub struct Look {
     /// What is known about the selected file, as name and value, and which one that is.
     pub facts: Vec<(str, str)> = []
     pub facts_of: str = ""
+    /// macOS was asked about a first file.
+    pub warm: bool = false
     /// Quick Look is open, and what it shows.
     pub peek: bool = false
     pub peeked: str = ""
@@ -256,6 +258,11 @@ fn read_facts(told: str) -> Vec<(str, str)> {
 
 /// Keep what is shown beside the list, and Quick Look, on the selected file.
 fn follow_file(mut s: State) needs { Native, std.sys.Fs } {
+    // The views are listed, and the first file takes macOS a moment that would show.
+    if s.menu.drops && !s.look.warm {
+        s.look.warm = true
+        Native.facts_soon()
+    }
     let path = selected_file(s)
     let own = s.os is .Linux
     let about = if s.mode is .Files | .Clipboard || previewing(s) { path.clone() } else { "" }

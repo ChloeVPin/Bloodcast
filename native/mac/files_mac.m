@@ -676,6 +676,24 @@ uint64_t bloodcast_thumb(const uint8_t *name, size_t len, float w, float h, floa
 
 #pragma mark What a file is
 
+// Tells about one file in the background. The first one takes macOS 50 ms, in which nothing would move.
+void bloodcast_facts_soon(void) {
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{ @autoreleasepool {
+        NSURL *url = [NSURL fileURLWithPath:@"/System/Library/CoreServices/SystemVersion.plist"];
+        [url resourceValuesForKeys:@[NSURLLocalizedTypeDescriptionKey] error:nil];
+        NSDateFormatter *when = [NSDateFormatter new];
+        when.dateStyle = NSDateFormatterLongStyle;
+        when.timeStyle = NSDateFormatterShortStyle;
+        when.doesRelativeDateFormatting = YES;
+        [when stringFromDate:NSDate.date];
+        [NSByteCountFormatter stringFromByteCount:1 countStyle:NSByteCountFormatterCountStyleFile];
+        MDItemRef item = MDItemCreateWithURL(NULL, (__bridge CFURLRef)url);
+        if (!item) return;
+        CFBridgingRelease(MDItemCopyAttribute(item, kMDItemLastUsedDate));
+        CFRelease(item);
+    } });
+}
+
 // Lines of a name, a tab and a value about the file at `path`.
 uint64_t bloodcast_file_facts(const uint8_t *path, size_t len, uint8_t *out, size_t cap) {
     @autoreleasepool {

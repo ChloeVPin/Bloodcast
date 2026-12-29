@@ -111,6 +111,7 @@ extern service Native {
     fn read_picture(id: u64, path: [u8]) -> u64 = "bloodcast_read_picture"
     fn file_copy(path: [u8]) -> u64 = "bloodcast_file_copy"
     fn thumb(name: [u8], w: f32, h: f32, scale: f32, radius: f32, mut out: [u8]) -> u64 = "bloodcast_thumb"
+    fn facts_soon() = "bloodcast_facts_soon"
     fn file_facts(path: [u8], mut out: [u8]) -> u64 = "bloodcast_file_facts"
     fn openers(path: [u8], mut out: [u8]) -> u64 = "bloodcast_openers"
     fn open_with(path: [u8], app: [u8]) -> u64 = "bloodcast_open_with"
@@ -245,7 +246,7 @@ fn sync_glass(s: State, w: ui.Scene<Msg>) -> bool needs { Native } {
     let list_w = if s.setup.on { 0.0 } else if is_reading(s) { LOG_W } else if s.mode.has_preview() && s.results.len() > 0u64 && !previewing(s) { NARROW_W } else { WIN_W }
     let shape = shape_of(w)
     let drop = drop_of(w)
-    let edge: [f32; 11] = [HEADER_H, top_fade(s), if strip_h(s) == FOOTER_H { FOOTER_H / 2.0 } else { 0.0 }, list_w, EDGE, shape[0], shape[1], drop[0], drop[1], drop[2], drop[3]]
+    let edge: [f32; 13] = [HEADER_H, top_fade(s), if strip_h(s) == FOOTER_H { FOOTER_H / 2.0 } else { 0.0 }, list_w, EDGE, shape[0], shape[1], drop[0], drop[1], drop[2], drop[3], if is_bar(s) { 1.0 } else { 0.0 }, come_now(w)]
     let glass = Native.glass_sync(scrim_alpha(s), rim_fade(s), edge, rects) == 1u64
     glass
 }

@@ -318,6 +318,7 @@ fn PaletteWindow.dress(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost
 
 /// Draw what changed.
 fn PaletteWindow.frame(mut p: PaletteWindow, mut s: State, dirty: bool) needs { ui.WindowHost, Native, std.sys.Clock } {
+    mind_bar(mut s)
     mind_drop(mut s, p.w)
     // Blood redraws by itself after input, so look for newly needed icons on every turn.
     s.art.lie_on(mut p.sh, !(ground(s) is .Paint))

@@ -61,7 +61,7 @@ static float inside(float x, float y, float x0, float y0, float x1, float y1, fl
 #define FADE_SCALE 2
 #define PANEL_RADIUS 26.0f
 // The panel, with the rows and what is beside them, and what hangs from a bar.
-static CALayer *g_panel, *g_rows, *g_rest, *g_hung;
+static CALayer *g_panel, *g_rows, *g_rest, *g_top, *g_hung;
 static CGFloat g_head, g_wide;
 static void sync_fade(NSView *metal, float fade_h, const float *edge) {
     static float drawn[5];
@@ -83,9 +83,11 @@ static void sync_fade(NSView *metal, float fade_h, const float *edge) {
         g_hung = [CALayer layer];
         g_rows = [CALayer layer];
         g_rest = [CALayer layer];
-        g_rest.backgroundColor = g_hung.backgroundColor = NSColor.blackColor.CGColor;
+        g_top = [CALayer layer];
+        g_rest.backgroundColor = g_top.backgroundColor = g_hung.backgroundColor = NSColor.blackColor.CGColor;
         [g_panel addSublayer:g_rows];
         [g_panel addSublayer:g_rest];
+        [g_panel addSublayer:g_top];
         [g_fade addSublayer:g_panel];
         [g_fade addSublayer:g_hung];
     }
@@ -239,8 +241,9 @@ static CGPathRef rim_of(NSRect bar, float radius, const float *drop, bool right)
 }
 
 // Gives the glass of the panel its height and corners, and what hangs from it. The rows end where it does, and fade along its
-// lower edge.
-static void sync_shape(NSView *root, NSView *metal, float tall, float radius, const float *drop) {
+// lower edge. `named` is whether what hangs from it has its names, and `come` how much shows of the rows: Core Animation fades
+// them as they look, which Blood can't do with what is half clear.
+static void sync_shape(NSView *root, NSView *metal, float tall, float radius, const float *drop, bool named, float come) {
     const NSSize all = root.bounds.size;
     const NSRect frame = NSMakeRect(0, root.isFlipped ? 0 : all.height - tall, all.width, tall);
     root.layer.cornerRadius = radius;
@@ -273,26 +276,30 @@ static void sync_shape(NSView *root, NSView *metal, float tall, float radius, co
         if (l.mask != cut) l.mask = cut;
     }
     if (!g_fade) return;
-    // What is drawn of the edge is taller than a bar, and cut to it.
+    // What is drawn of the edge is taller than a bar. It stands on the lower edge, and the search field above it stays whole.
     const CGFloat shown = fmax(tall, g_head + 2 * CORNER + 2), rows = fmin(g_wide, all.width), rest = all.width - rows;
     const bool right = bloodcast_from_right(), down = g_fade.contentsAreFlipped;
     g_fade.frame = CGRectMake(0, down ? 0 : metal.layer.bounds.size.height - deep, all.width, deep);
     g_panel.frame = CGRectMake(0, down ? 0 : deep - tall, all.width, tall);
     g_hung.frame = CGRectMake(right ? all.width - drop[0] : 0, down ? tall : 0, drop[0], deep - tall);
-    const CGFloat y = down ? 0 : tall - shown;
+    g_hung.hidden = !named;
+    g_top.frame = CGRectMake(0, down ? 0 : tall - g_head, all.width, g_head);
+    g_rows.opacity = g_rest.opacity = come;
+    const CGFloat y = down ? tall - shown : 0;
     g_rows.frame = CGRectMake(right ? rest : 0, y, rows, shown);
     g_rest.frame = CGRectMake(right ? 0 : rows, y, rest, shown);
 }
 
 // Lays the scrim, the edge where rows fade, and one glass control for each (x, y, w, h, corner radius, opacity) in
 // `rects`, in points from the window's top left. `edge` goes on after what `sync_fade` takes with the height of the panel and
-// its corners, and the width, height, corners and turn of the list that comes out of a bar. A control with no size is hidden. `scrim_alpha` is for Linux. Returns 1,
+// its corners, the width, height, corners and turn of the list that comes out of a bar, whether that has its names, and how much
+// shows of the rows. A control with no size is hidden. `scrim_alpha` is for Linux. Returns 1,
 // or 0 when native glass is unavailable.
 uint64_t bloodcast_glass_sync(float scrim_alpha, float fade_h, const float *edge, size_t edges, const float *rects, size_t count) {
     (void)scrim_alpha;
     if (![NSThread isMainThread]) return 0;
     // It has all its height for as long as the glass moves: macOS shows a new size and what is in it a moment apart.
-    if (edges == 11) bloodcast_palette_tall(fmaxf(edge[5], edge[8]) > edge[0] + 0.01f ? bloodcast_words_view().bounds.size.height : edge[0]);
+    if (edges == 13) bloodcast_palette_tall(fmaxf(edge[5], edge[8]) > edge[0] + 0.01f ? bloodcast_words_view().bounds.size.height : edge[0]);
 #if __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000
     if (@available(macOS 26.0, *)) {
         NSView *root = g_root;
@@ -314,11 +321,13 @@ uint64_t bloodcast_glass_sync(float scrim_alpha, float fade_h, const float *edge
             g_scrim.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
             [root addSubview:g_scrim positioned:NSWindowBelow relativeTo:metal];
         }
-        if (edges == 11) {
+        if (edges == 13) {
             sync_fade(metal, fade_h, edge);
-            sync_shape(root, metal, edge[5], edge[6], edge + 7);
+            sync_shape(root, metal, edge[5], edge[6], edge + 7, edge[11] > 0, edge[12]);
         }
         bloodcast_sync_shade();
+        // macOS writes its own bend when it lays out the glass, so that comes first.
+        [root layoutSubtreeIfNeeded];
         bloodcast_liquid(root.window);
         size_t n = count / 6;
         NSView *under = metal;
