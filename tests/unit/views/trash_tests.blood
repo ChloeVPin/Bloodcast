@@ -161,3 +161,24 @@ test "a folder that is on the screen stays there while an app in it goes" {
     filing_ended(mut s, 7u64, 0u64, "")
     assert [e.name.clone() for e in s.look.folder.inside] == ["Safari.app"]
 }
+
+test "what was written here is asked about, and Return twice keeps it" {
+    let s = trasher("")
+    s.own_dir = "/Users/me/.bloodcast"
+    s.snippets = [SnippetEntry { name: "Address", body: "Main Street 1", preview: "Main Street 1", file: "Address.md" }]
+    s.notes = Notes { all: made_up_notes(s.now), read: true }
+    for m in [Mode.Snippets, .Notes] {
+        let name = if m is .Notes { "Shopping" } else { "Address" }
+        let path = "/Users/me/.bloodcast/${if m is .Notes { "notes" } else { "snippets" }}/$name.md"
+        update(mut s, .SetMode(m))
+        pick_last(mut s)
+        assert s.menu.asks && s.menu.title == "Move $name to the Trash?" && s.menu.sel == 0u64 && s.menu.items[0u64].label == "Cancel" && s.action is .None
+        update(mut s, .ActivateSelected)
+        assert !s.menu.open && s.action is .None
+        pick_last(mut s)
+        update(mut s, .Move(1))
+        update(mut s, .ActivateSelected)
+        assert s.action == Action.Trash(path)
+        s.action = .None
+    }
+}

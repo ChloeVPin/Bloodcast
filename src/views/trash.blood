@@ -13,11 +13,14 @@ priv fn can_trash_app(s: State, path: str) -> bool {
     s.os is .Mac && !low.starts_with("/system/") && low != "/applications/safari.app" && file_name(low) != "bloodcast.app" && !s.apps.any(|a| a.path == path && a.link)
 }
 
-/// The last row of a menu, for what can go to the Trash. `file` is that of a snippet or a note, or `""`. An app is asked
-/// about first.
+/// The last row of a menu, for what can go to the Trash. `file` is that of a snippet or a note, or `""`. Those
+/// were written here, so they are asked about first, as an app is. A file is not: it goes as it would in Finder.
 pub fn trash_rows(s: State, item: ResultItem, file: str) -> Vec<MenuItem> {
     let row = MenuItem { label: "Move to Trash", act: .Run(.Trash(file.clone())), danger: true }
-    if file.len() > 0u64 { return [row] }
+    if file.len() > 0u64 {
+        row.act = .AskFirst { question: "Move ${item.title} to the Trash?", act: .Trash(file.clone()) }
+        return [row]
+    }
     let path = item.payload.clone()
     if !(item.kind is .App) {
         if !(item.kind is .File) || item.key.len() > 0u64 || holds_home(s, path) { return [] }

@@ -290,7 +290,7 @@ test "a snippet and a command lead to their files" {
     let path = "/Users/me/.bloodcast/snippets/${s.snippets[0u64].name}.md"
     let does: Vec<Action> = []
     for m in s.menu.items { if m.act is .Run(a) { does.push(a.clone()) } }
-    assert does.contains(Action.Edit(path.clone())) && does.contains(Action.Reveal(path.clone())) && does.contains(Action.Trash(path))
+    assert does.contains(Action.Edit(path.clone())) && does.contains(Action.Reveal(path.clone())) && !does.contains(Action.Trash(path))
     update(mut s, .SetMode(.All))
     update(mut s, .SetQuery("wiki"))
     update(mut s, .OpenActions)
