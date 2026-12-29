@@ -115,7 +115,8 @@ fn add_places(mut out: Vec<ResultItem>, s: State, f: Search, sure: bool) {
         }
     }
     fits.sort_by { a, b => if a.1 != b.1 { b.1.cmp(a.1) } else { a.0.cmp(b.0) } }
-    fits.truncate(MAX_PLACES)
+    // Whoever looks for nothing else has room for more.
+    fits.truncate(if s.only == "setting" { 5u64 * MAX_PLACES } else { MAX_PLACES })
     for m in fits { add(mut out, place_row(s.places.all[m.0], m.1)) }
 }
 

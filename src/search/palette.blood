@@ -284,6 +284,8 @@ pub struct State {
     pub showing: Showing = Showing {}
     /// The one kind of thing that the view shows, or empty for everything.
     pub only: str = ""
+    /// What the search can be narrowed to now.
+    pub narrow: Narrow = Narrow {}
     pub look: Look = Look {}
     /// Empty until its view opens.
     pub emoji: EmojiBook = EmojiBook {}
@@ -787,6 +789,8 @@ priv fn enter(mut s: State, m: Mode) {
         // Nor does it wait for that: a view that asks for nothing would stay blank.
         s.look.waiting = false
     }
+    // The words may stay, but what they were narrowed to was meant for the list before.
+    if m is .All { widen(mut s) }
     s.mode = m
     s.tried = .None
     // An answer, or what narrowed down a command's lines, is nothing to search for elsewhere.
@@ -1231,23 +1235,6 @@ pub fn second_label(s: State, item: ResultItem) -> str {
         .Copy(_) | .CopyPicture(_) | .CopyFile(_) | .Fill(_) | .Ask(_) => if primary_label(s, item) == "Copy" { "" } else { "Copy" }
         _ => ""
     }
-}
-
-/// Let the user choose what kind of thing the view shows. The menu hangs from the button in the header.
-priv fn open_filter(mut s: State) {
-    let choices = filters_now(s)
-    let chosen = if is_reading(s) { log_version(s) } else { s.only.clone() }
-    let items: Vec<MenuItem> = []
-    let at: u64 = 0
-    for f in choices {
-        if f.0 == chosen { at = items.len() }
-        items.push(MenuItem { label: f.1.clone(), act: .Only(f.0.clone()) })
-    }
-    if items.len() == 0u64 { return }
-    s.pointer = Pointer {}
-    s.menus += 1
-    s.menu = Menu { open: true, title: if is_reading(s) { "Version" } else if s.mode is .Processes { "Sort" } else { "Show" }, items, sel: at, keys: "⌘P", x: WIN_W - EDGE - menu_w(s), y: HEADER_H - 6.0 }
-    s.root = Root { x: WIN_W - 20.0 - 90.0, y: 16.0, w: 90.0 }
 }
 
 /// List the views under the sign of the one that is open.

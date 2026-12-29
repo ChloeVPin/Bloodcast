@@ -25,6 +25,7 @@ pub fn recall(mut s: State) -> bool {
     if !(s.mode is .All) || is_busy(s) || s.sel > 0u64 || s.went { return false }
     let next = if s.query.len() == 0u64 { 0u64 } else if is_recalled(s) { s.recalled } else { return false }
     let .Some(text) = s.past.get_cloned(next) else { return false }
+    widen(mut s)
     update(mut s, .SetQuery(text))
     s.recalled = next + 1u64
     true

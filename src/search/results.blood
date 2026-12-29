@@ -500,7 +500,7 @@ pub const MAX_FALLBACKS: u64 = 5
 
 /// Offer the first links that ask for one thing for whatever was typed, and the web search from the settings
 /// unless one of them is that.
-priv fn add_fallbacks(mut out: Vec<ResultItem>, s: State, q: str) {
+fn add_fallbacks(mut out: Vec<ResultItem>, s: State, q: str) {
     let section = "Look elsewhere"
     let encoded = url_encode(q)
     let engine = engine_of(s.prefs)
@@ -774,11 +774,7 @@ pub fn rebuild(mut s: State) {
         .Menus => add_app_menus(mut out, s, f),
     }
     sort_results(mut out)
-    if s.mode is .All && !empty && !is_busy(s) && !is_typing_line(s) && !walked {
-        add_fallbacks(mut out, s, typed)
-        // Last, because they come a moment later: nothing above them moves.
-        add_files(mut out, s, f.q)
-    }
+    if s.mode is .All { finish_search(mut s, mut out, typed, f.q, walked) }
     if s.mode.is_grid() { place_tiles(mut out, s.mode.grid().across) }
     s.results = out
     normalize(mut s)

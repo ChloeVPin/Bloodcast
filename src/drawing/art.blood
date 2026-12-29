@@ -172,7 +172,7 @@ priv fn art_of(s: State, span: (u64, u64)) -> Vec<ArtSpec> {
     if newer_version(s).len() > 0u64 { out.push(update_art(s)) }
     if s.results.len() == 0u64 { out.push(empty_art(s)) }
     if s.prefs.bar { for m in ROUNDS { out.push(glyph_row(m.symbol())) } }
-    if filters_now(s).len() > 0u64 { out.push(filter_art()) }
+    if has_filter(s) { out.push(filter_art()) }
     for i in span.0..span.1 {
         if s.mode is .Emoji {
             if emoji_art(s, s.results[i]) is .Some(picture) { out.push(move picture) }

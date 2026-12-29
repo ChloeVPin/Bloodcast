@@ -1852,6 +1852,7 @@ priv fn broken(s: State) -> str {
     let most = item_top(s, n) + foot_h(s) - LIST_H
     if s.scroll < 0.0 || (s.scroll > 0.0 && s.scroll > most) { return "the list is scrolled past its end" }
     if s.only.len() > 0u64 && filter_name(s).len() == 0u64 { return "a filter that the view does not have" }
+    if s.only.len() > 0u64 && !has_filter(s) { return "a filter without its button" }
     if is_asking(s) && !(s.mode is .All) { return "something asks in a view" }
     if is_asking(s) && s.asking.what.answers.len() >= s.asking.questions.len() { return "it asks although everything is answered" }
     if !s.menu.open { return "" }

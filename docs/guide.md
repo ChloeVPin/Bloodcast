@@ -14,7 +14,7 @@
 | Cmd+F | Add to or remove from favorites, or pin a copy |
 | Cmd+Option+Up, Down | Move a favorite or a pinned copy up or down among the others. On Linux, Ctrl+Shift+Up and Down |
 | Tab, Shift+Tab | Search, Clipboard History, Files, Screenshots, Snippets, Emoji & Symbols, or the rows of an open menu |
-| Cmd+P | Narrow the clipboard history, the files or the emoji to one kind |
+| Cmd+P | Narrow what you found, the clipboard history, the files or the emoji to one kind |
 | Cmd+. | Stop the command whose output you see. Press it again to force it |
 | Cmd+Y | Quick Look at a file or a screenshot |
 | Esc | One step back: the menu, the text, the question, the view, then hide |

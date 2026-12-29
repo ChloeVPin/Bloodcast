@@ -626,7 +626,6 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     let unseen_st = v.style(unseen)
     // The button has the pointer, not what it lies on, so the light under the pointer is its own.
     let press_st = v.style(ui.Style { hover_bg: .Some(wash(base, 0.024, 0.05)), pressed_bg: .Some(wash(base, 0.060, 0.10)), radius: 12.0, ..unseen })
-    let filter_st = v.style(ui.Style { bg: .Some(wash(base, 0.024, 0.05)), hover_bg: .Some(wash(base, 0.060, 0.10)), radius: 12.0, pad: ui.Insets.xy(11.0, 0.0) })
     let tile_st = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(clear), radius: 12.0, corners: .Squircle, opacity: faded })
     let tile_sel_st = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(clear), radius: 12.0, corners: .Squircle })
     let tile_glide_st = v.style(ui.Style { bg: .Some(wash(base, 0.050, 0.08)), radius: s.mode.grid().round, corners: .Squircle })
@@ -699,14 +698,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                     }
                     let hint = view_hint(s)
                     if hint.len() > 0u64 { v.text("hint", s.tongue.say(hint), quiet_st) }
-                    if filters_now(s).len() > 0u64 {
-                        v.row("filter", ui.Box { w: .Hug, h: .Fixed { pt: 24.0 }, align: .Center, gap: 6.0, style: filter_st }) { mut v =>
-                            v.on_click(.OpenFilter)
-                            v.describe(0u8, s.tongue.say("Filter: ${filter_name(s)}"))
-                            words(mut v, "words", s.tongue.say(filter_name(s)), word_font, word_st)
-                            icon(mut v, s, "ic", filter_art(), plain)
-                        }
-                    }
+                    draw_filter(s, mut v, open)
                 }
             }
             if coming(s) || open < 0.004 {

@@ -1,0 +1,150 @@
+/// Narrowing a view, or the search over everything, to one kind of thing: the button at the end of the field and its menu.
+namespace bloodcast
+
+priv const IS_APP: u64 = 1
+priv const IS_FILE: u64 = 2
+priv const IS_COMMAND: u64 = 4
+priv const IS_SETTING: u64 = 8
+priv const IS_WEB: u64 = 16
+/// What the search over everything can be narrowed to, in the order of the menu: its bit, the filter's value and its name.
+priv const KINDS: [(u64, str, str); 5] = [(IS_APP, "app", "Apps"), (IS_FILE, "file", "Files"), (IS_COMMAND, "command", "Commands"), (IS_SETTING, "setting", "Settings"), (IS_WEB, "web", "Web")]
+
+pub struct Narrow {
+    /// The bits of the kinds there are for these words.
+    pub there: u64 = 0
+    /// Two of them were found since the first letter. It stays so while there are words: what is found changes with every
+    /// letter, and the button must not come and go with it.
+    pub shown: bool = false
+}
+
+/// Which of `KINDS` a row is of, or 0 for an answer and the like, which stand only among everything.
+fn kind_bit(item: ResultItem) -> u64 {
+    match item.kind {
+        .App => IS_APP
+        .File | .Note => IS_FILE
+        .Setting => IS_SETTING
+        .System | .Snippet => IS_COMMAND
+        // What its row calls a link opens in the browser.
+        .Command => if item.action is .OpenSettings | .OpenPage(_) { IS_SETTING } else if kind_name(item) == "Link" { IS_WEB } else { IS_COMMAND }
+        .Bookmark => IS_WEB
+        // The dictionary is no website.
+        .Fallback => if item.action is .Open(to) { if to.starts_with("dict://") { 0u64 } else { IS_WEB } } else { IS_WEB }
+        _ => 0u64
+    }
+}
+
+/// Search among everything again.
+pub fn widen(mut s: State) {
+    s.only = ""
+    s.narrow = Narrow {}
+}
+
+/// The end of a search over everything: what is offered for any words, the files, and then only the kind that was chosen.
+/// A filter goes with the words it was chosen for, and with a folder that is `walked` through.
+fn finish_search(mut s: State, mut out: Vec<ResultItem>, typed: str, q: str, walked: bool) {
+    if typed.len() == 0u64 || walked || is_busy(s) || is_typing_line(s) {
+        widen(mut s)
+        return
+    }
+    add_fallbacks(mut out, s, typed)
+    // Last, because they come a moment later: nothing above them moves.
+    add_files(mut out, s, q)
+    // Files are searched only from the third letter on, and whoever wants one can say so before.
+    let there: u64 = if s.prefs.files { IS_FILE } else { 0u64 }
+    let found: u64 = 0
+    for r in out {
+        let bit = kind_bit(r)
+        there = there | bit
+        // What is offered for any words was not found.
+        if !(r.kind is .Fallback) { found = found | bit }
+    }
+    let n: u64 = 0
+    for k in KINDS { if found & k.0 != 0u64 { n += 1u64 } }
+    s.narrow.there = there
+    if n > 1u64 { s.narrow.shown = true }
+    let .Some(at) = KINDS.find_index(|k| k.1 == s.only) else { return }
+    let bit = KINDS[at].0
+    out.retain(|r| kind_bit(r) == bit)
+    // The heading says what is shown.
+    for r in mut out { if r.section != "Did you mean" { r.section = KINDS[at].2.clone() } }
+}
+
+/// Whether there is something to choose from. It is asked for every frame, and `filters_now` makes a list.
+pub fn has_filter(s: State) -> bool {
+    if is_reading(s) { return s.log.all.len() > 1u64 }
+    match s.mode {
+        .All => s.narrow.shown
+        .Clipboard | .Files | .Emoji | .Processes => true
+        _ => false
+    }
+}
+
+/// What a view can be narrowed to, as the filter's value and its name. The first one is everything.
+pub fn filters(m: Mode) -> Vec<(str, str)> {
+    match m {
+        .Clipboard => [("", "Everything"), ("text", "Text"), ("link", "Links"), ("image", "Images"), ("file", "Files"), ("color", "Colors")]
+        .Files => [("", "Everything"), ("t", "Documents"), ("i", "Images"), ("d", "Folders"), ("v", "Videos"), ("a", "Audio"), ("z", "Archives")]
+        .Emoji => emoji_filters()
+        .Processes => process_filters()
+        _ => []
+    }
+}
+
+/// What there is to choose from now. While the notes are read, that is a version.
+pub fn filters_now(s: State) -> Vec<(str, str)> {
+    let out: Vec<(str, str)> = []
+    if is_reading(s) {
+        // The menu has room for so many.
+        for r in s.log.all { if out.len() < 11u64 { out.push((r.version.clone(), r.version.clone())) } }
+        return if out.len() > 1u64 { out } else { [] }
+    }
+    if !(s.mode is .All) { return filters(s.mode) }
+    if !s.narrow.shown { return out }
+    out.push(("", "Everything"))
+    // The chosen one stays, also when nothing of it is left.
+    for k in KINDS { if s.narrow.there & k.0 != 0u64 || k.1 == s.only { out.push((k.1.clone(), k.2.clone())) } }
+    out
+}
+
+pub fn filter_name(s: State) -> str {
+    if is_reading(s) { return log_version(s) }
+    if s.mode is .All {
+        if s.only.len() == 0u64 { return "Everything" }
+        return if KINDS.find_index(|k| k.1 == s.only) is .Some(i) { KINDS[i].2.clone() } else { "" }
+    }
+    for f in filters(s.mode) { if f.0 == s.only { return f.1.clone() } }
+    ""
+}
+
+/// Let the user choose what kind of thing the view shows. The menu hangs from the button in the header.
+pub fn open_filter(mut s: State) {
+    let choices = filters_now(s)
+    let chosen = if is_reading(s) { log_version(s) } else { s.only.clone() }
+    let items: Vec<MenuItem> = []
+    let at: u64 = 0
+    for f in choices {
+        if f.0 == chosen { at = items.len() }
+        items.push(MenuItem { label: f.1.clone(), act: .Only(f.0.clone()) })
+    }
+    if items.len() == 0u64 { return }
+    s.pointer = Pointer {}
+    s.menus += 1
+    s.menu = Menu { open: true, title: if is_reading(s) { "Version" } else if s.mode is .Processes { "Sort" } else { "Show" }, items, sel: at, keys: "⌘P", x: WIN_W - EDGE - menu_w(s), y: HEADER_H - 6.0 }
+    s.root = Root { x: WIN_W - 20.0 - 90.0, y: 16.0, w: 90.0 }
+}
+
+/// The button at the end of the field. In the search it is only its small sign until a kind was chosen, so that nothing
+/// pulls the eye from the results. Beside a bar it waits until the glass is there.
+fn draw_filter(s: State, mut v: ui.View<Msg>, open: f32) {
+    if !has_filter(s) { return }
+    let base = ground(s)
+    let quiet = s.mode is .All && !is_reading(s) && s.only.len() == 0u64
+    let font = ui.Font.sized(12.0, TYPE_TITLE)
+    let st = v.style(ui.Style { bg: .Some(if quiet { ui.Color.clear() } else { wash(base, 0.024, 0.05) }), hover_bg: .Some(wash(base, 0.060, 0.10)), radius: 12.0, pad: ui.Insets.xy(11.0, 0.0), opacity: end_covered(open) })
+    v.row("filter", ui.Box { w: .Hug, h: .Fixed { pt: 24.0 }, align: .Center, gap: 6.0, style: st }) { mut v =>
+        v.on_click(.OpenFilter)
+        v.describe(0u8, s.tongue.say("Filter: ${filter_name(s)}"))
+        if !quiet { words(mut v, "words", s.tongue.say(filter_name(s)), font, v.style(ui.Style { font, color: .Some(ink_of(base, 0.72, if s.more_contrast { 0.92 } else { 0.80 })) })) }
+        icon(mut v, s, "ic", filter_art(), ui.StyleId.none())
+    }
+}
