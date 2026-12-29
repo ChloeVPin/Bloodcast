@@ -75,8 +75,18 @@ test "the color that the desktop asks for is used, except in a window at the bac
         s.pane.accent = rgb
         assert tones(s).on_accent == ui.Color.from_rgb(0xFFFFFFu32, 1.0)
     }
+    // Switches, sliders and the shortcut are in it too, and nothing keeps Bloodcast's red.
+    assert tones(s).on == tones(s).accent && tones(s).fill == tones(s).accent && tones(s).lit == tones(s).accent
     s.pane.behind = true
     assert tones(s).accent == ui.Color.from_rgb(0x3D3D3Du32, 1.0) && tones(s).lit != tones(s).accent
+}
+
+test "who chose no color for the desktop gets Bloodcast's red" {
+    let s = pane_on(.General)
+    for light in [false, true] {
+        s.pane.light = light
+        assert tones(s).accent == ui.Color.from_rgb(INK_BRAND, 1.0) && tones(s).on_accent == ui.Color.from_rgb(0xFFFFFFu32, 1.0)
+    }
 }
 
 test "in a window at the back the switches and sliders lose their color and are seen through" {

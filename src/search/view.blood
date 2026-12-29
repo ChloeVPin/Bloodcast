@@ -552,7 +552,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
         pressed_bg: .Some(clear)
         pad: ui.Insets.zero()
         color: .Some(if s.query.len() == 0u64 && !s.composing { ink_hint } else { ink })
-        caret_ink: .Some(ui.Color.from_rgb(INK_CARET, 1.0))
+        caret_ink: .Some(ui.Color.from_rgb(if s.pane.accent > 0u32 { s.pane.accent } else { INK_CARET }, 1.0))
         font: field_font
     })
     let field_spec = ui.FieldSpec { w: .Fill, h: .Fixed { pt: 26.0 }, font: .Some(field_font), style: field_st }

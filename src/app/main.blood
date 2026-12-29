@@ -347,10 +347,16 @@ fn PaletteWindow.takes_over(mut p: PaletteWindow, mut s: State, on: Option<ui.Di
     s.setup.place = .Some(palette_moved(r, middle - WIN_W / 2.0, Native.form_top() - WIN_H))
 }
 
-/// Light or dark, as the user chose or as the system is now.
+/// Light or dark, and the color of what is on or chosen, as the user has them now.
 fn PaletteWindow.dress(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native } {
     if !s.headless { s.pane.light = Native.appear(if s.prefs.appearance == "light" { 1u64 } else if s.prefs.appearance == "dark" { 2u64 } else { 0u64 }) == 1u64 }
     if !s.headless && !(s.os is .Linux) { s.pane.words_light = .Some(s.pane.light) }
+    let accent = if s.headless { s.pane.accent } else { (Native.desktop_colors() % 0x1000000u64).to_u32() }
+    if accent != s.pane.accent {
+        s.pane.accent = accent
+        p.w.invalidate()
+        s.dirty = true
+    }
     if is_light(s) == p.light { return }
     p.light = is_light(s)
     let _ = p.sh.set_theme(if p.light { ui.tokens.Theme.Light } else { ui.tokens.Theme.Dark })

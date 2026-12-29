@@ -312,7 +312,7 @@ priv fn side_row(mut v: ui.View<Msg>, s: State, t: Tones, p: Page, on: bool, her
     let row = v.style(ui.Style { bg: .Some(if on && here { t.chosen_here } else if on { t.chosen } else { ui.Color.clear() }), radius: SIDE_ROW_RADIUS, corners: .Squircle })
     // A row is a little wider than the field above it, and the tile as far from its end as from its sides.
     v.row_ix(p.index(), ui.Box { w: .Fill, h: .Fixed { pt: SIDE_ROW_H }, align: .Center, gap: 9.0, pad: ui.Insets { left: (SIDE_ROW_H - PAGE_TILE) / 2.0, right: 8.0 }, style: row }) { mut v =>
-        page_tile(mut v, p, t.right)
+        page_tile(mut v, s, t, p, on)
         v.text("label", s.tongue.say(p.label()), v.style(ui.Style { font: ui.Font.sized(13.0, TYPE_TEXT), color: .Some(t.ink), pad: ui.Insets { top: 2.0 } }))
     }
 }
@@ -495,7 +495,7 @@ priv fn draw_control(mut v: ui.View<Msg>, s: State, t: Tones, c: Control, title:
 /// A shortcut. A click records another one.
 priv fn keys_control(mut v: ui.View<Msg>, s: State, t: Tones, target: str, caps: str, w: f32) {
     let recording = s.pane.recording && s.pane.record_for == target
-    let face: Face = if recording { .Accent } else if target.len() == 0u64 { .Brand } else if caps.len() == 0u64 { .Empty } else { .Plain }
+    let face: Face = if recording || target.len() == 0u64 { .Accent } else if caps.len() == 0u64 { .Empty } else { .Plain }
     let label = if recording { s.tongue.say("Type a Shortcut") } else if caps.len() == 0u64 { s.tongue.say("Record") } else { std.text.join(s.tongue.caps(caps.split(" ")), " ") }
     push_control(mut v, s, t, "keys_$target", label, face, w, .Pane(if recording { .StopRecording } else { .Record(target.clone()) }))
 }

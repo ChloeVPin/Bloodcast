@@ -32,13 +32,13 @@ pub fn glass_style(kind: f32, radius: f32, lit: f32) -> ui.Style {
 /// come out on a Mac.
 pub struct Tones {
     pub light: bool
-    /// The color that the user chose for the desktop, and words on it.
+    /// The color that the user chose for the desktop, or else Bloodcast's, and words on it.
     pub accent: ui.Color
     pub on_accent: ui.Color
-    /// The full part of the rail of a slider, and the rail of a switch that is on: Bloodcast's red.
+    /// The full part of the rail of a slider, and the rail of a switch that is on.
     pub fill: ui.Color
     pub on: ui.Color
-    /// The color of the desktop for signs and words.
+    /// The same color for signs and words.
     pub lit: ui.Color
     pub ink: ui.Color
     pub ink_soft: ui.Color
@@ -66,10 +66,6 @@ pub struct Tones {
     pub off: ui.Color
 }
 
-/// macOS's own blue, where the desktop does not say.
-pub const ACCENT: u32 = 0x2D7CFCu32
-pub const ACCENT_LIGHT: u32 = 0x0076F6u32
-
 fn grey(n: u32) -> ui.Color { ui.Color.from_rgb(n * 0x010101u32, 1.0) }
 
 /// White on a dark window and black on a light one.
@@ -81,19 +77,16 @@ pub fn pane_light(s: State) -> bool { if s.prefs.appearance == "auto" { s.pane.l
 pub fn tones(s: State) -> Tones {
     let light = pane_light(s)
     let more = s.more_contrast
-    let accent = if s.pane.accent > 0u32 { s.pane.accent } else if light { ACCENT_LIGHT } else { ACCENT }
-    // White words can't be read on yellow.
-    let bright = (accent >> 16u32 & 255u32) * 3u32 + (accent >> 8u32 & 255u32) * 6u32 + (accent & 255u32) > 1600u32
-    let (accent_ink, behind) = (ui.Color.from_rgb(accent, 1.0), s.pane.behind)
+    let (accent, behind) = (ui.Color.from_rgb(accent_of(s), 1.0), s.pane.behind)
     let both = Tones {
         light
         right: s.tongue.right
-        accent: if behind { grey(if light { 216u32 } else { 61u32 }) } else { accent_ink }
+        accent: if behind { grey(if light { 216u32 } else { 61u32 }) } else { accent }
         // Without the keyboard they let what is under them through, like everything else.
-        fill: if behind { faint(light, if light { 0.21 } else { 0.226 }) } else { ui.Color.from_rgb(INK_BRAND, 1.0) }
-        on: if behind { ui.Color.from_rgb(if light { 0x0D0D0Du32 } else { 0xB1B1B1u32 }, 0.213) } else { ui.Color.from_rgb(INK_BRAND, 1.0) }
-        lit: if behind { grey(if light { 125u32 } else { 165u32 }) } else { accent_ink }
-        on_accent: if bright { grey(20u32) } else { grey(255u32) }
+        fill: if behind { faint(light, if light { 0.21 } else { 0.226 }) } else { accent }
+        on: if behind { ui.Color.from_rgb(if light { 0x0D0D0Du32 } else { 0xB1B1B1u32 }, 0.213) } else { accent }
+        lit: if behind { grey(if light { 125u32 } else { 165u32 }) } else { accent }
+        on_accent: if is_bright(accent_of(s)) { grey(20u32) } else { grey(255u32) }
         ink: faint(light, if more { 1.0 } else { 0.85 })
         ink_soft: faint(light, if more { 0.75 } else { 0.55 })
         ink_quiet: faint(light, if more { 0.6 } else { 0.25 })
@@ -410,9 +403,7 @@ const CROSS_ROOM: f32 = CROSS_W + 5.0
 @derive(Copy, Eq)
 pub enum Face {
     Plain
-    /// It does what the shortcut that opens Bloodcast does: the one crimson thing.
-    Brand
-    /// It waits for something.
+    /// It waits for something, or is what matters most here.
     Accent
     /// It destroys something.
     Danger
@@ -424,22 +415,20 @@ pub enum Face {
 /// Blood takes it for one.
 fn push_control(mut v: ui.View<Msg>, s: State, t: Tones, key: str, label: str, asked: Face, w: f32, move msg: Msg) {
     // Without the keyboard no button has a color of its own.
-    let face: Face = if s.pane.behind && asked is .Brand | .Accent { .Plain } else { asked }
-    let font = ui.Font.aligned(13.0, if asked is .Brand | .Accent { TYPE_TITLE } else { TYPE_TEXT }, ui.TextAlign.Center)
+    let face: Face = if s.pane.behind && asked is .Accent { .Plain } else { asked }
+    let font = ui.Font.aligned(13.0, if asked is .Accent { TYPE_TITLE } else { TYPE_TEXT }, ui.TextAlign.Center)
     let wide = if w > 0.0 { w } else { std.f32.ceil(v.measure_text(label, font)) + 24.0 }
     let back = match face {
-        .Brand => ui.Color.from_rgb(INK_BRAND, 1.0)
         .Accent => t.accent
         _ => t.button
     }
     let ink = match face {
-        .Brand => grey(255u32)
         .Accent => t.on_accent
         .Danger => t.bad
         .Empty => t.ink_soft
         .Plain => t.ink
     }
-    let down = if face is .Brand | .Accent { ui.Color.mix_srgb(back, grey(if t.light { 0u32 } else { 255u32 }), 0.18) } else { t.button_down }
+    let down = if face is .Accent { ui.Color.mix_srgb(back, grey(if t.light { 0u32 } else { 255u32 }), 0.18) } else { t.button_down }
     v.stack(key, ui.Box { w: .Fixed { pt: wide }, h: .Fixed { pt: BUTTON_H } }) { mut v =>
         let owner = v.scope_id().child("action")
         let st = v.style(ui.Style { font, radius: 6.0, corners: .Squircle, bg: .Some(back), hover_bg: .Some(back), pressed_bg: .Some(if s.pane.focus == owner { back } else { down }), color: .Some(ink), pad: ui.Insets.zero(), focus_for: owner })
@@ -807,12 +796,18 @@ pub const PAGE_TILE: f32 = 22.0
 /// As those of an app's icon on a Mac.
 pub const PAGE_TILE_RADIUS: f32 = 0.26 * PAGE_TILE
 
-/// A white sign on a tile of the page's own color, in the shape of an app's icon.
-fn page_tile(mut v: ui.View<Msg>, p: Page, right: bool) {
-    let base = ui.Color.from_rgb(page_color(p), 1.0)
-    let face = v.style(ui.Style { radius: PAGE_TILE_RADIUS, corners: .Squircle, gradient: .Some(ui.Gradient { from: ui.Color.mix_srgb(base, grey(255u32), 0.22), to: base, vertical: true }) })
+/// A sign on a tile in the shape of an app's icon. It is clear, and the one of the page that is `on` has the user's color.
+fn page_tile(mut v: ui.View<Msg>, s: State, t: Tones, p: Page, on: bool) {
+    let lit = on && !s.pane.behind
+    let (from, to) = if lit { (ui.Color.mix_srgb(t.accent, grey(255u32), 0.22), t.accent) } else if t.light { (faint(true, 0.07), faint(true, 0.1)) } else { (faint(false, 0.17), faint(false, 0.09)) }
+    let ink = if lit { t.on_accent } else if t.light { grey(98u32) } else { grey(208u32) }
+    // What is cut out of the sign has the color of the tile, on what is mostly behind that.
+    let back = if lit { t.accent } else if t.light { grey(218u32) } else { grey(54u32) }
+    let edge = if lit { ui.Color.clear() } else { faint(t.light, if s.more_contrast { 0.8 } else if t.light { 0.05 } else { 0.1 }) }
+    let face = v.style(ui.Style { radius: PAGE_TILE_RADIUS, corners: .Squircle, gradient: .Some(ui.Gradient { from, to, vertical: true }), border: .Some(edge), border_w: if s.more_contrast { 1.0 } else { 0.5 } })
     v.row("tile", ui.Box { w: .Fixed { pt: PAGE_TILE }, h: .Fixed { pt: PAGE_TILE }, align: .Center, justify: .Center, style: face }) { mut v =>
-        v.canvas_static_styled(if right { "turned" } else { "sign" }, ui.Size { w: 13.0, h: 13.0 }, v.style(ui.Style {})) { mut c => page_sign(mut c, p, 13.0 / 16.0, base, right) }
+        // A drawing is kept under its name, so each of its looks has one.
+        v.canvas_static_styled("sign_${t.right}_${t.light}_${if lit { accent_of(s) } else { 0u32 }}", ui.Size { w: 13.0, h: 13.0 }, v.style(ui.Style {})) { mut c => page_sign(mut c, p, 13.0 / 16.0, ink, back, t.right) }
     }
 }
 
@@ -820,42 +815,41 @@ fn page_tile(mut v: ui.View<Msg>, p: Page, right: bool) {
 priv fn facing(right: bool, x: f32) -> f32 { if right { 16.0 - x } else { x } }
 
 /// The sign of a page on a grid of 16. What is cut out of it has the color of the tile.
-priv fn page_sign(mut c: ui.canvas.Ctx, p: Page, k: f32, back: ui.Color, right: bool) {
+priv fn page_sign(mut c: ui.canvas.Ctx, p: Page, k: f32, ink: ui.Color, back: ui.Color, right: bool) {
     let turn = 2.0 * std.f32.PI
-    let white = grey(255u32)
     match p {
         .General => {
-            c.arc(pt(8.0 * k, 8.0 * k), 3.9 * k, 0.0, turn, pen(3.2 * k, white))
+            c.arc(pt(8.0 * k, 8.0 * k), 3.9 * k, 0.0, turn, pen(3.2 * k, ink))
             for i in 0..8u64 {
                 let a = turn * i.to_f32() / 8.0
                 let (x, y) = (std.f32.cos(a), std.f32.sin(a))
-                path(mut c, k, pen(2.0 * k, white), [8.0 + 5.4 * x, 8.0 + 5.4 * y, 8.0 + 6.6 * x, 8.0 + 6.6 * y])
+                path(mut c, k, pen(2.0 * k, ink), [8.0 + 5.4 * x, 8.0 + 5.4 * y, 8.0 + 6.6 * x, 8.0 + 6.6 * y])
             }
         }
         .Clipboard => {
-            solid_box(mut c, k, 2.8, 2.4, 10.4, 12.8, pen(2.4 * k, white))
+            solid_box(mut c, k, 2.8, 2.4, 10.4, 12.8, pen(2.4 * k, ink))
             round_box(mut c, k, pen(3.4 * k, back), 6.2, 1.8, 3.6, 1.4, 0.7)
-            round_box(mut c, k, pen(1.4 * k, white), 6.2, 1.8, 3.6, 1.4, 0.7)
+            round_box(mut c, k, pen(1.4 * k, ink), 6.2, 1.8, 3.6, 1.4, 0.7)
         }
         .Files => {
-            path(mut c, k, pen(2.4 * k, white), [2.4, 4.0, 5.6, 4.0, 7.0, 5.4])
-            solid_box(mut c, k, 1.2, 4.2, 13.6, 9.4, pen(2.4 * k, white))
+            path(mut c, k, pen(2.4 * k, ink), [2.4, 4.0, 5.6, 4.0, 7.0, 5.4])
+            solid_box(mut c, k, 1.2, 4.2, 13.6, 9.4, pen(2.4 * k, ink))
             path(mut c, k, pen(1.0 * k, back), [1.6, 7.2, 14.4, 7.2])
         }
         .Search => {
-            c.arc(pt(facing(right, 6.8) * k, 6.8 * k), 4.6 * k, 0.0, turn, pen(2.0 * k, white))
-            path(mut c, k, pen(2.2 * k, white), [facing(right, 10.4), 10.4, facing(right, 14.0), 14.0])
+            c.arc(pt(facing(right, 6.8) * k, 6.8 * k), 4.6 * k, 0.0, turn, pen(2.0 * k, ink))
+            path(mut c, k, pen(2.2 * k, ink), [facing(right, 10.4), 10.4, facing(right, 14.0), 14.0])
         }
         .Shortcuts => {
-            solid_box(mut c, k, 0.8, 3.2, 14.4, 9.6, pen(2.4 * k, white))
+            solid_box(mut c, k, 0.8, 3.2, 14.4, 9.6, pen(2.4 * k, ink))
             for x in [4.0f32, 6.7, 9.4, 12.1] { path(mut c, k, pen(1.4 * k, back), [x, 6.4, x + 0.1, 6.4]) }
             path(mut c, k, pen(1.4 * k, back), [5.0, 9.7, 11.0, 9.7])
         }
         .About => {
             for a in [(9.4f32, 1.6f32, 3.6f32, 9.0f32, 8.2f32, 7.0f32), (3.6, 9.0, 7.6, 9.0, 8.2, 7.0), (7.6, 9.0, 6.6, 14.4, 12.4, 7.0), (7.6, 9.0, 12.4, 7.0, 8.2, 7.0)] {
-                c.tri_solid(pt(facing(right, a.0) * k, a.1 * k), pt(facing(right, a.2) * k, a.3 * k), pt(facing(right, a.4) * k, a.5 * k), grey(255u32), 0u32)
+                c.tri_solid(pt(facing(right, a.0) * k, a.1 * k), pt(facing(right, a.2) * k, a.3 * k), pt(facing(right, a.4) * k, a.5 * k), ink, 0u32)
             }
-            path(mut c, k, pen(1.0 * k, white), [facing(right, 9.4), 1.6, facing(right, 3.6), 9.0, facing(right, 7.6), 9.0, facing(right, 6.6), 14.4, facing(right, 12.4), 7.0, facing(right, 8.2), 7.0, facing(right, 9.4), 1.6])
+            path(mut c, k, pen(1.0 * k, ink), [facing(right, 9.4), 1.6, facing(right, 3.6), 9.0, facing(right, 7.6), 9.0, facing(right, 6.6), 14.4, facing(right, 12.4), 7.0, facing(right, 8.2), 7.0, facing(right, 9.4), 1.6])
         }
     }
 }

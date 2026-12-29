@@ -44,10 +44,15 @@ pub const INK_DANGER: u32 = 0xFF8A82u32
 pub const INK_DANGER_LIT: u32 = 0xFFE4E1u32
 /// The same on the light panel, where one red is dark enough for both.
 pub const INK_DANGER_LIGHT: u32 = 0xC4122Bu32
-/// Bloodcast's crimson. It fills one thing at a time: what the Return key, or the shortcut, stands on.
+/// Bloodcast's crimson, for those who chose no color for their system. `AccentColor` in assets/Assets.car is the same.
 pub const INK_BRAND: u32 = 0xC8152Fu32
 /// The same for a line as thin as the caret, which needs more light to be seen.
 pub const INK_CARET: u32 = 0xE0243Fu32
+
+/// The color of what is on, chosen or waiting: the user's, or else Bloodcast's.
+pub fn accent_of(s: State) -> u32 { if s.pane.accent > 0u32 { s.pane.accent } else { INK_BRAND } }
+/// Whether `rgb` is too bright for white words on it, as yellow is.
+pub fn is_bright(rgb: u32) -> bool { (rgb >> 16u32 & 255u32) * 3u32 + (rgb >> 8u32 & 255u32) * 6u32 + (rgb & 255u32) > 1600u32 }
 
 @derive(Copy, Eq)
 pub enum ArtKind {

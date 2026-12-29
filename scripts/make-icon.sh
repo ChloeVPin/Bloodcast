@@ -50,5 +50,7 @@ echo "wrote assets/icons"
 
 # The layered Liquid Glass icon. It is kept in the project, so building the app needs no Xcode.
 macbuild icon assets/Bloodcast.icon "$TMP/layered"
-cp "$TMP/layered/Assets.car" assets/Assets.car
+# With Bloodcast's red, which macOS gives the controls of those who chose no color. It is INK_BRAND in src/drawing/art.blood.
+clang -framework Foundation -framework CoreGraphics scripts/add-color.m -o "$TMP/add-color"
+"$TMP/add-color" "$TMP/layered/Assets.car" "$PWD/assets/Assets.car" AccentColor C8152F
 echo "wrote assets/Assets.car"

@@ -137,7 +137,7 @@ static NSString *said_caps(NSString *caps) {
     self.recording = on;
     BOOL empty = !on && !caps.length;
     self.bezelColor = on ? NSColor.controlAccentColor : nil;
-    NSColor *ink = on ? NSColor.whiteColor : empty ? NSColor.secondaryLabelColor : NSColor.controlTextColor;
+    NSColor *ink = on ? NSColor.alternateSelectedControlTextColor : empty ? NSColor.secondaryLabelColor : NSColor.controlTextColor;
     self.attributedTitle = [[NSAttributedString alloc] initWithString:on ? W(@"Type a Shortcut") : empty ? W(@"Record") : said_caps(caps)
         attributes:@{NSForegroundColorAttributeName: ink, NSFontAttributeName: bloodcast_font(NSFont.systemFontSize, empty || on ? TYPE_TEXT : TYPE_KEY)}];
     self.accessibilityLabel = [W(@"Shortcut for {1}") stringByReplacingOccurrencesOfString:@"{1}" withString:name ?: @""];
@@ -1990,30 +1990,10 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
         [NSLayoutConstraint activateConstraints:@[[t.leadingAnchor constraintEqualToAnchor:c.leadingAnchor constant:8], [t.bottomAnchor constraintEqualToAnchor:c.bottomAnchor constant:-5]]];
         return c;
     }
-    // A white sign on a tile of its own color, in the shape of an app's icon, whose corners are 0.26 of its width.
-    NSView *tile = [NSView new];
-    tile.wantsLayer = YES;
-    tile.translatesAutoresizingMaskIntoConstraints = NO;
-    CAGradientLayer *paint = [CAGradientLayer layer];
-    NSInteger rgb = field(p, 3).integerValue;
-    NSColor *base = [NSColor colorWithSRGBRed:(rgb >> 16 & 255) / 255.0 green:(rgb >> 8 & 255) / 255.0 blue:(rgb & 255) / 255.0 alpha:1];
-    paint.colors = @[(id)base.CGColor, (id)[base blendedColorWithFraction:0.22 ofColor:NSColor.whiteColor].CGColor];
-    paint.frame = CGRectMake(0, 0, kTile, kTile);
-    paint.cornerRadius = kIcon, paint.cornerCurve = kCACornerCurveContinuous;
-    [tile.layer addSublayer:paint];
-    NSImageView *i = [NSImageView new];
-    i.translatesAutoresizingMaskIntoConstraints = NO;
-    i.symbolConfiguration = [NSImageSymbolConfiguration configurationWithPointSize:11 weight:NSFontWeightSemibold];
-    i.image = [NSImage imageWithSystemSymbolName:field(p, 2) accessibilityDescription:nil];
-    i.contentTintColor = NSColor.whiteColor;
-    // The name beside it says all there is to say, and macOS would read the sign for Files as "move". What is read is the cell.
-    i.accessibilityElement = i.cell.accessibilityElement = NO;
-    [c addSubview:tile];
-    [c addSubview:i];
+    BloodcastTile *tile = [BloodcastTile with:field(p, 2) side:kTile corner:kIcon];
+    [c addSubview:tile positioned:NSWindowBelow relativeTo:t];
     [NSLayoutConstraint activateConstraints:@[
         [tile.leadingAnchor constraintEqualToAnchor:c.leadingAnchor constant:(kRowH - kTile) / 2], [tile.centerYAnchor constraintEqualToAnchor:c.centerYAnchor],
-        [tile.widthAnchor constraintEqualToConstant:kTile], [tile.heightAnchor constraintEqualToConstant:kTile],
-        [i.centerXAnchor constraintEqualToAnchor:tile.centerXAnchor], [i.centerYAnchor constraintEqualToAnchor:tile.centerYAnchor],
         [t.leadingAnchor constraintEqualToAnchor:tile.trailingAnchor constant:9], [t.trailingAnchor constraintEqualToAnchor:c.trailingAnchor constant:-8], [t.centerYAnchor constraintEqualToAnchor:c.centerYAnchor],
     ]];
     return c;
@@ -2132,7 +2112,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     NSString *kind = field(c, 1), *key = field(c, 2);
     NSControl *made;
     if ([kind isEqualToString:@"switch"]) {
-        NSSwitch *s = [BloodcastRedSwitch new];
+        NSSwitch *s = [NSSwitch new];
         s.controlSize = NSControlSizeSmall;
         s.target = self;
         s.action = @selector(flip:);
@@ -2394,8 +2374,9 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     ]];
 }
 
-// Takes the pill to a page, or away during a search. It glides, but not to where it first shows.
+// Takes the pill and the color to a page, or away during a search. The pill glides, but not to where it first shows.
 - (void)choose_side:(NSInteger)page {
+    for (NSInteger i = 0; i < self.side.numberOfRows; i++) if ([self is_page:i]) ((BloodcastTile *)[self.side viewAtColumn:0 row:i makeIfNecessary:YES].subviews.firstObject).chosen = i == page;
     if (page < 0) { self.pill.hidden = YES; return; }
     [self.side layoutSubtreeIfNeeded];
     NSRect to = NSMakeRect(0, [self.side rectOfRow:page].origin.y + 1, kSide - kEdge - 16, kRowH);
@@ -2869,7 +2850,6 @@ void bloodcast_form_choose_export(void) {
 
 // The settings window above is AppKit's own, so these do nothing here: the drawn one of Linux asks them.
 void bloodcast_form_record(uint64_t on) {}
-uint64_t bloodcast_desktop_colors(void) { return 0; }
 void bloodcast_drag_window(void) {}
 uint64_t bloodcast_fold_window(uint64_t now) { (void)now; return 0; }
 uint64_t bloodcast_flow_came(void) { return 0; }

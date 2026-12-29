@@ -46,8 +46,10 @@ void bloodcast_liquid_push(NSWindow *w, float by);
 // Lays the films of What's New over its words, or without any takes them away.
 uint64_t bloodcast_films(const uint8_t *urls, size_t len, const float *rects, size_t count);
 void bloodcast_films_go(uint64_t window);
-// A switch of macOS in our red, see red.m.
-@interface BloodcastRedSwitch : NSSwitch
+// A sign on a tile in the shape of an app's icon, see accent.m. It is clear, and the chosen one has the color of the user.
+@interface BloodcastTile : NSView
+@property(nonatomic) BOOL chosen;
++ (instancetype)with:(NSString *)symbol side:(CGFloat)side corner:(CGFloat)corner;
 @end
 // Lays switches over the words, or without any takes them away, and the view that they are in, see switches.m.
 uint64_t bloodcast_switches(const uint8_t *lines, size_t len, const float *rects, size_t count);

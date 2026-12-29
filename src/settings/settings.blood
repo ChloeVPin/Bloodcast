@@ -122,10 +122,11 @@ pub struct Pane {
     /// The result of the last change.
     pub note: str = ""
     pub note_bad: bool = false
-    /// On Linux Bloodcast draws this window itself. The desktop says whether it is light, and its accent color, or 0.
+    /// On Linux Bloodcast draws this window itself. The desktop says whether it is light.
     pub light: bool = false
     /// The same for the words of the search on a Mac, which change only once they have faded.
     pub words_light: Option<bool> = .None
+    /// The color that the user chose for the system, or 0 for none. Ask `accent_of`.
     pub accent: u32 = 0
     /// Another window has the keyboard. Nothing in this one is colored then, as on a Mac.
     pub behind: bool = false
@@ -880,18 +881,6 @@ priv fn page_symbol(p: Page) -> str {
     }
 }
 
-/// The color of its tile in the sidebar.
-pub fn page_color(p: Page) -> u32 {
-    match p {
-        .General => 0x8E8E93u32
-        .Clipboard => 0xFF9500u32
-        .Files => 0x2E9BF0u32
-        .Search => 0x5E5CE6u32
-        .Shortcuts => 0x34B35Au32
-        .About => INK_BRAND
-    }
-}
-
 priv fn put_control(mut out: str, s: State, c: Control) {
     match c {
         .Toggle { key, on } => put(mut out, ["C", "switch", key.clone(), flag(on)])
@@ -922,7 +911,7 @@ pub fn form(s: State) -> str {
     for i in 0..PAGE_COUNT {
         // General and About stand apart from what Bloodcast can do.
         if page_at(i) is .Clipboard { put(mut out, ["T", s.tongue.say("Features")]) } else if page_at(i) is .About { put(mut out, ["T", ""]) }
-        put(mut out, ["S", s.tongue.say(page_at(i).label()), page_symbol(page_at(i)), "${page_color(page_at(i))}"])
+        put(mut out, ["S", s.tongue.say(page_at(i).label()), page_symbol(page_at(i))])
     }
     for p in s.problems { put(mut out, ["P", s.tongue.say(p)]) }
     if about { put(mut out, ["H", "Bloodcast", if s.pane.version.len() > 0u64 { s.tongue.say("Version ${s.pane.version}") } else { "" }, s.tongue.say("Made in Blood")]) }
