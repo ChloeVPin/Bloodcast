@@ -191,7 +191,7 @@ priv fn long_count(bytes: [u8], mut at: u64, start: u64) -> Option<u64> {
 pub fn newest_backup(names: Vec<str>) -> str {
     let best = ""
     for n in names {
-        if !n.starts_with("bookmarks-") || !n.ends_with(".jsonlz4") || n.len() < 28u64 { continue }
+        if !n.starts_with("bookmarks-") || !n.ends_with(".jsonlz4") || n.len() < 28u64 || !n.is_char_boundary(20u64) { continue }
         if best.len() == 0u64 || n[0u64..20u64].cmp(best[0u64..20u64]) is .Greater { best = n.clone() }
     }
     best

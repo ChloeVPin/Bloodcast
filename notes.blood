@@ -94,7 +94,7 @@ pub fn told_to_note(typed: str) -> Option<str> {
 /// The note that `name` means: the newest that begins with it, or else one that has all of its words in its title.
 priv fn note_called(all: Vec<Note>, name: str) -> Option<Note> {
     let said = plain(name.trim())
-    for lead in ["my ", "the "] { if said.len() > lead.len() + 2u64 && eq_ci(said[0u64..lead.len()], lead) { said = said[lead.len()..].trim() } }
+    for lead in ["my ", "the "] { if said.len() > lead.len() + 2u64 && eq_ci(said[0u64..said.floor_char_boundary(lead.len())], lead) { said = said[lead.len()..].trim() } }
     if said.len() < 3u64 { return .None }
     for n in all { if find_ci(said, plain(n.title), 0u64) == .Some(0u64) { return .Some(n.clone()) } }
     for n in all { if has_words(said, n.title) { return .Some(n.clone()) } }
@@ -253,7 +253,7 @@ pub fn boxes_in(text: str) -> Vec<(str, str, bool)> {
     let out: Vec<(str, str, bool)> = []
     for line in text.lines() {
         let l = line.trim()
-        if l.len() < 7u64 || !(l.starts_with("- [") || l.starts_with("* [")) || l[4u64..6u64] != "] " { continue }
+        if l.len() < 7u64 || !(l.starts_with("- [") || l.starts_with("* [")) || l.byte(4u64) != 93u8 || l.byte(5u64) != 32u8 { continue }
         let on = l[3u64..4u64] == "x" || l[3u64..4u64] == "X"
         if on || l[3u64..4u64] == " " { out.push((line.clone(), one_line(l[6u64..], 60u64), on)) }
     }

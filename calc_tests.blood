@@ -236,3 +236,7 @@ test "what people write with the signs of a sum is not always one" {
     for q in ["24/7", "9/11", "50/50", "2024-2025", "2024/25", "1996-99", "2026-12", "555-1234", "11/22/63", "(14)", "100%", "2 e", "2011-03-23."] { assert quick(q) is .None }
     assert quick("=24/7") is .Some { value: "3.4285714286" } && quick("2025-2024") is .Some { value: "1" } && quick("3/4") is .Some { value: "0.75" }
 }
+
+test "a sum with letters of any script behind it is no sum, and ends nothing" {
+    for q in ["=5 км", "=5м", "=100元", "=2+2é", "= 5 äpfel", "=5 к", "=(2+3)и", "=5 д", "=é", "=😀", "=5😀"] { assert quick(q) is .None }
+}

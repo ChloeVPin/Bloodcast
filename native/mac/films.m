@@ -46,9 +46,11 @@ static NSString *film_name(NSString *url) {
 
 static NSString *shipped(NSString *name, NSString *type) { return name ? [NSBundle.mainBundle pathForResource:name ofType:type inDirectory:@"news"] : nil; }
 
-// Whether `url` is a film that can be shown here. Another one stays a link.
+// Whether `url` is a film that can be shown here. Another one stays a link, and before macOS 26 they all do: there is no glass
+// that cuts them off below the search field.
 uint64_t bloodcast_film_known(const uint8_t *url, size_t len) {
-    @autoreleasepool { return shipped(film_name(bloodcast_text_of(url, len)), @"jpg") != nil; }
+    if (@available(macOS 26.0, *)) @autoreleasepool { return shipped(film_name(bloodcast_text_of(url, len)), @"jpg") != nil; }
+    return 0;
 }
 
 @implementation BloodcastFilm

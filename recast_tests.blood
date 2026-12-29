@@ -151,3 +151,7 @@ test "a color that is typed is written another way" {
     update(mut s, .Pick(at))
     assert [m.label.clone() for m in s.menu.items] == ["Hex", "HSL"]
 }
+
+test "a percent sign before a letter of any script is no code" {
+    for bad in ["%1é", "%é", "%€", "5%€ off", "%1😀", "100%é"] { assert recast_to(.UrlDecoded, bad) == "-" }
+}

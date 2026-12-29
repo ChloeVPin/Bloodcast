@@ -331,3 +331,19 @@ test "the words of the search wait for the glass when it turns light or dark" {
     s.pane.words_light = .Some(false)
     assert !is_light(s)
 }
+
+test "a setup that was left makes room for what was asked for, and goes on with the next start" {
+    let s = started_as("", "0.1.4", false, .ByHand)
+    update(mut s, .Setup(.Go(1u64)))
+    setup_aside(mut s)
+    assert s.setup.on
+    let told = s.clone()
+    told.notice = "Nothing here has that name"
+    setup_aside(mut told)
+    assert !told.setup.on
+    s.mode = .Clipboard
+    setup_aside(mut s)
+    assert !s.setup.on && s.prefs.setup == 2
+    let later = started_as(settings_after(s, ""), "0.1.4", false, .ByHand)
+    assert later.setup.on && !later.setup.film && later.setup.step == 1u64
+}

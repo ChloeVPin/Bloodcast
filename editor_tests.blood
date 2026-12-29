@@ -287,3 +287,9 @@ test "a press beside the editor closes it" {
     w.input_with(mut s, .Down { x: 60.0, y: 300.0 }, draw_settings, on_msg)
     assert s.pane.editor.closing && s.pane.page is .Search
 }
+
+test "the cursor is never between the two bytes that end a line" {
+    let e = with_text("a\rx\n", 3u64)
+    does(mut e, .Erase { unit: .Grapheme, right: false })
+    assert e.text == "a\r\n" && e.caret <= e.line(0u64).1 && e.anchor == e.caret
+}

@@ -2615,6 +2615,8 @@ NSWindow *bloodcast_settings_window(void) { return g_settings.window; }
         } done:^{
             if (s.flow.goal > 0) { s.window.alphaValue = 1; s.appears = NO; }
         }];
+        // One that only goes is there in full.
+        self.flow.grown = goal > 0 ? 0 : 1;
     }
     self.handed = NO;
     [self.flow go:goal];
@@ -2733,7 +2735,7 @@ void bloodcast_form_open(const uint8_t *text, size_t len) {
         NSWindow *w = g_settings.window;
         // It takes the place of the palette, also when that was only going to open there.
         NSWindow *p = bloodcast_palette_window();
-        BOOL out = g_flowing;
+        BOOL out = g_flowing && p.visible;
         if (fresh) {
             NSRect at = p.frame, room = (out ? p.screen : bloodcast_pointed_screen()).visibleFrame, f = w.frame;
             f.size.height = MIN(f.size.height, room.size.height);
@@ -2796,6 +2798,8 @@ static void turn_window(void) {
     NSWindow *was = old.window;
     BOOL key = was.keyWindow;
     [g_menu end];
+    g_editor.then = nil;
+    [g_editor end];
     [old.flow stop];
     was.delegate = nil;
     old.find.delegate = old.find_target.delegate = nil;

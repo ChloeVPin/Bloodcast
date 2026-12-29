@@ -90,6 +90,12 @@ pub fn setup_at_last(mut s: State) {
     first_setup(mut s)
 }
 
+/// Something else than the search was asked for, such as a view by its shortcut. A setup that was left makes room for it, and
+/// goes on with the next start.
+pub fn setup_aside(mut s: State) {
+    if s.setup.on && (!(s.mode is .All) || s.query.len() > 0u64 || s.notice.len() > 0u64 || is_busy(s)) { s.setup = Setup { steps: s.setup.steps } }
+}
+
 /// With the opening, once. That is written down as it begins, and closed in the middle it goes on at that step without it.
 pub fn first_setup(mut s: State) {
     begin_setup(mut s, true)

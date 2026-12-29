@@ -301,6 +301,11 @@ priv fn Editor.changed(mut e: Editor) {
     e.said = ""
     e.dirty = !(e.base is .Some(b) && b == e.text) && !(e.base is .None && e.text.len() == 0u64)
     e.keep_at = 1
+    // What was between the two bytes that end a line in Windows can be gone. The cursor is never there.
+    if e.caret > 0u64 && e.caret < e.text.len() && e.text.byte(e.caret - 1u64) == 13u8 && e.text.byte(e.caret) == 10u8 {
+        if e.anchor == e.caret { e.anchor -= 1u64 }
+        e.caret -= 1u64
+    }
     e.follow()
 }
 

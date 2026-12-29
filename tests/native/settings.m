@@ -236,6 +236,30 @@ static void made_anew(void) {
     [m end];
 }
 
+// A language that starts from the other side comes while a file is being edited, and Settings opens again without the search.
+static void turned(void) {
+    NSString *file = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"bloodcast-%d.tsv", getpid()]], *draft;
+    [@"a\turl\tb\n" writeToFile:file atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    show(NO, @"en");
+    g_editor = [BloodcastEditor new];
+    [g_editor open:(NSButton *)g_settings.controls[@"switch:login"] ?: (NSButton *)g_settings.controls[@"choose:language"] path:file title:@"File" help:@""];
+    draft = g_editor.draft;
+    [g_editor.text insertText:@"more" replacementRange:NSMakeRange(0, 0)];
+    BOOL dirty = g_editor.dirty;
+    speak(@"he");
+    show(NO, @"he");
+    check(dirty && !g_editor && [[NSString stringWithContentsOfFile:draft encoding:NSUTF8StringEncoding error:nil] hasPrefix:@"more"], @"a file that was being edited is kept as a draft when the window turns round, and holds nothing up");
+    for (NSString *f in @[file, draft]) [NSFileManager.defaultManager removeItemAtPath:f error:nil];
+    speak(@"");
+    show(NO, @"en");
+    g_flowing = YES;
+    g_settings.came = NO;
+    NSData *d = [form(NO, @"en") dataUsingEncoding:NSUTF8StringEncoding];
+    bloodcast_form_open(d.bytes, d.length);
+    check(!g_settings.came && g_settings.window.alphaValue == 1, @"Settings that opens without the search does not come out of it");
+    g_flowing = NO;
+}
+
 int main(int argc, char **argv) {
     @autoreleasepool {
         if (argc < 2) return 2;
@@ -264,6 +288,7 @@ int main(int argc, char **argv) {
         for (NSString *code in @[@"zh-Hans", @"he"]) picker(code);
         speak(@"");
         made_anew();
+        turned();
         // Another name for a page that has the same rows.
         g_long = YES;
         picker(@"zh-Hans");

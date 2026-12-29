@@ -623,6 +623,8 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
     if state.by_hand && !quiet { tell_refusal(mut state, "This desktop lets no app have shortcuts. Settings says what to do") }
     // What it was started for, before the picture that would show something else.
     if !headless { poll_wanted(mut state) }
+    // The opening is not missed for it.
+    if state.summon && !state.setup.film { setup_aside(mut state) }
     if !quiet && !state.pane.show && !state.log.show { p.show(mut state) }
     if still { Native.opening_leaves() }
     sync_menus(state)
@@ -785,7 +787,10 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
             state.summon = false
             state.toggle = false
             stay(mut state)
-            if !p.visible { p.show(mut state) } else {
+            if !p.visible {
+                setup_aside(mut state)
+                p.show(mut state)
+            } else {
                 if !headless { p.sh.set_visible(true) }
                 if state.notice.len() > 0u64 {
                     let text = state.notice.clone()

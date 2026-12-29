@@ -175,7 +175,9 @@ static void got_film(Text *said, void *data) {
     bool whole = fd >= 0 && write(fd, said->data, said->len) == (ssize_t)said->len;
     if (fd >= 0) close(fd);
     if (!whole || rename(fresh, path)) unlink(fresh), whole = false;
-    if (f && whole) play(f, path), go(f);
+    // It can have been asked for twice, when it was out of sight meanwhile.
+    if (f && whole && !f->pid) play(f, path);
+    if (f && whole) go(f);
     free(fresh), free(path), free(url);
 }
 
@@ -259,7 +261,8 @@ uint64_t bloodcast_films(const uint8_t *urls, size_t len, const float *rects, si
             f->px_w = px_w, f->px_h = px_h;
         }
         // On whole pixels, so that it is as sharp as it was made.
-        f->x = roundf(r[0] * w->scale) / w->scale, f->y = roundf(r[1] * w->scale) / w->scale;
+        const float x = bloodcast_from_right() ? w->w_pt - r[0] - r[2] : r[0];
+        f->x = roundf(x * w->scale) / w->scale, f->y = roundf(r[1] * w->scale) / w->scale;
         f->w = (float)px_w / w->scale, f->h = (float)px_h / w->scale;
         f->shown = r[4];
         if (!f->posed) {

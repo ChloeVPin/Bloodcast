@@ -79,7 +79,7 @@ priv fn peek(mut p: Parser) -> u8 {
 priv fn take_word(mut p: Parser, word: str) -> bool {
     skip_ws(mut p)
     let end = p.pos + word.len()
-    if end > p.src.len() || !eq_ci(p.src[p.pos..end], word) || (end < p.src.len() && is_alnum(p.src.byte(end))) { return false }
+    if end > p.src.len() || !p.src.is_char_boundary(end) || !eq_ci(p.src[p.pos..end], word) || (end < p.src.len() && is_alnum(p.src.byte(end))) { return false }
     p.pos = end
     true
 }
@@ -87,7 +87,7 @@ priv fn take_word(mut p: Parser, word: str) -> bool {
 priv fn take_sign(mut p: Parser, sign: str) -> bool {
     skip_ws(mut p)
     let end = p.pos + sign.len()
-    if end > p.src.len() || p.src[p.pos..end] != sign { return false }
+    if end > p.src.len() || !p.src.is_char_boundary(end) || p.src[p.pos..end] != sign { return false }
     p.pos = end
     true
 }
@@ -202,7 +202,7 @@ priv fn starts_operand(p: Parser, from: u64) -> bool {
 
 priv fn at_word(p: Parser, word: str) -> bool {
     let end = p.pos + word.len()
-    end <= p.src.len() && eq_ci(p.src[p.pos..end], word) && (end == p.src.len() || !is_alnum(p.src.byte(end)))
+    end <= p.src.len() && p.src.is_char_boundary(end) && eq_ci(p.src[p.pos..end], word) && (end == p.src.len() || !is_alnum(p.src.byte(end)))
 }
 
 /// Whether the word `of` comes next.

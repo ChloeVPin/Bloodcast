@@ -198,3 +198,13 @@ test "notes are read from the folder, without what is none" {
         assert std.text.join(["${n.title} in ${n.file}" for n in all], ", ") == "Empty in Empty.md, first in One.md, second in Two.txt"
     }
 }
+
+test "notes in any script can be added to and have links in their lists" {
+    let all = [Note { title: name.clone(), text: name.clone(), words: name.clone(), file: "$name.md" } for name in ["покупки", "购物清单"]]
+    for name in ["покупки", "购物清单"] {
+        let .Some(got) = added("add milk to $name", all) else { assert false }
+        assert got.0 == "milk" && got.1.title == name
+    }
+    for name in ["п", "по", "пок", "购", "购物", "é", "éé", "ééé", "my é", "the 购物"] { assert added("add milk to $name", [Note { title: "Shopping", text: "", words: "shopping", file: "c.md" }]) is .None }
+    assert boxes_in("- [Übersicht](https://a.example)\n- [链接](https://a.example)\n- [é] x y\n- [ ] ü").len() == 1u64
+}

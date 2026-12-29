@@ -342,7 +342,7 @@ priv fn percent_decoded(text: str) -> Option<str> {
     let i: u64 = 0
     while i < text.len() {
         if text.byte(i) == 37u8 {
-            if i + 2u64 >= text.len() { return .None }
+            if i + 2u64 >= text.len() || !text.is_char_boundary(i + 3u64) { return .None }
             let .Some(b) = (try std.text.from_hex(text[i + 1u64..i + 3u64])).ok() else { return .None }
             out.push(b[0u64])
             i += 3u64

@@ -232,5 +232,5 @@ void bloodcast_form_choose_export(void) {
     add_option(&list, "filters", "a(sa(us))", fill_filters, "*.json");
     dbus_message_iter_close_container(&all, &list);
     bloodcast_ask(bus, call, 10000, portal_answered, NULL);
-    free(name), free(us), free(parent);
+    free(name), free(us), free(parent), free(title);
 }
