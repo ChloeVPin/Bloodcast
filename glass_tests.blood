@@ -164,9 +164,12 @@ test "one press opens a menu and chooses from it, and lets go beside it to chang
     send_pane(mut s, mut w, .Move { x: 300.0, y: 500.0 })
     send_pane(mut s, mut w, .Up { x: 300.0, y: 500.0 })
     assert s.pane.touch.popup.key == "" && s.changed.len() == 1u64
-    // A click leaves it open for the arrow keys.
+    // A click leaves it open for the arrow keys, also when the hand was not quite still.
     send_pane(mut s, mut w, .Down { x, y })
-    send_pane(mut s, mut w, .Up { x, y })
+    send_pane(mut s, mut w, .Move { x, y })
+    send_pane(mut s, mut w, .Move { x: x + 2.0, y: y + 3.0 })
+    send_pane(mut s, mut w, .Up { x: x + 2.0, y: y + 3.0 })
+    assert s.pane.touch.popup.key == "keep" && s.changed.len() == 1u64
     let before = s.prefs.clip_hours
     send_pane(mut s, mut w, .Key { key: .End })
     send_pane(mut s, mut w, .Key { key: .Up })

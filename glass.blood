@@ -159,6 +159,9 @@ pub struct Popup {
     pub wide: f32 = 0.0
     /// The pointer went over the menu since it opened.
     pub went: bool = false
+    /// Where in the window the press was that opened it, or its corner for one that a key opened.
+    pub from_x: f32 = 0.0
+    pub from_y: f32 = 0.0
 }
 
 pub struct Touch {
@@ -484,14 +487,21 @@ priv fn opens_menu(mut v: ui.View<Msg>, s: State, move p: Popup) {
     let open = now.key == p.key
     v.on_input(|move e: ui.InputEvent| -> ui.Reply<Msg> {
         match e.kind {
-            .Down { button, clicks: _ } => if button is .Left { .Send(unfold(p, e.rect)) } else { .Pass }
-            .Move => if open { point_popup(now, e.rect.x + e.x, e.rect.y + e.y) } else { .Pass }
+            .Down { button, clicks: _ } => if button is .Left { .Send(unfold(Popup { from_x: e.rect.x + e.x, from_y: e.rect.y + e.y, ..p.clone() }, e.rect)) } else { .Pass }
+            .Move => if !open { .Pass } else if now.went || dragged(now, e.rect.x + e.x, e.rect.y + e.y) { point_popup(now, e.rect.x + e.x, e.rect.y + e.y) } else { .Take }
             .Up { button: _ } => if open && now.went { .Send(let_go(s, e.rect.x + e.x, e.rect.y + e.y)) } else { .Take }
             .Key { key: k, repeat } => if !repeat && !open && (k is .Space | .Enter | .Down | .Up) { .Send(unfold(p, e.rect)) } else { .Pass }
             .Text { text } => if open { .Send(.Pane(.Touch(.Jump(text.clone())))) } else { .Pass }
             _ => .Pass
         }
     })
+}
+
+/// Whether the pointer went on from where it opened the menu. A hand is never quite still during a click, and the menu may
+/// open with another choice right below it.
+priv fn dragged(p: Popup, x: f32, y: f32) -> bool {
+    let (dx, dy) = (x - p.from_x, y - p.from_y)
+    dx * dx + dy * dy > 25.0
 }
 
 priv fn unfold(p: Popup, at: ui.Rect) -> Msg {
