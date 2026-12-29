@@ -195,7 +195,7 @@ priv fn folder_end(path: str) -> u64 {
 }
 
 /// The query, ready to match, and the habits that lift a result.
-priv struct Search {
+struct Search {
     q: str
     heats: Map<str, f64>
     /// Nothing matched as typed: look for names that differ by one letter.
@@ -256,7 +256,7 @@ pub fn rank(f: Search, sc: i64, bias: i64, key: str) -> Option<i64> {
     .Some(best + habit_lift(if best == short { short } else { sc }, heat))
 }
 
-priv fn add(mut out: Vec<ResultItem>, move item: ResultItem) {
+fn add(mut out: Vec<ResultItem>, move item: ResultItem) {
     item.order = out.len()
     out.push(move item)
 }
@@ -603,6 +603,7 @@ priv fn add_all(mut out: Vec<ResultItem>, s: State, f: Search, every: bool) {
     add_builtin(mut out, s, f)
     if every || s.prefs.snippets { add_snippets(mut out, s, f) }
     if every || s.prefs.panes { add_settings(mut out, s, f) }
+    if every || (f.q.len() == 0u64 && s.prefs.panes) { add_kept_places(mut out, s, f, every) }
     if every || s.prefs.system { add_system(mut out, s, f, every) }
     if every || s.prefs.files { add_folders(mut out, s, f) }
     if !every && s.hidden.len() > 0u64 { out.retain(|r| !s.hidden.contains(r.key)) }
@@ -635,7 +636,7 @@ priv fn add_aliased(mut out: Vec<ResultItem>, s: State, typed: str) {
 }
 
 /// A row that fits as well as this shows what is meant, such as one with a word that starts with what is typed.
-priv const MEANT: i64 = 650
+const MEANT: i64 = 650
 /// Below this the letters are scattered over a name. What is used often comes above it.
 priv const SCATTERED: i64 = 330
 
@@ -656,6 +657,16 @@ pub fn answer_row(a: Answer, score: i64, section: str) -> ResultItem {
 }
 
 priv fn starts_word(title: str, at: Option<u64>) -> bool { if at is .Some(i) { is_boundary(title, i) } else { false } }
+
+/// Put what is called as typed above the answer. Whoever types 8x8 and has an app of that name means the app, and a word such
+/// as "password", where the answer is not `sure`, can be a part of what is looked for.
+priv fn lift_named(mut out: Vec<ResultItem>, f: Search, sure: bool) {
+    for o in mut out {
+        let title = plain(o.title)
+        let at = find_ci(f.q, title, 0u64)
+        if eq_ci(title, f.q) || (at == .Some(0u64) && (o.kind is .App || !sure)) || (o.kind is .App && !sure && starts_word(title, at)) { o.score += SUM_SCORE }
+    }
+}
 
 /// Recompute `results` from the current query, mode, and data sources.
 pub fn rebuild(mut s: State) {
@@ -706,7 +717,8 @@ pub fn rebuild(mut s: State) {
                 if row is .None && choices.len() == 0u64 { choices = lone_money(s, asked, SCATTERED) }
                 let timers: Vec<ResultItem> = []
                 let timed = add_timers(mut timers, s, f, asked, SUM_SCORE, moment) && row is .None
-                drop_scattered(mut out, row is .Some(_) || choices.len() > 0u64 || timers.any(|t| t.score >= MEANT))
+                let sure = row is .Some(_) || choices.len() > 0u64 || timers.any(|t| t.score >= MEANT)
+                drop_scattered(mut out, sure)
                 if here_row(s, "Results") is .Some(r) { out.push(r) }
                 add_jobs(mut out, s, f.q)
                 add_volume(mut out, typed)
@@ -728,6 +740,7 @@ pub fn rebuild(mut s: State) {
                     if out.len() == 0u64 { add_site(mut out, s, asked) }
                     if out.len() == 0u64 { add_emoji_offer(mut out, s, typed, if told { SCATTERED - 1 } else { MEANT - 1 }) }
                 }
+                if s.prefs.panes { add_places(mut out, s, f, sure) }
                 if !found && !told && timers.len() == 0u64 && out.len() == 0u64 {
                     f = search_for(s, typed)
                     f.guess = true
@@ -735,16 +748,7 @@ pub fn rebuild(mut s: State) {
                 }
                 for r in mut out { r.section = if f.guess { "Did you mean" } else { "Results" } }
                 add_found_notes(mut out, s, f, true)
-                if row is .Some(_) || timed {
-                    // Whoever types 8x8 and has an app of that name means the app, and a word such as "password" can be a part
-                    // of what is looked for.
-                    let sure = if row is .Some(r) { r.score == SUM_SCORE } else { true }
-                    for o in mut out {
-                        let title = plain(o.title)
-                        let at = find_ci(f.q, title, 0u64)
-                        if eq_ci(title, f.q) || (at == .Some(0u64) && (o.kind is .App || !sure)) || (o.kind is .App && !sure && starts_word(title, at)) { o.score += SUM_SCORE }
-                    }
-                }
+                if row is .Some(_) || timed { lift_named(mut out, f, if row is .Some(r) { r.score == SUM_SCORE } else { true }) }
                 if row is .Some(r) { out.push(r.clone()) }
                 for t in timers { out.push(t.clone()) }
                 for c in choices { out.push(c.clone()) }

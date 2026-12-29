@@ -1,7 +1,16 @@
-/// The steps of the self-check in which the search is a bar, see src/search/shape.blood.
+/// The last steps of the self-check before the setup: the search as a bar, see src/search/shape.blood, and a single setting of
+/// macOS, see src/search/places.blood.
 namespace bloodcast
 
 fn check_bar(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native, std.sys.Stdio } {
+    if c.step == 129u64 {
+        expect(mut c, "a single setting is found by the start of its name", s.os is .Linux || s.results.any(|r| r.kind is .Setting && r.key.contains("/")))
+        save_palette(mut c, s, p, "78-one-setting")
+        begin_setup(mut s, false)
+        s.setup.step = 1
+        c.step = 122
+        return
+    }
     if c.step == 127u64 {
         expect(mut c, "the search can be a bar with round buttons", s.os is .Linux || is_bar(s) && p.w.rect_of(round_id(0u64)) is .Some(_))
         save_palette(mut c, s, p, "76-bar")
@@ -13,7 +22,15 @@ fn check_bar(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.Window
     take_in(mut s, .Hide)
     expect(mut c, "and folds on Esc", (s.os is .Linux || is_bar(s)) && !s.want_hide)
     s.prefs.bar = false
-    begin_setup(mut s, false)
-    s.setup.step = 1
-    c.step = 122
+    take_in(mut s, .SetQuery(""))
+    // The first half of what macOS calls it, in whatever language.
+    if a_place(s) is .Some(found) {
+        let name = found.name.clone()
+        let half = name.len() / 2u64
+        while !name.is_char_boundary(half) { half += 1u64 }
+        post_text(p.sh, name[0u64..half])
+    }
 }
+
+/// A setting that every Mac with a display of its own has.
+priv fn a_place(s: State) -> Option<PanePlace> { s.places.all.get_cloned(s.places.all.find_index(|p| p.link.ends_with("?nightShiftSection"))?) }

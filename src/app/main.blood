@@ -865,20 +865,8 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
             follow_path(mut state)
             follow_walk(mut state)
         }
-        poll_files(mut state, p.visible)
-        poll_windows(mut state, p.visible)
-        poll_bookmarks(mut state, p.visible)
-        poll_projects(mut state, p.visible)
-        poll_notes(mut state, p.visible)
-        poll_hosts(mut state, p.visible)
-        poll_meaning(mut state)
-        poll_processes(mut state, p.visible)
-        poll_chance(mut state)
-        poll_machine(mut state)
-        poll_awake(mut state, wall_seconds())
-        let _ = poll_timers(mut state, wall_seconds(), p.visible)
+        poll_sources(mut state, p.visible)
         if !state.sandbox { poll_color(state, mut p.sh) }
-        poll_app_menus(mut state, p.visible)
         if p.visible { follow_file(mut state) }
         if !state.sandbox && !styled && state.results.any(|r| r.kind is .Calculator | .Timer) {
             // Not at the start, because opening would wait for it.

@@ -409,7 +409,7 @@ fn said_row_note(s: State, item: ResultItem) -> str { if shows_note(item) { said
 
 /// Whether a row needs its note: a section named after it says the same.
 priv fn shows_note(item: ResultItem) -> bool {
-    item.note.len() > 0u64 && !(item.kind is .Calculator) && !(item.kind is .Snippet && item.section == "Snippets") && !(item.kind is .Setting && item.section == PANES) && item.section != "Windows"
+    item.note.len() > 0u64 && !(item.kind is .Calculator) && !(item.kind is .Snippet && item.section == "Snippets") && item.note != item.section && item.section != "Windows"
 }
 
 priv fn within(w: ui.Scene<Msg>, id: ui.Id, x: f32, y: f32) -> bool {

@@ -236,6 +236,15 @@ pub fn settings_panes(os: Os) -> Vec<SystemEntry> { if os is .Linux { [] } else 
 /// The panes there are on this computer.
 pub fn scan_panes(os: Os) -> Vec<SystemEntry> needs { std.sys.Fs, std.sys.Env } { if os is .Linux { linux_panes() } else { settings_panes(os) } }
 
+/// Where the user's own files are, in a sentence.
+pub fn own_folder(s: State) -> str { if s.own_dir.len() == 0u64 { s.os.own_folder() } else { in_home(s.own_dir, s.home) } }
+
+/// The first problem with the user's files, and how many more there are, or `""`.
+pub fn problem_summary(s: State) -> str {
+    let n = s.problems.len()
+    if n == 0u64 { "" } else if n == 1u64 { s.problems[0].clone() } else { "${s.problems[0]}, and ${n - 1u64} more" }
+}
+
 /// What stands before the first tab.
 priv fn first_part(text: str) -> str { if find_ci("\t", text, 0u64) is .Some(p) { text[0u64..p].clone() } else { text.clone() } }
 

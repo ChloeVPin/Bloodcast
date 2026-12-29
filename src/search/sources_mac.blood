@@ -76,9 +76,11 @@ pub fn mac_system() -> Vec<SystemEntry> {
 pub fn mac_panes() -> Vec<SystemEntry> {
     // Name, identifier, and the extension that has the icon.
     let panes: Vec<(str, str, str)> = [
+        ("About This Mac", "com.apple.SystemProfiler.AboutExtension", "AboutExtension")
         ("Accessibility", "com.apple.Accessibility-Settings.extension", "AccessibilitySettingsExtension")
         ("AirDrop & Handoff", "com.apple.AirDrop-Handoff-Settings.extension", "AirDropHandoffExtension")
         ("Appearance", "com.apple.Appearance-Settings.extension", "Appearance")
+        ("Apple Account", "com.apple.systempreferences.AppleIDSettings", "AppleIDSettings")
         ("Battery", "com.apple.Battery-Settings.extension", "PowerPreferences")
         ("Bluetooth", "com.apple.BluetoothSettings", "Bluetooth")
         ("Control Center", "com.apple.ControlCenter-Settings.extension", "ControlCenterSettings")
@@ -86,6 +88,7 @@ pub fn mac_panes() -> Vec<SystemEntry> {
         ("Desktop & Dock", "com.apple.Desktop-Settings.extension", "DesktopSettings")
         ("Displays", "com.apple.Displays-Settings.extension", "DisplaysExt")
         ("Focus", "com.apple.Focus-Settings.extension", "FocusSettingsExtension")
+        ("Internet Accounts", "com.apple.Internet-Accounts-Settings.extension", "InternetAccountsSettingsExtension")
         ("Keyboard", "com.apple.Keyboard-Settings.extension", "KeyboardSettings")
         ("Language & Region", "com.apple.Localization-Settings.extension", "Localization")
         ("Lock Screen Settings", "com.apple.Lock-Screen-Settings.extension", "LockScreen")
@@ -97,13 +100,16 @@ pub fn mac_panes() -> Vec<SystemEntry> {
         ("Privacy & Security", "com.apple.settings.PrivacySecurity.extension", "SecurityPrivacyExtension")
         ("Screen Time", "com.apple.Screen-Time-Settings.extension", "ScreenTimePreferencesExtension")
         ("Sharing", "com.apple.Sharing-Settings.extension", "Sharing")
+        ("Siri", "com.apple.Siri-Settings.extension", "SiriPreferenceExtension")
         ("Software Update", "com.apple.Software-Update-Settings.extension", "SoftwareUpdateSettingsExtension")
         ("Sound", "com.apple.Sound-Settings.extension", "Sound")
         ("Spotlight", "com.apple.Spotlight-Settings.extension", "SpotlightPreferenceExtension")
+        ("Startup Disk", "com.apple.Startup-Disk-Settings.extension", "StartupDisk")
         ("Storage", "com.apple.settings.Storage", "Storage")
         ("Time Machine", "com.apple.Time-Machine-Settings.extension", "TimeMachineSettings")
         ("Touch ID & Password", "com.apple.Touch-ID-Settings.extension", "Touch ID & Password")
         ("Trackpad", "com.apple.Trackpad-Settings.extension", "TrackpadExtension")
+        ("Transfer or Reset", "com.apple.Transfer-Reset-Settings.extension", "TransferResetExtension")
         ("Users & Groups", "com.apple.Users-Groups-Settings.extension", "UsersGroups")
         ("VPN", "com.apple.NetworkExtensionSettingsUI.NESettingsUIExtension", "VPN")
         ("Wallpaper", "com.apple.Wallpaper-Settings.extension", "Wallpaper")
@@ -113,36 +119,42 @@ pub fn mac_panes() -> Vec<SystemEntry> {
 }
 
 /// What people look for in the panes, or call them.
-priv const PANE_WORDS: str = "Accessibility|VoiceOver Zoom Reduce Motion Contrast
+priv const PANE_WORDS: str = "About This Mac|Serial Number, Model Chip Memory, macOS Version, Computer Name
+Accessibility|VoiceOver Zoom Reduce Motion Contrast
 AirDrop & Handoff|AirPlay Receiver
 Appearance|Dark Light Mode Theme Accent
+Apple Account|iCloud, Apple ID
 Battery|Energy, Low Power Mode, Charging
 Bluetooth|Headphones AirPods Wireless
-Control Center|Menu Bar
+Control Center|Menu Bar, Menu Bar Icons
 Date & Time|Clock, Time Zone
-Desktop & Dock|Hot Corners, Mission Control, Stage Manager, Widgets, Default Browser
+Desktop & Dock|Hot Corners, Mission Control, Stage Manager, Widgets, Default Browser, Window Tiling, Dock Size Magnification, Hide the Dock
 Displays|Monitor Screen Resolution Brightness, Night Shift
-Focus|DND, Do Not Disturb
-Keyboard|Input Sources Dictation Text Replacements Typing
-Language & Region|Locale Number Format
+Focus|DND, Do Not Disturb, Focus Status
+Internet Accounts|Google Exchange, Add Account
+Keyboard|Input Sources Dictation Text Replacements Typing, Key Repeat
+Language & Region|Locale Number Format, Temperature, First Day of Week
 Lock Screen Settings|Require Password, Turn Display Off
 Login Items & Extensions|Startup, Open at Login, Background
-Mouse|Pointer Scroll Direction
+Mouse|Pointer Scroll Direction, Natural Scrolling, Tracking Speed, Right Click
 Network|Internet Ethernet Firewall DNS Proxy, IP Address
-Notifications|Alerts Badges Banners
+Notifications|Alerts Badges Banners, Notification Previews
 Privacy & Security|Permissions FileVault Location Camera Microphone, Screen Recording, Full Disk Access
 Screen Time|App Limits Downtime
 Sharing|File Sharing, Remote Login, Computer Name
+Siri|Apple Intelligence, Voice Assistant
 Software Update|Upgrade macOS Version
 Sound|Audio Speakers Output Input Headphones Microphone Volume Alert
 Spotlight|Search
+Startup Disk|Boot
 Storage|Free Disk Space
 Time Machine|Backup
 Touch ID & Password|Fingerprint Passcode, Login Password
-Trackpad|Gestures Scroll Direction, Tap to Click
+Trackpad|Gestures Scroll Direction, Tap to Click, Natural Scrolling, Tracking Speed, Three Finger Drag, Right Click
+Transfer or Reset|Erase All Content, Factory Reset, Migrate
 Users & Groups|Accounts Admin Guest
 Wallpaper|Background, Desktop Picture, Screen Saver
-Wi-Fi|Wireless WLAN Internet"
+Wi-Fi|Wireless WLAN Internet, Known Networks, Hotspot"
 
 /// What people call the apps that come with macOS, above all those who had another system.
 priv const APP_WORDS: str = "System Settings|Preferences Prefs, System Preferences, Control Panel

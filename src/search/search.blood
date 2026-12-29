@@ -284,7 +284,9 @@ pub fn guess_score(q: str, text: str) -> i64 {
 
 /// Whether some word in `text` starts with `q`, ignoring ASCII case.
 pub fn has_word(q: str, text: str) -> bool {
-    for at in 0..text.len() { if is_boundary(text, at) && continues(q, 0u64, text, at) { return true } }
+    if q.len() == 0u64 { return text.len() > 0u64 }
+    let first = ascii_lower(q.byte(0u64))
+    for at in 0..text.len() { if ascii_lower(text.byte(at)) == first && is_boundary(text, at) && continues(q, 0u64, text, at) { return true } }
     false
 }
 

@@ -20,6 +20,8 @@ float bloodcast_form_room(uint64_t side) { (void)side; return 0; }
 void bloodcast_look(const uint8_t *path, size_t path_len) { (void)path; (void)path_len; }
 uint64_t bloodcast_looking(void) { return 0; }
 uint64_t bloodcast_lock_screen(void) { return 0; }
+// The pages of a Linux desktop's settings say what is on them in their own files, see sources_linux.blood.
+uint64_t bloodcast_places(const uint8_t *pages, size_t len, uint8_t *out, size_t cap) { (void)pages; (void)len; (void)out; (void)cap; return 0; }
 void bloodcast_step_aside(void) {}
 uint64_t bloodcast_menus_read(void) { return 0; }
 uint64_t bloodcast_menus_found(uint8_t *out, size_t out_len) { (void)out; (void)out_len; return 0; }

@@ -380,6 +380,7 @@ pub struct State {
     /// Files that could not be read, and lines in them that make no sense.
     pub problems: Vec<str> = []
     pub settings: Vec<SystemEntry> = []
+    pub places: PanePlaces = PanePlaces {}
     pub windows: Windows = Windows {}
     pub habits: Vec<Habit> = []
     /// The key of the habit that the last action added to, until it is known whether it worked.
@@ -598,15 +599,6 @@ pub fn load_all(mut s: State) needs { std.sys.Fs, std.sys.Env } {
     settle_habits(mut s.habits, s.now)
     s.notice = problem_summary(s)
     rebuild(mut s)
-}
-
-/// Where the user's own files are, in a sentence.
-pub fn own_folder(s: State) -> str { if s.own_dir.len() == 0u64 { s.os.own_folder() } else { in_home(s.own_dir, s.home) } }
-
-/// The first problem with the user's files, and how many more there are, or `""`.
-pub fn problem_summary(s: State) -> str {
-    let n = s.problems.len()
-    if n == 0u64 { "" } else if n == 1u64 { s.problems[0].clone() } else { "${s.problems[0]}, and ${n - 1u64} more" }
 }
 
 /// Reload commands, snippets, settings and bindings from disk, keeping apps, clipboard history and what is selected.
