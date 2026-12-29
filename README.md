@@ -43,6 +43,8 @@ The Linux version is new. [Releases](https://github.com/ChloeVPin/Bloodcast/rele
 
 Press **Option+Space**, or Alt+Space on Linux, type a few letters, press **Return**. **Cmd+K**, or Ctrl+K, or a right click shows what else you can do with a result. Type `?` to see what it understands.
 
+It speaks 50 languages besides English, such as Chinese, Spanish and Arabic, and follows the one of your computer. Settings, General has another one.
+
 <img src="docs/screenshot.png" alt="Bloodcast with the menu of an app open" width="480">
 
 ## Documentation

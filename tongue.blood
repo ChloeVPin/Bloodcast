@@ -396,16 +396,25 @@ pub fn choose_tongue(wanted: str, system: str, have: Vec<str>) -> str {
         let parts = tag.split("-")
         let first = lower_ascii(parts[0])
         if first == "en" || first == "c" || first == "posix" { return "" }
-        let place = parts[parts.len() - 1u64].clone()
+        // `zh-Hans-HK-u-ca-chinese`: how it is written, and where. What comes after a single letter is about something else.
+        let written = ""
+        let place = ""
+        for part in parts[1u64..] {
+            if part.len() == 1u64 { break }
+            if part.len() == 4u64 && !is_digit(part.byte(0u64)) { written = lower_ascii(part) } else if part.len() == 2u64 || (part.len() == 3u64 && is_digit(part.byte(0u64))) { place = lower_ascii(part) }
+        }
         let old = match first {
             "iw" => "he"
             "in" => "id"
             "no" | "nn" => "nb"
+            "cmn" | "yue" => "zh"
             _ => first.clone()
         }
         let tries: Vec<str> = if old == "zh" {
-            if place == "HK" || place == "MO" { ["zh-HK", "zh-Hant"] } else if place == "TW" || tag.contains("Hant") { ["zh-Hant"] } else { ["zh-Hans"] }
-        } else if old == "pt" { [if place == "BR" || parts.len() == 1u64 { "pt-BR" } else { "pt-PT" }, "pt-BR", "pt-PT"] } else if old == "es" { [if place == "ES" || parts.len() == 1u64 { "es" } else { "es-419" }, "es"] } else if old == "fr" { [if place == "CA" { "fr-CA" } else { "fr" }, "fr"] } else { [old.clone()] }
+            // How it is written counts before the place: many in Hong Kong and Taiwan read simplified Chinese.
+            let near = place == "hk" || place == "mo" || (first == "yue" && place.len() == 0u64)
+            if written == "hans" { ["zh-Hans"] } else if written.len() > 0u64 && written != "hant" { [] } else if near { ["zh-HK", "zh-Hant"] } else if place == "tw" || written == "hant" || first == "yue" { ["zh-Hant"] } else { ["zh-Hans"] }
+        } else if old == "pt" { [if place == "br" || place.len() == 0u64 { "pt-BR" } else { "pt-PT" }, "pt-BR", "pt-PT"] } else if old == "es" { [if place == "es" || place.len() == 0u64 { "es" } else { "es-419" }, "es"] } else if old == "fr" { [if place == "ca" { "fr-CA" } else { "fr" }, "fr"] } else { [old.clone()] }
         for code in tries { if have.contains(code) { return code.clone() } }
     }
     ""
@@ -471,6 +480,8 @@ fn load_tongue(mut s: State, forced: str) needs { Native, std.sys.Fs } {
         }
         Native.words(words, if s.tongue.right { 1u64 } else { 0u64 }, code)
         s.log.stale = true
+        s.emoji_names = if code.starts_with("zh") { load_text(std.path.join(folder, "emoji.$code")) } else { "" }
+        s.emoji = EmojiBook {}
     }
     s.tongue.all = all
     if !s.pinyin.is_known() && needs_pinyin(s) { s.pinyin = pinyin_of(load_text(std.path.join(folder, "pinyin"))) }

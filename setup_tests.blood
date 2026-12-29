@@ -237,6 +237,21 @@ test "the setup stays when the user goes elsewhere, and the search does not" {
     assert !setup_stays(s)
 }
 
+test "the setup leaves the keyboard layout alone until its last step, and the search switches it" {
+    let s = State { os: .Mac }
+    assert !switches_layout(s)
+    s.prefs.input_source = "latin"
+    assert switches_layout(s)
+    begin_setup(mut s, false)
+    assert !switches_layout(s)
+    update(mut s, .Setup(.Go(2u64)))
+    assert s.setup.on && switches_layout(s)
+    update(mut s, .Setup(.Go(1u64)))
+    assert !switches_layout(s)
+    update(mut s, .Setup(.Skip))
+    assert switches_layout(s) && !switches_layout(State { os: .Linux, prefs: Prefs { input_source: "latin" } })
+}
+
 test "the shortcut brings the setup back to the front, and hides it only from there" {
     let s = State {}
     begin_setup(mut s, false)

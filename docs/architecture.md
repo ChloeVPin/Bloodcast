@@ -53,6 +53,7 @@
 | `dates.blood`, `zones.blood`, `zone_rules.blood` | Days and times; time zones; their rules, which `scripts/make-zones.py` writes |
 | `currency.blood` | Currencies: reading a question, getting the rates once a day, keeping them |
 | `words.blood` | Reading a question word by word, for these |
+| `chinese.blood` | Questions typed in Chinese, turned into the English ones that these answer |
 | `native.blood`, `native/mac/bloodcast_mac.m` | Glass, menus, right clicks, opening, running commands, pasting, clipboard marks, login item, screen lock, the request to GitHub |
 | `native/mac/windows.m`, `native/mac/system.m` | Windows of other apps, through Accessibility; volume, media keys, hiding and quitting |
 | `native/linux/windows.c` and its `_x11`, `_ipc`, `_kwin` | The same on X11, on Sway, i3 and Hyprland, and on KDE |

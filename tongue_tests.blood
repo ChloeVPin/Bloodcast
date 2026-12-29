@@ -75,6 +75,11 @@ test "the language is the system's unless another one is chosen" {
     assert choose_tongue("auto", "de_AT.UTF-8 fr", have) == "de" && choose_tongue("auto", "sq_AL.UTF-8 fr_CA.UTF-8", have) == "fr-CA"
     assert choose_tongue("auto", "en-US de", have) == "" && choose_tongue("auto", "C", have) == "" && choose_tongue("auto", "", have) == ""
     assert choose_tongue("auto", "zh-Hans-CN", have) == "zh-Hans" && choose_tongue("auto", "zh_TW", have) == "zh-Hant" && choose_tongue("auto", "zh-Hant-HK", have) == "zh-HK"
+    // How it is written counts before the place.
+    for tag in ["zh", "zh_CN.UTF-8", "zh-SG", "zh-MY", "zh-Hans-HK", "zh-Hans-TW", "zh-Hans-MO", "ZH_hAnS_hK", "zh-Hans-CN-u-ca-chinese", "cmn-Hans", "cmn-CN", "yue-Hans-CN"] { assert choose_tongue("auto", tag, have) == "zh-Hans" }
+    for tag in ["zh-HK", "zh_HK.UTF-8", "zh-MO", "zh-Hant-MO", "yue", "yue-Hant-HK"] { assert choose_tongue("auto", tag, have) == "zh-HK" }
+    for tag in ["zh-TW", "zh_TW@foo", "zh_TW.UTF-8", "zh-Hant", "zh-Hant-US", "zh-Hant-CN"] { assert choose_tongue("auto", tag, have) == "zh-Hant" }
+    assert choose_tongue("auto", "zh-Latn de", have) == "de" && choose_tongue("auto", "pt-Latn-BR", have) == "pt-BR" && choose_tongue("auto", "es-ES-u-nu-latn", have) == "es" && choose_tongue("auto", "fr-CA-x-old", have) == "fr-CA"
     assert choose_tongue("auto", "pt", have) == "pt-BR" && choose_tongue("auto", "pt_PT", have) == "pt-PT" && choose_tongue("auto", "es-MX", have) == "es-419" && choose_tongue("auto", "nn_NO", have) == "nb"
     assert choose_tongue("en", "de", have) == "" && choose_tongue("fr", "de", have) == "fr" && choose_tongue("xx", "de", have) == ""
 }

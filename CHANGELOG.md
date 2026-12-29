@@ -38,6 +38,7 @@ A new look in glass, and a lot more to find: emoji, windows, bookmarks, timers, 
 
 - **50 languages, besides English.** Bloodcast speaks the one of your computer, or the one you choose in Settings, General. A computer translated it, and a second pass compared every text with its meaning. Where something reads wrong, Help Improve It is right below
 - **Search in your words.** Commands are found by their translated name and by the English one, and Chinese names by pinyin too
+- **Ask in Chinese.** `倒计时10分钟`, `100美元等于多少人民币` and `东京现在几点` are answered, and emoji are found by their Chinese names
 - **From right to left.** Arabic, Hebrew and Urdu turn the whole window around
 
 ### Commands and apps

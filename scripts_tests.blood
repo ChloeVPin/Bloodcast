@@ -114,6 +114,24 @@ test "the menu of a script leads to its file" {
     assert s.action == Action.Edit("/me/.bloodcast/scripts/work/do-it.sh")
 }
 
+test "what a script printed is told in its own words" {
+    let s = script_desk("# @raycast.title Say\n# @raycast.mode compact\n")
+    s.tongue = tongue_of("de", "0\tDone\n0\t“\u{1}t1” is done", "Deutsch\t1\t0\t0\t0\nFertig\n„{1}“ ist fertig") ?? Tongue {}
+    started(mut s, 7u64, "Say", .Telling)
+    let _ = take_copied(mut s, 7u64, 0u64, "Done\n")
+    assert s.tongue.say("Done") != "Done" && said_told(s) == "Done"
+    s.told_printed = false
+    started(mut s, 8u64, "Say", .Telling)
+    let _ = take_copied(mut s, 8u64, 0u64, "")
+    assert said_told(s) != "“Say” is done"
+    say(mut s, "Done")
+    assert said_status(s) == s.tongue.say("Done")
+    s.status_printed = true
+    assert said_status(s) == "Done" && spoken(s).starts_with("Done")
+    complain(mut s, "Done")
+    assert said_status(s) != "Done"
+}
+
 test "the last line of what a script prints is told" {
     let s = script_desk("# @raycast.title Say\n# @raycast.mode compact\n")
     started(mut s, 7u64, "Say", .Telling)
@@ -142,9 +160,73 @@ test "an inline script shows its last line in its row" {
     begin_line(mut s, sh.command, 9u64)
     started(mut s, 9u64, "Say", .Lining)
     assert take_copied(mut s, 9u64, 1u64, "No disk\n") == "" && s.status == "“Say” failed: No disk" && row_line(s, item) == ""
+    // Once more, and what went wrong is over. What another script said about itself stays.
+    begin_line(mut s, sh.command, 10u64)
+    started(mut s, 10u64, "Say", .Lining)
+    assert s.status == "" && s.notice == "" && take_copied(mut s, 10u64, 2u64, "") == "" && s.status == "“Say” failed with exit code 2"
+    begin_line(mut s, "other", 11u64)
+    assert s.status == "“Say” failed with exit code 2"
+    begin_line(mut s, sh.command, 12u64)
+    started(mut s, 12u64, "Say", .Lining)
+    assert s.status == "" && take_copied(mut s, 12u64, 0u64, " \n") == "" && row_line(s, item) == "Done"
+    say(mut s, "Copied")
+    begin_line(mut s, sh.command, 13u64)
+    assert s.status == "Copied"
     // With something to ask for, it is told as before.
     let asking = script_desk("# @raycast.title Say\n# @raycast.mode inline\n# @raycast.argument1 { \"type\": \"text\" }\n")
     assert asking.results[0].action is .Ask(a) && a.what.printed is .Told
+}
+
+test "a run of an inline script that was started again says nothing any more" {
+    for (code, text) in [(0u64, "old\n"), (1u64, "old\n"), (2u64, "")] {
+        let s = script_desk("# @raycast.title Say\n# @raycast.mode inline\n")
+        let item = s.results[0].clone()
+        let .RunShell(sh) = item.action else { return }
+        for run in [7u64, 8u64] {
+            begin_line(mut s, sh.command, run)
+            started(mut s, run, "Say", .Lining)
+        }
+        assert take_copied(mut s, 8u64, 0u64, "new\n") == ""
+        s.told = ""
+        assert is_copying(s, 7u64) && take_copied(mut s, 7u64, code, text) == "" && !is_copying(s, 7u64)
+        assert s.told == "" && s.status == "" && s.notice == "" && row_line(s, item) == "new"
+    }
+}
+
+test "what an inline script prints is shown as it is in every language" {
+    let s = script_desk("# @raycast.title Say\n# @raycast.mode inline\n")
+    s.tongue = tongue_of("xx", "0\tRunning…\n0\tDone", "Name\t0\t0\t1\t0\nLäuft\nFertig") ?? Tongue {}
+    let item = s.results[0].clone()
+    let .RunShell(sh) = item.action else { return }
+    begin_line(mut s, sh.command, 7u64)
+    started(mut s, 7u64, "Say", .Lining)
+    assert row_line(s, item) == "Läuft" && spoken(s).contains(", Läuft, ")
+    assert take_copied(mut s, 7u64, 0u64, "Done\n") == "" && row_line(s, item) == "Done" && spoken(s).contains(", Done, ")
+    begin_line(mut s, sh.command, 8u64)
+    started(mut s, 8u64, "Say", .Lining)
+    assert take_copied(mut s, 8u64, 0u64, "Running…\n") == "" && row_line(s, item) == "Running…"
+    begin_line(mut s, sh.command, 9u64)
+    started(mut s, 9u64, "Say", .Lining)
+    assert take_copied(mut s, 9u64, 0u64, "") == "" && row_line(s, item) == "Fertig"
+    // No longer than a message can be.
+    begin_line(mut s, sh.command, 10u64)
+    started(mut s, 10u64, "Say", .Lining)
+    assert take_copied(mut s, 10u64, 0u64, "${"x".repeat(300u64)}\n") == "" && row_line(s, item) == "${"x".repeat(120u64)}…"
+}
+
+test "when the scripts are read again, only what still runs keeps its row" {
+    let s = script_desk("# @raycast.title Say\n# @raycast.mode inline\n")
+    let command = s.scripts[0].command.clone()
+    let lines: Vec<RowLine> = [RowLine { command, run: 7 }, RowLine { command: "gone", run: 8 }]
+    assert lines_left(s, lines, false).len() == 1u64 && lines_left(s, lines, true)[0].run == 7
+    lines[0].line = "All checks passed"
+    assert lines_left(s, lines, false).len() == 0u64 && lines_left(s, lines, true).len() == 1u64
+}
+
+test "Return on an inline script leaves the search open" {
+    let s = script_desk("# @raycast.title Say\n# @raycast.mode inline\n")
+    update(mut s, .ActivateSelected)
+    assert !s.want_hide && s.action is .RunShell(_) && s.mode is .All
 }
 
 test "the scripts folder is read with the folders in it" {

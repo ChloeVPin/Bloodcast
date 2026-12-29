@@ -664,9 +664,11 @@ pub fn rebuild(mut s: State) {
     // A folder that is walked through is all there is to see.
     let walked = false
     let typed = s.query.trim()
-    forget_wish(mut s, if s.mode is .All { typed } else { "" })
+    // Questions in Chinese are answered as the English ones are.
+    let asked = if s.mode is .All && !is_busy(s) { as_asked(s, typed) } else { typed }
+    forget_wish(mut s, if s.mode is .All { asked } else { "" })
     want_meaning(mut s, if s.mode is .All && !is_busy(s) { typed } else { "" })
-    forget_fact(mut s, if s.mode is .All { typed } else { "" })
+    forget_fact(mut s, if s.mode is .All { asked } else { "" })
     let empty = typed.len() == 0u64
     let f = search_for(s, typed)
     match s.mode {
@@ -692,18 +694,18 @@ pub fn rebuild(mut s: State) {
             } else {
                 add_aliased(mut out, s, typed)
                 let moment = moment_of(s)
-                let sum = answer(typed, moment)
-                if sum is .None { sum = answer_so_far(typed, moment) }
+                let sum = answer(asked, moment)
+                if sum is .None { sum = answer_so_far(asked, moment) }
                 let row: Option<ResultItem> = if sum is .Some(a) {
                     .Some(answer_row(a, SUM_SCORE, "Answer"))
-                } else if wants_dice(typed) {
+                } else if wants_dice(asked) {
                     // 12d100 would be a color too.
-                    made_row(mut s, typed, SUM_SCORE)
-                } else if color_row(typed, SUM_SCORE) is .Some(r) { .Some(r) } else if money_row(s, typed, SUM_SCORE) is .Some(r) { .Some(r) } else if made_row(mut s, typed, SUM_SCORE) is .Some(r) { .Some(r) } else if fact_row(mut s, typed, SUM_SCORE, moment) is .Some(r) { .Some(r) } else if text_answer(typed) is .Some(a) { .Some(answer_row(a, SUM_SCORE, "Answer")) } else if link_row(typed) is .Some(r) { .Some(r) } else { aside(typed, moment).map { move a => answer_row(a, SCATTERED, "Results") } }
-                let choices: Vec<ResultItem> = if row is .None { money_choices(s, typed, SUM_SCORE) } else { [] }
-                if row is .None && choices.len() == 0u64 { choices = lone_money(s, typed, SCATTERED) }
+                    made_row(mut s, asked, SUM_SCORE)
+                } else if color_row(asked, SUM_SCORE) is .Some(r) { .Some(r) } else if money_row(s, asked, SUM_SCORE) is .Some(r) { .Some(r) } else if made_row(mut s, asked, SUM_SCORE) is .Some(r) { .Some(r) } else if fact_row(mut s, asked, SUM_SCORE, moment) is .Some(r) { .Some(r) } else if text_answer(asked) is .Some(a) { .Some(answer_row(a, SUM_SCORE, "Answer")) } else if link_row(typed) is .Some(r) { .Some(r) } else { aside(asked, moment).map { move a => answer_row(a, SCATTERED, "Results") } }
+                let choices: Vec<ResultItem> = if row is .None { money_choices(s, asked, SUM_SCORE) } else { [] }
+                if row is .None && choices.len() == 0u64 { choices = lone_money(s, asked, SCATTERED) }
                 let timers: Vec<ResultItem> = []
-                let timed = add_timers(mut timers, s, f, typed, SUM_SCORE, moment) && row is .None
+                let timed = add_timers(mut timers, s, f, asked, SUM_SCORE, moment) && row is .None
                 drop_scattered(mut out, row is .Some(_) || choices.len() > 0u64 || timers.any(|t| t.score >= MEANT))
                 if here_row(s, "Results") is .Some(r) { out.push(r) }
                 add_jobs(mut out, s, f.q)
@@ -723,8 +725,8 @@ pub fn rebuild(mut s: State) {
                         add_all(mut out, s, f, false)
                         if asks_change(typed) { for r in mut out { if r.kind is .System { r.score += MEANT } } }
                     } }
-                    if out.len() == 0u64 { add_site(mut out, s, typed) }
-                    if out.len() == 0u64 { add_emoji_offer(mut out, typed, if told { SCATTERED - 1 } else { MEANT - 1 }) }
+                    if out.len() == 0u64 { add_site(mut out, s, asked) }
+                    if out.len() == 0u64 { add_emoji_offer(mut out, s, typed, if told { SCATTERED - 1 } else { MEANT - 1 }) }
                 }
                 if !found && !told && timers.len() == 0u64 && out.len() == 0u64 {
                     f = search_for(s, typed)
@@ -762,7 +764,10 @@ pub fn rebuild(mut s: State) {
             if !empty { for r in mut out { r.section = "Results" } }
         }
         .Emoji => {
-            if s.emoji.list.len() == 0u64 { s.emoji.list = read_emoji(EMOJI_DATA) }
+            if s.emoji.list.len() == 0u64 {
+                s.emoji.list = read_emoji(EMOJI_DATA)
+                say_names(mut s.emoji.list, s.emoji_names)
+            }
             add_emoji(mut out, s, f, typed)
             if out.len() == 0u64 && !empty {
                 f.guess = true

@@ -106,6 +106,11 @@ fn PaletteWindow.be_plain(mut p: PaletteWindow, on: bool) needs { Native } {
     Native.palette_plain(if on { 1u64 } else { 0u64 })
 }
 
+/// Note the keyboard layout, before the search switches to the one that is set.
+fn prepare_layout(s: State) needs { Native } {
+    if !s.sandbox && switches_layout(s) { Native.prepare_input(s.prefs.input_source) }
+}
+
 /// Put keyboard focus back in the search field when a click moved it, so typing always searches.
 fn keep_search_focus(mut s: State, mut w: ui.Scene<Msg>) {
     if s.setup.on { return }
@@ -247,7 +252,7 @@ priv fn PaletteWindow.gone(mut p: PaletteWindow, mut s: State) needs { ui.Window
 
 fn PaletteWindow.show(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native, std.sys.Clock } {
     s.now = wall_seconds()
-    if !s.sandbox && s.os is .Mac && s.prefs.input_source != "keep" { Native.prepare_input(s.prefs.input_source) }
+    prepare_layout(s)
     let front = if s.headless { "" } else { front_app(!s.sandbox) }
     if s.setup.on && !s.headless { p.be_regular(true) } else if front.len() > 0u64 { p.be_regular(false) }
     if !s.sandbox {
@@ -444,6 +449,8 @@ fn PaletteWindow.listen(mut p: PaletteWindow, mut s: State, wait_ms: u64) -> boo
                 if p.visible && !s.headless { Native.has_keys(); Native.focus_input() }
             }
         } else if k == ui.engine.EV_BLUR {
+            // The setup stays, and what is typed elsewhere is typed as it was before.
+            if setup_stays(s) && !s.headless { Native.restore_input() }
             // Quick Look may take the keyboard for a click. It belongs to the palette.
             if p.visible && s.look.peek && Native.looking() == 1u64 {
                 s.look.away = true
@@ -647,7 +654,10 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
         if state.edited && p.visible && state.shows != read_at {
             // The user may have saved something in their editor since.
             read_at = state.shows
+            let lines = state.row_lines.clone()
             reload_files(mut state)
+            // Nobody asked for this, so what stands in the rows stays there.
+            state.row_lines = lines_left(state, lines, true)
             let bad = problem_summary(state)
             if bad.len() > 0u64 { complain(mut state, bad) }
             apply_hotkeys(mut state, mut p.sh)
@@ -715,7 +725,20 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
         }
         setup_turn(mut state, std.sys.Clock.now())
         // The search has its place again. Its menu bar goes when it does, or macOS would take the keyboard from it.
-        if p.visible && !headless { p.be_plain(state.setup.on) }
+        if p.visible && !headless {
+            let was_setup = p.plain
+            p.be_plain(state.setup.on)
+            if was_setup && !p.plain {
+                prepare_layout(state)
+                Native.focus_input()
+            } else if state.setup.on && p.had_focus {
+                // What is typed at its last step is searched for. The steps before it leave the layout alone.
+                if switches_layout(state) {
+                    prepare_layout(state)
+                    Native.focus_input()
+                } else { Native.restore_input() }
+            }
+        }
         if state.setup.want.len() > 0u64 {
             let want = state.setup.want.clone()
             state.setup.want = ""
@@ -956,6 +979,7 @@ priv fn change_tongue(mut s: State, mut sh: ui.Window, forced: str) needs { ui.W
     s.want_tongue = false
     load_tongue(mut s, forced)
     set_type(mut sh, s.os)
+    sync_menus(s)
     rebuild(mut s)
     s.dirty = true
 }

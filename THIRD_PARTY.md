@@ -31,7 +31,8 @@ this license:
 character data and CLDR annotations, Copyright (c) Unicode, Inc. They are used under
 [the Unicode license](licenses/UNICODE-LICENSE.txt). The pictures come from the system's own font.
 
-Many of the names of languages, currencies, units, months and days in `languages/` are CLDR's too, under the same license.
+Many of the names of languages, currencies, units, months and days in `languages/` are CLDR's too, under the same license,
+and so are the Chinese names of emoji in `languages/emoji.*`.
 
 ## Chinese readings
 

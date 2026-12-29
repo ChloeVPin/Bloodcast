@@ -16,6 +16,11 @@ static inline NSString *W(NSString *english) {
     const char *said = bloodcast_translated(english.UTF8String, &len);
     return [[NSString alloc] initWithBytes:said length:len encoding:NSUTF8StringEncoding] ?: english;
 }
+// The same English in another sense than W's: `about` tells which. See `Tongue.meant` in tongue.blood.
+static inline NSString *WM(NSString *english, NSString *about) {
+    NSString *whole = [NSString stringWithFormat:@"%@ (%@)", english, about], *said = W(whole);
+    return [said isEqualToString:whole] ? W(english) : said;
+}
 // Ends the loop's wait for something that reaches the app without an event Blood knows.
 void bloodcast_wake_loop(void);
 // One of the interface icons, or nil.

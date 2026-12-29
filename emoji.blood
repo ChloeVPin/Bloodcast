@@ -32,6 +32,9 @@ pub struct Emoji {
     pub name: str
     /// More words that find it, ready to match.
     pub words: str
+    /// Its name in a language without spaces, and words of that, see `say_names`.
+    pub said: str = ""
+    pub also: str = ""
     pub group: str
     /// From 0 for hardly ever used to 9.
     pub weight: i64 = 0
@@ -75,6 +78,36 @@ pub fn read_emoji(data: str) -> Vec<Emoji> {
     out
 }
 
+/// Give each emoji of `list` its name out of `names`, see `State.emoji_names`.
+pub fn say_names(mut list: Vec<Emoji>, names: str) {
+    if names.len() == 0u64 { return }
+    let at: Map<str, u64> = Map.new<str, u64>()
+    for i in 0..list.len() { at.insert(list[i].text.clone(), i) }
+    for line in names.lines() {
+        let part = line.split("\t")
+        if part.len() != 3u64 { continue }
+        if at.get_view_str(part[0]) is .Some(i) {
+            list[i].said = part[1].clone()
+            list[i].also = part[2].clone()
+        }
+    }
+}
+
+/// How well `word` fits an emoji by what it is called in Chinese, or -1. Any part of a name can be a word there, and the
+/// characters of one can be apart: 爱心 is a heart, whose words are 爱 and 心.
+priv fn said_score(word: str, e: Emoji) -> i64 {
+    if e.said.len() == 0u64 { return -1 }
+    if word == e.said { return 1000 }
+    if e.also.split(" ").any(|w| w == word) { return 780 }
+    if e.said.contains(word) { return 700 }
+    if e.also.contains(word) { return 640 }
+    for c in word.chars() {
+        let one = std.text.from_scalar(c)
+        if !e.said.contains(one) && !e.also.contains(one) { return -1 }
+    }
+    500
+}
+
 priv fn is_symbol_group(group: str) -> bool {
     for g in SYMBOL_GROUPS { if g == group { return true } }
     false
@@ -111,21 +144,32 @@ pub fn emoji_score(q: str, e: Emoji) -> i64 {
     let worst: i64 = 1000
     for word in q.split(" ") {
         if word.len() == 0u64 { continue }
+        if has_chinese(word) {
+            let sc = said_score(word, e)
+            if sc < 0 { return -1 }
+            if sc < worst { worst = sc }
+            continue
+        }
         let named = word_fit(word, name, false)
         let about = if named == 2u64 { 0u64 } else { word_fit(word, e.words, true) }
         let sc: i64 = if named == 2u64 { 800 } else if about == 2u64 { 780 } else if named == 1u64 { 700 } else if about == 1u64 { 640 } else if word.len() > 2u64 && find_ci(word, name, 0u64) is .Some(_) { 500 } else { -1 }
         if sc < 0 { return -1 }
         if sc < worst { worst = sc }
     }
-    let long = if name.len() > 40u64 { 10 } else { (name.len() / 4u64).to_i64() }
+    let long = if e.said.len() > 0u64 && has_chinese(q) { (e.said.len() / 3u64).to_i64() } else if name.len() > 40u64 { 10 } else { (name.len() / 4u64).to_i64() }
     worst + e.weight * 15 - long
 }
 
-/// Whether there is an emoji or a symbol that has every word of `typed`. The list need not be read for that.
-pub fn has_emoji(typed: str) -> bool {
+/// Whether there is an emoji or a symbol that has every word of `typed`, in English or in `names`. The list need not be
+/// read for that.
+pub fn has_emoji(typed: str, names: str) -> bool {
     let q = plain(emoji_query(typed))
     let words: Vec<str> = [w.clone() for w in q.split(" ") if w.len() > 0u64]
     if q.len() < 3u64 || q.len() > 40u64 || words.len() == 0u64 { return false }
+    if has_chinese(q) {
+        for line in names.lines() { if words.all(|w| line.replace("\t", " ").replace("：", " ").split(" ").contains(w)) { return true } }
+        return false
+    }
     for line in EMOJI_DATA.lines() { if words.all(|w| word_fit(w, line, false) == 2u64) { return true } }
     false
 }
@@ -157,7 +201,7 @@ priv fn pasted(typed: str) -> str {
 
 priv fn emoji_row(s: State, i: u64, section: str) -> ResultItem {
     let e = s.emoji.list[i]
-    ResultItem { kind: .Emoji, title: e.name.clone(), payload: e.with_tone(s.prefs.skin_tone), key: "$EMOJI_KEY${e.text}", source: i, section: section.clone() }
+    ResultItem { kind: .Emoji, title: if e.said.len() > 0u64 { e.said.clone() } else { e.name.clone() }, payload: e.with_tone(s.prefs.skin_tone), key: "$EMOJI_KEY${e.text}", source: i, section: section.clone() }
 }
 
 /// What the view shows for the typed text: with none, favorites, what was used last, and then everything in the order

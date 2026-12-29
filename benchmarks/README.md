@@ -8,4 +8,14 @@ make benchmark BENCH_BASE=main BENCH_CANDIDATE=HEAD > comparison.json
 python3 benchmarks/check.py < comparison.json
 ```
 
-The first line compares HEAD with itself and shows how much the numbers vary. `delta` in the report is the candidate minus the base. When the start of `main.blood` changes, `workload.py` may stop and need new anchors.
+The first line compares HEAD with itself and shows how much the numbers vary. `delta` in the report is the candidate minus the base.
+
+It needs Python 3.9, Blood on the path and a Mac you are logged in to. Only commits are measured, so commit your changes first. `BENCH_ROUNDS=8` runs more rounds than the usual 6. It has to be even.
+
+- `launch_ms`: from the start to the first picture.
+- `open_*` and `search_*`: one opening or one search with its picture, in milliseconds. The median of 100, and the 95th.
+- `idle_cpu_pct` and `idle_mib`: processor and memory while hidden.
+- `end_mib` and `growth_mib`: memory after the 100 searches, and how much it grew.
+- `peak_rss_mib`: the most memory it had, which macOS counts in another way.
+
+`make check` says when `main.blood` has changed so much that `workload.py` no longer fits it.

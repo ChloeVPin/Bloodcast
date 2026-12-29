@@ -424,8 +424,14 @@ fn poll_printed(mut s: State, mut sh: ui.Window, visible: bool) needs { ui.Windo
             s.now = wall_seconds()
             if !ended_alone(mut s, run, over % 256u64) { Native.run_drop(run) }
         }
-        if s.told.len() > 0u64 { if visible { say(mut s, s.told.clone()) } else { Native.tell(s.tongue.say(s.told)) } }
+        if s.told.len() > 0u64 {
+            if visible {
+                say(mut s, s.told.clone())
+                s.status_printed = s.told_printed
+            } else { Native.tell(said_told(s)) }
+        }
         s.told = ""
+        s.told_printed = false
         // What went wrong is told at once, and once more when Bloodcast is opened: nobody may have looked.
         if visible { s.notice = "" } else if s.notice.len() > 0u64 { Native.tell(s.tongue.say(s.notice)) } else { s.notice = before }
         s.dirty = true

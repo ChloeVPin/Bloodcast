@@ -931,7 +931,7 @@ static BloodcastMenu *g_menu;
 }
 - (void)show {
     self.accessibilityLabel = W(@"Icon of Bloodcast");
-    NSArray<NSString *> *names = @[W(@"As in the Dock"), @"Light", @"Dark", W(@"Clear"), W(@"Tinted")];
+    NSArray<NSString *> *names = @[W(@"As in the Dock"), W(@"Light"), W(@"Dark"), WM(@"Clear", @"look"), W(@"Tinted")];
     self.toolTip = self.accessibilityValue = names[(NSUInteger)self.style];
     NSString *file = @[@"", @"Light", @"Dark", is_dark(self.effectiveAppearance) ? @"ClearDark" : @"ClearLight", @"Tinted"][(NSUInteger)self.style];
     NSString *path = file.length ? [NSBundle.mainBundle pathForResource:file ofType:@"png" inDirectory:@"icons"] : nil;
@@ -985,6 +985,8 @@ static BloodcastMenu *g_menu;
 @property(nonatomic) NSMutableDictionary<NSString *, NSTextField *> *subs;
 @property(nonatomic, copy) NSString *shape, *shown_note, *recording, *where, *last;
 @property(nonatomic) BOOL filling, fresh;
+// One more than the turn of the language that the window is in, so that 0 is none.
+@property(nonatomic) uint32_t worded;
 // While the palette turns into this window, or back: where it was, where this one belongs, and what moves in.
 @property(nonatomic) BloodcastSpring *flow;
 @property(nonatomic) NSRect flow_from, flow_to;
@@ -1608,10 +1610,8 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     BloodcastCard *pane = [BloodcastCard with:FacePane];
     [v addSubview:pane];
     self.find = [NSTextField textFieldWithString:@""];
-    self.find.placeholderString = W(@"Search");
     self.find.delegate = self;
     BloodcastWell *find = [BloodcastWell search:self.find];
-    self.find.accessibilityLabel = W(@"Search settings");
     self.side = [NSTableView new];
     self.side.style = NSTableViewStylePlain;
     self.side.backgroundColor = NSColor.clearColor;
@@ -1624,7 +1624,6 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     self.side.dataSource = self;
     self.side.delegate = self;
     self.side.allowsEmptySelection = YES;
-    self.side.accessibilityLabel = W(@"Pages");
     [self.side addTableColumn:[[NSTableColumn alloc] initWithIdentifier:@"page"]];
     // One pill glides to the chosen page, as the palette's highlight does.
     self.pill = [BloodcastCard with:FacePill];
@@ -1671,16 +1670,12 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     self.head = [NSView new];
     self.head.translatesAutoresizingMaskIntoConstraints = NO;
     self.find_target = [NSTextField textFieldWithString:@""];
-    self.find_target.placeholderString = W(@"Find an app, command or action");
-    self.find_target.accessibilityLabel = self.find_target.placeholderString;
     self.find_target.delegate = self;
     BloodcastWell *find = [BloodcastWell search:self.find_target];
     self.shown = [[BloodcastPopup alloc] initWithFrame:NSZeroRect pullsDown:NO];
-    self.shown.font = bloodcast_font(13, TYPE_TEXT);
     self.shown.target = self;
     self.shown.focusRingType = NSFocusRingTypeNone;
     self.shown.action = @selector(narrow:);
-    self.shown.accessibilityLabel = W(@"Show");
     self.shown.translatesAutoresizingMaskIntoConstraints = NO;
     [self.shown setContentHuggingPriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
     [self.head addSubview:find];
@@ -1697,7 +1692,6 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     self.table.gridStyleMask = NSTableViewSolidHorizontalGridLineMask;
     self.table.dataSource = self;
     self.table.delegate = self;
-    self.table.accessibilityLabel = W(@"Aliases and shortcuts");
     NSTableColumn *only = [[NSTableColumn alloc] initWithIdentifier:@"row"];
     only.minWidth = 300;
     [self.table addTableColumn:only];
@@ -1725,7 +1719,6 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     back.hidden = YES;
     // A warning says what to do about it, which can take two lines.
     self.note = paragraph(@"", 12, NSColor.labelColor);
-    self.note.font = bloodcast_font(12, TYPE_TITLE);
     [back addSubview:self.note];
 
     for (NSView *x in @[fade, self.name, self.head, self.grid, self.none, back]) [v addSubview:x];
@@ -1913,10 +1906,12 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
 }
 
 - (NSView *)bind_cell:(NSArray<NSString *> *)r {
-    BloodcastBind *c = [self.table makeViewWithIdentifier:@"row" owner:nil];
+    // One made in another language has the letters of that.
+    NSString *kind = [NSString stringWithFormat:@"row%u", self.worded];
+    BloodcastBind *c = [self.table makeViewWithIdentifier:kind owner:nil];
     if (!c) {
         c = [[BloodcastBind alloc] initWithFrame:NSZeroRect];
-        c.identifier = @"row";
+        c.identifier = kind;
         c.alias.delegate = self;
         __weak BloodcastBind *cell = c;
         __weak BloodcastSettings *me = self;
@@ -2305,9 +2300,33 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, wait * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{ if (me.notes == mine && [me.shown_note isEqualToString:text]) { me.note_box.hidden = YES; [me make_room]; } });
 }
 
+// What stays in the window while its pages change, in the language there is now. All else is made again from what comes.
+- (void)word {
+    uint32_t turn;
+    bloodcast_language(&turn);
+    if (self.worded == turn + 1) return;
+    self.worded = turn + 1;
+    self.name.font = bloodcast_font(15, TYPE_LABEL);
+    self.note.font = bloodcast_font(12, TYPE_TITLE);
+    for (NSControl *c in @[self.none, self.find, self.find_target, self.shown]) c.font = bloodcast_font(13, TYPE_TEXT);
+    self.find.placeholderString = W(@"Search");
+    self.find.accessibilityLabel = W(@"Search settings");
+    self.find_target.placeholderString = self.find_target.accessibilityLabel = W(@"Find an app, command or action");
+    for (NSTextField *f in @[self.find, self.find_target]) ((BloodcastWell *)f.superview).wipe.accessibilityLabel = W(@"Clear");
+    self.side.accessibilityLabel = W(@"Pages");
+    self.shown.accessibilityLabel = W(@"Show");
+    self.table.accessibilityLabel = W(@"Aliases and shortcuts");
+    NSArray<NSToolbarItem *> *ways = self.ways.subitems;
+    if (ways.count == 2) { ways[0].label = W(@"Back"); ways[1].label = W(@"Forward"); }
+    [self.shown removeAllItems];
+    self.pages = self.rows = nil;
+    self.shape = nil;
+}
+
 - (void)show:(NSString *)text {
     if ([text isEqualToString:self.last]) return;
     self.last = text;
+    [self word];
     NSMutableArray<NSArray<NSString *> *> *pages = [NSMutableArray array], *rows = [NSMutableArray array], *names = [NSMutableArray array], *body = [NSMutableArray array], *sides = [NSMutableArray array];
     NSMutableArray<NSString *> *problems = [NSMutableArray array];
     NSArray<NSString *> *w = @[];

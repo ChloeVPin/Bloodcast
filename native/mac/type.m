@@ -1,6 +1,7 @@
 // Allo, the typeface of Bloodcast, from the app and for this process alone.
 #import <CoreText/CoreText.h>
 #include <dlfcn.h>
+#include <os/lock.h>
 #include "shared.h"
 
 // In the app, or beside the sources for an executable that is not in one.
@@ -24,11 +25,25 @@ static bool lacks_letters(void) {
     return !strcmp(language, "el") || !strcmp(language, "kk");
 }
 
+// The languages that letters are shaped for: the one of Bloodcast, and then the ones of macOS. Chinese, Japanese and Korean
+// write the same characters differently.
+static NSArray<NSString *> *read_languages(void) {
+    uint32_t turn;
+    const char *language = bloodcast_language(&turn);
+    NSArray<NSString *> *others = NSLocale.preferredLanguages;
+    return *language ? [@[@(language)] arrayByAddingObjectsFromArray:others] : others;
+}
+
 // What the letters of `role` are at any size. The system's font takes their place when the file is not there.
 static NSFontDescriptor *look_of(int role) {
     static NSFontDescriptor *all[TYPES], *systems[TYPES];
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{
+    static os_unfair_lock lock = OS_UNFAIR_LOCK_INIT;
+    static uint32_t made_in; // One more than the turn of the language, so that 0 is none.
+    uint32_t turn;
+    bloodcast_language(&turn);
+    os_unfair_lock_lock(&lock);
+    if (made_in != turn + 1) {
+        made_in = turn + 1;
         NSURL *file = font_file();
         NSArray *found = file ? CFBridgingRelease(CTFontManagerCreateFontDescriptorsFromURL((__bridge CFURLRef)file)) : nil;
         for (int i = 0; i < TYPES; i++) {
@@ -49,12 +64,14 @@ static NSFontDescriptor *look_of(int role) {
                 (id)kCTFontOpticalSizeAttribute: @"auto",
             } mutableCopy];
             // Letters that Allo lacks come from where the system's own font takes them, and first from that font.
-            NSArray *others = CFBridgingRelease(CTFontCopyDefaultCascadeListForLanguages((__bridge CTFontRef)plain, (__bridge CFArrayRef)NSLocale.preferredLanguages));
+            NSArray *others = CFBridgingRelease(CTFontCopyDefaultCascadeListForLanguages((__bridge CTFontRef)plain, (__bridge CFArrayRef)read_languages()));
             if (others) with[(id)kCTFontCascadeListAttribute] = others;
             all[i] = [(NSFontDescriptor *)found.firstObject fontDescriptorByAddingAttributes:with];
         }
-    });
-    return lacks_letters() ? systems[role] : all[role];
+    }
+    NSFontDescriptor *look = lacks_letters() ? systems[role] : all[role];
+    os_unfair_lock_unlock(&lock);
+    return look;
 }
 
 NSFont *bloodcast_font(CGFloat pt, int role) { return [NSFont fontWithDescriptor:look_of(role) size:pt] ?: system_font(pt, role); }

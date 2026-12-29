@@ -289,7 +289,7 @@ pub fn view_hint(s: State) -> str {
 pub fn spoken(s: State) -> str {
     if s.setup.on { return setup_spoken(s) }
     let now = spoken_selection(s)
-    if s.menu.open || s.status.len() == 0u64 { now } else if now.len() == 0u64 { s.tongue.say(s.status) } else { "${s.tongue.say(s.status)}. $now" }
+    if s.menu.open || s.status.len() == 0u64 { now } else if now.len() == 0u64 { said_status(s) } else { "${said_status(s)}. $now" }
 }
 
 /// A menu is about a result, or asks something, or is one of Bloodcast's own.
@@ -306,7 +306,7 @@ priv fn spoken_selection(s: State) -> str {
     if s.results.get_view(s.sel) is .Some(item) {
         let kind = if item.kind is .Calculator { if item.note.len() > 0u64 { item.note.clone() } else { "answer" } } else if item.kind is .MenuItem { spoken_menu_item(s, item) } else if item.kind is .Timer { spoken_left(s, item) } else if is_watch(item) && s.watch is .Some(_) { spoken_watch(s) } else if item.kind is .Meaning { item.section.clone() } else { said_row_note(s, item) }
         let about = if kind.len() > 0u64 { ", ${s.tongue.say(kind)}" } else { "" }
-        if row_line(s, item).len() > 0u64 { about.push(", ${s.tongue.word(row_line(s, item))}") }
+        if row_line(s, item).len() > 0u64 { about.push(", ${row_line(s, item)}") }
         // What Up put back into the search is news too.
         let back = if s.sel == 0u64 && is_recalled(s) { "${s.query}. " } else { "" }
         return "$back${said_title(s, item)}$about${spoken_binding(s, item)}, ${s.tongue.say("${s.sel + 1u64} of ${s.results.len()}")}, ${s.tongue.say(primary_label(s, item))}"
@@ -853,7 +853,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                     if caps.len() > 0u64 && word.len() > 0u64 { left -= ROW_SPACE - 3.0 }
                                     let alias = fit(mut v, alias_shown(s, item), cap_font(), ALIAS_ROOM)
                                     if alias.len() > 0u64 { left -= cap_width(mut v, alias) + 8.0 }
-                                    let command = if item.kind is .MenuItem { menu_place(s, item) } else if row_line(s, item).len() > 0u64 { s.tongue.word(row_line(s, item)) } else if on { if item.action is .OpenPage(_) { s.tongue.say(item.note) } else { shown_command(item) } } else { "" }
+                                    let command = if item.kind is .MenuItem { menu_place(s, item) } else if row_line(s, item).len() > 0u64 { row_line(s, item) } else if on { if item.action is .OpenPage(_) { s.tongue.say(item.note) } else { shown_command(item) } } else { "" }
                                     if item.kind is .Calculator {
                                         v.col("sum", ui.Box { w: .Hug, h: .Hug, gap: 2.0 }) { mut v =>
                                             v.text("asked", fit(mut v, asked_line(s.query.trim(), said_note(s, item)), sum_font, left), sum_st)
@@ -935,7 +935,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                     for i in 0..known.len() {
                                         v.rect("line_$i", ui.Box { w: .Fill, h: .Fixed { pt: 1.0 }, style: menu_line_st })
                                         v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: 25.0 }, align: .Center }) { mut v =>
-                                            v.text("name", s.tongue.say(known[i].0), quiet_st)
+                                            v.text("name", s.tongue.meant(known[i].0, "fact"), quiet_st)
                                             v.space()
                                             v.text("value", if known[i].0 == "Where" { fit_path(mut v, known[i].1, quiet_font, 290.0) } else { fit(mut v, if known[i].0 == "Changed" || known[i].0 == "Last opened" { if s.os is .Mac { known[i].1.clone() } else { s.tongue.moment(known[i].1) } } else if known[i].0 == "Size" { s.tongue.say(known[i].1) } else if known[i].0 == "From" || (file && known[i].0 != "Pinned" && known[i].0 != "Copied") { s.tongue.word(known[i].1) } else { s.tongue.say(known[i].1) }, quiet_font, 290.0) }, fact_st)
                                         }
@@ -1002,7 +1002,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                     v.row("footer", ui.Box { w: .Fill, h: .Fixed { pt: FOOTER_H }, align: .Center, pad: ui.Insets { left: EDGE, right: EDGE } }) { mut v =>
                         if s.status.len() > 0u64 {
                             v.row("say", ui.Box { w: .Hug, h: .Fixed { pt: PILL_H }, align: .Center, style: pill_st }) { mut v =>
-                                words(mut v, "words", fit(mut v, s.tongue.say(s.status), word_font, 580.0), word_font, say_st)
+                                words(mut v, "words", fit(mut v, said_status(s), word_font, 580.0), word_font, say_st)
                             }
                         } else {
                             v.row("news", ui.Box { w: .Hug, h: .Fixed { pt: PILL_H }, align: .Center }) { mut v =>

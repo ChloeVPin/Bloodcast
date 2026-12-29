@@ -8,6 +8,7 @@ script finds those texts in the code and keeps `languages/*.po`, one gettext fil
     scripts/texts.py add xx       begin a language
     scripts/texts.py check        find what is missing or would break, such as a lost placeholder
     scripts/texts.py pack DIR     write what the app reads, which the build scripts do
+    scripts/texts.py permissions DIR   the same for what macOS says when it asks for a permission
 """
 import glob, os, re, shutil, sys
 
@@ -51,7 +52,7 @@ RULES = {
 # --- Finding the texts
 
 # Files without a text that anyone sees, and definitions that hold what is typed, looked for or written to a file.
-NOT_THESE = {"emoji_data.blood", "zone_rules.blood", "selfcheck.blood", "package.blood", "zones.blood", "words.blood", "wording.blood",
+NOT_THESE = {"emoji_data.blood", "chinese.blood", "zone_rules.blood", "selfcheck.blood", "package.blood", "zones.blood", "words.blood", "wording.blood",
     "habits.blood", "past.blood", "search.blood", "apple.blood:LIST_SHORTCUTS", "meaning.blood:SPEECH_PARTS", "native.blood"}
 SKIP = re.compile(r"""(?x)^(
     actions.blood:(open_name|fill_and_use) | asking.blood:(conclude|command_template|asked_for) | bases.blood:(?!base_answer).* |
@@ -69,7 +70,7 @@ SKIP = re.compile(r"""(?x)^(
 # Words that look like a text and are a name, a key or a command.
 NAMES = re.compile(r"""(?x)^( Bloodcast | GitHub | Google | Google\ Chrome | Chrome | Firefox | Safari | Finder | CPU | macOS | VPN | Wi-Fi | RAYCFG | Raycast | EUR | USD | JetBrains |
     [A-Z0-9_]+ | (?s:.*\|.*) | \{argument.* | Window\ Snap.* | Bloodcast,\ .* | (Power|Login)[A-Z]\w+ | \w+Settings | (UK|Display)\S*\ .* | [KMGT]i?[Bb](it|ps)? | [KMGT]?(Bps|bps|Wh|Hz|Pa) | \{1\}\ to\ (usd|eur) | Apps\ Programs | Images\ Photos | Localization | UsersGroups | DisplaysExt | LockScreen | DateAndTime\ .* | Lock\ Screen\ Settings | Cal | Mac | Tesseract | PNG | SSH | Ctrl | Alt | Super | VS\ Code | .*\ before\ import.* | (?!\{1\}\ in\ ).*\.(tsv|txt|md|xml|vscdb|json|jsonlz4|code-workspace|app|extension|desktop)(\ .*)? | [\w./~-]*/[\w./~${}\ -]* | [A-Z]\w+Extension | \w+://.* | com\.\S+ | x-apple.* | [a-z_]+:.* |
-    macOS\ refused | IntelliJ.* | VS\ Code.* | Profile | Default\ Bookmarks | EEEE | [dMyHhm:,\ .]+ )$""")
+    macOS\ refused | Bloodcast\ \{1\} | (Guernsey|Isle\ of\ Man|Jersey)\ Pound | IntelliJ.* | VS\ Code.* | Profile | Default\ Bookmarks | EEEE | [dMyHhm:,\ .]+ )$""")
 # Small letters that are shown all the same.
 SMALL = {"just now", "today", "tomorrow", "yesterday", "in {1}", "{1} ago", "{1} left", "the app in front", ", ticked", "answer", "less than a minute left", "{1} each", "no change",
     "{1} more", "{1} less", "{1} free", "{1} of {2}", "tomorrow {1}", "yesterday {1}", "at {1}", "tomorrow at {1}", "{1} is a leap year", "text file", "in {1} years"}
@@ -149,7 +150,7 @@ ABOUT = {
     "Moved to the Trash": "Use the word that the system has for the Trash", "Reloaded": "Said once the user's files are read again", "Automatic": "The size, look or language that the system has", "Same as the system": "The language that the system has", "General": "A page of Settings", "Clipboard": "A page of Settings", "About": "A page of Settings: about Bloodcast",
     "Answers": "A heading for examples of what can be typed: sums, units, dates", "Notes and texts": "A heading for examples of what can be typed", "Web": "A heading for examples of what can be typed", "More": "A heading for examples of what can be typed", "Did you mean": "A heading above results that are close to what was typed", "Look elsewhere": "A heading above web searches, when nothing was found",
     "Suggestions": "A heading above what is used most", "Everything": "Shows all kinds", "Signs": "A section of emoji: arrows, hearts, warning signs", "Letters": "A section of symbols: Greek and accented letters", "Math": "A section of symbols", "Shapes": "A section of symbols", "Keyboard": "A section of symbols: ⌘ ⌥ ⇧",
-    "What is left to pay. Also tips and split bills": "Beside the example: 80 - 20%", "About 150 units. An amount alone does it too": "Beside the example: 500 km to mi", "Rings when it is up": "Beside the example: timer 10m", "Also alarm 7am, and other days": "Beside the example: alarm. alarm 7am is typed in English",
+    "What is left to pay. Also tips and split bills": "Beside the example: 80 - 20%", "About 150 units. An amount alone does it too": "Beside the example: 500 km to mi", "Rings when it is up": "Beside the example: timer 10m", "Also alarm 7am, and other days": "Beside the example: alarm. alarm 7am is typed in English, and in Chinese as 闹钟7点",
     "Counts on top of the search": "Beside the example: stopwatch. It counts above the results", "The display stays on until then": "Beside the example: keep awake until 6pm", "Also my ip, disk space and uptime": "Beside the example: battery. my ip, disk space and uptime are typed in English: leave them", "Also lowercase, snake case, base64 and url encode": "Beside an example. The words are typed in English: leave them",
     "Also pin 4, uuid, random 1-100 and flip a coin": "Beside an example. pin 4, uuid, random 1-100 and flip a coin are typed in English: leave them", "Moves the window. Also thirds, quarters and maximize": "Beside the example: left half", "What listens there. Also kill port 3000": "Beside the example: port 3000. kill port 3000 is typed in English: leave it",
     "Searches one website. Also wiki, maps and more": "Beside the example: yt lo-fi. wiki and maps are typed in English: leave them", "Also hide and restart, for any app that runs": "Beside the example: quit. hide and restart are typed in English: leave them", "Try an app name, 20% of 150, or 500 km to mi": "What can be typed: 20% of 150 and 500 km to mi are typed in English: leave them",
@@ -181,6 +182,11 @@ MORE = [
     ("Shortcut (app)", "", "One that was made in Apple’s Shortcuts app. Leave the words in brackets out"),
     ("Restart now?", "", "Asks before the computer restarts"), ("Shut down now?", "", "Asks before the computer is turned off"), ("Log out now?", "", "Asks before the user is logged out"),
     ("Quit All Other Apps now?", "", ""), ("Quit All Apps now?", "", ""), ("Run {1} now?", "v", "{1} is a command of the user's"), ("Open {1} now?", "v", ""), ("Quit {1} now?", "v", "{1} is an app"), ("Stop {1} now?", "v", "{1} is a program or a timer"),
+    ("Help (menu)", "", "The Help menu in the menu bar of a Mac, as Apple names it. Leave the words in brackets out"),
+    ("Edit (menu)", "", "The Edit menu in the menu bar of a Mac, as Apple names it. Leave the words in brackets out"),
+    ("Window (menu)", "", "The Window menu in the menu bar of a Mac, as Apple names it. Leave the words in brackets out"),
+    ("Clear (look)", "", "A look of the icon: see-through. Leave the words in brackets out"),
+    ("Length", "", "How long a sound or a video is, beside a time such as 3:25"), ("Pages (fact)", "", "How many pages a document has, beside a number. Leave the words in brackets out"),
     ("Clear (key)", "", "The Clear key of a number pad, read aloud. Leave the words in brackets out"),
     ("Command (key)", "", "The Command key of a Mac, read aloud. Leave the words in brackets out"),
     ("Search (page)", "", "The name of a page of Settings and of its search field. Leave the words in brackets out"),
@@ -303,6 +309,11 @@ class Text:
         self.places, self.notes, self.one, self.other = [], [], None, None
 
 
+def permissions():
+    """What macOS says when it asks the user for a permission: the key in Info.plist and the English."""
+    return re.findall(r"<key>(NS\w+UsageDescription)</key><string>(.*?)</string>", open(os.path.join(ROOT, "scripts/make-app.sh"), encoding="utf-8").read())
+
+
 def tongues():
     """The languages that `translate good morning to german` knows, as the row about it writes them."""
     known = re.search(r'LANGUAGES: str = "([^"]+)"', open(os.path.join(ROOT, "sites.blood"), encoding="utf-8").read())
@@ -382,9 +393,15 @@ def texts():
                 if not capital and bare not in SMALL and not (gaps and " " in plain.strip() and english.startswith(("{", "“{"))):
                     continue
                 add(english, holes, gaps, f"{name}", remark)
-    for path in sorted(glob.glob(os.path.join(ROOT, "native/*/*.[cm]"))):
+    for path in sorted(glob.glob(os.path.join(ROOT, "native/*/*.[cm]")) + glob.glob(os.path.join(ROOT, "native/*/*.inc"))):
         for m in re.finditer(r'\bW\(@?"((?:[^"\\]|\\.)*)"\)', open(path, encoding="utf-8").read()):
             add(m.group(1).replace('\\"', '"'), "v" * 4, ["a name or a problem"] * 4, os.path.relpath(path, ROOT), "")
+    for line in open(os.path.join(ROOT, "currency.blood"), encoding="utf-8").read().split('MONEY_NAMES: str = """\n')[1].split('\n"""')[0].split("\n"):
+        # Unicode, where the other names are from, has none for three of the pounds.
+        if "|" in line and not NAMES.match(line.split("|")[1]):
+            add(line.split("|")[1], "", [], "currency.blood", "A currency, after an amount of it")
+    for _, english in permissions():
+        add(english, "", [], "scripts/make-app.sh", "Said by macOS when it asks for the permission")
     # Texts that differ in a number only are one, with a form for each kind of number.
     for english, t in list(found.items()):
         m = re.search(r"\{(\d+)\} ([a-z]+ )?([a-z]+?)s\b", english)
@@ -534,10 +551,23 @@ def pack(to):
                 e = entries.get(t.english)
                 said = e.said if e else []
                 f.write("\x1f".join(said if all(said) else []).replace("\n", "\\n") + "\n")
-    shutil.copy(os.path.join(FOLDER, "pinyin"), to)
+    for path in [os.path.join(FOLDER, "pinyin")] + glob.glob(os.path.join(FOLDER, "emoji.*")):
+        shutil.copy(path, to)
     with open(os.path.join(to, "languages"), "w", encoding="utf-8", newline="") as f:
         for code in codes():
             f.write(f"{code}\t{LANGUAGES[code][0]}\n")
+
+
+def pack_permissions(to):
+    """The same texts in the files where macOS looks for them, one folder for each language."""
+    for code in ["en"] + codes():
+        entries = {} if code == "en" else read_po(os.path.join(FOLDER, code + ".po"))[1]
+        folder = os.path.join(to, code + ".lproj")
+        os.makedirs(folder, exist_ok=True)
+        with open(os.path.join(folder, "InfoPlist.strings"), "w", encoding="utf-8", newline="") as f:
+            for key, english in permissions():
+                e = entries.get(english)
+                f.write(f"{quoted(key)} = {quoted(e.said[0] if e and e.said[0] else english)};\n")
 
 
 # --- Checking
@@ -587,6 +617,8 @@ def main(args):
         return bad > 0
     elif args[:1] == ["pack"] and len(args) == 2:
         pack(args[1])
+    elif args[:1] == ["permissions"] and len(args) == 2:
+        pack_permissions(args[1])
     elif args[:1] == ["list"]:
         for t in texts().values():
             print(t.holes.ljust(3), t.one or "", "|" if t.one else "", t.english)

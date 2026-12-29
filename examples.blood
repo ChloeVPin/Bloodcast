@@ -54,8 +54,9 @@ priv fn app_to_quit(s: State) -> str {
     ""
 }
 
-priv fn example_row(e: (str, str, str, str)) -> ResultItem {
-    ResultItem { kind: .Command, title: e.2.clone(), note: e.3.clone(), payload: e.1.clone(), action: .Look { mode: .All, text: e.2.clone() }, section: e.0.clone() }
+priv fn example_row(s: State, e: (str, str, str, str)) -> ResultItem {
+    let text = chinese_example(e.2, s.tongue.code) ?? e.2.clone()
+    ResultItem { kind: .Command, title: text.clone(), note: e.3.clone(), payload: e.1.clone(), action: .Look { mode: .All, text }, section: e.0.clone() }
 }
 
 /// The rows of the view.
@@ -64,9 +65,9 @@ pub fn add_examples(mut out: Vec<ResultItem>, s: State, f: Search) {
     for e in EXAMPLES {
         if e.2 == "left half" {
             let app = app_to_quit(s)
-            if app.len() > 0u64 { all.push(example_row((e.0.clone(), "quit", "quit ${std.text.ascii_lower_str(app)}", "Also hide and restart, for any app that runs"))) }
+            if app.len() > 0u64 { all.push(example_row(s, (e.0.clone(), "quit", "quit ${std.text.ascii_lower_str(app)}", "Also hide and restart, for any app that runs"))) }
         }
-        if can_try(s, e.2) { all.push(example_row(e)) }
+        if can_try(s, e.2) { all.push(example_row(s, e)) }
     }
     for row in all {
         let item = row.clone()

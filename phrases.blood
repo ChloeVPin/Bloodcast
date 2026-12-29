@@ -149,14 +149,14 @@ pub fn add_asked(mut out: Vec<ResultItem>, s: State, typed: str) {
         let before = led_by(words, 0u64, p.1)
         if before == 0u64 { before = led_by(words, 0u64, p.2) }
         let text = if before > 0u64 && before < n { joined_words(words, before, n) } else if before == 0u64 && among(words[n - 1u64], p.1) { joined_words(words, 0u64, n - 1u64) } else { continue }
-        if !among(text, VAGUE_WORDS) && (!(p.0 is .Emoji) || has_emoji(text)) { out.push(look_row(p.0, text, MEANT - 1)) }
+        if !among(text, VAGUE_WORDS) && (!(p.0 is .Emoji) || has_emoji(text, s.emoji_names)) { out.push(look_row(p.0, text, MEANT - 1)) }
     }
 }
 
 /// Offer the view with the emoji for a word that some of them have, such as `shrug` or `euro sign`.
-pub fn add_emoji_offer(mut out: Vec<ResultItem>, typed: str, score: i64) {
+pub fn add_emoji_offer(mut out: Vec<ResultItem>, s: State, typed: str, score: i64) {
     let words = said_words(typed)
     let n = words.len()
     let text = if n > 1u64 && among(words[n - 1u64], "sign") { joined_words(words, 0u64, n - 1u64) } else { typed.clone() }
-    if has_emoji(text) { out.push(look_row(.Emoji, text, score)) }
+    if has_emoji(text, s.emoji_names) { out.push(look_row(.Emoji, text, score)) }
 }

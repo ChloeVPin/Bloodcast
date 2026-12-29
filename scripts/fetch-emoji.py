@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Write emoji_data.blood from Unicode's own files (Unicode License, see THIRD_PARTY.md).
+"""Write emoji_data.blood, and languages/emoji.* with the names in Chinese, from Unicode's own files (Unicode License, see
+THIRD_PARTY.md).
 
 Run it again after a new Unicode version: raise EMOJI and UCD first. Nothing but the files is asked for.
 """
@@ -97,10 +98,14 @@ def record(text, name, words, flags):
     return "\t".join([text, name[0].upper() + name[1:], words] + ([flags] if flags else []))
 
 
-known = {}
-for part, key in (("annotations", "annotations"), ("annotations-derived", "annotationsDerived")):
-    folder = f"{CLDR}/cldr-{part}-full/{key}/en/annotations.json"
-    known.update(json.loads(get(folder))[key]["annotations"])
+def annotations(language):
+    out = {}
+    for part, key in (("annotations", "annotations"), ("annotations-derived", "annotationsDerived")):
+        out.update(json.loads(get(f"{CLDR}/cldr-{part}-full/{key}/{language}/annotations.json"))[key]["annotations"])
+    return out
+
+
+known = annotations("en")
 popular = {e: 9 - 2 * i if i < 5 else 1 for i, line in enumerate(POPULAR) for e in line.split()}
 
 tests = get(f"{TOOLS}/emoji/{EMOJI}/emoji-test.txt")
@@ -201,3 +206,24 @@ pub const EMOJI_DATA: str = r"
 "
 ''')
 print(f"{len(order)} emoji and {len(seen)} symbols, {len(body.encode()) / 1000:.0f} KB")
+
+# The names in the languages that are written without spaces, whose words `emoji.blood` looks for in another way: a line
+# for each emoji with its text, its name and more words.
+texts = [line.split("\t")[0].replace(TONES[0], "") for line in lines if "\t" in line]
+for code, bases in {"zh-Hans": ["zh"], "zh-Hant": ["zh-Hant"], "zh-HK": ["zh-Hant", "zh-Hant-HK"]}.items():
+    said = {}
+    for base in bases:
+        for text, about in annotations(base).items():
+            # The arrows stand for what the language before it says.
+            said.setdefault(text, {}).update({k: v for k, v in about.items() if "↑↑↑" not in v})
+    out = []
+    for text in texts:
+        about = said.get(text) or said.get(text.replace("\ufe0f", "")) or {}
+        name = re.sub(r"\s+", " ", (about.get("tts") or [""])[0]).strip()
+        # Without any Chinese, in the name or the words, it says nothing that the English does not.
+        if not name or not re.search("[\u4e00-\u9fff]", name + " ".join(about.get("default", []))):
+            continue
+        words = dict.fromkeys(re.sub(r"\s+", "", w) for w in about.get("default", []))
+        out.append("\t".join([text, name, " ".join(w for w in words if w and w != name)]))
+    (pathlib.Path(__file__).resolve().parent.parent / "languages" / f"emoji.{code}").write_text("\n".join(out) + "\n")
+    print(f"{code}: {len(out)} names")

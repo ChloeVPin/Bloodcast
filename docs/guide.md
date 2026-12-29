@@ -73,7 +73,20 @@ Press Cmd+, or click Settings. Changes apply at once.
 
 <img src="settings.png" alt="The Clipboard page of the settings window" width="480">
 
-If you have more than one keyboard layout on a Mac, General can switch to a Latin one, or to one you choose, whenever the search opens. Yours comes back when it closes.
+If you have more than one keyboard layout on a Mac, General can switch to a Latin one, or to one you choose, whenever the search opens. Yours comes back when it closes, unless you changed the layout yourself in between. If the one you chose is no longer there, nothing is switched.
+
+## Your language
+
+Bloodcast speaks the language of your computer. Settings, General has the others. A computer translated them, and [you can correct them](../CONTRIBUTING.md#translations).
+
+Questions are typed in English, whatever the language. In Chinese the common ones work too:
+
+- **Timers and reminders:** `倒计时10分钟`, `闹钟7点`, `下午5点提醒我开会`
+- **Amounts:** `10公里等于多少英里`, `100美元换成人民币`, `200的15%`, `80打八折`
+- **Dates and times:** `距离圣诞节还有几天`, `100天后是几号`, `东京现在几点`
+- **Translations:** `把早上好翻译成日语`
+
+A `元` without a country is the money of the language that is on. With Simplified Chinese, `¥` is the yuan and not the yen. Emoji have their Chinese names, so `熊猫` finds the panda.
 
 ## Aliases and shortcuts
 
@@ -231,7 +244,7 @@ Every script in `scripts/` is in the search, in whatever language it is. Raycast
 | Comment | Says |
 |---|---|
 | `title`, `packageName`, `description` | What it is found by. Without a title, the name of its file |
-| `mode` | `fullOutput` shows what it prints. `compact` and `silent` tell the last line in a message. `inline` shows it in the row of the script |
+| `mode` | `fullOutput` shows what it prints. `compact` and `silent` tell the last line in a message. `inline` shows it in the row of the script, until Bloodcast has been closed for a while. With an argument it is a message too |
 | `icon` | An emoji, or the path of an image |
 | `argument1` to `argument3` | What to ask for: `text`, or a `dropdown` with its `data`. Also `optional` and `percentEncoded` |
 | `needsConfirmation` | `true` asks before it runs |

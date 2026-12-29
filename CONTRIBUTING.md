@@ -5,7 +5,8 @@ Bug reports and pull requests are welcome. For a new feature, please open an iss
 ## While working
 
 `make verify` runs the checks, the tests and the palette without opening a window, so you can keep typing
-elsewhere. `make test-ui` runs the palette alone. Its pictures go to `dist/`.
+elsewhere. `make test-ui` runs the palette alone. Its pictures go to `dist/`. `make test-mac` checks keyboard layouts,
+menus and fonts on a Mac, with layouts that are made up.
 
 Settings, Quick Look, the menus and the glass need real windows: `make test-native` runs the live
 self-check below.

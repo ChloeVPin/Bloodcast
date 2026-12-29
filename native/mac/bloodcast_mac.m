@@ -1538,10 +1538,22 @@ static void add_rows(NSMenu *menu, NSInteger at, NSString *rows) {
     }
 }
 
-// Puts Bloodcast's rows into the app menu, a Help menu and the menu behind the icon. The first two are made
-// once, and not before there is a menu bar. Returns whether they are there.
+#include "menu_bar.inc"
+
+// Puts `rows` at the top of `menu`, in place of the `had` ones there. Returns how many they are.
+static NSInteger put_rows(NSMenu *menu, NSInteger had, NSString *rows) {
+    while (had-- > 0) [menu removeItemAtIndex:0];
+    NSInteger others = menu.numberOfItems;
+    add_rows(menu, 0, rows);
+    return menu.numberOfItems - others;
+}
+
+// Puts Bloodcast's rows into the app menu, a Help menu and the menu behind the icon, and says the rest of the menu bar in
+// their language. There may be no menu bar yet. Returns whether there is.
 uint64_t bloodcast_set_menus(const uint8_t *app, size_t app_len, const uint8_t *help, size_t help_len, const uint8_t *icon, size_t icon_len) {
     static bool in_bar;
+    static NSInteger app_rows, help_rows;
+    static uint32_t said_in; // One more than the turn of the language, so that 0 is none.
     NSMenu *bar = NSApp.mainMenu;
     if (!g_menus) {
         g_menus = [BloodcastMenus new];
@@ -1549,15 +1561,21 @@ uint64_t bloodcast_set_menus(const uint8_t *app, size_t app_len, const uint8_t *
     }
     if (!in_bar && bar.numberOfItems) {
         in_bar = true;
-        add_rows(bar.itemArray[0].submenu, 0, bloodcast_text_of(app, app_len));
         // The View menu holds only Enter Full Screen, which no window here can do.
         for (NSMenuItem *top in bar.itemArray) {
             if ([top.submenu indexOfItemWithTarget:nil andAction:@selector(toggleFullScreen:)] >= 0) { [bar removeItem:top]; break; }
         }
-        NSMenuItem *top = [bar addItemWithTitle:W(@"Help") action:nil keyEquivalent:@""];
-        top.submenu = [[NSMenu alloc] initWithTitle:W(@"Help")];
-        add_rows(top.submenu, 0, bloodcast_text_of(help, help_len));
+        NSMenuItem *top = [bar addItemWithTitle:WM(@"Help", @"menu") action:nil keyEquivalent:@""];
+        top.submenu = [[NSMenu alloc] initWithTitle:top.title];
         NSApp.helpMenu = top.submenu;
+    }
+    uint32_t turn;
+    bloodcast_language(&turn);
+    if (in_bar && said_in != turn + 1) {
+        said_in = turn + 1;
+        app_rows = put_rows(bar.itemArray[0].submenu, app_rows, bloodcast_text_of(app, app_len));
+        help_rows = put_rows(NSApp.helpMenu, help_rows, bloodcast_text_of(help, help_len));
+        say_bar(bar, NSApp.helpMenu);
     }
     NSString *rows = bloodcast_text_of(icon, icon_len);
     if (![rows isEqualToString:g_icon_rows]) {

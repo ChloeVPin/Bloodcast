@@ -323,3 +323,20 @@ test "the search opens the view" {
     update(mut s, .ActivateSelected)
     assert s.mode is .Emoji && s.query == "" && s.habits[0].key == "view:emoji"
 }
+
+test "emoji are found by what they are called in Chinese" {
+    let s = emoji_view()
+    s.tongue = Tongue { code: "zh-Hans" }
+    s.emoji_names = "😀\t嘿嘿\t笑脸 脸 高兴\n❤️\t红心\t心 爱\n🐼\t熊猫\t头 熊猫脸 猫熊\n🐱\t猫脸\t猫 脸 宠物\n"
+    s.emoji = EmojiBook {}
+    assert first_for(mut s, "熊猫") == "🐼" && s.results[0].title == "熊猫"
+    // A word of it, a part of its name, and characters that are apart.
+    assert first_for(mut s, "高兴") == "😀" && first_for(mut s, "红") == "❤️" && first_for(mut s, "爱心") == "❤️" && first_for(mut s, "猫") == "🐱"
+    assert first_for(mut s, "panda") == "🐼" && first_for(mut s, "猫 宠物") == "🐱" && first_for(mut s, "汽车") == ""
+    // The search offers them for a word, and not for a part of one.
+    assert has_emoji("高兴", s.emoji_names) && has_emoji("红心", s.emoji_names) && !has_emoji("红", s.emoji_names) && !has_emoji("高兴", "") && has_emoji("美國", "🇺🇸\t旗子：美國\t旗子")
+    // Without the names everything is as it was.
+    s.emoji_names = ""
+    s.emoji = EmojiBook {}
+    assert first_for(mut s, "熊猫") == "" && first_for(mut s, "panda") == "🐼" && s.results[0].title == "Panda"
+}

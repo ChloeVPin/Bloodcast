@@ -19,20 +19,35 @@ pub struct RowLine {
     pub run: u64
     /// Empty while it runs.
     pub line: str = ""
+    /// The script printed `line` itself, so it is shown as it is in every language.
+    pub printed: bool = false
 }
 
 /// Give `command` a new line in its row, now that it has started as `run`. What an earlier run prints doesn't count.
 pub fn begin_line(mut s: State, command: str, run: u64) {
     s.row_lines.retain(|l| l.command != command)
     s.row_lines.push(RowLine { command: command.clone(), run })
+    // What went wrong with it last time is over. What another one said stays.
+    if s.row_failed is .Some(last) {
+        if last.command == command {
+            if s.status == last.line { s.status = "" }
+            if s.notice == last.line { s.notice = "" }
+            s.row_failed = .None
+        }
+    }
     s.dirty = true
 }
 
-/// What stands in the row of `item` from its last run, or `""`.
+/// Which of `lines` still belong to a script, now that those are read again. What is there from before goes, unless `all`.
+pub fn lines_left(s: State, lines: Vec<RowLine>, all: bool) -> Vec<RowLine> {
+    [l.clone() for l in lines if (all || l.line.len() == 0u64) && s.scripts.any(|c| c.command == l.command)]
+}
+
+/// What stands in the row of `item` from its last run, in the user's language, or `""`.
 pub fn row_line(s: State, item: ResultItem) -> str {
     let .RunShell(sh) = item.action else { return "" }
     if !(sh.printed is .InRow) { return "" }
-    for l in s.row_lines { if l.command == sh.command { return if l.line.len() > 0u64 { l.line.clone() } else { "Running…" } } }
+    for l in s.row_lines { if l.command == sh.command { return if l.printed { l.line.clone() } else { s.tongue.word(if l.line.len() > 0u64 { l.line.clone() } else { "Running…" }) } } }
     ""
 }
 
@@ -261,6 +276,12 @@ pub fn take_copied(mut s: State, run: u64, code: u64, text: str) -> str {
     let name = s.runs[at].name.clone()
     let reads = s.runs[at].doing is .Reading
     let lines = s.runs[at].doing is .Lining
+    // It was started again since, or its script is gone: nobody waits for this any more.
+    if lines && !s.row_lines.any(|l| l.run == run) {
+        s.runs.retain(|r| r.run != run)
+        return ""
+    }
+    let command = if lines { s.row_lines[s.row_lines.find_index(|l| l.run == run) ?? 0u64].command.clone() } else { "" }
     let tells = lines || s.runs[at].doing is .Telling
     let whole = text.trim_end()
     s.dirty = true
@@ -270,17 +291,23 @@ pub fn take_copied(mut s: State, run: u64, code: u64, text: str) -> str {
         s.runs.retain(|r| r.run != run)
         let why = "“$name” failed: $last"
         complain(mut s, why)
-        s.notice = why
+        s.notice = why.clone()
+        if lines { s.row_failed = .Some(RowLine { command, run, line: why }) }
         return ""
     }
     if code != 0u64 {
         update(mut s, .CommandFailed { run, code })
+        if lines { s.row_failed = .Some(RowLine { command, run, line: s.status.clone() }) }
         return ""
     }
     s.runs.retain(|r| r.run != run)
     if tells {
         s.told = if last.len() > 0u64 { last.clone() } else { "“$name” is done" }
-        if s.row_lines.find_index(|l| l.run == run) is .Some(i) { s.row_lines[i].line = if last.len() > 0u64 { last } else { "Done" } }
+        s.told_printed = last.len() > 0u64
+        if s.row_lines.find_index(|l| l.run == run) is .Some(i) {
+            s.row_lines[i].printed = last.len() > 0u64
+            s.row_lines[i].line = if last.len() > 0u64 { last } else { "Done" }
+        }
         return ""
     }
     if reads {

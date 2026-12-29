@@ -1,0 +1,13 @@
+#!/bin/sh
+# Small checks of the native code for a Mac that need no app: they open no window and change nothing on this Mac.
+set -eu
+cd "$(dirname "$0")/../.."
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+python3 scripts/texts.py pack "$tmp/languages"
+python3 scripts/texts.py permissions "$tmp/said"
+find "$tmp/said" -name InfoPlist.strings -exec plutil -lint -s {} +
+clang -fobjc-arc -framework AppKit -framework Carbon tests/native/layouts.m -o "$tmp/layouts"
+clang -fobjc-arc -framework AppKit -framework CoreText tests/native/menu_bar.m native/mac/type.m -o "$tmp/menu_bar"
+"$tmp/layouts"
+"$tmp/menu_bar" "$tmp/languages"

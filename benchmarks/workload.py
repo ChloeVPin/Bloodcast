@@ -1,6 +1,7 @@
 """Instrument a disposable Bloodcast archive for a foreground-free Metal benchmark."""
 
 import argparse
+import re
 from pathlib import Path
 
 PAUSE = """
@@ -64,12 +65,20 @@ WORKLOAD = """
 """
 
 
-def instrument(root: Path) -> None:
-    main = root / "main.blood"
-    if (root / ".git").exists() or main.is_symlink():
-        raise SystemExit("Use an unpacked git archive, never a checkout")
-    source = main.read_text()
+def tell_frame(source: str) -> str:
+    """Let present_check say whether it drew. All else that a revision does for a frame stays, and is measured."""
+    found = re.findall(r"^fn present_check\(.*?^}\n", source, re.M | re.S)
+    draws = "    if sh.present_offscreen(mut w, kind, true) == 0u64 { s.render_failed = true }\n"
+    if len(found) != 1 or found[0].count(draws) != 1 or found[0].count(") needs {") != 1:
+        raise SystemExit("Unsupported main.blood: present_check has changed")
+    told = found[0].replace(") needs {", ") -> bool needs {")
+    told = told.replace(
+        draws, "    let drawn = sh.present_offscreen(mut w, kind, true) > 0u64\n"
+    )
+    return source.replace(found[0], told[: -len("}\n")] + "    drawn\n}\n")
 
+
+def instrumented(source: str) -> str:
     def once(marker: str) -> int:
         if source.count(marker) != 1:
             raise SystemExit(f"Unsupported main.blood: expected one {marker!r}")
@@ -85,9 +94,8 @@ def instrument(root: Path) -> None:
     for kind in ("k", "kind"):
         call = f"present_check(mut s, mut p.sh, mut p.w, {kind})"
         once(call)
-        before = before.replace(
-            call, f"p.submitted = p.sh.present_offscreen(mut p.w, {kind}, true) > 0u64"
-        )
+        before = before.replace(call, f"p.submitted = {call}")
+    before = tell_frame(before)
 
     # Force the fixture and headless surface. Stop before global shortcut registration.
     setup = """    let headless = true
@@ -106,10 +114,19 @@ def instrument(root: Path) -> None:
         raise SystemExit("Benchmark requires a headless palette")
     cleanup = "    p.sh.close()\n    0u8\n}\n\n"
     entry = source[once("pub fn main()") :]
-    main.write_text(before + PAUSE + signature + setup + WORKLOAD + cleanup + entry)
+    return before + PAUSE + signature + setup + WORKLOAD + cleanup + entry
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", nargs="?", type=Path, default=Path.cwd())
-    instrument(parser.parse_args().archive)
+    parser.add_argument(
+        "--check", action="store_true", help="only see whether main.blood still fits"
+    )
+    args = parser.parse_args()
+    main = args.archive / "main.blood"
+    changed = instrumented(main.read_text())
+    if not args.check:
+        if (args.archive / ".git").exists() or main.is_symlink():
+            raise SystemExit("Use an unpacked git archive, never a checkout")
+        main.write_text(changed)

@@ -302,6 +302,8 @@ pub struct State {
     pub look: Look = Look {}
     /// Empty until its view opens.
     pub emoji: EmojiBook = EmojiBook {}
+    /// What emoji are called in Chinese, when that is the language: a line for each with its text, its name and more words.
+    pub emoji_names: str = ""
     pub app_menus: AppMenus = AppMenus {}
     pub bookmarks: Bookmarks = Bookmarks {}
     pub projects: Projects = Projects {}
@@ -335,6 +337,8 @@ pub struct State {
     pub snippets: Vec<SnippetEntry> = []
     pub scripts: Vec<Script> = []
     pub row_lines: Vec<RowLine> = []
+    /// The last of those that failed, and what was said about it.
+    pub row_failed: Option<RowLine> = .None
     pub system: Vec<SystemEntry> = []
     pub clipboard: Vec<Clip> = []
     /// How many pictures it had when the native side was last told which to keep.
@@ -345,6 +349,8 @@ pub struct State {
     pub status: str = ""
     /// `status` reports a problem.
     pub status_bad: bool = false
+    /// As `told_printed`.
+    pub status_printed: bool = false
     pub action: Action = .None
     /// Commands started and not known to have failed, newest last.
     pub runs: Vec<Started> = []
@@ -369,6 +375,8 @@ pub struct State {
     pub tell: str = ""
     /// Said about something that ended in the background, wherever the user is by then.
     pub told: str = ""
+    /// It is what a script printed, which stays in its own words.
+    pub told_printed: bool = false
     /// Files that could not be read, and lines in them that make no sense.
     pub problems: Vec<str> = []
     pub settings: Vec<SystemEntry> = []
@@ -609,7 +617,7 @@ pub fn reload_files(mut s: State) needs { std.sys.Fs, std.sys.Env } {
     if s.prefs.currency != converts { switch_rates(mut s) }
     s.commands = load_commands(mut problems)
     s.scripts = load_scripts(mut problems)
-    s.row_lines = []
+    s.row_lines = lines_left(s, s.row_lines, false)
     s.snippets = load_snippets(mut problems)
     s.notes = Notes {}
     s.bindings = load_bindings(s.prefs.hotkey, mut problems)
@@ -663,12 +671,20 @@ pub fn item_top(s: State, index: u64) -> f32 {
 pub fn say(mut s: State, text: str) {
     s.status = text.clone()
     s.status_bad = false
+    s.status_printed = false
 }
+
+/// What the footer says, in the user's language.
+pub fn said_status(s: State) -> str { if s.status_printed { s.status.clone() } else { s.tongue.say(s.status) } }
+
+/// What ended in the background, in the user's language.
+pub fn said_told(s: State) -> str { if s.told_printed { s.told.clone() } else { s.tongue.say(s.told) } }
 
 /// Report a problem in the footer.
 pub fn complain(mut s: State, text: str) {
     s.status = text.clone()
     s.status_bad = true
+    s.status_printed = false
 }
 
 /// Say that the shortcut that opens Bloodcast does not work, now and when the palette opens next. With `""` it
@@ -1093,7 +1109,7 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
     if clip && s.clipboard[item.source].image.id != 0u64 { first.push(MenuItem { label: "Copy Text in Image", act: .Run(.CopyWords { id: s.clipboard[item.source].image.id, path: "" }) }) }
     if item.kind is .Calculator | .Currency {
         if s.can_paste { if main is .Copy(text) { first.push(MenuItem { label: "Paste", act: .Run(.Paste(text.clone())) }) } }
-        if wish_of(s.query.trim()) is .Some(_) && s.chance.bytes.len() > 0u64 { first.push(MenuItem { label: "Make Another", act: .Another }) }
+        if wish_of(as_asked(s, s.query.trim())) is .Some(_) && s.chance.bytes.len() > 0u64 { first.push(MenuItem { label: "Make Another", act: .Another }) }
     }
     if item.kind is .Emoji { for m in emoji_actions(s, item) { first.push(m.clone()) } }
     if item.kind is .App {
