@@ -54,7 +54,7 @@ pub fn order_actions(s: State, i: u64) -> Vec<MenuItem> {
 
 /// Whether `item` can be hidden: it is one of the things that the search covers, and not an answer or a file it found.
 pub fn can_leave_out(s: State, item: ResultItem) -> bool {
-    if is_inside(s) || item.key.len() == 0u64 { return false }
+    if is_inside(s) && !(s.mode is .Apps) || item.key.len() == 0u64 { return false }
     match item.kind { .App | .Command | .System | .Setting | .Snippet => true, .File => item.key.starts_with("dir:"), _ => false }
 }
 

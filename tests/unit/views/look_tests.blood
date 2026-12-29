@@ -225,12 +225,12 @@ test "one word is offered to the dictionary, and the web is searched where the u
 
 test "the sign of a view lists them all, and a click there goes to one" {
     let s = State {}
-    for m in MODES {
+    for m in VIEWS {
         update(mut s, .SetMode(m))
         assert lead_art(s).name == m.symbol()
         let sign = shown(s).rect_of(back_id()) ?? ui.Rect.zero()
         click(mut s, sign.x + 9.0, sign.y + 9.0)
-        assert s.menu.open && s.menu.title == "Views" && s.menu.items.len() == MODES.len() && MODES[s.menu.sel] == m
+        assert s.menu.open && s.menu.title == "Views" && s.menu.items.len() == VIEWS.len() && VIEWS[s.menu.sel] == m
         let r = shown(s).rect_of(menu_id().index(3u64)) ?? ui.Rect.zero()
         click(mut s, r.x + 9.0, r.y + 9.0)
         assert !s.menu.open && s.mode is .Screenshots

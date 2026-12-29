@@ -104,7 +104,7 @@ The search shows both on the results that have them.
 
 Links open Bloodcast from another app, a note or a script:
 
-- `bloodcast://clipboard`, and in the same way `files`, `screenshots`, `snippets`, `emoji`, `windows`, `menus`, `bookmarks`, `projects`, `processes`, `notes`, `examples`, `downloads`, `settings` and `new` for What’s New
+- `bloodcast://clipboard`, and in the same way `files`, `screenshots`, `snippets`, `emoji`, `apps`, `windows`, `menus`, `bookmarks`, `projects`, `processes`, `notes`, `examples`, `downloads`, `settings` and `new` for What’s New
 - `bloodcast://search?text=10+km+to+mi` types something into the search. It works for the others too, such as `bloodcast://emoji?text=heart`
 
 A link only shows something. It never runs, opens or changes anything by itself, and it can't fill in a command after `>`. In a terminal, use `open bloodcast://clipboard` on a Mac, and `bloodcast open clipboard` or `bloodcast search 10 km to mi` on Linux.
@@ -127,6 +127,10 @@ macOS wants the same permission for this as for [pasting](#pasting-into-other-ap
 ## Menu bar
 
 The bolt in the menu bar opens Bloodcast, a view or Settings. It can also pause the clipboard history, and is dimmed while it does. Hide it in Settings, General.
+
+## All apps
+
+Type `all apps`, or choose it from the sign at the start of the search field. Your favorites stand first, then every app by its name. Type to find one. Cmd+F keeps an app at the top, and Cmd+K has what else you can do with it.
 
 ## Clipboard history
 

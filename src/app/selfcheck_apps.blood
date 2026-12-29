@@ -1,0 +1,34 @@
+/// The steps of the self-check in All Apps, see src/views/apps.blood.
+namespace bloodcast
+
+/// Whether every icon in sight is there.
+fn apps_drawn(s: State) -> bool { s.mode is .Apps && !seen_art(s).any(|a| s.art.find(a) == ui.ImageId.none()) }
+
+fn check_apps(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native, std.sys.Stdio } {
+    match c.step {
+        135 => {
+            s.favorites = ["app:${s.apps[2].path}", "app:${s.apps[0].path}"]
+            update(mut s, .SetMode(.Apps))
+            s.dirty = true
+        }
+        136 => {
+            expect(mut c, "all apps are there, the favorites first", s.results.len() == s.apps.len() + 2u64 && s.results[1].section == "Favorites" && s.results[2].section == "Applications")
+            expect(mut c, "with their icons", apps_drawn(s))
+            save_palette(mut c, s, p, "79-all-apps")
+            post_key(p.sh, 63233)
+            post_key(p.sh, onward_key(s))
+        }
+        137 => {
+            expect(mut c, "the arrows go through them", s.sel == 3u64)
+            save_palette(mut c, s, p, "80-an-app-selected")
+            post_text(p.sh, "ca")
+        }
+        _ => {
+            expect(mut c, "typing leaves those that fit", s.query == "ca" && s.results.len() > 0u64 && s.results.all(|r| r.kind is .App) && apps_drawn(s))
+            save_palette(mut c, s, p, "81-apps-found")
+            s.favorites = []
+            update(mut s, .SetQuery(""))
+            update(mut s, .SetMode(.All))
+        }
+    }
+}

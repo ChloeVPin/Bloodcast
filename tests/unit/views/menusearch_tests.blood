@@ -134,7 +134,7 @@ test "the view opens by its name, a shortcut hides it again, and Tab never leads
     assert s.toggle
     update(mut s, .CycleMode(false))
     assert s.mode is .All
-    for _ in 0..MODES.len() {
+    for _ in 0..VIEWS.len() {
         update(mut s, .CycleMode(true))
         assert !(s.mode is .Menus)
     }

@@ -7,8 +7,6 @@ pub const EMOJI_BOX: f32 = 38.0
 pub const EMOJI_PT: f32 = 32.0
 priv const SYMBOL_PT: f32 = 23.0
 priv const SYMBOL_H: f32 = 46.0
-/// How many lines are kept drawn beyond each edge of the list. Every emoji is an image, and Blood holds only so many.
-pub const EMOJI_LINES_BEYOND: f32 = 2.0
 /// The most emoji under Recently Used: two lines.
 pub const MAX_RECENT: u64 = 24
 /// What habits and favorites call an emoji, before its text without a skin tone.
@@ -206,9 +204,22 @@ priv fn emoji_row(s: State, i: u64, section: str) -> ResultItem {
     ResultItem { kind: .Emoji, title: if e.said.len() > 0u64 { e.said.clone() } else { e.name.clone() }, payload: e.with_tone(s.prefs.skin_tone), key: "$EMOJI_KEY${e.text}", source: i, section: section.clone() }
 }
 
+/// The list of the view, or what comes near when nothing fits.
+pub fn list_emoji(mut out: Vec<ResultItem>, mut s: State, mut f: Search, typed: str) {
+    if s.emoji.list.len() == 0u64 {
+        s.emoji.list = read_emoji(EMOJI_DATA)
+        say_names(mut s.emoji.list, s.emoji_names)
+    }
+    add_emoji(mut out, s, f, typed)
+    if out.len() == 0u64 && typed.len() > 0u64 {
+        f.guess = true
+        add_emoji(mut out, s, f, typed)
+    }
+}
+
 /// What the view shows for the typed text: with none, favorites, what was used last, and then everything in the order
 /// of its sections. An emoji also stays in its own section, so that everything there keeps its place.
-pub fn add_emoji(mut out: Vec<ResultItem>, s: State, f: Search, typed: str) {
+priv fn add_emoji(mut out: Vec<ResultItem>, s: State, f: Search, typed: str) {
     if typed.trim().len() == 0u64 {
         if s.only.len() == 0u64 {
             let at: Map<str, u64> = Map.new<str, u64>()

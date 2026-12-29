@@ -57,22 +57,6 @@ pub const TILE_PIC_H: f32 = 136.0
 pub const TILE_FOOT_H: f32 = 32.0
 pub const TILE_H: f32 = TILE_PAD + TILE_PIC_H + TILE_FOOT_H + ROW_GAP
 
-/// How a view stands its results in lines: how many to a line, and how wide, apart and tall they are, with the
-/// `ROW_GAP` below.
-@derive(Copy)
-pub struct Grid {
-    pub across: u64
-    pub w: f32
-    pub gap: f32
-    pub h: f32
-    /// Where the first of a line starts.
-    pub left: f32
-}
-
-pub fn Mode.grid(m: Mode) -> Grid {
-    if m is .Emoji { Grid { across: 12u64, w: 58.0, gap: 4.0, h: 54.0 + ROW_GAP, left: EDGE } } else { Grid { across: TILES, w: TILE_W, gap: TILE_GAP, h: TILE_H, left: INSET - TILE_PAD } }
-}
-
 /// Rows kept laid out beyond each edge of the list, so a fast scroll never shows a gap.
 pub const OVERSCAN: f32 = 380.0
 pub const HOTKEY_ID: u32 = 1u32
@@ -88,6 +72,7 @@ pub enum Mode {
     Screenshots
     Snippets
     Emoji
+    Apps
     Windows
     Menus
     Bookmarks
@@ -97,15 +82,12 @@ pub enum Mode {
     Examples
 }
 
-/// The views in the order of Tab. The others are found by name: going past them must not make macOS ask for
-/// something.
-pub const MODES: [Mode; 6] = [Mode.All, Mode.Clipboard, Mode.Files, Mode.Screenshots, Mode.Snippets, Mode.Emoji]
+/// What the menu of the views has: those that Tab goes through, in its order, and All Apps, whose many large icons nobody
+/// should pass by. The others are found by name: going past them must not make macOS ask for something.
+pub const VIEWS: [Mode; 7] = [Mode.All, Mode.Clipboard, Mode.Files, Mode.Screenshots, Mode.Snippets, Mode.Emoji, Mode.Apps]
 
 /// Whether the mode shows the selected item beside the list.
 pub fn Mode.has_preview(m: Mode) -> bool { m is .Clipboard | .Files | .Snippets | .Notes }
-
-/// Whether the mode shows pictures in lines instead of rows.
-pub fn Mode.is_grid(m: Mode) -> bool { m is .Screenshots | .Emoji }
 
 pub fn Mode.title(m: Mode) -> str {
     match m {
@@ -115,6 +97,7 @@ pub fn Mode.title(m: Mode) -> str {
         .Screenshots => "Screenshots"
         .Snippets => "Snippets"
         .Emoji => "Emoji & Symbols"
+        .Apps => "All Apps"
         .Windows => "Open Windows"
         .Menus => "Menu Items"
         .Bookmarks => "Bookmarks"
@@ -133,6 +116,7 @@ pub fn Mode.symbol(m: Mode) -> str {
         .Screenshots => "image"
         .Snippets => "file-text"
         .Emoji => "smile"
+        .Apps => "apps"
         .Windows => "windows"
         .Menus => "command"
         .Bookmarks => "bookmark"
@@ -152,6 +136,7 @@ pub fn Mode.hint(m: Mode) -> str {
         .Screenshots => "Find screenshots by their text or day"
         .Snippets => "Filter snippets"
         .Emoji => "Find an emoji or symbol"
+        .Apps => "Find an app"
         .Windows => "Go to a window"
         .Menus => "Find a menu item"
         .Bookmarks => "Find a bookmark"
@@ -169,14 +154,14 @@ pub fn Mode.next(m: Mode) -> Mode {
         .Files => .Screenshots
         .Screenshots => .Snippets
         .Snippets => .Emoji
-        .Emoji | .Windows | .Menus | .Bookmarks | .Projects | .Processes | .Notes | .Examples => .All
+        .Emoji | .Apps | .Windows | .Menus | .Bookmarks | .Projects | .Processes | .Notes | .Examples => .All
     }
 }
 
 pub fn Mode.prev(m: Mode) -> Mode {
     match m {
         .All => .Emoji
-        .Clipboard | .Windows | .Menus | .Bookmarks | .Projects | .Processes | .Notes | .Examples => .All
+        .Clipboard | .Apps | .Windows | .Menus | .Bookmarks | .Projects | .Processes | .Notes | .Examples => .All
         .Files => .Clipboard
         .Screenshots => .Files
         .Snippets => .Screenshots
@@ -698,7 +683,7 @@ pub fn stay(mut s: State) {
 }
 
 /// The results `first..end` near enough to the viewport to be drawn.
-pub fn drawn_rows(s: State) -> (u64, u64) { rows_within(s, if s.mode is .Emoji { EMOJI_LINES_BEYOND * s.mode.grid().h } else { OVERSCAN }) }
+pub fn drawn_rows(s: State) -> (u64, u64) { rows_within(s, if s.mode.is_grid() { s.mode.grid().beyond } else { OVERSCAN }) }
 
 /// The results `first..end` that are in the viewport or at most `margin` away from it.
 pub fn rows_within(s: State, margin: f32) -> (u64, u64) {
@@ -897,7 +882,7 @@ pub fn more_place(s: State) -> Root {
     if s.mode.is_grid() {
         let g = s.mode.grid()
         let left = tile_x(g, s.results[s.sel].col)
-        if s.mode is .Emoji { return Root { x: left + (g.w - MORE_D) / 2.0, y: top + (tall - MORE_D) / 2.0 } }
+        if !(s.mode is .Screenshots) { return Root { x: left + (g.w - MORE_D) / 2.0, y: top + (tall - MORE_D) / 2.0 } }
         return Root { x: left + g.w - TILE_PAD - MORE_D, y: top + tall - (TILE_FOOT_H + MORE_D) / 2.0, button: true }
     }
     let width = if s.mode.has_preview() { NARROW_W } else { WIN_W }
@@ -1025,9 +1010,6 @@ pub fn row_at(s: State, x: f32, y: f32) -> Option<u64> {
     }
     .None
 }
-
-/// Where the tiles of column `col` start.
-pub fn tile_x(g: Grid, col: u64) -> f32 { g.left + col.to_f32() * (g.w + g.gap) }
 
 /// What Cmd+Enter does with `item`: the action people want next.
 priv fn second_action(s: State, item: ResultItem) -> Action {
@@ -1271,10 +1253,10 @@ priv fn open_filter(mut s: State) {
 
 /// List the views under the sign of the one that is open.
 priv fn open_views(mut s: State) {
-    let items: Vec<MenuItem> = [MenuItem { label: m.title(), act: .View(m) } for m in MODES]
+    let items: Vec<MenuItem> = [MenuItem { label: m.title(), act: .View(m), apart: m is .Apps } for m in VIEWS]
     s.pointer = Pointer {}
     s.menus += 1
-    s.menu = Menu { open: true, title: "Views", items, sel: MODES.find_index(|m| m == s.mode) ?? 0u64, keys: "⇥", x: EDGE, y: HEADER_H - 6.0 }
+    s.menu = Menu { open: true, title: "Views", items, sel: VIEWS.find_index(|m| m == s.mode) ?? 0u64, keys: "⇥", x: EDGE, y: HEADER_H - 6.0 }
     s.root = Root { x: 20.0, y: 16.0 }
 }
 
@@ -1309,7 +1291,7 @@ priv fn toggle_favorite(mut s: State, item: ResultItem) {
 priv fn same_item(a: ResultItem, b: ResultItem) -> bool {
     if a.kind != b.kind { return false }
     // A favorite stands among the favorites and in its own section.
-    if a.kind is .Emoji && a.section != b.section { return false }
+    if a.kind is .Emoji && a.section != b.section || a.kind is .App && a.source != b.source { return false }
     if a.key.len() > 0u64 { return a.key == b.key }
     match a.kind {
         // Titles are cut short, so two copies can have the same one.

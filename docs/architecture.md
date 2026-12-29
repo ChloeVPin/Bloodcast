@@ -33,7 +33,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `native.blood`, `native/mac/bloodcast_mac.m` | Glass, menus, right clicks, opening, running commands, pasting, clipboard marks, login item, screen lock, the request to GitHub |
 | `hand.blood`, `native/mac/drag.m` | Moving the window with the pointer, and dragging something out of it into another app |
 | `lookups.blood` | Asking, turn by turn, whether what was looked for in the background is there |
-| `selfcheck.blood`, `selfcheck_more.blood`, `selfcheck_bar.blood` | The live self-check. New steps go into `selfcheck_more.blood` |
+| `selfcheck.blood`, `selfcheck_more.blood`, `selfcheck_bar.blood`, `selfcheck_apps.blood` | The live self-check. New steps go into `selfcheck_more.blood` |
 
 ### src/search
 
@@ -77,6 +77,8 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | File | Holds |
 |---|---|
 | `windows.blood` | Where each window command puts a window, and the list of open windows |
+| `grid.blood` | The views with tiles instead of rows: how many to a line, and how large |
+| `apps.blood` | All Apps: every app as a large icon, the favorites first |
 | `clips.blood` | Clipboard history |
 | `loads.blood` | What of the results can be dragged, and as what |
 | `bookmarks.blood` | Reading the bookmark files of web browsers, Firefox's packed ones too |

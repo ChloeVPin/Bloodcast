@@ -58,13 +58,13 @@ fn empty_title(s: State) -> str {
         .Screenshots => "No screenshots yet"
         .Snippets => "No snippets yet"
         .Emoji => "No font for emoji"
+        .Apps => "No apps"
         .Windows => "No open windows"
         .Bookmarks => "No bookmarks found"
         .Projects => "No projects yet"
         .Notes => "No notes yet"
-        .Examples => ""
         .Processes => if s.only == "port" { "Nothing listens on a port" } else { "Nothing is running" }
-        .Menus => ""
+        .Menus | .Examples => ""
         .All => if is_asking(s) { s.asking.what.name.clone() } else if is_showing(s) { s.showing.shell.name.clone() } else { "Nothing to show" }
     }
 }
@@ -94,7 +94,7 @@ pub fn empty_subtitle(s: State) -> str {
         .Notes => "Type one here, or note and some words in the search"
         .Projects => "What you open in VS Code, Cursor, IntelliJ and the like appears here"
         .Processes => "Programs that you started appear here"
-        .Menus | .Examples => ""
+        .Menus | .Examples | .Apps => ""
         .All => if is_asking(s) { asking_help(s) } else if is_showing(s) { printed_help(s) } else { "Try an app name, 20% of 150, or 500 km to mi" }
     }
 }
@@ -629,7 +629,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     let filter_st = v.style(ui.Style { bg: .Some(wash(base, 0.024, 0.05)), hover_bg: .Some(wash(base, 0.060, 0.10)), radius: 12.0, pad: ui.Insets.xy(11.0, 0.0) })
     let tile_st = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(clear), radius: 12.0, corners: .Squircle, opacity: faded })
     let tile_sel_st = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(clear), radius: 12.0, corners: .Squircle })
-    let tile_glide_st = v.style(ui.Style { bg: .Some(wash(base, 0.050, 0.08)), radius: 12.0, corners: .Squircle })
+    let tile_glide_st = v.style(ui.Style { bg: .Some(wash(base, 0.050, 0.08)), radius: s.mode.grid().round, corners: .Squircle })
     let pill_st = v.style(ui.Style { radius: FLOAT_RADIUS, pad: ui.Insets.xy(12.0, 0.0), ..glass_base })
     // A key at its end lies as far from the round end as from the sides.
     let keys_st = v.style(ui.Style { radius: FLOAT_RADIUS, pad: ui.Insets { left: (PILL_H - CAP_D) / 2.0, right: 12.0 }, ..glass_base })
@@ -789,8 +789,8 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                             }
                             if grid {
                                 if item.col > 0u64 { continue }
-                                if s.mode is .Emoji {
-                                    draw_emoji_line(s, mut v, i, faded)
+                                if !(s.mode is .Screenshots) {
+                                    if s.mode is .Emoji { draw_emoji_line(s, mut v, i, faded) } else { draw_app_line(s, mut v, i, faded) }
                                     v.spacer("gap_$i", .Fill, .Fixed { pt: ROW_GAP })
                                     continue
                                 }

@@ -275,7 +275,7 @@ priv fn app_score(f: Search, s: State, app: AppEntry) -> i64 {
     if what >= 700 && what - WORDS_PENALTY > best { what - WORDS_PENALTY } else { best }
 }
 
-priv fn add_apps(mut out: Vec<ResultItem>, s: State, f: Search) {
+fn add_apps(mut out: Vec<ResultItem>, s: State, f: Search) {
     for app in s.apps {
         let key = "app:${app.path}"
         let .Some(score) = rank(f, app_score(f, s, app), 0, key) else { continue }
@@ -317,6 +317,7 @@ pub fn view_named(kind: str) -> Option<Mode> {
         "screenshots" => .Some(.Screenshots)
         "snippets" => .Some(.Snippets)
         "emoji" => .Some(.Emoji)
+        "apps" => .Some(.Apps)
         "windows" => .Some(.Windows)
         "menus" => .Some(.Menus)
         "bookmarks" => .Some(.Bookmarks)
@@ -333,6 +334,7 @@ priv fn command_words(kind: str) -> str {
     match kind {
         "clipboard" => "Bloodcast, Paste Copy Copied Pasteboard"
         "screenshots" => "Bloodcast, Screen Captures"
+        "apps" => "Bloodcast, Applications Programs, Launchpad, App Library Drawer Grid"
         "emoji" => "Bloodcast, Smileys, Special Characters, Unicode"
         "windows" => "Bloodcast, Switch Windows"
         "menus" => "Bloodcast, Menu Bar"
@@ -642,7 +644,7 @@ priv const SCATTERED: i64 = 330
 
 /// Leave out names that only happen to have the letters, once something else is clearly meant: "reply" is not in
 /// Previous Display.
-priv fn drop_scattered(mut out: Vec<ResultItem>, sure: bool) {
+fn drop_scattered(mut out: Vec<ResultItem>, sure: bool) {
     if sure || out.any(|r| r.score >= MEANT) { out.retain(|r| r.score >= SCATTERED) }
 }
 
@@ -767,17 +769,8 @@ pub fn rebuild(mut s: State) {
             add_snippets(mut out, s, f)
             if !empty { for r in mut out { r.section = "Results" } }
         }
-        .Emoji => {
-            if s.emoji.list.len() == 0u64 {
-                s.emoji.list = read_emoji(EMOJI_DATA)
-                say_names(mut s.emoji.list, s.emoji_names)
-            }
-            add_emoji(mut out, s, f, typed)
-            if out.len() == 0u64 && !empty {
-                f.guess = true
-                add_emoji(mut out, s, f, typed)
-            }
-        }
+        .Emoji => list_emoji(mut out, mut s, mut f, typed),
+        .Apps => list_apps(mut out, s, mut f),
         .Menus => add_app_menus(mut out, s, f),
     }
     sort_results(mut out)

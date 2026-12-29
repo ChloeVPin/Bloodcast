@@ -10,6 +10,8 @@ const MAX_ART: u64 = 200
 /// before it opens, so that it appears complete.
 const ART_PER_TURN: u64 = 5
 const ART_TO_OPEN: u64 = 28
+/// All Apps comes with every icon in sight at once.
+const APPS_PER_TURN: u64 = 48
 /// How long a turn waits, for all of them together, until macOS has the icons in view. It nearly always takes a few
 /// milliseconds. Those that take longer come in as they are done.
 const ICON_WAIT_NS: u64 = 80000000
@@ -176,6 +178,10 @@ priv fn art_of(s: State, span: (u64, u64)) -> Vec<ArtSpec> {
             if emoji_art(s, s.results[i]) is .Some(picture) { out.push(move picture) }
             continue
         }
+        if s.mode is .Apps {
+            out.push(app_art(s.results[i]))
+            continue
+        }
         let art = if s.mode.is_grid() { tile_art(s.results[i], s.tongue.right) } else { row_art(s.results[i], s.tongue.right) }
         if s.mode.is_grid() && s.art.lacks(art) { out.push(tile_icon(s.results[i], s.tongue.right)) }
         out.push(art)
@@ -218,10 +224,18 @@ fn Shelf.drop_all_but(mut h: Shelf, mut sh: ui.Window, keep: Vec<ArtSpec>) needs
     h.art.retain(|a| keep.contains(a.spec))
 }
 
-/// Let go of the pictures that are not in `keep`.
-fn Shelf.drop_thumbs_but(mut h: Shelf, mut sh: ui.Window, keep: Vec<ArtSpec>) needs { ui.WindowHost } {
-    for a in h.art { if a.spec.kind is .Thumb && !keep.contains(a.spec) { sh.release_image(a.image) } }
-    h.art.retain(|a| !(a.spec.kind is .Thumb) || keep.contains(a.spec))
+/// How many new icons a turn may make, where others have `usual`.
+fn art_limit(s: State, usual: u64) -> u64 { if s.mode is .Apps { APPS_PER_TURN } else { usual } }
+
+/// About how much memory it takes, where the picture in a tile takes 8. Small icons do not count.
+pub fn ArtSpec.bulk(a: ArtSpec) -> u64 {
+    if a.kind is .Thumb { if a.tall > LOOK_H { 64u64 } else { 8u64 } } else if a.kind is .File && a.size > ROW_ICON { 1u64 } else { 0u64 }
+}
+
+/// Let go of the pictures and large icons that are not in `keep`.
+fn Shelf.drop_large_but(mut h: Shelf, mut sh: ui.Window, keep: Vec<ArtSpec>) needs { ui.WindowHost } {
+    for a in h.art { if a.spec.bulk() > 0u64 && !keep.contains(a.spec) { sh.release_image(a.image) } }
+    h.art.retain(|a| a.spec.bulk() == 0u64 || keep.contains(a.spec))
 }
 
 /// What `Native.draw_icon` calls it: the icon of a file, one of `native/icons.inc`, or an emoji.
@@ -361,10 +375,9 @@ fn Shelf.prepare(mut h: Shelf, mut sh: ui.Window, wanted: Vec<ArtSpec>, seen: Ve
         h.scale = scale
     }
     if h.art.len() > MAX_ART { h.drop_all_but(mut sh, wanted) }
-    let thumbs: u64 = 0
-    // One that fills the palette takes as much memory as several others.
-    for a in h.art { if a.spec.kind is .Thumb { thumbs += if a.spec.tall > LOOK_H { 8u64 } else { 1u64 } } }
-    if thumbs > MAX_THUMBS { h.drop_thumbs_but(mut sh, wanted) }
+    let bulk: u64 = 0
+    for a in h.art { bulk += a.spec.bulk() }
+    if bulk > 8u64 * MAX_THUMBS { h.drop_large_but(mut sh, wanted) }
     h.more = false
     let made: u64 = 0
     let emoji: u64 = 0
