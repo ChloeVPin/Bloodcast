@@ -273,6 +273,7 @@ bool bloodcast_flows(const Window *w);
 // Whether the pointer moves it right now. Its backend then says where to, and nobody hears of the pointer.
 bool bloodcast_carries(const Window *w);
 void bloodcast_carry_to(Window *w, float x, float y);
+void bloodcast_push_glass(Window *w, float by);
 void bloodcast_set_focus(Window *w, bool on);
 // How much smaller a window has to be drawn to fit into this many of the desktop's points.
 float bloodcast_shrink(const Window *w, float room_w, float room_h, bool shadow_too);

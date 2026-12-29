@@ -136,9 +136,24 @@ static void forget_press(const Window *w) { if (press.on == w) press = (typeof(p
 
 bool bloodcast_carries(const Window *w) { return press.on == w && press.down && press.moves; }
 
-// The glass of the palette swings when it is scrolled or moved.
-static void push_glass(Window *w, float by) {
-    if (w != bloodcast_palette_window() || !w->visible || bloodcast_less_motion() || !bloodcast_gpu_swings(w->gpu)) return;
+// The window whose glass swings, or did last. There is one at a time.
+static Window *swinging;
+
+static void still(Window *w) {
+    if (!w || w != swinging) return;
+    swinging = NULL;
+    bloodcast_liquid_end();
+    w->look.swing = 0;
+    if (!w->gpu) return;
+    bloodcast_gpu_look(w->gpu, &w->look);
+    if (w->visible) bloodcast_draw_again(w);
+}
+
+// The glass of a window swings when it is scrolled or moved.
+void bloodcast_push_glass(Window *w, float by) {
+    if (!w->visible || bloodcast_less_motion() || !bloodcast_gpu_swings(w->gpu)) return;
+    if (w != swinging) still(swinging);
+    swinging = w;
     bloodcast_liquid_push(by, bloodcast_now_ns());
     if (!w->active) bloodcast_tick_in(w, 1);
 }
@@ -149,7 +164,7 @@ void bloodcast_carry_to(Window *w, float x, float y) {
     if (!press.moved && fabsf(x - w->x) < 3 && fabsf(y - w->y) < 3) return;
     if (!press.moved) bloodcast_gpu_carry(w->gpu);
     press.moved = true;
-    push_glass(w, hypotf(x - w->x, y - w->y) * 0.012f);
+    bloodcast_push_glass(w, hypotf(x - w->x, y - w->y) * 0.012f);
     w->x = x;
     w->y = y;
     w->shifted = true;
@@ -212,7 +227,7 @@ void bloodcast_push_point(Window *w, uint32_t kind, uint32_t mods, float x, floa
 }
 
 void bloodcast_push_wheel(Window *w, uint32_t mods, float dx, float dy) {
-    push_glass(w, dy * 0.02f);
+    bloodcast_push_glass(w, dy * 0.02f);
     bloodcast_push(w, (HostEvent){ .kind = EV_SCROLL, .mods = mods, .a = sixteenth(dx), .b = sixteenth(dy) });
 }
 
@@ -252,7 +267,7 @@ void bloodcast_tick(Window *w) {
     if (w->visible) bloodcast_flow_step(w);
     // While it goes from light to dark and nothing else in it moves.
     if (w->visible && !w->active && bloodcast_gpu_turns(w->gpu)) bloodcast_show_again(w);
-    if (w->visible && w == bloodcast_palette_window() && bloodcast_liquid_step(bloodcast_now_ns(), &w->look.swing)) {
+    if (w->visible && w == swinging && bloodcast_liquid_step(bloodcast_now_ns(), &w->look.swing)) {
         bloodcast_gpu_look(w->gpu, &w->look);
         if (!w->active) bloodcast_draw_again(w);
     }
@@ -372,6 +387,7 @@ uint64_t HOST(close)(uint64_t handle) {
     }
     bloodcast_method_gone(w);
     forget_press(w);
+    if (w == swinging) swinging = NULL, bloodcast_liquid_end();
     if (w->with) w->with->close(w);
     int slot = 0;
     while (windows[slot] != w) slot++;
@@ -444,7 +460,7 @@ uint64_t HOST(set_visible)(uint64_t handle, uint64_t visible) {
     } else if (w->visible) {
         w->visible = false;
         if ((w->kind & WINDOW_KIND_MASK) == WINDOW_PANEL) bloodcast_films_end();
-        if (w == bloodcast_palette_window()) bloodcast_liquid_end(), w->look.swing = 0;
+        still(w);
         forget_press(w);
         w->with->hide(w);
         bloodcast_set_focus(w, false);
@@ -561,7 +577,7 @@ static uint64_t present(Window *w, BloodcastFrame *frame, uint64_t flags) {
     if (shown) {
         w->with->after_frame(w);
         bloodcast_flow_drawn(w);
-        if (!w->active && (bloodcast_gpu_turns(gpu) || (w == bloodcast_palette_window() && bloodcast_liquid_swings()))) bloodcast_tick_in(w, 16);
+        if (!w->active && (bloodcast_gpu_turns(gpu) || (w == swinging && bloodcast_liquid_swings()))) bloodcast_tick_in(w, 16);
     } else if (w->active) bloodcast_tick_in(w, 8);
     return us ? us : 1;
 }
@@ -591,39 +607,40 @@ uint64_t HOST(image_release)(uint64_t handle, uint64_t id) {
     return 1;
 }
 
+// The shade on the glass of a window, over nearly all of it as solid as `alpha` says. On a Mac nothing shows behind the upper
+// part, and three tenths of it at the lower edge. That is 0.8 here, where the user says how much they want to see.
+static void lay_shade(Window *w, float alpha) {
+    const float ground[2][3] = { { 0.016f, 0.012f, 0.014f }, { 0.972f, 0.968f, 0.972f } };
+    const bool even = w->look.more_contrast = bloodcast_more_contrast();
+    memcpy(w->look.scrim, ground[w->look.light], sizeof *ground);
+    w->look.scrim[3] = even ? alpha : fminf(alpha + 0.2f, 1);
+    w->look.scrim_low = even ? alpha : fmaxf(1.5f * alpha - 0.5f, 0);
+    w->look.clear_pt = even ? 0 : 200;
+}
+
 uint64_t HOST(set_glass)(uint64_t handle, const GlassKnobs *knobs, uint64_t len) {
     Window *w = window_of(handle);
     if (!w || !len) return 0;
     w->look.panel_radius = knobs->corner_radius;
     w->look.clear = knobs->style == 1;
-    for (int i = 0; i < 3; i++) w->look.scrim[i] = (float)(knobs->tint_rgb >> (16 - 8 * i) & 255) / 255.0f;
-    w->look.scrim[3] = knobs->tint_alpha;
     w->look.backdrop = true;
     if ((w->kind & WINDOW_KIND_MASK) != WINDOW_PANEL) {
-        // Settings. Its tint gets thinner over the lower part of the window, down to `glass_opacity`. What scrolls fades at
-        // both ends if there is any `frost_opacity`.
+        // Settings. What scrolls fades at both ends if there is any `frost_opacity`.
         w->look.settings = true;
         w->look.fades = knobs->frost_opacity > 0.0f;
-        w->look.scrim_low = knobs->glass_opacity;
-        w->look.clear_pt = knobs->glass_opacity < knobs->tint_alpha ? 0.6f * w->h_pt : 0.0f;
+        lay_shade(w, knobs->tint_alpha);
     }
     if (w->gpu) bloodcast_gpu_look(w->gpu, &w->look);
     return 1;
 }
 
-// The palette's own glass. That of its controls comes with their quads. macOS shows nothing behind the upper rows, and three
-// tenths of it at the lower edge. That is 0.8 here, where the user says how much they want to see.
-uint64_t bloodcast_glass_sync(float scrim_alpha, float fade_h, float clear_h, const float *edge, size_t edges, const float *rects, size_t count) {
+// The palette's own glass. That of its controls comes with their quads.
+uint64_t bloodcast_glass_sync(float scrim_alpha, float fade_h, const float *edge, size_t edges, const float *rects, size_t count) {
     (void)rects, (void)count;
     for (int i = 0; windows[i]; i++) {
         Window *w = windows[i];
         if ((w->kind & WINDOW_KIND_MASK) != WINDOW_PANEL) continue;
-        bool even = !(clear_h > 0);
-        const float ground[2][3] = { { 0.016f, 0.012f, 0.014f }, { 0.972f, 0.968f, 0.972f } };
-        memcpy(w->look.scrim, ground[w->look.light], sizeof *ground);
-        w->look.scrim[3] = even ? scrim_alpha : fminf(scrim_alpha + 0.2f, 1);
-        w->look.clear_pt = clear_h;
-        w->look.scrim_low = even ? scrim_alpha : fmaxf(1.5f * scrim_alpha - 0.5f, 0);
+        lay_shade(w, scrim_alpha);
         if (edges == 5) w->look.fade = (typeof(w->look.fade)){ .head = edge[0], .top = edge[1], .gone = edge[2], .whole = fade_h, .wide = bloodcast_from_right() ? -edge[3] : edge[3], .margin = edge[4] };
         if (w->gpu) bloodcast_gpu_look(w->gpu, &w->look);
     }

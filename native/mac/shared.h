@@ -1,5 +1,6 @@
 // What the native files share.
 #import <AppKit/AppKit.h>
+@class CAGradientLayer;
 #include <stddef.h>
 #include <stdint.h>
 #include "../type.inc"
@@ -36,11 +37,12 @@ NSScreen *bloodcast_pointed_screen(void);
 NSView *bloodcast_words_view(void);
 CGFloat bloodcast_same_fade(CALayer *mask);
 uint64_t bloodcast_less_motion(void);
-// Has the glass of the palette `w` bend like water, and pushes it, from -1 to 1, so that it swings, see liquid.m.
+uint64_t bloodcast_more_contrast(void);
+// What every window of glass has, see liquid.m. Lays the shade between the glass and the words in `l`, has the glass of `w`
+// bend like water, and pushes that, from -1 to 1, so that it swings.
+void bloodcast_shade(CAGradientLayer *l, CGRect in, bool light);
 void bloodcast_liquid(NSWindow *w);
-void bloodcast_liquid_push(float by);
-// Has the glass `v` bend by a share of that, from its own bend at 0 to the palette's at 1.
-void bloodcast_liquid_part(NSView *v, float share);
+void bloodcast_liquid_push(NSWindow *w, float by);
 // Lays the films of What's New over its words, or without any takes them away.
 uint64_t bloodcast_films(const uint8_t *urls, size_t len, const float *rects, size_t count);
 void bloodcast_films_go(uint64_t window);

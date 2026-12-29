@@ -7,9 +7,6 @@ pub const SETTINGS_H: f32 = 560.0
 /// The strip at the top that moves the window, see `settings_grip`.
 pub const SETTINGS_HEADER_H: f32 = 52.0
 pub const SETTINGS_RADIUS: f32 = 20.0
-/// What the window's glass is tinted with, and how strongly.
-pub const SETTINGS_TINT: u32 = 0x060506u32
-pub const SETTINGS_TINT_LIGHT: u32 = 0xF4F4F6u32
 
 /// The sidebar is a pane this far from the edges of the window, and its corners go along with those of the window.
 const PANE_EDGE: f32 = 8.0
@@ -56,14 +53,11 @@ const ALIAS_W: f32 = 140.0
 /// Further than any page is long.
 const FAR: f32 = 1000000.0
 
-/// The window's glass. The corners of all it holds are cut to its own. `HOST(set_glass)` in `native/linux/window.c` says
-/// what the two opacities are for.
+/// The window's glass, with as much shade as that of the search. The corners of all it holds are cut to its own.
+/// `HOST(set_glass)` in `native/linux/window.c` says what the opacity is for.
 pub fn settings_glass(s: State) -> ui.GlassKnobs {
-    let light = pane_light(s)
     ui.GlassKnobs {
-        tint_rgb: if light { SETTINGS_TINT_LIGHT } else { SETTINGS_TINT }
-        tint_alpha: if s.more_contrast { 1.0 } else if light { 0.94 } else { 0.92 }
-        glass_opacity: if s.more_contrast { 1.0 } else if light { 0.77 } else { 0.68 }
+        tint_alpha: scrim_alpha(s)
         frost_opacity: if table_shows(s) { 0.0 } else { 1.0 }
         ..ui.GlassKnobs.glass(ui.GlassStyle.Clear, SETTINGS_RADIUS)
     }

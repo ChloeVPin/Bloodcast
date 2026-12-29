@@ -2,6 +2,7 @@
 // the folder that `scripts/texts.py pack` wrote, and shows no window. With a second folder it leaves pictures there.
 #include "../../native/mac/settings_mac.m"
 uint64_t bloodcast_less_motion(void) { return 0; }
+uint64_t bloodcast_more_contrast(void) { return 0; }
 #import <objc/runtime.h>
 static void bloodcast_words_changed(void);
 #include "../../native/words.inc"
@@ -261,6 +262,39 @@ static void turned(void) {
     g_flowing = NO;
 }
 
+static NSView *first(NSView *v, NSString *name) {
+    if ([v.className isEqual:name]) return v;
+    for (NSView *x in v.subviews) { NSView *found = first(x, name); if (found) return found; }
+    return nil;
+}
+static NSNumber *bend_in(CALayer *l) {
+    for (NSObject *f in l.filters) if ([[f valueForKey:@"name"] isEqual:@"glassBackground"]) return [l valueForKeyPath:@"filters.glassBackground.inputInnerRefractionAmount"];
+    for (CALayer *x in l.sublayers) { NSNumber *found = bend_in(x); if (found) return found; }
+    return nil;
+}
+
+// The window has the shade and the glass that liquid.m gives to the search, also after it became larger.
+static void glass(void) {
+    NSWindow *w = g_settings.window;
+    BloodcastShade *shade = (BloodcastShade *)first(w.contentView, @"BloodcastShade");
+    BOOL same = shade != nil;
+    for (int i = 0; i < 2; i++) {
+        [w setContentSize:NSMakeSize(780 + 60 * i, 560 + 140 * i)];
+        [w layoutIfNeeded];
+        [w displayIfNeeded];
+        CAGradientLayer *l = [CAGradientLayer layer];
+        bloodcast_shade(l, shade.bounds, !is_dark(shade.effectiveAppearance));
+        same = same && CGRectEqualToRect(shade.paint.frame, w.contentView.bounds) && [shade.paint.colors isEqual:l.colors] && [shade.paint.locations isEqual:l.locations];
+    }
+    check(same, @"the shade of Settings is that of the search, in any size");
+    [CATransaction flush];
+    [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.3]];
+    NSNumber *bend = bend_in(first(w.contentView, @"NSGlassEffectView").layer);
+    if (bend) check(bend.floatValue == -150, @"and its glass bends as far");
+    else puts("skip  this macOS makes its glass in another way");
+    [w setContentSize:NSMakeSize(780, 560)];
+}
+
 int main(int argc, char **argv) {
     @autoreleasepool {
         if (argc < 2) return 2;
@@ -270,6 +304,7 @@ int main(int argc, char **argv) {
         speak(@"");
         g_settings = [BloodcastSettings new];
         [g_settings build];
+        glass();
         all_in(@"", @"in English");
         for (NSString *code in @[@"zh-Hans", @"he", @"zh-Hans", @"zh-Hant", @"zh-HK", @"zh-Hans", @"de", @""]) { speak(code); all_in(code, code.length ? [@"now in " stringByAppendingString:code] : @"in English again"); if (!code.length || [code isEqual:@"he"] || [code isEqual:@"zh-Hans"]) sides(code.length ? code : @"en"); }
         // The open page is told anew before anyone goes to another.

@@ -95,6 +95,8 @@ void bloodcast_ask(DBusConnection *bus, DBusMessage *call, int timeout_ms, void 
 // The X server and its root window, or NULL and 0. On Wayland that is Xwayland's, if the desktop needs it.
 xcb_connection_t *bloodcast_x(void);
 xcb_window_t bloodcast_x_root(void);
+// Whether the main button is held down, also while another program has the pointer.
+bool bloodcast_x_pressed(void);
 xcb_atom_t bloodcast_x_atom(const char *name);
 // A property's bytes and a zero after them, to free, or NULL.
 void *bloodcast_x_property(xcb_window_t window, xcb_atom_t property, xcb_atom_t type, size_t *len);

@@ -95,8 +95,7 @@ static void fade_looks(void) {
 - (void)observeValueForKeyPath:(NSString *)path ofObject:(id)o change:(NSDictionary *)change context:(void *)c { fade_looks(); bloodcast_wake_loop(); }
 @end
 
-static void sync_scrim(float alpha, float clear_h);
-static float g_scrim_alpha = -1, g_scrim_clear;
+static void sync_scrim(void);
 
 // Every window goes by the app: the palette's glass, Settings, menus, alerts and what is told at the bottom of the screen.
 uint64_t bloodcast_appear(uint64_t how) {
@@ -117,7 +116,7 @@ uint64_t bloodcast_appear(uint64_t how) {
         // The glass does not wait for the words.
         [CATransaction begin];
         [CATransaction setDisableActions:YES];
-        if (g_scrim_alpha >= 0) sync_scrim(g_scrim_alpha, g_scrim_clear);
+        sync_scrim();
 #if __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000
         if (@available(macOS 26.0, *)) {
             for (int i = 0; i < MAX_CONTROLS; i++) g_controls[i].appearance = [NSAppearance appearanceNamed:g_light ? NSAppearanceNameAqua : NSAppearanceNameDarkAqua];
@@ -258,36 +257,16 @@ CGFloat bloodcast_same_fade(CALayer *mask) {
     return g_head;
 }
 
-// Lays the scrim: even at `alpha`, and thinner over the last `clear_h` points, slowly at both ends so that no edge shows.
-// Most of it stays, so that the panel stays one piece over a plain window, where the glass has nothing to show.
-#define SHADE_STEPS 10
-#define SHADE_LEFT 0.7f
-static void sync_scrim(float alpha, float clear_h) {
-    static float drawn_alpha = -1, drawn_clear = -1;
-    static BOOL drawn_light;
-    CGFloat h = g_scrim.bounds.size.height;
-    if (!(h > 0.0)) return;
-    if (!g_shade) {
-        g_shade = [CAGradientLayer layer];
-        // A view's own layer counts from the bottom.
-        g_shade.startPoint = CGPointMake(0.5, 1.0);
-        g_shade.endPoint = CGPointMake(0.5, 0.0);
-    }
+static void sync_scrim(void) {
+    static bool drawn_more, drawn_light;
+    const bool more = bloodcast_more_contrast();
+    if (!g_scrim || !(g_scrim.bounds.size.height > 0.0)) return;
+    if (!g_shade) g_shade = [CAGradientLayer layer];
     if (g_shade.superlayer != g_scrim.layer) [g_scrim.layer addSublayer:g_shade];
-    if (CGRectEqualToRect(g_shade.frame, g_scrim.layer.bounds) && drawn_alpha == alpha && drawn_clear == clear_h && drawn_light == g_light) return;
-    g_scrim_alpha = drawn_alpha = alpha;
-    g_scrim_clear = drawn_clear = clear_h;
+    else if (CGRectEqualToRect(g_shade.frame, g_scrim.layer.bounds) && drawn_more == more && drawn_light == g_light) return;
+    drawn_more = more;
     drawn_light = g_light;
-    NSMutableArray *colors = [NSMutableArray array], *places = [NSMutableArray array];
-    for (int i = 0; i <= SHADE_STEPS; i++) {
-        // Starts and ends flat. A straight line would show an edge at both ends.
-        float at = (float)i / SHADE_STEPS, gone = clear_h > 0 ? at * at * (3 - 2 * at) * (1 - SHADE_LEFT) : 0;
-        [colors addObject:(id)[NSColor colorWithSRGBRed:g_light ? 0.972 : 0.016 green:g_light ? 0.968 : 0.012 blue:g_light ? 0.972 : 0.014 alpha:alpha * (1 - gone)].CGColor];
-        [places addObject:@(1.0 - clear_h * (1 - at) / h)];
-    }
-    g_shade.colors = colors;
-    g_shade.locations = places;
-    g_shade.frame = g_scrim.layer.bounds;
+    bloodcast_shade(g_shade, g_scrim.layer.bounds, g_light);
 }
 
 // Has VoiceOver say `text`, once it is done with what the user typed.
@@ -344,10 +323,11 @@ void bloodcast_arrive(void) {
     [CATransaction flush];
 }
 
-// Lays the scrim (black at `scrim_alpha`, clear over the last `clear_h` points), the edge where rows fade, and one glass control for each
-// (x, y, w, h, corner radius, opacity) in `rects`, in points from the window's top left. A control with no
-// size is hidden. Returns 1, or 0 when native glass is unavailable.
-uint64_t bloodcast_glass_sync(float scrim_alpha, float fade_h, float clear_h, const float *edge, size_t edges, const float *rects, size_t count) {
+// Lays the scrim, the edge where rows fade, and one glass control for each (x, y, w, h, corner radius, opacity) in
+// `rects`, in points from the window's top left. A control with no size is hidden. `scrim_alpha` is for Linux. Returns 1,
+// or 0 when native glass is unavailable.
+uint64_t bloodcast_glass_sync(float scrim_alpha, float fade_h, const float *edge, size_t edges, const float *rects, size_t count) {
+    (void)scrim_alpha;
     if (![NSThread isMainThread]) return 0;
 #if __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000
     if (@available(macOS 26.0, *)) {
@@ -370,7 +350,7 @@ uint64_t bloodcast_glass_sync(float scrim_alpha, float fade_h, float clear_h, co
             g_scrim.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
             [root addSubview:g_scrim positioned:NSWindowBelow relativeTo:metal];
         }
-        sync_scrim(scrim_alpha, clear_h);
+        sync_scrim();
         bloodcast_liquid(root.window);
         if (edges == 5) sync_fade(metal, fade_h, edge);
         size_t n = count / 6;

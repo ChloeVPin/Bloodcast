@@ -1,4 +1,4 @@
-// How the glass of the palette swings when it is scrolled or moved, as in native/mac/liquid.m. Times are those of
+// How the glass of a window swings when it is scrolled or moved, as in native/mac/liquid.m. Times are those of
 // `bloodcast_now_ns`.
 #pragma once
 #include <stdbool.h>

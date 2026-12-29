@@ -2,12 +2,8 @@
 namespace bloodcast
 
 const SCRIM_ALPHA: f32 = 0.80
-/// On clear glass, which blurs little: nothing behind the upper rows shows.
-const SHADE_ALPHA: f32 = 1.0
 /// The same when the user asked macOS for more contrast: hardly anything behind the palette shows through.
 const SCRIM_ALPHA_MORE: f32 = 0.95
-/// Over how much of the bottom the scrim thins out.
-const CLEAR_H: f32 = 200.0
 
 extern service Native {
     fn turn() = "bloodcast_turn"
@@ -37,7 +33,7 @@ extern service Native {
     fn watch_key(id: u64, code: u64, mods: u64) -> u64 = "bloodcast_watch_key"
     fn pressed_key() -> u64 = "bloodcast_pressed_key"
     fn drop_keys() = "bloodcast_drop_keys"
-    fn glass_sync(scrim_alpha: f32, fade_h: f32, clear_h: f32, edge: [f32], rects: [f32]) -> u64 = "bloodcast_glass_sync"
+    fn glass_sync(scrim_alpha: f32, fade_h: f32, edge: [f32], rects: [f32]) -> u64 = "bloodcast_glass_sync"
     fn turn_frame(window: u64, width: f32, fields: [f32], quads: [ui.engine.QuadInst], tris: [ui.engine.TriInst], runs: [ui.engine.TextRun], strokes: [ui.engine.StrokeInst], images: [ui.engine.ImageInst], clips: [ui.engine.ClipRect]) = "bloodcast_turn_frame"
     fn turn_back() = "bloodcast_turn_back"
     fn set_menus(app: [u8], help: [u8], icon: [u8]) -> u64 = "bloodcast_set_menus"
@@ -240,8 +236,7 @@ fn sync_glass(s: State, w: ui.Scene<Msg>) -> bool needs { Native } {
     push_rect(mut rects, w, skin_id(), skin_radius(s, grown), skin_shown(s, grown))
     let list_w = if s.setup.on { 0.0 } else if is_reading(s) { LOG_W } else if s.mode.has_preview() && s.results.len() > 0u64 && !previewing(s) { NARROW_W } else { WIN_W }
     let edge: [f32; 5] = [HEADER_H, top_fade(s), if strip_h(s) == FOOTER_H { FOOTER_H / 2.0 } else { 0.0 }, list_w, EDGE]
-    // Who asked for more contrast gets an even panel.
-    let glass = Native.glass_sync(if s.os is .Linux || s.more_contrast { scrim_alpha(s) } else { SHADE_ALPHA }, rim_fade(s), if s.more_contrast { 0.0 } else { CLEAR_H }, edge, rects) == 1u64
+    let glass = Native.glass_sync(scrim_alpha(s), rim_fade(s), edge, rects) == 1u64
     glass
 }
 

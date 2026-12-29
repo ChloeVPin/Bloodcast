@@ -1,6 +1,6 @@
 #include "glass.h"
 
-// How far the palette bends what is behind it at most, and over how many points from the edge.
+// How far a window bends what is behind it at most, and over how many points from the edge.
 #define LIQUID_BEND 150.0f
 #define LIQUID_WIDE 48.0f
 
@@ -21,58 +21,34 @@ static const Optics GLASS[2][GLASS_KINDS] = {
     },
 };
 
-// Measured on a Mac over black and over white. The line of the window itself is the light along its edge.
-static const Optics PANE[2][2] = {
-    { // dark
-        [GLASS_REGULAR] = {0.10f, 1.15f, 1.30f, 0.0f, 0.60f, 0.35f, 8.0f, 0.5f, 0.25f, 0.50f, 0.60f, 0.0f, 0.0f, -0.65f, 14.0f, 0.0f, {0.185f, 0.178f, 0.183f, 1.0f}},
-        [GLASS_CLEAR] = {0.08f, 1.015f, 1.06f, 0.0f, 0.92f, 0.92f, 0.75f, 1.0f, 0.36f, 0.65f, 0.0f, 0.10f, 0.0f, 0.0f, 14.0f, 0.0f, {0.240f, 0.235f, 0.240f, 1.0f}},
-    },
-    { // light
-        [GLASS_REGULAR] = {0.40f, 1.03f, 1.20f, 0.20f, 0.857f, 0.857f, 8.0f, 0.5f, 0.25f, 0.50f, 0.60f, 0.0f, 0.0f, -0.20f, 16.0f, 0.0f, {0.975f, 0.975f, 0.980f, 1.0f}},
-        [GLASS_CLEAR] = {0.35f, 1.018f, 1.06f, 0.0f, 0.92f, 0.92f, 0.75f, 1.0f, 0.36f, 0.65f, 0.0f, 0.10f, 0.0f, 0.0f, 14.0f, 0.0f, {0.930f, 0.930f, 0.935f, 1.0f}},
-    },
+// What stands on the settings while another window has the keyboard: flat, with a thin dark line around, as measured on a Mac.
+static const Optics RESTS[2] = {
+    {0.10f, 1.15f, 1.30f, 0.0f, 0.60f, 0.35f, 8.0f, 0.5f, 0.25f, 0.50f, 0.60f, 0.0f, 0.0f, -0.65f, 14.0f, 0.0f, {0.185f, 0.178f, 0.183f, 1.0f}}, // dark
+    {0.40f, 1.03f, 1.20f, 0.20f, 0.857f, 0.857f, 8.0f, 0.5f, 0.25f, 0.50f, 0.60f, 0.0f, 0.0f, -0.20f, 16.0f, 0.0f, {0.975f, 0.975f, 0.980f, 1.0f}}, // light
 };
 
-// `pane` is the glass of a whole window and of what stands on it, as in the settings: flat, with a thin dark line around.
-static Optics optics(GlassKind kind, bool pane, bool light, bool more_contrast) {
-    Optics o = pane && kind <= GLASS_CLEAR ? PANE[light][kind] : GLASS[light][kind];
-    if (more_contrast) {
+Optics bloodcast_glass_of(const BloodcastLook *l, GlassKind kind) {
+    const bool on_settings = l->settings && kind == GLASS_REGULAR;
+    Optics o = on_settings && l->rests ? RESTS[l->light] : GLASS[l->light][kind];
+    if (l->more_contrast) {
         // Nothing shows through, and a line goes all around, dark on light: `spill` and `line` below 0 ask for that.
         o.spill = -1.0f;
         o.glow = o.side = 0.0f;
-        o.line = light ? -0.55f : 0.6f;
+        o.line = l->light ? -0.55f : 0.6f;
     }
+    if (on_settings && l->light && !l->more_contrast) o.side = 0.245f;
+    else if (on_settings) o.cast = 0.0f;
     return o;
 }
 
-// The glass on the settings has no light on it while another window has the keyboard.
-Optics bloodcast_glass_of(const BloodcastLook *l, GlassKind kind) {
-    Optics o = optics(kind, l->settings && (l->rests || kind == GLASS_CLEAR), l->light, l->more_contrast);
-    if (l->settings && kind == GLASS_REGULAR && l->light && !l->more_contrast) o.side = 0.245f;
-    else if (l->settings && kind == GLASS_REGULAR) o.cast = 0.0f;
-    return o;
-}
-
+// The glass of a whole window, the same for the search and for Settings.
 Optics bloodcast_pane_of(const BloodcastLook *l) {
     Optics o = bloodcast_glass_of(l, l->clear ? GLASS_CLEAR : GLASS_REGULAR);
-    if (!l->more_contrast && !l->settings) o.line = l->light ? 0.17f : 0.10f;
-    o.glow = !l->settings && l->light ? 3.0f : 1.65f;
-    if (!l->settings && !l->more_contrast) {
-        // The palette bends like water, as in native/mac/liquid.m, also while it turns into Settings.
-        o.bevel = -LIQUID_WIDE;
-        o.bend = LIQUID_BEND * (1.0f - l->swing);
-    }
-    // While another window has the keyboard, macOS shows no more than colours through this glass.
-    if (l->settings && l->rests && !l->more_contrast) {
-        o.soft = 16.0f;
-        o.ceiling = o.ceiling_large = 0.82f;
-        o.bend = 0.0f;
-    } else if (l->settings && !l->light && !l->more_contrast) {
-        o.line = 0.125f;
-        o.black = 0.05f;
-        o.white = 1.11f;
-        o.chroma = 1.2f;
-        o.ceiling = o.ceiling_large = 1.0f;
-    }
+    o.glow = l->light ? 3.0f : 1.65f;
+    if (l->more_contrast) return o;
+    o.line = l->light ? 0.17f : 0.10f;
+    // It bends like water, as in native/mac/liquid.m.
+    o.bevel = -LIQUID_WIDE;
+    o.bend = LIQUID_BEND * (1.0f - l->swing);
     return o;
 }

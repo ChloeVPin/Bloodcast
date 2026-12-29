@@ -832,9 +832,9 @@ void main() {
     c = mix(c, encode(v_fill.rgb / max(v_fill.a, 1e-4)), tint);
     solid = mix(solid, 1.0, tint);
     float up = n.y * n.y, line = clamp(0.5 - (abs(deep - 0.5) - 0.5) / (2.0 * SOFT), 0.0, 1.0);
-    float light = LINE * line * (SPILL < 0.0 || u_panel > 1.5 ? 1.0 : up * up * up * up) + GLOW * mix(1.0, 0.65, clamp((high - 64.0) / 40.0, 0.0, 1.0)) * up * up * up * exp(-deep / (1.7 + 0.09 * bevel));
-    // A window has a fine line all around. That of the search is brighter where its shade is gone, `GLOW` times.
-    if (u_panel > 0.0 && SPILL >= 0.0) light = LINE * (u_panel > 1.5 ? 1.0 : mix(1.0, GLOW, smoothstep(0.5, 1.0, n.y))) * exp(-2.0 * max(deep - 0.75, 0.0));
+    float light = LINE * line * (SPILL < 0.0 ? 1.0 : up * up * up * up) + GLOW * mix(1.0, 0.65, clamp((high - 64.0) / 40.0, 0.0, 1.0)) * up * up * up * exp(-deep / (1.7 + 0.09 * bevel));
+    // A window has a fine line all around. It is brighter where the shade is gone, `GLOW` times.
+    if (u_panel > 0.0 && SPILL >= 0.0) light = LINE * mix(1.0, GLOW, smoothstep(0.5, 1.0, n.y)) * exp(-2.0 * max(deep - 0.75, 0.0));
     light = clamp(light * v_border.x + v_shadow.x, -1.0, 1.0);
     vec4 glass = mix(vec4(clamp(c + noise(), 0.0, 1.0) * solid, solid), vec4(vec3(step(0.0, light)), 1.0), abs(light));
 #ifdef GLASS

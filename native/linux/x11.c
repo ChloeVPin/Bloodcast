@@ -884,8 +884,8 @@ static void moved(Window *w) {
     float left = at ? at->dst_x / w->scale + w->margin_pt : w->x, top = at ? at->dst_y / w->scale + w->margin_pt : w->y;
     free(at);
     if (left == w->x && top == w->y) return;
-    w->x = left;
-    w->y = top;
+    if (own->mapped && bloodcast_x_pressed()) bloodcast_push_glass(w, hypotf(left - w->x, top - w->y) * 0.012f);
+    w->x = left, w->y = top;
     if (w->gpu) bloodcast_gpu_place(w->gpu, NULL, w->x * w->scale, w->y * w->scale, 1);
     if (own->mapped) bloodcast_draw_again(w);
 }

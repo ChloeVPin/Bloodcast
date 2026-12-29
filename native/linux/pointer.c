@@ -131,3 +131,10 @@ xcb_cursor_t bloodcast_x_no_pointer(void) {
 void bloodcast_x_pointers_changed(void) {
     for (size_t i = 0; i < COUNT; i++) if (made[i]) xcb_free_cursor(bloodcast_x(), made[i]), made[i] = 0;
 }
+
+bool bloodcast_x_pressed(void) {
+    xcb_query_pointer_reply_t *now = xcb_query_pointer_reply(bloodcast_x(), xcb_query_pointer(bloodcast_x(), bloodcast_x_root()), NULL);
+    bool pressed = now && now->mask & XCB_BUTTON_MASK_1;
+    free(now);
+    return pressed;
+}

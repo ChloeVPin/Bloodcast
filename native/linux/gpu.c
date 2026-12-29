@@ -848,7 +848,7 @@ static int soften_behind(BloodcastGpu *g, const BloodcastLook *l, Box rect, Soft
     if (!b || !g->desktop) return 0;
     Box all = {b->x + rect.x0 * b->scale, b->y + rect.y0 * b->scale, b->x + rect.x1 * b->scale, b->y + rect.y1 * b->scale};
     float reach;
-    if (!l->settings) all = grown(all, AROUND_PT * b->scale);
+    all = grown(all, AROUND_PT * b->scale);
     return soften(g->s, soft, g->desktop, g->desktop_w, g->desktop_h, &all, 1, bloodcast_pane_of(l).soft * b->scale, &reach);
 }
 
@@ -878,7 +878,7 @@ static void draw_pane(BloodcastGpu *g, const BloodcastLook *l, const Picture *to
     if (!p) return;
     p_glUniform4fv(p->optics, sizeof o / 16, (const GLfloat *)&o);
     p_glUniform4f(p->wide, 0.0f, 0.0f, 0.0f, 0.0f);
-    p_glUniform1f(p->panel, l->settings ? 2.0f : 1.0f);
+    p_glUniform1f(p->panel, 1.0f);
     if (level) {
         const BehindPicture *b = bloodcast_behind_picture(g->behind);
         bind(0, g->desktop);
@@ -906,7 +906,7 @@ static void draw_under(BloodcastGpu *g) {
     draw_pane(g, l, &g->under, 0.0f, all, fmaxf(l->panel_radius, 0.0f), &g->pane, g->pane_level);
     if (stale) {
         g->near_level = g->far_level = 0;
-        if (g->pane_level && !l->settings && !l->more_contrast) look_around(g, bloodcast_behind_picture(g->behind), &g->pane.level[g->pane_level], g->pane_level);
+        if (g->pane_level && !l->more_contrast) look_around(g, bloodcast_behind_picture(g->behind), &g->pane.level[g->pane_level], g->pane_level);
     }
     if (l->swing == 0.0f) drop_pane(g);
 }

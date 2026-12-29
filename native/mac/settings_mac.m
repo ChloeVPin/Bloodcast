@@ -212,37 +212,19 @@ static NSString *said_caps(NSString *caps) {
 }
 @end
 
-// What lies between the glass and the page, so that words can be read over anything. Like the palette's it is thinner
-// at the bottom, and it is all there is when the user wants no glass.
+// What lies between the glass and the page, so that words can be read over anything. The search has the same.
 @interface BloodcastShade : NSView
 @property(nonatomic) CAGradientLayer *paint;
-// How much of it is the palette's own shade, from 0 to 1, while one window turns into the other.
-@property(nonatomic) CGFloat night;
 @end
 @implementation BloodcastShade
-- (void)setNight:(CGFloat)night { _night = night; self.needsLayout = YES; bloodcast_liquid_part(self.superview.subviews.firstObject, (float)night); }
 - (void)viewDidChangeEffectiveAppearance { [super viewDidChangeEffectiveAppearance]; self.needsLayout = YES; }
 - (void)layout {
     [super layout];
-    if (!self.paint) {
-        self.paint = [CAGradientLayer layer];
-        self.paint.endPoint = CGPointMake(0.5, 0.0);
-        [self.layer addSublayer:self.paint];
-    }
-    BOOL dark = is_dark(self.effectiveAppearance), whole = plain_glass();
-    NSMutableArray *colors = [NSMutableArray array];
-    for (int i = 0; i <= 10; i++) {
-        CGFloat at = i / 10.0, gone = whole ? 0 : at * at * (3 - 2 * at);
-        CGFloat alpha = whole ? 1 : dark ? 0.92 - 0.24 * gone : 0.94 - 0.17 * gone;
-        CGFloat n = self.night, was = whole ? 1 : 1 - 0.3 * gone;
-        [colors addObject:(id)[NSColor colorWithSRGBRed:(dark ? 0.024 : 0.955) * (1 - n) + (dark ? 0.016 : 0.972) * n green:(dark ? 0.020 : 0.955) * (1 - n) + (dark ? 0.012 : 0.968) * n blue:(dark ? 0.024 : 0.965) * (1 - n) + (dark ? 0.014 : 0.972) * n alpha:alpha * (1 - n) + was * n].CGColor];
-    }
-    [CATransaction begin];
-    [CATransaction setDisableActions:YES];
-    self.paint.startPoint = CGPointMake(0.5, 0.6 * (1 - self.night) + 200 / MAX(200, self.bounds.size.height) * self.night);
-    self.paint.colors = colors;
-    self.paint.frame = self.bounds;
-    [CATransaction commit];
+    if (!self.paint) [self.layer addSublayer:self.paint = [CAGradientLayer layer]];
+    bloodcast_shade(self.paint, self.bounds, !is_dark(self.effectiveAppearance));
+    // macOS makes its glass after this, and gives it its own numbers.
+    __weak NSWindow *w = self.window;
+    dispatch_async(dispatch_get_main_queue(), ^{ bloodcast_liquid(w); });
 }
 @end
 
@@ -1099,7 +1081,6 @@ static NSPoint place_of(NSEvent *e) { return e.window ? [e.window convertPointTo
 // While the palette turns into this window, or back: where it was, where this one belongs, and what moves in.
 @property(nonatomic) BloodcastSpring *flow;
 @property(nonatomic) NSRect flow_from, flow_to;
-@property(nonatomic) BloodcastShade *shade;
 @property(nonatomic) NSView *left, *right;
 @property(nonatomic) NSLayoutConstraint *left_at, *right_at;
 // Whether it came out of the palette, so that Esc leads back there.
@@ -1541,7 +1522,7 @@ static NSView *bloodcast_window_glass(void) {
 #endif
     if (!back) {
         NSVisualEffectView *e = [NSVisualEffectView new];
-        e.material = NSVisualEffectMaterialUnderWindowBackground;
+        e.material = NSVisualEffectMaterialPopover; // as Blood has it
         e.blendingMode = NSVisualEffectBlendingModeBehindWindow;
         e.state = NSVisualEffectStateActive;
         back = e;
@@ -1716,7 +1697,6 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     ]];
     self.left = left;
     self.right = right;
-    self.shade = (BloodcastShade *)glass.subviews.lastObject;
     w.contentView = all;
 
     NSToolbar *bar = [[NSToolbar alloc] initWithIdentifier:@"BloodcastSettings"];
@@ -2597,14 +2577,14 @@ NSWindow *bloodcast_settings_window(void) { return g_settings.window; }
 #pragma mark From the palette and back
 
 @implementation BloodcastSettings (Flow)
-// The glass takes on the size and the shade of the other window. The sidebar comes in from the left and the page from
-// below while there is room for them.
+// The glass takes on the size of the other window. The sidebar comes in from the left and the page from below while there
+// is room for them.
 - (void)flow_to:(CGFloat)g {
     NSRect a = self.flow_from, b = self.flow_to;
     NSRect now = NSMakeRect(a.origin.x + (b.origin.x - a.origin.x) * g, a.origin.y + (b.origin.y - a.origin.y) * g, a.size.width + (b.size.width - a.size.width) * g, a.size.height + (b.size.height - a.size.height) * g);
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
-    self.shade.night = 1 - ramp(g, 0, 0.9);
+    bloodcast_liquid(self.window);
     // On the way in they show from the first step on, as nothing else does then.
     BOOL in = self.flow.goal > 0;
     self.left.alphaValue = in ? ramp(g, 0, 0.5) : ramp(g, 0.1, 0.7);

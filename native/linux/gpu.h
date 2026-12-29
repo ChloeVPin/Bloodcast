@@ -45,7 +45,7 @@ typedef struct {
     bool  more_contrast;
     bool  settings;      // colours mix as they are stored and not in linear light
     bool  fades;         // and what scrolls there fades out at the top and the bottom
-    bool  rests;         // another window has the keyboard: the glass of the settings goes dull, and their shadow small
+    bool  rests;         // another window has the keyboard: what stands on the settings goes dull, and their shadow small
     float panel_radius;  // The whole window is one panel of glass with these corners. Below 0 it is opaque and square.
     bool  clear;         // its glass shows what is behind it nearly as it is
     float scrim[4];      // straight sRGB, laid over the panel's glass
@@ -57,7 +57,7 @@ typedef struct {
     // how far below that they are whole, how far from the bottom they are gone and whole, how wide the list is, and the
     // margin. Above the list and beside it everything is whole. All of it is when `whole` is 0.
     struct { float head, top, gone, whole, wide, margin; } fade;
-    float swing;         // how much of the palette's bend is missing now (liquid.h)
+    float swing;         // how much of the window's bend is missing now (liquid.h)
 } BloodcastLook;
 
 void bloodcast_gpu_look(BloodcastGpu *g, const BloodcastLook *look);

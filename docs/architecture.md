@@ -62,8 +62,8 @@
 | `native/mac/settings_mac.m` | The settings window, in AppKit |
 | `native/mac/films.m` | The videos in What’s New |
 | `native/mac/switches.m` | The switches of macOS in the setup |
-| `native/mac/liquid.m` | How the glass of the palette bends and swings |
-| `native/linux/glass.c`, `native/linux/liquid.c` | How each kind of glass looks on Linux; how that of the palette swings |
+| `native/mac/liquid.m` | The glass of the search and of Settings: its shade, and how it bends and swings |
+| `native/linux/glass.c`, `native/linux/liquid.c` | How each kind of glass looks on Linux; how that of a window swings |
 | `native/mac/photograph.m` | Pictures of Bloodcast’s own windows, for the self-check |
 | `changelog.blood`, `logpage.blood` | What’s New: the notes from GitHub or the app, taken apart into plain lines; the view that lays them out and shows them |
 | `type.blood`, `native/type.inc`, `native/mac/type.m` | The letters: what there are words for, what each looks like, and handing the system’s font to Blood and AppKit |
@@ -81,7 +81,7 @@ has it done. That is what makes nearly everything testable without a window.
 The window is layered, bottom to top: panel `NSGlassEffectView`, dark scrim, the Metal view with the
 rows, one `NSGlassEffectView` for each control and the open menu, then Blood's overlay Metal view with
 their labels. That order lets rows slide under real glass. The panel is clear glass: the
-scrim is solid behind the upper rows and thins out over the last `CLEAR_H` points. The rows run
+scrim is solid behind the upper rows and thins out over the last 200 points, the same as in Settings. The rows run
 down to the edge, or to the controls while there are any (`foot_h`). They fade
 along one rounded edge that follows the window's (`sync_fade`).
 

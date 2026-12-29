@@ -7,7 +7,8 @@ struct SettingsWindow {
     ev: buf<ui.engine.HostEvent>
     /// What the glass was made for last.
     light: bool
-    contrast: bool
+    /// Of its glass, see `scrim_alpha`.
+    shade: f32
     table: bool
     /// Where the pointer is.
     over: (f32, f32)
@@ -43,7 +44,7 @@ fn open_settings_window(mut s: State) -> Option<SettingsWindow> needs { ui.Windo
     // The pages have the keyboard first, and look like it from the first frame on.
     s.pane.focus = pages_id()
     s.pane.touch.seek = pages_id()
-    let q = SettingsWindow { sh, w, ev: std.buf.filled<ui.engine.HostEvent>(32u64, no_event()), light: pane_light(s), contrast: s.more_contrast, table: table_shows(s), over: (0.0, 0.0) }
+    let q = SettingsWindow { sh, w, ev: std.buf.filled<ui.engine.HostEvent>(32u64, no_event()), light: pane_light(s), shade: scrim_alpha(s), table: table_shows(s), over: (0.0, 0.0) }
     q.frame(mut s, true)
     follow_keyboard(mut s, mut q.w, false)
     q.sh.set_visible(true)
@@ -70,9 +71,9 @@ fn SettingsWindow.frame(mut q: SettingsWindow, mut s: State, dirty: bool) needs 
     take_colors(mut s)
     follow_keys(mut s)
     if s.pane.editor.path.len() > 0u64 && q.w.rect_of(control_id(s, EDIT_BUTTON)) is .Some(r) { s.pane.editor.button = r }
-    if q.light != pane_light(s) || q.contrast != s.more_contrast || q.table != table_shows(s) {
+    if q.light != pane_light(s) || q.shade != scrim_alpha(s) || q.table != table_shows(s) {
         q.light = pane_light(s)
-        q.contrast = s.more_contrast
+        q.shade = scrim_alpha(s)
         q.table = table_shows(s)
         let _ = q.sh.set_theme(theme_of(s))
         let _ = q.sh.set_glass(settings_glass(s))
