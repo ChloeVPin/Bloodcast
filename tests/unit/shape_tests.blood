@@ -202,6 +202,41 @@ test "the chips that are used most come first, from the next time on" {
     assert kinds_of(s) == "snippet app command web"
 }
 
+test "Tab searches what an app has, and Esc comes back to what was typed" {
+    let s = bar_desk()
+    s.clipboard = [Clip { text: "one", from: "Safari" }, Clip { text: "two", from: "Notes" }]
+    type_it(mut s, "saf")
+    assert row_end(s, s.results[0]) == .LookInside
+    update(mut s, .CycleMode(false))
+    assert s.mode is .All && s.query == "" && field_hint(s) == "Search in Safari" && !is_bar(s) && is_inside(s)
+    assert found_names(s) == "one" && s.results[0].section == "Clipboard History"
+    type_it(mut s, "zzz")
+    assert s.results.len() == 0u64
+    update(mut s, .Hide)
+    update(mut s, .Hide)
+    assert s.within is .None && s.query == "saf" && !s.want_hide
+    // Its windows come first, and only its own.
+    s.windows.powers = CAN_LIST
+    s.running = ["/Applications/Notes.app"]
+    type_it(mut s, "notes")
+    update(mut s, .CycleMode(false))
+    take_windows(mut s, "\n1\t0\t/Applications/Notes.app\tNotes\tShopping list\n2\t0\t/Applications/Safari.app\tSafari\tNews\n")
+    assert found_names(s) == "Shopping list|two"
+    update(mut s, .CycleMode(true))
+    assert s.within is .None && s.query == "notes"
+    // An app that nothing is known of leaves Tab to the views.
+    type_it(mut s, "café")
+    assert !can_look_inside(s, s.results[0])
+    update(mut s, .CycleMode(false))
+    assert s.mode is .Clipboard
+}
+
+test "browsers and editors are known by the names of their apps" {
+    assert browser_of("Google Chrome") == "Chrome" && browser_of("Google Chrome Beta") == "Chrome Beta" && browser_of("Brave Browser") == "Brave" && browser_of("Firefox") == "Firefox"
+    assert browser_of("Notes") == "" && browser_of("Safari") == ""
+    assert is_editor("Visual Studio Code") && is_editor("PyCharm Professional Edition") && !is_editor("Notes")
+}
+
 test "chips stand for what was found, and one narrows the search to its kind" {
     let s = bar_desk()
     assert kinds_of(s) == ""

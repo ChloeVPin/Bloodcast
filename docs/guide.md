@@ -50,6 +50,7 @@ Bloodcast shows examples itself: type `?`, or `help timer` for those about somet
 - **One website.** `youtube cats`, `wiki ada lovelace`, `translate good morning to german`.
 - **A text to turn into another.** `uppercase hello`, `base64 hello`, `hello world in snake case`, `lorem ipsum 3`.
 - **A window command,** such as `left half` or its initials, `lh`.
+- **What an app has.** Type the name of an app and press Tab to search its open windows, what you copied in it, and the bookmarks of a browser or the projects of an editor. Esc comes back.
 - **A system action or a settings pane.** Volume, media keys, Wi-Fi, lock, sleep, dark mode, Hide All Other Apps, Empty Trash, restart and more. The ones that could cost you work ask first. Pick Color copies a color from anywhere on the screen. Keep Awake keeps the computer and its display on until you choose Stop Keeping Awake or quit Bloodcast, or for as long as you say: `keep awake for 45 min`, `keep awake until 6pm`.
 - **A shortcut** from the Shortcuts app on a Mac. Return runs it, and Cmd+Return opens it there.
 - **A command,** after a `>`. See [Commands](#commands).

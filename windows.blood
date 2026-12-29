@@ -505,7 +505,7 @@ priv fn put_window(id: u64, f: Frame) -> Option<Frame> needs { Native } {
 
 /// Ask for the open windows when their view opens, take them when they are there, and let go of them when it closes.
 fn poll_windows(mut s: State, visible: bool) needs { Native } {
-    let want = visible && s.mode is .Windows
+    let want = visible && (s.mode is .Windows || s.within is .Some(_))
     if want != s.windows.asked {
         s.windows.asked = want
         s.windows.waiting = want && s.windows.powers & MUST_ASK == 0u64
@@ -563,5 +563,5 @@ pub fn take_windows(mut s: State, told: str) {
     if s.os is .Linux { for w in mut s.windows.open { name_app(mut w, s.apps) } }
     s.windows.waiting = false
     s.dirty = true
-    if s.mode is .Windows { rebuild_around(mut s) }
+    if s.mode is .Windows || s.within is .Some(_) { rebuild_around(mut s) }
 }

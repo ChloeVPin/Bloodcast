@@ -255,6 +255,7 @@ fn end_words(s: State, item: ResultItem) -> (str, str) {
     match row_end(s, item) {
         .Actions => (s.tongue.say("Actions"), s.os.press("⌘K"))
         .GoIn => (s.tongue.say("Go In"), s.os.pick("tab", "Tab"))
+        .LookInside => (s.tongue.say("Search in ${head_of(item.title, 24u64)}"), s.os.pick("tab", "Tab"))
         .AddKeys => ("", s.tongue.say("Add shortcut"))
     }
 }
@@ -1048,6 +1049,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                     match row_end(s, item) {
                                         .Actions => v.button_box("more", s.tongue.say("Actions"), .Fixed { pt: end_w }, .Fill, unseen_st, .OpenActions)
                                         .GoIn => v.button_box("go_in", s.tongue.say("Go In"), .Fixed { pt: end_w }, .Fill, unseen_st, .CycleMode(false))
+                                        .LookInside => v.button_box("look_inside", s.tongue.say("Search in ${item.title}"), .Fixed { pt: end_w }, .Fill, unseen_st, .CycleMode(false))
                                         .AddKeys => v.button_box("add_keys", s.tongue.say("Add shortcut"), .Fixed { pt: end_w }, .Fill, unseen_st, .AddKeys)
                                     }
                                 }

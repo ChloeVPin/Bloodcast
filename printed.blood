@@ -73,8 +73,9 @@ pub struct Showing {
 
 pub fn is_showing(s: State) -> bool { s.showing.run > 0u64 }
 
-/// Whether something has taken the place of the search: a question, what a command printed, or what is new.
-pub fn is_busy(s: State) -> bool { is_asking(s) || is_showing(s) || is_reading(s) }
+/// Whether something has taken the place of the search: a question, what a command printed, what is new, or
+/// what one app has.
+pub fn is_busy(s: State) -> bool { is_asking(s) || is_showing(s) || is_reading(s) || s.within is .Some(_) }
 
 /// The most bytes of it that are looked at, those at its end.
 pub const MOST_PRINTED: u64 = 262144

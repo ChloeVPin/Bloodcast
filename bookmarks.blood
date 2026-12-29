@@ -20,6 +20,10 @@ Vivaldi|Vivaldi
 Opera|com.operasoftware.Opera
 Chromium|Chromium
 """
+/// The app of one that is called otherwise.
+priv const APP_NAMES: str = """
+Brave|Brave Browser
+"""
 priv const CHROMIUM_LINUX: str = """
 Chrome|.config/google-chrome
 Chrome|.var/app/com.google.Chrome/config/google-chrome
@@ -211,6 +215,16 @@ priv fn bytes_of(path: str) -> Vec<u8> needs { std.sys.Fs } {
     []
 }
 
+/// The name that the bookmarks of the app called `app` go by, or `""` when it is no browser whose bookmarks can be read.
+pub fn browser_of(app: str) -> str {
+    let best = ""
+    let known: Vec<str> = ["Firefox"]
+    for line in CHROMIUM_MAC.lines() { known.push(line.split("|")[0].clone()) }
+    // `Chrome Beta` is no `Chrome`.
+    for name in known { if name.len() > best.len() && (app == name || app.ends_with(" $name") || APP_NAMES.lines().any(|l| l == "$name|$app")) { best = name.clone() } }
+    best
+}
+
 /// Read the bookmarks of every browser that has some.
 pub fn read_bookmarks(os: Os, home: str) -> Vec<Bookmark> needs { std.sys.Fs, std.sys.Env } {
     let out: Vec<Bookmark> = []
@@ -240,14 +254,14 @@ pub fn read_bookmarks(os: Os, home: str) -> Vec<Bookmark> needs { std.sys.Fs, st
 
 /// Read them when their view opens.
 fn poll_bookmarks(mut s: State, visible: bool) needs { std.sys.Fs, std.sys.Env } {
-    if !visible || !(s.mode is .Bookmarks) || s.bookmarks.read { return }
+    if !visible || !(s.mode is .Bookmarks || inside_browser(s)) || s.bookmarks.read { return }
     take_bookmarks(mut s, if s.sandbox { made_up_bookmarks() } else { read_bookmarks(s.os, s.home) })
 }
 
 pub fn take_bookmarks(mut s: State, move all: Vec<Bookmark>) {
     s.bookmarks = Bookmarks { all, read: true }
     s.dirty = true
-    if s.mode is .Bookmarks { rebuild_around(mut s) }
+    if s.mode is .Bookmarks || inside_browser(s) { rebuild_around(mut s) }
 }
 
 /// Whether the view is open and nothing was read yet.

@@ -7,6 +7,7 @@
 | `palette.blood` | `State`, `Msg`, the list layout and the pure `update` function |
 | `results.blood` | What matches a query, in which order |
 | `view.blood` | Drawing the palette |
+| `inside.blood` | What one app has: its windows, copies, bookmarks and projects |
 | `shape.blood` | The bar and the sheet it unfolds into, the round buttons, the chips, the rest of a title in the field, the end of a row |
 | `menus.blood` | The rows of the menus macOS draws |
 | `settings.blood` | The settings window's state, update function and what each page holds |

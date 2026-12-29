@@ -181,12 +181,15 @@ pub enum RowEnd {
     Actions
     /// Tab goes into the folder.
     GoIn
+    /// Tab searches what the app has.
+    LookInside
     /// It has neither an alias nor a shortcut yet.
     AddKeys
 }
 
 pub fn row_end(s: State, item: ResultItem) -> RowEnd {
     if can_go_in(s) { return .GoIn }
+    if can_look_inside(s, item) { return .LookInside }
     // What is new has a key only to be told once.
     let bindable = item.kind is .Command | .Snippet | .System && item.key.len() > 0u64 && !item.key.starts_with("news:")
     if s.mode is .All && !is_busy(s) && bindable && !s.bindings.any(|b| b.target == item.key && (b.alias.len() > 0u64 || b.shortcut.len() > 0u64)) { return .AddKeys }

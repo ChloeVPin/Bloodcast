@@ -449,7 +449,7 @@ priv fn add_system(mut out: Vec<ResultItem>, s: State, f: Search, every: bool) {
 }
 
 /// The open windows, in the order in which they lie on top of each other.
-priv fn add_windows(mut out: Vec<ResultItem>, s: State, f: Search) {
+pub fn add_windows(mut out: Vec<ResultItem>, s: State, f: Search) {
     if s.windows.powers & MUST_ASK != 0u64 {
         add(mut out, ResultItem { kind: .Command, title: "Allow Bloodcast to See Windows", payload: "windows", action: .AllowPaste, section: "Windows" })
         return
@@ -477,7 +477,7 @@ priv fn add_settings(mut out: Vec<ResultItem>, s: State, f: Search) {
 /// Pinned copies lead, also in a search.
 priv const PIN_SCORE: i64 = 100000
 
-priv fn add_clipboard(mut out: Vec<ResultItem>, s: State, f: Search) {
+pub fn add_clipboard(mut out: Vec<ResultItem>, s: State, f: Search) {
     for i in 0..s.clipboard.len() {
         let text = s.clipboard[i].title()
         let .Some(score) = rank(f, text_score(f.q, plain(text)), 0, "") else { continue }
@@ -676,6 +676,8 @@ pub fn rebuild(mut s: State) {
             out = asking_rows(s, typed)
         } else if is_showing(s) {
             out = printed_rows(s, typed)
+        } else if s.within is .Some(_) {
+            out = inside_rows(s, f)
         } else if is_reading(s) {
             // Notes are no rows. They are laid out again for what is typed.
             s.log.stale = true

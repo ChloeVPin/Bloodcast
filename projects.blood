@@ -87,6 +87,13 @@ priv fn editor_app(apps: Vec<AppEntry>, name: str, longer: bool) -> Option<str> 
 }
 
 /// Whether there is an app whose projects can be listed.
+/// Whether the app called `name` is one whose projects are known.
+pub fn is_editor(name: str) -> bool {
+    for line in CODE_EDITORS.lines() { if line.split("|").get_view(1u64) is .Some(n) { if n == name { return true } } }
+    for line in JETBRAINS.lines() { if line.split("|").get_view(1u64) is .Some(n) { if name == n || name.starts_with("$n ") { return true } } }
+    false
+}
+
 pub fn has_editor(apps: Vec<AppEntry>) -> bool {
     for line in CODE_EDITORS.lines() {
         let parts = line.split("|")
@@ -255,7 +262,7 @@ pub fn read_projects(os: Os, home: str, apps: Vec<AppEntry>) -> Vec<Project> nee
 
 /// Read them when their view opens.
 fn poll_projects(mut s: State, visible: bool) needs { std.sys.Fs, std.sys.Env } {
-    if !visible || !(s.mode is .Projects) || s.projects.read { return }
+    if !visible || !(s.mode is .Projects || inside_editor(s)) || s.projects.read { return }
     take_projects(mut s, if s.sandbox { made_up_projects(s.now) } else { read_projects(s.os, s.home, s.apps) })
 }
 

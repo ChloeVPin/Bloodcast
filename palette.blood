@@ -493,6 +493,8 @@ pub struct State {
     pub rounds: Vec<Round> = []
     /// The kinds of the chips, those that are used most first. It only changes while the palette is hidden.
     pub chip_order: Vec<str> = []
+    /// The app whose own things are searched, see `inside.blood`.
+    pub within: Option<Within> = Option.None
     /// The user asked macOS for more contrast.
     pub more_contrast: bool = false
 }
@@ -864,6 +866,7 @@ priv fn enter(mut s: State, m: Mode) {
     // An answer, or what narrowed down a command's lines, is nothing to search for elsewhere.
     if is_busy(s) { s.query = "" }
     s.asking = Asking {}
+    s.within = .None
     leave_printed(mut s)
 }
 
@@ -875,6 +878,7 @@ pub fn field_hint(s: State) -> str {
     if is_asking(s) { return asking_hint(s) }
     if is_showing(s) { return s.showing.shell.name.clone() }
     if is_reading(s) { return "What’s New" }
+    if s.within is .Some(w) { return "Search in ${w.name}" }
     if s.mode is .Screenshots && (s.look.no_reader || !s.prefs.read_screenshots) { return "Find screenshots by name or day" }
     if s.mode is .Menus && s.front_app.len() > 0u64 { "Find a menu item of ${s.front_app}" } else { s.mode.hint() }
 }
@@ -1963,6 +1967,14 @@ pub fn update(mut s: State, move msg: Msg) {
                 } else if !back && s.sel == 0u64 && s.results.len() > 1u64 { update(mut s, .Move(1)) }
                 return
             }
+            if back && s.within is .Some(_) {
+                update(mut s, .Back)
+                return
+            }
+            if !back { if s.results.get_cloned(s.sel) is .Some(item) { if can_look_inside(s, item) {
+                look_inside(mut s, item)
+                return
+            } } }
             enter(mut s, if back { Mode.prev(s.mode) } else { Mode.next(s.mode) })
             restart(mut s)
         }
@@ -1973,7 +1985,7 @@ pub fn update(mut s: State, move msg: Msg) {
                 return
             }
             // A command goes back to where it was typed, to be changed.
-            let typed = if is_showing(s) && s.showing.shell.typed { "> ${s.showing.shell.command}" } else { "" }
+            let typed = if is_showing(s) && s.showing.shell.typed { "> ${s.showing.shell.command}" } else if s.within is .Some(w) { w.typed.clone() } else { "" }
             s.query = ""
             if ask_again(mut s) is .Some(said) {
                 s.views += 1
@@ -2189,6 +2201,7 @@ pub fn reset_after_hide(mut s: State) {
     s.mode = .All
     s.asking = Asking {}
     s.tried = .None
+    s.within = .None
     leave_printed(mut s)
     s.only = ""
     settle_chips(mut s)

@@ -1007,6 +1007,20 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
         127 => {
             expect(mut c, "the round buttons stand beside the bar once the pointer moves", is_split(s) && [0u64, 1u64, 2u64].all(|i| p.w.rect_of(round_id(i)) is .Some(_)))
             save_palette(mut c, s, p, "01-buttons")
+            post_text(p.sh, "notes")
+        }
+        128 => {
+            expect(mut c, "an app that something is known of can be searched", s.results.len() > 0u64 && row_end(s, s.results[0]) == .LookInside)
+            save_palette(mut c, s, p, "02-app")
+            post_key(p.sh, 9)
+        }
+        129 => {
+            expect(mut c, "Tab searches what the app has", s.within is .Some(_) && s.query == "" && s.results.any(|r| r.kind is .Clipboard))
+            save_palette(mut c, s, p, "02-inside")
+            update(mut s, .Hide)
+            expect(mut c, "and Esc comes back to what was typed", s.within is .None && s.query == "notes" && !s.want_hide)
+            update(mut s, .Hide)
+            s.dirty = true
             post_text(p.sh, "100+10%")
             c.step = 8
         }

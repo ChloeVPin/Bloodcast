@@ -1,0 +1,64 @@
+/// What one app has: its open windows, what was copied in it, and the bookmarks or projects that it keeps. Tab on an app that is
+/// found goes there, and Esc or Shift+Tab goes back to what was typed.
+namespace bloodcast
+
+pub struct Within {
+    pub name: str
+    pub path: str
+    /// What was typed to find the app.
+    pub typed: str
+}
+
+/// Whether Bloodcast knows anything of the app of a row. That is only asked of what it knows already.
+pub fn can_look_inside(s: State, item: ResultItem) -> bool {
+    if !(item.kind is .App) || !is_plain_search(s) || s.query.trim().len() == 0u64 { return false }
+    let lists = s.windows.powers & CAN_LIST != 0u64 && s.windows.powers & MUST_ASK == 0u64
+    (lists && is_running(s.running, item.payload, false)) || s.clipboard.any(|c| c.from == item.title) || browser_of(item.title).len() > 0u64 || is_editor(item.title)
+}
+
+pub fn look_inside(mut s: State, item: ResultItem) {
+    let within = Within { name: item.title.clone(), path: item.payload.clone(), typed: s.query.clone() }
+    update(mut s, .SetQuery(""))
+    s.only = ""
+    s.within = .Some(within)
+    s.views += 1
+    update(mut s, .SetQuery(""))
+    rebuild(mut s)
+}
+
+/// Whether the bookmarks have to be read for it, and whether the projects have to.
+pub fn inside_browser(s: State) -> bool { if s.within is .Some(w) { browser_of(w.name).len() > 0u64 } else { false } }
+pub fn inside_editor(s: State) -> bool { if s.within is .Some(w) { is_editor(w.name) } else { false } }
+
+/// Each kind under its own heading, and in it the best first.
+priv const APART: i64 = 1000000
+
+pub fn inside_rows(s: State, f: Search) -> Vec<ResultItem> {
+    let out: Vec<ResultItem> = []
+    let .Some(w) = s.within else { return out }
+    if s.windows.powers & MUST_ASK == 0u64 {
+        let open: Vec<ResultItem> = []
+        add_windows(mut open, s, f)
+        for r in open { if r.payload == w.path { take(mut out, r, "Open Windows", 3) } }
+    }
+    if s.projects.all.len() > 0u64 {
+        let all: Vec<ResultItem> = []
+        add_project_rows(mut all, s, f)
+        for r in all { if r.payload == w.path { take(mut out, r, "Recent Projects", 2) } }
+    }
+    let copies: Vec<ResultItem> = []
+    add_clipboard(mut copies, s, f)
+    for r in copies { if s.clipboard[r.source].from == w.name { take(mut out, r, "Clipboard History", 1) } }
+    let browser = browser_of(w.name)
+    if browser.len() > 0u64 && s.bookmarks.all.len() > 0u64 {
+        let marks: Vec<ResultItem> = []
+        add_bookmark_rows(mut marks, s, f)
+        for r in marks { if s.bookmarks.all[r.source].browser == browser { take(mut out, r, "Bookmarks", 0) } }
+    }
+    out
+}
+
+priv fn take(mut out: Vec<ResultItem>, r: ResultItem, section: str, rank: i64) {
+    let order = out.len()
+    out.push(ResultItem { section: section.clone(), score: r.score + rank * APART, order, ..r.clone() })
+}
