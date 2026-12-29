@@ -106,8 +106,8 @@ struct BloodcastGpu {
     bool             in_layer;          // something was drawn on `layer` that `scene` lacks
     Softened         soft;
     Picture          around;            // the panel and the desktop beside it, small
-    Softened         near, far;         // the same, blurred by little and by a lot
-    int              near_level, far_level; // 0 without them
+    Softened         near;              // the same, blurred
+    int              near_level;        // 0 without it
     Softened         pane;              // what is behind the window, as long as its glass swings
     int              pane_level;
     float            swung;             // how far it had swung on `under`
@@ -638,7 +638,13 @@ static void draw(Shared *s, Pass layout, size_t at, uint32_t count) {
 static Box quad_box(const QuadInst *q, float scale) { return (Box){q->rect.x * scale, q->rect.y * scale, (q->rect.x + q->rect.z) * scale, (q->rect.y + q->rect.w) * scale}; }
 static bool touch(Box a, Box b) { return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1; }
 
-// Pieces that lie in each other are one. Closer than 9 points two flow together, and more so the closer they are.
+// Pieces that lie in each other are one. Closer than 9 points two reach for each other, and closer than half of that they
+// touch, as in the glass of a Mac that is told 9 (settings_mac.m). Only what stands on one line and is equally high.
+#define TOGETHER_PT 9.0f
+static bool level_with(const QuadInst *a, const QuadInst *b) {
+    return fabsf(a->rect.y - b->rect.y) < 1.0f && fabsf(a->rect.w - b->rect.w) < 1.0f;
+}
+
 static Run run_of(const QuadInst *q, uint32_t count) {
     Run r = {0};
     float from[PIECES], upto[PIECES];
@@ -661,7 +667,7 @@ static Run run_of(const QuadInst *q, uint32_t count) {
         float *it = r.each[r.count++];
         it[0] = from[i];
         it[1] = upto[i];
-        it[2] = !last ? 0 : 18.0f * (gap > 0 ? fminf(1, fmaxf(0, (12.0f - gap) / 3.0f)) : 1.0f + gap / high);
+        it[2] = !last ? 0 : TOGETHER_PT * (gap > 0 ? fminf(1, fmaxf(0, (TOGETHER_PT - gap) / 3.0f)) : 1.0f + gap / high);
     }
     r.x = r.each[0][0];
     r.w = r.each[r.count - 1][1] - r.x;
@@ -713,6 +719,13 @@ static void say_run(const Program *p, const Run *r) {
     p_glUniform4fv(p->pieces, r->count, r->each[0]);
 }
 
+static void draw_shadow(BloodcastGpu *g, size_t at, uint32_t count, GlassKind kind, const Run *run, const Optics *o) {
+    const Program *p = o->cast > 0.0f || o->side != 0.0f ? use_glass(g, P_GLASS_SHADOW, kind) : NULL;
+    if (!p) return;
+    say_run(p, run);
+    draw(g->s, P_QUAD, at, count);
+}
+
 // Pieces of glass that don't lie on each other, or one that `run` makes of them. What is under them is drawn already:
 // they bend a copy of it.
 static void draw_glass(BloodcastGpu *g, const QuadInst *q, size_t at, uint32_t count, GlassKind kind, const Run *run) {
@@ -727,11 +740,9 @@ static void draw_glass(BloodcastGpu *g, const QuadInst *q, size_t at, uint32_t c
     }
     lay_down(g, false);
     Optics o = bloodcast_glass_of(&g->look, kind);
-    const Program *p = o.cast > 0.0f || o.side != 0.0f ? use_glass(g, P_GLASS_SHADOW, kind) : NULL;
-    if (p) {
-        say_run(p, run);
-        draw(g->s, P_QUAD, at, count);
-    }
+    // A lens sees beyond its edge, where its own ring and shadow must not be yet.
+    const bool lens = o.bend < 0.0f;
+    if (!lens) draw_shadow(g, at, count, kind, run, &o);
     if (!picture(&g->grab, g->scene.w, g->scene.h, GL_RGBA8)) return;
     Box boxes[TOGETHER];
     for (uint32_t i = 0; i < count; i++) boxes[i] = grown(quad_box(&q[i], scale), 2.0f);
@@ -742,7 +753,7 @@ static void draw_glass(BloodcastGpu *g, const QuadInst *q, size_t at, uint32_t c
         for (uint32_t i = 0; i < count; i++) copy(&g->scene, &g->grab, grown(boxes[i], reach));
         level = soften(g->s, &g->soft, g->grab.tex, g->grab.w, g->grab.h, boxes, (int)count, o.soft * scale, &reach);
     } else for (uint32_t i = 0; i < count; i++) copy(&g->scene, &g->grab, grown(boxes[i], 40.0f * scale));
-    p = use_glass(g, P_GLASS, kind);
+    const Program *p = use_glass(g, P_GLASS, kind);
     draw_into(&g->scene);
     if (p) {
         say_run(p, run);
@@ -752,22 +763,13 @@ static void draw_glass(BloodcastGpu *g, const QuadInst *q, size_t at, uint32_t c
         bind(4, soft->tex);
         p_glUniform4f(p->at, 0.0f, 0.0f, scale, scale);
         p_glUniform4f(p->part, (float)g->grab.w, (float)g->grab.h, level ? 1.0f / (float)(1 << level) : 0.0f, 0.0f);
-        bool wide = kind == GLASS_REGULAR && g->near_level && g->far_level;
-        if (wide) {
-            bind(5, g->near.level[g->near_level].tex);
-            bind(6, g->far.level[g->far_level].tex);
-        }
-        p_glUniform4f(p->wide, AROUND_PT, wide ? 1.0f / (AROUND_BY * (float)(1 << g->near_level)) : 0.0f, wide ? 1.0f / (AROUND_BY * (float)(1 << g->far_level)) : 0.0f, 0.0f);
+        bool wide = kind == GLASS_REGULAR && g->near_level;
+        if (wide) bind(5, g->near.level[g->near_level].tex);
+        p_glUniform4f(p->wide, AROUND_PT, wide ? 1.0f / (AROUND_BY * (float)(1 << g->near_level)) : 0.0f, 0.0f, 0.0f);
         draw(g->s, P_QUAD, at, count);
     }
     p_glEnable(GL_BLEND);
-}
-
-// The edge of a pane that something else fills.
-static void draw_rim(BloodcastGpu *g, size_t at) {
-    lay_down(g, false);
-    if (use_glass(g, P_GLASS_SHADOW, GLASS_RIM)) draw(g->s, P_QUAD, at, 1);
-    if (use_glass(g, P_GLASS_PLAIN, GLASS_RIM)) draw(g->s, P_QUAD, at, 1);
+    if (lens) draw_shadow(g, at, count, kind, run, &o);
 }
 
 static void draw_quads(BloodcastGpu *g, const QuadInst *q, size_t at, uint32_t count) {
@@ -780,12 +782,8 @@ static void draw_quads(BloodcastGpu *g, const QuadInst *q, size_t at, uint32_t c
             if (use(g->s, P_QUAD, w, h, scale)) draw(g->s, P_QUAD, at + i * sizeof *q, n - i);
         } else {
             float kind = q[i].border.y;
-            if (kind == GLASS_RIM) {
-                draw_rim(g, at + i++ * sizeof *q);
-                continue;
-            }
             if (kind == GLASS_FLUID) {
-                while (++n < count && n - i < PIECES && (float)q[n].border.y == GLASS_FLUID) {}
+                while (++n < count && n - i < PIECES && (float)q[n].border.y == GLASS_FLUID && level_with(&q[i], &q[n])) {}
                 const Run run = run_of(&q[i], n - i);
                 draw_glass(g, &q[i], at + i * sizeof *q, n - i, GLASS_REGULAR, &run);
                 i = n;
@@ -821,7 +819,7 @@ static void draw_images(BloodcastGpu *g, const ImageInst *all, size_t at, uint32
 
 // Light from what lies around gets into the glass on the panel, also from beside the window, as on a Mac.
 static void look_around(BloodcastGpu *g, const BehindPicture *b, const Picture *desktop, int level) {
-    g->near_level = g->far_level = 0;
+    g->near_level = 0;
     int w = (int)ceilf((g->on.w_pt + 2.0f * AROUND_PT) / AROUND_BY), h = (int)ceilf((g->on.h_pt + 2.0f * AROUND_PT) / AROUND_BY);
     if (!picture(&g->around, w, h, GL_RGBA8)) return;
     const Program *p = use(g->s, P_SMALLER, (float)w, (float)h, 1.0f);
@@ -838,8 +836,7 @@ static void look_around(BloodcastGpu *g, const BehindPicture *b, const Picture *
     p_glUniform4f(p->at, -AROUND_PT * scale, -AROUND_PT * scale, AROUND_BY * scale, AROUND_BY * scale);
     fill(p, (Box){at, at, at + g->on.w_pt / AROUND_BY, at + g->on.h_pt / AROUND_BY});
     float reach;
-    g->near_level = soften(g->s, &g->near, g->around.tex, w, h, &all, 1, 14.0f / AROUND_BY, &reach);
-    g->far_level = soften(g->s, &g->far, g->around.tex, w, h, &all, 1, 32.0f / AROUND_BY, &reach);
+    g->near_level = soften(g->s, &g->near, g->around.tex, w, h, &all, 1, 16.0f / AROUND_BY, &reach);
 }
 
 // What is behind the window, blurred for `rect` of it. Returns the level that is in, or 0 when nothing can be seen.
@@ -905,7 +902,7 @@ static void draw_under(BloodcastGpu *g) {
     if (stale || !g->pane_level) g->pane_level = soften_behind(g, l, all, &g->pane);
     draw_pane(g, l, &g->under, 0.0f, all, fmaxf(l->panel_radius, 0.0f), &g->pane, g->pane_level);
     if (stale) {
-        g->near_level = g->far_level = 0;
+        g->near_level = 0;
         if (g->pane_level && !l->more_contrast) look_around(g, bloodcast_behind_picture(g->behind), &g->pane.level[g->pane_level], g->pane_level);
     }
     if (l->swing == 0.0f) drop_pane(g);
@@ -1333,13 +1330,12 @@ void bloodcast_gpu_prepare(BloodcastGpuKind kind, void *display) {
         const QuadInst quads[] = {
             {.rect = box, .kind = QUAD_RECT, .flags = FLAG_SQUIRCLE, .radii = round, .fill = ink},
             {.rect = box, .kind = QUAD_GLASS_PILL, .flags = over, .radii = round, .border = {1.0f, GLASS_REGULAR, 0.0f, 1.0f}},
-            {.rect = box, .kind = QUAD_GLASS, .flags = over, .radii = round, .border = {1.0f, GLASS_RIM, 0.0f, 1.0f}},
         };
         const TriInst tri = {.a = {20.0f, 60.0f}, .b = {40.0f, 60.0f}, .c = {20.0f, 80.0f}, .ink_a = ink, .ink_b = ink, .ink_c = ink, .meta = {NO_CLIP}};
         const StrokeInst stroke = {.ctrl = {20.0f, 60.0f, 40.0f, 60.0f}, .end_w = {60.0f, 80.0f, 2.0f}, .ink = ink, .meta = {NO_CLIP}};
         const ImageInst pictures[] = {{.rect = box, .uv = whole, .tint = ink, .image = images[0]}, {.rect = box, .uv = whole, .tint = ink, .image = images[1]}};
         const TextRun run = {.rect = {20.0f, 100.0f, 200.0f, 20.0f}, .byte_len = 9, .size_milli = 13 * 16, .rgba = {255, 255, 255, 255}};
-        const BloodcastFrame f = {quads, 3, &tri, 1, &run, 1, (const uint8_t *)"Bloodcast", 9, &stroke, 1, pictures, 2, NULL, 0};
+        const BloodcastFrame f = {quads, 2, &tri, 1, &run, 1, (const uint8_t *)"Bloodcast", 9, &stroke, 1, pictures, 2, NULL, 0};
         BloodcastLook look = {.panel_radius = 20.0f, .scrim = {0.0f, 0.0f, 0.0f, 0.5f}, .backdrop = true, .fade = {.whole = 40.0f, .wide = 240.0f}};
         bloodcast_gpu_look(g, &look);
         bloodcast_behind_pretend(g->behind, white, 100, 100, 0.0f, 0.0f, 0.4f);
@@ -1373,10 +1369,9 @@ static void drop_pictures(BloodcastGpu *g) {
     drop(&g->around);
     drop(&g->turn.was);
     drop_soft(&g->near);
-    drop_soft(&g->far);
     drop_pane(g);
     drop_flow(g);
-    g->near_level = g->far_level = 0;
+    g->near_level = 0;
     if (g->desktop) p_glDeleteTextures(1, &g->desktop);
     g->desktop = 0;
     g->under_stale = true;

@@ -9,7 +9,7 @@ namespace bloodcast
 pub const GLASS_REGULAR: f32 = 0.0
 pub const GLASS_LENS: f32 = 2.0
 /// Regular glass, as high as the pieces of it that are drawn next to it. Those that are close run together.
-pub const GLASS_FLUID: f32 = 4.0
+pub const GLASS_FLUID: f32 = 3.0
 
 /// How the glass of the settings changes its shape: there, and back.
 const GLASS_SPRING: ui.motion.Token = ui.motion.Token { enter: ui.motion.Spring { duration: 0.3066, bounce: 0.2193 }, exit: ui.motion.Spring { duration: 0.2523, bounce: 0.0763 } }
@@ -37,6 +37,8 @@ pub struct Tones {
     pub on_accent: ui.Color
     /// The same on the rail of a slider, and for signs and words.
     pub fill: ui.Color
+    /// The rail of a switch that is on.
+    pub on: ui.Color
     pub lit: ui.Color
     pub ink: ui.Color
     pub ink_soft: ui.Color
@@ -87,7 +89,9 @@ pub fn tones(s: State) -> Tones {
         light
         right: s.tongue.right
         accent: if behind { grey(if light { 216u32 } else { 61u32 }) } else { accent_ink }
-        fill: if behind { grey(if light { 195u32 } else { 80u32 }) } else { accent_ink }
+        // Without the keyboard they let what is under them through, like everything else.
+        fill: if behind { faint(light, if light { 0.21 } else { 0.226 }) } else { accent_ink }
+        on: if behind { ui.Color.from_rgb(if light { 0x0D0D0Du32 } else { 0xB1B1B1u32 }, 0.213) } else { ui.Color.from_rgb(INK_BRAND, 1.0) }
         lit: if behind { grey(if light { 125u32 } else { 165u32 }) } else { accent_ink }
         on_accent: if bright { grey(20u32) } else { grey(255u32) }
         ink: faint(light, if more { 1.0 } else { 0.85 })
@@ -100,9 +104,9 @@ pub fn tones(s: State) -> Tones {
         line: faint(light, if more { 0.5 } else { 0.15 })
         chosen: faint(light, if more { 0.25 } else { 0.13 })
         chosen_here: faint(light, if more { 0.35 } else { 0.217 })
-        button: faint(light, if more { 0.2 } else { 0.095 })
+        button: faint(light, if more { 0.2 } else { 0.075 })
         button_down: faint(light, 0.2)
-        track: faint(light, if more { 0.3 } else { 0.16 })
+        track: faint(light, if more { 0.3 } else { 0.10 })
         knob: grey(255u32)
         cut: grey(40u32)
         off: faint(light, 0.2)
@@ -117,9 +121,9 @@ pub fn tones(s: State) -> Tones {
         line: faint(light, if more { 0.5 } else { 0.088 })
         chosen: faint(light, if more { 0.25 } else { 0.115 })
         chosen_here: faint(light, if more { 0.35 } else { 0.17 })
-        button: faint(light, if more { 0.2 } else { 0.065 })
+        button: faint(light, if more { 0.2 } else { 0.08 })
         button_down: faint(light, 0.15)
-        track: faint(light, if more { 0.3 } else { 0.134 })
+        track: faint(light, if more { 0.3 } else { 0.095 })
         cut: grey(240u32)
         off: faint(light, 0.04)
         ..both
@@ -258,8 +262,14 @@ const SLIDER_KNOB: f32 = 20.0
 pub const BUTTON_H: f32 = 24.0
 /// The round + at the end of a heading.
 const PLUS_W: f32 = 20.0
-/// How much larger a knob is while it is a drop of glass.
-const LENS_GROWS: f32 = 0.5
+/// How large the knob of a switch and of a slider is while it is a drop of glass, as measured on a Mac.
+const SWITCH_LENS: ui.Size = ui.Size { w: 42.5, h: 26.5 }
+const SLIDER_LENS: ui.Size = ui.Size { w: 24.5, h: 24.5 }
+/// How much longer that of a slider is when it moves fast, and how far behind the pointer it is then.
+const LENS_PULL: f32 = 4.0
+const PULLED: f32 = 10.0
+/// It takes its time, so that a short click leaves the knob white.
+const LENS_SPRING: ui.motion.Token = ui.motion.Token { enter: ui.motion.Spring { duration: 0.34, bounce: 0.0 }, exit: ui.motion.Spring { duration: 0.28, bounce: 0.0 } }
 /// The cross that empties a search.
 const CROSS_W: f32 = 14.0
 const MENU_ROW: f32 = 28.0
@@ -294,19 +304,24 @@ fn unseen_face() -> ui.Style {
     ui.Style { bg: .Some(clear), hover_bg: .Some(clear), pressed_bg: .Some(clear), color: .Some(clear), pad: ui.Insets.zero() }
 }
 
-/// A knob at `x`, `w` points wide, which turns into a drop of glass as `lens` goes from 0 to 1.
-priv fn knob(mut v: ui.View<Msg>, t: Tones, x: f32, y: f32, w: f32, lens: f32) {
-    v.col("rail", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { pad: ui.Insets { left: x, top: y } }) }) { mut v =>
+/// A knob at `x`, `w` points wide, which turns into a drop of glass as `lens` goes from 0 to 1. That is `large` then, and
+/// `pull` points longer and lower while it is drawn along.
+priv fn knob(mut v: ui.View<Msg>, t: Tones, x: f32, y: f32, w: f32, lens: f32, large: ui.Size, pull: f32) {
+    let grown = ramp(lens, 0.2, 1.0)
+    if grown < 0.99 { knob_shape(mut v, "body", x, y, w, KNOB_H, ui.Style { corners: .Capsule, bg: .Some(t.knob), opacity: 1.0 - ramp(grown, 0.05, 0.9), scale: 1.0 + 0.15 * grown, shadow_blur: 3.0, shadow_dy: 0.5, shadow_alpha: 0.18 }) }
+    if grown <= 0.01 { return }
+    let wide = w + (large.w - w) * grown + pull
+    let high = KNOB_H + (large.h - KNOB_H) * grown - pull
+    // It goes over the edges of the control, where only scaling takes it.
+    let scale = high / KNOB_H
+    knob_shape(mut v, "drop", std.num.max<f32>(x + (w - wide / scale) / 2.0, 0.0), y, wide / scale, KNOB_H, ui.Style { scale, opacity: ramp(grown, 0.05, 0.6), ..glass_style(GLASS_LENS, KNOB_H / 2.0, 0.0) })
+}
+
+/// A shape at a place of what it is in.
+priv fn knob_shape(mut v: ui.View<Msg>, key: str, x: f32, y: f32, w: f32, h: f32, st: ui.Style) {
+    v.col(key, ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { pad: ui.Insets { left: x, top: y } }) }) { mut v =>
         v.decorative()
-        v.stack("knob", ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: KNOB_H } }) { mut v =>
-            if lens < 0.99 {
-                let body = v.style(ui.Style { corners: .Capsule, bg: .Some(t.knob), opacity: 1.0 - lens, scale: 1.0 + LENS_GROWS * lens, shadow_blur: 3.0, shadow_dy: 0.5, shadow_alpha: 0.18 })
-                v.rect("body", ui.Box { w: .Fill, h: .Fill, style: body })
-            }
-            if lens > 0.01 {
-                v.rect("drop", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { scale: 1.0 + LENS_GROWS * lens, opacity: lens, ..glass_style(GLASS_LENS, KNOB_H / 2.0, 0.0) }) })
-            }
-        }
+        v.rect("shape", ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: v.style(st) })
     }
 }
 
@@ -318,10 +333,12 @@ fn switch_control(mut v: ui.View<Msg>, s: State, t: Tones, key: str, label: str,
     v.stack(key, ui.Box { w: .Fixed { pt: SWITCH_W }, h: .Fixed { pt: SWITCH_H } }) { mut v =>
         let owner = v.scope_id().child("action")
         let at = v.spring("at", goal, ui.motion.MORPH)
-        let lens = v.spring("lens", if held { 1.0 } else { 0.0 }, ui.motion.SNAP)
-        let track = v.style(ui.Style { corners: .Capsule, bg: .Some(ui.Color.mix_srgb(t.track, if s.pane.behind { t.accent } else { ui.Color.from_rgb(INK_BRAND, 1.0) }, clamped(at))), focus_for: owner })
+        // The color changes on its own as soon as the knob is on its way to the other side.
+        let lit = v.spring("lit", if goal > 0.5 { 1.0 } else { 0.0 }, ui.motion.LEAD)
+        let lens = v.spring("lens", if held { 1.0 } else { 0.0 }, LENS_SPRING)
+        let track = v.style(ui.Style { corners: .Capsule, bg: .Some(ui.Color.mix_srgb(t.track, t.on, clamped(lit))), focus_for: owner })
         v.rect("track", ui.Box { w: .Fill, h: .Fill, style: track })
-        knob(mut v, t, 2.0 + clamped(at) * (SWITCH_W - 4.0 - KNOB_W), 2.0, KNOB_W, lens)
+        knob(mut v, t, 2.0 + clamped(at) * (SWITCH_W - 4.0 - KNOB_W), 2.0, KNOB_W, clamped(lens), SWITCH_LENS, 0.0)
         let clear = v.style(unseen_face())
         let flipped = pane_event(s, key, if on { "0" } else { "1" }) ?? .StopRecording
         v.button_box("action", label, .Fill, .Fill, clear, .Pane(flipped.clone()))
@@ -345,8 +362,10 @@ fn slider_control(mut v: ui.View<Msg>, s: State, t: Tones, key: str, label: str,
     v.stack(key, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: SLIDER_H } }) { mut v =>
         let owner = v.scope_id().child("action")
         let at = clamped(v.spring("at", goal, ui.motion.LEAD))
-        let lens = v.spring("lens", if held { 1.0 } else { 0.0 }, ui.motion.SNAP)
+        let lens = clamped(v.spring("lens", if held { 1.0 } else { 0.0 }, LENS_SPRING))
         let run = w - SLIDER_KNOB
+        let behind = (goal - at) * run
+        let pull = clamped(v.spring("pull", clamped((if behind < 0.0 { -behind } else { behind }) / PULLED), ui.motion.SNAP)) * LENS_PULL * lens
         v.row("rail_row", ui.Box { w: .Fill, h: .Fill, align: .Center }) { mut v =>
             v.decorative()
             let rail = v.style(ui.Style { corners: .Capsule, bg: .Some(t.track) })
@@ -360,7 +379,7 @@ fn slider_control(mut v: ui.View<Msg>, s: State, t: Tones, key: str, label: str,
             let shape = v.style(ui.Style { corners: .Capsule, bg: .Some(ui.Color.clear()), focus_for: owner })
             v.rect("shape", ui.Box { w: .Fixed { pt: SLIDER_KNOB }, h: .Fixed { pt: KNOB_H }, style: shape })
         }
-        knob(mut v, t, at * run, (SLIDER_H - KNOB_H) / 2.0, SLIDER_KNOB, lens)
+        knob(mut v, t, at * run, (SLIDER_H - KNOB_H) / 2.0, SLIDER_KNOB, lens, SLIDER_LENS, pull)
         v.button_box("action", label, .Fill, .Fill, v.style(unseen_face()), slide_to(s, key, value + 1))
         v.describe_u64(0u8, value.to_u64())
         v.on_drag(|e: ui.DragEvent| -> Option<Msg> {
@@ -403,8 +422,10 @@ pub enum Face {
 
 /// A push button as wide as its words need, or `w` points. The keyboard puts a ring around it: that is no press, though
 /// Blood takes it for one.
-fn push_control(mut v: ui.View<Msg>, s: State, t: Tones, key: str, label: str, face: Face, w: f32, move msg: Msg) {
-    let font = ui.Font.aligned(13.0, if face is .Brand | .Accent { TYPE_TITLE } else { TYPE_TEXT }, ui.TextAlign.Center)
+fn push_control(mut v: ui.View<Msg>, s: State, t: Tones, key: str, label: str, asked: Face, w: f32, move msg: Msg) {
+    // Without the keyboard no button has a color of its own.
+    let face: Face = if s.pane.behind && asked is .Brand | .Accent { .Plain } else { asked }
+    let font = ui.Font.aligned(13.0, if asked is .Brand | .Accent { TYPE_TITLE } else { TYPE_TEXT }, ui.TextAlign.Center)
     let wide = if w > 0.0 { w } else { std.f32.ceil(v.measure_text(label, font)) + 24.0 }
     let back = match face {
         .Brand => ui.Color.from_rgb(INK_BRAND, 1.0)

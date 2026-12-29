@@ -7,7 +7,6 @@ typedef enum {
     GLASS_REGULAR, // panels, menus and buttons: soft, and evens out what is behind it so that words on it can be read
     GLASS_CLEAR,   // shows what is behind it nearly as it is
     GLASS_LENS,    // the knob of a switch or slider under the finger
-    GLASS_RIM,     // only the light all along the edge of a pane, and its shadow
     GLASS_KINDS,
     GLASS_FLUID = GLASS_KINDS, // regular glass that runs together with what is next to it
 } GlassKind;
@@ -19,7 +18,8 @@ typedef struct {
                                           // blur, and how much of it small glass takes: large glass takes all
     float bevel, bend, spill, line;       // how wide the edge that bends is, how far it bends at most, how much of
                                           // what lies outside shows on the very edge, and the lit line. Both of the
-                                          // first are points and no shares where `bevel` is below 0
+                                          // first are points and no shares where `bevel` is below 0. Where `bend` is
+                                          // below 0 it is a lens: all under it is that much smaller, and `haze` darker
     float glow, side, cast_blur, cast;    // light inside the edge, the dark line at the sides, or below 0 all around, the
                                           // shadow
     float face[4];                        // all there is when nothing can be seen through it, and how solid it is

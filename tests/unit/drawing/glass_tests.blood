@@ -79,6 +79,18 @@ test "the color that the desktop asks for is used, except in a window at the bac
     assert tones(s).accent == ui.Color.from_rgb(0x3D3D3Du32, 1.0) && tones(s).lit != tones(s).accent
 }
 
+test "in a window at the back the switches and sliders lose their color and are seen through" {
+    let s = pane_on(.General)
+    assert tones(s).on == ui.Color.from_rgb(INK_BRAND, 1.0) && tones(s).fill.a == 1.0
+    s.pane.behind = true
+    for light in [false, true] {
+        s.pane.light = light
+        assert tones(s).on.a < 0.3 && tones(s).fill.a < 0.3
+        // On can still be told from off.
+        assert tones(s).on != tones(s).track && tones(s).fill.a > tones(s).track.a
+    }
+}
+
 test "a switch follows the pointer, and turns where it is let go" {
     let s = pane_on(.General)
     let w = pane_scene(mut s)

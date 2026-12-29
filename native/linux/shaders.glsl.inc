@@ -740,29 +740,27 @@ void main() {
     vec2 n;
     float r = min(corner_radius(p, v_radii), min(box.x, box.y)), d = edge(p, box, r, n);
     float cov = clamp(0.5 - d / (2.0 * SOFT), 0.0, 1.0);
-    float shade = soft_box(p - vec2(0.0, 0.25 * CAST_BLUR), box, r, CAST_BLUR, false) * CAST;
+    float shade = soft_box(p - vec2(0.0, (BEND > 0.0 ? 0.5 : 0.25) * CAST_BLUR), box, r, CAST_BLUR, false) * CAST;
     // An edge that faces sideways gets no light, but a dark line around it.
     float side = pow(abs(n.x), 5.0), line = clamp(0.5 - (abs(d - 0.5) - 0.5) / (2.0 * SOFT), 0.0, 1.0);
     if (SIDE < 0.0) side = mix(0.68, 1.0, side);
+    if (BEND > 0.0) shade *= mix(0.2, 1.0, clamp((2.0 * min(box.x, box.y) - 64.0) / 40.0, 0.0, 1.0));
     // In light it is there above and below as well, and lies on the shadow, which is fainter under small glass.
-    if (FILL > 0.0) {
-        shade *= mix(0.35, 1.0, clamp((2.0 * min(box.x, box.y) - 64.0) / 40.0, 0.0, 1.0));
-        shade += (1.0 - shade) * SIDE * mix(0.31, 1.0, side) * line;
-    }
+    if (FILL > 0.0) shade += (1.0 - shade) * SIDE * mix(0.31, 1.0, side) * line;
     shade = max(shade, abs(SIDE) * side * line);
     o_color = vec4(0.0, 0.0, 0.0, max(shade + noise(), 0.0) * (1.0 - cov) * clamp(v_border.w, 0.0, 1.0) * clip_coverage(v_clip, v_clip_radii, v_pt));
 }
 #endif
 
 #if (defined(GLASS) || defined(GLASS_PLAIN)) && defined(FRAGMENT)
-uniform float u_panel; // 1 for the window itself: its corners are cut at the very end. 2 when its line goes all around.
+uniform float u_panel; // 1 for the window itself: its corners are cut at the very end.
 
 #ifdef GLASS
 uniform sampler2D u_sharp, u_soft;
 uniform vec4 u_at;   // where the frame's points lie in what is behind: an offset and a scale
 uniform vec4 u_part; // the size of the sharp picture, and pixels of the soft one per pixel of it; 0 without one
-uniform sampler2D u_near, u_far;
-uniform vec4 u_wide; // where the frame begins in those two, in points, and their pixels per point; 0 without them
+uniform sampler2D u_near;
+uniform vec4 u_wide; // where the frame begins in that, in points, and its pixels per point; 0 without it
 
 // A small picture drawn large again without its squares showing: a cubic B-spline out of four taps.
 vec4 smoothly(sampler2D from, vec2 at) {
@@ -801,17 +799,29 @@ void main() {
         }
         float t = clamp(1.0 - in_by / max(bevel, 1e-3), 0.0, 1.0);
         vec2 from = v_pt - way * far * (1.0 - sqrt(max(1.0 - t * t, 0.0)));
+        // A lens shows more than what is under it, the further from its middle line, and at its rim the colours part. A round
+        // one does so less, and one that is no higher than a knob not yet.
+        vec2 part = vec2(0.0);
+        if (BEND < 0.0) {
+            vec2 off = p - vec2(clamp(p.x, min(box.y - box.x, 0.0), max(box.x - box.y, 0.0)), 0.0);
+            vec2 more = (off * -BEND * mix(0.35, 1.0, clamp((box.x / box.y - 1.0) / 0.55, 0.0, 1.0)) + n * 0.12 * high * t * t) * clamp((high - 16.0) / 10.0, 0.0, 1.0);
+            part = more * 0.11 * t;
+            from = v_pt + more;
+        }
         vec4 under = texture(u_sharp, pixel(from) / u_part.xy);
         c = as_seen(under);
         solid = under.a;
+        if (BEND < 0.0) {
+            c = vec3(as_seen(texture(u_sharp, pixel(from - part) / u_part.xy)).r, c.g, as_seen(texture(u_sharp, pixel(from + part) / u_part.xy)).b);
+            c -= HAZE * c * (1.0 - c);
+        }
         if (u_part.z > 0.0) {
             // Half of it stays sharp on small glass. Words behind are held down to their surroundings either way.
             vec3 soft = as_seen(smoothly(u_soft, pixel(from) * u_part.z));
             c = mix(c, soft, mix(HAZE, 1.0, clamp((high - 64.0) / 96.0, 0.0, 1.0)));
             if (HAZE < 1.0) c = mix(c, FILL > 0.0 ? max(c, soft) : min(c, soft), 0.9);
             // Light from all around gets into it, also from beside the window, and further into large glass.
-            float large = clamp((high - 64.0) / 40.0, 0.0, 1.0);
-            if (u_wide.y > 0.0) c = mix(c, large < 1.0 ? mix(around(u_near, v_pt, u_wide.y), around(u_far, v_pt, u_wide.z), large) : around(u_far, v_pt, u_wide.z), mix(0.20, 0.36, large));
+            if (u_wide.y > 0.0) c = mix(c, around(u_near, v_pt, u_wide.y), mix(0.45, 0.60, clamp((high - 64.0) / 40.0, 0.0, 1.0)));
             // The outermost point catches the colours just outside.
             if (SPILL > 0.0 && deep < 1.0 && u_panel == 0.0) {
                 vec2 out_there = v_pt + n * 16.0 * (1.0 - deep);
