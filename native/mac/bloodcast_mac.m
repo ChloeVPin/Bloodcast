@@ -868,23 +868,7 @@ uint64_t bloodcast_app_name(const uint8_t *path, size_t len, uint8_t *out, size_
 
 static void bloodcast_words_changed(void);
 #include "../words.inc"
-
-static NSUserInterfaceLayoutDirection app_direction(id self, SEL name) {
-    (void)self, (void)name;
-    return words_right ? NSUserInterfaceLayoutDirectionRightToLeft : NSUserInterfaceLayoutDirectionLeftToRight;
-}
-
-// The menus and the settings window are AppKit's. It turns them round by itself, but it looks at the language of macOS, and
-// the user may have chosen another one here. What is open already stays as it is.
-static void bloodcast_words_changed(void) {
-    static bool ours;
-    if (!ours && (NSApp.userInterfaceLayoutDirection == NSUserInterfaceLayoutDirectionRightToLeft) == words_right) return;
-    if (!ours) class_replaceMethod(NSApplication.class, @selector(userInterfaceLayoutDirection), (IMP)app_direction, "q@:");
-    ours = true;
-    NSMutableDictionary *said = [[NSUserDefaults.standardUserDefaults volatileDomainForName:NSArgumentDomain] ?: @{} mutableCopy];
-    said[@"AppleTextDirection"] = said[@"NSForceRightToLeftWritingDirection"] = @(words_right);
-    [NSUserDefaults.standardUserDefaults setVolatileDomain:said forName:NSArgumentDomain];
-}
+#include "direction.inc"
 
 // Where the languages are, and the ones macOS is set to. For an app, macOS puts first what was chosen for it alone.
 uint64_t bloodcast_tongues(uint8_t *out, size_t cap) {

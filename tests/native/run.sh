@@ -9,5 +9,7 @@ python3 scripts/texts.py permissions "$tmp/said"
 find "$tmp/said" -name InfoPlist.strings -exec plutil -lint -s {} +
 clang -fobjc-arc -framework AppKit -framework Carbon tests/native/layouts.m -o "$tmp/layouts"
 clang -fobjc-arc -framework AppKit -framework CoreText tests/native/menu_bar.m native/mac/type.m -o "$tmp/menu_bar"
+clang -fobjc-arc -framework AppKit -framework CoreText -framework QuartzCore -framework UniformTypeIdentifiers tests/native/settings.m native/mac/type.m -o "$tmp/settings"
 "$tmp/layouts"
 "$tmp/menu_bar" "$tmp/languages"
+"$tmp/settings" "$tmp/languages"

@@ -443,7 +443,8 @@ fn PaletteWindow.listen(mut p: PaletteWindow, mut s: State, wait_ms: u64) -> boo
             // The user opened the app again while it was running.
             if !p.visible { s.toggle = true } else if setup_stays(s) { s.summon = true }
         } else if k == ui.engine.EV_FOCUS || k == ui.engine.EV_KEY || k == ui.engine.EV_TEXT || k == ui.engine.EV_HOTKEY {
-            if p.visible { p.had_focus = true }
+            // A shortcut reaches the setup behind another app too, and gives it no keyboard.
+            if p.visible && !(k == ui.engine.EV_HOTKEY && setup_stays(s)) { p.had_focus = true }
             if k == ui.engine.EV_FOCUS {
                 p.lost_at = 0u64
                 if p.visible && !s.headless { Native.has_keys(); Native.focus_input() }

@@ -97,13 +97,13 @@ pub fn say_names(mut list: Vec<Emoji>, names: str) {
 /// characters of one can be apart: 爱心 is a heart, whose words are 爱 and 心.
 priv fn said_score(word: str, e: Emoji) -> i64 {
     if e.said.len() == 0u64 { return -1 }
-    if word == e.said { return 1000 }
-    if e.also.split(" ").any(|w| w == word) { return 780 }
-    if e.said.contains(word) { return 700 }
-    if e.also.contains(word) { return 640 }
+    if eq_ci(word, e.said) { return 1000 }
+    if e.also.split(" ").any(|w| eq_ci(w, word)) { return 780 }
+    if find_ci(word, e.said, 0u64) is .Some(_) { return 700 }
+    if find_ci(word, e.also, 0u64) is .Some(_) { return 640 }
     for c in word.chars() {
         let one = std.text.from_scalar(c)
-        if !e.said.contains(one) && !e.also.contains(one) { return -1 }
+        if find_ci(one, e.said, 0u64) is .None && find_ci(one, e.also, 0u64) is .None { return -1 }
     }
     500
 }
@@ -153,6 +153,8 @@ pub fn emoji_score(q: str, e: Emoji) -> i64 {
         let named = word_fit(word, name, false)
         let about = if named == 2u64 { 0u64 } else { word_fit(word, e.words, true) }
         let sc: i64 = if named == 2u64 { 800 } else if about == 2u64 { 780 } else if named == 1u64 { 700 } else if about == 1u64 { 640 } else if word.len() > 2u64 && find_ci(word, name, 0u64) is .Some(_) { 500 } else { -1 }
+        // A name in Chinese can have a word such as OK in it.
+        if sc < 0 && has_chinese(q) && (find_ci(word, e.said, 0u64) is .Some(_) || find_ci(word, e.also, 0u64) is .Some(_)) { sc = 640 }
         if sc < 0 { return -1 }
         if sc < worst { worst = sc }
     }
@@ -167,7 +169,7 @@ pub fn has_emoji(typed: str, names: str) -> bool {
     let words: Vec<str> = [w.clone() for w in q.split(" ") if w.len() > 0u64]
     if q.len() < 3u64 || q.len() > 40u64 || words.len() == 0u64 { return false }
     if has_chinese(q) {
-        for line in names.lines() { if words.all(|w| line.replace("\t", " ").replace("：", " ").split(" ").contains(w)) { return true } }
+        for line in names.lines() { if words.all(|w| line.replace("\t", " ").replace("：", " ").split(" ").any(|x| eq_ci(x, w))) { return true } }
         return false
     }
     for line in EMOJI_DATA.lines() { if words.all(|w| word_fit(w, line, false) == 2u64) { return true } }

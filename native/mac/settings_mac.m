@@ -42,8 +42,12 @@ static void tell(NSString *key, NSString *value) {
 
 static NSString *field(NSArray<NSString *> *line, NSUInteger i) { return i < line.count ? line[i] : @""; }
 
+// Where words begin. AppKit takes the side of macOS for what has no side of its own.
+static NSTextAlignment near_side(void) { return bloodcast_from_right() ? NSTextAlignmentRight : NSTextAlignmentLeft; }
+
 static NSTextField *label(NSString *text, CGFloat size, int role, NSColor *color) {
     NSTextField *t = [NSTextField labelWithString:text];
+    t.alignment = near_side();
     t.font = bloodcast_font(size, role);
     t.textColor = color;
     t.translatesAutoresizingMaskIntoConstraints = NO;
@@ -487,6 +491,7 @@ static NSView *glass_of(CGFloat radius) {
     BloodcastWell *w = [self new];
     w.translatesAutoresizingMaskIntoConstraints = NO;
     w.field = f;
+    f.alignment = near_side();
     f.font = bloodcast_font(13, TYPE_TEXT);
     f.bezeled = f.bordered = NO;
     f.drawsBackground = NO;
@@ -549,6 +554,8 @@ static void bend_glass(NSView *glass, CGFloat bend) {
 #pragma mark Menus
 
 static const CGFloat kLine = 28, kPad = 6, kBend = 20, kAir = 40;
+// No menu is larger than this, nor than the screen. What it has no room for scrolls, and half a line at the end says so.
+static const CGFloat kTallest = 356, kMenuWidest = 320, kButtonWidest = 300;
 // Where words start in a line of the menu and in a closed button, and how round that is.
 static const CGFloat kWords = 32, kFirst = 12, kFace = 6;
 
@@ -568,6 +575,17 @@ static const CGFloat kWords = 32, kFirst = 12, kFace = 6;
 - (BOOL)accessibilityPerformPress { self.take(); return YES; }
 @end
 
+// Where a menu with `whole` in it opens from a button `at`, inside `room`. The top right corner stays, and all else opens away
+// from it: up when there is no room below, and to the right when there is none on the left. From right to left it is the top
+// left one.
+static NSRect menu_place(NSRect at, NSSize whole, NSRect room, bool from_right) {
+    room = NSInsetRect(room, 8, 8);
+    CGFloat wide = MIN(MIN(whole.width, kMenuWidest), room.size.width), high = MIN(MIN(whole.height, kTallest), room.size.height);
+    BOOL up = NSMaxY(at) + 4 - high < NSMinY(room), right = from_right ? NSMinX(at) - 4 + wide <= NSMaxX(room) : NSMaxX(at) + 4 - wide < NSMinX(room);
+    CGFloat x = right ? NSMinX(at) - 4 : NSMaxX(at) + 4 - wide, y = up ? NSMinY(at) - 4 : NSMaxY(at) + 4 - high;
+    return NSMakeRect(MAX(NSMinX(room), MIN(x, NSMaxX(room) - wide)), MAX(NSMinY(room), MIN(y, NSMaxY(room) - high)), wide, high);
+}
+
 @class BloodcastPopup;
 // The open menu of a popup button. The button itself turns into it: its shape stretches into the menu's glass while the
 // choice it shows goes to its place among the others, and all that goes back again. The button is hidden meanwhile, so
@@ -578,6 +596,10 @@ static const CGFloat kWords = 32, kFirst = 12, kFace = 6;
 @property(nonatomic) NSView *glass, *clip, *sheet, *face;
 @property(nonatomic) NSImageView *arrows, *mark;
 @property(nonatomic) BloodcastCard *lit;
+// How much of the list is above the menu, and what shows where that is.
+@property(nonatomic) CGFloat above, tall;
+@property(nonatomic) NSView *thumb;
+@property(nonatomic) NSTimer *pull;
 @property(nonatomic) NSMutableArray<BloodcastLine *> *lines;
 @property(nonatomic) NSInteger sel;
 @property(nonatomic) NSRect from, to;
@@ -597,14 +619,11 @@ static BloodcastMenu *g_menu;
     NSRect at = [w convertRectToScreen:[b convertRect:b.bounds toView:nil]];
     CGFloat wide = at.size.width + 8;
     for (NSMenuItem *i in b.itemArray) wide = MAX(wide, ceil([i.title sizeWithAttributes:@{NSFontAttributeName: bloodcast_font(13, TYPE_TEXT)}].width) + 2 * kPad + 48);
-    CGFloat high = b.numberOfItems * kLine + 2 * kPad;
-    // The top right corner stays, and all else opens away from it: up when there is no room below, and to the right when
-    // there is none on the left.
-    NSRect room = (w.screen ?: NSScreen.mainScreen).visibleFrame;
-    BOOL up = NSMaxY(at) + 4 - high < NSMinY(room) + 8, right = NSMaxX(at) + 4 - wide < NSMinX(room) + 8;
-    // From right to left it is the top left one.
-    if (bloodcast_from_right()) right = NSMinX(at) - 4 + wide <= NSMaxX(room) - 8;
-    self.to = NSMakeRect(right ? NSMinX(at) - 4 : NSMaxX(at) + 4 - wide, up ? NSMinY(at) - 4 : NSMaxY(at) + 4 - high, wide, high);
+    self.tall = b.numberOfItems * kLine + 2 * kPad;
+    self.to = menu_place(at, NSMakeSize(wide, self.tall), (w.screen ?: NSScreen.mainScreen).visibleFrame, bloodcast_from_right());
+    wide = self.to.size.width;
+    // The choice there is starts in the middle.
+    [self pull_to:kPad + (MAX(0, self.sel) + 0.5) * kLine - self.to.size.height / 2];
     self.from = at;
     NSRect all = NSInsetRect(NSUnionRect(self.from, self.to), -kAir, -kAir);
     self.panel = [[NSPanel alloc] initWithContentRect:all styleMask:NSWindowStyleMaskBorderless | NSWindowStyleMaskNonactivatingPanel backing:NSBackingStoreBuffered defer:NO];
@@ -654,6 +673,7 @@ static BloodcastMenu *g_menu;
         NSTextField *t = label([b itemTitleAtIndex:i], 13, TYPE_TEXT, NSColor.labelColor);
         t.translatesAutoresizingMaskIntoConstraints = YES;
         [t sizeToFit];
+        [t setFrameSize:NSMakeSize(MIN(t.frame.size.width, l.frame.size.width - kWords - 6), t.frame.size.height)];
         t.accessibilityElement = NO;
         [t setFrameOrigin:NSMakePoint(bloodcast_from_right() ? l.frame.size.width - kWords + 2 - t.frame.size.width : kWords - 2, round((kLine - t.frame.size.height) / 2))];
         [l addSubview:t];
@@ -670,6 +690,12 @@ static BloodcastMenu *g_menu;
         [self.sheet addSubview:l];
         [self.lines addObject:l];
     }
+    self.thumb = [NSView new];
+    self.thumb.wantsLayer = YES;
+    self.thumb.layer.cornerRadius = 1.5;
+    self.thumb.layer.backgroundColor = (is_dark(w.effectiveAppearance) ? [NSColor colorWithWhite:1 alpha:0.35] : [NSColor colorWithWhite:0 alpha:0.3]).CGColor;
+    self.thumb.hidden = self.tall <= self.to.size.height;
+    [self.clip addSubview:self.thumb];
     [self light:self.sel jump:YES];
     [w addChildWindow:self.panel ordered:NSWindowAbove];
     self.open = YES;
@@ -682,6 +708,31 @@ static BloodcastMenu *g_menu;
     [self.spring go:1];
 }
 - (void)mouseMoved:(NSEvent *)e { (void)e; [self point]; }
+- (void)pull_to:(CGFloat)y { self.above = MAX(0, MIN(round(y), self.tall - self.to.size.height)); }
+- (void)scroll_by:(CGFloat)y {
+    CGFloat was = self.above;
+    [self pull_to:was + y];
+    if (self.above != was) [self draw];
+}
+// Lets it fade out where there is more, and says how far down it is.
+- (void)edge:(CGFloat)shown {
+    CGFloat h = self.clip.bounds.size.height, more = self.tall - self.to.size.height;
+    if (more <= 0 || h < 1) return;
+    CAGradientLayer *m = (CAGradientLayer *)self.clip.layer.mask ?: [CAGradientLayer layer];
+    id on = (id)NSColor.blackColor.CGColor;
+    // Over the first and the last lines that are out of sight it comes in little by little.
+    id top = (id)[NSColor colorWithWhite:0 alpha:1 - shown * MIN(1, self.above / kLine)].CGColor, end = (id)[NSColor colorWithWhite:0 alpha:1 - shown * MIN(1, (more - self.above) / kLine)].CGColor;
+    CGFloat part = MIN(0.5, 24 / h);
+    m.colors = @[end, on, on, top];
+    m.startPoint = CGPointMake(0.5, 0);
+    m.endPoint = CGPointMake(0.5, 1);
+    m.locations = @[@0, @(part), @(1 - part), @1];
+    m.frame = self.clip.bounds;
+    self.clip.layer.mask = m;
+    CGFloat room = h - 2 * kFace - 12, high = MAX(24, room * self.to.size.height / self.tall);
+    self.thumb.frame = NSMakeRect(bloodcast_from_right() ? 2 : self.clip.bounds.size.width - 5, h - kFace - 6 - high - (room - high) * self.above / more, 3, high);
+    self.thumb.alphaValue = shown;
+}
 
 // How it looks when it has grown so far.
 - (void)draw {
@@ -704,8 +755,9 @@ static BloodcastMenu *g_menu;
     CGFloat x = a.origin.x + kFirst - kPad - kWords, top = NSMidY(a) + kPad + (now + 0.5) * kLine;
     if (bloodcast_from_right()) x = NSMaxX(a) - kFirst + kPad + kWords - b.size.width;
     x += (b.origin.x - x) * in;
-    top += (NSMaxY(b) - top) * in;
-    self.sheet.frame = NSMakeRect(x - f.origin.x, top - b.size.height - f.origin.y, b.size.width, b.size.height);
+    top += (NSMaxY(b) + self.above - top) * in;
+    self.sheet.frame = NSMakeRect(x - f.origin.x, top - self.tall - f.origin.y, b.size.width, self.tall);
+    [self edge:rest];
     for (NSInteger i = 0; i < (NSInteger)self.lines.count; i++) self.lines[(NSUInteger)i].alphaValue = i == now ? 1 : rest;
     self.mark.alphaValue = self.lit.alphaValue = rest;
     self.arrows.frame = NSMakeRect(bloodcast_from_right() ? NSMinX(a) + 4 : NSMaxX(a) - 24, NSMidY(a) - 10, 20, 20);
@@ -726,7 +778,12 @@ static BloodcastMenu *g_menu;
     }];
 }
 - (NSInteger)row_at_pointer {
-    NSPoint p = [self.sheet convertPoint:[self.panel convertPointFromScreen:NSEvent.mouseLocation] fromView:nil];
+    return [self row_at:[self.panel convertPointFromScreen:NSEvent.mouseLocation]];
+}
+- (NSInteger)row_at:(NSPoint)at {
+    // The list goes on out of sight.
+    if (!NSPointInRect(at, self.to)) return -1;
+    NSPoint p = [self.sheet convertPoint:at fromView:nil];
     for (NSUInteger i = 0; i < self.lines.count; i++) if (NSPointInRect(p, self.lines[i].frame)) return (NSInteger)i;
     return -1;
 }
@@ -738,7 +795,28 @@ static BloodcastMenu *g_menu;
     NSInteger n = (NSInteger)self.lines.count;
     if (!n) return;
     [self light:MAX(0, MIN(n - 1, to)) jump:NO];
+    [self reveal];
     announce(self.owner.window, [NSString stringWithFormat:@"%@, %ld of %ld", self.lines[(NSUInteger)self.sel].accessibilityLabel, (long)self.sel + 1, (long)n]);
+}
+// Scrolls as little as it takes to have the lit line in full, and a part of the next one.
+- (void)reveal {
+    CGFloat y = kPad + self.sel * kLine, high = self.to.size.height;
+    if (y - kLine / 2 < self.above) [self scroll_by:y - kLine / 2 - self.above]; else if (y + kLine * 1.5 > self.above + high) [self scroll_by:y + kLine * 1.5 - self.above - high];
+}
+// While one press goes past the top or the bottom, the list comes along.
+- (void)drag:(NSPoint)p {
+    p = [self.panel convertPointFromScreen:p];
+    CGFloat over = p.y > NSMaxY(self.to) - 10 ? NSMaxY(self.to) - 10 - p.y : p.y < NSMinY(self.to) + 10 ? NSMinY(self.to) + 10 - p.y : 0;
+    if (!self.went || !over || self.tall <= self.to.size.height) { [self.pull invalidate]; self.pull = nil; return; }
+    if (self.pull) return;
+    __weak BloodcastMenu *me = self;
+    self.pull = [NSTimer timerWithTimeInterval:1 / 60.0 repeats:YES block:^(NSTimer *t) {
+        if (!me.open) { [t invalidate]; return; }
+        CGFloat y = [me.panel convertPointFromScreen:NSEvent.mouseLocation].y;
+        [me scroll_by:y > NSMidY(me.to) ? -MIN(12, MAX(2, (y - NSMaxY(me.to) + 10) / 4)) : MIN(12, MAX(2, (NSMinY(me.to) + 10 - y) / 4))];
+        [me point];
+    }];
+    [NSRunLoop.mainRunLoop addTimer:self.pull forMode:NSRunLoopCommonModes];
 }
 - (void)take:(NSInteger)i {
     BloodcastPopup *b = self.owner;
@@ -757,8 +835,10 @@ static BloodcastMenu *g_menu;
         else if (c == '\r' || c == 3 || c == ' ') [self take:self.sel];
         else if (c == NSUpArrowFunctionKey) [self move:self.sel - 1];
         else if (c == NSDownArrowFunctionKey) [self move:self.sel + 1];
-        else if (c == NSHomeFunctionKey || c == NSPageUpFunctionKey) [self move:0];
-        else if (c == NSEndFunctionKey || c == NSPageDownFunctionKey) [self move:(NSInteger)self.lines.count - 1];
+        else if (c == NSHomeFunctionKey) [self move:0];
+        else if (c == NSEndFunctionKey) [self move:(NSInteger)self.lines.count - 1];
+        else if (c == NSPageUpFunctionKey) [self move:self.sel - (NSInteger)(self.to.size.height / kLine) + 1];
+        else if (c == NSPageDownFunctionKey) [self move:self.sel + (NSInteger)(self.to.size.height / kLine) - 1];
         else {
             // A letter goes to the next choice that starts with it.
             NSString *k = e.characters;
@@ -770,15 +850,22 @@ static BloodcastMenu *g_menu;
         return nil;
     }
     if (e.type == NSEventTypeMouseMoved) { [self point]; return e; }
-    if (e.type == NSEventTypeScrollWheel) return nil;
+    if (e.type == NSEventTypeScrollWheel) {
+        [self scroll_by:-(e.hasPreciseScrollingDeltas ? e.scrollingDeltaY : e.scrollingDeltaY * kLine)];
+        [self point];
+        return nil;
+    }
     NSPoint p = NSEvent.mouseLocation;
     if (e.type == NSEventTypeLeftMouseDragged) {
         // One press can open the menu and choose.
         if (hypot(p.x - self.pressed.x, p.y - self.pressed.y) > 5) self.went = YES;
+        [self drag:p];
         [self point];
         return nil;
     }
     if (e.type == NSEventTypeLeftMouseUp) {
+        [self.pull invalidate];
+        self.pull = nil;
         if (self.went) { NSInteger i = [self row_at_pointer]; if (i >= 0) [self take:i]; else [self fold]; }
         self.went = NO;
         return nil;
@@ -793,12 +880,16 @@ static BloodcastMenu *g_menu;
     self.open = NO;
     if (self.watch) [NSEvent removeMonitor:self.watch];
     self.watch = nil;
+    [self.pull invalidate];
+    self.pull = nil;
     [self.spring go:0];
 }
 - (void)end {
     self.open = NO;
     if (self.watch) [NSEvent removeMonitor:self.watch];
     self.watch = nil;
+    [self.pull invalidate];
+    self.pull = nil;
     [self.spring stop];
     self.owner.alphaValue = 1;
     [self.panel.parentWindow removeChildWindow:self.panel];
@@ -987,6 +1078,8 @@ static BloodcastMenu *g_menu;
 @property(nonatomic) BOOL filling, fresh;
 // One more than the turn of the language that the window is in, so that 0 is none.
 @property(nonatomic) uint32_t worded;
+// Whether it was made for a language that starts from the right.
+@property(nonatomic) BOOL from_right;
 // While the palette turns into this window, or back: where it was, where this one belongs, and what moves in.
 @property(nonatomic) BloodcastSpring *flow;
 @property(nonatomic) NSRect flow_from, flow_to;
@@ -1449,6 +1542,8 @@ static NSView *bloodcast_window_glass(void) {
 @property(nonatomic) BOOL tabbed;
 @end
 @implementation BloodcastSettingsWindow
+// The buttons in its corner go with the sidebar.
+- (NSUserInterfaceLayoutDirection)windowTitlebarLayoutDirection { return NSApp.userInterfaceLayoutDirection; }
 // Esc leaves, as it always did, unless a field or a recording has a use for it.
 - (void)cancelOperation:(id)sender { (void)sender; if (g_editor) [g_editor leave:nil]; else [(BloodcastSettings *)self.delegate step_out]; }
 // The pill is brighter while the arrow keys go through the pages.
@@ -1552,6 +1647,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
         styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable | NSWindowStyleMaskFullSizeContentView
         backing:NSBackingStoreBuffered defer:YES];
     self.window = w;
+    self.from_right = bloodcast_from_right();
     w.releasedWhenClosed = NO;
     w.title = W(@"Bloodcast Settings");
     w.delegate = self;
@@ -1984,7 +2080,8 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
 }
 
 - (void)fill_table:(NSArray<NSArray<NSString *> *> *)rows {
-    BOOL same = rows.count == self.rows.count;
+    // Without any from before, those in the table may be of another language.
+    BOOL same = self.rows && rows.count == self.rows.count;
     for (NSUInteger i = 0; same && i < rows.count; i++) same = [field(rows[i], 1) isEqualToString:field(self.rows[i], 1)];
     self.rows = rows;
     if (!same) { [self.table reloadData]; return; }
@@ -2015,6 +2112,8 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
         p.target = self;
         p.action = @selector(choose:);
         p.accessibilityLabel = name;
+        p.lineBreakMode = NSLineBreakByTruncatingTail;
+        [p.widthAnchor constraintLessThanOrEqualToConstant:kButtonWidest].active = YES;
         // The page may be made anew while a menu goes back into its button.
         if (g_menu && [g_menu.owner.identifier isEqualToString:key]) { p.alphaValue = 0; g_menu.owner = (BloodcastPopup *)p; }
         made = p;
@@ -2031,7 +2130,8 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     made.focusRingType = NSFocusRingTypeNone;
     made.translatesAutoresizingMaskIntoConstraints = NO;
     [made setContentHuggingPriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
-    [made setContentCompressionResistancePriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
+    // A long choice is cut before the button gets wider than it may.
+    [made setContentCompressionResistancePriority:[kind isEqualToString:@"choose"] ? NSLayoutPriorityRequired - 1 : NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
     self.controls[[NSString stringWithFormat:@"%@:%@", kind, key]] = made;
     return made;
 }
@@ -2646,9 +2746,31 @@ void bloodcast_form_open(const uint8_t *text, size_t len) {
     }
 }
 
+// A window keeps the side it was made to start from. For a language that starts from the other one, a new window takes its
+// place, where it is.
+static void turn_window(void) {
+    BloodcastSettings *old = g_settings, *new = [BloodcastSettings new];
+    NSWindow *was = old.window;
+    BOOL key = was.keyWindow;
+    [g_menu end];
+    [old.flow stop];
+    was.delegate = nil;
+    old.find.delegate = old.find_target.delegate = nil;
+    g_settings = new;
+    [new build];
+    new.came = old.came;
+    [new.window setFrame:was.frame display:NO];
+    [new.window orderWindow:NSWindowAbove relativeTo:was.windowNumber];
+    if (key) [new.window makeKeyAndOrderFront:nil];
+    [was close];
+}
+
 // Shows `text`, if the window is open.
 void bloodcast_form_show(const uint8_t *text, size_t len) {
-    @autoreleasepool { [g_settings show:bloodcast_text_of(text, len)]; }
+    @autoreleasepool {
+        if (g_settings && g_settings.from_right != bloodcast_from_right()) turn_window();
+        [g_settings show:bloodcast_text_of(text, len)];
+    }
 }
 
 // Closes the window. An alias that was still being typed is left behind as an event.

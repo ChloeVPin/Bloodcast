@@ -334,7 +334,9 @@ test "emoji are found by what they are called in Chinese" {
     assert first_for(mut s, "高兴") == "😀" && first_for(mut s, "红") == "❤️" && first_for(mut s, "爱心") == "❤️" && first_for(mut s, "猫") == "🐱"
     assert first_for(mut s, "panda") == "🐼" && first_for(mut s, "猫 宠物") == "🐱" && first_for(mut s, "汽车") == ""
     // The search offers them for a word, and not for a part of one.
-    assert has_emoji("高兴", s.emoji_names) && has_emoji("红心", s.emoji_names) && !has_emoji("红", s.emoji_names) && !has_emoji("高兴", "") && has_emoji("美國", "🇺🇸\t旗子：美國\t旗子")
+    assert has_emoji("高兴", s.emoji_names) && has_emoji("红心", s.emoji_names) && !has_emoji("红", s.emoji_names) && !has_emoji("高兴", "") && has_emoji("美國", "🇺🇸\t旗子：美國\t旗子") && has_emoji("t恤", "👕\tT恤\t衣服")
+    let shirt = Emoji { text: "👕", name: "T-shirt", words: "", group: "", said: "T恤", also: "衣服 X光" }
+    assert emoji_score("t恤", shirt) > 900 && emoji_score("x光", shirt) > 700 && emoji_score("OK 繃", Emoji { text: "🩹", name: "Adhesive bandage", words: "", group: "", said: "OK 繃" }) > 600
     // Without the names everything is as it was.
     s.emoji_names = ""
     s.emoji = EmojiBook {}

@@ -240,6 +240,8 @@ priv fn is_of_day(word: str) -> bool {
 /// it takes a word that ends it.
 priv fn goes_past(words: Vec<str>, to: u64, bare: bool) -> bool {
     let next = words[to].clone()
+    // Today at four, when that is over, is not today at nine.
+    if to > 0u64 && is_of_day(words[to - 1u64]) && among(next, "at|by") && to + 1u64 < words.len() { if is_digit(words[to + 1u64].byte(0u64)) { return true } }
     if is_of_day(next) || among(next, "and|or|before|after|past|ago|until|till|-|am|pm|a.m.|p.m.") || is_digit(next.byte(0u64)) { return true }
     if among(next, "to") && to + 1u64 < words.len() { return is_digit(words[to + 1u64].byte(0u64)) }
     bare && !among(next, "for|to|called|named|about|that|:")

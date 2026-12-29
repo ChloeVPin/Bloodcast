@@ -23,8 +23,8 @@ priv const DAYS: str = "今天 today,明天 tomorrow,昨天 yesterday,圣诞节 
 priv const WHOLE_SAID: str = "今天星期几 today,今天周几 today,今天几号 today,今天几月几号 today,今天是几号 today,今天是星期几 today,倒计时 timer,计时器 timer,定时器 timer,闹钟 alarm,秒表 stopwatch,码表 stopwatch,掷骰子 roll dice,掷硬币 flip a coin,抛硬币 flip a coin,新密码 new password,随机密码 new password,生成密码 new password,电池电量 battery level,电量 battery level,我的ip my ip,ip地址 ip address,硬盘空间 disk space,磁盘空间 disk space,剩余空间 free space,内存使用 memory usage,运行时间 uptime,系统版本 os version,电脑名称 computer name"
 
 /// The English that `typed` asks, or `None` when it is not in Chinese or not understood. `home` is the user's language, which
-/// says whose money 元 is.
-pub fn asked_in_chinese(typed: str, home: str) -> Option<str> {
+/// says whose money 元 is and when some holidays are. `today` is the number of the day, for the days of this week and the next.
+pub fn asked_in_chinese(typed: str, home: str, today: i64) -> Option<str> {
     if typed.len() > 400u64 { return .None }
     if !has_chinese(typed) {
         // The same sign is for the yen everywhere else.
@@ -37,16 +37,16 @@ pub fn asked_in_chinese(typed: str, home: str) -> Option<str> {
     if beside(WHOLE_SAID, std.text.ascii_lower_str(q)) is .Some(to) { return .Some(to) }
     if asked_reminder(said, q) is .Some(to) { return .Some(to) }
     if asked_timer(q) is .Some(to) { return .Some(to) }
-    if asked_translation(said, q) is .Some(to) { return .Some(to) }
+    if asked_translation(typed.trim()) is .Some(to) { return .Some(to) }
     if asked_time(q) is .Some(to) { return .Some(to) }
-    if asked_days(q) is .Some(to) { return .Some(to) }
+    if asked_days(q, home, today) is .Some(to) { return .Some(to) }
     if asked_share(q) is .Some(to) { return .Some(to) }
     if asked_change(q, home) is .Some(to) { return .Some(to) }
     written_sum(q)
 }
 
 /// `typed` for all that answers questions: the English of a Chinese one, or itself.
-pub fn as_asked(s: State, typed: str) -> str { asked_in_chinese(typed, s.tongue.code) ?? typed.clone() }
+pub fn as_asked(s: State, typed: str) -> str { asked_in_chinese(typed, s.tongue.code, local_day(moment_of(s))) ?? typed.clone() }
 
 /// The example of a question for people who read Chinese, or `None` where only the English is understood.
 pub fn chinese_example(typed: str, home: str) -> Option<str> {
@@ -86,8 +86,8 @@ priv fn in_simple(text: str) -> str {
     out
 }
 
-/// Without a question mark or a full stop, and what only asks nicely.
-priv fn bare_question(typed: str) -> str {
+/// Without a question mark or a full stop.
+priv fn before_mark(typed: str) -> str {
     let q = typed.trim()
     let going = true
     while going {
@@ -98,6 +98,16 @@ priv fn bare_question(typed: str) -> str {
                 going = true
             }
         }
+    }
+    q
+}
+
+/// And without what only asks nicely.
+priv fn bare_question(typed: str) -> str {
+    let q = before_mark(typed)
+    let going = true
+    while going {
+        going = false
         for lead in ["請問", "请问", "請", "请", "帮我", "幫我", "设置", "設置", "設定", "设定"] {
             if q.len() > lead.len() && q.starts_with(lead) {
                 q = q[lead.len()..].trim()
@@ -230,6 +240,9 @@ priv fn number_at(text: str) -> Option<(str, u64)> {
     .Some(("$sum", at))
 }
 
+/// 八五, where it cannot be eight or five.
+priv fn two_digits(text: str) -> Option<str> { if text.len() == 6u64 { .Some("${digit_of(sign_at(text, 0u64))?}${digit_of(sign_at(text, 3u64))?}") } else { .None } }
+
 /// All of `text` as a number.
 priv fn all_number(text: str) -> Option<str> {
     let (n, end) = number_at(text)?
@@ -340,13 +353,19 @@ priv fn clock_of(text: str) -> Option<str> {
 }
 
 /// All of `text` as a day: 圣诞节, 12月25日, 2027年1月1号, 周五, 下周一.
-priv fn day_said(text: str) -> Option<str> {
+priv fn day_said(text: str, home: str, today: i64) -> Option<str> {
     let rest = text.replace(" ", "")
+    if home == "zh-Hant" { if beside("父亲节 august 8,儿童节 april 4,国庆节 october 10,国庆 october 10,国庆日 october 10,双十节 october 10", rest) is .Some(d) { return .Some(d) } }
+    if home == "zh-HK" { if beside("儿童节 april 4", rest) is .Some(d) { return .Some(d) } }
     if beside(DAYS, rest) is .Some(d) { return .Some(d) }
     for lead in ["下周", "下个星期", "下星期", "下礼拜", "这周", "本周", "周", "星期", "礼拜"] {
         let .Some(which) = after_start(rest, lead) else { continue }
         let day = beside("一 monday,二 tuesday,三 wednesday,四 thursday,五 friday,六 saturday,日 sunday,天 sunday", which)?
-        return .Some(if lead.starts_with("下") { "next $day" } else { day })
+        if !lead.starts_with("下") && !lead.starts_with("这") && !lead.starts_with("本") { return .Some(day) }
+        // A week goes from Monday to Sunday here, so this one may have its Wednesday behind it.
+        let nth = (["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"].find_index(|d| d == day) ?? 0u64).to_i64()
+        let on = civil(today - floor_mod(today + 3, 7) + nth + if lead.starts_with("下") { 7 } else { 0 })
+        return .Some("${std.text.ascii_lower_str(MONTH_NAMES.split(" ")[on.month.to_u64() - 1u64])} ${on.day} ${on.year}")
     }
     let year = ""
     let (n, end) = number_at(rest)?
@@ -388,7 +407,7 @@ priv fn asked_reminder(said: str, q: str) -> Option<str> {
         let simple = in_simple(what)
         let to = simple.len()
         while to > 0u64 {
-            if simple.is_char_boundary(to) { if when_said(simple[0u64..to]) is .Some(w) { return reminder(w, what[to..].trim()) } }
+            if simple.is_char_boundary(to) && ends_there(simple, to) { if when_said(simple[0u64..to]) is .Some(w) { return reminder(w, what[to..].trim()) } }
             to -= 1
         }
         return .None
@@ -396,9 +415,35 @@ priv fn asked_reminder(said: str, q: str) -> Option<str> {
     reminder(when_said(when)?, what)
 }
 
+/// What counts things, and so does not follow the minutes: 5点三个人开会.
+priv const THINGS_COUNTED: str = "个号楼人点分层名位件斤元块岁年月天周份页次条张只本公千万百十秒小时"
+
+/// Whether a time that ends at `to` in `text` is over there, and what comes next is no part of its last word: 5点一起吃饭 is at
+/// five, and 8点整理房间 at eight.
+priv fn ends_there(text: str, to: u64) -> bool {
+    let time = text[0u64..to]
+    let next = text[to..]
+    if next.len() == 0u64 || next.starts_with(" ") { return !time.ends_with(" ") }
+    let then = sign_at(text, to)
+    if time.ends_with("半") { return !"价天年个夜小成票日月".contains(then) || then.len() == 0u64 }
+    if time.ends_with("整") { return !"理个合体形顿套改治天夜".contains(then) || then.len() == 0u64 }
+    if time.ends_with("分") || time.ends_with("点") || time.ends_with("刻") || time.ends_with("时") { return then != "钟" }
+    let last = if to >= 3u64 { sign_at(text, to - 3u64) } else { "" }
+    let digit = is_digit(text.byte(to - 1u64))
+    if !digit && digit_of(last) is .None && power_of(last) == 0 { return true }
+    // Minutes without a word for them have two places, and stand right after the hour.
+    if !next.starts_with("一起") && (is_digit(text.byte(to)) || digit_of(then) is .Some(_) || (then.len() > 0u64 && THINGS_COUNTED.contains(then))) { return false }
+    let at = time.rfind("点") ?? return true
+    let minutes = time[at + 3u64..]
+    !minutes.contains(" ") && minutes.len() == if digit { 2u64 } else { minutes.len() } && (digit || minutes.len() >= 6u64)
+}
+
+/// As a reminder has it, which knows days.
+priv fn span_until(secs: i64) -> str { if secs >= 172800 && secs % 86400 == 0 { "${secs / 86400} days" } else { span_said(secs) } }
+
 priv fn when_said(text: str) -> Option<str> {
-    if after_start(text, "过") is .Some(p) { if length_meant(p) is .Some(secs) { return .Some("in ${span_said(secs)}") } }
-    for end in ["以后", "之后", "后"] { if before_end(text, end) is .Some(p) { return .Some("in ${span_said(length_meant(p)?)}") } }
+    if after_start(text, "过") is .Some(p) { if length_meant(p) is .Some(secs) { return .Some("in ${span_until(secs)}") } }
+    for end in ["以后", "之后", "后"] { if before_end(text, end) is .Some(p) { return .Some("in ${span_until(length_meant(p)?)}") } }
     clock_of(after_start(text, "在") ?? text)
 }
 
@@ -409,21 +454,39 @@ priv fn reminder(when: str, what: str) -> Option<str> {
     .Some(if to.len() > 0u64 { "remind me $when $link $to" } else if when.starts_with("in ") { "timer ${when[3u64..]}" } else { "alarm $when" })
 }
 
-priv fn asked_translation(said: str, q: str) -> Option<str> {
-    let text = said.clone()
-    let into = ""
+/// Words that begin as the particle does which says what is to be translated.
+priv const WHOLE_WORDS: str = "将来|将军|将要|将近|把手|把握|把关|把戏|把柄|把式"
+
+/// What is to be translated stays as it is typed, with its question mark and its manners.
+priv fn asked_translation(typed: str) -> Option<str> {
+    let text = typed.clone()
+    let going = true
+    while going {
+        going = false
+        for lead in ["請", "请", "帮我", "幫我"] {
+            let .Some(rest) = after_start(text, lead) else { continue }
+            if ["翻译", "把", "将", "帮我", "请"].any(|x| in_simple(rest).starts_with(x)) {
+                text = rest
+                going = true
+            }
+        }
+    }
+    let said = before_mark(text)
+    let q = in_simple(said)
     for by in ["翻译成", "翻译为", "译成", "用"] {
-        let at = q.find(by) ?? continue
+        // 信用卡用英语怎么说
+        let at = q.rfind(by) ?? continue
         let name = q[at + by.len()..].trim()
         if by == "用" { name = before_end(name, "怎么说") ?? before_end(name, "怎么讲") ?? continue }
-        into = " to ${beside(LANGUAGES_SAID, name)?}"
-        text = said[0u64..at].trim()
-        break
+        let into = beside(LANGUAGES_SAID, name) ?? continue
+        let what = said[0u64..at].trim()
+        let simple = in_simple(what)
+        if by != "用" && !among(simple, WHOLE_WORDS) && (simple.starts_with("把") || simple.starts_with("将")) { what = what[3u64..].trim() }
+        return if what.len() == 0u64 { .None } else { .Some("translate $what to $into") }
     }
-    let simple = in_simple(text)
-    if into.len() == 0u64 { text = text[(simple.len() - after_start(simple, "翻译")?.len())..].trim() } else if simple.starts_with("把") || simple.starts_with("将") { text = text[3u64..].trim() }
-    if text.len() == 0u64 { return .None }
-    .Some("translate $text$into")
+    let _ = after_start(in_simple(text), "翻译")?
+    let what = text[6u64..].trim()
+    if what.len() == 0u64 { .None } else { .Some("translate $what") }
 }
 
 priv fn asked_time(q: str) -> Option<str> {
@@ -435,18 +498,28 @@ priv fn asked_time(q: str) -> Option<str> {
     .None
 }
 
-priv fn asked_days(q: str) -> Option<str> {
+priv fn asked_days(q: str, home: str, today: i64) -> Option<str> {
     for end in ["还有几天", "还有多少天", "还有多久", "还剩几天", "还剩多少天", "有几天", "有多少天"] {
         let .Some(day) = before_end(q, end) else { continue }
-        for lead in ["距离", "离", "距", "到"] { if after_start(day, lead) is .Some(d) { day = d } }
-        return .Some("days until ${day_said(day)?}")
+        let until = end.starts_with("还")
+        for lead in ["距离", "离", "距", "到"] {
+            if after_start(day, lead) is .Some(d) {
+                day = d
+                until = true
+            }
+        }
+        // 国庆节有几天 asks how long it is.
+        if !until { return .None }
+        return .Some("days until ${day_said(day, home, today)?}")
     }
     let rest = q.clone()
     for end in ["是几月几号", "是几号", "是哪天", "是哪一天", "是星期几", "是周几"] { if before_end(rest, end) is .Some(r) { rest = r } }
-    if rest.len() < q.len() { if day_said(rest) is .Some(d) { return .Some(d) } }
+    if rest.len() < q.len() { if day_said(rest, home, today) is .Some(d) { return .Some(d) } }
     for way in [("以后", "from now"), ("之后", "from now"), ("后", "from now"), ("以前", "ago"), ("之前", "ago"), ("前", "ago")] {
         let .Some(part) = before_end(rest, way.0) else { continue }
         let (n, end) = number_at(part)?
+        // 2020年以后 is after that year.
+        if n.len() == 4u64 && (n.starts_with("19") || n.starts_with("20")) && sign_at(part, end) == "年" { return .None }
         let unit = beside("天 days,周 weeks,个星期 weeks,星期 weeks,个礼拜 weeks,个月 months,年 years", part[end..].trim())?
         return .Some("$n $unit ${way.1}")
     }
@@ -460,9 +533,13 @@ priv fn asked_share(q: str) -> Option<str> {
         // 八折 leaves 80%, and 85折 leaves 85%.
         let at = r.find("打") ?? return .None
         let of = all_number(r[0u64..at].trim())?
-        let left = std.num.parse_i64(all_number(r[at + 3u64..].trim())?) ?? return .None
-        if left < 1 || left > 99 { return .None }
-        return .Some("${100 - if left < 10 { left * 10 } else { left }}% off $of")
+        let part = r[at + 3u64..].trim()
+        let said = all_number(part) ?? two_digits(part)?
+        let left = std.num.parse_f64(said) ?? return .None
+        // 8.5折 and 85折 are the same, and 十折 is the full price.
+        let share = (if left < 10.0 { left * 10.0 } else { left } + 0.5).to_i64()
+        if left <= 0.0 || left == 10.0 || share > 99 { return .None }
+        return .Some("${100 - share}% off $of")
     }
     let at = rest.find("的") ?? return .None
     let of = all_number(rest[0u64..at].trim())?
@@ -490,7 +567,12 @@ priv fn amount_of(text: str, home: str) -> Option<str> {
 priv fn asked_change(q: str, home: str) -> Option<str> {
     for by in ["等于多少", "是多少", "等于几", "合多少", "有多少", "可以换多少", "能换多少", "换多少", "兑换成", "转换成", "换算成", "换算为", "转换为", "换成", "转成", "兑换", "兑"] {
         let at = q.find(by) ?? continue
-        return .Some("${amount_of(q[0u64..at].trim(), home)?} to ${measure(q[at + by.len()..].trim(), home)?}")
+        let from = amount_of(q[0u64..at].trim(), home)?
+        let to = measure(q[at + by.len()..].trim(), home)?
+        // 1T等于多少G is about a disk.
+        if ["K", "M", "G", "T", "KB", "MB", "GB", "TB"].any(|u| to == u) && ["K", "M", "G", "T"].any(|u| from.ends_with(" $u")) { from.push("B") }
+        if ["K", "M", "G", "T"].any(|u| to == u) && ["KB", "MB", "GB", "TB"].any(|u| from.ends_with(" $u")) { to.push("B") }
+        return .Some("$from to $to")
     }
     // An amount alone, which is told in what people turn it into most. Names are written with 一 and 三 too.
     let to = amount_of(q, home)?
