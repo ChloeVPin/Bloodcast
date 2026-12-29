@@ -109,6 +109,7 @@ A new look in glass, and a lot more to find: emoji, windows, bookmarks, timers, 
 ### Speed and feel
 
 - **Faster.** Bloodcast opens sooner, in steady use and after a rest, and slow app icons no longer hold it up
+- **Two downloads for the Mac.** One for Apple silicon and one for Intel, so that each has only what your Mac needs. Homebrew picks the right one
 - **Better typing.** The cursor stands between the right letters, also in Hebrew and Arabic. Click twice to mark a word, three times for everything, or drag
 - **Long lists.** Page Up and Page Down go through them, and Cmd+Up and Cmd+Down to their ends
 - **Newer versions.** Bloodcast looks every four hours instead of once a day, and at once with Check Now in Settings, About

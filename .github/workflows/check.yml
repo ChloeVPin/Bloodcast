@@ -47,14 +47,18 @@ jobs:
       - run: python3 -B benchmarks/workload.py --check
       - run: python3 -B scripts/texts.py check
       - run: ./tests/native/run.sh
-      - run: ./scripts/make-app.sh
-      - name: Check the minimum macOS version of the app and executable
+      - name: Build and pack the app for each kind of Mac, and check the oldest macOS it is for
         shell: bash
         run: |
           app=dist/Bloodcast.app/Contents
-          plutil -extract LSMinimumSystemVersion raw "$app/Info.plist" | grep -Fx 15.0
-          xcrun vtool -show-build "$app/MacOS/bloodcast" | grep -cE '^[[:space:]]*minos 15\.0$' | grep -Fx 2
-          lipo "$app/MacOS/bloodcast" -verify_arch arm64 x86_64
+          # The one for Apple silicon comes last and stays, for the size below.
+          for arch in x86_64 arm64; do
+            ./scripts/make-app.sh "$arch"
+            plutil -extract LSMinimumSystemVersion raw "$app/Info.plist" | grep -Fx 15.0
+            xcrun vtool -show-build "$app/MacOS/bloodcast" | grep -cE '^[[:space:]]*minos 15\.0$' | grep -Fx 1
+            lipo -archs "$app/MacOS/bloodcast" | grep -Fx "$arch"
+            ditto -c -k --norsrc --noextattr --keepParent dist/Bloodcast.app "Bloodcast-check-$arch.zip"
+          done
       - name: Report packaged size
         # A pull request builds its base too, so once is enough.
         if: matrix.os == 'macos-26'
@@ -62,14 +66,11 @@ jobs:
           # What the merge that is checked out goes onto. The base in the event is not here once main has moved on.
           BASE_SHA: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
         run: ./scripts/report-size.sh >> "$GITHUB_STEP_SUMMARY"
-      - name: Pack
-        if: matrix.os == 'macos-26'
-        run: ditto -c -k --norsrc --noextattr --keepParent dist/Bloodcast.app Bloodcast-check.zip
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: matrix.os == 'macos-26'
         with:
           name: app
-          path: Bloodcast-check.zip
+          path: Bloodcast-check-*.zip
           if-no-files-found: error
           retention-days: 7
 
@@ -88,7 +89,7 @@ jobs:
           name: app
       - name: Run the self-check
         run: |
-          unzip -q Bloodcast-*.zip
+          unzip -q "Bloodcast-check-$(uname -m).zip"
           codesign --verify --strict Bloodcast.app
           mkdir home frames
           echo "$(sw_vers -productVersion) on $(uname -m)"

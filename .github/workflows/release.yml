@@ -38,19 +38,22 @@ jobs:
       - run: blood check
       - run: blood lint
       - run: blood test
-      - run: ./scripts/make-app.sh
-      - name: Pack
+      - name: Build and pack the app for each kind of Mac
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          plutil -extract CFBundleShortVersionString raw dist/Bloodcast.app/Contents/Info.plist | grep -Fx "$VERSION"
           mkdir out
           ./scripts/release-notes.sh "$VERSION" > out/notes.md
-          # Extended attributes would become extra files in the zip, which break the signature for some unpackers.
-          ditto -c -k --norsrc --noextattr --keepParent dist/Bloodcast.app "out/Bloodcast-$VERSION.zip"
-          unzip -q "out/Bloodcast-$VERSION.zip" -d "$RUNNER_TEMP/unpacked"
-          codesign --verify --strict "$RUNNER_TEMP/unpacked/Bloodcast.app"
-          lipo "$RUNNER_TEMP/unpacked/Bloodcast.app/Contents/MacOS/bloodcast" -verify_arch arm64 x86_64
+          for KIND in arm64:apple-silicon x86_64:intel; do
+            ARCH=${KIND%:*} ZIP="out/Bloodcast-$VERSION-${KIND#*:}.zip" APP="$RUNNER_TEMP/${KIND%:*}/Bloodcast.app"
+            ./scripts/make-app.sh "$ARCH"
+            # Extended attributes would become extra files in the zip, which break the signature for some unpackers.
+            ditto -c -k --norsrc --noextattr --keepParent dist/Bloodcast.app "$ZIP"
+            unzip -q "$ZIP" -d "$RUNNER_TEMP/$ARCH"
+            codesign --verify --strict "$APP"
+            plutil -extract CFBundleShortVersionString raw "$APP/Contents/Info.plist" | grep -Fx "$VERSION"
+            lipo -archs "$APP/Contents/MacOS/bloodcast" | grep -Fx "$ARCH"
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release
@@ -74,7 +77,7 @@ jobs:
           name: release
       - name: Run the self-check
         run: |
-          unzip -q Bloodcast-*.zip
+          case $(uname -m) in arm64) unzip -q Bloodcast-*-apple-silicon.zip ;; *) unzip -q Bloodcast-*-intel.zip ;; esac
           codesign --verify --strict Bloodcast.app
           mkdir home frames
           echo "$(sw_vers -productVersion) on $(uname -m)"
@@ -116,6 +119,7 @@ jobs:
       - run: |
           find linux -type f -name "bloodcast-*-linux-*" -exec mv -t out {} +
           [ "$(find out -name "*-linux-*" | wc -l)" = 6 ]
+          [ "$(find out -name "*.zip" | wc -l)" = 2 ]
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |

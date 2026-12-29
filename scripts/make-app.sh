@@ -1,6 +1,9 @@
 #!/bin/sh
 # Build Bloodcast and wrap it in dist/Bloodcast.app.
 #
+#   scripts/make-app.sh           for this Mac
+#   scripts/make-app.sh x86_64    for a Mac with Intel, or arm64 for one with Apple silicon
+#
 # It is signed ad hoc unless BLOODCAST_SIGN_ID names a signing identity. macOS ties the permission
 # to paste to the signature, so an ad hoc build has to be allowed again after every rebuild.
 #
@@ -8,20 +11,24 @@
 # permissions. The one entitlement lets the system actions talk to Finder and System Events.
 set -eu
 cd "$(dirname "$0")/.."
+ARCH=${1:-$(uname -m)}
 VERSION=$(sed -n 's/^ *version: "\(.*\)"$/\1/p' package.blood)
 [ -n "$VERSION" ] || { echo "make-app.sh: package.blood has no version" >&2; exit 1; }
 # The packages named in package.lock, checked against its hashes. Quick when they are there already.
 blood pkg fetch
 # The oldest macOS that Bloodcast runs on, for the executable and for Info.plist below.
 export MACOSX_DEPLOYMENT_TARGET=15.0
-blood build --release --opt s
-# The same for Intel. Blood 0.0.23 can only link that as one piece.
-blood build --release --opt s --target x86_64-apple-macosx15.0 --lto=full -o bloodcast-intel
+case $ARCH in
+    arm64) BUILT=bloodcast; blood build --release --opt s ;;
+    # Blood 0.0.23 can only link this as one piece.
+    x86_64) BUILT=bloodcast-intel; blood build --release --opt s --target x86_64-apple-macosx15.0 --lto=full -o $BUILT ;;
+    *) echo "usage: make-app.sh [arm64|x86_64]" >&2; exit 2 ;;
+esac
 APP=dist/Bloodcast.app
 # Start from nothing: a file left from an older build would be signed and shipped too.
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-lipo -create bloodcast bloodcast-intel -output "$APP/Contents/MacOS/bloodcast"
+cp "$BUILT" "$APP/Contents/MacOS/bloodcast"
 cp assets/Bloodcast.icns "$APP/Contents/Resources/Bloodcast.icns"
 cp LICENSE THIRD_PARTY.md "$APP/Contents/Resources/"
 # What’s New shows it when GitHub can’t be reached.
@@ -61,4 +68,4 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 PLIST
 codesign --force --options runtime --entitlements scripts/bloodcast.entitlements --sign "${BLOODCAST_SIGN_ID:--}" "$APP"
 codesign --verify --strict "$APP"
-echo "built $APP $VERSION"
+echo "built $APP $VERSION for $ARCH"
