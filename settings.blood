@@ -170,6 +170,8 @@ pub enum PaneMsg {
     SearchWith(str)
     /// How much shows through the glass, and whether Bloodcast is light.
     SeeThrough(i64)
+    /// What the round button of that number opens.
+    SetRound { at: u64, target: str }
     Appear(str)
     Speak(str)
     ChooseApp
@@ -427,6 +429,12 @@ priv fn apply_pane(mut s: State, move msg: PaneMsg) {
             s.prefs.glass = n
             s.changed.push(("glass", "$n"))
         }
+        .SetRound { at, target } => {
+            if at >= s.prefs.rounds.len() { return }
+            s.prefs.rounds[at] = target.clone()
+            s.changed.push(("button_${at + 1u64}", target))
+            settle_rounds(mut s)
+        }
         .Appear(how) => {
             s.prefs.appearance = how.clone()
             s.changed.push(("appearance", how))
@@ -580,6 +588,21 @@ priv fn danger(s: State, what: Danger, key: str, label: str) -> Control {
     .Push { key: key.clone(), label: if asked { "Click Again to $label" } else { "$label" }, danger: asked }
 }
 
+/// What each of the round buttons beside the search bar opens: the views, and the user's favorites.
+priv fn round_rows(s: State) -> Vec<FormRow> {
+    let choices: Vec<(str, str)> = [(APPS_BUTTON.clone(), "Apps")]
+    for c in builtin_commands() { if view_named(c.kind) is .Some(_) || c.kind == "downloads" { choices.push(("view:${c.kind}", c.name.clone())) } }
+    for key in s.favorites { if !choices.any(|c| c.0 == key) { if find_target(s, key) is .Some(item) { choices.push((key.clone(), said_title(s, item))) } } }
+    let out: Vec<FormRow> = []
+    for i in 0..s.prefs.rounds.len() {
+        let value = s.prefs.rounds[i].clone()
+        let all = choices.clone()
+        if !all.any(|c| c.0 == value) { all.push((value.clone(), if s.rounds.get_view(i) is .Some(r) { r.title.clone() } else { "Unavailable" })) }
+        out.push(FormRow { key: "round:$i", title: "Round button ${i + 1u64}", sub: if i == 0u64 { "They appear beside the search bar when the pointer moves" } else { "" }, also: "circle apps files favorites", controls: [Control.Choose { key: "round:$i", value, choices: all }] })
+    }
+    out
+}
+
 priv fn general_groups(s: State) -> Vec<FormGroup> {
     let recording = s.pane.recording && s.pane.record_for.len() == 0u64
     let refused = s.refusal.len() > 0u64 && !s.by_hand && !recording
@@ -623,6 +646,7 @@ priv fn general_groups(s: State) -> Vec<FormGroup> {
         looks
         FormRow { key: "glass", title: "See-through glass", sub: "How much of the desktop shows through the search window", also: "transparency opacity transparent look", controls: [Control.Slide { key: "glass", value: s.prefs.glass }] }
     ] })
+    if s.os is .Mac { out.push(FormGroup { rows: round_rows(s) }) }
     out
 }
 
@@ -1004,6 +1028,7 @@ pub fn pane_event(s: State, key: str, value: str) -> Option<PaneMsg> {
         "input_source" => .Some(.InputSource(value.clone()))
         "web" => .Some(.SearchWith(value.clone()))
         "glass" => .Some(.SeeThrough(std.num.parse_i64(value) ?? 25))
+        "round" => .Some(.SetRound { at: std.text.parse_u64(rest) ?? 9u64, target: value.clone() })
         "language" => .Some(.Speak(value.clone()))
         "improve" => .Some(.Do(.Open("$REPO_URL/tree/main/languages")))
         "appearance" => .Some(.Appear(value.clone()))

@@ -17,10 +17,46 @@ pub const CHIP_GAP: f32 = 8.0
 /// Above the first row where neither chips nor a label stand.
 pub const LIST_PAD: f32 = 10.0
 
-/// A round button beside the bar: its icon, and what it opens.
-@derive(Copy, Eq)
-pub enum Round { Apps, Files, Clipboard }
-pub const ROUNDS: [Round; 3] = [Round.Apps, Round.Files, Round.Clipboard]
+/// A round button beside the bar.
+pub struct Round {
+    /// What it opens: `APPS_BUTTON`, or the key of a result.
+    pub target: str
+    pub title: str
+    pub art: ArtSpec
+}
+pub const ROUNDS: u64 = 3
+/// The one that lists every app.
+pub const APPS_BUTTON: str = "apps"
+pub fn usual_rounds() -> Vec<str> { [APPS_BUTTON.clone(), "view:files", "view:clipboard"] }
+
+/// Look up what the round buttons open. One that is not there any more goes back to what it was at first.
+pub fn settle_rounds(mut s: State) {
+    let out: Vec<Round> = []
+    let usual = usual_rounds()
+    for i in 0..ROUNDS { out.push(round_of(s, s.prefs.rounds[i]) ?? round_of(s, usual[i]) ?? Round { target: usual[i].clone(), title: "", art: round_art("apps") }) }
+    s.rounds = out
+}
+
+priv fn round_of(s: State, target: str) -> Option<Round> {
+    if target == APPS_BUTTON { return .Some(Round { target: target.clone(), title: "Apps", art: round_art("apps") }) }
+    let item = find_target(s, target)?
+    let art = row_art(item, false)
+    .Some(Round {
+        target: target.clone(), title: said_title(s, item)
+        art: if target == "view:clipboard" { round_art("layers") } else if art.kind is .Glyph { round_art(art.name) } else { ArtSpec { size: 34.0, stands: .Middle, pt: if art.kind is .Emoji { 26.0 } else { art.pt }, tall: 0.0, ..art } }
+    })
+}
+
+/// A chip is remembered like a result.
+pub fn chip_key(kind: str) -> str { "chip:$kind" }
+
+/// Put the chips in order, those that are used most first and the others as they were.
+pub fn settle_chips(mut s: State) {
+    let all: Vec<(str, f64, u64)> = []
+    for i in 0..CHIPS.len() { all.push((CHIPS[i].0.clone(), heat_of(s.habits, chip_key(CHIPS[i].0), s.now), i)) }
+    all.sort_by { a, b => if a.1 > b.1 { .Less } else if a.1 < b.1 { .Greater } else { a.2.cmp(b.2) } }
+    s.chip_order = [c.0.clone() for c in all]
+}
 
 /// What the chips narrow the search to, as `State.only` and in words, in the order in which they stand.
 pub const CHIPS: [(str, str); 8] = [("app", "Apps"), ("file", "Files"), ("command", "Commands"), ("snippet", "Snippets"), ("note", "Quick Notes"), ("setting", "System Settings"), ("system", "System actions"), ("web", "Web")]
@@ -48,6 +84,7 @@ pub fn chips(s: State) -> Vec<(str, str)> {
     if !is_plain_search(s) || (s.query.trim().len() == 0u64 && s.only.len() == 0u64) { return [] }
     let out: Vec<(str, str)> = []
     for c in CHIPS { if s.kinds.contains(c.0) || s.only == c.0 { out.push((c.0.clone(), c.1.clone())) } }
+    if s.chip_order.len() > 0u64 { out.sort_by { a, b => (s.chip_order.find_index(|k| k == a.0) ?? 0u64).cmp(s.chip_order.find_index(|k| k == b.0) ?? 0u64) } }
     if out.len() > 1u64 || s.only.len() > 0u64 { out } else { [] }
 }
 

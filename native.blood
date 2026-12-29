@@ -242,7 +242,7 @@ fn sync_glass(s: State, w: ui.Scene<Msg>) -> bool needs { Native } {
     let rects: Vec<f32> = []
     let now = panel_laid_out(s, w)
     push_place(mut rects, now, panel_radius(now.h), 1.0)
-    for i in 0..ROUNDS.len() {
+    for i in 0..ROUNDS {
         let r = w.rect_of(round_id(i)) ?? ui.Rect.zero()
         push_place(mut rects, r, r.h / 2.0, split_shown(now))
     }

@@ -54,6 +54,7 @@ fn load_fixture(mut s: State) needs { std.sys.Fs } {
     settle_snippets(mut s.snippets)
     s.can_paste = true
     s.front_app = "Notes"
+    settle_rounds(mut s)
     rebuild(mut s)
 }
 

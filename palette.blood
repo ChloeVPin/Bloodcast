@@ -489,6 +489,10 @@ pub struct State {
     pub icon_look: u64 = 0u64
     /// How much shows through the glass, as macOS was told last.
     pub seen_through: i64 = -1
+    /// The round buttons beside the bar, see `settle_rounds`.
+    pub rounds: Vec<Round> = []
+    /// The kinds of the chips, those that are used most first. It only changes while the palette is hidden.
+    pub chip_order: Vec<str> = []
     /// The user asked macOS for more contrast.
     pub more_contrast: bool = false
 }
@@ -537,7 +541,9 @@ pub enum Msg {
     /// Narrow the search to a chip, or with the one that is chosen show everything again.
     Narrow(str)
     /// A round button beside the bar.
-    Beside(Round)
+    Beside(u64)
+    /// The next chip, or the one before.
+    StepChip(bool)
     /// Give the selected row an alias or a shortcut, in Settings.
     AddKeys
     /// The pointer moved while the palette is only the bar.
@@ -620,6 +626,8 @@ pub fn load_all(mut s: State) needs { std.sys.Fs, std.sys.Env } {
     s.watch = load_watch()
     for u in unread { s.problems.push(u.clone()) }
     settle_habits(mut s.habits, s.now)
+    settle_chips(mut s)
+    settle_rounds(mut s)
     s.notice = problem_summary(s)
     rebuild(mut s)
 }
@@ -646,6 +654,7 @@ pub fn reload_files(mut s: State) needs { std.sys.Fs, std.sys.Env } {
     s.notes = Notes {}
     s.bindings = load_bindings(s.prefs.hotkey, mut problems)
     s.problems = problems
+    settle_rounds(mut s)
     // The palette may be open.
     if !s.prefs.paste { s.can_paste = false }
     drop_unwanted(mut s)
@@ -1808,7 +1817,7 @@ pub fn update(mut s: State, move msg: Msg) {
             s.look.peek = !s.look.peek && selected_file(s).len() > 0u64
         }
         .OpenViews => if menu { close_menu(mut s) } else { open_views(mut s) },
-        .OpenFilter => if menu { close_menu(mut s) } else { open_filter(mut s) },
+        .OpenFilter => if menu { close_menu(mut s) } else if is_plain_search(s) { update(mut s, .StepChip(false)) } else { open_filter(mut s) },
         .Openers { path, apps } => {
             let items: Vec<MenuItem> = []
             for line in apps.lines() {
@@ -1824,13 +1833,32 @@ pub fn update(mut s: State, move msg: Msg) {
             place_menu(mut s, .None)
         }
         .Narrow(kind) => if menu { close_menu(mut s) } else if is_plain_search(s) {
-            s.only = if s.only == kind { "" } else { kind.clone() }
+            let on = s.only != kind
+            s.only = if on { kind.clone() } else { "" }
+            if on {
+                note_use(mut s.habits, chip_key(kind), s.now)
+                s.habits_dirty = true
+            }
             restart(mut s)
         }
-        .Beside(r) => match r {
-            .Apps => update(mut s, .Narrow("app"))
-            .Files => update(mut s, .SetMode(.Files))
-            .Clipboard => update(mut s, .SetMode(.Clipboard))
+        .Beside(i) => {
+            let .Some(r) = s.rounds.get_cloned(i) else { return }
+            if r.target == APPS_BUTTON {
+                s.only = "app"
+                restart(mut s)
+            } else { press_shortcut(mut s, r.target, true) }
+        }
+        .StepChip(back) => {
+            if !leave_menu(mut s) { return }
+            // One step more leads to everything again.
+            let all: Vec<str> = [""]
+            for c in chips(s) { all.push(c.0.clone()) }
+            if all.len() < 2u64 { return }
+            let at = all.find_index(|c| c == s.only) ?? 0u64
+            let to = all[(at + if back { all.len() - 1u64 } else { 1u64 }) % all.len()].clone()
+            if s.only == to { return }
+            s.only = to
+            restart(mut s)
         }
         .AddKeys => {
             if !leave_menu(mut s) { return }
@@ -2163,6 +2191,7 @@ pub fn reset_after_hide(mut s: State) {
     s.tried = .None
     leave_printed(mut s)
     s.only = ""
+    settle_chips(mut s)
     s.emoji = EmojiBook {}
     s.bookmarks = Bookmarks {}
     s.projects = Projects {}

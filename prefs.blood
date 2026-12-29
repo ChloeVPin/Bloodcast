@@ -11,7 +11,7 @@ pub fn default_skip(os: Os) -> str { os.pick("Passwords, Keychain Access", "KeeP
 
 /// The settings file to start with.
 pub fn default_settings(os: Os) -> str {
-    if !(os is .Linux) { return "$SETTINGS#\n# How much of the desktop shows through the glass, from 0 to 100, and whether Bloodcast is light or\n# dark: auto goes by the system.\nglass = 25\nappearance = auto\n" }
+    if !(os is .Linux) { return "$SETTINGS#\n# How much of the desktop shows through the glass, from 0 to 100, and whether Bloodcast is light or\n# dark: auto goes by the system.\nglass = 25\nappearance = auto\n#\n# What the round buttons beside the search bar open: apps, a view such as view:snippets, or the key of a\n# favorite as it stands in favorites.txt.\nbutton_1 = apps\nbutton_2 = view:files\nbutton_3 = view:clipboard\n" }
     let out = SETTINGS.replace("Cmd+", "Ctrl+").replace("of cmd, option, ctrl", "of super, alt, ctrl").replace("option+space", "alt+space")
     out = out.replace(default_skip(.Mac), default_skip(.Linux)).replace("or mac.", "or mac, which is this whole computer.")
     out = out.replace("#\n# The keyboard layout for the search on a Mac: keep, latin or the ID of one.\ninput_source = keep\n", "")
@@ -48,6 +48,8 @@ pub struct Prefs {
     pub web: str = "google"
     /// The number of a tone in `TONES`.
     pub skin_tone: u64 = 0
+    /// What the round buttons open, as `APPS_BUTTON` or the key of a result.
+    pub rounds: Vec<str> = usual_rounds()
     /// How much shows through the glass, up to 100.
     pub glass: i64 = 25
     /// Light, dark, or as the system is.
@@ -432,6 +434,10 @@ pub fn parse_prefs(text: str, mut problems: Vec<str>) -> Prefs {
     let web = std.text.ascii_lower_str(setting(text, "web"))
     if web.len() > 0u64 {
         if ENGINES.find_index(|x| x.0 == web) is .Some(_) { p.web = web } else { problems.push("settings.txt: web should be google, duckduckgo, bing, ecosia or kagi") }
+    }
+    for i in 0..p.rounds.len() {
+        let target = setting(text, "button_${i + 1u64}")
+        if target.len() > 0u64 { p.rounds[i] = target }
     }
     let glass = setting(text, "glass")
     if glass.len() > 0u64 {

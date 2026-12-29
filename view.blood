@@ -753,6 +753,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
         v.key(ui.KeyIn.Char { ch: 107u32 }, ui.Mods { cmd: true }, .OpenActions)
         v.key(ui.KeyIn.Char { ch: 121u32 }, ui.Mods { cmd: true }, .Peek)
         v.key(ui.KeyIn.Char { ch: 112u32 }, ui.Mods { cmd: true }, .OpenFilter)
+        v.key(ui.KeyIn.Char { ch: 112u32 }, ui.Mods { cmd: true, shift: true }, .StepChip(true))
         v.key(ui.KeyIn.Char { ch: 102u32 }, ui.Mods { cmd: true }, .ToggleFavorite)
         for n in 0..9u64 { v.key(ui.KeyIn.Char { ch: 49u32 + n.to_u32() }, ui.Mods { cmd: true }, .Activate(n)) }
 
@@ -1211,16 +1212,16 @@ priv fn draw_rounds(s: State, mut v: ui.View<Msg>, apart: f32) {
     let over = v.style(ui.Style { overlay: s.native_glass, blocks_input: false, opacity: std.f32.max(0.0, std.f32.min(1.0, shown)) })
     let clear = ui.Color.clear()
     let press = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(wash(ground(s), 0.030, 0.05)), pressed_bg: .Some(wash(ground(s), 0.070, 0.10)), color: .Some(clear), radius: ROUND_D / 2.0, pad: ui.Insets.zero() })
-    for i in 0..ROUNDS.len() {
-        let r = ROUNDS[i]
+    for i in 0..s.rounds.len() {
+        let r = s.rounds[i]
         let to = round_rect(s, i)
         v.col("round_place_$i", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets { left: from + (to.x - from) * apart, top: to.y } }) { mut v =>
             v.stack("round", ui.Box { w: .Fixed { pt: to.w }, h: .Fixed { pt: to.h }, style: panel_style(s, mut v, ROUND_D / 2.0) }) { mut v =>
                 v.row("face", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
                     v.decorative()
-                    icon(mut v, s, "ic", round_art(r), over)
+                    icon(mut v, s, "ic", r.art, over)
                 }
-                if is_split(s) { v.button_box("press", s.tongue.say(match r { .Apps => "Apps", .Files => "Files", .Clipboard => "Clipboard History" }), .Fill, .Fill, press, .Beside(r)) }
+                if is_split(s) { v.button_box("press", s.tongue.say(r.title), .Fill, .Fill, press, .Beside(i)) }
             }
         }
     }

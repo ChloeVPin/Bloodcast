@@ -167,7 +167,7 @@ pub fn glyph_row(name: str) -> ArtSpec { ArtSpec { size: 28.0, ..glyph(name, 16.
 /// At the corner of a settings pane.
 pub fn gear_art() -> ArtSpec { ArtSpec { size: GEAR_D, ..glyph("gear", 11.0, INK_TILE) } }
 /// On a round button beside the bar.
-pub fn round_art(r: Round) -> ArtSpec { ArtSpec { size: 29.0, ..glyph(match r { .Apps => "apps", .Files => "folder", .Clipboard => "layers" }, 29.0, INK_HEAD) } }
+pub fn round_art(name: str) -> ArtSpec { ArtSpec { size: 29.0, ..glyph(name, 29.0, INK_HEAD) } }
 
 /// The button after it, for everything else the row can do.
 pub fn more_art() -> ArtSpec { glyph("more", 16.0, INK_GLYPH) }
@@ -210,7 +210,7 @@ priv fn art_of(s: State, span: (u64, u64)) -> Vec<ArtSpec> {
     if s.results.len() == 0u64 { out.push(empty_art(s)) }
     if filters_now(s).len() > 0u64 { out.push(filter_art()) }
     // They come out at a touch of the pointer.
-    if is_bar(s) { for r in ROUNDS { out.push(round_art(r)) } }
+    if is_bar(s) { for r in s.rounds { out.push(r.art.clone()) } }
     if is_plain_search(s) && s.results.get_view(s.sel) is .Some(item) { out.push(head_art(item, s.tongue.right)) }
     for i in span.0..span.1 {
         if s.mode is .Emoji {

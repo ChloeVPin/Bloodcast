@@ -14,7 +14,7 @@
 | Cmd+F | Add to or remove from favorites, or pin a copy |
 | Cmd+Option+Up, Down | Move a favorite or a pinned copy up or down among the others. On Linux, Ctrl+Shift+Up and Down |
 | Tab, Shift+Tab | Search, Clipboard History, Files, Screenshots, Snippets, Emoji & Symbols, or the rows of an open menu |
-| Cmd+P | Narrow the clipboard history, the files or the emoji to one kind |
+| Cmd+P | Narrow the clipboard history, the files or the emoji to one kind. In the search, go to the next chip, and with Shift to the one before |
 | Cmd+. | Stop the command whose output you see. Press it again to force it |
 | Cmd+Y | Quick Look at a file or a screenshot |
 | Esc | One step back: the menu, the text, the question, the view, then hide |
@@ -23,7 +23,7 @@
 
 On Linux, Cmd is Ctrl, Option is Alt and Return is Enter. More about it is [below](#on-linux).
 
-On a Mac, Bloodcast opens as a bar. Type to see results below it, or press Down for your favorites and suggestions. Move the pointer, and round buttons for Apps, Files and Clipboard History appear beside it. The chips above the results narrow them to one kind.
+On a Mac, Bloodcast opens as a bar. Type to see results below it, or press Down for your favorites and suggestions. Move the pointer, and round buttons for Apps, Files and Clipboard History appear beside it. Settings, General says what these three open: a view, or one of your favorites. The chips above the results, those you use most first, narrow them to one kind.
 
 With a mouse, the highlight follows the pointer. Click to open. A right click opens the same menu as Cmd+K, and so does the ⌘K badge at the end of a row. A command without a shortcut has Add shortcut there, which leads to its place in Settings. Drag any empty place to move Bloodcast. It opens there from then on, and a double click on an empty place puts it back.
 

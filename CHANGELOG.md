@@ -3,10 +3,10 @@
 ## Unreleased
 
 - **A bar until you type.** On a Mac the search opens as a slim glass bar, and unfolds into the results as you type. Down shows your favorites and suggestions, and Esc folds it up again
-- **Three round buttons.** Move the pointer, and Apps, Files and Clipboard History appear beside the bar
+- **Three round buttons.** Move the pointer, and Apps, Files and Clipboard History appear beside the bar. Settings lets you choose what they open
 - **As clear as you like.** A slider in Settings says how much shows through the glass, on a Mac too
 - **The rest of the name in the field.** The search shows how the selected title goes on and what Return does with it
-- **Chips.** Narrow a search to apps, files, commands and more with one click, and click again for everything
+- **Chips.** Narrow a search to apps, files, commands and more with one click, and click again for everything. Cmd+P goes through them, and those you use most come first
 - **Icons in your style.** Choose light, dark, clear or tinted icons in System Settings, and those in Bloodcast follow the next time it opens, its own too
 - **Larger rows.** Bigger icons, a second line that says where something is, and a bright blue row once you choose one yourself
 
