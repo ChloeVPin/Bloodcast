@@ -363,7 +363,6 @@ void bloodcast_see_through(int64_t much) {
     [CATransaction setDisableActions:YES];
     for (int i = 0; i <= ROUNDS; i++) if (g_tints[i].layer) color_tint(g_tints[i], g_tints[i]->drawn[2], g_tints[i]->drawn[3], g_tints[i]->drawn[4]);
     [CATransaction commit];
-    bloodcast_settings_shade();
 }
 
 // Has VoiceOver say `text`, once it is done with what the user typed.

@@ -233,8 +233,8 @@ static NSString *said_caps(NSString *caps) {
     NSMutableArray *colors = [NSMutableArray array];
     for (int i = 0; i <= 10; i++) {
         CGFloat at = i / 10.0, gone = whole ? 0 : at * at * (3 - 2 * at);
-        // The same glass as the palette's, with more shade for its many small words.
-        CGFloat shade = bloodcast_shade(!dark), alpha = whole ? 1 : dark ? MIN(0.92, shade + 0.26) : MIN(0.94, shade + 0.16) * (1 - 0.15 * gone);
+        // Darker than the palette, or lighter, for its many small words. Only on the way from there it has the palette's shade.
+        CGFloat shade = bloodcast_shade(!dark), alpha = whole ? 1 : dark ? 0.92 - 0.24 * gone : 0.94 - 0.17 * gone;
         CGFloat n = self.night, was = whole ? 1 : dark ? shade : shade * (1 - 0.3 * gone);
         [colors addObject:(id)[NSColor colorWithSRGBRed:(dark ? 0.024 : 0.955) * (1 - n) + (dark ? 0.055 : 0.972) * n green:(dark ? 0.020 : 0.955) * (1 - n) + (dark ? 0.055 : 0.968) * n blue:(dark ? 0.024 : 0.965) * (1 - n) + (dark ? 0.063 : 0.972) * n alpha:alpha * (1 - n) + was * n].CGColor];
     }
@@ -1943,7 +1943,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     [g_editor open:b path:path title:self.titles[b.identifier] help:W(@"A name, Tab, url, shell or app, Tab, and what to open or run")];
     [g_editor found:self.problems];
 }
-// The glass follows while it moves, and where it was left is kept.
+// The glass of the search follows while it moves, and where it was left is kept.
 - (void)see:(NSSlider *)s {
     const int64_t much = lround(s.doubleValue);
     bloodcast_see_through(much);
@@ -2608,7 +2608,6 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
 @end
 
 NSWindow *bloodcast_settings_window(void) { return g_settings.window; }
-void bloodcast_settings_shade(void) { g_settings.shade.needsLayout = YES; }
 
 #pragma mark From the palette and back
 
