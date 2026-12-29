@@ -9,7 +9,6 @@ A new look in glass, and a lot more to find: emoji, windows, bookmarks, timers, 
 [The search in black and glass, with a menu that grows out of its button](https://github.com/ChloeVPin/Bloodcast/releases/download/v0.1.4/a-new-look.mp4)
 
 - **Clearer glass.** On macOS 26 the search is solid behind the results and thins into clear glass at the bottom, and results fade out along one soft edge
-- **A typeface of its own.** On a Mac, Bloodcast is set in Allo by Josh Puckett
 - **Light, dark or system.** Bloodcast looks the way your system does and changes along with it, or stays the way you choose in Settings, General
 - **One quiet button.** The chosen result has one round glass button in place of the red key. Its menu grows out of it and shrinks back. Copying from that menu leaves Bloodcast open and says what was copied
 - **Settings, made anew.** Laid out as in System Settings, on the same glass, with your shortcut large on top. Menus grow out of the button you click. Record a new shortcut and its keys run together into one, then part into the new ones
@@ -45,7 +44,7 @@ A new look in glass, and a lot more to find: emoji, windows, bookmarks, timers, 
 
 - **Run a command.** Type `>` and then the command, such as `> git status`, and see what it prints while it runs. Cmd+. stops it, Cmd+Return runs it in the terminal, and Return on `>` finds the ones you ran before
 - **Servers.** Type `ssh` to see those from your `~/.ssh/config`, or `ssh root@10.0.0.7` for any other
-- **Your own scripts.** Put them into `~/.bloodcast/scripts/`, or begin one with New Script. Those written for Raycast’s Script Commands work as they are, and one with the mode `inline` shows its last line in its row
+- **Your own scripts.** Put them into `~/.bloodcast/scripts/`, or begin one with New Script. Comments at the top say what a script is called and how it runs, and one with the mode `inline` shows its last line in its row
 - **More for your commands.** In `commands.tsv`, `shell show` shows what a command prints, `shell copy` copies it, `shell tell` tells its last line, and `confirm` asks first. One that fails says so at once
 - **Apple’s Shortcuts.** On a Mac, those you made are in the search. Return runs one, and Cmd+K shows or copies what it hands back
 - **Arrange windows.** Halves, thirds, quarters, center, maximize, next display and more, from the search, an alias or a shortcut. Repeat Left, Right or Center Half for a third, then two thirds
@@ -53,7 +52,7 @@ A new look in glass, and a lot more to find: emoji, windows, bookmarks, timers, 
 - **Keep Awake.** For as long as you like, or as you say: `keep awake for 45 min` or `keep awake until 6pm`
 - **Hide and restart apps.** From Cmd+K, or with `hide slack` and `restart slack`
 - **Links to Bloodcast.** `bloodcast://clipboard` or `bloodcast://search?text=10+km+to+mi` open it from other apps, notes and scripts. On Linux, `bloodcast open clipboard` does the same in a terminal
-- **Easier to reach.** Clear Clipboard History, Import from Raycast, Shortcuts & Aliases, Quit Bloodcast and the guide are in the search
+- **Easier to reach.** Clear Clipboard History, the import of snippets and links, Shortcuts & Aliases, Quit Bloodcast and the guide are in the search
 
 ### Clipboard and snippets
 
@@ -64,7 +63,7 @@ A new look in glass, and a lot more to find: emoji, windows, bookmarks, timers, 
 - **Answers are kept.** What Bloodcast copies for you is in the history as well, except passwords and PINs it made
 - **Snippets and links, made here.** New Snippet and New Link in the search, and Save as Snippet and Save as Link for a copy. Cmd+K edits a snippet or moves it to the Trash
 - **Placeholders.** `{date}`, `{clipboard}`, `{selection}`, `{argument}`, `{cursor}` and more, in snippets, links and commands. Snippets that have them as plain text need a backslash now: `\{date}`
-- **Several questions.** Links and commands can ask for more than one thing, with defaults and lists to choose from. The import from Raycast takes those too
+- **Several questions.** Links and commands can ask for more than one thing, with defaults and lists to choose from. The import takes those too
 
 ### Timers
 
@@ -148,7 +147,7 @@ A new look in glass, and a lot more to find: emoji, windows, bookmarks, timers, 
 - Choose apps whose copies are never kept. Passwords and Keychain Access are on that list from the start
 - Choose the search engine: Google, DuckDuckGo, Bing, Ecosia or Kagi
 - A button for each view, and the keys that work on the selected item at the bottom
-- Import snippets and quicklinks from Raycast in Settings, Search. You see every change first, choose what happens to names you already use, and can undo every import
+- Import snippets and quicklinks from a `.json` file in Settings, Search. You see every change first, choose what happens to names you already use, and can undo every import
 - Links with `{query}` are found by their name or alias, take a shortcut, and ask what to look for. The search offers the first five for any text
 - Look up a word in Dictionary
 - Recording a shortcut says why nothing changed when another app comes forward, or keeps that shortcut for itself

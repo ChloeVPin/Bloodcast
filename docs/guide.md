@@ -188,7 +188,7 @@ Bloodcast is signed ad hoc, so macOS forgets this after each update and you have
 - **The text in screenshots** is read when Tesseract is installed, and kept in `~/.cache/bloodcast/screenshots.tsv`.
 - **The icon** is in the system tray. GNOME needs the AppIndicator extension for it.
 - **The search turns into Settings** on X11, Sway and KDE Plasma. Elsewhere one fades into the other.
-- **The videos** in What’s New play when GStreamer and its good plugins are installed. Otherwise you see a picture.
+- **The videos** in What’s New play when GStreamer and its good plugins are installed. Otherwise you see a picture, and a click opens the video in your browser.
 
 ## Your files
 
@@ -203,7 +203,7 @@ Everything is in `~/.bloodcast/`, created on first run. Type `New Note`, `New Sn
 | `notes/` | The same for your [quick notes](#quick-notes) |
 | `scripts/` | Your [scripts](#scripts), also in folders |
 | `rates.tsv` | Exchange rates, while Convert currencies is on |
-| `import-undo.json` | What your imports from Raycast changed, so that you can undo them |
+| `import-undo.json` | What your imports changed, so that you can undo them |
 | `favorites.txt`, `hidden.txt`, `habits.tsv`, `timers.txt` | Written by Bloodcast. To start fresh, quit it and delete them |
 
 A `url` that contains `{query}` asks what to put there. Find it by its name or alias and press Return, then type. The first five are also offered for whatever you type in the search:
@@ -232,13 +232,13 @@ view:clipboard	cb	cmd+shift+v
 
 ## Scripts
 
-Every script in `scripts/` is in the search, in whatever language it is. Raycast's Script Commands work as they are: copy them there, or link their folder, as in `ln -s ~/raycast-scripts ~/.bloodcast/scripts/mine`. Comments at the top say what a script is called and how it runs:
+Every script in `scripts/` is in the search, in whatever language it is. Copy yours there, or link their folder, as in `ln -s ~/my-scripts ~/.bloodcast/scripts/mine`. Comments at the top say what a script is called and how it runs:
 
 ```
 #!/bin/bash
-# @raycast.title Look Up a Word
-# @raycast.mode compact
-# @raycast.argument1 { "type": "text", "placeholder": "Word" }
+# @bloodcast.title Look Up a Word
+# @bloodcast.mode compact
+# @bloodcast.argument1 { "type": "text", "placeholder": "Word" }
 ```
 
 | Comment | Says |
@@ -272,17 +272,15 @@ Snippets and `commands.tsv` can hold these. Bloodcast fills them in when you use
 
 In a link, values are percent-encoded unless you add `raw`. In a command they are passed as text and never run. Copies marked as secret are not filled in. Write `\{date}` to paste `{date}` itself.
 
-## From Raycast
+## Importing
 
-Script Commands go into [`scripts/`](#scripts).
-
-In Raycast, run Export Snippets or Export Quicklinks. Then click Import in Settings, Search and choose the `.json` file. Nothing changes until you click Import in the preview.
+Export your snippets or quicklinks from the launcher you used before, as a `.json` file. Then click Import in Settings, Search and choose it. Scripts go into [`scripts/`](#scripts). Nothing changes until you click Import in the preview.
 
 - **Snippets** become files in `snippets/`. A keyword becomes an alias, which finds the snippet but doesn't expand while you type. [Placeholders](#placeholders) work, except `{calculator}` and `{browser-tab}`.
 - **Quicklinks** become lines in `commands.tsv`. Links that need a placeholder Bloodcast doesn't have, and files that run something, such as `.command`, are left out. The preview says why.
-- **Names you already use** keep what you have, unless you choose Raycast's or both.
+- **Names you already use** keep what you have, unless you choose the imported one or both.
 
-Undo in the same place takes back the last import, then the one before it. What you changed since stays, and what the import had replaced comes back beside it as `NAME before import`. Until then, `import-undo.json` holds it. Bloodcast can't read `.rayconfig` files.
+Undo in the same place takes back the last import, then the one before it. What you changed since stays, and what the import had replaced comes back beside it as `NAME before import`. Until then, `import-undo.json` holds it. Only `.json` files can be read.
 
 ## Updates
 
@@ -292,7 +290,7 @@ When a newer version is out, a pill at the bottom left of the palette says so. C
 
 Bloodcast goes online for two things, and for a third one if you turn that on. It asks GitHub for the number of the latest release, when it starts, then every four hours, or hourly until it gets an answer. Check Now in Settings, About asks right away. GitHub sees your IP address, as with any visit, and Bloodcast sends nothing else about you. Turn it off in Settings, About.
 
-What’s New gets the published release notes from GitHub, only when you open it and at most every ten minutes. They are shown as plain text, and links in them open in your browser. A short video is fetched from the same release when you get to it, and kept in `~/Library/Caches/Bloodcast/`. Click it to stop it. Without an answer it shows the notes that came with the app.
+What’s New gets the published release notes from GitHub, only when you open it and at most every ten minutes. They are shown as plain text, and links in them open in your browser. A short video and its picture are fetched from the same release when you get to them, and kept in `~/Library/Caches/Bloodcast/`. Click it to stop it. Without an answer it shows the notes that came with the app.
 
 Convert currencies in Settings, Search is off at first. While it is on, Bloodcast gets one public table of exchange rates from [Frankfurter](https://frankfurter.dev), a free service that puts together the rates of many central banks, once a day. When none come, it tries again after one, two and then every four hours. Frankfurter, and Cloudflare in front of it, see your IP address and nothing of what you type: the converting is done here, through the euro where neither currency is one. The rates are kept in `rates.tsv` in your folder, readable only by your account. Turning it off deletes that file.
 
@@ -300,7 +298,7 @@ What you copy stays in memory and is never written to disk, unless you save it a
 
 ## If something doesn't work
 
-- **Option+Space does nothing, opens two apps or can't be recorded.** Another app has it too, which Bloodcast can't always tell. Change or turn it off in that app, such as Raycast, ChatGPT or Claude, then record it again. Or open Bloodcast from Applications, press Cmd+, and record another one.
+- **Option+Space does nothing, opens two apps or can't be recorded.** Another app has it too, which Bloodcast can't always tell. Change or turn it off in that app, then record it again. Or open Bloodcast from Applications, press Cmd+, and record another one.
 - **There is no Dock icon.** That is intended. One shows only while Settings is open. Open at login is in Settings, General.
 - **macOS asks for permission.** It does so the first time you use dark mode, Empty Trash, log out, restart or shut down, and when Bloodcast first shows a file or screenshot from Desktop, Documents or Downloads.
 

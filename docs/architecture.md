@@ -41,7 +41,7 @@
 | `past.blood` | The searches before, which Up brings back |
 | `links.blood` | `bloodcast://` links, and the same words after `bloodcast` in a terminal on Linux |
 | `scripts.blood` | The user's scripts: the comments at their top, asking, running them |
-| `raycast.blood` | Importing Raycast's snippets and quicklinks: reading, what becomes of each, the preview |
+| `imports.blood` | Importing snippets and quicklinks: reading, what becomes of each, the preview |
 | `undo.blood` | Writing an import, and undoing it |
 | `rest.blood` | Starting anew without a window once hidden for a minute, to give memory back |
 | `habits.blood` | Learned ranking and favorites |
@@ -63,7 +63,7 @@
 | `native/mac/films.m` | The videos in What’s New |
 | `native/mac/switches.m` | The switches of macOS in the setup |
 | `changelog.blood`, `logpage.blood` | What’s New: the notes from GitHub or the app, taken apart into plain lines; the view that lays them out and shows them |
-| `type.blood`, `native/type.inc`, `native/mac/type.m` | The letters: what there are words for, what each looks like, and handing them to Blood and AppKit |
+| `type.blood`, `native/type.inc`, `native/mac/type.m` | The letters: what there are words for, what each looks like, and handing the system’s font to Blood and AppKit |
 | `art.blood` | Which icons a frame needs, and keeping them ready |
 | `timers.blood`, `watch.blood` | Timers: reading a question, their rows, ringing, handing them over; the stopwatch |
 | `selfcheck.blood` | The live self-check |
@@ -92,7 +92,8 @@ by their numbers.
 Raise `version` in `package.blood`, add that version to `CHANGELOG.md`, and start
 `.github/workflows/release.yml` on `main`. It tests, builds and runs the app on macOS and Linux, records which
 commit each download came from, and drafts a release. Nothing is public until you publish the draft.
-Before that, add the videos that `CHANGELOG.md` links to, each also as `.webm` for Linux, and again after another run, which makes a new draft. The
+Before that, add the videos that `CHANGELOG.md` links to, each also as `.webm` for Linux and with its first frame as `.jpg` from `assets/news/`.
+Another run makes a new draft, which needs them again. The
 [Homebrew tap](https://github.com/ChloeVPin/homebrew-tap) follows within about an hour.
 
 Now and then, run `scripts/make-zones.py` on a system with current time zone data: countries change their rules.

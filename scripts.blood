@@ -1,6 +1,5 @@
 /// The user's own scripts, one file each in the `scripts` folder. The comments at the top of one can say what it is
-/// called, what it asks for and what to do with what it prints, in the form of Raycast's Script Commands, so that those
-/// work here as they are.
+/// called, what it asks for and what to do with what it prints. Scripts that were written for Raycast work here as they are.
 namespace bloodcast
 
 pub const SCRIPT_KEY: str = "script:"
@@ -49,7 +48,10 @@ priv fn comment_in(line: str) -> str {
     ""
 }
 
-/// What stands behind `@raycast.` in the comments of `text`, as name and value.
+/// What a comment has to begin with. The second is what scripts from elsewhere have.
+priv const SIGNS: [str; 2] = ["@bloodcast.", "@raycast."]
+
+/// What stands behind one of `SIGNS` in the comments of `text`, as name and value.
 priv fn told_at_top(text: str) -> Vec<(str, str)> {
     let out: Vec<(str, str)> = []
     let n: u64 = 0
@@ -57,8 +59,8 @@ priv fn told_at_top(text: str) -> Vec<(str, str)> {
         n += 1u64
         if n > HEAD_LINES { break }
         let c = comment_in(line)
-        if !c.starts_with("@raycast.") { continue }
-        let rest = c["@raycast.".len()..].trim()
+        let .Some(sign) = SIGNS.find_index(|s| c.starts_with(s)) else { continue }
+        let rest = c[SIGNS[sign].len()..].trim()
         let end: u64 = 0
         while end < rest.len() && rest.byte(end) != 32u8 && rest.byte(end) != 9u8 { end += 1u64 }
         if end == 0u64 || end == rest.len() { continue }
@@ -217,7 +219,7 @@ pub fn script_actions(s: State, item: ResultItem) -> Vec<MenuItem> {
 }
 
 /// What a script starts as.
-pub fn new_script(name: str) -> str { "#!/bin/bash\n\n# @raycast.schemaVersion 1\n# @raycast.title $name\n# @raycast.mode fullOutput\n\necho \"Hello\"\n" }
+pub fn new_script(name: str) -> str { "#!/bin/bash\n\n# @bloodcast.title $name\n# @bloodcast.mode fullOutput\n\necho \"Hello\"\n" }
 
 /// A file name for a script called `name`.
 pub fn script_file_of(name: str) -> str { "${std.text.ascii_lower_str(file_name_of(name)).replace(" ", "-")}.sh" }

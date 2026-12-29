@@ -13,6 +13,8 @@ test "the comments at the top of a script say what it is" {
     assert c.command == "cd '/me/scripts/work' && exec /bin/bash '/me/scripts/work/do-it.sh'"
     // Other languages have other comments.
     for sign in ["// ", "-- ", "#", "; ", "* ", "## "] { assert script("${sign}@raycast.title Hi\n").name == "Hi" }
+    let ours = script("# @bloodcast.title Hi\n# @bloodcast.mode compact\n# @bloodcastxtitle No\n")
+    assert ours.name == "Hi" && ours.printed is .Told
     // Only comments count.
     assert script("echo @raycast.title Hi\n").name == "Do it" && script("print('# @raycast.title Hi')").name == "Do it"
     for (mode, printed) in [("fullOutput", Printed.Shown), ("silent", .Told), ("inline", .InRow), ("compact", .Told), ("odd", .Shown)] { assert script("# @raycast.mode $mode\n").printed == printed }

@@ -49,6 +49,6 @@ where a text stands, and `python3 scripts/texts.py check de` finds what is missi
 
 ## Clean-room rule
 
-Tinycast is AGPL-3.0. Do not copy its code, text or assets into Bloodcast.
+Do not copy code, text or assets from other launchers into Bloodcast.
 
 How the code fits together, and how to add an icon, is in [the architecture notes](docs/architecture.md).
