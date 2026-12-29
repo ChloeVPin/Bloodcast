@@ -13,10 +13,9 @@ struct SettingsWindow {
     over: (f32, f32)
 }
 
-/// The desktop says whether it is light, and which color its controls have.
+/// The desktop says which color its controls have.
 priv fn take_colors(mut s: State) needs { Native } {
     let said = Native.desktop_colors()
-    let light = said >= 0x1000000u64
     let accent = (said % 0x1000000u64).to_u32()
     let contrast = Native.more_contrast() == 1u64
     let folds = Native.fold_window(0u64) == 1u64
@@ -24,8 +23,7 @@ priv fn take_colors(mut s: State) needs { Native } {
         s.pane.folds = folds
         s.dirty = true
     }
-    if light == s.pane.light && accent == s.pane.accent && contrast == s.more_contrast { return }
-    s.pane.light = light
+    if accent == s.pane.accent && contrast == s.more_contrast { return }
     s.pane.accent = accent
     s.more_contrast = contrast
     s.dirty = true

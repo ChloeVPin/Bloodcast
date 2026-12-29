@@ -230,8 +230,8 @@ test "the sign of a view lists them all, and a click there goes to one" {
         assert lead_art(s).name == m.symbol()
         let sign = shown(s).rect_of(back_id()) ?? ui.Rect.zero()
         click(mut s, sign.x + 9.0, sign.y + 9.0)
-        assert s.menu.open && s.menu.title == "Views" && s.menu.items.len() == MODES.len() && MODES[s.menu.sel] == m
-        let r = shown(s).rect_of(menu_id().index(3u64)) ?? ui.Rect.zero()
+        assert s.menu.open && s.menu.title == "Views" && s.menu.items.len() == MODES.len() + 1u64 && s.menu.items[1].act == MenuAct.View(.Apps) && s.menu.items[s.menu.sel].act == MenuAct.View(m)
+        let r = shown(s).rect_of(menu_id().index(4u64)) ?? ui.Rect.zero()
         click(mut s, r.x + 9.0, r.y + 9.0)
         assert !s.menu.open && s.mode is .Screenshots
     }

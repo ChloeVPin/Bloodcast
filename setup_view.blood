@@ -96,11 +96,6 @@ priv fn rows_width(mut v: ui.View<Msg>, s: State, rows: Vec<SetupRow>) -> f32 {
     let need = ROWS_LEAST
     for row in rows {
         match row {
-            .Looks => {
-                let all = v.measure_text(s.tongue.say("Appearance"), ui.Font.sized(14.0, TYPE_TITLE)) + 16.0
-                for a in APPEARANCES { all += part_width(mut v, s.tongue.say(a.1)) }
-                need = std.f32.max(need, all)
-            }
             .Flip { title, sub, .. } => {
                 need = std.f32.max(need, v.measure_text(s.tongue.say(title), ui.Font.sized(14.0, TYPE_TITLE)) + SWITCH_ROOM)
                 need = std.f32.max(need, v.measure_text(s.tongue.say(sub), ui.Font.sized(12.0, TYPE_NOTE)) + SWITCH_ROOM)
@@ -119,13 +114,6 @@ priv fn setup_choices(mut v: ui.View<Msg>, s: State, base: Ground, ink: ui.Color
         for i in 0..rows.len() {
             if i > 0u64 { v.rect("line_$i", ui.Box { w: .Fill, h: .Fixed { pt: 1.0 }, style: v.style(ui.Style { bg: .Some(line) }) }) }
             match rows[i] {
-                .Looks => v.row("looks", ui.Box { w: .Fill, h: .Fixed { pt: SETUP_ROW }, align: .Center, gap: 12.0 }) { mut v =>
-                    v.text("title", s.tongue.say("Appearance"), title_st)
-                    v.space()
-                    let now = APPEARANCES.find_index(|a| a.0 == s.prefs.appearance) ?? 0u64
-                    let msgs: Vec<Msg> = [Msg.Pane(.Appear(a.0.clone())) for a in APPEARANCES]
-                    parts(mut v, base, "parts", [s.tongue.say(a.1) for a in APPEARANCES], now, msgs)
-                }
                 .Flip { key, title, sub, on } => v.row(key, ui.Box { w: .Fill, h: .Fixed { pt: SETUP_ROW }, align: .Center, gap: 12.0 }) { mut v =>
                     v.col("words", ui.Box { w: .Fill, h: .Hug, gap: 2.0 }) { mut v =>
                         v.text("title", fit(mut v, s.tongue.say(title), ui.Font.sized(14.0, TYPE_TITLE), wide - SWITCH_ROOM), title_st)

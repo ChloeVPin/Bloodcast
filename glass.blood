@@ -76,8 +76,8 @@ fn grey(n: u32) -> ui.Color { ui.Color.from_rgb(n * 0x010101u32, 1.0) }
 /// White on a dark window and black on a light one.
 fn faint(light: bool, a: f32) -> ui.Color { ui.Color.from_rgb(if light { 0u32 } else { 0xFFFFFFu32 }, a) }
 
-/// Whether the settings window is light: as the user chose, or else as the desktop is.
-pub fn pane_light(s: State) -> bool { if s.prefs.appearance == "auto" { s.pane.light } else { s.prefs.appearance == "light" } }
+/// Whether the settings window is light. Bloodcast is always dark, and only the tests look at the other side.
+pub fn pane_light(s: State) -> bool { s.pane.light }
 
 pub fn tones(s: State) -> Tones {
     let light = pane_light(s)

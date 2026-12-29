@@ -75,7 +75,7 @@ test "the opening is written down as it begins, and changes no setting" {
     let later = started_as(settings_after(s, old), "0.1.5", false, .ByHand)
     assert later.setup.on && !later.setup.film && later.setup.step == 2u64
     update(mut s, .Setup(.Skip))
-    assert s.prefs.hotkey == "f5" && !s.prefs.clipboard && s.prefs.appearance == "dark"
+    assert s.prefs.hotkey == "f5" && !s.prefs.clipboard
     for version in ["0.1.4", "0.1.5"] { assert !started_as(settings_after(s, old), version, false, .ByHand).setup.on }
 }
 
@@ -324,7 +324,6 @@ test "typing at the last step starts the search with it" {
 
 test "the words of the search wait for the glass when it turns light or dark" {
     let s = State { os: .Mac }
-    s.prefs.appearance = "dark"
     assert !is_light(s)
     s.pane.words_light = .Some(true)
     assert is_light(s) && !pane_light(s)

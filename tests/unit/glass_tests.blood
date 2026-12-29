@@ -54,16 +54,16 @@ test "every page of the settings window draws in light, dark and more contrast" 
     }
 }
 
-test "the settings window is light or dark after the desktop, unless the user says" {
+test "Bloodcast is dark and offers nothing else, whatever an older settings file says" {
+    let bad: Vec<str> = []
     let s = pane_on(.General)
-    assert !pane_light(s)
-    s.pane.light = true
-    assert pane_light(s)
-    update(mut s, .Pane(.Appear("dark")))
-    assert !pane_light(s) && s.changed == [("appearance", "dark")]
-    s.pane.light = false
-    update(mut s, .Pane(.Appear("light")))
-    assert pane_light(s)
+    s.prefs = parse_prefs("appearance = light\n", mut bad)
+    assert bad.len() == 0u64 && !pane_light(s) && !is_light(s)
+    for os in [Os.Mac, Os.Linux] {
+        s.os = os
+        assert !form(s).contains("appearance") && !default_settings(os).contains("appearance")
+    }
+    assert pane_event(s, "appearance", "light") is .None
 }
 
 test "the color that the desktop asks for is used, except in a window at the back" {
@@ -281,37 +281,22 @@ test "the window moves by the strip at its top, but not by the controls there" {
     assert !settings_grip(w, 26.0, 26.0) && !settings_grip(w, 49.0, 26.0) && !settings_grip(w, 250.0, 25.0) && !settings_grip(w, 500.0, 60.0)
 }
 
-test "the look is in the settings file" {
+test "the glass is in the settings file" {
     let bad: Vec<str> = []
     let p = parse_prefs(default_settings(.Linux), mut bad)
-    assert bad.len() == 0u64 && p.glass == 25 && p.appearance == "auto"
+    assert bad.len() == 0u64 && p.glass == 25
     p = parse_prefs(default_settings(.Mac), mut bad)
     assert bad.len() == 0u64 && p.glass == 25 && p.rounds == usual_rounds()
     p = parse_prefs("button_2 = view:emoji\n", mut bad)
     assert p.rounds == ["apps", "view:emoji", "view:clipboard"]
-    p = parse_prefs("glass = 60\nappearance = Dark\n", mut bad)
-    assert bad.len() == 0u64 && p.glass == 60 && p.appearance == "dark"
-    p = parse_prefs("glass = 101\nappearance = pink\n", mut bad)
-    assert bad.len() == 2u64 && p.glass == 25 && p.appearance == "auto"
+    p = parse_prefs("glass = 60\n", mut bad)
+    assert bad.len() == 0u64 && p.glass == 60
+    p = parse_prefs("glass = 101\n", mut bad)
+    assert bad.len() == 1u64 && p.glass == 25
     let s = pane_on(.General)
-    assert form(s).contains("slide\tglass\t25") && form(s).contains("choose\tappearance\tauto")
+    assert form(s).contains("slide\tglass\t25")
     s.os = .Mac
     assert form(s).contains("slide\tglass\t25") && form(s).contains("choose\tround:1\tview:files")
-}
-
-test "the search window is light or dark as the user chose, or as the system is" {
-    let bad: Vec<str> = []
-    assert default_settings(.Mac).contains("appearance = auto") && parse_prefs(default_settings(.Mac), mut bad).appearance == "auto" && bad.len() == 0u64
-    let s = pane_on(.General)
-    s.os = .Mac
-    assert form(s).contains("C\tchoose\tappearance\tauto\tauto\tSystem\tlight\tLight\tdark\tDark\n")
-    for light in [false, true] {
-        s.pane.light = light
-        for how in [("auto", light), ("light", true), ("dark", false)] {
-            update(mut s, .Pane(.Appear(how.0.clone())))
-            assert is_light(s) == how.1
-        }
-    }
 }
 
 test "a drawing changes its ink on the light panel, and pictures and reds stay" {
