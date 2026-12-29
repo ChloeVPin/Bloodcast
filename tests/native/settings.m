@@ -133,11 +133,53 @@ static BOOL in_sight(NSInteger i) {
     return NSMinY(r) >= 0 && NSMaxY(r) <= NSMaxY(m.clip.bounds);
 }
 
+// A press or a release of the mouse at a place of the menu, wherever the pointer of this Mac is.
+static NSEvent *mouse(NSEventType type, NSPoint at) {
+    return [NSEvent mouseEventWithType:type location:[g_menu.panel convertPointToScreen:at] modifierFlags:0 timestamp:0 windowNumber:0 context:nil eventNumber:0 clickCount:1 pressure:1];
+}
+
+// Where the buttons in the toolbar and the scroll bars are, from the side that the language starts from.
+static NSView *view_named(NSView *v, NSString *name) {
+    if ([NSStringFromClass(v.class) isEqual:name]) return v;
+    for (NSView *x in v.subviews) { NSView *y = view_named(x, name); if (y) return y; }
+    return nil;
+}
+static void sides(NSString *what) {
+    BloodcastSettings *s = g_settings;
+    [s.window layoutIfNeeded];
+    // Only newer versions of macOS have this view.
+    static CGFloat first;
+    NSView *ways = view_named([s.window standardWindowButton:NSWindowCloseButton].superview.superview, @"NSToolbarItemGroupPickerView");
+    if (!first) first = ways.bounds.size.width;
+    check(ways.bounds.size.width == first, [NSString stringWithFormat:@"%@: back and forward are %.0f wide, as in every language", what, ways.bounds.size.width]);
+    NSTableCellView *files = (NSTableCellView *)[s tableView:s.side viewForTableColumn:nil row:0];
+    BOOL quiet = files.subviews.count > 0;
+    for (NSView *v in files.subviews) if ([v isKindOfClass:NSImageView.class]) quiet &= !v.accessibilityElement && !((NSImageView *)v).cell.accessibilityElement;
+    check(quiet, @"  the signs beside the pages are not read");
+    CGFloat wide = s.window.frame.size.width;
+    NSView *room = s.room.firstItem;
+    NSRect r = [room convertRect:room.bounds toView:nil];
+    CGFloat end = bloodcast_from_right() ? wide - NSMinX(r) : NSMaxX(r);
+    check(room.window == s.window && fabs(end - kSide - 12) < 1, [NSString stringWithFormat:@"%@: back and forward are over the page, %.0f from the edge", what, end]);
+    BOOL all = YES;
+    for (NSScrollView *v in @[s.scroll, s.grid]) {
+        v.scrollerStyle = NSScrollerStyleLegacy;
+        v.autohidesScrollers = NO;
+        [v tile];
+        NSRect bar = v.verticalScroller.frame, in = v.contentView.frame;
+        all &= bar.size.width > 0 && (bloodcast_from_right() ? NSMaxX(bar) <= NSMinX(in) : NSMinX(bar) >= NSMaxX(in));
+        v.autohidesScrollers = YES;
+    }
+    check(all, @"  and the scroll bars at the far side of it");
+    check([s.ways.subitems[0].image.accessibilityDescription isEqual:W(@"Back")] && [s.ways.subitems[1].image.accessibilityDescription isEqual:W(@"Forward")], [@"  and they are read as " stringByAppendingString:s.ways.subitems[0].image.accessibilityDescription]);
+}
+
 static void picker(NSString *code) {
     speak(code);
     show(NO, code);
     [g_settings.window.contentView layoutSubtreeIfNeeded];
     BloodcastPopup *b = (BloodcastPopup *)g_settings.controls[@"choose:language"];
+    check([b.accessibilityChildren isEqual:@[b.cell]] && b.cell.accessibilityElement, @"the button itself can be read");
     NSInteger n = b.numberOfItems, now = b.indexOfSelectedItem;
     check(n > 45 && b.frame.size.width <= kButtonWidest, [NSString stringWithFormat:@"%@: the button of %ld languages is %.0f wide", code, (long)n, b.frame.size.width]);
     [b unfold];
@@ -146,6 +188,7 @@ static void picker(NSString *code) {
     check(NSContainsRect(room, at) && at.size.height <= kTallest && at.size.width <= kMenuWidest, [NSString stringWithFormat:@"its menu is on the screen, %.0f by %.0f", at.size.width, at.size.height]);
     check(in_sight(now) && m.sel == now, @"and starts at the language there is");
     picture(m.panel.contentView, [NSString stringWithFormat:@"%@-menu.png", code]);
+    check(b.accessibilityChildren.count == 2 && b.accessibilityChildren[0] == b.cell && b.accessibilityChildren[1] == m.sheet && m.sheet.accessibilityParent == b && m.sheet.accessibilityChildren.count >= (NSUInteger)n, @"and is read as part of its button");
     [m see:key(NSHomeFunctionKey)];
     check(in_sight(0) && m.sel == 0 && m.above == 0 && [m.lines[0].accessibilityLabel isEqual:W(@"Same as the system")], [@"Home leads to the first: " stringByAppendingString:m.lines[0].accessibilityLabel]);
     picture(m.panel.contentView, [NSString stringWithFormat:@"%@-menu-top.png", code]);
@@ -169,8 +212,15 @@ static void picker(NSString *code) {
     [m scroll_by:-1e6];
     // The first is the one that nobody could reach.
     [g_events removeAllObjects];
-    [m take:[m row_at:NSMakePoint(NSMidX(m.to), NSMaxY(m.to) - kPad - kLine / 2)]];
+    NSPoint first = NSMakePoint(NSMidX(m.to), NSMaxY(m.to) - kPad - kLine / 2);
+    [m see:mouse(NSEventTypeLeftMouseDown, first)];
+    check(m.open, @"a press on a line does not close it");
+    [m see:mouse(NSEventTypeLeftMouseUp, first)];
     check([g_events isEqual:@[@"language\tauto"]] && !g_menu && b.alphaValue == 1, @"a click on the first chooses it");
+    [b unfold];
+    [g_events removeAllObjects];
+    [g_menu see:mouse(NSEventTypeLeftMouseDown, NSMakePoint(NSMidX(g_menu.to), NSMinY(g_menu.to) - 20))];
+    check(!g_menu && !g_events.count, @"a click outside only closes it");
 }
 
 int main(int argc, char **argv) {
@@ -183,7 +233,7 @@ int main(int argc, char **argv) {
         g_settings = [BloodcastSettings new];
         [g_settings build];
         all_in(@"", @"in English");
-        for (NSString *code in @[@"zh-Hans", @"he", @"zh-Hans", @"zh-Hant", @"zh-HK", @"zh-Hans", @"de", @""]) { speak(code); all_in(code, code.length ? [@"now in " stringByAppendingString:code] : @"in English again"); }
+        for (NSString *code in @[@"zh-Hans", @"he", @"zh-Hans", @"zh-Hant", @"zh-HK", @"zh-Hans", @"de", @""]) { speak(code); all_in(code, code.length ? [@"now in " stringByAppendingString:code] : @"in English again"); if (!code.length || [code isEqual:@"he"] || [code isEqual:@"zh-Hans"]) sides(code.length ? code : @"en"); }
         // The open page is told anew before anyone goes to another.
         show(NO, @"en");
         speak(@"zh-Hans");

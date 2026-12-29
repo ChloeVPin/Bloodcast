@@ -605,10 +605,14 @@ static NSRect menu_place(NSRect at, NSSize whole, NSRect room, bool from_right) 
 @property(nonatomic) NSRect from, to;
 @property(nonatomic) BloodcastSpring *spring;
 @property(nonatomic) BOOL open, went;
-@property(nonatomic) NSPoint pressed;
+// Where the menu was opened from and where the pointer is, on the screen.
+@property(nonatomic) NSPoint pressed, at;
 @property(nonatomic) id watch;
 @end
 static BloodcastMenu *g_menu;
+
+// Where on the screen an event of the mouse was. The pointer may be elsewhere by now, or never have been there: other apps can click too.
+static NSPoint place_of(NSEvent *e) { return e.window ? [e.window convertPointToScreen:e.locationInWindow] : e.locationInWindow; }
 
 @implementation BloodcastMenu
 - (void)open:(BloodcastPopup *)b {
@@ -654,6 +658,7 @@ static BloodcastMenu *g_menu;
     self.sheet.accessibilityRole = NSAccessibilityMenuRole;
     self.sheet.accessibilityLabel = b.accessibilityLabel;
     self.sheet.accessibilityElement = YES;
+    self.sheet.accessibilityParent = b;
     [self.clip addSubview:self.sheet];
     self.arrows = [NSImageView imageViewWithImage:[[NSImage imageWithSystemSymbolName:@"chevron.up.chevron.down" accessibilityDescription:nil] imageWithSymbolConfiguration:[NSImageSymbolConfiguration configurationWithPointSize:10 weight:NSFontWeightSemibold]]];
     self.arrows.imageScaling = NSImageScaleNone;
@@ -699,15 +704,17 @@ static BloodcastMenu *g_menu;
     [self light:self.sel jump:YES];
     [w addChildWindow:self.panel ordered:NSWindowAbove];
     self.open = YES;
-    self.pressed = NSEvent.mouseLocation;
+    NSEvent *by = NSApp.currentEvent;
+    self.pressed = self.at = by.type == NSEventTypeLeftMouseDown ? place_of(by) : NSEvent.mouseLocation;
     __weak BloodcastMenu *me = self;
     self.watch = [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskKeyDown | NSEventMaskLeftMouseDown | NSEventMaskRightMouseDown | NSEventMaskLeftMouseUp | NSEventMaskLeftMouseDragged | NSEventMaskMouseMoved | NSEventMaskScrollWheel handler:^NSEvent *(NSEvent *e) { return me ? [me see:e] : e; }];
     [self.sheet addTrackingArea:[[NSTrackingArea alloc] initWithRect:NSZeroRect options:NSTrackingMouseMoved | NSTrackingActiveAlways | NSTrackingInVisibleRect owner:self userInfo:nil]];
     self.spring = [BloodcastSpring on:root draw:^{ [me draw]; } done:^{ if (!me.open) [me end]; }];
     [self draw];
     [self.spring go:1];
+    NSAccessibilityPostNotification(self.sheet, NSAccessibilityCreatedNotification);
 }
-- (void)mouseMoved:(NSEvent *)e { (void)e; [self point]; }
+- (void)mouseMoved:(NSEvent *)e { self.at = place_of(e); [self point]; }
 - (void)pull_to:(CGFloat)y { self.above = MAX(0, MIN(round(y), self.tall - self.to.size.height)); }
 - (void)scroll_by:(CGFloat)y {
     CGFloat was = self.above;
@@ -778,7 +785,7 @@ static BloodcastMenu *g_menu;
     }];
 }
 - (NSInteger)row_at_pointer {
-    return [self row_at:[self.panel convertPointFromScreen:NSEvent.mouseLocation]];
+    return [self row_at:[self.panel convertPointFromScreen:self.at]];
 }
 - (NSInteger)row_at:(NSPoint)at {
     // The list goes on out of sight.
@@ -812,7 +819,7 @@ static BloodcastMenu *g_menu;
     __weak BloodcastMenu *me = self;
     self.pull = [NSTimer timerWithTimeInterval:1 / 60.0 repeats:YES block:^(NSTimer *t) {
         if (!me.open) { [t invalidate]; return; }
-        CGFloat y = [me.panel convertPointFromScreen:NSEvent.mouseLocation].y;
+        CGFloat y = [me.panel convertPointFromScreen:me.at].y;
         [me scroll_by:y > NSMidY(me.to) ? -MIN(12, MAX(2, (y - NSMaxY(me.to) + 10) / 4)) : MIN(12, MAX(2, (NSMinY(me.to) + 10 - y) / 4))];
         [me point];
     }];
@@ -849,13 +856,14 @@ static BloodcastMenu *g_menu;
         }
         return nil;
     }
+    self.at = place_of(e);
     if (e.type == NSEventTypeMouseMoved) { [self point]; return e; }
     if (e.type == NSEventTypeScrollWheel) {
         [self scroll_by:-(e.hasPreciseScrollingDeltas ? e.scrollingDeltaY : e.scrollingDeltaY * kLine)];
         [self point];
         return nil;
     }
-    NSPoint p = NSEvent.mouseLocation;
+    NSPoint p = self.at;
     if (e.type == NSEventTypeLeftMouseDragged) {
         // One press can open the menu and choose.
         if (hypot(p.x - self.pressed.x, p.y - self.pressed.y) > 5) self.went = YES;
@@ -909,6 +917,12 @@ static BloodcastMenu *g_menu;
 - (void)performClick:(id)sender { (void)sender; [self unfold]; }
 - (BOOL)accessibilityPerformPress { [self unfold]; return YES; }
 - (BOOL)accessibilityPerformShowMenu { [self unfold]; return YES; }
+// The open menu is a window of its own, where nobody who has the screen read would look for it.
+// What is read of a button is its cell, which is among its children.
+- (NSArray *)accessibilityChildren {
+    NSArray *own = [super accessibilityChildren] ?: @[];
+    return g_menu.owner == self && g_menu.open ? [own arrayByAddingObject:g_menu.sheet] : own;
+}
 - (void)keyDown:(NSEvent *)e {
     unichar c = e.charactersIgnoringModifiers.length ? [e.charactersIgnoringModifiers characterAtIndex:0] : 0;
     if (c == ' ' || c == NSUpArrowFunctionKey || c == NSDownArrowFunctionKey) [self unfold]; else [super keyDown:e];
@@ -1067,6 +1081,8 @@ static BloodcastMenu *g_menu;
 @property(nonatomic) NSScrollView *scroll, *grid;
 @property(nonatomic) NSView *content, *head;
 @property(nonatomic) NSToolbarItemGroup *ways;
+// How wide the room before them is.
+@property(nonatomic) NSLayoutConstraint *room;
 @property(nonatomic) NSTextField *note, *none, *name;
 @property(nonatomic) BloodcastCard *pill;
 @property(nonatomic) NSUInteger notes;
@@ -1536,6 +1552,22 @@ static NSView *bloodcast_window_glass(void) {
     return v;
 }
 
+// Has its scroll bar on the left in a language that starts from the right, as macOS does in one of its own.
+@interface BloodcastScroll : NSScrollView
+@end
+@implementation BloodcastScroll
+- (void)tile {
+    [super tile];
+    NSRect bar = self.verticalScroller.frame, in = self.contentView.frame;
+    CGFloat w = self.bounds.size.width;
+    if (!bloodcast_from_right() || NSMidX(bar) < w / 2) return;
+    bar.origin.x = w - NSMaxX(bar);
+    in.origin.x = w - NSMaxX(in);
+    self.verticalScroller.frame = bar;
+    self.contentView.frame = in;
+}
+@end
+
 @interface BloodcastSettingsWindow : NSWindow
 @property(nonatomic) BloodcastHalo *halo;
 // Whether the keyboard got to where it is by Tab.
@@ -1682,6 +1714,10 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     bar.allowsUserCustomization = NO;
     w.toolbar = bar;
     [w setContentSize:NSMakeSize(780, 560)];
+    // From the right, the toolbar of macOS starts below the buttons of the window instead of after them.
+    [w layoutIfNeeded];
+    NSView *room = self.room.firstItem;
+    if (bloodcast_from_right() && room.window == w) self.room.constant += kSide + 12 - (w.frame.size.width - NSMinX([room convertRect:room.bounds toView:nil]));
     w.initialFirstResponder = self.side;
     // Pages come and go, and Tab has to find the controls of each.
     w.autorecalculatesKeyViewLoop = YES;
@@ -1748,7 +1784,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
 
 - (NSView *)page {
     NSView *v = [NSView new];
-    self.scroll = [NSScrollView new];
+    self.scroll = [BloodcastScroll new];
     self.scroll.hasVerticalScroller = YES;
     self.scroll.autohidesScrollers = YES;
     self.scroll.drawsBackground = NO;
@@ -1792,7 +1828,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     only.minWidth = 300;
     [self.table addTableColumn:only];
     self.table.headerView = nil;
-    self.grid = [NSScrollView new];
+    self.grid = [BloodcastScroll new];
     self.grid.documentView = self.table;
     self.grid.hasVerticalScroller = YES;
     self.grid.autohidesScrollers = YES;
@@ -1863,17 +1899,24 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
         // Up to where the page starts.
         NSToolbarItem *room = [[NSToolbarItem alloc] initWithItemIdentifier:name];
         room.view = [NSView new];
-        [room.view.widthAnchor constraintEqualToConstant:kRoom].active = YES;
+        self.room = [room.view.widthAnchor constraintEqualToConstant:kRoom];
+        self.room.active = YES;
         [room.view.heightAnchor constraintEqualToConstant:1].active = YES;
         if (@available(macOS 26.0, *)) room.bordered = NO;
         return room;
     }
     if (![name isEqualToString:@"ways"]) return nil;
-    NSImage *back = [NSImage imageWithSystemSymbolName:@"chevron.backward" accessibilityDescription:@"Back"], *on = [NSImage imageWithSystemSymbolName:@"chevron.forward" accessibilityDescription:@"Forward"];
-    self.ways = [NSToolbarItemGroup groupWithItemIdentifier:name images:@[back, on] selectionMode:NSToolbarItemGroupSelectionModeMomentary labels:@[W(@"Back"), W(@"Forward")] target:self action:@selector(go:)];
+    NSImage *back = [NSImage imageWithSystemSymbolName:@"chevron.backward" accessibilityDescription:nil], *on = [NSImage imageWithSystemSymbolName:@"chevron.forward" accessibilityDescription:nil];
+    // macOS makes them as wide as the names they begin with, which nobody sees. So they begin with the same in every language.
+    self.ways = [NSToolbarItemGroup groupWithItemIdentifier:name images:@[back, on] selectionMode:NSToolbarItemGroupSelectionModeMomentary labels:@[@"Back", @"Forward"] target:self action:@selector(go:)];
     self.ways.autovalidates = NO;
     for (NSToolbarItem *i in self.ways.subitems) i.autovalidates = NO;
+    [self name_ways];
     return self.ways;
+}
+- (void)name_ways {
+    NSArray<NSToolbarItem *> *ways = self.ways.subitems;
+    if (ways.count == 2) for (NSUInteger i = 0; i < 2; i++) ways[i].label = ways[i].image.accessibilityDescription = i ? W(@"Forward") : W(@"Back");
 }
 - (void)go:(NSToolbarItemGroup *)ways { if (g_editor) { [g_editor leave:nil]; return; } tell(ways.selectedIndex == 0 ? @"back" : @"forward", @""); }
 
@@ -1972,7 +2015,8 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     i.symbolConfiguration = [NSImageSymbolConfiguration configurationWithPointSize:11 weight:NSFontWeightSemibold];
     i.image = [NSImage imageWithSystemSymbolName:field(p, 2) accessibilityDescription:nil];
     i.contentTintColor = NSColor.whiteColor;
-    i.accessibilityElement = NO;
+    // The name beside it says all there is to say, and macOS would read the sign for Files as "move". What is read is the cell.
+    i.accessibilityElement = i.cell.accessibilityElement = NO;
     [c addSubview:tile];
     [c addSubview:i];
     [NSLayoutConstraint activateConstraints:@[
@@ -2416,8 +2460,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     self.side.accessibilityLabel = W(@"Pages");
     self.shown.accessibilityLabel = W(@"Show");
     self.table.accessibilityLabel = W(@"Aliases and shortcuts");
-    NSArray<NSToolbarItem *> *ways = self.ways.subitems;
-    if (ways.count == 2) { ways[0].label = W(@"Back"); ways[1].label = W(@"Forward"); }
+    [self name_ways];
     [self.shown removeAllItems];
     self.pages = self.rows = nil;
     self.shape = nil;

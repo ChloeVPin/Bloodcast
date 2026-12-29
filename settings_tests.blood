@@ -291,3 +291,17 @@ test "the palette layout is opt-in and saved by source ID on a Mac" {
     s.pane.input_sources = [("org.example.us", "English")]
     assert !form(s).contains("input_source")
 }
+
+test "every language in the list goes by its own name" {
+    let s = opened()
+    s.tongue = tongue_of("zh-Hans", "0\tEnglish\n0\tLanguage\n0\tSame as the system\n0\tLock Screen Settings", "简体中文\t0\t0\t0\t0\n英语\n语言\n与系统相同\n锁屏设置") ?? Tongue {}
+    s.tongue.all = [("zh-Hans", "简体中文")]
+    s.pane.page = .General
+    let sent = form(s)
+    assert sent.contains("\tauto\t与系统相同\ten\tEnglish\tzh-Hans\t简体中文")
+    assert sent.contains("语言") && !sent.contains("英语")
+    // Elsewhere it is a language like any other.
+    assert s.tongue.say("English") == "英语"
+    // The page of System Settings is not the command that locks the screen.
+    assert mac_panes().any(|p| s.tongue.say(p.name) == "锁屏设置")
+}

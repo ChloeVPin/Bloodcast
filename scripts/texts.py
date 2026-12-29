@@ -69,7 +69,7 @@ SKIP = re.compile(r"""(?x)^(
     tongue.blood:.* | undo.blood:(HALF_FILE|put_below) | main.blood:XXX )$""")
 # Words that look like a text and are a name, a key or a command.
 NAMES = re.compile(r"""(?x)^( Bloodcast | GitHub | Google | Google\ Chrome | Chrome | Firefox | Safari | Finder | CPU | macOS | VPN | Wi-Fi | RAYCFG | Raycast | EUR | USD | JetBrains |
-    [A-Z0-9_]+ | (?s:.*\|.*) | \{argument.* | Window\ Snap.* | Bloodcast,\ .* | (Power|Login)[A-Z]\w+ | \w+Settings | (UK|Display)\S*\ .* | [KMGT]i?[Bb](it|ps)? | [KMGT]?(Bps|bps|Wh|Hz|Pa) | \{1\}\ to\ (usd|eur) | Apps\ Programs | Images\ Photos | Localization | UsersGroups | DisplaysExt | LockScreen | DateAndTime\ .* | Lock\ Screen\ Settings | Cal | Mac | Tesseract | PNG | SSH | Ctrl | Alt | Super | VS\ Code | .*\ before\ import.* | (?!\{1\}\ in\ ).*\.(tsv|txt|md|xml|vscdb|json|jsonlz4|code-workspace|app|extension|desktop)(\ .*)? | [\w./~-]*/[\w./~${}\ -]* | [A-Z]\w+Extension | \w+://.* | com\.\S+ | x-apple.* | [a-z_]+:.* |
+    [A-Z0-9_]+ | (?s:.*\|.*) | \{argument.* | Window\ Snap.* | Bloodcast,\ .* | (Power|Login)[A-Z]\w+ | \w+Settings | (UK|Display)\S*\ .* | [KMGT]i?[Bb](it|ps)? | [KMGT]?(Bps|bps|Wh|Hz|Pa) | \{1\}\ to\ (usd|eur) | Apps\ Programs | Images\ Photos | Localization | UsersGroups | DisplaysExt | LockScreen | DateAndTime\ .* | Cal | Mac | Tesseract | PNG | SSH | Ctrl | Alt | Super | VS\ Code | .*\ before\ import.* | (?!\{1\}\ in\ ).*\.(tsv|txt|md|xml|vscdb|json|jsonlz4|code-workspace|app|extension|desktop)(\ .*)? | [\w./~-]*/[\w./~${}\ -]* | [A-Z]\w+Extension | \w+://.* | com\.\S+ | x-apple.* | [a-z_]+:.* |
     macOS\ refused | Bloodcast\ \{1\} | (Guernsey|Isle\ of\ Man|Jersey)\ Pound | IntelliJ.* | VS\ Code.* | Profile | Default\ Bookmarks | EEEE | [dMyHhm:,\ .]+ )$""")
 # Small letters that are shown all the same.
 SMALL = {"just now", "today", "tomorrow", "yesterday", "in {1}", "{1} ago", "{1} left", "the app in front", ", ticked", "answer", "less than a minute left", "{1} each", "no change",
@@ -101,7 +101,7 @@ WHOLE = {
     "{1} “{2}” in {3}": (0, []),
     "{1}Timer": (0, ["{1} Timer"]),
     "{1} {2}s ago": (0, []), "1 {1} ago": (0, []), "From the {1}{2}{3}{4}/tag/v{5}{6}": (0, []), "Out": (0, []), "Down": (0, []), "As": (0, []),
-    "Bloodcast goes online only for this, for What’s New when you open it{1}. No account, no tracking.": (1, [", and for exchange rates"]),
+    "Bloodcast goes online only for this{1}. No account, no tracking.": (1, [" and for What’s New when you open it", ", for What’s New when you open it and for exchange rates"]),
 }
 # What a text means, where it could be read in more than one way.
 ABOUT = {
@@ -209,7 +209,6 @@ MORE = [
     ("and", "", "Between two things: Stopped Mail and Notes"),
     ("on {1} at {2}", "mv", "When a timer is up: on Friday at 5:00 PM. {1} is your text for: on Friday, with its word for on, so don’t write that one here"), ("tomorrow at {1}", "v", ""), ("today at {1}", "v", ""), ("at {1}", "v", "When a timer is up: at 5:00 PM"),
     ("settings.txt can’t be read, so it is left alone", "", ""),
-    ("Bloodcast goes online only for this, for What’s New when you open it. No account, no tracking.", "", ""),
     ("{1} AM", "v", "A time before noon, for people whose system does not write 17:00"), ("{1} PM", "v", "A time after noon"),
 ]
 # Dates. {1} is the day of the week, {2} the month, {3} the day and {4} the year. The second one has the day first, for people

@@ -694,7 +694,7 @@ priv fn about_groups(s: State) -> Vec<FormGroup> {
         FormGroup { rows: [
             FormRow { key: "updates", title: "Check for updates", sub: "Asks GitHub for the latest version every four hours", controls: if s.prefs.updates { [button("check_now", "Check Now"), switch_of(s.prefs, .Updates)] } else { [switch_of(s.prefs, .Updates)] } }
             FormRow { key: "releases", title: news_line(s), also: "new version", controls: [button("log", "What’s New"), button("releases", "See Releases")] }
-        ], foot: "Bloodcast goes online only for this, for What’s New when you open it${if s.prefs.currency { ", and for exchange rates" } else { "" }}. No account, no tracking." }
+        ], foot: "Bloodcast goes online only for this${if s.prefs.currency { ", for What’s New when you open it and for exchange rates" } else { " and for What’s New when you open it" }}. No account, no tracking." }
         FormGroup { rows: [
             FormRow { key: "opening", title: "Opening and setup", also: "welcome intro onboarding tour first start", controls: [button("opening", "Play Again")] }
             FormRow { key: "folder", title: "Your files", sub: "Settings, commands, shortcuts, snippets and ranking", controls: [button("folder", "Open Folder")] }
@@ -726,7 +726,8 @@ pub fn said_groups(s: State, groups: Vec<FormGroup>) -> Vec<FormGroup> {
 priv fn said_control(t: Tongue, c: Control) -> Control {
     match c {
         .Push { key, label, danger } => .Push { key: key.clone(), label: t.say(label), danger }
-        .Choose { key, value, choices } => .Choose { key: key.clone(), value: value.clone(), choices: said_choices(t, choices) }
+        // A language goes by its own name, so that whoever speaks it finds it.
+        .Choose { key, value, choices } => .Choose { key: key.clone(), value: value.clone(), choices: if key == "language" { [(x.0.clone(), if x.0 == "auto" { t.say(x.1) } else { x.1.clone() }) for x in choices] } else { said_choices(t, choices) } }
         .Add { key, label, choices, split } => .Add { key: key.clone(), label: t.say(label), choices: said_choices(t, choices), split }
         _ => c.clone()
     }

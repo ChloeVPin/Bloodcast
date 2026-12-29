@@ -1961,6 +1961,17 @@ float bloodcast_scale(uint64_t settings) {
     return s > 0.0 ? (float)s : 1.0f;
 }
 
+// The icon of the app or file at `path`. A page of System Settings may have only a blank one there and name another, which macOS
+// draws: Battery does in macOS 27.
+static NSImage *icon_at(NSString *path) {
+    NSWorkspace *w = NSWorkspace.sharedWorkspace;
+    if ([path hasSuffix:@"/PowerPreferences.appex"] && ![NSBundle bundleWithPath:path].infoDictionary[@"CFBundleIcons"]) {
+        UTType *battery = [UTType typeWithIdentifier:@"com.apple.graphic-icon.battery"];
+        if (battery) return [w iconForContentType:battery];
+    }
+    return [w iconForFile:path];
+}
+
 // The icon of the app or file at `path` as premultiplied sRGB RGBA, `side` pixels wide, made on a thread of
 // its own and handed to `done` on the main one. macOS can take a minute over an icon when its icon service
 // does not answer, and the palette must open all the same.
@@ -1972,7 +1983,7 @@ static void make_file_icon(NSString *path, size_t side, void (^done)(NSData *)) 
         @autoreleasepool {
             NSMutableData *px = [NSMutableData dataWithLength:side * side * 4];
             CGContextRef c = bitmap(px.mutableBytes, side);
-            if (c) draw_image(c, [NSWorkspace.sharedWorkspace iconForFile:path], NSMakeRect(0, 0, side, side));
+            if (c) draw_image(c, icon_at(path), NSMakeRect(0, 0, side, side));
             CGContextRelease(c);
             done(px);
         }
