@@ -131,6 +131,8 @@ test "an alarm says when it rings, starts from its row and has no length to star
     set_timer(mut s, t, m.now)
     update(mut s, .SetQuery(""))
     assert s.results[0u64].title == "Alarm for 5:00 PM" && s.results[0u64].note == "2:20:22 left"
+    // The first key only shows the list.
+    update(mut s, .Move(1))
     update(mut s, .OpenActions)
     assert std.text.join([i.label.clone() for i in s.menu.items], " | ") == "Stop | Add 1 Minute | Add 5 Minutes"
     update(mut s, .Pick(2u64))
@@ -222,6 +224,8 @@ test "running timers stand on top with the time left" {
     rebuild(mut s)
     assert s.results[0u64].title == "tea" && s.results[0u64].note == "4:00 left" && s.results[0u64].section == "Timers"
     assert s.results[1u64].title == "1 Hour 30 Minute Timer" && s.results[1u64].note == "1:30:00 left" && s.results[2u64].title == "Notes"
+    // The first key only shows the list.
+    update(mut s, .Move(1))
     s.dirty = false
     tick(mut s, 1000)
     assert !s.dirty
@@ -245,6 +249,8 @@ test "Return on a running timer asks before it stops" {
     set_timer(mut s, Timer { secs: 240, name: "tea" }, 1000)
     set_timer(mut s, Timer { secs: 240, name: "tea" }, 1000)
     rebuild(mut s)
+    // The first key only shows the list.
+    update(mut s, .Move(1))
     s.sel = 1
     update(mut s, .ActivateSelected)
     assert s.menu.asks && s.menu.title == "Stop tea now?" && s.menu.items[1u64].label == "Stop" && s.action is .None
@@ -268,6 +274,8 @@ test "a running timer gets more time, or all of it again" {
     set_timer(mut s, Timer { secs: 300, name: "eggs" }, 1000)
     rebuild(mut s)
     tick(mut s, 1100)
+    // The first key only shows the list.
+    update(mut s, .Move(1))
     update(mut s, .OpenActions)
     assert std.text.join([m.label.clone() for m in s.menu.items], " | ") == "Stop | Add 1 Minute | Add 5 Minutes | Start Over"
     update(mut s, .Pick(2u64))

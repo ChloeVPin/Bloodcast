@@ -28,6 +28,7 @@ NSImage *bloodcast_icon_named(NSString *name);
 // The icon of the app or file at `path`, `pt` points wide, made in the background and handed over on the main thread.
 void bloodcast_file_icon(NSString *path, CGFloat pt, CGFloat scale, void (^done)(NSImage *));
 NSWindow *bloodcast_palette_window(void);
+NSRect bloodcast_palette_panel(void);
 NSWindow *bloodcast_settings_window(void);
 NSScreen *bloodcast_pointed_screen(void);
 // The view that has the words of the palette, and its fade at the edges of the list, given to `mask` as well.

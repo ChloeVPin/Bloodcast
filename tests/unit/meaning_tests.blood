@@ -86,7 +86,7 @@ test "a long meaning takes up to three lines, and the row is as tall" {
     let two = meaning_lines("probably descended from the common wolf that has been domesticated by man since prehistoric times and occurs in many breeds")
     assert two.len() == 2u64 && std.text.join(two, " ").ends_with("many breeds")
     let s = defined("noun\trun\t$long\nnoun\trun\tshort")
-    assert item_height(s, 0u64) - item_height(s, 1u64) == 36.0 && item_height(s, 1u64) == 36.0
+    assert item_height(s, 0u64) - item_height(s, 1u64) == 36.0 && item_height(s, 1u64) == 32.0
     // One word can be longer than a line.
     let _ = meaning_lines("x".repeat(500u64))
 }

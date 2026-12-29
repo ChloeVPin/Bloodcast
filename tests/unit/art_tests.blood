@@ -7,6 +7,8 @@ priv fn many(n: u64) -> State {
     // Only the apps, so that a test can count them.
     rebuild(mut s)
     s.results.retain(|r| r.kind is .App)
+    // The list is asked for: until then the search is only a bar.
+    s.unfolded = true
     s
 }
 
@@ -107,17 +109,17 @@ test "an icon that fills its square is made smaller, and others are left alone" 
     assert count == 12u64 && small[(1u64 * 20u64 + 10u64) * 4u64 + 3u64] == 0u8 && small[(10u64 * 20u64 + 10u64) * 4u64 + 3u64] == 255u8
 }
 
-test "icons, labels, pictures and emoji begin where the search does, and rows end as far from the other side" {
+test "icons and titles keep their columns in the panel, and rows end as far from both its sides" {
     let s = many(40u64)
     let w = drawn(s)
     let row = w.rect_of(list_id().index(0u64)) ?? ui.Rect.zero()
-    assert (w.rect_of(list_id().index(3u64).child("icon")) ?? ui.Rect.zero()).x == INSET
-    assert std.f32.abs((w.rect_of(list_id().index(100000u64).child("label")) ?? ui.Rect.zero()).x - INSET) <= 0.5
+    let p = open_panel(s)
+    assert (w.rect_of(list_id().index(3u64).child("icon")) ?? ui.Rect.zero()).x == p.x + 17.0
+    assert std.f32.abs((w.rect_of(list_id().index(100000u64).child("label")) ?? ui.Rect.zero()).x - p.x - INSET) <= 0.5
     let face = w.rect_of(face_id(s)) ?? ui.Rect.zero()
-    assert face.w == MORE_D && std.f32.abs(face.x + face.w - (WIN_W - INSET)) <= 0.5 && row.x == EDGE && row.x + row.w == WIN_W - EDGE
-    assert std.f32.abs(more_place(s).x - face.x) <= 0.5
+    assert face.w > 0.0 && std.f32.abs(more_place(s).x + more_place(s).w - face.x - face.w) <= 0.5 && row.x == p.x + EDGE && row.x + row.w == p.x + p.w - EDGE
     let lead = w.rect_of(back_id().child("face").child("ic")) ?? ui.Rect.zero()
-    assert lead.x + LEAD_OUT == INSET && lead_art(s).stands == .Left && lead_art(s).off == LEAD_OUT
+    assert lead.x + LEAD_OUT == p.x + 22.0 && lead_art(s).stands == .Left && lead_art(s).off == LEAD_OUT
     s.tongue.right = true
     assert lead_art(s).stands == .Right && row_art(s.results[0u64], s.tongue.right).stands == .Right
     let tiles = Mode.Screenshots.grid()
@@ -133,14 +135,14 @@ test "row icons sit on whole points, or a 1x display blurs them" {
     let r = w.rect_of(list_id().index(3u64).child("icon").child("face").child("ic")) ?? ui.Rect.zero()
     assert r.w == ROW_ICON && r.x == std.f32.round(r.x) && r.y == std.f32.round(r.y)
     let lead = w.rect_of(back_id().child("face").child("ic")) ?? ui.Rect.zero()
-    assert lead.w == 24.0 && lead.x == std.f32.round(lead.x) && lead.y == std.f32.round(lead.y)
-    // Titles start where the typed text does.
+    assert lead.w == lead_art(s).size && lead.x == std.f32.round(lead.x) && lead.y == std.f32.round(lead.y)
+    // Where titles and the typed text start.
     let title = w.rect_of(list_id().index(3u64).child("title")) ?? ui.Rect.zero()
     let field = w.rect_of(search_id()) ?? ui.Rect.zero()
-    assert title.x > 0.0 && std.f32.abs(title.x - field.x) <= 1.0
+    assert std.f32.abs(title.x - open_panel(s).x - 70.0) <= 1.0 && std.f32.abs(field.x - open_panel(s).x - 61.0) <= 1.0
 }
 
-test "neighbouring rows leave a gap and keep their pitch, and a line parts the groups of a menu" {
+test "neighbouring rows touch and keep their pitch, and a line parts the groups of a menu" {
     let s = many(6u64)
     update(mut s, .OpenActions)
     let w = ui.Scene.open<Msg>(1024u64, WIN_W, WIN_H)
@@ -149,7 +151,7 @@ test "neighbouring rows leave a gap and keep their pitch, and a line parts the g
     let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
     let a = w.rect_of(list_id().index(1u64)) ?? ui.Rect.zero()
     let b = w.rect_of(list_id().index(2u64)) ?? ui.Rect.zero()
-    assert a.h > 0.0 && b.y - (a.y + a.h) == ROW_GAP && ROW_GAP >= 4.0 && b.y - a.y == ROW_H
+    assert a.h > 0.0 && b.y == a.y + a.h && b.y - a.y == ROW_H
     let c = w.rect_of(menu_id().index(0u64)) ?? ui.Rect.zero()
     let d = w.rect_of(menu_id().index(1u64)) ?? ui.Rect.zero()
     assert c.h == MENU_ROW_H && d.y == c.y + c.h

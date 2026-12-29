@@ -10,7 +10,7 @@ priv const MOST_OF_PART: u64 = 5
 priv const MEANING_LINES: u64 = 3
 pub const MEANING_LINE_H: f32 = 18.0
 /// How wide a line of one can get, before the key at its end.
-priv const MEANING_W: f32 = 600.0
+priv const MEANING_W: f32 = 500.0
 /// What a dictionary of English calls the kinds of words.
 priv const SPEECH_PARTS: str = "noun|verb|adjective|adverb|pronoun|preposition|conjunction|exclamation|determiner|interjection|abbreviation|prefix|suffix|contraction|article|plural noun|proper noun|modal verb|auxiliary verb|combining form|cardinal number|ordinal number|predeterminer|symbol"
 /// What comes after the meanings.
@@ -200,7 +200,7 @@ pub fn meaning_lines(text: str) -> Vec<str> {
     out
 }
 
-pub fn meaning_height(text: str) -> f32 { 14.0 + MEANING_LINE_H * meaning_lines(text).len().to_f32() + ROW_GAP }
+pub fn meaning_height(text: str) -> f32 { 14.0 + MEANING_LINE_H * meaning_lines(text).len().to_f32() }
 
 /// What the system says about `word`, or `None` when it has not answered yet.
 fn printed_entry(word: str) -> Option<str> needs { Native } {

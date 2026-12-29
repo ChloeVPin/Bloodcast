@@ -208,6 +208,8 @@ test "a command that was left while it runs is at hand" {
     reset_after_hide(mut s)
     assert !is_showing(s) && s.jobs.len() == 1u64 && s.results[0].title == "make all" && s.results[0].note == "Running" && s.results[0].section == "Shell"
     assert primary_label(s, s.results[0]) == "Show" && !may_rest(s)
+    // The first key only shows the list.
+    update(mut s, .Move(1))
     update(mut s, .OpenActions)
     assert menu_labels(s) == ["Show", "Stop"]
     update(mut s, .CloseMenu)
@@ -226,6 +228,7 @@ test "a command that was left while it runs is at hand" {
     assert ended_alone(mut s, 3u64, 2u64) && s.notice == "“make all” failed with exit code 2" && s.runs.len() == 0u64
     update(mut s, .SetMode(.All))
     assert s.results[0].note == "Failed with exit code 2"
+    update(mut s, .Move(1))
     update(mut s, .OpenActions)
     assert menu_labels(s) == ["Show"]
     update(mut s, .CloseMenu)

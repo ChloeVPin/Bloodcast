@@ -1,0 +1,157 @@
+/// The shape of the palette: a bar while nothing is typed, a sheet below it once there is something to show, and wide
+/// for the views with pictures or a pane. The window itself never changes its size. Its glass does, see `sync_glass`.
+/// Then what stands in that sheet beside the rows: the chips, the rest of a title in the field, and the end of a row.
+namespace bloodcast
+
+/// The sheet of the search, and the bar that it unfolds from, which is as high as the header.
+pub const SEARCH_W: f32 = 640.0
+pub const SEARCH_H: f32 = 469.0
+/// The bar once the round buttons stand beside it, and the gap before each of them.
+pub const SPLIT_W: f32 = 445.0
+pub const SPLIT_GAP: f32 = 6.0
+pub const ROUND_D: f32 = HEADER_H
+/// The strip of the chips, and a chip in it.
+pub const CHIPS_H: f32 = 48.0
+pub const CHIP_H: f32 = 26.0
+pub const CHIP_GAP: f32 = 8.0
+/// Above the first row where neither chips nor a label stand.
+pub const LIST_PAD: f32 = 10.0
+
+/// A round button beside the bar: its icon, and what it opens.
+@derive(Copy, Eq)
+pub enum Round { Apps, Files, Clipboard }
+pub const ROUNDS: [Round; 3] = [Round.Apps, Round.Files, Round.Clipboard]
+
+/// What the chips narrow the search to, as `State.only` and in words, in the order in which they stand.
+pub const CHIPS: [(str, str); 8] = [("app", "Apps"), ("file", "Files"), ("command", "Commands"), ("snippet", "Snippets"), ("note", "Quick Notes"), ("setting", "System Settings"), ("system", "System actions"), ("web", "Web")]
+
+/// The chip that a result belongs to, or `""` for what always stays, such as an answer.
+pub fn chip_of(item: ResultItem) -> str {
+    match item.kind {
+        .App => "app"
+        .File | .Project => "file"
+        .Command => "command"
+        .Snippet => "snippet"
+        .Note => "note"
+        .Setting => "setting"
+        .System => "system"
+        .Bookmark | .Fallback => "web"
+        _ => ""
+    }
+}
+
+/// Whether the search shows what it finds in everything, and not a question, a command or a folder.
+pub fn is_plain_search(s: State) -> bool { s.mode is .All && !s.setup.on && !is_busy(s) && !is_reading(s) && !is_typing_line(s) && !is_walking(s) }
+
+/// The chips above the list. A single one would narrow nothing.
+pub fn chips(s: State) -> Vec<(str, str)> {
+    if !is_plain_search(s) || (s.query.trim().len() == 0u64 && s.only.len() == 0u64) { return [] }
+    let out: Vec<(str, str)> = []
+    for c in CHIPS { if s.kinds.contains(c.0) || s.only == c.0 { out.push((c.0.clone(), c.1.clone())) } }
+    if out.len() > 1u64 || s.only.len() > 0u64 { out } else { [] }
+}
+
+/// Whether nothing is typed or asked for, so that the list below the bar can go.
+pub fn can_fold(s: State) -> bool { s.os is .Mac && s.query.len() == 0u64 && !s.composing && s.only.len() == 0u64 && is_plain_search(s) }
+
+/// Whether the palette is only the bar: nothing is typed, asked for or told.
+pub fn is_bar(s: State) -> bool { can_fold(s) && !s.unfolded && !s.menu.open && s.status.len() == 0u64 }
+
+/// Whether the round buttons stand beside the bar.
+pub fn is_split(s: State) -> bool { is_bar(s) && s.stirred }
+
+/// The sheet as it is once unfolded, in the window.
+pub fn open_panel(s: State) -> ui.Rect {
+    // On Linux the glass is the whole window, which `native/linux` draws.
+    if !(s.os is .Mac) || s.setup.on || is_reading(s) || s.mode.has_preview() || s.mode.is_grid() || previewing(s) { return ui.Rect { x: 0.0, y: 0.0, w: WIN_W, h: WIN_H } }
+    ui.Rect { x: (WIN_W - SEARCH_W) / 2.0, y: 0.0, w: SEARCH_W, h: SEARCH_H }
+}
+
+/// The glass that everything stands on.
+pub fn panel(s: State) -> ui.Rect {
+    let r = open_panel(s)
+    if !is_bar(s) { return r }
+    ui.Rect { x: r.x, y: 0.0, w: if is_split(s) { SPLIT_W } else { r.w }, h: HEADER_H }
+}
+
+/// Where the round button `i` stands beside the bar.
+pub fn round_rect(s: State, i: u64) -> ui.Rect {
+    ui.Rect { x: open_panel(s).x + SPLIT_W + SPLIT_GAP + i.to_f32() * (ROUND_D + SPLIT_GAP), y: 0.0, w: ROUND_D, h: ROUND_D }
+}
+
+/// Where the list starts, and how much of it can be seen once it is unfolded.
+pub fn list_top(s: State) -> f32 { HEADER_H + if chips(s).len() > 0u64 { CHIPS_H } else { 0.0 } }
+pub fn list_h(s: State) -> f32 { open_panel(s).h - list_top(s) }
+
+/// Whether the user chose the selected row, and it is not just the first one.
+pub fn is_chosen(s: State) -> bool { s.went || s.pointer.moved || s.sel > 0u64 }
+
+/// How much of a title stands there at most, in letters. What Return does comes after it.
+priv const LONGEST_REST: u64 = 60
+
+/// Where `title` goes on after what is `typed`, however that is written: `cafe` begins `Café`.
+priv fn rest_from(title: str, typed: str) -> Option<u64> {
+    let want = plain(typed)
+    let end: u64 = 0
+    while end < title.len() {
+        end = std.text.next_grapheme(title, end)
+        let had = plain(title[0u64..end].clone())
+        if had.len() >= want.len() { return if eq_ci(had, want) { .Some(end) } else { .None } }
+    }
+    .None
+}
+
+/// What stands in the field right after the typed text: the rest of the selected title and what Return does, or the whole
+/// title when it starts with something else. `""` when there is nothing to complete.
+pub fn completion(s: State) -> str {
+    let typed = s.query.trim()
+    // Text from right to left goes on at its other side.
+    if !is_plain_search(s) || typed.len() == 0u64 || s.composing || s.menu.open || is_rtl(typed) { return "" }
+    let .Some(item) = s.results.get_view(s.sel) else { return "" }
+    if item.kind is .Meaning { return "" }
+    let title = one_line(said_title(s, item), 400u64)
+    // The space that is typed already.
+    let gap = if s.query.ends_with(" ") { "" } else { " " }
+    // An answer is no rest of its question, even when it starts with the same digit.
+    if item.kind is .Calculator | .Currency { return "$gap— ${head_of(title, LONGEST_REST)}" }
+    let does = s.tongue.say(primary_label(s, item))
+    if gap.len() == 0u64 { if rest_from(title, "$typed ") is .Some(at) { return "${head_of(title[at..].clone(), LONGEST_REST)} — $does" } }
+    let .Some(at) = rest_from(title, typed) else { return "$gap— ${head_of(title, LONGEST_REST)}" }
+    // Another space was typed than the title has.
+    if gap.len() == 0u64 && at < title.len() { return "— ${head_of(title, LONGEST_REST)}" }
+    "${head_of(title[at..].clone(), LONGEST_REST)}$gap— $does"
+}
+
+/// The second line of a row: where something is or what it runs, or else what kind of thing it is where nobody would know.
+pub fn second_line(s: State, item: ResultItem) -> str {
+    if item.kind is .MenuItem { return menu_place(s, item) }
+    let printed = row_line(s, item)
+    if printed.len() > 0u64 { return printed }
+    if item.action is .OpenPage(_) && item.note.len() > 0u64 { return s.tongue.say(item.note) }
+    let command = shown_command(item)
+    if command.len() > 0u64 { return command }
+    // Of two apps with one name it tells where each is.
+    if item.kind is .App { return said_note(s, item) }
+    // The answer card and a meaning say it themselves, and the header above a pinned copy does.
+    if item.kind is .Setting | .Fallback | .Calculator | .Currency | .Printed | .Meaning || item.note == item.section { return "" }
+    said_row_note(s, item)
+}
+
+/// What the end of the selected row offers.
+@derive(Copy, Eq)
+pub enum RowEnd {
+    /// The menu of everything else that it can do.
+    Actions
+    /// Tab goes into the folder.
+    GoIn
+    /// It has neither an alias nor a shortcut yet.
+    AddKeys
+}
+
+pub fn row_end(s: State, item: ResultItem) -> RowEnd {
+    if can_go_in(s) { return .GoIn }
+    // What is new has a key only to be told once.
+    let bindable = item.kind is .Command | .Snippet | .System && item.key.len() > 0u64 && !item.key.starts_with("news:")
+    if s.mode is .All && !is_busy(s) && bindable && !s.bindings.any(|b| b.target == item.key && (b.alias.len() > 0u64 || b.shortcut.len() > 0u64)) { return .AddKeys }
+    .Actions
+}

@@ -19,9 +19,12 @@
 #define CELL 2.0f
 
 #define BAR_W 560.0f
-#define BAR_H 56.0f
+// The header of the search, see HEADER_H in palette.blood.
+#define BAR_H 59.0f
 #define FULL_W 760.0f
 #define FULL_H 500.0f
+// The corner of the panel.
+#define PANEL_BEND 28.0f
 
 // When what happens, in seconds.
 #define BORN 0.50f   // the drop comes out of the edge
@@ -155,7 +158,7 @@ static bool opening_read(Opening *o, const uint8_t *text, size_t len) {
     return o->name && o->hint;
 }
 
-#define ROWS_AT 84.0f
+#define ROWS_AT (BAR_H + 28)
 #define ROW 38.0f
 #define ROW_FACE 34.0f
 #define ANSWER_FACE 72.0f
@@ -337,8 +340,8 @@ static void line_up(const Opening *o, Paper *p, float top, float bottom, float w
 static void opening_draw_list(const Opening *o, Paper *p, const OpeningList *l, float y) {
     const float strong = o->light ? 0.92f : 1, quiet = o->light ? 0.52f : 0.46f;
     y -= BAR_H;
-    put_words(o, p, l->label, INSET, y + 76, 11, FACE_STRONG, quiet, 0, 300);
-    line_up(o, p, y + 62, y + 82, 340);
+    put_words(o, p, l->label, INSET, y + BAR_H + 20, 11, FACE_STRONG, quiet, 0, 300);
+    line_up(o, p, y + BAR_H + 6, y + BAR_H + 26, 340);
     if (l->emoji) {
         char *all = strdup(l->emoji), *rest = all, *one;
         for (int i = 0; all && i < l->emoji_count && (one = next_field(&rest, ' ')); i++)
@@ -366,10 +369,10 @@ static void opening_draw_list(const Opening *o, Paper *p, const OpeningList *l, 
 
 static void opening_draw_words(const Opening *o, Paper *p) {
     put_words(o, p, o->name, BAR_W / 2, o->name_part.y + 72, NAME_PT, FACE_STRONG, 1, 2, BAR_W - 40);
-    put_icon(o, p, 1, "search", 20, o->light ? 0x55555A : 0xB0B0B5, 32, o->lead_part.y + 28, 24);
-    line_up(o, p, o->lead_part.y + 14, o->lead_part.y + 42, WORDS_AT - 1);
-    put_words(o, p, o->hint, WORDS_AT, o->hint_part.y + 35.4f, 20, FACE_PLAIN, o->light ? 0.38f : 0.42f, 0, BAR_W - WORDS_AT - INSET);
-    for (int i = 0; i < o->ask_count; i++) put_words(o, p, o->asks[i].text, WORDS_AT, o->ask_parts[i].y + 35.4f, 20, FACE_PLAIN, o->light ? 0.92f : 1, 0, BAR_W - WORDS_AT - INSET);
+    put_icon(o, p, 1, "search", 20, o->light ? 0x55555A : 0xB0B0B5, 32, o->lead_part.y + BAR_H / 2, 24);
+    line_up(o, p, o->lead_part.y + BAR_H / 2 - 14, o->lead_part.y + BAR_H / 2 + 14, WORDS_AT - 1);
+    put_words(o, p, o->hint, WORDS_AT, o->hint_part.y + BAR_H / 2 + 7.4f, 20, FACE_PLAIN, o->light ? 0.38f : 0.42f, 0, BAR_W - WORDS_AT - INSET);
+    for (int i = 0; i < o->ask_count; i++) put_words(o, p, o->asks[i].text, WORDS_AT, o->ask_parts[i].y + BAR_H / 2 + 7.4f, 20, FACE_PLAIN, o->light ? 0.92f : 1, 0, BAR_W - WORDS_AT - INSET);
     for (int i = 0; i < o->list_count; i++) {
         OpeningList l = o->lists[i];
         opening_draw_list(o, p, &l, o->list_parts[i].y);
@@ -630,7 +633,7 @@ static void move_pane(Opening *o, float dt) {
     for (int i = 0; i < o->list_count; i++) h += (o->lists[i].h - (i ? o->lists[i - 1].h : BAR_H)) * sprung(t - o->lists[i].at + 0.02f, 0.40f, 0.05f);
     o->h = settled < 1 ? between(seed, BAR_H, settled) : between(h, FULL_H, whole);
     float round = fminf(o->w, o->h) / 2;
-    o->radius = between(round, fminf(26, round), ease(0, 0.4f, since));
+    o->radius = between(round, fminf(PANEL_BEND, round), ease(0, 0.4f, since));
     o->seen = ease(0.03f, 0.24f, since);
     o->shade = ease(0.08f, 0.46f, since);
     o->lens = fminf(between(26, 8, ease(0, 0.42f, since)), o->radius);
@@ -851,7 +854,7 @@ vec4 glass(vec2 p, vec4 under) {
         if (place.y > 1.0) s *= soft_step(0.0, 10.0, -d);
         g = g * (1.0 - w.a * s) + w * s;
     }
-    vec2 c = abs(at - vec2(u[6].y, 28.0)) - vec2(0.75, 11.5);
+    vec2 c = abs(at - vec2(u[6].y, 29.5)) - vec2(0.75, 11.5);
     g = over(g, vec3(0.878, 0.141, 0.247), u[6].z * clamp(0.5 - max(c.x, c.y) * px, 0.0, 1.0));
     float cover = clamp(0.5 - d * px, 0.0, 1.0) * u[3].x;
     vec3 c3 = to_linear(g.rgb / max(g.a, 0.0001));

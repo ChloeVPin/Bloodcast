@@ -41,6 +41,8 @@ test "up brings nothing back once something was typed or the selection moved" {
     assert s.query == "help"
     typed(mut s, "")
     assert s.results.len() > 1u64
+    // The first key only shows the list.
+    update(mut s, .Move(1))
     update(mut s, .Move(1))
     update(mut s, .Move(-1))
     update(mut s, .Move(-1))

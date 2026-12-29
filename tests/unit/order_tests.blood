@@ -8,6 +8,8 @@ priv fn three_favorites() -> State {
         favorites: ["app:/Applications/Slack.app", "app:/Applications/Gone.app", "app:/Applications/Mail.app", "app:/Applications/Arc.app"]
     }
     rebuild(mut s)
+    // The list is asked for: until then the search is only a bar.
+    s.unfolded = true
     s
 }
 

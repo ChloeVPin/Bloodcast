@@ -782,6 +782,15 @@ pub fn rebuild(mut s: State) {
         // Last, because they come a moment later: nothing above them moves.
         add_files(mut out, s, f.q)
     }
+    s.kinds = []
+    if is_plain_search(s) {
+        for r in out {
+            let kind = chip_of(r)
+            if kind.len() > 0u64 && !s.kinds.contains(kind) { s.kinds.push(kind) }
+        }
+        // An answer stays beside what was searched for. With nothing typed there is only what the chip says.
+        if s.only.len() > 0u64 { out.retain(|r| chip_of(r) == s.only || (!empty && chip_of(r).len() == 0u64)) }
+    }
     if s.mode.is_grid() { place_tiles(mut out, s.mode.grid().across) }
     s.results = out
     normalize(mut s)

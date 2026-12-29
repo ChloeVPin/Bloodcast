@@ -2682,7 +2682,7 @@ void bloodcast_flow_back(void) {
     g_flow = 0;
     if (!s) return;
     if (!s.flow.beat) { s.flow_to = s.window.frame; s.flow.grown = 1; }
-    s.flow_from = bloodcast_palette_window().frame;
+    s.flow_from = bloodcast_palette_panel();
     if (still()) {
         // The palette comes at once, and this window fades behind it when it closes.
         s.handed = YES;
@@ -2759,7 +2759,7 @@ void bloodcast_form_open(const uint8_t *text, size_t len) {
         else if (fresh || out) {
             g_settings.came = out;
             g_settings.flow_to = w.frame;
-            g_settings.flow_from = out ? p.frame : NSInsetRect(w.frame, 18, 14);
+            g_settings.flow_from = out ? bloodcast_palette_panel() : NSInsetRect(w.frame, 18, 14);
             g_settings.appears = !out;
             g_settings.flow.grown = 0;
             w.alphaValue = 0;

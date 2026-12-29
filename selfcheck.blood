@@ -86,7 +86,7 @@ fn expect(mut c: SelfCheck, name: str, ok: bool) needs { Native, std.sys.Stdio }
 
 /// Whether every icon that rows and menus can ask for exists.
 fn icons_complete() -> bool needs { Native } {
-    let names: Vec<str> = ["alarm", "align-left", "back", "back-right", "bloodcast", "book", "bookmark", "choice", "choice-default", "choose", "clipboard", "code", "command", "dice", "equals", "external-link", "file-text", "globe", "info", "link", "lock", "more", "note", "out", "out-left", "search", "sliders", "terminal", "timer"]
+    let names: Vec<str> = ["alarm", "align-left", "apps", "back", "back-right", "bloodcast", "book", "bookmark", "choice", "choice-default", "choose", "clipboard", "code", "command", "dice", "equals", "external-link", "file-text", "gear", "globe", "info", "layers", "link", "lock", "more", "note", "out", "out-left", "search", "sliders", "terminal", "timer"]
     for c in builtin_commands() { names.push(c.value.clone()) }
     for e in EXAMPLES { names.push(e.1.clone()) }
     for e in builtin_system(this_os(), Desk { tools: TOOLS.clone() }) { names.push(e.symbol.clone()) }
@@ -227,10 +227,15 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             save_palette(mut c, s, p, "01-initial")
             // A timer does not shake: the digits beside something are all as wide, and only those.
             if s.os is .Mac { expect(mut c, "the digits of a timer are all as wide", p.sh.measure_text("1111", 12.0, TYPE_NOTE, "") == p.sh.measure_text("8888", 12.0, TYPE_NOTE, "") && p.sh.measure_text("1111", 12.0, TYPE_TEXT, "") < p.sh.measure_text("8888", 12.0, TYPE_TEXT, "")) }
+            // There is no bar on Linux.
+            if s.os is .Mac {
+                expect(mut c, "only the bar shows while nothing is typed", is_bar(s) && p.w.rect_of(list_id().index(0u64)) is .None)
+                post_key(p.sh, 63233)
+            }
             post_key(p.sh, 63233)
         }
         1 => {
-            expect(mut c, "Down moves the selection", s.sel == 1u64)
+            expect(mut c, "Down shows the list, and then moves the selection", !is_bar(s) && s.sel == 1u64)
             let _ = p.sh.post_event(ui.engine.EV_MOVE, 0u32, 4800, 1000)
         }
         2 => {
@@ -266,7 +271,11 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             expect(mut c, "the shortcut shows a fresh palette", p.visible && s.query == "" && s.mode is .All)
             // macOS takes the keyboard for a moment now and then, and no other app gets it.
             if !s.headless { let _ = p.sh.post_event(ui.engine.EV_BLUR, 0u32, 0, 0) }
-            post_text(p.sh, "100+10%")
+            if s.os is .Mac {
+                update(mut s, .Stir)
+                s.dirty = true
+                c.step = 126
+            } else { post_text(p.sh, "100+10%") }
         }
         9 => {
             let answer = if s.results.get_view(0u64) is .Some(item) { item.title.clone() } else { "" }
@@ -323,6 +332,8 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
         }
         20 => {
             expect(mut c, "the sign of the view leads to the others", p.visible && s.mode is .All)
+            // The first key only shows the list.
+            update(mut s, .Move(1))
             if s.headless && s.os is .Mac {
                 let _ = p.sh.post_event(ui.engine.EV_KEY, 1u32, 0x043B, 40)
             } else { update(mut s, .OpenActions) }
@@ -354,7 +365,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             update(mut s, .Hide)
             s.status = "Said"
             s.dirty = true
-            post_click(p.sh, 400.0, WIN_H - 20.0)
+            post_click(p.sh, 400.0, open_panel(s).h - 20.0)
         }
         25 => {
             expect(mut c, "a click beside a message opens no row under it", p.visible && !s.menu.open && s.sel == 1u64 && c.dropped == 1u64)
@@ -991,6 +1002,12 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
                 expect(mut c, "another app opens", Native.open(0u64, OTHER_APP) > 0u64)
                 c.step = 119
             }
+        }
+        127 => {
+            expect(mut c, "the round buttons stand beside the bar once the pointer moves", is_split(s) && [0u64, 1u64, 2u64].all(|i| p.w.rect_of(round_id(i)) is .Some(_)))
+            save_palette(mut c, s, p, "01-buttons")
+            post_text(p.sh, "100+10%")
+            c.step = 8
         }
         _ => {}
     }

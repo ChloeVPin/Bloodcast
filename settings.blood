@@ -202,6 +202,19 @@ pub fn pane_note(mut s: State, text: str, bad: bool) {
     s.pane.note_bad = bad
 }
 
+/// Go to the row of `item` on the Shortcuts page, with a place for an alias.
+pub fn show_binding(mut s: State, item: ResultItem) {
+    // The name in the user's language finds nearly everything. A command of the user's that is called like a word of
+    // Bloodcast's own keeps its own name.
+    let said = said_title(s, item)
+    update(mut s, .Pane(.Go(.Shortcuts)))
+    update(mut s, .Pane(.Show(0)))
+    update(mut s, .Pane(.Find(if targets(s, said).any(|r| r.key == item.key) { said } else { item.title.clone() })))
+    s.pane.opened = item.key.clone()
+    s.pane.open_until = s.now + 5
+    s.pane.touch.seek = alias_id(s, item.key)
+}
+
 /// Drop the bindings that were emptied, and have those in use lead the table.
 pub fn settle_bindings(mut s: State) {
     drop_empty_bindings(mut s)

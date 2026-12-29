@@ -283,15 +283,18 @@ test "a long folder leaves room for the file's name, which keeps its end" {
     answer_with(mut s, [line("/Users/you/one/report.pdf", "Today"), line("/Users/you/$folder/report about everything that happened in the year and what it cost, version 12.pdf", "Today")])
     let at = s.results.len() - 1u64
     let w = shown(s)
-    let title = text_at(w, list_id().index(at).child("title"))
-    let note = w.rect_of(list_id().index(at).child("note")) ?? ui.Rect.zero()
-    let r = w.rect_of(list_id().index(at).child("title")) ?? ui.Rect.zero()
+    let words = list_id().index(at).child("words")
+    let title = text_at(w, words.child("line").child("title"))
+    let note = w.rect_of(words.child("second")) ?? ui.Rect.zero()
+    let r = w.rect_of(words.child("line").child("title")) ?? ui.Rect.zero()
     assert title.starts_with("report about") && title.ends_with("on 12.pdf") && title.contains("…")
-    assert note.w > 100.0 && note.w <= WORD_ROOM && r.x + r.w < note.x
-    // On the selected row it stands before what Return does.
+    assert note.w > 100.0 && note.y > r.y && std.f32.max(r.x + r.w, note.x + note.w) < open_panel(s).x + open_panel(s).w - EDGE
+    // On the selected row too, where they end before the badge.
     s.sel = at
-    let chosen = text_at(shown(s), list_id().child("glide").child("light").child("word"))
-    assert chosen.starts_with("a folder with") && chosen.ends_with("  ·  Open")
+    let chosen = shown(s)
+    let end = chosen.rect_of(list_id().index(at).child("more")) ?? ui.Rect.zero()
+    let second = chosen.rect_of(words.child("second")) ?? ui.Rect.zero()
+    assert text_at(chosen, words.child("second")).starts_with("a folder with") && end.w > 0.0 && second.x + second.w <= end.x
 }
 
 test "a long title leaves room for its alias and shortcut" {
@@ -305,11 +308,12 @@ test "a long title leaves room for its alias and shortcut" {
         if at == 1u64 { s.results.insert(0u64, s.results[0].clone())? }
         let row = list_id().index(at)
         let w = shown(s)
-        let boxes = [w.rect_of(row.child(k)) ?? ui.Rect.zero() for k in ["title", "alias", "caps"]]
+        let line = row.child("words").child("line")
+        let boxes = [w.rect_of(k) ?? ui.Rect.zero() for k in [line.child("title"), line.child("alias"), row.child("caps")]]
         assert boxes[0].w > 100.0 && boxes[1].w > 100.0 && boxes[2].w > 60.0
         assert boxes[0].x + boxes[0].w <= boxes[1].x && boxes[1].x + boxes[1].w <= boxes[2].x
-        assert boxes[2].x + boxes[2].w <= WIN_W - 12.0
-        assert text_at(w, row.child("title")).ends_with("…")
+        assert boxes[2].x + boxes[2].w <= open_panel(s).x + open_panel(s).w - EDGE
+        assert text_at(w, line.child("title")).ends_with("…")
     }
 }
 
@@ -351,6 +355,8 @@ test "VoiceOver finds the selected row, headings, and no button that does nothin
     let s = State {}
     s.apps = [AppEntry { name: "Notes", path: "/Applications/Notes.app" }]
     rebuild(mut s)
+    // The first key only shows the list.
+    update(mut s, .Move(1))
     let w = shown(s)
     assert w.a11y.speak(list_id().index(0u64)).ends_with("button, selected") && !w.a11y.speak(list_id().index(1u64)).contains("selected")
     assert w.a11y.speak(list_id().index(100000u64).child("label")).contains("heading")

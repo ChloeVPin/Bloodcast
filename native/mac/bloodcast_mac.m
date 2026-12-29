@@ -1,9 +1,9 @@
 // The parts of Bloodcast that need macOS directly: Liquid Glass controls, opening things, running
 // commands, the clipboard and its privacy marks, pasting, shortcuts, the login item and the screen lock.
 //
-// Layers, bottom to top: Blood's panel glass, a dark scrim, Blood's Metal view (search field and
-// rows), one NSGlassEffectView per control, then Blood's overlay Metal view (control labels). The
-// glass therefore bends the rows that scroll beneath it. It never takes clicks.
+// Layers, bottom to top: Blood's glass, cut to the panel, its tint, Blood's Metal view (search field and
+// rows), the glass and tint of each round button, one NSGlassEffectView per control, then Blood's overlay Metal
+// view (labels of both). The glass therefore bends the rows that scroll beneath it. It never takes clicks.
 #import "shared.h"
 #import <Carbon/Carbon.h>
 #import <Metal/Metal.h>
@@ -30,7 +30,10 @@
 
 #include "input_source.inc"
 
-#define MAX_CONTROLS 4
+// The round buttons beside the bar come first, and then the controls.
+#define ROUNDS 3
+#define MAX_CONTROLS (ROUNDS + 4)
+#define PANEL_RADIUS 28.0f
 
 #if __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000
 API_AVAILABLE(macos(26.0))
@@ -41,13 +44,30 @@ API_AVAILABLE(macos(26.0))
 @end
 #endif
 
+// The glass of a round button before macOS 26.
+@interface BloodcastHaze : NSVisualEffectView
+@end
+@implementation BloodcastHaze
+- (NSView *)hitTest:(NSPoint)point { (void)point; return nil; }
+@end
+
+// What colors a glass, and the lines around it.
+@interface BloodcastTint : NSView {
+@public
+    CAGradientLayer *shade;
+    CALayer *line;
+    float drawn[5];
+}
+@end
+@implementation BloodcastTint
+- (NSView *)hitTest:(NSPoint)point { (void)point; return nil; }
+@end
+
 static __weak NSView *g_root;
-static NSView *g_scrim;
+// That of the panel, and those of the round buttons.
+static BloodcastTint *g_tints[1 + ROUNDS];
 static CALayer *g_fade;
-static CAGradientLayer *g_shade;
-#if __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000
-static BloodcastGlass *g_controls[MAX_CONTROLS] API_AVAILABLE(macos(26.0));
-#endif
+static NSView *g_controls[MAX_CONTROLS];
 
 // Whether the palette is light.
 static BOOL g_light;
@@ -95,8 +115,7 @@ static void fade_looks(void) {
 - (void)observeValueForKeyPath:(NSString *)path ofObject:(id)o change:(NSDictionary *)change context:(void *)c { fade_looks(); bloodcast_wake_loop(); }
 @end
 
-static void sync_scrim(float alpha, float clear_h);
-static float g_scrim_alpha = -1, g_scrim_clear;
+static void color_tint(BloodcastTint *v, float radius, float alpha, float clear_h);
 
 // Every window goes by the app: the palette's glass, Settings, menus, alerts and what is told at the bottom of the screen.
 uint64_t bloodcast_appear(uint64_t how) {
@@ -117,12 +136,8 @@ uint64_t bloodcast_appear(uint64_t how) {
         // The glass does not wait for the words.
         [CATransaction begin];
         [CATransaction setDisableActions:YES];
-        if (g_scrim_alpha >= 0) sync_scrim(g_scrim_alpha, g_scrim_clear);
-#if __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000
-        if (@available(macOS 26.0, *)) {
-            for (int i = 0; i < MAX_CONTROLS; i++) g_controls[i].appearance = [NSAppearance appearanceNamed:g_light ? NSAppearanceNameAqua : NSAppearanceNameDarkAqua];
-        }
-#endif
+        for (int i = 0; i <= ROUNDS; i++) if (g_tints[i].layer) color_tint(g_tints[i], g_tints[i]->drawn[2], g_tints[i]->drawn[3], g_tints[i]->drawn[4]);
+        for (int i = 0; i < MAX_CONTROLS; i++) g_controls[i].appearance = [NSAppearance appearanceNamed:g_light ? NSAppearanceNameAqua : NSAppearanceNameDarkAqua];
         bloodcast_switches_look(g_light);
         [CATransaction commit];
     }
@@ -182,42 +197,30 @@ static float inside(float x, float y, float x0, float y0, float x1, float y1, fl
     return r - hypotf(fmaxf(dx, 0), fmaxf(dy, 0)) - fminf(fmaxf(dx, dy), 0);
 }
 
-// Lets the rows fade along one rounded edge that follows the window's own, instead of being cut off. They are whole
-// inside the margin and gone at the edge. `fade_h` is how far from the bottom they are whole. `edge` holds where the list
-// starts, how far below that they are whole, how far from the bottom they are gone, how wide the list is, and the margin.
-// Above the list and beside it everything is whole. Only the corners are drawn. macOS stretches what is between them.
+// Cuts the words to the panel, and lets the rows fade along one rounded edge that follows it, instead of being cut off.
+// They are whole inside the margin and gone at the edge. `fade_h` is how far from the bottom they are whole. `edge` holds
+// where the list starts, how far below that they are whole, how far from the bottom they are gone, how wide the list is,
+// the margin, and the left, width and height of the panel once it has unfolded: the rows stay where they are while it
+// grows. Without a margin they reach the sides as they are. Above the list and beside it everything is whole. Only the
+// corners are drawn. macOS stretches what is between them.
 #define CORNER 56
 #define FADE_SCALE 2
-#define PANEL_RADIUS 26.0f
-static CALayer *g_rows, *g_rest;
+// The mask of the words: `g_fade` for the panel, with these two in it, and a circle for each round button.
+static CALayer *g_cut, *g_rows, *g_rest;
 static CGFloat g_head;
-static void sync_fade(NSView *metal, float fade_h, const float *edge) {
-    static float drawn[5];
-    CGRect all = metal.layer.bounds;
-    if (!(all.size.height > 0.0)) return;
-    // Half points are finer than the eye sees, and spare drawing it for every step of a slow scroll.
-    float head = edge[0], top = roundf(edge[1] * 2) / 2, gone = edge[2], wide = edge[3], margin = edge[4];
-    float now[5] = { head, top, gone, bloodcast_from_right() ? -wide : wide, roundf(fade_h * 2) / 2 };
-    if (g_fade && metal.layer.mask == g_fade && CGRectEqualToRect(g_fade.frame, all) && !memcmp(now, drawn, sizeof now)) return;
-    memcpy(drawn, now, sizeof now);
-    g_head = head;
-    if (!g_fade) {
-        g_fade = [CALayer layer];
-        g_rows = [CALayer layer];
-        g_rest = [CALayer layer];
-        g_rest.backgroundColor = NSColor.blackColor.CGColor;
-        [g_fade addSublayer:g_rows];
-        [g_fade addSublayer:g_rest];
-    }
-    int w = (2 * CORNER + 2) * FADE_SCALE, h = ((int)head + 2 * CORNER + 2) * FADE_SCALE;
-    float pw = w / FADE_SCALE, ph = h / FADE_SCALE, bottom = now[4], more = fmaxf(0, bottom - gone - margin), at_top = top > 0 ? fminf(1, top / 28) : 0;
+static void draw_fade(const float *how) {
+    const float head = how[0], top = how[1], gone = how[2], margin = how[3], bottom = how[4];
+    const int w = (2 * CORNER + 2) * FADE_SCALE, h = ((int)head + 2 * CORNER + 2) * FADE_SCALE;
+    const float pw = w / FADE_SCALE, ph = h / FADE_SCALE, more = fmaxf(0, bottom - gone - margin), at_top = top > 0 ? fminf(1, top / 28) : 0;
+    // Sides that are far away fade nothing.
+    const float side = margin > 0 ? 0 : -1000, whole = margin > 0 ? margin : side;
     NSMutableData *px = [NSMutableData dataWithLength:(size_t)w * h * 4];
     uint8_t *out = px.mutableBytes;
     for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) {
         float x = (i + 0.5f) / FADE_SCALE, y = (j + 0.5f) / FADE_SCALE, a = 1;
         if (y > head) {
-            float in = inside(x, y, 0, head, pw, ph - gone, PANEL_RADIUS * at_top, PANEL_RADIUS);
-            float out_by = -inside(x, y, margin, head + top, pw - margin, ph - bottom, (PANEL_RADIUS - margin + top) * at_top, PANEL_RADIUS - margin + more);
+            float in = inside(x, y, side, head, pw - side, ph - gone, PANEL_RADIUS * at_top, PANEL_RADIUS);
+            float out_by = -inside(x, y, whole, head + top, pw - whole, ph - bottom, (PANEL_RADIUS - margin + top) * at_top, PANEL_RADIUS - margin + more);
             a = in <= 0 ? 0 : out_by <= 0 ? 1 : in / (in + out_by);
             a = a * a * (3 - 2 * a);
         }
@@ -232,11 +235,45 @@ static void sync_fade(NSView *metal, float fade_h, const float *edge) {
     CGColorSpaceRelease(space);
     g_rows.contentsScale = FADE_SCALE;
     g_rows.contentsCenter = CGRectMake(CORNER / pw, (head + CORNER) / ph, 2 / pw, 2 / ph);
-    g_fade.frame = all;
-    bool right = bloodcast_from_right();
-    g_rows.frame = CGRectMake(right ? all.size.width - wide : 0, 0, wide, all.size.height);
-    g_rest.frame = CGRectMake(right ? 0 : wide, 0, fmax(0, all.size.width - wide), all.size.height);
-    if (metal.layer.mask != g_fade) metal.layer.mask = g_fade;
+}
+
+// `panel` is where the panel is now, from the top left of the words.
+static void sync_fade(NSView *metal, CGRect panel, float radius, float fade_h, const float *edge) {
+    static float drawn[5] = { -1 };
+    // Half points are finer than the eye sees, and spare drawing it for every step of a slow scroll.
+    const float now[5] = { edge[0], roundf(edge[1] * 2) / 2, edge[2], edge[4], roundf(fade_h * 2) / 2 };
+    if (!g_fade) {
+        g_fade = [CALayer layer];
+        g_rows = [CALayer layer];
+        g_rest = [CALayer layer];
+        g_rest.backgroundColor = NSColor.blackColor.CGColor;
+        g_fade.masksToBounds = YES;
+        g_fade.cornerCurve = kCACornerCurveContinuous;
+        [g_fade addSublayer:g_rows];
+        [g_fade addSublayer:g_rest];
+        g_cut = [CALayer layer];
+        [g_cut addSublayer:g_fade];
+        for (int i = 0; i < ROUNDS; i++) {
+            CALayer *round = [CALayer layer];
+            round.backgroundColor = NSColor.blackColor.CGColor;
+            [g_cut addSublayer:round];
+        }
+    }
+    if (memcmp(now, drawn, sizeof now)) {
+        memcpy(drawn, now, sizeof now);
+        g_head = edge[0];
+        draw_fade(now);
+    }
+    const bool right = bloodcast_from_right();
+    const CGFloat all = metal.layer.bounds.size.width, wide = edge[3], high = edge[7];
+    const CGFloat left = right ? all - edge[5] - edge[6] : edge[5], ends = left + edge[6];
+    g_fade.frame = panel;
+    g_fade.cornerRadius = radius;
+    // These count from the corner of the panel.
+    g_rows.frame = CGRectMake((right ? ends - wide : left) - panel.origin.x, -panel.origin.y, wide, high);
+    g_rest.frame = CGRectMake((right ? left : left + wide) - panel.origin.x, -panel.origin.y, fmax(0, edge[6] - wide), high);
+    g_cut.frame = metal.layer.bounds;
+    if (metal.layer.mask != g_cut) metal.layer.mask = g_cut;
 }
 
 NSView *bloodcast_words_view(void) { return metal_view_in(bloodcast_palette_window().contentView); }
@@ -246,6 +283,9 @@ CGFloat bloodcast_same_fade(CALayer *mask) {
     if (!mask.sublayers.count) for (int i = 0; i < 2; i++) [mask addSublayer:[CALayer layer]];
     mask.backgroundColor = nil;
     mask.frame = g_fade.frame;
+    mask.cornerRadius = g_fade.cornerRadius;
+    mask.cornerCurve = g_fade.cornerCurve;
+    mask.masksToBounds = YES;
     CALayer *from[2] = { g_rows, g_rest };
     for (int i = 0; i < 2; i++) {
         CALayer *l = mask.sublayers[i];
@@ -258,36 +298,54 @@ CGFloat bloodcast_same_fade(CALayer *mask) {
     return g_head;
 }
 
-// Lays the scrim: even at `alpha`, and thinner over the last `clear_h` points, slowly at both ends so that no edge shows.
-// Most of it stays, so that the panel stays one piece over a plain window, where the glass has nothing to show.
+// Shades a glass, without a color of its own. A dark one is hardly shaded, see DARK_ALPHA. A light one is even at `alpha`, and thinner over the last `clear_h`
+// points, slowly at both ends so that no edge shows. Most of it stays, so that the panel stays one piece over a plain
+// window, where the glass has nothing to show. Without `clear_h`, for more contrast, both are even at `alpha`.
 #define SHADE_STEPS 10
 #define SHADE_LEFT 0.7f
-static void sync_scrim(float alpha, float clear_h) {
-    static float drawn_alpha = -1, drawn_clear = -1;
-    static BOOL drawn_light;
-    CGFloat h = g_scrim.bounds.size.height;
-    if (!(h > 0.0)) return;
-    if (!g_shade) {
-        g_shade = [CAGradientLayer layer];
+// So little that what lies behind the glass shows, and enough to read white words over a white page.
+#define DARK_ALPHA 0.22f
+// The dark line at the very edge, and the light one within it.
+#define LINE_OUT 0.5
+#define LINE_IN 1.0
+static void color_tint(BloodcastTint *v, float radius, float alpha, float clear_h) {
+    const CGRect all = v.layer.bounds;
+    if (!(all.size.height > 0.0)) return;
+    if (!v->shade) {
+        v->shade = [CAGradientLayer layer];
         // A view's own layer counts from the bottom.
-        g_shade.startPoint = CGPointMake(0.5, 1.0);
-        g_shade.endPoint = CGPointMake(0.5, 0.0);
+        v->shade.startPoint = CGPointMake(0.5, 1.0);
+        v->shade.endPoint = CGPointMake(0.5, 0.0);
+        v->line = [CALayer layer];
+        v->line.borderWidth = LINE_IN;
+        v->line.cornerCurve = v.layer.cornerCurve = kCACornerCurveContinuous;
+        v.layer.borderWidth = LINE_OUT;
+        v.layer.masksToBounds = YES;
+        [v.layer addSublayer:v->shade];
+        [v.layer addSublayer:v->line];
+        v->drawn[2] = -1;
     }
-    if (g_shade.superlayer != g_scrim.layer) [g_scrim.layer addSublayer:g_shade];
-    if (CGRectEqualToRect(g_shade.frame, g_scrim.layer.bounds) && drawn_alpha == alpha && drawn_clear == clear_h && drawn_light == g_light) return;
-    g_scrim_alpha = drawn_alpha = alpha;
-    g_scrim_clear = drawn_clear = clear_h;
-    drawn_light = g_light;
+    const float now[5] = { (float)all.size.height, g_light, radius, alpha, clear_h };
+    v->shade.frame = all;
+    v->line.frame = CGRectInset(all, LINE_OUT, LINE_OUT);
+    if (!memcmp(now, v->drawn, sizeof now)) return;
+    memcpy(v->drawn, now, sizeof now);
+    v.layer.cornerRadius = radius;
+    v->line.cornerRadius = radius - LINE_OUT;
+    v.layer.borderColor = [NSColor colorWithWhite:0 alpha:g_light ? 0.16 : 0.6].CGColor;
+    v->line.borderColor = [NSColor colorWithWhite:1 alpha:g_light ? 0.5 : 0.15].CGColor;
+    // No more than two fifths of a low bar, as of the whole window.
+    const float h = (float)all.size.height, clear = g_light ? fminf(clear_h, h * 0.4f) : 0;
+    if (!g_light && clear_h > 0) alpha *= DARK_ALPHA;
     NSMutableArray *colors = [NSMutableArray array], *places = [NSMutableArray array];
     for (int i = 0; i <= SHADE_STEPS; i++) {
         // Starts and ends flat. A straight line would show an edge at both ends.
-        float at = (float)i / SHADE_STEPS, gone = clear_h > 0 ? at * at * (3 - 2 * at) * (1 - SHADE_LEFT) : 0;
-        [colors addObject:(id)[NSColor colorWithSRGBRed:g_light ? 0.972 : 0.016 green:g_light ? 0.968 : 0.012 blue:g_light ? 0.972 : 0.014 alpha:alpha * (1 - gone)].CGColor];
-        [places addObject:@(1.0 - clear_h * (1 - at) / h)];
+        float at = (float)i / SHADE_STEPS, gone = clear > 0 ? at * at * (3 - 2 * at) * (1 - SHADE_LEFT) : 0;
+        [colors addObject:(id)[NSColor colorWithSRGBRed:g_light ? 0.972 : 0.055 green:g_light ? 0.968 : 0.055 blue:g_light ? 0.972 : 0.063 alpha:alpha * (1 - gone)].CGColor];
+        [places addObject:@(1.0 - clear * (1 - at) / h)];
     }
-    g_shade.colors = colors;
-    g_shade.locations = places;
-    g_shade.frame = g_scrim.layer.bounds;
+    v->shade.colors = colors;
+    v->shade.locations = places;
 }
 
 // Has VoiceOver say `text`, once it is done with what the user typed.
@@ -344,60 +402,235 @@ void bloodcast_arrive(void) {
     [CATransaction flush];
 }
 
-// Lays the scrim (black at `scrim_alpha`, clear over the last `clear_h` points), the edge where rows fade, and one glass control for each
-// (x, y, w, h, corner radius, opacity) in `rects`, in points from the window's top left. A control with no
-// size is hidden. Returns 1, or 0 when native glass is unavailable.
-uint64_t bloodcast_glass_sync(float scrim_alpha, float fade_h, float clear_h, const float *edge, size_t edges, const float *rects, size_t count) {
-    if (![NSThread isMainThread]) return 0;
+// Where the panel and the round buttons are in the window, from its lower left, and how round. A button that is not there
+// has no size.
+static NSRect g_shapes[1 + ROUNDS];
+static float g_bends[1 + ROUNDS];
+
+// Where the panel is on screen. The window around it is larger, and empty.
+NSRect bloodcast_palette_panel(void) {
+    NSWindow *w = bloodcast_palette_window();
+    return w && g_shapes[0].size.width > 0 ? [w convertRectToScreen:g_shapes[0]] : w.frame;
+}
+
+// --- The pointer, while the palette is on screen
+
+static id g_watches[2];
+static NSPoint g_from;
+static bool g_stirred;
+
+// Most of the window may be empty, and a click there is for what lies beneath. macOS asks nobody about a single click, so the
+// window takes none for as long as the pointer is beside the panel and the round buttons.
+static void aim(void) {
+    NSWindow *w = g_root.window;
+    // While a button is down, the palette may be on its way with the pointer.
+    if (!g_watches[0] || !w || !(g_shapes[0].size.width > 0) || NSEvent.pressedMouseButtons) return;
+    const NSPoint p = [w convertPointFromScreen:NSEvent.mouseLocation];
+    BOOL beside = YES;
+    for (int i = 0; i <= ROUNDS; i++) {
+        const NSRect r = g_shapes[i];
+        if (r.size.width > 0 && inside(p.x, p.y, NSMinX(r), NSMinY(r), NSMaxX(r), NSMaxY(r), g_bends[i], g_bends[i]) >= 0) beside = NO;
+    }
+    if (w.ignoresMouseEvents != beside) w.ignoresMouseEvents = beside;
+}
+
+static void pointer_went(void) {
+    const NSPoint p = NSEvent.mouseLocation;
+    if (!g_stirred && hypot(p.x - g_from.x, p.y - g_from.y) > 4) {
+        g_stirred = true;
+        // Only a bar without its round buttons waits for that.
+        if (g_shapes[0].size.height < 2 * PANEL_RADIUS + 8 && !(g_shapes[1].size.width > 0)) bloodcast_wake_loop();
+    }
+    aim();
+}
+
+// The global one sees what goes to other apps, which is everything once the window takes no clicks.
+static void watch_pointer(bool on) {
+    if (!on) {
+        for (int i = 0; i < 2; i++) if (g_watches[i]) { [NSEvent removeMonitor:g_watches[i]]; g_watches[i] = nil; }
+        return;
+    }
+    g_from = NSEvent.mouseLocation;
+    g_stirred = false;
+    if (g_watches[0]) return;
+    const NSEventMask what = NSEventMaskMouseMoved | NSEventMaskLeftMouseUp;
+    g_watches[0] = [NSEvent addLocalMonitorForEventsMatchingMask:what handler:^NSEvent *(NSEvent *e) { pointer_went(); return e; }];
+    g_watches[1] = [NSEvent addGlobalMonitorForEventsMatchingMask:what handler:^(NSEvent *e) { (void)e; pointer_went(); }];
+}
+
+// Whether the pointer moved a few points since the palette was shown, or since this was 1 last.
+uint64_t bloodcast_stirred(void) {
+    if (!g_stirred) return 0;
+    g_from = NSEvent.mouseLocation;
+    g_stirred = false;
+    return 1;
+}
+
+// --- The glass
+
+// The glass that Blood laid behind the whole window, right under the words.
+static NSView *panel_glass(NSView *root, NSView *metal) {
+    NSView *found = nil;
+    for (NSView *v in root.subviews) {
+        if (v == metal) break;
+        if ([v isKindOfClass:BloodcastHaze.class]) continue;
+        if ([v isKindOfClass:NSClassFromString(@"NSGlassEffectView")] || ([v isKindOfClass:NSVisualEffectView.class] && ((NSVisualEffectView *)v).material == NSVisualEffectMaterialPopover)) found = v;
+    }
+    return found;
+}
+
+static void round_glass(NSView *v, CGFloat r) {
+    if (![v isKindOfClass:NSVisualEffectView.class]) { [v setValue:@(r) forKey:@"cornerRadius"]; return; }
+    NSVisualEffectView *haze = (NSVisualEffectView *)v;
+    if (haze.maskImage && haze.maskImage.capInsets.left == r) return;
+    NSImage *mask = [NSImage imageWithSize:NSMakeSize(2 * r + 1, 2 * r + 1) flipped:NO drawingHandler:^BOOL(NSRect all) {
+        [[NSBezierPath bezierPathWithRoundedRect:all xRadius:r yRadius:r] fill];
+        return YES;
+    }];
+    mask.capInsets = NSEdgeInsetsMake(r, r, r, r);
+    mask.resizingMode = NSImageResizingModeStretch;
+    haze.maskImage = mask;
+}
+
+// The glass of an active window casts a shadow of its own. macOS would draw the dark edge of the window around that, away
+// from the panel, so it is cut off.
+static void cut_shadow(NSView *v, CGFloat r) {
+    v.wantsLayer = YES;
+    CALayer *cut = v.layer.mask;
+    if (!cut) {
+        cut = [CALayer layer];
+        cut.backgroundColor = NSColor.blackColor.CGColor;
+        cut.cornerCurve = kCACornerCurveContinuous;
+        v.layer.mask = cut;
+    }
+    cut.frame = v.bounds;
+    cut.cornerRadius = r;
+}
+
+// That of a round button, or of a control. Before macOS 26 a control has none.
+static NSView *new_glass(NSRect frame, bool control) {
+    NSView *v = nil;
 #if __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000
     if (@available(macOS 26.0, *)) {
-        NSView *root = g_root;
-        NSView *metal = root ? metal_view_in(root) : nil;
-        if (!metal) {
-            root = bloodcast_palette_window().contentView;
-            metal = root ? metal_view_in(root) : nil;
-            if (!metal) return 0;
-            g_root = root;
-            [g_scrim removeFromSuperview];
-            g_scrim = nil;
-            for (int i = 0; i < MAX_CONTROLS; i++) { [g_controls[i] removeFromSuperview]; g_controls[i] = nil; }
-        }
-        [CATransaction begin];
-        [CATransaction setDisableActions:YES];
-        if (!g_scrim) {
-            g_scrim = [[NSView alloc] initWithFrame:root.bounds];
-            g_scrim.wantsLayer = YES;
-            g_scrim.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
-            [root addSubview:g_scrim positioned:NSWindowBelow relativeTo:metal];
-        }
-        sync_scrim(scrim_alpha, clear_h);
-        if (edges == 5) sync_fade(metal, fade_h, edge);
-        size_t n = count / 6;
-        NSView *under = metal;
-        for (size_t i = 0; i < MAX_CONTROLS; i++) {
-            const float *r = rects + i * 6;
-            if (i >= n || !(r[2] > 0.0f) || !(r[3] > 0.0f) || !(r[5] > 0.0f)) { g_controls[i].hidden = YES; if (g_controls[i]) under = g_controls[i]; continue; }
-            CGFloat y = root.isFlipped ? r[1] : root.bounds.size.height - r[1] - r[3];
-            NSRect frame = NSMakeRect(bloodcast_from_right() ? root.bounds.size.width - r[0] - r[2] : r[0], y, r[2], r[3]);
-            BloodcastGlass *g = g_controls[i];
-            if (!g) {
-                g = [[BloodcastGlass alloc] initWithFrame:frame];
-                g.style = NSGlassEffectViewStyleRegular;
-                g.appearance = [NSAppearance appearanceNamed:g_light ? NSAppearanceNameAqua : NSAppearanceNameDarkAqua];
-                [root addSubview:g positioned:NSWindowAbove relativeTo:under];
-                g_controls[i] = g;
-            }
-            under = g;
-            g.hidden = NO;
-            g.alphaValue = r[5];
-            g.cornerRadius = r[4];
-            if (!NSEqualRects(g.frame, frame)) g.frame = frame;
-        }
-        [CATransaction commit];
-        return 1;
+        BloodcastGlass *g = [[BloodcastGlass alloc] initWithFrame:frame];
+        g.style = NSGlassEffectViewStyleRegular;
+        v = g;
     }
 #endif
-    return 0;
+    if (!v && !control) {
+        BloodcastHaze *haze = [[BloodcastHaze alloc] initWithFrame:frame];
+        haze.material = NSVisualEffectMaterialPopover;
+        haze.blendingMode = NSVisualEffectBlendingModeBehindWindow;
+        haze.state = NSVisualEffectStateActive;
+        v = haze;
+    }
+    v.appearance = [NSAppearance appearanceNamed:g_light ? NSAppearanceNameAqua : NSAppearanceNameDarkAqua];
+    return v;
+}
+
+static void lay_tint(int i, NSRect frame, const float *r, float alpha, float clear_h, NSView *root, NSWindowOrderingMode where, NSView *by) {
+    BloodcastTint *v = g_tints[i];
+    if (!v) {
+        g_tints[i] = v = [[BloodcastTint alloc] initWithFrame:frame];
+        v.wantsLayer = YES;
+        [root addSubview:v positioned:where relativeTo:by];
+    }
+    v.hidden = NO;
+    v.alphaValue = r[5];
+    if (!NSEqualRects(v.frame, frame)) v.frame = frame;
+    color_tint(v, r[4], alpha, clear_h);
+}
+
+// macOS makes the shadow from what the window shows, and only when told. Once more after the last step, when that is on
+// screen for sure.
+static void renew_shadow(NSWindow *w) {
+    static uint64_t step;
+    const uint64_t now = ++step;
+    [w invalidateShadow];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 50 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{ if (now == step) [w invalidateShadow]; });
+}
+
+// Lays the glass of the panel, the edge where its rows fade, the round buttons, and one glass for each control. `rects`
+// has x, y, width, height, corner radius and opacity of each, in points from the window's top left, in this order. What has
+// no size is hidden. For `scrim_alpha` and `clear_h` see `color_tint`, and for `edge` see `sync_fade`. Returns 1, or 0
+// where there is no native glass for controls: then the view draws them, and the color of the panel and of the round
+// buttons, by itself.
+uint64_t bloodcast_glass_sync(float scrim_alpha, float fade_h, float clear_h, const float *edge, size_t edges, const float *rects, size_t count) {
+    if (![NSThread isMainThread] || edges != 8 || count < 6) return 0;
+    bool native = false;
+#if __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000
+    if (@available(macOS 26.0, *)) native = true;
+#endif
+    NSView *root = g_root;
+    NSView *metal = root ? metal_view_in(root) : nil;
+    if (!metal) {
+        root = bloodcast_palette_window().contentView;
+        metal = root ? metal_view_in(root) : nil;
+        if (!metal) return 0;
+        g_root = root;
+        for (int i = 0; i <= ROUNDS; i++) { [g_tints[i] removeFromSuperview]; g_tints[i] = nil; }
+        for (int i = 0; i < MAX_CONTROLS; i++) { [g_controls[i] removeFromSuperview]; g_controls[i] = nil; }
+    }
+    [CATransaction begin];
+    [CATransaction setDisableActions:YES];
+    const CGFloat all_w = root.bounds.size.width, all_h = root.bounds.size.height;
+    const size_t n = count / 6;
+    bool changed = false;
+    NSView *under = metal;
+    // The panel first, which lies under the words. The others lie over them.
+    for (size_t i = 0; i <= MAX_CONTROLS; i++) {
+        const float *r = rects + i * 6;
+        const bool there = i < n && r[2] > 0.0f && r[3] > 0.0f && r[5] > 0.0f;
+        const CGFloat x = there ? bloodcast_from_right() ? all_w - r[0] - r[2] : r[0] : 0;
+        const NSRect frame = there ? NSMakeRect(x, root.isFlipped ? r[1] : all_h - r[1] - r[3], r[2], r[3]) : NSZeroRect;
+        if (i <= ROUNDS) {
+            changed |= !NSEqualRects(g_shapes[i], frame) || (there && i > 0 && g_controls[i - 1].alphaValue != r[5]);
+            g_shapes[i] = frame;
+            g_bends[i] = there ? r[4] : 0;
+            if (i > 0) {
+                // The words are turned over, and count from the top.
+                CALayer *round = g_cut.sublayers[i];
+                round.frame = there ? CGRectMake(x, r[1], r[2], r[3]) : CGRectZero;
+                round.cornerRadius = g_bends[i];
+            }
+        }
+        if (i == 0) {
+            if (!there) continue;
+            NSView *g = panel_glass(root, metal);
+            if (!NSEqualRects(g.frame, frame)) g.frame = frame;
+            if (g) round_glass(g, r[4]);
+            if (g && native) cut_shadow(g, r[4]);
+            sync_fade(metal, CGRectMake(x, r[1], r[2], r[3]), r[4], fade_h, edge);
+            if (native) lay_tint(0, frame, r, scrim_alpha, clear_h, root, NSWindowBelow, metal);
+            continue;
+        }
+        NSView *g = g_controls[i - 1];
+        BloodcastTint *tint = i <= ROUNDS ? g_tints[i] : nil;
+        if (!there) {
+            g.hidden = tint.hidden = YES;
+            under = tint ?: g ?: under;
+            continue;
+        }
+        if (!g) {
+            g = new_glass(frame, i > ROUNDS);
+            if (!g) continue;
+            // Where the view draws the buttons by itself, the glass lies under that.
+            [root addSubview:g positioned:native ? NSWindowAbove : NSWindowBelow relativeTo:native ? under : metal];
+            g_controls[i - 1] = g;
+        }
+        g.hidden = NO;
+        g.alphaValue = r[5];
+        round_glass(g, r[4]);
+        if (!NSEqualRects(g.frame, frame)) g.frame = frame;
+        if (!native) continue;
+        if (i <= ROUNDS) cut_shadow(g, r[4]);
+        if (i <= ROUNDS) lay_tint((int)i, frame, r, scrim_alpha, clear_h, root, NSWindowAbove, g);
+        under = i <= ROUNDS ? g_tints[i] : g;
+    }
+    [CATransaction commit];
+    if (changed) renew_shadow(root.window);
+    aim();
+    return native;
 }
 
 // Blood's loop has no autorelease pool of its own, so what AppKit hands out would stay until Bloodcast quits.
@@ -419,8 +652,9 @@ void bloodcast_turn(void) {
 
 // Gives back the memory of the hidden palette's frames, up to five pictures of the whole window, or with
 // `rest` 0 makes room for them again before the next one is drawn. A Metal layer lets go of its frames when
-// its size changes, and ignores an empty size.
+// its size changes, and ignores an empty size. The pointer is watched only while the palette is not at rest.
 void bloodcast_rest(uint64_t rest) {
+    watch_pointer(!rest);
     @autoreleasepool {
         [CATransaction begin];
         [CATransaction setDisableActions:YES];

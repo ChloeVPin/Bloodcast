@@ -4,7 +4,7 @@ namespace bloodcast
 
 pub const WIN_W: f32 = 760.0
 pub const WIN_H: f32 = 500.0
-pub const HEADER_H: f32 = 56.0
+pub const HEADER_H: f32 = 59.0
 /// The one margin: rows, the sheet, the menu and the controls all end on the same line.
 pub const EDGE: f32 = 10.0
 /// All that can be read begins this far from the left of the window, and ends as far from its right: icons, labels, emoji,
@@ -14,14 +14,19 @@ pub const INSET: f32 = 24.0
 pub const ROW_PAD: f32 = INSET - EDGE
 /// The round button that opens the menu of a result.
 pub const MORE_D: f32 = 24.0
+/// The badge that does the same at the end of a row.
+/// From the end of that row to the badge on it.
+pub const END_PAD: f32 = 8.0
+pub const BADGE_W: f32 = 34.0
+pub const BADGE_H: f32 = 22.0
 /// What can be clicked for it at the end of the selected row: as tall as the row and out to its edge.
-pub const MORE_W: f32 = 5.0 + MORE_D + ROW_PAD
+pub const MORE_W: f32 = 5.0 + BADGE_W + ROW_PAD
 pub const MENU_W: f32 = 248.0
 /// The same in a language whose words need more.
 pub const MENU_WIDER: f32 = 304.0
 pub const MENU_PAD: f32 = 6.0
-/// The title. With the edge above it, it is as tall as a row, so that no choice lies over the button.
-pub const MENU_HEAD_H: f32 = ROW_H - ROW_GAP - MENU_PAD
+/// The title. With the edge above it, it covers the button of a tile and a printed line, so that no choice lies there.
+pub const MENU_HEAD_H: f32 = 28.0
 pub const MENU_ROW_H: f32 = 30.0
 /// A line between two groups of a menu, with the room around it.
 pub const MENU_APART_H: f32 = 11.0
@@ -31,9 +36,9 @@ pub const FOOTER_H: f32 = 52.0
 /// while more follow.
 pub const TOP_FADE: f32 = 28.0
 pub const MORE_FADE: f32 = 18.0
-/// From one row to the next. The last `ROW_GAP` of it stays empty, so that the selected row and the
-/// one under the pointer never touch.
-pub const ROW_H: f32 = 38.0
+/// From one row to the next, with nothing between them.
+pub const ROW_H: f32 = 57.0
+/// What stays empty below a line of pictures, see `row_gap`.
 pub const ROW_GAP: f32 = 4.0
 /// Lines that a command printed belong together.
 pub const LINE_H: f32 = 28.0
@@ -43,7 +48,8 @@ pub const ANSWER_H: f32 = 76.0
 pub const NARROW_W: f32 = 320.0
 pub const FIRST_SECTION_H: f32 = 28.0
 pub const SECTION_H: f32 = 34.0
-/// The list's height: it runs on beneath the footer glass, down to the panel's edge.
+/// The list's height where the panel is the whole window: it runs on beneath the footer glass, down to the edge.
+/// `list_h` tells what it is now.
 pub const LIST_H: f32 = WIN_H - HEADER_H
 /// Pictures stand three to a line. A tile holds the picture, and under it a line with its name and the key.
 pub const TILES: u64 = 3
@@ -326,6 +332,12 @@ pub struct State {
     /// The next one is up in a moment, and must not ring late.
     pub nearly_up: bool = false
     pub sel: u64 = 0
+    /// The list was asked for while nothing is typed. Until then the search is only a bar, see `shape.blood`.
+    pub unfolded: bool = false
+    /// The pointer moved since the palette opened, which brings the round buttons beside that bar.
+    pub stirred: bool = false
+    /// The kinds of things that the last search found, as `CHIPS` names them.
+    pub kinds: Vec<str> = []
     /// How far the list is scrolled, in points.
     pub scroll: f32 = 0.0
     /// `scroll` was set here and the scene has yet to follow.
@@ -518,6 +530,14 @@ pub enum Msg {
     StopShown
     /// Choose what kind of thing the view shows.
     OpenFilter
+    /// Narrow the search to a chip, or with the one that is chosen show everything again.
+    Narrow(str)
+    /// A round button beside the bar.
+    Beside(Round)
+    /// Give the selected row an alias or a shortcut, in Settings.
+    AddKeys
+    /// The pointer moved while the palette is only the bar.
+    Stir
     /// Ask which view to go to.
     OpenViews
     /// The apps that open a file, as lines of a path, a tab and a name.
@@ -638,10 +658,21 @@ pub fn drop_unwanted(mut s: State) {
     }
 }
 
-/// Whether result `i` opens a new section, and so has a header above it.
+/// Whether result `i` opens a new section, and so has a header above it. What was searched for stands in one list, best
+/// first, and only a guess and the meanings of a word say what they are.
 pub fn starts_section(s: State, i: u64) -> bool {
-    i == 0u64 || s.results[i].section != s.results[i - 1u64].section
+    let .Some(item) = s.results.get_view(i) else { return false }
+    if i > 0u64 && item.section == s.results[i - 1u64].section { return false }
+    item.section == "Did you mean" || item.kind is .Meaning || s.query.trim().len() == 0u64 || !is_plain_search(s)
 }
+
+/// The room above the first row where neither chips nor a header stand.
+pub fn list_lead(s: State) -> f32 {
+    if s.results.len() == 0u64 || starts_section(s, 0u64) || chips(s).len() > 0u64 { 0.0 } else { LIST_PAD }
+}
+
+/// The gap below a cell, which belongs to it. Rows touch each other.
+pub fn row_gap(s: State) -> f32 { if s.mode.is_grid() { ROW_GAP } else { 0.0 } }
 
 pub fn section_height(s: State, i: u64) -> f32 {
     if !starts_section(s, i) { 0.0 } else if i == 0u64 { FIRST_SECTION_H } else { SECTION_H }
@@ -662,7 +693,7 @@ pub fn cell_height(s: State, i: u64) -> f32 {
 
 /// The list's `y` where result `index` starts, its section header included.
 pub fn item_top(s: State, index: u64) -> f32 {
-    let y: f32 = 0.0
+    let y = list_lead(s)
     for i in 0..index { y += section_height(s, i) + item_height(s, i) }
     y
 }
@@ -712,12 +743,13 @@ pub fn drawn_rows(s: State) -> (u64, u64) { rows_within(s, if s.mode is .Emoji {
 pub fn rows_within(s: State, margin: f32) -> (u64, u64) {
     let first = s.results.len()
     let end = first
-    let y: f32 = 0.0
+    let y = list_lead(s)
+    let tall = list_h(s)
     for i in 0..s.results.len() {
         let top = y
         y += section_height(s, i) + item_height(s, i)
         if y >= s.scroll - margin && first == s.results.len() { first = i }
-        if top > s.scroll + LIST_H + margin {
+        if top > s.scroll + tall + margin {
             end = i
             break
         }
@@ -741,7 +773,7 @@ pub fn list_end(s: State) -> f32 { if is_reading(s) { s.log.page.tall } else { i
 pub fn normalize(mut s: State) {
     let n = s.results.len()
     if s.sel >= n { s.sel = if n == 0u64 { 0u64 } else { n - 1u64 } }
-    let most = list_end(s) + foot_h(s) - LIST_H
+    let most = list_end(s) + foot_h(s) - list_h(s)
     if s.scroll > most { scroll_to(mut s, if most > 0.0 { most } else { 0.0 }) }
 }
 
@@ -757,8 +789,9 @@ pub fn reveal_selection(mut s: State) {
     if s.results.len() == 0u64 { return }
     let top = item_top(s, s.sel)
     let bottom = top + section_height(s, s.sel) + cell_height(s, s.sel)
-    let room = LIST_H - foot_h(s)
-    let under = if foot_h(s) == FOOTER_H { 0.0 } else { MORE_FADE }
+    let room = list_h(s) - foot_h(s)
+    // Nothing fades at the bottom of the search's sheet.
+    let under = if foot_h(s) == FOOTER_H || open_panel(s).w == SEARCH_W { 0.0 } else { MORE_FADE }
     let most = item_top(s, s.results.len()) - room
     if top < s.scroll + TOP_FADE && s.scroll > 0.0 {
         scroll_to(mut s, std.f32.max(0.0, top - TOP_FADE))
@@ -770,18 +803,20 @@ pub fn reveal_selection(mut s: State) {
 /// Whether any of row `i` can be seen above the footer, and so clicked.
 priv fn row_in_view(s: State, i: u64) -> bool {
     let top = item_top(s, i) + section_height(s, i)
-    top + cell_height(s, i) - ROW_GAP > s.scroll && top < s.scroll + LIST_H - foot_h(s)
+    top + cell_height(s, i) - row_gap(s) > s.scroll && top < s.scroll + list_h(s) - foot_h(s)
 }
 
 /// Whether the middle of the selected row can be seen above the footer.
 pub fn selection_in_view(s: State) -> bool {
     if s.sel >= s.results.len() { return false }
     let middle = item_top(s, s.sel) + section_height(s, s.sel) + cell_height(s, s.sel) / 2.0
-    middle >= s.scroll && middle <= s.scroll + LIST_H - foot_h(s)
+    middle >= s.scroll && middle <= s.scroll + list_h(s) - foot_h(s)
 }
 
-/// Rebuild for a new query or mode, starting again from the top.
+/// Rebuild for a new query or mode, starting again from the top. An empty search is only the bar then.
 priv fn restart(mut s: State) {
+    s.unfolded = false
+    s.stirred = false
     s.sel = 0
     s.went = false
     s.pointer = Pointer {}
@@ -800,9 +835,10 @@ priv fn restart_at(mut s: State, title: str) {
 }
 
 priv fn enter(mut s: State, m: Mode) {
+    // Whoever goes to the search anew has not chosen a chip there.
+    if m != s.mode || m is .All { s.only = "" }
     if m != s.mode {
         s.views += 1
-        s.only = ""
         s.look.peek = false
         // What another view found is not what this one shows, and Return must not take it for that.
         s.look.found.clear()
@@ -898,18 +934,24 @@ pub fn menu_height(m: Menu) -> f32 {
     h
 }
 
-/// Where the round button of the selected result is. An emoji has none, and stands for it.
+/// Where the rows end at the right: beside what the chosen one holds, or at the edge of the panel.
+priv fn list_right(s: State) -> f32 {
+    let p = open_panel(s)
+    if s.mode.has_preview() { p.x + NARROW_W } else { p.x + p.w }
+}
+
+/// Where the round button of the selected tile is, or the badge at the end of the selected row. An emoji has none, and
+/// stands for it.
 pub fn more_place(s: State) -> Root {
-    let top = HEADER_H - s.scroll + item_top(s, s.sel) + section_height(s, s.sel)
-    let tall = cell_height(s, s.sel) - ROW_GAP
+    let top = list_top(s) - s.scroll + item_top(s, s.sel) + section_height(s, s.sel)
+    let tall = cell_height(s, s.sel) - row_gap(s)
     if s.mode.is_grid() {
         let g = s.mode.grid()
         let left = tile_x(g, s.results[s.sel].col)
         if s.mode is .Emoji { return Root { x: left + (g.w - MORE_D) / 2.0, y: top + (tall - MORE_D) / 2.0 } }
         return Root { x: left + g.w - TILE_PAD - MORE_D, y: top + tall - (TILE_FOOT_H + MORE_D) / 2.0, button: true }
     }
-    let width = if s.mode.has_preview() { NARROW_W } else { WIN_W }
-    Root { x: width - INSET - MORE_D, y: top + (tall - MORE_D) / 2.0, button: true }
+    Root { x: list_right(s) - EDGE - END_PAD - BADGE_W, y: top + (tall - BADGE_H) / 2.0, w: BADGE_W, h: BADGE_H, button: true }
 }
 
 /// How wide a menu is.
@@ -920,19 +962,21 @@ pub fn menu_w(s: State) -> f32 { if s.tongue.wide { MENU_WIDER } else { MENU_W }
 /// title, so that a second click by mistake chooses nothing.
 priv fn place_menu(mut s: State, from: Option<(f32, f32)>) {
     s.menus += 1
-    let lowest = WIN_H - EDGE - menu_height(s.menu)
-    let x = WIN_W - EDGE - menu_w(s)
+    let p = open_panel(s)
+    let right = p.x + p.w - EDGE
+    let lowest = p.y + p.h - EDGE - menu_height(s.menu)
+    let x = right - menu_w(s)
     let y = lowest
-    if from is .Some(p) {
-        x = if p.0 + 2.0 + menu_w(s) <= WIN_W - EDGE { p.0 + 2.0 } else { p.0 - 2.0 - menu_w(s) }
-        y = p.1
-        s.root = Root { x: p.0 - MORE_D / 2.0, y: p.1 - MORE_D / 2.0 }
+    if from is .Some(at) {
+        x = if at.0 + 2.0 + menu_w(s) <= right { at.0 + 2.0 } else { at.0 - 2.0 - menu_w(s) }
+        y = at.1
+        s.root = Root { x: at.0 - MORE_D / 2.0, y: at.1 - MORE_D / 2.0 }
     } else if s.sel < s.results.len() {
-        let top = HEADER_H - s.scroll + item_top(s, s.sel) + section_height(s, s.sel)
-        let bottom = top + cell_height(s, s.sel) - ROW_GAP
+        let top = list_top(s) - s.scroll + item_top(s, s.sel) + section_height(s, s.sel)
+        let bottom = top + cell_height(s, s.sel) - row_gap(s)
         let above = top - ROW_GAP - menu_height(s.menu)
         // A taller row has the pointer lower than the title reaches.
-        y = if bottom - top <= ROW_H - ROW_GAP { top } else { bottom + ROW_GAP }
+        y = if bottom - top <= MENU_PAD + MENU_HEAD_H { top } else { bottom + ROW_GAP }
         s.root = more_place(s)
         if s.mode.has_preview() {
             x = NARROW_W
@@ -941,11 +985,11 @@ priv fn place_menu(mut s: State, from: Option<(f32, f32)>) {
             // Beside the tile, so that its picture stays in sight.
             let g = s.mode.grid()
             let left = tile_x(g, s.results[s.sel].col)
-            x = if left + g.w + 1.0 + menu_w(s) <= WIN_W - EDGE { left + g.w + 1.0 } else { left - 1.0 - menu_w(s) }
+            x = if left + g.w + 1.0 + menu_w(s) <= right { left + g.w + 1.0 } else { left - 1.0 - menu_w(s) }
             // A wide one fits on neither side of the tile in the middle. It ends before the button then.
-            if x < EDGE { x = left + g.w - TILE_MORE_W - 1.0 - menu_w(s) }
+            if x < p.x + EDGE { x = left + g.w - TILE_MORE_W - 1.0 - menu_w(s) }
             y = top
-        } else if y > lowest && above >= EDGE {
+        } else if y > lowest && above >= p.y + EDGE {
             y = above
         } else if y > lowest {
             x -= MORE_W + ROW_GAP
@@ -953,7 +997,7 @@ priv fn place_menu(mut s: State, from: Option<(f32, f32)>) {
     }
     if y > lowest { y = lowest }
     s.menu.x = x
-    s.menu.y = if y < EDGE { EDGE } else { y }
+    s.menu.y = std.f32.max(p.y + EDGE, y)
     s.menu.from = from
 }
 
@@ -1002,6 +1046,8 @@ pub fn point_at(mut s: State, x: f32, y: f32, row: Option<u64>) {
     } else {
         if i == s.sel || i >= s.results.len() { return }
         s.sel = i
+        // Or the message that goes would take the rows with it.
+        if can_fold(s) { s.unfolded = true }
         // A problem stays until it can have been read.
         if !s.status_bad { s.status = "" }
     }
@@ -1011,24 +1057,24 @@ pub fn point_at(mut s: State, x: f32, y: f32, row: Option<u64>) {
 /// The result whose row is at (`x`, `y`) in the window. The strip with the footer's controls holds none, or
 /// missing a button would open what shows through beside it.
 pub fn row_at(s: State, x: f32, y: f32) -> Option<u64> {
-    if previewing(s) { return .None }
+    if previewing(s) || is_bar(s) { return .None }
     let grid = s.mode.is_grid()
     let g = s.mode.grid()
-    let width = if s.mode.has_preview() { NARROW_W } else { WIN_W }
-    if x < EDGE || x >= width - EDGE || y < HEADER_H || y >= WIN_H - strip_h(s) { return .None }
-    let at = y - HEADER_H + s.scroll
-    let top: f32 = 0.0
+    let p = open_panel(s)
+    if x < p.x + EDGE || x >= list_right(s) - EDGE || y < list_top(s) || y >= p.y + p.h - strip_h(s) { return .None }
+    let at = y - list_top(s) + s.scroll
+    let top = list_lead(s)
     for i in 0..s.results.len() {
         top += section_height(s, i)
         if at < top { return .None }
         if grid {
             let left = tile_x(g, s.results[i].col)
-            if at < top + g.h - ROW_GAP && x >= left && x < left + g.w { return .Some(i) }
+            if at < top + g.h - row_gap(s) && x >= left && x < left + g.w { return .Some(i) }
             top += item_height(s, i)
             continue
         }
         let end = top + item_height(s, i)
-        if at < end { return if at < end - ROW_GAP { .Some(i) } else { .None } }
+        if at < end { return .Some(i) }
         top = end
     }
     .None
@@ -1273,8 +1319,9 @@ priv fn open_filter(mut s: State) {
     if items.len() == 0u64 { return }
     s.pointer = Pointer {}
     s.menus += 1
-    s.menu = Menu { open: true, title: if is_reading(s) { "Version" } else if s.mode is .Processes { "Sort" } else { "Show" }, items, sel: at, keys: "⌘P", x: WIN_W - EDGE - menu_w(s), y: HEADER_H - 6.0 }
-    s.root = Root { x: WIN_W - 20.0 - 90.0, y: 16.0, w: 90.0 }
+    let right = open_panel(s).x + open_panel(s).w
+    s.menu = Menu { open: true, title: if is_reading(s) { "Version" } else if s.mode is .Processes { "Sort" } else { "Show" }, items, sel: at, keys: "⌘P", x: right - EDGE - menu_w(s), y: HEADER_H - 6.0 }
+    s.root = Root { x: right - 20.0 - 90.0, y: 16.0, w: 90.0 }
 }
 
 /// List the views under the sign of the one that is open.
@@ -1282,8 +1329,8 @@ priv fn open_views(mut s: State) {
     let items: Vec<MenuItem> = [MenuItem { label: m.title(), act: .View(m) } for m in MODES]
     s.pointer = Pointer {}
     s.menus += 1
-    s.menu = Menu { open: true, title: "Views", items, sel: MODES.find_index(|m| m == s.mode) ?? 0u64, keys: "⇥", x: EDGE, y: HEADER_H - 6.0 }
-    s.root = Root { x: 20.0, y: 16.0 }
+    s.menu = Menu { open: true, title: "Views", items, sel: MODES.find_index(|m| m == s.mode) ?? 0u64, keys: "⇥", x: open_panel(s).x + EDGE, y: HEADER_H - 6.0 }
+    s.root = Root { x: open_panel(s).x + 20.0, y: 16.0 }
 }
 
 /// Whether `item` can be a favorite. A currency has a key only to remember its use: its answer goes with the question.
@@ -1626,7 +1673,7 @@ pub fn stay_copied(mut s: State, row: Option<ResultItem>, note: str) {
 /// The last row up or down that is no further from the selected one than the list is high.
 priv fn page_away(s: State, delta: i64) -> u64 {
     let start = item_top(s, s.sel)
-    let room = LIST_H - foot_h(s) - cell_height(s, s.sel)
+    let room = list_h(s) - foot_h(s) - cell_height(s, s.sel)
     let at = s.sel
     loop {
         let next = if s.mode.is_grid() { tile_below(s, at, delta) } else { one_row(at, s.results.len(), delta) }
@@ -1647,6 +1694,24 @@ priv fn query_of(text: str) -> str {
     if out.contains("\n") { std.text.join(out.split("\n"), " ") } else { out }
 }
 
+/// Whether `msg` is meant for a row of the list.
+priv fn is_for_rows(msg: Msg) -> bool {
+    match msg {
+        .Move(delta) => delta > 0
+        .Page(_) | .Jump(_) | .Side(_) | .Activate(_) | .ActivateSelected | .SecondAction | .OpenActions | .Peek | .ToggleFavorite | .Order(_) | .AddKeys => true
+        _ => false
+    }
+}
+
+/// Show the list below the bar, from its top.
+priv fn show_rows(mut s: State) {
+    s.unfolded = true
+    s.sel = 0
+    s.went = false
+    s.pointer = Pointer {}
+    scroll_to(mut s, 0.0)
+}
+
 /// Apply one message to the palette state. This is pure: side effects are recorded in
 /// `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`,
 /// `state.changed`, `state.binding_edits` and `state.pane`.
@@ -1657,6 +1722,15 @@ pub fn update(mut s: State, move msg: Msg) {
         return
     }
     let menu = s.menu.open
+    if !menu && can_fold(s) && is_for_rows(msg) {
+        // Nobody can see what it would act on: that comes first.
+        if is_bar(s) {
+            show_rows(mut s)
+            return
+        }
+        // A message brought the rows. They stay when it goes.
+        s.unfolded = true
+    }
     match move msg {
         .SetQuery(text) => {
             if menu {
@@ -1681,6 +1755,7 @@ pub fn update(mut s: State, move msg: Msg) {
                 return
             }
             if delta < 0 && recall(mut s) { return }
+            if is_bar(s) { return }
             if s.results.len() == 0u64 { return }
             s.went = true
             s.sel = if s.mode.is_grid() { tile_below(s, s.sel, delta) } else { one_row(s.sel, s.results.len(), delta) }
@@ -1692,7 +1767,7 @@ pub fn update(mut s: State, move msg: Msg) {
                 update(mut s, .Jump(delta))
                 return
             }
-            if is_reading(s) { log_move(mut s, if delta < 0 { -LIST_H + 2.0 * FOOTER_H } else { LIST_H - 2.0 * FOOTER_H }) }
+            if is_reading(s) { log_move(mut s, if delta < 0 { -list_h(s) + 2.0 * FOOTER_H } else { list_h(s) - 2.0 * FOOTER_H }) }
             if s.results.len() == 0u64 { return }
             s.pointer = Pointer {}
             s.went = true
@@ -1711,6 +1786,7 @@ pub fn update(mut s: State, move msg: Msg) {
                 s.menu.typed = ""
                 return
             }
+            s.went = true
             s.sel = end
             s.status = ""
             reveal_selection(mut s)
@@ -1743,6 +1819,24 @@ pub fn update(mut s: State, move msg: Msg) {
             s.menu = Menu { open: true, title: "Open With", items, keys: "" }
             place_menu(mut s, .None)
         }
+        .Narrow(kind) => if menu { close_menu(mut s) } else if is_plain_search(s) {
+            s.only = if s.only == kind { "" } else { kind.clone() }
+            restart(mut s)
+        }
+        .Beside(r) => match r {
+            .Apps => update(mut s, .Narrow("app"))
+            .Files => update(mut s, .SetMode(.Files))
+            .Clipboard => update(mut s, .SetMode(.Clipboard))
+        }
+        .AddKeys => {
+            if !leave_menu(mut s) { return }
+            let .Some(item) = s.results.get_cloned(s.sel) else { return }
+            if item.key.len() == 0u64 { return }
+            show_binding(mut s, item)
+            // `OpenPage` would go to the page anew, and lose the row.
+            s.action = .OpenSettings
+        }
+        .Stir => s.stirred = is_bar(s)
         // A click outside an open menu only closes it.
         .Activate(i) => if menu {
             close_menu(mut s)
@@ -1875,7 +1969,7 @@ pub fn update(mut s: State, move msg: Msg) {
         }
         .Setup(m) => update_setup(mut s, move m)
         .Toggle => s.toggle = true,
-        // One step back at a time: the menu, the text, the view, the palette.
+        // One step back at a time: the menu, the text, the chip, the list below the bar or the view, the palette.
         .Hide => {
             // Quick Look shows nothing while the selection is on something else than a file.
             let looking = s.look.peek && selected_file(s).len() > 0u64
@@ -1894,7 +1988,7 @@ pub fn update(mut s: State, move msg: Msg) {
                 return
             }
             remember_search(mut s, false)
-            if s.query.len() > 0u64 { update(mut s, .SetQuery("")) } else if !is_inside(s) { s.want_hide = true } else {
+            if s.query.len() > 0u64 { update(mut s, .SetQuery("")) } else if !is_inside(s) && s.only.len() > 0u64 { update(mut s, .Narrow(s.only.clone())) } else if s.unfolded && can_fold(s) { restart(mut s) } else if !is_inside(s) { s.want_hide = true } else {
                 update(mut s, .Back)
                 // Out of here, not back to change something.
                 if is_asking(s) { update(mut s, .SetQuery("")) }

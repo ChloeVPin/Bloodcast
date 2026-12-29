@@ -164,6 +164,9 @@ uint64_t bloodcast_grab_palette(void) {
 
 uint64_t bloodcast_holds_palette(void) { return press.down; }
 
+// Only the bar of a Mac waits for the pointer.
+uint64_t bloodcast_stirred(void) { return 0; }
+
 Window *bloodcast_palette_window(void) {
     for (int i = 0; windows[i]; i++) if (windows[i]->with && (windows[i]->kind & (WINDOW_KIND_MASK | WINDOW_STAGE)) == WINDOW_PANEL) return windows[i];
     return NULL;

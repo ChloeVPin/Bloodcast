@@ -24,13 +24,22 @@ pub const LOOK_H: f32 = 178.0
 /// What `draw_icon` says of an icon that is still being made.
 const ICON_LATER: u64 = 0xFFFF_FFFF_FFFF_FFFFu64
 
-const ROW_ICON: f32 = 28.0
-/// A picture fills its square, and is as wide as an app's icon looks.
-const ROW_PICTURE: f32 = 22.0
+/// macOS draws the icon of an app with an empty edge around it: in this square it looks as large as `ROW_TILE`.
+const ROW_ICON: f32 = 45.0
+/// What a row's icon looks like it takes: the square under a drawing, and a picture, which fills it.
+pub const ROW_TILE: f32 = 37.0
 /// No icon of a file looks wider than this in a row.
-const ROW_WIDEST: f32 = 23.5
+const ROW_WIDEST: f32 = ROW_TILE
+const ROW_GLYPH: f32 = 21.0
+/// The same three for the selected result, at the end of the search field.
+const HEAD_ICON: f32 = 33.0
+pub const HEAD_TILE: f32 = 26.0
+const HEAD_GLYPH: f32 = 16.0
 const GLYPH_BOX: f32 = 20.0
-const ROW_GLYPH: f32 = 16.0
+/// The sign of the view, with the room for its round light.
+pub const LEAD_D: f32 = 33.0
+/// The little wheel at the corner of a settings pane.
+pub const GEAR_D: f32 = 13.0
 
 pub const INK_SOFT: u32 = 0xB0B0B5u32
 pub const INK_FAINT: u32 = 0x88888Eu32
@@ -44,6 +53,9 @@ pub const INK_DANGER_LIGHT: u32 = 0xC4122Bu32
 pub const INK_BRAND: u32 = 0xC8152Fu32
 /// The same for a line as thin as the caret, which needs more light to be seen.
 pub const INK_CARET: u32 = 0xE0243Fu32
+/// The signs and the hint in the search bar, on the dark panel and on the light one.
+pub const INK_HEAD: u32 = 0xD3D5D9u32
+pub const INK_HEAD_LIGHT: u32 = 0x5A5C61u32
 
 @derive(Copy, Eq)
 pub enum ArtKind {
@@ -99,32 +111,44 @@ pub fn glyph(name: str, pt: f32, ink: u32) -> ArtSpec {
 /// A drawing in the ink that it has on the light panel. Everything else is the same on both.
 pub fn in_light(a: ArtSpec, light: bool) -> ArtSpec {
     if !light || !(a.kind is .Glyph) { return a.clone() }
-    let ink = if a.ink == INK_GLYPH { 0x2F2C2Eu32 } else if a.ink == INK_SOFT { 0x605E63u32 } else if a.ink == INK_FAINT { 0x86848Au32 } else { a.ink }
+    let ink = if a.ink == INK_GLYPH { 0x2F2C2Eu32 } else if a.ink == INK_SOFT { 0x605E63u32 } else if a.ink == INK_FAINT { 0x86848Au32 } else if a.ink == INK_HEAD { INK_HEAD_LIGHT } else { a.ink }
     ArtSpec { ink, ..a.clone() }
 }
 
 /// The icon at the start of a result's row: the real one of an app or a System Settings pane, and a plain
-/// symbol for everything else.
-pub fn row_art(item: ResultItem, right: bool) -> ArtSpec { ArtSpec { stands: if right { .Right } else { .Left }, ..row_drawing(item) } }
+/// symbol for everything else, which stands in the middle of a square, see `on_tile`.
+pub fn row_art(item: ResultItem, right: bool) -> ArtSpec { drawing_of(item, ROW_ICON, ROW_TILE, ROW_GLYPH, if right { .Right } else { .Left }) }
 
-priv fn row_drawing(item: ResultItem) -> ArtSpec {
+/// The same for the selected result, at the end of the search field.
+pub fn head_art(item: ResultItem, right: bool) -> ArtSpec { drawing_of(item, HEAD_ICON, HEAD_TILE, HEAD_GLYPH, if right { .Left } else { .Right }) }
+
+/// Whether that is a drawing, which needs a square under it.
+pub fn on_tile(a: ArtSpec) -> bool { a.kind is .Glyph | .Emoji }
+
+priv fn drawing_of(item: ResultItem, icon: f32, tile: f32, pt: f32, stands: Stands) -> ArtSpec {
     if is_script(item) {
-        if is_picture(item.payload) { return ArtSpec { kind: .Thumb, name: item.payload.clone(), size: ROW_PICTURE, tall: ROW_PICTURE } }
-        if item.payload.byte(0u64) >= 128u8 { return ArtSpec { kind: .Emoji, name: item.payload.clone(), size: ROW_ICON, pt: ROW_GLYPH } }
+        if is_picture(item.payload) { return ArtSpec { kind: .Thumb, name: item.payload.clone(), size: tile, tall: tile, stands } }
+        if item.payload.byte(0u64) >= 128u8 { return ArtSpec { kind: .Emoji, name: item.payload.clone(), size: tile, pt } }
     }
-    if item.kind is .App | .Setting | .File | .Window | .Project { return ArtSpec { kind: .File, name: item.payload.clone(), size: ROW_ICON } }
-    if item.kind is .Process | .Command | .Clipboard && item.payload.starts_with("/") { return ArtSpec { kind: .File, name: item.payload.clone(), size: ROW_ICON } }
-    glyph_row(item.payload)
+    if item.kind is .App | .Setting | .File | .Window | .Project { return ArtSpec { kind: .File, name: item.payload.clone(), size: icon, stands } }
+    if item.kind is .Process | .Command | .Clipboard && item.payload.starts_with("/") { return ArtSpec { kind: .File, name: item.payload.clone(), size: icon, stands } }
+    ArtSpec { size: tile, ..glyph(item.payload, pt, INK_GLYPH) }
 }
 
-pub fn glyph_row(name: str) -> ArtSpec { ArtSpec { size: ROW_ICON, ..glyph(name, ROW_GLYPH, INK_GLYPH) } }
+/// In a row of the setup, which has no square under it.
+pub fn glyph_row(name: str) -> ArtSpec { ArtSpec { size: 28.0, ..glyph(name, 16.0, INK_GLYPH) } }
+
+/// At the corner of a settings pane.
+pub fn gear_art() -> ArtSpec { ArtSpec { size: GEAR_D, ..glyph("gear", 11.0, INK_GLYPH) } }
+/// On a round button beside the bar.
+pub fn round_art(r: Round) -> ArtSpec { ArtSpec { size: 29.0, ..glyph(match r { .Apps => "apps", .Files => "folder", .Clipboard => "layers" }, 29.0, INK_HEAD) } }
 
 /// The button after it, for everything else the row can do.
 pub fn more_art() -> ArtSpec { glyph("more", 16.0, INK_GLYPH) }
 /// On the pill that tells of a newer version: it leads out of the app.
 pub fn update_art(s: State) -> ArtSpec { ArtSpec { size: 12.0, ..glyph(if s.tongue.right { "out-left" } else { "out" }, 16.0, INK_GLYPH) } }
 /// At the start of the search field: the sign of the view, which lists them all, or the way back out of a question or a command.
-pub fn lead_art(s: State) -> ArtSpec { ArtSpec { size: 24.0, stands: if is_busy(s) { .Middle } else if s.tongue.right { .Right } else { .Left }, off: LEAD_OUT, ..glyph(if is_busy(s) { if s.tongue.right { "back-right" } else { "back" } } else if is_typing_line(s) { "terminal" } else { s.mode.symbol() }, 20.0, INK_SOFT) } }
+pub fn lead_art(s: State) -> ArtSpec { ArtSpec { size: LEAD_D, stands: if is_busy(s) { .Middle } else if s.tongue.right { .Right } else { .Left }, off: LEAD_OUT, ..glyph(if is_busy(s) { if s.tongue.right { "back-right" } else { "back" } } else if is_typing_line(s) { "terminal" } else { s.mode.symbol() }, 27.0, INK_HEAD) } }
 pub fn empty_art(s: State) -> ArtSpec { ArtSpec { size: 40.0, ..glyph(what_symbol(s), 32.0, INK_FAINT) } }
 
 /// The sign of the view, or of what has taken its place.
@@ -159,6 +183,9 @@ priv fn art_of(s: State, span: (u64, u64)) -> Vec<ArtSpec> {
     if newer_version(s).len() > 0u64 { out.push(update_art(s)) }
     if s.results.len() == 0u64 { out.push(empty_art(s)) }
     if filters_now(s).len() > 0u64 { out.push(filter_art()) }
+    // They come out at a touch of the pointer.
+    if is_bar(s) { for r in ROUNDS { out.push(round_art(r)) } }
+    if is_plain_search(s) && s.results.get_view(s.sel) is .Some(item) { out.push(head_art(item, s.tongue.right)) }
     for i in span.0..span.1 {
         if s.mode is .Emoji {
             if emoji_art(s, s.results[i]) is .Some(picture) { out.push(move picture) }
@@ -167,6 +194,7 @@ priv fn art_of(s: State, span: (u64, u64)) -> Vec<ArtSpec> {
         let art = if s.mode.is_grid() { tile_art(s.results[i], s.tongue.right) } else { row_art(s.results[i], s.tongue.right) }
         if s.mode.is_grid() && s.art.lacks(art) { out.push(tile_icon(s.results[i], s.tongue.right)) }
         out.push(art)
+        if s.results[i].kind is .Setting && !out.contains(gear_art()) { out.push(gear_art()) }
     }
     if previewing(s) && s.results.get_view(s.sel) is .Some(item) {
         out.push(large_art(item))
@@ -367,7 +395,7 @@ fn Shelf.prepare(mut h: Shelf, mut sh: ui.Window, wanted: Vec<ArtSpec>, seen: Ve
         if !(spec.kind is .Emoji) { made += 1u64 }
         shows = shows || in_view
         // A name without an icon is remembered too, or every turn would try it again.
-        if side != 0u64 && spec.kind is .File && spec.stands != .Middle && spec.size <= ROW_ICON { slim(mut bytes, side, std.f32.round(ROW_WIDEST * scale).to_u64()) }
+        if side != 0u64 && spec.kind is .File && spec.stands != .Middle && spec.size <= ROW_ICON { slim(mut bytes, side, std.f32.round(ROW_WIDEST * spec.size / ROW_ICON * scale).to_u64()) }
         if side != 0u64 { stand(mut bytes, side, side, spec.stands, std.f32.round(spec.off * scale).to_u64(), SEEN) }
         let image = if side == 0u64 { ui.ImageId.none() } else { sh.upload_image(bytes.view_of()[0u64..side * side * 4u64], side, side) }
         h.art.push(Art { spec: spec.clone(), image })

@@ -285,13 +285,13 @@ priv fn with_notes(n: u64) -> State {
 
 test "arrows stop at the ends and scroll just enough to show the selection above the footer" {
     let s = with_notes(20u64)
-    let room = LIST_H - foot_h(s)
-    for _ in 0..8 { update(mut s, .Move(1)) }
-    assert s.sel == 8u64 && s.scroll == 0.0 && !s.scroll_push
+    let room = list_h(s) - foot_h(s)
+    for _ in 0..5 { update(mut s, .Move(1)) }
+    assert s.sel == 5u64 && s.scroll == 0.0 && !s.scroll_push
     update(mut s, .Move(1))
-    assert s.scroll == FIRST_SECTION_H + 10.0 * ROW_H - room && s.scroll_push
+    assert s.scroll == FIRST_SECTION_H + 7.0 * ROW_H - room && s.scroll_push
     update(mut s, .Move(-1))
-    assert s.scroll == FIRST_SECTION_H + 10.0 * ROW_H - room
+    assert s.scroll == FIRST_SECTION_H + 7.0 * ROW_H - room
     for _ in 0..12 { update(mut s, .Move(-1)) }
     assert s.sel == 0u64 && s.scroll == 0.0
     for _ in 0..30 { update(mut s, .Move(1)) }
@@ -404,6 +404,8 @@ test "a Return before macOS has said whether Bloodcast may paste waits for that"
 
 test "typing or clicking outside closes the menu without running anything" {
     let s = fixture()
+    // The first key only shows the list.
+    update(mut s, .Move(1))
     update(mut s, .OpenActions)
     update(mut s, .Activate(1u64))
     assert !s.menu.open && s.action is .None
@@ -520,6 +522,11 @@ test "the loop does not wait while icons are missing" {
 test "favorites lead the empty list, then what is used most, with no repeats" {
     let s = fixture()
     s.now = 1000000
+    // The first key only shows the list.
+    update(mut s, .Move(1))
+    // It is out of sight at first.
+    update(mut s, .Activate(7u64))
+    assert s.sel == 7u64 && s.habits.len() == 0u64
     update(mut s, .Activate(7u64))
     assert s.habits_dirty && heat_of(s.habits, "app:/Applications/Safari.app", s.now) == 1.0
     rebuild(mut s)
@@ -691,6 +698,8 @@ test "settings panes open by identifier" {
 
 test "typing keeps working after a mouse click on a control" {
     let s = fixture()
+    // The first key only shows the list.
+    update(mut s, .Move(1))
     let w = ui.Scene.open<Msg>(512u64, WIN_W, WIN_H)
     w.prefer(.Instant)
     let sh = ui.FakeShell {}
@@ -1053,6 +1062,8 @@ test "a new copy never moves the row that Enter is about to use" {
 
 test "a new app list keeps the selection on its app" {
     let s = fixture()
+    // The first key only shows the list.
+    update(mut s, .Move(1))
     for _ in 0..7 { update(mut s, .Move(1)) }
     s.dirty = false
     take_apps(mut s, s.apps.clone())
@@ -1119,6 +1130,12 @@ priv fn drawn_scrolled(mut s: State) -> ui.Scene<Msg> {
     w
 }
 
+/// What can be clicked at the end of row `i`, when it is the selected one.
+priv fn end_rect(w: ui.Scene<Msg>, i: u64) -> ui.Rect {
+    for key in ["more", "go_in", "add_keys"] { if w.rect_of(list_id().index(i).child(key)) is .Some(r) { return r } }
+    ui.Rect.zero()
+}
+
 /// Whether the highlight of the list or of a menu lies on row `i`, and on no other.
 priv fn key_on(w: ui.Scene<Msg>, place: ui.Id, i: u64) -> bool {
     let k = w.rect_of(place.child("glide").child("light")) ?? ui.Rect.zero()
@@ -1128,17 +1145,19 @@ priv fn key_on(w: ui.Scene<Msg>, place: ui.Id, i: u64) -> bool {
 
 test "one highlight is on screen, on what Return would act on" {
     let s = fixture()
+    // The first key only shows the list.
+    update(mut s, .Move(1))
     let w = drawn(s)
     assert key_on(w, list_id(), 0u64) && !key_on(w, list_id(), 1u64)
     update(mut s, .Move(1))
     let moved = drawn(s)
     assert key_on(moved, list_id(), 1u64) && !key_on(moved, list_id(), 0u64)
     // The button for the rest is on the same row, and stays while its menu, which takes the key over, is open.
-    assert moved.rect_of(list_id().index(0u64).child("more")) is .None && moved.rect_of(list_id().index(1u64).child("more")) is .Some(_)
+    assert end_rect(moved, 0u64).w == 0.0 && end_rect(moved, 1u64).w > 0.0
     update(mut s, .OpenActions)
     let open = drawn(s)
     assert key_on(open, menu_id(), 0u64)
-    assert open.rect_of(list_id().index(1u64).child("more")) is .Some(_) && open.rect_of(footer_id()) is .None
+    assert end_rect(open, 1u64).w > 0.0 && open.rect_of(footer_id()) is .None
     update(mut s, .Hide)
     update(mut s, .SetQuery("restart"))
     update(mut s, .ActivateSelected)
@@ -1155,6 +1174,8 @@ priv fn at(mut s: State, mut w: ui.Scene<Msg>, ms: u64) {
 
 test "the highlight glides between rows, and starts afresh when the rows change" {
     let s = fixture()
+    // The first key only shows the list.
+    update(mut s, .Move(1))
     let w = ui.Scene.open<Msg>(1024u64, WIN_W, WIN_H)
     at(mut s, mut w, 1000u64)
     let light = list_id().child("glide").child("light")
@@ -1188,16 +1209,18 @@ test "a long file name leaves room for what is wrong with it" {
 
 test "a menu grows out of the button of its row, and shrinks back into it" {
     let s = fixture()
+    // An app, whose badge leads to the menu.
+    update(mut s, .SetQuery("safari"))
     let w = ui.Scene.open<Msg>(1024u64, WIN_W, WIN_H)
     at(mut s, mut w, 1000u64)
     let button = w.rect_of(face_id(s)) ?? ui.Rect.zero()
     let place = more_place(s)
-    assert button.w == MORE_D && button.x == place.x && button.y == place.y && w.rect_of(skin_id()) is .None
+    assert button.w > 0.0 && button.h == place.h && button.x + button.w == place.x + place.w && std.f32.abs(button.y - place.y) <= 0.5 && w.rect_of(skin_id()) is .None
     update(mut s, .OpenActions)
     at(mut s, mut w, 1000u64)
     at(mut s, mut w, 1050u64)
     let between = w.rect_of(skin_id()) ?? ui.Rect.zero()
-    assert between.w > MORE_D && between.w < MENU_W && between.x > s.menu.x && between.x < button.x
+    assert between.w > place.w && between.w < MENU_W && between.x > s.menu.x && between.x < button.x
     at(mut s, mut w, 2000u64)
     let open = w.rect_of(skin_id()) ?? ui.Rect.zero()
     let words = w.rect_of(menu_id()) ?? ui.Rect.zero()
@@ -1207,7 +1230,7 @@ test "a menu grows out of the button of its row, and shrinks back into it" {
     at(mut s, mut w, 2000u64)
     at(mut s, mut w, 2060u64)
     let back = w.rect_of(skin_id()) ?? ui.Rect.zero()
-    assert w.rect_of(menu_id()) is .None && back.w < MENU_W && back.w > MORE_D
+    assert w.rect_of(menu_id()) is .None && back.w < MENU_W && back.w > place.w
     at(mut s, mut w, 3000u64)
     assert w.rect_of(skin_id()) is .None && !w.wants_frame()
     update(mut s, .OpenActions)
@@ -1309,10 +1332,10 @@ test "a long command is never cut without a mark" {
     let sh = ui.FakeShell {}
     let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
     let row = w.rect_of(list_id().index(0u64)) ?? ui.Rect.zero()
-    let command = w.rect_of(list_id().index(0u64).child("command")) ?? ui.Rect.zero()
-    let word = w.rect_of(list_id().index(0u64).child("word")) ?? ui.Rect.zero()
+    let command = w.rect_of(list_id().index(0u64).child("words").child("second")) ?? ui.Rect.zero()
+    let word = end_rect(w, 0u64)
     assert shown_command(s.results[0]).ends_with("…")
-    assert command.w > 300.0 && command.x + command.w < word.x && word.x + word.w < row.x + row.w
+    assert command.w > 300.0 && command.x + command.w < word.x && word.x + word.w == row.x + row.w
 }
 
 test "the selection in a menu follows the pointer, and the keys take it back" {
@@ -1342,12 +1365,14 @@ test "the selection in a menu follows the pointer, and the keys take it back" {
 
 test "the selection in the list follows the pointer, but not a palette that opens or changes under it" {
     let s = fixture()
+    // The first key only shows the list.
+    update(mut s, .Move(1))
     let w = drawn(s)
-    // Every row is found where it is drawn, and the gaps and headers between them are not rows.
+    // Every row is found where it is drawn, right below the one before it, and the headers between them are not rows.
     for i in 0..5u64 {
         let r = w.rect_of(list_id().index(i)) ?? ui.Rect.zero()
         assert r.h > 0.0 && row_at(s, 300.0, r.y + 1.0) == .Some(i) && row_at(s, 300.0, r.y + r.h - 1.0) == .Some(i)
-        assert row_at(s, 300.0, r.y - 1.0) is .None && row_at(s, 2.0, r.y + 5.0) is .None
+        assert row_at(s, 300.0, r.y - 1.0) == (if i == 0u64 { Option.None } else { .Some(i - 1u64) }) && row_at(s, 2.0, r.y + 5.0) is .None
     }
     assert pointed_row(s, w, 300.0, WIN_H - 20.0) is .None
     point_at(mut s, 300.0, 100.0, .Some(2u64))
@@ -1372,7 +1397,7 @@ test "rows are found in a list that is scrolled, and only beside the sheet in a 
     let s = with_notes(60u64)
     scroll_to(mut s, 380.0)
     let first = row_at(s, 100.0, HEADER_H + 20.0) ?? 0u64
-    assert first >= 9u64 && item_top(s, first) - 380.0 < 40.0
+    assert first >= 6u64 && item_top(s, first) - 380.0 < 40.0
     assert row_at(s, NARROW_W + 40.0, HEADER_H + 20.0) is .None
 }
 
@@ -1405,46 +1430,60 @@ test "a click in the footer opens nothing that shows through there" {
 
 test "the palette is moved by its empty places, and not by what can be clicked or selected" {
     let s = fixture()
+    // The first key only shows the list.
+    update(mut s, .Move(1))
     let w = drawn(s)
     let row = w.rect_of(list_id().index(1u64)) ?? ui.Rect.zero()
     let field = w.rect_of(search_id()) ?? ui.Rect.zero()
     let sign = w.rect_of(back_id()) ?? ui.Rect.zero()
-    assert palette_grip(s, w, 5.0, 5.0) && palette_grip(s, w, field.x + 80.0, field.y + 5.0)
-    assert palette_grip(s, w, 400.0, WIN_H - 20.0) && palette_grip(s, w, 40.0, HEADER_H + 5.0)
+    let p = open_panel(s)
+    assert palette_grip(s, w, p.x + 30.0, 2.0) && palette_grip(s, w, field.x + 80.0, field.y + 5.0)
+    assert palette_grip(s, w, p.x + 5.0, p.h - 100.0) && palette_grip(s, w, p.x + 40.0, HEADER_H + 5.0)
     assert !palette_grip(s, w, row.x + 40.0, row.y + 5.0) && !palette_grip(s, w, sign.x + 5.0, sign.y + 5.0)
-    assert palette_grip(s, w, WIN_W - 30.0, 28.0) && !palette_grip(s, w, -1.0, 5.0)
+    assert palette_grip(s, w, p.x + p.w - 30.0, 28.0)
+    // Beside the panel the window is empty.
+    assert !palette_grip(s, w, -1.0, 5.0) && !palette_grip(s, w, p.x - 5.0, 5.0) && !palette_grip(s, w, 400.0, p.h + 5.0)
     // A text in the field can be selected.
     update(mut s, .SetQuery("s"))
     let typed = drawn(s)
-    assert !palette_grip(s, typed, field.x + 80.0, field.y + 5.0) && palette_grip(s, typed, 5.0, 5.0)
+    assert !palette_grip(s, typed, field.x + 80.0, field.y + 5.0) && palette_grip(s, typed, p.x + 30.0, 2.0)
     // A click beside an open menu closes that.
     update(mut s, .SetQuery(""))
+    update(mut s, .Move(1))
     update(mut s, .OpenActions)
-    assert s.menu.open && !palette_grip(s, drawn(s), 5.0, 5.0)
+    assert s.menu.open && !palette_grip(s, drawn(s), p.x + 30.0, 2.0)
 }
 
 test "rows run down to the edge and fade there until the last one, except under controls" {
     let s = with_notes(20u64)
     assert foot_h(s) == FOOTER_H && rim_fade(s) == FOOTER_H && row_at(s, 100.0, WIN_H - 20.0) is .None
-    let s = fixture()
-    for i in 0..40u64 { s.apps.push(AppEntry { name: "App $i", path: "/Applications/App $i.app" }) }
-    rebuild(mut s)
-    assert !shows_hints(s) && foot_h(s) == EDGE && rim_fade(s) == EDGE + MORE_FADE && top_fade(s) == 0.0 && row_at(s, 100.0, WIN_H - 20.0) is .Some(_)
-    update(mut s, .Jump(1))
-    assert selection_in_view(s) && rim_fade(s) == EDGE && top_fade(s) == TOP_FADE
-    // The arrows keep the chosen row clear of both fades.
-    for _ in 0..s.results.len() {
-        update(mut s, .Move(-1))
-        let y = item_top(s, s.sel) + section_height(s, s.sel) - s.scroll
-        assert y >= top_fade(s) && y + cell_height(s, s.sel) <= LIST_H - rim_fade(s) + ROW_GAP
+    // On Linux the rows fade at the end of the window. The sheet of the search on a Mac cuts them at its own.
+    for os in [Os.Linux, Os.Mac] {
+        let s = fixture()
+        s.os = os
+        for i in 0..40u64 { s.apps.push(AppEntry { name: "App $i", path: "/Applications/App $i.app" }) }
+        rebuild(mut s)
+        s.unfolded = os is .Mac
+        let end = open_panel(s).h
+        let fades = os is .Linux
+        assert !shows_hints(s) && foot_h(s) == EDGE && top_fade(s) == 0.0 && row_at(s, 100.0, end - 4.0) is .Some(_) && row_at(s, 100.0, end + 1.0) is .None
+        assert !fades || rim_fade(s) == EDGE + MORE_FADE
+        update(mut s, .Jump(1))
+        assert selection_in_view(s) && (!fades || (rim_fade(s) == EDGE && top_fade(s) == TOP_FADE))
+        // The arrows keep the chosen row clear of both ends.
+        for _ in 0..s.results.len() {
+            update(mut s, .Move(-1))
+            let y = item_top(s, s.sel) + section_height(s, s.sel) - s.scroll
+            assert y >= top_fade(s) && y + cell_height(s, s.sel) <= list_h(s) - if fades { rim_fade(s) } else { EDGE }
+        }
+        assert s.sel == 0u64 && s.scroll == 0.0
+        update(mut s, .Jump(1))
+        // A message lies over the rows, and moves none.
+        let at = s.scroll
+        s.status = "Copied"
+        normalize(mut s)
+        assert s.scroll == at && row_at(s, 100.0, end - 4.0) is .None && (!fades || rim_fade(s) == FOOTER_H)
     }
-    assert s.sel == 0u64 && s.scroll == 0.0
-    update(mut s, .Jump(1))
-    // A message lies over the rows, and moves none.
-    let at = s.scroll
-    s.status = "Copied"
-    normalize(mut s)
-    assert s.scroll == at && row_at(s, 100.0, WIN_H - 20.0) is .None && rim_fade(s) == FOOTER_H
 }
 
 test "the palette comes back where it was moved to, whole, on any display" {
@@ -1464,11 +1503,15 @@ test "the palette comes back where it was moved to, whole, on any display" {
 
 test "the button on a row opens that row's menu, wherever on the row's end it is hit" {
     let s = fixture()
+    // Both rows are apps, so that they have a badge for the menu.
+    s.commands.clear()
+    s.apps.push(AppEntry { name: "Safari Technology Preview", path: "/Applications/Safari Technology Preview.app" })
+    update(mut s, .SetQuery("safari"))
     update(mut s, .Move(1))
     let title = s.results[1u64].title.clone()
     let row = drawn(s).rect_of(list_id().index(1u64)) ?? ui.Rect.zero()
     let more = drawn(s).rect_of(list_id().index(1u64).child("more")) ?? ui.Rect.zero()
-    assert more.w == MORE_W && more.h == row.h && more.x + more.w == row.x + row.w
+    assert more.w > BADGE_W && more.h == row.h && more.x + more.w == row.x + row.w
     let w = drawn(s)
     let heights: Vec<f32> = [row.y + 1.0, row.y + 17.0, row.y + row.h - 1.0]
     let across: Vec<f32> = [more.x + 1.0, more.x + 16.0, more.x + more.w - 1.0]
@@ -1481,10 +1524,9 @@ test "the button on a row opens that row's menu, wherever on the row's end it is
     for y in heights {
         click(mut s, row.x + row.w - 1.0, y)
         assert s.menu.open && s.menu.title == title && s.action is .None
-        // The second click of a double click hits the title, and chooses nothing.
+        // The menu hangs below the row, so the second click of a double click hits no choice, and only closes it.
         click(mut s, row.x + row.w - 1.0, y)
-        assert s.menu.open && s.action is .None
-        update(mut s, .CloseMenu)
+        assert !s.menu.open && s.action is .None
     }
 }
 
@@ -1492,7 +1534,8 @@ test "the button on a row opens that row's menu, wherever on the row's end it is
 priv fn menu_rect(s: State) -> ui.Rect {
     let r = drawn(s).rect_of(menu_id()) ?? ui.Rect.zero()
     assert r.w == menu_w(s) && r.h == menu_height(s.menu) && r.x == s.menu.x && r.y == s.menu.y
-    assert r.x >= EDGE && r.y >= EDGE && r.x + r.w <= WIN_W - EDGE && r.y + r.h <= WIN_H - EDGE
+    let p = open_panel(s)
+    assert r.x >= p.x + EDGE && r.y >= p.y + EDGE && r.x + r.w <= p.x + p.w - EDGE && r.y + r.h <= p.y + p.h - EDGE
     r
 }
 
@@ -1501,19 +1544,22 @@ test "a menu opens at its row, inside the window, and has no choice over the but
     s.apps.clear()
     for i in 0..40u64 { s.apps.push(AppEntry { name: "App $i", path: "/Applications/App $i.app" }) }
     rebuild(mut s)
+    // The first key only shows the list.
+    update(mut s, .Move(1))
     let below: u64 = 0
     let above: u64 = 0
     for i in 0..s.results.len() {
         update(mut s, .OpenActions)
         let m = menu_rect(s)
-        let b = drawn_scrolled(mut s).rect_of(list_id().index(s.sel).child("more")) ?? ui.Rect.zero()
+        let b = end_rect(drawn_scrolled(mut s), s.sel)
         assert b.w > 0.0 && (m.y + MENU_PAD + MENU_HEAD_H >= b.y + b.h || m.y + m.h <= b.y || m.x + m.w <= b.x)
-        if m.y == b.y { below += 1u64 }
-        if m.y + m.h == b.y - ROW_GAP { above += 1u64 }
+        let top = list_top(s) - s.scroll + item_top(s, s.sel) + section_height(s, s.sel)
+        if m.y == top + ROW_H + ROW_GAP { below += 1u64 }
+        if m.y + m.h == top - ROW_GAP { above += 1u64 }
         update(mut s, .CloseMenu)
         update(mut s, .Move(1))
     }
-    assert below > 3u64 && above > 3u64
+    assert below > 2u64 && above > 3u64
     // In a view it stands beside the list and covers none of it.
     let n = with_notes(60u64)
     for _ in 0..30 {
@@ -1527,16 +1573,20 @@ test "a menu opens at its row, inside the window, and has no choice over the but
 test "a menu has more room where words are longer" {
     let s = fixture()
     s.tongue.wide = true
+    // The first key only shows the list.
+    update(mut s, .Move(1))
     let first = drawn(s).rect_of(list_id().index(0u64)) ?? ui.Rect.zero()
-    for x in [200.0f32, 440.0, 740.0] {
+    for x in [200.0f32, 440.0, 680.0] {
         update(mut s, .RightClick { x, y: first.y + 5.0 })
-        assert menu_w(s) == MENU_WIDER && menu_rect(s).w == MENU_WIDER && menu_rect(s).x >= EDGE && menu_rect(s).x + MENU_WIDER <= WIN_W - EDGE
+        assert menu_w(s) == MENU_WIDER && menu_rect(s).w == MENU_WIDER
         update(mut s, .CloseMenu)
     }
 }
 
 test "a right click opens the menu of the row under it, at the pointer" {
     let s = fixture()
+    // The first key only shows the list.
+    update(mut s, .Move(1))
     let rows = drawn(s)
     let third = rows.rect_of(list_id().index(2u64)) ?? ui.Rect.zero()
     let first = rows.rect_of(list_id().index(0u64)) ?? ui.Rect.zero()
@@ -1545,8 +1595,8 @@ test "a right click opens the menu of the row under it, at the pointer" {
     // Inside the menu it changes nothing. On another row the menu moves there.
     update(mut s, .RightClick { x: 260.0, y: third.y + 40.0 })
     assert s.menu.open && s.sel == 2u64
-    update(mut s, .RightClick { x: 740.0, y: first.y + 5.0 })
-    assert s.menu.open && s.sel == 0u64 && menu_rect(s).x + MENU_W == 738.0
+    update(mut s, .RightClick { x: 680.0, y: first.y + 5.0 })
+    assert s.menu.open && s.sel == 0u64 && menu_rect(s).x + MENU_W == 678.0
     // Off the rows it only closes one.
     update(mut s, .RightClick { x: 300.0, y: 20.0 })
     assert !s.menu.open
@@ -1586,6 +1636,9 @@ test "the list stays put under an open menu, which belongs to one of its rows" {
 
 test "what is selected is told in words" {
     let s = fixture()
+    // On the bar nothing is selected.
+    assert spoken(s) == ""
+    update(mut s, .Move(1))
     assert spoken(s) == "Clipboard History, View, 1 of ${s.results.len()}, Open"
     update(mut s, .SetQuery("2+2"))
     assert spoken(s).starts_with("4, answer, 1 of ")
@@ -1794,7 +1847,7 @@ priv fn full() -> State {
 /// One thing that a user can do, as a message.
 priv fn anything(mut r: std.rand.Rng) -> Msg {
     let words = ["", "s", "sa", "saf", "note", "restart", "empty trash", "rs", "wk", "clip", "2+2", "zzzz", "sagari", "a", "e"]
-    match r.below(28u64) {
+    match r.below(32u64) {
         0 | 1 | 2 => .SetQuery(words[r.below(words.len())].clone())
         3 | 4 | 5 => .Move(1)
         6 => .Move(-1)
@@ -1814,6 +1867,10 @@ priv fn anything(mut r: std.rand.Rng) -> Msg {
         23 => .ClipboardCaptured { text: "copy ${r.below(40u64)}", from: "" }
         24 => .ClipboardMarked(r.below(20u64).to_i64())
         25 | 26 => .Order(if r.below(2u64) == 0u64 { -1 } else { 1 })
+        27 => .Narrow(CHIPS[r.below(CHIPS.len())].0.clone())
+        28 => .Jump(if r.below(2u64) == 0u64 { -1 } else { 1 })
+        29 => .Page(if r.below(2u64) == 0u64 { -1 } else { 1 })
+        30 => .AddKeys
         _ => .Hide
     }
 }
@@ -1822,7 +1879,7 @@ priv fn anything(mut r: std.rand.Rng) -> Msg {
 priv fn broken(s: State) -> str {
     let n = s.results.len()
     if s.sel >= n && !(n == 0u64 && s.sel == 0u64) { return "the selection is outside the list" }
-    let most = item_top(s, n) + foot_h(s) - LIST_H
+    let most = item_top(s, n) + foot_h(s) - list_h(s)
     if s.scroll < 0.0 || (s.scroll > 0.0 && s.scroll > most) { return "the list is scrolled past its end" }
     if s.only.len() > 0u64 && filter_name(s).len() == 0u64 { return "a filter that the view does not have" }
     if is_asking(s) && !(s.mode is .All) { return "something asks in a view" }
@@ -1830,7 +1887,8 @@ priv fn broken(s: State) -> str {
     if !s.menu.open { return "" }
     let m = s.menu
     if m.sel >= m.items.len() { return "the selection is outside the menu" }
-    if m.x < EDGE || m.y < EDGE || m.x + MENU_W > WIN_W - EDGE || m.y + menu_height(m) > WIN_H - EDGE { return "the menu is outside the window" }
+    let p = open_panel(s)
+    if m.x < p.x + EDGE || m.y < p.y + EDGE || m.x + MENU_W > p.x + p.w - EDGE || m.y + menu_height(m) > p.y + p.h - EDGE { return "the menu is outside the panel" }
     if m.about is .Some(it) { if n > 0u64 && !same_item(it, s.results[s.sel]) { return "the menu is about another row than the one selected" } }
     ""
 }
@@ -1842,7 +1900,9 @@ priv fn promised(s: State) -> Action {
         let row = s.menu.items[s.menu.sel]
         let asks = if s.menu.about is .Some(it) { it.confirm && !row.danger } else { false }
         if row.act is .Run(what) { if !asks { act = what.clone() } }
-    } else if selection_in_view(s) && !s.results[s.sel].confirm {
+        // What the text becomes is used at once.
+        if row.act is .Recast(to) { if s.menu.about is .Some(it) { if to.of(recast_text(s, it)) is .Some(text) { act = if s.can_paste { .Paste(text) } else { .Copy(text) } } } }
+    } else if !is_bar(s) && selection_in_view(s) && !s.results[s.sel].confirm {
         act = action_of(s, s.results[s.sel])
     }
     if act is .Go(_) | .Ask(_) | .Answer(_) | .Look { .. } { .None } else { act }
@@ -1885,9 +1945,9 @@ test "whatever is done in whatever order, the palette never surprises" {
             }
             s.action = .None
             match r.below(12u64) {
-                // The wheel, which an open menu holds still.
-                0 | 1 => if !s.menu.open {
-                    let most = item_top(s, s.results.len()) + foot_h(s) - LIST_H
+                // The wheel, which an open menu holds still. The bar has nothing to turn.
+                0 | 1 => if !s.menu.open && !is_bar(s) {
+                    let most = item_top(s, s.results.len()) + foot_h(s) - list_h(s)
                     if most > 1.0 { s.scroll = r.below(most.to_u64()).to_f32() }
                 }
                 2 => {
@@ -1906,9 +1966,9 @@ test "whatever is done in whatever order, the palette never surprises" {
                     // Escape is out of everywhere in a few steps, and each one can be seen.
                     for _ in 0..5 {
                         if s.want_hide { break }
-                        let before = "${s.menu.open} ${s.look.peek && selected_file(s).len() > 0u64} ${s.query} ${s.mode} ${s.asking.questions.len()} ${s.asking.what.answers.len()}"
+                        let before = "${s.menu.open} ${s.look.peek && selected_file(s).len() > 0u64} ${s.query} ${s.mode} ${s.asking.questions.len()} ${s.asking.what.answers.len()} ${s.only} ${is_bar(s)}"
                         update(mut s, .Hide)
-                        must(mut wrong, s.want_hide || before != "${s.menu.open} ${s.look.peek && selected_file(s).len() > 0u64} ${s.query} ${s.mode} ${s.asking.questions.len()} ${s.asking.what.answers.len()}", "$at: Escape did nothing")
+                        must(mut wrong, s.want_hide || before != "${s.menu.open} ${s.look.peek && selected_file(s).len() > 0u64} ${s.query} ${s.mode} ${s.asking.questions.len()} ${s.asking.what.answers.len()} ${s.only} ${is_bar(s)}", "$at: Escape did nothing")
                     }
                     must(mut wrong, s.want_hide, "$at: Escape does not lead out")
                 }
@@ -1919,7 +1979,7 @@ test "whatever is done in whatever order, the palette never surprises" {
             if s.want_hide {
                 s.want_hide = false
                 reset_after_hide(mut s)
-                must(mut wrong, s.query == "" && s.mode is .All && !s.menu.open && s.sel == 0u64 && s.scroll == 0.0, "$at: it does not open afresh")
+                must(mut wrong, s.query == "" && s.only == "" && is_bar(s) && s.sel == 0u64 && s.scroll == 0.0, "$at: it does not open afresh")
             }
         }
     }
@@ -1933,7 +1993,7 @@ test "a page goes as far as the list is high, and ends at its ends" {
     let last = s.results.len() - 1u64
     update(mut s, .Page(1))
     let one = s.sel
-    assert one > 4u64 && item_top(s, one) <= LIST_H - foot_h(s) - cell_height(s, 0u64) && selection_in_view(s)
+    assert one > 4u64 && item_top(s, one) <= list_h(s) - foot_h(s) - cell_height(s, 0u64) && selection_in_view(s)
     update(mut s, .Page(1))
     assert s.sel >= 2u64 * one && selection_in_view(s)
     update(mut s, .Page(-1))

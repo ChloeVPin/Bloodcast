@@ -126,7 +126,7 @@ pub fn add_files(mut out: Vec<ResultItem>, s: State, q: str) {
     for i in 0..s.look.found.len() {
         let f = s.look.found[i]
         let name = file_name(f.path)
-        if !shots && early && (!has_words(q, name) || (s.only.len() > 0u64 && f.kind != s.only)) { continue }
+        if !shots && early && (!has_words(q, name) || (s.mode is .Files && s.only.len() > 0u64 && f.kind != s.only)) { continue }
         if s.mode is .All && out.any(|r| r.kind is .File && r.payload == f.path) { continue }
         out.push(ResultItem {
             kind: .File, title: if shots && is_dated(name) && f.time.len() > 0u64 { f.time.clone() } else if shots { std.text.strip_suffix(name, ".png") ?? name } else { name }, note: folder_name(f.path), payload: f.path.clone()
@@ -200,6 +200,7 @@ pub fn filters_now(s: State) -> Vec<(str, str)> {
 
 pub fn filter_name(s: State) -> str {
     if is_reading(s) { return log_version(s) }
+    if s.mode is .All { for c in CHIPS { if c.0 == s.only { return c.1.clone() } } }
     for f in filters(s.mode) { if f.0 == s.only { return f.1.clone() } }
     ""
 }

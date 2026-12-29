@@ -7,6 +7,7 @@
 | `palette.blood` | `State`, `Msg`, the list layout and the pure `update` function |
 | `results.blood` | What matches a query, in which order |
 | `view.blood` | Drawing the palette |
+| `shape.blood` | The bar and the sheet it unfolds into, the round buttons, the chips, the rest of a title in the field, the end of a row |
 | `menus.blood` | The rows of the menus macOS draws |
 | `settings.blood` | The settings window's state, update function and what each page holds |
 | `main.blood`, `settings_window.blood` | The two windows and the event loop |
@@ -75,12 +76,17 @@
 `update` has no side effects. It records what should happen in `State`, and the loop in `main.blood`
 has it done. That is what makes nearly everything testable without a window.
 
-The window is layered, bottom to top: panel `NSGlassEffectView`, dark scrim, the Metal view with the
-rows, one `NSGlassEffectView` for each control and the open menu, then Blood's overlay Metal view with
-their labels. That order lets rows slide under real glass. The panel is clear glass: the
-scrim is solid behind the upper rows and thins out over the last `CLEAR_H` points. The rows run
-down to the edge, or to the controls while there are any (`foot_h`). They fade
-along one rounded edge that follows the window's (`sync_fade`).
+The window is layered, bottom to top: panel `NSGlassEffectView`, its tint, the Metal view with the
+rows, one `NSGlassEffectView` for each round button, control and the open menu, then Blood's overlay Metal view with
+their labels. That order lets rows slide under real glass.
+
+On a Mac the window keeps its size and is mostly empty. `panel` in `shape.blood` says which part of it is glass: the bar,
+the sheet of the search, or all of it for the wide views. `draw` springs from one to the next and lays an unseen
+rectangle there (`shape_id`), and `sync_glass` moves the glass, the tint and the mask that crops the rows to it. A click
+beside the glass goes to what lies beneath (`aim`). Linux draws its glass over the whole window, so there is no bar.
+
+The rows run down to the edge, or to the controls while there are any (`foot_h`). The sheet of the search cuts them off
+there. In the wide views they fade along one rounded edge that follows the panel's (`sync_fade`).
 
 The selection follows the pointer, so no row has a hover colour. What acts on a row sits on that row, and
 everything around the controls swallows clicks, so that a near miss opens nothing.

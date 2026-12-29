@@ -137,7 +137,8 @@ fn pointed_row(s: State, w: ui.Scene<Msg>, x: f32, y: f32) -> Option<u64> {
 fn push_scroll(mut s: State, mut w: ui.Scene<Msg>) {
     s.scroll_push = false
     let dy = s.scroll - w.scroll_of(list_id())
-    if dy != 0.0 { w.input_with(mut s, ui.Input.Wheel { x: 60.0, y: HEADER_H + 100.0, dy, precise: true }, draw, on_msg) }
+    // A point over the list, in every shape of the panel.
+    if dy != 0.0 { w.input_with(mut s, ui.Input.Wheel { x: open_panel(s).x + 60.0, y: list_top(s) + 100.0, dy, precise: true }, draw, on_msg) }
     w.invalidate()
 }
 
@@ -277,6 +278,7 @@ fn PaletteWindow.show(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
         s.notice = ""
     } else if s.rung.len() > 0u64 { say(mut s, up_line(s, s.rung, s.now)) }
     s.rung = []
+    s.stirred = false
     // Asked before the first frame, which would say that there are no files.
     poll_files(mut s, true)
     if !s.headless {
@@ -595,7 +597,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
         return 2u8
     }
     set_type(mut sh, state.os)
-    if !headless && !sh.set_glass(ui.GlassKnobs.glass(ui.GlassStyle.Clear, PANEL_RADIUS)) {
+    if !headless && !sh.set_glass(ui.GlassKnobs.glass(if state.os is .Linux { ui.GlassStyle.Clear } else { ui.GlassStyle.Regular }, PANEL_RADIUS)) {
         std.sys.Stdio.eprintln("bloodcast: native glass is not available on this system")
     }
     if !headless { let _ = sh.set_dock_icon_visible(false) }
@@ -898,6 +900,11 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
             state.dirty = true
         }
         poll_log(mut state, p.sh, wall_seconds())
+        // What moved while more than the bar was there is forgotten.
+        if p.visible && !headless && Native.stirred() == 1u64 && is_bar(state) && !state.stirred {
+            update(mut state, .Stir)
+            state.dirty = true
+        }
         let dirty = state.dirty
         state.dirty = false
         if p.visible {

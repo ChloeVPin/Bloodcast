@@ -2,7 +2,8 @@
 namespace bloodcast
 
 const SCRIM_ALPHA: f32 = 0.80
-/// On clear glass, which blurs little: nothing behind the upper rows shows.
+/// Nothing behind the upper rows of a light panel shows. A dark one on a Mac is nearly clear, see `color_tint` in
+/// `native/mac/bloodcast_mac.m`.
 const SHADE_ALPHA: f32 = 1.0
 /// The same when the user asked macOS for more contrast: hardly anything behind the palette shows through.
 const SCRIM_ALPHA_MORE: f32 = 0.95
@@ -60,6 +61,8 @@ extern service Native {
     fn right_click() -> i64 = "bloodcast_right_click"
     fn grab_palette() -> u64 = "bloodcast_grab_palette"
     fn holds_palette() -> u64 = "bloodcast_holds_palette"
+    /// Whether the pointer moved a few points since the palette was shown, or since this was 1 last.
+    fn stirred() -> u64 = "bloodcast_stirred"
     fn palette_x() -> f32 = "bloodcast_palette_x"
     fn palette_y() -> f32 = "bloodcast_palette_y"
     fn right_press(x: f32, y: f32, control: u64) = "bloodcast_right_press"
@@ -200,15 +203,9 @@ extern service Native {
     fn photograph(settings: u64, path: [u8]) -> u64 = "bloodcast_photograph"
 }
 
-priv fn push_rect(mut out: Vec<f32>, w: ui.Scene<Msg>, id: ui.Id, radius: f32, shown: f32) {
-    let r = w.rect_of(id) ?? ui.Rect.zero()
-    out.push(r.x)
-    out.push(r.y)
-    out.push(r.w)
-    out.push(r.h)
-    out.push(radius)
-    out.push(shown)
-}
+priv fn push_place(mut out: Vec<f32>, r: ui.Rect, radius: f32, shown: f32) { for n in [r.x, r.y, r.w, r.h, radius, shown] { out.push(n) } }
+
+priv fn push_rect(mut out: Vec<f32>, w: ui.Scene<Msg>, id: ui.Id, radius: f32, shown: f32) { push_place(mut out, w.rect_of(id) ?? ui.Rect.zero(), radius, shown) }
 
 fn scrim_alpha(s: State) -> f32 {
     if s.more_contrast { return SCRIM_ALPHA_MORE }
@@ -219,17 +216,34 @@ fn scrim_alpha(s: State) -> f32 {
 /// How far from the bottom the rows start to fade: over controls, or at the margin, and further up while more follow.
 fn rim_fade(s: State) -> f32 {
     if strip_h(s) == FOOTER_H { return FOOTER_H }
-    let rest = list_end(s) + foot_h(s) - LIST_H - s.scroll
+    let rest = list_end(s) + foot_h(s) - list_h(s) - s.scroll
     EDGE + std.f32.max(0.0, std.f32.min(MORE_FADE, rest))
 }
 
 /// Over how much of the top they fade: only under what is scrolled away.
 fn top_fade(s: State) -> f32 { if previewing(s) || !has_list(s) { 0.0 } else { std.f32.max(0.0, std.f32.min(TOP_FADE, s.scroll)) } }
 
-/// Move the native glass under the controls where the scene last laid them out. Returns false on
+/// The panel as it is now, on its way from one shape to the next.
+priv fn panel_laid_out(s: State, w: ui.Scene<Msg>) -> ui.Rect {
+    let r = w.rect_of(shape_id()) ?? ui.Rect.zero()
+    if r.w > 0.0 && r.h > 0.0 { r } else { panel(s) }
+}
+
+/// How far the bar has made room for the round buttons.
+priv fn split_shown(now: ui.Rect) -> f32 {
+    if std.f32.abs(now.h - HEADER_H) > 2.0 { 0.0 } else { std.f32.max(0.0, std.f32.min(1.0, (SEARCH_W - now.w) / (SEARCH_W - SPLIT_W))) }
+}
+
+/// Move the native glass to where the scene last laid out the panel, the round buttons and the controls. Returns false on
 /// systems without native glass, where `draw` paints its own scrim and controls instead.
 fn sync_glass(s: State, w: ui.Scene<Msg>) -> bool needs { Native } {
     let rects: Vec<f32> = []
+    let now = panel_laid_out(s, w)
+    push_place(mut rects, now, panel_radius(now.h), 1.0)
+    for i in 0..ROUNDS.len() {
+        let r = w.rect_of(round_id(i)) ?? ui.Rect.zero()
+        push_place(mut rects, r, r.h / 2.0, split_shown(now))
+    }
     // A message takes the place of the key hints.
     let left = if w.rect_of(footer_id().child("say")) is .Some(_) { "say" } else { "hints" }
     push_rect(mut rects, w, footer_id().child(left), FLOAT_RADIUS, 1.0)
@@ -238,10 +252,15 @@ fn sync_glass(s: State, w: ui.Scene<Msg>) -> bool needs { Native } {
     let grown = if skin.w > 0.0 { (skin.w - s.root.w) / (menu_w(s) - s.root.w) } else { 0.0 }
     push_rect(mut rects, w, face_id(s), MORE_D / 2.0, face_shown(s, skin.w > 0.0, grown))
     push_rect(mut rects, w, skin_id(), skin_radius(s, grown), skin_shown(s, grown))
-    let list_w = if s.setup.on { 0.0 } else if is_reading(s) { LOG_W } else if s.mode.has_preview() && s.results.len() > 0u64 && !previewing(s) { NARROW_W } else { WIN_W }
-    let edge: [f32; 5] = [HEADER_H, top_fade(s), if strip_h(s) == FOOTER_H { FOOTER_H / 2.0 } else { 0.0 }, list_w, EDGE]
+    let open = open_panel(s)
+    let strip = strip_h(s) == FOOTER_H
+    // The sheet of the search cuts its rows off, unless controls stand there.
+    let cuts = open.w < WIN_W
+    let list_w = if s.setup.on { 0.0 } else if is_reading(s) { LOG_W } else if s.mode.has_preview() && s.results.len() > 0u64 && !previewing(s) { NARROW_W } else { open.w }
+    let edge: Vec<f32> = [list_top(s), top_fade(s), if strip { FOOTER_H / 2.0 } else { 0.0 }, list_w, if cuts { 0.0 } else { EDGE }]
+    if s.os is .Mac { for n in [open.x, open.w, open.h] { edge.push(n) } }
     // Who asked for more contrast gets an even panel.
-    let glass = Native.glass_sync(if s.os is .Linux || s.more_contrast { scrim_alpha(s) } else { SHADE_ALPHA }, rim_fade(s), if s.more_contrast { 0.0 } else { CLEAR_H }, edge, rects) == 1u64
+    let glass = Native.glass_sync(if s.os is .Linux || s.more_contrast { scrim_alpha(s) } else { SHADE_ALPHA }, if cuts && !strip { 0.0 } else { rim_fade(s) }, if s.more_contrast { 0.0 } else { CLEAR_H }, edge, rects) == 1u64
     glass
 }
 

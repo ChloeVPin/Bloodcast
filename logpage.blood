@@ -337,7 +337,7 @@ priv fn log_place(s: State) -> f32 { if s.log.moving { s.log.to } else { s.scrol
 pub fn log_part(s: State) -> u64 {
     let at: u64 = 0
     let y = log_place(s)
-    let most = list_end(s) + foot_h(s) - LIST_H
+    let most = list_end(s) + foot_h(s) - list_h(s)
     // The last ones may be too short to get to the top.
     if y >= most - 1.0 && most > 0.0 && s.log.page.parts.len() > 0u64 { return s.log.page.parts.len() - 1u64 }
     for i in 0..s.log.page.parts.len() { if s.log.page.parts[i].1 <= y + TOP_FADE + 40.0 { at = i } }
@@ -345,7 +345,7 @@ pub fn log_part(s: State) -> u64 {
 }
 
 /// Where the notes come to rest: they never go further than their end.
-priv fn log_rest(s: State, y: f32) -> f32 { std.f32.round(std.f32.max(0.0, std.f32.min(y, list_end(s) + foot_h(s) - LIST_H))) }
+priv fn log_rest(s: State, y: f32) -> f32 { std.f32.round(std.f32.max(0.0, std.f32.min(y, list_end(s) + foot_h(s) - list_h(s)))) }
 
 pub fn log_go(mut s: State, y: f32) {
     s.log.from = s.scroll
@@ -432,9 +432,9 @@ fn log_films(s: State) -> (str, Vec<f32>) {
     let places: Vec<f32> = []
     if is_reading(s) && !s.setup.on {
         for l in s.log.page.lines {
-            if !(l.kind is .Film) || l.y + l.h < s.scroll - LIST_H || l.y > s.scroll + 2.0 * LIST_H { continue }
+            if !(l.kind is .Film) || l.y + l.h < s.scroll - list_h(s) || l.y > s.scroll + 2.0 * list_h(s) { continue }
             urls.push(l.runs[0].to.clone())
-            for n in [LOG_X, HEADER_H + l.y - s.scroll, LOG_TEXT_W, l.h, log_shown(s, l.at)] { places.push(n) }
+            for n in [LOG_X, list_top(s) + l.y - s.scroll, LOG_TEXT_W, l.h, log_shown(s, l.at)] { places.push(n) }
         }
     }
     (std.text.join(urls, "\n"), places)
@@ -448,7 +448,7 @@ fn draw_log(s: State, mut v: ui.View<Msg>, ink: ui.Color, ink_title: ui.Color, i
             let y: f32 = 0.0
             for i in 0..page.lines.len() {
                 let l = page.lines[i]
-                if l.y + l.h < s.scroll - OVERSCAN || l.y > s.scroll + LIST_H + OVERSCAN { continue }
+                if l.y + l.h < s.scroll - OVERSCAN || l.y > s.scroll + list_h(s) + OVERSCAN { continue }
                 v.spacer("above_$i", .Fill, .Fixed { pt: l.y - y })
                 y = l.y + l.h
                 v.stack("line_$i", ui.Box { w: .Fill, h: .Fixed { pt: l.h } }) { mut v =>
