@@ -160,7 +160,8 @@ static void sides(NSString *what) {
     NSView *room = s.room.firstItem;
     NSRect r = [room convertRect:room.bounds toView:nil];
     CGFloat end = bloodcast_from_right() ? wide - NSMinX(r) : NSMaxX(r);
-    check(room.window == s.window && fabs(end - kSide - 12) < 1, [NSString stringWithFormat:@"%@: back and forward are over the page, %.0f from the edge", what, end]);
+    // From the left it depends on where this macOS starts its toolbar. From the right it is measured.
+    check(room.window == s.window && (bloodcast_from_right() ? fabs(end - kSide - 12) < 1 : end >= kSide && end < kSide + 40), [NSString stringWithFormat:@"%@: back and forward are over the page, %.0f from the edge", what, end]);
     BOOL all = YES;
     for (NSScrollView *v in @[s.scroll, s.grid]) {
         v.scrollerStyle = NSScrollerStyleLegacy;
@@ -223,6 +224,18 @@ static void picker(NSString *code) {
     check(!g_menu && !g_events.count, @"a click outside only closes it");
 }
 
+// The page can be made anew while a menu of it is open, as when something is copied.
+static void made_anew(void) {
+    show(NO, @"en");
+    [(BloodcastPopup *)g_settings.controls[@"choose:language"] unfold];
+    BloodcastMenu *m = g_menu;
+    NSView *was = g_settings.controls[@"choose:language"];
+    show_text([form(NO, @"en") stringByAppendingString:@"G\t\t\nR\tmore\tMore\t\t0\nC\tswitch\tmore\t1\n"]);
+    NSView *now = g_settings.controls[@"choose:language"];
+    check(now != was && g_menu == m && m.open && m.owner == now && m.sheet.accessibilityParent == now && [now.accessibilityChildren containsObject:m.sheet], @"an open menu belongs to the new button when its page is made anew");
+    [m end];
+}
+
 int main(int argc, char **argv) {
     @autoreleasepool {
         if (argc < 2) return 2;
@@ -249,6 +262,8 @@ int main(int argc, char **argv) {
         check(g_settings.table.numberOfRows == 0, @"a table that is empty in the new language is empty");
         menus();
         for (NSString *code in @[@"zh-Hans", @"he"]) picker(code);
+        speak(@"");
+        made_anew();
         // Another name for a page that has the same rows.
         g_long = YES;
         picker(@"zh-Hans");

@@ -2159,7 +2159,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
         p.lineBreakMode = NSLineBreakByTruncatingTail;
         [p.widthAnchor constraintLessThanOrEqualToConstant:kButtonWidest].active = YES;
         // The page may be made anew while a menu goes back into its button.
-        if (g_menu && [g_menu.owner.identifier isEqualToString:key]) { p.alphaValue = 0; g_menu.owner = (BloodcastPopup *)p; }
+        if (g_menu && [g_menu.owner.identifier isEqualToString:key]) { p.alphaValue = 0; g_menu.owner = (BloodcastPopup *)p; g_menu.sheet.accessibilityParent = p; }
         made = p;
     } else if ([kind isEqualToString:@"keys"]) {
         BloodcastKeys *k = [[(large ? BloodcastLargeKeys.class : BloodcastKeys.class) alloc] initWithTarget:key];

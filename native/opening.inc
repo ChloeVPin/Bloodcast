@@ -208,7 +208,8 @@ static void opening_plan(Opening *o) {
         ask->end = a + 1 < o->ask_count ? at - 0.14f : 1e9f;
     }
     o->grows = at;
-    o->ends = at + 1.05f + 0.25f * clampf(hypotf(o->to_x, o->to_y) / 600, 0, 1);
+    // Not hypotf, which would need glibc 2.35 on Linux.
+    o->ends = at + 1.05f + 0.25f * clampf(sqrtf(o->to_x * o->to_x + o->to_y * o->to_y) / 600, 0, 1);
 }
 
 // --- The pictures of the words
