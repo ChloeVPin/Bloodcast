@@ -133,6 +133,25 @@ test "the pointer finds the tile that is drawn under it, and gaps belong to none
     assert row_at(s, tile_x(s.mode.grid(), 1u64) + 20.0, HEADER_H + item_top(s, 3u64) + 40.0) is .None
 }
 
+test "every screenshot stands in the middle of a card, all as large, with its name in the middle below" {
+    let s = gallery()
+    let w = ui.Scene.open<Msg>(1024u64, WIN_W, WIN_H)
+    w.prefer(.Instant)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
+    for i in 0..4u64 {
+        let tile = list_id().index(200000u64 + i - s.results[i].col).index(i)
+        let r = w.rect_of(tile) ?? ui.Rect.zero()
+        let card = w.rect_of(tile.child("pic").child("card")) ?? ui.Rect.zero()
+        let pic = w.rect_of(tile.child("pic").child("card").child("ic")) ?? ui.Rect.zero()
+        let name = w.rect_of(tile.child("foot").child("title")) ?? ui.Rect.zero()
+        assert card.w == TILE_W - 2.0 * TILE_PAD && card.h == TILE_PIC_H && card.x == r.x + TILE_PAD && card.y == r.y + TILE_PAD
+        assert pic.w > 0.0 && std.f32.abs(pic.x + pic.w / 2.0 - card.x - card.w / 2.0) <= 0.5 && std.f32.abs(pic.y + pic.h / 2.0 - card.y - card.h / 2.0) <= 0.5
+        // Also in the chosen one, which has a button at its end.
+        assert name.w > 0.0 && std.f32.abs(name.x + name.w / 2.0 - r.x - r.w / 2.0) <= 1.0
+    }
+}
+
 test "a screenshot is pasted, and its menu stands beside it" {
     let s = gallery()
     assert action_of(s, s.results[0]) is .CopyFile(_) && primary_label(s, s.results[0]) == "Copy"

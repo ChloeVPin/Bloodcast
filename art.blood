@@ -187,15 +187,12 @@ pub fn what_symbol(s: State) -> str {
 /// On the button that narrows a view.
 pub fn filter_art() -> ArtSpec { ArtSpec { size: 12.0, ..glyph("choose", 9.0, INK_SOFT) } }
 /// The picture in a tile, and the large one beside the list.
-pub fn tile_art(item: ResultItem, right: bool) -> ArtSpec { ArtSpec { stands: if right { .Right } else { .Left }, kind: .Thumb, name: item.payload.clone(), size: TILE_W - 2.0 * TILE_PAD, tall: TILE_PIC_H } }
+pub fn tile_art(item: ResultItem) -> ArtSpec { ArtSpec { kind: .Thumb, name: item.payload.clone(), size: TILE_W - 2.0 * (TILE_PAD + TILE_CARD_PAD), tall: TILE_PIC_H - 2.0 * TILE_CARD_PAD } }
 pub fn look_art(s: State, item: ResultItem) -> ArtSpec {
     ArtSpec { kind: .Thumb, name: if item.kind is .File || item.payload.starts_with("/") { item.payload.clone() } else { "#${s.clipboard[item.source].image.id}" }, size: LOOK_W, tall: LOOK_H }
 }
 /// Instead of a picture while there is none.
 pub fn large_art(item: ResultItem) -> ArtSpec { ArtSpec { kind: .File, name: item.payload.clone(), size: 96.0 } }
-
-/// The same in a tile, where a picture would begin.
-pub fn tile_icon(item: ResultItem, right: bool) -> ArtSpec { ArtSpec { stands: if right { .Right } else { .Left }, ..large_art(item) } }
 
 /// Every icon the palette's next frame draws, rows just out of sight included.
 pub fn wanted_art(s: State) -> Vec<ArtSpec> { [dressed(a, s) for a in art_of(s, drawn_rows(s))] }
@@ -222,8 +219,8 @@ priv fn art_of(s: State, span: (u64, u64)) -> Vec<ArtSpec> {
             if !out.contains(art) { out.push(art) }
             continue
         }
-        let art = if s.mode.is_grid() { tile_art(s.results[i], s.tongue.right) } else { row_art(s.results[i], s.tongue.right) }
-        if s.mode.is_grid() && s.art.lacks(art) { out.push(tile_icon(s.results[i], s.tongue.right)) }
+        let art = if s.mode.is_grid() { tile_art(s.results[i]) } else { row_art(s.results[i], s.tongue.right) }
+        if s.mode.is_grid() && s.art.lacks(art) { out.push(large_art(s.results[i])) }
         out.push(art)
         if s.results[i].kind is .Setting && !out.contains(gear_art()) { out.push(gear_art()) }
     }
@@ -405,8 +402,7 @@ fn Shelf.prepare(mut h: Shelf, mut sh: ui.Window, wanted: Vec<ArtSpec>, seen: Ve
             if state == 0u64 { continue }
             made += 1u64
             shows = shows || seen.contains(spec)
-            // A tile's picture stands there with all of it, also the shadow of a window.
-            if state == 1u64 { stand(mut bytes, w, tall, spec.stands, 0u64, if spec.size > ROW_ICON { 1u8 } else { SEEN }) }
+            if state == 1u64 { stand(mut bytes, w, tall, spec.stands, 0u64, SEEN) }
             h.art.push(Art { spec: spec.clone(), image: if state == 1u64 { sh.upload_image(bytes.view_of()[0u64..need], w, tall) } else { ui.ImageId.none() } })
             continue
         }

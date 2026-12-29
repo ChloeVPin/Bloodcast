@@ -731,6 +731,8 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     let filter_st = v.style(ui.Style { bg: .Some(wash(base, 0.024, 0.05)), hover_bg: .Some(wash(base, 0.060, 0.10)), radius: 12.0, pad: ui.Insets.xy(11.0, 0.0) })
     let tile_st = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(clear), radius: 12.0, corners: .Squircle, opacity: faded })
     let tile_sel_st = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(clear), radius: 12.0, corners: .Squircle })
+    // Pictures of every shape stand on the same card, so that they line up.
+    let card_st = v.style(ui.Style { bg: .Some(ink_of(base, 0.020, 0.035)), border: .Some(ink_of(base, 0.035, 0.05)), border_w: 1.0, radius: 9.0, corners: .Squircle })
     let tile_glide_st = v.style(ui.Style { bg: .Some(sel_fill), radius: 12.0, corners: .Squircle })
     let pill_st = v.style(ui.Style { radius: FLOAT_RADIUS, pad: ui.Insets.xy(12.0, 0.0), ..glass_base })
     // A key at its end lies as far from the round end as from the sides.
@@ -965,11 +967,16 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                         v.col_ix(k, ui.Box { w: .Fixed { pt: TILE_W }, h: .Fill, style: if k == s.sel { tile_sel_st } else { tile_st } }) { mut v =>
                                             v.on_click(.Activate(k))
                                             if k == s.sel { v.describe(ui.SELECTED, "") }
-                                            v.row("pic", ui.Box { w: .Fill, h: .Fixed { pt: TILE_PAD + TILE_PIC_H }, align: .End, justify: .Start, pad: ui.Insets { left: TILE_PAD } }) { mut v => icon(mut v, s, "ic", if s.art.lacks(tile_art(tile, s.tongue.right)) { tile_icon(tile, s.tongue.right) } else { tile_art(tile, s.tongue.right) }, plain) }
-                                            v.row("foot", ui.Box { w: .Fill, h: .Fixed { pt: TILE_FOOT_H }, align: .Center, pad: ui.Insets { left: TILE_PAD } }) { mut v =>
-                                                v.text("title", fit_name(mut v, tile.title, tile_font, TILE_W - TILE_PAD - ROW_SPACE - TILE_MORE_W), if k == s.sel { tile_name_sel_st } else { tile_name_st })
+                                            v.row("pic", ui.Box { w: .Fill, h: .Fixed { pt: TILE_PAD + TILE_PIC_H }, align: .End, justify: .Center }) { mut v =>
+                                                v.row("card", ui.Box { w: .Fixed { pt: TILE_W - 2.0 * TILE_PAD }, h: .Fixed { pt: TILE_PIC_H }, align: .Center, justify: .Center, style: card_st }) { mut v => icon(mut v, s, "ic", if s.art.lacks(tile_art(tile)) { large_art(tile) } else { tile_art(tile) }, plain) }
+                                            }
+                                            v.row("foot", ui.Box { w: .Fill, h: .Fixed { pt: TILE_FOOT_H }, align: .Center }) { mut v =>
+                                                // As much room on both sides, or the button would push the name out of the middle.
+                                                v.spacer("before", .Fixed { pt: TILE_MORE_W }, .Fixed { pt: 1.0 })
                                                 v.space()
-                                                if k == s.sel { v.button_box("more", s.tongue.say("Actions"), .Fixed { pt: TILE_MORE_W }, .Fill, unseen_st, .OpenActions) }
+                                                v.text("title", fit_name(mut v, tile.title, tile_font, TILE_W - 2.0 * TILE_MORE_W), if k == s.sel { tile_name_sel_st } else { tile_name_st })
+                                                v.space()
+                                                if k == s.sel { v.button_box("more", s.tongue.say("Actions"), .Fixed { pt: TILE_MORE_W }, .Fill, unseen_st, .OpenActions) } else { v.spacer("after", .Fixed { pt: TILE_MORE_W }, .Fixed { pt: 1.0 }) }
                                             }
                                         }
                                     }
