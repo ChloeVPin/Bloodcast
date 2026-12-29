@@ -1,0 +1,66 @@
+/// What can be set in System Settings, from lists like those of macOS.
+namespace bloodcast
+
+priv const EXTENSIONS: str = "/System/Library/ExtensionKit/Extensions"
+
+priv fn settings_desk() -> State {
+    let s = State {
+        os: .Mac, now: 1000, home: "/Users/me"
+        apps: [AppEntry { name: "System Settings", path: "/System/Applications/System Settings.app" }, AppEntry { name: "Notes", path: "/Applications/Notes.app" }]
+        settings: settings_panes(.Mac)
+    }
+    take_panes(mut s, "$EXTENSIONS/KeyboardSettings.appex\t\tKeyboard\t\n$EXTENSIONS/KeyboardSettings.appex\tInputSources\tKeyboard layouts\ttype, sources, QWERTY, Dvorak\n$EXTENSIONS/Network.appex\tAdvanced Ethernet\tDuplex\tflow, half, full\n$EXTENSIONS/Network.appex\tEthernet\tDuplex\tflow\n$EXTENSIONS/AboutExtension.appex\t\tAbout\t\n$EXTENSIONS/AboutExtension.appex\tgeneralSection\tSerial Number\tserial\n$EXTENSIONS/Other.appex\t\tOther\t\n$EXTENSIONS/Other.appex\tx\tQuokka\t\nbroken\n")
+    s
+}
+
+priv fn panes_for(mut s: State, text: str) -> Vec<ResultItem> {
+    update(mut s, .SetQuery(text.clone()))
+    [r.clone() for r in s.results if r.kind is .Setting]
+}
+
+test "a single setting is found by its title and by what macOS calls it, and opens in its pane" {
+    let s = settings_desk()
+    for q in ["keyboard layouts", "layouts", "dvorak"] {
+        let found = panes_for(mut s, q)
+        assert found.len() == 1u64 && found[0].title == "Keyboard layouts" && found[0].note == "Keyboard" && second_line(s, found[0]) == "Keyboard"
+        assert action_of(s, found[0]) is .Open(to) && to == "x-apple.systempreferences:com.apple.Keyboard-Settings.extension?InputSources"
+    }
+    // A pane goes before what is in it.
+    assert panes_for(mut s, "keyboard")[0].title == "Keyboard"
+    // Once, though it is in two places, and a space cannot be in a link.
+    let twice = panes_for(mut s, "duplex")
+    assert twice.len() == 1u64 && twice[0].action is .Open(to) && to.ends_with("?Advanced%20Ethernet")
+    // Scattered letters and the first ones typed find none of them.
+    assert panes_for(mut s, "kyts").len() == 0u64 && !panes_for(mut s, "la").any(|r| r.title == "Keyboard layouts")
+    s.prefs.panes = false
+    assert panes_for(mut s, "dvorak").len() == 0u64
+}
+
+test "a pane that Bloodcast has no name for is found by the one macOS gives it" {
+    let s = settings_desk()
+    let about = panes_for(mut s, "about")
+    assert about[0].title == "About" && about[0].action is .Open(to) && to == "x-apple.systempreferences:com.apple.SystemProfiler.AboutExtension"
+    assert panes_for(mut s, "serial number")[0].note == "About"
+    // One that nothing is known of is left alone.
+    assert panes_for(mut s, "other").len() == 0u64 && panes_for(mut s, "quokka").len() == 0u64
+    // Asked again, none is there twice.
+    let n = s.settings.len()
+    take_panes(mut s, "$EXTENSIONS/AboutExtension.appex\t\tAbout\t\n")
+    assert s.settings.len() == n && s.panes.inner.len() == 0u64
+}
+
+test "Tab on System Settings searches only what can be set there" {
+    let s = settings_desk()
+    update(mut s, .SetQuery("system set"))
+    assert s.results[0].kind is .App && row_end(s, s.results[0]) == .LookInside
+    update(mut s, .CycleMode(false))
+    assert s.within is .Some(_) && s.results.len() == s.settings.len() && s.results.all(|r| r.kind is .Setting && r.section == PANES)
+    update(mut s, .SetQuery("trackpad"))
+    assert s.results[0].title == "Trackpad"
+    update(mut s, .SetQuery("dvorak"))
+    assert s.results.len() == 1u64 && s.results[0].title == "Keyboard layouts"
+    // The switch in Settings is about the search for everything.
+    s.prefs.panes = false
+    update(mut s, .SetQuery("layouts"))
+    assert s.results.len() == 1u64
+}

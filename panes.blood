@@ -1,0 +1,100 @@
+/// What there is to set in System Settings, one level below its panes: Require password after sleep, or Keyboard layouts. macOS
+/// keeps these lists for its own search, in the user's language, and `native/mac/panes.m` reads them.
+namespace bloodcast
+
+pub struct InnerSetting {
+    pub title: str
+    /// The name of its pane, and the path of what has the icon.
+    pub pane: str
+    pub symbol: str
+    /// The link that leads there.
+    pub command: str
+    /// What else macOS finds it by.
+    pub words: str
+}
+
+pub struct Panes {
+    pub asked: bool = false
+    pub inner: Vec<InnerSetting> = []
+}
+
+/// Panes that Bloodcast has no name for: macOS says it. Their extension, its identifier, and other words.
+priv const MORE_PANES: str = "AboutExtension|com.apple.SystemProfiler.AboutExtension|About This Mac, Serial Number, Memory Processor, macOS Version
+AppleIDSettings|com.apple.systempreferences.AppleIDSettings|iCloud, Apple ID, Sign Out
+CoverageSettings|com.apple.Coverage-Settings.extension|AppleCare Warranty
+FamilySettings|com.apple.Family-Settings.extension|Family Sharing
+GameCenterMacOSSettingsExtension|com.apple.Game-Center-Settings.extension|Games Friends
+GeneralSettings|com.apple.systempreferences.GeneralSettings|
+InternetAccountsSettingsExtension|com.apple.Internet-Accounts-Settings.extension|Email Accounts, Google Exchange CalDAV
+SiriPreferenceExtension|com.apple.Siri-Settings.extension|Apple Intelligence, Voice Assistant
+StartupDisk|com.apple.Startup-Disk-Settings.extension|Boot Volume
+TransferResetExtension|com.apple.Transfer-Reset-Settings.extension|Erase All Content, Factory Reset, Migration Assistant
+WalletSettingsExtension|com.apple.WalletSettingsExtension|Credit Cards Payment"
+
+pub fn is_system_settings(path: str) -> bool { path.ends_with("/System Settings.app") }
+
+priv fn extension_path(name: str) -> str { "/System/Library/ExtensionKit/Extensions/$name.appex" }
+
+/// Read them once, when the palette opens first.
+fn poll_panes(mut s: State, visible: bool) needs { Native } {
+    if !(s.os is .Mac) || s.sandbox { return }
+    if !s.panes.asked {
+        if !visible { return }
+        s.panes.asked = true
+        let paths: Vec<str> = [p.symbol.clone() for p in s.settings]
+        for line in MORE_PANES.lines() { paths.push(extension_path(line.split("|")[0])) }
+        Native.panes_ask(std.text.join(paths, "\n"))
+    }
+    let nothing: Vec<u8> = []
+    let n = Native.panes_found(mut nothing)
+    if n > 0u64 { take_panes(mut s, text_from(n) { mut out => Native.panes_found(mut out) }) }
+}
+
+/// Take lines of a pane's path, the place in it, a title and other words. A line without a place names the pane itself.
+pub fn take_panes(mut s: State, told: str) {
+    s.panes.inner.clear()
+    for line in told.lines() {
+        let p = line.split("\t")
+        if p.len() != 4u64 || p[2].len() == 0u64 { continue }
+        let at = s.settings.find_index(|e| e.symbol == p[0])
+        if p[1].len() == 0u64 {
+            if at is .Some(_) { continue }
+            for more in MORE_PANES.lines() {
+                let m = more.split("|")
+                if extension_path(m[0]) == p[0] { s.settings.push(SystemEntry { name: p[2].clone(), command: "x-apple.systempreferences:${m[1]}", symbol: p[0].clone(), words: m[2].clone() }) }
+            }
+            continue
+        }
+        let .Some(i) = at else { continue }
+        let pane = s.settings[i].name.clone()
+        // Some are in two places of a pane.
+        if s.panes.inner.any(|o| o.title == p[2] && o.pane == pane) { continue }
+        s.panes.inner.push(InnerSetting { title: p[2].clone(), pane, symbol: p[0].clone(), command: "${s.settings[i].command}?${place_in_link(p[1])}", words: p[3].clone() })
+    }
+    s.dirty = true
+    rebuild_around(mut s)
+}
+
+/// Some places have a space in their name.
+priv fn place_in_link(place: str) -> str { place.replace("%", "%25").replace(" ", "%20") }
+
+/// Add the `most` settings that fit best. Only words and how they begin count: scattered letters are in too many of them.
+pub fn add_inner_settings(mut out: Vec<ResultItem>, s: State, f: Search, most: u64) {
+    if f.guess || f.q.len() < 3u64 { return }
+    let fits: Vec<ResultItem> = []
+    for e in s.panes.inner {
+        let title = plain(e.title)
+        let best = std.num.max<i64>(text_score(f.q, title), pinyin_score(s.pinyin, f.q, e.title))
+        let what = text_score(f.q, plain(e.words))
+        if what >= 700 && what - WORDS_PENALTY > best { best = what - WORDS_PENALTY }
+        // Words of the title along with the pane it is in: "keyboard brightness".
+        if best <= 0 && f.q.contains(" ") && text_score(f.q, plain("$title ${s.tongue.say(e.pane)} ${e.words}")) > 0 { best = 400 }
+        let .Some(score) = rank(f, best, -40, "") else { continue }
+        fits.push(ResultItem { kind: .Setting, title: e.title.clone(), note: e.pane.clone(), payload: e.symbol.clone(), action: .Open(e.command.clone()), score, order: fits.len(), section: PANES.clone() })
+    }
+    sort_results(mut fits)
+    for i in 0..fits.len() {
+        if i == most { return }
+        out.push(ResultItem { order: out.len(), ..fits[i].clone() })
+    }
+}

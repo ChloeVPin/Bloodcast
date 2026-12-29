@@ -1,4 +1,5 @@
-/// What one app has: its open windows, what was copied in it, and the bookmarks or projects that it keeps. Tab on an app that is
+/// What one app has: its open windows, what was copied in it, the bookmarks or projects that it keeps, and what can be set in
+/// System Settings. Tab on an app that is
 /// found goes there, and Esc or Shift+Tab goes back to what was typed.
 namespace bloodcast
 
@@ -12,11 +13,14 @@ pub struct Within {
 /// Whether Bloodcast knows anything of the app of a row. That is only asked of what it knows already.
 pub fn can_look_inside(s: State, item: ResultItem) -> bool {
     if !(item.kind is .App) || !is_plain_search(s) || s.query.trim().len() == 0u64 { return false }
+    if is_system_settings(item.payload) { return true }
     let lists = s.windows.powers & CAN_LIST != 0u64 && s.windows.powers & MUST_ASK == 0u64
     (lists && is_running(s.running, item.payload, false)) || s.clipboard.any(|c| c.from == item.title) || browser_of(item.title).len() > 0u64 || is_editor(item.title)
 }
 
 pub fn look_inside(mut s: State, item: ResultItem) {
+    // Its own things are not where the grid of the apps was.
+    s.from_apps = false
     let within = Within { name: item.title.clone(), path: item.payload.clone(), typed: s.query.clone() }
     update(mut s, .SetQuery(""))
     s.only = ""
@@ -36,6 +40,12 @@ priv const APART: i64 = 1000000
 pub fn inside_rows(s: State, f: Search) -> Vec<ResultItem> {
     let out: Vec<ResultItem> = []
     let .Some(w) = s.within else { return out }
+    if is_system_settings(w.path) {
+        let there: Vec<ResultItem> = []
+        add_settings(mut there, s, f)
+        add_inner_settings(mut there, s, f, 50u64)
+        for r in there { take(mut out, r, PANES, 4) }
+    }
     if s.windows.powers & MUST_ASK == 0u64 {
         let open: Vec<ResultItem> = []
         add_windows(mut open, s, f)
