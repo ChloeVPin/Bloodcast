@@ -92,7 +92,7 @@ by their numbers.
 Raise `version` in `package.blood`, add that version to `CHANGELOG.md`, and start
 `.github/workflows/release.yml` on `main`. It tests, builds and runs the app on macOS and Linux, records which
 commit each download came from, and drafts a release. Nothing is public until you publish the draft.
-Before that, add the videos that `CHANGELOG.md` links to, and again after another run, which makes a new draft. The
+Before that, add the videos that `CHANGELOG.md` links to, each also as `.webm` for Linux, and again after another run, which makes a new draft. The
 [Homebrew tap](https://github.com/ChloeVPin/homebrew-tap) follows within about an hour.
 
 Now and then, run `scripts/make-zones.py` on a system with current time zone data: countries change their rules.
