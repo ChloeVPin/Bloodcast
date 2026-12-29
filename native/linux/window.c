@@ -1,6 +1,7 @@
 // Blood's window host on Linux. Blood 0.0.23 has one of its own there, but it knows no panels, no shortcuts and no
 // glass, and wants a graphics library of 30 MB beside it. `scripts/cc-linux.sh` has the linker send all calls to
 // that one here.
+#include "liquid.h"
 #include "settings.h"
 #include "window.h"
 #include <math.h>
@@ -135,12 +136,20 @@ static void forget_press(const Window *w) { if (press.on == w) press = (typeof(p
 
 bool bloodcast_carries(const Window *w) { return press.on == w && press.down && press.moves; }
 
+// The glass of the palette swings when it is scrolled or moved.
+static void push_glass(Window *w, float by) {
+    if (w != bloodcast_palette_window() || !w->visible || bloodcast_less_motion() || !bloodcast_gpu_swings(w->gpu)) return;
+    bloodcast_liquid_push(by, bloodcast_now_ns());
+    if (!w->active) bloodcast_tick_in(w, 1);
+}
+
 void bloodcast_carry_to(Window *w, float x, float y) {
     if (x == w->x && y == w->y) return;
     // A hand is never quite still.
     if (!press.moved && fabsf(x - w->x) < 3 && fabsf(y - w->y) < 3) return;
     if (!press.moved) bloodcast_gpu_carry(w->gpu);
     press.moved = true;
+    push_glass(w, hypotf(x - w->x, y - w->y) * 0.012f);
     w->x = x;
     w->y = y;
     w->shifted = true;
@@ -203,6 +212,7 @@ void bloodcast_push_point(Window *w, uint32_t kind, uint32_t mods, float x, floa
 }
 
 void bloodcast_push_wheel(Window *w, uint32_t mods, float dx, float dy) {
+    push_glass(w, dy * 0.02f);
     bloodcast_push(w, (HostEvent){ .kind = EV_SCROLL, .mods = mods, .a = sixteenth(dx), .b = sixteenth(dy) });
 }
 
@@ -242,6 +252,10 @@ void bloodcast_tick(Window *w) {
     if (w->visible) bloodcast_flow_step(w);
     // While it goes from light to dark and nothing else in it moves.
     if (w->visible && !w->active && bloodcast_gpu_turns(w->gpu)) bloodcast_show_again(w);
+    if (w->visible && w == bloodcast_palette_window() && bloodcast_liquid_step(bloodcast_now_ns(), &w->look.swing)) {
+        bloodcast_gpu_look(w->gpu, &w->look);
+        if (!w->active) bloodcast_draw_again(w);
+    }
     if (w->active && w->visible) bloodcast_push(w, (HostEvent){ .kind = EV_TICK });
 }
 
@@ -430,6 +444,7 @@ uint64_t HOST(set_visible)(uint64_t handle, uint64_t visible) {
     } else if (w->visible) {
         w->visible = false;
         if ((w->kind & WINDOW_KIND_MASK) == WINDOW_PANEL) bloodcast_films_end();
+        if (w == bloodcast_palette_window()) bloodcast_liquid_end(), w->look.swing = 0;
         forget_press(w);
         w->with->hide(w);
         bloodcast_set_focus(w, false);
@@ -546,7 +561,7 @@ static uint64_t present(Window *w, BloodcastFrame *frame, uint64_t flags) {
     if (shown) {
         w->with->after_frame(w);
         bloodcast_flow_drawn(w);
-        if (!w->active && bloodcast_gpu_turns(gpu)) bloodcast_tick_in(w, 16);
+        if (!w->active && (bloodcast_gpu_turns(gpu) || (w == bloodcast_palette_window() && bloodcast_liquid_swings()))) bloodcast_tick_in(w, 16);
     } else if (w->active) bloodcast_tick_in(w, 8);
     return us ? us : 1;
 }

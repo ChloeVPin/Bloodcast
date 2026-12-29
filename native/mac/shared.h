@@ -38,6 +38,8 @@ uint64_t bloodcast_less_motion(void);
 // Has the glass of the palette `w` bend like water, and pushes it, from -1 to 1, so that it swings, see liquid.m.
 void bloodcast_liquid(NSWindow *w);
 void bloodcast_liquid_push(float by);
+// Has the glass `v` bend by a share of that, from its own bend at 0 to the palette's at 1.
+void bloodcast_liquid_part(NSView *v, float share);
 // Lays the films of What's New over its words, or without any takes them away.
 uint64_t bloodcast_films(const uint8_t *urls, size_t len, const float *rects, size_t count);
 void bloodcast_films_go(uint64_t window);

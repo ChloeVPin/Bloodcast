@@ -63,13 +63,14 @@
 | `native/mac/films.m` | The videos in What’s New |
 | `native/mac/switches.m` | The switches of macOS in the setup |
 | `native/mac/liquid.m` | How the glass of the palette bends and swings |
+| `native/linux/glass.c`, `native/linux/liquid.c` | How each kind of glass looks on Linux; how that of the palette swings |
 | `native/mac/photograph.m` | Pictures of Bloodcast’s own windows, for the self-check |
 | `changelog.blood`, `logpage.blood` | What’s New: the notes from GitHub or the app, taken apart into plain lines; the view that lays them out and shows them |
 | `type.blood`, `native/type.inc`, `native/mac/type.m` | The letters: what there are words for, what each looks like, and handing the system’s font to Blood and AppKit |
 | `art.blood` | Which icons a frame needs, and keeping them ready |
 | `timers.blood`, `watch.blood` | Timers: reading a question, their rows, ringing, handing them over; the stopwatch |
 | `selfcheck.blood` | The live self-check |
-| `tests/unit`, `tests/native`, `tests/ui` | Tests of each file above; of the native code for a Mac; of the whole app |
+| `tests/unit`, `tests/native`, `tests/ui` | Tests of each file above; of the native code, on a Mac; of the whole app |
 
 `native.blood` lists everything Bloodcast asks of the system. `native/mac` answers it on a Mac, and
 `native/linux` on Linux, for X11 and Wayland. Shared code never says "Mac": where words differ it uses `s.os.pick`.

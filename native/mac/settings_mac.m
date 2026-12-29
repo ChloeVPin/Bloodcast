@@ -220,7 +220,7 @@ static NSString *said_caps(NSString *caps) {
 @property(nonatomic) CGFloat night;
 @end
 @implementation BloodcastShade
-- (void)setNight:(CGFloat)night { _night = night; self.needsLayout = YES; }
+- (void)setNight:(CGFloat)night { _night = night; self.needsLayout = YES; bloodcast_liquid_part(self.superview.subviews.firstObject, (float)night); }
 - (void)viewDidChangeEffectiveAppearance { [super viewDidChangeEffectiveAppearance]; self.needsLayout = YES; }
 - (void)layout {
     [super layout];

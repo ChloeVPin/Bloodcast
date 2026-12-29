@@ -31,6 +31,7 @@ typedef struct {
     EGLDisplay display;
     EGLContext context;
     EGLConfig  config;  // for a context that is tied to one, or NULL
+    bool       slow;         // there is no graphics card, and the processor draws
     bool       skips_decode; // GL_EXT_texture_sRGB_decode
 } Gl;
 

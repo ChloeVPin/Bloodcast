@@ -57,6 +57,7 @@ typedef struct {
     // how far below that they are whole, how far from the bottom they are gone and whole, how wide the list is, and the
     // margin. Above the list and beside it everything is whole. All of it is when `whole` is 0.
     struct { float head, top, gone, whole, wide, margin; } fade;
+    float swing;         // how much of the palette's bend is missing now (liquid.h)
 } BloodcastLook;
 
 void bloodcast_gpu_look(BloodcastGpu *g, const BloodcastLook *look);
@@ -131,6 +132,8 @@ int  bloodcast_gpu_backdrop_fd(BloodcastGpu *g);
 // Whether the compositor should blur behind the window (ext-background-effect-v1 or KDE's blur), because the
 // window can't see through itself there. The region is the panel, cut to its corners.
 bool bloodcast_gpu_wants_blur(BloodcastGpu *g);
+// Whether anybody would see the glass of the window swing, and the computer can draw that many frames.
+bool bloodcast_gpu_swings(BloodcastGpu *g);
 
 // --- Text. Works before there is any window; `scale` is that of the window it is for.
 

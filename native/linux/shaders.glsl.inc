@@ -784,14 +784,23 @@ void main() {
     float least = min(box.x, box.y), r = min(corner_radius(p, v_radii), least), d = edge(p, box, r, n);
     float cov = (u_panel > 0.0 ? 1.0 : clamp(0.5 - d / (2.0 * SOFT), 0.0, 1.0) * clip_coverage(v_clip, v_clip_radii, v_pt)) * clamp(v_border.w, 0.0, 1.0);
     if (cov <= 0.0005) discard;
-    float deep = max(-d, 0.0), high = 2.0 * least, bevel = min(BEVEL * high, 20.0);
+    float deep = max(-d, 0.0), high = 2.0 * least, bevel = BEVEL < 0.0 ? min(-BEVEL, least) : min(BEVEL * high, 20.0);
     vec3 c = FACE.rgb;
     float solid = FACE.a;
 #ifdef GLASS
     if (SPILL >= 0.0) {
         // The edge is a dome a quarter of the height wide: at the very rim it shows what lies half the height further in.
-        float t = clamp(1.0 - deep / max(bevel, 1e-3), 0.0, 1.0);
-        vec2 from = v_pt - n * min(BEND * high, 60.0) * (1.0 - sqrt(max(1.0 - t * t, 0.0)));
+        float in_by = deep, far = min(BEND * high, 60.0);
+        vec2 way = n;
+        if (BEVEL < 0.0) {
+            // This one is wider than the corners are round. Further in they get rounder, or there would be a crease.
+            float wide = max(r, bevel);
+            in_by = mix(deep, max(-rounded(p, box, wide, false), 0.0), smoothstep(0.0, max(r, 1.0), deep));
+            way = outward(p, box, wide);
+            far = BEND * bevel / -BEVEL;
+        }
+        float t = clamp(1.0 - in_by / max(bevel, 1e-3), 0.0, 1.0);
+        vec2 from = v_pt - way * far * (1.0 - sqrt(max(1.0 - t * t, 0.0)));
         vec4 under = texture(u_sharp, pixel(from) / u_part.xy);
         c = as_seen(under);
         solid = under.a;

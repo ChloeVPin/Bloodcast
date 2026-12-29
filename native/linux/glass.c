@@ -1,5 +1,9 @@
 #include "glass.h"
 
+// How far the palette bends what is behind it at most, and over how many points from the edge.
+#define LIQUID_BEND 150.0f
+#define LIQUID_WIDE 48.0f
+
 // Black, white, the ceilings, the bevel and the bend follow what the system's own glass filter is set to, the lines and
 // the glow what they measure on a Mac.
 static const Optics GLASS[2][GLASS_KINDS] = {
@@ -29,13 +33,46 @@ static const Optics PANE[2][2] = {
     },
 };
 
-Optics bloodcast_optics(GlassKind kind, bool pane, bool light, bool more_contrast) {
+// `pane` is the glass of a whole window and of what stands on it, as in the settings: flat, with a thin dark line around.
+static Optics optics(GlassKind kind, bool pane, bool light, bool more_contrast) {
     Optics o = pane && kind <= GLASS_CLEAR ? PANE[light][kind] : GLASS[light][kind];
     if (more_contrast) {
         // Nothing shows through, and a line goes all around, dark on light: `spill` and `line` below 0 ask for that.
         o.spill = -1.0f;
         o.glow = o.side = 0.0f;
         o.line = light ? -0.55f : 0.6f;
+    }
+    return o;
+}
+
+// The glass on the settings has no light on it while another window has the keyboard.
+Optics bloodcast_glass_of(const BloodcastLook *l, GlassKind kind) {
+    Optics o = optics(kind, l->settings && (l->rests || kind == GLASS_CLEAR), l->light, l->more_contrast);
+    if (l->settings && kind == GLASS_REGULAR && l->light && !l->more_contrast) o.side = 0.245f;
+    else if (l->settings && kind == GLASS_REGULAR) o.cast = 0.0f;
+    return o;
+}
+
+Optics bloodcast_pane_of(const BloodcastLook *l) {
+    Optics o = bloodcast_glass_of(l, l->clear ? GLASS_CLEAR : GLASS_REGULAR);
+    if (!l->more_contrast && !l->settings) o.line = l->light ? 0.17f : 0.10f;
+    o.glow = !l->settings && l->light ? 3.0f : 1.65f;
+    if (!l->settings && !l->more_contrast) {
+        // The palette bends like water, as in native/mac/liquid.m, also while it turns into Settings.
+        o.bevel = -LIQUID_WIDE;
+        o.bend = LIQUID_BEND * (1.0f - l->swing);
+    }
+    // While another window has the keyboard, macOS shows no more than colours through this glass.
+    if (l->settings && l->rests && !l->more_contrast) {
+        o.soft = 16.0f;
+        o.ceiling = o.ceiling_large = 0.82f;
+        o.bend = 0.0f;
+    } else if (l->settings && !l->light && !l->more_contrast) {
+        o.line = 0.125f;
+        o.black = 0.05f;
+        o.white = 1.11f;
+        o.chroma = 1.2f;
+        o.ceiling = o.ceiling_large = 1.0f;
     }
     return o;
 }

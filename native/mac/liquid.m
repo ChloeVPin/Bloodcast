@@ -42,15 +42,32 @@ static NSView *panel_in(NSView *v) {
     return nil;
 }
 
+static void set_bend(CALayer *l, float amount, float wide) {
+    [CATransaction begin];
+    [CATransaction setDisableActions:YES];
+    [l setValue:@(amount) forKeyPath:in_filter(AMOUNT)];
+    [l setValue:@(wide) forKeyPath:in_filter(WIDE)];
+    [CATransaction commit];
+}
+
 // macOS writes its own numbers again when the window becomes active or its look changes.
 static void bend(void) {
     CALayer *l = g_behind;
     if (!l || ([[l valueForKeyPath:in_filter(AMOUNT)] floatValue] == BEND && [[l valueForKeyPath:in_filter(WIDE)] floatValue] == BEND_WIDE)) return;
-    [CATransaction begin];
-    [CATransaction setDisableActions:YES];
-    [l setValue:@(BEND) forKeyPath:in_filter(AMOUNT)];
-    [l setValue:@(BEND_WIDE) forKeyPath:in_filter(WIDE)];
-    [CATransaction commit];
+    set_bend(l, BEND, BEND_WIDE);
+}
+
+void bloodcast_liquid_part(NSView *v, float share) {
+    static __weak CALayer *of;
+    static float amount, wide;
+    CALayer *l = layer_behind(v.layer);
+    if (!l) return;
+    if (l != of) {
+        of = l;
+        amount = [[l valueForKeyPath:in_filter(AMOUNT)] floatValue];
+        wide = [[l valueForKeyPath:in_filter(WIDE)] floatValue];
+    }
+    set_bend(l, amount + (BEND - amount) * share, wide + (BEND_WIDE - wide) * share);
 }
 
 void bloodcast_liquid_push(float by) {
