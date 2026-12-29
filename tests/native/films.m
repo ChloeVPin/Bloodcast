@@ -42,6 +42,11 @@ static CALayer *shown(void) {
     return nil;
 }
 
+static NSData *a_picture(void) {
+    NSBitmapImageRep *r = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL pixelsWide:64 pixelsHigh:36 bitsPerSample:8 samplesPerPixel:3 hasAlpha:NO isPlanar:NO colorSpaceName:NSDeviceRGBColorSpace bytesPerRow:0 bitsPerPixel:0];
+    return [r representationUsingType:NSBitmapImageFileTypeJPEG properties:@{}];
+}
+
 int main(void) {
     @autoreleasepool {
         [NSApplication sharedApplication];
@@ -64,7 +69,7 @@ int main(void) {
         lay(film);
         check(g_asked.count == 2 && !shown().contents, @"what is no picture is not shown");
         away();
-        g_there[still] = [NSData dataWithContentsOfFile:@"assets/news/timers.jpg"];
+        g_there[still] = a_picture();
         lay(film);
         check(g_there[still] && g_asked.count == 3 && [shown().contents isKindOfClass:NSImage.class], @"the picture comes from the release");
         check(![g_asked containsObject:film], @"the video waits for a click with less motion");

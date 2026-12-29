@@ -96,9 +96,32 @@ jobs:
       contents: read
     uses: ./.github/workflows/portable.yml
 
+  # The README and the guide show this version. If this fails, put the pictures that it leaves into docs/ and start again.
+  pictures:
+    needs: run
+    runs-on: macos-26
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: frames-macos-26
+          path: frames
+      - run: ./scripts/make-pictures.sh frames pictures
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: pictures
+          path: pictures
+          retention-days: 7
+
   # Only this job may write, and it runs nothing from the repository.
   draft:
-    needs: [build, run, linux]
+    needs: [build, run, linux, pictures]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
