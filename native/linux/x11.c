@@ -3,6 +3,7 @@
 #include "window.h"
 #include "desktop.h"
 #include "hotkeys.h"
+#include "icons.h"
 #include <dlfcn.h>
 #include <math.h>
 #include <poll.h>
@@ -740,6 +741,44 @@ static void x_rename(Window *w) {
     xcb_change_property(x, XCB_PROP_MODE_REPLACE, own->id, XCB_ATOM_WM_NAME, XCB_ATOM_STRING, 8, len, w->title);
 }
 
+// The icon of a window, for the bars that do not look for the one of its app. All sizes go up at once and take the place of what is
+// there: a window manager may have put an icon of its own on a window that came without one.
+static const uint32_t icon_sides[] = { 32, 48, 128 };
+enum { ICON_SIDES = sizeof icon_sides / sizeof *icon_sides };
+typedef struct { xcb_window_t id; uint32_t left, count, all[]; } Icons;
+typedef struct { Icons *of; uint32_t side; } IconSize;
+
+static void icon_came(void *data, const uint8_t *rgba) {
+    IconSize *size = data;
+    Icons *of = size->of;
+    if (rgba) {
+        uint32_t *to = of->all + of->count, pixels = size->side * size->side;
+        *to++ = size->side, *to++ = size->side;
+        for (uint32_t i = 0; i < pixels; i++, rgba += 4) *to++ = (uint32_t)rgba[3] << 24 | (uint32_t)rgba[0] << 16 | (uint32_t)rgba[1] << 8 | rgba[2];
+        of->count += pixels + 2;
+    }
+    free(size);
+    if (--of->left) return;
+    bool open = false;
+    for (Window **w = bloodcast_windows(); *w; w++) open |= (*w)->on.kind == BLOODCAST_GPU_X11 && (*w)->on.window == of->id;
+    if (open && of->count) set_numbers(of->id, "_NET_WM_ICON", XCB_ATOM_CARDINAL, of->all, of->count), xcb_flush(x);
+    free(of);
+}
+
+static void ask_icon(xcb_window_t id) {
+    size_t room = 0;
+    for (int i = 0; i < ICON_SIDES; i++) room += icon_sides[i] * icon_sides[i] + 2;
+    Icons *of = malloc(sizeof *of + room * sizeof *of->all);
+    if (!of) abort();
+    of->id = id, of->left = ICON_SIDES, of->count = 0;
+    for (int i = 0; i < ICON_SIDES; i++) {
+        IconSize *size = malloc(sizeof *size);
+        if (!size) abort();
+        *size = (IconSize){ of, icon_sides[i] };
+        bloodcast_own_icon_ask(size->side, icon_came, size);
+    }
+}
+
 static bool x_open(Window *w) {
     if (!bloodcast_x()) return false;
     XWindow *own = calloc(1, sizeof *own);
@@ -782,7 +821,7 @@ static bool x_open(Window *w) {
     set_atoms(own->id, "_NET_WM_WINDOW_TYPE", types, 1);
     if (panel) {
         set_numbers(own->id, "_NET_WM_DESKTOP", XCB_ATOM_CARDINAL, (uint32_t[]){ 0xFFFFFFFFu }, 1);
-    }
+    } else ask_icon(own->id);
     // No frame and no title bar.
     set_numbers(own->id, "_MOTIF_WM_HINTS", bloodcast_x_atom("_MOTIF_WM_HINTS"), (uint32_t[]){ 2, 0, 0, 0, 0 }, 5);
     set_numbers(own->id, "_NET_WM_PID", XCB_ATOM_CARDINAL, (uint32_t[]){ (uint32_t)getpid() }, 1);

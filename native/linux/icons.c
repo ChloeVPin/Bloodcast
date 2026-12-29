@@ -130,6 +130,10 @@ static const uint8_t logo[] = {
 #embed "../../assets/icon.png"
 };
 
+void bloodcast_own_icon_ask(uint32_t side, void (*done)(void *, const uint8_t *), void *data) {
+    bloodcast_picture_ask((PictureBox){ .kind = PICTURE_ICON, .w = side, .h = side, .scale = 1 }, NULL, logo, sizeof logo, done, data);
+}
+
 // --- Icons kept from the last time, one file for each app, so that the palette opens complete
 
 static uint64_t mix(uint64_t h, const void *bytes, size_t len) {

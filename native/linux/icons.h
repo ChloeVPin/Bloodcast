@@ -35,6 +35,8 @@ typedef struct {
 // Decodes the file at `path`, or `bytes` when that is NULL, into the box. `done` gets w * h straight RGBA pixels, or
 // NULL when there is no picture. It is called by the loop, never at once.
 void bloodcast_picture_ask(PictureBox box, const char *path, const uint8_t *bytes, size_t len, void (*done)(void *, const uint8_t *rgba), void *data);
+// The same for Bloodcast's own icon, in a square of `side` pixels.
+void bloodcast_own_icon_ask(uint32_t side, void (*done)(void *, const uint8_t *rgba), void *data);
 // Forgets everything that has not been begun yet; `done` gets NULL for it.
 void bloodcast_pictures_drop(void);
 // Whether this process was started to decode pictures. If so, it has done so when this returns.
