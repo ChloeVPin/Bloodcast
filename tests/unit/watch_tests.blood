@@ -48,7 +48,7 @@ test "it is a system action until it runs, and stands on top then" {
     tick(mut s, NOON + 99)
     assert !s.dirty && s.results[0].note == "Paused at 1:05" && primary_label(s, s.results[0]) == "Resume"
     // Also as a favorite, which it is by its name.
-    s.favorites = [WATCH_KEY]
+    s.favorites = ["sys:Stopwatch"]
     rebuild(mut s)
     assert is_watch(s.results[0]) && s.results[0].section == "Timers" && s.results.filter(|r| is_watch(r)).len() == 1u64
 }

@@ -2,7 +2,7 @@
 #pragma once
 #include <stdbool.h>
 
-// `GlassRim.glow_spread` names one of these; `glass.blood` has the same list.
+// `GlassRim.glow_spread` names one of these; `glass.blood` has the numbers of those it asks for.
 typedef enum {
     GLASS_REGULAR, // panels, menus and buttons: soft, and evens out what is behind it so that words on it can be read
     GLASS_CLEAR,   // shows what is behind it nearly as it is

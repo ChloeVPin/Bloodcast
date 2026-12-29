@@ -584,9 +584,6 @@ priv fn plain_words(query: str) -> str {
 /// Signs as `plain_signs` has them, but with what belongs to units left alone.
 priv fn plain_marks(text: str) -> str { text.replace("×", "*").replace("÷", "/").replace("−", "-").replace("–", "-").replace("’", "'").replace("′", "'").replace("″", "\"").replace("“", "\"").replace("”", "\"").replace("μ", "µ") }
 
-/// The text of a conversion.
-pub fn convert(query: str) -> Option<str> { convert_all(query).map { move a => if a.copy.len() > 0u64 { a.copy.clone() } else { a.text.clone() } } }
-
 /// How long an amount of data takes at a rate, or a way at a speed, and how fast a way was: `5 GB at 100 Mbps`,
 /// `100 km at 50 km/h`, `10 km in 50 min`.
 priv fn over_time(query: str) -> Option<Answer> {

@@ -10,8 +10,6 @@ pub struct Watch {
     pub had: i64 = 0
 }
 
-pub const WATCH_KEY: str = "sys:Stopwatch"
-
 /// The seconds it shows at `now`. A clock that was set back takes nothing off.
 pub fn Watch.shows(w: Watch, now: i64) -> i64 { w.had + if w.since > 0 && now > w.since { now - w.since } else { 0 } }
 

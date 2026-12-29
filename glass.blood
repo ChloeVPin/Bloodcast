@@ -5,12 +5,9 @@
 /// holds, and the menu that is open. What is clicked or typed goes through `pane_event`, as it does on a Mac.
 namespace bloodcast
 
-/// What `ui.GlassRim.glow_spread` means to the renderer, as `GlassKind` in `native/linux/glass.h` has it.
+/// What `ui.GlassRim.glow_spread` means to the renderer. `GlassKind` in `native/linux/glass.h` has every kind; these are the ones asked for here.
 pub const GLASS_REGULAR: f32 = 0.0
-pub const GLASS_CLEAR: f32 = 1.0
 pub const GLASS_LENS: f32 = 2.0
-/// Only the light along the edge of a pane, and its shadow. What is inside stays as it is.
-pub const GLASS_RIM: f32 = 3.0
 /// Regular glass, as high as the pieces of it that are drawn next to it. Those that are close run together.
 pub const GLASS_FLUID: f32 = 4.0
 
