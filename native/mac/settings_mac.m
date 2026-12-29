@@ -2869,7 +2869,7 @@ void bloodcast_form_choose_export(void) {
     NSOpenPanel *p = [NSOpenPanel openPanel];
     p.allowedContentTypes = @[UTTypeJSON];
     p.prompt = W(@"Preview");
-    p.message = W(@"Choose the .json file from Raycast’s Export Snippets or Export Quicklinks.");
+    p.message = W(@"Choose a .json export of snippets or quicklinks");
     [p beginSheetModalForWindow:g_settings.window completionHandler:^(NSModalResponse r) {
         if (r == NSModalResponseOK && p.URL.path) tell(@"import_file", p.URL.path);
     }];

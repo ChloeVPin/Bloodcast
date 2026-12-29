@@ -667,7 +667,7 @@ priv fn search_groups(s: State) -> Vec<FormGroup> {
     let engines = [(e.0.clone(), e.1.clone()) for e in ENGINES]
     let shown: Vec<FormRow> = [
         FormRow { key: "commands", title: "Commands and links", sub: "${count_of(s.commands.len(), "line")} in commands.tsv", controls: [button(EDIT_BUTTON, "Edit"), switch_of(s.prefs, .Commands)] }
-        FormRow { key: "scripts", title: "Scripts", sub: if s.scripts.len() > 0u64 { "${count_of(s.scripts.len(), "file")}, also Raycast’s Script Commands" } else { "Your own, or Raycast’s Script Commands" }, also: "bash python shell raycast script commands", controls: [button("open_scripts", "Open Folder")] }
+        FormRow { key: "scripts", title: "Scripts", sub: if s.scripts.len() > 0u64 { count_of(s.scripts.len(), "file") } else { "Your own" }, also: "bash python shell raycast script commands", controls: [button("open_scripts", "Open Folder")] }
         FormRow { key: "snippets", title: "Snippets", sub: count_of(s.snippets.len(), "text file"), controls: [button("open_snippets", "Open Folder"), switch_of(s.prefs, .Snippets)] }
         FormRow { key: "notes", title: "Quick Notes", sub: "Type note and what to remember", also: "memo write down", controls: [button("open_notes", "Open Folder"), switch_of(s.prefs, .Notes)] }
         FormRow { key: "panes", title: "System Settings", controls: [switch_of(s.prefs, .Panes)] }
