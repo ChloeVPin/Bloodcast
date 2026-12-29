@@ -32,7 +32,10 @@ static void put_on_tile(uint8_t *px, size_t side, float scale, bool light) {
     memcpy(sign, px, side * side * 4);
     // Whole pixels, or its lines would blur.
     const long by_x = lroundf(((float)side - (float)(left + right)) / 2), by_y = lroundf(((float)side - (float)(top + low)) / 2);
-    const float half = roundf(TILE_SIDE * scale) / 2, corner = 0.31f * 2 * half, line = scale / 2, middle = (float)side / 2, shade = light ? 0 : 1;
+    // As far from the middle as a whole pixel, or both edges would be half of one.
+    size_t wide = (size_t)lroundf(TILE_SIDE * scale);
+    if ((side - wide) % 2) wide--;
+    const float half = (float)wide / 2, corner = 0.31f * 2 * half, line = scale / 2, middle = (float)side / 2, shade = light ? 0 : 1;
     for (size_t y = 0; y < side; y++) for (size_t x = 0; x < side; x++) {
         const float dx = (float)x + 0.5f - middle, dy = (float)y + 0.5f - middle, down = fminf(1, fmaxf(0, (dy + half) / (2 * half)));
         if (fabsf(dx) > half || fabsf(dy) > half) {

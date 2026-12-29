@@ -33,6 +33,13 @@ pub fn Mode.is_grid(m: Mode) -> bool { m is .Screenshots | .Emoji | .Apps }
 /// Where the tiles of column `col` start.
 pub fn tile_x(g: Grid, col: u64) -> f32 { g.left + col.to_f32() * (g.w + g.gap) }
 
+/// Put the selection on `item` and scroll there. Returns false when it is not in the list any more.
+fn follow(mut s: State, item: ResultItem) -> bool {
+    let there = select(mut s, item)
+    reveal_selection(mut s)
+    there
+}
+
 /// Select the tile that `key` has elsewhere. The one among the favorites goes when it is no favorite any more, and the same
 /// key on the keyboard has to take that back.
 pub fn go_to_other(mut s: State, key: str) {

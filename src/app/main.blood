@@ -241,16 +241,16 @@ fn PaletteWindow.show(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
     p.w.prefer(if s.headless { ui.MotionPref.Instant } else { motion_pref() })
     s.more_contrast = Native.more_contrast() == 1u64
     if !s.headless { Native.rest(0u64) }
-    let seen = seen_art(s)
-    s.art.lie_on(mut p.sh, !(ground(s) is .Paint))
-    let _ = s.art.prepare(mut p.sh, seen, seen, if s.headless { 2.0 } else { Native.scale(0u64) }, art_limit(s, ART_TO_OPEN))
     // Everything has its place after the first round, so that the keyboard, the scroll and the glass find theirs, and
-    // the second makes a picture that is complete.
+    // the second makes a picture that is complete. The icons come in between: they depend on whether there is glass.
     p.w.invalidate()
     let _ = p.w.step_host_with(s, mut p.sh, draw)
     if !s.setup.on { p.w.input_with(mut s, ui.Input.Focus { id: search_id() }, draw, on_msg) }
     if s.scroll_push { push_scroll(mut s, mut p.w) }
     if !s.headless { s.native_glass = sync_glass(s, p.w) }
+    let seen = seen_art(s)
+    s.art.lie_on(mut p.sh, !(ground(s) is .Paint))
+    let _ = s.art.prepare(mut p.sh, seen, seen, if s.headless { 2.0 } else { Native.scale(0u64) }, art_limit(s, ART_TO_OPEN))
     p.w.invalidate()
     let k = p.w.step_host_with(s, mut p.sh, draw)
     s.dirty = false

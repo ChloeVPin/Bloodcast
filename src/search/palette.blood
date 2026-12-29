@@ -967,6 +967,8 @@ pub fn point_at(mut s: State, x: f32, y: f32, row: Option<u64>) {
     if !s.pointer.moved {
         if std.f32.abs(x - from.0) < POINTER_SLACK && std.f32.abs(y - from.1) < POINTER_SLACK { return }
         s.pointer.moved = true
+        // The field finishes no name now.
+        s.dirty = true
     }
     let .Some(i) = row else { return }
     if s.menu.open {
@@ -1287,17 +1289,10 @@ priv fn same_item(a: ResultItem, b: ResultItem) -> bool {
 }
 
 /// Put the selection on `item`. Returns false, and leaves the selection, when it is not in the list any more.
-priv fn select(mut s: State, item: ResultItem) -> bool {
+fn select(mut s: State, item: ResultItem) -> bool {
     let .Some(at) = s.results.find_index(|r| same_item(r, item)) else { return false }
     s.sel = at
     true
-}
-
-/// The same, and scroll there.
-priv fn follow(mut s: State, item: ResultItem) -> bool {
-    let there = select(mut s, item)
-    reveal_selection(mut s)
-    there
 }
 
 /// Rebuild the list when what it is made of changed. The selection stays on its row, but at the top of the

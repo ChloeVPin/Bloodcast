@@ -99,7 +99,12 @@ fn takes_ending(mut w: ui.Scene<Msg>, mut s: State, e: ui.engine.HostEvent) -> b
     mind_caret(w, mut s)
     let rest = ending(s)
     if rest.len() == 0u64 { return false }
+    // Nobody saw it when there was no room. Nothing else is painted like that.
+    if (if w.staged { w.draft.decl.paint_texts.len() } else { w.slab.v.decl.paint_texts.len() }) == 0u64 { return false }
+    let held = s.results.get_cloned(s.sel)
     w.input_with(mut s, ui.Input.Commit { text: rest }, draw, on_msg)
+    // It was the name of this one, and another can stand above it now.
+    if held is .Some(item) { let _ = follow(mut s, item) }
     s.dirty = true
     true
 }
