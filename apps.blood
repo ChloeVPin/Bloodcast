@@ -27,8 +27,8 @@ pub const APPS_LEAST_W: i64 = 460
 pub const APPS_LEAST_H: i64 = 450
 pub const APPS_MOST: i64 = 10000
 
-/// The bar, what is found, the apps and the other views all have the size that the user gave the window, so that nothing jumps on
-/// the way from one to another. The setup and What's New are laid out for one size.
+/// What is found, the apps and the other views all have the size that the user gave the window, so that nothing jumps on the
+/// way from one to another. The bar has its own, see `SEARCH_BAR_W`. The setup and What's New are laid out for one size.
 pub fn is_sizable(s: State) -> bool { s.os is .Mac && !s.setup.on && !is_reading(s) }
 
 /// Beside a list there has to be room for what the chosen row holds.

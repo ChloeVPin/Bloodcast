@@ -6,7 +6,7 @@
 - **Three round buttons.** Move the pointer, and Apps, Files and Clipboard History appear beside the bar. Settings lets you choose what they open
 - **Search one app.** Tab on an app looks through its windows, what you copied in it, and its bookmarks or projects
 - **Inside System Settings.** Find a single setting, such as Keyboard layouts or Night Shift, and go right to it. Tab on System Settings searches only there
-- **All your apps.** The Apps button beside the bar shows every app as a large icon, and typing there searches everything. Or pinch with four fingers on a trackpad to get there from anywhere, and spread them to close. Pull at the edges of the window to make it wider or taller: the bar, the results and every view have the same size. Settings, General has the switch for the pinch
+- **All your apps.** The Apps button beside the bar shows every app as a large icon, and typing there searches everything. Or pinch with four fingers on a trackpad to get there from anywhere, and spread them to close. Pull at the edges of the window to make it wider or taller: the results and every view have the same size. Settings, General has the switch for the pinch
 - **Faster to come and go.** On a Mac Bloodcast opens without a fade, and closes the moment you click elsewhere
 - **Always dark.** Bloodcast has one look now, whatever the system is set to. The choice of light and dark in Settings is gone
 - **Tidy up your apps.** Drag them into the order you like, onto the Trash in the Dock, or into a folder. Apps and files can be dragged out of the search as well

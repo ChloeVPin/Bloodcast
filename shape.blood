@@ -3,6 +3,8 @@
 /// Then what stands in that sheet beside the rows: the chips, the rest of a title in the field, and the end of a row.
 namespace bloodcast
 
+/// The bar, which stands in the middle above what it unfolds into, however wide that is.
+pub const SEARCH_BAR_W: f32 = 640.0
 /// The gap before each of the round buttons, which take their room from the bar.
 pub const SPLIT_GAP: f32 = 6.0
 pub const ROUND_D: f32 = HEADER_H
@@ -97,23 +99,30 @@ pub fn is_split(s: State) -> bool { is_bar(s) && s.stirred }
 pub fn is_sheet(s: State) -> bool { s.os is .Mac && !s.setup.on && !is_reading(s) && !s.mode.has_preview() && !s.mode.is_grid() && !previewing(s) }
 
 /// How wide the bar is beside its round buttons. With them it is as wide as without.
-pub fn split_w(s: State) -> f32 { open_panel(s).w - ROUNDS.to_f32() * (ROUND_D + SPLIT_GAP) }
+pub fn split_w(s: State) -> f32 { bar_place(s).w - ROUNDS.to_f32() * (ROUND_D + SPLIT_GAP) }
 
 /// The panel as it is once unfolded, in the window.
 pub fn open_panel(s: State) -> ui.Rect {
     ui.Rect { x: 0.0, y: 0.0, w: win_w(s), h: win_h(s) }
 }
 
+/// The bar with its round buttons, in the window.
+pub fn bar_place(s: State) -> ui.Rect {
+    let r = open_panel(s)
+    let w = std.f32.min(SEARCH_BAR_W, r.w)
+    ui.Rect { x: r.x + std.f32.floor((r.w - w) / 2.0), y: 0.0, w, h: HEADER_H }
+}
+
 /// The glass that everything stands on.
 pub fn panel(s: State) -> ui.Rect {
-    let r = open_panel(s)
-    if !is_bar(s) { return r }
+    if !is_bar(s) { return open_panel(s) }
+    let r = bar_place(s)
     ui.Rect { x: r.x, y: 0.0, w: if is_split(s) { split_w(s) } else { r.w }, h: HEADER_H }
 }
 
 /// Where the round button `i` stands beside the bar.
 pub fn round_rect(s: State, i: u64) -> ui.Rect {
-    ui.Rect { x: open_panel(s).x + split_w(s) + SPLIT_GAP + i.to_f32() * (ROUND_D + SPLIT_GAP), y: 0.0, w: ROUND_D, h: ROUND_D }
+    ui.Rect { x: bar_place(s).x + split_w(s) + SPLIT_GAP + i.to_f32() * (ROUND_D + SPLIT_GAP), y: 0.0, w: ROUND_D, h: ROUND_D }
 }
 
 /// Where the list starts, and how much of it can be seen once it is unfolded.

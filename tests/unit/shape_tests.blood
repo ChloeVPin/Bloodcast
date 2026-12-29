@@ -41,7 +41,7 @@ priv fn late_file(mut s: State, name: str) {
 
 test "with nothing typed there is only the bar, and the keys of the list show it from its top" {
     let s = bar_desk()
-    assert is_bar(s) && s.results.len() > 0u64 && panel(s).h == HEADER_H && panel(s).w == WIN_W && panel(s).x == 0.0
+    assert is_bar(s) && s.results.len() > 0u64 && panel(s).h == HEADER_H && panel(s).w == SEARCH_BAR_W && panel(s).x == (WIN_W - SEARCH_BAR_W) / 2.0
     for m in [Msg.Move(1), Msg.Page(1), Msg.Page(-1), Msg.Jump(1), Msg.Jump(-1)] {
         let t = bar_desk()
         update(mut t, m.clone())
@@ -128,7 +128,7 @@ test "Escape goes back one step at a time" {
 test "the palette opens as a bar, unless it has something to tell or shows a view" {
     let s = bar_desk()
     update(mut s, .Stir)
-    assert is_split(s) && panel(s).w == split_w(s) && round_rect(s, 2u64).x + ROUND_D == WIN_W
+    assert is_split(s) && panel(s).w == split_w(s) && round_rect(s, 2u64).x + ROUND_D == panel(s).x + SEARCH_BAR_W
     update(mut s, .Move(1))
     assert !is_split(s)
     reset_after_hide(mut s)

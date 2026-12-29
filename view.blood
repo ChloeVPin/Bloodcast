@@ -623,7 +623,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
 
     let linux = s.os is .Linux
     let narrow = s.mode.has_preview()
-    // Everything lies where the panel is going to be, and only the glass moves.
+    // Everything lies where the panel is going to be, and only the glass moves. The field goes along with its left end.
     let place = open_panel(s)
     let bar = is_bar(s)
     let now = panel_now(s, mut v)
@@ -779,7 +779,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
         // It goes on where the typed words end, and those that run from the right end on the other side.
         let done = if done_room < DONE_LEAST || s.tongue.right || is_rtl(s.query) { "" } else { fit(mut v, completion(s), field_font, done_room) }
         if done.len() > 0u64 {
-            v.col("done_place", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets { left: place.x + TYPED_X + wide, top: 4.0 } }) { mut v =>
+            v.col("done_place", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets { left: now.x + TYPED_X + wide, top: 4.0 } }) { mut v =>
                 v.decorative()
                 v.row("line", ui.Box { w: .Hug, h: .Fixed { pt: HEADER_H - 8.0 }, align: .Center }) { mut v =>
                     v.row("done", ui.Box { w: .Fixed { pt: std.f32.ceil(v.measure_text(done, field_font)) + DONE_PAD }, h: .Fixed { pt: DONE_H }, align: .Center, style: v.style(ui.Style { bg: .Some(ink_of(base, 0.014, 0.08)), radius: 6.0 }) }) { mut v =>
@@ -790,7 +790,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
         }
 
         v.col("main", ui.Box { w: .Fill, h: .Fixed { pt: place.y + place.h }, pad: ui.Insets { left: place.x, top: place.y, right: win_w(s) - place.x - place.w } }) { mut v =>
-            v.col("header", ui.Box { w: .Fill, h: .Hug, pad: ui.Insets { left: LEAD_X - LEAD_OUT, right: INSET + place.w - (if bar { panel(s).w } else { place.w }), top: 4.0, bottom: 4.0 } }) { mut v =>
+            v.col("header", ui.Box { w: .Fill, h: .Hug, pad: ui.Insets { left: now.x - place.x + LEAD_X - LEAD_OUT, right: INSET + place.x + place.w - panel(s).x - panel(s).w, top: 4.0, bottom: 4.0 } }) { mut v =>
                 v.row("search_row", ui.Box { w: .Fill, h: .Fixed { pt: HEADER_H - 8.0 }, align: .Center, gap: TYPED_X - LEAD_X + LEAD_OUT - LEAD_D }) { mut v =>
                     v.stack("lead", ui.Box { w: .Fixed { pt: LEAD_D }, h: .Fixed { pt: LEAD_D } }) { mut v =>
                         v.row("face", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v => icon(mut v, s, "ic", lead_art(s), plain) }
@@ -1230,7 +1230,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
 
 /// The round buttons beside the bar, `apart` of the way out of its end, from 0 to 1.
 priv fn draw_rounds(s: State, mut v: ui.View<Msg>, apart: f32) {
-    let from = open_panel(s).x + open_panel(s).w - ROUND_D
+    let from = bar_place(s).x + bar_place(s).w - ROUND_D
     // They are gone before the panel lies where they were.
     let shown = if is_split(s) { apart } else { apart * 3.0 - 2.0 }
     let over = v.style(ui.Style { overlay: s.native_glass, blocks_input: false, opacity: std.f32.max(0.0, std.f32.min(1.0, shown)) })

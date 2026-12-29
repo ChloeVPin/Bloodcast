@@ -386,14 +386,14 @@ test "an app goes into the Dock, and out of it again" {
     assert !app_menu(l).contains("Dock")
 }
 
-test "the bar, what is found and every view have one size" {
+test "what is found and every view have one size, and the bar stands in the middle of it" {
     let s = apps_desk()
     s.clipboard = [Clip { text: "one" }]
     size_apps(mut s, 864.0, 687.0)
-    assert is_bar(s) && panel(s) == ui.Rect { x: 0.0, y: 0.0, w: 864.0, h: HEADER_H }
+    assert is_bar(s) && panel(s) == ui.Rect { x: 112.0, y: 0.0, w: 640.0, h: HEADER_H }
     // The round buttons take their room from the bar, and end where it ended.
     update(mut s, .Stir)
-    assert is_split(s) && panel(s).w == 864.0 - 3.0 * (ROUND_D + SPLIT_GAP) && round_rect(s, 2u64).x + ROUND_D == 864.0
+    assert is_split(s) && panel(s).w == 640.0 - 3.0 * (ROUND_D + SPLIT_GAP) && round_rect(s, 2u64).x + ROUND_D == 752.0
     update(mut s, .SetQuery("app 1"))
     assert is_sheet(s) && panel(s) == ui.Rect { x: 0.0, y: 0.0, w: 864.0, h: 687.0 }
     for m in [Mode.Apps, .Clipboard, .Files, .Snippets, .Notes, .Windows, .Emoji, .Screenshots] {
@@ -414,6 +414,8 @@ test "the bar, what is found and every view have one size" {
     assert win_w(s) == WIN_W
     s.mode = .All
     assert win_w(s) == 500.0
+    // The bar never reaches out of the window.
+    assert is_bar(s) && panel(s).x == 0.0 && round_rect(s, 2u64).x + ROUND_D <= 500.0
     // The setup has its own size, and Linux one for all.
     s.setup.on = true
     assert win_w(s) == WIN_W && win_h(s) == WIN_H
@@ -430,5 +432,5 @@ test "what is found can be made larger at its edges too, but not the bar" {
     size_apps(mut s, 900.0, 600.0)
     assert s.query == "app 1" && panel(s).w == 900.0
     update(mut s, .SetQuery(""))
-    assert is_bar(s) && panel(s).w == 900.0
+    assert is_bar(s) && panel(s).w == SEARCH_BAR_W
 }

@@ -261,7 +261,7 @@ priv fn panel_laid_out(s: State, w: ui.Scene<Msg>) -> ui.Rect {
 
 /// How far the bar has made room for the round buttons.
 priv fn split_shown(s: State, now: ui.Rect) -> f32 {
-    if std.f32.abs(now.h - HEADER_H) > 2.0 { 0.0 } else { std.f32.max(0.0, std.f32.min(1.0, (open_panel(s).w - now.w) / (open_panel(s).w - split_w(s)))) }
+    if std.f32.abs(now.h - HEADER_H) > 2.0 { 0.0 } else { std.f32.max(0.0, std.f32.min(1.0, (bar_place(s).w - now.w) / (bar_place(s).w - split_w(s)))) }
 }
 
 /// Move the native glass to where the scene last laid out the panel, the round buttons and the controls. Returns false on
