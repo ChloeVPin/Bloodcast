@@ -1,6 +1,6 @@
 // Bloodcast's own icons, drawn from the same few SVG shapes as on macOS, at their exact pixel size.
 #include "icons.h"
-#include <math.h>
+#include "../tile.inc"
 
 static const struct { const char *name, *svg; } glyphs[] = {
 #include "../own.inc"
@@ -222,7 +222,7 @@ static void cover(const Glyph *g, float by, float ox, float oy, size_t side, flo
 
 static float linear(float c) { return c <= 0.04045f ? c / 12.92f : powf((c + 0.055f) / 1.055f, 2.4f); }
 
-bool bloodcast_glyph(const char *name, float pt, float scale, uint32_t ink, size_t side, uint8_t *out) {
+bool bloodcast_glyph(const char *name, float pt, float scale, uint32_t ink, size_t side, bool tile, uint8_t *out) {
     Glyph g = {};
     if (!read_glyph(name, &g)) return false;
     float size = roundf(pt * scale), by = size / 16, room = floorf(((float)side - size) / 2);
@@ -247,9 +247,10 @@ bool bloodcast_glyph(const char *name, float pt, float scale, uint32_t ink, size
     float back = 0.2f, dark = linear(back), span = linear(light) - dark;
     for (size_t i = 0; i < side * side; i++) {
         float a = (float)best[i] / 255;
-        if (span > 0.02f) a = (linear(back + a * (light - back)) - dark) / span;
+        if (span > 0.02f && !tile) a = (linear(back + a * (light - back)) - dark) / span;
         out[i * 4] = (uint8_t)(ink >> 16), out[i * 4 + 1] = (uint8_t)(ink >> 8), out[i * 4 + 2] = (uint8_t)ink, out[i * 4 + 3] = (uint8_t)lroundf(a * 255);
     }
     free(near), free(mask), free(best), free(g.shape.lines), free(g.solid.lines);
+    if (tile) put_on_tile(out, side, scale, is_dark_ink(ink));
     return true;
 }

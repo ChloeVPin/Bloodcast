@@ -37,6 +37,8 @@ pub const ROW_RADIUS: f32 = 12.0
 const ROW_WIDEST: f32 = 23.5
 const GLYPH_BOX: f32 = 20.0
 const ROW_GLYPH: f32 = 16.0
+/// The same on its tile.
+const TILE_GLYPH: f32 = 14.0
 
 pub const INK_SOFT: u32 = 0xB0B0B5u32
 pub const INK_FAINT: u32 = 0x88888Eu32
@@ -88,6 +90,8 @@ pub struct ArtSpec {
     pub stands: Stands = .Middle
     /// How far from that edge what can be seen of it begins.
     pub off: f32 = 0.0
+    /// It is a sign in the middle of a clear tile, which is as wide as an app's icon looks. The ink says for which panel.
+    pub tile: bool = false
 }
 
 pub struct Art {
@@ -111,23 +115,23 @@ pub fn glyph(name: str, pt: f32, ink: u32) -> ArtSpec {
 
 /// A drawing in the ink that it has on the light panel. Everything else is the same on both.
 pub fn in_light(a: ArtSpec, light: bool) -> ArtSpec {
-    if !light || !(a.kind is .Glyph) { return a.clone() }
+    if !light || !(a.kind is .Glyph || a.tile) { return a.clone() }
     let ink = if a.ink == INK_GLYPH { 0x2F2C2Eu32 } else if a.ink == INK_SOFT { 0x605E63u32 } else if a.ink == INK_FAINT { 0x86848Au32 } else { a.ink }
     ArtSpec { ink, ..a.clone() }
 }
 
-/// The icon at the start of a result's row: the real one of an app or a System Settings pane, and a plain
-/// symbol for everything else.
+/// The icon at the start of a result's row: the real one of an app or a System Settings pane, and a sign on a
+/// tile for everything else.
 pub fn row_art(item: ResultItem, right: bool) -> ArtSpec { ArtSpec { stands: if right { .Right } else { .Left }, ..row_drawing(item) } }
 
 priv fn row_drawing(item: ResultItem) -> ArtSpec {
     if is_script(item) {
         if is_picture(item.payload) { return ArtSpec { kind: .Thumb, name: item.payload.clone(), size: ROW_PICTURE, tall: ROW_PICTURE } }
-        if item.payload.byte(0u64) >= 128u8 { return ArtSpec { kind: .Emoji, name: item.payload.clone(), size: ROW_ICON, pt: ROW_GLYPH } }
+        if item.payload.byte(0u64) >= 128u8 { return ArtSpec { kind: .Emoji, name: item.payload.clone(), size: ROW_ICON, pt: TILE_GLYPH, ink: INK_GLYPH, tile: true } }
     }
     if item.kind is .App | .Setting | .File | .Window | .Project { return ArtSpec { kind: .File, name: item.payload.clone(), size: ROW_ICON } }
     if item.kind is .Process | .Command | .Clipboard && item.payload.starts_with("/") { return ArtSpec { kind: .File, name: item.payload.clone(), size: ROW_ICON } }
-    glyph_row(item.payload)
+    ArtSpec { tile: true, pt: TILE_GLYPH, ..glyph_row(item.payload) }
 }
 
 pub fn glyph_row(name: str) -> ArtSpec { ArtSpec { size: ROW_ICON, ..glyph(name, ROW_GLYPH, INK_GLYPH) } }
@@ -238,8 +242,8 @@ fn Shelf.drop_large_but(mut h: Shelf, mut sh: ui.Window, keep: Vec<ArtSpec>) nee
     h.art.retain(|a| a.spec.bulk() == 0u64 || keep.contains(a.spec))
 }
 
-/// What `Native.draw_icon` calls it: the icon of a file, one of `native/icons.inc`, or an emoji.
-priv fn ArtSpec.native_kind(a: ArtSpec) -> u64 { if a.kind is .File { 0u64 } else if a.kind is .Emoji { 2u64 } else { 1u64 } }
+/// What `Native.draw_icon` calls it: the icon of a file, one of `native/icons.inc`, or an emoji, these two maybe on a tile.
+fn ArtSpec.native_kind(a: ArtSpec) -> u64 { if a.kind is .File { 0u64 } else { (if a.kind is .Emoji { 2u64 } else { 1u64 }) + if a.tile { 4u64 } else { 0u64 } } }
 
 /// Draw the icons of the view that opens next, for the Bloodcast that replaces this one.
 fn keep_art(s: State) needs { Native } {
@@ -249,14 +253,16 @@ fn keep_art(s: State) needs { Native } {
     }
 }
 
-/// Let go of the icons that macOS draws, so that `prepare` asks for them again.
+/// Let go of the icons that depend on what is behind them, so that `prepare` asks for them again.
 fn Shelf.drop_files(mut h: Shelf, mut sh: ui.Window) needs { ui.WindowHost } {
-    for a in h.art { if a.spec.kind is .File { sh.release_image(a.image) } }
-    h.art.retain(|a| !(a.spec.kind is .File))
+    for a in h.art { if a.spec.kind is .File || a.spec.tile { sh.release_image(a.image) } }
+    h.art.retain(|a| !(a.spec.kind is .File || a.spec.tile))
 }
 
 /// What is fainter than this is the shadow of an icon, or the soft edge of a line.
 priv const SEEN: u8 = 96u8
+/// A tile is clear itself.
+priv const FAINT: u8 = 8u8
 
 /// The first column where something can be seen of a drawing `side` pixels wide and `tall` high, and the one after the last.
 priv fn seen_columns(px: Vec<u8>, side: u64, tall: u64, least: u8) -> (u64, u64) {
@@ -272,6 +278,13 @@ priv fn seen_columns(px: Vec<u8>, side: u64, tall: u64, least: u8) -> (u64, u64)
         }
     }
     (first, end)
+}
+
+/// How much is left on each side of a drawing in a column `wide` pixels wide: a sheet of paper is narrower than an app's icon,
+/// and stands in the middle under it.
+pub fn room_beside(px: Vec<u8>, side: u64, wide: u64) -> u64 {
+    let (first, end) = seen_columns(px, side, side, SEEN)
+    if first >= end || end - first >= wide { 0u64 } else { (wide - (end - first)) / 2u64 }
 }
 
 /// Move a drawing `side` pixels wide and `tall` high sideways, until what can be seen of it begins `off` from that edge. That
@@ -360,6 +373,27 @@ pub fn soften(mut px: Vec<u8>, side: u64) {
     }
 }
 
+/// The same for a tile on a panel that Blood paints in the gray `back`: there Blood mixes what is half clear in linear light.
+pub fn lay_clear(mut px: Vec<u8>, side: u64, back: f32) {
+    let under = to_linear(back)
+    // Most of a tile is alike.
+    let was: (u8, u8) = (0u8, 0u8)
+    let so: u8 = 0
+    for i in 0..side * side {
+        let at = i * 4u64
+        let now = (px[at + 1u64], px[at + 3u64])
+        if now.1 == 0u8 || now.1 == 255u8 { continue }
+        if now != was {
+            let c = now.0.to_f32() / 255.0
+            let a = now.1.to_f32() / 255.0
+            let span = to_linear(c) - under
+            so = if std.f32.abs(span) < 0.02 { now.1 } else { std.f32.round(std.f32.clamp((to_linear(back + a * (c - back)) - under) / span, 0.0, 1.0) * 255.0).to_u8() }
+            was = now
+        }
+        px[at + 3u64] = so
+    }
+}
+
 /// Say whether the window's icons lie on glass, or on a panel that Blood paints, where their edges are another colour.
 fn Shelf.lie_on(mut h: Shelf, mut sh: ui.Window, glass: bool) needs { ui.WindowHost } {
     if h.on_glass != glass { h.drop_files(mut sh) }
@@ -418,8 +452,9 @@ fn Shelf.prepare(mut h: Shelf, mut sh: ui.Window, wanted: Vec<ArtSpec>, seen: Ve
         shows = shows || in_view
         // A name without an icon is remembered too, or every turn would try it again.
         if side != 0u64 && spec.kind is .File && spec.stands != .Middle && spec.size <= ROW_ICON { slim(mut bytes, side, std.f32.round(ROW_WIDEST * scale).to_u64()) }
-        if side != 0u64 { stand(mut bytes, side, side, spec.stands, std.f32.round(spec.off * scale).to_u64(), SEEN) }
-        if side != 0u64 && spec.kind is .File && h.on_glass { soften(mut bytes, side) }
+        let off = std.f32.round(spec.off * scale).to_u64() + if side != 0u64 && spec.kind is .File && spec.size <= ROW_ICON { room_beside(bytes, side, std.f32.round(ROW_PICTURE * scale).to_u64()) } else { 0u64 }
+        if side != 0u64 { stand(mut bytes, side, side, spec.stands, off, if spec.tile { FAINT } else { SEEN }) }
+        if side != 0u64 && (spec.kind is .File || spec.tile) && h.on_glass { soften(mut bytes, side) } else if side != 0u64 && spec.tile { lay_clear(mut bytes, side, if spec.ink == INK_GLYPH { 0.24 } else { 0.97 }) }
         let image = if side == 0u64 { ui.ImageId.none() } else { sh.upload_image(bytes.view_of()[0u64..side * side * 4u64], side, side) }
         h.art.push(Art { spec: spec.clone(), image })
     }

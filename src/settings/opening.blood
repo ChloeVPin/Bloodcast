@@ -22,7 +22,8 @@ priv fn end_word(s: State, item: ResultItem, first: bool) -> str {
 
 priv fn row_text(s: State, item: ResultItem, first: bool) -> str {
     let art = in_light(row_art(item, s.tongue.right), is_light(s))
-    let kind = match art.kind { .File => 0u64, .Glyph => 1u64, .Emoji => 2u64, _ => return "" }
+    if art.kind is .Thumb { return "" }
+    let kind = art.native_kind()
     "row\t$kind\t${art.pt}\t${art.ink}\t${on_line(said_title(s, item))}\t${on_line(end_word(s, item, first))}\t${on_line(art.name)}\n"
 }
 

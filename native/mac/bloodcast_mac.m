@@ -1032,34 +1032,6 @@ NSImage *bloodcast_icon_named(NSString *name) {
     return nil;
 }
 
-// The coverage of icon `name` at `pt` points in a side x side box, one byte per pixel. Of sixteen
-// sub-pixel positions around the centre it keeps the one with the crispest edges.
-static NSData *icon_coverage(NSString *name, double pt, double scale, size_t side) {
-    NSImage *image = bloodcast_icon_named(name);
-    if (!image) return nil;
-    NSSize size = NSMakeSize(round(pt * scale), round(pt * scale));
-    image.size = size;
-    NSMutableData *best = nil;
-    double best_score = -1.0;
-    for (int step = 0; step < 16; step++) {
-        NSMutableData *px = [NSMutableData dataWithLength:side * side * 4];
-        CGContextRef c = bitmap(px.mutableBytes, side);
-        if (!c) return nil;
-        double x = floor((side - size.width) / 2.0) + (step % 4) * 0.25, y = floor((side - size.height) / 2.0) + (step / 4) * 0.25;
-        draw_image(c, image, NSMakeRect(x, y, size.width, size.height));
-        CGContextRelease(c);
-        const uint8_t *p = px.bytes;
-        double score = 0.0;
-        for (size_t i = 0; i < side * side; i++) score += (double)p[i * 4 + 3] * p[i * 4 + 3];
-        if (score > best_score) { best_score = score; best = px; }
-    }
-    NSMutableData *out = [NSMutableData dataWithLength:side * side];
-    const uint8_t *p = best.bytes;
-    uint8_t *q = out.mutableBytes;
-    for (size_t i = 0; i < side * side; i++) q[i] = p[i * 4 + 3];
-    return out;
-}
-
 // Menus. Blood builds a menu bar (app, Edit, View, Window) with its first window and keeps pointers into the
 // Edit and Window menus, so rows are added to that bar and it is never replaced.
 #define ROW_REMOVED 8
@@ -1845,6 +1817,8 @@ static void straighten(uint8_t *px, size_t side) {
     }
 }
 
+#include "sign.inc"
+
 // What an icon is of, for `g_ready`: its kind, how it is drawn and, after the last space of those, its name.
 static NSData *icon_key(uint64_t kind, float box, float pt, float scale, uint32_t ink, const uint8_t *name, size_t len) {
     NSMutableData *key = [[[NSString stringWithFormat:@"%llu %.1f/%.1f/%.2f/%06x ", kind, box, pt, scale, ink] dataUsingEncoding:NSUTF8StringEncoding] mutableCopy];
@@ -1856,7 +1830,7 @@ static NSData *icon_key(uint64_t kind, float box, float pt, float scale, uint32_
 // side in pixels, 0 when `name` has no icon, or all ones while it is being made. It waits up to `wait` ms for it.
 //   kind 0: the icon of the app or file at path `name`, or of Bloodcast itself when `name` is empty
 //   kind 1: icon `name` in colour `ink`
-//   kind 2: the emoji `name`
+//   kind 2: the emoji `name`, and with ON_TILE either of these two on a tile
 uint64_t bloodcast_draw_icon(uint64_t kind, uint64_t wait, float box, float pt, float scale, uint32_t ink,
                              const uint8_t *name, size_t name_len, uint8_t *out, size_t cap) {
     @autoreleasepool {
@@ -1875,23 +1849,12 @@ uint64_t bloodcast_draw_icon(uint64_t kind, uint64_t wait, float box, float pt, 
         memset(out, 0, side * side * 4);
         NSString *n = [[NSString alloc] initWithBytes:name length:name_len encoding:NSUTF8StringEncoding];
         if (!n) return 0;
-        if (kind == 2) return bloodcast_emoji_draw(n, box, pt, scale, out, cap);
-        if (kind == 1) {
-            NSData *mask = icon_coverage(n, pt, scale, side);
-            if (!mask) return 0;
-            const uint8_t *m = mask.bytes;
-            // Blood blends in linear light, where a half-covered pixel comes out too bright on a dark
-            // panel. Bend the coverage so it lands where ordinary blending would put it.
-            double light = (0.2126 * ((ink >> 16) & 255) + 0.7152 * ((ink >> 8) & 255) + 0.0722 * (ink & 255)) / 255.0;
-            double back = 0.2, lb = to_linear(back), span = to_linear(light) - lb;
-            for (size_t i = 0; i < side * side; i++) {
-                double a = m[i] / 255.0;
-                if (span > 0.02) a = (to_linear(back + a * (light - back)) - lb) / span;
-                out[i * 4] = (ink >> 16) & 255; out[i * 4 + 1] = (ink >> 8) & 255; out[i * 4 + 2] = ink & 255;
-                out[i * 4 + 3] = (uint8_t)lround(a * 255.0);
-            }
-            return side;
+        if (kind & 2) {
+            uint64_t drawn = bloodcast_emoji_draw(n, box, pt, scale, out, cap);
+            if (kind & ON_TILE && drawn == side) put_on_tile(out, side, scale, is_dark_ink(ink));
+            return drawn;
         }
+        if (kind & 1) return draw_sign(n, pt, scale, side, ink, kind & ON_TILE, out);
         NSData *px = file_icon(icon_path(n), side, wait);
         if (!px) return UINT64_MAX;
         memcpy(out, px.bytes, px.length);

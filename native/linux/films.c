@@ -390,7 +390,7 @@ void bloodcast_films_in(Window *w, BloodcastFrame *f) {
         size_t side = (size_t)lroundf(PLAY * w->scale);
         if (sign_scale != w->scale || sign_on != w->gpu) {
             uint8_t *rgba = calloc(side, side * 4);
-            if (rgba && bloodcast_glyph("play.fill", 20, w->scale, 0xFFFFFF, side, rgba)) sign = (uint32_t)bloodcast_gpu_image(w->gpu, IMAGE_EXTERNAL | (FILMS + 1), rgba, side * side * 4, (uint32_t)side, (uint32_t)side);
+            if (rgba && bloodcast_glyph("play.fill", 20, w->scale, 0xFFFFFF, side, false, rgba)) sign = (uint32_t)bloodcast_gpu_image(w->gpu, IMAGE_EXTERNAL | (FILMS + 1), rgba, side * side * 4, (uint32_t)side, (uint32_t)side);
             free(rgba);
             sign_scale = w->scale, sign_on = w->gpu;
         }

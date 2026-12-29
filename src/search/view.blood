@@ -818,7 +818,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                     v.stack("icon", ui.Box { w: .Fixed { pt: ICON_W }, h: .Fill }) { mut v =>
                                         v.col("face", ui.Box { w: .Fill, h: .Fill, align: .Start, justify: .Center }) { mut v =>
                                             if color is .Some(rgb) {
-                                                v.rect("ink", ui.Box { w: .Fixed { pt: 20.0 }, h: .Fixed { pt: 20.0 }, style: v.style(ui.Style { bg: .Some(ui.Color.from_rgb(rgb, 1.0)), border: .Some(ink_of(base, 0.10, 0.14)), border_w: 1.0, radius: 5.5 }) })
+                                                v.rect("ink", ui.Box { w: .Fixed { pt: ROW_PICTURE }, h: .Fixed { pt: ROW_PICTURE }, style: v.style(ui.Style { bg: .Some(ui.Color.from_rgb(rgb, 1.0)), border: .Some(ink_of(base, 0.10, 0.14)), border_w: 1.0, radius: 6.0 }) })
                                             } else {
                                                 icon(mut v, s, "ic", row_art(item, s.tongue.right), plain)
                                             }

@@ -206,7 +206,28 @@ test "apps and System Settings panes show their real icons, the rest a plain sym
     update(mut s, .SetQuery("bluetooth"))
     assert row_art(s.results[0u64], false).kind is .File && row_art(s.results[0u64], false).name.ends_with("/Bluetooth.appex")
     update(mut s, .SetQuery("sleep"))
-    assert row_art(s.results[0u64], false).kind is .Glyph
+    let sign = row_art(s.results[0u64], false)
+    assert sign.kind is .Glyph && sign.tile && sign.native_kind() == 5u64 && in_light(sign, true).tile
+    // The signs of the buttons have none.
+    assert !lead_art(s).tile && !more_art().tile && more_art().native_kind() == 1u64
+}
+
+test "a narrow icon stands in the middle of the column" {
+    let sheet = Vec.filled<u8>(28u64 * 28u64 * 4u64, 0u8)
+    for y in 4..24u64 { for x in 6..20u64 { sheet[(y * 28u64 + x) * 4u64 + 3u64] = 255u8 } }
+    // As much on its left as on its right, and an icon that fills the column stays at its edge.
+    assert room_beside(sheet, 28u64, 22u64) == 4u64 && room_beside(sheet, 28u64, 14u64) == 0u64 && room_beside(sheet, 28u64, 10u64) == 0u64
+    assert room_beside(Vec.filled<u8>(28u64 * 28u64 * 4u64, 0u8), 28u64, 22u64) == 0u64
+}
+
+test "what is half clear comes out on a painted panel as anywhere else" {
+    // White that covers a sixth, black that covers a tenth, and what is whole or empty.
+    let on_dark: Vec<u8> = [255u8, 255u8, 255u8, 43u8, 220u8, 217u8, 218u8, 255u8, 0u8, 0u8, 0u8, 0u8, 255u8, 255u8, 255u8, 43u8]
+    lay_clear(mut on_dark, 2u64, 0.24)
+    assert on_dark[3] > 10u8 && on_dark[3] < 30u8 && on_dark[7] == 255u8 && on_dark[11] == 0u8 && on_dark[15] == on_dark[3]
+    let on_light: Vec<u8> = [0u8, 0u8, 0u8, 25u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8]
+    lay_clear(mut on_light, 2u64, 0.97)
+    assert on_light[3] > 45u8 && on_light[3] < 65u8
 }
 
 test "glass under a control starts and ends on whole points" {

@@ -64,7 +64,7 @@ static void add_pictures(It *to) {
         int32_t side = sizes[i];
         size_t len = (size_t)side * (size_t)side * 4;
         uint8_t *px = calloc(1, len);
-        if (!px || !bloodcast_glyph("bloodcast", (float)side, 1, drawn_ink, (size_t)side, px)) { free(px); continue; }
+        if (!px || !bloodcast_glyph("bloodcast", (float)side, 1, drawn_ink, (size_t)side, false, px)) { free(px); continue; }
         for (size_t at = 0; at < len; at += 4) {
             uint8_t alpha = shown == 2 ? px[at + 3] / 2 : px[at + 3];
             px[at + 3] = px[at + 2], px[at + 2] = px[at + 1], px[at + 1] = px[at], px[at] = alpha;

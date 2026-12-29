@@ -65,7 +65,7 @@ test "a script has its own icon" {
     s = script_desk("# @raycast.title Sun\n# @raycast.icon images/sun.png\n")
     assert row_art(s.results[0], false).kind is .Thumb
     s = script_desk("# @raycast.title Sun\n")
-    assert row_art(s.results[0], false) == ArtSpec { stands: .Left, ..glyph_row("terminal") }
+    assert row_art(s.results[0], false).kind is .Glyph && row_art(s.results[0], false).name == "terminal" && row_art(s.results[0], false).tile
 }
 
 test "a script asks for what it needs" {

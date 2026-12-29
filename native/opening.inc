@@ -354,8 +354,10 @@ static void opening_draw_list(const Opening *o, Paper *p, const OpeningList *l, 
         const OpeningRow *r = &l->rows[i];
         bool tall = is_answer(l);
         float mid = y + ROWS_AT + (float)i * ROW + (tall ? ANSWER_FACE : ROW_FACE) / 2;
-        put_icon(o, p, r->kind, r->icon, r->pt, r->ink, 32, mid, 28);
-        line_up(o, p, mid - 16, mid + 16, WORDS_AT - 1);
+        // A sign on a tile is in its middle already, see tile.inc, and the tile is 22 wide.
+        const bool tile = r->kind & 4;
+        put_icon(o, p, r->kind, r->icon, r->pt, r->ink, tile ? INSET + 11 : 32, mid, 28);
+        if (!tile) line_up(o, p, mid - 16, mid + 16, WORDS_AT - 1);
         float word = put_words(o, p, r->word, BAR_W - (i ? INSET : WORD_ENDS), mid + 4.3f, WORD_PT, FACE_PLAIN, quiet, 1, WORD_ROOM);
         float room = BAR_W - WORDS_AT - WORD_ENDS - word - 16;
         if (tall) {

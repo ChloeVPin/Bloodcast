@@ -7,7 +7,7 @@ uint64_t bloodcast_draw_icon(uint64_t kind, uint64_t wait, float box, float pt, 
 
 // Draws one of Bloodcast's own icons at `pt` points in the middle of a side x side box, as straight RGBA. False when
 // there is none of that name.
-bool bloodcast_glyph(const char *name, float pt, float scale, uint32_t ink, size_t side, uint8_t *out);
+bool bloodcast_glyph(const char *name, float pt, float scale, uint32_t ink, size_t side, bool tile, uint8_t *out);
 
 // The name of the user's icon theme, or NULL as long as nobody knows.
 const char *bloodcast_icon_theme(void);

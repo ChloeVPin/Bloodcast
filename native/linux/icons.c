@@ -1,5 +1,6 @@
 // The icons of apps and files, and the pictures in files, as Blood asks for them while it draws.
 #include "icons.h"
+#include "../tile.inc"
 #include "clipboard.h"
 #include "desktop.h"
 #include "window.h"
@@ -194,7 +195,7 @@ static uint64_t file_icon(const char *name, size_t side, uint8_t *out) {
         // Not every system can draw SVG, and most icons are there as pictures too.
         again = !ok && m->drawing;
         drop(m);
-        if (!again) return ok || bloodcast_glyph("info", (float)side * 0.6f, 1, 0x88888E, side, out) ? side : 0;
+        if (!again) return ok || bloodcast_glyph("info", (float)side * 0.6f, 1, 0x88888E, side, false, out) ? side : 0;
     }
     PictureBox box = { .kind = PICTURE_ICON, .w = (uint32_t)side, .h = (uint32_t)side, .scale = 1 };
     if (!*name) {
@@ -208,7 +209,7 @@ static uint64_t file_icon(const char *name, size_t side, uint8_t *out) {
     bloodcast_theme_without_drawings(false);
     if (!file) {
         free(keep_at);
-        return bloodcast_glyph("info", (float)side * 0.6f, 1, 0x88888E, side, out) ? side : 0;
+        return bloodcast_glyph("info", (float)side * 0.6f, 1, 0x88888E, side, false, out) ? side : 0;
     }
     m = begin(key, box, file, NULL, 0);
     m->light = strstr(file, "-symbolic.") != NULL;
@@ -220,15 +221,20 @@ static uint64_t file_icon(const char *name, size_t side, uint8_t *out) {
 
 // Draws an icon into a square of `box` points at `scale`, as straight-alpha sRGB RGBA, and returns its side in pixels,
 // 0 when there is none, or all ones while it is being made. Kind 0 is that of the file at `name`, kind 1 one of our own
-// at `pt` points in the colour `ink`, and kind 2 the emoji `name` at `pt` points. `wait` is for macOS: here nothing waits.
+// at `pt` points in the colour `ink`, and kind 2 the emoji `name` at `pt` points,
+// both with ON_TILE on a tile. `wait` is for macOS: here nothing waits.
 uint64_t bloodcast_draw_icon(uint64_t kind, uint64_t wait, float box, float pt, float scale, uint32_t ink, const uint8_t *name, size_t len, uint8_t *out, size_t cap) {
     (void)wait;
     size_t side = (size_t)lroundf(box * scale);
     if (!side || side * side * 4 > cap) return 0;
-    if (kind == 2) return bloodcast_emoji_draw(name, len, box, pt, scale, out, cap);
+    if (kind & 2) {
+        uint64_t drawn = bloodcast_emoji_draw(name, len, box, pt, scale, out, cap);
+        if (kind & ON_TILE && drawn == side) put_on_tile(out, side, scale, is_dark_ink(ink));
+        return drawn;
+    }
     memset(out, 0, side * side * 4);
     char *called = bloodcast_text_of(name, len);
-    uint64_t is = kind == 1 ? (bloodcast_glyph(called, pt, scale, ink, side, out) ? side : 0) : kind == 0 ? file_icon(called, side, out) : 0;
+    uint64_t is = kind & 1 ? (bloodcast_glyph(called, pt, scale, ink, side, kind & ON_TILE, out) ? side : 0) : kind == 0 ? file_icon(called, side, out) : 0;
     free(called);
     return is;
 }
