@@ -121,6 +121,8 @@ A new look in glass, and a lot more to find: emoji, windows, bookmarks, timers, 
 - **For everyone.** Screen readers such as Orca read all of it, and IBus and Fcitx write Chinese, Japanese and Korean into it
 - **Easy to get.** A `.deb` for Ubuntu and Debian, an `.rpm` for Fedora and a `.tar.gz` for others, for Intel, AMD and ARM
 
+Thanks to [Seigiard](https://github.com/Seigiard) for the keyboard layout choice, arrow keys in shortcuts, shortcuts on Cyrillic keyboards and speed checks, and for proposing more currencies, window thirds, aliases in the results and scripts that show their last line, and to [mdddj](https://github.com/mdddj) for asking for Chinese.
+
 ## 0.1.3
 
 - Runs on Intel Macs too, from macOS 15
