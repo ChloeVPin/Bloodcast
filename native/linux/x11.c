@@ -701,9 +701,14 @@ static void place(Window *w) {
     if (w->gpu) bloodcast_gpu_place(w->gpu, NULL, w->x * w->scale, w->y * w->scale, 1);
 }
 
-static void set_panel_states(xcb_window_t id) {
-    static const char *const states[] = { "_NET_WM_STATE_ABOVE", "_NET_WM_STATE_SKIP_TASKBAR", "_NET_WM_STATE_SKIP_PAGER", "_NET_WM_STATE_STICKY" };
-    set_atoms(id, "_NET_WM_STATE", states, 4);
+static void set_panel_states(const Window *w) {
+    static const char *const states[] = { "_NET_WM_STATE_ABOVE", "_NET_WM_STATE_SKIP_TASKBAR", "_NET_WM_STATE_SKIP_PAGER", "_NET_WM_STATE_STICKY", "_NET_WM_STATE_FULLSCREEN" };
+    // The opening covers the desktop's bars too. Otherwise some window managers move it out of their way.
+    bool stage = w->kind & WINDOW_STAGE;
+    xcb_window_t id = ((XWindow *)w->own)->id;
+    set_atoms(id, "_NET_WM_STATE", states, stage ? 5 : 4);
+    // The desktop shows through it, so the compositor has to go on.
+    if (stage) set_numbers(id, "_NET_WM_BYPASS_COMPOSITOR", XCB_ATOM_CARDINAL, (uint32_t[]){ 2 }, 1);
 }
 
 static uint32_t depth_of(xcb_visualid_t visual) {
@@ -897,7 +902,7 @@ static void x_show(Window *w) {
         if (w->gpu) bloodcast_gpu_before_show(w->gpu);
         if ((w->kind & WINDOW_KIND_MASK) == WINDOW_PANEL) {
             // The window manager took the states away when it was closed.
-            set_panel_states(own->id);
+            set_panel_states(w);
             watch_clicks(w, true);
         }
         // Without a compositor, what is behind stays until the first picture is there, and nothing black comes before it.
