@@ -17,18 +17,19 @@
 // The shade thins out over the last points. Most of it stays, so that the window stays one piece over a plain one, where
 // the glass has nothing to show.
 #define SHADE_STEPS 10
-#define SHADE_LEFT 0.7f
 #define SHADE_CLEAR 200.0
 
 void bloodcast_shade(CAGradientLayer *l, CGRect in, bool light) {
-    bool clear = false, more = bloodcast_more_contrast();
+    const float solid = bloodcast_solid();
+    bool clear = false, more = solid > 1;
     if (@available(macOS 26.0, *)) clear = !more;
     // Even, and as SCRIM_ALPHA and SCRIM_ALPHA_MORE in native.blood, for more contrast and for the glass of an older macOS.
-    const CGFloat whole = clear ? 1 : more ? 0.95 : 0.8, h = MAX(in.size.height, 1);
+    // Else as clear or solid as the user has the glass of macOS, but never so clear that words get lost over a bright window.
+    const CGFloat whole = clear ? fmin(1, 0.8 + 0.4 * solid) : more ? 0.95 : 0.8, left = solid < 0.5f ? 0.75 - 0.1 * solid : 0.4 + 0.6 * solid, h = MAX(in.size.height, 1);
     NSMutableArray *colors = [NSMutableArray array], *places = [NSMutableArray array];
     for (int i = 0; i <= SHADE_STEPS; i++) {
         // Starts and ends flat. A straight line would show an edge at both ends.
-        float at = (float)i / SHADE_STEPS, gone = clear ? at * at * (3 - 2 * at) * (1 - SHADE_LEFT) : 0;
+        float at = (float)i / SHADE_STEPS, gone = clear ? at * at * (3 - 2 * at) * (1 - (float)left) : 0;
         [colors addObject:(id)[NSColor colorWithSRGBRed:light ? 0.972 : 0.016 green:light ? 0.968 : 0.012 blue:light ? 0.972 : 0.014 alpha:whole * (1 - gone)].CGColor];
         [places addObject:@(1.0 - SHADE_CLEAR * (1 - at) / h)];
     }

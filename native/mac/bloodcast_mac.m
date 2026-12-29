@@ -95,7 +95,6 @@ static void fade_looks(void) {
 - (void)observeValueForKeyPath:(NSString *)path ofObject:(id)o change:(NSDictionary *)change context:(void *)c { fade_looks(); bloodcast_wake_loop(); }
 @end
 
-static void sync_scrim(void);
 
 // Every window goes by the app: the palette's glass, Settings, menus, alerts and what is told at the bottom of the screen.
 uint64_t bloodcast_appear(uint64_t how) {
@@ -116,7 +115,7 @@ uint64_t bloodcast_appear(uint64_t how) {
         // The glass does not wait for the words.
         [CATransaction begin];
         [CATransaction setDisableActions:YES];
-        sync_scrim();
+        bloodcast_sync_shade();
 #if __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000
         if (@available(macOS 26.0, *)) {
             for (int i = 0; i < MAX_CONTROLS; i++) g_controls[i].appearance = [NSAppearance appearanceNamed:g_light ? NSAppearanceNameAqua : NSAppearanceNameDarkAqua];
@@ -257,15 +256,14 @@ CGFloat bloodcast_same_fade(CALayer *mask) {
     return g_head;
 }
 
-static void sync_scrim(void) {
-    static bool drawn_more, drawn_light;
-    const bool more = bloodcast_more_contrast();
+void bloodcast_sync_shade(void) {
+    static float drawn;
+    const float now = bloodcast_solid() + (g_light ? 4 : 0);
     if (!g_scrim || !(g_scrim.bounds.size.height > 0.0)) return;
     if (!g_shade) g_shade = [CAGradientLayer layer];
     if (g_shade.superlayer != g_scrim.layer) [g_scrim.layer addSublayer:g_shade];
-    else if (CGRectEqualToRect(g_shade.frame, g_scrim.layer.bounds) && drawn_more == more && drawn_light == g_light) return;
-    drawn_more = more;
-    drawn_light = g_light;
+    else if (CGRectEqualToRect(g_shade.frame, g_scrim.layer.bounds) && drawn == now) return;
+    drawn = now;
     bloodcast_shade(g_shade, g_scrim.layer.bounds, g_light);
 }
 
@@ -350,7 +348,7 @@ uint64_t bloodcast_glass_sync(float scrim_alpha, float fade_h, const float *edge
             g_scrim.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
             [root addSubview:g_scrim positioned:NSWindowBelow relativeTo:metal];
         }
-        sync_scrim();
+        bloodcast_sync_shade();
         bloodcast_liquid(root.window);
         if (edges == 5) sync_fade(metal, fade_h, edge);
         size_t n = count / 6;
@@ -1971,7 +1969,7 @@ static void make_file_icon(NSString *path, size_t side, void (^done)(NSData *)) 
 void bloodcast_file_icon(NSString *path, CGFloat pt, CGFloat scale, void (^done)(NSImage *)) {
     static NSCache *made;
     if (!made) made = [NSCache new];
-    NSString *key = [NSString stringWithFormat:@"%.0f %.1f %@", pt, scale, path];
+    NSString *key = [NSString stringWithFormat:@"%u %.0f %.1f %@", bloodcast_icon_turn(), pt, scale, path];
     NSImage *kept = [made objectForKey:key];
     if (kept) { done(kept); return; }
     size_t side = (size_t)lround(pt * scale);
@@ -1994,7 +1992,7 @@ static NSData *file_icon(NSString *path, size_t side, uint64_t wait) {
     static NSMutableSet *making;
     static bool slow;
     if (!made) { made = [NSMutableDictionary dictionary]; making = [NSMutableSet set]; }
-    NSString *key = [NSString stringWithFormat:@"%zu %@", side, path];
+    NSString *key = [NSString stringWithFormat:@"%u %zu %@", bloodcast_icon_turn(), side, path];
     NSData *px = made[key];
     if (px) { [made removeObjectForKey:key]; return px; }
     if ([making containsObject:key]) return nil;
@@ -2058,7 +2056,7 @@ uint64_t bloodcast_draw_icon(uint64_t kind, uint64_t wait, float box, float pt, 
     @autoreleasepool {
         size_t side = (size_t)lroundf(box * scale);
         if (side == 0 || side * side * 4 > cap) return 0;
-        if (g_ready) {
+        if (g_ready && !bloodcast_icon_turn()) {
             NSData *key = icon_key(kind, box, pt, scale, ink, name, name_len);
             __block bool there = false;
             ready_icons(g_ready, ^bool(NSData *of, NSData *px) {
@@ -2137,7 +2135,9 @@ void bloodcast_check_icons(void) {
 
 // Whether the icons of files have to be drawn anew, once.
 uint64_t bloodcast_icons_outdated(void) {
-    bool was = g_outdated;
+    static unsigned drawn;
+    bool was = g_outdated || drawn != bloodcast_icon_turn();
+    drawn = bloodcast_icon_turn();
     g_outdated = false;
     return was;
 }

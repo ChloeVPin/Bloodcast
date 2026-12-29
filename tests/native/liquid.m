@@ -3,9 +3,10 @@
 #import <QuartzCore/QuartzCore.h>
 #include "../../native/mac/shared.h"
 
-static bool g_still, g_more;
+static bool g_still;
+static float g_solid = 0.5;
 uint64_t bloodcast_less_motion(void) { return g_still; }
-uint64_t bloodcast_more_contrast(void) { return g_more; }
+float bloodcast_solid(void) { return g_solid; }
 static int g_failed;
 static void check(BOOL ok, NSString *what) {
     printf("%s  %s\n", ok ? "ok  " : "FAIL", what.UTF8String);
@@ -43,10 +44,16 @@ int main(void) {
         check(fabs([low.locations[0] doubleValue] - 0.5) < 0.001 && fabs([high.locations[0] doubleValue] - 0.75) < 0.001 && [high.colors isEqual:low.colors], @"over the last 200 points of a window of any height");
         bloodcast_shade(high, high.frame, true);
         check(red(low) < 0.1 && red(high) > 0.9, @"it is black in a dark window and white in a light one");
-        g_more = true;
+        for (int i = 0; clear && i <= 4; i++) {
+            g_solid = i / 4.0f;
+            bloodcast_shade(high, high.frame, true);
+            const double most[] = { 0.8, 0.9, 1, 1, 1 }, least[] = { 0.6, 0.6525, 0.7, 0.85, 1 };
+            check(fabs(solid(high, 0) - most[i]) < 0.001 && fabs(solid(high, 10) - least[i]) < 0.001, [NSString stringWithFormat:@"it is as solid as the user wants glass to be: %d of 4", i]);
+        }
+        g_solid = 2;
         bloodcast_shade(high, high.frame, true);
         check(fabs(solid(high, 0) - 0.95) < 0.001 && solid(high, 10) == solid(high, 0), @"and even with more contrast");
-        g_more = false;
+        g_solid = 0.5;
         NSWindow *plain = window();
         bloodcast_liquid(plain);
         bloodcast_liquid_push(plain, 1);

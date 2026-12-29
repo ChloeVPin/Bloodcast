@@ -33,7 +33,8 @@ fn on_msg(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
 /// How long the loop may sleep. Only a window that is on screen has a scroll to finish: hiding resets the
 /// list, and waiting for that to be drawn would keep the processor busy until the next opening.
 fn turn_ms(s: State, visible: bool) -> u64 {
-    if s.dirty || (visible && (s.scroll_push || s.art.more)) { return 0u64 }
+    // What a turn finds out after the place that does it must not wait for the next event.
+    if s.dirty || s.want_hide || s.summon || s.toggle || (visible && (s.scroll_push || s.art.more)) { return 0u64 }
     if s.pane.open && s.pane.art.more { return 0u64 }
     if visible && is_showing(s) && !s.showing.over { return TURN_LIVE_MS }
     // A Linux desktop tells at once when something is copied. A Mac has to be asked.

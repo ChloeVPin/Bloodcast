@@ -6,6 +6,7 @@ uint64_t bloodcast_put_text(NSString *text, uint8_t *out, size_t cap) {
     return d.length;
 }
 void bloodcast_wake_loop(void) {}
+void bloodcast_sync_shade(void) {}
 NSImage *bloodcast_icon_named(NSString *name) { return [NSImage imageWithSystemSymbolName:@"circle" accessibilityDescription:name]; }
 void bloodcast_file_icon(NSString *path, CGFloat pt, CGFloat scale, void (^done)(NSImage *)) { (void)path, (void)pt, (void)scale; done(nil); }
 NSWindow *bloodcast_palette_window(void) { return nil; }

@@ -132,7 +132,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `native/mac/emoji.m` | Drawing emoji, and which ones this macOS has |
 | `native/mac/settings_mac.m` | The settings window, in AppKit |
 | `native/mac/films.m` | The videos in What’s New |
-| `native/mac/accent.m` | The color the user chose in System Settings, and the tiles in Settings that have it |
+| `native/mac/look.m` | The look the user chose in System Settings: color, icons and glass, and the tiles in Settings that have the color |
 | `native/mac/switches.m` | The switches of macOS in the setup |
 | `native/mac/liquid.m` | The glass of the search and of Settings: its shade, and how it bends and swings |
 | `native/linux/glass.c`, `native/linux/liquid.c` | How each kind of glass looks on Linux; how that of a window swings |

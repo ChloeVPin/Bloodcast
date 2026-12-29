@@ -1282,6 +1282,23 @@ test "the loop sleeps once the palette is hidden" {
     assert turn_ms(s, false) == 0u64
 }
 
+test "it goes away in the turn that finds out that it has to" {
+    let s = with_notes(3u64)
+    s.dirty = false
+    let usual = turn_ms(s, true)
+    assert usual > 0u64
+    s.want_hide = true
+    assert turn_ms(s, true) == 0u64
+    s.want_hide = false
+    s.toggle = true
+    assert turn_ms(s, true) == 0u64
+    s.toggle = false
+    s.summon = true
+    assert turn_ms(s, false) == 0u64
+    s.summon = false
+    assert turn_ms(s, true) == usual
+}
+
 test "a copy that arrives while the menu is open does not change what Delete deletes" {
     let s = with_notes(3u64)
     let second = s.clipboard[1u64].text.clone()

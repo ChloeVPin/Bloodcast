@@ -1,8 +1,56 @@
-// The color that things which are on, chosen or waiting have. A user who chose one in System Settings gets that. For everyone
-// else macOS takes the one that Info.plist names, which is Bloodcast's red in assets/Assets.car. Every control of macOS goes
-// by it on its own, also while it is shown. Here is what else has to know.
+// The look that the user chose in System Settings: the color, how icons are drawn and how much glass there is. All of it is
+// followed while Bloodcast runs, and nothing is looked up again until macOS says that it changed.
 #import "shared.h"
 #import <QuartzCore/QuartzCore.h>
+
+NSNotificationName const BloodcastLookChanged = @"BloodcastLookChanged";
+
+// --- Icons and glass
+
+static NSString *const GLASS = @"NSGlassTintAmount";
+static unsigned g_turn;
+
+@interface BloodcastFollower : NSObject
+@end
+@implementation BloodcastFollower
+- (instancetype)init {
+    if (!(self = [super init])) return nil;
+    // What macOS tells every app once `iconForFile:` draws them in the new way: light, dark, clear or tinted. One that has never
+    // been asked for icons does not hear it.
+    [NSWorkspace.sharedWorkspace.notificationCenter addObserver:self selector:@selector(icons:) name:@"NSWorkspaceIconAppearanceConfigurationDidChangeNotification" object:nil];
+    [NSUserDefaults.standardUserDefaults addObserver:self forKeyPath:GLASS options:0 context:NULL];
+    return self;
+}
+- (void)icons:(NSNotification *)n { (void)n; g_turn++; [self changed]; }
+- (void)observeValueForKeyPath:(NSString *)path ofObject:(id)o change:(NSDictionary *)c context:(void *)x {
+    (void)path, (void)o, (void)c, (void)x;
+    dispatch_async(dispatch_get_main_queue(), ^{ bloodcast_sync_shade(); [self changed]; });
+}
+- (void)changed {
+    [NSNotificationCenter.defaultCenter postNotificationName:BloodcastLookChanged object:nil];
+    bloodcast_wake_loop();
+}
+@end
+static void follow(void) {
+    static BloodcastFollower *one;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ one = [BloodcastFollower new]; });
+}
+
+unsigned bloodcast_icon_turn(void) { follow(); return g_turn; }
+
+float bloodcast_solid(void) {
+    follow();
+    if (bloodcast_more_contrast()) return 2;
+    if (NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceTransparency) return 1;
+    id is = [NSUserDefaults.standardUserDefaults objectForKey:GLASS];
+    return [is respondsToSelector:@selector(floatValue)] ? fminf(1, fmaxf(0, [is floatValue])) : 0.5f;
+}
+
+// --- The color of things that are on, chosen or waiting
+//
+// For those who chose none, macOS takes the one that Info.plist names, which is Bloodcast's red in assets/Assets.car. Every
+// control of macOS goes by it on its own. Here is what else has to know.
 
 // The color as 0xRRGGBB, or 0 while it is Bloodcast's own.
 uint64_t bloodcast_desktop_colors(void) {

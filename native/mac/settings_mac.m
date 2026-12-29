@@ -1717,9 +1717,10 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     self.files = [NSMutableDictionary dictionary];
     self.titles = [NSMutableDictionary dictionary];
     [NSWorkspace.sharedWorkspace.notificationCenter addObserver:self selector:@selector(look_again:) name:NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification object:nil];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(look_again:) name:BloodcastLookChanged object:nil];
 }
 
-// The user wants more contrast, less glass, or no longer.
+// The user wants more contrast, other glass or other icons.
 - (void)look_again:(NSNotification *)n {
     (void)n;
     self.shape = nil;
@@ -2000,15 +2001,14 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
 }
 
 - (void)picture:(BloodcastBind *)c of:(NSArray<NSString *> *)r {
-    NSString *icon = field(r, 5);
-    if (icon.length && [c.objectValue isEqual:icon]) return;
+    NSString *icon = field(r, 5), *is = [NSString stringWithFormat:@"%u %@", bloodcast_icon_turn(), icon];
+    if (icon.length && [c.objectValue isEqual:is]) return;
+    c.objectValue = is;
     if ([icon hasPrefix:@"/"]) {
         __weak BloodcastBind *cell = c;
-        c.objectValue = icon;
         c.imageView.image = nil;
-        bloodcast_file_icon(icon, 24, self.table.window.backingScaleFactor ?: 2.0, ^(NSImage *i) { if ([cell.objectValue isEqual:icon]) cell.imageView.image = i; });
+        bloodcast_file_icon(icon, 24, self.table.window.backingScaleFactor ?: 2.0, ^(NSImage *i) { if ([cell.objectValue isEqual:is]) cell.imageView.image = i; });
     } else {
-        c.objectValue = icon;
         NSImage *mark = icon.length ? bloodcast_icon_named(icon) : nil;
         mark.template = YES;
         mark.size = NSMakeSize(16, 16);

@@ -38,15 +38,22 @@ NSView *bloodcast_words_view(void);
 CGFloat bloodcast_same_fade(CALayer *mask);
 uint64_t bloodcast_less_motion(void);
 uint64_t bloodcast_more_contrast(void);
+// The look that the user chose, see look.m: how solid glass is, from 0 to 1 and 0.5 unless they changed it, or 2 with more
+// contrast, and how often the look of icons changed since the start. The notification comes after either did.
+float bloodcast_solid(void);
+unsigned bloodcast_icon_turn(void);
+extern NSNotificationName const BloodcastLookChanged;
 // What every window of glass has, see liquid.m. Lays the shade between the glass and the words in `l`, has the glass of `w`
 // bend like water, and pushes that, from -1 to 1, so that it swings.
 void bloodcast_shade(CAGradientLayer *l, CGRect in, bool light);
+// The same for the search, when it isn't as it should be.
+void bloodcast_sync_shade(void);
 void bloodcast_liquid(NSWindow *w);
 void bloodcast_liquid_push(NSWindow *w, float by);
 // Lays the films of What's New over its words, or without any takes them away.
 uint64_t bloodcast_films(const uint8_t *urls, size_t len, const float *rects, size_t count);
 void bloodcast_films_go(uint64_t window);
-// A sign on a tile in the shape of an app's icon, see accent.m. It is clear, and the chosen one has the color of the user.
+// A sign on a tile in the shape of an app's icon, see look.m. It is clear, and the chosen one has the color of the user.
 @interface BloodcastTile : NSView
 @property(nonatomic) BOOL chosen;
 + (instancetype)with:(NSString *)symbol side:(CGFloat)side corner:(CGFloat)corner;

@@ -1,12 +1,14 @@
-// Checks that what is on or chosen has the color of the user, and Bloodcast's red for those who chose none. `run.sh` puts it in
-// an app with the colors of Bloodcast, and starts it with the color that a user has: accent [-AppleAccentColor N] RRGGBB OWN.
+// Checks that Bloodcast follows the look that the user chose. What is on or chosen has their color, and Bloodcast's red for
+// those who chose none. `run.sh` puts it in an app with the colors of Bloodcast, and starts it with the color that a user has:
+// look [-AppleAccentColor N] RRGGBB OWN.
 #import "../../native/mac/shared.h"
 #import <QuartzCore/QuartzCore.h>
 
-static int g_failed, g_woken;
+static int g_failed, g_woken, g_shaded, g_more;
+void bloodcast_sync_shade(void) { g_shaded++; }
 void bloodcast_wake_loop(void) { g_woken++; }
 uint64_t bloodcast_less_motion(void) { return 1; }
-uint64_t bloodcast_more_contrast(void) { return 0; }
+uint64_t bloodcast_more_contrast(void) { return g_more; }
 uint64_t bloodcast_desktop_colors(void);
 static void check(BOOL ok, NSString *what) { printf("%s  %s\n", ok ? "ok  " : "FAIL", what.UTF8String); g_failed += !ok; }
 
@@ -71,6 +73,33 @@ int main(int argc, char **argv) {
         g_woken = 0;
         [NSNotificationCenter.defaultCenter postNotificationName:NSSystemColorsDidChangeNotification object:nil];
         check(g_woken == 1 && bloodcast_desktop_colors() == (own ? 0 : want), @"a change is looked at right away");
+
+        __block int told = 0;
+        [NSNotificationCenter.defaultCenter addObserverForName:BloodcastLookChanged object:nil queue:nil usingBlock:^(NSNotification *n) { (void)n; told++; }];
+        void (^glass)(id) = ^(id amount) {
+            // Only for the app of this check, which is gone afterwards.
+            if (amount) [NSUserDefaults.standardUserDefaults setObject:amount forKey:@"NSGlassTintAmount"];
+            else [NSUserDefaults.standardUserDefaults removeObjectForKey:@"NSGlassTintAmount"];
+            [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
+        };
+        const bool less = NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceTransparency;
+        (void)bloodcast_solid();
+        g_woken = 0;
+        glass(@0.25);
+        check(less || bloodcast_solid() == 0.25f, @"glass is as clear as the user has it");
+        check(told == 1 && g_shaded == 1 && g_woken == 1, @"and changes while it is shown");
+        glass(@7);
+        check(bloodcast_solid() == 1, @"it can't be more than solid");
+        glass(@[@"odd"]);
+        check(less || bloodcast_solid() == 0.5f, @"what makes no sense changes nothing");
+        glass(nil);
+        g_more = 1;
+        check(bloodcast_solid() == 2, @"more contrast comes before all of that");
+        g_more = 0;
+        const unsigned turn = bloodcast_icon_turn();
+        told = g_woken = 0;
+        [NSWorkspace.sharedWorkspace.notificationCenter postNotificationName:@"NSWorkspaceIconAppearanceConfigurationDidChangeNotification" object:nil];
+        check(bloodcast_icon_turn() == turn + 1 && told == 1 && g_woken == 1, @"icons are drawn anew once macOS has another look for them");
     }
     return g_failed > 0;
 }
