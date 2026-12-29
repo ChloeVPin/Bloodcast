@@ -66,14 +66,14 @@ priv fn beside_words(mut v: ui.View<Msg>, s: State) -> f32 {
 
 /// Paints it on the row of the field, before anything else is in there. It is no control and VoiceOver does not see it: the
 /// selected row is read out already.
-fn draw_ending(mut v: ui.View<Msg>, s: State, font: ui.Font, ink: ui.Color, open: f32) {
+fn draw_ending(mut v: ui.View<Msg>, s: State, font: ui.Font, ink: ui.Color) {
     let rest = ending(s)
     if rest.len() == 0u64 { return }
     let wide = v.measure_text(rest, font)
     // Not where the typed words end, but where these letters stand in the whole name: the letter before them decides how
     // close they are, and nothing moves when they are typed.
     let x = v.measure_text("${s.query}$rest", font) - wide
-    let room = WIN_W - (INSET - LEAD_OUT) - INSET - beside_field(open) - FIELD_X - beside_words(mut v, s) - x - SEARCH_CARET_W
+    let room = WIN_W - (INSET - LEAD_OUT) - INSET - FIELD_X - beside_words(mut v, s) - x - SEARCH_CARET_W
     if room <= 0.0 || (wide > room && room < LEAST_ENDING) { return }
     let _ = v.paint_text(fit(mut v, rest, font, room), ui.PaintText { at: ui.Rect.new(FIELD_X + x, 0.0, room, SEARCH_FIELD_H), color: ink, font, pin_y: .Center })
 }

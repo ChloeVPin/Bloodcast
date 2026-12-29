@@ -235,7 +235,7 @@ fn sync_glass(s: State, w: ui.Scene<Msg>) -> bool needs { Native } {
     let rects: Vec<f32> = []
     // A message takes the place of the key hints.
     let left = if w.rect_of(footer_id().child("say")) is .Some(_) { "say" } else { "hints" }
-    let foot = foot_covered(opened_now(w))
+    let foot = covered(opened_now(w))
     push_rect(mut rects, w, footer_id().child(left), FLOAT_RADIUS, foot)
     push_rect(mut rects, w, footer_id().child("news").child("update"), FLOAT_RADIUS, foot)
     let skin = w.rect_of(skin_id()) ?? ui.Rect.zero()
@@ -243,9 +243,9 @@ fn sync_glass(s: State, w: ui.Scene<Msg>) -> bool needs { Native } {
     push_rect(mut rects, w, face_id(s), MORE_D / 2.0, face_shown(s, skin.w > 0.0, grown, opened_now(w)))
     push_rect(mut rects, w, skin_id(), skin_radius(s, grown), skin_shown(s, grown))
     let list_w = if s.setup.on { 0.0 } else if is_reading(s) { LOG_W } else if s.mode.has_preview() && s.results.len() > 0u64 && !previewing(s) { NARROW_W } else { WIN_W }
-    for i in 0..ROUNDS.len() { push_rect(mut rects, w, round_id(i), HEADER_H / 2.0, if w.rect_of(round_id(i)) is .Some(_) { round_shown(i, opened_now(w)) } else { 0.0 }) }
     let shape = shape_of(w)
-    let edge: [f32; 8] = [HEADER_H, top_fade(s), if strip_h(s) == FOOTER_H { FOOTER_H / 2.0 } else { 0.0 }, list_w, EDGE, shape[0], shape[1], shape[2]]
+    let drop = drop_of(w)
+    let edge: [f32; 11] = [HEADER_H, top_fade(s), if strip_h(s) == FOOTER_H { FOOTER_H / 2.0 } else { 0.0 }, list_w, EDGE, shape[0], shape[1], drop[0], drop[1], drop[2], drop[3]]
     let glass = Native.glass_sync(scrim_alpha(s), rim_fade(s), edge, rects) == 1u64
     glass
 }

@@ -130,7 +130,7 @@ priv fn holds(w: ui.Scene<Msg>, id: ui.Id, x: f32, y: f32) -> bool {
 /// The row at a point of the window: of the open menu, or else of the list.
 fn pointed_row(s: State, w: ui.Scene<Msg>, x: f32, y: f32) -> Option<u64> {
     if !s.menu.open { return row_at(s, x, y) }
-    for i in 0..s.menu.items.len() { if holds(w, menu_id().index(i), x, y) { return .Some(i) } }
+    for i in 0..s.menu.items.len() { if holds(w, choice_id(s, i), x, y) { return .Some(i) } }
     .None
 }
 
@@ -318,7 +318,7 @@ fn PaletteWindow.dress(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost
 
 /// Draw what changed.
 fn PaletteWindow.frame(mut p: PaletteWindow, mut s: State, dirty: bool) needs { ui.WindowHost, Native, std.sys.Clock } {
-    stay_unfolded(mut s)
+    mind_drop(mut s, p.w)
     // Blood redraws by itself after input, so look for newly needed icons on every turn.
     s.art.lie_on(mut p.sh, !(ground(s) is .Paint))
     let fresh = s.art.prepare(mut p.sh, wanted_art(s), seen_art(s), if s.headless { 2.0 } else { Native.scale(0u64) }, art_limit(s, ART_PER_TURN))

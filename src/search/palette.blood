@@ -238,6 +238,9 @@ pub struct Menu {
     pub typed: str = ""
     /// It asks a question, which letters must not answer.
     pub asks: bool = false
+    /// It is part of the bar, see drop.blood, and so new that a click beside it is still the one that opened it.
+    pub drops: bool = false
+    pub fresh: bool = false
     /// Its top left corner in the window, and the right click that opened it, if one did.
     pub x: f32 = 0.0
     pub y: f32 = 0.0
@@ -804,7 +807,7 @@ priv fn enter(mut s: State, m: Mode) {
 /// Whether the arrow in front of the search leads anywhere.
 pub fn is_inside(s: State) -> bool { s.mode != .All || is_busy(s) }
 
-priv fn close_menu(mut s: State) {
+fn close_menu(mut s: State) {
     s.root.menu_x = s.menu.x
     s.root.menu_y = s.menu.y
     s.root.menu_h = menu_height(s.menu)
@@ -935,6 +938,10 @@ priv fn place_menu(mut s: State, from: Option<(f32, f32)>) {
 /// what the field would hold. What fits no action is ignored.
 priv fn type_in_menu(mut s: State, text: str) {
     if s.menu.asks { return }
+    if s.menu.drops {
+        type_in_drop(mut s, text)
+        return
+    }
     if text.len() <= s.query.len() {
         s.menu.typed = ""
         return
@@ -987,7 +994,8 @@ pub fn point_at(mut s: State, x: f32, y: f32, row: Option<u64>) {
 /// The result whose row is at (`x`, `y`) in the window. The strip with the footer's controls holds none, or
 /// missing a button would open what shows through beside it.
 pub fn row_at(s: State, x: f32, y: f32) -> Option<u64> {
-    if previewing(s) { return .None }
+    // Below a bar are none, however tall its window is just now.
+    if previewing(s) || is_bar(s) { return .None }
     let grid = s.mode.is_grid()
     let g = s.mode.grid()
     let width = if s.mode.has_preview() { NARROW_W } else { WIN_W }
@@ -1232,15 +1240,6 @@ pub fn second_label(s: State, item: ResultItem) -> str {
     }
 }
 
-/// List the views under the sign of the one that is open.
-priv fn open_views(mut s: State) {
-    let items: Vec<MenuItem> = [MenuItem { label: m.title(), act: .View(m), apart: m is .Apps } for m in VIEWS]
-    s.pointer = Pointer {}
-    s.menus += 1
-    s.menu = Menu { open: true, title: "Views", items, sel: VIEWS.find_index(|m| m == s.mode) ?? 0u64, keys: "⇥", x: EDGE, y: HEADER_H - 6.0 }
-    s.root = Root { x: 20.0, y: 16.0 }
-}
-
 /// Whether `item` can be a favorite. A currency has a key only to remember its use: its answer goes with the question.
 priv fn can_favor(item: ResultItem) -> bool { item.key.len() > 0u64 && !item.key.starts_with(MONEY_KEY) }
 
@@ -1429,7 +1428,7 @@ priv fn only_copies(act: Action) -> bool {
 
 /// Do what the menu's row `index` says. A copy leaves the palette open: there may be more to do here.
 priv fn pick(mut s: State, index: u64) {
-    let .Some(choice) = s.menu.items.get_cloned(index) else { return }
+    let .Some(choice) = s.menu.items.get_cloned(index) else { return close_menu(mut s) }
     let asked = is_asking(s)
     choose_row(mut s, index)
     let copies = only_copies(s.action) || (!asked && is_asking(s) && s.asking.what.then is .Copy)
@@ -1746,7 +1745,7 @@ pub fn update(mut s: State, move msg: Msg) {
         .ToPart(i) => log_to_part(mut s, i),
         .Film(url) => s.log.press = url.clone(),
         .Pick(i) => pick(mut s, i),
-        .CloseMenu => close_menu(mut s),
+        .CloseMenu => if !s.menu.fresh { close_menu(mut s) },
         .ToggleFavorite => {
             if !leave_menu(mut s) { return }
             if s.results.get_cloned(s.sel) is .Some(item) { toggle_favorite(mut s, item) }

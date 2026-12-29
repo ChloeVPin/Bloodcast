@@ -152,7 +152,7 @@ priv fn step_back(grown: f32) -> f32 { std.f32.max(0.0, 1.0 - grown * 5.0) }
 /// How much of the button's glass shows. It turns into the menu's own glass, `skin`, and makes room for a menu that opens
 /// at the pointer: the dots are drawn over every glass, and would shine through.
 fn face_shown(s: State, skin: bool, grown: f32, open: f32) -> f32 {
-    if !skin { more_shown(s) * end_covered(open) } else if s.root.button { 0.0 } else { step_back(grown) * more_shown(s) }
+    if !skin { more_shown(s) * covered(open) } else if s.root.button { 0.0 } else { step_back(grown) * more_shown(s) }
 }
 
 /// An icon, or a gap of its size until it is ready.
@@ -420,7 +420,7 @@ priv fn within(w: ui.Scene<Msg>, id: ui.Id, x: f32, y: f32) -> bool {
 
 /// Whether a press at a point of the palette moves it: where there is nothing to click, to scroll or to select.
 fn palette_grip(s: State, w: ui.Scene<Msg>, x: f32, y: f32) -> bool {
-    if s.menu.open || x < 0.0 || x >= (if is_bar(s) { FOLDED_W } else { WIN_W }) || y < 0.0 || y >= WIN_H { return false }
+    if s.menu.open || x < 0.0 || x >= WIN_W || y < 0.0 || y >= WIN_H { return false }
     if s.setup.on { return y < HEADER_H }
     if y < HEADER_H {
         let row = main_id().child("header").child("search_row")
@@ -533,7 +533,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     let red = ui.Color.from_rgb(if light { INK_DANGER_LIGHT } else { INK_DANGER }, 1.0)
     let sel_fill = wash(base, 0.034, 0.065)
     let clear = ui.Color.clear()
-    let menu = s.menu.open
+    let menu = s.menu.open && !s.menu.drops
     // How far what was opened last has come in, from 0 to 1. It counts up, as a spring can only start at rest.
     let view_in = arrived(v.spring("views_${s.shows}", s.views.to_f32(), ui.motion.SWIFT), s.views)
     // The menu's glass, from the button it grows out of to its full size. One spring for both ways, so that it can turn
@@ -620,7 +620,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     let more_in = face_shown(s, menu || grown > 0.01, grown, open)
     let more_face_st = v.style(if linux { ui.Style { opacity: more_in, ..glass_style(GLASS_REGULAR, MORE_D / 2.0, if more_lit { 0.08 } else { 0.0 }) } } else { ui.Style { bg: .Some(if s.native_glass { if more_lit { ink_of(base, 0.020 * more_in, 0.07 * more_in) } else { clear } } else if more_lit { wash(base, 0.110 * more_in, 0.13 * more_in) } else { wash(base, 0.045 * more_in, 0.07 * more_in) }), radius: MORE_D / 2.0, overlay: s.native_glass, blocks_input: false } })
     // The dots are there again just before it is a button again.
-    let dots_st = v.style(ui.Style { overlay: s.native_glass || linux, blocks_input: false, opacity: step_back(grown) * more_shown(s) * end_covered(open) })
+    let dots_st = v.style(ui.Style { overlay: s.native_glass || linux, blocks_input: false, opacity: step_back(grown) * more_shown(s) * covered(open) })
     let name_st = v.style(ui.Style { font: quiet_font, color: .Some(ink) })
     // The words of a button that shows an icon: for VoiceOver, not for the eye.
     let unseen = ui.Style { bg: .Some(clear), hover_bg: .Some(clear), pressed_bg: .Some(clear), color: .Some(clear), pad: ui.Insets.zero() }
@@ -664,9 +664,9 @@ fn draw(s: State, mut v: ui.View<Msg>) {
         for n in 0..9u64 { v.key(ui.KeyIn.Char { ch: 49u32 + n.to_u32() }, ui.Mods { cmd: true }, .Activate(n)) }
 
         v.col("main", ui.Box { w: .Fill, h: .Fill }) { mut v =>
-            v.col("header", ui.Box { w: .Fill, h: .Hug, pad: ui.Insets { left: INSET - LEAD_OUT, right: INSET + beside_field(open), top: 4.0, bottom: 4.0 } }) { mut v =>
+            v.col("header", ui.Box { w: .Fill, h: .Hug, pad: ui.Insets { left: INSET - LEAD_OUT, right: INSET, top: 4.0, bottom: 4.0 } }) { mut v =>
                 v.row("search_row", ui.Box { w: .Fill, h: .Fixed { pt: HEADER_H - 8.0 }, align: .Center, gap: 10.0 }) { mut v =>
-                    draw_ending(mut v, s, field_font, ink_hint, open)
+                    draw_ending(mut v, s, field_font, ink_hint)
                     v.stack("lead", ui.Box { w: .Fixed { pt: 24.0 }, h: .Fixed { pt: 24.0 } }) { mut v =>
                         v.row("face", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v => icon(mut v, s, "ic", lead_art(s), plain) }
                         if is_busy(s) { v.button_box("press", s.tongue.say("Back"), .Fill, .Fill, press_st, .Back) } else { v.button_box("press", s.tongue.say("Views, ${s.mode.title()}"), .Fill, .Fill, press_st, .OpenViews) }
@@ -696,7 +696,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                     }
                     let hint = view_hint(s)
                     if hint.len() > 0u64 { v.text("hint", s.tongue.say(hint), quiet_st) }
-                    draw_filter(s, mut v, open)
+                    draw_filter(s, mut v)
                 }
             }
             if coming(s) || open < 0.004 {
@@ -988,7 +988,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
             } else if open >= 0.004 {
                 v.stack("foot", ui.Box { w: .Fill, h: .Fixed { pt: FOOTER_H } }) { mut v =>
                     if strip_h(s) == FOOTER_H { miss(mut v) }
-                    v.row("footer", ui.Box { w: .Fill, h: .Fixed { pt: FOOTER_H }, align: .Center, style: v.style(ui.Style { opacity: foot_covered(open) }), pad: ui.Insets { left: EDGE, right: EDGE } }) { mut v =>
+                    v.row("footer", ui.Box { w: .Fill, h: .Fixed { pt: FOOTER_H }, align: .Center, style: v.style(ui.Style { opacity: covered(open) }), pad: ui.Insets { left: EDGE, right: EDGE } }) { mut v =>
                         if s.status.len() > 0u64 {
                             v.row("say", ui.Box { w: .Hug, h: .Fixed { pt: PILL_H }, align: .Center, style: pill_st }) { mut v =>
                                 words(mut v, "words", fit(mut v, said_status(s), word_font, 580.0), word_font, say_st)
@@ -1033,6 +1033,6 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                 }
             }
         }
-        draw_rounds(s, mut v, open)
+        draw_drop(s, mut v, open)
     }
 }

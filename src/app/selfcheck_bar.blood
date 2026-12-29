@@ -9,7 +9,7 @@ fn check_bar(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.Window
         return
     }
     if c.step == 127u64 {
-        expect(mut c, "the search can be a bar with round buttons", s.os is .Linux || is_bar(s) && p.w.rect_of(round_id(0u64)) is .Some(_))
+        expect(mut c, "the search can be a bar", s.os is .Linux || is_bar(s) && p.w.rect_of(list_id()) is .None)
         save_palette(mut c, s, p, "76-bar")
         post_text(p.sh, "no")
         return
@@ -26,6 +26,33 @@ fn check_bar(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.Window
         let half = name.len() / 2u64
         while !name.is_char_boundary(half) { half += 1u64 }
         post_text(p.sh, name[0u64..half])
+    }
+}
+
+/// The views as part of the bar, see src/search/drop.blood.
+fn check_drop(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native, std.sys.Stdio } {
+    let mac = !(s.os is .Linux)
+    match c.step {
+        148 => {
+            s.prefs.bar = true
+            take_in(mut s, .SetQuery("n"))
+            take_in(mut s, .SetQuery(""))
+            expect(mut c, "a bar folds with the last letter", is_bar(s) == mac)
+            if mac { take_in(mut s, .OpenViews) }
+            take_in(mut s, .Move(1))
+            take_in(mut s, .Move(1))
+        }
+        149 => {
+            expect(mut c, "the views are part of the bar", !mac || (is_bar(s) && s.menu.drops && drop_of(p.w)[0] > HEADER_H))
+            save_palette(mut c, s, p, "88-views-of-a-bar")
+            if mac { take_in(mut s, .ActivateSelected) }
+        }
+        _ => {
+            expect(mut c, "and the one that is chosen unfolds it", !mac || (s.mode is .Files && !is_bar(s)))
+            take_in(mut s, .Hide)
+            expect(mut c, "until it is left", !mac || is_bar(s))
+            s.prefs.bar = false
+        }
     }
 }
 

@@ -6,9 +6,7 @@
 #import "shared.h"
 #import <QuartzCore/QuartzCore.h>
 
-#define MAX_CONTROLS 7
-// The last of them are the round buttons beside a bar, which look as if they were cut from it.
-#define ROUND(i) ((i) >= MAX_CONTROLS - 3)
+#define MAX_CONTROLS 4
 
 #if __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000
 API_AVAILABLE(macos(26.0))
@@ -23,6 +21,8 @@ static __weak NSView *g_root;
 static NSView *g_scrim;
 static CALayer *g_fade;
 static CAGradientLayer *g_shade;
+// How much of the shade is that of the panel. What hangs from a bar goes on as the bar ends.
+static CGFloat g_shaded;
 #if __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000
 static BloodcastGlass *g_controls[MAX_CONTROLS] API_AVAILABLE(macos(26.0));
 #endif
@@ -60,7 +60,8 @@ static float inside(float x, float y, float x0, float y0, float x1, float y1, fl
 #define CORNER 56
 #define FADE_SCALE 2
 #define PANEL_RADIUS 26.0f
-static CALayer *g_rows, *g_rest;
+// The panel, with the rows and what is beside them, and what hangs from a bar.
+static CALayer *g_panel, *g_rows, *g_rest, *g_hung;
 static CGFloat g_head, g_wide;
 static void sync_fade(NSView *metal, float fade_h, const float *edge) {
     static float drawn[5];
@@ -77,12 +78,16 @@ static void sync_fade(NSView *metal, float fade_h, const float *edge) {
     g_wide = wide;
     if (!g_fade) {
         g_fade = [CALayer layer];
-        g_fade.masksToBounds = YES;
+        g_panel = [CALayer layer];
+        g_panel.masksToBounds = YES;
+        g_hung = [CALayer layer];
         g_rows = [CALayer layer];
         g_rest = [CALayer layer];
-        g_rest.backgroundColor = NSColor.blackColor.CGColor;
-        [g_fade addSublayer:g_rows];
-        [g_fade addSublayer:g_rest];
+        g_rest.backgroundColor = g_hung.backgroundColor = NSColor.blackColor.CGColor;
+        [g_panel addSublayer:g_rows];
+        [g_panel addSublayer:g_rest];
+        [g_fade addSublayer:g_panel];
+        [g_fade addSublayer:g_hung];
     }
     int w = (2 * CORNER + 2) * FADE_SCALE, h = ((int)head + 2 * CORNER + 2) * FADE_SCALE;
     float pw = w / FADE_SCALE, ph = h / FADE_SCALE, bottom = now[4], more = fmaxf(0, bottom - gone - margin), at_top = top > 0 ? fminf(1, top / 28) : 0;
@@ -116,7 +121,7 @@ CGFloat bloodcast_same_fade(CALayer *mask) {
     if (!g_fade) { mask.backgroundColor = NSColor.blackColor.CGColor; mask.frame = bloodcast_words_view().layer.bounds; return 0; }
     if (!mask.sublayers.count) for (int i = 0; i < 2; i++) [mask addSublayer:[CALayer layer]];
     mask.backgroundColor = nil;
-    mask.frame = g_fade.frame;
+    mask.frame = CGRectOffset(g_panel.frame, g_fade.frame.origin.x, g_fade.frame.origin.y);
     mask.masksToBounds = YES;
     CALayer *from[2] = { g_rows, g_rest };
     for (int i = 0; i < 2; i++) {
@@ -130,34 +135,24 @@ CGFloat bloodcast_same_fade(CALayer *mask) {
     return g_head;
 }
 
-#if __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000
-API_AVAILABLE(macos(26.0))
-static void shade_round(BloodcastGlass *g) {
-    NSView *v = g.contentView;
-    if (!v) {
-        g.style = NSGlassEffectViewStyleClear;
-        g.contentView = v = [NSView new];
-        v.wantsLayer = YES;
-        v.layer.masksToBounds = YES;
-        [v.layer addSublayer:[CAGradientLayer layer]];
-    }
-    v.layer.cornerRadius = g.bounds.size.height / 2;
-    bloodcast_shade((CAGradientLayer *)v.layer.sublayers.firstObject, g.bounds, g_light);
-}
-#endif
-
 void bloodcast_sync_shade(void) {
     static float drawn;
+    static CGFloat tall;
     const float now = bloodcast_solid() + (g_light ? 4 : 0);
+    const CGRect all = g_scrim.layer.bounds;
     if (!g_scrim || !(g_scrim.bounds.size.height > 0.0)) return;
     if (!g_shade) g_shade = [CAGradientLayer layer];
     if (g_shade.superlayer != g_scrim.layer) [g_scrim.layer addSublayer:g_shade];
-    else if (CGRectEqualToRect(g_shade.frame, g_scrim.layer.bounds) && drawn == now) return;
-#if __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000
-    if (@available(macOS 26.0, *)) if (drawn != now) for (int i = 0; i < MAX_CONTROLS; i++) if (ROUND(i) && g_controls[i]) shade_round(g_controls[i]);
-#endif
+    else if (CGRectEqualToRect(g_shade.frame, all) && drawn == now && tall == g_shaded) return;
     drawn = now;
-    bloodcast_shade(g_shade, g_scrim.layer.bounds, g_light);
+    tall = g_shaded;
+    const CGFloat own = tall > 0 ? fmin(tall, all.size.height) : all.size.height;
+    [CATransaction begin];
+    [CATransaction setDisableActions:YES];
+    bloodcast_shade(g_shade, CGRectMake(0, 0, all.size.width, own), g_light);
+    g_shade.frame = all;
+    g_shade.endPoint = CGPointMake(0.5, 1 - own / all.size.height);
+    [CATransaction commit];
 }
 
 void bloodcast_glass_light(bool light) {
@@ -183,39 +178,121 @@ void bloodcast_palette_tall(float tall) {
     [w setFrame:f display:NO];
 }
 
-// Gives the glass of the panel its width and corners. The rows end where it does, and fade along its lower edge.
-static void sync_shape(NSView *root, NSView *metal, float wide, float tall, float radius) {
+#if __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000
+// A bar and the list that comes out of it are two glasses in one container, which macOS melts into one: one rim, one bend,
+// and a round turn between them. Alone in there, the panel looks as it does without one.
+static BloodcastGlass *g_drop API_AVAILABLE(macos(26.0));
+// How round it turns for each point of `spacing`, as measured.
+#define TURN 0.44
+
+API_AVAILABLE(macos(26.0))
+static void melt(NSView *root, NSView *panel, float high, float tall, const float *drop) {
+    NSView *in = panel.superview;
+    if (in == root) {
+        // Only for those who have a bar.
+        if (tall >= high) return;
+        // It has the size of the whole window at any time and hangs from the top, like what Blood draws. It lays out its
+        // content with constraints, which would keep the window from being made low.
+        const NSRect whole = NSMakeRect(0, root.bounds.size.height - high, root.bounds.size.width, high);
+        NSGlassEffectContainerView *all = [[NSGlassEffectContainerView alloc] initWithFrame:whole];
+        all.autoresizingMask = NSViewMinYMargin;
+        in = [[NSView alloc] initWithFrame:all.bounds];
+        all.contentView = in;
+        [root addSubview:all positioned:NSWindowBelow relativeTo:panel];
+        [in addSubview:panel];
+        g_drop = [BloodcastGlass new];
+        [in addSubview:g_drop positioned:NSWindowBelow relativeTo:panel];
+    }
+    const NSRect bar = NSMakeRect(0, high - tall, root.bounds.size.width, tall);
+    if (!NSEqualRects(panel.frame, bar)) panel.frame = bar;
+    // At rest it lies within the round end of the bar. Taking it away and back would make macOS build the glass anew.
+    const float d = (float)fmin(bar.size.height, g_head), w = drop[0] > 0 ? drop[0] : d, h = drop[0] > 0 ? drop[1] : d;
+    const NSRect frame = NSMakeRect(bloodcast_from_right() ? NSMaxX(bar) - w : 0, NSMaxY(bar) - h, w, h);
+    g_drop.style = ((NSGlassEffectView *)panel).style;
+    if (g_drop.appearance != panel.appearance) g_drop.appearance = panel.appearance;
+    g_drop.cornerRadius = drop[0] > 0 ? drop[2] : d / 2;
+    if (!NSEqualRects(g_drop.frame, frame)) g_drop.frame = frame;
+    NSGlassEffectContainerView *all = (NSGlassEffectContainerView *)in.superview;
+    if ([all isKindOfClass:NSGlassEffectContainerView.class] && all.spacing != drop[3] / TURN) all.spacing = drop[3] / TURN;
+}
+#endif
+
+// The outline of both, counted from the bottom, for the shade.
+static CGPathRef rim_of(NSRect bar, float radius, const float *drop, bool right) {
+    CGMutablePathRef p = CGPathCreateMutable();
+    const CGFloat w = drop[0], h = drop[1], r = drop[2], turn = drop[3], low = NSMinY(bar), top = NSMaxY(bar), x = right ? NSMaxX(bar) - w : w, to = right ? -1 : 1;
+    CGPathAddRoundedRect(p, NULL, bar, radius, radius);
+    CGPathAddRoundedRect(p, NULL, CGRectMake(right ? x : 0, top - h, w, h), fmin(r, w / 2), fmin(r, h / 2));
+    if (turn > 0) {
+        // Wound like the boxes on either side, or it would be cut out of them.
+        CGMutablePathRef corner = CGPathCreateMutable();
+        CGPathMoveToPoint(corner, NULL, x, low);
+        CGPathAddLineToPoint(corner, NULL, x, low - turn);
+        CGPathAddArc(corner, NULL, x + to * turn, low - turn, turn, right ? 0 : M_PI, M_PI_2, !right);
+        CGPathCloseSubpath(corner);
+        CGPathRef both = CGPathCreateCopyByUnioningPath(p, corner, false);
+        CGPathRelease(p);
+        CGPathRelease(corner);
+        return both;
+    }
+    return p;
+}
+
+// Gives the glass of the panel its height and corners, and what hangs from it. The rows end where it does, and fade along its
+// lower edge.
+static void sync_shape(NSView *root, NSView *metal, float tall, float radius, const float *drop) {
     const NSSize all = root.bounds.size;
-    const bool whole = wide >= all.width && tall >= all.height;
-    const NSRect frame = NSMakeRect(bloodcast_from_right() ? all.width - wide : 0, root.isFlipped ? 0 : all.height - tall, wide, tall);
+    const NSRect frame = NSMakeRect(0, root.isFlipped ? 0 : all.height - tall, all.width, tall);
     root.layer.cornerRadius = radius;
-    for (NSView *v in root.subviews) {
-        const bool panel = [v.className isEqualToString:@"NSGlassEffectView"];
-        if (!panel && v != g_scrim) continue;
-        if (!NSEqualRects(v.frame, frame)) v.frame = frame;
+    NSView *panel = bloodcast_panel_in(root);
+    if ([panel.className isEqualToString:@"NSGlassEffectView"]) {
+#if __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000
+        if (@available(macOS 26.0, *)) melt(root, panel, metal.bounds.size.height, tall, drop);
+#endif
+        if (panel.superview == root && !NSEqualRects(panel.frame, frame)) panel.frame = frame;
         // The window cuts them to its own corners.
-        if (panel && [[v valueForKey:@"cornerRadius"] doubleValue] != radius) [v setValue:@(radius) forKey:@"cornerRadius"];
-        if (!panel) v.layer.cornerRadius = whole ? 0 : radius, v.layer.cornerCurve = kCACornerCurveContinuous, v.layer.masksToBounds = !whole;
+        if ([[panel valueForKey:@"cornerRadius"] doubleValue] != radius) [panel setValue:@(radius) forKey:@"cornerRadius"];
+    }
+    // The shade has the outline of the glass.
+    const CGFloat deep = fmax(tall, drop[0] > 0 ? drop[1] : 0);
+    const NSRect shaded = NSMakeRect(0, root.isFlipped ? 0 : all.height - deep, all.width, deep);
+    if (!NSEqualRects(g_scrim.frame, shaded)) g_scrim.frame = shaded;
+    g_shaded = tall;
+    CALayer *l = g_scrim.layer;
+    const bool plain = !(drop[0] > 0) || drop[1] <= tall, whole = tall >= all.height;
+    l.cornerRadius = whole || !plain ? 0 : radius;
+    l.cornerCurve = kCACornerCurveContinuous;
+    l.masksToBounds = !whole;
+    if (plain) l.mask = nil;
+    else {
+        CAShapeLayer *cut = (CAShapeLayer *)l.mask ?: [CAShapeLayer layer];
+        CGPathRef p = rim_of(NSMakeRect(0, deep - tall, all.width, tall), radius, drop, bloodcast_from_right());
+        cut.frame = l.bounds;
+        cut.path = p;
+        CGPathRelease(p);
+        if (l.mask != cut) l.mask = cut;
     }
     if (!g_fade) return;
     // What is drawn of the edge is taller than a bar, and cut to it.
-    const CGFloat shown = fmax(tall, g_head + 2 * CORNER + 2), rows = fmin(g_wide, wide), rest = fmax(0, wide - rows);
+    const CGFloat shown = fmax(tall, g_head + 2 * CORNER + 2), rows = fmin(g_wide, all.width), rest = all.width - rows;
     const bool right = bloodcast_from_right(), down = g_fade.contentsAreFlipped;
-    g_fade.frame = CGRectMake(0, down ? 0 : metal.layer.bounds.size.height - tall, all.width, tall);
+    g_fade.frame = CGRectMake(0, down ? 0 : metal.layer.bounds.size.height - deep, all.width, deep);
+    g_panel.frame = CGRectMake(0, down ? 0 : deep - tall, all.width, tall);
+    g_hung.frame = CGRectMake(right ? all.width - drop[0] : 0, down ? tall : 0, drop[0], deep - tall);
     const CGFloat y = down ? 0 : tall - shown;
-    g_rows.frame = CGRectMake(right ? all.width - rows : 0, y, rows, shown);
-    g_rest.frame = CGRectMake(right ? all.width - wide : rows, y, rest, shown);
+    g_rows.frame = CGRectMake(right ? rest : 0, y, rows, shown);
+    g_rest.frame = CGRectMake(right ? 0 : rows, y, rest, shown);
 }
 
 // Lays the scrim, the edge where rows fade, and one glass control for each (x, y, w, h, corner radius, opacity) in
-// `rects`, in points from the window's top left. `edge` goes on after what `sync_fade` takes with the width of the panel, its
-// height and its corners. A control with no size is hidden. `scrim_alpha` is for Linux. Returns 1,
+// `rects`, in points from the window's top left. `edge` goes on after what `sync_fade` takes with the height of the panel and
+// its corners, and the width, height, corners and turn of the list that comes out of a bar. A control with no size is hidden. `scrim_alpha` is for Linux. Returns 1,
 // or 0 when native glass is unavailable.
 uint64_t bloodcast_glass_sync(float scrim_alpha, float fade_h, const float *edge, size_t edges, const float *rects, size_t count) {
     (void)scrim_alpha;
     if (![NSThread isMainThread]) return 0;
     // It has all its height for as long as the glass moves: macOS shows a new size and what is in it a moment apart.
-    if (edges == 8) bloodcast_palette_tall(edge[6] > edge[0] + 0.01f ? bloodcast_words_view().bounds.size.height : edge[0]);
+    if (edges == 11) bloodcast_palette_tall(fmaxf(edge[5], edge[8]) > edge[0] + 0.01f ? bloodcast_words_view().bounds.size.height : edge[0]);
 #if __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000
     if (@available(macOS 26.0, *)) {
         NSView *root = g_root;
@@ -237,9 +314,9 @@ uint64_t bloodcast_glass_sync(float scrim_alpha, float fade_h, const float *edge
             g_scrim.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
             [root addSubview:g_scrim positioned:NSWindowBelow relativeTo:metal];
         }
-        if (edges == 8) {
+        if (edges == 11) {
             sync_fade(metal, fade_h, edge);
-            sync_shape(root, metal, edge[5], edge[6], edge[7]);
+            sync_shape(root, metal, edge[5], edge[6], edge + 7);
         }
         bloodcast_sync_shade();
         bloodcast_liquid(root.window);
@@ -263,7 +340,6 @@ uint64_t bloodcast_glass_sync(float scrim_alpha, float fade_h, const float *edge
             g.alphaValue = r[5];
             g.cornerRadius = r[4];
             if (!NSEqualRects(g.frame, frame)) g.frame = frame;
-            if (ROUND(i) && !g.contentView) shade_round(g);
         }
         [CATransaction commit];
         return 1;

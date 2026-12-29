@@ -77,10 +77,10 @@ static CALayer *layer_behind(CALayer *l) {
     return nil;
 }
 
-static NSView *panel_in(NSView *v) {
+NSView *bloodcast_panel_in(NSView *v) {
     if ([v.className isEqualToString:@"NSGlassEffectView"]) return v;
     for (NSView *s in v.subviews) {
-        NSView *found = panel_in(s);
+        NSView *found = bloodcast_panel_in(s);
         if (found) return found;
     }
     return nil;
@@ -147,8 +147,13 @@ void bloodcast_liquid(NSWindow *w) {
         follow_moves();
     }
     // Not the glass of buttons in the title bar.
-    NSView *panel = panel_in(w.contentView);
-    if (!p->behind) p->behind = layer_behind(panel.layer);
+    NSView *panel = bloodcast_panel_in(w.contentView);
+    if (!p->behind) {
+        // In a container the glass is a layer of that.
+        NSView *from = panel;
+        while (from && from.superview != w.contentView) from = from.superview;
+        p->behind = layer_behind(from.layer);
+    }
     // In a low one the bends from above and below would meet in a crease.
     p->wide = fminf(BEND_WIDE, 0.4f * (float)panel.bounds.size.height);
     p->bend = BEND * p->wide / BEND_WIDE;

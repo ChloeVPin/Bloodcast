@@ -1,26 +1,21 @@
-/// The search as a bar, for those who want it like that: only the field, with three round buttons beside it. It unfolds to
-/// the whole window once there is something to show, and folds on Esc. One spring moves all of it. Folded, the window on
-/// screen is only as tall as the bar, see `bloodcast_palette_tall` in native/mac/glass.m.
+/// The search as a bar, for those who want it like that: only the field. It unfolds to the whole window while there is
+/// something to show, and folds when there is nothing any more. One spring moves all of it. Folded, the window on screen is
+/// only as tall as the bar, see `bloodcast_palette_tall` in native/mac/glass.m.
 namespace bloodcast
 
-/// The bar and its buttons are together as wide as the window, so that nothing moves sideways when it unfolds.
-pub const FOLDED_W: f32 = WIN_W - 3.0 * (HEADER_H + ROUND_GAP)
-const ROUND_GAP: f32 = 8.0
-/// What the buttons open, from the left.
-pub const ROUNDS: [Mode; 3] = [Mode.Files, Mode.Clipboard, Mode.Emoji]
 const UNFOLD: ui.motion.Token = ui.motion.Token { enter: ui.motion.Spring { duration: 0.30, bounce: 0.0 }, exit: ui.motion.Spring { duration: 0.26, bounce: 0.0 } }
 /// How wide `opened_id` is when all of it shows. It tells `sync_glass` how far that is.
 const OPENED_W: f32 = 100.0
 
-fn opened_id() -> ui.Id { ui.key("root").child("rounds").child("opened") }
-fn round_id(i: u64) -> ui.Id { ui.key("root").child("rounds").child("row").child("round_$i") }
+fn opened_id() -> ui.Id { ui.key("root").child("opened") }
+
+/// Whether the user looks for something, or at a view.
+priv fn is_used(s: State) -> bool { s.composing || s.query.len() > 0u64 || is_inside(s) }
 
 /// Whether there is something that a bar has no room for.
-fn needs_room(s: State) -> bool {
-    s.setup.on || s.menu.open || s.composing || s.query.len() > 0u64 || s.status.len() > 0u64 || is_inside(s) || s.timers.len() > 0u64 || s.watch is .Some(_)
-}
+fn needs_room(s: State) -> bool { is_used(s) || s.setup.on || (s.menu.open && !s.menu.drops) || s.status.len() > 0u64 || s.timers.len() > 0u64 || s.watch is .Some(_) }
 
-priv fn wants_bar(s: State) -> bool { s.prefs.bar && s.os is .Mac }
+fn wants_bar(s: State) -> bool { s.prefs.bar && s.os is .Mac }
 
 /// Whether only the bar shows, or is about to.
 pub fn is_bar(s: State) -> bool { wants_bar(s) && !s.unfolded && !needs_room(s) }
@@ -28,85 +23,44 @@ pub fn is_bar(s: State) -> bool { wants_bar(s) && !s.unfolded && !needs_room(s) 
 /// How tall the window is once nothing moves.
 pub fn wanted_h(s: State) -> f32 { if is_bar(s) { HEADER_H } else { WIN_H } }
 
-/// What was unfolded stays so while the user deletes the last letter, until Esc or the next opening.
-/// A menu that opened from the bar takes the room back with it.
-pub fn stay_unfolded(mut s: State) { if wants_bar(s) && needs_room(s) && !s.menu.open { s.unfolded = true } }
-
 /// Do what the user asks for. As a bar it only unfolds for what is about a row, as nobody can choose what they don't see.
 pub fn take_in(mut s: State, move msg: Msg) {
-    if is_bar(s) {
+    if is_bar(s) && !s.menu.open {
         let for_rows = match msg {
             .Move(by) => by > 0 || !recall(mut s)
             .Page(_) | .Jump(_) | .Activate(_) | .ActivateSelected | .SecondAction | .OpenActions | .RightClick { .. } | .ToggleFavorite | .Order(_) | .Side(_) | .Peek => true
             _ => false
         }
         if for_rows || s.query.len() > 0u64 {
-            s.unfolded = true
+            s.unfolded = for_rows
             s.dirty = true
             return
         }
     }
     // Esc goes one step at a time: what lies on the list, the letters or the view, the list, and then all of it.
-    let folds = msg is .Hide && !s.menu.open && !(s.look.peek && selected_file(s).len() > 0u64)
-    if folds && s.unfolded && wants_bar(s) && !needs_room(s) {
+    if msg is .Hide && s.unfolded && wants_bar(s) && !needs_room(s) && !(s.look.peek && selected_file(s).len() > 0u64) {
         s.unfolded = false
         s.dirty = true
         return
     }
+    let used = is_used(s)
     update(mut s, move msg)
-    if folds && !s.want_hide && !needs_room(s) { s.unfolded = false } else { stay_unfolded(mut s) }
+    // Without letters and out of the view it is a bar again.
+    if used && !is_used(s) { s.unfolded = false }
 }
 
 /// How far it is unfolded, from 0 to 1.
 fn unfolding(mut v: ui.View<Msg>, s: State) -> f32 { v.spring("opened_${s.shows}", if is_bar(s) { 0.0 } else { 1.0 }, UNFOLD) }
 
-/// How wide the glass of the bar is on its way to the whole window. Before macOS 26 the buttons lie on it.
-priv fn bar_w(open: f32) -> f32 { FOLDED_W + (WIN_W - FOLDED_W) * std.f32.min(1.0, open) }
-
-/// What the field leaves free at its end.
-fn beside_field(open: f32) -> f32 { WIN_W - bar_w(open) }
-
-/// How much shows of what lies at the end of a row: nothing until the glass has come that far.
-fn end_covered(open: f32) -> f32 { std.f32.max(0.0, 1.0 - beside_field(open) / EDGE) }
-
-/// The same for what lies in the footer, which waits for the lower edge.
-fn foot_covered(open: f32) -> f32 { std.f32.max(0.0, 1.0 - LIST_H * std.f32.max(0.0, 1.0 - open) / ((FOOTER_H - PILL_H) / 2.0)) }
-
-/// How much of a button is left when the glass reaches it: gone once its middle is covered.
-fn round_shown(i: u64, open: f32) -> f32 {
-    let covered = bar_w(open) - FOLDED_W - ROUND_GAP - i.to_f32() * (HEADER_H + ROUND_GAP)
-    1.0 - std.f32.max(0.0, std.f32.min(1.0, covered / (HEADER_H / 2.0)))
-}
+/// How much shows of what native glass or the lower edge would leave outside: nothing until the glass has come that far.
+fn covered(open: f32) -> f32 { std.f32.max(0.0, 1.0 - LIST_H * std.f32.max(0.0, 1.0 - open) / ((FOOTER_H - PILL_H) / 2.0)) }
 
 fn opened_now(w: ui.Scene<Msg>) -> f32 { (w.rect_of(opened_id()) ?? ui.Rect { w: OPENED_W, ..ui.Rect.zero() }).w / OPENED_W }
 
-/// The width, height and corners of the glass, for `sync_glass`.
-fn shape_of(w: ui.Scene<Msg>) -> [f32; 3] {
+/// The height and corners of the glass, for `sync_glass`.
+fn shape_of(w: ui.Scene<Msg>) -> [f32; 2] {
     let open = opened_now(w)
-    let left = 1.0 - std.f32.min(1.0, open)
-    [bar_w(open), HEADER_H + LIST_H * open, PANEL_RADIUS + (HEADER_H / 2.0 - PANEL_RADIUS) * left]
-}
-
-/// The buttons beside the bar.
-fn draw_rounds(s: State, mut v: ui.View<Msg>, open: f32) {
-    v.stack("rounds", ui.Box { w: .Fill, h: .Fixed { pt: HEADER_H } }) { mut v =>
-        v.spacer("opened", .Fixed { pt: OPENED_W * open }, .Fixed { pt: 0.0 })
-        if !(round_shown(ROUNDS.len() - 1u64, open) > 0.0) { return }
-        let base = ground(s)
-        let clear = ui.Color.clear()
-        v.row("row", ui.Box { w: .Fill, h: .Fill, gap: ROUND_GAP, justify: .End }) { mut v =>
-            for i in 0..ROUNDS.len() {
-                let shown = round_shown(i, open)
-                // The sign goes before its glass, or it would hang there for a moment.
-                let face = v.style(ui.Style { overlay: s.native_glass, blocks_input: false, opacity: std.f32.max(0.0, 2.0 * shown - 1.0) })
-                let press = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(ink_of(base, 0.020, 0.07)), pressed_bg: .Some(ink_of(base, 0.045, 0.12)), color: .Some(clear), radius: HEADER_H / 2.0, overlay: s.native_glass, blocks_input: false, opacity: shown })
-                v.stack("round_$i", ui.Box { w: .Fixed { pt: HEADER_H }, h: .Fill }) { mut v =>
-                    v.row("face", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v => icon(mut v, s, "ic", glyph_row(ROUNDS[i].symbol()), face) }
-                    v.button_box("press", s.tongue.say(ROUNDS[i].title()), .Fill, .Fill, press, .SetMode(ROUNDS[i]))
-                }
-            }
-        }
-    }
+    [HEADER_H + LIST_H * open, PANEL_RADIUS + (HEADER_H / 2.0 - PANEL_RADIUS) * (1.0 - std.f32.min(1.0, open))]
 }
 
 /// Blood's clock stands still while nothing moves, and only input moves it on. What changed by itself, such as a timer that

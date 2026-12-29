@@ -42,7 +42,8 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `palette.blood` | `State`, `Msg`, the list layout and the pure `update` function |
 | `results.blood` | What matches a query, in which order |
 | `view.blood` | Drawing the palette |
-| `shape.blood` | The search as a bar with round buttons, and how it unfolds to the window |
+| `shape.blood` | The search as a bar, and how it unfolds to the window |
+| `drop.blood` | The list of the views that comes out of the bar |
 | `menus.blood` | The rows of the menus macOS draws |
 | `sources.blood` | Commands and snippets, and what the system has to open |
 | `sources_mac.blood`, `sources_linux.blood` | Apps, settings panes and system actions of each |
@@ -144,7 +145,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `native/mac/films.m` | The videos in What’s New |
 | `native/mac/look.m` | The look the user chose in System Settings: color, icons and glass, and the tiles in Settings that have the color |
 | `native/mac/switches.m` | The switches of macOS in the setup |
-| `native/mac/glass.m` | The glass of the search: its controls, the edge where rows fade, and its size as a bar or a window |
+| `native/mac/glass.m` | The glass of the search: its controls, the edge where rows fade, its size as a bar or a window, and the list that melts into a bar |
 | `native/mac/liquid.m` | The glass of the search and of Settings: its shade, and how it bends and swings |
 | `native/linux/glass.c`, `native/linux/liquid.c` | How each kind of glass looks on Linux; how that of a window swings |
 | `native/mac/photograph.m` | Pictures of Bloodcast’s own windows, for the self-check |

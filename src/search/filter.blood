@@ -144,13 +144,13 @@ fn filter_w(mut v: ui.View<Msg>, s: State) -> f32 {
 }
 
 /// The button at the end of the field. In the search it is only its small sign until a kind was chosen, so that nothing
-/// pulls the eye from the results. Beside a bar it waits until the glass is there.
-fn draw_filter(s: State, mut v: ui.View<Msg>, open: f32) {
+/// pulls the eye from the results.
+fn draw_filter(s: State, mut v: ui.View<Msg>) {
     if !has_filter(s) { return }
     let base = ground(s)
     let quiet = is_quiet(s)
     let font = ui.Font.sized(12.0, TYPE_TITLE)
-    let st = v.style(ui.Style { bg: .Some(if quiet { ui.Color.clear() } else { wash(base, 0.024, 0.05) }), hover_bg: .Some(wash(base, 0.060, 0.10)), radius: 12.0, pad: ui.Insets.xy(11.0, 0.0), opacity: end_covered(open) })
+    let st = v.style(ui.Style { bg: .Some(if quiet { ui.Color.clear() } else { wash(base, 0.024, 0.05) }), hover_bg: .Some(wash(base, 0.060, 0.10)), radius: 12.0, pad: ui.Insets.xy(11.0, 0.0) })
     v.row("filter", ui.Box { w: .Hug, h: .Fixed { pt: 24.0 }, align: .Center, gap: 6.0, style: st }) { mut v =>
         v.on_click(.OpenFilter)
         v.describe(0u8, s.tongue.say("Filter: ${filter_name(s)}"))

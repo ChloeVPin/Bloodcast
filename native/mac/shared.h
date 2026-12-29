@@ -53,6 +53,8 @@ void bloodcast_sync_shade(void);
 void bloodcast_glass_light(bool light);
 // The view that Blood draws in, of the window with this content.
 NSView *bloodcast_metal_in(NSView *root);
+// The glass that a window lies on.
+NSView *bloodcast_panel_in(NSView *v);
 void bloodcast_liquid(NSWindow *w);
 void bloodcast_liquid_push(NSWindow *w, float by);
 // Lays the films of What's New over its words, or without any takes them away.
