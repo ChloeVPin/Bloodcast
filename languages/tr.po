@@ -714,6 +714,10 @@ msgstr "Ekran kilitlenmedi. Masaüstü ortamınıza bir ekran kilitleyici gereke
 msgid "That window is not there any more"
 msgstr "Bu pencere artık yok"
 
+#, fuzzy
+msgid "macOS did not let Bloodcast change the Dock"
+msgstr "macOS, Bloodcast’in Dock’u değiştirmesine izin vermedi"
+
 #. Register the shortcut from the settings, or say that there is none, and those of the bindings. When another app has the same one, macOS lets both answer and does not tell, unless that app keeps it for itself.
 #. {1} is a name or a text of the user’s, left as it is: caps
 #, fuzzy
@@ -811,6 +815,16 @@ msgstr "Çalıştır ve Çıktıyı Göster"
 #, fuzzy
 msgid "Run and Copy Output"
 msgstr "Çalıştır ve Çıktıyı Kopyala"
+
+#. A heading above what is used most
+#, fuzzy
+msgid "Suggestions"
+msgstr "Öneriler"
+
+#. The apps in sight that another one can be put beside: all but the line of those that are used most, which goes by that.
+#, fuzzy
+msgid "Applications"
+msgstr "Uygulamalar"
 
 #. Ask for a name for `text`, to keep it as a snippet. What was copied is pasted as it is, even with {date} in it.
 #, fuzzy
@@ -1906,6 +1920,12 @@ msgstr "Bloodcast Kılavuzu"
 msgid "Everything it can do, on GitHub"
 msgstr "Yapabildiği her şey, GitHub’da"
 
+#. Ask before the app of a row goes to the Trash.
+#. {1} is a name or a text of the user’s, left as it is: item.title
+#, fuzzy
+msgid "Move {1} to the Trash?"
+msgstr "{1} Çöp Sepeti’ne taşınsın mı?"
+
 #. Ask for the new name of the file at `path`, beginning with the one it has.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(path), 40u64)
 #, fuzzy
@@ -2016,6 +2036,11 @@ msgstr "“{1}” taşınamadı{2}"
 #, fuzzy
 msgid "Could not copy “{1}”{2}"
 msgstr "“{1}” kopyalanamadı{2}"
+
+#. {1} is words that are translated as well: app_title(s, from)
+#, fuzzy
+msgid "Quit {1} first, then try again"
+msgstr "Önce {1} uygulamasından çıkın, sonra yeniden deneyin"
 
 #, fuzzy
 msgid "Could not start it. Try again"
@@ -3006,6 +3031,11 @@ msgstr "Hızlı Notlar"
 msgid "What You Can Type"
 msgstr "Neler Yazabilirsiniz"
 
+#. What each of the round buttons beside the search bar opens: the views, and the user's favorites.
+#, fuzzy
+msgid "Apps"
+msgstr "Uygulamalar"
+
 #. What the empty search field says.
 #, fuzzy
 msgid "Search, calculate, or convert"
@@ -3197,6 +3227,16 @@ msgstr "Yapıştır"
 #, fuzzy
 msgid "Make Another"
 msgstr "Bir Tane Daha Üret"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Remove from Dock"
+msgstr "Dock’tan Çıkar"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add to Dock"
+msgstr "Dock’a Ekle"
 
 #. Open the actions for the selected result, its main action first.
 #, fuzzy
@@ -3670,11 +3710,6 @@ msgstr "Finder’da Göster"
 msgid "Show in Files"
 msgstr "Dosyalar’da Göster"
 
-#. What the Shortcuts page can be narrowed to.
-#, fuzzy
-msgid "System"
-msgstr "Sistem"
-
 #. The places files are looked for in.
 #, fuzzy
 msgid "Your home folder"
@@ -3963,11 +3998,6 @@ msgstr "Onaltılık"
 msgid "System Settings"
 msgstr "Sistem Ayarları"
 
-#. Index `.app` bundles from the places macOS keeps them and `~/Applications`, descending one folder deep (for example `Utilities`). Nobody can delete them, so there is no need to look, which macOS would have to ask the user for.
-#, fuzzy
-msgid "Applications"
-msgstr "Uygulamalar"
-
 #. What the chips narrow the search to, as `State.only` and in words, in the order in which they stand.
 #, fuzzy
 msgid "System actions"
@@ -4023,11 +4053,6 @@ msgstr "Google’da Ara"
 #, fuzzy
 msgid "Search {1}"
 msgstr "{1} ile Ara"
-
-#. A heading above what is used most
-#, fuzzy
-msgid "Suggestions"
-msgstr "Öneriler"
 
 #. The kind of a result
 #, fuzzy
@@ -4204,11 +4229,6 @@ msgstr "Sıfırlamak için Yeniden Tıklayın"
 msgid "Click Again to Undo"
 msgstr "Geri Almak için Yeniden Tıklayın"
 
-#. What each of the round buttons beside the search bar opens: the views, and the user's favorites.
-#, fuzzy
-msgid "Apps"
-msgstr "Uygulamalar"
-
 #. The chosen keyboard layout, which is no longer installed
 #, fuzzy
 msgid "Unavailable"
@@ -4236,11 +4256,6 @@ msgstr "Yalnızca Bloodcast uygulama olarak çalışırken"
 #, fuzzy
 msgid "Starts hidden, ready for the shortcut"
 msgstr "Gizli başlar, kısayola hazır bekler"
-
-#. The page of System Settings
-#, fuzzy
-msgid "Appearance"
-msgstr "Görünüş"
 
 #, fuzzy
 msgid "In your desktop’s settings, add a shortcut that runs “bloodcast toggle”"
@@ -4291,6 +4306,14 @@ msgstr "Bloodcast’i, bir görünümü veya Ayarlar’ı açan şimşek"
 #, fuzzy
 msgid "Paste into other apps"
 msgstr "Diğer uygulamalara yapıştır"
+
+#, fuzzy
+msgid "Show apps with a four-finger pinch"
+msgstr "Uygulamaları dört parmağı kıstırarak göster"
+
+#, fuzzy
+msgid "Spread them to close. Turn off the gesture of macOS in System Settings, Trackpad, More Gestures"
+msgstr "Kapatmak için parmakları açın. macOS hareketini şuradan kapatın: Sistem Ayarları > İzleme Dörtgeni > Daha Fazla Hareket"
 
 #. A choice for Keyboard layout on open
 #, fuzzy
@@ -4644,6 +4667,11 @@ msgstr "Kullanılanlar"
 #, fuzzy
 msgid "Commands and views"
 msgstr "Komutlar ve görünümler"
+
+#. What the Shortcuts page can be narrowed to.
+#, fuzzy
+msgid "System"
+msgstr "Sistem"
 
 #. The kind of a result
 #, fuzzy
@@ -5016,6 +5044,11 @@ msgstr "Erişilebilirlik"
 #, fuzzy
 msgid "AirDrop & Handoff"
 msgstr "AirDrop ve Handoff"
+
+#. The page of System Settings
+#, fuzzy
+msgid "Appearance"
+msgstr "Görünüş"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
@@ -5695,16 +5728,16 @@ msgid "No notes yet"
 msgstr "Henüz not yok"
 
 #, fuzzy
+msgid "Nothing to show"
+msgstr "Gösterilecek bir şey yok"
+
+#, fuzzy
 msgid "Nothing listens on a port"
 msgstr "Port dinleyen program yok"
 
 #, fuzzy
 msgid "Nothing is running"
 msgstr "Çalışan bir şey yok"
-
-#, fuzzy
-msgid "Nothing to show"
-msgstr "Gösterilecek bir şey yok"
 
 #, fuzzy
 msgid "Install one, such as Noto Color Emoji"

@@ -701,6 +701,10 @@ msgstr "화면이 잠기지 않았습니다. 화면 잠금 프로그램이 필�
 msgid "That window is not there any more"
 msgstr "창이 더 이상 없습니다"
 
+#, fuzzy
+msgid "macOS did not let Bloodcast change the Dock"
+msgstr "macOS가 Bloodcast의 Dock 변경을 허용하지 않았습니다"
+
 #. Register the shortcut from the settings, or say that there is none, and those of the bindings. When another app has the same one, macOS lets both answer and does not tell, unless that app keeps it for itself.
 #. {1} is a name or a text of the user’s, left as it is: caps
 #, fuzzy
@@ -797,6 +801,16 @@ msgstr "실행하고 출력 보기"
 #, fuzzy
 msgid "Run and Copy Output"
 msgstr "실행하고 출력 복사"
+
+#. A heading above what is used most
+#, fuzzy
+msgid "Suggestions"
+msgstr "제안"
+
+#. The apps in sight that another one can be put beside: all but the line of those that are used most, which goes by that.
+#, fuzzy
+msgid "Applications"
+msgstr "응용 프로그램"
 
 #. Ask for a name for `text`, to keep it as a snippet. What was copied is pasted as it is, even with {date} in it.
 #, fuzzy
@@ -1875,6 +1889,12 @@ msgstr "Bloodcast 설명서"
 msgid "Everything it can do, on GitHub"
 msgstr "모든 기능 안내, GitHub에서 보기"
 
+#. Ask before the app of a row goes to the Trash.
+#. {1} is a name or a text of the user’s, left as it is: item.title
+#, fuzzy
+msgid "Move {1} to the Trash?"
+msgstr "{1}을(를) 휴지통으로 옮길까요?"
+
 #. Ask for the new name of the file at `path`, beginning with the one it has.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(path), 40u64)
 #, fuzzy
@@ -1985,6 +2005,11 @@ msgstr "‘{1}’ 이동 실패{2}"
 #, fuzzy
 msgid "Could not copy “{1}”{2}"
 msgstr "‘{1}’ 복사 실패{2}"
+
+#. {1} is words that are translated as well: app_title(s, from)
+#, fuzzy
+msgid "Quit {1} first, then try again"
+msgstr "먼저 {1}을(를) 종료한 다음 다시 시도하세요"
 
 #, fuzzy
 msgid "Could not start it. Try again"
@@ -2973,6 +2998,11 @@ msgstr "빠른 메모"
 msgid "What You Can Type"
 msgstr "입력할 수 있는 것"
 
+#. What each of the round buttons beside the search bar opens: the views, and the user's favorites.
+#, fuzzy
+msgid "Apps"
+msgstr "앱"
+
 #. What the empty search field says.
 #, fuzzy
 msgid "Search, calculate, or convert"
@@ -3164,6 +3194,16 @@ msgstr "붙여넣기"
 #, fuzzy
 msgid "Make Another"
 msgstr "하나 더 만들기"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Remove from Dock"
+msgstr "Dock에서 제거"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add to Dock"
+msgstr "Dock에 추가"
 
 #. Open the actions for the selected result, its main action first.
 #, fuzzy
@@ -3637,11 +3677,6 @@ msgstr "Finder에서 보기"
 msgid "Show in Files"
 msgstr "파일 관리자에서 보기"
 
-#. What the Shortcuts page can be narrowed to.
-#, fuzzy
-msgid "System"
-msgstr "시스템"
-
 #. The places files are looked for in.
 #, fuzzy
 msgid "Your home folder"
@@ -3928,11 +3963,6 @@ msgstr "16진수"
 msgid "System Settings"
 msgstr "시스템 설정"
 
-#. Index `.app` bundles from the places macOS keeps them and `~/Applications`, descending one folder deep (for example `Utilities`). Nobody can delete them, so there is no need to look, which macOS would have to ask the user for.
-#, fuzzy
-msgid "Applications"
-msgstr "응용 프로그램"
-
 #. What the chips narrow the search to, as `State.only` and in words, in the order in which they stand.
 #, fuzzy
 msgid "System actions"
@@ -3988,11 +4018,6 @@ msgstr "Google에서 검색"
 #, fuzzy
 msgid "Search {1}"
 msgstr "{1}에서 검색"
-
-#. A heading above what is used most
-#, fuzzy
-msgid "Suggestions"
-msgstr "제안"
 
 #. The kind of a result
 #, fuzzy
@@ -4164,11 +4189,6 @@ msgstr "한 번 더 클릭하면 재설정"
 msgid "Click Again to Undo"
 msgstr "한 번 더 클릭하면 되돌리기"
 
-#. What each of the round buttons beside the search bar opens: the views, and the user's favorites.
-#, fuzzy
-msgid "Apps"
-msgstr "앱"
-
 #. The chosen keyboard layout, which is no longer installed
 #, fuzzy
 msgid "Unavailable"
@@ -4196,11 +4216,6 @@ msgstr "Bloodcast를 앱으로 실행할 때만 가능합니다"
 #, fuzzy
 msgid "Starts hidden, ready for the shortcut"
 msgstr "창 없이 시작되며 단축키로 바로 열 수 있습니다"
-
-#. The page of System Settings
-#, fuzzy
-msgid "Appearance"
-msgstr "화면 모드"
 
 #, fuzzy
 msgid "In your desktop’s settings, add a shortcut that runs “bloodcast toggle”"
@@ -4251,6 +4266,14 @@ msgstr "Bloodcast, 각 화면, 설정을 여는 번개 아이콘"
 #, fuzzy
 msgid "Paste into other apps"
 msgstr "다른 앱에 붙여넣기"
+
+#, fuzzy
+msgid "Show apps with a four-finger pinch"
+msgstr "네 손가락을 모아 앱 보기"
+
+#, fuzzy
+msgid "Spread them to close. Turn off the gesture of macOS in System Settings, Trackpad, More Gestures"
+msgstr "손가락을 펼치면 닫힙니다. macOS의 제스처는 시스템 설정 > 트랙패드 > 추가 제스처에서 끄세요"
 
 #. A choice for Keyboard layout on open
 #, fuzzy
@@ -4603,6 +4626,11 @@ msgstr "사용 중"
 #, fuzzy
 msgid "Commands and views"
 msgstr "명령 및 화면"
+
+#. What the Shortcuts page can be narrowed to.
+#, fuzzy
+msgid "System"
+msgstr "시스템"
 
 #. The kind of a result
 #, fuzzy
@@ -4974,6 +5002,11 @@ msgstr "손쉬운 사용"
 #, fuzzy
 msgid "AirDrop & Handoff"
 msgstr "AirDrop 및 Handoff"
+
+#. The page of System Settings
+#, fuzzy
+msgid "Appearance"
+msgstr "화면 모드"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
@@ -5651,16 +5684,16 @@ msgid "No notes yet"
 msgstr "아직 메모가 없습니다"
 
 #, fuzzy
+msgid "Nothing to show"
+msgstr "표시할 내용 없음"
+
+#, fuzzy
 msgid "Nothing listens on a port"
 msgstr "사용 중인 포트가 없습니다"
 
 #, fuzzy
 msgid "Nothing is running"
 msgstr "실행 중인 항목 없음"
-
-#, fuzzy
-msgid "Nothing to show"
-msgstr "표시할 내용 없음"
 
 #, fuzzy
 msgid "Install one, such as Noto Color Emoji"

@@ -721,6 +721,10 @@ msgstr "স্ক্রিন লক হয়নি। আপনার ডে�
 msgid "That window is not there any more"
 msgstr "উইন্ডোটি আর নেই"
 
+#, fuzzy
+msgid "macOS did not let Bloodcast change the Dock"
+msgstr "macOS Bloodcast-কে Dock বদলাতে দেয়নি"
+
 #. Register the shortcut from the settings, or say that there is none, and those of the bindings. When another app has the same one, macOS lets both answer and does not tell, unless that app keeps it for itself.
 #. {1} is a name or a text of the user’s, left as it is: caps
 #, fuzzy
@@ -818,6 +822,16 @@ msgstr "চালিয়ে আউটপুট দেখান"
 #, fuzzy
 msgid "Run and Copy Output"
 msgstr "চালিয়ে আউটপুট কপি করুন"
+
+#. A heading above what is used most
+#, fuzzy
+msgid "Suggestions"
+msgstr "সাজেশন"
+
+#. The apps in sight that another one can be put beside: all but the line of those that are used most, which goes by that.
+#, fuzzy
+msgid "Applications"
+msgstr "অ্যাপ্লিকেশন"
 
 #. Ask for a name for `text`, to keep it as a snippet. What was copied is pasted as it is, even with {date} in it.
 #, fuzzy
@@ -1914,6 +1928,12 @@ msgstr "Bloodcast গাইড"
 msgid "Everything it can do, on GitHub"
 msgstr "এটি যা যা পারে, সব GitHub-এ"
 
+#. Ask before the app of a row goes to the Trash.
+#. {1} is a name or a text of the user’s, left as it is: item.title
+#, fuzzy
+msgid "Move {1} to the Trash?"
+msgstr "{1} ট্র্যাশে সরাবেন?"
+
 #. Ask for the new name of the file at `path`, beginning with the one it has.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(path), 40u64)
 #, fuzzy
@@ -2024,6 +2044,11 @@ msgstr "“{1}” সরানো যায়নি{2}"
 #, fuzzy
 msgid "Could not copy “{1}”{2}"
 msgstr "“{1}” কপি করা যায়নি{2}"
+
+#. {1} is words that are translated as well: app_title(s, from)
+#, fuzzy
+msgid "Quit {1} first, then try again"
+msgstr "আগে {1} বন্ধ করুন, তারপর আবার চেষ্টা করুন"
 
 #, fuzzy
 msgid "Could not start it. Try again"
@@ -3014,6 +3039,11 @@ msgstr "কুইক নোট"
 msgid "What You Can Type"
 msgstr "যা যা লিখতে পারেন"
 
+#. What each of the round buttons beside the search bar opens: the views, and the user's favorites.
+#, fuzzy
+msgid "Apps"
+msgstr "অ্যাপ"
+
 #. What the empty search field says.
 #, fuzzy
 msgid "Search, calculate, or convert"
@@ -3205,6 +3235,16 @@ msgstr "পেস্ট করুন"
 #, fuzzy
 msgid "Make Another"
 msgstr "আরেকটি তৈরি করুন"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Remove from Dock"
+msgstr "Dock থেকে সরান"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add to Dock"
+msgstr "Dock-এ যোগ করুন"
 
 #. Open the actions for the selected result, its main action first.
 #, fuzzy
@@ -3678,11 +3718,6 @@ msgstr "Finder-এ দেখান"
 msgid "Show in Files"
 msgstr "ফাইল ম্যানেজারে দেখান"
 
-#. What the Shortcuts page can be narrowed to.
-#, fuzzy
-msgid "System"
-msgstr "সিস্টেম"
-
 #. The places files are looked for in.
 #, fuzzy
 msgid "Your home folder"
@@ -3971,11 +4006,6 @@ msgstr "হেক্স"
 msgid "System Settings"
 msgstr "System Settings"
 
-#. Index `.app` bundles from the places macOS keeps them and `~/Applications`, descending one folder deep (for example `Utilities`). Nobody can delete them, so there is no need to look, which macOS would have to ask the user for.
-#, fuzzy
-msgid "Applications"
-msgstr "অ্যাপ্লিকেশন"
-
 #. What the chips narrow the search to, as `State.only` and in words, in the order in which they stand.
 #, fuzzy
 msgid "System actions"
@@ -4031,11 +4061,6 @@ msgstr "Google-এ সার্চ করুন"
 #, fuzzy
 msgid "Search {1}"
 msgstr "{1}-এ সার্চ করুন"
-
-#. A heading above what is used most
-#, fuzzy
-msgid "Suggestions"
-msgstr "সাজেশন"
 
 #. The kind of a result
 #, fuzzy
@@ -4212,11 +4237,6 @@ msgstr "রিসেট করতে আবার ক্লিক করুন"
 msgid "Click Again to Undo"
 msgstr "পূর্বাবস্থায় ফেরাতে আবার ক্লিক করুন"
 
-#. What each of the round buttons beside the search bar opens: the views, and the user's favorites.
-#, fuzzy
-msgid "Apps"
-msgstr "অ্যাপ"
-
 #. The chosen keyboard layout, which is no longer installed
 #, fuzzy
 msgid "Unavailable"
@@ -4244,11 +4264,6 @@ msgstr "শুধু Bloodcast অ্যাপ হিসেবে চললে"
 #, fuzzy
 msgid "Starts hidden, ready for the shortcut"
 msgstr "আড়ালে চালু হয়, শর্টকাট চাপলেই আসে"
-
-#. The page of System Settings
-#, fuzzy
-msgid "Appearance"
-msgstr "অ্যাপিয়ারেন্স"
 
 #, fuzzy
 msgid "In your desktop’s settings, add a shortcut that runs “bloodcast toggle”"
@@ -4299,6 +4314,14 @@ msgstr "বজ্রচিহ্ন, যা Bloodcast, কোনো ভিউ �
 #, fuzzy
 msgid "Paste into other apps"
 msgstr "অন্য অ্যাপে পেস্ট করুন"
+
+#, fuzzy
+msgid "Show apps with a four-finger pinch"
+msgstr "চার আঙুলের পিঞ্চে অ্যাপ দেখান"
+
+#, fuzzy
+msgid "Spread them to close. Turn off the gesture of macOS in System Settings, Trackpad, More Gestures"
+msgstr "বন্ধ করতে আঙুল ছড়ান। macOS-এর জেসচারটি System Settings > Trackpad > More Gestures-এ বন্ধ করুন"
 
 #. A choice for Keyboard layout on open
 #, fuzzy
@@ -4652,6 +4675,11 @@ msgstr "ব্যবহার হচ্ছে"
 #, fuzzy
 msgid "Commands and views"
 msgstr "কমান্ড ও ভিউ"
+
+#. What the Shortcuts page can be narrowed to.
+#, fuzzy
+msgid "System"
+msgstr "সিস্টেম"
 
 #. The kind of a result
 #, fuzzy
@@ -5024,6 +5052,11 @@ msgstr "সহায়ক পরিষেবা"
 #, fuzzy
 msgid "AirDrop & Handoff"
 msgstr "AirDrop ও Handoff"
+
+#. The page of System Settings
+#, fuzzy
+msgid "Appearance"
+msgstr "অ্যাপিয়ারেন্স"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
@@ -5703,16 +5736,16 @@ msgid "No notes yet"
 msgstr "এখনো কোনো নোট নেই"
 
 #, fuzzy
+msgid "Nothing to show"
+msgstr "দেখানোর মতো কিছু নেই"
+
+#, fuzzy
 msgid "Nothing listens on a port"
 msgstr "কোনো পোর্ট ব্যবহার হচ্ছে না"
 
 #, fuzzy
 msgid "Nothing is running"
 msgstr "কিছু চলছে না"
-
-#, fuzzy
-msgid "Nothing to show"
-msgstr "দেখানোর মতো কিছু নেই"
 
 #, fuzzy
 msgid "Install one, such as Noto Color Emoji"

@@ -717,6 +717,10 @@ msgstr "ಸ್ಕ್ರೀನ್ ಲಾಕ್ ಆಗಲಿಲ್ಲ. ನಿಮ�
 msgid "That window is not there any more"
 msgstr "ಆ ವಿಂಡೋ ಈಗ ಅಲ್ಲಿಲ್ಲ"
 
+#, fuzzy
+msgid "macOS did not let Bloodcast change the Dock"
+msgstr "Dock ಬದಲಾಯಿಸಲು macOS Bloodcast ಗೆ ಅನುಮತಿಸಲಿಲ್ಲ"
+
 #. Register the shortcut from the settings, or say that there is none, and those of the bindings. When another app has the same one, macOS lets both answer and does not tell, unless that app keeps it for itself.
 #. {1} is a name or a text of the user’s, left as it is: caps
 #, fuzzy
@@ -814,6 +818,16 @@ msgstr "ರನ್ ಮಾಡಿ ಔಟ್‌ಪುಟ್ ತೋರಿಸಿ"
 #, fuzzy
 msgid "Run and Copy Output"
 msgstr "ರನ್ ಮಾಡಿ ಔಟ್‌ಪುಟ್ ನಕಲಿಸಿ"
+
+#. A heading above what is used most
+#, fuzzy
+msgid "Suggestions"
+msgstr "ಸಲಹೆಗಳು"
+
+#. The apps in sight that another one can be put beside: all but the line of those that are used most, which goes by that.
+#, fuzzy
+msgid "Applications"
+msgstr "ಆ್ಯಪ್‌ಗಳು"
 
 #. Ask for a name for `text`, to keep it as a snippet. What was copied is pasted as it is, even with {date} in it.
 #, fuzzy
@@ -1912,6 +1926,12 @@ msgstr "Bloodcast ಮಾರ್ಗದರ್ಶಿ"
 msgid "Everything it can do, on GitHub"
 msgstr "ಇದು ಮಾಡಬಲ್ಲ ಎಲ್ಲವೂ, GitHub ನಲ್ಲಿ"
 
+#. Ask before the app of a row goes to the Trash.
+#. {1} is a name or a text of the user’s, left as it is: item.title
+#, fuzzy
+msgid "Move {1} to the Trash?"
+msgstr "{1} ಅನ್ನು ಅನುಪಯುಕ್ತಕ್ಕೆ ಸರಿಸುವುದೇ?"
+
 #. Ask for the new name of the file at `path`, beginning with the one it has.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(path), 40u64)
 #, fuzzy
@@ -2022,6 +2042,11 @@ msgstr "“{1}” ಸರಿಸಲಾಗಲಿಲ್ಲ{2}"
 #, fuzzy
 msgid "Could not copy “{1}”{2}"
 msgstr "“{1}” ನಕಲಿಸಲಾಗಲಿಲ್ಲ{2}"
+
+#. {1} is words that are translated as well: app_title(s, from)
+#, fuzzy
+msgid "Quit {1} first, then try again"
+msgstr "ಮೊದಲು {1} ಮುಚ್ಚಿ, ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ"
 
 #, fuzzy
 msgid "Could not start it. Try again"
@@ -3012,6 +3037,11 @@ msgstr "ತ್ವರಿತ ಟಿಪ್ಪಣಿಗಳು"
 msgid "What You Can Type"
 msgstr "ಏನೆಲ್ಲಾ ಟೈಪ್ ಮಾಡಬಹುದು"
 
+#. What each of the round buttons beside the search bar opens: the views, and the user's favorites.
+#, fuzzy
+msgid "Apps"
+msgstr "ಆ್ಯಪ್‌ಗಳು"
+
 #. What the empty search field says.
 #, fuzzy
 msgid "Search, calculate, or convert"
@@ -3203,6 +3233,16 @@ msgstr "ಅಂಟಿಸಿ"
 #, fuzzy
 msgid "Make Another"
 msgstr "ಇನ್ನೊಂದನ್ನು ರಚಿಸಿ"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Remove from Dock"
+msgstr "Dock ನಿಂದ ತೆಗೆದುಹಾಕಿ"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add to Dock"
+msgstr "Dock ಗೆ ಸೇರಿಸಿ"
 
 #. Open the actions for the selected result, its main action first.
 #, fuzzy
@@ -3676,11 +3716,6 @@ msgstr "Finder ನಲ್ಲಿ ತೋರಿಸಿ"
 msgid "Show in Files"
 msgstr "ಫೈಲ್‌ಗಳಲ್ಲಿ ತೋರಿಸಿ"
 
-#. What the Shortcuts page can be narrowed to.
-#, fuzzy
-msgid "System"
-msgstr "ಸಿಸ್ಟಂ"
-
 #. The places files are looked for in.
 #, fuzzy
 msgid "Your home folder"
@@ -3969,11 +4004,6 @@ msgstr "ಹೆಕ್ಸ್"
 msgid "System Settings"
 msgstr "System Settings"
 
-#. Index `.app` bundles from the places macOS keeps them and `~/Applications`, descending one folder deep (for example `Utilities`). Nobody can delete them, so there is no need to look, which macOS would have to ask the user for.
-#, fuzzy
-msgid "Applications"
-msgstr "ಆ್ಯಪ್‌ಗಳು"
-
 #. What the chips narrow the search to, as `State.only` and in words, in the order in which they stand.
 #, fuzzy
 msgid "System actions"
@@ -4029,11 +4059,6 @@ msgstr "Google ನಲ್ಲಿ ಹುಡುಕಿ"
 #, fuzzy
 msgid "Search {1}"
 msgstr "{1} ನಲ್ಲಿ ಹುಡುಕಿ"
-
-#. A heading above what is used most
-#, fuzzy
-msgid "Suggestions"
-msgstr "ಸಲಹೆಗಳು"
 
 #. The kind of a result
 #, fuzzy
@@ -4210,11 +4235,6 @@ msgstr "ಮರುಹೊಂದಿಸಲು ಮತ್ತೆ ಕ್ಲಿಕ್ ಮ
 msgid "Click Again to Undo"
 msgstr "ಅನ್‌ಡು ಮಾಡಲು ಮತ್ತೆ ಕ್ಲಿಕ್ ಮಾಡಿ"
 
-#. What each of the round buttons beside the search bar opens: the views, and the user's favorites.
-#, fuzzy
-msgid "Apps"
-msgstr "ಆ್ಯಪ್‌ಗಳು"
-
 #. The chosen keyboard layout, which is no longer installed
 #, fuzzy
 msgid "Unavailable"
@@ -4242,11 +4262,6 @@ msgstr "Bloodcast ಆ್ಯಪ್ ಆಗಿ ಚಾಲನೆಯಲ್ಲಿದ್
 #, fuzzy
 msgid "Starts hidden, ready for the shortcut"
 msgstr "ಕಾಣದಂತೆ ಪ್ರಾರಂಭವಾಗಿ, ಶಾರ್ಟ್‌ಕಟ್‌ಗೆ ಸಿದ್ಧವಾಗಿರುತ್ತದೆ"
-
-#. The page of System Settings
-#, fuzzy
-msgid "Appearance"
-msgstr "ಗೋಚರತೆ"
 
 #, fuzzy
 msgid "In your desktop’s settings, add a shortcut that runs “bloodcast toggle”"
@@ -4297,6 +4312,14 @@ msgstr "Bloodcast, ವೀಕ್ಷಣೆ ಅಥವಾ ಸೆಟ್ಟಿಂಗ�
 #, fuzzy
 msgid "Paste into other apps"
 msgstr "ಬೇರೆ ಆ್ಯಪ್‌ಗಳಿಗೆ ಅಂಟಿಸಿ"
+
+#, fuzzy
+msgid "Show apps with a four-finger pinch"
+msgstr "ನಾಲ್ಕು ಬೆರಳುಗಳ ಪಿಂಚ್‌ನಿಂದ ಆ್ಯಪ್‌ಗಳನ್ನು ತೋರಿಸಿ"
+
+#, fuzzy
+msgid "Spread them to close. Turn off the gesture of macOS in System Settings, Trackpad, More Gestures"
+msgstr "ಮುಚ್ಚಲು ಬೆರಳುಗಳನ್ನು ಹರಡಿ. macOS ಸನ್ನೆಯನ್ನು System Settings > Trackpad > More Gestures ನಲ್ಲಿ ಆಫ್ ಮಾಡಿ"
 
 #. A choice for Keyboard layout on open
 #, fuzzy
@@ -4650,6 +4673,11 @@ msgstr "ಬಳಕೆಯಲ್ಲಿರುವವು"
 #, fuzzy
 msgid "Commands and views"
 msgstr "ಕಮಾಂಡ್‌ಗಳು ಮತ್ತು ವೀಕ್ಷಣೆಗಳು"
+
+#. What the Shortcuts page can be narrowed to.
+#, fuzzy
+msgid "System"
+msgstr "ಸಿಸ್ಟಂ"
 
 #. The kind of a result
 #, fuzzy
@@ -5022,6 +5050,11 @@ msgstr "ಆ್ಯಕ್ಸೆಸಬಿಲಿಟಿ"
 #, fuzzy
 msgid "AirDrop & Handoff"
 msgstr "AirDrop ಮತ್ತು Handoff"
+
+#. The page of System Settings
+#, fuzzy
+msgid "Appearance"
+msgstr "ಗೋಚರತೆ"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
@@ -5701,16 +5734,16 @@ msgid "No notes yet"
 msgstr "ಇನ್ನೂ ಟಿಪ್ಪಣಿಗಳಿಲ್ಲ"
 
 #, fuzzy
+msgid "Nothing to show"
+msgstr "ತೋರಿಸಲು ಏನೂ ಇಲ್ಲ"
+
+#, fuzzy
 msgid "Nothing listens on a port"
 msgstr "ಯಾವ ಪೋರ್ಟ್ ಕೂಡ ಬಳಕೆಯಲ್ಲಿಲ್ಲ"
 
 #, fuzzy
 msgid "Nothing is running"
 msgstr "ಏನೂ ಚಾಲನೆಯಲ್ಲಿಲ್ಲ"
-
-#, fuzzy
-msgid "Nothing to show"
-msgstr "ತೋರಿಸಲು ಏನೂ ಇಲ್ಲ"
 
 #, fuzzy
 msgid "Install one, such as Noto Color Emoji"

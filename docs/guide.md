@@ -5,6 +5,7 @@
 | Key | Does |
 |---|---|
 | Option+Space | Show or hide, from any app |
+| A pinch with four fingers | Show all apps, on a trackpad, once it is on in Settings, General. Spreading them closes it. Pull at an edge or a corner to change the size, and double-click there for the usual one. Cmd+K on an app has more, such as Add to Dock. Drag an app to another place among the others, onto the Trash in the Dock, or into a folder. A right click can move it too. What the search finds, apps and files, can be dragged out in the same way |
 | Return | Open, run or paste the selected item |
 | Cmd+Return | The next most useful thing: show an app in Finder, copy without pasting |
 | Cmd+1 to Cmd+9 | Run that result |
@@ -50,7 +51,7 @@ Bloodcast shows examples itself: type `?`, or `help timer` for those about somet
 - **One website.** `youtube cats`, `wiki ada lovelace`, `translate good morning to german`.
 - **A text to turn into another.** `uppercase hello`, `base64 hello`, `hello world in snake case`, `lorem ipsum 3`.
 - **A window command,** such as `left half` or its initials, `lh`.
-- **What an app has.** Type the name of an app and press Tab to search its open windows, what you copied in it, and the bookmarks of a browser or the projects of an editor. Esc comes back.
+- **What an app has.** Type the name of an app and press Tab to search its open windows, what you copied in it, and the bookmarks of a browser or the projects of an editor. On System Settings it searches everything that can be set there. Esc comes back.
 - **A system action or a settings pane.** Volume, media keys, Wi-Fi, lock, sleep, dark mode, Hide All Other Apps, Empty Trash, restart and more. The ones that could cost you work ask first. Pick Color copies a color from anywhere on the screen. Keep Awake keeps the computer and its display on until you choose Stop Keeping Awake or quit Bloodcast, or for as long as you say: `keep awake for 45 min`, `keep awake until 6pm`.
 - **A shortcut** from the Shortcuts app on a Mac. Return runs it, and Cmd+Return opens it there.
 - **A command,** after a `>`. See [Commands](#commands).
@@ -207,7 +208,7 @@ Everything is in `~/.bloodcast/`, created on first run. Type `New Note`, `New Sn
 | `scripts/` | Your [scripts](#scripts), also in folders |
 | `rates.tsv` | Exchange rates, while Convert currencies is on |
 | `import-undo.json` | What your imports changed, so that you can undo them |
-| `favorites.txt`, `hidden.txt`, `habits.tsv`, `timers.txt` | Written by Bloodcast. To start fresh, quit it and delete them |
+| `favorites.txt`, `hidden.txt`, `apps.txt`, `habits.tsv`, `timers.txt` | Written by Bloodcast. To start fresh, quit it and delete them |
 
 A `url` that contains `{query}` asks what to put there. Find it by its name or alias and press Return, then type. The first five are also offered for whatever you type in the search:
 
@@ -301,6 +302,7 @@ What you copy stays in memory and is never written to disk, unless you save it a
 
 ## If something doesn't work
 
+- **A pinch with four fingers opens Apps of macOS as well, or spreading them shows the desktop.** Those are the gestures of macOS. Turn them off in System Settings, Trackpad, More Gestures.
 - **Option+Space does nothing, opens two apps or can't be recorded.** Another app has it too, which Bloodcast can't always tell. Change or turn it off in that app, then record it again. Or open Bloodcast from Applications, press Cmd+, and record another one.
 - **There is no Dock icon.** That is intended. One shows only while Settings is open. Open at login is in Settings, General.
 - **macOS asks for permission.** It does so the first time you use dark mode, Empty Trash, log out, restart or shut down, and when Bloodcast first shows a file or screenshot from Desktop, Documents or Downloads.

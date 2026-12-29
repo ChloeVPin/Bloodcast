@@ -8,6 +8,7 @@
 | `results.blood` | What matches a query, in which order |
 | `view.blood` | Drawing the palette |
 | `inside.blood` | What one app has: its windows, copies, bookmarks and projects |
+| `panes.blood`, `native/mac/panes.m` | What can be set in the panes of System Settings, from the lists that macOS keeps for its own search |
 | `shape.blood` | The bar and the sheet it unfolds into, the round buttons, the chips, the rest of a title in the field, the end of a row |
 | `menus.blood` | The rows of the menus macOS draws |
 | `settings.blood` | The settings window's state, update function and what each page holds |
@@ -63,6 +64,10 @@
 | `native/mac/emoji.m` | Drawing emoji, and which ones this macOS has |
 | `native/mac/settings_mac.m` | The settings window, in AppKit |
 | `native/mac/films.m` | The videos in What’s New |
+| `apps.blood` | The view with all apps as large icons, and what the pinch does |
+| `native/mac/pinch.m`, `native/mac/pinch.inc` | The pinch with four fingers: the touches come from MultitouchSupport, a private framework that is looked up at run time |
+| `native/mac/dock.m`, `native/mac/dock.inc` | Which apps are kept in the Dock, and changing that |
+| `native/mac/drag.m`, `native/mac/drop.inc` | Dragging an app out of the grid, or to another place in it |
 | `native/mac/switches.m` | The switches of macOS in the setup |
 | `changelog.blood`, `logpage.blood` | What’s New: the notes from GitHub or the app, taken apart into plain lines; the view that lays them out and shows them |
 | `type.blood`, `native/type.inc`, `native/mac/type.m` | The letters: what there are words for, what each looks like, and handing the system’s font to Blood and AppKit |

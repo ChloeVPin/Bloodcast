@@ -5,11 +5,17 @@
 - **A bar until you type.** On a Mac the search opens as a slim glass bar, and unfolds into the results as you type. Down shows your favorites and suggestions, and Esc folds it up again
 - **Three round buttons.** Move the pointer, and Apps, Files and Clipboard History appear beside the bar. Settings lets you choose what they open
 - **Search one app.** Tab on an app looks through its windows, what you copied in it, and its bookmarks or projects
+- **Inside System Settings.** Find a single setting, such as Keyboard layouts or Night Shift, and go right to it. Tab on System Settings searches only there
+- **All your apps.** The Apps button beside the bar shows every app as a large icon, and typing there searches everything. Or pinch with four fingers on a trackpad to get there from anywhere, and spread them to close. Pull at the edges of the window to make it wider or taller: the bar, the results and every view have the same size. Settings, General has the switch for the pinch
+- **Faster to come and go.** On a Mac Bloodcast opens without a fade, and closes the moment you click elsewhere
+- **Always dark.** Bloodcast has one look now, whatever the system is set to. The choice of light and dark in Settings is gone
+- **Tidy up your apps.** Drag them into the order you like, onto the Trash in the Dock, or into a folder. Apps and files can be dragged out of the search as well
+- **In the Dock.** Cmd+K on an app adds it to the Dock, or takes it out
 - **As clear as you like.** A slider in Settings says how much shows through the glass, on a Mac too
 - **The rest of the name in the field.** The search shows how the selected title goes on and what Return does with it
 - **Chips.** Narrow a search to apps, files, commands and more with one click, and click again for everything. Cmd+P goes through them, and those you use most come first
 - **Icons in your style.** Choose light, dark, clear or tinted icons in System Settings, and those in Bloodcast follow the next time it opens, its own too
-- **Larger rows.** Bigger icons, a second line that says where something is, and a bright blue row once you choose one yourself
+- **Larger rows.** Bigger icons, a second line that says where something is, and a soft light on the chosen row
 
 ## 0.1.4
 

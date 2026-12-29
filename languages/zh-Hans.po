@@ -709,6 +709,10 @@ msgstr "屏幕未能锁定，你的桌面环境可能需要安装锁屏程序"
 msgid "That window is not there any more"
 msgstr "该窗口已不存在"
 
+#, fuzzy
+msgid "macOS did not let Bloodcast change the Dock"
+msgstr "macOS 不允许 Bloodcast 更改程序坞"
+
 #. Register the shortcut from the settings, or say that there is none, and those of the bindings. When another app has the same one, macOS lets both answer and does not tell, unless that app keeps it for itself.
 #. {1} is a name or a text of the user’s, left as it is: caps
 #, fuzzy
@@ -805,6 +809,16 @@ msgstr "运行并显示输出"
 #, fuzzy
 msgid "Run and Copy Output"
 msgstr "运行并复制输出"
+
+#. A heading above what is used most
+#, fuzzy
+msgid "Suggestions"
+msgstr "建议"
+
+#. The apps in sight that another one can be put beside: all but the line of those that are used most, which goes by that.
+#, fuzzy
+msgid "Applications"
+msgstr "应用程序"
 
 #. Ask for a name for `text`, to keep it as a snippet. What was copied is pasted as it is, even with {date} in it.
 #, fuzzy
@@ -1897,6 +1911,12 @@ msgstr "Bloodcast 指南"
 msgid "Everything it can do, on GitHub"
 msgstr "全部功能介绍，在 GitHub 上"
 
+#. Ask before the app of a row goes to the Trash.
+#. {1} is a name or a text of the user’s, left as it is: item.title
+#, fuzzy
+msgid "Move {1} to the Trash?"
+msgstr "要将 {1} 移到废纸篓吗？"
+
 #. Ask for the new name of the file at `path`, beginning with the one it has.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(path), 40u64)
 #, fuzzy
@@ -2007,6 +2027,11 @@ msgstr "无法移动“{1}”{2}"
 #, fuzzy
 msgid "Could not copy “{1}”{2}"
 msgstr "无法复制“{1}”{2}"
+
+#. {1} is words that are translated as well: app_title(s, from)
+#, fuzzy
+msgid "Quit {1} first, then try again"
+msgstr "请先退出 {1}，然后再试一次"
 
 #, fuzzy
 msgid "Could not start it. Try again"
@@ -2995,6 +3020,11 @@ msgstr "快速笔记"
 msgid "What You Can Type"
 msgstr "可以输入什么"
 
+#. What each of the round buttons beside the search bar opens: the views, and the user's favorites.
+#, fuzzy
+msgid "Apps"
+msgstr "应用"
+
 #. What the empty search field says.
 #, fuzzy
 msgid "Search, calculate, or convert"
@@ -3186,6 +3216,16 @@ msgstr "粘贴"
 #, fuzzy
 msgid "Make Another"
 msgstr "换一个"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Remove from Dock"
+msgstr "从程序坞移除"
+
+#. Open the actions for the selected result, its main action first.
+#, fuzzy
+msgid "Add to Dock"
+msgstr "添加到程序坞"
 
 #. Open the actions for the selected result, its main action first.
 #, fuzzy
@@ -3659,11 +3699,6 @@ msgstr "在“访达”中显示"
 msgid "Show in Files"
 msgstr "在文件管理器中显示"
 
-#. What the Shortcuts page can be narrowed to.
-#, fuzzy
-msgid "System"
-msgstr "系统"
-
 #. The places files are looked for in.
 #, fuzzy
 msgid "Your home folder"
@@ -3950,11 +3985,6 @@ msgstr "十六进制"
 msgid "System Settings"
 msgstr "系统设置"
 
-#. Index `.app` bundles from the places macOS keeps them and `~/Applications`, descending one folder deep (for example `Utilities`). Nobody can delete them, so there is no need to look, which macOS would have to ask the user for.
-#, fuzzy
-msgid "Applications"
-msgstr "应用程序"
-
 #. What the chips narrow the search to, as `State.only` and in words, in the order in which they stand.
 #, fuzzy
 msgid "System actions"
@@ -4010,11 +4040,6 @@ msgstr "用 Google 搜索"
 #, fuzzy
 msgid "Search {1}"
 msgstr "用 {1} 搜索"
-
-#. A heading above what is used most
-#, fuzzy
-msgid "Suggestions"
-msgstr "建议"
 
 #. The kind of a result
 #, fuzzy
@@ -4186,11 +4211,6 @@ msgstr "再次点击以重置"
 msgid "Click Again to Undo"
 msgstr "再次点击以撤销"
 
-#. What each of the round buttons beside the search bar opens: the views, and the user's favorites.
-#, fuzzy
-msgid "Apps"
-msgstr "应用"
-
 #. The chosen keyboard layout, which is no longer installed
 #, fuzzy
 msgid "Unavailable"
@@ -4218,11 +4238,6 @@ msgstr "仅在 Bloodcast 作为应用运行时可用"
 #, fuzzy
 msgid "Starts hidden, ready for the shortcut"
 msgstr "启动后隐藏，随时可用快捷键唤出"
-
-#. The page of System Settings
-#, fuzzy
-msgid "Appearance"
-msgstr "外观"
 
 #, fuzzy
 msgid "In your desktop’s settings, add a shortcut that runs “bloodcast toggle”"
@@ -4273,6 +4288,14 @@ msgstr "闪电图标，可打开 Bloodcast、某个视图或设置"
 #, fuzzy
 msgid "Paste into other apps"
 msgstr "粘贴到其他应用"
+
+#, fuzzy
+msgid "Show apps with a four-finger pinch"
+msgstr "四指捏合显示 App"
+
+#, fuzzy
+msgid "Spread them to close. Turn off the gesture of macOS in System Settings, Trackpad, More Gestures"
+msgstr "张开手指即可关闭。请在“系统设置 > 触控板 > 更多手势”中关闭 macOS 的手势"
 
 #. A choice for Keyboard layout on open
 #, fuzzy
@@ -4625,6 +4648,11 @@ msgstr "使用中"
 #, fuzzy
 msgid "Commands and views"
 msgstr "命令和视图"
+
+#. What the Shortcuts page can be narrowed to.
+#, fuzzy
+msgid "System"
+msgstr "系统"
 
 #. The kind of a result
 #, fuzzy
@@ -4996,6 +5024,11 @@ msgstr "辅助功能"
 #, fuzzy
 msgid "AirDrop & Handoff"
 msgstr "隔空投送与接力"
+
+#. The page of System Settings
+#, fuzzy
+msgid "Appearance"
+msgstr "外观"
 
 #. A System Settings pane, opened by its extension identifier.
 #, fuzzy
@@ -5673,16 +5706,16 @@ msgid "No notes yet"
 msgstr "还没有笔记"
 
 #, fuzzy
+msgid "Nothing to show"
+msgstr "没有可显示的内容"
+
+#, fuzzy
 msgid "Nothing listens on a port"
 msgstr "没有程序在监听端口"
 
 #, fuzzy
 msgid "Nothing is running"
 msgstr "没有运行中的进程"
-
-#, fuzzy
-msgid "Nothing to show"
-msgstr "没有可显示的内容"
 
 #, fuzzy
 msgid "Install one, such as Noto Color Emoji"
