@@ -276,6 +276,8 @@ pub struct State {
     pub pinyin: Pinyin = Pinyin {}
     /// An input method, as for Chinese, has text in the search field that is not part of the query yet.
     pub composing: bool = false
+    /// The cursor is before the end of the query, or some of it is marked.
+    pub caret_inside: bool = false
     pub marked: Marked = Marked {}
     pub mode: Mode = .All
     /// The text that waits for what to put into it. The search shows nothing else then.
@@ -801,15 +803,6 @@ priv fn enter(mut s: State, m: Mode) {
 
 /// Whether the arrow in front of the search leads anywhere.
 pub fn is_inside(s: State) -> bool { s.mode != .All || is_busy(s) }
-
-/// What the empty search field says.
-pub fn field_hint(s: State) -> str {
-    if is_asking(s) { return asking_hint(s) }
-    if is_showing(s) { return s.showing.shell.name.clone() }
-    if is_reading(s) { return "What’s New" }
-    if s.mode is .Screenshots && (s.look.no_reader || !s.prefs.read_screenshots) { return "Find screenshots by name or day" }
-    if s.mode is .Menus && s.front_app.len() > 0u64 { "Find a menu item of ${s.front_app}" } else { s.mode.hint() }
-}
 
 priv fn close_menu(mut s: State) {
     s.root.menu_x = s.menu.x

@@ -1,7 +1,7 @@
 namespace bloodcast
 
 /// Where the letters of the search begin while `query` is in it.
-priv fn letters_of(query: str) -> Vec<(u64, f32)> {
+fn letters_of(query: str) -> Vec<(u64, f32)> {
     let s = State { query: query.clone() }
     let w = ui.Scene.open<Msg>(1024u64, WIN_W, WIN_H)
     let sh = ui.FakeShell {}

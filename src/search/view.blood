@@ -252,11 +252,12 @@ pub fn shown_command(item: ResultItem) -> str {
     ""
 }
 
-/// The keys that go further in the list than one row.
+/// The keys that go up and down in the list.
 fn far_keys() -> Vec<(ui.KeyIn, ui.Mods, Msg)> {
     let cmd = ui.Mods { cmd: true }
     [
-        (ui.KeyIn.PageDown, ui.Mods {}, Msg.Page(1)), (ui.KeyIn.PageUp, ui.Mods {}, .Page(-1))
+        (ui.KeyIn.Down, ui.Mods {}, Msg.Move(1)), (ui.KeyIn.Up, ui.Mods {}, .Move(-1))
+        (ui.KeyIn.PageDown, ui.Mods {}, .Page(1)), (ui.KeyIn.PageUp, ui.Mods {}, .Page(-1))
         (ui.KeyIn.Down, cmd, .Jump(1)), (ui.KeyIn.Up, cmd, .Jump(-1)), (ui.KeyIn.End, cmd, .Jump(1)), (ui.KeyIn.Home, cmd, .Jump(-1))
         // What a text field on a Mac takes for the arrows.
         (ui.KeyIn.Char { ch: 110u32 }, ui.Mods { ctrl: true }, .Move(1)), (ui.KeyIn.Char { ch: 112u32 }, ui.Mods { ctrl: true }, .Move(-1))
@@ -651,8 +652,6 @@ fn draw(s: State, mut v: ui.View<Msg>) {
         v.key(ui.KeyIn.Enter, ui.Mods { cmd: true }, .SecondAction)
         v.key(ui.KeyIn.Tab, ui.Mods {}, .CycleMode(false))
         v.key(ui.KeyIn.Tab, ui.Mods { shift: true }, .CycleMode(true))
-        v.key(ui.KeyIn.Down, ui.Mods {}, .Move(1))
-        v.key(ui.KeyIn.Up, ui.Mods {}, .Move(-1))
         for k in order_moves(s) { v.key(k.0, k.1, k.2.clone()) }
         for k in far_keys() { v.key(k.0, k.1, k.2.clone()) }
         v.key(ui.KeyIn.Char { ch: 113u32 }, ui.Mods { cmd: true }, .Quit)
@@ -667,14 +666,13 @@ fn draw(s: State, mut v: ui.View<Msg>) {
         v.col("main", ui.Box { w: .Fill, h: .Fill }) { mut v =>
             v.col("header", ui.Box { w: .Fill, h: .Hug, pad: ui.Insets { left: INSET - LEAD_OUT, right: INSET + beside_field(open), top: 4.0, bottom: 4.0 } }) { mut v =>
                 v.row("search_row", ui.Box { w: .Fill, h: .Fixed { pt: HEADER_H - 8.0 }, align: .Center, gap: 10.0 }) { mut v =>
+                    draw_ending(mut v, s, field_font, ink_hint, open)
                     v.stack("lead", ui.Box { w: .Fixed { pt: 24.0 }, h: .Fixed { pt: 24.0 } }) { mut v =>
                         v.row("face", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v => icon(mut v, s, "ic", lead_art(s), plain) }
                         if is_busy(s) { v.button_box("press", s.tongue.say("Back"), .Fill, .Fill, press_st, .Back) } else { v.button_box("press", s.tongue.say("Views, ${s.mode.title()}"), .Fill, .Fill, press_st, .OpenViews) }
                     }
                     v.field("search", s.tongue.say(field_hint(s)), s.query, field_spec, |move t| .SetQuery(move t))
                     mind_letters(mut v, "search", s.query, field_font, s.marked, |move how| .Mark { field: "search", text: s.query.clone(), how }, 0.0, .None)
-                    v.on_key(ui.KeyIn.Down, ui.Mods {}, .Move(1))
-                    v.on_key(ui.KeyIn.Up, ui.Mods {}, .Move(-1))
                     for k in order_moves(s) { v.on_key(k.0, k.1, k.2.clone()) }
                     for k in far_keys() { v.on_key(k.0, k.1, k.2.clone()) }
                     v.on_key(ui.KeyIn.Enter, ui.Mods {}, .ActivateSelected)

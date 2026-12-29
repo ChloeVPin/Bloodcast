@@ -334,6 +334,8 @@ fn PaletteWindow.frame(mut p: PaletteWindow, mut s: State, dirty: bool) needs { 
         }
     }
     let kind = p.w.step_host_with(s, mut p.sh, draw)
+    // A query that Bloodcast put there itself has its cursor only now.
+    mind_caret(p.w, mut s)
     if kind is .Idle && !p.sh.has_pending_submit() { return }
     if s.headless {
         present_check(mut s, mut p.sh, mut p.w, kind)
@@ -367,13 +369,11 @@ fn PaletteWindow.listen(mut p: PaletteWindow, mut s: State, wait_ms: u64) -> boo
     if p.visible { keep_search_focus(mut s, mut p.w) }
     let count = p.sh.poll_window(wait_ms, mut ev, mut p.w, ui.OutlineText {})
     for i in 0..count {
-        if !ui.engine.route_event_step_with(mut p.sh, p.hand.heard(s.os, ev[i]), mut p.w, mut s, draw, on_msg) { return false }
+        let e = p.hand.heard(s.os, ev[i])
+        if p.visible && takes_ending(mut p.w, mut s, e) { continue }
+        if !ui.engine.route_event_step_with(mut p.sh, e, mut p.w, mut s, draw, on_msg) { return false }
     }
-    let composing = p.w.eph.preedit is .Some(_)
-    if composing != s.composing {
-        s.composing = composing
-        s.dirty = true
-    }
+    mind_caret(p.w, mut s)
     if s.setup.on {
         let typed = ""
         for i in 0..32u64 { if p.ev.get(i).kind == ui.engine.EV_TEXT { std.text.push_scalar(mut typed, p.ev.get(i).b.to_u32()) } }

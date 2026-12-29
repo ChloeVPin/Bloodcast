@@ -33,7 +33,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `native.blood`, `native/mac/bloodcast_mac.m` | Glass, menus, right clicks, opening, running commands, pasting, clipboard marks, login item, screen lock, the request to GitHub |
 | `hand.blood`, `native/mac/drag.m` | Moving the window with the pointer, and dragging something out of it into another app |
 | `lookups.blood` | Asking, turn by turn, whether what was looked for in the background is there |
-| `selfcheck.blood`, `selfcheck_more.blood`, `selfcheck_bar.blood`, `selfcheck_apps.blood`, `selfcheck_trash.blood`, `selfcheck_filter.blood` | The live self-check. New steps go into `selfcheck_more.blood` |
+| `selfcheck.blood`, `selfcheck_more.blood`, `selfcheck_bar.blood`, `selfcheck_apps.blood`, `selfcheck_trash.blood`, `selfcheck_filter.blood`, `selfcheck_ending.blood` | The live self-check. New steps go into `selfcheck_more.blood` |
 
 ### src/search
 
@@ -51,6 +51,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `bindings.blood` | Aliases, and global shortcuts for what the search finds |
 | `past.blood` | The searches before, which Up brings back |
 | `filter.blood` | Narrowing the search or a view to one kind: the button in the field and its menu |
+| `ending.blood` | What the empty search field says, and the rest of the selected name behind what is typed |
 | `habits.blood` | Learned ranking and favorites |
 | `search.blood` | Fuzzy matching |
 | `phrases.blood` | Small sentences such as `quit safari` or `volume 30` |

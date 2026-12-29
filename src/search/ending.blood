@@ -1,0 +1,105 @@
+/// What the search field says: its hint while it is empty, and in the same ink the rest of the selected name behind what is
+/// typed.
+namespace bloodcast
+
+/// Where the words of the field begin in its row, after the sign of the view.
+priv const FIELD_X: f32 = TITLE_X - INSET + LEAD_OUT
+/// The height of the field, as `draw` has it.
+priv const SEARCH_FIELD_H: f32 = 26.0
+/// The cursor at the end of the field needs this much.
+priv const SEARCH_CARET_W: f32 = 1.5
+/// A name that has to be cut to less than this says nothing.
+priv const LEAST_ENDING: f32 = 40.0
+/// Nobody types more of a name than this, in bytes, and behind longer words there is no room for the rest.
+priv const LONGEST_START: u64 = 40
+
+/// What the empty search field says.
+pub fn field_hint(s: State) -> str {
+    if is_asking(s) { return asking_hint(s) }
+    if is_showing(s) { return s.showing.shell.name.clone() }
+    if is_reading(s) { return "What’s New" }
+    if s.mode is .Screenshots && (s.look.no_reader || !s.prefs.read_screenshots) { return "Find screenshots by name or day" }
+    if s.mode is .Menus && s.front_app.len() > 0u64 { "Find a menu item of ${s.front_app}" } else { s.mode.hint() }
+}
+
+/// What comes after `typed` in `title`, or `""` when it does not begin with that. Capitals and accents do not count, and
+/// neither do marks that nobody sees.
+pub fn rest_of_name(typed: str, title: str) -> str {
+    let want = plain(typed)
+    if want.len() == 0u64 { return "" }
+    let met: u64 = 0
+    let at: u64 = 0
+    while met < want.len() {
+        if at >= title.len() { return "" }
+        let next = std.text.next_grapheme(title, at)
+        let letter = plain(title[at..next].clone())
+        if letter.len() > want.len() - met { return "" }
+        for i in 0..letter.len() { if ascii_lower(letter.byte(i)) != ascii_lower(want.byte(met + i)) { return "" } }
+        met += letter.len()
+        at = next
+    }
+    let rest = title[at..].clone()
+    if plain(rest).trim().len() == 0u64 { "" } else { rest }
+}
+
+/// The rest of the selected name, while the cursor is behind what is typed. Return does what it says either way. A row that
+/// only the pointer lies on is not finished, or the field would change with every move of the hand.
+pub fn ending(s: State) -> str {
+    if s.query.len() == 0u64 || s.query.len() > LONGEST_START || s.composing || s.caret_inside || s.pointer.moved || s.setup.on || s.menu.open || is_busy(s) { return "" }
+    // Among pictures the arrows go sideways. A window that is turned round moves its field by the typed words alone.
+    if s.mode.is_grid() || s.tongue.right || is_typing_line(s) { return "" }
+    let .Some(item) = s.results.get_view(s.sel) else { return "" }
+    // An answer or a copy has no name that one would type, and a search elsewhere is about what is typed.
+    if item.kind is .Calculator | .Currency | .Clipboard | .Fallback | .Printed | .Emoji | .Meaning | .Timer { return "" }
+    let rest = rest_of_name(s.query, said_title(s, item))
+    if is_rtl(s.query) || is_rtl(rest) { "" } else { rest }
+}
+
+/// How much of the row is taken after the field: what goes on in the view, and the button that narrows it.
+priv fn beside_words(mut v: ui.View<Msg>, s: State) -> f32 {
+    let out: f32 = 0.0
+    let hint = view_hint(s)
+    if hint.len() > 0u64 { out += 10.0 + v.measure_text(s.tongue.say(hint), ui.Font.sized(12.0, TYPE_NOTE)) }
+    if has_filter(s) { out += 10.0 + filter_w(mut v, s) }
+    out
+}
+
+/// Paints it on the row of the field, before anything else is in there. It is no control and VoiceOver does not see it: the
+/// selected row is read out already.
+fn draw_ending(mut v: ui.View<Msg>, s: State, font: ui.Font, ink: ui.Color, open: f32) {
+    let rest = ending(s)
+    if rest.len() == 0u64 { return }
+    let wide = v.measure_text(rest, font)
+    // Not where the typed words end, but where these letters stand in the whole name: the letter before them decides how
+    // close they are, and nothing moves when they are typed.
+    let x = v.measure_text("${s.query}$rest", font) - wide
+    let room = WIN_W - (INSET - LEAD_OUT) - INSET - beside_field(open) - FIELD_X - beside_words(mut v, s) - x - SEARCH_CARET_W
+    if room <= 0.0 || (wide > room && room < LEAST_ENDING) { return }
+    let _ = v.paint_text(fit(mut v, rest, font, room), ui.PaintText { at: ui.Rect.new(FIELD_X + x, 0.0, room, SEARCH_FIELD_H), color: ink, font, pin_y: .Center })
+}
+
+/// Note what only the scene knows: whether an input method is at work, and whether the cursor is somewhere else than at the
+/// end of the words or marks some of them.
+fn mind_caret(w: ui.Scene<Msg>, mut s: State) {
+    let composing = w.eph.preedit is .Some(_)
+    let marks = if w.eph.selection is .Some(m) { m.field == search_id() && m.anchor != m.head } else { false }
+    let before = if w.eph.caret is .Some(c) { c.field == search_id() && c.at.to_u64() < s.query.len() } else { false }
+    let inside = marks || before
+    if composing == s.composing && inside == s.caret_inside { return }
+    s.composing = composing
+    s.caret_inside = inside
+    s.dirty = true
+}
+
+/// Right types the rest of the name when the cursor is at the end, where this key does nothing else. Held down it only
+/// goes there: `mods` tells that too.
+fn takes_ending(mut w: ui.Scene<Msg>, mut s: State, e: ui.engine.HostEvent) -> bool {
+    if e.kind != ui.engine.EV_KEY || e.a != ui.engine.HOST_KEY_RIGHT || e.mods != 0u32 { return false }
+    // An event just before this one may have moved the cursor.
+    mind_caret(w, mut s)
+    let rest = ending(s)
+    if rest.len() == 0u64 { return false }
+    w.input_with(mut s, ui.Input.Commit { text: rest }, draw, on_msg)
+    s.dirty = true
+    true
+}
