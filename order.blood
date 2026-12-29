@@ -85,6 +85,15 @@ pub fn hidden_names(s: State) -> Vec<(str, str)> {
 
 pub fn load_hidden(mut problems: Vec<str>) -> Vec<str> needs { std.sys.Fs, std.sys.Env } { keys_in(read_own("hidden.txt", mut problems)) }
 
+/// The order of the apps in their grid.
+pub fn load_app_order(mut problems: Vec<str>) -> Vec<str> needs { std.sys.Fs, std.sys.Env } { keys_in(read_own("apps.txt", mut problems)) }
+
+/// Whoever leaves them in the order of their names gets no file for it.
+pub fn save_app_order(order: Vec<str>) -> bool needs { std.sys.Fs, std.sys.Env } {
+    if order.len() == 0u64 { if load_own("apps.txt") is .Missing { return true } }
+    write_own("apps.txt", std.text.join(order, "\n"))
+}
+
 /// Returns false when the file could not be written. Whoever hides nothing gets no file for it.
 pub fn save_hidden(hidden: Vec<str>) -> bool needs { std.sys.Fs, std.sys.Env } {
     if hidden.len() == 0u64 { if load_own("hidden.txt") is .Missing { return true } }

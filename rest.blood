@@ -231,6 +231,7 @@ fn rest(mut s: State) -> u32 needs { ui.WindowHost, Native, std.sys.Clock, std.s
         pressed = Native.pressed_key().to_u32()
         if Native.reopened() == 1u64 { s.summon = true }
         poll_wanted(mut s)
+        poll_pinch(mut s, false)
         poll_menus(mut s)
         if pressed != 0u32 && act_resting(mut s, pressed) {
             pressed = 0

@@ -7,6 +7,8 @@ pub enum Deal {
     Rename
     Move
     Copy
+    /// Only for apps. Other files go to the Trash without a script.
+    Trash
 }
 
 /// The work that goes on, for when it is done.
@@ -43,6 +45,52 @@ pub fn copy_name(name: str) -> str {
 
 /// Whether what is asked for is a folder, which the search can walk to.
 pub fn asks_folder(s: State) -> bool { is_asking(s) && s.asking.what.then is .MoveTo | .CopyTo }
+
+/// Whether the user can move the app at `path` or put it in the Trash: not one that macOS keeps, and not Bloodcast itself.
+pub fn is_movable_app(os: Os, path: str) -> bool {
+    os is .Mac && path.ends_with(".app") && !path.starts_with("/System/") && path != "/Applications/Safari.app" && file_name(path) != "Bloodcast.app"
+}
+
+/// The name that is shown for the app at `path`.
+pub fn app_title(s: State, path: str) -> str {
+    for a in s.apps { if a.path == path { return a.name.clone() } }
+    open_name(path)
+}
+
+/// Ask before the app of a row goes to the Trash.
+pub fn ask_trash(item: ResultItem) -> MenuAct {
+    .AskFirst { question: "Move ${item.title} to the Trash?", act: .File { deal: .Trash, from: item.payload.clone(), to: "" } }
+}
+
+/// Somebody took what was dragged there. When it is `gone` from its place, it goes from the list.
+pub fn took(mut s: State, item: ResultItem, gone: bool) {
+    if !gone { return }
+    s.look.found.retain(|f| f.path != item.payload)
+    s.apps.retain(|a| a.path != item.payload)
+    s.dirty = true
+    rebuild_around(mut s)
+}
+
+/// What a drag of a row carries out of the palette, or `""`.
+pub fn drag_path(s: State, item: ResultItem) -> str {
+    if !(s.os is .Mac) || !(item.kind is .App | .File) || !item.payload.starts_with("/") { "" } else { item.payload.clone() }
+}
+
+/// How free that is: 0 stays where it is, 1 is an app, and 2 a file.
+pub fn drag_kind(s: State, item: ResultItem) -> u64 {
+    if item.kind is .App { return if is_movable_app(s.os, item.payload) { 1u64 } else { 0u64 } }
+    if item.key.len() > 0u64 || holds_home(s, item.payload) { 0u64 } else { 2u64 }
+}
+
+/// Ask that for an app that was dropped on the Trash and is still there.
+pub fn confirm_trash(mut s: State, item: ResultItem) {
+    let .Some(at) = s.results.find_index(|r| r.key == item.key) else { return }
+    s.sel = at
+    update(mut s, .CloseMenu)
+    update(mut s, .OpenActions)
+    if s.menu.items.find_index(|m| m.act is .AskFirst { .. }) is .Some(row) { update(mut s, .Pick(row)) }
+    s.dirty = true
+}
 
 /// Ask for the new name of the file at `path`, beginning with the one it has.
 pub fn ask_rename(path: str) -> Action {
@@ -117,12 +165,23 @@ pub fn chosen_folder(s: State) -> str {
 /// The script that does it. It ends with 17 when there is something of that name already, and prints why it failed
 /// otherwise. A name that only gets other capitals is the same file on most Macs.
 pub fn filing_script(os: Os, deal: Deal, from: str, to: str) -> str {
+    if deal is .Trash || (deal is .Move && is_movable_app(os, from)) { return finder_script(deal, from, to) }
     let work = match deal {
         .Copy => os.pick("/bin/cp -Rpc", "cp -a --reflink=auto")
-        .Rename | .Move => "mv $$how"
+        .Rename | .Move | .Trash => "mv $$how"
     }
     let same = if deal is .Copy { "false" } else { "[ \"$$from\" -ef \"$$to\" ]" }
     "from=${shell_quoted(from)}; to=${shell_quoted(to)}; how=-n; if [ -e \"$$to\" ] || [ -L \"$$to\" ]; then $same && how=-f || exit 17; fi; why=$$(LC_ALL=C command $work -- \"$$from\" \"$$to\" 2>&1) || { echo \"$${why##*: }\"; exit 1; }"
+}
+
+/// The same for an app. Many belong to the system, and macOS guards them all from other apps. The Finder may move them, asks for a
+/// password where it takes one, and can undo it.
+priv fn finder_script(deal: Deal, from: str, to: str) -> str {
+    let app = "(POSIX file (item 1 of a) as alias)"
+    let work = if deal is .Trash { "delete $app" } else { "move $app to (POSIX file (item 2 of a) as alias)" }
+    let taken = if deal is .Trash { "" } else { "to=${shell_quoted(to)}; if [ -e \"$$to\" ] || [ -L \"$$to\" ]; then exit 17; fi; " }
+    let args = if deal is .Trash { shell_quoted(from) } else { "${shell_quoted(from)} ${shell_quoted(parent_of(to))}" }
+    "${taken}why=$$(/usr/bin/osascript -e 'on run a' -e 'with timeout of 600 seconds' -e 'tell application \"Finder\" to $work' -e 'end timeout' -e 'end run' $args 2>&1) || { echo \"$${why##*error: }\"; exit 1; }"
 }
 
 /// What the message says when it is done.
@@ -131,6 +190,7 @@ priv fn done_text(f: Filed) -> str {
     match f.deal {
         .Rename => "Renamed to “${head_of(file_name(f.to), 60u64)}”"
         .Move => "Moved to $place"
+        .Trash => "Moved to the Trash"
         .Copy => if parent_of(f.to) == parent_of(f.from) { "Made “${head_of(file_name(f.to), 60u64)}”" } else { "Copied to $place" }
     }
 }
@@ -138,7 +198,7 @@ priv fn done_text(f: Filed) -> str {
 priv fn failed_text(f: Filed, code: u64, why: str) -> str {
     let name = head_of(file_name(f.from), 60u64)
     if code == 17u64 { return "There is a “${head_of(file_name(f.to), 60u64)}” already" }
-    let what = match f.deal { .Rename => "rename", .Move => "move", .Copy => "copy" }
+    let what = match f.deal { .Rename => "rename", .Move | .Trash => "move", .Copy => "copy" }
     "Could not $what “$name”${if why.trim().len() > 0u64 { ": ${one_line(why.trim(), 80u64)}" } else { "" }}"
 }
 
@@ -153,11 +213,16 @@ pub fn filing_ended(mut s: State, run: u64, code: u64, why: str) {
     s.look.path = ""
     s.look.here = ""
     if code == 0u64 {
-        if !(f.deal is .Copy) { s.look.found.retain(|x| x.path != f.from) }
+        if !(f.deal is .Copy) {
+            s.look.found.retain(|x| x.path != f.from)
+            // The next look at all apps tells where it is now.
+            s.apps.retain(|a| a.path != f.from)
+            s.scanned_at = 0
+        }
         s.told = done_text(f)
     } else {
         s.notice = failed_text(f, code, why)
-        if s.query == typed_as(s, f.to) { update(mut s, .SetQuery(typed_as(s, f.from))) }
+        if f.to.len() > 0u64 && s.query == typed_as(s, f.to) { update(mut s, .SetQuery(typed_as(s, f.from))) }
         complain(mut s, failed_text(f, code, why))
     }
     s.dirty = true
@@ -168,11 +233,14 @@ pub fn filing_ended(mut s: State, run: u64, code: u64, why: str) {
 pub fn typed_as(s: State, path: str) -> str { in_home(path, s.home) }
 
 fn do_filing(mut s: State, deal: Deal, from: str, to: str) needs { Native } {
+    let app = is_movable_app(s.os, from)
+    // The Finder takes none that is open either.
+    if app && s.running.contains(from) { return complain(mut s, "Quit ${app_title(s, from)} first, then try again") }
     let run = Native.run(0u64, 1u64, filing_script(s.os, deal, from, to))
     if run == 0u64 { return complain(mut s, "Could not start it. Try again") }
     started(mut s, run, file_name(from), .Filing)
     s.filed.push(Filed { run, deal, from: from.clone(), to: to.clone() })
-    update(mut s, .SetMode(.All))
-    update(mut s, .SetQuery(typed_as(s, to)))
+    update(mut s, .SetMode(if app { .Apps } else { .All }))
+    update(mut s, .SetQuery(if app { "" } else { typed_as(s, to) }))
     s.dirty = true
 }

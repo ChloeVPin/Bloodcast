@@ -1,0 +1,216 @@
+/// The view with every app as a large icon, as macOS shows them itself. A pinch with four fingers opens it from anywhere, and
+/// spreading them puts it away.
+namespace bloodcast
+
+/// The least that a tile takes. What is left of a line goes to all of its tiles.
+priv const APP_W: f32 = 100.0
+priv const APP_GAP: f32 = 4.0
+pub const APP_ICON: f32 = 64.0
+/// The room above it in its tile.
+pub const APP_ICON_TOP: f32 = 9.0
+/// What `bloodcast_drag_end` adds to a place in the grid.
+pub const DROP_PLACES: i64 = 1000
+priv const APP_NAME_H: f32 = 20.0
+
+/// As many to a line as a window that is `wide` has room for.
+pub fn apps_grid(wide: f32) -> Grid {
+    let room = wide - 2.0 * EDGE
+    let across = std.num.max<u64>(1u64, ((room + APP_GAP) / (APP_W + APP_GAP)).to_u64())
+    let n = across.to_f32()
+    // On whole points, or a 1x display would blur the icons.
+    let w = std.f32.floor((room - (n - 1.0) * APP_GAP) / n)
+    Grid { across, w, gap: APP_GAP, h: 106.0 + ROW_GAP, left: std.f32.floor((wide - n * w - (n - 1.0) * APP_GAP) / 2.0) }
+}
+
+/// The least that the window can be, which has room for the menu of an app, and the most that settings.txt may say.
+pub const APPS_LEAST_W: i64 = 460
+pub const APPS_LEAST_H: i64 = 450
+pub const APPS_MOST: i64 = 10000
+
+/// The bar, what is found, the apps and the other views all have the size that the user gave the window, so that nothing jumps on
+/// the way from one to another. The setup and What's New are laid out for one size.
+pub fn is_sizable(s: State) -> bool { s.os is .Mac && !s.setup.on && !is_reading(s) }
+
+/// Beside a list there has to be room for what the chosen row holds.
+priv fn least_w(s: State) -> f32 { if s.mode.has_preview() { WIN_W } else { APPS_LEAST_W.to_f32() } }
+
+pub fn win_w(s: State) -> f32 { if is_sizable(s) { std.f32.max(least_w(s), std.f32.min(s.prefs.apps_w.to_f32(), s.fits_w)) } else { WIN_W } }
+pub fn win_h(s: State) -> f32 { if is_sizable(s) { std.f32.max(APPS_LEAST_H.to_f32(), std.f32.min(s.prefs.apps_h.to_f32(), s.fits_h)) } else { WIN_H } }
+
+/// How near to an edge of the window a press takes hold of it. Above there is the field, so there is less room for that.
+priv const GRIP: f32 = 10.0
+priv const GRIP_HEAD: f32 = 6.0
+/// The same for a corner, both ways: it is round, so its line runs further inside.
+priv const GRIP_CORNER: f32 = 22.0
+
+/// The edges that a point is at: 1 for the left one, 2 for the right one, 4 for the upper one, 8 for the lower one, or two of them
+/// at a corner.
+pub fn edges_at(s: State, x: f32, y: f32) -> u64 {
+    let w = win_w(s)
+    let h = win_h(s)
+    // The bar is only as high as its field.
+    if !is_sizable(s) || is_bar(s) || s.menu.open || x < 0.0 || y < 0.0 || x > w || y > h { return 0u64 }
+    // In a window that is turned round, the points are too.
+    let side = if (x < w / 2.0) != s.tongue.right { 1u64 } else { 2u64 }
+    let end = if y < h / 2.0 { 4u64 } else { 8u64 }
+    let from_side = std.f32.min(x, w - x)
+    let from_end = std.f32.min(y, h - y)
+    if from_side < GRIP_CORNER && from_end < GRIP_CORNER { return side + end }
+    if from_side < GRIP { side } else if from_end < (if end == 4u64 { GRIP_HEAD } else { GRIP }) { end } else { 0u64 }
+}
+
+/// The user holds some edges of the window: which, from what size on, and where the pointer and the window were.
+@derive(Copy)
+pub struct Sizing {
+    pub edges: u64
+    pub w: f32
+    pub h: f32
+    /// From the lower left of the screen: the top of the window, and the pointer.
+    pub top: f32
+    pub x: f32
+    pub y: f32
+    /// How far down the user had moved it.
+    pub down: i64
+}
+
+/// The width and height that the window gets with the pointer at `x` and `y`, and how far down it is moved then. The side across
+/// goes as far as the one that is held, so that the window stays in the middle. The upper and the lower edge move alone. `room`
+/// is that of the display.
+pub fn sized_by(z: Sizing, x: f32, y: f32, room: ui.Rect) -> (f32, f32, i64) {
+    let out = if z.edges & 1u64 != 0u64 { z.x - x } else if z.edges & 2u64 != 0u64 { x - z.x } else { 0.0 }
+    let w = std.f32.max(APPS_LEAST_W.to_f32(), std.f32.min(z.w + 2.0 * out, room.w - 16.0))
+    let least = APPS_LEAST_H.to_f32()
+    if z.edges & 4u64 != 0u64 {
+        let h = std.f32.round(std.f32.max(least, std.f32.min(z.h + y - z.y, room.y + room.h - (z.top - z.h))))
+        return (w, h, z.down - std.f32.round(h - z.h).to_i64())
+    }
+    let h = if z.edges & 8u64 != 0u64 { std.f32.max(least, std.f32.min(z.h + z.y - y, z.top - room.y)) } else { z.h }
+    (w, h, z.down)
+}
+
+/// Give the window this size, as far as that makes sense, and keep what is chosen.
+pub fn size_apps(mut s: State, w: f32, h: f32) {
+    let across = grid_of(s).across
+    s.prefs.apps_w = std.f32.round(std.f32.max(APPS_LEAST_W.to_f32(), std.f32.min(w, s.fits_w))).to_i64()
+    s.prefs.apps_h = std.f32.round(std.f32.max(APPS_LEAST_H.to_f32(), std.f32.min(h, s.fits_h))).to_i64()
+    s.dirty = true
+    if grid_of(s).across != across { rebuild_around(mut s) } else { normalize(mut s) }
+}
+
+pub fn keep_apps_size(mut s: State) { s.changed.push(("apps_size", "${s.prefs.apps_w} ${s.prefs.apps_h}")) }
+
+pub fn app_tile_art(item: ResultItem) -> ArtSpec { ArtSpec { kind: .File, name: item.payload.clone(), size: APP_ICON, stands: .Middle } }
+
+/// All of them, by name or as the user put them, below a line of those that are used most.
+pub fn add_app_tiles(mut out: Vec<ResultItem>, s: State, f: Search) {
+    add_apps(mut out, s, f)
+    if s.hidden.len() > 0u64 { out.retain(|r| !s.hidden.contains(r.key)) }
+    // Where the user put them, and after those what came since.
+    if s.app_order.len() > 0u64 { for i in 0..out.len() { out[i].order = s.app_order.find_index(|k| k == out[i].key) ?? s.app_order.len() + i } }
+    let warm: Vec<(u64, f64)> = []
+    for i in 0..out.len() {
+        let heat = heat_of(s.habits, out[i].key, s.now)
+        if heat > 0.3 { warm.push((i, heat)) }
+    }
+    warm.sort_by { a, b => if a.1 > b.1 { .Less } else if a.1 < b.1 { .Greater } else { a.0.cmp(b.0) } }
+    warm.truncate(grid_of(s).across)
+    // They stay in their place among the others too, where people look for them by name.
+    for n in 0..warm.len() { out.push(ResultItem { section: "Suggestions", score: 1000 - n.to_i64(), order: out.len(), ..out[warm[n].0].clone() }) }
+}
+
+/// Where the tile of result `i` is in the window.
+pub fn app_place(s: State, i: u64) -> ui.Rect {
+    let g = grid_of(s)
+    ui.Rect { x: tile_x(g, s.results[i].col), y: list_top(s) - s.scroll + item_top(s, i) + section_height(s, i), w: g.w, h: g.h - row_gap(s) }
+}
+
+/// The Dock keeps the app at `path` from now on, or does not any more.
+pub fn note_docked(mut s: State, path: str, keep: bool) {
+    s.docked.retain(|p| p != path)
+    if keep { s.docked.push(path.clone()) }
+}
+
+/// Look up which apps are in the Dock: it can be changed anywhere.
+fn look_at_dock(mut s: State) needs { Native } {
+    if !(s.os is .Mac) || s.sandbox { return }
+    let all = std.text.join([a.path.clone() for a in s.apps], "\n")
+    s.docked = text_from(65536u64) { mut out => Native.docked(all, mut out) }.lines().map { l => l.clone() }
+}
+
+/// The apps in sight that another one can be put beside: all but the line of those that are used most, which goes by that.
+pub fn app_slots(s: State) -> Vec<u64> {
+    if !(s.mode is .Apps) { return [] }
+    let (first, end) = rows_within(s, 0.0)
+    [i for i in first..end if s.results[i].section == "Applications"]
+}
+
+/// Put the app of `item` at a place that `drop_slot` in `native/mac/drop.inc` found among `app_slots`.
+pub fn drop_app(mut s: State, item: ResultItem, place: u64) {
+    let slots = app_slots(s)
+    if place / 2u64 >= slots.len() { return }
+    let beside = s.results[slots[place / 2u64]].key.clone()
+    if beside == item.key { return }
+    let order: Vec<str> = []
+    for r in s.results {
+        if r.section != "Applications" || r.key == item.key { continue }
+        if r.key == beside && place % 2u64 == 0u64 { order.push(item.key.clone()) }
+        order.push(r.key.clone())
+        if r.key == beside && place % 2u64 == 1u64 { order.push(item.key.clone()) }
+    }
+    s.app_order = order
+    s.habits_dirty = true
+    s.dirty = true
+    rebuild(mut s)
+    if s.results.find_index(|r| r.section == "Applications" && r.key == item.key) is .Some(now) { s.sel = now }
+}
+
+/// One line of the grid, which starts at result `i`.
+fn draw_app_line(s: State, mut v: ui.View<Msg>, i: u64, tile_st: ui.StyleId, font: ui.Font, name_st: ui.StyleId, name_on_st: ui.StyleId) {
+    let g = grid_of(s)
+    v.row_ix(200000u64 + i, ui.Box { w: .Fill, h: .Fixed { pt: g.h - row_gap(s) }, gap: g.gap, pad: ui.Insets { left: g.left - EDGE } }) { mut v =>
+        for k in i..i + g.across {
+            if k >= s.results.len() || (k > i && s.results[k].col == 0u64) { break }
+            let app = s.results[k]
+            v.col_ix(k, ui.Box { w: .Fixed { pt: g.w }, h: .Fill, align: .Center, gap: 4.0, pad: ui.Insets { top: APP_ICON_TOP }, style: tile_st }) { mut v =>
+                v.on_click(.Activate(k))
+                if k == s.sel { v.describe(ui.SELECTED, "") }
+                icon(mut v, s, "ic", app_tile_art(app), ui.StyleId.none())
+                v.row("name", ui.Box { w: .Hug, h: .Fixed { pt: APP_NAME_H }, align: .Center }) { mut v => v.text("title", fit(mut v, app.title, font, g.w - 10.0), if k == s.sel { name_on_st } else { name_st }) }
+            }
+        }
+    }
+}
+
+/// What the fingers did.
+@derive(Copy, Eq)
+pub enum Fingers {
+    Together
+    Apart
+}
+
+/// Together they show the apps, whatever was there before, and apart they put Bloodcast away. The setup stays, as it does for
+/// any other way to open Bloodcast.
+pub fn pinched(mut s: State, how: Fingers, visible: bool) {
+    if visible && setup_stays(s) {
+        if how == .Together { s.summon = true }
+        return
+    }
+    if how == .Apart {
+        if visible { s.want_hide = true }
+        return
+    }
+    s.dirty = true
+    if visible && s.mode is .Apps { return }
+    update(mut s, .CloseMenu)
+    update(mut s, .SetMode(.Apps))
+    update(mut s, .SetQuery(""))
+    s.summon = true
+}
+
+fn poll_pinch(mut s: State, visible: bool) needs { Native } {
+    match Native.pinched() {
+        1 => pinched(mut s, .Together, visible)
+        2 => pinched(mut s, .Apart, visible)
+        _ => {}
+    }
+}

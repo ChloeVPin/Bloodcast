@@ -51,11 +51,11 @@ test "the menu offers only the moves there are" {
     // What is no favorite, or is looked for, has no order to change.
     update(mut s, .Jump(1))
     update(mut s, .OpenActions)
-    assert !labels(s).contains("Move ")
+    assert !labels(s).contains("Move Up") && !labels(s).contains("Move Down")
     update(mut s, .CloseMenu)
     update(mut s, .SetQuery("mail"))
     update(mut s, .OpenActions)
-    assert labels(s).contains("Remove from Favorites") && !labels(s).contains("Move ")
+    assert labels(s).contains("Remove from Favorites") && !labels(s).contains("Move Up") && !labels(s).contains("Move Down")
     update(mut s, .CloseMenu)
     let before = s.favorites.clone()
     update(mut s, .Order(1))

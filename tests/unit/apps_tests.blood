@@ -1,0 +1,434 @@
+/// The view with all apps, and the pinch that opens it.
+namespace bloodcast
+
+priv fn apps_desk() -> State {
+    let s = State { os: .Mac, now: 1000, home: "/Users/me" }
+    for i in 0..20 { s.apps.push(AppEntry { name: "App ${10 + i}", path: "/Applications/App ${10 + i}.app" }) }
+    s.commands = [CommandEntry { name: "App Site", kind: "url", value: "https://example.com" }]
+    s
+}
+
+test "the apps stand seven to a line by name, below a line of those that are used most" {
+    let s = apps_desk()
+    update(mut s, .SetMode(.Apps))
+    assert s.results.len() == 20u64 && s.results.all(|r| r.kind is .App && r.section == "Applications")
+    assert s.results[0].title == "App 10" && s.results[6].col == 6u64 && s.results[7].col == 0u64
+    for _ in 0..3 { note_use(mut s.habits, "app:/Applications/App 25.app", 1000) }
+    rebuild(mut s)
+    // It is in its own place too.
+    assert s.results.len() == 21u64 && s.results[0].title == "App 25" && s.results[0].section == "Suggestions"
+    assert s.results[1].title == "App 10" && s.results[1].col == 0u64 && s.results.any(|r| r.title == "App 25" && r.section == "Applications")
+    // The whole line fits into the window, with as much room at both sides.
+    let g = s.mode.grid()
+    let right = tile_x(g, g.across - 1u64) + g.w
+    assert g.left >= EDGE && right <= WIN_W - EDGE && std.f32.abs(g.left - (WIN_W - right)) < 0.1
+    // The arrows go sideways and down, and Return opens it.
+    update(mut s, .Move(1))
+    update(mut s, .Side(1))
+    assert s.results[s.sel].title == "App 11"
+    update(mut s, .Move(1))
+    assert s.results[s.sel].title == "App 18"
+    update(mut s, .ActivateSelected)
+    assert s.action is .Open(path) && path == "/Applications/App 18.app"
+}
+
+test "the window of the apps can be made wider and taller, and the lines go along" {
+    let s = apps_desk()
+    update(mut s, .SetMode(.Apps))
+    assert win_w(s) == WIN_W && win_h(s) == WIN_H && grid_of(s).across == 7u64
+    s.sel = 9
+    size_apps(mut s, 1100.0, 820.4)
+    assert win_w(s) == 1100.0 && win_h(s) == 820.0 && open_panel(s).w == 1100.0 && list_h(s) == 820.0 - HEADER_H
+    assert grid_of(s).across == 10u64 && s.results[9].col == 9u64 && s.results[10].col == 0u64 && s.results[s.sel].title == "App 19"
+    // At any width a line fills the window, with room at both sides.
+    for w in 46u64..200u64 {
+        let g = apps_grid(w.to_f32() * 10.0)
+        let right = tile_x(g, g.across - 1u64) + g.w
+        assert g.w >= 100.0 && g.left >= EDGE && right <= w.to_f32() * 10.0 - EDGE + 1.0 && w.to_f32() * 10.0 - right - g.left < 2.0
+    }
+    // Neither too small to use nor larger than the display.
+    size_apps(mut s, 10.0, 10.0)
+    assert win_w(s) == APPS_LEAST_W.to_f32() && win_h(s) == APPS_LEAST_H.to_f32()
+    s.fits_w = 1400.0
+    s.fits_h = 800.0
+    size_apps(mut s, 9000.0, 9000.0)
+    assert win_w(s) == 1400.0 && win_h(s) == 800.0
+    // What was chosen on a large display comes back there.
+    s.fits_w = 900.0
+    assert win_w(s) == 900.0 && s.prefs.apps_w == 1400
+}
+
+test "the apps can be held at every edge and at every corner" {
+    let s = apps_desk()
+    update(mut s, .SetMode(.Apps))
+    size_apps(mut s, 1000.0, 700.0)
+    let all: Vec<(f32, f32, u64)> = [(2.0, 300.0, 1u64), (998.0, 300.0, 2u64), (500.0, 2.0, 4u64), (500.0, 698.0, 8u64), (2.0, 2.0, 5u64), (998.0, 2.0, 6u64), (2.0, 698.0, 9u64), (998.0, 698.0, 10u64)]
+    for t in all { assert edges_at(s, t.0, t.1) == t.2 }
+    // On the line of a round corner, which is not near to either edge.
+    assert edges_at(s, 12.0, 12.0) == 5u64 && edges_at(s, 988.0, 12.0) == 6u64 && edges_at(s, 12.0, 688.0) == 9u64 && edges_at(s, 988.0, 688.0) == 10u64
+    // The field and the apps are no edges.
+    assert edges_at(s, 500.0, 12.0) == 0u64 && edges_at(s, 40.0, 30.0) == 0u64 && edges_at(s, 500.0, 300.0) == 0u64
+    let g = grid_of(s)
+    for i in 0..s.results.len() { assert edges_at(s, tile_x(g, s.results[i].col), 300.0) == 0u64 && edges_at(s, tile_x(g, s.results[i].col) + g.w, 300.0) == 0u64 }
+    // Where the window is turned round, so are its points, but not the screen.
+    s.tongue.right = true
+    assert edges_at(s, 2.0, 300.0) == 2u64 && edges_at(s, 998.0, 698.0) == 9u64
+    s.tongue.right = false
+    update(mut s, .SetMode(.All))
+    assert edges_at(s, 2.0, 300.0) == 0u64 && edges_at(s, 2.0, 2.0) == 0u64
+}
+
+/// A window of 760 by 500 once the pointer went `dx` to the right and `dy` up with these edges.
+priv fn pulled(edges: u64, dx: f32, dy: f32) -> (f32, f32, i64) {
+    sized_by(Sizing { edges, w: 760.0, h: 500.0, top: 880.0, x: 400.0, y: 400.0, down: 0 }, 400.0 + dx, 400.0 + dy, ui.Rect { x: 0.0, y: 0.0, w: 1920.0, h: 1000.0 })
+}
+
+test "an edge goes along with the pointer, and the others stay or go across from it" {
+    let room = ui.Rect { x: 0.0, y: 0.0, w: 1920.0, h: 1000.0 }
+    assert pulled(1u64, -50.0, 30.0) == (860.0, 500.0, 0) && pulled(2u64, 50.0, 30.0) == (860.0, 500.0, 0) && pulled(2u64, -50.0, 0.0) == (660.0, 500.0, 0)
+    // The pointer counts from below.
+    assert pulled(8u64, 70.0, -100.0) == (760.0, 600.0, 0)
+    assert pulled(4u64, 70.0, 60.0) == (760.0, 560.0, -60)
+    assert pulled(9u64, -50.0, -100.0) == (860.0, 600.0, 0) && pulled(10u64, 50.0, -100.0) == (860.0, 600.0, 0)
+    assert pulled(5u64, -50.0, 60.0) == (860.0, 560.0, -60) && pulled(6u64, 50.0, 60.0) == (860.0, 560.0, -60)
+    // With the upper edge the lower one stays where it is on screen.
+    let was = sized_place(room, Away {}, 760.0, 500.0)
+    let now = sized_place(room, Away { down: -60 }, 860.0, 560.0)
+    assert was.1 == now.1 && was.0 + 380.0 == now.0 + 430.0
+    // Neither past the display nor too small.
+    assert pulled(8u64, 0.0, -5000.0) == (760.0, 880.0, 0) && pulled(4u64, 0.0, 5000.0) == (760.0, 620.0, -120)
+    assert pulled(5u64, 5000.0, -5000.0) == (460.0, 450.0, 50)
+}
+
+test "the size is in the settings file, and stays in its place on screen" {
+    let bad: Vec<str> = []
+    let p = parse_prefs("apps_size = 1100 820\n", mut bad)
+    assert bad.len() == 0u64 && p.apps_w == 1100 && p.apps_h == 820
+    for wrong in ["1100", "20 20", "wide 500", "99999 500"] {
+        let said: Vec<str> = []
+        p = parse_prefs("apps_size = $wrong\n", mut said)
+        assert said.len() == 1u64 && p.apps_w == 760 && p.apps_h == 500
+    }
+    let room = ui.Rect { x: 0.0, y: 0.0, w: 1920.0, h: 1000.0 }
+    let usual = palette_place(room, Away { right: 40, down: 10 })
+    let large = sized_place(room, Away { right: 40, down: 10 }, 1100.0, 820.0)
+    assert usual.0 + WIN_W / 2.0 == large.0 + 550.0 && usual.1 + WIN_H == large.1 + 820.0
+    assert sized_moved(room, large.0, large.1, 1100.0, 820.0) == Away { right: 40, down: 10 }
+}
+
+test "a large window draws all of its apps" {
+    let s = State { os: .Mac, now: 1000, home: "/Users/me" }
+    for i in 0..400 { s.apps.push(AppEntry { name: "App ${1000 + i}", path: "/Applications/App ${1000 + i}.app" }) }
+    update(mut s, .SetMode(.Apps))
+    size_apps(mut s, 2540.0, 1300.0)
+    let w = ui.Scene.open<Msg>(512u64, win_w(s), win_h(s))
+    w.prefer(.Instant)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
+    let g = grid_of(s)
+    let last = rows_within(s, 0.0).1 - 1u64
+    let line = last - s.results[last].col
+    let r = w.rect_of(list_id().index(200000u64 + line).index(last)) ?? ui.Rect.zero()
+    assert g.across == 24u64 && last > 200u64 && r.w == g.w && std.f32.abs(r.x - tile_x(g, s.results[last].col)) < 0.6
+    // The last line is half below the edge. The one above it takes a click.
+    assert row_at(s, r.x + 5.0, r.y - g.h + 5.0) == .Some(last - g.across)
+}
+
+test "typing at the apps searches everything, and without a text they are back" {
+    let s = apps_desk()
+    s.hidden = ["app:/Applications/App 12.app"]
+    update(mut s, .SetMode(.Apps))
+    assert s.results.len() == 19u64
+    update(mut s, .SetQuery("app 1"))
+    assert s.mode is .All && s.query == "app 1" && s.results[0].kind is .App && !s.results.any(|r| r.title == "App 12")
+    update(mut s, .SetQuery("app site"))
+    assert s.mode is .All && s.results[0].kind is .Command
+    // Deleting the text, or Esc, leads to the grid. Then Esc goes to the bar, and then away.
+    update(mut s, .SetQuery(""))
+    assert s.mode is .Apps && s.results.len() == 19u64
+    update(mut s, .SetQuery("app 1"))
+    update(mut s, .Hide)
+    assert s.mode is .Apps && s.query == "" && !s.want_hide
+    update(mut s, .Hide)
+    assert s.mode is .All && is_bar(s) && !s.want_hide
+    update(mut s, .Hide)
+    assert s.want_hide
+    // Who began at the bar gets that back.
+    let t = apps_desk()
+    update(mut t, .SetQuery("app 1"))
+    update(mut t, .Hide)
+    assert t.mode is .All && is_bar(t)
+    // The next time it opens there is the bar as well.
+    update(mut s, .SetMode(.Apps))
+    update(mut s, .SetQuery("app 1"))
+    reset_after_hide(mut s)
+    assert s.mode is .All && !s.from_apps
+}
+
+test "what one app has is no way back to the grid" {
+    let s = apps_desk()
+    s.clipboard = [Clip { text: "one", from: "App 14" }]
+    update(mut s, .SetMode(.Apps))
+    update(mut s, .SetQuery("app 14"))
+    update(mut s, .CycleMode(false))
+    assert s.within is .Some(_) && s.mode is .All && s.query == ""
+    update(mut s, .Hide)
+    assert s.within is .None && s.mode is .All && s.query == "app 14"
+}
+
+test "a pinch shows the apps, and spreading the fingers puts them away" {
+    let s = apps_desk()
+    pinched(mut s, .Apart, false)
+    assert !s.want_hide && !s.summon
+    update(mut s, .SetQuery("something"))
+    pinched(mut s, .Together, false)
+    assert s.summon && !s.toggle && s.mode is .Apps && s.query == "" && s.results.len() == 20u64
+    // Once they are there, another pinch leaves them as they are.
+    s.summon = false
+    s.sel = 5
+    pinched(mut s, .Together, true)
+    assert !s.summon && !s.want_hide && s.sel == 5u64
+    // From what was searched there it leads back to them.
+    update(mut s, .SetQuery("app 1"))
+    pinched(mut s, .Together, true)
+    assert s.mode is .Apps && s.query == ""
+    pinched(mut s, .Apart, true)
+    assert s.want_hide
+    // From the search it goes there too.
+    let t = apps_desk()
+    pinched(mut t, .Together, true)
+    assert t.mode is .Apps && !t.want_hide
+}
+
+/// Among the switches, and not below the large shortcut.
+priv fn has_pinch_row(s: State) -> bool {
+    let all = page_groups(s, .General)
+    assert all[0].lead && all[0].rows.len() == 1u64
+    all[1].rows.any(|r| r.key == "pinch" && r.controls.len() == 1u64)
+}
+
+test "the pinch is off until it is turned on, where there is a trackpad" {
+    let s = apps_desk()
+    assert !s.prefs.pinch && !has_pinch_row(s)
+    let problems: Vec<str> = []
+    assert parse_prefs("pinch = on\n", mut problems).pinch && problems.len() == 0u64
+    s.pane.can_pinch = true
+    assert has_pinch_row(s)
+    // It stays without one, to turn it off.
+    s.pane.can_pinch = false
+    let .Some(flip) = pane_event(s, "switch:pinch", "") else { assert false; return }
+    update(mut s, .Pane(flip.clone()))
+    assert s.prefs.pinch && has_pinch_row(s) && s.changed.any(|c| c.0 == "pinch" && c.1 == "on")
+}
+
+priv fn app_menu(s: State) -> str { std.text.join([m.label.clone() for m in s.menu.items], "|") }
+
+test "an app can be moved, or put in the Trash once that is confirmed" {
+    let s = apps_desk()
+    s.folders = mac_folders(s.home)
+    update(mut s, .SetMode(.Apps))
+    update(mut s, .OpenActions)
+    assert app_menu(s).starts_with("Open|Show in Finder|Copy Path|Add to Dock|Move to|") && app_menu(s).ends_with("|Move to Trash")
+    let last = s.menu.items.len() - 1u64
+    update(mut s, .Pick(last))
+    // It asks, with Cancel selected, and nothing was done yet.
+    assert s.menu.open && s.menu.asks && s.menu.title == "Move App 10 to the Trash?" && app_menu(s) == "Cancel|Move to Trash" && s.menu.sel == 0u64 && s.action is .None
+    update(mut s, .Pick(0))
+    assert !s.menu.open && s.action is .None
+    update(mut s, .OpenActions)
+    update(mut s, .Pick(last))
+    update(mut s, .Pick(1))
+    assert s.action == Action.File { deal: .Trash, from: "/Applications/App 10.app", to: "" }
+    // To another folder, which is asked for.
+    s.action = .None
+    update(mut s, .SetMode(.Apps))
+    update(mut s, .OpenActions)
+    update(mut s, .Pick(4))
+    assert asks_folder(s) && !s.results.any(|r| r.title == "Applications") && s.results.any(|r| r.title == "Documents")
+    update(mut s, .SetQuery("docu"))
+    assert action_of(s, s.results[0]) == Action.File { deal: .Move, from: "/Applications/App 10.app", to: "/Users/me/Documents/App 10.app" }
+}
+
+test "what belongs to macOS, and Bloodcast itself, stay where they are" {
+    for path in ["/System/Applications/Notes.app", "/Applications/Safari.app", "/Applications/Bloodcast.app", "/Users/me/a.txt"] { assert !is_movable_app(.Mac, path) }
+    assert is_movable_app(.Mac, "/Applications/Blender.app") && is_movable_app(.Mac, "/Users/me/Applications/A.app") && !is_movable_app(.Linux, "/usr/share/applications/a.app")
+    let s = State { os: .Mac, now: 1000, home: "/Users/me", apps: [AppEntry { name: "Notes", path: "/System/Applications/Notes.app" }] }
+    update(mut s, .SetMode(.Apps))
+    update(mut s, .OpenActions)
+    assert !app_menu(s).contains("Trash") && !app_menu(s).contains("Move to")
+}
+
+test "the Finder moves apps, and other files go as before" {
+    let bin = filing_script(.Mac, .Trash, "/Applications/It's.app", "")
+    assert bin.contains("tell application \"Finder\" to delete (POSIX file (item 1 of a) as alias)") && bin.contains(shell_quoted("/Applications/It's.app")) && !bin.contains("exit 17")
+    let move_it = filing_script(.Mac, .Move, "/Applications/A.app", "/Users/me/Old/A.app")
+    assert move_it.contains("to move (POSIX file (item 1 of a) as alias) to (POSIX file (item 2 of a) as alias)") && move_it.contains("'/Applications/A.app' '/Users/me/Old'") && move_it.contains("exit 17")
+    assert !filing_script(.Mac, .Move, "/Users/me/a.txt", "/Users/me/Old/a.txt").contains("osascript")
+}
+
+test "an app that is gone leaves the list, and one that could not go stays" {
+    let s = apps_desk()
+    update(mut s, .SetMode(.Apps))
+    s.scanned_at = 1000
+    s.filed = [Filed { run: 5, deal: .Trash, from: "/Applications/App 11.app" }]
+    filing_ended(mut s, 5u64, 1u64, "User canceled. (-128)")
+    assert s.results.len() == 20u64 && s.status_bad && s.status.starts_with("Could not move “App 11.app”: User canceled")
+    s.filed = [Filed { run: 6, deal: .Trash, from: "/Applications/App 11.app" }]
+    filing_ended(mut s, 6u64, 0u64, "")
+    assert s.results.len() == 19u64 && !s.results.any(|r| r.title == "App 11") && s.told == "Moved to the Trash" && s.scanned_at == 0 && s.mode is .Apps
+}
+
+priv fn first_apps(s: State, n: u64) -> str { std.text.join([s.results[i].title.replace("App ", "") for i in 0..n], " ") }
+
+test "an app that is dropped among the others stays there" {
+    let s = apps_desk()
+    update(mut s, .SetMode(.Apps))
+    let slots = app_slots(s)
+    assert slots.len() == 20u64 && first_apps(s, 5u64) == "10 11 12 13 14"
+    let moved = s.results[3].clone()
+    // Before the first one, and then after the last one of a line.
+    drop_app(mut s, moved, 0u64)
+    assert first_apps(s, 5u64) == "13 10 11 12 14" && s.results[s.sel].title == "App 13" && s.habits_dirty
+    drop_app(mut s, moved, 13u64)
+    assert first_apps(s, 8u64) == "10 11 12 14 15 16 13 17" && s.results[6].col == 6u64 && s.results[7].col == 0u64
+    // Beside itself nothing changes.
+    let before = s.app_order.clone()
+    drop_app(mut s, moved, 12u64)
+    drop_app(mut s, moved, 900u64)
+    assert s.app_order == before
+    // One that is new comes last, and one that is gone leaves no gap.
+    s.apps.push(AppEntry { name: "App 00", path: "/Applications/App 00.app" })
+    s.apps.retain(|a| a.name != "App 11")
+    rebuild(mut s)
+    assert first_apps(s, 3u64) == "10 12 14" && s.results[19].title == "App 00"
+    // What is typed is found as ever, and has no places.
+    update(mut s, .SetQuery("app 13"))
+    assert s.results[0].title == "App 13" && app_slots(s).len() == 0u64
+}
+
+test "the line of the apps that are used most keeps its own order" {
+    let s = apps_desk()
+    update(mut s, .SetMode(.Apps))
+    for _ in 0..3 { note_use(mut s.habits, "app:/Applications/App 25.app", 1000) }
+    rebuild(mut s)
+    assert s.results[0].section == "Suggestions" && app_slots(s)[0] == 1u64
+    // From there it goes to a place among the others, and stays in that line.
+    let used = s.results[0].clone()
+    drop_app(mut s, used, 4u64)
+    assert s.results[0].title == "App 25" && s.results[0].section == "Suggestions" && s.results[3].title == "App 25"
+    let r = app_place(s, 1u64)
+    assert row_at(s, r.x + 3.0, r.y + 3.0) == .Some(1u64) && row_at(s, r.x + r.w - 3.0, r.y + r.h - 3.0) == .Some(1u64)
+}
+
+test "an app that the Trash did not take is asked about" {
+    let s = apps_desk()
+    update(mut s, .SetMode(.Apps))
+    let item = s.results[4].clone()
+    confirm_trash(mut s, item)
+    assert s.menu.open && s.menu.asks && s.menu.title == "Move App 14 to the Trash?" && s.action is .None
+}
+
+test "apps and files can be dragged out of the search too" {
+    let s = apps_desk()
+    s.apps.push(AppEntry { name: "Notes", path: "/System/Applications/Notes.app" })
+    s.folders = mac_folders(s.home)
+    update(mut s, .SetQuery("app 1"))
+    let app = s.results[0].clone()
+    assert app.kind is .App && drag_path(s, app) == app.payload && drag_kind(s, app) == 1u64
+    // In a list there are no places to put it.
+    assert app_slots(s).len() == 0u64
+    update(mut s, .SetQuery("notes"))
+    assert drag_kind(s, s.results[0]) == 0u64 && drag_path(s, s.results[0]).len() > 0u64
+    let file = ResultItem { kind: .File, title: "a.pdf", payload: "/Users/me/Documents/a.pdf" }
+    assert drag_path(s, file) == "/Users/me/Documents/a.pdf" && drag_kind(s, file) == 2u64
+    // The folders that everybody has stay where they are, and what is no file goes nowhere.
+    update(mut s, .SetQuery("documents"))
+    let folder = s.results[s.results.find_index(|r| r.kind is .File) ?? 0u64].clone()
+    assert folder.payload == "/Users/me/Documents" && drag_kind(s, folder) == 0u64
+    update(mut s, .SetQuery("app site"))
+    assert s.results.any(|r| r.kind is .Command && drag_path(s, r) == "")
+}
+
+test "what was dragged away goes from the list, and what was only copied stays" {
+    let s = apps_desk()
+    update(mut s, .SetQuery("app 1"))
+    let n = s.results.len()
+    let app = s.results[0].clone()
+    took(mut s, app, false)
+    assert s.results.len() == n
+    took(mut s, app, true)
+    assert !s.results.any(|r| r.payload == app.payload) && !s.apps.any(|a| a.path == app.payload)
+}
+
+test "an app goes into the Dock, and out of it again" {
+    let s = apps_desk()
+    update(mut s, .SetMode(.Apps))
+    update(mut s, .OpenActions)
+    update(mut s, .Pick(3))
+    assert s.action == Action.Dock { path: "/Applications/App 10.app", keep: true } && !s.want_hide && s.mode is .Apps
+    note_docked(mut s, "/Applications/App 10.app", true)
+    note_docked(mut s, "/Applications/App 10.app", true)
+    assert s.docked.len() == 1u64
+    update(mut s, .OpenActions)
+    assert app_menu(s).contains("|Remove from Dock|") && !app_menu(s).contains("Add to Dock")
+    update(mut s, .Pick(3))
+    assert s.action == Action.Dock { path: "/Applications/App 10.app", keep: false }
+    note_docked(mut s, "/Applications/App 10.app", false)
+    assert s.docked.len() == 0u64
+    // The Finder can't leave, and Linux has no such Dock.
+    s.apps = [AppEntry { name: "Finder", path: "/System/Library/CoreServices/Finder.app" }]
+    rebuild(mut s)
+    update(mut s, .OpenActions)
+    assert !app_menu(s).contains("Dock")
+    let l = State { os: .Linux, now: 1000, home: "/home/me", apps: [AppEntry { name: "Files", path: "/usr/share/applications/files.desktop" }] }
+    update(mut l, .SetMode(.Apps))
+    update(mut l, .OpenActions)
+    assert !app_menu(l).contains("Dock")
+}
+
+test "the bar, what is found and every view have one size" {
+    let s = apps_desk()
+    s.clipboard = [Clip { text: "one" }]
+    size_apps(mut s, 864.0, 687.0)
+    assert is_bar(s) && panel(s) == ui.Rect { x: 0.0, y: 0.0, w: 864.0, h: HEADER_H }
+    // The round buttons take their room from the bar, and end where it ended.
+    update(mut s, .Stir)
+    assert is_split(s) && panel(s).w == 864.0 - 3.0 * (ROUND_D + SPLIT_GAP) && round_rect(s, 2u64).x + ROUND_D == 864.0
+    update(mut s, .SetQuery("app 1"))
+    assert is_sheet(s) && panel(s) == ui.Rect { x: 0.0, y: 0.0, w: 864.0, h: 687.0 }
+    for m in [Mode.Apps, .Clipboard, .Files, .Snippets, .Notes, .Windows, .Emoji, .Screenshots] {
+        update(mut s, .SetMode(m))
+        update(mut s, .SetQuery(""))
+        assert s.mode == m && panel(s).w == 864.0 && panel(s).h == 687.0
+    }
+    // Lines of pictures fill it, in the middle.
+    size_apps(mut s, 1300.0, 687.0)
+    for t in [(Mode.Emoji, 20u64), (Mode.Screenshots, 5u64)] {
+        s.mode = t.0
+        let g = grid_of(s)
+        assert g.across == t.1 && std.f32.abs(1300.0 - tile_x(g, g.across - 1u64) - g.w - g.left) < 1.1
+    }
+    // A narrow one is wide enough for what stands beside a list.
+    size_apps(mut s, 500.0, 500.0)
+    s.mode = .Clipboard
+    assert win_w(s) == WIN_W
+    s.mode = .All
+    assert win_w(s) == 500.0
+    // The setup has its own size, and Linux one for all.
+    s.setup.on = true
+    assert win_w(s) == WIN_W && win_h(s) == WIN_H
+    s.setup.on = false
+    s.os = .Linux
+    assert win_w(s) == WIN_W && win_h(s) == WIN_H
+}
+
+test "what is found can be made larger at its edges too, but not the bar" {
+    let s = apps_desk()
+    assert edges_at(s, 2.0, 30.0) == 0u64
+    update(mut s, .SetQuery("app 1"))
+    assert edges_at(s, 2.0, 300.0) == 1u64 && edges_at(s, WIN_W - 3.0, WIN_H - 3.0) == 10u64
+    size_apps(mut s, 900.0, 600.0)
+    assert s.query == "app 1" && panel(s).w == 900.0
+    update(mut s, .SetQuery(""))
+    assert is_bar(s) && panel(s).w == 900.0
+}

@@ -217,6 +217,11 @@ priv fn art_of(s: State, span: (u64, u64)) -> Vec<ArtSpec> {
             if emoji_art(s, s.results[i]) is .Some(picture) { out.push(move picture) }
             continue
         }
+        if s.mode is .Apps {
+            let art = app_tile_art(s.results[i])
+            if !out.contains(art) { out.push(art) }
+            continue
+        }
         let art = if s.mode.is_grid() { tile_art(s.results[i], s.tongue.right) } else { row_art(s.results[i], s.tongue.right) }
         if s.mode.is_grid() && s.art.lacks(art) { out.push(tile_icon(s.results[i], s.tongue.right)) }
         out.push(art)
