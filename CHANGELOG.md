@@ -6,6 +6,7 @@
 - **Three round buttons.** Move the pointer, and Apps, Files and Clipboard History appear beside the bar
 - **The rest of the name in the field.** The search shows how the selected title goes on and what Return does with it
 - **Chips.** Narrow a search to apps, files, commands and more with one click, and click again for everything
+- **Icons in your style.** Choose light, dark, clear or tinted icons in System Settings, and those in Bloodcast follow the next time it opens, its own too
 - **Larger rows.** Bigger icons, a second line that says where something is, and a bright blue row once you choose one yourself
 
 ## 0.1.4

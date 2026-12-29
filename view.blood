@@ -207,7 +207,7 @@ fn face_shown(s: State, skin: bool, grown: f32) -> f32 {
 
 /// An icon, or a gap of its size until it is ready.
 fn icon(mut v: ui.View<Msg>, s: State, key: str, spec: ArtSpec, st: ui.StyleId) {
-    v.image_styled(key, ui.Size { w: spec.size, h: if spec.tall > 0.0 { spec.tall } else { spec.size } }, s.art.find(in_light(spec, is_light(s))), st)
+    v.image_styled(key, ui.Size { w: spec.size, h: if spec.tall > 0.0 { spec.tall } else { spec.size } }, s.art.find(dressed(spec, s)), st)
 }
 
 /// `text` cut to one line of at most `room` points, with an ellipsis when it was cut.
@@ -275,7 +275,7 @@ fn result_icon(mut v: ui.View<Msg>, s: State, art: ArtSpec, side: f32) {
         return
     }
     v.stack("tile", ui.Box { w: .Fixed { pt: side }, h: .Fixed { pt: side } }) { mut v =>
-        v.rect("under", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { bg: .Some(hue(ground(s), 0x252527u32, 0xFFFFFFu32)), radius: side / 4.0, corners: .Squircle }) })
+        v.rect("under", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { bg: .Some(ui.Color.from_rgb(tile_look(s.icon_look, is_light(s)).0, 1.0)), border: .Some(ui.Color.srgb(255u8, 255u8, 255u8, if s.icon_look >> 24u64 > 0u64 { 0.045 } else { 0.0 })), border_w: 0.5, radius: side / 4.0, corners: .Squircle }) })
         icon(mut v, s, "ic", art, ui.StyleId.none())
     }
 }
@@ -984,7 +984,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                         }
                                         if item.kind is .Setting {
                                             v.col("corner", ui.Box { w: .Fixed { pt: ROW_TILE + 2.0 }, h: .Fill, align: .End, justify: .Center, pad: ui.Insets { top: ROW_TILE - GEAR_D + 3.0 } }) { mut v =>
-                                                v.row("gear", ui.Box { w: .Fixed { pt: GEAR_D }, h: .Fixed { pt: GEAR_D }, style: v.style(ui.Style { bg: .Some(hue(base, 0x252527u32, 0xFFFFFFu32)), radius: GEAR_D / 2.0 }) }) { mut v => icon(mut v, s, "ic", gear_art(), plain) }
+                                                v.row("gear", ui.Box { w: .Fixed { pt: GEAR_D }, h: .Fixed { pt: GEAR_D }, style: v.style(ui.Style { bg: .Some(ui.Color.from_rgb(tile_look(s.icon_look, is_light(s)).0, 1.0)), radius: GEAR_D / 2.0 }) }) { mut v => icon(mut v, s, "ic", gear_art(), plain) }
                                             }
                                         }
                                         if item.running {

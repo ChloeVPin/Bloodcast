@@ -44,6 +44,8 @@ pub const GEAR_D: f32 = 13.0
 pub const INK_SOFT: u32 = 0xB0B0B5u32
 pub const INK_FAINT: u32 = 0x88888Eu32
 pub const INK_GLYPH: u32 = 0xDCD9DAu32
+/// Stands for the ink of a drawing on a square, which `tile_look` knows.
+pub const INK_TILE: u32 = 0xDCD9DBu32
 /// Words that warn, on the glass of a menu or a message, and on a menu's lit row, which is much brighter.
 pub const INK_DANGER: u32 = 0xFF8A82u32
 pub const INK_DANGER_LIT: u32 = 0xFFE4E1u32
@@ -110,9 +112,33 @@ pub fn glyph(name: str, pt: f32, ink: u32) -> ArtSpec {
 
 /// A drawing in the ink that it has on the light panel. Everything else is the same on both.
 pub fn in_light(a: ArtSpec, light: bool) -> ArtSpec {
-    if !light || !(a.kind is .Glyph) { return a.clone() }
-    let ink = if a.ink == INK_GLYPH { 0x2F2C2Eu32 } else if a.ink == INK_SOFT { 0x605E63u32 } else if a.ink == INK_FAINT { 0x86848Au32 } else if a.ink == INK_HEAD { INK_HEAD_LIGHT } else { a.ink }
+    if !(a.kind is .Glyph) { return a.clone() }
+    if !light { return ArtSpec { ink: if a.ink == INK_TILE { INK_GLYPH } else { a.ink }, ..a.clone() } }
+    let ink = if a.ink == INK_GLYPH || a.ink == INK_TILE { 0x2F2C2Eu32 } else if a.ink == INK_SOFT { 0x605E63u32 } else if a.ink == INK_FAINT { 0x86848Au32 } else if a.ink == INK_HEAD { INK_HEAD_LIGHT } else { a.ink }
     ArtSpec { ink, ..a.clone() }
+}
+
+/// The square under a drawing and the ink on it, in the style that the icons of apps have. `look` is that of `State.icon_look`.
+pub fn tile_look(look: u64, light: bool) -> (u32, u32) {
+    let tint = (look & 0xFFFFFFu64).to_u32()
+    match look >> 24u64 {
+        1 => (0xFFFFFFu32, 0x2F2C2Eu32)
+        2 => (0x2C2C2Eu32, 0xF0F0F2u32)
+        3 => (0xE4E4E6u32, 0x4A4A4Eu32)
+        4 => (0x2D2D2Du32, 0xF2F2F2u32)
+        5 => (tint, if is_pale(tint) { 0x2F2C2Eu32 } else { 0xFFFFFFu32 })
+        6 => (0x2D2D2Du32, tint)
+        _ => if light { (0xFFFFFFu32, 0x2F2C2Eu32) } else { (0x252527u32, INK_GLYPH) }
+    }
+}
+
+/// Whether dark ink is easier to read on it than white.
+priv fn is_pale(rgb: u32) -> bool { ((rgb >> 16u32) & 255u32) * 3u32 + ((rgb >> 8u32) & 255u32) * 6u32 + (rgb & 255u32) > 1700u32 }
+
+/// A drawing as it is on the panel now.
+pub fn dressed(a: ArtSpec, s: State) -> ArtSpec {
+    if a.kind is .Glyph && a.ink == INK_TILE { return ArtSpec { ink: tile_look(s.icon_look, is_light(s)).1, ..a.clone() } }
+    in_light(a, is_light(s))
 }
 
 /// The icon at the start of a result's row: the real one of an app or a System Settings pane, and a plain
@@ -132,14 +158,14 @@ priv fn drawing_of(item: ResultItem, icon: f32, tile: f32, pt: f32, stands: Stan
     }
     if item.kind is .App | .Setting | .File | .Window | .Project { return ArtSpec { kind: .File, name: item.payload.clone(), size: icon, stands } }
     if item.kind is .Process | .Command | .Clipboard && item.payload.starts_with("/") { return ArtSpec { kind: .File, name: item.payload.clone(), size: icon, stands } }
-    ArtSpec { size: tile, ..glyph(item.payload, pt, INK_GLYPH) }
+    ArtSpec { size: tile, ..glyph(item.payload, pt, INK_TILE) }
 }
 
 /// In a row of the setup, which has no square under it.
 pub fn glyph_row(name: str) -> ArtSpec { ArtSpec { size: 28.0, ..glyph(name, 16.0, INK_GLYPH) } }
 
 /// At the corner of a settings pane.
-pub fn gear_art() -> ArtSpec { ArtSpec { size: GEAR_D, ..glyph("gear", 11.0, INK_GLYPH) } }
+pub fn gear_art() -> ArtSpec { ArtSpec { size: GEAR_D, ..glyph("gear", 11.0, INK_TILE) } }
 /// On a round button beside the bar.
 pub fn round_art(r: Round) -> ArtSpec { ArtSpec { size: 29.0, ..glyph(match r { .Apps => "apps", .Files => "folder", .Clipboard => "layers" }, 29.0, INK_HEAD) } }
 
@@ -172,10 +198,10 @@ pub fn large_art(item: ResultItem) -> ArtSpec { ArtSpec { kind: .File, name: ite
 pub fn tile_icon(item: ResultItem, right: bool) -> ArtSpec { ArtSpec { stands: if right { .Right } else { .Left }, ..large_art(item) } }
 
 /// Every icon the palette's next frame draws, rows just out of sight included.
-pub fn wanted_art(s: State) -> Vec<ArtSpec> { [in_light(a, is_light(s)) for a in art_of(s, drawn_rows(s))] }
+pub fn wanted_art(s: State) -> Vec<ArtSpec> { [dressed(a, s) for a in art_of(s, drawn_rows(s))] }
 
 /// Those that can be seen.
-pub fn seen_art(s: State) -> Vec<ArtSpec> { [in_light(a, is_light(s)) for a in art_of(s, rows_within(s, 0.0))] }
+pub fn seen_art(s: State) -> Vec<ArtSpec> { [dressed(a, s) for a in art_of(s, rows_within(s, 0.0))] }
 
 priv fn art_of(s: State, span: (u64, u64)) -> Vec<ArtSpec> {
     if s.setup.on { return setup_art(s) }

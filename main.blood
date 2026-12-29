@@ -291,6 +291,14 @@ fn PaletteWindow.show(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
     p.w.prefer(if s.headless { ui.MotionPref.Instant } else { motion_pref() })
     s.more_contrast = Native.more_contrast() == 1u64
     if !s.headless { Native.rest(0u64) }
+    // The user may have chosen other icons in System Settings since.
+    if !s.headless {
+        let look = Native.icon_look()
+        if look != s.icon_look {
+            s.icon_look = look
+            s.art.drop_files(mut p.sh)
+        }
+    }
     let seen = seen_art(s)
     let _ = s.art.prepare(mut p.sh, seen, seen, if s.headless { 2.0 } else { Native.scale(0u64) }, ART_TO_OPEN)
     // Everything has its place after the first round, so that the keyboard, the scroll and the glass find theirs, and
@@ -622,6 +630,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
     if state.sandbox { check_first_shortcut(mut check, mut p, mut state) }
     if state.sandbox { state.prefs.appearance = if (std.sys.Env.var("BLOODCAST_LIGHT") ?? "") == "1" { "light" } else { "dark" } }
     p.dress(mut state)
+    if !headless { state.icon_look = Native.icon_look() }
     if state.by_hand && !quiet { tell_refusal(mut state, "This desktop lets no app have shortcuts. Settings says what to do") }
     // What it was started for, before the picture that would show something else.
     if !headless { poll_wanted(mut state) }

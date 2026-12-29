@@ -1940,6 +1940,8 @@ static NSData *g_ready;
 static NSMutableData *g_kept;
 // One of them does not look like that any more.
 static bool g_outdated;
+// Goes up when the user chose another style for icons, so that none of the old ones is taken from memory.
+static _Atomic uint64_t g_icon_age;
 
 // Calls `each` with every one of `icons`, until it returns false.
 static void ready_icons(NSData *icons, bool (^each)(NSData *of, NSData *px)) {
@@ -2228,7 +2230,7 @@ static void make_file_icon(NSString *path, size_t side, void (^done)(NSData *)) 
 void bloodcast_file_icon(NSString *path, CGFloat pt, CGFloat scale, void (^done)(NSImage *)) {
     static NSCache *made;
     if (!made) made = [NSCache new];
-    NSString *key = [NSString stringWithFormat:@"%.0f %.1f %@", pt, scale, path];
+    NSString *key = [NSString stringWithFormat:@"%llu %.0f %.1f %@", g_icon_age, pt, scale, path];
     NSImage *kept = [made objectForKey:key];
     if (kept) { done(kept); return; }
     size_t side = (size_t)lround(pt * scale);
@@ -2251,7 +2253,7 @@ static NSData *file_icon(NSString *path, size_t side, uint64_t wait) {
     static NSMutableSet *making;
     static bool slow;
     if (!made) { made = [NSMutableDictionary dictionary]; making = [NSMutableSet set]; }
-    NSString *key = [NSString stringWithFormat:@"%zu %@", side, path];
+    NSString *key = [NSString stringWithFormat:@"%llu %zu %@", g_icon_age, side, path];
     NSData *px = made[key];
     if (px) { [made removeObjectForKey:key]; return px; }
     if ([making containsObject:key]) return nil;
@@ -2390,6 +2392,40 @@ void bloodcast_check_icons(void) {
             return true;
         });
     });
+}
+
+// --- The style of icons that the user chose in System Settings
+
+static uint32_t rgb_of(NSColor *c) {
+    c = [c colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+    if (!c) return 0xFFFFFF;
+    return (uint32_t)lround(fmin(1, fmax(0, c.redComponent)) * 255) << 16 | (uint32_t)lround(fmin(1, fmax(0, c.greenComponent)) * 255) << 8 | (uint32_t)lround(fmin(1, fmax(0, c.blueComponent)) * 255);
+}
+
+static uint64_t read_icon_look(void) {
+    NSUserDefaults *d = NSUserDefaults.standardUserDefaults;
+    NSString *theme = [d stringForKey:@"AppleIconAppearanceTheme"];
+    if (!theme.length) return 0;
+    const bool dark = [theme hasSuffix:@"Dark"] || ([theme hasSuffix:@"Automatic"] && [[d stringForKey:@"AppleInterfaceStyle"] isEqualToString:@"Dark"]);
+    const uint64_t style = [theme hasPrefix:@"Clear"] ? 3 : [theme hasPrefix:@"Tinted"] ? 5 : 1;
+    NSString *name = [d stringForKey:@"AppleIconAppearanceTintColor"];
+    NSColor *tint = nil;
+    if ([name isEqualToString:@"Other"]) {
+        NSArray<NSString *> *part = [[d stringForKey:@"AppleIconAppearanceCustomTintColor"] componentsSeparatedByString:@" "];
+        if (part.count >= 3) tint = [NSColor colorWithSRGBRed:part[0].doubleValue green:part[1].doubleValue blue:part[2].doubleValue alpha:1];
+    } else {
+        tint = @{@"Red": NSColor.systemRedColor, @"Orange": NSColor.systemOrangeColor, @"Yellow": NSColor.systemYellowColor, @"Green": NSColor.systemGreenColor, @"Blue": NSColor.systemBlueColor, @"Purple": NSColor.systemPurpleColor, @"Pink": NSColor.systemPinkColor, @"Graphite": NSColor.systemGrayColor}[name ?: @""];
+    }
+    return (style + dark) << 24 | rgb_of(tint ?: NSColor.controlAccentColor);
+}
+
+// The style of icons: 1 and 2 the usual ones, light and dark, 3 and 4 clear, 5 and 6 tinted, and the tint in the lower 24
+// bits. 0 when the user chose none. Reading it takes two microseconds, so nothing watches it: the palette asks when it opens.
+uint64_t bloodcast_icon_look(void) {
+    static uint64_t last = UINT64_MAX;
+    const uint64_t look = read_icon_look();
+    if (look != last && last != UINT64_MAX) g_icon_age++;
+    return last = look;
 }
 
 // Whether the icons of files have to be drawn anew, once.

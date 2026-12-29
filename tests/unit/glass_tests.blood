@@ -319,6 +319,24 @@ test "a drawing changes its ink on the light panel, and pictures and reds stay" 
     assert in_light(red, true) == red && in_light(app, true) == app
 }
 
+test "a drawing on a square looks like the icons of apps do" {
+    let s = State {}
+    let sign = ArtSpec { kind: .Glyph, name: "x", size: 37.0, ink: INK_TILE }
+    // Without a choice in macOS the square goes with the panel.
+    assert tile_look(0u64, false).0 == 0x252527u32 && tile_look(0u64, true).0 == 0xFFFFFFu32
+    // With one, the panel does not matter.
+    for style in 1u64..7u64 { assert tile_look((style << 24u64) | 0x3366CCu64, false) == tile_look((style << 24u64) | 0x3366CCu64, true) }
+    // The tint is the ink on a dark square, and the square itself in the light style, where the ink stays readable.
+    assert tile_look((6u64 << 24u64) | 0x3366CCu64, false).1 == 0x3366CCu32
+    assert tile_look((5u64 << 24u64) | 0x3366CCu64, false) == (0x3366CCu32, 0xFFFFFFu32)
+    assert !(tile_look((5u64 << 24u64) | 0xFFFFFFu64, false).1 == 0xFFFFFFu32)
+    s.icon_look = 4u64 << 24u64
+    assert dressed(sign, s).ink == tile_look(s.icon_look, is_light(s)).1
+    // One without a square is not touched by it.
+    let gray = ArtSpec { ink: INK_GLYPH, ..sign.clone() }
+    assert dressed(gray, s) == in_light(gray, is_light(s))
+}
+
 test "the space bar and Return press what has the keyboard" {
     let s = pane_on(.General)
     let w = pane_scene(mut s)
