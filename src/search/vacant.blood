@@ -12,6 +12,9 @@ priv const PATIENCE_FULL_NS: u64 = 800000000
 pub struct Waits {
     pub since: u64 = 0
     pub slow: bool = false
+    pub numbers: Numbers = Numbers {}
+    /// The glass is to give way once: Return found nothing to do, or the setup is done.
+    pub nudge: bool = false
 }
 
 /// Nothing is there, and something may still come in a moment. Files are looked for even while only another kind is shown.
@@ -24,7 +27,7 @@ priv fn awaits(s: State) -> bool { market_pending(s) || extension_works(s) || s.
 pub fn mind_waiting(mut s: State, visible: bool, now: u64) {
     if !visible || !awaits(s) {
         if s.waits.slow { s.dirty = true }
-        s.waits = Waits {}
+        s.waits = Waits { since: 0, slow: false, ..s.waits }
         return
     }
     if s.waits.since == 0u64 { s.waits.since = now }
@@ -43,7 +46,10 @@ pub fn empty_does(s: State) -> str {
 /// Do that. Returns false when there is nothing to do.
 fn press_empty(mut s: State) -> bool {
     match empty_does(s) {
-        "" => return false
+        "" => {
+            if s.results.len() == 0u64 && !is_reading(s) && !coming(s) { s.waits.nudge = true }
+            return false
+        }
         "New Snippet" => run_item(mut s, "", ask_snippet())
         _ => if s.mode is .Market { market_again(mut s) } else { extension_again(mut s) }
     }

@@ -148,7 +148,15 @@ void bloodcast_key_down(Window *w, Keyboard *k, uint32_t code, bool repeat) {
     bloodcast_press(w, k, &p);
 }
 
+// The window where Control is held without any other key.
+static const Window *held_in;
+
+static bool is_control(uint32_t sym) { return sym == XKB_KEY_Control_L || sym == XKB_KEY_Control_R; }
+
+uint64_t bloodcast_holds_command(void) { return held_in && held_in->focused; }
+
 void bloodcast_press(Window *w, Keyboard *k, const Press *p) {
+    held_in = is_control(p->sym) && !(p->mods & (MOD_SHIFT | MOD_ALT | MOD_SUPER)) ? w : NULL;
     if (bloodcast_recorded(p->mods, p->named ? p->named : p->letter >= 32 && p->letter < 0xF700 ? (int32_t)p->letter : 0)) return;
     if (!bloodcast_method_takes(w, k, p)) bloodcast_pressed(w, k, p);
 }
@@ -157,5 +165,6 @@ void bloodcast_key_up(Window *w, Keyboard *k, uint32_t code) {
     if (!k->state) return;
     Press p = press_of(k, code);
     p.up = true;
+    held_in = NULL;
     bloodcast_method_takes(w, k, &p);
 }
