@@ -2131,7 +2131,17 @@ priv fn check_press(mut s: State, id: ui.Id) {
 test "pressed ink on rows, actions, filters, updates and menus clears outside" {
     let s = fixture()
     check_press(mut s, list_id().index(0u64))
-    check_press(mut s, selected_more_id(s))
+    // The whole end of the row is the button, and only its circle takes the ink.
+    let w = drawn(s)
+    let r = w.rect_of(selected_more_id(s)) ?? ui.Rect.zero()
+    let (x, y) = (r.x + 2.0, r.y + 2.0)
+    w.input_with(mut s, ui.Input.Move { x, y }, draw, on_msg)
+    w.input_with(mut s, ui.Input.Down { x, y }, draw, on_msg)
+    at(mut s, mut w, 1000u64)
+    assert w.pressed() == selected_more_id(s)
+    let circle = w.rect_of(selected_more_id(s).child("circle")) ?? ui.Rect.zero()
+    assert circle == (w.rect_of(face_id(s)) ?? ui.Rect.zero()) && circle.w == MORE_D
+    assert w.slab.out.quads.any(|q| q.at == circle && q.state == 3u8)
     s.news = News { own: "0.1.0", latest: "0.2.0" }
     s.prefs.updates = true
     check_press(mut s, footer_id().child("news").child("update"))

@@ -588,7 +588,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     // The words of a button that shows an icon: for VoiceOver, not for the eye.
     let unseen = ui.Style { bg: .Some(clear), hover_bg: .Some(clear), pressed_bg: .Some(clear), color: .Some(clear), pad: ui.Insets.zero() }
     let unseen_st = v.style(unseen)
-    let actions_st = v.style(ui.Style { pressed_bg: .Some(press_ink(base)), corners: .Capsule, overlay: s.native_glass || linux, blocks_input: false, ..unseen })
+    let actions_st = v.style(ui.Style { pressed_bg: .Some(press_ink(base)), bg: .Some(clear), inherit_hover: true, corners: .Circle, overlay: s.native_glass || linux, blocks_input: false })
     let press_st = v.style(ui.Style { hover_bg: .Some(wash(base, 0.024, 0.05)), pressed_bg: .Some(press_ink(base)), radius: 12.0, ..unseen })
     let tile_st = v.style(tile_face(s, faded))
     let tile_sel_st = v.style(tile_face(s, 1.0))
@@ -754,7 +754,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                             v.row("foot", ui.Box { w: .Fill, h: .Fixed { pt: TILE_FOOT_H }, align: .Center, pad: ui.Insets { left: TILE_PAD } }) { mut v =>
                                                 v.text("title", fit_name(mut v, tile.title, title_font, TILE_W - TILE_PAD - ROW_SPACE - TILE_MORE_W), if k == s.sel { title_sel_st } else { title_st })
                                                 v.space()
-                                                if k == s.sel { v.button_box("more", s.tongue.say("Actions"), .Fixed { pt: TILE_MORE_W }, .Fill, actions_st, .OpenActions) }
+                                                if k == s.sel { more_press(mut v, s, TILE_MORE_W, TILE_PAD, unseen_st, actions_st) }
                                             }
                                         }
                                     }
@@ -843,7 +843,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                 }
                                 if on {
                                     // The whole end of the row is the button, not only what looks like one.
-                                    v.button_box("more", s.tongue.say("Actions"), .Fixed { pt: MORE_W }, .Fill, actions_st, .OpenActions)
+                                    more_press(mut v, s, MORE_W, ROW_PAD, unseen_st, actions_st)
                                 }
                             }
                             v.spacer("gap_$i", .Fill, .Fixed { pt: ROW_GAP })
