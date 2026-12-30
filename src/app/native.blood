@@ -147,6 +147,15 @@ extern service Native {
     fn talk_script(talk: u64, parts: [u8]) = "bloodcast_talk_script"
     fn talk_ready(talk: u64) -> u64 = "bloodcast_talk_ready"
     fn talk_close(talk: u64) = "bloodcast_talk_close"
+    /// What came at the place `at`: 0 for something that can be read, the status that a site refused it with, or 1. `talk_redo` has
+    /// the next one that is asked for answer there.
+    fn talk_failed(talk: u64, at: u64) -> u64 = "bloodcast_talk_failed"
+    fn talk_read(talk: u64, at: u64, mut out: [u8]) -> u64 = "bloodcast_talk_read"
+    fn talk_redo(talk: u64, at: u64) = "bloodcast_talk_redo"
+    /// Wait on `port` of this computer, or with 0 on any, for the browser that has `state`, and show it `page`. See signin.h.
+    fn signin_listen(port: u64, seconds: u64, state: [u8], page: [u8]) -> u64 = "bloodcast_signin_listen"
+    fn signin_answer(mut out: [u8]) -> i64 = "bloodcast_signin_answer"
+    fn signin_stop() = "bloodcast_signin_stop"
     /// Start its program in its lock, with the folders that it needs, its own folder and what it is given, and the facts.
     fn talk_start(talk: u64, folders: [u8], parts: [u8], facts: [u8]) -> u64 = "bloodcast_talk_start"
     fn run_over() -> u64 = "bloodcast_run_over"

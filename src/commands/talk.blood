@@ -2,9 +2,6 @@
 /// again. Its program runs in a lock (native/mac/talk.m) and ends each time, so all that it knows it is told.
 namespace bloodcast
 
-/// How much it can want at once, and how often in a row.
-priv const MOST_WANTS: u64 = 6
-priv const MOST_ROUNDS: u64 = 8
 /// How long one may think, and wait for what it wants, and how long typing has to rest before one is asked that goes to the
 /// internet. In nanoseconds.
 priv const MAY_THINK_NS: u64 = 20000000000
@@ -26,6 +23,14 @@ pub struct Thinking {
     pub talk: u64 = 0
     pub waits: bool = false
     pub rounds: u64 = 0
+    /// What it wants, with which of it is still to be sent, and how many answers were there before (wants.blood).
+    pub wants: Vec<Want> = []
+    pub left: Vec<u64> = []
+    pub came: u64 = 0
+    /// It waits for a token that is renewed, each only once, and then asks for something that was refused again.
+    pub held: bool = false
+    pub again: bool = false
+    pub renewed: Vec<str> = []
     /// What was copied, selected and answered when it was asked, as facts.
     pub given: str = ""
 }
@@ -183,7 +188,7 @@ priv fn closing(text: str) -> u64 {
 // --- Settings
 
 /// Lines of a name and a value.
-priv fn pairs_in(text: str) -> Vec<(str, str)> {
+pub fn pairs_in(text: str) -> Vec<(str, str)> {
     let out: Vec<(str, str)> = []
     for l in text.lines() {
         let (name, rest) = word_and_text(l)
@@ -197,7 +202,8 @@ pub fn read_settings(mut e: Extension, text: str, secrets: str) {
     let set = pairs_in(text)
     let hidden = pairs_in(secrets)
     for x in mut e.settings {
-        if x.kind == "secret" {
+        if x.kind == "secret" || x.kind == "account" {
+            x.account.name = one_of(hidden, "${x.id}.who")
             x.value = if hidden.any(|h| h.0 == x.id && h.1.len() > 0u64) { "yes" } else { "" }
             continue
         }
@@ -213,7 +219,7 @@ pub fn written(text: str) -> str { text.replace("\\", "\\\\").replace("\n", "\\n
 /// What every extension is told: how it is set, and where and when it is.
 pub fn talk_facts(s: State, e: Extension) -> str {
     let out = "now ${s.now}\nzone ${s.utc_offset}\nlanguage ${if s.tongue.code.len() > 0u64 { s.tongue.code.clone() } else { "en" }}\nhome ${written(s.home)}\nsystem ${s.os.pick("macos", "linux")}\n"
-    for x in e.settings { if x.value.len() > 0u64 { out.push("set ${x.id} ${written(x.value)}\n") } }
+    for x in e.settings { if x.value.len() > 0u64 && !is_inner(x.id) { out.push("set ${x.id} ${written(x.value)}\n") } }
     out
 }
 
@@ -284,7 +290,7 @@ fn begin_thinking(mut s: State, t: Thinking, now: u64) needs { Native } {
         if t.asked.len() == 0u64 { errand_problem(mut s, "Could not start it. Try again") } else { take_told(mut s, t.asked, "nothing Could not start it. Try again", 1u64, false) }
         return
     }
-    s.thinking = Thinking { run, extension: t.extension.clone(), parts: t.parts.clone(), asked: t.asked.clone(), since: now, talk: t.talk, rounds: t.rounds, given: t.given.clone() }
+    s.thinking = Thinking { run, extension: t.extension.clone(), parts: t.parts.clone(), asked: t.asked.clone(), since: now, talk: t.talk, rounds: t.rounds, came: t.came + t.wants.len(), renewed: t.renewed.clone(), given: t.given.clone() }
 }
 
 /// Stop what thinks now.
@@ -292,48 +298,6 @@ fn stop_thinking(mut s: State) needs { Native } {
     if s.thinking.run > 0u64 { let _ = Native.run_stop(s.thinking.run, 1u64) }
     if s.thinking.talk > 0u64 { Native.talk_close(s.thinking.talk) }
     s.thinking = Thinking {}
-}
-
-/// The program that thinks ended with `code` and printed `text`: get what it wants, or take what it says.
-fn extension_ended(mut s: State, text: str, code: u64) needs { Native, std.sys.Clock, std.sys.Fs } {
-    let t = std.mem.replace(mut s.thinking, Thinking {})
-    let wants = if code == 0u64 { read_wants(text) } else { [] }
-    if wants.len() == 0u64 {
-        if t.talk > 0u64 { Native.talk_close(t.talk) }
-        take_told(mut s, t.asked, text, code, t.asked.len() == 0u64)
-        return
-    }
-    let e = extension_of(s, t.extension) ?? Extension { id: "", name: "" }
-    let secrets = if e.settings.any(|x| x.kind == "secret") { pairs_in(load_text("${s.own_dir}/secrets/${e.id}.txt")) } else { [] }
-    let filled = [with_secrets_in(w, secrets) for w in wants]
-    if wants.len() > MOST_WANTS || t.rounds >= MOST_ROUNDS || !filled.all(|w| may_have(e, w)) {
-        if t.talk > 0u64 { Native.talk_close(t.talk) }
-        take_told(mut s, t.asked, "", 1u64, t.asked.len() == 0u64)
-        return
-    }
-    let talk = if t.talk > 0u64 { t.talk } else { Native.talk_open() }
-    let folder = "${s.own_dir}/extensions/${e.id}/kept"
-    for w in filled {
-        match w.kind {
-            .Fetch => Native.talk_fetch(talk, "${w.what}\0${w.method}\0${std.text.join(w.with, "\n")}\0${w.body}\0$folder\0${w.save}\0")
-            .Tool => Native.talk_tool(talk, "$folder\0${w.body}\0${w.what}\0${ended(w.with)}")
-            .Script => Native.talk_script(talk, "${w.what}\0${ended([n[4u64..].clone() for n in e.needs if n.starts_with("app ")])}")
-        }
-    }
-    s.thinking = Thinking { extension: t.extension.clone(), parts: t.parts.clone(), asked: t.asked.clone(), since: std.sys.Clock.now(), talk, waits: true, rounds: t.rounds + 1u64, given: t.given.clone() }
-}
-
-/// Texts with a zero byte after each.
-priv fn ended(all: Vec<str>) -> str {
-    let out = ""
-    for x in all { out.push("$x\0") }
-    out
-}
-
-/// A want with its secrets. Only what goes to a site of the extension can have one.
-priv fn with_secrets_in(w: Want, secrets: Vec<(str, str)>) -> Want {
-    if !(w.kind is .Fetch) { return w.clone() }
-    Want { what: with_secrets(w.what, secrets), with: [with_secrets(h, secrets) for h in w.with], body: with_secrets(w.body, secrets), ..w.clone() }
 }
 
 /// Ask the open extension for what is on screen, and stop one that nobody waits for any more.
@@ -351,10 +315,7 @@ fn poll_extension(mut s: State, visible: bool) needs { Native, std.sys.Clock, st
         // What it was sent to do is done to its end.
         let wanted = open && s.extending.errand is .None && t.asked == asked_of(s)
         if !late && (does || wanted) {
-            if t.waits && Native.talk_ready(t.talk) == 1u64 {
-                s.thinking = Thinking {}
-                begin_thinking(mut s, t, now)
-            }
+            if t.waits && go_on_waiting(mut s, t) { begin_thinking(mut s, t, now) }
             return
         }
         stop_thinking(mut s)

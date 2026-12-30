@@ -3,7 +3,7 @@
 namespace bloodcast
 
 /// The answer that takes a secret away again. Nobody can type it.
-priv const FORGET: str = "\0"
+const FORGET: str = "\0"
 
 /// What `e` still has to be told before it can work.
 pub fn missing_settings(e: Extension) -> Vec<ExtensionSetting> { [x.clone() for x in e.settings if x.must && x.value.len() == 0u64] }
@@ -12,9 +12,9 @@ pub fn missing_settings(e: Extension) -> Vec<ExtensionSetting> { [x.clone() for 
 pub fn setup_questions(settings: Vec<ExtensionSetting>) -> Vec<Question> {
     let out: Vec<Question> = []
     for x in settings {
-        let secret = x.kind == "secret"
+        let secret = x.kind == "secret" || x.kind == "account"
         let set = x.value.len() > 0u64
-        let q = Question { key: x.id.clone(), name: x.name.clone(), about: x.about.clone(), link: x.link.clone(), kind: x.kind.clone() }
+        let q = Question { key: x.id.clone(), name: x.name.clone(), about: x.about.clone(), link: if x.kind == "account" { "" } else { x.link.clone() }, kind: x.kind.clone() }
         if set || !x.must { q.otherwise = .Some(if secret { "" } else { x.value.clone() }) }
         if secret && set { q.values = [FORGET] }
         for (value, title) in x.choices {
@@ -62,6 +62,7 @@ priv fn has_settings(s: State, id: str) -> bool { if extension_of(s, id) is .Som
 
 /// End a menu with the way to the settings of the extension that `p` is in, if it has any.
 fn add_setup(mut items: Vec<MenuItem>, s: State, p: ExtensionPlace) {
+    add_sign_out(mut items, s, p.extension)
     if has_settings(s, p.extension) { items.push(MenuItem { label: "Settings", act: .Run(.Enter(ExtensionPlace { value: "", setup: true, ..p.clone() })), apart: true }) }
 }
 
@@ -94,7 +95,10 @@ pub fn with_settings(e: Extension, answers: Vec<(str, str)>, text: str, secrets:
     let open = text.clone()
     let hidden = secrets.clone()
     for (id, value) in answers {
-        if e.settings.any(|x| x.id == id && x.kind == "secret") {
+        if account_of(e, id) is .Some(_) {
+            // Its tokens don't come this way. They can only be taken away.
+            if value == FORGET { hidden = with_tokens(hidden, id, .None) }
+        } else if e.settings.any(|x| x.id == id && x.kind == "secret") {
             if value.len() > 0u64 { hidden = with_pair(hidden, id, if value == FORGET { .None } else { .Some(value.clone()) }) }
         } else {
             open = with_pair(open, id, .Some(value.clone()))
@@ -104,7 +108,7 @@ pub fn with_settings(e: Extension, answers: Vec<(str, str)>, text: str, secrets:
 }
 
 /// The lines of a file of pairs with `id` set to `value`, or without it.
-priv fn with_pair(text: str, id: str, value: Option<str>) -> str {
+pub fn with_pair(text: str, id: str, value: Option<str>) -> str {
     let out = ""
     for l in text.lines() { if l.trim().len() > 0u64 && word_and_text(l).0 != id { out.push("$l\n") } }
     if value is .Some(v) { out.push("$id ${written(v)}\n") }

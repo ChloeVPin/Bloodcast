@@ -245,15 +245,21 @@ priv fn end_questions(mut s: State) {
     resume_view(mut s, place)
 }
 
+/// What was answered so far, as the extension is told it.
+fn given_answers(s: State) -> Vec<(str, str)> {
+    let out: Vec<(str, str)> = []
+    for i in 0..s.asking.what.answers.len() {
+        let q = s.asking.questions[i]
+        let said = s.asking.what.answers[i].1.clone()
+        out.push((q.key.clone(), if q.choices.find_index(|c| c == said) is .Some(at) { q.values[at].clone() } else { said }))
+    }
+    out
+}
+
 fn finish_extension_questions(mut s: State, answer: str) -> bool {
     if !is_extending(s) || !is_asking(s) || s.asking.what.answers.len() + 1u64 != s.asking.questions.len() { return false }
-    let answers: Vec<(str, str)> = []
-    for i in 0..s.asking.questions.len() {
-        let q = s.asking.questions[i]
-        let said = if i < s.asking.what.answers.len() { s.asking.what.answers[i].1.clone() } else { answer.clone() }
-        let value = if q.choices.find_index(|c| c == said) is .Some(at) { q.values[at].clone() } else { said }
-        answers.push((q.key.clone(), value))
-    }
+    s.asking.what.answers.push((question(s).key, answer.clone()))
+    let answers = given_answers(s)
     if is_setting_up(s) { finish_setup(mut s, answers); return true }
     s.extending.view.answers = answers
     s.extending.errand = s.extending.view.doing.clone()
@@ -317,6 +323,8 @@ pub struct Delivery {
     pub message: str = ""
     /// What was answered for the settings of an extension, by its ID, until it is written.
     pub settings: Option<(str, Vec<(str, str)>)> = Option.None
+    pub signing: Signing = Signing {}
+    pub renewing: Option<Renewal> = Option.None
 }
 
 fn queue_quiet(mut s: State, p: ExtensionPlace) {

@@ -11,7 +11,7 @@ priv const MOST_EXTENDED: u64 = 1000
 const MOST_ACTS: u64 = 12
 priv const MOST_ABOUT: u64 = 65536
 priv const MOST_ICON: u64 = 900
-priv const SETTING_KINDS: [str; 6] = ["text", "secret", "switch", "site", "folder", "choice"]
+priv const SETTING_KINDS: [str; 8] = ["text", "secret", "switch", "site", "folder", "choice", "account", "file"]
 
 /// One thing to find in the search that an extension adds.
 @derive(Eq)
@@ -52,15 +52,17 @@ pub struct ExtensionSetting {
     pub id: str
     pub name: str
     pub about: str = ""
-    /// `text`, `secret`, `switch`, `site`, `folder` or `choice`.
+    /// One of `SETTING_KINDS`.
     pub kind: str = "text"
     pub choices: Vec<(str, str)> = []
     /// Where to get it.
     pub link: str = ""
     /// Nothing works without it.
     pub must: bool = false
-    /// What it is set to. Of a secret only `yes`, once there is one.
+    /// What it is set to. Of a secret and an account only `yes`, once there is one.
     pub value: str = ""
+    /// What an account is, see account.blood.
+    pub account: Account = Account {}
 }
 
 /// A place in an extension: one of its commands, or what a row of it leads to.
@@ -228,7 +230,7 @@ priv fn read_setting(mut x: ExtensionSetting, word: str, said: str) -> bool {
             let (value, name) = word_and_text(said)
             x.choices.push((value.clone(), if name.len() > 0u64 { name } else { value }))
         }
-        _ => return false
+        _ => return read_account(mut x.account, word, said)
     }
     true
 }
@@ -282,7 +284,8 @@ pub fn read_extension(id: str, text: str) -> Option<Extension> {
             _ => {}
         }
     }
-    if out.name.len() == 0u64 || out.commands.len() == 0u64 { return .None }
+    if out.name.len() == 0u64 || out.commands.len() == 0u64 || out.settings.any(|x| x.kind == "account" && !whole_account(out, x.account)) { return .None }
+    out.settings = with_client_settings(out.settings)
     for c in mut out.commands { if c.icon.len() == 0u64 { c.icon = out.icon.clone() } }
     .Some(out)
 }
@@ -442,7 +445,7 @@ pub fn enter_extension(mut s: State, p: ExtensionPlace, inside: bool) {
 
 /// Do what a row of an extension does to the search itself. Returns false for everything else.
 pub fn goes_on_extending(mut s: State, act: Action) -> bool {
-    if act is .Answer(answer) && finish_extension_questions(mut s, answer) { return true }
+    if act is .Answer(answer) && (takes_sign_in(mut s, answer) || finish_extension_questions(mut s, answer)) { return true }
     if act is .Errand(what) {
         if what.kind is .Page { read_row(mut s, what.value) } else { ask_extension(mut s, what) }
     }
