@@ -36,7 +36,8 @@ live
 | Word | What it says |
 | --- | --- |
 | `icon SIGN` | The name of a sign of Bloodcast, or a drawing of its own: the path of an SVG of 16 by 16, such as `M3 8h10M8 3v10`, drawn with a line of 1.5 and round ends. Only `M L H V C A Z`, small or large, and round arcs |
-| `kind WORD` | Where it stands in the marketplace: `text`, `code`, `tools`, `colors`, `apps`, `web`, `files`, `images` or `audio`. Before the first setting and command |
+| `kind WORD` | Where it stands in the marketplace: `apps`, `work`, `web`, `ai`, `text`, `design`, `media`, `files`, `news`, `money`, `travel`, `everyday`, `fun`, `knowledge`, `tools` or `code`. Before the first setting and command |
+| `only macos` | It is nothing without a Mac, such as one for a Mac app. On Linux the marketplace leaves it out, as it does by itself with `needs app` |
 | `needs internet HOST` | Bloodcast may ask this site for it. `*.example.org` stands for all below it, `*.org` for nothing, `{ID}` for the site in a setting, `{typed}` for one that the user [types](#what-the-user-allows). A program on the same computer is `http://localhost:8765` |
 | `needs folder PATH` | It may read what is in there. `~` is the home folder. `needs folder PATH write` lets it change things too. Never the whole home folder, nor what is in `~/.bloodcast`. What the system starts by itself is only read: hidden folders, programs, and `~/Library` but for a folder in `Application Support`, `Mobile Documents` or `CloudStorage`. With `save` behind it, it only puts [new files](#files-for-the-user) there and sees nothing. `{ID}` is the folder in a setting |
 | `needs tool NAME` | Bloodcast may run this command line tool for it. The tool is not in the lock: it can do all that the user can, and the marketplace says so. It takes no extension with a tool that runs anything, such as `sh`, `python3`, `osascript` or `env` |
@@ -152,7 +153,7 @@ With **Use In** the user hands one text or file from anywhere to a command. One 
 | Word | |
 | --- | --- |
 | `fetch URL` | Then `method` (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `REPORT` or `PROPFIND`), `header Name: value`, `body TEXT`. `save NAME` keeps the answer as a file in `kept/`. At most 4 MB, and 16 MB for all of a row, encrypted unless it goes to this computer or a device that the user set, and never from another site than the one named. When the site moved something, a `GET` goes on to the new address, up to 5 times, as long as host and port stay the same, unless `answer-header location` asks for it. `Host` and what says how it is sent can't be set |
-| `most MB` | Under `save`: more than 4 MB may come, up to 64. Bloodcast says that it loads, and goes on when the search closes |
+| `most MB` | More than 4 MB may come: up to 8, and under `save` up to 64. Bloodcast says that it loads, and goes on when the search closes |
 | `into FOLDER` | Under `save`: put it into this folder of the user's, as a [new file](#files-for-the-user) |
 | `answer-header NAME` | Under `fetch`: this header of the answer too, such as `link` or `x-ratelimit-reset`. At most 10 |
 | `refusals` | Anywhere: what a site says when it refuses |
@@ -214,3 +215,7 @@ A command with `every` can run while the search is closed. The user turns that o
 ## The lock
 
 The program can read the system and its own folder, and write to `kept/`. It can't go online, start anything, see other files or talk to other apps. Everything else goes through Bloodcast, which looks at `needs` each time. One that takes more than 512 MB of memory, writes more than 256 MB or is not done in time is ended.
+
+## Into the marketplace
+
+The extensions of the marketplace live in [Bloodcast-extensions](https://github.com/ChloeVPin/Bloodcast-extensions), a folder for each. Its [contributing guide](https://github.com/ChloeVPin/Bloodcast-extensions/blob/main/CONTRIBUTING.md) says how to add yours. A change needs a higher `version`, or nobody who has it gets the new one.

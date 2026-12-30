@@ -45,6 +45,8 @@ struct Run {
 
 pub fn steps_in(text: str) -> Vec<Step> {
     let out: Vec<Step> = []
+    // For each `each` and `when` that is open, how many `else when` it holds: each one is a `when` of its own, with its own end.
+    let open: Vec<u64> = []
     for line in text.lines() {
         let l = line.trim().clone()
         if l.len() == 0u64 || l.starts_with("#") { continue }
@@ -54,6 +56,17 @@ pub fn steps_in(text: str) -> Vec<Step> {
             continue
         }
         let (word, said) = first_word(l)
+        if word == "each" || word == "when" { open.push(0u64) }
+        if word == "else" && said.starts_with("when ") && open.len() > 0u64 {
+            open[open.len() - 1u64] += 1u64
+            out.push(Step { word: word.clone(), said: "" })
+            out.push(Step { word: "when", said: said[5u64..].trim().clone() })
+            continue
+        }
+        if word == "end" && open.len() > 0u64 {
+            for n in 0u64..open[open.len() - 1u64] { out.push(Step { word: word.clone(), said: "" }) }
+            open.truncate(open.len() - 1u64)
+        }
         out.push(Step { word, said })
     }
     out

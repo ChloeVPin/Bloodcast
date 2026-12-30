@@ -44,7 +44,7 @@ priv const OLD_LIST_S: i64 = 30 * 86400
 /// That the marketplace shows an old list, when no newer one could be had, or `""`. What is in there still works, so it is only a word.
 pub fn old_list(s: State) -> str {
     let age = s.now - s.market.catalog.made
-    if !(s.mode is .Market) || !(s.market.work is .Idle) || !s.market.place.starts_with("https://") || s.market.catalog.made <= 0 || age <= OLD_LIST_S { return "" }
+    if !(s.mode is .Market) || !(s.market.work is .Idle) || !s.market.place.starts_with("https://") || !s.market.failed || s.market.catalog.made <= 0 || age <= OLD_LIST_S { return "" }
     let days = age / 86400
     "The list is $days days old"
 }

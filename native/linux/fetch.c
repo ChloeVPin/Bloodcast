@@ -252,7 +252,7 @@ enum {
     METHOD = 10036, BODY = 10015, FOLLOW = 52, MOST_HOPS = 68, TIMEOUT = 13, CONNECT_TIMEOUT = 78, NO_SIGNAL = 99,
     PROTOCOLS = 181, HOP_PROTOCOLS = 182, HTTPS_ONLY = 2, HTTP_ONLY = 1, RESPONSE_CODE = 0x200002, MOVED_TO = 0x10001F,
     POST = 47, READ_FROM = 10009, READ_WITH = 20012, REWIND_FOR = 10168, REWIND_WITH = 20167, SENT_SIZE = 30120, HEAD_WITH = 20079, HEAD_TO = 10029,
-    CHECK_WHO = 64, CHECK_NAME = 81, CONNECT_ONLY = 141, NOTE_CERTIFICATES = 172, PINNED = 10230, CERTIFICATES = 0x400022,
+    CHECK_WHO = 64, CHECK_NAME = 81, CONNECT_ONLY = 141, NOTE_CERTIFICATES = 172, PINNED = 10230, PACKED = 10102, CERTIFICATES = 0x400022,
     NOBODY_VOUCHES = 60, NOBODY_VOUCHED = 51, NOT_THE_KEY = 90,
 };
 typedef int (*Set)(void *, int, ...);
@@ -467,6 +467,8 @@ bool bloodcast_fetched(void) {
     set(curl, USER_AGENT, "Bloodcast");
     set(curl, MOST_HOPS, 5L);
     set(curl, NO_SIGNAL, 1L);
+    // In whatever way this libcurl can unpack, as macOS asks. What is counted is what came out.
+    set(curl, PACKED, "");
     set(curl, CONNECT_TIMEOUT, 15L);
     set(curl, SLOWEST, 1L);
     set(curl, SLOW_FOR, slow ? 60L : 15L);

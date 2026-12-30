@@ -5,7 +5,7 @@ priv const TEST_FILE: str = "file macos-arm64 124000 0123456789abcdef0123456789a
 priv const PENS: str = "name Pens\nabout Draw in ink\nversion 1.2.3\nicon contrast\nsetting width Width\nkind text\ncommand draw Draw\nwords fountain\n"
 priv const INK: str = "name Ink\nversion 1.0.0\nneeds internet ink.example.org\nneeds clipboard\nneeds selection\nneeds folder ~/Paint write\nneeds app Editor\nneeds tool draw\ncommand fill Fill\n"
 
-priv fn market_test_list() -> str { "extension pens\n$PENS${TEST_FILE}license First\\nSecond\nkind colors\nextension ink\n$INK${TEST_FILE}license MIT\nkind tools\n" }
+priv fn market_test_list() -> str { "extension pens\n$PENS${TEST_FILE}license First\\nSecond\nkind design\nextension ink\n$INK${TEST_FILE}license MIT\nkind tools\n" }
 
 /// How many entries of a list can be offered.
 priv fn market_count(list: str) -> u64 { (read_market(list, TEST_SITE) ?? Catalog {}).entries.len() }
@@ -46,7 +46,7 @@ test "market accepts only one manifest and at most one file per system" {
     for bad in [list.replace(TEST_FILE, "$TEST_FILE$TEST_FILE"), list.replace("124000", "99999999999999999999"), list.replace("124000", "0"), list.replace("abcdef", "abcdez")] {
         assert market_count(bad) == 0u64
     }
-    for bad in [list.replace("needs clipboard", "needs something"), list.replace("kind colors", "kind a/b"), list.replace("command fill Fill", "command fill Fill\nneeds clipboard"), list.replace("command fill Fill", "command .. Fill"), list.replace("name Ink", "\n".repeat(256u64)), list.replace("icon contrast", "icon /tmp/file")] {
+    for bad in [list.replace("needs clipboard", "needs something"), list.replace("kind design", "kind a/b"), list.replace("command fill Fill", "command fill Fill\nneeds clipboard"), list.replace("command fill Fill", "command .. Fill"), list.replace("name Ink", "\n".repeat(256u64)), list.replace("icon contrast", "icon /tmp/file")] {
         assert market_count(bad) == 1u64
     }
 }
@@ -82,13 +82,13 @@ test "market opens from the search and narrows by command words or kind" {
         let at = s.results.find_index(|r| r.action == Action.Go(Mode.Market)) ?? s.results.len()
         assert at < s.results.len()
         activate_at(mut s, at)
-        assert s.mode is .Market && s.query == "" && market_empty(s) == "The marketplace opens soon"
+        assert s.mode is .Market && s.query == "" && market_empty(s) == "No results"
     }
     let s = in_market()
     update(mut s, .OpenFilter)
     assert s.menu.items.len() == 3u64
     update(mut s, .Pick(1u64))
-    assert s.only == "colors" && s.results.len() == 1u64
+    assert s.only == "design" && s.results.len() == 1u64
     update(mut s, .SetQuery("fountain"))
     assert s.results.len() == 1u64 && s.results[0].title == "Pens"
     update(mut s, .ActivateSelected)
@@ -165,10 +165,10 @@ test "an update that signs in elsewhere asks first" {
 
 test "market groups interleaved entries and never offers an older version" {
     let s = in_market()
-    let third = "extension pencil\n$PENS${TEST_FILE}license MIT\nkind colors\n"
+    let third = "extension pencil\n$PENS${TEST_FILE}license MIT\nkind design\n"
     s.market.catalog = read_market("${market_test_list()}$third", TEST_SITE) ?? Catalog {}
     rebuild(mut s)
-    assert s.results.len() == 3u64 && s.results[0].section == "Colors" && s.results[1].section == "Colors"
+    assert s.results.len() == 3u64 && s.results[0].section == "Design" && s.results[1].section == "Design"
     let .Some(e) = read_extension("pens", PENS.replace("1.2.3", "1.2.4")) else {
         assert false
         return
@@ -181,7 +181,7 @@ test "market groups interleaved entries and never offers an older version" {
     update(mut s, .CloseMenu)
     market_removed(mut s, "/private/example/extensions/pens")
     rebuild(mut s)
-    assert s.extensions.len() == 0u64 && s.results[0].section == "Colors"
+    assert s.extensions.len() == 0u64 && s.results[0].section == "Design"
 }
 
 test "market shows the site and folder from settings and asks again if the site changes" {
@@ -321,6 +321,9 @@ test "a list that is old says so, once no newer one could be had" {
     s.now = 1767000000 + 30 * 86400
     assert old_list(s) == "" && !key_hints(s).any(|h| h.1.starts_with("The list is"))
     s.now += 86400
+    // The one who makes it has made no newer one.
+    assert old_list(s) == ""
+    s.market.failed = true
     assert old_list(s) == "The list is 31 days old" && key_hints(s).any(|h| h.1.starts_with("The list is"))
     // One is on its way, or it is from this Mac, or it does not say when it was made.
     s.market.work = .Fetch
@@ -345,4 +348,6 @@ test "Linux is not offered what needs a Mac" {
         assert (read_market(needing(need), "linux-x64") ?? Catalog {}).entries.len() == 0u64 && (read_market(needing(need), TEST_SITE) ?? Catalog {}).entries.len() == 1u64
     }
     for need in ["clipboard", "internet example.org", "folder ~/Documents", "tool git"] { assert (read_market(needing(need), "linux-x64") ?? Catalog {}).entries.len() == 1u64 }
+    let said = needing("clipboard").replace("needs clipboard", "only macos\nneeds clipboard")
+    assert (read_market(said, "linux-x64") ?? Catalog {}).entries.len() == 0u64 && (read_market(said, TEST_SITE) ?? Catalog {}).entries.len() == 1u64
 }

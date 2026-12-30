@@ -238,8 +238,8 @@ fn poll_offers(mut s: State, visible: bool, now: u64) needs { Native, std.sys.Fs
     if s.offers.tried || offer_words(typed).len() == 0u64 || !finds_little(s) { return look_up_offers(mut s) }
     if !(s.market.work is .Idle) { return }
     s.offers.tried = true
-    if s.market.place.len() == 0u64 { s.market.place = std.sys.Env.var(MARKET_PLACE) ?? "" }
-    if s.market.place.len() > 0u64 && Native.market_begin(s.market.place, s.own_dir, "", 0u64, ONLY_NAMES) == 1u64 { s.market.work = .Names }
+    if s.market.place.len() == 0u64 { s.market.place = market_place() }
+    if Native.market_begin(s.market.place, s.own_dir, "", 0u64, ONLY_NAMES) == 1u64 { s.market.work = .Names }
 }
 
 /// Go to where it can be installed: the marketplace asks there what it always asks.

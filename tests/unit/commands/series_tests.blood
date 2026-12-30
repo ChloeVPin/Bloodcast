@@ -64,5 +64,6 @@ priv fn loading(lines: str) -> Want {
 test "a large file is only for keeping, and has its limit" {
     let e = read_extension("up", "name Up\nneeds internet up.example.org\ncommand a A\n") ?? Extension { id: "", name: "" }
     assert may_have(e, loading("save list.json\nmost 40\n")) && beside_answer(loading("save list.json\nmost 40\n"), "") == "most 41943040"
+    assert may_have(e, loading("most 8\n")) && beside_answer(loading("most 8\n"), "") == "text\nmost 8388608" && !may_have(e, loading("most 9\n"))
     assert !may_have(e, loading("most 40\n")) && !may_have(e, loading("save a\nmost 65\n")) && !may_have(e, loading("save a\nmost 99999999999\n")) && may_have(e, loading("save a\nmost x\n"))
 }

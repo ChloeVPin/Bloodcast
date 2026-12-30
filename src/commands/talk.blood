@@ -12,6 +12,8 @@ priv const REST_NS: u64 = 180000000
 /// The largest file that comes to be kept, in MB, and into a folder that the user chose. That one is never in memory.
 priv const MOST_LOADED: u64 = 64
 priv const MOST_SAVED: u64 = 1024
+/// The same for one that is read at once and not kept as a file.
+priv const MOST_IN_MIND: u64 = 8
 priv const METHODS: [str; 7] = ["GET", "POST", "PUT", "PATCH", "DELETE", "REPORT", "PROPFIND"]
 
 /// The program that thinks now, or 0, and what it was asked.
@@ -207,7 +209,7 @@ priv fn is_header(line: str) -> bool {
 pub fn may_have(e: Extension, w: Want) -> bool {
     if w.what.contains("\0") || w.body.contains("\0") || w.with.len() > 100u64 || w.with.any(|x| x.contains("\0")) { return false }
     match w.kind {
-        .Fetch => (may_ask(e, w.what) || (is_typed(e, w.what) && !names_a_secret(w))) && METHODS.any(|m| m == w.method) && (w.save.len() == 0u64 || is_plain_name(w.save) || (w.into.len() > 0u64 && is_file_name(w.save))) && w.with.all(|h| is_header(h)) && sends_well(w) && well_named(w.heads) && w.most <= (if w.into.len() > 0u64 { MOST_SAVED } else { MOST_LOADED }) && (w.most == 0u64 || w.save.len() > 0u64)
+        .Fetch => (may_ask(e, w.what) || (is_typed(e, w.what) && !names_a_secret(w))) && METHODS.any(|m| m == w.method) && (w.save.len() == 0u64 || is_plain_name(w.save) || (w.into.len() > 0u64 && is_file_name(w.save))) && w.with.all(|h| is_header(h)) && sends_well(w) && well_named(w.heads) && w.most <= (if w.into.len() > 0u64 { MOST_SAVED } else if w.save.len() > 0u64 { MOST_LOADED } else { MOST_IN_MIND })
         .Tool => has_tool(e, w.what)
         .Script => e.needs.any(|n| n.starts_with("app "))
         .Line => may_talk(e, w.what)

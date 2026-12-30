@@ -2,9 +2,14 @@
 /// Only the installed manifest can open a command.
 namespace bloodcast
 
+/// The marketplace: https://github.com/ChloeVPin/Bloodcast-extensions, as GitHub serves it.
+priv const MARKET_SITE: str = "https://chloevpin.github.io/Bloodcast-extensions"
+/// Names another one, or a folder of this computer, to try things out. Its list needs the same signature.
 priv const MARKET_PLACE: str = "BLOODCAST_MARKET"
 priv const MAX_CATALOG: u64 = 16777216
 priv const MAX_OFFERS: u64 = 8192
+
+fn market_place() -> str needs { std.sys.Env } { std.sys.Env.var(MARKET_PLACE) ?? MARKET_SITE }
 
 pub struct Offer {
     pub id: str
@@ -124,7 +129,7 @@ priv fn offer_in(id: str, text: str, system: str) -> Option<Offer> {
     if lines.len() > 256u64 || lines.any(|l| l.len() > 1024u64) { return .None }
     let e = read_extension(id, manifest)?
     if !market_icon(e.icon) || e.commands.any(|c| !market_icon(c.icon)) || parse_version(e.version) is .None || e.needs.len() > 32u64 { return .None }
-    if system.starts_with("linux-") && e.needs.any(|n| only_on_a_mac(n)) { return .None }
+    if system.starts_with("linux-") && (lines.contains("only macos") || e.needs.any(|n| only_on_a_mac(n))) { return .None }
     // No permission may be silently dropped, even if put after the first command.
     let count: u64 = 0
     let words = "${e.name} $id ${e.about} ${e.by}"
@@ -142,9 +147,9 @@ priv fn offer_in(id: str, text: str, system: str) -> Option<Offer> {
 }
 
 /// Tools that come with macOS or are made for it alone.
-priv const TOOLS_OF_A_MAC: str = " afplay defaults ipconfig lunar mdfind mdls networkQuality networksetup osascript pbcopy pbpaste pmset say screencapture scutil shortcuts simctl sips spacetile SwitchAudioSource system_profiler vm_stat "
+priv const TOOLS_OF_A_MAC: str = " afplay defaults hdiutil ipconfig lunar mdfind mdls networkQuality networksetup osascript pbcopy pbpaste pmset say screencapture scutil shortcuts simctl sips spacetile SwitchAudioSource system_profiler vm_stat "
 
-/// Whether what an extension needs can't be had on Linux. A recipe is the same file for every system, so nothing else tells.
+/// Whether what an extension needs can't be had on Linux. A recipe is the same file for every system. What this can't see says `only macos`.
 priv fn only_on_a_mac(need: str) -> bool {
     let (kind, what) = word_and_text(need)
     kind == "app" || (kind == "folder" && what.starts_with("~/Library")) || (kind == "tool" && TOOLS_OF_A_MAC.contains(" ${word_and_text(what).0} "))
@@ -181,30 +186,21 @@ pub fn read_market(text: str, system: str) -> Option<Catalog> {
         if !is_plain_id(id) || seen.get_view_str(id) is .Some(_) { return .None }
         seen.insert(id.clone(), 1u64)
         if offer_in(id, entry[first + 1u64..], system) is .Some(offer) && offer.bytes > 0u64 {
-            if !out.groups.any(|g| g.0 == offer.group) {
-                out.groups.push((offer.group.clone(), group_name(offer.group)))
-            }
-            offer.order = (out.groups.find_index(|g| g.0 == offer.group) ?? 0u64).to_i64()
+            offer.order = (GROUPS.find_index(|g| g.0 == offer.group) ?? 0u64).to_i64()
             out.entries.push(move offer)
         }
         start += end + 11u64
     }
+    for g in GROUPS { if out.entries.any(|o| o.group == g.0) { out.groups.push((g.0.clone(), g.1.clone())) } }
     .Some(out)
 }
 
+/// What the marketplace is sorted by, in the order it stands there. The same words are in `tools/market.py` of the marketplace.
+priv const GROUPS: [(str, str); 16] = [("apps", "Apps"), ("work", "Work"), ("web", "Web"), ("ai", "AI"), ("text", "Text"), ("design", "Design"), ("media", "Media"), ("files", "Files"), ("news", "News"), ("money", "Money"), ("travel", "Travel"), ("everyday", "Everyday"), ("fun", "Fun"), ("knowledge", "Knowledge"), ("tools", "Tools"), ("code", "Code")]
+
 priv fn group_name(group: str) -> str {
-    match group {
-        "text" => "Text"
-        "code" => "Code"
-        "tools" => "Tools"
-        "colors" => "Colors"
-        "apps" => "Apps"
-        "web" => "Web"
-        "files" => "Files"
-        "images" => "Images"
-        "audio" => "Audio"
-        _ => ""
-    }
+    let at = GROUPS.find_index(|g| g.0 == group) ?? return ""
+    GROUPS[at].1.clone()
 }
 
 /// The label, sign and exact scope of one permission. Unknown requests cannot be approved.
@@ -255,9 +251,7 @@ pub fn market_filters(s: State) -> Vec<(str, str)> {
 }
 
 pub fn market_empty(s: State) -> str {
-    if s.market.catalog.entries.len() > 0u64 { return "No results" }
-    if s.market.failed { return "Unavailable" }
-    if s.market.place.len() == 0u64 { "The marketplace opens soon" } else { "No results" }
+    if market_failed(s) { "Unavailable" } else { "No results" }
 }
 
 /// Whether the list is still to come. It is asked for a moment after the view opens.
@@ -461,9 +455,8 @@ priv fn begin_catalog(mut s: State, refresh: bool) needs { Native } {
     s.market.failed = false
 }
 
-/// Who can make a list: the key that `signed` in its first line is checked with. This one is only for trying things out, and
-/// everybody has the other half of it. The real one takes its place before the marketplace opens.
-priv const MARKET_KEY: str = "76fed23a0d8fd6b3431c1e3e6029c4570ce1a7255496604278f203f12a37da20"
+/// Who can make a list: the key that `signed` in its first line is checked with. Its other half is on one Mac and never on GitHub.
+priv const MARKET_KEY: str = "442b527aef6ad49c5ca82a6ee8b71af55147c7e8f4ec7de340e0c89d35a4ee0e"
 priv const SIGNED: str = "signed "
 
 /// What stands below the first line of a list, when that is the signature of all of it by `key`.
@@ -666,8 +659,7 @@ fn poll_market(mut s: State, visible: bool) needs { Native, std.sys.Env, std.sys
     s.market.opened = true
     let now = wall_seconds()
     if now < s.market.next && s.market.next - now <= ASK_EVERY_S { return }
-    let place = std.sys.Env.var(MARKET_PLACE) ?? ""
-    if place.len() == 0u64 { return }
+    let place = market_place()
     if place.contains("://") && !place.starts_with("https://") {
         s.market.failed = true
         return

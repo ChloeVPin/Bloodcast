@@ -72,6 +72,17 @@ Type `>` and a command, such as `> git status`, and press Return. It runs in `zs
 - **Run in Terminal** with Cmd+Return. A command that asks for something, such as a password, needs that.
 - **Save as Command** in Cmd+K keeps it under a name.
 
+## Extensions
+
+Type `marketplace` to look through the [extensions](https://github.com/ChloeVPin/Bloodcast-extensions) there are, and Cmd+P for one kind of them. Return installs the selected one. If it wants to use something, such as a website or a folder, you see what before it comes. Then its commands are in the search like everything else.
+
+- **What it may do** and what it really did is at the end of its Settings in Cmd+K, or under Permissions if it has none. It reaches nothing else.
+- **Keys and passwords** for a service go into its Settings, also in Cmd+K. The extension never sees them.
+- **A newer version** stands on top of the marketplace. If it wants more than the one you have, you are asked again.
+- **Remove** in Cmd+K, in the marketplace, puts it into the Trash with its files, settings and keys.
+
+To make your own, see [Extensions](extensions.md) and [Recipes](recipes.md).
+
 ### Using one thing in another
 
 Cmd+U, or Use In in the menu, lists what can take the selected text, link, color, amount or file: extensions, your links and commands with a question, snippets, and what Bloodcast does itself, such as other letter case. Those that fit come first, then the ones you used last. What wants something else is left out, and what does not say what it wants is found by typing. Return opens it with the value filled in, and what comes out can be used in the next one. Shift+Tab goes back, one step at a time. Passwords and other secrets cannot be handed on, and an extension gets only this one value.
@@ -324,9 +335,11 @@ When a newer version is out, a pill at the bottom left of the palette says so. C
 
 ## Privacy
 
-Bloodcast goes online for two things, and for a third one if you turn that on. It asks GitHub for the number of the latest release, when it starts, then every four hours, or hourly until it gets an answer. Check Now in Settings, About asks right away. GitHub sees your IP address, as with any visit, and Bloodcast sends nothing else about you. Turn it off in Settings, About.
+Bloodcast goes online for its updates and the marketplace, and for exchange rates if you turn those on. It asks GitHub for the number of the latest release, when it starts, then every four hours, or hourly until it gets an answer. Check Now in Settings, About asks right away. GitHub sees your IP address, as with any visit, and Bloodcast sends nothing else about you. Turn it off in Settings, About.
 
 What’s New gets the published release notes from GitHub, only when you open it and at most every ten minutes. They are shown as plain text, and links in them open in your browser. A short video and its picture are fetched from the same release when you get to them, and kept in `~/Library/Caches/Bloodcast/`. Click it to stop it. Without an answer it shows the notes that came with the app.
+
+The marketplace gets its list from GitHub, only when you open it and at most every four hours, and an extension when you install it. The list is signed, and whatever does not fit it is thrown away. GitHub sees your IP address and which extension you get, and not what you type. An extension then goes only to the sites that it named.
 
 Convert currencies in Settings, Search is off at first. While it is on, Bloodcast gets one public table of exchange rates from [Frankfurter](https://frankfurter.dev), a free service that puts together the rates of many central banks, once a day. When none come, it tries again after one, two and then every four hours. Frankfurter, and Cloudflare in front of it, see your IP address and nothing of what you type: the converting is done here, through the euro where neither currency is one. The rates are kept in `rates.tsv` in your folder, readable only by your account. Turning it off deletes that file.
 

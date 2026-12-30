@@ -574,6 +574,12 @@ test "a text is counted as a reader would" {
     assert one("fetch https://x.example\nrow {t|tally:chars} {t|tally:visible}", a) == "row 46 34\n"
 }
 
+test "else when asks again, and the last else is for what none of them said" {
+    let r = "when typed = a\nrow A\nelse when typed = b\nrow B\neach words 1 2\nwhen . = 2\nrow {.}\nend\nend\nelse when typed = c\nrow C\nelse\nrow D\nend\nrow Z"
+    assert one(r, kit.Ask { command: "x", typed: "a" }) == "row A\nrow Z\n" && one(r, kit.Ask { command: "x", typed: "b" }) == "row B\nrow 2\nrow Z\n"
+    assert one(r, kit.Ask { command: "x", typed: "c" }) == "row C\nrow Z\n" && one(r, kit.Ask { command: "x", typed: "d" }) == "row D\nrow Z\n"
+}
+
 test "a command that runs by itself is told so" {
     assert one("when every = yes\nsay by itself\nelse\nsay asked\nend", kit.Ask { command: "x", facts: [("every", "yes")] }) == "say by itself\n"
     assert one("when every = yes\nsay by itself\nelse\nsay asked\nend", kit.Ask { command: "x" }) == "say asked\n"
