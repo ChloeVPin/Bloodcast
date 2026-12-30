@@ -161,10 +161,7 @@ pub fn update_setup(mut s: State, move msg: SetupMsg) {
         }
         .Coffee => s.action = .Open(COFFEE_URL),
         .Skip => end_setup(mut s)
-        .Bring => {
-            s.action = .OpenPage(.Search)
-            s.pane.importing.want_file = true
-        }
+        .Bring => s.action = .ImportFile,
     }
     s.dirty = true
 }

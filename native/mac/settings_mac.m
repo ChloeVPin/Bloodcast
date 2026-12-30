@@ -1136,7 +1136,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
             self.shape = shape;
             self.fresh = YES;
             [self.scroll layoutSubtreeIfNeeded];
-            [clip scrollToPoint:moved ? NSMakePoint(0, -clip.contentInsets.top) : at];
+            [clip scrollToPoint:moved ? NSMakePoint(0, -clip.contentInsets.top) : [clip constrainBoundsRect:(NSRect){at, clip.bounds.size}].origin];
             [self.scroll reflectScrolledClipView:clip];
             // A question has the keyboard, and gives it back to the button that asked.
             for (NSArray<NSString *> *l in body) if ([field(l, 0) isEqualToString:@"C"] && [field(l, 4) isEqualToString:@"1"] && [field(l, 1) isEqualToString:@"push"]) self.asker = [@"push:" stringByAppendingString:field(l, 2)];
@@ -1458,10 +1458,16 @@ uint64_t bloodcast_fold_window(uint64_t now) { (void)now; return 0; }
 uint64_t bloodcast_flow_came(void) { return 0; }
 
 // For the self-check. Clicks the control that `form` named, as "switch:switch:files" or "push:clear", or a row
-// of the sidebar as "side:2". Returns 0 when there is none.
+// of the sidebar as "side:2". "see:push:clear" only scrolls to it. Returns 0 when there is none, or it was out of sight.
 uint64_t bloodcast_form_press(const uint8_t *name, size_t len) {
     NSString *n = bloodcast_text_of(name, len);
     if ([n hasPrefix:@"side:"]) { [g_settings.side selectRowIndexes:[NSIndexSet indexSetWithIndex:[g_settings.sides indexOfObjectIdenticalTo:g_settings.pages[(NSUInteger)[n substringFromIndex:5].integerValue]]] byExtendingSelection:NO]; return g_settings != nil; }
+    if ([n hasPrefix:@"see:"]) {
+        NSView *seen = g_settings.controls[[n substringFromIndex:4]];
+        const BOOL was = !NSIsEmptyRect(seen.visibleRect);
+        [seen scrollRectToVisible:seen.bounds];
+        return seen && was;
+    }
     NSView *v = g_settings.controls[n];
     if ([n hasPrefix:@"row:"]) {
         for (NSUInteger i = 0; i < g_settings.rows.count; i++) {

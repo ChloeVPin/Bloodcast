@@ -70,7 +70,7 @@ priv fn header_id() -> ui.Id { window_id().child("header") }
 priv fn lights_id() -> ui.Id { window_id().child("lights_place").child("lights") }
 /// What scrolls on the page: see `Pane.scroll`.
 pub fn settings_scroll_id(s: State) -> ui.Id {
-    (if table_shows(s) { shortcuts_id().child("list") } else { window_id().child("body").child("page") }).child("scroll_${s.pane.page.index()}")
+    (if table_shows(s) { shortcuts_id().child("list") } else { window_id().child("body").child("page") }).child("scroll_${page_place(s)}")
 }
 
 /// What can have the keyboard beside the page: the search, the pages under it, and over the table of shortcuts another
@@ -405,7 +405,7 @@ priv fn shown_groups(s: State) -> Vec<FormGroup> {
 /// The groups of a page, one card each. They scroll under the header.
 priv fn page_cards(mut v: ui.View<Msg>, s: State, t: Tones, typed: bool) {
     let groups = shown_groups(s)
-    v.scroll("scroll_${s.pane.page.index()}", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets { left: CARD_X, right: CARD_X, top: 60.0, bottom: 20.0 }, gap: 0.0 }) { mut v =>
+    v.scroll("scroll_${page_place(s)}", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets { left: CARD_X, right: CARD_X, top: 60.0, bottom: 20.0 }, gap: 0.0 }) { mut v =>
         if about_shows(s) { about_head(mut v, s, t) }
         for i in 0..groups.len() {
             if groups[i].rows.len() == 0u64 && groups[i].title.len() == 0u64 { continue }
@@ -656,7 +656,7 @@ priv fn bindings_table(mut v: ui.View<Msg>, s: State, t: Tones) {
                 for k in [(ui.KeyIn.Up, -TABLE_ROW_H), (ui.KeyIn.Down, TABLE_ROW_H), (ui.KeyIn.PageUp, -page), (ui.KeyIn.PageDown, page), (ui.KeyIn.Home, -FAR), (ui.KeyIn.End, FAR)] {
                     v.on_key(k.0, ui.Mods {}, .Pane(.Touch(.Scroll(k.1))))
                 }
-                v.scroll("scroll_${s.pane.page.index()}", ui.Box { w: .Fill, h: .Fill, gap: 0.0 }) { mut v =>
+                v.scroll("scroll_${page_place(s)}", ui.Box { w: .Fill, h: .Fill, gap: 0.0 }) { mut v =>
                     v.spacer("above", .Fill, .Fixed { pt: TABLE_ROW_GAP + from.to_f32() * TABLE_ROW_H })
                     for i in from..upto { v.col("b_${rows[i].target}", ui.Box { w: .Fill, h: .Fixed { pt: TABLE_ROW_H }, gap: 0.0 }) { mut v => binding_row(mut v, s, t, rows[i]) } }
                     v.spacer("below", .Fill, .Fixed { pt: (rows.len() - upto).to_f32() * TABLE_ROW_H })

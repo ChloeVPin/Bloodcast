@@ -1123,7 +1123,7 @@ pub fn primary_label(s: State, item: ResultItem) -> str {
             .RunInTerminal(_) => "Connect"
             .Look { .. } => if s.mode is .Examples { "Try" } else { "Open" }
             .Get(_) => "Get"
-            .Open(_) | .Go(_) | .OpenSettings | .OpenPage(_) | .ShowLog => "Open"
+            .Open(_) | .Go(_) | .OpenSettings | .OpenPage(_) | .ImportFile | .ShowLog => "Open"
             .Enter(p) => if p.quiet { "Run" } else { "Open" }
             .Fill(t) => if t.then is .Open { "Open" } else { "Run" }
             _ => "Run"

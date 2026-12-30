@@ -738,6 +738,10 @@ priv fn put_control(mut out: str, s: State, c: Control) {
 }
 
 /// The whole window as text, a line for each thing in it: `W` the window, `S` a page in the sidebar, `T` a heading or a gap there, `P` a problem in a file, `G` a
+/// Where the page is scrolled for itself: the preview of an import begins at its top, though it takes the place of a page that
+/// is mostly scrolled down to its button. The Mac reads the number in front.
+pub fn page_place(s: State) -> str { "${s.pane.page.index()}${if s.pane.importing.shows() { " import" } else { "" }}" }
+
 /// group, `R` a row, `C` a control of that row, `F` a remark, `H` the head of About, `V` a picture of what is set there, `B` a row of the table.
 pub fn form(s: State) -> str {
     let out = ""
@@ -745,7 +749,7 @@ pub fn form(s: State) -> str {
     let about = s.pane.page is .About && !typed
     let table = s.pane.page is .Shortcuts && !typed
     let recording = if s.pane.recording { "1${s.pane.record_for}" } else { "" }
-    put(mut out, ["W", "${s.pane.page.index()}", s.tongue.say(s.pane.note), flag(s.pane.note_bad), s.pane.find.clone(), flag(s.pane.past.len() > 0u64), flag(s.pane.future.len() > 0u64), recording, said_page(s, if typed { "Search" } else { s.pane.page.label() }), flag(table), s.pane.find_target.clone(), "${s.pane.shown}"])
+    put(mut out, ["W", page_place(s), s.tongue.say(s.pane.note), flag(s.pane.note_bad), s.pane.find.clone(), flag(s.pane.past.len() > 0u64), flag(s.pane.future.len() > 0u64), recording, said_page(s, if typed { "Search" } else { s.pane.page.label() }), flag(table), s.pane.find_target.clone(), "${s.pane.shown}"])
     for i in 0..PAGE_COUNT {
         // General, Appearance and About stand apart from what Bloodcast can do.
         if page_at(i) is .Clipboard { put(mut out, ["T", s.tongue.say("Features")]) } else if page_at(i) is .About { put(mut out, ["T", ""]) }

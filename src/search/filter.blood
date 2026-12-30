@@ -26,7 +26,7 @@ fn kind_bit(item: ResultItem) -> u64 {
         .Setting => IS_SETTING
         .System | .Snippet => IS_COMMAND
         // What its row calls a link opens in the browser.
-        .Command => if item.action is .OpenSettings | .OpenPage(_) { IS_SETTING } else if kind_name(item) == "Link" { IS_WEB } else { IS_COMMAND }
+        .Command => if item.action is .OpenSettings | .OpenPage(_) | .ImportFile { IS_SETTING } else if kind_name(item) == "Link" { IS_WEB } else { IS_COMMAND }
         .Bookmark => IS_WEB
         // The dictionary is no website.
         .Fallback => if item.action is .Open(to) { if to.starts_with("dict://") { 0u64 } else { IS_WEB } } else { IS_WEB }

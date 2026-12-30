@@ -396,10 +396,13 @@ fn check_settings(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
         36 => {
             save_window(mut c, "15-search", true)
             s.problems.clear()
+            // Down to where the button is, as for whoever clicks it.
+            let _ = Native.form_press("see:push:export")
             made_up_import(mut s)
             s.dirty = true
         }
         37 => {
+            expect(mut c, "the preview begins at its top", Native.form_press("see:push:import_cancel") == 1u64)
             save_window(mut c, "15-import", true)
             let _ = Native.form_press("switch:import_add:1")
         }

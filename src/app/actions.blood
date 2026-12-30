@@ -474,6 +474,11 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
             update(mut s, .Pane(.Go(p)))
             s.pane.show = true
         }
+        .ImportFile => {
+            update(mut s, .Pane(.Go(.Search)))
+            s.pane.show = true
+            s.pane.importing.want_file = true
+        }
     }
 }
 
