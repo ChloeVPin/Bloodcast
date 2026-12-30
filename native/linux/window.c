@@ -472,6 +472,8 @@ uint64_t HOST(set_visible)(uint64_t handle, uint64_t visible) {
         still(w);
         forget_press(w);
         w->with->hide(w);
+        // GNOME brings the app from before to the front when the palette goes, over Settings that came out of it.
+        for (Window **other = bloodcast_windows(); w->with == &bloodcast_x11 && *other; other++) if (*other != w && (*other)->visible && (*other)->focused) w->with->show(*other);
         bloodcast_set_focus(w, false);
         if (w->gpu) bloodcast_gpu_after_hide(w->gpu);
         bloodcast_reader_windows();

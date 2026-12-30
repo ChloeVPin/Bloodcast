@@ -48,7 +48,7 @@ mkdir -p "$BIN" "$TO/applications"
 install -m755 bin/bloodcast "$BIN/bloodcast"
 cp -R share/icons share/doc share/bloodcast "$TO/"
 # The desktop may not look for programs in ~/.local/bin.
-sed "s|^Exec=bloodcast|Exec=\"$BIN/bloodcast\"|" share/applications/bloodcast.desktop > "$TO/applications/bloodcast.desktop"
+sed "s|^Exec=/usr/bin/bloodcast|Exec=\"$BIN/bloodcast\"|" share/applications/bloodcast.desktop > "$TO/applications/bloodcast.desktop"
 # So that links to it open.
 update-desktop-database -q "$TO/applications" 2>/dev/null || true
 MISSING=$(ldd "$BIN/bloodcast" 2>/dev/null | awk '/not found/ { print $1 }' | sort -u | tr '\n' ' ')
