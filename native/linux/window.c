@@ -115,6 +115,11 @@ int64_t bloodcast_right_click(void) {
     return at;
 }
 
+void bloodcast_nudge(void) {
+    Window *w = bloodcast_palette_window();
+    if (w) bloodcast_push_glass(w, 1);
+}
+
 // --- Moving the palette. It is no window that a desktop would let the user move, so it goes after the pointer itself.
 
 // The last press of the left button on it.

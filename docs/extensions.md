@@ -117,7 +117,7 @@ With **Use In** the user hands one text or file from anywhere to a command. One 
 | `beside` | What it is, right behind the name, as long as there is room |
 | `note`, `words` | What one compares, at its end: a number, a date, a state. And more words that find it |
 | `icon SIGN` | As in `about.txt`, or a color such as `#c8152f`. A state is a sign in a color: `icon dot #30a46c`, `icon check #30a46c` |
-| `picture URL` | A picture in place of the sign, from a site that it needs or a file in `kept/`. An SVG in one color gets the color of Bloodcast's signs |
+| `picture URL` | A picture in place of the sign, from a site that it needs or a file in `kept/`. One in a single gray, black or white on a clear ground gets the color of Bloodcast's signs |
 | `tiles` | Before the first row: they stand beside each other, with their pictures |
 | `again SECONDS` | Ask again while they are on screen |
 | `more VALUE` | There is a next page. Near the end of the rows it is asked for the same again, with the fact `more VALUE`, and its rows go behind the others |

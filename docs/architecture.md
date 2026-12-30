@@ -60,6 +60,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `past.blood` | The searches before, which Up brings back |
 | `filter.blood` | Narrowing the search or a view to one kind: the button in the field and its menu |
 | `ending.blood` | What the empty search field says, and the rest of the selected name behind what is typed |
+| `held.blood` | Which number runs which result, while ⌘ or Ctrl is held |
 | `vacant.blood` | What a view says while it has nothing to show: something is still to come, there is nothing, or it failed |
 | `trial.blood` | Looks to try out, off unless `settings.txt` names them: `trial = letters, place, last, columns` |
 | `learned.blood` | Words that found the wrong thing, and what they meant. Off unless `settings.txt` says `trial = learned` |

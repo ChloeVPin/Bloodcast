@@ -137,7 +137,7 @@ fn draw_rows(s: State, mut v: ui.View<Msg>, k: Inks, list_w: f32, menu: bool, gr
 
 /// One highlight under the rows, with the button on it. It takes no room and no clicks. Returns where its middle is.
 priv fn draw_light(s: State, mut v: ui.View<Msg>, p: RowPaint) -> f32 {
-    let sel_word = if s.mode.has_preview() || p.menu { "" } else if s.results.get_view(s.sel) is .Some(it) { row_word(mut v, s, it, true, p.quiet_font) } else { "" }
+    let sel_word = if s.mode.has_preview() || p.menu || number_keys(s, s.sel).len() > 0u64 { "" } else if s.results.get_view(s.sel) is .Some(it) { row_word(mut v, s, it, true, p.quiet_font) } else { "" }
     let sel_h = cell_height(s, s.sel) - ROW_GAP
     let sel_y = v.spring("glide_${s.shows}_${s.rows}", item_top(s, s.sel) + section_height(s, s.sel), ui.motion.LEAD)
     v.col("glide", ui.Box { w: .Fill, h: .Fixed { pt: 0.0 }, pad: ui.Insets.xy(if is_grid(s) { 0.0 } else { ROW_PAD - LIGHT_ROOM }, 0.0) }) { mut v =>
@@ -199,12 +199,21 @@ priv fn draw_row(s: State, mut v: ui.View<Msg>, p: RowPaint, i: u64, room: f32, 
             // Every title leaves room for the button, or it would jump when that arrives.
             draw_title(mut v, s, item, fit_title(mut v, s, item, p.title_font, room - KEY_ROOM - ROW_SPACE), p.title_font, on, p.title_sel, p.title, p.k.soft)
             v.space()
-        } else { draw_row_words(s, mut v, p, item, on, room, if on { 1.0 } else { clear_of }) }
+        } else { draw_row_words(s, mut v, p, item, i, room, if on { 1.0 } else { clear_of }) }
+        draw_number(s, mut v, p, i)
         if on {
             // The whole end of the row is the button, not only what looks like one.
             more_press(mut v, s, MORE_W, ROW_PAD, p.unseen, p.actions)
         }
     }
+}
+
+/// The keys that run row `i`, in place of what else stands at its end. They are below each other, beside the button.
+priv fn draw_number(s: State, mut v: ui.View<Msg>, p: RowPaint, i: u64) {
+    let keys = number_keys(s, i)
+    if keys.len() == 0u64 { return }
+    keycaps(mut v, s.tongue.right, "number", keys, p.cap, p.cap_letters)
+    if i != s.sel { v.spacer("keep", .Fixed { pt: MORE_W - ROW_PAD }, .Fixed { pt: 1.0 }) }
 }
 
 /// The sign, the picture or the color at the start of a row.
@@ -236,12 +245,16 @@ priv fn draw_row_icon(s: State, mut v: ui.View<Msg>, p: RowPaint, item: ResultIt
 }
 
 /// The title of a row, what stands beside it, and the note and the keys at its end.
-priv fn draw_row_words(s: State, mut v: ui.View<Msg>, p: RowPaint, item: ResultItem, on: bool, room: f32, clear_of: f32) {
+priv fn draw_row_words(s: State, mut v: ui.View<Msg>, p: RowPaint, item: ResultItem, i: u64, room: f32, clear_of: f32) {
+    let on = i == s.sel
     let word = row_word(mut v, s, item, on, p.quiet_font)
     let caps: Vec<str> = if item.kind is .MenuItem { menu_item_keys(s, item) } else { keys_shown(s, item) }
     let left = room - KEY_ROOM - std.num.max<f32>(row_end(mut v, s, item, word, on, p.quiet_font), columns_wide(p.columns)) - 16.0
     for cap in caps { left -= cap_width(mut v, cap) + 3.0 }
     if caps.len() > 0u64 && word.len() > 0u64 { left -= ROW_SPACE - 3.0 }
+    // The numbers may need more room than what they stand for.
+    let keys = number_keys(s, i)
+    if keys.len() > 0u64 { left = std.f32.min(left, room - KEY_ROOM - caps_room(mut v, keys) - 16.0) }
     let alias = fit(mut v, alias_shown(s, item), cap_font(), ALIAS_ROOM)
     if alias.len() > 0u64 { left -= cap_width(mut v, alias) + 8.0 }
     let command = if item.kind is .Market { market_about(s, item) } else if item.kind is .MenuItem { menu_place(s, item) } else if row_line(s, item).len() > 0u64 { row_line(s, item) } else if on { if item.action is .OpenPage(_) { s.tongue.say(item.note) } else { shown_command(item) } } else { "" }
@@ -264,6 +277,7 @@ priv fn draw_row_words(s: State, mut v: ui.View<Msg>, p: RowPaint, item: ResultI
         if command.len() > 0u64 { v.text("command", fit(mut v, command, p.quiet_font, left - v.measure_text(title, p.title_font) - 12.0), p.command) }
     }
     v.space()
+    if number_keys(s, i).len() > 0u64 { return }
     if caps.len() > 0u64 && item.kind is .MenuItem {
         // They end where the button of the selected row starts, on every row, so that they stay put
         // when the highlight comes.
@@ -274,8 +288,8 @@ priv fn draw_row_words(s: State, mut v: ui.View<Msg>, p: RowPaint, item: ResultI
     if columns {
         let parts = note_parts(s, item)
         let look = v.style(note_style(item, p.quiet_font, p.k.quiet, clear_of))
-        for i in 0..std.num.min(parts.len(), p.columns.len()) {
-            v.row_ix(i, ui.Box { w: .Fixed { pt: p.columns[i] + (if i > 0u64 { NOTE_GAP } else { 0.0 }) }, h: .Hug, justify: .End }) { mut v => v.text("part", parts[i], look) }
+        for c in 0..std.num.min(parts.len(), p.columns.len()) {
+            v.row_ix(c, ui.Box { w: .Fixed { pt: p.columns[c] + (if c > 0u64 { NOTE_GAP } else { 0.0 }) }, h: .Hug, justify: .End }) { mut v => v.text("part", parts[c], look) }
         }
     }
     // An open menu says it all, so the row says nothing.

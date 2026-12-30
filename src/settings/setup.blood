@@ -119,6 +119,7 @@ pub fn resume_setup(mut s: State) {
 priv fn go_to(mut s: State, step: u64) {
     if step >= SETUP_STEPS {
         end_setup(mut s)
+        s.waits.nudge = true
         return
     }
     if step == s.setup.step { return }

@@ -244,6 +244,14 @@ test "the columns of a table stand below each other, and the numbers end there" 
     assert l.len() > 5u64 && l[4].runs.len() == 1u64 && l[4].runs[0].x == 0.0 && l[4].runs[0].w < LOG_TEXT_W - 30.0
 }
 
+test "a long heading has lines about as long as each other" {
+    let blocks: Vec<(LogKind, str)> = []
+    markdown_blocks(mut blocks, "## ${"word ".repeat(26u64)}end\n\n${"word ".repeat(26u64)}end", "", false, |_| false)
+    let l = log_page(blocks, false, |t, _| t.len().to_f32() * 6.0).lines
+    let wide = [x.runs[0].x + x.runs[0].w for x in l]
+    assert wide.len() == 4u64 && wide[0] - wide[1] < 60.0 && wide[2] - wide[3] > 60.0
+}
+
 test "a block of code has its room above and below, and its lines where they stood" {
     let blocks: Vec<(LogKind, str)> = []
     markdown_blocks(mut blocks, "```\na\n\n    b\n```", "", false, |_| false)

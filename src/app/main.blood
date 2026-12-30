@@ -36,7 +36,7 @@ fn turn_ms(s: State, visible: bool) -> u64 {
     // What a turn finds out after the place that does it must not wait for the next event.
     if s.dirty || s.want_hide || s.summon || s.toggle || s.reading.on || (visible && (s.scroll_push || s.art.more)) { return 0u64 }
     if s.pane.open && s.pane.art.more || (s.delivery.actions.len() > 0u64 && s.windows.held is .None) { return 0u64 }
-    if visible && (is_showing(s) && !s.showing.over || s.waits.since > 0u64 && !s.waits.slow) { return TURN_LIVE_MS }
+    if visible && (is_showing(s) && !s.showing.over || s.waits.since > 0u64 && !s.waits.slow || minds_held(s)) { return TURN_LIVE_MS }
     // A Linux desktop tells at once when something is copied. A Mac has to be asked.
     if visible || has_window(s) || s.nearly_up || (s.os is .Mac && s.prefs.clipboard && !s.paused) { TURN_MS } else { TURN_IDLE_MS }
 }
@@ -417,8 +417,10 @@ fn PaletteWindow.listen(mut p: PaletteWindow, mut s: State, wait_ms: u64) -> boo
     let scrolling = false
     let moved: Option<(f32, f32)> = .None
     let pressed: Vec<u32> = []
+    let keyed = false
     for i in 0..32u64 {
         let k = p.ev.get(i).kind
+        if k == ui.engine.EV_KEY || k == ui.engine.EV_HOTKEY { keyed = true }
         if k == ui.engine.EV_HOTKEY {
             // Not a key of the view: that has none until the palette was drawn once.
             let id = p.ev.get(i).a.to_u32()
@@ -465,6 +467,11 @@ fn PaletteWindow.listen(mut p: PaletteWindow, mut s: State, wait_ms: u64) -> boo
     }
     long_turn(mut s, mut p.sh)
     p.press(mut s, pressed)
+    if s.waits.nudge && p.visible {
+        s.waits.nudge = false
+        if !s.headless { Native.nudge() }
+    }
+    if !s.headless { mind_held(mut s, p.visible && Native.holds_command() == 1u64, keyed, std.sys.Clock.now()) }
     let right = if s.headless { -1i64 } else { Native.right_click() }
     if !p.visible { return true }
     pull_scroll(mut s, p.w)
@@ -546,6 +553,9 @@ priv fn open_window(s: State, rested: bool) -> ui.Window needs { ui.WindowHost, 
     sh
 }
 
+/// For development: it stays open when something else is clicked.
+fn is_pinned(s: State) -> bool needs { std.sys.Env } { !s.sandbox && (std.sys.Env.var("BLOODCAST_PINNED") ?? "") == "1" }
+
 fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Random } {
     // The second Bloodcast that reads the text in screenshots, and nothing else.
     if Native.reader() == 1u64 { return 0u8 }
@@ -556,11 +566,11 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
         return 2u8
     }
     let state = State { os: this_os(), now: wall_seconds(), sandbox: check.dir.len() > 0u64, headless }
-    // One Bloodcast is enough: a second one only shows the first.
+    // One Bloodcast is enough: a second one only shows the first. One that is pinned for development stays beside those that check something.
     let start = if state.sandbox { 0u64 } else { Native.renewed() }
     if start == 2u64 { return 0u8 }
     let renewed = start == 1u64
-    if !state.sandbox && !renewed && Native.hand_over() == 1u64 { return 0u8 }
+    if !state.sandbox && !renewed && !is_pinned(state) && Native.hand_over() == 1u64 { return 0u8 }
     // Before the files to start with are written.
     let first = !state.sandbox && load_exact("settings.txt") is .Missing
     if state.sandbox { load_fixture(mut state) } else { load_all(mut state) }
@@ -604,7 +614,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
         return 2u8
     }
     let w: ui.Scene<Msg> = ui.Scene.open<Msg>(512u64, WIN_W, WIN_H)
-    let p = PaletteWindow { sh, w, ev: std.buf.filled<ui.engine.HostEvent>(32u64, no_event()), pinned: !state.sandbox && (std.sys.Env.var("BLOODCAST_PINNED") ?? "") == "1" }
+    let p = PaletteWindow { sh, w, ev: std.buf.filled<ui.engine.HostEvent>(32u64, no_event()), pinned: is_pinned(state) }
     // The settings window, where Bloodcast draws that itself.
     let panes: Vec<SettingsWindow> = []
     let still = false

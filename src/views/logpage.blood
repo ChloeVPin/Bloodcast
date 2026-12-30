@@ -240,6 +240,23 @@ priv fn log_breaks(line: str, kind: LogKind, room: f32, width: |str, ui.Font| ->
     out
 }
 
+/// The same for a heading: its lines are about as long as each other, so that no word is left alone on the last.
+priv fn balanced(line: str, kind: LogKind, room: f32, width: |str, ui.Font| -> f32) -> Vec<(Vec<LogWords>, Vec<LogWords>)> {
+    let out = log_breaks(line, kind, room, width)
+    let lines = out.len()
+    if lines < 2u64 || lines > 4u64 { return out }
+    let (low, high) = (room / 2.0, room)
+    for _ in 0..6u64 {
+        let middle = (low + high) / 2.0
+        let next = log_breaks(line, kind, middle, width)
+        if next.len() > lines { low = middle } else {
+            high = middle
+            out = next
+        }
+    }
+    out
+}
+
 /// The words of a line that runs against the window, one of English notes in an Arabic window or the other way. The window
 /// is turned round piece by piece, so that they would come out in the wrong order.
 priv fn turned_words(mut words: Vec<LogWords>, wide: f32) { for w in mut words { w.x = wide - w.x - w.w } }
@@ -456,7 +473,7 @@ pub fn log_page(blocks: Vec<(LogKind, str)>, right: bool, width: |str, ui.Font| 
             continue
         }
         let against = is_rtl(unmarked_words(text)) != right
-        for (a, b) in log_breaks(text, kind, LOG_TEXT_W, width) {
+        for (a, b) in if kind is .Version | .Part | .Title { balanced(text, kind, LOG_TEXT_W, width) } else { log_breaks(text, kind, LOG_TEXT_W, width) } {
             if page.lines.len() >= MOST_LAID { break }
             let (runs, words) = (a.clone(), b.clone())
             if against && runs.len() > 0u64 {
