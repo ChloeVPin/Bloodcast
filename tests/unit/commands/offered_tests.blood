@@ -112,3 +112,19 @@ test "the index finds what going through all of them finds" {
         assert slow == fast
     }
 }
+
+test "the offers join the list where a new search would have them" {
+    for typed in ["figma", "shorten link", "link shorten"] {
+        let s = shelf_state()
+        assert rest_on(mut s, typed) != ""
+        let joined: Vec<str> = [r.key.clone() for r in s.results]
+        let at = s.sel
+        rebuild(mut s)
+        let again: Vec<str> = [r.key.clone() for r in s.results]
+        assert joined == again && at == s.sel
+        // Once more changes nothing.
+        look_up_offers(mut s)
+        let twice: Vec<str> = [r.key.clone() for r in s.results]
+        assert joined == twice
+    }
+}

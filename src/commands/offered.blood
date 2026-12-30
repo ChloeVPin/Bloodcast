@@ -175,7 +175,15 @@ fn look_up_offers(mut s: State) {
     }
     if best.len() == 0u64 { return }
     s.offers.found = [b.1 for b in best]
-    rebuild_around(mut s)
+    // They join the list as it is. Making it anew would be a second search.
+    let held: Option<ResultItem> = if s.sel == 0u64 && !s.went { .None } else { s.results.get_cloned(s.sel) }
+    let rows = std.mem.take(mut s.results)
+    rows.retain(|r| !(r.action is .Get(_)))
+    add_offers(mut rows, s, s.offers.typed)
+    s.results = move rows
+    s.rows += 1
+    if held is .Some(item) { let _ = select(mut s, item) }
+    normalize(mut s)
     s.dirty = true
 }
 
