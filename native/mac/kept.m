@@ -265,10 +265,9 @@ uint64_t bloodcast_icons_asked(uint8_t *out, size_t cap) {
 }
 
 // The first thing at a start. Finding the graphics takes macOS 5 ms, its font as long, and the first icon 30 when none is kept, so all
-// of them begin beside the names of the apps, which need none of it. A Bloodcast that will rest needs none of it either, see
-// `bloodcast_hurry`.
+// of them begin beside the names of the apps, which need none of it. A Bloodcast that will rest does so as well: it takes 2 MB for as
+// long as it rests, and the opening that ends it is 4 to 9 ms shorter.
 void bloodcast_begin(void) {
-    if (NSProcessInfo.processInfo.arguments.count > 1) return;
     dispatch_queue_t beside = dispatch_get_global_queue(QOS_CLASS_USER_INTERACTIVE, 0);
     dispatch_async(beside, ^{ @autoreleasepool { (void)MTLCopyAllDevices(); } });
     dispatch_async(beside, ^{ @autoreleasepool { (void)bloodcast_font(13, 0); } });

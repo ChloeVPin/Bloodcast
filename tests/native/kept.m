@@ -27,16 +27,8 @@ static void give(const char *how, NSString *name) {
     bloodcast_icon_keep((const uint8_t *)how, strlen(how), (const uint8_t *)n, strlen(n), g_px, sizeof g_px);
 }
 
-int main(int argc, char **argv) {
-    (void)argv;
+int main(void) {
     @autoreleasepool {
-        // With an argument it is started like one that will rest, see rest.blood.
-        if (argc > 1) {
-            bloodcast_begin();
-            usleep(200000);
-            expect("a Bloodcast that will rest loads no letters and no graphics", g_fonts == 0);
-            return failed != 0;
-        }
         NSFileManager *files = NSFileManager.defaultManager;
         NSString *home = [NSTemporaryDirectory() stringByAppendingPathComponent:NSUUID.UUID.UUIDString], *app = [home stringByAppendingPathComponent:@"One.app"];
         [files createDirectoryAtPath:[app stringByAppendingPathComponent:@"Contents"] withIntermediateDirectories:YES attributes:nil error:nil];
@@ -84,7 +76,7 @@ int main(int argc, char **argv) {
         expect("it does not grow for ever", head.used <= SLOTS / 4 * 3);
         bloodcast_begin();
         for (int i = 0; i < 100 && !g_fonts; i++) usleep(20000);
-        expect("one that opens begins with them at once", g_fonts > 0);
+        expect("a start begins with the letters at once", g_fonts > 0);
         [files removeItemAtPath:home error:nil];
     }
     return failed != 0;
