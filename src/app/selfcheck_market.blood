@@ -29,6 +29,7 @@ priv fn example_market(mut s: State) {
 
 /// Type `typed` and offer what fits, as if typing had rested.
 fn offer_example(mut s: State, typed: str) {
+    s.prefs.offers = true
     s.extensions = []
     example_market(mut s)
     s.offers.shelf = offer_names(s.market.catalog)

@@ -7,6 +7,7 @@ priv fn shelf_state() -> State {
     let s = State { now: 1000000 }
     s.apps = [AppEntry { name: "Safari", path: "/Applications/Safari.app" }]
     s.prefs.files = false
+    s.prefs.offers = true
     s.market.catalog = read_market(list, "macos-arm64") ?? Catalog {}
     s.offers.shelf = offer_names(s.market.catalog)
     s

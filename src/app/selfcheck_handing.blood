@@ -55,6 +55,7 @@ fn check_handing(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.Wi
             s.extensions = []
             s.market = Market {}
             s.offers = Offers {}
+            s.prefs.offers = false
             s.clipboard = []
             update(mut s, .SetMode(.All))
             update(mut s, .SetQuery(""))
