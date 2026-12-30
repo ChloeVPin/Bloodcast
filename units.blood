@@ -402,6 +402,7 @@ priv fn convert_all(query: str) -> Option<Answer> {
     let q = plain_words(query)
     // No conversion is this long, and pasted text should not be searched for one.
     if q.len() == 0u64 || q.len() > 200u64 { return .None }
+    if at_scale(q) is .Some(a) { return .Some(a) }
     let all: Vec<Unit> = []
     // How many feet are in 2 miles
     if q.len() > 9u64 && eq_ci(q[0u64..q.floor_char_boundary(9u64)], "how many ") {
@@ -586,6 +587,41 @@ priv fn plain_marks(text: str) -> str { text.replace("×", "*").replace("÷", "/
 
 /// The text of a conversion.
 pub fn convert(query: str) -> Option<str> { convert_all(query).map { move a => if a.copy.len() > 0u64 { a.copy.clone() } else { a.text.clone() } } }
+
+/// A length on a drawing at a scale, `3.5 m at 1:50`, and what one on the drawing is in reality, `7 cm at 1:50 to real`.
+priv fn at_scale(q: str) -> Option<Answer> {
+    if !digit_at(q, 0u64) || !q.contains("1:") { return .None }
+    let at = find_ci(" at 1:", q, 0u64)?
+    let from = at + 6u64
+    let end = from
+    while digit_at(q, end) { end += 1 }
+    // 1:05 is a time.
+    if end == from || end - from > 7u64 || q.byte(from) == 48u8 || (end < q.len() && q.byte(end) != 32u8) { return .None }
+    let scale = sum_of("=${q[from..end]}")?
+    if scale < 2.0 { return .None }
+    let rest = q[end..].trim()
+    let real = false
+    for word in ["to real", "in real", "in reality", "in real life", "real"] { if eq_ci(rest, word) { real = true } }
+    let all = units()
+    let way = quantity(all, "length", q[0u64..at])?
+    let v = if real { way.value * scale } else { way.value / scale }
+    let size = std.f64.abs(v)
+    let feet = ["in", "ft", "yd", "mi"].any(|n| n == all[way.unit].names[0])
+    let name = if feet {
+        if real && size >= 0.3048 { "ft" } else { "in" }
+    } else if size < 0.01 { "mm" } else if size < 1.0 { "cm" } else if size < 1000.0 { "m" } else { "km" }
+    if !real && rest.len() > 0u64 {
+        let asked = for sep in ["in ", "to "] { if rest.len() > 3u64 && eq_ci(rest[0u64..rest.floor_char_boundary(3u64)], sep) { break rest[3u64..].trim() } } else { "" }
+        name = ""
+        for i in named(all, asked) { if all[i].family == "length" { name = all[i].names[0].clone() } }
+    }
+    for i in 0..all.len() {
+        if all[i].names[0] != name || all[i].family != "length" { continue }
+        let a = converted(all, Quantity { value: v, size, unit: i, parts: 1u64, signed: false }, i)?
+        return .Some(Answer { note: q[at + 4u64..end].clone(), ..a })
+    }
+    .None
+}
 
 /// How long an amount of data takes at a rate, or a way at a speed, and how fast a way was: `5 GB at 100 Mbps`,
 /// `100 km at 50 km/h`, `10 km in 50 min`.
