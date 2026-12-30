@@ -1,0 +1,100 @@
+# Extensions
+
+An extension is a folder with a small program that Bloodcast starts, asks one thing, and that ends once it answered.
+
+```
+~/.bloodcast/extensions/shades/
+  about.txt     what it is, what it adds, what it needs
+  run           the program
+  license.txt   whose idea it was, and on what terms
+  kept/         its own files, made by Bloodcast. An update leaves them alone
+```
+
+The name of the folder is its ID: `a-z`, `0-9` and `-`, at most 60. Every text below is one line. `\n` in it is a new line, `\\` a backslash. Words that Bloodcast does not know are passed over.
+
+## about.txt
+
+```
+name Color Shades
+about Shades and tints of a color
+version 0.1.0
+by Bloodcast
+icon contrast
+needs internet api.example.org
+setting token Access Token
+kind secret
+command shades Color Shades
+about Type a color, get its shades
+words palette tint
+hint Type a color, such as #c8152f
+live
+```
+
+| Word | What it says |
+| --- | --- |
+| `needs internet HOST` | Bloodcast may ask this site for it. `*.example.org` stands for all below it, `{ID}` for the site in a setting |
+| `needs folder PATH` | It may read what is in there. `~` is the home folder. `needs folder PATH write` lets it change things too |
+| `needs tool NAME` | Bloodcast may run this command line tool for it |
+| `needs app NAME` | Bloodcast may tell this app something for it, in AppleScript. Only on a Mac |
+| `needs clipboard`, `needs selection` | It is told what was copied last, or what is selected in the app in front |
+| `setting ID Title` | Something to fill in. Then `about`, `start VALUE`, `must`, and `kind text`, `secret`, `switch`, `site`, `folder` or `choice` with lines `choice VALUE Title` |
+| `command ID Title` | One thing to find in the search. Then `about`, `words`, `icon`, `hint` |
+| `live` | It makes its rows from what is typed. Without it Bloodcast narrows them down |
+| `quiet` | It has nothing to show: Return does it, with the search closed |
+| `filter VALUE Title` | A choice beside the search field. The first one is chosen at the start |
+
+## What it is asked
+
+`run rows COMMAND VALUE TYPED` wants rows. `run do COMMAND VALUE` wants something done. `VALUE` is what a row handed over, and empty at the start. It runs in `kept/`.
+
+Its input is a list of parts, each after a line with its length in bytes, or `-1` for one that is missing. The first are facts, a line each. The others answer what it wanted, in the order in which it did.
+
+| Fact | |
+| --- | --- |
+| `set ID VALUE` | A setting. Of a secret only that it is there: `set token yes` |
+| `filter VALUE` | The choice beside the search field |
+| `answer ID TEXT` | What was said to a question |
+| `clipboard TEXT`, `selection TEXT` | If it needs them |
+| `now SECONDS`, `zone SECONDS`, `language de`, `home PATH`, `system macos` | |
+
+## What it answers
+
+**Rows.** `row TITLE` begins one, and what follows is about it. `section NAME` stands above the rows that follow.
+
+| Word | |
+| --- | --- |
+| `note`, `words` | What stands at its end, and more words that find it |
+| `icon NAME` | A sign, or a color such as `#c8152f` |
+| `picture URL` | A picture in place of the sign, from a site that it needs or a file in `kept/` |
+| `tiles` | Before the first row: they stand beside each other, with their pictures |
+| `again SECONDS` | Ask again while they are on screen |
+| `nothing TEXT` | What stands there when there are no rows |
+| `say TEXT` | Said once at the bottom |
+
+**What a row does.** The first is what Return does, all stand in its menu. `label TEXT` after one gives it another name.
+
+| Word | |
+| --- | --- |
+| `copy`, `paste`, `open`, `show` | Copy, paste into the app in front, open an address, file or app, show a file in its folder |
+| `go VALUE` | Another list: it is asked for rows with `VALUE` |
+| `page TEXT` | A page to read. `#` and `##` are headings, `-` a list, and code, bold and links as in Markdown |
+| `do VALUE`, `ask VALUE` | It is asked to do it, then for its rows again. `ask` asks the user first, for what destroys something |
+| `question ID Title` | After `do`: ask this first. Then `kind`, `choice` and `start` as for a setting |
+
+**A page** in place of rows: `page TEXT`, and then what can be done with it.
+
+**After `do`,** and for a `quiet` command: `copy`, `paste`, `open` and `show` are done at once, `say` tells how it went.
+
+**What it wants first.** It can't reach anything by itself, so it prints what it wants, ends, and is started again with all that came so far. At most 6 at once and 8 times in a row. What it says beside that is not looked at.
+
+| Word | |
+| --- | --- |
+| `fetch URL` | Then `method`, `header Name: value`, `body TEXT`. `save NAME` keeps the answer as a file in `kept/`. At most 4 MB, encrypted, and never from another site than the one named |
+| `run TOOL` | Then a line `with TEXT` for each part, and `input TEXT` |
+| `script TEXT` | AppleScript for an app that it needs |
+
+`{secret:ID}` in an address, header or body becomes the secret, `{base64:TEXT}` its TEXT in Base64. The program never sees a secret, and one only goes to a site that the extension needs.
+
+## The lock
+
+The program can read the system and its own folder, and write to `kept/`. It can't go online, start anything, see other files or talk to other apps. Everything else goes through Bloodcast, which looks at `needs` each time.
