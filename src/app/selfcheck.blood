@@ -23,6 +23,8 @@ struct SelfCheck {
     pressed: u64 = 0
     /// When the loop turned again after that.
     woke: u64 = 0
+    /// Extensions to take pictures of, in place of all steps.
+    looks: Vec<(str, str)> = []
 }
 
 /// Where the app `name` is, for the made-up data. On Linux it need not be there.
@@ -1007,12 +1009,6 @@ fn listens_there(s: State) -> bool needs { Native } { s.os is .Linux || text_fro
 /// One that every Mac has, and that asks nothing when it quits. Not TextEdit: on GitHub's Intel Macs with macOS 26 it
 /// stays in sight, even when System Events hides it.
 priv const OTHER_APP: str = "/System/Applications/Calculator.app"
-
-fn end_check(mut c: SelfCheck, p: PaletteWindow) needs { ui.WindowHost } {
-    c.failed -= 1u64
-    c.finished = true
-    let _ = p.sh.post_event(ui.engine.EV_QUIT, 0u32, 0, 0)
-}
 
 /// A preview as Settings shows it after a file was chosen. Nothing here is read from the user's files.
 fn made_up_import(mut s: State) {

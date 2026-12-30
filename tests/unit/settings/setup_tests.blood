@@ -357,3 +357,17 @@ test "a setup that was left makes room for what was asked for, and goes on with 
     let later = started_as(settings_after(s, ""), "0.1.4", false, .ByHand)
     assert later.setup.on && !later.setup.film && later.setup.step == 1u64
 }
+
+test "first key frame of the last setup step keeps the same button under the pointer" {
+    let s = State {}
+    begin_setup(mut s, false)
+    let next = ui.key("root").child("place").child("foot").child("buttons").child("next")
+    for label in ["Continue taking the tour", "Go"] {
+        s.tongue = tongue_of("de", "0\tContinue\n0\tDone (button)", "de\t0\t0\t1\t0\n$label\nFinished setting up") ?? Tongue {}
+        s.setup.step = 1
+        let a = setup_scene(mut s).rect_of(next) ?? ui.Rect.zero()
+        s.setup.step = 2
+        let b = setup_scene(mut s).rect_of(next) ?? ui.Rect.zero()
+        assert a.w > 104.0 && a.x == b.x && a.w == b.w && a.y == b.y
+    }
+}

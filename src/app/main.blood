@@ -524,7 +524,7 @@ priv fn open_window(s: State, rested: bool) -> ui.Window needs { ui.WindowHost, 
 fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Random } {
     // The second Bloodcast that reads the text in screenshots, and nothing else.
     if Native.reader() == 1u64 { return 0u8 }
-    let check = SelfCheck { dir: std.sys.Env.var("BLOODCAST_VERIFY_DIR") ?? "" }
+    let check = SelfCheck { dir: std.sys.Env.var("BLOODCAST_VERIFY_DIR") ?? "", looks: looks_in(std.sys.Env.var("BLOODCAST_LOOKS") ?? "") }
     let headless = (std.sys.Env.var("BLOODCAST_HEADLESS") ?? "") == "1"
     if headless && check.dir.len() == 0u64 {
         std.sys.Stdio.eprintln("bloodcast: BLOODCAST_HEADLESS requires BLOODCAST_VERIFY_DIR")
@@ -614,7 +614,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
         Native.turn()
         p.dress(mut state)
         if headless { Native.offscreen_turn() } else { poll_wanted(mut state) }
-        if state.sandbox { selfcheck_tick(mut check, p, mut state) }
+        if state.sandbox { check_tick(mut check, p, mut state) }
         editor_turn(mut state)
         if state.need_reload {
             state.need_reload = false

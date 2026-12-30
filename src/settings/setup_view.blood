@@ -155,10 +155,13 @@ priv fn setup_tries(mut v: ui.View<Msg>, s: State, base: Ground, ink: ui.Color) 
 }
 
 /// A button with its words in the middle.
-priv fn worded(mut v: ui.View<Msg>, key: str, label: str, weight: u8, h: f32, pad: f32, least: f32, ink: ui.Color, bg: ui.Color, over: ui.Color, move msg: Msg) {
+priv fn worded(mut v: ui.View<Msg>, key: str, label: str, weight: u8, h: f32, pad: f32, other: str, ink: ui.Color, bg: ui.Color, over: ui.Color, move msg: Msg) {
     let font = ui.Font.aligned(13.0, weight, ui.TextAlign.Center)
     let clear = ui.Color.clear()
-    v.stack(key, ui.Box { w: .Fixed { pt: std.f32.max(least, std.f32.ceil(v.measure_text(label, font)) + 2.0 * pad) }, h: .Fixed { pt: h } }) { mut v =>
+    // Keep the whole target under the pointer when its label changes.
+    let wide = std.f32.ceil(v.measure_text(label, font)) + 2.0 * pad
+    if other.len() > 0u64 { wide = std.f32.max(104.0, std.f32.max(wide, std.f32.ceil(v.measure_text(other, font)) + 2.0 * pad)) }
+    v.stack(key, ui.Box { w: .Fixed { pt: wide }, h: .Fixed { pt: h } }) { mut v =>
         v.button_box("press", label, .Fill, .Fill, v.style(ui.Style { color: .Some(clear), ..pill(bg, over, h / 2.0) }), move msg)
         v.row("face", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
             v.decorative()
@@ -213,13 +216,15 @@ fn draw_setup(s: State, mut v: ui.View<Msg>) {
                     }
                 }
                 v.row("buttons", ui.Box { w: .Fill, h: .Fill, align: .Center, pad: ui.Insets { left: INSET - SKIP_PAD, right: INSET } }) { mut v =>
-                    if s.setup.step + 1u64 < SETUP_STEPS { worded(mut v, "skip", s.tongue.say("Skip"), TYPE_TEXT, 32.0, SKIP_PAD, 0.0, soft, ui.Color.clear(), over, .Setup(.Skip)) } else { worded(mut v, "coffee", s.tongue.say("Buy me a coffee"), TYPE_TEXT, 32.0, SKIP_PAD, 0.0, soft, ui.Color.clear(), over, .Setup(.Coffee)) }
+                    if s.setup.step + 1u64 < SETUP_STEPS { worded(mut v, "skip", s.tongue.say("Skip"), TYPE_TEXT, 32.0, SKIP_PAD, "", soft, ui.Color.clear(), over, .Setup(.Skip)) } else { worded(mut v, "coffee", s.tongue.say("Buy me a coffee"), TYPE_TEXT, 32.0, SKIP_PAD, "", soft, ui.Color.clear(), over, .Setup(.Coffee)) }
                     v.space()
-                    let next = if s.setup.step + 1u64 < SETUP_STEPS { s.tongue.say("Continue") } else { s.tongue.meant("Done", "button") }
+                    let onward = s.tongue.say("Continue")
+                    let done = s.tongue.meant("Done", "button")
+                    let (label, other) = if s.setup.step + 1u64 == SETUP_STEPS { (done, onward) } else { (onward, done) }
                     let face = if base is .Dark { ui.Color.srgb(242u8, 240u8, 241u8, 1.0) } else { ui.Color.srgb(28u8, 26u8, 28u8, 1.0) }
                     let words = if base is .Dark { ui.Color.srgb(18u8, 16u8, 17u8, 1.0) } else { ui.Color.srgb(255u8, 255u8, 255u8, 1.0) }
                     let lit = if base is .Dark { ui.Color.srgb(255u8, 255u8, 255u8, 1.0) } else { ui.Color.srgb(60u8, 57u8, 60u8, 1.0) }
-                    worded(mut v, "next", next, TYPE_LABEL, 36.0, 20.0, 104.0, words, face, lit, .Setup(.Next))
+                    worded(mut v, "next", label, TYPE_LABEL, 36.0, 20.0, other, words, face, lit, .Setup(.Next))
                 }
             }
         }
