@@ -33,3 +33,10 @@ test "the files to start with name this system's things" {
     let commands = parse_commands(default_commands(.Linux, "~/.config/bloodcast"), mut [])
     assert commands.len() == 4u64 && commands[3u64].kind == "app" && commands[3u64].value == "~/.config/bloodcast"
 }
+
+test "what VoiceOver is told waits for the picture and is not lost" {
+    let sh = ui.Window.headless(ui.tokens.Theme.Dark)
+    assert !hold_told(mut sh)
+    sh.a11y_dirty = true
+    assert hold_told(mut sh) && !sh.a11y_dirty
+}
