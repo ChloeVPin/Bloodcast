@@ -27,10 +27,33 @@ fn bench_wait(mut p: PaletteWindow, mut s: State, ms: u64) needs { ui.WindowHost
 
 """
 
+# What Bloodcast is after a minute out of sight: everything is read, and there is no window. See rest.blood, whose shortcuts and
+# menu bar icon would get in the way of the user's own Bloodcast.
+RESTS = """
+    let rests = std.sys.Env.var("BENCH_RESTS") is .Some(_)
+    let quiet = rests
+    if rests {
+        std.sys.Stdio.eprintln("BC_RESTS")
+        if !acknowledged() { return 7u8 }
+        for i in 0u64..10u64 {
+            Native.turn()
+            ui.WindowHost.wait(100u64)
+        }
+        std.sys.Stdio.eprintln("BC_RESTED")
+        if !acknowledged() { return 7u8 }
+    }
+    let woken = std.sys.Clock.now()
+    if rests { WAKE }
+"""
+
 WORKLOAD = """
     Native.turn()
     p.show(mut state)
     if !p.submitted { return 4u8 }
+    if rests {
+        std.sys.Stdio.eprintln("BC_WOKE ${std.sys.Clock.now() - woken}")
+        return 0u8
+    }
     std.sys.Stdio.eprintln("BC_FIRST")
     p.hide(mut state)
     bench_wait(mut p, mut state, 150u64)
@@ -104,7 +127,7 @@ def tinted_by_macos() -> bool:
     return int((platform.mac_ver()[0] or "0").split(".")[0]) >= 26
 
 
-def instrumented(source: str) -> str:
+def instrumented(source: str, hurries: bool) -> str:
     def once(marker: str) -> int:
         if source.count(marker) != 1:
             raise SystemExit(f"Unsupported main.blood: expected one {marker!r}")
@@ -135,10 +158,9 @@ def instrumented(source: str) -> str:
     ]
     # Until 0.1.4 `run` opened the window itself.
     opens = "    let sh = open_window(state, quiet)\n"
-    if opens in source:
-        setup += "    let quiet = false\n"
-    else:
+    if opens not in source:
         opens = "    let sh = ui.Window.open(WIN_W"
+    setup += RESTS.replace("WAKE", "Native.hurry()" if hurries else "")
     setup += source[once(opens) : once("    let unregistered = false")]
     if "headless { ui.SurfaceMode.Headless {} }" not in source:
         raise SystemExit("Benchmark requires a headless palette")
@@ -157,7 +179,8 @@ if __name__ == "__main__":
     # Until 0.1.4 it was beside package.blood.
     main = next(p for p in (args.archive / "src/app/main.blood", args.archive / "main.blood") if p.exists())
     view = next(p for p in (args.archive / "src/search/view.blood", args.archive / "view.blood") if p.exists())
-    changed = instrumented(main.read_text())
+    rest = next(p for p in (args.archive / "src/app/rest.blood", args.archive / "rest.blood") if p.exists())
+    changed = instrumented(main.read_text(), "Native.hurry()" in rest.read_text())
     plain = untinted(view.read_text())
     if not args.check:
         if (args.archive / ".git").exists() or main.is_symlink():

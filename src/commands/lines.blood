@@ -44,7 +44,7 @@ priv fn port_of(site: str) -> str {
 }
 
 /// Whom `need`, what stands behind `talk`, stands for once the setting that it names is filled in: `None` when it says nothing.
-priv fn named_line(e: Extension, need: str) -> Option<(str, str)> {
+fn named_line(e: Extension, need: str) -> Option<(str, str)> {
     if !need.contains("{") { return line_to(need) }
     let (from, to) = (std.text.find(need, "://{") ?? return .None, std.text.find(need, "}") ?? return .None)
     if to < from { return .None }

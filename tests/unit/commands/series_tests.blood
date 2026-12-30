@@ -31,10 +31,10 @@ test "several things after one Return are done in their order, each with its own
 }
 
 test "when one fails, what stands behind it is left, and it is said" {
-    let s = series_state("row Work\nopen https://a.b/\nthen open /gone\nthen open https://c.d/\n")
+    let s = series_state("row Work\nopen https://a.b/\nthen open /gone.txt\nthen open https://c.d/\n")
     update(mut s, .ActivateSelected)
     s.windows.seen = false
-    assert all_done(mut s, "/gone").len() == 2u64 && s.notice == "gone" && s.summon && s.delivery.actions.len() == 0u64
+    assert all_done(mut s, "/gone.txt").len() == 2u64 && s.notice == "gone" && s.summon && s.delivery.actions.len() == 0u64
     // The last one too.
     s.notice = ""
     update(mut s, .ActivateSelected)

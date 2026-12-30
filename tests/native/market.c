@@ -38,8 +38,8 @@ static char *market_cache_dir(void) { return strdup("cache"); }
 static MarketJob *held;
 
 static void market_download(const char *url, size_t limit, MarketJob *job) {
-    if (!strcmp(url, "https://slow.example.org/list.txt")) { held = job; return; }
-    assert(!strcmp(url, "https://example.org/items/list.txt") && limit == MARKET_LIST);
+    if (!strcmp(url, "https://slow.example.org/signed.txt")) { held = job; return; }
+    assert(!strcmp(url, "https://example.org/items/signed.txt") && limit == MARKET_LIST);
     market_received(job, "sample", 6);
 }
 
@@ -71,7 +71,7 @@ int main(int argc, char **argv) {
     assert(argc == 2 && !chdir(argv[1]));
     assert(!mkdir("home", 0700) && !mkdir("store", 0700) && !mkdir("store/bin", 0700));
     assert(market_write(AT_FDCWD, "store/bin/run", "abc", 3, 0600));
-    assert(market_write(AT_FDCWD, "store/list.txt", "sample", 6, 0600));
+    assert(market_write(AT_FDCWD, "store/signed.txt", "sample", 6, 0600));
     assert(request("store", "", 0, 0, false));
     assert(request("https://example.org/items", "", 0, 0, true));
     const uint8_t slow[] = "https://slow.example.org";
@@ -182,5 +182,20 @@ int main(int argc, char **argv) {
     check("recipe.txt", "abc");
     assert(trash_pens());
     assert(!access("home/secrets/other.txt", F_OK));
+    // What an earlier one of that name was told in secret is not for the next, and is not lost either.
+    assert(!rename("Trash/pens", "Trash/recipe"));
+    assert(market_write(AT_FDCWD, "home/secrets/pens.txt", "private", 7, 0600));
+    assert(PUT(RECIPE, 3, false));
+    assert(access("home/secrets/pens.txt", F_OK) && !access("home/secrets/pens.before.txt", F_OK));
+    // One that is there keeps its own when it can't be put there again.
+    assert(market_write(AT_FDCWD, "home/secrets/pens.txt", "private", 7, 0600) && !PUT(RECIPE, 3, false));
+    assert(!access("home/secrets/pens.txt", F_OK));
+    // One that somebody changed by hand, or made, is theirs, also when it has the same name.
+    assert(PUT(RECIPE, 3, true) && !unlink("home/extensions/pens/run"));
+    assert(market_write(AT_FDCWD, "home/extensions/pens/run", "abd", 3, 0755) && !PUT(RECIPE, 3, true));
+    assert(!unlink("home/extensions/pens/run") && market_write(AT_FDCWD, "home/extensions/pens/run", "abc", 3, 0755) && PUT(RECIPE, 3, true));
+    assert(!unlink("home/extensions/pens/.market") && !PUT(RECIPE, 3, true));
+    check("run", "abc");
+    check("about.txt", "name Pens");
     puts("ok: catalog, HTTPS handoff, cache, install, update, settings, secrets, power cut, Trash and rollback");
 }

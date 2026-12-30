@@ -18,9 +18,10 @@ It needs Python 3.9, Blood on the path and a Mac you are logged in to. Only comm
 - `open_alone_ms`: an opening after a pause, as a person has it. The processor has slept and its caches are empty, so it takes longer than one in a row of 100.
 - `round_mcycles`: what one opening and one search cost the processor, in millions of cycles. It is the number to compare: macOS runs the processor at 1.2 to 3.2 GHz as it likes, so the same program takes half as long in one round as in the next.
 - `clock_ghz`: how fast it ran. `slow_rounds` counts those below 2.4 GHz on each side, and `check.py` says when they are not alike.
-- `idle_cpu_pct` and `idle_mib`: processor and memory while hidden.
+- `idle_cpu_pct` and `idle_mib`: processor and memory in the first minute after it was hidden.
 - `end_mib` and `growth_mib`: memory after the 100 searches, and how much it grew.
 - `leaked_kib`: what is lost for good after the 100 openings, as `leaks` counts it.
+- `rest_mib` and `rest_open_ms`: after a minute out of sight Bloodcast starts itself anew without a window. This is what it takes then, which is most of the day, and how long it needs from there to the first picture. Nothing of the menu bar is in it.
 - `peak_rss_mib`: the most memory it had, which macOS counts in another way.
 - `later_*`: the same at a second start, which finds what the first one kept. All others are from the very first start.
 

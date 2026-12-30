@@ -64,5 +64,5 @@ pub fn altering_parts(s: State, e: Extension, w: Want, chosen: Vec<str>) -> Opti
         // A dot at the start hides a file, and is no end of its name.
         (parent_of(full), "${file[0u64..if dot == 0u64 { file.len() } else { dot }]} ${a.beside}", "new")
     } else if w.save.len() > 0u64 { ("$own/kept", w.save.clone(), "") } else { ("", "", "") }
-    .Some("$folder\0$way\0${s.own_dir}/secrets\0${a.wide}\0${a.high}\0${a.format}\0${a.quality}\0$to\0$name\0$new\0")
+    .Some("$folder\0$way\0$own\0${a.wide}\0${a.high}\0${a.format}\0${a.quality}\0$to\0$name\0$new\0")
 }

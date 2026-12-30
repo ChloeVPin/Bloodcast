@@ -1,7 +1,7 @@
 /// The steps of the self-check in which an extension asks for what it needs to know.
 namespace bloodcast
 
-priv const ABOUT_ISSUES: str = "name Issues\nicon choose\nsetting token Access Token\nkind secret\nmust\nabout It only has to read your issues\nlink https://git.example.org/settings/tokens\nsetting sort Sort By\nkind choice\nchoice new Newest First\nchoice old Oldest First\nchoice loud Most Comments\nstart new\ncommand mine My Issues\n"
+priv const ABOUT_ISSUES: str = "name Issues\nicon choose\nneeds internet git.example.org\nneeds clipboard\nsetting token Access Token\nkind secret\nmust\nabout It only has to read your issues\nlink https://git.example.org/settings/tokens\nsetting sort Sort By\nkind choice\nchoice new Newest First\nchoice old Oldest First\nchoice loud Most Comments\nstart new\ncommand mine My Issues\n"
 
 fn check_setup_of_one(mut c: SelfCheck, p: PaletteWindow, mut s: State, step: u64) needs { ui.WindowHost, Native, std.sys.Stdio } {
     match step {
@@ -23,7 +23,7 @@ fn check_setup_of_one(mut c: SelfCheck, p: PaletteWindow, mut s: State, step: u6
         2 => {
             save_palette(mut c, s, p, "101-extension-refused")
             update(mut s, .OpenActions)
-            expect(mut c, "its settings are behind the actions", is_setting_up(s) && s.results.len() == 3u64)
+            expect(mut c, "its settings are behind the actions, with what it may use below", is_setting_up(s) && s.results.len() == 5u64 && s.results[4].section == "Permissions")
         }
         _ => {
             save_palette(mut c, s, p, "102-extension-settings")

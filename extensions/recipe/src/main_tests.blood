@@ -339,6 +339,13 @@ test "a dot in braces parts nothing, and a condition can be reckoned" {
     assert one("when =typed > 5 && typed % 2 == 1\nrow yes\nelse\nrow no\nend\nwhen =typed > 7\nrow no\nend", a) == "row yes\n"
 }
 
+test "conditions can be joined with && and ||" {
+    let a = kit.Ask { command: "x", typed: "7" }
+    assert one("when typed = 7 && !gone\nrow both\nend\nwhen typed = 7 && gone\nrow no\nend", a) == "row both\n"
+    assert one("when !typed || typed = 7\nrow or\nend", a) == "row or\n"
+    assert one("when gone || typed > 5 && typed < 9\nrow either\nend\nwhen gone || typed = 8\nrow no\nend", a) == "row either\n"
+}
+
 test "page lines from a loop are one page" {
     let got = one("page # A\neach numbers 1 to 3\npage - {.}\nend", kit.Ask { command: "x" })
     assert got == "page # A\\n- 1\\n- 2\\n- 3\n"

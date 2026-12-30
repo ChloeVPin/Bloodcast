@@ -92,13 +92,16 @@ run market "$tmp/market" "$tmp/market-test"
 for one in altered converse wallpaper windows selected clipboard facts menusearch fetch upload signin runs system; do run $one "$tmp/$one"; done
 told
 for one in layouts liquid glass drag sharp guides icons kept swing optics; do run $one "$tmp/$one"; done
+run rests "$tmp/kept" --fresh x
+# The largest picture of the icon was in there twice, nearly a megabyte that everyone downloads. See scripts/add-color.m.
+run catalog sh -c '[ "$(wc -c < assets/Assets.car)" -lt 1500000 ] && echo "ok   the icon is in the app once" || { echo "FAIL assets/Assets.car has grown"; exit 1; }'
 run look look
 run menu_bar "$tmp/menu_bar" "$tmp/languages"
 run settings "$tmp/settings" "$tmp/languages"
 mkdir "$tmp/home"
 mkdir "$tmp/talk-home"
 run talk_linux "$tmp/talk_linux" "$tmp/talk-home"
-run talk "$tmp/talk" "$tmp/naughty"
+for half in lock talk; do run "talk_$half" "$tmp/talk" "$tmp/naughty" $half; done
 run films env CFFIXED_USER_HOME="$tmp/home" "$tmp/films"
 told
 [ -n "$failed" ] || exit 0

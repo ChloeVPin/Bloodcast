@@ -186,41 +186,77 @@ priv const NEAR: i64 = 24
 priv const LEAST_W: i64 = 320
 priv const LEAST_H: i64 = 200
 
-/// Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
-pub fn window_commands() -> Vec<(Spot, str, str, str)> {
+/// Every command: what it does, its name and its symbol.
+pub fn window_commands() -> Vec<(Spot, str, str)> {
     [
-        (.LeftHalf, "Left Half", "win-left", "Left Side, Move Left, Split Screen Left, Half Screen")
-        (.RightHalf, "Right Half", "win-right", "Right Side, Move Right, Split Screen Right, Half Screen")
-        (.TopHalf, "Top Half", "win-top", "Upper Half, Move Up")
-        (.BottomHalf, "Bottom Half", "win-bottom", "Lower Half, Move Down")
-        (.CenterHalf, "Center Half", "win-middle", "Middle Half")
-        (.Maximize, "Maximize", "win-full", "Fill Screen, Full Size, Zoom")
-        (.AlmostMaximize, "Almost Maximize", "win-almost", "Nearly Full")
-        (.MaximizeHeight, "Maximize Height", "win-height", "")
-        (.MaximizeWidth, "Maximize Width", "win-width", "")
-        (.Center, "Center", "win-center", "Middle, Center Window")
-        (.Restore, "Restore", "win-restore", "Undo, Previous Size")
-        (.Larger, "Make Larger", "win-larger", "Bigger Grow Enlarge")
-        (.Smaller, "Make Smaller", "win-smaller", "Shrink Reduce")
-        (.NextDisplay, "Next Display", "win-next", "Move to Next Screen Monitor, Other Screen Monitor Display")
-        (.PreviousDisplay, "Previous Display", "win-previous", "Move to Previous Screen Monitor")
-        (.TopLeft, "Top Left Quarter", "win-top-left", "Top Left Corner, Upper Left")
-        (.TopRight, "Top Right Quarter", "win-top-right", "Top Right Corner, Upper Right")
-        (.BottomLeft, "Bottom Left Quarter", "win-bottom-left", "Bottom Left Corner, Lower Left")
-        (.BottomRight, "Bottom Right Quarter", "win-bottom-right", "Bottom Right Corner, Lower Right")
-        (.FirstThird, "First Third", "win-third-1", "Left Third")
-        (.CenterThird, "Center Third", "win-third-2", "Middle Third")
-        (.LastThird, "Last Third", "win-third-3", "Right Third")
-        (.FirstTwoThirds, "First Two Thirds", "win-thirds-1", "Left Two Thirds")
-        (.CenterTwoThirds, "Center Two Thirds", "win-thirds-2", "Middle Two Thirds")
-        (.LastTwoThirds, "Last Two Thirds", "win-thirds-3", "Right Two Thirds")
-        (.FirstFourth, "First Fourth", "win-fourth-1", "First Quarter, Left Fourth")
-        (.SecondFourth, "Second Fourth", "win-fourth-2", "Second Quarter")
-        (.ThirdFourth, "Third Fourth", "win-fourth-3", "Third Quarter")
-        (.LastFourth, "Last Fourth", "win-fourth-4", "Last Quarter, Right Fourth")
-        (.FullScreen, "Toggle Full Screen", "win-expand", "Fullscreen, Exit Full Screen")
-        (.Minimize, "Minimize", "win-minimize", "Dock, Hide Window")
+        (.LeftHalf, "Left Half", "win-left")
+        (.RightHalf, "Right Half", "win-right")
+        (.TopHalf, "Top Half", "win-top")
+        (.BottomHalf, "Bottom Half", "win-bottom")
+        (.CenterHalf, "Center Half", "win-middle")
+        (.Maximize, "Maximize", "win-full")
+        (.AlmostMaximize, "Almost Maximize", "win-almost")
+        (.MaximizeHeight, "Maximize Height", "win-height")
+        (.MaximizeWidth, "Maximize Width", "win-width")
+        (.Center, "Center", "win-center")
+        (.Restore, "Restore", "win-restore")
+        (.Larger, "Make Larger", "win-larger")
+        (.Smaller, "Make Smaller", "win-smaller")
+        (.NextDisplay, "Next Display", "win-next")
+        (.PreviousDisplay, "Previous Display", "win-previous")
+        (.TopLeft, "Top Left Quarter", "win-top-left")
+        (.TopRight, "Top Right Quarter", "win-top-right")
+        (.BottomLeft, "Bottom Left Quarter", "win-bottom-left")
+        (.BottomRight, "Bottom Right Quarter", "win-bottom-right")
+        (.FirstThird, "First Third", "win-third-1")
+        (.CenterThird, "Center Third", "win-third-2")
+        (.LastThird, "Last Third", "win-third-3")
+        (.FirstTwoThirds, "First Two Thirds", "win-thirds-1")
+        (.CenterTwoThirds, "Center Two Thirds", "win-thirds-2")
+        (.LastTwoThirds, "Last Two Thirds", "win-thirds-3")
+        (.FirstFourth, "First Fourth", "win-fourth-1")
+        (.SecondFourth, "Second Fourth", "win-fourth-2")
+        (.ThirdFourth, "Third Fourth", "win-fourth-3")
+        (.LastFourth, "Last Fourth", "win-fourth-4")
+        (.FullScreen, "Toggle Full Screen", "win-expand")
+        (.Minimize, "Minimize", "win-minimize")
     ]
+}
+
+/// What else people call a command, besides what all of them are found by.
+pub fn window_words(spot: Spot) -> str {
+    match spot {
+        .LeftHalf => "Left Side, Move Left, Split Screen Left, Half Screen"
+        .RightHalf => "Right Side, Move Right, Split Screen Right, Half Screen"
+        .TopHalf => "Upper Half, Move Up"
+        .BottomHalf => "Lower Half, Move Down"
+        .CenterHalf => "Middle Half"
+        .Maximize => "Fill Screen, Full Size, Zoom"
+        .AlmostMaximize => "Nearly Full"
+        .Center => "Middle, Center Window"
+        .Restore => "Undo, Previous Size"
+        .Larger => "Bigger Grow Enlarge"
+        .Smaller => "Shrink Reduce"
+        .NextDisplay => "Move to Next Screen Monitor, Other Screen Monitor Display"
+        .PreviousDisplay => "Move to Previous Screen Monitor"
+        .TopLeft => "Top Left Corner, Upper Left"
+        .TopRight => "Top Right Corner, Upper Right"
+        .BottomLeft => "Bottom Left Corner, Lower Left"
+        .BottomRight => "Bottom Right Corner, Lower Right"
+        .FirstThird => "Left Third"
+        .CenterThird => "Middle Third"
+        .LastThird => "Right Third"
+        .FirstTwoThirds => "Left Two Thirds"
+        .CenterTwoThirds => "Middle Two Thirds"
+        .LastTwoThirds => "Right Two Thirds"
+        .FirstFourth => "First Quarter, Left Fourth"
+        .SecondFourth => "Second Quarter"
+        .ThirdFourth => "Third Quarter"
+        .LastFourth => "Last Quarter, Right Fourth"
+        .FullScreen => "Fullscreen, Exit Full Screen"
+        .Minimize => "Dock, Hide Window"
+        _ => ""
+    }
 }
 
 /// The columns and rows that a spot covers, from and to, of the `PARTS` of a wide display.

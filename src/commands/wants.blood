@@ -38,8 +38,7 @@ fn refuse_wants(mut s: State, t: Thinking) needs { Native } {
 
 /// The accounts of `e` that stand in `w`.
 pub fn accounts_in(e: Extension, w: Want) -> Vec<str> {
-    if !(w.kind is .Fetch | .Line) { return [] }
-    [x.id.clone() for x in e.settings if x.kind == "account" && (w.what.contains("{secret:${x.id}}") || w.body.contains("{secret:${x.id}}") || w.with.any(|h| h.contains("{secret:${x.id}}")) || w.parts.any(|p| p.text.contains("{secret:${x.id}}")))]
+    [x.id.clone() for x in e.settings if x.kind == "account" && names_secret(w, x.id)]
 }
 
 /// Send what `t` has left to send. It waits first for a token that is about to run out.
@@ -52,15 +51,20 @@ fn send_wants(mut s: State, t: Thinking) needs { Native, std.sys.Clock, std.sys.
             if !t.renewed.contains(id) && runs_out(secrets, id, wall_seconds()) { return hold_for(mut s, t, e, id) }
         }
     }
-    // What only Bloodcast knows has a dot in its name.
-    let open = [p.clone() for p in secrets if !is_inner(p.0)]
-    let filled = [with_secrets_in(t.wants[i], open) for i in t.left]
+    let filled: Vec<Want> = []
+    let (whole, known) = (with_answered(e, t.typed), secrets.clone())
+    for p in pairs_answered(t.typed) { known.push(p.clone()) }
+    for i in t.left {
+        let .Some(w) = filled_want(whole, t.wants[i], known) else { return refuse_wants(mut s, t) }
+        filled.push(w)
+    }
     if speaks_twice(filled) { return refuse_wants(mut s, t) }
     let own = "${s.own_dir}/extensions/${e.id}"
     let pieces: Vec<str> = []
     for w in filled {
         let .Some(all) = if w.kind is .Image { altering_parts(s, e, w, t.files) } else { sent_pieces(e, w, s.home, own, t.files) } else { return refuse_wants(mut s, t) }
-        if !may_have(e, w) { return refuse_wants(mut s, t) }
+        // A script can make macOS ask for something, and nobody is there who asked for that.
+        if !may_have(e, w) || (t.rests && w.kind is .Script) { return refuse_wants(mut s, t) }
         pieces.push(all)
     }
     let next = Thinking { since: std.sys.Clock.now(), held: false, heavy: t.heavy || filled.any(|w| w.most > 0u64), ..t.clone() }
@@ -73,7 +77,7 @@ fn send_wants(mut s: State, t: Thinking) needs { Native, std.sys.Clock, std.sys.
         // One that is asked again answers in its old place.
         if t.again { Native.talk_redo(next.talk, t.came + t.left[k]) }
         match w.kind {
-            .Fetch => if pieces[k].len() > 0u64 { Native.talk_send(next.talk, "${w.what}\0${w.method}\0${std.text.join(w.with, "\n")}\0\0$folder\0${w.save}\0${s.own_dir}/secrets\0${beside_answer(w, pin_for(w, secrets))}\0${pieces[k]}") } else { Native.talk_fetch(next.talk, "${w.what}\0${w.method}\0${std.text.join(w.with, "\n")}\0${w.body}\0$folder\0${w.save}\0${beside_answer(w, pin_for(w, secrets))}\0") }
+            .Fetch => if pieces[k].len() > 0u64 { Native.talk_send(next.talk, "${w.what}\0${w.method}\0${std.text.join(w.with, "\n")}\0\0$folder\0${w.save}\0$own\0${beside_answer(w, pin_for(w, secrets))}\0${pieces[k]}") } else { Native.talk_fetch(next.talk, "${w.what}\0${w.method}\0${std.text.join(w.with, "\n")}\0${w.body}\0$folder\0${w.save}\0${beside_answer(w, pin_for(w, secrets))}\0") }
             .Tool => Native.talk_tool(next.talk, "$folder\0${w.body}\0${w.what}\0${ended(w.with)}")
             .Image => Native.talk_image(next.talk, pieces[k])
             .Line => Native.talk_line(next.talk, "${w.what}\0${w.method}\0${ended(w.with)}")
@@ -93,12 +97,6 @@ priv fn ended(all: Vec<str>) -> str {
     let out = ""
     for x in all { out.push("$x\0") }
     out
-}
-
-/// A want with its secrets. Only what goes to a site of the extension can have one.
-priv fn with_secrets_in(w: Want, secrets: Vec<(str, str)>) -> Want {
-    if !(w.kind is .Fetch | .Line) { return w.clone() }
-    Want { what: with_secrets(w.what, secrets), with: [with_secrets(h, secrets) for h in w.with], body: with_secrets(w.body, secrets), parts: [Part { text: with_secrets(p.text, secrets), ..p.clone() } for p in w.parts], ..w.clone() }
 }
 
 /// Keep `t` until the token of `account` is renewed. Another one that is renewed right now ends first.
@@ -162,6 +160,7 @@ fn go_on_waiting(mut s: State, t: Thinking) -> bool needs { Native, std.sys.Cloc
         }
     }
     if meets_stranger(mut s, t, secrets) { return false }
+    for p in pairs_answered(t.typed) { secrets.push(p.clone()) }
     mind_answers(t, secrets)
     true
 }

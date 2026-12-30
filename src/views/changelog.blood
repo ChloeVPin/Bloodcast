@@ -72,6 +72,8 @@ pub fn marked_up(line: str) -> str {
     let from: u64 = 0
     let i: u64 = 0
     let bold = false
+    // After one that has no end nobody looks for the end of the next.
+    let links = true
     while i < text.len() {
         let rest = text[i..]
         if rest.starts_with("\\") && rest.len() > 1u64 && is_mark(rest.byte(1u64)) {
@@ -99,8 +101,10 @@ pub fn marked_up(line: str) -> str {
             from = i
             continue
         }
-        if rest.starts_with("[") {
-            if link_at(rest) is .Some(l) {
+        if links && rest.starts_with("[") {
+            let link = link_at(rest)
+            links = link is .Some(_)
+            if link is .Some(l) {
                 out.push(text[from..i].clone())
                 out.push(if l.1.len() > 0u64 { "$LINK${l.0}$LINK_TO${l.1}$LINK_END" } else { l.0.clone() })
                 i += l.2
@@ -181,7 +185,8 @@ pub fn note_lines(body: str) -> Vec<str> {
             held = line.clone()
         } else if held.len() > 0u64 {
             // Markdown goes on with a paragraph on the next line.
-            held = "$held $line"
+            held.push(" ")
+            held.push(line)
         } else {
             kind = "P"
             held = line.clone()

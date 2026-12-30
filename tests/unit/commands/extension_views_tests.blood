@@ -98,12 +98,13 @@ test "extension questions send values after the last answer and forget them afte
     assert s.extending.errand is .None && extension_facts(s) == "filter all\n"
     update(mut s, .ActivateSelected)
     assert !is_asking(s) && s.extending.errand is .Some(a) && a.value == "plant"
-    assert extension_facts(s) == "filter all\nanswer name Vera\nanswer size l\nanswer wet yes\nanswer site example.org\nanswer path /tmp\nanswer key éxy\n"
+    assert extension_facts(s) == "filter all\nanswer name Vera\nanswer size l\nanswer wet yes\nanswer site example.org\nanswer path /tmp\nanswer key {secret:answer::key}\n" && !extension_facts(s).contains("éxy")
     let place = extension_place(s)
     let facts = extension_facts(s)
     let request = extension_request(mut s, place, "", .Some("plant"))
-    assert request.given == facts && s.extending.errand is .None
+    assert request.given == facts && request.typed == [TypedSecret { key: ":key", value: "éxy" }] && s.extending.view.typed.len() == 0u64 && s.extending.errand is .None
     take_told(mut s, "", "say Done", 0u64, true)
+    assert s.delivery.typed.len() == 0u64
     assert extension_facts(s) == "filter all\n" && !s.past.contains("éxy") && s.query == ""
 }
 
@@ -237,6 +238,23 @@ test "an extension request keeps its own answers and a quiet command gets only i
     assert request.parts == "do\0all\0bloom\0" && request.given == "${given}filter all\nanswer secret one\\ntwo\n"
 }
 
+test "a page that is one word, one sign or no end of lines does not hold Bloodcast up" {
+    let s = garden()
+    let most: u64 = 0
+    for piece in ["w", "a ", "é", "a\\n", "- a\\n", "**a** "] {
+        take_told(mut s, asked_of(s), "page ${piece.repeat(MOST_PRINTED / piece.len())}", 0u64, false)
+        lay_extension_page(mut s, |text, _| {
+            // To measure a text takes as long as it is.
+            assert text.len() <= 2000u64
+            text.len().to_f32() * 6.0
+        })
+        if s.log.page.lines.len() > most { most = s.log.page.lines.len() }
+        assert s.log.page.tall > LIST_H
+    }
+    assert most == 2000u64
+    for piece in ["[", "[a](", "a\n", "`` "] { assert note_lines(piece.repeat(MOST_PRINTED * 4u64 / piece.len())).len() > 0u64 }
+}
+
 test "a page that runs against the window keeps the order of its words" {
     for (text, natural) in [("The \u{1}oak\u{1} grows here", false), ("بلوط \u{1}كبير\u{1} هنا", true)] {
         let with = log_page([(LogKind.Text, text.clone())], natural, |t, _| t.len().to_f32() * 6.0).lines[0]
@@ -247,4 +265,17 @@ test "a page that runs against the window keeps the order of its words" {
         // Turned round piece by piece, the first word stands where it does in a window that runs its way.
         assert with.runs[0].x == 0.0 && against.runs[2].x == 0.0 && against.words[0].x > against.words[1].x
     }
+}
+
+test "what was typed as a secret can be copied by one that never learns it" {
+    let s = garden()
+    take_told(mut s, asked_of(s), "row Birch\ndo plant\nquestion key Key\nkind secret\nsite api.garden.example", 0u64, false)
+    update(mut s, .ActivateSelected)
+    s.delivery.mark = "5a"
+    update(mut s, .SetQuery("pass"))
+    update(mut s, .ActivateSelected)
+    let request = extension_request(mut s, extension_place(s), "", .Some("plant"))
+    assert !request.given.contains("pass") && request.typed[0].sites == ["api.garden.example"]
+    take_told(mut s, "", "copy {secret:answer:5a:key}\nsay Copied", 0u64, true)
+    assert s.delivery.actions == [Action.Copy("pass")] && s.delivery.hidden == "pass" && s.delivery.typed.len() == 0u64
 }

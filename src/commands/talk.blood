@@ -47,6 +47,8 @@ pub struct Thinking {
     pub given: str = ""
     /// The files that the user chose for it by then.
     pub files: Vec<str> = []
+    /// The secrets that were typed for what it does. Its program is told only their names.
+    pub typed: Vec<TypedSecret> = []
 }
 
 @derive(Copy, Eq)
@@ -119,7 +121,8 @@ pub fn in_network(host: str) -> bool {
     let parts = host.split(".")
     if parts.len() != 4u64 { return false }
     let n: Vec<u64> = []
-    for p in parts { n.push(if p.len() > 0u64 && p.len() < 4u64 { std.num.parse_u64(p) ?? 999u64 } else { 999u64 }) }
+    // With a zero in front some read it as another number.
+    for p in parts { n.push(if p.len() > 0u64 && p.len() < 4u64 && (p.len() == 1u64 || !p.starts_with("0")) { std.num.parse_u64(p) ?? 999u64 } else { 999u64 }) }
     n.all(|x| x < 256u64) && (n[0] == 10u64 || (n[0] == 192u64 && n[1] == 168u64) || (n[0] == 172u64 && n[1] >= 16u64 && n[1] < 32u64))
 }
 
@@ -153,24 +156,23 @@ pub fn typed_site(typed: str) -> str {
     host_to_ask("http://$bare") ?? host_to_ask("https://$bare") ?? ""
 }
 
+/// Whether `site`, as `about.txt` of `e` names one, stands for `host`.
+pub fn site_fits(e: Extension, site: str, host: str) -> bool {
+    let open = host.starts_with("http://")
+    // A device in the network is one that the user named.
+    if site == host { return !open || ["http://localhost", "http://127.0.0.1"].any(|n| host == n || host.starts_with("$n:")) }
+    // All below it, and not what only ends the same.
+    if !open && site.starts_with("*.") && site[2u64..].contains(".") && host.ends_with(site[1u64..]) { return true }
+    if !site.starts_with("{") || !site.ends_with("}") { return false }
+    let id = site[1u64..site.len() - 1u64]
+    // One that was typed without `https://` can have it all the same.
+    e.settings.any(|x| x.id == id && x.kind == "site" && (typed_site(x.value) == host || (!open && typed_site(x.value) == "http://$host")))
+}
+
 /// Whether `e` said that it asks the site of `url`.
 pub fn may_ask(e: Extension, url: str) -> bool {
     let .Some(host) = host_to_ask(url) else { return false }
-    let open = host.starts_with("http://")
-    for n in e.needs {
-        let site = std.text.strip_prefix(n, "internet ") ?? ""
-        if site.len() == 0u64 { continue }
-        // A device in the network is one that the user named.
-        if site == host && (!open || host.starts_with("http://localhost") || host.starts_with("http://127.0.0.1")) { return true }
-        // All below it, and not what only ends the same.
-        if !open && site.starts_with("*.") && site.len() > 4u64 && host.ends_with(site[1u64..]) { return true }
-        if site.starts_with("{") && site.ends_with("}") {
-            let id = site[1u64..site.len() - 1u64]
-            // One that was typed without `https://` can have it all the same.
-            if e.settings.any(|x| x.id == id && x.kind == "site" && (typed_site(x.value) == host || (!open && typed_site(x.value) == "http://$host"))) { return true }
-        }
-    }
-    false
+    e.needs.any(|n| n.starts_with("internet ") && site_fits(e, n[9u64..], host))
 }
 
 /// Whether `name` can be a file in its own folder.
@@ -183,11 +185,24 @@ priv fn is_plain_name(name: str) -> bool {
     true
 }
 
+/// Whether `line` is a header that an extension may send. `Host` would lead to another site behind the same address, and how
+/// long something is or who else sends it on is not for it to say.
+priv fn is_header(line: str) -> bool {
+    let name = line[0u64..std.text.find(line, ":") ?? 0u64].lower()
+    if name.len() == 0u64 || ["host", "connection", "content-length", "transfer-encoding", "upgrade"].any(|n| n == name) || name.starts_with("proxy-") { return false }
+    for i in 0..line.len() {
+        let b = line.byte(i)
+        let letter = (b >= 97u8 && b <= 122u8) || (b >= 65u8 && b <= 90u8) || (b >= 48u8 && b <= 57u8) || b == 45u8 || b == 95u8
+        if if i < name.len() { !letter } else { (b < 32u8 && b != 9u8) || b == 127u8 } { return false }
+    }
+    true
+}
+
 /// Whether `e` said that it needs what it wants now.
 pub fn may_have(e: Extension, w: Want) -> bool {
     if w.what.contains("\0") || w.body.contains("\0") || w.with.len() > 100u64 || w.with.any(|x| x.contains("\0")) { return false }
     match w.kind {
-        .Fetch => (may_ask(e, w.what) || (is_typed(e, w.what) && !names_secret(w))) && METHODS.any(|m| m == w.method) && (w.save.len() == 0u64 || is_plain_name(w.save)) && !w.with.any(|h| h.contains("\n")) && sends_well(w) && well_named(w.heads) && w.most <= MOST_LOADED && (w.most == 0u64 || w.save.len() > 0u64)
+        .Fetch => (may_ask(e, w.what) || (is_typed(e, w.what) && !names_a_secret(w))) && METHODS.any(|m| m == w.method) && (w.save.len() == 0u64 || is_plain_name(w.save)) && w.with.all(|h| is_header(h)) && sends_well(w) && well_named(w.heads) && w.most <= MOST_LOADED && (w.most == 0u64 || w.save.len() > 0u64)
         .Tool => e.needs.contains("tool ${w.what}")
         .Script => e.needs.any(|n| n.starts_with("app "))
         .Line => may_talk(e, w.what)
@@ -198,47 +213,55 @@ pub fn may_have(e: Extension, w: Want) -> bool {
 /// What Bloodcast works out of a text, as sites want it from who signs in or signs what is sent. The hashes are in hexadecimal.
 priv const WORKED_OUT: [str; 10] = ["base64", "bytes64", "encode", "md5", "sha1", "sha256", "sha512", "hmac-sha1", "hmac-sha256", "hmac-sha512"]
 
+/// So many can stand within each other. Every Base64 makes a text a third longer, and signing takes about six.
+priv const MOST_DEEP: u64 = 8
+
 /// `text` with `{secret:ID}` and what is worked out, such as `{base64:TEXT}`, filled in from `secrets`, pairs of a name and a value.
-pub fn with_secrets(text: str, secrets: Vec<(str, str)>) -> str {
+/// It is gone through once for each depth, however it is made: after a bracket that is not closed nobody looks for the end of the next.
+pub fn with_secrets(text: str, secrets: Vec<(str, str)>) -> str { filled_in(text, secrets, MOST_DEEP) }
+
+priv fn filled_in(text: str, secrets: Vec<(str, str)>, deep: u64) -> str {
     let out = ""
+    let closes = deep > 0u64 && text.contains("}")
     let at: u64 = 0
     while at < text.len() {
         let rest = text[at..]
         if rest.starts_with("{secret:") {
             let end = std.text.find(rest, "}") ?? 0u64
-            if end > 0u64 {
-                let id = rest[8u64..end]
-                for (name, value) in secrets { if name == id { out.push(value) } }
-                at += end + 1u64
-                continue
-            }
-        }
-        if worked_out(text, at, secrets) is .Some((said, end)) {
-            out.push(said)
-            at += end
+            // Nor is there one behind it.
+            if end == 0u64 { break }
+            let id = rest[8u64..end]
+            for (name, value) in secrets { if name == id { out.push(value) } }
+            at += end + 1u64
             continue
+        }
+        if closes && rest.starts_with("{") {
+            if WORKED_OUT.find_index(|n| rest.starts_with("{$n:")) is .Some(which) {
+                let end = closing(rest)
+                closes = end > 0u64
+                if closes {
+                    out.push(worked_out(rest[0u64..end + 1u64].clone(), WORKED_OUT[which], secrets, deep - 1u64))
+                    at += end + 1u64
+                    continue
+                }
+            }
         }
         // Up to the next bracket, and over one that means nothing.
         let next = if rest.starts_with("{") { 1u64 } else { std.text.find(rest, "{") ?? rest.len() }
         out.push(rest[0u64..next])
         at += next
     }
+    out.push(text[at..])
     out
 }
 
-/// What the bracket at `at` is worked out to, and how long it is.
-priv fn worked_out(all: str, at: u64, secrets: Vec<(str, str)>) -> Option<(str, u64)> {
-    if all.byte(at) != 123u8 { return .None }
-    let text = all[at..].clone()
-    let how = WORKED_OUT[WORKED_OUT.find_index(|n| text.starts_with("{$n:")) ?? return .None]
-    let end = closing(text)
-    if end == 0u64 { return .None }
-    let from = how.len() + 2u64
-    let inner = text[from..end].clone()
-    if !how.starts_with("hmac") { return .Some((worked(how, "", with_secrets(inner, secrets)), end + 1u64)) }
+/// What `text` is worked out to, a whole bracket that begins with `how`. What stands in it can go `deep` more.
+priv fn worked_out(text: str, how: str, secrets: Vec<(str, str)>, deep: u64) -> str {
+    let inner = text[how.len() + 2u64..text.len() - 1u64].clone()
+    if !how.starts_with("hmac") { return worked(how, "", filled_in(inner, secrets, deep)) }
     // A key stands before the text that it signs. It is split before the secrets are in, as one can have any sign in it.
-    let bar = bar_in(inner) ?? return .None
-    .Some((worked(how, with_secrets(inner[0u64..bar].clone(), secrets), with_secrets(inner[bar + 1u64..].clone(), secrets)), end + 1u64))
+    let bar = bar_in(inner) ?? return text.clone()
+    worked(how, filled_in(inner[0u64..bar].clone(), secrets, deep), filled_in(inner[bar + 1u64..].clone(), secrets, deep))
 }
 
 priv fn worked(how: str, key: str, said: str) -> str {
@@ -376,7 +399,9 @@ pub fn folders_for(e: Extension, home: str) -> str {
         let bare = if writes { f[0u64..f.len() - 6u64].clone() } else { f }
         let path = if bare.starts_with("{") { set_folder(e, bare) } else { bare }
         let full = if path == "~" || path.starts_with("~/") { "$home${path[1u64..]}" } else { path }
-        if full.starts_with("/") && full.len() > 1u64 { out.push("${if writes { "w" } else { "r" }}$full\0") }
+        // One that leads back up is not where it seems to be.
+        if starts_things(full, home) { writes = false }
+        if full.starts_with("/") && !full.split("/").any(|p| p == ".." || p == ".") && !is_all_files(full, home) { out.push("${if writes { "w" } else { "r" }}$full\0") }
     }
     out
 }
@@ -397,7 +422,7 @@ fn begin_thinking(mut s: State, t: Thinking, now: u64) needs { Native } {
         if t.asked.len() == 0u64 { errand_problem(mut s, "Could not start it. Try again") } else { heard_from(mut s, t, "nothing Could not start it. Try again", 1u64) }
         return
     }
-    s.thinking = Thinking { run, extension: t.extension.clone(), parts: t.parts.clone(), asked: t.asked.clone(), since: now, talk: t.talk, rounds: t.rounds, came: t.came + t.wants.len(), renewed: t.renewed.clone(), given: t.given.clone(), files: t.files.clone(), further: t.further, rests: t.rests, heavy: t.heavy }
+    s.thinking = Thinking { run, extension: t.extension.clone(), parts: t.parts.clone(), asked: t.asked.clone(), since: now, talk: t.talk, rounds: t.rounds, came: t.came + t.wants.len(), renewed: t.renewed.clone(), given: t.given.clone(), files: t.files.clone(), typed: t.typed.clone(), further: t.further, rests: t.rests, heavy: t.heavy }
 }
 
 /// Stop what thinks now.

@@ -146,12 +146,17 @@ priv fn stretches(line: str) -> Vec<(str, Ink, str)> {
     out
 }
 
-/// `text` after its spaces, cut before the next one.
+/// The most lines of a page, and the most of a word or a line that is measured at once, in bytes. No room is that wide, but an
+/// extension can print a word that goes on without end.
+priv const MOST_LAID: u64 = 2000
+priv const MOST_MEASURED: u64 = 1000
+
+/// `text` after its spaces, cut before the next one, and where a word is too long.
 priv fn pieces(text: str) -> Vec<str> {
     let out: Vec<str> = []
     let from: u64 = 0
     for i in 1..text.len() {
-        if text.byte(i) == 32u8 && text.byte(i - 1u64) != 32u8 {
+        if (text.byte(i) == 32u8 && text.byte(i - 1u64) != 32u8) || (i - from >= MOST_MEASURED - 4u64 && text.is_char_boundary(i)) {
             out.push(text[from..i].clone())
             from = i
         }
@@ -173,13 +178,14 @@ priv fn log_breaks(line: str, kind: LogKind, room: f32, width: |str, ui.Font| ->
         let run = ""
         let start = x + pad
         for piece in pieces(text) {
+            if out.len() >= MOST_LAID { break }
             let rest = piece.clone()
             loop {
                 if x == 0.0 && run.len() == 0u64 { rest = rest.trim_start().clone() }
                 if rest.len() == 0u64 { break }
                 let before = if run.len() > 0u64 { width(run, font) } else { 0.0 }
                 let wide = width("$run$rest", font)
-                if start + wide + pad <= room {
+                if start + wide + pad <= room && run.len() + rest.len() <= MOST_MEASURED {
                     let bare = rest.trim_start()
                     let lead = if bare.len() < rest.len() { width("$run${rest[0u64..rest.len() - bare.len()]}", font) } else { before }
                     if bare.len() > 0u64 { words.push(LogWords { x: start + lead, w: wide - lead, text: bare.clone(), ink, to: to.clone() }) }
@@ -288,6 +294,7 @@ pub fn log_page(blocks: Vec<(LogKind, str)>, right: bool, width: |str, ui.Font| 
     let at: u64 = 0
     let last: Option<LogKind> = .None
     for (kind, text) in blocks {
+        if page.lines.len() >= MOST_LAID { break }
         y += gap_before(kind, last)
         if kind is .Part { page.parts.push((std.text.join([p.0.clone() for p in stretches(text)], ""), y)) }
         let h = height_of(kind)
@@ -299,6 +306,7 @@ pub fn log_page(blocks: Vec<(LogKind, str)>, right: bool, width: |str, ui.Font| 
         }
         let against = is_rtl(std.text.join([p.0.clone() for p in stretches(text)], "")) != right
         for (a, b) in log_breaks(text, kind, LOG_TEXT_W, width) {
+            if page.lines.len() >= MOST_LAID { break }
             let (runs, words) = (a.clone(), b.clone())
             if against && runs.len() > 0u64 {
                 let last = runs[runs.len() - 1u64]

@@ -10,11 +10,11 @@
     // Which of the streams is the one that is read. An older one ends.
     _Atomic unsigned _turn;
 }
-- (instancetype)initWithParts:(NSArray<NSString *> *)parts secrets:(NSString *)secrets {
+- (instancetype)initWithParts:(NSArray<NSString *> *)parts own:(NSString *)own {
     if (!(self = [super init])) return nil;
     char *said[parts.count + 1];
     for (NSUInteger i = 0; i < parts.count; i++) said[i] = (char *)parts[i].UTF8String;
-    _sent = sent_open(said, parts.count, secrets.fileSystemRepresentation);
+    _sent = sent_open(said, parts.count, own.fileSystemRepresentation);
     _line = dispatch_queue_create("upload", DISPATCH_QUEUE_SERIAL);
     return _sent ? self : nil;
 }

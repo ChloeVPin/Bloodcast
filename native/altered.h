@@ -15,7 +15,7 @@ typedef struct {
 
 enum { ALTERED_PARTS = 10 };
 
-// Takes the ten parts: where the picture is and the way to it, the folder with the secrets, how wide and high it may be, the kind, how
+// Takes the ten parts: where the picture is and the way to it, the folder of the extension, how wide and high it may be, the kind, how
 // good, where the copy goes, its name, and `new` for one that goes next to it. Returns whether there is a file.
 static bool altered_open(Altered *a, const char *const part[ALTERED_PARTS]) {
     *a = (Altered){ .w = atoi(part[3]), .h = atoi(part[4]), .kind = part[5], .quality = atoi(part[6]), .folder = part[7], .name = part[8], .beside = !strcmp(part[9], "new") };

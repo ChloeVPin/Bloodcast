@@ -57,6 +57,8 @@ pub struct Extension {
     pub needs: Vec<str> = []
     pub settings: Vec<ExtensionSetting> = []
     pub commands: Vec<ExtensionCommand> = []
+    /// It came from the marketplace, which can bring a newer one. Another is somebody's own, also with the name of one there.
+    pub from_market: bool = false
     /// The names of what the user allowed it while it ran (permits.blood).
     pub allowed: Vec<str> = []
 }
@@ -76,6 +78,8 @@ pub struct ExtensionSetting {
     pub must: bool = false
     /// What it is set to. Of a secret and an account only `yes`, once there is one.
     pub value: str = ""
+    /// Of a secret and an account: the sites that it belongs to, see bounds.blood.
+    pub sites: Vec<str> = []
     /// What an account is, see account.blood.
     pub account: Account = Account {}
 }
@@ -172,6 +176,8 @@ pub struct Extending {
     pub answered: str = ""
     /// Something for it to do, once.
     pub errand: Option<ExtensionAct> = Option.None
+    /// What the user did not allow since it was opened (permits.blood).
+    pub refused: Vec<str> = []
     /// Its rows have to be made again.
     pub stale: bool = false
     /// When the question on screen was first seen.
@@ -262,6 +268,7 @@ priv fn read_setting(mut x: ExtensionSetting, word: str, said: str) -> bool {
         "start" => x.value = said.clone()
         "must" => x.must = true
         "link" => x.link = said.clone()
+        "site" => x.sites.push(said.clone())
         "choice" => {
             let (value, name) = word_and_text(said)
             x.choices.push((value.clone(), if name.len() > 0u64 { name } else { value }))
@@ -354,7 +361,9 @@ fn act_kind(word: str) -> Option<ActKind> {
 }
 
 /// Read what an extension printed.
-pub fn read_told(text: str) -> Told {
+/// Only Bloodcast's own answers have a zero byte.
+pub fn read_told(printed: str) -> Told {
+    let text = if printed.contains("\0") { printed.replace("\0", "") } else { printed.clone() }
     let out = Told {}
     let section = ""
     for line in text.lines() {
@@ -390,6 +399,20 @@ pub fn read_told(text: str) -> Told {
     // Return does something on every row: one that only tells something can be copied.
     for i in 0..out.rows.len() { if out.rows[i].acts.len() == 0u64 { out.rows[i].acts.push(ExtensionAct { kind: .Copy, value: out.rows[i].title.clone() }) } }
     out
+}
+
+/// What macOS and Linux only show or play, by the end of its name.
+priv const DOCUMENTS: str = " png jpg jpeg gif webp heic tiff svg pdf txt md csv tsv json xml yaml log html mp3 m4a wav aac flac mp4 m4v mov webm epub ics vcf doc docx xls xlsx ppt pptx odt ods odp pages numbers key "
+
+/// Open `what` for an extension. It can write files, and some start a program when they are opened. So of files it opens documents,
+/// and the apps that are installed. Any other is shown in its folder, where the user sees what it is.
+fn opening_of(s: State, what: str) -> Action {
+    let to = open_target(what, s.home)
+    if !to.starts_with("/") { return if to.lower().starts_with("file:") { .None } else { .Open(to) } }
+    let name = (to.split("/")[to.split("/").len() - 1u64]).lower()
+    let kind = name.split(".")[name.split(".").len() - 1u64]
+    let app = !to.contains("/..") && if s.os is .Linux { to.starts_with("/usr/share/applications/") && kind == "desktop" } else { kind == "app" && (["/Applications/", "/System/Applications/", "/System/Library/CoreServices/"].any(|p| to.starts_with(p)) || (std.text.strip_prefix(to, s.home) ?? "").starts_with("/Applications/")) }
+    if app || (name.contains(".") && DOCUMENTS.contains(" $kind ")) { .Open(to) } else { .Reveal(to) }
 }
 
 /// What `act` does, for the row called `title`.
@@ -542,6 +565,8 @@ pub fn enter_extension(mut s: State, p: ExtensionPlace, inside: bool) {
             if c.filters.len() > 0u64 { s.only = c.filters[0].0.clone() }
         }
     }
+    // Who goes there wants it after all.
+    s.extending.refused = []
     s.extending.way.push(ExtensionPlace { value: if p.setup { "" } else { p.value.clone() }, ..p.clone() })
     forget_told(mut s)
 }

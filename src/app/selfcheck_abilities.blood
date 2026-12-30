@@ -87,6 +87,8 @@ priv fn try_abilities(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { 
         209 => {
             if !await(mut c, mut s, "an address that was typed is asked about first", asks_permit(s)) { return }
             save_palette(mut c, s, p, "124-typed-address")
+            // Cancel stands first.
+            s.sel = 1
             update(mut s, .ActivateSelected)
         }
         210 => {

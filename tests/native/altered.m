@@ -29,9 +29,11 @@ static NSData *photo(int w, int h) {
 }
 
 static NSDictionary *json(NSData *said) { return said ? [NSJSONSerialization JSONObjectWithData:said options:0 error:nil] : nil; }
-static NSDictionary *look(NSString *dir, NSString *way) { return json(bloodcast_altered(@[dir, way, @"/nowhere", @"0", @"0", @"", @"85", @"", @"", @""])); }
+// The folder of the extension, in one that stands for Bloodcast's.
+static NSString *g_own;
+static NSDictionary *look(NSString *dir, NSString *way) { return json(bloodcast_altered(@[dir, way, g_own, @"0", @"0", @"", @"85", @"", @"", @""])); }
 static NSDictionary *make(NSString *dir, NSString *way, NSString *size, NSString *kind, NSString *to, NSString *name, NSString *how) {
-    return json(bloodcast_altered(@[dir, way, @"/nowhere", size, size, kind, @"70", to, name, how]));
+    return json(bloodcast_altered(@[dir, way, g_own, size, size, kind, @"70", to, name, how]));
 }
 
 // The color at the top left, as 0xRRGGBB.
@@ -53,6 +55,9 @@ int main(void) {
         NSFileManager *fs = NSFileManager.defaultManager;
         NSString *root = [NSTemporaryDirectory() stringByAppendingPathComponent:NSUUID.UUID.UUIDString].stringByStandardizingPath, *kept = [root stringByAppendingPathComponent:@"kept"];
         [fs createDirectoryAtPath:kept withIntermediateDirectories:YES attributes:nil error:nil];
+        NSString *ours = [root stringByAppendingString:@"-ours"], *others = [ours stringByAppendingPathComponent:@"extensions/other/kept"];
+        g_own = [ours stringByAppendingPathComponent:@"extensions/one"];
+        for (NSString *dir in @[[g_own stringByAppendingPathComponent:@"kept"], others]) [fs createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:nil];
         NSData *all = photo(400, 200);
         NSString *path = [root stringByAppendingPathComponent:@"Ä Photo.jpg"];
         [all writeToFile:path atomically:YES];
@@ -98,6 +103,8 @@ int main(void) {
         check([make(root, @"Ä Photo.jpg", @"0", @"heic", kept, @"one.heic", @"")[@"format"] isEqual:@"heic"] && make(root, @"Ä Photo.jpg", @"0", @"", kept, @"one.heic", @"") && [fs fileExistsAtPath:[kept stringByAppendingPathComponent:@"one.heic"]], "a copy in kept was not made, or not a second time");
 
         // Out of its folder it reads and writes nothing.
+        for (NSString *dir in @[g_own, others.stringByDeletingLastPathComponent]) [all writeToFile:[dir stringByAppendingPathComponent:@"kept/a.jpg"] atomically:YES];
+        check(look(g_own, @"kept/a.jpg") && !look(others, @"a.jpg") && !look(ours, @"extensions/other/kept/a.jpg"), "of Bloodcast's folder it reads more than its own pictures");
         symlink(path.fileSystemRepresentation, [kept stringByAppendingPathComponent:@"link.jpg"].fileSystemRepresentation);
         symlink("/etc", [kept stringByAppendingPathComponent:@"out"].fileSystemRepresentation);
         [@"no picture" writeToFile:[root stringByAppendingPathComponent:@"text.jpg"] atomically:YES encoding:NSUTF8StringEncoding error:nil];
@@ -107,7 +114,7 @@ int main(void) {
         check(!make(root, @"Ä Photo.jpg", @"10", @"", kept, @"link.jpg", @"") && !make(root, @"Ä Photo.jpg", @"10", @"webp", kept, @"a.webp", @""), "a copy went over a link, or became something unknown");
         check([[NSData dataWithContentsOfFile:path] isEqual:all], "the original was changed in the end");
         for (NSString *name in [fs contentsOfDirectoryAtPath:root error:nil]) check(![name hasPrefix:@".bloodcast-"], "something half made was left");
-        [fs removeItemAtPath:root error:nil];
+        for (NSString *dir in @[root, ours]) [fs removeItemAtPath:dir error:nil];
     }
     if (!g_failed) puts("altered ok");
     return g_failed;

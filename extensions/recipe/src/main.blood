@@ -373,10 +373,15 @@ fn tell_why(mut run: Run, code: i64) {
 /// Whether `said` is so: `name`, `!name`, `name = text`, `name != text`, `name > 5`, `name < 5`, `name has text`, `name in LIST`, or `=` with
 /// something to reckon that comes to 1.
 pub fn is_so(k: Known, said: str) -> bool {
-    // `when !name has x`
-    if said.starts_with("!") && said.split(" ").len() > 1u64 { return !is_so(k, said[1u64..]) }
     // `when =price > 5 && left > 0`
     if said.starts_with("=") { return value_of(k, said).0 == "1" }
+    // `when filter = attach && !attached`, `when !a || b = c`: `||` parts first.
+    let either = parted(said, " || ")
+    if either.len() > 1u64 { return either.any(|p| is_so(k, p)) }
+    let both = parted(said, " && ")
+    if both.len() > 1u64 { return both.all(|p| is_so(k, p)) }
+    // `when !name has x`
+    if said.starts_with("!") && said.split(" ").len() > 1u64 { return !is_so(k, said[1u64..]) }
     let words = said.split(" ")
     if words.len() >= 2u64 {
         let sign = words[1u64].clone()
@@ -400,6 +405,23 @@ pub fn is_so(k: Known, said: str) -> bool {
     let name = if not { said[1u64..].clone() } else { said.clone() }
     let (value, _) = value_of(k, name)
     (holds(value) && !(name.starts_with("set.") && switched(value) == "off")) != not
+}
+
+/// A condition cut at `sign`, where it stands in no braces.
+priv fn parted(said: str, sign: str) -> Vec<str> {
+    let out: Vec<str> = []
+    let open: u64 = 0
+    let held: str = ""
+    for piece in said.split(sign) {
+        held = if open > 0u64 { "$held$sign$piece" } else { piece.clone() }
+        open = 0u64
+        for i in 0u64..held.len() {
+            if held.byte(i) == 123u8 { open += 1u64 }
+            if held.byte(i) == 125u8 && open > 0u64 { open -= 1u64 }
+        }
+        if open == 0u64 { out.push(held.clone()) }
+    }
+    out
 }
 
 /// A switch is kept as `yes` or `no`, and a recipe may say `on` or `off`.

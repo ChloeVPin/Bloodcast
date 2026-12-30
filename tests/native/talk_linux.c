@@ -9,10 +9,11 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-static struct { Fetched done; Answered told; void *data; } waiting[16];
+static struct { Fetched done; Answered told; void *data; } waiting[24];
 static unsigned count, stopped;
 static char path[PATH_MAX], got[1024];
 static ssize_t size;
+static off_t told;
 
 void bloodcast_add_bytes(Text *t, const void *more, size_t len) {
     t->data = realloc(t->data, t->len + len + 1);
@@ -35,6 +36,7 @@ uint64_t bloodcast_locked(int folder, int kept, int in, char **argv, char **more
     assert(!strcmp(argv[1], "rows") && !*argv[2] && !argv[3]);
     assert(!strcmp(more[0], "r/a") && !strcmp(more[1], "w/b") && !more[2]);
     size = read(in, got, sizeof got);
+    told = lseek(in, 0, SEEK_END);
     return 17;
 }
 
@@ -178,4 +180,11 @@ int main(int argc, char **argv) {
     puts("PASS Linux headers of an answer, and why it was refused");
     puts("PASS Linux files that are sent, and what is asked again in its old place");
     puts("PASS Linux file saves, links and late answers after cancellation");
+    beside = "";
+    talk = bloodcast_talk_open();
+    for (unsigned i = 0; i < 5; i++) fetch(talk, "");
+    for (unsigned i = 16; i < 21; i++) reply(i, 200, NULL, MOST_CAME);
+    assert(bloodcast_talk_ready(talk) && start(talk) == 17 && told > 16 << 20 && told < 17 << 20);
+    bloodcast_talk_close(talk);
+    puts("PASS Linux all that came for one question has an end");
 }

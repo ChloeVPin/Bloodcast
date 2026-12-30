@@ -51,7 +51,7 @@ test "whoever is signed in can stay, change or sign out" {
     add_setup(mut items, s, extension_place(s))
     assert [i.label.clone() for i in items] == ["Sign Out of jo@example.org", "Settings"]
     open_settings_here(mut s)
-    assert account_question(s) && account_titles(s) == "Keep it as it is, Sign In Again, Sign Out" && s.results[0].note == "jo@example.org"
+    assert account_question(s) && account_titles(s) == "Keep it as it is, Sign In Again, Sign Out, api.example.com, accounts.example.com" && s.results[0].note == "jo@example.org"
     update(mut s, .ActivateSelected)
     assert !is_asking(s) && s.delivery.settings == .Some(("days", [("account", "")]))
 
@@ -60,6 +60,25 @@ test "whoever is signed in can stay, change or sign out" {
     assert s.delivery.settings == .Some(("days", [("account", "\0")])) && missing_settings(s.extensions[0]).len() == 1u64 && account_question(s) && account_titles(s) == "Sign In"
     assert with_settings(s.extensions[0], [("account", "\0")], "a b\n", "account T\naccount.renew R\naccount.until 5\naccount.who jo\nkey k\n") == ("a b\n", "key k\n")
     assert with_settings(s.extensions[0], [("account", "forged")], "", "account T\n") == ("", "account T\n")
+}
+
+test "an extension can't give an answer that only Bloodcast's own rows have" {
+    let s = signing_state(DAYS_ABOUT.replace("must\n", "client abc\nmust\n"))
+    let other = read_extension("bank", DAYS_ABOUT) ?? Extension { id: "", name: "" }
+    read_settings(mut other, "", "account T\n")
+    s.extensions.push(other)
+    read_settings(mut s.extensions[0], "", "account T\n")
+    enter(mut s, .All)
+    update(mut s, .SetQuery("My Days"))
+    update(mut s, .ActivateSelected)
+    take_told(mut s, asked_of(s), "row Oak\ndo x\nquestion a Which\nchoice x \0out bank account\n", 0u64, false)
+    update(mut s, .ActivateSelected)
+    update(mut s, .ActivateSelected)
+    assert s.delivery.settings is .None && s.extensions[1].settings.any(|x| x.id == "account" && x.value == "yes")
+    take_told(mut s, asked_of(s), "row Oak\ndo x\nquestion a Which\nstart \0out bank account\n", 0u64, false)
+    update(mut s, .ActivateSelected)
+    update(mut s, .ActivateSelected)
+    assert s.delivery.settings is .None
 }
 
 test "a token goes only where its account stands, and only one that is known is asked for" {
