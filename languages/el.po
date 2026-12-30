@@ -1562,7 +1562,7 @@ msgstr "Προβολές"
 msgid "Could not be saved. What you typed is still here"
 msgstr "Δεν αποθηκεύτηκε. Ό,τι γράψατε είναι ακόμη εδώ"
 
-#. Do what the user did. `cell` is how far one letter goes, as only what draws it knows.
+#. Do what the user did. `cell` is how far one letter goes.
 #, fuzzy
 msgid "Commands and links"
 msgstr "Εντολές και σύνδεσμοι"
@@ -1805,6 +1805,28 @@ msgstr "Προετοιμασία ανάγνωσης κειμένου"
 msgid "Reading text, {1} left"
 msgstr "Ανάγνωση κειμένου, απομένουν {1}"
 
+#. For the menu of an extension.
+msgid "Stop Running in the Background"
+msgstr "Διακοπή εκτέλεσης στο παρασκήνιο"
+
+#. For the menu of an extension.
+msgid "Run in the Background"
+msgstr "Εκτέλεση στο παρασκήνιο"
+
+#. Turn it on or off, once that was chosen.
+msgid "It runs in the background now"
+msgstr "Εκτελείται πλέον στο παρασκήνιο"
+
+#. Turn it on or off, once that was chosen.
+msgid "It runs only when you open it"
+msgstr "Εκτελείται μόνο όταν το ανοίγετε"
+
+#. Turn it on or off, once that was chosen.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "Δεν αποθηκεύτηκε στο {1}"
+
 #. A heading for examples of what can be typed: sums, units, dates
 #, fuzzy
 msgid "Answers"
@@ -2029,12 +2051,6 @@ msgstr "Αφαίρεση"
 msgid "Get it at {1}"
 msgstr "Λήψη από {1}"
 
-#. Keep what was answered, and use it from now on.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not save to {1}"
-msgstr "Δεν αποθηκεύτηκε στο {1}"
-
 #. A key that goes to the next part of the notes
 #, fuzzy
 msgid "Next Part"
@@ -2050,6 +2066,14 @@ msgstr "Φάκελοι"
 #, fuzzy
 msgid "Could not finish with “{1}”"
 msgstr "Δεν ολοκληρώθηκε: «{1}»"
+
+#. What `act` is called where the extension gives it no name.
+msgid "Clear Clipboard"
+msgstr "Εκκαθάριση προχείρου"
+
+#. What `act` is called where the extension gives it no name.
+msgid "Remind Me"
+msgstr "Υπενθύμιση"
 
 #. The commands of all extensions.
 msgid "Extension"
@@ -2643,6 +2667,11 @@ msgstr "Αυτές οι σημειώσεις ήρθαν με το Bloodcast"
 msgid "What’s New in {1}"
 msgstr "Τι νέο υπάρχει στην έκδοση {1}"
 
+#. A key that goes back
+#, fuzzy
+msgid "Go Back"
+msgstr "Επιστροφή"
+
 #. Rows for the found files. Until the answer to the newest letters or filter comes, those that no longer fit are left out, so that Return never opens one of them.
 #, fuzzy
 msgid "Recent"
@@ -2814,6 +2843,10 @@ msgstr "Ανάγνωση προχείρου"
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
 msgid "Read what is selected"
 msgstr "Ανάγνωση της επιλογής"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+msgid "Contact addresses that you type"
+msgstr "Επικοινωνία με διευθύνσεις που πληκτρολογείτε"
 
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
 #, fuzzy
@@ -3224,6 +3257,16 @@ msgstr "Προστέθηκε στο {1}: {2}"
 msgid "Added"
 msgstr "Προστέθηκε"
 
+#. The menu of the apps that open the file at `path`.
+#, fuzzy
+msgid "No app opens this file"
+msgstr "Δεν ανοίγει με καμία εφαρμογή"
+
+#. The menu of the apps that open the file at `path`.
+#, fuzzy
+msgid "Open With"
+msgstr "Άνοιγμα με"
+
 #. The lines about it in the menu of the row at `i`.
 #, fuzzy
 msgid "Move Left"
@@ -3417,11 +3460,6 @@ msgstr "Προβολή περιεχομένων"
 #, fuzzy
 msgid "Open in Terminal"
 msgstr "Άνοιγμα στο τερματικό"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open With"
-msgstr "Άνοιγμα με"
 
 #. The macOS feature that previews a file: use the name that macOS gives it
 #, fuzzy
@@ -3731,11 +3769,6 @@ msgstr "Η χρήση μηδενίστηκε"
 
 #. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
 #, fuzzy
-msgid "No app opens this file"
-msgstr "Δεν ανοίγει με καμία εφαρμογή"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#, fuzzy
 msgid "Image {1} × {2}"
 msgstr "Εικόνα {1} × {2}"
 
@@ -3788,6 +3821,32 @@ msgstr "Μέγεθος"
 #, fuzzy
 msgid "Close Preview"
 msgstr "Κλείσιμο προεπισκόπησης"
+
+#. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
+msgid "Nobody vouches for this device. Is it yours?"
+msgstr "Κανείς δεν εγγυάται για αυτήν τη συσκευή. Είναι δική σας;"
+
+#. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
+msgid "Do you want to contact this address?"
+msgstr "Θέλετε επικοινωνία με αυτήν τη διεύθυνση;"
+
+#. For the menu of an extension.
+msgid "Forget Allowed Addresses"
+msgstr "Διαγραφή επιτρεπόμενων διευθύνσεων"
+
+#. Forget what was allowed, once that was chosen.
+msgid "Allowed addresses forgotten"
+msgstr "Οι επιτρεπόμενες διευθύνσεις διαγράφηκαν"
+
+#. Go on with what `t` asked for, once the user has answered or left the question.
+#. {1} is a name or a text of the user’s, left as it is: host
+msgid "You did not allow {1}"
+msgstr "Δεν επιτρέψατε το {1}"
+
+#. Whether a device that `t` asked has a certificate that has to be allowed first, or is another one than it was.
+#. {1} is a name or a text of the user’s, left as it is: host
+msgid "The certificate of {1} has changed"
+msgstr "Το πιστοποιητικό του {1} άλλαξε"
 
 #. Put the volume that `typed` says in the place of the few that are always there.
 #, fuzzy
@@ -6197,11 +6256,6 @@ msgstr "Εκδόσεις"
 #, fuzzy
 msgid "Open on GitHub"
 msgstr "Άνοιγμα στο GitHub"
-
-#. A key that goes back
-#, fuzzy
-msgid "Go Back"
-msgstr "Επιστροφή"
 
 #. A key that goes into the folder
 #, fuzzy

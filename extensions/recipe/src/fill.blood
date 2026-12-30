@@ -23,6 +23,9 @@ pub struct Known {
     pub kept: Vec<Kept> = []
     /// The whole recipe, for the lists that it brings along.
     pub recipe: str = ""
+    /// What the last site said that refused, and the headers of the last answer that was asked for some.
+    pub refusal: str = ""
+    pub heads: Vec<(str, str)> = []
     /// The number of the element in its list, from 1.
     pub nr: u64 = 0
 }
@@ -210,9 +213,12 @@ pub fn part_at(k: Known, path: str) -> kit.Json {
         "new" => if rest.starts_with("uuid") { Option.Some(uuid(k, rest)) } else { .None }
         "set" => Option.Some(kit.setting(k.ask, rest))
         "answer" => Option.Some(kit.answered(k.ask, rest))
+        "more" => if kit.further(k.ask).len() > 0u64 { Option.Some(piece(kit.further(k.ask), rest, "\t")) } else { .None }
+        "header" => if k.heads.len() > 0u64 { Option.Some(header_in(k.heads, rest)) } else { .None }
         "now" | "language" | "home" | "filter" | "clipboard" | "selection" => Option.Some(kit.fact(k.ask, first))
         _ => .None
     }
+    if first == "refusal" && k.refusal.len() > 0u64 { return if rest.len() > 0u64 { kit.json(k.refusal).at(rest) } else { text_part(kit.reason(k.refusal)) } }
     if special is .Some(said) && !(rest.len() == 0u64 && said.len() == 0u64 && (first == "value" || first == "filter")) { return text_part(said) }
     for i in 0u64..k.named.len() {
         let (name, there) = k.named[k.named.len() - 1u64 - i].clone()
@@ -229,6 +235,20 @@ pub fn part_at(k: Known, path: str) -> kit.Json {
         if found.there() { return found }
     }
     kit.json("")
+}
+
+/// The header `name`. `link.next` is the address of the next page in one that is written as `<https://…>; rel="next"`.
+priv fn header_in(heads: Vec<(str, str)>, name: str) -> str {
+    let full = std.text.join([h.1.clone() for h in heads if h.0 == name.lower()], ", ")
+    if full.len() > 0u64 || !name.starts_with("link.") { return full }
+    let wanted = "rel=${name[5u64..]}"
+    for one in std.text.join([h.1.clone() for h in heads if h.0 == "link"], ", ").split("<") {
+        let two = one.split(">")
+        if two.len() < 2u64 { continue }
+        let marks = two[1u64].replace("\"", "").replace(" ", "").replace(",", ";")
+        if marks.split(";").any(|m| m == wanted) { return two[0u64].clone() }
+    }
+    ""
 }
 
 /// Piece number `nr` of `text`, from 1, or all of it. Without a `between` in it the pieces are its words.
@@ -362,6 +382,7 @@ priv fn changed(a: kit.Ask, said: str, name: str, with: str) -> str {
         }
         "map" => mapped(said, with)
         "encode" => kit.encoded(said)
+        "base64" => std.enc.base64_str(said, if with == "url" { std.enc.Base64.UrlNoPad } else { std.enc.Base64.Standard })
         // One that the user set. Only what is in the same network comes with `http://`.
         "site" => if said.starts_with("http://") { said.clone() } else { "https://$said" }
         "slug" => slug(said, if with.len() > 0u64 { with } else { "-" })

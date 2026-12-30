@@ -1,8 +1,11 @@
 // Gets something small from the web. A server that sends more than was asked for is cut off, so that it can't fill the memory.
 #import "shared.h"
 #import "upload.h"
+#import <CommonCrypto/CommonDigest.h>
+#import <Security/Security.h>
 
 // One download. macOS calls it on a thread of its own, one call after another.
+#define MOST_REFUSAL ((NSUInteger)64 << 10)
 @interface BloodcastFetch : NSObject <NSURLSessionDataDelegate> {
 @public
     NSMutableData *got;
@@ -13,14 +16,57 @@
     NSInteger said;
     // What is sent from files.
     BloodcastUpload *upload;
-    void (^done)(NSData *, NSInteger);
+    // What else is wanted, a line each, and the headers of the answer that are.
+    NSArray<NSString *> *more;
+    NSString *head;
+    // The key of a device in the same network that vouches for itself, or "", and the certificate that was there instead.
+    NSString *known;
+    NSData *stranger;
+    void (^done)(NSData *, NSInteger, NSString *);
 }
 @end
+
+static NSString *heads(NSHTTPURLResponse *response, NSArray<NSString *> *more) {
+    NSMutableString *all = [NSMutableString string];
+    for (NSString *line in more) {
+        NSString *name = [line hasPrefix:@"header "] ? [line substringFromIndex:7] : nil, *said = name ? [response valueForHTTPHeaderField:name] : nil;
+        if (said.length && said.length < 8192) [all appendFormat:@"%@ %@\n", name, [[said componentsSeparatedByCharactersInSet:NSCharacterSet.controlCharacterSet] componentsJoinedByString:@" "]];
+    }
+    return all;
+}
+
+// The key of a device that is known, "" when it only is one, or nil.
+static NSString *pinned(NSArray<NSString *> *more) {
+    for (NSString *line in more) if ([line isEqualToString:@"pin"] || [line hasPrefix:@"pin "]) return line.length > 4 ? [line substringFromIndex:4] : @"";
+    return nil;
+}
+
 @implementation BloodcastFetch
+- (void)URLSession:(NSURLSession *)session task:(NSURLSessionTask *)task didReceiveChallenge:(NSURLAuthenticationChallenge *)challenge
+    completionHandler:(void (^)(NSURLSessionAuthChallengeDisposition, NSURLCredential *))go {
+    (void)session, (void)task;
+    SecTrustRef trust = challenge.protectionSpace.serverTrust;
+    if (!known || !trust || SecTrustEvaluateWithError(trust, NULL)) { go(NSURLSessionAuthChallengePerformDefaultHandling, nil); return; }
+    NSArray *chain = CFBridgingRelease(SecTrustCopyCertificateChain(trust));
+    NSData *own = chain.count ? CFBridgingRelease(SecCertificateCopyData((__bridge SecCertificateRef)chain[0])) : nil;
+    uint8_t hash[CC_SHA256_DIGEST_LENGTH];
+    CC_SHA256(own.bytes, (CC_LONG)own.length, hash);
+    if (own && [known isEqualToString:[[NSData dataWithBytes:hash length:sizeof hash] base64EncodedStringWithOptions:0]]) {
+        go(NSURLSessionAuthChallengeUseCredential, [NSURLCredential credentialForTrust:trust]);
+        return;
+    }
+    stranger = [own base64EncodedDataWithOptions:0];
+    if (own) said = UNKNOWN_KEY;
+    go(NSURLSessionAuthChallengeCancelAuthenticationChallenge, nil);
+}
 - (void)URLSession:(NSURLSession *)session dataTask:(NSURLSessionDataTask *)task didReceiveResponse:(NSURLResponse *)response completionHandler:(void (^)(NSURLSessionResponseDisposition))go {
     (void)session;
     said = [response isKindOfClass:NSHTTPURLResponse.class] ? ((NSHTTPURLResponse *)response).statusCode : 0;
-    BOOL ok = said >= 200 && said < 300
+    // What is said with a refusal is short, or it is a page for people.
+    BOOL refused = said >= 300 && [more containsObject:@"refusal"];
+    if (refused) most = MOST_REFUSAL;
+    head = said ? heads((NSHTTPURLResponse *)response, more) : nil;
+    BOOL ok = (refused || (said >= 200 && said < 300))
               && ([response.URL.scheme isEqualToString:@"https"] || (stays && [task.originalRequest.URL.scheme isEqualToString:@"http"])) && response.expectedContentLength <= (long long)most;
     got = [NSMutableData data];
     go(ok ? NSURLSessionResponseAllow : NSURLSessionResponseCancel);
@@ -42,18 +88,21 @@
 - (void)URLSession:(NSURLSession *)session task:(NSURLSessionTask *)task didCompleteWithError:(NSError *)error {
     (void)session, (void)task;
     [upload end];
-    NSData *all = error ? nil : got;
+    NSData *all = stranger ?: error ? nil : got;
     dispatch_async(dispatch_get_main_queue(), ^{
-        self->done(all, self->said);
+        self->done(all, self->said, self->head ?: @"");
         bloodcast_wake_loop();
     });
 }
 @end
 
-static void begin(NSURLRequest *ask, NSUInteger most, BOOL stays, BloodcastUpload *upload, void (^done)(NSData *, NSInteger)) {
-    // The second is for what takes longer.
+static void begin(NSURLRequest *ask, NSUInteger most, BOOL stays, BloodcastUpload *upload, NSString *more, void (^done)(NSData *, NSInteger, NSString *)) {
+    BloodcastFetch *f = [BloodcastFetch new];
+    f->more = [more componentsSeparatedByString:@"\n"];
+    f->known = pinned(f->more);
+    // The second is for what takes longer. A device that one extension may talk to is no other one's, so its connection is not kept.
     static NSURLSession *sessions[2];
-    NSURLSession *session = sessions[upload != nil];
+    NSURLSession *session = f->known ? nil : sessions[upload != nil];
     if (!session) {
         NSURLSessionConfiguration *how = NSURLSessionConfiguration.ephemeralSessionConfiguration;
         how.timeoutIntervalForRequest = upload ? 60 : 15;
@@ -61,9 +110,9 @@ static void begin(NSURLRequest *ask, NSUInteger most, BOOL stays, BloodcastUploa
         how.HTTPShouldSetCookies = NO;
         how.URLCache = nil;
         how.HTTPAdditionalHeaders = @{@"User-Agent": @"Bloodcast"};
-        session = sessions[upload != nil] = [NSURLSession sessionWithConfiguration:how];
+        session = [NSURLSession sessionWithConfiguration:how];
+        if (!f->known) sessions[upload != nil] = session;
     }
-    BloodcastFetch *f = [BloodcastFetch new];
     f->most = most;
     f->stays = stays;
     f->upload = upload;
@@ -71,6 +120,7 @@ static void begin(NSURLRequest *ask, NSUInteger most, BOOL stays, BloodcastUploa
     NSURLSessionDataTask *task = upload ? [session uploadTaskWithStreamedRequest:ask] : [session dataTaskWithRequest:ask];
     task.delegate = f;
     [task resume];
+    if (f->known) [session finishTasksAndInvalidate];
 }
 
 // Gets `url` and gives its body to `done` on the main thread, or nil when that failed or it was longer than
@@ -78,19 +128,22 @@ static void begin(NSURLRequest *ask, NSUInteger most, BOOL stays, BloodcastUploa
 void bloodcast_fetch(NSString *url, NSString *accept, NSUInteger most, void (^done)(NSData *)) {
     NSMutableURLRequest *ask = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:url]];
     [ask setValue:accept forHTTPHeaderField:@"Accept"];
-    begin(ask, most, NO, nil, ^(NSData *data, NSInteger said) { (void)said, done(data); });
+    begin(ask, most, NO, nil, nil, ^(NSData *data, NSInteger said, NSString *head) { (void)said, (void)head, done(data); });
 }
 
 // The same for an extension: from nowhere else than where `ask` goes. `done` also learns what the server said. Blood lets it ask
 // without `https` only on this Mac and in the same network.
-void bloodcast_fetch_for(NSURLRequest *ask, NSUInteger most, void (^done)(NSData *, NSInteger)) { begin(ask, most, YES, nil, done); }
+void bloodcast_fetch_for(NSURLRequest *ask, NSUInteger most, void (^done)(NSData *, NSInteger)) {
+    begin(ask, most, YES, nil, nil, ^(NSData *data, NSInteger said, NSString *head) { (void)head, done(data, said); });
+}
 
-void bloodcast_send_for(NSMutableURLRequest *ask, BloodcastUpload *upload, NSUInteger most, void (^done)(NSData *, NSInteger)) {
+void bloodcast_ask_for(NSMutableURLRequest *ask, BloodcastUpload *upload, NSUInteger most, NSString *more, void (^done)(NSData *, NSInteger, NSString *)) {
+    if (!upload) { begin(ask, most, YES, nil, more, done); return; }
     // Without a length it would go in chunks, which many servers don't take.
     [ask setValue:@(upload.length).stringValue forHTTPHeaderField:@"Content-Length"];
     // Only we know what stands between the parts of a form.
     if ([upload.type hasPrefix:@"multipart/"] || ![ask valueForHTTPHeaderField:@"Content-Type"]) [ask setValue:upload.type forHTTPHeaderField:@"Content-Type"];
-    begin(ask, most, YES, upload, done);
+    begin(ask, most, YES, upload, more, done);
 }
 
 #include "../market.h"

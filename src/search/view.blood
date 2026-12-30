@@ -222,6 +222,7 @@ pub fn shows_hints(s: State) -> bool { is_inside(s) || is_typing_line(s) || is_w
 pub fn key_hints(s: State) -> Vec<(str, str)> {
     let out: Vec<(str, str)> = []
     if extension_page(s) { return page_hints(s) }
+    if asks_long(s) { return long_hints(s) }
     if is_reading(s) {
         if s.log.page.parts.len() > 1u64 { out.push(("⇥", "Next Part")) }
         if filters_now(s).len() > 0u64 { out.push(("⌘P", "Versions")) }
@@ -334,6 +335,7 @@ fn palette_grip(s: State, w: ui.Scene<Msg>, x: f32, y: f32) -> bool {
     if y >= WIN_H - strip_h(s) { return !within(w, footer_id().child("news").child("update"), x, y) }
     if previewing(s) { return false }
     if is_reading(s) { return !within(w, main_id().child("body"), x, y) }
+    if asks_long(s) { return !within(w, main_id().child("long").child("sheet"), x, y) }
     if s.results.len() == 0u64 { return true }
     // Beside the list is what the chosen row holds.
     x < (if s.mode.has_preview() { NARROW_W } else { WIN_W }) && row_at(s, x, y) is .None
@@ -600,7 +602,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                     draw_filter(s, mut v)
                 }
             }
-            if coming(s) || is_bar(s) {
+            if asks_long(s) { draw_long(mut v, s, view_st) } else if coming(s) || is_bar(s) {
                 // A bar shows nothing else, or Spotlight or the app answers in a moment. Words that flash by would only be in the way.
                 v.spacer("wait", .Fill, .Fill)
             } else if is_reading(s) && (s.log.stale || s.log.page.lines.len() > 0u64) {

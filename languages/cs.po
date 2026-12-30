@@ -1594,7 +1594,7 @@ msgstr "Zobrazení"
 msgid "Could not be saved. What you typed is still here"
 msgstr "Uložení se nezdařilo. Co jste napsali, tu pořád je"
 
-#. Do what the user did. `cell` is how far one letter goes, as only what draws it knows.
+#. Do what the user did. `cell` is how far one letter goes.
 #, fuzzy
 msgid "Commands and links"
 msgstr "Příkazy a odkazy"
@@ -1837,6 +1837,28 @@ msgstr "Příprava na čtení textu"
 msgid "Reading text, {1} left"
 msgstr "Čtení textu, zbývá {1}"
 
+#. For the menu of an extension.
+msgid "Stop Running in the Background"
+msgstr "Přestat spouštět na pozadí"
+
+#. For the menu of an extension.
+msgid "Run in the Background"
+msgstr "Spouštět na pozadí"
+
+#. Turn it on or off, once that was chosen.
+msgid "It runs in the background now"
+msgstr "Teď běží na pozadí"
+
+#. Turn it on or off, once that was chosen.
+msgid "It runs only when you open it"
+msgstr "Běží, jen když ho otevřete"
+
+#. Turn it on or off, once that was chosen.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "Nepodařilo se uložit do {1}"
+
 #. A heading for examples of what can be typed: sums, units, dates
 #, fuzzy
 msgid "Answers"
@@ -2061,12 +2083,6 @@ msgstr "Odebrat"
 msgid "Get it at {1}"
 msgstr "Získat na {1}"
 
-#. Keep what was answered, and use it from now on.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not save to {1}"
-msgstr "Nepodařilo se uložit do {1}"
-
 #. A key that goes to the next part of the notes
 #, fuzzy
 msgid "Next Part"
@@ -2082,6 +2098,14 @@ msgstr "Složky"
 #, fuzzy
 msgid "Could not finish with “{1}”"
 msgstr "Nepodařilo se dokončit „{1}“"
+
+#. What `act` is called where the extension gives it no name.
+msgid "Clear Clipboard"
+msgstr "Vymazat schránku"
+
+#. What `act` is called where the extension gives it no name.
+msgid "Remind Me"
+msgstr "Připomenout"
 
 #. The commands of all extensions.
 msgid "Extension"
@@ -2677,6 +2701,11 @@ msgstr "Tyto poznámky jsou součástí Bloodcastu"
 msgid "What’s New in {1}"
 msgstr "Novinky ve verzi {1}"
 
+#. A key that goes back
+#, fuzzy
+msgid "Go Back"
+msgstr "Zpět"
+
 #. Rows for the found files. Until the answer to the newest letters or filter comes, those that no longer fit are left out, so that Return never opens one of them.
 #, fuzzy
 msgid "Recent"
@@ -2848,6 +2877,10 @@ msgstr "Číst schránku"
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
 msgid "Read what is selected"
 msgstr "Číst, co je vybráno"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+msgid "Contact addresses that you type"
+msgstr "Kontaktovat adresy, které napíšete"
 
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
 #, fuzzy
@@ -3258,6 +3291,16 @@ msgstr "Přidáno do „{1}“: {2}"
 msgid "Added"
 msgstr "Přidáno"
 
+#. The menu of the apps that open the file at `path`.
+#, fuzzy
+msgid "No app opens this file"
+msgstr "Soubor neumí otevřít žádná aplikace"
+
+#. The menu of the apps that open the file at `path`.
+#, fuzzy
+msgid "Open With"
+msgstr "Otevřít pomocí"
+
 #. The lines about it in the menu of the row at `i`.
 #, fuzzy
 msgid "Move Left"
@@ -3451,11 +3494,6 @@ msgstr "Zobrazit obsah"
 #, fuzzy
 msgid "Open in Terminal"
 msgstr "Otevřít v terminálu"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open With"
-msgstr "Otevřít pomocí"
 
 #. The macOS feature that previews a file: use the name that macOS gives it
 #, fuzzy
@@ -3765,11 +3803,6 @@ msgstr "Údaje o používání smazány"
 
 #. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
 #, fuzzy
-msgid "No app opens this file"
-msgstr "Soubor neumí otevřít žádná aplikace"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#, fuzzy
 msgid "Image {1} × {2}"
 msgstr "Obrázek {1} × {2}"
 
@@ -3822,6 +3855,32 @@ msgstr "Velikost"
 #, fuzzy
 msgid "Close Preview"
 msgstr "Zavřít náhled"
+
+#. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
+msgid "Nobody vouches for this device. Is it yours?"
+msgstr "Za toto zařízení nikdo neručí. Je vaše?"
+
+#. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
+msgid "Do you want to contact this address?"
+msgstr "Chcete kontaktovat tuto adresu?"
+
+#. For the menu of an extension.
+msgid "Forget Allowed Addresses"
+msgstr "Zapomenout povolené adresy"
+
+#. Forget what was allowed, once that was chosen.
+msgid "Allowed addresses forgotten"
+msgstr "Povolené adresy zapomenuty"
+
+#. Go on with what `t` asked for, once the user has answered or left the question.
+#. {1} is a name or a text of the user’s, left as it is: host
+msgid "You did not allow {1}"
+msgstr "Nepovolili jste {1}"
+
+#. Whether a device that `t` asked has a certificate that has to be allowed first, or is another one than it was.
+#. {1} is a name or a text of the user’s, left as it is: host
+msgid "The certificate of {1} has changed"
+msgstr "Certifikát {1} se změnil"
 
 #. Put the volume that `typed` says in the place of the few that are always there.
 #, fuzzy
@@ -6237,11 +6296,6 @@ msgstr "Verze"
 #, fuzzy
 msgid "Open on GitHub"
 msgstr "Otevřít na GitHubu"
-
-#. A key that goes back
-#, fuzzy
-msgid "Go Back"
-msgstr "Zpět"
 
 #. A key that goes into the folder
 #, fuzzy

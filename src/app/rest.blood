@@ -156,7 +156,7 @@ pub fn unpack(mut s: State, text: str) -> bool {
 pub fn may_rest(s: State) -> bool {
     !s.sandbox && !has_window(s) && !s.pane.show && !s.log.show && !s.log.asking && s.action is .None && s.notice.len() == 0u64 && !s.news.asking && !s.rates.asking
         && !s.toggle && !s.summon && !s.want_hide && !s.want_quit && !s.need_reload && s.changed.len() == 0u64
-        && s.saving.left.len() == 0u64 && s.binding_edits.len() == 0u64 && !s.habits_dirty && !s.timers_dirty && s.jobs.len() == 0u64 && s.listing == 0u64 && s.filed.len() == 0u64 && s.windows.errand is .None && s.windows.held is .None && !signs_in(s) && !s.thinking.waits
+        && s.saving.left.len() == 0u64 && s.binding_edits.len() == 0u64 && !s.habits_dirty && !s.timers_dirty && s.jobs.len() == 0u64 && s.listing == 0u64 && s.filed.len() == 0u64 && s.windows.errand is .None && s.windows.held is .None && !signs_in(s) && !works_resting(s) && s.delivery.due.len() == 0u64
 }
 
 /// Whether something was asked for that needs the palette, Settings or the main loop.
@@ -166,8 +166,8 @@ priv fn called(s: State) -> bool {
 }
 
 /// Start anew, resting. Comes back when that is not possible, or not now.
-fn renew(s: State) needs { Native } {
-    if !may_rest(s) || Native.busy() != 0u64 { return }
+fn renew(s: State) needs { Native, std.sys.Clock } {
+    if !may_rest(s) || Native.busy() != 0u64 || misses_minute(s, wall_seconds()) { return }
     let _ = Native.renew(pack(s))
 }
 
@@ -261,6 +261,7 @@ fn rest(mut s: State) -> u32 needs { ui.WindowHost, Native, std.sys.Clock, std.s
             // Going online took memory that only a new start gives back.
             if s.news.failed || s.rates.failed > 0 { asked = false } else { renew(s) }
         }
+        if poll_resting(mut s) { acted_at = wall_seconds() }
         // So does what moved windows or changed the sound, but more of that may follow.
         if acted_at > 0 && wall_seconds() - acted_at >= 60 { renew(s) }
         if s.prefs.clip_hours > 0 && wall_seconds() - expired_at >= 60 {

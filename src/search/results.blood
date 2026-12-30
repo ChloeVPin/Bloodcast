@@ -61,6 +61,9 @@ pub enum Action {
     /// The same for a copied picture, by its number, and for a file.
     CopyPicture(u64)
     PastePicture(u64)
+    /// A picture that an extension keeps: its folder, and the name in it after a line feed.
+    CopyKept(str)
+    EmptyClipboard
     /// Files, with the path of each on a line.
     CopyFile(str)
     PasteFile(str)

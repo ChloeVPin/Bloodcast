@@ -264,10 +264,10 @@ uint64_t bloodcast_file_facts(const uint8_t *bytes, size_t len, uint8_t *out, si
     return wrote;
 }
 
-// The apps that open the file at `path`, the usual one first: lines of a path, a tab and a name.
+// The apps that open the file at `path`, or with `https:` a web page, the usual one first: lines of a path, a tab and a name.
 uint64_t bloodcast_openers(const uint8_t *bytes, size_t len, uint8_t *out, size_t cap) {
     char *path = bloodcast_text_of(bytes, len), *apps[24], *names[24];
-    size_t n = bloodcast_apps_for(bloodcast_kind_of(path), apps, 24), listed = 0;
+    size_t n = bloodcast_apps_for(strcmp(path, "https:") ? bloodcast_kind_of(path) : "x-scheme-handler/https", apps, 24), listed = 0;
     Text all = {};
     for (size_t i = 0; i < n; i++) {
         char *text = listed < 9 ? bloodcast_read_file(apps[i], NULL) : NULL, *name = text ? bloodcast_entry(text, "Desktop Entry", "Name", true) : NULL;

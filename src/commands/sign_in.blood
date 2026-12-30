@@ -63,7 +63,7 @@ fn account_rows(s: State, section: str) -> Vec<ResultItem> {
 }
 
 /// Rows with a title, a note, a sign and an answer.
-priv fn account_answers(section: str, all: Vec<(str, str, str, str)>) -> Vec<ResultItem> {
+fn account_answers(section: str, all: Vec<(str, str, str, str)>) -> Vec<ResultItem> {
     let out: Vec<ResultItem> = []
     for (title, note, sign, answer) in all { out.push(ResultItem { kind: .Fallback, title: title.clone(), note: note.clone(), payload: sign.clone(), action: .Answer(answer.clone()), section: section.clone(), order: out.len() }) }
     out
@@ -122,7 +122,7 @@ fn add_sign_out(mut items: Vec<MenuItem>, s: State, id: str) {
     }
 }
 
-priv fn secrets_file(s: State, id: str) -> str { "${s.own_dir}/secrets/$id.txt" }
+fn secrets_file(s: State, id: str) -> str { "${s.own_dir}/secrets/$id.txt" }
 
 /// All that is kept for the accounts and the secrets of the extension `id`.
 fn kept_secrets(s: State, id: str) -> Vec<(str, str)> needs { std.sys.Fs } { pairs_in(load_text(secrets_file(s, id))) }

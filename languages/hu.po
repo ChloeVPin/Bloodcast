@@ -1562,7 +1562,7 @@ msgstr "Nézetek"
 msgid "Could not be saved. What you typed is still here"
 msgstr "Nem sikerült menteni. A beírt szöveg még itt van"
 
-#. Do what the user did. `cell` is how far one letter goes, as only what draws it knows.
+#. Do what the user did. `cell` is how far one letter goes.
 #, fuzzy
 msgid "Commands and links"
 msgstr "Parancsok és linkek"
@@ -1805,6 +1805,28 @@ msgstr "Előkészülés a szövegek beolvasására"
 msgid "Reading text, {1} left"
 msgstr "Szövegek beolvasása, még {1}"
 
+#. For the menu of an extension.
+msgid "Stop Running in the Background"
+msgstr "Háttérben futtatás leállítása"
+
+#. For the menu of an extension.
+msgid "Run in the Background"
+msgstr "Futtatás a háttérben"
+
+#. Turn it on or off, once that was chosen.
+msgid "It runs in the background now"
+msgstr "Mostantól a háttérben fut"
+
+#. Turn it on or off, once that was chosen.
+msgid "It runs only when you open it"
+msgstr "Csak akkor fut, ha megnyitja"
+
+#. Turn it on or off, once that was chosen.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "Nem sikerült menteni ide: {1}"
+
 #. A heading for examples of what can be typed: sums, units, dates
 #, fuzzy
 msgid "Answers"
@@ -2029,12 +2051,6 @@ msgstr "Eltávolítás"
 msgid "Get it at {1}"
 msgstr "Itt szerezhető be: {1}"
 
-#. Keep what was answered, and use it from now on.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not save to {1}"
-msgstr "Nem sikerült menteni ide: {1}"
-
 #. A key that goes to the next part of the notes
 #, fuzzy
 msgid "Next Part"
@@ -2050,6 +2066,14 @@ msgstr "Mappák"
 #, fuzzy
 msgid "Could not finish with “{1}”"
 msgstr "„{1}”: nem sikerült befejezni"
+
+#. What `act` is called where the extension gives it no name.
+msgid "Clear Clipboard"
+msgstr "Vágólap ürítése"
+
+#. What `act` is called where the extension gives it no name.
+msgid "Remind Me"
+msgstr "Emlékeztessen"
 
 #. The commands of all extensions.
 msgid "Extension"
@@ -2643,6 +2667,11 @@ msgstr "Ez a leírás a Bloodcasttal érkezett"
 msgid "What’s New in {1}"
 msgstr "Újdonságok: {1}"
 
+#. A key that goes back
+#, fuzzy
+msgid "Go Back"
+msgstr "Vissza"
+
 #. Rows for the found files. Until the answer to the newest letters or filter comes, those that no longer fit are left out, so that Return never opens one of them.
 #, fuzzy
 msgid "Recent"
@@ -2814,6 +2843,10 @@ msgstr "Vágólap olvasása"
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
 msgid "Read what is selected"
 msgstr "A kijelölés olvasása"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+msgid "Contact addresses that you type"
+msgstr "Kapcsolatfelvétel a beírt címekkel"
 
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
 #, fuzzy
@@ -3224,6 +3257,16 @@ msgstr "Hozzáadva – {1}: {2}"
 msgid "Added"
 msgstr "Hozzáadva"
 
+#. The menu of the apps that open the file at `path`.
+#, fuzzy
+msgid "No app opens this file"
+msgstr "Nincs app ehhez a fájlhoz"
+
+#. The menu of the apps that open the file at `path`.
+#, fuzzy
+msgid "Open With"
+msgstr "Megnyitás ezzel"
+
 #. The lines about it in the menu of the row at `i`.
 #, fuzzy
 msgid "Move Left"
@@ -3417,11 +3460,6 @@ msgstr "Tartalom megtekintése"
 #, fuzzy
 msgid "Open in Terminal"
 msgstr "Megnyitás a terminálban"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open With"
-msgstr "Megnyitás ezzel"
 
 #. The macOS feature that previews a file: use the name that macOS gives it
 #, fuzzy
@@ -3731,11 +3769,6 @@ msgstr "Eddigi használat elfelejtve"
 
 #. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
 #, fuzzy
-msgid "No app opens this file"
-msgstr "Nincs app ehhez a fájlhoz"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#, fuzzy
 msgid "Image {1} × {2}"
 msgstr "Kép, {1} × {2}"
 
@@ -3788,6 +3821,32 @@ msgstr "Méret"
 #, fuzzy
 msgid "Close Preview"
 msgstr "Előnézet bezárása"
+
+#. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
+msgid "Nobody vouches for this device. Is it yours?"
+msgstr "Ezért az eszközért senki sem kezeskedik. Az Öné?"
+
+#. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
+msgid "Do you want to contact this address?"
+msgstr "Felveszi a kapcsolatot ezzel a címmel?"
+
+#. For the menu of an extension.
+msgid "Forget Allowed Addresses"
+msgstr "Engedélyezett címek elfelejtése"
+
+#. Forget what was allowed, once that was chosen.
+msgid "Allowed addresses forgotten"
+msgstr "Az engedélyezett címek elfelejtve"
+
+#. Go on with what `t` asked for, once the user has answered or left the question.
+#. {1} is a name or a text of the user’s, left as it is: host
+msgid "You did not allow {1}"
+msgstr "Nem engedélyezte: {1}"
+
+#. Whether a device that `t` asked has a certificate that has to be allowed first, or is another one than it was.
+#. {1} is a name or a text of the user’s, left as it is: host
+msgid "The certificate of {1} has changed"
+msgstr "{1} tanúsítványa megváltozott"
 
 #. Put the volume that `typed` says in the place of the few that are always there.
 #, fuzzy
@@ -6192,11 +6251,6 @@ msgstr "Verziók"
 #, fuzzy
 msgid "Open on GitHub"
 msgstr "Megnyitás a GitHubon"
-
-#. A key that goes back
-#, fuzzy
-msgid "Go Back"
-msgstr "Vissza"
 
 #. A key that goes into the folder
 #, fuzzy

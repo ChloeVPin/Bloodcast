@@ -89,6 +89,12 @@ test "a title becomes a piece of an address" {
     assert one("row {typed|slug:_}", a) == "row groesse_mass_dont_stop\n"
 }
 
+test "a text goes into an address in Base64" {
+    let a = kit.Ask { command: "x", typed: "ab?>ü" }
+    assert one("row {typed|base64}", a) == "row YWI/PsO8\n"
+    assert one("row x\nopen https://a.b/#code={typed|base64:url}", a) == "row x\nopen https://a.b/#code=YWI_PsO8\n"
+}
+
 test "a time as archives write it, a length, and new lines to replace" {
     let a = kit.Ask { command: "x", typed: "20261228041108" }
     assert one("row {typed|date}", a) == "row 28 Dec 2026\n"
@@ -126,6 +132,35 @@ test "something to do says how it went" {
     assert cook(text, "name X", kit.Ask { does: true, command: "x", value: "star a/b" }).text == "fetch https://x.example/a/b\nmethod PUT\n"
     assert cook(text, "name X", kit.Ask { does: true, command: "x", value: "star a/b", came: [.Text("")] }).text == "say Starred\n"
     assert cook(text, "name X", kit.Ask { does: true, command: "x", value: "star a/b", came: [.Failed(500)] }).text.starts_with("say X has a problem")
+}
+
+test "a site says itself why it refuses, and in a header what it wants to hear again" {
+    let asks = "fetch https://x.example/rpc\n  method POST\n  answer-header X-Session\n  failed 409 go on\nwhen header.x-session\n  fetch https://x.example/rpc\n    header X-Session: {header.x-session}\nend\nrow {n}"
+    let first = kit.Ask { command: "x" }
+    assert one(asks, first) == "fetch https://x.example/rpc\nmethod POST\nanswer-header X-Session\n"
+    first.came = [.Failed(409)]
+    first.beside = [kit.Beside { heads: [("x-session", "abc")] }]
+    assert one(asks, first) == "fetch https://x.example/rpc\nheader X-Session: abc\n"
+    first.came.push(.Text("{\"n\":4}"))
+    assert one(asks, first) == "row 4\n"
+    let bad = kit.Ask { command: "x", came: [.Failed(422)], beside: [kit.Beside { why: "{\"error\":{\"code\":7,\"message\":\"The name is too long\"}}" }] }
+    assert one("fetch https://x.example\nrow a", bad) == "nothing X says: The name is too long\n"
+    assert one("fetch https://x.example\nfailed 422 No: {refusal} ({refusal.error.code})", bad) == "nothing No: The name is too long (7)\n"
+    bad.beside = []
+    assert one("fetch https://x.example\nfailed 422 {refusal}", bad) == "nothing X does not understand that. Try something else\n"
+    let k = Known { ask: first, heads: [("link", "<https://x.example/?a=1,2&page=3>; rel=\"next\", <https://x.example/?page=9>; rel=\"last\"")] }
+    assert value_of(k, "header.link.next").0 == "https://x.example/?a=1,2&page=3" && value_of(k, "header.link.last").0 == "https://x.example/?page=9" && value_of(k, "header.link.prev").0 == ""
+}
+
+test "a list goes on where it ended" {
+    let list = "fetch https://x.example/?page={more|or:1}\neach .\nrow {n}\nend\nmore {={more|or:1} + 1}\nmore {next}\nnothing No such thing"
+    assert one(list, kit.Ask { command: "x" }) == "fetch https://x.example/?page=1\n"
+    let next = kit.Ask { command: "x", facts: [("more", "3")] }
+    assert one(list, next) == "fetch https://x.example/?page=3\n"
+    next.came = [.Text("[{\"n\":\"a\"}]")]
+    assert one(list, next) == "row a\nmore 4\nnothing No such thing\n"
+    next.came = [.Failed(503)]
+    assert one(list, next) == "say X has a problem of its own. Try again later\n"
 }
 
 test "a time is written as sites want it" {

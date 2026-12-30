@@ -2,6 +2,7 @@
 #include "desktop.h"
 #include "window.h"
 #include "wayland-protocols.h"
+#include "../kept_picture.inc"
 #include <errno.h>
 #include <fcntl.h>
 #include <poll.h>
@@ -769,6 +770,50 @@ uint64_t bloodcast_picture_copy(uint64_t id) {
     drop_parts();
     add_part(PNG, bytes, len);
     return own();
+}
+
+// What a picture is, by how it begins.
+static const char *picture_kind(const uint8_t *b, size_t len) {
+    if (len < 33) return NULL;
+    if (!memcmp(b, "\211PNG\r\n\032\n", 8)) return PNG;
+    if (!memcmp(b, "\377\330\377", 3)) return "image/jpeg";
+    if (!memcmp(b, "GIF87a", 6) || !memcmp(b, "GIF89a", 6)) return "image/gif";
+    return !memcmp(b, "RIFF", 4) && !memcmp(b + 8, "WEBP", 4) ? "image/webp" : NULL;
+}
+
+// Puts a picture that an extension keeps on it: the folder that is its own, a line feed and the name in it, as `kept_picture` takes them.
+// Returns 0, with nothing changed, when it is none.
+uint64_t bloodcast_kept_copy(const uint8_t *name, size_t len) {
+    char *path = bloodcast_text_of(name, len);
+    size_t size = 0, at = 0;
+    int fd = kept_picture(path, &size);
+    free(path);
+    uint8_t *all = fd >= 0 ? malloc(size) : NULL;
+    for (ssize_t n; all && at < size && (n = read(fd, all + at, size - at)) > 0;) at += (size_t)n;
+    if (fd >= 0) close(fd);
+    const char *kind = all && at == size ? picture_kind(all, size) : NULL;
+    if (kind) {
+        drop_parts();
+        add_part(kind, all, size);
+    }
+    free(all);
+    return kind && own();
+}
+
+// Leaves nothing on it. The history has what was there.
+uint64_t bloodcast_clipboard_empty(void) {
+    if (!open_any()) return 0;
+    ours = secret = marked = false;
+    drop_parts();
+    changes++;
+    if (device) {
+        zwlr_data_control_device_v1_set_selection(device, NULL);
+        wl_display_roundtrip(bloodcast_wl());
+    } else {
+        xcb_set_selection_owner(bloodcast_x(), XCB_NONE, clipboard, bloodcast_x_time());
+        xcb_flush(bloodcast_x());
+    }
+    return 1;
 }
 
 // Lets go of every picture but those in `keep`, numbers separated by spaces.

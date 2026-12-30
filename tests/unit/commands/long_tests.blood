@@ -1,0 +1,77 @@
+namespace bloodcast
+
+/// An extension that asks for a long text, and then for a short one.
+priv fn writer(start: str) -> State {
+    let s = State { home: "/Users/jo" }
+    let e = read_extension("writer", "name Writer\ncommand write Write\n") ?? Extension { id: "", name: "" }
+    s.extensions = [e]
+    update(mut s, .SetQuery("Write"))
+    update(mut s, .ActivateSelected)
+    take_told(mut s, asked_of(s), "row Note\ndo save 7\nlabel Edit\nquestion text Text\nkind long\n${start}question name Name\nkind text\nstart x\n", 0u64, false)
+    update(mut s, .ActivateSelected)
+    s
+}
+
+priv fn writes_long(mut s: State, move msg: EditorMsg) { update(mut s, .Long { msg, cell: 7.0 }) }
+
+test "a long text is written on several lines and handed over as it is" {
+    let s = writer("start One\\nTwo \\\\ three\n")
+    assert asks_long(s) && s.extending.view.long.text == "One\nTwo \\ three" && s.extending.view.long.caret == 15u64
+    writes_long(mut s, .Type("\n"))
+    writes_long(mut s, .Type("four"))
+    assert long_hints(s) == [("⌘↩", "Next")]
+    // Return begins a line and never hands it over.
+    update(mut s, .SecondAction)
+    assert !asks_long(s) && question(s).key == "name" && s.query == ""
+    // Back to it, with all that was written.
+    assert tab_stays(mut s, true) && asks_long(s) && s.extending.view.long.text == "One\nTwo \\ three\nfour" && s.query == ""
+    update(mut s, .CycleMode(false))
+    update(mut s, .ActivateSelected)
+    let t = extension_request(mut s, extension_place(s), "", .Some("save 7"))
+    assert t.given.contains("answer text One\\nTwo \\\\ three\\nfour\n") && s.delivery.draft.text == ""
+}
+
+test "what was written comes back when the question was left, but only for the same text" {
+    let s = writer("start One\n")
+    writes_long(mut s, .Type(" and more"))
+    update(mut s, .Back)
+    assert !is_asking(s)
+    update(mut s, .ActivateSelected)
+    assert s.extending.view.long.text == "One and more"
+    update(mut s, .Back)
+    // It is another text by now.
+    take_told(mut s, asked_of(s), "row Note\ndo save 7\nquestion text Text\nkind long\nstart Two\n", 0u64, false)
+    update(mut s, .ActivateSelected)
+    assert s.extending.view.long.text == "Two"
+}
+
+test "nothing at all is handed over only when that is allowed" {
+    let s = writer("")
+    assert s.results.len() == 0u64
+    update(mut s, .SecondAction)
+    assert asks_long(s)
+    writes_long(mut s, .Type("a"))
+    assert s.results.len() == 1u64
+    let free = writer("start \n")
+    assert free.results.len() == 1u64
+}
+
+test "a line that is too long goes on below, at a blank or anywhere" {
+    let e = Editor { path: "long", wraps: true, w: 2.0 * TEXT_X + BAR_W + 70.0, h: 100.0, cell: 7.0 }
+    e.fill("one two three fours\nx\n\nabcdefghijklmnop")
+    assert e.lines == [0u64, 8u64, 14u64, 20u64, 22u64, 23u64, 33u64] && e.wide == 0.0
+    // What it was broken at stays where it is, and the cursor goes along the lines as they look.
+    assert e.line(0u64) == (0u64, 7u64) && e.line(2u64) == (14u64, 19u64) && e.line(5u64) == (23u64, 33u64)
+    e.take(.Rows { by: 1, more: false }, 7.0)
+    assert e.caret == 8u64
+    e.take(.Step { unit: .Line, right: true, more: false }, 7.0)
+    assert e.caret == 13u64
+    e.take(.Type("!"), 7.0)
+    assert e.text.starts_with("one two three! fours")
+    for (text, lines) in wrapped_so() {
+        e.fill(text)
+        assert e.lines == lines
+    }
+}
+
+priv fn wrapped_so() -> Vec<(str, Vec<u64>)> { [("", [0u64]), ("          ", [0u64]), ("aaaaaaaaaa b", [0u64, 11u64]), ("äääääääääää", [0u64, 20u64]), ("a\n", [0u64, 2u64])] }

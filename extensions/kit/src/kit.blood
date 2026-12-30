@@ -15,6 +15,16 @@ pub struct Ask {
     pub facts: Vec<(str, str)> = []
     /// What came for each want so far, in the order in which they were wanted. Empty at first.
     pub came: Vec<Came> = []
+    /// What was said beside each of them.
+    pub beside: Vec<Beside> = []
+}
+
+/// What a site said beside its answer.
+pub struct Beside {
+    /// Its own words when it refused, or `""`.
+    pub why: str = ""
+    /// The headers that were asked for with `answer_header`, by their names in small letters.
+    pub heads: Vec<(str, str)> = []
 }
 
 /// What came for a `fetch`, `run` or `script`.
@@ -45,18 +55,21 @@ pub fn take(mut a: Ask, all: [u8]) {
     while at < all.len() {
         let end = at
         while end < all.len() && all[end] != 10u8 { end += 1u64 }
-        let long = std.num.parse_i64(std.text.from_utf8_lossy(all[at..end])) ?? -1
+        let words = std.text.from_utf8_lossy(all[at..end]).split(" ")
+        let long = std.num.parse_i64(words[0u64]) ?? -1
         at = end + 1u64
-        if long < 0 {
-            if !first { a.came.push(.Failed(0 - long)) }
-            first = false
-            continue
+        // Behind the number of an error can stand how long its words are, and then how long the headers are, which come first.
+        let head = if words.len() > 2u64 && words[words.len() - 2u64] == "headers" { std.num.parse_u64(words[words.len() - 1u64]) ?? 0u64 } else { 0u64 }
+        let body = if long >= 0 { long.to_u64() } else if words.len() > 1u64 && words[1u64] != "headers" { std.num.parse_u64(words[1u64]) ?? 0u64 } else { 0u64 }
+        if at > all.len() || head > all.len() - at || body > all.len() - at - head { break }
+        let heads = facts_in(std.text.from_utf8_lossy(all[at..at + head]))
+        at += head
+        let text = std.text.from_utf8_lossy(all[at..at + body])
+        at += body
+        if first { if long >= 0 { a.facts = facts_in(text) } } else {
+            a.beside.push(Beside { why: if long < 0 { text.clone() } else { "" }, heads })
+            a.came.push(if long < 0 { .Failed(0 - long) } else { .Text(text) })
         }
-        let stop = at + long.to_u64()
-        if stop > all.len() { break }
-        let text = std.text.from_utf8_lossy(all[at..stop])
-        at = stop
-        if first { a.facts = facts_in(text) } else { a.came.push(.Text(text)) }
         first = false
     }
 }
@@ -124,6 +137,18 @@ pub fn failed(a: Ask, i: u64) -> i64 { if a.came.get_view(i) is .Some(c) { if c 
     0
 }
 
+/// What `more` was given, when this asks for the next page: only its rows are wanted, they go behind the others. `""` for the first.
+pub fn further(a: Ask) -> str { fact(a, "more") }
+
+/// What the site itself said when it refused want number `i`, or `""`. Mostly JSON, see `reason`.
+pub fn refusal(a: Ask, i: u64) -> str { if a.beside.get_view(i) is .Some(b) { b.why.clone() } else { "" } }
+
+/// The header `name` of the answer to want number `i`, or `""`. It was asked for with `answer_header`.
+pub fn header_of(a: Ask, i: u64, name: str) -> str {
+    let .Some(b) = a.beside.get_view(i) else { return "" }
+    std.text.join([h.1.clone() for h in b.heads if h.0 == name.lower()], ", ")
+}
+
 /// `text` as a part of a web address.
 pub fn encoded(text: str) -> str {
     let signs = "0123456789ABCDEF"
@@ -168,9 +193,21 @@ pub fn words(mut r: Rows, text: str) { line(mut r, "words", text) }
 pub fn copy(mut r: Rows, text: str, label: str) { act(mut r, "copy", text, label) }
 /// A password or the like: it stays out of the clipboard history.
 pub fn copy_secret(mut r: Rows, text: str, label: str) { act(mut r, "copy-secret", text, label) }
+/// A picture that it keeps: `kept/NAME`, at most 4 MB.
+pub fn copy_picture(mut r: Rows, file: str, label: str) { act(mut r, "copy-picture", file, label) }
+/// Empty the clipboard. On a row the user is asked first.
+pub fn clear_clipboard(mut r: Rows, label: str) { act(mut r, "clear-clipboard", "", label) }
 pub fn paste(mut r: Rows, text: str, label: str) { act(mut r, "paste", text, label) }
 /// A web address, a file or an app.
 pub fn open(mut r: Rows, what: str, label: str) { act(mut r, "open", what, label) }
+/// The same with the app `with`: the answer to a question of the kind `app` or `browser`, a setting of that kind, or the name of one
+/// that `about.txt` says with `needs app NAME`.
+pub fn open_with(mut r: Rows, what: str, with: str, label: str) {
+    open(mut r, what, label)
+    if with.len() > 0u64 { line(mut r, "with", with) }
+}
+/// Set an alarm for this time, in seconds since 1970. It rings whether or not the extension is open.
+pub fn remind(mut r: Rows, at: i64, name: str, label: str) { act(mut r, "remind", "$at $name", label) }
 /// Show a file in its folder.
 pub fn show(mut r: Rows, path: str, label: str) { act(mut r, "show", path, label) }
 /// Another list: Bloodcast asks again, with `value`.
@@ -192,7 +229,8 @@ pub fn settings(mut r: Rows, id: str) { line(mut r, "settings", id) }
 pub fn write(mut r: Rows, word: str, said: str) { line(mut r, word, said) }
 
 /// Ask the user this before the `do_it` or `ask_and_do` just before it. The answer is in `answered`. `kind` is `text`, `secret`,
-/// `switch`, `site`, `folder`, `file` or `choice`, and `start` what stands there at first. Only the user chooses a file.
+/// `switch`, `site`, `folder`, `file`, `app`, `browser` or `choice`, and `start` what stands there at first. Only the user chooses a
+/// file or an app.
 pub fn question(mut r: Rows, id: str, title: str, kind: str, start: str) {
     line(mut r, "question", "$id $title")
     line(mut r, "kind", kind)
@@ -219,6 +257,10 @@ pub fn part(mut r: Rows, name: str, text: str) { line(mut r, "part", "$name $tex
 pub fn attach(mut r: Rows, name: str, file: str) { line(mut r, "attach", "$name $file") }
 /// Keep what comes as a file of its own, such as a picture.
 pub fn save(mut r: Rows, name: str) { line(mut r, "save", name) }
+/// There is a next page. When the user gets near the end, the program is asked the same with `value` as `further`.
+pub fn more(mut r: Rows, value: str) { line(mut r, "more", value) }
+/// Tell this header of the answer too. `header_of` has it then.
+pub fn answer_header(mut r: Rows, name: str) { line(mut r, "answer-header", name) }
 /// Run a command line tool: `needs tool NAME`.
 pub fn run(mut r: Rows, tool: str, with: Vec<str>) {
     line(mut r, "run", tool)
@@ -240,6 +282,8 @@ pub fn nothing(mut r: Rows, text: str) { line(mut r, "nothing", text) }
 
 /// Hand the answer over. The end of every `main`.
 pub fn answer(r: Rows) -> u8 needs { std.sys.Stdio } {
-    let done = try std.sys.Stdio.write_out(r.text)
+    // `refusal` knows what is said with an error.
+    let asks = r.text.starts_with("fetch ") || r.text.contains("\nfetch ")
+    let done = try std.sys.Stdio.write_out(if asks { "${r.text}refusals\n" } else { r.text })
     if done is .Ok(_) { 0u8 } else { 1u8 }
 }

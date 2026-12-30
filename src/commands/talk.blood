@@ -31,8 +31,14 @@ pub struct Thinking {
     pub came: u64 = 0
     /// It waits for a token that is renewed, each only once, and then asks for something that was refused again.
     pub held: bool = false
+    /// It waits for the user to allow something.
+    pub asks: bool = false
     pub again: bool = false
     pub renewed: Vec<str> = []
+    /// It makes the next page of what is on screen.
+    pub further: bool = false
+    /// Nobody asked for it: its time came.
+    pub rests: bool = false
     /// What was copied, selected and answered when it was asked, as facts.
     pub given: str = ""
     /// The files that the user chose for it by then.
@@ -57,6 +63,9 @@ pub struct Want {
     pub save: str = ""
     /// What is sent in place of a body, see uploads.blood.
     pub parts: Vec<Part> = []
+    /// The headers of the answer that it wants to know, and whether it wants to hear why a site refuses.
+    pub heads: Vec<str> = []
+    pub tells: bool = false
 }
 
 /// Read what the program wants before it can answer. Empty when it answered.
@@ -83,6 +92,8 @@ pub fn read_wants(text: str) -> Vec<Want> {
             "header" | "with" => out[last].with.push(said)
             "body" | "input" => out[last].body = said
             "save" => out[last].save = said
+            "answer-header" => out[last].heads.push(said.lower())
+            "refusals" => for w in mut out { w.tells = true }
             _ => {}
         }
     }
@@ -90,7 +101,7 @@ pub fn read_wants(text: str) -> Vec<Want> {
 }
 
 /// Whether `host` is this computer or can only be in the same network: nobody else is reached by that name.
-priv fn in_network(host: str) -> bool {
+pub fn in_network(host: str) -> bool {
     if host == "localhost" || host == "127.0.0.1" || (host.ends_with(".local") && host.len() > 6u64) { return true }
     let parts = host.split(".")
     if parts.len() != 4u64 { return false }
@@ -142,7 +153,8 @@ pub fn may_ask(e: Extension, url: str) -> bool {
         if !open && site.starts_with("*.") && site.len() > 4u64 && host.ends_with(site[1u64..]) { return true }
         if site.starts_with("{") && site.ends_with("}") {
             let id = site[1u64..site.len() - 1u64]
-            if e.settings.any(|x| x.id == id && x.kind == "site" && typed_site(x.value) == host) { return true }
+            // One that was typed without `https://` can have it all the same.
+            if e.settings.any(|x| x.id == id && x.kind == "site" && (typed_site(x.value) == host || (!open && typed_site(x.value) == "http://$host"))) { return true }
         }
     }
     false
@@ -162,7 +174,7 @@ priv fn is_plain_name(name: str) -> bool {
 pub fn may_have(e: Extension, w: Want) -> bool {
     if w.what.contains("\0") || w.body.contains("\0") || w.with.len() > 100u64 || w.with.any(|x| x.contains("\0")) { return false }
     match w.kind {
-        .Fetch => may_ask(e, w.what) && METHODS.any(|m| m == w.method) && (w.save.len() == 0u64 || is_plain_name(w.save)) && !w.with.any(|h| h.contains("\n")) && sends_well(w)
+        .Fetch => (may_ask(e, w.what) || (is_typed(e, w.what) && !names_secret(w))) && METHODS.any(|m| m == w.method) && (w.save.len() == 0u64 || is_plain_name(w.save)) && !w.with.any(|h| h.contains("\n")) && sends_well(w) && well_named(w.heads)
         .Tool => e.needs.contains("tool ${w.what}")
         .Script => e.needs.any(|n| n.starts_with("app "))
     }
@@ -244,7 +256,7 @@ priv fn bar_in(text: str) -> Option<u64> {
 }
 
 /// Where the bracket that `text` begins with is closed, or 0.
-priv fn closing(text: str) -> u64 {
+pub fn closing(text: str) -> u64 {
     let open: u64 = 0
     for i in 0u64..text.len() {
         if text.byte(i) == 123u8 { open += 1u64 }
@@ -272,6 +284,7 @@ pub fn pairs_in(text: str) -> Vec<(str, str)> {
 pub fn read_settings(mut e: Extension, text: str, secrets: str) {
     let set = pairs_in(text)
     let hidden = pairs_in(secrets)
+    e.allowed = allowed_in(hidden)
     for x in mut e.settings {
         if x.kind == "secret" || x.kind == "account" {
             x.account.name = one_of(hidden, "${x.id}.who")
@@ -365,10 +378,11 @@ fn begin_thinking(mut s: State, t: Thinking, now: u64) needs { Native } {
     let run = Native.talk_start(t.talk, folders_for(e, s.home), "${s.own_dir}/extensions/${e.id}\0${t.parts}", "${talk_facts(s, e)}${t.given}")
     if run == 0u64 {
         if t.talk > 0u64 { Native.talk_close(t.talk) }
-        if t.asked.len() == 0u64 { errand_problem(mut s, "Could not start it. Try again") } else { take_told(mut s, t.asked, "nothing Could not start it. Try again", 1u64, false) }
+        if t.rests { return }
+        if t.asked.len() == 0u64 { errand_problem(mut s, "Could not start it. Try again") } else { heard_from(mut s, t, "nothing Could not start it. Try again", 1u64) }
         return
     }
-    s.thinking = Thinking { run, extension: t.extension.clone(), parts: t.parts.clone(), asked: t.asked.clone(), since: now, talk: t.talk, rounds: t.rounds, came: t.came + t.wants.len(), renewed: t.renewed.clone(), given: t.given.clone(), files: t.files.clone() }
+    s.thinking = Thinking { run, extension: t.extension.clone(), parts: t.parts.clone(), asked: t.asked.clone(), since: now, talk: t.talk, rounds: t.rounds, came: t.came + t.wants.len(), renewed: t.renewed.clone(), given: t.given.clone(), files: t.files.clone(), further: t.further, rests: t.rests }
 }
 
 /// Stop what thinks now.
@@ -384,9 +398,20 @@ fn poll_extension(mut s: State, visible: bool) needs { Native, std.sys.Clock, st
         s.delivery.settings = .None
         if !only_shows(s) { keep_settings(mut s, id, answers) }
     }
+    if !only_shows(s) {
+        poll_forgetting(mut s)
+        poll_turning(mut s)
+    }
+    poll_browsers(mut s)
     let open = visible && is_extending(s) && !is_asking(s) && s.extending.view.from_row is .None
     let now = std.sys.Clock.now()
     let t = s.thinking.clone()
+    if t.asks { return go_on_asking(mut s, t) }
+    // Who is there goes first.
+    if t.rests && (open || s.delivery.quiet is .Some(_)) {
+        stop_thinking(mut s)
+        t = Thinking {}
+    }
     if t.run > 0u64 || t.waits {
         let does = t.asked.len() == 0u64
         let late = now - t.since >= if t.waits && t.wants.any(|w| w.parts.len() > 0u64) { MAY_SEND_NS } else if t.waits { MAY_WAIT_NS } else { MAY_THINK_NS }
@@ -397,7 +422,9 @@ fn poll_extension(mut s: State, visible: bool) needs { Native, std.sys.Clock, st
             return
         }
         stop_thinking(mut s)
+        if t.rests { return }
         if late && does { errand_problem(mut s, "${s.delivery.name} does not answer. Try again in a moment"); return }
+        if late && wanted && t.further { heard_from(mut s, t, "", 1u64); return }
         if late && wanted {
             s.extending.told = Told { nothing: "${owner_name(s)} does not answer. Try again in a moment", failed: true }
             s.extending.answered = asked_of(s)
@@ -420,6 +447,10 @@ fn poll_extension(mut s: State, visible: bool) needs { Native, std.sys.Clock, st
         begin_thinking(mut s, request, now)
         return
     }
+    if !visible && is_due(mut s) {
+        if next_due(mut s) is .Some(request) { begin_thinking(mut s, request, now) }
+        return
+    }
     if !open { return }
     let p = extension_place(s)
     let .Some(e) = extension_of(s, p.extension) else { return }
@@ -430,7 +461,8 @@ fn poll_extension(mut s: State, visible: bool) needs { Native, std.sys.Clock, st
         return
     }
     let asked = asked_of(s)
-    if s.extending.answered == asked && !s.extending.stale && !extension_due(mut s, now) { return }
+    let further = if s.extending.answered == asked && !s.extending.stale { wanted_further(s) } else { "" }
+    if further.len() == 0u64 && s.extending.answered == asked && !s.extending.stale && !extension_due(mut s, now) { return }
     if s.extending.seen != asked {
         s.extending.seen = asked.clone()
         s.extending.since = now
@@ -440,5 +472,9 @@ fn poll_extension(mut s: State, visible: bool) needs { Native, std.sys.Clock, st
     let .Some(given) = given_facts(mut s, e) else { return }
     s.extending.stale = false
     let request = extension_request(mut s, p, given, .None)
+    if further.len() > 0u64 {
+        request.further = true
+        request.given.push("more ${written(further)}\n")
+    }
     begin_thinking(mut s, request, now)
 }

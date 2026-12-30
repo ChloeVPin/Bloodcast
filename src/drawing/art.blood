@@ -140,7 +140,7 @@ priv fn row_drawing(item: ResultItem) -> ArtSpec {
         if item.payload.byte(0u64) >= 128u8 { return ArtSpec { kind: .Emoji, name: item.payload.clone(), size: ROW_ICON, pt: TILE_GLYPH, ink: INK_GLYPH, tile: true } }
     }
     if item.kind is .App | .Setting | .File | .Window | .Project { return ArtSpec { kind: .File, name: item.payload.clone(), size: ROW_ICON } }
-    if item.kind is .Process | .Command | .Clipboard && item.payload.starts_with("/") { return ArtSpec { kind: .File, name: item.payload.clone(), size: ROW_ICON } }
+    if item.kind is .Process | .Command | .Clipboard | .Fallback && item.payload.starts_with("/") { return ArtSpec { kind: .File, name: item.payload.clone(), size: ROW_ICON } }
     if item.kind is .Extended {
         if hex_color(item.payload) is .Some(ink) { return ArtSpec { size: ROW_ICON, ..glyph("color", ROW_PICTURE, ink) } }
         // A sign in a color of its own, such as a green check.

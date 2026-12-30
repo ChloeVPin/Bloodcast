@@ -1531,7 +1531,7 @@ msgstr "畫面"
 msgid "Could not be saved. What you typed is still here"
 msgstr "無法儲存。你輸入的內容仍在這裡"
 
-#. Do what the user did. `cell` is how far one letter goes, as only what draws it knows.
+#. Do what the user did. `cell` is how far one letter goes.
 #, fuzzy
 msgid "Commands and links"
 msgstr "指令和連結"
@@ -1774,6 +1774,28 @@ msgstr "正在準備讀取文字"
 msgid "Reading text, {1} left"
 msgstr "正在讀取文字，還剩 {1} 張"
 
+#. For the menu of an extension.
+msgid "Stop Running in the Background"
+msgstr "停止在背景執行"
+
+#. For the menu of an extension.
+msgid "Run in the Background"
+msgstr "在背景執行"
+
+#. Turn it on or off, once that was chosen.
+msgid "It runs in the background now"
+msgstr "現正在背景執行"
+
+#. Turn it on or off, once that was chosen.
+msgid "It runs only when you open it"
+msgstr "只在你開啟時執行"
+
+#. Turn it on or off, once that was chosen.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "無法儲存到 {1}"
+
 #. A heading for examples of what can be typed: sums, units, dates
 #, fuzzy
 msgid "Answers"
@@ -1998,12 +2020,6 @@ msgstr "移除"
 msgid "Get it at {1}"
 msgstr "於 {1} 取得"
 
-#. Keep what was answered, and use it from now on.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not save to {1}"
-msgstr "無法儲存到 {1}"
-
 #. A key that goes to the next part of the notes
 #, fuzzy
 msgid "Next Part"
@@ -2019,6 +2035,14 @@ msgstr "資料夾"
 #, fuzzy
 msgid "Could not finish with “{1}”"
 msgstr "未能完成「{1}」的操作"
+
+#. What `act` is called where the extension gives it no name.
+msgid "Clear Clipboard"
+msgstr "清除剪貼板"
+
+#. What `act` is called where the extension gives it no name.
+msgid "Remind Me"
+msgstr "提醒我"
 
 #. The commands of all extensions.
 msgid "Extension"
@@ -2610,6 +2634,11 @@ msgstr "Bloodcast 附帶的說明"
 msgid "What’s New in {1}"
 msgstr "{1} 的新功能"
 
+#. A key that goes back
+#, fuzzy
+msgid "Go Back"
+msgstr "返回"
+
 #. Rows for the found files. Until the answer to the newest letters or filter comes, those that no longer fit are left out, so that Return never opens one of them.
 #, fuzzy
 msgid "Recent"
@@ -2781,6 +2810,10 @@ msgstr "讀取剪貼板"
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
 msgid "Read what is selected"
 msgstr "讀取所選內容"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+msgid "Contact addresses that you type"
+msgstr "聯絡你輸入的網址"
 
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
 #, fuzzy
@@ -3191,6 +3224,16 @@ msgstr "已加至 {1}：{2}"
 msgid "Added"
 msgstr "已加入"
 
+#. The menu of the apps that open the file at `path`.
+#, fuzzy
+msgid "No app opens this file"
+msgstr "沒有 App 可開啟此檔案"
+
+#. The menu of the apps that open the file at `path`.
+#, fuzzy
+msgid "Open With"
+msgstr "開啟方式"
+
 #. The lines about it in the menu of the row at `i`.
 #, fuzzy
 msgid "Move Left"
@@ -3384,11 +3427,6 @@ msgstr "檢視內容"
 #, fuzzy
 msgid "Open in Terminal"
 msgstr "在終端機中開啟"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open With"
-msgstr "開啟方式"
 
 #. The macOS feature that previews a file: use the name that macOS gives it
 #, fuzzy
@@ -3698,11 +3736,6 @@ msgstr "使用記錄已清除"
 
 #. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
 #, fuzzy
-msgid "No app opens this file"
-msgstr "沒有 App 可開啟此檔案"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#, fuzzy
 msgid "Image {1} × {2}"
 msgstr "圖片 {1} × {2}"
 
@@ -3755,6 +3788,32 @@ msgstr "大小"
 #, fuzzy
 msgid "Close Preview"
 msgstr "關閉預覽"
+
+#. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
+msgid "Nobody vouches for this device. Is it yours?"
+msgstr "沒有人為此裝置擔保。這是你的裝置嗎？"
+
+#. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
+msgid "Do you want to contact this address?"
+msgstr "要聯絡此網址嗎？"
+
+#. For the menu of an extension.
+msgid "Forget Allowed Addresses"
+msgstr "忘記已允許的網址"
+
+#. Forget what was allowed, once that was chosen.
+msgid "Allowed addresses forgotten"
+msgstr "已忘記允許的網址"
+
+#. Go on with what `t` asked for, once the user has answered or left the question.
+#. {1} is a name or a text of the user’s, left as it is: host
+msgid "You did not allow {1}"
+msgstr "你沒有允許 {1}"
+
+#. Whether a device that `t` asked has a certificate that has to be allowed first, or is another one than it was.
+#. {1} is a name or a text of the user’s, left as it is: host
+msgid "The certificate of {1} has changed"
+msgstr "{1} 的憑證已變更"
 
 #. Put the volume that `typed` says in the place of the few that are always there.
 #, fuzzy
@@ -6148,11 +6207,6 @@ msgstr "版本"
 #, fuzzy
 msgid "Open on GitHub"
 msgstr "在 GitHub 上開啟"
-
-#. A key that goes back
-#, fuzzy
-msgid "Go Back"
-msgstr "返回"
 
 #. A key that goes into the folder
 #, fuzzy

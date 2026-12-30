@@ -191,6 +191,7 @@ priv fn permission(e: Extension, need: str) -> Option<(str, str, str)> {
     if what.len() == 0u64 || what.len() > 256u64 { return .None }
     let writes = kind == "folder" && what.ends_with(" write")
     if writes { what = what[0u64..what.len() - 6u64].clone() }
+    if need == "internet {typed}" && !e.settings.any(|x| x.id == "typed") { return .Some(("Contact addresses that you type", "globe", "")) }
     // A setting can grant access by default. Only a site or folder can be named here, never a secret.
     if (kind == "internet" || kind == "folder") && what.starts_with("{") {
         let expected = if kind == "internet" { "site" } else { "folder" }

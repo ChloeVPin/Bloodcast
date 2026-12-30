@@ -1563,7 +1563,7 @@ msgstr "காட்சிகள்"
 msgid "Could not be saved. What you typed is still here"
 msgstr "சேமிக்க முடியவில்லை. நீங்கள் எழுதியது இன்னும் இங்கே உள்ளது"
 
-#. Do what the user did. `cell` is how far one letter goes, as only what draws it knows.
+#. Do what the user did. `cell` is how far one letter goes.
 #, fuzzy
 msgid "Commands and links"
 msgstr "கட்டளைகளும் இணைப்புகளும்"
@@ -1806,6 +1806,28 @@ msgstr "உரையைப் படிக்கத் தயாராகிற�
 msgid "Reading text, {1} left"
 msgstr "உரையைப் படிக்கிறது, மீதம் {1}"
 
+#. For the menu of an extension.
+msgid "Stop Running in the Background"
+msgstr "பின்னணியில் இயக்குவதை நிறுத்து"
+
+#. For the menu of an extension.
+msgid "Run in the Background"
+msgstr "பின்னணியில் இயக்கு"
+
+#. Turn it on or off, once that was chosen.
+msgid "It runs in the background now"
+msgstr "இப்போது பின்னணியில் இயங்குகிறது"
+
+#. Turn it on or off, once that was chosen.
+msgid "It runs only when you open it"
+msgstr "நீங்கள் திறக்கும்போது மட்டும் இயங்கும்"
+
+#. Turn it on or off, once that was chosen.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "{1} கோப்புறையில் சேமிக்க முடியவில்லை"
+
 #. A heading for examples of what can be typed: sums, units, dates
 #, fuzzy
 msgid "Answers"
@@ -2030,12 +2052,6 @@ msgstr "அகற்று"
 msgid "Get it at {1}"
 msgstr "{1} இல் பெறு"
 
-#. Keep what was answered, and use it from now on.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not save to {1}"
-msgstr "{1} கோப்புறையில் சேமிக்க முடியவில்லை"
-
 #. A key that goes to the next part of the notes
 #, fuzzy
 msgid "Next Part"
@@ -2051,6 +2067,14 @@ msgstr "கோப்புறைகள்"
 #, fuzzy
 msgid "Could not finish with “{1}”"
 msgstr "“{1}” செயலை முடிக்க முடியவில்லை"
+
+#. What `act` is called where the extension gives it no name.
+msgid "Clear Clipboard"
+msgstr "கிளிப்போர்டை அழி"
+
+#. What `act` is called where the extension gives it no name.
+msgid "Remind Me"
+msgstr "எனக்கு நினைவூட்டு"
 
 #. The commands of all extensions.
 msgid "Extension"
@@ -2644,6 +2668,11 @@ msgstr "இந்தக் குறிப்புகள் Bloodcast உடன
 msgid "What’s New in {1}"
 msgstr "{1} பதிப்பில் புதியவை"
 
+#. A key that goes back
+#, fuzzy
+msgid "Go Back"
+msgstr "பின்செல்"
+
 #. Rows for the found files. Until the answer to the newest letters or filter comes, those that no longer fit are left out, so that Return never opens one of them.
 #, fuzzy
 msgid "Recent"
@@ -2815,6 +2844,10 @@ msgstr "கிளிப்போர்டைப் படிக்க"
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
 msgid "Read what is selected"
 msgstr "தேர்ந்தெடுத்ததைப் படித்தல்"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+msgid "Contact addresses that you type"
+msgstr "நீங்கள் தட்டச்சு செய்யும் முகவரிகளைத் தொடர்புகொள்வது"
 
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
 #, fuzzy
@@ -3225,6 +3258,16 @@ msgstr "{1} குறிப்பில் சேர்க்கப்பட்�
 msgid "Added"
 msgstr "சேர்க்கப்பட்டது"
 
+#. The menu of the apps that open the file at `path`.
+#, fuzzy
+msgid "No app opens this file"
+msgstr "இந்தக் கோப்பைத் திறக்க எந்தச் செயலியும் இல்லை"
+
+#. The menu of the apps that open the file at `path`.
+#, fuzzy
+msgid "Open With"
+msgstr "இதன் மூலம் திற"
+
 #. The lines about it in the menu of the row at `i`.
 #, fuzzy
 msgid "Move Left"
@@ -3418,11 +3461,6 @@ msgstr "உள்ளே பார்"
 #, fuzzy
 msgid "Open in Terminal"
 msgstr "டெர்மினலில் திற"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open With"
-msgstr "இதன் மூலம் திற"
 
 #. The macOS feature that previews a file: use the name that macOS gives it
 #, fuzzy
@@ -3732,11 +3770,6 @@ msgstr "முன்பு பயன்படுத்தியது மறக�
 
 #. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
 #, fuzzy
-msgid "No app opens this file"
-msgstr "இந்தக் கோப்பைத் திறக்க எந்தச் செயலியும் இல்லை"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#, fuzzy
 msgid "Image {1} × {2}"
 msgstr "படம் {1} × {2}"
 
@@ -3789,6 +3822,32 @@ msgstr "அளவு"
 #, fuzzy
 msgid "Close Preview"
 msgstr "முன்னோட்டத்தை மூடு"
+
+#. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
+msgid "Nobody vouches for this device. Is it yours?"
+msgstr "இந்தச் சாதனத்திற்கு யாரும் உறுதியளிக்கவில்லை. இது உங்களுடையதா?"
+
+#. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
+msgid "Do you want to contact this address?"
+msgstr "இந்த முகவரியைத் தொடர்புகொள்ள வேண்டுமா?"
+
+#. For the menu of an extension.
+msgid "Forget Allowed Addresses"
+msgstr "அனுமதித்த முகவரிகளை மற"
+
+#. Forget what was allowed, once that was chosen.
+msgid "Allowed addresses forgotten"
+msgstr "அனுமதித்த முகவரிகள் மறக்கப்பட்டன"
+
+#. Go on with what `t` asked for, once the user has answered or left the question.
+#. {1} is a name or a text of the user’s, left as it is: host
+msgid "You did not allow {1}"
+msgstr "நீங்கள் {1} ஐ அனுமதிக்கவில்லை"
+
+#. Whether a device that `t` asked has a certificate that has to be allowed first, or is another one than it was.
+#. {1} is a name or a text of the user’s, left as it is: host
+msgid "The certificate of {1} has changed"
+msgstr "{1} இன் சான்றிதழ் மாறிவிட்டது"
 
 #. Put the volume that `typed` says in the place of the few that are always there.
 #, fuzzy
@@ -6193,11 +6252,6 @@ msgstr "பதிப்புகள்"
 #, fuzzy
 msgid "Open on GitHub"
 msgstr "GitHub-இல் திற"
-
-#. A key that goes back
-#, fuzzy
-msgid "Go Back"
-msgstr "பின்செல்"
 
 #. A key that goes into the folder
 #, fuzzy

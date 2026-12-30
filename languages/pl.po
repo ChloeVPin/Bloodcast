@@ -1593,7 +1593,7 @@ msgstr "Widoki"
 msgid "Could not be saved. What you typed is still here"
 msgstr "Nie udało się zapisać. Wpisany tekst nadal tu jest"
 
-#. Do what the user did. `cell` is how far one letter goes, as only what draws it knows.
+#. Do what the user did. `cell` is how far one letter goes.
 #, fuzzy
 msgid "Commands and links"
 msgstr "Polecenia i linki"
@@ -1836,6 +1836,28 @@ msgstr "Przygotowanie do odczytu tekstu"
 msgid "Reading text, {1} left"
 msgstr "Odczytywanie tekstu, zostało {1}"
 
+#. For the menu of an extension.
+msgid "Stop Running in the Background"
+msgstr "Nie uruchamiaj w tle"
+
+#. For the menu of an extension.
+msgid "Run in the Background"
+msgstr "Uruchamiaj w tle"
+
+#. Turn it on or off, once that was chosen.
+msgid "It runs in the background now"
+msgstr "Teraz działa w tle"
+
+#. Turn it on or off, once that was chosen.
+msgid "It runs only when you open it"
+msgstr "Działa tylko po otwarciu"
+
+#. Turn it on or off, once that was chosen.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "Nie udało się zapisać w {1}"
+
 #. A heading for examples of what can be typed: sums, units, dates
 #, fuzzy
 msgid "Answers"
@@ -2060,12 +2082,6 @@ msgstr "Usuń"
 msgid "Get it at {1}"
 msgstr "Pobierz z {1}"
 
-#. Keep what was answered, and use it from now on.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not save to {1}"
-msgstr "Nie udało się zapisać w {1}"
-
 #. A key that goes to the next part of the notes
 #, fuzzy
 msgid "Next Part"
@@ -2081,6 +2097,14 @@ msgstr "Foldery"
 #, fuzzy
 msgid "Could not finish with “{1}”"
 msgstr "Nie udało się ukończyć: „{1}”"
+
+#. What `act` is called where the extension gives it no name.
+msgid "Clear Clipboard"
+msgstr "Wyczyść schowek"
+
+#. What `act` is called where the extension gives it no name.
+msgid "Remind Me"
+msgstr "Przypomnij mi"
 
 #. The commands of all extensions.
 msgid "Extension"
@@ -2676,6 +2700,11 @@ msgstr "Te informacje są częścią Bloodcast"
 msgid "What’s New in {1}"
 msgstr "Co nowego w {1}"
 
+#. A key that goes back
+#, fuzzy
+msgid "Go Back"
+msgstr "Wróć"
+
 #. Rows for the found files. Until the answer to the newest letters or filter comes, those that no longer fit are left out, so that Return never opens one of them.
 #, fuzzy
 msgid "Recent"
@@ -2847,6 +2876,10 @@ msgstr "Odczyt schowka"
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
 msgid "Read what is selected"
 msgstr "Odczyt tego, co zaznaczone"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+msgid "Contact addresses that you type"
+msgstr "Łączenie się z wpisanymi adresami"
 
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
 #, fuzzy
@@ -3257,6 +3290,16 @@ msgstr "Dodano do „{1}”: {2}"
 msgid "Added"
 msgstr "Dodano"
 
+#. The menu of the apps that open the file at `path`.
+#, fuzzy
+msgid "No app opens this file"
+msgstr "Żadna aplikacja nie otwiera tego pliku"
+
+#. The menu of the apps that open the file at `path`.
+#, fuzzy
+msgid "Open With"
+msgstr "Otwórz za pomocą"
+
 #. The lines about it in the menu of the row at `i`.
 #, fuzzy
 msgid "Move Left"
@@ -3450,11 +3493,6 @@ msgstr "Zajrzyj do środka"
 #, fuzzy
 msgid "Open in Terminal"
 msgstr "Otwórz w terminalu"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open With"
-msgstr "Otwórz za pomocą"
 
 #. The macOS feature that previews a file: use the name that macOS gives it
 #, fuzzy
@@ -3764,11 +3802,6 @@ msgstr "Wyczyszczono historię użycia"
 
 #. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
 #, fuzzy
-msgid "No app opens this file"
-msgstr "Żadna aplikacja nie otwiera tego pliku"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#, fuzzy
 msgid "Image {1} × {2}"
 msgstr "Obraz {1} × {2}"
 
@@ -3821,6 +3854,32 @@ msgstr "Rozmiar"
 #, fuzzy
 msgid "Close Preview"
 msgstr "Zamknij podgląd"
+
+#. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
+msgid "Nobody vouches for this device. Is it yours?"
+msgstr "Nikt nie ręczy za to urządzenie. Czy jest Twoje?"
+
+#. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
+msgid "Do you want to contact this address?"
+msgstr "Czy chcesz połączyć się z tym adresem?"
+
+#. For the menu of an extension.
+msgid "Forget Allowed Addresses"
+msgstr "Zapomnij dozwolone adresy"
+
+#. Forget what was allowed, once that was chosen.
+msgid "Allowed addresses forgotten"
+msgstr "Zapomniano dozwolone adresy"
+
+#. Go on with what `t` asked for, once the user has answered or left the question.
+#. {1} is a name or a text of the user’s, left as it is: host
+msgid "You did not allow {1}"
+msgstr "Nie zezwolono na {1}"
+
+#. Whether a device that `t` asked has a certificate that has to be allowed first, or is another one than it was.
+#. {1} is a name or a text of the user’s, left as it is: host
+msgid "The certificate of {1} has changed"
+msgstr "Certyfikat {1} się zmienił"
 
 #. Put the volume that `typed` says in the place of the few that are always there.
 #, fuzzy
@@ -6236,11 +6295,6 @@ msgstr "Wersje"
 #, fuzzy
 msgid "Open on GitHub"
 msgstr "Otwórz na GitHubie"
-
-#. A key that goes back
-#, fuzzy
-msgid "Go Back"
-msgstr "Wróć"
 
 #. A key that goes into the folder
 #, fuzzy

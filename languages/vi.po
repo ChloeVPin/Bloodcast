@@ -1532,7 +1532,7 @@ msgstr "Chế độ xem"
 msgid "Could not be saved. What you typed is still here"
 msgstr "Không lưu được. Nội dung bạn gõ vẫn còn ở đây"
 
-#. Do what the user did. `cell` is how far one letter goes, as only what draws it knows.
+#. Do what the user did. `cell` is how far one letter goes.
 #, fuzzy
 msgid "Commands and links"
 msgstr "Lệnh và liên kết"
@@ -1775,6 +1775,28 @@ msgstr "Đang chuẩn bị đọc văn bản"
 msgid "Reading text, {1} left"
 msgstr "Đang đọc văn bản, còn {1} ảnh"
 
+#. For the menu of an extension.
+msgid "Stop Running in the Background"
+msgstr "Ngừng chạy trong nền"
+
+#. For the menu of an extension.
+msgid "Run in the Background"
+msgstr "Chạy trong nền"
+
+#. Turn it on or off, once that was chosen.
+msgid "It runs in the background now"
+msgstr "Hiện đang chạy trong nền"
+
+#. Turn it on or off, once that was chosen.
+msgid "It runs only when you open it"
+msgstr "Chỉ chạy khi bạn mở"
+
+#. Turn it on or off, once that was chosen.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "Không lưu được vào {1}"
+
 #. A heading for examples of what can be typed: sums, units, dates
 #, fuzzy
 msgid "Answers"
@@ -1999,12 +2021,6 @@ msgstr "Xóa"
 msgid "Get it at {1}"
 msgstr "Lấy tại {1}"
 
-#. Keep what was answered, and use it from now on.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not save to {1}"
-msgstr "Không lưu được vào {1}"
-
 #. A key that goes to the next part of the notes
 #, fuzzy
 msgid "Next Part"
@@ -2020,6 +2036,14 @@ msgstr "Thư mục"
 #, fuzzy
 msgid "Could not finish with “{1}”"
 msgstr "Không hoàn tất được với “{1}”"
+
+#. What `act` is called where the extension gives it no name.
+msgid "Clear Clipboard"
+msgstr "Xóa bảng nhớ tạm"
+
+#. What `act` is called where the extension gives it no name.
+msgid "Remind Me"
+msgstr "Nhắc tôi"
 
 #. The commands of all extensions.
 msgid "Extension"
@@ -2611,6 +2635,11 @@ msgstr "Ghi chú này đi kèm Bloodcast"
 msgid "What’s New in {1}"
 msgstr "Có gì mới trong {1}"
 
+#. A key that goes back
+#, fuzzy
+msgid "Go Back"
+msgstr "Quay lại"
+
 #. Rows for the found files. Until the answer to the newest letters or filter comes, those that no longer fit are left out, so that Return never opens one of them.
 #, fuzzy
 msgid "Recent"
@@ -2782,6 +2811,10 @@ msgstr "Đọc bảng nhớ tạm"
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
 msgid "Read what is selected"
 msgstr "Đọc nội dung đang chọn"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+msgid "Contact addresses that you type"
+msgstr "Liên hệ các địa chỉ bạn nhập"
 
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
 #, fuzzy
@@ -3192,6 +3225,16 @@ msgstr "Đã thêm vào {1}: {2}"
 msgid "Added"
 msgstr "Đã thêm"
 
+#. The menu of the apps that open the file at `path`.
+#, fuzzy
+msgid "No app opens this file"
+msgstr "Không ứng dụng nào mở được tệp này"
+
+#. The menu of the apps that open the file at `path`.
+#, fuzzy
+msgid "Open With"
+msgstr "Mở bằng"
+
 #. The lines about it in the menu of the row at `i`.
 #, fuzzy
 msgid "Move Left"
@@ -3385,11 +3428,6 @@ msgstr "Xem bên trong"
 #, fuzzy
 msgid "Open in Terminal"
 msgstr "Mở trong Terminal"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open With"
-msgstr "Mở bằng"
 
 #. The macOS feature that previews a file: use the name that macOS gives it
 #, fuzzy
@@ -3699,11 +3737,6 @@ msgstr "Đã quên lịch sử sử dụng"
 
 #. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
 #, fuzzy
-msgid "No app opens this file"
-msgstr "Không ứng dụng nào mở được tệp này"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#, fuzzy
 msgid "Image {1} × {2}"
 msgstr "Hình ảnh {1} × {2}"
 
@@ -3756,6 +3789,32 @@ msgstr "Dung lượng"
 #, fuzzy
 msgid "Close Preview"
 msgstr "Đóng xem trước"
+
+#. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
+msgid "Nobody vouches for this device. Is it yours?"
+msgstr "Không ai bảo chứng cho thiết bị này. Đây có phải của bạn không?"
+
+#. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
+msgid "Do you want to contact this address?"
+msgstr "Bạn có muốn liên hệ địa chỉ này không?"
+
+#. For the menu of an extension.
+msgid "Forget Allowed Addresses"
+msgstr "Quên các địa chỉ được phép"
+
+#. Forget what was allowed, once that was chosen.
+msgid "Allowed addresses forgotten"
+msgstr "Đã quên các địa chỉ được phép"
+
+#. Go on with what `t` asked for, once the user has answered or left the question.
+#. {1} is a name or a text of the user’s, left as it is: host
+msgid "You did not allow {1}"
+msgstr "Bạn không cho phép {1}"
+
+#. Whether a device that `t` asked has a certificate that has to be allowed first, or is another one than it was.
+#. {1} is a name or a text of the user’s, left as it is: host
+msgid "The certificate of {1} has changed"
+msgstr "Chứng chỉ của {1} đã thay đổi"
 
 #. Put the volume that `typed` says in the place of the few that are always there.
 #, fuzzy
@@ -6150,11 +6209,6 @@ msgstr "Các phiên bản"
 #, fuzzy
 msgid "Open on GitHub"
 msgstr "Mở trên GitHub"
-
-#. A key that goes back
-#, fuzzy
-msgid "Go Back"
-msgstr "Quay lại"
 
 #. A key that goes into the folder
 #, fuzzy

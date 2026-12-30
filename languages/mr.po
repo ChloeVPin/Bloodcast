@@ -1569,7 +1569,7 @@ msgstr "व्ह्यू"
 msgid "Could not be saved. What you typed is still here"
 msgstr "सेव्ह करता आले नाही. तुम्ही टाइप केलेले अजून इथेच आहे"
 
-#. Do what the user did. `cell` is how far one letter goes, as only what draws it knows.
+#. Do what the user did. `cell` is how far one letter goes.
 #, fuzzy
 msgid "Commands and links"
 msgstr "कमांड आणि लिंक"
@@ -1812,6 +1812,28 @@ msgstr "मजकूर वाचण्याची तयारी करत �
 msgid "Reading text, {1} left"
 msgstr "मजकूर वाचत आहे, {1} बाकी"
 
+#. For the menu of an extension.
+msgid "Stop Running in the Background"
+msgstr "बॅकग्राउंडमध्ये चालवणे थांबवा"
+
+#. For the menu of an extension.
+msgid "Run in the Background"
+msgstr "बॅकग्राउंडमध्ये चालवा"
+
+#. Turn it on or off, once that was chosen.
+msgid "It runs in the background now"
+msgstr "हे आता बॅकग्राउंडमध्ये चालते"
+
+#. Turn it on or off, once that was chosen.
+msgid "It runs only when you open it"
+msgstr "तुम्ही उघडल्यावरच हे चालते"
+
+#. Turn it on or off, once that was chosen.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "{1} मध्ये सेव्ह करता आले नाही"
+
 #. A heading for examples of what can be typed: sums, units, dates
 #, fuzzy
 msgid "Answers"
@@ -2036,12 +2058,6 @@ msgstr "काढून टाका"
 msgid "Get it at {1}"
 msgstr "{1} वरून मिळवा"
 
-#. Keep what was answered, and use it from now on.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not save to {1}"
-msgstr "{1} मध्ये सेव्ह करता आले नाही"
-
 #. A key that goes to the next part of the notes
 #, fuzzy
 msgid "Next Part"
@@ -2057,6 +2073,14 @@ msgstr "फोल्डर"
 #, fuzzy
 msgid "Could not finish with “{1}”"
 msgstr "“{1}” पूर्ण करता आले नाही"
+
+#. What `act` is called where the extension gives it no name.
+msgid "Clear Clipboard"
+msgstr "क्लिपबोर्ड साफ करा"
+
+#. What `act` is called where the extension gives it no name.
+msgid "Remind Me"
+msgstr "मला आठवण करा"
 
 #. The commands of all extensions.
 msgid "Extension"
@@ -2650,6 +2674,11 @@ msgstr "ही माहिती Bloodcast सोबत आली आहे"
 msgid "What’s New in {1}"
 msgstr "{1} मध्ये नवीन काय आहे"
 
+#. A key that goes back
+#, fuzzy
+msgid "Go Back"
+msgstr "मागे जा"
+
 #. Rows for the found files. Until the answer to the newest letters or filter comes, those that no longer fit are left out, so that Return never opens one of them.
 #, fuzzy
 msgid "Recent"
@@ -2821,6 +2850,10 @@ msgstr "क्लिपबोर्ड वाचणे"
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
 msgid "Read what is selected"
 msgstr "जे निवडले आहे ते वाचणे"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+msgid "Contact addresses that you type"
+msgstr "तुम्ही टाइप केलेल्या पत्त्यांशी संपर्क करणे"
 
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
 #, fuzzy
@@ -3231,6 +3264,16 @@ msgstr "{1} मध्ये जोडले: {2}"
 msgid "Added"
 msgstr "जोडले"
 
+#. The menu of the apps that open the file at `path`.
+#, fuzzy
+msgid "No app opens this file"
+msgstr "ही फाइल उघडणारे ॲप नाही"
+
+#. The menu of the apps that open the file at `path`.
+#, fuzzy
+msgid "Open With"
+msgstr "यासह उघडा"
+
 #. The lines about it in the menu of the row at `i`.
 #, fuzzy
 msgid "Move Left"
@@ -3424,11 +3467,6 @@ msgstr "आत पहा"
 #, fuzzy
 msgid "Open in Terminal"
 msgstr "टर्मिनलमध्ये उघडा"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open With"
-msgstr "यासह उघडा"
 
 #. The macOS feature that previews a file: use the name that macOS gives it
 #, fuzzy
@@ -3738,11 +3776,6 @@ msgstr "आधीचा वापर विसरला"
 
 #. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
 #, fuzzy
-msgid "No app opens this file"
-msgstr "ही फाइल उघडणारे ॲप नाही"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#, fuzzy
 msgid "Image {1} × {2}"
 msgstr "इमेज {1} × {2}"
 
@@ -3795,6 +3828,32 @@ msgstr "आकार"
 #, fuzzy
 msgid "Close Preview"
 msgstr "प्रिव्ह्यू बंद करा"
+
+#. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
+msgid "Nobody vouches for this device. Is it yours?"
+msgstr "या डिव्हाइसची हमी कोणी देत नाही. ते तुमचे आहे का?"
+
+#. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
+msgid "Do you want to contact this address?"
+msgstr "या पत्त्याशी संपर्क करायचा आहे का?"
+
+#. For the menu of an extension.
+msgid "Forget Allowed Addresses"
+msgstr "परवानगी दिलेले पत्ते विसरा"
+
+#. Forget what was allowed, once that was chosen.
+msgid "Allowed addresses forgotten"
+msgstr "परवानगी दिलेले पत्ते विसरले"
+
+#. Go on with what `t` asked for, once the user has answered or left the question.
+#. {1} is a name or a text of the user’s, left as it is: host
+msgid "You did not allow {1}"
+msgstr "तुम्ही {1} ला परवानगी दिली नाही"
+
+#. Whether a device that `t` asked has a certificate that has to be allowed first, or is another one than it was.
+#. {1} is a name or a text of the user’s, left as it is: host
+msgid "The certificate of {1} has changed"
+msgstr "{1} चे प्रमाणपत्र बदलले आहे"
 
 #. Put the volume that `typed` says in the place of the few that are always there.
 #, fuzzy
@@ -6199,11 +6258,6 @@ msgstr "व्हर्जन"
 #, fuzzy
 msgid "Open on GitHub"
 msgstr "GitHub वर उघडा"
-
-#. A key that goes back
-#, fuzzy
-msgid "Go Back"
-msgstr "मागे जा"
 
 #. A key that goes into the folder
 #, fuzzy

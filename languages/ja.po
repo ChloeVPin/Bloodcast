@@ -1553,7 +1553,7 @@ msgstr "ビュー"
 msgid "Could not be saved. What you typed is still here"
 msgstr "保存できませんでした。入力した内容はここに残っています"
 
-#. Do what the user did. `cell` is how far one letter goes, as only what draws it knows.
+#. Do what the user did. `cell` is how far one letter goes.
 #, fuzzy
 msgid "Commands and links"
 msgstr "コマンドとリンク"
@@ -1796,6 +1796,28 @@ msgstr "テキスト読み取りの準備中"
 msgid "Reading text, {1} left"
 msgstr "テキストを読み取り中、残り{1}件"
 
+#. For the menu of an extension.
+msgid "Stop Running in the Background"
+msgstr "バックグラウンドでの実行を停止"
+
+#. For the menu of an extension.
+msgid "Run in the Background"
+msgstr "バックグラウンドで実行"
+
+#. Turn it on or off, once that was chosen.
+msgid "It runs in the background now"
+msgstr "バックグラウンドで実行されるようになりました"
+
+#. Turn it on or off, once that was chosen.
+msgid "It runs only when you open it"
+msgstr "開いたときだけ実行されます"
+
+#. Turn it on or off, once that was chosen.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "{1}に保存できませんでした"
+
 #. A heading for examples of what can be typed: sums, units, dates
 #, fuzzy
 msgid "Answers"
@@ -2020,12 +2042,6 @@ msgstr "削除"
 msgid "Get it at {1}"
 msgstr "{1} で取得"
 
-#. Keep what was answered, and use it from now on.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not save to {1}"
-msgstr "{1}に保存できませんでした"
-
 #. A key that goes to the next part of the notes
 #, fuzzy
 msgid "Next Part"
@@ -2041,6 +2057,14 @@ msgstr "フォルダ"
 #, fuzzy
 msgid "Could not finish with “{1}”"
 msgstr "「{1}」を完了できませんでした"
+
+#. What `act` is called where the extension gives it no name.
+msgid "Clear Clipboard"
+msgstr "クリップボードを消去"
+
+#. What `act` is called where the extension gives it no name.
+msgid "Remind Me"
+msgstr "リマインド"
 
 #. The commands of all extensions.
 msgid "Extension"
@@ -2632,6 +2656,11 @@ msgstr "Bloodcastに付属のリリースノート"
 msgid "What’s New in {1}"
 msgstr "{1}の新機能"
 
+#. A key that goes back
+#, fuzzy
+msgid "Go Back"
+msgstr "戻る"
+
 #. Rows for the found files. Until the answer to the newest letters or filter comes, those that no longer fit are left out, so that Return never opens one of them.
 #, fuzzy
 msgid "Recent"
@@ -2803,6 +2832,10 @@ msgstr "クリップボードの読み取り"
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
 msgid "Read what is selected"
 msgstr "選択項目の読み取り"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+msgid "Contact addresses that you type"
+msgstr "入力したアドレスに接続する"
 
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
 #, fuzzy
@@ -3213,6 +3246,16 @@ msgstr "{1}に追加しました: {2}"
 msgid "Added"
 msgstr "追加しました"
 
+#. The menu of the apps that open the file at `path`.
+#, fuzzy
+msgid "No app opens this file"
+msgstr "このファイルを開けるアプリがありません"
+
+#. The menu of the apps that open the file at `path`.
+#, fuzzy
+msgid "Open With"
+msgstr "このアプリケーションで開く"
+
 #. The lines about it in the menu of the row at `i`.
 #, fuzzy
 msgid "Move Left"
@@ -3406,11 +3449,6 @@ msgstr "中を見る"
 #, fuzzy
 msgid "Open in Terminal"
 msgstr "ターミナルで開く"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open With"
-msgstr "このアプリケーションで開く"
 
 #. The macOS feature that previews a file: use the name that macOS gives it
 #, fuzzy
@@ -3720,11 +3758,6 @@ msgstr "使用履歴を消去しました"
 
 #. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
 #, fuzzy
-msgid "No app opens this file"
-msgstr "このファイルを開けるアプリがありません"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#, fuzzy
 msgid "Image {1} × {2}"
 msgstr "画像 {1} × {2}"
 
@@ -3777,6 +3810,32 @@ msgstr "サイズ"
 #, fuzzy
 msgid "Close Preview"
 msgstr "プレビューを閉じる"
+
+#. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
+msgid "Nobody vouches for this device. Is it yours?"
+msgstr "このデバイスを保証するものがありません。あなたのデバイスですか？"
+
+#. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
+msgid "Do you want to contact this address?"
+msgstr "このアドレスに接続しますか？"
+
+#. For the menu of an extension.
+msgid "Forget Allowed Addresses"
+msgstr "許可したアドレスを忘れる"
+
+#. Forget what was allowed, once that was chosen.
+msgid "Allowed addresses forgotten"
+msgstr "許可したアドレスを忘れました"
+
+#. Go on with what `t` asked for, once the user has answered or left the question.
+#. {1} is a name or a text of the user’s, left as it is: host
+msgid "You did not allow {1}"
+msgstr "{1} は許可されませんでした"
+
+#. Whether a device that `t` asked has a certificate that has to be allowed first, or is another one than it was.
+#. {1} is a name or a text of the user’s, left as it is: host
+msgid "The certificate of {1} has changed"
+msgstr "{1} の証明書が変わりました"
 
 #. Put the volume that `typed` says in the place of the few that are always there.
 #, fuzzy
@@ -6170,11 +6229,6 @@ msgstr "バージョン"
 #, fuzzy
 msgid "Open on GitHub"
 msgstr "GitHubで開く"
-
-#. A key that goes back
-#, fuzzy
-msgid "Go Back"
-msgstr "戻る"
 
 #. A key that goes into the folder
 #, fuzzy

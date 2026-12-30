@@ -114,7 +114,7 @@ int main(int n, char **with) {
         int fd = accept(door, NULL, NULL);
         if (fd < 0) continue;
         setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &wait, sizeof wait);
-        static char all[100000], out[600];
+        static char all[100000], out[2000];
         size_t got = 0;
         char *body = NULL;
         for (ssize_t r; got < sizeof all - 1 && (r = recv(fd, all + got, sizeof all - 1 - got, 0)) > 0;) {
@@ -125,7 +125,7 @@ int main(int n, char **with) {
         }
         const char *said = "{}";
         int code = 200;
-        char now[40];
+        char now[40], more[200] = "";
         snprintf(now, sizeof now, "\r\nAuthorization: Bearer A%d\r\n", tokens);
         // The first token is taken back before its time.
         bool in = body && tokens > 1 && strcasestr(all, now);
@@ -134,12 +134,20 @@ int main(int n, char **with) {
         else if (!strncmp(all, "POST /token ", 12)) said = hand_out(body, out, sizeof out, &code);
         else if (!strncmp(all, "GET /me ", 8)) said = strcasestr(all, "\r\nAuthorization: Bearer A1\r\n") ? "{\"user\":{\"email\":\"jo@example.org\"}}" : "{}";
         else if (!strncmp(all, "GET /log ", 9)) snprintf(out, sizeof out, "tokens %d, renewed %d, refused %d", tokens, renewed, refused), said = out;
+        else if (!strncmp(all, "GET /pages", 10)) {
+            // Twenty at a time, and where the next ones are stands in a header.
+            int page = all[10] == '?' ? atoi(all + 16) : 1, at = snprintf(out, sizeof out, "{\"items\":[");
+            for (int i = 0; i < 20; i++) at += snprintf(out + at, sizeof out - (size_t)at, "%s{\"name\":\"Page %d, %d\"}", i ? "," : "", page, i + 1);
+            snprintf(out + at, sizeof out - (size_t)at, "]}"), said = out;
+            if (page < 3) snprintf(more, sizeof more, "Link: <http://127.0.0.1:%d/pages?page=%d>; rel=\"next\"\r\n", ntohs(here.sin_port), page + 1);
+        }
+        else if (!strncmp(all, "GET /over ", 10)) code = 422, said = "{\"message\":\"The day is over\"}";
         else if (!in) code = 401, refused++, said = "no";
         else if (!strncmp(all, "GET /days ", 10)) said = "[{\"name\":\"Monday\",\"what\":\"Dentist\"},{\"name\":\"Tuesday\",\"what\":\"Nothing yet\"}]";
         else if (!strncmp(all, "POST /up ", 9)) said = strstr(body, "filename=\"leaf.txt\"\r\nContent-Type: text/plain\r\n\r\na leaf\r\n") && strstr(body, "name=\"day\"\r\n\r\nMonday\r\n") ? "{\"said\":\"The leaf is there\"}" : "{\"said\":\"Something else came\"}";
         else code = 404;
-        char head[200];
-        int h = snprintf(head, sizeof head, "HTTP/1.1 %d So\r\nContent-Type: application/json\r\nContent-Length: %zu\r\nConnection: close\r\n\r\n", code, strlen(said));
+        char head[500];
+        int h = snprintf(head, sizeof head, "HTTP/1.1 %d So\r\nContent-Type: application/json\r\nContent-Length: %zu\r\nConnection: close\r\n%s\r\n", code, strlen(said), more);
         send(fd, head, (size_t)h, 0), send(fd, said, strlen(said), 0);
         close(fd);
     }

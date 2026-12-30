@@ -492,6 +492,8 @@ pub enum Msg {
     SetQuery(str)
     /// The pointer marks `text` in a field, here or in Settings.
     Mark { field: str, text: str, how: Marking }
+    /// Something in the sheet for a long text. `cell` is how far one letter goes there, or 0.
+    Long { msg: EditorMsg, cell: f32 }
     Move(i64)
     /// Up or down by what the list shows at once.
     Page(i64)
@@ -1416,7 +1418,7 @@ pub fn run_item(mut s: State, key: str, act: Action) {
 /// Whether `act` copies, and does nothing else.
 priv fn only_copies(act: Action) -> bool {
     match act {
-        .Copy(_) | .CopyPicture(_) | .CopyFile(_) | .CopyWords { .. } => true
+        .Copy(_) | .CopyPicture(_) | .CopyKept(_) | .CopyFile(_) | .CopyWords { .. } => true
         .Fill(t) => t.then is .Copy
         _ => false
     }
@@ -1620,6 +1622,7 @@ pub fn update(mut s: State, move msg: Msg) {
             restart(mut s)
         }
         .Mark { field, text, how } => mark(mut s.marked, field, text, how)
+        .Long { msg: what, cell } => take_long(mut s, what, cell)
         .Move(delta) => {
             s.pointer = Pointer {}
             if menu {
@@ -1677,20 +1680,7 @@ pub fn update(mut s: State, move msg: Msg) {
         }
         .OpenViews => if menu { close_menu(mut s) } else { open_views(mut s) },
         .OpenFilter => if menu { close_menu(mut s) } else { open_filter(mut s) },
-        .Openers { path, apps } => {
-            let items: Vec<MenuItem> = []
-            for line in apps.lines() {
-                let p = line.split("\t")
-                if p.len() == 2u64 { items.push(MenuItem { label: p[1].clone(), act: .Run(.OpenWith { path: path.clone(), app: p[0].clone() }) }) }
-            }
-            if items.len() == 0u64 {
-                complain(mut s, "No app opens this file")
-                return
-            }
-            s.pointer = Pointer {}
-            s.menu = Menu { open: true, title: "Open With", items, keys: "" }
-            place_menu(mut s, .None)
-        }
+        .Openers { path, apps } => offer_openers(mut s, path, named_apps(apps))
         // A click outside an open menu only closes it.
         .Activate(i) => if menu {
             close_menu(mut s)
@@ -1708,7 +1698,7 @@ pub fn update(mut s: State, move msg: Msg) {
             } else { press_return(mut s) }
         }
         .SecondAction => {
-            if !leave_menu(mut s) { return }
+            if !leave_menu(mut s) || hands_over(mut s) { return }
             if is_reading(s) {
                 if extension_page(s) { return }
                 s.action = .Open("$RELEASES_URL/tag/v${log_version(s)}")
