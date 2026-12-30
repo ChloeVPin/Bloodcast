@@ -433,7 +433,68 @@ priv fn convert_all(query: str) -> Option<Answer> {
             if a is .Some(_) { return a }
         }
     }
+    if scaled(q) is .Some(a) { return .Some(a) }
     sum_up(q)
+}
+
+/// A single unit with a scalar on either side, or a percentage of the amount.
+/// Keep a fraction before the unit for the usual conversion of an amount alone.
+priv fn scaled(q: str) -> Option<Answer> {
+    if !q.contains(" x ") && !q.contains("*") && !q.contains("/") && !q.contains("%") && !q.starts_with("(") { return .None }
+    let end = number_end(q, 0u64)
+    if end == 0u64 || end == q.len() { return .None }
+    let number = q[0u64..end].trim()
+    let rest = q[end..].trim()
+    if number.starts_with("(") && number.ends_with(")") && (number.contains("+") || number.contains("-") || number.contains("*") || number.contains("/")) {
+        return in_same_unit(number, rest)
+    }
+    if number.contains("*") {
+        let parts = number.split("*")
+        if parts.len() == 2u64 && is_amount(parts[0].trim()) && is_amount(parts[1].trim()) { return in_same_unit(number, rest) }
+        return .None
+    }
+    if !is_amount(number) { return .None }
+    if find_ci("% of ", rest, 0u64) == .Some(0u64) {
+        let amount = rest[5u64..].trim()
+        let at = number_end(amount, 0u64)
+        let value = amount[0u64..at].trim()
+        if is_amount(value) { return in_same_unit("$number% * $value", amount[at..].trim()) }
+        return .None
+    }
+    for op in ["*", " x ", "/", "+", "-"] {
+        let .Some(at) = find_ci(op, rest, 0u64) else { continue }
+        let by = rest[at + op.len()..].trim()
+        let name = rest[0u64..at].trim()
+        if (op == "*" || op == " x ") && !is_amount(by) {
+            // Two lengths in the same unit, where we know its square.
+            let stop = number_end(by, 0u64)
+            let other = by[0u64..stop].trim()
+            if !is_amount(other) { continue }
+            let all = units()
+            for i in named(all, name) {
+                if all[i].family == "length" && named(all, by[stop..].trim()).contains(i) {
+                    return in_same_unit("$number * $other", "${all[i].names[0]}²")
+                }
+            }
+            continue
+        }
+        if op == "+" || op == "-" {
+            if !by.ends_with("%") || !is_amount(by[0u64..by.len() - 1u64].trim()) { continue }
+        } else if !is_amount(by) { continue }
+        return in_same_unit("$number $op $by", name)
+    }
+    .None
+}
+
+priv fn in_same_unit(sum: str, name: str) -> Option<Answer> {
+    let v = sum_of(sum)?
+    let all = units()
+    for i in named(all, name) {
+        if all[i].inverse || all[i].family == "temperature" { continue }
+        let value = v * all[i].factor
+        return converted(all, Quantity { value, size: std.f64.abs(value), unit: i, parts: 1u64, signed: false }, i)
+    }
+    .None
 }
 
 /// `km to miles`, which is told for one of them, and `5 miles km`.

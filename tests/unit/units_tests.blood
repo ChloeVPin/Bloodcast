@@ -186,3 +186,10 @@ test "ordinary searches have no answer" {
         "0 to 100", "two and a half men", "27 in monitor", "2 in 1", "1 in 5", "5 in c", "32 in tv", "5 feet apart"
     ] { assert answer(q, m) is .None }
 }
+
+test "scale an amount in its own unit" {
+    for c in [("3.5 m * 2", "7 m"), ("3.5 m x 4.2 m", "14.7 m²"), ("3 m * 2 m", "6 m²"), ("2 * 3.5 m", "7 m"), ("120 cm / 4", "30 cm"), ("120 m2 / 3", "40 m²"), ("(3 + 2) m", "5 m"), ("10 cm + 5%", "10.5 cm"), ("20% of 350 m2", "70 m²"), ("300/50 cm", "2.3622 in"), ("350 cm + 1.2 m", "470 cm")] {
+        assert right(c.0) == c.1
+    }
+    for q in ["2 * 3 cats", "3 m * 2 kg", "10 cm / 0", "version 2 * 3 m", "10 m * 2 notes", "3+4 km", "1/2/3 in"] { assert right(q) == "none" }
+}
