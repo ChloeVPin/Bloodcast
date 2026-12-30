@@ -757,6 +757,7 @@ pub fn rebuild(mut s: State) {
                     made_row(mut s, asked, SUM_SCORE)
                 } else if color_row(asked, SUM_SCORE) is .Some(r) { .Some(r) } else if money_row(s, asked, SUM_SCORE) is .Some(r) { .Some(r) } else if made_row(mut s, asked, SUM_SCORE) is .Some(r) { .Some(r) } else if fact_row(mut s, asked, SUM_SCORE, moment) is .Some(r) { .Some(r) } else if text_answer(asked) is .Some(a) { .Some(answer_row(a, SUM_SCORE, "Answer")) } else if link_row(typed) is .Some(r) { .Some(r) } else { aside(asked, moment).map { move a => answer_row(a, SCATTERED, "Results") } }
                 let choices: Vec<ResultItem> = if row is .None { money_choices(s, asked, SUM_SCORE) } else { [] }
+                if row is .None && choices.len() == 0u64 { choices = [answer_row(a, SUM_SCORE, "Answer") for a in both_shares(asked)] }
                 if row is .None && choices.len() == 0u64 { choices = lone_money(s, asked, SCATTERED) }
                 let timers: Vec<ResultItem> = []
                 let timed = add_timers(mut timers, s, f, asked, SUM_SCORE, moment) && row is .None

@@ -41,7 +41,7 @@ Bloodcast shows examples itself: type `?`, or `help timer` for those about somet
 - **A size or a shape.** `a4 size` and `letter size` for paper, `210 mm in px at 300 dpi` for a print, `1920x1080 to 1280` and `16:9 of 1920` for a picture, `slope 1:20` for a ramp.
 - **A currency.** `100 usd to eur`, `$20 + 15% in pounds`, once you turn it on in Settings, Search. `100 usd in` lists what you can convert to. The rates are for information: a bank or a card uses its own.
 - **A date or a time.** `days until march 3`, `3 weeks from today`, `9am to 5:30pm`, `week 12 2027`, `orthodox easter`, `time in tokyo`, `3pm london in new york`.
-- **A bill.** `20% tip on $45`, `$120 split 4 ways`, `15% off $80`. `119 incl 19%` and `119 - 19% vat` take out the tax that is in a price.
+- **A bill.** `20% tip on $45`, `$120 split 4 ways`, `15% off $80`. `119 incl 19%` and `119 - 19% vat` take out the tax that is in a price. `remove 19% from 119` can mean that or a discount, so you get both, and each says which it is.
 - **What a word means.** `define ad hoc` or `serendipity meaning`. It comes from the dictionaries you turned on in the Dictionary app, or on Linux from WordNet, once `wordnet` is installed. Return copies a meaning.
 - **Something made up.** `new password`, `password 32`, `pin 4`, `uuid`, `random 1-100`, `flip a coin`, `2d6`. Make Another in Cmd+K tries again.
 - **An address.** `example.com` or `localhost:3000`, to open it.

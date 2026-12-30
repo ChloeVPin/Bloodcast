@@ -9,6 +9,19 @@ test "a price without the tax that is in it" {
     assert wrong_replies([("119 - 19%", "96.39"), ("119 + 19% vat", "141.61 | Tax 22.61"), ("vat 19% of 100", "19 | Total 119"), ("$$80 less 20% discount", "$$64 | You save $$16"), ("$$100 with 8% tax and 20% tip", "$$128 | Tax $$8 · Tip $$20")]) == ""
 }
 
+test "a share that can be a discount or a tax has both answers" {
+    for (q, want) in [("remove 19% from 119", "96.39, If 19% is a discount · You save 22.61; 100, If 19% is tax already in the price · Tax 19; "), ("take 20% from $$60", "$$48, If 20% is a discount · You save $$12; $$50, If 20% is tax already in the price · Tax $$10; "), ("deduct 8.25% from 100", "91.75, If 8.25% is a discount · You save 8.25; 92.38, If 8.25% is tax already in the price · Tax 7.62; ")] {
+        let got = ""
+        for a in both_shares(q) { got.push("${a.text}, ${a.note}; ") }
+        assert got == want
+    }
+    // Said clearly, there is one.
+    for q in ["remove 19% vat from 119", "119 - 19%", "remove 19%", "remove 19% from the list", "remove 0% from 5", "remove 100% from 5", "119 incl 19%", "take 2 from 5"] { assert both_shares(q).len() == 0u64 }
+    let s = State {}
+    update(mut s, .SetQuery("remove 19% from 119"))
+    assert s.results[0u64].title == "96.39" && s.results[1u64].title == "100"
+}
+
 test "mixed numbers" {
     assert wrong_replies([("3 1/2 in to cm", "8.89 cm"), ("3½ in to cm", "8.89 cm"), ("2 3/4 in in mm", "69.85 mm"), ("5 ft 3 1/2 in in cm", "161.29 cm"), ("1 1/2 cups in ml", "354.882 mL"), ("2 1/2 hours in minutes", "150 minutes"), ("3-1/2 in to cm", "8.89 cm"), ("3-1/2\" to cm", "8.89 cm"), ("½ cup in ml", "118.294 mL"), ("3 1/2 in", "8.89 cm"), ("3/4 in in mm", "19.05 mm"), ("3.5 in to cm", "8.89 cm")]) == ""
     for q in ["3-1/2 kg", "3 4/2 in", "1/2 1/2 in", "2027 1/2/3", "3.1 1/2 in", "12 1/", "1/2"] { assert mixed_numbers(q) == q }

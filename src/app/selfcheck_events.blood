@@ -42,9 +42,15 @@ fn check_events(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.Win
             update(mut s, .SetQuery("a4 size"))
             s.dirty = true
         }
-        _ => {
+        223 => {
             expect(mut c, "a sheet of paper has its size", s.results.len() > 0u64 && s.results[0].title == "210 × 297 mm")
             save_palette(mut c, s, p, "134-paper")
+            update(mut s, .SetQuery("remove 19% from 119"))
+            s.dirty = true
+        }
+        _ => {
+            expect(mut c, "a share that can be a discount or a tax has both answers, and each says which it is", s.results.len() > 1u64 && s.results[0].title == "96.39" && s.results[1].title == "100")
+            save_palette(mut c, s, p, "139-two-answers")
             update(mut s, .SetQuery(""))
         }
     }

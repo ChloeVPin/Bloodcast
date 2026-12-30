@@ -191,6 +191,27 @@ priv fn tax_inside(mut r: Reader) -> Option<Answer> {
     without_share(whole, part, what is .Some(.Tip))
 }
 
+/// `remove 19% from 119` can be a discount, or the tax that is in the price already. Both are told, each with what it is.
+pub fn both_shares(query: str) -> Vec<Answer> {
+    let r = read(query)
+    let _ = r.any("what is|whats|how much is|calculate")
+    if !r.any("remove|take off|take out|take|deduct|subtract") { return [] }
+    let _ = r.phrase("the")
+    let .Some(part) = r.percent() else { return [] }
+    if part <= 0.0 || part >= 1.0 || !r.any("from|out of") { return [] }
+    let .Some(whole) = r.amount() else { return [] }
+    if !r.done() { return [] }
+    let less = whole.value * (1.0 - part)
+    let net = whole.value / (1.0 + part)
+    let share = share_text(part)
+    let sign = whole.sign.clone()
+    let (off, before) = (cents_text(less, sign), cents_text(net, sign))
+    [
+        paid(off, std.text.join(["If $share is a discount", "You save ${cents_text(whole.value - less, sign)}"], " · "), off)
+        paid(before, std.text.join(["If $share is tax already in the price", "Tax ${cents_text(whole.value - net, sign)}"], " · "), before)
+    ]
+}
+
 priv fn without_share(whole: Amount, part: f64, tip: bool) -> Option<Answer> {
     if part <= 0.0 { return .None }
     let net = whole.value / (1.0 + part)
