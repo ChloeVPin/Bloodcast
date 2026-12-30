@@ -1,0 +1,113 @@
+/// What the search and its views say while they have nothing to show: because something is still to come, because there is
+/// nothing, or because it failed.
+namespace bloodcast
+
+/// How long something may take before a word tells that it is on its way. What comes sooner would only make it flash.
+priv const PATIENCE_NS: u64 = 300000000
+/// The same while there is still something to look at.
+priv const PATIENCE_FULL_NS: u64 = 800000000
+
+/// How long the web has kept what is on screen waiting.
+pub struct Waits {
+    pub since: u64 = 0
+    pub slow: bool = false
+}
+
+/// Nothing is there, and something may still come in a moment. Files are looked for even while only another kind is shown.
+fn coming(s: State) -> bool { s.results.len() == 0u64 && ((s.look.waiting && !(s.mode is .All && s.only.len() > 0u64 && s.only != "file")) || s.windows.waiting || menus_pending(s) || bookmarks_pending(s) || projects_pending(s) || notes_pending(s) || extension_pending(s) || market_pending(s)) }
+
+/// Whether what is on screen waits for an extension, or for the list of the marketplace.
+priv fn awaits(s: State) -> bool { market_pending(s) || extension_works(s) }
+
+/// Note whether that takes long by now, on the clock that never goes back.
+pub fn mind_waiting(mut s: State, visible: bool, now: u64) {
+    if !visible || !awaits(s) {
+        if s.waits.slow { s.dirty = true }
+        s.waits = Waits {}
+        return
+    }
+    if s.waits.since == 0u64 { s.waits.since = now }
+    if s.waits.slow || now - s.waits.since < (if s.results.len() > 0u64 { PATIENCE_FULL_NS } else { PATIENCE_NS }) { return }
+    s.waits.slow = true
+    s.dirty = true
+}
+
+/// What Return does where nothing is selected, or `""`.
+pub fn empty_does(s: State) -> str {
+    if s.results.len() > 0u64 || is_busy(s) || coming(s) { return "" }
+    if s.mode is .Market && market_failed(s) || is_extending(s) && s.extending.told.failed { return "Try Again" }
+    if s.mode is .Snippets && s.snippets.len() == 0u64 && s.query.trim().len() == 0u64 { "New Snippet" } else { "" }
+}
+
+/// Do that. Returns false when there is nothing to do.
+fn press_empty(mut s: State) -> bool {
+    match empty_does(s) {
+        "" => return false
+        "New Snippet" => run_item(mut s, "", ask_snippet())
+        _ => if s.mode is .Market { market_again(mut s) } else { extension_again(mut s) }
+    }
+    s.dirty = true
+    true
+}
+
+/// Whether what is searched for may be in a screenshot that is not read yet.
+fn still_reading(s: State) -> bool { s.mode is .Screenshots && s.look.unread > 0u64 && s.query.trim().len() > 0u64 }
+
+fn empty_title(s: State) -> str {
+    if is_extending(s) && is_asking(s) { return s.asking.what.name.clone() }
+    if is_extending(s) { return extension_empty(s).0 }
+    if still_reading(s) { return "Still reading your screenshots" }
+    if s.mode is .Menus && s.app_menus.items.len() == 0u64 { return no_menus(s).0 }
+    if is_typing_line(s) { return "Run a Command" }
+    if s.query.trim().len() > 0u64 { return if asking_problem(s).len() > 0u64 { if s.asking.what.then is .Rename { "Not a name" } else { "Not an address yet" } } else if is_asking(s) && s.asking.what.then is .Rename { "Rename" } else { "No results" } }
+    match s.mode {
+        .Clipboard => if !s.prefs.clipboard { "Clipboard history is off" } else if s.paused { "Clipboard history is paused" } else if s.clipboard.len() > 0u64 { "No results" } else { "Nothing copied yet" }
+        .Files => "No recent files"
+        .Screenshots => "No screenshots yet"
+        .Snippets => "No snippets yet"
+        .Emoji => "No font for emoji"
+        .Apps => "No apps"
+        .Windows => "No open windows"
+        .Bookmarks => "No bookmarks found"
+        .Projects => "No projects yet"
+        .Notes => "No notes yet"
+        .Processes => if s.only == "port" { "Nothing listens on a port" } else { "Nothing is running" }
+        .Market => market_empty(s)
+        .Menus | .Examples | .Extension => ""
+        .All => if is_asking(s) { s.asking.what.name.clone() } else if is_showing(s) { s.showing.shell.name.clone() } else { "Nothing to show" }
+    }
+}
+
+pub fn empty_subtitle(s: State) -> str {
+    if is_extending(s) && is_asking(s) { return asking_help(s) }
+    if is_extending(s) { return extension_empty(s).1 }
+    if s.emoji.no_font && s.query.trim().len() == 0u64 { return "Install one, such as Noto Color Emoji" }
+    if s.mode is .Menus && s.app_menus.items.len() == 0u64 { return no_menus(s).1 }
+    // An empty history has nothing to narrow down. What helps then is why it is empty.
+    if s.only.len() > 0u64 && !(s.mode is .Processes || (s.mode is .Clipboard && s.clipboard.len() == 0u64)) { return "Showing ${filter_name(s)} only. Press ${s.os.press("⌘P")} to change that" }
+    let q = s.query.trim()
+    if still_reading(s) && s.look.slow { return "${s.os.pick("macOS", "Tesseract")} is getting ready to read them. The first time takes about a minute" }
+    if still_reading(s) { return "No match for “${head_of(q, 30u64)}” so far, ${s.look.unread} left. New ones appear here" }
+    if asking_problem(s).len() > 0u64 && q.len() > 0u64 { return asking_problem(s) }
+    if is_asking(s) && (s.asking.what.then is .Rename || asks_folder(s)) { return asking_help(s) }
+    if s.mode is .Screenshots && q.len() > 0u64 && s.look.no_reader && s.prefs.read_screenshots { return "Install Tesseract to find them by what they say, too" }
+    if s.mode is .Menus { return "Nothing you can choose in ${menus_owner(s)} now matches “${head_of(q, 30u64)}”" }
+    if is_typing_line(s) { return "Type it after the >, such as > ${s.os.pick("df -h", "free -h")}. What it prints appears here" }
+    if s.mode is .Processes { if asked_port(q) is .Some(port) { return "No program of yours listens on ${if port.len() == 0u64 { "a port" } else { "port $port" }}" } }
+    if q.len() > 0u64 { return "Nothing here matches “${head_of(q, 30u64)}”" }
+    match s.mode {
+        .Clipboard => if !s.prefs.clipboard { "Press ${s.os.press("⌘,")} to turn it on in Settings" } else if s.paused { s.os.pick("Resume it from the icon in the menu bar", "Resume it from the icon in the system tray") } else { "What you copy appears here. It is never saved to disk" }
+        .Files => "Type a name to look for older ones"
+        .Screenshots => s.os.pick("Press ⇧⌘4 to take one", "Take one with Print Screen")
+        .Emoji => "Install one, such as Noto Color Emoji"
+        .Snippets => "Make one with New Snippet, or add .md or .txt files to ${own_folder(s)}/snippets"
+        .Windows => "Windows of other apps on this desktop appear here"
+        .Bookmarks => "Bookmarks from Chrome, Firefox and the like appear here"
+        .Notes => "Type one here, or note and some words in the search"
+        .Projects => "What you open in VS Code, Cursor, IntelliJ and the like appears here"
+        .Processes => "Programs that you started appear here"
+        .Market => if market_failed(s) { "The list of extensions could not be loaded" } else { "" }
+        .Menus | .Examples | .Apps | .Extension => ""
+        .All => if is_asking(s) { asking_help(s) } else if is_showing(s) { printed_help(s) } else { "Try an app name, 20% of 150, or 500 km to mi" }
+    }
+}

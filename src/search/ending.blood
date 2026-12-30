@@ -112,8 +112,17 @@ fn takes_ending(mut w: ui.Scene<Msg>, mut s: State, e: ui.engine.HostEvent) -> b
     true
 }
 
+/// Paint that. What only says that something is on its way comes in softly, and nothing else moves for it.
+fn draw_view_hint(s: State, mut v: ui.View<Msg>, font: ui.Font, ink: ui.Color) {
+    let come = std.f32.max(0.0, std.f32.min(1.0, v.spring("waits_${s.shows}", if s.waits.slow { 1.0 } else { 0.0 }, ui.motion.SWIFT)))
+    let hint = view_hint(s)
+    if hint.len() == 0u64 { return }
+    v.text("hint", s.tongue.say(hint), v.style(ui.Style { font, color: .Some(ink), opacity: if s.waits.slow { come } else { 1.0 } }))
+}
+
 /// What goes on in a view, beside the search field.
 pub fn view_hint(s: State) -> str {
+    if s.waits.slow { return "Loading…" }
     if s.mode is .Clipboard && s.paused { return "Paused" }
     if s.mode is .Emoji && s.emoji.no_font { return "No font for emoji" }
     if s.mode is .Screenshots && s.look.unread > 0u64 { return if s.look.slow { "Getting ready to read text" } else { "Reading text, ${s.look.unread} left" } }
