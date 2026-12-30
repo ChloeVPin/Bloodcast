@@ -16,6 +16,7 @@
 
 uint64_t bloodcast_trash(const uint8_t *path, size_t n) { (void)path, (void)n; return 0; }
 uint64_t bloodcast_market_index(const uint8_t *bytes, size_t size, uint64_t arm) { (void)bytes, (void)size, (void)arm; return 0; }
+uint64_t bloodcast_market_names(const uint8_t *bytes, size_t size, uint64_t arm) { return bloodcast_market_index(bytes, size, arm); }
 uint64_t bloodcast_spawn_told(const char *program, char *const *argv, NSData *told, const char *folder) { (void)program, (void)argv, (void)told, (void)folder; return 0; }
 
 uint64_t bloodcast_run_stop(uint64_t run, uint64_t now) { (void)run, (void)now; return 0; }

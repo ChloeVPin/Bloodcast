@@ -63,125 +63,6 @@ pub const HOTKEY_ID: u32 = 1u32
 /// The most of a query that is used, in bytes.
 priv const MAX_QUERY: u64 = 1000
 
-/// What the palette shows: the search over everything, or a view opened from it.
-@derive(Copy, Eq, Show)
-pub enum Mode {
-    All
-    Clipboard
-    Files
-    Screenshots
-    Snippets
-    Emoji
-    Apps
-    Windows
-    Menus
-    Bookmarks
-    Events
-    Projects
-    Processes
-    Notes
-    Examples
-    Market
-    /// What an extension shows.
-    Extension
-}
-
-/// What the menu of the views has: those that Tab goes through, in its order, and All Apps, whose many large icons nobody
-/// should pass by. The others are found by name: going past them must not make macOS ask for something.
-pub const VIEWS: [Mode; 7] = [Mode.All, Mode.Clipboard, Mode.Files, Mode.Screenshots, Mode.Snippets, Mode.Emoji, Mode.Apps]
-
-/// Whether the mode shows the selected item beside the list.
-pub fn Mode.has_preview(m: Mode) -> bool { m is .Clipboard | .Files | .Snippets | .Notes }
-
-pub fn Mode.title(m: Mode) -> str {
-    match m {
-        .All => "Search"
-        .Clipboard => "Clipboard History"
-        .Files => "Files"
-        .Screenshots => "Screenshots"
-        .Snippets => "Snippets"
-        .Emoji => "Emoji & Symbols"
-        .Apps => "All Apps"
-        .Windows => "Open Windows"
-        .Menus => "Menu Items"
-        .Bookmarks => "Bookmarks"
-        .Events => "Upcoming Events"
-        .Projects => "Recent Projects"
-        .Processes => "Running Processes"
-        .Notes => "Quick Notes"
-        .Examples => "What You Can Type"
-        .Market => "Extensions"
-        .Extension => "Extension"
-    }
-}
-
-pub fn Mode.symbol(m: Mode) -> str {
-    match m {
-        .All => "search"
-        .Clipboard => "clipboard"
-        .Files => "folder"
-        .Screenshots => "image"
-        .Snippets => "file-text"
-        .Emoji => "smile"
-        .Apps => "apps"
-        .Windows => "windows"
-        .Menus => "command"
-        .Bookmarks => "bookmark"
-        .Events => "calendar"
-        .Projects => "code"
-        .Processes => "activity"
-        .Notes => "note"
-        .Examples => "idea"
-        .Market => "sparkles"
-        .Extension => "bloodcast"
-    }
-}
-
-/// What the empty search field says.
-pub fn Mode.hint(m: Mode) -> str {
-    match m {
-        .All => "Search, calculate, or convert"
-        .Clipboard => "Filter what you copied"
-        .Files => "Find files by name"
-        .Screenshots => "Find screenshots by their text or day"
-        .Snippets => "Filter snippets"
-        .Emoji => "Find an emoji or symbol"
-        .Apps => "Find an app"
-        .Windows => "Go to a window"
-        .Menus => "Find a menu item"
-        .Bookmarks => "Find a bookmark"
-        .Events => "Find an event or a day"
-        .Projects => "Open a project"
-        .Processes => "Find what is running"
-        .Notes => "Find a note or write a new one"
-        .Examples => "Find something to try"
-        .Market => "Find an extension"
-        .Extension => "Search"
-    }
-}
-
-pub fn Mode.next(m: Mode) -> Mode {
-    match m {
-        .All => .Clipboard
-        .Clipboard => .Files
-        .Files => .Screenshots
-        .Screenshots => .Snippets
-        .Snippets => .Emoji
-        .Emoji | .Apps | .Windows | .Menus | .Bookmarks | .Events | .Projects | .Processes | .Notes | .Examples | .Market | .Extension => .All
-    }
-}
-
-pub fn Mode.prev(m: Mode) -> Mode {
-    match m {
-        .All => .Emoji
-        .Clipboard | .Apps | .Windows | .Menus | .Bookmarks | .Events | .Projects | .Processes | .Notes | .Examples | .Market | .Extension => .All
-        .Files => .Clipboard
-        .Screenshots => .Files
-        .Snippets => .Screenshots
-        .Emoji => .Snippets
-    }
-}
-
 /// What choosing a menu row does.
 @derive(Eq)
 pub enum MenuAct {
@@ -215,6 +96,8 @@ pub enum MenuAct {
     /// Show the boxes of a note, and tick this one or take its tick away.
     AskTick
     Tick(str)
+    /// List what can take it, see handing.blood.
+    UseIn
     /// Make up another password, number or whatever it is.
     Another
     /// Give the timer with this number that many more seconds, or with 0 all of its time again.
@@ -343,9 +226,11 @@ pub struct State {
     pub snippets: Vec<SnippetEntry> = []
     pub scripts: Vec<Script> = []
     pub market: Market = Market {}
+    pub offers: Offers = Offers {}
     pub extensions: Vec<Extension> = []
     pub reading: Reading = Reading {}
     pub extending: Extending = Extending {}
+    pub hand: Handing = Handing {}
     pub thinking: Thinking = Thinking {}
     pub waits: Waits = Waits {}
     pub delivery: Delivery = Delivery {}
@@ -408,6 +293,7 @@ pub struct State {
     pub habits_dirty: bool = false
     /// Bundle paths of running apps.
     pub running: Vec<str> = []
+    pub learned: Learned = Learned {}
     /// Wall clock in seconds, kept current by the main loop.
     pub now: i64 = 0
     /// How far local time is ahead of UTC, in seconds.
@@ -514,6 +400,8 @@ pub enum Msg {
     /// Copy the selected clip or snippet without pasting it.
     SecondAction
     OpenActions
+    /// List what can take what is selected.
+    UseIn
     /// The right button went down at a point of the window.
     RightClick { x: f32, y: f32 }
     CloseMenu
@@ -727,6 +615,7 @@ pub fn list_end(s: State) -> f32 { if is_reading(s) { s.log.page.tall } else { i
 /// Keep the selection inside the results and the scroll inside the list.
 pub fn normalize(mut s: State) {
     let n = s.results.len()
+    skip_offers(mut s)
     if s.sel >= n { s.sel = if n == 0u64 { 0u64 } else { n - 1u64 } }
     let most = list_end(s) + foot_h(s) - LIST_H
     if s.scroll > most { scroll_to(mut s, if most > 0.0 { most } else { 0.0 }) }
@@ -782,7 +671,7 @@ priv fn stepped_back(mut s: State) -> bool {
     if s.mode is .Market && cancel_review(mut s) { return true }
     if return_to_rows(mut s) { return true }
     let said = ask_again(mut s)
-    if said is .None && !leave_place(mut s) { return false }
+    if said is .None && !leave_place(mut s) { return hand_back(mut s) }
     s.views += 1
     restart_at(mut s, said ?? "")
     true
@@ -790,6 +679,7 @@ priv fn stepped_back(mut s: State) -> bool {
 
 fn enter(mut s: State, m: Mode) {
     if m != s.mode {
+        if !s.hand.going { s.hand = Handing {} }
         s.views += 1
         s.only = ""
         s.look.peek = false
@@ -799,6 +689,7 @@ fn enter(mut s: State, m: Mode) {
         // Nor does it wait for that: a view that asks for nothing would stay blank.
         s.look.waiting = false
     }
+    s.hand.going = false
     // The words may stay, but what they were narrowed to was meant for the list before.
     if m is .All { widen(mut s) }
     s.mode = m
@@ -806,13 +697,16 @@ fn enter(mut s: State, m: Mode) {
     // An answer, or what narrowed down a command's lines, is nothing to search for elsewhere.
     if is_busy(s) { s.query = "" }
     s.asking = Asking {}
-    if !(m is .Market) { s.market.review = .None }
+    if !(m is .Market) {
+        s.market.review = .None
+        s.market.wanted = ""
+    }
     if !(m is .Extension) { s.extending = Extending { last: s.extending.last.clone() } }
     leave_printed(mut s)
 }
 
 /// Whether the arrow in front of the search leads anywhere.
-pub fn is_inside(s: State) -> bool { s.mode != .All || is_busy(s) }
+pub fn is_inside(s: State) -> bool { s.mode != .All || is_busy(s) || can_go_back(s) }
 
 fn close_menu(mut s: State) {
     s.root.menu_x = s.menu.x
@@ -1082,8 +976,7 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
     if item.kind is .File {
         let path = item.payload.clone()
         if !(main is .Open(_)) { first.push(MenuItem { label: "Open", act: .Run(.Open(path.clone())) }) }
-        if is_folder(s, path) { first.push(MenuItem { label: "Look Inside", act: .LookInside(path.clone()), hint: if can_go_in(s) { "⇥" } else { "" } }) }
-        if is_folder(s, path) { first.push(MenuItem { label: "Open in Terminal", act: .Run(shell_in(path, "")) }) }
+        if is_folder(s, path) { for row in [MenuItem { label: "Look Inside", act: .LookInside(path.clone()), hint: if can_go_in(s) { "⇥" } else { "" } }, MenuItem { label: "Open in Terminal", act: .Run(shell_in(path, "")) }] { first.push(row.clone()) } }
         first.push(MenuItem { label: "Open With", act: .OpenWith(path.clone()) })
         first.push(MenuItem { label: s.os.pick("Quick Look", "Preview"), act: .Peek, hint: "⌘Y" })
         first.push(MenuItem { label: s.os.show_label(), act: .Run(.Reveal(path.clone())), hint: "⌘↩" })
@@ -1158,6 +1051,7 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
     }
     if (clip || item.kind is .Snippet | .Emoji) && s.prefs.paste && !s.can_paste && s.front_app.len() > 0u64 { first.push(MenuItem { label: "Turn On Pasting", act: .Run(.AllowPaste) }) }
 
+    add_group(mut first, hand_rows(s))
     let own: Vec<MenuItem> = []
     if item.key.len() > 0u64 {
         if can_favor(item) { own.push(MenuItem { label: if s.favorites.contains(item.key) { "Remove from Favorites" } else { "Add to Favorites" }, act: .ToggleFavorite, hint: "⌘F" }) }
@@ -1196,6 +1090,7 @@ pub fn snippet_file(s: State, n: SnippetEntry) -> str { if s.own_dir.len() == 0u
 /// What Return does with `item`. The row shows it beside the key.
 pub fn primary_label(s: State, item: ResultItem) -> str {
     if is_asking(s) { return answer_label(s, item.action) }
+    if s.mode is .Use { return use_label(s, item) }
     match item.kind {
         .App | .Setting => "Open"
         .File => if s.mode is .Screenshots { paste_label(s) } else { "Open" }
@@ -1227,6 +1122,7 @@ pub fn primary_label(s: State, item: ResultItem) -> str {
             .SaveNote { to, .. } => if to.len() == 0u64 { "Save" } else { "Add" }
             .RunInTerminal(_) => "Connect"
             .Look { .. } => if s.mode is .Examples { "Try" } else { "Open" }
+            .Get(_) => "Get"
             .Open(_) | .Go(_) | .OpenSettings | .OpenPage(_) | .ShowLog => "Open"
             .Enter(p) => if p.quiet { "Run" } else { "Open" }
             .Fill(t) => if t.then is .Open { "Open" } else { "Run" }
@@ -1250,34 +1146,6 @@ pub fn second_label(s: State, item: ResultItem) -> str {
         .Copy(_) | .CopyPicture(_) | .CopyStyled { .. } | .CopyFile(_) | .Fill(_) | .Ask(_) => if primary_label(s, item) == "Copy" { "" } else { "Copy" }
         _ => ""
     }
-}
-
-/// Whether `item` can be a favorite. A currency has a key only to remember its use: its answer goes with the question.
-priv fn can_favor(item: ResultItem) -> bool { item.key.len() > 0u64 && !item.key.starts_with(MONEY_KEY) }
-
-/// What is wanted again and again goes to the top: a copy in its history, everything else in the search.
-priv fn toggle_favorite(mut s: State, item: ResultItem) {
-    if item.kind is .Clipboard {
-        let problem = flip_pin(mut s.clipboard, item.source)
-        if problem.len() > 0u64 { complain(mut s, problem) } else { say(mut s, if s.clipboard[item.source].pin > 0u64 { if s.prefs.keep_copies == "no" { "Pinned until Bloodcast quits" } else { "Pinned" } } else { "Unpinned" }) }
-        rebuild(mut s)
-        let _ = follow(mut s, item)
-        return
-    }
-    if !can_favor(item) {
-        complain(mut s, "This can’t be a favorite")
-        return
-    }
-    if s.favorites.contains(item.key) {
-        s.favorites.retain(|k| k != item.key)
-        say(mut s, "Removed from Favorites")
-    } else {
-        s.favorites.push(item.key.clone())
-        say(mut s, "Added to Favorites")
-    }
-    s.habits_dirty = true
-    rebuild(mut s)
-    if !follow(mut s, item) { go_to_other(mut s, item.key) }
 }
 
 /// Whether two results, from before and after the list was rebuilt, are the same thing.
@@ -1380,8 +1248,10 @@ pub fn run_item(mut s: State, key: str, act: Action) {
     // Questions on the way to a copy do not change where it began.
     if !is_asking(s) { s.copied = "" }
     remember_search(mut s, true)
+    learn_words(mut s, key)
+    hand_over(mut s, act)
     s.used = key.clone()
-    if key.len() > 0u64 {
+    if key.len() > 0u64 && !key.starts_with(OFFER_KEY) {
         note_use(mut s.habits, key, s.now)
         s.habits_dirty = true
     }
@@ -1393,6 +1263,7 @@ pub fn run_item(mut s: State, key: str, act: Action) {
         return
     }
     if act is .Market { index, step } { return choose_offer(mut s, index, step) }
+    if act is .Get(id) { return get_offer(mut s, id) }
     if goes_on_extending(mut s, act) { return }
     if act is .ShowLog {
         read_log(mut s, "")
@@ -1500,6 +1371,7 @@ priv fn choose_row(mut s: State, index: u64) {
             s.views += 1
             restart(mut s)
         }
+        .UseIn => use_in(mut s),
         .Another => make_another(mut s),
         .ForgetLine(line) => {
             forget_line(mut s, line)
@@ -1537,7 +1409,8 @@ priv fn choose_row(mut s: State, index: u64) {
             say(mut s, "History cleared")
         }
         .Forget => if item is .Some(it) {
-            s.habits.retain(|h| h.key != it.key)
+            s.habits.retain(|h| h.key != it.key && !h.key.ends_with(">${it.key}"))
+            s.learned.known.retain(|m| m.key != it.key)
             s.habits_dirty = true
             rebuild(mut s)
             let _ = follow(mut s, it)
@@ -1624,7 +1497,7 @@ pub fn update(mut s: State, move msg: Msg) {
                 type_in_menu(mut s, text)
                 return
             }
-            s.query = if secret_question(s) { query_of(secret_edit(s, text)) } else { query_of(text) }
+            type_words(mut s, text)
             s.marked = Marked {}
             if s.query.len() == 0u64 { s.tried = .None }
             restart(mut s)
@@ -1701,9 +1574,7 @@ pub fn update(mut s: State, move msg: Msg) {
         }
         .ActivateSelected => {
             let at = s.menu.sel
-            if menu {
-                pick(mut s, at)
-            } else { press_return(mut s) }
+            if menu { pick(mut s, at) } else { press_return(mut s) }
         }
         .SecondAction => {
             if !leave_menu(mut s) || hands_over(mut s) { return }
@@ -1723,6 +1594,7 @@ pub fn update(mut s: State, move msg: Msg) {
             }
         }
         .OpenActions => if menu { close_menu(mut s) } else { open_actions(mut s, .None) },
+        .UseIn => if leave_menu(mut s) { use_in(mut s) },
         .RightClick { x, y } => {
             if menu {
                 let m = s.menu
@@ -1923,6 +1795,7 @@ pub fn go_on(mut s: State) {
 /// Clear the transient session state when the palette hides so the next summon starts fresh.
 pub fn reset_after_hide(mut s: State) {
     remember_search(mut s, false)
+    note_given_up(mut s, s.query.clone(), "")
     s.unsure = false
     s.later = []
     s.query = ""
@@ -1934,6 +1807,8 @@ pub fn reset_after_hide(mut s: State) {
     s.emoji = EmojiBook {}
     s.market.review = .None
     s.extending = Extending { last: s.extending.last.clone() }
+    s.hand = Handing {}
+    s.offers = Offers {}
     s.bookmarks = Bookmarks {}
     if !(s.events.asked) { s.events = Events {} }
     s.projects = Projects {}

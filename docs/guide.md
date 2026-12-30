@@ -12,6 +12,7 @@
 | Up, right after opening | What you searched for before, and again for the one before that. It is never written to disk |
 | Right, at the end of what you typed | Take the rest of the name, which stands there in gray. Among tiles, go to the next one |
 | Cmd+K | What else you can do with the item. Type to pick a line of the menu |
+| Cmd+U | Use the selected item in something else: a command, an extension, a link. Shift+Tab goes back |
 | Cmd+F | Add to or remove from favorites, or pin a copy |
 | Cmd+Option+Up, Down | Move a favorite or a pinned copy up or down among the others. On Linux, Ctrl+Shift+Up and Down |
 | Tab, Shift+Tab | Search, Clipboard History, Files, Screenshots, Snippets, Emoji & Symbols, or the rows of an open menu |
@@ -70,6 +71,10 @@ Type `>` and a command, such as `> git status`, and press Return. It runs in `zs
 - **The ones you ran before** appear below a `>`. Tab puts the selected one into the search. Like the clipboard history, they are never written to disk, and Cmd+K forgets one at once.
 - **Run in Terminal** with Cmd+Return. A command that asks for something, such as a password, needs that.
 - **Save as Command** in Cmd+K keeps it under a name.
+
+### Using one thing in another
+
+Cmd+U, or Use In in the menu, lists what can take the selected text, link, color, amount or file: extensions, your links and commands with a question, snippets, and what Bloodcast does itself, such as other letter case. Those that fit come first, then the ones you used last. What wants something else is left out, and what does not say what it wants is found by typing. Return opens it with the value filled in, and what comes out can be used in the next one. Shift+Tab goes back, one step at a time. Passwords and other secrets cannot be handed on, and an extension gets only this one value.
 
 ## Settings
 
@@ -320,6 +325,8 @@ What’s New gets the published release notes from GitHub, only when you open it
 Convert currencies in Settings, Search is off at first. While it is on, Bloodcast gets one public table of exchange rates from [Frankfurter](https://frankfurter.dev), a free service that puts together the rates of many central banks, once a day. When none come, it tries again after one, two and then every four hours. Frankfurter, and Cloudflare in front of it, see your IP address and nothing of what you type: the converting is done here, through the euro where neither currency is one. The rates are kept in `rates.tsv` in your folder, readable only by your account. Turning it off deletes that file.
 
 Your calendar is read only once you turn on Upcoming Events in Settings, Search, and then only while you look at it or type `next event`. What was read is gone when Bloodcast hides, and none of it is written to disk or sent anywhere.
+
+Where a search finds little, Bloodcast may offer up to two extensions that you don’t have. It looks them up in the marketplace’s list that is already on your computer, so nothing you type leaves it, and without a list it offers none. Hide one with Cmd+K, or turn them all off in Settings, Search.
 
 What you copy stays in memory and is never written to disk, unless you save it as a snippet or a note, or turn on Keep after quitting in Settings, Clipboard. Then the copies you chose are also in the file `copies` in your folder, encrypted and readable only by your account. The key is in your keychain, or on Linux in your keyring. That protects them from someone who gets hold of the disk or a backup, and not from other apps that you run. A copy is written about ten seconds after you made it, and one you delete is gone from the file right away. Choosing Nothing deletes the file and the key. The commands you type after a `>` stay in memory, always. What a command prints, and the text read in an image you copied, goes to a file without a name, which is gone once you have it. The text in your screenshots is read on your computer and kept in a file only your account can open, on a Mac `~/Library/Caches/io.github.chloevpin.bloodcast/screenshots.tsv`. Turning it off in Settings, Files deletes that file. Anything a password manager marks as secret is never read, or is removed if the mark comes late. A password copied from an app that doesn't mark it stays in the history until you delete it or quit, and with Keep after quitting it can stay longer. One that Bloodcast makes up is marked, and never in the history.
 

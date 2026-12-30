@@ -28,7 +28,7 @@ fn check_extension(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.
             s.dirty = true
         }
         159 => {
-            expect(mut c, "and its row has a menu", s.menu.open && s.menu.items.len() == 3u64 && s.menu.items[2].danger)
+            expect(mut c, "and its row has a menu", s.menu.open && s.menu.items.len() == 4u64 && s.menu.items[2].danger && s.menu.items[3].label == "Use In")
             save_palette(mut c, s, p, "93-extension-actions")
             update(mut s, .CloseMenu)
             update(mut s, .SetMode(.All))
@@ -68,7 +68,7 @@ fn check_extension(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.
             s.dirty = true
         }
         165 => {
-            expect(mut c, "the page has the other actions", s.menu.open && s.menu.items.len() == 2u64)
+            expect(mut c, "the page has the other actions", s.menu.open && s.menu.items.len() == 3u64 && s.menu.items[2].label == "Use In")
             save_palette(mut c, s, p, "97-extension-page-menu")
             update(mut s, .Pick(1u64))
             s.dirty = true

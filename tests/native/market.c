@@ -12,6 +12,8 @@ uint64_t bloodcast_market_index(const uint8_t *bytes, size_t size, uint64_t arm)
     return size == 6 && !memcmp(bytes, "sample", 6) ? 42 : 0;
 }
 
+uint64_t bloodcast_market_names(const uint8_t *bytes, size_t size, uint64_t arm) { return bloodcast_market_index(bytes, size, arm) ? 43 : 0; }
+
 static bool allow_trash;
 uint64_t bloodcast_trash(const uint8_t *path, size_t length) {
     assert(strlen((const char *)path) == length);
@@ -43,7 +45,7 @@ static void market_download(const char *url, size_t limit, MarketJob *job) {
     market_received(job, "sample", 6);
 }
 
-static bool request(const char *place, const char *recipe, size_t n, size_t size, bool change) {
+static bool request(const char *place, const char *recipe, size_t n, size_t size, unsigned change) {
     if (!bloodcast_market_begin((const uint8_t *)place, strlen(place), (const uint8_t *)"home", 4,
                                 (const uint8_t *)recipe, n, size, change)) return false;
     pthread_mutex_lock(&lock);
@@ -51,7 +53,7 @@ static bool request(const char *place, const char *recipe, size_t n, size_t size
     done = false;
     pthread_mutex_unlock(&lock);
     bool ok = bloodcast_market_size() > 0;
-    if (ok && !n) assert(bloodcast_market_catalog() == 42);
+    if (ok && !n) assert(bloodcast_market_catalog() == (change == 2 ? 43 : 42));
     bloodcast_market_finish(0);
     return ok;
 }
@@ -84,6 +86,8 @@ int main(int argc, char **argv) {
     market_cache(&list, true);
     assert(request(list.place, "", 0, 0, false));
     assert(!request("https://example.org/else", "", 0, 0, false));
+    // What the search needs comes from the list that is here. Without one nobody is asked, or `market_download` would stop this.
+    assert(request(list.place, "", 0, 0, 2) && request("store", "", 0, 0, 2) && !request("https://example.org/else", "", 0, 0, 2));
     assert(!symlink("bin", "store/link") && !symlink("bin/run", "store/go"));
     const char *bad[] = {"", "/", "../x", "bin/../run", "bin//run", "bin/", "%2e%2e", "https://else", "run?x", "bin\\run", ".file"};
     for (unsigned i = 0; i < sizeof bad / sizeof *bad; i++) assert(!market_path(bad[i]));

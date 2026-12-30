@@ -266,6 +266,7 @@ pub fn key_hints(s: State) -> Vec<(str, str)> {
         if can_go_in(s) { out.push(("⇥", "Go In")) }
         if walked_to(s, true) is .Some(_) { out.push(("⇧⇥", "Go Up")) }
     }
+    if can_go_back(s) && !out.any(|h| h.0 == "⇧⇥") { out.push(("⇧⇥", "Go Back")) }
     out
 }
 
@@ -632,6 +633,7 @@ priv fn window_keys(s: State, mut v: ui.View<Msg>) {
     v.key(ui.KeyIn.Char { ch: 44u32 }, ui.Mods { cmd: true }, .OpenSettings)
     v.key(ui.KeyIn.Char { ch: 107u32 }, ui.Mods { cmd: true }, .OpenActions)
     v.key(ui.KeyIn.Char { ch: 121u32 }, ui.Mods { cmd: true }, .Peek)
+    v.key(ui.KeyIn.Char { ch: 117u32 }, ui.Mods { cmd: true }, .UseIn)
     v.key(ui.KeyIn.Char { ch: 112u32 }, ui.Mods { cmd: true }, .OpenFilter)
     v.key(ui.KeyIn.Char { ch: 102u32 }, ui.Mods { cmd: true }, .ToggleFavorite)
     for n in 0..9u64 { v.key(ui.KeyIn.Char { ch: 49u32 + n.to_u32() }, ui.Mods { cmd: true }, .Activate(n)) }

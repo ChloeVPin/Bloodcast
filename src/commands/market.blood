@@ -36,6 +36,8 @@ pub struct Catalog {
 pub enum MarketWork {
     Idle
     Read
+    /// Only what the search needs of it, see offered.blood.
+    Names
     Fetch
     Install
 }
@@ -51,6 +53,8 @@ pub struct Market {
     pub review: Option<u64> = .None
     pub query: str = ""
     pub pending: Option<u64> = .None
+    /// The ID of one that was offered in the search, until the list is there.
+    pub wanted: str = ""
     pub changing: str = ""
     /// The user has just agreed that the one on its way goes on running by itself, with all that is new.
     pub alone: bool = false
@@ -462,12 +466,16 @@ pub fn signed_part(bytes: [u8], key: str) -> Option<str> {
     .Some(std.text.from_utf8_slice(bytes[head..]) ?? return .None)
 }
 
+/// The list in `bytes`, for this system, when it is signed.
+fn signed_catalog(bytes: [u8], arm: u64) -> Option<Catalog> {
+    let text = signed_part(bytes, MARKET_KEY)?
+    read_market(text, "${this_os().pick("macos", "linux")}-${if arm == 1u64 { "arm64" } else { "x64" }}")
+}
+
 /// Called by the catalog worker. Only a completed index crosses into the event loop.
 @c_fn("bloodcast_market_index")
 pub fn market_index(bytes: [u8], arm: u64) -> u64 {
-    let text = signed_part(bytes, MARKET_KEY) ?? return 0u64
-    let name = "${this_os().pick("macos", "linux")}-${if arm == 1u64 { "arm64" } else { "x64" }}"
-    let .Some(c) = read_market(text, name) else { return 0u64 }
+    let .Some(c) = signed_catalog(bytes, arm) else { return 0u64 }
     std.hot.box_new_shared<Catalog>(move c)
 }
 
@@ -510,6 +518,7 @@ priv fn take_catalog(mut s: State, now: i64) needs { Native, std.sys.Fs } {
         if s.mode is .Market {
             if !s.market.catalog.groups.any(|g| g.0 == s.only) { s.only = "" }
             rebuild_around(mut s)
+            choose_wanted(mut s)
         }
     }
     if cached && (s.market.failed || when > now || now - when >= ASK_EVERY_S) {
@@ -602,8 +611,11 @@ priv fn finish_install(mut s: State, ok: bool) needs { Native, std.sys.Env, std.
     s.dirty = true
 }
 
+/// For `Native.market_begin`: read what the search needs from the list that is here, and ask nobody for another.
+const ONLY_NAMES: u64 = 2
+
 fn poll_market(mut s: State, visible: bool) needs { Native, std.sys.Env, std.sys.Fs, std.sys.Clock } {
-    if s.sandbox { return }
+    if s.sandbox || s.market.work is .Names { return }
     let open = visible && s.mode is .Market
     if !open { s.market.opened = false }
     if s.market.work is .Fetch && s.market.pending is .Some(_) && Native.market_defer() == 1u64 { s.market.work = .Idle }

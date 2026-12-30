@@ -13,6 +13,7 @@ fn poll_sources(mut s: State, visible: bool) needs { Native, std.sys.Fs, std.sys
     poll_sign_in(mut s, visible)
     poll_mark(mut s)
     poll_market(mut s, visible)
+    poll_offers(mut s, visible, std.sys.Clock.now())
     if !s.sandbox { mind_waiting(mut s, visible, std.sys.Clock.now()) }
     poll_hosts(mut s, visible)
     poll_meaning(mut s)

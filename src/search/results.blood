@@ -130,6 +130,8 @@ pub enum Action {
     /// Have the open extension do something.
     Errand(ExtensionAct)
     Market { index: u64, step: MarketStep }
+    /// Go to the extension with this ID in the marketplace.
+    Get(str)
     /// Ask what to put into a text, and then use it.
     Ask(Asking)
     /// The answer to a question that is not the last one.
@@ -227,6 +229,8 @@ struct Search {
     guess: bool = false
     /// The user's own short names, by the key of what they stand for.
     aliases: Map<str, str>
+    /// The key of what these words stood for before, see learned.blood.
+    learned: str = ""
 }
 
 /// An alias typed in full comes before everything, a sum included.
@@ -244,6 +248,7 @@ priv fn search_for(s: State, query: str) -> Search {
     let f = Search { q: ready(query), heats: Map.new<str, f64>(), aliases: Map.new<str, str>() }
     for h in s.habits { f.heats.insert(h.key.clone(), h.heat_at(s.now)) }
     for b in s.bindings { if b.alias.len() > 0u64 { f.aliases.insert(b.target.clone(), ready(b.alias)) } }
+    f.learned = learned_key(s, f.q)
     f
 }
 
@@ -279,6 +284,7 @@ pub fn rank(f: Search, sc: i64, bias: i64, key: str) -> Option<i64> {
     if short == ALIAS_SCORE { return .Some(short) }
     let best = if sc > 0 { sc + bias } else { -1 }
     if short > best { best = short }
+    if key == f.learned && key.len() > 0u64 && !f.guess && best < LEARNED_SCORE { best = LEARNED_SCORE }
     if best <= 0 { return .None }
     let heat = f.heats.lookup_str(key) ?? 0.0
     .Some(best + habit_lift(if best == short { short } else { sc }, heat))
@@ -812,6 +818,7 @@ pub fn rebuild(mut s: State) {
         .Emoji => list_emoji(mut out, mut s, mut f, typed),
         .Apps => list_apps(mut out, s, mut f),
         .Menus => add_app_menus(mut out, s, f),
+        .Use => add_takers(mut out, s, f),
     }
     sort_results(mut out)
     if s.mode is .All { finish_search(mut s, mut out, typed, f.q, walked) }

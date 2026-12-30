@@ -203,6 +203,10 @@ pub fn ask_again(mut s: State) -> Option<str> {
 /// prints has nothing to go through. Returns false elsewhere, for a folder that it can go into or out of, and where there
 /// is one question and nothing typed, so that nothing is lost.
 pub fn tab_stays(mut s: State, back: bool) -> bool {
+    if back && can_go_back(s) && !(is_asking(s) && s.asking.what.answers.len() > 0u64) {
+        update(mut s, .Back)
+        return true
+    }
     if is_reading(s) { log_next(mut s, back) }
     if is_reading(s) || is_showing(s) { return true }
     if !is_asking(s) || (asks_path(s) && (is_walking(s) || walked_to(s, back) is .Some(_))) { return false }

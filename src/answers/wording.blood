@@ -50,6 +50,9 @@ priv fn asked_way(typed: str) -> Option<(Recast, str)> {
     .None
 }
 
+/// The ways to write `text` that would change it, each with what it is called and what one types for it.
+pub fn asked_ways(text: str) -> Vec<(str, str)> { [(w.0.label(), "${w.1.split("|")[0]} $text") for w in WAYS if w.0.of(text) is .Some(_)] }
+
 /// Longer texts are turned from the clipboard history, with Paste As.
 priv const MAX_TURNED: u64 = 4096
 

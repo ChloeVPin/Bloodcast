@@ -356,6 +356,7 @@ pub fn is_told(e: Extension, what: str) -> bool { e.needs.contains(what) }
 /// What was copied last and what is selected in the app in front, as facts for `e` if it needs them. `None` while the app that it
 /// is from has not handed it over. A text that was marked secret, or copied in an app that the history skips, is not told.
 fn given_facts(mut s: State, e: Extension) -> Option<str> needs { Native } {
+    if facts_handed(s) is .Some(handed) { return .Some(handed) }
     let out = ""
     if is_told(e, "selection") {
         // Asked once each time that Bloodcast opens: it may have to make way for the app.

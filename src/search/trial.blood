@@ -1,12 +1,13 @@
-/// Looks to try out. All are off, and only a line in settings.txt turns them on: `trial = letters, place, last, columns`.
+/// What can be tried out. All of it is off, and only a line in settings.txt turns it on: `trial = letters, place, last, columns,
+/// learned`. The last one is in learned.blood.
 namespace bloodcast
 
-pub const TRIALS: [str; 4] = ["letters", "place", "last", "columns"]
+pub const TRIALS: [str; 5] = ["letters", "place", "last", "columns", "learned"]
 /// How long the rows of an extension are good enough to stand there while it is asked again, in seconds, and of how many places.
 priv const LAST_GOOD_S: i64 = 600
 priv const MOST_LAST: u64 = 8
 
-priv fn tries(s: State, what: str) -> bool { s.prefs.trial.contains(what) }
+fn tries(s: State, what: str) -> bool { s.prefs.trial.contains(what) }
 
 /// Where in `title` the letters of `query` are, as the bytes from and to, from left to right. Each of its words counts where it
 /// begins one, or else anywhere. A single word may also be the first letters of several.
@@ -98,9 +99,9 @@ pub struct LastRows {
     pub told: Told
 }
 
-/// Keep `told` for the next visit. What is typed for or secret is not kept.
+/// Keep `told` for the next visit. What is typed for, handed on or secret is not kept.
 fn keep_rows(mut s: State, asked: str, told: Told) {
-    if !tries(s, "last") || told.failed || told.rows.len() == 0u64 || (is_live(s) && s.query.len() > 0u64) { return }
+    if !tries(s, "last") || handed_here(s) is .Some(_) || told.failed || told.rows.len() == 0u64 || (is_live(s) && s.query.len() > 0u64) { return }
     s.extending.last = [LastRows { asked: l.asked.clone(), at: l.at, told: l.told.clone() } for l in s.extending.last if l.asked != asked]
     if told.rows.any(|r| r.acts.any(|a| a.hidden)) { return }
     if s.extending.last.len() >= MOST_LAST { s.extending.last = [LastRows { asked: l.asked.clone(), at: l.at, told: l.told.clone() } for l in s.extending.last[1u64..]] }
@@ -109,7 +110,7 @@ fn keep_rows(mut s: State, asked: str, told: Told) {
 
 /// Put them where they stood, until the extension has answered.
 fn stand_in(mut s: State) {
-    if !tries(s, "last") { return }
+    if !tries(s, "last") || handed_here(s) is .Some(_) { return }
     let asked = asked_of(s)
     for l in s.extending.last { if l.asked == asked && s.now - l.at < LAST_GOOD_S { s.extending.told = l.told.clone(); return } }
 }

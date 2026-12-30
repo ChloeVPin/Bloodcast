@@ -37,14 +37,16 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `hand.blood`, `native/mac/drag.m` | Moving the window with the pointer, and dragging something out of it into another app |
 | `guides.blood`, `native/mac/guides.m` | The guides, see [below](#guides). In no download |
 | `lookups.blood` | Asking, turn by turn, whether what was looked for in the background is there |
-| `selfcheck.blood`, `selfcheck_views.blood`, `selfcheck_more.blood`, `selfcheck_bar.blood`, `selfcheck_apps.blood`, `selfcheck_trash.blood`, `selfcheck_filter.blood`, `selfcheck_ending.blood`, `selfcheck_extension.blood`, `selfcheck_account.blood`, `selfcheck_abilities.blood`, `selfcheck_align.blood` | The live self-check. The last one fails when words stand beside the lines of the [guides](#guides). New steps go into `selfcheck_more.blood` |
+| `selfcheck.blood`, `selfcheck_views.blood`, `selfcheck_more.blood`, `selfcheck_bar.blood`, `selfcheck_apps.blood`, `selfcheck_trash.blood`, `selfcheck_filter.blood`, `selfcheck_ending.blood`, `selfcheck_extension.blood`, `selfcheck_account.blood`, `selfcheck_abilities.blood`, `selfcheck_handing.blood`, `selfcheck_align.blood` | The live self-check. The last one fails when words stand beside the lines of the [guides](#guides). New steps go into `selfcheck_more.blood` |
 
 ### src/search
 
 | File | Holds |
 |---|---|
 | `palette.blood` | `State`, `Msg`, the list layout and the pure `update` function |
+| `modes.blood` | The views of the palette: what they are called, and how Tab goes through them |
 | `results.blood` | What matches a query, in which order |
+| `handing.blood` | “Use In”: what of a row can be handed on, who can take it, and the way back through the steps |
 | `view.blood` | Drawing the palette: the window, the field, the open menu and the footer |
 | `view_rows.blood` | Drawing its rows and tiles, the light under the selected one, and the sheet beside a list |
 | `shape.blood` | The search as a bar, and how it unfolds to the window |
@@ -62,6 +64,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `held.blood` | Which number runs which result, while ⌘ or Ctrl is held |
 | `vacant.blood` | What a view says while it has nothing to show: something is still to come, there is nothing, or it failed |
 | `trial.blood` | Looks to try out, off unless `settings.txt` names them: `trial = letters, place, last, columns` |
+| `learned.blood` | Words that found the wrong thing, and what they meant. Off unless `settings.txt` says `trial = learned` |
 | `habits.blood` | Learned ranking and favorites |
 | `search.blood` | Fuzzy matching |
 | `phrases.blood` | Small sentences such as `quit safari` or `volume 30` |
@@ -141,6 +144,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `every.blood` | What an extension does by itself, once the user turned that on. An update that would do more of it is asked about |
 | `saving.blood` | Files that go into a folder that the user chose, and what a tool in the lock may read |
 | `used.blood` | How often an extension used what it may use, and what it was refused. Counted in memory, written while Bloodcast rests |
+| `offered.blood` | The extensions from the marketplace’s list that are offered where a search finds little |
 | `extension_reading.blood` | Reads those that are installed, a few at every turn once the first picture is there |
 | `talk.blood` | What an extension is told, what it wants first, what it may have, and when it is asked again |
 | `imports.blood` | Importing snippets and quicklinks: reading, what becomes of each, the preview |
