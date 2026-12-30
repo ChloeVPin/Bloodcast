@@ -13,6 +13,7 @@ static struct { Fetched done; void *data; } waiting[16];
 static unsigned count, stopped;
 static char path[PATH_MAX], got[1024];
 static ssize_t size;
+static off_t told;
 
 int bloodcast_input(const void *bytes, size_t len) {
     assert(!bytes && !len);
@@ -28,6 +29,7 @@ uint64_t bloodcast_locked(int folder, int kept, int in, char **argv, char **more
     assert(!strcmp(argv[1], "rows") && !*argv[2] && !argv[3]);
     assert(!strcmp(more[0], "r/a") && !strcmp(more[1], "w/b") && !more[2]);
     size = read(in, got, sizeof got);
+    told = lseek(in, 0, SEEK_END);
     return 17;
 }
 
@@ -126,4 +128,11 @@ int main(int argc, char **argv) {
     assert(count == 10 && bloodcast_talk_ready(talk));
     bloodcast_talk_close(talk);
     puts("PASS Linux file saves, links and late answers after cancellation");
+    assert(!unlink("kept") && !rename("real", "kept"));
+    talk = bloodcast_talk_open();
+    for (unsigned i = 0; i < 5; i++) fetch(talk, "");
+    for (unsigned i = 10; i < 15; i++) reply(i, 200, NULL, MOST_CAME);
+    assert(bloodcast_talk_ready(talk) && start(talk) == 17 && told > 16 << 20 && told < 17 << 20);
+    bloodcast_talk_close(talk);
+    puts("PASS Linux all that came for one question has an end");
 }

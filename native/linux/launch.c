@@ -390,7 +390,8 @@ static void close_watch(int *fd) {
 
 void bloodcast_cancel_tool(Tool *t) {
     t->failed = true;
-    if (t->process >= 0) kill(-t->pid, SIGKILL);
+    // Also what it started and left running.
+    kill(-t->pid, SIGKILL);
     close_watch(&t->pipe);
     finish(t);
 }

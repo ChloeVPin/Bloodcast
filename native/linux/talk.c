@@ -11,6 +11,7 @@
 
 typedef struct Answer {
     struct Answer *next;
+    struct Talk *talk;
     bool pending, discarded;
     Tool *tool;
     int folder, error;
@@ -80,6 +81,7 @@ static Answer *place(uint64_t talk) {
     if (!a) abort();
     a->folder = -1;
     a->error = -1;
+    a->talk = t;
     *t->end = a;
     t->end = &a->next;
     return a;
@@ -146,8 +148,10 @@ static void fill(Text *body, int code, void *data) {
     if (a->discarded) { drop(a); return; }
     a->pending = false;
     a->tool = NULL;
+    size_t all = a->save ? 0 : body->len;
+    for (Answer *one = a->talk->first; one; one = one->next) all += one->body.len;
     if (code >= 300) a->error = -code;
-    else if (code >= 200 && body->len <= MOST_CAME) {
+    else if (code >= 200 && body->len <= MOST_CAME && all <= MOST_IN_ALL) {
         if (!a->save) {
             a->body = *body;
             *body = (Text){};
