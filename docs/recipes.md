@@ -73,7 +73,7 @@ Every line of an answer means what it does in [an extension](extensions.md): `ro
 | `date`, `ago`, `clock`, `iso` | from a time as text or as seconds |
 | `unix` | the seconds of a time that the user typed, such as `18:30` or `2027-01-05 18:30`, in their own zone unless it says one |
 | `clip:60`, `line`, `word:2`, `before:X`, `after:X`, `last:X`, `trim` | a part of it |
-| `lower`, `upper`, `capital`, `replace:A=B` | in `replace`, `\n` and `\t` are a new line and a tab |
+| `lower`, `upper`, `capital`, `capital:words`, `replace:A=B` | in `replace`, `\n` and `\t` are a new line and a tab |
 | `length` | how long it is, in bytes |
 | `tally:words` | how many `chars`, `visible` ones, `lines`, `words`, `sentences`, `paragraphs`, or `seconds` to read it |
 | `cut:6,6` | six bytes, from the seventh on |

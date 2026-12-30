@@ -273,7 +273,7 @@ pub fn part_at(k: Known, path: str) -> kit.Json {
         "more" => if kit.further(k.ask).len() > 0u64 { Option.Some(piece(kit.further(k.ask), rest, "\t")) } else { .None }
         "header" => if k.heads.len() > 0u64 { Option.Some(header_in(k.heads, rest)) } else { .None }
         // With a path behind it, such as `home.runs`, it is a part of an answer.
-        "now" | "moment" | "language" | "home" | "filter" | "clipboard" | "selection" => if rest.len() == 0u64 { Option.Some(kit.fact(k.ask, first)) } else { .None }
+        "now" | "moment" | "language" | "home" | "every" | "filter" | "clipboard" | "selection" => if rest.len() == 0u64 { Option.Some(kit.fact(k.ask, first)) } else { .None }
         _ => .None
     }
     if first == "refusal" && k.refusal.len() > 0u64 { return if rest.len() > 0u64 { kit.json(k.refusal).at(rest) } else { text_part(kit.reason(k.refusal)) } }
