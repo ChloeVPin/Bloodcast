@@ -357,7 +357,8 @@ fn palette_grip(s: State, w: ui.Scene<Msg>, x: f32, y: f32) -> bool {
 fn palette_place(room: ui.Rect, moved: Away) -> (f32, f32) {
     let usual = usual_place(room)
     let x = std.f32.max(room.x, std.f32.min(usual.0 + moved.right.to_f32(), room.x + room.w - WIN_W))
-    let y = std.f32.max(room.y, std.f32.min(usual.1 - moved.down.to_f32(), room.y + room.h - WIN_H))
+    // Where not all of it fits, its upper edge does: there one types.
+    let y = std.f32.min(std.f32.max(room.y, usual.1 - moved.down.to_f32()), room.y + room.h - WIN_H)
     // On whole points, or a 1x display would blur everything.
     (std.f32.round(x), std.f32.round(y))
 }
