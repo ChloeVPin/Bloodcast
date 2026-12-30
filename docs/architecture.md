@@ -43,7 +43,8 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 |---|---|
 | `palette.blood` | `State`, `Msg`, the list layout and the pure `update` function |
 | `results.blood` | What matches a query, in which order |
-| `view.blood` | Drawing the palette |
+| `view.blood` | Drawing the palette: the window, the field, the open menu and the footer |
+| `view_rows.blood` | Drawing its rows and tiles, the light under the selected one, and the sheet beside a list |
 | `shape.blood` | The search as a bar, and how it unfolds to the window |
 | `drop.blood` | The list of the views that comes out of the bar |
 | `bubbles.blood` | The views as bubbles beside the bar, and how they melt into it |
