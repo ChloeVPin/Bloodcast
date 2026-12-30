@@ -331,12 +331,15 @@ priv fn places_text(v: f64, usual: u8, small: f64, most: u8) -> str {
         end -= 1
         places -= 1
     }
+    // What has no places has no point either.
+    if out.byte(end - 1u64) == 46u8 { end -= 1 }
     out[0u64..end].clone()
 }
 
 priv fn exchanged_text(v: f64, code: str) -> str {
     let digits = grouped(places_text(v, if WHOLE_MONEY.split(" ").contains(code) { 0u8 } else if FINE_MONEY.split(" ").contains(code) { 3u8 } else { 2u8 }, 0.1, 3u8))
-    let minus = if v < 0.0 { "-" } else { "" }
+    // So little that only zeros show is not less than nothing.
+    let minus = if v < 0.0 && std.bytes.of_str(digits).any(|b| b > 48u8 && b < 58u8) { "-" } else { "" }
     let signs = MONEY_SIGNS.split(" ")
     if signs.find_index(|x| x == code) is .Some(i) { "$minus${signs[i + 1u64]}$digits" } else { "$minus$digits $code" }
 }
