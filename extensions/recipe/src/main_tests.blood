@@ -285,6 +285,11 @@ test "lines are put in order, and numbers written in another base" {
     assert padded("7", 3u64, "0") == "007" && padded("1234", 3u64, "0") == "1234"
 }
 
+test "how much is drawn can come from braces" {
+    let a = kit.Ask { command: "x", typed: "ab", facts: [("luck", "1")] }
+    assert one("let n 7\nrow {typed|draw:{n}|length}", a).contains("row 7")
+}
+
 test "chance draws the same within an answer, and something else the next time" {
     let a = kit.Ask { command: "x", typed: "abc", facts: [("luck", "1")] }
     let b = kit.Ask { command: "x", typed: "abc", facts: [("luck", "2")] }
@@ -299,4 +304,82 @@ test "chance draws the same within an answer, and something else the next time" 
     assert !seen.contains("row 0") && !seen.contains("row 7")
     let mixed = one("each numbers 1 to 30\nshuffle\nrow {.}\nend", a)
     assert mixed.split("\n").len() == 31u64 && mixed.contains("row 30\n") && !mixed.starts_with("row 1\nrow 2\nrow 3\n")
+}
+
+test "what to say instead can come from braces" {
+    let a = kit.Ask { command: "x", facts: [("clipboard", "from clip")] }
+    assert one("row {typed|or:{clipboard}|upper}", a) == "row FROM CLIP\n"
+    assert one("let from BBC\nrow {typed|replace: - {from}=}", kit.Ask { command: "x", typed: "A - b - BBC" }) == "row A - b\n"
+    assert one("let q {typed|or:{clipboard}}\nwhen q\nrow {q}\nelse\nnothing None\nend", kit.Ask { command: "x" }) == "nothing None\n"
+}
+
+test "a dot in braces parts nothing, and a condition can be reckoned" {
+    let a = kit.Ask { command: "x", typed: "7" }
+    assert one("row A\nnote {typed|map:7=Seven · odd,*=no} · {gone} · {typed}", a) == "row A\nnote Seven · odd · 7\n"
+    assert one("when =typed > 5 && typed % 2 == 1\nrow yes\nelse\nrow no\nend\nwhen =typed > 7\nrow no\nend", a) == "row yes\n"
+}
+
+test "page lines from a loop are one page" {
+    let got = one("page # A\neach numbers 1 to 3\npage - {.}\nend", kit.Ask { command: "x" })
+    assert got == "page # A\\n- 1\\n- 2\\n- 3\n"
+}
+
+test "a row without a title takes only its own lines along, and in a list the whole element" {
+    let a = kit.Ask { command: "x", typed: "7" }
+    assert one("row {gone}\nbeside A\ncopy B\nlabel C\nrow D\nnote {typed}", a) == "row D\nnote 7\n"
+    assert one("each words a b\nwhen . = a\nrow {gone}\nend\nrow {.}\nend\nrow E", a) == "row b\nrow E\n"
+}
+
+test "a field of a site called answer is read where nothing was asked" {
+    let a = kit.Ask { command: "x", came: [.Text("{\"answer\":\"Ada\"}")] }
+    assert one("fetch https://x.example\nrow {answer}", a) == "row Ada\n"
+}
+
+test "a block for every command gives way to one of its own" {
+    let r = "[a]\nrow A\n[* one]\nrow Any {value}\n[b one]\nrow B {value}\n[do * go]\nsay Went {value}\n[*]\nrow Rest"
+    let a = kit.Ask { command: "a", value: "one x" }
+    assert cook(r, "", a).text == "row Any x\n"
+    a.command = "b"
+    assert cook(r, "", a).text == "row B x\n"
+    a.value = ""
+    assert cook(r, "", a).text == "row Rest\n"
+    a.command = "a"
+    assert cook(r, "", a).text == "row A\n"
+    a.does = true
+    a.value = "go 1"
+    assert cook(r, "", a).text == "say Went 1\n"
+}
+
+test "a part stands wherever it is used, and one that uses itself ends" {
+    let r = "[part acts]\ncopy {.}\nlabel L\n[part all]\neach words {typed}\nrow {.}\nuse acts\nend\n[x]\nuse all\nrow End\nuse gone\n[y]\nrow Y\nuse self\n[part self]\nnote N\nuse self"
+    assert cook(r, "", kit.Ask { command: "x", typed: "p q" }).text == "row p\ncopy p\nlabel L\nrow q\ncopy q\nlabel L\nrow End\n"
+    assert cook(r, "", kit.Ask { command: "y" }).text.starts_with("row Y\nnote N\n")
+}
+
+test "a path can have a name in it" {
+    let a = kit.Ask { command: "x", came: [.Text("{\"h\":{\"t\":[5,6,7]}}")] }
+    assert one("fetch https://a.example\neach numbers 1 to 2\nlet i {.}\nrow {h.t.{i}} {h.t.{i}|plus:1}\nend", a) == "row 6 7\nrow 7 8\n"
+}
+
+test "a part of an answer is gone into once" {
+    let a = kit.Ask { command: "x", came: [.Text("{\"a\":{\"b\":{\"c\":4}},\"d\":5}")] }
+    assert one("fetch https://a.example\neach part a.b\nrow {c} {d}\nend\neach part gone\nrow N\nend", a) == "row 4 5\n"
+}
+
+test "a name of the recipe's own comes before one that is always there" {
+    let a = kit.Ask { command: "x", typed: "t", facts: [("home", "/h")] }
+    assert one("row {home}", a) == "row /h\n"
+    assert one("let home Leeds\nlet nr 7\nrow {home} {nr} {typed}", a) == "row Leeds 7 t\n"
+}
+
+test "an answer that is one text in JSON is that text" {
+    assert one("fetch https://a.example\nrow {.}", kit.Ask { command: "x", came: [.Text("\"https://b.example/1\"")] }) == "row https://b.example/1\n"
+}
+
+test "a list is sorted as versions, as times, and turned around" {
+    let a = kit.Ask { command: "x", typed: "1.9.0 1.10.0 1.10.0-beta.2 1.10.0-beta.10" }
+    assert one("each words {typed}\nsort . down\nrow {.}\nend", a) == "row 1.10.0\nrow 1.10.0-beta.10\nrow 1.10.0-beta.2\nrow 1.9.0\n"
+    assert one("each words {typed}\nreverse\ntake 1\nrow {.}\nend", a) == "row 1.10.0-beta.10\n"
+    let feed = kit.Ask { command: "x", came: [.Text("[{\"d\":\"Mon, 28 Dec 2026 10:00:00 GMT\"},{\"d\":\"Tue, 29 Dec 2026 09:00:00 GMT\"},{\"d\":\"Fri, 25 Dec 2026 09:00:00 GMT\"}]")] }
+    assert one("fetch https://a.example\neach .\nsort d down\nrow {d|word:2}\nend", feed) == "row 29\nrow 28\nrow 25\n"
 }

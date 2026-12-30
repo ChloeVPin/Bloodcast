@@ -45,16 +45,17 @@ Every line of an answer means what it does in [an extension](extensions.md): `ro
 | `each tags NAME`, `each feed` | Tags of a page, with `{in}` and `{said}`. A feed, with `{title}`, `{link}`, `{date}`, `{by}`, `{about}`, `{picture}` |
 | `each letters TEXT`, `each words TEXT`, `each numbers 1 to 12` | Letters, words or numbers, as `{.}` |
 | `shuffle` | Right under `each`: in any order |
-| `match TEXT`, `sort PATH down`, `take 20` | Right under `each`: what has all typed words in it, in this order, at most so many. `sort {order} down` takes the path from braces |
-| `when CONDITION` … `else` … `end` | `name`, `!name`, `name = x`, `name != x`, `name > 5`, `name < 5`, `name has x`, `name in LIST` for what it remembers |
+| `match TEXT`, `sort PATH down`, `reverse`, `take 20` | Right under `each`: what has all typed words in it, in this order, turned around, at most so many. Numbers, versions and times are sorted as what they are. `sort {order} down` takes the path from braces |
+| `when CONDITION` … `else` … `end` | `name`, `!name`, `name = x`, `name != x`, `name > 5`, `name < 5`, `name has x`, `name in LIST` for what it remembers, `=price > 5 && left > 0` to reckon; `!` in front turns any of them round |
 | `let NAME TEXT` | Remember it as `{NAME}` |
+| `read NAME TEXT` | Read the JSON in a text, such as on the clipboard, for `each NAME` |
 | `set NAME TEXT` | Give it another text, also from inside `each`: `set sum {=sum + price}`, `set out {out}{.}` |
 
 ## Braces
 
 `{owner.login}` and `{versions.0.name}` are paths. `{homepage, repository}` is the first that says something. What an inner list lacks is looked up in the outer one.
 
-`{typed}`, `{value}`, `{value.2}`, `{nr}`, `{set.ID}`, `{answer.ID}`, `{filter}`, `{now}`, `{language}`, `{home}`, `{clipboard}`, `{selection}` and `{selection.files}` are always there. The last is a list: `each selection.files` with `{.}`, or `{selection.files.0}`. `{secret:ID}` is filled in later, only in a request.
+`{typed}`, `{value}`, `{value.2}`, `{nr}`, `{set.ID}`, `{answer.ID}`, `{filter}`, `{now}`, `{language}`, `{home}`, `{clipboard}`, `{selection}` and `{selection.files}` are always there. A name that the recipe gives with `let` comes before them. `{selection.files}` is a list: `each selection.files` with `{.}`, or `{selection.files.0}`. `{secret:ID}` is filled in later, only in a request.
 
 `{refusal}` is why the last site refused, in its own words, and `{refusal.errors.0.message}` a part of that: `failed 422 {refusal}`. `{header.x-total}` is a header that was asked for with `answer-header X-Total`, and `{header.link.next}` the address of the next page in one called `Link`.
 
@@ -66,7 +67,7 @@ Every line of an answer means what it does in [an extension](extensions.md): `ro
 | `times:N`, `over:N`, `plus:N` | reckon with one number |
 | `sum`, `sum:PATH` | of a list |
 | `base:16`, `from:2`, `pad:3` | a whole number in another base, and back, and with noughts in front |
-| `later:N` | a time of day such as `23:00`, N minutes later, or earlier below nought. `times`, `over`, `plus` and `later` take braces |
+| `later:N` | a time of day such as `23:00`, N minutes later, or earlier below nought. `or`, `then`, `replace`, `draw`, `times`, `over`, `plus` and `later` take braces |
 | `date`, `ago`, `clock`, `iso` | from a time as text or as seconds |
 | `unix` | the seconds of a time that the user typed, such as `18:30` or `2027-01-05 18:30`, in their own zone unless it says one |
 | `clip:60`, `line`, `word:2`, `before:X`, `after:X`, `last:X`, `trim` | a part of it |
