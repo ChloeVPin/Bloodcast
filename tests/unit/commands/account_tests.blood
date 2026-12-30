@@ -25,6 +25,14 @@ test "an account that leaves its sites is not taken" {
     assert days_with("tokens {server}/token") is .None
 }
 
+test "the page to sign in on can't bring words that only Bloodcast says" {
+    for name in ["redirect_uri", "code_challenge", "state", "client_id", "Redirect_URI", "redirect%5Furi"] {
+        let bad = CALENDAR.replace("https://accounts.example.com/o/auth", "https://accounts.example.com/o/auth?a=1&$name=https://evil.example")
+        assert read_extension("days", bad) is .None
+    }
+    assert read_extension("days", CALENDAR.replace("example.com/o/auth", "example.com/o/auth?tenant=me")) is .Some(_)
+}
+
 test "the user's own server can have the account" {
     let text = "name Hub\nneeds internet {server}\nsetting server Server\nkind site\nmust\nsetting account Account\nkind account\nsign-in {server}/oauth/authorize\ntokens {server}/oauth/token\nclient abc\ncommand all All\n"
     let e = read_extension("hub", text) ?? days()

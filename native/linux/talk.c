@@ -11,6 +11,7 @@
 
 typedef struct Answer {
     struct Answer *next;
+    struct Talk *talk;
     bool pending, discarded;
     Tool *tool;
     int folder, error;
@@ -142,6 +143,7 @@ static Answer *place(uint64_t talk) {
     if (!a) abort();
     a->folder = -1;
     a->error = -1;
+    a->talk = t;
     *t->end = a;
     t->end = &a->next;
     return a;
@@ -208,8 +210,10 @@ static void fill(Text *body, int code, void *data) {
     if (a->discarded) { drop(a); return; }
     a->pending = false;
     a->tool = NULL;
+    size_t all = a->save ? 0 : body->len;
+    for (Answer *one = a->talk->first; one; one = one->next) all += one->body.len;
     if (code >= 300) a->error = -code;
-    else if (code >= 200 && body->len <= MOST_CAME) {
+    else if (code >= 200 && body->len <= MOST_CAME && all <= MOST_IN_ALL) {
         if (!a->save) {
             a->body = *body;
             *body = (Text){};
@@ -257,15 +261,15 @@ void bloodcast_talk_fetch(uint64_t talk, const uint8_t *bytes, size_t len) {
     bloodcast_ask_for(p, 5, MOST_CAME, answered, a);
 }
 
-// After the six parts come the folder with the secrets, what else is wanted, and four for each piece (sent.h).
+// After the six parts come the folder of the extension, what else is wanted, and four for each piece (sent.h).
 void bloodcast_talk_send(uint64_t talk, const uint8_t *bytes, size_t len) {
     Answer *a = place(talk);
-    char *p[105], *secrets;
+    char *p[105], *own;
     size_t count = a ? parts_of(bytes, len, p, 104) : 0;
     if (count < 12 || !to_file(a, p)) return;
     a->pending = true;
     // What is left out is the folder and the name.
-    secrets = p[6], p[6] = p[7], p[7] = secrets;
+    own = p[6], p[6] = p[7], p[7] = own;
     p[5] = p[3], p[4] = p[2], p[3] = p[1], p[2] = p[0];
     bloodcast_ask_for(p + 2, count - 2, MOST_CAME, answered, a);
 }

@@ -52,6 +52,7 @@ priv fn read_one(folder: str, name: str, secrets: str) -> Option<Extension> need
     let size: u64 = if stat is .Ok(st) { st.len } else { 0u64 }
     if size == 0u64 || size > MOST_ABOUT { return .None }
     let e = read_extension(name, std.sys.Fs.read_text(about) ?? "")?
+    e.from_market = std.sys.Fs.exists("$folder/.market") ?? false
     if !["recipe.txt", "run"].any(|f| std.sys.Fs.exists("$folder/$f") ?? false) { return .None }
     if e.settings.len() > 0u64 || secrets.len() > 0u64 { read_settings(mut e, load_text("$folder/settings.txt"), if secrets.len() > 0u64 { load_text(secrets) } else { "" }) }
     .Some(e)

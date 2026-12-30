@@ -119,6 +119,31 @@ test "a failure says why, and nothing comes once the view is closed" {
     assert !is_extending(s) && s.mode is .All
 }
 
+/// What Return does with `what` in a row that opens it.
+priv fn opens_for(what: str) -> Action {
+    let s = with_trees()
+    s.home = "/me"
+    open_trees(mut s, "all trees")
+    take_told(mut s, asked_of(s), "row Oak\nopen $what\n", 0u64, false)
+    s.results[0].action.clone()
+}
+
+test "an extension opens pages, documents and apps, and only shows a file that could run something" {
+    for page in ["https://example.org/a", "mailto:ann@example.org", "example.org/run.sh"] { assert opens_for(page) is .Open(_) }
+    for file in ["~/Pictures/oak.PNG", "/me/.bloodcast/extensions/trees/kept/leaf.pdf", "/Applications/Safari.app", "/System/Applications/Utilities/Terminal.app", "~/Applications/Tree.app"] { assert opens_for(file) is .Open(_) }
+    for file in ["/me/.bloodcast/extensions/trees/kept/a.command", "~/a.sh", "~/Downloads/Tree.app", "/bin/ls", "~/a.png/", "~/a.png.terminal", "/Applications/../me/kept/Tree.app", "/Applications/Tree.app/Contents/MacOS/tree", "~/Tree.workflow", "~/a.webloc", "~", "/"] { assert opens_for(file) is .Reveal(_) }
+    for link in ["file:///me/a.command", "FILE:/me/a.command", "file://localhost/bin/ls"] { assert opens_for(link) is .None }
+}
+
+test "names say what they are: nothing turns them round or hides in them" {
+    let e = read_extension("a", "name In\u{202E}voice\nabout a\u{2066}b\u{7}c\nneeds internet a\u{202E}.example\ncommand a \u{202D}A\n") ?? Extension { id: "", name: "" }
+    assert e.name == "Invoice" && e.about == "abc" && e.needs == ["internet a.example"] && e.commands[0].name == "A"
+    let t = read_told("row oak\u{202E}gnp.exe\nnote \u{2067}x\u{1B}[1m\ncopy a\u{202E}b\nlabel \u{202E}Copy\n")
+    assert t.rows[0].title == "oakgnp.exe" && t.rows[0].note == "x[1m" && t.rows[0].acts[0].value == "a\u{202E}b" && t.rows[0].acts[0].label == "Copy"
+    // Joined emoji and marks of right-to-left words stay.
+    assert one_line("👩\u{200D}🌾 \u{200F}א", 20u64) == "👩\u{200D}🌾 \u{200F}א"
+}
+
 test "a secret that an extension copies stays out of the history" {
     let s = with_trees()
     s.prefs.clipboard = true

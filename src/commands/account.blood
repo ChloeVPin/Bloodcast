@@ -58,7 +58,7 @@ pub fn read_account(mut a: Account, word: str, said: str) -> bool {
         "basic" => a.basic = true
         "extra" => {
             let at = std.text.find(said, "=") ?? 0u64
-            if at > 0u64 && a.extras.len() < MOST_EXTRAS && !OURS.any(|o| o == said[0u64..at]) { a.extras.push((said[0u64..at].clone(), said[at + 1u64..].clone())) }
+            if at > 0u64 && a.extras.len() < MOST_EXTRAS && !OURS.any(|o| o == said[0u64..at].lower()) { a.extras.push((said[0u64..at].clone(), said[at + 1u64..].clone())) }
         }
         "port" => a.port = std.num.parse_u64(said) ?? 1u64
         "who" => {
@@ -97,7 +97,14 @@ priv fn may_get_token(e: Extension, address: str) -> bool {
 pub fn whole_account(e: Extension, a: Account) -> bool {
     let page = site_named(a.sign_in)
     let shown = if page.len() > 0u64 { e.settings.any(|x| x.id == page && x.kind == "site") } else { host_to_ask(a.sign_in) is .Some(_) }
-    shown && !a.sign_in.contains("#") && may_get_token(e, a.tokens) && (a.who.len() == 0u64 || (may_get_token(e, a.who) && a.who_at.len() > 0u64)) && (a.port == 0u64 || (a.port >= 1024u64 && a.port < 65536u64))
+    shown && !a.sign_in.contains("#") && !says_ours(a.sign_in) && may_get_token(e, a.tokens) && (a.who.len() == 0u64 || (may_get_token(e, a.who) && a.who_at.len() > 0u64)) && (a.port == 0u64 || (a.port >= 1024u64 && a.port < 65536u64))
+}
+
+/// Whether the address of a page has a word in it that only Bloodcast says: some services listen to the first of two.
+priv fn says_ours(address: str) -> bool {
+    let at = std.text.find(address, "?") ?? return false
+    let words = address[at + 1u64..].clone()
+    words.split("&").any(|p| OURS.any(|o| o == from_form(p.split("=")[0u64].clone()).lower().trim()))
 }
 
 /// Where the browser leads back to, on `port`.

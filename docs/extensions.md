@@ -36,12 +36,13 @@ live
 | --- | --- |
 | `icon SIGN` | The name of a sign of Bloodcast, or a drawing of its own: the path of an SVG of 16 by 16, such as `M3 8h10M8 3v10`, drawn with a line of 1.5 and round ends. Only `M L H V C A Z`, small or large, and round arcs |
 | `kind WORD` | Where it stands in the marketplace: `text`, `code`, `tools`, `colors`, `apps`, `web`, `files`, `images` or `audio`. Before the first setting and command |
-| `needs internet HOST` | Bloodcast may ask this site for it. `*.example.org` stands for all below it, `{ID}` for the site in a setting, `{typed}` for one that the user [types](#what-the-user-allows). A program on the same computer is `http://localhost:8765` |
-| `needs folder PATH` | It may read what is in there. `~` is the home folder. `needs folder PATH write` lets it change things too |
-| `needs tool NAME` | Bloodcast may run this command line tool for it |
-| `needs app NAME` | Bloodcast may tell this app something for it, in AppleScript. Only on a Mac |
+| `needs internet HOST` | Bloodcast may ask this site for it. `*.example.org` stands for all below it, `*.org` for nothing, `{ID}` for the site in a setting, `{typed}` for one that the user [types](#what-the-user-allows). A program on the same computer is `http://localhost:8765` |
+| `needs folder PATH` | It may read what is in there. `~` is the home folder. `needs folder PATH write` lets it change things too. Never the whole home folder, nor what is in `~/.bloodcast`. What the system starts by itself is only read: hidden folders, programs, and `~/Library` but for a folder in `Application Support`, `Mobile Documents` or `CloudStorage` |
+| `needs tool NAME` | Bloodcast may run this command line tool for it. The tool is not in the lock: it can do all that the user can, and the marketplace says so. It takes no extension with a tool that runs anything, such as `sh`, `python3`, `osascript` or `env` |
+| `needs app NAME` | Bloodcast may tell this app something for it, in AppleScript. Only on a Mac. Terminal, Finder, System Events and Shortcuts can do all that the user can, and the marketplace says so |
 | `needs clipboard`, `needs selection` | It is told what was copied last, or what is selected in the app in front: a text, or files in Finder |
 | `setting ID Title` | Something to fill in. Then `about`, `start VALUE`, `link URL` to where it is found, `must`, and `kind text`, `secret`, `switch`, `site`, `folder`, `file`, `app`, `browser`, `long` for several lines, [`account`](#signing-in) or `choice` with lines `choice VALUE Title` |
+| `site HOST` | Below a `secret` or an `account`: the site that it belongs to, as in `needs internet`. A line for each. It goes nowhere else. Without the line it belongs to the only site that the extension needs, and with more than one to none |
 | `command ID Title` | One thing to find in the search. Then `about`, `words`, `icon`, `hint` |
 | `live` | It makes its rows from what is typed. Without it Bloodcast narrows them down |
 | `quiet` | It has nothing to show: Return does it, with the search closed |
@@ -79,7 +80,7 @@ must
 
 Register `http://127.0.0.1/signin` there as the address that it leads back to, with `:N` behind `127.0.0.1` for a `port`.
 
-`{secret:account}` in a request is the token, for the sites that the extension needs. Bloodcast renews it before it runs out, and once when a site answers 401. The program sees neither. **Sign Out** in the menu forgets it on this computer. The service still lists the app until it is removed there.
+`{secret:account}` in a request is the token, for the sites that it belongs to. With more than one `needs internet` say `site HOST` here too. Bloodcast renews it before it runs out, and once when a site answers 401. The program sees neither. **Sign Out** in the menu forgets it on this computer. The service still lists the app until it is removed there.
 
 ## What it is asked
 
@@ -87,13 +88,13 @@ Register `http://127.0.0.1/signin` there as the address that it leads back to, w
 
 Its input is a list of parts, each after a line with its length in bytes. One that failed is only a line: `-404` for the error of a site, and `-1` for everything else. The first are facts, a line each. The others answer what it wanted, in the order in which it did.
 
-With `refusals` among what it wants, `-422 LENGTH` has what the site said behind it, at most 64 KB. With `answer-header`, ` headers LENGTH` at the end of the line is the length of those that come first, a line `name value` each. What it sent of a secret is taken out of both, and a site that refuses the secret itself with 401 is not quoted.
+With `refusals` among what it wants, `-422 LENGTH` has what the site said behind it, at most 64 KB. With `answer-header`, ` headers LENGTH` at the end of the line is the length of those that come first, a line `name value` each. What it sent of a secret is taken out of both, and when a piece of 8 letters or digits is left, all of it. A site that refuses the secret itself with 401 is not quoted.
 
 | Fact | |
 | --- | --- |
 | `set ID VALUE` | A setting. Of a secret only that it is there: `set token yes` |
 | `filter VALUE` | The choice beside the search field |
-| `answer ID TEXT` | What was said to a question |
+| `answer ID TEXT` | What was said to a question. For one of `kind secret` a TEXT that [stands for it](#what-it-wants-first) |
 | `clipboard TEXT`, `selection TEXT`, `file PATH` | If it needs them. A `file` for each one that is selected |
 | `more VALUE` | The [next page](#what-it-answers) is wanted, and only that |
 | `every yes` | It runs by itself |
@@ -119,16 +120,16 @@ With `refusals` among what it wants, `-422 LENGTH` has what the site said behind
 
 | Word | |
 | --- | --- |
-| `copy`, `paste`, `open`, `show` | Copy, paste into the app in front, open an address, file or app, show a file in its folder. A row without any copies its title |
-| `with APP` | After `open`: in this app. Only one that the user chose, in a setting or a question of `kind app` or `browser`, or one that it names with `needs app`. Else it opens as usual |
+| `copy`, `paste`, `open`, `show` | Copy, paste into the app in front, open an address, a document or an installed app, show a file in its folder. `open` only shows any other file. A row without any copies its title |
+| `with APP` | After `open`: in this app. Only one that the user chose, in a setting or a question of `kind app` or `browser`, or one that it names with `needs app`. A terminal has to be named. Else it opens as usual |
 | `copy-picture FILE` | Copy a picture in `kept/`, at most 4 MB |
 | `clear-clipboard` | Empty the clipboard. The user is asked first |
 | `remind SECONDS NAME` | An alarm for this time, in seconds since 1970 |
 | `copy-secret TEXT` | Copy a password or the like: it stays out of the clipboard history, and other apps are told so |
 | `go VALUE` | Another list: it is asked for rows with `VALUE` |
-| `page TEXT` | A page to read. `#` and `##` are headings, `-` a list, and code, bold and links as in Markdown |
+| `page TEXT` | A page to read. `#` and `##` are headings, `-` a list, and code, bold and links as in Markdown. 2000 lines of it are shown |
 | `do VALUE`, `ask VALUE` | It is asked to do it, then for its rows again. `ask` asks the user first, for what destroys something |
-| `question ID Title` | After `do`: ask this first. Then `kind`, `choice`, `start`, `about` and `link` as for a setting |
+| `question ID Title` | After `do`: ask this first. Then `kind`, `choice`, `start`, `about` and `link` as for a setting, and `site` below a `secret` |
 | `settings ID` | Its settings, or the one called `ID`, such as a token that a site refused |
 
 **A page** in place of rows: `page TEXT`, and then what can be done with it.
@@ -139,7 +140,7 @@ With `refusals` among what it wants, `-422 LENGTH` has what the site said behind
 
 | Word | |
 | --- | --- |
-| `fetch URL` | Then `method` (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `REPORT` or `PROPFIND`), `header Name: value`, `body TEXT`. `save NAME` keeps the answer as a file in `kept/`. At most 4 MB, encrypted unless it goes to this computer or a device that the user set, and never from another site than the one named |
+| `fetch URL` | Then `method` (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `REPORT` or `PROPFIND`), `header Name: value`, `body TEXT`. `save NAME` keeps the answer as a file in `kept/`. At most 4 MB, and 16 MB for all of a row, encrypted unless it goes to this computer or a device that the user set, and never from another site than the one named. `Host` and what says how it is sent can't be set |
 | `answer-header NAME` | Under `fetch`: this header of the answer too, such as `link` or `x-ratelimit-reset`. At most 10 |
 | `refusals` | Anywhere: what a site says when it refuses |
 | `send FILE` | Under `fetch`: this file is the body |
@@ -149,7 +150,13 @@ With `refusals` among what it wants, `-422 LENGTH` has what the site said behind
 
 A file that is sent has at most 100 MB. It lies in a folder that the extension needs, in `kept/`, or the user chose it: as the answer to a question of `kind file`, in a setting of that kind, or by selecting it in Finder. A link in its place is refused. The program can't choose one for the user, and sees only its path.
 
-`{secret:ID}` in an address, header or body becomes the secret, `{base64:TEXT}` its TEXT in Base64, and `{sha256:TEXT}` a hash in hexadecimal. `{hmac-sha256:KEY|TEXT}` signs TEXT. Both know `sha1` and `sha512` too, and there is `{md5:TEXT}`. `{bytes64:HEX}` turns a hash into Base64, `{encode:TEXT}` is for an address, and a KEY that begins with `hex:` is one in hexadecimal. The program never sees a secret, and one only goes to a site that the extension needs.
+`{secret:ID}` in an address, header or body becomes the secret, `{base64:TEXT}` its TEXT in Base64, and `{sha256:TEXT}` a hash in hexadecimal. `{hmac-sha256:KEY|TEXT}` signs TEXT. Both know `sha1` and `sha512` too, and there is `{md5:TEXT}`. `{bytes64:HEX}` turns a hash into Base64, `{encode:TEXT}` is for an address, and a KEY that begins with `hex:` is one in hexadecimal. The program never sees a secret, and one only goes to the `site` that it belongs to.
+
+What the user typed for a question of `kind secret` works in the same way: the program gets a text that stands for it, such as `{secret:answer:5a01:pin}`. Bloodcast fills it in in a request, with quotation marks as JSON wants them, in the `input` of a tool and in `copy`. In an address write `{encode:…}` around it.
+
+## Updates
+
+The user is asked again when an update needs more, signs in elsewhere or names another `site` for a secret. A secret for another site than before is forgotten, and so is a folder, file, site or app that was filled in as something else. **Settings** shows all that it needs.
 
 ## What the user allows
 
@@ -161,8 +168,8 @@ A device in the same network that has made its own certificate is shown once: "N
 
 ## By itself
 
-A command with `every` can run while the search is closed. The user turns that on in its menu, with **Run in the Background**. It is asked `run do COMMAND`, with the fact `every yes`, and hears nothing of the clipboard or the selection. Only `say TEXT` counts, which comes as a notification: say something only when there is news, and note in `kept/` what was said. A site that the user has yet to allow is not asked.
+A command with `every` can run while the search is closed. The user turns that on in its menu, with **Run in the Background**. It is asked `run do COMMAND`, with the fact `every yes`, and hears nothing of the clipboard or the selection. It can't run a script. Only `say TEXT` counts, which comes as a notification with its name: say something only when there is news, and note in `kept/` what was said. A site that the user has yet to allow is not asked.
 
 ## The lock
 
-The program can read the system and its own folder, and write to `kept/`. It can't go online, start anything, see other files or talk to other apps. Everything else goes through Bloodcast, which looks at `needs` each time.
+The program can read the system and its own folder, and write to `kept/`. It can't go online, start anything, see other files or talk to other apps. Everything else goes through Bloodcast, which looks at `needs` each time. One that takes more than 512 MB of memory, writes more than 256 MB or is not done in time is ended.

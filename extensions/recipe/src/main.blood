@@ -36,6 +36,8 @@ struct Run {
     pub said: bool = false
     /// What belongs to an action that is not there goes with it.
     pub dropped: bool = false
+    /// The same for what is done after it, with `then`: only the first one takes all of them along.
+    pub headless: bool = false
     /// The row that it is at has no title. An element of a list then ends there, and else what belongs to that row is left out.
     pub skips: bool = false
     pub in_list: bool = false
@@ -176,10 +178,10 @@ fn follow(mut run: Run, steps: Vec<Step>, from: u64, to: u64) {
         }
         run.skips = false
         match s.word {
-            "fetch" | "also" | "run" | "script" => {
+            "fetch" | "also" | "run" | "script" | "image" | "talk" => {
                 // One that needs what is still to come has to wait for it. `also` does not.
                 if run.waits && s.word != "also" { return }
-                let end = belongs(steps, at + 1u64, to, ["method", "header", "body", "send", "part", "attach", "with", "input", "save", "as", "failed", "answer-header"])
+                let end = if s.word == "talk" { belongs(steps, at + 1u64, to, ["tell", "hear", "bytes", "as", "failed"]) } else if s.word == "image" { belongs(steps, at + 1u64, to, ["fit", "format", "quality", "beside", "save", "as", "failed"]) } else { belongs(steps, at + 1u64, to, ["method", "header", "body", "send", "part", "attach", "with", "input", "save", "most", "as", "failed", "answer-header"]) }
                 source(mut run, steps, at, end)
                 at = end
                 continue
@@ -276,7 +278,9 @@ fn source(mut run: Run, steps: Vec<Step>, at: u64, end: u64) {
                     }
                     return
                 }
-                if steps[at].word == "script" || steps[at].word == "run" || steps[at].said.starts_with("run ") { no_answer(mut run) } else { tell_why(mut run, code) }
+                if steps[at].word == "image" {
+                    if says_it(run) { kit.say(mut run.r, "This picture can't be used") } else { kit.nothing(mut run.r, "This picture can't be used") }
+                } else if steps[at].word == "script" || steps[at].word == "run" || steps[at].said.starts_with("run ") { no_answer(mut run) } else { tell_why(mut run, code) }
             }
         }
         return
@@ -289,6 +293,8 @@ fn source(mut run: Run, steps: Vec<Step>, at: u64, end: u64) {
     match word {
         "fetch" => kit.fetch(mut run.r, what)
         "script" => kit.script(mut run.r, what)
+        "image" => kit.image(mut run.r, what)
+        "talk" => kit.talk(mut run.r, what)
         _ => kit.run(mut run.r, what, [])
     }
     for n in at + 1u64..end {
@@ -316,6 +322,13 @@ fn source(mut run: Run, steps: Vec<Step>, at: u64, end: u64) {
             }
             "answer-header" => kit.answer_header(mut run.r, said)
             "save" => kit.save(mut run.r, fill(run.k, said, .Text).text)
+            "most" => kit.write(mut run.r, "most", said)
+            "tell" => kit.tell(mut run.r, fill(run.k, said, if said.starts_with("{") || said.starts_with("[") { .Json } else { .Text }).text)
+            "hear" | "bytes" => kit.write(mut run.r, steps[n].word, said)
+            "fit" | "format" | "quality" | "beside" => {
+                let f = fill(run.k, said, .Text)
+                if f.says() { kit.write(mut run.r, steps[n].word, f.text) }
+            }
             _ => {}
         }
     }
@@ -360,10 +373,15 @@ fn tell_why(mut run: Run, code: i64) {
 /// Whether `said` is so: `name`, `!name`, `name = text`, `name != text`, `name > 5`, `name < 5`, `name has text`, `name in LIST`, or `=` with
 /// something to reckon that comes to 1.
 pub fn is_so(k: Known, said: str) -> bool {
-    // `when !name has x`
-    if said.starts_with("!") && said.split(" ").len() > 1u64 { return !is_so(k, said[1u64..]) }
     // `when =price > 5 && left > 0`
     if said.starts_with("=") { return value_of(k, said).0 == "1" }
+    // `when filter = attach && !attached`, `when !a || b = c`: `||` parts first.
+    let either = parted(said, " || ")
+    if either.len() > 1u64 { return either.any(|p| is_so(k, p)) }
+    let both = parted(said, " && ")
+    if both.len() > 1u64 { return both.all(|p| is_so(k, p)) }
+    // `when !name has x`
+    if said.starts_with("!") && said.split(" ").len() > 1u64 { return !is_so(k, said[1u64..]) }
     let words = said.split(" ")
     if words.len() >= 2u64 {
         let sign = words[1u64].clone()
@@ -376,6 +394,8 @@ pub fn is_so(k: Known, said: str) -> bool {
             "!=" => return left != right && !(switch && switched(left) == switched(right))
             ">" => return (std.num.parse_f64(left) ?? 0.0) > (std.num.parse_f64(right) ?? 0.0)
             "<" => return (std.num.parse_f64(left) ?? 0.0) < (std.num.parse_f64(right) ?? 0.0)
+            ">=" => return (std.num.parse_f64(left) ?? 0.0) >= (std.num.parse_f64(right) ?? 0.0)
+            "<=" => return (std.num.parse_f64(left) ?? 0.0) <= (std.num.parse_f64(right) ?? 0.0)
             "in" => return is_kept(k.kept, right, left)
             "has" => return left.lower().contains(right.lower())
             _ => {}
@@ -385,6 +405,23 @@ pub fn is_so(k: Known, said: str) -> bool {
     let name = if not { said[1u64..].clone() } else { said.clone() }
     let (value, _) = value_of(k, name)
     (holds(value) && !(name.starts_with("set.") && switched(value) == "off")) != not
+}
+
+/// A condition cut at `sign`, where it stands in no braces.
+priv fn parted(said: str, sign: str) -> Vec<str> {
+    let out: Vec<str> = []
+    let open: u64 = 0
+    let held: str = ""
+    for piece in said.split(sign) {
+        held = if open > 0u64 { "$held$sign$piece" } else { piece.clone() }
+        open = 0u64
+        for i in 0u64..held.len() {
+            if held.byte(i) == 123u8 { open += 1u64 }
+            if held.byte(i) == 125u8 && open > 0u64 { open -= 1u64 }
+        }
+        if open == 0u64 { out.push(held.clone()) }
+    }
+    out
 }
 
 /// A switch is kept as `yes` or `no`, and a recipe may say `on` or `off`.
@@ -598,22 +635,30 @@ fn say(mut run: Run, s: Step) {
     if s.word == "page" {
         if run.paging && s.said.len() == 0u64 { run.page.push(""); return }
         let f = fill(run.k, s.said, .Text)
+        // A label behind it belongs to the page, whatever was left out before it.
+        if !run.paging { run.dropped = true }
         run.paging = true
-        if f.says() { run.page.push(f.text) }
+        if f.says() {
+            run.page.push(f.text)
+            run.dropped = false
+        }
         return
     }
     end_page(mut run)
     match s.word {
-        "label" | "question" | "kind" | "choice" | "start" | "about" | "link" | "with" => if run.dropped { return }
-        _ => run.dropped = false
+        "label" | "question" | "kind" | "choice" | "start" | "about" | "link" | "site" | "with" => if run.dropped { return }
+        // One that has nothing to say leaves those beside it alone, but not the thing that all of them follow.
+        "then" => { if run.headless { return }; run.dropped = false }
+        _ => { run.dropped = false; run.headless = false }
     }
-    let address = s.word == "open" || s.word == "picture"
+    let address = s.word == "open" || s.word == "picture" || (s.word == "then" && s.said.starts_with("open "))
     let f = if s.word == "note" || s.word == "beside" { noted(run.k, s.said) } else { fill(run.k, s.said, if address { .Address } else { .Text }) }
     // No app was chosen: it opens as usual.
     if s.word == "with" && f.text.trim().len() == 0u64 { return }
     if s.word == "clear-clipboard" { return kit.write(mut run.r, s.word, "") }
     if !f.says() || (!f.whole() && (address || s.word == "row" || s.word == "more" || s.word.starts_with("copy"))) {
         run.dropped = true
+        if s.word != "then" { run.headless = true }
         // Without its title there is no row.
         if s.word == "row" { run.skips = true }
         return

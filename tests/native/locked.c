@@ -60,11 +60,14 @@ int main(void) {
     assert(fd >= 0 && dup2(fd, 100) == 100);
     if (syscall(SYS_landlock_create_ruleset, NULL, 0, LANDLOCK_CREATE_RULESET_VERSION) >= 1) {
         start(0, NULL, FINE, 0);
-        start(0, "r/allowed", "read allowed\n" FINE, 0);
-        start(0, "w/allowed", "read allowed\nwrote allowed\n" FINE, 0);
+        start(0, "r/../allowed", "read allowed\n" FINE, 0);
+        start(0, "w/../allowed", "read allowed\nwrote allowed\n" FINE, 0);
+        // Nothing of Bloodcast, nor what is around it.
+        start(0, "w/extensions/other", FINE, 0);
+        start(0, "w/..", FINE, 0);
         start(0, "w", FINE, 0);
         start(0, "r/secrets", FINE, 0);
-        start(0, "r/allowed/../secrets", FINE, 0);
+        start(0, "r/../allowed/../own/secrets", FINE, 0);
         start(0, "r/alias", FINE, 0);
         assert(pread(fd, (char[4]){}, 4, 0) == 4);
         puts("PASS Linux extension lock, folder grants and secrets");

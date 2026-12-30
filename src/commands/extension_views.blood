@@ -7,6 +7,8 @@ pub struct ExtensionView {
     /// Which of them are files that the user chose.
     pub files: Vec<str> = []
     pub apps: Vec<str> = []
+    /// The secrets among them. In `answers` stand only their names.
+    pub typed: Vec<TypedSecret> = []
     /// When the last answer first stood on screen, in nanoseconds.
     pub heard: u64 = 0
     pub page: ExtensionRow = ExtensionRow { title: "" }
@@ -21,6 +23,10 @@ pub struct ExtensionView {
     pub pages: u64 = 0
     pub anew: Vec<Told> = []
     pub left: u64 = 0
+    /// How many pages came since the user moved, and where the selection and the list stood then.
+    pub unseen: u64 = 0
+    pub stood: u64 = 0
+    pub stood_at: f32 = 0.0
 }
 
 /// The first occurrence of each value is the one shown in the menu.
@@ -201,8 +207,10 @@ priv fn read_question(mut questions: Vec<Question>, word: str, rest: str) {
         "start" => questions[i].otherwise = .Some(unwritten(rest))
         "about" => questions[i].about = one_line(unwritten(rest), 200u64)
         "link" => questions[i].link = rest.clone()
+        "site" => questions[i].sites.push(rest.clone())
         "choice" => {
-            let (value, title) = word_and_text(rest)
+            let (value, named) = word_and_text(rest)
+            let title = one_line(named, 400u64)
             if title.len() == 0u64 || questions[i].choices.len() >= 500u64 || questions[i].choices.contains(title) { return }
             questions[i].choices.push(title)
             questions[i].values.push(unwritten(value))
@@ -283,12 +291,20 @@ fn finish_extension_questions(mut s: State, answer: str) -> bool {
     if is_setting_up(s) { finish_setup(mut s, answers); return true }
     let files: Vec<str> = []
     let apps: Vec<str> = []
+    let typed: Vec<TypedSecret> = []
     for q in s.asking.questions {
+        if q.kind == "secret" { for a in mut answers { if a.0 == q.key && a.1.len() > 0u64 {
+            let said = a.1.clone()
+            let name = "${s.delivery.mark}:${q.key}"
+            a.1 = answer_sign(name)
+            typed.push(TypedSecret { key: name, value: said, sites: q.sites.clone() })
+        } } }
         if q.kind == "file" { files.push(one_of(answers, q.key)) }
         if q.kind is "app" | "browser" { apps.push(one_of(answers, q.key)) }
     }
     s.extending.view.files = files
     s.extending.view.apps = apps
+    s.extending.view.typed = typed
     s.extending.view.answers = answers
     s.extending.errand = s.extending.view.doing.clone()
     end_questions(mut s)
@@ -360,6 +376,10 @@ pub struct Delivery {
     pub forgets: str = ""
     /// The apps that the user chose for what is done now.
     pub apps: Vec<str> = []
+    /// The secrets that the user typed for it.
+    pub typed: Vec<TypedSecret> = []
+    /// Stands in their names. By chance, so that no site can write one into what it says.
+    pub mark: str = ""
     /// The extension that is to run by itself from now on, or no more, what is due, and the minute that was looked at last.
     pub turns: str = ""
     pub due: Vec<ExtensionPlace> = []
@@ -376,6 +396,11 @@ fn only_shows(s: State) -> bool { s.sandbox && s.delivery.earnest == 0u64 }
 /// Whether `text`, which is copied now, is a password or the like.
 pub fn is_hidden(s: State, text: str) -> bool {
     text.len() > 0u64 && (text == s.chance.secret || text == s.delivery.hidden || s.extending.told.rows.any(|r| r.acts.any(|a| a.hidden && a.value == text)))
+}
+
+/// Make up a new mark once a secret is asked for.
+fn poll_mark(mut s: State) needs { std.sys.Random } {
+    if secret_question(s) && s.delivery.mark.len() == 0u64 { s.delivery.mark = std.enc.hex_str((try std.sys.Random.bytes(12u64)).ok() ?? []) }
 }
 
 fn queue_quiet(mut s: State, p: ExtensionPlace) {
@@ -398,8 +423,9 @@ pub fn extension_request(mut s: State, p: ExtensionPlace, given: str, doing: Opt
         s.delivery.owner = p.extension.clone()
         s.delivery.name = p.title.clone()
         s.delivery.apps = if p.quiet { [] } else { s.extending.view.apps.clone() }
-        if !p.quiet { s.extending.errand = .None; s.extending.view.answers = []; s.extending.view.files = []; s.extending.view.apps = [] }
-        return Thinking { extension: p.extension.clone(), parts: "do\0${p.command}\0$value\0", given: facts, files }
+        s.delivery.typed = if p.quiet { [] } else { s.extending.view.typed.clone() }
+        if !p.quiet { s.extending.view.typed = []; s.extending.errand = .None; s.extending.view.answers = []; s.extending.view.files = []; s.extending.view.apps = [] }
+        return Thinking { extension: p.extension.clone(), parts: "do\0${p.command}\0$value\0", given: facts, files, typed: s.delivery.typed.clone() }
     }
     Thinking { extension: p.extension.clone(), parts: extension_question(s), asked: asked_of(s), given: facts, files }
 }
@@ -415,7 +441,13 @@ fn finish_errand(mut s: State, told: Told, code: u64) {
     let here = is_extending(s) && (s.delivery.owner.len() == 0u64 || extension_place(s).extension == s.delivery.owner)
     if here { s.extending.stale = true }
     if code == 0u64 {
-        for a in told.actions {
+        for said in told.actions {
+            // It can have copied what was typed without knowing it.
+            let a = said.clone()
+            if a.kind is .Copy | .Paste && s.delivery.typed.any(|t| a.value.contains(answer_sign(t.key))) {
+                a.value = with_secrets(a.value, pairs_answered(s.delivery.typed))
+                a.hidden = true
+            }
             if a.hidden { s.delivery.hidden = a.value.clone() }
             if a.kind is .Open { s.delivery.actions.push(opening(s, s.delivery.owner, a)) }
             if a.kind is .Picture { s.delivery.actions.push(copying_kept(s, s.delivery.owner, a.value)) }
@@ -427,6 +459,8 @@ fn finish_errand(mut s: State, told: Told, code: u64) {
     let name = s.delivery.name.clone()
     let words = if told.say.len() > 0u64 { told.say.clone() } else if code != 0u64 { "Could not finish with “$name”" } else { "" }
     s.delivery.owner = ""
+    s.delivery.typed = []
+    s.delivery.mark = ""
     if words.len() == 0u64 { return }
     if !here {
         s.told = words

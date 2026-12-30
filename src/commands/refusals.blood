@@ -52,7 +52,82 @@ pub fn secrets_sent(w: Want, secrets: Vec<(str, str)>) -> Vec<str> {
     out
 }
 
-/// `said` without any of `hidden`, in the ways that a site would write it. Nothing at all when one is too short to be found.
+/// The letters and digits of `text`, small. Whatever a site puts between them or makes of the others, these stay.
+priv fn bare_letters(text: str) -> Vec<u8> {
+    let out: Vec<u8> = []
+    for i in 0u64..text.len() {
+        let b = ascii_lower(text.byte(i))
+        if (b >= 97u8 && b <= 122u8) || (b >= 48u8 && b <= 57u8) { out.push(b) }
+    }
+    out
+}
+
+/// `text` with the letters that stand in it as numbers, in JSON (`\\u0041`) or in an address (`%41`).
+priv fn spelled_out(text: str) -> str {
+    if !text.contains("\\u00") && !text.contains("%") { return text.clone() }
+    let out = ""
+    let from: u64 = 0
+    let at: u64 = 0
+    while at < text.len() {
+        let skip = if text[at..].starts_with("\\u00") { 4u64 } else if text.byte(at) == 37u8 { 1u64 } else { 0u64 }
+        let b: Vec<u8> = if skip > 0u64 && at + skip + 2u64 <= text.len() { std.enc.hex_decode_vec(text[at + skip..at + skip + 2u64]) ?? [] } else { [] }
+        if b.len() == 1u64 && b[0u64] < 128u8 {
+            out.push(text[from..at])
+            out.push(std.text.from_utf8_slice(b.view_of()) ?? "")
+            at += skip + 2u64
+            from = at
+            continue
+        }
+        at += 1u64
+    }
+    out.push(text[from..])
+    out
+}
+
+/// So many letters in a row are enough to tell a piece of a secret from chance.
+priv const PIECE: u64 = 8
+
+/// Every piece of `text`, as a number each.
+priv fn number_each(text: Vec<u8>, size: u64) -> Vec<u64> {
+    let out: Vec<u64> = []
+    let last: u64 = 0
+    // Of a shorter piece only so many letters are kept in the number.
+    let over = if size < 8u64 { 1u64 << (size * 8u64) } else { 0u64 }
+    for i in 0u64..text.len() {
+        last = (last << 8u64) | text[i].to_u64()
+        if over > 0u64 { last = last % over }
+        if i + 1u64 >= size { out.push(last) }
+    }
+    out
+}
+
+/// Whether a piece of `hidden` is still in `said`: cut in two, with something between its letters, in Base64 or in hexadecimal.
+pub fn has_piece(said: str, hidden: str) -> bool {
+    let there = Map.new<u64, u64>()
+    let all = bare_letters(spelled_out(said))
+    let whole = bare_letters(hidden)
+    // One of signs alone was looked for as it is.
+    if whole.len() == 0u64 { return false }
+    let size = if whole.len() < PIECE { whole.len() } else { PIECE }
+    for n in number_each(all, size) { there.insert(n, 1u64) }
+    if number_each(whole, size).any(|n| there.contains(n)) { return true }
+    if size < PIECE {
+        there = Map.new<u64, u64>()
+        for n in number_each(all, PIECE) { there.insert(n, 1u64) }
+    }
+    let ways: Vec<str> = [std.enc.hex_str(std.bytes.of_str(hidden))]
+    // Base64 of a text that it stands in depends on how many letters are before it. Its ends hold some of those around it.
+    for before in 0u64..3u64 {
+        let made = std.enc.base64_str("${" ".repeat(before)}$hidden", .Standard)
+        let from = if before == 0u64 { 0u64 } else { before + 1u64 }
+        let end = (before + hidden.len()) * 8u64 / 6u64
+        if end > from { ways.push(made[from..end].clone()) }
+    }
+    ways.any(|w| number_each(bare_letters(w), PIECE).any(|n| there.contains(n)))
+}
+
+/// `said` without any of `hidden`, in the ways that a site would write it. Nothing at all when one is too short to be found, or when a
+/// piece of it is left.
 pub fn without_secrets(said: str, hidden: Vec<str>) -> str {
     let out = said.clone()
     for h in hidden {
@@ -60,7 +135,7 @@ pub fn without_secrets(said: str, hidden: Vec<str>) -> str {
         if h.len() < 4u64 { return "" }
         for way in [h.clone(), url_encode(h), h.replace("\\", "\\\\").replace("\"", "\\\""), h.replace("/", "\\/"), std.enc.base64_str(h, .Standard)] { out = out.replace(way, "•••") }
     }
-    out
+    if hidden.any(|h| has_piece(out, h)) { "" } else { out }
 }
 
 /// What the program may hear of what a site said to `w`, which it refused with `code`, or took with 0: the headers and the text.

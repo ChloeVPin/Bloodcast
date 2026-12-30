@@ -51,6 +51,23 @@ test "market accepts only one manifest and at most one file per system" {
     }
 }
 
+priv fn below(text: str, key: str) -> str { signed_part(std.bytes.of_str(text).view_of(), key) ?? "none" }
+
+test "a list counts only with its signature" {
+    // Made with the test key of make.py, beside the app.
+    let seal = "ffb43b9bac9018f673f1302eb832b314efc8324edf1d529f2e70005e2aeebd4fd6542950092e8640308b3d5310e00acb9ca58358d3cb6423504276ac9775ac0b"
+    let key = "76fed23a0d8fd6b3431c1e3e6029c4570ce1a7255496604278f203f12a37da20"
+    assert below("signed $seal\nterms x\n", key) == "terms x\n"
+    for bad in ["terms x\n", "signed $seal\nterms y\n", "signed $seal\nterms x\n\n", "signed $seal terms x\n", "signed 0${seal[1u64..]}\nterms x\n", "signed \nterms x\n", "signed ${"0".repeat(128u64)}\nterms x\n", "signed ${"zz".repeat(64u64)}\nterms x\n", ""] { assert below(bad, key) == "none" }
+    assert below("signed $seal\nterms x\n", "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a") == "none" && below("signed $seal\nterms x\n", "") == "none"
+}
+
+test "the marketplace offers nothing that runs anything or gets all files" {
+    let list = market_test_list()
+    for bad in ["needs tool bash", "needs tool python3", "needs folder ~ write", "needs folder ~", "needs folder /Users/jo/", "needs folder /"] { assert market_count(list.replace("needs tool draw", bad)) == 1u64 }
+    for ok in ["needs tool git", "needs folder ~/Ink"] { assert market_count(list.replace("needs tool draw", ok)) == 2u64 }
+}
+
 test "terms that many share stand once in the list" {
     let list = "terms You may\\nshare it\n${market_test_list().replace("license MIT", "license By Ink\\n{terms}")}"
     let c = read_market(list, TEST_SITE) ?? Catalog {}
@@ -83,7 +100,7 @@ test "market shows every permission before installation and goes back to the sam
     update(mut s, .SetQuery("fill"))
     update(mut s, .ActivateSelected)
     assert s.market.pending is .None && s.market.review == .Some(1u64) && !has_filter(s)
-    assert s.results.len() == 8u64 && s.results[0].title == "Cancel" && s.results[2].title == "ink.example.org" && s.results[5].note == "Read and change files"
+    assert s.results.len() == 9u64 && s.results[0].title == "Cancel" && s.results[2].title == "It can do everything you can" && s.results[3].title == "ink.example.org" && s.results[6].note == "Read and change files"
     update(mut s, .ActivateSelected)
     assert s.market.pending is .None && s.market.review is .None && s.query == "fill"
     update(mut s, .ActivateSelected)
@@ -106,6 +123,10 @@ test "market keeps updates first, asks for new access and confirms removal with 
     }
     s.extensions = [pens, old]
     rebuild(mut s)
+    // One that somebody made is theirs, even if the marketplace has a newer one of that name.
+    assert s.results.all(|r| r.section == "Installed" && r.note == "Installed")
+    s.extensions[1].from_market = true
+    rebuild(mut s)
     assert s.results[0].section == "Updates" && s.results[1].section == "Installed"
     update(mut s, .OpenActions)
     assert s.menu.items.len() == 4u64 && s.menu.items[1].label == "Update"
@@ -127,6 +148,19 @@ test "market keeps updates first, asks for new access and confirms removal with 
     assert s.market.pending == .Some(1u64) && s.market.review is .None
     update(mut s, .ActivateSelected)
     assert is_extending(s) && extension_place(s).command == "fill"
+}
+
+test "an update that signs in elsewhere asks first" {
+    let text = "name Ink\nversion 1.0.0\nneeds internet api.example.org\nsetting account Account\nkind account\nsign-in https://accounts.example.org/in\ntokens https://api.example.org/token\nclient abc\ncommand fill Fill\n"
+    let s = in_market()
+    s.market.catalog = read_market("extension ink\n${text.replace("accounts.example.org", "accounts.examp1e.org").replace("1.0.0", "1.1.0")}${TEST_FILE}license MIT\nkind tools\n", TEST_SITE) ?? Catalog {}
+    if read_extension("ink", text) is .Some(e) {
+        e.from_market = true
+        s.extensions = [e]
+    }
+    rebuild(mut s)
+    choose_offer(mut s, 0u64, .Choose)
+    assert s.market.review == .Some(0u64) && s.market.pending is .None
 }
 
 test "market groups interleaved entries and never offers an older version" {
@@ -160,6 +194,7 @@ test "market shows the site and folder from settings and asks again if the site 
         assert false
         return
     }
+    old.from_market = true
     s.extensions = [old]
     rebuild(mut s)
     update(mut s, .OpenActions)
@@ -208,4 +243,31 @@ test "market finds several words in any order, those of a name first" {
     assert s.results.len() == 3u64 && s.results[0].title == "Red Ink Pens"
     update(mut s, .SetQuery("pens nothing"))
     assert s.results.len() == 0u64
+}
+
+test "market permissions hide nothing" {
+    for need in ["internet evil.example\u{202E}moc.elppa", "folder ~/Notes\u{2066} write", "tool git\u{200B}", "app Finder\u{7F}"] {
+        assert permission(Extension { id: "x", name: "X" }, need) is .None
+    }
+    assert permission(Extension { id: "x", name: "X" }, "app Café") is .Some(_)
+}
+
+test "an old list can't be shown again" {
+    let list = market_test_list()
+    let c = read_market("made 1767000000\nterms You may\n$list", TEST_SITE) ?? Catalog {}
+    assert c.made == 1767000000 && c.terms == "You may" && c.entries.len() == 2u64
+    assert (read_market(list, TEST_SITE) ?? Catalog {}).made == 0 && read_market("made\n$list", TEST_SITE) is .None && read_market("made x\n$list", TEST_SITE) is .None
+    assert is_new_enough(5, "") && is_new_enough(0, "") && is_new_enough(5, "5\n") && is_new_enough(6, "5\n") && !is_new_enough(4, "5\n") && !is_new_enough(0, "5\n")
+}
+
+test "an update ends signing in to where the older one led" {
+    for (id, step) in [("ink", SignStep.Cancelled), ("pens", SignStep.Waits)] {
+        let s = in_market()
+        s.delivery.signing = Signing { extension: "ink", account: "account", step: .Waits }
+        stop_signing_in(mut s, id)
+        assert s.delivery.signing.step == step
+    }
+    let s = in_market()
+    stop_signing_in(mut s, "")
+    assert s.delivery.signing.step is .Idle
 }

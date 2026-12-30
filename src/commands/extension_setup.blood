@@ -33,6 +33,8 @@ fn fill_settings(mut s: State, p: ExtensionPlace, inside: bool) -> bool {
     let wanted = if !p.setup { missing_settings(e) } else { [x.clone() for x in e.settings if p.value.len() == 0u64 || x.id == p.value] }
     if wanted.len() == 0u64 { return false }
     begin_questions(mut s, Template { name: e.name.clone(), then: .SetUp }, setup_questions(wanted))
+    s.asking.shows = p.setup && p.value.len() == 0u64
+    if s.asking.shows { rebuild(mut s) }
     // Back leads to the search when nothing of it was seen yet.
     if !inside { s.extending.view.before_asking = .None }
     true
@@ -86,10 +88,8 @@ fn secret_answers(q: Question, section: str) -> Vec<ResultItem> {
 
 /// Where to get what is asked for. It stands below the answers until something is typed.
 fn setup_link(q: Question, section: str) -> Option<ResultItem> {
-    if !q.link.starts_with("https://") { return .None }
-    let host = std.text.strip_prefix(q.link, "https://") ?? ""
-    let end = std.text.find(host, "/") ?? host.len()
-    .Some(ResultItem { kind: .Fallback, title: "Get it at ${host[0u64..end]}", payload: "link", action: .Open(q.link.clone()), section: section.clone() })
+    let host = host_to_ask(q.link)?
+    .Some(ResultItem { kind: .Fallback, title: "Get it at $host", payload: "link", action: .Open(q.link.clone()), section: section.clone() })
 }
 
 /// The two files of settings after `answers`, from what was in them: the open one and the one of secrets.
@@ -124,6 +124,10 @@ fn keep_settings(mut s: State, id: str, answers: Vec<(str, str)>) needs { Native
     let secrets = "${s.own_dir}/secrets"
     let old = load_text("$secrets/$id.txt")
     let (open, hidden) = with_settings(s.extensions[at], answers, load_text("$folder/settings.txt"), old)
+    // The account on one server is none on another.
+    let next = s.extensions[at].clone()
+    read_settings(mut next, open, hidden)
+    for x in next.settings { if x.kind == "account" && account_address(next, x.account.tokens) != account_address(s.extensions[at], x.account.tokens) { hidden = with_tokens(hidden, x.id, .None) } }
     let kept = write_private(folder, "settings.txt", open)
     if hidden != old { kept = write_private(secrets, "$id.txt", hidden) && kept }
     read_settings(mut s.extensions[at], open, hidden)

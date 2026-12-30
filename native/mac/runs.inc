@@ -1,4 +1,6 @@
 // Commands and other programs that Bloodcast starts, and what they print. Part of bloodcast_mac.m.
+#include <libproc.h>
+#include <sys/resource.h>
 
 // What a run prints, kept in a file until Bloodcast drops it.
 @interface BloodcastKept : NSObject {
@@ -77,8 +79,8 @@ static int unnamed_file(void) {
 }
 
 // Runs `program` in its own session and in the folder `where`, or with NULL in the home folder, with `in` for its input, or with
-// -1 without any. The rest is as in `bloodcast_run`.
-static uint64_t spawn_in(const char *where, const char *program, char *const argv[], bool own_rights, uint64_t keep, int in) {
+// -1 without any. It gets the environment `around`, or with NULL that of Bloodcast. The rest is as in `bloodcast_run`.
+static uint64_t spawn_in(const char *where, char *const around[], const char *program, char *const argv[], bool own_rights, uint64_t keep, int in) {
     int (*disclaim)(posix_spawnattr_t *, int) = NULL;
     if (own_rights) {
         disclaim = (int (*)(posix_spawnattr_t *, int))dlsym(RTLD_DEFAULT, "responsibility_spawnattrs_setdisclaim");
@@ -112,7 +114,7 @@ static uint64_t spawn_in(const char *where, const char *program, char *const arg
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
     if (!bad) bad = posix_spawn_file_actions_addchdir_np(&files, where ?: NSHomeDirectory().fileSystemRepresentation);
 #pragma clang diagnostic pop
-    if (!bad) bad = posix_spawn(&pid, program, &files, &attr, argv, *_NSGetEnviron());
+    if (!bad) bad = posix_spawn(&pid, program, &files, &attr, argv, around ?: *_NSGetEnviron());
     posix_spawn_file_actions_destroy(&files);
     posix_spawnattr_destroy(&attr);
     if (bad) {
@@ -140,7 +142,7 @@ static uint64_t spawn_in(const char *where, const char *program, char *const arg
     return run;
 }
 
-static uint64_t spawn(const char *program, char *const argv[], bool own_rights, uint64_t keep, int in) { return spawn_in(NULL, program, argv, own_rights, keep, in); }
+static uint64_t spawn(const char *program, char *const argv[], bool own_rights, uint64_t keep, int in) { return spawn_in(NULL, NULL, program, argv, own_rights, keep, in); }
 
 uint64_t bloodcast_spawn_kept(const char *program, char *const argv[], int in) { return spawn(program, argv, false, 1, in); }
 
@@ -157,7 +159,22 @@ uint64_t bloodcast_run(uint64_t own_rights, uint64_t keep, const uint8_t *comman
     return spawn("/bin/zsh", (char *[]){"zsh", "-lc", (char *)text.UTF8String, NULL}, own_rights, keep, -1);
 }
 
+// The most that a program of an extension holds in memory, and writes to the disk.
+enum { MOST_HELD = 512 << 20, MOST_WRITTEN = 256 << 20 };
+
+// Ends `run` once it takes more. Most are over before it is looked at for the first time.
+static void watch_run(uint64_t run) {
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 50 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+        BloodcastKept *k = g_kept_runs[@(run)];
+        struct rusage_info_v4 use;
+        if (!k || k->over || proc_pid_rusage(k->pid, RUSAGE_INFO_V4, (rusage_info_t *)&use)) return;
+        if (use.ri_phys_footprint > MOST_HELD || use.ri_logical_writes > MOST_WRITTEN) bloodcast_run_stop(run, 1);
+        else watch_run(run);
+    });
+}
+
 // Runs `program` in the folder `where` with `all` to read. Its output is kept, and it has to ask macOS for rights of its own.
+// Nothing that surrounds Bloodcast is told to it: a key can stand there.
 uint64_t bloodcast_spawn_told(const char *program, char *const argv[], NSData *all, const char *where) {
     int in = unnamed_file();
     if (in < 0) return 0;
@@ -171,8 +188,12 @@ uint64_t bloodcast_spawn_told(const char *program, char *const argv[], NSData *a
         at += n;
         left -= (size_t)n;
     }
-    if (!left && lseek(in, 0, SEEK_SET) == 0) run = spawn_in(where, program, argv, true, 1, in);
+    if (!left && lseek(in, 0, SEEK_SET) == 0) {
+        char *around[] = { (char *)[@"HOME=" stringByAppendingString:NSHomeDirectory()].fileSystemRepresentation, "LANG=en_US.UTF-8", NULL };
+        run = spawn_in(where, around, program, argv, true, 1, in);
+    }
     close(in);
+    if (run) watch_run(run);
     return run;
 }
 

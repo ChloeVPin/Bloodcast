@@ -4,6 +4,8 @@
 #include <stdint.h>
 
 #define MOST_CAME (4u << 20)
+// All of it is written out for the program each time that it starts.
+#define MOST_IN_ALL (16u << 20)
 // A private file, at its beginning, for the input of a child. The caller closes it.
 int bloodcast_input(const void *bytes, size_t len);
 // The same request for an extension, without redirects. The four parts are URL, method, headers and body.
@@ -13,7 +15,7 @@ void bloodcast_fetch_for(char *const parts[], size_t most, Fetched done, void *d
 // The same with a fifth part for what else is wanted, a line each. `refusal`: what a site says when it refuses, if that is short.
 // `pin KEY`: a certificate that nobody vouches for is fine if this is the SHA-256 of its public key in Base64. For another one, or with
 // `pin` alone, the answer is the certificate, with UNKNOWN_KEY for its code. `header NAME`: this header of the answer. `done` finds those behind the bytes: `head` of them, lines of a name and a value. With files
-// for a body the folder with the secrets and four for each piece (sent.h) follow, `count` in all.
+// for a body the folder of the extension and four for each piece (sent.h) follow, `count` in all.
 #define UNKNOWN_KEY 9495
 typedef void (*Answered)(Text *body, size_t head, int code, void *data);
 void bloodcast_ask_for(char *const parts[], size_t count, size_t most, Answered done, void *data);
