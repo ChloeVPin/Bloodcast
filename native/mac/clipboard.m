@@ -20,7 +20,9 @@ static const NSUInteger kLargest = 400000000;
     NSString *files, *text, *about;
     NSData *picture;
     uint64_t name;
-    _Atomic bool done;
+    // How the text looks, or nil. Known when it is `styled`.
+    NSData *style;
+    _Atomic bool done, styled;
 }
 @end
 @implementation BloodcastCopied
@@ -71,6 +73,18 @@ static void read_picture(BloodcastCopied *c, NSPasteboard *pb) {
     c->about = [NSString stringWithFormat:@"%llu\t%.0f\t%.0f\t%lu", c->name, w, h, (unsigned long)d.length];
 }
 
+// How a text looks: eight bytes with the length of its HTML, that, and then its RTF. A long text is only a text.
+static NSData *style_of(NSPasteboard *pb, NSString *text) {
+    if (!text.length || text.length > 100000) return nil;
+    NSData *html = [pb dataForType:NSPasteboardTypeHTML], *rtf = [pb dataForType:NSPasteboardTypeRTF];
+    if (!html.length && !rtf.length) return nil;
+    uint64_t size = html.length;
+    NSMutableData *all = [NSMutableData dataWithBytes:&size length:sizeof size];
+    if (html) [all appendData:html];
+    if (rtf) [all appendData:rtf];
+    return all;
+}
+
 // Reads the clipboard in the background, for a `stamp` just returned by `bloodcast_clipboard_stamp`: files, else a text, else a
 // picture of at most `most` bytes. Returns 1 once the three calls below can tell, 0 until then, or 2 when that takes long.
 uint64_t bloodcast_clipboard_ready(int64_t stamp, uint64_t most) {
@@ -91,6 +105,10 @@ uint64_t bloodcast_clipboard_ready(int64_t stamp, uint64_t most) {
         }
         c->done = true;
         __weak BloodcastCopied *read = c;
+        dispatch_async(dispatch_get_main_queue(), ^{ bloodcast_wake_loop(); });
+        // An app may take its time for this one, and only the history waits for it.
+        @autoreleasepool { c->style = c->text.length ? style_of(NSPasteboard.generalPasteboard, c->text) : nil; }
+        c->styled = true;
         dispatch_async(dispatch_get_main_queue(), ^{ bloodcast_wake_loop(); });
         // What nobody came for must not stay in memory.
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ if (read && g_copied == read) g_copied = nil; });
@@ -123,11 +141,45 @@ int64_t bloodcast_clipboard_files(int64_t stamp, uint8_t *out, size_t cap) {
     }
 }
 
-// Writes the copied text. Returns its byte count, 0 when there is none or it does not fit.
+// Writes the copied text. Returns its byte count, or 0 when there is none. When it does not fit that is all.
 int64_t bloodcast_clipboard_text(int64_t stamp, uint8_t *out, size_t cap) {
     @autoreleasepool {
         BloodcastCopied *c = copied(stamp);
-        return c ? handed(c->text, out, cap) : -1;
+        size_t size = c ? [c->text lengthOfBytesUsingEncoding:NSUTF8StringEncoding] : 0;
+        return size > cap ? (int64_t)size : c ? handed(c->text, out, cap) : -1;
+    }
+}
+
+// Keeps how the copied text looks, beside the pictures, when that takes at most `most` bytes. Writes its number and its bytes, or
+// returns -2 while it is still being read.
+int64_t bloodcast_clipboard_style(int64_t stamp, uint64_t most, uint8_t *out, size_t cap) {
+    @autoreleasepool {
+        BloodcastCopied *c = copied(stamp);
+        if (!c) return -1;
+        // It is a plain text for one who waited long enough.
+        if (!c->styled) return CFAbsoluteTimeGetCurrent() - c->since > kLongest ? 0 : -2;
+        if (!c->style || c->style.length > most) return 0;
+        uint64_t name = bloodcast_picture_name(c->style);
+        bloodcast_keep_picture(name, c->style);
+        return (int64_t)bloodcast_put_text([NSString stringWithFormat:@"%llu\t%lu", name, (unsigned long)c->style.length], out, cap);
+    }
+}
+
+// Puts a text back on the clipboard with how it looked. Returns 0, with nothing changed, when that is gone.
+uint64_t bloodcast_style_copy(uint64_t style, const uint8_t *text, size_t len) {
+    @autoreleasepool {
+        NSData *all = bloodcast_picture(style);
+        NSString *words = bloodcast_text_of(text, len);
+        uint64_t size;
+        if (all.length < sizeof size || !words) return 0;
+        memcpy(&size, all.bytes, sizeof size);
+        if (size > all.length - sizeof size) return 0;
+        NSData *html = [all subdataWithRange:NSMakeRange(sizeof size, size)], *rtf = [all subdataWithRange:NSMakeRange(sizeof size + size, all.length - sizeof size - size)];
+        NSPasteboard *pb = NSPasteboard.generalPasteboard;
+        [pb clearContents];
+        if (html.length) [pb setData:html forType:NSPasteboardTypeHTML];
+        if (rtf.length) [pb setData:rtf forType:NSPasteboardTypeRTF];
+        return [pb setString:words forType:NSPasteboardTypeString];
     }
 }
 

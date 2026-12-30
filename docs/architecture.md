@@ -182,6 +182,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `native/charset.h` | Which letters a site writes with, when that is not UTF-8 |
 | `native/linux/talk.c`, `native/linux/launch.c` | An extension's answers in the order it asked, files in `kept/` and command line tools. A request for AppleScript fails on Linux |
 | `native/linux/locked.c` | The files an extension may open, the system calls it may make and the one program it may start |
+| `native/linux/copied_look.inc` | How a copied text looks, kept beside it. On a Mac `clipboard.m` does that |
 | `native/mac/kept_copy.m`, `native/kept_picture.inc` | A picture that an extension keeps, on the clipboard |
 | `native/mac/kept.m` | The finished icons and names of apps from before, in a file; having those that are missing made by a second Bloodcast that ends then |
 | `native/mac/emoji.m` | Drawing emoji, and which ones this macOS has |

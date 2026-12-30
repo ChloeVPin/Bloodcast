@@ -75,6 +75,13 @@ pub fn folder_name(path: str) -> str {
 /// How many files the search over everything shows. `Native.look_for` gives as many for "few".
 priv const FEW: u64 = 5
 
+/// Where to look, and behind a sign for each what is left out there.
+priv fn place_asked(s: State) -> str {
+    let out = s.prefs.files_in.clone()
+    for f in s.prefs.leave_out { out.push("\u{1F}${if f.starts_with("~/") { "${s.home}${f[1u64..]}" } else { f.clone() }}") }
+    out
+}
+
 /// What the palette needs from Spotlight now, in the form that `Native.look_for` takes, or `""`.
 pub fn wanted_files(s: State) -> str {
     let q = s.query.trim().replace("\t", " ")
@@ -83,9 +90,9 @@ pub fn wanted_files(s: State) -> str {
         // Narrowed to files, it looks for them as their own view does: from the first letter, and for as many.
         .All => {
             let all = s.only == "file"
-            if !s.prefs.files || is_busy(s) || is_typing_line(s) || q.len() < (if all { 1u64 } else { MIN_FILE_QUERY }) || walk_of(q, s.home) is .Some(_) { "" } else { "${if all { "files" } else { "few" }}\n-\n${s.prefs.files_in}\n0\n$q" }
+            if !s.prefs.files || is_busy(s) || is_typing_line(s) || q.len() < (if all { 1u64 } else { MIN_FILE_QUERY }) || walk_of(q, s.home) is .Some(_) { "" } else { "${if all { "files" } else { "few" }}\n-\n${place_asked(s)}\n0\n$q" }
         }
-        .Files => "files\n${if s.only.len() > 0u64 { s.only.clone() } else { "-" }}\n${s.prefs.files_in}\n0\n$q"
+        .Files => "files\n${if s.only.len() > 0u64 { s.only.clone() } else { "-" }}\n${place_asked(s)}\n0\n$q"
         .Screenshots => "screenshots\n-\nhome\n${if s.prefs.read_screenshots { "1" } else { "0" }}\n$q"
         _ => ""
     }

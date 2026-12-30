@@ -31,6 +31,7 @@ fn settings_lines(p: Prefs) -> Vec<(str, str)> {
     out.push(("clipboard_hours", "${p.clip_hours}"))
     out.push(("clipboard_skip", std.text.join(p.skip, ", ")))
     out.push(("files_in", p.files_in.clone()))
+    out.push(("files_skip", std.text.join(p.leave_out, ":")))
     out.push(("input_source", p.input_source.clone()))
     out.push(("web", p.web.clone()))
     out.push(("glass", "${p.glass}"))
@@ -81,6 +82,12 @@ fn put_lines(mut s: State, new: Vec<(str, str)>) {
 }
 
 fn put_line(mut s: State, name: str, value: str) { put_lines(mut s, [(name.clone(), value.clone())]) }
+
+/// Add `name` to those that a setting has already, with `sign` between them.
+fn put_name(mut s: State, setting: str, names: Vec<str>, name: str, sign: str) {
+    if name.len() == 0u64 || names.contains(name) { return }
+    put_line(mut s, setting, if names.len() == 0u64 { name.clone() } else { "${std.text.join(names, sign)}$sign$name" })
+}
 
 /// Put a view beside the bar, after those that are there, or take it away. The last one stays.
 fn put_bubble(mut s: State, name: str) {
@@ -136,11 +143,11 @@ fn undo_change(mut s: State, again: bool) {
     }
 }
 
-/// How Bloodcast comes, but for what is about the user and not about Bloodcast: the language, the keyboard, and the apps whose
-/// copies are never kept.
+/// How Bloodcast comes, but for what is about the user and not about Bloodcast: the language, the keyboard, the apps whose
+/// copies are never kept, and the folders that are left out.
 priv fn first_lines(s: State) -> Vec<(str, str)> {
     let out = settings_lines(Prefs {})
-    out.retain(|l| l.0 != "language" && l.0 != "input_source" && l.0 != "clipboard_skip")
+    out.retain(|l| l.0 != "language" && l.0 != "input_source" && l.0 != "clipboard_skip" && l.0 != "files_skip")
     out
 }
 

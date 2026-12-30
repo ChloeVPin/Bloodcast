@@ -15,6 +15,10 @@
 
 #define TEXT "text/plain;charset=utf-8"
 #define PNG "image/png"
+#define HTML "text/html"
+#define RTF "text/rtf"
+// The longest text that is read.
+#define LONGEST 16000000
 #define LINKS "text/uri-list"
 // What Nautilus, and the file managers after it, look for.
 #define FILES "x-special/gnome-copied-files"
@@ -603,16 +607,16 @@ static uint8_t *text_there(size_t most, size_t *len) {
 }
 
 // Copies the clipboard's text, for a `stamp` just returned by `bloodcast_clipboard_stamp`. Returns its byte count, 0
-// when there is none or it does not fit, or -1 when the clipboard changed while being read.
+// when there is none, or -1 when the clipboard changed while being read. When it does not fit that is all.
 int64_t bloodcast_clipboard_text(int64_t stamp, uint8_t *out, size_t cap) {
     if (!open_any()) return 0;
     size_t len;
-    uint8_t *text = text_there(cap, &len);
+    uint8_t *text = text_there(LONGEST, &len);
     if (bloodcast_clipboard_stamp() != stamp) {
         free(text);
         return -1;
     }
-    if (text) memcpy(out, text, len);
+    if (text && len <= cap) memcpy(out, text, len);
     free(text);
     return text ? (int64_t)len : 0;
 }
@@ -761,6 +765,8 @@ int64_t bloodcast_clipboard_picture(int64_t stamp, uint8_t *out, size_t cap) {
     free(about);
     return size;
 }
+
+#include "copied_look.inc"
 
 // Puts a kept picture back on the clipboard. Returns 0 when it is gone.
 uint64_t bloodcast_picture_copy(uint64_t id) {

@@ -148,7 +148,7 @@ On a Mac, Cmd+K also moves an app to the Trash, after a question. An open app is
 
 ## Clipboard History
 
-The last 60 copies, with a preview and the app each came from. Type the name of an app to see what was copied there, or `safari bread` for what of it is about bread. Images count too, the newest ones up to 16 MB together, and so do files copied in the Finder or another file manager. Of those only the place is remembered: one that was moved or deleted since can’t be pasted. In Settings you can turn it off, leave out images or some apps, or have it forget each copy after an hour, 8 hours, a day or a week.
+The last 60 copies, with a preview and the app each came from. Type the name of an app to see what was copied there, or `safari bread` for what of it is about bread. Text is pasted the way it looked where you copied it, with its links, lists and bold words, and Cmd+K has Paste as Plain Text. Images count too, and so do texts over 100 KB, the newest ones up to 16 MB together. So do files copied in the Finder or another file manager. Of those only the place is remembered: one that was moved or deleted since can’t be pasted. In Settings you can turn it off, leave out images or some apps, or have it forget each copy after an hour, 8 hours, a day or a week.
 
 Cmd+F pins a copy, up to 40. Pinned ones stay on top and don't expire, until Bloodcast quits. To keep a copy for good, choose Save as Snippet, Save as Note or Save as Link in Cmd+K.
 
@@ -158,7 +158,7 @@ Paste As in Cmd+K turns a copy or a snippet into something else first: `UPPERCAS
 
 ## Files and screenshots
 
-Files finds what Spotlight knows, by name. Choose where to look in Settings, Files. Screenshots shows those taken with macOS, and finds them by name, by day such as `yesterday`, or by the text in them. The first time, macOS needs about a minute to get ready for that.
+Files finds what Spotlight knows, by name. Choose where to look in Settings, Files, and add folders whose files should never show, such as the one with your code. Screenshots shows those taken with macOS, and finds them by name, by day such as `yesterday`, or by the text in them. The first time, macOS needs about a minute to get ready for that.
 
 Return opens a file, and pastes or copies a screenshot. Cmd+K has the rest, such as Open With, Rename, Copy Text in Image and Move to Trash. For a folder, Look Inside lists what is in it.
 

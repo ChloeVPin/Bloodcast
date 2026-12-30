@@ -66,6 +66,12 @@ static NSString *condition_for(char kind) {
     }
 }
 
+// Whether a file is in one of the folders that are left out: `places` has them after the place.
+static bool is_left_out(NSString *path, NSArray<NSString *> *places) {
+    for (NSUInteger i = 1; i < places.count; i++) if ([path hasPrefix:places[i]] && (path.length == places[i].length || [path characterAtIndex:places[i].length] == '/')) return true;
+    return false;
+}
+
 static NSArray<NSString *> *scope_for(NSString *place) {
     NSString *home = NSHomeDirectory();
     if ([place isEqualToString:@"mac"]) return nil;
@@ -139,7 +145,8 @@ static NSArray<NSString *> *find_files(NSString *query, char kind, NSString *pla
     NSArray *values = @[(__bridge id)kMDItemFSName, (__bridge id)kMDItemFSContentChangeDate, (__bridge id)kMDItemLastUsedDate, (__bridge id)kMDItemFSSize, (__bridge id)kMDItemContentTypeTree];
     MDQueryRef q = newest_first([all componentsJoinedByString:@" && "], values, words.count || only ? kMDItemFSContentChangeDate : kMDItemLastUsedDate);
     if (!q) return @[];
-    NSArray *scope = scope_for(place);
+    NSArray<NSString *> *places = [place componentsSeparatedByString:@"\x1F"];
+    NSArray *scope = scope_for(places[0]);
     if (scope) MDQuerySetSearchScope(q, (__bridge CFArrayRef)scope, 0);
     else MDQuerySetSearchScope(q, (__bridge CFArrayRef)@[(__bridge id)kMDQueryScopeComputer], 0);
     NSMutableArray<NSString *> *out = [NSMutableArray array];
@@ -161,7 +168,7 @@ static NSArray<NSString *> *find_files(NSString *query, char kind, NSString *pla
             CFIndex i = [r[1] longValue];
             MDItemRef item = (MDItemRef)MDQueryGetResultAtIndex(q, i);
             NSString *path = CFBridgingRelease(MDItemCopyAttribute(item, kMDItemPath));
-            if (!path || is_clutter(path) || [path containsString:@"\t"] || [path containsString:@"\n"]) continue;
+            if (!path || is_clutter(path) || is_left_out(path, places) || [path containsString:@"\t"] || [path containsString:@"\n"]) continue;
             NSArray *tree = (__bridge id)MDQueryGetAttributeValueOfResultAtIndex(q, kMDItemContentTypeTree, i);
             NSNumber *size = (__bridge id)MDQueryGetAttributeValueOfResultAtIndex(q, kMDItemFSSize, i);
             [out addObject:line_for(path, kind_of(tree), r[2], size.longLongValue)];
@@ -224,7 +231,7 @@ static _Atomic uint64_t g_forgotten;
 static NSString *g_found;
 
 // Looks for files, in the background. `what` is, line by line: "files", "few" or "screenshots", what kind of
-// file as a letter or "-", the place, whether to read the text in screenshots, and the query. A newer request
+// file as a letter or "-", the place with what is left out there behind 0x1F, whether to read the text in screenshots, and the query. A newer request
 // takes the place of an older one. The outcome comes through `bloodcast_found`.
 void bloodcast_look_for(const uint8_t *what, size_t len) {
     NSArray<NSString *> *p = [bloodcast_text_of(what, len) componentsSeparatedByString:@"\n"];

@@ -1450,32 +1450,7 @@ uint64_t bloodcast_form_event(uint8_t *out, size_t cap) {
     return bloodcast_put_text(e, out, cap);
 }
 
-// Lets the user choose an app, and tells its name as the event `skipped`.
-void bloodcast_form_choose_app(void) {
-    if (!g_settings) return;
-    NSOpenPanel *p = [NSOpenPanel openPanel];
-    p.allowedContentTypes = @[UTTypeApplicationBundle];
-    p.directoryURL = [NSURL fileURLWithPath:@"/Applications"];
-    p.prompt = W(@"Add");
-    p.message = W(@"Choose an app whose copies Bloodcast should never keep.");
-    [p beginSheetModalForWindow:g_settings.window completionHandler:^(NSModalResponse r) {
-        NSString *path = r == NSModalResponseOK ? p.URL.path : nil;
-        NSString *name = path ? [NSFileManager.defaultManager displayNameAtPath:path] : @"";
-        // Finder can be set to show the ending.
-        if (path) tell(@"skipped", [name.pathExtension isEqualToString:@"app"] ? name.stringByDeletingPathExtension : name);
-    }];
-}
-
-void bloodcast_form_choose_export(void) {
-    if (!g_settings) return;
-    NSOpenPanel *p = [NSOpenPanel openPanel];
-    p.allowedContentTypes = @[UTTypeJSON];
-    p.prompt = W(@"Preview");
-    p.message = W(@"Choose a .json export of snippets or quicklinks");
-    [p beginSheetModalForWindow:g_settings.window completionHandler:^(NSModalResponse r) {
-        if (r == NSModalResponseOK && p.URL.path) tell(@"import_file", p.URL.path);
-    }];
-}
+#include "choosers.inc"
 
 // The settings window above is AppKit's own, so these do nothing here: the drawn one of Linux asks them.
 void bloodcast_form_record(uint64_t on) {}

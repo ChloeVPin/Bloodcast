@@ -61,6 +61,8 @@ priv fn action_tag(a: Action) -> str {
         .Wallpaper(_) => "wallpaper"
         .ShowLarge(_) => "show-large"
         .PastePicture(_) => "paste-picture"
+        .CopyStyled { style, text } => "copy-styled:$style:$text"
+        .PasteStyled { style, text } => "paste-styled:$style:$text"
         .CopyFile(_) => "copy-file"
         .PasteFile(_) => "paste-file"
         .OpenWith { .. } => "open-with"

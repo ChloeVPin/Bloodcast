@@ -19,6 +19,15 @@ fn put_on_clipboard(mut s: State, mut sh: ui.Window, text: str) needs { ui.Windo
     finish(mut s, ok, "Could not copy it. Try again")
 }
 
+/// Copy `text` as it looked, when that is known and still there, and then paste it or remember it as a copy.
+fn hand_out(mut s: State, mut sh: ui.Window, style: u64, text: str, paste: bool) needs { ui.WindowHost, Native, std.sys.Clock } {
+    if style != 0u64 && Native.style_copy(style, text) == 1u64 { was_copied(mut s, true, "") } else { put_on_clipboard(mut s, mut sh, text) }
+    if paste { s.want_paste = s.want_hide } else if s.want_hide {
+        s.now = wall_seconds()
+        remember_copy(mut s, text)
+    }
+}
+
 /// The same for a copied picture or a file, which is on the clipboard already when `ok`.
 fn was_copied(mut s: State, ok: bool, problem: str) needs { Native } {
     if ok { s.clip_stamp = Native.clipboard_stamp() }
@@ -82,6 +91,19 @@ fn words_of(locale: str) -> Option<DateWords> needs { Native } {
     if known is .None && locale.len() == 0u64 { .Some(DateWords {}) } else { known }
 }
 
+/// The text on the clipboard, `""` when there is none or it is longer than `most`, and `.None` when it changed meanwhile.
+fn copied_text(stamp: i64, most: u64) -> Option<str> needs { Native } {
+    let room = MAX_CLIP
+    loop {
+        let bytes = Vec.filled<u8>(room, 0u8)
+        let n = Native.clipboard_text(stamp, mut bytes)
+        if n < 0 { return .None }
+        if n.to_u64() <= room { return .Some(std.text.from_utf8_slice(bytes.view_of()[0u64..n.to_u64()]) ?? "") }
+        if n.to_u64() > most { return .Some("") }
+        room = n.to_u64()
+    }
+}
+
 /// The copied texts that `pieces` need, newest first, or why there are none to fill in.
 fn copies_for(s: State, pieces: Vec<Piece>) -> Result<Vec<str>, str> needs { Native } {
     let most: u64 = oldest_copy(pieces)
@@ -92,10 +114,8 @@ fn copies_for(s: State, pieces: Vec<Piece>) -> Result<Vec<str>, str> needs { Nat
         // This is what was filled in last. The user copied nothing since, and means what they copied before.
         out.push(s.fill_from.clone())
     } else {
-        let bytes = Vec.filled<u8>(MAX_CLIP, 0u8)
-        let n = Native.clipboard_text(stamp, mut bytes)
-        if n < 0 { return .Err("The clipboard just changed. Try again") }
-        if n > 0 { out.push(std.text.from_utf8_slice(bytes.view_of()[0u64..n.to_u64()]) ?? "") }
+        let .Some(text) = copied_text(stamp, MAX_CLIP) else { return .Err("The clipboard just changed. Try again") }
+        if text.len() > 0u64 { out.push(text) }
     }
     add_copies(mut out, s.clipboard, most)
     if out.len() > most { return .Ok(out) }
@@ -357,17 +377,10 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
             save_command(mut s, CommandEntry { name, kind: to.kind, value: to.value })
         }
         .SaveCommand { name, line } => save_command(mut s, CommandEntry { name, kind: "shell", value: line, words: "show" }),
-        .Copy(text) => {
-            put_on_clipboard(mut s, mut sh, text)
-            if s.want_hide {
-                s.now = wall_seconds()
-                remember_copy(mut s, text)
-            }
-        }
-        .Paste(text) => {
-            put_on_clipboard(mut s, mut sh, text)
-            s.want_paste = s.want_hide
-        }
+        .Copy(text) => hand_out(mut s, mut sh, 0u64, text, false),
+        .Paste(text) => hand_out(mut s, mut sh, 0u64, text, true),
+        .CopyStyled { style, text } => hand_out(mut s, mut sh, style, text, false),
+        .PasteStyled { style, text } => hand_out(mut s, mut sh, style, text, true),
         .CopyPicture(id) => was_copied(mut s, Native.picture_copy(id) == 1u64, "The image is not there any more"),
         .PastePicture(id) => {
             was_copied(mut s, Native.picture_copy(id) == 1u64, "The image is not there any more")
@@ -621,18 +634,24 @@ fn poll_clipboard(mut s: State) -> bool needs { Native, std.sys.Clock } {
     let bytes = Vec.filled<u8>(MAX_CLIP, 0u8)
     // A copied file has its name as a text too.
     let files = Native.clipboard_files(stamp, mut bytes)
-    let n = if files == 0 { Native.clipboard_text(stamp, mut bytes) } else { files }
     // It changed, or was marked, while being read.
-    if n < 0 { return true }
+    if files < 0 { return true }
+    let look = Vec.filled<u8>(256u64, 0u8)
+    let k = if files == 0 { Native.clipboard_style(stamp, MAX_STYLE_BYTES / 2u64, mut look) } else { 0 }
+    if k == -2 { return false }
+    let .Some(text) = if files > 0 { Option.Some(std.text.from_utf8_slice(bytes.view_of()[0u64..files.to_u64()]) ?? "") } else { copied_text(stamp, MAX_IMAGE_BYTES) } else { return true }
     s.clip_stamp = stamp
-    let text = std.text.from_utf8_slice(bytes.view_of()[0u64..n.to_u64()]) ?? ""
-    if passed_over(mut s, text, skipped) { return false }
+    if passed_over(mut s, text, skipped) {
+        keep_pictures(mut s)
+        return false
+    }
+    let style = if k > 0 { (std.text.from_utf8_slice(look.view_of()[0u64..k.to_u64()]) ?? "").split("\t") } else { [] }
     if text.len() > 0u64 {
         s.now = wall_seconds()
         // When an app is closed, a Linux desktop goes on offering what was copied there. That is no copy from the next app.
         let again = !(s.os is .Mac) && s.clipboard.len() > 0u64 && s.clipboard[0].files == (files > 0) && s.clipboard[0].text == text
         let source = if again { "" } else { s.clip_from.clone() }
-        if files > 0 { update(mut s, .FilesCaptured { paths: text, from: source }) } else { update(mut s, .ClipboardCaptured { text, from: source }) }
+        if files > 0 { update(mut s, .FilesCaptured { paths: text, from: source }) } else if style.len() == 2u64 { update(mut s, .StyledCaptured { text, from: source, style: parse_count(style[0]).to_u64(), bytes: parse_count(style[1]).to_u64() }) } else { update(mut s, .ClipboardCaptured { text, from: source }) }
         s.dirty = true
     } else if s.prefs.images {
         let about = Vec.filled<u8>(256u64, 0u8)
@@ -652,7 +671,7 @@ fn poll_clipboard(mut s: State) -> bool needs { Native, std.sys.Clock } {
 
 fn picture_count(s: State) -> u64 {
     let n: u64 = 0
-    for c in s.clipboard { if c.image.id != 0u64 { n += 1u64 } }
+    for c in s.clipboard { if c.image.id != 0u64 || c.style != 0u64 { n += 1u64 } }
     n
 }
 
@@ -660,7 +679,7 @@ fn picture_count(s: State) -> u64 {
 fn keep_pictures(mut s: State) needs { Native } {
     s.pictures = picture_count(s)
     let ids = "0"
-    for c in s.clipboard { if c.image.id != 0u64 { ids.push(" ${c.image.id}") } }
+    for c in s.clipboard { for id in [c.image.id, c.style] { if id != 0u64 { ids.push(" $id") } } }
     Native.pictures_keep(ids)
 }
 

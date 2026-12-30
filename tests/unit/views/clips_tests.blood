@@ -200,3 +200,44 @@ test "a copy is found by the app it came from" {
     // Not in the middle of a name, nor by one letter.
     assert copies_found(mut s, "fari kni") == "" && clip_score("fari", "Milk", "Safari") == -1 && clip_score("s", "Milk", "Safari") == -1
 }
+
+test "a copied text keeps how it looked" {
+    let s = fixture()
+    s.can_paste = true
+    update(mut s, .StyledCaptured { text: "Bold words", from: "Pages", style: 7u64, bytes: 900u64 })
+    update(mut s, .SetMode(.Clipboard))
+    assert action_tag(action_of(s, s.results[0])) == "paste-styled:7:Bold words"
+    assert action_tag(copying(action_of(s, s.results[0]))) == "copy-styled:7:Bold words"
+    update(mut s, .OpenActions)
+    let bare = ""
+    for m in s.menu.items { if m.label == "Paste as Plain Text" { if m.act is .Run(x) { bare = action_tag(x) } } }
+    assert bare == "paste"
+    update(mut s, .CloseMenu)
+    // Bloodcast copied it itself, and it looks as before.
+    remember_copy(mut s, "Bold words")
+    assert s.clipboard[0].style == 7u64
+    // The same words without a look are what was copied last.
+    update(mut s, .ClipboardCaptured { text: "Bold words", from: "Notes" })
+    assert s.clipboard[0].style == 0u64 && action_tag(action_of(s, s.results[0])) == "paste"
+    // The oldest go back to plain text when all of them take too much.
+    for i in 0..5u64 { update(mut s, .StyledCaptured { text: "Text $i", from: "Pages", style: 10u64 + i, bytes: 1000000u64 }) }
+    assert [c.style for c in s.clipboard if c.text.starts_with("Text")] == [14u64, 13u64, 12u64, 11u64, 0u64]
+}
+
+test "long texts share the room of the images" {
+    let items: Vec<Clip> = []
+    clipboard_push(mut items, Clip { text: "a".repeat(9000000u64) })
+    clipboard_push(mut items, Clip { text: "short" })
+    clipboard_push(mut items, Clip { text: "b".repeat(5000000u64) })
+    assert items.len() == 3u64
+    clipboard_push(mut items, Clip { text: "Image", image: Picture { id: 1u64, w: 1u64, h: 1u64, bytes: 6000000u64 } })
+    // The oldest goes, and what is short stays.
+    assert [c.text.len() for c in items] == [5u64, 5000000u64, 5u64]
+    assert items[1].is_long() && items[1].title().len() == MAX_CLIP && !items[2].is_long()
+    // Nobody finds by its end what is long, but by its start.
+    let s = fixture()
+    update(mut s, .ClipboardCaptured { text: "Start ${"x ".repeat(MAX_CLIP * 2u64)} finish", from: "" })
+    update(mut s, .SetMode(.Clipboard))
+    update(mut s, .SetQuery("start"))
+    assert s.results.len() == 1u64 && facts(s).any(|f| f.0 == "Size" && f.1 == "400 KB")
+}

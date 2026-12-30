@@ -2,7 +2,7 @@
 /// single lines of it, so comments and order survive.
 namespace bloodcast
 
-priv const SETTINGS: str = "# Bloodcast settings. Change them in the settings window (Cmd+,), or here and then press Cmd+R.\n#\n# The shortcut that shows and hides Bloodcast: one or more of cmd, option, ctrl and shift, then a\n# letter, a digit, space, left, right, up, down, or f1 to f12, joined by +\nhotkey = option+space\n#\n# Clipboard history, and how many hours to keep a copy. 0 keeps it until Bloodcast quits.\nclipboard = on\nclipboard_hours = 0\n#\n# Keep copied images too, and the apps whose copies are never kept, separated by commas.\nclipboard_images = on\nclipboard_skip = Passwords, Keychain Access\n#\n# What the search looks through, besides apps.\ncommands = on\nsnippets = on\nnotes = on\nsystem_settings = on\nsystem_actions = on\nfiles = on\n#\n# Where files are looked for: home, documents (Desktop, Documents and Downloads) or mac.\nfiles_in = home\n#\n# Read the text in screenshots on this Mac, so that they can be found by what they say.\nscreenshot_text = on\n#\n# Where Search the web goes: google, duckduckgo, bing, ecosia or kagi.\nweb = google\n#\n# Paste a chosen copy or snippet into the app you came from, instead of only copying it.\npaste = on\n#\n# The icon in the menu bar.\nmenu_bar = on\n#\n# The keyboard layout for the search on a Mac: keep, latin or the ID of one.\ninput_source = keep\n#\n# The skin tone of emoji, from 1 for light to 5 for dark. 0 leaves them yellow.\nskin_tone = 0\n#\n# Ask GitHub every four hours whether a newer version is out.\nupdates = on\n#\n# Convert currencies in the calculator. This gets exchange rates from Frankfurter once a day.\n# Turning it off deletes them.\ncurrency = off\n"
+priv const SETTINGS: str = "# Bloodcast settings. Change them in the settings window (Cmd+,), or here and then press Cmd+R.\n#\n# The shortcut that shows and hides Bloodcast: one or more of cmd, option, ctrl and shift, then a\n# letter, a digit, space, left, right, up, down, or f1 to f12, joined by +\nhotkey = option+space\n#\n# Clipboard history, and how many hours to keep a copy. 0 keeps it until Bloodcast quits.\nclipboard = on\nclipboard_hours = 0\n#\n# Keep copied images too, and the apps whose copies are never kept, separated by commas.\nclipboard_images = on\nclipboard_skip = Passwords, Keychain Access\n#\n# What the search looks through, besides apps.\ncommands = on\nsnippets = on\nnotes = on\nsystem_settings = on\nsystem_actions = on\nfiles = on\n#\n# Where files are looked for: home, documents (Desktop, Documents and Downloads) or mac.\nfiles_in = home\n#\n# Folders whose files are never shown, separated by colons, such as ~/Developer:~/Old.\nfiles_skip =\n#\n# Read the text in screenshots on this Mac, so that they can be found by what they say.\nscreenshot_text = on\n#\n# Where Search the web goes: google, duckduckgo, bing, ecosia or kagi.\nweb = google\n#\n# Paste a chosen copy or snippet into the app you came from, instead of only copying it.\npaste = on\n#\n# The icon in the menu bar.\nmenu_bar = on\n#\n# The keyboard layout for the search on a Mac: keep, latin or the ID of one.\ninput_source = keep\n#\n# The skin tone of emoji, from 1 for light to 5 for dark. 0 leaves them yellow.\nskin_tone = 0\n#\n# Ask GitHub every four hours whether a newer version is out.\nupdates = on\n#\n# Convert currencies in the calculator. This gets exchange rates from Frankfurter once a day.\n# Turning it off deletes them.\ncurrency = off\n"
 
 pub const DEFAULT_HOTKEY: str = "option+space"
 
@@ -48,6 +48,8 @@ pub struct Prefs {
     /// Apps whose copies are never kept, by the names the system shows.
     pub skip: Vec<str> = names_of(default_skip(this_os()))
     pub files_in: str = "home"
+    /// Folders whose files are not looked for, as the settings file has them: `~/Developer`.
+    pub leave_out: Vec<str> = []
     pub input_source: str = "keep"
     pub web: str = "google"
     /// The number of a tone in `TONES`.
@@ -97,6 +99,13 @@ pub fn names_of(text: str) -> Vec<str> {
 
 /// How the settings file names an app: on one line and without the comma, which would make it two.
 pub fn skip_name(app: str) -> str { app.replace(",", " ").replace("\n", " ").trim() }
+
+/// How the settings file names a folder, or `""` for one that can't stand there: the home folder itself, and one with a colon.
+pub fn left_name(path: str, home: str) -> str {
+    let bare = std.text.strip_suffix(path.trim(), "/") ?? path.trim()
+    if !bare.starts_with("/") || bare.contains(":") || bare.contains("\n") || bare == home { return "" }
+    if home.len() > 0u64 && bare.starts_with("$home/") { "~${bare[home.len()..]}" } else { bare.clone() }
+}
 
 /// The search engines, as the settings file names them, as people do, and the start of a search.
 pub const ENGINES: [(str, str, str); 5] = [
@@ -448,6 +457,7 @@ pub fn parse_prefs(text: str, mut problems: Vec<str>) -> Prefs {
         if n >= 0 && n <= MAX_CLIP_HOURS { p.clip_hours = n } else { problems.push("settings.txt: clipboard_hours should be a whole number, or 0 to keep copies") }
     }
     if has_setting(text, "clipboard_skip") { p.skip = names_of(setting(text, "clipboard_skip")) }
+    p.leave_out = [f.trim().clone() for f in setting(text, "files_skip").split(":") if f.trim().starts_with("/") || f.trim().starts_with("~/")]
     let place = std.text.ascii_lower_str(setting(text, "files_in"))
     if place.len() > 0u64 {
         if places(.Mac).find_index(|x| x.0 == place) is .Some(_) { p.files_in = place } else { problems.push("settings.txt: files_in should be home, documents or mac") }

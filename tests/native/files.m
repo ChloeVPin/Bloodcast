@@ -14,6 +14,8 @@ int main(void) {
             { [home stringByAppendingString:@"/Code/node_modules/one.js"], true }, { [home stringByAppendingString:@"/.config/one"], true }, { @"/Applications/One.app/Contents/one", true },
         };
         for (size_t i = 0; i < sizeof all / sizeof *all; i++) if (is_clutter(all[i].path) != all[i].clutter) printf("FAIL  files: %s is %s\n", all[i].path.UTF8String, all[i].clutter ? "clutter" : "somebody's"), bad = 1;
+        NSArray<NSString *> *places = @[@"home", @"/Users/one/Code", @"/Users/one/Old"];
+        if (!is_left_out(@"/Users/one/Code/a/b.txt", places) || !is_left_out(@"/Users/one/Old", places) || is_left_out(@"/Users/one/Codes/a.txt", places) || is_left_out(@"/Users/one/Documents/Code/a.txt", places) || is_left_out(@"home/a.txt", places)) puts("FAIL  files: what is left out"), bad = 1;
         if (!bad) puts("ok    files");
         return bad;
     }

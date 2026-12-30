@@ -551,6 +551,8 @@ pub enum Msg {
     Quit
     Reload
     ClipboardCaptured { text: str, from: str }
+    /// The same with how it looked, see `Clip`.
+    StyledCaptured { text: str, from: str, style: u64, bytes: u64 }
     PictureCaptured { image: Picture, from: str }
     FilesCaptured { paths: str, from: str }
     /// The clip that came with this clipboard change turned out to be a secret.
@@ -1095,6 +1097,10 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
         first.push(MenuItem { label: s.os.show_label(), act: .Run(.Reveal(item.payload.clone())) })
         first.push(MenuItem { label: if paths.contains("\n") { "Copy Paths" } else { "Copy Path" }, act: .Run(.Copy(paths)) })
     }
+    if clip && s.clipboard[item.source].style != 0u64 {
+        let text = s.clipboard[item.source].text.clone()
+        first.push(if s.can_paste { MenuItem { label: "Paste as Plain Text", act: .Run(.Paste(text)) } } else { MenuItem { label: "Copy as Plain Text", act: .Run(.Copy(text)) } })
+    }
     if clip && s.clipboard[item.source].image.id != 0u64 { first.push(MenuItem { label: "Copy Text in Image", act: .Run(.CopyWords { id: s.clipboard[item.source].image.id, path: "" }) }) }
     if item.kind is .Calculator | .Currency {
         if s.can_paste { if main is .Copy(text) { first.push(MenuItem { label: "Paste", act: .Run(.Paste(text.clone())) }) } }
@@ -1231,7 +1237,7 @@ pub fn second_label(s: State, item: ResultItem) -> str {
         .RunInTerminal(_) => "Run in Terminal"
         .Open(_) => "Open in Shortcuts"
         .Edit(_) => "Edit Script"
-        .Copy(_) | .CopyPicture(_) | .CopyFile(_) | .Fill(_) | .Ask(_) => if primary_label(s, item) == "Copy" { "" } else { "Copy" }
+        .Copy(_) | .CopyPicture(_) | .CopyStyled { .. } | .CopyFile(_) | .Fill(_) | .Ask(_) => if primary_label(s, item) == "Copy" { "" } else { "Copy" }
         _ => ""
     }
 }
@@ -1410,7 +1416,7 @@ pub fn run_item(mut s: State, key: str, act: Action) {
 /// Whether `act` copies, and does nothing else.
 priv fn only_copies(act: Action) -> bool {
     match act {
-        .Copy(_) | .CopyPicture(_) | .CopyKept(_) | .CopyFile(_) | .CopyWords { .. } => true
+        .Copy(_) | .CopyPicture(_) | .CopyStyled { .. } | .CopyKept(_) | .CopyFile(_) | .CopyWords { .. } => true
         .Fill(t) => t.then is .Copy
         _ => false
     }
@@ -1826,18 +1832,10 @@ pub fn update(mut s: State, move msg: Msg) {
             close_menu(mut s)
             s.need_reload = true
         }
-        .ClipboardCaptured { text, from } => {
-            let clip = Clip { text, at: s.now, from, stamp: s.clip_stamp }
-            change_clips(mut s) { mut items => clipboard_push(mut items, clip.clone()) }
-        }
-        .PictureCaptured { image, from } => {
-            let clip = Clip { text: "Image ${image.w} × ${image.h}", at: s.now, from, stamp: s.clip_stamp, image }
-            change_clips(mut s) { mut items => clipboard_push(mut items, clip.clone()) }
-        }
-        .FilesCaptured { paths, from } => {
-            let clip = Clip { text: paths, files: true, at: s.now, from, stamp: s.clip_stamp }
-            change_clips(mut s) { mut items => clipboard_push(mut items, clip.clone()) }
-        }
+        .ClipboardCaptured { text, from } => keep_clip(mut s, Clip { text, from }),
+        .StyledCaptured { text, from, style, bytes } => keep_clip(mut s, Clip { text, from, style, style_bytes: bytes }),
+        .PictureCaptured { image, from } => keep_clip(mut s, Clip { text: "Image ${image.w} × ${image.h}", from, image }),
+        .FilesCaptured { paths, from } => keep_clip(mut s, Clip { text: paths, files: true, from }),
         .ClipboardMarked(stamp) => change_clips(mut s) { mut items => items.retain(|c| c.stamp != stamp) },
         .CommandFailed { run, code } => {
             let .Some(at) = s.runs.find_index(|r| r.run == run) else { return }
@@ -1878,9 +1876,11 @@ pub fn change_clips(mut s: State, change: |mut Vec<Clip>| -> ()) {
 /// Keep `text`, which Bloodcast copied for the user, among the copies: an answer may be wanted again. What is there
 /// already stays where it is while the history is open, and a password stays out.
 pub fn remember_copy(mut s: State, text: str) {
-    if !s.prefs.clipboard || s.paused || text.len() > MAX_CLIP || is_hidden(s, text) { return }
+    if !s.prefs.clipboard || s.paused || text.len() > MAX_IMAGE_BYTES || is_hidden(s, text) { return }
     if s.mode is .Clipboard && s.clipboard.any(|c| !c.files && c.text == text) { return }
-    update(mut s, .ClipboardCaptured { text: text.clone(), from: "Bloodcast" })
+    // It looks as it did when it was chosen from the history.
+    let was = s.clipboard.find_index(|c| c.style != 0u64 && c.text == text)
+    if was is .Some(i) { update(mut s, .StyledCaptured { text: text.clone(), from: "Bloodcast", style: s.clipboard[i].style, bytes: s.clipboard[i].style_bytes }) } else { update(mut s, .ClipboardCaptured { text: text.clone(), from: "Bloodcast" }) }
 }
 
 /// The same for the files at `paths`.

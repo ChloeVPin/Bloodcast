@@ -434,3 +434,18 @@ test "a page has the same name in the sidebar and above it" {
     update(mut s, .Pane(.FindSetting("currencies")))
     assert form(s).contains("G\tSuche › Calculator\t")
 }
+
+test "folders are left out of Files, and looked at again" {
+    let s = fixture()
+    s.home = "/home/tester"
+    for path in ["/home/tester/Developer", "/home/tester/Developer/", "/Volumes/Old", "/home/tester", "/odd:name", "relative"] { update(mut s, .Pane(.LeaveOut(path.clone()))) }
+    let bad: Vec<str> = []
+    let text = "files_skip = ${s.changed[s.changed.len() - 1u64].1}\n"
+    assert text == "files_skip = ~/Developer:/Volumes/Old\n" && parse_prefs(text, mut bad).leave_out == ["~/Developer", "/Volumes/Old"] && bad.len() == 0u64
+    s.prefs = parse_prefs(text, mut bad)
+    update(mut s, .SetMode(.Files))
+    update(mut s, .SetQuery("plan"))
+    assert wanted_files(s) == "files\n-\nhome\u{1F}/home/tester/Developer\u{1F}/Volumes/Old\n0\nplan"
+    update(mut s, .Pane(.LookAgain("~/Developer")))
+    assert s.changed[s.changed.len() - 1u64] == ("files_skip", "/Volumes/Old")
+}

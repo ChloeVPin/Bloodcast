@@ -87,10 +87,12 @@ static char *awaited;
 static pid_t chooser;
 static int from_chooser = -1;
 static Text chosen;
+// Whether a folder is asked for, and not a file to import.
+static bool for_folder;
 
 static void take_file(const char *uri_or_path) {
     char *path = bloodcast_path_of(uri_or_path, strlen(uri_or_path));
-    if (path || *uri_or_path == '/') tell("import_file", path ? path : uri_or_path);
+    if (path || *uri_or_path == '/') tell(for_folder ? "leave_out" : "import_file", path ? path : uri_or_path);
     free(path);
 }
 
@@ -131,9 +133,9 @@ static bool ask_program(char *const *argv) {
 }
 
 static void without_portal(void) {
-    char *title = W("Import from a File"), *over = bloodcast_format("--title=%s", title);
-    char *const zenity[] = { "zenity", "--file-selection", over, "--file-filter=*.json", NULL };
-    char *const kdialog[] = { "kdialog", "--title", title, "--getopenfilename", (char *)bloodcast_home(), "*.json", NULL };
+    char *title = for_folder ? W("Add Folder") : W("Import from a File"), *over = bloodcast_format("--title=%s", title);
+    char *const zenity[] = { "zenity", "--file-selection", over, for_folder ? "--directory" : "--file-filter=*.json", NULL };
+    char *const kdialog[] = { "kdialog", "--title", title, for_folder ? "--getexistingdirectory" : "--getopenfilename", (char *)bloodcast_home(), for_folder ? NULL : "*.json", NULL };
     bool kde = bloodcast_desktop() == DESKTOP_KDE;
     if (from_chooser < 0 && !ask_program(kde ? kdialog : zenity) && !ask_program(kde ? zenity : kdialog)) tell("no_chooser", "");
     free(title), free(over);
@@ -202,10 +204,16 @@ static void fill_filters(DBusMessageIter *value, const char *pattern) {
     dbus_message_iter_close_container(value, &filters);
 }
 
-// Has the user choose the file to import. It comes as "import_file".
-void bloodcast_form_choose_export(void) {
+static void fill_yes(DBusMessageIter *value, const char *unused) {
+    (void)unused;
+    dbus_bool_t yes = TRUE;
+    dbus_message_iter_append_basic(value, DBUS_TYPE_BOOLEAN, &yes);
+}
+
+static void choose(bool folder) {
     DBusConnection *bus = bloodcast_bus();
     if (awaited || from_chooser >= 0) return;
+    for_folder = folder;
     if (!bus) return without_portal();
     static bool listens;
     if (!listens) {
@@ -220,7 +228,7 @@ void bloodcast_form_choose_export(void) {
     // On X11 the portal puts its window over ours.
     char *parent = NULL;
     for (Window **w = bloodcast_windows(); *w; w++) if ((*w)->focused && (*w)->on.window) parent = bloodcast_format("x11:%x", (unsigned)(*w)->on.window);
-    char *title = W("Import from a File");
+    char *title = folder ? W("Add Folder") : W("Import from a File");
     const char *over = parent ?: "";
     DBusMessage *call = dbus_message_new_method_call("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop", "org.freedesktop.portal.FileChooser", "OpenFile");
     DBusMessageIter all, list;
@@ -229,8 +237,14 @@ void bloodcast_form_choose_export(void) {
     dbus_message_iter_append_basic(&all, DBUS_TYPE_STRING, &title);
     dbus_message_iter_open_container(&all, DBUS_TYPE_ARRAY, "{sv}", &list);
     add_option(&list, "handle_token", "s", fill_text, name);
-    add_option(&list, "filters", "a(sa(us))", fill_filters, "*.json");
+    if (folder) add_option(&list, "directory", "b", fill_yes, NULL);
+    else add_option(&list, "filters", "a(sa(us))", fill_filters, "*.json");
     dbus_message_iter_close_container(&all, &list);
     bloodcast_ask(bus, call, 10000, portal_answered, NULL);
     free(name), free(us), free(parent), free(title);
 }
+
+// Has the user choose the file to import. It comes as "import_file".
+void bloodcast_form_choose_export(void) { choose(false); }
+// The same for a folder whose files are never shown, as "leave_out".
+void bloodcast_form_choose_folder(void) { choose(true); }

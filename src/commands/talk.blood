@@ -386,9 +386,8 @@ fn given_facts(mut s: State, e: Extension) -> Option<str> needs { Native } {
         if stamp > 0 && !(stamp == s.clip_stamp && is_skipped(s)) {
             let ready = Native.clipboard_ready(stamp, 0u64)
             if ready == 0u64 { return .None }
-            let bytes = Vec.filled<u8>(MAX_CLIP, 0u8)
-            let n = if ready == 1u64 { Native.clipboard_text(stamp, mut bytes) } else { 0 }
-            if n > 0 { out.push("clipboard ${written(std.text.from_utf8_slice(bytes.view_of()[0u64..n.to_u64()]) ?? "")}\n") }
+            let text = if ready == 1u64 { copied_text(stamp, MAX_CLIP) ?? "" } else { "" }
+            if text.len() > 0u64 { out.push("clipboard ${written(text)}\n") }
         }
     }
     .Some(out)

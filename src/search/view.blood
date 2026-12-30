@@ -286,7 +286,7 @@ pub fn facts(s: State) -> Vec<(str, str)> {
                 for f in s.look.facts { if f.0 == "Kind" || f.0 == "Size" || f.0 == "Where" || f.0 == "Dimensions" { out.push((f.0.clone(), f.1.clone())) } }
             } else {
                 if kind != "text" { out.push(("Kind", if kind == "link" { "Link" } else { "Color" })) }
-                if kind == "text" { push_counts(mut out, c.text) }
+                if c.is_long() { out.push(("Size", byte_size(c.text.len()))) } else if kind == "text" { push_counts(mut out, c.text) }
             }
             out.push(("Copied", ago(s.now, c.at)))
             if c.pin > 0u64 { out.push(("Pinned", "Until Bloodcast quits")) }

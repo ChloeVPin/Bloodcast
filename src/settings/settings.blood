@@ -132,6 +132,7 @@ pub struct Pane {
     pub version: str = ""
     /// The user wants to choose an app whose copies are not kept.
     pub want_app: bool = false
+    pub want_folder: bool = false
     pub importing: Importing = .{}
     /// The result of the last change.
     pub note: str = ""
@@ -195,6 +196,10 @@ pub enum PaneMsg {
     ChooseApp
     SkipApp(str)
     KeepApp(str)
+    /// The same for a folder whose files are never shown.
+    ChooseFolder
+    LeaveOut(str)
+    LookAgain(str)
     /// Show what was hidden from the search, by its key.
     ShowAgain(str)
     Dangerous(Danger)
@@ -422,14 +427,14 @@ priv fn apply_pane(mut s: State, move msg: PaneMsg) {
         .Undo => undo_change(mut s, false),
         .Redo => undo_change(mut s, true),
         .ChooseApp => s.pane.want_app = true,
-        .SkipApp(name) => {
-            let plain_name = skip_name(name)
-            if plain_name.len() == 0u64 || s.prefs.skip.contains(plain_name) { return }
-            put_line(mut s, "clipboard_skip", if s.prefs.skip.len() == 0u64 { plain_name.clone() } else { "${std.text.join(s.prefs.skip, ", ")}, $plain_name" })
+        .SkipApp(name) => put_name(mut s, "clipboard_skip", s.prefs.skip.clone(), skip_name(name), ", "),
+        .KeepApp(name) => put_line(mut s, "clipboard_skip", std.text.join([n.clone() for n in s.prefs.skip if n != name], ", ")),
+        .ChooseFolder => s.pane.want_folder = true,
+        .LeaveOut(path) => {
+            let name = left_name(path, s.home)
+            put_name(mut s, "files_skip", s.prefs.leave_out.clone(), name, ":")
         }
-        .KeepApp(name) => {
-            put_line(mut s, "clipboard_skip", std.text.join([n.clone() for n in s.prefs.skip if n != name], ", "))
-        }
+        .LookAgain(name) => put_line(mut s, "files_skip", std.text.join([n.clone() for n in s.prefs.leave_out if n != name], ":")),
         .ShowAgain(key) => bring_back(mut s, key),
         .Dangerous(what) => {
             if sure != .Some(what) {
@@ -815,6 +820,9 @@ pub fn pane_event(s: State, key: str, value: str) -> Option<PaneMsg> {
         "skip_add" => .Some(.ChooseApp)
         "skipped" => .Some(.SkipApp(value.clone()))
         "unskip" => .Some(.KeepApp(rest))
+        "leave_add" => .Some(.ChooseFolder)
+        "leave_out" => .Some(.LeaveOut(value.clone()))
+        "look_again" => .Some(.LookAgain(rest))
         "unhide" => .Some(.ShowAgain(rest))
         "clear" => .Some(.Dangerous(.ClearHistory))
         "reset" => .Some(.Dangerous(.ResetRanking))

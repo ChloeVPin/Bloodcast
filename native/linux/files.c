@@ -126,6 +126,7 @@ typedef struct {
     char kind;
     bool read;
     char *all, *query;
+    const char *left_out; // folders, with 0x1F before each
 } Ask;
 
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
@@ -266,12 +267,23 @@ static bool in_place(const char *path, const char *place) {
     return false;
 }
 
+static bool is_left_out(const char *path, const char *folders) {
+    for (const char *at = folders; at && *at == '\x1F';) {
+        size_t n = strcspn(++at, "\x1F");
+        if (n && !strncmp(path, at, n) && (!path[n] || path[n] == '/')) return true;
+        at += n;
+    }
+    return false;
+}
+
+static bool is_wanted(const char *path, const Ask *ask) { return in_place(path, ask->place) && !is_left_out(path, ask->left_out); }
+
 typedef struct { Hits *hits; const Ask *ask; } Recent;
 
 static void take_recent(void *data, const char *path, time_t when) {
     Recent *r = data;
     // The folders that are gone through say the same, but later.
-    if (strstr(path, "/.") || !in_place(path, r->ask->place) || strpbrk(path, "\t\n")) return;
+    if (strstr(path, "/.") || !is_wanted(path, r->ask) || strpbrk(path, "\t\n")) return;
     add_hit(r->hits, (Hit){ UINT32_MAX, (double)when, when, strdup(path) });
 }
 
@@ -298,7 +310,7 @@ static char *find_files(const Index *x, const Ask *ask, unsigned mine) {
         for (size_t i = 0; i < hits.count && !is_newer(mine); i++) {
             Hit *h = &hits.all[i];
             struct stat st;
-            if (!file_path(x, &x->files[h->file], path, sizeof path) || !in_place(path, ask->place) || lstat(path, &st)) {
+            if (!file_path(x, &x->files[h->file], path, sizeof path) || !is_wanted(path, ask) || lstat(path, &st)) {
                 h->rank = -1;
                 continue;
             }
@@ -327,7 +339,7 @@ static char *find_files(const Index *x, const Ask *ask, unsigned mine) {
         Hit *h = &hits.all[i];
         if (h->rank < 0) break;
         if (!h->path) {
-            if (!file_path(x, &x->files[h->file], path, sizeof path) || !in_place(path, ask->place)) continue;
+            if (!file_path(x, &x->files[h->file], path, sizeof path) || !is_wanted(path, ask)) continue;
             h->path = strdup(path);
         }
         struct stat st;
@@ -431,7 +443,9 @@ static void take(Job *j, char *text, unsigned mine) {
     for (char *c = j->ask.all; *c; c++) if (*c == '\n') *c = '\t';
     snprintf(j->ask.what, sizeof j->ask.what, "%s", part[0] ?: "");
     j->ask.kind = part[1] && *part[1] != '-' ? *part[1] : 0;
-    snprintf(j->ask.place, sizeof j->ask.place, "%s", part[2] ?: "");
+    char *folders = part[2] ? strchr(part[2], '\x1F') : NULL;
+    snprintf(j->ask.place, sizeof j->ask.place, "%.*s", (int)(folders ? folders - part[2] : 15), part[2] ?: "");
+    j->ask.left_out = folders ?: "";
     j->ask.read = part[3] && *part[3] == '1';
     j->ask.query = part[4] ?: "";
 }

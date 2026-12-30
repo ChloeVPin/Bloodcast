@@ -84,6 +84,7 @@ extern service Native {
     fn flow_came() -> u64 = "bloodcast_flow_came"
     fn form_event(mut out: [u8]) -> u64 = "bloodcast_form_event"
     fn form_choose_app() = "bloodcast_form_choose_app"
+    fn form_choose_folder() = "bloodcast_form_choose_folder"
     fn form_record(on: u64) = "bloodcast_form_record"
     fn desktop_colors() -> u64 = "bloodcast_desktop_colors"
     /// Give every window the looks of `how`, 0 for the system's, 1 for light and 2 for dark. Returns 1 when that is light now.
@@ -195,7 +196,13 @@ extern service Native {
     /// 2 when the app that it was copied in keeps Bloodcast waiting for it.
     fn clipboard_ready(stamp: i64, most: u64) -> u64 = "bloodcast_clipboard_ready"
     fn clipboard_files(stamp: i64, mut out: [u8]) -> i64 = "bloodcast_clipboard_files"
+    /// The length is all it tells when `out` is too small.
     fn clipboard_text(stamp: i64, mut out: [u8]) -> i64 = "bloodcast_clipboard_text"
+    /// Keep how the text on it looks, beside the pictures: its number, a tab and its bytes. Before `clipboard_text`, which hands over once. -2
+    /// while the app that it was copied in is still busy with it.
+    fn clipboard_style(stamp: i64, most: u64, mut out: [u8]) -> i64 = "bloodcast_clipboard_style"
+    /// Put `text` on it with how it looked. 0 when that is gone.
+    fn style_copy(style: u64, text: [u8]) -> u64 = "bloodcast_style_copy"
     fn clipboard_picture(stamp: i64, mut out: [u8]) -> i64 = "bloodcast_clipboard_picture"
     fn clipboard_denied() -> u64 = "bloodcast_clipboard_denied"
     fn mark_secret() = "bloodcast_mark_secret"

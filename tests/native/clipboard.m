@@ -10,6 +10,8 @@ uint64_t bloodcast_clipboard_ready(int64_t stamp, uint64_t most);
 int64_t bloodcast_clipboard_files(int64_t stamp, uint8_t *out, size_t cap);
 int64_t bloodcast_clipboard_text(int64_t stamp, uint8_t *out, size_t cap);
 int64_t bloodcast_clipboard_picture(int64_t stamp, uint8_t *out, size_t cap);
+int64_t bloodcast_clipboard_style(int64_t stamp, uint64_t most, uint8_t *out, size_t cap);
+uint64_t bloodcast_style_copy(uint64_t style, const uint8_t *text, size_t len);
 uint64_t bloodcast_kept_copy(const uint8_t *name, size_t len);
 uint64_t bloodcast_clipboard_empty(void);
 
@@ -20,6 +22,7 @@ static NSPasteboard *made_up(id self, SEL name) { (void)self, (void)name; return
 int64_t bloodcast_clipboard_stamp(void) { return (g_board.changeCount + 1) * (g_secret ? -1 : 1); }
 int64_t bloodcast_lent_stamp(void) { return 0; }
 void bloodcast_keep_picture(uint64_t name, NSData *png) { (void)name; g_kept = png; }
+NSData *bloodcast_picture(uint64_t name) { return name == 7 ? g_kept : nil; }
 
 @interface Promise : NSObject <NSPasteboardItemDataProvider>
 @end
@@ -121,6 +124,30 @@ int main(int count, char **args) {
         g_secret = true;
         expect("what is marked as a secret late is not told", ready(0) == 1 && [took(bloodcast_clipboard_text) isEqual:@"-1"]);
         g_secret = false;
+
+        // How a text looks is kept beside it, and comes back with it.
+        NSData *html = [@"<b>four</b>" dataUsingEncoding:NSUTF8StringEncoding], *rtf = [@"{\\rtf1 {\\b four}}" dataUsingEncoding:NSUTF8StringEncoding];
+        static uint8_t about[64];
+        memset(about, 0, sizeof about);
+        int64_t (^style)(uint64_t) = ^(uint64_t most) {
+            int64_t n = -2;
+            for (int i = 0; i < 200 && n == -2; i++) if ((n = bloodcast_clipboard_style(bloodcast_clipboard_stamp(), most, about, sizeof about)) == -2) usleep(5000);
+            return n;
+        };
+        copy(@"plain");
+        expect("a plain text has no look", ready(0) == 1 && style(1000) == 0 && [took(bloodcast_clipboard_text) isEqual:@"plain"]);
+        copy(@"four");
+        [g_board setData:html forType:NSPasteboardTypeHTML];
+        [g_board setData:rtf forType:NSPasteboardTypeRTF];
+        expect("one that takes too much is left out", ready(0) == 1 && style(10) == 0);
+        expect("the look of a text is kept", style(1000) > 0 && [@((const char *)about) containsString:@"\t"] && g_kept.length == 8 + html.length + rtf.length && [took(bloodcast_clipboard_text) isEqual:@"four"]);
+        copy(@"else");
+        expect("nothing changes when it is gone", !bloodcast_style_copy(8, (const uint8_t *)"four", 4) && [[g_board stringForType:NSPasteboardTypeString] isEqual:@"else"]);
+        expect("the text comes back as it looked", bloodcast_style_copy(7, (const uint8_t *)"four", 4) == 1 && [[g_board stringForType:NSPasteboardTypeString] isEqual:@"four"] && [[g_board dataForType:NSPasteboardTypeHTML] isEqual:html] && [[g_board dataForType:NSPasteboardTypeRTF] isEqual:rtf]);
+        g_kept = nil;
+        copy([@"" stringByPaddingToLength:5000 withString:@"long " startingAtIndex:0]);
+        uint8_t large[5000];
+        expect("a text that does not fit tells how long it is", ready(0) == 1 && bloodcast_clipboard_text(bloodcast_clipboard_stamp(), large, 4096) == 5000 && bloodcast_clipboard_text(bloodcast_clipboard_stamp(), large, sizeof large) == 5000);
 
         int w = 2400, h = 1500;
         NSBitmapImageRep *made = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL pixelsWide:w pixelsHigh:h bitsPerSample:8 samplesPerPixel:4 hasAlpha:YES isPlanar:NO colorSpaceName:NSDeviceRGBColorSpace bytesPerRow:w * 4 bitsPerPixel:32];

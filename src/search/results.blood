@@ -61,6 +61,9 @@ pub enum Action {
     /// The same for a copied picture, by its number, and for a file.
     CopyPicture(u64)
     PastePicture(u64)
+    /// A copied text with how it looked, see `Clip`.
+    CopyStyled { style: u64, text: str }
+    PasteStyled { style: u64, text: str }
     /// A picture that an extension keeps: its folder, and the name in it after a line feed.
     CopyKept(str)
     /// The same onto the desktop.
@@ -183,7 +186,10 @@ pub fn action_of(s: State, item: ResultItem) -> Action {
     if is_asking(s) { if item.action is .Answer(answer) { return answered(s, answer) } }
     if item.kind is .Printed { return .Copy(item.title.trim()) }
     let text: Option<str> = match item.kind {
-        .Clipboard => if s.clipboard.get_view(item.source) is .Some(c) { .Some(c.text.clone()) } else { .None }
+        .Clipboard => if s.clipboard.get_view(item.source) is .Some(c) {
+            if c.style != 0u64 { return if s.can_paste { .PasteStyled { style: c.style, text: c.text.clone() } } else { .CopyStyled { style: c.style, text: c.text.clone() } } }
+            .Some(c.text.clone())
+        } else { .None }
         .Snippet => if s.snippets.get_view(item.source) is .Some(n) { .Some(n.body.clone()) } else { .None }
         .Emoji => .Some(item.payload.clone())
         _ => return item.action.clone()
