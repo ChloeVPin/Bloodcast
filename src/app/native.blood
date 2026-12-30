@@ -133,6 +133,8 @@ extern service Native {
     fn open(as_text: u64, what: [u8]) -> u64 = "bloodcast_open"
     fn reveal(path: [u8]) -> u64 = "bloodcast_reveal"
     fn run(own_rights: u64, keep: u64, command: [u8]) -> u64 = "bloodcast_run"
+    /// Start a program with its arguments, each part ended by a zero byte.
+    fn run_program(parts: [u8]) -> u64 = "bloodcast_run_program"
     fn run_over() -> u64 = "bloodcast_run_over"
     fn run_size(run: u64) -> u64 = "bloodcast_run_size"
     fn run_read(run: u64, from: u64, mut out: [u8]) -> u64 = "bloodcast_run_read"

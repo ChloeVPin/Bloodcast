@@ -1,0 +1,38 @@
+/// The steps of the self-check in which an extension is open. None is started: what one would print is made up.
+namespace bloodcast
+
+/// What a made-up extension says of itself, and what it prints.
+priv const ABOUT_ONE: str = "name Color Shades\nabout Shades of a color\nicon contrast\ncommand shades Color Shades\nhint Type a color, such as #c8152f\nlive\n"
+priv const TOLD_ONE: str = "section Color\nrow #c8152f\nicon #c8152f\nnote Best with white text\ncopy #c8152f\ngo more\nlabel Similar Colors\nask gone\nlabel Forget Color\nsection Shades\nrow #ffe1df\nicon #ffe1df\nnote 100\ncopy x\nrow #ff9d98\nicon #ff9d98\nnote 300\ncopy x\nrow #e33b45\nicon #e33b45\nnote 500\ncopy x\nrow #a30022\nicon #a30022\nnote 700\ncopy x\nrow #580011\nicon #580011\nnote 900\ncopy x\n"
+
+fn check_extension(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native, std.sys.Stdio } {
+    match c.step {
+        156 => {
+            if read_extension("shades", ABOUT_ONE) is .Some(e) { s.extensions = [e] }
+            update(mut s, .SetMode(.All))
+            update(mut s, .SetQuery("color sh"))
+            s.dirty = true
+        }
+        157 => {
+            expect(mut c, "the search finds what an extension adds", s.results.len() > 0u64 && is_extension(s.results[0]))
+            save_palette(mut c, s, p, "91-extension-found")
+            update(mut s, .ActivateSelected)
+            let asked = if is_extending(s) { asked_of(s) } else { "" }
+            take_told(mut s, asked, TOLD_ONE, 0u64, false)
+            s.dirty = true
+        }
+        158 => {
+            expect(mut c, "an extension shows its rows", s.mode is .Extension && s.results.len() == 6u64 && s.results[1].section == "Shades")
+            save_palette(mut c, s, p, "92-extension")
+            update(mut s, .OpenActions)
+            s.dirty = true
+        }
+        _ => {
+            expect(mut c, "and its row has a menu", s.menu.open && s.menu.items.len() == 3u64 && s.menu.items[2].danger)
+            save_palette(mut c, s, p, "93-extension-actions")
+            update(mut s, .CloseMenu)
+            s.extensions = []
+            update(mut s, .SetMode(.All))
+        }
+    }
+}

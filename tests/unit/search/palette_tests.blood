@@ -32,6 +32,8 @@ priv fn titles(s: State) -> str {
 priv fn action_tag(a: Action) -> str {
     match a {
         .None => "none"
+        .Enter(_) => "enter"
+        .Errand(_) => "errand"
         .Copy(_) => "copy"
         .Paste(_) => "paste"
         .AllowPaste => "allow-paste"

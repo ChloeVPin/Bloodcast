@@ -443,7 +443,7 @@ priv fn lower_ascii(text: str) -> str {
 pub fn said_title(s: State, item: ResultItem) -> str {
     match item.kind {
         .System | .Setting | .Fallback | .Calculator | .Currency | .Timer => s.tongue.say(item.title)
-        .Command => if is_script(item) || item.action is .RunShell(_) | .ShowRun(_) | .RunInTerminal(_) { item.title.clone() } else { s.tongue.say(item.title) }
+        .Command => if is_script(item) || is_extension(item) || item.action is .RunShell(_) | .ShowRun(_) | .RunInTerminal(_) { item.title.clone() } else { s.tongue.say(item.title) }
         // The system names apps. Folders are listed among them.
         .File if item.key.starts_with("dir:") => s.tongue.word(item.title)
         .App => if item.payload.ends_with(".app") || item.payload.ends_with(".desktop") { item.title.clone() } else { s.tongue.word(item.title) }
@@ -455,6 +455,8 @@ pub fn said_title(s: State, item: ResultItem) -> str {
 pub fn said_section(s: State, item: ResultItem) -> str {
     match item.kind {
         .MenuItem => item.section.clone()
+        // An extension speaks for itself.
+        .Extended if item.section != "Results" => item.section.clone()
         .Window if item.section == "Open" => s.tongue.meant("Open", "windows")
         .Command if item.key.starts_with(SHORTCUT_KEY) => s.tongue.meant(item.section, "app")
         _ => s.tongue.say(item.section)
@@ -466,7 +468,7 @@ pub fn said_note(s: State, item: ResultItem) -> str {
     if item.key.starts_with(SHORTCUT_KEY) { return s.tongue.meant(item.note, "app") }
     match item.kind {
         .File | .Bookmark => s.tongue.word(item.note)
-        .Project | .Window | .App | .MenuItem => item.note.clone()
+        .Project | .Window | .App | .MenuItem | .Extended => item.note.clone()
         _ => s.tongue.say(item.note)
     }
 }

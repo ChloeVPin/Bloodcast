@@ -597,6 +597,7 @@ msgstr "ไม่ได้เลือกข้อความไว้"
 msgid "The app"
 msgstr "แอปนี้"
 
+#. Ask the open extension for what is on screen, and stop one that nobody waits for any more.
 #. {1} is words that are translated as well: if app.len() > 0u64 { app.clone() } else { "The app" }
 #, fuzzy
 msgid "{1} does not answer. Try again in a moment"
@@ -1943,6 +1944,34 @@ msgstr "คู่มือ Bloodcast"
 msgid "Everything it can do, on GitHub"
 msgstr "ดูทุกอย่างที่ทำได้บน GitHub"
 
+#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
+#. {1} is words that are translated as well: owner_name(s)
+#, fuzzy
+msgid "Could not finish with “{1}”"
+msgstr "ทำ “{1}” ให้เสร็จไม่ได้"
+
+#. The commands of all extensions.
+msgid "Extension"
+msgstr "ส่วนขยาย"
+
+#, fuzzy
+msgid "Nothing to show"
+msgstr "ไม่มีอะไรให้แสดง"
+
+#. The whole window as text, a line for each thing in it: `W` the window, `S` a page in the sidebar, `T` a heading or a gap there, `P` a problem in a file, `G` a group, `R` a row, `C` a control of that row, `F` a remark, `H` the head of About, `V` a picture of what is set there, `B` a row of the table.
+#, fuzzy
+msgid "No results"
+msgstr "ไม่มีผลลัพธ์"
+
+#. Load the extensions that are there. What is not whole adds a line to `problems`.
+#. {1} is a name or a text of the user’s, left as it is: head_of(e.name, 60u64)
+msgid "The extension “{1}” can’t be used"
+msgstr "ใช้ส่วนขยาย “{1}” ไม่ได้"
+
+#, fuzzy
+msgid "Could not start it. Try again"
+msgstr "เริ่มไม่ได้ ลองอีกครั้ง"
+
 #. Ask for the new name of the file at `path`, beginning with the one it has.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(path), 40u64)
 #, fuzzy
@@ -2062,10 +2091,6 @@ msgstr "ย้าย “{1}” ไม่ได้{2}"
 #, fuzzy
 msgid "Could not copy “{1}”{2}"
 msgstr "คัดลอก “{1}” ไม่ได้{2}"
-
-#, fuzzy
-msgid "Could not start it. Try again"
-msgstr "เริ่มไม่ได้ ลองอีกครั้ง"
 
 #. What the search over everything can be narrowed to, in the order of the menu: its bit, the filter's value and its name.
 #, fuzzy
@@ -3547,12 +3572,6 @@ msgstr "“{1}” ทำงานไม่เสร็จ เปิดในแ�
 #. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
 #. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
-msgid "Could not finish with “{1}”"
-msgstr "ทำ “{1}” ให้เสร็จไม่ได้"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
 msgid "“{1}” failed with exit code {2}"
 msgstr "“{1}” ไม่สำเร็จ รหัสออก {2}"
 
@@ -4226,11 +4245,6 @@ msgstr "เวอร์ชัน {1}"
 #, fuzzy
 msgid "Made in Blood"
 msgstr "สร้างด้วยภาษา Blood"
-
-#. The whole window as text, a line for each thing in it: `W` the window, `S` a page in the sidebar, `T` a heading or a gap there, `P` a problem in a file, `G` a group, `R` a row, `C` a control of that row, `F` a remark, `H` the head of About, `V` a picture of what is set there, `B` a row of the table.
-#, fuzzy
-msgid "No results"
-msgstr "ไม่มีผลลัพธ์"
 
 #. The whole window as text, a line for each thing in it: `W` the window, `S` a page in the sidebar, `T` a heading or a gap there, `P` a problem in a file, `G` a group, `R` a row, `C` a control of that row, `F` a remark, `H` the head of About, `V` a picture of what is set there, `B` a row of the table.
 #, fuzzy
@@ -5790,10 +5804,6 @@ msgstr "ไม่มีโปรแกรมที่ใช้พอร์ต"
 #, fuzzy
 msgid "Nothing is running"
 msgstr "ไม่มีอะไรทำงานอยู่"
-
-#, fuzzy
-msgid "Nothing to show"
-msgstr "ไม่มีอะไรให้แสดง"
 
 #, fuzzy
 msgid "Install one, such as Noto Color Emoji"

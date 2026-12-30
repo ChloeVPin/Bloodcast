@@ -608,7 +608,7 @@ pub fn said_kind(s: State, item: ResultItem) -> str {
 }
 
 pub fn kind_name(item: ResultItem) -> str {
-    if is_script(item) { return item.note.clone() }
+    if is_script(item) || is_extension(item) { return item.note.clone() }
     match item.kind {
         .App => if item.note.len() > 0u64 { item.note.clone() } else { "App" }
         .Snippet => "Snippet"
@@ -616,7 +616,7 @@ pub fn kind_name(item: ResultItem) -> str {
         .System => if item.note.len() > 0u64 { item.note.clone() } else { "System action" }
         .Setting => "System Settings"
         .File => item.note.clone()
-        .Window | .Bookmark | .Project | .Process => item.note.clone()
+        .Window | .Bookmark | .Project | .Process | .Extended => item.note.clone()
         .Timer => "Timer"
         .Calculator | .Currency | .Clipboard | .Fallback | .Printed | .Meaning | .Emoji | .MenuItem => ""
         .Command => match item.action {

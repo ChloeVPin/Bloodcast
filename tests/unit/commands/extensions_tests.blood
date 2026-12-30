@@ -1,0 +1,118 @@
+namespace bloodcast
+
+priv const ABOUT: str = "name Trees\nabout All about trees\nversion 0.1.0\nby Ann\nicon globe\nneeds internet\nlater something new\n\ncommand find Find a Tree\n  about By its leaf\n  words oak birch\n  hint Type a leaf\n  live\ncommand list All Trees\nicon note\n"
+
+priv fn with_trees() -> State {
+    let s = State {}
+    s.own_dir = "/me/.bloodcast"
+    if read_extension("trees", ABOUT) is .Some(e) { s.extensions = [e] }
+    s
+}
+
+priv fn open_trees(mut s: State, query: str) {
+    update(mut s, .SetQuery(query.clone()))
+    assert s.results.len() > 0u64 && is_extension(s.results[0])
+    update(mut s, .ActivateSelected)
+    assert s.mode is .Extension && is_extending(s) && s.query == ""
+}
+
+test "an extension says what it adds" {
+    let e = read_extension("trees", ABOUT) ?? Extension { id: "", name: "" }
+    assert e.name == "Trees" && e.by == "Ann" && e.version == "0.1.0" && e.needs.len() == 1u64 && e.commands.len() == 2u64
+    assert e.commands[0].name == "Find a Tree" && e.commands[0].live && e.commands[0].icon == "globe" && e.commands[0].hint == "Type a leaf"
+    assert !e.commands[1].live && e.commands[1].icon == "note"
+}
+
+test "what is not whole, or could lead out of its folder, is no extension" {
+    for id in ["", "..", "a/b", "A", ".x", "-x", "a b", "é"] { assert read_extension(id, ABOUT) is .None }
+    for text in ["", "name A", "command a A", "name A\ncommand", "name A\ncommand a", "name A\ncommand ../x X", "name A\ncommand -x X", "name A\ncommand a A\ncommand a B"] { assert read_extension("a", text) is .None }
+}
+
+test "what an extension prints becomes rows" {
+    let t = read_told("section Leaves\nrow Oak\nnote Brown\nicon #aa5500\nwords acorn\ncopy one\\ntwo \\\\n\nlabel Copy Both\nopen https://example.com\nask cut\nlabel Cut Down\nnonsense here\nrow Birch\nsay Two trees\n")
+    assert t.rows.len() == 2u64 && t.say == "Two trees" && t.rows[1].section == "Leaves" && t.rows[1].acts.len() == 0u64
+    let oak = t.rows[0].clone()
+    assert oak.note == "Brown" && oak.icon == "#aa5500" && oak.words == "acorn" && oak.acts.len() == 3u64
+    assert oak.acts[0].kind is .Copy && oak.acts[0].value == "one\ntwo \\n" && oak.acts[0].label == "Copy Both"
+    assert oak.acts[2].kind is .Do && oak.acts[2].asks && !oak.acts[1].asks
+    // Nothing of a row counts before there is one.
+    assert read_told("note x\ncopy y\nlabel z\n").rows.len() == 0u64
+}
+
+test "a program can print anything without harm" {
+    let many = "row x\n".repeat(3000u64)
+    assert read_told(many).rows.len() == 1000u64
+    let acts = "row x\n${"copy a\n".repeat(50u64)}"
+    assert read_told(acts).rows[0].acts.len() == 12u64
+    for text in ["", "\n\n", "row", "row \n\n", "\\", "row \\", "copy", "label", "row é\u{1F333}\\n"] { assert read_told(text).rows.len() <= 1u64 }
+}
+
+test "the search finds each command and opens it" {
+    let s = with_trees()
+    open_trees(mut s, "all trees")
+    assert extension_place(s).command == "list" && extension_pending(s)
+    assert extension_question(s) == "rows\0list\0\0\0"
+    take_told(mut s, asked_of(s), "row Oak\ncopy oak\nrow Birch\ncopy birch\n", 0u64, false)
+    assert s.results.len() == 2u64 && !extension_pending(s) && s.results[0].section == "All Trees"
+    // These rows are all there are, so typing narrows them down and asks nothing new.
+    let asked = asked_of(s)
+    update(mut s, .SetQuery("bir"))
+    assert s.results.len() == 1u64 && s.results[0].title == "Birch" && asked_of(s) == asked
+    update(mut s, .ActivateSelected)
+    assert s.action == Action.Copy("birch")
+}
+
+test "a live command is asked again for what is typed and keeps its rows until then" {
+    let s = with_trees()
+    open_trees(mut s, "find a tree")
+    take_told(mut s, asked_of(s), "row Oak\n", 0u64, false)
+    let asked = asked_of(s)
+    update(mut s, .SetQuery("birch"))
+    assert asked_of(s) != asked && s.results.len() == 1u64
+    assert extension_question(s) == "rows\0find\0\0birch\0"
+}
+
+test "a row leads on, and back is one step at a time" {
+    let s = with_trees()
+    open_trees(mut s, "all trees")
+    take_told(mut s, asked_of(s), "row Oak\ngo oak/1\n", 0u64, false)
+    update(mut s, .ActivateSelected)
+    assert s.extending.way.len() == 2u64 && extension_place(s).title == "Oak" && extension_question(s) == "rows\0list\0oak/1\0\0" && extension_pending(s)
+    update(mut s, .Back)
+    assert s.mode is .Extension && s.extending.way.len() == 1u64 && extension_question(s) == "rows\0list\0\0\0"
+    update(mut s, .Back)
+    assert s.mode is .All && !is_extending(s)
+}
+
+test "what destroys something asks first" {
+    let s = with_trees()
+    open_trees(mut s, "all trees")
+    take_told(mut s, asked_of(s), "row Oak\ncopy oak\nask cut oak\nlabel Cut Down\n", 0u64, false)
+    let acts = extended_actions(s, s.results[0])
+    assert acts.len() == 2u64 && acts[1].danger && acts[1].act is .AskFirst { .. }
+    // And so does a row that does nothing else.
+    take_told(mut s, asked_of(s), "row Oak\nask cut oak\nlabel Cut Down\n", 0u64, false)
+    update(mut s, .ActivateSelected)
+    assert s.menu.open && s.menu.asks && s.extending.errand is .None
+}
+
+test "an errand is handed over once, and then the rows are made anew" {
+    let s = with_trees()
+    open_trees(mut s, "all trees")
+    take_told(mut s, asked_of(s), "row Oak\ndo water oak\nlabel Water\n", 0u64, false)
+    update(mut s, .ActivateSelected)
+    assert s.extending.errand is .Some(a) && a.value == "water oak" && s.mode is .Extension
+    take_told(mut s, asked_of(s), "say Watered", 0u64, true)
+    assert s.extending.stale && s.status == "Watered" && s.results.len() == 1u64
+}
+
+test "a failure says why, and nothing comes once the view is closed" {
+    let s = with_trees()
+    open_trees(mut s, "all trees")
+    take_told(mut s, asked_of(s), "nothing The forest is closed\n", 3u64, false)
+    assert s.results.len() == 0u64 && extension_empty(s).0 == "Nothing to show" && extension_empty(s).1 == "The forest is closed"
+    let asked = asked_of(s)
+    reset_after_hide(mut s)
+    take_told(mut s, asked, "row Oak\n", 0u64, false)
+    assert !is_extending(s) && s.mode is .All
+}

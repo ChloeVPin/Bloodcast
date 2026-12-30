@@ -242,3 +242,45 @@ pub fn expire_clips(mut s: State) {
         s.dirty = true
     }
 }
+
+/// How long a new clipboard change must stand before its text is read, in milliseconds. An app may add
+/// its secret mark a moment after the text.
+priv const CLIP_SETTLE_MS: i64 = 120
+
+/// Look at the clipboard's change `stamp`, negative while marked secret, at time `ms`. Returns whether
+/// its text should be read now.
+pub fn clipboard_turn(mut s: State, stamp: i64, ms: i64, from: str) -> bool {
+    if !s.prefs.clipboard || s.paused {
+        // Never look back at what was copied meanwhile.
+        s.clip_stamp = stamp
+        return false
+    }
+    if stamp == s.clip_stamp { return false }
+    if stamp < 0 {
+        // The mark can come late: then the text may be in the history already.
+        if s.clip_stamp == -stamp { update(mut s, .ClipboardMarked(-stamp)) }
+        s.clip_stamp = stamp
+        return false
+    }
+    if stamp != s.clip_fresh {
+        s.clip_fresh = stamp
+        s.clip_since = ms
+        // Nobody knows where a text came from that was there before Bloodcast.
+        s.clip_from = if s.clip_stamp == 0 { "" } else { from.clone() }
+        return false
+    }
+    ms - s.clip_since >= CLIP_SETTLE_MS
+}
+
+/// Whether `text`, which is on the clipboard now, stays out of the history: it comes from a `skipped` app, or it is what
+/// such an app copied last. A Linux desktop goes on offering that by itself once the app is closed.
+pub fn passed_over(mut s: State, text: str, skipped: bool) -> bool {
+    if skipped {
+        s.clip_passed = if s.os is .Mac || text.len() == 0u64 { 0 } else { text_number(text) }
+        return true
+    }
+    if s.clip_passed == 0 { return false }
+    if text_number(text) == s.clip_passed { return true }
+    s.clip_passed = 0
+    false
+}

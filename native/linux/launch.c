@@ -645,6 +645,20 @@ uint64_t bloodcast_run(uint64_t own_rights, uint64_t keep, const uint8_t *comman
     return run;
 }
 
+// Runs a program without a shell: its path and what it is given, each ended by a zero byte. Its output is kept.
+// Returns its run number, or 0 when it did not start.
+uint64_t bloodcast_run_program(const uint8_t *parts, size_t len) {
+    char *argv[16];
+    size_t n = 0;
+    if (!len || parts[0] != '/' || parts[len - 1]) return 0;
+    for (size_t at = 0; at < len; at += strlen((const char *)parts + at) + 1) {
+        if (n == 15) return 0;
+        argv[n++] = (char *)parts + at;
+    }
+    argv[n] = NULL;
+    return spawn(argv, NULL, "extension", false, 1, -1);
+}
+
 // Runs `command` in a new window of the terminal, where it can ask for things, and leaves the user a shell there.
 // Returns its run number, or 0 when there is no terminal.
 uint64_t bloodcast_run_in_terminal(const uint8_t *command, size_t len) {

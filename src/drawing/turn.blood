@@ -50,3 +50,13 @@ pub fn in_key_order(right: bool, caps: Vec<str>) -> Vec<str> {
     for i in 0..caps.len() { out.push(caps[caps.len() - 1u64 - i].clone()) }
     out
 }
+
+/// Whether the first letter of `text` belongs to a script that is written from right to left.
+pub fn is_rtl(text: str) -> bool {
+    for c in text.chars() {
+        if (c >= 0x590u32 && c <= 0x8FFu32) || (c >= 0xFB1Du32 && c <= 0xFDFFu32) || (c >= 0xFE70u32 && c <= 0xFEFEu32) { return true }
+        // Any other letter. Signs and spaces say nothing.
+        if (c >= 65u32 && c <= 90u32) || (c >= 97u32 && c <= 122u32) || (c >= 0xC0u32 && !(c >= 0x2000u32 && c <= 0x2BFFu32)) { return false }
+    }
+    false
+}

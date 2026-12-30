@@ -311,7 +311,7 @@ fn is_own(s: State, path: str) -> bool { s.own_dir.len() > 0u64 && path.starts_w
 fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys.Env, std.sys.Random } {
     match move act {
         // Views are opened, and questions asked, by `update` itself.
-        .None | .Go(_) | .Look { .. } | .Ask(_) | .Answer(_) => {}
+        .None | .Go(_) | .Look { .. } | .Ask(_) | .Answer(_) | .Enter(_) | .Errand(_) => {}
         .Fill(t) => fill_and_use(mut s, mut sh, t),
         .MakeScript(name) => make_script(mut s, name),
         .SaveSnippet { name, text } => save_snippet(mut s, name, text),
@@ -498,7 +498,12 @@ fn poll_printed(mut s: State, mut sh: ui.Window, visible: bool) needs { ui.Windo
         }
         let before = s.notice.clone()
         s.notice = ""
-        if s.showing.run == run {
+        if s.thinking.run == run {
+            let t = Thinking { run, asked: s.thinking.asked.clone(), errand: s.thinking.errand }
+            s.thinking = Thinking {}
+            take_told(mut s, t.asked, printed_by(run).0, over % 256u64, t.errand)
+            Native.run_drop(run)
+        } else if s.showing.run == run {
             s.showing.over = true
             s.showing.code = over % 256u64
             read_printed(mut s)
