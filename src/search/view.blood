@@ -130,6 +130,9 @@ fn wash(g: Ground, dark: f32, on_light: f32) -> ui.Color {
     if g is .Dark { ui.Color.srgb(128u8, 128u8, 132u8, dark) } else { black(g, on_light) }
 }
 
+/// The same ink as a held bubble. A control with a hover wash uses the next stronger shade.
+fn press_ink(base: Ground) -> ui.Color { wash(base, 0.060, 0.10) }
+
 /// The round button that opens the menu of a result. Its glass is native where there is some.
 fn more_button(mut v: ui.View<Msg>, s: State, face: ui.StyleId, dots: ui.StyleId, end: f32) {
     v.row("more", ui.Box { w: .Fixed { pt: 13.0 + MORE_D + end }, h: .Fill, align: .Center, justify: .End, pad: ui.Insets { right: end } }) { mut v =>
@@ -527,7 +530,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     let faded: f32 = if menu { 0.45 } else { 1.0 }
     let section_font = ui.Font.sized(11.0, TYPE_LABEL)
     let section_st = v.style(ui.Style { font: section_font, color: .Some(ink_quiet), opacity: faded })
-    let row = ui.Style { radius: 10.0, corners: .Squircle, clip_children: true }
+    let row = ui.Style { pressed_bg: .Some(press_ink(base)), radius: 10.0, corners: .Squircle, clip_children: true }
     // It does not cut its children to its corners, or a click in one would miss the button and open the row.
     let row_sel_st = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(clear), pad: ui.Insets { left: ROW_PAD }, clip_children: false, ..row })
     let more_lit = v.is_hovered(selected_more_id(s))
@@ -585,22 +588,22 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     // The words of a button that shows an icon: for VoiceOver, not for the eye.
     let unseen = ui.Style { bg: .Some(clear), hover_bg: .Some(clear), pressed_bg: .Some(clear), color: .Some(clear), pad: ui.Insets.zero() }
     let unseen_st = v.style(unseen)
-    // The button has the pointer, not what it lies on, so the light under the pointer is its own.
+    let actions_st = v.style(ui.Style { pressed_bg: .Some(press_ink(base)), corners: .Capsule, overlay: s.native_glass || linux, blocks_input: false, ..unseen })
     let press_st = v.style(ui.Style { hover_bg: .Some(wash(base, 0.024, 0.05)), pressed_bg: .Some(wash(base, 0.060, 0.10)), radius: 12.0, ..unseen })
-    let tile_st = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(clear), radius: 12.0, corners: .Squircle, opacity: faded })
-    let tile_sel_st = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(clear), radius: 12.0, corners: .Squircle })
+    let tile_st = v.style(tile_face(s, faded))
+    let tile_sel_st = v.style(tile_face(s, 1.0))
     let tile_glide_st = v.style(ui.Style { bg: .Some(wash(base, 0.050, 0.08)), radius: s.mode.grid().round, corners: .Squircle })
     let pill_st = v.style(ui.Style { radius: FLOAT_RADIUS, pad: ui.Insets.xy(ROW_PAD, 0.0), ..glass_base })
     // A key at its end lies as far from the round end as from the sides.
     let keys_st = v.style(ui.Style { radius: FLOAT_RADIUS, pad: ui.Insets { left: (PILL_H - CAP_D) / 2.0, right: ROW_PAD }, ..glass_base })
-    let button_pill_st = v.style(ui.Style { radius: FLOAT_RADIUS, pad: ui.Insets.xy(ROW_PAD, 0.0), hover_bg: .Some(ink_of(base, 0.020, 0.07)), ..glass_base })
+    let button_pill_st = v.style(ui.Style { radius: FLOAT_RADIUS, pad: ui.Insets.xy(ROW_PAD, 0.0), hover_bg: .Some(ink_of(base, 0.020, 0.07)), pressed_bg: .Some(ink_of(base, 0.05, 0.14)), ..glass_base })
     let say_st = v.style(ui.Style { font: word_font, color: .Some(if s.status_bad { red } else { ink_title }) })
 
     // The words wait until the glass reaches under all of them, or for a few frames they stand beside it.
     let room_in = std.f32.max(0.0, std.f32.min(1.0, (grown - 0.965) / 0.03))
     let menu_st = v.style(ui.Style { pad: ui.Insets.xy(MENU_PAD, MENU_PAD), opacity: if menu_in < room_in { menu_in } else { room_in }, overlay: true, blocks_input: false })
     let menu_title_st = v.style(ui.Style { font: section_font, color: .Some(ink_soft) })
-    let menu_row_st = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(clear), radius: 10.0, corners: .Squircle, pad: ui.Insets.xy(ROW_PAD - MENU_PAD, 0.0) })
+    let menu_row_st = v.style(ui.Style { pressed_bg: .Some(press_ink(base)), bg: .Some(clear), hover_bg: .Some(clear), radius: 10.0, corners: .Squircle, pad: ui.Insets.xy(ROW_PAD - MENU_PAD, 0.0) })
     let menu_text_st = v.style(ui.Style { font: title_font, color: .Some(ink) })
     let menu_red_st = v.style(ui.Style { font: title_font, color: .Some(red) })
     let menu_red_lit_st = v.style(ui.Style { font: title_font, color: .Some(ui.Color.from_rgb(if light { INK_DANGER_LIGHT } else { INK_DANGER_LIT }, 1.0)) })
@@ -752,7 +755,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                             v.row("foot", ui.Box { w: .Fill, h: .Fixed { pt: TILE_FOOT_H }, align: .Center, pad: ui.Insets { left: TILE_PAD } }) { mut v =>
                                                 v.text("title", fit_name(mut v, tile.title, title_font, TILE_W - TILE_PAD - ROW_SPACE - TILE_MORE_W), if k == s.sel { title_sel_st } else { title_st })
                                                 v.space()
-                                                if k == s.sel { v.button_box("more", s.tongue.say("Actions"), .Fixed { pt: TILE_MORE_W }, .Fill, unseen_st, .OpenActions) }
+                                                if k == s.sel { v.button_box("more", s.tongue.say("Actions"), .Fixed { pt: TILE_MORE_W }, .Fill, actions_st, .OpenActions) }
                                             }
                                         }
                                     }
@@ -841,7 +844,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                 }
                                 if on {
                                     // The whole end of the row is the button, not only what looks like one.
-                                    v.button_box("more", s.tongue.say("Actions"), .Fixed { pt: MORE_W }, .Fill, unseen_st, .OpenActions)
+                                    v.button_box("more", s.tongue.say("Actions"), .Fixed { pt: MORE_W }, .Fill, actions_st, .OpenActions)
                                 }
                             }
                             v.spacer("gap_$i", .Fill, .Fixed { pt: ROW_GAP })

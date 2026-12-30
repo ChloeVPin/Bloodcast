@@ -47,3 +47,8 @@ pub fn go_to_other(mut s: State, key: str) {
     s.sel = at
     reveal_selection(mut s)
 }
+
+/// A held tile has the same corners as the light behind it.
+fn tile_face(s: State, opacity: f32) -> ui.Style {
+    ui.Style { bg: .Some(ui.Color.clear()), hover_bg: .Some(ui.Color.clear()), pressed_bg: .Some(press_ink(ground(s))), radius: s.mode.grid().round, corners: .Squircle, opacity }
+}

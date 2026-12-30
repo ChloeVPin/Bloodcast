@@ -2103,3 +2103,59 @@ test "first key frame takes the notes and their light together, even during a po
         assert key_on(w, rail, log_part(s)) && !w.wants_frame()
     }
 }
+
+/// A real press, followed by a release on the empty edge. Focus alone is not a press.
+priv fn check_press(mut s: State, id: ui.Id) {
+    let w = drawn(s)
+    let r = w.rect_of(id) ?? ui.Rect.zero()
+    assert r.w > 0.0 && r.h > 0.0
+    let x = r.x + r.w / 2.0
+    let y = r.y + r.h / 2.0
+    w.input_with(mut s, ui.Input.Move { x, y }, draw, on_msg)
+    w.input_with(mut s, ui.Input.Down { x, y }, draw, on_msg)
+    at(mut s, mut w, 1000u64)
+    assert w.pressed() == id
+    let d = w.slab.v.decl
+    let .Some(i) = d.find(id) else { assert false; return }
+    let face = d.style_of(i.to_u64())
+    assert face.pressed_bg is .Some(ink) && ink.a > 0.0 && face.pressed_bg != face.hover_bg && face.pressed_bg != face.bg
+    let menu = s.menu.open
+    let mode = s.mode
+    let setup = s.setup.step
+    w.input_with(mut s, ui.Input.Move { x: 1.0, y: 1.0 }, draw, on_msg)
+    w.input_with(mut s, ui.Input.Up { x: 1.0, y: 1.0 }, draw, on_msg)
+    at(mut s, mut w, 1000u64)
+    assert w.pressed().is_none() && s.action is .None && !s.want_hide && s.menu.open == menu && s.mode == mode && s.setup.step == setup
+}
+
+test "pressed ink on rows, actions, filters, updates and menus clears outside" {
+    let s = fixture()
+    check_press(mut s, list_id().index(0u64))
+    check_press(mut s, selected_more_id(s))
+    s.news = News { own: "0.1.0", latest: "0.2.0" }
+    s.prefs.updates = true
+    check_press(mut s, footer_id().child("news").child("update"))
+    take_in(mut s, .SetMode(.Files))
+    check_press(mut s, main_id().child("header").child("search_row").child("filter"))
+    take_in(mut s, .OpenFilter)
+    check_press(mut s, menu_id().index(0u64))
+}
+
+test "pressed ink follows the tile in each grid and clears outside" {
+    for mode in [Mode.Apps, .Emoji, .Screenshots] {
+        let s = State { mode, results: [ResultItem { title: "Project", kind: .App, payload: "A", section: "Results" }] }
+        if mode is .Emoji { take_in(mut s, .SetMode(.Emoji)) }
+        check_press(mut s, list_id().index(200000u64).index(0u64))
+    }
+}
+
+test "pressed ink on setup choices, examples and buttons clears outside" {
+    let s = fixture()
+    s.setup = Setup { on: true, step: 1u64 }
+    let root = ui.key("root")
+    let buttons = root.child("place").child("foot").child("buttons")
+    for key in ["next", "skip"] { check_press(mut s, buttons.child(key).child("press")) }
+    check_press(mut s, root.child("step").child("rows").child("looks").child("parts").child("row").child("part_1").child("press"))
+    s.setup.step = 2
+    check_press(mut s, root.child("step").child("tries").child("try_0"))
+}

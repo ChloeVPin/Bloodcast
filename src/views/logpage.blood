@@ -431,7 +431,7 @@ priv fn log_words(mut v: ui.View<Msg>, key: str, words: Vec<LogWords>, kind: Log
             let code = w.ink is .Code
             let pad = if code { CODE_PAD } else { 0.0 }
             v.row_ix(i, ui.Box { w: .Fill, h: .Fill, align: .Center, pad: ui.Insets { left: LOG_X + w.x - pad, top: (1.0 - a) * RISE * 2.0 } }) { mut v =>
-                let face = v.style(ui.Style { bg: .Some(if code { wash(under, 0.050 * a, 0.07 * a) } else { ui.Color.clear() }), radius: 5.5, pad: ui.Insets.xy(pad, 0.0) })
+                let face = v.style(ui.Style { bg: .Some(if code { wash(under, 0.050 * a, 0.07 * a) } else { ui.Color.clear() }), pressed_bg: if w.to.len() > 0u64 { .Some(press_ink(under)) } else { .None }, radius: 5.5, pad: ui.Insets.xy(pad, 0.0) })
                 v.row("on", ui.Box { w: .Hug, h: if code { .Fixed { pt: 18.0 } } else { .Hug }, align: .Center, style: face }) { mut v =>
                     if w.to.len() > 0u64 { v.on_click(.Visit(w.to.clone())) }
                     v.text("words", w.text, v.style(ui.Style { font: font_of(kind, w.ink), color: .Some(color), opacity: a, pad: ui.Insets { top: if code && !(kind is .Code) { 1.5 * NOTE_DROP } else { 0.0 } } }))
@@ -483,7 +483,7 @@ fn draw_log(s: State, mut v: ui.View<Msg>, ink: ui.Color, ink_title: ui.Color, i
                     if l.kind is .Film {
                         // The film itself lies above this, see `films` in native/mac and native/linux.
                         v.row("film", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets { left: LOG_X } }) { mut v =>
-                            v.row("frame", ui.Box { w: .Fixed { pt: LOG_TEXT_W }, h: .Fill, style: v.style(ui.Style { bg: .Some(wash(ground(s), 0.050 * log_shown(s, l.at), 0.07 * log_shown(s, l.at))), radius: 12.0 }) }) { mut v =>
+                            v.row("frame", ui.Box { w: .Fixed { pt: LOG_TEXT_W }, h: .Fill, style: v.style(ui.Style { bg: .Some(wash(ground(s), 0.050 * log_shown(s, l.at), 0.07 * log_shown(s, l.at))), pressed_bg: .Some(press_ink(ground(s))), radius: 12.0 }) }) { mut v =>
                                 v.on_click(.Film(l.runs[0].to.clone()))
                                 v.describe(0u8, s.tongue.say("Video: ${l.runs[0].text}"))
                             }
@@ -509,7 +509,7 @@ fn draw_log(s: State, mut v: ui.View<Msg>, ink: ui.Color, ink_title: ui.Color, i
                     v.rect("light", ui.Box { w: .Fill, h: .Fixed { pt: RAIL_ROW_H }, style: v.style(ui.Style { bg: .Some(wash(ground(s), 0.034, 0.065)), radius: RAIL_ROW_H / 2.0 }) })
                 }
                 for i in 0..n {
-                    v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: RAIL_ROW_H }, align: .Center, pad: ui.Insets.xy(ROW_PAD, 0.0), style: v.style(ui.Style { bg: .Some(ui.Color.clear()), hover_bg: .Some(ui.Color.clear()) }) }) { mut v =>
+                    v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: RAIL_ROW_H }, align: .Center, pad: ui.Insets.xy(ROW_PAD, 0.0), style: v.style(ui.Style { bg: .Some(ui.Color.clear()), hover_bg: .Some(ui.Color.clear()), pressed_bg: .Some(press_ink(ground(s))), radius: RAIL_ROW_H / 2.0 }) }) { mut v =>
                         v.on_click(.ToPart(i))
                         if i == here { v.describe(ui.SELECTED, "") }
                         v.text("name", fit(mut v, page.parts[i].0, font, WIN_W - LOG_W - RAIL_PAD - ROW_PAD - INSET), v.style(ui.Style { font, color: .Some(if i == here { ink } else { ink_soft }) }))
