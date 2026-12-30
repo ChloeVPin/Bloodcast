@@ -418,6 +418,7 @@ priv fn changed(a: kit.Ask, said: str, name: str, with: str) -> str {
         "lower" => said.lower()
         "upper" => said.upper()
         "length" => "${said.len()}"
+        "tally" => "${tallied(said, with)}"
         "capital" => {
             let end = said.floor_char_boundary(4u64)
             for (at, _) in said.char_indices() { if at > 0u64 { end = at; break } }

@@ -73,6 +73,7 @@ Every line of an answer means what it does in [an extension](extensions.md): `ro
 | `clip:60`, `line`, `word:2`, `before:X`, `after:X`, `last:X`, `trim` | a part of it |
 | `lower`, `upper`, `capital`, `replace:A=B` | in `replace`, `\n` and `\t` are a new line and a tab |
 | `length` | how long it is, in bytes |
+| `tally:words` | how many `chars`, `visible` ones, `lines`, `words`, `sentences`, `paragraphs`, or `seconds` to read it |
 | `cut:6,6` | six bytes, from the seventh on |
 | `plain`, `markdown`, `unescape`, `inside:TAG`, `attribute:NAME` | from HTML or XML |
 | `list`, `list:PATH`, `count` | of a list |
