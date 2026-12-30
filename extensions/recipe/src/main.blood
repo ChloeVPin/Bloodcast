@@ -181,7 +181,7 @@ fn follow(mut run: Run, steps: Vec<Step>, from: u64, to: u64) {
             "fetch" | "also" | "run" | "script" | "image" | "talk" => {
                 // One that needs what is still to come has to wait for it. `also` does not.
                 if run.waits && s.word != "also" { return }
-                let end = if s.word == "talk" { belongs(steps, at + 1u64, to, ["tell", "hear", "bytes", "as", "failed"]) } else if s.word == "image" { belongs(steps, at + 1u64, to, ["fit", "format", "quality", "beside", "save", "as", "failed"]) } else { belongs(steps, at + 1u64, to, ["method", "header", "body", "send", "part", "attach", "with", "input", "save", "most", "as", "failed", "answer-header"]) }
+                let end = if s.word == "talk" { belongs(steps, at + 1u64, to, ["tell", "hear", "bytes", "as", "failed"]) } else if s.word == "image" { belongs(steps, at + 1u64, to, ["fit", "format", "quality", "beside", "save", "as", "failed"]) } else { belongs(steps, at + 1u64, to, ["method", "header", "body", "send", "part", "attach", "with", "input", "save", "into", "most", "as", "failed", "answer-header"]) }
                 source(mut run, steps, at, end)
                 at = end
                 continue
@@ -326,6 +326,7 @@ fn source(mut run: Run, steps: Vec<Step>, at: u64, end: u64) {
             }
             "answer-header" => kit.answer_header(mut run.r, said)
             "save" => kit.save(mut run.r, fill(run.k, said, .Text).text)
+            "into" => kit.into(mut run.r, fill(run.k, said, .Text).text)
             "most" => kit.write(mut run.r, "most", said)
             "tell" => kit.tell(mut run.r, fill(run.k, said, body_kind(said)).text)
             "hear" | "bytes" => kit.write(mut run.r, steps[n].word, said)

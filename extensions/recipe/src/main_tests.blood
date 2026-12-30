@@ -512,6 +512,7 @@ test "a recipe speaks with a program on this computer" {
 test "a large list is said to be one, and a picture is looked at and copied" {
     let a = kit.Ask { command: "x", value: "/tmp/a b.jpg" }
     assert one("fetch https://a.example/all\nsave all.json\nmost 20", a) == "fetch https://a.example/all\nsave all.json\nmost 20\n"
+    assert one("fetch https://a.example/all\nsave {typed|or:a b.jpg}\ninto ~/Downloads", a) == "fetch https://a.example/all\nsave a b.jpg\ninto ~/Downloads\n"
     let recipe = "image {value}\nfit {typed}\nformat png\nbeside Small\nas p\nrow {p.file}\nbeside {p.width} × {p.height}"
     assert one(recipe, a) == "image /tmp/a b.jpg\nformat png\nbeside Small\n"
     a.came = [.Text("{\"width\":30,\"height\":20,\"file\":\"/tmp/a b Small.png\"}")]
