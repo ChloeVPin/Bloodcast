@@ -14,6 +14,7 @@ void bloodcast_fetch_for(char *const parts[], size_t most, Fetched done, void *d
 typedef struct Tool Tool;
 Tool *bloodcast_tool(int folder, const char *input, char **argv, Fetched done, void *data);
 void bloodcast_cancel_tool(Tool *tool);
+uint64_t bloodcast_follow_extension(int pid, int kept);
 uint64_t bloodcast_locked(int folder, int kept, int in, char **argv, char **more);
 
 uint64_t bloodcast_talk_open(void);
