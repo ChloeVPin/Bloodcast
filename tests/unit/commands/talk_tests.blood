@@ -57,3 +57,13 @@ test "the lock gets the folders that it needs, whole and nothing else" {
     read_settings(mut e, "place /me/Pictures\n", "")
     assert folders_for(e, "/me").contains("r/me/Pictures\0")
 }
+
+test "only an extension that says so is told what was copied or selected, and not from an app that the history skips" {
+    let e = read_extension("a", "name A\nneeds clipboard\ncommand a A\n") ?? Extension { id: "", name: "" }
+    assert is_told(e, "clipboard") && !is_told(e, "selection") && !is_told(needy(), "clipboard")
+    let s = State { clip_from: "Vault" }
+    s.prefs.skip = ["Notes"]
+    assert !is_skipped(s)
+    s.prefs.skip.push("vault")
+    assert is_skipped(s)
+}

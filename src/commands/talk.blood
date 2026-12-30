@@ -26,6 +26,8 @@ pub struct Thinking {
     pub talk: u64 = 0
     pub waits: bool = false
     pub rounds: u64 = 0
+    /// What was copied and selected when it was asked, as facts.
+    pub given: str = ""
 }
 
 @derive(Copy, Eq)
@@ -215,6 +217,43 @@ pub fn talk_facts(s: State, e: Extension) -> str {
     out
 }
 
+/// Whether `e` is told what was `"clipboard"` or `"selection"`.
+pub fn is_told(e: Extension, what: str) -> bool { e.needs.contains(what) }
+
+/// What was copied last and what is selected in the app in front, as facts for `e` if it needs them. `None` while the app that it
+/// is from has not handed it over. A text that was marked secret, or copied in an app that the history skips, is not told.
+fn given_facts(mut s: State, e: Extension) -> Option<str> needs { Native } {
+    let out = ""
+    if is_told(e, "selection") {
+        // Asked once each time that Bloodcast opens: it may have to make way for the app.
+        if s.extending.asked_for != s.shows + 1u64 {
+            s.extending.asked_for = s.shows + 1u64
+            s.extending.selected = .None
+            Native.selected_ask()
+        }
+        if s.extending.selected is .None {
+            if Native.selected_ready() == 0u64 { return .None }
+            let bytes = Vec.filled<u8>(MAX_CLIP, 0u8)
+            let n = Native.selected_text(mut bytes)
+            if n == -1 { complain(mut s, "Reading what is selected needs the permission that pasting needs") }
+            s.extending.selected = .Some(if n > 0 { std.text.from_utf8_slice(bytes.view_of()[0u64..n.to_u64()]) ?? "" } else { "" })
+        }
+        let text = s.extending.selected.clone() ?? ""
+        if text.len() > 0u64 { out.push("selection ${written(text)}\n") }
+    }
+    if is_told(e, "clipboard") {
+        let stamp = Native.clipboard_stamp()
+        if stamp > 0 && !(stamp == s.clip_stamp && is_skipped(s)) {
+            let ready = Native.clipboard_ready(stamp, 0u64)
+            if ready == 0u64 { return .None }
+            let bytes = Vec.filled<u8>(MAX_CLIP, 0u8)
+            let n = if ready == 1u64 { Native.clipboard_text(stamp, mut bytes) } else { 0 }
+            if n > 0 { out.push("clipboard ${written(std.text.from_utf8_slice(bytes.view_of()[0u64..n.to_u64()]) ?? "")}\n") }
+        }
+    }
+    .Some(out)
+}
+
 /// The folders that `e` said it needs, for its lock: `r` or `w` in front of each.
 pub fn folders_for(e: Extension, home: str) -> str {
     let out = ""
@@ -239,13 +278,13 @@ priv fn set_folder(e: Extension, text: str) -> str {
 /// Start the program of the extension that `t` says, with what came for it so far.
 fn begin_thinking(mut s: State, t: Thinking, now: u64) needs { Native } {
     let .Some(e) = extension_of(s, t.extension) else { return }
-    let run = Native.talk_start(t.talk, folders_for(e, s.home), "${s.own_dir}/extensions/${e.id}\0${t.parts}", talk_facts(s, e))
+    let run = Native.talk_start(t.talk, folders_for(e, s.home), "${s.own_dir}/extensions/${e.id}\0${t.parts}", "${talk_facts(s, e)}${t.given}")
     if run == 0u64 {
         if t.talk > 0u64 { Native.talk_close(t.talk) }
         if t.asked.len() == 0u64 { complain(mut s, "Could not start it. Try again") } else { take_told(mut s, t.asked, "nothing Could not start it. Try again", 1u64, false) }
         return
     }
-    s.thinking = Thinking { run, extension: t.extension.clone(), parts: t.parts.clone(), asked: t.asked.clone(), since: now, talk: t.talk, rounds: t.rounds }
+    s.thinking = Thinking { run, extension: t.extension.clone(), parts: t.parts.clone(), asked: t.asked.clone(), since: now, talk: t.talk, rounds: t.rounds, given: t.given.clone() }
 }
 
 /// Stop what thinks now.
@@ -281,7 +320,7 @@ fn extension_ended(mut s: State, text: str, code: u64) needs { Native, std.sys.C
             .Script => Native.talk_script(talk, "${w.what}\0${ended([n[4u64..].clone() for n in e.needs if n.starts_with("app ")])}")
         }
     }
-    s.thinking = Thinking { extension: t.extension.clone(), parts: t.parts.clone(), asked: t.asked.clone(), since: std.sys.Clock.now(), talk, waits: true, rounds: t.rounds + 1u64 }
+    s.thinking = Thinking { extension: t.extension.clone(), parts: t.parts.clone(), asked: t.asked.clone(), since: std.sys.Clock.now(), talk, waits: true, rounds: t.rounds + 1u64, given: t.given.clone() }
 }
 
 /// Texts with a zero byte after each.
@@ -325,9 +364,11 @@ fn poll_extension(mut s: State, visible: bool) needs { Native, std.sys.Clock } {
     }
     if !open || s.sandbox { return }
     let p = extension_place(s)
+    let .Some(e) = extension_of(s, p.extension) else { return }
     if s.extending.errand.clone() is .Some(act) {
+        let .Some(given) = given_facts(mut s, e) else { return }
         s.extending.errand = .None
-        begin_thinking(mut s, Thinking { extension: p.extension.clone(), parts: "do\0${p.command}\0${act.value}\0" }, now)
+        begin_thinking(mut s, Thinking { extension: p.extension.clone(), parts: "do\0${p.command}\0${act.value}\0", given }, now)
         return
     }
     let asked = asked_of(s)
@@ -336,8 +377,9 @@ fn poll_extension(mut s: State, visible: bool) needs { Native, std.sys.Clock } {
         s.extending.seen = asked.clone()
         s.extending.since = now
     }
-    let far = if extension_of(s, p.extension) is .Some(e) { e.needs.any(|n| n.starts_with("internet")) } else { false }
+    let far = e.needs.any(|n| n.starts_with("internet"))
     if far && s.query.len() > 0u64 && is_live(s) && now - s.extending.since < REST_NS { return }
+    let .Some(given) = given_facts(mut s, e) else { return }
     s.extending.stale = false
-    begin_thinking(mut s, Thinking { extension: p.extension.clone(), parts: extension_question(s), asked }, now)
+    begin_thinking(mut s, Thinking { extension: p.extension.clone(), parts: extension_question(s), asked, given }, now)
 }

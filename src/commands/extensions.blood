@@ -124,6 +124,9 @@ pub struct Extending {
     /// When the question on screen was first seen.
     pub since: u64 = 0
     pub seen: str = ""
+    /// What is selected in the app in front, once it told, and one more than `State.shows` when it was asked.
+    pub selected: Option<str> = Option.None
+    pub asked_for: u64 = 0
 }
 
 pub fn is_extending(s: State) -> bool { s.mode is .Extension && s.extending.way.len() > 0u64 }

@@ -572,6 +572,9 @@ fn poll_failures(mut s: State, visible: bool) needs { Native } {
     }
 }
 
+/// Whether the history leaves out what comes from the app in which it was copied last.
+pub fn is_skipped(s: State) -> bool { s.prefs.skip.any(|name| same_alias(skip_name(name), skip_name(s.clip_from))) }
+
 /// Add newly copied text to the history. Content marked secret by its app is never read. Returns
 /// whether there is a change that should be looked at again soon.
 fn poll_clipboard(mut s: State) -> bool needs { Native, std.sys.Clock } {
@@ -585,7 +588,7 @@ fn poll_clipboard(mut s: State) -> bool needs { Native, std.sys.Clock } {
     }
     let from = if stamp > 0 && stamp != s.clip_fresh { front_app(false) } else { "" }
     if !clipboard_turn(mut s, stamp, (std.sys.Clock.now() / 1000000u64).to_i64(), from) { return stamp != s.clip_stamp }
-    let skipped = s.prefs.skip.find_index(|name| same_alias(skip_name(name), skip_name(s.clip_from))) is .Some(_)
+    let skipped = is_skipped(s)
     if skipped && s.os is .Mac {
         s.clip_stamp = stamp
         return false
