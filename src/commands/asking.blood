@@ -335,8 +335,12 @@ pub fn asking_help(s: State) -> str {
 /// Why what is typed can't be an answer, or `""`.
 pub fn asking_problem(s: State) -> str { if is_asking(s) && s.asking.what.then is .Rename { name_problem(s, s.query) } else if is_asking(s) && s.asking.what.then is .SaveLink && question(s).key == "address" { own_address(s.query).bad } else { "" } }
 
+/// Whether `item` is there to be read, as what an extension may use is.
+pub fn only_tells(s: State, item: ResultItem) -> bool { is_setting_up(s) && item.action is .None }
+
 /// What Return does with `answer`.
 pub fn answer_label(s: State, answer: Action) -> str {
+    if is_setting_up(s) && answer is .None { return "" }
     if answer is .Open(_) { return "Open" }
     if account_question(s) { return account_label(answer) }
     if asks_file(s) && answer is .Answer(a) && a.starts_with("\0") { return "Open" }

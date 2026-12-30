@@ -87,6 +87,10 @@ test "an extension without settings shows what it may use, and nothing can be ch
     let at = s.menu.items.find_index(|i| i.label == "Permissions") ?? 99u64
     update(mut s, .Pick(at))
     assert is_setting_up(s) && [r.title.clone() for r in s.results] == ["lamp.example", "Read the clipboard"] && asking_hint(s) == "Lamp: Permissions"
+    // Nor is anything offered.
+    assert key_hints(s).len() == 0u64 && primary_label(s, s.results[0]) == ""
+    update(mut s, .OpenActions)
+    assert !s.menu.open
     update(mut s, .ActivateSelected)
     update(mut s, .SetQuery("x"))
     update(mut s, .ActivateSelected)

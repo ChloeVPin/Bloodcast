@@ -34,3 +34,21 @@ fn check_setup_of_one(mut c: SelfCheck, p: PaletteWindow, mut s: State, step: u6
     }
     s.dirty = true
 }
+
+/// One that has nothing to set shows what it may use in the same place.
+fn check_permissions(mut c: SelfCheck, p: PaletteWindow, mut s: State, opens: bool) needs { ui.WindowHost, Native, std.sys.Stdio } {
+    if opens {
+        if read_extension("lamp", "name Lamp\nicon bulb\nneeds internet lamp.example.org\nneeds clipboard\nneeds folder ~/Pictures write\ncommand flip Flip the Lamp\n") is .Some(e) { s.extensions = [e] }
+        update(mut s, .SetQuery("flip the lamp"))
+        update(mut s, .OpenActions)
+        let at = s.menu.items.find_index(|i| i.label == "Permissions") ?? 99u64
+        update(mut s, .Pick(at))
+        expect(mut c, "what an extension without settings may use is behind the actions", is_setting_up(s) && s.results.len() == 3u64)
+    } else {
+        save_palette(mut c, s, p, "128-extension-permissions")
+        s.extensions = []
+        update(mut s, .SetMode(.All))
+        update(mut s, .SetQuery(""))
+    }
+    s.dirty = true
+}
