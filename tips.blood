@@ -191,8 +191,8 @@ priv fn bill_answer(mut r: Reader) -> Option<Answer> {
         if b.off != 0.0 || b.parts != 1.0 || b.only || (b.tax > 0.0 && b.tip > 0.0) { return .None }
         let net = b.base.value / (1.0 + b.tax + b.tip)
         let text = cents_text(net, sign)
-        let label = if b.tip > 0.0 { "Tip" } else { "Tax" }
-        return .Some(paid(text, "$label ${cents_text(b.base.value - net, sign)}", text))
+        let share = cents_text(b.base.value - net, sign)
+        return .Some(paid(text, if b.tip > 0.0 { "Tip $share" } else { "Tax $share" }, text))
     }
     let net = b.base.value * (1.0 - b.off)
     let tax = net * b.tax
