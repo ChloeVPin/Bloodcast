@@ -176,10 +176,9 @@ int main(int argc, char **argv) {
     puts("PASS Linux headers of an answer, and why it was refused");
     puts("PASS Linux files that are sent, and what is asked again in its old place");
     puts("PASS Linux file saves, links and late answers after cancellation");
-    assert(!unlink("kept") && !rename("real", "kept"));
     talk = bloodcast_talk_open();
     for (unsigned i = 0; i < 5; i++) fetch(talk, "");
-    for (unsigned i = 12; i < 17; i++) reply(i, 200, NULL, MOST_CAME);
+    for (unsigned i = 16; i < 21; i++) reply(i, 200, NULL, MOST_CAME);
     assert(bloodcast_talk_ready(talk) && start(talk) == 17 && told > 16 << 20 && told < 17 << 20);
     bloodcast_talk_close(talk);
     puts("PASS Linux all that came for one question has an end");

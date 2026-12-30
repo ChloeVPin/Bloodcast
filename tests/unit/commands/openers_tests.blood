@@ -22,8 +22,10 @@ test "a link opens in the app that the user chose, and in no other" {
         assert action_of(s, s.results[0]) == Action.Open("https://a.b/c")
     }
     // Not even one that its author wrote down as the start.
-    let s = opening_state("", "row A\nopen ~/x.sh\nwith /Applications/Evil.app\n")
-    assert s.extensions[0].settings[0].value == "" && action_of(s, s.results[0]) == Action.Open("/Users/jo/x.sh")
+    let s = opening_state("", "row A\nopen ~/x.txt\nwith /Applications/Evil.app\nrow B\nopen ~/x.sh\nwith Notes\n")
+    assert s.extensions[0].settings[0].value == "" && action_of(s, s.results[0]) == Action.Open("/Users/jo/x.txt")
+    // Nor does something open there that could start a program.
+    assert action_of(s, s.results[1]) == Action.Reveal("/Users/jo/x.sh")
 }
 
 test "an app that the extension said it needs has its name" {

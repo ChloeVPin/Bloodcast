@@ -325,8 +325,10 @@ static void round_corners(const PictureBox *box, int w, int h, uint8_t *out) {
 static bool draw_open(const PictureBox *box, int fd, const char *path, uint8_t *out, int *w, int *h) {
     struct stat st;
     void *bytes = fstat(fd, &st) == 0 && st.st_size > 0 ? mmap(NULL, (size_t)st.st_size, PROT_READ, MAP_PRIVATE, fd, 0) : MAP_FAILED;
-    bool drawing = bytes != MAP_FAILED && is_drawing(bytes, (size_t)st.st_size);
+    bool drawing = bytes != MAP_FAILED && is_drawing(bytes, (size_t)st.st_size), like = bytes == MAP_FAILED || is_like_drawing(bytes, (size_t)st.st_size);
     if (bytes != MAP_FAILED) munmap(bytes, (size_t)st.st_size);
+    // What reads the others would draw it too, without looking first.
+    if (!drawing && like) return false;
     if (!drawing) return draw_picture(box, path, out, w, h);
     size_t count = (size_t)box->w * box->h;
     if (!draw_svg(box, path, 0, out, w, h)) return false;
