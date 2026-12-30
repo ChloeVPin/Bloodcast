@@ -24,6 +24,12 @@ pub fn field_hint(s: State) -> str {
     if s.mode is .Menus && s.front_app.len() > 0u64 { "Find a menu item of ${s.front_app}" } else if s.mode is .Extension { extension_hint(s) } else { s.mode.hint() }
 }
 
+/// The same in the user's language. An extension and a command of the user's speak for themselves.
+pub fn said_field_hint(s: State) -> str {
+    let hint = field_hint(s)
+    if !is_asking(s) && (is_extending(s) || is_showing(s)) { hint } else { s.tongue.say(hint) }
+}
+
 /// What comes after `typed` in `title`, or `""` when it does not begin with that. Capitals and accents do not count, and
 /// neither do marks that nobody sees.
 pub fn rest_of_name(typed: str, title: str) -> str {

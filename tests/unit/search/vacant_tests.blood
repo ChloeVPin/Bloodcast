@@ -127,3 +127,16 @@ test "a list that a row led to has the way back in front, like a question" {
     update(mut s, .Back)
     assert is_extending(s) && !leads_back(s)
 }
+
+test "an extension speaks for itself, also where a text of ours begins the same" {
+    let s = with_seeds("all")
+    s.tongue = tongue_of("ar", "0\tSearch \u{1}x1\n0\tNo results\n0\tSeeds", "العربية\t0\t5\t0\t0\nقبل {1}\nلا توجد نتائج\nبذور") ?? Tongue {}
+    assert s.tongue.say("Search Shop").starts_with("قبل")
+    s.extensions[0].commands[0].hint = "Search by leaf, or read all"
+    take_told(mut s, asked_of(s), "nothing Search for a seed\n", 0u64, false)
+    assert said_field_hint(s) == "Search by leaf, or read all" && said_empty_title(s) == "Seeds" && said_empty_subtitle(s) == "Search for a seed"
+    // What Bloodcast says about it is still in the user's language.
+    take_told(mut s, asked_of(s), "", 0u64, false)
+    update(mut s, .SetQuery("zz"))
+    assert said_empty_title(s) == s.tongue.say("No results") && said_empty_title(s) != "No results"
+}

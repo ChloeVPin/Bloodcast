@@ -205,7 +205,7 @@ priv fn spoken_selection(s: State) -> str {
     }
     if is_reading(s) && s.log.page.lines.len() > 0u64 { return spoken_part(s) }
     if coming(s) { return if s.waits.slow { s.tongue.say("Loading…") } else { "" } }
-    "${s.tongue.say(empty_title(s))}. ${s.tongue.say(empty_subtitle(s))}"
+    "${said_empty_title(s)}. ${said_empty_subtitle(s)}"
 }
 
 /// Whether the footer tells the keys. In the search the selected row says it all.
@@ -601,8 +601,8 @@ fn draw(s: State, mut v: ui.View<Msg>) {
             } else if s.results.len() == 0u64 {
                 v.col("empty", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, gap: 10.0, pad: ui.Insets { left: 24.0, right: 24.0, bottom: foot_h(s) }, style: view_st }) { mut v =>
                     icon(mut v, s, "empty_ic", empty_art(s), plain)
-                    v.text("empty_title", fit(mut v, s.tongue.say(empty_title(s)), ui.Font.sized(17.0, TYPE_LARGE), WIN_W - 80.0), empty_title_st)
-                    v.text("empty_sub", s.tongue.say(empty_subtitle(s)), empty_sub_st)
+                    v.text("empty_title", fit(mut v, said_empty_title(s), ui.Font.sized(17.0, TYPE_LARGE), WIN_W - 80.0), empty_title_st)
+                    v.text("empty_sub", said_empty_subtitle(s), empty_sub_st)
                 }
             } else if previewing(s) {
                 draw_peek(s, s.results[s.sel], mut v, ink, ink_title, ink_soft)

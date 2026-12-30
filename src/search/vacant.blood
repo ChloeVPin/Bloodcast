@@ -111,3 +111,15 @@ pub fn empty_subtitle(s: State) -> str {
         .All => if is_asking(s) { asking_help(s) } else if is_showing(s) { printed_help(s) } else { "Try an app name, 20% of 150, or 500 km to mi" }
     }
 }
+
+/// Both in the user's language. What an extension says, and what the user called a command, stays as it is: a text of ours
+/// that begins the same would turn half of it.
+pub fn said_empty_title(s: State) -> str {
+    let title = empty_title(s)
+    if is_extending(s) && !is_asking(s) && title == extension_place(s).title || is_showing(s) && title == s.showing.shell.name { title } else { s.tongue.say(title) }
+}
+
+pub fn said_empty_subtitle(s: State) -> str {
+    let words = empty_subtitle(s)
+    if is_extending(s) && !is_asking(s) && !s.extending.told.failed && s.extending.told.nothing.len() > 0u64 { words } else { s.tongue.say(words) }
+}
