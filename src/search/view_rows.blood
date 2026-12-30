@@ -34,6 +34,8 @@ struct RowPaint {
     /// Whether a menu is open. It says it all, so the rows step back.
     menu: bool
     faded: f32
+    /// How wide each part of the notes is, or none where they are not below each other.
+    columns: Vec<f32>
 }
 
 /// `open` is how far the panel is open, and `grown` how far the menu has grown out of its button.
@@ -51,6 +53,7 @@ priv fn row_paint(mut v: ui.View<Msg>, s: State, k: Inks, menu: bool, grown: f32
     let printed_font = ui.Font.sized(12.0, ui.FACE_MONO)
     let linux = s.os is .Linux
     RowPaint {
+        columns: note_columns(mut v, s, quiet_font)
         k: k.clone()
         menu: menu
         faded: faded
@@ -236,7 +239,7 @@ priv fn draw_row_icon(s: State, mut v: ui.View<Msg>, p: RowPaint, item: ResultIt
 priv fn draw_row_words(s: State, mut v: ui.View<Msg>, p: RowPaint, item: ResultItem, on: bool, room: f32, clear_of: f32) {
     let word = row_word(mut v, s, item, on, p.quiet_font)
     let caps: Vec<str> = if item.kind is .MenuItem { menu_item_keys(s, item) } else { keys_shown(s, item) }
-    let left = room - KEY_ROOM - row_end(mut v, s, item, word, on, p.quiet_font) - 16.0
+    let left = room - KEY_ROOM - std.num.max<f32>(row_end(mut v, s, item, word, on, p.quiet_font), columns_wide(p.columns)) - 16.0
     for cap in caps { left -= cap_width(mut v, cap) + 3.0 }
     if caps.len() > 0u64 && word.len() > 0u64 { left -= ROW_SPACE - 3.0 }
     let alias = fit(mut v, alias_shown(s, item), cap_font(), ALIAS_ROOM)
@@ -267,12 +270,20 @@ priv fn draw_row_words(s: State, mut v: ui.View<Msg>, p: RowPaint, item: ResultI
         keycaps(mut v, s.tongue.right, "caps", caps, p.cap, p.cap_letters)
         if !on { v.spacer("keep", .Fixed { pt: MORE_W - ROW_PAD }, .Fixed { pt: 1.0 }) }
     }
+    let columns = !on && !p.menu && p.columns.len() > 0u64 && item.kind is .Extended && item.note.len() > 0u64
+    if columns {
+        let parts = note_parts(s, item)
+        let look = v.style(note_style(item, p.quiet_font, p.k.quiet, clear_of))
+        for i in 0..std.num.min(parts.len(), p.columns.len()) {
+            v.row_ix(i, ui.Box { w: .Fixed { pt: p.columns[i] + (if i > 0u64 { NOTE_GAP } else { 0.0 }) }, h: .Hug, justify: .End }) { mut v => v.text("part", parts[i], look) }
+        }
+    }
     // An open menu says it all, so the row says nothing.
     if caps.len() > 0u64 && !(item.kind is .MenuItem) && !p.menu {
         let fading = clear_of < 1.0
         keycaps(mut v, s.tongue.right, "caps", caps, if fading { v.style(ui.Style { bg: .Some(ink_of(p.k.base, 0.007, 0.06)), radius: CAP_D / 2.0, opacity: clear_of }) } else { p.cap }, if fading { v.style(ui.Style { font: cap_font(), color: .Some(p.k.soft), opacity: clear_of }) } else { p.cap_letters })
     }
-    if word.len() > 0u64 && !p.menu {
+    if word.len() > 0u64 && !p.menu && !columns {
         // Room for the word of the highlight.
         if on { v.spacer("word", .Fixed { pt: v.measure_text(word, p.quiet_font) }, .Fixed { pt: 1.0 }) } else {
             v.text("note", word, v.style(note_style(item, p.quiet_font, p.k.quiet, clear_of)))

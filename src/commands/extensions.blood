@@ -556,6 +556,7 @@ pub fn enter_extension(mut s: State, p: ExtensionPlace, inside: bool) {
     s.extending.refused = []
     s.extending.way.push(ExtensionPlace { value: if p.setup { "" } else { p.value.clone() }, ..p.clone() })
     forget_told(mut s)
+    stand_in(mut s)
 }
 
 /// Do what a row of an extension does to the search itself. Returns false for everything else.
@@ -582,6 +583,7 @@ pub fn leave_place(mut s: State) -> bool {
     if !is_extending(s) || s.extending.way.len() < 2u64 { return false }
     s.extending.way.truncate(s.extending.way.len() - 1u64)
     forget_told(mut s)
+    stand_in(mut s)
     true
 }
 
@@ -625,6 +627,7 @@ pub fn take_told(mut s: State, asked: str, text: str, code: u64, errand: bool) {
     if code == 0u64 && begins_anew(mut s, told, asked) { return }
     s.extending.view.pages = 0
     s.extending.view.anew = []
+    keep_rows(mut s, asked, told)
     s.extending.told = told
     s.extending.answered = asked.clone()
     show_extension_reply(mut s)
