@@ -50,6 +50,12 @@ pub fn take_in(mut s: State, move msg: Msg) {
         s.dirty = true
         return
     }
+    // A key moves Return's target at once, even halfway through a pointer glide. Start the light at
+    // that target, just as when the rows change. The menu glass keeps its own spring.
+    if msg is .Move(_) | .Side(_) | .Page(_) | .Jump(_) || (s.menu.open && msg is .SetQuery(_) | .CycleMode(_)) {
+        s.rows += 1
+        if s.menu.open { s.pointer = Pointer {} }
+    }
     let used = is_used(s)
     update(mut s, move msg)
     // Without letters and out of the view it is a bar again.

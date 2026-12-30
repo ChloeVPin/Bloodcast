@@ -462,13 +462,16 @@ fn keycaps(mut v: ui.View<Msg>, right: bool, key: str, caps: Vec<str>, cap: ui.S
 }
 
 /// The glass of the menu when it has grown so far, from 0 to 1, or a little over it on the way.
-pub fn menu_skin(s: State, grown: f32) -> ui.Rect {
+fn menu_skin(mut v: ui.View<Msg>, s: State, grown: f32) -> ui.Rect {
     let r = s.root
     let to = if s.menu.open { ui.Rect { x: s.menu.x, y: s.menu.y, w: menu_w(s), h: menu_height(s.menu) } } else { ui.Rect { x: r.menu_x, y: r.menu_y, w: menu_w(s), h: r.menu_h } }
-    ui.Rect { x: r.x + (to.x - r.x) * grown, y: r.y + (to.y - r.y) * grown, w: std.f32.max(1.0, r.w + (to.w - r.w) * grown), h: std.f32.max(1.0, r.h + (to.h - r.h) * grown) }
+    if grown == 1.0 { return to }
+    let wide = if r.filter { filter_w(mut v, s) } else { MORE_D }
+    let left = if r.filter { WIN_W - INSET - wide } else { r.x }
+    ui.Rect { x: left + (to.x - left) * grown, y: r.y + (to.y - r.y) * grown, w: std.f32.max(1.0, wide + (to.w - wide) * grown), h: std.f32.max(1.0, MORE_D + (to.h - MORE_D) * grown) }
 }
 
-fn skin_radius(s: State, grown: f32) -> f32 { s.root.h / 2.0 + (FLOAT_RADIUS - s.root.h / 2.0) * std.f32.max(0.0, std.f32.min(1.0, grown)) }
+fn skin_radius(grown: f32) -> f32 { MORE_D / 2.0 + (FLOAT_RADIUS - MORE_D / 2.0) * std.f32.max(0.0, std.f32.min(1.0, grown)) }
 
 /// It is the button itself, or else it comes out of nothing.
 fn skin_shown(s: State, grown: f32) -> f32 { if s.root.button { 1.0 } else { std.f32.max(0.0, std.f32.min(1.0, grown * 4.0)) } }
@@ -896,9 +899,9 @@ fn draw(s: State, mut v: ui.View<Msg>) {
         // While a menu is open, a click anywhere else only closes it.
         if menu { v.button_box("close", s.tongue.say("Close Menu"), .Fill, .Fill, unseen_st, .CloseMenu) }
         if menu || grown > 0.01 {
-            let skin = menu_skin(s, grown)
+            let skin = menu_skin(mut v, s, grown)
             v.col("skin_place", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets { left: skin.x, top: skin.y } }) { mut v =>
-                v.rect("skin", ui.Box { w: .Fixed { pt: skin.w }, h: .Fixed { pt: skin.h }, style: v.style(ui.Style { radius: skin_radius(s, grown), opacity: skin_shown(s, grown), ..glass_base }) })
+                v.rect("skin", ui.Box { w: .Fixed { pt: skin.w }, h: .Fixed { pt: skin.h }, style: v.style(ui.Style { radius: skin_radius(grown), opacity: skin_shown(s, grown), ..glass_base }) })
             }
         }
         // A menu stands at its row; the footer's controls stand at the bottom.
@@ -909,7 +912,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                     v.stack("place", ui.Box { w: .Fixed { pt: menu_w(s) }, h: .Fixed { pt: menu_height(s.menu) } }) { mut v =>
                         miss(mut v)
                         v.col("menu", ui.Box { w: .Fixed { pt: menu_w(s) }, h: .Hug, style: menu_st }) { mut v =>
-                            let lit = v.spring("light_${s.menus}", menu_row_top(s.menu, s.menu.sel) - MENU_PAD, ui.motion.LEAD)
+                            let lit = v.spring("light_${s.menus}_${s.rows}", menu_row_top(s.menu, s.menu.sel) - MENU_PAD, ui.motion.LEAD)
                             v.col("glide", ui.Box { w: .Fill, h: .Fixed { pt: 0.0 } }) { mut v =>
                                 v.spacer("drop", .Fill, .Fixed { pt: lit })
                                 v.rect("light", ui.Box { w: .Fill, h: .Fixed { pt: MENU_ROW_H }, style: menu_glide_st })
