@@ -662,6 +662,8 @@ fn say(mut run: Run, s: Step) {
     // No app was chosen: it opens as usual.
     if s.word == "with" && f.text.trim().len() == 0u64 { return }
     if s.word == "clear-clipboard" { return kit.write(mut run.r, s.word, "") }
+    // A line about a button or a question that has nothing to say leaves out only itself, not the questions behind it.
+    if !f.says() && s.word is "label" | "start" | "about" | "choice" | "link" | "kind" | "site" { return }
     if !f.says() || (!f.whole() && (address || s.word == "row" || s.word == "more" || s.word.starts_with("copy"))) {
         run.dropped = true
         if s.word != "then" { run.headless = true }

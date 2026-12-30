@@ -582,3 +582,9 @@ test "json in a body is not escaped a second time" {
     let a = kit.Ask { command: "x", typed: "say \"hi\"" }
     assert one("fetch https://x.example\nmethod POST\nbody {\"q\":{typed|json},\"r\":\"{typed}\"}", a) == "fetch https://x.example\nmethod POST\nbody {\"q\":\"say \\\\\"hi\\\\\"\",\"r\":\"say \\\\\"hi\\\\\"\"}\n"
 }
+
+test "a question stays when what it starts with has nothing to say" {
+    let form = "row Send\ndo send\nlabel {said.label}\nquestion name Your Name\nstart {said.name}\nquestion text Your Text\nabout {said.more}"
+    assert one(form, kit.Ask { command: "x" }) == "row Send\ndo send\nquestion name Your Name\nquestion text Your Text\n"
+    assert one("row Send\ndo send\nquestion name {said.title}\nstart x\nkind long", kit.Ask { command: "x" }) == "row Send\ndo send\n"
+}
