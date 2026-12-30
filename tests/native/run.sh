@@ -12,6 +12,7 @@ clang -fobjc-arc -framework AppKit -framework CoreText tests/native/menu_bar.m n
 clang -fobjc-arc -framework AppKit -framework CoreText -framework CoreImage -framework QuartzCore -framework UniformTypeIdentifiers tests/native/settings.m native/mac/settings_parts.m native/mac/settings_editor.m native/mac/type.m native/mac/liquid.m native/mac/look.m native/mac/stage.m native/mac/mark.m -o "$tmp/settings"
 clang -fobjc-arc -framework AppKit -framework QuartzCore -framework AVFoundation tests/native/films.m native/mac/films.m -o "$tmp/films"
 clang -fobjc-arc -framework AppKit -framework QuartzCore tests/native/liquid.m native/mac/liquid.m -o "$tmp/liquid"
+clang -fobjc-arc -framework AppKit -framework QuartzCore tests/native/glass.m native/mac/glass.m native/mac/liquid.m -o "$tmp/glass"
 mkdir -p "$tmp/Look.app/Contents/MacOS" "$tmp/Look.app/Contents/Resources"
 clang -fobjc-arc -framework AppKit -framework QuartzCore tests/native/look.m native/mac/look.m -o "$tmp/Look.app/Contents/MacOS/look"
 cp assets/Assets.car "$tmp/Look.app/Contents/Resources/"
@@ -23,6 +24,7 @@ clang -fobjc-arc -framework AppKit -framework CoreText -framework ImageIO -frame
 clang -fobjc-arc -framework AppKit -framework CoreText -framework ImageIO -framework QuartzCore tests/native/guides.m native/mac/type.m -o "$tmp/guides"
 clang -fobjc-arc -framework AppKit tests/native/sharp.m native/mac/sharp.m -o "$tmp/sharp"
 clang -Wall -Wextra -Werror tests/native/swing.c native/linux/liquid.c -o "$tmp/swing"
+clang -std=gnu2x -Wall -Wextra -Werror tests/native/optics.c native/linux/glass.c -o "$tmp/optics"
 # What waits for another app, a disk or a server that does not answer. All of these are made up.
 hangs="-fobjc-arc -Wno-deprecated-declarations -framework AppKit -framework ApplicationServices"
 clang $hangs tests/native/windows.m native/mac/windows.m -o "$tmp/windows"
@@ -35,6 +37,7 @@ clang $hangs -framework AudioToolbox -framework CoreAudio tests/native/system.m 
 tests/native/install.sh
 "$tmp/layouts"
 "$tmp/liquid"
+"$tmp/glass"
 for one in windows selected clipboard facts menusearch fetch system; do "$tmp/$one"; done
 look="$tmp/Look.app/Contents/MacOS/look"
 "$look" -AppleAccentColor 3 62BA46 0
@@ -47,6 +50,7 @@ defaults delete io.github.chloevpin.bloodcast.look >/dev/null 2>&1 || true
 "$tmp/sharp"
 "$tmp/guides"
 "$tmp/swing"
+"$tmp/optics"
 "$tmp/menu_bar" "$tmp/languages"
 "$tmp/settings" "$tmp/languages"
 mkdir "$tmp/home"

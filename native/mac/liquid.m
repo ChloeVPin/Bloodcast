@@ -6,18 +6,11 @@
 #import "shared.h"
 #import <QuartzCore/QuartzCore.h>
 #import <objc/runtime.h>
+#include "../liquid.inc"
 
-// How far it bends, and over how many points from the edge. Wider than this shows a crease in the corners.
-#define BEND -150.0f
-#define BEND_WIDE 48.0f
-// How much of the bend goes when it is pushed hard, and the spring that brings it back in about three seconds.
-#define GIVE 0.9f
-#define STIFF 70.0
-#define DAMP 5.0
-// The shade thins out over the last points. Most of it stays, so that the window stays one piece over a plain one, where
-// the glass has nothing to show.
+// Most of the shade stays where it thins out, so that the window stays one piece over a plain one, where the glass has
+// nothing to show.
 #define SHADE_STEPS 10
-#define SHADE_CLEAR 200.0
 
 void bloodcast_shade(CAGradientLayer *l, CGRect in, bool light) {
     const float solid = bloodcast_solid();
@@ -26,12 +19,13 @@ void bloodcast_shade(CAGradientLayer *l, CGRect in, bool light) {
     // Even, and as SCRIM_ALPHA and SCRIM_ALPHA_MORE in native.blood, for more contrast and for the glass of an older macOS.
     // Else as clear or solid as the user has the glass of macOS, but never so clear that words get lost over a bright window.
     const CGFloat whole = clear ? fmin(1, 0.8 + 0.4 * solid) : more ? 0.95 : 0.8, left = solid < 0.5f ? 0.75 - 0.1 * solid : 0.4 + 0.6 * solid, h = MAX(in.size.height, 1);
+    const float shades[2][3] = LIQUID_SHADES, *ground = shades[light];
     NSMutableArray *colors = [NSMutableArray array], *places = [NSMutableArray array];
     for (int i = 0; i <= SHADE_STEPS; i++) {
         // Starts and ends flat. A straight line would show an edge at both ends.
         float at = (float)i / SHADE_STEPS, gone = clear ? at * at * (3 - 2 * at) * (1 - (float)left) : 0;
-        [colors addObject:(id)[NSColor colorWithSRGBRed:light ? 0.972 : 0.016 green:light ? 0.968 : 0.012 blue:light ? 0.972 : 0.014 alpha:whole * (1 - gone)].CGColor];
-        [places addObject:@(1.0 - SHADE_CLEAR * (1 - at) / h)];
+        [colors addObject:(id)[NSColor colorWithSRGBRed:ground[0] green:ground[1] blue:ground[2] alpha:whole * (1 - gone)].CGColor];
+        [places addObject:@(1.0 - LIQUID_THINS * (1 - at) / h)];
     }
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
@@ -99,16 +93,15 @@ void bloodcast_liquid_push(NSWindow *w, float by) {
     CALayer *l = p ? p->behind : nil;
     if (!l || fabsf(by) < 0.01f || bloodcast_less_motion()) return;
     CFTimeInterval now = CACurrentMediaTime();
-    // Many small pushes, as a scroll sends them, add up while they follow each other.
-    p->held = fminf(1, fmaxf(-1, p->held * (float)exp((p->last - now) * 5) + by));
+    p->held = fminf(1, fmaxf(-1, p->held * (float)exp((p->last - now) * LIQUID_FORGETS) + by));
     p->last = now;
     NSNumber *shown = [l.presentationLayer valueForKeyPath:in_filter(AMOUNT)];
     float from = shown ? shown.floatValue : p->bend;
     CASpringAnimation *a = [CASpringAnimation animationWithKeyPath:in_filter(AMOUNT)];
-    a.fromValue = @(from + (p->bend * (1 - GIVE * p->held) - from) * 0.7f);
+    a.fromValue = @(from + (p->bend * (1 - LIQUID_GIVE * p->held) - from) * LIQUID_TAKES);
     a.toValue = @(p->bend);
-    a.stiffness = STIFF;
-    a.damping = DAMP;
+    a.stiffness = LIQUID_STIFF;
+    a.damping = LIQUID_DAMP;
     a.duration = a.settlingDuration;
     [l addAnimation:a forKey:@"swing"];
 }
@@ -118,7 +111,7 @@ static void follow_moves(void) {
     if (follows) return;
     follows = true;
     [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskScrollWheel handler:^NSEvent *(NSEvent *e) {
-        bloodcast_liquid_push(e.window, (float)e.scrollingDeltaY * 0.02f);
+        bloodcast_liquid_push(e.window, (float)e.scrollingDeltaY * LIQUID_BY_SCROLL);
         return e;
     }];
     NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
@@ -128,7 +121,7 @@ static void follow_moves(void) {
         if (!p) return;
         NSPoint was = p->was, is = p->was = w.frame.origin;
         // Only while it is dragged. Bloodcast moves it too, to where it opens, and so does who makes it larger.
-        if (NSEvent.pressedMouseButtons & 1 && !w.inLiveResize) bloodcast_liquid_push(w, (float)hypot(is.x - was.x, is.y - was.y) * 0.012f);
+        if (NSEvent.pressedMouseButtons & 1 && !w.inLiveResize) bloodcast_liquid_push(w, (float)hypot(is.x - was.x, is.y - was.y) * LIQUID_BY_DRAG);
     }];
     for (NSNotificationName name in @[NSWindowDidBecomeKeyNotification, NSWindowDidResignKeyNotification]) {
         [center addObserverForName:name object:nil queue:nil usingBlock:^(NSNotification *n) {
@@ -159,8 +152,8 @@ void bloodcast_liquid(NSWindow *w) {
         p->behind = layer_behind(from.layer);
     }
     // In a low one the bends from above and below would meet in a crease.
-    p->wide = fminf(BEND_WIDE, 0.4f * (float)panel.bounds.size.height);
-    p->bend = BEND * p->wide / BEND_WIDE;
+    p->wide = fminf(LIQUID_WIDE, 0.4f * (float)panel.bounds.size.height);
+    p->bend = -LIQUID_BEND * p->wide / LIQUID_WIDE;
     CALayer *l = p->behind;
     // macOS writes its own numbers again when the window becomes active or its look changes.
     if (l && ([[l valueForKeyPath:in_filter(AMOUNT)] floatValue] != p->bend || [[l valueForKeyPath:in_filter(WIDE)] floatValue] != p->wide)) set_bend(l, p);

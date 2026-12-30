@@ -256,8 +256,8 @@ pub const BUTTON_H: f32 = 24.0
 /// The round + at the end of a heading.
 const PLUS_W: f32 = 20.0
 /// How large the knob of a switch and of a slider is while it is a drop of glass, as measured on a Mac.
-const SWITCH_LENS: ui.Size = ui.Size { w: 42.5, h: 26.5 }
-const SLIDER_LENS: ui.Size = ui.Size { w: 24.5, h: 24.5 }
+const SWITCH_LENS: ui.Size = ui.Size { w: 44.0, h: 28.0 }
+const SLIDER_LENS: ui.Size = ui.Size { w: 27.0, h: 26.0 }
 /// How much longer that of a slider is when it moves fast, and how far behind the pointer it is then.
 const LENS_PULL: f32 = 4.0
 const PULLED: f32 = 10.0
@@ -310,6 +310,9 @@ priv fn knob(mut v: ui.View<Msg>, t: Tones, x: f32, y: f32, w: f32, lens: f32, l
     knob_shape(mut v, "drop", std.num.max<f32>(x + (w - wide / scale) / 2.0, 0.0), y, wide / scale, KNOB_H, ui.Style { scale, opacity: ramp(grown, 0.05, 0.6), ..glass_style(GLASS_LENS, KNOB_H / 2.0, 0.0) })
 }
 
+/// What is under a knob, a little whiter while it is held, or darker on a light window, as measured on a Mac.
+fn held_rail(t: Tones, rail: ui.Color, lens: f32) -> ui.Color { ui.Color.mix_srgb(rail, faint(t.light, 1.0), lens * if t.light { 0.09 } else { 0.10 }) }
+
 /// A shape at a place of what it is in.
 priv fn knob_shape(mut v: ui.View<Msg>, key: str, x: f32, y: f32, w: f32, h: f32, st: ui.Style) {
     v.col(key, ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { pad: ui.Insets { left: x, top: y } }) }) { mut v =>
@@ -328,10 +331,10 @@ fn switch_control(mut v: ui.View<Msg>, s: State, t: Tones, key: str, label: str,
         let at = v.spring("at", goal, ui.motion.MORPH)
         // The color changes on its own as soon as the knob is on its way to the other side.
         let lit = v.spring("lit", if goal > 0.5 { 1.0 } else { 0.0 }, ui.motion.LEAD)
-        let lens = v.spring("lens", if held { 1.0 } else { 0.0 }, LENS_SPRING)
-        let track = v.style(ui.Style { corners: .Capsule, bg: .Some(ui.Color.mix_srgb(t.track, t.on, clamped(lit))), focus_for: owner })
+        let lens = clamped(v.spring("lens", if held { 1.0 } else { 0.0 }, LENS_SPRING))
+        let track = v.style(ui.Style { corners: .Capsule, bg: .Some(held_rail(t, ui.Color.mix_srgb(t.track, t.on, clamped(lit)), lens)), focus_for: owner })
         v.rect("track", ui.Box { w: .Fill, h: .Fill, style: track })
-        knob(mut v, t, 2.0 + clamped(at) * (SWITCH_W - 4.0 - KNOB_W), 2.0, KNOB_W, clamped(lens), SWITCH_LENS, 0.0)
+        knob(mut v, t, 2.0 + clamped(at) * (SWITCH_W - 4.0 - KNOB_W), 2.0, KNOB_W, lens, SWITCH_LENS, 0.0)
         let clear = v.style(unseen_face())
         let flipped = pane_event(s, key, if on { "0" } else { "1" }) ?? .StopRecording
         v.button_box("action", label, .Fill, .Fill, clear, .Pane(flipped.clone()))
@@ -363,7 +366,7 @@ fn slider_control(mut v: ui.View<Msg>, s: State, t: Tones, key: str, label: str,
             v.decorative()
             let rail = v.style(ui.Style { corners: .Capsule, bg: .Some(t.track) })
             v.row("rail", ui.Box { w: .Fill, h: .Fixed { pt: 6.0 }, style: rail }) { mut v =>
-                let full = v.style(ui.Style { corners: .Capsule, bg: .Some(t.fill) })
+                let full = v.style(ui.Style { corners: .Capsule, bg: .Some(held_rail(t, t.fill, lens)) })
                 v.rect("full", ui.Box { w: .Fixed { pt: at * run + SLIDER_KNOB / 2.0 }, h: .Fill, style: full })
             }
         }

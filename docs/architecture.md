@@ -30,7 +30,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `files.blood` | Reading and writing the user's own folder without ever losing a file |
 | `prefs.blood` | `settings.txt` and hotkey parsing |
 | `tongue.blood` | The user’s language: finding the translation of a text where it is shown |
-| `native.blood`, `native/mac/bloodcast_mac.m` | Glass, menus, right clicks, opening, running commands, pasting, clipboard marks, login item, screen lock, the request to GitHub |
+| `native.blood`, `native/mac/bloodcast_mac.m` | Glass, menus, right clicks, opening, running commands, pasting, clipboard marks, login item, screen lock |
 | `hand.blood`, `native/mac/drag.m` | Moving the window with the pointer, and dragging something out of it into another app |
 | `guides.blood`, `native/mac/guides.m` | The guides, see [below](#guides). In no download |
 | `lookups.blood` | Asking, turn by turn, whether what was looked for in the background is there |
@@ -145,6 +145,9 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `native/mac/windows.m`, `native/mac/system.m` | Windows of other apps, through Accessibility; volume, media keys, hiding and quitting |
 | `native/linux/windows.c` and its `_x11`, `_ipc`, `_kwin` | The same on X11, on Sway, i3 and Hyprland, and on KDE |
 | `native/mac/files_mac.m` | Spotlight, the text in screenshots, copied images, thumbnails, Quick Look |
+| `native/mac/clipboard.m`, `native/mac/selected.m` | What was copied, and the text selected in another app |
+| `native/mac/facts.m` | What a file is, which apps open it, and whether its disk answers |
+| `native/mac/fetch.m` | The requests to the web, each with a limit |
 | `native/mac/emoji.m` | Drawing emoji, and which ones this macOS has |
 | `native/mac/settings_mac.m` | The settings window, in AppKit |
 | `native/mac/settings_parts.m`, `native/mac/settings_editor.m` | Its buttons, fields and menus; its editor. `settings.h` says what they share |
@@ -154,12 +157,17 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `native/mac/switches.m` | The switches of macOS in the setup |
 | `native/mac/glass.m` | The glass of the search: its controls, the edge where rows fade, its size as a bar or a window, and the list and the bubbles that melt into a bar |
 | `native/mac/liquid.m` | The glass of the search and of Settings: its shade, and how it bends and swings |
+| `native/liquid.inc` | The numbers of that shade, bend and swing, the same on both systems |
 | `native/linux/glass.c`, `native/linux/liquid.c` | How each kind of glass looks on Linux; how that of a window swings |
 | `native/mac/photograph.m` | Pictures of Bloodcast’s own windows, for the self-check |
 | `tests/unit`, `tests/native`, `tests/ui` | Tests of each file above; of the native code, on a Mac; of the whole app |
 
 `native.blood` lists everything Bloodcast asks of the system. `native/mac` answers it on a Mac, and
 `native/linux` on Linux, for X11 and Wayland. Shared code never says "Mac": where words differ it uses `s.os.pick`.
+
+Another app, a disk or a server may never answer. So whatever asks one does that beside the main thread and gives up after a
+while, and an answer that comes late is thrown away: `ask.inc` does that for Accessibility. What was chosen meanwhile waits in
+`next_action` in `actions.blood`, or in `go_on_arranging` in `windows.blood` for the windows of other apps.
 
 `update` has no side effects. It records what should happen in `State`, and the loop in `main.blood`
 has it done. That is what makes nearly everything testable without a window.

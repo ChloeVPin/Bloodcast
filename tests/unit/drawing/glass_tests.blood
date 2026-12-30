@@ -101,6 +101,19 @@ test "in a window at the back the switches and sliders lose their color and are 
     }
 }
 
+test "what is under a held knob is whiter in the dark and darker in the light, whether it is on or off" {
+    let s = pane_on(.General)
+    for light in [false, true] {
+        s.pane.light = light
+        let t = tones(s)
+        for rail in [t.on, t.fill, t.track] {
+            let held = held_rail(t, rail, 1.0)
+            assert held_rail(t, rail, 0.0) == rail && held != rail && held.a >= rail.a
+            assert if light { held.g <= rail.g && held.r <= rail.r } else { held.g >= rail.g && held.r >= rail.r }
+        }
+    }
+}
+
 test "a switch follows the pointer, and turns where it is let go" {
     let s = pane_on(.General)
     let w = pane_scene(mut s)

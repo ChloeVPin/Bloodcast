@@ -274,6 +274,8 @@ bool bloodcast_flows(const Window *w);
 bool bloodcast_carries(const Window *w);
 void bloodcast_carry_to(Window *w, float x, float y);
 void bloodcast_push_glass(Window *w, float by);
+// The same while it is dragged, from where it is to there.
+void bloodcast_drag_glass(Window *w, float x, float y);
 void bloodcast_set_focus(Window *w, bool on);
 // How much smaller a window has to be drawn to fit into this many of the desktop's points.
 float bloodcast_shrink(const Window *w, float room_w, float room_h, bool shadow_too);

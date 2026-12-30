@@ -804,7 +804,7 @@ void main() {
         vec2 part = vec2(0.0);
         if (BEND < 0.0) {
             vec2 off = p - vec2(clamp(p.x, min(box.y - box.x, 0.0), max(box.x - box.y, 0.0)), 0.0);
-            vec2 more = (off * -BEND * mix(0.35, 1.0, clamp((box.x / box.y - 1.0) / 0.55, 0.0, 1.0)) + n * 0.12 * high * t * t) * clamp((high - 16.0) / 10.0, 0.0, 1.0);
+            vec2 more = off * -BEND * mix(0.35, 1.0, clamp((box.x / box.y - 1.0) / 0.55, 0.0, 1.0)) * clamp((high - 16.0) / 10.0, 0.0, 1.0);
             part = more * 0.11 * t;
             from = v_pt + more;
         }
@@ -813,13 +813,13 @@ void main() {
         solid = under.a;
         if (BEND < 0.0) {
             c = vec3(as_seen(texture(u_sharp, pixel(from - part) / u_part.xy)).r, c.g, as_seen(texture(u_sharp, pixel(from + part) / u_part.xy)).b);
-            c -= HAZE * c * (1.0 - c);
+            c *= 1.0 - HAZE * (1.0 - t);
         }
         if (u_part.z > 0.0) {
             // Half of it stays sharp on small glass. Words behind are held down to their surroundings either way.
             vec3 soft = as_seen(smoothly(u_soft, pixel(from) * u_part.z));
             c = mix(c, soft, mix(HAZE, 1.0, clamp((high - 64.0) / 96.0, 0.0, 1.0)));
-            if (HAZE < 1.0) c = mix(c, FILL > 0.0 ? max(c, soft) : min(c, soft), 0.9);
+            if (SPILL > 0.0 && HAZE < 1.0) c = mix(c, FILL > 0.0 ? max(c, soft) : min(c, soft), 0.9);
             // Light from all around gets into it, also from beside the window, and further into large glass.
             if (u_wide.y > 0.0) c = mix(c, around(u_near, v_pt, u_wide.y), mix(0.45, 0.60, clamp((high - 64.0) / 40.0, 0.0, 1.0)));
             // The outermost point catches the colours just outside.
@@ -843,6 +843,11 @@ void main() {
     solid = mix(solid, 1.0, tint);
     float up = n.y * n.y, line = clamp(0.5 - (abs(deep - 0.5) - 0.5) / (2.0 * SOFT), 0.0, 1.0);
     float light = LINE * line * (SPILL < 0.0 ? 1.0 : up * up * up * up) + GLOW * mix(1.0, 0.65, clamp((high - 64.0) / 40.0, 0.0, 1.0)) * up * up * up * exp(-deep / (1.7 + 0.09 * bevel));
+    if (BEND < 0.0 && SPILL >= 0.0) {
+        // A lens has a dark line around it, stronger at its ends and on dark ground, and two points further in a lit one.
+        float in_by = max(deep - 2.5, 0.0), lit = clamp(0.5 + (deep - 2.0) / (2.0 * SOFT), 0.0, 1.0) * mix(exp(-in_by / 3.0), exp(-in_by / 0.6), 0.75);
+        light = GLOW * up * up * lit - LINE * (1.0 - 0.66 * dot(c, vec3(0.2126, 0.7152, 0.0722))) * mix(1.0, 1.5, pow(abs(n.x), 5.0)) * line;
+    }
     // A window has a fine line all around. It is brighter where the shade is gone, `GLOW` times.
     if (u_panel > 0.0 && SPILL >= 0.0) light = LINE * mix(1.0, GLOW, smoothstep(0.5, 1.0, n.y)) * exp(-2.0 * max(deep - 0.75, 0.0));
     light = clamp(light * v_border.x + v_shadow.x, -1.0, 1.0);

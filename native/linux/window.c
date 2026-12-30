@@ -158,13 +158,15 @@ void bloodcast_push_glass(Window *w, float by) {
     if (!w->active) bloodcast_tick_in(w, 1);
 }
 
+void bloodcast_drag_glass(Window *w, float x, float y) { bloodcast_push_glass(w, hypotf(x - w->x, y - w->y) * LIQUID_BY_DRAG); }
+
 void bloodcast_carry_to(Window *w, float x, float y) {
     if (x == w->x && y == w->y) return;
     // A hand is never quite still.
     if (!press.moved && fabsf(x - w->x) < 3 && fabsf(y - w->y) < 3) return;
     if (!press.moved) bloodcast_gpu_carry(w->gpu);
     press.moved = true;
-    bloodcast_push_glass(w, hypotf(x - w->x, y - w->y) * 0.012f);
+    bloodcast_drag_glass(w, x, y);
     w->x = x;
     w->y = y;
     w->shifted = true;
@@ -228,7 +230,7 @@ void bloodcast_push_point(Window *w, uint32_t kind, uint32_t mods, float x, floa
 }
 
 void bloodcast_push_wheel(Window *w, uint32_t mods, float dx, float dy) {
-    bloodcast_push_glass(w, dy * 0.02f);
+    bloodcast_push_glass(w, dy * LIQUID_BY_SCROLL);
     bloodcast_push(w, (HostEvent){ .kind = EV_SCROLL, .mods = mods, .a = sixteenth(dx), .b = sixteenth(dy) });
 }
 
@@ -611,12 +613,12 @@ uint64_t HOST(image_release)(uint64_t handle, uint64_t id) {
 // The shade on the glass of a window, over nearly all of it as solid as `alpha` says. On a Mac nothing shows behind the upper
 // part, and three tenths of it at the lower edge. That is 0.8 here, where the user says how much they want to see.
 static void lay_shade(Window *w, float alpha) {
-    const float ground[2][3] = { { 0.016f, 0.012f, 0.014f }, { 0.972f, 0.968f, 0.972f } };
+    const float shades[2][3] = LIQUID_SHADES;
     const bool even = w->look.more_contrast = bloodcast_more_contrast();
-    memcpy(w->look.scrim, ground[w->look.light], sizeof *ground);
+    memcpy(w->look.scrim, shades[w->look.light], sizeof *shades);
     w->look.scrim[3] = even ? alpha : fminf(alpha + 0.2f, 1);
     w->look.scrim_low = even ? alpha : fmaxf(1.5f * alpha - 0.5f, 0);
-    w->look.clear_pt = even ? 0 : 200;
+    w->look.clear_pt = even ? 0 : LIQUID_THINS;
 }
 
 uint64_t HOST(set_glass)(uint64_t handle, const GlassKnobs *knobs, uint64_t len) {
