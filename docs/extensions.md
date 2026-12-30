@@ -37,11 +37,12 @@ live
 | `icon SIGN` | The name of a sign of Bloodcast, or a drawing of its own: the path of an SVG of 16 by 16, such as `M3 8h10M8 3v10`, drawn with a line of 1.5 and round ends. Only `M L H V C A Z`, small or large, and round arcs |
 | `kind WORD` | Where it stands in the marketplace: `text`, `code`, `tools`, `colors`, `apps`, `web`, `files`, `images` or `audio`. Before the first setting and command |
 | `needs internet HOST` | Bloodcast may ask this site for it. `*.example.org` stands for all below it, `*.org` for nothing, `{ID}` for the site in a setting. A program on the same computer is `http://localhost:8765` |
-| `needs folder PATH` | It may read what is in there. `~` is the home folder. `needs folder PATH write` lets it change things too. Never what is in `~/.bloodcast` |
-| `needs tool NAME` | Bloodcast may run this command line tool for it. The tool is not in the lock: it can do all that the user can |
-| `needs app NAME` | Bloodcast may tell this app something for it, in AppleScript. Only on a Mac |
+| `needs folder PATH` | It may read what is in there. `~` is the home folder. `needs folder PATH write` lets it change things too. Never the whole home folder, nor what is in `~/.bloodcast` |
+| `needs tool NAME` | Bloodcast may run this command line tool for it. The tool is not in the lock: it can do all that the user can, and the marketplace says so. It takes no extension with a tool that runs anything, such as `sh`, `python3`, `osascript` or `env` |
+| `needs app NAME` | Bloodcast may tell this app something for it, in AppleScript. Only on a Mac. Terminal, Finder, System Events and Shortcuts can do all that the user can, and the marketplace says so |
 | `needs clipboard`, `needs selection` | It is told what was copied last, or what is selected in the app in front: a text, or files in Finder |
 | `setting ID Title` | Something to fill in. Then `about`, `start VALUE`, `link URL` to where it is found, `must`, and `kind text`, `secret`, `switch`, `site`, `folder`, `file`, [`account`](#signing-in) or `choice` with lines `choice VALUE Title` |
+| `site HOST` | Below a `secret` or an `account`: the site that it belongs to, as in `needs internet`. A line for each. It goes nowhere else. Without the line it belongs to the only site that the extension needs, and with more than one to none |
 | `command ID Title` | One thing to find in the search. Then `about`, `words`, `icon`, `hint` |
 | `live` | It makes its rows from what is typed. Without it Bloodcast narrows them down |
 | `quiet` | It has nothing to show: Return does it, with the search closed |
@@ -78,7 +79,7 @@ must
 
 Register `http://127.0.0.1/signin` there as the address that it leads back to, with `:N` behind `127.0.0.1` for a `port`.
 
-`{secret:account}` in a request is the token, for the sites that the extension needs. Bloodcast renews it before it runs out, and once when a site answers 401. The program sees neither. **Sign Out** in the menu forgets it on this computer. The service still lists the app until it is removed there.
+`{secret:account}` in a request is the token, for the sites that it belongs to. With more than one `needs internet` say `site HOST` here too. Bloodcast renews it before it runs out, and once when a site answers 401. The program sees neither. **Sign Out** in the menu forgets it on this computer. The service still lists the app until it is removed there.
 
 ## What it is asked
 
@@ -137,7 +138,11 @@ Its input is a list of parts, each after a line with its length in bytes. One th
 
 A file that is sent has at most 100 MB. It lies in a folder that the extension needs, in `kept/`, or the user chose it: as the answer to a question of `kind file`, in a setting of that kind, or by selecting it in Finder. A link in its place is refused. The program can't choose one for the user, and sees only its path.
 
-`{secret:ID}` in an address, header or body becomes the secret, `{base64:TEXT}` its TEXT in Base64, and `{sha256:TEXT}` a hash in hexadecimal. `{hmac-sha256:KEY|TEXT}` signs TEXT. Both know `sha1` and `sha512` too, and there is `{md5:TEXT}`. `{bytes64:HEX}` turns a hash into Base64, `{encode:TEXT}` is for an address, and a KEY that begins with `hex:` is one in hexadecimal. The program never sees a secret, and one only goes to a site that the extension needs.
+`{secret:ID}` in an address, header or body becomes the secret, `{base64:TEXT}` its TEXT in Base64, and `{sha256:TEXT}` a hash in hexadecimal. `{hmac-sha256:KEY|TEXT}` signs TEXT. Both know `sha1` and `sha512` too, and there is `{md5:TEXT}`. `{bytes64:HEX}` turns a hash into Base64, `{encode:TEXT}` is for an address, and a KEY that begins with `hex:` is one in hexadecimal. The program never sees a secret, and one only goes to the `site` that it belongs to.
+
+## Updates
+
+The user is asked again when an update needs more, signs in elsewhere or names another `site` for a secret. A secret for another site than before is forgotten, and so is a folder, file or site that was filled in as something else.
 
 ## The lock
 

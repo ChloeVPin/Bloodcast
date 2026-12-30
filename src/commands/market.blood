@@ -121,7 +121,7 @@ priv fn offer_in(id: str, text: str, system: str) -> Option<Offer> {
     for line in lines {
         let (key, value) = word_and_text(line)
         if key == "needs" {
-            if count >= e.needs.len() || e.needs[count] != value || permission(e, value) is .None { return .None }
+            if count >= e.needs.len() || e.needs[count] != value || permission(e, value) is .None || never_offered(id, value) { return .None }
             count += 1u64
         }
         if key == "words" || key == "command" { words.push(" $value") }
@@ -299,7 +299,7 @@ priv fn review_rows(mut out: Vec<ResultItem>, s: State, index: u64, o: Offer) {
     let section = "${head_of(o.name, 60u64)}  ·  ${o.version}${if e.by.len() > 0u64 { "  ·  ${head_of(e.by, 40u64)}" } else { "" }}"
     add(mut out, ResultItem { kind: .Market, title: s.tongue.word("Cancel"), payload: "cross", section: section.clone(), action: .Market { index, step: .Cancel } })
     add(mut out, ResultItem { kind: .Market, title: s.tongue.word(if updating { "Update" } else { "Install" }), payload: "import", section, action: .Market { index, step: .Approve } })
-    let all: Vec<(str, str, str)> = []
+    let all: Vec<(str, str, str)> = if e.needs.any(|n| can_do_all(n)) { [("It can do everything you can", "info", "")] } else { [] }
     for need in e.needs { if permission(e, need) is .Some(p) { all.push(p) } }
     for x in e.settings { if x.kind == "account" { all.push(("Sign In", "lock", sign_in_site(e, x.account))) } }
     for p in all {
@@ -360,7 +360,7 @@ fn choose_offer(mut s: State, index: u64, step: MarketStep) {
     let .Some(o) = s.market.catalog.entries.get_view(index) else { return }
     let .Some(e) = read_extension(o.id, o.manifest) else { return }
     let old = extension_of(s, o.id)
-    let more = if old is .Some(x) { e.needs.any(|n| !x.needs.contains(n) || n.contains("{") && permission(e, n) != permission(x, n)) } else { e.needs.len() > 0u64 }
+    let more = if old is .Some(x) { asks_anew(x, e) || e.needs.any(|n| n.contains("{") && permission(e, n) != permission(x, n)) } else { e.needs.len() > 0u64 }
     if more && step is .Choose {
         s.market.review = .Some(index)
         s.market.query = std.mem.take(mut s.query)
@@ -395,10 +395,30 @@ priv fn begin_catalog(mut s: State, refresh: bool) needs { Native } {
     s.market.failed = false
 }
 
+/// Who can make a list: the key that `signed` in its first line is checked with. This one is only for trying things out, and
+/// everybody has the other half of it. The real one takes its place before the marketplace opens.
+priv const MARKET_KEY: str = "76fed23a0d8fd6b3431c1e3e6029c4570ce1a7255496604278f203f12a37da20"
+priv const SIGNED: str = "signed "
+
+/// What stands below the first line of a list, when that is the signature of all of it by `key`.
+pub fn signed_part(bytes: [u8], key: str) -> Option<str> {
+    let head = SIGNED.len() + 129u64
+    if bytes.len < head { return .None }
+    let first = std.text.from_utf8_slice(bytes[0u64..head]) ?? return .None
+    if !first.starts_with(SIGNED) || !first.ends_with("\n") { return .None }
+    let seal = std.enc.hex_decode_vec(first[SIGNED.len()..head - 1u64]) ?? return .None
+    let half = std.enc.hex_decode_vec(key) ?? return .None
+    if half.len() != 32u64 { return .None }
+    let whole: [u8; 32] = [0u8; 32]
+    for i in 0u64..32u64 { whole[i] = half[i] }
+    if !(std.crypto.ed25519_verify_bytes(whole, bytes[head..], seal.view_of()) is .Valid) { return .None }
+    .Some(std.text.from_utf8_slice(bytes[head..]) ?? return .None)
+}
+
 /// Called by the catalog worker. Only a completed index crosses into the event loop.
 @c_fn("bloodcast_market_index")
 pub fn market_index(bytes: [u8], arm: u64) -> u64 {
-    let text = std.text.from_utf8_slice(bytes) ?? return 0u64
+    let text = signed_part(bytes, MARKET_KEY) ?? return 0u64
     let name = "${this_os().pick("macos", "linux")}-${if arm == 1u64 { "arm64" } else { "x64" }}"
     let .Some(c) = read_market(text, name) else { return 0u64 }
     std.hot.box_new_shared<Catalog>(move c)
@@ -447,13 +467,32 @@ priv fn start_install(mut s: State, index: u64) needs { Native } {
     s.market.work = .Install
 }
 
+/// Take away what the settings may not keep after an update from `old`.
+priv fn settle_update(mut s: State, old: Extension) needs { Native, std.sys.Fs } {
+    let .Some(at) = s.extensions.find_index(|e| e.id == old.id) else { return }
+    let (folder, secrets) = ("${s.own_dir}/extensions/${old.id}", "${s.own_dir}/secrets")
+    let (open, hidden) = (load_text("$folder/settings.txt"), load_text("$secrets/${old.id}.txt"))
+    let (set, kept) = after_update(old, s.extensions[at], open, hidden)
+    let ok = (set == open || write_private(folder, "settings.txt", set)) && (kept == hidden || write_private(secrets, "${old.id}.txt", kept))
+    // What can't be written is not used either.
+    if !ok {
+        s.extensions.retain(|e| e.id != old.id)
+        return errand_problem(mut s, "Could not save to ${own_folder(s)}")
+    }
+    read_settings(mut s.extensions[at], set, kept)
+}
+
 priv fn finish_install(mut s: State, ok: bool) needs { Native, std.sys.Env, std.sys.Fs } {
     let _ = Native.market_finish(0u64)
     s.market.work = .Idle
     let id = std.mem.take(mut s.market.changing)
     if ok {
         let problems: Vec<str> = []
+        let before = extension_of(s, id)
         s.extensions = load_extensions(mut problems)
+        // Whoever signs in right now does so where the older one led to.
+        if s.delivery.signing.extension == id && !(s.delivery.signing.step is .Idle) { s.delivery.signing.step = .Cancelled }
+        if before is .Some(old) { settle_update(mut s, old) }
         rebuild_around(mut s)
         if extension_of(s, id) is .Some(e) { say(mut s, "Installed “${e.name}”") } else { complain(mut s, "The extension “$id” can’t be used") }
     } else { complain(mut s, "Could not install the extension") }

@@ -356,7 +356,7 @@ static uint64_t market_arm(void) {
 #endif
 }
 
-// Without a recipe, read list.txt from the folder or cache, or fetch a fresh one.
+// Without a recipe, read signed.txt from the folder or cache, or fetch a fresh one.
 // Otherwise the fields are ID, relative file, digest, manifest and license, separated by NUL.
 uint64_t bloodcast_market_begin(const uint8_t *place, size_t plen, const uint8_t *home, size_t hlen,
                                 const uint8_t *recipe, size_t len, uint64_t expected, uint64_t change) {
@@ -367,7 +367,7 @@ uint64_t bloodcast_market_begin(const uint8_t *place, size_t plen, const uint8_t
     if (!j->place) goto fail;
     j->online = !strncmp(j->place, "https://", 8);
     j->expected = MARKET_LIST;
-    j->path = "list.txt";
+    j->path = "signed.txt";
     if (hlen && !(j->home = strndup((const char *)home, hlen))) goto fail;
     if (!len) j->cache = j->online && !change;
     else {

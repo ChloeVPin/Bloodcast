@@ -38,8 +38,8 @@ static char *market_cache_dir(void) { return strdup("cache"); }
 static MarketJob *held;
 
 static void market_download(const char *url, size_t limit, MarketJob *job) {
-    if (!strcmp(url, "https://slow.example.org/list.txt")) { held = job; return; }
-    assert(!strcmp(url, "https://example.org/items/list.txt") && limit == MARKET_LIST);
+    if (!strcmp(url, "https://slow.example.org/signed.txt")) { held = job; return; }
+    assert(!strcmp(url, "https://example.org/items/signed.txt") && limit == MARKET_LIST);
     market_received(job, "sample", 6);
 }
 
@@ -71,7 +71,7 @@ int main(int argc, char **argv) {
     assert(argc == 2 && !chdir(argv[1]));
     assert(!mkdir("home", 0700) && !mkdir("store", 0700) && !mkdir("store/bin", 0700));
     assert(market_write(AT_FDCWD, "store/bin/run", "abc", 3, 0600));
-    assert(market_write(AT_FDCWD, "store/list.txt", "sample", 6, 0600));
+    assert(market_write(AT_FDCWD, "store/signed.txt", "sample", 6, 0600));
     assert(request("store", "", 0, 0, false));
     assert(request("https://example.org/items", "", 0, 0, true));
     const uint8_t slow[] = "https://slow.example.org";

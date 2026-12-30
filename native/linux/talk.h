@@ -12,7 +12,7 @@ int bloodcast_input(const void *bytes, size_t len);
 // A 2xx status means success, zero means the transfer failed.
 typedef void (*Fetched)(Text *, int, void *);
 void bloodcast_fetch_for(char *const parts[], size_t most, Fetched done, void *data);
-// The same with files for a body: after the four parts, in place of the body, come the folder with the secrets and four for each
+// The same with files for a body: after the four parts, in place of the body, come the folder of the extension and four for each
 // piece (sent.h), `count` in all.
 void bloodcast_send_for(char *const parts[], size_t count, size_t most, Fetched done, void *data);
 

@@ -144,7 +144,7 @@ void bloodcast_talk_fetch(uint64_t talk, const uint8_t *bytes, size_t len) {
     bloodcast_fetch_for(ask, MOST_CAME, taken(p, fill));
 }
 
-// Sends files for `talk`. After the six parts come the folder with the secrets, and four for each piece (sent.h). A disk that does
+// Sends files for `talk`. After the six parts come the folder of the extension, and four for each piece (sent.h). A disk that does
 // not answer keeps only this waiting.
 void bloodcast_talk_send(uint64_t talk, const uint8_t *bytes, size_t len) {
     if (!g_talks[@(talk)]) return;
@@ -153,7 +153,7 @@ void bloodcast_talk_send(uint64_t talk, const uint8_t *bytes, size_t len) {
     NSMutableURLRequest *ask = p.count > 7 ? asked_by(p) : nil;
     if (!ask) { fill(@-1); return; }
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
-        BloodcastUpload *upload = [[BloodcastUpload alloc] initWithParts:[p subarrayWithRange:NSMakeRange(7, p.count - 7)] secrets:p[6]];
+        BloodcastUpload *upload = [[BloodcastUpload alloc] initWithParts:[p subarrayWithRange:NSMakeRange(7, p.count - 7)] own:p[6]];
         dispatch_async(dispatch_get_main_queue(), ^{
             if (upload) { bloodcast_send_for(ask, upload, MOST_CAME, taken(p, fill)); return; }
             fill(@-1);

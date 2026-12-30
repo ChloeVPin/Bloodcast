@@ -120,6 +120,10 @@ fn keep_settings(mut s: State, id: str, answers: Vec<(str, str)>) needs { Native
     let secrets = "${s.own_dir}/secrets"
     let old = load_text("$secrets/$id.txt")
     let (open, hidden) = with_settings(s.extensions[at], answers, load_text("$folder/settings.txt"), old)
+    // The account on one server is none on another.
+    let next = s.extensions[at].clone()
+    read_settings(mut next, open, hidden)
+    for x in next.settings { if x.kind == "account" && account_address(next, x.account.tokens) != account_address(s.extensions[at], x.account.tokens) { hidden = with_tokens(hidden, x.id, .None) } }
     let kept = write_private(folder, "settings.txt", open)
     if hidden != old { kept = write_private(secrets, "$id.txt", hidden) && kept }
     read_settings(mut s.extensions[at], open, hidden)

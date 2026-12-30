@@ -102,7 +102,12 @@ priv const FILLED_IN: [str; 11] = ["secret", "base64", "bytes64", "encode", "md5
 /// `text` with what came from a site or was typed, from `from` on. Bloodcast fills in a secret where its name stands in braces, and
 /// only the recipe may put it there.
 priv fn harmless(text: str, from: u64, into: Into) -> str {
-    let near = text.floor_char_boundary(if from > 13u64 { from - 13u64 } else { 0u64 })
+    // A sign that the recipe began may be completed by what came. One that was whole before is the recipe's own.
+    let near = from
+    for i in (if from > 13u64 { from - 13u64 } else { 0u64 })..from {
+        if text.byte(i) == 123u8 { near = i }
+        if text.byte(i) == 58u8 { near = from }
+    }
     let new = text[near..].clone()
     if !new.contains("{") { return text.clone() }
     let brace = match into { .Json => "\\u007b", .Address => "%7B", _ => "{ " }

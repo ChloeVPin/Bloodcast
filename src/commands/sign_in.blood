@@ -228,7 +228,7 @@ priv fn hear_service(mut s: State, visible: bool) needs { Native, std.sys.Clock,
     // Some say with a good answer that it is none.
     let .Some(t) = read_tokens(text, wall_seconds()) else { return sign_in_failed(mut s, visible, refused_by(a.tokens, json_at(text, "error"))) }
     let e = extension_of(s, g.extension) ?? Extension { id: "", name: "" }
-    if a.who.len() == 0u64 || t.who.len() > 0u64 || !may_ask(e, a.who) { return signed_in(mut s, visible, t) }
+    if a.who.len() == 0u64 || t.who.len() > 0u64 || !may_tell(e, g.account, a.who) { return signed_in(mut s, visible, t) }
     Native.talk_close(g.talk)
     s.delivery.signing.talk = Native.talk_open()
     s.delivery.signing.step = .Asks

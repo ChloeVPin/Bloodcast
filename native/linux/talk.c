@@ -221,7 +221,7 @@ void bloodcast_talk_fetch(uint64_t talk, const uint8_t *bytes, size_t len) {
     bloodcast_fetch_for(p, MOST_CAME, fill, a);
 }
 
-// After the six parts come the folder with the secrets, and four for each piece (sent.h).
+// After the six parts come the folder of the extension, and four for each piece (sent.h).
 void bloodcast_talk_send(uint64_t talk, const uint8_t *bytes, size_t len) {
     Answer *a = place(talk);
     char *p[104];

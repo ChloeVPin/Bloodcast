@@ -193,7 +193,8 @@ priv fn read_question(mut questions: Vec<Question>, word: str, rest: str) {
         "about" => questions[i].about = one_line(unwritten(rest), 200u64)
         "link" => questions[i].link = rest.clone()
         "choice" => {
-            let (value, title) = word_and_text(rest)
+            let (value, named) = word_and_text(rest)
+            let title = one_line(named, 400u64)
             if title.len() == 0u64 || questions[i].choices.len() >= 500u64 || questions[i].choices.contains(title) { return }
             questions[i].choices.push(title)
             questions[i].values.push(unwritten(value))

@@ -62,6 +62,25 @@ test "whoever is signed in can stay, change or sign out" {
     assert with_settings(s.extensions[0], [("account", "forged")], "", "account T\n") == ("", "account T\n")
 }
 
+test "an extension can't give an answer that only Bloodcast's own rows have" {
+    let s = signing_state(DAYS_ABOUT.replace("must\n", "client abc\nmust\n"))
+    let other = read_extension("bank", DAYS_ABOUT) ?? Extension { id: "", name: "" }
+    read_settings(mut other, "", "account T\n")
+    s.extensions.push(other)
+    read_settings(mut s.extensions[0], "", "account T\n")
+    enter(mut s, .All)
+    update(mut s, .SetQuery("My Days"))
+    update(mut s, .ActivateSelected)
+    take_told(mut s, asked_of(s), "row Oak\ndo x\nquestion a Which\nchoice x \0out bank account\n", 0u64, false)
+    update(mut s, .ActivateSelected)
+    update(mut s, .ActivateSelected)
+    assert s.delivery.settings is .None && s.extensions[1].settings.any(|x| x.id == "account" && x.value == "yes")
+    take_told(mut s, asked_of(s), "row Oak\ndo x\nquestion a Which\nstart \0out bank account\n", 0u64, false)
+    update(mut s, .ActivateSelected)
+    update(mut s, .ActivateSelected)
+    assert s.delivery.settings is .None
+}
+
 test "a token goes only where its account stands, and only one that is known is asked for" {
     let e = read_extension("days", DAYS_ABOUT.replace("must\n", "client abc\nmust\n")) ?? Extension { id: "", name: "" }
     let w = read_wants("fetch https://api.example.com/days\nheader Authorization: Bearer {secret:account}\nfetch https://api.example.com/x\nheader X: {secret:account.renew}\n")

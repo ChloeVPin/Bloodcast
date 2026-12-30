@@ -9,7 +9,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-static struct { Fetched done; void *data; } waiting[16];
+static struct { Fetched done; void *data; } waiting[20];
 static unsigned count, stopped;
 static char path[PATH_MAX], got[1024];
 static ssize_t size;
@@ -154,7 +154,7 @@ int main(int argc, char **argv) {
     assert(!unlink("kept") && !rename("real", "kept"));
     talk = bloodcast_talk_open();
     for (unsigned i = 0; i < 5; i++) fetch(talk, "");
-    for (unsigned i = 10; i < 15; i++) reply(i, 200, NULL, MOST_CAME);
+    for (unsigned i = 12; i < 17; i++) reply(i, 200, NULL, MOST_CAME);
     assert(bloodcast_talk_ready(talk) && start(talk) == 17 && told > 16 << 20 && told < 17 << 20);
     bloodcast_talk_close(talk);
     puts("PASS Linux all that came for one question has an end");
