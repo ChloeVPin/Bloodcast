@@ -1,5 +1,14 @@
 namespace bloodcast
 
+test "apps are found in a folder of a folder, where some installers put them" {
+    provide { std.sys.Env.Test, std.sys.MemFs } {
+        for p in ["/Applications/One.app", "/Applications/Utilities/Two.app", "/Applications/Maker/Suite 2027/Three.app", "/Applications/A/B/C/Four.app", "/Applications/Maker/Suite 2027/Three.app/Contents/Helper.app"] { std.sys.Fs.make_dir_all(p)? }
+        let names: Vec<str> = [a.name.clone() for a in mac_apps()]
+        for n in ["One", "Two", "Three"] { assert names.contains(n) }
+        assert !names.contains("Four") && !names.contains("Helper")
+    }
+}
+
 test "a typed address is opened, and a name with a dot in it is not taken for one" {
     for c in [
         ("https://example.com/a?b=c", "https://example.com/a?b=c"), ("http://x", "http://x"), ("slack://open", "slack://open"), ("mailto:ann@example.com", "mailto:ann@example.com"), ("ann@example.com", "mailto:ann@example.com"), ("ann.b+news@mail.example.co.uk", "mailto:ann.b+news@mail.example.co.uk")
