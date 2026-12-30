@@ -308,3 +308,14 @@ bool bloodcast_fetched(void) {
     if (stays && (!tell || tell(curl, RESPONSE_CODE, &code) || code != 200)) bad = 1;
     _exit(bad ? 1 : 0);
 }
+
+#include "../market.h"
+
+static void market_wake(void) { bloodcast_wake_loop(); }
+static char *market_cache_dir(void) { return bloodcast_format("%s/bloodcast", bloodcast_cache_home()); }
+
+static void market_got(Text *data, void *job) { market_received(job, data->data, data->len); }
+
+static void market_download(const char *url, size_t limit, MarketJob *job) {
+    begin(url, "application/octet-stream", limit, true, market_got, job);
+}

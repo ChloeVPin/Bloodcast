@@ -105,3 +105,20 @@ NSData *bloodcast_gets_taken(uint64_t first, uint64_t count) {
 
 // Nobody waits for them any more.
 void bloodcast_get_drop(uint64_t first, uint64_t count) { (void)bloodcast_gets_taken(first, count); }
+
+#include "../market.h"
+
+static void market_wake(void) { dispatch_async(dispatch_get_main_queue(), ^{ bloodcast_wake_loop(); }); }
+
+static char *market_cache_dir(void) {
+    @autoreleasepool {
+        NSURL *base = [NSFileManager.defaultManager URLsForDirectory:NSCachesDirectory inDomains:NSUserDomainMask].firstObject;
+        return base ? strdup([base URLByAppendingPathComponent:@"Bloodcast"].fileSystemRepresentation) : NULL;
+    }
+}
+
+static void market_download(const char *url, size_t limit, MarketJob *job) {
+    NSString *from = [NSString stringWithUTF8String:url];
+    if (![NSURL URLWithString:from]) { market_received(job, NULL, 0); return; }
+    begin(from, @"application/octet-stream", limit, YES, ^(NSData *data) { market_received(job, data.bytes, data.length); });
+}

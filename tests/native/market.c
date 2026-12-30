@@ -1,0 +1,96 @@
+// Runs in a throwaway folder. The network and the user's files are never used.
+#include <assert.h>
+#include <stdbool.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "../../native/market.h"
+
+static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t ready = PTHREAD_COND_INITIALIZER;
+static bool done;
+
+static void market_wake(void) {
+    pthread_mutex_lock(&lock);
+    done = true;
+    pthread_cond_signal(&ready);
+    pthread_mutex_unlock(&lock);
+}
+
+static char *market_cache_dir(void) { return strdup("cache"); }
+
+static void market_download(const char *url, size_t limit, MarketJob *job) {
+    assert(!strcmp(url, "https://example.org/items/list.txt") && limit == MARKET_LIST);
+    market_received(job, "sample", 6);
+}
+
+static bool request(const char *place, const char *recipe, size_t n, size_t size, bool change) {
+    if (!bloodcast_market_begin((const uint8_t *)place, strlen(place), (const uint8_t *)"home", 4,
+                                (const uint8_t *)recipe, n, size, change)) return false;
+    pthread_mutex_lock(&lock);
+    while (!done) pthread_cond_wait(&ready, &lock);
+    done = false;
+    pthread_mutex_unlock(&lock);
+    bool ok = bloodcast_market_size() > 0;
+    if (ok && !n) {
+        uint8_t buf[8] = {};
+        assert(bloodcast_market_take(buf, 8) == 6 && !memcmp(buf, "sample", 6));
+    }
+    bloodcast_market_finish(0);
+    return ok;
+}
+
+#define HASH "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+#define RECIPE "pens\0bin/run\0" HASH "\0name Pens\0terms"
+#define PUT(recipe, size, update) request("store", recipe, sizeof(recipe)-1, size, update)
+
+static void check(const char *path, const char *expected) {
+    size_t n = 0;
+    void *bytes = market_file("home/extensions/pens", path, 65536, &n, NULL);
+    assert(bytes && n == strlen(expected) && !memcmp(bytes, expected, n));
+    free(bytes);
+}
+
+int main(int argc, char **argv) {
+    assert(argc == 2 && !chdir(argv[1]));
+    assert(!mkdir("home", 0700) && !mkdir("store", 0700) && !mkdir("store/bin", 0700));
+    assert(market_write(AT_FDCWD, "store/bin/run", "abc", 3, 0600));
+    assert(market_write(AT_FDCWD, "store/list.txt", "sample", 6, 0600));
+    assert(request("store", "", 0, 0, false));
+    assert(request("https://example.org/items", "", 0, 0, true));
+    MarketJob list = { .place = "https://example.org/items", .data = "sample", .size = 6 };
+    market_cache(&list, true);
+    assert(request(list.place, "", 0, 0, false));
+    assert(!request("https://example.org/else", "", 0, 0, false));
+    assert(!symlink("bin", "store/link") && !symlink("bin/run", "store/go"));
+    const char *bad[] = {"", "/", "../x", "bin/../run", "bin//run", "bin/", "%2e%2e", "https://else", "run?x", "bin\\run", ".file"};
+    for (unsigned i = 0; i < sizeof bad / sizeof *bad; i++) assert(!market_path(bad[i]));
+    assert(!PUT("pens\0go\0" HASH "\0a\0b", 3, false));
+    assert(!PUT("pens\0link/run\0" HASH "\0a\0b", 3, false));
+    assert(!PUT("../pens\0bin/run\0" HASH "\0a\0b", 3, false));
+    assert(!PUT("pens\0bin/run", 3, false));
+    assert(!PUT(RECIPE, 2, false) && !PUT(RECIPE, 4, false));
+    assert(!PUT(RECIPE, 3, true));
+    assert(PUT(RECIPE, 3, false));
+    assert(!PUT(RECIPE, 3, false));
+    struct stat st;
+    assert(!stat("home/extensions/pens/run", &st) && (st.st_mode & 0777) == 0755);
+    check("run", "abc");
+    check("about.txt", "name Pens");
+    check("license.txt", "terms");
+    assert(!mkdir("home/extensions/pens/kept", 0700));
+    assert(market_write(AT_FDCWD, "home/extensions/pens/kept/drawing", "mine", 4, 0600));
+    assert(!PUT("pens\0bin/run\0bad\0wrong\0b", 3, true));
+    check("about.txt", "name Pens");
+    check("kept/drawing", "mine");
+    assert(PUT("pens\0bin/run\0" HASH "\0name New Pens\0new terms", 3, true));
+    check("about.txt", "name New Pens");
+    check("license.txt", "new terms");
+    check("kept/drawing", "mine");
+    assert(market_write(AT_FDCWD, "home/extensions/pens/my-file", "mine", 4, 0600));
+    assert(!PUT(RECIPE, 3, true));
+    check("about.txt", "name New Pens");
+    check("my-file", "mine");
+    check("kept/drawing", "mine");
+    puts("ok: local catalog, bounded HTTPS handoff, cache, installation and update");
+}

@@ -49,6 +49,7 @@ build clipboard $hangs -framework ImageIO tests/native/clipboard.m native/mac/cl
 build facts $hangs -framework UniformTypeIdentifiers tests/native/facts.m native/mac/facts.m
 build menusearch $hangs tests/native/menusearch.m
 build fetch $hangs tests/native/fetch.m native/mac/fetch.m
+build market -Wall -Wextra -Werror tests/native/market.c
 build runs $mac tests/native/runs.m
 build system $hangs -framework AudioToolbox -framework CoreAudio tests/native/system.m native/mac/system.m
 mkdir -p "$tmp/Look.app/Contents/MacOS" "$tmp/Look.app/Contents/Resources"
@@ -77,6 +78,8 @@ look() {
 }
 # These mostly wait, and look at how long something took. So nothing that works hard runs beside them.
 run install tests/native/install.sh
+mkdir "$tmp/market-test"
+run market "$tmp/market" "$tmp/market-test"
 for one in windows selected clipboard facts menusearch fetch runs system; do run $one "$tmp/$one"; done
 told
 for one in layouts liquid glass drag sharp guides icons swing optics; do run $one "$tmp/$one"; done
