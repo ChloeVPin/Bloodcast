@@ -45,7 +45,7 @@ Every line of an answer means what it does in [an extension](extensions.md): `ro
 | `each tags NAME`, `each feed` | Tags of a page, with `{in}` and `{said}`. A feed, with `{title}`, `{link}`, `{date}`, `{by}`, `{about}`, `{picture}` |
 | `each letters TEXT`, `each words TEXT`, `each numbers 1 to 12` | Letters, words or numbers, as `{.}` |
 | `shuffle` | Right under `each`: in any order |
-| `match TEXT`, `once TEXT`, `sort PATH down`, `reverse`, `take 20` | Right under `each`: what has all typed words in it, only the first of those that say the same (`once {title} {artist}`), in this order, turned around, at most so many. Numbers, versions and times are sorted as what they are. `sort {order} down` takes the path from braces; a name may have spaces in it |
+| `match TEXT`, `once TEXT`, `sort PATH down`, `reverse`, `take 20` | Right under `each`: what has all typed words in it, only the first of those that say the same (`once {title} {artist}`), in this order, turned around, at most so many. Numbers, versions and times are sorted as what they are. What says nothing there comes last. `sort {order} down` takes the path from braces; a name may have spaces in it |
 | `when CONDITION` … `else` … `end` | `name`, `!name`, `name = x`, `name != x`, `name > 5`, `name < 5`, `name has x`, `name in LIST` for what it remembers, `=price > 5 && left > 0` to reckon; `!` in front turns any of them round |
 | `let NAME TEXT` | Remember it as `{NAME}` |
 | `read NAME TEXT` | Read the JSON in a text, such as on the clipboard, for `each NAME` |
@@ -76,6 +76,7 @@ Every line of an answer means what it does in [an extension](extensions.md): `ro
 | `cut:6,6` | six bytes, from the seventh on |
 | `plain`, `markdown`, `unescape`, `inside:TAG`, `attribute:NAME` | from HTML or XML |
 | `list`, `list:PATH`, `count` | of a list |
+| `json` | a list or an object as it stands there, each part on a line of its own |
 | `reverse`, `repeat:3` | |
 | `lines:sorted` | the lines in another way: `sorted`, `shortest`, `reversed`, `unique`, `full` (no empty ones), `trimmed`, `numbered` |
 | `letters:LIST`, `words:LIST`, `look:LIST` | each letter or word as `[data LIST]` writes it (`letters:morse/ ` puts a space between), or the second column of the line that starts with it |

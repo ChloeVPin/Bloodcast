@@ -98,13 +98,24 @@ pub fn fill(k: Known, text: str, into: Into) -> Filled {
             out.text.push("{$how:${fill(k, inner[how.len() + 1u64..], .Text).text}}")
             continue
         }
-        let (said, raw) = value_of(k, inner)
+        let (said, raw) = joined(k, inner, into) ?? value_of(k, inner)
         out.asked += 1u64
         if said.len() > 0u64 { out.had += 1u64 }
         out.text = harmless("${out.text}${if raw || (into is .Address && out.text.len() == 0u64) { said } else { written_for(said, into, out.text.contains("?")) }}", out.text.len(), into)
     }
     out.text.push(text[from..])
     out
+}
+
+/// `{team|then:&team={team}}` in an address: what the recipe writes there joins the address as it stands, and only what braces
+/// bring into it is encoded.
+priv fn joined(k: Known, inner: str, into: Into) -> Option<(str, bool)> {
+    if !(into is .Address) { return .None }
+    let steps = steps_of(inner)
+    let last = steps[steps.len() - 1u64].clone()
+    if steps.len() < 2u64 || !(last.starts_with("then:&") || last.starts_with("then:?")) { return .None }
+    let (said, _) = value_of(k, inner[0u64..inner.len() - last.len() - 1u64].clone())
+    .Some((if holds(said) { fill(k, last[5u64..].clone(), .Address).text } else { "" }, true))
 }
 
 /// What Bloodcast fills in or works out, in `talk.blood`.

@@ -456,3 +456,15 @@ test "a part can be shown as the JSON it is" {
     let a = kit.Ask { command: "x", came: [.Text("{\"a\":[1,\"x, y\"]}")] }
     assert one("fetch https://x.example\nas doc\nrow {doc|json|replace:\\n=/}", a) == "row {/  \"a\": [/    1,/    \"x, y\"/  ]/}\n"
 }
+
+test "a piece of a query that is added when something is set stays a piece of it" {
+    let a = kit.Ask { command: "x", typed: "a&b c" }
+    assert one("fetch https://a.example/?n=1{typed|then:&q={typed}}", a) == "fetch https://a.example/?n=1&q=a%26b%20c\n"
+    assert one("fetch https://a.example/?n=1{typed|then:&q={typed}}", kit.Ask { command: "x" }) == "fetch https://a.example/?n=1\n"
+}
+
+test "what says nothing is sorted last, either way" {
+    let a = kit.Ask { command: "x", came: [.Text("[{\"n\":\"a\"},{\"n\":\"b\",\"p\":2},{\"n\":\"c\",\"p\":1}]")] }
+    assert one("fetch https://x.example\neach .\nsort p\nrow {n}", a) == "row c\nrow b\nrow a\n"
+    assert one("fetch https://x.example\neach .\nsort p down\nrow {n}", a) == "row b\nrow c\nrow a\n"
+}
