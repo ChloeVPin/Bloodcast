@@ -113,6 +113,10 @@ extern service Native {
     fn texts_forget() = "bloodcast_texts_forget"
     fn picture_copy(id: u64) -> u64 = "bloodcast_picture_copy"
     fn kept_copy(name: [u8]) -> u64 = "bloodcast_kept_copy"
+    /// Make the picture `name` of an extension the background of the desktop. Bloodcast keeps a copy in `folder`.
+    fn wallpaper(name: [u8], folder: [u8]) -> u64 = "bloodcast_wallpaper"
+    /// Show a text as large as it fits on the display, until a key or a click.
+    fn show_large(text: [u8]) = "bloodcast_show_large"
     fn clipboard_empty() -> u64 = "bloodcast_clipboard_empty"
     fn pictures_keep(ids: [u8]) = "bloodcast_pictures_keep"
     fn read_picture(id: u64, path: [u8]) -> u64 = "bloodcast_read_picture"
@@ -149,6 +153,10 @@ extern service Native {
     fn talk_send(talk: u64, parts: [u8]) = "bloodcast_talk_send"
     fn talk_tool(talk: u64, parts: [u8]) = "bloodcast_talk_tool"
     fn talk_script(talk: u64, parts: [u8]) = "bloodcast_talk_script"
+    /// Look at a picture, or make a copy of it. See altered.blood.
+    fn talk_image(talk: u64, parts: [u8]) = "bloodcast_talk_image"
+    /// Say and hear something on a line that stays open. See lines.blood.
+    fn talk_line(talk: u64, parts: [u8]) = "bloodcast_talk_line"
     fn talk_ready(talk: u64) -> u64 = "bloodcast_talk_ready"
     fn talk_close(talk: u64) = "bloodcast_talk_close"
     /// What came at the place `at`: 0 for something that can be read, the status that a site refused it with, or 1. `talk_redo` has

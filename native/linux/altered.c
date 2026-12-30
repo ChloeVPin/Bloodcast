@@ -1,0 +1,94 @@
+// What a picture says about itself, and copies of it that are smaller or of another kind, for extensions (native/altered.h). A process
+// beside Bloodcast does it with the system's gdk-pixbuf and ends: a picture can be made to break what reads it.
+#include "host.h"
+#include "talk.h"
+#include "../altered.h"
+#include "exif.h"
+#include <dlfcn.h>
+#include <math.h>
+#include <signal.h>
+#include <sys/prctl.h>
+#include <sys/resource.h>
+
+#define MOST_DOTS 200000000.0
+
+static void in_json(const char *text) {
+    putchar('"');
+    for (const unsigned char *c = (const unsigned char *)text; *c; c++) {
+        if (*c < 32) printf("\\u%04x", *c);
+        else { if (*c == '"' || *c == '\\') putchar('\\'); putchar(*c); }
+    }
+    putchar('"');
+}
+
+// What of gdk-pixbuf is used.
+static struct {
+    void *(*open)(const char *, void *), *(*info)(const char *, int *, int *), *(*turned)(void *), *(*scaled)(void *, int, int, int), *(*on_white)(void *, int, int, int, int, int, uint32_t, uint32_t);
+    char *(*kind)(void *);
+    int (*width)(void *), (*height)(void *), (*clear)(void *), (*save)(void *, char **, size_t *, const char *, char **, char **, void *);
+} pix;
+
+static bool load(void) {
+    void *lib = dlopen("libgdk_pixbuf-2.0.so.0", RTLD_NOW | RTLD_LOCAL);
+    if (!lib) return false;
+    pix.open = (typeof(pix.open))dlsym(lib, "gdk_pixbuf_new_from_file");
+    pix.info = (typeof(pix.info))dlsym(lib, "gdk_pixbuf_get_file_info");
+    pix.kind = (typeof(pix.kind))dlsym(lib, "gdk_pixbuf_format_get_name");
+    pix.turned = (typeof(pix.turned))dlsym(lib, "gdk_pixbuf_apply_embedded_orientation");
+    pix.scaled = (typeof(pix.scaled))dlsym(lib, "gdk_pixbuf_scale_simple");
+    pix.on_white = (typeof(pix.on_white))dlsym(lib, "gdk_pixbuf_composite_color_simple");
+    pix.width = (typeof(pix.width))dlsym(lib, "gdk_pixbuf_get_width");
+    pix.height = (typeof(pix.height))dlsym(lib, "gdk_pixbuf_get_height");
+    pix.clear = (typeof(pix.clear))dlsym(lib, "gdk_pixbuf_get_has_alpha");
+    pix.save = (typeof(pix.save))dlsym(lib, "gdk_pixbuf_save_to_bufferv");
+    return pix.open && pix.info && pix.kind && pix.turned && pix.scaled && pix.on_white && pix.width && pix.height && pix.clear && pix.save;
+}
+
+static int one_copy(const Altered *a, const char *path, const char *has) {
+    const char *kind = *a->kind ? a->kind : !strcmp(has, "jpeg") || !strcmp(has, "tiff") ? has : "png";
+    void *p = pix.open(path, NULL);
+    if (!p || !(p = pix.turned(p))) return 1;
+    double wide = pix.width(p), high = pix.height(p), scale = fmin(1, fmin(a->w ? a->w / wide : 1, a->h ? a->h / high : 1));
+    int w = (int)fmax(1, lround(wide * scale)), h = (int)fmax(1, lround(high * scale));
+    bool jpeg = !strcmp(kind, "jpeg");
+    if (jpeg && pix.clear(p)) p = pix.on_white(p, w, h, 2, 255, 16, 0xFFFFFF, 0xFFFFFF);
+    else if (scale < 1) p = pix.scaled(p, w, h, 2);
+    if (!p) return 1;
+    char quality[8], *bytes = NULL, *names[] = { "quality", NULL }, *values[] = { quality, NULL }, name[300];
+    size_t len = 0;
+    snprintf(quality, sizeof quality, "%d", a->quality);
+    if (!pix.save(p, &bytes, &len, kind, jpeg ? names : NULL, jpeg ? values : NULL, NULL) || !altered_keep(a, kind, bytes, len, name)) return 1;
+    char *file = a->beside ? bloodcast_format("%s/%s", a->folder, name) : name;
+    printf("{\"file\":");
+    in_json(file);
+    printf(",\"format\":\"%s\",\"width\":%d,\"height\":%d,\"size\":%zu,\"was\":%lld}", kind, w, h, len, (long long)a->len);
+    return fflush(stdout) ? 1 : 0;
+}
+
+bool bloodcast_altered(void) {
+    if (!bloodcast_started_as("--altered")) return false;
+    prctl(PR_SET_PDEATHSIG, SIGKILL);
+    alarm(60);
+    setrlimit(RLIMIT_AS, &(struct rlimit){ 2ul << 30, 2ul << 30 });
+    static char asked[40000];
+    size_t len = fread(asked, 1, sizeof asked - 1, stdin);
+    const char *part[ALTERED_PARTS];
+    char *rest = asked;
+    int count = 0;
+    while (count < ALTERED_PARTS && rest && rest <= asked + len) part[count++] = strsep(&rest, "\n");
+    Altered a;
+    if (count != ALTERED_PARTS || !altered_open(&a, part) || !load()) _exit(1);
+    char path[40];
+    snprintf(path, sizeof path, "/proc/self/fd/%d", a.fd);
+    int wide = 0, high = 0;
+    void *format = pix.info(path, &wide, &high);
+    const char *kind = format ? pix.kind(format) : NULL;
+    if (!kind || wide < 1 || high < 1 || (double)wide * high > MOST_DOTS) _exit(1);
+    if (*a.folder) _exit(one_copy(&a, path, kind));
+    uint8_t *bytes = malloc((size_t)a.len + 1);
+    ssize_t got = bytes ? pread(a.fd, bytes, (size_t)a.len, 0) : -1;
+    printf("{\"width\":%d,\"height\":%d,\"size\":%lld,\"format\":\"%s\"", wide, high, (long long)a.len, kind);
+    if (got > 0) exif_write(bytes, (size_t)got, stdout);
+    printf("}");
+    _exit(fflush(stdout) ? 1 : 0);
+}

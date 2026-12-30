@@ -4,8 +4,10 @@
 #include <dlfcn.h>
 #include <errno.h>
 #include "talk.h"
+#include "../charset.h"
 #include "../sent.h"
 #include <fcntl.h>
+#include <iconv.h>
 #include <spawn.h>
 #include <sys/prctl.h>
 #include <sys/stat.h>
@@ -255,7 +257,26 @@ static struct {
     int code;
     char *names;
     Text head;
+    // What is a text waits until all of it is there, when it may have to be turned into UTF-8.
+    bool text;
+    char type[200];
+    Text body;
 } passing;
+
+// What a site says in other letters than UTF-8, in UTF-8. What names none, or is no text, stays as it is.
+static bool out_as_text(void) {
+    Text *b = &passing.body;
+    char name[40];
+    if (!b->len) return true;
+    if (is_utf8((unsigned char *)b->data, b->len) || (!charset_in(passing.type, strlen(passing.type), name) && !charset_in(b->data, b->len, name))) return out(b->data, b->len);
+    iconv_t way = iconv_open("UTF-8", name);
+    if (way == (iconv_t)-1) return out(b->data, b->len);
+    // No letter of these takes more than four bytes.
+    size_t left = b->len, room = b->len * 4;
+    char *from = b->data, *all = malloc(room), *to = all;
+    bool well = all && iconv(way, &from, &left, &to, &room) != (size_t)-1 && (size_t)(to - all) <= b->len + passing.left;
+    return well ? out(all, (size_t)(to - all)) : out(b->data, b->len);
+}
 
 static size_t pass_on(char *bytes, size_t one, size_t count, void *to) {
     (void)to;
@@ -264,6 +285,7 @@ static size_t pass_on(char *bytes, size_t one, size_t count, void *to) {
     if (passing.stays && passing.code >= 300 && !passing.refusals) return len;
     if (len > passing.left) return 0;
     passing.left -= len;
+    if (passing.text && is_textual(passing.type)) { bloodcast_add_bytes(&passing.body, bytes, len); return len; }
     return out(bytes, len) ? len : 0;
 }
 
@@ -276,12 +298,14 @@ static size_t head_on(char *bytes, size_t one, size_t count, void *to) {
         passing.code = space && bytes + len - space > 3 ? atoi(space + 1) : 0;
         if (passing.code >= 300 && passing.refusals) passing.left = 65536;
         passing.head.len = 0;
+        *passing.type = 0;
         return len;
     }
     while (end && (bytes[end - 1] == '\r' || bytes[end - 1] == '\n' || bytes[end - 1] == ' ')) end--;
     const char *colon = memchr(bytes, ':', end);
     if (!colon || end - (size_t)(colon - bytes) > 8192) return len;
     size_t name = (size_t)(colon - bytes);
+    if (name == 12 && !strncasecmp(bytes, "Content-Type", 12)) snprintf(passing.type, sizeof passing.type, "%.*s", (int)(end - name - 1 - strspn(colon + 1, " ")), colon + 1 + strspn(colon + 1, " "));
     for (const char *line = passing.names; line; line = strchr(line, '\n') ? strchr(line, '\n') + 1 : NULL) {
         if (strncmp(line, "header ", 7) || strcspn(line + 7, "\n") != name || strncasecmp(line + 7, bytes, name)) continue;
         size_t from = name + 1;
@@ -371,7 +395,10 @@ bool bloodcast_fetched(void) {
     if (asks) {
         passing.names = part[4];
         passing.refusals = behind(part[4], "refusal") != NULL;
+        passing.text = behind(part[4], "text") != NULL;
     }
+    bool slow = sends || passing.left > MOST_CAME;
+    if (slow) alarm(605);
     Sent *sent = sends ? sent_open(part + 6, count - 6, part[5]) : NULL;
     if (sends && !sent) _exit(1);
     bool accept = false, kind = false, form = sends && *part[6];
@@ -413,8 +440,8 @@ bool bloodcast_fetched(void) {
     set(curl, NO_SIGNAL, 1L);
     set(curl, CONNECT_TIMEOUT, 15L);
     set(curl, SLOWEST, 1L);
-    set(curl, SLOW_FOR, sends ? 60L : 15L);
-    set(curl, TIMEOUT, sends ? 600L : 30L);
+    set(curl, SLOW_FOR, slow ? 60L : 15L);
+    set(curl, TIMEOUT, slow ? 600L : 30L);
     if (!bad) {
         bad = run(curl);
         const char *key = asks && (bad == NOBODY_VOUCHES || bad == NOBODY_VOUCHED) ? behind(part[4], "pin") : NULL;
@@ -424,7 +451,7 @@ bool bloodcast_fetched(void) {
     if (tell(curl, RESPONSE_CODE, &code)) _exit(1);
     // Of a page that was too long only the number counts.
     Ending end = { bad && code < 300 ? 0 : (int)code, (unsigned)passing.head.len, !bad };
-    bool well = out(passing.head.data ?: "", passing.head.len) && out((char *)&end, sizeof end);
+    bool well = out_as_text() && out(passing.head.data ?: "", passing.head.len) && out((char *)&end, sizeof end);
     _exit(well ? 0 : 1);
 }
 

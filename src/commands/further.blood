@@ -71,4 +71,4 @@ fn take_further(mut s: State, asked: str, text: str, code: u64) {
 }
 
 /// What the program of `t` printed goes where it was wanted.
-fn heard_from(mut s: State, t: Thinking, text: str, code: u64) { if t.rests { heard_resting(mut s, text, code) } else if t.further { take_further(mut s, t.asked, text, code) } else { take_told(mut s, t.asked, text, code, t.asked.len() == 0u64) } }
+fn heard_from(mut s: State, t: Thinking, text: str, code: u64) { if t.rests { heard_resting(mut s, t.extension, text, code) } else if t.further { take_further(mut s, t.asked, text, code) } else { take_told(mut s, t.asked, text, code, t.asked.len() == 0u64) } }

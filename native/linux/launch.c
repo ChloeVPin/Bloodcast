@@ -417,6 +417,8 @@ static void tool_said(void *data) {
     }
 }
 
+char bloodcast_itself[] = "bloodcast";
+
 static bool start_tool(pid_t *pid, int folder, int in, int out, char **argv) {
     static const char *const dirs[] = { "/usr/bin", "/bin", "/usr/sbin", "/sbin", "/usr/local/bin", NULL };
     posix_spawn_file_actions_t files;
@@ -431,7 +433,7 @@ static bool start_tool(pid_t *pid, int folder, int in, int out, char **argv) {
             (folder == AT_FDCWD || !posix_spawn_file_actions_addfchdir_np(&files, folder)) &&
             !posix_spawn_file_actions_addclosefrom_np(&files, 3)) {
             for (int i = 0; dirs[i]; i++) {
-                char *path = bloodcast_format("%s/%s", dirs[i], argv[0]);
+                char *path = argv[0] == bloodcast_itself ? strdup("/proc/self/exe") : bloodcast_format("%s/%s", dirs[i], argv[0]);
                 bool found = !access(path, X_OK);
                 if (found) started = !posix_spawn(pid, path, &files, &how, argv, environ);
                 free(path);

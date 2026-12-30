@@ -38,7 +38,7 @@ fn refuse_wants(mut s: State, t: Thinking) needs { Native } {
 
 /// The accounts of `e` that stand in `w`.
 pub fn accounts_in(e: Extension, w: Want) -> Vec<str> {
-    if !(w.kind is .Fetch) { return [] }
+    if !(w.kind is .Fetch | .Line) { return [] }
     [x.id.clone() for x in e.settings if x.kind == "account" && (w.what.contains("{secret:${x.id}}") || w.body.contains("{secret:${x.id}}") || w.with.any(|h| h.contains("{secret:${x.id}}")) || w.parts.any(|p| p.text.contains("{secret:${x.id}}")))]
 }
 
@@ -55,17 +55,19 @@ fn send_wants(mut s: State, t: Thinking) needs { Native, std.sys.Clock, std.sys.
     // What only Bloodcast knows has a dot in its name.
     let open = [p.clone() for p in secrets if !is_inner(p.0)]
     let filled = [with_secrets_in(t.wants[i], open) for i in t.left]
+    if speaks_twice(filled) { return refuse_wants(mut s, t) }
     let own = "${s.own_dir}/extensions/${e.id}"
     let pieces: Vec<str> = []
     for w in filled {
-        let .Some(all) = sent_pieces(e, w, s.home, own, t.files) else { return refuse_wants(mut s, t) }
+        let .Some(all) = if w.kind is .Image { altering_parts(s, e, w, t.files) } else { sent_pieces(e, w, s.home, own, t.files) } else { return refuse_wants(mut s, t) }
         if !may_have(e, w) { return refuse_wants(mut s, t) }
         pieces.push(all)
     }
-    let next = Thinking { since: std.sys.Clock.now(), held: false, ..t.clone() }
+    let next = Thinking { since: std.sys.Clock.now(), held: false, heavy: t.heavy || filled.any(|w| w.most > 0u64), ..t.clone() }
     if next.talk == 0u64 { next.talk = Native.talk_open() }
     let folder = "$own/kept"
-    if pieces.any(|p| p.len() > 0u64) && t.asked.len() == 0u64 && is_extending(s) { say(mut s, SENDING) }
+    if filled.any(|w| w.parts.len() > 0u64) && t.asked.len() == 0u64 && is_extending(s) { say(mut s, SENDING) }
+    if filled.any(|w| w.most > 0u64) && is_extending(s) { say(mut s, "Loading…") }
     for k in 0..filled.len() {
         let w = filled[k]
         // One that is asked again answers in its old place.
@@ -73,10 +75,17 @@ fn send_wants(mut s: State, t: Thinking) needs { Native, std.sys.Clock, std.sys.
         match w.kind {
             .Fetch => if pieces[k].len() > 0u64 { Native.talk_send(next.talk, "${w.what}\0${w.method}\0${std.text.join(w.with, "\n")}\0\0$folder\0${w.save}\0${s.own_dir}/secrets\0${beside_answer(w, pin_for(w, secrets))}\0${pieces[k]}") } else { Native.talk_fetch(next.talk, "${w.what}\0${w.method}\0${std.text.join(w.with, "\n")}\0${w.body}\0$folder\0${w.save}\0${beside_answer(w, pin_for(w, secrets))}\0") }
             .Tool => Native.talk_tool(next.talk, "$folder\0${w.body}\0${w.what}\0${ended(w.with)}")
+            .Image => Native.talk_image(next.talk, pieces[k])
+            .Line => Native.talk_line(next.talk, "${w.what}\0${w.method}\0${ended(w.with)}")
             .Script => Native.talk_script(next.talk, "${w.what}\0${ended([n[4u64..].clone() for n in e.needs if n.starts_with("app ")])}")
         }
     }
     s.thinking = next
+}
+
+/// Whether `t` loads a large list that is still wanted: the search may be closed by now, but nothing else waits for its turn.
+pub fn goes_on_loading(s: State, t: Thinking, open: bool) -> bool {
+    t.heavy && t.asked.len() > 0u64 && (!open || (s.extending.errand is .None && extension_place(s).extension == t.extension))
 }
 
 /// Texts with a zero byte after each.
@@ -88,7 +97,7 @@ priv fn ended(all: Vec<str>) -> str {
 
 /// A want with its secrets. Only what goes to a site of the extension can have one.
 priv fn with_secrets_in(w: Want, secrets: Vec<(str, str)>) -> Want {
-    if !(w.kind is .Fetch) { return w.clone() }
+    if !(w.kind is .Fetch | .Line) { return w.clone() }
     Want { what: with_secrets(w.what, secrets), with: [with_secrets(h, secrets) for h in w.with], body: with_secrets(w.body, secrets), parts: [Part { text: with_secrets(p.text, secrets), ..p.clone() } for p in w.parts], ..w.clone() }
 }
 

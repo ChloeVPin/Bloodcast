@@ -22,6 +22,8 @@ pub fn well_named(names: Vec<str>) -> bool {
 pub fn beside_answer(w: Want, pin: str) -> str {
     let out: Vec<str> = if w.tells { ["refusal"] } else { [] }
     if pin.len() > 0u64 { out.push(pin.clone()) }
+    if w.save.len() == 0u64 { out.push("text") }
+    if w.most > 0u64 { out.push("most ${w.most << 20u64}") }
     for n in w.heads { out.push("header $n") }
     std.text.join(out, "\n")
 }

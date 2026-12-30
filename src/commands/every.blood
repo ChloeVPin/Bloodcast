@@ -86,10 +86,13 @@ fn next_due(mut s: State) -> Option<Thinking> {
     .Some(Thinking { extension: p.extension.clone(), parts: "do\0${p.command}\0\0", given: "every yes\n", rests: true })
 }
 
-/// What it says is told. What went wrong is not: nobody asked for it, and the next time it may work.
-fn heard_resting(mut s: State, text: str, code: u64) {
+/// What it says is told, and a new background, if it may do that, comes without a word. What went wrong is not said: nobody asked for it,
+/// and the next time it may work.
+fn heard_resting(mut s: State, id: str, text: str, code: u64) {
     let told = read_told(text)
-    if code != 0u64 || told.say.len() == 0u64 { return }
+    if code != 0u64 { return }
+    for a in told.actions { if a.kind is .Wallpaper && onto_desktop(s, id, a.value) is .Wallpaper(name) && name.len() > 0u64 { s.delivery.backdrop = name; return } }
+    if told.say.len() == 0u64 { return }
     s.told = told.say
     s.told_printed = true
 }
@@ -113,6 +116,8 @@ fn poll_resting(mut s: State) -> bool needs { Native, std.sys.Clock, std.sys.Fs 
     poll_renewal(mut s)
     poll_extension(mut s, false)
     if s.told.len() > 0u64 { Native.tell(s.told) }
+    if s.delivery.backdrop.len() > 0u64 { let _ = Native.wallpaper(s.delivery.backdrop, "${s.own_dir}/wallpapers") }
+    s.delivery.backdrop = ""
     s.told = ""
     s.told_printed = false
     works_resting(s)

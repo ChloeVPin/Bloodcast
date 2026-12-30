@@ -72,6 +72,11 @@ int main(int n, char **with) {
     // What it may do.
     if (writes("mine.txt") && reads("mine.txt")) puts("KEEPS ITS OWN");
     if (reads("../about.txt")) puts("READS ITSELF");
+#ifdef __APPLE__
+    if (!reads("/usr/share/zoneinfo/Asia/Tokyo")) puts("knows no time zones");
+    DIR *var = opendir("/var/");
+    if (var) puts("looked around in /var");
+#endif
     char line[4096];
     size_t got = fread(line, 1, sizeof line - 1, stdin);
     line[got] = 0;

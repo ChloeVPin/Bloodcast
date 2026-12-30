@@ -43,11 +43,23 @@ test "only what the user turned on runs by itself, and once for each time" {
 test "all that it can do is to say something" {
     let s = watchers("@every yes\n")
     let t = Thinking { extension: "one", parts: "do\0look\0\0", rests: true }
-    heard_resting(mut s, "copy secret\nopen https://a.b\nclear-clipboard\nsay It rains\n", 0u64)
+    heard_resting(mut s, "one", "copy secret\nopen https://a.b\nclear-clipboard\nsay It rains\n", 0u64)
     assert s.told == "It rains" && s.told_printed && s.delivery.actions.len() == 0u64
     s.told = ""
-    heard_resting(mut s, "say Oh\n", 1u64)
+    heard_resting(mut s, "one", "say Oh\n", 1u64)
     assert s.told == "" && !ask_permit(mut s, t, "example.com", "")
+}
+
+test "a new background comes by itself only where that was allowed" {
+    let s = watchers("@every yes\n")
+    s.own_dir = "/Users/jo/.bloodcast"
+    heard_resting(mut s, "one", "wallpaper a.jpg\nsay Done\n", 0u64)
+    assert s.delivery.backdrop == "" && s.told == "Done"
+    s.told = ""
+    s.extensions[0].needs.push("wallpaper")
+    for bad in ["../a.jpg", "/etc/a.jpg", ""] { heard_resting(mut s, "one", "wallpaper $bad\n", 0u64); assert s.delivery.backdrop == "" }
+    heard_resting(mut s, "one", "wallpaper a.jpg\nsay Done\n", 0u64)
+    assert s.delivery.backdrop.ends_with("/one/kept\na.jpg") && s.told == ""
 }
 
 test "the menu turns it on and off, and to forget addresses leaves it alone" {

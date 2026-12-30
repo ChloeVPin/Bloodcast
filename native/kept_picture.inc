@@ -6,7 +6,9 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#ifndef PICTURE_LIMIT
 #define PICTURE_LIMIT (4 << 20)
+#endif
 
 static int kept_picture(const char *name, size_t *size) {
     const char *split = strchr(name, '\n');

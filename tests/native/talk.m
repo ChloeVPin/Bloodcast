@@ -170,6 +170,7 @@ int main(int n, char **with) {
         symlink([own stringByAppendingPathComponent:@"private.txt"].fileSystemRepresentation, [kept stringByAppendingPathComponent:@"trap"].fileSystemRepresentation);
         p = parts(@[@"https://example.org/b", @"GET", @"", @"", kept, @"trap"]);
         bloodcast_talk_fetch(talk, p.bytes, p.length);
+        until(^bool { return bloodcast_talk_ready(talk) == 1; });
         check("an answer is kept as a file, and not where a link leads", [[NSString stringWithContentsOfFile:[kept stringByAppendingPathComponent:@"b.json"] encoding:NSUTF8StringEncoding error:nil] hasPrefix:@"GET https"] && [[NSString stringWithContentsOfFile:[own stringByAppendingPathComponent:@"private.txt"] encoding:NSUTF8StringEncoding error:nil] isEqual:@"mine"]);
         bloodcast_talk_close(talk);
 
