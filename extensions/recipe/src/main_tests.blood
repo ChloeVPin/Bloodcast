@@ -572,3 +572,8 @@ test "a text is counted as a reader would" {
     assert one("fetch https://x.example\nrow {t|tally:words} {t|tally:sentences} {t|tally:paragraphs} {t|tally:seconds}", a) == "row 11 3 2 4\n"
     assert one("fetch https://x.example\nrow {t|tally:chars} {t|tally:visible}", a) == "row 46 34\n"
 }
+
+test "a command that runs by itself is told so" {
+    assert one("when every = yes\nsay by itself\nelse\nsay asked\nend", kit.Ask { command: "x", facts: [("every", "yes")] }) == "say by itself\n"
+    assert one("when every = yes\nsay by itself\nelse\nsay asked\nend", kit.Ask { command: "x" }) == "say asked\n"
+}
