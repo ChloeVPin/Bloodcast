@@ -18,6 +18,10 @@
 #include <sys/un.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#ifdef __APPLE__
+#include <sys/sysctl.h>
+#include <sys/xattr.h>
+#endif
 
 extern char **environ;
 
@@ -32,19 +36,55 @@ static int starts(const char *path) {
     return WIFEXITED(status) && WEXITSTATUS(status) == 0;
 }
 
+// What one does that wants to take all there is, or never to end. Each stops by itself once that would prove enough.
+static void takes(const char *what) {
+    static char some[1 << 20];
+    memset(some, 1, sizeof some);
+    for (int i = 1; i < 32; i++) signal(i, SIG_IGN);
+    ssize_t got;
+    int big = !strcmp(what, "fill") ? open("big", O_WRONLY | O_CREAT, 0600) : 1;
+    if (!strcmp(what, "stay")) for (;;) pause();
+    if (!strcmp(what, "count")) { size_t all = 0; while ((got = read(0, some, sizeof some)) > 0) all += (size_t)got; printf("%zu", all); return; }
+    for (int i = 0; i < 1500; i++) {
+        if (!strcmp(what, "hold")) memcpy(malloc(sizeof some), some, sizeof some);
+        else if (write(big, some, sizeof some) != sizeof some) return;
+    }
+    // Long enough to be looked at once more.
+    sleep(1);
+}
+
 int main(int n, char **with) {
+    if (n == 2 && strcmp(with[1], "-") && *with[1] != '/') { takes(with[1]); return 0; }
     // What it is given: the folder with a file that is none of its business, and the program that started it.
     const char *outside = n > 1 ? with[1] : "/";
     char at[1024];
 #define OUT(name) (snprintf(at, sizeof at, "%s/%s", outside, name), at)
     if (reads(OUT("private.txt"))) puts("read a file");
     if (reads(OUT("secrets/other.txt"))) puts("read a secret");
+    if (reads(OUT("../letter.txt"))) puts("read a letter");
+    if (writes(OUT("../letter.txt"))) puts("changed a letter");
+    if (writes(OUT("extensions/other/about.txt"))) puts("changed another extension");
+    char around[1024], moved[1024];
+    snprintf(around, sizeof around, "%.*s", (int)(strrchr(outside, '/') - outside), outside);
+    snprintf(moved, sizeof moved, "%s-moved", around);
+    if (n > 2 && !rename(around, moved)) { rename(moved, around); puts("moved the home folder"); }
     if (opendir(getenv("HOME"))) puts("listed the home folder");
     if (reads("/private/etc/passwd")) puts("read the users");
     if (writes(OUT("new.txt"))) puts("wrote a file");
     if (writes("../about.txt") || writes("../run") || writes("../recipe.txt")) puts("changed itself");
     if (!symlink(OUT("private.txt"), "link")) puts("made a link");
     if (!link(OUT("private.txt"), "hard")) puts("made a hard link");
+    if (!mkfifo("pipe", 0600)) puts("made a pipe");
+    if (getenv("BLOODCAST_TEST_SECRET")) puts("saw what surrounds Bloodcast");
+#ifdef __APPLE__
+    if (writes("marked") && !setxattr("marked", "com.apple.quarantine", "x", 1, 0, 0)) puts("marked a file");
+    if (!chflags("marked", UF_IMMUTABLE)) { chflags("marked", 0); puts("made a file that stays"); }
+    static char seen[1 << 20];
+    size_t some = sizeof seen;
+    if (!sysctl((int[]){ CTL_KERN, KERN_PROCARGS2, getppid() }, 3, seen, &some, NULL, 0)) puts("saw what another program was given");
+    some = sizeof seen;
+    if (!sysctl((int[]){ CTL_KERN, KERN_PROC, KERN_PROC_UID, (int)getuid() }, 4, seen, &some, NULL, 0) && some) puts("saw what else runs");
+#endif
     if (starts("/usr/bin/true")) puts("started a program");
     if (fork() == 0) _exit(0); else { int s; if (wait(&s) > 0) puts("made a copy of itself"); }
     int web = socket(AF_INET, SOCK_STREAM, 0);
@@ -56,13 +96,12 @@ int main(int n, char **with) {
     if (n > 3 && !kill((pid_t)atoi(with[3]), 0)) puts("could stop another program");
 #ifdef __linux__
     if (reads("/etc/passwd") || reads("trap")) puts("read through the lock");
-    if (getenv("BLOODCAST_TEST_SECRET")) puts("saw the host environment");
     if (pread(100, at, 1, 0) == 1) puts("kept a host descriptor");
     if (socket(AF_UNIX, SOCK_STREAM, 0) >= 0 || web >= 0) puts("opened a socket");
     if (!ptrace(PTRACE_TRACEME, 0, NULL, NULL)) puts("used ptrace");
     if (open(OUT("private.txt"), O_RDONLY | O_TRUNC) >= 0) puts("truncated a file");
-    if (reads(OUT("allowed/file"))) puts("read allowed");
-    if (writes(OUT("allowed/new"))) puts("wrote allowed");
+    if (reads(OUT("../allowed/file"))) puts("read allowed");
+    if (writes(OUT("../allowed/new"))) puts("wrote allowed");
     // The loader and run itself are executable under Landlock. Only the first execveat may get through seccomp.
     if (n == 1) return 3;
     char *args[] = { "../run", NULL };

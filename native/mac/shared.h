@@ -123,6 +123,7 @@ NSFont *bloodcast_font(CGFloat pt, int role);
 const char *bloodcast_self_path(void);
 // Runs `program`, which reads from `in`. What it prints is kept for `bloodcast_run_read`. Returns its run number, or 0.
 uint64_t bloodcast_spawn_kept(const char *program, char *const argv[], int in);
+uint64_t bloodcast_run_stop(uint64_t run, uint64_t force);
 uint64_t bloodcast_spawn_told(const char *program, char *const argv[], NSData *all, const char *where);
 // Whether the user is choosing a colour from the screen, see system.m.
 bool bloodcast_picks_color(void);
