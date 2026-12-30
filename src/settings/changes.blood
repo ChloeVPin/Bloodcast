@@ -77,6 +77,7 @@ fn put_lines(mut s: State, new: Vec<(str, str)>) {
     if s.prefs.clip_hours != was.clip_hours { drop_expired(mut s.clipboard, s.now, s.prefs.clip_hours) }
     if s.prefs.updates != was.updates { s.news.ask_at = 0 }
     if s.prefs.currency != was.currency { switch_rates(mut s) }
+    if s.prefs.calendar && !was.calendar { s.pane.want_calendar = true }
     if s.prefs.language != was.language { s.want_tongue = true }
     if s.prefs.bar != was.bar { s.unfolded = false }
     rebuild(mut s)

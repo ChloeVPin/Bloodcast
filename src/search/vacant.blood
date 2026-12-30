@@ -18,7 +18,7 @@ pub struct Waits {
 }
 
 /// Nothing is there, and something may still come in a moment. Files are looked for even while only another kind is shown.
-fn coming(s: State) -> bool { s.results.len() == 0u64 && ((s.look.waiting && !(s.mode is .All && s.only.len() > 0u64 && s.only != "file")) || s.windows.waiting || menus_pending(s) || bookmarks_pending(s) || projects_pending(s) || notes_pending(s) || extension_pending(s) || market_pending(s)) }
+fn coming(s: State) -> bool { s.results.len() == 0u64 && ((s.look.waiting && !(s.mode is .All && s.only.len() > 0u64 && s.only != "file")) || s.windows.waiting || menus_pending(s) || bookmarks_pending(s) || events_pending(s) || projects_pending(s) || notes_pending(s) || extension_pending(s) || market_pending(s)) }
 
 /// Whether what is on screen waits for an extension, or for the list of the marketplace.
 priv fn awaits(s: State) -> bool { market_pending(s) || extension_works(s) || s.thinking.further || (looks_inside(s) && s.look.waiting) }
@@ -93,6 +93,7 @@ fn empty_title(s: State) -> str {
         .Apps => "No apps"
         .Windows => "No open windows"
         .Bookmarks => "No bookmarks found"
+        .Events => if s.events.may is .Missing { "No Calendar Found" } else { "Nothing in the Next 7 Days" }
         .Projects => "No projects yet"
         .Notes => "No notes yet"
         .Processes => if s.only == "port" { "Nothing listens on a port" } else { "Nothing is running" }
@@ -127,6 +128,7 @@ pub fn empty_subtitle(s: State) -> str {
         .Emoji => "Install one, such as Noto Color Emoji"
         .Snippets => "Make one with New Snippet, or add .md or .txt files to ${own_folder(s)}/snippets"
         .Windows => "Windows of other apps on this desktop appear here"
+        .Events => if s.events.may is .Missing { "This needs the calendar of GNOME" } else { "What you add to your calendar appears here" }
         .Bookmarks => "Bookmarks from Chrome, Firefox and the like appear here"
         .Notes => "Type one here, or note and some words in the search"
         .Projects => "What you open in VS Code, Cursor, IntelliJ and the like appears here"

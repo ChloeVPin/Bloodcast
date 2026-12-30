@@ -145,6 +145,12 @@ extern service Native {
     fn look(path: [u8]) = "bloodcast_look"
     fn looking() -> u64 = "bloodcast_looking"
     fn processes(mut out: [u8]) -> u64 = "bloodcast_processes"
+    /// The calendar, see events.blood: whether it may be read, asking for that, and reading so many days of it.
+    fn events_right() -> u64 = "bloodcast_events_right"
+    fn events_ask() = "bloodcast_events_ask"
+    fn events_read(days: u64) = "bloodcast_events_read"
+    fn events(mut out: [u8]) -> u64 = "bloodcast_events"
+    fn events_drop() = "bloodcast_events_drop"
     fn stop_process(pid: i64, force: u64, path: [u8]) -> u64 = "bloodcast_stop_process"
     fn ask_around() = "bloodcast_ask_around"
     fn around(mut out: [u8]) -> u64 = "bloodcast_around"

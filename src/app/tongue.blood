@@ -468,7 +468,7 @@ pub fn said_note(s: State, item: ResultItem) -> str {
     if item.key.starts_with(SHORTCUT_KEY) { return s.tongue.meant(item.note, "app") }
     match item.kind {
         .File | .Bookmark => s.tongue.word(item.note)
-        .Project | .Window | .App | .MenuItem | .Extended => item.note.clone()
+        .Project | .Window | .App | .MenuItem | .Event | .Extended => item.note.clone()
         _ => s.tongue.say(item.note)
     }
 }

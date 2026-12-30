@@ -452,6 +452,11 @@ fn PaletteWindow.listen(mut p: PaletteWindow, mut s: State, wait_ms: u64) -> boo
             if k == ui.engine.EV_FOCUS {
                 p.lost_at = 0u64
                 if p.visible && !s.headless { Native.has_keys(); Native.focus_input() }
+                // It stays open while its owner works elsewhere, and acts on the app they come from now.
+                if p.visible && p.pinned && !s.sandbox {
+                    let from = front_app(true)
+                    if from.len() > 0u64 { s.front_app = from }
+                }
             }
         } else if k == ui.engine.EV_BLUR {
             // The setup stays, and what is typed elsewhere is typed as it was before.

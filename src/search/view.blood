@@ -122,9 +122,9 @@ fn row_word(mut v: ui.View<Msg>, s: State, item: ResultItem, on: bool, font: ui.
     if item.kind is .MenuItem | .Meaning { return "" }
     if decides(s) { return fit(mut v, said_row_note(s, item), font, WORD_ROOM) }
     // Examples and processes have short names, and the rest is what one reads.
-    let room = if s.mode is .Examples || item.kind is .Process || only_tells(s, item) { WORD_ROOM * 1.6 } else { WORD_ROOM }
+    let room = if s.mode is .Examples || item.kind is .Process | .Event || only_tells(s, item) { WORD_ROOM * 1.6 } else { WORD_ROOM }
     // What it takes is what one looks for there, and the footer says the rest.
-    if !on || item.kind is .Process | .Project || only_tells(s, item) { return fit(mut v, said_row_note(s, item), font, room) }
+    if !on || item.kind is .Process | .Project | .Event || only_tells(s, item) { return fit(mut v, said_row_note(s, item), font, room) }
     let does = s.tongue.say(primary_label(s, item))
     // So is the time that is left, and what tells it from another one of its name. An extension may say at length what it does: then only the note.
     if item.note.len() > 0u64 && (item.kind is .Timer | .Window | .Bookmark | .File | .Extended || item.action is .Answer(_) | .Carry(.LetSleep) | .Carry(.Stopwatch) | .ShowRun(_) | .RunInTerminal(_) | .Look { .. }) {

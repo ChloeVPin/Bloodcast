@@ -116,6 +116,10 @@ pub struct Pane {
     pub login: u64 = 0
     /// macOS keeps Bloodcast from reading the clipboard.
     pub denied: bool = false
+    /// Nor to the calendar, though it is turned on. Then whoever turned it on was not asked yet, or said no.
+    pub no_calendar: bool = false
+    /// macOS should ask for it now.
+    pub want_calendar: bool = false
     /// Whether a Linux desktop has no place for the icon.
     pub no_tray: bool = false
     /// Where macOS lets Bloodcast press Cmd+V: 0 nowhere, 1 in some apps, 2 in all.
@@ -622,7 +626,7 @@ pub fn kind_name(item: ResultItem) -> str {
         .System => if item.note.len() > 0u64 { item.note.clone() } else { "System action" }
         .Setting => "System Settings"
         .File => item.note.clone()
-        .Window | .Bookmark | .Project | .Process | .Extended | .Market => item.note.clone()
+        .Window | .Bookmark | .Event | .Project | .Process | .Extended | .Market => item.note.clone()
         .Timer => "Timer"
         .Calculator | .Currency | .Clipboard | .Fallback | .Printed | .Meaning | .Emoji | .MenuItem => ""
         .Command => match item.action {
@@ -851,6 +855,7 @@ pub fn pane_event(s: State, key: str, value: str) -> Option<PaneMsg> {
         "folder" => .Some(.Do(.Open(dir)))
         "access" => .Some(.Do(.Allow(2u64)))
         "allow_copies" => .Some(.Do(.Allow(4u64)))
+        "allow_calendar" => .Some(.Do(.Allow(ALLOW_CALENDAR)))
         "check_now" => .Some(.CheckNow)
         "log" => .Some(.Do(.ShowLog))
         "opening" => .Some(.Replay)

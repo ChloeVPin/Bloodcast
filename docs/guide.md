@@ -107,7 +107,7 @@ The search shows both on the results that have them.
 
 Links open Bloodcast from another app, a note or a script:
 
-- `bloodcast://clipboard`, and in the same way `files`, `screenshots`, `snippets`, `emoji`, `apps`, `windows`, `menus`, `bookmarks`, `projects`, `processes`, `notes`, `examples`, `downloads`, `settings` and `new` for What’s New
+- `bloodcast://clipboard`, and in the same way `files`, `screenshots`, `snippets`, `emoji`, `apps`, `windows`, `menus`, `bookmarks`, `events`, `projects`, `processes`, `notes`, `examples`, `downloads`, `settings` and `new` for What’s New
 - `bloodcast://search?text=10+km+to+mi` types something into the search. It works for the others too, such as `bloodcast://emoji?text=heart`
 
 A link only shows something. It never runs, opens or changes anything by itself, and it can't fill in a command after `>`. In a terminal, use `open bloodcast://clipboard` on a Mac, and `bloodcast open clipboard` or `bloodcast search 10 km to mi` on Linux.
@@ -177,6 +177,10 @@ Each note is a text file in `~/.bloodcast/notes/`. To keep them in a folder that
 ## Menu Items
 
 Search for Menu Items, or give it a shortcut in Settings, Shortcuts. It lists what you can choose now in the menus of the app in front, with the shortcut of each. Return chooses it. Words from the menus count too: `file pdf` finds Export as PDF. It needs the permission below.
+
+## Upcoming events
+
+Turn them on in Settings, Search, and macOS asks once whether Bloodcast may read your calendar. Then search for Upcoming Events, or give it a shortcut. It shows today and the six days after, and finds an event by its name, place or day. `next event` tells how long it is until the next one. Return opens it in Calendar, and Cmd+Return joins its call. Bloodcast reads your calendar when you look, never changes it and keeps nothing. On Linux this works on GNOME, with the calendars it shows in its clock.
 
 ## Bookmarks
 
@@ -313,6 +317,8 @@ Bloodcast goes online for two things, and for a third one if you turn that on. I
 What’s New gets the published release notes from GitHub, only when you open it and at most every ten minutes. They are shown as plain text, and links in them open in your browser. A short video and its picture are fetched from the same release when you get to them, and kept in `~/Library/Caches/Bloodcast/`. Click it to stop it. Without an answer it shows the notes that came with the app.
 
 Convert currencies in Settings, Search is off at first. While it is on, Bloodcast gets one public table of exchange rates from [Frankfurter](https://frankfurter.dev), a free service that puts together the rates of many central banks, once a day. When none come, it tries again after one, two and then every four hours. Frankfurter, and Cloudflare in front of it, see your IP address and nothing of what you type: the converting is done here, through the euro where neither currency is one. The rates are kept in `rates.tsv` in your folder, readable only by your account. Turning it off deletes that file.
+
+Your calendar is read only once you turn on Upcoming Events in Settings, Search, and then only while you look at it or type `next event`. What was read is gone when Bloodcast hides, and none of it is written to disk or sent anywhere.
 
 What you copy stays in memory and is never written to disk, unless you save it as a snippet or a note, or turn on Keep after quitting in Settings, Clipboard. Then the copies you chose are also in the file `copies` in your folder, encrypted and readable only by your account. The key is in your keychain, or on Linux in your keyring. That protects them from someone who gets hold of the disk or a backup, and not from other apps that you run. A copy is written about ten seconds after you made it, and one you delete is gone from the file right away. Choosing Nothing deletes the file and the key. The commands you type after a `>` stay in memory, always. What a command prints, and the text read in an image you copied, goes to a file without a name, which is gone once you have it. The text in your screenshots is read on your computer and kept in a file only your account can open, on a Mac `~/Library/Caches/io.github.chloevpin.bloodcast/screenshots.tsv`. Turning it off in Settings, Files deletes that file. Anything a password manager marks as secret is never read, or is removed if the mark comes late. A password copied from an app that doesn't mark it stays in the history until you delete it or quit, and with Keep after quitting it can stay longer. One that Bloodcast makes up is marked, and never in the history.
 

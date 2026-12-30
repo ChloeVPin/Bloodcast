@@ -76,6 +76,7 @@ pub enum Mode {
     Windows
     Menus
     Bookmarks
+    Events
     Projects
     Processes
     Notes
@@ -104,6 +105,7 @@ pub fn Mode.title(m: Mode) -> str {
         .Windows => "Open Windows"
         .Menus => "Menu Items"
         .Bookmarks => "Bookmarks"
+        .Events => "Upcoming Events"
         .Projects => "Recent Projects"
         .Processes => "Running Processes"
         .Notes => "Quick Notes"
@@ -125,6 +127,7 @@ pub fn Mode.symbol(m: Mode) -> str {
         .Windows => "windows"
         .Menus => "command"
         .Bookmarks => "bookmark"
+        .Events => "calendar"
         .Projects => "code"
         .Processes => "activity"
         .Notes => "note"
@@ -147,6 +150,7 @@ pub fn Mode.hint(m: Mode) -> str {
         .Windows => "Go to a window"
         .Menus => "Find a menu item"
         .Bookmarks => "Find a bookmark"
+        .Events => "Find an event or a day"
         .Projects => "Open a project"
         .Processes => "Find what is running"
         .Notes => "Find a note or write a new one"
@@ -163,14 +167,14 @@ pub fn Mode.next(m: Mode) -> Mode {
         .Files => .Screenshots
         .Screenshots => .Snippets
         .Snippets => .Emoji
-        .Emoji | .Apps | .Windows | .Menus | .Bookmarks | .Projects | .Processes | .Notes | .Examples | .Market | .Extension => .All
+        .Emoji | .Apps | .Windows | .Menus | .Bookmarks | .Events | .Projects | .Processes | .Notes | .Examples | .Market | .Extension => .All
     }
 }
 
 pub fn Mode.prev(m: Mode) -> Mode {
     match m {
         .All => .Emoji
-        .Clipboard | .Apps | .Windows | .Menus | .Bookmarks | .Projects | .Processes | .Notes | .Examples | .Market | .Extension => .All
+        .Clipboard | .Apps | .Windows | .Menus | .Bookmarks | .Events | .Projects | .Processes | .Notes | .Examples | .Market | .Extension => .All
         .Files => .Clipboard
         .Screenshots => .Files
         .Snippets => .Screenshots
@@ -307,6 +311,7 @@ pub struct State {
     pub emoji_names: str = ""
     pub app_menus: AppMenus = AppMenus {}
     pub bookmarks: Bookmarks = Bookmarks {}
+    pub events: Events = Events {}
     pub projects: Projects = Projects {}
     pub notes: Notes = Notes {}
     pub filed: Vec<Filed> = []
@@ -825,7 +830,7 @@ priv fn plain_label(s: State, item: ResultItem) -> str {
 /// Whether Return on `item` asks for something before anything happens.
 priv fn asks_first(s: State, item: ResultItem) -> bool {
     match item.kind {
-        .Command => item.action is .Ask(_) | .AllowPaste
+        .Command => item.action is .Ask(_) | .AllowPaste | .Allow(_)
         .Snippet => if s.snippets.get_view(item.source) is .Some(n) { n.asks } else { false }
         _ => false
     }
@@ -1031,6 +1036,7 @@ priv fn second_action(s: State, item: ResultItem) -> Action {
     if project_of(s, item) is .Some(p) { return if p.host.len() == 0u64 { .Reveal(p.path.clone()) } else { .Copy(p.path.clone()) } }
     if is_script(item) { return .Edit(script_path(s, item)) }
     if note_of(s, item) is .Some(n) { return .Copy(n.text) }
+    if event_of(s, item) is .Some(e) { return if e.call.len() > 0u64 { .Open(e.call.clone()) } else { .None } }
     let main = action_of(s, item)
     let copy = copying(main)
     if !(copy is .None) { return copy }
@@ -1058,6 +1064,7 @@ priv fn first_actions(s: State, item: ResultItem, main: Action) -> Vec<MenuItem>
     let out: Vec<MenuItem> = [MenuItem { label: primary_label(s, item), act: .Run(main.clone()) }]
     if pastes_with(main) || (item.kind is .Clipboard && main is .PasteFile(_)) { out.push(MenuItem { label: "Copy", act: .Run(copying(main)), hint: "⌘↩" }) }
     if main is .Enter(p) { add_setup(mut out, s, p) }
+    if event_of(s, item) is .Some(e) { if e.call.len() > 0u64 { out.push(MenuItem { label: "Join the Call", act: .Run(.Open(e.call.clone())), hint: "⌘↩" }) } }
     out
 }
 
@@ -1206,6 +1213,7 @@ pub fn primary_label(s: State, item: ResultItem) -> str {
         .Market => market_label(s, item)
         .Extended => extended_label(s, item)
         .Bookmark => "Open"
+        .Event => s.os.pick("Open in Calendar", "Open")
         .Note => "Edit"
         .Project => if project_of(s, item) is .Some(p) { "Open in ${p.editor}" } else { "Open" }
         .Process => if item.action is .QuitApp(_) || (s.os is .Mac && is_running(s.running, item.payload, false)) { "Quit" } else { "Stop" }
@@ -1214,7 +1222,7 @@ pub fn primary_label(s: State, item: ResultItem) -> str {
         .MenuItem => "Choose"
         .Command => match item.action {
             .Ask(a) => if a.what.then is .Run { "Run" } else if a.what.then is .Save | .SaveLink | .SaveCommand | .MakeScript | .SaveNote { "Create" } else if a.questions.len() == 1u64 && a.questions[0u64].name.len() == 0u64 || a.questions[0u64].name == "query" { "Search" } else { "Open" }
-            .AllowPaste => "Allow"
+            .AllowPaste | .Allow(_) => "Allow"
             .ShowRun(_) => "Show"
             .SaveNote { to, .. } => if to.len() == 0u64 { "Save" } else { "Add" }
             .RunInTerminal(_) => "Connect"
@@ -1237,7 +1245,7 @@ pub fn second_label(s: State, item: ResultItem) -> str {
     match second_action(s, item) {
         .Reveal(_) => s.os.show_label()
         .RunInTerminal(_) => "Run in Terminal"
-        .Open(_) => "Open in Shortcuts"
+        .Open(_) => if item.kind is .Event { "Join the Call" } else { "Open in Shortcuts" }
         .Edit(_) => "Edit Script"
         .Copy(_) | .CopyPicture(_) | .CopyStyled { .. } | .CopyFile(_) | .Fill(_) | .Ask(_) => if primary_label(s, item) == "Copy" { "" } else { "Copy" }
         _ => ""
@@ -1927,6 +1935,7 @@ pub fn reset_after_hide(mut s: State) {
     s.market.review = .None
     s.extending = Extending { last: s.extending.last.clone() }
     s.bookmarks = Bookmarks {}
+    if !(s.events.asked) { s.events = Events {} }
     s.projects = Projects {}
     s.notes = Notes {}
     s.ssh = SshBook {}

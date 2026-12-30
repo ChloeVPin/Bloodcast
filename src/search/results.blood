@@ -20,6 +20,8 @@ pub enum Kind {
     Window
     MenuItem
     Bookmark
+    /// Something in the calendar.
+    Event
     Project
     Process
     /// What a word means.
@@ -347,6 +349,7 @@ pub fn view_named(kind: str) -> Option<Mode> {
         "windows" => .Some(.Windows)
         "menus" => .Some(.Menus)
         "bookmarks" => .Some(.Bookmarks)
+        "events" | "calendar" => .Some(.Events)
         "projects" => .Some(.Projects)
         "processes" => .Some(.Processes)
         "notes" => .Some(.Notes)
@@ -366,6 +369,7 @@ priv fn command_words(kind: str) -> str {
         "windows" => "Bloodcast, Switch Windows"
         "menus" => "Bloodcast, Menu Bar"
         "bookmarks" => "Bloodcast, Favorites"
+        "events" => "Bloodcast, Calendar Agenda Schedule, Meetings Appointments, Next Event Meeting"
         "projects" => "Repositories Repos Workspaces Folders, Code Editor IDE, VS Code Cursor IntelliJ JetBrains"
         "processes" => "Kill Force Quit Stop Activity Task Manager, CPU Memory RAM Usage, Listening Ports"
         "downloads" => "Newest Recent Last Download, Files"
@@ -755,6 +759,7 @@ pub fn rebuild(mut s: State) {
                 if here_row(s, "Results") is .Some(r) { out.push(r) }
                 add_jobs(mut out, s, f.q)
                 add_volume(mut out, typed)
+                add_next_event(mut out, s, asked, SUM_SCORE)
                 add_found_notes(mut out, s, f, false)
                 add_noted(mut out, s, typed, MEANT)
                 add_ports(mut out, typed, MEANT)
@@ -792,6 +797,7 @@ pub fn rebuild(mut s: State) {
         .Files | .Screenshots => if walk_rows(s) is .Some(rows) { out = rows } else { add_files(mut out, s, f.q) },
         .Windows => add_windows(mut out, s, f),
         .Bookmarks => add_bookmark_rows(mut out, s, f),
+        .Events => add_events(mut out, s, f),
         .Projects => add_project_rows(mut out, s, f),
         .Market => add_market(mut out, s, f.q),
         .Extension => if is_asking(s) { out = asking_rows(s, typed) } else if is_reading(s) { s.log.stale = true } else { add_extended(mut out, s, f) },

@@ -9,7 +9,8 @@
 # BLOODCAST_SIGN_KEYCHAIN is the keychain file with that identity, when it is in none that macOS searches.
 #
 # The hardened runtime keeps other programs from loading code into Bloodcast and borrowing its
-# permissions. The one entitlement lets the system actions talk to Finder and System Events.
+# permissions. The entitlements let the system actions talk to Finder and System Events,
+# and the view of upcoming events ask for the calendar.
 set -eu
 cd "$(dirname "$0")/.."
 ARCH=${1:-$(uname -m)}
@@ -68,6 +69,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>NSAccentColorName</key><string>AccentColor</string>
     <key>NSAppleEventsUsageDescription</key><string>Bloodcast uses this for the system actions you choose, such as Empty Trash, Dark Mode and Restart.</string>
     <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
+    <key>NSCalendarsFullAccessUsageDescription</key><string>Bloodcast shows your upcoming events. It only reads them, and keeps nothing.</string>
     <key>NSDesktopFolderUsageDescription</key><string>Bloodcast shows your files and screenshots, and reads the text in screenshots on this Mac.</string>
     <key>NSDocumentsFolderUsageDescription</key><string>Bloodcast shows your files and screenshots, and reads the text in screenshots on this Mac.</string>
     <key>NSDownloadsFolderUsageDescription</key><string>Bloodcast shows your files and screenshots, and reads the text in screenshots on this Mac.</string>

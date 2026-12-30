@@ -159,6 +159,7 @@ priv fn search_groups(s: State) -> Vec<FormGroup> {
             if s.habits.len() > 0u64 { asking_row(s, .ResetRanking, ranking, "Reset", "Forget what you use most?", "Reset") } else { ranking }
         ] }
         FormGroup { title: "Calculator", rows: [FormRow { key: "currency", title: "Convert currencies", sub: rates_line(s), also: "money exchange rates online euro dollar", controls: [switch_of(s.prefs, .Currency)] }], foot: if s.prefs.currency { "For information, not for payments: a bank or a card uses its own rates." } else { "" } }
+        FormGroup { title: "Calendar", rows: [FormRow { key: "calendar", title: "Upcoming Events", sub: if s.pane.no_calendar { "Allow it in System Settings, Privacy & Security, Calendars" } else { "Today and the next 6 days" }, bad: s.pane.no_calendar, also: "meetings appointments agenda schedule permission", controls: if s.pane.no_calendar { [button("allow_calendar", "Open System Settings"), switch_of(s.prefs, .Calendar)] } else { [switch_of(s.prefs, .Calendar)] } }], foot: "Bloodcast shows your upcoming events. It only reads them, and keeps nothing." }
         import_entry(s)
     ] { out.push(g.clone()) }
     let hidden = [FormRow { key: "hidden:${h.0}", title: h.1.clone(), also: "ignored disabled excluded", controls: [button("unhide:${h.0}", "Show Again")] } for h in hidden_names(s)]

@@ -343,6 +343,7 @@ priv fn turn_rest(mut s: State, mut p: PaletteWindow, mut t: Turns) needs { ui.W
     poll_news(mut s, wall_seconds())
     poll_rates(mut s, wall_seconds())
     poll_rights(mut s)
+    poll_calendar(mut s)
     poll_kept(mut s, wall_seconds(), false)
     if s.prefs.clip_hours > 0 && wall_seconds() - t.expired_at >= 60 {
         t.expired_at = wall_seconds()

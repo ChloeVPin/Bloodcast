@@ -709,6 +709,8 @@ uint64_t bloodcast_open(uint64_t as_text, const uint8_t *bytes, size_t len) {
             else if (is_desktop_file(what)) run = bloodcast_launch(what, NULL, action);
             else run = open_with_usual(bloodcast_kind_of(what), what);
         }
+    } else if (what && !strncmp(what, "event:", 6)) {
+        run = bloodcast_show_event(what + 6);
     } else if (what && *what) {
         size_t scheme = strcspn(what, ":");
         if (what[scheme] && scheme < 60) {

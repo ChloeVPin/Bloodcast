@@ -97,6 +97,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `saved_copies.blood` | Copies as text, for the next Bloodcast |
 | `loads.blood` | What of the results can be dragged, and as what |
 | `bookmarks.blood` | Reading the bookmark files of web browsers, Firefox's packed ones too |
+| `events.blood`, `native/mac/events.m`, `native/linux/events.c` | Upcoming Events and "next event": reading the calendar, once it is allowed |
 | `projects.blood` | What the code editors on this computer had open last, from their own files |
 | `examples.blood` | What You Can Type: the examples, and which ones this computer can do |
 | `filing.blood` | Renaming, moving and copying files |

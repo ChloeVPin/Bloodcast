@@ -47,6 +47,7 @@ hangs="$mac -Wno-deprecated-declarations -framework ApplicationServices"
 build windows $hangs tests/native/windows.m native/mac/windows.m
 build selected $hangs -framework Carbon tests/native/selected.m native/mac/selected.m
 build clipboard $hangs -framework ImageIO tests/native/clipboard.m native/mac/clipboard.m native/mac/kept_copy.m
+build events $mac -framework EventKit tests/native/events.m native/mac/events.m
 build facts $hangs -framework UniformTypeIdentifiers tests/native/facts.m native/mac/facts.m
 build menusearch $hangs tests/native/menusearch.m
 build fetch $hangs -framework Security tests/native/fetch.m native/mac/fetch.m native/mac/upload.m
@@ -94,7 +95,7 @@ look() {
 run install tests/native/install.sh
 mkdir "$tmp/market-test"
 run market "$tmp/market" "$tmp/market-test"
-for one in altered files converse wallpaper windows selected clipboard facts menusearch fetch upload signin runs system; do run $one "$tmp/$one"; done
+for one in altered files converse wallpaper windows selected clipboard events facts menusearch fetch upload signin runs system; do run $one "$tmp/$one"; done
 told
 mkdir "$tmp/copies-test"
 run kept_copies "$tmp/kept_copies" "$tmp/copies-test"

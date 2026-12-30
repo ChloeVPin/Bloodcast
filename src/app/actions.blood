@@ -425,7 +425,7 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
             s.dirty = true
         }
         .AllowPaste => want_rights(mut s)
-        .Allow(what) => if !s.sandbox { Native.allow(what) }
+        .Allow(what) => if !s.sandbox { if what == ALLOW_CALENDAR { Native.events_ask() } else { Native.allow(what) } }
         .Open(what) => {
             if is_own(s, what) {
                 s.edited = true
