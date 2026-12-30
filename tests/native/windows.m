@@ -50,6 +50,18 @@ AXError AXUIElementSetAttributeValue(AXUIElementRef e, CFStringRef name, CFTypeR
 }
 AXError AXUIElementPerformAction(AXUIElementRef e, CFStringRef name) { (void)e, (void)name; g_changes++; return answers() ? kAXErrorSuccess : kAXErrorCannotComplete; }
 
+// The windows on the screen, from the top: whose, how high they float, how wide and how clear they are.
+static NSArray<NSArray<NSNumber *> *> *g_screen;
+CFArrayRef CGWindowListCopyWindowInfo(CGWindowListOption option, CGWindowID above) {
+    (void)option, (void)above;
+    NSMutableArray *all = [NSMutableArray array];
+    for (NSArray<NSNumber *> *w in g_screen) [all addObject:@{
+        (__bridge NSString *)kCGWindowOwnerPID: w[0], (__bridge NSString *)kCGWindowLayer: w[1], (__bridge NSString *)kCGWindowAlpha: w[3],
+        (__bridge NSString *)kCGWindowBounds: CFBridgingRelease(CGRectCreateDictionaryRepresentation(CGRectMake(0, 0, w[2].doubleValue, 300))),
+    }];
+    return CFBridgingRetain(all);
+}
+
 static double g_took, g_held;
 
 // Has the main thread go on for `most` seconds, or until there is an answer. Keeps how long that took, and the longest time in which the thread stood still.
@@ -109,6 +121,18 @@ int main(void) {
         bloodcast_window_ask(FULL, window, 0, 0, 0, 0);
         expect("and only the last command is told of", [told_within(4) isEqual:@"done"] && !told_within(0.7));
         expect("nothing is asked on the main thread", !g_on_main);
+
+        // Two apps that run on every Mac: Finder has a Dock icon, the Dock itself has none.
+        pid_t finder = [NSRunningApplication runningApplicationsWithBundleIdentifier:@"com.apple.finder"].firstObject.processIdentifier;
+        pid_t dock = [NSRunningApplication runningApplicationsWithBundleIdentifier:@"com.apple.dock"].firstObject.processIdentifier;
+        if (finder && dock) {
+            g_screen = @[@[@(getpid()), @3, @700, @1], @[@(finder), @0, @1, @1], @[@(dock), @0, @500, @1], @[@(finder), @0, @500, @1]];
+            expect("the app behind is the one with the first real window", bloodcast_app_behind().processIdentifier == finder);
+            g_screen = @[@[@(finder), @0, @500, @0], @[@(getpid()), @0, @500, @1], @[@(finder), @0, @500, @1]];
+            expect("none is behind our own Settings", !bloodcast_app_behind());
+            g_screen = @[];
+            expect("and none on an empty desktop", !bloodcast_app_behind());
+        }
     }
     puts("windows ok");
 }

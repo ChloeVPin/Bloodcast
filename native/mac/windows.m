@@ -172,6 +172,21 @@ static NSDictionary<NSNumber *, NSNumber *> *window_depths(void) {
     return depth;
 }
 
+// The app whose window is on top, for when macOS already brought Bloodcast to the front, as it does to hand over a link. None when
+// that window is our own. Apps without a Dock icon don't count: one of them may have opened the link and be on its way out.
+NSRunningApplication *bloodcast_app_behind(void) {
+    for (NSDictionary *w in CFBridgingRelease(CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly | kCGWindowListExcludeDesktopElements, kCGNullWindowID))) {
+        CGRect r;
+        if ([w[(__bridge NSString *)kCGWindowLayer] intValue] != 0 || [w[(__bridge NSString *)kCGWindowAlpha] doubleValue] <= 0) continue;
+        if (!CGRectMakeWithDictionaryRepresentation((__bridge CFDictionaryRef)w[(__bridge NSString *)kCGWindowBounds], &r) || r.size.width < 40 || r.size.height < 40) continue;
+        pid_t pid = [w[(__bridge NSString *)kCGWindowOwnerPID] intValue];
+        if (pid == getpid()) return nil;
+        NSRunningApplication *app = [NSRunningApplication runningApplicationWithProcessIdentifier:pid];
+        if (app && app.activationPolicy == NSApplicationActivationPolicyRegular) return app;
+    }
+    return nil;
+}
+
 // Goes through the windows of `apps`, in the background. Those on screen come first, the last used one at the top, but
 // the one the user came from after them. Then those that are hidden, and the minimized ones.
 static NSArray *list_windows(NSArray<NSRunningApplication *> *apps, NSDictionary<NSNumber *, NSNumber *> *depth, uint64_t from) {

@@ -510,7 +510,7 @@ static pid_t g_target;
 uint64_t bloodcast_front_app(uint64_t remember, uint8_t *out, size_t cap) {
     NSRunningApplication *app = NSWorkspace.sharedWorkspace.frontmostApplication;
     // The login window stands in when the app in front ended and no other came forward.
-    if (app.processIdentifier == getpid() || [app.bundleIdentifier isEqualToString:@"com.apple.loginwindow"]) app = nil;
+    if (app.processIdentifier == getpid() || [app.bundleIdentifier isEqualToString:@"com.apple.loginwindow"]) app = remember && app.processIdentifier == getpid() && !bloodcast_flow_done() ? bloodcast_app_behind() : nil;
     // Back from Settings, Bloodcast itself is in front, and the app from before still is the one to paste into.
     if (remember && (app || !bloodcast_flow_done())) g_target = app ? app.processIdentifier : 0;
     return bloodcast_put_text(app.localizedName, out, cap);
