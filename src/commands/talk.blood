@@ -337,7 +337,11 @@ priv fn with_secrets_in(w: Want, secrets: Vec<(str, str)>) -> Want {
 }
 
 /// Ask the open extension for what is on screen, and stop one that nobody waits for any more.
-fn poll_extension(mut s: State, visible: bool) needs { Native, std.sys.Clock } {
+fn poll_extension(mut s: State, visible: bool) needs { Native, std.sys.Clock, std.sys.Fs } {
+    if s.delivery.settings.clone() is .Some((id, answers)) {
+        s.delivery.settings = .None
+        if !s.sandbox { keep_settings(mut s, id, answers) }
+    }
     let open = visible && is_extending(s) && !is_asking(s) && s.extending.view.from_row is .None
     let now = std.sys.Clock.now()
     let t = s.thinking.clone()

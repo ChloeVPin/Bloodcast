@@ -871,12 +871,6 @@ msgstr "Всичко"
 msgid "Everything copied"
 msgstr "Всичко е копирано"
 
-#. The name of a script and how many of its questions are asked
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "{1}, {2} of {3}"
-msgstr "{1}, {2} от {3}"
-
 #, fuzzy
 msgid "Open it in your text editor"
 msgstr "Отворете го в текстовия си редактор"
@@ -905,6 +899,7 @@ msgstr "„{1}“ вече съществува"
 msgid "Default"
 msgstr "Стандартен"
 
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
 #, fuzzy
 msgid "Leave it empty"
 msgstr "Оставяне празно"
@@ -996,15 +991,15 @@ msgstr "Въведете какво да се постави в командат
 msgid "Type what to put into this snippet, then press {1}"
 msgstr "Въведете какво да се постави във фрагмента и натиснете {1}"
 
-#. A button: go on to the next question
-#, fuzzy
-msgid "Next"
-msgstr "Напред"
-
 #. A button: open what is selected
 #, fuzzy
 msgid "Open"
 msgstr "Отваряне"
+
+#. A button: go on to the next question
+#, fuzzy
+msgid "Next"
+msgstr "Напред"
 
 #. A button: run the command or script
 #, fuzzy
@@ -1969,8 +1964,48 @@ msgstr "Ръководство за Bloodcast"
 msgid "Everything it can do, on GitHub"
 msgstr "Всичко, което може, в GitHub"
 
+#. End a menu with the way to the settings of the extension that `p` is in, if it has any.
+#, fuzzy
+msgid "Settings"
+msgstr "Настройки"
+
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
+msgid "Keep it as it is"
+msgstr "Остави както е"
+
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
+#, fuzzy
+msgid "Remove"
+msgstr "Премахване"
+
+#. Where to get what is asked for. It stands below the answers until something is typed.
+#. {1} is a name or a text of the user’s, left as it is: host[0u64..end]
+msgid "Get it at {1}"
+msgstr "Вземи от {1}"
+
+#. Keep what was answered, and use it from now on.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "Неуспешно запазване в {1}"
+
+#. What can be done with the result: opens a menu
+#, fuzzy
+msgid "Actions"
+msgstr "Действия"
+
+#. A key that goes to the next part of the notes
+#, fuzzy
+msgid "Next Part"
+msgstr "Следваща част"
+
+#. The folders to choose from: those that everybody has, the ones with what is typed in their name, or those at the path that is typed.
+#, fuzzy
+msgid "Folders"
+msgstr "Папки"
+
 #. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#. {1} is words that are translated as well: owner_name(s)
+#. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "Could not finish with “{1}”"
 msgstr "Действието с „{1}“ не завърши"
@@ -1992,10 +2027,6 @@ msgstr "Няма резултати"
 #. {1} is a name or a text of the user’s, left as it is: head_of(e.name, 60u64)
 msgid "The extension “{1}” can’t be used"
 msgstr "Разширението „{1}“ не може да се използва"
-
-#, fuzzy
-msgid "Could not start it. Try again"
-msgstr "Неуспешно стартиране. Опитайте отново"
 
 #. Ask for the new name of the file at `path`, beginning with the one it has.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(path), 40u64)
@@ -2056,11 +2087,6 @@ msgstr "Домашна папка"
 msgid "It is there now"
 msgstr "Файлът вече е тук"
 
-#. The folders to choose from: those that everybody has, the ones with what is typed in their name, or those at the path that is typed.
-#, fuzzy
-msgid "Folders"
-msgstr "Папки"
-
 #. What the message says when it is done.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(f.to), 60u64)
 #, fuzzy
@@ -2117,15 +2143,15 @@ msgstr "Неуспешно преместване на „{1}“{2}"
 msgid "Could not copy “{1}”{2}"
 msgstr "Неуспешно копиране на „{1}“{2}"
 
+#. Start the program of the extension that `t` says, with what came for it so far.
+#, fuzzy
+msgid "Could not start it. Try again"
+msgstr "Неуспешно стартиране. Опитайте отново"
+
 #. What the search over everything can be narrowed to, in the order of the menu: its bit, the filter's value and its name.
 #, fuzzy
 msgid "Apps"
 msgstr "Приложения"
-
-#. What the search over everything can be narrowed to, in the order of the menu: its bit, the filter's value and its name.
-#, fuzzy
-msgid "Settings"
-msgstr "Настройки"
 
 #. The kind of a result: a web address
 #, fuzzy
@@ -2725,11 +2751,6 @@ msgstr "macOS не го разреши. В System Settings щракнете въ
 #, fuzzy
 msgid "Could not write to ~/.config/autostart"
 msgstr "Неуспешен запис в ~/.config/autostart"
-
-#. {1} is a name or a text of the user’s, left as it is: own_folder(state)
-#, fuzzy
-msgid "Could not save to {1}"
-msgstr "Неуспешно запазване в {1}"
 
 #, fuzzy
 msgid "Install the package wordnet to look words up"
@@ -4523,10 +4544,6 @@ msgid "Forget each copy"
 msgstr "Забравяне на всяко копие"
 
 #, fuzzy
-msgid "Remove"
-msgstr "Премахване"
-
-#, fuzzy
 msgid "No apps"
 msgstr "Няма приложения"
 
@@ -5973,11 +5990,6 @@ msgstr "Текстът се чете, остават {1}"
 msgid "answer"
 msgstr "отговор"
 
-#. A key that goes to the next part of the notes
-#, fuzzy
-msgid "Next Part"
-msgstr "Следваща част"
-
 #. A button that lists the versions whose notes can be read
 #, fuzzy
 msgid "Versions"
@@ -5987,11 +5999,6 @@ msgstr "Версии"
 #, fuzzy
 msgid "Open on GitHub"
 msgstr "Отваряне в GitHub"
-
-#. What can be done with the result: opens a menu
-#, fuzzy
-msgid "Actions"
-msgstr "Действия"
 
 #. A key that goes back
 #, fuzzy
@@ -6062,6 +6069,13 @@ msgstr "Празна"
 #, fuzzy
 msgid "Only hidden files"
 msgstr "Само скрити файлове"
+
+#. The name of a script and how many of its questions are asked
+#. {1} is a name or a text of the user’s, left as it is: section
+#. {3} is a name or a text of the user’s, left as it is: n + left_out
+#, fuzzy
+msgid "{1}, {2} of {3}"
+msgstr "{1}, {2} от {3}"
 
 #. The folder of the typed path and those in it, each with its section, while the palette asks for a folder.
 #, fuzzy

@@ -178,9 +178,10 @@ fn row_word(mut v: ui.View<Msg>, s: State, item: ResultItem, on: bool, font: ui.
     // What it takes is what one looks for there, and the footer says the rest.
     if !on || item.kind is .Process | .Project { return fit(mut v, said_row_note(s, item), font, room) }
     let does = s.tongue.say(primary_label(s, item))
-    // So is the time that is left, and what tells it from another one of its name.
-    if item.note.len() > 0u64 && (item.kind is .Timer | .Window | .Bookmark | .File || item.action is .Answer(_) | .Carry(.LetSleep) | .Carry(.Stopwatch) | .ShowRun(_) | .RunInTerminal(_) | .Look { .. }) {
+    // So is the time that is left, and what tells it from another one of its name. An extension may say at length what it does: then only the note.
+    if item.note.len() > 0u64 && (item.kind is .Timer | .Window | .Bookmark | .File | .Extended || item.action is .Answer(_) | .Carry(.LetSleep) | .Carry(.Stopwatch) | .ShowRun(_) | .RunInTerminal(_) | .Look { .. }) {
         does = "  ·  $does"
+        if item.kind is .Extended && room < v.measure_text("${said_note(s, item)}$does", font) { does = "" }
         return "${fit(mut v, said_note(s, item), font, room - v.measure_text(does, font))}$does"
     }
     fit(mut v, does, font, WORD_ROOM)
@@ -288,6 +289,7 @@ pub fn key_hints(s: State) -> Vec<(str, str)> {
         out.push(("⌘↩", "Open on GitHub"))
         return out
     }
+    if only_settings(s) { out.push(("⌘K", "Settings")) }
     if s.results.get_view(s.sel) is .Some(item) {
         // A tile has no room for a name.
         if item.kind is .Emoji { out.push(("", item.title.clone())) }

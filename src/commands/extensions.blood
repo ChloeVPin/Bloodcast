@@ -55,6 +55,8 @@ pub struct ExtensionSetting {
     /// `text`, `secret`, `switch`, `site`, `folder` or `choice`.
     pub kind: str = "text"
     pub choices: Vec<(str, str)> = []
+    /// Where to get it.
+    pub link: str = ""
     /// Nothing works without it.
     pub must: bool = false
     /// What it is set to. Of a secret only `yes`, once there is one.
@@ -70,6 +72,8 @@ pub struct ExtensionPlace {
     /// What the row handed over, or `""` at the start.
     pub value: str = ""
     pub quiet: bool = false
+    /// Its settings are meant, or the one that `value` names.
+    pub setup: bool = false
 }
 
 @derive(Copy, Eq, Show)
@@ -83,6 +87,8 @@ pub enum ActKind {
     Page
     /// The extension does it, and then its rows are made anew.
     Do
+    /// Its settings, or one of them.
+    SetUp
 }
 
 @derive(Eq)
@@ -215,6 +221,7 @@ priv fn read_setting(mut x: ExtensionSetting, word: str, said: str) -> bool {
         "kind" => if SETTING_KINDS.any(|k| k == said) { x.kind = said.clone() }
         "start" => x.value = said.clone()
         "must" => x.must = true
+        "link" => x.link = said.clone()
         "choice" => {
             let (value, name) = word_and_text(said)
             x.choices.push((value.clone(), if name.len() > 0u64 { name } else { value }))
@@ -287,6 +294,7 @@ fn act_kind(word: str) -> Option<ActKind> {
         "page" => .Some(.Page)
         "go" => .Some(.Go)
         "do" | "ask" => .Some(.Do)
+        "settings" => .Some(.SetUp)
         _ => .None
     }
 }
@@ -333,9 +341,9 @@ fn action_for(s: State, act: ExtensionAct, title: str) -> Action {
         .Paste => if s.can_paste { .Paste(act.value.clone()) } else { .Copy(act.value.clone()) }
         .Open => .Open(open_target(act.value, s.home))
         .Show => .Reveal(act.value.clone())
-        .Go => {
+        .Go | .SetUp => {
             let here = extension_place(s)
-            .Enter(ExtensionPlace { extension: here.extension.clone(), command: here.command.clone(), title: title.clone(), value: act.value.clone() })
+            .Enter(ExtensionPlace { extension: here.extension.clone(), command: here.command.clone(), title: title.clone(), value: act.value.clone(), setup: act.kind is .SetUp })
         }
         .Do | .Page => .Errand(act.clone())
     }
@@ -350,6 +358,7 @@ fn act_label(s: State, act: ExtensionAct) -> str {
         .Open | .Go | .Page => "Open"
         .Show => s.os.show_label()
         .Do => "Run"
+        .SetUp => "Settings"
     }
 }
 
@@ -359,7 +368,9 @@ pub fn extended_label(s: State, item: ResultItem) -> str { if s.extending.told.r
 /// What more there is to do with it.
 pub fn extended_actions(s: State, item: ResultItem) -> Vec<MenuItem> {
     let .Some(r) = s.extending.told.rows.get_view(item.source) else { return [] }
-    act_menu(s, r)
+    let out = act_menu(s, r)
+    add_setup(mut out, s, extension_place(s))
+    out
 }
 
 fn act_menu(s: State, r: ExtensionRow) -> Vec<MenuItem> {
@@ -422,7 +433,7 @@ pub fn enter_extension(mut s: State, p: ExtensionPlace, inside: bool) {
             if c.filters.len() > 0u64 { s.only = c.filters[0].0.clone() }
         }
     }
-    s.extending.way.push(p.clone())
+    s.extending.way.push(ExtensionPlace { value: if p.setup { "" } else { p.value.clone() }, ..p.clone() })
     forget_told(mut s)
 }
 
@@ -433,13 +444,14 @@ pub fn goes_on_extending(mut s: State, act: Action) -> bool {
         if what.kind is .Page { read_row(mut s, what.value) } else { ask_extension(mut s, what) }
     }
     if act is .Enter(p) {
-        if p.quiet { queue_quiet(mut s, p); return true }
         let inside = is_extending(s)
+        if inside && p.setup { return fill_settings(mut s, p, true) }
+        if p.quiet && !p.setup && !lacks_settings(s, p) { queue_quiet(mut s, p); return true }
         s.query = ""
         enter(mut s, .Extension)
         if inside { s.views += 1 }
         enter_extension(mut s, p, inside)
-        restart(mut s)
+        if inside || !fill_settings(mut s, p, false) { restart(mut s) }
     }
     act is .Errand(_) | .Enter(_)
 }

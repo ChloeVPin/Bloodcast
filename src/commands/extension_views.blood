@@ -131,7 +131,7 @@ fn show_extension_reply(mut s: State) {
 
 fn return_to_rows(mut s: State) -> bool {
     if is_asking(s) {
-        if !is_extending(s) || s.asking.what.answers.len() > 0u64 { return false }
+        if !is_extending(s) || s.asking.what.answers.len() > 0u64 || s.extending.view.before_asking is .None { return false }
         end_questions(mut s)
         return true
     }
@@ -152,6 +152,7 @@ pub fn lay_extension_page(mut s: State, width: |str, ui.Font| -> f32) {
 
 fn page_menu(mut s: State, from: Option<(f32, f32)>) {
     let items = act_menu(s, s.extending.view.page)
+    add_setup(mut items, s, extension_place(s))
     if items.len() == 0u64 { return }
     s.pointer = Pointer {}
     s.menu = Menu { open: true, title: s.extending.view.page.title.clone(), items }
@@ -160,6 +161,7 @@ fn page_menu(mut s: State, from: Option<(f32, f32)>) {
 }
 
 fn press_page(mut s: State) {
+    if s.extending.view.page.acts.len() == 0u64 { return }
     page_menu(mut s, .None)
     if s.menu.open { pick(mut s, 0u64) }
 }
@@ -169,7 +171,7 @@ pub fn page_hints(s: State) -> Vec<(str, str)> {
     if s.extending.view.page.acts.get_view(0u64) is .Some(a) {
         out.push(("↩", act_label(s, a)))
         out.push(("⌘K", "Actions"))
-    }
+    } else if set_up_here(s) { out.push(("⌘K", "Actions")) }
     if s.log.page.parts.len() > 1u64 { out.push(("⇥", "Next Part")) }
     out
 }
@@ -186,6 +188,8 @@ priv fn read_question(mut questions: Vec<Question>, word: str, rest: str) {
     match word {
         "kind" => questions[i].kind = rest.clone()
         "start" => questions[i].otherwise = .Some(unwritten(rest))
+        "about" => questions[i].about = one_line(unwritten(rest), 200u64)
+        "link" => questions[i].link = rest.clone()
         "choice" => {
             let (value, title) = word_and_text(rest)
             if title.len() == 0u64 || questions[i].choices.len() >= 500u64 || questions[i].choices.contains(title) { return }
@@ -209,19 +213,23 @@ fn ask_extension(mut s: State, what: ExtensionAct) {
         s.extending.errand = .Some(what.clone())
         return
     }
-    let questions = what.questions.clone()
+    let name = if what.label.len() > 0u64 { what.label.clone() } else { extension_place(s).title }
+    begin_questions(mut s, Template { name, then: .Run }, what.questions)
+    s.extending.view.doing = .Some(what.clone())
+}
+
+fn begin_questions(mut s: State, what: Template, asked: Vec<Question>) {
+    let questions = asked.clone()
     for q in mut questions {
         if q.kind == "switch" {
             q.choices = ["Yes", "No"]
             q.values = ["yes", "no"]
-            if q.otherwise is .None { q.otherwise = .Some("no") }
+            if q.otherwise is .None || q.otherwise == .Some("") { q.otherwise = .Some("no") }
         }
-        if q.choices.len() > 0u64 { q.otherwise = choice_start(q) }
+        if q.choices.len() > 0u64 && (choice_start(q) is .Some(_) || q.otherwise != .Some("")) { q.otherwise = choice_start(q) }
     }
-    let name = if what.label.len() > 0u64 { what.label.clone() } else { extension_place(s).title }
     s.extending.view.before_asking = .Some(return_to(s))
-    s.extending.view.doing = .Some(what.clone())
-    s.asking = Asking { what: Template { name, then: .Run }, questions }
+    s.asking = Asking { what: what.clone(), questions }
     s.log.on = false
     s.query = ""
     s.views += 1
@@ -246,6 +254,7 @@ fn finish_extension_questions(mut s: State, answer: str) -> bool {
         let value = if q.choices.find_index(|c| c == said) is .Some(at) { q.values[at].clone() } else { said }
         answers.push((q.key.clone(), value))
     }
+    if is_setting_up(s) { finish_setup(mut s, answers); return true }
     s.extending.view.answers = answers
     s.extending.errand = s.extending.view.doing.clone()
     end_questions(mut s)
@@ -261,7 +270,7 @@ fn folder_answers(s: State, typed: str) -> Vec<ResultItem> {
     let rows = folder_rows(s, typed)
     if is_extending(s) && typed.len() == 0u64 && question(s).otherwise is .Some(path) {
         rows.retain(|r| r.action != Action.Answer(path.clone()))
-        rows.push(ResultItem { kind: .Fallback, title: path.clone(), note: "Default", payload: "folder", action: .Answer(path.clone()), section: "Folders", score: 1 })
+        rows.push(ResultItem { kind: .Fallback, title: if path.len() == 0u64 { "Leave it empty" } else { path.clone() }, note: if path.len() == 0u64 { "" } else { "Default" }, payload: "folder", action: .Answer(path.clone()), section: "Folders", score: 1 })
     }
     rows
 }
@@ -306,6 +315,8 @@ pub struct Delivery {
     pub name: str = ""
     pub actions: Vec<Action> = []
     pub message: str = ""
+    /// What was answered for the settings of an extension, by its ID, until it is written.
+    pub settings: Option<(str, Vec<(str, str)>)> = Option.None
 }
 
 fn queue_quiet(mut s: State, p: ExtensionPlace) {

@@ -38,11 +38,13 @@ live
 | `needs tool NAME` | Bloodcast may run this command line tool for it |
 | `needs app NAME` | Bloodcast may tell this app something for it, in AppleScript. Only on a Mac |
 | `needs clipboard`, `needs selection` | It is told what was copied last, or what is selected in the app in front |
-| `setting ID Title` | Something to fill in. Then `about`, `start VALUE`, `must`, and `kind text`, `secret`, `switch`, `site`, `folder` or `choice` with lines `choice VALUE Title` |
+| `setting ID Title` | Something to fill in. Then `about`, `start VALUE`, `link URL` to where it is found, `must`, and `kind text`, `secret`, `switch`, `site`, `folder` or `choice` with lines `choice VALUE Title` |
 | `command ID Title` | One thing to find in the search. Then `about`, `words`, `icon`, `hint` |
 | `live` | It makes its rows from what is typed. Without it Bloodcast narrows them down |
 | `quiet` | It has nothing to show: Return does it, with the search closed |
 | `filter VALUE Title` | A choice beside the search field. The first one is chosen at the start |
+
+What a setting with `must` is about is asked before the program runs for the first time. All of them stand behind **Settings** in its menu. They are kept in `settings.txt` beside it, a secret in `~/.bloodcast/secrets/ID.txt`, which only the user can read.
 
 ## What it is asked
 
@@ -80,7 +82,8 @@ Its input is a list of parts, each after a line with its length in bytes. One th
 | `go VALUE` | Another list: it is asked for rows with `VALUE` |
 | `page TEXT` | A page to read. `#` and `##` are headings, `-` a list, and code, bold and links as in Markdown |
 | `do VALUE`, `ask VALUE` | It is asked to do it, then for its rows again. `ask` asks the user first, for what destroys something |
-| `question ID Title` | After `do`: ask this first. Then `kind`, `choice` and `start` as for a setting |
+| `question ID Title` | After `do`: ask this first. Then `kind`, `choice`, `start`, `about` and `link` as for a setting |
+| `settings ID` | Its settings, or the one called `ID`, such as a token that a site refused |
 
 **A page** in place of rows: `page TEXT`, and then what can be done with it.
 

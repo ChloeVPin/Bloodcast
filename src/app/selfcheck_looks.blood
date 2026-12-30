@@ -61,6 +61,7 @@ fn take_look(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.Window
     let command = said_after(head, "look")
     let value = said_after(head, "value")
     update(mut s, .SetMode(.All))
+    for x in mut e.settings { if x.must && x.value.len() == 0u64 { x.value = "yes" } }
     s.extensions = [e.clone()]
     let title = if e.commands.find_index(|x| x.id == command) is .Some(at) { e.commands[at].name.clone() } else { e.name.clone() }
     let _ = goes_on_extending(mut s, .Enter(ExtensionPlace { extension: "look", command: command.clone(), title: title.clone() }))

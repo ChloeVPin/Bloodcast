@@ -855,12 +855,6 @@ msgstr "Semua"
 msgid "Everything copied"
 msgstr "Semuanya disalin"
 
-#. The name of a script and how many of its questions are asked
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "{1}, {2} of {3}"
-msgstr "{1}, {2} dari {3}"
-
 #, fuzzy
 msgid "Open it in your text editor"
 msgstr "Buka di editor teks Anda"
@@ -889,6 +883,7 @@ msgstr "“{1}” sudah ada"
 msgid "Default"
 msgstr "Default"
 
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
 #, fuzzy
 msgid "Leave it empty"
 msgstr "Biarkan kosong"
@@ -980,15 +975,15 @@ msgstr "Ketik isian untuk perintah ini, lalu tekan {1}"
 msgid "Type what to put into this snippet, then press {1}"
 msgstr "Ketik isian untuk snippet ini, lalu tekan {1}"
 
-#. A button: go on to the next question
-#, fuzzy
-msgid "Next"
-msgstr "Lanjut"
-
 #. A button: open what is selected
 #, fuzzy
 msgid "Open"
 msgstr "Buka"
+
+#. A button: go on to the next question
+#, fuzzy
+msgid "Next"
+msgstr "Lanjut"
 
 #. A button: run the command or script
 #, fuzzy
@@ -1936,8 +1931,48 @@ msgstr "Panduan Bloodcast"
 msgid "Everything it can do, on GitHub"
 msgstr "Semua yang bisa dilakukannya, di GitHub"
 
+#. End a menu with the way to the settings of the extension that `p` is in, if it has any.
+#, fuzzy
+msgid "Settings"
+msgstr "Pengaturan"
+
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
+msgid "Keep it as it is"
+msgstr "Biarkan apa adanya"
+
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
+#, fuzzy
+msgid "Remove"
+msgstr "Hapus"
+
+#. Where to get what is asked for. It stands below the answers until something is typed.
+#. {1} is a name or a text of the user’s, left as it is: host[0u64..end]
+msgid "Get it at {1}"
+msgstr "Dapatkan di {1}"
+
+#. Keep what was answered, and use it from now on.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "Tidak bisa menyimpan ke {1}"
+
+#. What can be done with the result: opens a menu
+#, fuzzy
+msgid "Actions"
+msgstr "Tindakan"
+
+#. A key that goes to the next part of the notes
+#, fuzzy
+msgid "Next Part"
+msgstr "Bagian Berikutnya"
+
+#. The folders to choose from: those that everybody has, the ones with what is typed in their name, or those at the path that is typed.
+#, fuzzy
+msgid "Folders"
+msgstr "Folder"
+
 #. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#. {1} is words that are translated as well: owner_name(s)
+#. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "Could not finish with “{1}”"
 msgstr "Tidak bisa menyelesaikan “{1}”"
@@ -1959,10 +1994,6 @@ msgstr "Tidak ada hasil"
 #. {1} is a name or a text of the user’s, left as it is: head_of(e.name, 60u64)
 msgid "The extension “{1}” can’t be used"
 msgstr "Ekstensi “{1}” tidak dapat digunakan"
-
-#, fuzzy
-msgid "Could not start it. Try again"
-msgstr "Tidak bisa memulainya. Coba lagi"
 
 #. Ask for the new name of the file at `path`, beginning with the one it has.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(path), 40u64)
@@ -2023,11 +2054,6 @@ msgstr "Folder Utama"
 msgid "It is there now"
 msgstr "File sudah ada di sini"
 
-#. The folders to choose from: those that everybody has, the ones with what is typed in their name, or those at the path that is typed.
-#, fuzzy
-msgid "Folders"
-msgstr "Folder"
-
 #. What the message says when it is done.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(f.to), 60u64)
 #, fuzzy
@@ -2084,15 +2110,15 @@ msgstr "Tidak bisa memindahkan “{1}”{2}"
 msgid "Could not copy “{1}”{2}"
 msgstr "Tidak bisa menyalin “{1}”{2}"
 
+#. Start the program of the extension that `t` says, with what came for it so far.
+#, fuzzy
+msgid "Could not start it. Try again"
+msgstr "Tidak bisa memulainya. Coba lagi"
+
 #. What the search over everything can be narrowed to, in the order of the menu: its bit, the filter's value and its name.
 #, fuzzy
 msgid "Apps"
 msgstr "App"
-
-#. What the search over everything can be narrowed to, in the order of the menu: its bit, the filter's value and its name.
-#, fuzzy
-msgid "Settings"
-msgstr "Pengaturan"
 
 #. The kind of a result: a web address
 #, fuzzy
@@ -2690,11 +2716,6 @@ msgstr "macOS tidak mengizinkannya. Di Pengaturan Sistem, klik + dan pilih Blood
 #, fuzzy
 msgid "Could not write to ~/.config/autostart"
 msgstr "Tidak bisa menulis ke ~/.config/autostart"
-
-#. {1} is a name or a text of the user’s, left as it is: own_folder(state)
-#, fuzzy
-msgid "Could not save to {1}"
-msgstr "Tidak bisa menyimpan ke {1}"
 
 #, fuzzy
 msgid "Install the package wordnet to look words up"
@@ -4480,10 +4501,6 @@ msgid "Forget each copy"
 msgstr "Lupakan setiap salinan"
 
 #, fuzzy
-msgid "Remove"
-msgstr "Hapus"
-
-#, fuzzy
 msgid "No apps"
 msgstr "Tidak ada app"
 
@@ -5927,11 +5944,6 @@ msgstr "Membaca teks, sisa {1}"
 msgid "answer"
 msgstr "jawaban"
 
-#. A key that goes to the next part of the notes
-#, fuzzy
-msgid "Next Part"
-msgstr "Bagian Berikutnya"
-
 #. A button that lists the versions whose notes can be read
 #, fuzzy
 msgid "Versions"
@@ -5941,11 +5953,6 @@ msgstr "Versi"
 #, fuzzy
 msgid "Open on GitHub"
 msgstr "Buka di GitHub"
-
-#. What can be done with the result: opens a menu
-#, fuzzy
-msgid "Actions"
-msgstr "Tindakan"
 
 #. A key that goes back
 #, fuzzy
@@ -6016,6 +6023,13 @@ msgstr "Kosong"
 #, fuzzy
 msgid "Only hidden files"
 msgstr "Hanya file tersembunyi"
+
+#. The name of a script and how many of its questions are asked
+#. {1} is a name or a text of the user’s, left as it is: section
+#. {3} is a name or a text of the user’s, left as it is: n + left_out
+#, fuzzy
+msgid "{1}, {2} of {3}"
+msgstr "{1}, {2} dari {3}"
 
 #. The folder of the typed path and those in it, each with its section, while the palette asks for a folder.
 #, fuzzy

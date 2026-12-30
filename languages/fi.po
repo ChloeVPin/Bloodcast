@@ -869,12 +869,6 @@ msgstr "Kaikki"
 msgid "Everything copied"
 msgstr "Kaikki kopioitu"
 
-#. The name of a script and how many of its questions are asked
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "{1}, {2} of {3}"
-msgstr "{1}, {2}/{3}"
-
 #, fuzzy
 msgid "Open it in your text editor"
 msgstr "Avaa se tekstieditorissa"
@@ -903,6 +897,7 @@ msgstr "”{1}” on jo olemassa"
 msgid "Default"
 msgstr "Oletus"
 
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
 #, fuzzy
 msgid "Leave it empty"
 msgstr "Jätä tyhjäksi"
@@ -994,15 +989,15 @@ msgstr "Kirjoita komentoon tuleva teksti ja paina {1}"
 msgid "Type what to put into this snippet, then press {1}"
 msgstr "Kirjoita katkelmaan tuleva teksti ja paina {1}"
 
-#. A button: go on to the next question
-#, fuzzy
-msgid "Next"
-msgstr "Seuraava"
-
 #. A button: open what is selected
 #, fuzzy
 msgid "Open"
 msgstr "Avaa"
+
+#. A button: go on to the next question
+#, fuzzy
+msgid "Next"
+msgstr "Seuraava"
 
 #. A button: run the command or script
 #, fuzzy
@@ -1967,8 +1962,48 @@ msgstr "Bloodcastin opas"
 msgid "Everything it can do, on GitHub"
 msgstr "Kaikki, mihin se pystyy, GitHubissa"
 
+#. End a menu with the way to the settings of the extension that `p` is in, if it has any.
+#, fuzzy
+msgid "Settings"
+msgstr "Asetukset"
+
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
+msgid "Keep it as it is"
+msgstr "Pidä ennallaan"
+
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
+#, fuzzy
+msgid "Remove"
+msgstr "Poista"
+
+#. Where to get what is asked for. It stands below the answers until something is typed.
+#. {1} is a name or a text of the user’s, left as it is: host[0u64..end]
+msgid "Get it at {1}"
+msgstr "Hae täältä: {1}"
+
+#. Keep what was answered, and use it from now on.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "Tallennus kansioon {1} ei onnistunut"
+
+#. What can be done with the result: opens a menu
+#, fuzzy
+msgid "Actions"
+msgstr "Toiminnot"
+
+#. A key that goes to the next part of the notes
+#, fuzzy
+msgid "Next Part"
+msgstr "Seuraava osa"
+
+#. The folders to choose from: those that everybody has, the ones with what is typed in their name, or those at the path that is typed.
+#, fuzzy
+msgid "Folders"
+msgstr "Kansiot"
+
 #. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#. {1} is words that are translated as well: owner_name(s)
+#. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "Could not finish with “{1}”"
 msgstr "”{1}” jäi kesken"
@@ -1990,10 +2025,6 @@ msgstr "Ei tuloksia"
 #. {1} is a name or a text of the user’s, left as it is: head_of(e.name, 60u64)
 msgid "The extension “{1}” can’t be used"
 msgstr "Laajennusta ”{1}” ei voi käyttää"
-
-#, fuzzy
-msgid "Could not start it. Try again"
-msgstr "Käynnistys ei onnistunut. Yritä uudelleen"
 
 #. Ask for the new name of the file at `path`, beginning with the one it has.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(path), 40u64)
@@ -2054,11 +2085,6 @@ msgstr "Kotikansio"
 msgid "It is there now"
 msgstr "Tiedosto on jo täällä"
 
-#. The folders to choose from: those that everybody has, the ones with what is typed in their name, or those at the path that is typed.
-#, fuzzy
-msgid "Folders"
-msgstr "Kansiot"
-
 #. What the message says when it is done.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(f.to), 60u64)
 #, fuzzy
@@ -2115,15 +2141,15 @@ msgstr "Kohteen ”{1}” siirto ei onnistunut{2}"
 msgid "Could not copy “{1}”{2}"
 msgstr "Kohteen ”{1}” kopiointi ei onnistunut{2}"
 
+#. Start the program of the extension that `t` says, with what came for it so far.
+#, fuzzy
+msgid "Could not start it. Try again"
+msgstr "Käynnistys ei onnistunut. Yritä uudelleen"
+
 #. What the search over everything can be narrowed to, in the order of the menu: its bit, the filter's value and its name.
 #, fuzzy
 msgid "Apps"
 msgstr "Apit"
-
-#. What the search over everything can be narrowed to, in the order of the menu: its bit, the filter's value and its name.
-#, fuzzy
-msgid "Settings"
-msgstr "Asetukset"
 
 #. The kind of a result: a web address
 #, fuzzy
@@ -2723,11 +2749,6 @@ msgstr "macOS ei sallinut sitä. Klikkaa Järjestelmäasetuksissa + ja valitse B
 #, fuzzy
 msgid "Could not write to ~/.config/autostart"
 msgstr "Tallennus kansioon ~/.config/autostart ei onnistunut"
-
-#. {1} is a name or a text of the user’s, left as it is: own_folder(state)
-#, fuzzy
-msgid "Could not save to {1}"
-msgstr "Tallennus kansioon {1} ei onnistunut"
 
 #, fuzzy
 msgid "Install the package wordnet to look words up"
@@ -4532,10 +4553,6 @@ msgid "Forget each copy"
 msgstr "Unohda kopiot"
 
 #, fuzzy
-msgid "Remove"
-msgstr "Poista"
-
-#, fuzzy
 msgid "No apps"
 msgstr "Ei appeja"
 
@@ -5982,11 +5999,6 @@ msgstr "Luetaan tekstiä, {1} jäljellä"
 msgid "answer"
 msgstr "vastaus"
 
-#. A key that goes to the next part of the notes
-#, fuzzy
-msgid "Next Part"
-msgstr "Seuraava osa"
-
 #. A button that lists the versions whose notes can be read
 #, fuzzy
 msgid "Versions"
@@ -5996,11 +6008,6 @@ msgstr "Versiot"
 #, fuzzy
 msgid "Open on GitHub"
 msgstr "Avaa GitHubissa"
-
-#. What can be done with the result: opens a menu
-#, fuzzy
-msgid "Actions"
-msgstr "Toiminnot"
 
 #. A key that goes back
 #, fuzzy
@@ -6071,6 +6078,13 @@ msgstr "Tyhjä"
 #, fuzzy
 msgid "Only hidden files"
 msgstr "Vain piilotettuja tiedostoja"
+
+#. The name of a script and how many of its questions are asked
+#. {1} is a name or a text of the user’s, left as it is: section
+#. {3} is a name or a text of the user’s, left as it is: n + left_out
+#, fuzzy
+msgid "{1}, {2} of {3}"
+msgstr "{1}, {2}/{3}"
 
 #. The folder of the typed path and those in it, each with its section, while the palette asks for a folder.
 #, fuzzy

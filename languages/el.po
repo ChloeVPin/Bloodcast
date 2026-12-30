@@ -869,12 +869,6 @@ msgstr "Όλα"
 msgid "Everything copied"
 msgstr "Αντιγράφηκαν όλα"
 
-#. The name of a script and how many of its questions are asked
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "{1}, {2} of {3}"
-msgstr "{1}, {2} από {3}"
-
 #, fuzzy
 msgid "Open it in your text editor"
 msgstr "Άνοιγμα στον επεξεργαστή κειμένου"
@@ -903,6 +897,7 @@ msgstr "Υπάρχει ήδη «{1}»"
 msgid "Default"
 msgstr "Προεπιλογή"
 
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
 #, fuzzy
 msgid "Leave it empty"
 msgstr "Να μείνει κενό"
@@ -994,15 +989,15 @@ msgstr "Γράψτε τι θα μπει στην εντολή και πατήσ�
 msgid "Type what to put into this snippet, then press {1}"
 msgstr "Γράψτε τι θα μπει στο απόσπασμα και πατήστε {1}"
 
-#. A button: go on to the next question
-#, fuzzy
-msgid "Next"
-msgstr "Επόμενο"
-
 #. A button: open what is selected
 #, fuzzy
 msgid "Open"
 msgstr "Άνοιγμα"
+
+#. A button: go on to the next question
+#, fuzzy
+msgid "Next"
+msgstr "Επόμενο"
 
 #. A button: run the command or script
 #, fuzzy
@@ -1967,8 +1962,48 @@ msgstr "Οδηγός Bloodcast"
 msgid "Everything it can do, on GitHub"
 msgstr "Όλες οι δυνατότητες, στο GitHub"
 
+#. End a menu with the way to the settings of the extension that `p` is in, if it has any.
+#, fuzzy
+msgid "Settings"
+msgstr "Ρυθμίσεις"
+
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
+msgid "Keep it as it is"
+msgstr "Να μείνει ως έχει"
+
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
+#, fuzzy
+msgid "Remove"
+msgstr "Αφαίρεση"
+
+#. Where to get what is asked for. It stands below the answers until something is typed.
+#. {1} is a name or a text of the user’s, left as it is: host[0u64..end]
+msgid "Get it at {1}"
+msgstr "Λήψη από {1}"
+
+#. Keep what was answered, and use it from now on.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "Δεν αποθηκεύτηκε στο {1}"
+
+#. What can be done with the result: opens a menu
+#, fuzzy
+msgid "Actions"
+msgstr "Ενέργειες"
+
+#. A key that goes to the next part of the notes
+#, fuzzy
+msgid "Next Part"
+msgstr "Επόμενη ενότητα"
+
+#. The folders to choose from: those that everybody has, the ones with what is typed in their name, or those at the path that is typed.
+#, fuzzy
+msgid "Folders"
+msgstr "Φάκελοι"
+
 #. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#. {1} is words that are translated as well: owner_name(s)
+#. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "Could not finish with “{1}”"
 msgstr "Δεν ολοκληρώθηκε: «{1}»"
@@ -1990,10 +2025,6 @@ msgstr "Κανένα αποτέλεσμα"
 #. {1} is a name or a text of the user’s, left as it is: head_of(e.name, 60u64)
 msgid "The extension “{1}” can’t be used"
 msgstr "Η επέκταση «{1}» δεν μπορεί να χρησιμοποιηθεί"
-
-#, fuzzy
-msgid "Could not start it. Try again"
-msgstr "Δεν ξεκίνησε. Δοκιμάστε ξανά"
 
 #. Ask for the new name of the file at `path`, beginning with the one it has.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(path), 40u64)
@@ -2054,11 +2085,6 @@ msgstr "Προσωπικός φάκελος"
 msgid "It is there now"
 msgstr "Βρίσκεται ήδη εδώ"
 
-#. The folders to choose from: those that everybody has, the ones with what is typed in their name, or those at the path that is typed.
-#, fuzzy
-msgid "Folders"
-msgstr "Φάκελοι"
-
 #. What the message says when it is done.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(f.to), 60u64)
 #, fuzzy
@@ -2115,15 +2141,15 @@ msgstr "Δεν μετακινήθηκε το «{1}»{2}"
 msgid "Could not copy “{1}”{2}"
 msgstr "Δεν αντιγράφηκε το «{1}»{2}"
 
+#. Start the program of the extension that `t` says, with what came for it so far.
+#, fuzzy
+msgid "Could not start it. Try again"
+msgstr "Δεν ξεκίνησε. Δοκιμάστε ξανά"
+
 #. What the search over everything can be narrowed to, in the order of the menu: its bit, the filter's value and its name.
 #, fuzzy
 msgid "Apps"
 msgstr "Εφαρμογές"
-
-#. What the search over everything can be narrowed to, in the order of the menu: its bit, the filter's value and its name.
-#, fuzzy
-msgid "Settings"
-msgstr "Ρυθμίσεις"
 
 #. The kind of a result: a web address
 #, fuzzy
@@ -2723,11 +2749,6 @@ msgstr "Το macOS δεν το επέτρεψε. Στις Ρυθμίσεις σ�
 #, fuzzy
 msgid "Could not write to ~/.config/autostart"
 msgstr "Δεν έγινε εγγραφή στο ~/.config/autostart"
-
-#. {1} is a name or a text of the user’s, left as it is: own_folder(state)
-#, fuzzy
-msgid "Could not save to {1}"
-msgstr "Δεν αποθηκεύτηκε στο {1}"
 
 #, fuzzy
 msgid "Install the package wordnet to look words up"
@@ -4526,10 +4547,6 @@ msgid "Forget each copy"
 msgstr "Αυτόματη διαγραφή στοιχείων"
 
 #, fuzzy
-msgid "Remove"
-msgstr "Αφαίρεση"
-
-#, fuzzy
 msgid "No apps"
 msgstr "Καμία εφαρμογή"
 
@@ -5976,11 +5993,6 @@ msgstr "Ανάγνωση κειμένου, απομένουν {1}"
 msgid "answer"
 msgstr "απάντηση"
 
-#. A key that goes to the next part of the notes
-#, fuzzy
-msgid "Next Part"
-msgstr "Επόμενη ενότητα"
-
 #. A button that lists the versions whose notes can be read
 #, fuzzy
 msgid "Versions"
@@ -5990,11 +6002,6 @@ msgstr "Εκδόσεις"
 #, fuzzy
 msgid "Open on GitHub"
 msgstr "Άνοιγμα στο GitHub"
-
-#. What can be done with the result: opens a menu
-#, fuzzy
-msgid "Actions"
-msgstr "Ενέργειες"
 
 #. A key that goes back
 #, fuzzy
@@ -6065,6 +6072,13 @@ msgstr "Κενός"
 #, fuzzy
 msgid "Only hidden files"
 msgstr "Μόνο κρυφά αρχεία"
+
+#. The name of a script and how many of its questions are asked
+#. {1} is a name or a text of the user’s, left as it is: section
+#. {3} is a name or a text of the user’s, left as it is: n + left_out
+#, fuzzy
+msgid "{1}, {2} of {3}"
+msgstr "{1}, {2} από {3}"
 
 #. The folder of the typed path and those in it, each with its section, while the palette asks for a folder.
 #, fuzzy

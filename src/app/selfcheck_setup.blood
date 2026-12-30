@@ -1,0 +1,36 @@
+/// The steps of the self-check in which an extension asks for what it needs to know.
+namespace bloodcast
+
+priv const ABOUT_ISSUES: str = "name Issues\nicon choose\nsetting token Access Token\nkind secret\nmust\nabout It only has to read your issues\nlink https://git.example.org/settings/tokens\nsetting sort Sort By\nkind choice\nchoice new Newest First\nchoice old Oldest First\nchoice loud Most Comments\nstart new\ncommand mine My Issues\n"
+
+fn check_setup_of_one(mut c: SelfCheck, p: PaletteWindow, mut s: State, step: u64) needs { ui.WindowHost, Native, std.sys.Stdio } {
+    match step {
+        0 => {
+            if read_extension("issues", ABOUT_ISSUES) is .Some(e) { s.extensions = [e] }
+            update(mut s, .SetQuery("my issues"))
+            update(mut s, .ActivateSelected)
+        }
+        1 => {
+            expect(mut c, "an extension asks for its token", is_setting_up(s) && secret_question(s) && s.results.len() == 1u64)
+            save_palette(mut c, s, p, "100-extension-setup")
+            update(mut s, .SetQuery("example token"))
+            update(mut s, .ActivateSelected)
+            expect(mut c, "and goes on to its rows", is_extending(s) && !is_asking(s) && s.delivery.settings is .Some(_))
+            s.delivery.settings = .None
+            read_settings(mut s.extensions[0], "", "token example\n")
+            take_told(mut s, asked_of(s), "nothing This token is not valid any more", 0u64, false)
+        }
+        2 => {
+            save_palette(mut c, s, p, "101-extension-refused")
+            update(mut s, .OpenActions)
+            expect(mut c, "its settings are behind the actions", is_setting_up(s) && s.results.len() == 3u64)
+        }
+        _ => {
+            save_palette(mut c, s, p, "102-extension-settings")
+            s.extensions = []
+            update(mut s, .SetMode(.All))
+            update(mut s, .SetQuery(""))
+        }
+    }
+    s.dirty = true
+}

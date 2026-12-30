@@ -869,12 +869,6 @@ msgstr "Összes"
 msgid "Everything copied"
 msgstr "Minden másolva"
 
-#. The name of a script and how many of its questions are asked
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "{1}, {2} of {3}"
-msgstr "{1}, {2}/{3}"
-
 #, fuzzy
 msgid "Open it in your text editor"
 msgstr "Megnyitás a szövegszerkesztőben"
@@ -903,6 +897,7 @@ msgstr "Már van ilyen: „{1}”"
 msgid "Default"
 msgstr "Alapértelmezett"
 
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
 #, fuzzy
 msgid "Leave it empty"
 msgstr "Üresen hagyás"
@@ -994,15 +989,15 @@ msgstr "Írja be, mi kerüljön a parancsba, majd nyomja meg: {1}"
 msgid "Type what to put into this snippet, then press {1}"
 msgstr "Írja be, mi kerüljön a szövegrészletbe, majd nyomja meg: {1}"
 
-#. A button: go on to the next question
-#, fuzzy
-msgid "Next"
-msgstr "Tovább"
-
 #. A button: open what is selected
 #, fuzzy
 msgid "Open"
 msgstr "Megnyitás"
+
+#. A button: go on to the next question
+#, fuzzy
+msgid "Next"
+msgstr "Tovább"
 
 #. A button: run the command or script
 #, fuzzy
@@ -1967,8 +1962,48 @@ msgstr "Bloodcast-útmutató"
 msgid "Everything it can do, on GitHub"
 msgstr "Minden, amit tud, a GitHubon"
 
+#. End a menu with the way to the settings of the extension that `p` is in, if it has any.
+#, fuzzy
+msgid "Settings"
+msgstr "Beállítások"
+
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
+msgid "Keep it as it is"
+msgstr "Maradjon így"
+
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
+#, fuzzy
+msgid "Remove"
+msgstr "Eltávolítás"
+
+#. Where to get what is asked for. It stands below the answers until something is typed.
+#. {1} is a name or a text of the user’s, left as it is: host[0u64..end]
+msgid "Get it at {1}"
+msgstr "Itt szerezhető be: {1}"
+
+#. Keep what was answered, and use it from now on.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "Nem sikerült menteni ide: {1}"
+
+#. What can be done with the result: opens a menu
+#, fuzzy
+msgid "Actions"
+msgstr "Műveletek"
+
+#. A key that goes to the next part of the notes
+#, fuzzy
+msgid "Next Part"
+msgstr "Következő rész"
+
+#. The folders to choose from: those that everybody has, the ones with what is typed in their name, or those at the path that is typed.
+#, fuzzy
+msgid "Folders"
+msgstr "Mappák"
+
 #. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#. {1} is words that are translated as well: owner_name(s)
+#. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "Could not finish with “{1}”"
 msgstr "„{1}”: nem sikerült befejezni"
@@ -1990,10 +2025,6 @@ msgstr "Nincs találat"
 #. {1} is a name or a text of the user’s, left as it is: head_of(e.name, 60u64)
 msgid "The extension “{1}” can’t be used"
 msgstr "A(z) „{1}” bővítmény nem használható"
-
-#, fuzzy
-msgid "Could not start it. Try again"
-msgstr "Nem sikerült elindítani. Próbálja újra"
 
 #. Ask for the new name of the file at `path`, beginning with the one it has.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(path), 40u64)
@@ -2054,11 +2085,6 @@ msgstr "Saját mappa"
 msgid "It is there now"
 msgstr "Most is itt van"
 
-#. The folders to choose from: those that everybody has, the ones with what is typed in their name, or those at the path that is typed.
-#, fuzzy
-msgid "Folders"
-msgstr "Mappák"
-
 #. What the message says when it is done.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(f.to), 60u64)
 #, fuzzy
@@ -2115,15 +2141,15 @@ msgstr "„{1}” áthelyezése nem sikerült{2}"
 msgid "Could not copy “{1}”{2}"
 msgstr "„{1}” másolása nem sikerült{2}"
 
+#. Start the program of the extension that `t` says, with what came for it so far.
+#, fuzzy
+msgid "Could not start it. Try again"
+msgstr "Nem sikerült elindítani. Próbálja újra"
+
 #. What the search over everything can be narrowed to, in the order of the menu: its bit, the filter's value and its name.
 #, fuzzy
 msgid "Apps"
 msgstr "Appok"
-
-#. What the search over everything can be narrowed to, in the order of the menu: its bit, the filter's value and its name.
-#, fuzzy
-msgid "Settings"
-msgstr "Beállítások"
 
 #. The kind of a result: a web address
 #, fuzzy
@@ -2723,11 +2749,6 @@ msgstr "A macOS nem engedélyezte. A Rendszerbeállításokban kattintson a + je
 #, fuzzy
 msgid "Could not write to ~/.config/autostart"
 msgstr "A ~/.config/autostart mappába nem sikerült írni"
-
-#. {1} is a name or a text of the user’s, left as it is: own_folder(state)
-#, fuzzy
-msgid "Could not save to {1}"
-msgstr "Nem sikerült menteni ide: {1}"
 
 #, fuzzy
 msgid "Install the package wordnet to look words up"
@@ -4521,10 +4542,6 @@ msgid "Forget each copy"
 msgstr "Másolatok elfelejtése"
 
 #, fuzzy
-msgid "Remove"
-msgstr "Eltávolítás"
-
-#, fuzzy
 msgid "No apps"
 msgstr "Nincsenek appok"
 
@@ -5971,11 +5988,6 @@ msgstr "Szövegek beolvasása, még {1}"
 msgid "answer"
 msgstr "válasz"
 
-#. A key that goes to the next part of the notes
-#, fuzzy
-msgid "Next Part"
-msgstr "Következő rész"
-
 #. A button that lists the versions whose notes can be read
 #, fuzzy
 msgid "Versions"
@@ -5985,11 +5997,6 @@ msgstr "Verziók"
 #, fuzzy
 msgid "Open on GitHub"
 msgstr "Megnyitás a GitHubon"
-
-#. What can be done with the result: opens a menu
-#, fuzzy
-msgid "Actions"
-msgstr "Műveletek"
 
 #. A key that goes back
 #, fuzzy
@@ -6060,6 +6067,13 @@ msgstr "Üres"
 #, fuzzy
 msgid "Only hidden files"
 msgstr "Csak rejtett fájlok"
+
+#. The name of a script and how many of its questions are asked
+#. {1} is a name or a text of the user’s, left as it is: section
+#. {3} is a name or a text of the user’s, left as it is: n + left_out
+#, fuzzy
+msgid "{1}, {2} of {3}"
+msgstr "{1}, {2}/{3}"
 
 #. The folder of the typed path and those in it, each with its section, while the palette asks for a folder.
 #, fuzzy

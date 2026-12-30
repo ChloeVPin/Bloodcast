@@ -1065,12 +1065,14 @@ priv fn first_actions(s: State, item: ResultItem, main: Action) -> Vec<MenuItem>
     if item.kind is .Extended { return extended_actions(s, item) }
     let out: Vec<MenuItem> = [MenuItem { label: primary_label(s, item), act: .Run(main.clone()) }]
     if pastes_with(main) || (item.kind is .Clipboard && main is .PasteFile(_)) { out.push(MenuItem { label: "Copy", act: .Run(copying(main)), hint: "⌘↩" }) }
+    if main is .Enter(p) { add_setup(mut out, s, p) }
     out
 }
 
 /// Open the actions for the selected result, its main action first.
 pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
     if extension_page(s) { page_menu(mut s, from); return }
+    if only_settings(s) { open_settings_here(mut s); return }
     if from is .None { reveal_selection(mut s) }
     if is_showing(s) { printed_menu(mut s, from); return }
     let .Some(item) = s.results.get_cloned(s.sel) else { return }
@@ -1187,16 +1189,6 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
 
 /// Where the file of a snippet is, or `""`.
 pub fn snippet_file(s: State, n: SnippetEntry) -> str { if s.own_dir.len() == 0u64 || n.file.len() == 0u64 { "" } else { std.path.join(std.path.join(s.own_dir, "snippets"), n.file) } }
-
-/// Whether `act` ends with pasting.
-priv fn pastes_with(act: Action) -> bool {
-    match act {
-        .Paste(_) | .PastePicture(_) => true
-        .Fill(t) => t.then is .Paste
-        .Ask(a) => a.what.then is .Paste
-        _ => false
-    }
-}
 
 /// What Return does with `item`. The row shows it beside the key.
 pub fn primary_label(s: State, item: ResultItem) -> str {
