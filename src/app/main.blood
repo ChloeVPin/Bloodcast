@@ -413,6 +413,7 @@ fn PaletteWindow.listen(mut p: PaletteWindow, mut s: State, wait_ms: u64) -> boo
             scrolling = true
             // The hand goes before the way to a part.
             s.log.moving = false
+            s.log.chosen = .None
         } else if k == ui.engine.EV_MOVE {
             let x = p.ev.get(i).a.to_f32() / 16.0
             let y = p.ev.get(i).b.to_f32() / 16.0
