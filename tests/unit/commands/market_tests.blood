@@ -99,6 +99,10 @@ test "market keeps updates first, asks for new access and confirms removal with 
     }
     s.extensions = [pens, old]
     rebuild(mut s)
+    // One that somebody made is theirs, even if the marketplace has a newer one of that name.
+    assert s.results.all(|r| r.section == "Installed" && r.note == "Installed")
+    s.extensions[1].from_market = true
+    rebuild(mut s)
     assert s.results[0].section == "Updates" && s.results[1].section == "Installed"
     update(mut s, .OpenActions)
     assert s.menu.items.len() == 4u64 && s.menu.items[1].label == "Update"
@@ -153,6 +157,7 @@ test "market shows the site and folder from settings and asks again if the site 
         assert false
         return
     }
+    old.from_market = true
     s.extensions = [old]
     rebuild(mut s)
     update(mut s, .OpenActions)
@@ -201,4 +206,11 @@ test "market finds several words in any order, those of a name first" {
     assert s.results.len() == 3u64 && s.results[0].title == "Red Ink Pens"
     update(mut s, .SetQuery("pens nothing"))
     assert s.results.len() == 0u64
+}
+
+test "market permissions hide nothing" {
+    for need in ["internet evil.example\u{202E}moc.elppa", "folder ~/Notes\u{2066} write", "tool git\u{200B}", "app Finder\u{7F}"] {
+        assert permission(Extension { id: "x", name: "X" }, need) is .None
+    }
+    assert permission(Extension { id: "x", name: "X" }, "app Café") is .Some(_)
 }

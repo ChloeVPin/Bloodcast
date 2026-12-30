@@ -182,5 +182,20 @@ int main(int argc, char **argv) {
     check("recipe.txt", "abc");
     assert(trash_pens());
     assert(!access("home/secrets/other.txt", F_OK));
+    // What an earlier one of that name was told in secret is not for the next, and is not lost either.
+    assert(!rename("Trash/pens", "Trash/recipe"));
+    assert(market_write(AT_FDCWD, "home/secrets/pens.txt", "private", 7, 0600));
+    assert(PUT(RECIPE, 3, false));
+    assert(access("home/secrets/pens.txt", F_OK) && !access("home/secrets/pens.before.txt", F_OK));
+    // One that is there keeps its own when it can't be put there again.
+    assert(market_write(AT_FDCWD, "home/secrets/pens.txt", "private", 7, 0600) && !PUT(RECIPE, 3, false));
+    assert(!access("home/secrets/pens.txt", F_OK));
+    // One that somebody changed by hand, or made, is theirs, also when it has the same name.
+    assert(PUT(RECIPE, 3, true) && !unlink("home/extensions/pens/run"));
+    assert(market_write(AT_FDCWD, "home/extensions/pens/run", "abd", 3, 0755) && !PUT(RECIPE, 3, true));
+    assert(!unlink("home/extensions/pens/run") && market_write(AT_FDCWD, "home/extensions/pens/run", "abc", 3, 0755) && PUT(RECIPE, 3, true));
+    assert(!unlink("home/extensions/pens/.market") && !PUT(RECIPE, 3, true));
+    check("run", "abc");
+    check("about.txt", "name Pens");
     puts("ok: catalog, HTTPS handoff, cache, install, update, settings, secrets, power cut, Trash and rollback");
 }

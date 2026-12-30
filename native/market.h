@@ -60,6 +60,27 @@ static bool market_path(const char *path) {
     }
 }
 
+// All of the plain file `fd`, which is closed, or NULL when it is none or longer than `limit`.
+static void *market_read(int fd, size_t limit, size_t *size, time_t *when) {
+    if (fd < 0) return NULL;
+    struct stat st;
+    void *data = NULL;
+    if (!fstat(fd, &st) && S_ISREG(st.st_mode) && st.st_size > 0 && (uint64_t)st.st_size <= limit) {
+        size_t n = (size_t)st.st_size;
+        data = malloc(n);
+        char extra;
+        if (!data || read(fd, data, n) != (ssize_t)n || read(fd, &extra, 1) != 0) {
+            free(data);
+            data = NULL;
+        } else {
+            *size = n;
+            if (when) *when = st.st_mtime;
+        }
+    }
+    close(fd);
+    return data;
+}
+
 // Walk below the chosen folder one component at a time. Even a link to another file of the same size is refused.
 static void *market_file(const char *root, const char *path, size_t limit, size_t *size, time_t *when) {
     if (!market_path(path)) return NULL;
@@ -74,22 +95,7 @@ static void *market_file(const char *root, const char *path, size_t limit, size_
         if (fd < 0) return NULL;
         dir = fd;
     }
-    struct stat st;
-    void *data = NULL;
-    if (!fstat(dir, &st) && S_ISREG(st.st_mode) && st.st_size > 0 && (uint64_t)st.st_size <= limit) {
-        size_t n = (size_t)st.st_size;
-        data = malloc(n);
-        char extra;
-        if (!data || read(dir, data, n) != (ssize_t)n || read(dir, &extra, 1) != 0) {
-            free(data);
-            data = NULL;
-        } else {
-            *size = n;
-            if (when) *when = st.st_mtime;
-        }
-    }
-    close(dir);
-    return data;
+    return market_read(dir, limit, size, when);
 }
 
 static bool market_write(int dir, const char *name, const void *bytes, size_t size, mode_t mode) {
@@ -109,6 +115,21 @@ typedef struct {
     bool update, online, cache, downloading;
     time_t when;
 } MarketJob;
+
+// Whether the program in `old` is the one that came from the marketplace, by the digest that was noted then. One that somebody made
+// or changed by hand is theirs: it is not replaced by another of the same name, which would get its settings and secrets.
+static bool market_unchanged(int old) {
+    enum { HOW = O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC };
+    size_t size = 0, n = 0;
+    char hex[65];
+    int fd = openat(old, "run", HOW);
+    void *program = market_read(fd < 0 ? openat(old, "recipe.txt", HOW) : fd, MARKET_RUN, &size, NULL);
+    void *noted = market_read(openat(old, ".market", HOW), 64, &n, NULL);
+    bool same = program && noted && n == 64 && market_digest(program, size, hex) && !memcmp(noted, hex, 64);
+    free(program);
+    free(noted);
+    return same;
+}
 
 // Never discard an unexpected file in a hand-made extension. An update can replace only what we ship.
 static bool market_managed(int old, int stage, bool *kept) {
@@ -130,11 +151,11 @@ static bool market_managed(int old, int stage, bool *kept) {
         else if (!strcmp(name, "settings.txt") || !strcmp(name, ".DS_Store")) {
             // The same file, with the original name intact until the swap succeeds.
             if (linkat(old, name, stage, name, 0)) { ok = false; break; }
-        } else if (strcmp(name, "license.txt")) { ok = false; break; }
+        } else if (strcmp(name, "license.txt") && strcmp(name, ".market")) { ok = false; break; }
     }
     if (errno) ok = false;
     closedir(dir);
-    return ok && files == 2;
+    return ok && files == 2 && market_unchanged(old);
 }
 
 static bool market_publish(int dir, const char *temp, int stage, const char *id, bool update) {
@@ -169,7 +190,7 @@ static bool market_publish(int dir, const char *temp, int stage, const char *id,
 static void market_clear(int dir, const char *temp) {
     int left = openat(dir, temp, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
     if (left < 0) return;
-    static const char *const ours[] = { "run", "recipe.txt", "about.txt", "license.txt", "settings.txt", ".DS_Store" };
+    static const char *const ours[] = { "run", "recipe.txt", "about.txt", "license.txt", "settings.txt", ".market", ".DS_Store" };
     for (unsigned i = 0; i < sizeof ours / sizeof *ours; i++) unlinkat(left, ours[i], 0);
     unlinkat(left, "kept", AT_REMOVEDIR);
     close(left);
@@ -215,6 +236,14 @@ static bool market_put(MarketJob *j) {
     if (home < 0) return false;
     mkdirat(home, "extensions", 0700);
     int dir = openat(home, "extensions", O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    struct stat there;
+    if (dir >= 0 && !j->update && fstatat(dir, j->id, &there, AT_SYMLINK_NOFOLLOW)) {
+        // What an earlier one of this name was told in secret is not for this one. It stays, under a name that none can have.
+        char told[80], before[80];
+        snprintf(told, sizeof told, "secrets/%s.txt", j->id);
+        snprintf(before, sizeof before, "secrets/%s.before.txt", j->id);
+        renameat(home, told, home, before);
+    }
     close(home);
     if (dir < 0) return false;
     char temp[MARKET_NAME], task[80];
@@ -228,6 +257,7 @@ static bool market_put(MarketJob *j) {
         market_write(stage, recipe ? "recipe.txt" : "run", j->data, j->size, recipe ? 0644 : 0755) &&
         market_write(stage, "about.txt", j->about, strlen(j->about), 0644) &&
         market_write(stage, "license.txt", j->license, strlen(j->license), 0644) &&
+        market_write(stage, ".market", hex, 64, 0644) &&
         market_publish(dir, temp, stage, j->id, j->update);
     if (stage >= 0) close(stage);
     // On success the old program is here. On failure only the staging files are.

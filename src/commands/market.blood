@@ -178,7 +178,8 @@ priv fn permission(e: Extension, need: str) -> Option<(str, str, str)> {
     if need == "clipboard" { return .Some(("Read the clipboard", "clipboard", "")) }
     if need == "selection" { return .Some(("Read selected text", "align-left", "")) }
     let (kind, what) = word_and_text(need)
-    if what.len() == 0u64 || what.len() > 256u64 { return .None }
+    // What stands there without being seen could make it look like something else.
+    if what.len() == 0u64 || what.len() > 256u64 || what != one_line(what, 256u64) || what.contains("\u{200B}") { return .None }
     let writes = kind == "folder" && what.ends_with(" write")
     if writes { what = what[0u64..what.len() - 6u64].clone() }
     // A setting can grant access by default. Only a site or folder can be named here, never a secret.
@@ -253,7 +254,7 @@ fn add_market(mut out: Vec<ResultItem>, s: State, q: str) {
             let e = s.extensions[at.to_owned()]
             let c = e.commands[0]
             action = .Enter(ExtensionPlace { extension: e.id.clone(), command: c.id.clone(), title: c.name.clone() })
-            let newer = is_newer(o.version, e.version)
+            let newer = e.from_market && is_newer(o.version, e.version)
             note = if newer { "Update available" } else { "Installed" }
             if q.len() == 0u64 {
                 section = if newer { "Updates" } else { "Installed" }
