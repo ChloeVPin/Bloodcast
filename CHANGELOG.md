@@ -64,7 +64,7 @@ Extensions, a bar that unfolds, a way to bring everything over from another laun
 - **Reckon with amounts.** `3.5 m * 2`, `120 cm / 4`, `20% of 350 m2` and `100 eur + 19%`
 - **Prices without the tax.** `119 - 19% vat` and `119 incl 19%` take it out. Where a sentence can mean two things, you get both answers
 - **Sizes and shapes.** `a4 size`, `210 mm in px at 300 dpi`, `1920x1080 to 1280`, `slope 1:20` and `3 1/2 in to cm`
-- **For drawings.** `3.5 m at 1:50` and `atan(0.05) in degrees`
+- **For drawings.** `3.5 m at 1:50`, `atan(0.05) in degrees` and `asin(1) in turns`
 - **Alarms that come again.** `alarm 7:30 weekdays` and `remind me every monday at 9 to stretch`
 - **More of everything.** `week 12 2027`, `orthodox easter`, `XIV to number`, flow, density and other units, and many more cities
 - **Questions in Romanian.** `cronometru 10 minute` or `ora în Tokyo`
