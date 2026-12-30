@@ -52,11 +52,36 @@ static bool sent_secret(const struct stat *st, const char *secrets) {
     return is;
 }
 
+// Whether the folder open as `fd` is `st` or lies below it. When nobody can tell, it does.
+static bool sent_below(int fd, const struct stat *st) {
+    char up[600] = ".";
+    struct stat now, last;
+    for (size_t n = 1; n < sizeof up - 3; n += 3) {
+        if (fstatat(fd, up, &now, 0) || (now.st_dev == st->st_dev && now.st_ino == st->st_ino)) return true;
+        // Above the top is the top.
+        if (n > 1 && now.st_dev == last.st_dev && now.st_ino == last.st_ino) return false;
+        last = now;
+        strcpy(up + n, "/..");
+    }
+    return true;
+}
+
 // Opens the file `path` below `root`, or returns -1. Only the user chose where `root` leads. What is below it can be made by the
-// extension, or by another program that wants one of our files sent.
-static int sent_file(const char *root, const char *path, const char *secrets, int64_t *len) {
-    if (*root != '/' || !*path || *path == '/') return -1;
-    int fd = open(root, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+// extension, or by another program that wants one of our files sent. `own` is the folder of the extension, in `extensions` of
+// Bloodcast's: of all that is in there only its own `kept` is sent. Nor is the whole home folder one that can be needed.
+static int sent_file(const char *root, const char *path, const char *own, int64_t *len) {
+    if (*root != '/' || !*path || *path == '/' || *own != '/') return -1;
+    char ours[4096], secrets[4096];
+    // The name of its folder may be a link, so ".." behind it could lead elsewhere.
+    int n = snprintf(ours, sizeof ours, "%s", own);
+    for (int up = 0; up < 2; up++) { char *cut = n < (int)sizeof ours ? strrchr(ours, '/') : NULL; if (!cut || cut == ours) return -1; *cut = 0; }
+    struct stat all, st, top;
+    if (snprintf(secrets, sizeof secrets, "%s/secrets", ours) >= (int)sizeof secrets || stat(ours, &all)) return -1;
+    bool kept = !strcmp(root, own) && !strncmp(path, "kept/", 5);
+    const char *home = getenv("HOME");
+    int fd = open(root, O_RDONLY | O_DIRECTORY | O_CLOEXEC), at = strchr(path, '/') && home ? open(home, O_RDONLY | O_DIRECTORY | O_CLOEXEC) : -1;
+    if (fd >= 0 && ((!kept && sent_below(fd, &all)) || fstat(fd, &top) || (at >= 0 && sent_below(at, &top)))) close(fd), fd = -1;
+    if (at >= 0) close(at);
     char *copy = strdup(path), *rest = copy;
     if (!copy) abort();
     for (char *name; fd >= 0 && (name = strsep(&rest, "/"));) {
@@ -64,10 +89,10 @@ static int sent_file(const char *root, const char *path, const char *secrets, in
         int next = !*name || !strcmp(name, ".") || !strcmp(name, "..") ? -1 : openat(fd, name, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC | (rest ? O_DIRECTORY : 0));
         close(fd);
         fd = next;
+        if (fd >= 0 && (fstat(fd, &st) || (st.st_dev == all.st_dev && st.st_ino == all.st_ino))) close(fd), fd = -1;
     }
     free(copy);
-    struct stat st;
-    if (fd >= 0 && (fstat(fd, &st) || !S_ISREG(st.st_mode) || st.st_size > MOST_SENT || sent_secret(&st, secrets))) close(fd), fd = -1;
+    if (fd >= 0 && (!S_ISREG(st.st_mode) || st.st_size > MOST_SENT || sent_secret(&st, secrets))) close(fd), fd = -1;
     if (fd >= 0) *len = st.st_size;
     return fd;
 }
@@ -121,9 +146,9 @@ static void sent_head(Sent *s, const char *edge, bool first, const char *name, c
 }
 
 // Gets ready what `parts` say, `count` of them, four for each piece: its name in the form, its text, and for a file the folder that
-// it is in and its path from there. One without a name is the whole body. `secrets` is the folder that nothing is ever sent from.
+// it is in and its path from there. One without a name is the whole body. `own` is the folder of the extension.
 // Returns NULL when one of the files can't be sent or all of it is too much.
-static Sent *sent_open(char *const *parts, size_t count, const char *secrets) {
+static Sent *sent_open(char *const *parts, size_t count, const char *own) {
     if (!count || count % 4 || count / 4 > (MOST_PIECES - 1) / 2) return NULL;
     Sent *s = calloc(1, sizeof *s);
     if (!s) abort();
@@ -142,7 +167,7 @@ static Sent *sent_open(char *const *parts, size_t count, const char *secrets) {
         else snprintf(s->type, sizeof s->type, "%s", sent_type(path));
         if (!*root) continue;
         int64_t len = 0;
-        int fd = sent_file(root, path, secrets, &len);
+        int fd = sent_file(root, path, own, &len);
         ok = fd >= 0;
         if (ok) sent_add(s, NULL, fd, len);
     }

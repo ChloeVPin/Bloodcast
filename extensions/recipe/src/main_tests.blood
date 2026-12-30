@@ -108,14 +108,18 @@ test "a line of JSON has its names" {
 }
 
 test "a request is signed by Bloodcast, and goes where the user set it" {
-    let a = kit.Ask { command: "x", typed: "a b", facts: [("now", "7"), ("set", "host http://lamp.local:80"), ("set", "site my.site")] }
+    let a = kit.Ask { command: "x", typed: "a b", facts: [("now", "7"), ("set", "host http://lamp.local:80"), ("set", "site my.site"), ("set", "typed https://typed.site")] }
     assert one("fetch {set.host|site}/api?q={typed}\nheader X-Sign: {hmac-sha256:{secret:key}|{now}{typed}}", a) == "fetch http://lamp.local:80/api?q=a%20b\nheader X-Sign: {hmac-sha256:{secret:key}|7a b}\n"
     assert one("fetch {set.site|site}/api\nmethod REPORT", a) == "fetch https://my.site/api\nmethod REPORT\n"
+    assert one("fetch {set.typed|site}/api", a) == "fetch https://typed.site/api\n"
 }
 
 test "a body is JSON when it looks like it, a script keeps its quotes, and conditions compare" {
     let a = kit.Ask { command: "x", typed: "say \"hi\"" }
     assert one("fetch https://x.example\nmethod POST\nbody {\"q\":\"{typed}\"}", a) == "fetch https://x.example\nmethod POST\nbody {\"q\":\"say \\\\\"hi\\\\\"\"}\n"
+    assert one("fetch https://x.example\nmethod POST\nbody {typed}", a) == "fetch https://x.example\nmethod POST\nbody say \"hi\"\n"
+    assert one("let b {\"q\":{typed|json}}\nfetch https://x.example\nmethod POST\nbody {b}", a) == "fetch https://x.example\nmethod POST\nbody {\"q\":\"say \\\\\"hi\\\\\"\"}\n"
+    assert one("fetch https://x.example\nmethod POST\nbody { \"q\":\"{typed}\" }", a) == "fetch https://x.example\nmethod POST\nbody { \"q\":\"say \\\\\"hi\\\\\"\" }\n"
     assert one("script tell app \"X\" to find \"{typed}\"", a) == "script tell app \"X\" to find \"say \\\\\"hi\\\\\"\"\n"
     let k = Known { ask: a, here: [Here { one: kit.json("{\"n\":5,\"s\":\"Open\",\"no\":false}") }] }
     assert is_so(k, "n > 4") && !is_so(k, "n < 5") && is_so(k, "s = Open") && is_so(k, "s has pen") && is_so(k, "!no") && !is_so(k, "gone") && is_so(k, "s != Closed")
@@ -231,6 +235,11 @@ test "a recipe remembers lines, each about one thing, the newest on top" {
     assert list_of(cook_with(STARS, ABOUT, kit.Ask { command: "x", does: true, value: "empty" }, before).1, "stars") == ""
 }
 
+test "a condition compares with at least and at most" {
+    let a = kit.Ask { command: "x" }
+    assert one("let n 5\nwhen n >= 5\nrow a\nend\nwhen n <= 4\nrow b\nend\nwhen !n <= 5\nrow c\nelse\nrow d\nend", a) == "row a\nrow d\n"
+}
+
 test "a list outside of its folder is none" {
     assert kept_names(steps_in("[x]\nkeep ../a b\nkept /etc/passwd\nforget A.txt\nkeep good b")) == ["good"]
 }
@@ -331,6 +340,13 @@ test "a dot in braces parts nothing, and a condition can be reckoned" {
     let a = kit.Ask { command: "x", typed: "7" }
     assert one("row A\nnote {typed|map:7=Seven · odd,*=no} · {gone} · {typed}", a) == "row A\nnote Seven · odd · 7\n"
     assert one("when =typed > 5 && typed % 2 == 1\nrow yes\nelse\nrow no\nend\nwhen =typed > 7\nrow no\nend", a) == "row yes\n"
+}
+
+test "conditions can be joined with && and ||" {
+    let a = kit.Ask { command: "x", typed: "7" }
+    assert one("when typed = 7 && !gone\nrow both\nend\nwhen typed = 7 && gone\nrow no\nend", a) == "row both\n"
+    assert one("when !typed || typed = 7\nrow or\nend", a) == "row or\n"
+    assert one("when gone || typed > 5 && typed < 9\nrow either\nend\nwhen gone || typed = 8\nrow no\nend", a) == "row either\n"
 }
 
 test "page lines from a loop are one page" {
@@ -467,4 +483,90 @@ test "what says nothing is sorted last, either way" {
     let a = kit.Ask { command: "x", came: [.Text("[{\"n\":\"a\"},{\"n\":\"b\",\"p\":2},{\"n\":\"c\",\"p\":1}]")] }
     assert one("fetch https://x.example\neach .\nsort p\nrow {n}", a) == "row c\nrow b\nrow a\n"
     assert one("fetch https://x.example\neach .\nsort p down\nrow {n}", a) == "row b\nrow c\nrow a\n"
+}
+
+test "several things can follow one Return, and those that say nothing are left out" {
+    let recipe = "row A\ncopy {typed}\nthen open https://a.example/?q={typed}\nthen copy {nowhere}\nthen show /tmp\nlabel All of it\nopen https://b.example"
+    assert one(recipe, kit.Ask { command: "x", typed: "a b" }) == "row A\ncopy a b\nthen open https://a.example/?q=a%20b\nthen show /tmp\nlabel All of it\nopen https://b.example\n"
+    // Without the first there is nothing for them to follow.
+    assert one(recipe, kit.Ask { command: "x" }) == "row A\nopen https://b.example\n"
+}
+
+test "a picture that was loaded becomes the wallpaper, and a text is shown large" {
+    let a = kit.Ask { command: "x", does: true, value: "a.jpg", came: [.Text("a.jpg")] }
+    assert cook("[do x]\nfetch https://a.example/{value}\nsave {value}\nmost 30\nwallpaper {value}\nlarge {nowhere}\nlarge {value}", "", a).text == "wallpaper a.jpg\nlarge a.jpg\n"
+}
+
+test "a recipe speaks with a program on this computer" {
+    let a = kit.Ask { command: "x", typed: "a b" }
+    let recipe = "talk ws://localhost:4455\nhear\nas hello\ntalk ws://localhost:4455\ntell {\"for\":\"{hello.0}\",\"q\":\"{typed}\"}\nhear \"q\"\nas said\nrow {said.0}"
+    assert one(recipe, a) == "talk ws://localhost:4455\nhear \n"
+    a.came = [.Text("[\"hello\"]")]
+    assert one(recipe, a) == "talk ws://localhost:4455\ntell {\"for\":\"hello\",\"q\":\"a b\"}\nhear \"q\"\n"
+    a.came = [.Text("[\"hello\"]"), .Text("[\"yes\"]")]
+    assert one(recipe, a) == "row yes\n"
+}
+
+test "a large list is said to be one, and a picture is looked at and copied" {
+    let a = kit.Ask { command: "x", value: "/tmp/a b.jpg" }
+    assert one("fetch https://a.example/all\nsave all.json\nmost 20", a) == "fetch https://a.example/all\nsave all.json\nmost 20\n"
+    let recipe = "image {value}\nfit {typed}\nformat png\nbeside Small\nas p\nrow {p.file}\nbeside {p.width} × {p.height}"
+    assert one(recipe, a) == "image /tmp/a b.jpg\nformat png\nbeside Small\n"
+    a.came = [.Text("{\"width\":30,\"height\":20,\"file\":\"/tmp/a b Small.png\"}")]
+    assert one("image {value}\nas p\nrow {p.file}\nbeside {p.width} × {p.height}", a) == "row /tmp/a b Small.png\nbeside 30 × 20\n"
+}
+
+test "a page keeps its label when the line before it says nothing" {
+    let a = kit.Ask { command: "x", came: [.Text("{\"n\":\"a\"}")] }
+    assert one("fetch https://x.example\nrow {n}\nnote {gone}\npage {n}\nlabel Read", a) == "row a\npage a\nlabel Read\n"
+    assert one("fetch https://x.example\nrow {n}\nnote {gone}\npage {n}\npage {gone}\nlabel Read\ncopy {n}", a) == "row a\npage a\nlabel Read\ncopy a\n"
+    assert one("fetch https://x.example\nrow {n}\ncopy {n}\npage {gone}\nlabel Read", a) == "row a\ncopy a\n"
+}
+
+test "tags go out of Markdown, but not out of its code" {
+    let a = kit.Ask { command: "x", came: [.Text("{\"t\":\"# Plan\\n<callout icon=\\\"x\\\">\\nMind the **step**\\n</callout>\\n```html\\n<b>a</b>\\n```\\n- <page url=\\\"u\\\">Next</page>\"}")] }
+    assert one("fetch https://x.example\nlet t {t|markdown}\nrow {t|replace:\\n=/}", a) == "row # Plan//Mind the **step**//```html/<b>a</b>/```//- Next\n"
+}
+
+test "what is replaced can have a sign of equality in it" {
+    let a = kit.Ask { command: "x", typed: "at start=\"9\"" }
+    assert one("row {typed|replace: start\\==: |replace:\"=}", a) == "row at: 9\n"
+    assert one("row {typed|replace:at=a\\=b}", a) == "row a=b start=\"9\"\n"
+}
+
+test "a backslash alone can still be replaced" {
+    let a = kit.Ask { command: "x", typed: "C:\\a\\b" }
+    assert one("row {typed|replace:\\=/}", a) == "row C:/a/b\n"
+    assert one("row {typed|replace:\\=}", a) == "row C:ab\n"
+}
+
+test "a text in pieces is put together as it is" {
+    let a = kit.Ask { command: "x", came: [.Text("{\"t\":[{\"p\":\"Roadmap \"},{\"p\":\"2027\"}]}")] }
+    assert one("fetch https://x.example\nrow {t|join:p}", a) == "row Roadmap 2027\n"
+}
+
+test "what stands between two signs is taken out with them" {
+    let a = kit.Ask { command: "x", came: [.Text("{\"t\":\"<https://a.example> and <https://b.example|the plan>, <b\",\"bar\":\"|\"}")] }
+    assert one("fetch https://x.example\nrow {t|without:<http…{bar}}", a) == "row <https://a.example> and the plan>, <b\n"
+    assert one("fetch https://x.example\nrow {t|without:<…>}", a) == "row  and , <b\n"
+    assert one("fetch https://x.example\nrow {t|without:<}", a) == "row <https://a.example> and <https://b.example|the plan>, <b\n"
+}
+
+test "a secret that was typed is only named, through every name that a recipe gives it" {
+    let a = kit.Ask { command: "x", facts: [("answer", "pw {secret:answer:5a:pw}"), ("answer", "name {secret:token}")] }
+    assert one("let p {answer.pw|trim}\nlet whole {\"p\":\"{p}\"}\nwhen answer.pw\nfetch https://a.example/{p}?q={answer.pw}\nmethod POST\nbody {whole|raw}\nend", a) == "fetch https://a.example/{encode:{secret:answer:5a:pw}}?q={encode:{secret:answer:5a:pw}}\nmethod POST\nbody {\"p\":\"{secret:answer:5a:pw}\"}\n"
+    // Nothing that is typed can name one that is kept.
+    assert !one("fetch https://a.example/\nbody {\"p\":\"{answer.pw}\",\"n\":\"{answer.name}\"}", a).contains("{secret:token}")
+}
+
+test "a text in Base64 is read, whichever way it is written" {
+    let a = kit.Ask { command: "x", came: [.Text("{\"a\":\"YWI/PsO8\",\"b\":\"YWI_PsO8\",\"c\":\"SGV5\\r\\nIHlvdQ==\",\"d\":\"Zvxy\",\"e\":\"!\"}")] }
+    assert one("fetch https://x.example\nrow {a|unbase64} {b|unbase64} {c|unbase64} {d|unbase64}", a) == "row ab?>ü ab?>ü Hey you für\n"
+    assert one("fetch https://x.example\nrow x\nnote {e|unbase64}", a) == "row x\n"
+}
+
+test "a text is counted as a reader would" {
+    let a = kit.Ask { command: "x", came: [.Text("{\"t\":\"Dr. Who is 3.5 m tall. Really?! Yes — 東京\\n\\n\\nBye\"}")] }
+    assert one("fetch https://x.example\nrow {t|tally:words} {t|tally:sentences} {t|tally:paragraphs} {t|tally:seconds}", a) == "row 11 3 2 4\n"
+    assert one("fetch https://x.example\nrow {t|tally:chars} {t|tally:visible}", a) == "row 46 34\n"
 }

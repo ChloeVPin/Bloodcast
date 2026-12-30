@@ -97,7 +97,7 @@ run settings "$tmp/settings" "$tmp/languages"
 mkdir "$tmp/home"
 mkdir "$tmp/talk-home"
 run talk_linux "$tmp/talk_linux" "$tmp/talk-home"
-run talk "$tmp/talk" "$tmp/naughty"
+for half in lock talk; do run "talk_$half" "$tmp/talk" "$tmp/naughty" $half; done
 run films env CFFIXED_USER_HOME="$tmp/home" "$tmp/films"
 told
 [ -n "$failed" ] || exit 0

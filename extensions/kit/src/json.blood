@@ -28,7 +28,21 @@ pub fn Json.at(j: Json, path: str) -> Json {
 
 priv fn raw_at(text: str, path: str) -> str fails { std.json.Bad } {
     let here = text.clone()
-    for step in path.split(".") { here = step_into(here, step)? }
+    let steps = path.split(".")
+    let at: u64 = 0
+    while at < steps.len() {
+        let step = (steps[at]).clone()
+        let next = step_into(here, step)?
+        // A name can have dots in it, such as `@odata.nextLink`.
+        while next.len() == 0u64 && at + 1u64 < steps.len() {
+            at += 1u64
+            step.push(".")
+            step.push(steps[at])
+            next = step_into(here, step)?
+        }
+        here = next
+        at += 1u64
+    }
     here
 }
 
@@ -119,3 +133,36 @@ priv fn fields(raw: str) -> Vec<(str, Json)> fails { std.json.Bad } {
 
 /// `text` as a string in JSON, with its quotes, for what is sent to a site.
 pub fn in_json(text: str) -> str { std.json.encode(text) }
+
+/// JSON as a person reads it: each part on a line of its own, two spaces further in than what it is in.
+pub fn readable(text: str) -> str {
+    let out = ""
+    let depth: u64 = 0
+    let quoted = false
+    let escaped = false
+    let from: u64 = 0
+    for i in 0u64..text.len() {
+        let c = text.byte(i)
+        if quoted {
+            if escaped { escaped = false } else if c == 92u8 { escaped = true } else if c == 34u8 { quoted = false }
+            continue
+        }
+        if c == 34u8 { quoted = true; continue }
+        let opens = c == 123u8 || c == 91u8
+        let closes = c == 125u8 || c == 93u8
+        let space = c == 32u8 || c == 10u8 || c == 9u8 || c == 13u8
+        if !(opens || closes || space || c == 44u8 || c == 58u8) { continue }
+        out.push(text[from..i])
+        from = i + 1u64
+        if opens {
+            depth += 1u64
+            out.push("${text[i..i + 1u64]}\n${"  ".repeat(depth)}")
+        } else if closes {
+            if depth > 0u64 { depth -= 1u64 }
+            out.push("\n${"  ".repeat(depth)}${text[i..i + 1u64]}")
+        } else if c == 44u8 { out.push(",\n${"  ".repeat(depth)}") }
+        else if c == 58u8 { out.push(": ") }
+    }
+    out.push(text[from..])
+    out
+}

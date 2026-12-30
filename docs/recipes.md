@@ -46,7 +46,7 @@ Every line of an answer means what it does in [an extension](extensions.md): `ro
 | `each letters TEXT`, `each words TEXT`, `each numbers 1 to 12` | Letters, words or numbers, as `{.}` |
 | `shuffle` | Right under `each`: in any order |
 | `match TEXT`, `once TEXT`, `sort PATH down`, `reverse`, `take 20` | Right under `each`: what has all typed words in it, only the first of those that say the same (`once {title} {artist}`), in this order, turned around, at most so many. Numbers, versions and times are sorted as what they are. What says nothing there comes last. `sort {order} down` takes the path from braces; a name may have spaces in it |
-| `when CONDITION` … `else` … `end` | `name`, `!name`, `name = x`, `name != x`, `name > 5`, `name < 5`, `name >= 5`, `name <= 5`, `name has x`, `name in LIST` for what it remembers, `=price > 5 && left > 0` to reckon; `!` in front turns any of them round |
+| `when CONDITION` … `else` … `end` | `name`, `!name`, `name = x`, `name != x`, `name > 5`, `name < 5`, `name >= 5`, `name <= 5`, `name has x`, `name in LIST` for what it remembers, `=price > 5 && left > 0` to reckon; `!` in front turns any of them round. `A && B` and `A \|\| B` join them, `\|\|` parts first |
 | `let NAME TEXT` | Remember it as `{NAME}` |
 | `read NAME TEXT` | Read the JSON in a text, such as on the clipboard, for `each NAME` |
 | `set NAME TEXT` | Give it another text, also from inside `each`: `set sum {=sum + price}`, `set out {out}{.}` |
@@ -73,6 +73,7 @@ Every line of an answer means what it does in [an extension](extensions.md): `ro
 | `clip:60`, `line`, `word:2`, `before:X`, `after:X`, `last:X`, `trim` | a part of it |
 | `lower`, `upper`, `capital`, `replace:A=B` | in `replace`, `\n` and `\t` are a new line and a tab |
 | `length` | how long it is, in bytes |
+| `tally:words` | how many `chars`, `visible` ones, `lines`, `words`, `sentences`, `paragraphs`, or `seconds` to read it |
 | `cut:6,6` | six bytes, from the seventh on |
 | `plain`, `markdown`, `unescape`, `inside:TAG`, `attribute:NAME` | from HTML or XML |
 | `list`, `list:PATH`, `count` | of a list |

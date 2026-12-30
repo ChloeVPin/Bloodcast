@@ -102,6 +102,9 @@ pub fn home_path(home: str, path: str) -> str needs { std.sys.Env } {
 /// Single-line preview of `text`, at most 56 characters and a mark where it goes on.
 pub fn preview_of(text: str) -> str { one_line(text, 56u64) }
 
+/// Whether `c` is seen by nobody and changes what is seen: a control sign, or one that turns the letters behind it round.
+priv fn is_unseen(c: u32) -> bool { c < 32u32 || (c >= 0x7Fu32 && c <= 0x9Fu32) || (c >= 0x2028u32 && c <= 0x202Eu32) || (c >= 0x2066u32 && c <= 0x2069u32) }
+
 /// `text` on one line: whitespace collapsed, and cut with "…" after `most` characters.
 pub fn one_line(text: str, most: u64) -> str {
     let out = ""
@@ -116,7 +119,7 @@ pub fn one_line(text: str, most: u64) -> str {
         }
         if ws {
             if out.len() > 0u64 { pending_space = true }
-        } else {
+        } else if !is_unseen(c) {
             if pending_space {
                 std.text.push_scalar(mut out, 32u32)
                 pending_space = false

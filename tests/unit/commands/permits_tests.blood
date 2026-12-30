@@ -52,9 +52,9 @@ test "no secret goes to an address that was typed" {
     let to = "fetch https://example.com/hook\nmethod POST\n"
     assert may_have(e, read_wants("${to}body {\"a\":1}\nheader X: y\n")[0])
     for bad in ["header Authorization: Bearer {secret:token}", "body {\"a\":\"{base64:{secret:token}}\"}", "part a {hmac-sha256:{secret:token}|x}"] {
-        assert names_secret(read_wants("$to$bad\n")[0]) && !may_have(e, read_wants("$to$bad\n")[0])
+        assert names_a_secret(read_wants("$to$bad\n")[0]) && !may_have(e, read_wants("$to$bad\n")[0])
     }
-    assert names_secret(read_wants("fetch https://example.com/{secret:token}\n")[0])
+    assert names_a_secret(read_wants("fetch https://example.com/{secret:token}\n")[0])
     // The site that it named may have it.
     assert may_have(e, read_wants("fetch https://api.example.org/\nheader Authorization: {secret:token}\n")[0])
 }
@@ -66,10 +66,11 @@ test "the user is asked, and what they say is taken only from the row for it" {
     // Typing answers nothing, and two questions at once there are not.
     update(mut s, .SetQuery("Allow"))
     assert s.results.len() == 2u64 && !takes_permit(mut s, "allow") && !ask_permit(mut s, t, "other.com", "")
-    s.sel = 1
+    // It can come up while the finger is on its way to Return.
     update(mut s, .ActivateSelected)
     assert !is_asking(s) && (s.delivery.permit.clone() ?? Permit { extension: "", host: "" }).allowed == .Some(false)
     assert ask_permit(mut s, t, "example.com", "")
+    s.sel = 1
     update(mut s, .ActivateSelected)
     assert !is_asking(s) && (s.delivery.permit.clone() ?? Permit { extension: "", host: "" }).allowed == .Some(true)
     // Escape is no answer.
@@ -100,4 +101,19 @@ test "what was allowed is kept out of sight, and can be forgotten" {
     add_forget(mut items, s, "typist")
     assert items.len() == 1u64
     if items[0].act is .Run(.Answer(a)) { assert takes_permit(mut s, a) && s.delivery.forgets == "typist" } else { assert false }
+}
+
+test "a view that is made again does not ask again for what was refused" {
+    let s = typist("")
+    let shows = Thinking { extension: "typist", asked: asked_of(s), wants: read_wants("fetch https://example.com/\n"), left: [0u64] }
+    s.extending.refused = ["example.com"]
+    assert !ask_permit(mut s, shows, "example.com", "") && ask_permit(mut s, shows, "other.com", "")
+    // Whoever has it do something, or goes there again, is asked.
+    let t = typist("")
+    t.extending.refused = ["example.com"]
+    assert ask_permit(mut t, Thinking { asked: "", ..shows.clone() }, "example.com", "")
+    let u = typist("")
+    u.extending.refused = ["example.com"]
+    enter_extension(mut u, extension_place(u), true)
+    assert u.extending.refused.len() == 0u64
 }

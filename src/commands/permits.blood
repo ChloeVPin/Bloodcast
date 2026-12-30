@@ -25,7 +25,7 @@ pub fn is_typed(e: Extension, url: str) -> bool {
 }
 
 /// Whether anything that `w` sends has the name of a secret in it. That never goes to an address that was only typed.
-pub fn names_secret(w: Want) -> bool {
+pub fn names_a_secret(w: Want) -> bool {
     w.what.contains("{secret:") || w.body.contains("{secret:") || w.with.any(|h| h.contains("{secret:")) || w.parts.any(|p| p.text.contains("{secret:"))
 }
 
@@ -92,6 +92,8 @@ pub fn asks_permit(s: State) -> bool { is_extending(s) && is_asking(s) && s.aski
 /// Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
 fn ask_permit(mut s: State, t: Thinking, host: str, key: str) -> bool {
     if t.rests || !is_extending(s) || is_asking(s) || extension_place(s).extension != t.extension { return false }
+    // One that asks for its rows again and again would ask this each time.
+    if t.asked.len() > 0u64 && s.extending.refused.contains(host) { return false }
     // Each letter of an address that is typed would be another one.
     if key.len() == 0u64 && t.asked.len() > 0u64 && is_live(s) && s.query.trim().len() > 0u64 { return false }
     s.delivery.permit = .Some(Permit { extension: t.extension.clone(), host: host.clone(), key: key.clone() })
@@ -102,7 +104,8 @@ fn ask_permit(mut s: State, t: Thinking, host: str, key: str) -> bool {
     true
 }
 
-fn permit_rows(s: State, section: str) -> Vec<ResultItem> { account_answers(section, [("Allow", question(s).name, "check", DO_ALLOW), ("Cancel", "", "cross", DO_REFUSE)]) }
+/// The answers. It can appear while the finger is on its way to Return, so that one does nothing.
+fn permit_rows(s: State, section: str) -> Vec<ResultItem> { account_answers(section, [("Cancel", "", "cross", DO_REFUSE), ("Allow", question(s).name, "check", DO_ALLOW)]) }
 
 fn permit_label(answer: Action) -> str { if answer == Action.Answer(DO_ALLOW) { "Allow" } else { "Cancel" } }
 
@@ -156,6 +159,7 @@ fn go_on_asking(mut s: State, t: Thinking) needs { Native, std.sys.Clock, std.sy
             if keep_allowed(mut s, p.extension, if p.key.len() > 0u64 { "@key.${p.host}" } else { "@host.${p.host}" }, if p.key.len() > 0u64 { p.key.clone() } else { "yes" }) { return send_wants(mut s, Thinking { asks: false, ..t.clone() }) }
             errand_problem(mut s, "Could not save to ${own_folder(s)}")
         }
+        if p.allowed != .Some(true) { s.extending.refused.push(p.host.clone()) }
         host = std.text.strip_prefix(p.host, "http://") ?? p.host.clone()
     }
     end_with(mut s, t, "You did not allow $host")
@@ -173,8 +177,8 @@ fn waits_for_permit(mut s: State, t: Thinking, e: Extension, secrets: Vec<(str, 
         let w = t.wants[i]
         if !(w.kind is .Fetch) || !is_typed(e, w.what) { continue }
         let host = host_to_ask(w.what) ?? ""
-        if !names_secret(w) && one_of(secrets, "@host.$host") == "yes" { continue }
-        if names_secret(w) || !ask_permit(mut s, t, host, "") { refuse_wants(mut s, t) }
+        if !names_a_secret(w) && one_of(secrets, "@host.$host") == "yes" { continue }
+        if names_a_secret(w) || !ask_permit(mut s, t, host, "") { refuse_wants(mut s, t) }
         return true
     }
     false
