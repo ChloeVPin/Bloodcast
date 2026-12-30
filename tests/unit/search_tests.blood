@@ -56,6 +56,8 @@ test "ascii case helpers" {
 test "accents do not matter and other scripts ignore case" {
     assert plain("Café Ø Łódź") == "Cafe O Lodz"
     assert plain("Cafe\u{301}") == "Cafe"
+    // With a comma below, and with the cedilla of older texts.
+    assert plain("Fișiere Țară Știri preț") == "Fisiere Tara Stiri pret" && plain("Fişiere Ţară") == "Fisiere Tara"
     assert score("cafe", "Café") == 1000 && score("CAFÉ", "cafe") == 1000
     assert score("музыка", "Музыка") == 1000
     assert score("写真", "写真") == 1000
