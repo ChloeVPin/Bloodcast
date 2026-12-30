@@ -1,11 +1,13 @@
 // What is kept of icons and names comes back as it was, and not once the app, macOS or the file itself is another.
 #import <AppKit/AppKit.h>
+#include <stdatomic.h>
 static unsigned g_turn;
 unsigned bloodcast_icon_turn(void) { return g_turn; }
 static char g_self[1024];
 const char *bloodcast_self_path(void) { return g_self; }
 NSString *bloodcast_text_of(const uint8_t *bytes, size_t len) { return [[NSString alloc] initWithBytes:bytes length:len encoding:NSUTF8StringEncoding]; }
-NSFont *bloodcast_font(CGFloat pt, int role) { (void)role; return [NSFont systemFontOfSize:pt]; }
+static atomic_int g_fonts;
+NSFont *bloodcast_font(CGFloat pt, int role) { (void)role; g_fonts++; return [NSFont systemFontOfSize:pt]; }
 NSData *bloodcast_sharp_icon(NSImage *icon, size_t side) { (void)icon; return [NSData dataWithBytes:"" length:side ? 1 : 0]; }
 #include "../../native/mac/kept.m"
 
@@ -25,8 +27,16 @@ static void give(const char *how, NSString *name) {
     bloodcast_icon_keep((const uint8_t *)how, strlen(how), (const uint8_t *)n, strlen(n), g_px, sizeof g_px);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    (void)argv;
     @autoreleasepool {
+        // With an argument it is started like one that will rest, see rest.blood.
+        if (argc > 1) {
+            bloodcast_begin();
+            usleep(200000);
+            expect("a Bloodcast that will rest loads no letters and no graphics", g_fonts == 0);
+            return failed != 0;
+        }
         NSFileManager *files = NSFileManager.defaultManager;
         NSString *home = [NSTemporaryDirectory() stringByAppendingPathComponent:NSUUID.UUID.UUIDString], *app = [home stringByAppendingPathComponent:@"One.app"];
         [files createDirectoryAtPath:[app stringByAppendingPathComponent:@"Contents"] withIntermediateDirectories:YES attributes:nil error:nil];
@@ -54,6 +64,15 @@ int main(void) {
         give("0 28", app);
         expect("and is made anew", ask("0 28", app, sizeof g_out) == 56);
 
+        // It is asked for, then read, and then read once more.
+        (void)ask("0 28", app, 0);
+        bool left = false;
+        for (size_t i = 0; i < sizeof g_asked / sizeof *g_asked; i++) left = left || g_asked[i].path;
+        expect("the question is remembered for the reading", left);
+        expect("which gets the same icon", ask("0 28", app, sizeof g_out) == 56 && !memcmp(g_px, g_out, sizeof g_px));
+        left = false;
+        for (size_t i = 0; i < sizeof g_asked / sizeof *g_asked; i++) left = left || g_asked[i].path;
+        expect("what was found out holds for one reading", !left);
         [@"new" writeToFile:[app stringByAppendingPathComponent:@"Contents/Info.plist"] atomically:NO encoding:NSUTF8StringEncoding error:nil];
         expect("an app that was updated has a new icon", ask("0 28", app, sizeof g_out) == 0);
 
@@ -63,6 +82,9 @@ int main(void) {
         for (int i = 0; i < SLOTS; i++) give("1 16", [NSString stringWithFormat:@"%d", i]);
         pread(g_file, &head, sizeof head, 0);
         expect("it does not grow for ever", head.used <= SLOTS / 4 * 3);
+        bloodcast_begin();
+        for (int i = 0; i < 100 && !g_fonts; i++) usleep(20000);
+        expect("one that opens begins with them at once", g_fonts > 0);
         [files removeItemAtPath:home error:nil];
     }
     return failed != 0;

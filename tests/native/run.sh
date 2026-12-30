@@ -87,6 +87,7 @@ run market "$tmp/market" "$tmp/market-test"
 for one in windows selected clipboard facts menusearch fetch runs system; do run $one "$tmp/$one"; done
 told
 for one in layouts liquid glass drag sharp guides icons kept swing optics; do run $one "$tmp/$one"; done
+run rests "$tmp/kept" --fresh x
 run look look
 run menu_bar "$tmp/menu_bar" "$tmp/languages"
 run settings "$tmp/settings" "$tmp/languages"
