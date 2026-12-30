@@ -88,6 +88,8 @@ for one in windows selected clipboard facts menusearch fetch runs system; do run
 told
 for one in layouts liquid glass drag sharp guides icons kept swing optics; do run $one "$tmp/$one"; done
 run rests "$tmp/kept" --fresh x
+# The largest picture of the icon was in there twice, nearly a megabyte that everyone downloads. See scripts/add-color.m.
+run catalog sh -c '[ "$(wc -c < assets/Assets.car)" -lt 1500000 ] && echo "ok   the icon is in the app once" || { echo "FAIL assets/Assets.car has grown"; exit 1; }'
 run look look
 run menu_bar "$tmp/menu_bar" "$tmp/languages"
 run settings "$tmp/settings" "$tmp/languages"
