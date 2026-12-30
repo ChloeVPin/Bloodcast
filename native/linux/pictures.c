@@ -309,7 +309,7 @@ static bool draw_picture(const PictureBox *box, const char *path, uint8_t *out, 
 }
 
 static void round_corners(const PictureBox *box, int w, int h, uint8_t *out) {
-    float r = fminf(box->radius, (float)(w < h ? w : h) / 2);
+    float r = fminf((float)(corner_of(box->radius / box->scale, w / box->scale, h / box->scale) * box->scale), (float)(w < h ? w : h) / 2);
     uint8_t *at = place(box, w, h, out);
     for (int y = 0; r > 0 && y < h; y++) {
         for (int x = 0; x < w; x++) {
@@ -321,6 +321,24 @@ static void round_corners(const PictureBox *box, int w, int h, uint8_t *out) {
     }
 }
 
+// A sign in one color that is no drawing: small, in the middle, and in our ink.
+static bool draw_mark(const PictureBox *box, const char *path, uint8_t *out, int *w, int *h) {
+    PictureBox small = *box;
+    small.w = small.h = (__typeof__(small.w))lround(sign_side(box->w / box->scale, box->h / box->scale) * box->scale);
+    uint8_t *px = calloc((size_t)small.w * small.h, 4);
+    bool ok = px && small.w <= box->w && small.h <= box->h && draw_picture(&small, path, px, w, h);
+    if (ok) {
+        memset(out, 0, (size_t)box->w * box->h * 4);
+        uint8_t *at = out + ((size_t)(box->h - small.h) / 2 * box->w + (size_t)(box->w - small.w) / 2) * 4;
+        for (size_t y = 0; y < (size_t)small.h; y++) memcpy(at + y * box->w * 4, px + y * small.w * 4, (size_t)small.w * 4);
+        in_ink(out, (size_t)box->w * box->h, box->ink);
+        if (box->w == box->h && (float)box->w <= TILE_SIDE * box->scale + 1) put_on_tile(out, box->w, box->scale, is_dark_ink(box->ink));
+        *w = (int)box->w, *h = (int)box->h;
+    }
+    free(px);
+    return ok;
+}
+
 // The picture of an extension, which can be a drawing.
 static bool draw_open(const PictureBox *box, int fd, const char *path, uint8_t *out, int *w, int *h) {
     struct stat st;
@@ -329,8 +347,8 @@ static bool draw_open(const PictureBox *box, int fd, const char *path, uint8_t *
     if (bytes != MAP_FAILED) munmap(bytes, (size_t)st.st_size);
     // What reads the others would draw it too, without looking first.
     if (!drawing && like) return false;
-    if (!drawing) return draw_picture(box, path, out, w, h);
     size_t count = (size_t)box->w * box->h;
+    if (!drawing) return draw_picture(box, path, out, w, h) && (!is_mark(out, box->w, box->h) || draw_mark(box, path, out, w, h));
     if (!draw_svg(box, path, 0, out, w, h)) return false;
     if (!is_sign(out, count)) return true;
     memset(out, 0, count * 4);

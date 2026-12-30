@@ -105,6 +105,27 @@ static bool is_sign(const uint8_t *rgba, size_t count) {
     return most >= 0 && most - least <= 16;
 }
 
+// Whether a picture of points is such a sign too: in one shade, and clear between its lines. What is white all over is none.
+static bool is_mark(const uint8_t *rgba, size_t w, size_t h) {
+    if (!is_sign(rgba, w * h)) return false;
+    size_t left = w, right = 0, top = h, low = 0, seen = 0;
+    for (size_t y = 0; y < h; y++) for (size_t x = 0; x < w; x++) {
+        if (rgba[(y * w + x) * 4 + 3] < 128) continue;
+        if (x < left) left = x;
+        if (x + 1 > right) right = x + 1;
+        if (y < top) top = y;
+        low = y + 1;
+        seen++;
+    }
+    return seen * 10 < (right - left) * (low - top) * 9;
+}
+
+// How round the corners are, in points, of a picture that is so large. A flag in a row would be a pill with those of an icon.
+static double corner_of(double radius, double w, double h) {
+    double part = fmin(1, fmin(w, h) / (3.6 * radius));
+    return radius > 0 ? radius * part * part : 0;
+}
+
 static double sign_side(double w, double h) { return fmax(w, h) <= TILE_SIDE ? SIGN_IN_ROW : fmin(SIGN_SIDE, fmin(w, h)); }
 
 static void in_ink(uint8_t *rgba, size_t count, uint32_t ink) {

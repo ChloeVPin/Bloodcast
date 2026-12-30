@@ -1,6 +1,5 @@
 // A small queue of pictures, apart from Quick Look. The main thread only requests one and takes the finished pixels.
 #include "../kept_picture.inc"
-#include "../drawn_picture.inc"
 
 static NSData *local_picture(NSString *name) {
     size_t size;
@@ -36,15 +35,18 @@ static NSMutableData *drawn(NSImage *image, float w, float h, float scale, doubl
     return pixels;
 }
 
-static NSData *small_drawing(NSData *data, float w, float h, float scale, uint32_t ink, size_t need) {
-    NSImage *image = [[NSImage alloc] initWithData:data];
-    if (!image || image.size.width <= 0 || image.size.height <= 0) return nil;
-    NSMutableData *pixels = drawn(image, w, h, scale, MAX(w, h), need);
-    if (!is_sign(pixels.bytes, need / 4)) return pixels;
-    pixels = drawn(image, w, h, scale, sign_side(w, h), need);
+static NSData *small_sign(NSImage *image, float w, float h, float scale, uint32_t ink, size_t need) {
+    NSMutableData *pixels = drawn(image, w, h, scale, sign_side(w, h), need);
     in_ink(pixels.mutableBytes, need / 4, ink);
     if (MAX(w, h) <= TILE_SIDE) put_on_tile(pixels.mutableBytes, (size_t)lround(w * scale), scale, is_dark_ink(ink));
     return pixels;
+}
+
+static NSData *small_drawing(NSData *data, float w, float h, float scale, uint32_t ink, size_t need) {
+    NSImage *image = [[NSImage alloc] initWithData:data];
+    if (!image || image.size.width <= 0 || image.size.height <= 0) return nil;
+    NSData *pixels = drawn(image, w, h, scale, MAX(w, h), need);
+    return is_sign(pixels.bytes, need / 4) ? small_sign(image, w, h, scale, ink, need) : pixels;
 }
 
 static NSData *small_picture(NSData *data, float w, float h, float scale, float radius, uint32_t ink, size_t need) {
@@ -66,8 +68,10 @@ static NSData *small_picture(NSData *data, float w, float h, float scale, float 
     if (!image) return nil;
     NSMutableData *pixels = [NSMutableData dataWithLength:need];
     fill_thumb(image, w, h, scale, radius, pixels.mutableBytes);
+    NSData *done = pixels;
+    if (is_mark(pixels.bytes, (size_t)lround(w * scale), (size_t)lround(h * scale))) done = small_sign([[NSImage alloc] initWithCGImage:image size:NSZeroSize], w, h, scale, ink, need);
     CGImageRelease(image);
-    return pixels;
+    return done;
 }
 
 uint64_t bloodcast_extension_thumb(const uint8_t *bytes, size_t len, float w, float h, float scale, float radius, uint32_t ink, uint8_t *out, size_t cap) {
