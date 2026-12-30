@@ -206,7 +206,7 @@ priv fn draw_row(s: State, mut v: ui.View<Msg>, p: RowPaint, i: u64, room: f32, 
 
 /// The sign, the picture or the color at the start of a row.
 priv fn draw_row_icon(s: State, mut v: ui.View<Msg>, p: RowPaint, item: ResultItem) {
-    let color: Option<u32> = if item.kind is .Clipboard { hex_color(item.title) } else if item.kind is .Calculator { color_in(item.title) } else { .None }
+    let color: Option<u32> = if item.kind is .Clipboard | .Extended { hex_color(item.title) } else if item.kind is .Calculator { color_in(item.title) } else { .None }
     if item.kind is .Printed {
         // Columns line up only at the edge, where the icons of others are.
     } else if item.kind is .Meaning {
