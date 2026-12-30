@@ -1,5 +1,99 @@
 # Changelog
 
+## 0.1.5
+
+Extensions, a bar that unfolds, a way to bring everything over from another launcher, and a search that is a good deal faster.
+
+### Extensions
+
+[Find an extension, watch its ring fill, and use it right away](https://github.com/ChloeVPin/Bloodcast/releases/download/v0.1.5/extensions.mp4)
+
+- **A marketplace in the search.** Type `marketplace` to find, install, update and remove extensions. Before you install one you see what it may use, and every download is checked
+- **At home in Bloodcast.** Extensions show lists, pages, tables and pictures with the same look and the same keys as everything else
+- **Locked in.** An extension reaches only the sites, folders, apps and tools it names, and nothing else on your computer. Its page shows what it really used and what it was refused. When an update wants more, it asks again
+- **Your passwords stay yours.** An extension never sees them. Bloodcast fills them in for it, and only for the site they belong to
+- **Sign in with your browser.** For services with an account, the sign-in page opens there
+- **Tiny.** Most are a few lines of text and take next to no room
+- **Make your own.** [How an extension works](https://github.com/ChloeVPin/Bloodcast/blob/main/docs/extensions.md), and [recipes](https://github.com/ChloeVPin/Bloodcast/blob/main/docs/recipes.md) for those that need no program
+
+### One thing into the next
+
+[Clean a link, then make a QR code of it, without copying anything](https://github.com/ChloeVPin/Bloodcast/releases/download/v0.1.5/use-in.mp4)
+
+- **Use In.** Press Cmd+U on a copy, a link, a file or an answer to use it in another command. What comes out can go on into the next one, and Shift+Tab goes back
+
+### A slim bar
+
+[The search as a bar, with your views beside it as bubbles](https://github.com/ChloeVPin/Bloodcast/releases/download/v0.1.5/a-slim-bar.mp4)
+
+- **The search as a bar.** On a Mac, it can open as a slim bar that unfolds when you type. Your views run down out of it as a list, or stand beside it as bubbles you choose. Turn it on in Settings, Appearance, where a small picture plays each choice
+- **Your colors.** On a Mac, switches, icons and glass follow the color and the icon style you chose in System Settings, at once
+- **Glass that bends.** The glass at the bottom of the search bends light like water, and swings when you drag or scroll
+- **All in line.** Every icon sits in the middle of its tile, and all text begins and ends on the same lines
+- **A page for the look.** Settings, Appearance has all of it, with a picture of how it will be
+- **Undo in Settings.** Cmd+Z takes back a change. Clearing and resetting ask first
+- **A guide for permissions.** When macOS has to allow something, a small glass guide floats at System Settings and shows each step as you go
+
+### Bring everything over
+
+- **From another launcher.** In Settings, Search or in the setup, choose the file you exported there. Its snippets, quicklinks, notes and scripts come along, also from a file with a passphrase. You see everything first, what doesn’t fit says why, and commands stay off until you turn them on
+- **Nothing is lost.** The other launcher keeps all it has, and Undo takes the import back
+- **And back again.** Export writes your snippets and quicklinks as files that other launchers read
+
+### Finding things
+
+[Type a setting of your Mac, and let Bloodcast finish the name](https://github.com/ChloeVPin/Bloodcast/releases/download/v0.1.5/settings-of-your-mac.mp4)
+
+- **Settings of your Mac.** Type what you want to change, such as `night shift`, and Return opens System Settings right there
+- **Finish the name.** The rest of the selected name stands in gray, and Right takes it
+- **On means on.** `wifi off`, `dark mode on` and `unmute` do what they say, whatever it was before
+- **Your next event.** `next event` tells what comes and when, and Cmd+Return joins the call. Upcoming Events shows the week. Turn it on in Settings, Search
+- **Only one kind.** Cmd+P narrows the search to apps, files, commands, settings or the web
+- **Hold Cmd** to see which number runs which result
+- **All Apps.** Every app as a large icon, your favorites first
+- **Drag it out.** On a Mac, drag files, apps and copies from the search into other apps
+- **Inside files.** Cmd+P in Files looks for the words in your documents, and Return does when no name matches
+- **Folders to leave out.** In Settings, Files, choose folders whose files should never show up
+- **Nothing overlooked.** Folders named Library, apps two folders deep and bookmarks from Zen are found, and ș and ț by typing s and t
+- **Into the Trash.** On a Mac, move an app to the Trash from the search. Snippets and notes can go there too. Bloodcast asks first
+
+### Answers
+
+[A drawing to scale, a price without its tax, the size of a sheet](https://github.com/ChloeVPin/Bloodcast/releases/download/v0.1.5/answers.mp4)
+
+- **Reckon with amounts.** `3.5 m * 2`, `120 cm / 4`, `20% of 350 m2` and `100 eur + 19%`
+- **Prices without the tax.** `119 - 19% vat` and `119 incl 19%` take it out. Where a sentence can mean two things, you get both answers
+- **Sizes and shapes.** `a4 size`, `210 mm in px at 300 dpi`, `1920x1080 to 1280`, `slope 1:20` and `3 1/2 in to cm`
+- **For drawings.** `3.5 m at 1:50` and `atan(0.05) in degrees`
+- **Alarms that come again.** `alarm 7:30 weekdays` and `remind me every monday at 9 to stretch`
+- **More of everything.** `week 12 2027`, `orthodox easter`, `XIV to number`, flow, density and other units, and many more cities
+- **Questions in Romanian.** `cronometru 10 minute` or `ora în Tokyo`
+
+### Copies
+
+- **As it looked.** Copied text is pasted with its links, lists and bold words. Cmd+K has Paste as Plain Text
+- **There after a restart, if you like.** Copies still stay in memory only. In Settings, Clipboard, you can have the pinned ones or all of them kept, encrypted
+- **Long texts stay.** Texts of more than 100,000 characters are kept in the history too
+- **From a link too.** On a Mac, pasting and window commands also work when a `bloodcast://` link opened the search
+
+### Faster and smaller
+
+- **Search.** The slowest searches take less than half the time they did
+- **Start.** From the second start on, Bloodcast is there in a third of the time, and so is the search after a long rest
+- **Smaller.** The download for a Mac with Apple silicon is 5.3 MB instead of 6.5, although there is more in it
+- **Nothing holds it up.** A disk, an app or a sound device that does not answer no longer makes the search wait
+- **It keeps going.** One endless line of output, or a copy read at just the wrong moment, no longer ends Bloodcast
+
+### Linux
+
+- **Install with one line,** as a package or into your home folder. [The README](https://github.com/ChloeVPin/Bloodcast#readme) has it
+- **More systems.** It runs with older system libraries too
+- **The same glass** as on a Mac, and the same controls in Settings
+- **Pastes on KDE** without asking, when it was installed as a package too
+- **Settings opens in front** on GNOME, not behind the app you came from
+
+Thanks to [RazorCMV](https://github.com/RazorCMV) for more than forty reports and proposals, from files that were not found to alarms that come again, sums with units, copies that keep their look and questions in Romanian, and to [younesbenelmegarni](https://github.com/younesbenelmegarni) for proposing the search as a bar, the narrowed search, All Apps with large icons, and dragging files and apps out of it.
+
 ## 0.1.4
 
 A new look in glass, and a lot more to find: emoji, windows, bookmarks, timers, notes, and answers while you type. It runs on Linux too.
