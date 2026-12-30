@@ -2,6 +2,9 @@
 #include "host.h"
 // Icons are kept on disk here, so nothing has to be handed over.
 void bloodcast_keep_icon(uint64_t kind, float box, float pt, float scale, uint32_t ink, const uint8_t *name, size_t name_len) { (void)kind; (void)box; (void)pt; (void)scale; (void)ink; (void)name; (void)name_len; }
+// `bloodcast_draw_icon` never waits here, so asking for them one after another has all of them made at once already.
+void bloodcast_icon_ahead(float box, float scale, const uint8_t *name, size_t name_len) { (void)box; (void)scale; (void)name; (void)name_len; }
+void bloodcast_forget_icons(void) {}
 void bloodcast_leave(void) {}
 void bloodcast_has_keys(void) {}
 void bloodcast_settings_aside(void) {}

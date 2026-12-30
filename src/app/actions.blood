@@ -690,16 +690,16 @@ fn try_hotkey(mut s: State, mut sh: ui.Window) needs { ui.WindowHost, Native } {
     let owner = shortcut_owner(s, text, target)
     let old = if target.len() > 0u64 { shortcut_of(s, target) } else { s.prefs.hotkey.clone() }
     let problem = if owner.len() > 0u64 {
-        "$caps is already the shortcut for $owner"
+        "$caps is already the shortcut for $owner. Type another one"
     } else if target.len() > 0u64 && old.len() == 0u64 && shortcut_count(s.bindings) >= MAX_SHORTCUTS {
         "All $MAX_SHORTCUTS shortcuts are in use. Remove one first"
     } else if Native.shortcut_taken(hotkey_code(text, hk).to_u64(), mods) == 1u64 {
-        "${s.os.pick("macOS", "Your desktop")} uses $caps itself. Record another one"
+        "${s.os.pick("macOS", "Your desktop")} uses $caps itself. Type another one"
     } else if !s.sandbox && Native.shortcut_kept(hotkey_code(text, hk).to_u64(), mods) == 1u64 {
-        "Another app keeps $caps for itself. Record another one"
+        "Another app keeps $caps for itself. Type another one"
     } else if !s.sandbox && !register(mut sh, HOTKEY_ID, text) {
         // Tried under Bloodcast's own number, which is free while recording.
-        "${s.os.pick("macOS", "Your desktop")} refused $caps. Record another one"
+        "${s.os.pick("macOS", "Your desktop")} refused $caps. Type another one"
     } else { "" }
     if problem.len() > 0u64 {
         pane_note(mut s, problem, true)
@@ -709,6 +709,7 @@ fn try_hotkey(mut s: State, mut sh: ui.Window) needs { ui.WindowHost, Native } {
         } else {
             s.prefs.hotkey = text.clone()
             s.changed.push(("hotkey", text))
+            end_steps(mut s)
         }
         pane_note(mut s, "Shortcut changed to $caps. If another app opens too, it has the same one", false)
     }

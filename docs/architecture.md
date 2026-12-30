@@ -21,7 +21,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 
 | File | Holds |
 |---|---|
-| `main.blood`, `settings_window.blood` | The two windows and the event loop |
+| `main.blood` | The search window and the event loop |
 | `actions.blood` | Carrying out actions, the clipboard, the shortcut |
 | `platform.blood` | Which system this is, and the words that differ |
 | `updates.blood` | Asking GitHub for the latest version, and telling of a newer one |
@@ -123,6 +123,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `settings_pages.blood` | What each page holds |
 | `stage.blood` | The page Appearance, and what is in the pictures |
 | `changes.blood` | The one way in which a setting changes, how a change is taken back, and `settings.txt` edited by hand |
+| `settings_window.blood` | Opening that window on both systems, and hearing what was done in it |
 | `settings_linux.blood`, `settings_view.blood` | That window on Linux, where Bloodcast draws it itself |
 | `editor.blood`, `editor_view.blood` | Editing a text file in Settings on Linux, and how that looks |
 | `opening.blood` | What the opening types into the search, the first time |
@@ -133,7 +134,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | File | Holds |
 |---|---|
 | `type.blood`, `native/type.inc`, `native/mac/type.m` | The letters: what there are words for, what each looks like, and handing the system’s font to Blood and AppKit |
-| `art.blood` | Which icons a frame needs, and keeping them ready |
+| `art.blood`, `native/mac/sign.inc`, `native/mac/file_icons.inc` | Which icons a frame needs, and keeping them ready; drawing our own signs, and having macOS make those of files ahead |
 | `glass.blood` | The glass and the controls on Linux, which has none of its own |
 | `letters.blood` | The letters of a field, and marking them with the pointer |
 | `turn.blood` | Turning the window round for a language written from right to left |
@@ -143,7 +144,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | File | Holds |
 |---|---|
 | `native/mac/windows.m`, `native/mac/system.m` | Windows of other apps, through Accessibility; volume, media keys, hiding and quitting |
-| `native/linux/windows.c` and its `_x11`, `_ipc`, `_kwin` | The same on X11, on Sway, i3 and Hyprland, and on KDE |
+| `native/linux/windows.c` and its `_x11`, `_ipc`, `_kwin`, `_wlr` | The same on X11, on Sway, i3 and Hyprland, on KDE, and on labwc, Wayfire and the like |
 | `native/mac/files_mac.m` | Spotlight, the text in screenshots, copied images, thumbnails, Quick Look |
 | `native/mac/clipboard.m`, `native/mac/selected.m` | What was copied, and the text selected in another app |
 | `native/mac/facts.m` | What a file is, which apps open it, and whether its disk answers |
@@ -224,7 +225,7 @@ Actions are pinned to commits, and Blood to a checksum in `scripts/get-blood.sh`
 Interface icons come from [iconmcp.com](https://iconmcp.com) and are bundled in `native/icons.inc`. To
 use another one, add its name to `scripts/fetch-icons.py` and run it. `folder`, `image`, `book` and `smile` are our own.
 
-`native/mac/bloodcast_mac.m` draws every icon at its exact pixel size, and `art.blood` uploads it as an
+`native/mac/sign.inc` and `native/mac/file_icons.inc` make every icon at its exact pixel size, and `art.blood` uploads it as an
 image. Keep icons on whole points: on a 1x display anything else blurs. Don't use Blood's `v.icon`; it
 scales app icons from 64 pixels in one rough step.
 

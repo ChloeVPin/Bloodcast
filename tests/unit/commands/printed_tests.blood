@@ -46,6 +46,11 @@ test "a command shows its lines, which are found, copied and run again" {
     assert labels == ["Copy", "Copy All", "Run Again", "Run in Terminal"]
     update(mut s, .Pick(2u64))
     assert s.action is .RunShell(_)
+    // Tab leads to no other view, where what was printed would be gone.
+    for back in [false, true] {
+        update(mut s, .CycleMode(back))
+        assert is_showing(s)
+    }
     // One step back at a time.
     update(mut s, .Hide)
     assert s.query == "" && is_showing(s)

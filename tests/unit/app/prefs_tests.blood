@@ -74,7 +74,8 @@ test "settings can be saved to a file that does not exist yet" {
 }
 
 test "what could not be saved goes along with the next change" {
-    provide { std.sys.Env.Test, std.sys.MemFs } {
+    provide { std.sys.Env.Test, std.sys.MemFs, std.sys.Clock.Test } {
+        std.sys.Clock.Test.advance(std.time.Duration { ns: 2 * QUIET_NS })
         std.sys.Env.Test.set("HOME", "/home/tester")
         std.sys.Fs.make_dir_all(tester())?
         let junk: Vec<u8> = [0xFFu8, 0xFEu8]
@@ -82,13 +83,13 @@ test "what could not be saved goes along with the next change" {
         let s = State {}
         s.changed = [("clipboard", "off"), ("bubbles", "2")]
         save_changes(mut s)
-        assert s.changed.len() == 0u64 && s.unsaved.len() == 2u64 && s.pane.note_bad && !may_rest(s)
+        assert s.changed.len() == 0u64 && s.saving.left.len() == 2u64 && s.pane.note_bad && !may_rest(s)
         std.sys.Fs.write("${tester()}/settings.txt", std.bytes.of_str("hotkey = cmd+j\n"))?
         s.changed = [("bubbles", "4")]
         save_changes(mut s)
         let bad: Vec<str> = []
         let p = load_prefs(mut bad)
-        assert s.unsaved.len() == 0u64 && may_rest(s) && !p.clipboard && p.bubbles == first_drops(4u64) && p.hotkey == "cmd+j"
+        assert s.saving.left.len() == 0u64 && may_rest(s) && !p.clipboard && p.bubbles == first_drops(4u64) && p.hotkey == "cmd+j"
     }
 }
 

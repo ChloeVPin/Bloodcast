@@ -77,9 +77,9 @@ test "a damaged file is refused as a whole, and says why" {
     for bad in ["{", "[", "[{\"name\":\"a\",\"text\":\"b\"}", "[{\"name\":\"a\",\"text\":\"b\"},]", "[{\"name\":\"a\",\"text\":\"b\"}] x", "[{\"name\":\"a\" \"text\":\"b\"}]", "null", "12", "\"text\"", "{\"name\":\"a\",\"text\":\"b\"}", "[1,2]", "[{}]", "[{\"title\":\"x\"}]", "[]", "", "  ", "hello", "[{\"name\":\"a\",\"text\":\"b\"}][]"] {
         assert refusal(bad).len() > 0u64
     }
-    assert refusal("RAYCFG3 secret").contains(".rayconfig")
+    assert refusal("RAYCFG3 secret").contains("Export your snippets or quicklinks as .json instead")
     let zipped: Vec<u8> = [0x1Fu8, 0x8Bu8, 0x08u8, 0x00u8]
-    assert read_export(zipped) is .Bad(why) && why.contains(".rayconfig")
+    assert read_export(zipped) is .Bad(why) && why.contains("Export your snippets or quicklinks as .json instead")
     let junk: Vec<u8> = [0xFFu8, 0xFEu8, 0x5Bu8]
     assert read_export(junk) is .Bad(_)
     let deep = ""
@@ -378,7 +378,7 @@ test "the page shows full addresses, and every control on it means something" {
 
 @tag("mac")
 test "the loop reads, imports and undoes what the page asked for" {
-    provide { std.sys.Env.Test, std.sys.MemFs, Native } {
+    provide { std.sys.Env.Test, std.sys.MemFs, std.sys.Clock.Test, Native } {
         std.sys.Env.Test.set("HOME", "/home/tester")
         set_up()
         // The first reading makes the settings file.

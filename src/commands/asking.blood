@@ -130,6 +130,12 @@ pub fn copying(act: Action) -> Action {
     }
 }
 
+/// What to say after the choice called `label` copied something.
+pub fn copied_note(label: str) -> str {
+    let what = std.text.strip_prefix(label, "Copy ") ?? ""
+    if what == "" || what == "As" { "Copied" } else if what == "All" { "Everything copied" } else { "$what copied" }
+}
+
 /// What the row with `answer` does: go to the next question, or after the last one what all of this is for.
 pub fn answered(s: State, answer: str) -> Action {
     if !is_last(s) { return .Answer(answer.clone()) }
@@ -168,9 +174,13 @@ pub fn ask_again(mut s: State) -> Option<str> {
     .Some(said)
 }
 
-/// Tab while there is something to ask: to the next question or the one before, as in a form. Returns false when it can
-/// leave as it does elsewhere, because there is one question and nothing typed.
-pub fn tab_asked(mut s: State, back: bool) -> bool {
+/// Tab where it must not lead to another view: it goes through notes, and through questions as in a form. What a command
+/// prints has nothing to go through. Returns false elsewhere, for a folder that it can go into or out of, and where there
+/// is one question and nothing typed, so that nothing is lost.
+pub fn tab_stays(mut s: State, back: bool) -> bool {
+    if is_reading(s) { log_next(mut s, back) }
+    if is_reading(s) || is_showing(s) { return true }
+    if !is_asking(s) || (asks_folder(s) && (is_walking(s) || walked_to(s, back) is .Some(_))) { return false }
     if s.asking.questions.len() == 1u64 && s.query.len() == 0u64 { return false }
     if back {
         if s.asking.what.answers.len() == 0u64 { return true }

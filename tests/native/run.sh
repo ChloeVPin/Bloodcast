@@ -23,6 +23,7 @@ done
 clang -fobjc-arc -framework AppKit -framework CoreText -framework ImageIO -framework UniformTypeIdentifiers tests/native/drag.m native/mac/drag.m native/mac/type.m -o "$tmp/drag"
 clang -fobjc-arc -framework AppKit -framework CoreText -framework ImageIO -framework QuartzCore tests/native/guides.m native/mac/type.m -o "$tmp/guides"
 clang -fobjc-arc -framework AppKit tests/native/sharp.m native/mac/sharp.m -o "$tmp/sharp"
+clang -fobjc-arc -framework AppKit -framework UniformTypeIdentifiers tests/native/icons.m -o "$tmp/icons"
 clang -Wall -Wextra -Werror tests/native/swing.c native/linux/liquid.c -o "$tmp/swing"
 clang -std=gnu2x -Wall -Wextra -Werror tests/native/optics.c native/linux/glass.c -o "$tmp/optics"
 # What waits for another app, a disk or a server that does not answer. All of these are made up.
@@ -50,6 +51,7 @@ defaults delete io.github.chloevpin.bloodcast.look >/dev/null 2>&1 || true
 "$tmp/sharp"
 "$tmp/guides"
 "$tmp/swing"
+"$tmp/icons"
 "$tmp/optics"
 "$tmp/menu_bar" "$tmp/languages"
 "$tmp/settings" "$tmp/languages"

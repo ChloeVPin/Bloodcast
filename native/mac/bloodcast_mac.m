@@ -145,12 +145,30 @@ uint64_t bloodcast_more_contrast(void) { return NSWorkspace.sharedWorkspace.acce
 // What `bloodcast_tell` shows.
 static NSPanel *g_tell;
 
+// Has macOS load what it otherwise loads with the first letter, which then waits for the disk: up to a fifth of a second after a
+// rest. The library is that of the writing tools, which every field of text asks for, and the data that of the languages of the
+// keyboard. Nothing is lost where they are missing or elsewhere.
+static void letters_ahead(void) {
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        @autoreleasepool {
+            (void)dlopen("/System/Library/PrivateFrameworks/WritingToolsUI.framework/WritingToolsUI", RTLD_LAZY);
+            (void)[[NSLocale localeWithLocaleIdentifier:NSLocale.preferredLanguages.firstObject ?: @"en"] objectForKey:NSLocaleExemplarCharacterSet];
+        }
+        dispatch_async(dispatch_get_main_queue(), ^{
+            // macOS remembers the answer. It may only be asked here.
+            id source = CFBridgingRelease(TISCopyCurrentKeyboardInputSource());
+            if (source) (void)TISGetInputSourceProperty((__bridge TISInputSourceRef)source, kTISPropertyInputSourceLanguages);
+        });
+    });
+}
+
 // Shows the palette, which has its first picture already. Its glass is there at once, and the words fade in while they
 // rise the last few points. macOS moves them by itself, so nothing that keeps Bloodcast busy can hold them up. Keys
 // reach it from the start, and hiding never waits for anything. What was still told near the bottom of the screen would
 // lie over it.
 void bloodcast_arrive(void) {
     static bool warm;
+    const bool first = !warm;
     bool moves = warm && !bloodcast_less_motion(), rises = true;
     [g_tell close];
     g_tell = nil;
@@ -182,6 +200,7 @@ void bloodcast_arrive(void) {
     // On screen now, and not only after Bloodcast became the active app, which takes longer than all of this.
     [w orderFrontRegardless];
     [CATransaction flush];
+    if (first) letters_ahead();
 }
 
 // Blood's loop has no autorelease pool of its own, so what AppKit hands out would stay until Bloodcast quits.
@@ -219,7 +238,6 @@ void bloodcast_rest(uint64_t rest) {
     }
     if (rest) bloodcast_films(NULL, 0, NULL, 0);
     if (rest) bloodcast_switches(NULL, 0, NULL, 0);
-    if (rest) malloc_zone_pressure_relief(NULL, 0);
 }
 
 // How far local time is ahead of UTC, in seconds.
@@ -1680,95 +1698,15 @@ float bloodcast_scale(uint64_t settings) {
     return s > 0.0 ? (float)s : 1.0f;
 }
 
-// The icon of the app or file at `path`. A page of System Settings may have only a blank one there and name another, which macOS
-// draws: Battery does in macOS 27.
-static NSImage *icon_at(NSString *path) {
-    NSWorkspace *w = NSWorkspace.sharedWorkspace;
-    if ([path hasSuffix:@"/PowerPreferences.appex"] && ![NSBundle bundleWithPath:path].infoDictionary[@"CFBundleIcons"]) {
-        UTType *battery = [UTType typeWithIdentifier:@"com.apple.graphic-icon.battery"];
-        if (battery) return [w iconForContentType:battery];
+#include "file_icons.inc"
+
+// Has the icon of a file made that `bloodcast_draw_icon` is going to be asked for, so that none waits for the one before.
+void bloodcast_icon_ahead(float box, float scale, const uint8_t *name, size_t name_len) {
+    @autoreleasepool {
+        NSString *n = [[NSString alloc] initWithBytes:name length:name_len encoding:NSUTF8StringEncoding];
+        // The Bloodcast before this one may have left it.
+        if (n && !g_ready) (void)begin_icon(n, (size_t)lroundf(box * scale));
     }
-    return [w iconForFile:path];
-}
-
-// The icon of the app or file at `path` as premultiplied sRGB RGBA, `side` pixels wide, made on a thread of
-// its own and handed to `done` on the main one. macOS can take a minute over an icon when its icon service
-// does not answer, and the palette must open all the same.
-static void make_file_icon(NSString *path, size_t side, void (^done)(NSData *)) {
-    static dispatch_queue_t q;
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{ q = dispatch_queue_create("bloodcast.icons", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INTERACTIVE, 0)); });
-    dispatch_async(q, ^{
-        @autoreleasepool {
-            done(bloodcast_sharp_icon(icon_at(path), side));
-        }
-    });
-}
-
-// The same as an image for the settings window, once it is there.
-void bloodcast_file_icon(NSString *path, CGFloat pt, CGFloat scale, void (^done)(NSImage *)) {
-    static NSCache *made;
-    if (!made) made = [NSCache new];
-    NSString *key = [NSString stringWithFormat:@"%u %.0f %.1f %@", bloodcast_icon_turn(), pt, scale, path];
-    NSImage *kept = [made objectForKey:key];
-    if (kept) { done(kept); return; }
-    size_t side = (size_t)lround(pt * scale);
-    make_file_icon(path, side, ^(NSData *px) {
-        CGContextRef c = bitmap((uint8_t *)px.bytes, side);
-        CGImageRef i = c ? CGBitmapContextCreateImage(c) : NULL;
-        CGContextRelease(c);
-        if (!i) return;
-        NSImage *image = [[NSImage alloc] initWithCGImage:i size:NSMakeSize(pt, pt)];
-        CGImageRelease(i);
-        dispatch_async(dispatch_get_main_queue(), ^{ [made setObject:image forKey:key]; done(image); });
-    });
-}
-
-// The pixels of a file's icon for the palette, or nil while they are being made: the loop is woken when they
-// are there. They nearly always are within a few milliseconds, so it waits for them for up to `wait` ms, but not
-// while macOS is being slow.
-static NSData *file_icon(NSString *path, size_t side, uint64_t wait) {
-    static NSMutableDictionary *made;
-    static NSMutableSet *making;
-    static bool slow;
-    if (!made) { made = [NSMutableDictionary dictionary]; making = [NSMutableSet set]; }
-    NSString *key = [NSString stringWithFormat:@"%u %zu %@", bloodcast_icon_turn(), side, path];
-    NSData *px = made[key];
-    if (px) { [made removeObjectForKey:key]; return px; }
-    if ([making containsObject:key]) return nil;
-    [making addObject:key];
-    dispatch_semaphore_t ready = dispatch_semaphore_create(0);
-    __block NSData *now = nil;
-    uint64_t asked = clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
-    make_file_icon(path, side, ^(NSData *d) {
-        now = d;
-        dispatch_semaphore_signal(ready);
-        // They are made one after the other. This is how long this one took by itself.
-        static uint64_t last;
-        uint64_t done = clock_gettime_nsec_np(CLOCK_UPTIME_RAW), took = done - MAX(asked, last);
-        last = done;
-        dispatch_async(dispatch_get_main_queue(), ^{
-            slow = took > 40 * NSEC_PER_MSEC;
-            if (![making containsObject:key]) return;
-            [making removeObject:key];
-            // Those that scrolled away before they were done are nobody's any more.
-            if (made.count > 100) [made removeAllObjects];
-            made[key] = d;
-            bloodcast_wake_loop();
-        });
-    });
-    if (!wait || slow) return nil;
-    if (dispatch_semaphore_wait(ready, dispatch_time(DISPATCH_TIME_NOW, (int64_t)(wait * NSEC_PER_MSEC))) != 0) { slow = true; return nil; }
-    [making removeObject:key];
-    return now;
-}
-
-// Where the icon of the app or file `name` is taken from. An empty name stands for Bloodcast itself.
-static NSString *icon_path(NSString *name) {
-    NSString *path = name.length ? name.stringByResolvingSymlinksInPath : NSBundle.mainBundle.bundlePath;
-    // Another macOS can keep a pane's icon elsewhere. The app it opens in will do.
-    bool gone = [path.pathExtension isEqualToString:@"appex"] && ![NSFileManager.defaultManager fileExistsAtPath:path];
-    return gone ? @"/System/Applications/System Settings.app" : path;
 }
 
 // Premultiplied pixels as straight ones.
@@ -1817,7 +1755,7 @@ uint64_t bloodcast_draw_icon(uint64_t kind, uint64_t wait, float box, float pt, 
             return drawn;
         }
         if (kind & 1) return draw_sign(n, pt, scale, side, ink, kind & ON_TILE, out);
-        NSData *px = file_icon(icon_path(n), side, wait);
+        NSData *px = file_icon(n, side, wait);
         if (!px) return UINT64_MAX;
         memcpy(out, px.bytes, px.length);
         straighten(out, side);
@@ -1853,7 +1791,8 @@ void bloodcast_check_icons(void) {
             NSString *name = [key substringFromIndex:[key rangeOfString:@" " options:0 range:NSMakeRange(2, key.length - 2)].location + 1];
             size_t side = (size_t)lround(sqrt(px.length / 4.0));
             NSData *was = [NSData dataWithBytes:px.bytes length:px.length];
-            make_file_icon(icon_path(name), side, ^(NSData *is) {
+            make_file_icon(name, side, ^(NSData *is, uint64_t took) {
+                (void)took;
                 NSMutableData *now = [is mutableCopy];
                 straighten(now.mutableBytes, side);
                 if ([now isEqualToData:was]) return;

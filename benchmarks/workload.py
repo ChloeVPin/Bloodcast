@@ -107,10 +107,14 @@ def instrumented(source: str) -> str:
             "    state.scanned_at = state.now"
         )
     ]
-    setup += source[
-        once("    let sh = ui.Window.open(WIN_W") : once("    let unregistered = false")
-    ]
-    if "if headless { ui.SurfaceMode.Headless {} }" not in setup:
+    # Until 0.1.4 `run` opened the window itself.
+    opens = "    let sh = open_window(state, quiet)\n"
+    if opens in source:
+        setup += "    let quiet = false\n"
+    else:
+        opens = "    let sh = ui.Window.open(WIN_W"
+    setup += source[once(opens) : once("    let unregistered = false")]
+    if "headless { ui.SurfaceMode.Headless {} }" not in source:
         raise SystemExit("Benchmark requires a headless palette")
     cleanup = "    p.sh.close()\n    0u8\n}\n\n"
     entry = source[once("pub fn main()") :]

@@ -109,12 +109,13 @@ test "the skin tone is chosen in the actions, saved, and shown at once" {
     update(mut s, .SetQuery("thumbs up"))
     update(mut s, .OpenActions)
     let labels = [m.label.clone() for m in s.menu.items]
-    assert labels.contains("Paste into Notes") && labels.contains("Copy") && labels.contains("Copy Name") && labels.contains("Copy Unicode") && labels.contains("Add to Favorites")
+    assert labels.contains("Paste into Notes") && labels.contains("Copy") && labels.contains("Copy Name") && labels.contains("Copy Unicode Number") && labels.contains("Add to Favorites")
     let at = (labels.find_index(|l| l == "Skin Tone") ?? 99u64)
     update(mut s, .Pick(at))
     assert s.menu.open && s.menu.title == "Skin Tone" && s.menu.sel == 0u64 && s.menu.items.len() == 6u64
     update(mut s, .Pick(4u64))
     assert !s.menu.open && s.prefs.skin_tone == 4u64 && s.results[s.sel].payload == "👍🏾"
+    assert spoken(s).starts_with("Medium-Dark. ")
     assert s.changed.len() == 1u64 && s.changed[0].0 == "skin_tone" && s.changed[0].1 == "4"
     update(mut s, .ActivateSelected)
     assert s.action == .Paste("👍🏾")

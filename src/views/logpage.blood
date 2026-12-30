@@ -365,12 +365,23 @@ pub fn log_to_part(mut s: State, i: u64) {
     if s.log.page.parts.get_view(i) is .Some(p) { log_go(mut s, p.1 - TOP_FADE) }
 }
 
+/// What VoiceOver says of the notes: the version while they are at their start, and then the part.
+pub fn spoken_part(s: State) -> str {
+    let n = s.log.page.parts.len()
+    if n == 0u64 || is_above(s) { return s.tongue.say("What’s New in ${log_version(s)}") }
+    let here = log_part(s)
+    "${s.log.page.parts[here].0}, ${s.tongue.say("${here + 1u64} of $n")}"
+}
+
+/// Whether the first heading is still to come.
+priv fn is_above(s: State) -> bool { log_place(s) < s.log.page.parts[0].1 - TOP_FADE - 1.0 }
+
 pub fn log_next(mut s: State, back: bool) {
     let n = s.log.page.parts.len()
     if n == 0u64 { return }
     let here = log_part(s)
     // Above the first heading the next one is the first.
-    if !back && log_place(s) < s.log.page.parts[0].1 - TOP_FADE - 1.0 { log_to_part(mut s, 0u64) } else if !back { if here + 1u64 < n { log_to_part(mut s, here + 1u64) } else { log_go(mut s, 0.0) } } else if here > 0u64 { log_to_part(mut s, here - 1u64) } else { log_go(mut s, 0.0) }
+    if !back && is_above(s) { log_to_part(mut s, 0u64) } else if !back { if here + 1u64 < n { log_to_part(mut s, here + 1u64) } else { log_go(mut s, 0.0) } } else if here > 0u64 { log_to_part(mut s, here - 1u64) } else { log_go(mut s, 0.0) }
 }
 
 /// Let what moves go on until `now`, in nanoseconds. Who asked for less motion sees where it ends.
@@ -423,6 +434,12 @@ priv fn log_words(mut v: ui.View<Msg>, key: str, words: Vec<LogWords>, kind: Log
             }
         }
     }
+}
+
+/// The first film that can be seen whole, or `""`.
+pub fn film_in_sight(s: State) -> str {
+    for l in s.log.page.lines { if l.kind is .Film && l.y >= s.scroll && l.y + l.h <= s.scroll + LIST_H { return l.runs[0].to.clone() } }
+    ""
 }
 
 /// The films that can be seen or are close, one address in each line, and the place and opacity of each in the window.

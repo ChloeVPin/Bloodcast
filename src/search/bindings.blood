@@ -225,6 +225,7 @@ pub fn set_binding(mut s: State, target: str, part: BindingPart, value: str) {
         }
     }
     s.binding_edits.push(BindingEdit { target: target.clone(), part, value: value.clone() })
+    end_steps(mut s)
 }
 
 pub fn drop_empty_bindings(mut s: State) { s.bindings.retain(|b| b.alias.len() > 0u64 || b.shortcut.len() > 0u64) }

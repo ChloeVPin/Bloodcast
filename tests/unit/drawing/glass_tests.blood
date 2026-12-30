@@ -147,8 +147,12 @@ test "the glass follows its slider, which is saved once" {
     let w = pane_scene(mut s)
     let r = control_at(w, s, 0u64, "glass", "glass")
     let y = r.y + 12.0
+    let made = s.rows
     send_pane(mut s, mut w, .Down { x: r.x + 47.5, y })
+    for i in 0..60u64 { send_pane(mut s, mut w, .Move { x: r.x + 25.0 + i.to_f32(), y }) }
     send_pane(mut s, mut w, .Move { x: r.x + 85.0, y })
+    // However far it is dragged, the results are not made again.
+    assert s.rows == made
     assert slid(s, "glass", s.prefs.glass) == 50 && s.prefs.glass == 25 && scrim_alpha(s) == 0.6 && settings_glass(s).tint_alpha == 0.6 && s.changed.len() == 0u64
     send_pane(mut s, mut w, .Move { x: r.x + 500.0, y })
     send_pane(mut s, mut w, .Up { x: r.x + 500.0, y })

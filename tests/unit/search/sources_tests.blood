@@ -120,6 +120,18 @@ test "built-in sources are complete" {
     }
 }
 
+/// What `leads_to` finds out in the app.
+priv fn apps_there() -> Vec<AppEntry> needs { std.sys.Fs, std.sys.Env } {
+    let all = apps_in_folders()
+    let real: Vec<str> = []
+    for a in all {
+        if !a.link { continue }
+        let to: str = std.sys.Fs.resolve(a.path) ?? ""
+        real.push(if std.sys.Fs.exists(to) ?? false { to } else { "" })
+    }
+    listed_apps(move all, real, home_dir())
+}
+
 test "scan_apps indexes bundles, subfolders, and ignores plain files" {
     provide { std.sys.Env.Test, std.sys.MemFs } {
         std.sys.Env.Test.set("HOME", "/home/tester")
@@ -129,7 +141,7 @@ test "scan_apps indexes bundles, subfolders, and ignores plain files" {
         std.sys.Fs.make_dir_all("/System/Applications/Notes.app")?
         std.sys.Fs.make_dir_all("/home/tester/Applications/Extra.app")?
         std.sys.Fs.write("/Applications/readme.txt", [1u8])?
-        let apps = scan_apps(.Mac)
+        let apps = apps_there()
         assert apps.len() == 4u64
         assert apps[0u64].name == "Extra"
         assert apps[1u64].name == "Notes"
@@ -291,6 +303,20 @@ test "an app and a link to it are one, and a link to nothing is none" {
         std.sys.Fs.symlink("/Applications/Mail.app", "/home/tester/Applications/Mail.app")?
         std.sys.Fs.symlink("/hidden/Safari.app", "/Applications/Safari.app")?
         std.sys.Fs.symlink("/gone/Old.app", "/Applications/Old.app")?
-        assert std.text.join([a.path.clone() for a in scan_apps(.Mac)], " ") == "/Applications/Mail.app /Applications/Safari.app"
+        assert std.text.join([a.path.clone() for a in apps_there()], " ") == "/Applications/Mail.app /Applications/Safari.app"
     }
+}
+
+/// Three links, the second one to nothing.
+priv fn apps_leading_to(real: Vec<str>) -> str {
+    let apps: Vec<AppEntry> = []
+    for (name, link) in [("Safari", true), ("Notes", false), ("Gone", true), ("Far", true)] { apps.push(AppEntry { name: name.clone(), path: "/Applications/$name.app", link }) }
+    std.text.join([a.name.clone() for a in listed_apps(move apps, real, "/home/me")], ", ")
+}
+
+test "all links to apps stay while a disk does not answer" {
+    assert apps_leading_to(["/System/Safari.app", "", "/Volumes/far/Far.app"]) == "Far, Notes, Safari"
+    assert apps_leading_to(["/System/Safari.app", "", "/Applications/Notes.app"]) == "Notes, Safari"
+    let unknown: Vec<str> = []
+    for silent in [unknown, ["/Applications/Safari.app", "/Applications/Gone.app", "/Applications/Far.app"]] { assert apps_leading_to(silent) == "Far, Gone, Notes, Safari" }
 }

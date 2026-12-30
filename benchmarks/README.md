@@ -14,8 +14,10 @@ It needs Python 3.9, Blood on the path and a Mac you are logged in to. Only comm
 
 - `launch_ms`: from the start to the first picture.
 - `open_*` and `search_*`: one opening or one search with its picture, in milliseconds. The median of 100, and the 95th.
+- `search_first_ms`: the median of the ten queries when each is typed for the first time and its icons have to be made.
 - `idle_cpu_pct` and `idle_mib`: processor and memory while hidden.
 - `end_mib` and `growth_mib`: memory after the 100 searches, and how much it grew.
+- `leaked_kib`: what is lost for good after the 100 openings, as `leaks` counts it.
 - `peak_rss_mib`: the most memory it had, which macOS counts in another way.
 
 `make check` says when `main.blood` has changed so much that `workload.py` no longer fits it.

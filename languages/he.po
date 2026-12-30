@@ -384,7 +384,7 @@ msgid "Process ID copied"
 msgstr "מזהה התהליך הועתק"
 
 #, fuzzy
-msgid "Unicode copied"
+msgid "Unicode Number copied"
 msgstr "קוד ה-Unicode הועתק"
 
 #, fuzzy
@@ -608,17 +608,6 @@ msgstr "כדי לקרוא את הטקסט שנבחר נדרשת אותה הרש�
 msgid "Too much is selected to fill it in"
 msgstr "נבחר יותר מדי טקסט למילוי"
 
-#. In place of the name of an app: The app does not answer
-#, fuzzy
-msgid "The app"
-msgstr "היישום"
-
-#. Why there is no selected text from `app`, after what `Native.selected_text` said.
-#. {1} is words that are translated as well: if app.len() > 0u64 { app.clone() } else { "The app" }
-#, fuzzy
-msgid "{1} does not answer. Try again in a moment"
-msgstr "{1} לא מגיב. נסו שוב בעוד רגע"
-
 #. Why there is no selected text from `app`, after what `Native.selected_text` said.
 #. {1} is a name or a text of the user’s, left as it is: app
 #, fuzzy
@@ -629,6 +618,16 @@ msgstr "לא נבחר טקסט ב-{1}"
 #, fuzzy
 msgid "No text is selected"
 msgstr "לא נבחר טקסט"
+
+#. In place of the name of an app: The app does not answer
+#, fuzzy
+msgid "The app"
+msgstr "היישום"
+
+#. {1} is words that are translated as well: if app.len() > 0u64 { app.clone() } else { "The app" }
+#, fuzzy
+msgid "{1} does not answer. Try again in a moment"
+msgstr "{1} לא מגיב. נסו שוב בעוד רגע"
 
 #. Look up what goes into `t` and use it.
 #, fuzzy
@@ -727,10 +726,6 @@ msgstr "macOS לא נעלה את המסך"
 msgid "The screen did not lock. Your desktop may need a screen locker"
 msgstr "המסך לא ננעל. ייתכן שסביבת העבודה צריכה תוכנה לנעילת מסך"
 
-#, fuzzy
-msgid "That window is not there any more"
-msgstr "החלון הזה כבר לא קיים"
-
 #. Register the shortcut from the settings, or say that there is none, and those of the bindings. When another app has the same one, macOS lets both answer and does not tell, unless that app keeps it for itself.
 #. {1} is a name or a text of the user’s, left as it is: caps
 #, fuzzy
@@ -753,8 +748,8 @@ msgstr "הקיצור ‎{1}‎ נדחה על ידי סביבת העבודה. ב�
 #. {1} is a name or a text of the user’s, left as it is: caps
 #. {2} is a name or a text of the user’s, left as it is: owner
 #, fuzzy
-msgid "{1} is already the shortcut for {2}"
-msgstr "הקיצור ‎{1}‎ כבר משמש עבור {2}"
+msgid "{1} is already the shortcut for {2}. Type another one"
+msgstr "הקיצור ‎{1}‎ כבר משמש עבור {2}. הקליטו קיצור אחר"
 
 #. Switch to the shortcut that was just recorded, for Bloodcast itself or for a target. When it cannot be had, the old one stays. All shortcuts are registered again either way, because recording gave them back.
 #, fuzzy
@@ -772,31 +767,31 @@ msgstr "סביבת העבודה"
 #. Switch to the shortcut that was just recorded, for Bloodcast itself or for a target. When it cannot be had, the old one stays. All shortcuts are registered again either way, because recording gave them back.
 #. {1} is a name or a text of the user’s, left as it is: caps
 #, fuzzy
-msgid "macOS uses {1} itself. Record another one"
+msgid "macOS uses {1} itself. Type another one"
 msgstr "הקיצור ‎{1}‎ שמור ל-macOS. הקליטו קיצור אחר"
 
 #. Switch to the shortcut that was just recorded, for Bloodcast itself or for a target. When it cannot be had, the old one stays. All shortcuts are registered again either way, because recording gave them back.
 #. {1} is a name or a text of the user’s, left as it is: caps
 #, fuzzy
-msgid "Your desktop uses {1} itself. Record another one"
+msgid "Your desktop uses {1} itself. Type another one"
 msgstr "הקיצור ‎{1}‎ שמור לסביבת העבודה. הקליטו קיצור אחר"
 
 #. Switch to the shortcut that was just recorded, for Bloodcast itself or for a target. When it cannot be had, the old one stays. All shortcuts are registered again either way, because recording gave them back.
 #. {1} is a name or a text of the user’s, left as it is: caps
 #, fuzzy
-msgid "Another app keeps {1} for itself. Record another one"
+msgid "Another app keeps {1} for itself. Type another one"
 msgstr "הקיצור ‎{1}‎ שמור ליישום אחר. הקליטו קיצור אחר"
 
 #. Switch to the shortcut that was just recorded, for Bloodcast itself or for a target. When it cannot be had, the old one stays. All shortcuts are registered again either way, because recording gave them back.
 #. {1} is a name or a text of the user’s, left as it is: caps
 #, fuzzy
-msgid "macOS refused {1}. Record another one"
+msgid "macOS refused {1}. Type another one"
 msgstr "הקיצור ‎{1}‎ נדחה על ידי macOS. הקליטו קיצור אחר"
 
 #. Switch to the shortcut that was just recorded, for Bloodcast itself or for a target. When it cannot be had, the old one stays. All shortcuts are registered again either way, because recording gave them back.
 #. {1} is a name or a text of the user’s, left as it is: caps
 #, fuzzy
-msgid "Your desktop refused {1}. Record another one"
+msgid "Your desktop refused {1}. Type another one"
 msgstr "הקיצור ‎{1}‎ נדחה על ידי סביבת העבודה. הקליטו קיצור אחר"
 
 #. Switch to the shortcut that was just recorded, for Bloodcast itself or for a target. When it cannot be had, the old one stays. All shortcuts are registered again either way, because recording gave them back.
@@ -869,6 +864,26 @@ msgstr "קישור חדש"
 #, fuzzy
 msgid "Save as Link"
 msgstr "שמירה כקישור"
+
+#. A button: copy to the clipboard
+#, fuzzy
+msgid "Copy"
+msgstr "העתקה"
+
+#. Said once something is copied
+#, fuzzy
+msgid "Copied"
+msgstr "הועתק"
+
+#. A menu row: copy everything that is known of it
+#, fuzzy
+msgid "All"
+msgstr "הכול"
+
+#. What to say after the choice called `label` copied something.
+#, fuzzy
+msgid "Everything copied"
+msgstr "הכול הועתק"
 
 #. The name of a script and how many of its questions are asked
 #. {1} is a name or a text of the user’s, left as it is: name
@@ -1005,11 +1020,6 @@ msgstr "הבא"
 msgid "Open"
 msgstr "פתיחה"
 
-#. A button: copy to the clipboard
-#, fuzzy
-msgid "Copy"
-msgstr "העתקה"
-
 #. A button: run the command or script
 #, fuzzy
 msgid "Run"
@@ -1129,6 +1139,18 @@ msgstr "ברדיאנים"
 #, fuzzy
 msgid "The angle is in radians. Type 30° for degrees"
 msgstr "הזווית ברדיאנים. למעלות, הקלידו ‎30°‎"
+
+#. Save what the settings window changed, and what could not be saved before.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not write settings.txt. Check that file in {1}"
+msgstr "לא ניתן היה לכתוב אל settings.txt. בדקו את הקובץ בתיקייה {1}"
+
+#. Save what the settings window changed, and what could not be saved before.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not write bindings.tsv. Check that file in {1}"
+msgstr "לא ניתן היה לכתוב אל bindings.tsv. בדקו את הקובץ בתיקייה {1}"
 
 msgid "{1} minute ago"
 msgid_plural "{1} minutes ago"
@@ -1544,17 +1566,17 @@ msgstr "UTC"
 msgid "In {1}"
 msgstr "בעוד {1}"
 
-#. What a click on the sign at the start of the field does, and what VoiceOver calls it. Beside bubbles the search has no list.
+#. What a click on the sign at the start of the field does, and what VoiceOver calls it. The bubbles are the list while they stand beside it.
 #, fuzzy
 msgid "Back"
 msgstr "אחורה"
 
-#. What a click on the sign at the start of the field does, and what VoiceOver calls it. Beside bubbles the search has no list.
+#. What a click on the sign at the start of the field does, and what VoiceOver calls it. The bubbles are the list while they stand beside it.
 #, fuzzy
 msgid "Close Menu"
 msgstr "סגירת התפריט"
 
-#. What a click on the sign at the start of the field does, and what VoiceOver calls it. Beside bubbles the search has no list.
+#. What a click on the sign at the start of the field does, and what VoiceOver calls it. The bubbles are the list while they stand beside it.
 #. {1} is words that are translated as well: s.mode.title()
 #, fuzzy
 msgid "Views, {1}"
@@ -1758,8 +1780,8 @@ msgstr "העתקת השם"
 
 #. The rows of the actions menu that only an emoji has.
 #, fuzzy
-msgid "Copy Unicode"
-msgstr "העתקת קוד Unicode"
+msgid "Copy Unicode Number"
+msgstr "העתקת מספר Unicode"
 
 #. The rows of the actions menu that only an emoji has.
 #, fuzzy
@@ -2075,10 +2097,19 @@ msgstr "הקובץ ״{1}״ נוצר"
 msgid "Copied to {1}"
 msgstr "הועתק אל {1}"
 
-#. {1} is a name or a text of the user’s, left as it is: head_of(file_name(f.to), 60u64)
 #, fuzzy
-msgid "There is a “{1}” already"
-msgstr "כבר קיים פריט בשם ״{1}״"
+msgid "Choose another name"
+msgstr "בחרו שם אחר"
+
+#, fuzzy
+msgid "Rename one of them first"
+msgstr "שנו קודם את השם של אחד מהם"
+
+#. {1} is a name or a text of the user’s, left as it is: head_of(file_name(f.to), 40u64)
+#. {2} is words that are translated as well: if f.deal is .Rename { "Choose another name" } else { "Rename one of them first" }
+#, fuzzy
+msgid "There is a “{1}” already. {2}"
+msgstr "כבר קיים פריט בשם ״{1}״. {2}"
 
 #. {1} is a name or a text of the user’s, left as it is: name
 #. {2} is words that are translated as well: if why.trim().len() > 0u64 { ": ${one_line(why.trim(), 80u64)}" } else { "" }
@@ -2172,7 +2203,7 @@ msgstr "מיון"
 msgid "Show"
 msgstr "הצגה"
 
-#. The button at the end of the field. In the search it is only its small sign until a kind was chosen, so that nothing pulls the eye from the results.
+#. The button at the end of the field. In the search it is only its small sign until a kind was chosen, so that nothing pulls the eye from the results. Then it is as wide as the button of a row, and its sign stands over the one of that.
 #. {1} is words that are translated as well: filter_name(s)
 #, fuzzy
 msgid "Filter: {1}"
@@ -2227,8 +2258,8 @@ msgstr "לא ניתן לקרוא אותו"
 
 #. Read an export. A damaged file is refused as a whole; a damaged entry is only left out.
 #, fuzzy
-msgid "Bloodcast can’t read .rayconfig files yet"
-msgstr "עדיין אין ב-Bloodcast תמיכה בקובצי ‎.rayconfig"
+msgid "Bloodcast can’t read this kind of export. Export your snippets or quicklinks as .json instead"
+msgstr "Bloodcast לא יכול לקרוא קובץ ייצוא מהסוג הזה. ייצאו את קטעי הטקסט או הקישורים המהירים כקובץ ‎.json"
 
 #. Read an export. A damaged file is refused as a whole; a damaged entry is only left out.
 #, fuzzy
@@ -2552,6 +2583,12 @@ msgstr "מתוך הגרסה שפורסמה ב-GitHub"
 msgid "These notes came with Bloodcast"
 msgstr "ההערות האלה הגיעו עם Bloodcast"
 
+#. What VoiceOver says of the notes: the version while they are at their start, and then the part.
+#. {1} is a name or a text of the user’s, left as it is: log_version(s)
+#, fuzzy
+msgid "What’s New in {1}"
+msgstr "מה חדש ב-{1}"
+
 #. Rows for the found files. Until the answer to the newest letters or filter comes, those that no longer fit are left out, so that Return never opens one of them.
 #, fuzzy
 msgid "Recent"
@@ -2685,18 +2722,6 @@ msgstr "עץ"
 #, fuzzy
 msgid "Tails"
 msgstr "פלי"
-
-#. Save what the settings window changed, and what could not be saved before.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not write settings.txt. Check that file in {1}"
-msgstr "לא ניתן היה לכתוב אל settings.txt. בדקו את הקובץ בתיקייה {1}"
-
-#. Save what the settings window changed, and what could not be saved before.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not write bindings.tsv. Check that file in {1}"
-msgstr "לא ניתן היה לכתוב אל bindings.tsv. בדקו את הקובץ בתיקייה {1}"
 
 #, fuzzy
 msgid "This desktop lets no app have shortcuts. Settings says what to do"
@@ -3401,24 +3426,6 @@ msgstr "עריכה"
 msgid "Edit commands.tsv"
 msgstr "עריכת commands.tsv"
 
-#. Open the actions for the selected result, its main action first.
-#. {1} is a name or a text of the user’s, left as it is: item.title
-#, fuzzy
-msgid "Hide {1}"
-msgstr "הסתרת {1}"
-
-#. Open the actions for the selected result, its main action first.
-#. {1} is a name or a text of the user’s, left as it is: item.title
-#, fuzzy
-msgid "Restart {1}"
-msgstr "הפעלה מחדש של {1}"
-
-#. Open the actions for the selected result, its main action first.
-#. {1} is a name or a text of the user’s, left as it is: item.title
-#, fuzzy
-msgid "Quit {1}"
-msgstr "סיום {1}"
-
 #. A button: puts the text into the search field, to go on typing
 #, fuzzy
 msgid "Fill In"
@@ -3454,6 +3461,11 @@ msgstr "הגדרה"
 #, fuzzy
 msgid "Start"
 msgstr "התחלה"
+
+#. What Return does with `item`. The row shows it beside the key.
+#, fuzzy
+msgid "Look Up"
+msgstr "חיפוש"
 
 #. A button: opens a website that translates
 #, fuzzy
@@ -3533,6 +3545,11 @@ msgstr "ההצמדה בוטלה"
 
 #. What is wanted again and again goes to the top: a copy in its history, everything else in the search.
 #, fuzzy
+msgid "This can’t be a favorite"
+msgstr "אי אפשר להוסיף את זה למועדפים"
+
+#. What is wanted again and again goes to the top: a copy in its history, everything else in the search.
+#, fuzzy
 msgid "Removed from Favorites"
 msgstr "הוסר מהמועדפים"
 
@@ -3540,21 +3557,6 @@ msgstr "הוסר מהמועדפים"
 #, fuzzy
 msgid "Added to Favorites"
 msgstr "נוסף למועדפים"
-
-#. Said once something is copied
-#, fuzzy
-msgid "Copied"
-msgstr "הועתק"
-
-#. A menu row: copy everything that is known of it
-#, fuzzy
-msgid "All"
-msgstr "הכול"
-
-#. What to say after the choice called `label` copied something.
-#, fuzzy
-msgid "Everything copied"
-msgstr "הכול הועתק"
 
 #. Said once something is deleted
 #, fuzzy
@@ -3671,6 +3673,24 @@ msgstr "מניעת שינה עד {1}"
 #, fuzzy
 msgid "Find “{1}” in {2}"
 msgstr "חיפוש ״{1}״ ב״{2}״"
+
+#. Add what the small sentence `typed` asks for.
+#. {1} is a name or a text of the user’s, left as it is: a.name
+#, fuzzy
+msgid "Quit {1}"
+msgstr "סיום {1}"
+
+#. Add what the small sentence `typed` asks for.
+#. {1} is a name or a text of the user’s, left as it is: a.name
+#, fuzzy
+msgid "Hide {1}"
+msgstr "הסתרת {1}"
+
+#. Add what the small sentence `typed` asks for.
+#. {1} is a name or a text of the user’s, left as it is: a.name
+#, fuzzy
+msgid "Restart {1}"
+msgstr "הפעלה מחדש של {1}"
 
 msgid "Jan"
 msgstr "ינו׳"
@@ -4894,7 +4914,7 @@ msgstr "המשך"
 
 #. The rows for the command `line`: itself, then those typed before that have it in them.
 #, fuzzy
-msgid "Run a command"
+msgid "Run a Command"
 msgstr "הפעלת פקודה"
 
 #. `translate good morning to german`, or without a language into the one of the browser.
@@ -4970,18 +4990,13 @@ msgstr "ההורדות האחרונות"
 
 #. Commands for Bloodcast itself, which are always there.
 #, fuzzy
-msgid "Run a Command"
-msgstr "הפעלת פקודה"
-
-#. Commands for Bloodcast itself, which are always there.
-#, fuzzy
 msgid "Shortcuts & Aliases"
 msgstr "קיצורי מקלדת וכינויים"
 
 #. Commands for Bloodcast itself, which are always there.
 #, fuzzy
-msgid "Reload Commands and Snippets"
-msgstr "טעינה מחדש של פקודות וקטעי טקסט"
+msgid "Reload Your Files"
+msgstr "טעינה מחדש של הקבצים שלכם"
 
 #. Index `.app` bundles from the places macOS keeps them and `~/Applications`, descending one folder deep (for example `Utilities`). Nobody can delete them, so there is no need to look, which macOS would have to ask the user for.
 #, fuzzy
@@ -5370,14 +5385,17 @@ msgstr "עוצמת השמע"
 msgid "Volume {1}%"
 msgstr "עוצמת השמע {1}%"
 
+#. What to say after the change `what`, see `Native.volume`, and whether it worked.
 #, fuzzy
 msgid "This microphone can’t be muted"
 msgstr "לא ניתן להשתיק את המיקרופון הזה"
 
+#. What to say after the change `what`, see `Native.volume`, and whether it worked.
 #, fuzzy
 msgid "This output has no volume control"
 msgstr "אין בקרת עוצמה בהתקן השמע הזה"
 
+#. What to say after the change `what`, see `Native.volume`, and whether it worked.
 #, fuzzy
 msgid "Microphone"
 msgstr "מיקרופון"
@@ -5769,11 +5787,10 @@ msgstr "{1}:{2} דקות ל-{3}"
 msgid "So far"
 msgstr "עד כאן"
 
-#. The row that opens the notes about this version, on Linux in the browser, or `None` where it has no number.
-#. {1} is a name or a text of the user’s, left as it is: s.news.own
+#. The row that does what the button in the footer does, for the keyboard.
 #, fuzzy
-msgid "What’s New in {1}"
-msgstr "מה חדש ב-{1}"
+msgid "Update available"
+msgstr "יש עדכון"
 
 #. What Settings says about it.
 #. {1} is a name or a text of the user’s, left as it is: newer
@@ -5960,8 +5977,8 @@ msgid "Windows of other apps on this desktop appear here"
 msgstr "חלונות של יישומים אחרים בסביבת העבודה הזו יופיעו כאן"
 
 #, fuzzy
-msgid "Reads those of Chrome, Edge, Brave, Vivaldi, Opera and Firefox"
-msgstr "קורא את הסימניות של Chrome,‏ Edge,‏ Brave,‏ Vivaldi,‏ Opera ו-Firefox"
+msgid "Bookmarks from Chrome, Firefox and the like appear here"
+msgstr "סימניות מ-Chrome,‏ Firefox ודומיהם יופיעו כאן"
 
 #, fuzzy
 msgid "Type one here, or note and some words in the search"
@@ -6075,14 +6092,9 @@ msgstr "מילים"
 msgid "Last opened"
 msgstr "נפתח לאחרונה"
 
-#. Draw the whole palette from `s`: a translucent glass panel with a borderless search field, icon rows and a sheet beside texts. It is all greys, so that nothing pulls the eye from the results.
-#, fuzzy
-msgid "Update available"
-msgstr "יש עדכון"
-
 #. What there is to say about a folder that shows nothing.
 #, fuzzy
-msgid "Bloodcast may not look into it"
+msgid "Bloodcast can’t look into it"
 msgstr "אין ל-Bloodcast הרשאה להציג את התוכן"
 
 #. What there is to say about a folder that shows nothing.
@@ -6308,7 +6320,7 @@ msgstr "החלון הזה במסך מלא. ״כניסה/יציאה ממסך מל
 
 #. Where `spot` takes the window. `areas` are the usable parts of the displays, without the menu bar and the Dock.
 #, fuzzy
-msgid "This window was not moved by Bloodcast"
+msgid "Bloodcast has not moved this window"
 msgstr "החלון הזה לא הוזז על ידי Bloodcast"
 
 #. Where `spot` takes the window. `areas` are the usable parts of the displays, without the menu bar and the Dock.
@@ -6321,21 +6333,26 @@ msgstr "יש רק צג אחד"
 msgid "Moving windows needs the permission that pasting needs"
 msgstr "להזזת חלונות נדרשת אותה הרשאה כמו להדבקה"
 
-#. Move the window in front, or say why that can't be done.
-#. {1} is a name or a text of the user’s, left as it is: app
+#. Go on with `e` after the answer `told` to its last question.
+#, fuzzy
+msgid "That window is not there any more"
+msgstr "החלון הזה כבר לא קיים"
+
+#. Go on with `e` after the answer `told` to its last question.
+#, fuzzy
+msgid "This window can’t be changed"
+msgstr "לא ניתן לשנות את החלון הזה"
+
+#. Go on with `e` after the answer `told` to its last question.
+#. {1} is a name or a text of the user’s, left as it is: e.app
 #, fuzzy
 msgid "{1} has no window that can be moved"
 msgstr "אין ל-{1} חלון שאפשר להזיז"
 
-#. Move the window in front, or say why that can't be done.
+#. Go on with `e` after the answer `told` to its last question.
 #, fuzzy
 msgid "There is no window in front"
 msgstr "אין חלון קדמי"
-
-#. Move the window in front, or say why that can't be done.
-#, fuzzy
-msgid "This window can’t be changed"
-msgstr "לא ניתן לשנות את החלון הזה"
 
 #, fuzzy
 msgid "Icon of Bloodcast"

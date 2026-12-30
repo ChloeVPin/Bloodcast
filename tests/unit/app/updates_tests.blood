@@ -89,6 +89,22 @@ test "the pill shows only for a newer version, and opens the releases page and n
     assert s.menu.open && drawn(s).rect_of(id) is .None
 }
 
+test "a newer version is found in the search too, for the keyboard" {
+    let s = fixture()
+    s.news.own = "0.1.1"
+    update(mut s, .SetQuery("update"))
+    assert !s.results.any(|r| r.title == "Update available")
+    heard_latest(mut s, "v0.1.2", 1000)
+    for typed in ["update", "new version"] {
+        update(mut s, .SetQuery(typed.clone()))
+        let at = s.results.find_index(|r| r.title == "Update available" && r.note == "0.1.2") ?? 99u64
+        assert at < 3u64
+        s.action = .None
+        update(mut s, .Activate(at))
+        assert s.action == .Open(RELEASES_URL)
+    }
+}
+
 test "what is new is offered once, to whoever knew an older version" {
     let s = State { now: 5000000, habits: [Habit { key: "app:/A.app", heat: 2.0, at: 4999999 }] }
     greet(mut s)

@@ -343,9 +343,18 @@ static NSString *looks(NSString *style, NSArray<NSString *> *on, NSString *note)
     return s;
 }
 static void go(double seconds) { [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:seconds]]; }
-// As the screen would do it. A window that is not shown has no screen.
+// As the screen would do it, which a window that is not shown has not. The clock of the picture goes with it, or a busy Mac
+// would have played further than was asked.
 static void turn(NSView *stage, double seconds) {
-    for (int i = 0; i < seconds * 60; i++) { go(1.0 / 60); [stage performSelector:@selector(turn:) withObject:nil]; }
+    static double begun, played;
+    if ([[stage valueForKey:@"began"] doubleValue] != begun) played = 0;
+    for (int i = 0; i < seconds * 60; i++) {
+        const double now = CACurrentMediaTime();
+        begun = now - (played += 1.0 / 60);
+        [stage setValue:@(begun) forKey:@"began"];
+        [stage setValue:@(now - 1.0 / 60) forKey:@"last"];
+        [stage performSelector:@selector(turn:) withObject:nil];
+    }
 }
 // How high the search in the picture is now.
 static CGFloat search_high(NSView *stage) {

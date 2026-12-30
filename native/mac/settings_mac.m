@@ -349,11 +349,11 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
         [pane.leadingAnchor constraintEqualToAnchor:v.leadingAnchor constant:kEdge], [pane.trailingAnchor constraintEqualToAnchor:v.trailingAnchor],
         [pane.topAnchor constraintEqualToAnchor:v.topAnchor constant:kEdge], [pane.bottomAnchor constraintEqualToAnchor:v.bottomAnchor constant:-kEdge],
         [find.topAnchor constraintEqualToAnchor:v.topAnchor constant:kTop],
-        [find.leadingAnchor constraintEqualToAnchor:v.leadingAnchor constant:kEdge + 10],
-        [find.trailingAnchor constraintEqualToAnchor:v.trailingAnchor constant:-10],
+        [find.leadingAnchor constraintEqualToAnchor:v.leadingAnchor constant:kEdge + kAside],
+        [find.trailingAnchor constraintEqualToAnchor:v.trailingAnchor constant:-kAside],
         [list.topAnchor constraintEqualToAnchor:find.bottomAnchor constant:12],
-        [list.leadingAnchor constraintEqualToAnchor:v.leadingAnchor constant:kEdge + 8],
-        [list.trailingAnchor constraintEqualToAnchor:v.trailingAnchor constant:-8],
+        [list.leadingAnchor constraintEqualToAnchor:find.leadingAnchor],
+        [list.trailingAnchor constraintEqualToAnchor:find.trailingAnchor],
         [list.bottomAnchor constraintEqualToAnchor:v.bottomAnchor],
     ]];
     return v;
@@ -997,7 +997,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     for (NSInteger i = 0; i < self.side.numberOfRows; i++) if ([self is_page:i]) ((BloodcastTile *)[self.side viewAtColumn:0 row:i makeIfNecessary:YES].subviews.firstObject).chosen = i == page;
     if (page < 0) { self.pill.hidden = YES; return; }
     [self.side layoutSubtreeIfNeeded];
-    NSRect to = NSMakeRect(0, [self.side rectOfRow:page].origin.y + 1, kSide - kEdge - 16, kRowH);
+    NSRect to = NSMakeRect(0, [self.side rectOfRow:page].origin.y + 1, kSide - kEdge - 2 * kAside, kRowH);
     BOOL jump = self.pill.hidden || still();
     self.pill.hidden = NO;
     if (NSEqualRects(self.pill.frame, to)) return;

@@ -50,7 +50,7 @@ fn still_reading(s: State) -> bool { s.mode is .Screenshots && s.look.unread > 0
 fn empty_title(s: State) -> str {
     if still_reading(s) { return "Still reading your screenshots" }
     if s.mode is .Menus && s.app_menus.items.len() == 0u64 { return no_menus(s).0 }
-    if is_typing_line(s) { return "Run a command" }
+    if is_typing_line(s) { return "Run a Command" }
     if s.query.trim().len() > 0u64 { return if asking_problem(s).len() > 0u64 { if s.asking.what.then is .Rename { "Not a name" } else { "Not an address yet" } } else if is_asking(s) && s.asking.what.then is .Rename { "Rename" } else { "No results" } }
     match s.mode {
         .Clipboard => if !s.prefs.clipboard { "Clipboard history is off" } else if s.paused { "Clipboard history is paused" } else { "Nothing copied yet" }
@@ -90,7 +90,7 @@ pub fn empty_subtitle(s: State) -> str {
         .Emoji => "Install one, such as Noto Color Emoji"
         .Snippets => "Make one with New Snippet, or add .md or .txt files to ${own_folder(s)}/snippets"
         .Windows => "Windows of other apps on this desktop appear here"
-        .Bookmarks => "Reads those of Chrome, Edge, Brave, Vivaldi, Opera and Firefox"
+        .Bookmarks => "Bookmarks from Chrome, Firefox and the like appear here"
         .Notes => "Type one here, or note and some words in the search"
         .Projects => "What you open in VS Code, Cursor, IntelliJ and the like appears here"
         .Processes => "Programs that you started appear here"
@@ -276,7 +276,7 @@ priv fn spoken_selection(s: State) -> str {
         let back = if s.sel == 0u64 && is_recalled(s) { "${s.query}. " } else { "" }
         return "$back${said_title(s, item)}$about${spoken_binding(s, item)}, ${s.tongue.say("${s.sel + 1u64} of ${s.results.len()}")}, ${s.tongue.say(primary_label(s, item))}"
     }
-    if is_reading(s) && s.log.page.lines.len() > 0u64 { return s.tongue.say("What’s New in ${log_version(s)}") }
+    if is_reading(s) && s.log.page.lines.len() > 0u64 { return spoken_part(s) }
     if coming(s) { return "" }
     "${s.tongue.say(empty_title(s))}. ${s.tongue.say(empty_subtitle(s))}"
 }

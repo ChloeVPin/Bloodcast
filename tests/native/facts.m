@@ -14,6 +14,7 @@ void bloodcast_facts_soon(void);
 uint64_t bloodcast_file_facts(const uint8_t *path, size_t len, uint8_t *out, size_t cap);
 uint64_t bloodcast_openers(const uint8_t *path, size_t len, uint8_t *out, size_t cap);
 uint64_t bloodcast_file_ready(uint64_t why, const uint8_t *path, size_t len);
+uint64_t bloodcast_real_paths(const uint8_t *paths, size_t len, uint8_t *out, size_t cap);
 uint64_t bloodcast_file_copy(const uint8_t *path, size_t len);
 enum { TYPED, CHOSEN, COPIED };
 
@@ -33,6 +34,14 @@ static void answer(NSString *path) {
 int stat(const char *path, struct stat *st) {
     answer(@(path));
     return fstatat(AT_FDCWD, path, st, 0);
+}
+char *realpath(const char *path, char *to) {
+    (void)to;
+    answer(@(path));
+    int file = open(path, O_RDONLY);
+    char *real = file < 0 ? NULL : calloc(1, MAXPATHLEN);
+    if (real) fcntl(file, F_GETPATH, real), close(file);
+    return real;
 }
 // Two disks more than there are.
 int getmntinfo_r_np(struct statfs **all, int flags) {
@@ -70,6 +79,11 @@ static NSString *openers(NSString *p) {
     uint64_t n = timed(^{ return bloodcast_openers(d.bytes, d.length, g_out, sizeof g_out); });
     return [[NSString alloc] initWithBytes:g_out length:n encoding:NSUTF8StringEncoding];
 }
+static NSString *real(NSString *paths) {
+    NSData *d = [paths dataUsingEncoding:NSUTF8StringEncoding];
+    uint64_t n = timed(^{ return bloodcast_real_paths(d.bytes, d.length, g_out, sizeof g_out); });
+    return [[NSString alloc] initWithBytes:g_out length:n encoding:NSUTF8StringEncoding];
+}
 static uint64_t until(double most, uint64_t (^call)(void)) {
     CFAbsoluteTime end = CFAbsoluteTimeGetCurrent() + most;
     uint64_t n;
@@ -101,6 +115,14 @@ int main(void) {
         CHECK([facts(@"/no/such/file") isEqualToString:@"gone\t1"], "facts of a file that is gone");
         CHECK(openers(here).length > 0, "the apps for a file");
 
+        // Where links lead, one that leads to nothing and one that is no link.
+        NSString *link = [here stringByAppendingString:@".link"], *lost = [here stringByAppendingString:@".lost"], *truth = [real([here stringByAppendingString:@"\n"]) componentsSeparatedByString:@"\n"][0];
+        [NSFileManager.defaultManager createSymbolicLinkAtPath:link withDestinationPath:here error:nil];
+        [NSFileManager.defaultManager createSymbolicLinkAtPath:lost withDestinationPath:@"/no/such/file" error:nil];
+        NSString *three = [NSString stringWithFormat:@"%@\n%@\n%@\n", link, lost, here];
+        CHECK([truth hasSuffix:here.lastPathComponent] && [real(three) isEqualToString:([NSString stringWithFormat:@"%@\n\n%@\n", truth, truth])], "where links lead");
+        CHECK([real(@"/no/such/file\n") isEqualToString:@"\n"], "one that leads to nothing looks like no answer");
+
         // The answers of a dead disk do not come, and nobody waits for them.
         g_worst = 0;
         NSString *away = @"/made-up/away.txt";
@@ -125,8 +147,13 @@ int main(void) {
         for (uint64_t why = TYPED; why <= COPIED; why++) CHECK(ready(why, here) == 1, "a dead disk is in the way of every other file");
         CHECK([facts(here) containsString:@"Size\t5 bytes"] && openers(here).length > 0, "nothing is known any more");
         CHECK(ready(CHOSEN, @"/other-made-up/a") == 0 && g_hanging == 7, "a dead disk is in the way of another one");
+        // Of several paths on it nothing is known at first, and then they stay as they are.
+        NSString *some = [lost stringByAppendingString:@"\n/made-up/project\n"];
+        CHECK(!real(some).length && !real(some).length && g_hanging == 8, "a dead disk told where paths lead");
         // One that had to wait for the others is told of in the same way, and asked once they are done.
         CHECK(until(5, ^{ return ready(TYPED, @"/made-up/last"); }) == 3, "nobody was told of one that had to wait");
+        CHECK([real(some) isEqualToString:some], "paths are not kept when a disk does not answer");
+        CHECK([real(three) hasPrefix:truth], "a dead disk is in the way of other paths");
         CHECK(g_worst < 150, "the main thread waited for a dead disk");
 
         // It wakes up. The late answers are for nobody.
@@ -140,7 +167,7 @@ int main(void) {
         CHECK(g_board.changeCount == count, "a late answer was copied");
         CHECK([[NSURL URLFromPasteboard:g_board].path.lastPathComponent isEqualToString:here.lastPathComponent], "another file was copied");
         CHECK(ready(CHOSEN, here) == 1 && [facts(here) containsString:@"Size\t5 bytes"], "after a dead disk nothing is known");
-        [NSFileManager.defaultManager removeItemAtPath:here error:nil];
+        for (NSString *one in @[here, link, lost]) [NSFileManager.defaultManager removeItemAtPath:one error:nil];
         [g_board releaseGlobally];
     }
     printf("facts ok\n");

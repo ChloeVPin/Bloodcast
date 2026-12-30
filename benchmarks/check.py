@@ -22,6 +22,13 @@ def check(report):
                     raise ValueError(f"{side}: invalid {field}")
             if not math.isfinite(row["idle_cpu_pct"]) or row["idle_cpu_pct"] < 0:
                 raise ValueError(f"{side}: invalid CPU usage")
+            # Reports from before these were measured have neither.
+            if "leaked_kib" in row:
+                if not math.isfinite(row["leaked_kib"]) or row["leaked_kib"] < 0:
+                    raise ValueError(f"{side}: invalid leaks")
+                first = sorted(row["cycles_ns"]["BC_SEARCH"][:10])
+                if row["search_first_ms"] != (first[4] + first[5]) / 2e6:
+                    raise ValueError(f"{side}: wrong first searches")
             for name in ("open", "search"):
                 values = sorted(row["cycles_ns"]["BC_" + name.upper()])
                 if len(values) != 100 or not all(

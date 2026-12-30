@@ -114,7 +114,7 @@ test "how it ended is told" {
     s.told = ""
     s.filed.push(Filed { run: 6u64, deal: .Move, from: "/home/me/a.md", to: "/home/me/Documents/b.md" })
     filing_ended(mut s, 6u64, 17u64, "")
-    assert s.told == "" && s.notice == "There is a “b.md” already" && s.status_bad && s.query == "~/a.md"
+    assert s.told == "" && s.notice == "There is a “b.md” already. Rename one of them first" && s.status_bad && s.query == "~/a.md"
     s.filed.push(Filed { run: 7u64, deal: .Copy, from: "/home/me/a.md", to: "/mnt/usb/a.md" })
     filing_ended(mut s, 7u64, 1u64, "No space left on device\n")
     assert s.notice == "Could not copy “a.md”: No space left on device" && s.query == "~/a.md"

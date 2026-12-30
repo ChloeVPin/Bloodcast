@@ -64,7 +64,7 @@ SKIP = re.compile(r"""(?x)^(
     placeholders.blood:(mark_at|value_of|fill_in|changed_by) | platform.blood:Os.(own_\w+|written) | prefs.blood:(SETTINGS|default_\w+|DEFAULT_\w+|DROP_NAMES|key_code|parse_hotkey|chord_of|ENGINES) |
     processes.blood:(SESSION|MADE_UP_PROCESSES|is_program_of|PORT_WORDS) | projects.blood:(editor_app|made_up_projects|listed_projects|read_\w+|shell_in|project_at) |
     recast.blood:Recast.of | results.blood:(command_words|defined_word) | scripts.blood:(new_script|runner_of|told_at_top|read_script) | shell.blood:(?!.*(row|label|hint)).* |
-    settings.blood:(REPO_URL|GUIDE_URL|page_symbol|page_color|pane_event) | changes.blood:.* | stage.blood:(LOOK_WORD|copy_rows|place_rows|is_side_by_side) | sites.blood:(LANGUAGES|SITES) | sources.blood:(COMMANDS|WELCOME|default_commands|welcome_snippet|ACTION_WORDS|TOPS) |
+    settings.blood:(REPO_URL|GUIDE_URL|page_symbol|page_color|pane_event) | changes.blood:(settings_lines|put_bubble|note_step|first_lines|written_at|follow_file_by_hand|says_otherwise) | stage.blood:(LOOK_WORD|copy_rows|place_rows|is_side_by_side) | sites.blood:(LANGUAGES|SITES) | sources.blood:(COMMANDS|WELCOME|default_commands|welcome_snippet|ACTION_WORDS|TOPS) |
     sources_mac.blood:(PANE_WORDS|APP_WORDS|name_known|mac_apps) | sources_linux.blood:.* | opening.blood:KNOWN_APPS | ssh.blood:(?!.*row).* | system_linux.blood:(?!linux_system).* | timers.blood:(LIKE_TIMERS|KEPT_WATCH) |
     tongue.blood:.* | undo.blood:(HALF_FILE|put_below) | main.blood:XXX )$""")
 # Words that look like a text and are a name, a key or a command.
@@ -82,8 +82,8 @@ WHOLE = {
     "Type a name for the {1}, then press {2}": (1, ["snippet", "link", "script", "command"]),
     "Type what to put into this {1}, then press {2}": (1, ["link", "command", "snippet"]),
     "{1} is getting ready to read them. The first time takes about a minute": (1, ["macOS", "Tesseract"]),
-    "{1} refused {2}. Record another one": (1, ["macOS", "Your desktop"]),
-    "{1} uses {2} itself. Record another one": (1, ["macOS", "Your desktop"]),
+    "{1} refused {2}. Type another one": (1, ["macOS", "Your desktop"]),
+    "{1} uses {2} itself. Type another one": (1, ["macOS", "Your desktop"]),
     "The file is read on {1}. You see what would change before anything does.": (1, ["this Mac", "this computer"]),
     "It is not a file on {1}": (1, ["this Mac", "this computer"]),
     "Gets rates from Frankfurter once a day. What you type stays on this {1}": (1, ["Mac", "computer"]),
@@ -202,7 +202,7 @@ MORE = [
     ("Here", "", ""), ("here", "", ""), ("No difference", "", "Between the times in two cities"), ("{1} has the same time as {2}", "vt", "Two cities"),
     ("Here is ahead of {1} now", "v", "The time here is, of another city"), ("Here is behind {1} now", "v", "The same"), ("{1} is ahead of {2} now", "vv", "The same for two cities"), ("{1} is behind {2} now", "vv", "The same"),
     ("In {1}, when it is {2} here", "vv", "Below the time in a city"), ("Here, when it is {1} in {2}", "vv", "Below the time here"), ("In {1}, when it is {2} in {3}", "vvv", "Below the time in a city"),
-    ("Text copied", "", ""), ("Name copied", "", ""), ("Paths copied", "", ""), ("Path copied", "", ""), ("Link copied", "", ""), ("Command copied", "", ""), ("Process ID copied", "", ""), ("Unicode copied", "", ""), ("Time copied", "", ""),
+    ("Text copied", "", ""), ("Name copied", "", ""), ("Paths copied", "", ""), ("Path copied", "", ""), ("Link copied", "", ""), ("Command copied", "", ""), ("Process ID copied", "", ""), ("Unicode Number copied", "", ""), ("Time copied", "", ""),
     ("{1} of {2}", "nn", "The place in a list, for those who hear it read"), ("{1} bytes", "n", ""), ("{1} characters", "n", ""), ("{1} words", "n", ""), ("{1} files: {2}", "nv", "Copied files and their names"),
     ("running", "", "A stopwatch, for those who hear it read"), ("running for {1}", "t", "The same"), ("paused at {1}", "t", "The same"),
     ("and", "", "Between two things: Stopped Mail and Notes"),

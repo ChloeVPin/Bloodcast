@@ -427,4 +427,10 @@ test "a page has the same name in the sidebar and above it" {
     s.tongue = tongue_of("de", "0\tSearch\n0\tSearch (page)", "Deutsch\t0\t0\t0\t0\nSuchen\nSuche") ?? s.tongue
     s.pane.page = .Search
     assert form(s).contains("S\tSuche\t") && !form(s).contains("S\tSuchen\t") && form(s).contains("\tSuche\t0\t")
+    // The search in Settings calls it that too, and finds it by that name.
+    s.tongue = tongue_of("de", "0\tSearch\n0\tSearch (page)", "Deutsch\t0\t0\t0\t0\nFinden\nSuche") ?? s.tongue
+    update(mut s, .Pane(.FindSetting("suche duckduckgo")))
+    assert form(s).contains("G\tSuche\t") && !form(s).contains("G\tFinden")
+    update(mut s, .Pane(.FindSetting("currencies")))
+    assert form(s).contains("G\tSuche › Calculator\t")
 }

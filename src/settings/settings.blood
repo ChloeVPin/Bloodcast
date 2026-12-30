@@ -272,8 +272,9 @@ pub fn update_pane(mut s: State, move msg: PaneMsg) {
     if left.sel < left.choices.len() && left.now < left.choices.len() && pane_event(s, left.key, left.choices[left.sel].0) == .Some(msg.clone()) { left.now = left.sel }
     s.pane.touch = Touch { left }
     let (page, was, steps) = (s.pane.page, settings_lines(s.prefs), msg is .Undo | .Redo)
+    let last = msg is .Login(_) | .ShowAgain(_) || msg == .Import(.Run) || (asked is .Some(what) && what != .ResetSettings && msg == .Dangerous(what))
     apply_pane(mut s, move msg)
-    if !steps { note_step(mut s, page, was) }
+    if last { end_steps(mut s) } else if !steps { note_step(mut s, page, was) }
     // The keyboard goes to the answer that changes nothing, and in the end back to the button that asked.
     if s.pane.sure is .Some(_) { s.pane.touch.seek = control_id(s, KEEP_IT) } else if asked is .Some(what) { s.pane.touch.seek = control_id(s, what.key()) }
     if why.len() > 0u64 && s.pane.note.len() == 0u64 { pane_note(mut s, why, true) }
@@ -533,7 +534,7 @@ pub struct FormGroup {
 pub fn said_groups(s: State, groups: Vec<FormGroup>) -> Vec<FormGroup> {
     let t = s.tongue
     if t.code.len() == 0u64 { return groups.clone() }
-    [FormGroup { title: t.say(g.title), foot: t.say(g.foot), more: [said_control(t, c) for c in g.more], rows: [FormRow { title: t.say(r.title), sub: t.say(r.sub), controls: [said_control(t, c) for c in r.controls], ..r.clone() } for r in g.rows], ..g.clone() } for g in groups]
+    [FormGroup { title: said_heading(s, g.title), foot: t.say(g.foot), more: [said_control(t, c) for c in g.more], rows: [FormRow { title: t.say(r.title), sub: t.say(r.sub), controls: [said_control(t, c) for c in r.controls], ..r.clone() } for r in g.rows], ..g.clone() } for g in groups]
 }
 
 priv fn said_control(t: Tongue, c: Control) -> Control {
@@ -565,7 +566,7 @@ pub fn found_settings(s: State) -> Vec<FormGroup> {
         for g in groups {
             let rows: Vec<FormRow> = []
             for r in g.rows {
-                let text = plain("${p.label()} ${g.title} ${r.title} ${r.sub} ${r.also} ${s.tongue.say(p.label())} ${s.tongue.say(g.title)} ${s.tongue.say(r.title)} ${s.tongue.say(r.sub)}")
+                let text = plain("${p.label()} ${g.title} ${r.title} ${r.sub} ${r.also} ${said_page(s, p.label())} ${s.tongue.say(g.title)} ${s.tongue.say(r.title)} ${s.tongue.say(r.sub)}")
                 // A question stays where it was asked, whatever it says.
                 let asks = r.controls.any(|c| c is .Push { key, .. } && key == KEEP_IT)
                 if asks || (r.title.len() > 0u64 && words.all(|w| find_ci(w, text, 0u64) is .Some(_))) { rows.push(r.clone()) }
@@ -593,6 +594,12 @@ pub struct BindingRow {
 
 /// The name of a page. `Search` is a button elsewhere.
 pub fn said_page(s: State, label: str) -> str { if label == "Search" { s.tongue.meant(label, "page") } else { s.tongue.say(label) } }
+
+/// The heading of a group, which begins with the name of its page where the search in Settings found it.
+priv fn said_heading(s: State, title: str) -> str {
+    let parts = title.split(" › ")
+    if parts.len() == 2u64 { "${said_page(s, parts[0])} › ${s.tongue.say(parts[1])}" } else { said_page(s, title) }
+}
 
 /// `kind_name` in the user's language.
 pub fn said_kind(s: State, item: ResultItem) -> str {

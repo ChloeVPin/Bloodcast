@@ -67,6 +67,8 @@ pub struct Projects {
     /// Empty until its view opens.
     pub all: Vec<Project> = []
     pub read: bool = false
+    /// Whether it is still to be found out which of them are gone.
+    pub unsure: bool = false
 }
 
 /// The app with this name. The ones of JetBrains can have more behind it, such as `PyCharm Professional Edition`.
@@ -243,20 +245,34 @@ pub fn read_projects(os: Os, home: str, apps: Vec<AppEntry>) -> Vec<Project> nee
         for e in own { if e.name.starts_with("com.jetbrains.") || e.name.starts_with("com.google.AndroidStudio") { bases.push("$home/.var/app/${e.name}/config") } }
     }
     for from in bases { for maker in ["JetBrains", "Google"] { read_jetbrains(mut all, "$from/$maker", home, apps) } }
+    let out = newest_projects(move all)
+    out.truncate(2u64 * MOST_PROJECTS)
+    out
+}
+
+/// Leave out those that were moved or deleted since. `real` is where the ones on this computer lead, in their order.
+pub fn still_there(all: Vec<Project>, real: Vec<str>) -> Vec<Project> {
     let out: Vec<Project> = []
-    for p in newest_projects(move all) {
-        if out.len() == MOST_PROJECTS { break }
-        // It may have been moved or deleted since.
-        if p.host.len() == 0u64 { if !(std.sys.Fs.exists(p.path) ?? true) { continue } }
-        out.push(p.clone())
+    let at: u64 = 0
+    for p in all {
+        if p.host.len() == 0u64 {
+            at += 1
+            if at <= real.len() && real[at - 1u64].len() == 0u64 { continue }
+        }
+        if out.len() < MOST_PROJECTS { out.push(p.clone()) }
     }
     out
 }
 
-/// Read them when their view opens.
-fn poll_projects(mut s: State, visible: bool) needs { std.sys.Fs, std.sys.Env } {
-    if !visible || !(s.mode is .Projects) || s.projects.read { return }
-    take_projects(mut s, if s.sandbox { made_up_projects(s.now) } else { read_projects(s.os, s.home, s.apps) })
+/// Read them when their view opens. One may be on a disk that does not answer, and the others are not kept waiting for it.
+fn poll_projects(mut s: State, visible: bool) needs { Native, std.sys.Fs, std.sys.Env } {
+    if !visible || !(s.mode is .Projects) || (s.projects.read && !s.projects.unsure) { return }
+    if s.sandbox { return take_projects(mut s, made_up_projects(s.now)) }
+    let all: Vec<Project> = if s.projects.read { s.projects.all.clone() } else { read_projects(s.os, s.home, s.apps) }
+    let real = leads_to([p.path.clone() for p in all if p.host.len() == 0u64])
+    if real is .None && s.projects.read { return }
+    take_projects(mut s, if real is .Some(r) { still_there(all, r) } else { all })
+    s.projects.unsure = real is .None
 }
 
 pub fn take_projects(mut s: State, move all: Vec<Project>) {

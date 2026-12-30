@@ -51,7 +51,7 @@ clang -fobjc-arc -framework AppKit "$root/tests/ui/verify.m" -o "$out/verify"
 # The windows of AppKit are drawn on their own: the self-check has no window.
 python3 -B scripts/texts.py pack "$out/languages"
 clang -fobjc-arc -framework AppKit -framework CoreText -framework CoreImage -framework QuartzCore -framework ImageIO -framework UniformTypeIdentifiers \
-    tests/native/settings_guides.m native/mac/guides.m native/mac/stage.m native/mac/mark.m native/mac/type.m native/mac/liquid.m native/mac/look.m -o "$out/settings"
+    tests/native/settings_guides.m native/mac/settings_parts.m native/mac/settings_editor.m native/mac/guides.m native/mac/stage.m native/mac/mark.m native/mac/type.m native/mac/liquid.m native/mac/look.m -o "$out/settings"
 [ $# -gt 0 ] || set -- en
 for how in "$@"; do
     (

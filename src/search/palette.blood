@@ -437,8 +437,8 @@ pub struct State {
     pub prefs: Prefs = Prefs {}
     /// Settings changed in the window and not saved yet, as name and value.
     pub changed: Vec<(str, str)> = []
-    /// Those that could not be written. They go along with the next change.
-    pub unsaved: Vec<(str, str)> = []
+    /// What of it could not be written yet, see changes.blood.
+    pub saving: Saving = Saving {}
     /// Aliases and global shortcuts, in the order of their file, and what the window changed in them.
     pub bindings: Vec<Binding> = []
     pub binding_edits: Vec<BindingEdit> = []
@@ -575,7 +575,7 @@ pub fn started(mut s: State, run: u64, name: str, doing: Doing) {
 }
 
 /// Load every file-backed source into `s` and rebuild the result list.
-pub fn load_all(mut s: State) needs { std.sys.Fs, std.sys.Env } {
+fn load_all(mut s: State) needs { Native, std.sys.Fs, std.sys.Env } {
     s.home = home_dir()
     s.own_dir = config_dir()
     s.apps = scan_apps(s.os)
@@ -1034,7 +1034,7 @@ priv fn second_action(s: State, item: ResultItem) -> Action {
     if is_watch(item) { if s.watch is .Some(w) { return .Copy(watch_text(w, s.now)) } }
     if !(item.kind is .Command | .Fallback | .Bookmark) { return .None }
     match main {
-        .Open(what) => .Copy(what.clone())
+        .Open(what) => if is_dictionary(item) { .None } else { .Copy(what.clone()) }
         .RunShell(sh) => if runs_shortcut(sh) { open_shortcut(sh.name) } else if sh.typed { .RunInTerminal(sh.command.clone()) } else { .Copy(sh.command.clone()) }
         .RunInTerminal(line) => .Copy(line.clone())
         _ => .None
@@ -1101,7 +1101,7 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
     }
     if item.kind is .Command | .Fallback | .Bookmark {
         match main {
-            .Open(what) => first.push(MenuItem { label: if what.starts_with("/") { "Copy Path" } else { "Copy Link" }, act: .Run(.Copy(what.clone())), hint: "⌘↩" })
+            .Open(what) => if !is_dictionary(item) { first.push(MenuItem { label: if what.starts_with("/") { "Copy Path" } else { "Copy Link" }, act: .Run(.Copy(what.clone())), hint: "⌘↩" }) }
             .RunShell(_) | .Ask(_) if is_script(item) => for m in script_actions(s, item) { first.push(m.clone()) }
             .RunInTerminal(line) => for m in line_actions(line) { first.push(m.clone()) }
             .RunShell(sh) => for m in if is_apple_shortcut(item) { shortcut_actions(item) } else { shell_actions(s, item, sh) } { first.push(m.clone()) }
@@ -1158,13 +1158,8 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
     }
     if item.key.starts_with("cmd:") && s.own_dir.len() > 0u64 { own.push(MenuItem { label: "Edit commands.tsv", act: .Run(.Edit(std.path.join(s.own_dir, "commands.tsv"))), apart: own.len() > 0u64 }) }
 
-    let last: Vec<MenuItem> = []
+    let last = app_rows(s, item)
     if note_of(s, item) is .Some(n) { file = note_path(s, n) }
-    if item.running {
-        if can_hide(s) { last.push(MenuItem { label: "Hide ${item.title}", act: .Run(.HideApp(item.payload.clone())) }) }
-        last.push(MenuItem { label: "Restart ${item.title}", act: .Run(.RestartApp(item.payload.clone())) })
-        last.push(MenuItem { label: "Quit ${item.title}", act: .Run(.QuitApp(item.payload.clone())) })
-    }
     for m in trash_rows(s, item, file) { last.push(m.clone()) }
 
     add_group(mut first, move own)
@@ -1209,7 +1204,7 @@ pub fn primary_label(s: State, item: ResultItem) -> str {
         .Project => if project_of(s, item) is .Some(p) { "Open in ${p.editor}" } else { "Open" }
         .Process => if item.action is .QuitApp(_) || (s.os is .Mac && is_running(s.running, item.payload, false)) { "Quit" } else { "Stop" }
         .Timer => if item.action is .StopTimer(_) { "Stop" } else if item.title.starts_with("Set") { "Set" } else { "Start" }
-        .Fallback => if item.title.starts_with("Translate ") { "Translate" } else if item.title.starts_with("Find ") { "Open" } else { "Search" }
+        .Fallback => if is_dictionary(item) { "Look Up" } else if item.title.starts_with("Translate ") { "Translate" } else if item.title.starts_with("Find ") { "Open" } else { "Search" }
         .MenuItem => "Choose"
         .Command => match item.action {
             .Ask(a) => if a.what.then is .Run { "Run" } else if a.what.then is .Save | .SaveLink | .SaveCommand | .MakeScript | .SaveNote { "Create" } else if a.questions.len() == 1u64 && a.questions[0u64].name.len() == 0u64 || a.questions[0u64].name == "query" { "Search" } else { "Open" }
@@ -1256,7 +1251,10 @@ priv fn toggle_favorite(mut s: State, item: ResultItem) {
         let _ = follow(mut s, item)
         return
     }
-    if !can_favor(item) { return }
+    if !can_favor(item) {
+        complain(mut s, "This can’t be a favorite")
+        return
+    }
     if s.favorites.contains(item.key) {
         s.favorites.retain(|k| k != item.key)
         say(mut s, "Removed from Favorites")
@@ -1408,12 +1406,6 @@ pub fn run_item(mut s: State, key: str, act: Action) {
     }
     if shell_line(s.query) is .Some(_) { if act is .RunShell(sh) { remember_line(mut s, sh.command) } else if act is .RunInTerminal(line) { remember_line(mut s, line) } }
     s.action = act.clone()
-}
-
-/// What to say after the choice called `label` copied something.
-pub fn copied_note(label: str) -> str {
-    let what = std.text.strip_prefix(label, "Copy ") ?? ""
-    if what == "" || what == "As" { "Copied" } else if what == "All" { "Everything copied" } else { "$what copied" }
 }
 
 /// Whether `act` copies, and does nothing else.
@@ -1593,6 +1585,14 @@ priv fn query_of(text: str) -> str {
     if out.contains("\n") { std.text.join(out.split("\n"), " ") } else { out }
 }
 
+/// Return with no menu open.
+priv fn press_return(mut s: State) {
+    if is_reading(s) { s.log.press = film_in_sight(s) } else if selection_in_view(s) { activate_at(mut s, s.sel) } else {
+        // Scrolled away from it: show what Enter would do first.
+        reveal_selection(mut s)
+    }
+}
+
 /// Apply one message to the palette state. This is pure: side effects are recorded in
 /// `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`,
 /// `state.changed`, `state.binding_edits` and `state.pane`.
@@ -1703,12 +1703,7 @@ pub fn update(mut s: State, move msg: Msg) {
             let at = s.menu.sel
             if menu {
                 pick(mut s, at)
-            } else if selection_in_view(s) {
-                activate_at(mut s, s.sel)
-            } else {
-                // Scrolled away from it: show what Enter would do first.
-                reveal_selection(mut s)
-            }
+            } else { press_return(mut s) }
         }
         .SecondAction => {
             if !leave_menu(mut s) { return }
@@ -1761,11 +1756,7 @@ pub fn update(mut s: State, move msg: Msg) {
                 update(mut s, .Move(if back { -1 } else { 1 }))
                 return
             }
-            if is_reading(s) {
-                log_next(mut s, back)
-                return
-            }
-            if is_asking(s) && !(asks_folder(s) && (is_walking(s) || walked_to(s, back) is .Some(_))) { if tab_asked(mut s, back) { return } }
+            if tab_stays(mut s, back) { return }
             if is_typing_line(s) {
                 // As in a shell, Tab fills in and leads nowhere else.
                 if completed_line(s) is .Some(line) {
@@ -1817,6 +1808,8 @@ pub fn update(mut s: State, move msg: Msg) {
         }
         .Pane(m) => {
             if m is .FindSetting(_) | .Find(_) | .Touch(.TypeAlias { .. }) { s.marked = Marked {} }
+            // It may be about what is gone now.
+            if menu { close_menu(mut s) }
             update_pane(mut s, move m)
         }
         .Setup(m) => update_setup(mut s, move m)
@@ -1847,7 +1840,10 @@ pub fn update(mut s: State, move msg: Msg) {
             }
         }
         .Quit => s.want_quit = true,
-        .Reload => s.need_reload = true,
+        .Reload => {
+            close_menu(mut s)
+            s.need_reload = true
+        }
         .ClipboardCaptured { text, from } => {
             let clip = Clip { text, at: s.now, from, stamp: s.clip_stamp }
             change_clips(mut s) { mut items => clipboard_push(mut items, clip.clone()) }

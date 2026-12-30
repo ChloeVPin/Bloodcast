@@ -103,7 +103,7 @@ priv fn in_section(s: State, section: str) -> str {
 test "empty query lists every source in its own section, apps first" {
     let s = fixture()
     assert in_section(s, "Applications") == "Notes|Safari|Visual Studio Code"
-    assert in_section(s, "Commands") == "GitHub|Open config folder|All Apps|Open Windows|Menu Items|Bookmarks|Recent Projects|Running Processes|Quick Notes|Run a Command|New Note|New Snippet|New Link|New Script|Bloodcast Settings|Import from a File|Shortcuts & Aliases|Bloodcast Guide|About Bloodcast|Reload Commands and Snippets"
+    assert in_section(s, "Commands") == "GitHub|Open config folder|All Apps|Open Windows|Menu Items|Bookmarks|Recent Projects|Running Processes|Quick Notes|Run a Command|New Note|New Snippet|New Link|New Script|Bloodcast Settings|Import from a File|Shortcuts & Aliases|Bloodcast Guide|About Bloodcast|Reload Your Files"
     assert in_section(s, "Snippets") == "Welcome"
     // The views come first, so that a new user finds them.
     assert in_section(s, "Suggestions") == "Clipboard History|Files|Screenshots|Snippets|Emoji & Symbols|What You Can Type"
@@ -726,6 +726,16 @@ test "escape asks to hide the search, and other flags are explicit" {
     assert s.need_reload
 }
 
+test "what cannot be a favorite says so" {
+    let s = fixture()
+    update(mut s, .SetQuery("2+2"))
+    update(mut s, .ToggleFavorite)
+    assert s.status == "This can’t be a favorite" && s.status_bad && s.favorites.len() == 0u64
+    update(mut s, .SetQuery("safari"))
+    update(mut s, .ToggleFavorite)
+    assert s.favorites.len() == 1u64 && !s.status_bad
+}
+
 test "a row notes only what its title and section do not tell" {
     let s = fixture()
     assert row_note(s.results[0u64]) == "View" && row_note(s.results[6u64]) == ""
@@ -1086,7 +1096,7 @@ test "sources can be left out of All and still have their mode" {
     for w in [Switch.Commands, Switch.Snippets, Switch.System] { update(mut s, .Pane(.Flip(w))) }
     assert in_section(s, "Snippets") == "" && in_section(s, "System actions") == ""
     // The way back to the settings stays.
-    assert in_section(s, "Commands") == "All Apps|Open Windows|Menu Items|Bookmarks|Recent Projects|Running Processes|Quick Notes|Run a Command|New Note|Bloodcast Settings|Import from a File|Shortcuts & Aliases|Bloodcast Guide|About Bloodcast|Reload Commands and Snippets"
+    assert in_section(s, "Commands") == "All Apps|Open Windows|Menu Items|Bookmarks|Recent Projects|Running Processes|Quick Notes|Run a Command|New Note|Bloodcast Settings|Import from a File|Shortcuts & Aliases|Bloodcast Guide|About Bloodcast|Reload Your Files"
     assert in_section(s, "Suggestions") == "Clipboard History|Files|Screenshots|Snippets|Emoji & Symbols|What You Can Type"
     assert s.changed.len() == 3u64 && s.changed[0].0 == "commands" && s.changed[0].1 == "off"
     update(mut s, .SetMode(.Snippets))
@@ -1805,7 +1815,7 @@ test "a shortcut that works by now is not complained about when the palette open
 }
 
 /// A palette with a little of everything, for `anything`.
-priv fn full() -> State {
+fn full() -> State {
     let s = fixture()
     s.now = 1000000
     s.settings = settings_panes(.Mac)
@@ -1819,7 +1829,7 @@ priv fn full() -> State {
 }
 
 /// One thing that a user can do, as a message.
-priv fn anything(mut r: std.rand.Rng) -> Msg {
+fn anything(mut r: std.rand.Rng) -> Msg {
     let words = ["", "s", "sa", "saf", "note", "restart", "empty trash", "rs", "wk", "clip", "2+2", "zzzz", "sagari", "a", "e"]
     match r.below(28u64) {
         0 | 1 | 2 => .SetQuery(words[r.below(words.len())].clone())
@@ -1846,7 +1856,7 @@ priv fn anything(mut r: std.rand.Rng) -> Msg {
 }
 
 /// What is wrong with the palette, or `""`.
-priv fn broken(s: State) -> str {
+fn broken(s: State) -> str {
     let n = s.results.len()
     if s.sel >= n && !(n == 0u64 && s.sel == 0u64) { return "the selection is outside the list" }
     let most = item_top(s, n) + foot_h(s) - LIST_H
@@ -1857,8 +1867,10 @@ priv fn broken(s: State) -> str {
     if is_asking(s) && s.asking.what.answers.len() >= s.asking.questions.len() { return "it asks although everything is answered" }
     if !s.menu.open { return "" }
     let m = s.menu
+    // Before a letter names one, the list of a bar has none selected.
+    if m.drops { return if !is_bar(s) { "the list of a bar without the bar" } else if m.sel > m.items.len() { "the selection is outside the list of the views" } else { "" } }
     if m.sel >= m.items.len() { return "the selection is outside the menu" }
-    if m.x < EDGE || m.y < EDGE || m.x + MENU_W > WIN_W - EDGE || m.y + menu_height(m) > WIN_H - EDGE { return "the menu is outside the window" }
+    if m.x < EDGE || m.y < EDGE || m.x + menu_w(s) > WIN_W - EDGE || m.y + menu_height(m) > WIN_H - EDGE { return "the menu is outside the window" }
     if m.about is .Some(it) { if n > 0u64 && !same_item(it, s.results[s.sel]) { return "the menu is about another row than the one selected" } }
     ""
 }
@@ -1877,7 +1889,7 @@ priv fn promised(s: State) -> Action {
 }
 
 /// Keep the first thing that went wrong.
-priv fn must(mut wrong: str, ok: bool, what: str) { if !ok && wrong.len() == 0u64 { wrong = what.clone() } }
+fn must(mut wrong: str, ok: bool, what: str) { if !ok && wrong.len() == 0u64 { wrong = what.clone() } }
 
 test "whatever is done in whatever order, the palette never surprises" {
     let wrong = ""

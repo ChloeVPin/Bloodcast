@@ -10,12 +10,12 @@
 | Cmd+1 to Cmd+9 | Run that result |
 | Page Up, Page Down | A page up or down. Cmd+Up and Cmd+Down go to the first and the last result |
 | Up, right after opening | What you searched for before, and again for the one before that. It is never written to disk |
-| Right, at the end of what you typed | Take the rest of the name, which stands there in gray |
+| Right, at the end of what you typed | Take the rest of the name, which stands there in gray. Among tiles, go to the next one |
 | Cmd+K | What else you can do with the item. Type to pick a line of the menu |
 | Cmd+F | Add to or remove from favorites, or pin a copy |
 | Cmd+Option+Up, Down | Move a favorite or a pinned copy up or down among the others. On Linux, Ctrl+Shift+Up and Down |
 | Tab, Shift+Tab | Search, Clipboard History, Files, Screenshots, Snippets, Emoji & Symbols, or the rows of an open menu |
-| Cmd+P | Narrow what you found, the clipboard history, the files or the emoji to one kind |
+| Cmd+P | Narrow what you found, the clipboard history, the files or the emoji to one kind, sort the running processes, or choose the version in What’s New |
 | Cmd+. | Stop the command whose output you see. Press it again to force it |
 | Cmd+Y | Quick Look at a file or a screenshot |
 | Esc | One step back: the menu, the text, the question, the view, then hide |
@@ -24,7 +24,7 @@
 
 On Linux, Cmd is Ctrl, Option is Alt and Return is Enter. More about it is [below](#on-linux).
 
-With a mouse, the highlight follows the pointer. Click to open. The button at the end of the row, or a right click, opens the same menu as Cmd+K. Drag any empty place to move Bloodcast. It opens there from then on, and a double click on an empty place puts it back.
+With a mouse, the highlight follows the pointer. Click to open. The button at the end of the row, or a right click on a row or a tile, opens the same menu as Cmd+K. Drag any empty place to move Bloodcast. It opens there from then on, and a double click on an empty place puts it back.
 
 On a Mac, drag a file, an app or a copy out of the list into another app, a folder or the Dock. It is copied or linked, never moved. Esc lets go of it.
 
@@ -45,16 +45,16 @@ Bloodcast shows examples itself: type `?`, or `help timer` for those about somet
 - **An address.** `example.com` or `localhost:3000`, to open it.
 - **A path.** `~/` lists your home folder, and `~/Documents/ta` what begins with those letters in Documents. Tab goes into the selected folder, Shift+Tab back out, and Return opens it. Type the dot to see hidden files: `~/.`.
 - **A color.** `#ff8800`, `rgb(255, 136, 0)` or `hsl(32, 100%, 50%)`, written another way. Add `to hsl` for the one you want.
-- **A timer.** `timer 10m`, `timer 25 min tea`, `10 minute timer`, `remind me in 20 minutes to call`. The time left stands on top of the search, where Return stops it and Cmd+K adds minutes or starts it over. A sound and a message tell when it is up. If that was while the search was closed, the next opening says so as well. A running timer keeps the computer from falling asleep by itself.
+- **A timer.** `timer 10m`, `timer 25 min tea`, `10 minute timer`, `remind me in 20 minutes to call`. The time left stands on top of the search, where Return stops it, after asking, and Cmd+K adds minutes or starts it over. A sound and a message tell when it is up. If that was while the search was closed, the next opening says so as well. A running timer keeps the computer from falling asleep by itself.
 - **An alarm or a reminder.** `alarm 7am`, `remind me to call mom at 5pm`, `remind me friday to pay rent`, `remind me on march 3 at noon to renew`. A day without a time means 9 in the morning. One that is more than a day away lets the computer sleep. Bloodcast has to run for it to ring: alarms and timers stay when it quits, and it tells what it missed when it starts again.
-- **The stopwatch.** `stopwatch` starts it. It stands on top of the search then, where Return pauses it or lets it go on, and Cmd+K copies its time or takes it off. A keyboard shortcut does the same as Return from any app.
+- **The stopwatch.** `stopwatch` starts it. It stands on top of the search then, where Return pauses it or lets it go on, and Cmd+K copies its time or takes it off. Give it a [shortcut](#aliases-and-shortcuts), and that does the same as Return from any app.
 - **One website.** `youtube cats`, `wiki ada lovelace`, `translate good morning to german`.
 - **A text to turn into another.** `uppercase hello`, `base64 hello`, `hello world in snake case`, `lorem ipsum 3`.
 - **A window command,** such as `left half` or its initials, `lh`.
 - **A system action or a settings pane.** Volume, media keys, Wi-Fi, lock, sleep, dark mode, Hide All Other Apps, Empty Trash, restart and more. The ones that could cost you work ask first. Pick Color copies a color from anywhere on the screen. Keep Awake keeps the computer and its display on until you choose Stop Keeping Awake or quit Bloodcast, or for as long as you say: `keep awake for 45 min`, `keep awake until 6pm`.
 - **A shortcut** from the Shortcuts app on a Mac. Return runs it, and Cmd+Return opens it there.
 - **A command,** after a `>`. See [Commands](#commands).
-- **A note.** `note buy milk` keeps it, and `add bread to shopping` goes on with the note that begins with that word. See [Quick notes](#quick-notes).
+- **A note.** `note buy milk` keeps it, and `add bread to shopping` goes on with the note that begins with that word. See [Quick Notes](#quick-notes).
 - **A server.** `ssh` lists those from your `~/.ssh/config`, and Return connects to one in the terminal.
 - **A file name,** from three letters on. `latest downloads` lists the newest ones in Downloads.
 - **Anything else.** Search the web for it, in your browser, or look a word up in Dictionary.
@@ -140,13 +140,13 @@ Drag the bar anywhere on the screen. Esc folds it again, and closes it once it i
 
 The bolt in the menu bar opens Bloodcast, a view or Settings. It can also pause the clipboard history, and is dimmed while it does. Hide it in Settings, General.
 
-## All apps
+## All Apps
 
 Type `all apps`, or choose it from the sign at the start of the search field. Your favorites stand first, then every app by its name. Type to find one. Cmd+F keeps an app at the top, and Cmd+K has what else you can do with it.
 
 On a Mac, Cmd+K also moves an app to the Trash, after a question. An open app is asked to quit first, and stays if it doesn’t. Finder does the moving, so it may ask for your password, and Put Back in the Trash brings the app back. Its settings and files stay where they are. Apps that come with macOS are left alone.
 
-## Clipboard history
+## Clipboard History
 
 The last 60 copies, with a preview and the app each came from. Type the name of an app to see what was copied there, or `safari bread` for what of it is about bread. Images count too, the newest ones up to 16 MB together, and so do files copied in the Finder or another file manager. Of those only the place is remembered: one that was moved or deleted since can’t be pasted. In Settings you can turn it off, leave out images or some apps, or have it forget each copy after an hour, 8 hours, a day or a week.
 
@@ -164,17 +164,17 @@ Return opens a file, and pastes or copies a screenshot. Cmd+K has the rest, such
 
 Move to and Copy to ask for a folder: type its name, or a path with Tab to go in and Shift+Tab to go back out. Nothing is ever written over, and the search shows the file where it is then.
 
-## Emoji and symbols
+## Emoji & Symbols
 
 Type a name, a meaning or a face such as `:)`: `tada` finds 🎉, `lol` finds 😂 and `not equal` finds ≠. Return pastes. What you used last stands first, and Cmd+F keeps one at the very top. Cmd+K sets the skin tone and copies the name or the Unicode number.
 
-## Quick notes
+## Quick Notes
 
 Type `note` and what to remember, or search for Quick Notes and type there. The view lists what you wrote, the newest first, and finds every word in it. Return opens a note in your text editor, and Cmd+Return copies it. Cmd+K has Add to It, which goes on with a list as a list, and Tick Off for lines that begin with `- [ ]`. A copy becomes a note with Save as Note.
 
 Each note is a text file in `~/.bloodcast/notes/`. To keep them in a folder that syncs, put a link to it there.
 
-## Menu items
+## Menu Items
 
 Search for Menu Items, or give it a shortcut in Settings, Shortcuts. It lists what you can choose now in the menus of the app in front, with the shortcut of each. Return chooses it. Words from the menus count too: `file pdf` finds Export as PDF. It needs the permission below.
 
@@ -182,13 +182,13 @@ Search for Menu Items, or give it a shortcut in Settings, Shortcuts. It lists wh
 
 Search for Bookmarks, or give it a shortcut. It finds those of Chrome, Edge, Brave, Vivaldi, Opera, Chromium and Firefox by name, site or folder. Return opens one in your default browser. Bloodcast reads them when the view opens and keeps none. Firefox saves its own once a day, so new ones come later. Safari's need access to your whole disk, which Bloodcast doesn't ask for.
 
-## Recent projects
+## Recent Projects
 
-Search for Recent Projects, or type `project` and a name. It lists what you last had open in VS Code and the editors made from it, such as Cursor, Windsurf and VSCodium, and in those of JetBrains and Android Studio, when they are installed. Projects on a server that you reach with SSH are there too. Return opens one in the editor that had it last. Cmd+K opens it with another app or in the terminal, or looks inside. Bloodcast reads them when the view opens and keeps none.
+Search for Recent Projects, or type `project` and a name. It lists what you last had open in VS Code and the editors made from it, such as Cursor, Windsurf and VSCodium, and in those of JetBrains and Android Studio, when they are installed. Projects on a server that you reach with SSH are there too. Return opens one in the editor that had it last. Cmd+K opens it in the terminal, and one on this computer also with another app, or looks inside. Bloodcast reads them when the view opens and keeps none.
 
-## Running processes
+## Running Processes
 
-Search for Running Processes, or type `kill`. It lists your own apps and programs with the memory and the processor time they take, the helpers of an app in one row. Cmd+P sorts by either, or shows only those that listen on a port. Type `port 3000` in the search to see what holds that one, and to stop it. Return quits an app or stops a program, after asking. Two with the same name are told apart by their process ID. Cmd+K has Force Quit, the process ID and the path. What the system needs to keep you logged in is left out.
+Search for Running Processes, or type `kill`. It lists your own apps and programs with the memory they take and how busy they keep the processor, the helpers of an app in one row. Cmd+P sorts by either, or shows only those that listen on a port. Type `port 3000` in the search to see what holds that one, and to stop it. Return quits an app or stops a program, after asking. Two with the same name are told apart by their process ID. Cmd+K has Force Quit, the process ID and the path. What the system needs to keep you logged in is left out.
 
 ## Pasting into other apps
 
@@ -294,7 +294,7 @@ In a link, values are percent-encoded unless you add `raw`. In a command they ar
 
 ## Importing
 
-Export your snippets or quicklinks from the launcher you used before, as a `.json` file. Then click Import in Settings, Search and choose it. Scripts go into [`scripts/`](#scripts). Nothing changes until you click Import in the preview.
+Export your snippets or quicklinks from the launcher you used before, as a `.json` file. Then click Import in Settings, Search and choose it. Copy scripts into [`scripts/`](#scripts) yourself. Nothing changes until you click Import in the preview.
 
 - **Snippets** become files in `snippets/`. A keyword becomes an alias, which finds the snippet but doesn't expand while you type. [Placeholders](#placeholders) work, except `{calculator}` and `{browser-tab}`.
 - **Quicklinks** become lines in `commands.tsv`. Links that need a placeholder Bloodcast doesn't have, and files that run something, such as `.command`, are left out. The preview says why.
@@ -304,7 +304,7 @@ Undo in the same place takes back the last import, then the one before it. What 
 
 ## Updates
 
-When a newer version is out, a pill at the bottom left of the palette says so. Click it for the releases page. What’s New, in the search or in Settings, About, tells what changed in this version and the ones before. Type to find a change, press Tab for the next part and Cmd+P for another version. Bloodcast never downloads or installs anything by itself: quit it, then replace the copy in Applications. If you installed it with Homebrew, run `brew upgrade --cask chloevpin/tap/bloodcast` instead. On Linux, run the [install command](../README.md#linux) again.
+When a newer version is out, a pill at the bottom left of the palette says so. Click it, or type `update`, for the releases page. What’s New, in the search or in Settings, About, tells what changed in this version and the ones before. Type to find a change, press Tab for the next part, Return to play the film you see and Cmd+P for another version. Bloodcast never downloads or installs anything by itself: quit it, then replace the copy in Applications. If you installed it with Homebrew, run `brew upgrade --cask chloevpin/tap/bloodcast` instead. On Linux, run the [install command](../README.md#linux) again.
 
 ## Privacy
 

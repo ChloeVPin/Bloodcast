@@ -196,7 +196,7 @@ pub fn read_export(bytes: [u8]) -> Export {
     if bytes.len() == 0u64 { return .Bad("The file is empty") }
     let zipped = bytes.len() > 2u64 && bytes[0] == 0x1Fu8 && bytes[1] == 0x8Bu8
     let text = std.text.from_utf8_slice(bytes) ?? ""
-    if zipped || text.starts_with("RAYCFG") { return .Bad("Bloodcast can’t read .rayconfig files yet") }
+    if zipped || text.starts_with("RAYCFG") { return .Bad("Bloodcast can’t read this kind of export. Export your snippets or quicklinks as .json instead") }
     if text.len() == 0u64 { return .Bad("This is not a snippet or quicklink export") }
     let body = if text.starts_with("\u{FEFF}") { text[3u64..].clone() } else { text }
     try { read_items(body)? } catch { std.json.Bad { .. } => .Bad("The file is damaged, or not an export") }

@@ -110,6 +110,8 @@ extern service Native {
     fn read_picture(id: u64, path: [u8]) -> u64 = "bloodcast_read_picture"
     /// Whether something is at a path, see `PATH_TYPED` in look.blood: 1 yes, 2 no, 0 not known yet, 3 no answer.
     fn file_ready(why: u64, path: [u8]) -> u64 = "bloodcast_file_ready"
+    /// Where paths lead in truth, see `leads_to` below.
+    fn real_paths(paths: [u8], mut out: [u8]) -> u64 = "bloodcast_real_paths"
     fn file_copy(path: [u8]) -> u64 = "bloodcast_file_copy"
     fn thumb(name: [u8], w: f32, h: f32, scale: f32, radius: f32, mut out: [u8]) -> u64 = "bloodcast_thumb"
     fn facts_soon() = "bloodcast_facts_soon"
@@ -207,6 +209,8 @@ extern service Native {
     fn scale(settings: u64) -> f32 = "bloodcast_scale"
     fn name_key(name: [u8], mut out: [u8]) -> u64 = "bloodcast_name_key"
     fn draw_icon(kind: u64, wait: u64, box: f32, pt: f32, scale: f32, ink: u32, name: [u8], mut out: [u8]) -> u64 = "bloodcast_draw_icon"
+    fn forget_icons() = "bloodcast_forget_icons"
+    fn icon_ahead(box: f32, scale: f32, name: [u8]) = "bloodcast_icon_ahead"
     fn keep_icon(kind: u64, box: f32, pt: f32, scale: f32, ink: u32, name: [u8]) = "bloodcast_keep_icon"
     fn hurry() = "bloodcast_hurry"
     fn check_icons() = "bloodcast_check_icons"
@@ -311,6 +315,19 @@ priv fn text_from(cap: u64, fill: |mut [u8]| -> u64) -> str {
     let bytes = Vec.filled<u8>(cap, 0u8)
     let n = fill(mut bytes)
     std.text.from_utf8_slice(bytes.view_of()[0u64..n]) ?? ""
+}
+
+/// Where each of `paths` leads in truth, in their order: `""` for one that leads to nothing. Nobody waits for a disk that does not
+/// answer. `.None` while that is not known, and in the end the paths as they are.
+fn leads_to(paths: Vec<str>) -> Option<Vec<str>> needs { Native } {
+    if paths.len() == 0u64 { return .Some([]) }
+    let asked = ""
+    for p in paths { asked.push("${p.replace("\n", " ")}\n") }
+    let told = text_from(asked.len() + paths.len() * 1025u64) { mut out => Native.real_paths(asked, mut out) }
+    if told.len() == 0u64 { return .None }
+    let real: Vec<str> = [p.clone() for p in told.split("\n")]
+    real.truncate(paths.len())
+    .Some(real)
 }
 
 /// The name of the app in front, or `""` when that is Bloodcast. With `remember`, it also becomes

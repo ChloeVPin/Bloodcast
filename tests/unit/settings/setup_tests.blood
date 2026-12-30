@@ -322,6 +322,16 @@ test "typing at the last step starts the search with it" {
     assert !s.setup.on && s.query == "a"
 }
 
+test "the keyboard reaches what can be tried at the last step" {
+    let s = State {}
+    begin_setup(mut s, false)
+    s.setup.step = 2
+    let w = setup_scene(mut s)
+    w.input_with(mut s, .Key { key: .Tab }, draw, on_msg)
+    w.input_with(mut s, .Key { key: .Space }, draw, on_msg)
+    assert !s.setup.on && s.query == SETUP_TRIES[0].1
+}
+
 test "the words of the search wait for the glass when it turns light or dark" {
     let s = State { os: .Mac }
     s.prefs.appearance = "dark"

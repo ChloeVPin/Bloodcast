@@ -119,7 +119,7 @@ test "settings.txt that is edited beside the window counts at once, and what Blo
         let tmp = std.r#test.TempDir.new()?
         let home = tmp.path().clone()
         let said: Vec<bool> = []
-        provide { std.sys.Env.Test } {
+        provide { std.sys.Env.Test, std.sys.Clock.Test } {
             std.sys.Env.Test.set("HOME", home)
             let _ = try std.sys.Fs.make_dir_all(own_in(home))
             let file = own_path("settings.txt")
@@ -147,11 +147,11 @@ test "settings.txt that is edited beside the window counts at once, and what Blo
             follow_file_by_hand(mut s)
             said.push(s.need_reload)
             // What could not be saved is not thrown away for what the file says.
-            s.unsaved = [("web", "bing")]
+            s.saving.left = [("web", "bing")]
             let _ = try std.sys.write_text(file, "web = ecosia\n")
             follow_file_by_hand(mut s)
             said.push(s.need_reload)
-            s.unsaved.clear()
+            s.saving.left.clear()
             // With the window closed nothing is looked at.
             s.pane.open = false
             let _ = try std.sys.write_text(file, "web = duckduckgo\n")
@@ -161,4 +161,117 @@ test "settings.txt that is edited beside the window counts at once, and what Blo
         tmp.close_quiet()
         assert said == [false, false, true, false, true, false, false, false].to_vec()
     }
+}
+
+test "what was changed by hand since then stays when a change is taken back" {
+    let s = changing()
+    update(mut s, .Pane(.SearchWith("bing")))
+    update(mut s, .Pane(.Appear("dark")))
+    // Someone wrote it to settings.txt, and it was read again.
+    s.prefs.appearance = "light"
+    s.changed.clear()
+    // The change before that one is the last that still counts.
+    update(mut s, .Pane(.Undo))
+    assert s.prefs.appearance == "light" && s.prefs.web == "google" && !s.changed.any(|c| c.0 == "appearance")
+    update(mut s, .Pane(.Redo))
+    assert s.prefs.appearance == "light" && s.prefs.web == "bing"
+    // The slider goes back to what was written by hand between two moves of it.
+    update(mut s, .Pane(.SeeThrough(40)))
+    s.prefs.glass = 60
+    update(mut s, .Pane(.SeeThrough(70)))
+    update(mut s, .Pane(.SeeThrough(80)))
+    update(mut s, .Pane(.Undo))
+    assert s.prefs.glass == 60
+}
+
+@tag("mac")
+test "settings.txt that was edited while Settings was closed counts when it opens" {
+    provide { std.sys.SystemFs, std.sys.SystemEnv } {
+        let tmp = std.r#test.TempDir.new()?
+        let home = tmp.path().clone()
+        let said: Vec<bool> = []
+        provide { std.sys.Env.Test, std.sys.Clock.Test } {
+            std.sys.Env.Test.set("HOME", home)
+            let _ = try std.sys.Fs.make_dir_all(own_in(home))
+            for text in ["web = google\n", "web = kagi\n"] {
+                let s = changing()
+                let _ = try std.sys.write_text(own_path("settings.txt"), text)
+                follow_file_by_hand(mut s)
+                said.push(s.need_reload)
+            }
+        }
+        tmp.close_quiet()
+        assert said == [false, true].to_vec()
+    }
+}
+
+/// Makes it so many thousandths of a second since settings.txt was written.
+priv fn wait_from_write(ms: i64) needs { std.sys.Fs, std.sys.Env, std.sys.Clock, std.sys.Clock.TestControl } {
+    std.sys.Clock.Test.advance(std.time.Duration { ns: written_at() + ms * 1000000 - std.sys.Clock.wall().ns })
+}
+
+@tag("mac")
+test "a change waits while someone else is writing settings.txt, and nothing of theirs is lost" {
+    provide { std.sys.SystemFs, std.sys.SystemEnv } {
+        let tmp = std.r#test.TempDir.new()?
+        let home = tmp.path().clone()
+        let texts: Vec<str> = []
+        provide { std.sys.Env.Test, std.sys.Clock.Test } {
+            std.sys.Env.Test.set("HOME", home)
+            let _ = try std.sys.Fs.make_dir_all(own_in(home))
+            let file = own_path("settings.txt")
+            let s = changing()
+            let _ = try std.sys.write_text(file, "# mine\nweb = ka")
+            wait_from_write(1)
+            follow_file_by_hand(mut s)
+            update(mut s, .Pane(.Appear("dark")))
+            save_changes(mut s)
+            assert !s.need_reload && s.saving.later && !may_rest(s) && !s.pane.note_bad
+            texts.push(std.sys.Fs.read_text(file) ?? "")
+            let _ = try std.sys.write_text(file, "# mine\nweb = kagi\n")
+            wait_from_write(1)
+            save_changes(mut s)
+            texts.push(std.sys.Fs.read_text(file) ?? "")
+            wait_from_write(600)
+            save_changes(mut s)
+            assert !s.saving.later && s.saving.left.len() == 0u64
+            texts.push(std.sys.Fs.read_text(file) ?? "")
+            // What Bloodcast wrote itself is waited for by nobody.
+            wait_from_write(1)
+            update(mut s, .Pane(.Appear("light")))
+            save_changes(mut s)
+            texts.push(std.sys.Fs.read_text(file) ?? "")
+            follow_file_by_hand(mut s)
+            assert s.need_reload
+        }
+        tmp.close_quiet()
+        assert texts == ["# mine\nweb = ka", "# mine\nweb = kagi\n", "# mine\nweb = kagi\nappearance = dark\n", "# mine\nweb = kagi\nappearance = light\n"].to_vec()
+    }
+}
+
+test "Cmd+Z never reaches past what it can not take back" {
+    let ends: Vec<Vec<PaneMsg>> = [
+        [.SetAlias { target: "view:clipboard", text: "cb" }]
+        [.Record("view:files"), .ClearShortcut]
+        [.Login(true)]
+        [.Dangerous(.ClearHistory), .Dangerous(.ClearHistory)]
+    ]
+    for end in ends {
+        let s = changing()
+        s.bindings = [Binding { target: "view:files", shortcut: "cmd+shift+j" }]
+        s.clipboard = [Clip { text: "one", at: 1 }]
+        update(mut s, .Pane(.Appear("dark")))
+        update(mut s, .Pane(.Go(.Shortcuts)))
+        for m in end { update(mut s, .Pane(m.clone())) }
+        update(mut s, .Pane(.Undo))
+        assert s.prefs.appearance == "dark" && s.pane.page is .Shortcuts
+    }
+    // What changes nothing, or only asks, is not in the way.
+    let s = changing()
+    s.bindings = [Binding { target: "view:clipboard", alias: "cb" }]
+    s.clipboard = [Clip { text: "one", at: 1 }]
+    update(mut s, .Pane(.Appear("dark")))
+    for m in [PaneMsg.SetAlias { target: "view:clipboard", text: "cb" }, PaneMsg.Dangerous(.ClearHistory), PaneMsg.StopRecording] { update(mut s, .Pane(m.clone())) }
+    update(mut s, .Pane(.Undo))
+    assert s.prefs.appearance == "auto"
 }

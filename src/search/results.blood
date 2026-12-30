@@ -402,12 +402,12 @@ priv fn add_builtin(mut out: Vec<ResultItem>, s: State, f: Search) {
             action, score, key, section: "Commands"
         })
     }
-    if notes_row(s) is .Some(r) {
-        if rank(f, own_score(f, s, r.title, "Bloodcast, Changelog, Release Notes"), -10, "") is .Some(score) {
-            let item = r.clone()
-            item.score = score
-            add(mut out, move item)
-        }
+    for (row, words) in [(notes_row(s), "Bloodcast, Changelog, Release Notes"), (update_row(s), "Bloodcast, New Version Upgrade")] {
+        let .Some(r) = row else { continue }
+        let .Some(score) = rank(f, own_score(f, s, r.title, words), -10, "") else { continue }
+        let item = r.clone()
+        item.score = score
+        add(mut out, move item)
     }
 }
 
@@ -497,6 +497,9 @@ priv fn add_clipboard(mut out: Vec<ResultItem>, s: State, f: Search) {
 
 /// The most links of the user's that are offered for whatever was typed. All of them are found by name.
 pub const MAX_FALLBACKS: u64 = 5
+
+/// Whether `item` looks a word up in the dictionary of the system. Its address is of no use elsewhere.
+pub fn is_dictionary(item: ResultItem) -> bool { item.kind is .Fallback && item.payload == "book" }
 
 /// Offer the first links that ask for one thing for whatever was typed, and the web search from the settings
 /// unless one of them is that.

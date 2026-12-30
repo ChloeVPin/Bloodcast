@@ -298,6 +298,22 @@ uint64_t bloodcast_file_ready(uint64_t why, const uint8_t *bytes, size_t len) {
     return there ? 1 : 2;
 }
 
+// Where each path leads in truth: an empty line for one that leads to nothing. Every line ends with a line feed, here and in `paths`.
+uint64_t bloodcast_real_paths(const uint8_t *bytes, size_t len, uint8_t *out, size_t cap) {
+    char *paths = bloodcast_text_of(bytes, len);
+    Text all = {};
+    for (char *one = paths, *end; (end = strchr(one, '\n')); one = end + 1) {
+        *end = 0;
+        char *real = realpath(one, NULL);
+        bloodcast_add(&all, real ? real : "");
+        bloodcast_add(&all, "\n");
+        free(real);
+    }
+    uint64_t wrote = bloodcast_put_text(all.data, out, cap);
+    free(paths), free(all.data);
+    return wrote;
+}
+
 // --- The trash, where every file manager looks for it
 
 // Puts `path` into the trash at `trash`. `below` is the folder its place is told from, or NULL for the user's own trash.

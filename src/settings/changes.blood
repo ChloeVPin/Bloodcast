@@ -2,13 +2,27 @@
 /// file are what counts, and what has to follow a change follows here.
 namespace bloodcast
 
-/// What can be taken back: the settings that changed, as they were, and the page they were changed on.
+/// What can be taken back: the settings that changed, as they were and as they were made, and the page they were changed on.
 pub struct PastChange {
     page: Page
     was: Vec<(str, str)>
+    made: Vec<(str, str)>
+}
+
+/// Changes on their way into settings.txt.
+pub struct Saving {
+    /// Those that could not be written. They go along with the next change.
+    left: Vec<(str, str)> = []
+    /// They wait until someone else is done writing the file, see `is_whole`.
+    later: bool = false
+    /// When Bloodcast wrote it last.
+    at: i64 = 0
 }
 
 priv const MOST_STEPS: u64 = 50
+
+/// So long nobody may have touched settings.txt before it is taken for whole. Who writes it in place empties it first.
+const QUIET_NS: i64 = 500000000
 
 /// Each setting that has a control, as its line in the settings file. The shortcut has a way of its own, since the system can
 /// refuse it.
@@ -85,23 +99,41 @@ priv fn changed_since(s: State, was: Vec<(str, str)>) -> Vec<(str, str)> {
 fn note_step(mut s: State, page: Page, all: Vec<(str, str)>) {
     let was = changed_since(s, all)
     if was.len() == 0u64 { return }
+    let made = [(l.0.clone(), l.1.clone()) for l in settings_lines(s.prefs) if was.any(|w| w.0 == l.0)]
     s.pane.undone.clear()
     let n = s.pane.done.len()
     // A slider changes with every point it is moved, and goes back at once.
-    if n > 0u64 && was.len() == 1u64 && was[0].0 == "glass" && s.pane.done[n - 1u64].was.len() == 1u64 && s.pane.done[n - 1u64].was[0].0 == "glass" { return }
+    if n > 0u64 && was.len() == 1u64 && was[0].0 == "glass" && s.pane.done[n - 1u64].made == was {
+        s.pane.done[n - 1u64].made = made
+        return
+    }
     if n == MOST_STEPS { s.pane.done = [d.clone() for d in s.pane.done[1u64..]] }
-    s.pane.done.push(PastChange { page, was })
+    s.pane.done.push(PastChange { page, was, made })
 }
 
-/// Take the last change back, or with `again` the last thing that was taken back. It shows the page that it is on.
+/// What can't be taken back ends what can: Cmd+Z never reaches past it to an older change.
+fn end_steps(mut s: State) {
+    s.pane.done.clear()
+    s.pane.undone.clear()
+}
+
+/// Take the last change back, or with `again` the last thing that was taken back. It shows the page that it is on. What was
+/// changed in the file since then stays as it is there.
 fn undo_change(mut s: State, again: bool) {
-    let last = if again { try s.pane.undone.pop() } else { try s.pane.done.pop() }
-    let .Ok(step) = last else { return }
-    let now = PastChange { page: step.page, was: [(l.0.clone(), l.1.clone()) for l in settings_lines(s.prefs) if step.was.any(|w| w.0 == l.0)] }
-    if again { s.pane.done.push(now) } else { s.pane.undone.push(now) }
-    s.pane.find = ""
-    if step.page != s.pane.page { turn_to(mut s, step.page) }
-    put_lines(mut s, step.was)
+    loop {
+        let last = if again { try s.pane.undone.pop() } else { try s.pane.done.pop() }
+        let .Ok(step) = last else { return }
+        let now = settings_lines(s.prefs)
+        let made = [(m.0.clone(), m.1.clone()) for m in step.made if now.any(|n| n.0 == m.0 && n.1 == m.1)]
+        if made.len() == 0u64 { continue }
+        let was = [(w.0.clone(), w.1.clone()) for w in step.was if made.any(|m| m.0 == w.0)]
+        let back = PastChange { page: step.page, was: made, made: [(w.0.clone(), w.1.clone()) for w in was] }
+        if again { s.pane.done.push(back) } else { s.pane.undone.push(back) }
+        s.pane.find = ""
+        if step.page != s.pane.page { turn_to(mut s, step.page) }
+        put_lines(mut s, was)
+        return
+    }
 }
 
 /// How Bloodcast comes, but for what is about the user and not about Bloodcast: the language, the keyboard, and the apps whose
@@ -116,16 +148,50 @@ fn is_as_it_came(s: State) -> bool { with_lines(settings_lines(s.prefs), first_l
 
 fn restore_defaults(mut s: State) { put_lines(mut s, first_lines(s)) }
 
+/// Save what the settings window changed, and what could not be saved before.
+fn save_changes(mut s: State) needs { std.sys.Fs, std.sys.Env, std.sys.Clock } {
+    for c in s.changed { s.saving.left.push(c.clone()) }
+    s.changed.clear()
+    let any = !s.sandbox && s.saving.left.len() > 0u64
+    s.saving.later = any && !is_whole(s, written_at())
+    let ok = !any || s.saving.later || save_settings(s.saving.left)
+    if ok && !s.saving.later {
+        if any { s.saving.at = written_at() }
+        s.saving.left.clear()
+    }
+    if !ok { pane_note(mut s, "Could not write settings.txt. Check that file in ${own_folder(s)}", true) }
+    if s.binding_edits.len() > 0u64 && !s.sandbox && !save_bindings(s.binding_edits) { pane_note(mut s, "Could not write bindings.tsv. Check that file in ${own_folder(s)}", true) }
+    s.binding_edits.clear()
+}
+
+/// The same before Bloodcast quits, when there is no later.
+fn save_at_last(mut s: State) needs { std.sys.Fs, std.sys.Env, std.sys.Clock } {
+    save_changes(mut s)
+    if !s.saving.later { return }
+    std.sys.Clock.sleep(std.time.Duration { ns: QUIET_NS })
+    save_changes(mut s)
+}
+
 /// While Settings is open, settings.txt can be edited beside it. What it says then counts at once, as after Cmd+R, but not
 /// over a change that could not be saved yet.
-fn follow_file_by_hand(mut s: State) needs { std.sys.Fs, std.sys.Env } {
-    if !s.pane.open || s.pane.recording || s.need_reload || s.changed.len() > 0u64 || s.unsaved.len() > 0u64 { return }
-    let .Ok(stat) = try std.sys.Fs.stat(own_path("settings.txt")) else { return }
-    let at = stat.modified.ns
-    if at == s.pane.file_at { return }
-    let first = s.pane.file_at == 0
+fn follow_file_by_hand(mut s: State) needs { std.sys.Fs, std.sys.Env, std.sys.Clock } {
+    if !s.pane.open || s.pane.recording || s.need_reload || s.changed.len() > 0u64 || s.saving.left.len() > 0u64 { return }
+    let at = written_at()
+    if at == s.pane.file_at || !is_whole(s, at) { return }
     s.pane.file_at = at
-    if !first && says_otherwise(s, load_own("settings.txt")) { s.need_reload = true }
+    if says_otherwise(s, load_own("settings.txt")) { s.need_reload = true }
+}
+
+/// When settings.txt was last written, or 0 when there is none.
+fn written_at() -> i64 needs { std.sys.Fs, std.sys.Env } {
+    let .Ok(stat) = try std.sys.Fs.stat(own_path("settings.txt")) else { return 0 }
+    stat.modified.ns
+}
+
+/// Whether settings.txt, last written `at`, can be read and written over. While someone else writes it, only half may be there.
+fn is_whole(s: State, at: i64) -> bool needs { std.sys.Clock } {
+    let age = std.sys.Clock.wall().ns - at
+    at == s.saving.at || age < 0 || age >= QUIET_NS
 }
 
 /// Whether the file says something else than what counts now. What Bloodcast wrote itself does not.

@@ -216,6 +216,13 @@ test "one word is offered to the dictionary, and the web is searched where the u
         assert s.results[0].title == "Look Up in Dictionary" && s.results[1].title == "Search DuckDuckGo"
         if s.results[0].action is .Open(link) { assert link == "dict://ad%20hoc" } else { assert false }
     }
+    // Its address means nothing anywhere else.
+    assert primary_label(s, s.results[0]) == "Look Up" && second_label(s, s.results[0]) == ""
+    update(mut s, .SecondAction)
+    assert s.action is .None
+    update(mut s, .OpenActions)
+    assert [m.label.clone() for m in s.menu.items] == ["Look Up"]
+    update(mut s, .CloseMenu)
     update(mut s, .SetQuery("Fernweh meaning"))
     if s.results[0].action is .Open(link) { assert link == "dict://Fernweh" } else { assert false }
     s.os = .Linux

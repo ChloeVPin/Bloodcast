@@ -140,7 +140,7 @@ priv fn done_text(f: Filed) -> str {
 
 priv fn failed_text(f: Filed, code: u64, why: str) -> str {
     let name = head_of(file_name(f.from), 60u64)
-    if code == 17u64 { return "There is a “${head_of(file_name(f.to), 60u64)}” already" }
+    if code == 17u64 { return "There is a “${head_of(file_name(f.to), 40u64)}” already. ${if f.deal is .Rename { "Choose another name" } else { "Rename one of them first" }}" }
     let what = match f.deal { .Rename => "rename", .Move | .Trash => "move", .Copy => "copy" }
     "Could not $what “$name”${if why.trim().len() > 0u64 { ": ${one_line(why.trim(), 80u64)}" } else { "" }}"
 }

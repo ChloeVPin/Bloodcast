@@ -80,6 +80,13 @@ pub fn notes_row(s: State) -> Option<ResultItem> {
     .Some(ResultItem { kind: .Command, title: "What’s New in ${s.news.own}", payload: "note", action: .ShowLog, key: notes_key(s), section: "Commands" })
 }
 
+/// The row that does what the button in the footer does, for the keyboard.
+pub fn update_row(s: State) -> Option<ResultItem> {
+    let newer = newer_version(s)
+    if newer.len() == 0u64 { return .None }
+    .Some(ResultItem { kind: .Command, title: "Update available", note: newer, payload: "external-link", action: .Open(RELEASES_URL), section: "Commands" })
+}
+
 /// Whether to ask now. A clock that was set back must not put it off for longer than that.
 pub fn time_to_ask(s: State, now: i64) -> bool {
     s.prefs.updates && s.news.own.len() > 0u64 && !s.news.asking && (now >= s.news.ask_at || s.news.ask_at - now > ASK_EVERY_S)

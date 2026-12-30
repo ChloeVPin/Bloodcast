@@ -69,6 +69,12 @@ test "the editor is found by its name, and a longer one of the same maker" {
     assert has_editor(apps) && !has_editor([app_named("Notes"), app_named("Riders Republic")])
 }
 
+/// What `leads_to` finds out in the app.
+priv fn projects_there(os: Os, home: str, apps: Vec<AppEntry>) -> Vec<Project> needs { std.sys.Fs, std.sys.Env } {
+    let all = read_projects(os, home, apps)
+    still_there(all, [if std.sys.Fs.exists(p.path) ?? true { p.path.clone() } else { "" } for p in all if p.host.len() == 0u64])
+}
+
 test "projects are read from the files of the editors that are there" {
     provide { std.sys.Env.Test, std.sys.MemFs } {
         for (dir, text) in [("a1", "{\"folder\": \"file:///home/me/app\"}"), ("b2", "{\"folder\": \"file:///home/me/gone\"}"), ("c3", "broken"), ("d4", "{\"folder\": \"vscode-remote://ssh-remote%2Bshop/srv/shop\"}")] {
@@ -85,7 +91,7 @@ test "projects are read from the files of the editors that are there" {
         std.sys.Fs.make_dir_all("/home/me/Code/garden & co")?
         std.sys.Fs.make_dir_all("/home/me/app")?
         let apps: Vec<AppEntry> = [AppEntry { name: "Cursor", path: "/usr/share/applications/cursor.desktop" }, AppEntry { name: "IntelliJ IDEA Ultimate Edition", path: "/idea.desktop" }]
-        let all = read_projects(.Linux, "/home/me", apps)
+        let all = projects_there(.Linux, "/home/me", apps)
         // Nothing of an editor that is gone, nor what was deleted, and each once.
         assert all.len() == 3u64 && !all.any(|p| p.editor == "VS Code" || p.name == "gone")
         assert all.any(|p| p.name == "app" && p.editor == "Cursor" && p.app == "/usr/share/applications/cursor.desktop")
@@ -93,16 +99,23 @@ test "projects are read from the files of the editors that are there" {
         assert all.any(|p| p.name == "garden & co" && p.editor == "IntelliJ IDEA")
         // The editors go along when that folder is somewhere else.
         std.sys.Env.Test.set("XDG_CONFIG_HOME", "/data/config")
-        assert read_projects(.Linux, "/home/me", apps).len() == 0u64
+        assert projects_there(.Linux, "/home/me", apps).len() == 0u64
         // One from Flathub has its own.
         let own = "/home/me/.var/app/com.jetbrains.IntelliJ-IDEA-Ultimate/config/JetBrains/IntelliJIdea2025.3/options"
         std.sys.Fs.make_dir_all(own)?
         std.sys.write_text("$own/recentProjects.xml", IDEA_LIST)?
-        assert std.text.join([p.name.clone() for p in read_projects(.Linux, "/home/me", apps)], ", ") == "garden & co"
+        assert std.text.join([p.name.clone() for p in projects_there(.Linux, "/home/me", apps)], ", ") == "garden & co"
         std.sys.Env.Test.set("XDG_CONFIG_HOME", "/home/me/.config")
-        assert read_projects(.Linux, "/home/me", apps).len() == 3u64
-        assert read_projects(.Linux, "/home/me", []).len() == 0u64 && read_projects(.Mac, "/home/me", apps).len() == 0u64 && read_projects(.Linux, "", apps).len() == 0u64
+        assert projects_there(.Linux, "/home/me", apps).len() == 3u64
+        assert projects_there(.Linux, "/home/me", []).len() == 0u64 && projects_there(.Mac, "/home/me", apps).len() == 0u64 && projects_there(.Linux, "", apps).len() == 0u64
     }
+}
+
+test "what was deleted is left out, and all stay while a disk does not answer" {
+    let p = Project { name: "a", place: "~/a", path: "/home/me/a", editor: "VS Code", app: "/a", at: 10 }
+    let all: Vec<Project> = [p.clone(), Project { name: "far", host: "shop", ..p.clone() }, Project { name: "b", ..p.clone() }, Project { name: "c", ..p.clone() }]
+    let cases: Vec<(Vec<str>, str)> = [(["/disk/a", "", "/home/me/c"], "a far c"), (["", "", ""], "far"), ([], "a far b c")]
+    for c in cases { assert std.text.join([x.name.clone() for x in still_there(all, c.0)], " ") == c.1 }
 }
 
 test "the newest stands first, with the editor that had it last" {

@@ -246,6 +246,28 @@ uint64_t bloodcast_file_ready(uint64_t why, const uint8_t *path, size_t len) {
     }
 }
 
+// Where each path leads in truth, in the same order: an empty line for one that leads to nothing. All stay as they are when a disk among
+// them does not answer. Writes nothing while that is not known yet. Every line ends with a line feed, here and in `paths`.
+uint64_t bloodcast_real_paths(const uint8_t *paths, size_t len, uint8_t *out, size_t cap) {
+    static BloodcastQuestion *asked;
+    @autoreleasepool {
+        NSString *all = bloodcast_text_of(paths, len);
+        BloodcastQuestion *q = question(&asked, all, kShown, ^id {
+            NSMutableString *real = [NSMutableString string];
+            // A name can have any other end of a line in it.
+            for (NSString *one in [[all substringToIndex:MAX(all.length, 1) - 1] componentsSeparatedByString:@"\n"]) {
+                char *found = one.length ? realpath(one.fileSystemRepresentation, NULL) : NULL;
+                [real appendFormat:@"%@\n", found ? @(found) ?: one : @""];
+                free(found);
+            }
+            return real;
+        });
+        if (!q->done) return is_silent(q, kLongest) ? bloodcast_put_text(all, out, cap) : 0;
+        asked = nil;
+        return bloodcast_put_text(q->answer, out, cap);
+    }
+}
+
 // Puts files on the clipboard, see `items_of`. Returns 0, with nothing changed, when one is gone.
 uint64_t bloodcast_file_copy(const uint8_t *path, size_t len) {
     @autoreleasepool {

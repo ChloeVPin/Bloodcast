@@ -3,6 +3,7 @@
 import ctypes
 import json
 import os
+import re
 import signal
 import statistics
 import subprocess
@@ -36,6 +37,8 @@ if lib.mach_timebase_info(ctypes.byref(timebase)) != 0:
     sys.exit("Cannot read Mach timebase")
 NS_PER_TICK = timebase[0] / timebase[1]
 MIB = 1024**2
+# How many different ones workload.py types.
+QUERIES = 10
 
 
 def sample(pid):
@@ -46,6 +49,17 @@ def sample(pid):
     if not usage.footprint:
         raise ValueError("Missing physical footprint")
     return time.monotonic_ns(), usage.user + usage.system, usage.footprint
+
+
+def leaked(pid):
+    """How many KiB nobody can reach any more, by what the system's own tool says."""
+    told = subprocess.run(
+        ["/usr/bin/leaks", "--nocontext", str(pid)], stdout=subprocess.PIPE, text=True
+    ).stdout
+    found = re.search(r"(\d+) leaks? for (\d+) total leaked bytes", told)
+    if not found:
+        raise ValueError("leaks said nothing about the process")
+    return int(found[2]) / 1024
 
 
 def markers(stream):
@@ -66,9 +80,10 @@ def collect(child, started):
         if actual != name:
             raise ValueError(f"Expected {name}, got {actual!r}")
 
-    def checkpoint(name):
+    def checkpoint(name, after=lambda: None):
         expect(name)
         reading = sample(child.pid)
+        after()
         child.stdin.write(b"+")
         child.stdin.flush()
         return reading
@@ -90,7 +105,8 @@ def collect(child, started):
                 raise ValueError(f"Expected {expected} latency, got {event!r}")
             samples[name].append(int(ns))
 
-    _, _, end = checkpoint("BC_END")
+    lost = []
+    _, _, end = checkpoint("BC_END", lambda: lost.append(leaked(child.pid)))
     if next(events, None) is not None:
         raise ValueError("Unexpected marker after BC_END")
 
@@ -100,6 +116,9 @@ def collect(child, started):
         "idle_mib": idle / MIB,
         "end_mib": end / MIB,
         "growth_mib": (end - idle) / MIB,
+        "leaked_kib": lost[0],
+        # Each query for the first time, when its icons have to be made.
+        "search_first_ms": statistics.median(samples["BC_SEARCH"][:QUERIES]) / 1e6,
     }
     for name, durations in samples.items():
         key = name[3:].lower()

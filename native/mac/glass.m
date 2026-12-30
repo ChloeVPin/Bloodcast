@@ -399,8 +399,8 @@ uint64_t bloodcast_glass_sync(float scrim_alpha, float fade_h, const float *edge
         size_t n = count / 6;
         NSView *under = metal;
         for (size_t i = 0; i < MAX_CONTROLS; i++) {
-            const float *r = rects + i * 6;
-            if (i >= n || !(r[2] > 0.0f) || !(r[3] > 0.0f) || !(r[5] > 0.0f)) { if (g_controls[i] && !g_controls[i].hidden) g_controls[i].hidden = YES; if (g_controls[i]) under = g_controls[i]; continue; }
+            const float *r = i < n ? rects + i * 6 : NULL;
+            if (!r || !(r[2] > 0.0f) || !(r[3] > 0.0f) || !(r[5] > 0.0f)) { if (g_controls[i] && !g_controls[i].hidden) g_controls[i].hidden = YES; if (g_controls[i]) under = g_controls[i]; continue; }
             CGFloat y = root.isFlipped ? r[1] : root.bounds.size.height - r[1] - r[3];
             NSRect frame = NSMakeRect(bloodcast_from_right() ? root.bounds.size.width - r[0] - r[2] : r[0], y, r[2], r[3]);
             BloodcastGlass *g = g_controls[i];

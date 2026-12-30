@@ -75,7 +75,7 @@ fn poll_pane(mut s: State) -> bool needs { Native } {
 }
 
 /// Read, import or undo, as the Search page asked. The user's files are read anew afterwards.
-fn poll_import(mut s: State) needs { std.sys.Fs, std.sys.Env, Native } {
+fn poll_import(mut s: State) needs { std.sys.Fs, std.sys.Env, std.sys.Clock, Native } {
     if s.sandbox { return }
     follow_file_by_hand(mut s)
     if !s.pane.importing.looked { look_back(mut s.pane.importing) }

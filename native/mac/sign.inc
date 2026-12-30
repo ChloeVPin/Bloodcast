@@ -1,29 +1,19 @@
 // Our own signs, the drawings of ../icons.inc, as pixels. Part of bloodcast_mac.m.
 #include "../tile.inc"
 
-// The coverage of icon `name` at `pt` points in a side x side box, one byte per pixel. Of sixteen
-// sub-pixel positions around the centre it keeps the one with the crispest edges.
+// The coverage of icon `name` at `pt` points in the middle of a side x side box, one byte per pixel. On whole pixels: macOS makes
+// a picture of the drawing first, and between them it would only blur that.
 static NSData *icon_coverage(NSString *name, double pt, double scale, size_t side) {
     NSImage *image = bloodcast_icon_named(name);
     if (!image) return nil;
     NSSize size = NSMakeSize(round(pt * scale), round(pt * scale));
     image.size = size;
-    NSMutableData *best = nil;
-    double best_score = -1.0;
-    for (int step = 0; step < 16; step++) {
-        NSMutableData *px = [NSMutableData dataWithLength:side * side * 4];
-        CGContextRef c = bitmap(px.mutableBytes, side);
-        if (!c) return nil;
-        double x = floor((side - size.width) / 2.0) + (step % 4) * 0.25, y = floor((side - size.height) / 2.0) + (step / 4) * 0.25;
-        draw_image(c, image, NSMakeRect(x, y, size.width, size.height));
-        CGContextRelease(c);
-        const uint8_t *p = px.bytes;
-        double score = 0.0;
-        for (size_t i = 0; i < side * side; i++) score += (double)p[i * 4 + 3] * p[i * 4 + 3];
-        if (score > best_score) { best_score = score; best = px; }
-    }
-    NSMutableData *out = [NSMutableData dataWithLength:side * side];
-    const uint8_t *p = best.bytes;
+    NSMutableData *px = [NSMutableData dataWithLength:side * side * 4], *out = [NSMutableData dataWithLength:side * side];
+    CGContextRef c = bitmap(px.mutableBytes, side);
+    if (!c) return nil;
+    draw_image(c, image, NSMakeRect(floor((side - size.width) / 2.0), floor((side - size.height) / 2.0), size.width, size.height));
+    CGContextRelease(c);
+    const uint8_t *p = px.bytes;
     uint8_t *q = out.mutableBytes;
     for (size_t i = 0; i < side * side; i++) q[i] = p[i * 4 + 3];
     return out;

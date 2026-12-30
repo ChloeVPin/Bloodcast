@@ -3,7 +3,7 @@
 #import "shared.h"
 #import <QuartzCore/QuartzCore.h>
 
-static const CGFloat kSide = 212, kEdge = 8, kMargin = 24, kInset = 16, kWidest = 620, kTop = 52, kRoom = 132, kWays = 94, kRowH = 32, kTile = 22, kIcon = 0.26 * kTile, kNarrow = 700 - kSide - 2 * kMargin;
+static const CGFloat kSide = 212, kEdge = 8, kAside = 8, kMargin = 24, kInset = 16, kWidest = 620, kTop = 52, kRoom = 132, kWays = 94, kRowH = 32, kTile = 22, kIcon = 0.26 * kTile, kNarrow = 700 - kSide - 2 * kMargin;
 
 static const CGFloat kLine = 28, kPad = 6, kBend = 20, kAir = 40;
 // No menu is larger than this, nor than the screen. What it has no room for scrolls, and half a line at the end says so.

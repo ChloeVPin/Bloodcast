@@ -22,7 +22,7 @@ priv const RECENT: str = "Recent"
 /// The rows for the command `line`: itself, then those typed before that have it in them.
 pub fn line_rows(s: State, line: str) -> Vec<ResultItem> {
     let out: Vec<ResultItem> = []
-    if line.len() > 0u64 { out.push(line_row(line, "Run a command", 0u64)) } else { add_jobs(mut out, s, "") }
+    if line.len() > 0u64 { out.push(line_row(line, "Run a Command", 0u64)) } else { add_jobs(mut out, s, "") }
     for old in s.lines {
         if old == line || (line.len() > 0u64 && find_ci(line, old, 0u64) is .None) { continue }
         out.push(line_row(old, RECENT, out.len()))

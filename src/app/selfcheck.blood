@@ -867,7 +867,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             s.dirty = true
         }
         108 => {
-            expect(mut c, "a command can be typed", s.results.len() == 1u64 && s.results[0].section == "Run a command" && key_hints(s).any(|h| h.1 == "Run in Terminal"))
+            expect(mut c, "a command can be typed", s.results.len() == 1u64 && s.results[0].section == "Run a Command" && key_hints(s).any(|h| h.1 == "Run in Terminal"))
             save_palette(mut c, s, p, "54-command")
             if s.results[0].action.clone() is .RunShell(sh) {
                 let run = Native.run(1u64, 2u64, sh.command)

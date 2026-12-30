@@ -123,15 +123,16 @@ test "the notes are searched, scrolled and left with the keys" {
     let body = std.text.join(["### Part $n\n\n${std.text.join(["- **Thing $n $k.** Words about it" for k in 0..9u64], "\n")}" for n in 1..6u64], "\n\n")
     let s = reading("## 0.2.0\n\n$body")
     glide(mut s)
-    assert s.log.flow == 1.0 && s.scroll == 0.0
+    assert s.log.flow == 1.0 && s.scroll == 0.0 && spoken(s) == "What’s New in 0.2.0"
     update(mut s, .CycleMode(false))
+    assert spoken(s) == "Part 1, 1 of 5"
     glide(mut s)
     assert log_part(s) == 0u64 && s.scroll > 0.0 && !s.log.moving
     update(mut s, .CycleMode(false))
     // Pressed again on the way, it goes on from where that leads.
     update(mut s, .CycleMode(false))
     glide(mut s)
-    assert log_part(s) == 2u64
+    assert log_part(s) == 2u64 && spoken(s) == "Part 3, 3 of 5"
     let here = s.scroll
     update(mut s, .Move(1))
     glide(mut s)
@@ -174,6 +175,12 @@ test "a link to a film we have is the film" {
     assert films[0].runs[0].text == "What it shows"
     assert films[0].runs[0].to == film
     assert log_films(s).0 == film && log_films(s).1.len() == 5u64
+    // Return starts and stops the one that can be seen.
+    update(mut s, .ActivateSelected)
+    assert s.log.press == film
+    s.scroll = films[0].y + 1.0
+    update(mut s, .ActivateSelected)
+    assert s.log.press == ""
     // The setup has its place in the palette.
     s.setup.on = true
     assert log_films(s).0 == "" && log_films(s).1.len() == 0u64

@@ -30,7 +30,7 @@ test "a command after > is the only thing that is found" {
     let s = line_desk()
     s.prefs.files = true
     update(mut s, .SetQuery("> git status"))
-    assert titles_of(s) == ["git status"] && s.results[0].section == "Run a command" && s.results[0].payload == "terminal"
+    assert titles_of(s) == ["git status"] && s.results[0].section == "Run a Command" && s.results[0].payload == "terminal"
     assert wanted_files(s) == "" && primary_label(s, s.results[0]) == "Run" && second_label(s, s.results[0]) == "Run in Terminal" && shown_command(s.results[0]) == ""
     update(mut s, .ActivateSelected)
     assert s.action == Action.RunShell(Shell { name: "git status", command: "git status", users: true, printed: .Shown, typed: true })
@@ -47,7 +47,7 @@ test "a command after > is the only thing that is found" {
 test "a > alone says what it is for" {
     let s = line_desk()
     update(mut s, .SetQuery(">"))
-    assert s.results.len() == 0u64 && empty_title(s) == "Run a command" && empty_subtitle(s).contains("> df -h")
+    assert s.results.len() == 0u64 && empty_title(s) == "Run a Command" && empty_subtitle(s).contains("> df -h")
     update(mut s, .OpenActions)
     assert !s.menu.open
 }
@@ -59,7 +59,7 @@ test "running a command is in the search too" {
     assert s.results[0].kind is .App && s.results[1].title == "Run a Command"
     update(mut s, .SetQuery("run a command"))
     update(mut s, .ActivateSelected)
-    assert is_typing_line(s) && s.query == "> " && empty_title(s) == "Run a command"
+    assert is_typing_line(s) && s.query == "> " && empty_title(s) == "Run a Command"
 }
 
 test "on Linux an app comes before the view that is called the same" {

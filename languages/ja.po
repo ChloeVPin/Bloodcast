@@ -372,7 +372,7 @@ msgid "Process ID copied"
 msgstr "プロセスIDをコピーしました"
 
 #, fuzzy
-msgid "Unicode copied"
+msgid "Unicode Number copied"
 msgstr "Unicodeをコピーしました"
 
 #, fuzzy
@@ -587,17 +587,6 @@ msgstr "選択した内容を読み取るには、ペーストと同じ許可が
 msgid "Too much is selected to fill it in"
 msgstr "選択範囲が大きすぎて差し込めません"
 
-#. In place of the name of an app: The app does not answer
-#, fuzzy
-msgid "The app"
-msgstr "アプリ"
-
-#. Why there is no selected text from `app`, after what `Native.selected_text` said.
-#. {1} is words that are translated as well: if app.len() > 0u64 { app.clone() } else { "The app" }
-#, fuzzy
-msgid "{1} does not answer. Try again in a moment"
-msgstr "{1}が応答しません。少し待ってからもう一度お試しください"
-
 #. Why there is no selected text from `app`, after what `Native.selected_text` said.
 #. {1} is a name or a text of the user’s, left as it is: app
 #, fuzzy
@@ -608,6 +597,16 @@ msgstr "{1}でテキストが選択されていません"
 #, fuzzy
 msgid "No text is selected"
 msgstr "テキストが選択されていません"
+
+#. In place of the name of an app: The app does not answer
+#, fuzzy
+msgid "The app"
+msgstr "アプリ"
+
+#. {1} is words that are translated as well: if app.len() > 0u64 { app.clone() } else { "The app" }
+#, fuzzy
+msgid "{1} does not answer. Try again in a moment"
+msgstr "{1}が応答しません。少し待ってからもう一度お試しください"
 
 #. Look up what goes into `t` and use it.
 #, fuzzy
@@ -706,10 +705,6 @@ msgstr "macOSが画面をロックしませんでした"
 msgid "The screen did not lock. Your desktop may need a screen locker"
 msgstr "画面がロックされませんでした。デスクトップ環境に画面ロック用のアプリが必要かもしれません"
 
-#, fuzzy
-msgid "That window is not there any more"
-msgstr "そのウインドウはもうありません"
-
 #. Register the shortcut from the settings, or say that there is none, and those of the bindings. When another app has the same one, macOS lets both answer and does not tell, unless that app keeps it for itself.
 #. {1} is a name or a text of the user’s, left as it is: caps
 #, fuzzy
@@ -732,8 +727,8 @@ msgstr "{1}はデスクトップ環境に拒否されました。設定で別の
 #. {1} is a name or a text of the user’s, left as it is: caps
 #. {2} is a name or a text of the user’s, left as it is: owner
 #, fuzzy
-msgid "{1} is already the shortcut for {2}"
-msgstr "{1}はすでに{2}のショートカットです"
+msgid "{1} is already the shortcut for {2}. Type another one"
+msgstr "{1}はすでに{2}のショートカットです。別のキーを登録してください"
 
 #. Switch to the shortcut that was just recorded, for Bloodcast itself or for a target. When it cannot be had, the old one stays. All shortcuts are registered again either way, because recording gave them back.
 #, fuzzy
@@ -749,31 +744,31 @@ msgstr "デスクトップ環境"
 #. Switch to the shortcut that was just recorded, for Bloodcast itself or for a target. When it cannot be had, the old one stays. All shortcuts are registered again either way, because recording gave them back.
 #. {1} is a name or a text of the user’s, left as it is: caps
 #, fuzzy
-msgid "macOS uses {1} itself. Record another one"
+msgid "macOS uses {1} itself. Type another one"
 msgstr "{1}はmacOSが使用しています。別のキーを登録してください"
 
 #. Switch to the shortcut that was just recorded, for Bloodcast itself or for a target. When it cannot be had, the old one stays. All shortcuts are registered again either way, because recording gave them back.
 #. {1} is a name or a text of the user’s, left as it is: caps
 #, fuzzy
-msgid "Your desktop uses {1} itself. Record another one"
+msgid "Your desktop uses {1} itself. Type another one"
 msgstr "{1}はデスクトップ環境が使用しています。別のキーを登録してください"
 
 #. Switch to the shortcut that was just recorded, for Bloodcast itself or for a target. When it cannot be had, the old one stays. All shortcuts are registered again either way, because recording gave them back.
 #. {1} is a name or a text of the user’s, left as it is: caps
 #, fuzzy
-msgid "Another app keeps {1} for itself. Record another one"
+msgid "Another app keeps {1} for itself. Type another one"
 msgstr "{1}は別のアプリが使用しています。別のキーを登録してください"
 
 #. Switch to the shortcut that was just recorded, for Bloodcast itself or for a target. When it cannot be had, the old one stays. All shortcuts are registered again either way, because recording gave them back.
 #. {1} is a name or a text of the user’s, left as it is: caps
 #, fuzzy
-msgid "macOS refused {1}. Record another one"
+msgid "macOS refused {1}. Type another one"
 msgstr "{1}はmacOSに拒否されました。別のキーを登録してください"
 
 #. Switch to the shortcut that was just recorded, for Bloodcast itself or for a target. When it cannot be had, the old one stays. All shortcuts are registered again either way, because recording gave them back.
 #. {1} is a name or a text of the user’s, left as it is: caps
 #, fuzzy
-msgid "Your desktop refused {1}. Record another one"
+msgid "Your desktop refused {1}. Type another one"
 msgstr "{1}はデスクトップ環境に拒否されました。別のキーを登録してください"
 
 #. Switch to the shortcut that was just recorded, for Bloodcast itself or for a target. When it cannot be had, the old one stays. All shortcuts are registered again either way, because recording gave them back.
@@ -846,6 +841,26 @@ msgstr "新規リンク"
 #, fuzzy
 msgid "Save as Link"
 msgstr "リンクとして保存"
+
+#. A button: copy to the clipboard
+#, fuzzy
+msgid "Copy"
+msgstr "コピー"
+
+#. Said once something is copied
+#, fuzzy
+msgid "Copied"
+msgstr "コピーしました"
+
+#. A menu row: copy everything that is known of it
+#, fuzzy
+msgid "All"
+msgstr "すべて"
+
+#. What to say after the choice called `label` copied something.
+#, fuzzy
+msgid "Everything copied"
+msgstr "すべてコピーしました"
 
 #. The name of a script and how many of its questions are asked
 #. {1} is a name or a text of the user’s, left as it is: name
@@ -982,11 +997,6 @@ msgstr "次へ"
 msgid "Open"
 msgstr "開く"
 
-#. A button: copy to the clipboard
-#, fuzzy
-msgid "Copy"
-msgstr "コピー"
-
 #. A button: run the command or script
 #, fuzzy
 msgid "Run"
@@ -1106,6 +1116,18 @@ msgstr "ラジアンで計算"
 #, fuzzy
 msgid "The angle is in radians. Type 30° for degrees"
 msgstr "角度の単位はラジアンです。度の場合は30°のように入力してください"
+
+#. Save what the settings window changed, and what could not be saved before.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not write settings.txt. Check that file in {1}"
+msgstr "settings.txtに書き込めませんでした。{1}にあるファイルを確認してください"
+
+#. Save what the settings window changed, and what could not be saved before.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not write bindings.tsv. Check that file in {1}"
+msgstr "bindings.tsvに書き込めませんでした。{1}にあるファイルを確認してください"
 
 #, fuzzy
 msgid "{1} minute ago"
@@ -1492,17 +1514,17 @@ msgstr "UTC"
 msgid "In {1}"
 msgstr "{1}後"
 
-#. What a click on the sign at the start of the field does, and what VoiceOver calls it. Beside bubbles the search has no list.
+#. What a click on the sign at the start of the field does, and what VoiceOver calls it. The bubbles are the list while they stand beside it.
 #, fuzzy
 msgid "Back"
 msgstr "戻る"
 
-#. What a click on the sign at the start of the field does, and what VoiceOver calls it. Beside bubbles the search has no list.
+#. What a click on the sign at the start of the field does, and what VoiceOver calls it. The bubbles are the list while they stand beside it.
 #, fuzzy
 msgid "Close Menu"
 msgstr "メニューを閉じる"
 
-#. What a click on the sign at the start of the field does, and what VoiceOver calls it. Beside bubbles the search has no list.
+#. What a click on the sign at the start of the field does, and what VoiceOver calls it. The bubbles are the list while they stand beside it.
 #. {1} is words that are translated as well: s.mode.title()
 #, fuzzy
 msgid "Views, {1}"
@@ -1706,8 +1728,8 @@ msgstr "名前をコピー"
 
 #. The rows of the actions menu that only an emoji has.
 #, fuzzy
-msgid "Copy Unicode"
-msgstr "Unicodeをコピー"
+msgid "Copy Unicode Number"
+msgstr "Unicode番号をコピー"
 
 #. The rows of the actions menu that only an emoji has.
 #, fuzzy
@@ -2023,10 +2045,19 @@ msgstr "「{1}」を作成しました"
 msgid "Copied to {1}"
 msgstr "{1}にコピーしました"
 
-#. {1} is a name or a text of the user’s, left as it is: head_of(file_name(f.to), 60u64)
 #, fuzzy
-msgid "There is a “{1}” already"
-msgstr "「{1}」はすでにあります"
+msgid "Choose another name"
+msgstr "別の名前を選んでください"
+
+#, fuzzy
+msgid "Rename one of them first"
+msgstr "先にどちらかの名前を変更してください"
+
+#. {1} is a name or a text of the user’s, left as it is: head_of(file_name(f.to), 40u64)
+#. {2} is words that are translated as well: if f.deal is .Rename { "Choose another name" } else { "Rename one of them first" }
+#, fuzzy
+msgid "There is a “{1}” already. {2}"
+msgstr "「{1}」はすでにあります。{2}"
 
 #. {1} is a name or a text of the user’s, left as it is: name
 #. {2} is words that are translated as well: if why.trim().len() > 0u64 { ": ${one_line(why.trim(), 80u64)}" } else { "" }
@@ -2120,7 +2151,7 @@ msgstr "並べ替え"
 msgid "Show"
 msgstr "表示"
 
-#. The button at the end of the field. In the search it is only its small sign until a kind was chosen, so that nothing pulls the eye from the results.
+#. The button at the end of the field. In the search it is only its small sign until a kind was chosen, so that nothing pulls the eye from the results. Then it is as wide as the button of a row, and its sign stands over the one of that.
 #. {1} is words that are translated as well: filter_name(s)
 #, fuzzy
 msgid "Filter: {1}"
@@ -2173,8 +2204,8 @@ msgstr "読み取れません"
 
 #. Read an export. A damaged file is refused as a whole; a damaged entry is only left out.
 #, fuzzy
-msgid "Bloodcast can’t read .rayconfig files yet"
-msgstr "Bloodcastはまだ.rayconfigファイルを読み取れません"
+msgid "Bloodcast can’t read this kind of export. Export your snippets or quicklinks as .json instead"
+msgstr "この形式のエクスポートはBloodcastでは読み込めません。スニペットやクイックリンクを.jsonで書き出してください"
 
 #. Read an export. A damaged file is refused as a whole; a damaged entry is only left out.
 #, fuzzy
@@ -2496,6 +2527,12 @@ msgstr "GitHubのリリースより"
 msgid "These notes came with Bloodcast"
 msgstr "Bloodcastに付属のリリースノート"
 
+#. What VoiceOver says of the notes: the version while they are at their start, and then the part.
+#. {1} is a name or a text of the user’s, left as it is: log_version(s)
+#, fuzzy
+msgid "What’s New in {1}"
+msgstr "{1}の新機能"
+
 #. Rows for the found files. Until the answer to the newest letters or filter comes, those that no longer fit are left out, so that Return never opens one of them.
 #, fuzzy
 msgid "Recent"
@@ -2629,18 +2666,6 @@ msgstr "表"
 #, fuzzy
 msgid "Tails"
 msgstr "裏"
-
-#. Save what the settings window changed, and what could not be saved before.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not write settings.txt. Check that file in {1}"
-msgstr "settings.txtに書き込めませんでした。{1}にあるファイルを確認してください"
-
-#. Save what the settings window changed, and what could not be saved before.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not write bindings.tsv. Check that file in {1}"
-msgstr "bindings.tsvに書き込めませんでした。{1}にあるファイルを確認してください"
 
 #, fuzzy
 msgid "This desktop lets no app have shortcuts. Settings says what to do"
@@ -3345,24 +3370,6 @@ msgstr "編集"
 msgid "Edit commands.tsv"
 msgstr "commands.tsvを編集"
 
-#. Open the actions for the selected result, its main action first.
-#. {1} is a name or a text of the user’s, left as it is: item.title
-#, fuzzy
-msgid "Hide {1}"
-msgstr "{1}を隠す"
-
-#. Open the actions for the selected result, its main action first.
-#. {1} is a name or a text of the user’s, left as it is: item.title
-#, fuzzy
-msgid "Restart {1}"
-msgstr "{1}を再起動"
-
-#. Open the actions for the selected result, its main action first.
-#. {1} is a name or a text of the user’s, left as it is: item.title
-#, fuzzy
-msgid "Quit {1}"
-msgstr "{1}を終了"
-
 #. A button: puts the text into the search field, to go on typing
 #, fuzzy
 msgid "Fill In"
@@ -3398,6 +3405,11 @@ msgstr "設定"
 #, fuzzy
 msgid "Start"
 msgstr "開始"
+
+#. What Return does with `item`. The row shows it beside the key.
+#, fuzzy
+msgid "Look Up"
+msgstr "調べる"
 
 #. A button: opens a website that translates
 #, fuzzy
@@ -3477,6 +3489,11 @@ msgstr "ピン留めを解除しました"
 
 #. What is wanted again and again goes to the top: a copy in its history, everything else in the search.
 #, fuzzy
+msgid "This can’t be a favorite"
+msgstr "これはお気に入りにできません"
+
+#. What is wanted again and again goes to the top: a copy in its history, everything else in the search.
+#, fuzzy
 msgid "Removed from Favorites"
 msgstr "お気に入りから削除しました"
 
@@ -3484,21 +3501,6 @@ msgstr "お気に入りから削除しました"
 #, fuzzy
 msgid "Added to Favorites"
 msgstr "お気に入りに追加しました"
-
-#. Said once something is copied
-#, fuzzy
-msgid "Copied"
-msgstr "コピーしました"
-
-#. A menu row: copy everything that is known of it
-#, fuzzy
-msgid "All"
-msgstr "すべて"
-
-#. What to say after the choice called `label` copied something.
-#, fuzzy
-msgid "Everything copied"
-msgstr "すべてコピーしました"
 
 #. Said once something is deleted
 #, fuzzy
@@ -3615,6 +3617,24 @@ msgstr "{1}までスリープさせない"
 #, fuzzy
 msgid "Find “{1}” in {2}"
 msgstr "「{1}」を{2}で検索"
+
+#. Add what the small sentence `typed` asks for.
+#. {1} is a name or a text of the user’s, left as it is: a.name
+#, fuzzy
+msgid "Quit {1}"
+msgstr "{1}を終了"
+
+#. Add what the small sentence `typed` asks for.
+#. {1} is a name or a text of the user’s, left as it is: a.name
+#, fuzzy
+msgid "Hide {1}"
+msgstr "{1}を隠す"
+
+#. Add what the small sentence `typed` asks for.
+#. {1} is a name or a text of the user’s, left as it is: a.name
+#, fuzzy
+msgid "Restart {1}"
+msgstr "{1}を再起動"
 
 msgid "Jan"
 msgstr "1月"
@@ -4822,7 +4842,7 @@ msgstr "続ける"
 
 #. The rows for the command `line`: itself, then those typed before that have it in them.
 #, fuzzy
-msgid "Run a command"
+msgid "Run a Command"
 msgstr "コマンドを実行"
 
 #. `translate good morning to german`, or without a language into the one of the browser.
@@ -4896,18 +4916,13 @@ msgstr "最新のダウンロード"
 
 #. Commands for Bloodcast itself, which are always there.
 #, fuzzy
-msgid "Run a Command"
-msgstr "コマンドを実行"
-
-#. Commands for Bloodcast itself, which are always there.
-#, fuzzy
 msgid "Shortcuts & Aliases"
 msgstr "ショートカットとエイリアス"
 
 #. Commands for Bloodcast itself, which are always there.
 #, fuzzy
-msgid "Reload Commands and Snippets"
-msgstr "コマンドとスニペットを再読み込み"
+msgid "Reload Your Files"
+msgstr "自分のファイルを再読み込み"
 
 #. Index `.app` bundles from the places macOS keeps them and `~/Applications`, descending one folder deep (for example `Utilities`). Nobody can delete them, so there is no need to look, which macOS would have to ask the user for.
 #, fuzzy
@@ -5296,14 +5311,17 @@ msgstr "音量"
 msgid "Volume {1}%"
 msgstr "音量 {1}%"
 
+#. What to say after the change `what`, see `Native.volume`, and whether it worked.
 #, fuzzy
 msgid "This microphone can’t be muted"
 msgstr "このマイクはミュートできません"
 
+#. What to say after the change `what`, see `Native.volume`, and whether it worked.
 #, fuzzy
 msgid "This output has no volume control"
 msgstr "この出力先は音量を調節できません"
 
+#. What to say after the change `what`, see `Native.volume`, and whether it worked.
 #, fuzzy
 msgid "Microphone"
 msgstr "マイク"
@@ -5691,11 +5709,10 @@ msgstr "1 {3}あたり{1}分{2}秒"
 msgid "So far"
 msgstr "ここまでの答え"
 
-#. The row that opens the notes about this version, on Linux in the browser, or `None` where it has no number.
-#. {1} is a name or a text of the user’s, left as it is: s.news.own
+#. The row that does what the button in the footer does, for the keyboard.
 #, fuzzy
-msgid "What’s New in {1}"
-msgstr "{1}の新機能"
+msgid "Update available"
+msgstr "アップデートがあります"
 
 #. What Settings says about it.
 #. {1} is a name or a text of the user’s, left as it is: newer
@@ -5882,8 +5899,8 @@ msgid "Windows of other apps on this desktop appear here"
 msgstr "このデスクトップにあるほかのアプリのウインドウがここに表示されます"
 
 #, fuzzy
-msgid "Reads those of Chrome, Edge, Brave, Vivaldi, Opera and Firefox"
-msgstr "Chrome、Edge、Brave、Vivaldi、Opera、Firefoxのブックマークを読み取ります"
+msgid "Bookmarks from Chrome, Firefox and the like appear here"
+msgstr "ChromeやFirefoxなどのブックマークがここに表示されます"
 
 #, fuzzy
 msgid "Type one here, or note and some words in the search"
@@ -5997,14 +6014,9 @@ msgstr "単語数"
 msgid "Last opened"
 msgstr "最後に開いた日時"
 
-#. Draw the whole palette from `s`: a translucent glass panel with a borderless search field, icon rows and a sheet beside texts. It is all greys, so that nothing pulls the eye from the results.
-#, fuzzy
-msgid "Update available"
-msgstr "アップデートがあります"
-
 #. What there is to say about a folder that shows nothing.
 #, fuzzy
-msgid "Bloodcast may not look into it"
+msgid "Bloodcast can’t look into it"
 msgstr "Bloodcastにはこのフォルダを見る許可がありません"
 
 #. What there is to say about a folder that shows nothing.
@@ -6230,7 +6242,7 @@ msgstr "このウインドウはフルスクリーンです。「フルスクリ
 
 #. Where `spot` takes the window. `areas` are the usable parts of the displays, without the menu bar and the Dock.
 #, fuzzy
-msgid "This window was not moved by Bloodcast"
+msgid "Bloodcast has not moved this window"
 msgstr "このウインドウはBloodcastで移動したものではありません"
 
 #. Where `spot` takes the window. `areas` are the usable parts of the displays, without the menu bar and the Dock.
@@ -6243,21 +6255,26 @@ msgstr "ディスプレイは1台だけです"
 msgid "Moving windows needs the permission that pasting needs"
 msgstr "ウインドウの移動には、ペーストと同じ許可が必要です"
 
-#. Move the window in front, or say why that can't be done.
-#. {1} is a name or a text of the user’s, left as it is: app
+#. Go on with `e` after the answer `told` to its last question.
+#, fuzzy
+msgid "That window is not there any more"
+msgstr "そのウインドウはもうありません"
+
+#. Go on with `e` after the answer `told` to its last question.
+#, fuzzy
+msgid "This window can’t be changed"
+msgstr "このウインドウは変更できません"
+
+#. Go on with `e` after the answer `told` to its last question.
+#. {1} is a name or a text of the user’s, left as it is: e.app
 #, fuzzy
 msgid "{1} has no window that can be moved"
 msgstr "{1}には移動できるウインドウがありません"
 
-#. Move the window in front, or say why that can't be done.
+#. Go on with `e` after the answer `told` to its last question.
 #, fuzzy
 msgid "There is no window in front"
 msgstr "最前面のウインドウがありません"
-
-#. Move the window in front, or say why that can't be done.
-#, fuzzy
-msgid "This window can’t be changed"
-msgstr "このウインドウは変更できません"
 
 #, fuzzy
 msgid "Icon of Bloodcast"

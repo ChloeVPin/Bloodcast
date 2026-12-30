@@ -383,7 +383,7 @@ msgid "Process ID copied"
 msgstr "Proceso ID nukopijuotas"
 
 #, fuzzy
-msgid "Unicode copied"
+msgid "Unicode Number copied"
 msgstr "Unikodas nukopijuotas"
 
 #, fuzzy
@@ -605,17 +605,6 @@ msgstr "Pažymėtam tekstui nuskaityti reikia to paties leidimo kaip ir įklijuo
 msgid "Too much is selected to fill it in"
 msgstr "Pažymėta per daug teksto, įterpti nepavyks"
 
-#. In place of the name of an app: The app does not answer
-#, fuzzy
-msgid "The app"
-msgstr "Programa"
-
-#. Why there is no selected text from `app`, after what `Native.selected_text` said.
-#. {1} is words that are translated as well: if app.len() > 0u64 { app.clone() } else { "The app" }
-#, fuzzy
-msgid "{1} does not answer. Try again in a moment"
-msgstr "{1} neatsako. Netrukus bandykite dar kartą"
-
 #. Why there is no selected text from `app`, after what `Native.selected_text` said.
 #. {1} is a name or a text of the user’s, left as it is: app
 #, fuzzy
@@ -626,6 +615,16 @@ msgstr "Programoje „{1}“ nepažymėta jokio teksto"
 #, fuzzy
 msgid "No text is selected"
 msgstr "Nepažymėta jokio teksto"
+
+#. In place of the name of an app: The app does not answer
+#, fuzzy
+msgid "The app"
+msgstr "Programa"
+
+#. {1} is words that are translated as well: if app.len() > 0u64 { app.clone() } else { "The app" }
+#, fuzzy
+msgid "{1} does not answer. Try again in a moment"
+msgstr "{1} neatsako. Netrukus bandykite dar kartą"
 
 #. Look up what goes into `t` and use it.
 #, fuzzy
@@ -724,10 +723,6 @@ msgstr "„macOS“ neužrakino ekrano"
 msgid "The screen did not lock. Your desktop may need a screen locker"
 msgstr "Ekranas neužsirakino. Gali reikėti ekrano užrakinimo programos"
 
-#, fuzzy
-msgid "That window is not there any more"
-msgstr "Šio lango nebėra"
-
 #. Register the shortcut from the settings, or say that there is none, and those of the bindings. When another app has the same one, macOS lets both answer and does not tell, unless that app keeps it for itself.
 #. {1} is a name or a text of the user’s, left as it is: caps
 #, fuzzy
@@ -750,8 +745,8 @@ msgstr "Darbalaukio aplinka nepriėmė klavišų {1}. Pasirinkite kitus nustatym
 #. {1} is a name or a text of the user’s, left as it is: caps
 #. {2} is a name or a text of the user’s, left as it is: owner
 #, fuzzy
-msgid "{1} is already the shortcut for {2}"
-msgstr "Klavišai {1} jau priskirti: {2}"
+msgid "{1} is already the shortcut for {2}. Type another one"
+msgstr "Klavišai {1} jau priskirti: {2}. Nurodykite kitus"
 
 #. Switch to the shortcut that was just recorded, for Bloodcast itself or for a target. When it cannot be had, the old one stays. All shortcuts are registered again either way, because recording gave them back.
 #, fuzzy
@@ -769,31 +764,31 @@ msgstr "Darbalaukio aplinka"
 #. Switch to the shortcut that was just recorded, for Bloodcast itself or for a target. When it cannot be had, the old one stays. All shortcuts are registered again either way, because recording gave them back.
 #. {1} is a name or a text of the user’s, left as it is: caps
 #, fuzzy
-msgid "macOS uses {1} itself. Record another one"
+msgid "macOS uses {1} itself. Type another one"
 msgstr "Klavišus {1} naudoja pati „macOS“. Nurodykite kitus"
 
 #. Switch to the shortcut that was just recorded, for Bloodcast itself or for a target. When it cannot be had, the old one stays. All shortcuts are registered again either way, because recording gave them back.
 #. {1} is a name or a text of the user’s, left as it is: caps
 #, fuzzy
-msgid "Your desktop uses {1} itself. Record another one"
+msgid "Your desktop uses {1} itself. Type another one"
 msgstr "Klavišus {1} naudoja pati darbalaukio aplinka. Nurodykite kitus"
 
 #. Switch to the shortcut that was just recorded, for Bloodcast itself or for a target. When it cannot be had, the old one stays. All shortcuts are registered again either way, because recording gave them back.
 #. {1} is a name or a text of the user’s, left as it is: caps
 #, fuzzy
-msgid "Another app keeps {1} for itself. Record another one"
+msgid "Another app keeps {1} for itself. Type another one"
 msgstr "Klavišus {1} pasilaiko kita programa. Nurodykite kitus"
 
 #. Switch to the shortcut that was just recorded, for Bloodcast itself or for a target. When it cannot be had, the old one stays. All shortcuts are registered again either way, because recording gave them back.
 #. {1} is a name or a text of the user’s, left as it is: caps
 #, fuzzy
-msgid "macOS refused {1}. Record another one"
+msgid "macOS refused {1}. Type another one"
 msgstr "„macOS“ nepriėmė klavišų {1}. Nurodykite kitus"
 
 #. Switch to the shortcut that was just recorded, for Bloodcast itself or for a target. When it cannot be had, the old one stays. All shortcuts are registered again either way, because recording gave them back.
 #. {1} is a name or a text of the user’s, left as it is: caps
 #, fuzzy
-msgid "Your desktop refused {1}. Record another one"
+msgid "Your desktop refused {1}. Type another one"
 msgstr "Darbalaukio aplinka nepriėmė klavišų {1}. Nurodykite kitus"
 
 #. Switch to the shortcut that was just recorded, for Bloodcast itself or for a target. When it cannot be had, the old one stays. All shortcuts are registered again either way, because recording gave them back.
@@ -866,6 +861,26 @@ msgstr "Nauja nuoroda"
 #, fuzzy
 msgid "Save as Link"
 msgstr "Įrašyti kaip nuorodą"
+
+#. A button: copy to the clipboard
+#, fuzzy
+msgid "Copy"
+msgstr "Kopijuoti"
+
+#. Said once something is copied
+#, fuzzy
+msgid "Copied"
+msgstr "Nukopijuota"
+
+#. A menu row: copy everything that is known of it
+#, fuzzy
+msgid "All"
+msgstr "Viskas"
+
+#. What to say after the choice called `label` copied something.
+#, fuzzy
+msgid "Everything copied"
+msgstr "Viskas nukopijuota"
 
 #. The name of a script and how many of its questions are asked
 #. {1} is a name or a text of the user’s, left as it is: name
@@ -1002,11 +1017,6 @@ msgstr "Toliau"
 msgid "Open"
 msgstr "Atidaryti"
 
-#. A button: copy to the clipboard
-#, fuzzy
-msgid "Copy"
-msgstr "Kopijuoti"
-
 #. A button: run the command or script
 #, fuzzy
 msgid "Run"
@@ -1126,6 +1136,18 @@ msgstr "Radianais"
 #, fuzzy
 msgid "The angle is in radians. Type 30° for degrees"
 msgstr "Kampas nurodytas radianais. Laipsniams įveskite 30°"
+
+#. Save what the settings window changed, and what could not be saved before.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not write settings.txt. Check that file in {1}"
+msgstr "Nepavyko įrašyti settings.txt. Patikrinkite šį failą aplanke {1}"
+
+#. Save what the settings window changed, and what could not be saved before.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not write bindings.tsv. Check that file in {1}"
+msgstr "Nepavyko įrašyti bindings.tsv. Patikrinkite šį failą aplanke {1}"
 
 msgid "{1} minute ago"
 msgid_plural "{1} minutes ago"
@@ -1532,17 +1554,17 @@ msgstr "UTC"
 msgid "In {1}"
 msgstr "Liko {1}"
 
-#. What a click on the sign at the start of the field does, and what VoiceOver calls it. Beside bubbles the search has no list.
+#. What a click on the sign at the start of the field does, and what VoiceOver calls it. The bubbles are the list while they stand beside it.
 #, fuzzy
 msgid "Back"
 msgstr "Atgal"
 
-#. What a click on the sign at the start of the field does, and what VoiceOver calls it. Beside bubbles the search has no list.
+#. What a click on the sign at the start of the field does, and what VoiceOver calls it. The bubbles are the list while they stand beside it.
 #, fuzzy
 msgid "Close Menu"
 msgstr "Uždaryti meniu"
 
-#. What a click on the sign at the start of the field does, and what VoiceOver calls it. Beside bubbles the search has no list.
+#. What a click on the sign at the start of the field does, and what VoiceOver calls it. The bubbles are the list while they stand beside it.
 #. {1} is words that are translated as well: s.mode.title()
 #, fuzzy
 msgid "Views, {1}"
@@ -1746,8 +1768,8 @@ msgstr "Kopijuoti pavadinimą"
 
 #. The rows of the actions menu that only an emoji has.
 #, fuzzy
-msgid "Copy Unicode"
-msgstr "Kopijuoti unikodą"
+msgid "Copy Unicode Number"
+msgstr "Kopijuoti unikodo numerį"
 
 #. The rows of the actions menu that only an emoji has.
 #, fuzzy
@@ -2063,10 +2085,19 @@ msgstr "Sukurta „{1}“"
 msgid "Copied to {1}"
 msgstr "Nukopijuota į {1}"
 
-#. {1} is a name or a text of the user’s, left as it is: head_of(file_name(f.to), 60u64)
 #, fuzzy
-msgid "There is a “{1}” already"
-msgstr "„{1}“ jau yra"
+msgid "Choose another name"
+msgstr "Pasirinkite kitą pavadinimą"
+
+#, fuzzy
+msgid "Rename one of them first"
+msgstr "Pirma pervadinkite vieną iš jų"
+
+#. {1} is a name or a text of the user’s, left as it is: head_of(file_name(f.to), 40u64)
+#. {2} is words that are translated as well: if f.deal is .Rename { "Choose another name" } else { "Rename one of them first" }
+#, fuzzy
+msgid "There is a “{1}” already. {2}"
+msgstr "„{1}“ jau yra. {2}"
 
 #. {1} is a name or a text of the user’s, left as it is: name
 #. {2} is words that are translated as well: if why.trim().len() > 0u64 { ": ${one_line(why.trim(), 80u64)}" } else { "" }
@@ -2160,7 +2191,7 @@ msgstr "Rikiavimas"
 msgid "Show"
 msgstr "Rodyti"
 
-#. The button at the end of the field. In the search it is only its small sign until a kind was chosen, so that nothing pulls the eye from the results.
+#. The button at the end of the field. In the search it is only its small sign until a kind was chosen, so that nothing pulls the eye from the results. Then it is as wide as the button of a row, and its sign stands over the one of that.
 #. {1} is words that are translated as well: filter_name(s)
 #, fuzzy
 msgid "Filter: {1}"
@@ -2215,8 +2246,8 @@ msgstr "Nepavyksta perskaityti"
 
 #. Read an export. A damaged file is refused as a whole; a damaged entry is only left out.
 #, fuzzy
-msgid "Bloodcast can’t read .rayconfig files yet"
-msgstr "„Bloodcast“ dar negali skaityti .rayconfig failų"
+msgid "Bloodcast can’t read this kind of export. Export your snippets or quicklinks as .json instead"
+msgstr "„Bloodcast“ negali perskaityti tokio eksporto. Eksportuokite fragmentus ar nuorodas kaip .json"
 
 #. Read an export. A damaged file is refused as a whole; a damaged entry is only left out.
 #, fuzzy
@@ -2540,6 +2571,12 @@ msgstr "Iš „GitHub“ paskelbtos versijos"
 msgid "These notes came with Bloodcast"
 msgstr "Šis aprašas gautas kartu su „Bloodcast“"
 
+#. What VoiceOver says of the notes: the version while they are at their start, and then the part.
+#. {1} is a name or a text of the user’s, left as it is: log_version(s)
+#, fuzzy
+msgid "What’s New in {1}"
+msgstr "Kas naujo versijoje {1}"
+
 #. Rows for the found files. Until the answer to the newest letters or filter comes, those that no longer fit are left out, so that Return never opens one of them.
 #, fuzzy
 msgid "Recent"
@@ -2673,18 +2710,6 @@ msgstr "Herbas"
 #, fuzzy
 msgid "Tails"
 msgstr "Skaičius"
-
-#. Save what the settings window changed, and what could not be saved before.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not write settings.txt. Check that file in {1}"
-msgstr "Nepavyko įrašyti settings.txt. Patikrinkite šį failą aplanke {1}"
-
-#. Save what the settings window changed, and what could not be saved before.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not write bindings.tsv. Check that file in {1}"
-msgstr "Nepavyko įrašyti bindings.tsv. Patikrinkite šį failą aplanke {1}"
 
 #, fuzzy
 msgid "This desktop lets no app have shortcuts. Settings says what to do"
@@ -3389,24 +3414,6 @@ msgstr "Redaguoti"
 msgid "Edit commands.tsv"
 msgstr "Redaguoti commands.tsv"
 
-#. Open the actions for the selected result, its main action first.
-#. {1} is a name or a text of the user’s, left as it is: item.title
-#, fuzzy
-msgid "Hide {1}"
-msgstr "Slėpti „{1}“"
-
-#. Open the actions for the selected result, its main action first.
-#. {1} is a name or a text of the user’s, left as it is: item.title
-#, fuzzy
-msgid "Restart {1}"
-msgstr "Paleisti „{1}“ iš naujo"
-
-#. Open the actions for the selected result, its main action first.
-#. {1} is a name or a text of the user’s, left as it is: item.title
-#, fuzzy
-msgid "Quit {1}"
-msgstr "Uždaryti „{1}“"
-
 #. A button: puts the text into the search field, to go on typing
 #, fuzzy
 msgid "Fill In"
@@ -3442,6 +3449,11 @@ msgstr "Nustatyti"
 #, fuzzy
 msgid "Start"
 msgstr "Paleisti"
+
+#. What Return does with `item`. The row shows it beside the key.
+#, fuzzy
+msgid "Look Up"
+msgstr "Ieškoti"
 
 #. A button: opens a website that translates
 #, fuzzy
@@ -3521,6 +3533,11 @@ msgstr "Atsegta"
 
 #. What is wanted again and again goes to the top: a copy in its history, everything else in the search.
 #, fuzzy
+msgid "This can’t be a favorite"
+msgstr "To negalima pridėti prie mėgstamų"
+
+#. What is wanted again and again goes to the top: a copy in its history, everything else in the search.
+#, fuzzy
 msgid "Removed from Favorites"
 msgstr "Pašalinta iš mėgstamų"
 
@@ -3528,21 +3545,6 @@ msgstr "Pašalinta iš mėgstamų"
 #, fuzzy
 msgid "Added to Favorites"
 msgstr "Pridėta prie mėgstamų"
-
-#. Said once something is copied
-#, fuzzy
-msgid "Copied"
-msgstr "Nukopijuota"
-
-#. A menu row: copy everything that is known of it
-#, fuzzy
-msgid "All"
-msgstr "Viskas"
-
-#. What to say after the choice called `label` copied something.
-#, fuzzy
-msgid "Everything copied"
-msgstr "Viskas nukopijuota"
 
 #. Said once something is deleted
 #, fuzzy
@@ -3659,6 +3661,24 @@ msgstr "Neleisti užmigti iki {1}"
 #, fuzzy
 msgid "Find “{1}” in {2}"
 msgstr "{2}: ieškoti „{1}“"
+
+#. Add what the small sentence `typed` asks for.
+#. {1} is a name or a text of the user’s, left as it is: a.name
+#, fuzzy
+msgid "Quit {1}"
+msgstr "Uždaryti „{1}“"
+
+#. Add what the small sentence `typed` asks for.
+#. {1} is a name or a text of the user’s, left as it is: a.name
+#, fuzzy
+msgid "Hide {1}"
+msgstr "Slėpti „{1}“"
+
+#. Add what the small sentence `typed` asks for.
+#. {1} is a name or a text of the user’s, left as it is: a.name
+#, fuzzy
+msgid "Restart {1}"
+msgstr "Paleisti „{1}“ iš naujo"
 
 msgid "Jan"
 msgstr "saus."
@@ -4882,8 +4902,8 @@ msgstr "Tęsti"
 
 #. The rows for the command `line`: itself, then those typed before that have it in them.
 #, fuzzy
-msgid "Run a command"
-msgstr "Vykdykite komandą"
+msgid "Run a Command"
+msgstr "Vykdyti komandą"
 
 #. `translate good morning to german`, or without a language into the one of the browser.
 #. {1} is a name or a text of the user’s, left as it is: head_of(text, 40u64)
@@ -4958,18 +4978,13 @@ msgstr "Naujausi atsisiuntimai"
 
 #. Commands for Bloodcast itself, which are always there.
 #, fuzzy
-msgid "Run a Command"
-msgstr "Vykdyti komandą"
-
-#. Commands for Bloodcast itself, which are always there.
-#, fuzzy
 msgid "Shortcuts & Aliases"
 msgstr "Spartieji klavišai ir pseudonimai"
 
 #. Commands for Bloodcast itself, which are always there.
 #, fuzzy
-msgid "Reload Commands and Snippets"
-msgstr "Iš naujo įkelti komandas ir fragmentus"
+msgid "Reload Your Files"
+msgstr "Iš naujo įkelti jūsų failus"
 
 #. Index `.app` bundles from the places macOS keeps them and `~/Applications`, descending one folder deep (for example `Utilities`). Nobody can delete them, so there is no need to look, which macOS would have to ask the user for.
 #, fuzzy
@@ -5358,14 +5373,17 @@ msgstr "Garsumas"
 msgid "Volume {1}%"
 msgstr "Garsumas {1} %"
 
+#. What to say after the change `what`, see `Native.volume`, and whether it worked.
 #, fuzzy
 msgid "This microphone can’t be muted"
 msgstr "Šio mikrofono nutildyti negalima"
 
+#. What to say after the change `what`, see `Native.volume`, and whether it worked.
 #, fuzzy
 msgid "This output has no volume control"
 msgstr "Šio garso išvesties įrenginio garsumo reguliuoti negalima"
 
+#. What to say after the change `what`, see `Native.volume`, and whether it worked.
 #, fuzzy
 msgid "Microphone"
 msgstr "Mikrofonas"
@@ -5757,11 +5775,10 @@ msgstr "{1}:{2} min. / {3}"
 msgid "So far"
 msgstr "Kol kas"
 
-#. The row that opens the notes about this version, on Linux in the browser, or `None` where it has no number.
-#. {1} is a name or a text of the user’s, left as it is: s.news.own
+#. The row that does what the button in the footer does, for the keyboard.
 #, fuzzy
-msgid "What’s New in {1}"
-msgstr "Kas naujo versijoje {1}"
+msgid "Update available"
+msgstr "Yra atnaujinimas"
 
 #. What Settings says about it.
 #. {1} is a name or a text of the user’s, left as it is: newer
@@ -5948,8 +5965,8 @@ msgid "Windows of other apps on this desktop appear here"
 msgstr "Čia bus rodomi kitų programų langai šiame darbalaukyje"
 
 #, fuzzy
-msgid "Reads those of Chrome, Edge, Brave, Vivaldi, Opera and Firefox"
-msgstr "Skaito „Chrome“, „Edge“, „Brave“, „Vivaldi“, „Opera“ ir „Firefox“ žymes"
+msgid "Bookmarks from Chrome, Firefox and the like appear here"
+msgstr "Čia atsiranda „Chrome“, „Firefox“ ir panašių naršyklių žymės"
 
 #, fuzzy
 msgid "Type one here, or note and some words in the search"
@@ -6063,14 +6080,9 @@ msgstr "Žodžiai"
 msgid "Last opened"
 msgstr "Paskutinį kartą atidaryta"
 
-#. Draw the whole palette from `s`: a translucent glass panel with a borderless search field, icon rows and a sheet beside texts. It is all greys, so that nothing pulls the eye from the results.
-#, fuzzy
-msgid "Update available"
-msgstr "Yra atnaujinimas"
-
 #. What there is to say about a folder that shows nothing.
 #, fuzzy
-msgid "Bloodcast may not look into it"
+msgid "Bloodcast can’t look into it"
 msgstr "„Bloodcast“ neturi leidimo čia žiūrėti"
 
 #. What there is to say about a folder that shows nothing.
@@ -6296,7 +6308,7 @@ msgstr "Langas rodomas per visą ekraną. Išeiti galima komanda „Perjungti vi
 
 #. Where `spot` takes the window. `areas` are the usable parts of the displays, without the menu bar and the Dock.
 #, fuzzy
-msgid "This window was not moved by Bloodcast"
+msgid "Bloodcast has not moved this window"
 msgstr "Šio lango „Bloodcast“ neperkėlė"
 
 #. Where `spot` takes the window. `areas` are the usable parts of the displays, without the menu bar and the Dock.
@@ -6309,21 +6321,26 @@ msgstr "Yra tik vienas ekranas"
 msgid "Moving windows needs the permission that pasting needs"
 msgstr "Langams perkelti reikia to paties leidimo kaip ir įklijuojant"
 
-#. Move the window in front, or say why that can't be done.
-#. {1} is a name or a text of the user’s, left as it is: app
+#. Go on with `e` after the answer `told` to its last question.
+#, fuzzy
+msgid "That window is not there any more"
+msgstr "Šio lango nebėra"
+
+#. Go on with `e` after the answer `told` to its last question.
+#, fuzzy
+msgid "This window can’t be changed"
+msgstr "Šio lango pakeisti negalima"
+
+#. Go on with `e` after the answer `told` to its last question.
+#. {1} is a name or a text of the user’s, left as it is: e.app
 #, fuzzy
 msgid "{1} has no window that can be moved"
 msgstr "„{1}“ neturi lango, kurį būtų galima perkelti"
 
-#. Move the window in front, or say why that can't be done.
+#. Go on with `e` after the answer `told` to its last question.
 #, fuzzy
 msgid "There is no window in front"
 msgstr "Nėra aktyvaus lango"
-
-#. Move the window in front, or say why that can't be done.
-#, fuzzy
-msgid "This window can’t be changed"
-msgstr "Šio lango pakeisti negalima"
 
 #, fuzzy
 msgid "Icon of Bloodcast"

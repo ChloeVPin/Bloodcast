@@ -248,6 +248,17 @@ fn Shelf.drop_large_but(mut h: Shelf, mut sh: ui.Window, keep: Vec<ArtSpec>) nee
 /// What `Native.draw_icon` calls it: the icon of a file, one of `native/icons.inc`, or an emoji, these two maybe on a tile.
 fn ArtSpec.native_kind(a: ArtSpec) -> u64 { if a.kind is .File { 0u64 } else { (if a.kind is .Emoji { 2u64 } else { 1u64 }) + if a.tile { 4u64 } else { 0u64 } } }
 
+/// Have the icons of the first `limit` files made on other threads, until `prepare` asks for them.
+fn begin_art(art: Vec<ArtSpec>, scale: f32, limit: u64) needs { Native } {
+    let ahead: u64 = 0
+    for a in art {
+        if ahead == limit { break }
+        if !(a.kind is .File) { continue }
+        Native.icon_ahead(a.size, scale, a.name)
+        ahead += 1u64
+    }
+}
+
 /// Draw the icons of the view that opens next, for the Bloodcast that replaces this one.
 fn keep_art(s: State) needs { Native } {
     let scale = if s.art.scale > 0.0 { s.art.scale } else { Native.scale(0u64) }
@@ -432,7 +443,11 @@ fn Shelf.prepare(mut h: Shelf, mut sh: ui.Window, wanted: Vec<ArtSpec>, seen: Ve
     let shows = false
     let until = std.sys.Clock.now() + ICON_WAIT_NS
     let bytes: Vec<u8> = []
-    for spec in wanted {
+    let missing: Vec<ArtSpec> = [spec.clone() for spec in wanted if !h.has(spec)]
+    // All of them at once, or each would wait for the one before.
+    begin_art(missing, scale, limit)
+    for spec in missing {
+        // It may be there twice.
         if h.has(spec) { continue }
         if spec.kind is .Thumb {
             let w = std.f32.round(spec.size * scale).to_u64()

@@ -288,6 +288,15 @@ test "the view of open windows lists them in order, finds them by title or app, 
     assert s.results.len() == 2u64 && first_title(s) == "Inbox"
     update(mut s, .ActivateSelected)
     assert s.action == .Raise(2)
+    // What can be done with its app, when that is known to run.
+    update(mut s, .OpenActions)
+    assert [m.label.clone() for m in s.menu.items] == ["Go to Window"]
+    update(mut s, .CloseMenu)
+    s.running = ["/A/Mail.app"]
+    update(mut s, .OpenActions)
+    assert [m.label.clone() for m in s.menu.items] == ["Go to Window", "Hide Mail", "Restart Mail", "Quit Mail"]
+    update(mut s, .Pick(3u64))
+    assert s.action == .QuitApp("/A/Mail.app")
     // Back leads to the search, as from any other view.
     update(mut s, .Back)
     assert s.mode is .All

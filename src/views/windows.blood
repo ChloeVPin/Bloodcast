@@ -422,7 +422,7 @@ pub fn plan_move(spot: Spot, window: Front, areas: Vec<Frame>, moved: Vec<Moved>
     let area = areas[at]
     let now = window.frame
     if spot is .Restore {
-        let .Some(i) = moved.find_index(|m| m.id == window.id && is_near(m.after, now)) else { return .Stays("This window was not moved by Bloodcast") }
+        let .Some(i) = moved.find_index(|m| m.id == window.id && is_near(m.after, now)) else { return .Stays("Bloodcast has not moved this window") }
         let back = moved[i].before
         return .To(kept_on(back, areas[display_of(back, areas)]))
     }
@@ -528,6 +528,17 @@ pub fn read_windows(told: str) -> Vec<OpenWindow> {
         let title = one_line(p[4], 200u64)
         out.push(OpenWindow { id: whole(p[0]).to_u64(), minimized: p[1] == "1", path: p[2].clone(), app: p[3].clone(), title: if title.len() > 0u64 { title } else { p[3].clone() } })
     }
+    out
+}
+
+/// What can be done with an app that runs, or with the one that a window belongs to.
+pub fn app_rows(s: State, item: ResultItem) -> Vec<MenuItem> {
+    let out: Vec<MenuItem> = []
+    if !(item.running || (item.kind is .Window && is_running(s.running, item.payload, false))) { return out }
+    let name = if item.kind is .Window && item.note.len() > 0u64 { item.note.clone() } else { item.title.clone() }
+    if can_hide(s) { out.push(MenuItem { label: "Hide $name", act: .Run(.HideApp(item.payload.clone())) }) }
+    out.push(MenuItem { label: "Restart $name", act: .Run(.RestartApp(item.payload.clone())) })
+    out.push(MenuItem { label: "Quit $name", act: .Run(.QuitApp(item.payload.clone())) })
     out
 }
 
