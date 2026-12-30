@@ -75,3 +75,17 @@ test "a line that is too long goes on below, at a blank or anywhere" {
 }
 
 priv fn wrapped_so() -> Vec<(str, Vec<u64>)> { [("", [0u64]), ("          ", [0u64]), ("aaaaaaaaaa b", [0u64, 11u64]), ("äääääääääää", [0u64, 20u64]), ("a\n", [0u64, 2u64])] }
+
+test "letters that are not all as wide break the lines where they really end" {
+    let e = Editor { path: "long", wraps: true, w: 2.0 * TEXT_X + BAR_W + 70.0, h: 100.0 }
+    e.fill("iiii iiii iiii MMMM\tä")
+    assert !e.measured
+    let widths: Vec<(str, f32)> = [(l.clone(), if l == "M" { 14.0 } else if l == "i" { 3.0 } else { 4.0 }) for l in e.unknown()]
+    assert widths.len() == 4u64
+    e.learn(widths)
+    assert e.measured && e.unknown().len() == 0u64 && e.lines[1u64] == 15u64
+    assert e.reach_of("iM", 2u64) == 17.0 && e.place_at("iM", 4.0) == 1u64 && e.place_at("iM", 11.0) == 2u64
+    // Another letter has to be measured first, and the ones that are known stay.
+    e.take(.Type("w"), 0.0)
+    assert !e.measured && e.unknown() == ["w"]
+}

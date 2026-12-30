@@ -14,6 +14,11 @@ test "bold, code and links are marked in a line" {
         ("2 \\* 3 and \\`", "2 * 3 and `"),
         ("one ` alone, ** too, and [this", "one ` alone, ** too, and [this"),
         ("Grüße **für** alle 🎉", "Grüße *für* alle 🎉"),
+        ("an *old* and _good_ word, ***both***", "an old and good word, *both*"),
+        ("snake_case_name, 2 * 3 * 4, *.txt and _x", "snake_case_name, 2 * 3 * 4, *.txt and _x"),
+        ("[![Build](https://a.b/c.svg)](https://a.b) x", "<Build|https://a.b> x"),
+        ("[![](https://a.b/c.svg)](https://a.b)![](https://a.b/d.png)", ""),
+        ("![A leaf](https://a.b/leaf.png)", "<A leaf|https://a.b/leaf.png>"),
     ] {
         assert seen(marked_up(c.0)) == c.1
     }
@@ -30,7 +35,7 @@ test "only pages of the web can be opened, and nothing else has a meaning" {
 
 test "notes come apart into headings, paragraphs, lists and code" {
     let body = "Intro that goes\non here.\n\n### New *views*\n\n- One\n  and more\n- **Two.** Yes\n1. First\n\n```sh\nbrew install x\n```\n---\n## \nThanks"
-    assert seen_lines(body) == "P Intro that goes on here.\nH New *views*\nI One and more\nI *Two.* Yes\nM 1. First\nC brew install x\nP Thanks"
+    assert seen_lines(body) == "P Intro that goes on here.\nH New views\nI One and more\nI *Two.* Yes\nM 1. First\nC brew install x\nP Thanks"
     assert note_lines("").len() == 0u64
 }
 
@@ -220,4 +225,29 @@ test "the last release section is visible in a rail with more than thirteen head
     let light = w.rect_of(side.child("glide").child("light")) ?? ui.Rect.zero()
     assert log_part(s) == 16u64 && light.h > 0.0 && light.y + light.h <= WIN_H - FOOTER_H
     assert w.rect_of(side.index(16u64)) == .Some(light) && w.rect_of(side.index(0u64)) is .None
+}
+
+test "code keeps how far it stands in, and a table comes apart into its lines" {
+    assert seen_lines("```\nif x {\n    y\n\n\tz\n}\n```") == "C if x {\nC     y\nC \nC     z\nC }"
+    assert seen_lines("Prices\n| Name | Price |\n|:-----|------:|\n| **Tea** | 2.50 |\n| a \\| b | |\nafter").replace(CELL, "/") == "P Prices\nB Name/Price\nT *Tea*/2.50\nT a | b/\nP after"
+}
+
+test "the columns of a table stand below each other, and the numbers end there" {
+    let blocks: Vec<(LogKind, str)> = []
+    markdown_blocks(mut blocks, "| Name | Price |\n|---|---|\n| Tea | 2 |\n| Coffee | 12.50 kg |\n| ${"long ".repeat(60u64)} | 3 |", "", false, |_| false)
+    let page = log_page(blocks, false, |t, _| t.len().to_f32() * 6.0)
+    let l = page.lines
+    assert l[0].kind is .Head && l[1].runs[0].x == 0.0
+    let ends: Vec<f32> = [l[i].runs[1].x + l[i].runs[1].w for i in 0..4]
+    assert ends.all(|e| std.f32.abs(e - ends[0]) < 0.01) && ends[0] <= LOG_TEXT_W
+    // What is too long goes on below, in its own column.
+    assert l.len() > 5u64 && l[4].runs.len() == 1u64 && l[4].runs[0].x == 0.0 && l[4].runs[0].w < LOG_TEXT_W - 30.0
+}
+
+test "a block of code has its room above and below, and its lines where they stood" {
+    let blocks: Vec<(LogKind, str)> = []
+    markdown_blocks(mut blocks, "```\na\n\n    b\n```", "", false, |_| false)
+    let l = log_page(blocks, false, |t, _| t.len().to_f32() * 6.0).lines
+    assert l.len() == 5u64 && l[0].runs.len() == 0u64 && l[4].runs.len() == 0u64 && l[2].runs.len() == 0u64
+    assert l[3].words[0].x - l[1].words[0].x == 24.0
 }

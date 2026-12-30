@@ -48,8 +48,14 @@ struct Row {
     stops: Vec<ui.authority.GlyphStop>
 }
 
+/// Whether its letters stand one after the other from the left, and none changes with the next.
+priv fn is_simple(text: str) -> bool {
+    for i in 0..text.len() { if text.byte(i) >= 0xD6u8 && text.byte(i) < 0xE3u8 { return false } }
+    true
+}
+
 /// How far from the start of a line each of its letters is. Between two Tabs they stand as they always do.
-priv fn row_stops(mut v: ui.View<Msg>, line: str, font: ui.Font, cell: f32) -> Vec<ui.authority.GlyphStop> {
+priv fn row_stops(mut v: ui.View<Msg>, e: Editor, line: str, font: ui.Font, cell: f32) -> Vec<ui.authority.GlyphStop> {
     let out: Vec<ui.authority.GlyphStop> = [ui.authority.GlyphStop { byte: 0, x: 0.0 }]
     let (at, x): (u64, f32) = (0, 0.0)
     for part in line.split("\t") {
@@ -60,7 +66,18 @@ priv fn row_stops(mut v: ui.View<Msg>, line: str, font: ui.Font, cell: f32) -> V
         }
         let plain = true
         for i in 0..part.len() { if part.byte(i) >= 128u8 { plain = false } }
-        if plain {
+        if e.wraps && is_simple(part) {
+            // Each as wide as it is alone, and what is over is shared out: a line is measured once, not each letter of it.
+            let (sum, wide) = (e.reach_of(part, part.len()), v.measure_text(part, font))
+            let (far, i): (f32, u64) = (0.0, 0)
+            while i < part.len() {
+                let next = std.text.next_grapheme(part, i)
+                far += e.reach_of(part[i..next], next - i)
+                out.push(ui.authority.GlyphStop { byte: at + next, x: x + far * wide / sum })
+                i = next
+            }
+            x += wide
+        } else if plain && !e.wraps {
             for i in 1u64..part.len() + 1u64 { out.push(ui.authority.GlyphStop { byte: at + i, x: x + i.to_f32() * cell }) }
             x += part.len().to_f32() * cell
         } else {
@@ -210,7 +227,7 @@ priv fn sheet(mut v: ui.View<Msg>, s: State, t: Tones, left: f32, top: f32) {
     placed(mut v, "card", SHEET_CARD.x, SHEET_CARD.y, SHEET_CARD.w, SHEET_CARD.h) { mut v =>
         v.rect("face", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { overlay: true, blocks_input: false, ..surface(s, t, t.card) }) })
     }
-    placed(mut v, "text", SHEET_TEXT.x, SHEET_TEXT.y, TEXT_W, TEXT_H) { mut v => draw_lines(mut v, s, e, t, left, top) }
+    placed(mut v, "text", SHEET_TEXT.x, SHEET_TEXT.y, TEXT_W, TEXT_H) { mut v => draw_lines(mut v, s, e, t, t.ink, left, top) }
     if e.most_left() > 0.0 { bar(mut v, t, e, true, left, SHEET_TEXT.x, SHEET_TEXT.y) }
     if e.most_top() > 0.0 { bar(mut v, t, e, false, top, SHEET_TEXT.x, SHEET_TEXT.y) }
     placed(mut v, "foot", 22.0, SHEET_H - 42.0, SHEET_W - 38.0, 42.0) { mut v =>
@@ -251,10 +268,10 @@ priv fn close_button(mut v: ui.View<Msg>, s: State, t: Tones) {
     }
 }
 
-/// The lines, `left` and `top` further than they are scrolled to.
-fn draw_lines(mut v: ui.View<Msg>, s: State, e: Editor, t: Tones, left: f32, top: f32) {
+/// The lines, `left` and `top` further than they are scrolled to, and the cursor in its color.
+fn draw_lines(mut v: ui.View<Msg>, s: State, e: Editor, t: Tones, caret_ink: ui.Color, left: f32, top: f32) {
     let over = !e.wraps
-    let font = ui.Font.sized(TEXT_PT, ui.FACE_MONO)
+    let font = if e.wraps { long_font() } else { ui.Font.sized(TEXT_PT, ui.FACE_MONO) }
     let cell = v.measure_text("0000000000", font) / 10.0
     let first = std.num.min(std.num.max<f32>((top - TEXT_Y) / TEXT_LINE, 0.0).to_u64(), e.lines.len() - 1u64)
     let last = std.num.min(std.num.max<f32>((top + e.h - TEXT_Y) / TEXT_LINE, 0.0).to_u64() + 1u64, e.lines.len())
@@ -267,7 +284,7 @@ fn draw_lines(mut v: ui.View<Msg>, s: State, e: Editor, t: Tones, left: f32, top
     for i in first..last {
         let (from, to) = e.line(i)
         let text = if i == here && e.coming.len() > 0u64 { "${e.text[from..e.caret]}${e.coming}${e.text[e.caret..to]}" } else { e.text[from..to].clone() }
-        rows.push(Row { i, from, stops: row_stops(mut v, text, font, cell), text })
+        rows.push(Row { i, from, stops: row_stops(mut v, e, text, font, cell), text })
     }
     let ink = v.style(ui.Style { font, color: .Some(t.ink), overlay: over, blocks_input: false })
     let l = Lines { all: if t.right { std.num.max<f32>(e.wide + 2.0 * TEXT_X, e.w + left) + BESIDE } else { e.w + left }, right: t.right }
@@ -320,13 +337,13 @@ fn draw_lines(mut v: ui.View<Msg>, s: State, e: Editor, t: Tones, left: f32, top
     // Blood's own field has the keyboard, at the line with the cursor. It shows only that: the words are above.
     let (from, to) = e.line(here)
     let line = "${e.text[from..e.caret]}${e.coming}${e.text[e.caret..to]}"
-    let stops = row_stops(mut v, line, font, cell)
+    let stops = row_stops(mut v, e, line, font, cell)
     let caret = e.caret - from + (if e.coming.len() > 0u64 { e.coming_at } else { 0u64 })
     let (x, y) = (TEXT_X + stop_x(stops, caret) - left, TEXT_Y + here.to_f32() * TEXT_LINE - top)
     let seen = x >= 0.0 && x <= e.w && y > -TEXT_LINE && y < e.h && lo == hi && e.takes()
     lies(mut v, over, "words", std.num.max<f32>(if t.right { e.w - x - CARET_W } else { x }, 0.0), std.num.max<f32>(y, 0.0), CARET_W, TEXT_LINE) { mut v =>
         let clear = ui.Color.clear()
-        let st = v.style(ui.Style { font, bg: .Some(clear), hover_bg: .Some(clear), pressed_bg: .Some(clear), color: .Some(clear), caret_ink: .Some(if seen { t.ink } else { clear }), pad: ui.Insets.zero(), overlay: over, blocks_input: false })
+        let st = v.style(ui.Style { font, bg: .Some(clear), hover_bg: .Some(clear), pressed_bg: .Some(clear), color: .Some(clear), caret_ink: .Some(if seen { caret_ink } else { clear }), pad: ui.Insets.zero(), overlay: over, blocks_input: false })
         v.field("field", if over { "${s.tongue.say(e.title)}, ${file_name(e.path)}" } else { e.title.clone() }, "", ui.FieldSpec { w: .Fill, h: .Fill, font: .Some(font), style: st }, |move _text| writes_in(e, .Let, 0.0))
         v.on_input(|move p: ui.InputEvent| -> ui.Reply<Msg> {
             match p.kind {

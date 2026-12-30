@@ -22,7 +22,8 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 
 | File | Holds |
 |---|---|
-| `main.blood` | The search window and the event loop |
+| `main.blood` | The search window, and how Bloodcast starts and ends |
+| `main_turn.blood` | One turn of the main loop, in its parts |
 | `actions.blood` | Carrying out actions, the clipboard, the shortcut |
 | `platform.blood` | Which system this is, and the words that differ |
 | `updates.blood` | Asking GitHub for the latest version, and telling of a newer one |
@@ -35,7 +36,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `hand.blood`, `native/mac/drag.m` | Moving the window with the pointer, and dragging something out of it into another app |
 | `guides.blood`, `native/mac/guides.m` | The guides, see [below](#guides). In no download |
 | `lookups.blood` | Asking, turn by turn, whether what was looked for in the background is there |
-| `selfcheck.blood`, `selfcheck_more.blood`, `selfcheck_bar.blood`, `selfcheck_apps.blood`, `selfcheck_trash.blood`, `selfcheck_filter.blood`, `selfcheck_ending.blood`, `selfcheck_extension.blood`, `selfcheck_account.blood`, `selfcheck_abilities.blood`, `selfcheck_align.blood` | The live self-check. The last one fails when words stand beside the lines of the [guides](#guides). New steps go into `selfcheck_more.blood` |
+| `selfcheck.blood`, `selfcheck_views.blood`, `selfcheck_more.blood`, `selfcheck_bar.blood`, `selfcheck_apps.blood`, `selfcheck_trash.blood`, `selfcheck_filter.blood`, `selfcheck_ending.blood`, `selfcheck_extension.blood`, `selfcheck_account.blood`, `selfcheck_abilities.blood`, `selfcheck_align.blood` | The live self-check. The last one fails when words stand beside the lines of the [guides](#guides). New steps go into `selfcheck_more.blood` |
 
 ### src/search
 
@@ -213,7 +214,7 @@ Another app, a disk or a server may never answer. So whatever asks one does that
 while, and an answer that comes late is thrown away: `ask.inc` does that for Accessibility. What was chosen meanwhile waits in
 `next_action` in `actions.blood`, or in `go_on_arranging` in `windows.blood` for the windows of other apps.
 
-`update` has no side effects. It records what should happen in `State`, and the loop in `main.blood`
+`update` has no side effects. It records what should happen in `State`, and the loop in `main_turn.blood`
 has it done. That is what makes nearly everything testable without a window.
 
 The window is layered, bottom to top: panel `NSGlassEffectView`, dark scrim, the Metal view with the

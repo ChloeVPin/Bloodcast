@@ -108,6 +108,23 @@ when next_page
 end
 ```
 
+A form stands behind the button that opens it, and what was said is there as `{answer.ID}` in the block that the button leads to. A question inside that block comes too late:
+
+```text
+row Add a Task
+do add
+label Add
+question name Name
+question notes Notes
+kind long
+
+[do add]
+fetch https://api.example.com/tasks
+method POST
+body {"name":"{answer.name}","notes":"{answer.notes}"}
+say Added
+```
+
 ## Accounts and files
 
 With a setting of [`kind account`](extensions.md#signing-in), `header Authorization: Bearer {secret:account}` is all that a request needs. This sends a file that the user chooses:
