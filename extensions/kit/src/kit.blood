@@ -166,6 +166,8 @@ pub fn words(mut r: Rows, text: str) { line(mut r, "words", text) }
 /// What can be done with the row. The first is what Return does, and all of them stand in its menu. With `label` it is
 /// called something else than usual.
 pub fn copy(mut r: Rows, text: str, label: str) { act(mut r, "copy", text, label) }
+/// A password or the like: it stays out of the clipboard history.
+pub fn copy_secret(mut r: Rows, text: str, label: str) { act(mut r, "copy-secret", text, label) }
 pub fn paste(mut r: Rows, text: str, label: str) { act(mut r, "paste", text, label) }
 /// A web address, a file or an app.
 pub fn open(mut r: Rows, what: str, label: str) { act(mut r, "open", what, label) }

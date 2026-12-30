@@ -44,66 +44,6 @@ fn footer_id() -> ui.Id { ui.key("root").child("chrome").child("foot").child("fo
 fn back_id() -> ui.Id { main_id().child("header").child("search_row").child("lead") }
 fn menu_id() -> ui.Id { ui.key("root").child("chrome").child("menu_row").child("place").child("menu") }
 
-/// Whether what is searched for may be in a screenshot that is not read yet.
-fn still_reading(s: State) -> bool { s.mode is .Screenshots && s.look.unread > 0u64 && s.query.trim().len() > 0u64 }
-
-fn empty_title(s: State) -> str {
-    if is_extending(s) && is_asking(s) { return s.asking.what.name.clone() }
-    if is_extending(s) { return extension_empty(s).0 }
-    if still_reading(s) { return "Still reading your screenshots" }
-    if s.mode is .Menus && s.app_menus.items.len() == 0u64 { return no_menus(s).0 }
-    if is_typing_line(s) { return "Run a Command" }
-    if s.query.trim().len() > 0u64 { return if asking_problem(s).len() > 0u64 { if s.asking.what.then is .Rename { "Not a name" } else { "Not an address yet" } } else if is_asking(s) && s.asking.what.then is .Rename { "Rename" } else { "No results" } }
-    match s.mode {
-        .Clipboard => if !s.prefs.clipboard { "Clipboard history is off" } else if s.paused { "Clipboard history is paused" } else { "Nothing copied yet" }
-        .Files => "No recent files"
-        .Screenshots => "No screenshots yet"
-        .Snippets => "No snippets yet"
-        .Emoji => "No font for emoji"
-        .Apps => "No apps"
-        .Windows => "No open windows"
-        .Bookmarks => "No bookmarks found"
-        .Projects => "No projects yet"
-        .Notes => "No notes yet"
-        .Processes => if s.only == "port" { "Nothing listens on a port" } else { "Nothing is running" }
-        .Market => market_empty(s)
-        .Menus | .Examples | .Extension => ""
-        .All => if is_asking(s) { s.asking.what.name.clone() } else if is_showing(s) { s.showing.shell.name.clone() } else { "Nothing to show" }
-    }
-}
-
-pub fn empty_subtitle(s: State) -> str {
-    if is_extending(s) && is_asking(s) { return asking_help(s) }
-    if is_extending(s) { return extension_empty(s).1 }
-    if s.emoji.no_font && s.query.trim().len() == 0u64 { return "Install one, such as Noto Color Emoji" }
-    if s.mode is .Menus && s.app_menus.items.len() == 0u64 { return no_menus(s).1 }
-    if s.only.len() > 0u64 && !(s.mode is .Processes) { return "Showing ${filter_name(s)} only. Press ${s.os.press("⌘P")} to change that" }
-    let q = s.query.trim()
-    if still_reading(s) && s.look.slow { return "${s.os.pick("macOS", "Tesseract")} is getting ready to read them. The first time takes about a minute" }
-    if still_reading(s) { return "No match for “${head_of(q, 30u64)}” so far, ${s.look.unread} left. New ones appear here" }
-    if asking_problem(s).len() > 0u64 && q.len() > 0u64 { return asking_problem(s) }
-    if is_asking(s) && (s.asking.what.then is .Rename || asks_folder(s)) { return asking_help(s) }
-    if s.mode is .Screenshots && q.len() > 0u64 && s.look.no_reader && s.prefs.read_screenshots { return "Install Tesseract to find them by what they say, too" }
-    if s.mode is .Menus { return "Nothing you can choose in ${menus_owner(s)} now matches “${head_of(q, 30u64)}”" }
-    if is_typing_line(s) { return "Type it after the >, such as > ${s.os.pick("df -h", "free -h")}. What it prints appears here" }
-    if s.mode is .Processes { if asked_port(q) is .Some(port) { return "No program of yours listens on ${if port.len() == 0u64 { "a port" } else { "port $port" }}" } }
-    if q.len() > 0u64 { return "Nothing here matches “${head_of(q, 30u64)}”" }
-    match s.mode {
-        .Clipboard => if !s.prefs.clipboard { "Press ${s.os.press("⌘,")} to turn it on in Settings" } else if s.paused { s.os.pick("Resume it from the icon in the menu bar", "Resume it from the icon in the system tray") } else { "What you copy appears here. It is never saved to disk" }
-        .Files => "Type a name to look for older ones"
-        .Screenshots => s.os.pick("Press ⇧⌘4 to take one", "Take one with Print Screen")
-        .Emoji => "Install one, such as Noto Color Emoji"
-        .Snippets => "Make one with New Snippet, or add .md or .txt files to ${own_folder(s)}/snippets"
-        .Windows => "Windows of other apps on this desktop appear here"
-        .Bookmarks => "Bookmarks from Chrome, Firefox and the like appear here"
-        .Notes => "Type one here, or note and some words in the search"
-        .Projects => "What you open in VS Code, Cursor, IntelliJ and the like appears here"
-        .Processes => "Programs that you started appear here"
-        .Menus | .Examples | .Apps | .Market | .Extension => ""
-        .All => if is_asking(s) { asking_help(s) } else if is_showing(s) { printed_help(s) } else { "Try an app name, 20% of 150, or 500 km to mi" }
-    }
-}
-
 /// Whether the search window is light.
 pub fn is_light(s: State) -> bool { s.pane.words_light ?? pane_light(s) }
 
@@ -127,6 +67,11 @@ priv fn black(g: Ground, alpha: f32) -> ui.Color {
 fn ink_of(g: Ground, dark: f32, on_light: f32) -> ui.Color {
     if g is .Dark { ui.Color.srgb(255u8, 255u8, 255u8, dark) } else { black(g, on_light) }
 }
+
+/// How much white on dark and black on light the quiet words take: headings, notes and explanations. Not less, or they are
+/// below the contrast of 4.5 to 1 that small text needs.
+pub fn quiet_share(more: bool) -> (f32, f32) { if more { (0.42, 0.68) } else { (0.16, 0.55) } }
+fn quiet_ink(s: State, g: Ground) -> ui.Color { let (dark, on_light) = quiet_share(s.more_contrast); ink_of(g, dark, on_light) }
 
 /// A faint wash on the panel. White would need an alpha so small that it rounds to nothing.
 fn wash(g: Ground, dark: f32, on_light: f32) -> ui.Color {
@@ -252,9 +197,6 @@ pub fn spoken(s: State) -> str {
 fn said_menu_title(s: State) -> str { if s.menu.about is .Some(item) { if item.title == s.menu.title { return said_title(s, item) } }
     s.tongue.say(s.menu.title) }
 
-/// Nothing is there, and something may still come in a moment. Files are looked for even while only another kind is shown.
-fn coming(s: State) -> bool { s.results.len() == 0u64 && ((s.look.waiting && !(s.mode is .All && s.only.len() > 0u64 && s.only != "file")) || s.windows.waiting || menus_pending(s) || bookmarks_pending(s) || projects_pending(s) || notes_pending(s) || extension_pending(s)) }
-
 priv fn spoken_selection(s: State) -> str {
     if s.menu.open {
         return if s.menu.sel < s.menu.items.len() { "${s.tongue.say(s.menu.items[s.menu.sel].label)}, ${s.tongue.say("${s.menu.sel + 1u64} of ${s.menu.items.len()}")}, ${said_menu_title(s)}" } else { said_menu_title(s) }
@@ -269,8 +211,8 @@ priv fn spoken_selection(s: State) -> str {
         return "$back${said_title(s, item)}$about${spoken_binding(s, item)}, ${s.tongue.say("${s.sel + 1u64} of ${s.results.len()}")}, ${s.tongue.say(primary_label(s, item))}"
     }
     if is_reading(s) && s.log.page.lines.len() > 0u64 { return spoken_part(s) }
-    if coming(s) { return "" }
-    "${s.tongue.say(empty_title(s))}. ${s.tongue.say(empty_subtitle(s))}"
+    if coming(s) { return if s.waits.slow { s.tongue.say("Loading…") } else { "" } }
+    "${said_empty_title(s)}. ${said_empty_subtitle(s)}"
 }
 
 /// Whether the footer tells the keys. In the search the selected row says it all.
@@ -286,6 +228,7 @@ pub fn key_hints(s: State) -> Vec<(str, str)> {
         out.push(("⌘↩", "Open on GitHub"))
         return out
     }
+    if empty_does(s).len() > 0u64 { out.push(("↩", empty_does(s))) }
     if only_settings(s) { out.push(("⌘K", "Settings")) }
     if s.results.get_view(s.sel) is .Some(item) {
         if s.market.review is .Some(_) { return if item.action is .None { [] } else { [("↩", primary_label(s, item))] } }
@@ -491,7 +434,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     let ink = ink_of(base, 1.0, if more { 1.0 } else { 0.92 })
     let ink_title = ink_of(base, 0.72, if more { 0.92 } else { 0.80 })
     let ink_soft = if more { ink_of(base, 0.72, 0.80) } else { ink_of(base, 0.36, 0.60) }
-    let ink_quiet = if more { ink_of(base, 0.42, 0.68) } else { ink_of(base, 0.16, 0.50) }
+    let ink_quiet = quiet_ink(s, base)
     let ink_hint = if more { ink_of(base, 0.36, 0.60) } else { ink_of(base, 0.09, 0.36) }
     let red = ui.Color.from_rgb(if light { INK_DANGER_LIGHT } else { INK_DANGER }, 1.0)
     let sel_fill = wash(base, 0.034, 0.065)
@@ -653,8 +596,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                         v.on_key(ui.KeyIn.Left, ui.Mods {}, .Side(-onward(s)))
                         v.on_key(ui.KeyIn.Right, ui.Mods {}, .Side(onward(s)))
                     }
-                    let hint = view_hint(s)
-                    if hint.len() > 0u64 { v.text("hint", s.tongue.say(hint), quiet_st) }
+                    draw_view_hint(s, mut v, quiet_font, ink_quiet)
                     draw_filter(s, mut v)
                 }
             }
@@ -666,8 +608,8 @@ fn draw(s: State, mut v: ui.View<Msg>) {
             } else if s.results.len() == 0u64 {
                 v.col("empty", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, gap: 10.0, pad: ui.Insets { left: 24.0, right: 24.0, bottom: foot_h(s) }, style: view_st }) { mut v =>
                     icon(mut v, s, "empty_ic", empty_art(s), plain)
-                    v.text("empty_title", fit(mut v, s.tongue.say(empty_title(s)), ui.Font.sized(17.0, TYPE_LARGE), WIN_W - 80.0), empty_title_st)
-                    v.text("empty_sub", s.tongue.say(empty_subtitle(s)), empty_sub_st)
+                    v.text("empty_title", fit(mut v, said_empty_title(s), ui.Font.sized(17.0, TYPE_LARGE), WIN_W - 80.0), empty_title_st)
+                    v.text("empty_sub", said_empty_subtitle(s), empty_sub_st)
                 }
             } else if previewing(s) {
                 draw_peek(s, s.results[s.sel], mut v, ink, ink_title, ink_soft)
@@ -791,7 +733,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                 }
                                 if split {
                                     // Every title leaves room for the button, or it would jump when that arrives.
-                                    v.text("title", fit_title(mut v, s, item, title_font, room - KEY_ROOM - ROW_SPACE), if on { title_sel_st } else { title_st })
+                                    draw_title(mut v, s, item, fit_title(mut v, s, item, title_font, room - KEY_ROOM - ROW_SPACE), title_font, on, title_sel_st, title_st, ink_soft)
                                     v.space()
                                 } else {
                                     let word = row_word(mut v, s, item, on, quiet_font)
@@ -816,7 +758,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                         v.text("title", fit(mut v, item.title, printed_font, left + TITLE_X - INSET), if on { printed_sel_st } else { printed_st })
                                     } else {
                                         let title = fit_title(mut v, s, item, title_font, title_room(mut v, command, quiet_font, left))
-                                        v.text("title", title, if on { title_sel_st } else { title_st })
+                                        draw_title(mut v, s, item, title, title_font, on, title_sel_st, title_st, ink_soft)
                                         if alias.len() > 0u64 { keycaps(mut v, s.tongue.right, "alias", [alias], cap_st, cap_ink) }
                                         if command.len() > 0u64 { v.text("command", fit(mut v, command, quiet_font, left - v.measure_text(title, title_font) - 12.0), command_st) }
                                     }

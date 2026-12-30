@@ -56,6 +56,8 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `past.blood` | The searches before, which Up brings back |
 | `filter.blood` | Narrowing the search or a view to one kind: the button in the field and its menu |
 | `ending.blood` | What the empty search field says, and the rest of the selected name behind what is typed |
+| `vacant.blood` | What a view says while it has nothing to show: something is still to come, there is nothing, or it failed |
+| `trial.blood` | Two looks to try out, off unless `settings.txt` says `trial = letters, place` |
 | `habits.blood` | Learned ranking and favorites |
 | `search.blood` | Fuzzy matching |
 | `phrases.blood` | Small sentences such as `quit safari` or `volume 30` |
@@ -160,6 +162,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `native/sent.h`, `native/mac/upload.m` | Files on their way to a site, read piece by piece and never through a link |
 | `native/linux/talk.c`, `native/linux/launch.c` | An extension's answers in the order it asked, files in `kept/` and command line tools. A request for AppleScript fails on Linux |
 | `native/linux/locked.c` | The files an extension may open, the system calls it may make and the one program it may start |
+| `native/mac/kept.m` | The finished icons and names of apps from before, in a file; having those that are missing made by a second Bloodcast that ends then |
 | `native/mac/emoji.m` | Drawing emoji, and which ones this macOS has |
 | `native/mac/settings_mac.m` | The settings window, in AppKit |
 | `native/mac/settings_parts.m`, `native/mac/settings_editor.m` | Its buttons, fields and menus; its editor. `settings.h` says what they share |
@@ -252,6 +255,9 @@ scales app icons from 64 pixels in one rough step.
 
 `native/mac/sharp.m` makes an app's icon a whole number of pixels wide, or it has a gray line around it. `soften` in `art.blood`
 then darkens its half-covered pixels, on Linux too, because the glass would show them twice too bright.
+
+What came out of that is kept in `~/Library/Caches/io.github.chloevpin.bloodcast/icons.kept`, so that neither a start nor a search
+waits for macOS to draw an icon. After a change to how icons look nothing has to be deleted: another build begins the file anew.
 
 The app icon is `assets/Bloodcast.icon`, an Icon Composer document. After changing it, run
 `scripts/make-icon.sh`, which needs [Macbuild](https://github.com/ChloeVPin/Macbuild) but not an installed

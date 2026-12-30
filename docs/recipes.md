@@ -43,9 +43,12 @@ Every line of an answer means what it does in [an extension](extensions.md): `ro
 | `each PATH` … `end` | Once for each part of a list. `each .` is the whole answer |
 | `each lines`, `each pairs PATH` | Lines, with `{1}`, `{2}` for their columns, or with names when a line is JSON. Pairs, with `{key}` and `{is}` |
 | `each tags NAME`, `each feed` | Tags of a page, with `{in}` and `{said}`. A feed, with `{title}`, `{link}`, `{date}`, `{by}`, `{about}`, `{picture}` |
+| `each letters TEXT`, `each words TEXT`, `each numbers 1 to 12` | Letters, words or numbers, as `{.}` |
+| `shuffle` | Right under `each`: in any order |
 | `match TEXT`, `sort PATH down`, `take 20` | Right under `each`: what has all typed words in it, in this order, at most so many. `sort {order} down` takes the path from braces |
 | `when CONDITION` … `else` … `end` | `name`, `!name`, `name = x`, `name != x`, `name > 5`, `name < 5`, `name has x`, `name in LIST` for what it remembers |
 | `let NAME TEXT` | Remember it as `{NAME}` |
+| `set NAME TEXT` | Give it another text, also from inside `each`: `set sum {=sum + price}`, `set out {out}{.}` |
 
 ## Braces
 
@@ -57,18 +60,31 @@ Every line of an answer means what it does in [an extension](extensions.md): `ro
 | --- | --- |
 | `or:TEXT`, `then:TEXT` | when it says nothing, when it does |
 | `map:open=Open,*=Closed` | a word for each value |
-| `short`, `thousands`, `decimal:1`, `size`, `plural:star/stars` | 12K, 12,300, 4.5, 3 MB, stars |
-| `times:N`, `over:N`, `plus:N` | reckon |
+| `short`, `thousands`, `decimal:1`, `fixed:2`, `size`, `plural:star/stars` | 12K, 12,300, 4.5, 4.50, 3 MB, stars |
+| `times:N`, `over:N`, `plus:N` | reckon with one number |
+| `sum`, `sum:PATH` | of a list |
+| `base:16`, `from:2`, `pad:3` | a whole number in another base, and back, and with noughts in front |
 | `later:N` | a time of day such as `23:00`, N minutes later, or earlier below nought. `times`, `over`, `plus` and `later` take braces |
 | `date`, `ago`, `clock`, `iso` | from a time as text or as seconds |
+| `unix` | the seconds of a time that the user typed, such as `18:30` or `2027-01-05 18:30`, in their own zone unless it says one |
 | `clip:60`, `line`, `word:2`, `before:X`, `after:X`, `last:X`, `trim` | a part of it |
 | `lower`, `upper`, `capital`, `replace:A=B` | in `replace`, `\n` and `\t` are a new line and a tab |
 | `length` | how long it is, in bytes |
+| `cut:6,6` | six bytes, from the seventh on |
 | `plain`, `markdown`, `unescape`, `inside:TAG`, `attribute:NAME` | from HTML or XML |
 | `list`, `list:PATH`, `count` | of a list |
+| `reverse`, `repeat:3` | |
+| `lines:sorted` | the lines in another way: `sorted`, `shortest`, `reversed`, `unique`, `full` (no empty ones), `trimmed`, `numbered` |
+| `letters:LIST`, `words:LIST`, `look:LIST` | each letter or word as `[data LIST]` writes it (`letters:morse/ ` puts a space between), or the second column of the line that starts with it |
+| `draw:12` | so many of its letters at random. The same draw says the same in a whole answer, `draw:12,2` is another one |
 | `slug`, `slug:_` | as a piece of an address: `hello-world` |
 | `site` | The address of a site that the user set: `fetch {set.server\|site}/api` |
 | `encode`, `raw` | Addresses are encoded by themselves, `raw` leaves one as it is |
+
+`{=price * 1.19}` reckons, and more can follow: `{=weight / (height / 100) ^ 2|decimal:1}`. It knows names, numbers, braces such as
+`{typed|word:2}`, `+ - * / % ^`, `< > <= >= == !=`, `&& || !`, `a ? b : c`, `pi`, and `min max round(x, 2) floor ceil trunc abs sqrt cbrt pow
+exp ln log sin cos tan atan and or xor random(1, 6)`. What is true is 1. Without one of its numbers it says nothing, and so does its line.
+`{new.uuid}` is a new ID.
 
 ## Accounts and files
 

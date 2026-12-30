@@ -220,6 +220,10 @@ priv fn log_breaks(line: str, kind: LogKind, room: f32, width: |str, ui.Font| ->
     out
 }
 
+/// The words of a line that runs against the window, one of English notes in an Arabic window or the other way. The window
+/// is turned round piece by piece, so that they would come out in the wrong order.
+priv fn turned_words(mut words: Vec<LogWords>, wide: f32) { for w in mut words { w.x = wide - w.x - w.w } }
+
 /// What an item says first, in bold, and the rest: `Move it.` and what follows.
 priv fn titled(line: str) -> Option<(str, str)> {
     if !line.starts_with(BOLD) { return .None }
@@ -277,8 +281,8 @@ fn markdown_blocks(mut out: Vec<(LogKind, str)>, body: str, find: str, release: 
     }
 }
 
-/// Give every line of `blocks` its place.
-pub fn log_page(blocks: Vec<(LogKind, str)>, width: |str, ui.Font| -> f32) -> LogPage {
+/// Give every line of `blocks` its place, in a window that runs from the right or not.
+pub fn log_page(blocks: Vec<(LogKind, str)>, right: bool, width: |str, ui.Font| -> f32) -> LogPage {
     let page = LogPage {}
     let y: f32 = 0.0
     let at: u64 = 0
@@ -293,7 +297,15 @@ pub fn log_page(blocks: Vec<(LogKind, str)>, width: |str, ui.Font| -> f32) -> Lo
             last = .Some(kind)
             continue
         }
-        for (runs, words) in log_breaks(text, kind, LOG_TEXT_W, width) {
+        let against = is_rtl(std.text.join([p.0.clone() for p in stretches(text)], "")) != right
+        for (a, b) in log_breaks(text, kind, LOG_TEXT_W, width) {
+            let (runs, words) = (a.clone(), b.clone())
+            if against && runs.len() > 0u64 {
+                let last = runs[runs.len() - 1u64]
+                let wide = last.x + last.w + (if last.ink is .Code { CODE_PAD } else { 0.0 })
+                turned_words(mut runs, wide)
+                turned_words(mut words, wide)
+            }
             page.lines.push(LogLine { kind, y, h, runs: runs.clone(), words: words.clone(), at })
             for w in words { at += w.text.len() + 1u64 }
             y += h
@@ -334,7 +346,7 @@ pub fn lay_log(mut s: State, shipped: str, width: |str, ui.Font| -> f32, known: 
         if s.query.trim().len() == 0u64 { blocks.push((.End, if s.log.got.len() > 0u64 { "$LINK${s.tongue.say("From the release on GitHub")}$LINK_TO$RELEASES_URL/tag/v$version$LINK_END" } else { s.tongue.say("These notes came with Bloodcast") })) }
     }
     s.log.moving = false
-    s.log.page = log_page(blocks, width)
+    s.log.page = log_page(blocks, s.tongue.right, width)
     normalize(mut s)
 }
 

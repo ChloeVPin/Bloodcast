@@ -100,6 +100,8 @@ pub struct ExtensionAct {
     pub label: str = ""
     /// It destroys something and asks first.
     pub asks: bool = false
+    /// What it copies stays out of the history, and other apps are told so.
+    pub hidden: bool = false
     pub questions: Vec<Question> = []
 }
 
@@ -295,7 +297,7 @@ pub fn read_extension(id: str, text: str) -> Option<Extension> {
 
 fn act_kind(word: str) -> Option<ActKind> {
     match word {
-        "copy" => .Some(.Copy)
+        "copy" | "copy-secret" => .Some(.Copy)
         "paste" => .Some(.Paste)
         "open" => .Some(.Open)
         "show" => .Some(.Show)
@@ -340,6 +342,8 @@ pub fn read_told(text: str) -> Told {
             _ => read_act(mut out.rows[n - 1u64].acts, word, rest)
         }
     }
+    // Return does something on every row: one that only tells something can be copied.
+    for i in 0..out.rows.len() { if out.rows[i].acts.len() == 0u64 { out.rows[i].acts.push(ExtensionAct { kind: .Copy, value: out.rows[i].title.clone() }) } }
     out
 }
 
@@ -485,6 +489,15 @@ priv fn forget_told(mut s: State) {
 /// Whether nothing is there yet, and something is to come.
 pub fn extension_pending(s: State) -> bool { is_extending(s) && s.extending.answered.len() == 0u64 }
 
+/// Whether its program is at work on what is on screen. Rows that are only made anew say nothing: they are there.
+pub fn extension_works(s: State) -> bool {
+    if !is_extending(s) || is_asking(s) || s.extending.view.from_row is .Some(_) { return false }
+    s.extending.errand is .Some(_) || s.extending.answered != asked_of(s) || (s.delivery.owner.len() > 0u64 && s.delivery.owner == extension_place(s).extension)
+}
+
+/// Ask it once more, after it failed.
+fn extension_again(mut s: State) { forget_told(mut s) }
+
 /// Take what the program that was asked `asked` printed. It ended with `code`.
 pub fn take_told(mut s: State, asked: str, text: str, code: u64, errand: bool) {
     if !errand && (!is_extending(s) || is_asking(s) || s.extending.view.from_row is .Some(_) || asked != asked_of(s)) { return }
@@ -514,7 +527,9 @@ pub fn extension_hint(s: State) -> str {
 
 pub fn extension_empty(s: State) -> (str, str) {
     if s.extending.told.failed { return ("Nothing to show", s.extending.told.nothing.clone()) }
-    (if s.query.trim().len() > 0u64 && s.extending.told.nothing.len() == 0u64 { "No results" } else { extension_place(s).title }, s.extending.told.nothing.clone())
+    let q = s.query.trim()
+    if q.len() > 0u64 && s.extending.told.nothing.len() == 0u64 { return ("No results", "Nothing here matches “${head_of(q, 30u64)}”") }
+    (extension_place(s).title, s.extending.told.nothing.clone())
 }
 
 /// Load the extensions that are there. What is not whole adds a line to `problems`.

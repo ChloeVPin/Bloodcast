@@ -63,6 +63,8 @@ pub struct Prefs {
     pub setup: i64 = 0
     /// Whether the opening was shown: `shown`, `waits` when the first start had nobody to see it, or `""`.
     pub opening: str = ""
+    /// Looks to try out, of `TRIALS`. Nothing in Settings tells of them.
+    pub trial: Vec<str> = []
 }
 
 /// How far the user moved the palette from its usual place, in points.
@@ -484,6 +486,7 @@ pub fn parse_prefs(text: str, mut problems: Vec<str>) -> Prefs {
     if bar.len() > 0u64 {
         if BARS.find_index(|x| x.0 == bar) is .Some(_) { p.bar = bar } else { problems.push("settings.txt: search_bar should be off, list or bubbles") }
     }
+    p.trial = [t.clone() for t in names_of(setting(text, "trial")) if TRIALS.any(|x| x == t)]
     let bubbles = setting(text, "bubbles")
     if bubbles.len() > 0u64 {
         if drops_of(bubbles) is .Some(views) { p.bubbles = views } else { problems.push("settings.txt: bubbles should name views, such as clipboard, files and emoji") }

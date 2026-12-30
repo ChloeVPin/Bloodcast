@@ -23,7 +23,7 @@ pub fn drop_art(m: Mode, right: bool) -> ArtSpec { ArtSpec { stands: if right { 
 /// What a click on the sign at the start of the field does, and what VoiceOver calls it. The bubbles are the list while
 /// they stand beside it.
 fn lead_does(s: State) -> Option<(str, Msg)> {
-    if is_busy(s) { return .Some(("Back", .Back)) }
+    if leads_back(s) { return .Some(("Back", .Back)) }
     if s.menu.drops { return .Some(("Close Menu", .CloseMenu)) }
     if bubbles_of(s) > 0u64 && is_bar(s) { return .None }
     .Some(("Views, ${s.mode.title()}", .OpenViews))

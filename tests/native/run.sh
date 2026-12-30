@@ -39,6 +39,7 @@ build drag $mac -framework CoreText -framework ImageIO -framework UniformTypeIde
 build guides $mac -framework CoreText -framework ImageIO -framework QuartzCore tests/native/guides.m native/mac/type.m
 build sharp $mac tests/native/sharp.m native/mac/sharp.m
 build icons $mac -framework UniformTypeIdentifiers tests/native/icons.m
+build kept $mac -framework Metal tests/native/kept.m
 build swing -Wall -Wextra -Werror tests/native/swing.c native/linux/liquid.c
 build optics -std=gnu2x -Wall -Wextra -Werror tests/native/optics.c native/linux/glass.c
 # What waits for another app, a disk or a server that does not answer. All of these are made up.
@@ -87,7 +88,7 @@ mkdir "$tmp/market-test"
 run market "$tmp/market" "$tmp/market-test"
 for one in windows selected clipboard facts menusearch fetch upload signin runs system; do run $one "$tmp/$one"; done
 told
-for one in layouts liquid glass drag sharp guides icons swing optics; do run $one "$tmp/$one"; done
+for one in layouts liquid glass drag sharp guides icons kept swing optics; do run $one "$tmp/$one"; done
 run look look
 run menu_bar "$tmp/menu_bar" "$tmp/languages"
 run settings "$tmp/settings" "$tmp/languages"

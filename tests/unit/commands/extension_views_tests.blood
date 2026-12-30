@@ -236,3 +236,15 @@ test "an extension request keeps its own answers and a quiet command gets only i
     reset_after_hide(mut s)
     assert request.parts == "do\0all\0bloom\0" && request.given == "${given}filter all\nanswer secret one\\ntwo\n"
 }
+
+test "a page that runs against the window keeps the order of its words" {
+    for (text, natural) in [("The \u{1}oak\u{1} grows here", false), ("بلوط \u{1}كبير\u{1} هنا", true)] {
+        let with = log_page([(LogKind.Text, text.clone())], natural, |t, _| t.len().to_f32() * 6.0).lines[0]
+        let against = log_page([(LogKind.Text, text.clone())], !natural, |t, _| t.len().to_f32() * 6.0).lines[0]
+        assert with.runs.len() == 3u64 && against.runs.len() == 3u64 && with.words.len() == against.words.len()
+        let end = with.runs[2].x + with.runs[2].w
+        for i in 0u64..3u64 { assert against.runs[i].x == end - with.runs[i].x - with.runs[i].w && against.runs[i].text == with.runs[i].text }
+        // Turned round piece by piece, the first word stands where it does in a window that runs its way.
+        assert with.runs[0].x == 0.0 && against.runs[2].x == 0.0 && against.words[0].x > against.words[1].x
+    }
+}

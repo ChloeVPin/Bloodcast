@@ -25,6 +25,8 @@ pub struct Offer {
 
 pub struct Catalog {
     pub entries: Vec<Offer> = []
+    /// The terms that most of them share. A license has `{terms}` where they go.
+    pub terms: str = ""
     pub groups: Vec<(str, str)> = []
 }
 
@@ -132,10 +134,18 @@ priv fn offer_in(id: str, text: str, system: str) -> Option<Offer> {
 /// Refuse an ambiguous catalog as a whole. An entry that is wrong, asks for something we do not know or has no build
 /// for this system is only left out itself: a later extension must not close the marketplace to an older Bloodcast.
 pub fn read_market(text: str, system: str) -> Option<Catalog> {
-    if text.len() > MAX_CATALOG || !text.starts_with("extension ") || text.contains("\0") { return .None }
+    if text.len() > MAX_CATALOG || text.contains("\0") { return .None }
     let out = Catalog {}
     let seen = Map.new<str, u64>()
-    let start: u64 = 10
+    let start: u64 = 0
+    if text.starts_with("terms ") {
+        let end = text.find("\n") ?? return .None
+        if end > 65536u64 { return .None }
+        out.terms = unwritten(text[6u64..end].clone())
+        start = end + 1u64
+    }
+    if !text[start..].starts_with("extension ") { return .None }
+    start += 10u64
     while start <= text.len() {
         if seen.len() >= MAX_OFFERS { return .None }
         let rest = text[start..]
@@ -215,9 +225,19 @@ pub fn market_filters(s: State) -> Vec<(str, str)> {
 pub fn market_empty(s: State) -> str {
     if s.market.catalog.entries.len() > 0u64 { return "No results" }
     if s.market.failed { return "Unavailable" }
-    if s.market.place.len() == 0u64 { return "The marketplace opens soon" }
-    if !(s.market.work is .Idle) { return "Loading…" }
-    "No results"
+    if s.market.place.len() == 0u64 { "The marketplace opens soon" } else { "No results" }
+}
+
+/// Whether the list is still to come. It is asked for a moment after the view opens.
+pub fn market_pending(s: State) -> bool { s.mode is .Market && s.market.catalog.entries.len() == 0u64 && (s.market.work is .Read | .Fetch || !s.market.opened && !s.sandbox) }
+
+pub fn market_failed(s: State) -> bool { s.market.failed && s.market.catalog.entries.len() == 0u64 }
+
+/// Ask for the list at once, however short ago that failed.
+fn market_again(mut s: State) {
+    s.market.next = 0
+    s.market.opened = false
+    s.market.failed = false
 }
 
 /// How well `q` finds an entry, or `-1`. Each of its words has to be there, in any order, and those that are all in
@@ -411,10 +431,13 @@ priv fn take_catalog(mut s: State, now: i64) needs { Native } {
     s.dirty = true
 }
 
+/// The whole license of an offer, as it is kept beside the extension.
+pub fn terms_of(c: Catalog, o: Offer) -> str { o.license.replace("{terms}", c.terms) }
+
 priv fn start_install(mut s: State, index: u64) needs { Native } {
     let .Some(o) = s.market.catalog.entries.get_view(index) else { return }
     let update = s.extensions.any(|e| e.id == o.id)
-    let recipe = "${o.id}\0${o.path}\0${o.digest}\0${o.manifest}\0${o.license}"
+    let recipe = "${o.id}\0${o.path}\0${o.digest}\0${o.manifest}\0${terms_of(s.market.catalog, o)}"
     if !update && s.extensions.len() >= MOST_EXTENSIONS || Native.market_begin(s.market.place, s.own_dir, recipe, o.bytes, if update { 1u64 } else { 0u64 }) == 0u64 {
         complain(mut s, "Could not install the extension")
         return

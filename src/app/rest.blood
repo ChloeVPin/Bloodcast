@@ -168,7 +168,6 @@ priv fn called(s: State) -> bool {
 /// Start anew, resting. Comes back when that is not possible, or not now.
 fn renew(s: State) needs { Native } {
     if !may_rest(s) || Native.busy() != 0u64 { return }
-    keep_art(s)
     let _ = Native.renew(pack(s))
 }
 
