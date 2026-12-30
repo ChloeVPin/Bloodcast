@@ -272,9 +272,10 @@ fn sync_glass(s: State, w: ui.Scene<Msg>) -> bool needs { Native } {
     push_rect(mut rects, w, footer_id().child(left), FLOAT_RADIUS, foot)
     push_rect(mut rects, w, footer_id().child("news").child("update"), FLOAT_RADIUS, foot)
     let skin = w.rect_of(skin_id()) ?? ui.Rect.zero()
-    let grown = if skin.w > 0.0 { (skin.w - s.root.w) / (menu_w(s) - s.root.w) } else { 0.0 }
+    // A filter can be as wide as the menu. All buttons have the same height.
+    let grown = if skin.h > 0.0 { (skin.h - MORE_D) / ((if s.menu.open { menu_height(s.menu) } else { s.root.menu_h }) - MORE_D) } else { 0.0 }
     push_rect(mut rects, w, face_id(s), MORE_D / 2.0, face_shown(s, skin.w > 0.0, grown, opened_now(w)))
-    push_rect(mut rects, w, skin_id(), skin_radius(s, grown), skin_shown(s, grown))
+    push_rect(mut rects, w, skin_id(), skin_radius(grown), skin_shown(s, grown))
     let list_w = if s.setup.on { 0.0 } else if is_reading(s) { LOG_W } else if s.mode.has_preview() && s.results.len() > 0u64 && !previewing(s) { NARROW_W } else { WIN_W }
     let shape = shape_of(w)
     let drop = drop_of(w)
