@@ -157,7 +157,7 @@ priv fn draw_light(s: State, mut v: ui.View<Msg>, p: RowPaint) -> f32 {
             v.space()
             // What Return does and the button are one thing, and move as one.
             if sel_word.len() > 0u64 { v.text("word", sel_word, v.style(note_style(s.results[s.sel], p.quiet_font, p.k.soft, 1.0))) }
-            more_button(mut v, s, p.more_face, p.dots, LIGHT_ROOM)
+            if s.market.review is .Some(_) || only_tells(s, s.results[s.sel]) { v.spacer("end", .Fixed { pt: LIGHT_ROOM }, .Fixed { pt: 1.0 }) } else { more_button(mut v, s, p.more_face, p.dots, LIGHT_ROOM) }
         } }
     }
     sel_y + sel_h / 2.0

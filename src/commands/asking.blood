@@ -233,7 +233,7 @@ priv fn free_name(s: State, name: str) -> str {
 pub fn asking_rows(s: State, typed: str) -> Vec<ResultItem> {
     let out = answers_for(s, typed)
     if is_extending(s) && s.query.len() == 0u64 { if setup_link(question(s), asking_section(s)) is .Some(r) { out.push(r) } }
-    if is_setting_up(s) && s.query.len() == 0u64 { add_permissions(mut out, s) }
+    if is_setting_up(s) && (s.query.len() == 0u64 || question(s).key.len() == 0u64) { add_permissions(mut out, s) }
     if s.asking.what.confirm && is_last(s) { for r in mut out { r.confirm = true } }
     out
 }
@@ -253,6 +253,8 @@ priv fn answers_for(s: State, typed: str) -> Vec<ResultItem> {
     let q = question(s)
     let name = s.asking.what.name.clone()
     let section = asking_section(s)
+    // Its permissions stand there on their own, to look at.
+    if is_setting_up(s) && q.key.len() == 0u64 { return out }
     if q.kind == "account" { return account_rows(s, section) }
     if asks_app(s) { return app_answers(s, typed, section) }
     if asks_long(s) { return long_answer(s, section) }
@@ -333,8 +335,12 @@ pub fn asking_help(s: State) -> str {
 /// Why what is typed can't be an answer, or `""`.
 pub fn asking_problem(s: State) -> str { if is_asking(s) && s.asking.what.then is .Rename { name_problem(s, s.query) } else if is_asking(s) && s.asking.what.then is .SaveLink && question(s).key == "address" { own_address(s.query).bad } else { "" } }
 
+/// Whether `item` is there to be read, as what an extension may use is.
+pub fn only_tells(s: State, item: ResultItem) -> bool { is_setting_up(s) && item.action is .None }
+
 /// What Return does with `answer`.
 pub fn answer_label(s: State, answer: Action) -> str {
+    if is_setting_up(s) && answer is .None { return "" }
     if answer is .Open(_) { return "Open" }
     if account_question(s) { return account_label(answer) }
     if asks_file(s) && answer is .Answer(a) && a.starts_with("\0") { return "Open" }

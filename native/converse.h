@@ -33,7 +33,8 @@ typedef struct Line {
     bool begun, over, udp, ws;
     int fd;
     void *curl;
-    int64_t until;
+    // When it stops to wait: for this step, and for all of them.
+    int64_t until, end;
     // What came and was not taken yet.
     uint8_t *rest;
     size_t have, room;
@@ -115,6 +116,12 @@ static bool line_is_near(const struct sockaddr *a, bool udp) {
     return !memcmp(b, own, 16) || (b[0] == 0xFE && (b[1] & 0xC0) == 0x80) || (b[0] & 0xFE) == 0xFC;
 }
 
+// How long the next step may take, which is never longer than what is left for all of them.
+static void line_gives(Line *l, int64_t ms) {
+    l->until = line_now() + ms;
+    if (l->end && l->end < l->until) l->until = l->end;
+}
+
 static bool line_open_plain(Line *l, const char *host, const char *port) {
     struct addrinfo want = { .ai_socktype = l->udp ? SOCK_DGRAM : SOCK_STREAM }, *all = NULL;
     if (getaddrinfo(host, port, &want, &all)) return false;
@@ -137,7 +144,7 @@ static bool line_open_plain(Line *l, const char *host, const char *port) {
         }
         int bad = 0;
         socklen_t size = sizeof bad;
-        l->until = line_now() + LINE_OPENS_MS;
+        line_gives(l, LINE_OPENS_MS);
         if (!connect(fd, a->ai_addr, a->ai_addrlen) || (errno == EINPROGRESS && line_waits(l, POLLOUT) && !getsockopt(fd, SOL_SOCKET, SO_ERROR, &bad, &size) && !bad)) break;
         close(fd);
         l->fd = -1;
@@ -147,9 +154,10 @@ static bool line_open_plain(Line *l, const char *host, const char *port) {
 }
 
 static bool line_open_curl(Line *l, const char *place) {
-    if (!line_has_curl() || !(l->curl = line_curl.begin())) return false;
     char url[400];
-    snprintf(url, sizeof url, "https://%s", place);
+    // One that was cut off would lead elsewhere.
+    if ((size_t)snprintf(url, sizeof url, "https://%s", place) >= sizeof url) return false;
+    if (!line_has_curl() || !(l->curl = line_curl.begin())) return false;
     // The address, only connect, no signals, the time, and no other protocol than the one that is spoken.
     line_curl.set(l->curl, 10002, url), line_curl.set(l->curl, 141, 1L), line_curl.set(l->curl, 99, 1L), line_curl.set(l->curl, 78, (long)LINE_OPENS_MS / 1000), line_curl.set(l->curl, 226, 0L);
     int fd = -1;
@@ -181,9 +189,9 @@ static bool line_write(Line *l, const void *bytes, size_t len) {
     return true;
 }
 
-// More of what comes, behind what is there. Returns false at the end.
+// More of what comes, behind what is there. Returns false at the end, also of the time: there can always be a little more.
 static bool line_more(Line *l) {
-    if (l->have >= LINE_MOST + 64) return false;
+    if (l->have >= LINE_MOST + 64 || line_now() >= l->until) return false;
     if (l->room - l->have < 16384) {
         l->room = l->room * 2 + 32768;
         l->rest = realloc(l->rest, l->room);
@@ -288,7 +296,7 @@ static bool line_open(Line *l) {
         if (colon) *colon++ = 0;
         if (!line_open_plain(l, host, colon ? colon : "80")) return false;
     }
-    l->until = line_now() + LINE_HEARS_MS;
+    line_gives(l, LINE_HEARS_MS);
     return !l->ws || line_upgrade(l, all, rest);
 }
 
@@ -302,14 +310,14 @@ static bool line_begins(const uint8_t *at, size_t len, const char *start) {
     return true;
 }
 
-// How much of what is there is what is waited for, or 0 while it is not all there.
-static size_t line_heard(Line *l, const char *what, bool bytes) {
+// How much of what is there is what is waited for, or 0 while it is not all there. The lines before `from` were looked at already.
+static size_t line_heard(Line *l, const char *what, bool bytes, size_t *from) {
     if (!strcmp(what, "*")) return 0;
     if (bytes) {
         size_t n = strtoul(what, NULL, 10);
         return n ? (l->have >= n ? n : 0) : l->have;
     }
-    for (size_t at = 0; at < l->have;) {
+    for (size_t at = *from; at < l->have; *from = at) {
         uint8_t *end = memchr(l->rest + at, '\n', l->have - at);
         if (!end) return 0;
         size_t next = (size_t)(end - l->rest) + 1;
@@ -320,7 +328,7 @@ static size_t line_heard(Line *l, const char *what, bool bytes) {
 }
 
 static bool line_hear(Line *l, const char *what, bool bytes, Said *out) {
-    l->until = line_now() + (l->udp ? LINE_FINDS_MS : LINE_HEARS_MS);
+    line_gives(l, l->udp ? LINE_FINDS_MS : LINE_HEARS_MS);
     if (l->udp) {
         char some[2048];
         ssize_t n = -1;
@@ -336,8 +344,8 @@ static bool line_hear(Line *l, const char *what, bool bytes, Said *out) {
         } while (*what && (!out->len || !memmem(out->data, out->len, what, strlen(what))));
         return true;
     }
-    size_t n;
-    while (!(n = line_heard(l, what, bytes))) if (!line_more(l)) break;
+    size_t n, from = 0;
+    while (!(n = line_heard(l, what, bytes, &from))) if (!line_more(l)) break;
     if (!n && !strcmp(what, "*")) n = l->have;
     if (!n) return false;
     said_add(out, l->rest, n);
@@ -366,7 +374,7 @@ static bool line_tell(Line *l, const char *text, bool bytes) {
         }
         text = raw, len = n;
     }
-    l->until = line_now() + LINE_HEARS_MS;
+    line_gives(l, LINE_HEARS_MS);
     bool ok = l->ws ? line_frame(l, bytes ? 2 : 1, text, len) : l->udp ? sendto(l->fd, text, len, 0, (struct sockaddr *)(void *)l->rest, (socklen_t)l->have) == (ssize_t)len : line_write(l, text, len);
     free(raw);
     return ok;
@@ -394,7 +402,7 @@ static void said_text(Said *out, const Said *one, bool bytes) {
 // as a JSON list of texts, or of hexadecimal bytes, to be freed. When it ends too early the list is shorter, and NULL without anything.
 static char *line_talk(Line *l, const char *steps, size_t len, bool bytes) {
     Said out = {}, one = {};
-    int64_t end = line_now() + LINE_ALL_MS;
+    l->end = line_now() + LINE_ALL_MS;
     size_t heard = 0;
     said_add(&out, "[", 1);
     if (!l->begun && !line_open(l)) l->over = true;
@@ -402,7 +410,7 @@ static char *line_talk(Line *l, const char *steps, size_t len, bool bytes) {
         const char *step = steps + at;
         if (*step == 't') { if (!line_tell(l, step + 1, bytes)) l->over = true; continue; }
         one.len = 0;
-        if (line_now() < end && line_hear(l, step + 1, bytes, &one) && out.len < LINE_MOST) said_text(&out, &one, bytes), heard++;
+        if (line_now() < l->end && line_hear(l, step + 1, bytes, &one) && out.len < LINE_MOST) said_text(&out, &one, bytes), heard++;
         // Nobody else in the network answers.
         else if (l->udp) break;
         else l->over = true;

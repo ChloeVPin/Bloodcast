@@ -1045,9 +1045,9 @@ priv fn add_group(mut items: Vec<MenuItem>, move more: Vec<MenuItem>) {
     for m in more { items.push(m.clone()) }
 }
 
-/// What stands first in the menu of `item`: what Return does, and what an extension or a copy has beside it.
+/// What stands first in the menu of `item`: what Return does, and what an extension or a copy has beside it. None for one to be read.
 priv fn first_actions(s: State, item: ResultItem, main: Action) -> Vec<MenuItem> {
-    if item.kind is .Market { return market_actions(s, item) }
+    if item.kind is .Market || only_tells(s, item) { return market_actions(s, item) }
     if item.kind is .Extended { return extended_actions(s, item) }
     let out: Vec<MenuItem> = [MenuItem { label: primary_label(s, item), act: .Run(main.clone()) }]
     if pastes_with(main) || (item.kind is .Clipboard && main is .PasteFile(_)) { out.push(MenuItem { label: "Copy", act: .Run(copying(main)), hint: "⌘↩" }) }

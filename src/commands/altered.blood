@@ -39,9 +39,10 @@ fn alters_well(e: Extension, w: Want) -> bool {
     e.needs.contains("images") && (a.format.len() == 0u64 || FORMATS.any(|f| f == a.format)) && !(w.save.len() > 0u64 && a.beside.len() > 0u64) && !a.beside.contains("/") && !a.beside.contains("\0") && !a.beside.contains("\n") && a.beside.len() <= 60u64
 }
 
-/// Whether `e` may put a new file next to `path`: the user chose that one, or it may write in its folder.
-priv fn may_write_beside(e: Extension, path: str, home: str, chosen: Vec<str>) -> bool {
-    if chosen.contains(path) { return true }
+/// Whether `e` may put a new file next to `path`: it may write in that folder, or the user chose that one and did something with it. Only to
+/// look at what is there leaves nothing behind.
+priv fn may_write_beside(e: Extension, path: str, home: str, t: Thinking) -> bool {
+    if t.files.contains(path) && t.parts.starts_with("do\0") && !t.rests { return true }
     let full = if path.starts_with("~/") { "$home${path[1u64..]}" } else { path.clone() }
     folders_for(e, home).split("\0").any(|f| f.len() > 2u64 && f.starts_with("w") && lies_in(full, f[1u64..].clone()))
 }
@@ -52,12 +53,12 @@ priv fn lies_in(path: str, folder: str) -> bool {
 }
 
 /// The parts for `Native.talk_image`, or `None` when `e` may not have that.
-pub fn altering_parts(s: State, e: Extension, w: Want, chosen: Vec<str>) -> Option<str> {
+pub fn altering_parts(s: State, e: Extension, w: Want, t: Thinking) -> Option<str> {
     let own = "${s.own_dir}/extensions/${e.id}"
-    let (folder, way) = place_to_send(e, w.what, s.home, own, chosen)?
+    let (folder, way) = place_to_send(e, w.what, s.home, own, t.files)?
     let a = w.altering
     let (to, name, new) = if a.beside.len() > 0u64 {
-        if !may_write_beside(e, w.what, s.home, chosen) { return .None }
+        if !may_write_beside(e, w.what, s.home, t) { return .None }
         let full = "$folder/$way"
         let file = file_name(full)
         let dot = std.text.rfind(file, ".") ?? file.len()

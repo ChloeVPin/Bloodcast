@@ -41,6 +41,9 @@ int main(void) {
         for (NSString *bad in @[@"b.png", @"link.png", @"../private.png", @"gone.png", @"", @"a", @"a.PNG/"]) check(!set([NSString stringWithFormat:@"%@\n%@", kept, bad], to), [[@"what is no picture of its own was taken: " stringByAppendingString:bad] UTF8String]);
         check(!set(@"", to) && !set(@"a.PNG", to), "a name without a folder was taken");
         check(!g_set && [fs contentsOfDirectoryAtPath:to error:nil].count == 0, "something that was refused went on, or stayed");
+        // The desktop would read it anew after each start.
+        [huge_picture(8000, 8000) writeToFile:[kept stringByAppendingPathComponent:@"huge.png"] atomically:YES];
+        check(!set([kept stringByAppendingString:@"\nhuge.png"], to) && !g_set, "a picture that is larger than the memory became the background");
         NSString *name = [kept stringByAppendingString:@"\na.PNG"];
         for (int i = 0; i < 12; i++) check(set(name, to), "a picture was refused");
         NSArray *all = [fs contentsOfDirectoryAtPath:to error:nil];

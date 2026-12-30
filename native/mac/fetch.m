@@ -2,6 +2,7 @@
 #import "shared.h"
 #import "upload.h"
 #include "../charset.h"
+#include "../same_site.h"
 #import <CommonCrypto/CommonDigest.h>
 #import <Security/Security.h>
 
@@ -13,6 +14,8 @@
     NSUInteger most;
     // It takes no answer from anywhere else than where it asked.
     BOOL stays;
+    // How often its site may still say that something was moved.
+    int moves;
     // What the server said instead of handing it over, such as 404.
     NSInteger said;
     // What is sent from files.
@@ -87,8 +90,14 @@ static NSString *pinned(NSArray<NSString *> *more) {
     go(ok ? NSURLSessionResponseAllow : NSURLSessionResponseCancel);
 }
 - (void)URLSession:(NSURLSession *)session task:(NSURLSessionTask *)task willPerformHTTPRedirection:(NSHTTPURLResponse *)response newRequest:(NSURLRequest *)next completionHandler:(void (^)(NSURLRequest *))go {
-    (void)session, (void)task, (void)response;
-    go(stays ? nil : next);
+    (void)session, (void)response;
+    if (!stays) { go(next); return; }
+    NSMutableURLRequest *same = [task.originalRequest mutableCopy];
+    if (moves < 1 || !next.URL || !same_site(same.URL.absoluteString.UTF8String, next.URL.absoluteString.UTF8String)) { go(nil); return; }
+    moves--;
+    // All that was said is said again: macOS would leave some of it out.
+    same.URL = next.URL;
+    go(same);
 }
 - (void)URLSession:(NSURLSession *)session dataTask:(NSURLSessionDataTask *)task didReceiveData:(NSData *)data {
     (void)session;
@@ -131,6 +140,10 @@ static void begin(NSURLRequest *ask, NSUInteger most, BOOL stays, BloodcastUploa
     }
     f->most = most;
     f->stays = stays;
+    // Nothing is sent twice, and who asks for the new address hears it.
+    BOOL reads = [ask.HTTPMethod isEqualToString:@"GET"] || [ask.HTTPMethod isEqualToString:@"HEAD"], asks = NO;
+    for (NSString *line in f->more) asks |= [line caseInsensitiveCompare:@"header location"] == NSOrderedSame;
+    f->moves = more && reads && !upload && !asks ? MOST_MOVES : 0;
     f->upload = upload;
     f->done = done;
     NSURLSessionDataTask *task = upload ? [session uploadTaskWithStreamedRequest:ask] : [session dataTaskWithRequest:ask];

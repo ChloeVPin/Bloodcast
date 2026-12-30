@@ -3,6 +3,7 @@
 #include "host.h"
 #include "talk.h"
 #include "../altered.h"
+#include "../dots.h"
 #include "exif.h"
 #include <dlfcn.h>
 #include <math.h>
@@ -84,6 +85,8 @@ bool bloodcast_altered(void) {
     void *format = pix.info(path, &wide, &high);
     const char *kind = format ? pix.kind(format) : NULL;
     if (!kind || wide < 1 || high < 1 || (double)wide * high > MOST_DOTS) _exit(1);
+    // Each color has 8 bits here, whatever the file has.
+    if (*a.folder && !dots_fit(wide, high, 8)) _exit(1);
     if (*a.folder) _exit(one_copy(&a, path, kind));
     uint8_t *bytes = malloc((size_t)a.len + 1);
     ssize_t got = bytes ? pread(a.fd, bytes, (size_t)a.len, 0) : -1;

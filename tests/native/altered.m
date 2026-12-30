@@ -102,6 +102,12 @@ int main(void) {
         check([make(root, @"Ä Photo.jpg", @"5000", @"", root, @"Large", @"new")[@"width"] intValue] == 200, "a copy is larger than the original");
         check([make(root, @"Ä Photo.jpg", @"0", @"heic", kept, @"one.heic", @"")[@"format"] isEqual:@"heic"] && make(root, @"Ä Photo.jpg", @"0", @"", kept, @"one.heic", @"") && [fs fileExistsAtPath:[kept stringByAppendingPathComponent:@"one.heic"]], "a copy in kept was not made, or not a second time");
 
+        // A small file can say that it is larger than the memory. Each dot has two bytes here.
+        [huge_picture(1000, 1000) writeToFile:[root stringByAppendingPathComponent:@"fits.png"] atomically:YES];
+        [huge_picture(8000, 8000) writeToFile:[root stringByAppendingPathComponent:@"huge.png"] atomically:YES];
+        check(look(root, @"fits.png") && make(root, @"fits.png", @"50", @"", kept, @"fits.png", @""), "a picture with 16 bits was not taken");
+        check([look(root, @"huge.png")[@"width"] intValue] == 8000 && !make(root, @"huge.png", @"50", @"", kept, @"huge.png", @""), "a picture that fills the memory was unpacked, or not even looked at");
+
         // Out of its folder it reads and writes nothing.
         for (NSString *dir in @[g_own, others.stringByDeletingLastPathComponent]) [all writeToFile:[dir stringByAppendingPathComponent:@"kept/a.jpg"] atomically:YES];
         check(look(g_own, @"kept/a.jpg") && !look(others, @"a.jpg") && !look(ours, @"extensions/other/kept/a.jpg"), "of Bloodcast's folder it reads more than its own pictures");

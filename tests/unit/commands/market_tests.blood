@@ -271,3 +271,44 @@ test "an update ends signing in to where the older one led" {
     stop_signing_in(mut s, "")
     assert s.delivery.signing.step is .Idle
 }
+
+test "a list from a clock that is ahead does not keep out those that come after it" {
+    provide { std.sys.MemFs } {
+        let s = State { own_dir: "/home/tester/.bloodcast" }
+        let _ = try std.sys.Fs.make_dir_all(s.own_dir)
+        assert may_show(s, Catalog { made: 9000000000 }, 1767000000) && !may_show(s, Catalog { made: 1766900000 }, 1767000000)
+        assert may_show(s, Catalog { made: 1767100000 }, 1767100000) && !may_show(s, Catalog { made: 1767000000 }, 1767100000)
+    }
+}
+
+test "an update that was cut off is ended before a secret goes to another site" {
+    provide { std.sys.MemFs } {
+        let old = "name Ink\nneeds internet *.example.org\nneeds internet else.example\nsetting token Token\nkind secret\nsite a.example.org\ncommand fill Fill\n"
+        let new = old.replace("site a.example.org", "site else.example")
+        for (about, left, kept) in [(new.clone(), "ink\n$old", ""), (old.clone(), "ink\n$old", "token T\n"), (new.clone(), "", "token T\n"), (new.clone(), "../ink\n$old", "token T\n")] {
+            let s = State { own_dir: "/home/tester/.bloodcast" }
+            let _ = try std.sys.Fs.make_dir_all("${s.own_dir}/extensions/ink")
+            let _ = try std.sys.Fs.make_dir_all("${s.own_dir}/secrets")
+            let _ = try std.sys.write_text("${s.own_dir}/extensions/ink/about.txt", about)
+            let _ = try std.sys.write_text("${s.own_dir}/secrets/ink.txt", "token T\n")
+            let _ = try std.sys.write_text("${s.own_dir}/extension-update.txt", left)
+            let e = read_extension("ink", about) ?? Extension { id: "", name: "" }
+            read_settings(mut e, "", "token T\n")
+            s.extensions = [e]
+            settle_left(mut s)
+            assert load_text("${s.own_dir}/secrets/ink.txt") == kept && s.extensions.len() == 1u64 && (s.extensions[0].settings[0].value.len() > 0u64) == (kept.len() > 0u64)
+            assert load_text("${s.own_dir}/extension-update.txt") == ""
+        }
+    }
+}
+
+test "an update begins only when what was before can be kept" {
+    provide { std.sys.MemFs, Native } {
+        let s = in_market()
+        // Nobody may write there.
+        s.own_dir = "/dev/null/bloodcast"
+        s.extensions = [read_extension("pens", PENS) ?? Extension { id: "", name: "" }]
+        start_install(mut s, s.market.catalog.entries.find_index(|o| o.id == "pens") ?? 9u64)
+        assert s.market.work is .Idle && s.market.changing == ""
+    }
+}

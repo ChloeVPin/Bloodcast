@@ -59,6 +59,8 @@ static void silent(int fd) { char c; while (read(fd, &c, 1) == 1) {} }
 static void gone(int fd) { put(fd, "half a line"); }
 static void endless(int fd) { char some[4096]; memset(some, 'x', sizeof some); while (write(fd, some, sizeof some) > 0) {} }
 
+static void deaf(int fd) { (void)fd; usleep(1500000); }
+
 static void greet(int fd) {
     char got[300], key[100] = "";
     while (next_line(fd, got, sizeof got) && *got != '\r') if (!strncmp(got, "Sec-WebSocket-Key: ", 19)) snprintf(key, sizeof key, "%s", got + 19);
@@ -162,6 +164,27 @@ int main(void) {
     free(SAY(l, "h*", false));
     check("of what never ends no more than a few MB are kept", l->room < 20u << 20);
     done(l, &s);
+
+    // Who always says a little more keeps nobody longer than who says nothing.
+    l = to("tcp", &s, endless);
+    free(say(l, "", 0, false));
+    usleep(50000);
+    l->until = line_now() - 1;
+    check("the time is up, though there is always more", !line_more(l));
+    done(l, &s);
+    l = to("tcp", &s, deaf);
+    free(say(l, "", 0, false));
+    l->end = line_now() + 300;
+    static char much[8 << 20];
+    memset(much, 'x', sizeof much - 1);
+    int64_t told_at = line_now();
+    check("who takes nothing holds up no more than what is left of the time for all", !line_tell(l, much, false) && line_now() - told_at < 1200);
+    done(l, &s);
+    char far[480];
+    snprintf(far, sizeof far, "tls://127.0.0.1:%0*d", 440, 1);
+    l = line_for(&g_all, far);
+    check("an address that is too long is not cut off", is(SAY(l, "h", false), NULL) && !l->curl);
+    line_drop(l), lines_end(&g_all);
 
     l = to("tcp", &s, silent);
     pthread_t thread;

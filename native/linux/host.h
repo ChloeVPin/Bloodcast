@@ -38,6 +38,7 @@ static inline char *W(const char *english) {
 }
 // printf into a string to free.
 char *bloodcast_format(const char *format, ...) __attribute__((format(printf, 1, 2)));
+bool bloodcast_picture_size(const char *path, uint32_t *w, uint32_t *h);
 
 // The whole of a small file, or NULL. To free.
 char *bloodcast_read_file(const char *path, size_t *len);

@@ -4,8 +4,9 @@
 #import <ImageIO/ImageIO.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #include "../altered.h"
+#include "../dots.h"
 
-// More dots than this would fill the memory.
+// More dots than this are no picture that anyone has.
 #define MOST_DOTS 200000000.0
 
 static NSString *kind_named(NSString *name) {
@@ -79,6 +80,7 @@ NSData *bloodcast_altered(NSArray<NSString *> *p) {
         out = about_in(found);
         out[@"width"] = @(wide), out[@"height"] = @(high), out[@"size"] = @(all.length), out[@"format"] = name_of_kind(kind), out[@"frames"] = @(CGImageSourceGetCount(from));
     }
+    if (out && *a.folder && !dots_fit(wide, high, [found[(id)kCGImagePropertyDepth] intValue])) out = nil;
     if (out && *a.folder) {
         NSString *as = *a.kind ? kind_named(@(a.kind)) : kind_named(name_of_kind(kind)) ?: UTTypePNG.identifier;
         CGImageRef picture = as ? smaller(from, a.w, a.h, wide, high) : NULL;
