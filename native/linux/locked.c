@@ -51,6 +51,20 @@ static bool below(const char *path, const char *parent) {
     return n == 1 || (!strncmp(path, parent, n) && (!path[n] || path[n] == '/'));
 }
 
+// Whether something in the tree at `path` could be started by the system, a shell or the desktop by itself: hidden files of the home
+// folder, and all that is not where people keep files. In step with `starts_things` in src/commands/bounds.blood.
+static bool starts_things(const char *path) {
+    char home[PATH_MAX];
+    if (!realpath(bloodcast_home(), home) || below(home, path)) return true;
+    if (below(path, home)) {
+        const char *rest = path + strlen(home) + 1;
+        return *rest == '.' || below(rest, "bin") || below(rest, "Applications");
+    }
+    static const char *const files[] = { "/home", "/tmp", "/media", "/mnt", "/srv", "/run/media", NULL };
+    for (int i = 0; files[i]; i++) if (below(path, files[i])) return false;
+    return true;
+}
+
 // Landlock grants a whole tree. Decline a grant that overlaps `own`, the folder of Bloodcast, in either direction: the program could
 // rewrite what it needs, or the program of another extension.
 // Read the path back from the very descriptor we grant, so spelling, .. and aliases cannot change the comparison.
@@ -63,7 +77,7 @@ static bool grant(int rules, const char *name, const char *own, uint64_t rights,
     bool ok = path_of(fd, path);
     if (ok && !below(path, own) && !below(own, path) &&
         (system || (!below(path, "/proc") && !below(path, "/dev") && !below(path, "/sys")))) {
-        ok = allow(rules, fd, rights);
+        ok = allow(rules, fd, !system && starts_things(path) ? rights & READS : rights);
     }
     close(fd);
     return ok;

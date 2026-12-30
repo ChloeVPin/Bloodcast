@@ -176,6 +176,7 @@ int main(int argc, char **argv) {
     puts("PASS Linux headers of an answer, and why it was refused");
     puts("PASS Linux files that are sent, and what is asked again in its old place");
     puts("PASS Linux file saves, links and late answers after cancellation");
+    beside = "";
     talk = bloodcast_talk_open();
     for (unsigned i = 0; i < 5; i++) fetch(talk, "");
     for (unsigned i = 16; i < 21; i++) reply(i, 200, NULL, MOST_CAME);

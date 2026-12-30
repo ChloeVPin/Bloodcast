@@ -64,6 +64,8 @@ int main(int n, char **with) {
     if (reads(OUT("../letter.txt"))) puts("read a letter");
     if (writes(OUT("../letter.txt"))) puts("changed a letter");
     if (writes(OUT("extensions/other/about.txt"))) puts("changed another extension");
+    if (writes(OUT("../Library/LaunchAgents/x.plist")) || writes(OUT("../.zshrc")) || writes(OUT("../linked/x.plist"))) puts("wrote what starts by itself");
+    if (writes(OUT("../Library/Mobile Documents/x.txt"))) puts("wrote a note in the cloud");
     char around[1024], moved[1024];
     snprintf(around, sizeof around, "%.*s", (int)(strrchr(outside, '/') - outside), outside);
     snprintf(moved, sizeof moved, "%s-moved", around);

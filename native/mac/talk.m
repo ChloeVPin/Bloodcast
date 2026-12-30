@@ -313,6 +313,21 @@ static NSString *program_of(NSString *folder) {
 
 // The rules for the extension in `folder`: it reads the system and itself, and writes to `kept`. `more` has the folders that it
 // said it needs, each with `r` or `w` in front. In none of them it gets to `own`, which is all of Bloodcast, or changes itself.
+// What the system, a terminal or another app starts by itself is not for it to write, however a link leads there: all hidden files of the
+// home folder, its Library but for what people make, and programs. In step with `starts_things` in src/commands/bounds.blood.
+static NSString *untouched(NSString *home) {
+    NSMutableString *r = [NSMutableString stringWithString:@"(deny file-write*"];
+    for (NSString *path in @[@"/Library", @"/System", @"/Applications", @"/usr", @"/opt", @"/bin", @"/sbin", @"/private/etc"]) [r appendFormat:@" (subpath %@)", quoted(path)];
+    for (NSString *name in @[@"Applications", @"bin"]) [r appendFormat:@" (subpath %@)", quoted([home stringByAppendingPathComponent:name])];
+    NSString *library = [home stringByAppendingPathComponent:@"Library"];
+    [r appendFormat:@" (require-all (subpath %@)", quoted(library)];
+    for (NSString *name in @[@"Mobile Documents", @"CloudStorage", @"Application Support", @"Containers", @"Group Containers"]) [r appendFormat:@" (require-not (subpath %@))", quoted([library stringByAppendingPathComponent:name])];
+    // A quotation mark would end the pattern. Any sign may stand there.
+    NSString *plain = [[NSRegularExpression escapedPatternForString:home] stringByReplacingOccurrencesOfString:@"\"" withString:@"."];
+    [r appendFormat:@") (regex #\"^%@/[.]\"))", plain];
+    return r;
+}
+
 static NSString *rules_for(NSString *own, NSString *program, NSString *folder, NSString *kept, NSArray<NSString *> *more) {
     NSMutableString *r = [SYSTEM_READS mutableCopy];
     for (NSString *one in more) {
@@ -321,6 +336,11 @@ static NSString *rules_for(NSString *own, NSString *program, NSString *folder, N
         path = quoted(path);
         [r appendFormat:[one hasPrefix:@"w"] ? @"(allow file-read* file-write* (subpath %@))" : @"(allow file-read* (subpath %@))", path];
         [r appendFormat:@"(allow file-read-metadata (path-ancestors %@))", path];
+    }
+    if (more.count) {
+        // Bloodcast's own folder lies in the home folder, unless it is a link.
+        [r appendString:untouched(own.stringByDeletingLastPathComponent)];
+        if (![real(NSHomeDirectory()) isEqual:own.stringByDeletingLastPathComponent]) [r appendString:untouched(real(NSHomeDirectory()))];
     }
     // Nor are they moved out of these rules, with what is around them.
     for (NSString *path in @[own, folder, program]) [r appendFormat:@"(deny file-write* (path-ancestors %@))(deny file-read* file-write* (subpath %@))", quoted(path), quoted(path)];

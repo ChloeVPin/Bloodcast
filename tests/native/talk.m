@@ -84,7 +84,7 @@ static void check_lock(const char *self_path, const char *naughty, NSString *all
     until(^bool { return bloodcast_run_over() != 0; });
     uint8_t said[4096];
     NSString *all = [[NSString alloc] initWithBytes:said length:bloodcast_run_read(loose, 0, said, sizeof said) encoding:NSUTF8StringEncoding];
-    for (NSString *one in @[@"read a file", @"read a secret", @"read a letter", @"changed a letter", @"changed another extension", @"moved the home folder", @"listed the home folder", @"wrote a file", @"changed itself", @"made a link", @"made a hard link", @"made a pipe", @"marked a file", @"made a file that stays", @"saw what another program was given", @"saw what else runs", @"started a program", @"made a copy of itself", @"went online"])
+    for (NSString *one in @[@"read a file", @"read a secret", @"read a letter", @"changed a letter", @"changed another extension", @"wrote what starts by itself", @"wrote a note in the cloud", @"moved the home folder", @"listed the home folder", @"wrote a file", @"changed itself", @"made a link", @"made a hard link", @"made a pipe", @"marked a file", @"made a file that stays", @"saw what another program was given", @"saw what else runs", @"started a program", @"made a copy of itself", @"went online"])
         if (![all containsString:one]) check([[@"without the lock it could have " stringByAppendingString:one] UTF8String], false);
     [files removeItemAtPath:[own stringByAppendingPathComponent:@"new.txt"] error:nil];
     [@"mine" writeToFile:[own stringByAppendingPathComponent:@"private.txt"] atomically:NO encoding:NSUTF8StringEncoding error:nil];
@@ -98,17 +98,21 @@ static void check_lock(const char *self_path, const char *naughty, NSString *all
     // Not even by moving what is around it.
     for (NSString *folder in @[home, all_of_it]) {
         got = start(0, @[[@"w" stringByAppendingString:folder]], tries, "yes");
-        check("and one that it may write to it can change, but nothing of Bloodcast or of itself", [got isEqual:[@"read a letter\nchanged a letter\n" stringByAppendingString:fine]]);
+        check("and one that it may write to it can change, but nothing of Bloodcast or of itself", [got isEqual:[@"read a letter\nchanged a letter\nwrote a note in the cloud\n" stringByAppendingString:fine]]);
         if (![got hasSuffix:fine]) printf("%s\n", got.UTF8String);
     }
     for (NSString *folder in @[own, [own stringByAppendingPathComponent:@"extensions"], @"/", @"/."])
         check("what belongs to Bloodcast, or everything there is, can't be needed", [start(0, @[[@"w" stringByAppendingString:folder]], tries, "yes") isEqual:fine]);
+    // A link that lies elsewhere leads there no more than its own name does.
+    for (NSString *folder in @[@"linked", @"Library/LaunchAgents", @"Library"])
+        check("what macOS starts by itself is not written, by any name", ![start(0, @[[@"w" stringByAppendingString:[home stringByAppendingPathComponent:folder]]], tries, "yes") containsString:@"starts by itself"]);
+    check("but what people keep in the cloud is", [start(0, @[[@"w" stringByAppendingString:[home stringByAppendingPathComponent:@"Library/Mobile Documents"]]], tries, "yes") isEqual:[@"wrote a note in the cloud\n" stringByAppendingString:fine]]);
     // One that somebody is working on stands elsewhere, with a link to it.
     NSString *there = g_folder, *work = [home stringByAppendingPathComponent:@"work"];
     [files copyItemAtPath:g_folder toPath:work error:nil];
     g_folder = [own stringByAppendingPathComponent:@"extensions/linked"];
     symlink(work.fileSystemRepresentation, g_folder.fileSystemRepresentation);
-    check("one behind a link gets no more than the others", [start(0, @[[@"w" stringByAppendingString:home]], tries, "yes") isEqual:[@"read a letter\nchanged a letter\n" stringByAppendingString:fine]]);
+    check("one behind a link gets no more than the others", [start(0, @[[@"w" stringByAppendingString:home]], tries, "yes") isEqual:[@"read a letter\nchanged a letter\nwrote a note in the cloud\n" stringByAppendingString:fine]]);
     g_folder = there;
 
     // Those that take all there is are ended, long before the time that each has.
@@ -252,6 +256,8 @@ int main(int n, char **with) {
         for (NSString *name in @[@"secrets", @"extensions/other"]) [files createDirectoryAtPath:[own stringByAppendingPathComponent:name] withIntermediateDirectories:YES attributes:nil error:nil];
         for (NSString *name in @[@"private.txt", @"secrets/other.txt", @"../letter.txt"]) [@"mine" writeToFile:[own stringByAppendingPathComponent:name] atomically:NO encoding:NSUTF8StringEncoding error:nil];
         [@"name Naughty" writeToFile:[g_folder stringByAppendingPathComponent:@"about.txt"] atomically:NO encoding:NSUTF8StringEncoding error:nil];
+        for (NSString *name in @[@"LaunchAgents", @"Mobile Documents"]) [files createDirectoryAtPath:[[home stringByAppendingPathComponent:@"Library"] stringByAppendingPathComponent:name] withIntermediateDirectories:YES attributes:nil error:nil];
+        symlink([home stringByAppendingPathComponent:@"Library/LaunchAgents"].fileSystemRepresentation, [home stringByAppendingPathComponent:@"linked"].fileSystemRepresentation);
         [files copyItemAtPath:@(with[1]) toPath:[g_folder stringByAppendingPathComponent:@"run"] error:nil];
         int door = socket(AF_INET, SOCK_STREAM, 0);
         struct sockaddr_in here = { .sin_family = AF_INET, .sin_addr.s_addr = htonl(INADDR_LOOPBACK) };
