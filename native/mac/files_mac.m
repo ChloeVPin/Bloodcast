@@ -77,8 +77,10 @@ static NSArray<NSString *> *scope_for(NSString *place) {
 // Parts of apps, caches and what tools keep for themselves are nobody's files.
 static bool is_clutter(NSString *path) {
     if ([path containsString:@"/node_modules/"] || [path containsString:@"/."] || [path containsString:@".app/"]) return true;
+    NSString *data = @"/System/Volumes/Data/";
+    if ([path hasPrefix:data]) path = [path substringFromIndex:data.length - 1];
     // Only the Library folders of the Mac and of its users. Any other folder may have that name.
-    if ([path hasPrefix:@"/Library/"] || [path hasPrefix:@"/System/"]) return true;
+    if ([path hasPrefix:@"/Library/"] || [path hasPrefix:@"/System/Library/"]) return true;
     NSString *home = [NSHomeDirectory() stringByAppendingString:@"/Library/"];
     NSString *inside = nil;
     if ([path hasPrefix:home]) inside = [path substringFromIndex:home.length];

@@ -12,9 +12,9 @@ int main(void) {
     @autoreleasepool {
         NSString *home = NSHomeDirectory();
         for (NSString *p in @[@"Library/Caches/a.txt", @"Library/Application Support/Some App/a.txt", @"Code/node_modules/a.js", @"Code/.git/config", @"Applications/A.app/Contents/Info.plist"]) check([home stringByAppendingPathComponent:p], true);
-        for (NSString *p in @[@"/Library/Fonts/a.ttf", @"/System/Library/a.txt", @"/Users/someone/Library/Caches/a.txt"]) check(p, true);
+        for (NSString *p in @[@"/System/Volumes/Data/Users/someone/Library/Caches/a.txt", @"/Library/Fonts/a.ttf", @"/System/Library/a.txt", @"/Users/someone/Library/Caches/a.txt"]) check(p, true);
         for (NSString *p in @[@"Documents/Library/a.pdf", @"Documents/Work/Library/Books/a.pdf", @"Library/Mobile Documents/com~apple~CloudDocs/a.pdf", @"Library/Mobile Documents/com~apple~CloudDocs/Library/a.pdf", @"Library/CloudStorage/Some Drive/a.pdf"]) check([home stringByAppendingPathComponent:p], false);
-        for (NSString *p in @[@"/Volumes/Disk/Library/a.pdf", @"/Users/someone/Documents/Library/a.pdf"]) check(p, false);
+        for (NSString *p in @[@"/System/Volumes/Data/Users/someone/Documents/Library/a.pdf", @"/Volumes/Disk/Library/a.pdf", @"/Users/someone/Documents/Library/a.pdf"]) check(p, false);
     }
     return g_failed != 0;
 }
