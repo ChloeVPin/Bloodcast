@@ -183,10 +183,17 @@ fn row_word(mut v: ui.View<Msg>, s: State, item: ResultItem, on: bool, font: ui.
     // So is the time that is left, and what tells it from another one of its name. An extension may say at length what it does: then only the note.
     if item.note.len() > 0u64 && (item.kind is .Timer | .Window | .Bookmark | .File | .Extended || item.action is .Answer(_) | .Carry(.LetSleep) | .Carry(.Stopwatch) | .ShowRun(_) | .RunInTerminal(_) | .Look { .. }) {
         does = "  ·  $does"
-        if item.kind is .Extended && room < v.measure_text("${said_note(s, item)}$does", font) { does = "" }
+        // Nor does it say Open twice, as after “Open · 3 days ago”.
+        if item.kind is .Extended && ("${said_note(s, item)} ".starts_with("${s.tongue.say(primary_label(s, item))} ") || room < v.measure_text("${said_note(s, item)}$does", font)) { does = "" }
         return "${fit(mut v, said_note(s, item), font, room - v.measure_text(does, font))}$does"
     }
     fit(mut v, does, font, WORD_ROOM)
+}
+
+/// How wide the word at the end of a row is. What an extension says is cut where it is cut on the chosen row, or it would move
+/// when the highlight comes.
+fn row_end(mut v: ui.View<Msg>, s: State, item: ResultItem, word: str, on: bool, font: ui.Font) -> f32 {
+    if on || !(item.kind is .Extended) { v.measure_text(word, font) } else { v.measure_text(row_word(mut v, s, item, true, font), font) }
 }
 
 /// How much of a row's note shows while the highlight, with its own word and button, passes over it. Both are
@@ -194,11 +201,6 @@ fn row_word(mut v: ui.View<Msg>, s: State, item: ResultItem, on: bool, font: ui.
 pub fn note_shown(light: f32, row: f32) -> f32 {
     let apart = if light > row { light - row } else { row - light }
     if apart <= 20.0 { 0.0 } else if apart >= 32.0 { 1.0 } else { (apart - 20.0) / 12.0 }
-}
-
-/// Words in a box of whole points, or what stands beside them would blur on a 1x display.
-fn words(mut v: ui.View<Msg>, key: str, text: str, font: ui.Font, st: ui.StyleId) {
-    v.row(key, ui.Box { w: .Fixed { pt: std.f32.ceil(v.measure_text(text, font)) }, h: .Hug }) { mut v => v.text("text", text, st) }
 }
 
 /// What stands above an answer: what was asked, and what the answer leaves open.
@@ -794,7 +796,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                 } else {
                                     let word = row_word(mut v, s, item, on, quiet_font)
                                     let caps: Vec<str> = if item.kind is .MenuItem { menu_item_keys(s, item) } else { keys_shown(s, item) }
-                                    let left = room - KEY_ROOM - v.measure_text(word, quiet_font) - 16.0
+                                    let left = room - KEY_ROOM - row_end(mut v, s, item, word, on, quiet_font) - 16.0
                                     for cap in caps { left -= cap_width(mut v, cap) + 3.0 }
                                     if caps.len() > 0u64 && word.len() > 0u64 { left -= ROW_SPACE - 3.0 }
                                     let alias = fit(mut v, alias_shown(s, item), cap_font(), ALIAS_ROOM)
@@ -813,7 +815,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                     } else if item.kind is .Printed {
                                         v.text("title", fit(mut v, item.title, printed_font, left + TITLE_X - INSET), if on { printed_sel_st } else { printed_st })
                                     } else {
-                                        let title = fit_title(mut v, s, item, title_font, if command.len() > 0u64 { left / 2.0 } else { left })
+                                        let title = fit_title(mut v, s, item, title_font, title_room(mut v, command, quiet_font, left))
                                         v.text("title", title, if on { title_sel_st } else { title_st })
                                         if alias.len() > 0u64 { keycaps(mut v, s.tongue.right, "alias", [alias], cap_st, cap_ink) }
                                         if command.len() > 0u64 { v.text("command", fit(mut v, command, quiet_font, left - v.measure_text(title, title_font) - 12.0), command_st) }

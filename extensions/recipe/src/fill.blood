@@ -20,6 +20,7 @@ pub struct Known {
     pub value: str = ""
     pub here: Vec<kit.Json> = []
     pub named: Vec<(str, kit.Json)> = []
+    pub kept: Vec<Kept> = []
     /// The number of the element in its list, from 1.
     pub nr: u64 = 0
 }
@@ -106,9 +107,28 @@ priv fn written_for(said: str, into: Into, behind: bool) -> str {
     }
 }
 
+/// The pieces of `text` between lines `|` that stand in no braces with a name. `replace:{{=` has none.
+priv fn steps_of(text: str) -> Vec<str> {
+    if !text.contains("{") { return [p.clone() for p in text.split("|")] }
+    let out: Vec<str> = []
+    let open: u64 = 0
+    let from: u64 = 0
+    for i in 0u64..text.len() {
+        let b = text.byte(i)
+        if b == 123u8 && i + 1u64 < text.len() && is_name(text.byte(i + 1u64)) { open += 1u64 }
+        if b == 125u8 && open > 0u64 { open -= 1u64 }
+        if b == 124u8 && open == 0u64 {
+            out.push(text[from..i].clone())
+            from = i + 1u64
+        }
+    }
+    out.push(text[from..].clone())
+    out
+}
+
 /// What `inner` stands for: a path, and what is done with it. The second says that it goes in as it is.
 pub fn value_of(k: Known, inner: str) -> (str, bool) {
-    let steps = inner.split("|")
+    let steps = steps_of(inner)
     // Of several places the first that says something.
     let part = kit.json("")
     for place in steps[0u64].split(",") {
@@ -122,6 +142,8 @@ pub fn value_of(k: Known, inner: str) -> (str, bool) {
         let at = std.text.find(step, ":") ?? step.len()
         let name = step[0u64..at].trim().clone()
         let with = if at < step.len() { step[at + 1u64..].clone() } else { "" }
+        // A number to reckon with can come from braces: `{width|times:{height}}`.
+        if with.contains("{") && (name == "times" || name == "over" || name == "plus" || name == "later") { with = fill(k, with, .Text).text }
         match name {
             "raw" => raw = true
             "count" => said = "${count_of(part)}"
@@ -204,6 +226,18 @@ priv fn moment(said: str) -> Option<i64> {
     kit.time_of(said)
 }
 
+/// A time of day such as `23:00`, so many minutes later, or earlier with a number below nought.
+priv fn later(said: str, minutes: i64) -> str {
+    let two = said.split(":")
+    if two.len() != 2u64 { return "" }
+    let h = std.num.parse_i64(two[0u64].trim()) ?? -1
+    let m = std.num.parse_i64(two[1u64].trim()) ?? -1
+    if h < 0 || h > 23 || m < 0 || m > 59 { return "" }
+    let day = 1440
+    let at = ((h * 60 + m + minutes % day) % day + day) % day
+    "${if at / 60 < 10 { "0" } else { "" }}${at / 60}:${if at % 60 < 10 { "0" } else { "" }}${at % 60}"
+}
+
 priv fn number(said: str) -> f64 { std.num.parse_f64(said.replace(",", "")) ?? 0.0 }
 priv fn bare(n: f64) -> str { kit.decimal(n, 6u64).replace(",", "") }
 
@@ -232,6 +266,7 @@ priv fn changed(a: kit.Ask, said: str, name: str, with: str) -> str {
         "date" => if moment(said) is .Some(t) { kit.date(t, if said.len() > 10u64 { kit.zone(a) } else { 0 }) } else { "" }
         "iso" => if moment(said) is .Some(t) { iso(t) } else { "" }
         "ago" => if moment(said) is .Some(t) { kit.ago(a, t) } else { "" }
+        "later" => later(said, number(with).to_i64())
         "clock" => if moment(said) is .Some(t) { kit.clock(t, kit.zone(a)) } else { "" }
         "clip" => kit.clipped(said, std.num.parse_u64(with) ?? 80u64)
         "plain" => kit.plain(said)
