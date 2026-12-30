@@ -65,25 +65,17 @@ static long get(NSString *what, NSUInteger most) {
 static int g_failed;
 static void check(BOOL ok, const char *what) { if (!ok) { printf("fetch: %s\n", what); g_failed = 1; } }
 
-uint64_t bloodcast_get(const uint8_t *url, size_t len);
-uint64_t bloodcast_got(uint64_t first, uint64_t count);
-void bloodcast_get_drop(uint64_t first, uint64_t count);
-static uint64_t want(const char *url) { return bloodcast_get((const uint8_t *)url, strlen(url)); }
-
-// What extensions want: all of it in order, nothing of what failed, and nothing from elsewhere.
+// What extensions want: what the server said when it hands nothing over, and nothing from elsewhere.
 static void check_wanted(void) {
-    uint64_t first = want("https://made.up/small");
-    want("https://made.up/gone");
-    want("https://made.up/moved");
-    want("https://made.up/small");
-    for (int i = 0; i < 500 && !bloodcast_got(first, 4); i++) [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.01]];
-    NSMutableData *is = [NSMutableData data];
-    [is appendBytes:"1000\n" length:5], [is increaseLengthBy:1000], [is appendBytes:"-1\n-1\n1000\n" length:11], [is increaseLengthBy:1000];
-    check(bloodcast_got(first, 4) && [bloodcast_gets_taken(first, 4) isEqual:is], "what extensions want did not come as it should");
-    first = want("https://made.up/small");
-    bloodcast_get_drop(first, 1);
-    [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.1]];
-    check(!bloodcast_got(first, 1), "what nobody waits for was kept");
+    __block int left = 3;
+    __block NSString *all = @"";
+    for (NSString *what in @[@"small", @"gone", @"moved"])
+        bloodcast_fetch_for([NSURLRequest requestWithURL:[NSURL URLWithString:[@"https://made.up/" stringByAppendingString:what]]], 5000, ^(NSData *data, NSInteger said) {
+            all = [all stringByAppendingFormat:@"%@ %ld %ld, ", what, data ? (long)data.length : -1, (long)said];
+            left--;
+        });
+    for (int i = 0; i < 500 && left; i++) [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.01]];
+    for (NSString *one in @[@"small 1000 200, ", @"gone -1 404, ", @"moved -1 30"]) check([all containsString:one], "what extensions want did not come as it should");
 }
 
 int main(void) {

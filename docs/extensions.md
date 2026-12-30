@@ -32,6 +32,7 @@ live
 
 | Word | What it says |
 | --- | --- |
+| `icon SIGN` | The name of a sign of Bloodcast, or a drawing of its own: the path of an SVG of 16 by 16, such as `M3 8h10M8 3v10`, drawn with a line of 1.5 and round ends. Only `M L H V C A Z`, small or large, and round arcs |
 | `needs internet HOST` | Bloodcast may ask this site for it. `*.example.org` stands for all below it, `{ID}` for the site in a setting |
 | `needs folder PATH` | It may read what is in there. `~` is the home folder. `needs folder PATH write` lets it change things too |
 | `needs tool NAME` | Bloodcast may run this command line tool for it |
@@ -47,7 +48,7 @@ live
 
 `run rows COMMAND VALUE TYPED` wants rows. `run do COMMAND VALUE` wants something done. `VALUE` is what a row handed over, and empty at the start. It runs in `kept/`.
 
-Its input is a list of parts, each after a line with its length in bytes, or `-1` for one that is missing. The first are facts, a line each. The others answer what it wanted, in the order in which it did.
+Its input is a list of parts, each after a line with its length in bytes. One that failed is only a line: `-404` for the error of a site, and `-1` for everything else. The first are facts, a line each. The others answer what it wanted, in the order in which it did.
 
 | Fact | |
 | --- | --- |
@@ -64,7 +65,7 @@ Its input is a list of parts, each after a line with its length in bytes, or `-1
 | Word | |
 | --- | --- |
 | `note`, `words` | What stands at its end, and more words that find it |
-| `icon NAME` | A sign, or a color such as `#c8152f` |
+| `icon SIGN` | As in `about.txt`, or a color such as `#c8152f` |
 | `picture URL` | A picture in place of the sign, from a site that it needs or a file in `kept/` |
 | `tiles` | Before the first row: they stand beside each other, with their pictures |
 | `again SECONDS` | Ask again while they are on screen |

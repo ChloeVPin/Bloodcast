@@ -51,6 +51,8 @@ build menusearch $hangs tests/native/menusearch.m
 build fetch $hangs tests/native/fetch.m native/mac/fetch.m
 build market -Wall -Wextra -Werror tests/native/market.c
 build runs $mac tests/native/runs.m
+build naughty -Wall -Wextra tests/native/naughty.c
+build talk $mac tests/native/talk.m native/mac/talk.m
 build system $hangs -framework AudioToolbox -framework CoreAudio tests/native/system.m native/mac/system.m
 mkdir -p "$tmp/Look.app/Contents/MacOS" "$tmp/Look.app/Contents/Resources"
 cp assets/Assets.car "$tmp/Look.app/Contents/Resources/"
@@ -87,6 +89,7 @@ run look look
 run menu_bar "$tmp/menu_bar" "$tmp/languages"
 run settings "$tmp/settings" "$tmp/languages"
 mkdir "$tmp/home"
+run talk "$tmp/talk" "$tmp/naughty"
 run films env CFFIXED_USER_HOME="$tmp/home" "$tmp/films"
 told
 [ -n "$failed" ] || exit 0

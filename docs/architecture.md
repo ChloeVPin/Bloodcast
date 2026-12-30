@@ -112,7 +112,8 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `shell.blood`, `printed.blood` | Commands typed after a `>`; what a command prints, line by line, while it runs |
 | `apple.blood` | Shortcuts of the Shortcuts app on a Mac: listing and running them |
 | `scripts.blood` | The user's scripts: the comments at their top, asking, running them |
-| `extensions.blood` | Extensions: what they say of themselves, what they print, asking one and stopping it |
+| `extensions.blood` | Extensions: what they say of themselves, what they print, and their rows. How they talk with Bloodcast: [extensions.md](extensions.md) |
+| `talk.blood` | What an extension is told, what it wants first, what it may have, and when it is asked again |
 | `imports.blood` | Importing snippets and quicklinks: reading, what becomes of each, the preview |
 | `undo.blood` | Writing an import, and undoing it |
 
@@ -150,6 +151,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `native/mac/clipboard.m`, `native/mac/selected.m` | What was copied, and the text selected in another app |
 | `native/mac/facts.m` | What a file is, which apps open it, and whether its disk answers |
 | `native/mac/fetch.m` | The requests to the web, each with a limit |
+| `native/mac/talk.m` | The lock that the program of an extension runs in, and what is done for it: the web, tools, AppleScript |
 | `native/mac/emoji.m` | Drawing emoji, and which ones this macOS has |
 | `native/mac/settings_mac.m` | The settings window, in AppKit |
 | `native/mac/settings_parts.m`, `native/mac/settings_editor.m` | Its buttons, fields and menus; its editor. `settings.h` says what they share |

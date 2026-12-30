@@ -76,8 +76,9 @@ static int unnamed_file(void) {
     return fd;
 }
 
-// Runs `program` in its own session, with `in` for its input, or with -1 without any. The rest is as in `bloodcast_run`.
-static uint64_t spawn(const char *program, char *const argv[], bool own_rights, uint64_t keep, int in) {
+// Runs `program` in its own session and in the folder `where`, or with NULL in the home folder, with `in` for its input, or with
+// -1 without any. The rest is as in `bloodcast_run`.
+static uint64_t spawn_in(const char *where, const char *program, char *const argv[], bool own_rights, uint64_t keep, int in) {
     int (*disclaim)(posix_spawnattr_t *, int) = NULL;
     if (own_rights) {
         disclaim = (int (*)(posix_spawnattr_t *, int))dlsym(RTLD_DEFAULT, "responsibility_spawnattrs_setdisclaim");
@@ -109,7 +110,7 @@ static uint64_t spawn(const char *program, char *const argv[], bool own_rights, 
     // call needs macOS 26.
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
-    if (!bad) bad = posix_spawn_file_actions_addchdir_np(&files, NSHomeDirectory().fileSystemRepresentation);
+    if (!bad) bad = posix_spawn_file_actions_addchdir_np(&files, where ?: NSHomeDirectory().fileSystemRepresentation);
 #pragma clang diagnostic pop
     if (!bad) bad = posix_spawn(&pid, program, &files, &attr, argv, *_NSGetEnviron());
     posix_spawn_file_actions_destroy(&files);
@@ -139,6 +140,8 @@ static uint64_t spawn(const char *program, char *const argv[], bool own_rights, 
     return run;
 }
 
+static uint64_t spawn(const char *program, char *const argv[], bool own_rights, uint64_t keep, int in) { return spawn_in(NULL, program, argv, own_rights, keep, in); }
+
 uint64_t bloodcast_spawn_kept(const char *program, char *const argv[], int in) { return spawn(program, argv, false, 1, in); }
 
 // Runs `command` through `zsh -lc`, in its own session and without input. What it prints goes nowhere, or is
@@ -154,25 +157,8 @@ uint64_t bloodcast_run(uint64_t own_rights, uint64_t keep, const uint8_t *comman
     return spawn("/bin/zsh", (char *[]){"zsh", "-lc", (char *)text.UTF8String, NULL}, own_rights, keep, -1);
 }
 
-static uint64_t run_program(const uint8_t *parts, size_t len, int in) {
-    char *argv[16];
-    size_t n = 0;
-    if (!len || parts[0] != '/' || parts[len - 1]) return 0;
-    for (size_t at = 0; at < len; at += strlen((const char *)parts + at) + 1) {
-        if (n == 15) return 0;
-        argv[n++] = (char *)parts + at;
-    }
-    argv[n] = NULL;
-    return spawn(argv[0], argv, true, 1, in);
-}
-
-// Runs a program without a shell: its path and what it is given, each ended by a zero byte. Its output is kept, and it has
-// to ask macOS for rights of its own. Returns its run number, or 0 when it did not start.
-uint64_t bloodcast_run_program(const uint8_t *parts, size_t len) { return run_program(parts, len, -1); }
-
-// The same, and it can read what `bloodcast_get` got, which is forgotten then.
-uint64_t bloodcast_run_fed(uint64_t first, uint64_t count, const uint8_t *parts, size_t len) {
-    NSData *all = bloodcast_gets_taken(first, count);
+// Runs `program` in the folder `where` with `all` to read. Its output is kept, and it has to ask macOS for rights of its own.
+uint64_t bloodcast_spawn_told(const char *program, char *const argv[], NSData *all, const char *where) {
     int in = unnamed_file();
     if (in < 0) return 0;
     uint64_t run = 0;
@@ -185,7 +171,7 @@ uint64_t bloodcast_run_fed(uint64_t first, uint64_t count, const uint8_t *parts,
         at += n;
         left -= (size_t)n;
     }
-    if (!left && lseek(in, 0, SEEK_SET) == 0) run = run_program(parts, len, in);
+    if (!left && lseek(in, 0, SEEK_SET) == 0) run = spawn_in(where, program, argv, true, 1, in);
     close(in);
     return run;
 }
