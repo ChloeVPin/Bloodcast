@@ -235,3 +235,20 @@ test "an extension request keeps its own answers and a quiet command gets only i
     reset_after_hide(mut s)
     assert request.parts == "do\0all\0bloom\0" && request.given == "${given}filter all\nanswer secret one\\ntwo\n"
 }
+
+test "a page that is one word, one sign or no end of lines does not hold Bloodcast up" {
+    let s = garden()
+    let most: u64 = 0
+    for piece in ["w", "a ", "é", "a\\n", "- a\\n", "**a** "] {
+        take_told(mut s, asked_of(s), "page ${piece.repeat(MOST_PRINTED / piece.len())}", 0u64, false)
+        lay_extension_page(mut s, |text, _| {
+            // To measure a text takes as long as it is.
+            assert text.len() <= 2000u64
+            text.len().to_f32() * 6.0
+        })
+        if s.log.page.lines.len() > most { most = s.log.page.lines.len() }
+        assert s.log.page.tall > LIST_H
+    }
+    assert most == 2000u64
+    for piece in ["[", "[a](", "a\n", "`` "] { assert note_lines(piece.repeat(MOST_PRINTED * 4u64 / piece.len())).len() > 0u64 }
+}
