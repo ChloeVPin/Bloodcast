@@ -15,10 +15,10 @@
 @end
 @implementation BloodcastFetch
 - (void)URLSession:(NSURLSession *)session dataTask:(NSURLSessionDataTask *)task didReceiveResponse:(NSURLResponse *)response completionHandler:(void (^)(NSURLSessionResponseDisposition))go {
-    (void)session, (void)task;
+    (void)session;
     said = [response isKindOfClass:NSHTTPURLResponse.class] ? ((NSHTTPURLResponse *)response).statusCode : 0;
     BOOL ok = said >= 200 && said < 300
-              && [response.URL.scheme isEqualToString:@"https"] && response.expectedContentLength <= (long long)most;
+              && ([response.URL.scheme isEqualToString:@"https"] || (stays && [task.originalRequest.URL.scheme isEqualToString:@"http"])) && response.expectedContentLength <= (long long)most;
     got = [NSMutableData data];
     go(ok ? NSURLSessionResponseAllow : NSURLSessionResponseCancel);
 }
@@ -70,7 +70,8 @@ void bloodcast_fetch(NSString *url, NSString *accept, NSUInteger most, void (^do
     begin(ask, most, NO, ^(NSData *data, NSInteger said) { (void)said, done(data); });
 }
 
-// The same for an extension: from nowhere else than where `ask` goes. `done` also learns what the server said.
+// The same for an extension: from nowhere else than where `ask` goes. `done` also learns what the server said. Blood lets it ask
+// without `https` only on this Mac and in the same network.
 void bloodcast_fetch_for(NSURLRequest *ask, NSUInteger most, void (^done)(NSData *, NSInteger)) { begin(ask, most, YES, done); }
 
 #include "../market.h"

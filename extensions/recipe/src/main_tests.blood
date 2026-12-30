@@ -52,6 +52,7 @@ test "the word at the start of a value chooses the block" {
 
 test "what goes wrong is said in words, and a refused key leads to its setting" {
     assert said("", "more x", [.Failed(404)]) == "nothing It is gone\n"
+    assert said("", "more x", [.Failed(401)]).contains("row Add Your Key\n")
     assert said("", "more x", [.Failed(401)]).contains("settings key\n")
     assert said("a", "", [.Failed(1)]).starts_with("nothing The Shop is not reachable")
     assert said("a", "", [.Text("<html>")]) == "nothing Nothing found\n"
@@ -70,6 +71,11 @@ test "lines, pairs, tags, feeds and lists of its own" {
     assert one("data list\neach lines\nmatch {1} {2}\nrow {1}\ncopy {2}", kit.Ask { command: "x", typed: "TWO" }) == "row Beta\ncopy two\n"
     assert one("when typed\nrow Find “{typed}”\nelse\nrow Nothing\nend", kit.Ask { command: "x", typed: " two " }) == "row Find “two”\n"
     assert one("when typed\nrow Find “{typed}”\nelse\nrow Nothing\nend", kit.Ask { command: "x", typed: "  " }) == "row Nothing\n"
+}
+
+test "a list that is called feed is a list" {
+    let a = kit.Ask { command: "x", came: [.Text("{\"feed\":[{\"n\":\"one\"}]}")] }
+    assert one("fetch https://x.example\neach feed\nrow {n}", a) == "row one\n"
 }
 
 test "a long list is matched by the columns that are named" {
@@ -124,4 +130,59 @@ test "something to do says how it went" {
 
 test "a time is written as sites want it" {
     assert one("row {now|iso}", kit.Ask { command: "x", facts: [("now", "1767229500")] }) == "row 2026-01-01T01:05:00Z\n"
+}
+
+test "what stands beside a row is not its title again, and has no dot without words around it" {
+    let text = "[x]\ndata list\neach lines\n  row {1}\n  beside {2} · {3}\nend\n[data list]\nOne\tOne\nTwo\ta\tb\nThree\t\tc"
+    assert cook(text, ABOUT, kit.Ask { command: "x" }).text == "row One\nrow Two\nbeside a · b\nrow Three\nbeside c\n"
+}
+
+test "numbers to reckon with come from braces, and a time of day can be later or earlier" {
+    let a = kit.Ask { command: "x", typed: "7" }
+    assert one("let n {typed}\nrow {typed|times:{n}}", a) == "row 49\n"
+    assert one("row {typed|replace:{{=|replace:}}=}", kit.Ask { command: "x", typed: "{{a}}" }) == "row a\n"
+    let b = kit.Ask { command: "x", typed: "23:00" }
+    assert one("row {typed|later:465} {typed|later:-465}", b) == "row 06:45 15:15\n"
+}
+
+priv const STARS: str = """
+[x]
+when typed in stars
+  row Known
+else
+  row New
+end
+kept stars
+each lines
+  row {1}
+  beside {2}
+end
+[do x star]
+fetch https://api.shop.example/{value}
+keep stars {value}\t{name}
+say Kept
+[do x drop]
+forget stars {value}
+say Gone
+[do x empty]
+forget stars
+say Gone
+"""
+
+test "a recipe remembers lines, each about one thing, the newest on top" {
+    let before: Vec<Kept> = [Kept { name: "stars", text: "a\tOne\nb\tTwo" }]
+    assert kept_names(steps_in(STARS)) == ["stars"]
+    assert cook_with(STARS, ABOUT, kit.Ask { command: "x", typed: "b" }, before).0.text == "row Known\nrow a\nbeside One\nrow b\nbeside Two\n"
+    assert cook_with(STARS, ABOUT, kit.Ask { command: "x", typed: "On" }, before).0.text.starts_with("row New\n")
+    // Nothing is kept before the answer is there.
+    let star = kit.Ask { command: "x", does: true, value: "star b" }
+    assert cook_with(STARS, ABOUT, star, before).1.len() == 0u64
+    star.came = [.Text("{\"name\":\"Three\"}")]
+    assert list_of(cook_with(STARS, ABOUT, star, before).1, "stars") == "b\tThree\na\tOne"
+    assert list_of(cook_with(STARS, ABOUT, kit.Ask { command: "x", does: true, value: "drop a" }, before).1, "stars") == "b\tTwo"
+    assert list_of(cook_with(STARS, ABOUT, kit.Ask { command: "x", does: true, value: "empty" }, before).1, "stars") == ""
+}
+
+test "a list outside of its folder is none" {
+    assert kept_names(steps_in("[x]\nkeep ../a b\nkept /etc/passwd\nforget A.txt\nkeep good b")) == ["good"]
 }

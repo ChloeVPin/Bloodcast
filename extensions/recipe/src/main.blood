@@ -26,6 +26,8 @@ struct Run {
     pub waits: bool = false
     pub over: bool = false
     pub rows: u64 = 0
+    /// The title of the row that is being written.
+    pub row: str = ""
     pub section: str = ""
     /// The page that is being written, line by line.
     pub page: Vec<str> = []
@@ -94,18 +96,22 @@ priv fn block_for(steps: Vec<Step>, a: kit.Ask) -> Option<(u64, u64, u64)> {
 }
 
 /// The answer of the recipe `text` to `a`.
-pub fn cook(text: str, about: str, a: kit.Ask) -> kit.Rows {
+pub fn cook(text: str, about: str, a: kit.Ask) -> kit.Rows { cook_with(text, about, a, []).0 }
+
+/// The same with what it remembers, before and after.
+pub fn cook_with(text: str, about: str, a: kit.Ask, kept: Vec<Kept>) -> (kit.Rows, Vec<Kept>) {
     let steps = steps_in(text)
-    let run = Run { k: Known { ask: a.clone() }, owner: owner_in(about), text: text.clone() }
+    let run = Run { k: Known { ask: a.clone(), kept: kept.clone() }, owner: owner_in(about), text: text.clone() }
     let .Some((from, to, word)) = block_for(steps, a) else {
         kit.nothing(mut run.r, "This does nothing yet")
-        return run.r
+        return (run.r, [])
     }
     run.k.value = if word == 0u64 { a.value.clone() } else if a.value.len() > word { a.value[word + 1u64..].clone() } else { "" }
     follow(mut run, steps, from, to)
     end_page(mut run)
     if !run.waits && !run.over && !a.does && run.rows == 0u64 && !run.said { kit.nothing(mut run.r, "Nothing found") }
-    run.r
+    // It is done only when all answers are there.
+    (run.r, if run.waits { [] } else { run.k.kept })
 }
 
 /// Where the `each` or `when` at `at` ends, and its `else` before that, if it has one.
@@ -158,6 +164,12 @@ fn follow(mut run: Run, steps: Vec<Step>, from: u64, to: u64) {
             }
             "data" => {
                 run.k.here = [read(list_in(run.text, s.said))]
+            }
+            "kept" => run.k.here = [kit.json(kit.in_json(list_of(run.k.kept, s.said)))]
+            "keep" | "forget" => if run.k.ask.does && !run.waits {
+                let (name, rest) = first_word(s.said)
+                let f = fill(run.k, rest, .Text)
+                if s.word == "keep" { if f.says() { keep(mut run.k.kept, name, f.text) } } else if rest.len() == 0u64 || f.says() { forget(mut run.k.kept, name, f.text) }
             }
             "as" => if run.k.here.len() > 0u64 { run.k.named.push((s.said.clone(), run.k.here[run.k.here.len() - 1u64].clone())) }
             "let" => {
@@ -239,13 +251,15 @@ fn first_word(text: str) -> (str, str) {
     (text[0u64..cut].clone(), text[cut..].trim().clone())
 }
 
-/// Say why there is no answer. A site that refuses a key leads to the setting for it.
+/// Say why there is no answer. A site that refuses a key, or wants one, leads to the setting for it.
 fn tell_why(mut run: Run, code: i64) {
     if (code == 401 || code == 403) && run.owner.secret.len() > 0u64 {
-        kit.nothing(mut run.r, "${run.owner.name} does not accept this key")
+        let has = kit.setting(run.k.ask, run.owner.secret).len() > 0u64
+        // Without a key a site says the same when it was asked too often.
+        kit.nothing(mut run.r, "${run.owner.name} ${if has { "does not accept this key" } else { "wants a key for more" }}")
         if !run.k.ask.does {
-            kit.row(mut run.r, "Change the Key")
-            kit.note(mut run.r, "${run.owner.name} does not accept this one")
+            kit.row(mut run.r, if has { "Change the Key" } else { "Add Your Key" })
+            kit.note(mut run.r, "${run.owner.name} ${if has { "does not accept this one" } else { "wants one for more" }}")
             kit.settings(mut run.r, run.owner.secret)
         }
         return
@@ -253,7 +267,7 @@ fn tell_why(mut run: Run, code: i64) {
     if run.k.ask.does { kit.say(mut run.r, kit.trouble(code, run.owner.name)) } else { kit.nothing(mut run.r, kit.trouble(code, run.owner.name)) }
 }
 
-/// Whether `said` is so: `name`, `!name`, `name = text`, `name != text`, `name > 5`, `name < 5` or `name has text`.
+/// Whether `said` is so: `name`, `!name`, `name = text`, `name != text`, `name > 5`, `name < 5`, `name has text` or `name in LIST`.
 pub fn is_so(k: Known, said: str) -> bool {
     let words = said.split(" ")
     if words.len() >= 2u64 {
@@ -266,6 +280,7 @@ pub fn is_so(k: Known, said: str) -> bool {
             "!=" => return left != right
             ">" => return (std.num.parse_f64(left) ?? 0.0) > (std.num.parse_f64(right) ?? 0.0)
             "<" => return (std.num.parse_f64(left) ?? 0.0) < (std.num.parse_f64(right) ?? 0.0)
+            "in" => return is_kept(k.kept, right, left)
             "has" => return left.lower().contains(right.lower())
             _ => {}
         }
@@ -348,9 +363,15 @@ priv fn elements_of(k: Known, said: str, words: Vec<str>) -> Vec<kit.Json> {
         "lines" => [line_of(l) for l in part_or_all(k, rest).text().lines() if l.trim().len() > 0u64 && may_match(l, words)]
         "pairs" => [kit.json("{\"key\":${kit.in_json(p.0)},\"is\":${p.1.written()}}") for p in part_or_all(k, rest).pairs("")]
         "tags" => [kit.json("{\"said\":${kit.in_json(p.0)},\"in\":${kit.in_json(p.1)}}") for p in kit.tags(part_or_all(k, "").text(), rest)]
-        "feed" => feed(part_or_all(k, rest).text())
+        "feed" => fed(k, rest)
         _ => part_or_all(k, said).list("")
     }
+}
+
+/// `each feed` reads an RSS or Atom feed, unless the answer has a list of that name.
+priv fn fed(k: Known, rest: str) -> Vec<kit.Json> {
+    let list = if rest.len() == 0u64 { part_at(k, "feed").list("") } else { [] }
+    if list.len() > 0u64 { list } else { feed(part_or_all(k, rest).text()) }
 }
 
 /// Whether `said` names columns by their number and nothing else, such as `{1} {2}`.
@@ -408,7 +429,7 @@ fn say(mut run: Run, s: Step) {
         _ => run.dropped = false
     }
     let address = s.word == "open" || s.word == "picture"
-    let f = if s.word == "note" { noted(run.k, s.said) } else { fill(run.k, s.said, if address { .Address } else { .Text }) }
+    let f = if s.word == "note" || s.word == "beside" { noted(run.k, s.said) } else { fill(run.k, s.said, if address { .Address } else { .Text }) }
     if !f.says() || (!f.whole() && (address || s.word == "row" || s.word == "copy")) {
         run.dropped = true
         // Without its title there is no row.
@@ -420,7 +441,12 @@ fn say(mut run: Run, s: Step) {
             if f.text == run.section { return }
             run.section = f.text.clone()
         }
-        "row" => run.rows += 1u64
+        "row" => {
+            run.rows += 1u64
+            run.row = f.text.clone()
+        }
+        // Nothing is said twice.
+        "beside" => if f.text == run.row { return }
         "nothing" | "say" => run.said = true
         _ => {}
     }
@@ -456,5 +482,27 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Fs } {
     let text: str = std.sys.Fs.read_text("../recipe.txt") ?? ""
     let about: str = std.sys.Fs.read_text("../about.txt") ?? ""
     let a = kit.asked()
-    kit.answer(cook(text, about, a))
+    // It is started in the folder for its own files.
+    let kept: Vec<Kept> = []
+    for name in kept_names(steps_in(text)) { kept.push(Kept { name: name.clone(), text: std.sys.Fs.read_text("$name.txt") ?? "" }) }
+    let (rows, after) = cook_with(text, about, a, kept)
+    for k in after {
+        if k.changed && !write(k) { kit.say(mut rows, "That could not be saved") }
+    }
+    kit.answer(rows)
+}
+
+/// Written beside it first, so that a list is never half there.
+priv fn write(k: Kept) -> bool needs { std.sys.Fs } {
+    let half = ".${k.name}.half"
+    let opened = try std.sys.Fs.open_mode_os(std.path.OsPath.from_str(half), .Truncate, 384u32)
+    let whole = match move opened {
+        .Err(_) => false
+        .Ok(fd) => {
+            let wrote = try std.sys.Fs.write_all(fd, k.text)
+            let closed = try std.sys.Fs.close(move fd)
+            wrote is .Ok && closed is .Ok
+        }
+    }
+    whole && (try std.sys.Fs.rename(half, "${k.name}.txt")) is .Ok
 }

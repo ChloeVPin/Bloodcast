@@ -36,7 +36,7 @@ live
 | --- | --- |
 | `icon SIGN` | The name of a sign of Bloodcast, or a drawing of its own: the path of an SVG of 16 by 16, such as `M3 8h10M8 3v10`, drawn with a line of 1.5 and round ends. Only `M L H V C A Z`, small or large, and round arcs |
 | `kind WORD` | Where it stands in the marketplace: `text`, `code`, `tools`, `colors`, `apps`, `web`, `files`, `images` or `audio`. Before the first setting and command |
-| `needs internet HOST` | Bloodcast may ask this site for it. `*.example.org` stands for all below it, `{ID}` for the site in a setting |
+| `needs internet HOST` | Bloodcast may ask this site for it. `*.example.org` stands for all below it, `{ID}` for the site in a setting. A program on the same computer is `http://localhost:8765` |
 | `needs folder PATH` | It may read what is in there. `~` is the home folder. `needs folder PATH write` lets it change things too |
 | `needs tool NAME` | Bloodcast may run this command line tool for it |
 | `needs app NAME` | Bloodcast may tell this app something for it, in AppleScript. Only on a Mac |
@@ -71,7 +71,7 @@ Its input is a list of parts, each after a line with its length in bytes. One th
 | --- | --- |
 | `beside` | What it is, right behind the name, as long as there is room |
 | `note`, `words` | What one compares, at its end: a number, a date, a state. And more words that find it |
-| `icon SIGN` | As in `about.txt`, or a color such as `#c8152f` |
+| `icon SIGN` | As in `about.txt`, or a color such as `#c8152f`. A state is a sign in a color: `icon dot #30a46c`, `icon check #30a46c` |
 | `picture URL` | A picture in place of the sign, from a site that it needs or a file in `kept/` |
 | `tiles` | Before the first row: they stand beside each other, with their pictures |
 | `again SECONDS` | Ask again while they are on screen |
@@ -97,11 +97,11 @@ Its input is a list of parts, each after a line with its length in bytes. One th
 
 | Word | |
 | --- | --- |
-| `fetch URL` | Then `method`, `header Name: value`, `body TEXT`. `save NAME` keeps the answer as a file in `kept/`. At most 4 MB, encrypted, and never from another site than the one named |
+| `fetch URL` | Then `method` (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `REPORT` or `PROPFIND`), `header Name: value`, `body TEXT`. `save NAME` keeps the answer as a file in `kept/`. At most 4 MB, encrypted unless it goes to this computer or a device that the user set, and never from another site than the one named |
 | `run TOOL` | Then a line `with TEXT` for each part, and `input TEXT` |
 | `script TEXT` | AppleScript for an app that it needs |
 
-`{secret:ID}` in an address, header or body becomes the secret, `{base64:TEXT}` its TEXT in Base64. The program never sees a secret, and one only goes to a site that the extension needs.
+`{secret:ID}` in an address, header or body becomes the secret, `{base64:TEXT}` its TEXT in Base64, and `{sha256:TEXT}` a hash in hexadecimal. `{hmac-sha256:KEY|TEXT}` signs TEXT. Both know `sha1` and `sha512` too, and there is `{md5:TEXT}`. `{bytes64:HEX}` turns a hash into Base64, `{encode:TEXT}` is for an address, and a KEY that begins with `hex:` is one in hexadecimal. The program never sees a secret, and one only goes to a site that the extension needs.
 
 ## The lock
 
