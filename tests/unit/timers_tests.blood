@@ -104,6 +104,11 @@ test "a reminder can be for any day of the year ahead" {
     for q in ["remind me to buy tickets for saturday", "remind me about christmas", "remind me of the sun", "remind me to read may", "remind me every friday to call", "remind me to call before friday", "remind me in 2 years to call", "remind me yesterday to call", "remind me today at 1pm to call"] { assert alarm_for(q) == "" }
 }
 
+test "an alarm that should come back is not offered as one that rings once" {
+    for q in ["alarm 7:30 every day", "alarm 7:30 weekdays", "alarm 7:30 daily", "alarm every weekday 7:30", "every day 7am alarm", "remind me at 9 every monday to stretch", "remind me tomorrow every 2 hours to drink", "alarm 7am each morning"] { assert alarm_for(q) == "" }
+    assert alarm_for("remind me at 5pm to write the daily report") == "5:00 PM write the daily report" && alarm_for("remind me at 5pm to thank every guest") == "5:00 PM thank every guest"
+}
+
 priv fn rows_at(q: str) -> str {
     let m = at_afternoon()
     let s = State { now: m.now, utc_offset: m.offset, zone: m.zone.clone() }
