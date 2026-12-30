@@ -258,8 +258,7 @@ pub struct Menu {
 pub struct Root {
     pub x: f32 = 0.0
     pub y: f32 = 0.0
-    pub w: f32 = 24.0
-    pub h: f32 = 24.0
+    pub filter: bool = false
     pub button: bool = false
     pub menu_x: f32 = 0.0
     pub menu_y: f32 = 0.0
@@ -417,7 +416,7 @@ pub struct State {
     pub paused: bool = false
     pub menu: Menu = Menu {}
     pub root: Root = Root {}
-    /// Counted so that `draw` can tell what moves from what is new: `rows` when the rows change, until when the highlight glides,
+    /// Counted so that `draw` can tell what moves from what is new: `rows` when new rows or a key place the light,
     /// `menus` and `views` what was opened, `shows` how often the palette came up, which starts everything at rest.
     pub rows: u64 = 0
     pub menus: u64 = 0
