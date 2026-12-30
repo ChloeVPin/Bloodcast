@@ -70,3 +70,46 @@ test "an extension page opened from a row goes back to the same search and selec
     update(mut s, .Hide)
     assert !is_reading(s) && s.sel == 1u64 && s.query == "tree" && s.results[1].title == "Tree B"
 }
+
+test "extension questions send values after the last answer and forget them after the errand" {
+    let s = garden()
+    let form = "row Birch\ndo plant\nlabel Plant\nquestion name Name\nstart Vera\nquestion size Size\nkind choice\nchoice s Small\nchoice l Large\nstart l\nquestion wet Water\nkind switch\nstart yes\nquestion site Site\nkind site\nquestion path Where\nkind folder\nstart /tmp\nquestion key Token\nkind secret"
+    take_told(mut s, asked_of(s), form, 0u64, false)
+    update(mut s, .ActivateSelected)
+    assert is_asking(s) && !has_filter(s) && s.results[0].title == "Vera"
+    update(mut s, .ActivateSelected)
+    assert s.results.len() == 2u64 && s.results[0].title == "Large"
+    update(mut s, .CycleMode(true))
+    assert s.results[0].title == "Vera"
+    update(mut s, .CycleMode(false))
+    update(mut s, .ActivateSelected)
+    assert s.results[0].title == "Yes"
+    update(mut s, .ActivateSelected)
+    update(mut s, .SetQuery("not yet"))
+    assert s.results.len() == 0u64
+    update(mut s, .SetQuery("example.org"))
+    update(mut s, .ActivateSelected)
+    assert asks_folder(s) && s.results[0].title == "/tmp"
+    update(mut s, .ActivateSelected)
+    update(mut s, .SetQuery("éx"))
+    update(mut s, .SetQuery("••y"))
+    assert search_text(s) == "•••" && !spoken(s).contains("éx") && s.results[0].title == "Token"
+    assert s.extending.errand is .None && extension_facts(s) == "filter all\n"
+    update(mut s, .ActivateSelected)
+    assert !is_asking(s) && s.extending.errand is .Some(a) && a.value == "plant"
+    assert extension_facts(s) == "filter all\nanswer name Vera\nanswer size l\nanswer wet yes\nanswer site example.org\nanswer path /tmp\nanswer key éxy\n"
+    take_told(mut s, "", "say Done", 0u64, true)
+    assert extension_facts(s) == "filter all\n" && !s.past.contains("éxy") && s.query == ""
+}
+
+test "extension questions cancel back to their page and quote every fact on one line" {
+    let s = garden()
+    take_told(mut s, asked_of(s), "page # Rose\ndo plant\nquestion name Name\nstart A\\nB", 0u64, false)
+    update(mut s, .ActivateSelected)
+    assert is_asking(s) && !is_reading(s)
+    update(mut s, .Hide)
+    assert extension_page(s) && !is_asking(s) && s.extending.errand is .None
+    update(mut s, .ActivateSelected)
+    update(mut s, .ActivateSelected)
+    assert extension_facts(s) == "filter all\nanswer name A\\nB\n"
+}

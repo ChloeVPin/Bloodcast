@@ -34,6 +34,9 @@ pub struct Question {
     /// What to call it, or `""` when it has no name.
     pub name: str = ""
     pub choices: Vec<str> = []
+    /// Extension choices have a title to show and a value to send.
+    pub values: Vec<str> = []
+    pub kind: str = ""
     pub otherwise: Option<str> = Option.None
 }
 

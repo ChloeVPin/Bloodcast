@@ -1627,7 +1627,7 @@ pub fn update(mut s: State, move msg: Msg) {
                 type_in_menu(mut s, text)
                 return
             }
-            s.query = query_of(text)
+            s.query = if secret_question(s) { query_of(secret_edit(s, text)) } else { query_of(text) }
             s.marked = Marked {}
             if s.query.len() == 0u64 { s.tried = .None }
             restart(mut s)

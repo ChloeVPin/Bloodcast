@@ -48,6 +48,7 @@ fn menu_id() -> ui.Id { ui.key("root").child("chrome").child("menu_row").child("
 fn still_reading(s: State) -> bool { s.mode is .Screenshots && s.look.unread > 0u64 && s.query.trim().len() > 0u64 }
 
 fn empty_title(s: State) -> str {
+    if is_extending(s) && is_asking(s) { return s.asking.what.name.clone() }
     if is_extending(s) { return extension_empty(s).0 }
     if still_reading(s) { return "Still reading your screenshots" }
     if s.mode is .Menus && s.app_menus.items.len() == 0u64 { return no_menus(s).0 }
@@ -71,6 +72,7 @@ fn empty_title(s: State) -> str {
 }
 
 pub fn empty_subtitle(s: State) -> str {
+    if is_extending(s) && is_asking(s) { return asking_help(s) }
     if is_extending(s) { return extension_empty(s).1 }
     if s.emoji.no_font && s.query.trim().len() == 0u64 { return "Install one, such as Noto Color Emoji" }
     if s.mode is .Menus && s.app_menus.items.len() == 0u64 { return no_menus(s).1 }
@@ -265,7 +267,7 @@ priv fn spoken_selection(s: State) -> str {
         let about = if kind.len() > 0u64 { ", ${s.tongue.say(kind)}" } else { "" }
         if row_line(s, item).len() > 0u64 { about.push(", ${row_line(s, item)}") }
         // What Up put back into the search is news too.
-        let back = if s.sel == 0u64 && is_recalled(s) { "${s.query}. " } else { "" }
+        let back = if !is_asking(s) && s.sel == 0u64 && is_recalled(s) { "${s.query}. " } else { "" }
         return "$back${said_title(s, item)}$about${spoken_binding(s, item)}, ${s.tongue.say("${s.sel + 1u64} of ${s.results.len()}")}, ${s.tongue.say(primary_label(s, item))}"
     }
     if is_reading(s) && s.log.page.lines.len() > 0u64 { return spoken_part(s) }
@@ -626,8 +628,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                 v.row("search_row", ui.Box { w: .Fill, h: .Fixed { pt: HEADER_H - 8.0 }, align: .Center, gap: 10.0 }) { mut v =>
                     draw_ending(mut v, s, field_font, ink_hint)
                     draw_lead(s, mut v, press_st)
-                    v.field("search", bar_hint(s, mut v, field_font), s.query, field_spec, |move t| .SetQuery(move t))
-                    mind_letters(mut v, "search", s.query, field_font, s.marked, |move how| .Mark { field: "search", text: s.query.clone(), how }, 0.0, .None)
+                    search_field(mut v, s, field_font, field_spec)
                     for k in order_moves(s) { v.on_key(k.0, k.1, k.2.clone()) }
                     for k in far_keys() { v.on_key(k.0, k.1, k.2.clone()) }
                     v.on_key(ui.KeyIn.Enter, ui.Mods {}, .ActivateSelected)

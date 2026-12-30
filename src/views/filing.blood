@@ -44,7 +44,7 @@ pub fn copy_name(name: str) -> str {
 }
 
 /// Whether what is asked for is a folder, which the search can walk to.
-pub fn asks_folder(s: State) -> bool { is_asking(s) && s.asking.what.then is .MoveTo | .CopyTo }
+pub fn asks_folder(s: State) -> bool { is_asking(s) && (s.asking.what.then is .MoveTo | .CopyTo || (is_extending(s) && question(s).kind == "folder")) }
 
 /// Ask for the new name of the file at `path`, beginning with the one it has.
 pub fn ask_rename(path: str) -> Action {
@@ -85,7 +85,7 @@ pub fn rename_rows(s: State, typed: str) -> Vec<ResultItem> {
 }
 
 priv fn folder_row(s: State, path: str, section: str) -> ResultItem {
-    let here = parent_of(s.asking.what.text) == path
+    let here = !is_extending(s) && parent_of(s.asking.what.text) == path
     ResultItem { kind: .Fallback, title: if path == s.home { "Home Folder" } else if path == "/" { "/" } else { file_name(path) }, note: if here { "It is there now" } else if section != "Folders" || path == s.home || parent_of(path) == s.home { "" } else { in_home(parent_of(path), s.home) }, payload: "folder", action: .Answer(path.clone()), section: section.clone() }
 }
 
@@ -102,7 +102,7 @@ pub fn folder_rows(s: State, typed: str) -> Vec<ResultItem> {
     }
     for p in paths {
         // It can't go into itself, and has no need to go where it is.
-        if p.0 == moved || p.0.starts_with("$moved/") || (moves && p.0 == parent_of(moved)) || out.any(|r| r.action == Action.Answer(p.0.clone())) { continue }
+        if (!is_extending(s) && (p.0 == moved || p.0.starts_with("$moved/") || (moves && p.0 == parent_of(moved)))) || out.any(|r| r.action == Action.Answer(p.0.clone())) { continue }
         let row = folder_row(s, p.0, p.1)
         row.order = out.len()
         out.push(move row)
