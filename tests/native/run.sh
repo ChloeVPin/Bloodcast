@@ -64,7 +64,7 @@ build system $hangs -framework AudioToolbox -framework CoreAudio tests/native/sy
 mkdir -p "$tmp/Look.app/Contents/MacOS" "$tmp/Look.app/Contents/Resources"
 cp assets/Assets.car "$tmp/Look.app/Contents/Resources/"
 plutil -create xml1 "$tmp/Look.app/Contents/Info.plist"
-for pair in CFBundleExecutable=look CFBundleIdentifier=io.github.chloevpin.bloodcast.look CFBundlePackageType=APPL "$(sed -n 's/.*<key>\(NSAccentColorName\)<.key><string>\(.*\)<.string>/\1=\2/p' scripts/make-app.sh)"; do
+for pair in CFBundleExecutable=look CFBundleIdentifier=io.github.chloevpin.bloodcast.look.$$ CFBundlePackageType=APPL "$(sed -n 's/.*<key>\(NSAccentColorName\)<.key><string>\(.*\)<.string>/\1=\2/p' scripts/make-app.sh)"; do
     plutil -insert "${pair%%=*}" -string "${pair#*=}" "$tmp/Look.app/Contents/Info.plist"
 done
 # Four at once, for a Mac with 8 GB that runs the unit tests beside this. Each is compiled, also after one that fails, and what
@@ -82,7 +82,8 @@ look() {
     # What this Mac is set to is no matter here, so the color of Bloodcast is only looked at where none was chosen.
     defaults read -g AppleAccentColor >/dev/null 2>&1 || "$look" C8152F 1 || code=1
     # Where the check kept how clear glass is.
-    defaults delete io.github.chloevpin.bloodcast.look >/dev/null 2>&1 || true
+    defaults delete "io.github.chloevpin.bloodcast.look.$$" >/dev/null 2>&1 || true
+    rm -f "$HOME/Library/Preferences/io.github.chloevpin.bloodcast.look.$$.plist"
     return $code
 }
 # These mostly wait, and look at how long something took. So nothing that works hard runs beside them.

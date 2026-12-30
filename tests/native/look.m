@@ -45,8 +45,12 @@ int main(int argc, char **argv) {
         const unsigned want = (unsigned)strtoul(argv[argc - 2], NULL, 16);
         const BOOL own = argv[argc - 1][0] == '1';
         [NSApplication sharedApplication].activationPolicy = NSApplicationActivationPolicyAccessory;
+        // In the dark, whatever this Mac is set to: macOS has another yellow in the light.
+        NSApp.appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
         NSString *who = own ? @"without a color of the user" : [NSString stringWithFormat:@"with the user's %06X", want];
-        check(is(NSColor.controlAccentColor.CGColor, want), [who stringByAppendingString:@", the controls of macOS have the right one"]);
+        [NSApp.appearance performAsCurrentDrawingAppearance:^{
+            check(is(NSColor.controlAccentColor.CGColor, want), [who stringByAppendingString:@", the controls of macOS have the right one"]);
+        }];
         check(bloodcast_desktop_colors() == (own ? 0 : want), [who stringByAppendingString:@", what Bloodcast draws gets it too"]);
         Front *w = [[Front alloc] initWithContentRect:NSMakeRect(50, 50, 200, 100) styleMask:0 backing:NSBackingStoreBuffered defer:NO];
         w.alphaValue = 0;
