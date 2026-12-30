@@ -17,6 +17,15 @@ enum { PART = 1 << 16, ENDS = 32 << 20 };
 - (void)startLoading {
     NSString *what = self.request.URL.path;
     long all = [what isEqual:@"/small"] || [what isEqual:@"/plain"] || [what isEqual:@"/gone"] ? 1000 : ENDS;
+    if ([what isEqual:@"/moved"]) {
+        NSURLRequest *next = [NSURLRequest requestWithURL:[NSURL URLWithString:@"https://else.where/small"]];
+        NSHTTPURLResponse *r = [[NSHTTPURLResponse alloc] initWithURL:self.request.URL statusCode:302 HTTPVersion:@"HTTP/1.1" headerFields:@{@"Location": @"https://else.where/small"}];
+        [self.client URLProtocol:self wasRedirectedToRequest:next redirectResponse:r];
+        // Whoever does not go there gets this page.
+        [self.client URLProtocol:self didReceiveResponse:r cacheStoragePolicy:NSURLCacheStorageNotAllowed];
+        [self.client URLProtocolDidFinishLoading:self];
+        return;
+    }
     NSURL *url = [what isEqual:@"/plain"] ? [NSURL URLWithString:@"http://made.up/plain"] : self.request.URL;
     NSHTTPURLResponse *r = [[NSHTTPURLResponse alloc] initWithURL:url statusCode:[what isEqual:@"/gone"] ? 404 : 200 HTTPVersion:@"HTTP/1.1"
                                                      headerFields:[what isEqual:@"/endless"] ? @{} : @{@"Content-Length": @(all).stringValue}];
@@ -51,6 +60,27 @@ static long get(NSString *what, NSUInteger most) {
 static int g_failed;
 static void check(BOOL ok, const char *what) { if (!ok) { printf("fetch: %s\n", what); g_failed = 1; } }
 
+uint64_t bloodcast_get(const uint8_t *url, size_t len);
+uint64_t bloodcast_got(uint64_t first, uint64_t count);
+void bloodcast_get_drop(uint64_t first, uint64_t count);
+static uint64_t want(const char *url) { return bloodcast_get((const uint8_t *)url, strlen(url)); }
+
+// What extensions want: all of it in order, nothing of what failed, and nothing from elsewhere.
+static void check_wanted(void) {
+    uint64_t first = want("https://made.up/small");
+    want("https://made.up/gone");
+    want("https://made.up/moved");
+    want("https://made.up/small");
+    for (int i = 0; i < 500 && !bloodcast_got(first, 4); i++) [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.01]];
+    NSMutableData *is = [NSMutableData data];
+    [is appendBytes:"1000\n" length:5], [is increaseLengthBy:1000], [is appendBytes:"-1\n-1\n1000\n" length:11], [is increaseLengthBy:1000];
+    check(bloodcast_got(first, 4) && [bloodcast_gets_taken(first, 4) isEqual:is], "what extensions want did not come as it should");
+    first = want("https://made.up/small");
+    bloodcast_get_drop(first, 1);
+    [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.1]];
+    check(!bloodcast_got(first, 1), "what nobody waits for was kept");
+}
+
 int main(void) {
     @autoreleasepool {
         g_plain = (void *)method_setImplementation(class_getClassMethod(NSURLSessionConfiguration.class, @selector(ephemeralSessionConfiguration)), (IMP)made_up);
@@ -61,6 +91,7 @@ int main(void) {
         check(get(@"/long", 1 << 20) == -1 && g_sent < 8 << 20, "a server that says how much it sends was listened to");
         check(get(@"/endless", 1 << 20) == -1 && g_sent < 8 << 20, "a server that sends on and on was listened to");
     }
+    @autoreleasepool { check_wanted(); }
     if (!g_failed) puts("fetch ok");
     return g_failed;
 }

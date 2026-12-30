@@ -14,6 +14,7 @@ static uint64_t g_runs;
 static int g_under_way, g_noted;
 static void note_failure(uint64_t run, int code) { (void)run, (void)code; g_noted++; }
 uint64_t bloodcast_open(uint64_t as_text, const uint8_t *what, size_t len) { (void)as_text, (void)what, (void)len; return 0; }
+NSData *bloodcast_gets_taken(uint64_t first, uint64_t count) { return [[NSString stringWithFormat:@"%llu and %llu", first, count] dataUsingEncoding:NSUTF8StringEncoding]; }
 #include "../../native/mac/runs.inc"
 
 static int g_bad;
@@ -45,6 +46,8 @@ int main(void) {
         check("a program gets every part as it is, an empty one too", run && over() == run * 256 && [printed(run) isEqual:@"[a b][$HOME `id` ; 'x'][][two\nlines]"]);
         bloodcast_run_drop(run);
         check("and what it printed is forgotten when it is dropped", bloodcast_run_size(run) == 0);
+        run = bloodcast_run_fed(3, 2, (const uint8_t *)"/bin/cat\0", 9);
+        check("it can read what was got for it", run && over() == run * 256 && [printed(run) isEqual:@"3 and 2"]);
         run = START("/usr/bin/false\0");
         check("its exit code is told, and only once", over() == run * 256 + 1 && !bloodcast_run_over() && !g_noted);
         run = START("/bin/sleep\0" "60\0");

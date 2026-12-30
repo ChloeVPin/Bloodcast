@@ -1,6 +1,6 @@
 namespace bloodcast
 
-priv const ABOUT: str = "name Trees\nabout All about trees\nversion 0.1.0\nby Ann\nicon globe\nneeds internet\nlater something new\n\ncommand find Find a Tree\n  about By its leaf\n  words oak birch\n  hint Type a leaf\n  live\ncommand list All Trees\nicon note\n"
+priv const ABOUT: str = "name Trees\nabout All about trees\nversion 0.1.0\nby Ann\nicon globe\nneeds internet leaves.example.org\nlater something new\n\ncommand find Find a Tree\n  about By its leaf\n  words oak birch\n  hint Type a leaf\n  live\ncommand list All Trees\nicon note\n"
 
 priv fn with_trees() -> State {
     let s = State {}
@@ -115,4 +115,28 @@ test "a failure says why, and nothing comes once the view is closed" {
     reset_after_hide(mut s)
     take_told(mut s, asked, "row Oak\n", 0u64, false)
     assert !is_extending(s) && s.mode is .All
+}
+
+test "an extension asks only the sites that it named, and only encrypted" {
+    let e = read_extension("trees", ABOUT) ?? Extension { id: "", name: "" }
+    for url in ["https://leaves.example.org/", "https://leaves.example.org", "https://leaves.example.org/a?b=c#d", "https://leaves.example.org?q=https://x.y/"] { assert may_ask(e, url) }
+    for url in ["http://leaves.example.org/", "https://example.org/", "https://a.leaves.example.org/", "https://leaves.example.org.evil.com/", "https://leaves.example.org@evil.com/", "https://evil.com\\@leaves.example.org/", "https://leaves.example.org:8080/", "https://LEAVES.example.org/", "https://", "https:///leaves.example.org", "file:///etc/passwd", "leaves.example.org", ""] { assert !may_ask(e, url) }
+    assert host_to_ask("https://localhost/") is .None
+}
+
+test "what it wants is got for the question on screen, and anything else is refused" {
+    let s = with_trees()
+    open_trees(mut s, "all trees")
+    let asked = asked_of(s)
+    assert !wants_more(mut s, asked, "row Oak\n")
+    assert wants_more(mut s, asked, "fetch https://leaves.example.org/a\nfetch https://leaves.example.org/b\n")
+    assert s.extending.wants.len() == 2u64 && s.extending.wants_for == asked && extension_pending(s)
+    // One bad address is enough to get none.
+    let t = with_trees()
+    open_trees(mut t, "all trees")
+    assert wants_more(mut t, asked_of(t), "fetch https://leaves.example.org/a\nfetch https://evil.com/\n")
+    assert t.extending.wants.len() == 0u64 && t.extending.told.failed && !extension_pending(t)
+    let u = with_trees()
+    open_trees(mut u, "all trees")
+    assert wants_more(mut u, asked_of(u), "fetch https://leaves.example.org/a\n".repeat(7u64)) && u.extending.told.failed
 }

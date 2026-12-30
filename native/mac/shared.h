@@ -94,6 +94,8 @@ void bloodcast_switches_look(bool light);
 NSView *bloodcast_switches_view(void);
 // Asks `url` for at most `most` bytes, and hands over nil without an answer. On the main thread.
 void bloodcast_fetch(NSString *url, NSString *accept, NSUInteger most, void (^done)(NSData *));
+// What came for the extension that asked, see fetch.m.
+NSData *bloodcast_gets_taken(uint64_t first, uint64_t count);
 // Whether the palette is about to come back out of Settings.
 bool bloodcast_flow_done(void);
 // The process the palette was opened over, or 0.

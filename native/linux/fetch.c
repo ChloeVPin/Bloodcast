@@ -43,7 +43,8 @@ static void heard(void *data) {
     bloodcast_wake_loop();
 }
 
-void bloodcast_fetch(const char *url, const char *accept, size_t most, void (*done)(Text *, void *), void *data) {
+// With `stays` it takes no answer from anywhere else than where it asked.
+static void begin(const char *url, const char *accept, size_t most, bool stays, void (*done)(Text *, void *), void *data) {
     int ends[2];
     Fetch *f = calloc(1, sizeof *f);
     if (!f) abort();
@@ -54,7 +55,7 @@ void bloodcast_fetch(const char *url, const char *accept, size_t most, void (*do
         posix_spawn_file_actions_init(&files);
         posix_spawn_file_actions_addopen(&files, 0, "/dev/null", O_RDONLY, 0);
         posix_spawn_file_actions_adddup2(&files, ends[1], 1);
-        char *argv[] = { "bloodcast", "--fetch", (char *)url, header, NULL };
+        char *argv[] = { "bloodcast", "--fetch", (char *)url, header, stays ? "stays" : NULL, NULL };
         ok = posix_spawn(&f->pid, "/proc/self/exe", &files, NULL, argv, environ) == 0;
         posix_spawn_file_actions_destroy(&files);
         close(ends[1]);
@@ -68,6 +69,8 @@ void bloodcast_fetch(const char *url, const char *accept, size_t most, void (*do
         free(f);
     }
 }
+
+void bloodcast_fetch(const char *url, const char *accept, size_t most, void (*done)(Text *, void *), void *data) { begin(url, accept, most, false, done, data); }
 
 static void fetch(const uint8_t *url, size_t len, const char *accept, size_t most, void (*done)(Text *, void *)) {
     char *from = bloodcast_text_of(url, len);
@@ -177,13 +180,87 @@ uint64_t bloodcast_shipped_log(uint8_t *out, size_t cap) {
     return sizeof shipped;
 }
 
+// --- What an extension wants from the web
+
+typedef struct Got {
+    struct Got *next;
+    uint64_t n;
+    bool there, came, unwanted;
+    Text text;
+} Got;
+static Got *gots;
+static uint64_t gets;
+
+static Got *got_of(uint64_t n) {
+    Got *g = gots;
+    while (g && g->n != n) g = g->next;
+    return g;
+}
+
+static void forget_got(Got *g) {
+    for (Got **at = &gots; *at; at = &(*at)->next) if (*at == g) { *at = g->next; break; }
+    free(g->text.data);
+    free(g);
+}
+
+static void got_one(Text *said, void *data) {
+    Got *g = data;
+    g->there = true;
+    g->came = said->data != NULL;
+    g->text = *said;
+    *said = (Text){};
+    if (g->unwanted) forget_got(g);
+}
+
+// Begins to get `url`, at most 4 MB of it and from nowhere else. Returns its number: they are counted on from one to the next.
+uint64_t bloodcast_get(const uint8_t *url, size_t len) {
+    Got *g = calloc(1, sizeof *g);
+    if (!g) abort();
+    g->n = ++gets;
+    g->next = gots;
+    gots = g;
+    uint64_t n = g->n;
+    char *from = bloodcast_text_of(url, len);
+    begin(from, "application/json, */*", 4 << 20, true, got_one, g);
+    free(from);
+    return n;
+}
+
+// Whether all `count` from `first` on are there or will not come.
+uint64_t bloodcast_got(uint64_t first, uint64_t count) {
+    for (uint64_t i = 0; i < count; i++) {
+        Got *g = got_of(first + i);
+        if (g && !g->there) return 0;
+    }
+    return 1;
+}
+
+// Hands over what came, each after a line with its length, or -1, and forgets it.
+Text bloodcast_gets_taken(uint64_t first, uint64_t count) {
+    Text all = {};
+    for (uint64_t i = 0; i < count; i++) {
+        Got *g = got_of(first + i);
+        char *line = bloodcast_format("%lld\n", g && g->came ? (long long)g->text.len : -1);
+        bloodcast_add_bytes(&all, line, strlen(line));
+        free(line);
+        if (g && g->came) bloodcast_add_bytes(&all, g->text.data, g->text.len);
+        // One that is under way goes when it comes.
+        if (g && g->there) forget_got(g);
+        else if (g) g->unwanted = true;
+    }
+    return all;
+}
+
+// Nobody waits for them any more.
+void bloodcast_get_drop(uint64_t first, uint64_t count) { free(bloodcast_gets_taken(first, count).data); }
+
 // --- In the process beside it
 
 // What of libcurl is used, under the numbers that curl.h has for it and never changes.
 enum {
     WRITE_TO = 10001, URL = 10002, USER_AGENT = 10018, HEADERS = 10023, WRITE_WITH = 20011, SLOWEST = 19, SLOW_FOR = 20,
     FAIL_ON_ERROR = 45, FOLLOW = 52, MOST_HOPS = 68, TIMEOUT = 13, CONNECT_TIMEOUT = 78, NO_SIGNAL = 99,
-    PROTOCOLS = 181, HOP_PROTOCOLS = 182, HTTPS_ONLY = 2,
+    PROTOCOLS = 181, HOP_PROTOCOLS = 182, HTTPS_ONLY = 2, RESPONSE_CODE = 0x200002,
 };
 
 static size_t pass_on(char *bytes, size_t one, size_t count, void *to) {
@@ -216,12 +293,18 @@ bool bloodcast_fetched(void) {
     set(curl, WRITE_WITH, pass_on);
     set(curl, WRITE_TO, NULL);
     set(curl, FAIL_ON_ERROR, 1L);
-    set(curl, FOLLOW, 1L);
+    bool stays = bloodcast_word(4) != NULL;
+    set(curl, FOLLOW, stays ? 0L : 1L);
     set(curl, MOST_HOPS, 5L);
     set(curl, NO_SIGNAL, 1L);
     set(curl, CONNECT_TIMEOUT, 15L);
     set(curl, SLOWEST, 1L);
     set(curl, SLOW_FOR, 15L);
     set(curl, TIMEOUT, 30L);
-    _exit(bad || run(curl) ? 1 : 0);
+    bad = bad || run(curl);
+    int (*tell)(void *, int, ...) = dlsym(lib, "curl_easy_getinfo");
+    long code = 0;
+    // A page that leads elsewhere is no answer.
+    if (stays && (!tell || tell(curl, RESPONSE_CODE, &code) || code != 200)) bad = 1;
+    _exit(bad ? 1 : 0);
 }

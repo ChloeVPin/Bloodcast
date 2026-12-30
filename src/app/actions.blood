@@ -500,8 +500,10 @@ fn poll_printed(mut s: State, mut sh: ui.Window, visible: bool) needs { ui.Windo
         s.notice = ""
         if s.thinking.run == run {
             let t = Thinking { run, asked: s.thinking.asked.clone(), errand: s.thinking.errand }
+            let fed = s.thinking.fed
             s.thinking = Thinking {}
-            take_told(mut s, t.asked, printed_by(run).0, over % 256u64, t.errand)
+            let text = printed_by(run).0
+            if fed || t.errand || !wants_more(mut s, t.asked, text) { take_told(mut s, t.asked, text, over % 256u64, t.errand) }
             Native.run_drop(run)
         } else if s.showing.run == run {
             s.showing.over = true

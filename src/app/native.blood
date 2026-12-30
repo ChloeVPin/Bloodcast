@@ -135,6 +135,12 @@ extern service Native {
     fn run(own_rights: u64, keep: u64, command: [u8]) -> u64 = "bloodcast_run"
     /// Start a program with its arguments, each part ended by a zero byte.
     fn run_program(parts: [u8]) -> u64 = "bloodcast_run_program"
+    /// The same, and it reads the `count` answers from `first` on.
+    fn run_fed(first: u64, count: u64, parts: [u8]) -> u64 = "bloodcast_run_fed"
+    /// Get an address for an extension. `got` is 1 once `count` of them from `first` on are there.
+    fn get(url: [u8]) -> u64 = "bloodcast_get"
+    fn got(first: u64, count: u64) -> u64 = "bloodcast_got"
+    fn get_drop(first: u64, count: u64) = "bloodcast_get_drop"
     fn run_over() -> u64 = "bloodcast_run_over"
     fn run_size(run: u64) -> u64 = "bloodcast_run_size"
     fn run_read(run: u64, from: u64, mut out: [u8]) -> u64 = "bloodcast_run_read"

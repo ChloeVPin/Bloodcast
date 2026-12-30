@@ -163,4 +163,6 @@ char *bloodcast_own_file(const char *name);
 // Gets `url` in a process beside this one (fetch.c) and gives its body to `done`, or nothing when that failed or it was
 // longer than `most`.
 void bloodcast_fetch(const char *url, const char *accept, size_t most, void (*done)(Text *, void *), void *data);
+// The answers to the wants from `first` on, each after a line with its length, or -1 for none.
+Text bloodcast_gets_taken(uint64_t first, uint64_t count);
 const char *bloodcast_home(void);

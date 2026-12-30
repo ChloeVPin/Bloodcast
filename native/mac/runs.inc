@@ -154,9 +154,7 @@ uint64_t bloodcast_run(uint64_t own_rights, uint64_t keep, const uint8_t *comman
     return spawn("/bin/zsh", (char *[]){"zsh", "-lc", (char *)text.UTF8String, NULL}, own_rights, keep, -1);
 }
 
-// Runs a program without a shell: its path and what it is given, each ended by a zero byte. Its output is kept, and it has
-// to ask macOS for rights of its own. Returns its run number, or 0 when it did not start.
-uint64_t bloodcast_run_program(const uint8_t *parts, size_t len) {
+static uint64_t run_program(const uint8_t *parts, size_t len, int in) {
     char *argv[16];
     size_t n = 0;
     if (!len || parts[0] != '/' || parts[len - 1]) return 0;
@@ -165,7 +163,31 @@ uint64_t bloodcast_run_program(const uint8_t *parts, size_t len) {
         argv[n++] = (char *)parts + at;
     }
     argv[n] = NULL;
-    return spawn(argv[0], argv, true, 1, -1);
+    return spawn(argv[0], argv, true, 1, in);
+}
+
+// Runs a program without a shell: its path and what it is given, each ended by a zero byte. Its output is kept, and it has
+// to ask macOS for rights of its own. Returns its run number, or 0 when it did not start.
+uint64_t bloodcast_run_program(const uint8_t *parts, size_t len) { return run_program(parts, len, -1); }
+
+// The same, and it can read what `bloodcast_get` got, which is forgotten then.
+uint64_t bloodcast_run_fed(uint64_t first, uint64_t count, const uint8_t *parts, size_t len) {
+    NSData *all = bloodcast_gets_taken(first, count);
+    int in = unnamed_file();
+    if (in < 0) return 0;
+    uint64_t run = 0;
+    const uint8_t *at = all.bytes;
+    size_t left = all.length;
+    while (left > 0) {
+        ssize_t n = write(in, at, left);
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) break;
+        at += n;
+        left -= (size_t)n;
+    }
+    if (!left && lseek(in, 0, SEEK_SET) == 0) run = run_program(parts, len, in);
+    close(in);
+    return run;
 }
 
 // Runs `command` in a new window of the terminal, where it can ask for things, and leaves the user a shell there.

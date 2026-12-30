@@ -645,9 +645,7 @@ uint64_t bloodcast_run(uint64_t own_rights, uint64_t keep, const uint8_t *comman
     return run;
 }
 
-// Runs a program without a shell: its path and what it is given, each ended by a zero byte. Its output is kept.
-// Returns its run number, or 0 when it did not start.
-uint64_t bloodcast_run_program(const uint8_t *parts, size_t len) {
+static uint64_t run_program(const uint8_t *parts, size_t len, int in) {
     char *argv[16];
     size_t n = 0;
     if (!len || parts[0] != '/' || parts[len - 1]) return 0;
@@ -656,7 +654,28 @@ uint64_t bloodcast_run_program(const uint8_t *parts, size_t len) {
         argv[n++] = (char *)parts + at;
     }
     argv[n] = NULL;
-    return spawn(argv, NULL, "extension", false, 1, -1);
+    return spawn(argv, NULL, "extension", false, 1, in);
+}
+
+// Runs a program without a shell: its path and what it is given, each ended by a zero byte. Its output is kept.
+// Returns its run number, or 0 when it did not start.
+uint64_t bloodcast_run_program(const uint8_t *parts, size_t len) { return run_program(parts, len, -1); }
+
+// The same, and it can read what `bloodcast_get` got, which is forgotten then.
+uint64_t bloodcast_run_fed(uint64_t first, uint64_t count, const uint8_t *parts, size_t len) {
+    Text all = bloodcast_gets_taken(first, count);
+    int in = unnamed_file();
+    size_t done = 0;
+    while (in >= 0 && done < all.len) {
+        ssize_t n = write(in, all.data + done, all.len - done);
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) break;
+        done += (size_t)n;
+    }
+    uint64_t run = in >= 0 && done == all.len && lseek(in, 0, SEEK_SET) == 0 ? run_program(parts, len, in) : 0;
+    if (in >= 0) close(in);
+    free(all.data);
+    return run;
 }
 
 // Runs `command` in a new window of the terminal, where it can ask for things, and leaves the user a shell there.
