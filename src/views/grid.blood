@@ -30,6 +30,8 @@ pub fn Mode.grid(m: Mode) -> Grid {
 
 pub fn Mode.is_grid(m: Mode) -> bool { m is .Screenshots | .Emoji | .Apps }
 
+pub fn is_grid(s: State) -> bool { s.mode.is_grid() || (s.mode is .Extension && s.extending.told.tiles && !is_busy(s)) }
+
 /// Where the tiles of column `col` start.
 pub fn tile_x(g: Grid, col: u64) -> f32 { g.left + col.to_f32() * (g.w + g.gap) }
 
@@ -51,13 +53,13 @@ pub fn go_to_other(mut s: State, key: str) {
 /// How far the list goes on after result `i`. The tiles of a line stand beside each other, so only its last one
 /// adds something.
 pub fn item_height(s: State, i: u64) -> f32 {
-    if s.mode.is_grid() { return if i + 1u64 < s.results.len() && s.results[i + 1u64].col > 0u64 { 0.0 } else { s.mode.grid().h } }
+    if is_grid(s) { return if i + 1u64 < s.results.len() && s.results[i + 1u64].col > 0u64 { 0.0 } else { s.mode.grid().h } }
     cell_height(s, i)
 }
 
 /// How tall result `i` itself is.
 pub fn cell_height(s: State, i: u64) -> f32 {
-    if s.mode.is_grid() { return s.mode.grid().h }
+    if is_grid(s) { return s.mode.grid().h }
     match s.results[i].kind { .Calculator => ANSWER_H, .Printed => LINE_H, .Meaning => meaning_height(s.results[i].title), _ => ROW_H }
 }
 
@@ -66,4 +68,13 @@ pub fn item_top(s: State, index: u64) -> f32 {
     let y: f32 = 0.0
     for i in 0..index { y += section_height(s, i) + item_height(s, i) }
     y
+}
+
+/// The same, with the row called `title` selected when it is there.
+fn restart_at(mut s: State, title: str) {
+    restart(mut s)
+    if s.results.find_index(|r| r.title == title) is .Some(at) {
+        s.sel = at
+        reveal_selection(mut s)
+    }
 }

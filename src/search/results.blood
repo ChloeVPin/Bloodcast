@@ -777,7 +777,7 @@ pub fn rebuild(mut s: State) {
         .Bookmarks => add_bookmark_rows(mut out, s, f),
         .Projects => add_project_rows(mut out, s, f),
         .Market => add_market(mut out, s, f.q),
-        .Extension => add_extended(mut out, s, f),
+        .Extension => if is_asking(s) { out = asking_rows(s, typed) } else if is_reading(s) { s.log.stale = true } else { add_extended(mut out, s, f) },
         .Processes => add_processes(mut out, s, f),
         .Notes => add_note_rows(mut out, s, f, typed),
         .Examples => add_examples(mut out, s, f),
@@ -791,7 +791,7 @@ pub fn rebuild(mut s: State) {
     }
     sort_results(mut out)
     if s.mode is .All { finish_search(mut s, mut out, typed, f.q, walked) }
-    if s.mode.is_grid() { place_tiles(mut out, s.mode.grid().across) }
+    if is_grid(s) { place_tiles(mut out, s.mode.grid().across) }
     s.results = out
     normalize(mut s)
 }

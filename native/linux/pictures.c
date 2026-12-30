@@ -1,5 +1,6 @@
 // Decodes pictures, in a process beside Bloodcast that ends when it has nothing more to do.
 #include "icons.h"
+#include "../kept_picture.inc"
 #include "desktop.h"
 #include "window.h"
 #include <dirent.h>
@@ -227,7 +228,7 @@ static bool ends_with(const char *text, const char *end) {
 // How large a picture of `w` x `h` is in the box.
 static void fit(const PictureBox *box, double w, double h, int *out_w, int *out_h) {
     double by = fmin(box->w / w, box->h / h);
-    if (box->kind == PICTURE_THUMB) by = fmin(by, box->scale);
+    if (box->kind != PICTURE_ICON) by = fmin(by, box->scale);
     *out_w = (int)fmax(1, round(w * by)), *out_h = (int)fmax(1, round(h * by));
 }
 
@@ -268,9 +269,10 @@ static bool draw_svg(const PictureBox *box, const char *path, uint8_t *out, int 
 static bool draw_picture(const PictureBox *box, const char *path, uint8_t *out, int *w, int *h) {
     int own_w = 0, own_h = 0;
     if (!load_pix() || !pix.info(path, &own_w, &own_h) || own_w <= 0 || own_h <= 0) return false;
+    if (box->kind == PICTURE_EXTENSION && (double)own_w * own_h > 40000000) return false;
     // One that lies on its side is turned after it was made smaller, so ask for what fits either way.
     int long_ = (int)(box->w > box->h ? box->w : box->h);
-    double by = fmin((double)long_ / fmin(own_w, own_h), box->kind == PICTURE_THUMB ? box->scale : 1e6);
+    double by = fmin((double)long_ / fmin(own_w, own_h), box->kind != PICTURE_ICON ? box->scale : 1e6);
     Pixbuf *p = pix.at_scale(path, (int)fmax(1, round(own_w * by)), (int)fmax(1, round(own_h * by)), 0, NULL);
     if (!p) return false;
     p = pix.upright(p);
@@ -399,6 +401,36 @@ static bool draw_any(const PictureBox *box, const char *path, uint8_t *out, int 
     return ok;
 }
 
+// Use the existing HTTPS helper with redirects off. The main loop never sees the original bytes.
+static int web_picture(const char *url) {
+    int ends[2];
+    if (pipe2(ends, O_CLOEXEC)) return -1;
+    pid_t pid;
+    posix_spawn_file_actions_t files;
+    posix_spawn_file_actions_init(&files);
+    posix_spawn_file_actions_adddup2(&files, ends[1], 1);
+    posix_spawn_file_actions_addopen(&files, 0, "/dev/null", O_RDONLY, 0);
+    char *argv[] = { "bloodcast", "--fetch", (char *)url, "Accept: image/*", "stays", NULL };
+    bool ok = posix_spawn(&pid, "/proc/self/exe", &files, NULL, argv, environ) == 0;
+    posix_spawn_file_actions_destroy(&files);
+    close(ends[1]);
+    if (!ok) return close(ends[0]), -1;
+    int fd = memfd_create("picture", MFD_CLOEXEC), status = 1;
+    size_t size = 0;
+    char buf[16384];
+    while (ok) {
+        ssize_t n = read(ends[0], buf, sizeof buf);
+        if (n < 0 && errno == EINTR) continue;
+        if (!n) break;
+        ok = n > 0 && (size += (size_t)n) <= PICTURE_LIMIT && write(fd, buf, (size_t)n) == n;
+    }
+    close(ends[0]);
+    if (!ok) kill(pid, SIGKILL);
+    while (waitpid(pid, &status, 0) < 0 && errno == EINTR) {}
+    if (!ok || status || !size) return close(fd), -1;
+    return fd;
+}
+
 bool bloodcast_pictures_served(void) {
     if (!is_helper()) return false;
     prctl(PR_SET_PDEATHSIG, SIGKILL);
@@ -412,7 +444,11 @@ bool bloodcast_pictures_served(void) {
         if (!take_all(0, &ask, sizeof ask) || ask.path >= sizeof path || !take_all(0, path, ask.path)) break;
         path[ask.path] = 0;
         int fd = -1;
-        if (ask.bytes) {
+        if (ask.box.kind == PICTURE_EXTENSION) {
+            size_t size;
+            fd = !strncmp(path, "https://", 8) ? web_picture(path) : kept_picture(path, &size);
+            snprintf(in_memory, sizeof in_memory, "/proc/self/fd/%d", fd);
+        } else if (ask.bytes) {
             fd = memfd_create("picture", MFD_CLOEXEC);
             uint8_t *bytes = malloc(ask.bytes);
             if (!bytes || !take_all(0, bytes, ask.bytes) || write(fd, bytes, ask.bytes) != (ssize_t)ask.bytes) break;
@@ -422,7 +458,7 @@ bool bloodcast_pictures_served(void) {
         size_t need = (size_t)ask.box.w * ask.box.h * 4;
         uint8_t *out = calloc(1, need);
         int w = 0, h = 0;
-        uint8_t ok = out && (ask.bytes ? draw_picture(&ask.box, in_memory, out, &w, &h) : draw_any(&ask.box, path, out, &w, &h));
+        uint8_t ok = out && (ask.box.kind != PICTURE_EXTENSION || fd >= 0) && ((ask.bytes || ask.box.kind == PICTURE_EXTENSION) ? draw_picture(&ask.box, in_memory, out, &w, &h) : draw_any(&ask.box, path, out, &w, &h));
         if (ok) round_corners(&ask.box, w, h, out);
         if (fd >= 0) close(fd);
         bool told = send_all(0, &ok, 1) && (!ok || send_all(0, out, need));

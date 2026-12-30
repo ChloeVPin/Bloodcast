@@ -18,6 +18,7 @@ pub fn field_hint(s: State) -> str {
     if s.mode is .Market && s.market.review is .Some(_) { return "Extensions" }
     if is_asking(s) { return asking_hint(s) }
     if is_showing(s) { return s.showing.shell.name.clone() }
+    if extension_page(s) { return s.extending.view.page.title.clone() }
     if is_reading(s) { return "What’s New" }
     if s.mode is .Screenshots && (s.look.no_reader || !s.prefs.read_screenshots) { return "Find screenshots by name or day" }
     if s.mode is .Menus && s.front_app.len() > 0u64 { "Find a menu item of ${s.front_app}" } else if s.mode is .Extension { extension_hint(s) } else { s.mode.hint() }
@@ -48,7 +49,7 @@ pub fn rest_of_name(typed: str, title: str) -> str {
 pub fn ending(s: State) -> str {
     if s.query.len() == 0u64 || s.query.len() > LONGEST_START || s.composing || s.caret_inside || s.pointer.moved || s.setup.on || s.menu.open || is_busy(s) { return "" }
     // Among pictures the arrows go sideways. A window that is turned round moves its field by the typed words alone.
-    if s.mode.is_grid() || s.tongue.right || is_typing_line(s) { return "" }
+    if is_grid(s) || s.tongue.right || is_typing_line(s) { return "" }
     let .Some(item) = s.results.get_view(s.sel) else { return "" }
     // An answer or a copy has no name that one would type, and a search elsewhere is about what is typed.
     if item.kind is .Calculator | .Currency | .Clipboard | .Fallback | .Printed | .Emoji | .Meaning | .Timer { return "" }
@@ -83,6 +84,7 @@ fn draw_ending(mut v: ui.View<Msg>, s: State, font: ui.Font, ink: ui.Color) {
 /// end of the words or marks some of them.
 fn mind_caret(w: ui.Scene<Msg>, mut s: State) {
     let composing = w.eph.preedit is .Some(_)
+    if secret_question(s) { s.extending.view.caret = if w.eph.caret is .Some(c) { c.at.to_u64() / 3u64 } else { std.text.char_count(s.query) } }
     let marks = if w.eph.selection is .Some(m) { m.field == search_id() && m.anchor != m.head } else { false }
     let before = if w.eph.caret is .Some(c) { c.field == search_id() && c.at.to_u64() < s.query.len() } else { false }
     let inside = marks || before
@@ -108,4 +110,12 @@ fn takes_ending(mut w: ui.Scene<Msg>, mut s: State, e: ui.engine.HostEvent) -> b
     if held is .Some(item) { let _ = follow(mut s, item) }
     s.dirty = true
     true
+}
+
+/// What goes on in a view, beside the search field.
+pub fn view_hint(s: State) -> str {
+    if s.mode is .Clipboard && s.paused { return "Paused" }
+    if s.mode is .Emoji && s.emoji.no_font { return "No font for emoji" }
+    if s.mode is .Screenshots && s.look.unread > 0u64 { return if s.look.slow { "Getting ready to read text" } else { "Reading text, ${s.look.unread} left" } }
+    ""
 }

@@ -23,45 +23,45 @@ priv fn example_market(mut s: State) {
 
 fn check_market(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native, std.sys.Stdio } {
     match c.step {
-        160 => {
+        168 => {
             // Leave the example of a Bloodcast update behind. Here it is an extension that can be updated.
             s.news.latest = ""
             update(mut s, .SetMode(.Market))
         }
-        161 => {
-            save_palette(mut c, s, p, "94-market-soon")
+        169 => {
+            save_palette(mut c, s, p, "100-market-soon")
             example_market(mut s)
             restart(mut s)
         }
-        162 => {
+        170 => {
             expect(mut c, "extensions with updates come first", s.results.len() == 9u64 && s.results[0].section == "Updates")
-            save_palette(mut c, s, p, "95-market")
+            save_palette(mut c, s, p, "101-market")
             update(mut s, .OpenActions)
         }
-        163 => {
+        171 => {
             expect(mut c, "an installed extension can be opened, updated, shown or removed", s.menu.open && s.menu.items.len() == 4u64)
-            save_palette(mut c, s, p, "96-market-actions")
+            save_palette(mut c, s, p, "102-market-actions")
             update(mut s, .Pick(3u64))
         }
-        164 => {
+        172 => {
             expect(mut c, "removing an extension asks first", s.menu.asks && s.menu.sel == 0u64)
-            save_palette(mut c, s, p, "97-market-remove")
+            save_palette(mut c, s, p, "103-market-remove")
             update(mut s, .CloseMenu)
             update(mut s, .OpenFilter)
         }
-        165 => {
-            save_palette(mut c, s, p, "98-market-kinds")
+        173 => {
+            save_palette(mut c, s, p, "104-market-kinds")
             update(mut s, .Pick(2u64))
             update(mut s, .SetQuery("reading"))
         }
-        166 => {
+        174 => {
             expect(mut c, "type within a kind", s.only == "text" && s.results.len() == 1u64)
-            save_palette(mut c, s, p, "99-market-search")
+            save_palette(mut c, s, p, "105-market-search")
             update(mut s, .ActivateSelected)
         }
         _ => {
             expect(mut c, "an extension says what it would use", s.market.review is .Some(_) && s.results.len() == 8u64 && s.market.pending is .None)
-            save_palette(mut c, s, p, "100-market-access")
+            save_palette(mut c, s, p, "106-market-access")
             update(mut s, .Back)
             s.extensions = []
             s.market = Market {}

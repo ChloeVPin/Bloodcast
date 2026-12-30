@@ -3,6 +3,7 @@
 #ifndef _GNU_SOURCE
 #define _GNU_SOURCE
 #endif
+#include "bytes.h"
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -36,15 +37,6 @@ static inline char *W(const char *english) {
 }
 // printf into a string to free.
 char *bloodcast_format(const char *format, ...) __attribute__((format(printf, 1, 2)));
-
-// Bytes that grow. All zeros is an empty one, `data` always ends with a zero that `len` does not count, and
-// the owner frees `data`.
-typedef struct {
-    char *data;
-    size_t len, cap;
-} Text;
-void bloodcast_add(Text *t, const char *more);
-void bloodcast_add_bytes(Text *t, const void *more, size_t len);
 
 // The whole of a small file, or NULL. To free.
 char *bloodcast_read_file(const char *path, size_t *len);
@@ -163,6 +155,4 @@ char *bloodcast_own_file(const char *name);
 // Gets `url` in a process beside this one (fetch.c) and gives its body to `done`, or nothing when that failed or it was
 // longer than `most`.
 void bloodcast_fetch(const char *url, const char *accept, size_t most, void (*done)(Text *, void *), void *data);
-// The answers to the wants from `first` on, each after a line with its length, or -1 for none.
-Text bloodcast_gets_taken(uint64_t first, uint64_t count);
 const char *bloodcast_home(void);

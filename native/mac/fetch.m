@@ -92,3 +92,11 @@ static void market_download(const char *url, size_t limit, MarketJob *job) {
         market_received(job, data.bytes, status == 200 ? data.length : 0);
     });
 }
+
+void bloodcast_fetch_picture(NSString *url, void (^done)(NSData *)) {
+    NSURL *site = [NSURL URLWithString:url];
+    if (!site) { done(nil); return; }
+    NSMutableURLRequest *ask = [NSMutableURLRequest requestWithURL:site];
+    [ask setValue:@"image/*" forHTTPHeaderField:@"Accept"];
+    bloodcast_fetch_for(ask, 4 << 20, ^(NSData *data, NSInteger said) { (void)said, done(data); });
+}

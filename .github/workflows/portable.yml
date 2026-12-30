@@ -46,6 +46,7 @@ jobs:
       # Some tests compare file names the way the disk of a Mac does.
       - run: blood test --skip-tag mac
       - run: ./scripts/make-linux.sh
+      - run: ./tests/native/locked.sh
       - name: Run the self-check without a window
         run: |
           mkdir home frames

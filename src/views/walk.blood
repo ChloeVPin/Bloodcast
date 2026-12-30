@@ -65,7 +65,7 @@ priv fn walk_now(s: State) -> Option<Walk> {
 }
 
 /// A view that shows one kind of file has no use for the others.
-priv fn can_walk(s: State) -> bool { (s.mode is .All && (!is_busy(s) || asks_folder(s))) || (s.mode is .Files && s.only.len() == 0u64) }
+priv fn can_walk(s: State) -> bool { asks_folder(s) || (s.mode is .All && !is_busy(s)) || (s.mode is .Files && s.only.len() == 0u64) }
 
 pub fn is_walking(s: State) -> bool { walk_now(s) is .Some(_) }
 

@@ -46,7 +46,7 @@ pub fn order_keys(os: Os) -> str { os.pick("⌥⌘", "⌘⇧") }
 /// The lines about it in the menu of the row at `i`.
 pub fn order_actions(s: State, i: u64) -> Vec<MenuItem> {
     let out: Vec<MenuItem> = []
-    let flat = s.mode.is_grid()
+    let flat = is_grid(s)
     if swaps_with(s, i, -1) is .Some(_) { out.push(MenuItem { label: if flat { "Move Left" } else { "Move Up" }, act: .Order(-1), hint: "${order_keys(s.os)}${if flat { "←" } else { "↑" }}" }) }
     if swaps_with(s, i, 1) is .Some(_) { out.push(MenuItem { label: if flat { "Move Right" } else { "Move Down" }, act: .Order(1), hint: "${order_keys(s.os)}${if flat { "→" } else { "↓" }}" }) }
     out

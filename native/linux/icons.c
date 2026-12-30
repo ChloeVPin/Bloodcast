@@ -19,7 +19,7 @@ typedef struct Making {
     char *key;
     uint8_t *rgba; // NULL as well when there is none
     size_t len;
-    bool done, light, drawing;
+    bool done, light, drawing, extension;
     char *keep_at;
 } Making;
 static Making *making;
@@ -64,11 +64,12 @@ static Making *begin(const char *key, PictureBox box, const char *path, const ui
     for (Making *m = making; m; m = m->next) count += m->done;
     for (Making *m = making, *next; m && count > 40; m = next) {
         next = m->next;
-        if (m->done) drop(m);
+        if (m->done) { drop(m); count--; }
     }
     Making *m = calloc(1, sizeof *m);
     if (!m) abort();
     *m = (Making){ .next = making, .key = strdup(key), .len = (size_t)box.w * box.h * 4 };
+    m->extension = box.kind == PICTURE_EXTENSION;
     making = m;
     bloodcast_picture_ask(box, path, bytes, len, picture_came, m);
     return m;
@@ -259,6 +260,29 @@ uint64_t bloodcast_thumb(const uint8_t *bytes, size_t len, float w, float h, flo
         if (picture) begin(key, box, NULL, picture, n);
         else is = 2;
     } else if (!m) begin(key, box, name, NULL, 0);
+    free(name);
+    return is;
+}
+
+// At most two of the four helpers can be waiting on a site. The others are free for the rest of the search.
+uint64_t bloodcast_extension_thumb(const uint8_t *bytes, size_t len, float w, float h, float scale, float radius, uint8_t *out, size_t cap) {
+    PictureBox box = { .kind = PICTURE_EXTENSION, .w = (uint32_t)lroundf(w * scale), .h = (uint32_t)lroundf(h * scale), .scale = scale, .radius = radius * scale };
+    size_t need = (size_t)box.w * box.h * 4;
+    if (!need || need > cap || need > (2 << 20) || len >= 4096) return 2;
+    char *name = bloodcast_text_of(bytes, len);
+    char *key = bloodcast_format("picture %ux%u %s", box.w, box.h, name);
+    Making *m = made(key);
+    uint64_t is = 0;
+    if (m && m->done) {
+        is = m->rgba ? 1 : 2;
+        if (m->rgba) memcpy(out, m->rgba, need);
+        drop(m);
+    } else if (!m) {
+        size_t busy = 0;
+        for (Making *p = making; p; p = p->next) busy += p->extension && !p->done;
+        if (busy < 2) begin(key, box, name, NULL, 0);
+    }
+    free(key);
     free(name);
     return is;
 }

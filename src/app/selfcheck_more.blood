@@ -1,7 +1,7 @@
 /// The steps of the self-check that came after its first hundred, up to the setup. A new feature gets its steps here.
 namespace bloodcast
 
-fn check_more(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native, std.sys.Stdio } {
+fn check_more(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native, std.sys.Stdio, std.sys.Fs, std.sys.Env, std.sys.Clock } {
     if c.step < 130u64 {
         check_bar(mut c, p, mut s)
         return
@@ -38,11 +38,11 @@ fn check_more(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.Windo
         check_bubbles(mut c, p, mut s)
         return
     }
-    if c.step < 160u64 {
+    if c.step < 168u64 {
         check_extension(mut c, p, mut s)
         return
     }
-    if c.step < 168u64 {
+    if c.step < 176u64 {
         check_market(mut c, p, mut s)
         return
     }

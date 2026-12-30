@@ -236,14 +236,20 @@ priv fn film_in(line: str) -> Option<str> {
 /// What is said about a version, as kinds and marked lines. With `find`, only what has those words.
 priv fn log_blocks(r: Release, about: str, find: str, known: |str| -> bool) -> Vec<(LogKind, str)> {
     let out: Vec<(LogKind, str)> = []
-    let q = find.trim().lower()
-    if q.len() == 0u64 {
+    if find.trim().len() == 0u64 {
         out.push((.Version, r.version.clone()))
         out.push((.Day, about.clone()))
     }
+    markdown_blocks(mut out, r.body, find, true, known)
+    out
+}
+
+/// Both release notes and pages of an extension use these lines. Only a release can embed a film.
+fn markdown_blocks(mut out: Vec<(LogKind, str)>, body: str, find: str, release: bool, known: |str| -> bool) {
+    let q = find.trim().lower()
     let part = ""
     let begun = false
-    for line in note_lines(r.body) {
+    for line in note_lines(body) {
         let text: str = line[2u64..].clone()
         if line.starts_with("H\t") {
             part = text
@@ -259,15 +265,14 @@ priv fn log_blocks(r: Release, about: str, find: str, known: |str| -> bool) -> V
                 part = ""
             }
         }
-        if line.starts_with("C\t") { out.push((.Code, text)) } else if film_in(line) is .Some(url) && known(url) { out.push((.Film, text)) } else if line.starts_with("P\t") || line.starts_with("M\t") {
+        if line.starts_with("C\t") { out.push((.Code, text)) } else if release && film_in(line) is .Some(url) && known(url) { out.push((.Film, text)) } else if line.starts_with("P\t") || line.starts_with("M\t") {
             out.push((if begun || q.len() > 0u64 { LogKind.Text } else { LogKind.Intro }, text))
-        } else if titled(text) is .Some(t) {
+        } else if release && titled(text) is .Some(t) {
             out.push((.Title, t.0.clone()))
             if t.1.len() > 0u64 { out.push((.Text, t.1.clone())) }
         } else { out.push((.Item, text)) }
         if !line.starts_with("P\t") { begun = true }
     }
-    out
 }
 
 /// Give every line of `blocks` its place.
@@ -368,6 +373,7 @@ pub fn log_to_part(mut s: State, i: u64) {
 /// What VoiceOver says of the notes: the version while they are at their start, and then the part.
 pub fn spoken_part(s: State) -> str {
     let n = s.log.page.parts.len()
+    if extension_page(s) && (n == 0u64 || is_above(s)) { return s.extending.view.page.title.clone() }
     if n == 0u64 || is_above(s) { return s.tongue.say("What’s New in ${log_version(s)}") }
     let here = log_part(s)
     "${s.log.page.parts[here].0}, ${s.tongue.say("${here + 1u64} of $n")}"

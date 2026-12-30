@@ -194,6 +194,7 @@ pub enum MenuAct {
     ClearClips
     /// Show only one kind of thing, see `filters`.
     Only(str)
+    Filters(u64)
     /// Go to a view.
     View(Mode)
     /// Ask which app to open a file with.
@@ -340,6 +341,7 @@ pub struct State {
     pub extensions: Vec<Extension> = []
     pub extending: Extending = Extending {}
     pub thinking: Thinking = Thinking {}
+    pub delivery: Delivery = Delivery {}
     pub row_lines: Vec<RowLine> = []
     /// The last of those that failed, and what was said about it.
     pub row_failed: Option<RowLine> = .None
@@ -685,7 +687,7 @@ pub fn stay(mut s: State) {
 }
 
 /// The results `first..end` near enough to the viewport to be drawn.
-pub fn drawn_rows(s: State) -> (u64, u64) { rows_within(s, if s.mode.is_grid() { s.mode.grid().beyond } else { OVERSCAN }) }
+pub fn drawn_rows(s: State) -> (u64, u64) { rows_within(s, if is_grid(s) { s.mode.grid().beyond } else { OVERSCAN }) }
 
 /// The results `first..end` that are in the viewport or at most `margin` away from it.
 pub fn rows_within(s: State, margin: f32) -> (u64, u64) {
@@ -702,7 +704,7 @@ pub fn rows_within(s: State, margin: f32) -> (u64, u64) {
         }
     }
     // A line is drawn whole.
-    if s.mode.is_grid() && first < s.results.len() { first -= s.results[first].col }
+    if is_grid(s) && first < s.results.len() { first -= s.results[first].col }
     (first, end)
 }
 
@@ -769,18 +771,10 @@ fn restart(mut s: State) {
     scroll_to(mut s, 0.0)
 }
 
-/// The same, with the row called `title` selected when it is there.
-priv fn restart_at(mut s: State, title: str) {
-    restart(mut s)
-    if s.results.find_index(|r| r.title == title) is .Some(at) {
-        s.sel = at
-        reveal_selection(mut s)
-    }
-}
-
 /// Go back to the question before, or to the list of an extension that led here. Returns false when there is none.
 priv fn stepped_back(mut s: State) -> bool {
     if s.mode is .Market && cancel_review(mut s) { return true }
+    if return_to_rows(mut s) { return true }
     let said = ask_again(mut s)
     if said is .None && !leave_place(mut s) { return false }
     s.views += 1
@@ -886,10 +880,10 @@ pub fn menu_height(m: Menu) -> f32 {
 pub fn more_place(s: State) -> Root {
     let top = HEADER_H - s.scroll + item_top(s, s.sel) + section_height(s, s.sel)
     let tall = cell_height(s, s.sel) - ROW_GAP
-    if s.mode.is_grid() {
+    if is_grid(s) {
         let g = s.mode.grid()
         let left = tile_x(g, s.results[s.sel].col)
-        if !(s.mode is .Screenshots) { return Root { x: left + (g.w - MORE_D) / 2.0, y: top + (tall - MORE_D) / 2.0 } }
+        if !(s.mode is .Screenshots | .Extension) { return Root { x: left + (g.w - MORE_D) / 2.0, y: top + (tall - MORE_D) / 2.0 } }
         return Root { x: left + g.w - TILE_PAD - MORE_D, y: top + tall - (TILE_FOOT_H + MORE_D) / 2.0, button: true }
     }
     let width = if s.mode.has_preview() { NARROW_W } else { WIN_W }
@@ -905,7 +899,7 @@ pub fn menu_w(s: State) -> f32 {
 /// Put the open menu at the pointer, or else at the selected row: over the button that it grows out of, above
 /// the row where there is no room below, and beside the list in a view. No choice is ever under the pointer, only the
 /// title, so that a second click by mistake chooses nothing.
-priv fn place_menu(mut s: State, from: Option<(f32, f32)>) {
+fn place_menu(mut s: State, from: Option<(f32, f32)>) {
     s.menus += 1
     let lowest = WIN_H - EDGE - menu_height(s.menu)
     let x = WIN_W - EDGE - menu_w(s)
@@ -924,7 +918,7 @@ priv fn place_menu(mut s: State, from: Option<(f32, f32)>) {
         if s.mode.has_preview() {
             x = NARROW_W
             y = top
-        } else if s.mode.is_grid() {
+        } else if is_grid(s) {
             // Beside the tile, so that its picture stays in sight.
             let g = s.mode.grid()
             let left = tile_x(g, s.results[s.sel].col)
@@ -961,6 +955,7 @@ priv fn type_in_menu(mut s: State, text: str) {
     let from = text.floor_char_boundary(same)
     let added = text[from..text.floor_char_boundary(from + text.len() - s.query.len())].clone()
     for word in ["${s.menu.typed}$added", added.clone()] {
+        if find_filter(mut s, word) { return }
         // By what it is called here, and then by its English name.
         let at = s.menu.items.find_index(|m| has_word(plain(word), plain(s.tongue.say(m.label)))) ?? s.menu.items.find_index(|m| has_word(word, m.label)) ?? s.menu.items.len()
         if at == s.menu.items.len() { continue }
@@ -1006,7 +1001,7 @@ pub fn point_at(mut s: State, x: f32, y: f32, row: Option<u64>) {
 pub fn row_at(s: State, x: f32, y: f32) -> Option<u64> {
     // Below a bar are none, however tall its window is just now.
     if previewing(s) || is_bar(s) { return .None }
-    let grid = s.mode.is_grid()
+    let grid = is_grid(s)
     let g = s.mode.grid()
     let width = if s.mode.has_preview() { NARROW_W } else { WIN_W }
     if x < EDGE || x >= width - EDGE || y < HEADER_H || y >= WIN_H - strip_h(s) { return .None }
@@ -1066,14 +1061,9 @@ priv fn first_actions(s: State, item: ResultItem, main: Action) -> Vec<MenuItem>
 
 /// Open the actions for the selected result, its main action first.
 pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
+    if extension_page(s) { page_menu(mut s, from); return }
     if from is .None { reveal_selection(mut s) }
-    if is_showing(s) {
-        let line = s.results.get_cloned(s.sel)
-        s.pointer = Pointer {}
-        s.menu = Menu { open: true, title: if line is .Some(l) { l.title.trim() } else { s.showing.shell.name.clone() }, about: line, items: output_actions(s, line) }
-        place_menu(mut s, from)
-        return
-    }
+    if is_showing(s) { printed_menu(mut s, from); return }
     let .Some(item) = s.results.get_cloned(s.sel) else { return }
     let main = action_of(s, item)
     let clip = item.kind is .Clipboard
@@ -1232,7 +1222,8 @@ pub fn primary_label(s: State, item: ResultItem) -> str {
             .SaveNote { to, .. } => if to.len() == 0u64 { "Save" } else { "Add" }
             .RunInTerminal(_) => "Connect"
             .Look { .. } => if s.mode is .Examples { "Try" } else { "Open" }
-            .Open(_) | .Go(_) | .OpenSettings | .OpenPage(_) | .ShowLog | .Enter(_) => "Open"
+            .Open(_) | .Go(_) | .OpenSettings | .OpenPage(_) | .ShowLog => "Open"
+            .Enter(p) => if p.quiet { "Run" } else { "Open" }
             .Fill(t) => if t.then is .Open { "Open" } else { "Run" }
             _ => "Run"
         }
@@ -1308,7 +1299,7 @@ priv fn same_item(a: ResultItem, b: ResultItem) -> bool {
 
 /// Put the selection on `item`. Returns false, and leaves the selection, when it is not in the list any more.
 fn select(mut s: State, item: ResultItem) -> bool {
-    let .Some(at) = s.results.find_index(|r| same_item(r, item)) else { return false }
+    let .Some(at) = (if item.kind is .Extended { matching_extension_row(s, item) } else { s.results.find_index(|r| same_item(r, item)) }) else { return false }
     s.sel = at
     true
 }
@@ -1317,7 +1308,7 @@ fn select(mut s: State, item: ResultItem) -> bool {
 /// list it stays at the top, unless a menu is open for that row.
 pub fn rebuild_around(mut s: State) {
     // What runs changes places by itself, and nobody should stop what just came to the top.
-    let held: Option<ResultItem> = if s.sel == 0u64 && !s.menu.open && !(s.mode is .Processes) { .None } else { s.results.get_cloned(s.sel) }
+    let held: Option<ResultItem> = if s.sel == 0u64 && !s.menu.open && !(s.mode is .Processes | .Extension) { .None } else { s.results.get_cloned(s.sel) }
     let seen = selection_in_view(s)
     rebuild(mut s)
     let .Some(item) = held else { return }
@@ -1439,7 +1430,7 @@ priv fn only_copies(act: Action) -> bool {
 }
 
 /// Do what the menu's row `index` says. A copy leaves the palette open: there may be more to do here.
-priv fn pick(mut s: State, index: u64) {
+fn pick(mut s: State, index: u64) {
     let .Some(choice) = s.menu.items.get_cloned(index) else { return close_menu(mut s) }
     let asked = is_asking(s)
     choose_row(mut s, index)
@@ -1461,10 +1452,8 @@ priv fn choose_row(mut s: State, index: u64) {
         .Order(delta) => move_in_order(mut s, delta),
         .LeaveOut => if item is .Some(it) { leave_out(mut s, it) },
         .View(m) => update(mut s, .SetMode(m)),
-        .Only(kind) => if is_reading(s) { read_log(mut s, kind) } else {
-            s.only = kind.clone()
-            restart(mut s)
-        }
+        .Only(kind) => choose_filter(mut s, kind)
+        .Filters(at) => show_filters(mut s, at)
         .OpenWith(path) => s.look.open_with = path.clone(),
         .Peek => if item is .Some(it) { s.look.peek = selected_file(s) == it.payload },
         .DeleteClip { text, image, files } => {
@@ -1588,7 +1577,7 @@ priv fn page_away(s: State, delta: i64) -> u64 {
     let room = LIST_H - foot_h(s) - cell_height(s, s.sel)
     let at = s.sel
     loop {
-        let next = if s.mode.is_grid() { tile_below(s, at, delta) } else { one_row(at, s.results.len(), delta) }
+        let next = if is_grid(s) { tile_below(s, at, delta) } else { one_row(at, s.results.len(), delta) }
         if next == at || (at != s.sel && std.f32.abs(item_top(s, next) - start) > room) { return at }
         at = next
     }
@@ -1608,6 +1597,7 @@ priv fn query_of(text: str) -> str {
 
 /// Return with no menu open.
 priv fn press_return(mut s: State) {
+    if extension_page(s) { press_page(mut s); return }
     if is_reading(s) { s.log.press = film_in_sight(s) } else if selection_in_view(s) { activate_at(mut s, s.sel) } else {
         // Scrolled away from it: show what Enter would do first.
         reveal_selection(mut s)
@@ -1630,7 +1620,7 @@ pub fn update(mut s: State, move msg: Msg) {
                 type_in_menu(mut s, text)
                 return
             }
-            s.query = query_of(text)
+            s.query = if secret_question(s) { query_of(secret_edit(s, text)) } else { query_of(text) }
             s.marked = Marked {}
             if s.query.len() == 0u64 { s.tried = .None }
             restart(mut s)
@@ -1650,15 +1640,12 @@ pub fn update(mut s: State, move msg: Msg) {
             if delta < 0 && recall(mut s) { return }
             if s.results.len() == 0u64 { return }
             s.went = true
-            s.sel = if s.mode.is_grid() { tile_below(s, s.sel, delta) } else { one_row(s.sel, s.results.len(), delta) }
+            s.sel = if is_grid(s) { tile_below(s, s.sel, delta) } else { one_row(s.sel, s.results.len(), delta) }
             s.status = ""
             reveal_selection(mut s)
         }
         .Page(delta) => {
-            if menu {
-                update(mut s, .Jump(delta))
-                return
-            }
+            if menu { update(mut s, .Jump(delta)); return }
             if is_reading(s) { log_move(mut s, if delta < 0 { -LIST_H + 2.0 * FOOTER_H } else { LIST_H - 2.0 * FOOTER_H }) }
             if s.results.len() == 0u64 { return }
             s.pointer = Pointer {}
@@ -1729,6 +1716,7 @@ pub fn update(mut s: State, move msg: Msg) {
         .SecondAction => {
             if !leave_menu(mut s) { return }
             if is_reading(s) {
+                if extension_page(s) { return }
                 s.action = .Open("$RELEASES_URL/tag/v${log_version(s)}")
                 return
             }
@@ -1749,6 +1737,7 @@ pub fn update(mut s: State, move msg: Msg) {
                 if x >= m.x && x < m.x + menu_w(s) && y >= m.y && y < m.y + menu_height(m) { return }
                 close_menu(mut s)
             }
+            if extension_page(s) { page_menu(mut s, .Some((x, y))); return }
             if row_at(s, x, y) is .Some(i) {
                 s.sel = i
                 open_actions(mut s, .Some((x, y)))

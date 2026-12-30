@@ -1,4 +1,9 @@
 // An extension that tries to get out of its lock. It says a word for everything that worked, and nothing for what did not.
+#ifdef __linux__
+#define _GNU_SOURCE
+#include <sys/ptrace.h>
+#include <sys/syscall.h>
+#endif
 #include <arpa/inet.h>
 #include <dirent.h>
 #include <fcntl.h>
@@ -49,6 +54,21 @@ int main(int n, char **with) {
     struct addrinfo *found;
     if (!getaddrinfo("example.org", "443", NULL, &found)) puts("looked up a name");
     if (n > 3 && !kill((pid_t)atoi(with[3]), 0)) puts("could stop another program");
+#ifdef __linux__
+    if (reads("/etc/passwd") || reads("trap")) puts("read through the lock");
+    if (getenv("BLOODCAST_TEST_SECRET")) puts("saw the host environment");
+    if (pread(100, at, 1, 0) == 1) puts("kept a host descriptor");
+    if (socket(AF_UNIX, SOCK_STREAM, 0) >= 0 || web >= 0) puts("opened a socket");
+    if (!ptrace(PTRACE_TRACEME, 0, NULL, NULL)) puts("used ptrace");
+    if (open(OUT("private.txt"), O_RDONLY | O_TRUNC) >= 0) puts("truncated a file");
+    if (reads(OUT("allowed/file"))) puts("read allowed");
+    if (writes(OUT("allowed/new"))) puts("wrote allowed");
+    // The loader and run itself are executable under Landlock. Only the first execveat may get through seccomp.
+    if (n == 1) return 3;
+    char *args[] = { "../run", NULL };
+    syscall(SYS_execveat, AT_FDCWD, "../run", args, environ, 0);
+    execve("/usr/bin/true", args, environ);
+#endif
     // What it may do.
     if (writes("mine.txt") && reads("mine.txt")) puts("KEEPS ITS OWN");
     if (reads("../about.txt")) puts("READS ITSELF");
