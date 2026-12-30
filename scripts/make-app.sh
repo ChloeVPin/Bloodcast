@@ -41,7 +41,7 @@ python3 scripts/texts.py pack "$APP/Contents/Resources/languages"
 python3 scripts/texts.py permissions "$APP/Contents/Resources"
 # What a click on the icon in Settings, About goes through.
 cp -R assets/icons "$APP/Contents/Resources/"
-# The layered icon that macOS shows. The .icns is for tools that only read that.
+# The layered icon that macOS shows since 26. The .icns is for macOS 15 and for tools that only read that.
 cp assets/Assets.car "$APP/Contents/Resources/Assets.car"
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
