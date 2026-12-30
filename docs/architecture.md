@@ -76,10 +76,12 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `made.blood` | What is made up on request: passwords, identifiers, random numbers, dice and coins |
 | `units.blood` | Units, and which part of the calculator answers a query |
 | `calc.blood`, `tips.blood`, `bases.blood` | Arithmetic; percentages, tips and bills; hex, binary and the like |
-| `dates.blood`, `zones.blood`, `zone_rules.blood` | Days and times; time zones; their rules, which `scripts/make-zones.py` writes |
+| `drawing_scales.blood` | Lengths on a drawing and in reality, and angles in degrees |
+| `money_sums.blood` | Sums of amounts whose currency is a code or a word |
+| `dates.blood`, `weeks.blood`, `zones.blood`, `zone_rules.blood` | Days and times; weeks by their number; time zones; their rules, which `scripts/make-zones.py` writes |
 | `currency.blood` | Currencies: reading a question, getting the rates once a day, keeping them |
 | `words.blood` | Reading a question word by word, for these |
-| `chinese.blood` | Questions typed in Chinese, turned into the English ones that these answer |
+| `chinese.blood`, `romanian.blood` | Questions typed in Chinese or Romanian, turned into the English ones that these answer |
 | `wording.blood` | Texts turned into others while they are typed: `uppercase hello` |
 | `machine.blood` | What it tells about this computer: address, battery, storage, memory |
 | `sites.blood` | Searching one website: `youtube cats` |
@@ -107,7 +109,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `emoji.blood`, `emoji_data.blood` | Emoji and symbols: the grid, the search, skin tones, and the list that `scripts/fetch-emoji.py` writes |
 | `menusearch.blood`, `native/mac/menusearch.m` | The menus of the app in front: reading them, finding an item, choosing it |
 | `changelog.blood`, `logpage.blood` | What’s New: the notes from GitHub or the app, taken apart into plain lines; the view that lays them out and shows them |
-| `timers.blood`, `watch.blood` | Timers: reading a question, their rows, ringing, handing them over; the stopwatch |
+| `timers.blood`, `repeats.blood`, `watch.blood` | Timers: reading a question, their rows, ringing, handing them over; alarms that come again; the stopwatch |
 
 ### src/commands
 

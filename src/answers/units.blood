@@ -13,6 +13,12 @@ priv struct Unit {
 
 /// A name can be in several families: `pt` is a pint or a point, and what it is converted to tells.
 priv fn units() -> Vec<Unit> {
+    let all = common_units()
+    for u in technical_units() { all.push(u.clone()) }
+    all
+}
+
+priv fn common_units() -> Vec<Unit> {
     [
         Unit { names: ["mm", "millimeter", "millimeters", "millimetre", "millimetres"], family: "length", factor: 0.001 }
         Unit { names: ["cm", "centimeter", "centimeters", "centimetre", "centimetres"], family: "length", factor: 0.01 }
@@ -45,11 +51,14 @@ priv fn units() -> Vec<Unit> {
         Unit { names: ["ct", "carat", "carats"], family: "mass", factor: 0.2 }
         Unit { names: ["gr", "grain", "grains"], family: "mass", factor: 0.06479891 }
         Unit { names: ["ozt", "troy ounce", "troy ounces", "oz t"], family: "mass", factor: 31.1034768 }
-        Unit { names: ["mL", "milliliter", "milliliters", "millilitre", "millilitres", "cc", "cm³", "cm3", "cm^3", "cubic centimeter", "cubic centimeters", "cubic centimetre", "cubic centimetres"], family: "volume", factor: 0.001 }
+        Unit { names: ["mL", "milliliter", "milliliters", "millilitre", "millilitres", "cc"], family: "volume", factor: 0.001 }
+        Unit { names: ["cm³", "cm3", "cm^3", "cubic centimeter", "cubic centimeters", "cubic centimetre", "cubic centimetres"], family: "volume", factor: 0.001 }
+        Unit { names: ["dm³", "dm3", "dm^3", "cubic decimeter", "cubic decimeters", "cubic decimetre", "cubic decimetres"], family: "volume", factor: 1.0 }
         Unit { names: ["cL", "centiliter", "centiliters", "centilitre", "centilitres"], family: "volume", factor: 0.01 }
         Unit { names: ["dL", "deciliter", "deciliters", "decilitre", "decilitres"], family: "volume", factor: 0.1 }
-        Unit { names: ["L", "liter", "liters", "litre", "litres", "dm³", "dm3", "dm^3"], family: "volume", factor: 1.0 }
+        Unit { names: ["L", "liter", "liters", "litre", "litres"], family: "volume", factor: 1.0 }
         Unit { names: ["m³", "m3", "m^3", "cubic meter", "cubic meters", "cubic metre", "cubic metres"], family: "volume", factor: 1000.0 }
+        Unit { names: ["hL", "hectoliter", "hectoliters", "hectolitre", "hectolitres"], family: "volume", factor: 100.0 }
         Unit { names: ["fl oz", "floz", "fluid ounce", "fluid ounces", "oz", "ounce", "ounces"], family: "volume", factor: 0.0295735295625 }
         Unit { names: ["tsp", "teaspoon", "teaspoons"], family: "volume", factor: 0.00492892159375 }
         Unit { names: ["tbsp", "tablespoon", "tablespoons", "tbs"], family: "volume", factor: 0.01478676478125 }
@@ -66,7 +75,9 @@ priv fn units() -> Vec<Unit> {
         Unit { names: ["bbl", "barrel", "barrels", "oil barrel", "oil barrels"], family: "volume", factor: 158.987294928 }
         Unit { names: ["mm²", "mm2", "mm^2", "sq mm", "square millimeter", "square millimeters", "square millimetre", "square millimetres"], family: "area", factor: 0.000001 }
         Unit { names: ["cm²", "cm2", "cm^2", "sq cm", "square centimeter", "square centimeters", "square centimetre", "square centimetres"], family: "area", factor: 0.0001 }
+        Unit { names: ["dm²", "dm2", "dm^2", "sq dm", "square decimeter", "square decimeters", "square decimetre", "square decimetres"], family: "area", factor: 0.01 }
         Unit { names: ["m²", "m2", "m^2", "sqm", "sq m", "square meter", "square meters", "square metre", "square metres"], family: "area", factor: 1.0 }
+        Unit { names: ["ares", "are"], family: "area", factor: 100.0 }
         Unit { names: ["ha", "hectare", "hectares"], family: "area", factor: 10000.0 }
         Unit { names: ["km²", "km2", "km^2", "sq km", "square kilometer", "square kilometers", "square kilometre", "square kilometres"], family: "area", factor: 1000000.0 }
         Unit { names: ["in²", "in2", "in^2", "sq in", "square inch", "square inches"], family: "area", factor: 0.00064516 }
@@ -116,6 +127,11 @@ priv fn units() -> Vec<Unit> {
         Unit { names: ["°C", "c", "celsius", "degrees c", "degrees celsius", "degree celsius", "deg c", "centigrade"], family: "temperature", factor: 1.0 }
         Unit { names: ["°F", "f", "fahrenheit", "degrees f", "degrees fahrenheit", "degree fahrenheit", "deg f"], family: "temperature", factor: 0.5555555555555556, offset: -17.77777777777778 }
         Unit { names: ["K", "kelvin", "kelvins", "degrees kelvin"], family: "temperature", factor: 1.0, offset: -273.15 }
+    ]
+}
+
+priv fn technical_units() -> Vec<Unit> {
+    [
         Unit { names: ["J", "joule", "joules"], family: "energy", factor: 1.0 }
         Unit { names: ["kJ", "kilojoule", "kilojoules"], family: "energy", factor: 1000.0 }
         Unit { names: ["MJ", "megajoule", "megajoules"], family: "energy", factor: 1000000.0 }
@@ -135,10 +151,15 @@ priv fn units() -> Vec<Unit> {
         Unit { names: ["GW", "gigawatt", "gigawatts"], family: "power", factor: 1.0e9 }
         Unit { names: ["hp", "horsepower"], family: "power", factor: 745.6998715822702 }
         Unit { names: ["PS", "metric horsepower"], family: "power", factor: 735.49875 }
+        Unit { names: ["BTU/h", "btu/hr", "btuh", "btu per hour", "btus per hour"], family: "power", factor: 0.29307107017222 }
         Unit { names: ["Pa", "pascal", "pascals"], family: "pressure", factor: 1.0 }
         Unit { names: ["hPa", "hectopascal", "hectopascals", "mbar", "millibar", "millibars"], family: "pressure", factor: 100.0 }
         Unit { names: ["kPa", "kilopascal", "kilopascals"], family: "pressure", factor: 1000.0 }
         Unit { names: ["MPa", "megapascal", "megapascals"], family: "pressure", factor: 1000000.0 }
+        Unit { names: ["N/m²", "n/m2", "n/m^2"], family: "pressure", factor: 1.0 }
+        Unit { names: ["kN/m²", "kn/m2", "kn/m^2", "kilonewtons per square meter", "kilonewtons per square metre"], family: "pressure", factor: 1000.0 }
+        Unit { names: ["N/mm²", "n/mm2", "n/mm^2"], family: "pressure", factor: 1000000.0 }
+        Unit { names: ["kg/m²", "kg/m2", "kg/m^2"], family: "pressure", factor: 9.80665 }
         Unit { names: ["bar", "bars"], family: "pressure", factor: 100000.0 }
         Unit { names: ["psi", "pounds per square inch"], family: "pressure", factor: 6894.757293168361 }
         Unit { names: ["atm", "atmosphere", "atmospheres"], family: "pressure", factor: 101325.0 }
@@ -148,6 +169,19 @@ priv fn units() -> Vec<Unit> {
         Unit { names: ["kN", "kilonewton", "kilonewtons"], family: "force", factor: 1000.0 }
         Unit { names: ["lbf", "pound force", "pounds force"], family: "force", factor: 4.4482216152605 }
         Unit { names: ["kgf", "kilogram force"], family: "force", factor: 9.80665 }
+        Unit { names: ["m³/h", "m3/h", "m^3/h", "cubic meters per hour", "cubic metres per hour"], family: "flow", factor: 1.0 }
+        Unit { names: ["m³/s", "m3/s", "m^3/s", "cubic meters per second", "cubic metres per second"], family: "flow", factor: 3600.0 }
+        Unit { names: ["L/s", "liters per second", "litres per second"], family: "flow", factor: 3.6 }
+        Unit { names: ["L/min", "liters per minute", "litres per minute"], family: "flow", factor: 0.06 }
+        Unit { names: ["L/h", "liters per hour", "litres per hour"], family: "flow", factor: 0.001 }
+        Unit { names: ["gpm", "gal/min", "gallons per minute"], family: "flow", factor: 0.22712470704 }
+        Unit { names: ["cfm", "ft³/min", "ft3/min", "cubic feet per minute"], family: "flow", factor: 1.69901079552 }
+        Unit { names: ["kg/m³", "kg/m3", "kg/m^3", "kilograms per cubic meter", "kilograms per cubic metre"], family: "density", factor: 1.0 }
+        Unit { names: ["g/cm³", "g/cm3", "g/cm^3", "g/ml", "grams per cubic centimeter", "grams per cubic centimetre"], family: "density", factor: 1000.0 }
+        Unit { names: ["kg/L", "kilograms per liter", "kilograms per litre"], family: "density", factor: 1000.0 }
+        Unit { names: ["g/L", "grams per liter", "grams per litre"], family: "density", factor: 1.0 }
+        Unit { names: ["t/m³", "t/m3", "t/m^3"], family: "density", factor: 1000.0 }
+        Unit { names: ["lb/ft³", "lb/ft3", "lb/ft^3", "pounds per cubic foot"], family: "density", factor: 16.01846337396 }
         Unit { names: ["Hz", "hertz"], family: "frequency", factor: 1.0 }
         Unit { names: ["kHz", "kilohertz"], family: "frequency", factor: 1000.0 }
         Unit { names: ["MHz", "megahertz"], family: "frequency", factor: 1000000.0 }
@@ -508,6 +542,8 @@ priv fn counterpart(name: str) -> str {
         "kJ" => "kcal"
         "ft³" | "yd³" => "m³"
         "m³" => "ft³"
+        "cm³" => "in³"
+        "dm³" => "L"
         "UK fl oz" => "mL"
         "ft/s" => "m/s"
         "kW" => "hp"
@@ -811,6 +847,10 @@ pub fn answer_so_far(query: str, m: Moment) -> Option<Answer> {
 pub fn answer(query: str, m: Moment) -> Option<Answer> {
     let c = convert_all(query)
     if c is .Some(_) { return c }
+    let d = on_drawing(query)
+    if d is .Some(_) { return d }
+    let g = in_degrees(query)
+    if g is .Some(_) { return g }
     let t = over_time(query)
     if t is .Some(_) { return t }
     let b = ask_base(query)
@@ -830,12 +870,13 @@ pub fn answer(query: str, m: Moment) -> Option<Answer> {
     let paid = money_sum(query)
     if paid is .Some(_) { return paid }
     if quick(query) is .Some(text) { return .Some(sum_answer(query, text)) }
-    alone(query)
+    let other = alone(query)
+    if other is .Some(_) { other } else { coded_answer(query) }
 }
 
 priv fn sum_answer(query: str, text: str) -> Answer {
     let shown = grouped(text)
-    Answer { text: shown.clone(), note: angle_note(query), copy: if shown == text { "" } else { text.clone() } }
+    Answer { text: shown.clone(), note: angle_said(query, text), copy: if shown == text { "" } else { text.clone() } }
 }
 
 /// What can be said about `query` that is no question, and may as well be a part of a name that is looked for: `march 3`,

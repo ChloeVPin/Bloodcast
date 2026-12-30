@@ -35,10 +35,10 @@ Bloodcast shows examples itself: type `?`, or `help timer` for those about somet
 - **An app name.** Favorites and what you use most come first. A dot marks what is running.
   Hide from Search in Cmd+K leaves out what you never want to see, until you choose Show Again in Settings, Search.
 - **An alias.** A short name of your own, such as `dc` for Discord. It puts that result first.
-- **A sum.** `1,000 x 3`, `100 + 10%`, `sqrt(81)`, `255 in hex`. Start with `=` when it could be something else, as in `=24/7`.
-- **A conversion.** `500 km to mi`, `5'11" in cm`, `100 c to f`, `100 Mbps to MB/s`. An amount alone, such as `10 km` or `72 f`, is shown in the unit that others use for it. Amounts can be reckoned with: `3.5 m * 2`, `10 cm + 5%`, and `3.5 m x 4.2 m` for an area.
+- **A sum.** `1,000 x 3`, `100 + 10%`, `100 eur + 19%`, `sqrt(81)`, `atan(0.05) in degrees`, `255 in hex`. Start with `=` when it could be something else, as in `=24/7`.
+- **A conversion.** `500 km to mi`, `5'11" in cm`, `100 c to f`, `100 Mbps to MB/s`. An amount alone, such as `10 km` or `72 f`, is shown in the unit that others use for it. Amounts can be reckoned with: `3.5 m * 2`, `10 cm + 5%`, and `3.5 m x 4.2 m` for an area. `3.5 m at 1:50` is its length on a drawing, and `7 cm at 1:50 to real` the way back.
 - **A currency.** `100 usd to eur`, `$20 + 15% in pounds`, once you turn it on in Settings, Search. `100 usd in` lists what you can convert to. The rates are for information: a bank or a card uses its own.
-- **A date or a time.** `days until march 3`, `3 weeks from today`, `9am to 5:30pm`, `time in tokyo`, `3pm london in new york`.
+- **A date or a time.** `days until march 3`, `3 weeks from today`, `9am to 5:30pm`, `week 12 2027`, `time in tokyo`, `3pm london in new york`.
 - **A bill.** `20% tip on $45`, `$120 split 4 ways`, `15% off $80`.
 - **What a word means.** `define ad hoc` or `serendipity meaning`. It comes from the dictionaries you turned on in the Dictionary app, or on Linux from WordNet, once `wordnet` is installed. Return copies a meaning.
 - **Something made up.** `new password`, `password 32`, `pin 4`, `uuid`, `random 1-100`, `flip a coin`, `2d6`. Make Another in Cmd+K tries again.
@@ -46,7 +46,7 @@ Bloodcast shows examples itself: type `?`, or `help timer` for those about somet
 - **A path.** `~/` lists your home folder, and `~/Documents/ta` what begins with those letters in Documents. Tab goes into the selected folder, Shift+Tab back out, and Return opens it. Type the dot to see hidden files: `~/.`.
 - **A color.** `#ff8800`, `rgb(255, 136, 0)` or `hsl(32, 100%, 50%)`, written another way. Add `to hsl` for the one you want.
 - **A timer.** `timer 10m`, `timer 25 min tea`, `10 minute timer`, `remind me in 20 minutes to call`. The time left stands on top of the search, where Return stops it, after asking, and Cmd+K adds minutes or starts it over. A sound and a message tell when it is up. If that was while the search was closed, the next opening says so as well. A running timer keeps the computer from falling asleep by itself.
-- **An alarm or a reminder.** `alarm 7am`, `remind me to call mom at 5pm`, `remind me friday to pay rent`, `remind me on march 3 at noon to renew`. A day without a time means 9 in the morning. One that is more than a day away lets the computer sleep. Bloodcast has to run for it to ring: alarms and timers stay when it quits, and it tells what it missed when it starts again.
+- **An alarm or a reminder.** `alarm 7am`, `remind me to call mom at 5pm`, `remind me friday to pay rent`, `remind me on march 3 at noon to renew`. A day without a time means 9 in the morning. It comes again with `every day`, `weekdays`, `weekends` or `every monday and friday`: `alarm 7:30 weekdays`. Stopping it ends all of them. One that is more than a day away lets the computer sleep. Bloodcast has to run for it to ring: alarms and timers stay when it quits, and it tells what it missed when it starts again.
 - **The stopwatch.** `stopwatch` starts it. It stands on top of the search then, where Return pauses it or lets it go on, and Cmd+K copies its time or takes it off. Give it a [shortcut](#aliases-and-shortcuts), and that does the same as Return from any app.
 - **One website.** `youtube cats`, `wiki ada lovelace`, `translate good morning to german`.
 - **A text to turn into another.** `uppercase hello`, `base64 hello`, `hello world in snake case`, `lorem ipsum 3`.

@@ -291,6 +291,7 @@ priv fn counted_money(q: str) -> Option<Exchange> {
             let name = read(left[gap..].clone())
             if name.money_code() is .Some(c) { if name.done() { if sum_of("=${left[0u64..cut]}") is .Some(n) { return exchange(n, c.0, to.0) } } }
         }
+        if coded_sum(left, Rates {}) is .Some((n, code, _)) { if code.len() > 0u64 { return exchange(n, code, to.0) } }
         return .None
     }
     .None
@@ -300,7 +301,7 @@ priv fn exchange(amount: f64, from: str, to: str) -> Option<Exchange> {
     if from == to || !std.f64.is_finite(amount) { .None } else { .Some(Exchange { amount, from: from.clone(), to: to.clone() }) }
 }
 
-priv fn Rates.of(k: Rates, code: str) -> Option<Rate> {
+pub fn Rates.of(k: Rates, code: str) -> Option<Rate> {
     for e in k.each { if e.code == code { return .Some(e.clone()) } }
     .None
 }
@@ -654,7 +655,14 @@ pub fn rates_line(s: State) -> str {
 
 /// The row for a question about currencies: its answer, or how to get one.
 pub fn money_row(s: State, typed: str, score: i64) -> Option<ResultItem> {
-    let .Some(x) = asked_money(typed) else { return .None }
+    let .Some(x) = asked_money(typed) else {
+        // €100 + 50 usd
+        if !s.prefs.currency || s.rates.each.len() == 0u64 { return .None }
+        let (v, code, mixed) = coded_sum(typed, s.rates)?
+        if !mixed || code.len() == 0u64 { return .None }
+        let text = sum_text(v, code)
+        return .Some(ResultItem { kind: .Calculator, title: text.clone(), note: "Frankfurter, ${short_day(s.rates.day(), moment_of(s))}", payload: "equals", action: .Copy(text.replace(",", "")), score, section: "Answer" })
+    }
     if s.prefs.currency && s.rates.each.len() > 0u64 {
         let .Some(a) = exchanged(x, s.rates, moment_of(s)) else { return .None }
         return .Some(ResultItem { kind: .Calculator, title: a.text.clone(), note: a.note.clone(), payload: "equals", action: .Copy(a.copy.clone()), score, key: "$MONEY_KEY${x.to}", section: "Answer" })

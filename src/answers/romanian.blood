@@ -1,0 +1,204 @@
+/// Questions typed in Romanian: cronometru 10 minute, amintește-mi mâine la 9 să sun, ora în Tokyo. Each becomes the English one
+/// that Bloodcast answers, and only when all of it is understood. Letters may be typed without their marks.
+namespace bloodcast
+
+/// What is asked in one way only.
+priv const RO_WHOLE: str = "azi=today|astazi=today|maine=tomorrow|ieri=yesterday|poimaine=day after tomorrow|alaltaieri=day before yesterday|ce zi e azi=today|ce zi este azi=today|ce data e azi=today|in ce data suntem=today|cat e ceasul=time now|cat este ceasul=time now|ce ora e=time now|ce ora este=time now|ora exacta=time now|cronometru=stopwatch|temporizator=timer|alarma=alarm|parola noua=new password|genereaza o parola=new password|da cu banul=flip a coin|arunca zarul=roll dice|arunca zarurile=roll 2 dice|aminteste-mi=remind me|ce saptamana e=what week is it|ce saptamana este=what week is it|numarul saptamanii=week number"
+
+priv const RO_DAYS: str = "azi=today|astazi=today|maine=tomorrow|poimaine=in 2 days|luni=monday|marti=tuesday|miercuri=wednesday|joi=thursday|vineri=friday|sambata=saturday|duminica=sunday"
+priv const RO_FEASTS: str = "craciun=christmas|craciunul=christmas|ajun=christmas eve|ajunul craciunului=christmas eve|anul nou=new year|revelion=new years eve|halloween=halloween|valentines day=valentines day|ziua indragostitilor=valentines day"
+priv const RO_MONTHS: str = "ianuarie=january|februarie=february|martie=march|aprilie=april|mai=may|iunie=june|iulie=july|august=august|septembrie=september|octombrie=october|noiembrie=november|decembrie=december"
+priv const RO_SPANS: str = "secunda=seconds|secunde=seconds|sec=seconds|minut=minutes|minute=minutes|min=minutes|ora=hours|ore=hours|h=hours|zi=days|zile=days|saptamana=weeks|saptamani=weeks|luna=months|luni=months"
+priv const RO_NUMBERS: str = "un=1|o=1|doi=2|doua=2|trei=3|patru=4|cinci=5|sase=6|sapte=7|opt=8|noua=9|zece=10|unsprezece=11|doisprezece=12|douasprezece=12|cincisprezece=15|douazeci=20|treizeci=30|patruzeci=40"
+/// Places whose English name is another one.
+priv const RO_PLACES: str = "londra=london|viena=vienna|atena=athens|varsovia=warsaw|praga=prague|lisabona=lisbon|moscova=moscow|budapesta=budapest|belgrad=belgrade|roma=rome|florenta=florence|venetia=venice|napoli=naples|torino=turin|berna=bern|zurich=zurich|bruxelles=brussels|copenhaga=copenhagen|haga=the hague|stockholm=stockholm|tokio=tokyo|pekin=beijing|singapore=singapore|ierusalim=jerusalem|germania=germany|franta=france|spania=spain|italia=italy|grecia=greece|anglia=england|marea britanie=uk|irlanda=ireland|portugalia=portugal|turcia=turkey|japonia=japan|coreea de sud=south korea|india=india|elvetia=switzerland|austria=austria|ungaria=hungary|bulgaria=bulgaria|polonia=poland|olanda=netherlands|belgia=belgium|suedia=sweden|norvegia=norway|danemarca=denmark|finlanda=finland|ucraina=ukraine|egipt=egypt|islanda=iceland"
+
+priv fn ro(list: str, word: str) -> Option<str> {
+    for pair in list.split("|") { if pair.len() > word.len() && pair.starts_with(word) && pair.byte(word.len()) == 61u8 { return .Some(pair[word.len() + 1u64..].clone()) } }
+    .None
+}
+
+/// The words of a question without their marks, and the place of the next one.
+priv struct Romanian {
+    words: Vec<str>
+    at: u64 = 0
+}
+
+/// The word that comes `ahead` words from here, or `""`.
+priv fn Romanian.next(r: Romanian, ahead: u64) -> str { if r.at + ahead < r.words.len() { r.words[r.at + ahead].clone() } else { "" } }
+
+/// Go past the first of `phrases` that comes next.
+priv fn Romanian.takes(mut r: Romanian, phrases: str) -> bool {
+    for p in phrases.split("|") {
+        let parts = p.split(" ")
+        let fits = for i in 0..parts.len() { if r.next(i) != parts[i] { break false } } else { true }
+        if fits {
+            r.at += parts.len()
+            return true
+        }
+    }
+    false
+}
+
+priv fn ro_number(word: str) -> Option<str> { if word.len() > 0u64 && is_digit(word.byte(0u64)) { if all_digits(word.replace(".", "").replace(",", "")) { .Some(word.clone()) } else { .None } } else { ro(RO_NUMBERS, word) } }
+
+/// Read a length of time: 10 minute, o oră și jumătate, jumătate de oră.
+priv fn Romanian.span(mut r: Romanian) -> Option<str> {
+    if r.takes("jumatate de ora|o jumatate de ora") { return .Some("30 minutes") }
+    if r.takes("un sfert de ora") { return .Some("15 minutes") }
+    let out: Vec<str> = []
+    loop {
+        let start = r.at
+        if out.len() > 0u64 { let _ = r.takes("si") }
+        if out.len() > 0u64 && r.takes("jumatate") { if out[out.len() - 1u64].ends_with("hours") {
+            out.push("30 minutes")
+            break
+        } }
+        let n = ro_number(r.next(0u64))
+        let skip: u64 = if r.next(1u64) == "de" { 2u64 } else { 1u64 }
+        let unit = ro(RO_SPANS, r.next(skip))
+        if n is .Some(much) { if unit is .Some(of) {
+            out.push("$much $of")
+            r.at += skip + 1u64
+            continue
+        } }
+        // 10min, 1h
+        let word = r.next(0u64)
+        let end: u64 = 0
+        while end < word.len() && is_digit(word.byte(end)) { end += 1 }
+        if end > 0u64 && end < word.len() { if ro(RO_SPANS, word[end..]) is .Some(of) {
+            out.push("${word[0u64..end]} $of")
+            r.at += 1
+            continue
+        } }
+        r.at = start
+        break
+    }
+    if out.len() == 0u64 { .None } else { .Some(std.text.join(out, " ")) }
+}
+
+/// Read 1 martie, 25 decembrie 2027.
+priv fn Romanian.date(mut r: Romanian) -> Option<str> {
+    let day = r.next(0u64)
+    if day == "intai" { day = "1" }
+    if !all_digits(day) || day.len() > 2u64 { return .None }
+    let month = ro(RO_MONTHS, r.next(1u64))?
+    r.at += 2
+    let year = r.next(0u64)
+    if year.len() == 4u64 && all_digits(year) {
+        r.at += 1
+        return .Some("$month $day $year")
+    }
+    .Some("$month $day")
+}
+
+/// Read when something is: mâine la 9, luni dimineață la 8:30, peste 10 minute, în fiecare zi la 7.
+priv fn Romanian.moment(mut r: Romanian) -> Option<str> {
+    if r.takes("in|peste|dupa") {
+        let start = r.at - 1u64
+        if r.next(0u64) != "fiecare" && r.next(0u64) != "zilele" { if r.span() is .Some(s) { return .Some("in $s") } }
+        r.at = start
+    }
+    let day = ""
+    let half = ""
+    let clock = ""
+    let again = ""
+    loop {
+        if again.len() == 0u64 && r.takes("zilnic|in fiecare zi|fiecare zi") { again = "every day" } else if again.len() == 0u64 && r.takes("in zilele lucratoare|in timpul saptamanii") { again = "weekdays" } else if again.len() == 0u64 && r.takes("in fiecare dimineata") { again = "every morning" } else if again.len() == 0u64 && r.takes("in fiecare seara") { again = "every evening" } else if again.len() == 0u64 && r.next(0u64) == "in" && r.next(1u64) == "fiecare" {
+            again = "every ${ro(RO_DAYS, r.next(2u64))?}"
+            r.at += 3
+        } else if day.len() == 0u64 && r.takes("diseara") {
+            day = "today"
+            half = "pm"
+        } else if half.len() == 0u64 && r.takes("dimineata|de dimineata") { half = "am" } else if half.len() == 0u64 && r.takes("seara|dupa-amiaza|dupa amiaza|dupa-masa|dupa masa") { half = "pm" } else if clock.len() == 0u64 && r.takes("la pranz|la amiaza") { clock = "12pm" } else if clock.len() == 0u64 && (r.next(0u64) == "la" || r.next(0u64) == "ora") {
+            let start = r.at
+            let _ = r.takes("la")
+            let _ = r.takes("ora")
+            let word = r.next(0u64).replace(".", ":")
+            let parts = word.split(":")
+            let hour = ro_number(parts[0]) ?? ""
+            if hour.len() == 0u64 || hour.len() > 2u64 || parts.len() > 2u64 || (parts.len() == 2u64 && (parts[1].len() != 2u64 || !all_digits(parts[1]))) {
+                r.at = start
+                break
+            }
+            r.at += 1
+            clock = if parts.len() == 2u64 { "$hour:${parts[1]}" } else if r.takes("si jumatate") { "$hour:30" } else if r.takes("si un sfert") { "$hour:15" } else { hour }
+            let _ = r.takes("fix")
+        } else if day.len() == 0u64 {
+            let start = r.at
+            let _ = r.takes("pe")
+            if ro(RO_DAYS, r.next(0u64)) is .Some(d) {
+                day = d
+                r.at += 1
+            } else if r.date() is .Some(d) { day = d } else {
+                r.at = start
+                break
+            }
+        } else { break }
+    }
+    if clock.len() == 0u64 && half.len() > 0u64 { clock = if half == "am" { "9am" } else { "6pm" } } else if half.len() > 0u64 && !clock.ends_with("m") {
+        // 17 seara has said it already.
+        if (std.num.parse_i64(clock.split(":")[0]) ?? 0) <= 12 { clock.push(half) }
+    }
+    let out: Vec<str> = [p.clone() for p in [day, if clock.len() > 0u64 { "at $clock" } else { "" }, again] if p.len() > 0u64]
+    if out.len() == 0u64 { .None } else { .Some(std.text.join(out, " ")) }
+}
+
+/// The English that `typed` asks, or `None` when it is no Romanian or not understood. Only for whoever has Bloodcast in Romanian:
+/// maine is a state in America otherwise.
+pub fn asked_in_romanian(typed: str, home: str) -> Option<str> {
+    if home != "ro" || typed.len() > 200u64 { return .None }
+    let said = typed.trim()
+    while said.ends_with("?") || said.ends_with(".") || said.ends_with("!") { said = said[0u64..said.len() - 1u64].trim() }
+    // As typed, for names.
+    let own: Vec<str> = [w.clone() for w in said.split(" ") if w.len() > 0u64]
+    let r = Romanian { words: [lower_word(plain(w)).replace(",", if is_digit(w.byte(0u64)) { "," } else { "" }) for w in own] }
+    let n = own.len()
+    if n == 0u64 { return .None }
+    if ro(RO_WHOLE, std.text.join(r.words, " ")) is .Some(to) { return .Some(to) }
+    if r.takes("aminteste-mi|aminteste mi|reaminteste-mi|adu-mi aminte|aminteste-mi te rog") {
+        let from = r.at
+        let when = r.moment()
+        let what = joined_words(own, r.at, n)
+        if when is .None {
+            // The time last: amintește-mi să sun mâine la 9
+            for i in from + 1u64..n {
+                r.at = i
+                if r.moment() is .Some(w) { if r.at == n {
+                    when = .Some(w)
+                    what = joined_words(own, from, i)
+                    break
+                } }
+            }
+        }
+        let at = when?
+        return .Some(if what.len() == 0u64 { "remind me $at" } else { "remind me $at about $what" })
+    }
+    if r.takes("cronometru|temporizator|timer|numaratoare inversa") {
+        let _ = r.takes("de|pentru|pe")
+        let s = r.span()?
+        let _ = r.takes("pentru|:")
+        let name = joined_words(own, r.at, n)
+        return .Some(if name.len() == 0u64 { "timer $s" } else { "timer $s for $name" })
+    }
+    if r.takes("pune o alarma|seteaza o alarma|seteaza alarma|pune alarma|alarma|trezeste-ma") {
+        let w = r.moment()?
+        let _ = r.takes("pentru")
+        let name = joined_words(own, r.at, n)
+        return .Some(if name.len() == 0u64 { "alarm $w" } else { "alarm $w for $name" })
+    }
+    if r.takes("cate zile mai sunt pana la|cate zile sunt pana la|cate zile pana la|cat mai e pana la|cat mai este pana la|zile pana la|zile ramase pana la") {
+        let _ = r.takes("pe|de")
+        let rest = std.text.join([r.words[i].clone() for i in r.at..n], " ")
+        if ro(RO_FEASTS, rest) is .Some(d) { return .Some("days until $d") }
+        if ro(RO_DAYS, rest) is .Some(d) { return .Some("days until $d") }
+        let d = r.date()?
+        return if r.at == n { .Some("days until $d") } else { .None }
+    }
+    if r.takes("cat e ceasul in|cat este ceasul in|cat e ceasul la|cat este ceasul la|ce ora e in|ce ora este in|ce ora e la|ce ora este la|ora exacta in|ora in|ora la") {
+        let rest = std.text.join([r.words[i].clone() for i in r.at..n], " ")
+        return if rest.len() == 0u64 { .None } else { .Some("time in ${ro(RO_PLACES, rest) ?? rest}") }
+    }
+    if r.takes("cat fac|cat face|cat inseamna|cat e|cat este") { if has_digit(said) { return .Some(joined_words(own, r.at, n)) } }
+    .None
+}

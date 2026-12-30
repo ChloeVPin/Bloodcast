@@ -45,8 +45,8 @@ pub fn asked_in_chinese(typed: str, home: str, today: i64) -> Option<str> {
     written_sum(q)
 }
 
-/// `typed` for all that answers questions: the English of a Chinese one, or itself.
-pub fn as_asked(s: State, typed: str) -> str { asked_in_chinese(typed, s.tongue.code, local_day(moment_of(s))) ?? typed.clone() }
+/// `typed` for all that answers questions: the English of a Chinese or Romanian one, or itself.
+pub fn as_asked(s: State, typed: str) -> str { asked_in_chinese(typed, s.tongue.code, local_day(moment_of(s))) ?? asked_in_romanian(typed, s.tongue.code) ?? typed.clone() }
 
 /// The example of a question for people who read Chinese, or `None` where only the English is understood.
 pub fn chinese_example(typed: str, home: str) -> Option<str> {

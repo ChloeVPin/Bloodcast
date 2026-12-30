@@ -1,0 +1,143 @@
+/// Alarms and reminders that come again: `alarm 7:30 every day`, `remind me every monday at 9 to stretch`.
+namespace bloodcast
+
+/// The days of the week as bits, Monday first.
+priv const EVERY_DAY: i64 = 127
+priv const WORKDAYS: i64 = 31
+priv const WEEKEND: i64 = 96
+
+/// What a query says about coming again.
+priv struct Again {
+    /// The query without that.
+    rest: Vec<str> = []
+    days: i64 = 0
+    /// 1 for the morning, 2 for later.
+    half: i64 = 0
+    /// It asks for something that no alarm does, such as every second week.
+    other: bool = false
+    /// It says so in words that are no part of a name.
+    sure: bool = false
+}
+
+priv fn day_bit(word: str) -> i64 {
+    let r = read(word)
+    if r.one_of(WEEKDAYS) is .Some(i) { if r.done() { return 1 << i.to_i64() } }
+    0
+}
+
+/// `mondays`
+priv fn days_bit(word: str) -> i64 { if word.len() > 6u64 && ends_with_ci(word, "days") { day_bit(word[0u64..word.len() - 1u64]) } else { 0 } }
+
+priv fn said_again(words: Vec<str>) -> Again {
+    let a = Again {}
+    let i: u64 = 0
+    let n = words.len()
+    while i < n {
+        let w = words[i].replace(",", "")
+        let next = if i + 1u64 < n { words[i + 1u64].replace(",", "") } else { "" }
+        let before = if a.rest.len() > 0u64 { a.rest[a.rest.len() - 1u64].clone() } else { "" }
+        let bits: i64 = if among(w, "weekdays|workdays") { WORKDAYS } else if among(w, "weekends") { WEEKEND } else { days_bit(w) }
+        let took: u64 = 1
+        // The daily is a meeting.
+        if among(w, "daily") && !among(before, "the|my|a|our|your|for|to|about|this|do|at") { bits = EVERY_DAY } else if bits > 0 { a.sure = true } else if among(w, "every|each") {
+            took = 2
+            if among(next, "single") && i + 2u64 < n {
+                took = 3
+                next = words[i + 2u64].replace(",", "")
+            }
+            bits = if among(next, "day|morning|afternoon|evening|night") { EVERY_DAY } else if among(next, "weekday|workday") { WORKDAYS } else if among(next, "weekend") { WEEKEND } else { day_bit(next) }
+            if among(next, "morning") { a.half = 1 } else if among(next, "afternoon|evening|night") { a.half = 2 }
+            if bits == 0 {
+                if next.len() == 0u64 || has_digit(next) || among(next, "second|other|hour|minute|week|month|year|quarter|half|few|two|three|four|third|fourth|first|last") { a.other = true }
+                took = 1
+            } else {
+                a.sure = true
+                // Every monday, tuesday and friday, or every monday to friday
+                while day_bit(next) > 0 && i + took < n {
+                    let link = words[i + took].replace(",", "")
+                    let direct = day_bit(link)
+                    let then = if i + took + 1u64 < n { day_bit(words[i + took + 1u64].replace(",", "")) } else { 0 }
+                    if direct > 0 {
+                        bits = bits | direct
+                        took += 1
+                    } else if then > 0 && among(link, "and|&") {
+                        bits = bits | then
+                        took += 2
+                    } else if then > 0 && among(link, "to|till|until|through|-") {
+                        let day = day_bit(next)
+                        while day != then {
+                            day = if day == 64 { 1 } else { day * 2 }
+                            bits = bits | day
+                        }
+                        took += 2
+                    } else { break }
+                }
+                if i + took < n && day_bit(next) > 0 && among(words[i + took], "morning|afternoon|evening|night") {
+                    a.half = if among(words[i + took], "morning") { 1 } else { 2 }
+                    took += 1
+                }
+            }
+        }
+        if bits > 0 {
+            if among(before, "on") || (a.days > 0 && among(before, "and|&")) { a.rest.truncate(a.rest.len() - 1u64) }
+            a.days = a.days | bits
+            i += took
+        } else {
+            a.rest.push(words[i].clone())
+            i += 1
+        }
+    }
+    a
+}
+
+/// The alarms that `query` asks for when they come again, or `None` when it says nothing of the kind. An empty list means that it
+/// does, in a way that is not understood: one that rings only once would be wrong.
+pub fn asked_again(query: str, m: Moment) -> Option<Vec<Timer>> {
+    if query.len() > MAX_ASKED { return .None }
+    let words = timer_words_in(query)
+    let reminds = words.len() > 2u64 && among(words[0], "remind") && among(words[1], "me")
+    if !reminds && !words.any(|w| among(w, ALARM_WORDS)) { return .None }
+    let a = said_again(words)
+    if a.other { return .Some([]) }
+    if a.days == 0 { return .None }
+    let rest = std.text.join(a.rest, " ")
+    let once = asked_alarms(rest, m)
+    // Without a time it is at the usual one.
+    if once.len() == 0u64 && reminds && find_ci(" at ", rest, 0u64) is .None && a.rest.len() > 2u64 { once = asked_alarms("remind me at ${if a.half == 2 { "6pm" } else { "9am" }} ${joined_words(a.rest, 2u64, a.rest.len())}", m) }
+    if once.len() == 0u64 { return if a.sure { .Some([]) } else { .None } }
+    let zone = here(m).zone
+    let out: Vec<Timer> = []
+    for t in once {
+        let at = floor_mod(t.ends + zone.ahead(t.ends), DAY_S)
+        if a.half == 1 && at >= 43200 { at -= 43200 }
+        if a.half == 2 && at < 43200 { at += 43200 }
+        if !out.any(|o| o.at == at) { out.push(Timer { secs: 0, ends: next_ring(a.days, at, m), name: t.name.clone(), days: a.days, at }) }
+    }
+    .Some(out)
+}
+
+/// When an alarm for `at`, in seconds of the day, rings next on one of `days`. Clocks that change don't move it.
+pub fn next_ring(days: i64, at: i64, m: Moment) -> i64 {
+    let zone = here(m).zone
+    let today = local_day(m)
+    for ahead in 0..8i64 {
+        if days & (1 << weekday(today + ahead)) == 0 { continue }
+        let t = zone.utc(today + ahead, at)
+        if t > m.now { return t }
+    }
+    m.now + 7 * DAY_S
+}
+
+/// `Every day`, `Weekdays`, `Weekly · Monday, Friday`, or `""` for once.
+pub fn again_text(days: i64) -> str {
+    match days {
+        0 => ""
+        127 => "Every day"
+        31 => "Weekdays"
+        96 => "Weekends"
+        _ => {
+            let names = WEEKDAY_NAMES.split(" ")
+            "Weekly · ${std.text.join([names[i].clone() for i in 0..7u64 if days & (1 << i.to_i64()) != 0], ", ")}"
+        }
+    }
+}

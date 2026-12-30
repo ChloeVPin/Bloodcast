@@ -1320,6 +1320,11 @@ msgid "Could not reach Frankfurter. Trying again later"
 msgstr "Frankfurter से संपर्क नहीं हो सका। बाद में फिर कोशिश होगी"
 
 #. The row for a question about currencies: its answer, or how to get one.
+#. {1} is a name or a text of the user’s, left as it is: short_day(s.rates.day(), moment_of(s))
+msgid "Frankfurter, {1}"
+msgstr "Frankfurter, {1}"
+
+#. The row for a question about currencies: its answer, or how to get one.
 #, fuzzy
 msgid "Answer"
 msgstr "जवाब"
@@ -1482,21 +1487,6 @@ msgstr "{1} से {2} तक"
 msgid "Week {1} · day {2} of {3}"
 msgstr "सप्ताह {1} · {3} में से दिन {2}"
 
-#. {1} is a name or a text of the user’s, left as it is: day - first + 1
-#, fuzzy
-msgid "Day {1}"
-msgstr "दिन {1}"
-
-#. {1} is words that are translated as well: day_text(day, m)
-#. {2} is words that are translated as well: counted(left, "day")
-#, fuzzy
-msgid "{1} · {2} left in {3}"
-msgstr "{1} · {3} में {2} बाकी"
-
-#, fuzzy
-msgid "Week {1}"
-msgstr "सप्ताह {1}"
-
 #. {1} is words that are translated as well: day_text(d.day, m)
 #. {2} is words that are translated as well: until
 #, fuzzy
@@ -1543,6 +1533,19 @@ msgstr "UTC"
 #, fuzzy
 msgid "In {1}"
 msgstr "{1} बाद"
+
+#. `3.5 m at 1:50`, `1:50 3.5 m`, and back with `7 cm at 1:50 to real`. A unit can be asked for: `3.5 m at 1:50 in mm`.
+msgid "In reality"
+msgstr "वास्तव में"
+
+#. `3.5 m at 1:50`, `1:50 3.5 m`, and back with `7 cm at 1:50 to real`. A unit can be asked for: `3.5 m at 1:50 in mm`.
+msgid "On the drawing"
+msgstr "नक्शे पर"
+
+#. What to know about an angle in `query`, a sum that comes to `text`.
+#. {1} is words that are translated as well: degrees_text(v)
+msgid "In radians · {1}"
+msgstr "रेडियन में · {1}"
 
 #. What a click on the sign at the start of the field does, and what VoiceOver calls it. The bubbles are the list while they stand beside it.
 #, fuzzy
@@ -4333,6 +4336,23 @@ msgstr "डिकोड किया हुआ Base64"
 msgid "Hex"
 msgstr "हेक्स"
 
+#. `Every day`, `Weekdays`, `Weekly · Monday, Friday`, or `""` for once.
+msgid "Every day"
+msgstr "हर दिन"
+
+#. `Every day`, `Weekdays`, `Weekly · Monday, Friday`, or `""` for once.
+msgid "Weekdays"
+msgstr "कार्यदिवस"
+
+#. `Every day`, `Weekdays`, `Weekly · Monday, Friday`, or `""` for once.
+msgid "Weekends"
+msgstr "सप्ताहांत"
+
+#. `Every day`, `Weekdays`, `Weekly · Monday, Friday`, or `""` for once.
+#. {1} is words that are translated as well: std.text.join([names[i].clone() for i in 0..7u64 if days & (1 << i.to_i64()) != 0], ", ")
+msgid "Weekly · {1}"
+msgstr "साप्ताहिक · {1}"
+
 #. The section of what `settings_panes` lists.
 #, fuzzy
 msgid "System Settings"
@@ -6508,6 +6528,25 @@ msgstr "स्टॉपवॉच {1} से आगे चल रही है"
 #, fuzzy
 msgid "Stopwatch paused at {1}"
 msgstr "स्टॉपवॉच {1} पर रोकी गई"
+
+#. {1} is a name or a text of the user’s, left as it is: day - first + 1
+#, fuzzy
+msgid "Day {1}"
+msgstr "दिन {1}"
+
+#. {1} is words that are translated as well: day_text(day, m)
+#. {2} is words that are translated as well: counted(left, "day")
+#, fuzzy
+msgid "{1} · {2} left in {3}"
+msgstr "{1} · {3} में {2} बाकी"
+
+#, fuzzy
+msgid "Week {1}"
+msgstr "सप्ताह {1}"
+
+#. `week 12 2027`, `week 12 of 2027`, `start of week 12`. With `sure`, only what can be nothing else: `week 12` alone may be the name of a file.
+msgid "This week"
+msgstr "इस सप्ताह"
 
 #. Puts the window into the left half of the screen
 #, fuzzy

@@ -1283,6 +1283,11 @@ msgid "Could not reach Frankfurter. Trying again later"
 msgstr "無法連接 Frankfurter，稍後會再試"
 
 #. The row for a question about currencies: its answer, or how to get one.
+#. {1} is a name or a text of the user’s, left as it is: short_day(s.rates.day(), moment_of(s))
+msgid "Frankfurter, {1}"
+msgstr "Frankfurter，{1}"
+
+#. The row for a question about currencies: its answer, or how to get one.
 #, fuzzy
 msgid "Answer"
 msgstr "答案"
@@ -1443,21 +1448,6 @@ msgstr "{1}至{2}"
 msgid "Week {1} · day {2} of {3}"
 msgstr "第 {1} 週 · 第 {2} 天，共 {3} 天"
 
-#. {1} is a name or a text of the user’s, left as it is: day - first + 1
-#, fuzzy
-msgid "Day {1}"
-msgstr "第 {1} 天"
-
-#. {1} is words that are translated as well: day_text(day, m)
-#. {2} is words that are translated as well: counted(left, "day")
-#, fuzzy
-msgid "{1} · {2} left in {3}"
-msgstr "{1} · {3} 年還剩 {2}"
-
-#, fuzzy
-msgid "Week {1}"
-msgstr "第 {1} 週"
-
 #. {1} is words that are translated as well: day_text(d.day, m)
 #. {2} is words that are translated as well: until
 #, fuzzy
@@ -1504,6 +1494,19 @@ msgstr "UTC"
 #, fuzzy
 msgid "In {1}"
 msgstr "{1}後"
+
+#. `3.5 m at 1:50`, `1:50 3.5 m`, and back with `7 cm at 1:50 to real`. A unit can be asked for: `3.5 m at 1:50 in mm`.
+msgid "In reality"
+msgstr "實際尺寸"
+
+#. `3.5 m at 1:50`, `1:50 3.5 m`, and back with `7 cm at 1:50 to real`. A unit can be asked for: `3.5 m at 1:50 in mm`.
+msgid "On the drawing"
+msgstr "圖則上"
+
+#. What to know about an angle in `query`, a sum that comes to `text`.
+#. {1} is words that are translated as well: degrees_text(v)
+msgid "In radians · {1}"
+msgstr "以弧度計算 · {1}"
 
 #. What a click on the sign at the start of the field does, and what VoiceOver calls it. The bubbles are the list while they stand beside it.
 #, fuzzy
@@ -4290,6 +4293,23 @@ msgstr "Base64 解碼"
 msgid "Hex"
 msgstr "十六進制"
 
+#. `Every day`, `Weekdays`, `Weekly · Monday, Friday`, or `""` for once.
+msgid "Every day"
+msgstr "每日"
+
+#. `Every day`, `Weekdays`, `Weekly · Monday, Friday`, or `""` for once.
+msgid "Weekdays"
+msgstr "平日"
+
+#. `Every day`, `Weekdays`, `Weekly · Monday, Friday`, or `""` for once.
+msgid "Weekends"
+msgstr "週末"
+
+#. `Every day`, `Weekdays`, `Weekly · Monday, Friday`, or `""` for once.
+#. {1} is words that are translated as well: std.text.join([names[i].clone() for i in 0..7u64 if days & (1 << i.to_i64()) != 0], ", ")
+msgid "Weekly · {1}"
+msgstr "每星期 · {1}"
+
 #. The section of what `settings_panes` lists.
 #, fuzzy
 msgid "System Settings"
@@ -6454,6 +6474,25 @@ msgstr "秒錶從 {1} 繼續"
 #, fuzzy
 msgid "Stopwatch paused at {1}"
 msgstr "秒錶暫停於 {1}"
+
+#. {1} is a name or a text of the user’s, left as it is: day - first + 1
+#, fuzzy
+msgid "Day {1}"
+msgstr "第 {1} 天"
+
+#. {1} is words that are translated as well: day_text(day, m)
+#. {2} is words that are translated as well: counted(left, "day")
+#, fuzzy
+msgid "{1} · {2} left in {3}"
+msgstr "{1} · {3} 年還剩 {2}"
+
+#, fuzzy
+msgid "Week {1}"
+msgstr "第 {1} 週"
+
+#. `week 12 2027`, `week 12 of 2027`, `start of week 12`. With `sure`, only what can be nothing else: `week 12` alone may be the name of a file.
+msgid "This week"
+msgstr "本星期"
 
 #. Puts the window into the left half of the screen
 #, fuzzy

@@ -133,7 +133,7 @@ test "a day or a length alone is told about, below what has that name" {
         assert a.text == c.1 && a.note == c.2
     }
     for q in ["", "clock", "times", "march", "march 2027", "reading", "nice", "weekend", "555 0142", "2025550142000", "1.2.34", "3 d", "3 days", "45 min", "1 hour", "90s", "90m", "90", "3/4", "1:30", "28 days later", "round 2", "log in", "tan lines", "log 2 3", "summer 2027"] { assert aside(q, m) is .None }
-    assert (answer("sin(30)", m) ?? Answer { text: "" }).note.len() > 0u64 && (answer("sin(pi)", m) ?? Answer { text: "", note: "?" }).note == "" && (answer("asin(0.5)", m) ?? Answer { text: "" }).note == "In radians"
+    assert (answer("sin(30)", m) ?? Answer { text: "" }).note.len() > 0u64 && (answer("sin(pi)", m) ?? Answer { text: "", note: "?" }).note == "" && (answer("asin(0.5)", m) ?? Answer { text: "" }).note == "In radians · 30°"
 }
 
 priv fn replied(q: str) -> str {

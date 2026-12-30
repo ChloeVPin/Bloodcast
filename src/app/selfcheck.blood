@@ -100,7 +100,7 @@ fn icons_complete() -> bool needs { Native } {
     true
 }
 
-/// How many emoji the list has, and how many of them come out as nothing.
+/// How many emoji the list has, and how many of them come out as nothing, without those that a system may be too old for.
 fn undrawn_emoji(s: State) -> (u64, u64) needs { Native } {
     let bytes = Vec.filled<u8>(16384u64, 0u8)
     let all: u64 = 0
@@ -108,7 +108,7 @@ fn undrawn_emoji(s: State) -> (u64, u64) needs { Native } {
     for e in s.emoji.list {
         if e.symbol { continue }
         all += 1u64
-        if Native.draw_icon(2u64, 0u64, EMOJI_BOX, EMOJI_PT, 1.0, 0u32, e.text, mut bytes) == 0u64 { missing += 1u64 }
+        if Native.draw_icon(2u64, 0u64, EMOJI_BOX, EMOJI_PT, 1.0, 0u32, e.text, mut bytes) == 0u64 && !e.doubt { missing += 1u64 }
     }
     (all, missing)
 }

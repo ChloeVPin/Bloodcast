@@ -160,16 +160,16 @@ pub fn Reader.place(mut r: Reader, m: Moment, sure: bool) -> Option<Place> {
     let most = std.num.min(4u64, r.left())
     for less in 0..most {
         let n = most - less
-        let name = ""
-        for i in 0..n {
-            if !(r.tokens[r.at + i].sort is .Word) { name = "" }
-            if name.len() > 0u64 || i == 0u64 {
-                if i > 0u64 { name.push(" ") }
-                name.push(r.tokens[r.at + i].text)
-            }
-        }
         if !(r.tokens[r.at].sort is .Word) { break }
-        if name.split(" ").len() != n { continue }
+        let words: Vec<str> = []
+        let other = false
+        for i in 0..n {
+            // Cluj-Napoca
+            if r.peek(i) == "-" && i > 0u64 && i + 1u64 < n { continue }
+            if r.tokens[r.at + i].sort is .Word { words.push(r.peek(i)) } else { other = true }
+        }
+        if other { continue }
+        let name = std.text.join(words, " ")
         if find_place(name, sure) is .Some(p) {
             r.at += n
             return .Some(p)

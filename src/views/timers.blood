@@ -12,6 +12,9 @@ pub struct Timer {
     pub secs: i64
     /// When it is up, in seconds since 1970.
     pub ends: i64 = 0
+    /// The days of the week on which it comes again, see `again_text`, and at which second of the day.
+    pub days: i64 = 0
+    pub at: i64 = 0
 }
 
 /// Longer ones are alarms, which tell their day.
@@ -323,6 +326,7 @@ priv fn start_row(s: State, t: Timer, score: i64) -> ResultItem {
         // Before the name, which can be long.
         let day = told_day(s, t.ends)
         if day.len() == 0u64 { day = "In ${length_text(std.num.max<i64>((t.ends - s.now + 59) / 60, 1) * 60)}" }
+        if t.days > 0 { day = again_text(t.days) }
         note = if note.len() > 0u64 { "$day · $note" } else { day }
     }
     ResultItem { kind: .Timer, title: if alarm { "Set Alarm for ${time_of_day(s, t.ends)}" } else { "Start ${timer_words(t.secs)}" }, note, payload: if alarm { "alarm" } else { "timer" }, action: .StartTimer(t.clone()), score, section: "Results" }
@@ -338,7 +342,9 @@ pub fn time_left(t: Timer, now: i64) -> str {
 }
 
 /// The same for the row of `t`, which tells the day when it is more than one away.
-priv fn left_text(s: State, t: Timer) -> str {
+priv fn left_text(s: State, t: Timer) -> str { if t.days > 0 { "${left_once(s, t)} · ${again_text(t.days)}" } else { left_once(s, t) } }
+
+priv fn left_once(s: State, t: Timer) -> str {
     if t.ends - s.now < 86400 { return time_left(t, s.now) }
     let m = moment_of(s)
     let day = told_day(s, t.ends)
@@ -384,9 +390,13 @@ priv const STOP_SCORE: i64 = 830
 
 /// What `typed` finds of the timers that run, and what it starts. Returns whether it asks for timers.
 pub fn add_timers(mut out: Vec<ResultItem>, s: State, f: Search, typed: str, sure: i64, m: Moment) -> bool {
-    let asked = asked_timers(typed)
-    if asked.len() == 0u64 { asked = asked_alarms(typed, m) }
-    if asked.len() == 0u64 { asked = open_reminder(typed) }
+    let again = asked_again(typed, m)
+    let asked: Vec<Timer> = []
+    if again is .Some(them) { asked = them.clone() } else {
+        asked = asked_timers(typed)
+        if asked.len() == 0u64 { asked = asked_alarms(typed, m) }
+        if asked.len() == 0u64 { asked = open_reminder(typed) }
+    }
     let sought = if s.timers.len() > 0u64 { plain(sought_timer(typed)) } else { "" }
     // Return on `timer` goes to those that run, and on `new timer` it starts one.
     let all = if asked.len() > 1u64 { if among(typed, "timer|alarm") { sure + 100 } else { sure - 100 } } else if sought.len() > 0u64 { 0 } else if eq_ci(typed, "stop") { STOP_SCORE } else { sure }
@@ -445,6 +455,12 @@ pub fn timers_up(mut s: State, now: i64) -> Vec<Timer> {
     let up: Vec<Timer> = [t.clone() for t in s.timers if t.ends <= now]
     if up.len() > 0u64 {
         s.timers.retain(|t| t.ends > now)
+        let m = moment_of(s)
+        m.now = now
+        // The clocks may have changed since.
+        if zone_named(m.zone) is .Some(zone) { m.offset = zone.ahead(now) }
+        for t in up { if t.days > 0 { s.timers.push(Timer { ends: next_ring(t.days, t.at, m), ..t }) } }
+        s.timers.sort_by { a, b => a.ends.cmp(b.ends) }
         s.timers_dirty = true
     }
     up
@@ -522,7 +538,7 @@ fn poll_timers(mut s: State, now: i64, visible: bool) -> bool needs { Native } {
 }
 
 /// What `rest.blood` hands over: the timers that run, in a line without tabs.
-pub fn timers_text(all: Vec<Timer>) -> str { std.text.join(["${t.ends} ${t.secs} ${t.name}" for t in all], "\r") }
+pub fn timers_text(all: Vec<Timer>) -> str { std.text.join(["${t.ends} ${t.secs}${if t.days > 0 { "*${t.days}*${t.at}" } else { "" }} ${t.name}" for t in all], "\r") }
 
 /// Read what `timers_text` wrote. Returns false when it is damaged.
 pub fn read_timers(text: str, mut out: Vec<Timer>) -> bool {
@@ -538,9 +554,12 @@ priv fn read_timer(line: str, id: i64) -> Option<Timer> {
     let words = line.split(" ")
     if words.len() < 3u64 { return .None }
     let ends = plain_long(words[0])
-    let secs = plain_long(words[1])
-    if ends <= 0 || secs < 0 || (secs == 0 && words[1] != "0") { return .None }
-    .Some(Timer { id, ends, secs, name: line[words[0].len() + words[1].len() + 2u64..].clone() })
+    // 0*31*27000 comes again. Bloodcast before 0.1.5 leaves such a line out.
+    let again = words[1].split("*")
+    let secs = plain_long(again[0])
+    let (days, at) = if again.len() == 3u64 { (plain_long(again[1]), plain_long(again[2])) } else { (0i64, 0i64) }
+    if ends <= 0 || secs < 0 || (secs == 0 && again[0] != "0") || (again.len() != 1u64 && (again.len() != 3u64 || secs != 0 || days < 1 || days > EVERY_DAY || at < 0 || at >= DAY_S)) { return .None }
+    .Some(Timer { id, ends, secs, days, at, name: line[words[0].len() + words[1].len() + 2u64..].clone() })
 }
 
 /// The timers that ran when Bloodcast quit, in the order in which they are up. A line that was damaged is left out.
