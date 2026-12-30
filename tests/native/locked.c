@@ -76,7 +76,7 @@ int main(void) {
         char parts[4096];
         int n = snprintf(parts, sizeof parts, "%s/extensions/naughty/kept%cone%ccat%c-%c", bloodcast_home(), 0, 0, 0, 0);
         assert((size_t)n < sizeof parts);
-        bloodcast_talk_tool(talk, (uint8_t *)parts, n);
+        bloodcast_talk_tool(talk, NULL, 0, (uint8_t *)parts, n);
         bloodcast_talk_script(talk, NULL, 0);
         while (!bloodcast_talk_ready(talk)) bloodcast_pump(100);
         start(talk, NULL, FINE "3\none-1\n", 0);

@@ -244,6 +244,101 @@ static int program_of(int folder) {
     return own;
 }
 
+// --- A tool in the same lock
+
+#define FORBID(name) IS(SYS_##name, 0, 1), DENY
+
+// A tool may need more of the kernel than our own programs, such as threads. It gets no line to anybody, no other process and nothing
+// that could lead out of its files.
+static bool tool_filter(void) {
+    static struct sock_filter code[] = {
+        LOAD(arch), IS(MACHINE, 1, 0), RETURN(SECCOMP_RET_KILL_PROCESS),
+        LOAD(nr),
+#ifdef __x86_64__
+        // The other numbers of the same machine.
+        BPF_JUMP(BPF_JMP | BPF_JGE | BPF_K, 0x40000000, 0, 1), DENY,
+        FORBID(fork), FORBID(vfork),
+#endif
+        FORBID(socket), FORBID(socketpair), FORBID(connect), FORBID(bind), FORBID(listen), FORBID(accept), FORBID(accept4), FORBID(sendto), FORBID(sendmsg), FORBID(sendmmsg),
+        FORBID(io_uring_setup), FORBID(io_uring_enter), FORBID(io_uring_register), FORBID(kill), FORBID(tkill), FORBID(pidfd_send_signal), FORBID(pidfd_open), FORBID(pidfd_getfd),
+        FORBID(ptrace), FORBID(process_vm_readv), FORBID(process_vm_writev), FORBID(unshare), FORBID(setns), FORBID(mount), FORBID(umount2), FORBID(pivot_root), FORBID(chroot),
+        FORBID(open_by_handle_at), FORBID(bpf), FORBID(perf_event_open), FORBID(userfaultfd), FORBID(keyctl), FORBID(add_key), FORBID(request_key), FORBID(personality),
+        FORBID(shmget), FORBID(shmat), FORBID(msgget), FORBID(semget), FORBID(mq_open), FORBID(symlinkat), FORBID(linkat), FORBID(mknodat), FORBID(fchmod), FORBID(fchmodat),
+#ifdef __x86_64__
+        FORBID(symlink), FORBID(link), FORBID(mknod), FORBID(chmod), FORBID(truncate),
+#endif
+        // A C library that hears this of the newer call takes the older one, which can be looked at.
+        IS(SYS_clone3, 0, 1), RETURN(SECCOMP_RET_ERRNO | ENOSYS),
+        // Without a thread that shares its memory it would be another program.
+        IS(SYS_clone, 0, 4), LOAD(args[0]), BPF_JUMP(BPF_JMP | BPF_JSET | BPF_K, 0x10000, 0, 1), RETURN(SECCOMP_RET_ALLOW), DENY,
+        RETURN(SECCOMP_RET_ALLOW)
+    };
+    struct sock_fprog program = { .len = sizeof code / sizeof *code, .filter = code };
+    return !syscall(SYS_seccomp, SECCOMP_SET_MODE_FILTER, 0, &program);
+}
+
+// One of the folders or files that a tool gets. One that is not there is passed over.
+static bool grant_to_tool(int rules, const char *name, const char *own, const char *kept, uint64_t rights) {
+    struct open_how how = { .flags = O_PATH | O_CLOEXEC, .resolve = RESOLVE_NO_SYMLINKS };
+    int fd = (int)syscall(SYS_openat2, AT_FDCWD, name + 1, &how, sizeof how);
+    if (fd < 0) return true;
+    char path[PATH_MAX];
+    struct stat st;
+    bool ok = path_of(fd, path) && !fstat(fd, &st), ours = ok && !strcmp(path, kept);
+    if (ok && (ours || (!below(path, own) && !below(own, path) && !below(path, "/proc") && !below(path, "/dev") && !below(path, "/sys")))) {
+        if (*name != 'w' || (!ours && starts_things(path))) rights &= READS;
+        if (!S_ISDIR(st.st_mode)) rights &= LANDLOCK_ACCESS_FS_READ_FILE | LANDLOCK_ACCESS_FS_WRITE_FILE | TRUNCATE;
+        ok = allow(rules, fd, rights);
+    }
+    close(fd);
+    return ok;
+}
+
+// `bloodcast --tool wKEPT rFOLDER ... -- NAME WORDS...`, in `kept` of the extension: locks itself in and becomes that tool.
+bool bloodcast_tool_locked(void) {
+    if (!bloodcast_started_as("--tool")) return false;
+    size_t len = 0;
+    char *line = bloodcast_read_file("/proc/self/cmdline", &len), *word[210], **tool = NULL;
+    size_t n = 0;
+    for (size_t at = 0; line && at < len && n < 209; at += strlen(line + at) + 1) word[n++] = line + at;
+    word[n] = NULL;
+    for (size_t i = 2; i < n && !tool; i++) if (!strcmp(word[i], "--")) tool = word + i + 1;
+    char own[PATH_MAX], kept[PATH_MAX];
+    if (!tool || !*tool || strchr(*tool, '/') || *word[2] != 'w' || !realpath(word[2] + 1, kept)) _exit(126);
+    snprintf(own, sizeof own, "%s", kept);
+    for (int up = 0; up < 3; up++) { char *cut = strrchr(own, '/'); if (!cut || cut == own) _exit(126); *cut = 0; }
+    long abi = syscall(SYS_landlock_create_ruleset, NULL, 0, LANDLOCK_CREATE_RULESET_VERSION);
+    uint64_t rights = REFER - 1;
+    if (abi >= 2) rights |= REFER;
+    if (abi >= 3) rights |= TRUNCATE;
+    if (abi >= 5) rights |= IOCTL_DEV;
+    struct landlock_ruleset_attr how = { .handled_access_fs = rights };
+    // Without the right to shorten a file in the rules, one that it may only read could be emptied.
+    int rules = abi < 3 ? -1 : (int)syscall(SYS_landlock_create_ruleset, &how, sizeof how, 0);
+    if (rules < 0) _exit(126);
+    static const char *const system[] = { "/usr", "/bin", "/sbin", "/lib", "/lib64", "/etc/ssl", "/etc/ld.so.cache", "/etc/localtime", "/etc/alternatives", "/dev/random", "/dev/urandom", NULL };
+    bool ok = true;
+    for (int i = 0; ok && system[i]; i++) {
+        struct stat st;
+        if (stat(system[i], &st)) continue;
+        ok = grant(rules, system[i], own, S_ISDIR(st.st_mode) ? READS | LANDLOCK_ACCESS_FS_EXECUTE : LANDLOCK_ACCESS_FS_READ_FILE, true);
+    }
+    ok = ok && grant(rules, "/dev/null", own, LANDLOCK_ACCESS_FS_READ_FILE | LANDLOCK_ACCESS_FS_WRITE_FILE, true);
+    for (char **one = word + 2; ok && one < tool - 1; one++) if ((**one == 'r' || **one == 'w') && (*one)[1] == '/') ok = grant_to_tool(rules, *one, own, kept, READS | (rights & WRITES));
+    struct rlimit files = { 256 << 20, 256 << 20 };
+    if (!ok || setrlimit(RLIMIT_CORE, &(struct rlimit){}) || setrlimit(RLIMIT_FSIZE, &files) || prctl(PR_SET_PDEATHSIG, SIGKILL) || syscall(SYS_close_range, 3u, ~0u, CLOSE_RANGE_CLOEXEC) ||
+        prctl(PR_SET_NO_NEW_PRIVS, 1L, 0L, 0L, 0L) || syscall(SYS_landlock_restrict_self, rules, 0) || !tool_filter()) _exit(126);
+    char home[PATH_MAX + 8];
+    snprintf(home, sizeof home, "HOME=%s", bloodcast_home());
+    char *env[] = { home, "LANG=C.UTF-8", "PATH=/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin", NULL };
+    static const char *const dirs[] = { "/usr/bin", "/bin", "/usr/sbin", "/sbin", "/usr/local/bin", NULL };
+    for (int i = 0; dirs[i]; i++) {
+        char path[300];
+        if (snprintf(path, sizeof path, "%s/%s", dirs[i], *tool) < (int)sizeof path) execve(path, tool, env);
+    }
+    _exit(127);
+}
+
 uint64_t bloodcast_locked(int folder, int kept, int in, char **argv, char **more) {
     int program = program_of(folder);
     struct stat st;

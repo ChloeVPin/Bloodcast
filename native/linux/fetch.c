@@ -31,6 +31,17 @@ typedef struct {
     void *data;
 } Fetch;
 
+// The line behind `word` in what else is wanted, "" when only the word is there, or NULL.
+static const char *behind(const char *names, const char *word) {
+    size_t len = strlen(word);
+    for (const char *line = names; line; line = strchr(line, '\n') ? strchr(line, '\n') + 1 : NULL) {
+        if (strncmp(line, word, len) || (line[len] && line[len] != '\n' && line[len] != ' ')) continue;
+        line += len;
+        return line + strspn(line, " ");
+    }
+    return NULL;
+}
+
 // What the child writes last, behind the body and the headers.
 typedef struct { int code; unsigned head, whole; } Ending;
 #define MOST_HEAD 65536u
@@ -71,7 +82,8 @@ static void heard(void *data) {
     bloodcast_wake_loop();
 }
 
-static void begin(char *const parts[], size_t count, size_t most, void (*done)(Text *, void *), Fetched reply, Answered answer, void *data) {
+// With `into` from 0 on the child writes what comes to that open file, as its number 3.
+static void begin(char *const parts[], size_t count, size_t most, int into, void (*done)(Text *, void *), Fetched reply, Answered answer, void *data) {
     Fetch *f = calloc(1, sizeof *f);
     if (!f) abort();
     Text request = {};
@@ -87,6 +99,7 @@ static void begin(char *const parts[], size_t count, size_t most, void (*done)(T
         if (ok) {
             ok = !posix_spawn_file_actions_adddup2(&files, in, 0) &&
                  !posix_spawn_file_actions_adddup2(&files, ends[1], 1) &&
+                 (into < 0 || !posix_spawn_file_actions_adddup2(&files, into, 3)) &&
                  !posix_spawn(&f->pid, "/proc/self/exe", &files, NULL, argv, environ);
             posix_spawn_file_actions_destroy(&files);
         }
@@ -106,16 +119,17 @@ static void begin(char *const parts[], size_t count, size_t most, void (*done)(T
 }
 
 void bloodcast_fetch_for(char *const parts[], size_t most, Fetched done, void *data) {
-    begin(parts, 4, most, NULL, done, NULL, data);
+    begin(parts, 4, most, -1, NULL, done, NULL, data);
 }
 
 void bloodcast_ask_for(char *const parts[], size_t count, size_t most, Answered done, void *data) {
-    begin(parts, count, most, NULL, NULL, done, data);
+    const char *into = behind(parts[4], "into");
+    begin(parts, count, most, into ? atoi(into) : -1, NULL, NULL, done, data);
 }
 
 void bloodcast_fetch(const char *url, const char *accept, size_t most, void (*done)(Text *, void *), void *data) {
     char *header = bloodcast_format("Accept: %s", accept);
-    begin((char *[]){ (char *)url, "GET", header, "" }, 4, most, done, NULL, NULL, data);
+    begin((char *[]){ (char *)url, "GET", header, "" }, 4, most, -1, done, NULL, NULL, data);
     free(header);
 }
 
@@ -241,9 +255,9 @@ enum {
 typedef int (*Set)(void *, int, ...);
 typedef struct Line { char *text; struct Line *next; } Line;
 
-static bool out(const char *bytes, size_t len) {
+static bool out_to(int to, const char *bytes, size_t len) {
     for (size_t done = 0; done < len;) {
-        ssize_t n = write(1, bytes + done, len - done);
+        ssize_t n = write(to, bytes + done, len - done);
         if (n < 0 && errno == EINTR) continue;
         if (n <= 0) return false;
         done += (size_t)n;
@@ -251,10 +265,14 @@ static bool out(const char *bytes, size_t len) {
     return true;
 }
 
+static bool out(const char *bytes, size_t len) { return out_to(1, bytes, len); }
+
 // What an answer goes through: how many bytes may still come, which headers are wanted, and those that came.
 static struct {
     size_t left, most;
     bool refusals, stays;
+    // It is written to a file that is open as number 3, and not told.
+    bool into;
     // How often its site may still say that something was moved.
     int moves;
     int code;
@@ -290,7 +308,7 @@ static size_t pass_on(char *bytes, size_t one, size_t count, void *to) {
     passing.left -= len;
     // What stands on a page that only leads on is not the answer.
     if ((passing.moves && passing.code >= 300 && passing.code < 400) || (passing.text && is_textual(passing.type))) { bloodcast_add_bytes(&passing.body, bytes, len); return len; }
-    return out(bytes, len) ? len : 0;
+    return out_to(passing.into && passing.code < 300 ? 3 : 1, bytes, len) ? len : 0;
 }
 
 // Each line of the head of an answer, the first with its number.
@@ -323,17 +341,6 @@ static size_t head_on(char *bytes, size_t one, size_t count, void *to) {
         bloodcast_add_bytes(&passing.head, "\n", 1);
     }
     return len;
-}
-
-// The line behind `word` in what else is wanted, "" when only the word is there, or NULL.
-static const char *behind(const char *names, const char *word) {
-    size_t len = strlen(word);
-    for (const char *line = names; line; line = strchr(line, '\n') ? strchr(line, '\n') + 1 : NULL) {
-        if (strncmp(line, word, len) || (line[len] && line[len] != '\n' && line[len] != ' ')) continue;
-        line += len;
-        return line + strspn(line, " ");
-    }
-    return NULL;
 }
 
 // Greets the device once more, only to see its certificate, and tells it. It hears nothing of what it is to be asked.
@@ -412,6 +419,7 @@ bool bloodcast_fetched(void) {
         passing.names = part[4];
         passing.refusals = behind(part[4], "refusal") != NULL;
         passing.text = behind(part[4], "text") != NULL;
+        passing.into = behind(part[4], "into") != NULL;
         // Nothing is sent twice, and who asks for the new address hears it.
         if (!sends && (!strcmp(part[1], "GET") || !strcmp(part[1], "HEAD")) && !behind(part[4], "header location")) passing.moves = MOST_MOVES;
     }
