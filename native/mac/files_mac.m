@@ -69,8 +69,15 @@ static NSString *condition_for(char kind) {
     }
 }
 
+// macOS has two ways to write the same place. This is the short one.
+static NSString *short_path(NSString *path) {
+    NSString *data = @"/System/Volumes/Data/";
+    return [path hasPrefix:data] ? [path substringFromIndex:data.length - 1] : path;
+}
+
 // Whether a file is in one of the folders that are left out: `places` has them after the place.
 static bool is_left_out(NSString *path, NSArray<NSString *> *places) {
+    path = short_path(path);
     for (NSUInteger i = 1; i < places.count; i++) if ([path hasPrefix:places[i]] && (path.length == places[i].length || [path characterAtIndex:places[i].length] == '/')) return true;
     return false;
 }
@@ -85,6 +92,7 @@ static NSArray<NSString *> *scope_for(NSString *place) {
 // Parts of apps, caches and what tools keep for themselves are nobody's files.
 static bool is_clutter(NSString *path) {
     if ([path containsString:@"/node_modules/"] || [path containsString:@"/."] || [path containsString:@".app/"]) return true;
+    path = short_path(path);
     // Only the system's own and that of each person, since a folder of books may have the same name.
     NSArray<NSString *> *parts = path.pathComponents;
     bool library = [path hasPrefix:@"/Library/"] || [path hasPrefix:@"/System/Library/"] || [path hasPrefix:[NSHomeDirectory() stringByAppendingString:@"/Library/"]]
