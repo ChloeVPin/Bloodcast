@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/time.h>
 #include "../../native/market.h"
 
 uint64_t bloodcast_market_index(const uint8_t *bytes, size_t size, uint64_t arm) {
@@ -126,6 +127,25 @@ int main(int argc, char **argv) {
     assert(!stat("home/extensions/pens/settings.txt", &st) && st.st_ino == settings.st_ino);
     assert(!stat("home/secrets/pens.txt", &st) && st.st_ino == secret.st_ino);
     check("kept/drawing", "mine");
+    // What a power cut leaves: the saved files of pens on their way, a half-written new one, and files whose program is gone.
+    #define CUT "-01234567-89abcdef"
+    const struct timeval old[2] = { { .tv_sec = 1000 }, { .tv_sec = 1000 } };
+    assert(!mkdir("home/extensions/.install-pens" CUT, 0700) && !rename("home/extensions/pens/kept", "home/extensions/.install-pens" CUT "/kept"));
+    assert(market_write(AT_FDCWD, "home/extensions/.install-pens" CUT "/run", "ab", 2, 0755));
+    assert(!mkdir("home/extensions/.install-new" CUT, 0700) && !mkdir("home/extensions/.install-new" CUT "/kept", 0700));
+    assert(!mkdir("home/extensions/.install-gone" CUT, 0700) && !mkdir("home/extensions/.install-gone" CUT "/kept", 0700));
+    assert(market_write(AT_FDCWD, "home/extensions/.install-gone" CUT "/kept/drawing", "mine", 4, 0600));
+    assert(!mkdir("home/extensions/pens/kept", 0700));
+    assert(!utimes("home/extensions/.install-new" CUT, old) && !utimes("home/extensions/.install-gone" CUT, old));
+    // One that was begun just now may still be at work.
+    assert(request("store", "", 0, 0, false));
+    assert(access("home/extensions/pens/kept/drawing", F_OK) && !access("home/extensions/.install-pens" CUT "/run", F_OK));
+    assert(!utimes("home/extensions/.install-pens" CUT, old));
+    assert(request("store", "", 0, 0, false));
+    check("kept/drawing", "mine");
+    check("run", "abc");
+    assert(access("home/extensions/.install-pens" CUT, F_OK) && access("home/extensions/.install-new" CUT, F_OK));
+    assert(!access("home/extensions/.install-gone" CUT "/kept/drawing", F_OK));
     assert(market_write(AT_FDCWD, "home/extensions/pens/my-file", "mine", 4, 0600));
     assert(!PUT(RECIPE, 3, true));
     check("about.txt", "name New Pens");
@@ -150,5 +170,5 @@ int main(int argc, char **argv) {
     assert(trash_pens());
     assert(!access("Trash/pens/run", F_OK) && !access("Trash/pens/kept", F_OK));
     assert(!access("home/secrets/other.txt", F_OK));
-    puts("ok: catalog, HTTPS handoff, cache, install, update, settings, secrets, Trash and rollback");
+    puts("ok: catalog, HTTPS handoff, cache, install, update, settings, secrets, power cut, Trash and rollback");
 }

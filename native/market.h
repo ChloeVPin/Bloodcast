@@ -17,13 +17,15 @@
 #include <sys/socket.h>
 #endif
 
-enum { MARKET_LIST = 8 << 20, MARKET_RUN = 4 << 20 };
+enum { MARKET_LIST = 16 << 20, MARKET_RUN = 4 << 20 };
 
 // getentropy also works with glibc before 2.36. Creation of every temporary name is exclusive.
-static bool market_temp(char name[64], const char *task) {
+enum { MARKET_NAME = 128, MARKET_SALT = 18 };
+
+static bool market_temp(char name[MARKET_NAME], const char *task) {
     unsigned salt[2];
     if (getentropy(salt, sizeof salt)) return false;
-    snprintf(name, 64, ".%s-%08x-%08x", task, salt[0], salt[1]);
+    snprintf(name, MARKET_NAME, ".%s-%08x-%08x", task, salt[0], salt[1]);
     return true;
 }
 
@@ -93,7 +95,7 @@ static void *market_file(const char *root, const char *path, size_t limit, size_
 static bool market_write(int dir, const char *name, const void *bytes, size_t size, mode_t mode) {
     int fd = openat(dir, name, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
     if (fd < 0) return false;
-    bool ok = write(fd, bytes, size) == (ssize_t)size && !fchmod(fd, mode);
+    bool ok = write(fd, bytes, size) == (ssize_t)size && !fchmod(fd, mode) && !fsync(fd);
     if (close(fd) || !ok) { unlinkat(dir, name, 0); return false; }
     return true;
 }
@@ -163,6 +165,49 @@ static bool market_publish(int dir, const char *temp, int stage, const char *id,
     return ok;
 }
 
+// Take away what we put into a staging folder, and the folder once it is empty. Never recurse into kept.
+static void market_clear(int dir, const char *temp) {
+    int left = openat(dir, temp, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    if (left < 0) return;
+    static const char *const ours[] = { "run", "about.txt", "license.txt", "settings.txt", ".DS_Store" };
+    for (unsigned i = 0; i < sizeof ours / sizeof *ours; i++) unlinkat(left, ours[i], 0);
+    unlinkat(left, "kept", AT_REMOVEDIR);
+    close(left);
+    unlinkat(dir, temp, AT_REMOVEDIR);
+}
+
+// The Mac may have lost power in the middle of an install. Its folder is named after the extension, so that saved
+// files which were on their way into an update find back. What another Bloodcast just began is left alone.
+static void market_sweep(const char *base) {
+    int home = open(base, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    if (home < 0) return;
+    int dir = openat(home, "extensions", O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    close(home);
+    DIR *all = dir >= 0 ? fdopendir(dir) : NULL;
+    if (!all) { if (dir >= 0) close(dir); return; }
+    struct dirent *e;
+    while ((e = readdir(all))) {
+        static const char begin[] = ".install-";
+        size_t n = strlen(e->d_name), skip = sizeof begin - 1;
+        struct stat st;
+        if (n <= skip + MARKET_SALT || n >= MARKET_NAME || strncmp(e->d_name, begin, skip) ||
+            fstatat(dir, e->d_name, &st, AT_SYMLINK_NOFOLLOW) || !S_ISDIR(st.st_mode) || time(NULL) - st.st_mtime < 60) continue;
+        char temp[MARKET_NAME], id[MARKET_NAME];
+        strcpy(temp, e->d_name);
+        snprintf(id, sizeof id, "%.*s", (int)(n - skip - MARKET_SALT), temp + skip);
+        int stage = openat(dir, temp, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+        int now = openat(dir, id, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+        // Only takes the place of a missing or an empty one.
+        if (stage >= 0 && now >= 0) renameat(stage, "kept", now, "kept");
+        if (now >= 0) close(now);
+        // Without the extension, or beside newer files, the saved ones stay where they are.
+        bool saved = stage >= 0 && unlinkat(stage, "kept", AT_REMOVEDIR) && errno != ENOENT;
+        if (stage >= 0) close(stage);
+        if (!saved) market_clear(dir, temp);
+    }
+    closedir(all);
+}
+
 static bool market_put(MarketJob *j) {
     char hex[65];
     if (!j->data || j->size != j->expected || !market_digest(j->data, j->size, hex) || strcmp(hex, j->sha)) return false;
@@ -172,8 +217,9 @@ static bool market_put(MarketJob *j) {
     int dir = openat(home, "extensions", O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
     close(home);
     if (dir < 0) return false;
-    char temp[64];
-    if (!market_temp(temp, "install") || mkdirat(dir, temp, 0700)) { close(dir); return false; }
+    char temp[MARKET_NAME], task[80];
+    snprintf(task, sizeof task, "install-%s", j->id);
+    if (!market_temp(temp, task) || mkdirat(dir, temp, 0700)) { close(dir); return false; }
     int stage = openat(dir, temp, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
     bool ok = stage >= 0 &&
         market_write(stage, "run", j->data, j->size, 0755) &&
@@ -181,19 +227,8 @@ static bool market_put(MarketJob *j) {
         market_write(stage, "license.txt", j->license, strlen(j->license), 0644) &&
         market_publish(dir, temp, stage, j->id, j->update);
     if (stage >= 0) close(stage);
-    // On success the old program is here. On failure only the staging files are. Never recurse into kept.
-    if (!ok || j->update) {
-        int left = openat(dir, temp, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
-        if (left >= 0) {
-            unlinkat(left, "run", 0);
-            unlinkat(left, "about.txt", 0);
-            unlinkat(left, "license.txt", 0);
-            unlinkat(left, "settings.txt", 0);
-            unlinkat(left, ".DS_Store", 0);
-            close(left);
-            unlinkat(dir, temp, AT_REMOVEDIR);
-        }
-    }
+    // On success the old program is here. On failure only the staging files are.
+    if (!ok || j->update) market_clear(dir, temp);
     close(dir);
     return ok;
 }
@@ -219,7 +254,7 @@ static void market_cache(MarketJob *j, bool write_it) {
             mkdir(folder, 0700);
             int dir = open(folder, O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
             if (dir >= 0) {
-                char temp[64];
+                char temp[MARKET_NAME];
                 if (market_temp(temp, "list") && market_write(dir, temp, j->data, j->size, 0600))
                     if (renameat(dir, temp, dir, name)) unlinkat(dir, temp, 0);
                 close(dir);
@@ -244,6 +279,7 @@ static void *market_work(void *arg) {
         market_free(j);
         return NULL;
     }
+    if (j->home) market_sweep(j->home);
     if (j->cache) market_cache(j, false);
     else if (!j->online) j->data = market_file(j->place, j->path, j->expected, &j->size, NULL);
     if (!j->id && j->data && !memchr(j->data, 0, j->size))
@@ -299,6 +335,7 @@ uint64_t bloodcast_market_begin(const uint8_t *place, size_t plen, const uint8_t
     j->online = !strncmp(j->place, "https://", 8);
     j->expected = MARKET_LIST;
     j->path = "list.txt";
+    if (hlen && !(j->home = strndup((const char *)home, hlen))) goto fail;
     if (!len) j->cache = j->online && !change;
     else {
         if (!hlen || !expected || !(j->recipe = malloc(len + 1))) goto fail;
@@ -313,8 +350,6 @@ uint64_t bloodcast_market_begin(const uint8_t *place, size_t plen, const uint8_t
         }
         if (p != j->recipe + len + 1 || !*j->id || strlen(j->id) > 60 || *j->id == '-' ||
             j->id[strspn(j->id, "abcdefghijklmnopqrstuvwxyz0123456789-")] || !market_path(j->path)) goto fail;
-        j->home = strndup((const char *)home, hlen);
-        if (!j->home) goto fail;
         j->update = change != 0;
         j->expected = expected;
     }
@@ -355,7 +390,7 @@ int64_t bloodcast_market_finish(uint64_t keep) {
 extern uint64_t bloodcast_trash(const uint8_t *path, size_t length);
 
 static bool market_bundle(int home, int extensions, int secrets, const char *base, const char *id, const char *file) {
-    char temp[64], path[PATH_MAX];
+    char temp[MARKET_NAME], path[PATH_MAX];
     if (!market_temp(temp, "remove")) return false;
     if (snprintf(path, sizeof path, "%s/%s/%s", base, temp, id) >= (int)sizeof path) return false;
     if (mkdirat(home, temp, 0700)) return false;

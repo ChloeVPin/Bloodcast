@@ -3,7 +3,7 @@
 namespace bloodcast
 
 priv const MARKET_PLACE: str = "BLOODCAST_MARKET"
-priv const MAX_CATALOG: u64 = 8388608
+priv const MAX_CATALOG: u64 = 16777216
 priv const MAX_OFFERS: u64 = 8192
 
 pub struct Offer {
@@ -124,10 +124,13 @@ priv fn offer_in(id: str, text: str, system: str) -> Option<Offer> {
         }
         if key == "words" || key == "command" { words.push(" $value") }
     }
+    // A kind that a later Bloodcast may know.
+    if group_name(group).len() == 0u64 { group = "tools" }
     .Some(Offer { id: id.clone(), name: e.name, about: e.about, version: e.version, icon: e.icon, group, words: std.text.ascii_lower_str(plain(words)), manifest, license: unwritten(terms), path, digest, bytes })
 }
 
-/// Refuse an ambiguous catalog as a whole. A missing build for this system only hides that entry.
+/// Refuse an ambiguous catalog as a whole. An entry that is wrong, asks for something we do not know or has no build
+/// for this system is only left out itself: a later extension must not close the marketplace to an older Bloodcast.
 pub fn read_market(text: str, system: str) -> Option<Catalog> {
     if text.len() > MAX_CATALOG || !text.starts_with("extension ") || text.contains("\0") { return .None }
     let out = Catalog {}
@@ -143,10 +146,8 @@ pub fn read_market(text: str, system: str) -> Option<Catalog> {
         let id = entry[0u64..first].clone()
         if !is_plain_id(id) || seen.get_view_str(id) is .Some(_) { return .None }
         seen.insert(id.clone(), 1u64)
-        let offer = offer_in(id, entry[first + 1u64..], system)?
-        if offer.bytes > 0u64 {
+        if offer_in(id, entry[first + 1u64..], system) is .Some(offer) && offer.bytes > 0u64 {
             if !out.groups.any(|g| g.0 == offer.group) {
-                if out.groups.len() >= 10u64 { return .None }
                 out.groups.push((offer.group.clone(), group_name(offer.group)))
             }
             offer.order = (out.groups.find_index(|g| g.0 == offer.group) ?? 0u64).to_i64()
@@ -168,7 +169,7 @@ priv fn group_name(group: str) -> str {
         "files" => "Files"
         "images" => "Images"
         "audio" => "Audio"
-        _ => group.clone()
+        _ => ""
     }
 }
 
@@ -191,7 +192,7 @@ priv fn permission(e: Extension, need: str) -> Option<(str, str, str)> {
     match kind {
         "internet" => .Some(("Contact website", "globe", what))
         "app" => .Some(("Control app", "apps", what))
-        "tool" => .Some(("Run a Command", "terminal", what))
+        "tool" => .Some(("Run a command", "terminal", what))
         "folder" => if writes { .Some(("Read and change files", "folder", what)) } else { .Some(("Read files", "folder", what)) }
         _ => .None
     }
@@ -212,10 +213,19 @@ pub fn market_filters(s: State) -> Vec<(str, str)> {
 }
 
 pub fn market_empty(s: State) -> str {
+    if s.market.catalog.entries.len() > 0u64 { return "No results" }
     if s.market.failed { return "Unavailable" }
     if s.market.place.len() == 0u64 { return "The marketplace opens soon" }
     if !(s.market.work is .Idle) { return "Loading…" }
     "No results"
+}
+
+/// How well `q` finds an entry, or `-1`. Each of its words has to be there, in any order, and those that are all in
+/// the name count for more. Looking for the words as they are comes first: most entries have none of them.
+priv fn offer_score(q: str, parts: Vec<str>, o: Offer) -> i64 {
+    for w in parts { if !o.words.contains(w) { return if parts.len() > 1u64 { -1 } else { score_plain(q, o.name) } } }
+    if parts.len() < 2u64 || o.words.contains(q) { return text_score(q, o.words) }
+    if text_score(q, o.name) > 0 { 700 } else { 420 }
 }
 
 /// Sections have their own order. Search the precomputed text, including keywords of every command.
@@ -225,7 +235,7 @@ fn add_market(mut out: Vec<ResultItem>, s: State, q: str) {
         return
     }
     let lower = std.text.ascii_lower_str(q)
-    let several = q.contains(" ")
+    let parts: Vec<str> = [w.clone() for w in lower.split(" ") if w.len() > 0u64]
     let installed = Map.new<str, u64>()
     for i in 0..s.extensions.len() { installed.insert(s.extensions[i].id.clone(), i) }
     for i in 0..s.market.catalog.entries.len() {
@@ -233,8 +243,7 @@ fn add_market(mut out: Vec<ResultItem>, s: State, q: str) {
         if s.only.len() > 0u64 && o.group != s.only { continue }
         let score: i64 = -o.order
         if q.len() > 0u64 {
-            score = if several || o.words.contains(lower) { text_score(lower, o.words) } else { -1 }
-            if score < 0 { score = score_plain(q, o.name) }
+            score = offer_score(lower, parts, o)
             if score < 0 { continue }
         }
         let action: Action = .Market { index: i, step: .Choose }
@@ -259,7 +268,7 @@ fn add_market(mut out: Vec<ResultItem>, s: State, q: str) {
 priv fn review_rows(mut out: Vec<ResultItem>, s: State, index: u64, o: Offer) {
     let .Some(e) = read_extension(o.id, o.manifest) else { return }
     let updating = s.extensions.any(|x| x.id == o.id)
-    let section = "${o.name}  ·  ${o.version}"
+    let section = "${head_of(o.name, 60u64)}  ·  ${o.version}${if e.by.len() > 0u64 { "  ·  ${head_of(e.by, 40u64)}" } else { "" }}"
     add(mut out, ResultItem { kind: .Market, title: s.tongue.word("Cancel"), payload: "cross", section: section.clone(), action: .Market { index, step: .Cancel } })
     add(mut out, ResultItem { kind: .Market, title: s.tongue.word(if updating { "Update" } else { "Install" }), payload: "import", section, action: .Market { index, step: .Approve } })
     for need in e.needs {
@@ -348,7 +357,7 @@ fn market_removed(mut s: State, path: str) {
 
 /// Read from disk first. Only an expired or missing HTTPS copy leads to a request.
 priv fn begin_catalog(mut s: State, refresh: bool) needs { Native } {
-    if Native.market_begin(s.market.place, "", "", 0u64, if refresh { 1u64 } else { 0u64 }) == 0u64 {
+    if Native.market_begin(s.market.place, s.own_dir, "", 0u64, if refresh { 1u64 } else { 0u64 }) == 0u64 {
         s.market.failed = true
         return
     }
@@ -363,6 +372,13 @@ pub fn market_index(bytes: [u8], arm: u64) -> u64 {
     let name = "${this_os().pick("macos", "linux")}-${if arm == 1u64 { "arm64" } else { "x64" }}"
     let .Some(c) = read_market(text, name) else { return 0u64 }
     std.hot.box_new_shared<Catalog>(move c)
+}
+
+/// When a site may be asked again. A list from the cache counts from when it came. After a failure the next opening
+/// tries again, since the computer may only have been offline.
+pub fn next_asking(now: i64, came: i64, failed: bool) -> i64 {
+    if failed { return now + 30 }
+    if came > 0 && now >= came && now - came < ASK_EVERY_S { came + ASK_EVERY_S } else { now + ASK_EVERY_S }
 }
 
 priv fn take_catalog(mut s: State, now: i64) needs { Native } {
@@ -382,7 +398,7 @@ priv fn take_catalog(mut s: State, now: i64) needs { Native } {
     if cached && (s.market.failed || when > now || now - when >= ASK_EVERY_S) {
         begin_catalog(mut s, true)
     }
-    if online { s.market.next = if cached && when > 0 && now >= when && now - when < ASK_EVERY_S && !s.market.failed { when + ASK_EVERY_S } else { now + ASK_EVERY_S } }
+    if online { s.market.next = next_asking(now, if cached { when } else { 0 }, s.market.failed) }
     s.dirty = true
 }
 
