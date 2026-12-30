@@ -169,19 +169,19 @@ priv fn technical_units() -> Vec<Unit> {
         Unit { names: ["kN", "kilonewton", "kilonewtons"], family: "force", factor: 1000.0 }
         Unit { names: ["lbf", "pound force", "pounds force"], family: "force", factor: 4.4482216152605 }
         Unit { names: ["kgf", "kilogram force"], family: "force", factor: 9.80665 }
-        Unit { names: ["m³/h", "m3/h", "m^3/h", "cubic meters per hour", "cubic metres per hour"], family: "flow", factor: 1.0 }
+        Unit { names: ["m³/h", "m3/h", "m^3/h", "m3/hr", "m³/hr", "cubic meters per hour", "cubic metres per hour"], family: "flow", factor: 1.0 }
         Unit { names: ["m³/s", "m3/s", "m^3/s", "cubic meters per second", "cubic metres per second"], family: "flow", factor: 3600.0 }
         Unit { names: ["L/s", "liters per second", "litres per second"], family: "flow", factor: 3.6 }
-        Unit { names: ["L/min", "liters per minute", "litres per minute"], family: "flow", factor: 0.06 }
-        Unit { names: ["L/h", "liters per hour", "litres per hour"], family: "flow", factor: 0.001 }
+        Unit { names: ["L/min", "lpm", "liters per minute", "litres per minute"], family: "flow", factor: 0.06 }
+        Unit { names: ["L/h", "l/hr", "liters per hour", "litres per hour"], family: "flow", factor: 0.001 }
         Unit { names: ["gpm", "gal/min", "gallons per minute"], family: "flow", factor: 0.22712470704 }
         Unit { names: ["cfm", "ft³/min", "ft3/min", "cubic feet per minute"], family: "flow", factor: 1.69901079552 }
         Unit { names: ["kg/m³", "kg/m3", "kg/m^3", "kilograms per cubic meter", "kilograms per cubic metre"], family: "density", factor: 1.0 }
         Unit { names: ["g/cm³", "g/cm3", "g/cm^3", "g/ml", "grams per cubic centimeter", "grams per cubic centimetre"], family: "density", factor: 1000.0 }
-        Unit { names: ["kg/L", "kilograms per liter", "kilograms per litre"], family: "density", factor: 1000.0 }
+        Unit { names: ["kg/L", "kg/dm³", "kg/dm3", "kg/dm^3", "kilograms per liter", "kilograms per litre"], family: "density", factor: 1000.0 }
         Unit { names: ["g/L", "grams per liter", "grams per litre"], family: "density", factor: 1.0 }
         Unit { names: ["t/m³", "t/m3", "t/m^3"], family: "density", factor: 1000.0 }
-        Unit { names: ["lb/ft³", "lb/ft3", "lb/ft^3", "pounds per cubic foot"], family: "density", factor: 16.01846337396 }
+        Unit { names: ["lb/ft³", "lb/ft3", "lb/ft^3", "pcf", "pounds per cubic foot"], family: "density", factor: 16.01846337396 }
         Unit { names: ["Hz", "hertz"], family: "frequency", factor: 1.0 }
         Unit { names: ["kHz", "kilohertz"], family: "frequency", factor: 1000.0 }
         Unit { names: ["MHz", "megahertz"], family: "frequency", factor: 1000000.0 }
@@ -856,7 +856,7 @@ pub fn answer(query: str, m: Moment) -> Option<Answer> {
         if picture_shape(query) is .Some(p) { return .Some(p) }
         if slope(query) is .Some(p) { return .Some(p) }
     }
-    let g = in_degrees(query)
+    let g = angle_in(query)
     if g is .Some(_) { return g }
     let t = over_time(query)
     if t is .Some(_) { return t }

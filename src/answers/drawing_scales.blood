@@ -1,10 +1,12 @@
-/// Lengths on a drawing and in reality, such as `3.5 m at 1:50`, and angles out of `atan` in degrees.
+/// Lengths on a drawing and in reality, such as `3.5 m at 1:50`, and angles out of `atan` in degrees or turns.
 namespace bloodcast
 
 /// The scale that `text` is: `1:50`, or `2:1` for what is drawn larger than it is.
 priv fn scale_of(text: str) -> Option<f64> {
     let parts = text.trim().split(":")
     if parts.len() != 2u64 || !all_digits(parts[0]) || !all_digits(parts[1]) || parts[0].len() > 6u64 || parts[1].len() > 9u64 { return .None }
+    // 1:05 is a time.
+    if parts[0].starts_with("0") || parts[1].starts_with("0") { return .None }
     let drawn = std.num.parse_f64(parts[0]) ?? return .None
     let real = std.num.parse_f64(parts[1]) ?? return .None
     if drawn <= 0.0 || real <= 0.0 || drawn == real { .None } else { .Some(drawn / real) }
@@ -70,12 +72,19 @@ priv fn angle_of(text: str) -> Option<f64> {
 
 priv fn degrees_text(angle: f64) -> str { "${format_value(brief(settled(angle * 180.0 / std.f64.PI, 180.0)))}°" }
 
-/// `atan(0.05) in degrees`
-pub fn in_degrees(query: str) -> Option<Answer> {
+/// `atan(0.05) in degrees`, `asin(1) in turns`
+pub fn angle_in(query: str) -> Option<Answer> {
     for sep in [" in ", " to ", " as "] {
         let at = find_ci(sep, query, 0u64) ?? continue
-        if !among(query[at + sep.len()..].trim(), "deg|degree|degrees|°") { continue }
-        let text = degrees_text(angle_of(query[0u64..at])?)
+        let unit = query[at + sep.len()..].trim()
+        let all = units()
+        let to = all.find_index(|u| u.family == "angle" && u.names.any(|n| eq_ci(n, unit))) ?? continue
+        let angle = angle_of(query[0u64..at])?
+        if all[to].names[0] != "°" {
+            let degrees = settled(angle * 180.0 / std.f64.PI, 180.0)
+            return converted(all, Quantity { value: degrees, size: std.f64.abs(degrees), unit: to, parts: 1u64, signed: false }, to)
+        }
+        let text = degrees_text(angle)
         return .Some(Answer { text: text.clone(), copy: text.replace("°", "") })
     }
     .None

@@ -19,16 +19,18 @@ priv fn wrong_replies(pairs: Vec<(str, str)>) -> str {
 test "lengths on a drawing and in reality" {
     assert wrong_replies([("3.5 m at 1:50", "7 cm | On the drawing"), ("7 cm at 1:50 to real", "3.5 m | In reality"), ("12 m at 1:200", "6 cm | On the drawing"), ("1:50 3.5 m", "7 cm | On the drawing"), ("3.5 m 1:50", "7 cm | On the drawing")
         ("3.5 m at 1:50 in mm", "70 mm | On the drawing"), ("20 cm at 1:100", "2 mm | On the drawing"), ("4 cm at 1:25000 in reality", "1 km | In reality"), ("5 mm at 2:1", "1 cm | On the drawing"), ("3,5 m at 1:50", "7 cm | On the drawing"), ("10 m at scale 1:100", "10 cm | On the drawing")]) == ""
-    for q in ["3.5 m at 1:0", "meet at 1:50", "at 1:50", "1:50", "3 kg at 1:50", "3.5 m at 1:50 in kg", "10 min 1:50"] { assert on_drawing(q) is .None }
+    for q in ["3.5 m at 1:0", "meet at 1:50", "at 1:50", "1:50", "3 kg at 1:50", "3.5 m at 1:50 in kg", "10 min 1:50", "3 m at 1:05", "3 m at 01:50", "3 m at 1:50 pm"] { assert on_drawing(q) is .None }
 }
 
 test "angles come back in degrees" {
-    assert wrong_replies([("atan(1) in deg", "45°"), ("atan(0.05) in degrees", "2.86241°"), ("asin(0.5) in deg", "30°"), ("acos(0) in °", "90°"), ("atan 1 in degrees", "45°"), ("atan(1)", "0.7853981634 | In radians · 45°"), ("atan(1)*180/pi", "45"), ("45 deg in rad", "0.785398 rad")]) == ""
-    assert in_degrees("atan(1) + 1 in deg") is .None && in_degrees("sin(1) in deg") is .None && in_degrees("asin(2) in deg") is .None && in_degrees("atan( in deg") is .None && in_degrees("atan)( in deg") is .None
+    assert wrong_replies([("atan(1) in deg", "45°"), ("atan(0.05) in degrees", "2.86241°"), ("asin(0.5) in deg", "30°"), ("acos(0) in °", "90°"), ("atan 1 in degrees", "45°"), ("atan(1)", "0.7853981634 | In radians · 45°"), ("atan(1)*180/pi", "45"), ("45 deg in rad", "0.785398 rad")
+        ("asin(1) in turns", "0.25 turns"), ("asin 1 to turns", "0.25 turns"), ("atan(1) in rad", "0.785398 rad"), ("atan2(1, 1) in radians", "0.785398 rad"), ("acos(1/2) in °", "60°"), ("atan((1+1)/2) in degrees", "45°")]) == ""
+    assert angle_in("atan(1) + 1 in deg") is .None && angle_in("atan(1) in cm") is .None && angle_in("asin(2) in turns") is .None && angle_in("sin(1) in deg") is .None && angle_in("asin(2) in deg") is .None && angle_in("atan( in deg") is .None && angle_in("atan)( in deg") is .None
 }
 
 test "units of building and of the home" {
-    assert wrong_replies([("5 kn/m2 in kpa", "5 kPa"), ("10 are in m2", "1000 m²"), ("100 dm2 in m2", "1 m²"), ("1 dm3 in l", "1 L"), ("1 cm3 in ml", "1 mL"), ("1 hl in l", "100 L"), ("10 l/s in m3/h", "36 m³/h"), ("12000 btu/h in kw", "3.51685 kW"), ("2500 kg/m3 in g/cm3", "2.5 g/cm³"), ("1 ha in ares", "100 ares"), ("2 ha in m2", "20,000 m²"), ("5 kn in km/h", "9.26 km/h"), ("5 kn in n", "5000 N")]) == ""
+    assert wrong_replies([("5 kn/m2 in kpa", "5 kPa"), ("10 are in m2", "1000 m²"), ("100 dm2 in m2", "1 m²"), ("1 dm3 in l", "1 L"), ("1 cm3 in ml", "1 mL"), ("1 hl in l", "100 L"), ("10 l/s in m3/h", "36 m³/h"), ("12000 btu/h in kw", "3.51685 kW"), ("2500 kg/m3 in g/cm3", "2.5 g/cm³"), ("1 ha in ares", "100 ares"), ("2 ha in m2", "20,000 m²"), ("5 kn in km/h", "9.26 km/h"), ("5 kn in n", "5000 N")
+        ("60 lpm in l/s", "1 L/s"), ("60 l/hr in l/min", "1 L/min"), ("36 m3/hr in l/s", "10 L/s"), ("1 kg/dm3 in kg/m3", "1000 kg/m³"), ("10 pcf in kg/m3", "160.185 kg/m³"), ("30 n/mm2 in mpa", "30 MPa"), ("100 m2 in ares", "1 are")]) == ""
 }
 
 test "sums of money by its code or its name" {
