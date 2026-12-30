@@ -13,6 +13,20 @@ test "what Bloodcast hands over is told apart by its length" {
     }
 }
 
+test "beside an answer stand its headers, and with a refusal what was said" {
+    let a = Ask {}
+    take(mut a, std.bytes.of_str("0\n-422 7 headers 6\nx-a 1\nnot so\n2 headers 12\nset a\nset b\nhi-409 headers 4\nx y\n-1\n"))
+    assert a.came.len() == 4u64 && failed(a, 0u64) == 422 && refusal(a, 0u64) == "not so\n" && header_of(a, 0u64, "X-A") == "1"
+    assert came(a, 1u64) == .Some("hi") && refusal(a, 1u64) == "" && header_of(a, 1u64, "set") == "a, b"
+    assert failed(a, 2u64) == 409 && header_of(a, 2u64, "x") == "y" && refusal(a, 2u64) == "" && failed(a, 3u64) == 1 && header_of(a, 9u64, "x") == ""
+    // Lengths that can't be do no harm.
+    for text in ["0\n-404 99\nabc", "0\n3 headers 99\nabc", "0\n-404 18446744073709551615 headers 2\nabc"] {
+        let b = Ask {}
+        take(mut b, std.bytes.of_str(text))
+        assert b.came.len() == 0u64
+    }
+}
+
 test "a text can't get out of a script" { assert in_script("a\"b\\c") == "\"a\\\"b\\\\c\"" }
 
 test "a text becomes a part of an address" {
@@ -24,4 +38,8 @@ test "what is said stays on its line" {
     row(mut r, "one\ntwo\\three")
     copy(mut r, "x", "Copy It")
     assert r.text == "row one\\ntwo\\\\three\ncopy x\nlabel Copy It\n"
+    let o = Rows {}
+    open_with(mut o, "https://a.b", "/Applications/B.app", "Open")
+    open_with(mut o, "https://a.b", "", "")
+    assert o.text == "open https://a.b\nlabel Open\nwith /Applications/B.app\nopen https://a.b\n"
 }

@@ -78,7 +78,7 @@ priv const FEW: u64 = 5
 /// What the palette needs from Spotlight now, in the form that `Native.look_for` takes, or `""`.
 pub fn wanted_files(s: State) -> str {
     let q = s.query.trim().replace("\t", " ")
-    if asks_folder(s) { return if q.len() >= MIN_FILE_QUERY && walk_of(q, s.home) is .None { "few\nd\n${s.prefs.files_in}\n0\n$q" } else { "" } }
+    if asks_path(s) { return if q.len() >= MIN_FILE_QUERY && walk_of(q, s.home) is .None { "few\n${if asks_file(s) { "-" } else { "d" }}\n${s.prefs.files_in}\n0\n$q" } else { "" } }
     match s.mode {
         // Narrowed to files, it looks for them as their own view does: from the first letter, and for as many.
         .All => {

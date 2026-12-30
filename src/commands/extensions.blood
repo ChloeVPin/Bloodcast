@@ -12,12 +12,12 @@ priv const MOST_FITTING: u64 = 100
 priv const MOST_LISTED: u64 = 500
 /// No score is higher, apart from an alias.
 priv const SCORES: u64 = 2048
-priv const MOST_EXTENDED: u64 = 1000
+const MOST_EXTENDED: u64 = 1000
 /// A row has one thing that Return does and a menu for the others.
 const MOST_ACTS: u64 = 12
 priv const MOST_ABOUT: u64 = 65536
 priv const MOST_ICON: u64 = 900
-priv const SETTING_KINDS: [str; 6] = ["text", "secret", "switch", "site", "folder", "choice"]
+priv const SETTING_KINDS: [str; 11] = ["text", "secret", "switch", "site", "folder", "choice", "account", "file", "app", "browser", "long"]
 
 /// One thing to find in the search that an extension adds.
 @derive(Eq)
@@ -34,6 +34,8 @@ pub struct ExtensionCommand {
     /// It makes its rows from what is typed. Those of the others are narrowed down by it.
     pub live: bool = false
     pub quiet: bool = false
+    /// When it is run by itself, if the user wants that (every.blood).
+    pub every: Every = Every {}
     pub filters: Vec<(str, str)> = []
     /// Made once for the search, which goes through all commands at every letter: its key, what else finds it, and which letters
     /// are in all of that, see `letters_in`.
@@ -55,6 +57,8 @@ pub struct Extension {
     pub needs: Vec<str> = []
     pub settings: Vec<ExtensionSetting> = []
     pub commands: Vec<ExtensionCommand> = []
+    /// The names of what the user allowed it while it ran (permits.blood).
+    pub allowed: Vec<str> = []
 }
 
 /// Something to fill in before or while an extension is used.
@@ -63,15 +67,17 @@ pub struct ExtensionSetting {
     pub id: str
     pub name: str
     pub about: str = ""
-    /// `text`, `secret`, `switch`, `site`, `folder` or `choice`.
+    /// One of `SETTING_KINDS`.
     pub kind: str = "text"
     pub choices: Vec<(str, str)> = []
     /// Where to get it.
     pub link: str = ""
     /// Nothing works without it.
     pub must: bool = false
-    /// What it is set to. Of a secret only `yes`, once there is one.
+    /// What it is set to. Of a secret and an account only `yes`, once there is one.
     pub value: str = ""
+    /// What an account is, see account.blood.
+    pub account: Account = Account {}
 }
 
 /// A place in an extension: one of its commands, or what a row of it leads to.
@@ -90,9 +96,15 @@ pub struct ExtensionPlace {
 @derive(Copy, Eq, Show)
 pub enum ActKind {
     Copy
+    /// A picture of its own, onto the clipboard.
+    Picture
+    /// Nothing is on the clipboard after it.
+    Clear
     Paste
     Open
     Show
+    /// Set an alarm.
+    Remind
     /// Another list of the same extension.
     Go
     Page
@@ -111,6 +123,8 @@ pub struct ExtensionAct {
     pub asks: bool = false
     /// What it copies stays out of the history, and other apps are told so.
     pub hidden: bool = false
+    /// The app that opens it (openers.blood).
+    pub with: str = ""
     pub questions: Vec<Question> = []
 }
 
@@ -136,6 +150,8 @@ pub struct Told {
     pub nothing: str = ""
     pub failed: bool = false
     pub again: u64 = 0
+    /// What the program is handed for the next page, or `""` when there is none (further.blood).
+    pub more: str = ""
     pub tiles: bool = false
     pub page: str = ""
     pub actions: Vec<ExtensionAct> = []
@@ -158,7 +174,10 @@ pub struct Extending {
     pub view: ExtensionView = ExtensionView {}
     /// What is selected in the app in front, once it told, and one more than `State.shows` when it was asked.
     pub selected: Option<str> = Option.None
+    pub selected_files: Vec<str> = []
     pub asked_for: u64 = 0
+    /// The apps that open a web page, with their names, once that was asked.
+    pub browsers: Option<Vec<(str, str)>> = Option.None
 }
 
 pub fn is_extending(s: State) -> bool { s.mode is .Extension && s.extending.way.len() > 0u64 }
@@ -241,7 +260,7 @@ priv fn read_setting(mut x: ExtensionSetting, word: str, said: str) -> bool {
             let (value, name) = word_and_text(said)
             x.choices.push((value.clone(), if name.len() > 0u64 { name } else { value }))
         }
-        _ => return false
+        _ => return read_account(mut x.account, word, said)
     }
     true
 }
@@ -292,10 +311,14 @@ pub fn read_extension(id: str, text: str) -> Option<Extension> {
             "filter" => add_filter(mut out.commands[n - 1u64].filters, said)
             "quiet" => out.commands[n - 1u64].quiet = true
             "live" => out.commands[n - 1u64].live = true
+            "every" => out.commands[n - 1u64].every = read_every(said)
             _ => {}
         }
     }
-    if out.name.len() == 0u64 || out.commands.len() == 0u64 { return .None }
+    if out.name.len() == 0u64 || out.commands.len() == 0u64 || out.settings.any(|x| x.kind == "account" && !whole_account(out, x.account)) { return .None }
+    // Only the user chooses a file, or an app.
+    for x in mut out.settings { if x.kind is "file" | "account" | "secret" | "app" | "browser" { x.value = "" } }
+    out.settings = with_client_settings(out.settings)
     for c in mut out.commands {
         if c.icon.len() == 0u64 { c.icon = out.icon.clone() }
         c.key = "$EXTENSION_KEY${out.id}/${c.id}"
@@ -308,9 +331,12 @@ pub fn read_extension(id: str, text: str) -> Option<Extension> {
 fn act_kind(word: str) -> Option<ActKind> {
     match word {
         "copy" | "copy-secret" => .Some(.Copy)
+        "copy-picture" => .Some(.Picture)
+        "clear-clipboard" => .Some(.Clear)
         "paste" => .Some(.Paste)
         "open" => .Some(.Open)
         "show" => .Some(.Show)
+        "remind" => .Some(.Remind)
         "page" => .Some(.Page)
         "go" => .Some(.Go)
         "do" | "ask" => .Some(.Do)
@@ -327,6 +353,7 @@ pub fn read_told(text: str) -> Told {
         let (word, rest) = word_and_text(line)
         if word == "tiles" && out.rows.len() == 0u64 { out.tiles = true }
         if word == "again" { out.again = repeat_interval(rest) }
+        if word == "more" { out.more = read_further(rest) }
         if word == "section" {
             section = one_line(rest, 100u64)
             continue
@@ -362,7 +389,10 @@ fn action_for(s: State, act: ExtensionAct, title: str) -> Action {
     match act.kind {
         .Copy => .Copy(act.value.clone())
         .Paste => if s.can_paste { .Paste(act.value.clone()) } else { .Copy(act.value.clone()) }
-        .Open => .Open(open_target(act.value, s.home))
+        .Open => opening(s, extension_place(s).extension, act)
+        .Picture => copying_kept(s, extension_place(s).extension, act.value)
+        .Clear => .EmptyClipboard
+        .Remind => reminding(act.value, s.now)
         .Show => .Reveal(act.value.clone())
         .Go | .SetUp => {
             let here = extension_place(s)
@@ -376,7 +406,9 @@ fn action_for(s: State, act: ExtensionAct, title: str) -> Action {
 fn act_label(s: State, act: ExtensionAct) -> str {
     if act.label.len() > 0u64 { return act.label.clone() }
     match act.kind {
-        .Copy => "Copy"
+        .Copy | .Picture => "Copy"
+        .Clear => "Clear Clipboard"
+        .Remind => "Remind Me"
         .Paste => paste_label(s)
         .Open | .Go | .Page => "Open"
         .Show => s.os.show_label()
@@ -402,7 +434,7 @@ fn act_menu(s: State, r: ExtensionRow) -> Vec<MenuItem> {
         let a = r.acts[i]
         let act = action_for(s, a, r.title)
         let label = act_label(s, a)
-        out.push(MenuItem { label: label.clone(), act: if a.asks { .AskFirst { question: "$label ${head_of(r.title, 60u64)} now?", act } } else { .Run(act) }, danger: a.asks, apart: a.asks && i > 0u64 })
+        out.push(MenuItem { label: label.clone(), act: if a.asks { .AskFirst { question: if a.kind is .Clear { "$label now?" } else { "$label ${head_of(r.title, 60u64)} now?" }, act } } else { .Run(act) }, danger: a.asks, apart: a.asks && i > 0u64 })
     }
     out
 }
@@ -503,7 +535,7 @@ pub fn enter_extension(mut s: State, p: ExtensionPlace, inside: bool) {
 
 /// Do what a row of an extension does to the search itself. Returns false for everything else.
 pub fn goes_on_extending(mut s: State, act: Action) -> bool {
-    if act is .Answer(answer) && finish_extension_questions(mut s, answer) { return true }
+    if act is .Answer(answer) && (takes_permit(mut s, answer) || takes_every(mut s, answer) || takes_sign_in(mut s, answer) || opens_folder(mut s, answer) || finish_extension_questions(mut s, answer)) { return true }
     if act is .Errand(what) {
         if what.kind is .Page { read_row(mut s, what.value) } else { ask_extension(mut s, what) }
     }
@@ -534,6 +566,8 @@ priv fn forget_told(mut s: State) {
     s.extending.answered = ""
     s.extending.errand = .None
     s.extending.view.answers = []
+    s.extending.view.pages = 0
+    s.extending.view.anew = []
     s.extending.stale = false
 }
 
@@ -563,6 +597,9 @@ pub fn take_told(mut s: State, asked: str, text: str, code: u64, errand: bool) {
     allow_pictures(s, mut told)
     if code != 0u64 { told.again = 0 }
     s.extending.view.heard = 0
+    if code == 0u64 && begins_anew(mut s, told, asked) { return }
+    s.extending.view.pages = 0
+    s.extending.view.anew = []
     s.extending.told = told
     s.extending.answered = asked.clone()
     show_extension_reply(mut s)

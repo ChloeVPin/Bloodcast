@@ -547,6 +547,19 @@ msgstr "נובמבר"
 msgid "of December"
 msgstr "דצמבר"
 
+#. What has to be filled in before one can sign in, as settings that stand before the account. Their names have a dot, which no other name can have: the program is never told them, and can't ask for them to be filled in anywhere.
+#. {1} is a name or a text of the user’s, left as it is: comes_back(x.account.port)
+msgid "Register an app there that leads back to {1}"
+msgstr "יש לרשום שם יישום שמוביל בחזרה אל {1}"
+
+#. What has to be filled in before one can sign in, as settings that stand before the account. Their names have a dot, which no other name can have: the program is never told them, and can't ask for them to be filled in anywhere.
+msgid "Client ID"
+msgstr "מזהה לקוח"
+
+#. What has to be filled in before one can sign in, as settings that stand before the account. Their names have a dot, which no other name can have: the program is never told them, and can't ask for them to be filled in anywhere.
+msgid "Client Secret"
+msgstr "סוד לקוח"
+
 #. Take what commands print since the last turn, and see which have ended.
 #, fuzzy
 msgid "Could not copy it. Try again"
@@ -1592,7 +1605,7 @@ msgstr "תצוגות"
 msgid "Could not be saved. What you typed is still here"
 msgstr "לא ניתן היה לשמור. מה שהקלדתם עדיין כאן"
 
-#. Do what the user did. `cell` is how far one letter goes, as only what draws it knows.
+#. Do what the user did. `cell` is how far one letter goes.
 #, fuzzy
 msgid "Commands and links"
 msgstr "פקודות וקישורים"
@@ -1835,6 +1848,28 @@ msgstr "בהכנה לקריאת טקסט"
 msgid "Reading text, {1} left"
 msgstr "קריאת טקסט, עוד {1}"
 
+#. For the menu of an extension.
+msgid "Stop Running in the Background"
+msgstr "הפסקת ההפעלה ברקע"
+
+#. For the menu of an extension.
+msgid "Run in the Background"
+msgstr "הפעלה ברקע"
+
+#. Turn it on or off, once that was chosen.
+msgid "It runs in the background now"
+msgstr "פועל עכשיו ברקע"
+
+#. Turn it on or off, once that was chosen.
+msgid "It runs only when you open it"
+msgstr "פועל רק כשפותחים אותו"
+
+#. Turn it on or off, once that was chosen.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "לא ניתן היה לשמור בתיקייה {1}"
+
 #. A heading for examples of what can be typed: sums, units, dates
 #, fuzzy
 msgid "Answers"
@@ -2040,6 +2075,11 @@ msgstr "המדריך של Bloodcast"
 msgid "Everything it can do, on GitHub"
 msgstr "כל מה שאפשר לעשות, ב-GitHub"
 
+#. Read `many` more. Whether that were the last ones.
+#. {1} is a name or a text of the user’s, left as it is: head_of(name, 60u64)
+msgid "The extension “{1}” can’t be used"
+msgstr "אי אפשר להשתמש בהרחבה „{1}”"
+
 #. End a menu with the way to the settings of the extension that `p` is in, if it has any.
 #, fuzzy
 msgid "Settings"
@@ -2059,12 +2099,6 @@ msgstr "הסרה"
 msgid "Get it at {1}"
 msgstr "אפשר לקבל ב-{1}"
 
-#. Keep what was answered, and use it from now on.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not save to {1}"
-msgstr "לא ניתן היה לשמור בתיקייה {1}"
-
 #. A key that goes to the next part of the notes
 #, fuzzy
 msgid "Next Part"
@@ -2081,7 +2115,15 @@ msgstr "תיקיות"
 msgid "Could not finish with “{1}”"
 msgstr "הפעולה ״{1}״ לא הושלמה"
 
-#. The commands of all extensions.
+#. What `act` is called where the extension gives it no name.
+msgid "Clear Clipboard"
+msgstr "ניקוי לוח העריכה"
+
+#. What `act` is called where the extension gives it no name.
+msgid "Remind Me"
+msgstr "תזכורת"
+
+#. The commands of extensions that fit, the best of them, or with `every` all.
 msgid "Extension"
 msgstr "הרחבה"
 
@@ -2098,11 +2140,6 @@ msgstr "אין תוצאות"
 #, fuzzy
 msgid "Nothing here matches “{1}”"
 msgstr "אין כאן התאמה ל״{1}״"
-
-#. Load the extensions that are there. What is not whole adds a line to `problems`.
-#. {1} is a name or a text of the user’s, left as it is: head_of(e.name, 60u64)
-msgid "The extension “{1}” can’t be used"
-msgstr "אי אפשר להשתמש בהרחבה „{1}”"
 
 #. Ask for the new name of the file at `path`, beginning with the one it has.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(path), 40u64)
@@ -2675,6 +2712,11 @@ msgstr "ההערות האלה הגיעו עם Bloodcast"
 msgid "What’s New in {1}"
 msgstr "מה חדש ב-{1}"
 
+#. A key that goes back
+#, fuzzy
+msgid "Go Back"
+msgstr "חזרה"
+
 #. Rows for the found files. Until the answer to the newest letters or filter comes, those that no longer fit are left out, so that Return never opens one of them.
 #, fuzzy
 msgid "Recent"
@@ -2844,9 +2886,12 @@ msgid "Read the clipboard"
 msgstr "קריאת הלוח"
 
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
-#, fuzzy
-msgid "Read selected text"
-msgstr "קריאת טקסט מסומן"
+msgid "Read what is selected"
+msgstr "קריאת מה שנבחר"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+msgid "Contact addresses that you type"
+msgstr "יצירת קשר עם כתובות שמקלידים"
 
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
 #, fuzzy
@@ -2897,17 +2942,18 @@ msgstr "מותקנות"
 msgid "Updates"
 msgstr "עדכונים"
 
-#. Permission scopes are shown in full. A long path continues on the next row.
 #, fuzzy
 msgid "Update"
 msgstr "עדכון"
 
-#. Permission scopes are shown in full. A long path continues on the next row.
 #, fuzzy
 msgid "Install"
 msgstr "התקנה"
 
-#. Permission scopes are shown in full. A long path continues on the next row.
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Sign In"
+msgstr "התחברות"
+
 #, fuzzy
 msgid "Permissions"
 msgstr "הרשאות"
@@ -3256,6 +3302,16 @@ msgstr "נוסף אל {1}: {2}"
 msgid "Added"
 msgstr "נוסף"
 
+#. The menu of the apps that open the file at `path`.
+#, fuzzy
+msgid "No app opens this file"
+msgstr "אין יישום שפותח את הקובץ הזה"
+
+#. The menu of the apps that open the file at `path`.
+#, fuzzy
+msgid "Open With"
+msgstr "פתיחה באמצעות"
+
 #. The lines about it in the menu of the row at `i`.
 #, fuzzy
 msgid "Move Left"
@@ -3449,11 +3505,6 @@ msgstr "הצגת התוכן"
 #, fuzzy
 msgid "Open in Terminal"
 msgstr "פתיחה במסוף"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open With"
-msgstr "פתיחה באמצעות"
 
 #. The macOS feature that previews a file: use the name that macOS gives it
 #, fuzzy
@@ -3763,11 +3814,6 @@ msgstr "נתוני השימוש אופסו"
 
 #. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
 #, fuzzy
-msgid "No app opens this file"
-msgstr "אין יישום שפותח את הקובץ הזה"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#, fuzzy
 msgid "Image {1} × {2}"
 msgstr "תמונה ‎{1} × {2}‎"
 
@@ -3820,6 +3866,32 @@ msgstr "גודל"
 #, fuzzy
 msgid "Close Preview"
 msgstr "סגירת התצוגה המקדימה"
+
+#. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
+msgid "Nobody vouches for this device. Is it yours?"
+msgstr "אף אחד לא ערב למכשיר הזה. הוא שלך?"
+
+#. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
+msgid "Do you want to contact this address?"
+msgstr "ליצור קשר עם הכתובת הזאת?"
+
+#. For the menu of an extension.
+msgid "Forget Allowed Addresses"
+msgstr "שכחת הכתובות המורשות"
+
+#. Forget what was allowed, once that was chosen.
+msgid "Allowed addresses forgotten"
+msgstr "הכתובות המורשות נשכחו"
+
+#. Go on with what `t` asked for, once the user has answered or left the question.
+#. {1} is a name or a text of the user’s, left as it is: host
+msgid "You did not allow {1}"
+msgstr "לא ניתנה הרשאה ל־{1}"
+
+#. Whether a device that `t` asked has a certificate that has to be allowed first, or is another one than it was.
+#. {1} is a name or a text of the user’s, left as it is: host
+msgid "The certificate of {1} has changed"
+msgstr "האישור של {1} השתנה"
 
 #. Put the volume that `typed` says in the place of the few that are always there.
 #, fuzzy
@@ -5078,6 +5150,67 @@ msgstr "המשך"
 msgid "Run a Command"
 msgstr "הפעלת פקודה"
 
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Waiting for your browser"
+msgstr "ממתין לדפדפן"
+
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Open the Page Again"
+msgstr "פתיחת הדף שוב"
+
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Sign In Again"
+msgstr "התחברות מחדש"
+
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Sign Out"
+msgstr "התנתקות"
+
+#. Forget what the account of the extension `id` has.
+msgid "Signed out"
+msgstr "החשבון נותק"
+
+#. The way out of each account that is signed in to, for the menu of an extension.
+#. {1} is a name or a text of the user’s, left as it is: head_of(x.account.name, 40u64)
+msgid "Sign Out of {1}"
+msgstr "התנתקות מ-{1}"
+
+#. Do the next step of signing in, once it can be done.
+msgid "Signing in was cancelled"
+msgstr "ההתחברות בוטלה"
+
+msgid "Fill in the client ID first"
+msgstr "יש למלא קודם את מזהה הלקוח"
+
+msgid "You can close this page"
+msgstr "אפשר לסגור את הדף הזה"
+
+#. {1} is a name or a text of the user’s, left as it is: a.port
+msgid "Another app uses port {1}"
+msgstr "יישום אחר משתמש בפורט {1}"
+
+msgid "Could not open your browser"
+msgstr "לא ניתן לפתוח את הדפדפן"
+
+msgid "Nobody signed in within 5 minutes"
+msgstr "אף אחד לא התחבר תוך 5 דקות"
+
+msgid "Signing in was refused"
+msgstr "ההתחברות נדחתה"
+
+#. {1} is a name or a text of the user’s, left as it is: host_of(address)
+#. {2} is a name or a text of the user’s, left as it is: head_of(one_line(why, 80u64), 80u64)
+msgid "{1} refused it: {2}"
+msgstr "סירוב מצד {1}: {2}"
+
+#. {1} is a name or a text of the user’s, left as it is: host_of(a.tokens)
+msgid "Could not reach {1}"
+msgstr "לא ניתן להגיע אל {1}"
+
+#. Keep what there is now, and go on where it was asked for.
+msgid "Signed in"
+msgstr "החשבון מחובר"
+
 #. `translate good morning to german`, or without a language into the one of the browser.
 #. {1} is a name or a text of the user’s, left as it is: head_of(text, 40u64)
 #. {2} is words that are translated as well: named
@@ -5974,6 +6107,18 @@ msgstr "אין חיבור אל GitHub. ננסה שוב בתוך שעה"
 msgid "You have the latest version"
 msgstr "יש לכם הגרסה העדכנית"
 
+msgid "Sending…"
+msgstr "שולח…"
+
+#. The files to choose from: what is selected and what came last into Downloads, those with what is typed in their name, or what is at the path that is typed. A folder leads to what is in it.
+msgid "Selected"
+msgstr "נבחר"
+
+#. The files to choose from: what is selected and what came last into Downloads, those with what is typed in their name, or what is at the path that is typed. A folder leads to what is in it.
+#, fuzzy
+msgid "Latest downloads"
+msgstr "ההורדות האחרונות"
+
 #. What Return does where nothing is selected, or `""`.
 #, fuzzy
 msgid "Try Again"
@@ -6163,11 +6308,6 @@ msgstr "גרסאות"
 msgid "Open on GitHub"
 msgstr "פתיחה ב-GitHub"
 
-#. A key that goes back
-#, fuzzy
-msgid "Go Back"
-msgstr "חזרה"
-
 #. A key that goes into the folder
 #, fuzzy
 msgid "Go In"
@@ -6240,15 +6380,15 @@ msgstr "רק קבצים מוסתרים"
 msgid "{1}, {2} of {3}"
 msgstr "{1}, {2} מתוך {3}"
 
-#. The folder of the typed path and those in it, each with its section, while the palette asks for a folder.
+#. What is in the folder of the typed path, each with whether it is a folder and with its section: with `files` everything, else that folder and the ones in it.
 #, fuzzy
 msgid "This folder"
 msgstr "התיקייה הזו"
 
-#. The newest things in Downloads, or the folder when there are none. `None` when nobody asks for them.
-#, fuzzy
-msgid "Latest downloads"
-msgstr "ההורדות האחרונות"
+#. Whether the account that `t` waited for is signed out now. Then it asks to sign in again in place of going on.
+#. {1} is a name or a text of the user’s, left as it is: e.name
+msgid "Sign in to {1} again"
+msgstr "יש להתחבר שוב אל {1}"
 
 #. What its row says beside the name, or `""` when it was not started.
 #. {1} is words that are translated as well: watch_text(w, s.now)
@@ -6296,17 +6436,17 @@ msgstr "הסטופר מושהה על {1}"
 msgid "Left Half"
 msgstr "חצי שמאלי"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Right Half"
 msgstr "חצי ימני"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Top Half"
 msgstr "חצי עליון"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Bottom Half"
 msgstr "חצי תחתון"
@@ -6321,17 +6461,17 @@ msgstr "חצי אמצעי"
 msgid "Maximize"
 msgstr "הגדלה מרבית"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Almost Maximize"
 msgstr "הגדלה כמעט מרבית"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Maximize Height"
 msgstr "גובה מרבי"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Maximize Width"
 msgstr "רוחב מרבי"
@@ -6346,12 +6486,12 @@ msgstr "מרכוז"
 msgid "Restore"
 msgstr "חזרה לגודל הקודם"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Make Larger"
 msgstr "הגדלה"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Make Smaller"
 msgstr "הקטנה"
@@ -6361,27 +6501,27 @@ msgstr "הקטנה"
 msgid "Next Display"
 msgstr "לצג הבא"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Previous Display"
 msgstr "לצג הקודם"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Top Left Quarter"
 msgstr "רבע שמאלי עליון"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Top Right Quarter"
 msgstr "רבע ימני עליון"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Bottom Left Quarter"
 msgstr "רבע שמאלי תחתון"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Bottom Right Quarter"
 msgstr "רבע ימני תחתון"
@@ -6391,12 +6531,12 @@ msgstr "רבע ימני תחתון"
 msgid "First Third"
 msgstr "שליש שמאלי"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Center Third"
 msgstr "שליש אמצעי"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Last Third"
 msgstr "שליש ימני"
@@ -6406,12 +6546,12 @@ msgstr "שליש ימני"
 msgid "First Two Thirds"
 msgstr "שני שלישים משמאל"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Center Two Thirds"
 msgstr "שני שלישים באמצע"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Last Two Thirds"
 msgstr "שני שלישים מימין"
@@ -6421,22 +6561,22 @@ msgstr "שני שלישים מימין"
 msgid "First Fourth"
 msgstr "רבע ראשון משמאל"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Second Fourth"
 msgstr "רבע שני משמאל"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Third Fourth"
 msgstr "רבע שלישי משמאל"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Last Fourth"
 msgstr "רבע אחרון משמאל"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Toggle Full Screen"
 msgstr "כניסה/יציאה ממסך מלא"

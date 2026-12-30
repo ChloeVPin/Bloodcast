@@ -11,8 +11,9 @@ pub struct Step {
 /// What is known of the extension from its `about.txt`.
 pub struct Owner {
     pub name: str = ""
-    /// The first setting that is a secret, for a site that refuses it.
+    /// The first setting that is a secret or an account, for a site that refuses it.
     pub secret: str = ""
+    pub signs_in: bool = false
 }
 
 struct Run {
@@ -70,7 +71,10 @@ pub fn owner_in(about: str) -> Owner {
     for s in steps_in(about) {
         if s.word == "name" && out.name.len() == 0u64 { out.name = s.said.clone() }
         if s.word == "setting" { last = s.said.split(" ")[0u64].clone() }
-        if s.word == "kind" && s.said == "secret" && out.secret.len() == 0u64 { out.secret = last.clone() }
+        if s.word == "kind" && (s.said == "secret" || s.said == "account") && out.secret.len() == 0u64 {
+            out.secret = last.clone()
+            out.signs_in = s.said == "account"
+        }
     }
     out
 }
@@ -175,7 +179,7 @@ fn follow(mut run: Run, steps: Vec<Step>, from: u64, to: u64) {
             "fetch" | "also" | "run" | "script" => {
                 // One that needs what is still to come has to wait for it. `also` does not.
                 if run.waits && s.word != "also" { return }
-                let end = belongs(steps, at + 1u64, to, ["method", "header", "body", "with", "input", "save", "as", "failed"])
+                let end = belongs(steps, at + 1u64, to, ["method", "header", "body", "send", "part", "attach", "with", "input", "save", "as", "failed", "answer-header"])
                 source(mut run, steps, at, end)
                 at = end
                 continue
@@ -235,6 +239,9 @@ priv fn read(text: str) -> kit.Json {
     if (t.starts_with("{") || t.starts_with("[")) && kit.is_json(t) { kit.json(t) } else { kit.json(kit.in_json(text)) }
 }
 
+/// Whether rows stand there that what went wrong must not take the place of.
+priv fn says_it(run: Run) -> bool { run.k.ask.does || kit.further(run.k.ask).len() > 0u64 }
+
 /// Use the answer to what is asked for at `at`, or ask for it.
 fn source(mut run: Run, steps: Vec<Step>, at: u64, end: u64) {
     let i = run.used
@@ -242,6 +249,11 @@ fn source(mut run: Run, steps: Vec<Step>, at: u64, end: u64) {
     let name = ""
     for n in at + 1u64..end { if steps[n].word == "as" { name = steps[n].said.clone() } }
     if run.k.ask.came.get_cloned(i) is .Some(came) {
+        // Those of a site that was asked for them stay known while others are asked.
+        for n in at + 1u64..end { if steps[n].word == "answer-header" {
+            run.k.heads = if run.k.ask.beside.get_view(i) is .Some(b) { b.heads.clone() } else { [] }
+            break
+        } }
         match came {
             .Text(text) => {
                 let part = read(text)
@@ -249,24 +261,31 @@ fn source(mut run: Run, steps: Vec<Step>, at: u64, end: u64) {
             }
             .Failed(code) => {
                 run.over = true
+                run.k.refusal = kit.refusal(run.k.ask, i)
                 // A site that was asked too fast is asked again soon.
                 if code == 429 && !run.k.ask.does { kit.again(mut run.r, 5u64) }
                 for n in at + 1u64..end {
                     if steps[n].word != "failed" { continue }
                     let (number, said) = first_word(steps[n].said)
                     if number != "*" && number != "$code" { continue }
-                    let why = fill(run.k, said, .Text).text
-                    if said == "go on" { run.over = false } else if run.k.ask.does { kit.say(mut run.r, why) } else { kit.nothing(mut run.r, why) }
+                    if said == "go on" { run.over = false } else {
+                        let f = fill(run.k, said, .Text)
+                        // It asks for the words of the site, and there are none.
+                        if !f.says() { break }
+                        if says_it(run) { kit.say(mut run.r, f.text) } else { kit.nothing(mut run.r, f.text) }
+                    }
                     return
                 }
-                if steps[at].word == "script" || steps[at].word == "run" { no_answer(mut run) } else { tell_why(mut run, code) }
+                if steps[at].word == "script" || steps[at].word == "run" || steps[at].said.starts_with("run ") { no_answer(mut run) } else { tell_why(mut run, code) }
             }
         }
         return
     }
     run.waits = true
-    let word = if steps[at].word == "also" { "fetch" } else { steps[at].word.clone() }
-    let what = fill(run.k, steps[at].said, if word == "fetch" { .Address } else if word == "script" { .Script } else { .Text }).text
+    // `also run TOOL` starts a tool beside the others.
+    let tool = steps[at].word == "also" && steps[at].said.starts_with("run ")
+    let word = if tool { "run" } else if steps[at].word == "also" { "fetch" } else { steps[at].word.clone() }
+    let what = fill(run.k, if tool { steps[at].said[4u64..].clone() } else { steps[at].said.clone() }, if word == "fetch" { .Address } else if word == "script" { .Script } else { .Text }).text
     match word {
         "fetch" => kit.fetch(mut run.r, what)
         "script" => kit.script(mut run.r, what)
@@ -283,11 +302,19 @@ fn source(mut run: Run, steps: Vec<Step>, at: u64, end: u64) {
                 kit.header(mut run.r, said[0u64..cut], value)
             }
             "body" => kit.body(mut run.r, fill(run.k, said, if said.starts_with("{") || said.starts_with("[") { .Json } else { .Text }).text)
+            "send" => kit.send(mut run.r, fill(run.k, said, .Text).text)
+            "part" | "attach" => {
+                // One that has nothing to say is left out.
+                let (name, what) = first_word(said)
+                let f = fill(run.k, what, .Text)
+                if f.says() { if steps[n].word == "part" { kit.part(mut run.r, name, f.text) } else { kit.attach(mut run.r, name, f.text) } }
+            }
             "input" => kit.input(mut run.r, fill(run.k, said, .Text).text)
             "with" => {
                 let f = fill(run.k, said, .Text)
                 if f.says() { kit.with(mut run.r, f.text) }
             }
+            "answer-header" => kit.answer_header(mut run.r, said)
             "save" => kit.save(mut run.r, fill(run.k, said, .Text).text)
             _ => {}
         }
@@ -309,6 +336,14 @@ fn no_answer(mut run: Run) {
 fn tell_why(mut run: Run, code: i64) {
     if (code == 401 || code == 403) && run.owner.secret.len() > 0u64 {
         let has = kit.setting(run.k.ask, run.owner.secret).len() > 0u64
+        if run.owner.signs_in {
+            kit.nothing(mut run.r, "${run.owner.name} wants you to sign in again")
+            if !run.k.ask.does {
+                kit.row(mut run.r, "Sign In Again")
+                kit.settings(mut run.r, run.owner.secret)
+            }
+            return
+        }
         // Without a key a site says the same when it was asked too often.
         kit.nothing(mut run.r, "${run.owner.name} ${if has { "does not accept this key" } else { "wants a key for more" }}")
         if !run.k.ask.does {
@@ -318,7 +353,8 @@ fn tell_why(mut run: Run, code: i64) {
         }
         return
     }
-    if run.k.ask.does { kit.say(mut run.r, kit.trouble(code, run.owner.name)) } else { kit.nothing(mut run.r, kit.trouble(code, run.owner.name)) }
+    let why = kit.trouble_with(code, run.owner.name, run.k.refusal)
+    if says_it(run) { kit.say(mut run.r, why) } else { kit.nothing(mut run.r, why) }
 }
 
 /// Whether `said` is so: `name`, `!name`, `name = text`, `name != text`, `name > 5`, `name < 5`, `name has text`, `name in LIST`, or `=` with
@@ -331,12 +367,13 @@ pub fn is_so(k: Known, said: str) -> bool {
     let words = said.split(" ")
     if words.len() >= 2u64 {
         let sign = words[1u64].clone()
+        let switch = words[0u64].starts_with("set.")
         let left = value_of(k, words[0u64]).0
         let behind = words[0u64].len() + sign.len() + 2u64
         let right = if behind < said.len() { fill(k, said[behind..].trim(), .Text).text } else { "" }
         match sign {
-            "=" => return left == right
-            "!=" => return left != right
+            "=" => return left == right || switch && switched(left) == switched(right)
+            "!=" => return left != right && !(switch && switched(left) == switched(right))
             ">" => return (std.num.parse_f64(left) ?? 0.0) > (std.num.parse_f64(right) ?? 0.0)
             "<" => return (std.num.parse_f64(left) ?? 0.0) < (std.num.parse_f64(right) ?? 0.0)
             "in" => return is_kept(k.kept, right, left)
@@ -345,9 +382,13 @@ pub fn is_so(k: Known, said: str) -> bool {
         }
     }
     let not = said.starts_with("!")
-    let (value, _) = value_of(k, if not { said[1u64..].clone() } else { said.clone() })
-    holds(value) != not
+    let name = if not { said[1u64..].clone() } else { said.clone() }
+    let (value, _) = value_of(k, name)
+    (holds(value) && !(name.starts_with("set.") && switched(value) == "off")) != not
 }
+
+/// A switch is kept as `yes` or `no`, and a recipe may say `on` or `off`.
+priv fn switched(said: str) -> str { match said { "yes" => "on", "no" => "off", _ => said.clone() } }
 
 /// Go through a list: `each PATH`, `each lines`, `each pairs PATH`, `each tags NAME`, `each feed`. Right behind it can stand
 /// `match TEXT` (every typed word has to be in it), `once TEXT` (only the first of those that say the same), `sort PATH` with `down`, and `take 30`. The path can come from braces.
@@ -401,7 +442,7 @@ fn each(mut run: Run, steps: Vec<Step>, at: u64, end: u64) {
 priv fn with_one(k: Known, one: kit.Json) -> Known {
     let here = k.here.clone()
     here.push(Here { one: one.clone() })
-    Known { ask: k.ask.clone(), value: k.value.clone(), here, named: k.named.clone(), nr: k.nr, recipe: k.recipe.clone() }
+    Known { ask: k.ask.clone(), value: k.value.clone(), here, named: k.named.clone(), nr: k.nr, recipe: k.recipe.clone(), refusal: k.refusal.clone(), heads: k.heads.clone() }
 }
 
 priv fn matches(k: Known, one: kit.Json, said: str) -> bool {
@@ -558,12 +599,15 @@ fn say(mut run: Run, s: Step) {
     }
     end_page(mut run)
     match s.word {
-        "label" | "question" | "kind" | "choice" | "start" | "about" | "link" => if run.dropped { return }
+        "label" | "question" | "kind" | "choice" | "start" | "about" | "link" | "with" => if run.dropped { return }
         _ => run.dropped = false
     }
     let address = s.word == "open" || s.word == "picture"
     let f = if s.word == "note" || s.word == "beside" { noted(run.k, s.said) } else { fill(run.k, s.said, if address { .Address } else { .Text }) }
-    if !f.says() || (!f.whole() && (address || s.word == "row" || s.word.starts_with("copy"))) {
+    // No app was chosen: it opens as usual.
+    if s.word == "with" && f.text.trim().len() == 0u64 { return }
+    if s.word == "clear-clipboard" { return kit.write(mut run.r, s.word, "") }
+    if !f.says() || (!f.whole() && (address || s.word == "row" || s.word == "more" || s.word.starts_with("copy"))) {
         run.dropped = true
         // Without its title there is no row.
         if s.word == "row" { run.skips = true }
@@ -578,6 +622,7 @@ fn say(mut run: Run, s: Step) {
             run.rows += 1u64
             run.row = f.text.clone()
         }
+        "more" => if f.text.trim().len() == 0u64 { return }
         // Nothing is said twice, and what is code in a description has no marks in a row.
         "beside" => {
             if f.text == run.row { return }

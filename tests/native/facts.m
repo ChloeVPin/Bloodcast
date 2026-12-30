@@ -114,6 +114,8 @@ int main(void) {
         CHECK([facts(here) containsString:@"Size\t5 bytes"], "facts of a file that is there");
         CHECK([facts(@"/no/such/file") isEqualToString:@"gone\t1"], "facts of a file that is gone");
         CHECK(openers(here).length > 0, "the apps for a file");
+        until(5, ^uint64_t { return openers(@"https:").length; });
+        CHECK([openers(@"https:") containsString:@".app\t"], "the apps for a web page");
 
         // Where links lead, one that leads to nothing and one that is no link.
         NSString *link = [here stringByAppendingString:@".link"], *lost = [here stringByAppendingString:@".lost"], *truth = [real([here stringByAppendingString:@"\n"]) componentsSeparatedByString:@"\n"][0];

@@ -1,15 +1,28 @@
 // The talk between Bloodcast and an extension: the lock that its program runs in, and what it wants done for it, from the web,
 // by a tool or by another app. Blood decides what each may have (extensions.blood), here it is done.
 #import "shared.h"
+#import "upload.h"
 #include <fcntl.h>
 #include <sys/stat.h>
 
-// What came so far for one question, in the order in which it was wanted: NSData, the reason it did not come as a negative
-// NSNumber, or NSNull while it is under way.
+// What came for one want: its bytes, or why it did not as a number below 0, with what was said then. And the headers that were asked for,
+// a line each.
+@interface BloodcastCame : NSObject {
+@public
+    NSData *body, *head;
+    long long error;
+}
+@end
+@implementation BloodcastCame
+@end
+
+// What came so far for one question, in the order in which it was wanted, or NSNull while it is under way.
 @interface BloodcastTalk : NSObject {
 @public
     NSMutableArray *came;
     NSMutableArray<NSTask *> *tools;
+    // One more than the place that the next answer goes to, or 0 for a new one.
+    NSUInteger redo;
 }
 @end
 @implementation BloodcastTalk
@@ -46,15 +59,63 @@ uint64_t bloodcast_talk_ready(uint64_t talk) {
     return t && ![t->came containsObject:NSNull.null];
 }
 
-// Takes a place for what is wanted next, and returns what fills it, once.
+static BloodcastCame *came_at(uint64_t talk, uint64_t at) {
+    BloodcastTalk *t = g_talks[@(talk)];
+    id one = t && at < t->came.count ? t->came[at] : NSNull.null;
+    return one == NSNull.null ? nil : one;
+}
+
+// 0 when what came at the place `at` can be read, the status that a site refused it with, or 1.
+uint64_t bloodcast_talk_failed(uint64_t talk, uint64_t at) {
+    BloodcastCame *one = came_at(talk, at);
+    return one ? (uint64_t)-one->error : 1;
+}
+
+static uint64_t copied(NSData *d, uint8_t *out, size_t cap) {
+    if (d.length > cap) return 0;
+    if (d.length) memcpy(out, d.bytes, d.length);
+    return d.length;
+}
+
+// What came there, or what was said when it was refused.
+uint64_t bloodcast_talk_read(uint64_t talk, uint64_t at, uint8_t *out, size_t cap) {
+    BloodcastCame *one = came_at(talk, at);
+    return one ? copied(one->body, out, cap) : 0;
+}
+
+uint64_t bloodcast_talk_head(uint64_t talk, uint64_t at, uint8_t *out, size_t cap) {
+    BloodcastCame *one = came_at(talk, at);
+    return one ? copied(one->head, out, cap) : 0;
+}
+
+// The program is told these in place of what was said with a refusal.
+void bloodcast_talk_change(uint64_t talk, uint64_t at, const uint8_t *head, size_t head_len, const uint8_t *body, size_t len) {
+    BloodcastCame *one = came_at(talk, at);
+    if (!one) return;
+    one->head = [NSData dataWithBytes:head length:head_len];
+    if (one->error) one->body = [NSData dataWithBytes:body length:len];
+}
+
+// What is wanted next answers at the place `at`, in place of what came there.
+void bloodcast_talk_redo(uint64_t talk, uint64_t at) {
+    BloodcastTalk *t = g_talks[@(talk)];
+    if (t && at < t->came.count && came_at(talk, at)) t->redo = at + 1;
+}
+
+// Takes a place for what is wanted next, and returns what fills it, once: with bytes, a number below 0 or both with headers.
 static void (^place(uint64_t talk))(id) {
     BloodcastTalk *t = g_talks[@(talk)];
-    NSUInteger at = t->came.count;
-    [t->came addObject:NSNull.null];
+    NSUInteger at = t->redo ? t->redo - 1 : t->came.count;
+    t->redo = 0;
+    t->came[at] = NSNull.null;
     __weak BloodcastTalk *weak = t;
     return ^(id what) {
         BloodcastTalk *still = weak;
-        if (still && still->came[at] == NSNull.null) still->came[at] = what ?: @-1;
+        if (!still || still->came[at] != NSNull.null) return;
+        BloodcastCame *one = [what isKindOfClass:BloodcastCame.class] ? what : [BloodcastCame new];
+        if ([what isKindOfClass:NSData.class]) one->body = what;
+        else if (one != what) one->error = what ? [what longLongValue] : -1;
+        still->came[at] = one;
     };
 }
 
@@ -68,14 +129,11 @@ static BOOL keep(NSData *data, NSString *folder, NSString *name) {
     return [file writeData:data error:nil];
 }
 
-// Gets something for `talk`. The parts: the address, the method, the headers a line each, the body, the folder of the extension,
-// and the name of the file to keep it in, or nothing to hand it over.
-void bloodcast_talk_fetch(uint64_t talk, const uint8_t *bytes, size_t len) {
-    if (!g_talks[@(talk)]) return;
-    void (^fill)(id) = place(talk);
-    NSArray<NSString *> *p = parts_of(bytes, len);
-    NSURL *url = p.count == 6 ? [NSURL URLWithString:p[0]] : nil;
-    if (!url) { fill(@-1); return; }
+// What the first six parts ask for: the address, the method, the headers a line each, the body, the folder of the extension, and the
+// name of the file to keep it in, or nothing to hand it over.
+static NSMutableURLRequest *asked_by(NSArray<NSString *> *p) {
+    NSURL *url = p.count >= 6 ? [NSURL URLWithString:p[0]] : nil;
+    if (!url) return nil;
     NSMutableURLRequest *ask = [NSMutableURLRequest requestWithURL:url];
     ask.HTTPMethod = p[1];
     [ask setValue:@"application/json, */*" forHTTPHeaderField:@"Accept"];
@@ -84,12 +142,51 @@ void bloodcast_talk_fetch(uint64_t talk, const uint8_t *bytes, size_t len) {
         if (colon.location == NSNotFound || !colon.location) continue;
         [ask setValue:[[line substringFromIndex:NSMaxRange(colon)] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet] forHTTPHeaderField:[line substringToIndex:colon.location]];
     }
-    if (p[3].length) ask.HTTPBody = [p[3] dataUsingEncoding:NSUTF8StringEncoding];
+    return ask;
+}
+
+// Hands what a site says to `fill`, or keeps it as the file that the parts name.
+static void (^taken(NSArray<NSString *> *p, void (^fill)(id)))(NSData *, NSInteger, NSString *) {
     NSString *folder = p[4], *name = p[5];
-    bloodcast_fetch_for(ask, MOST_CAME, ^(NSData *data, NSInteger code) {
-        if (!data) fill(@(code >= 300 ? -code : -1));
-        else if (!name.length) fill(data);
-        else fill(keep(data, folder, name) ? [name dataUsingEncoding:NSUTF8StringEncoding] : nil);
+    return ^(NSData *data, NSInteger code, NSString *head) {
+        BloodcastCame *one = [BloodcastCame new];
+        one->error = code >= 300 ? -code : data ? 0 : -1;
+        one->head = [head dataUsingEncoding:NSUTF8StringEncoding];
+        one->body = data;
+        if (!one->error && name.length) {
+            one->body = [name dataUsingEncoding:NSUTF8StringEncoding];
+            if (!keep(data, folder, name)) one->error = -1, one->body = nil;
+        }
+        fill(one);
+    };
+}
+
+// Gets something for `talk`. A seventh part says what else is wanted (upload.h).
+void bloodcast_talk_fetch(uint64_t talk, const uint8_t *bytes, size_t len) {
+    if (!g_talks[@(talk)]) return;
+    void (^fill)(id) = place(talk);
+    NSArray<NSString *> *p = parts_of(bytes, len);
+    NSMutableURLRequest *ask = p.count == 6 || p.count == 7 ? asked_by(p) : nil;
+    if (!ask) { fill(@-1); return; }
+    if (p[3].length) ask.HTTPBody = [p[3] dataUsingEncoding:NSUTF8StringEncoding];
+    bloodcast_ask_for(ask, nil, MOST_CAME, p.count > 6 ? p[6] : @"", taken(p, fill));
+}
+
+// Sends files for `talk`. After the six parts come the folder with the secrets, what else is wanted, and four for each piece (sent.h). A disk that does
+// not answer keeps only this waiting.
+void bloodcast_talk_send(uint64_t talk, const uint8_t *bytes, size_t len) {
+    if (!g_talks[@(talk)]) return;
+    void (^fill)(id) = place(talk);
+    NSArray<NSString *> *p = parts_of(bytes, len);
+    NSMutableURLRequest *ask = p.count > 8 ? asked_by(p) : nil;
+    if (!ask) { fill(@-1); return; }
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        BloodcastUpload *upload = [[BloodcastUpload alloc] initWithParts:[p subarrayWithRange:NSMakeRange(8, p.count - 8)] secrets:p[6]];
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (upload) { bloodcast_ask_for(ask, upload, MOST_CAME, p[7], taken(p, fill)); return; }
+            fill(@-1);
+            bloodcast_wake_loop();
+        });
     });
 }
 
@@ -211,15 +308,24 @@ static NSString *rules_for(NSString *program, NSString *folder, NSString *kept, 
     return r;
 }
 
+// Before each part a line with its length. For one that failed its number comes first, and the length only when something was said. The
+// headers that were asked for stand before it, with their length behind the word.
 static NSData *told(BloodcastTalk *t, NSData *facts) {
     NSMutableData *all = [NSMutableData data];
-    void (^add)(id) = ^(id one) {
-        BOOL there = [one isKindOfClass:NSData.class];
-        [all appendData:[[NSString stringWithFormat:@"%lld\n", there ? (long long)[one length] : [one longLongValue]] dataUsingEncoding:NSUTF8StringEncoding]];
-        if (there) [all appendData:one];
-    };
-    add(facts);
-    if (t) for (id one in t->came) add(one == NSNull.null ? @-1 : one);
+    void (^add)(NSString *) = ^(NSString *text) { [all appendData:[text dataUsingEncoding:NSUTF8StringEncoding]]; };
+    add([NSString stringWithFormat:@"%lu\n", (unsigned long)facts.length]);
+    [all appendData:facts];
+    if (t) for (NSUInteger at = 0; at < t->came.count; at++) {
+        BloodcastCame *one = t->came[at] == NSNull.null ? nil : t->came[at];
+        unsigned long long len = one ? one->body.length : 0;
+        long long error = one ? one->error : -1;
+        if (error) add([NSString stringWithFormat:@"%lld", error]);
+        if (!error || len) add([NSString stringWithFormat:error ? @" %llu" : @"%llu", len]);
+        if (one && one->head.length) add([NSString stringWithFormat:@" headers %lu", (unsigned long)one->head.length]);
+        add(@"\n");
+        if (one && one->head.length) [all appendData:one->head];
+        if (len) [all appendData:one->body];
+    }
     return all;
 }
 

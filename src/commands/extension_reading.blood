@@ -53,9 +53,12 @@ priv fn read_one(folder: str, name: str, secrets: str) -> Option<Extension> need
     if size == 0u64 || size > MOST_ABOUT { return .None }
     let e = read_extension(name, std.sys.Fs.read_text(about) ?? "")?
     if !["recipe.txt", "run"].any(|f| std.sys.Fs.exists("$folder/$f") ?? false) { return .None }
-    if e.settings.len() > 0u64 { read_settings(mut e, load_text("$folder/settings.txt"), if secrets.len() > 0u64 { load_text(secrets) } else { "" }) }
+    if e.settings.len() > 0u64 || secrets.len() > 0u64 { read_settings(mut e, load_text("$folder/settings.txt"), if secrets.len() > 0u64 { load_text(secrets) } else { "" }) }
     .Some(e)
 }
+
+/// The user allows the extension `id` these from now on, which may have been read before that.
+fn Reading.allow(mut r: Reading, id: str, allowed: Vec<str>) { for e in mut r.out { if e.id == id { e.allowed = allowed.clone() } } }
 
 /// Take the one in the folder `id` as it is now, which is new or has changed.
 fn take_extension(mut s: State, id: str) needs { std.sys.Fs, std.sys.Env } {
@@ -71,8 +74,11 @@ fn take_extension(mut s: State, id: str) needs { std.sys.Fs, std.sys.Env } {
 /// Everything anew, extensions too, for whoever asked for it and waits.
 fn reload_all(mut s: State) needs { std.sys.Fs, std.sys.Env } {
     reload_files(mut s)
-    while s.reading.on { poll_reading(mut s) }
+    read_all(mut s)
 }
+
+/// Read on until all are there.
+fn read_all(mut s: State) needs { std.sys.Fs, std.sys.Env } { while s.reading.on { poll_reading(mut s) } }
 
 /// Read some more of them, and show them once all are there.
 fn poll_reading(mut s: State) needs { std.sys.Fs, std.sys.Env } {

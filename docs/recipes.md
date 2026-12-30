@@ -29,11 +29,11 @@ Save it as `recipe.txt` beside an [`about.txt`](extensions.md) with `command sea
 
 ## Lines
 
-Every line of an answer means what it does in [an extension](extensions.md): `row`, `beside`, `note`, `icon`, `picture`, `section`, `open`, `copy`, `paste`, `go`, `do`, `ask`, `label`, `page`, `nothing` and the others. Several `page` lines become one page. A line that has nothing to say is left out, with its `label`. So is a piece of a note between ` · `.
+Every line of an answer means what it does in [an extension](extensions.md): `row`, `beside`, `note`, `icon`, `picture`, `section`, `open`, `copy`, `paste`, `go`, `do`, `ask`, `label`, `page`, `nothing`, `more`, `with`, `copy-picture`, `clear-clipboard`, `remind` and the others. Several `page` lines become one page. A line that has nothing to say is left out, with its `label`. So is a piece of a note between ` · `.
 
 | Line | |
 | --- | --- |
-| `fetch URL` | Get it. Under it, if needed: `method POST`, `header NAME: VALUE`, `body TEXT`, `save FILE`, `as NAME`, `failed 404 TEXT`, `failed * go on` |
+| `fetch URL` | Get it. Under it, if needed: `method POST`, `header NAME: VALUE`, `body TEXT`, `send FILE`, `part NAME TEXT`, `attach NAME FILE`, `save FILE`, `as NAME`, `failed 404 TEXT`, `failed * go on`, `answer-header NAME` |
 | `also URL` | Get it at the same time as the one before |
 | `run TOOL` | Run a tool that it needs, with `with ARGUMENT` lines and `input TEXT` |
 | `script TEXT` | Tell an app that it needs something |
@@ -55,7 +55,9 @@ Every line of an answer means what it does in [an extension](extensions.md): `ro
 
 `{owner.login}` and `{versions.0.name}` are paths. `{homepage, repository}` is the first that says something. What an inner list lacks is looked up in the outer one.
 
-`{typed}`, `{value}`, `{value.2}`, `{nr}`, `{set.ID}`, `{answer.ID}`, `{filter}`, `{now}`, `{language}`, `{home}`, `{clipboard}` and `{selection}` are always there. A name that the recipe gives with `let` comes before them. `{secret:ID}` is filled in later, only in a request.
+`{typed}`, `{value}`, `{value.2}`, `{nr}`, `{set.ID}`, `{answer.ID}`, `{filter}`, `{now}`, `{language}`, `{home}`, `{clipboard}`, `{selection}` and `{selection.files}` are always there. A name that the recipe gives with `let` comes before them. `{selection.files}` is a list: `each selection.files` with `{.}`, or `{selection.files.0}`. `{secret:ID}` is filled in later, only in a request.
+
+`{refusal}` is why the last site refused, in its own words, and `{refusal.errors.0.message}` a part of that: `failed 422 {refusal}`. `{header.x-total}` is a header that was asked for with `answer-header X-Total`, and `{header.link.next}` the address of the next page in one called `Link`.
 
 | After `\|` | |
 | --- | --- |
@@ -80,11 +82,42 @@ Every line of an answer means what it does in [an extension](extensions.md): `ro
 | `draw:12` | so many of its letters at random. The same draw says the same in a whole answer, `draw:12,2` is another one |
 | `slug`, `slug:_` | as a piece of an address: `hello-world` |
 | `site` | The address of a site that the user set: `fetch {set.server\|site}/api` |
+| `base64`, `base64:url` | in Base64, with `-` and `_` for an address |
 | `encode`, `raw` | Addresses are encoded by themselves, `raw` leaves one as it is |
 
 `{=price * 1.19}` reckons, and more can follow: `{=weight / (height / 100) ^ 2|decimal:1}`. It knows names, numbers, braces such as
 `{typed|word:2}`, `+ - * / % ^`, `< > <= >= == !=`, `&& || !`, `a ? b : c`, `pi`, and `min max round(x, 2) floor ceil trunc abs sqrt cbrt pow
 exp ln log sin cos tan atan and or xor random(1, 6)`. What is true is 1. Without one of its numbers it says nothing, and so does its line.
 `{new.uuid}` is a new ID.
+
+## The next page
+
+`more VALUE` says that there is one. Near the end of the rows the block runs again, with `VALUE` as `{more}`:
+
+```text
+fetch https://api.example.com/items?page={more|or:1}
+each items
+  row {name}
+end
+when next_page
+  more {next_page}
+end
+```
+
+## Accounts and files
+
+With a setting of [`kind account`](extensions.md#signing-in), `header Authorization: Bearer {secret:account}` is all that a request needs. This sends a file that the user chooses:
+
+```text
+  do upload {id}
+  question file Which File
+  kind file
+
+[do upload]
+fetch https://api.example.com/items/{value}/files
+header Authorization: Bearer {secret:account}
+attach file {answer.file}
+say Sent
+```
 
 A site that refuses a key leads to the setting for it, and one that was asked too fast is asked again.
