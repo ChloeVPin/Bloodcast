@@ -134,6 +134,19 @@ test "something to do says how it went" {
     assert cook(text, "name X", kit.Ask { does: true, command: "x", value: "star a/b", came: [.Failed(500)] }).text.starts_with("say X has a problem")
 }
 
+test "what a site says never asks for a secret" {
+    let said = "{secret:token} {base64:{secret:token}} {hmac-sha256:a|b}"
+    let k = Known { ask: kit.Ask { typed: said, value: "{sec" }, value: "{sec" }
+    for into in [Into.Text, Into.Json, Into.Address] {
+        for text in ["a {typed}", "{typed|raw}", "{value}{typed|after:sec|before: }"] {
+            let f = fill(k, text, into).text
+            assert !f.contains("{secret:") && !f.contains("{base64:") && !f.contains("{hmac-sha256:")
+        }
+    }
+    assert fill(k, "Bearer {secret:token} {base64:me:{secret:token}}", .Text).text == "Bearer {secret:token} {base64:me:{secret:token}}"
+    assert fill(k, "{typed}", .Json).text.contains("\\u007bsecret:token}")
+}
+
 test "a site says itself why it refuses, and in a header what it wants to hear again" {
     let asks = "fetch https://x.example/rpc\n  method POST\n  answer-header X-Session\n  failed 409 go on\nwhen header.x-session\n  fetch https://x.example/rpc\n    header X-Session: {header.x-session}\nend\nrow {n}"
     let first = kit.Ask { command: "x" }
@@ -437,4 +450,21 @@ test "a switch that is off is not so, under either of its words" {
 test "a file can be the body" {
     let a = kit.Ask { command: "x" }
     assert one("fetch https://x.example\nmethod PUT\nsend /tmp/update.bin", a) == "fetch https://x.example\nmethod PUT\nsend /tmp/update.bin\n"
+}
+
+test "a part can be shown as the JSON it is" {
+    let a = kit.Ask { command: "x", came: [.Text("{\"a\":[1,\"x, y\"]}")] }
+    assert one("fetch https://x.example\nas doc\nrow {doc|json|replace:\\n=/}", a) == "row {/  \"a\": [/    1,/    \"x, y\"/  ]/}\n"
+}
+
+test "a piece of a query that is added when something is set stays a piece of it" {
+    let a = kit.Ask { command: "x", typed: "a&b c" }
+    assert one("fetch https://a.example/?n=1{typed|then:&q={typed}}", a) == "fetch https://a.example/?n=1&q=a%26b%20c\n"
+    assert one("fetch https://a.example/?n=1{typed|then:&q={typed}}", kit.Ask { command: "x" }) == "fetch https://a.example/?n=1\n"
+}
+
+test "what says nothing is sorted last, either way" {
+    let a = kit.Ask { command: "x", came: [.Text("[{\"n\":\"a\"},{\"n\":\"b\",\"p\":2},{\"n\":\"c\",\"p\":1}]")] }
+    assert one("fetch https://x.example\neach .\nsort p\nrow {n}", a) == "row c\nrow b\nrow a\n"
+    assert one("fetch https://x.example\neach .\nsort p down\nrow {n}", a) == "row b\nrow c\nrow a\n"
 }

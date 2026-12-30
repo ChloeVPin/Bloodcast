@@ -98,13 +98,43 @@ pub fn fill(k: Known, text: str, into: Into) -> Filled {
             out.text.push("{$how:${fill(k, inner[how.len() + 1u64..], .Text).text}}")
             continue
         }
-        let (said, raw) = value_of(k, inner)
+        let (said, raw) = joined(k, inner, into) ?? value_of(k, inner)
         out.asked += 1u64
         if said.len() > 0u64 { out.had += 1u64 }
-        out.text.push(if raw || (into is .Address && out.text.len() == 0u64) { said } else { written_for(said, into, out.text.contains("?")) })
+        out.text = harmless("${out.text}${if raw || (into is .Address && out.text.len() == 0u64) { said } else { written_for(said, into, out.text.contains("?")) }}", out.text.len(), into)
     }
     out.text.push(text[from..])
     out
+}
+
+/// `{team|then:&team={team}}` in an address: what the recipe writes there joins the address as it stands, and only what braces
+/// bring into it is encoded.
+priv fn joined(k: Known, inner: str, into: Into) -> Option<(str, bool)> {
+    if !(into is .Address) { return .None }
+    let steps = steps_of(inner)
+    let last = steps[steps.len() - 1u64].clone()
+    if steps.len() < 2u64 || !(last.starts_with("then:&") || last.starts_with("then:?")) { return .None }
+    let (said, _) = value_of(k, inner[0u64..inner.len() - last.len() - 1u64].clone())
+    .Some((if holds(said) { fill(k, last[5u64..].clone(), .Address).text } else { "" }, true))
+}
+
+/// What Bloodcast fills in or works out, in `talk.blood`.
+priv const FILLED_IN: [str; 11] = ["secret", "base64", "bytes64", "encode", "md5", "sha1", "sha256", "sha512", "hmac-sha1", "hmac-sha256", "hmac-sha512"]
+
+/// `text` with what came from a site or was typed, from `from` on. Bloodcast fills in a secret where its name stands in braces, and
+/// only the recipe may put it there.
+priv fn harmless(text: str, from: u64, into: Into) -> str {
+    // A sign that the recipe began may be completed by what came. One that was whole before is the recipe's own.
+    let near = from
+    for i in (if from > 13u64 { from - 13u64 } else { 0u64 })..from {
+        if text.byte(i) == 123u8 { near = i }
+        if text.byte(i) == 58u8 { near = from }
+    }
+    let new = text[near..].clone()
+    if !new.contains("{") { return text.clone() }
+    let brace = match into { .Json => "\\u007b", .Address => "%7B", _ => "{ " }
+    for name in FILLED_IN { new = new.replace("{$name:", "$brace$name:") }
+    "${text[0u64..near]}$new"
 }
 
 priv fn written_for(said: str, into: Into, behind: bool) -> str {
@@ -165,6 +195,7 @@ pub fn value_of(k: Known, inner: str) -> (str, bool) {
         if with.contains("{") && (name == "or" || name == "then" || name == "replace" || name == "times" || name == "over" || name == "plus" || name == "later" || name == "pad" || name == "repeat" || name == "base" || name == "from" || name == "draw") { with = fill(k, with, .Text).text }
         match name {
             "raw" => raw = true
+            "json" => said = if part.there() { indented(part.written()) } else { "" }
             "count" => said = "${count_of(part)}"
             "sum" => {
                 let sum = 0.0
@@ -184,6 +215,38 @@ pub fn value_of(k: Known, inner: str) -> (str, bool) {
         }
     }
     (said, raw)
+}
+
+/// JSON as a person reads it: each part on a line of its own, two spaces further in than what it is in.
+priv fn indented(text: str) -> str {
+    let out = ""
+    let depth: u64 = 0
+    let quoted = false
+    let escaped = false
+    let from: u64 = 0
+    for i in 0u64..text.len() {
+        let c = text.byte(i)
+        if quoted {
+            if escaped { escaped = false } else if c == 92u8 { escaped = true } else if c == 34u8 { quoted = false }
+            continue
+        }
+        if c == 34u8 { quoted = true; continue }
+        let opens = c == 123u8 || c == 91u8
+        let closes = c == 125u8 || c == 93u8
+        let space = c == 32u8 || c == 10u8 || c == 9u8 || c == 13u8
+        if !(opens || closes || space || c == 44u8 || c == 58u8) { continue }
+        out = "$out${text[from..i]}"
+        from = i + 1u64
+        if opens {
+            depth += 1u64
+            out = "$out${text[i..i + 1u64]}\n${"  ".repeat(depth)}"
+        } else if closes {
+            if depth > 0u64 { depth -= 1u64 }
+            out = "$out\n${"  ".repeat(depth)}${text[i..i + 1u64]}"
+        } else if c == 44u8 { out = "$out,\n${"  ".repeat(depth)}" }
+        else if c == 58u8 { out = "$out: " }
+    }
+    "$out${text[from..]}"
 }
 
 /// The texts in a list, or what stands at `path` in each of its parts.
