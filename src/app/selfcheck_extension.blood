@@ -62,7 +62,7 @@ fn check_extension(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.
             s.dirty = true
         }
         164 => {
-            expect(mut c, "the extension opens a page with a list of parts", extension_page(s) && s.log.page.parts.len() == 3u64)
+            expect(mut c, "the extension opens a page with a list of parts, and its title only in the field", extension_page(s) && s.log.page.parts.len() == 2u64 && s.log.page.parts[0].0 == "Colors")
             save_palette(mut c, s, p, "96-extension-page")
             update(mut s, .OpenActions)
             s.dirty = true
