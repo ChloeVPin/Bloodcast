@@ -4,56 +4,90 @@ set -eu
 cd "$(dirname "$0")/../.."
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
+
+# build NAME WHAT...: notes what clang is to compile. NAME is the file it makes in $tmp.
+build() { echo "$@" >> "$tmp/builds"; }
+# run NAME COMMAND...: begins a check beside the others. `told` waits for them.
+run() {
+    name=$1
+    shift
+    names="$names $name"
+    { code=0; "$@" > "$tmp/$name.said" 2>&1 || code=$?; echo $code > "$tmp/$name.code"; } &
+}
+# Waits for all that run, and shows what each said, those that failed at the end.
+told() {
+    wait
+    for name in $names; do
+        if [ "$(cat "$tmp/$name.code")" = 0 ]; then cat "$tmp/$name.said"; else failed="$failed $name"; fi
+    done
+    names=
+}
+names= failed=
+
 python3 scripts/texts.py pack "$tmp/languages"
 python3 scripts/texts.py permissions "$tmp/said"
 find "$tmp/said" -name InfoPlist.strings -exec plutil -lint -s {} +
-clang -fobjc-arc -framework AppKit -framework Carbon tests/native/layouts.m -o "$tmp/layouts"
-clang -fobjc-arc -framework AppKit -framework CoreText tests/native/menu_bar.m native/mac/type.m -o "$tmp/menu_bar"
-clang -fobjc-arc -framework AppKit -framework CoreText -framework CoreImage -framework QuartzCore -framework UniformTypeIdentifiers tests/native/settings.m native/mac/settings_parts.m native/mac/settings_editor.m native/mac/type.m native/mac/liquid.m native/mac/look.m native/mac/stage.m native/mac/mark.m -o "$tmp/settings"
-clang -fobjc-arc -framework AppKit -framework QuartzCore -framework AVFoundation tests/native/films.m native/mac/films.m -o "$tmp/films"
-clang -fobjc-arc -framework AppKit -framework QuartzCore tests/native/liquid.m native/mac/liquid.m -o "$tmp/liquid"
-clang -fobjc-arc -framework AppKit -framework QuartzCore tests/native/glass.m native/mac/glass.m native/mac/liquid.m -o "$tmp/glass"
+mac="-fobjc-arc -framework AppKit"
+build layouts $mac -framework Carbon tests/native/layouts.m
+build menu_bar $mac -framework CoreText tests/native/menu_bar.m native/mac/type.m
+build settings $mac -framework CoreText -framework CoreImage -framework QuartzCore -framework UniformTypeIdentifiers tests/native/settings.m native/mac/settings_parts.m native/mac/settings_editor.m native/mac/type.m native/mac/liquid.m native/mac/look.m native/mac/stage.m native/mac/mark.m
+build films $mac -framework QuartzCore -framework AVFoundation tests/native/films.m native/mac/films.m
+build liquid $mac -framework QuartzCore tests/native/liquid.m native/mac/liquid.m
+build glass $mac -framework QuartzCore tests/native/glass.m native/mac/glass.m native/mac/liquid.m
+build Look.app/Contents/MacOS/look $mac -framework QuartzCore tests/native/look.m native/mac/look.m
+build drag $mac -framework CoreText -framework ImageIO -framework UniformTypeIdentifiers tests/native/drag.m native/mac/drag.m native/mac/type.m
+build guides $mac -framework CoreText -framework ImageIO -framework QuartzCore tests/native/guides.m native/mac/type.m
+build sharp $mac tests/native/sharp.m native/mac/sharp.m
+build icons $mac -framework UniformTypeIdentifiers tests/native/icons.m
+build swing -Wall -Wextra -Werror tests/native/swing.c native/linux/liquid.c
+build optics -std=gnu2x -Wall -Wextra -Werror tests/native/optics.c native/linux/glass.c
+# What waits for another app, a disk or a server that does not answer. All of these are made up.
+hangs="$mac -Wno-deprecated-declarations -framework ApplicationServices"
+build windows $hangs tests/native/windows.m native/mac/windows.m
+build selected $hangs -framework Carbon tests/native/selected.m native/mac/selected.m
+build clipboard $hangs -framework ImageIO tests/native/clipboard.m native/mac/clipboard.m
+build facts $hangs -framework UniformTypeIdentifiers tests/native/facts.m native/mac/facts.m
+build menusearch $hangs tests/native/menusearch.m
+build fetch $hangs tests/native/fetch.m native/mac/fetch.m
+build system $hangs -framework AudioToolbox -framework CoreAudio tests/native/system.m native/mac/system.m
 mkdir -p "$tmp/Look.app/Contents/MacOS" "$tmp/Look.app/Contents/Resources"
-clang -fobjc-arc -framework AppKit -framework QuartzCore tests/native/look.m native/mac/look.m -o "$tmp/Look.app/Contents/MacOS/look"
 cp assets/Assets.car "$tmp/Look.app/Contents/Resources/"
 plutil -create xml1 "$tmp/Look.app/Contents/Info.plist"
 for pair in CFBundleExecutable=look CFBundleIdentifier=io.github.chloevpin.bloodcast.look CFBundlePackageType=APPL "$(sed -n 's/.*<key>\(NSAccentColorName\)<.key><string>\(.*\)<.string>/\1=\2/p' scripts/make-app.sh)"; do
     plutil -insert "${pair%%=*}" -string "${pair#*=}" "$tmp/Look.app/Contents/Info.plist"
 done
-clang -fobjc-arc -framework AppKit -framework CoreText -framework ImageIO -framework UniformTypeIdentifiers tests/native/drag.m native/mac/drag.m native/mac/type.m -o "$tmp/drag"
-clang -fobjc-arc -framework AppKit -framework CoreText -framework ImageIO -framework QuartzCore tests/native/guides.m native/mac/type.m -o "$tmp/guides"
-clang -fobjc-arc -framework AppKit tests/native/sharp.m native/mac/sharp.m -o "$tmp/sharp"
-clang -fobjc-arc -framework AppKit -framework UniformTypeIdentifiers tests/native/icons.m -o "$tmp/icons"
-clang -Wall -Wextra -Werror tests/native/swing.c native/linux/liquid.c -o "$tmp/swing"
-clang -std=gnu2x -Wall -Wextra -Werror tests/native/optics.c native/linux/glass.c -o "$tmp/optics"
-# What waits for another app, a disk or a server that does not answer. All of these are made up.
-hangs="-fobjc-arc -Wno-deprecated-declarations -framework AppKit -framework ApplicationServices"
-clang $hangs tests/native/windows.m native/mac/windows.m -o "$tmp/windows"
-clang $hangs -framework Carbon tests/native/selected.m native/mac/selected.m -o "$tmp/selected"
-clang $hangs -framework ImageIO tests/native/clipboard.m native/mac/clipboard.m -o "$tmp/clipboard"
-clang $hangs -framework UniformTypeIdentifiers tests/native/facts.m native/mac/facts.m -o "$tmp/facts"
-clang $hangs tests/native/menusearch.m -o "$tmp/menusearch"
-clang $hangs tests/native/fetch.m native/mac/fetch.m -o "$tmp/fetch"
-clang $hangs -framework AudioToolbox -framework CoreAudio tests/native/system.m native/mac/system.m -o "$tmp/system"
-tests/native/install.sh
-"$tmp/layouts"
-"$tmp/liquid"
-"$tmp/glass"
-for one in windows selected clipboard facts menusearch fetch system; do "$tmp/$one"; done
-look="$tmp/Look.app/Contents/MacOS/look"
-"$look" -AppleAccentColor 3 62BA46 0
-"$look" -AppleAccentColor 2 FFC600 0
-# What this Mac is set to is no matter here, so the color of Bloodcast is only looked at where none was chosen.
-defaults read -g AppleAccentColor >/dev/null 2>&1 || "$look" C8152F 1
-# Where the check kept how clear glass is.
-defaults delete io.github.chloevpin.bloodcast.look >/dev/null 2>&1 || true
-"$tmp/drag"
-"$tmp/sharp"
-"$tmp/guides"
-"$tmp/swing"
-"$tmp/icons"
-"$tmp/optics"
-"$tmp/menu_bar" "$tmp/languages"
-"$tmp/settings" "$tmp/languages"
+# Four at once, for a Mac with 8 GB that runs the unit tests beside this. Each is compiled, also after one that fails, and what
+# clang says about one stays together.
+TMP=$tmp xargs -L 1 -P 4 sh -c 'name=$1; shift
+    code=0; said=$(clang "$@" -o "$TMP/$name" 2>&1) || code=1
+    [ -z "$said" ] || printf "%s\n" "$said"
+    [ $code = 0 ] || echo "FAIL  $name does not compile"
+    exit $code' build < "$tmp/builds"
+
+look() {
+    look="$tmp/Look.app/Contents/MacOS/look" code=0
+    "$look" -AppleAccentColor 3 62BA46 0 || code=1
+    "$look" -AppleAccentColor 2 FFC600 0 || code=1
+    # What this Mac is set to is no matter here, so the color of Bloodcast is only looked at where none was chosen.
+    defaults read -g AppleAccentColor >/dev/null 2>&1 || "$look" C8152F 1 || code=1
+    # Where the check kept how clear glass is.
+    defaults delete io.github.chloevpin.bloodcast.look >/dev/null 2>&1 || true
+    return $code
+}
+# These mostly wait, and look at how long something took. So nothing that works hard runs beside them.
+run install tests/native/install.sh
+for one in windows selected clipboard facts menusearch fetch system; do run $one "$tmp/$one"; done
+told
+for one in layouts liquid glass drag sharp guides icons swing optics; do run $one "$tmp/$one"; done
+run look look
+run menu_bar "$tmp/menu_bar" "$tmp/languages"
+run settings "$tmp/settings" "$tmp/languages"
 mkdir "$tmp/home"
-CFFIXED_USER_HOME="$tmp/home" "$tmp/films"
+run films env CFFIXED_USER_HOME="$tmp/home" "$tmp/films"
+told
+[ -n "$failed" ] || exit 0
+for name in $failed; do
+    cat "$tmp/$name.said"
+    echo "FAIL  $name ended with code $(cat "$tmp/$name.code")"
+done
+exit 1
