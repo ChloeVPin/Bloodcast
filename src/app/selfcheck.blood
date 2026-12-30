@@ -199,7 +199,9 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
         50 => p.visible
         51 => s.results.len() > 0u64 && shows_picture(s)
         55 => s.headless || Native.looking() == 0u64
-        76 | 110 | 111 => s.showing.over
+        // Its end has to be drawn, too, before a picture is kept of it.
+        76 => s.showing.over && !s.dirty
+        110 | 111 => s.showing.over
         109 => s.results.len() > 0u64 && listens_there(s)
         // It counts only what is in sight: the app once it was opened, and again after its restart.
         120 | 122 => Native.hide_app(OTHER_APP) > 0u64
@@ -837,6 +839,8 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             expect(mut c, "what runs is listed, an app and its helpers in one row", s.results.len() == 4u64 && s.results[0].title == "Browser" && s.results[2].title == "node")
             save_palette(mut c, s, p, "51-processes")
             update(mut s, .SetMode(.All))
+            // All used in the same second, or their order would hang on when this check was begun.
+            for h in mut s.habits { h.at = s.now }
             set_timer(mut s, Timer { secs: 240, name: "Tea" }, s.now)
             set_timer(mut s, Timer { secs: 5400 }, s.now)
             update(mut s, .SetQuery(""))
