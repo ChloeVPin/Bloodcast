@@ -105,6 +105,20 @@ int main(int n, char **with) {
         got = start(0, @[[@"w" stringByAppendingString:own]], tries, "yes");
         check("and one that it may write to it can change", [got containsString:@"wrote a file"] && ![got containsString:@"secret"] && ![got containsString:@"link"] && ![got containsString:@"started"]);
 
+        // One that is only a recipe is run by the program beside Bloodcast, in the same lock.
+        NSString *run = [g_folder stringByAppendingPathComponent:@"run"], *recipe = [g_folder stringByAppendingPathComponent:@"recipe.txt"];
+        NSString *runner = [NSBundle.mainBundle.executablePath.stringByDeletingLastPathComponent stringByAppendingPathComponent:@"recipe"];
+        [files removeItemAtPath:run error:nil];
+        [files copyItemAtPath:@(with[1]) toPath:runner error:nil];
+        check("an extension without a program and without a recipe does not start", ![start(0, @[], tries, "yes") containsString:@"READS"]);
+        symlink([own stringByAppendingPathComponent:@"private.txt"].fileSystemRepresentation, recipe.fileSystemRepresentation);
+        check("nor one whose recipe is a link", ![start(0, @[], tries, "yes") containsString:@"READS"]);
+        [files removeItemAtPath:recipe error:nil];
+        [@"[a]" writeToFile:recipe atomically:NO encoding:NSUTF8StringEncoding error:nil];
+        check("what follows a recipe gets out of nothing either", [start(0, @[], tries, "yes") isEqual:fine]);
+        [files removeItemAtPath:recipe error:nil];
+        [files moveItemAtPath:runner toPath:run error:nil];
+
         uint64_t talk = bloodcast_talk_open();
         NSData *p = parts(@[@"https://example.org/a", @"POST", @"X-Key: abc\nnonsense", @"{}", @"", @""]);
         bloodcast_talk_fetch(talk, p.bytes, p.length);

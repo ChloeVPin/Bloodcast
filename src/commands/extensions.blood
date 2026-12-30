@@ -103,6 +103,8 @@ pub struct ExtensionAct {
 
 pub struct ExtensionRow {
     pub title: str
+    /// What it is, right behind the title. What one compares is in the note, at the end.
+    pub beside: str = ""
     pub note: str = ""
     pub icon: str = ""
     pub section: str = ""
@@ -325,6 +327,7 @@ pub fn read_told(text: str) -> Told {
         }
         match word {
             "picture" => out.rows[n - 1u64].picture = unwritten(rest)
+            "beside" => out.rows[n - 1u64].beside = one_line(unwritten(rest), 300u64)
             "note" => out.rows[n - 1u64].note = one_line(unwritten(rest), 200u64)
             "icon" => out.rows[n - 1u64].icon = one_line(rest, MOST_ICON)
             "words" => out.rows[n - 1u64].words = one_line(rest, 400u64)
@@ -408,7 +411,7 @@ pub fn add_extended(mut out: Vec<ResultItem>, s: State, f: Search) {
     for i in 0..s.extending.told.rows.len() {
         let r = s.extending.told.rows[i]
         // It has chosen them for what is typed already.
-        let fit: Option<i64> = if live { .Some(0) } else { rank(f, fit_score(f, s, r.title, "${r.note} ${r.words}"), 0, "") }
+        let fit: Option<i64> = if live { .Some(0) } else { rank(f, fit_score(f, s, r.title, "${r.beside} ${r.note} ${r.words}"), 0, "") }
         let .Some(score) = fit else { continue }
         add(mut out, ResultItem {
             kind: .Extended, title: r.title.clone(), note: r.note.clone(), payload: if r.icon.len() > 0u64 { r.icon.clone() } else { icon.clone() }
@@ -521,7 +524,7 @@ pub fn load_extensions(mut problems: Vec<str>) -> Vec<Extension> needs { std.sys
         let stat = try std.sys.Fs.stat(about)
         let size: u64 = if stat is .Ok(st) { st.len } else { 0u64 }
         let text: str = if size > 0u64 && size <= MOST_ABOUT { std.sys.Fs.read_text(about) ?? "" } else { "" }
-        if read_extension(e.name, text) is .Some(x) { if std.sys.Fs.exists("$dir/${e.name}/run") ?? false {
+        if read_extension(e.name, text) is .Some(x) { if ["run", "recipe.txt"].any(|f| std.sys.Fs.exists("$dir/${e.name}/$f") ?? false) {
             read_settings(mut x, load_text("$dir/${e.name}/settings.txt"), load_text("${own_path("secrets")}/${e.name}.txt"))
             out.push(x)
             continue

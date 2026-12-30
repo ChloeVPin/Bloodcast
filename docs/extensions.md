@@ -10,6 +10,8 @@ An extension is a folder with a small program that Bloodcast starts, asks one th
   kept/         its own files, made by Bloodcast. An update leaves them alone
 ```
 
+One that only asks a site and shows what it says needs no program: a few lines in `recipe.txt` are enough. See [recipes](recipes.md).
+
 The name of the folder is its ID: `a-z`, `0-9` and `-`, at most 60. Every text below is one line. `\n` in it is a new line, `\\` a backslash. Words that Bloodcast does not know are passed over.
 
 ## about.txt
@@ -67,7 +69,8 @@ Its input is a list of parts, each after a line with its length in bytes. One th
 
 | Word | |
 | --- | --- |
-| `note`, `words` | What stands at its end, and more words that find it |
+| `beside` | What it is, right behind the name, as long as there is room |
+| `note`, `words` | What one compares, at its end: a number, a date, a state. And more words that find it |
 | `icon SIGN` | As in `about.txt`, or a color such as `#c8152f` |
 | `picture URL` | A picture in place of the sign, from a site that it needs or a file in `kept/` |
 | `tiles` | Before the first row: they stand beside each other, with their pictures |

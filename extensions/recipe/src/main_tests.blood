@@ -1,0 +1,97 @@
+namespace recipe
+
+priv const SHOP: str = """
+# A shop
+[find]
+when !typed
+  nothing Type what to look for
+else
+  fetch https://api.shop.example/find?q={typed}&n=50
+  each items
+    sort stars down
+    take 2
+    section {kind}
+    row {name}
+    note {stars|short|then:★ }{stars|short} · {made|date} · {gone}
+    icon {state|map:ok=#30a46c,*=#e5484d}
+    open {page}
+    copy {name}@{version}
+    label Copy Name and Version
+    open https://shop.example/by/{maker.name}
+    label Open Maker
+    go more {name}
+  end
+end
+[find more]
+fetch https://api.shop.example/one/{value}
+  header Authorization: Bearer {secret:key}
+  failed 404 It is gone
+page # {name}
+page {about|markdown}
+page
+page By {maker.name}
+copy {name}
+"""
+priv const ABOUT: str = "name The Shop\nneeds internet api.shop.example\nsetting key Key\nkind secret\ncommand find Find\nlive\n"
+priv const ITEMS: str = """
+{"items":[{"name":"b","stars":3,"kind":"Tools","made":"2026-05-12","state":"ok","version":"1.0","page":"https://shop.example/b"},{"name":"a/ü","stars":12400,"kind":"Tools","state":"no","maker":{"name":"M & N"}},{"stars":20000},{"name":"c","stars":1}]}
+"""
+
+priv fn said(typed: str, value: str, came: Vec<kit.Came>) -> str { cook(SHOP, ABOUT, kit.Ask { command: "find", typed: typed.clone(), value: value.clone(), came: came.clone() }).text }
+
+test "a recipe asks for what it needs, and then shows a row for each" {
+    assert said("", "", []) == "nothing Type what to look for\n"
+    assert said("a b&c", "", []) == "fetch https://api.shop.example/find?q=a%20b%26c&n=50\n"
+    assert said("a", "", [.Text(ITEMS)]) == "section Tools\nrow a/ü\nnote ★ 12.4K\nicon #e5484d\nopen https://shop.example/by/M%20%26%20N\nlabel Open Maker\ngo more a/ü\n"
+}
+
+test "the word at the start of a value chooses the block" {
+    assert said("", "more a/ü", []) == "fetch https://api.shop.example/one/a/%C3%BC\nheader Authorization: Bearer {secret:key}\n"
+    assert said("", "more x", [.Text("{\"name\":\"x\",\"about\":\"<p>Good &amp; small</p>\"}")]) == "page # x\\nGood & small\ncopy x\n"
+}
+
+test "what goes wrong is said in words, and a refused key leads to its setting" {
+    assert said("", "more x", [.Failed(404)]) == "nothing It is gone\n"
+    assert said("", "more x", [.Failed(401)]).contains("settings key\n")
+    assert said("a", "", [.Failed(1)]).starts_with("nothing The Shop is not reachable")
+    assert said("a", "", [.Text("<html>")]) == "nothing Nothing found\n"
+    assert said("a", "", [.Text("{\"items\":[]}")]) == "nothing Nothing found\n"
+}
+
+priv fn one(recipe: str, a: kit.Ask) -> str { cook("[x]\n$recipe\n[data list]\nAlpha\tone\nBeta\ttwo\n[data other]\n[1]\n", "name X", a).text }
+
+test "lines, pairs, tags, feeds and lists of its own" {
+    let a = kit.Ask { command: "x", came: [.Text("{\"a\":1,\"b\":{\"c\":2}}")] }
+    assert one("fetch https://x.example\neach pairs\nrow {key}\nnote {is.c}\nend", a) == "row a\nrow b\nnote 2\n"
+    assert one("run ls\neach lines\nrow {2}\nnote {nr}", kit.Ask { command: "x", came: [.Text("p q\n\nr s\n")] }) == "row q\nnote 1\nrow s\nnote 2\n"
+    assert one("fetch https://x.example\neach tags a\nrow {in|plain}\nopen {said|attribute:href}", kit.Ask { command: "x", came: [.Text("<a href=\"https://y.example\"><b>Y</b></a>")] }) == "row Y\nopen https://y.example\n"
+    let feed = "<rss><item><title>One &amp; two</title><link>https://z.example/1</link><pubDate>Tue, 29 Dec 2026 08:15:00 GMT</pubDate></item></rss>"
+    assert one("fetch https://x.example\neach feed\nrow {title}\nnote {date|date}\nopen {link}", kit.Ask { command: "x", came: [.Text(feed)] }) == "row One & two\nnote 29 Dec 2026\nopen https://z.example/1\n"
+    assert one("data list\neach lines\nmatch {1} {2}\nrow {1}\ncopy {2}", kit.Ask { command: "x", typed: "TWO" }) == "row Beta\ncopy two\n"
+}
+
+test "a line of JSON has its names" {
+    let a = kit.Ask { command: "x", came: [.Text("{\"m\":\"one\"}\n{\"m\":\"two\"}\n")] }
+    assert one("fetch https://x.example\neach lines\nrow {m}", a) == "row one\nrow two\n"
+}
+
+test "a body is JSON when it looks like it, a script keeps its quotes, and conditions compare" {
+    let a = kit.Ask { command: "x", typed: "say \"hi\"" }
+    assert one("fetch https://x.example\nmethod POST\nbody {\"q\":\"{typed}\"}", a) == "fetch https://x.example\nmethod POST\nbody {\"q\":\"say \\\\\"hi\\\\\"\"}\n"
+    assert one("script tell app \"X\" to find \"{typed}\"", a) == "script tell app \"X\" to find \"say \\\\\"hi\\\\\"\"\n"
+    let k = Known { ask: a, here: [kit.json("{\"n\":5,\"s\":\"Open\",\"no\":false}")] }
+    assert is_so(k, "n > 4") && !is_so(k, "n < 5") && is_so(k, "s = Open") && is_so(k, "s has pen") && is_so(k, "!no") && !is_so(k, "gone") && is_so(k, "s != Closed")
+}
+
+test "two answers at once, each under its name" {
+    let text = "fetch https://x.example/a\nas one\nalso https://x.example/b\nas two\nrow {one.n} {two.n}"
+    assert one(text, kit.Ask { command: "x" }) == "fetch https://x.example/a\nfetch https://x.example/b\n"
+    assert one(text, kit.Ask { command: "x", came: [.Text("{\"n\":1}"), .Text("{\"n\":2}")] }) == "row 1 2\n"
+}
+
+test "something to do says how it went" {
+    let text = "[do x star]\nfetch https://x.example/{value}\nmethod PUT\nsay Starred"
+    assert cook(text, "name X", kit.Ask { does: true, command: "x", value: "star a/b" }).text == "fetch https://x.example/a/b\nmethod PUT\n"
+    assert cook(text, "name X", kit.Ask { does: true, command: "x", value: "star a/b", came: [.Text("")] }).text == "say Starred\n"
+    assert cook(text, "name X", kit.Ask { does: true, command: "x", value: "star a/b", came: [.Failed(500)] }).text.starts_with("say X has a problem")
+}

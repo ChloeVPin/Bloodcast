@@ -21,6 +21,7 @@ install -Dsm755 bloodcast "$ROOT/bin/bloodcast"
 install -Dm644 assets/linux/bloodcast.desktop "$ROOT/share/applications/bloodcast.desktop"
 install -Dm644 assets/icon.png "$ROOT/share/icons/hicolor/512x512/apps/bloodcast.png"
 install -Dm644 assets/linux/Inter.ttf "$ROOT/share/bloodcast/Inter.ttf"
+scripts/make-recipe.sh "$ROOT/share/bloodcast/recipe"
 python3 scripts/texts.py pack "$ROOT/share/bloodcast/languages"
 install -Dm644 assets/linux/bloodcast-symbolic.svg "$ROOT/share/icons/hicolor/symbolic/apps/bloodcast-symbolic.svg"
 install -Dm644 -t "$ROOT/share/doc/bloodcast" LICENSE THIRD_PARTY.md

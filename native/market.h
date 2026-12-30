@@ -126,7 +126,7 @@ static bool market_managed(int old, int stage, bool *kept) {
         if (fstatat(old, name, &st, AT_SYMLINK_NOFOLLOW)) { ok = false; break; }
         if (!strcmp(name, "kept") && S_ISDIR(st.st_mode)) { *kept = true; continue; }
         if (!S_ISREG(st.st_mode)) { ok = false; break; }
-        if (!strcmp(name, "run") || !strcmp(name, "about.txt")) files++;
+        if (!strcmp(name, "run") || !strcmp(name, "recipe.txt") || !strcmp(name, "about.txt")) files++;
         else if (!strcmp(name, "settings.txt") || !strcmp(name, ".DS_Store")) {
             // The same file, with the original name intact until the swap succeeds.
             if (linkat(old, name, stage, name, 0)) { ok = false; break; }
@@ -169,7 +169,7 @@ static bool market_publish(int dir, const char *temp, int stage, const char *id,
 static void market_clear(int dir, const char *temp) {
     int left = openat(dir, temp, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
     if (left < 0) return;
-    static const char *const ours[] = { "run", "about.txt", "license.txt", "settings.txt", ".DS_Store" };
+    static const char *const ours[] = { "run", "recipe.txt", "about.txt", "license.txt", "settings.txt", ".DS_Store" };
     for (unsigned i = 0; i < sizeof ours / sizeof *ours; i++) unlinkat(left, ours[i], 0);
     unlinkat(left, "kept", AT_REMOVEDIR);
     close(left);
@@ -221,8 +221,11 @@ static bool market_put(MarketJob *j) {
     snprintf(task, sizeof task, "install-%s", j->id);
     if (!market_temp(temp, task) || mkdirat(dir, temp, 0700)) { close(dir); return false; }
     int stage = openat(dir, temp, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    // One that is only a recipe is run by Bloodcast's own program, on every system.
+    const char *file = strrchr(j->path, '/');
+    bool recipe = file && !strcmp(file, "/recipe.txt");
     bool ok = stage >= 0 &&
-        market_write(stage, "run", j->data, j->size, 0755) &&
+        market_write(stage, recipe ? "recipe.txt" : "run", j->data, j->size, recipe ? 0644 : 0755) &&
         market_write(stage, "about.txt", j->about, strlen(j->about), 0644) &&
         market_write(stage, "license.txt", j->license, strlen(j->license), 0644) &&
         market_publish(dir, temp, stage, j->id, j->update);

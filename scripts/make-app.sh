@@ -29,6 +29,9 @@ APP=dist/Bloodcast.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BUILT" "$APP/Contents/MacOS/bloodcast"
+# The small program that follows the recipes of extensions.
+scripts/make-recipe.sh "$APP/Contents/MacOS/recipe" "$ARCH"
+codesign --force --options runtime --sign "${BLOODCAST_SIGN_ID:--}" "$APP/Contents/MacOS/recipe"
 cp assets/Bloodcast.icns "$APP/Contents/Resources/Bloodcast.icns"
 cp LICENSE THIRD_PARTY.md "$APP/Contents/Resources/"
 # What’s New shows it when GitHub can’t be reached.

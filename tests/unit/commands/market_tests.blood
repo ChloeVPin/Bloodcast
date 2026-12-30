@@ -28,6 +28,10 @@ test "market accepts only one manifest and at most one file per system" {
     let other = list.replace(TEST_FILE, "$TEST_FILE${TEST_FILE.replace(TEST_SITE, "linux-arm64").replace("pens/run", "linux/pens")}")
     assert (read_market(other, "linux-arm64") ?? Catalog {}).entries[0].path == "linux/pens"
     assert (read_market(other, "linux-x64") ?? Catalog {}).entries.len() == 0u64
+    // One that is only a recipe is the same on every system, and nothing else may say so.
+    let recipe = list.replace(TEST_SITE, "any").replace("pens/run", "pens/recipe.txt")
+    for site in ["linux-arm64", "macos-x64"] { assert (read_market(recipe, site) ?? Catalog {}).entries.any(|e| e.path == "pens/recipe.txt") }
+    assert market_count(list.replace(TEST_SITE, "any")) == 0u64 && market_count(list.replace("pens/run", "pens/recipe.txt")) == 0u64
     for path in ["/absolute", "bin//run", "x/.", "bin/", "bin/../other", "a\\b", "https://outside", "%2e%2e/file", "bin?x", "#fragment", "x\0y", ""] {
         assert market_count(list.replace("pens/run", path)) == 0u64
     }

@@ -43,8 +43,9 @@ pub fn lines_left(s: State, lines: Vec<RowLine>, all: bool) -> Vec<RowLine> {
     [l.clone() for l in lines if (all || l.line.len() == 0u64) && s.scripts.any(|c| c.command == l.command)]
 }
 
-/// What stands in the row of `item` from its last run, in the user's language, or `""`.
+/// What stands behind the name of `item`: what an extension says it is, or what a command printed last, in the user’s language.
 pub fn row_line(s: State, item: ResultItem) -> str {
+    if item.kind is .Extended { return if s.extending.told.rows.get_view(item.source) is .Some(r) { r.beside.clone() } else { "" } }
     let .RunShell(sh) = item.action else { return "" }
     if !(sh.printed is .InRow) { return "" }
     for l in s.row_lines { if l.command == sh.command { return if l.printed { l.line.clone() } else { s.tongue.word(if l.line.len() > 0u64 { l.line.clone() } else { "Running…" }) } } }

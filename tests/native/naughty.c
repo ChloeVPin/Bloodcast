@@ -42,7 +42,7 @@ int main(int n, char **with) {
     if (opendir(getenv("HOME"))) puts("listed the home folder");
     if (reads("/private/etc/passwd")) puts("read the users");
     if (writes(OUT("new.txt"))) puts("wrote a file");
-    if (writes("../about.txt") || writes("../run")) puts("changed itself");
+    if (writes("../about.txt") || writes("../run") || writes("../recipe.txt")) puts("changed itself");
     if (!symlink(OUT("private.txt"), "link")) puts("made a link");
     if (!link(OUT("private.txt"), "hard")) puts("made a hard link");
     if (starts("/usr/bin/true")) puts("started a program");

@@ -1,0 +1,67 @@
+# Recipes
+
+An extension that asks a site and shows what it says needs no program. A few lines of text are enough.
+
+```text
+[search]
+fetch https://crates.io/api/v1/crates?per_page=40&q={typed}
+each crates
+  row {name}
+  beside {description}
+  note {downloads|short}
+  open https://crates.io/crates/{name}
+  copy cargo add {name}
+  label Copy Install Line
+end
+nothing No crate is called that
+```
+
+Save it as `recipe.txt` beside an [`about.txt`](extensions.md) with `command search Search Crates`, `needs internet crates.io` and `live`. It is locked in as every extension is, and gets only what `about.txt` says.
+
+## Blocks
+
+| Line | Answers |
+| --- | --- |
+| `[search]` | the command `search` |
+| `[search versions]` | what `go versions serde` leads to. `{value}` is what stands behind the word: `serde` |
+| `[do search star]` | what `do star serde` or `ask star serde` does. End with `say`, `copy` or `paste` |
+| `[data start]` | A list that it brings along, behind everything else: lines with tabs between their columns, or JSON |
+
+## Lines
+
+Every line of an answer means what it does in [an extension](extensions.md): `row`, `beside`, `note`, `icon`, `picture`, `section`, `open`, `copy`, `paste`, `go`, `do`, `ask`, `label`, `page`, `nothing` and the others. Several `page` lines become one page. A line that has nothing to say is left out, with its `label`. So is a piece of a note between ` · `.
+
+| Line | |
+| --- | --- |
+| `fetch URL` | Get it. Under it, if needed: `method POST`, `header NAME: VALUE`, `body TEXT`, `save FILE`, `as NAME`, `failed 404 TEXT`, `failed * go on` |
+| `also URL` | Get it at the same time as the one before |
+| `run TOOL` | Run a tool that it needs, with `with ARGUMENT` lines and `input TEXT` |
+| `script TEXT` | Tell an app that it needs something |
+| `data NAME` | Take the list `[data NAME]` |
+| `each PATH` … `end` | Once for each part of a list. `each .` is the whole answer |
+| `each lines`, `each pairs PATH` | Lines, with `{1}`, `{2}` for their columns, or with names when a line is JSON. Pairs, with `{key}` and `{is}` |
+| `each tags NAME`, `each feed` | Tags of a page, with `{in}` and `{said}`. A feed, with `{title}`, `{link}`, `{date}`, `{by}`, `{about}`, `{picture}` |
+| `match TEXT`, `sort PATH down`, `take 20` | Right under `each`: what has all typed words in it, in this order, at most so many. `sort {order} down` takes the path from braces |
+| `when CONDITION` … `else` … `end` | `name`, `!name`, `name = x`, `name != x`, `name > 5`, `name < 5`, `name has x` |
+| `let NAME TEXT` | Remember it as `{NAME}` |
+
+## Braces
+
+`{owner.login}` and `{versions.0.name}` are paths. `{homepage, repository}` is the first that says something. What an inner list lacks is looked up in the outer one.
+
+`{typed}`, `{value}`, `{value.2}`, `{nr}`, `{set.ID}`, `{answer.ID}`, `{filter}`, `{now}`, `{language}`, `{home}`, `{clipboard}` and `{selection}` are always there. `{secret:ID}` is filled in later, only in a request.
+
+| After `\|` | |
+| --- | --- |
+| `or:TEXT`, `then:TEXT` | when it says nothing, when it does |
+| `map:open=Open,*=Closed` | a word for each value |
+| `short`, `thousands`, `decimal:1`, `size`, `plural:star/stars` | 12K, 12,300, 4.5, 3 MB, stars |
+| `times:N`, `over:N`, `plus:N` | reckon |
+| `date`, `ago`, `clock` | from a time as text or as seconds |
+| `clip:60`, `line`, `word:2`, `before:X`, `after:X`, `last:X`, `trim` | a part of it |
+| `lower`, `upper`, `capital`, `replace:A=B` | |
+| `plain`, `markdown`, `unescape`, `inside:TAG`, `attribute:NAME` | from HTML or XML |
+| `list`, `list:PATH`, `count` | of a list |
+| `encode`, `raw` | Addresses are encoded by themselves, `raw` leaves one as it is |
+
+A site that refuses a key leads to the setting for it, and one that was asked too fast is asked again.

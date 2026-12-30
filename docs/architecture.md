@@ -14,6 +14,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `src/settings` | Settings, its editor, and the setup |
 | `src/drawing` | Glass, icons and letters |
 | `native/mac`, `native/linux` | What `src` asks of each system. What both share is beside them |
+| `extensions` | A package of its own: `kit`, what every extension needs, and `recipe`, the small program beside Bloodcast that follows [recipes](recipes.md) |
 | `languages` | A file for each translation |
 | `scripts` | Building, packing, installing, and writing the generated files |
 

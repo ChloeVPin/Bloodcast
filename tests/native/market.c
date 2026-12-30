@@ -169,6 +169,18 @@ int main(int argc, char **argv) {
     assert(!bloodcast_market_trash((const uint8_t *)"home", 4, (const uint8_t *)"../pens", 7));
     assert(trash_pens());
     assert(!access("Trash/pens/run", F_OK) && !access("Trash/pens/kept", F_OK));
+    // One that is only a recipe has no program, and can become one with a program and back.
+    #define TEXT "pens\0bin/recipe.txt\0" HASH "\0name Pens\0terms"
+    assert(!rename("Trash/pens", "Trash/program"));
+    assert(market_write(AT_FDCWD, "store/bin/recipe.txt", "abc", 3, 0600));
+    assert(PUT(TEXT, 3, false));
+    assert(!stat("home/extensions/pens/recipe.txt", &st) && (st.st_mode & 0777) == 0644 && access("home/extensions/pens/run", F_OK));
+    assert(PUT(RECIPE, 3, true));
+    assert(!access("home/extensions/pens/run", F_OK) && access("home/extensions/pens/recipe.txt", F_OK));
+    assert(PUT(TEXT, 3, true));
+    assert(access("home/extensions/pens/run", F_OK));
+    check("recipe.txt", "abc");
+    assert(trash_pens());
     assert(!access("home/secrets/other.txt", F_OK));
     puts("ok: catalog, HTTPS handoff, cache, install, update, settings, secrets, power cut, Trash and rollback");
 }

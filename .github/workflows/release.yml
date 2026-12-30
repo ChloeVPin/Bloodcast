@@ -38,6 +38,7 @@ jobs:
       - run: blood check
       - run: blood lint
       - run: blood test
+      - run: cd extensions && blood check && blood test
       - name: Build and pack the app for each kind of Mac
         env:
           VERSION: ${{ steps.version.outputs.version }}

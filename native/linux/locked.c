@@ -217,8 +217,19 @@ static _Noreturn void failed(const char *line) {
     _exit(126);
 }
 
+// Its own program, or for an extension that is only a recipe the one of Bloodcast that follows recipes.
+static int program_of(int folder) {
+    int own = openat(folder, "run", O_PATH | O_NOFOLLOW | O_CLOEXEC);
+    struct stat st;
+    if (own >= 0 || errno != ENOENT || fstatat(folder, "recipe.txt", &st, AT_SYMLINK_NOFOLLOW) || !S_ISREG(st.st_mode)) return own;
+    char *path = bloodcast_own_file("recipe");
+    if (path) own = open(path, O_PATH | O_CLOEXEC);
+    free(path);
+    return own;
+}
+
 uint64_t bloodcast_locked(int folder, int kept, int in, char **argv, char **more) {
-    int program = openat(folder, "run", O_PATH | O_NOFOLLOW | O_CLOEXEC);
+    int program = program_of(folder);
     struct stat st;
     if (program < 0) return 0;
     if (fstat(program, &st) || !S_ISREG(st.st_mode)) { close(program); return 0; }

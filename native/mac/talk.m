@@ -186,11 +186,20 @@ static NSString *real(NSString *path) {
     return realpath(path.fileSystemRepresentation, out) ? [NSFileManager.defaultManager stringWithFileSystemRepresentation:out length:strlen(out)] : path;
 }
 
+// What is started for the extension in `folder`: its own program, or for one that is only a recipe the program of Bloodcast that
+// follows recipes. That one is let into the lock of the extension and learns no more than its own would.
+static NSString *program_of(NSString *folder) {
+    NSString *own = [folder stringByAppendingPathComponent:@"run"];
+    struct stat st;
+    if (!lstat(own.fileSystemRepresentation, &st) || lstat([folder stringByAppendingPathComponent:@"recipe.txt"].fileSystemRepresentation, &st) || !S_ISREG(st.st_mode)) return own;
+    return real([NSBundle.mainBundle.executablePath.stringByDeletingLastPathComponent stringByAppendingPathComponent:@"recipe"]);
+}
+
 // The rules for the extension in `folder`: it reads the system and itself, and writes to `kept`. `more` has the folders that it
 // said it needs, each with `r` or `w` in front. It never reads what is secret, links to nothing and starts nothing.
-static NSString *rules_for(NSString *folder, NSString *kept, NSArray<NSString *> *more) {
-    NSMutableString *r = [NSMutableString stringWithFormat:@"(version 1)(deny default)%@(allow process-exec* (literal %@))(allow file-read* (subpath %@))(allow file-read* file-write* (subpath %@))",
-        SYSTEM_READS, quoted([folder stringByAppendingPathComponent:@"run"]), quoted(folder), quoted(kept)];
+static NSString *rules_for(NSString *program, NSString *folder, NSString *kept, NSArray<NSString *> *more) {
+    NSMutableString *r = [NSMutableString stringWithFormat:@"(version 1)(deny default)%@(allow process-exec* file-read* (literal %@))(allow file-read* (subpath %@))(allow file-read* file-write* (subpath %@))",
+        SYSTEM_READS, quoted(program), quoted(folder), quoted(kept)];
     for (NSString *one in more) {
         if (one.length < 3) continue;
         NSString *path = quoted(real([one substringFromIndex:1]));
@@ -224,7 +233,7 @@ uint64_t bloodcast_talk_start(uint64_t talk, const uint8_t *more, size_t more_le
     // It could have made a link of it, to be let in elsewhere.
     struct stat st;
     if (lstat(kept.fileSystemRepresentation, &st) || !S_ISDIR(st.st_mode)) return 0;
-    NSString *rules = rules_for(folder, kept, parts_of(more, more_len)), *program = [folder stringByAppendingPathComponent:@"run"];
+    NSString *program = program_of(folder), *rules = rules_for(program, folder, kept, parts_of(more, more_len));
     const char *argv[20] = { "sandbox-exec", "-p", rules.UTF8String, program.fileSystemRepresentation };
     int n = 4;
     for (NSUInteger i = 1; i < p.count; i++) argv[n++] = p[i].UTF8String;

@@ -53,7 +53,7 @@ pub struct Market {
 priv fn file_for_system(line: str) -> bool {
     let fields = line.split(" ")
     if fields.len() != 5u64 || fields[2].len() > 7u64 || fields[3].len() != 64u64 { return false }
-    if !(fields[1] is "macos-arm64" | "macos-x64" | "linux-arm64" | "linux-x64") { return false }
+    if !(fields[1] is "macos-arm64" | "macos-x64" | "linux-arm64" | "linux-x64" | "any") || (fields[1] == "any") != fields[4].ends_with("/recipe.txt") { return false }
     let bytes = std.text.parse_u64(fields[2]) ?? 0u64
     if bytes == 0u64 || bytes > 4194304u64 { return false }
     for i in 0..64u64 {
@@ -103,7 +103,7 @@ priv fn offer_in(id: str, text: str, system: str) -> Option<Offer> {
         let fields = line.split(" ")
         if seen.contains(fields[1]) { return .None }
         seen.push(fields[1].clone())
-        if fields[1] == system {
+        if fields[1] == system || fields[1] == "any" {
             path = fields[4].clone()
             digest = std.text.ascii_lower_str(fields[3])
             bytes = std.text.parse_u64(fields[2]) ?? 0u64

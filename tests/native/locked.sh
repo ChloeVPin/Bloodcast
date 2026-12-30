@@ -20,3 +20,8 @@ ln -s "$own/secrets/other.txt" "$ext/kept/trap"
 "$cc" -std=gnu23 -Wall -Wextra -ffunction-sections -fdata-sections -Wl,--gc-sections -Ibuild/protocols $(pkg-config --cflags dbus-1) \
     tests/native/locked.c native/linux/base.c native/linux/launch.c native/linux/locked.c native/linux/talk.c -pthread -o "$tmp/locked"
 (cd "$own" && HOME="$own" BLOODCAST_TEST_SECRET=mine "$tmp/locked")
+# The same for one that is only a recipe: the program that follows it is let in as its own would be.
+mkdir -p "$own/.local/share/bloodcast"
+mv "$ext/run" "$own/.local/share/bloodcast/recipe"
+echo '[a]' > "$ext/recipe.txt"
+(unset XDG_DATA_HOME; cd "$own" && HOME="$own" BLOODCAST_TEST_SECRET=mine "$tmp/locked")

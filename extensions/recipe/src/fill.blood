@@ -1,0 +1,264 @@
+/// Filling in what stands in braces: `{name}`, `{stars|short}`, `{state|map:open=Open,*=Closed}`.
+namespace recipe
+
+/// How what is filled in has to be written where it goes.
+@derive(Copy, Eq)
+pub enum Into {
+    Text
+    Address
+    Json
+    Script
+}
+
+/// What a recipe can name: the parts of the answers, from the innermost list outwards, and what it called something.
+pub struct Known {
+    pub ask: kit.Ask
+    /// What the row before handed over, without the word that chose the block.
+    pub value: str = ""
+    pub here: Vec<kit.Json> = []
+    pub named: Vec<(str, kit.Json)> = []
+    /// The number of the element in its list, from 1.
+    pub nr: u64 = 0
+}
+
+/// A text with its braces filled in, and whether there was one, all of them had something, and any had.
+pub struct Filled {
+    pub text: str = ""
+    pub asked: u64 = 0
+    pub had: u64 = 0
+}
+
+/// Whether a line is worth showing: it has nothing to fill in, or something was there for it.
+pub fn Filled.says(f: Filled) -> bool { f.asked == 0u64 || f.had > 0u64 }
+pub fn Filled.whole(f: Filled) -> bool { f.asked == f.had }
+
+/// Where the brace that opens at `from` is closed, or the end.
+priv fn closed(text: str, from: u64) -> u64 {
+    let open: u64 = 0
+    for i in from..text.len() {
+        if text.byte(i) == 123u8 { open += 1u64 }
+        if text.byte(i) == 125u8 {
+            open -= 1u64
+            if open == 0u64 { return i }
+        }
+    }
+    text.len()
+}
+
+/// Whether what stands in braces is a name, and not a piece of JSON or CSS.
+priv fn is_name(b: u8) -> bool { (b >= 97u8 && b <= 122u8) || (b >= 65u8 && b <= 90u8) || (b >= 48u8 && b <= 57u8) || b == 46u8 || b == 95u8 || b == 64u8 }
+
+pub fn fill(k: Known, text: str, into: Into) -> Filled {
+    let out = Filled {}
+    let at: u64 = 0
+    let from: u64 = 0
+    while at < text.len() {
+        let b = text.byte(at)
+        if b == 92u8 && at + 1u64 < text.len() && (text.byte(at + 1u64) == 110u8 || text.byte(at + 1u64) == 116u8) && !(into is .Json) {
+            out.text.push(text[from..at])
+            out.text.push(if text.byte(at + 1u64) == 110u8 { "\n" } else { "\t" })
+            at += 2u64
+            from = at
+            continue
+        }
+        if b != 123u8 || at + 1u64 >= text.len() || !is_name(text.byte(at + 1u64)) {
+            at += 1u64
+            continue
+        }
+        let end = closed(text, at)
+        if end == text.len() { break }
+        out.text.push(text[from..at])
+        let inner = text[at + 1u64..end].clone()
+        at = end + 1u64
+        from = at
+        if inner.starts_with("secret:") {
+            // Bloodcast fills that in. Nobody here learns it.
+            out.text.push("{$inner}")
+            continue
+        }
+        if inner.starts_with("base64:") {
+            out.text.push("{base64:${fill(k, inner[7u64..], .Text).text}}")
+            continue
+        }
+        let (said, raw) = value_of(k, inner)
+        out.asked += 1u64
+        if said.len() > 0u64 { out.had += 1u64 }
+        out.text.push(if raw || (into is .Address && out.text.len() == 0u64) { said } else { written_for(said, into, out.text.contains("?")) })
+    }
+    out.text.push(text[from..])
+    out
+}
+
+priv fn written_for(said: str, into: Into, behind: bool) -> str {
+    match into {
+        .Text => said.clone()
+        // A path keeps its slashes. Behind the question mark they are letters like others.
+        .Address => if behind { kit.encoded(said) } else { std.text.join([kit.encoded(p) for p in said.split("/")], "/") }
+        .Json => {
+            let whole = kit.in_json(said)
+            whole[1u64..whole.len() - 1u64].clone()
+        }
+        .Script => said.replace("\\", "\\\\").replace("\"", "\\\"")
+    }
+}
+
+/// What `inner` stands for: a path, and what is done with it. The second says that it goes in as it is.
+pub fn value_of(k: Known, inner: str) -> (str, bool) {
+    let steps = inner.split("|")
+    // Of several places the first that says something.
+    let part = kit.json("")
+    for place in steps[0u64].split(",") {
+        part = part_at(k, place.trim())
+        if part.there() && part.text().len() > 0u64 { break }
+    }
+    let said = part.text().replace("\u{200B}", "").trim_end().clone()
+    let raw = false
+    for i in 1u64..steps.len() {
+        let step = steps[i].clone()
+        let at = std.text.find(step, ":") ?? step.len()
+        let name = step[0u64..at].trim().clone()
+        let with = if at < step.len() { step[at + 1u64..].clone() } else { "" }
+        match name {
+            "raw" => raw = true
+            "count" => said = "${count_of(part)}"
+            "list" => said = std.text.join(names_in(part, with), ", ")
+            "or" => if said.len() == 0u64 { said = with }
+            "then" => said = if holds(said) { with } else { "" }
+            _ => if said.len() > 0u64 { said = changed(k.ask, said, name, with) }
+        }
+    }
+    (said, raw)
+}
+
+/// The texts in a list, or what stands at `path` in each of its parts.
+priv fn names_in(part: kit.Json, path: str) -> Vec<str> {
+    let out: Vec<str> = []
+    for one in part.list("") {
+        let said = if path.len() > 0u64 { one.say(path) } else { one.text() }
+        if said.len() > 0u64 { out.push(said) }
+    }
+    out
+}
+
+priv fn count_of(part: kit.Json) -> u64 {
+    let n = part.list("").len()
+    if n > 0u64 { n } else { part.pairs("").len() }
+}
+
+/// Whether a value means yes.
+pub fn holds(said: str) -> bool { said.len() > 0u64 && said != "false" && said != "0" && said != "null" }
+
+priv fn text_part(text: str) -> kit.Json { kit.json(kit.in_json(text)) }
+
+/// The part of the answers that `path` names.
+pub fn part_at(k: Known, path: str) -> kit.Json {
+    let first = (path.split(".")[0u64]).clone()
+    let rest = if first.len() < path.len() { path[first.len() + 1u64..].clone() } else { "" }
+    if path == "." { return if k.here.len() > 0u64 { k.here[k.here.len() - 1u64].clone() } else { kit.json("") } }
+    let special: Option<str> = match first {
+        "typed" => Option.Some(k.ask.typed.clone())
+        "value" => Option.Some(piece(k.value, rest, "\t"))
+        "nr" => Option.Some("${k.nr}")
+        "set" => Option.Some(kit.setting(k.ask, rest))
+        "answer" => Option.Some(kit.answered(k.ask, rest))
+        "now" | "language" | "home" | "filter" | "clipboard" | "selection" => Option.Some(kit.fact(k.ask, first))
+        _ => .None
+    }
+    if special is .Some(said) && !(rest.len() == 0u64 && said.len() == 0u64 && (first == "value" || first == "filter")) { return text_part(said) }
+    for i in 0u64..k.named.len() {
+        let (name, there) = k.named[k.named.len() - 1u64 - i].clone()
+        if name == first { return if rest.len() > 0u64 { there.at(rest) } else { there } }
+    }
+    for i in 0u64..k.here.len() {
+        let one = k.here[k.here.len() - 1u64 - i].clone()
+        // A line of text has columns, by their number.
+        if i == 0u64 && (std.num.parse_u64(path) ?? 0u64) > 0u64 {
+            let line = one.text()
+            if line.len() > 0u64 { return text_part(piece(line, path, "\t")) }
+        }
+        let found = one.at(path)
+        if found.there() { return found }
+    }
+    kit.json("")
+}
+
+/// Piece number `nr` of `text`, from 1, or all of it. Without a `between` in it the pieces are its words.
+priv fn piece(text: str, nr: str, between: str) -> str {
+    if nr.len() == 0u64 { return text.clone() }
+    let n = std.num.parse_u64(nr) ?? 0u64
+    let all = if text.contains(between) { [p.clone() for p in text.split(between)] } else { [w.clone() for w in text.split(" ") if w.len() > 0u64] }
+    if n == 0u64 || n > all.len() { "" } else { all[n - 1u64].trim().clone() }
+}
+
+/// A time in words of a site, or as a number of seconds or thousandths.
+priv fn moment(said: str) -> Option<i64> {
+    let n = std.num.parse_i64(said) ?? 0
+    if n > 100000000000 { return .Some(n / 1000) }
+    if n > 100000000 { return .Some(n) }
+    kit.time_of(said)
+}
+
+priv fn number(said: str) -> f64 { std.num.parse_f64(said.replace(",", "")) ?? 0.0 }
+priv fn bare(n: f64) -> str { kit.decimal(n, 6u64).replace(",", "") }
+
+/// `said` after the step `name`.
+priv fn changed(a: kit.Ask, said: str, name: str, with: str) -> str {
+    match name {
+        "short" => kit.short(number(said).to_i64())
+        "thousands" => kit.thousands(number(said).to_i64())
+        "decimal" => kit.decimal(number(said), std.num.parse_u64(with) ?? 2u64)
+        "size" => kit.size(number(said).to_i64())
+        "times" => bare(number(said) * number(with))
+        "over" => if number(with) == 0.0 { "" } else { bare(number(said) / number(with)) }
+        "plus" => bare(number(said) + number(with))
+        "plural" => {
+            let two = with.split("/")
+            kit.plural(number(said).to_i64(), two[0u64], if two.len() > 1u64 { two[1u64].clone() } else { "" })
+        }
+        "date" => if moment(said) is .Some(t) { kit.date(t, if said.len() > 10u64 { kit.zone(a) } else { 0 }) } else { "" }
+        "ago" => if moment(said) is .Some(t) { kit.ago(a, t) } else { "" }
+        "clock" => if moment(said) is .Some(t) { kit.clock(t, kit.zone(a)) } else { "" }
+        "clip" => kit.clipped(said, std.num.parse_u64(with) ?? 80u64)
+        "plain" => kit.plain(said)
+        "markdown" => kit.markdown_of(said)
+        "unescape" => kit.unescaped(said)
+        "inside" => kit.inside(said, with)
+        "attribute" => kit.attribute(said, with)
+        "lower" => said.lower()
+        "upper" => said.upper()
+        "capital" => {
+            let end = said.floor_char_boundary(4u64)
+            for (at, _) in said.char_indices() { if at > 0u64 { end = at; break } }
+            "${said[0u64..end].upper()}${said[end..]}"
+        }
+        "trim" => said.trim().clone()
+        "line" => if said.lines().len() > 0u64 { (said.lines()[0u64]).clone() } else { "" }
+        "word" => piece(said, with, "\t")
+        "before" => said[0u64..std.text.find(said, with) ?? said.len()].clone()
+        "after" => if said.contains(with) { said[(std.text.find(said, with) ?? 0u64) + with.len()..].clone() } else { "" }
+        "last" => {
+            let all = said.split(with)
+            all[all.len() - 1u64].clone()
+        }
+        "replace" => {
+            let at = std.text.find(with, "=") ?? with.len()
+            said.replace(with[0u64..at], if at < with.len() { with[at + 1u64..] } else { "" })
+        }
+        "map" => mapped(said, with)
+        "encode" => kit.encoded(said)
+        _ => said.clone()
+    }
+}
+
+/// `a=A,b=B,*=C`: what stands for `said`, or what stands for everything else, or itself.
+priv fn mapped(said: str, with: str) -> str {
+    let other = said.clone()
+    for pair in with.split(",") {
+        let at = std.text.find(pair, "=") ?? pair.len()
+        let to = if at < pair.len() { pair[at + 1u64..].clone() } else { "" }
+        let from = pair[0u64..at].trim()
+        if from == said { return to }
+        if from == "*" { other = to }
+    }
+    other
+}
