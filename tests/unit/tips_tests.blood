@@ -33,3 +33,12 @@ test "sums of money keep their sign, and are copied without commas" {
     assert (answer("$1,000,000 * 5%", Moment {}) ?? Answer { text: "" }).copy == "$50000"
     for q in ["$5", "$$HOME", "100 usd to eur", "$5 + €3", "$100"] { assert bill(q) == "none" }
 }
+
+test "taking included tax or tip out of a bill" {
+    for q in ["119 - 19% vat", "119 minus 19% vat", "119 less vat of 19%", "119 incl 19%", "119 without 19%", "119 excluding 19% vat", "vat 19% in 119", "remove 19% from 119"] {
+        assert bill(q) == "100" && bill_note(q) == "Tax 19"
+    }
+    assert bill("100 - 10% tax") == "90.91" && bill("100 - 10% tip") == "90.91"
+    assert bill("119 - 19%") == "96.39" && bill("119 + 19% vat") == "141.61"
+    assert bill("119 without 19% battery") == "none"
+}

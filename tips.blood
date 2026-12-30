@@ -78,6 +78,7 @@ priv struct Bill {
     parts: f64 = 1.0
     /// The question was for the tip or the tax itself.
     only: bool = false
+    included: bool = false
 }
 
 @derive(Copy, Eq)
@@ -103,12 +104,24 @@ priv fn read_bill(mut r: Reader) -> Option<Bill> {
     let _ = r.any("what is|whats|how much is|calculate|a|the")
     let _ = r.any("a|the")
     let start = r.at
+    if r.phrase("remove") {
+        let share = r.percent()?
+        let _ = r.any("tax|vat")
+        if !r.phrase("from") { return .None }
+        let base = r.amount()?
+        return if r.done() { .Some(Bill { base, tax: share, included: true }) } else { .None }
+    }
     // 20% tip on $45, tip 20% on $45, 15% off $80
     let first: Option<Extra> = r.extra()
     if first is .Some(.Off) { return .None }
     let share = r.percent()
     if share is .Some(_) && first is .None { first = r.extra() }
     if first is .Some(what) {
+        if r.phrase("in") {
+            let .Some(tax) = share else { return .None }
+            let base = r.amount()?
+            return if r.done() && what is .Tax { .Some(Bill { base, tax, included: true }) } else { .None }
+        }
         let _ = r.any("on a|on|of a|off of|off|of|for|from")
         let .Some(base) = r.amount() else { return .None }
         if share is .None {
@@ -142,15 +155,27 @@ priv fn Reader.rest_of(mut r: Reader, move b: Bill, split: bool) -> Option<Bill>
         }
         if each { return .None }
         let _ = r.any("and|,")
-        let joined = r.any("plus|with|and|including|less|minus|+|-|at|after|a")
+        let minus = r.any("less|minus|-")
+        let included = r.any("incl|including|without|excluding")
+        let joined = minus || included || r.any("plus|with|and|+|at|after|a")
         let _ = r.any("a|an")
         if r.percent() is .Some(share) {
-            let .Some(what) = r.extra() else { return .None }
+            let kind = r.extra()
+            if kind is .None && !included { return .None }
+            let what = kind ?? Extra.Tax
+            if (minus || included) && !(what is .Off) {
+                if bill.tax + bill.tip > 0.0 || !r.done() { return .None }
+                bill.included = true
+            }
             bill.take(what, share)
         } else if joined {
             let .Some(what) = r.extra() else { return .None }
             let _ = r.any("of")
             let .Some(share) = r.percent() else { return .None }
+            if (minus || included) && !(what is .Off) {
+                if bill.tax + bill.tip > 0.0 || !r.done() { return .None }
+                bill.included = true
+            }
             bill.take(what, share)
         } else { return .None }
     }
@@ -161,6 +186,14 @@ priv fn bill_answer(mut r: Reader) -> Option<Answer> {
     let .Some(b) = read_bill(mut r) else { return .None }
     if b.off == 0.0 && b.tax == 0.0 && b.tip == 0.0 && b.parts == 1.0 { return .None }
     let sign = b.base.sign.clone()
+    if b.included {
+        // Only a single included charge has an unambiguous base.
+        if b.off != 0.0 || b.parts != 1.0 || b.only || (b.tax > 0.0 && b.tip > 0.0) { return .None }
+        let net = b.base.value / (1.0 + b.tax + b.tip)
+        let text = cents_text(net, sign)
+        let label = if b.tip > 0.0 { "Tip" } else { "Tax" }
+        return .Some(paid(text, "$label ${cents_text(b.base.value - net, sign)}", text))
+    }
     let net = b.base.value * (1.0 - b.off)
     let tax = net * b.tax
     // A tip is for the meal, not for the tax on it.
