@@ -516,6 +516,14 @@ void bloodcast_pictures_unpack(const uint8_t *bytes, size_t len) {
 static NSMutableDictionary<NSString *, id> *g_thumbs;
 static NSMutableSet<NSString *> *g_making;
 
+// The colors as they are, without how much of them is seen.
+static void straighten(uint8_t *out, size_t count) {
+    for (size_t i = 0; i < count; i++) {
+        uint8_t *p = out + i * 4;
+        if (p[3] > 0 && p[3] < 255) for (int k = 0; k < 3; k++) p[k] = (uint8_t)MIN(255, (p[k] * 255 + p[3] / 2) / p[3]);
+    }
+}
+
 static void fill_thumb(CGImageRef image, double w, double h, double scale, double radius, uint8_t *out) {
     size_t pw = (size_t)lround(w * scale), ph = (size_t)lround(h * scale);
     CGColorSpaceRef cs = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
@@ -535,10 +543,7 @@ static void fill_thumb(CGImageRef image, double w, double h, double scale, doubl
     CGContextRestoreGState(c);
     CGPathRelease(round_);
     CGContextRelease(c);
-    for (size_t i = 0; i < pw * ph; i++) {
-        uint8_t *p = out + i * 4;
-        if (p[3] > 0 && p[3] < 255) for (int k = 0; k < 3; k++) p[k] = (uint8_t)MIN(255, (p[k] * 255 + p[3] / 2) / p[3]);
-    }
+    straighten(out, pw * ph);
 }
 
 #include "extension_pictures.inc"

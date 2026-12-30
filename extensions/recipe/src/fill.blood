@@ -184,6 +184,7 @@ pub fn value_of(k: Known, inner: str) -> (str, bool) {
         if with.contains("{") && (name == "or" || name == "then" || name == "replace" || name == "times" || name == "over" || name == "plus" || name == "later" || name == "pad" || name == "repeat" || name == "base" || name == "from" || name == "draw") { with = fill(k, with, .Text).text }
         match name {
             "raw" => raw = true
+            "json" => said = if part.there() { indented(part.written()) } else { "" }
             "count" => said = "${count_of(part)}"
             "sum" => {
                 let sum = 0.0
@@ -203,6 +204,38 @@ pub fn value_of(k: Known, inner: str) -> (str, bool) {
         }
     }
     (said, raw)
+}
+
+/// JSON as a person reads it: each part on a line of its own, two spaces further in than what it is in.
+priv fn indented(text: str) -> str {
+    let out = ""
+    let depth: u64 = 0
+    let quoted = false
+    let escaped = false
+    let from: u64 = 0
+    for i in 0u64..text.len() {
+        let c = text.byte(i)
+        if quoted {
+            if escaped { escaped = false } else if c == 92u8 { escaped = true } else if c == 34u8 { quoted = false }
+            continue
+        }
+        if c == 34u8 { quoted = true; continue }
+        let opens = c == 123u8 || c == 91u8
+        let closes = c == 125u8 || c == 93u8
+        let space = c == 32u8 || c == 10u8 || c == 9u8 || c == 13u8
+        if !(opens || closes || space || c == 44u8 || c == 58u8) { continue }
+        out = "$out${text[from..i]}"
+        from = i + 1u64
+        if opens {
+            depth += 1u64
+            out = "$out${text[i..i + 1u64]}\n${"  ".repeat(depth)}"
+        } else if closes {
+            if depth > 0u64 { depth -= 1u64 }
+            out = "$out\n${"  ".repeat(depth)}${text[i..i + 1u64]}"
+        } else if c == 44u8 { out = "$out,\n${"  ".repeat(depth)}" }
+        else if c == 58u8 { out = "$out: " }
+    }
+    "$out${text[from..]}"
 }
 
 /// The texts in a list, or what stands at `path` in each of its parts.
@@ -230,6 +263,8 @@ pub fn part_at(k: Known, path: str) -> kit.Json {
     let first = (path.split(".")[0u64]).clone()
     let rest = if first.len() < path.len() { path[first.len() + 1u64..].clone() } else { "" }
     if path == "." { return if k.here.len() > 0u64 { k.here[k.here.len() - 1u64].one.clone() } else { kit.json("") } }
+    // `{.language}` is what the element itself says, where a name alone is one that is always there.
+    if path.starts_with(".") { return if k.here.len() > 0u64 { k.here[k.here.len() - 1u64].one.at(path[1u64..]) } else { kit.json("") } }
     // What the recipe itself named comes before all that is always there.
     for i in 0u64..k.named.len() {
         // It can be a whole answer, so nothing of it is copied before it is the right one.

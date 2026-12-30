@@ -423,3 +423,36 @@ test "what an element lacks comes from those around it, however deep" {
     let a = kit.Ask { command: "x", came: [.Text(came)] }
     assert one("fetch https://a.example\neach list\neach in\nrow {x} {name} {of} {0}\nbeside {nowhere}\nend\nrow {name} {of}\nend\nrow {of}", a) == "row 1 A all nought\nrow 2 B all nought\nrow A all\nrow all\n"
 }
+
+test "a point in front asks the element itself" {
+    let a = kit.Ask { command: "x", facts: [("language", "en")], came: [.Text("[{\"language\":\"de\",\"in\":{\"now\":\"5\"}},{\"in\":{}}]")] }
+    assert one("fetch https://a.example\neach .\nrow {language}\nbeside {.language} {.in.now}\nend", a) == "row en\nbeside de 5\nrow en\n"
+}
+
+test "tools run beside each other" {
+    let a = kit.Ask { command: "x", typed: "a b" }
+    assert one("each words {typed}\nalso run ls\nwith {.}\nend", a) == "run ls\nwith a\nrun ls\nwith b\n"
+}
+
+test "what says the same is listed once" {
+    let a = kit.Ask { command: "x", typed: "b A a c B" }
+    assert one("each words {typed}\nonce {.}\ntake 2\nrow {.}\nend", a) == "row b\nrow A\n"
+    assert one("each words {typed}\nonce same\nrow {.}\nend", a) == "row b\n"
+}
+
+test "a switch that is off is not so, under either of its words" {
+    let about = "name A\nsetting s S\nkind switch\ncommand c C\n"
+    let recipe = "[c]\nwhen set.s\n  row bare\nend\nwhen set.s = on\n  row on\nend\nwhen set.s != off\n  row kept\nend\n"
+    assert cook(recipe, about, kit.Ask { command: "c", facts: [("set", "s yes")] }).text == "row bare\nrow on\nrow kept\n"
+    assert cook(recipe, about, kit.Ask { command: "c", facts: [("set", "s no")] }).text == "nothing Nothing found\n"
+}
+
+test "a file can be the body" {
+    let a = kit.Ask { command: "x" }
+    assert one("fetch https://x.example\nmethod PUT\nsend /tmp/update.bin", a) == "fetch https://x.example\nmethod PUT\nsend /tmp/update.bin\n"
+}
+
+test "a part can be shown as the JSON it is" {
+    let a = kit.Ask { command: "x", came: [.Text("{\"a\":[1,\"x, y\"]}")] }
+    assert one("fetch https://x.example\nas doc\nrow {doc|json|replace:\\n=/}", a) == "row {/  \"a\": [/    1,/    \"x, y\"/  ]/}\n"
+}

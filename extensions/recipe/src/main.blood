@@ -276,14 +276,16 @@ fn source(mut run: Run, steps: Vec<Step>, at: u64, end: u64) {
                     }
                     return
                 }
-                if steps[at].word == "script" || steps[at].word == "run" { no_answer(mut run) } else { tell_why(mut run, code) }
+                if steps[at].word == "script" || steps[at].word == "run" || steps[at].said.starts_with("run ") { no_answer(mut run) } else { tell_why(mut run, code) }
             }
         }
         return
     }
     run.waits = true
-    let word = if steps[at].word == "also" { "fetch" } else { steps[at].word.clone() }
-    let what = fill(run.k, steps[at].said, if word == "fetch" { .Address } else if word == "script" { .Script } else { .Text }).text
+    // `also run TOOL` starts a tool beside the others.
+    let tool = steps[at].word == "also" && steps[at].said.starts_with("run ")
+    let word = if tool { "run" } else if steps[at].word == "also" { "fetch" } else { steps[at].word.clone() }
+    let what = fill(run.k, if tool { steps[at].said[4u64..].clone() } else { steps[at].said.clone() }, if word == "fetch" { .Address } else if word == "script" { .Script } else { .Text }).text
     match word {
         "fetch" => kit.fetch(mut run.r, what)
         "script" => kit.script(mut run.r, what)
@@ -365,12 +367,13 @@ pub fn is_so(k: Known, said: str) -> bool {
     let words = said.split(" ")
     if words.len() >= 2u64 {
         let sign = words[1u64].clone()
+        let switch = words[0u64].starts_with("set.")
         let left = value_of(k, words[0u64]).0
         let behind = words[0u64].len() + sign.len() + 2u64
         let right = if behind < said.len() { fill(k, said[behind..].trim(), .Text).text } else { "" }
         match sign {
-            "=" => return left == right
-            "!=" => return left != right
+            "=" => return left == right || switch && switched(left) == switched(right)
+            "!=" => return left != right && !(switch && switched(left) == switched(right))
             ">" => return (std.num.parse_f64(left) ?? 0.0) > (std.num.parse_f64(right) ?? 0.0)
             "<" => return (std.num.parse_f64(left) ?? 0.0) < (std.num.parse_f64(right) ?? 0.0)
             "in" => return is_kept(k.kept, right, left)
@@ -379,14 +382,18 @@ pub fn is_so(k: Known, said: str) -> bool {
         }
     }
     let not = said.starts_with("!")
-    let (value, _) = value_of(k, if not { said[1u64..].clone() } else { said.clone() })
-    holds(value) != not
+    let name = if not { said[1u64..].clone() } else { said.clone() }
+    let (value, _) = value_of(k, name)
+    (holds(value) && !(name.starts_with("set.") && switched(value) == "off")) != not
 }
 
+/// A switch is kept as `yes` or `no`, and a recipe may say `on` or `off`.
+priv fn switched(said: str) -> str { match said { "yes" => "on", "no" => "off", _ => said.clone() } }
+
 /// Go through a list: `each PATH`, `each lines`, `each pairs PATH`, `each tags NAME`, `each feed`. Right behind it can stand
-/// `match TEXT` (every typed word has to be in it), `sort PATH` with `down`, and `take 30`. The path can come from braces.
+/// `match TEXT` (every typed word has to be in it), `once TEXT` (only the first of those that say the same), `sort PATH` with `down`, and `take 30`. The path can come from braces.
 fn each(mut run: Run, steps: Vec<Step>, at: u64, end: u64) {
-    let body = belongs(steps, at + 1u64, end, ["match", "sort", "reverse", "take", "shuffle"])
+    let body = belongs(steps, at + 1u64, end, ["match", "once", "sort", "reverse", "take", "shuffle"])
     // Of a long list, only the lines that can match are read: one of columns alone lacks no word that its line lacks.
     let words: Vec<str> = []
     for n in at + 1u64..body {
@@ -400,6 +407,7 @@ fn each(mut run: Run, steps: Vec<Step>, at: u64, end: u64) {
             "take" => most = std.num.parse_u64(if said.contains("{") { fill(run.k, said, .Text).text } else { said }) ?? most
             "shuffle" => all = shuffled(run.k, all)
             "reverse" => all.reverse()
+            "once" => all = only_once(run.k, all, said)
             "match" => all = [one.clone() for one in all if matches(run.k, one, said)]
             "sort" => {
                 let how = if said.contains("{") { fill(run.k, said, .Text).text } else { said }
@@ -440,6 +448,18 @@ priv fn with_one(k: Known, one: kit.Json) -> Known {
 priv fn matches(k: Known, one: kit.Json, said: str) -> bool {
     let text = fill(with_one(k, one), said, .Text).text.lower()
     k.ask.typed.lower().split(" ").all(|w| w.len() == 0u64 || text.contains(w))
+}
+
+priv fn only_once(k: Known, all: Vec<kit.Json>, said: str) -> Vec<kit.Json> {
+    let seen = Map.new<str, bool>()
+    let out: Vec<kit.Json> = []
+    for one in all {
+        let text = fill(with_one(k, one), said, .Text).text.lower()
+        if seen.contains(text) { continue }
+        seen.insert(text, true)
+        out.push(one.clone())
+    }
+    out
 }
 
 priv fn sorted(k: Known, all: Vec<kit.Json>, path: str, down: bool) -> Vec<kit.Json> {

@@ -5,6 +5,7 @@
 #include <stdatomic.h>
 #include "stand_ins.inc"
 #include "../../native/kept_picture.inc"
+#include "../../native/drawn_picture.inc"
 
 uint64_t bloodcast_trash(const uint8_t *path, size_t n) { (void)path, (void)n; return 0; }
 
@@ -108,6 +109,18 @@ static void check_pictures(void) {
     [fs removeItemAtPath:root error:nil];
 }
 
+static bool drawing(const char *text) { return is_drawing((const uint8_t *)text, strlen(text)); }
+
+// What is a drawing, and which of them are signs in one color.
+static void check_drawings(void) {
+    check(drawing("\n<?xml version=\"1.0\"?><!-- made by hand --><svg></svg>") && drawing("<svg viewBox=\"0 0 1 1\"/>"), "a drawing was not seen as one");
+    check(!drawing("\x89PNG <svg") && !drawing("<html></html>") && !drawing("<!DOCTYPE svg [<!ENTITY a \"aa\">]><svg>&a;</svg>") && !drawing(""), "something else was taken for a drawing");
+    uint8_t black[] = { 0, 0, 0, 255, 0, 0, 0, 0, 200, 0, 0, 20 }, red[] = { 200, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0 }, none[12] = {};
+    check(is_sign(black, 3) && !is_sign(red, 3) && !is_sign(none, 3), "a sign in one color was not told from a picture");
+    in_ink(black, 2, 0x102030);
+    check(black[0] == 0x10 && black[2] == 0x30 && black[3] == 255 && black[4] == 0 && black[7] == 0, "a sign did not get its ink");
+}
+
 int main(void) {
     @autoreleasepool {
         g_plain = (void *)method_setImplementation(class_getClassMethod(NSURLSessionConfiguration.class, @selector(ephemeralSessionConfiguration)), (IMP)made_up);
@@ -118,7 +131,7 @@ int main(void) {
         check(get(@"/long", 1 << 20) == -1 && g_sent < 8 << 20, "a server that says how much it sends was listened to");
         check(get(@"/endless", 1 << 20) == -1 && g_sent < 8 << 20, "a server that sends on and on was listened to");
     }
-    @autoreleasepool { check_wanted(); check_pictures(); }
+    @autoreleasepool { check_wanted(); check_pictures(); check_drawings(); }
     if (!g_failed) puts("fetch ok");
     return g_failed;
 }
