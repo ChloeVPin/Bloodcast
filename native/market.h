@@ -1,4 +1,4 @@
-// A single purchase or catalog read at a time. Included by each system's fetcher so that HTTPS always
+// A single install or catalog read at a time. Included by each system's fetcher so that HTTPS always
 // uses its bounded, cookie-free, no-redirect path. Only the worker opens the catalog or changes a program.
 #include <dirent.h>
 #include <errno.h>
@@ -92,18 +92,21 @@ typedef struct {
     char *id, *path, *sha, *about, *license;
     void *data;
     size_t size, expected;
-    bool update, online, cache;
+    uint64_t catalog;
+    bool update, online, cache, downloading;
     time_t when;
 } MarketJob;
 
 // Never discard an unexpected file in a hand-made extension. An update can replace only what we ship.
 static bool market_managed(int old, bool *kept) {
-    DIR *dir = fdopendir(dup(old));
-    if (!dir) return false;
+    int copy = dup(old);
+    if (copy < 0) return false;
+    DIR *dir = fdopendir(copy);
+    if (!dir) { close(copy); return false; }
     int files = 0;
     bool ok = true;
     struct dirent *e;
-    while ((e = readdir(dir))) {
+    while ((errno = 0, e = readdir(dir))) {
         const char *name = e->d_name;
         if (!strcmp(name, ".") || !strcmp(name, "..")) continue;
         struct stat st;
@@ -113,6 +116,7 @@ static bool market_managed(int old, bool *kept) {
         if (!strcmp(name, "run") || !strcmp(name, "about.txt")) files++;
         else if (strcmp(name, "license.txt")) { ok = false; break; }
     }
+    if (errno) ok = false;
     closedir(dir);
     return ok && files == 2;
 }
@@ -128,12 +132,19 @@ static bool market_publish(int dir, const char *temp, int stage, const char *id,
             return false;
         }
     }
+    if (!kept && mkdirat(stage, "kept", 0700)) {
+        if (old >= 0) close(old);
+        return false;
+    }
 #ifdef __APPLE__
     bool ok = !renameatx_np(dir, temp, dir, id, update ? RENAME_SWAP : RENAME_EXCL);
 #else
     bool ok = !renameat2(dir, temp, dir, id, update ? RENAME_EXCHANGE : RENAME_NOREPLACE);
 #endif
-    if (!ok && kept) renameat(stage, "kept", old, "kept");
+    if (!ok) {
+        if (kept) renameat(stage, "kept", old, "kept");
+        else unlinkat(stage, "kept", AT_REMOVEDIR);
+    }
     if (old >= 0) close(old);
     return ok;
 }
@@ -208,6 +219,10 @@ static void market_cache(MarketJob *j, bool write_it) {
 static MarketJob *market_job;
 static _Atomic int64_t market_result;
 
+// Runs the same pure reader the tests use. Only a handle crosses threads.
+extern uint64_t bloodcast_market_index(const uint8_t *bytes, size_t size, uint64_t arm);
+static uint64_t market_arm(void);
+
 static void *market_work(void *arg) {
     MarketJob *j = arg;
     if (j->cache && j->data) {
@@ -217,7 +232,9 @@ static void *market_work(void *arg) {
     }
     if (j->cache) market_cache(j, false);
     else if (!j->online) j->data = market_file(j->place, j->path, j->expected, &j->size, NULL);
-    bool ok = j->data && (j->id ? market_put(j) : !memchr(j->data, 0, j->size));
+    if (!j->id && j->data && !memchr(j->data, 0, j->size))
+        j->catalog = bloodcast_market_index(j->data, j->size, market_arm());
+    bool ok = j->id ? market_put(j) : j->catalog != 0;
     market_result = ok ? (int64_t)j->size : 0;
     market_wake();
     return NULL;
@@ -230,7 +247,17 @@ static void market_start(MarketJob *j) {
     else market_result = 0;
 }
 
+// The main thread can give a chosen install priority over an outstanding list refresh.
+// Its callback still owns the abandoned job until the request ends.
+uint64_t bloodcast_market_defer(void) {
+    if (!market_job || market_job->id || !market_job->downloading) return 0;
+    market_job = NULL;
+    return 1;
+}
+
 static void market_received(MarketJob *j, const void *bytes, size_t n) {
+    if (j != market_job) { market_free(j); return; }
+    j->downloading = false;
     if (n && n <= j->expected && (j->data = malloc(n))) {
         memcpy(j->data, bytes, n);
         j->size = n;
@@ -238,7 +265,7 @@ static void market_received(MarketJob *j, const void *bytes, size_t n) {
     market_start(j);
 }
 
-uint64_t bloodcast_market_arm(void) {
+static uint64_t market_arm(void) {
 #if defined(__aarch64__) || defined(__arm64__)
     return 1;
 #else
@@ -282,6 +309,7 @@ uint64_t bloodcast_market_begin(const uint8_t *place, size_t plen, const uint8_t
     if (j->online && !j->cache) {
         char url[4620];
         snprintf(url, sizeof url, "%s/%s", j->place, j->path);
+        j->downloading = true;
         market_download(url, j->expected, j);
     } else market_start(j);
     return 1;
@@ -292,11 +320,8 @@ fail:
 
 int64_t bloodcast_market_size(void) { return market_result; }
 
-uint64_t bloodcast_market_take(uint8_t *out, size_t cap) {
-    MarketJob *j = market_job;
-    if (!j || market_result <= 0 || j->id || j->size > cap) return 0;
-    memcpy(out, j->data, j->size);
-    return j->size;
+uint64_t bloodcast_market_catalog(void) {
+    return market_job && market_result > 0 ? market_job->catalog : 0;
 }
 
 int64_t bloodcast_market_finish(uint64_t keep) {

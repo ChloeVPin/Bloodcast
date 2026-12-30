@@ -898,7 +898,10 @@ pub fn more_place(s: State) -> Root {
 }
 
 /// How wide a menu is.
-pub fn menu_w(s: State) -> f32 { if s.tongue.wide { MENU_WIDER } else { MENU_W } }
+pub fn menu_w(s: State) -> f32 {
+    if s.mode is .Market && s.menu.asks && s.tongue.code.len() > 0u64 { return 360.0 }
+    if s.tongue.wide { MENU_WIDER } else { MENU_W }
+}
 
 /// Put the open menu at the pointer, or else at the selected row: over the button that it grows out of, above
 /// the row where there is no room below, and beside the list in a view. No choice is ever under the pointer, only the

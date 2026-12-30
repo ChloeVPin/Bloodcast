@@ -22,7 +22,11 @@ priv fn example_market(mut s: State) {
 
 fn check_market(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native, std.sys.Stdio } {
     match c.step {
-        160 => update(mut s, .SetMode(.Market))
+        160 => {
+            // Leave the example of a Bloodcast update behind. Here it is an extension that can be updated.
+            s.news.latest = ""
+            update(mut s, .SetMode(.Market))
+        }
         161 => {
             save_palette(mut c, s, p, "94-market-soon")
             example_market(mut s)

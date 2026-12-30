@@ -5,6 +5,11 @@
 #include <stdatomic.h>
 #include "stand_ins.inc"
 
+uint64_t bloodcast_market_index(const uint8_t *bytes, size_t size, uint64_t arm) {
+    (void)bytes, (void)size, (void)arm;
+    return 0;
+}
+
 static _Atomic long g_sent, g_stops;
 enum { PART = 1 << 16, ENDS = 32 << 20 };
 

@@ -69,10 +69,14 @@ test "market shows every permission before installation and goes back to the sam
 
 test "market keeps updates first, asks for new access and confirms removal with Cancel selected" {
     let s = in_market()
-    let .Some(pens) = read_extension("pens", PENS) else { assert false
-        return }
-    let .Some(old) = read_extension("ink", INK.replace("1.0.0", "0.9.0").replace("needs clipboard", "")) else { assert false
-        return }
+    let .Some(pens) = read_extension("pens", PENS) else {
+        assert false
+        return
+    }
+    let .Some(old) = read_extension("ink", INK.replace("1.0.0", "0.9.0").replace("needs clipboard", "")) else {
+        assert false
+        return
+    }
     s.extensions = [pens, old]
     rebuild(mut s)
     assert s.results[0].section == "Updates" && s.results[1].section == "Installed"
@@ -96,4 +100,25 @@ test "market keeps updates first, asks for new access and confirms removal with 
     assert s.market.pending == .Some(1u64) && s.market.review is .None
     update(mut s, .ActivateSelected)
     assert is_extending(s) && extension_place(s).command == "fill"
+}
+
+test "market groups interleaved entries and never offers an older version" {
+    let s = in_market()
+    let third = "extension pencil\n$PENS${TEST_FILE}license MIT\nkind colors\n"
+    s.market.catalog = read_market("${market_test_list()}$third", TEST_SITE) ?? Catalog {}
+    rebuild(mut s)
+    assert s.results.len() == 3u64 && s.results[0].section == "Colors" && s.results[1].section == "Colors"
+    let .Some(e) = read_extension("pens", PENS.replace("1.2.3", "1.2.4")) else {
+        assert false
+        return
+    }
+    s.extensions = [e]
+    rebuild(mut s)
+    assert s.results[0].section == "Installed"
+    update(mut s, .OpenActions)
+    assert !s.menu.items.any(|m| m.label == "Update")
+    update(mut s, .CloseMenu)
+    market_removed(mut s, "/private/example/extensions/pens")
+    rebuild(mut s)
+    assert s.extensions.len() == 0u64 && s.results[0].section == "Colors"
 }

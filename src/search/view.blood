@@ -140,7 +140,7 @@ fn more_button(mut v: ui.View<Msg>, s: State, face: ui.StyleId, dots: ui.StyleId
 
 /// How much of that button shows. Native glass lies over the rows and is not cut where they fade, so it fades by itself.
 fn more_shown(s: State) -> f32 {
-    if s.sel >= s.results.len() || previewing(s) { return 0.0 }
+    if s.sel >= s.results.len() || previewing(s) || s.market.review is .Some(_) { return 0.0 }
     let y = more_place(s).y
     let top = top_fade(s)
     let from_top = if top <= 0.0 { 1.0 } else { (y - HEADER_H) / top }
@@ -265,6 +265,7 @@ priv fn spoken_selection(s: State) -> str {
     if s.results.get_view(s.sel) is .Some(item) {
         let kind = if item.kind is .Calculator { if item.note.len() > 0u64 { item.note.clone() } else { "answer" } } else if item.kind is .MenuItem { spoken_menu_item(s, item) } else if item.kind is .Timer { spoken_left(s, item) } else if is_watch(item) && s.watch is .Some(_) { spoken_watch(s) } else if item.kind is .Meaning { item.section.clone() } else { said_row_note(s, item) }
         let about = if kind.len() > 0u64 { ", ${s.tongue.say(kind)}" } else { "" }
+        if item.kind is .Market && market_about(s, item).len() > 0u64 { about.push(", ${market_about(s, item)}") }
         if row_line(s, item).len() > 0u64 { about.push(", ${row_line(s, item)}") }
         // What Up put back into the search is news too.
         let back = if s.sel == 0u64 && is_recalled(s) { "${s.query}. " } else { "" }
@@ -288,6 +289,10 @@ pub fn key_hints(s: State) -> Vec<(str, str)> {
         return out
     }
     if s.results.get_view(s.sel) is .Some(item) {
+        if s.market.review is .Some(_) {
+            if !(item.action is .None) { out.push(("↩", primary_label(s, item))) }
+            return out
+        }
         // A tile has no room for a name.
         if item.kind is .Emoji { out.push(("", item.title.clone())) }
         if !(s.mode is .All) || item.kind is .Meaning {

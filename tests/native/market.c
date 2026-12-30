@@ -6,6 +6,11 @@
 #include <string.h>
 #include "../../native/market.h"
 
+uint64_t bloodcast_market_index(const uint8_t *bytes, size_t size, uint64_t arm) {
+    (void)arm;
+    return size == 6 && !memcmp(bytes, "sample", 6) ? 42 : 0;
+}
+
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t ready = PTHREAD_COND_INITIALIZER;
 static bool done;
@@ -19,7 +24,10 @@ static void market_wake(void) {
 
 static char *market_cache_dir(void) { return strdup("cache"); }
 
+static MarketJob *held;
+
 static void market_download(const char *url, size_t limit, MarketJob *job) {
+    if (!strcmp(url, "https://slow.example.org/list.txt")) { held = job; return; }
     assert(!strcmp(url, "https://example.org/items/list.txt") && limit == MARKET_LIST);
     market_received(job, "sample", 6);
 }
@@ -32,10 +40,7 @@ static bool request(const char *place, const char *recipe, size_t n, size_t size
     done = false;
     pthread_mutex_unlock(&lock);
     bool ok = bloodcast_market_size() > 0;
-    if (ok && !n) {
-        uint8_t buf[8] = {};
-        assert(bloodcast_market_take(buf, 8) == 6 && !memcmp(buf, "sample", 6));
-    }
+    if (ok && !n) assert(bloodcast_market_catalog() == 42);
     bloodcast_market_finish(0);
     return ok;
 }
@@ -58,6 +63,12 @@ int main(int argc, char **argv) {
     assert(market_write(AT_FDCWD, "store/list.txt", "sample", 6, 0600));
     assert(request("store", "", 0, 0, false));
     assert(request("https://example.org/items", "", 0, 0, true));
+    const uint8_t slow[] = "https://slow.example.org";
+    assert(bloodcast_market_begin(slow, sizeof slow - 1, NULL, 0, NULL, 0, 0, 1));
+    assert(held && bloodcast_market_defer() && !bloodcast_market_defer());
+    assert(request("store", "", 0, 0, false));
+    market_received(held, "late", 4);
+    assert(!market_job);
     MarketJob list = { .place = "https://example.org/items", .data = "sample", .size = 6 };
     market_cache(&list, true);
     assert(request(list.place, "", 0, 0, false));
@@ -78,8 +89,16 @@ int main(int argc, char **argv) {
     check("run", "abc");
     check("about.txt", "name Pens");
     check("license.txt", "terms");
-    assert(!mkdir("home/extensions/pens/kept", 0700));
+    assert(!stat("home/extensions/pens/kept", &st) && S_ISDIR(st.st_mode));
     assert(market_write(AT_FDCWD, "home/extensions/pens/kept/drawing", "mine", 4, 0600));
+    // Fail the final directory swap after kept has been handed over.
+    int parent = open("home/extensions", O_DIRECTORY | O_RDONLY);
+    assert(parent >= 0 && !mkdirat(parent, ".stage", 0700));
+    int staging = openat(parent, ".stage", O_DIRECTORY | O_RDONLY);
+    assert(staging >= 0 && !market_publish(parent, ".missing", staging, "pens", true));
+    close(staging);
+    close(parent);
+    check("kept/drawing", "mine");
     assert(!PUT("pens\0bin/run\0bad\0wrong\0b", 3, true));
     check("about.txt", "name Pens");
     check("kept/drawing", "mine");
