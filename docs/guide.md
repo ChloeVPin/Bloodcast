@@ -36,7 +36,7 @@ Bloodcast shows examples itself: type `?`, or `help timer` for those about somet
   Hide from Search in Cmd+K leaves out what you never want to see, until you choose Show Again in Settings, Search.
 - **An alias.** A short name of your own, such as `dc` for Discord. It puts that result first.
 - **A sum.** `1,000 x 3`, `100 + 10%`, `sqrt(81)`, `255 in hex`. Start with `=` when it could be something else, as in `=24/7`.
-- **A conversion.** `500 km to mi`, `5'11" in cm`, `100 c to f`, `100 Mbps to MB/s`. An amount alone, such as `10 km` or `72 f`, is shown in the unit that others use for it.
+- **A conversion.** `500 km to mi`, `5'11" in cm`, `100 c to f`, `100 Mbps to MB/s`. An amount alone, such as `10 km` or `72 f`, is shown in the unit that others use for it. Amounts can be reckoned with: `3.5 m * 2`, `10 cm + 5%`, and `3.5 m x 4.2 m` for an area.
 - **A currency.** `100 usd to eur`, `$20 + 15% in pounds`, once you turn it on in Settings, Search. `100 usd in` lists what you can convert to. The rates are for information: a bank or a card uses its own.
 - **A date or a time.** `days until march 3`, `3 weeks from today`, `9am to 5:30pm`, `time in tokyo`, `3pm london in new york`.
 - **A bill.** `20% tip on $45`, `$120 split 4 ways`, `15% off $80`.
@@ -180,7 +180,7 @@ Search for Menu Items, or give it a shortcut in Settings, Shortcuts. It lists wh
 
 ## Bookmarks
 
-Search for Bookmarks, or give it a shortcut. It finds those of Chrome, Edge, Brave, Vivaldi, Opera, Chromium and Firefox by name, site or folder. Return opens one in your default browser. Bloodcast reads them when the view opens and keeps none. Firefox saves its own once a day, so new ones come later. Safari's need access to your whole disk, which Bloodcast doesn't ask for.
+Search for Bookmarks, or give it a shortcut. It finds those of Chrome, Edge, Brave, Vivaldi, Opera, Chromium, Firefox and Zen by name, site or folder. Return opens one in your default browser. Bloodcast reads them when the view opens and keeps none. Firefox and Zen save theirs once a day, so new ones come later. Safari's need access to your whole disk, which Bloodcast doesn't ask for.
 
 ## Recent Projects
 

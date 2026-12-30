@@ -34,8 +34,20 @@ Chromium|.config/chromium
 Chromium|snap/chromium/common/chromium
 Chromium|.var/app/org.chromium.Chromium/config/chromium
 """
-priv const FIREFOX_MAC: str = "Library/Application Support/Firefox/Profiles"
-priv const FIREFOX_LINUX: [str; 4] = [".mozilla/firefox", ".config/mozilla/firefox", "snap/firefox/common/.mozilla/firefox", ".var/app/org.mozilla.firefox/.mozilla/firefox"]
+/// The same for Firefox and what is made from it.
+priv const FIREFOX_MAC: str = """
+Firefox|Firefox/Profiles
+Zen|zen/Profiles
+"""
+priv const FIREFOX_LINUX: str = """
+Firefox|.mozilla/firefox
+Firefox|.config/mozilla/firefox
+Firefox|snap/firefox/common/.mozilla/firefox
+Firefox|.var/app/org.mozilla.firefox/.mozilla/firefox
+Zen|.zen
+Zen|.config/zen
+Zen|.var/app/app.zen_browser.zen/.zen
+"""
 
 @derive(Eq)
 pub struct Bookmark {
@@ -211,28 +223,33 @@ priv fn bytes_of(path: str) -> Vec<u8> needs { std.sys.Fs } {
     []
 }
 
+/// Each browser in `list` and its folder.
+priv fn places_of(list: str, os: Os, home: str) -> Vec<(str, str)> needs { std.sys.Env } {
+    let out: Vec<(str, str)> = []
+    for line in list.lines() {
+        let p = line.split("|")
+        if p.len() == 2u64 { out.push((p[0].clone(), home_path(home, os.pick("Library/Application Support/${p[1]}", p[1])))) }
+    }
+    out
+}
+
 /// Read the bookmarks of every browser that has some.
 pub fn read_bookmarks(os: Os, home: str) -> Vec<Bookmark> needs { std.sys.Fs, std.sys.Env } {
     let out: Vec<Bookmark> = []
     if home.len() == 0u64 { return out }
-    for line in os.pick(CHROMIUM_MAC, CHROMIUM_LINUX).lines() {
-        let parts = line.split("|")
-        if parts.len() != 2u64 { continue }
-        let dir = home_path(home, os.pick("Library/Application Support/${parts[1]}", parts[1]))
+    for (browser, dir) in places_of(os.pick(CHROMIUM_MAC, CHROMIUM_LINUX), os, home) {
         // Opera has no profiles, or has the first one beside the others.
-        let _ = add_bookmarks(mut out, bytes_of(std.path.join(dir, "Bookmarks")), parts[0])
+        let _ = add_bookmarks(mut out, bytes_of(std.path.join(dir, "Bookmarks")), browser)
         for name in names_in(dir) {
-            if name == "Default" || name.starts_with("Profile ") { let _ = add_bookmarks(mut out, bytes_of("$dir/$name/Bookmarks"), parts[0]) }
+            if name == "Default" || name.starts_with("Profile ") { let _ = add_bookmarks(mut out, bytes_of("$dir/$name/Bookmarks"), browser) }
         }
     }
-    let places: Vec<str> = if os is .Linux { [p.clone() for p in FIREFOX_LINUX] } else { [FIREFOX_MAC.clone()] }
-    for place in places {
-        let dir = home_path(home, place)
+    for (browser, dir) in places_of(os.pick(FIREFOX_MAC, FIREFOX_LINUX), os, home) {
         for name in names_in(dir) {
             let backups = "$dir/$name/bookmarkbackups"
             let newest = newest_backup(names_in(backups))
             if newest.len() == 0u64 { continue }
-            if moz_unpacked(bytes_of("$backups/$newest")) is .Some(text) { let _ = add_bookmarks(mut out, text, "Firefox") }
+            if moz_unpacked(bytes_of("$backups/$newest")) is .Some(text) { let _ = add_bookmarks(mut out, text, browser) }
         }
     }
     out

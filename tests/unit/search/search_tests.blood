@@ -58,6 +58,8 @@ test "ascii case helpers" {
 
 test "accents do not matter and other scripts ignore case" {
     assert plain("Café Ø Łódź") == "Cafe O Lodz"
+    // Romanian has a comma below, and older texts a cedilla.
+    assert plain("Ședință Țară Şedinţă") == "Sedinta Tara Sedinta" && score("fisiere", "Fișiere") == 1000 && score("şedinţă", "Ședință") == 1000 && score("reporneste", "Repornește") == 1000
     assert plain("Cafe\u{301}") == "Cafe"
     assert score("cafe", "Café") == 1000 && score("CAFÉ", "cafe") == 1000
     assert score("музыка", "Музыка") == 1000

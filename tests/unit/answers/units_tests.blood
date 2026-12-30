@@ -186,3 +186,18 @@ test "ordinary searches have no answer" {
         "0 to 100", "two and a half men", "27 in monitor", "2 in 1", "1 in 5", "5 in c", "32 in tv", "5 feet apart"
     ] { assert answer(q, m) is .None }
 }
+
+test "amounts times, by and changed by a number" {
+    let said = ""
+    for c in [
+        ("350 cm + 1.2 m", "470 cm"), ("300/50 cm", "2.3622 in"), ("3.5 m * 2", "7 m"), ("2 * 3.5 m", "7 m"), ("2 × 3.5 m", "7 m"), ("120 cm / 4", "30 cm"), ("120 cm ÷ 4", "30 cm"), ("120 m2 / 3", "40 m²")
+        ("(3 + 2) m", "5 m"), ("10 cm + 5%", "10.5 cm"), ("3 kg - 10%", "2.7 kg"), ("20% of 350 m2", "70 m²"), ("3.5 m x 4.2 m", "14.7 m²"), ("3.5 m * 420 cm", "14.7 m²"), ("4 in x 6 in", "24 in²")
+        ("5 ft 11 * 2", "11.8333 ft"), ("3/4 cup * 2", "1.5 cups"), ("(2 m + 30 cm) * 4", "9.2 m"), ("1 h 30 min * 2", "3 hours"), ("60 km/h / 2", "30 km/h"), ("-3 m * 2", "-6 m"), ("3.5 m * 2 =", "7 m"), ("16 px * 1.5", "24 px")
+    ] { if right(c.0) != c.1 { said.push("${c.0} is ${right(c.0)}; ") } }
+    assert said == ""
+    // Sums that make no sense, what is no sum, and names.
+    for q in ["3 + 4 km", "4 / 2 m", "3.5 m / 0", "3.5 m *", "3 kg * 2 kg", "3 kg x 2 kg", "3 m x 2", "3 m x 2 kg", "5 m + 3", "20 c * 2", "100% of m", "((((((((((3 m) * 2", "iPhone 5 x 2", "5 m x", "3 m x 2 m x 4 m", "10% m"] {
+        if right(q) != "none" { said.push("$q is ${right(q)}; ") }
+    }
+    assert said == ""
+}

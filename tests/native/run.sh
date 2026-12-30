@@ -55,6 +55,7 @@ build signin -std=gnu2x -Wall -Wextra -Werror tests/native/signin.c
 build market -Wall -Wextra -Werror tests/native/market.c
 build runs $mac tests/native/runs.m
 build talk_linux -std=gnu23 -Wall -Wextra -Werror tests/native/talk_linux.c native/linux/talk.c
+build files $mac -framework QuickLookThumbnailing -framework QuickLookUI -framework UniformTypeIdentifiers -framework Vision -framework CoreServices -Wl,-undefined,dynamic_lookup tests/native/files.m
 build wallpaper $mac -framework ImageIO tests/native/wallpaper.m native/mac/wallpaper.m
 build converse -Wall -Wextra -Werror tests/native/converse.c
 build naughty -Wall -Wextra tests/native/naughty.c
@@ -90,7 +91,7 @@ look() {
 run install tests/native/install.sh
 mkdir "$tmp/market-test"
 run market "$tmp/market" "$tmp/market-test"
-for one in altered converse wallpaper windows selected clipboard facts menusearch fetch upload signin runs system; do run $one "$tmp/$one"; done
+for one in altered files converse wallpaper windows selected clipboard facts menusearch fetch upload signin runs system; do run $one "$tmp/$one"; done
 told
 for one in layouts liquid glass drag sharp guides icons kept swing optics; do run $one "$tmp/$one"; done
 # The largest picture of the icon was in there twice, nearly a megabyte that everyone downloads. See scripts/add-color.m.

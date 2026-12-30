@@ -102,6 +102,15 @@ test "browsers are read from where each keeps its files" {
         let all = read_bookmarks(.Linux, home)
         assert std.text.join([b.browser.clone() for b in all], " ") == "Chrome Chrome Chrome Chrome Opera Firefox Firefox Firefox Firefox"
         assert all[3].link == "https://a.example/p1" && all[4].link == "https://a.example/opera"
+        // Zen is made from Firefox.
+        for dir in ["Library/Application Support/zen/Profiles/x1.Default (release)", ".zen/x1.Default (release)"] {
+            std.sys.Fs.make_dir_all("/home/other/$dir/bookmarkbackups")?
+            std.sys.Fs.write("/home/other/$dir/bookmarkbackups/bookmarks-2026-12-27_4_x.jsonlz4", unpacked_file())?
+        }
+        for os in [Os.Mac, Os.Linux] {
+            let zen = read_bookmarks(os, "/home/other")
+            assert zen.len() == 4u64 && zen[0].browser == "Zen"
+        }
         assert read_bookmarks(.Linux, "$home/nobody").len() == 0u64 && read_bookmarks(.Linux, "").len() == 0u64
     }
 }

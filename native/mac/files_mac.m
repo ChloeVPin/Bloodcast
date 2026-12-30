@@ -76,9 +76,12 @@ static NSArray<NSString *> *scope_for(NSString *place) {
 // Parts of apps, caches and what tools keep for themselves are nobody's files.
 static bool is_clutter(NSString *path) {
     if ([path containsString:@"/node_modules/"] || [path containsString:@"/."] || [path containsString:@".app/"]) return true;
-    NSRange library = [path rangeOfString:@"/Library/"];
+    // Only the system's own and that of each person, since a folder of books may have the same name.
+    NSArray<NSString *> *parts = path.pathComponents;
+    bool library = [path hasPrefix:@"/Library/"] || [path hasPrefix:@"/System/Library/"] || [path hasPrefix:[NSHomeDirectory() stringByAppendingString:@"/Library/"]]
+        || (parts.count > 4 && [parts[1] isEqualToString:@"Users"] && [parts[3] isEqualToString:@"Library"]);
     // Files in iCloud Drive live there too.
-    return library.location != NSNotFound && ![path containsString:@"/Library/Mobile Documents/"] && ![path containsString:@"/Library/CloudStorage/"];
+    return library && ![path containsString:@"/Library/Mobile Documents/"] && ![path containsString:@"/Library/CloudStorage/"];
 }
 
 // How well a name fits: whole, from its start, from the start of a word, or anywhere.

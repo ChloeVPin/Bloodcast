@@ -151,6 +151,15 @@ test "scan_apps indexes bundles, subfolders, and ignores plain files" {
     }
 }
 
+test "apps in a folder within a folder" {
+    provide { std.sys.Env.Test, std.sys.MemFs } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        std.sys.Fs.make_dir_all("/Applications/Autodesk/AutoCAD 2027/AutoCAD 2027.app/Contents/Helper.app")?
+        std.sys.Fs.make_dir_all("/home/tester/Applications/Tools/New/Own.app")?
+        assert std.text.join([a.name.clone() for a in apps_there()], "|") == "AutoCAD 2027|Own"
+    }
+}
+
 test "load_commands seeds defaults and reloads edited files" {
     provide { std.sys.Env.Test, std.sys.MemFs } {
         std.sys.Env.Test.set("HOME", "/home/tester")

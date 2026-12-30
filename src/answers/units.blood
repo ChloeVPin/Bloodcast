@@ -433,7 +433,8 @@ priv fn convert_all(query: str) -> Option<Answer> {
             if a is .Some(_) { return a }
         }
     }
-    sum_up(q)
+    let sum = sum_up(q)
+    if sum is .Some(_) { sum } else { scale(q) }
 }
 
 /// `km to miles`, which is told for one of them, and `5 miles km`.
@@ -569,6 +570,172 @@ priv fn sum_up(q: str) -> Option<Answer> {
         if u.family == "time" || tried.contains(u.family) { continue }
         tried.push(u.family.clone())
         if quantity(all, u.family, q) is .Some(got) { if got.signed { return converted(all, got, got.unit) } }
+    }
+    .None
+}
+
+/// A step on the way through `(2 m + 30 cm) * 4`: a plain number, a percentage, or an amount.
+@derive(Copy)
+priv struct Term {
+    value: f64
+    size: f64
+    kind: TermKind
+    /// The unit it is shown in, for an amount.
+    unit: u64 = 0
+}
+
+@derive(Copy, Eq)
+priv enum TermKind {
+    Number
+    Percent
+    Amount
+    /// A length times a length.
+    Area
+}
+
+/// Reads such a sum in one family of units.
+priv struct Terms {
+    all: Vec<Unit>
+    family: str
+    text: str
+    at: u64 = 0
+    /// Whether something was multiplied, divided or changed by a percentage. Without that it is an amount alone, or a sum that `sum_up` knows.
+    scaled: bool = false
+    depth: u64 = 0
+}
+
+priv fn Terms.skip(mut r: Terms) { while r.at < r.text.len() && is_space(r.text.byte(r.at)) { r.at += 1 } }
+
+/// Go past `sign` when it is next.
+priv fn Terms.takes(mut r: Terms, sign: str) -> bool {
+    r.skip()
+    let end = r.at + sign.len()
+    if end > r.text.len() || !r.text.is_char_boundary(end) || !eq_ci(r.text[r.at..end], sign) { return false }
+    // A word ends where it ends.
+    if is_alpha(sign.byte(0u64)) && end < r.text.len() && is_letter(r.text.byte(end)) { return false }
+    r.at = end
+    true
+}
+
+/// Where the number at `from` ends. A fraction such as `3/4` is one when a unit follows it.
+priv fn Terms.number(r: Terms, from: u64) -> u64 {
+    let end = from
+    while end < r.text.len() && (digit_at(r.text, end) || ((r.text.byte(end) == 46u8 || r.text.byte(end) == 44u8) && digit_at(r.text, end + 1u64))) { end += 1 }
+    if end == from || end >= r.text.len() || r.text.byte(end) != 47u8 { return end }
+    let whole = end + 1u64
+    while digit_at(r.text, whole) { whole += 1 }
+    let unit = whole
+    while unit < r.text.len() && is_space(r.text.byte(unit)) { unit += 1 }
+    if whole > end + 1u64 && unit_at(r.all, r.family, r.text, unit) is .Some(_) { whole } else { end }
+}
+
+/// A number, a percentage, an amount such as `5 ft 11`, or a sum in parentheses.
+priv fn Terms.one(mut r: Terms) -> Option<Term> {
+    if r.takes("(") {
+        r.depth += 1
+        if r.depth > 8u64 { return .None }
+        let inner = r.sum()?
+        r.depth -= 1
+        if !r.takes(")") { return .None }
+        r.skip()
+        if !(inner.kind is .Number) { return .Some(inner) }
+        let .Some(unit) = unit_at(r.all, r.family, r.text, r.at) else { return .Some(inner) }
+        r.at = unit.1
+        r.scaled = true
+        let factor = r.all[unit.0].factor
+        return .Some(Term { value: inner.value * factor, size: inner.size * factor, kind: .Amount, unit: unit.0 })
+    }
+    let minus = r.takes("-")
+    r.skip()
+    let from = r.at
+    let end = r.number(from)
+    if end == from { return .None }
+    let .Ok(v) = try evaluate(r.text[from..end]) else { return .None }
+    r.at = end
+    let sign: f64 = if minus { -1.0 } else { 1.0 }
+    if r.takes("%") { return .Some(Term { value: sign * v / 100.0, size: v / 100.0, kind: .Percent }) }
+    r.skip()
+    let .Some(first) = unit_at(r.all, r.family, r.text, r.at) else {
+        r.at = end
+        return .Some(Term { value: sign * v, size: v, kind: .Number })
+    }
+    r.at = first.1
+    // Feet go on in inches.
+    loop {
+        let back = r.at
+        r.skip()
+        let more = r.number(r.at)
+        if more == r.at {
+            r.at = back
+            break
+        }
+        r.at = more
+        r.skip()
+        if unit_at(r.all, r.family, r.text, r.at) is .Some(next) { r.at = next.1 } else {
+            r.at = more
+            break
+        }
+    }
+    let q = quantity(r.all, r.family, r.text[from..r.at])?
+    .Some(Term { value: sign * q.value, size: q.size, kind: .Amount, unit: q.unit })
+}
+
+priv fn Terms.product(mut r: Terms) -> Option<Term> {
+    let a = r.one()?
+    loop {
+        let divides = r.takes("/")
+        let of = !divides && a.kind is .Percent && r.takes("of")
+        // Between two lengths, an x is a sign too.
+        let by = !divides && !of && (a.kind is .Amount) && r.takes("x")
+        if !divides && !of && !by && !r.takes("*") { return .Some(a) }
+        r.scaled = true
+        let b = r.one()?
+        if divides {
+            if b.kind is .Amount | .Area || b.value == 0.0 { return .None }
+            a = Term { value: a.value / b.value, size: a.size / std.f64.abs(b.value), ..a }
+        } else if a.kind is .Amount && b.kind is .Amount {
+            if r.family != "length" { return .None }
+            a = Term { value: a.value * b.value, size: a.size * b.size, kind: .Area, unit: a.unit }
+        } else if by || (a.kind is .Amount | .Area && b.kind is .Amount | .Area) { return .None } else {
+            let main = if b.kind is .Amount | .Area || (a.kind is .Percent && !(b.kind is .Percent)) { b } else { a }
+            a = Term { value: a.value * b.value, size: a.size * b.size, ..main }
+        }
+    }
+}
+
+priv fn Terms.sum(mut r: Terms) -> Option<Term> {
+    let a = r.product()?
+    loop {
+        let plus = r.takes("+")
+        if !plus && !r.takes("-") { return .Some(a) }
+        let b = r.product()?
+        let sign: f64 = if plus { 1.0 } else { -1.0 }
+        if b.kind is .Percent && !(a.kind is .Percent) {
+            r.scaled = true
+            a = Term { value: a.value * (1.0 + sign * b.value), size: a.size * (1.0 + b.size), ..a }
+        } else if a.kind == b.kind { a = Term { value: a.value + sign * b.value, size: std.f64.max(a.size, b.size), ..a } } else { return .None }
+    }
+}
+
+/// `3.5 m * 2`, `120 cm / 4`, `10 cm + 5%`, `20% of 350 m2` and `3.5 m x 4.2 m`, in the unit that comes first.
+priv fn scale(q: str) -> Option<Answer> {
+    let signs = ["*", "/", "%", "(", "x", "X"].any(|c| q.contains(c))
+    if !signs || q.len() > 80u64 || !(digit_at(q, 0u64) || q.starts_with("(") || q.starts_with("-") || q.starts_with(".")) { return .None }
+    let r = Terms { all: units(), family: "", text: q.clone() }
+    let families: Vec<str> = []
+    // Twice as warm is not twice the degrees.
+    for u in r.all { if !families.contains(u.family) && u.family != "temperature" && u.family != "fuel" { families.push(u.family.clone()) } }
+    for family in families {
+        r = Terms { family: family.clone(), at: 0u64, scaled: false, depth: 0u64, ..r }
+        let .Some(out) = r.sum() else { continue }
+        r.skip()
+        if r.at < q.len() || !r.scaled || !std.f64.is_finite(out.value) { continue }
+        let unit = if out.kind is .Amount { out.unit } else if out.kind is .Area {
+            let square = "${r.all[out.unit].names[0]}²"
+            let .Some(i) = r.all.find_index(|x| x.names[0] == square) else { continue }
+            i
+        } else { continue }
+        return converted(r.all, Quantity { value: out.value, size: out.size, unit, parts: 1u64, signed: false }, unit)
     }
     .None
 }
