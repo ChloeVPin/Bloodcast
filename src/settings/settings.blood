@@ -124,8 +124,8 @@ pub struct Pane {
     pub asked: Option<bool> = Option.None
     pub sure: Option<Danger> = Option.None
     /// What can be taken back, and what was, see changes.blood. They outlast the window.
-    pub done: Vec<Step> = []
-    pub undone: Vec<Step> = []
+    pub done: Vec<PastChange> = []
+    pub undone: Vec<PastChange> = []
     /// When settings.txt was written last, as far as the window has seen.
     pub file_at: i64 = 0
     pub action: Action = .None

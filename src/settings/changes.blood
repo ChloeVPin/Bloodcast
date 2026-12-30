@@ -3,7 +3,7 @@
 namespace bloodcast
 
 /// What can be taken back: the settings that changed, as they were, and the page they were changed on.
-pub struct Step {
+pub struct PastChange {
     page: Page
     was: Vec<(str, str)>
 }
@@ -90,14 +90,14 @@ fn note_step(mut s: State, page: Page, all: Vec<(str, str)>) {
     // A slider changes with every point it is moved, and goes back at once.
     if n > 0u64 && was.len() == 1u64 && was[0].0 == "glass" && s.pane.done[n - 1u64].was.len() == 1u64 && s.pane.done[n - 1u64].was[0].0 == "glass" { return }
     if n == MOST_STEPS { s.pane.done = [d.clone() for d in s.pane.done[1u64..]] }
-    s.pane.done.push(Step { page, was })
+    s.pane.done.push(PastChange { page, was })
 }
 
 /// Take the last change back, or with `again` the last thing that was taken back. It shows the page that it is on.
 fn undo_change(mut s: State, again: bool) {
     let last = if again { try s.pane.undone.pop() } else { try s.pane.done.pop() }
     let .Ok(step) = last else { return }
-    let now = Step { page: step.page, was: [(l.0.clone(), l.1.clone()) for l in settings_lines(s.prefs) if step.was.any(|w| w.0 == l.0)] }
+    let now = PastChange { page: step.page, was: [(l.0.clone(), l.1.clone()) for l in settings_lines(s.prefs) if step.was.any(|w| w.0 == l.0)] }
     if again { s.pane.done.push(now) } else { s.pane.undone.push(now) }
     s.pane.find = ""
     if step.page != s.pane.page { turn_to(mut s, step.page) }

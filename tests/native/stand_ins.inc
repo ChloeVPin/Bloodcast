@@ -9,7 +9,9 @@ void bloodcast_wake_loop(void) {}
 void bloodcast_sync_shade(void) {}
 NSImage *bloodcast_icon_named(NSString *name) { return [NSImage imageWithSystemSymbolName:@"circle" accessibilityDescription:name]; }
 void bloodcast_file_icon(NSString *path, CGFloat pt, CGFloat scale, void (^done)(NSImage *)) { (void)path, (void)pt, (void)scale; done(nil); }
-NSWindow *bloodcast_palette_window(void) { return nil; }
+// None, unless a check makes one up.
+static NSWindow *g_palette;
+NSWindow *bloodcast_palette_window(void) { return g_palette; }
 NSView *bloodcast_words_view(void) { return nil; }
 NSScreen *bloodcast_pointed_screen(void) { return NSScreen.mainScreen; }
 // Beside assets, as an executable that is not in an app.
@@ -26,5 +28,8 @@ static void hide_windows(void) {
         SEL s = NSSelectorFromString(name);
         class_replaceMethod(NSWindow.class, s, (IMP)nothing, method_getTypeEncoding(class_getInstanceMethod(NSWindow.class, s)));
     }
+    // Nor does it take the keyboard from anyone.
+    class_replaceMethod(NSApplication.class, NSSelectorFromString(@"activateIgnoringOtherApps:"), (IMP)nothing, "v@:B");
+    class_replaceMethod(NSRunningApplication.class, @selector(activateWithOptions:), (IMP)yes, "B@:Q");
     class_replaceMethod(object_getClass(NSWorkspace.sharedWorkspace), @selector(accessibilityDisplayShouldReduceMotion), (IMP)yes, "B@:");
 }

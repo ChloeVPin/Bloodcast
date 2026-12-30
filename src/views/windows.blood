@@ -101,6 +101,70 @@ pub struct Windows {
     pub waiting: bool = false
     pub asked: bool = false
     pub moved: Vec<Moved> = []
+    /// The command under way, and those of shortcuts pressed since.
+    pub errand: Option<Placing> = .None
+    pub next: Vec<Placing> = []
+    /// What else was chosen and waits for the app in front.
+    pub held: Option<Waiting> = .None
+    /// The palette was on screen at the last turn.
+    pub seen: bool = false
+}
+
+/// What `Native.window_ask` does: find the window in front of the app in `x`, or do something with that window or one of the
+/// list. The last two are the desktop's own way, which only Linux has.
+pub const ASK_FRONT: u64 = 0
+pub const ASK_MOVE: u64 = 1
+pub const ASK_RAISE: u64 = 2
+pub const ASK_MINIMIZE: u64 = 3
+pub const ASK_FULL: u64 = 4
+pub const ASK_BACK: u64 = 5
+pub const ASK_MAXIMIZE: u64 = 6
+
+/// How far a command has come: what was asked last.
+@derive(Copy, Eq)
+pub enum Step {
+    /// Which window is in front.
+    Find
+    /// The desktop's own way to maximize it, and where that left it.
+    Maximize
+    Look
+    Move
+    /// Once more, because the window took another size.
+    Fit
+    /// The desktop's own way back, instead of a move that was not possible, or after it.
+    Back
+    Settle
+    /// The one thing there is to do.
+    Only
+}
+
+/// A command for a window. The app of that window may take its time to answer, or never do, so nobody waits for it.
+pub struct Placing {
+    /// Without one, the window `id` of the list is raised.
+    pub spot: Option<Spot> = .None
+    pub step: Step = .Find
+    pub id: u64 = 0
+    /// The app in front when it was given, and what the message calls it.
+    pub target: i64 = 0
+    pub app: str = ""
+    pub front: Front = Front {}
+    pub areas: Vec<Frame> = []
+    pub goal: Frame = Frame {}
+    pub got: Frame = Frame {}
+    /// Why there is only the desktop's own way back.
+    pub why: str = ""
+    /// The opening of the palette that it was chosen in, or 0 for a shortcut, and what was typed there and used.
+    pub shows: u64 = 0
+    pub query: str = ""
+    pub views: u64 = 0
+    pub used: str = ""
+}
+
+/// What comes next: another question, for a window and maybe with a frame, or the end, with `""` when it was done.
+@derive(Eq)
+pub enum Next {
+    Ask { what: u64, id: u64, to: Frame }
+    Over(str)
 }
 
 /// Whether the desktop lets Bloodcast do this. Some only take the orders that a window's own buttons give.
@@ -471,40 +535,199 @@ pub fn read_windows(told: str) -> Vec<OpenWindow> {
 fn arrange(mut s: State, spot: Spot) needs { Native } {
     s.windows.powers = Native.window_powers()
     if s.windows.powers & MUST_ASK != 0u64 { return ask_rights(mut s, "Moving windows needs the permission that pasting needs") }
-    let told = front_window()
-    let .Some(window) = told.0 else {
-        let app = head_of(s.front_app, 60u64)
-        return finish(mut s, false, if app.len() > 0u64 { "$app has no window that can be moved" } else { "There is no window in front" })
-    }
-    let refused = "This window can’t be changed"
-    if spot is .FullScreen | .Minimize { return finish(mut s, Native.window_state(window.id, if spot is .FullScreen { 1u64 } else { 0u64 }) == 1u64, refused) }
-    // Where windows have a state for it, their own button undoes it too.
-    if spot is .Maximize && !window.full_screen && Native.window_state(window.id, 3u64) == 1u64 {
-        if front_window().0 is .Some(now) { note_move(mut s.windows.moved, window.id, window.frame, now.frame, spot) }
-        return finish(mut s, true, "")
-    }
-    let goal = match plan_move(spot, window, told.1, s.windows.moved) {
-        // The desktop may know better: one that arranges windows itself remembers which ones it had to let go of.
-        .Stays(why) => return finish(mut s, spot is .Restore && Native.window_state(window.id, 2u64) == 1u64, why)
-        .To(frame) => frame
-    }
-    let .Some(got) = put_window(window.id, goal) else { return finish(mut s, false, refused) }
-    if needs_fitting(goal, got) { got = put_window(window.id, fitted(goal, got, told.1[display_of(goal, told.1)])) ?? got }
-    if spot is .Restore { let _ = Native.window_state(window.id, 2u64) }
-    note_move(mut s.windows.moved, window.id, window.frame, got, spot)
-    finish(mut s, true, "")
+    let e = errand_from(s)
+    e.spot = .Some(spot)
+    e.target = Native.target()
+    e.app = head_of(s.front_app, 60u64)
+    send(mut s, move e)
 }
 
-priv fn front_window() -> (Option<Front>, Vec<Frame>) needs { Native } { read_front(text_from(4096u64) { mut out => Native.window_front(mut out) }) }
+/// Bring a window of the list to the front.
+fn raise(mut s: State, id: u64) needs { Native } {
+    let e = errand_from(s)
+    e.step = .Only
+    e.id = id
+    if s.windows.open.find_index(|w| w.id == id) is .Some(i) { e.app = head_of(s.windows.open[i].app, 60u64) }
+    send(mut s, move e)
+}
 
-/// Move a window, and return the frame it has then.
-priv fn put_window(id: u64, f: Frame) -> Option<Frame> needs { Native } {
-    let told = text_from(256u64) { mut out => Native.window_move(id, f.x, f.y, f.w, f.h, mut out) }
-    if told.len() == 0u64 { .None } else { .Some(frame_at(told.split("\t"), 0u64)) }
+priv fn errand_from(s: State) -> Placing { Placing { shows: if s.windows.seen { s.shows } else { 0u64 }, query: s.query.clone(), views: s.views, used: s.used.clone() } }
+
+/// Whether `e` is the same command, given again in the same opening of the palette because nothing happened yet.
+priv fn is_again(e: Placing, now: Placing) -> bool { e.shows != 0u64 && e.shows == now.shows && e.spot == now.spot && e.id == now.id }
+
+/// `e` when it can begin now, or nothing when it waits or is no other command than the one under way. Shortcuts wait for each other:
+/// each starts from where the last one left the window. A command that was chosen in the palette takes the place of the one before it,
+/// or waits when that one is changing its window already.
+pub fn in_turn(mut w: Windows, move e: Placing) -> Option<Placing> {
+    let .Some(now) = w.errand.clone() else { return .Some(e) }
+    if is_again(e, now) { return .None }
+    let changes = !(now.step is .Find | .Look) && now.spot is .Some(_)
+    if e.shows != 0u64 && now.shows != 0u64 && !changes { return .Some(e) }
+    if e.shows != 0u64 {
+        // Only the last choice counts, and the one before it must not take the palette away from it.
+        w.next.retain(|n| n.shows == 0u64)
+        now.shows = 0
+        w.errand = .Some(now)
+    }
+    w.next.push(move e)
+    .None
+}
+
+priv fn send(mut s: State, move e: Placing) needs { Native } {
+    if in_turn(mut s.windows, move e) is .Some(first) { set_off(mut s.windows, first) }
+    // Linux has the answer at once.
+    let _ = go_on_arranging(mut s)
+}
+
+/// Something chosen came to nothing, so it was no use of it.
+pub fn take_back(mut s: State, used: str) {
+    if used.len() == 0u64 { return }
+    undo_use(mut s.habits, used, s.now)
+    if s.used == used { s.used = "" }
+}
+
+priv fn set_off(mut w: Windows, move e: Placing) needs { Native } {
+    if e.spot is .Some(_) { Native.window_ask(ASK_FRONT, 0u64, e.target, 0, 0, 0) } else { Native.window_ask(ASK_RAISE, e.id, 0, 0, 0, 0) }
+    w.errand = .Some(move e)
+}
+
+/// Begin the shortcut that waited longest, if there is one.
+priv fn next_waits(mut w: Windows) -> bool needs { Native } {
+    let .Ok(e) = (try w.next.remove(0u64)) else { return false }
+    set_off(mut w, e)
+    true
+}
+
+/// Take the answers that are there, and ask on. Returns whether a command failed.
+fn go_on_arranging(mut s: State) -> bool needs { Native } {
+    let failed = false
+    loop {
+        let .Some(e) = s.windows.errand.clone() else { return failed }
+        // The palette it was chosen in is gone: the user gave it up.
+        if e.shows != 0u64 && (!s.windows.seen || e.shows != s.shows) {
+            Native.window_drop()
+            // It has moved already, only not to its last place.
+            if e.step is .Fit | .Settle { if e.spot is .Some(spot) { note_move(mut s.windows.moved, e.id, e.front.frame, e.got, spot) } } else { take_back(mut s, e.used) }
+            s.windows.errand = .None
+        } else {
+            let told = text_from(4096u64) { mut out => Native.window_told(mut out) }
+            if told.len() == 0u64 { return failed }
+            match take_answer_of(mut e, told, mut s.windows.moved) {
+                .Ask { what, id, to } => {
+                    Native.window_ask(what, id, to.x, to.y, to.w, to.h)
+                    s.windows.errand = .Some(e)
+                    continue
+                }
+                .Over(problem) => {
+                    s.windows.errand = .None
+                    arranged(mut s, e, problem)
+                    failed = problem.len() > 0u64
+                    // It would not answer the next one either.
+                    if told == SILENT { s.windows.next.retain(|n| n.target != e.target) }
+                }
+            }
+        }
+        if !next_waits(mut s.windows) { return failed }
+    }
+}
+
+/// What the native side says of an app that did not answer in time.
+const SILENT: str = "silent"
+
+/// Go on with `e` after the answer `told` to its last question.
+pub fn take_answer_of(mut e: Placing, told: str, mut moved: Vec<Moved>) -> Next {
+    // What it was told before it fell silent stays, and is the place to go back from.
+    let done = told.starts_with("done")
+    let facts = std.text.strip_prefix(told, "done\n") ?? ""
+    let .Some(spot) = e.spot else { return .Over(if done { "" } else if told == SILENT { no_answer(e.app) } else { "That window is not there any more" }) }
+    let refused = "This window can’t be changed"
+    if told == SILENT && !(e.step is .Fit | .Settle) { return .Over(no_answer(e.app)) }
+    match e.step {
+        .Find => {
+            let (front, areas) = read_front(facts)
+            let .Some(window) = front else { return .Over(if e.app.len() > 0u64 { "${e.app} has no window that can be moved" } else { "There is no window in front" }) }
+            e.front = window
+            e.id = window.id
+            e.areas = areas
+            if spot is .FullScreen | .Minimize {
+                e.step = .Only
+                return .Ask { what: if spot is .FullScreen { ASK_FULL } else { ASK_MINIMIZE }, id: e.id, to: Frame {} }
+            }
+            // Where windows have a state for it, their own button undoes it too.
+            if spot is .Maximize && !window.full_screen {
+                e.step = .Maximize
+                return .Ask { what: ASK_MAXIMIZE, id: e.id, to: Frame {} }
+            }
+            plan(mut e, spot, moved)
+        }
+        .Maximize => {
+            if !done { return plan(mut e, spot, moved) }
+            e.step = .Look
+            .Ask { what: ASK_FRONT, id: 0u64, to: Frame { x: e.target } }
+        }
+        .Look => {
+            if read_front(facts).0 is .Some(now) { note_move(mut moved, e.id, e.front.frame, now.frame, spot) }
+            .Over("")
+        }
+        .Move | .Fit => {
+            if done { e.got = frame_at(facts.split("\t"), 0u64) } else if e.step is .Move { return .Over(refused) }
+            if e.step is .Move && needs_fitting(e.goal, e.got) {
+                e.step = .Fit
+                return .Ask { what: ASK_MOVE, id: e.id, to: fitted(e.goal, e.got, e.areas[display_of(e.goal, e.areas)]) }
+            }
+            if spot is .Restore {
+                e.step = .Settle
+                return .Ask { what: ASK_BACK, id: e.id, to: Frame {} }
+            }
+            note_move(mut moved, e.id, e.front.frame, e.got, spot)
+            .Over("")
+        }
+        .Settle => {
+            note_move(mut moved, e.id, e.front.frame, e.got, spot)
+            .Over("")
+        }
+        .Back => .Over(if done { "" } else { e.why.clone() })
+        .Only => .Over(if done { "" } else { refused })
+    }
+}
+
+/// Where the window goes, or why it stays.
+priv fn plan(mut e: Placing, spot: Spot, moved: Vec<Moved>) -> Next {
+    match plan_move(spot, e.front, e.areas, moved) {
+        .Stays(why) => {
+            if !(spot is .Restore) { return .Over(why.clone()) }
+            // The desktop may know better: one that arranges windows itself remembers which ones it had to let go of.
+            e.why = why.clone()
+            e.step = .Back
+            .Ask { what: ASK_BACK, id: e.id, to: Frame {} }
+        }
+        .To(goal) => {
+            e.goal = goal
+            e.step = .Move
+            .Ask { what: ASK_MOVE, id: e.id, to: goal }
+        }
+    }
+}
+
+/// A command has come to its end. The palette goes with it when it is still as it was, and says what went wrong.
+pub fn arranged(mut s: State, e: Placing, problem: str) {
+    s.dirty = true
+    if problem.len() == 0u64 {
+        if e.shows != 0u64 && !setup_stays(s) && s.query == e.query && s.views == e.views { s.want_hide = true }
+        return
+    }
+    if s.used == e.used { not_used(mut s) }
+    complain(mut s, problem)
 }
 
 /// Ask for the open windows when their view opens, take them when they are there, and let go of them when it closes.
 fn poll_windows(mut s: State, visible: bool) needs { Native } {
+    s.windows.seen = visible
+    if go_on_arranging(mut s) && !visible {
+        s.notice = s.status.clone()
+        s.summon = true
+    }
     let want = visible && s.mode is .Windows
     if want != s.windows.asked {
         s.windows.asked = want

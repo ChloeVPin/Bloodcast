@@ -84,6 +84,104 @@ fn copies_for(s: State, pieces: Vec<Piece>) -> Result<Vec<str>, str> needs { Nat
     .Err(if most == 0u64 { "There is no copied text to fill in" } else if !s.prefs.clipboard { "This needs an older copy, and clipboard history is off" } else { "This needs an older copy than there is" })
 }
 
+/// Something chosen that has to wait: for a text from another app, selected or copied there, which has yet to hand it over, or for
+/// the disk of a file.
+pub struct Waiting {
+    pub act: Action
+    /// What `State` had for after it.
+    pub copied: str
+    pub tell: str
+    pub used: str
+    /// Where it was chosen, see `Placing`.
+    pub shows: u64
+    pub query: str
+    pub views: u64
+}
+
+/// Whether nothing else was done since `h` was chosen, and it was not given up. Otherwise it would go into the wrong app, or take the
+/// palette away. `stays` tells whether the app that it is for is still in front.
+pub fn still_wanted(s: State, h: Waiting, stays: bool) -> bool {
+    if h.shows != 0u64 { return s.windows.seen && !s.want_hide && !s.want_quit && s.shows == h.shows && s.query == h.query && s.views == h.views }
+    // What only opens a file is for no app.
+    let anywhere = if file_for(h.act) is .Some(f) { f.0 == PATH_CHOSEN } else { false }
+    !s.windows.seen && (stays || anywhere)
+}
+
+/// Whether something is filled into `act` that `word` stands for.
+priv fn fills(s: State, act: Action, word: str) -> bool { if act is .Fill(t) { mark_count(pieces_of(t.text, s.snippets), word) > 0u64 } else { false } }
+
+/// The file that `act` does something with, and what `Native.file_ready` calls that.
+pub fn file_for(act: Action) -> Option<(u64, str)> {
+    let (why, path) = match act {
+        .Open(p) | .Edit(p) | .Reveal(p) | .Trash(p) | .OpenWith { path: p, .. } | .CopyWords { path: p, .. } => (PATH_CHOSEN, p.clone())
+        .CopyFile(p) | .PasteFile(p) => (PATH_COPIED, p.clone())
+        _ => return .None
+    }
+    if path.starts_with("/") { .Some((why, path)) } else { .None }
+}
+
+/// Whether everything that `act` waits for is there: 0 not yet, 1 yes, or 2 when it does not answer.
+priv fn readiness(s: State, act: Action) -> u64 needs { Native } {
+    let file = if file_for(act) is .Some(f) { Native.file_ready(f.0, f.1) } else { 1u64 }
+    let copied = if fills(s, act, "clipboard") { Native.clipboard_ready(Native.clipboard_stamp(), 0u64) } else { 1u64 }
+    if file == 3u64 || copied == 2u64 { return 2u64 }
+    if file == 0u64 || copied == 0u64 || fills(s, act, "selection") && Native.selected_ready() == 0u64 { 0u64 } else { 1u64 }
+}
+
+/// What to do now: what was chosen since the last turn, or what was held back until it had all it needs. Nothing goes on while the
+/// keyboard is `away`, until it is known whether the user left.
+fn next_action(mut s: State, away: bool) -> Action needs { Native } {
+    let act = s.action.clone()
+    s.action = .None
+    if !(act is .None) {
+        // What was chosen later takes its place.
+        if s.windows.held is .Some(was) { given_up(mut s, was.used) }
+        s.windows.held = .None
+        let selected = fills(s, act, "selection")
+        let file = file_for(act)
+        if s.sandbox || !selected && !fills(s, act, "clipboard") && file is .None { return act }
+        // Nearly every file is there at once.
+        if file is .Some(f) { if Native.file_ready(f.0, f.1) is 1u64 | 2u64 { return act } }
+        if selected { Native.selected_ask() }
+        s.windows.held = .Some(Waiting { act, copied: s.copied.clone(), tell: s.tell.clone(), used: s.used.clone(), shows: if s.windows.seen { s.shows } else { 0u64 }, query: s.query.clone(), views: s.views })
+    }
+    let .Some(h) = s.windows.held.clone() else { return .None }
+    if !still_wanted(s, h, Native.target_stays() != 0u64) {
+        s.windows.held = .None
+        given_up(mut s, h.used)
+        return .None
+    }
+    let ready = if away { 0u64 } else { readiness(s, h.act) }
+    if ready == 0u64 { return .None }
+    s.windows.held = .None
+    if ready == 2u64 {
+        nothing_came(mut s, h)
+        return .None
+    }
+    s.copied = h.copied.clone()
+    s.tell = h.tell.clone()
+    s.used = h.used.clone()
+    h.act
+}
+
+/// What was held back is not done any more, and was no use of it either.
+priv fn given_up(mut s: State, used: str) needs { Native } {
+    Native.selected_drop()
+    take_back(mut s, used)
+}
+
+/// The disk of a file or the app of a copy does not answer, so nothing is done.
+priv fn nothing_came(mut s: State, h: Waiting) {
+    take_back(mut s, h.used)
+    let name = if file_for(h.act) is .Some(f) { name_of(s, f.1) } else { "" }
+    complain(mut s, no_answer(head_of(name, 60u64)))
+    if !s.windows.seen {
+        s.notice = s.status.clone()
+        s.summon = true
+    }
+    s.dirty = true
+}
+
 /// The text that is selected in the app in front. Without any it says why, and gives `None`.
 fn selection_for(mut s: State) -> Option<str> needs { Native } {
     let bytes = Vec.filled<u8>(MAX_CLIP, 0u8)
@@ -101,10 +199,12 @@ fn selection_for(mut s: State) -> Option<str> needs { Native } {
 pub fn no_selection(n: i64, app: str) -> str {
     match n {
         -2 => "Too much is selected to fill it in"
-        -3 => "${if app.len() > 0u64 { app.clone() } else { "The app" }} does not answer. Try again in a moment"
+        -3 => no_answer(app)
         _ => if app.len() > 0u64 { "No text is selected in $app" } else { "No text is selected" }
     }
 }
+
+pub fn no_answer(app: str) -> str { "${if app.len() > 0u64 { app.clone() } else { "The app" }} does not answer. Try again in a moment" }
 
 /// Look up what goes into `t` and use it.
 fn fill_and_use(mut s: State, mut sh: ui.Window, t: Template) needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys.Env, std.sys.Random } {
@@ -329,7 +429,7 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
         .EndApp { path, anew } => was_quit(mut s, path, anew, Native.end_app(if anew { 1u64 } else { 0u64 }, path)),
         .LockScreen => finish(mut s, Native.lock_screen() == 1u64, s.os.pick("macOS did not lock the screen", "The screen did not lock. Your desktop may need a screen locker")),
         .Arrange(spot) => arrange(mut s, spot),
-        .Raise(id) => finish(mut s, Native.window_raise(id) == 1u64, "That window is not there any more"),
+        .Raise(id) => raise(mut s, id),
         .Carry(deed) => carry_out(mut s, deed),
         .StartTimer(t) => start_timer(mut s, t),
         .StopTimer(id) => stop_timer(mut s, id),
@@ -485,6 +585,8 @@ fn poll_clipboard(mut s: State) -> bool needs { Native, std.sys.Clock } {
         s.clip_stamp = stamp
         return false
     }
+    // The app that it was copied in may take its time to hand it over.
+    if Native.clipboard_ready(stamp, if s.prefs.images { MAX_IMAGE_BYTES } else { 0u64 }) != 1u64 { return false }
     let bytes = Vec.filled<u8>(MAX_CLIP, 0u8)
     // A copied file has its name as a text too.
     let files = Native.clipboard_files(stamp, mut bytes)
@@ -503,7 +605,7 @@ fn poll_clipboard(mut s: State) -> bool needs { Native, std.sys.Clock } {
         s.dirty = true
     } else if s.prefs.images {
         let about = Vec.filled<u8>(256u64, 0u8)
-        let m = Native.clipboard_picture(stamp, MAX_IMAGE_BYTES, mut about)
+        let m = Native.clipboard_picture(stamp, mut about)
         if m < 0 { return true }
         let p = (std.text.from_utf8_slice(about.view_of()[0u64..m.to_u64()]) ?? "").split("\t")
         if p.len() == 4u64 {

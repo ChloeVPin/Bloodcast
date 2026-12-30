@@ -3,8 +3,8 @@
 #import "shared.h"
 #import <ApplicationServices/ApplicationServices.h>
 #import <Carbon/Carbon.h>
-#include <stdatomic.h>
 #include <unistd.h>
+#include "ask.inc"
 
 uint64_t bloodcast_can_paste(void);
 uint64_t bloodcast_clipboard_denied(void);
@@ -12,78 +12,71 @@ uint64_t bloodcast_key_code(uint64_t ch, uint64_t cmd, uint64_t fallback);
 bool bloodcast_make_way(pid_t pid);
 void bloodcast_made_way(void);
 
-// For how long an app may keep the palette waiting, in seconds. How long it may take to say where the cursor is, and then
+// How long an app may take to tell what is selected, in seconds, and how long it all may take when it has to make way for
+// Bloodcast, or to copy. How long it may take to say where the cursor is, and then
 // what is selected there, which some know only a little later. How long a copy may take, and for how long a later one is
 // still taken off the clipboard.
-static const CFTimeInterval kPatience = 0.8, kCursor = 0.3, kSettled = 0.15, kCopied = 0.4, kLate = 3;
-// How long one question may take. That is longer than the palette waits, so that silence isn't taken for "nothing".
-static const float kQuestion = 1;
+static const CFTimeInterval kPatience = 0.8, kMore = 2, kCursor = 0.3, kSettled = 0.15, kCopied = 0.4, kLate = 3;
+// How long one more answer may take from an app that has just given some.
+static const float kQuestion = 0.4f;
 
 // What one question found. Whoever is last to need it lets go of it, so that a late answer goes nowhere.
 @interface BloodcastSelection : NSObject
 @property NSString *text;
 // The app says that nothing is selected, and may be wrong.
 @property bool unsure;
+// The app stopped answering before it said anything.
+@property bool silent;
 @end
 @implementation BloodcastSelection
 @end
 
-static id fact(AXUIElementRef of, CFStringRef name) {
-    CFTypeRef value = NULL;
-    return AXUIElementCopyAttributeValue(of, name, &value) == kAXErrorSuccess ? CFBridgingRelease(value) : nil;
-}
-
 // Looks at what is selected where the cursor is. Returns false when the app doesn't say where that is.
-static bool look(AXUIElementRef app, BloodcastSelection *found) {
-    id focus = fact(app, kAXFocusedUIElementAttribute);
+static bool look(Errand *e, AXUIElementRef app, BloodcastSelection *found) {
+    NS_VALID_UNTIL_END_OF_SCOPE id focus = ax_value(e, app, kAXFocusedUIElementAttribute);
     found.unsure = true;
     if (!focus) return false;
     AXUIElementRef element = (__bridge AXUIElementRef)focus;
-    AXUIElementSetMessagingTimeout(element, kQuestion);
-    if ([fact(element, kAXSubroleAttribute) isEqual:(__bridge id)kAXSecureTextFieldSubrole]) {
+    if ([ax_value(e, element, kAXSubroleAttribute) isEqual:(__bridge id)kAXSecureTextFieldSubrole]) {
         found.unsure = false;
         return true;
     }
-    CFTypeRef value = NULL;
-    AXError said = AXUIElementCopyAttributeValue(element, kAXSelectedTextAttribute, &value);
+    __block CFTypeRef value = NULL;
+    AXError said = ask(e, element, e->patience, ^{ return AXUIElementCopyAttributeValue(element, kAXSelectedTextAttribute, &value); });
     id text = CFBridgingRelease(value);
     if (![text isKindOfClass:NSString.class] || ![text length]) {
         // Web pages know their selection as a range of marks.
-        id range = fact(element, CFSTR("AXSelectedTextMarkerRange"));
+        id range = ax_value(e, element, CFSTR("AXSelectedTextMarkerRange"));
         value = NULL;
-        if (range && AXUIElementCopyParameterizedAttributeValue(element, CFSTR("AXStringForTextMarkerRange"), (__bridge CFTypeRef)range, &value) == kAXErrorSuccess) text = CFBridgingRelease(value);
+        if (range && ask(e, element, e->patience, ^{ return AXUIElementCopyParameterizedAttributeValue(element, CFSTR("AXStringForTextMarkerRange"), (__bridge CFTypeRef)range, &value); }) == kAXErrorSuccess) text = CFBridgingRelease(value);
     }
     if ([text isKindOfClass:NSString.class] && [text length]) found.text = text;
     // Editors in a page keep to themselves what is selected, and Firefox knows only what was selected since somebody asked
     // first. And what an app draws by itself may have a selection too.
-    CFArrayRef names = NULL;
-    AXUIElementCopyAttributeNames(element, &names);
+    __block CFArrayRef names = NULL;
+    ask(e, element, e->patience, ^{ return AXUIElementCopyAttributeNames(element, &names); });
     NSArray *drawn = @[(__bridge id)kAXGroupRole, (__bridge id)kAXScrollAreaRole, (__bridge id)kAXLayoutAreaRole, (__bridge id)kAXWindowRole, (__bridge id)kAXUnknownRole];
-    found.unsure = [CFBridgingRelease(names) containsObject:@"AXDOMIdentifier"] || (said != kAXErrorSuccess && [drawn containsObject:fact(element, kAXRoleAttribute) ?: @""]);
+    found.unsure = [CFBridgingRelease(names) containsObject:@"AXDOMIdentifier"] || (said != kAXErrorSuccess && [drawn containsObject:ax_value(e, element, kAXRoleAttribute) ?: @""]);
     return true;
 }
 
-static void ask(pid_t pid, BloodcastSelection *found) {
-    AXUIElementRef app = AXUIElementCreateApplication(pid);
-    AXUIElementSetMessagingTimeout(app, kQuestion);
+static void read_there(Errand *e, pid_t pid, BloodcastSelection *found) {
+    id app = ax_app(pid);
     // Browsers describe their pages only once somebody asks what kind of app they are, and need a moment then.
-    fact(app, kAXRoleAttribute);
+    ax_value(e, (__bridge AXUIElementRef)app, kAXRoleAttribute);
     CFAbsoluteTime until = CFAbsoluteTimeGetCurrent() + kCursor;
-    for (bool known = false; CFAbsoluteTimeGetCurrent() < until; usleep(20000)) {
-        bool now = look(app, found);
+    for (bool known = false; !e->silent && !is_off(e) && CFAbsoluteTimeGetCurrent() < until; usleep(20000)) {
+        bool now = look(e, (__bridge AXUIElementRef)app, found);
         if (found.text) break;
         if (now && !known) known = true, until = CFAbsoluteTimeGetCurrent() + kSettled;
     }
-    CFRelease(app);
 }
 
 // Waits until the app is the one in front, by its own account.
-static void await_front(pid_t pid) {
-    AXUIElementRef app = AXUIElementCreateApplication(pid);
-    AXUIElementSetMessagingTimeout(app, kQuestion);
+static void await_front(Errand *e, pid_t pid) {
+    id app = ax_app(pid);
     CFAbsoluteTime until = CFAbsoluteTimeGetCurrent() + kCursor;
-    while (![fact(app, kAXFrontmostAttribute) boolValue] && CFAbsoluteTimeGetCurrent() < until) usleep(5000);
-    CFRelease(app);
+    while (![ax_value(e, (__bridge AXUIElementRef)app, kAXFrontmostAttribute) boolValue] && !e->silent && CFAbsoluteTimeGetCurrent() < until) usleep(5000);
 }
 
 static void press_copy(pid_t pid, CGKeyCode key) {
@@ -189,46 +182,82 @@ static NSString *copy_there(pid_t pid, CGKeyCode key, CFAbsoluteTime latest) {
 
 #pragma mark Asking
 
-// Runs `find` beside the main thread, and gives up on it after `most` seconds. Returns the byte count of the text it found,
-// 0 when there is none, -2 when it is longer than `cap`, -3 when the app does not answer, or -4 when it may be wrong.
-static int64_t found_by(void (^find)(BloodcastSelection *), CFTimeInterval most, uint8_t *out, size_t cap) {
-    @autoreleasepool {
+// Every request has a number, and what the last one found, once it is there. That belongs to the main thread.
+static _Atomic uint64_t g_asked;
+static BloodcastSelection *g_found;
+static pid_t g_owner;
+
+// Starts asking the app that the palette was opened over for its selected text. That only looks, so an answer that comes when
+// nobody waits for it any more goes nowhere.
+void bloodcast_selected_ask(void) {
+    uint64_t number = atomic_fetch_add(&g_asked, 1) + 1;
+    pid_t pid = g_owner = (pid_t)bloodcast_target();
+    g_found = nil;
+    if (pid <= 0 || !bloodcast_can_paste()) { g_found = [BloodcastSelection new]; return; }
+    // Not one after the other: an app that hangs must not hold up the next.
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INTERACTIVE, 0), ^{ @autoreleasepool {
         BloodcastSelection *found = [BloodcastSelection new];
-        dispatch_semaphore_t done = dispatch_semaphore_create(0);
-        CFAbsoluteTime end = CFAbsoluteTimeGetCurrent() + most;
-        dispatch_async(queue(), ^{
-            @autoreleasepool {
-                if (CFAbsoluteTimeGetCurrent() < end) find(found);
-                dispatch_semaphore_signal(done);
-            }
+        Errand e = {&g_asked, number, kPatience, CFAbsoluteTimeGetCurrent() + kPatience, false};
+        read_there(&e, pid, found);
+        found.silent = e.silent && !found.text;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (atomic_load(&g_asked) != number) return;
+            g_found = found;
+            bloodcast_wake_loop();
         });
-        if (dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, (int64_t)(most * NSEC_PER_SEC)))) return -3;
-        NSString *text = found.text;
-        NSUInteger len = [text lengthOfBytesUsingEncoding:NSUTF8StringEncoding];
+    } });
+}
+
+// Whether `bloodcast_selected_text` has something to say.
+uint64_t bloodcast_selected_ready(void) { return g_found != nil; }
+
+void bloodcast_selected_drop(void) {
+    atomic_fetch_add(&g_asked, 1);
+    g_found = nil;
+}
+
+// Has the app come to the front, for Safari says nothing while the palette is there, and copy what it keeps to itself even
+// then. It has just answered, so this waits for it. Whatever is late finds that nobody wants it, and presses no key.
+static BloodcastSelection *try_harder(pid_t pid) {
+    CGKeyCode key = (CGKeyCode)bloodcast_key_code('c', 1, kVK_ANSI_C);
+    bool way = bloodcast_make_way(pid), may = !bloodcast_clipboard_denied();
+    BloodcastSelection *found = [BloodcastSelection new];
+    dispatch_semaphore_t done = dispatch_semaphore_create(0);
+    CFAbsoluteTime until = CFAbsoluteTimeGetCurrent() + kMore, latest = until - kPatience;
+    // The clipboard is lent to one app at a time.
+    dispatch_async(queue(), ^{ @autoreleasepool {
+        Errand e = {NULL, 0, kQuestion, until, false};
+        if (way) await_front(&e, pid), read_there(&e, pid, found);
+        else found.unsure = true;
+        if (!found.text && found.unsure && may && !e.silent) found.text = copy_there(pid, key, latest);
+        found.silent = e.silent && !found.text;
+        dispatch_semaphore_signal(done);
+    } });
+    bool late = dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kMore * NSEC_PER_SEC)));
+    if (way) bloodcast_made_way();
+    return late ? nil : found;
+}
+
+// Copies the text that `bloodcast_selected_ask` found, once. Returns its byte count, 0 when there is none, -1 when macOS wants
+// the user's permission first, -2 when it is longer than `cap`, or -3 when the app does not answer.
+int64_t bloodcast_selected_text(uint8_t *out, size_t cap) {
+    @autoreleasepool {
+        BloodcastSelection *found = g_found;
+        pid_t pid = g_owner;
+        g_found = nil;
+        if (pid <= 0) return 0;
+        if (!bloodcast_can_paste()) return -1;
+        if (found.unsure && !found.text && !found.silent) found = try_harder(pid);
+        if (!found || found.silent) return -3;
+        NSUInteger len = [found.text lengthOfBytesUsingEncoding:NSUTF8StringEncoding];
         if (len > cap) return -2;
-        if (len) memcpy(out, text.UTF8String, len);
-        return len || !found.unsure ? (int64_t)len : -4;
+        if (len) memcpy(out, found.text.UTF8String, len);
+        return (int64_t)len;
     }
 }
 
-// Copies the selected text. Returns its byte count, 0 when there is none, -1 when macOS wants the user's permission first,
-// -2 when it is longer than `cap`, or -3 when the app does not answer.
-int64_t bloodcast_selected_text(uint8_t *out, size_t cap) {
-    pid_t pid = (pid_t)bloodcast_target();
-    if (pid <= 0) return 0;
-    if (!bloodcast_can_paste()) return -1;
-    int64_t n = found_by(^(BloodcastSelection *found) { ask(pid, found); }, kPatience, out, cap);
-    if (n != -4) return n;
-    // Safari says nothing while the palette is in front. And what others keep to themselves even then, they can copy.
-    CGKeyCode key = (CGKeyCode)bloodcast_key_code('c', 1, kVK_ANSI_C);
-    bool way = bloodcast_make_way(pid), may = !bloodcast_clipboard_denied();
-    CFAbsoluteTime latest = CFAbsoluteTimeGetCurrent() + 1.5 * kPatience;
-    n = found_by(^(BloodcastSelection *found) {
-        found.unsure = true;
-        if (way) await_front(pid), ask(pid, found);
-        if (!found.text && found.unsure && may) found.text = copy_there(pid, key, latest);
-        found.unsure = false;
-    }, 2.5 * kPatience, out, cap);
-    if (way) bloodcast_made_way();
-    return n;
+// Whether the app that Bloodcast was called over is still in front, or Bloodcast itself is.
+uint64_t bloodcast_target_stays(void) {
+    NSRunningApplication *app = NSWorkspace.sharedWorkspace.frontmostApplication;
+    return !app || app.processIdentifier == getpid() || app.processIdentifier == bloodcast_target();
 }

@@ -7,7 +7,6 @@
 #import <QuickLookUI/QuickLookUI.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import <Vision/Vision.h>
-#include <CommonCrypto/CommonDigest.h>
 #include <fcntl.h>
 #include <stdatomic.h>
 #include <sys/stat.h>
@@ -431,52 +430,9 @@ void bloodcast_texts_forget(void) {
 
 static NSMutableDictionary<NSNumber *, NSData *> *g_pictures;
 
-static NSSize size_of(NSData *d) {
-    CGImageSourceRef s = CGImageSourceCreateWithData((__bridge CFDataRef)d, NULL);
-    if (!s) return NSZeroSize;
-    NSDictionary *p = CFBridgingRelease(CGImageSourceCopyPropertiesAtIndex(s, 0, NULL));
-    CFRelease(s);
-    return NSMakeSize([p[(__bridge id)kCGImagePropertyPixelWidth] doubleValue], [p[(__bridge id)kCGImagePropertyPixelHeight] doubleValue]);
-}
-
-static uint64_t id_of(NSData *d) {
-    unsigned char hash[CC_SHA256_DIGEST_LENGTH];
-    CC_SHA256(d.bytes, (CC_LONG)d.length, hash);
-    uint64_t id_;
-    memcpy(&id_, hash, sizeof id_);
-    // Blood counts with a sign when it reads numbers.
-    id_ &= INT64_MAX;
-    return id_ ?: 1;
-}
-
-// Whether files are copied. Finder has their names as a text too. An app may add a file to a picture, but then there is no
-// text, and the file is soon gone.
-static BOOL has_files(NSPasteboard *pb) {
-    return [pb availableTypeFromArray:@[NSPasteboardTypeFileURL]] && ([pb availableTypeFromArray:@[NSPasteboardTypeString]] || ![pb availableTypeFromArray:@[NSPasteboardTypePNG, NSPasteboardTypeTIFF]]);
-}
-
-// Keeps the picture on the clipboard, for a `stamp` just returned by `bloodcast_clipboard_stamp`, when it is at
-// most `most` bytes. Writes its number, width, height and bytes. Returns the length, 0 when there is none, or -1
-// when the clipboard changed meanwhile.
-int64_t bloodcast_clipboard_picture(int64_t stamp, uint64_t most, uint8_t *out, size_t cap) {
-    @autoreleasepool {
-        NSPasteboard *pb = NSPasteboard.generalPasteboard;
-        NSInteger count = pb.changeCount;
-        if (has_files(pb)) return 0;
-        NSData *d = [pb dataForType:NSPasteboardTypePNG];
-        if (!d) {
-            NSData *tiff = [pb dataForType:NSPasteboardTypeTIFF];
-            if (tiff && tiff.length < 400000000) d = [[NSBitmapImageRep imageRepWithData:tiff] representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
-        }
-        if (bloodcast_clipboard_stamp() != stamp || bloodcast_lent_stamp() || pb.changeCount != count) return -1;
-        if (!d.length || d.length > most) return 0;
-        NSSize size = size_of(d);
-        if (size.width < 1 || size.height < 1) return 0;
-        if (!g_pictures) g_pictures = [NSMutableDictionary dictionary];
-        uint64_t name = id_of(d);
-        g_pictures[@(name)] = d;
-        return (int64_t)bloodcast_put_text([NSString stringWithFormat:@"%llu\t%.0f\t%.0f\t%lu", name, size.width, size.height, (unsigned long)d.length], out, cap);
-    }
+void bloodcast_keep_picture(uint64_t name, NSData *png) {
+    if (!g_pictures) g_pictures = [NSMutableDictionary dictionary];
+    g_pictures[@(name)] = png;
 }
 
 // Puts a kept picture back on the clipboard. Returns 0 when it is gone.
@@ -548,56 +504,9 @@ void bloodcast_pictures_unpack(const uint8_t *bytes, size_t len) {
         len -= sizeof n;
         if (n > len) return;
         NSData *d = [NSData dataWithBytes:bytes length:n];
-        g_pictures[@(id_of(d))] = d;
+        g_pictures[@(bloodcast_picture_name(d))] = d;
         bytes += n;
         len -= n;
-    }
-}
-
-// Reads the copied files, for a `stamp` just returned by `bloodcast_clipboard_stamp`: the path of each on a line. Returns
-// the length, 0 when there are none, or -1 when the clipboard changed meanwhile.
-int64_t bloodcast_clipboard_files(int64_t stamp, uint8_t *out, size_t cap) {
-    @autoreleasepool {
-        NSPasteboard *pb = NSPasteboard.generalPasteboard;
-        NSInteger count = pb.changeCount;
-        if (!has_files(pb)) return 0;
-        NSMutableArray<NSString *> *paths = [NSMutableArray array];
-        for (NSURL *url in [pb readObjectsForClasses:@[NSURL.class] options:@{NSPasteboardURLReadingFileURLsOnlyKey: @YES}]) {
-            NSString *path = url.filePathURL.path;
-            if (path.length && ![path containsString:@"\n"]) [paths addObject:path];
-        }
-        if (bloodcast_clipboard_stamp() != stamp || bloodcast_lent_stamp() || pb.changeCount != count) return -1;
-        return (int64_t)bloodcast_put_text([paths componentsJoinedByString:@"\n"], out, cap);
-    }
-}
-
-// Puts files on the clipboard, with the path of each on a line, and for a single image also what is in it, so that it can
-// be pasted as either. Returns 0, with nothing changed, when one is gone.
-uint64_t bloodcast_file_copy(const uint8_t *path, size_t len) {
-    @autoreleasepool {
-        NSMutableArray<NSPasteboardItem *> *items = [NSMutableArray array];
-        NSURL *url = nil;
-        for (NSString *one in [bloodcast_text_of(path, len) componentsSeparatedByString:@"\n"]) {
-            url = [NSURL fileURLWithPath:one];
-            if (![url checkResourceIsReachableAndReturnError:nil]) return 0;
-            [items addObject:[NSPasteboardItem new]];
-            [items.lastObject setString:url.absoluteString forType:NSPasteboardTypeFileURL];
-        }
-        UTType *type = nil;
-        NSNumber *size = nil;
-        [url getResourceValue:&size forKey:NSURLFileSizeKey error:nil];
-        // A huge one is only handed on as a file: as a picture all of it would be in memory at once.
-        if (items.count == 1 && size.unsignedLongLongValue <= 64 << 20) [url getResourceValue:&type forKey:NSURLContentTypeKey error:nil];
-        if ([type conformsToType:UTTypePNG]) {
-            NSData *d = [NSData dataWithContentsOfURL:url options:NSDataReadingMappedIfSafe error:nil];
-            if (d) [items[0] setData:d forType:NSPasteboardTypePNG];
-        } else if ([type conformsToType:UTTypeImage]) {
-            NSData *d = [[NSImage alloc] initWithContentsOfURL:url].TIFFRepresentation;
-            if (d) [items[0] setData:d forType:NSPasteboardTypeTIFF];
-        }
-        NSPasteboard *pb = NSPasteboard.generalPasteboard;
-        [pb clearContents];
-        return [pb writeObjects:items];
     }
 }
 
@@ -674,88 +583,6 @@ uint64_t bloodcast_thumb(const uint8_t *name, size_t len, float w, float h, floa
             });
         }];
         return 0;
-    }
-}
-
-#pragma mark What a file is
-
-// Tells about one file in the background. The first one takes macOS 50 ms, in which nothing would move.
-void bloodcast_facts_soon(void) {
-    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{ @autoreleasepool {
-        NSURL *url = [NSURL fileURLWithPath:@"/System/Library/CoreServices/SystemVersion.plist"];
-        [url resourceValuesForKeys:@[NSURLLocalizedTypeDescriptionKey] error:nil];
-        NSDateFormatter *when = [NSDateFormatter new];
-        when.dateStyle = NSDateFormatterLongStyle;
-        when.timeStyle = NSDateFormatterShortStyle;
-        when.doesRelativeDateFormatting = YES;
-        [when stringFromDate:NSDate.date];
-        [NSByteCountFormatter stringFromByteCount:1 countStyle:NSByteCountFormatterCountStyleFile];
-        MDItemRef item = MDItemCreateWithURL(NULL, (__bridge CFURLRef)url);
-        if (!item) return;
-        CFBridgingRelease(MDItemCopyAttribute(item, kMDItemLastUsedDate));
-        CFRelease(item);
-    } });
-}
-
-// Lines of a name, a tab and a value about the file at `path`.
-uint64_t bloodcast_file_facts(const uint8_t *path, size_t len, uint8_t *out, size_t cap) {
-    @autoreleasepool {
-        NSString *p = bloodcast_text_of(path, len);
-        NSURL *url = [NSURL fileURLWithPath:p];
-        NSDictionary *v = [url resourceValuesForKeys:@[NSURLLocalizedTypeDescriptionKey, NSURLFileSizeKey, NSURLIsDirectoryKey, NSURLContentModificationDateKey] error:nil];
-        if (!v) return bloodcast_put_text(@"gone\t1", out, cap);
-        static NSDateFormatter *when;
-        static uint32_t said_in;
-        uint32_t turn;
-        const char *language = bloodcast_language(&turn);
-        if (!when || said_in != turn) {
-            said_in = turn;
-            when = [NSDateFormatter new];
-            // In the language of Bloodcast, as the user's country has it. macOS goes by the languages that an app is made in.
-            NSString *country = NSLocale.currentLocale.countryCode;
-            if (*language) when.locale = [NSLocale localeWithLocaleIdentifier:country && !strchr(language, '-') ? [NSString stringWithFormat:@"%s_%@", language, country] : @(language)];
-            when.dateStyle = NSDateFormatterLongStyle;
-            when.timeStyle = NSDateFormatterShortStyle;
-            when.doesRelativeDateFormatting = YES;
-        }
-        NSMutableArray<NSString *> *all = [NSMutableArray array];
-        void (^add)(NSString *, NSString *) = ^(NSString *name, NSString *value) { if (value.length) [all addObject:[NSString stringWithFormat:@"%@\t%@", name, [value stringByReplacingOccurrencesOfString:@"\n" withString:@" "]]]; };
-        add(@"Where", p.stringByDeletingLastPathComponent.stringByAbbreviatingWithTildeInPath);
-        add(@"Kind", v[NSURLLocalizedTypeDescriptionKey]);
-        if (![v[NSURLIsDirectoryKey] boolValue]) add(@"Size", [NSByteCountFormatter stringFromByteCount:[v[NSURLFileSizeKey] longLongValue] countStyle:NSByteCountFormatterCountStyleFile]);
-        MDItemRef item = MDItemCreateWithURL(NULL, (__bridge CFURLRef)url);
-        if (item) {
-            NSDictionary *m = CFBridgingRelease(MDItemCopyAttributes(item, (__bridge CFArrayRef)@[(__bridge id)kMDItemPixelWidth, (__bridge id)kMDItemPixelHeight, (__bridge id)kMDItemDurationSeconds, (__bridge id)kMDItemNumberOfPages, (__bridge id)kMDItemLastUsedDate]));
-            CFRelease(item);
-            if (m[(__bridge id)kMDItemPixelWidth]) add(@"Dimensions", [NSString stringWithFormat:@"%@ × %@", m[(__bridge id)kMDItemPixelWidth], m[(__bridge id)kMDItemPixelHeight]]);
-            double s = [m[(__bridge id)kMDItemDurationSeconds] doubleValue];
-            if (s >= 1) add(@"Length", s >= 3600 ? [NSString stringWithFormat:@"%d:%02d:%02d", (int)s / 3600, (int)s / 60 % 60, (int)s % 60] : [NSString stringWithFormat:@"%d:%02d", (int)s / 60, (int)s % 60]);
-            add(@"Pages", [m[(__bridge id)kMDItemNumberOfPages] stringValue]);
-            if (m[(__bridge id)kMDItemLastUsedDate]) add(@"Last opened", [when stringFromDate:m[(__bridge id)kMDItemLastUsedDate]]);
-        }
-        add(@"Changed", [when stringFromDate:v[NSURLContentModificationDateKey]]);
-        return bloodcast_put_text([all componentsJoinedByString:@"\n"], out, cap);
-    }
-}
-
-// The apps that open the file at `path`, the usual one first: lines of a path, a tab and a name.
-uint64_t bloodcast_openers(const uint8_t *path, size_t len, uint8_t *out, size_t cap) {
-    @autoreleasepool {
-        NSURL *url = [NSURL fileURLWithPath:bloodcast_text_of(path, len)];
-        NSURL *usual = [NSWorkspace.sharedWorkspace URLForApplicationToOpenURL:url];
-        NSMutableOrderedSet<NSURL *> *apps = [NSMutableOrderedSet orderedSet];
-        if (usual) [apps addObject:usual];
-        [apps addObjectsFromArray:[NSWorkspace.sharedWorkspace URLsForApplicationsToOpenURL:url]];
-        NSMutableArray<NSString *> *all = [NSMutableArray array];
-        NSMutableSet<NSString *> *names = [NSMutableSet set];
-        for (NSURL *a in apps) {
-            NSString *name = [NSFileManager.defaultManager displayNameAtPath:a.path];
-            if ([name hasSuffix:@".app"]) name = name.stringByDeletingPathExtension;
-            if ([names containsObject:name] || all.count == 9) continue;
-            [names addObject:name];
-            [all addObject:[NSString stringWithFormat:@"%@\t%@", a.path, name]];
-        }
-        return bloodcast_put_text([all componentsJoinedByString:@"\n"], out, cap);
     }
 }
 

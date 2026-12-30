@@ -156,7 +156,7 @@ pub fn unpack(mut s: State, text: str) -> bool {
 pub fn may_rest(s: State) -> bool {
     !s.sandbox && !has_window(s) && !s.pane.show && !s.log.show && !s.log.asking && s.action is .None && s.notice.len() == 0u64 && !s.news.asking && !s.rates.asking
         && !s.toggle && !s.summon && !s.want_hide && !s.want_quit && !s.need_reload && s.changed.len() == 0u64
-        && s.unsaved.len() == 0u64 && s.binding_edits.len() == 0u64 && !s.habits_dirty && !s.timers_dirty && s.jobs.len() == 0u64 && s.listing == 0u64 && s.filed.len() == 0u64
+        && s.unsaved.len() == 0u64 && s.binding_edits.len() == 0u64 && !s.habits_dirty && !s.timers_dirty && s.jobs.len() == 0u64 && s.listing == 0u64 && s.filed.len() == 0u64 && s.windows.errand is .None && s.windows.held is .None
 }
 
 /// Whether something was asked for that needs the palette, Settings or the main loop.
@@ -202,13 +202,19 @@ fn act_resting(mut s: State, pressed: u32) -> bool needs { Native, std.sys.Clock
         s.utc_offset = Native.utc_offset()
         if item.action is .Arrange(spot) { arrange(mut s, spot) }
         if item.action is .Carry(deed) { carry_out(mut s, deed) }
-        s.want_hide = false
-        if s.status_bad { Native.tell(s.tongue.say(s.status)) }
-        s.status = ""
-        s.status_bad = false
+        tell_resting(mut s)
         return true
     }
     false
+}
+
+/// Say what went wrong with a shortcut, without the palette.
+priv fn tell_resting(mut s: State) needs { Native } {
+    s.want_hide = false
+    if !s.status_bad { return }
+    Native.tell(s.tongue.say(s.status))
+    s.status = ""
+    s.status_bad = false
 }
 
 /// Watch the clipboard, the shortcuts and the menu bar icon without a window, until one is needed. Returns
@@ -232,6 +238,11 @@ fn rest(mut s: State) -> u32 needs { ui.WindowHost, Native, std.sys.Clock, std.s
         if Native.reopened() == 1u64 { s.summon = true }
         poll_wanted(mut s)
         poll_menus(mut s)
+        // The window that a shortcut is for may answer only now.
+        if s.windows.errand is .Some(_) {
+            let _ = go_on_arranging(mut s)
+            tell_resting(mut s)
+        }
         if pressed != 0u32 && act_resting(mut s, pressed) {
             pressed = 0
             acted_at = wall_seconds()
@@ -239,6 +250,7 @@ fn rest(mut s: State) -> u32 needs { ui.WindowHost, Native, std.sys.Clock, std.s
         if pressed != 0u32 || called(s) { break }
         let soon = poll_clipboard(mut s)
         poll_awake(mut s, wall_seconds())
+        poll_sound(s)
         // The sound took memory, like the shortcuts below.
         if poll_timers(mut s, wall_seconds(), false) { acted_at = wall_seconds() }
         let _ = save_timers(mut s)

@@ -638,8 +638,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
             sync_menus(state)
             state.dirty = true
         }
-        let act = state.action.clone()
-        state.action = .None
+        let act = next_action(mut state, p.lost_at > 0u64)
         let tell = state.tell.clone()
         state.tell = ""
         if state.sandbox && !(act is .None | .OpenSettings | .Reload) {

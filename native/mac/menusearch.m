@@ -121,7 +121,8 @@ static void settle(pid_t pid, uint64_t number, int calm, int tries, void (^then)
 static void lend_front(pid_t pid, uint64_t number, void (^then)(bool)) {
     NSWindow *w = bloodcast_palette_window();
     NSRunningApplication *app = [NSRunningApplication runningApplicationWithProcessIdentifier:pid];
-    if (!w.visible || !app) { then(false); return; }
+    // The menus of one before it may still be on their way to the front, and nobody else would end that.
+    if (!w.visible || !app) { take_front(); then(false); return; }
     g_front = LENDING;
     may_activate(w, false);
     [NSApp yieldActivationToApplication:app];
@@ -260,8 +261,10 @@ uint64_t bloodcast_menus_read(void) {
     g_paths = [NSMutableArray new];
     g_fresh = nil;
     g_owner = pid;
-    if (pid <= 0) return 0;
-    if (!bloodcast_can_paste()) return 2;
+    if (pid <= 0 || !bloodcast_can_paste()) {
+        take_front();
+        return pid <= 0 ? 0 : 2;
+    }
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kSlow * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
         if (atomic_load(&g_reading) != number || g_fresh || g_items.count) return;
         g_fresh = [@"slow\n" mutableCopy];

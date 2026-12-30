@@ -26,6 +26,8 @@ pub struct Look {
     /// The path that is typed, and the same when there is something.
     pub path: str = ""
     pub here: str = ""
+    /// It is not known yet whether there is.
+    pub unsure: bool = false
     /// The folder of that path.
     pub folder: Folder = Folder {}
     /// Screenshots whose text is still to be read.
@@ -37,6 +39,8 @@ pub struct Look {
     /// What is known about the selected file, as name and value, and which one that is.
     pub facts: Vec<(str, str)> = []
     pub facts_of: str = ""
+    /// They are still to come.
+    pub facts_due: bool = false
     /// macOS was asked about a first file.
     pub warm: bool = false
     /// Quick Look is open, and what it shows.
@@ -50,6 +54,12 @@ pub struct Look {
     /// The file whose apps are wanted for the "Open With" menu.
     pub open_with: str = ""
 }
+
+/// What a path is asked for with `Native.file_ready`: it is typed, something is done with the file, or files are copied. A disk
+/// that is gone may never answer, so nobody waits for that.
+pub const PATH_TYPED: u64 = 0
+pub const PATH_CHOSEN: u64 = 1
+pub const PATH_COPIED: u64 = 2
 
 /// The last part of a path, and what is before it with `~` for the home folder.
 pub fn file_name(path: str) -> str {
@@ -233,11 +243,13 @@ fn ask_reader(mut s: State) needs { Native } {
 }
 
 /// See whether there is something at the path that is typed.
-fn follow_path(mut s: State) needs { std.sys.Fs } {
+fn follow_path(mut s: State) needs { Native } {
     let path = if (s.mode is .All && !is_busy(s) || s.mode is .Files) && !s.sandbox { typed_path(s.query, s.home) } else { "" }
-    if path == s.look.path { return }
+    if path == s.look.path && !s.look.unsure { return }
     s.look.path = path.clone()
-    let here = if path.len() > 0u64 && (std.sys.Fs.exists(path) ?? false) { path } else { "" }
+    let there = if path.len() > 0u64 { Native.file_ready(PATH_TYPED, path) } else { 2u64 }
+    s.look.unsure = there == 0u64
+    let here = if there == 1u64 { path } else { "" }
     if here == s.look.here { return }
     s.look.here = here
     rebuild_around(mut s)
@@ -268,11 +280,17 @@ fn follow_file(mut s: State) needs { Native, std.sys.Fs } {
     let about = if s.mode is .Files | .Clipboard || previewing(s) { path.clone() } else { "" }
     if about != s.look.facts_of {
         s.look.facts.clear()
-        if about.len() > 0u64 {
-            s.look.facts = read_facts(text_from(8192u64) { mut out => Native.file_facts(about, mut out) })
-        }
         s.look.facts_of = about.clone()
+        s.look.facts_due = about.len() > 0u64
         s.dirty = true
+    }
+    if s.look.facts_due {
+        let told = text_from(8192u64) { mut out => Native.file_facts(about, mut out) }
+        if told.len() > 0u64 {
+            s.look.facts = read_facts(told)
+            s.look.facts_due = false
+            s.dirty = true
+        }
     }
     if own && about != s.look.words_of {
         s.look.words = if about.len() > 0u64 { head_of(text_head(about), PEEK_CHARS) } else { "" }
@@ -281,15 +299,21 @@ fn follow_file(mut s: State) needs { Native, std.sys.Fs } {
     }
     // It was closed with its own button.
     if s.look.peek && !own && s.look.peeked.len() > 0u64 && Native.looking() == 0u64 { s.look.peek = false }
-    let show = if s.look.peek { path } else { "" }
+    let show = if s.look.peek { path.clone() } else { "" }
     if show != s.look.peeked {
         if own { s.dirty = true } else { Native.look(show) }
         s.look.peeked = show
     }
     if s.look.open_with.len() > 0u64 {
         let file = s.look.open_with.clone()
-        s.look.open_with = ""
-        update(mut s, .Openers { path: file.clone(), apps: text_from(16384u64) { mut out => Native.openers(file, mut out) } })
-        s.dirty = true
+        // It came too late when the user went on to something else.
+        if s.menu.open || path != file { s.look.open_with = "" } else {
+            let apps = text_from(16384u64) { mut out => Native.openers(file, mut out) }
+            if apps.len() > 0u64 {
+                s.look.open_with = ""
+                if apps == SILENT { complain(mut s, no_answer(head_of(name_of(s, file), 60u64))) } else { update(mut s, .Openers { path: file, apps }) }
+                s.dirty = true
+            }
+        }
     }
 }

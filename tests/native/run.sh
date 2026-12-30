@@ -23,9 +23,19 @@ clang -fobjc-arc -framework AppKit -framework CoreText -framework ImageIO -frame
 clang -fobjc-arc -framework AppKit -framework CoreText -framework ImageIO -framework QuartzCore tests/native/guides.m native/mac/type.m -o "$tmp/guides"
 clang -fobjc-arc -framework AppKit tests/native/sharp.m native/mac/sharp.m -o "$tmp/sharp"
 clang -Wall -Wextra -Werror tests/native/swing.c native/linux/liquid.c -o "$tmp/swing"
+# What waits for another app, a disk or a server that does not answer. All of these are made up.
+hangs="-fobjc-arc -Wno-deprecated-declarations -framework AppKit -framework ApplicationServices"
+clang $hangs tests/native/windows.m native/mac/windows.m -o "$tmp/windows"
+clang $hangs -framework Carbon tests/native/selected.m native/mac/selected.m -o "$tmp/selected"
+clang $hangs -framework ImageIO tests/native/clipboard.m native/mac/clipboard.m -o "$tmp/clipboard"
+clang $hangs -framework UniformTypeIdentifiers tests/native/facts.m native/mac/facts.m -o "$tmp/facts"
+clang $hangs tests/native/menusearch.m -o "$tmp/menusearch"
+clang $hangs tests/native/fetch.m native/mac/fetch.m -o "$tmp/fetch"
+clang $hangs -framework AudioToolbox -framework CoreAudio tests/native/system.m native/mac/system.m -o "$tmp/system"
 tests/native/install.sh
 "$tmp/layouts"
 "$tmp/liquid"
+for one in windows selected clipboard facts menusearch fetch system; do "$tmp/$one"; done
 look="$tmp/Look.app/Contents/MacOS/look"
 "$look" -AppleAccentColor 3 62BA46 0
 "$look" -AppleAccentColor 2 FFC600 0

@@ -128,7 +128,9 @@ bool bloodcast_picks_color(void);
 uint64_t bloodcast_menus_lent(void);
 // The last press of the left button in the palette, or nil after one that opens a menu.
 NSEvent *bloodcast_last_press(void);
-// A copied picture as PNG, or nil when it is gone.
+// A copied picture as PNG, or nil when it is gone, keeping one, and the number that it is known by.
 NSData *bloodcast_picture(uint64_t name);
+void bloodcast_keep_picture(uint64_t name, NSData *png);
+uint64_t bloodcast_picture_name(NSData *png);
 // Whether something is dragged out of the search, or still being written where it was dropped, see drag.m.
 bool bloodcast_drag_busy(void);

@@ -562,19 +562,6 @@ void bloodcast_mark_secret(void) {
     [pb setData:NSData.data forType:@"org.nspasteboard.ConcealedType"];
 }
 
-// Copies the clipboard's text, for a `stamp` just returned by `bloodcast_clipboard_stamp`. Returns its
-// byte count, 0 when there is none or it does not fit, or -1 when the clipboard changed or was marked
-// while being read, so that the text may not belong to `stamp`.
-int64_t bloodcast_clipboard_text(int64_t stamp, uint8_t *out, size_t cap) {
-    @autoreleasepool {
-        NSPasteboard *pb = NSPasteboard.generalPasteboard;
-        NSInteger count = pb.changeCount;
-        NSString *text = [pb stringForType:NSPasteboardTypeString];
-        if (bloodcast_clipboard_stamp() != stamp || bloodcast_lent_stamp() || pb.changeCount != count) return -1;
-        return (int64_t)bloodcast_put_text(text, out, cap);
-    }
-}
-
 // Whether macOS refuses to let this app read the clipboard.
 uint64_t bloodcast_clipboard_denied(void) {
     if (@available(macOS 15.4, *)) return NSPasteboard.generalPasteboard.accessBehavior == NSPasteboardAccessBehaviorAlwaysDeny;
@@ -1056,31 +1043,6 @@ void bloodcast_wake_loop(void) {
 static void choose(uint64_t row) {
     g_choice = row;
     bloodcast_wake_loop();
-}
-
-// Gets `url` and gives its body to `done` on the main thread, or nil when that failed or it was longer than
-// `most`. Nothing is kept: no cookies, no cache, no login.
-void bloodcast_fetch(NSString *url, NSString *accept, NSUInteger most, void (^done)(NSData *)) {
-    static NSURLSession *session;
-    if (!session) {
-        NSURLSessionConfiguration *how = NSURLSessionConfiguration.ephemeralSessionConfiguration;
-        how.timeoutIntervalForRequest = 15;
-        how.timeoutIntervalForResource = 30;
-        how.HTTPShouldSetCookies = NO;
-        how.URLCache = nil;
-        how.HTTPAdditionalHeaders = @{@"User-Agent": @"Bloodcast"};
-        session = [NSURLSession sessionWithConfiguration:how];
-    }
-    NSMutableURLRequest *ask = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:url]];
-    [ask setValue:accept forHTTPHeaderField:@"Accept"];
-    [[session dataTaskWithRequest:ask completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
-        BOOL ok = !error && [response isKindOfClass:NSHTTPURLResponse.class] && ((NSHTTPURLResponse *)response).statusCode == 200
-                  && [response.URL.scheme isEqualToString:@"https"] && data.length <= most;
-        dispatch_async(dispatch_get_main_queue(), ^{
-            done(ok ? data : nil);
-            bloodcast_wake_loop();
-        });
-    }] resume];
 }
 
 static NSString *g_latest;

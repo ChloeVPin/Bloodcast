@@ -282,9 +282,20 @@ uint64_t bloodcast_openers(const uint8_t *bytes, size_t len, uint8_t *out, size_
         free(text), free(apps[i]);
     }
     for (size_t i = 0; i < listed; i++) free(names[i]);
-    uint64_t wrote = bloodcast_put_text(all.data, out, cap);
+    // An empty line: nothing opens it. No answer at all would mean that it is still to come.
+    uint64_t wrote = bloodcast_put_text(listed ? all.data : "\n", out, cap);
     free(all.data), free(path);
     return wrote;
+}
+
+// Whether something is at a path: 1 yes, 2 no. Only the Mac waits for it in the background.
+uint64_t bloodcast_file_ready(uint64_t why, const uint8_t *bytes, size_t len) {
+    (void)why;
+    char *path = bloodcast_text_of(bytes, len);
+    struct stat about;
+    bool there = !stat(path, &about);
+    free(path);
+    return there ? 1 : 2;
 }
 
 // --- The trash, where every file manager looks for it

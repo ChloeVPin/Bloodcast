@@ -674,6 +674,13 @@ int64_t bloodcast_selected_text(uint8_t *out, size_t cap) {
     return too_much ? -2 : (int64_t)len;
 }
 
+// A Mac has to ask the app first, and wait for its answer.
+void bloodcast_selected_ask(void) {}
+uint64_t bloodcast_selected_ready(void) { return 1; }
+void bloodcast_selected_drop(void) {}
+// And nothing is held back for an app here, so nobody can have left it meanwhile.
+uint64_t bloodcast_target_stays(void) { return 1; }
+
 uint64_t bloodcast_clipboard_denied(void) { return !open_any(); }
 
 // --- Copied pictures, kept in memory alone
@@ -717,13 +724,23 @@ static uint64_t keep_picture(uint8_t *bytes, size_t len) {
     return id;
 }
 
-// Keeps the picture on the clipboard when it is at most `most` bytes. Writes its number, width, height and bytes.
+// The most bytes that a picture may have, as it was asked for last.
+static uint64_t most_bytes;
+
+// A program that keeps us waiting is given up after a moment, so everything is read at once.
+uint64_t bloodcast_clipboard_ready(int64_t stamp, uint64_t most) {
+    (void)stamp;
+    most_bytes = most;
+    return 1;
+}
+
+// Keeps the picture on the clipboard. Writes its number, width, height and bytes.
 // Returns the length, 0 when there is none, or -1 when the clipboard changed meanwhile.
-int64_t bloodcast_clipboard_picture(int64_t stamp, uint64_t most, uint8_t *out, size_t cap) {
+int64_t bloodcast_clipboard_picture(int64_t stamp, uint8_t *out, size_t cap) {
     if (!open_any()) return 0;
     char **all = NULL;
     size_t n = ours ? 0 : kinds(&all), len = 0;
-    uint8_t *png = has_files(all, n) || !(ours || any_of(all, n, PNG)) ? NULL : read_kind(PNG, most, &len, NULL);
+    uint8_t *png = has_files(all, n) || !(ours || any_of(all, n, PNG)) ? NULL : read_kind(PNG, most_bytes, &len, NULL);
     free_kinds(all, n);
     if (bloodcast_clipboard_stamp() != stamp) {
         free(png);

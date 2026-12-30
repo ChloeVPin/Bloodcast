@@ -1,0 +1,131 @@
+// Checks that an app which does not answer holds up neither Bloodcast nor the next app that is asked for its selected text, and that no
+// copy is made of what nobody waits for any more. The apps are made up, and so is the clipboard.
+#import "../../native/mac/shared.h"
+#import <ApplicationServices/ApplicationServices.h>
+#include <objc/runtime.h>
+#include <stdatomic.h>
+#include "stand_ins.inc"
+
+void bloodcast_selected_ask(void);
+uint64_t bloodcast_selected_ready(void);
+int64_t bloodcast_selected_text(uint8_t *out, size_t cap);
+void bloodcast_selected_drop(void);
+uint64_t bloodcast_target_stays(void);
+
+// Nobody has these numbers. The first hangs, the second tells, and the third says nothing but copies.
+enum { HANGS = 99999997, TELLS, COPIES };
+static _Atomic pid_t g_target;
+static _Atomic int g_copies;
+static _Atomic bool g_hangs_now, g_on_main;
+static __thread float g_wait;
+static NSPasteboard *g_board;
+
+int64_t bloodcast_target(void) { return g_target; }
+uint64_t bloodcast_can_paste(void) { return 1; }
+uint64_t bloodcast_clipboard_denied(void) { return 0; }
+int64_t bloodcast_clipboard_stamp(void) { return g_board.changeCount + 1; }
+uint64_t bloodcast_key_code(uint64_t ch, uint64_t cmd, uint64_t fallback) { (void)ch, (void)cmd; return fallback; }
+bool bloodcast_make_way(pid_t pid) { (void)pid; return false; }
+void bloodcast_made_way(void) {}
+@interface MadeUpApp : NSObject
+@property(nonatomic) pid_t processIdentifier;
+@end
+@implementation MadeUpApp
+@end
+static MadeUpApp *g_front;
+static id in_front(id self, SEL name) { (void)self, (void)name; return g_front; }
+static NSPasteboard *made_up(id self, SEL name) { (void)self, (void)name; return g_board; }
+
+static bool answers(AXUIElementRef e) {
+    if (NSThread.isMainThread) g_on_main = true;
+    pid_t pid = 0;
+    AXUIElementGetPid(e, &pid);
+    double wait = g_wait > 0 ? g_wait : 6;
+    g_wait = 0;
+    if (pid != HANGS && !g_hangs_now) return true;
+    [NSThread sleepForTimeInterval:wait];
+    return false;
+}
+AXError AXUIElementSetMessagingTimeout(AXUIElementRef e, float s) { (void)e; g_wait = s; return kAXErrorSuccess; }
+AXError AXUIElementCopyAttributeValue(AXUIElementRef e, CFStringRef name, CFTypeRef *value) {
+    pid_t pid = 0;
+    AXUIElementGetPid(e, &pid);
+    if (!answers(e)) return kAXErrorCannotComplete;
+    if (CFEqual(name, kAXFocusedUIElementAttribute)) *value = CFRetain(e);
+    else if (CFEqual(name, kAXSelectedTextAttribute) && pid == TELLS) *value = CFSTR("told");
+    else if (CFEqual(name, kAXRoleAttribute)) *value = CFRetain(kAXGroupRole);
+    else return kAXErrorAttributeUnsupported;
+    return kAXErrorSuccess;
+}
+AXError AXUIElementCopyAttributeNames(AXUIElementRef e, CFArrayRef *names) { *names = NULL; return answers(e) ? kAXErrorAttributeUnsupported : kAXErrorCannotComplete; }
+AXError AXUIElementCopyParameterizedAttributeValue(AXUIElementRef e, CFStringRef name, CFTypeRef with, CFTypeRef *value) { (void)name, (void)with, (void)value; return answers(e) ? kAXErrorAttributeUnsupported : kAXErrorCannotComplete; }
+// Cmd+C goes to an app that copies at once.
+void CGEventPostToPid(pid_t pid, CGEventRef e) {
+    if (CGEventGetType(e) != kCGEventKeyDown) return;
+    g_copies++;
+    if (pid != COPIES) return;
+    [g_board clearContents];
+    [g_board setString:@"copied" forType:NSPasteboardTypeString];
+}
+
+static double g_took;
+static void expect(const char *what, bool ok) {
+    if (ok) return;
+    fprintf(stderr, "selected: FAILED %s (%.0f ms, %d copies)\n", what, g_took * 1e3, g_copies);
+    [g_board releaseGlobally];
+    exit(1);
+}
+static bool ready_within(double most) {
+    double start = CFAbsoluteTimeGetCurrent();
+    while (!bloodcast_selected_ready() && CFAbsoluteTimeGetCurrent() - start < most) CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.005, true);
+    g_took = CFAbsoluteTimeGetCurrent() - start;
+    return bloodcast_selected_ready();
+}
+static NSString *text(int64_t *n) {
+    uint8_t out[64];
+    *n = bloodcast_selected_text(out, sizeof out);
+    return *n > 0 ? bloodcast_text_of(out, (size_t)*n) : nil;
+}
+
+int main(void) {
+    @autoreleasepool {
+        g_board = [NSPasteboard pasteboardWithUniqueName];
+        class_replaceMethod(object_getClass(NSPasteboard.class), @selector(generalPasteboard), (IMP)made_up, "@@:");
+        [g_board setString:@"before" forType:NSPasteboardTypeString];
+        int64_t n;
+
+        g_target = HANGS;
+        double start = CFAbsoluteTimeGetCurrent();
+        bloodcast_selected_ask();
+        expect("asking waits for nobody", CFAbsoluteTimeGetCurrent() - start < 0.1 && !bloodcast_selected_ready());
+        // While that one is still being waited for.
+        g_target = TELLS;
+        bloodcast_selected_ask();
+        expect("an app that hangs does not hold up the next", ready_within(0.5) && [text(&n) isEqual:@"told"]);
+        expect("and its answer goes nowhere", !ready_within(1));
+
+        g_target = HANGS;
+        bloodcast_selected_ask();
+        expect("a silent app is given up", ready_within(1.2) && !text(&n) && n == -3 && g_copies == 0);
+
+        g_target = COPIES;
+        bloodcast_selected_ask();
+        expect("what an app does not tell is copied there", ready_within(1) && [text(&n) isEqual:@"copied"] && g_copies == 1);
+        expect("and the clipboard is as before", [[g_board stringForType:NSPasteboardTypeString] isEqual:@"before"]);
+        bloodcast_selected_ask();
+        bloodcast_selected_drop();
+        expect("nothing is copied for what was given up", !ready_within(0.6) && !text(&n) && g_copies == 1);
+        expect("nothing is asked on the main thread", !g_on_main);
+
+        g_front = [MadeUpApp new];
+        g_front.processIdentifier = g_target = HANGS;
+        class_replaceMethod(object_getClass(NSWorkspace.sharedWorkspace), @selector(frontmostApplication), (IMP)in_front, "@@:");
+        expect("the app is still in front", bloodcast_target_stays());
+        g_target = TELLS;
+        expect("the user went to another app", !bloodcast_target_stays());
+        g_front.processIdentifier = getpid();
+        expect("Bloodcast in front is no other app", bloodcast_target_stays());
+        [g_board releaseGlobally];
+    }
+    puts("selected ok");
+}

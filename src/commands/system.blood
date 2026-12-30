@@ -87,12 +87,27 @@ fn ask_rights(mut s: State, why: str) needs { Native } {
 /// What to say of the sound after a change: `level` is a percentage, or -1 when it is muted.
 pub fn sound_line(what: str, level: i64) -> str { if level < 0 { "$what off" } else if what == "Volume" { "Volume $level%" } else { "$what on" } }
 
+/// What to say after the change `what`, see `Native.volume`, and whether it worked.
+pub fn sound_said(what: u64, level: i64) -> (str, bool) {
+    let microphone = what == 4u64
+    if level < -2 { return (no_answer("macOS"), false) }
+    if level < -1 { return (if microphone { "This microphone can’t be muted" } else { "This output has no volume control" }, false) }
+    (sound_line(if microphone { "Microphone" } else if what == 3u64 { "Sound" } else { "Volume" }, level), true)
+}
+
 priv fn change_sound(mut s: State, what: u64, amount: u64) needs { Native } {
     let level = Native.volume(what, amount)
-    let microphone = what == 4u64
-    if level < -1 { return finish(mut s, false, if microphone { "This microphone can’t be muted" } else { "This output has no volume control" }) }
-    finish(mut s, true, "")
-    Native.tell(s.tongue.say(sound_line(if microphone { "Microphone" } else if what == 3u64 { "Sound" } else { "Volume" }, level)))
+    // It takes longer, as headphones that are just connecting do. `poll_sound` tells how it ends.
+    if level == -3 { return finish(mut s, true, "") }
+    let (said, ok) = sound_said(what, level)
+    finish(mut s, ok, said)
+    if ok { Native.tell(s.tongue.say(said)) }
+}
+
+/// Tell how a change ended that took longer.
+fn poll_sound(s: State) needs { Native } {
+    let p = text_from(40u64) { mut out => Native.volume_told(mut out) }.split("\t")
+    if p.len() == 2u64 { Native.tell(s.tongue.say(sound_said(std.num.parse_u64(p[0]) ?? 0u64, std.num.parse_i64(p[1]) ?? -4).0)) }
 }
 
 priv fn press_media(mut s: State, which: u64) needs { Native } {

@@ -105,10 +105,11 @@ extern service Native {
     fn texts_unread() -> u64 = "bloodcast_texts_unread"
     fn texts_state() -> u64 = "bloodcast_texts_state"
     fn texts_forget() = "bloodcast_texts_forget"
-    fn clipboard_picture(stamp: i64, most: u64, mut out: [u8]) -> i64 = "bloodcast_clipboard_picture"
     fn picture_copy(id: u64) -> u64 = "bloodcast_picture_copy"
     fn pictures_keep(ids: [u8]) = "bloodcast_pictures_keep"
     fn read_picture(id: u64, path: [u8]) -> u64 = "bloodcast_read_picture"
+    /// Whether something is at a path, see `PATH_TYPED` in look.blood: 1 yes, 2 no, 0 not known yet, 3 no answer.
+    fn file_ready(why: u64, path: [u8]) -> u64 = "bloodcast_file_ready"
     fn file_copy(path: [u8]) -> u64 = "bloodcast_file_copy"
     fn thumb(name: [u8], w: f32, h: f32, scale: f32, radius: f32, mut out: [u8]) -> u64 = "bloodcast_thumb"
     fn facts_soon() = "bloodcast_facts_soon"
@@ -138,20 +139,32 @@ extern service Native {
     fn run_in_terminal(command: [u8]) -> u64 = "bloodcast_run_in_terminal"
     fn run_failure() -> u64 = "bloodcast_run_failure"
     fn clipboard_stamp() -> i64 = "bloodcast_clipboard_stamp"
+    /// Ask the app in front what is selected. `selected_text` tells it once that is ready.
+    fn selected_ask() = "bloodcast_selected_ask"
+    fn selected_ready() -> u64 = "bloodcast_selected_ready"
+    fn selected_drop() = "bloodcast_selected_drop"
     fn selected_text(mut out: [u8]) -> i64 = "bloodcast_selected_text"
+    /// Read in the background what is on the clipboard, with a picture up to `most` bytes. 1 once the next three can tell, 0 until then, and
+    /// 2 when the app that it was copied in keeps Bloodcast waiting for it.
+    fn clipboard_ready(stamp: i64, most: u64) -> u64 = "bloodcast_clipboard_ready"
     fn clipboard_files(stamp: i64, mut out: [u8]) -> i64 = "bloodcast_clipboard_files"
     fn clipboard_text(stamp: i64, mut out: [u8]) -> i64 = "bloodcast_clipboard_text"
+    fn clipboard_picture(stamp: i64, mut out: [u8]) -> i64 = "bloodcast_clipboard_picture"
     fn clipboard_denied() -> u64 = "bloodcast_clipboard_denied"
     fn mark_secret() = "bloodcast_mark_secret"
     fn lock_screen() -> u64 = "bloodcast_lock_screen"
     fn window_powers() -> u64 = "bloodcast_window_powers"
-    fn window_front(mut out: [u8]) -> u64 = "bloodcast_window_front"
-    fn window_move(id: u64, x: i64, y: i64, w: i64, h: i64, mut out: [u8]) -> u64 = "bloodcast_window_move"
-    fn window_state(id: u64, what: u64) -> u64 = "bloodcast_window_state"
+    /// Start something with a window, see `ASK_FRONT` in windows.blood, and give up what was asked for before.
+    fn window_ask(what: u64, id: u64, x: i64, y: i64, w: i64, h: i64) = "bloodcast_window_ask"
+    /// How that ended, once, or nothing while the app has not answered.
+    fn window_told(mut out: [u8]) -> u64 = "bloodcast_window_told"
+    fn window_drop() = "bloodcast_window_drop"
     fn windows_ask() = "bloodcast_windows_ask"
     fn windows_found(mut out: [u8]) -> u64 = "bloodcast_windows_found"
     fn windows_forget() = "bloodcast_windows_forget"
-    fn window_raise(id: u64) -> u64 = "bloodcast_window_raise"
+    /// How a change that took longer ended: which one, a tab, and what `volume` gives, or -4 when the device did not answer.
+    fn volume_told(mut out: [u8]) -> u64 = "bloodcast_volume_told"
+    /// The volume in percent after that, -1 for silent, -2 when it has none, or -3 when the change takes longer.
     fn volume(what: u64, amount: u64) -> i64 = "bloodcast_volume"
     fn media(which: u64) -> u64 = "bloodcast_media"
     fn stay_awake(on: u64) -> u64 = "bloodcast_stay_awake"
@@ -175,6 +188,8 @@ extern service Native {
     fn places(pages: [u8], mut out: [u8]) -> u64 = "bloodcast_places"
     fn date_words(locale: [u8], mut out: [u8]) -> u64 = "bloodcast_date_words"
     fn front_app(remember: u64, mut out: [u8]) -> u64 = "bloodcast_front_app"
+    /// Whether the app of `target` is still in front.
+    fn target_stays() -> u64 = "bloodcast_target_stays"
     fn target() -> i64 = "bloodcast_target"
     fn paste_rights() -> u64 = "bloodcast_paste_rights"
     fn can_paste() -> u64 = "bloodcast_can_paste"

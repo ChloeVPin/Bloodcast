@@ -170,7 +170,9 @@ test "files go to the clipboard of a Mac and come back" {
         for paths in [one.clone(), "$one\n$two"] {
             let copied = Native.file_copy(paths)
             let bytes = Vec.filled<u8>(MAX_CLIP, 0u8)
-            let n = Native.clipboard_files(Native.clipboard_stamp(), mut bytes)
+            let stamp = Native.clipboard_stamp()
+            while Native.clipboard_ready(stamp, 0u64) == 0u64 {}
+            let n = Native.clipboard_files(stamp, mut bytes)
             let back = if n > 0 { std.text.from_utf8_slice(bytes.view_of()[0u64..n.to_u64()]) ?? "" } else { "" }
             if copied != 1u64 || plain(back).replace("/private/", "/") != plain(paths).replace("/private/", "/") { said.push("$copied, $n: $back\n") }
         }

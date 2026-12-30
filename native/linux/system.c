@@ -73,6 +73,9 @@ static bool set_mute(bool in, bool wire, bool mute) {
     return tool(told, sizeof told, line);
 }
 
+// Only a Mac is late with that.
+uint64_t bloodcast_volume_told(uint8_t *out, size_t cap) { (void)out, (void)cap; return 0; }
+
 // Changes the sound and returns the volume in percent, -1 for silent, or -2 when there is no device for it.
 // `what` is 0 to set the volume to `amount`, 1 and 2 to go up and down by it, 3 to mute or go on, and 4 to do
 // that with the microphone.

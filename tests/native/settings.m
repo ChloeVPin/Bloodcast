@@ -264,6 +264,35 @@ static void turned(void) {
     g_flowing = NO;
 }
 
+@interface MadeUpSearch : NSPanel
+@end
+@implementation MadeUpSearch
+- (BOOL)isVisible { return YES; }
+@end
+static BOOL no(id self, SEL name) { (void)self, (void)name; return NO; }
+
+// Settings comes out of the search, and is closed before it is there.
+static void closed_early(void) {
+    Method m = class_getInstanceMethod(object_getClass(NSWorkspace.sharedWorkspace), @selector(accessibilityDisplayShouldReduceMotion));
+    IMP was = method_setImplementation(m, (IMP)no);
+    bloodcast_form_close();
+    g_palette = [[MadeUpSearch alloc] initWithContentRect:NSMakeRect(-20000, -20000, 760, 500) styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:YES];
+    g_flowing = YES;
+    BloodcastSettings *closed;
+    @autoreleasepool {
+        NSData *d = [form(NO, @"en") dataUsingEncoding:NSUTF8StringEncoding];
+        bloodcast_form_open(d.bytes, d.length);
+        [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
+        closed = g_settings;
+        bloodcast_form_close();
+    }
+    [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.1]];
+    check(!closed.flow.beat, @"nothing moves any more in a window that was closed while it came out of the search");
+    bloodcast_flow_reset();
+    g_palette = nil;
+    method_setImplementation(m, was);
+}
+
 static NSView *first(NSView *v, NSString *name) {
     if ([v.className isEqual:name]) return v;
     for (NSView *x in v.subviews) { NSView *found = first(x, name); if (found) return found; }
@@ -478,6 +507,7 @@ int main(int argc, char **argv) {
         narrow();
         take_back();
         let_go();
+        closed_early();
     }
     return g_failed != 0;
 }

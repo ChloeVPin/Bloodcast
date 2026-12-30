@@ -33,15 +33,14 @@ static bool set_mute(AudioObjectID device, AudioObjectPropertyScope scope, bool 
     return AudioObjectSetPropertyData(device, &at, 0, NULL, sizeof on, &on) == noErr;
 }
 
-// Changes the sound and returns the volume in percent, -1 for silent, or -2 when the device has no such control.
-// `what` is 0 to set the volume to `amount`, 1 and 2 to go up and down by it, 3 to mute or go on, and 4 to do
-// that with the microphone.
-int64_t bloodcast_volume(uint64_t what, uint64_t amount) {
+// Does what `bloodcast_volume` is asked for, or returns -4 when it is later than `until` before anything changed.
+static int64_t change_sound(uint64_t what, uint64_t amount, double until) {
     bool in = what == 4;
     AudioObjectPropertyScope scope = in ? kAudioObjectPropertyScopeInput : kAudioObjectPropertyScopeOutput;
     AudioObjectID device = device_for(in ? kAudioHardwarePropertyDefaultInputDevice : kAudioHardwarePropertyDefaultOutputDevice);
     if (device == kAudioObjectUnknown) return -2;
     int mute = is_mute(device, scope);
+    if (CFAbsoluteTimeGetCurrent() > until) return -4;
     if (what >= 3 && (mute < 0 || !set_mute(device, scope, !mute))) return -2;
     if (what >= 3) mute = !mute;
     AudioObjectPropertyAddress at = {kAudioHardwareServiceDeviceProperty_VirtualMainVolume, scope, kAudioObjectPropertyElementMain};
@@ -51,11 +50,81 @@ int64_t bloodcast_volume(uint64_t what, uint64_t amount) {
     if (what < 3) {
         Float32 by = amount / 100.0f, to = what == 0 ? by : what == 1 ? now + by : now - by;
         now = to < 0.005f ? 0 : to > 1 ? 1 : to;
+        if (CFAbsoluteTimeGetCurrent() > until) return -4;
         if (!known || AudioObjectSetPropertyData(device, &at, 0, NULL, sizeof now, &now) != noErr) return -2;
         // Whoever turns it up wants to hear it.
         if (mute == 1 && what != 2 && now > 0) mute = !set_mute(device, scope, false);
     }
     return mute == 1 ? -1 : llround(now * 100);
+}
+
+// How long the main thread waits for the sound to change, and after how long a change is not wanted any more, in seconds.
+static const double kSound = 0.1, kStale = 2;
+
+// Changes follow each other, as each may start from the volume that the last one left.
+@interface BloodcastSound : NSObject {
+@public
+    dispatch_queue_t queue;
+    // Since when a change is under way, or 0.
+    _Atomic double since;
+}
+@end
+@implementation BloodcastSound
+@end
+
+// A change that took longer than anyone waited. It belongs to its queue until it is `done`.
+@interface BloodcastLoud : NSObject {
+@public
+    uint64_t what;
+    double asked;
+    int64_t level;
+    _Atomic bool done;
+}
+@end
+@implementation BloodcastLoud
+@end
+static BloodcastLoud *g_late;
+
+// Changes the sound and returns the volume in percent, -1 for silent, -2 when the device has no such control, or -3 when it takes
+// longer: the first time does, and so do headphones that are just connecting. `bloodcast_volume_told` tells how it ended then.
+// `what` is 0 to set the volume to `amount`, 1 and 2 to go up and down by it, 3 to mute or go on, and 4 to do
+// that with the microphone.
+int64_t bloodcast_volume(uint64_t what, uint64_t amount) {
+    static BloodcastSound *sound;
+    double now = CFAbsoluteTimeGetCurrent(), since = sound ? sound->since : 0;
+    // One that hangs in macOS is left behind, or nothing would ever change the sound again.
+    if (!sound || (since > 0 && now - since > kStale)) {
+        sound = [BloodcastSound new];
+        sound->queue = dispatch_queue_create("bloodcast.sound", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INTERACTIVE, 0));
+    }
+    dispatch_semaphore_t done = dispatch_semaphore_create(0);
+    BloodcastLoud *c = [BloodcastLoud new];
+    BloodcastSound *on = sound;
+    c->what = what;
+    c->asked = now;
+    c->level = -4;
+    dispatch_async(on->queue, ^{
+        on->since = CFAbsoluteTimeGetCurrent();
+        if (on->since - now < kStale) c->level = change_sound(what, amount, now + kStale);
+        on->since = 0;
+        c->done = true;
+        dispatch_semaphore_signal(done);
+        dispatch_async(dispatch_get_main_queue(), ^{ if (g_late == c) bloodcast_wake_loop(); });
+    });
+    g_late = nil;
+    if (dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kSound * NSEC_PER_SEC))) == 0) return c->level;
+    g_late = c;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)((kStale + 0.05) * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ if (g_late == c) bloodcast_wake_loop(); });
+    return -3;
+}
+
+// Writes how the last change ended for which `bloodcast_volume` gave -3, once: what it was, a tab, and the volume as there, or -4 when
+// the device did not answer. Returns 0 while there is nothing to tell.
+uint64_t bloodcast_volume_told(uint8_t *out, size_t cap) {
+    BloodcastLoud *c = g_late;
+    if (!c || (!c->done && CFAbsoluteTimeGetCurrent() - c->asked < kStale)) return 0;
+    g_late = nil;
+    return bloodcast_put_text([NSString stringWithFormat:@"%llu\t%lld", c->what, c->done ? c->level : -4], out, cap);
 }
 
 // Presses a media key, which macOS gives to the app that plays: 0 play or pause, 1 next, 2 previous.

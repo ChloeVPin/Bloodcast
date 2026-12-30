@@ -337,3 +337,152 @@ test "windows on Linux go by the names of their apps" {
     assert w[1].app == "Firefox Web Browser" && w[2].app == "Spotify" && w[2].title == "Spotify"
     assert w[3].app == "Wezterm" && w[4].app == "" && w[4].title == "first start" && w[5].app == "Files"
 }
+
+priv const ROOMS: str = "\n0\t25\t1440\t875\n"
+
+/// Answer the questions of `e` one after the other, and tell what was asked and how it ended.
+priv fn played(mut e: Placing, answers: Vec<str>, mut moved: Vec<Moved>) -> str {
+    let out = ""
+    for a in answers {
+        match take_answer_of(mut e, a, mut moved) {
+            .Ask { what, id, to } => out.push("$what:$id:${text_of(to)} ")
+            .Over(problem) => {
+                out.push("over:$problem")
+                return out
+            }
+        }
+    }
+    out
+}
+
+test "a window command goes on with each answer" {
+    let moved: Vec<Moved> = []
+    let front = "done\n7\t100\t100\t800\t600\t0\t0$ROOMS"
+    let left = Placing { spot: .Some(.LeftHalf), app: "Notes" }
+    assert played(mut left, [front.clone(), "done\n0\t25\t720\t875"], mut moved) == "1:7:0 25 720 875 over:"
+    assert moved.len() == 1u64 && moved[0].before == box(100, 100, 800, 600) && moved[0].after == box(0, 25, 720, 875)
+    // An app that keeps its window wider has it moved once more, to stay on the display.
+    let right = Placing { spot: .Some(.RightHalf), app: "Notes" }
+    assert played(mut right, [front.clone(), "done\n720\t25\t900\t875", "done\n540\t25\t900\t875"], mut moved) == "1:7:720 25 720 875 1:7:540 25 900 875 over:"
+    assert moved[0].after == box(540, 25, 900, 875)
+    let back = Placing { spot: .Some(.Restore), app: "Notes" }
+    assert played(mut back, ["done\n7\t540\t25\t900\t875\t0\t0$ROOMS", "done\n100\t100\t800\t600", "refused"], mut moved) == "1:7:100 100 800 600 5:7:0 0 0 0 over:"
+    assert moved.len() == 0u64
+    let small = Placing { spot: .Some(.Minimize), app: "Notes" }
+    assert played(mut small, [front.clone(), "refused"], mut moved) == "3:7:0 0 0 0 over:This window can’t be changed"
+    // Linux has its own way to maximize a window. A Mac refuses that, and the window is moved.
+    let own = Placing { spot: .Some(.Maximize), target: 5 }
+    assert played(mut own, [front.clone(), "done", "done\n7\t0\t25\t1440\t875\t0\t0$ROOMS"], mut moved) == "6:7:0 0 0 0 0:0:5 0 0 0 over:"
+    assert moved.len() == 1u64
+    let mac = Placing { spot: .Some(.Maximize) }
+    assert played(mut mac, [front.clone(), "refused", "done\n0\t25\t1440\t875"], mut moved) == "6:7:0 0 0 0 1:7:0 25 1440 875 over:"
+}
+
+test "an app that does not answer is told of, and is not asked again" {
+    let moved: Vec<Moved> = []
+    let front = "done\n7\t100\t100\t800\t600\t0\t0$ROOMS"
+    let silent = "over:Notes does not answer. Try again in a moment"
+    let first = Placing { spot: .Some(.LeftHalf), app: "Notes" }
+    assert played(mut first, ["silent"], mut moved) == silent
+    let later = Placing { spot: .Some(.LeftHalf), app: "Notes" }
+    assert played(mut later, [front.clone(), "silent"], mut moved) == "1:7:0 25 720 875 $silent"
+    assert moved.len() == 0u64
+    // What moved already can go back.
+    let half = Placing { spot: .Some(.LeftHalf), app: "Notes" }
+    assert played(mut half, [front.clone(), "done\n0\t25\t900\t875", "silent"], mut moved) == "1:7:0 25 720 875 1:7:0 25 900 875 over:"
+    assert moved.len() == 1u64 && moved[0].after == box(0, 25, 900, 875)
+    let listed = Placing { step: .Only, id: 3, app: "Notes" }
+    assert played(mut listed, ["silent"], mut moved) == silent
+    let gone = Placing { step: .Only, id: 3, app: "Notes" }
+    assert played(mut gone, ["refused"], mut moved) == "over:That window is not there any more"
+    let none = Placing { spot: .Some(.LeftHalf), app: "Notes" }
+    assert played(mut none, ["done\n$ROOMS"], mut moved) == "over:Notes has no window that can be moved"
+}
+
+test "a window command that ends late leaves alone what the user does by then" {
+    let s = searched("left half")
+    s.shows = 4
+    s.windows.seen = true
+    let e = Placing { spot: .Some(.LeftHalf), shows: 4, query: "left half", views: s.views }
+    arranged(mut s, e, "")
+    assert s.want_hide
+    s.want_hide = false
+    update(mut s, .SetQuery("mail"))
+    arranged(mut s, e, "")
+    assert !s.want_hide
+    arranged(mut s, e, "It failed")
+    assert s.status == "It failed" && s.status_bad && !s.want_hide
+    // A shortcut leaves the palette as it is.
+    let t = State {}
+    let key = Placing { spot: .Some(.LeftHalf) }
+    arranged(mut t, key, "")
+    assert !t.want_hide && !t.status_bad
+}
+
+test "what waited for an app or a disk is only done when nothing else happened since" {
+    let s = searched("left half")
+    s.shows = 4
+    s.windows.seen = true
+    let h = Waiting { act: .Trash("/Volumes/Away/a.txt"), copied: "", tell: "", used: "", shows: 4, query: "left half", views: s.views }
+    assert still_wanted(s, h, false)
+    // Esc was pressed, and the palette only goes later in the same turn.
+    s.want_hide = true
+    assert !still_wanted(s, h, true)
+    s.want_hide = false
+    update(mut s, .SetQuery("mail"))
+    assert !still_wanted(s, h, true)
+    s.query = "left half"
+    s.shows = 5
+    assert !still_wanted(s, h, true)
+    s.windows.seen = false
+    assert !still_wanted(s, h, true)
+}
+
+test "a shortcut that waits is for the app that was in front, unless it only opens a file" {
+    let s = State {}
+    let key = Waiting { act: .PasteFile("/a.txt"), copied: "", tell: "", used: "", shows: 0, query: "", views: 0 }
+    assert still_wanted(s, key, true) && !still_wanted(s, key, false)
+    let opens = Waiting { act: .Open("/a.txt"), copied: "", tell: "", used: "", shows: 0, query: "", views: 0 }
+    assert still_wanted(s, opens, false)
+    s.windows.seen = true
+    assert !still_wanted(s, key, true) && !still_wanted(s, opens, true)
+}
+
+test "only what is done with a file asks whether its disk answers" {
+    assert file_for(.Open("/a/b.txt")) == .Some((PATH_CHOSEN, "/a/b.txt")) && file_for(.CopyFile("/a\n/b")) == .Some((PATH_COPIED, "/a\n/b"))
+    assert file_for(.Open("https://example.com")) is .None && file_for(.LockScreen) is .None && file_for(.None) is .None
+}
+
+test "a window that is being moved is moved again only after that" {
+    let left = Placing { spot: .Some(.LeftHalf), shows: 4 }
+    let right = Placing { spot: .Some(.RightHalf), shows: 4 }
+    let top = Placing { spot: .Some(.TopHalf), shows: 4 }
+    // Nothing has moved yet, so the later choice takes its place.
+    let w = Windows { errand: .Some(left.clone()) }
+    assert in_turn(mut w, right.clone()) is .Some(_) && w.next.len() == 0u64
+    assert in_turn(mut w, left.clone()) is .None && w.next.len() == 0u64
+    left.step = .Move
+    w.errand = .Some(left)
+    assert in_turn(mut w, right) is .None && w.next.len() == 1u64
+    // The first goes on without closing the palette, and of the later ones only the last counts.
+    assert if w.errand is .Some(e) { e.shows == 0u64 } else { false }
+    assert in_turn(mut w, top) is .None && w.next.len() == 1u64 && w.next[0u64].spot == .Some(.TopHalf)
+    // Shortcuts all count.
+    assert in_turn(mut w, Placing { spot: .Some(.LeftHalf) }) is .None && w.next.len() == 2u64
+}
+
+test "what came to nothing is no habit" {
+    let s = State { now: 100, used: "app:a" }
+    note_use(mut s.habits, "app:a", 100)
+    note_use(mut s.habits, "app:b", 100)
+    take_back(mut s, "app:a")
+    assert s.habits.len() == 1u64 && s.habits[0u64].key == "app:b" && s.used == ""
+    take_back(mut s, "")
+    assert s.habits.len() == 1u64
+}
+
+test "a change of the sound that took longer still says how it ended" {
+    assert sound_said(1, 46) == ("Volume 46%", true) && sound_said(3, -1) == ("Sound off", true)
+    assert sound_said(0, -2) == ("This output has no volume control", false) && sound_said(4, -2) == ("This microphone can’t be muted", false)
+    assert sound_said(2, -4) == ("macOS does not answer. Try again in a moment", false)
+}
