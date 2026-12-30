@@ -45,6 +45,7 @@ extern service Native {
     fn ask_rates(url: [u8]) = "bloodcast_ask_rates"
     fn rates(mut out: [u8]) -> i64 = "bloodcast_rates"
     fn market_begin(place: [u8], home: [u8], recipe: [u8], expected: u64, change: u64) -> u64 = "bloodcast_market_begin"
+    fn market_trash(home: [u8], id: [u8]) -> u64 = "bloodcast_market_trash"
     fn market_defer() -> u64 = "bloodcast_market_defer"
     fn market_size() -> i64 = "bloodcast_market_size"
     fn market_catalog() -> u64 = "bloodcast_market_catalog"

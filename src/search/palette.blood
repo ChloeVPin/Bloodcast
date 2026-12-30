@@ -899,7 +899,7 @@ pub fn more_place(s: State) -> Root {
 
 /// How wide a menu is.
 pub fn menu_w(s: State) -> f32 {
-    if s.mode is .Market && s.menu.asks && s.tongue.code.len() > 0u64 { return 360.0 }
+    if s.mode is .Market && s.menu.asks { return if s.tongue.wide { 440.0 } else { 360.0 } }
     if s.tongue.wide { MENU_WIDER } else { MENU_W }
 }
 

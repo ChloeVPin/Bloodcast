@@ -5,6 +5,8 @@
 #include <stdatomic.h>
 #include "stand_ins.inc"
 
+uint64_t bloodcast_trash(const uint8_t *path, size_t n) { (void)path, (void)n; return 0; }
+
 uint64_t bloodcast_market_index(const uint8_t *bytes, size_t size, uint64_t arm) {
     (void)bytes, (void)size, (void)arm;
     return 0;

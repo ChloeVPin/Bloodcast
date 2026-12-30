@@ -368,7 +368,7 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
         }
         .OpenWith { path, app } => finish(mut s, Native.open_with(path, app) == 1u64, gone(path)),
         .Trash(path) => {
-            if Native.trash(path) == 1u64 {
+            if trash_chosen(s, path) {
                 s.look.found.retain(|f| f.path != path)
                 left_folder(mut s, path)
                 market_removed(mut s, path)

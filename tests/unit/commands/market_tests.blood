@@ -20,6 +20,8 @@ test "market accepts only one manifest and at most one file per system" {
     let c = read_market(list, TEST_SITE) ?? Catalog {}
     assert c.entries.len() == 2u64 && c.entries[0].manifest == PENS && c.entries[0].license == "First\nSecond"
     assert c.entries[1].bytes == 124000u64 && c.entries[1].path == "pens/run"
+    assert read_market(list.replace("icon contrast", "icon M3 8h10M8 3v10"), TEST_SITE) is .Some(_)
+    assert read_market(list.replace("icon contrast", "icon M3 8<script>"), TEST_SITE) is .None
     let other = list.replace(TEST_FILE, "$TEST_FILE${TEST_FILE.replace(TEST_SITE, "linux-arm64").replace("pens/run", "linux/pens")}")
     assert (read_market(other, "linux-arm64") ?? Catalog {}).entries[0].path == "linux/pens"
     assert (read_market(other, "linux-x64") ?? Catalog {}).entries.len() == 0u64
@@ -83,7 +85,7 @@ test "market keeps updates first, asks for new access and confirms removal with 
     update(mut s, .OpenActions)
     assert s.menu.items.len() == 4u64 && s.menu.items[1].label == "Update"
     update(mut s, .Pick(3u64))
-    assert s.menu.asks && s.menu.sel == 0u64 && s.menu.items[0].label == "Cancel" && s.menu.title.contains("saved files")
+    assert s.menu.asks && s.menu.sel == 0u64 && s.menu.items[0].label == "Cancel" && s.menu.title.contains("files, settings and secrets")
     update(mut s, .Pick(0u64))
     assert s.action is .None
     update(mut s, .OpenActions)
@@ -121,4 +123,22 @@ test "market groups interleaved entries and never offers an older version" {
     market_removed(mut s, "/private/example/extensions/pens")
     rebuild(mut s)
     assert s.extensions.len() == 0u64 && s.results[0].section == "Colors"
+}
+
+test "market shows the site and folder from settings and asks again if the site changes" {
+    let manifest = "name Pens\nversion 1.2.3\nneeds internet {host}\nneeds folder {docs} write\nsetting host Server\nkind site\nstart https://new.example.org/docs\nsetting docs Notes\nkind folder\nstart ~/Writing\ncommand draw Draw\n"
+    let list = market_test_list().replace(PENS, manifest)
+    assert read_market(list.replace("kind site", "kind secret"), TEST_SITE) is .None
+    let s = in_market()
+    s.market.catalog = read_market(list, TEST_SITE) ?? Catalog {}
+    let .Some(old) = read_extension("pens", manifest.replace("1.2.3", "1.2.2").replace("new.example", "old.example")) else {
+        assert false
+        return
+    }
+    s.extensions = [old]
+    rebuild(mut s)
+    update(mut s, .OpenActions)
+    update(mut s, .Pick(1u64))
+    assert s.market.review == .Some(0u64) && s.market.pending is .None
+    assert s.results[2].title == "new.example.org" && s.results[3].title == "~/Writing"
 }

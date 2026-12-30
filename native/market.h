@@ -3,6 +3,7 @@
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <limits.h>
 #include <pthread.h>
 #include <stdatomic.h>
 #include <sys/stat.h>
@@ -98,7 +99,7 @@ typedef struct {
 } MarketJob;
 
 // Never discard an unexpected file in a hand-made extension. An update can replace only what we ship.
-static bool market_managed(int old, bool *kept) {
+static bool market_managed(int old, int stage, bool *kept) {
     int copy = dup(old);
     if (copy < 0) return false;
     DIR *dir = fdopendir(copy);
@@ -114,7 +115,10 @@ static bool market_managed(int old, bool *kept) {
         if (!strcmp(name, "kept") && S_ISDIR(st.st_mode)) { *kept = true; continue; }
         if (!S_ISREG(st.st_mode)) { ok = false; break; }
         if (!strcmp(name, "run") || !strcmp(name, "about.txt")) files++;
-        else if (strcmp(name, "license.txt")) { ok = false; break; }
+        else if (!strcmp(name, "settings.txt") || !strcmp(name, ".DS_Store")) {
+            // The same file, with the original name intact until the swap succeeds.
+            if (linkat(old, name, stage, name, 0)) { ok = false; break; }
+        } else if (strcmp(name, "license.txt")) { ok = false; break; }
     }
     if (errno) ok = false;
     closedir(dir);
@@ -127,7 +131,7 @@ static bool market_publish(int dir, const char *temp, int stage, const char *id,
     if (update) {
         old = openat(dir, id, O_DIRECTORY | O_NOFOLLOW | O_RDONLY | O_CLOEXEC);
         if (old < 0) return false;
-        if (!market_managed(old, &kept) || (kept && renameat(old, "kept", stage, "kept"))) {
+        if (!market_managed(old, stage, &kept) || (kept && renameat(old, "kept", stage, "kept"))) {
             close(old);
             return false;
         }
@@ -175,6 +179,8 @@ static bool market_put(MarketJob *j) {
             unlinkat(left, "run", 0);
             unlinkat(left, "about.txt", 0);
             unlinkat(left, "license.txt", 0);
+            unlinkat(left, "settings.txt", 0);
+            unlinkat(left, ".DS_Store", 0);
             close(left);
             unlinkat(dir, temp, AT_REMOVEDIR);
         }
@@ -334,4 +340,69 @@ int64_t bloodcast_market_finish(uint64_t keep) {
         market_start(j);
     } else market_free(j);
     return when;
+}
+
+// The same Trash used by the rest of the launcher. If an extension also has a private file, move both
+// in one trip. Keep that file OUTSIDE the extension's readable folder at all times, even during rollback.
+extern uint64_t bloodcast_trash(const uint8_t *path, size_t length);
+
+static bool market_bundle(int home, int extensions, int secrets, const char *base, const char *id, const char *file) {
+    char temp[64], path[PATH_MAX];
+    snprintf(temp, sizeof temp, ".remove-%08x-%08x", arc4random(), arc4random());
+    if (snprintf(path, sizeof path, "%s/%s/%s", base, temp, id) >= (int)sizeof path) return false;
+    if (mkdirat(home, temp, 0700)) return false;
+    int parent = openat(home, temp, O_DIRECTORY | O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
+    int dir = parent >= 0 && !mkdirat(parent, id, 0700) ? openat(parent, id, O_DIRECTORY | O_RDONLY | O_CLOEXEC | O_NOFOLLOW) : -1;
+    bool moved = false;
+    if (dir >= 0) {
+        // Restore the bundle by putting its two subfolders back into the configuration folder.
+        char program[96], private_file[96];
+        snprintf(program, sizeof program, "extensions/%s", id);
+        snprintf(private_file, sizeof private_file, "secrets/%s", file);
+        if (!mkdirat(dir, "extensions", 0700) && !mkdirat(dir, "secrets", 0700) &&
+            !renameat(extensions, id, dir, program)) {
+            if (!renameat(secrets, file, dir, private_file)) {
+                moved = bloodcast_trash((const uint8_t *)path, strlen(path)) == 1;
+                if (!moved) renameat(dir, private_file, secrets, file);
+            }
+            if (!moved) renameat(dir, program, extensions, id);
+        }
+        if (!moved) {
+            unlinkat(dir, "secrets", AT_REMOVEDIR);
+            unlinkat(dir, "extensions", AT_REMOVEDIR);
+            unlinkat(parent, id, AT_REMOVEDIR);
+        }
+        close(dir);
+    }
+    if (parent >= 0) close(parent);
+    unlinkat(home, temp, AT_REMOVEDIR);
+    return moved;
+}
+
+uint64_t bloodcast_market_trash(const uint8_t *folder, size_t length, const uint8_t *name, size_t n) {
+    if (!length || length >= PATH_MAX || !n || n > 60) return 0;
+    char base[PATH_MAX], id[61], file[65], path[PATH_MAX];
+    memcpy(base, folder, length);
+    base[length] = 0;
+    memcpy(id, name, n);
+    id[n] = 0;
+    if (id[0] == '-' || strspn(id, "abcdefghijklmnopqrstuvwxyz0123456789-") != n) return 0;
+    snprintf(file, sizeof file, "%s.txt", id);
+    if (snprintf(path, sizeof path, "%s/extensions/%s", base, id) >= (int)sizeof path) return 0;
+    int home = open(base, O_DIRECTORY | O_RDONLY | O_CLOEXEC);
+    if (home < 0) return 0;
+    int extensions = openat(home, "extensions", O_DIRECTORY | O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
+    int secrets = openat(home, "secrets", O_DIRECTORY | O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
+    bool none = secrets < 0 && errno == ENOENT;
+    struct stat st;
+    bool present = secrets >= 0 && !fstatat(secrets, file, &st, AT_SYMLINK_NOFOLLOW);
+    if (secrets >= 0 && !present && errno == ENOENT) none = true;
+    bool ok = false;
+    if (extensions >= 0 && none) ok = bloodcast_trash((const uint8_t *)path, strlen(path)) == 1;
+    else if (extensions >= 0 && present && S_ISREG(st.st_mode))
+        ok = market_bundle(home, extensions, secrets, base, id, file);
+    if (secrets >= 0) close(secrets);
+    if (extensions >= 0) close(extensions);
+    close(home);
+    return ok;
 }

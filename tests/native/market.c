@@ -11,6 +11,16 @@ uint64_t bloodcast_market_index(const uint8_t *bytes, size_t size, uint64_t arm)
     return size == 6 && !memcmp(bytes, "sample", 6) ? 42 : 0;
 }
 
+static bool allow_trash;
+uint64_t bloodcast_trash(const uint8_t *path, size_t length) {
+    assert(strlen((const char *)path) == length);
+    return allow_trash && !rename((const char *)path, "Trash/pens");
+}
+
+static bool trash_pens(void) {
+    return bloodcast_market_trash((const uint8_t *)"home", 4, (const uint8_t *)"pens", 4);
+}
+
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t ready = PTHREAD_COND_INITIALIZER;
 static bool done;
@@ -99,17 +109,39 @@ int main(int argc, char **argv) {
     close(staging);
     close(parent);
     check("kept/drawing", "mine");
+    assert(!mkdir("home/secrets", 0700));
+    assert(market_write(AT_FDCWD, "home/secrets/pens.txt", "private", 7, 0600));
+    assert(market_write(AT_FDCWD, "home/secrets/other.txt", "other", 5, 0600));
+    assert(market_write(AT_FDCWD, "home/extensions/pens/settings.txt", "large", 5, 0600));
+    struct stat settings, secret;
+    assert(!stat("home/extensions/pens/settings.txt", &settings));
+    assert(!stat("home/secrets/pens.txt", &secret));
     assert(!PUT("pens\0bin/run\0bad\0wrong\0b", 3, true));
     check("about.txt", "name Pens");
     check("kept/drawing", "mine");
     assert(PUT("pens\0bin/run\0" HASH "\0name New Pens\0new terms", 3, true));
     check("about.txt", "name New Pens");
     check("license.txt", "new terms");
+    check("settings.txt", "large");
+    assert(!stat("home/extensions/pens/settings.txt", &st) && st.st_ino == settings.st_ino);
+    assert(!stat("home/secrets/pens.txt", &st) && st.st_ino == secret.st_ino);
     check("kept/drawing", "mine");
     assert(market_write(AT_FDCWD, "home/extensions/pens/my-file", "mine", 4, 0600));
     assert(!PUT(RECIPE, 3, true));
     check("about.txt", "name New Pens");
     check("my-file", "mine");
     check("kept/drawing", "mine");
-    puts("ok: local catalog, bounded HTTPS handoff, cache, installation and update");
+    assert(!mkdir("Trash", 0700));
+    assert(!trash_pens());
+    check("settings.txt", "large");
+    check("kept/drawing", "mine");
+    assert(!stat("home/secrets/pens.txt", &st) && st.st_ino == secret.st_ino);
+    allow_trash = true;
+    assert(trash_pens());
+    assert(access("home/extensions/pens", F_OK) && access("home/secrets/pens.txt", F_OK));
+    assert(!stat("Trash/pens/secrets/pens.txt", &st) && st.st_ino == secret.st_ino);
+    assert(!stat("Trash/pens/extensions/pens/settings.txt", &st) && st.st_ino == settings.st_ino);
+    assert(!access("Trash/pens/extensions/pens/kept/drawing", F_OK));
+    assert(!access("home/secrets/other.txt", F_OK));
+    puts("ok: catalog, HTTPS handoff, cache, install, update, settings, secrets, Trash and rollback");
 }

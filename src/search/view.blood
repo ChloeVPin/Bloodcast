@@ -289,10 +289,7 @@ pub fn key_hints(s: State) -> Vec<(str, str)> {
         return out
     }
     if s.results.get_view(s.sel) is .Some(item) {
-        if s.market.review is .Some(_) {
-            if !(item.action is .None) { out.push(("↩", primary_label(s, item))) }
-            return out
-        }
+        if s.market.review is .Some(_) { return if item.action is .None { [] } else { [("↩", primary_label(s, item))] } }
         // A tile has no room for a name.
         if item.kind is .Emoji { out.push(("", item.title.clone())) }
         if !(s.mode is .All) || item.kind is .Meaning {

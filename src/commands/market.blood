@@ -72,6 +72,17 @@ priv fn file_for_system(line: str) -> bool {
     true
 }
 
+/// A built-in sign or the small SVG path that both systems can draw. No file names or markup.
+priv fn market_icon(icon: str) -> bool {
+    if !icon.starts_with("M") { return is_plain_id(icon) }
+    if icon.len() > 900u64 { return false }
+    for i in 0..icon.len() {
+        let b = ascii_lower(icon.byte(i))
+        if !(b >= 48u8 && b <= 57u8 || b is 32u8 | 44u8 | 45u8 | 46u8 | 97u8 | 99u8 | 104u8 | 108u8 | 109u8 | 118u8 | 122u8) { return false }
+    }
+    true
+}
+
 priv fn offer_in(id: str, text: str, system: str) -> Option<Offer> {
     let at = text.find("\nfile ") ?? return .None
     if at > 65535u64 { return .None }
@@ -101,14 +112,14 @@ priv fn offer_in(id: str, text: str, system: str) -> Option<Offer> {
     let lines = manifest.lines()
     if lines.len() > 256u64 || lines.any(|l| l.len() > 1024u64) { return .None }
     let e = read_extension(id, manifest)?
-    if !is_plain_id(e.icon) || e.commands.any(|c| !is_plain_id(c.icon)) || parse_version(e.version) is .None || e.needs.len() > 32u64 { return .None }
+    if !market_icon(e.icon) || e.commands.any(|c| !market_icon(c.icon)) || parse_version(e.version) is .None || e.needs.len() > 32u64 { return .None }
     // No permission may be silently dropped, even if put after the first command.
     let count: u64 = 0
     let words = "${e.name} $id ${e.about} ${e.by}"
     for line in lines {
         let (key, value) = word_and_text(line)
         if key == "needs" {
-            if count >= e.needs.len() || e.needs[count] != value || permission(value) is .None { return .None }
+            if count >= e.needs.len() || e.needs[count] != value || permission(e, value) is .None { return .None }
             count += 1u64
         }
         if key == "words" || key == "command" { words.push(" $value") }
@@ -162,16 +173,26 @@ priv fn group_name(group: str) -> str {
 }
 
 /// The label, sign and exact scope of one permission. Unknown requests cannot be approved.
-priv fn permission(need: str) -> Option<(str, str, str)> {
-    if need == "clipboard" { return .Some(("Clipboard", "clipboard", "")) }
-    if need == "selection" { return .Some(("Selected text", "align-left", "")) }
+priv fn permission(e: Extension, need: str) -> Option<(str, str, str)> {
+    if need == "clipboard" { return .Some(("Read the clipboard", "clipboard", "")) }
+    if need == "selection" { return .Some(("Read selected text", "align-left", "")) }
     let (kind, what) = word_and_text(need)
     if what.len() == 0u64 || what.len() > 256u64 { return .None }
+    let writes = kind == "folder" && what.ends_with(" write")
+    if writes { what = what[0u64..what.len() - 6u64].clone() }
+    // A setting can grant access by default. Only a site or folder can be named here, never a secret.
+    if (kind == "internet" || kind == "folder") && what.starts_with("{") {
+        let expected = if kind == "internet" { "site" } else { "folder" }
+        let at = e.settings.find_index(|x| x.kind == expected && what == "{${x.id}}")?
+        let setting = e.settings[at]
+        what = if setting.value.len() == 0u64 { setting.name.clone() } else if expected == "site" { typed_site(setting.value) } else { setting.value.clone() }
+        if what.len() == 0u64 || what.len() > 256u64 { return .None }
+    }
     match kind {
-        "internet" => .Some(("Website", "globe", what))
-        "app" => .Some(("App", "apps", what))
-        "tool" => .Some(("Command", "terminal", what))
-        "folder" => if what.ends_with(" write") { .Some(("Read and change files", "folder", what[0u64..what.len() - 6u64].clone())) } else { .Some(("Read files", "folder", what)) }
+        "internet" => .Some(("Contact website", "globe", what))
+        "app" => .Some(("Control app", "apps", what))
+        "tool" => .Some(("Run a Command", "terminal", what))
+        "folder" => if writes { .Some(("Read and change files", "folder", what)) } else { .Some(("Read files", "folder", what)) }
         _ => .None
     }
 }
@@ -242,7 +263,7 @@ priv fn review_rows(mut out: Vec<ResultItem>, s: State, at: u64, o: Offer) {
     add(mut out, ResultItem { kind: .Market, title: s.tongue.word("Cancel"), payload: "cross", section: section.clone(), action: .Market { index: at, step: .Cancel } })
     add(mut out, ResultItem { kind: .Market, title: s.tongue.word(if updating { "Update" } else { "Install" }), payload: "import", section, action: .Market { index: at, step: .Approve } })
     for need in e.needs {
-        let .Some(p) = permission(need) else { continue }
+        let .Some(p) = permission(e, need) else { continue }
         let at: u64 = 0
         loop {
             let end = at
@@ -251,7 +272,7 @@ priv fn review_rows(mut out: Vec<ResultItem>, s: State, at: u64, o: Offer) {
                 end = std.text.next_grapheme(p.2, end)
             }
             let title = if p.2.len() == 0u64 { s.tongue.word(p.0) } else { p.2[at..end].clone() }
-            add(mut out, ResultItem { kind: .Market, title, note: if at == 0u64 && p.2.len() > 0u64 { p.0.clone() } else { "" }, payload: p.1.clone(), section: "May use" })
+            add(mut out, ResultItem { kind: .Market, title, note: if at == 0u64 && p.2.len() > 0u64 { p.0.clone() } else { "" }, payload: p.1.clone(), section: "Permissions" })
             if end >= p.2.len() { break }
             at = end
         }
@@ -269,10 +290,11 @@ fn market_actions(s: State, item: ResultItem) -> Vec<MenuItem> {
     if s.market.review is .Some(_) || item.action is .None { return [] }
     let items: Vec<MenuItem> = [MenuItem { label: market_label(s, item), act: .Run(item.action.clone()) }]
     if item.action is .Enter(p) {
+        if s.market.changing == p.extension || s.market.pending is .Some(_) { return items }
         let path = "${s.own_dir}/extensions/${p.extension}"
         if item.note == "Update available" { items.push(MenuItem { label: "Update", act: .Run(.Market { index: item.source, step: .Choose }) }) }
         items.push(MenuItem { label: s.os.show_label(), act: .Run(.Reveal(path.clone())) })
-        items.push(MenuItem { label: "Remove", act: .AskFirst { question: "Trash it and its saved files?", act: .Trash(path) }, danger: true, apart: true })
+        items.push(MenuItem { label: "Remove", act: .AskFirst { question: "Trash its files, settings and secrets too?", act: .Trash(path) }, danger: true, apart: true })
     }
     items
 }
@@ -299,7 +321,7 @@ fn choose_offer(mut s: State, index: u64, step: MarketStep) {
     let .Some(o) = s.market.catalog.entries.get_view(index) else { return }
     let .Some(e) = read_extension(o.id, o.manifest) else { return }
     let old = extension_of(s, o.id)
-    let more = if old is .Some(x) { e.needs.any(|n| !x.needs.contains(n)) } else { e.needs.len() > 0u64 }
+    let more = if old is .Some(x) { e.needs.any(|n| !x.needs.contains(n) || n.contains("{") && permission(e, n) != permission(x, n)) } else { e.needs.len() > 0u64 }
     if more && step is .Choose {
         s.market.review = .Some(index)
         s.market.query = std.mem.take(mut s.query)
@@ -310,6 +332,13 @@ fn choose_offer(mut s: State, index: u64, step: MarketStep) {
     let _ = cancel_review(mut s)
     s.market.pending = .Some(index)
     say(mut s, "Loading…")
+}
+
+/// Only the confirmation in Extensions covers the separately stored secrets.
+fn trash_chosen(s: State, path: str) -> bool needs { Native } {
+    if !(s.mode is .Market) { return Native.trash(path) == 1u64 }
+    let id = std.text.strip_prefix(path, "${s.own_dir}/extensions/") ?? return false
+    is_plain_id(id) && s.extensions.any(|e| e.id == id) && s.market.changing != id && Native.market_trash(s.own_dir, id) == 1u64
 }
 
 fn market_removed(mut s: State, path: str) {
