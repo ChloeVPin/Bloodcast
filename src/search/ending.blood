@@ -48,7 +48,7 @@ pub fn rest_of_name(typed: str, title: str) -> str {
 pub fn ending(s: State) -> str {
     if s.query.len() == 0u64 || s.query.len() > LONGEST_START || s.composing || s.caret_inside || s.pointer.moved || s.setup.on || s.menu.open || is_busy(s) { return "" }
     // Among pictures the arrows go sideways. A window that is turned round moves its field by the typed words alone.
-    if s.mode.is_grid() || s.tongue.right || is_typing_line(s) { return "" }
+    if is_grid(s) || s.tongue.right || is_typing_line(s) { return "" }
     let .Some(item) = s.results.get_view(s.sel) else { return "" }
     // An answer or a copy has no name that one would type, and a search elsewhere is about what is typed.
     if item.kind is .Calculator | .Currency | .Clipboard | .Fallback | .Printed | .Emoji | .Meaning | .Timer { return "" }

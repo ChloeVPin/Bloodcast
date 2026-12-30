@@ -646,13 +646,13 @@ pub fn section_height(s: State, i: u64) -> f32 {
 /// How far the list goes on after result `i`. The tiles of a line stand beside each other, so only its last one
 /// adds something.
 pub fn item_height(s: State, i: u64) -> f32 {
-    if s.mode.is_grid() { return if i + 1u64 < s.results.len() && s.results[i + 1u64].col > 0u64 { 0.0 } else { s.mode.grid().h } }
+    if is_grid(s) { return if i + 1u64 < s.results.len() && s.results[i + 1u64].col > 0u64 { 0.0 } else { s.mode.grid().h } }
     cell_height(s, i)
 }
 
 /// How tall result `i` itself is.
 pub fn cell_height(s: State, i: u64) -> f32 {
-    if s.mode.is_grid() { return s.mode.grid().h }
+    if is_grid(s) { return s.mode.grid().h }
     match s.results[i].kind { .Calculator => ANSWER_H, .Printed => LINE_H, .Meaning => meaning_height(s.results[i].title), _ => ROW_H }
 }
 
@@ -702,7 +702,7 @@ pub fn stay(mut s: State) {
 }
 
 /// The results `first..end` near enough to the viewport to be drawn.
-pub fn drawn_rows(s: State) -> (u64, u64) { rows_within(s, if s.mode.is_grid() { s.mode.grid().beyond } else { OVERSCAN }) }
+pub fn drawn_rows(s: State) -> (u64, u64) { rows_within(s, if is_grid(s) { s.mode.grid().beyond } else { OVERSCAN }) }
 
 /// The results `first..end` that are in the viewport or at most `margin` away from it.
 pub fn rows_within(s: State, margin: f32) -> (u64, u64) {
@@ -719,7 +719,7 @@ pub fn rows_within(s: State, margin: f32) -> (u64, u64) {
         }
     }
     // A line is drawn whole.
-    if s.mode.is_grid() && first < s.results.len() { first -= s.results[first].col }
+    if is_grid(s) && first < s.results.len() { first -= s.results[first].col }
     (first, end)
 }
 
@@ -893,10 +893,10 @@ pub fn menu_height(m: Menu) -> f32 {
 pub fn more_place(s: State) -> Root {
     let top = HEADER_H - s.scroll + item_top(s, s.sel) + section_height(s, s.sel)
     let tall = cell_height(s, s.sel) - ROW_GAP
-    if s.mode.is_grid() {
+    if is_grid(s) {
         let g = s.mode.grid()
         let left = tile_x(g, s.results[s.sel].col)
-        if !(s.mode is .Screenshots) { return Root { x: left + (g.w - MORE_D) / 2.0, y: top + (tall - MORE_D) / 2.0 } }
+        if !(s.mode is .Screenshots | .Extension) { return Root { x: left + (g.w - MORE_D) / 2.0, y: top + (tall - MORE_D) / 2.0 } }
         return Root { x: left + g.w - TILE_PAD - MORE_D, y: top + tall - (TILE_FOOT_H + MORE_D) / 2.0, button: true }
     }
     let width = if s.mode.has_preview() { NARROW_W } else { WIN_W }
@@ -928,7 +928,7 @@ fn place_menu(mut s: State, from: Option<(f32, f32)>) {
         if s.mode.has_preview() {
             x = NARROW_W
             y = top
-        } else if s.mode.is_grid() {
+        } else if is_grid(s) {
             // Beside the tile, so that its picture stays in sight.
             let g = s.mode.grid()
             let left = tile_x(g, s.results[s.sel].col)
@@ -1010,7 +1010,7 @@ pub fn point_at(mut s: State, x: f32, y: f32, row: Option<u64>) {
 pub fn row_at(s: State, x: f32, y: f32) -> Option<u64> {
     // Below a bar are none, however tall its window is just now.
     if previewing(s) || is_bar(s) { return .None }
-    let grid = s.mode.is_grid()
+    let grid = is_grid(s)
     let g = s.mode.grid()
     let width = if s.mode.has_preview() { NARROW_W } else { WIN_W }
     if x < EDGE || x >= width - EDGE || y < HEADER_H || y >= WIN_H - strip_h(s) { return .None }
@@ -1586,7 +1586,7 @@ priv fn page_away(s: State, delta: i64) -> u64 {
     let room = LIST_H - foot_h(s) - cell_height(s, s.sel)
     let at = s.sel
     loop {
-        let next = if s.mode.is_grid() { tile_below(s, at, delta) } else { one_row(at, s.results.len(), delta) }
+        let next = if is_grid(s) { tile_below(s, at, delta) } else { one_row(at, s.results.len(), delta) }
         if next == at || (at != s.sel && std.f32.abs(item_top(s, next) - start) > room) { return at }
         at = next
     }
@@ -1649,7 +1649,7 @@ pub fn update(mut s: State, move msg: Msg) {
             if delta < 0 && recall(mut s) { return }
             if s.results.len() == 0u64 { return }
             s.went = true
-            s.sel = if s.mode.is_grid() { tile_below(s, s.sel, delta) } else { one_row(s.sel, s.results.len(), delta) }
+            s.sel = if is_grid(s) { tile_below(s, s.sel, delta) } else { one_row(s.sel, s.results.len(), delta) }
             s.status = ""
             reveal_selection(mut s)
         }

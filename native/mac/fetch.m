@@ -105,3 +105,6 @@ NSData *bloodcast_gets_taken(uint64_t first, uint64_t count) {
 
 // Nobody waits for them any more.
 void bloodcast_get_drop(uint64_t first, uint64_t count) { (void)bloodcast_gets_taken(first, count); }
+
+// As for other extension requests, a redirect must never cause a request to a second site.
+void bloodcast_fetch_picture(NSString *url, void (^done)(NSData *)) { begin(url, @"image/*", 4 << 20, YES, done); }

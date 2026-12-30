@@ -87,6 +87,7 @@ pub struct ExtensionRow {
     pub note: str = ""
     pub icon: str = ""
     pub section: str = ""
+    pub picture: str = ""
     /// More words that find it.
     pub words: str = ""
     pub acts: Vec<ExtensionAct> = []
@@ -101,6 +102,7 @@ pub struct Told {
     pub nothing: str = ""
     pub failed: bool = false
     pub again: u64 = 0
+    pub tiles: bool = false
     pub page: str = ""
     pub actions: Vec<ExtensionAct> = []
 }
@@ -268,6 +270,7 @@ pub fn read_told(text: str) -> Told {
     let section = ""
     for line in text.lines() {
         let (word, rest) = word_and_text(line)
+        if word == "tiles" && out.rows.len() == 0u64 { out.tiles = true }
         if word == "again" { out.again = repeat_interval(rest) }
         if word == "section" {
             section = one_line(rest, 100u64)
@@ -286,6 +289,7 @@ pub fn read_told(text: str) -> Told {
             continue
         }
         match word {
+            "picture" => out.rows[n - 1u64].picture = unwritten(rest)
             "note" => out.rows[n - 1u64].note = one_line(unwritten(rest), 200u64)
             "icon" => out.rows[n - 1u64].icon = one_line(rest, 100u64)
             "words" => out.rows[n - 1u64].words = one_line(rest, 400u64)
@@ -486,6 +490,7 @@ pub fn take_told(mut s: State, asked: str, text: str, code: u64, errand: bool) {
         if told.nothing.len() == 0u64 { told.nothing = if told.say.len() > 0u64 { told.say.clone() } else { not_finished(s) } }
     }
     let words = told.say.clone()
+    allow_pictures(s, mut told)
     s.extending.view.heard = 0
     s.extending.told = told
     s.extending.answered = asked.clone()

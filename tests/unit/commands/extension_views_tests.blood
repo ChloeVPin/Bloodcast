@@ -134,3 +134,21 @@ test "a quiet extension closes before work and delivers once even when hidden" {
     take_told(mut s, "", "copy Broken\nsay Failed", 1u64, true)
     assert s.delivery.actions.len() == 0u64 && s.told == "Failed"
 }
+
+test "extension pictures stay in kept or on a named site and tiles use grid navigation" {
+    let s = garden()
+    s.own_dir = "/fixture"
+    s.extensions[0].needs = ["internet images.example.org"]
+    take_told(mut s, asked_of(s), "tiles\nrow One\npicture kept/a.jpg\nrow Two\npicture https://images.example.org/b\nrow Three\npicture https://elsewhere.example.org/x\nrow Four\npicture ../escape\nrow Five\npicture /tmp/a\nrow Six\npicture sub/c", 0u64, false)
+    assert is_grid(s) && s.results[2].col == 2u64
+    assert extension_picture(s, s.results[0]) is .Some(a) && a.name == "/fixture/extensions/garden/kept\na.jpg" && a.tall == TILE_PIC_H
+    assert extension_picture(s, s.results[1]) is .Some(b) && b.name == "https://images.example.org/b"
+    for i in 2u64..5u64 { assert extension_picture(s, s.results[i]) is .None }
+    assert extension_picture(s, s.results[5]) is .Some(c) && c.name.ends_with("\nsub/c")
+    update(mut s, .Move(1))
+    assert s.sel == 3u64
+    update(mut s, .Side(1))
+    assert s.sel == 4u64
+    take_told(mut s, asked_of(s), "row Single\npicture a.jpg", 0u64, false)
+    assert !is_grid(s) && extension_picture(s, s.results[0]) is .Some(d) && d.tall == 22.0
+}

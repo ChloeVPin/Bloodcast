@@ -348,3 +348,59 @@ pub fn next_delivery(mut s: State) {
     }
     if s.delivery.actions.len() == 0u64 { s.delivery.message = "" }
 }
+
+/// Resolve pictures only once per answer. The part before the newline is ours. The native reader opens each
+/// component after it relative to the last directory, without following a link out of kept/.
+fn allow_pictures(s: State, mut told: Told) {
+    if !told.rows.any(|r| r.picture.len() > 0u64) { return }
+    let id = extension_place(s).extension
+    let e = extension_of(s, id) ?? Extension { id: "", name: "" }
+    for r in mut told.rows {
+        let name = r.picture.clone()
+        r.picture = ""
+        if name.len() == 0u64 || name.len() > 2048u64 || name.contains("\0") || name.contains("\n") || name.contains("\r") { continue }
+        if name.starts_with("https://") {
+            if may_ask(e, name) { r.picture = name }
+            continue
+        }
+        if name.contains(":") || name.contains("\\") || s.own_dir.len() == 0u64 || s.own_dir.contains("\n") { continue }
+        let file = std.text.strip_prefix(name, "kept/") ?? name
+        if file.split("/").any(|p| p == ".." || p == "." || p.len() == 0u64) { continue }
+        r.picture = "${s.own_dir}/extensions/$id/kept\n$file"
+    }
+}
+
+pub fn extension_picture(s: State, item: ResultItem) -> Option<ArtSpec> {
+    if !(item.kind is .Extended) { return .None }
+    let row = s.extending.told.rows.get_view(item.source)?
+    if row.picture.len() == 0u64 { return .None }
+    let tile = s.extending.told.tiles
+    .Some(ArtSpec { kind: .Picture, name: row.picture.clone(), size: if tile { TILE_W - 2.0 * TILE_PAD } else { ROW_PICTURE }, tall: if tile { TILE_PIC_H } else { ROW_PICTURE } })
+}
+
+fn extension_art(mut out: Vec<ArtSpec>, s: State, item: ResultItem) {
+    if extension_picture(s, item) is .Some(picture) {
+        out.push(picture.clone())
+        if s.art.find(picture) != ui.ImageId.none() { return }
+    }
+    out.push(row_art(item, s.tongue.right))
+}
+
+/// Use the sign until its picture arrives. Both occupy the same box.
+fn visible_art(s: State, item: ResultItem, tile: bool) -> ArtSpec {
+    if item.kind is .Extended {
+        if extension_picture(s, item) is .Some(picture) && s.art.find(picture) != ui.ImageId.none() { return picture }
+    } else if tile {
+        let art = tile_art(item, s.tongue.right)
+        return if s.art.lacks(art) { tile_icon(item, s.tongue.right) } else { art }
+    }
+    row_art(item, s.tongue.right)
+}
+
+fn draw_tile_picture(mut v: ui.View<Msg>, s: State, item: ResultItem, plain: ui.StyleId) {
+    let art = visible_art(s, item, true)
+    let middle = item.kind is .Extended
+    v.row("pic", ui.Box { w: .Fill, h: .Fixed { pt: TILE_PAD + TILE_PIC_H }, align: if middle { .Center } else { .End }, justify: .Start, pad: ui.Insets { top: if middle { TILE_PAD } else { 0.0 }, left: if middle { (TILE_W - art.size) / 2.0 } else { TILE_PAD } } }) { mut v =>
+        icon(mut v, s, "ic", art, plain)
+    }
+}

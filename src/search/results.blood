@@ -786,7 +786,7 @@ pub fn rebuild(mut s: State) {
     }
     sort_results(mut out)
     if s.mode is .All { finish_search(mut s, mut out, typed, f.q, walked) }
-    if s.mode.is_grid() { place_tiles(mut out, s.mode.grid().across) }
+    if is_grid(s) { place_tiles(mut out, s.mode.grid().across) }
     s.results = out
     normalize(mut s)
 }
