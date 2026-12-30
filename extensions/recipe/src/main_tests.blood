@@ -577,3 +577,8 @@ test "a command that runs by itself is told so" {
     assert one("when every = yes\nsay by itself\nelse\nsay asked\nend", kit.Ask { command: "x", facts: [("every", "yes")] }) == "say by itself\n"
     assert one("when every = yes\nsay by itself\nelse\nsay asked\nend", kit.Ask { command: "x" }) == "say asked\n"
 }
+
+test "json in a body is not escaped a second time" {
+    let a = kit.Ask { command: "x", typed: "say \"hi\"" }
+    assert one("fetch https://x.example\nmethod POST\nbody {\"q\":{typed|json},\"r\":\"{typed}\"}", a) == "fetch https://x.example\nmethod POST\nbody {\"q\":\"say \\\\\"hi\\\\\"\",\"r\":\"say \\\\\"hi\\\\\"\"}\n"
+}
