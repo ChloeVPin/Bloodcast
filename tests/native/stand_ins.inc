@@ -33,3 +33,22 @@ static void hide_windows(void) {
     class_replaceMethod(NSRunningApplication.class, @selector(activateWithOptions:), (IMP)yes, "B@:Q");
     class_replaceMethod(object_getClass(NSWorkspace.sharedWorkspace), @selector(accessibilityDisplayShouldReduceMotion), (IMP)yes, "B@:");
 }
+
+// A grey PNG with 16 bits for each dot and nothing on it: a small file for a picture that is large in the memory.
+__attribute__((unused)) static NSData *huge_picture(uint32_t wide, uint32_t high) {
+    NSData *rows = [[NSMutableData dataWithLength:(NSUInteger)(wide * 2 + 1) * high] compressedDataUsingAlgorithm:NSDataCompressionAlgorithmZlib error:nil];
+    NSMutableData *out = [NSMutableData dataWithBytes:"\x89PNG\r\n\x1a\n" length:8], *bits = [NSMutableData dataWithBytes:"\x78\x01" length:2];
+    [bits appendData:rows];
+    uint32_t size[] = { htonl(wide), htonl(high) };
+    NSMutableData *head = [NSMutableData dataWithBytes:size length:8];
+    [head appendBytes:"\x10\0\0\0" length:5];
+    for (NSArray *one in @[@[@"IHDR", head], @[@"IDAT", bits], @[@"IEND", NSData.data]]) {
+        NSMutableData *part = [[one[0] dataUsingEncoding:NSASCIIStringEncoding] mutableCopy];
+        [part appendData:one[1]];
+        uint32_t len = htonl((uint32_t)[one[1] length]), sum = ~0u;
+        for (NSUInteger i = 0; i < part.length; i++) { sum ^= ((const uint8_t *)part.bytes)[i]; for (int k = 0; k < 8; k++) sum = sum >> 1 ^ (sum & 1 ? 0xEDB88320 : 0); }
+        sum = htonl(~sum);
+        [out appendBytes:&len length:4], [out appendData:part], [out appendBytes:&sum length:4];
+    }
+    return out;
+}

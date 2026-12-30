@@ -1,6 +1,7 @@
 // The background of the desktop. Each desktop has a tool of its own for it.
 #include "host.h"
 #include "../wallpaper.h"
+#include "../dots.h"
 #include <limits.h>
 #include <poll.h>
 #include <signal.h>
@@ -59,7 +60,10 @@ static bool show(const char *path) {
 
 uint64_t bloodcast_wallpaper(const uint8_t *name, size_t len, const uint8_t *folder, size_t folder_len) {
     char path[PATH_MAX], *from = bloodcast_text_of(name, len), *to = bloodcast_text_of(folder, folder_len);
-    bool copied = wallpaper_copy(from, to, path, sizeof path), set = copied && show(path);
+    bool copied = wallpaper_copy(from, to, path, sizeof path);
+    // The desktop unpacks it after each start. Of some kinds nothing here knows the size.
+    uint32_t wide = 0, high = 0;
+    bool set = copied && (!bloodcast_picture_size(path, &wide, &high) || dots_fit(wide, high, 8)) && show(path);
     if (copied && !set) unlink(path);
     if (set) wallpaper_tidy(to);
     free(from), free(to);

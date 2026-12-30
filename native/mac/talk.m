@@ -235,7 +235,10 @@ void bloodcast_talk_image(uint64_t talk, const uint8_t *bytes, size_t len) {
     if (!g_talks[@(talk)]) return;
     void (^fill)(id) = place(talk);
     NSArray<NSString *> *p = parts_of(bytes, len);
-    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+    // One after the other: each can take half a GB while it is unpacked.
+    static dispatch_queue_t line;
+    if (!line) line = dispatch_queue_create("picture", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INITIATED, 0));
+    dispatch_async(line, ^{
         @autoreleasepool {
             NSData *said = bloodcast_altered(p);
             dispatch_async(dispatch_get_main_queue(), ^{

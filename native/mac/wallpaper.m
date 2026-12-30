@@ -2,6 +2,7 @@
 #import "shared.h"
 #import <ImageIO/ImageIO.h>
 #include "../wallpaper.h"
+#include "../dots.h"
 #include <limits.h>
 
 // Makes the picture that an extension keeps the background of all displays. `folder` is where Bloodcast keeps its copy. Returns 0, with
@@ -14,7 +15,8 @@ uint64_t bloodcast_wallpaper(const uint8_t *name, size_t len, const uint8_t *fol
         CGImageSourceRef source = url ? CGImageSourceCreateWithURL((__bridge CFURLRef)url, NULL) : NULL;
         NSDictionary *about = source ? CFBridgingRelease(CGImageSourceCopyPropertiesAtIndex(source, 0, NULL)) : nil;
         BOOL set = NO;
-        if ([about[(__bridge id)kCGImagePropertyPixelWidth] intValue] > 0) for (NSScreen *one in NSScreen.screens) set |= [NSWorkspace.sharedWorkspace setDesktopImageURL:url forScreen:one options:@{} error:nil];
+        // The system unpacks it after each start, so one that is larger than the memory would never end that.
+        if (dots_fit([about[(__bridge id)kCGImagePropertyPixelWidth] doubleValue], [about[(__bridge id)kCGImagePropertyPixelHeight] doubleValue], [about[(__bridge id)kCGImagePropertyDepth] intValue])) for (NSScreen *one in NSScreen.screens) set |= [NSWorkspace.sharedWorkspace setDesktopImageURL:url forScreen:one options:@{} error:nil];
         if (source) CFRelease(source);
         if (ok && !set) unlink(path);
         if (set) wallpaper_tidy(to);
