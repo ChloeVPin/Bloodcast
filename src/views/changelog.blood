@@ -39,8 +39,6 @@ pub struct Changelog {
     /// How far the words have come in, from 0 to 1, and since when.
     pub flow: f32 = 1.0
     pub since: u64 = 0
-    /// The heading that was chosen last. Near the end several share one scroll position.
-    pub chosen: Option<u64> = .None
     /// On the way from one place to another, since `left`.
     pub moving: bool = false
     pub from: f32 = 0.0
@@ -317,6 +315,10 @@ fn poll_log(mut s: State, sh: ui.Window, now: i64) needs { Native, ui.WindowHost
         }
     }
     if !is_reading(s) { return }
+    if extension_page(s) {
+        if s.log.stale { lay_extension_page(mut s, |text, font| sh.measure_text(text, font.size_pt, font.face, "")) }
+        return
+    }
     if s.log.press.len() > 0u64 {
         Native.film_press(s.log.press)
         s.log.press = ""

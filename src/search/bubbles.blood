@@ -83,7 +83,7 @@ fn draw_bubbles(s: State, mut v: ui.View<Msg>, melted: f32) {
     let base = ground(s)
     let clear = ui.Color.clear()
     let sign = v.style(ui.Style { opacity: left })
-    let press = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(wash(base, 0.024, 0.05)), pressed_bg: .Some(wash(base, 0.060, 0.10)), color: .Some(clear), radius: HEADER_H / 2.0, opacity: left })
+    let press = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(wash(base, 0.024, 0.05)), pressed_bg: .Some(press_ink(base)), color: .Some(clear), radius: HEADER_H / 2.0, opacity: left })
     v.row("bubbles", ui.Box { w: .Fill, h: .Fixed { pt: HEADER_H }, gap: BUBBLE_GAP, justify: .End }) { mut v =>
         for i in 0..n {
             v.stack("bubble_$i", ui.Box { w: .Fixed { pt: HEADER_H }, h: .Fill }) { mut v =>
@@ -103,3 +103,6 @@ fn bar_hint(s: State, mut v: ui.View<Msg>, font: ui.Font) -> str {
     }
     if v.measure_text(hint, font) <= bar_w(s) - TITLE_X - INSET { hint } else { s.tongue.say("Search") }
 }
+
+/// What shows on a held bubble, and on everything else that can be pressed. A control with a hover wash uses the next stronger shade.
+fn press_ink(base: Ground) -> ui.Color { wash(base, 0.060, 0.10) }

@@ -24,7 +24,7 @@ priv fn said_after(text: str, word: str) -> str {
 }
 
 /// The next step of the check, or the next picture when it was started for those.
-fn check_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Stdio } {
+fn check_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Stdio, std.sys.Fs, std.sys.Env } {
     if c.looks.len() == 0u64 {
         selfcheck_tick(mut c, p, mut s)
         return

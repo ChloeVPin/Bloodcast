@@ -8,7 +8,7 @@ pub const EXTENSION_KEY: str = "ext:"
 priv const MOST_EXTENSIONS: u64 = 500
 priv const MOST_EXTENDED: u64 = 1000
 /// A row has one thing that Return does and a menu for the others.
-priv const MOST_ACTS: u64 = 12
+const MOST_ACTS: u64 = 12
 priv const MOST_ABOUT: u64 = 65536
 priv const MOST_ICON: u64 = 900
 priv const SETTING_KINDS: [str; 6] = ["text", "secret", "switch", "site", "folder", "choice"]
@@ -27,6 +27,8 @@ pub struct ExtensionCommand {
     pub hint: str = ""
     /// It makes its rows from what is typed. Those of the others are narrowed down by it.
     pub live: bool = false
+    pub quiet: bool = false
+    pub filters: Vec<(str, str)> = []
 }
 
 @derive(Eq)
@@ -67,6 +69,7 @@ pub struct ExtensionPlace {
     pub title: str
     /// What the row handed over, or `""` at the start.
     pub value: str = ""
+    pub quiet: bool = false
 }
 
 @derive(Copy, Eq, Show)
@@ -77,6 +80,7 @@ pub enum ActKind {
     Show
     /// Another list of the same extension.
     Go
+    Page
     /// The extension does it, and then its rows are made anew.
     Do
 }
@@ -88,6 +92,7 @@ pub struct ExtensionAct {
     pub label: str = ""
     /// It destroys something and asks first.
     pub asks: bool = false
+    pub questions: Vec<Question> = []
 }
 
 pub struct ExtensionRow {
@@ -95,6 +100,7 @@ pub struct ExtensionRow {
     pub note: str = ""
     pub icon: str = ""
     pub section: str = ""
+    pub picture: str = ""
     /// More words that find it.
     pub words: str = ""
     pub acts: Vec<ExtensionAct> = []
@@ -108,6 +114,10 @@ pub struct Told {
     /// Why there is nothing, in place of the rows.
     pub nothing: str = ""
     pub failed: bool = false
+    pub again: u64 = 0
+    pub tiles: bool = false
+    pub page: str = ""
+    pub actions: Vec<ExtensionAct> = []
 }
 
 /// The open extension.
@@ -124,6 +134,7 @@ pub struct Extending {
     /// When the question on screen was first seen.
     pub since: u64 = 0
     pub seen: str = ""
+    pub view: ExtensionView = ExtensionView {}
     /// What is selected in the app in front, once it told, and one more than `State.shows` when it was asked.
     pub selected: Option<str> = Option.None
     pub asked_for: u64 = 0
@@ -136,7 +147,7 @@ pub fn extension_of(s: State, id: str) -> Option<Extension> { if s.extensions.fi
 /// The place on screen. Only while one is open.
 pub fn extension_place(s: State) -> ExtensionPlace { s.extending.way[s.extending.way.len() - 1u64].clone() }
 
-priv fn command_at(s: State, p: ExtensionPlace) -> Option<ExtensionCommand> {
+fn command_at(s: State, p: ExtensionPlace) -> Option<ExtensionCommand> {
     let e = extension_of(s, p.extension)?
     let at = e.commands.find_index(|c| c.id == p.command)?
     e.commands.get_cloned(at)
@@ -217,13 +228,14 @@ priv fn read_setting(mut x: ExtensionSetting, word: str, said: str) -> bool {
 pub fn read_extension(id: str, text: str) -> Option<Extension> {
     if !is_plain_id(id) { return .None }
     let out = Extension { id: id.clone(), name: "" }
+    let first: Vec<(str, str)> = []
     for line in text.lines() {
         let (word, rest) = word_and_text(line)
         let said = one_line(rest, 400u64)
         if word == "command" {
             let (cid, name) = word_and_text(said)
             if !is_plain_id(cid) || name.len() == 0u64 || out.commands.any(|c| c.id == cid) { return .None }
-            out.commands.push(ExtensionCommand { id: cid, name })
+            out.commands.push(ExtensionCommand { id: cid, name, filters: std.mem.take(mut first) })
             continue
         }
         let n = out.commands.len()
@@ -244,6 +256,7 @@ pub fn read_extension(id: str, text: str) -> Option<Extension> {
                 "version" => out.version = said
                 "icon" => out.icon = one_line(rest, MOST_ICON)
                 "needs" => out.needs.push(said)
+                "filter" => add_filter(mut first, said)
                 // A newer Bloodcast may know more words.
                 _ => {}
             }
@@ -254,6 +267,8 @@ pub fn read_extension(id: str, text: str) -> Option<Extension> {
             "words" => out.commands[n - 1u64].words = said
             "icon" => out.commands[n - 1u64].icon = one_line(rest, MOST_ICON)
             "hint" => out.commands[n - 1u64].hint = said
+            "filter" => add_filter(mut out.commands[n - 1u64].filters, said)
+            "quiet" => out.commands[n - 1u64].quiet = true
             "live" => out.commands[n - 1u64].live = true
             _ => {}
         }
@@ -263,12 +278,13 @@ pub fn read_extension(id: str, text: str) -> Option<Extension> {
     .Some(out)
 }
 
-priv fn act_kind(word: str) -> Option<ActKind> {
+fn act_kind(word: str) -> Option<ActKind> {
     match word {
         "copy" => .Some(.Copy)
         "paste" => .Some(.Paste)
         "open" => .Some(.Open)
         "show" => .Some(.Show)
+        "page" => .Some(.Page)
         "go" => .Some(.Go)
         "do" | "ask" => .Some(.Do)
         _ => .None
@@ -281,6 +297,8 @@ pub fn read_told(text: str) -> Told {
     let section = ""
     for line in text.lines() {
         let (word, rest) = word_and_text(line)
+        if word == "tiles" && out.rows.len() == 0u64 { out.tiles = true }
+        if word == "again" { out.again = repeat_interval(rest) }
         if word == "section" {
             section = one_line(rest, 100u64)
             continue
@@ -293,24 +311,23 @@ pub fn read_told(text: str) -> Told {
             continue
         }
         let n = out.rows.len()
-        if n == 0u64 { continue }
+        if n == 0u64 {
+            if word == "page" { out.page = unwritten(rest) } else { read_act(mut out.actions, word, rest) }
+            continue
+        }
         match word {
+            "picture" => out.rows[n - 1u64].picture = unwritten(rest)
             "note" => out.rows[n - 1u64].note = one_line(unwritten(rest), 200u64)
             "icon" => out.rows[n - 1u64].icon = one_line(rest, MOST_ICON)
             "words" => out.rows[n - 1u64].words = one_line(rest, 400u64)
-            // It names what stands just before it.
-            "label" => if out.rows[n - 1u64].acts.len() > 0u64 {
-                let last = out.rows[n - 1u64].acts.len() - 1u64
-                out.rows[n - 1u64].acts[last].label = one_line(rest, 60u64)
-            }
-            _ => if act_kind(word) is .Some(kind) { if out.rows[n - 1u64].acts.len() < MOST_ACTS { out.rows[n - 1u64].acts.push(ExtensionAct { kind, value: unwritten(rest), asks: word == "ask" }) } }
+            _ => read_act(mut out.rows[n - 1u64].acts, word, rest)
         }
     }
     out
 }
 
 /// What `act` does, for the row called `title`.
-priv fn action_for(s: State, act: ExtensionAct, title: str) -> Action {
+fn action_for(s: State, act: ExtensionAct, title: str) -> Action {
     match act.kind {
         .Copy => .Copy(act.value.clone())
         .Paste => if s.can_paste { .Paste(act.value.clone()) } else { .Copy(act.value.clone()) }
@@ -320,17 +337,17 @@ priv fn action_for(s: State, act: ExtensionAct, title: str) -> Action {
             let here = extension_place(s)
             .Enter(ExtensionPlace { extension: here.extension.clone(), command: here.command.clone(), title: title.clone(), value: act.value.clone() })
         }
-        .Do => .Errand(act.clone())
+        .Do | .Page => .Errand(act.clone())
     }
 }
 
 /// What `act` is called where the extension gives it no name.
-priv fn act_label(s: State, act: ExtensionAct) -> str {
+fn act_label(s: State, act: ExtensionAct) -> str {
     if act.label.len() > 0u64 { return act.label.clone() }
     match act.kind {
         .Copy => "Copy"
         .Paste => paste_label(s)
-        .Open | .Go => "Open"
+        .Open | .Go | .Page => "Open"
         .Show => s.os.show_label()
         .Do => "Run"
     }
@@ -341,8 +358,12 @@ pub fn extended_label(s: State, item: ResultItem) -> str { if s.extending.told.r
 
 /// What more there is to do with it.
 pub fn extended_actions(s: State, item: ResultItem) -> Vec<MenuItem> {
+    let .Some(r) = s.extending.told.rows.get_view(item.source) else { return [] }
+    act_menu(s, r)
+}
+
+fn act_menu(s: State, r: ExtensionRow) -> Vec<MenuItem> {
     let out: Vec<MenuItem> = []
-    let .Some(r) = s.extending.told.rows.get_cloned(item.source) else { return out }
     for i in 0..r.acts.len() {
         let a = r.acts[i]
         let act = action_for(s, a, r.title)
@@ -360,7 +381,7 @@ pub fn add_extensions(mut out: Vec<ResultItem>, s: State, f: Search) {
             let .Some(score) = rank(f, fit_score(f, s, c.name, "${e.name} ${c.about} ${c.words}"), -10, key) else { continue }
             add(mut out, ResultItem {
                 kind: .Command, title: c.name.clone(), note: if e.name == c.name { "Extension" } else { e.name.clone() }, payload: c.icon.clone()
-                action: .Enter(ExtensionPlace { extension: e.id.clone(), command: c.id.clone(), title: c.name.clone() }), score, key, section: "Commands"
+                action: .Enter(ExtensionPlace { extension: e.id.clone(), command: c.id.clone(), title: c.name.clone(), quiet: c.quiet }), score, key, section: "Commands"
             })
         }
     }
@@ -389,20 +410,30 @@ pub fn add_extended(mut out: Vec<ResultItem>, s: State, f: Search) {
 /// What an extension is asked now, as the parts that its program is started with.
 pub fn extension_question(s: State) -> str {
     let p = extension_place(s)
-    "rows\0${p.command}\0${p.value}\0${if is_live(s) { s.query.trim() } else { "" }}\0"
+    "rows\0${p.command}\0${p.value}\0${if is_live(s) && !is_asking(s) && s.extending.view.from_row is .None { s.query.trim() } else { "" }}\0"
 }
 
 /// Go to `p`, from the search or from a row of the same extension.
 pub fn enter_extension(mut s: State, p: ExtensionPlace, inside: bool) {
-    if !inside { s.extending = Extending {} }
+    if !inside {
+        s.extending = Extending {}
+        if command_at(s, p) is .Some(c) {
+            s.extending.view.filters = c.filters.clone()
+            if c.filters.len() > 0u64 { s.only = c.filters[0].0.clone() }
+        }
+    }
     s.extending.way.push(p.clone())
     forget_told(mut s)
 }
 
 /// Do what a row of an extension does to the search itself. Returns false for everything else.
 pub fn goes_on_extending(mut s: State, act: Action) -> bool {
-    if act is .Errand(what) { s.extending.errand = .Some(what.clone()) }
+    if act is .Answer(answer) && finish_extension_questions(mut s, answer) { return true }
+    if act is .Errand(what) {
+        if what.kind is .Page { read_row(mut s, what.value) } else { ask_extension(mut s, what) }
+    }
     if act is .Enter(p) {
+        if p.quiet { queue_quiet(mut s, p); return true }
         let inside = is_extending(s)
         s.query = ""
         enter(mut s, .Extension)
@@ -422,9 +453,11 @@ pub fn leave_place(mut s: State) -> bool {
 }
 
 priv fn forget_told(mut s: State) {
+    clear_extension_page(mut s)
     s.extending.told = Told {}
     s.extending.answered = ""
     s.extending.errand = .None
+    s.extending.view.answers = []
     s.extending.stale = false
 }
 
@@ -433,22 +466,21 @@ pub fn extension_pending(s: State) -> bool { is_extending(s) && s.extending.answ
 
 /// Take what the program that was asked `asked` printed. It ended with `code`.
 pub fn take_told(mut s: State, asked: str, text: str, code: u64, errand: bool) {
-    if !is_extending(s) { return }
+    if !errand && (!is_extending(s) || is_asking(s) || s.extending.view.from_row is .Some(_) || asked != asked_of(s)) { return }
     let told = read_told(text)
     s.dirty = true
-    if errand {
-        if told.say.len() > 0u64 { if code == 0u64 { say(mut s, told.say) } else { complain(mut s, told.say) } } else if code != 0u64 { complain(mut s, not_finished(s)) }
-        s.extending.stale = true
-        return
-    }
+    if errand { return finish_errand(mut s, told, code) }
     if code != 0u64 {
         told.failed = true
         if told.nothing.len() == 0u64 { told.nothing = if told.say.len() > 0u64 { told.say.clone() } else { not_finished(s) } }
     }
     let words = told.say.clone()
+    allow_pictures(s, mut told)
+    if code != 0u64 { told.again = 0 }
+    s.extending.view.heard = 0
     s.extending.told = told
     s.extending.answered = asked.clone()
-    rebuild_around(mut s)
+    show_extension_reply(mut s)
     if words.len() > 0u64 && code == 0u64 { say(mut s, words) }
 }
 
@@ -489,4 +521,4 @@ pub fn load_extensions(mut problems: Vec<str>) -> Vec<Extension> needs { std.sys
 }
 
 /// The question on screen, with whom it is for.
-pub fn asked_of(s: State) -> str { "${extension_place(s).extension}\0${extension_question(s)}" }
+pub fn asked_of(s: State) -> str { "${extension_place(s).extension}\0${extension_question(s)}${s.only}" }

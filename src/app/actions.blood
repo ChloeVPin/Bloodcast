@@ -131,6 +131,7 @@ priv fn readiness(s: State, act: Action) -> u64 needs { Native } {
 /// What to do now: what was chosen since the last turn, or what was held back until it had all it needs. Nothing goes on while the
 /// keyboard is `away`, until it is known whether the user left.
 fn next_action(mut s: State, away: bool) -> Action needs { Native } {
+    if s.action is .None && s.windows.held is .None { next_delivery(mut s) }
     let act = s.action.clone()
     s.action = .None
     if !(act is .None) {

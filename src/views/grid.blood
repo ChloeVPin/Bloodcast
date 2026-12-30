@@ -30,6 +30,8 @@ pub fn Mode.grid(m: Mode) -> Grid {
 
 pub fn Mode.is_grid(m: Mode) -> bool { m is .Screenshots | .Emoji | .Apps }
 
+pub fn is_grid(s: State) -> bool { s.mode.is_grid() || (s.mode is .Extension && s.extending.told.tiles && !is_busy(s)) }
+
 /// Where the tiles of column `col` start.
 pub fn tile_x(g: Grid, col: u64) -> f32 { g.left + col.to_f32() * (g.w + g.gap) }
 
@@ -46,6 +48,15 @@ pub fn go_to_other(mut s: State, key: str) {
     let .Some(at) = s.results.find_index(|r| r.key == key) else { return }
     s.sel = at
     reveal_selection(mut s)
+}
+
+/// The same, with the row called `title` selected when it is there.
+fn restart_at(mut s: State, title: str) {
+    restart(mut s)
+    if s.results.find_index(|r| r.title == title) is .Some(at) {
+        s.sel = at
+        reveal_selection(mut s)
+    }
 }
 
 /// A held tile has the same corners as the light behind it.

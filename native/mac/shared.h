@@ -136,3 +136,4 @@ void bloodcast_keep_picture(uint64_t name, NSData *png);
 uint64_t bloodcast_picture_name(NSData *png);
 // Whether something is dragged out of the search, or still being written where it was dropped, see drag.m.
 bool bloodcast_drag_busy(void);
+void bloodcast_fetch_picture(NSString *url, void (^done)(NSData *));

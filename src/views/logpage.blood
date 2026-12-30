@@ -58,6 +58,8 @@ pub struct LogPage {
     pub parts: Vec<(str, f32)> = []
     /// How many letters can be seen before anything is scrolled.
     pub first: u64 = 0
+    /// The heading that was chosen last. Near the end several share one scroll position.
+    pub chosen: Option<u64> = .None
 }
 
 pub fn is_reading(s: State) -> bool { s.log.on }
@@ -236,14 +238,20 @@ priv fn film_in(line: str) -> Option<str> {
 /// What is said about a version, as kinds and marked lines. With `find`, only what has those words.
 priv fn log_blocks(r: Release, about: str, find: str, known: |str| -> bool) -> Vec<(LogKind, str)> {
     let out: Vec<(LogKind, str)> = []
-    let q = find.trim().lower()
-    if q.len() == 0u64 {
+    if find.trim().len() == 0u64 {
         out.push((.Version, r.version.clone()))
         out.push((.Day, about.clone()))
     }
+    markdown_blocks(mut out, r.body, find, true, known)
+    out
+}
+
+/// Both release notes and pages of an extension use these lines. Only a release can embed a film.
+fn markdown_blocks(mut out: Vec<(LogKind, str)>, body: str, find: str, release: bool, known: |str| -> bool) {
+    let q = find.trim().lower()
     let part = ""
     let begun = false
-    for line in note_lines(r.body) {
+    for line in note_lines(body) {
         let text: str = line[2u64..].clone()
         if line.starts_with("H\t") {
             part = text
@@ -259,15 +267,14 @@ priv fn log_blocks(r: Release, about: str, find: str, known: |str| -> bool) -> V
                 part = ""
             }
         }
-        if line.starts_with("C\t") { out.push((.Code, text)) } else if film_in(line) is .Some(url) && known(url) { out.push((.Film, text)) } else if line.starts_with("P\t") || line.starts_with("M\t") {
+        if line.starts_with("C\t") { out.push((.Code, text)) } else if release && film_in(line) is .Some(url) && known(url) { out.push((.Film, text)) } else if line.starts_with("P\t") || line.starts_with("M\t") {
             out.push((if begun || q.len() > 0u64 { LogKind.Text } else { LogKind.Intro }, text))
-        } else if titled(text) is .Some(t) {
+        } else if release && titled(text) is .Some(t) {
             out.push((.Title, t.0.clone()))
             if t.1.len() > 0u64 { out.push((.Text, t.1.clone())) }
         } else { out.push((.Item, text)) }
         if !line.starts_with("P\t") { begun = true }
     }
-    out
 }
 
 /// Give every line of `blocks` its place.
@@ -326,7 +333,6 @@ pub fn lay_log(mut s: State, shipped: str, width: |str, ui.Font| -> f32, known: 
         blocks = log_blocks(r, std.text.join([w.clone() for w in [s.tongue.say(day), s.tongue.say(state)] if w.len() > 0u64], "  ·  "), s.query, known)
         if s.query.trim().len() == 0u64 { blocks.push((.End, if s.log.got.len() > 0u64 { "$LINK${s.tongue.say("From the release on GitHub")}$LINK_TO$RELEASES_URL/tag/v$version$LINK_END" } else { s.tongue.say("These notes came with Bloodcast") })) }
     }
-    s.log.chosen = .None
     s.log.moving = false
     s.log.page = log_page(blocks, width)
     normalize(mut s)
@@ -337,7 +343,7 @@ priv fn log_place(s: State) -> f32 { if s.log.moving { s.log.to } else { s.scrol
 
 /// The part that is being read.
 pub fn log_part(s: State) -> u64 {
-    if s.log.chosen is .Some(i) && i < s.log.page.parts.len() { return i }
+    if s.log.page.chosen is .Some(i) { return i }
     let at: u64 = 0
     let y = log_place(s)
     let most = list_end(s) + foot_h(s) - LIST_H
@@ -352,7 +358,7 @@ priv fn log_rest(s: State, y: f32) -> f32 { std.f32.round(std.f32.max(0.0, std.f
 
 pub fn log_go(mut s: State, y: f32) {
     s.log.moving = false
-    s.log.chosen = .None
+    s.log.page.chosen = .None
     scroll_to(mut s, log_rest(s, y))
     s.log.flow = 1.0
     s.dirty = true
@@ -361,7 +367,7 @@ pub fn log_go(mut s: State, y: f32) {
 /// Only a click glides to the heading. A key can interrupt the glide and continue from its destination.
 pub fn log_to_part(mut s: State, i: u64) {
     let .Some(p) = s.log.page.parts.get_view(i) else { return }
-    s.log.chosen = .Some(i)
+    s.log.page.chosen = .Some(i)
     s.log.from = s.scroll
     s.log.to = log_rest(s, p.1 - TOP_FADE)
     s.log.left = 0
@@ -378,13 +384,14 @@ pub fn log_step(delta: i64) -> f32 { if delta < 0 { -LOG_STEP } else { LOG_STEP 
 /// What VoiceOver says of the notes: the version while they are at their start, and then the part.
 pub fn spoken_part(s: State) -> str {
     let n = s.log.page.parts.len()
+    if extension_page(s) && (n == 0u64 || is_above(s)) { return s.extending.view.page.title.clone() }
     if n == 0u64 || is_above(s) { return s.tongue.say("What’s New in ${log_version(s)}") }
     let here = log_part(s)
     "${s.log.page.parts[here].0}, ${s.tongue.say("${here + 1u64} of $n")}"
 }
 
 /// Whether the first heading is still to come.
-priv fn is_above(s: State) -> bool { s.log.chosen is .None && log_place(s) < s.log.page.parts[0].1 - TOP_FADE - 1.0 }
+priv fn is_above(s: State) -> bool { s.log.page.chosen is .None && log_place(s) < s.log.page.parts[0].1 - TOP_FADE - 1.0 }
 
 pub fn log_next(mut s: State, back: bool) {
     let n = s.log.page.parts.len()
@@ -393,7 +400,7 @@ pub fn log_next(mut s: State, back: bool) {
     // Above the first heading the next one is the first.
     let next = if back { if here > 0u64 { here - 1u64 } else { n } } else if is_above(s) { 0u64 } else { here + 1u64 }
     log_go(mut s, if next < n { s.log.page.parts[next].1 - TOP_FADE } else { 0.0 })
-    if next < n { s.log.chosen = .Some(next); s.rows += 1 }
+    if next < n { s.log.page.chosen = .Some(next) }
 }
 
 /// Let what moves go on until `now`, in nanoseconds. Who asked for less motion sees where it ends.

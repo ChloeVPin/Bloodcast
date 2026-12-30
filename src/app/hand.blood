@@ -63,7 +63,7 @@ priv fn on_picture(s: State, w: ui.Scene<Msg>, x: f32, y: f32) -> bool {
 /// Where the icon or the picture of row `i` is.
 fn drag_box(s: State, w: ui.Scene<Msg>, i: u64) -> ui.Rect {
     let .Some(item) = s.results.get_view(i) else { return ui.Rect.zero() }
-    let of = if s.mode.is_grid() { list_id().index(200000u64 + i - item.col).index(i).child("pic") } else { list_id().index(i).child("icon").child("face") }
+    let of = if is_grid(s) { list_id().index(200000u64 + i - item.col).index(i).child("pic") } else { list_id().index(i).child("icon").child("face") }
     w.rect_of(of.child("ic")) ?? ui.Rect.zero()
 }
 

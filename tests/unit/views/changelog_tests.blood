@@ -204,6 +204,10 @@ test "short release sections at the same scroll position have distinct keyboard 
     assert log_part(s) == 2u64
     take_in(mut s, .CycleMode(false))
     assert spoken_part(s).starts_with("What’s New")
+    // Notes that are laid out anew have other headings.
+    take_in(mut s, .ToPart(2u64))
+    lay_log(mut s, "## 0.2.0\n\n### Only\n\nOne\n\n### Other\n\nTwo", as_wide, |_| false)
+    assert log_part(s) < 2u64
 }
 
 test "the last release section is visible in a rail with more than thirteen headings" {

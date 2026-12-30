@@ -26,7 +26,7 @@ pub struct Thinking {
     pub talk: u64 = 0
     pub waits: bool = false
     pub rounds: u64 = 0
-    /// What was copied and selected when it was asked, as facts.
+    /// What was copied, selected and answered when it was asked, as facts.
     pub given: str = ""
 }
 
@@ -281,7 +281,7 @@ fn begin_thinking(mut s: State, t: Thinking, now: u64) needs { Native } {
     let run = Native.talk_start(t.talk, folders_for(e, s.home), "${s.own_dir}/extensions/${e.id}\0${t.parts}", "${talk_facts(s, e)}${t.given}")
     if run == 0u64 {
         if t.talk > 0u64 { Native.talk_close(t.talk) }
-        if t.asked.len() == 0u64 { complain(mut s, "Could not start it. Try again") } else { take_told(mut s, t.asked, "nothing Could not start it. Try again", 1u64, false) }
+        if t.asked.len() == 0u64 { errand_problem(mut s, "Could not start it. Try again") } else { take_told(mut s, t.asked, "nothing Could not start it. Try again", 1u64, false) }
         return
     }
     s.thinking = Thinking { run, extension: t.extension.clone(), parts: t.parts.clone(), asked: t.asked.clone(), since: now, talk: t.talk, rounds: t.rounds, given: t.given.clone() }
@@ -338,14 +338,15 @@ priv fn with_secrets_in(w: Want, secrets: Vec<(str, str)>) -> Want {
 
 /// Ask the open extension for what is on screen, and stop one that nobody waits for any more.
 fn poll_extension(mut s: State, visible: bool) needs { Native, std.sys.Clock } {
-    let open = visible && is_extending(s)
+    let open = visible && is_extending(s) && !is_asking(s) && s.extending.view.from_row is .None
     let now = std.sys.Clock.now()
     let t = s.thinking.clone()
     if t.run > 0u64 || t.waits {
         let does = t.asked.len() == 0u64
         let late = now - t.since >= if t.waits { MAY_WAIT_NS } else { MAY_THINK_NS }
         // What it was sent to do is done to its end.
-        if !late && (does || (open && t.asked == asked_of(s))) {
+        let wanted = open && s.extending.errand is .None && t.asked == asked_of(s)
+        if !late && (does || wanted) {
             if t.waits && Native.talk_ready(t.talk) == 1u64 {
                 s.thinking = Thinking {}
                 begin_thinking(mut s, t, now)
@@ -353,7 +354,8 @@ fn poll_extension(mut s: State, visible: bool) needs { Native, std.sys.Clock } {
             return
         }
         stop_thinking(mut s)
-        if late && open {
+        if late && does { errand_problem(mut s, "${s.delivery.name} does not answer. Try again in a moment"); return }
+        if late && wanted {
             s.extending.told = Told { nothing: "${owner_name(s)} does not answer. Try again in a moment", failed: true }
             s.extending.answered = asked_of(s)
             s.extending.stale = false
@@ -362,17 +364,30 @@ fn poll_extension(mut s: State, visible: bool) needs { Native, std.sys.Clock } {
             return
         }
     }
-    if !open || s.sandbox { return }
+    if s.sandbox { return }
+    if s.delivery.quiet.clone() is .Some(p) {
+        let .Some(e) = extension_of(s, p.extension) else {
+            s.delivery.quiet = .None
+            errand_problem(mut s, "Could not start it. Try again")
+            return
+        }
+        let .Some(given) = given_facts(mut s, e) else { return }
+        s.delivery.quiet = .None
+        let request = extension_request(mut s, p, given, .Some(""))
+        begin_thinking(mut s, request, now)
+        return
+    }
+    if !open { return }
     let p = extension_place(s)
     let .Some(e) = extension_of(s, p.extension) else { return }
     if s.extending.errand.clone() is .Some(act) {
         let .Some(given) = given_facts(mut s, e) else { return }
-        s.extending.errand = .None
-        begin_thinking(mut s, Thinking { extension: p.extension.clone(), parts: "do\0${p.command}\0${act.value}\0", given }, now)
+        let request = extension_request(mut s, p, given, .Some(act.value.clone()))
+        begin_thinking(mut s, request, now)
         return
     }
     let asked = asked_of(s)
-    if s.extending.answered == asked && !s.extending.stale { return }
+    if s.extending.answered == asked && !s.extending.stale && !extension_due(mut s, now) { return }
     if s.extending.seen != asked {
         s.extending.seen = asked.clone()
         s.extending.since = now
@@ -381,5 +396,6 @@ fn poll_extension(mut s: State, visible: bool) needs { Native, std.sys.Clock } {
     if far && s.query.len() > 0u64 && is_live(s) && now - s.extending.since < REST_NS { return }
     let .Some(given) = given_facts(mut s, e) else { return }
     s.extending.stale = false
-    begin_thinking(mut s, Thinking { extension: p.extension.clone(), parts: extension_question(s), asked, given }, now)
+    let request = extension_request(mut s, p, given, .None)
+    begin_thinking(mut s, request, now)
 }

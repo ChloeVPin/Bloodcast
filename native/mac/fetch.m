@@ -72,3 +72,11 @@ void bloodcast_fetch(NSString *url, NSString *accept, NSUInteger most, void (^do
 
 // The same for an extension: from nowhere else than where `ask` goes. `done` also learns what the server said.
 void bloodcast_fetch_for(NSURLRequest *ask, NSUInteger most, void (^done)(NSData *, NSInteger)) { begin(ask, most, YES, done); }
+
+void bloodcast_fetch_picture(NSString *url, void (^done)(NSData *)) {
+    NSURL *site = [NSURL URLWithString:url];
+    if (!site) { done(nil); return; }
+    NSMutableURLRequest *ask = [NSMutableURLRequest requestWithURL:site];
+    [ask setValue:@"image/*" forHTTPHeaderField:@"Accept"];
+    bloodcast_fetch_for(ask, 4 << 20, ^(NSData *data, NSInteger said) { (void)said, done(data); });
+}

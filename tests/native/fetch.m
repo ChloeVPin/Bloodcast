@@ -4,6 +4,7 @@
 #include <objc/runtime.h>
 #include <stdatomic.h>
 #include "stand_ins.inc"
+#include "../../native/kept_picture.inc"
 
 static _Atomic long g_sent, g_stops;
 enum { PART = 1 << 16, ENDS = 32 << 20 };
@@ -73,6 +74,33 @@ static void check_wanted(void) {
     for (NSString *one in @[@"small 1000 200, ", @"gone -1 404, ", @"moved -1 30"]) check([all containsString:one], "what extensions want did not come as it should");
 }
 
+static void check_pictures(void) {
+    for (NSString *path in @[@"small", @"moved", @"endless"]) {
+        __block NSInteger length = -2;
+        bloodcast_fetch_picture([@"https://made.up/" stringByAppendingString:path], ^(NSData *data) {
+            length = data ? (NSInteger)data.length : -1;
+        });
+        for (int i = 0; i < 500 && length == -2; i++) [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.01]];
+        check(length == ([path isEqual:@"small"] ? 1000 : -1), "a picture left its site or went over the limit");
+    }
+    NSString *root = [NSTemporaryDirectory() stringByAppendingPathComponent:NSUUID.UUID.UUIDString];
+    NSString *dir = [root stringByAppendingPathComponent:@"kept"];
+    NSFileManager *fs = NSFileManager.defaultManager;
+    check([fs createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:nil], "could not make a folder");
+    [@"one" writeToFile:[dir stringByAppendingPathComponent:@"sample"] atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    [@"two" writeToFile:[root stringByAppendingPathComponent:@"other"] atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    check(!symlink("../other", [dir stringByAppendingPathComponent:@"link"].fileSystemRepresentation), "could not make a link");
+    check(!symlink("..", [dir stringByAppendingPathComponent:@"out"].fileSystemRepresentation), "could not link a directory");
+    check(!mkfifo([dir stringByAppendingPathComponent:@"fifo"].fileSystemRepresentation, 0600), "could not make a pipe");
+    for (NSString *file in @[@"sample", @"link", @"out/other", @"../other", @"fifo"]) {
+        size_t size = 0;
+        int fd = kept_picture([NSString stringWithFormat:@"%@\n%@", dir, file].fileSystemRepresentation, &size);
+        check([file isEqual:@"sample"] ? fd >= 0 && size == 3 : fd < 0, "a picture must be a regular file inside kept");
+        if (fd >= 0) close(fd);
+    }
+    [fs removeItemAtPath:root error:nil];
+}
+
 int main(void) {
     @autoreleasepool {
         g_plain = (void *)method_setImplementation(class_getClassMethod(NSURLSessionConfiguration.class, @selector(ephemeralSessionConfiguration)), (IMP)made_up);
@@ -83,7 +111,7 @@ int main(void) {
         check(get(@"/long", 1 << 20) == -1 && g_sent < 8 << 20, "a server that says how much it sends was listened to");
         check(get(@"/endless", 1 << 20) == -1 && g_sent < 8 << 20, "a server that sends on and on was listened to");
     }
-    @autoreleasepool { check_wanted(); }
+    @autoreleasepool { check_wanted(); check_pictures(); }
     if (!g_failed) puts("fetch ok");
     return g_failed;
 }
