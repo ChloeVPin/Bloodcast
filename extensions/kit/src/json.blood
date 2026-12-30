@@ -28,7 +28,21 @@ pub fn Json.at(j: Json, path: str) -> Json {
 
 priv fn raw_at(text: str, path: str) -> str fails { std.json.Bad } {
     let here = text.clone()
-    for step in path.split(".") { here = step_into(here, step)? }
+    let steps = path.split(".")
+    let at: u64 = 0
+    while at < steps.len() {
+        let step = (steps[at]).clone()
+        let next = step_into(here, step)?
+        // A name can have dots in it, such as `@odata.nextLink`.
+        while next.len() == 0u64 && at + 1u64 < steps.len() {
+            at += 1u64
+            step.push(".")
+            step.push(steps[at])
+            next = step_into(here, step)?
+        }
+        here = next
+        at += 1u64
+    }
     here
 }
 

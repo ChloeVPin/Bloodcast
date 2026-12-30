@@ -117,6 +117,9 @@ test "a request is signed by Bloodcast, and goes where the user set it" {
 test "a body is JSON when it looks like it, a script keeps its quotes, and conditions compare" {
     let a = kit.Ask { command: "x", typed: "say \"hi\"" }
     assert one("fetch https://x.example\nmethod POST\nbody {\"q\":\"{typed}\"}", a) == "fetch https://x.example\nmethod POST\nbody {\"q\":\"say \\\\\"hi\\\\\"\"}\n"
+    assert one("fetch https://x.example\nmethod POST\nbody {typed}", a) == "fetch https://x.example\nmethod POST\nbody say \"hi\"\n"
+    assert one("let b {\"q\":{typed|json}}\nfetch https://x.example\nmethod POST\nbody {b}", a) == "fetch https://x.example\nmethod POST\nbody {\"q\":\"say \\\\\"hi\\\\\"\"}\n"
+    assert one("fetch https://x.example\nmethod POST\nbody { \"q\":\"{typed}\" }", a) == "fetch https://x.example\nmethod POST\nbody { \"q\":\"say \\\\\"hi\\\\\"\" }\n"
     assert one("script tell app \"X\" to find \"{typed}\"", a) == "script tell app \"X\" to find \"say \\\\\"hi\\\\\"\"\n"
     let k = Known { ask: a, here: [Here { one: kit.json("{\"n\":5,\"s\":\"Open\",\"no\":false}") }] }
     assert is_so(k, "n > 4") && !is_so(k, "n < 5") && is_so(k, "s = Open") && is_so(k, "s has pen") && is_so(k, "!no") && !is_so(k, "gone") && is_so(k, "s != Closed")
@@ -329,6 +332,7 @@ test "chance draws the same within an answer, and something else the next time" 
 test "what to say instead can come from braces" {
     let a = kit.Ask { command: "x", facts: [("clipboard", "from clip")] }
     assert one("row {typed|or:{clipboard}|upper}", a) == "row FROM CLIP\n"
+    assert one("row {typed|or:{clipboard}|capital:words}", a) == "row From Clip\n"
     assert one("let from BBC\nrow {typed|replace: - {from}=}", kit.Ask { command: "x", typed: "A - b - BBC" }) == "row A - b\n"
     assert one("let q {typed|or:{clipboard}}\nwhen q\nrow {q}\nelse\nnothing None\nend", kit.Ask { command: "x" }) == "nothing None\n"
 }
@@ -560,4 +564,10 @@ test "a text in Base64 is read, whichever way it is written" {
     let a = kit.Ask { command: "x", came: [.Text("{\"a\":\"YWI/PsO8\",\"b\":\"YWI_PsO8\",\"c\":\"SGV5\\r\\nIHlvdQ==\",\"d\":\"Zvxy\",\"e\":\"!\"}")] }
     assert one("fetch https://x.example\nrow {a|unbase64} {b|unbase64} {c|unbase64} {d|unbase64}", a) == "row ab?>ü ab?>ü Hey you für\n"
     assert one("fetch https://x.example\nrow x\nnote {e|unbase64}", a) == "row x\n"
+}
+
+test "a text is counted as a reader would" {
+    let a = kit.Ask { command: "x", came: [.Text("{\"t\":\"Dr. Who is 3.5 m tall. Really?! Yes — 東京\\n\\n\\nBye\"}")] }
+    assert one("fetch https://x.example\nrow {t|tally:words} {t|tally:sentences} {t|tally:paragraphs} {t|tally:seconds}", a) == "row 11 3 2 4\n"
+    assert one("fetch https://x.example\nrow {t|tally:chars} {t|tally:visible}", a) == "row 46 34\n"
 }

@@ -233,6 +233,10 @@ fn follow(mut run: Run, steps: Vec<Step>, from: u64, to: u64) {
     }
 }
 
+/// How what is filled into a body is written: as in JSON when the recipe itself begins some, `{"` or `[`. In one that begins with a
+/// name in braces, such as `body {value}`, it goes out as it is.
+priv fn body_kind(said: str) -> Into { if said.starts_with("[") || (said.starts_with("{") && !(said.len() > 1u64 && (is_name(said.byte(1u64)) || said.byte(1u64) == 61u8))) { .Json } else { .Text } }
+
 /// `text` as JSON, or as one text when it is none.
 priv fn read(text: str) -> kit.Json {
     let t = text.trim()
@@ -307,7 +311,7 @@ fn source(mut run: Run, steps: Vec<Step>, at: u64, end: u64) {
                 let value = fill(run.k, said[cut + 1u64..].trim(), .Text).text
                 kit.header(mut run.r, said[0u64..cut], value)
             }
-            "body" => kit.body(mut run.r, fill(run.k, said, if said.starts_with("{") || said.starts_with("[") { .Json } else { .Text }).text)
+            "body" => kit.body(mut run.r, fill(run.k, said, body_kind(said)).text)
             "send" => kit.send(mut run.r, fill(run.k, said, .Text).text)
             "part" | "attach" => {
                 // One that has nothing to say is left out.
@@ -323,7 +327,7 @@ fn source(mut run: Run, steps: Vec<Step>, at: u64, end: u64) {
             "answer-header" => kit.answer_header(mut run.r, said)
             "save" => kit.save(mut run.r, fill(run.k, said, .Text).text)
             "most" => kit.write(mut run.r, "most", said)
-            "tell" => kit.tell(mut run.r, fill(run.k, said, if said.starts_with("{") || said.starts_with("[") { .Json } else { .Text }).text)
+            "tell" => kit.tell(mut run.r, fill(run.k, said, body_kind(said)).text)
             "hear" | "bytes" => kit.write(mut run.r, steps[n].word, said)
             "fit" | "format" | "quality" | "beside" => {
                 let f = fill(run.k, said, .Text)
