@@ -284,6 +284,23 @@ priv fn number_word(word: str) -> u64 {
     0
 }
 
+/// A sign belongs to the whole amount in -3 1/2. Keep 3-1/2 as subtraction.
+priv fn mixed_number(number: str) -> Option<f64> {
+    if !number.contains("/") { return .None }
+    let negative = number.starts_with("-")
+    let start = if negative || number.starts_with("+") { 1u64 } else { 0u64 }
+    let parts = number[start..].trim().split(" ")
+    if parts.len() != 2u64 || !all_digits(parts[0]) { return .None }
+    let fraction = parts[1].split("/")
+    if fraction.len() != 2u64 || !all_digits(fraction[0]) || !all_digits(fraction[1]) { return .None }
+    let whole = (try std.num.parse_u64(parts[0])).ok()?
+    let top = (try std.num.parse_u64(fraction[0])).ok()?
+    let bottom = (try std.num.parse_u64(fraction[1])).ok()?
+    if top == 0u64 || top >= bottom { return .None }
+    let value = whole.to_f64() + top.to_f64() / bottom.to_f64()
+    .Some(if negative { -value } else { value })
+}
+
 priv fn quantity(all: Vec<Unit>, family: str, text: str) -> Option<Quantity> {
     let s = text.trim()
     let q = Quantity { value: 0.0, size: 0.0, unit: 0u64, parts: 0u64, signed: false }
@@ -312,8 +329,10 @@ priv fn quantity(all: Vec<Unit>, family: str, text: str) -> Option<Quantity> {
             }
         } else {
             if q.parts > 0u64 && (number.starts_with("+") || number.starts_with("-")) { q.signed = true }
-            let .Ok(got) = try evaluate(number) else { return .None }
-            v = got
+            if mixed_number(number) is .Some(mixed) { v = mixed } else {
+                let .Ok(got) = try evaluate(number) else { return .None }
+                v = got
+            }
             at = end
         }
         let unit: u64 = 0
@@ -538,7 +557,7 @@ priv fn alone(query: str) -> Option<Answer> {
     if q.len() < 2u64 || q.len() > 60u64 { return .None }
     let end = number_end(q, 0u64)
     let number = q[0u64..end].trim()
-    if end == q.len() || !(sum || is_plain_number(number)) { return .None }
+    if end == q.len() || !(sum || is_plain_number(number) || mixed_number(number) is .Some(_)) { return .None }
     let unit = q[end..].clone()
     // 5g, 3m and 1st are something else, and so is a year: 2027 in review.
     if number.len() == end && ["g", "m", "st"].any(|n| eq_ci(n, unit)) { return .None }
@@ -582,7 +601,10 @@ priv fn plain_words(query: str) -> str {
 }
 
 /// Signs as `plain_signs` has them, but with what belongs to units left alone.
-priv fn plain_marks(text: str) -> str { text.replace("×", "*").replace("÷", "/").replace("−", "-").replace("–", "-").replace("’", "'").replace("′", "'").replace("″", "\"").replace("“", "\"").replace("”", "\"").replace("μ", "µ") }
+priv fn plain_marks(text: str) -> str {
+    let s = text.replace("½", " 1/2").replace("¼", " 1/4").replace("¾", " 3/4").replace("⅛", " 1/8").replace("⅜", " 3/8").replace("⅝", " 5/8").replace("⅞", " 7/8")
+    s.replace("×", "*").replace("÷", "/").replace("−", "-").replace("–", "-").replace("’", "'").replace("′", "'").replace("″", "\"").replace("“", "\"").replace("”", "\"").replace("μ", "µ")
+}
 
 /// The text of a conversion.
 pub fn convert(query: str) -> Option<str> { convert_all(query).map { move a => if a.copy.len() > 0u64 { a.copy.clone() } else { a.text.clone() } } }

@@ -13,6 +13,13 @@ test "an amount alone is shown in the unit that others use" {
     for q in ["5g", "5G", "3m", "3M", "4k", "4 K", "5 min", "a mile", "10 rad", "10 km t", "km", "10", "512 GB", "- km", "2022 in", "2003 G", "2023c", "-16383 f", "-300 c", "-460 f", "-1 k to c", "0800-89-1131 in", "3+4 km", "1/2/3 in", "5 km + 3 mi - 1"] { assert answer(q, Moment {}) is .None }
 }
 
+test "mixed numbers in unit amounts" {
+    for c in [("3 1/2 in to cm", "8.89 cm"), ("3½ in to cm", "8.89 cm"), ("2 3/4 in in mm", "69.85 mm"), ("5 ft 3 1/2 in in cm", "161.29 cm"), ("1 1/2 cups in ml", "354.882 mL"), ("2 1/2 hours in minutes", "150 minutes"), ("3-1/2 in to cm", "6.35 cm"), ("-3 1/2 in to cm", "-8.89 cm"), ("3½ in", "8.89 cm"), ("2⅜ in to mm", "60.325 mm"), ("3/4 in in mm", "19.05 mm")] {
+        assert right(c.0) == c.1
+    }
+    for q in ["3 1/0 in to cm", "3 1/2 in monitor", "version 3½", "3 1/2 cats", "1/2/3 in"] { assert right(q) == "none" }
+}
+
 test "unit conversions" {
     assert right("500 km to mi") == "310.686 mi"
     assert right("1 in to cm") == "2.54 cm"
