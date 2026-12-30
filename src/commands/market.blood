@@ -256,12 +256,12 @@ fn add_market(mut out: Vec<ResultItem>, s: State, q: str) {
 }
 
 /// Permission scopes are shown in full. A long path continues on the next row.
-priv fn review_rows(mut out: Vec<ResultItem>, s: State, at: u64, o: Offer) {
+priv fn review_rows(mut out: Vec<ResultItem>, s: State, index: u64, o: Offer) {
     let .Some(e) = read_extension(o.id, o.manifest) else { return }
     let updating = s.extensions.any(|x| x.id == o.id)
     let section = "${o.name}  ·  ${o.version}"
-    add(mut out, ResultItem { kind: .Market, title: s.tongue.word("Cancel"), payload: "cross", section: section.clone(), action: .Market { index: at, step: .Cancel } })
-    add(mut out, ResultItem { kind: .Market, title: s.tongue.word(if updating { "Update" } else { "Install" }), payload: "import", section, action: .Market { index: at, step: .Approve } })
+    add(mut out, ResultItem { kind: .Market, title: s.tongue.word("Cancel"), payload: "cross", section: section.clone(), action: .Market { index, step: .Cancel } })
+    add(mut out, ResultItem { kind: .Market, title: s.tongue.word(if updating { "Update" } else { "Install" }), payload: "import", section, action: .Market { index, step: .Approve } })
     for need in e.needs {
         let .Some(p) = permission(e, need) else { continue }
         let at: u64 = 0

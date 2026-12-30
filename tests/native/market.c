@@ -143,5 +143,12 @@ int main(int argc, char **argv) {
     assert(!stat("Trash/pens/extensions/pens/settings.txt", &st) && st.st_ino == settings.st_ino);
     assert(!access("Trash/pens/extensions/pens/kept/drawing", F_OK));
     assert(!access("home/secrets/other.txt", F_OK));
+    // Without its own secret the extension itself goes into the Trash, exactly like other folders.
+    assert(!rename("Trash/pens", "Trash/with-secrets"));
+    assert(PUT(RECIPE, 3, false));
+    assert(!bloodcast_market_trash((const uint8_t *)"home", 4, (const uint8_t *)"../pens", 7));
+    assert(trash_pens());
+    assert(!access("Trash/pens/run", F_OK) && !access("Trash/pens/kept", F_OK));
+    assert(!access("home/secrets/other.txt", F_OK));
     puts("ok: catalog, HTTPS handoff, cache, install, update, settings, secrets, Trash and rollback");
 }

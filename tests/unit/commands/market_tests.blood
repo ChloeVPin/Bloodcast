@@ -142,3 +142,19 @@ test "market shows the site and folder from settings and asks again if the site 
     assert s.market.review == .Some(0u64) && s.market.pending is .None
     assert s.results[2].title == "new.example.org" && s.results[3].title == "~/Writing"
 }
+
+test "market rejects malformed bytes and caps the catalog, permissions and kinds" {
+    let invalid: Vec<u8> = [255u8, 254u8, 192u8, 128u8]
+    assert market_index(invalid.view_of(), 1u64) == 0u64
+    let list = market_test_list()
+    assert read_market("extension a\n${"x".repeat(8388608u64)}", TEST_SITE) is .None
+    assert read_market(list.replace("needs clipboard", "needs clipboard\n".repeat(33u64)), TEST_SITE) is .None
+    let kinds = ""
+    for i in 0..11 { kinds.push("extension pens-$i\n$PENS${TEST_FILE}license MIT\nkind group-$i\n") }
+    assert read_market(kinds, TEST_SITE) is .None
+    // Truncation anywhere in the first file descriptor must fail without indexing a missing field.
+    let prefix = "extension pens\n$PENS"
+    for i in 0..TEST_FILE.len() {
+        assert read_market("$prefix${TEST_FILE[0u64..i]}", TEST_SITE) is .None
+    }
+}

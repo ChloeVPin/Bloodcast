@@ -6,6 +6,7 @@
 #include <limits.h>
 #include <pthread.h>
 #include <stdatomic.h>
+#include <sys/random.h>
 #include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
@@ -17,6 +18,14 @@
 #endif
 
 enum { MARKET_LIST = 8 << 20, MARKET_RUN = 4 << 20 };
+
+// getentropy also works with glibc before 2.36. Creation of every temporary name is exclusive.
+static bool market_temp(char name[64], const char *task) {
+    unsigned salt[2];
+    if (getentropy(salt, sizeof salt)) return false;
+    snprintf(name, 64, ".%s-%08x-%08x", task, salt[0], salt[1]);
+    return true;
+}
 
 static bool market_digest(const void *data, size_t size, char hex[65]) {
     unsigned char hash[32];
@@ -85,7 +94,8 @@ static bool market_write(int dir, const char *name, const void *bytes, size_t si
     int fd = openat(dir, name, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
     if (fd < 0) return false;
     bool ok = write(fd, bytes, size) == (ssize_t)size && !fchmod(fd, mode);
-    return !close(fd) && ok;
+    if (close(fd) || !ok) { unlinkat(dir, name, 0); return false; }
+    return true;
 }
 
 typedef struct {
@@ -163,8 +173,7 @@ static bool market_put(MarketJob *j) {
     close(home);
     if (dir < 0) return false;
     char temp[64];
-    snprintf(temp, sizeof temp, ".install-%08x-%08x", arc4random(), arc4random());
-    if (mkdirat(dir, temp, 0700)) { close(dir); return false; }
+    if (!market_temp(temp, "install") || mkdirat(dir, temp, 0700)) { close(dir); return false; }
     int stage = openat(dir, temp, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
     bool ok = stage >= 0 &&
         market_write(stage, "run", j->data, j->size, 0755) &&
@@ -211,9 +220,8 @@ static void market_cache(MarketJob *j, bool write_it) {
             int dir = open(folder, O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
             if (dir >= 0) {
                 char temp[64];
-                snprintf(temp, sizeof temp, ".list-%08x-%08x", arc4random(), arc4random());
-                if (market_write(dir, temp, j->data, j->size, 0600)) renameat(dir, temp, dir, name);
-                unlinkat(dir, temp, 0);
+                if (market_temp(temp, "list") && market_write(dir, temp, j->data, j->size, 0600))
+                    if (renameat(dir, temp, dir, name)) unlinkat(dir, temp, 0);
                 close(dir);
             }
         }
@@ -348,7 +356,7 @@ extern uint64_t bloodcast_trash(const uint8_t *path, size_t length);
 
 static bool market_bundle(int home, int extensions, int secrets, const char *base, const char *id, const char *file) {
     char temp[64], path[PATH_MAX];
-    snprintf(temp, sizeof temp, ".remove-%08x-%08x", arc4random(), arc4random());
+    if (!market_temp(temp, "remove")) return false;
     if (snprintf(path, sizeof path, "%s/%s/%s", base, temp, id) >= (int)sizeof path) return false;
     if (mkdirat(home, temp, 0700)) return false;
     int parent = openat(home, temp, O_DIRECTORY | O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
