@@ -203,6 +203,7 @@ static void check_talk(NSString *home, NSString *own) {
     symlink([own stringByAppendingPathComponent:@"private.txt"].fileSystemRepresentation, [kept stringByAppendingPathComponent:@"trap"].fileSystemRepresentation);
     p = parts(@[@"https://example.org/b", @"GET", @"", @"", kept, @"trap"]);
     bloodcast_talk_fetch(talk, p.bytes, p.length);
+    until(^bool { return bloodcast_talk_ready(talk) == 1; });
     check("an answer is kept as a file, and not where a link leads", [[NSString stringWithContentsOfFile:[kept stringByAppendingPathComponent:@"b.json"] encoding:NSUTF8StringEncoding error:nil] hasPrefix:@"GET https"] && [[NSString stringWithContentsOfFile:[own stringByAppendingPathComponent:@"private.txt"] encoding:NSUTF8StringEncoding error:nil] isEqual:@"mine"]);
     bloodcast_talk_close(talk);
     // Opening a pipe that nobody reads waits forever, and Bloodcast with it.
@@ -210,6 +211,7 @@ static void check_talk(NSString *home, NSString *own) {
     mkfifo([kept stringByAppendingPathComponent:@"waits"].fileSystemRepresentation, 0600);
     link([own stringByAppendingPathComponent:@"private.txt"].fileSystemRepresentation, [kept stringByAppendingPathComponent:@"twice"].fileSystemRepresentation);
     for (NSString *name in @[@"waits", @"twice", @"b.json"]) { p = parts(@[@"https://example.org/c", @"GET", @"", @"", kept, name]); bloodcast_talk_fetch(talk, p.bytes, p.length); }
+    until(^bool { return bloodcast_talk_ready(talk) == 1; });
     got = start(talk, @[], @[@"-"], "");
     check("nor in a pipe or a file that has another name elsewhere, but in place of an older one", [got hasSuffix:@"-1\n-1\n6\nb.json code 0"] && [[NSString stringWithContentsOfFile:[own stringByAppendingPathComponent:@"private.txt"] encoding:NSUTF8StringEncoding error:nil] isEqual:@"mine"]);
     bloodcast_talk_close(talk);

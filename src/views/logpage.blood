@@ -17,6 +17,10 @@ priv const MOST_PARTS: u64 = 13u64
 priv const LOG_STEP: f32 = 84.0
 /// What stands left and right of code, on the same ground as it.
 priv const CODE_PAD: f32 = 5.0
+/// Around the lines of a block of code, and between two columns of a table.
+priv const BLOCK_PAD: f32 = 12.0
+priv const BLOCK_END: f32 = 9.0
+priv const COLUMN_GAP: f32 = 20.0
 /// How long the words take to come in, and a jump to another part.
 priv const FLOW_NS: u64 = 950000000u64
 priv const GLIDE_NS: u64 = 340000000u64
@@ -38,7 +42,7 @@ pub struct LogWords {
 }
 
 @derive(Copy, Eq)
-pub enum LogKind { Version, Day, Intro, Part, Title, Text, Item, Code, Film, End }
+pub enum LogKind { Version, Day, Intro, Part, Title, Text, Item, Code, Head, Row, Film, End }
 
 pub struct LogLine {
     pub kind: LogKind
@@ -90,6 +94,9 @@ priv fn font_of(kind: LogKind, ink: Ink) -> ui.Font {
         .Title => (13.0, TYPE_LABEL)
         .Code => (11.5, ui.FACE_MONO)
         .Text | .Item | .Film => (13.0, TYPE_TEXT)
+        .Head => (12.0, TYPE_LABEL)
+        // Its digits are all as wide, so that those of a column stand below each other.
+        .Row => (13.0, TYPE_NOTE)
     }
     ui.Font.sized(size, if ink is .Bold { TYPE_LABEL } else { face })
 }
@@ -113,7 +120,9 @@ priv fn gap_before(kind: LogKind, after: Option<LogKind>) -> f32 {
         .Film => 14.0
         .Text => if last is .Title { 2.0 } else { 14.0 }
         .Item => if last is .Item { 8.0 } else { 14.0 }
-        .Code => if last is .Code { 0.0 } else { 10.0 }
+        .Code => if last is .Code { 0.0 } else { 12.0 }
+        .Head => 16.0
+        .Row => if last is .Row { 6.0 } else if last is .Head { 9.0 } else { 14.0 }
         .End => 34.0
     }
 }
@@ -146,10 +155,14 @@ priv fn stretches(line: str) -> Vec<(str, Ink, str)> {
     out
 }
 
+/// The words of a marked line without its marks.
+pub fn unmarked_words(line: str) -> str { std.text.join([p.0.clone() for p in stretches(line)], "") }
+
 /// The most lines of a page, and the most of a word or a line that is measured at once, in bytes. No room is that wide, but an
 /// extension can print a word that goes on without end.
 priv const MOST_LAID: u64 = 2000
 priv const MOST_MEASURED: u64 = 1000
+priv const MOST_COLUMNS: u64 = 12
 
 /// `text` after its spaces, cut before the next one, and where a word is too long.
 priv fn pieces(text: str) -> Vec<str> {
@@ -181,7 +194,8 @@ priv fn log_breaks(line: str, kind: LogKind, room: f32, width: |str, ui.Font| ->
             if out.len() >= MOST_LAID { break }
             let rest = piece.clone()
             loop {
-                if x == 0.0 && run.len() == 0u64 { rest = rest.trim_start().clone() }
+                // How far code stands in says what belongs to what.
+                if x == 0.0 && run.len() == 0u64 && !(kind is .Code && out.len() == 0u64) { rest = rest.trim_start().clone() }
                 if rest.len() == 0u64 { break }
                 let before = if run.len() > 0u64 { width(run, font) } else { 0.0 }
                 let wide = width("$run$rest", font)
@@ -230,6 +244,107 @@ priv fn log_breaks(line: str, kind: LogKind, room: f32, width: |str, ui.Font| ->
 /// is turned round piece by piece, so that they would come out in the wrong order.
 priv fn turned_words(mut words: Vec<LogWords>, wide: f32) { for w in mut words { w.x = wide - w.x - w.w } }
 
+/// Whether a cell is only a number, with what belongs to one, such as a short unit.
+priv fn is_figure(text: str) -> bool {
+    let digits = false
+    let until = text.len()
+    while until > 0u64 && ascii_lower(text.byte(until - 1u64)) >= 97u8 && ascii_lower(text.byte(until - 1u64)) <= 122u8 { until -= 1u64 }
+    if text.len() - until > 3u64 { return false }
+    for i in 0..until {
+        let b = text.byte(i)
+        if b >= 48u8 && b <= 57u8 { digits = true } else if !(b == 32u8 || b == 36u8 || b == 37u8 || (b >= 43u8 && b <= 47u8) || b == 58u8) { return false }
+    }
+    digits
+}
+
+/// Where a column of a table starts, how wide it is, and whether its cells end below each other, as numbers do.
+@derive(Copy)
+struct Column {
+    x: f32
+    w: f32
+    ends: bool
+}
+
+/// The columns of the table that begins at `from`. The widest give way first where they don't all fit.
+priv fn columns_of(blocks: Vec<(LogKind, str)>, from: u64, width: |str, ui.Font| -> f32) -> Vec<Column> {
+    let out: Vec<Column> = []
+    let counted: Vec<bool> = []
+    let i = from
+    while i < blocks.len() && blocks[i].0 is .Head | .Row {
+        let cells = blocks[i].1.split(CELL)
+        for c in 0..cells.len() {
+            if c >= MOST_COLUMNS { break }
+            if out.len() <= c {
+                out.push(Column { x: 0.0, w: 8.0, ends: true })
+                counted.push(false)
+            }
+            let wide: f32 = 0.0
+            for (text, ink, _) in stretches(cells[c]) { wide += width(head_of(text, MOST_MEASURED), font_of(blocks[i].0, ink)) + (if ink is .Code { 2.0 * CODE_PAD } else { 0.0 }) }
+            out[c].w = std.num.max<f32>(out[c].w, std.f32.ceil(wide) + 1.0)
+            if blocks[i].0 is .Row && cells[c].len() > 0u64 {
+                counted[c] = true
+                if !is_figure(cells[c]) { out[c].ends = false }
+            }
+        }
+        i += 1u64
+        if i - from >= MOST_LAID { break }
+    }
+    let room = LOG_TEXT_W - COLUMN_GAP * (out.len() - 1u64).to_f32()
+    // What the narrow ones leave is shared by the others.
+    let (left, open) = (room, out.len())
+    let most = room
+    loop {
+        let share = left / std.num.max<u64>(open, 1u64).to_f32()
+        if share == most || open == 0u64 { break }
+        most = share
+        left = room
+        open = out.len()
+        for c in out { if c.w <= share {
+            left -= c.w
+            open -= 1u64
+        } }
+    }
+    let x: f32 = 0.0
+    for i in 0..out.len() {
+        out[i].x = x
+        if out[i].w > most { out[i].w = std.f32.floor(most) }
+        if !counted[i] { out[i].ends = false }
+        x += out[i].w + COLUMN_GAP
+    }
+    out
+}
+
+/// The lines of one line of a table: as many as its longest cell needs.
+priv fn table_lines(text: str, kind: LogKind, columns: Vec<Column>, right: bool, width: |str, ui.Font| -> f32) -> Vec<(Vec<LogWords>, Vec<LogWords>)> {
+    let out: Vec<(Vec<LogWords>, Vec<LogWords>)> = []
+    let cells = text.split(CELL)
+    for c in 0..std.num.min(cells.len(), columns.len()) {
+        let n: u64 = 0
+        for (a, b) in log_breaks(cells[c].clone(), kind, columns[c].w, width) {
+            let (runs, words) = (a.clone(), b.clone())
+            let wide = turn_against(mut runs, mut words, right)
+            let at = columns[c].x + (if columns[c].ends { columns[c].w - wide } else { 0.0 })
+            if out.len() <= n { out.push(([], [])) }
+            for r in runs { out[n].0.push(LogWords { x: r.x + at, ..r.clone() }) }
+            for w in words { out[n].1.push(LogWords { x: w.x + at, ..w.clone() }) }
+            n += 1u64
+        }
+    }
+    out
+}
+
+/// Turn round a line that runs against the window. Returns how wide it is.
+priv fn turn_against(mut runs: Vec<LogWords>, mut words: Vec<LogWords>, right: bool) -> f32 {
+    if runs.len() == 0u64 { return 0.0 }
+    let last = runs[runs.len() - 1u64]
+    let wide = last.x + last.w + (if last.ink is .Code { CODE_PAD } else { 0.0 })
+    if is_rtl(std.text.join([r.text.clone() for r in runs], "")) != right {
+        turned_words(mut runs, wide)
+        turned_words(mut words, wide)
+    }
+    wide
+}
+
 /// What an item says first, in bold, and the rest: `Move it.` and what follows.
 priv fn titled(line: str) -> Option<(str, str)> {
     if !line.starts_with(BOLD) { return .None }
@@ -270,14 +385,14 @@ fn markdown_blocks(mut out: Vec<(LogKind, str)>, body: str, find: str, release: 
             continue
         }
         if q.len() > 0u64 {
-            let plain = std.text.join([p.0.clone() for p in stretches(text)], "").lower()
+            let plain = unmarked_words(text).lower()
             if !q.split(" ").all(|w| plain.contains(w)) { continue }
             if part.len() > 0u64 {
                 out.push((.Part, part.clone()))
                 part = ""
             }
         }
-        if line.starts_with("C\t") { out.push((.Code, text)) } else if release && film_in(line) is .Some(url) && known(url) { out.push((.Film, text)) } else if line.starts_with("P\t") || line.starts_with("M\t") {
+        if line.starts_with("C\t") { out.push((.Code, text)) } else if line.starts_with("B\t") { out.push((.Head, text)) } else if line.starts_with("T\t") { out.push((.Row, text)) } else if release && film_in(line) is .Some(url) && known(url) { out.push((.Film, text)) } else if line.starts_with("P\t") || line.starts_with("M\t") {
             out.push((if begun || q.len() > 0u64 { LogKind.Text } else { LogKind.Intro }, text))
         } else if release && titled(text) is .Some(t) {
             out.push((.Title, t.0.clone()))
@@ -293,10 +408,12 @@ pub fn log_page(blocks: Vec<(LogKind, str)>, right: bool, width: |str, ui.Font| 
     let y: f32 = 0.0
     let at: u64 = 0
     let last: Option<LogKind> = .None
-    for (kind, text) in blocks {
+    let columns: Vec<Column> = []
+    for i in 0..blocks.len() {
+        let (kind, text) = (blocks[i].0, blocks[i].1.clone())
         if page.lines.len() >= MOST_LAID { break }
         y += gap_before(kind, last)
-        if kind is .Part { page.parts.push((std.text.join([p.0.clone() for p in stretches(text)], ""), y)) }
+        if kind is .Part { page.parts.push((unmarked_words(text), y)) }
         let h = height_of(kind)
         if kind is .Film {
             for (words, ink, to) in stretches(text) { page.lines.push(LogLine { kind, y, h, runs: [LogWords { x: 0.0, w: LOG_TEXT_W, text: words.clone(), ink, to: to.clone() }], words: [], at }) }
@@ -304,7 +421,41 @@ pub fn log_page(blocks: Vec<(LogKind, str)>, right: bool, width: |str, ui.Font| 
             last = .Some(kind)
             continue
         }
-        let against = is_rtl(std.text.join([p.0.clone() for p in stretches(text)], "")) != right
+        if kind is .Head | .Row {
+            if !(last is .Some(.Head) || last is .Some(.Row)) { columns = columns_of(blocks, i, width) }
+            for (runs, words) in table_lines(text, kind, columns, right, width) {
+                if page.lines.len() >= MOST_LAID { break }
+                page.lines.push(LogLine { kind, y, h, runs: runs.clone(), words: words.clone(), at })
+                for w in words { at += w.text.len() + 1u64 }
+                y += h
+                if y < LIST_H { page.first = at }
+            }
+            last = .Some(kind)
+            continue
+        }
+        if kind is .Code {
+            // Lines without words give the block its room above and below.
+            if !(last is .Some(.Code)) {
+                page.lines.push(LogLine { kind, y, h: BLOCK_END, runs: [], words: [], at })
+                y += BLOCK_END
+            }
+            let broken = log_breaks(text, kind, LOG_TEXT_W - 2.0 * BLOCK_PAD, width)
+            if broken.len() == 0u64 { broken.push(([], [])) }
+            for (a, b) in broken {
+                if page.lines.len() >= MOST_LAID { break }
+                page.lines.push(LogLine { kind, y, h, runs: [LogWords { x: w.x + BLOCK_PAD, ..w.clone() } for w in a], words: [LogWords { x: w.x + BLOCK_PAD, ..w.clone() } for w in b], at })
+                for w in b { at += w.text.len() + 1u64 }
+                y += h
+                if y < LIST_H { page.first = at }
+            }
+            if i + 1u64 >= blocks.len() || !(blocks[i + 1u64].0 is .Code) {
+                page.lines.push(LogLine { kind, y, h: BLOCK_END, runs: [], words: [], at })
+                y += BLOCK_END
+            }
+            last = .Some(kind)
+            continue
+        }
+        let against = is_rtl(unmarked_words(text)) != right
         for (a, b) in log_breaks(text, kind, LOG_TEXT_W, width) {
             if page.lines.len() >= MOST_LAID { break }
             let (runs, words) = (a.clone(), b.clone())
@@ -459,7 +610,7 @@ priv fn log_words(mut v: ui.View<Msg>, key: str, words: Vec<LogWords>, kind: Log
             let a = shown(n)
             n += w.text.len() + 1u64
             if a <= 0.0 { continue }
-            let base = match kind { .Version | .Part | .Title => ink, .Intro => ink_title, .Day | .End => ink_quiet, _ => ink_soft }
+            let base = match kind { .Version | .Part | .Title => ink, .Intro | .Head | .Code => ink_title, .Day | .End => ink_quiet, _ => ink_soft }
             let color = if w.ink is .Code { ink_title } else if w.ink is .Bold | .Link { ink } else { base }
             let code = w.ink is .Code
             let pad = if code { CODE_PAD } else { 0.0 }
@@ -496,6 +647,29 @@ fn log_films(s: State) -> (str, Vec<f32>) {
     (std.text.join(urls, "\n"), places)
 }
 
+/// What lies under line `i`: the sheet of a block of code, or the hairline below the first line of a table.
+priv fn draw_ground(s: State, mut v: ui.View<Msg>, i: u64) {
+    let lines = s.log.page.lines
+    let l = lines[i]
+    let shown = log_shown(s, l.at)
+    let next = i + 1u64 < lines.len() && lines[i + 1u64].kind == l.kind && lines[i + 1u64].y <= l.y + l.h + 0.5
+    if l.kind is .Head {
+        if next { return }
+        v.col("under", ui.Box { w: .Fill, h: .Fill, justify: .End, pad: ui.Insets { left: LOG_X } }) { mut v =>
+            v.rect("line", ui.Box { w: .Fixed { pt: LOG_TEXT_W }, h: .Fixed { pt: 1.0 }, style: v.style(ui.Style { bg: .Some(ink_of(ground(s), 0.020, 0.10)), opacity: shown }) })
+        }
+        return
+    }
+    let first = i == 0u64 || !(lines[i - 1u64].kind is .Code) || lines[i - 1u64].y + lines[i - 1u64].h < l.y - 0.5
+    // The round corners belong to the first and the last: each draws a higher one, of which its own end is seen.
+    let more = if first || !next { 2.0 * BLOCK_PAD } else { 0.0 }
+    v.stack("under", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets { left: LOG_X }, style: v.style(ui.Style { clip_children: true }) }) { mut v =>
+        v.col("end", ui.Box { w: .Fixed { pt: LOG_TEXT_W }, h: .Fill, justify: if first { .Start } else { .End } }) { mut v =>
+            v.rect("sheet", ui.Box { w: .Fill, h: .Fixed { pt: l.h + more }, style: v.style(ui.Style { bg: .Some(wash(ground(s), 0.018, 0.035)), radius: if more > 0.0 { BLOCK_PAD } else { 0.0 }, corners: .Squircle, opacity: shown }) })
+        }
+    }
+}
+
 /// The notes, and beside them their parts.
 fn draw_log(s: State, mut v: ui.View<Msg>, ink: ui.Color, ink_title: ui.Color, ink_soft: ui.Color, ink_quiet: ui.Color, body: ui.StyleId) {
     let page = s.log.page
@@ -513,6 +687,7 @@ fn draw_log(s: State, mut v: ui.View<Msg>, ink: ui.Color, ink_title: ui.Color, i
                             v.rect("dot", ui.Box { w: .Fixed { pt: 4.0 }, h: .Fixed { pt: 4.0 }, style: v.style(ui.Style { bg: .Some(ink_quiet), radius: 2.0, opacity: log_shown(s, l.at) }) })
                         }
                     }
+                    if l.kind is .Code | .Head { draw_ground(s, mut v, i) }
                     if l.kind is .Film {
                         // The film itself lies above this, see `films` in native/mac and native/linux.
                         v.row("film", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets { left: LOG_X } }) { mut v =>

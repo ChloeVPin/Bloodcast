@@ -9,6 +9,8 @@ priv const MAY_WAIT_NS: u64 = 60000000000
 /// A large file takes a while.
 priv const MAY_SEND_NS: u64 = 620000000000
 priv const REST_NS: u64 = 180000000
+/// The largest file that comes to be kept, in MB.
+priv const MOST_LOADED: u64 = 64
 priv const METHODS: [str; 7] = ["GET", "POST", "PUT", "PATCH", "DELETE", "REPORT", "PROPFIND"]
 
 /// The program that thinks now, or 0, and what it was asked.
@@ -39,6 +41,8 @@ pub struct Thinking {
     pub further: bool = false
     /// Nobody asked for it: its time came.
     pub rests: bool = false
+    /// It loads something large to keep, and is not begun anew for each letter that is typed meanwhile.
+    pub heavy: bool = false
     /// What was copied, selected and answered when it was asked, as facts.
     pub given: str = ""
     /// The files that the user chose for it by then.
@@ -48,16 +52,16 @@ pub struct Thinking {
 }
 
 @derive(Copy, Eq)
-pub enum WantKind { Fetch, Tool, Script }
+pub enum WantKind { Fetch, Tool, Script, Image, Line }
 
 /// Something that an extension can't get by itself.
 @derive(Eq)
 pub struct Want {
     pub kind: WantKind
-    /// The address, the name of a command line tool, or a script.
+    /// The address, the name of a command line tool, a script, a picture, or who is spoken to.
     pub what: str
     pub method: str = "GET"
-    /// The headers, or what the tool is given.
+    /// The headers, what the tool is given, or what is told and heard (lines.blood).
     pub with: Vec<str> = []
     /// What is sent, or what the tool reads.
     pub body: str = ""
@@ -68,6 +72,10 @@ pub struct Want {
     /// The headers of the answer that it wants to know, and whether it wants to hear why a site refuses.
     pub heads: Vec<str> = []
     pub tells: bool = false
+    /// What is made of a picture (altered.blood).
+    pub altering: Altering = Altering {}
+    /// How many MB may come to be kept in a file, or 0 for as many as usual.
+    pub most: u64 = 0
 }
 
 /// Read what the program wants before it can answer. Empty when it answered.
@@ -80,6 +88,8 @@ pub fn read_wants(text: str) -> Vec<Want> {
             "fetch" => .Some(.Fetch)
             "run" => .Some(.Tool)
             "script" => .Some(.Script)
+            "image" => .Some(.Image)
+            "talk" => .Some(.Line)
             _ => .None
         }
         if kind is .Some(k) {
@@ -89,11 +99,14 @@ pub fn read_wants(text: str) -> Vec<Want> {
         if out.len() == 0u64 { continue }
         let last = out.len() - 1u64
         if out[last].kind is .Fetch && read_part(mut out[last], word, rest) { continue }
+        if out[last].kind is .Image && read_altering(mut out[last].altering, word, said) { continue }
+        if out[last].kind is .Line && read_step(mut out[last], word, said) { continue }
         match word {
             "method" => out[last].method = said
             "header" | "with" => out[last].with.push(said)
             "body" | "input" => out[last].body = said
             "save" => out[last].save = said
+            "most" => out[last].most = std.num.parse_u64(said) ?? 0u64
             "answer-header" => out[last].heads.push(said.lower())
             "refusals" => for w in mut out { w.tells = true }
             _ => {}
@@ -189,9 +202,11 @@ priv fn is_header(line: str) -> bool {
 pub fn may_have(e: Extension, w: Want) -> bool {
     if w.what.contains("\0") || w.body.contains("\0") || w.with.len() > 100u64 || w.with.any(|x| x.contains("\0")) { return false }
     match w.kind {
-        .Fetch => (may_ask(e, w.what) || (is_typed(e, w.what) && !names_a_secret(w))) && METHODS.any(|m| m == w.method) && (w.save.len() == 0u64 || is_plain_name(w.save)) && w.with.all(|h| is_header(h)) && sends_well(w) && well_named(w.heads)
+        .Fetch => (may_ask(e, w.what) || (is_typed(e, w.what) && !names_a_secret(w))) && METHODS.any(|m| m == w.method) && (w.save.len() == 0u64 || is_plain_name(w.save)) && w.with.all(|h| is_header(h)) && sends_well(w) && well_named(w.heads) && w.most <= MOST_LOADED && (w.most == 0u64 || w.save.len() > 0u64)
         .Tool => e.needs.contains("tool ${w.what}")
         .Script => e.needs.any(|n| n.starts_with("app "))
+        .Line => may_talk(e, w.what)
+        .Image => alters_well(e, w) && (w.save.len() == 0u64 || is_plain_name(w.save))
     }
 }
 
@@ -400,14 +415,14 @@ priv fn set_folder(e: Extension, text: str) -> str {
 /// Start the program of the extension that `t` says, with what came for it so far.
 fn begin_thinking(mut s: State, t: Thinking, now: u64) needs { Native } {
     let .Some(e) = extension_of(s, t.extension) else { return }
-    let run = Native.talk_start(t.talk, folders_for(e, s.home), "${s.own_dir}/extensions/${e.id}\0${t.parts}", "${talk_facts(s, e)}${t.given}")
+    let run = Native.talk_start(t.talk, folders_for(e, s.home), "${s.own_dir}/extensions/${e.id}\0${t.parts}", "${talk_facts(s, e)}moment ${now / 1000000u64}\n${t.given}")
     if run == 0u64 {
         if t.talk > 0u64 { Native.talk_close(t.talk) }
         if t.rests { return }
         if t.asked.len() == 0u64 { errand_problem(mut s, "Could not start it. Try again") } else { heard_from(mut s, t, "nothing Could not start it. Try again", 1u64) }
         return
     }
-    s.thinking = Thinking { run, extension: t.extension.clone(), parts: t.parts.clone(), asked: t.asked.clone(), since: now, talk: t.talk, rounds: t.rounds, came: t.came + t.wants.len(), renewed: t.renewed.clone(), given: t.given.clone(), files: t.files.clone(), typed: t.typed.clone(), further: t.further, rests: t.rests }
+    s.thinking = Thinking { run, extension: t.extension.clone(), parts: t.parts.clone(), asked: t.asked.clone(), since: now, talk: t.talk, rounds: t.rounds, came: t.came + t.wants.len(), renewed: t.renewed.clone(), given: t.given.clone(), files: t.files.clone(), typed: t.typed.clone(), further: t.further, rests: t.rests, heavy: t.heavy }
 }
 
 /// Stop what thinks now.
@@ -439,9 +454,9 @@ fn poll_extension(mut s: State, visible: bool) needs { Native, std.sys.Clock, st
     }
     if t.run > 0u64 || t.waits {
         let does = t.asked.len() == 0u64
-        let late = now - t.since >= if t.waits && t.wants.any(|w| w.parts.len() > 0u64) { MAY_SEND_NS } else if t.waits { MAY_WAIT_NS } else { MAY_THINK_NS }
+        let late = now - t.since >= if t.waits && t.wants.any(|w| w.parts.len() > 0u64 || w.most > 0u64) { MAY_SEND_NS } else if t.waits { MAY_WAIT_NS } else { MAY_THINK_NS }
         // What it was sent to do is done to its end.
-        let wanted = open && s.extending.errand is .None && t.asked == asked_of(s)
+        let wanted = open && s.extending.errand is .None && t.asked == asked_of(s) || goes_on_loading(s, t, open)
         if !late && (does || wanted) {
             if t.waits && go_on_waiting(mut s, t) { begin_thinking(mut s, t, now) }
             return
@@ -449,6 +464,7 @@ fn poll_extension(mut s: State, visible: bool) needs { Native, std.sys.Clock, st
         stop_thinking(mut s)
         if t.rests { return }
         if late && does { errand_problem(mut s, "${s.delivery.name} does not answer. Try again in a moment"); return }
+        if late && t.heavy && !open { return }
         if late && wanted && t.further { heard_from(mut s, t, "", 1u64); return }
         if late && wanted {
             s.extending.told = Told { nothing: "${owner_name(s)} does not answer. Try again in a moment", failed: true }

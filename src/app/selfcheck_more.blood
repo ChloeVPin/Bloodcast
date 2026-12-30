@@ -54,8 +54,12 @@ fn check_more(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.Windo
         check_account(mut c, p, mut s)
         return
     }
-    if c.step < 214u64 {
+    if c.step < 215u64 {
         check_abilities(mut c, p, mut s)
+        return
+    }
+    if c.step < 217u64 {
+        check_permissions(mut c, p, mut s, c.step == 215u64)
         return
     }
     if GUIDES { tell_forms(mut s) }

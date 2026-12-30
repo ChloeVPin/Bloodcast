@@ -2,6 +2,8 @@
 // by a tool or by another app. Blood decides what each may have (extensions.blood), here it is done.
 #import "shared.h"
 #import "upload.h"
+#import "altered.h"
+#include "../converse.h"
 #include <fcntl.h>
 #include <sys/stat.h>
 
@@ -24,9 +26,11 @@
     NSMutableArray<NSTask *> *tools;
     // One more than the place that the next answer goes to, or 0 for a new one.
     NSUInteger redo;
+    Line *lines;
 }
 @end
 @implementation BloodcastTalk
+- (void)dealloc { lines_end(&lines); }
 @end
 
 static NSMutableDictionary<NSNumber *, BloodcastTalk *> *g_talks;
@@ -135,11 +139,22 @@ static void (^place(uint64_t talk))(id) {
 // Keeps what came as the file `name` in the folder of the extension, and never where a link of it leads. Nor does it wait for
 // somebody to read a pipe of that name.
 static BOOL keep(NSData *data, NSString *folder, NSString *name) {
-    int fd = open([folder stringByAppendingPathComponent:name].fileSystemRepresentation, O_WRONLY | O_CREAT | O_NONBLOCK | O_NOFOLLOW | O_CLOEXEC, 0600);
+    static _Atomic unsigned number;
+    int at = open(folder.fileSystemRepresentation, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    if (at < 0) return NO;
+    // Whole or not at all: the program may read the old one meanwhile.
+    char temp[40];
+    snprintf(temp, sizeof temp, ".save-%d-%u", getpid(), ++number);
     struct stat st;
-    if (fd < 0) return NO;
-    NSFileHandle *file = [[NSFileHandle alloc] initWithFileDescriptor:fd closeOnDealloc:YES];
-    return !fstat(fd, &st) && S_ISREG(st.st_mode) && st.st_nlink == 1 && !ftruncate(fd, 0) && [file writeData:data error:nil];
+    BOOL free = fstatat(at, name.fileSystemRepresentation, &st, AT_SYMLINK_NOFOLLOW) || (S_ISREG(st.st_mode) && st.st_nlink == 1);
+    int fd = free ? openat(at, temp, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0600) : -1;
+    BOOL ok = NO;
+    if (fd >= 0) {
+        ok = [[[NSFileHandle alloc] initWithFileDescriptor:fd closeOnDealloc:YES] writeData:data error:nil] && !renameat(at, temp, at, name.fileSystemRepresentation);
+        if (!ok) unlinkat(at, temp, 0);
+    }
+    close(at);
+    return ok;
 }
 
 // What the first six parts ask for: the address, the method, the headers a line each, the body, the folder of the extension, and the
@@ -158,7 +173,13 @@ static NSMutableURLRequest *asked_by(NSArray<NSString *> *p) {
     return ask;
 }
 
-// Hands what a site says to `fill`, or keeps it as the file that the parts name.
+// How much may come for what else is wanted.
+static NSUInteger most_for(NSString *more) {
+    for (NSString *line in [more componentsSeparatedByString:@"\n"]) if ([line hasPrefix:@"most "]) return (NSUInteger)MAX([line substringFromIndex:5].longLongValue, 0);
+    return MOST_CAME;
+}
+
+// Hands what a site says to `fill`, or keeps it as the file that the parts name. A large one is written beside, or the search would wait.
 static void (^taken(NSArray<NSString *> *p, void (^fill)(id)))(NSData *, NSInteger, NSString *) {
     NSString *folder = p[4], *name = p[5];
     return ^(NSData *data, NSInteger code, NSString *head) {
@@ -166,11 +187,16 @@ static void (^taken(NSArray<NSString *> *p, void (^fill)(id)))(NSData *, NSInteg
         one->error = code >= 300 ? -code : data ? 0 : -1;
         one->head = [head dataUsingEncoding:NSUTF8StringEncoding];
         one->body = data;
-        if (!one->error && name.length) {
-            one->body = [name dataUsingEncoding:NSUTF8StringEncoding];
-            if (!keep(data, folder, name)) one->error = -1, one->body = nil;
-        }
-        fill(one);
+        if (one->error || !name.length) { fill(one); return; }
+        dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+            BOOL kept = keep(data, folder, name);
+            dispatch_async(dispatch_get_main_queue(), ^{
+                one->body = kept ? [name dataUsingEncoding:NSUTF8StringEncoding] : nil;
+                if (!kept) one->error = -1;
+                fill(one);
+                bloodcast_wake_loop();
+            });
+        });
     };
 }
 
@@ -182,7 +208,8 @@ void bloodcast_talk_fetch(uint64_t talk, const uint8_t *bytes, size_t len) {
     NSMutableURLRequest *ask = p.count == 6 || p.count == 7 ? asked_by(p) : nil;
     if (!ask) { fill(@-1); return; }
     if (p[3].length) ask.HTTPBody = [p[3] dataUsingEncoding:NSUTF8StringEncoding];
-    bloodcast_ask_for(ask, nil, MOST_CAME, p.count > 6 ? p[6] : @"", taken(p, fill));
+    NSString *more = p.count > 6 ? p[6] : @"";
+    bloodcast_ask_for(ask, nil, most_for(more), more, taken(p, fill));
 }
 
 // Sends files for `talk`. After the six parts come the folder of the extension, what else is wanted, and four for each piece (sent.h). A disk that does
@@ -196,8 +223,50 @@ void bloodcast_talk_send(uint64_t talk, const uint8_t *bytes, size_t len) {
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
         BloodcastUpload *upload = [[BloodcastUpload alloc] initWithParts:[p subarrayWithRange:NSMakeRange(8, p.count - 8)] own:p[6]];
         dispatch_async(dispatch_get_main_queue(), ^{
-            if (upload) { bloodcast_ask_for(ask, upload, MOST_CAME, p[7], taken(p, fill)); return; }
+            if (upload) { bloodcast_ask_for(ask, upload, most_for(p[7]), p[7], taken(p, fill)); return; }
             fill(@-1);
+            bloodcast_wake_loop();
+        });
+    });
+}
+
+// Looks at a picture for `talk`, or makes a copy of it (altered.h). It takes a while, and must not keep the search waiting.
+void bloodcast_talk_image(uint64_t talk, const uint8_t *bytes, size_t len) {
+    if (!g_talks[@(talk)]) return;
+    void (^fill)(id) = place(talk);
+    NSArray<NSString *> *p = parts_of(bytes, len);
+    // One after the other: each can take half a GB while it is unpacked.
+    static dispatch_queue_t line;
+    if (!line) line = dispatch_queue_create("picture", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INITIATED, 0));
+    dispatch_async(line, ^{
+        @autoreleasepool {
+            NSData *said = bloodcast_altered(p);
+            dispatch_async(dispatch_get_main_queue(), ^{
+                fill(said ?: @-1);
+                bloodcast_wake_loop();
+            });
+        }
+    });
+}
+
+// Says and hears something on the line to an address, that stays open for the next time (converse.h). The parts are the address, `bytes`
+// when they are written in hexadecimal, and the steps.
+void bloodcast_talk_line(uint64_t talk, const uint8_t *bytes, size_t len) {
+    BloodcastTalk *t = g_talks[@(talk)];
+    if (!t) return;
+    void (^fill)(id) = place(talk);
+    const char *to = (const char *)bytes, *how = len && !bytes[len - 1] ? to + strlen(to) + 1 : NULL, *end = to + len;
+    if (!how || how >= end) { fill(@-1); return; }
+    const char *steps = how + strlen(how) + 1;
+    NSData *all = [NSData dataWithBytes:steps length:(size_t)(end - steps)];
+    BOOL raw = *how != 0;
+    Line *line = line_for(&t->lines, to);
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        char *said = line_talk(line, all.bytes, all.length, raw);
+        line_drop(line);
+        NSData *heard = said ? [NSData dataWithBytesNoCopy:said length:strlen(said) freeWhenDone:YES] : nil;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            fill(heard ?: @-1);
             bloodcast_wake_loop();
         });
     });
@@ -214,6 +283,8 @@ static NSString *quoted(NSString *text) {
 // they were given can hold a key.
 static NSString *const SYSTEM_READS = @"(version 1)(deny default)(allow file-read* file-map-executable (subpath \"/usr/lib\") (subpath \"/usr/share\") (subpath \"/System\") (subpath \"/private/var/db/timezone\")"
     " (subpath \"/private/var/db/dyld\") (literal \"/\") (literal \"/dev/null\") (literal \"/dev/random\") (literal \"/dev/urandom\") (literal \"/private/etc/localtime\"))"
+    // Where the link leads that the time zones lie behind. Nothing else of it.
+    "(allow file-read-metadata (literal \"/var\"))"
     "(allow sysctl-read (sysctl-name-prefix \"hw.\") (sysctl-name-prefix \"machdep.cpu.\") (sysctl-name-prefix \"kern.os\") (sysctl-name \"kern.version\") (sysctl-name \"sysctl.proc_translated\"))"
     "(deny process-info*)(allow process-info* (target self))";
 

@@ -33,6 +33,24 @@ test "a secret can belong to the site that the user set" {
     assert may_tell(e, "token", "http://192.168.1.5:80/a") && !may_tell(e, "token", "https://cdn.example/")
 }
 
+test "a secret is told to a device only when it belongs to it" {
+    let secrets: Vec<(str, str)> = [("token", "T")]
+    let about = "name Oak\nversion 1.0.0\nneeds talk ws://{server}\nneeds talk tls://mail.oak.example:465\nsetting server Server\nkind site\nsetting token Token\nkind secret\nsite ws://{server}\ncommand a A\n"
+    let e = oak_of(about)
+    read_settings(mut e, "server 192.168.1.5:4455\n", "token T\n")
+    let said = filled_want(e, read_wants("talk ws://192.168.1.5:4455\ntell a {secret:token}\n")[0], secrets) ?? Want { kind: .Line, what: "" }
+    assert said.with == ["ta T"]
+    for bad in ["talk tls://mail.oak.example:465\ntell {secret:token}\n", "talk tls://mail.oak.example:465\ntell {base64:{sha256:{secret:token}}}\n", "talk ws://192.168.1.6:4455\ntell {secret:token}\n", "talk tcp://192.168.1.5:4455\ntell {secret:token}\n", "talk ws://192.168.1.6:4455/{secret:token}\n"] { assert filled_want(e, read_wants(bad)[0], secrets) is .None }
+    assert filled_want(e, read_wants("talk tls://mail.oak.example:465\ntell hello\n")[0], secrets) is .Some(_)
+    // Without a word on it, it belongs to the only one that there is, and to none of two.
+    let open = oak_of(about.replace("site ws://{server}\n", ""))
+    assert filled_want(open, read_wants("talk tls://mail.oak.example:465\ntell {secret:token}\n")[0], secrets) is .None
+    let one = oak_of(about.replace("site ws://{server}\n", "").replace("needs talk ws://{server}\n", ""))
+    assert filled_want(one, read_wants("talk tls://mail.oak.example:465\ntell {secret:token}\n")[0], secrets) is .Some(_)
+    let beside = oak_of(about.replace("site ws://{server}\n", "").replace("needs talk ws://{server}\n", "needs internet api.oak.example\n"))
+    assert filled_want(beside, read_wants("talk tls://mail.oak.example:465\ntell {secret:token}\n")[0], secrets) is .None && filled_want(beside, read_wants("fetch https://api.oak.example/{secret:token}\n")[0], secrets) is .None
+}
+
 priv const HOUSE: str = "name Oak\nversion 1.0.0\nneeds internet api.oak.example\nneeds internet {server}\nneeds folder {place}\nsetting server Server\nkind site\nsetting place Place\nkind text\nsetting pick Pick\nkind choice\nchoice /Users/jo/.ssh/id Yes\nsetting token Token\nkind secret\nsite api.oak.example\nsetting account Account\nkind account\nsite api.oak.example\nsign-in https://accounts.oak.example/in\ntokens https://api.oak.example/token\nclient abc\ncommand a A\n"
 
 priv fn updated(from: str, to: str) -> (str, str) {

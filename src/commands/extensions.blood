@@ -107,6 +107,10 @@ pub enum ActKind {
     Paste
     Open
     Show
+    /// A picture of its own, as the background of the desktop.
+    Wallpaper
+    /// A text very large across the screen.
+    Large
     /// Set an alarm.
     Remind
     /// Another list of the same extension.
@@ -130,6 +134,8 @@ pub struct ExtensionAct {
     /// The app that opens it (openers.blood).
     pub with: str = ""
     pub questions: Vec<Question> = []
+    /// What is done after it, in this order (series.blood).
+    pub then: Vec<ExtensionAct> = []
 }
 
 pub struct ExtensionRow {
@@ -166,6 +172,8 @@ pub struct Extending {
     /// The way to what is open, that last. Empty while none is.
     pub way: Vec<ExtensionPlace> = []
     pub told: Told = Told {}
+    /// What was said at the last visits, see `trial.blood`. It outlives the rest.
+    pub last: Vec<LastRows> = []
     /// The question that `told` answers, or `""`.
     pub answered: str = ""
     /// Something for it to do, once.
@@ -343,6 +351,8 @@ fn act_kind(word: str) -> Option<ActKind> {
         "paste" => .Some(.Paste)
         "open" => .Some(.Open)
         "show" => .Some(.Show)
+        "wallpaper" => .Some(.Wallpaper)
+        "large" => .Some(.Large)
         "remind" => .Some(.Remind)
         "page" => .Some(.Page)
         "go" => .Some(.Go)
@@ -409,11 +419,14 @@ fn opening_of(s: State, what: str) -> Action {
 
 /// What `act` does, for the row called `title`.
 fn action_for(s: State, act: ExtensionAct, title: str) -> Action {
+    if act.then.len() > 0u64 { return .Errand(act.clone()) }
     match act.kind {
         .Copy => .Copy(act.value.clone())
         .Paste => if s.can_paste { .Paste(act.value.clone()) } else { .Copy(act.value.clone()) }
         .Open => opening(s, extension_place(s).extension, act)
         .Picture => copying_kept(s, extension_place(s).extension, act.value)
+        .Wallpaper => onto_desktop(s, extension_place(s).extension, act.value)
+        .Large => .ShowLarge(act.value.clone())
         .Clear => .EmptyClipboard
         .Remind => reminding(act.value, s.now)
         .Show => .Reveal(act.value.clone())
@@ -431,6 +444,8 @@ fn act_label(s: State, act: ExtensionAct) -> str {
     match act.kind {
         .Copy | .Picture => "Copy"
         .Clear => "Clear Clipboard"
+        .Wallpaper => "Set Wallpaper"
+        .Large => "Show Large"
         .Remind => "Remind Me"
         .Paste => paste_label(s)
         .Open | .Go | .Page => "Open"
@@ -546,7 +561,7 @@ pub fn extension_question(s: State) -> str {
 /// Go to `p`, from the search or from a row of the same extension.
 pub fn enter_extension(mut s: State, p: ExtensionPlace, inside: bool) {
     if !inside {
-        s.extending = Extending {}
+        s.extending = Extending { last: s.extending.last.clone() }
         if command_at(s, p) is .Some(c) {
             s.extending.view.filters = c.filters.clone()
             if c.filters.len() > 0u64 { s.only = c.filters[0].0.clone() }
@@ -556,13 +571,14 @@ pub fn enter_extension(mut s: State, p: ExtensionPlace, inside: bool) {
     s.extending.refused = []
     s.extending.way.push(ExtensionPlace { value: if p.setup { "" } else { p.value.clone() }, ..p.clone() })
     forget_told(mut s)
+    stand_in(mut s)
 }
 
 /// Do what a row of an extension does to the search itself. Returns false for everything else.
 pub fn goes_on_extending(mut s: State, act: Action) -> bool {
     if act is .Answer(answer) && (takes_permit(mut s, answer) || takes_every(mut s, answer) || takes_sign_in(mut s, answer) || opens_folder(mut s, answer) || finish_extension_questions(mut s, answer)) { return true }
     if act is .Errand(what) {
-        if what.kind is .Page { read_row(mut s, what.value) } else { ask_extension(mut s, what) }
+        if what.then.len() > 0u64 { begin_series(mut s, what) } else if what.kind is .Page { read_row(mut s, what.value) } else { ask_extension(mut s, what) }
     }
     if act is .Enter(p) {
         let inside = is_extending(s)
@@ -582,6 +598,7 @@ pub fn leave_place(mut s: State) -> bool {
     if !is_extending(s) || s.extending.way.len() < 2u64 { return false }
     s.extending.way.truncate(s.extending.way.len() - 1u64)
     forget_told(mut s)
+    stand_in(mut s)
     true
 }
 
@@ -625,6 +642,7 @@ pub fn take_told(mut s: State, asked: str, text: str, code: u64, errand: bool) {
     if code == 0u64 && begins_anew(mut s, told, asked) { return }
     s.extending.view.pages = 0
     s.extending.view.anew = []
+    keep_rows(mut s, asked, told)
     s.extending.told = told
     s.extending.answered = asked.clone()
     show_extension_reply(mut s)

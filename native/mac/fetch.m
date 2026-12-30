@@ -1,6 +1,8 @@
 // Gets something small from the web. A server that sends more than was asked for is cut off, so that it can't fill the memory.
 #import "shared.h"
 #import "upload.h"
+#include "../charset.h"
+#include "../same_site.h"
 #import <CommonCrypto/CommonDigest.h>
 #import <Security/Security.h>
 
@@ -12,6 +14,8 @@
     NSUInteger most;
     // It takes no answer from anywhere else than where it asked.
     BOOL stays;
+    // How often its site may still say that something was moved.
+    int moves;
     // What the server said instead of handing it over, such as 404.
     NSInteger said;
     // What is sent from files.
@@ -19,6 +23,8 @@
     // What else is wanted, a line each, and the headers of the answer that are.
     NSArray<NSString *> *more;
     NSString *head;
+    // What kind of thing the server says that it is, with the name of its letters.
+    NSString *type;
     // The key of a device in the same network that vouches for itself, or "", and the certificate that was there instead.
     NSString *known;
     NSData *stranger;
@@ -33,6 +39,17 @@ static NSString *heads(NSHTTPURLResponse *response, NSArray<NSString *> *more) {
         if (said.length && said.length < 8192) [all appendFormat:@"%@ %@\n", name, [[said componentsSeparatedByCharactersInSet:NSCharacterSet.controlCharacterSet] componentsJoinedByString:@" "]];
     }
     return all;
+}
+
+// What a site says in other letters than UTF-8, in UTF-8. What names none, or is no text, stays as it is.
+static NSData *in_utf8(NSData *all, NSString *type) {
+    char name[40];
+    if (!all.length || is_utf8(all.bytes, all.length) || !is_textual(type.UTF8String ?: "")) return all;
+    const char *said = type.UTF8String;
+    if (!charset_in(said, strlen(said), name) && !charset_in(all.bytes, all.length, name)) return all;
+    CFStringEncoding way = CFStringConvertIANACharSetNameToEncoding((__bridge CFStringRef)@(name));
+    NSString *text = way == kCFStringEncodingInvalidId ? nil : [[NSString alloc] initWithData:all encoding:CFStringConvertEncodingToNSStringEncoding(way)];
+    return [text dataUsingEncoding:NSUTF8StringEncoding] ?: all;
 }
 
 // The key of a device that is known, "" when it only is one, or nil.
@@ -63,6 +80,7 @@ static NSString *pinned(NSArray<NSString *> *more) {
     (void)session;
     said = [response isKindOfClass:NSHTTPURLResponse.class] ? ((NSHTTPURLResponse *)response).statusCode : 0;
     // What is said with a refusal is short, or it is a page for people.
+    type = said ? [(NSHTTPURLResponse *)response valueForHTTPHeaderField:@"Content-Type"] : nil;
     BOOL refused = said >= 300 && [more containsObject:@"refusal"];
     if (refused) most = MOST_REFUSAL;
     head = said ? heads((NSHTTPURLResponse *)response, more) : nil;
@@ -72,8 +90,14 @@ static NSString *pinned(NSArray<NSString *> *more) {
     go(ok ? NSURLSessionResponseAllow : NSURLSessionResponseCancel);
 }
 - (void)URLSession:(NSURLSession *)session task:(NSURLSessionTask *)task willPerformHTTPRedirection:(NSHTTPURLResponse *)response newRequest:(NSURLRequest *)next completionHandler:(void (^)(NSURLRequest *))go {
-    (void)session, (void)task, (void)response;
-    go(stays ? nil : next);
+    (void)session, (void)response;
+    if (!stays) { go(next); return; }
+    NSMutableURLRequest *same = [task.originalRequest mutableCopy];
+    if (moves < 1 || !next.URL || !same_site(same.URL.absoluteString.UTF8String, next.URL.absoluteString.UTF8String)) { go(nil); return; }
+    moves--;
+    // All that was said is said again: macOS would leave some of it out.
+    same.URL = next.URL;
+    go(same);
 }
 - (void)URLSession:(NSURLSession *)session dataTask:(NSURLSessionDataTask *)task didReceiveData:(NSData *)data {
     (void)session;
@@ -88,7 +112,7 @@ static NSString *pinned(NSArray<NSString *> *more) {
 - (void)URLSession:(NSURLSession *)session task:(NSURLSessionTask *)task didCompleteWithError:(NSError *)error {
     (void)session, (void)task;
     [upload end];
-    NSData *all = stranger ?: error ? nil : got;
+    NSData *all = stranger ?: error ? nil : [more containsObject:@"text"] ? in_utf8(got, type) : got;
     dispatch_async(dispatch_get_main_queue(), ^{
         self->done(all, self->said, self->head ?: @"");
         bloodcast_wake_loop();
@@ -100,21 +124,26 @@ static void begin(NSURLRequest *ask, NSUInteger most, BOOL stays, BloodcastUploa
     BloodcastFetch *f = [BloodcastFetch new];
     f->more = [more componentsSeparatedByString:@"\n"];
     f->known = pinned(f->more);
+    BOOL slow = upload || most > (NSUInteger)4 << 20;
     // The second is for what takes longer. A device that one extension may talk to is no other one's, so its connection is not kept.
     static NSURLSession *sessions[2];
-    NSURLSession *session = f->known ? nil : sessions[upload != nil];
+    NSURLSession *session = f->known ? nil : sessions[slow];
     if (!session) {
         NSURLSessionConfiguration *how = NSURLSessionConfiguration.ephemeralSessionConfiguration;
-        how.timeoutIntervalForRequest = upload ? 60 : 15;
-        how.timeoutIntervalForResource = upload ? 600 : 30;
+        how.timeoutIntervalForRequest = slow ? 60 : 15;
+        how.timeoutIntervalForResource = slow ? 600 : 30;
         how.HTTPShouldSetCookies = NO;
         how.URLCache = nil;
         how.HTTPAdditionalHeaders = @{@"User-Agent": @"Bloodcast"};
         session = [NSURLSession sessionWithConfiguration:how];
-        if (!f->known) sessions[upload != nil] = session;
+        if (!f->known) sessions[slow] = session;
     }
     f->most = most;
     f->stays = stays;
+    // Nothing is sent twice, and who asks for the new address hears it.
+    BOOL reads = [ask.HTTPMethod isEqualToString:@"GET"] || [ask.HTTPMethod isEqualToString:@"HEAD"], asks = NO;
+    for (NSString *line in f->more) asks |= [line caseInsensitiveCompare:@"header location"] == NSOrderedSame;
+    f->moves = more && reads && !upload && !asks ? MOST_MOVES : 0;
     f->upload = upload;
     f->done = done;
     NSURLSessionDataTask *task = upload ? [session uploadTaskWithStreamedRequest:ask] : [session dataTaskWithRequest:ask];

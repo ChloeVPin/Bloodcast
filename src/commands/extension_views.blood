@@ -73,11 +73,13 @@ pub fn extension_due(mut s: State, now: u64) -> bool {
 fn read_act(mut actions: Vec<ExtensionAct>, word: str, rest: str) {
     let n = actions.len()
     if act_kind(word) is .Some(kind) {
-        if n < MOST_ACTS { actions.push(ExtensionAct { kind, value: unwritten(rest), asks: word is "ask" | "clear-clipboard", hidden: word == "copy-secret" }) }
+        if n < MOST_ACTS { actions.push(ExtensionAct { kind, value: unwritten(rest), asks: word is "ask" | "clear-clipboard" | "wallpaper", hidden: word == "copy-secret" }) }
     } else if n > 0u64 && word == "label" {
         actions[n - 1u64].label = one_line(unwritten(rest), 60u64)
     } else if n > 0u64 && word == "with" {
-        actions[n - 1u64].with = unwritten(rest)
+        read_opener(mut actions[n - 1u64], unwritten(rest))
+    } else if n > 0u64 && word == "then" {
+        read_then(mut actions[n - 1u64], rest)
     } else if n > 0u64 && actions[n - 1u64].kind is .Do {
         read_question(mut actions[n - 1u64].questions, word, rest)
     }
@@ -162,6 +164,8 @@ pub fn lay_extension_page(mut s: State, width: |str, ui.Font| -> f32) {
     let blocks: Vec<(LogKind, str)> = []
     let find = if s.extending.view.from_row is .None && is_live(s) { "" } else { s.query.clone() }
     markdown_blocks(mut blocks, s.extending.view.body, find, false, |_| false)
+    // The field says the same above it.
+    if blocks.len() > 1u64 && blocks[0].0 is .Part && unmarked_words(blocks[0].1).trim().lower() == s.extending.view.page.title.trim().lower() { blocks = [(b.0, b.1.clone()) for b in blocks[1u64..]] }
     s.log.page = log_page(blocks, s.tongue.right, width)
     s.log.stale = false
     normalize(mut s)
@@ -364,6 +368,8 @@ pub struct Delivery {
     pub owner: str = ""
     pub name: str = ""
     pub actions: Vec<Action> = []
+    /// They belong together: when one of them fails, those behind it are left.
+    pub series: bool = false
     pub message: str = ""
     /// The last secret that it had copied.
     pub hidden: str = ""
@@ -384,6 +390,8 @@ pub struct Delivery {
     pub turns: str = ""
     pub due: Vec<ExtensionPlace> = []
     pub minute: i64 = 0
+    /// The picture that one put on the desktop by itself, until it is there.
+    pub backdrop: str = ""
     /// What was typed last into a sheet, by the name of its question, until it is handed over.
     pub draft: Draft = Draft {}
     /// In the self-check: since when its own extension is run in earnest, or 0.
@@ -395,7 +403,7 @@ fn only_shows(s: State) -> bool { s.sandbox && s.delivery.earnest == 0u64 }
 
 /// Whether `text`, which is copied now, is a password or the like.
 pub fn is_hidden(s: State, text: str) -> bool {
-    text.len() > 0u64 && (text == s.chance.secret || text == s.delivery.hidden || s.extending.told.rows.any(|r| r.acts.any(|a| a.hidden && a.value == text)))
+    text.len() > 0u64 && (text == s.chance.secret || text == s.delivery.hidden || s.extending.told.rows.any(|r| r.acts.any(|a| a.hidden && a.value == text || a.then.any(|t| t.hidden && t.value == text))))
 }
 
 /// Make up a new mark once a secret is asked for.
@@ -441,20 +449,20 @@ fn finish_errand(mut s: State, told: Told, code: u64) {
     let here = is_extending(s) && (s.delivery.owner.len() == 0u64 || extension_place(s).extension == s.delivery.owner)
     if here { s.extending.stale = true }
     if code == 0u64 {
-        for said in told.actions {
+        for a in told.actions { for said in one_by_one(a) {
             // It can have copied what was typed without knowing it.
-            let a = said.clone()
-            if a.kind is .Copy | .Paste && s.delivery.typed.any(|t| a.value.contains(answer_sign(t.key))) {
-                a.value = with_secrets(a.value, pairs_answered(s.delivery.typed))
-                a.hidden = true
+            let one = said.clone()
+            if one.kind is .Copy | .Paste && s.delivery.typed.any(|t| one.value.contains(answer_sign(t.key))) {
+                one.value = with_secrets(one.value, pairs_answered(s.delivery.typed))
+                one.hidden = true
             }
-            if a.hidden { s.delivery.hidden = a.value.clone() }
-            if a.kind is .Open { s.delivery.actions.push(opening(s, s.delivery.owner, a)) }
-            if a.kind is .Picture { s.delivery.actions.push(copying_kept(s, s.delivery.owner, a.value)) }
-            if a.kind is .Remind { s.delivery.actions.push(reminding(a.value, s.now)) }
-            if a.kind is .Clear { s.delivery.actions.push(.EmptyClipboard) }
-            if a.kind is .Copy | .Paste | .Show { s.delivery.actions.push(action_for(s, a, "")) }
-        }
+            if at_once(s, s.delivery.owner, one) is .Some(act) {
+                if one.hidden { s.delivery.hidden = one.value.clone() }
+                s.delivery.actions.push(act)
+            }
+        } }
+        s.delivery.series = s.delivery.actions.len() > 1u64
+        if s.delivery.series { say(mut s, "") }
     }
     let name = s.delivery.name.clone()
     let words = if told.say.len() > 0u64 { told.say.clone() } else if code != 0u64 { "Could not finish with “$name”" } else { "" }
@@ -473,7 +481,11 @@ fn finish_errand(mut s: State, told: Told, code: u64) {
 }
 
 pub fn next_delivery(mut s: State) {
-    if s.delivery.actions.len() == 0u64 { return }
+    if series_failed(mut s) { return }
+    if s.delivery.actions.len() == 0u64 {
+        s.delivery.series = false
+        return
+    }
     s.action = s.delivery.actions.remove(0u64) ?? Action.None
     if s.action is .Copy(_) | .CopyKept(_) && is_extending(s) {
         s.copied = if s.delivery.message.len() > 0u64 { s.delivery.message.clone() } else { "Copied" }
@@ -520,6 +532,11 @@ fn reminding(value: str, now: i64) -> Action {
 }
 
 fn copying_kept(s: State, id: str, name: str) -> Action { .CopyKept(kept_name(s, id, name)) }
+
+/// The user is asked before, and said yes to `needs wallpaper` when it was installed.
+fn onto_desktop(s: State, id: str, name: str) -> Action {
+    .Wallpaper(if (extension_of(s, id) ?? return .Wallpaper("")).needs.contains("wallpaper") { kept_name(s, id, name) } else { "" })
+}
 
 pub fn extension_picture(s: State, item: ResultItem) -> Option<ArtSpec> {
     if !(item.kind is .Extended) { return .None }

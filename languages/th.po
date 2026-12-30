@@ -533,7 +533,7 @@ msgstr "รหัสไคลเอนต์"
 msgid "Client Secret"
 msgstr "ข้อมูลลับของไคลเอนต์"
 
-#. Take what commands print since the last turn, and see which have ended.
+#. What only a row of an extension does.
 #, fuzzy
 msgid "Could not copy it. Try again"
 msgstr "คัดลอกไม่ได้ ลองอีกครั้ง"
@@ -554,6 +554,11 @@ msgstr "มีบางไฟล์ที่ไม่อยู่ที่เด
 #, fuzzy
 msgid "{1} is not there any more"
 msgstr "{1} ไม่อยู่ที่เดิมแล้ว"
+
+#. What only a row of an extension does.
+#, fuzzy
+msgid "The image is not there any more"
+msgstr "ไม่มีรูปภาพนี้แล้ว"
 
 #, fuzzy
 msgid "No app opens this link"
@@ -655,11 +660,6 @@ msgstr "เขียน commands.tsv ไม่ได้ ตรวจสอบไ
 #, fuzzy
 msgid "Could not change {1} in {2}/notes"
 msgstr "แก้ไข {1} ใน {2}/notes ไม่ได้"
-
-#. The pointer moved. Returns whether something is dragged now, and then no row lights up under it.
-#, fuzzy
-msgid "The image is not there any more"
-msgstr "ไม่มีรูปภาพนี้แล้ว"
 
 #, fuzzy
 msgid "Install Tesseract to read the text in images"
@@ -2014,6 +2014,11 @@ msgstr "ดูทุกอย่างที่ทำได้บน GitHub"
 msgid "The extension “{1}” can’t be used"
 msgstr "ใช้ส่วนขยาย “{1}” ไม่ได้"
 
+#. Ask for the settings that `p` is about: the one it names, all of them, or only what is missing. Returns false when that is none.
+#, fuzzy
+msgid "Permissions"
+msgstr "สิทธิ์"
+
 #. End a menu with the way to the settings of the extension that `p` is in, if it has any.
 #, fuzzy
 msgid "Settings"
@@ -2052,6 +2057,14 @@ msgstr "ทำ “{1}” ให้เสร็จไม่ได้"
 #. What `act` is called where the extension gives it no name.
 msgid "Clear Clipboard"
 msgstr "ล้างคลิปบอร์ด"
+
+#. What `act` is called where the extension gives it no name.
+msgid "Set Wallpaper"
+msgstr "ตั้งเป็นภาพพื้นหลัง"
+
+#. What `act` is called where the extension gives it no name.
+msgid "Show Large"
+msgstr "แสดงขนาดใหญ่"
 
 #. What `act` is called where the extension gives it no name.
 msgid "Remind Me"
@@ -2610,6 +2623,14 @@ msgstr "ไฟล์จะถูกอ่านบน Mac เครื่อง�
 msgid "The file is read on this computer. You see what would change before anything does."
 msgstr "ไฟล์จะถูกอ่านบนคอมพิวเตอร์เครื่องนี้ คุณจะเห็นก่อนว่ามีอะไรเปลี่ยนบ้าง"
 
+#. What the user is told of `need` before it is installed.
+msgid "Find devices in your network"
+msgstr "ค้นหาอุปกรณ์ในเครือข่ายของคุณ"
+
+#. What the user is told of `need` before it is installed.
+msgid "Talk to a device or service"
+msgstr "สื่อสารกับอุปกรณ์หรือบริการ"
+
 #. Show what `asked` wants.
 #. {1} is a name or a text of the user’s, left as it is: w.unknown
 #, fuzzy
@@ -2820,6 +2841,14 @@ msgid "Read what is selected"
 msgstr "อ่านสิ่งที่เลือกไว้"
 
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+msgid "Read pictures you choose and save changed copies"
+msgstr "อ่านภาพที่คุณเลือกและบันทึกสำเนาที่แก้ไขแล้ว"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+msgid "Change the wallpaper"
+msgstr "เปลี่ยนภาพพื้นหลัง"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
 msgid "Contact addresses that you type"
 msgstr "ติดต่อที่อยู่ที่คุณพิมพ์"
 
@@ -2872,6 +2901,15 @@ msgstr "ติดตั้งแล้ว"
 msgid "Updates"
 msgstr "รายการอัปเดต"
 
+#. All that `e` may use, as a text, a sign and what exactly.
+#, fuzzy
+msgid "It can do everything you can"
+msgstr "ทำได้ทุกอย่างที่คุณทำได้"
+
+#. All that `e` may use, as a text, a sign and what exactly.
+msgid "Sign In"
+msgstr "ลงชื่อเข้า"
+
 #, fuzzy
 msgid "Update"
 msgstr "อัปเดต"
@@ -2879,18 +2917,6 @@ msgstr "อัปเดต"
 #, fuzzy
 msgid "Install"
 msgstr "ติดตั้ง"
-
-#, fuzzy
-msgid "It can do everything you can"
-msgstr "ทำได้ทุกอย่างที่คุณทำได้"
-
-#. What there is to choose for an account: to sign in, to go on, or to sign out again.
-msgid "Sign In"
-msgstr "ลงชื่อเข้า"
-
-#, fuzzy
-msgid "Permissions"
-msgstr "สิทธิ์"
 
 #, fuzzy
 msgid "Trash its files, settings and secrets too?"
@@ -6348,17 +6374,17 @@ msgstr "หยุดจับเวลาชั่วคราวที่ {1}"
 msgid "Left Half"
 msgstr "ครึ่งซ้าย"
 
-#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
+#. Every command: what it does, its name and its symbol.
 #, fuzzy
 msgid "Right Half"
 msgstr "ครึ่งขวา"
 
-#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
+#. Every command: what it does, its name and its symbol.
 #, fuzzy
 msgid "Top Half"
 msgstr "ครึ่งบน"
 
-#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
+#. Every command: what it does, its name and its symbol.
 #, fuzzy
 msgid "Bottom Half"
 msgstr "ครึ่งล่าง"
@@ -6373,17 +6399,17 @@ msgstr "ครึ่งกลาง"
 msgid "Maximize"
 msgstr "ขยายใหญ่สุด"
 
-#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
+#. Every command: what it does, its name and its symbol.
 #, fuzzy
 msgid "Almost Maximize"
 msgstr "ขยายเกือบใหญ่สุด"
 
-#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
+#. Every command: what it does, its name and its symbol.
 #, fuzzy
 msgid "Maximize Height"
 msgstr "ขยายเต็มความสูง"
 
-#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
+#. Every command: what it does, its name and its symbol.
 #, fuzzy
 msgid "Maximize Width"
 msgstr "ขยายเต็มความกว้าง"
@@ -6398,12 +6424,12 @@ msgstr "จัดกึ่งกลาง"
 msgid "Restore"
 msgstr "คืนขนาดเดิม"
 
-#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
+#. Every command: what it does, its name and its symbol.
 #, fuzzy
 msgid "Make Larger"
 msgstr "ขยายให้ใหญ่ขึ้น"
 
-#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
+#. Every command: what it does, its name and its symbol.
 #, fuzzy
 msgid "Make Smaller"
 msgstr "ย่อให้เล็กลง"
@@ -6413,27 +6439,27 @@ msgstr "ย่อให้เล็กลง"
 msgid "Next Display"
 msgstr "จอภาพถัดไป"
 
-#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
+#. Every command: what it does, its name and its symbol.
 #, fuzzy
 msgid "Previous Display"
 msgstr "จอภาพก่อนหน้า"
 
-#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
+#. Every command: what it does, its name and its symbol.
 #, fuzzy
 msgid "Top Left Quarter"
 msgstr "มุมซ้ายบน"
 
-#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
+#. Every command: what it does, its name and its symbol.
 #, fuzzy
 msgid "Top Right Quarter"
 msgstr "มุมขวาบน"
 
-#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
+#. Every command: what it does, its name and its symbol.
 #, fuzzy
 msgid "Bottom Left Quarter"
 msgstr "มุมซ้ายล่าง"
 
-#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
+#. Every command: what it does, its name and its symbol.
 #, fuzzy
 msgid "Bottom Right Quarter"
 msgstr "มุมขวาล่าง"
@@ -6443,12 +6469,12 @@ msgstr "มุมขวาล่าง"
 msgid "First Third"
 msgstr "1/3 แรก"
 
-#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
+#. Every command: what it does, its name and its symbol.
 #, fuzzy
 msgid "Center Third"
 msgstr "1/3 กลาง"
 
-#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
+#. Every command: what it does, its name and its symbol.
 #, fuzzy
 msgid "Last Third"
 msgstr "1/3 ท้าย"
@@ -6458,12 +6484,12 @@ msgstr "1/3 ท้าย"
 msgid "First Two Thirds"
 msgstr "2/3 แรก"
 
-#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
+#. Every command: what it does, its name and its symbol.
 #, fuzzy
 msgid "Center Two Thirds"
 msgstr "2/3 กลาง"
 
-#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
+#. Every command: what it does, its name and its symbol.
 #, fuzzy
 msgid "Last Two Thirds"
 msgstr "2/3 ท้าย"
@@ -6473,22 +6499,22 @@ msgstr "2/3 ท้าย"
 msgid "First Fourth"
 msgstr "1/4 แรก"
 
-#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
+#. Every command: what it does, its name and its symbol.
 #, fuzzy
 msgid "Second Fourth"
 msgstr "1/4 ที่สอง"
 
-#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
+#. Every command: what it does, its name and its symbol.
 #, fuzzy
 msgid "Third Fourth"
 msgstr "1/4 ที่สาม"
 
-#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
+#. Every command: what it does, its name and its symbol.
 #, fuzzy
 msgid "Last Fourth"
 msgstr "1/4 ท้าย"
 
-#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
+#. Every command: what it does, its name and its symbol.
 #, fuzzy
 msgid "Toggle Full Screen"
 msgstr "เข้า/ออกโหมดเต็มหน้าจอ"

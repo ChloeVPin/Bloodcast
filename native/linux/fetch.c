@@ -4,8 +4,11 @@
 #include <dlfcn.h>
 #include <errno.h>
 #include "talk.h"
+#include "../charset.h"
+#include "../same_site.h"
 #include "../sent.h"
 #include <fcntl.h>
+#include <iconv.h>
 #include <spawn.h>
 #include <sys/prctl.h>
 #include <sys/stat.h>
@@ -230,7 +233,7 @@ uint64_t bloodcast_shipped_log(uint8_t *out, size_t cap) {
 enum {
     WRITE_TO = 10001, URL = 10002, USER_AGENT = 10018, HEADERS = 10023, WRITE_WITH = 20011, SLOWEST = 19, SLOW_FOR = 20,
     METHOD = 10036, BODY = 10015, FOLLOW = 52, MOST_HOPS = 68, TIMEOUT = 13, CONNECT_TIMEOUT = 78, NO_SIGNAL = 99,
-    PROTOCOLS = 181, HOP_PROTOCOLS = 182, HTTPS_ONLY = 2, HTTP_ONLY = 1, RESPONSE_CODE = 0x200002,
+    PROTOCOLS = 181, HOP_PROTOCOLS = 182, HTTPS_ONLY = 2, HTTP_ONLY = 1, RESPONSE_CODE = 0x200002, MOVED_TO = 0x10001F,
     POST = 47, READ_FROM = 10009, READ_WITH = 20012, REWIND_FOR = 10168, REWIND_WITH = 20167, SENT_SIZE = 30120, HEAD_WITH = 20079, HEAD_TO = 10029,
     CHECK_WHO = 64, CHECK_NAME = 81, CONNECT_ONLY = 141, NOTE_CERTIFICATES = 172, PINNED = 10230, CERTIFICATES = 0x400022,
     NOBODY_VOUCHES = 60, NOBODY_VOUCHED = 51, NOT_THE_KEY = 90,
@@ -250,12 +253,33 @@ static bool out(const char *bytes, size_t len) {
 
 // What an answer goes through: how many bytes may still come, which headers are wanted, and those that came.
 static struct {
-    size_t left;
+    size_t left, most;
     bool refusals, stays;
+    // How often its site may still say that something was moved.
+    int moves;
     int code;
     char *names;
     Text head;
+    // What is a text waits until all of it is there, when it may have to be turned into UTF-8.
+    bool text;
+    char type[200];
+    Text body;
 } passing;
+
+// What a site says in other letters than UTF-8, in UTF-8. What names none, or is no text, stays as it is.
+static bool out_as_text(void) {
+    Text *b = &passing.body;
+    char name[40];
+    if (!b->len) return true;
+    if (is_utf8((unsigned char *)b->data, b->len) || (!charset_in(passing.type, strlen(passing.type), name) && !charset_in(b->data, b->len, name))) return out(b->data, b->len);
+    iconv_t way = iconv_open("UTF-8", name);
+    if (way == (iconv_t)-1) return out(b->data, b->len);
+    // No letter of these takes more than four bytes.
+    size_t left = b->len, room = b->len * 4;
+    char *from = b->data, *all = malloc(room), *to = all;
+    bool well = all && iconv(way, &from, &left, &to, &room) != (size_t)-1 && (size_t)(to - all) <= b->len + passing.left;
+    return well ? out(all, (size_t)(to - all)) : out(b->data, b->len);
+}
 
 static size_t pass_on(char *bytes, size_t one, size_t count, void *to) {
     (void)to;
@@ -264,6 +288,8 @@ static size_t pass_on(char *bytes, size_t one, size_t count, void *to) {
     if (passing.stays && passing.code >= 300 && !passing.refusals) return len;
     if (len > passing.left) return 0;
     passing.left -= len;
+    // What stands on a page that only leads on is not the answer.
+    if ((passing.moves && passing.code >= 300 && passing.code < 400) || (passing.text && is_textual(passing.type))) { bloodcast_add_bytes(&passing.body, bytes, len); return len; }
     return out(bytes, len) ? len : 0;
 }
 
@@ -274,14 +300,16 @@ static size_t head_on(char *bytes, size_t one, size_t count, void *to) {
     if (len > 9 && !strncmp(bytes, "HTTP/", 5)) {
         const char *space = memchr(bytes, ' ', len);
         passing.code = space && bytes + len - space > 3 ? atoi(space + 1) : 0;
-        if (passing.code >= 300 && passing.refusals) passing.left = 65536;
+        passing.left = passing.code >= 300 && passing.refusals ? 65536 : passing.most;
         passing.head.len = 0;
+        *passing.type = 0;
         return len;
     }
     while (end && (bytes[end - 1] == '\r' || bytes[end - 1] == '\n' || bytes[end - 1] == ' ')) end--;
     const char *colon = memchr(bytes, ':', end);
     if (!colon || end - (size_t)(colon - bytes) > 8192) return len;
     size_t name = (size_t)(colon - bytes);
+    if (name == 12 && !strncasecmp(bytes, "Content-Type", 12)) snprintf(passing.type, sizeof passing.type, "%.*s", (int)(end - name - 1 - strspn(colon + 1, " ")), colon + 1 + strspn(colon + 1, " "));
     for (const char *line = passing.names; line; line = strchr(line, '\n') ? strchr(line, '\n') + 1 : NULL) {
         if (strncmp(line, "header ", 7) || strcspn(line + 7, "\n") != name || strncasecmp(line + 7, bytes, name)) continue;
         size_t from = name + 1;
@@ -344,6 +372,18 @@ static int send_again(void *sent, long long at, int from) {
     return 0;
 }
 
+// Whether to ask again, where the same site moved it to. `from` becomes that address. libcurl would also go elsewhere by itself.
+static bool moved_on(void *curl, Set set, Set tell, char **from) {
+    char *to = NULL;
+    if (!passing.moves || passing.code < 300 || passing.code >= 400 || tell(curl, MOVED_TO, &to) || !to || !same_site(*from, to)) return false;
+    to = strdup(to);
+    if (!to || set(curl, URL, to)) _exit(1);
+    passing.moves--;
+    passing.body.len = 0;
+    *from = to;
+    return true;
+}
+
 bool bloodcast_fetched(void) {
     if (!bloodcast_started_as("--fetch")) return false;
     prctl(PR_SET_PDEATHSIG, SIGKILL);
@@ -367,11 +407,16 @@ bool bloodcast_fetched(void) {
     size_t count = 0;
     for (; rest < request + len && count < sizeof part / sizeof *part; rest += strlen(rest) + 1) part[count++] = rest;
     if (count < (sends ? 6 : asks ? 5 : 4) || (!sends && count > (asks ? 5 : 4))) _exit(1);
-    passing.stays = stays;
+    passing.stays = stays, passing.most = passing.left;
     if (asks) {
         passing.names = part[4];
         passing.refusals = behind(part[4], "refusal") != NULL;
+        passing.text = behind(part[4], "text") != NULL;
+        // Nothing is sent twice, and who asks for the new address hears it.
+        if (!sends && (!strcmp(part[1], "GET") || !strcmp(part[1], "HEAD")) && !behind(part[4], "header location")) passing.moves = MOST_MOVES;
     }
+    bool slow = sends || passing.left > MOST_CAME;
+    if (slow) alarm(605);
     Sent *sent = sends ? sent_open(part + 6, count - 6, part[5]) : NULL;
     if (sends && !sent) _exit(1);
     bool accept = false, kind = false, form = sends && *part[6];
@@ -413,18 +458,18 @@ bool bloodcast_fetched(void) {
     set(curl, NO_SIGNAL, 1L);
     set(curl, CONNECT_TIMEOUT, 15L);
     set(curl, SLOWEST, 1L);
-    set(curl, SLOW_FOR, sends ? 60L : 15L);
-    set(curl, TIMEOUT, sends ? 600L : 30L);
-    if (!bad) {
+    set(curl, SLOW_FOR, slow ? 60L : 15L);
+    set(curl, TIMEOUT, slow ? 600L : 30L);
+    if (!bad) do {
         bad = run(curl);
         const char *key = asks && (bad == NOBODY_VOUCHES || bad == NOBODY_VOUCHED) ? behind(part[4], "pin") : NULL;
         if (key) bad = ask_device(curl, set, run, tell, key);
-    }
+    } while (!bad && moved_on(curl, set, tell, &part[0]));
     long code = 0;
     if (tell(curl, RESPONSE_CODE, &code)) _exit(1);
     // Of a page that was too long only the number counts.
     Ending end = { bad && code < 300 ? 0 : (int)code, (unsigned)passing.head.len, !bad };
-    bool well = out(passing.head.data ?: "", passing.head.len) && out((char *)&end, sizeof end);
+    bool well = out_as_text() && out(passing.head.data ?: "", passing.head.len) && out((char *)&end, sizeof end);
     _exit(well ? 0 : 1);
 }
 

@@ -91,7 +91,7 @@ test "what destroys something asks first" {
     open_trees(mut s, "all trees")
     take_told(mut s, asked_of(s), "row Oak\ncopy oak\nask cut oak\nlabel Cut Down\n", 0u64, false)
     let acts = extended_actions(s, s.results[0])
-    assert acts.len() == 2u64 && acts[1].danger && acts[1].act is .AskFirst { .. }
+    assert acts.len() == 3u64 && acts[1].danger && acts[1].act is .AskFirst { .. } && acts[2].label == "Permissions"
     // And so does a row that does nothing else.
     take_told(mut s, asked_of(s), "row Oak\nask cut oak\nlabel Cut Down\n", 0u64, false)
     update(mut s, .ActivateSelected)

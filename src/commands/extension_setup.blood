@@ -31,9 +31,13 @@ pub fn setup_questions(settings: Vec<ExtensionSetting>) -> Vec<Question> {
 fn fill_settings(mut s: State, p: ExtensionPlace, inside: bool) -> bool {
     let .Some(e) = extension_of(s, p.extension) else { return false }
     let wanted = if !p.setup { missing_settings(e) } else { [x.clone() for x in e.settings if p.value.len() == 0u64 || x.id == p.value] }
-    if wanted.len() == 0u64 { return false }
-    begin_questions(mut s, Template { name: e.name.clone(), then: .SetUp }, setup_questions(wanted))
-    s.asking.shows = p.setup && p.value.len() == 0u64
+    let shows = p.setup && p.value.len() == 0u64
+    let asked = setup_questions(wanted)
+    // One without settings has nothing to ask. Then there is only what it may use.
+    if asked.len() == 0u64 && shows && uses_something(e) { asked.push(Question { key: "", name: s.tongue.word("Permissions") }) }
+    if asked.len() == 0u64 { return false }
+    begin_questions(mut s, Template { name: e.name.clone(), then: .SetUp }, asked)
+    s.asking.shows = shows
     if s.asking.shows { rebuild(mut s) }
     // Back leads to the search when nothing of it was seen yet.
     if !inside { s.extending.view.before_asking = .None }
@@ -67,7 +71,8 @@ fn add_setup(mut items: Vec<MenuItem>, s: State, p: ExtensionPlace) {
     add_sign_out(mut items, s, p.extension)
     add_forget(mut items, s, p.extension)
     add_every(mut items, s, p.extension)
-    if has_settings(s, p.extension) { items.push(MenuItem { label: "Settings", act: .Run(.Enter(ExtensionPlace { value: "", setup: true, ..p.clone() })), apart: true }) }
+    let label = if has_settings(s, p.extension) { "Settings" } else if extension_of(s, p.extension) is .Some(e) && uses_something(e) { "Permissions" } else { return }
+    items.push(MenuItem { label, act: .Run(.Enter(ExtensionPlace { value: "", setup: true, ..p.clone() })), apart: true })
 }
 
 pub fn set_up_here(s: State) -> bool { has_settings(s, extension_place(s).extension) }

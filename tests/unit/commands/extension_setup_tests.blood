@@ -74,6 +74,32 @@ test "an open extension without rows leads to its settings, and back again" {
     assert is_setting_up(s) && s.asking.questions.len() == 1u64 && secret_question(s)
 }
 
+test "an extension without settings shows what it may use, and nothing can be chosen there" {
+    let s = State {}
+    for text in ["name Lamp\nneeds internet lamp.example\nneeds clipboard\ncommand flip Flip the Lamp\n", "name Dice\ncommand flip Roll the Dice\n"] {
+        if read_extension(if s.extensions.len() == 0u64 { "lamp" } else { "dice" }, text) is .Some(e) { s.extensions.push(e) }
+    }
+    let items: Vec<MenuItem> = []
+    add_setup(mut items, s, ExtensionPlace { extension: "dice", command: "flip", title: "Roll the Dice" })
+    assert items.len() == 0u64
+    update(mut s, .SetQuery("Flip"))
+    update(mut s, .OpenActions)
+    let at = s.menu.items.find_index(|i| i.label == "Permissions") ?? 99u64
+    update(mut s, .Pick(at))
+    assert is_setting_up(s) && [r.title.clone() for r in s.results] == ["lamp.example", "Read the clipboard"] && asking_hint(s) == "Lamp: Permissions"
+    // Nor is anything offered.
+    assert key_hints(s).len() == 0u64 && primary_label(s, s.results[0]) == ""
+    update(mut s, .OpenActions)
+    assert !s.menu.open
+    update(mut s, .ActivateSelected)
+    update(mut s, .SetQuery("x"))
+    update(mut s, .ActivateSelected)
+    assert is_setting_up(s) && answered_so_far(s) == "" && s.results.len() == 2u64
+    s.query = ""
+    update(mut s, .Back)
+    assert !is_extending(s)
+}
+
 test "a quiet command that misses something asks for it and then runs" {
     let s = State {}
     if read_extension("lamp", "name Lamp\nsetting place Address\nmust\ncommand flip Flip the Lamp\nquiet\n") is .Some(e) { s.extensions = [e] }

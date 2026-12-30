@@ -409,11 +409,17 @@ test "a large export doesn't hold up the window" {
         set_up()
         let before = all_files()
         let many = ""
-        for i in 0..2000u64 { many.push("${if i > 0u64 { "," } else { "" }}{\"name\":\"Same\",\"text\":\"text $i\",\"keyword\":\"k$i\"}") }
+        let some = ""
+        for i in 0..2000u64 {
+            if i == 300u64 { some = many.clone() }
+            many.push("${if i > 0u64 { "," } else { "" }}{\"name\":\"Same\",\"text\":\"text $i\",\"keyword\":\"k$i\"}")
+        }
         let p = previewed("[$many]")
         assert p.rows.len() == 2000u64 && p.rows[1999].name == "Same 2000"
+        // The disk of a test looks through all its files for each new one, so only some of them are written there.
+        p = previewed("[$some]")
         run_import(mut p)
-        assert !p.said_bad && file_now("snippets/Same 2000.md") == "text 1999"
+        assert !p.said_bad && file_now("snippets/Same 300.md") == "text 299"
         run_undo(mut p)
         assert all_files() == before
         assert refusal("[$many,{\"name\":\"x\",\"text\":\"y\"}]").contains("2000")

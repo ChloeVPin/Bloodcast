@@ -87,6 +87,7 @@ fn poll_reading(mut s: State) needs { std.sys.Fs, std.sys.Env } {
     let r = std.mem.take(mut s.reading)
     let news = s.extensions != r.out
     s.extensions = r.out
+    settle_left(mut s)
     if r.problems.len() > 0u64 {
         for p in r.problems { s.problems.push(p.clone()) }
         complain(mut s, problem_summary(s))

@@ -51,6 +51,21 @@ priv fn was_quit(mut s: State, path: str, anew: bool, asked: u64) {
 /// What to say when a file is gone. A long name would push the reason off the end of the line.
 pub fn gone(path: str) -> str { if path.contains("\n") { "One of these files is not there any more" } else { "${head_of(open_name(path), 60u64)} is not there any more" } }
 
+/// What only a row of an extension does.
+priv fn for_extension(mut s: State, act: Action) -> bool needs { Native } {
+    match act {
+        .CopyKept(name) => was_copied(mut s, Native.kept_copy(name) == 1u64, "The image is not there any more")
+        .EmptyClipboard => was_copied(mut s, Native.clipboard_empty() == 1u64, "Could not copy it. Try again")
+        .Wallpaper(name) => finish(mut s, Native.wallpaper(name, "${s.own_dir}/wallpapers") == 1u64, "The image is not there any more")
+        .ShowLarge(text) => {
+            Native.show_large(text)
+            finish(mut s, true, "")
+        }
+        _ => { return false }
+    }
+    true
+}
+
 fn open_thing(mut s: State, what: str, as_text: bool) needs { Native } {
     let name = name_of(s, what)
     let run = Native.open(if as_text { 1u64 } else { 0u64 }, what)
@@ -318,9 +333,10 @@ priv fn shows_run(mut s: State, cmd: Shell, run: u64) needs { std.sys.Clock } {
 }
 
 fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys.Env, std.sys.Random } {
+    if for_extension(mut s, act) { return }
     match move act {
         // Views are opened, and questions asked, by `update` itself.
-        .None | .Go(_) | .Look { .. } | .Ask(_) | .Answer(_) | .Enter(_) | .Errand(_) | .Market { .. } => {}
+        .CopyKept(_) | .EmptyClipboard | .Wallpaper(_) | .ShowLarge(_) | .None | .Go(_) | .Look { .. } | .Ask(_) | .Answer(_) | .Enter(_) | .Errand(_) | .Market { .. } => {}
         .Fill(t) => fill_and_use(mut s, mut sh, t),
         .MakeScript(name) => make_script(mut s, name),
         .SaveSnippet { name, text } => save_snippet(mut s, name, text),
@@ -350,8 +366,6 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
             s.want_paste = s.want_hide
         }
         .CopyPicture(id) => was_copied(mut s, Native.picture_copy(id) == 1u64, "The image is not there any more"),
-        .CopyKept(name) => was_copied(mut s, Native.kept_copy(name) == 1u64, "The image is not there any more"),
-        .EmptyClipboard => was_copied(mut s, Native.clipboard_empty() == 1u64, "Could not copy it. Try again"),
         .PastePicture(id) => {
             was_copied(mut s, Native.picture_copy(id) == 1u64, "The image is not there any more")
             s.want_paste = s.want_hide

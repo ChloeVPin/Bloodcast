@@ -1,5 +1,10 @@
 // One list of answers for the whole question. Blood decides what an extension may ask for, and when to ask it again.
+#ifndef _GNU_SOURCE
+#define _GNU_SOURCE
+#endif
 #include "talk.h"
+#include "../converse.h"
+#include <pthread.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <stdbool.h>
@@ -9,12 +14,17 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+// From host.h, which needs more of Linux than this.
+void bloodcast_on_main(void (*run)(void *), void *data);
+void bloodcast_wake_loop(void);
+
 typedef struct Answer {
     struct Answer *next;
     struct Talk *talk;
     bool pending, discarded;
     Tool *tool;
     int folder, error;
+    size_t most;
     char *save;
     // What came, or what was said when it was refused, and the headers that were asked for, a line each.
     Text body, head;
@@ -26,6 +36,7 @@ typedef struct Talk {
     Answer *first, **end;
     // The place that the next answer goes to, or NULL for a new one.
     Answer *redo;
+    Line *lines;
 } Talk;
 static Talk *talks;
 
@@ -116,6 +127,7 @@ void bloodcast_talk_close(uint64_t talk) {
     Talk *t = *at;
     if (!t) return;
     *at = t->next;
+    lines_end(&t->lines);
     for (Answer *a = t->first, *next; a; a = next) {
         next = a->next;
         if (!a->pending) drop(a);
@@ -213,7 +225,7 @@ static void fill(Text *body, int code, void *data) {
     size_t all = a->save ? 0 : body->len;
     for (Answer *one = a->talk->first; one; one = one->next) all += one->body.len;
     if (code >= 300) a->error = -code;
-    else if (code >= 200 && body->len <= MOST_CAME && all <= MOST_IN_ALL) {
+    else if (code >= 200 && body->len <= (a->most ?: MOST_CAME) && all <= MOST_IN_ALL) {
         if (!a->save) {
             a->body = *body;
             *body = (Text){};
@@ -250,6 +262,12 @@ static bool to_file(Answer *a, char *const *p) {
     return true;
 }
 
+// How much may come for what else is wanted.
+static size_t most_for(const char *more) {
+    for (const char *line = more; line; line = strchr(line, '\n') ? strchr(line, '\n') + 1 : NULL) if (!strncmp(line, "most ", 5)) return (size_t)strtoull(line + 5, NULL, 10);
+    return MOST_CAME;
+}
+
 // A seventh part says what else is wanted (talk.h).
 void bloodcast_talk_fetch(uint64_t talk, const uint8_t *bytes, size_t len) {
     Answer *a = place(talk);
@@ -258,7 +276,8 @@ void bloodcast_talk_fetch(uint64_t talk, const uint8_t *bytes, size_t len) {
     if (count < 6 || !to_file(a, p)) return;
     a->pending = true;
     p[4] = count > 6 ? p[6] : "";
-    bloodcast_ask_for(p, 5, MOST_CAME, answered, a);
+    a->most = most_for(p[4]);
+    bloodcast_ask_for(p, 5, a->most, answered, a);
 }
 
 // After the six parts come the folder of the extension, what else is wanted, and four for each piece (sent.h).
@@ -271,7 +290,8 @@ void bloodcast_talk_send(uint64_t talk, const uint8_t *bytes, size_t len) {
     // What is left out is the folder and the name.
     own = p[6], p[6] = p[7], p[7] = own;
     p[5] = p[3], p[4] = p[2], p[3] = p[1], p[2] = p[0];
-    bloodcast_ask_for(p + 2, count - 2, MOST_CAME, answered, a);
+    a->most = most_for(p[6]);
+    bloodcast_ask_for(p + 2, count - 2, a->most, answered, a);
 }
 
 void bloodcast_talk_tool(uint64_t talk, const uint8_t *bytes, size_t len) {
@@ -288,6 +308,58 @@ void bloodcast_talk_tool(uint64_t talk, const uint8_t *bytes, size_t len) {
 void bloodcast_talk_script(uint64_t talk, const uint8_t *bytes, size_t len) {
     (void)bytes, (void)len;
     place(talk); // There is no AppleScript on Linux.
+}
+
+typedef struct { Answer *to; Line *line; size_t len; bool raw; char *said, steps[]; } Speech;
+
+static void spoken(void *data) {
+    Speech *s = data;
+    Text body = {};
+    if (s->said) bloodcast_add_bytes(&body, s->said, strlen(s->said));
+    fill(&body, s->said ? 200 : 0, s->to);
+    free(body.data);
+    free(s->said);
+    free(s);
+    bloodcast_wake_loop();
+}
+
+// It has a thread of its own: a device that says nothing must not keep other work waiting.
+static void *speak(void *data) {
+    Speech *s = data;
+    s->said = line_talk(s->line, s->steps, s->len, s->raw);
+    line_drop(s->line);
+    bloodcast_on_main(spoken, s);
+    return NULL;
+}
+
+// The parts are the address, `bytes` when they are written in hexadecimal, and the steps (converse.h).
+void bloodcast_talk_line(uint64_t talk, const uint8_t *bytes, size_t len) {
+    Answer *a = place(talk);
+    const char *to = (const char *)bytes, *end = to + len, *how = a && len && !bytes[len - 1] ? to + strlen(to) + 1 : end;
+    if (how >= end) return;
+    const char *steps = how + strlen(how) + 1;
+    Speech *s = calloc(1, sizeof *s + (size_t)(end - steps));
+    if (!s) abort();
+    *s = (Speech){ .to = a, .line = line_for(&find(talk)->lines, to), .len = (size_t)(end - steps), .raw = *how };
+    memcpy(s->steps, steps, s->len);
+    a->pending = true;
+    pthread_t thread;
+    if (pthread_create(&thread, NULL, speak, s)) {
+        line_drop(s->line);
+        spoken(s);
+    } else pthread_detach(thread);
+}
+
+// The parts for native/altered.h go to a process of its own, a line each.
+void bloodcast_talk_image(uint64_t talk, const uint8_t *bytes, size_t len) {
+    Answer *a = place(talk);
+    char *said = a && len && !bytes[len - 1] && !memchr(bytes, '\n', len) ? malloc(len) : NULL;
+    if (!said) return;
+    memcpy(said, bytes, len);
+    for (size_t i = 0; i + 1 < len; i++) if (!said[i]) said[i] = '\n';
+    a->tool = bloodcast_tool(AT_FDCWD, said, (char *[]){ bloodcast_itself, "--altered", NULL }, fill, a);
+    a->pending = a->tool != NULL;
+    free(said);
 }
 
 // Before each part a line with its length. For one that failed its number comes first, and the length only when something was said. The

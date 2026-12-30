@@ -4,11 +4,13 @@ namespace kit
 
 /// With names that stand for other parts it could be made to grow without an end.
 priv const MOST_WRITTEN: u64 = 8000000
+/// How much is read again while brackets over many rows are looked for their end.
+priv const MOST_TRIED: u64 = 64000000
 
 @derive(Copy)
 priv struct Row { from: u64, to: u64, deep: u64 }
 
-priv struct Yaml { text: str, rows: Vec<Row>, at: u64, names: Vec<(str, str)>, wrote: u64, bad: bool, deep: u64 }
+priv struct Yaml { text: str, rows: Vec<Row>, at: u64, names: Vec<(str, str)>, wrote: u64, tried: u64, bad: bool, deep: u64 }
 
 /// The whole text, or nothing when it is no YAML.
 pub fn yaml(text: str) -> Json {
@@ -40,7 +42,7 @@ pub fn yaml(text: str) -> Json {
 priv fn only_notes(text: str) -> bool { !text.lines().any(|l| { let t = l.trim(); t.len() > 0u64 && !t.starts_with("#") && !t.starts_with("%") }) }
 
 priv fn document(text: str) -> Option<str> {
-    let y = Yaml { text: text.clone(), rows: [], at: 0, names: [], wrote: 0, bad: false, deep: 0 }
+    let y = Yaml { text: text.clone(), rows: [], at: 0, names: [], wrote: 0, tried: 0, bad: false, deep: 0 }
     let at: u64 = 0
     while at < text.len() {
         let end = std.text.find_from(text, "\n", at) ?? text.len()
@@ -218,8 +220,12 @@ priv fn scalar_rows(mut y: Yaml, line: str, least: u64) -> str {
     let first = line.byte(0u64)
     if first == 34u8 || first == 39u8 || first == 91u8 || first == 123u8 {
         let all = line.clone()
+        let ends = true
         loop {
-            if first == 34u8 || first == 39u8 {
+            // Only a row that could be the last is worth a look at all of them: else it takes the longer the more there are.
+            if ends { y.tried += all.len() }
+            if y.tried > MOST_TRIED { return bad(mut y) }
+            if !ends {} else if first == 34u8 || first == 39u8 {
                 if quoted_text(all, 0u64) is .Some((text, end)) { return if bare(" ${all[end..]}").len() == 0u64 { in_json(text) } else { bad(mut y) } }
             } else {
                 let at: u64 = 0
@@ -228,6 +234,7 @@ priv fn scalar_rows(mut y: Yaml, line: str, least: u64) -> str {
             }
             if y.bad || y.at >= y.rows.len() { return bad(mut y) }
             let next = said(y, y.at)
+            ends = if first == 34u8 { next.contains("\"") } else if first == 39u8 { next.contains("'") } else { next.contains("#") || next.trim().ends_with("]") || next.trim().ends_with("}") }
             // In quotes an empty row is a new line, and another one only a space.
             if first == 34u8 || first == 39u8 {
                 if next.len() == 0u64 { all.push("\n") } else { all.push(if all.ends_with("\n") { next } else { " $next" }) }

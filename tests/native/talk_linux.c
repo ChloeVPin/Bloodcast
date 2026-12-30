@@ -51,6 +51,10 @@ void bloodcast_ask_for(char *const parts[], size_t n, size_t most, Answered done
     waiting[count++] = (typeof(*waiting)){ .told = done, .data = data };
 }
 
+// Nothing speaks on a line of its own here, that is checked in converse.c.
+void bloodcast_on_main(void (*run)(void *), void *data) { (void)run, (void)data, abort(); }
+void bloodcast_wake_loop(void) {}
+char bloodcast_itself[] = "bloodcast";
 Tool *bloodcast_tool(int folder, const char *input, char **argv, Fetched done, void *data) {
     assert(folder >= 0 && !strcmp(input, "one") && !strcmp(argv[0], "cat") && !strcmp(argv[1], "-") && !argv[2]);
     waiting[count++] = (typeof(*waiting)){ .done = done, .data = data };

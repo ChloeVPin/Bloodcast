@@ -3,10 +3,12 @@
 namespace bloodcast
 
 priv const ABOUT_DESK: str = "name Desk\nicon notes\nneeds internet {typed}\ncommand desk My Desk\nevery 30\n"
-priv const DESK_ROWS: str = "row Shopping\nbeside Note\ndo save 7\nlabel Edit\nquestion text Text\nkind long\nstart Bread\\nMilk\\n\\nAnd something for the evening, that is quick to make and that everybody likes, also without an oven\nrow Holidays\nbeside Link\ndo open https://example.org\nlabel Open With\nquestion app Which Browser\nkind browser\n"
+priv const DESK_ROWS: str = "row Shopping\nbeside Note\ndo save 7\nlabel Edit\nquestion text Text\nkind long\nstart Bread\\nMilk\\n\\nAnd something for the evening, that is quick to make and that everybody likes, also without an oven, and with what is left from yesterday\nrow Holidays\nbeside Link\ndo open https://example.org\nlabel Open With\nquestion app Which Browser\nkind browser\n"
+
+priv const MORNING_ROWS: str = "row Morning\nbeside Mail, calendar and news\nopen https://mail.example.org\nthen open https://calendar.example.org\nthen open https://news.example.org\nlabel Open All Three\nlarge 48 15 16\nwallpaper sea.jpg\nrow Evening\n"
 
 fn check_abilities(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native, std.sys.Stdio, std.sys.Fs, std.sys.Env, std.sys.Clock } {
-    if c.step < 206u64 { show_abilities(mut c, p, mut s) } else { try_abilities(mut c, p, mut s) }
+    if c.step < 207u64 { show_abilities(mut c, p, mut s) } else { try_abilities(mut c, p, mut s) }
     s.dirty = true
 }
 
@@ -40,11 +42,20 @@ priv fn show_abilities(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs {
             update(mut s, .Back)
             expect(mut c, "a device is allowed by the user", ask_permit(mut s, Thinking { extension: "desk", parts: "rows\0desk\0\0" }, "192.168.1.20", "key="))
         }
-        _ => {
+        205 => {
             expect(mut c, "with one question", asks_permit(s) && s.results.len() == 2u64)
             save_palette(mut c, s, p, "123-own-certificate")
-            s.delivery.permit = .None
+            update(mut s, .Back)
             s.thinking = Thinking {}
+            take_told(mut s, asked_of(s), MORNING_ROWS, 0u64, false)
+            // The selection stays where it was, on the second row.
+            s.sel = 0
+            update(mut s, .OpenActions)
+        }
+        _ => {
+            expect(mut c, "one Return does several things, and a new background asks first", s.menu.open && s.menu.items.any(|i| i.label == "Open All Three") && s.menu.items.any(|i| i.label == "Set Wallpaper") && s.extending.told.rows[0].acts[0].then.len() == 2u64)
+            save_palette(mut c, s, p, "127-several-things")
+            update(mut s, .CloseMenu)
             s.extensions = []
             update(mut s, .SetMode(.All))
             update(mut s, .SetQuery(""))
@@ -55,11 +66,11 @@ priv fn show_abilities(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs {
 priv fn try_abilities(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native, std.sys.Stdio, std.sys.Fs, std.sys.Env, std.sys.Clock } {
     let port = std.sys.Env.var("BLOODCAST_SERVICE") ?? ""
     if port.len() == 0u64 {
-        c.step = 213
+        c.step = 214
         return
     }
     match c.step {
-        206 => {
+        207 => {
             s.own_dir = config_dir()
             s.home = home_dir()
             s.reading = begin_reading()
@@ -69,22 +80,22 @@ priv fn try_abilities(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { 
             update(mut s, .ActivateSelected)
             update(mut s, .SetQuery("http://127.0.0.1:$port/pages"))
         }
-        207 => {
+        208 => {
             if !await(mut c, mut s, "it says what it would ask", s.results.len() == 1u64 && s.results[0].title.ends_with("/pages")) { return }
             update(mut s, .ActivateSelected)
         }
-        208 => {
+        209 => {
             if !await(mut c, mut s, "an address that was typed is asked about first", asks_permit(s)) { return }
             save_palette(mut c, s, p, "124-typed-address")
             // Cancel stands first.
             s.sel = 1
             update(mut s, .ActivateSelected)
         }
-        209 => {
+        210 => {
             if !await(mut c, mut s, "and then its rows come, and the next page before the user is there", !is_asking(s) && s.results.len() >= 20u64) { return }
             s.sel = s.results.len() - 1u64
         }
-        210 => {
+        211 => {
             if s.results.len() < 60u64 { s.sel = s.results.len() - 1u64 }
             if !await(mut c, mut s, "down to the last page, named in a header", s.results.len() == 60u64) { return }
             expect(mut c, "nothing jumps, and there is no page after it", s.results[0].title == "Page 1, 1" && s.results[59].title == "Page 3, 20" && s.extending.told.more.len() == 0u64)
@@ -92,11 +103,11 @@ priv fn try_abilities(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { 
             update(mut s, .Back)
             update(mut s, .SetQuery("http://127.0.0.1:$port/over"))
         }
-        211 => {
+        212 => {
             if !await(mut c, mut s, "another one of the same site", s.results.len() == 1u64 && s.results[0].title.ends_with("/over")) { return }
             update(mut s, .ActivateSelected)
         }
-        212 => {
+        213 => {
             if !await(mut c, mut s, "a site says itself why it refuses, and is not asked about again", !is_asking(s) && s.extending.told.nothing == "The day is over") { return }
             save_palette(mut c, s, p, "126-why-it-refuses")
             s.reading = begin_reading()

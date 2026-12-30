@@ -123,6 +123,7 @@ test "a body is JSON when it looks like it, a script keeps its quotes, and condi
     assert one("script tell app \"X\" to find \"{typed}\"", a) == "script tell app \"X\" to find \"say \\\\\"hi\\\\\"\"\n"
     let k = Known { ask: a, here: [Here { one: kit.json("{\"n\":5,\"s\":\"Open\",\"no\":false}") }] }
     assert is_so(k, "n > 4") && !is_so(k, "n < 5") && is_so(k, "s = Open") && is_so(k, "s has pen") && is_so(k, "!no") && !is_so(k, "gone") && is_so(k, "s != Closed")
+    assert is_so(k, "!(s has closed)") && !is_so(k, "!(s has pen)") && !is_so(k, "!(n > 4)")
 }
 
 test "two answers at once, each under its name" {
@@ -332,6 +333,7 @@ test "chance draws the same within an answer, and something else the next time" 
 test "what to say instead can come from braces" {
     let a = kit.Ask { command: "x", facts: [("clipboard", "from clip")] }
     assert one("row {typed|or:{clipboard}|upper}", a) == "row FROM CLIP\n"
+    assert one("row {typed|or:{clipboard}|capital:words}", a) == "row From Clip\n"
     assert one("let from BBC\nrow {typed|replace: - {from}=}", kit.Ask { command: "x", typed: "A - b - BBC" }) == "row A - b\n"
     assert one("let q {typed|or:{clipboard}}\nwhen q\nrow {q}\nelse\nnothing None\nend", kit.Ask { command: "x" }) == "nothing None\n"
 }
@@ -569,4 +571,20 @@ test "a text is counted as a reader would" {
     let a = kit.Ask { command: "x", came: [.Text("{\"t\":\"Dr. Who is 3.5 m tall. Really?! Yes — 東京\\n\\n\\nBye\"}")] }
     assert one("fetch https://x.example\nrow {t|tally:words} {t|tally:sentences} {t|tally:paragraphs} {t|tally:seconds}", a) == "row 11 3 2 4\n"
     assert one("fetch https://x.example\nrow {t|tally:chars} {t|tally:visible}", a) == "row 46 34\n"
+}
+
+test "a command that runs by itself is told so" {
+    assert one("when every = yes\nsay by itself\nelse\nsay asked\nend", kit.Ask { command: "x", facts: [("every", "yes")] }) == "say by itself\n"
+    assert one("when every = yes\nsay by itself\nelse\nsay asked\nend", kit.Ask { command: "x" }) == "say asked\n"
+}
+
+test "json in a body is not escaped a second time" {
+    let a = kit.Ask { command: "x", typed: "say \"hi\"" }
+    assert one("fetch https://x.example\nmethod POST\nbody {\"q\":{typed|json},\"r\":\"{typed}\"}", a) == "fetch https://x.example\nmethod POST\nbody {\"q\":\"say \\\\\"hi\\\\\"\",\"r\":\"say \\\\\"hi\\\\\"\"}\n"
+}
+
+test "a question stays when what it starts with has nothing to say" {
+    let form = "row Send\ndo send\nlabel {said.label}\nquestion name Your Name\nstart {said.name}\nquestion text Your Text\nabout {said.more}"
+    assert one(form, kit.Ask { command: "x" }) == "row Send\ndo send\nquestion name Your Name\nquestion text Your Text\n"
+    assert one("row Send\ndo send\nquestion name {said.title}\nstart x\nkind long", kit.Ask { command: "x" }) == "row Send\ndo send\n"
 }
