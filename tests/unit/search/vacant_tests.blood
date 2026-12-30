@@ -140,3 +140,14 @@ test "an extension speaks for itself, also where a text of ours begins the same"
     update(mut s, .SetQuery("zz"))
     assert said_empty_title(s) == s.tongue.say("No results") && said_empty_title(s) != "No results"
 }
+
+/// How bright a part of a colour from 0 to 1 is.
+priv fn bright(c: f32) -> f32 { if c <= 0.04045 { c / 12.92 } else { std.f32.pow((c + 0.055) / 1.055, 2.4) } }
+
+test "quiet words can be read on the light panel" {
+    let panel: f32 = 247.0 / 255.0
+    for (more, least) in [(false, 4.5f32), (true, 7.0f32)] {
+        let ink = panel * (1.0 - quiet_share(more).1)
+        assert (bright(panel) + 0.05) / (bright(ink) + 0.05) >= least
+    }
+}

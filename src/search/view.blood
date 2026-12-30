@@ -68,6 +68,11 @@ fn ink_of(g: Ground, dark: f32, on_light: f32) -> ui.Color {
     if g is .Dark { ui.Color.srgb(255u8, 255u8, 255u8, dark) } else { black(g, on_light) }
 }
 
+/// How much white on dark and black on light the quiet words take: headings, notes and explanations. Not less, or they are
+/// below the contrast of 4.5 to 1 that small text needs.
+pub fn quiet_share(more: bool) -> (f32, f32) { if more { (0.42, 0.68) } else { (0.16, 0.55) } }
+fn quiet_ink(s: State, g: Ground) -> ui.Color { let (dark, on_light) = quiet_share(s.more_contrast); ink_of(g, dark, on_light) }
+
 /// A faint wash on the panel. White would need an alpha so small that it rounds to nothing.
 fn wash(g: Ground, dark: f32, on_light: f32) -> ui.Color {
     if g is .Dark { ui.Color.srgb(128u8, 128u8, 132u8, dark) } else { black(g, on_light) }
@@ -427,7 +432,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     let ink = ink_of(base, 1.0, if more { 1.0 } else { 0.92 })
     let ink_title = ink_of(base, 0.72, if more { 0.92 } else { 0.80 })
     let ink_soft = if more { ink_of(base, 0.72, 0.80) } else { ink_of(base, 0.36, 0.60) }
-    let ink_quiet = if more { ink_of(base, 0.42, 0.68) } else { ink_of(base, 0.16, 0.50) }
+    let ink_quiet = quiet_ink(s, base)
     let ink_hint = if more { ink_of(base, 0.36, 0.60) } else { ink_of(base, 0.09, 0.36) }
     let red = ui.Color.from_rgb(if light { INK_DANGER_LIGHT } else { INK_DANGER }, 1.0)
     let sel_fill = wash(base, 0.034, 0.065)
