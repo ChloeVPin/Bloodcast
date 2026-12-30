@@ -731,7 +731,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                 }
                                 if split {
                                     // Every title leaves room for the button, or it would jump when that arrives.
-                                    v.text("title", fit_title(mut v, s, item, title_font, room - KEY_ROOM - ROW_SPACE), if on { title_sel_st } else { title_st })
+                                    draw_title(mut v, s, item, fit_title(mut v, s, item, title_font, room - KEY_ROOM - ROW_SPACE), title_font, on, title_sel_st, title_st, ink_soft)
                                     v.space()
                                 } else {
                                     let word = row_word(mut v, s, item, on, quiet_font)
@@ -756,7 +756,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                         v.text("title", fit(mut v, item.title, printed_font, left + TITLE_X - INSET), if on { printed_sel_st } else { printed_st })
                                     } else {
                                         let title = fit_title(mut v, s, item, title_font, if command.len() > 0u64 { left / 2.0 } else { left })
-                                        v.text("title", title, if on { title_sel_st } else { title_st })
+                                        draw_title(mut v, s, item, title, title_font, on, title_sel_st, title_st, ink_soft)
                                         if alias.len() > 0u64 { keycaps(mut v, s.tongue.right, "alias", [alias], cap_st, cap_ink) }
                                         if command.len() > 0u64 { v.text("command", fit(mut v, command, quiet_font, left - v.measure_text(title, title_font) - 12.0), command_st) }
                                     }

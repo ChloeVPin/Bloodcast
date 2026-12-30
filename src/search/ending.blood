@@ -33,21 +33,27 @@ pub fn said_field_hint(s: State) -> str {
 /// What comes after `typed` in `title`, or `""` when it does not begin with that. Capitals and accents do not count, and
 /// neither do marks that nobody sees.
 pub fn rest_of_name(typed: str, title: str) -> str {
+    let end = met_until(typed, title, 0u64)
+    if end == 0u64 { return "" }
+    let rest = title[end..].clone()
+    if plain(rest).trim().len() == 0u64 { "" } else { rest }
+}
+
+/// Where `typed` ends in `title` when it begins at `from`, or `from` when something else stands there.
+pub fn met_until(typed: str, title: str, from: u64) -> u64 {
     let want = plain(typed)
-    if want.len() == 0u64 { return "" }
     let met: u64 = 0
-    let at: u64 = 0
+    let at = from
     while met < want.len() {
-        if at >= title.len() { return "" }
+        if at >= title.len() { return from }
         let next = std.text.next_grapheme(title, at)
         let letter = plain(title[at..next].clone())
-        if letter.len() > want.len() - met { return "" }
-        for i in 0..letter.len() { if ascii_lower(letter.byte(i)) != ascii_lower(want.byte(met + i)) { return "" } }
+        if letter.len() > want.len() - met { return from }
+        for i in 0..letter.len() { if ascii_lower(letter.byte(i)) != ascii_lower(want.byte(met + i)) { return from } }
         met += letter.len()
         at = next
     }
-    let rest = title[at..].clone()
-    if plain(rest).trim().len() == 0u64 { "" } else { rest }
+    at
 }
 
 /// The rest of the selected name, while the cursor is behind what is typed. Return does what it says either way. A row that
@@ -66,8 +72,8 @@ pub fn ending(s: State) -> str {
 /// How much of the row is taken after the field: what goes on in the view, and the button that narrows it.
 priv fn beside_words(mut v: ui.View<Msg>, s: State) -> f32 {
     let out: f32 = 0.0
-    let hint = view_hint(s)
-    if hint.len() > 0u64 { out += 10.0 + v.measure_text(s.tongue.say(hint), ui.Font.sized(12.0, TYPE_NOTE)) }
+    let hint = said_view_hint(s)
+    if hint.len() > 0u64 { out += 10.0 + v.measure_text(hint, ui.Font.sized(12.0, TYPE_NOTE)) }
     if has_filter(s) { out += 10.0 + filter_w(mut v, s) }
     out
 }
@@ -121,9 +127,15 @@ fn takes_ending(mut w: ui.Scene<Msg>, mut s: State, e: ui.engine.HostEvent) -> b
 /// Paint that. What only says that something is on its way comes in softly, and nothing else moves for it.
 fn draw_view_hint(s: State, mut v: ui.View<Msg>, font: ui.Font, ink: ui.Color) {
     let come = std.f32.max(0.0, std.f32.min(1.0, v.spring("waits_${s.shows}", if s.waits.slow { 1.0 } else { 0.0 }, ui.motion.SWIFT)))
-    let hint = view_hint(s)
+    let hint = said_view_hint(s)
     if hint.len() == 0u64 { return }
-    v.text("hint", s.tongue.say(hint), v.style(ui.Style { font, color: .Some(ink), opacity: if s.waits.slow { come } else { 1.0 } }))
+    v.text("hint", fit(mut v, hint, font, WORD_ROOM), v.style(ui.Style { font, color: .Some(ink), opacity: if s.waits.slow { come } else { 1.0 } }))
+}
+
+/// The same in the user's language, or else where in a long list one is.
+fn said_view_hint(s: State) -> str {
+    let hint = view_hint(s)
+    if hint.len() > 0u64 { s.tongue.say(hint) } else { scrolled_place(s) }
 }
 
 /// What goes on in a view, beside the search field.
