@@ -94,8 +94,7 @@ void bloodcast_switches_look(bool light);
 NSView *bloodcast_switches_view(void);
 // Asks `url` for at most `most` bytes, and hands over nil without an answer. On the main thread.
 void bloodcast_fetch(NSString *url, NSString *accept, NSUInteger most, void (^done)(NSData *));
-// What came for the extension that asked, see fetch.m.
-NSData *bloodcast_gets_taken(uint64_t first, uint64_t count);
+void bloodcast_fetch_for(NSURLRequest *ask, NSUInteger most, void (^done)(NSData *, NSInteger));
 // Whether the palette is about to come back out of Settings.
 bool bloodcast_flow_done(void);
 // The process the palette was opened over, or 0.
@@ -124,6 +123,7 @@ NSFont *bloodcast_font(CGFloat pt, int role);
 const char *bloodcast_self_path(void);
 // Runs `program`, which reads from `in`. What it prints is kept for `bloodcast_run_read`. Returns its run number, or 0.
 uint64_t bloodcast_spawn_kept(const char *program, char *const argv[], int in);
+uint64_t bloodcast_spawn_told(const char *program, char *const argv[], NSData *all, const char *where);
 // Whether the user is choosing a colour from the screen, see system.m.
 bool bloodcast_picks_color(void);
 // Whether another app is in front while the palette has the keyboard, see menusearch.m.

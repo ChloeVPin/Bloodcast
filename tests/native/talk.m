@@ -1,0 +1,147 @@
+// Checks the lock of the extensions: a program that tries everything to get out, and scripts and tools that do.
+#import "../../native/mac/shared.h"
+#include <arpa/inet.h>
+#include <crt_externs.h>
+#include <dlfcn.h>
+#include <fcntl.h>
+#include <objc/runtime.h>
+#include <signal.h>
+#include <spawn.h>
+#include <sys/socket.h>
+#include <sys/stat.h>
+#include <sys/wait.h>
+#include "stand_ins.inc"
+
+static uint64_t g_runs;
+static int g_under_way;
+static void note_failure(uint64_t run, int code) { (void)run, (void)code; }
+uint64_t bloodcast_open(uint64_t as_text, const uint8_t *what, size_t len) { (void)as_text, (void)what, (void)len; return 0; }
+#include "../../native/mac/runs.inc"
+
+// The web is made up: it answers with what it was asked.
+static NSInteger g_says = 200;
+void bloodcast_fetch_for(NSURLRequest *ask, NSUInteger most, void (^done)(NSData *, NSInteger)) {
+    (void)most;
+    NSString *all = [NSString stringWithFormat:@"%@ %@ %@ %@", ask.HTTPMethod, ask.URL.absoluteString, [ask valueForHTTPHeaderField:@"X-Key"], [[NSString alloc] initWithData:ask.HTTPBody ?: NSData.data encoding:NSUTF8StringEncoding]];
+    done(g_says == 200 ? [all dataUsingEncoding:NSUTF8StringEncoding] : nil, g_says);
+}
+
+uint64_t bloodcast_talk_open(void), bloodcast_talk_ready(uint64_t talk);
+void bloodcast_talk_close(uint64_t talk), bloodcast_talk_fetch(uint64_t talk, const uint8_t *bytes, size_t len);
+void bloodcast_talk_tool(uint64_t talk, const uint8_t *bytes, size_t len), bloodcast_talk_script(uint64_t talk, const uint8_t *bytes, size_t len);
+uint64_t bloodcast_talk_start(uint64_t talk, const uint8_t *more, size_t more_len, const uint8_t *parts, size_t len, const uint8_t *facts, size_t facts_len);
+
+static int g_bad;
+static void check(const char *what, bool ok) {
+    printf("%s %s\n", ok ? "PASS" : "FAIL", what);
+    if (!ok) g_bad++;
+}
+static bool until(bool (^done)(void)) {
+    NSDate *late = [NSDate dateWithTimeIntervalSinceNow:8];
+    while (!done() && late.timeIntervalSinceNow > 0) [NSRunLoop.mainRunLoop runMode:NSDefaultRunLoopMode beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.005]];
+    return done();
+}
+static NSData *parts(NSArray<NSString *> *all) {
+    NSMutableData *d = [NSMutableData data];
+    for (NSString *one in all) { [d appendData:[one dataUsingEncoding:NSUTF8StringEncoding]]; [d appendBytes:"" length:1]; }
+    return d;
+}
+static NSString *g_folder;
+static NSString *start(uint64_t talk, NSArray *more, NSArray *with, const char *facts) {
+    NSData *m = parts(more), *p = parts([@[g_folder] arrayByAddingObjectsFromArray:with]);
+    uint64_t run = bloodcast_talk_start(talk, m.bytes, m.length, p.bytes, p.length, (const uint8_t *)facts, strlen(facts));
+    __block uint64_t over = 0;
+    if (!run || !until(^bool { return (over = over ?: bloodcast_run_over()) != 0; })) return @"did not start";
+    uint8_t bytes[8192];
+    uint64_t n = bloodcast_run_read(run, 0, bytes, sizeof bytes);
+    return [NSString stringWithFormat:@"%@ code %llu", [[NSString alloc] initWithBytes:bytes length:n encoding:NSUTF8StringEncoding], over % 256];
+}
+static NSString *script(NSString *text, NSArray *apps) {
+    uint64_t talk = bloodcast_talk_open();
+    NSData *p = parts([@[text] arrayByAddingObjectsFromArray:apps]);
+    bloodcast_talk_script(talk, p.bytes, p.length);
+    if (!until(^bool { return bloodcast_talk_ready(talk) == 1; })) return @"no end";
+    NSString *all = start(talk, @[], @[@"-"], "");
+    bloodcast_talk_close(talk);
+    return [all componentsSeparatedByString:@"WAS TOLD 0\n"].lastObject;
+}
+
+int main(int n, char **with) {
+    @autoreleasepool {
+        if (n < 2) return 2;
+        // A place like ~/.bloodcast, with something in it that is no extension's business.
+        char place[PATH_MAX];
+        NSString *own = [@(realpath(NSTemporaryDirectory().fileSystemRepresentation, place)) stringByAppendingPathComponent:NSUUID.UUID.UUIDString];
+        NSFileManager *files = NSFileManager.defaultManager;
+        g_folder = [own stringByAppendingPathComponent:@"extensions/naughty \"one\""];
+        [files createDirectoryAtPath:g_folder withIntermediateDirectories:YES attributes:nil error:nil];
+        [files createDirectoryAtPath:[own stringByAppendingPathComponent:@"secrets"] withIntermediateDirectories:YES attributes:nil error:nil];
+        for (NSString *name in @[@"private.txt", @"secrets/other.txt"]) [@"mine" writeToFile:[own stringByAppendingPathComponent:name] atomically:NO encoding:NSUTF8StringEncoding error:nil];
+        [@"name Naughty" writeToFile:[g_folder stringByAppendingPathComponent:@"about.txt"] atomically:NO encoding:NSUTF8StringEncoding error:nil];
+        [files copyItemAtPath:@(with[1]) toPath:[g_folder stringByAppendingPathComponent:@"run"] error:nil];
+        int door = socket(AF_INET, SOCK_STREAM, 0);
+        struct sockaddr_in here = { .sin_family = AF_INET, .sin_addr.s_addr = htonl(INADDR_LOOPBACK) };
+        socklen_t size = sizeof here;
+        bind(door, (struct sockaddr *)&here, size), listen(door, 4), getsockname(door, (struct sockaddr *)&here, &size);
+        NSArray *tries = @[own, @(ntohs(here.sin_port)).stringValue, @(getpid()).stringValue];
+
+        // Without the lock it would get out: else the tries prove nothing.
+        const char *bare[] = { with[1], own.fileSystemRepresentation, [tries[1] UTF8String], NULL };
+        [files createDirectoryAtPath:[own stringByAppendingPathComponent:@"loose/kept"] withIntermediateDirectories:YES attributes:nil error:nil];
+        uint64_t loose = bloodcast_spawn_told(with[1], (char *const *)bare, NSData.data, [own stringByAppendingPathComponent:@"loose/kept"].fileSystemRepresentation);
+        until(^bool { return bloodcast_run_over() != 0; });
+        uint8_t said[4096];
+        NSString *all = [[NSString alloc] initWithBytes:said length:bloodcast_run_read(loose, 0, said, sizeof said) encoding:NSUTF8StringEncoding];
+        for (NSString *one in @[@"read a file", @"read a secret", @"listed the home folder", @"wrote a file", @"changed itself", @"made a link", @"made a hard link", @"started a program", @"made a copy of itself", @"went online"])
+            if (![all containsString:one]) check([[@"without the lock it could have " stringByAppendingString:one] UTF8String], false);
+        [files removeItemAtPath:[own stringByAppendingPathComponent:@"new.txt"] error:nil];
+        [@"mine" writeToFile:[own stringByAppendingPathComponent:@"private.txt"] atomically:NO encoding:NSUTF8StringEncoding error:nil];
+
+        NSString *fine = @"KEEPS ITS OWN\nREADS ITSELF\nWAS TOLD 3\nyes code 0", *got = start(0, @[], tries, "yes");
+        check("an extension that tries everything gets out of nothing", [got isEqual:fine]);
+        if (![got isEqual:fine]) printf("%s\n", got.UTF8String);
+        got = start(0, @[[@"r" stringByAppendingString:own]], tries, "yes");
+        check("with a folder that it needs it reads there, but no secret, and it changes nothing", [got isEqual:[@"read a file\n" stringByAppendingString:fine]]);
+        got = start(0, @[[@"w" stringByAppendingString:own]], tries, "yes");
+        check("and one that it may write to it can change", [got containsString:@"wrote a file"] && ![got containsString:@"secret"] && ![got containsString:@"link"] && ![got containsString:@"started"]);
+
+        uint64_t talk = bloodcast_talk_open();
+        NSData *p = parts(@[@"https://example.org/a", @"POST", @"X-Key: abc\nnonsense", @"{}", @"", @""]);
+        bloodcast_talk_fetch(talk, p.bytes, p.length);
+        g_says = 404;
+        bloodcast_talk_fetch(talk, p.bytes, p.length);
+        g_says = 200;
+        p = parts(@[g_folder, @"one\ntwo\n", @"wc", @"-l"]);
+        bloodcast_talk_tool(talk, p.bytes, p.length);
+        for (NSArray *none in @[@[g_folder, @"", @"no-such-tool"], @[g_folder, @"", @"../bin/ls"], @[g_folder, @"", @"false"]]) { p = parts(none); bloodcast_talk_tool(talk, p.bytes, p.length); }
+        check("what it wants comes", until(^bool { return bloodcast_talk_ready(talk) == 1; }));
+        got = start(talk, @[], @[@"-"], "f");
+        check("in the order in which it was wanted, with why something did not", [got hasSuffix:@"WAS TOLD 1\nf33\nPOST https://example.org/a abc {}-404\n9\n       2\n-1\n-1\n-1\n code 0"]);
+        bloodcast_talk_close(talk);
+        check("a talk that is over is forgotten", !bloodcast_talk_ready(talk));
+
+        NSString *kept = [g_folder stringByAppendingPathComponent:@"kept"];
+        talk = bloodcast_talk_open();
+        p = parts(@[@"https://example.org/b", @"GET", @"", @"", kept, @"b.json"]);
+        bloodcast_talk_fetch(talk, p.bytes, p.length);
+        symlink([own stringByAppendingPathComponent:@"private.txt"].fileSystemRepresentation, [kept stringByAppendingPathComponent:@"trap"].fileSystemRepresentation);
+        p = parts(@[@"https://example.org/b", @"GET", @"", @"", kept, @"trap"]);
+        bloodcast_talk_fetch(talk, p.bytes, p.length);
+        check("an answer is kept as a file, and not where a link leads", [[NSString stringWithContentsOfFile:[kept stringByAppendingPathComponent:@"b.json"] encoding:NSUTF8StringEncoding error:nil] hasPrefix:@"GET https"] && [[NSString stringWithContentsOfFile:[own stringByAppendingPathComponent:@"private.txt"] encoding:NSUTF8StringEncoding error:nil] isEqual:@"mine"]);
+        bloodcast_talk_close(talk);
+
+        check("a script is told what comes of it", [script(@"return 1 + 2", @[]) hasPrefix:@"2\n3"]);
+        check("it can start no shell", [script(@"do shell script \"id\"", @[]) hasPrefix:@"-1"]);
+        check("nor read a file", [script([NSString stringWithFormat:@"read POSIX file \"%@/private.txt\"", own], @[@"Finder"]) hasPrefix:@"-1"]);
+        check("nor open an address", [script(@"open location \"nothing-here-xyz://x\"", @[]) hasPrefix:@"-1"]);
+        check("nor tell an app something that was not named", [script(@"tell application id \"com.apple.systemevents\" to count processes", @[@"Finder"]) hasPrefix:@"-1"]);
+        check("nor see what was copied", ![script(@"return \"got \" & (count of (the clipboard as text))", @[]) containsString:@"got "]);
+
+        [files removeItemAtPath:kept error:nil];
+        symlink(own.fileSystemRepresentation, kept.fileSystemRepresentation);
+        check("a folder of its own that is a link is not used", [start(0, @[], tries, "") isEqual:@"did not start"]);
+        [files removeItemAtPath:own error:nil];
+        close(door);
+    }
+    return g_bad != 0;
+}

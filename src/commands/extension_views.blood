@@ -21,13 +21,11 @@ fn add_filter(mut filters: Vec<(str, str)>, line: str) {
 }
 
 /// A fact is exactly one line, even when somebody pastes several lines into a field.
-priv fn fact_text(text: str) -> str { text.replace("\\", "\\\\").replace("\r", "").replace("\n", "\\n") }
-
 pub fn extension_facts(s: State) -> str {
     if !is_extending(s) { return "" }
     let facts = ""
-    if s.only.len() > 0u64 { facts.push("filter ${fact_text(s.only)}\n") }
-    for (id, answer) in s.extending.view.answers { facts.push("answer $id ${fact_text(answer)}\n") }
+    if s.only.len() > 0u64 { facts.push("filter ${written(s.only)}\n") }
+    for (id, answer) in s.extending.view.answers { facts.push("answer $id ${written(answer)}\n") }
     facts
 }
 
@@ -316,10 +314,10 @@ fn queue_quiet(mut s: State, p: ExtensionPlace) {
     s.want_hide = true
 }
 
-fn start_errand(mut s: State, p: ExtensionPlace, value: str, now: u64) needs { Native } {
+fn start_errand(mut s: State, p: ExtensionPlace, value: str, given: str, now: u64) needs { Native } {
     s.delivery.owner = p.extension.clone()
     s.delivery.name = p.title.clone()
-    begin_thinking(mut s, "do\0${p.command}\0$value\0", Thinking { errand: true }, now)
+    begin_thinking(mut s, Thinking { extension: p.extension.clone(), parts: "do\0${p.command}\0$value\0", given: given.clone() }, now)
 }
 
 fn errand_problem(mut s: State, problem: str) needs { Native } {

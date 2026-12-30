@@ -1,0 +1,232 @@
+// The talk between Bloodcast and an extension: the lock that its program runs in, and what it wants done for it, from the web,
+// by a tool or by another app. Blood decides what each may have (extensions.blood), here it is done.
+#import "shared.h"
+#include <fcntl.h>
+#include <sys/stat.h>
+
+// What came so far for one question, in the order in which it was wanted: NSData, the reason it did not come as a negative
+// NSNumber, or NSNull while it is under way.
+@interface BloodcastTalk : NSObject {
+@public
+    NSMutableArray *came;
+    NSMutableArray<NSTask *> *tools;
+}
+@end
+@implementation BloodcastTalk
+@end
+
+static NSMutableDictionary<NSNumber *, BloodcastTalk *> *g_talks;
+#define MOST_CAME ((size_t)4 << 20)
+
+static NSArray<NSString *> *parts_of(const uint8_t *bytes, size_t len) {
+    NSArray *all = [bloodcast_text_of(bytes, len) componentsSeparatedByString:@"\0"];
+    return all.count ? [all subarrayWithRange:NSMakeRange(0, all.count - 1)] : all;
+}
+
+uint64_t bloodcast_talk_open(void) {
+    static uint64_t talks;
+    if (!g_talks) g_talks = [NSMutableDictionary dictionary];
+    BloodcastTalk *t = [BloodcastTalk new];
+    t->came = [NSMutableArray array];
+    t->tools = [NSMutableArray array];
+    g_talks[@(++talks)] = t;
+    return talks;
+}
+
+// Nobody waits for it any more: what still runs for it is ended.
+void bloodcast_talk_close(uint64_t talk) {
+    BloodcastTalk *t = g_talks[@(talk)];
+    if (!t) return;
+    for (NSTask *one in t->tools) if (one.running) [one terminate];
+    [g_talks removeObjectForKey:@(talk)];
+}
+
+uint64_t bloodcast_talk_ready(uint64_t talk) {
+    BloodcastTalk *t = g_talks[@(talk)];
+    return t && ![t->came containsObject:NSNull.null];
+}
+
+// Takes a place for what is wanted next, and returns what fills it, once.
+static void (^place(uint64_t talk))(id) {
+    BloodcastTalk *t = g_talks[@(talk)];
+    NSUInteger at = t->came.count;
+    [t->came addObject:NSNull.null];
+    __weak BloodcastTalk *weak = t;
+    return ^(id what) {
+        BloodcastTalk *still = weak;
+        if (still && still->came[at] == NSNull.null) still->came[at] = what ?: @-1;
+    };
+}
+
+// --- From the web
+
+// Keeps what came as the file `name` in the folder of the extension, and never where a link of it leads.
+static BOOL keep(NSData *data, NSString *folder, NSString *name) {
+    int fd = open([folder stringByAppendingPathComponent:name].fileSystemRepresentation, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW | O_CLOEXEC, 0600);
+    if (fd < 0) return NO;
+    NSFileHandle *file = [[NSFileHandle alloc] initWithFileDescriptor:fd closeOnDealloc:YES];
+    return [file writeData:data error:nil];
+}
+
+// Gets something for `talk`. The parts: the address, the method, the headers a line each, the body, the folder of the extension,
+// and the name of the file to keep it in, or nothing to hand it over.
+void bloodcast_talk_fetch(uint64_t talk, const uint8_t *bytes, size_t len) {
+    if (!g_talks[@(talk)]) return;
+    void (^fill)(id) = place(talk);
+    NSArray<NSString *> *p = parts_of(bytes, len);
+    NSURL *url = p.count == 6 ? [NSURL URLWithString:p[0]] : nil;
+    if (!url) { fill(@-1); return; }
+    NSMutableURLRequest *ask = [NSMutableURLRequest requestWithURL:url];
+    ask.HTTPMethod = p[1];
+    [ask setValue:@"application/json, */*" forHTTPHeaderField:@"Accept"];
+    for (NSString *line in [p[2] componentsSeparatedByString:@"\n"]) {
+        NSRange colon = [line rangeOfString:@":"];
+        if (colon.location == NSNotFound || !colon.location) continue;
+        [ask setValue:[[line substringFromIndex:NSMaxRange(colon)] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet] forHTTPHeaderField:[line substringToIndex:colon.location]];
+    }
+    if (p[3].length) ask.HTTPBody = [p[3] dataUsingEncoding:NSUTF8StringEncoding];
+    NSString *folder = p[4], *name = p[5];
+    bloodcast_fetch_for(ask, MOST_CAME, ^(NSData *data, NSInteger code) {
+        if (!data) fill(@(code >= 300 ? -code : -1));
+        else if (!name.length) fill(data);
+        else fill(keep(data, folder, name) ? [name dataUsingEncoding:NSUTF8StringEncoding] : nil);
+    });
+}
+
+// --- By a tool or another app
+
+// `text` as a string in the rules of a lock.
+static NSString *quoted(NSString *text) {
+    return [NSString stringWithFormat:@"\"%@\"", [[text stringByReplacingOccurrencesOfString:@"\\" withString:@"\\\\"] stringByReplacingOccurrencesOfString:@"\"" withString:@"\\\""]];
+}
+
+// What every locked program may read, so that it starts at all.
+static NSString *const SYSTEM_READS = @"(allow file-read* file-map-executable (subpath \"/usr/lib\") (subpath \"/usr/share\") (subpath \"/System\") (subpath \"/private/var/db/timezone\")"
+    " (subpath \"/private/var/db/dyld\") (literal \"/\") (literal \"/dev/null\") (literal \"/dev/random\") (literal \"/dev/urandom\") (literal \"/private/etc/localtime\"))(allow sysctl-read)";
+
+static void work(uint64_t talk, NSString *program, NSArray<NSString *> *with, NSString *said, NSString *folder) {
+    BloodcastTalk *t = g_talks[@(talk)];
+    void (^fill)(id) = place(talk);
+    NSTask *task = [NSTask new];
+    NSPipe *in = [NSPipe pipe], *out = [NSPipe pipe];
+    task.executableURL = [NSURL fileURLWithPath:program];
+    task.arguments = with;
+    if (folder.length) task.currentDirectoryURL = [NSURL fileURLWithPath:folder];
+    task.standardInput = in;
+    task.standardOutput = out;
+    task.standardError = NSFileHandle.fileHandleWithNullDevice;
+    if (![task launchAndReturnError:nil]) { fill(@-1); return; }
+    [t->tools addObject:task];
+    // A tool that reads nothing must not end Bloodcast, or keep it waiting.
+    fcntl(in.fileHandleForWriting.fileDescriptor, F_SETNOSIGPIPE, 1);
+    dispatch_queue_t beside = dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0);
+    dispatch_async(beside, ^{
+        [in.fileHandleForWriting writeData:[said dataUsingEncoding:NSUTF8StringEncoding] error:nil];
+        [in.fileHandleForWriting closeAndReturnError:nil];
+    });
+    dispatch_async(beside, ^{
+        NSMutableData *all = [NSMutableData data];
+        for (;;) {
+            NSData *more = [out.fileHandleForReading readDataUpToLength:65536 error:nil];
+            if (!more.length) break;
+            if (all.length + more.length > MOST_CAME) { [task terminate]; all = nil; break; }
+            [all appendData:more];
+        }
+        [task waitUntilExit];
+        BOOL well = all && task.terminationReason == NSTaskTerminationReasonExit && task.terminationStatus == 0;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            fill(well ? all : @-1);
+            bloodcast_wake_loop();
+        });
+    });
+}
+
+// Where the command line tool called `name` is, or nil.
+static NSString *tool_at(NSString *name) {
+    if (!name.length || [name containsString:@"/"]) return nil;
+    for (NSString *place in @[@"/usr/bin", @"/bin", @"/usr/sbin", @"/sbin", @"/opt/homebrew/bin", @"/usr/local/bin"]) {
+        NSString *path = [place stringByAppendingPathComponent:name];
+        if ([NSFileManager.defaultManager isExecutableFileAtPath:path]) return path;
+    }
+    return nil;
+}
+
+// Runs a tool for `talk`. The parts: the folder of the extension, what the tool reads, its name, and what it is given.
+void bloodcast_talk_tool(uint64_t talk, const uint8_t *bytes, size_t len) {
+    if (!g_talks[@(talk)]) return;
+    NSArray<NSString *> *p = parts_of(bytes, len);
+    NSString *program = p.count > 2 ? tool_at(p[2]) : nil;
+    if (!program) { place(talk)(@-1); return; }
+    work(talk, program, [p subarrayWithRange:NSMakeRange(3, p.count - 3)], p[1], p[0]);
+}
+
+// Runs AppleScript for `talk`. The parts: the script, and the names of the apps that it may tell something. It is locked: without
+// that, a script can start a shell, open an address and read every file.
+void bloodcast_talk_script(uint64_t talk, const uint8_t *bytes, size_t len) {
+    if (!g_talks[@(talk)]) return;
+    NSArray<NSString *> *p = parts_of(bytes, len);
+    if (!p.count) { place(talk)(@-1); return; }
+    NSMutableString *rules = [NSMutableString stringWithFormat:@"(version 1)(deny default)%@(allow file-read* file-map-executable (subpath \"/usr/bin\") (subpath \"/Library/ScriptingAdditions\"))(allow file-read-metadata)"
+        "(allow process-exec* (literal \"/usr/bin/osascript\"))(allow mach-lookup)(deny mach-lookup (global-name \"com.apple.pasteboard.1\"))(allow ipc-posix-shm-read-data)(allow user-preference-read)", SYSTEM_READS];
+    for (NSUInteger i = 1; i < p.count; i++) {
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+        NSString *app = [NSWorkspace.sharedWorkspace fullPathForApplication:p[i]];
+#pragma clang diagnostic pop
+        NSString *name = app ? [NSBundle bundleWithPath:app].bundleIdentifier : nil;
+        if (name) [rules appendFormat:@"(allow appleevent-send (appleevent-destination %@))(allow file-read* (subpath %@))", quoted(name), quoted(app)];
+    }
+    work(talk, @"/usr/bin/sandbox-exec", @[@"-p", rules, @"/usr/bin/osascript", @"-"], p[0], nil);
+}
+
+// --- The program itself
+
+static NSString *real(NSString *path) {
+    char out[PATH_MAX];
+    return realpath(path.fileSystemRepresentation, out) ? [NSFileManager.defaultManager stringWithFileSystemRepresentation:out length:strlen(out)] : path;
+}
+
+// The rules for the extension in `folder`: it reads the system and itself, and writes to `kept`. `more` has the folders that it
+// said it needs, each with `r` or `w` in front. It never reads what is secret, links to nothing and starts nothing.
+static NSString *rules_for(NSString *folder, NSString *kept, NSArray<NSString *> *more) {
+    NSMutableString *r = [NSMutableString stringWithFormat:@"(version 1)(deny default)%@(allow process-exec* (literal %@))(allow file-read* (subpath %@))(allow file-read* file-write* (subpath %@))",
+        SYSTEM_READS, quoted([folder stringByAppendingPathComponent:@"run"]), quoted(folder), quoted(kept)];
+    for (NSString *one in more) {
+        if (one.length < 3) continue;
+        NSString *path = quoted(real([one substringFromIndex:1]));
+        [r appendFormat:[one hasPrefix:@"w"] ? @"(allow file-read* file-write* (subpath %@))" : @"(allow file-read* (subpath %@))", path];
+        [r appendFormat:@"(allow file-read-metadata (path-ancestors %@))", path];
+    }
+    NSString *own = folder.stringByDeletingLastPathComponent.stringByDeletingLastPathComponent;
+    [r appendFormat:@"(deny file-read* file-write* (subpath %@))(deny file-write-create (vnode-type SYMLINK))(deny file-link)", quoted([own stringByAppendingPathComponent:@"secrets"])];
+    return r;
+}
+
+static NSData *told(BloodcastTalk *t, NSData *facts) {
+    NSMutableData *all = [NSMutableData data];
+    void (^add)(id) = ^(id one) {
+        BOOL there = [one isKindOfClass:NSData.class];
+        [all appendData:[[NSString stringWithFormat:@"%lld\n", there ? (long long)[one length] : [one longLongValue]] dataUsingEncoding:NSUTF8StringEncoding]];
+        if (there) [all appendData:one];
+    };
+    add(facts);
+    if (t) for (id one in t->came) add(one == NSNull.null ? @-1 : one);
+    return all;
+}
+
+// Starts the program of an extension in its lock. `parts` is its folder and what it is given. It reads `facts` and what came for
+// `talk`, or for 0 nothing more. Returns its run number, or 0 when it did not start.
+uint64_t bloodcast_talk_start(uint64_t talk, const uint8_t *more, size_t more_len, const uint8_t *parts, size_t len, const uint8_t *facts, size_t facts_len) {
+    NSArray<NSString *> *p = parts_of(parts, len);
+    if (p.count < 2 || p.count > 12 || ![p[0] hasPrefix:@"/"]) return 0;
+    NSString *folder = real(p[0]), *kept = [folder stringByAppendingPathComponent:@"kept"];
+    mkdir(kept.fileSystemRepresentation, 0700);
+    // It could have made a link of it, to be let in elsewhere.
+    struct stat st;
+    if (lstat(kept.fileSystemRepresentation, &st) || !S_ISDIR(st.st_mode)) return 0;
+    NSString *rules = rules_for(folder, kept, parts_of(more, more_len)), *program = [folder stringByAppendingPathComponent:@"run"];
+    const char *argv[20] = { "sandbox-exec", "-p", rules.UTF8String, program.fileSystemRepresentation };
+    int n = 4;
+    for (NSUInteger i = 1; i < p.count; i++) argv[n++] = p[i].UTF8String;
+    return bloodcast_spawn_told("/usr/bin/sandbox-exec", (char *const *)argv, told(g_talks[@(talk)], [NSData dataWithBytes:facts length:facts_len]), kept.fileSystemRepresentation);
+}

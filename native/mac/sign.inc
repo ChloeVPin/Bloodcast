@@ -1,6 +1,27 @@
 // Our own signs, the drawings of ../icons.inc, as pixels. Part of bloodcast_mac.m.
 #include "../tile.inc"
 
+// The interface icons, as SVG by name.
+static const struct { const char *name, *svg; } k_icons[] = {
+#include "../own.inc"
+#include "../drawn.inc"
+#include "../icons.inc"
+};
+
+// A sign, or the lines of one that an extension brings: a path of SVG, which begins with M as no name does.
+NSImage *bloodcast_icon_named(NSString *name) {
+    if ([name hasPrefix:@"M"]) {
+        NSCharacterSet *others = [NSCharacterSet characterSetWithCharactersInString:@"MmLlHhVvCcAaZz0123456789 .,-"].invertedSet;
+        if ([name rangeOfCharacterFromSet:others].location != NSNotFound) return nil;
+        return [[NSImage alloc] initWithData:[[NSString stringWithFormat:@"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"#000\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"%@\"/></svg>", name] dataUsingEncoding:NSUTF8StringEncoding]];
+    }
+    for (size_t i = 0; i < sizeof k_icons / sizeof *k_icons; i++) {
+        if (![name isEqualToString:@(k_icons[i].name)]) continue;
+        return [[NSImage alloc] initWithData:[NSData dataWithBytes:k_icons[i].svg length:strlen(k_icons[i].svg)]];
+    }
+    return nil;
+}
+
 // The coverage of icon `name` at `pt` points in the middle of a side x side box, one byte per pixel. On whole pixels: macOS makes
 // a picture of the drawing first, and between them it would only blur that.
 static NSData *icon_coverage(NSString *name, double pt, double scale, size_t side) {
