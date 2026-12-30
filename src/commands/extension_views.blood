@@ -145,7 +145,7 @@ pub fn lay_extension_page(mut s: State, width: |str, ui.Font| -> f32) {
     let blocks: Vec<(LogKind, str)> = []
     let find = if s.extending.view.from_row is .None && is_live(s) { "" } else { s.query.clone() }
     markdown_blocks(mut blocks, s.extending.view.body, find, false, |_| false)
-    s.log.page = log_page(blocks, width)
+    s.log.page = log_page(blocks, s.tongue.right, width)
     s.log.stale = false
     normalize(mut s)
 }
