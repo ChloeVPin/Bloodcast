@@ -4,6 +4,11 @@ namespace bloodcast
 pub struct ExtensionView {
     pub filters: Vec<(str, str)> = []
     pub answers: Vec<(str, str)> = []
+    /// Which of them are files that the user chose.
+    pub files: Vec<str> = []
+    pub apps: Vec<str> = []
+    /// The secrets among them. In `answers` stand only their names.
+    pub typed: Vec<TypedSecret> = []
     /// When the last answer first stood on screen, in nanoseconds.
     pub heard: u64 = 0
     pub page: ExtensionRow = ExtensionRow { title: "" }
@@ -12,6 +17,16 @@ pub struct ExtensionView {
     pub before_asking: Option<ReturnTo> = Option.None
     pub doing: Option<ExtensionAct> = Option.None
     pub caret: u64 = 0
+    /// What is written into the question for a long text.
+    pub long: Editor = Editor {}
+    /// How many pages came after the first, and while they are made anew those that are there, and how many are still to come.
+    pub pages: u64 = 0
+    pub anew: Vec<Told> = []
+    pub left: u64 = 0
+    /// How many pages came since the user moved, and where the selection and the list stood then.
+    pub unseen: u64 = 0
+    pub stood: u64 = 0
+    pub stood_at: f32 = 0.0
 }
 
 /// The first occurrence of each value is the one shown in the menu.
@@ -49,7 +64,7 @@ fn matching_extension_row(s: State, item: ResultItem) -> Option<u64> {
 
 /// A slow answer cannot cause a second request while the first one is still on its way.
 pub fn extension_due(mut s: State, now: u64) -> bool {
-    if !is_extending(s) || is_busy(s) || s.menu.open || s.extending.told.again == 0u64 { return false }
+    if !is_extending(s) || is_busy(s) || s.menu.open || s.extending.told.again == 0u64 || s.extending.view.pages > 0u64 { return false }
     if s.extending.view.heard == 0u64 { s.extending.view.heard = now }
     now - s.extending.view.heard >= s.extending.told.again
 }
@@ -58,9 +73,11 @@ pub fn extension_due(mut s: State, now: u64) -> bool {
 fn read_act(mut actions: Vec<ExtensionAct>, word: str, rest: str) {
     let n = actions.len()
     if act_kind(word) is .Some(kind) {
-        if n < MOST_ACTS { actions.push(ExtensionAct { kind, value: unwritten(rest), asks: word == "ask", hidden: word == "copy-secret" }) }
+        if n < MOST_ACTS { actions.push(ExtensionAct { kind, value: unwritten(rest), asks: word is "ask" | "clear-clipboard", hidden: word == "copy-secret" }) }
     } else if n > 0u64 && word == "label" {
         actions[n - 1u64].label = one_line(unwritten(rest), 60u64)
+    } else if n > 0u64 && word == "with" {
+        actions[n - 1u64].with = unwritten(rest)
     } else if n > 0u64 && actions[n - 1u64].kind is .Do {
         read_question(mut actions[n - 1u64].questions, word, rest)
     }
@@ -190,8 +207,10 @@ priv fn read_question(mut questions: Vec<Question>, word: str, rest: str) {
         "start" => questions[i].otherwise = .Some(unwritten(rest))
         "about" => questions[i].about = one_line(unwritten(rest), 200u64)
         "link" => questions[i].link = rest.clone()
+        "site" => questions[i].sites.push(rest.clone())
         "choice" => {
-            let (value, title) = word_and_text(rest)
+            let (value, named) = word_and_text(rest)
+            let title = one_line(named, 400u64)
             if title.len() == 0u64 || questions[i].choices.len() >= 500u64 || questions[i].choices.contains(title) { return }
             questions[i].choices.push(title)
             questions[i].values.push(unwritten(value))
@@ -214,13 +233,19 @@ fn ask_extension(mut s: State, what: ExtensionAct) {
         return
     }
     let name = if what.label.len() > 0u64 { what.label.clone() } else { extension_place(s).title }
-    begin_questions(mut s, Template { name, then: .Run }, what.questions)
     s.extending.view.doing = .Some(what.clone())
+    begin_questions(mut s, Template { name, then: .Run }, what.questions)
 }
 
 fn begin_questions(mut s: State, what: Template, asked: Vec<Question>) {
     let questions = asked.clone()
     for q in mut questions {
+        // Its program can't choose a file or an app for the user, nor put another in the place of the one that was chosen.
+        if q.kind is "file" | "app" | "browser" {
+            if !(what.then is .SetUp) { q.otherwise = .None }
+            q.choices = []
+            q.values = []
+        }
         if q.kind == "switch" {
             q.choices = ["Yes", "No"]
             q.values = ["yes", "no"]
@@ -232,29 +257,54 @@ fn begin_questions(mut s: State, what: Template, asked: Vec<Question>) {
     s.asking = Asking { what: what.clone(), questions }
     s.log.on = false
     s.query = ""
+    begin_long(mut s, .None)
     s.views += 1
     restart(mut s)
 }
 
-priv fn end_questions(mut s: State) {
+fn end_questions(mut s: State) {
     let .Some(place) = s.extending.view.before_asking.clone() else { return }
     s.extending.view.before_asking = .None
     s.extending.view.doing = .None
+    s.extending.view.long = Editor {}
     s.asking = Asking {}
     s.log.on = s.extending.view.body.len() > 0u64
     resume_view(mut s, place)
 }
 
+/// What was answered so far, as the extension is told it.
+fn given_answers(s: State) -> Vec<(str, str)> {
+    let out: Vec<(str, str)> = []
+    for i in 0..s.asking.what.answers.len() {
+        let q = s.asking.questions[i]
+        let said = s.asking.what.answers[i].1.clone()
+        out.push((q.key.clone(), if q.choices.find_index(|c| c == said) is .Some(at) { q.values[at].clone() } else { said }))
+    }
+    out
+}
+
 fn finish_extension_questions(mut s: State, answer: str) -> bool {
     if !is_extending(s) || !is_asking(s) || s.asking.what.answers.len() + 1u64 != s.asking.questions.len() { return false }
-    let answers: Vec<(str, str)> = []
-    for i in 0..s.asking.questions.len() {
-        let q = s.asking.questions[i]
-        let said = if i < s.asking.what.answers.len() { s.asking.what.answers[i].1.clone() } else { answer.clone() }
-        let value = if q.choices.find_index(|c| c == said) is .Some(at) { q.values[at].clone() } else { said }
-        answers.push((q.key.clone(), value))
-    }
+    s.asking.what.answers.push((question(s).key, answer.clone()))
+    let answers = given_answers(s)
+    s.delivery.draft = Draft {}
     if is_setting_up(s) { finish_setup(mut s, answers); return true }
+    let files: Vec<str> = []
+    let apps: Vec<str> = []
+    let typed: Vec<TypedSecret> = []
+    for q in s.asking.questions {
+        if q.kind == "secret" { for a in mut answers { if a.0 == q.key && a.1.len() > 0u64 {
+            let said = a.1.clone()
+            let name = "${s.delivery.mark}:${q.key}"
+            a.1 = answer_sign(name)
+            typed.push(TypedSecret { key: name, value: said, sites: q.sites.clone() })
+        } } }
+        if q.kind == "file" { files.push(one_of(answers, q.key)) }
+        if q.kind is "app" | "browser" { apps.push(one_of(answers, q.key)) }
+    }
+    s.extending.view.files = files
+    s.extending.view.apps = apps
+    s.extending.view.typed = typed
     s.extending.view.answers = answers
     s.extending.errand = s.extending.view.doing.clone()
     end_questions(mut s)
@@ -319,11 +369,38 @@ pub struct Delivery {
     pub hidden: str = ""
     /// What was answered for the settings of an extension, by its ID, until it is written.
     pub settings: Option<(str, Vec<(str, str)>)> = Option.None
+    pub signing: Signing = Signing {}
+    pub renewing: Option<Renewal> = Option.None
+    /// What the user is asked to allow, and the extension that is to forget what was.
+    pub permit: Option<Permit> = Option.None
+    pub forgets: str = ""
+    /// The apps that the user chose for what is done now.
+    pub apps: Vec<str> = []
+    /// The secrets that the user typed for it.
+    pub typed: Vec<TypedSecret> = []
+    /// Stands in their names. By chance, so that no site can write one into what it says.
+    pub mark: str = ""
+    /// The extension that is to run by itself from now on, or no more, what is due, and the minute that was looked at last.
+    pub turns: str = ""
+    pub due: Vec<ExtensionPlace> = []
+    pub minute: i64 = 0
+    /// What was typed last into a sheet, by the name of its question, until it is handed over.
+    pub draft: Draft = Draft {}
+    /// In the self-check: since when its own extension is run in earnest, or 0.
+    pub earnest: u64 = 0
 }
+
+/// Whether nothing is done in earnest: in the self-check, but for the extension that it brings along.
+fn only_shows(s: State) -> bool { s.sandbox && s.delivery.earnest == 0u64 }
 
 /// Whether `text`, which is copied now, is a password or the like.
 pub fn is_hidden(s: State, text: str) -> bool {
     text.len() > 0u64 && (text == s.chance.secret || text == s.delivery.hidden || s.extending.told.rows.any(|r| r.acts.any(|a| a.hidden && a.value == text)))
+}
+
+/// Make up a new mark once a secret is asked for.
+fn poll_mark(mut s: State) needs { std.sys.Random } {
+    if secret_question(s) && s.delivery.mark.len() == 0u64 { s.delivery.mark = std.enc.hex_str((try std.sys.Random.bytes(12u64)).ok() ?? []) }
 }
 
 fn queue_quiet(mut s: State, p: ExtensionPlace) {
@@ -340,13 +417,17 @@ pub fn extension_request(mut s: State, p: ExtensionPlace, given: str, doing: Opt
     } else {
         facts.push(extension_facts(s))
     }
+    let e = extension_of(s, p.extension) ?? Extension { id: "", name: "" }
+    let files = chosen_files(e, given, if p.quiet { [] } else { s.extending.view.files.clone() })
     if doing is .Some(value) {
         s.delivery.owner = p.extension.clone()
         s.delivery.name = p.title.clone()
-        if !p.quiet { s.extending.errand = .None; s.extending.view.answers = [] }
-        return Thinking { extension: p.extension.clone(), parts: "do\0${p.command}\0$value\0", given: facts }
+        s.delivery.apps = if p.quiet { [] } else { s.extending.view.apps.clone() }
+        s.delivery.typed = if p.quiet { [] } else { s.extending.view.typed.clone() }
+        if !p.quiet { s.extending.view.typed = []; s.extending.errand = .None; s.extending.view.answers = []; s.extending.view.files = []; s.extending.view.apps = [] }
+        return Thinking { extension: p.extension.clone(), parts: "do\0${p.command}\0$value\0", given: facts, files, typed: s.delivery.typed.clone() }
     }
-    Thinking { extension: p.extension.clone(), parts: extension_question(s), asked: asked_of(s), given: facts }
+    Thinking { extension: p.extension.clone(), parts: extension_question(s), asked: asked_of(s), given: facts, files }
 }
 
 fn errand_problem(mut s: State, problem: str) needs { Native } {
@@ -356,17 +437,30 @@ fn errand_problem(mut s: State, problem: str) needs { Native } {
 }
 
 fn finish_errand(mut s: State, told: Told, code: u64) {
+    if s.status == SENDING { say(mut s, "") }
     let here = is_extending(s) && (s.delivery.owner.len() == 0u64 || extension_place(s).extension == s.delivery.owner)
     if here { s.extending.stale = true }
     if code == 0u64 {
-        for a in told.actions {
+        for said in told.actions {
+            // It can have copied what was typed without knowing it.
+            let a = said.clone()
+            if a.kind is .Copy | .Paste && s.delivery.typed.any(|t| a.value.contains(answer_sign(t.key))) {
+                a.value = with_secrets(a.value, pairs_answered(s.delivery.typed))
+                a.hidden = true
+            }
             if a.hidden { s.delivery.hidden = a.value.clone() }
-            if a.kind is .Copy | .Paste | .Open | .Show { s.delivery.actions.push(action_for(s, a, "")) }
+            if a.kind is .Open { s.delivery.actions.push(opening(s, s.delivery.owner, a)) }
+            if a.kind is .Picture { s.delivery.actions.push(copying_kept(s, s.delivery.owner, a.value)) }
+            if a.kind is .Remind { s.delivery.actions.push(reminding(a.value, s.now)) }
+            if a.kind is .Clear { s.delivery.actions.push(.EmptyClipboard) }
+            if a.kind is .Copy | .Paste | .Show { s.delivery.actions.push(action_for(s, a, "")) }
         }
     }
     let name = s.delivery.name.clone()
     let words = if told.say.len() > 0u64 { told.say.clone() } else if code != 0u64 { "Could not finish with “$name”" } else { "" }
     s.delivery.owner = ""
+    s.delivery.typed = []
+    s.delivery.mark = ""
     if words.len() == 0u64 { return }
     if !here {
         s.told = words
@@ -381,7 +475,7 @@ fn finish_errand(mut s: State, told: Told, code: u64) {
 pub fn next_delivery(mut s: State) {
     if s.delivery.actions.len() == 0u64 { return }
     s.action = s.delivery.actions.remove(0u64) ?? Action.None
-    if s.action is .Copy(_) && is_extending(s) {
+    if s.action is .Copy(_) | .CopyKept(_) && is_extending(s) {
         s.copied = if s.delivery.message.len() > 0u64 { s.delivery.message.clone() } else { "Copied" }
     } else {
         s.tell = s.delivery.message.clone()
@@ -404,25 +498,41 @@ fn allow_pictures(s: State, mut told: Told) {
             if may_ask(e, name) { r.picture = name }
             continue
         }
-        if name.contains(":") || name.contains("\\") || s.own_dir.len() == 0u64 || s.own_dir.contains("\n") { continue }
-        let file = std.text.strip_prefix(name, "kept/") ?? name
-        if file.split("/").any(|p| p == ".." || p == "." || p.len() == 0u64) { continue }
-        r.picture = "${s.own_dir}/extensions/$id/kept\n$file"
+        r.picture = kept_name(s, id, name)
     }
 }
+
+/// The picture `name` of the extension `id` as the native reader takes it, or `""` when that can't be one.
+priv fn kept_name(s: State, id: str, name: str) -> str {
+    if name.len() == 0u64 || name.len() > 2048u64 || name.contains("\0") || name.contains("\n") || name.contains("\r") { return "" }
+    if name.contains(":") || name.contains("\\") || s.own_dir.len() == 0u64 || s.own_dir.contains("\n") { return "" }
+    let file = std.text.strip_prefix(name, "kept/") ?? name
+    if file.split("/").any(|p| p == ".." || p == "." || p.len() == 0u64) { return "" }
+    "${s.own_dir}/extensions/$id/kept\n$file"
+}
+
+/// An alarm at the time that `value` begins with, in seconds since 1970, called what follows. Nothing for one that is over or years away.
+fn reminding(value: str, now: i64) -> Action {
+    let (at, name) = word_and_text(value)
+    let ends = (std.num.parse_u64(at) ?? 0u64).to_i64()
+    if ends <= now || ends - now > 366 * 86400 { return .None }
+    .StartTimer(Timer { name: one_line(name, 60u64), secs: 0, ends })
+}
+
+fn copying_kept(s: State, id: str, name: str) -> Action { .CopyKept(kept_name(s, id, name)) }
 
 pub fn extension_picture(s: State, item: ResultItem) -> Option<ArtSpec> {
     if !(item.kind is .Extended) { return .None }
     let row = s.extending.told.rows.get_view(item.source)?
     if row.picture.len() == 0u64 { return .None }
     let tile = s.extending.told.tiles
-    .Some(ArtSpec { kind: .Picture, name: row.picture.clone(), size: if tile { TILE_W - 2.0 * TILE_PAD } else { ROW_PICTURE }, tall: if tile { TILE_PIC_H } else { ROW_PICTURE } })
+    .Some(ArtSpec { kind: .Picture, name: row.picture.clone(), ink: INK_GLYPH, size: if tile { TILE_W - 2.0 * TILE_PAD } else { ROW_PICTURE }, tall: if tile { TILE_PIC_H } else { ROW_PICTURE } })
 }
 
 fn extension_art(mut out: Vec<ArtSpec>, s: State, item: ResultItem) {
     if extension_picture(s, item) is .Some(picture) {
         out.push(picture.clone())
-        if s.art.find(picture) != ui.ImageId.none() { return }
+        if s.art.find(in_light(picture, is_light(s))) != ui.ImageId.none() { return }
     }
     out.push(row_art(item, s.tongue.right))
 }
@@ -430,7 +540,7 @@ fn extension_art(mut out: Vec<ArtSpec>, s: State, item: ResultItem) {
 /// Use the sign until its picture arrives. Both occupy the same box.
 fn visible_art(s: State, item: ResultItem, tile: bool) -> ArtSpec {
     if item.kind is .Extended {
-        if extension_picture(s, item) is .Some(picture) && s.art.find(picture) != ui.ImageId.none() { return picture }
+        if extension_picture(s, item) is .Some(picture) && s.art.find(in_light(picture, is_light(s))) != ui.ImageId.none() { return picture }
     } else if tile {
         let art = tile_art(item, s.tongue.right)
         return if s.art.lacks(art) { tile_icon(item, s.tongue.right) } else { art }

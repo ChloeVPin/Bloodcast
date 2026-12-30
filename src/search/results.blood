@@ -61,6 +61,9 @@ pub enum Action {
     /// The same for a copied picture, by its number, and for a file.
     CopyPicture(u64)
     PastePicture(u64)
+    /// A picture that an extension keeps: its folder, and the name in it after a line feed.
+    CopyKept(str)
+    EmptyClipboard
     /// Files, with the path of each on a line.
     CopyFile(str)
     PasteFile(str)
@@ -240,12 +243,15 @@ priv fn alias_score(f: Search, key: str) -> i64 {
 
 /// How well `title` fits, or `also`, which counts for less.
 priv fn fit_score(f: Search, s: State, title: str, also: str) -> i64 {
+    // Then `rank` takes everything, however it fits.
+    if f.q.len() == 0u64 { return 0 }
     if f.guess { return guess_score(f.q, plain(title)) }
-    std.num.max<i64>(best_score(f.q, title, also), pinyin_score(s.pinyin, f.q, title))
+    std.num.max<i64>(best_ready(f.q, title, also), pinyin_score(s.pinyin, f.q, title))
 }
 
 /// The same for a text of Bloodcast's own, which has its name in the user's language and in English.
 priv fn own_score(f: Search, s: State, title: str, also: str) -> i64 {
+    if f.q.len() == 0u64 { return 0 }
     let said = s.tongue.word(title)
     let fit = fit_score(f, s, title, also)
     if said == title { fit } else { std.num.max<i64>(fit, fit_score(f, s, said, "")) }
@@ -453,8 +459,7 @@ priv fn add_system(mut out: Vec<ResultItem>, s: State, f: Search, every: bool) {
         let key = "sys:${c.1}"
         // Third Fourth is no third. Those that fit about as well stay in their order: left before right.
         let fourth = c.1.ends_with("Fourth")
-        let also = also_called(WINDOW_WORDS, c.1)
-        let fit = own_score(f, s, c.1, if also.len() > 0u64 { "Window Snap Tile Resize, $also" } else { "Window Snap Tile Resize" })
+        let fit = if f.q.len() == 0u64 { 0 } else { own_score(f, s, c.1, "Window Snap Tile Resize, ${window_words(c.0)}") }
         let .Some(score) = rank(f, fit - fit % 10, if fourth { -180 } else { -30 }, key) else { continue }
         add(mut out, ResultItem { kind: .System, title: c.1.clone(), note: "Window", payload: c.2.clone(), action: .Arrange(c.0), score, key, section: "Windows" })
     }
@@ -613,7 +618,7 @@ priv fn add_all(mut out: Vec<ResultItem>, s: State, f: Search, every: bool) {
     if every || s.prefs.commands {
         add_commands(mut out, s, f)
         add_scripts(mut out, s, f)
-        add_extensions(mut out, s, f)
+        add_extensions(mut out, s, f, every)
     }
     if every || s.prefs.shortcuts { add_shortcuts(mut out, s, f) }
     add_builtin(mut out, s, f)

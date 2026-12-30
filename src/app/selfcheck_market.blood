@@ -17,8 +17,14 @@ priv fn example_market(mut s: State) {
         list.push("extension $id\nname $name\nabout $what\nicon $icon\nversion 1.2.0\nby Robin\n${needs}command open $name\nfile macos-arm64 125000 ${"ab".repeat(32u64)} $id/run\nlicense MIT\nkind $group\n")
     }
     s.market.catalog = read_market(list, "macos-arm64") ?? Catalog {}
-    if read_extension("shades", "name Color Shades\nversion 1.0.0\ncommand open Color Shades\n") is .Some(e) { s.extensions.push(e) }
-    if read_extension("filler", "name Filler Text\nversion 1.2.0\ncommand open Filler Text\n") is .Some(e) { s.extensions.push(e) }
+    if read_extension("shades", "name Color Shades\nversion 1.0.0\ncommand open Color Shades\n") is .Some(e) {
+        e.from_market = true
+        s.extensions.push(e)
+    }
+    if read_extension("filler", "name Filler Text\nversion 1.2.0\ncommand open Filler Text\n") is .Some(e) {
+        e.from_market = true
+        s.extensions.push(e)
+    }
 }
 
 fn check_market(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native, std.sys.Stdio } {
@@ -60,7 +66,7 @@ fn check_market(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.Win
             update(mut s, .ActivateSelected)
         }
         _ => {
-            expect(mut c, "an extension says what it would use", s.market.review is .Some(_) && s.results.len() == 8u64 && s.market.pending is .None)
+            expect(mut c, "an extension says what it would use", s.market.review is .Some(_) && s.results.len() == 9u64 && s.market.pending is .None)
             save_palette(mut c, s, p, "109-market-access")
             update(mut s, .Back)
             s.extensions = []

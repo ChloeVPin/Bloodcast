@@ -56,7 +56,7 @@ fn check_extension(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.
             s.dirty = true
         }
         163 => {
-            expect(mut c, "the extension shows small pictures on a grid", is_grid(s) && s.sel == 1u64 && s.results.len() == 6u64 && extension_picture(s, s.results[1]) is .Some(pic) && s.art.find(pic) != ui.ImageId.none())
+            expect(mut c, "the extension shows small pictures on a grid", is_grid(s) && s.sel == 1u64 && s.results.len() == 6u64 && extension_picture(s, s.results[1]) is .Some(pic) && s.art.find(in_light(pic, is_light(s))) != ui.ImageId.none())
             save_palette(mut c, s, p, "95-extension-tiles")
             update(mut s, .ActivateSelected)
             s.dirty = true
@@ -85,7 +85,7 @@ fn check_extension(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.
             save_palette(mut c, s, p, "99-extension-secret")
             s.extensions = []
             update(mut s, .ActivateSelected)
-            expect(mut c, "the command is told the answers once", extension_facts(s) == "filter saved\nanswer format png\nanswer token example token\n")
+            expect(mut c, "the command is told the answers once", extension_facts(s).starts_with("filter saved\nanswer format png\nanswer token {secret:answer:") && !extension_facts(s).contains("example"))
             if s.own_dir.starts_with(std.path.join(std.sys.temp_dir(), "bloodcast-pictures-")) { expect(mut c, "the sample pictures were removed", (try std.sys.Fs.remove_tree(s.own_dir)) is .Ok) }
             s.own_dir = ""
             update(mut s, .SetMode(.All))

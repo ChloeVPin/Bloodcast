@@ -130,9 +130,18 @@ fn row_word(mut v: ui.View<Msg>, s: State, item: ResultItem, on: bool, font: ui.
         does = "  ·  $does"
         // Nor does it say Open twice, as after “Open · 3 days ago”.
         if item.kind is .Extended && ("${said_note(s, item)} ".starts_with("${s.tongue.say(primary_label(s, item))} ") || room < v.measure_text("${said_note(s, item)}$does", font)) { does = "" }
+        if item.kind is .Extended && is_crowded(mut v, s, item, "${said_note(s, item)}$does", font) { does = "" }
         return "${fit(mut v, said_note(s, item), font, room - v.measure_text(does, font))}$does"
     }
+    if item.kind is .Extended && is_crowded(mut v, s, item, does, font) { return "" }
     fit(mut v, does, font, WORD_ROOM)
+}
+
+/// Whether the words of a row have no room beside `end`. Then a long title gets that of what Return does, which the footer says too.
+fn is_crowded(mut v: ui.View<Msg>, s: State, item: ResultItem, end: str, font: ui.Font) -> bool {
+    let line = row_line(s, item)
+    let beside = if line.len() > 0u64 { v.measure_text(line, font) + 12.0 } else { 0.0 }
+    v.measure_text(said_title(s, item), ui.Font.sized(13.0, TYPE_TITLE)) + beside > WIN_W - TITLE_X - EDGE - KEY_ROOM - 16.0 - v.measure_text(end, font)
 }
 
 /// How wide the word at the end of a row is. What an extension says is cut where it is cut on the chosen row, or it would move
@@ -222,6 +231,7 @@ pub fn shows_hints(s: State) -> bool { is_inside(s) || is_typing_line(s) || is_w
 pub fn key_hints(s: State) -> Vec<(str, str)> {
     let out: Vec<(str, str)> = []
     if extension_page(s) { return page_hints(s) }
+    if asks_long(s) { return long_hints(s) }
     if is_reading(s) {
         if s.log.page.parts.len() > 1u64 { out.push(("⇥", "Next Part")) }
         if filters_now(s).len() > 0u64 { out.push(("⌘P", "Versions")) }
@@ -334,6 +344,7 @@ fn palette_grip(s: State, w: ui.Scene<Msg>, x: f32, y: f32) -> bool {
     if y >= WIN_H - strip_h(s) { return !within(w, footer_id().child("news").child("update"), x, y) }
     if previewing(s) { return false }
     if is_reading(s) { return !within(w, main_id().child("body"), x, y) }
+    if asks_long(s) { return !within(w, main_id().child("long").child("sheet"), x, y) }
     if s.results.len() == 0u64 { return true }
     // Beside the list is what the chosen row holds.
     x < (if s.mode.has_preview() { NARROW_W } else { WIN_W }) && row_at(s, x, y) is .None
@@ -701,7 +712,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                     draw_filter(s, mut v)
                 }
             }
-            if coming(s) || is_bar(s) {
+            if asks_long(s) { draw_long(mut v, s, view_st) } else if coming(s) || is_bar(s) {
                 // A bar shows nothing else, or Spotlight or the app answers in a moment. Words that flash by would only be in the way.
                 v.spacer("wait", .Fill, .Fill)
             } else if is_reading(s) && (s.log.stale || s.log.page.lines.len() > 0u64) {

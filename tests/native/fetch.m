@@ -5,6 +5,7 @@
 #include <stdatomic.h>
 #include "stand_ins.inc"
 #include "../../native/kept_picture.inc"
+#include "../../native/drawn_picture.inc"
 
 uint64_t bloodcast_trash(const uint8_t *path, size_t n) { (void)path, (void)n; return 0; }
 
@@ -108,6 +109,45 @@ static void check_pictures(void) {
     [fs removeItemAtPath:root error:nil];
 }
 
+static bool drawing(const char *text) { return is_drawing((const uint8_t *)text, strlen(text)); }
+
+// A drawing of `count` parts, each of which shows the one before it `many` times.
+static NSString *nested(int count, int many) {
+    NSMutableString *all = [@"<svg viewBox='0 0 9 9'><mask id='m0'><rect width='9' height='9'/></mask>" mutableCopy];
+    for (int i = 1; i <= count; i++) {
+        [all appendFormat:@"<mask id='m%d'>", i];
+        for (int k = 0; k < many; k++) [all appendFormat:@"<rect width='9' height='9' mask='url(#m%d)'/>", i - 1];
+        [all appendString:@"</mask>"];
+    }
+    return [all stringByAppendingFormat:@"<rect mask='url(#m%d)'/></svg>", count];
+}
+static NSString *times(int many, NSString *what) { return [@"" stringByPaddingToLength:what.length * (NSUInteger)many withString:what startingAtIndex:0]; }
+
+// Nobody can stop one that is being drawn, so none may take long.
+static void check_long_drawings(void) {
+    check(!drawing(nested(9, 8).UTF8String) && !drawing(nested(12, 2).UTF8String), "a drawing without an end was taken");
+    check(drawing(nested(3, 2).UTF8String), "one with a few masks was not");
+    for (NSString *bad in @[@"<filter id='f'/>", @"<x:filter id='f'/>", @"<image href='data:image/png;base64,AAAA'/>", @"<g fill='u&#114;l(#m)'/>", @"<style>g{mask:\\75rl(#m)}</style>"])
+        check(!drawing([NSString stringWithFormat:@"<svg>%@</svg>", bad].UTF8String), "one with something heavy in it was taken");
+    NSString *shade = @"<linearGradient id=\"a\"><stop/></linearGradient>", *mask = @"<mask id=\"m\"><g/></mask>";
+    check(drawing([NSString stringWithFormat:@"<svg>%@%@</svg>", shade, times(400, @"<path fill=\"url(#a)\"/>")].UTF8String), "many shapes with one shade were not taken");
+    check(!drawing([NSString stringWithFormat:@"<svg>%@<mask id=\"a\"/>%@</svg>", shade, times(400, @"<path fill=\"url(#a)\"/>")].UTF8String), "a mask went by the name of a shade");
+    check(drawing([NSString stringWithFormat:@"<svg><style>.a, .b{mask:url(#m)}</style>%@<g class=\"a\"/>%@</svg>", mask, times(400, @"<g/>")].UTF8String), "a style for one shape was not taken");
+    check(!drawing([NSString stringWithFormat:@"<svg><style>.a g{mask:url(#m)}</style>%@<g class=\"a\">%@</g></svg>", mask, times(400, @"<g/>")].UTF8String), "a style for all shapes was");
+    check(is_like_drawing((const uint8_t *)"\n<x", 3) && is_like_drawing((const uint8_t *)"\x1F\x8B..", 4) && is_like_drawing((const uint8_t *)"\xFF\xFE<\0", 4), "one that hides was not seen");
+    check(!is_like_drawing((const uint8_t *)"\xFF\xD8\xFF", 3) && !is_like_drawing((const uint8_t *)"\x89PNG", 4) && !is_like_drawing((const uint8_t *)"GIF8", 4), "a photo was taken for a drawing");
+}
+
+// What is a drawing, and which of them are signs in one color.
+static void check_drawings(void) {
+    check(drawing("\n<?xml version=\"1.0\"?><!-- made by hand --><svg></svg>") && drawing("<svg viewBox=\"0 0 1 1\"/>"), "a drawing was not seen as one");
+    check(!drawing("\x89PNG <svg") && !drawing("<html></html>") && !drawing("<!DOCTYPE svg [<!ENTITY a \"aa\">]><svg>&a;</svg>") && !drawing(""), "something else was taken for a drawing");
+    uint8_t black[] = { 0, 0, 0, 255, 0, 0, 0, 0, 200, 0, 0, 20 }, red[] = { 200, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0 }, none[12] = {};
+    check(is_sign(black, 3) && !is_sign(red, 3) && !is_sign(none, 3), "a sign in one color was not told from a picture");
+    in_ink(black, 2, 0x102030);
+    check(black[0] == 0x10 && black[2] == 0x30 && black[3] == 255 && black[4] == 0 && black[7] == 0, "a sign did not get its ink");
+}
+
 int main(void) {
     @autoreleasepool {
         g_plain = (void *)method_setImplementation(class_getClassMethod(NSURLSessionConfiguration.class, @selector(ephemeralSessionConfiguration)), (IMP)made_up);
@@ -118,7 +158,7 @@ int main(void) {
         check(get(@"/long", 1 << 20) == -1 && g_sent < 8 << 20, "a server that says how much it sends was listened to");
         check(get(@"/endless", 1 << 20) == -1 && g_sent < 8 << 20, "a server that sends on and on was listened to");
     }
-    @autoreleasepool { check_wanted(); check_pictures(); }
+    @autoreleasepool { check_wanted(); check_pictures(); check_drawings(); check_long_drawings(); }
     if (!g_failed) puts("fetch ok");
     return g_failed;
 }

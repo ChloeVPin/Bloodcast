@@ -538,6 +538,19 @@ msgstr "নভেম্বর"
 msgid "of December"
 msgstr "ডিসেম্বর"
 
+#. What has to be filled in before one can sign in, as settings that stand before the account. Their names have a dot, which no other name can have: the program is never told them, and can't ask for them to be filled in anywhere.
+#. {1} is a name or a text of the user’s, left as it is: comes_back(x.account.port)
+msgid "Register an app there that leads back to {1}"
+msgstr "সেখানে এমন একটি অ্যাপ নিবন্ধন করুন যা {1}-এ ফিরে আসে"
+
+#. What has to be filled in before one can sign in, as settings that stand before the account. Their names have a dot, which no other name can have: the program is never told them, and can't ask for them to be filled in anywhere.
+msgid "Client ID"
+msgstr "ক্লায়েন্ট আইডি"
+
+#. What has to be filled in before one can sign in, as settings that stand before the account. Their names have a dot, which no other name can have: the program is never told them, and can't ask for them to be filled in anywhere.
+msgid "Client Secret"
+msgstr "ক্লায়েন্ট সিক্রেট"
+
 #. Take what commands print since the last turn, and see which have ended.
 #, fuzzy
 msgid "Could not copy it. Try again"
@@ -1557,7 +1570,7 @@ msgstr "ভিউ"
 msgid "Could not be saved. What you typed is still here"
 msgstr "সেভ করা যায়নি। আপনার লেখা এখানেই আছে"
 
-#. Do what the user did. `cell` is how far one letter goes, as only what draws it knows.
+#. Do what the user did. `cell` is how far one letter goes.
 #, fuzzy
 msgid "Commands and links"
 msgstr "কমান্ড ও লিংক"
@@ -1800,6 +1813,28 @@ msgstr "টেক্সট পড়ার প্রস্তুতি চলছ
 msgid "Reading text, {1} left"
 msgstr "টেক্সট পড়া হচ্ছে, {1}টি বাকি"
 
+#. For the menu of an extension.
+msgid "Stop Running in the Background"
+msgstr "ব্যাকগ্রাউন্ডে চালানো বন্ধ করুন"
+
+#. For the menu of an extension.
+msgid "Run in the Background"
+msgstr "ব্যাকগ্রাউন্ডে চালান"
+
+#. Turn it on or off, once that was chosen.
+msgid "It runs in the background now"
+msgstr "এটি এখন ব্যাকগ্রাউন্ডে চলছে"
+
+#. Turn it on or off, once that was chosen.
+msgid "It runs only when you open it"
+msgstr "এটি শুধু খুললেই চলে"
+
+#. Turn it on or off, once that was chosen.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "{1}-এ সেভ করা যায়নি"
+
 #. A heading for examples of what can be typed: sums, units, dates
 #, fuzzy
 msgid "Answers"
@@ -2005,6 +2040,11 @@ msgstr "Bloodcast গাইড"
 msgid "Everything it can do, on GitHub"
 msgstr "এটি যা যা পারে, সব GitHub-এ"
 
+#. Read `many` more. Whether that were the last ones.
+#. {1} is a name or a text of the user’s, left as it is: head_of(name, 60u64)
+msgid "The extension “{1}” can’t be used"
+msgstr "“{1}” এক্সটেনশনটি ব্যবহার করা যাচ্ছে না"
+
 #. End a menu with the way to the settings of the extension that `p` is in, if it has any.
 #, fuzzy
 msgid "Settings"
@@ -2020,15 +2060,9 @@ msgid "Remove"
 msgstr "বাদ দিন"
 
 #. Where to get what is asked for. It stands below the answers until something is typed.
-#. {1} is a name or a text of the user’s, left as it is: host[0u64..end]
+#. {1} is a name or a text of the user’s, left as it is: host
 msgid "Get it at {1}"
 msgstr "{1} থেকে নিন"
-
-#. Keep what was answered, and use it from now on.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not save to {1}"
-msgstr "{1}-এ সেভ করা যায়নি"
 
 #. A key that goes to the next part of the notes
 #, fuzzy
@@ -2046,7 +2080,15 @@ msgstr "ফোল্ডার"
 msgid "Could not finish with “{1}”"
 msgstr "“{1}” শেষ করা যায়নি"
 
-#. The commands of all extensions.
+#. What `act` is called where the extension gives it no name.
+msgid "Clear Clipboard"
+msgstr "ক্লিপবোর্ড মুছুন"
+
+#. What `act` is called where the extension gives it no name.
+msgid "Remind Me"
+msgstr "আমাকে মনে করিয়ে দিন"
+
+#. The commands of extensions that fit, the best of them, or with `every` all.
 msgid "Extension"
 msgstr "এক্সটেনশন"
 
@@ -2063,11 +2105,6 @@ msgstr "কোনো ফলাফল নেই"
 #, fuzzy
 msgid "Nothing here matches “{1}”"
 msgstr "এখানে “{1}”-এর সাথে কিছু মেলে না"
-
-#. Load the extensions that are there. What is not whole adds a line to `problems`.
-#. {1} is a name or a text of the user’s, left as it is: head_of(e.name, 60u64)
-msgid "The extension “{1}” can’t be used"
-msgstr "“{1}” এক্সটেনশনটি ব্যবহার করা যাচ্ছে না"
 
 #. Ask for the new name of the file at `path`, beginning with the one it has.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(path), 40u64)
@@ -2638,6 +2675,11 @@ msgstr "এই নোটগুলো Bloodcast-এর সাথেই এসে�
 msgid "What’s New in {1}"
 msgstr "{1}-এ নতুন কী আছে"
 
+#. A key that goes back
+#, fuzzy
+msgid "Go Back"
+msgstr "ফিরে যান"
+
 #. Rows for the found files. Until the answer to the newest letters or filter comes, those that no longer fit are left out, so that Return never opens one of them.
 #, fuzzy
 msgid "Recent"
@@ -2807,9 +2849,12 @@ msgid "Read the clipboard"
 msgstr "ক্লিপবোর্ড পড়া"
 
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
-#, fuzzy
-msgid "Read selected text"
-msgstr "নির্বাচিত লেখা পড়া"
+msgid "Read what is selected"
+msgstr "যা নির্বাচিত তা পড়া"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+msgid "Contact addresses that you type"
+msgstr "আপনার টাইপ করা ঠিকানায় যোগাযোগ করা"
 
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
 #, fuzzy
@@ -2860,20 +2905,27 @@ msgstr "ইনস্টল করা"
 msgid "Updates"
 msgstr "আপডেটসমূহ"
 
-#. Permission scopes are shown in full. A long path continues on the next row.
+#. All that `e` may use, as a text, a sign and what exactly.
+#, fuzzy
+msgid "It can do everything you can"
+msgstr "আপনি যা করতে পারেন, এটি তার সবই করতে পারে"
+
+#. All that `e` may use, as a text, a sign and what exactly.
+msgid "Sign In"
+msgstr "সাইন ইন করুন"
+
+#. The same below its settings, where they were opened to look at them. Nothing can be chosen there.
+#, fuzzy
+msgid "Permissions"
+msgstr "অনুমতি"
+
 #, fuzzy
 msgid "Update"
 msgstr "আপডেট করুন"
 
-#. Permission scopes are shown in full. A long path continues on the next row.
 #, fuzzy
 msgid "Install"
 msgstr "ইনস্টল করুন"
-
-#. Permission scopes are shown in full. A long path continues on the next row.
-#, fuzzy
-msgid "Permissions"
-msgstr "অনুমতি"
 
 #, fuzzy
 msgid "Trash its files, settings and secrets too?"
@@ -3219,6 +3271,16 @@ msgstr "{1}-এ যোগ হয়েছে: {2}"
 msgid "Added"
 msgstr "যোগ হয়েছে"
 
+#. The menu of the apps that open the file at `path`.
+#, fuzzy
+msgid "No app opens this file"
+msgstr "এই ফাইল কোনো অ্যাপে খোলে না"
+
+#. The menu of the apps that open the file at `path`.
+#, fuzzy
+msgid "Open With"
+msgstr "অন্য অ্যাপ দিয়ে খুলুন"
+
 #. The lines about it in the menu of the row at `i`.
 #, fuzzy
 msgid "Move Left"
@@ -3412,11 +3474,6 @@ msgstr "ভেতরে দেখুন"
 #, fuzzy
 msgid "Open in Terminal"
 msgstr "টার্মিনালে খুলুন"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open With"
-msgstr "অন্য অ্যাপ দিয়ে খুলুন"
 
 #. The macOS feature that previews a file: use the name that macOS gives it
 #, fuzzy
@@ -3726,11 +3783,6 @@ msgstr "ব্যবহারের ইতিহাস মোছা হয়ে
 
 #. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
 #, fuzzy
-msgid "No app opens this file"
-msgstr "এই ফাইল কোনো অ্যাপে খোলে না"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#, fuzzy
 msgid "Image {1} × {2}"
 msgstr "ছবি {1} × {2}"
 
@@ -3783,6 +3835,32 @@ msgstr "সাইজ"
 #, fuzzy
 msgid "Close Preview"
 msgstr "প্রিভিউ বন্ধ করুন"
+
+#. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
+msgid "Nobody vouches for this device. Is it yours?"
+msgstr "কেউ এই ডিভাইসের নিশ্চয়তা দেয় না। এটি কি আপনার?"
+
+#. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
+msgid "Do you want to contact this address?"
+msgstr "এই ঠিকানায় যোগাযোগ করতে চান?"
+
+#. For the menu of an extension.
+msgid "Forget Allowed Addresses"
+msgstr "অনুমোদিত ঠিকানা ভুলে যান"
+
+#. Forget what was allowed, once that was chosen.
+msgid "Allowed addresses forgotten"
+msgstr "অনুমোদিত ঠিকানা ভুলে যাওয়া হয়েছে"
+
+#. Go on with what `t` asked for, once the user has answered or left the question.
+#. {1} is a name or a text of the user’s, left as it is: host
+msgid "You did not allow {1}"
+msgstr "আপনি {1}-কে অনুমতি দেননি"
+
+#. Whether a device that `t` asked has a certificate that has to be allowed first, or is another one than it was.
+#. {1} is a name or a text of the user’s, left as it is: host
+msgid "The certificate of {1} has changed"
+msgstr "{1}-এর সার্টিফিকেট বদলে গেছে"
 
 #. Put the volume that `typed` says in the place of the few that are always there.
 #, fuzzy
@@ -5033,6 +5111,67 @@ msgstr "চালিয়ে যান"
 msgid "Run a Command"
 msgstr "কমান্ড চালান"
 
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Waiting for your browser"
+msgstr "আপনার ব্রাউজারের জন্য অপেক্ষা করা হচ্ছে"
+
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Open the Page Again"
+msgstr "পৃষ্ঠাটি আবার খুলুন"
+
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Sign In Again"
+msgstr "আবার সাইন ইন করুন"
+
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Sign Out"
+msgstr "সাইন আউট করুন"
+
+#. Forget what the account of the extension `id` has.
+msgid "Signed out"
+msgstr "সাইন আউট হয়েছে"
+
+#. The way out of each account that is signed in to, for the menu of an extension.
+#. {1} is a name or a text of the user’s, left as it is: head_of(x.account.name, 40u64)
+msgid "Sign Out of {1}"
+msgstr "{1} থেকে সাইন আউট করুন"
+
+#. Do the next step of signing in, once it can be done.
+msgid "Signing in was cancelled"
+msgstr "সাইন ইন বাতিল করা হয়েছে"
+
+msgid "Fill in the client ID first"
+msgstr "আগে ক্লায়েন্ট আইডি পূরণ করুন"
+
+msgid "You can close this page"
+msgstr "আপনি এই পৃষ্ঠাটি বন্ধ করতে পারেন"
+
+#. {1} is a name or a text of the user’s, left as it is: a.port
+msgid "Another app uses port {1}"
+msgstr "অন্য একটি অ্যাপ {1} পোর্ট ব্যবহার করছে"
+
+msgid "Could not open your browser"
+msgstr "আপনার ব্রাউজার খোলা যায়নি"
+
+msgid "Nobody signed in within 5 minutes"
+msgstr "৫ মিনিটের মধ্যে কেউ সাইন ইন করেনি"
+
+msgid "Signing in was refused"
+msgstr "সাইন ইন প্রত্যাখ্যাত হয়েছে"
+
+#. {1} is a name or a text of the user’s, left as it is: host_of(address)
+#. {2} is a name or a text of the user’s, left as it is: head_of(one_line(why, 80u64), 80u64)
+msgid "{1} refused it: {2}"
+msgstr "{1} এটি প্রত্যাখ্যান করেছে: {2}"
+
+#. {1} is a name or a text of the user’s, left as it is: host_of(a.tokens)
+msgid "Could not reach {1}"
+msgstr "{1}-এ পৌঁছানো যায়নি"
+
+#. Keep what there is now, and go on where it was asked for.
+msgid "Signed in"
+msgstr "সাইন ইন হয়েছে"
+
 #. `translate good morning to german`, or without a language into the one of the browser.
 #. {1} is a name or a text of the user’s, left as it is: head_of(text, 40u64)
 #. {2} is words that are translated as well: named
@@ -5926,6 +6065,18 @@ msgstr "GitHub-এর সাথে সংযোগ করা যায়নি�
 msgid "You have the latest version"
 msgstr "আপনার কাছে সর্বশেষ ভার্সনই আছে"
 
+msgid "Sending…"
+msgstr "পাঠানো হচ্ছে…"
+
+#. The files to choose from: what is selected and what came last into Downloads, those with what is typed in their name, or what is at the path that is typed. A folder leads to what is in it.
+msgid "Selected"
+msgstr "নির্বাচিত"
+
+#. The files to choose from: what is selected and what came last into Downloads, those with what is typed in their name, or what is at the path that is typed. A folder leads to what is in it.
+#, fuzzy
+msgid "Latest downloads"
+msgstr "সর্বশেষ ডাউনলোড"
+
 #. What Return does where nothing is selected, or `""`.
 #, fuzzy
 msgid "Try Again"
@@ -6115,11 +6266,6 @@ msgstr "ভার্সন"
 msgid "Open on GitHub"
 msgstr "GitHub-এ খুলুন"
 
-#. A key that goes back
-#, fuzzy
-msgid "Go Back"
-msgstr "ফিরে যান"
-
 #. A key that goes into the folder
 #, fuzzy
 msgid "Go In"
@@ -6192,15 +6338,15 @@ msgstr "শুধু লুকানো ফাইল আছে"
 msgid "{1}, {2} of {3}"
 msgstr "{1}, {3}টির মধ্যে {2} নম্বর"
 
-#. The folder of the typed path and those in it, each with its section, while the palette asks for a folder.
+#. What is in the folder of the typed path, each with whether it is a folder and with its section: with `files` everything, else that folder and the ones in it.
 #, fuzzy
 msgid "This folder"
 msgstr "এই ফোল্ডার"
 
-#. The newest things in Downloads, or the folder when there are none. `None` when nobody asks for them.
-#, fuzzy
-msgid "Latest downloads"
-msgstr "সর্বশেষ ডাউনলোড"
+#. Whether the account that `t` waited for is signed out now. Then it asks to sign in again in place of going on.
+#. {1} is a name or a text of the user’s, left as it is: e.name
+msgid "Sign in to {1} again"
+msgstr "{1}-এ আবার সাইন ইন করুন"
 
 #. What its row says beside the name, or `""` when it was not started.
 #. {1} is words that are translated as well: watch_text(w, s.now)

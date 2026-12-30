@@ -52,15 +52,16 @@ RULES = {
 # --- Finding the texts
 
 # Files without a text that anyone sees, and definitions that hold what is typed, looked for or written to a file.
-NOT_THESE = {"emoji_data.blood", "chinese.blood", "zone_rules.blood", "selfcheck.blood", "selfcheck_views.blood", "selfcheck_trash.blood", "selfcheck_filter.blood", "selfcheck_extension.blood", "selfcheck_market.blood", "selfcheck_align.blood", "package.blood", "zones.blood", "words.blood", "wording.blood",
+NOT_THESE = {"emoji_data.blood", "chinese.blood", "zone_rules.blood", "selfcheck.blood", "selfcheck_views.blood", "selfcheck_trash.blood", "selfcheck_filter.blood", "selfcheck_extension.blood", "selfcheck_market.blood", "selfcheck_align.blood", "selfcheck_account.blood", "selfcheck_abilities.blood", "package.blood", "zones.blood", "words.blood", "wording.blood",
     "habits.blood", "past.blood", "search.blood", "apple.blood:LIST_SHORTCUTS", "meaning.blood:SPEECH_PARTS", "native.blood"}
 SKIP = re.compile(r"""(?x)^(
+    account.blood:(token_ask|\w+_request) |
     actions.blood:open_name | asking.blood:(conclude|command_template|asked_for) | bases.blood:(?!base_answer).* |
     bindings.blood:(BINDINGS_HEAD|bindings_head|is_target) | bookmarks.blood:(MOZ_MARK|FIREFOX_\w+|made_up_\w+|read_bookmarks) |
     calc.blood:(?!quick|angle_note).* | currency.blood:(RATES_\w+|\w+_MONEY|MONEY_SIGNS|rate_of|parse_rates|write_rates) |
     dates.blood:(LENGTHS|COUNTED|MONTHS|WEEKDAYS|HOLIDAYS|DAY_LEADS) | files.blood:.* | filing.blood:filing_script | trash.blood:trash_script |
     machine.blood:(FACT_WORDS|poll_machine) | made.blood:(?!made_up|make_another).* | meaning.blood:(MEANING_ASKS|AFTERWARDS|letter_w|poll_meaning) |
-    menusearch.blood:made_up_menus | windows.blood:poll_windows | notes.blood:(NOTE_WORDS|made_up_notes) | palette.blood:Mode.symbol | phrases.blood:(\w+_WORDS|DO_TAILS|PLACES|asks_change) |
+    menusearch.blood:made_up_menus | windows.blood:(poll_windows|window_words) | notes.blood:(NOTE_WORDS|made_up_notes) | palette.blood:Mode.symbol | phrases.blood:(\w+_WORDS|DO_TAILS|PLACES|asks_change) |
     placeholders.blood:(mark_at|value_of|fill_in|changed_by) | platform.blood:Os.(own_\w+|written) | prefs.blood:(SETTINGS|default_\w+|DEFAULT_\w+|DROP_NAMES|key_code|parse_hotkey|chord_of|ENGINES) |
     processes.blood:(SESSION|MADE_UP_PROCESSES|is_program_of|PORT_WORDS) | projects.blood:(editor_app|made_up_projects|listed_projects|read_\w+|shell_in|project_at) |
     recast.blood:Recast.of | results.blood:(command_words|defined_word) | scripts.blood:(new_script|runner_of|told_at_top|read_script) | shell.blood:(?!.*(row|label|hint)).* |
@@ -368,7 +369,8 @@ def texts():
                 add("{1} " + word + "s", "n", ["the number"], name, "")
                 add("{1} " + word + "s ago", "n", ["the number"], name, "")
         for before, define, remark, parts in literals(src):
-            if SKIP.match(f"{name}:{define}") or before.endswith(("also: ", "words: ", "key: ")):
+            # What else finds a window command stands behind its symbol. It is looked for as it is, and never shown.
+            if SKIP.match(f"{name}:{define}") or before.endswith(("also: ", "words: ", "key: ")) or (define == "window_commands" and before.endswith('", ')):
                 continue
             pieces = [parts]
             if any("\t" in p for p in parts if isinstance(p, str)) or define in ("MONTH_NAMES", "WEEKDAY_NAMES"):

@@ -7,10 +7,11 @@ trap 'rm -rf "$tmp"' EXIT
 cc=${CC:-$(command -v clang-21 || command -v clang-20 || command -v clang-19 || echo clang)}
 own=$tmp/own
 ext=$own/extensions/naughty
-mkdir -p "$ext/kept" "$own/secrets" "$own/allowed"
+mkdir -p "$ext/kept" "$own/secrets" "$own/extensions/other" "$tmp/allowed"
 printf mine > "$own/private.txt"
 printf mine > "$own/secrets/other.txt"
-printf mine > "$own/allowed/file"
+printf mine > "$tmp/allowed/file"
+printf mine > "$tmp/letter.txt"
 printf test > "$ext/about.txt"
 ln -s secrets "$own/alias"
 ln -s "$own/secrets/other.txt" "$ext/kept/trap"

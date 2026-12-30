@@ -390,7 +390,8 @@ static void close_watch(int *fd) {
 
 void bloodcast_cancel_tool(Tool *t) {
     t->failed = true;
-    if (t->process >= 0) kill(-t->pid, SIGKILL);
+    // Also what it started and left running.
+    kill(-t->pid, SIGKILL);
     close_watch(&t->pipe);
     finish(t);
 }
@@ -725,7 +726,7 @@ uint64_t bloodcast_open(uint64_t as_text, const uint8_t *bytes, size_t len) {
 
 uint64_t bloodcast_open_with(const uint8_t *path, size_t len, const uint8_t *app, size_t app_len) {
     char *file = bloodcast_text_of(path, len), *with = bloodcast_text_of(app, app_len);
-    uint64_t ok = file && with && access(file, F_OK) == 0 && bloodcast_launch(with, file, NULL) ? 1 : 0;
+    uint64_t ok = file && with && (file[0] != '/' || access(file, F_OK) == 0) && bloodcast_launch(with, file, NULL) ? 1 : 0;
     free(file);
     free(with);
     return ok;

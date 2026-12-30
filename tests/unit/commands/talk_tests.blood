@@ -15,7 +15,7 @@ test "without encryption it asks only a program on this Mac that it named, or a 
     let e = read_extension("near", "name Near\nneeds internet http://localhost:8765\nneeds internet http://lamp.local\nneeds internet *.local\nneeds internet leaves.example.org:8443\nneeds internet {home}\nsetting home Address\nkind site\ncommand a A\n") ?? Extension { id: "", name: "" }
     for url in ["http://localhost:8765/", "http://localhost:8765", "https://leaves.example.org:8443/a"] { assert may_ask(e, url) }
     for url in ["http://localhost/", "http://localhost:8766/", "https://localhost:8765/", "http://localhost:8765@evil.com/", "http://localhost:/", "http://localhost:876512/", "http://localhost:87:65/", "http://lamp.local/", "http://x.local/", "http://192.168.1.5:80/", "https://leaves.example.org/", "http://leaves.example.org:8443/"] { assert !may_ask(e, url) }
-    for (typed, site) in [("192.168.1.5:8123", "http://192.168.1.5:8123"), ("http://Lamp.local/", "http://lamp.local"), ("localhost:27124", "http://localhost:27124"), ("https://10.0.0.2", "10.0.0.2"), ("172.20.1.1", "http://172.20.1.1"), ("172.40.1.1", "172.40.1.1"), ("http://my.site", "my.site"), ("10.evil.com", "10.evil.com"), ("192.168.1", "192.168.1"), (".local", ""), ("localhost.evil.com", "localhost.evil.com")] { assert typed_site(typed) == site }
+    for (typed, site) in [("192.168.1.5:8123", "http://192.168.1.5:8123"), ("http://Lamp.local/", "http://lamp.local"), ("localhost:27124", "http://localhost:27124"), ("https://10.0.0.2", "10.0.0.2"), ("172.20.1.1", "http://172.20.1.1"), ("172.40.1.1", "172.40.1.1"), ("http://my.site", "my.site"), ("10.evil.com", "10.evil.com"), ("192.168.1", "192.168.1"), ("010.1.1.1", "010.1.1.1"), ("192.168.01.1", "192.168.01.1"), (".local", ""), ("localhost.evil.com", "localhost.evil.com")] { assert typed_site(typed) == site }
     read_settings(mut e, "home 192.168.1.5:8123\n", "")
     assert may_ask(e, "http://192.168.1.5:8123/api") && !may_ask(e, "http://192.168.1.6:8123/api") && !may_ask(e, "http://192.168.1.5/api")
 }
@@ -79,7 +79,7 @@ test "settings are kept a line each, and a program never learns a secret" {
 
 test "the lock gets the folders that it needs, whole and nothing else" {
     let e = needy()
-    assert folders_for(e, "/me") == "r/me/Trees\0w/Volumes/Big\0r/me\0"
+    assert folders_for(e, "/me") == "r/me/Trees\0w/Volumes/Big\0"
     read_settings(mut e, "place /me/Pictures\n", "")
     assert folders_for(e, "/me").contains("r/me/Pictures\0")
 }
@@ -92,4 +92,40 @@ test "only an extension that says so is told what was copied or selected, and no
     assert !is_skipped(s)
     s.prefs.skip.push("vault")
     assert is_skipped(s)
+}
+
+test "a header can't lead to another site or bring lines of its own, and a site is not the end of all addresses" {
+    let e = needy()
+    for ok in ["Authorization: Bearer x", "X-Key:y", "Accept: a/b; q=1"] { assert may_have(e, read_wants("fetch https://leaves.example.org/\nheader $ok")[0]) }
+    for bad in ["Host: evil.com", "hOsT : evil.com", "X-A: 1\rHost: evil.com", "X-A: 1\\nHost: evil.com", "X A: 1", "nothing", ": x", "Transfer-Encoding: chunked", "content-length: 3", "Connection: close", "Proxy-Authorization: x"] {
+        assert !may_have(e, Want { kind: .Fetch, what: "https://leaves.example.org/", with: [unwritten(bad)] })
+    }
+    let wide = read_extension("a", "name A\nneeds internet *.com\nneeds internet *.\nneeds internet *\ncommand a A\n") ?? Extension { id: "", name: "" }
+    for url in ["https://evil.com/", "https://a.evil.com/"] { assert !may_ask(wide, url) }
+}
+
+test "a text that is full of brackets does not hold Bloodcast up" {
+    let secrets: Vec<(str, str)> = [("two", "2")]
+    for piece in ["{secret:", "{base64:", "{", "{base64:{secret:two}", "{hmac-sha1:", "{md5:}"] {
+        let n = MOST_PRINTED / piece.len()
+        for text in [piece.repeat(n), "${piece.repeat(n)}${"}".repeat(n)}"] { assert with_secrets(text, secrets).len() > 0u64 }
+    }
+}
+
+test "what is worked out within another ends before it grows without end" {
+    // Every one makes it a third longer. Sixty of them would take all memory.
+    assert with_secrets("${"{base64:".repeat(30u64)}a${"}".repeat(30u64)}", []).len() < 4000u64
+    let signed = "{hmac-sha256:hex:".repeat(4u64)
+    assert with_secrets("${signed}6b${"|a}".repeat(4u64)}", []).len() == 64u64
+}
+
+test "only this computer is asked without encryption when the user did not name it" {
+    let e = read_extension("near", "name Near\nneeds internet http://localhost-lamp.local\nneeds internet http://127.0.0.1.local:80\nneeds internet http://127.0.0.1:80\nneeds internet http://localhost\ncommand a A\n") ?? Extension { id: "", name: "" }
+    assert may_ask(e, "http://localhost/") && may_ask(e, "http://127.0.0.1:80/")
+    assert !may_ask(e, "http://localhost-lamp.local/") && !may_ask(e, "http://127.0.0.1.local:80/")
+}
+
+test "a folder that is needed says where it is" {
+    let e = read_extension("a", "name A\nneeds folder ~/Music/../.ssh\nneeds folder ~/..\nneeds folder /.\nneeds folder ~/Music..\ncommand a A\n") ?? Extension { id: "", name: "" }
+    assert folders_for(e, "/me") == "r/me/Music..\0"
 }

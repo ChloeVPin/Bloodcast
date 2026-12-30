@@ -166,9 +166,9 @@ uint64_t bloodcast_file_facts(const uint8_t *path, size_t len, uint8_t *out, siz
     }
 }
 
-// The apps that open the file at `path`, the usual one first: lines of a path, a tab and a name.
+// The apps that open the file at `path`, or with `https:` a web page, the usual one first: lines of a path, a tab and a name.
 static NSString *openers_of(NSString *path) {
-    NSURL *url = [NSURL fileURLWithPath:path];
+    NSURL *url = [path isEqualToString:@"https:"] ? [NSURL URLWithString:@"https://example.org"] : [NSURL fileURLWithPath:path];
     NSURL *usual = [NSWorkspace.sharedWorkspace URLForApplicationToOpenURL:url];
     NSMutableOrderedSet<NSURL *> *apps = [NSMutableOrderedSet orderedSet];
     if (usual) [apps addObject:usual];

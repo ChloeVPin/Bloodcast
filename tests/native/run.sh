@@ -46,15 +46,17 @@ build optics -std=gnu2x -Wall -Wextra -Werror tests/native/optics.c native/linux
 hangs="$mac -Wno-deprecated-declarations -framework ApplicationServices"
 build windows $hangs tests/native/windows.m native/mac/windows.m
 build selected $hangs -framework Carbon tests/native/selected.m native/mac/selected.m
-build clipboard $hangs -framework ImageIO tests/native/clipboard.m native/mac/clipboard.m
+build clipboard $hangs -framework ImageIO tests/native/clipboard.m native/mac/clipboard.m native/mac/kept_copy.m
 build facts $hangs -framework UniformTypeIdentifiers tests/native/facts.m native/mac/facts.m
 build menusearch $hangs tests/native/menusearch.m
-build fetch $hangs tests/native/fetch.m native/mac/fetch.m
+build fetch $hangs -framework Security tests/native/fetch.m native/mac/fetch.m native/mac/upload.m
+build upload $hangs -framework Security tests/native/upload.m native/mac/upload.m native/mac/fetch.m native/mac/talk.m
+build signin -std=gnu2x -Wall -Wextra -Werror tests/native/signin.c
 build market -Wall -Wextra -Werror tests/native/market.c
 build runs $mac tests/native/runs.m
 build talk_linux -std=gnu23 -Wall -Wextra -Werror tests/native/talk_linux.c native/linux/talk.c
 build naughty -Wall -Wextra tests/native/naughty.c
-build talk $mac tests/native/talk.m native/mac/talk.m
+build talk $mac tests/native/talk.m native/mac/talk.m native/mac/upload.m
 build system $hangs -framework AudioToolbox -framework CoreAudio tests/native/system.m native/mac/system.m
 mkdir -p "$tmp/Look.app/Contents/MacOS" "$tmp/Look.app/Contents/Resources"
 cp assets/Assets.car "$tmp/Look.app/Contents/Resources/"
@@ -84,16 +86,18 @@ look() {
 run install tests/native/install.sh
 mkdir "$tmp/market-test"
 run market "$tmp/market" "$tmp/market-test"
-for one in windows selected clipboard facts menusearch fetch runs system; do run $one "$tmp/$one"; done
+for one in windows selected clipboard facts menusearch fetch upload signin runs system; do run $one "$tmp/$one"; done
 told
 for one in layouts liquid glass drag sharp guides icons kept swing optics; do run $one "$tmp/$one"; done
+# The largest picture of the icon was in there twice, nearly a megabyte that everyone downloads. See scripts/add-color.m.
+run catalog sh -c '[ "$(wc -c < assets/Assets.car)" -lt 1500000 ] && echo "ok   the icon is in the app once" || { echo "FAIL assets/Assets.car has grown"; exit 1; }'
 run look look
 run menu_bar "$tmp/menu_bar" "$tmp/languages"
 run settings "$tmp/settings" "$tmp/languages"
 mkdir "$tmp/home"
 mkdir "$tmp/talk-home"
 run talk_linux "$tmp/talk_linux" "$tmp/talk-home"
-run talk "$tmp/talk" "$tmp/naughty"
+for half in lock talk; do run "talk_$half" "$tmp/talk" "$tmp/naughty" $half; done
 run films env CFFIXED_USER_HOME="$tmp/home" "$tmp/films"
 told
 [ -n "$failed" ] || exit 0

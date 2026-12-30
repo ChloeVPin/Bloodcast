@@ -50,6 +50,14 @@ fn check_more(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.Windo
         check_market(mut c, p, mut s)
         return
     }
+    if c.step < 201u64 {
+        check_account(mut c, p, mut s)
+        return
+    }
+    if c.step < 214u64 {
+        check_abilities(mut c, p, mut s)
+        return
+    }
     if GUIDES { tell_forms(mut s) }
     begin_setup(mut s, false)
     s.setup.step = 1

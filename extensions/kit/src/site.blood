@@ -14,7 +14,9 @@ pub fn get(mut r: Rows, a: Ask, url: str, name: str) -> Option<str> {
 /// The answer to want number `i` of the site `name`. Without one, `r` says why.
 pub fn got(mut r: Rows, a: Ask, i: u64, name: str) -> Option<str> {
     let text = came(a, i)
-    if text is .None { nothing(mut r, trouble(failed(a, i), name)) }
+    // Under rows that are there already nobody sees a `nothing`.
+    let why = if text is .None { trouble_with(failed(a, i), name, refusal(a, i)) } else { "" }
+    if why.len() > 0u64 { if further(a).len() > 0u64 { say(mut r, why) } else { nothing(mut r, why) } }
     text
 }
 
@@ -26,6 +28,40 @@ pub fn get_json(mut r: Rows, a: Ask, url: str, name: str) -> Option<Json> {
         return .None
     }
     .Some(json(text))
+}
+
+/// Where sites say why they refuse, in JSON.
+priv const REASONS: [str; 13] = ["message", "error_description", "detail", "error_message", "errorMessage", "error", "errors", "reason", "title", "description", "msg", "result", "0"]
+
+/// The words for people in what a site said when it refused, or `""` when there are none that fit on a line.
+pub fn reason(said: str) -> str {
+    let t = said.trim()
+    let found = if t.starts_with("{") || t.starts_with("[") { if is_json(t) { spoken(json(t), 0u64) } else { "" } } else { t.clone() }
+    let line = found.replace("\r", " ").replace("\n", " ").trim()
+    if line.len() < 3u64 || line.len() > 200u64 || line.contains("<") { "" } else { line.clone() }
+}
+
+/// Some say it in a list, or one or two levels down.
+priv fn spoken(j: Json, deep: u64) -> str {
+    let raw = j.written().trim()
+    if !raw.starts_with("{") && !raw.starts_with("[") {
+        // A word such as `invalid_request` is for programs.
+        return if raw.starts_with("\"") && j.text().contains(" ") { j.text() } else { "" }
+    }
+    if deep > 3u64 { return "" }
+    for name in REASONS {
+        let inner = spoken(j.at(name), deep + 1u64)
+        if inner.len() > 0u64 { return inner }
+    }
+    ""
+}
+
+/// The same as `trouble`, with the words of the site itself where they say more: what it does not take is only known there.
+pub fn trouble_with(code: i64, name: str, said: str) -> str {
+    let why = if code >= 400 && code < 500 && code != 401 && code != 429 { reason(said) } else { "" }
+    // Those that only repeat the number.
+    let bare = ["bad request", "not found", "forbidden", "unprocessable entity"].any(|w| why.lower().replace(".", "") == w)
+    if why.len() == 0u64 || bare { trouble(code, name) } else { "$name says: $why" }
 }
 
 /// What to say when the site `name` gave the error `code`.

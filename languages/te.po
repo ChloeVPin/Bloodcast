@@ -532,6 +532,19 @@ msgstr "నవంబర్"
 msgid "of December"
 msgstr "డిసెంబర్"
 
+#. What has to be filled in before one can sign in, as settings that stand before the account. Their names have a dot, which no other name can have: the program is never told them, and can't ask for them to be filled in anywhere.
+#. {1} is a name or a text of the user’s, left as it is: comes_back(x.account.port)
+msgid "Register an app there that leads back to {1}"
+msgstr "{1}కు తిరిగి తెచ్చే యాప్‌ను అక్కడ నమోదు చేయండి"
+
+#. What has to be filled in before one can sign in, as settings that stand before the account. Their names have a dot, which no other name can have: the program is never told them, and can't ask for them to be filled in anywhere.
+msgid "Client ID"
+msgstr "క్లయింట్ ID"
+
+#. What has to be filled in before one can sign in, as settings that stand before the account. Their names have a dot, which no other name can have: the program is never told them, and can't ask for them to be filled in anywhere.
+msgid "Client Secret"
+msgstr "క్లయింట్ సీక్రెట్"
+
 #. Take what commands print since the last turn, and see which have ended.
 #, fuzzy
 msgid "Could not copy it. Try again"
@@ -1550,7 +1563,7 @@ msgstr "వ్యూలు"
 msgid "Could not be saved. What you typed is still here"
 msgstr "సేవ్ కాలేదు. మీరు టైప్ చేసినది ఇంకా ఇక్కడే ఉంది"
 
-#. Do what the user did. `cell` is how far one letter goes, as only what draws it knows.
+#. Do what the user did. `cell` is how far one letter goes.
 #, fuzzy
 msgid "Commands and links"
 msgstr "కమాండ్‌లు, లింక్‌లు"
@@ -1793,6 +1806,28 @@ msgstr "టెక్స్ట్ చదవడానికి సిద్ధమ�
 msgid "Reading text, {1} left"
 msgstr "టెక్స్ట్ చదువుతోంది, ఇంకా {1}"
 
+#. For the menu of an extension.
+msgid "Stop Running in the Background"
+msgstr "బ్యాక్‌గ్రౌండ్‌లో అమలు ఆపండి"
+
+#. For the menu of an extension.
+msgid "Run in the Background"
+msgstr "బ్యాక్‌గ్రౌండ్‌లో అమలు చేయండి"
+
+#. Turn it on or off, once that was chosen.
+msgid "It runs in the background now"
+msgstr "ఇది ఇప్పుడు బ్యాక్‌గ్రౌండ్‌లో నడుస్తుంది"
+
+#. Turn it on or off, once that was chosen.
+msgid "It runs only when you open it"
+msgstr "మీరు తెరిచినప్పుడే ఇది నడుస్తుంది"
+
+#. Turn it on or off, once that was chosen.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "{1}లో సేవ్ కాలేదు"
+
 #. A heading for examples of what can be typed: sums, units, dates
 #, fuzzy
 msgid "Answers"
@@ -1998,6 +2033,11 @@ msgstr "Bloodcast గైడ్"
 msgid "Everything it can do, on GitHub"
 msgstr "ఇది చేయగలిగినవన్నీ, GitHubలో"
 
+#. Read `many` more. Whether that were the last ones.
+#. {1} is a name or a text of the user’s, left as it is: head_of(name, 60u64)
+msgid "The extension “{1}” can’t be used"
+msgstr "“{1}” ఎక్స్‌టెన్షన్‌ను ఉపయోగించలేరు"
+
 #. End a menu with the way to the settings of the extension that `p` is in, if it has any.
 #, fuzzy
 msgid "Settings"
@@ -2013,15 +2053,9 @@ msgid "Remove"
 msgstr "తీసివేయండి"
 
 #. Where to get what is asked for. It stands below the answers until something is typed.
-#. {1} is a name or a text of the user’s, left as it is: host[0u64..end]
+#. {1} is a name or a text of the user’s, left as it is: host
 msgid "Get it at {1}"
 msgstr "{1} నుండి పొందండి"
-
-#. Keep what was answered, and use it from now on.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not save to {1}"
-msgstr "{1}లో సేవ్ కాలేదు"
 
 #. A key that goes to the next part of the notes
 #, fuzzy
@@ -2039,7 +2073,15 @@ msgstr "ఫోల్డర్‌లు"
 msgid "Could not finish with “{1}”"
 msgstr "“{1}”తో పని పూర్తి కాలేదు"
 
-#. The commands of all extensions.
+#. What `act` is called where the extension gives it no name.
+msgid "Clear Clipboard"
+msgstr "క్లిప్‌బోర్డ్‌ను క్లియర్ చేయండి"
+
+#. What `act` is called where the extension gives it no name.
+msgid "Remind Me"
+msgstr "నాకు గుర్తు చేయండి"
+
+#. The commands of extensions that fit, the best of them, or with `every` all.
 msgid "Extension"
 msgstr "ఎక్స్‌టెన్షన్"
 
@@ -2056,11 +2098,6 @@ msgstr "ఫలితాలు లేవు"
 #, fuzzy
 msgid "Nothing here matches “{1}”"
 msgstr "ఇక్కడ “{1}”కు సరిపోయేది ఏదీ లేదు"
-
-#. Load the extensions that are there. What is not whole adds a line to `problems`.
-#. {1} is a name or a text of the user’s, left as it is: head_of(e.name, 60u64)
-msgid "The extension “{1}” can’t be used"
-msgstr "“{1}” ఎక్స్‌టెన్షన్‌ను ఉపయోగించలేరు"
 
 #. Ask for the new name of the file at `path`, beginning with the one it has.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(path), 40u64)
@@ -2631,6 +2668,11 @@ msgstr "ఈ నోట్స్ Bloodcastతో వచ్చాయి"
 msgid "What’s New in {1}"
 msgstr "{1}లో కొత్తగా ఏముంది"
 
+#. A key that goes back
+#, fuzzy
+msgid "Go Back"
+msgstr "వెనుకకు వెళ్లండి"
+
 #. Rows for the found files. Until the answer to the newest letters or filter comes, those that no longer fit are left out, so that Return never opens one of them.
 #, fuzzy
 msgid "Recent"
@@ -2800,9 +2842,12 @@ msgid "Read the clipboard"
 msgstr "క్లిప్‌బోర్డ్ చదవడం"
 
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
-#, fuzzy
-msgid "Read selected text"
-msgstr "ఎంచుకున్న వచనం చదవడం"
+msgid "Read what is selected"
+msgstr "ఎంచుకున్నదాన్ని చదవడం"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+msgid "Contact addresses that you type"
+msgstr "మీరు టైప్ చేసే చిరునామాలను సంప్రదించడం"
 
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
 #, fuzzy
@@ -2853,20 +2898,27 @@ msgstr "ఇన్‌స్టాల్ చేసినవి"
 msgid "Updates"
 msgstr "అప్‌డేట్‌లు"
 
-#. Permission scopes are shown in full. A long path continues on the next row.
+#. All that `e` may use, as a text, a sign and what exactly.
+#, fuzzy
+msgid "It can do everything you can"
+msgstr "మీరు చేయగలిగినదంతా ఇది చేయగలదు"
+
+#. All that `e` may use, as a text, a sign and what exactly.
+msgid "Sign In"
+msgstr "సైన్ ఇన్ చేయండి"
+
+#. The same below its settings, where they were opened to look at them. Nothing can be chosen there.
+#, fuzzy
+msgid "Permissions"
+msgstr "అనుమతులు"
+
 #, fuzzy
 msgid "Update"
 msgstr "అప్‌డేట్ చేయి"
 
-#. Permission scopes are shown in full. A long path continues on the next row.
 #, fuzzy
 msgid "Install"
 msgstr "ఇన్‌స్టాల్ చేయి"
-
-#. Permission scopes are shown in full. A long path continues on the next row.
-#, fuzzy
-msgid "Permissions"
-msgstr "అనుమతులు"
 
 #, fuzzy
 msgid "Trash its files, settings and secrets too?"
@@ -3212,6 +3264,16 @@ msgstr "{1}లో చేరింది: {2}"
 msgid "Added"
 msgstr "చేరింది"
 
+#. The menu of the apps that open the file at `path`.
+#, fuzzy
+msgid "No app opens this file"
+msgstr "ఈ ఫైల్‌ను తెరిచే యాప్ లేదు"
+
+#. The menu of the apps that open the file at `path`.
+#, fuzzy
+msgid "Open With"
+msgstr "దీనితో తెరవండి"
+
 #. The lines about it in the menu of the row at `i`.
 #, fuzzy
 msgid "Move Left"
@@ -3405,11 +3467,6 @@ msgstr "లోపల చూడండి"
 #, fuzzy
 msgid "Open in Terminal"
 msgstr "టెర్మినల్‌లో తెరవండి"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open With"
-msgstr "దీనితో తెరవండి"
 
 #. The macOS feature that previews a file: use the name that macOS gives it
 #, fuzzy
@@ -3719,11 +3776,6 @@ msgstr "గత వాడకాన్ని మర్చిపోయింది"
 
 #. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
 #, fuzzy
-msgid "No app opens this file"
-msgstr "ఈ ఫైల్‌ను తెరిచే యాప్ లేదు"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#, fuzzy
 msgid "Image {1} × {2}"
 msgstr "ఇమేజ్ {1} × {2}"
 
@@ -3776,6 +3828,32 @@ msgstr "సైజ్"
 #, fuzzy
 msgid "Close Preview"
 msgstr "ప్రివ్యూ మూసివేయండి"
+
+#. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
+msgid "Nobody vouches for this device. Is it yours?"
+msgstr "ఈ పరికరానికి ఎవరూ హామీ ఇవ్వడం లేదు. ఇది మీదేనా?"
+
+#. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
+msgid "Do you want to contact this address?"
+msgstr "ఈ చిరునామాను సంప్రదించాలనుకుంటున్నారా?"
+
+#. For the menu of an extension.
+msgid "Forget Allowed Addresses"
+msgstr "అనుమతించిన చిరునామాలను మర్చిపోండి"
+
+#. Forget what was allowed, once that was chosen.
+msgid "Allowed addresses forgotten"
+msgstr "అనుమతించిన చిరునామాలు మర్చిపోబడ్డాయి"
+
+#. Go on with what `t` asked for, once the user has answered or left the question.
+#. {1} is a name or a text of the user’s, left as it is: host
+msgid "You did not allow {1}"
+msgstr "మీరు {1}ని అనుమతించలేదు"
+
+#. Whether a device that `t` asked has a certificate that has to be allowed first, or is another one than it was.
+#. {1} is a name or a text of the user’s, left as it is: host
+msgid "The certificate of {1} has changed"
+msgstr "{1} సర్టిఫికెట్ మారింది"
 
 #. Put the volume that `typed` says in the place of the few that are always there.
 #, fuzzy
@@ -5026,6 +5104,67 @@ msgstr "కొనసాగించండి"
 msgid "Run a Command"
 msgstr "కమాండ్‌ను రన్ చేయండి"
 
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Waiting for your browser"
+msgstr "మీ బ్రౌజర్ కోసం వేచి ఉంది"
+
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Open the Page Again"
+msgstr "పేజీని మళ్లీ తెరవండి"
+
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Sign In Again"
+msgstr "మళ్లీ సైన్ ఇన్ చేయండి"
+
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Sign Out"
+msgstr "సైన్ అవుట్ చేయండి"
+
+#. Forget what the account of the extension `id` has.
+msgid "Signed out"
+msgstr "సైన్ అవుట్ అయింది"
+
+#. The way out of each account that is signed in to, for the menu of an extension.
+#. {1} is a name or a text of the user’s, left as it is: head_of(x.account.name, 40u64)
+msgid "Sign Out of {1}"
+msgstr "{1} నుండి సైన్ అవుట్ చేయండి"
+
+#. Do the next step of signing in, once it can be done.
+msgid "Signing in was cancelled"
+msgstr "సైన్ ఇన్ రద్దయింది"
+
+msgid "Fill in the client ID first"
+msgstr "ముందు క్లయింట్ ID నింపండి"
+
+msgid "You can close this page"
+msgstr "మీరు ఈ పేజీని మూసివేయవచ్చు"
+
+#. {1} is a name or a text of the user’s, left as it is: a.port
+msgid "Another app uses port {1}"
+msgstr "మరో యాప్ పోర్ట్ {1} వాడుతోంది"
+
+msgid "Could not open your browser"
+msgstr "మీ బ్రౌజర్‌ను తెరవలేకపోయాం"
+
+msgid "Nobody signed in within 5 minutes"
+msgstr "5 నిమిషాల్లో ఎవరూ సైన్ ఇన్ చేయలేదు"
+
+msgid "Signing in was refused"
+msgstr "సైన్ ఇన్ తిరస్కరించబడింది"
+
+#. {1} is a name or a text of the user’s, left as it is: host_of(address)
+#. {2} is a name or a text of the user’s, left as it is: head_of(one_line(why, 80u64), 80u64)
+msgid "{1} refused it: {2}"
+msgstr "{1} దాన్ని తిరస్కరించింది: {2}"
+
+#. {1} is a name or a text of the user’s, left as it is: host_of(a.tokens)
+msgid "Could not reach {1}"
+msgstr "{1}ను చేరుకోలేకపోయాం"
+
+#. Keep what there is now, and go on where it was asked for.
+msgid "Signed in"
+msgstr "సైన్ ఇన్ అయింది"
+
 #. `translate good morning to german`, or without a language into the one of the browser.
 #. {1} is a name or a text of the user’s, left as it is: head_of(text, 40u64)
 #. {2} is words that are translated as well: named
@@ -5919,6 +6058,18 @@ msgstr "GitHub అందుబాటులో లేదు. గంటలోప�
 msgid "You have the latest version"
 msgstr "మీ దగ్గర తాజా వెర్షన్ ఉంది"
 
+msgid "Sending…"
+msgstr "పంపుతోంది…"
+
+#. The files to choose from: what is selected and what came last into Downloads, those with what is typed in their name, or what is at the path that is typed. A folder leads to what is in it.
+msgid "Selected"
+msgstr "ఎంచుకున్నవి"
+
+#. The files to choose from: what is selected and what came last into Downloads, those with what is typed in their name, or what is at the path that is typed. A folder leads to what is in it.
+#, fuzzy
+msgid "Latest downloads"
+msgstr "తాజా డౌన్‌లోడ్‌లు"
+
 #. What Return does where nothing is selected, or `""`.
 #, fuzzy
 msgid "Try Again"
@@ -6108,11 +6259,6 @@ msgstr "వెర్షన్‌లు"
 msgid "Open on GitHub"
 msgstr "GitHubలో తెరవండి"
 
-#. A key that goes back
-#, fuzzy
-msgid "Go Back"
-msgstr "వెనుకకు వెళ్లండి"
-
 #. A key that goes into the folder
 #, fuzzy
 msgid "Go In"
@@ -6185,15 +6331,15 @@ msgstr "దాచిన ఫైళ్లు మాత్రమే ఉన్నా
 msgid "{1}, {2} of {3}"
 msgstr "{1}, {3}లో {2}"
 
-#. The folder of the typed path and those in it, each with its section, while the palette asks for a folder.
+#. What is in the folder of the typed path, each with whether it is a folder and with its section: with `files` everything, else that folder and the ones in it.
 #, fuzzy
 msgid "This folder"
 msgstr "ఈ ఫోల్డర్"
 
-#. The newest things in Downloads, or the folder when there are none. `None` when nobody asks for them.
-#, fuzzy
-msgid "Latest downloads"
-msgstr "తాజా డౌన్‌లోడ్‌లు"
+#. Whether the account that `t` waited for is signed out now. Then it asks to sign in again in place of going on.
+#. {1} is a name or a text of the user’s, left as it is: e.name
+msgid "Sign in to {1} again"
+msgstr "{1}లో మళ్లీ సైన్ ఇన్ చేయండి"
 
 #. What its row says beside the name, or `""` when it was not started.
 #. {1} is words that are translated as well: watch_text(w, s.now)

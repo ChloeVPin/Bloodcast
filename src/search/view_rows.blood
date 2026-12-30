@@ -329,3 +329,12 @@ fn draw_side(s: State, mut v: ui.View<Msg>, k: Inks, item: ResultItem) {
         }
     }
 }
+
+/// Whether result `i` opens a new section, and so has a header above it.
+pub fn starts_section(s: State, i: u64) -> bool {
+    i == 0u64 || s.results[i].section != s.results[i - 1u64].section
+}
+
+pub fn section_height(s: State, i: u64) -> f32 {
+    if !starts_section(s, i) { 0.0 } else if i == 0u64 { FIRST_SECTION_H } else { SECTION_H }
+}

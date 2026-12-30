@@ -1,6 +1,7 @@
 """Instrument a disposable Bloodcast archive for a foreground-free Metal benchmark."""
 
 import argparse
+import platform
 import re
 from pathlib import Path
 
@@ -26,10 +27,33 @@ fn bench_wait(mut p: PaletteWindow, mut s: State, ms: u64) needs { ui.WindowHost
 
 """
 
+# What Bloodcast is after a minute out of sight: everything is read, and there is no window. See rest.blood, whose shortcuts and
+# menu bar icon would get in the way of the user's own Bloodcast.
+RESTS = """
+    let rests = std.sys.Env.var("BENCH_RESTS") is .Some(_)
+    let quiet = rests
+    if rests {
+        std.sys.Stdio.eprintln("BC_RESTS")
+        if !acknowledged() { return 7u8 }
+        for i in 0u64..10u64 {
+            Native.turn()
+            ui.WindowHost.wait(100u64)
+        }
+        std.sys.Stdio.eprintln("BC_RESTED")
+        if !acknowledged() { return 7u8 }
+    }
+    let woken = std.sys.Clock.now()
+    if rests { WAKE }
+"""
+
 WORKLOAD = """
     Native.turn()
     p.show(mut state)
     if !p.submitted { return 4u8 }
+    if rests {
+        std.sys.Stdio.eprintln("BC_WOKE ${std.sys.Clock.now() - woken}")
+        return 0u8
+    }
     std.sys.Stdio.eprintln("BC_FIRST")
     p.hide(mut state)
     bench_wait(mut p, mut state, 150u64)
@@ -62,6 +86,18 @@ WORKLOAD = """
     bench_wait(mut p, mut state, 150u64)
     std.sys.Stdio.eprintln("BC_END")
     if !acknowledged() { return 7u8 }
+
+    // One at a time, as a person opens it: the processor has slept meanwhile and has forgotten everything.
+    for i in 0u64..10u64 {
+        bench_wait(mut p, mut state, 100u64)
+        p.submitted = false
+        let begin = std.sys.Clock.now()
+        p.show(mut state)
+        let opened = std.sys.Clock.now() - begin
+        if !p.submitted { return 4u8 }
+        std.sys.Stdio.eprintln("BC_ALONE $opened")
+        p.hide(mut state)
+    }
 """
 
 
@@ -78,7 +114,20 @@ def tell_frame(source: str) -> str:
     return source.replace(found[0], told[: -len("}\n")] + "    drawn\n}\n")
 
 
-def instrumented(source: str) -> str:
+def untinted(source: str) -> str:
+    """From macOS 26 on, the dark tint under the palette is a layer of the system's. Without a window the app paints it
+    itself, over every pixel, which is most of what a frame costs and which nobody there ever waits for."""
+    marker = "    let scrim = if s.native_glass || linux {"
+    if source.count(marker) != 1:
+        raise SystemExit("Unsupported view.blood: the tint has changed")
+    return source.replace(marker, "    let scrim = if s.native_glass || s.headless || linux {")
+
+
+def tinted_by_macos() -> bool:
+    return int((platform.mac_ver()[0] or "0").split(".")[0]) >= 26
+
+
+def instrumented(source: str, hurries: bool) -> str:
     def once(marker: str) -> int:
         if source.count(marker) != 1:
             raise SystemExit(f"Unsupported main.blood: expected one {marker!r}")
@@ -109,10 +158,9 @@ def instrumented(source: str) -> str:
     ]
     # Until 0.1.4 `run` opened the window itself.
     opens = "    let sh = open_window(state, quiet)\n"
-    if opens in source:
-        setup += "    let quiet = false\n"
-    else:
+    if opens not in source:
         opens = "    let sh = ui.Window.open(WIN_W"
+    setup += RESTS.replace("WAKE", "Native.hurry()" if hurries else "")
     # What the loop keeps for itself came right after the window, until the loop got a file of its own.
     ends = "    let unregistered = false\n"
     if ends not in source:
@@ -134,8 +182,13 @@ if __name__ == "__main__":
     args = parser.parse_args()
     # Until 0.1.4 it was beside package.blood.
     main = next(p for p in (args.archive / "src/app/main.blood", args.archive / "main.blood") if p.exists())
-    changed = instrumented(main.read_text())
+    view = next(p for p in (args.archive / "src/search/view.blood", args.archive / "view.blood") if p.exists())
+    rest = next(p for p in (args.archive / "src/app/rest.blood", args.archive / "rest.blood") if p.exists())
+    changed = instrumented(main.read_text(), "Native.hurry()" in rest.read_text())
+    plain = untinted(view.read_text())
     if not args.check:
         if (args.archive / ".git").exists() or main.is_symlink():
             raise SystemExit("Use an unpacked git archive, never a checkout")
         main.write_text(changed)
+        if tinted_by_macos():
+            view.write_text(plain)

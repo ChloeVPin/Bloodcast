@@ -51,50 +51,66 @@ static bool below(const char *path, const char *parent) {
     return n == 1 || (!strncmp(path, parent, n) && (!path[n] || path[n] == '/'));
 }
 
-// Landlock grants a whole tree. Decline an overlapping grant in either direction, even if secrets does not exist yet.
+// Whether something in the tree at `path` could be started by the system, a shell or the desktop by itself: hidden files of the home
+// folder, and all that is not where people keep files. In step with `starts_things` in src/commands/bounds.blood.
+static bool starts_things(const char *path) {
+    char home[PATH_MAX];
+    if (!realpath(bloodcast_home(), home) || below(home, path)) return true;
+    if (below(path, home)) {
+        const char *rest = path + strlen(home) + 1;
+        return *rest == '.' || below(rest, "bin") || below(rest, "Applications");
+    }
+    static const char *const files[] = { "/home", "/tmp", "/media", "/mnt", "/srv", "/run/media", NULL };
+    for (int i = 0; files[i]; i++) if (below(path, files[i])) return false;
+    return true;
+}
+
+// Landlock grants a whole tree. Decline a grant that overlaps `own`, the folder of Bloodcast, in either direction: the program could
+// rewrite what it needs, or the program of another extension.
 // Read the path back from the very descriptor we grant, so spelling, .. and aliases cannot change the comparison.
-static bool grant(int rules, const char *name, const char *secrets, uint64_t rights, bool system) {
+static bool grant(int rules, const char *name, const char *own, uint64_t rights, bool system) {
     struct open_how how = { .flags = O_PATH | O_CLOEXEC, .resolve = system ? 0 : RESOLVE_NO_SYMLINKS };
     if (!system) how.flags |= O_DIRECTORY;
     int fd = (int)syscall(SYS_openat2, AT_FDCWD, name, &how, sizeof how);
     if (fd < 0) return errno == ENOENT || errno == ENOTDIR || errno == ELOOP || errno == EACCES;
     char path[PATH_MAX];
     bool ok = path_of(fd, path);
-    if (ok && !below(path, secrets) && !below(secrets, path) &&
+    if (ok && !below(path, own) && !below(own, path) &&
         (system || (!below(path, "/proc") && !below(path, "/dev") && !below(path, "/sys")))) {
-        ok = allow(rules, fd, rights);
+        ok = allow(rules, fd, !system && starts_things(path) ? rights & READS : rights);
     }
     close(fd);
     return ok;
 }
 
 static bool files(int rules, int folder, int kept, int program, char **more, uint64_t writes) {
-    char secrets[PATH_MAX];
-    if (!path_of(folder, secrets)) return false;
-    char *id = strrchr(secrets, '/');
+    char own[PATH_MAX], secrets[PATH_MAX + 8];
+    if (!path_of(folder, own)) return false;
+    char *id = strrchr(own, '/');
     if (!id) return false;
     *id = 0;
-    char *extensions = strrchr(secrets, '/');
+    char *extensions = strrchr(own, '/');
     if (!extensions || strcmp(extensions, "/extensions")) return false;
-    strcpy(extensions, "/secrets");
+    *extensions = 0;
+    snprintf(secrets, sizeof secrets, "%s/secrets", own);
     struct stat st;
     if (lstat(secrets, &st) ? errno != ENOENT : !S_ISDIR(st.st_mode)) return false;
     if (!allow(rules, folder, READS) || !allow(rules, kept, READS | writes) ||
         !allow(rules, program, LANDLOCK_ACCESS_FS_EXECUTE | LANDLOCK_ACCESS_FS_READ_FILE)) return false;
     static const char *const libs[] = { "/lib", "/lib64", "/usr/lib", "/usr/lib64", "/usr/share/zoneinfo", "/usr/share/locale", NULL };
     static const char *const needs[] = { "/etc/ld.so.cache", "/etc/localtime", "/dev/null", "/dev/random", "/dev/urandom", NULL };
-    for (int i = 0; libs[i]; i++) if (!grant(rules, libs[i], secrets, READS, true)) return false;
-    for (int i = 0; needs[i]; i++) if (!grant(rules, needs[i], secrets, LANDLOCK_ACCESS_FS_READ_FILE, true)) return false;
+    for (int i = 0; libs[i]; i++) if (!grant(rules, libs[i], own, READS, true)) return false;
+    for (int i = 0; needs[i]; i++) if (!grant(rules, needs[i], own, LANDLOCK_ACCESS_FS_READ_FILE, true)) return false;
 #if defined(__aarch64__)
     const char *loader = "/lib/ld-linux-aarch64.so.1";
 #else
     const char *loader = "/lib64/ld-linux-x86-64.so.2";
 #endif
-    if (!grant(rules, loader, secrets, LANDLOCK_ACCESS_FS_EXECUTE | LANDLOCK_ACCESS_FS_READ_FILE, true)) return false;
+    if (!grant(rules, loader, own, LANDLOCK_ACCESS_FS_EXECUTE | LANDLOCK_ACCESS_FS_READ_FILE, true)) return false;
     for (; *more; more++) {
         char *p = *more;
         if ((*p != 'r' && *p != 'w') || p[1] != '/' || !p[2]) continue;
-        if (!grant(rules, p + 1, secrets, READS | (*p == 'w' ? writes : 0), false)) return false;
+        if (!grant(rules, p + 1, own, READS | (*p == 'w' ? writes : 0), false)) return false;
     }
     return true;
 }
@@ -251,10 +267,10 @@ uint64_t bloodcast_locked(int folder, int kept, int in, char **argv, char **more
     pid_t pid = fork();
     if (!pid) {
         // Nothing from the desktop, including a socket or a directory descriptor, can go through exec.
-        struct rlimit limit = { 64 << 20, 64 << 20 };
+        struct rlimit limit = { 64 << 20, 64 << 20 }, held = { 512 << 20, 512 << 20 };
         if (dup2(out, 1) < 0) _exit(126);
         if (rules < 0 || setpgid(0, 0) || prctl(PR_SET_PDEATHSIG, SIGKILL) ||
-            setrlimit(RLIMIT_CORE, &(struct rlimit){}) || setrlimit(RLIMIT_FSIZE, &limit) ||
+            setrlimit(RLIMIT_CORE, &(struct rlimit){}) || setrlimit(RLIMIT_FSIZE, &limit) || setrlimit(RLIMIT_DATA, &held) ||
             dup2(in, 0) < 0 || fchdir(kept) || close(2) || open("/dev/null", O_WRONLY) != 2 ||
             syscall(SYS_close_range, 3u, ~0u, CLOSE_RANGE_CLOEXEC) ||
             prctl(PR_SET_NO_NEW_PRIVS, 1L, 0L, 0L, 0L) || syscall(SYS_landlock_restrict_self, rules, 0)) failed(why);

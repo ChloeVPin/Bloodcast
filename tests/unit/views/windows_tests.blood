@@ -495,3 +495,12 @@ test "a change of the sound that took longer still says how it ended" {
     assert sound_said(0, -2) == ("This output has no volume control", false) && sound_said(4, -2) == ("This microphone can’t be muted", false)
     assert sound_said(2, -4) == ("macOS does not answer. Try again in a moment", false)
 }
+
+test "a window command is found by what else people call it" {
+    let s = State { os: .Mac }
+    s.windows.powers = CAN_MOVE | CAN_MINIMIZE
+    for t in [("fill screen", "Maximize"), ("upper left", "Top Left Quarter"), ("shrink", "Make Smaller"), ("fullscreen", "Toggle Full Screen")] {
+        update(mut s, .SetQuery(t.0.clone()))
+        assert s.results.any(|r| r.title == t.1)
+    }
+}

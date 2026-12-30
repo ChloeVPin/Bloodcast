@@ -159,13 +159,35 @@ static uint64_t state_of(NSString *path) {
     return h;
 }
 
+// Whether an icon is there is asked for all of them right before each is read, see `Shelf.prepare`. So what was found out for the
+// question holds for one reading, and no longer than a second.
+static struct { NSString *path; uint64_t is; time_t at; } g_asked[16];
+
 static uint64_t about(NSString *name) { return [name hasPrefix:@"/"] ? sum_of(state_of(name), (uint64_t[]){look()}, 8) : 0; }
+
+static uint64_t about_again(NSString *name, bool reads) {
+    static unsigned next;
+    const time_t now = (time_t)(clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW) / NSEC_PER_SEC);
+    for (size_t i = 0; reads && i < sizeof g_asked / sizeof *g_asked; i++) {
+        if (![g_asked[i].path isEqualToString:name]) continue;
+        g_asked[i].path = nil;
+        if (now - g_asked[i].at <= 1) return g_asked[i].is;
+    }
+    const uint64_t is = about(name);
+    if (is && !reads) {
+        const size_t i = next++ % (sizeof g_asked / sizeof *g_asked);
+        g_asked[i].path = name;
+        g_asked[i].is = is;
+        g_asked[i].at = now;
+    }
+    return is;
+}
 
 // Writes the icon that `how` and `name` stand for, as `bloodcast_draw_icon` and art.blood made it, and returns its side in pixels,
 // or 0 when there is none. Without room in `out` it only says whether there is one.
 uint64_t bloodcast_icon_kept(const uint8_t *how, size_t how_len, const uint8_t *name, size_t name_len, uint8_t *out, size_t cap) {
     @autoreleasepool {
-        size_t len = kept(bloodcast_text_of(how, how_len), name, name_len, about(bloodcast_text_of(name, name_len)), out, cap);
+        size_t len = kept(bloodcast_text_of(how, how_len), name, name_len, about_again(bloodcast_text_of(name, name_len), cap > 0), out, cap);
         size_t side = (size_t)lround(sqrt(len / 4.0));
         return side * side * 4 == len ? side : 0;
     }
@@ -243,7 +265,8 @@ uint64_t bloodcast_icons_asked(uint8_t *out, size_t cap) {
 }
 
 // The first thing at a start. Finding the graphics takes macOS 5 ms, its font as long, and the first icon 30 when none is kept, so all
-// of them begin beside the names of the apps, which need none of it.
+// of them begin beside the names of the apps, which need none of it. A Bloodcast that will rest does so as well: it takes 2 MB for as
+// long as it rests, and the opening that ends it is 4 to 9 ms shorter.
 void bloodcast_begin(void) {
     dispatch_queue_t beside = dispatch_get_global_queue(QOS_CLASS_USER_INTERACTIVE, 0);
     dispatch_async(beside, ^{ @autoreleasepool { (void)MTLCopyAllDevices(); } });

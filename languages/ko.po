@@ -518,6 +518,19 @@ msgstr "11월"
 msgid "of December"
 msgstr "12월"
 
+#. What has to be filled in before one can sign in, as settings that stand before the account. Their names have a dot, which no other name can have: the program is never told them, and can't ask for them to be filled in anywhere.
+#. {1} is a name or a text of the user’s, left as it is: comes_back(x.account.port)
+msgid "Register an app there that leads back to {1}"
+msgstr "그곳에 {1}(으)로 돌아오는 앱을 등록하세요"
+
+#. What has to be filled in before one can sign in, as settings that stand before the account. Their names have a dot, which no other name can have: the program is never told them, and can't ask for them to be filled in anywhere.
+msgid "Client ID"
+msgstr "클라이언트 ID"
+
+#. What has to be filled in before one can sign in, as settings that stand before the account. Their names have a dot, which no other name can have: the program is never told them, and can't ask for them to be filled in anywhere.
+msgid "Client Secret"
+msgstr "클라이언트 시크릿"
+
 #. Take what commands print since the last turn, and see which have ended.
 #, fuzzy
 msgid "Could not copy it. Try again"
@@ -1518,7 +1531,7 @@ msgstr "화면"
 msgid "Could not be saved. What you typed is still here"
 msgstr "저장하지 못했습니다. 입력한 내용은 그대로 있습니다"
 
-#. Do what the user did. `cell` is how far one letter goes, as only what draws it knows.
+#. Do what the user did. `cell` is how far one letter goes.
 #, fuzzy
 msgid "Commands and links"
 msgstr "명령과 링크"
@@ -1761,6 +1774,28 @@ msgstr "텍스트 읽기 준비 중"
 msgid "Reading text, {1} left"
 msgstr "텍스트 읽는 중, {1}개 남음"
 
+#. For the menu of an extension.
+msgid "Stop Running in the Background"
+msgstr "백그라운드 실행 중지"
+
+#. For the menu of an extension.
+msgid "Run in the Background"
+msgstr "백그라운드에서 실행"
+
+#. Turn it on or off, once that was chosen.
+msgid "It runs in the background now"
+msgstr "이제 백그라운드에서 실행됩니다"
+
+#. Turn it on or off, once that was chosen.
+msgid "It runs only when you open it"
+msgstr "열 때만 실행됩니다"
+
+#. Turn it on or off, once that was chosen.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "{1}에 저장하지 못했습니다"
+
 #. A heading for examples of what can be typed: sums, units, dates
 #, fuzzy
 msgid "Answers"
@@ -1966,6 +2001,11 @@ msgstr "Bloodcast 설명서"
 msgid "Everything it can do, on GitHub"
 msgstr "모든 기능 안내, GitHub에서 보기"
 
+#. Read `many` more. Whether that were the last ones.
+#. {1} is a name or a text of the user’s, left as it is: head_of(name, 60u64)
+msgid "The extension “{1}” can’t be used"
+msgstr "확장 프로그램 ‘{1}’을(를) 사용할 수 없습니다"
+
 #. End a menu with the way to the settings of the extension that `p` is in, if it has any.
 #, fuzzy
 msgid "Settings"
@@ -1981,15 +2021,9 @@ msgid "Remove"
 msgstr "제거"
 
 #. Where to get what is asked for. It stands below the answers until something is typed.
-#. {1} is a name or a text of the user’s, left as it is: host[0u64..end]
+#. {1} is a name or a text of the user’s, left as it is: host
 msgid "Get it at {1}"
 msgstr "{1}에서 받기"
-
-#. Keep what was answered, and use it from now on.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not save to {1}"
-msgstr "{1}에 저장하지 못했습니다"
 
 #. A key that goes to the next part of the notes
 #, fuzzy
@@ -2007,7 +2041,15 @@ msgstr "폴더"
 msgid "Could not finish with “{1}”"
 msgstr "‘{1}’ 작업을 끝내지 못했습니다"
 
-#. The commands of all extensions.
+#. What `act` is called where the extension gives it no name.
+msgid "Clear Clipboard"
+msgstr "클립보드 지우기"
+
+#. What `act` is called where the extension gives it no name.
+msgid "Remind Me"
+msgstr "알림 받기"
+
+#. The commands of extensions that fit, the best of them, or with `every` all.
 msgid "Extension"
 msgstr "확장 프로그램"
 
@@ -2024,11 +2066,6 @@ msgstr "결과 없음"
 #, fuzzy
 msgid "Nothing here matches “{1}”"
 msgstr "‘{1}’ 검색 결과가 없습니다"
-
-#. Load the extensions that are there. What is not whole adds a line to `problems`.
-#. {1} is a name or a text of the user’s, left as it is: head_of(e.name, 60u64)
-msgid "The extension “{1}” can’t be used"
-msgstr "확장 프로그램 ‘{1}’을(를) 사용할 수 없습니다"
 
 #. Ask for the new name of the file at `path`, beginning with the one it has.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(path), 40u64)
@@ -2597,6 +2634,11 @@ msgstr "Bloodcast에 포함된 릴리스 노트"
 msgid "What’s New in {1}"
 msgstr "{1}의 새로운 기능"
 
+#. A key that goes back
+#, fuzzy
+msgid "Go Back"
+msgstr "뒤로 가기"
+
 #. Rows for the found files. Until the answer to the newest letters or filter comes, those that no longer fit are left out, so that Return never opens one of them.
 #, fuzzy
 msgid "Recent"
@@ -2766,9 +2808,12 @@ msgid "Read the clipboard"
 msgstr "클립보드 읽기"
 
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
-#, fuzzy
-msgid "Read selected text"
-msgstr "선택한 텍스트 읽기"
+msgid "Read what is selected"
+msgstr "선택한 내용 읽기"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+msgid "Contact addresses that you type"
+msgstr "입력한 주소에 연결"
 
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
 #, fuzzy
@@ -2819,20 +2864,27 @@ msgstr "설치됨"
 msgid "Updates"
 msgstr "업데이트 목록"
 
-#. Permission scopes are shown in full. A long path continues on the next row.
+#. All that `e` may use, as a text, a sign and what exactly.
+#, fuzzy
+msgid "It can do everything you can"
+msgstr "사용자가 할 수 있는 모든 일을 할 수 있음"
+
+#. All that `e` may use, as a text, a sign and what exactly.
+msgid "Sign In"
+msgstr "로그인"
+
+#. The same below its settings, where they were opened to look at them. Nothing can be chosen there.
+#, fuzzy
+msgid "Permissions"
+msgstr "권한"
+
 #, fuzzy
 msgid "Update"
 msgstr "업데이트"
 
-#. Permission scopes are shown in full. A long path continues on the next row.
 #, fuzzy
 msgid "Install"
 msgstr "설치"
-
-#. Permission scopes are shown in full. A long path continues on the next row.
-#, fuzzy
-msgid "Permissions"
-msgstr "권한"
 
 #, fuzzy
 msgid "Trash its files, settings and secrets too?"
@@ -3178,6 +3230,16 @@ msgstr "{1}에 추가됨: {2}"
 msgid "Added"
 msgstr "추가됨"
 
+#. The menu of the apps that open the file at `path`.
+#, fuzzy
+msgid "No app opens this file"
+msgstr "이 파일을 열 수 있는 앱이 없습니다"
+
+#. The menu of the apps that open the file at `path`.
+#, fuzzy
+msgid "Open With"
+msgstr "다음으로 열기"
+
 #. The lines about it in the menu of the row at `i`.
 #, fuzzy
 msgid "Move Left"
@@ -3371,11 +3433,6 @@ msgstr "폴더 내용 보기"
 #, fuzzy
 msgid "Open in Terminal"
 msgstr "터미널에서 열기"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open With"
-msgstr "다음으로 열기"
 
 #. The macOS feature that previews a file: use the name that macOS gives it
 #, fuzzy
@@ -3685,11 +3742,6 @@ msgstr "사용 이력 지움"
 
 #. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
 #, fuzzy
-msgid "No app opens this file"
-msgstr "이 파일을 열 수 있는 앱이 없습니다"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#, fuzzy
 msgid "Image {1} × {2}"
 msgstr "이미지 {1} × {2}"
 
@@ -3742,6 +3794,32 @@ msgstr "크기"
 #, fuzzy
 msgid "Close Preview"
 msgstr "미리보기 닫기"
+
+#. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
+msgid "Nobody vouches for this device. Is it yours?"
+msgstr "이 기기를 보증하는 곳이 없습니다. 본인의 기기인가요?"
+
+#. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
+msgid "Do you want to contact this address?"
+msgstr "이 주소에 연결할까요?"
+
+#. For the menu of an extension.
+msgid "Forget Allowed Addresses"
+msgstr "허용한 주소 지우기"
+
+#. Forget what was allowed, once that was chosen.
+msgid "Allowed addresses forgotten"
+msgstr "허용한 주소를 지웠습니다"
+
+#. Go on with what `t` asked for, once the user has answered or left the question.
+#. {1} is a name or a text of the user’s, left as it is: host
+msgid "You did not allow {1}"
+msgstr "{1}을(를) 허용하지 않았습니다"
+
+#. Whether a device that `t` asked has a certificate that has to be allowed first, or is another one than it was.
+#. {1} is a name or a text of the user’s, left as it is: host
+msgid "The certificate of {1} has changed"
+msgstr "{1}의 인증서가 변경되었습니다"
 
 #. Put the volume that `typed` says in the place of the few that are always there.
 #, fuzzy
@@ -4984,6 +5062,67 @@ msgstr "계속"
 msgid "Run a Command"
 msgstr "명령 실행"
 
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Waiting for your browser"
+msgstr "브라우저를 기다리는 중"
+
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Open the Page Again"
+msgstr "페이지 다시 열기"
+
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Sign In Again"
+msgstr "다시 로그인"
+
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Sign Out"
+msgstr "로그아웃"
+
+#. Forget what the account of the extension `id` has.
+msgid "Signed out"
+msgstr "로그아웃됨"
+
+#. The way out of each account that is signed in to, for the menu of an extension.
+#. {1} is a name or a text of the user’s, left as it is: head_of(x.account.name, 40u64)
+msgid "Sign Out of {1}"
+msgstr "{1}에서 로그아웃"
+
+#. Do the next step of signing in, once it can be done.
+msgid "Signing in was cancelled"
+msgstr "로그인이 취소되었습니다"
+
+msgid "Fill in the client ID first"
+msgstr "먼저 클라이언트 ID를 입력하세요"
+
+msgid "You can close this page"
+msgstr "이 페이지를 닫아도 됩니다"
+
+#. {1} is a name or a text of the user’s, left as it is: a.port
+msgid "Another app uses port {1}"
+msgstr "다른 앱이 {1} 포트를 사용 중입니다"
+
+msgid "Could not open your browser"
+msgstr "브라우저를 열 수 없습니다"
+
+msgid "Nobody signed in within 5 minutes"
+msgstr "5분 안에 아무도 로그인하지 않았습니다"
+
+msgid "Signing in was refused"
+msgstr "로그인이 거부되었습니다"
+
+#. {1} is a name or a text of the user’s, left as it is: host_of(address)
+#. {2} is a name or a text of the user’s, left as it is: head_of(one_line(why, 80u64), 80u64)
+msgid "{1} refused it: {2}"
+msgstr "{1}에서 거부함: {2}"
+
+#. {1} is a name or a text of the user’s, left as it is: host_of(a.tokens)
+msgid "Could not reach {1}"
+msgstr "{1}에 연결할 수 없습니다"
+
+#. Keep what there is now, and go on where it was asked for.
+msgid "Signed in"
+msgstr "로그인됨"
+
 #. `translate good morning to german`, or without a language into the one of the browser.
 #. {1} is a name or a text of the user’s, left as it is: head_of(text, 40u64)
 #. {2} is words that are translated as well: named
@@ -5874,6 +6013,18 @@ msgstr "GitHub에 연결하지 못했습니다. 한 시간 안에 다시 시도�
 msgid "You have the latest version"
 msgstr "최신 버전을 사용 중입니다"
 
+msgid "Sending…"
+msgstr "보내는 중…"
+
+#. The files to choose from: what is selected and what came last into Downloads, those with what is typed in their name, or what is at the path that is typed. A folder leads to what is in it.
+msgid "Selected"
+msgstr "선택됨"
+
+#. The files to choose from: what is selected and what came last into Downloads, those with what is typed in their name, or what is at the path that is typed. A folder leads to what is in it.
+#, fuzzy
+msgid "Latest downloads"
+msgstr "최근 다운로드"
+
 #. What Return does where nothing is selected, or `""`.
 #, fuzzy
 msgid "Try Again"
@@ -6063,11 +6214,6 @@ msgstr "버전"
 msgid "Open on GitHub"
 msgstr "GitHub에서 열기"
 
-#. A key that goes back
-#, fuzzy
-msgid "Go Back"
-msgstr "뒤로 가기"
-
 #. A key that goes into the folder
 #, fuzzy
 msgid "Go In"
@@ -6140,15 +6286,15 @@ msgstr "숨겨진 파일만 있음"
 msgid "{1}, {2} of {3}"
 msgstr "{1}, {3}개 중 {2}번째"
 
-#. The folder of the typed path and those in it, each with its section, while the palette asks for a folder.
+#. What is in the folder of the typed path, each with whether it is a folder and with its section: with `files` everything, else that folder and the ones in it.
 #, fuzzy
 msgid "This folder"
 msgstr "이 폴더"
 
-#. The newest things in Downloads, or the folder when there are none. `None` when nobody asks for them.
-#, fuzzy
-msgid "Latest downloads"
-msgstr "최근 다운로드"
+#. Whether the account that `t` waited for is signed out now. Then it asks to sign in again in place of going on.
+#. {1} is a name or a text of the user’s, left as it is: e.name
+msgid "Sign in to {1} again"
+msgstr "{1}에 다시 로그인하세요"
 
 #. What its row says beside the name, or `""` when it was not started.
 #. {1} is words that are translated as well: watch_text(w, s.now)

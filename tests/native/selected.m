@@ -9,11 +9,13 @@
 void bloodcast_selected_ask(void);
 uint64_t bloodcast_selected_ready(void);
 int64_t bloodcast_selected_text(uint8_t *out, size_t cap);
+int64_t bloodcast_selected_files(uint8_t *out, size_t cap);
 void bloodcast_selected_drop(void);
 uint64_t bloodcast_target_stays(void);
 
 // Nobody has these numbers. The first hangs, the second tells, and the third says nothing but copies.
-enum { HANGS = 99999997, TELLS, COPIES };
+// The last is Finder, with two files.
+enum { HANGS = 99999997, TELLS, COPIES, FINDS };
 static _Atomic pid_t g_target;
 static _Atomic int g_copies;
 static _Atomic bool g_hangs_now, g_on_main;
@@ -29,11 +31,18 @@ bool bloodcast_make_way(pid_t pid) { (void)pid; return false; }
 void bloodcast_made_way(void) {}
 @interface MadeUpApp : NSObject
 @property(nonatomic) pid_t processIdentifier;
+@property(nonatomic) NSString *bundleIdentifier;
 @end
 @implementation MadeUpApp
 @end
 static MadeUpApp *g_front;
 static id in_front(id self, SEL name) { (void)self, (void)name; return g_front; }
+static id with_number(id self, SEL name, pid_t pid) {
+    (void)self, (void)name;
+    MadeUpApp *app = [MadeUpApp new];
+    app.bundleIdentifier = pid == FINDS ? @"com.apple.finder" : @"org.example.app";
+    return app;
+}
 static NSPasteboard *made_up(id self, SEL name) { (void)self, (void)name; return g_board; }
 
 static bool answers(AXUIElementRef e) {
@@ -63,8 +72,12 @@ AXError AXUIElementCopyParameterizedAttributeValue(AXUIElementRef e, CFStringRef
 void CGEventPostToPid(pid_t pid, CGEventRef e) {
     if (CGEventGetType(e) != kCGEventKeyDown) return;
     g_copies++;
-    if (pid != COPIES) return;
+    if (pid != COPIES && pid != FINDS) return;
     [g_board clearContents];
+    if (pid == FINDS) {
+        [g_board writeObjects:@[[NSURL fileURLWithPath:@"/tmp/one leaf.txt"], [NSURL fileURLWithPath:@"/tmp/two.txt"]]];
+        return;
+    }
     [g_board setString:@"copied" forType:NSPasteboardTypeString];
 }
 
@@ -115,6 +128,20 @@ int main(void) {
         bloodcast_selected_ask();
         bloodcast_selected_drop();
         expect("nothing is copied for what was given up", !ready_within(0.6) && !text(&n) && g_copies == 1);
+        class_replaceMethod(object_getClass(NSRunningApplication.class), @selector(runningApplicationWithProcessIdentifier:), (IMP)with_number, "@@:i");
+        uint8_t files[200];
+        g_target = FINDS;
+        bloodcast_selected_ask();
+        expect("Finder has no text", ready_within(1) && !text(&n) && !n);
+        static const char both[] = "/tmp/one leaf.txt\0/tmp/two.txt";
+        expect("but it has files", bloodcast_selected_files(files, sizeof files) == sizeof both && !memcmp(files, both, sizeof both));
+        expect("and the clipboard is as before", [[g_board stringForType:NSPasteboardTypeString] isEqual:@"before"] && ![g_board availableTypeFromArray:@[NSPasteboardTypeFileURL]]);
+        expect("more than there is room for is no file", bloodcast_selected_files(files, 20) == -2);
+        g_target = COPIES;
+        bloodcast_selected_ask();
+        int copies = g_copies;
+        expect("no other app is asked for files", ready_within(1) && !bloodcast_selected_files(files, sizeof files) && g_copies == copies);
+        bloodcast_selected_drop();
         expect("nothing is asked on the main thread", !g_on_main);
 
         g_front = [MadeUpApp new];

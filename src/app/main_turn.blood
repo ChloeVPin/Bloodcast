@@ -26,7 +26,7 @@ struct Turns {
 priv fn turn_reload(mut s: State, mut p: PaletteWindow, mut t: Turns) needs { ui.WindowHost, Native, std.sys.Fs, std.sys.Env } {
     if s.need_reload {
         s.need_reload = false
-        if !s.sandbox { reload_files(mut s) }
+        if !s.sandbox { reload_all(mut s) }
         change_tongue(mut s, mut p.sh, t.forced)
         distrust_shortcuts(mut s)
         let bad = problem_summary(s)

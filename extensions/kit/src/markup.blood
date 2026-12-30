@@ -127,6 +127,23 @@ priv fn code_lang(attrs: str) -> str {
     ""
 }
 
+/// Code without the tags that color it.
+priv fn untagged(html: str) -> str {
+    if !html.contains("<") { return html.clone() }
+    let out = ""
+    let at: u64 = 0
+    while at < html.len() {
+        let lt = std.text.find_from(html, "<", at) ?? html.len()
+        out.push(html[at..lt])
+        if lt >= html.len() { break }
+        let gt = std.text.find_from(html, ">", lt) ?? html.len()
+        if gt >= html.len() || !starts_tag(html.byte(lt + 1u64)) { out.push("<"); at = lt + 1u64; continue }
+        if html[lt..gt].starts_with("<br") { out.push("\n") }
+        at = gt + 1u64
+    }
+    out
+}
+
 /// The language and the text of a `<pre>` block.
 priv fn pre_of(inner: str) -> (str, str) {
     let rest = inner.trim()
@@ -140,7 +157,7 @@ priv fn pre_of(inner: str) -> (str, str) {
             code_html = std.text.strip_suffix(after, "</code>") ?? after
         }
     }
-    let code = unescaped(code_html)
+    let code = unescaped(untagged(code_html))
     let start = if code.starts_with("\n") { 1u64 } else { 0u64 }
     let cut = code[start..].clone()
     let trimmed = std.text.strip_suffix(cut, "\n") ?? cut
@@ -219,7 +236,10 @@ pub fn markdown_of(html: str) -> str {
         if name == "a" {
             if closing {
                 if in_link {
-                    if link_text.len() > 0u64 && link_href.len() > 0u64 { out.push("[${link_text}](${link_href})") }
+                    // One around nothing but a picture has no words, and blanks at its ends stay outside.
+                    let said = link_text.replace("\n", " ").trim().clone()
+                    if said.len() > 0u64 && link_href.len() > 0u64 { out.push("[$said]($link_href)") }
+                    if link_text.ends_with(" ") { out.push(" ") }
                     in_link = false
                     link_text.clear()
                     link_href = ""
@@ -239,14 +259,21 @@ pub fn markdown_of(html: str) -> str {
             "p" | "div" | "section" | "article" | "blockquote" => if !closing { para_break(mut out) }
             "br" => out.push("\n")
             "li" => if !closing { out.push("\n- ") }
-            "ul" | "ol" => para_break(mut out)
+            "dt" => if !closing { para_break(mut out) }
+            "dd" => if !closing { out.push("\n") }
+            "tr" => if !closing { out.push("\n- ") }
+            "td" | "th" => if closing { out.push(" ") }
+            "ul" | "ol" | "table" => para_break(mut out)
             "h1" | "h2" | "h3" | "h4" | "h5" | "h6" => if !closing { para_break(mut out); out.push("## ") } else { out.push("\n\n") }
             "strong" | "b" => out.push("**")
             "em" | "i" => out.push("*")
             "code" => out.push("`")
             "img" => if !closing {
                 let src = unescaped(attr_of(attrs, "src"))
-                if src.starts_with("https://") || src.starts_with("http://") { out.push("[image]($src)") }
+                let alt = unescaped(attr_of(attrs, "alt")).replace("\n", " ").trim().clone()
+                // Badges say nothing without their picture.
+                let badge = src.contains("shields.io") || src.contains("badge")
+                if !badge && (src.starts_with("https://") || src.starts_with("http://")) { out.push("[${if alt.len() > 0u64 { alt } else { "image" }}]($src)") }
             }
             "hr" => para_break(mut out)
             _ => {}

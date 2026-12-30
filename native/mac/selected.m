@@ -23,6 +23,8 @@ static const float kQuestion = 0.4f;
 // What one question found. Whoever is last to need it lets go of it, so that a late answer goes nowhere.
 @interface BloodcastSelection : NSObject
 @property NSString *text;
+// The files, where those are asked for.
+@property NSArray<NSString *> *files;
 // The app says that nothing is selected, and may be wrong.
 @property bool unsure;
 // The app stopped answering before it said anything.
@@ -153,9 +155,15 @@ static void await_late(NSArray<NSPasteboardItem *> *items, NSInteger count, CFAb
     });
 }
 
-// Has the app copy what is selected, reads that, and puts back what was on the clipboard before. Does nothing when it
-// can't start by `latest`.
-static NSString *copy_there(pid_t pid, CGKeyCode key, CFAbsoluteTime latest) {
+static NSArray<NSString *> *files_on(NSPasteboard *pb) {
+    NSMutableArray *paths = [NSMutableArray array];
+    for (NSURL *one in [pb readObjectsForClasses:@[NSURL.class] options:@{NSPasteboardURLReadingFileURLsOnlyKey: @YES}]) if (one.filePathURL.path) [paths addObject:one.filePathURL.path];
+    return paths.count ? paths : nil;
+}
+
+// Has the app copy what is selected, reads that, its files with `files`, and puts back what was on the clipboard before. Does
+// nothing when it can't start by `latest`.
+static id copy_there(pid_t pid, CGKeyCode key, CFAbsoluteTime latest, bool files) {
     NSPasteboard *pb = NSPasteboard.generalPasteboard;
     int64_t stamp = bloodcast_clipboard_stamp();
     NSInteger count = pb.changeCount;
@@ -171,11 +179,11 @@ static NSString *copy_there(pid_t pid, CGKeyCode key, CFAbsoluteTime latest) {
         return nil;
     }
     // An app empties the clipboard first, and then fills it.
-    NSString *text = nil;
-    for (start = CFAbsoluteTimeGetCurrent(); !(text = [pb stringForType:NSPasteboardTypeString]) && CFAbsoluteTimeGetCurrent() - start < kSettled; usleep(5000));
+    id text = nil;
+    for (start = CFAbsoluteTimeGetCurrent(); !(text = files ? files_on(pb) : [pb stringForType:NSPasteboardTypeString]) && CFAbsoluteTimeGetCurrent() - start < kSettled; usleep(5000));
     // Files have a text too, their names. And with nothing selected, VS Code and its kin copy the whole line, and say so.
     NSData *about = [pb dataForType:@"org.chromium.web-custom-data"], *line = [@"\"isFromEmptySelection\":true" dataUsingEncoding:NSUTF16LittleEndianStringEncoding];
-    if ([pb availableTypeFromArray:@[NSPasteboardTypeFileURL]] || (about && [about rangeOfData:line options:0 range:NSMakeRange(0, about.length)].location != NSNotFound)) text = nil;
+    if ((!files && [pb availableTypeFromArray:@[NSPasteboardTypeFileURL]]) || (about && [about rangeOfData:line options:0 range:NSMakeRange(0, about.length)].location != NSNotFound)) text = nil;
     put_back(items);
     return text;
 }
@@ -218,7 +226,7 @@ void bloodcast_selected_drop(void) {
 
 // Has the app come to the front, for Safari says nothing while the palette is there, and copy what it keeps to itself even
 // then. It has just answered, so this waits for it. Whatever is late finds that nobody wants it, and presses no key.
-static BloodcastSelection *try_harder(pid_t pid) {
+static BloodcastSelection *try_harder(pid_t pid, bool files) {
     CGKeyCode key = (CGKeyCode)bloodcast_key_code('c', 1, kVK_ANSI_C);
     bool way = bloodcast_make_way(pid), may = !bloodcast_clipboard_denied();
     BloodcastSelection *found = [BloodcastSelection new];
@@ -227,9 +235,11 @@ static BloodcastSelection *try_harder(pid_t pid) {
     // The clipboard is lent to one app at a time.
     dispatch_async(queue(), ^{ @autoreleasepool {
         Errand e = {NULL, 0, kQuestion, until, false};
-        if (way) await_front(&e, pid), read_there(&e, pid, found);
+        if (way) await_front(&e, pid);
+        if (way && !files) read_there(&e, pid, found);
         else found.unsure = true;
-        if (!found.text && found.unsure && may && !e.silent) found.text = copy_there(pid, key, latest);
+        if (files && may && !e.silent) found.files = copy_there(pid, key, latest, true);
+        else if (!found.text && found.unsure && may && !e.silent) found.text = copy_there(pid, key, latest, false);
         found.silent = e.silent && !found.text;
         dispatch_semaphore_signal(done);
     } });
@@ -247,12 +257,30 @@ int64_t bloodcast_selected_text(uint8_t *out, size_t cap) {
         g_found = nil;
         if (pid <= 0) return 0;
         if (!bloodcast_can_paste()) return -1;
-        if (found.unsure && !found.text && !found.silent) found = try_harder(pid);
+        if (found.unsure && !found.text && !found.silent) found = try_harder(pid, false);
         if (!found || found.silent) return -3;
         NSUInteger len = [found.text lengthOfBytesUsingEncoding:NSUTF8StringEncoding];
         if (len > cap) return -2;
         if (len) memcpy(out, found.text.UTF8String, len);
         return (int64_t)len;
+    }
+}
+
+// After that there may be files, which Finder tells nobody but the clipboard. Writes their paths with a zero byte after each and
+// returns the byte count, 0 when there are none, or less when it can't tell.
+int64_t bloodcast_selected_files(uint8_t *out, size_t cap) {
+    @autoreleasepool {
+        pid_t pid = g_owner;
+        if (pid <= 0 || ![[NSRunningApplication runningApplicationWithProcessIdentifier:pid].bundleIdentifier isEqualToString:@"com.apple.finder"]) return 0;
+        if (!bloodcast_can_paste()) return -1;
+        size_t at = 0;
+        for (NSString *path in try_harder(pid, true).files) {
+            size_t len = strlen(path.fileSystemRepresentation) + 1;
+            if (len > cap - at) return -2;
+            memcpy(out + at, path.fileSystemRepresentation, len);
+            at += len;
+        }
+        return (int64_t)at;
     }
 }
 

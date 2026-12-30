@@ -186,37 +186,6 @@ priv const NEAR: i64 = 24
 priv const LEAST_W: i64 = 320
 priv const LEAST_H: i64 = 200
 
-/// What else people call them, besides what all of them are found by.
-pub const WINDOW_WORDS: str = "Maximize|Fill Screen, Full Size, Zoom
-Almost Maximize|Nearly Full
-Center|Middle, Center Window
-Left Half|Left Side, Move Left, Split Screen Left, Half Screen
-Right Half|Right Side, Move Right, Split Screen Right, Half Screen
-Top Half|Upper Half, Move Up
-Bottom Half|Lower Half, Move Down
-Center Half|Middle Half
-Top Left Quarter|Top Left Corner, Upper Left
-Top Right Quarter|Top Right Corner, Upper Right
-Bottom Left Quarter|Bottom Left Corner, Lower Left
-Bottom Right Quarter|Bottom Right Corner, Lower Right
-First Third|Left Third
-Center Third|Middle Third
-Last Third|Right Third
-First Two Thirds|Left Two Thirds
-Center Two Thirds|Middle Two Thirds
-Last Two Thirds|Right Two Thirds
-First Fourth|First Quarter, Left Fourth
-Second Fourth|Second Quarter
-Third Fourth|Third Quarter
-Last Fourth|Last Quarter, Right Fourth
-Restore|Undo, Previous Size
-Make Larger|Bigger Grow Enlarge
-Make Smaller|Shrink Reduce
-Next Display|Move to Next Screen Monitor, Other Screen Monitor Display
-Previous Display|Move to Previous Screen Monitor
-Toggle Full Screen|Fullscreen, Exit Full Screen
-Minimize|Dock, Hide Window"
-
 /// Every command: what it does, its name and its symbol.
 pub fn window_commands() -> Vec<(Spot, str, str)> {
     [
@@ -252,6 +221,42 @@ pub fn window_commands() -> Vec<(Spot, str, str)> {
         (.FullScreen, "Toggle Full Screen", "win-expand")
         (.Minimize, "Minimize", "win-minimize")
     ]
+}
+
+/// What else people call a command, besides what all of them are found by.
+pub fn window_words(spot: Spot) -> str {
+    match spot {
+        .LeftHalf => "Left Side, Move Left, Split Screen Left, Half Screen"
+        .RightHalf => "Right Side, Move Right, Split Screen Right, Half Screen"
+        .TopHalf => "Upper Half, Move Up"
+        .BottomHalf => "Lower Half, Move Down"
+        .CenterHalf => "Middle Half"
+        .Maximize => "Fill Screen, Full Size, Zoom"
+        .AlmostMaximize => "Nearly Full"
+        .Center => "Middle, Center Window"
+        .Restore => "Undo, Previous Size"
+        .Larger => "Bigger Grow Enlarge"
+        .Smaller => "Shrink Reduce"
+        .NextDisplay => "Move to Next Screen Monitor, Other Screen Monitor Display"
+        .PreviousDisplay => "Move to Previous Screen Monitor"
+        .TopLeft => "Top Left Corner, Upper Left"
+        .TopRight => "Top Right Corner, Upper Right"
+        .BottomLeft => "Bottom Left Corner, Lower Left"
+        .BottomRight => "Bottom Right Corner, Lower Right"
+        .FirstThird => "Left Third"
+        .CenterThird => "Middle Third"
+        .LastThird => "Right Third"
+        .FirstTwoThirds => "Left Two Thirds"
+        .CenterTwoThirds => "Middle Two Thirds"
+        .LastTwoThirds => "Right Two Thirds"
+        .FirstFourth => "First Quarter, Left Fourth"
+        .SecondFourth => "Second Quarter"
+        .ThirdFourth => "Third Quarter"
+        .LastFourth => "Last Quarter, Right Fourth"
+        .FullScreen => "Fullscreen, Exit Full Screen"
+        .Minimize => "Dock, Hide Window"
+        _ => ""
+    }
 }
 
 /// The columns and rows that a spot covers, from and to, of the `PARTS` of a wide display.
