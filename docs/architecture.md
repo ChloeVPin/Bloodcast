@@ -34,7 +34,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `hand.blood`, `native/mac/drag.m` | Moving the window with the pointer, and dragging something out of it into another app |
 | `guides.blood`, `native/mac/guides.m` | The guides, see [below](#guides). In no download |
 | `lookups.blood` | Asking, turn by turn, whether what was looked for in the background is there |
-| `selfcheck.blood`, `selfcheck_more.blood`, `selfcheck_bar.blood`, `selfcheck_apps.blood`, `selfcheck_trash.blood`, `selfcheck_filter.blood`, `selfcheck_ending.blood` | The live self-check. New steps go into `selfcheck_more.blood` |
+| `selfcheck.blood`, `selfcheck_more.blood`, `selfcheck_bar.blood`, `selfcheck_apps.blood`, `selfcheck_trash.blood`, `selfcheck_filter.blood`, `selfcheck_ending.blood`, `selfcheck_align.blood` | The live self-check. The last one fails when words stand beside the lines of the [guides](#guides). New steps go into `selfcheck_more.blood` |
 
 ### src/search
 

@@ -6,7 +6,7 @@ namespace bloodcast
 /// The notes stand beside a list of their parts, as wide as is good to read.
 pub const LOG_W: f32 = 552.0
 /// Where the words start: under those in the search field.
-priv const LOG_X: f32 = 54.0
+priv const LOG_X: f32 = TITLE_X
 pub const LOG_TEXT_W: f32 = 474.0
 /// Where the list of parts starts, and its rows.
 priv const RAIL_PAD: f32 = 16.0
@@ -417,7 +417,7 @@ priv fn log_words(mut v: ui.View<Msg>, key: str, words: Vec<LogWords>, kind: Log
                 let face = v.style(ui.Style { bg: .Some(if code { wash(under, 0.050 * a, 0.07 * a) } else { ui.Color.clear() }), radius: 5.5, pad: ui.Insets.xy(pad, 0.0) })
                 v.row("on", ui.Box { w: .Hug, h: if code { .Fixed { pt: 18.0 } } else { .Hug }, align: .Center, style: face }) { mut v =>
                     if w.to.len() > 0u64 { v.on_click(.Visit(w.to.clone())) }
-                    v.text("words", w.text, v.style(ui.Style { font: font_of(kind, w.ink), color: .Some(color), opacity: a }))
+                    v.text("words", w.text, v.style(ui.Style { font: font_of(kind, w.ink), color: .Some(color), opacity: a, pad: ui.Insets { top: if code && !(kind is .Code) { 1.5 * NOTE_DROP } else { 0.0 } } }))
                     if kind is .Part | .Version { v.describe_heading() }
                 }
             }
@@ -486,10 +486,10 @@ fn draw_log(s: State, mut v: ui.View<Msg>, ink: ui.Color, ink_title: ui.Color, i
                     v.rect("light", ui.Box { w: .Fill, h: .Fixed { pt: RAIL_ROW_H }, style: v.style(ui.Style { bg: .Some(wash(ground(s), 0.034, 0.065)), radius: RAIL_ROW_H / 2.0 }) })
                 }
                 for i in 0..n {
-                    v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: RAIL_ROW_H }, align: .Center, pad: ui.Insets.xy(12.0, 0.0), style: v.style(ui.Style { bg: .Some(ui.Color.clear()), hover_bg: .Some(ui.Color.clear()) }) }) { mut v =>
+                    v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: RAIL_ROW_H }, align: .Center, pad: ui.Insets.xy(ROW_PAD, 0.0), style: v.style(ui.Style { bg: .Some(ui.Color.clear()), hover_bg: .Some(ui.Color.clear()) }) }) { mut v =>
                         v.on_click(.ToPart(i))
                         if i == here { v.describe(ui.SELECTED, "") }
-                        v.text("name", fit(mut v, page.parts[i].0, font, WIN_W - LOG_W - RAIL_PAD - EDGE - 24.0), v.style(ui.Style { font, color: .Some(if i == here { ink } else { ink_soft }) }))
+                        v.text("name", fit(mut v, page.parts[i].0, font, WIN_W - LOG_W - RAIL_PAD - ROW_PAD - INSET), v.style(ui.Style { font, color: .Some(if i == here { ink } else { ink_soft }) }))
                     }
                 }
             }

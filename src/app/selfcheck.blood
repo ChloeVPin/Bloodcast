@@ -98,7 +98,6 @@ fn icons_complete() -> bool needs { Native } {
     true
 }
 
-
 /// How many emoji the list has, and how many of them come out as nothing.
 fn undrawn_emoji(s: State) -> (u64, u64) needs { Native } {
     let bytes = Vec.filled<u8>(16384u64, 0u8)
@@ -114,6 +113,7 @@ fn undrawn_emoji(s: State) -> (u64, u64) needs { Native } {
 
 fn save_frame(mut c: SelfCheck, sh: ui.Window, name: str) needs { ui.WindowHost, Native, std.sys.Stdio } {
     let saved = sh.screenshot(std.path.join(c.dir, name))
+    if GUIDES { Native.guide_save(std.path.join(c.dir, name)) }
     expect(mut c, name, saved)
 }
 
@@ -143,12 +143,6 @@ fn post_click(sh: ui.Window, x: f32, y: f32) needs { ui.WindowHost } {
 fn save_window(mut c: SelfCheck, name: str, settings: bool) needs { Native, std.sys.Stdio } {
     let saved = Native.photograph(if settings { 1u64 } else { 0u64 }, std.path.join(c.dir, "$name-window.png"))
     expect(mut c, "$name-window.png", saved == 1u64)
-}
-
-fn save_palette(mut c: SelfCheck, s: State, p: PaletteWindow, name: str) needs { Native, ui.WindowHost, std.sys.Stdio } {
-    if !s.headless { save_window(mut c, name, false) }
-    else if p.visible { save_frame(mut c, p.sh, "$name.png") }
-    else { expect(mut c, "$name.png (palette hidden)", false) }
 }
 
 fn check_context_click(mut s: State, x: f32, y: f32, control: u64) needs { Native } {

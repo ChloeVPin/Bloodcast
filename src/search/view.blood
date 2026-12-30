@@ -160,42 +160,6 @@ fn icon(mut v: ui.View<Msg>, s: State, key: str, spec: ArtSpec, st: ui.StyleId) 
     v.image_styled(key, ui.Size { w: spec.size, h: if spec.tall > 0.0 { spec.tall } else { spec.size } }, s.art.find(in_light(spec, is_light(s))), st)
 }
 
-/// `text` cut to one line of at most `room` points, with an ellipsis when it was cut.
-fn fit(mut v: ui.View<Msg>, text: str, font: ui.Font, room: f32) -> str {
-    if v.measure_text(text, font) <= room { return text.clone() }
-    let lo: u64 = 0
-    let hi = text.len()
-    while lo < hi {
-        let mid = (lo + hi + 1u64) / 2u64
-        if v.measure_text(head_of(text, mid), font) <= room { lo = mid } else { hi = mid - 1u64 }
-    }
-    head_of(text, lo)
-}
-
-/// `text` cut before its last `keep` bytes, which stay whole.
-fn fit_around(mut v: ui.View<Msg>, text: str, keep: u64, font: ui.Font, room: f32) -> str {
-    if v.measure_text(text, font) <= room { return text.clone() }
-    let at = if text.len() > keep { text.floor_char_boundary(text.len() - keep) } else { text.len() }
-    let end = text[at..].clone()
-    let start = fit(mut v, text[0u64..at].clone(), font, room - v.measure_text(end, font))
-    "$start$end"
-}
-
-/// The name of a file, cut in its middle: names of screenshots and versions differ at the end.
-fn fit_name(mut v: ui.View<Msg>, name: str, font: ui.Font, room: f32) -> str { fit_around(mut v, name, 9u64, font, room) }
-
-/// A question, cut in the name that it is about: `Stop a very long na… (812) now?`
-fn fit_question(mut v: ui.View<Msg>, text: str, font: ui.Font, room: f32) -> str {
-    let parts = text.split(" (")
-    fit_around(mut v, text, if text.ends_with(") now?") { parts[parts.len() - 1u64].len() + 2u64 } else if text.ends_with(" now?") { 5u64 } else if text.ends_with(" to the Trash?") { 14u64 } else { 1u64 }, font, room)
-}
-
-/// The same for a path, whose last folder says the most.
-fn fit_path(mut v: ui.View<Msg>, path: str, font: ui.Font, room: f32) -> str {
-    let last = "/${file_name(path)}"
-    if v.measure_text(last, font) > room * 0.7 { fit_name(mut v, path, font, room) } else { fit_around(mut v, path, last.len(), font, room) }
-}
-
 fn fit_title(mut v: ui.View<Msg>, s: State, item: ResultItem, font: ui.Font, room: f32) -> str {
     if item.kind is .File { fit_name(mut v, item.title, font, room) } else { fit(mut v, said_title(s, item), font, room) }
 }
@@ -563,7 +527,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     let word_font = ui.Font.sized(12.0, TYPE_TITLE)
     let quiet_st = v.style(ui.Style { font: quiet_font, color: .Some(ink_quiet) })
     let word_st = v.style(ui.Style { font: word_font, color: .Some(ink_title) })
-    let command_st = v.style(ui.Style { font: quiet_font, color: .Some(ink_soft), pad: ui.Insets { left: 4.0 } })
+    let command_st = v.style(ui.Style { font: quiet_font, color: .Some(ink_soft), pad: ui.Insets { left: 4.0, top: NOTE_DROP } })
     // Behind an open menu everything but the row it is about steps back.
     let faded: f32 = if menu { 0.45 } else { 1.0 }
     let section_font = ui.Font.sized(11.0, TYPE_LABEL)
@@ -631,17 +595,17 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     let tile_st = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(clear), radius: 12.0, corners: .Squircle, opacity: faded })
     let tile_sel_st = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(clear), radius: 12.0, corners: .Squircle })
     let tile_glide_st = v.style(ui.Style { bg: .Some(wash(base, 0.050, 0.08)), radius: s.mode.grid().round, corners: .Squircle })
-    let pill_st = v.style(ui.Style { radius: FLOAT_RADIUS, pad: ui.Insets.xy(12.0, 0.0), ..glass_base })
+    let pill_st = v.style(ui.Style { radius: FLOAT_RADIUS, pad: ui.Insets.xy(ROW_PAD, 0.0), ..glass_base })
     // A key at its end lies as far from the round end as from the sides.
-    let keys_st = v.style(ui.Style { radius: FLOAT_RADIUS, pad: ui.Insets { left: (PILL_H - CAP_D) / 2.0, right: 12.0 }, ..glass_base })
-    let button_pill_st = v.style(ui.Style { radius: FLOAT_RADIUS, pad: ui.Insets.xy(12.0, 0.0), hover_bg: .Some(ink_of(base, 0.020, 0.07)), ..glass_base })
+    let keys_st = v.style(ui.Style { radius: FLOAT_RADIUS, pad: ui.Insets { left: (PILL_H - CAP_D) / 2.0, right: ROW_PAD }, ..glass_base })
+    let button_pill_st = v.style(ui.Style { radius: FLOAT_RADIUS, pad: ui.Insets.xy(ROW_PAD, 0.0), hover_bg: .Some(ink_of(base, 0.020, 0.07)), ..glass_base })
     let say_st = v.style(ui.Style { font: word_font, color: .Some(if s.status_bad { red } else { ink_title }) })
 
     // The words wait until the glass reaches under all of them, or for a few frames they stand beside it.
     let room_in = std.f32.max(0.0, std.f32.min(1.0, (grown - 0.965) / 0.03))
     let menu_st = v.style(ui.Style { pad: ui.Insets.xy(MENU_PAD, MENU_PAD), opacity: if menu_in < room_in { menu_in } else { room_in }, overlay: true, blocks_input: false })
     let menu_title_st = v.style(ui.Style { font: section_font, color: .Some(ink_soft) })
-    let menu_row_st = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(clear), radius: 10.0, corners: .Squircle, pad: ui.Insets { left: 10.0, right: 6.0 } })
+    let menu_row_st = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(clear), radius: 10.0, corners: .Squircle, pad: ui.Insets.xy(ROW_PAD - MENU_PAD, 0.0) })
     let menu_text_st = v.style(ui.Style { font: title_font, color: .Some(ink) })
     let menu_red_st = v.style(ui.Style { font: title_font, color: .Some(red) })
     let menu_red_lit_st = v.style(ui.Style { font: title_font, color: .Some(ui.Color.from_rgb(if light { INK_DANGER_LIGHT } else { INK_DANGER_LIT }, 1.0)) })
@@ -743,7 +707,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                             } else { v.row("light", ui.Box { w: .Fill, h: .Fixed { pt: sel_h }, align: .Center, style: glide_st }) { mut v =>
                                 v.space()
                                 // What Return does and the button are one thing, and move as one.
-                                if sel_word.len() > 0u64 { v.text("word", sel_word, quiet_soft_st) }
+                                if sel_word.len() > 0u64 { v.text("word", sel_word, v.style(note_style(s.results[s.sel], quiet_font, ink_soft, 1.0))) }
                                 more_button(mut v, s, more_face_st, dots_st, LIGHT_ROOM)
                             } }
                         }
@@ -810,7 +774,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                 } else if item.kind is .Meaning {
                                     // Numbered, as in a dictionary.
                                     v.col("icon", ui.Box { w: .Fixed { pt: ICON_W }, h: .Fill, align: .Start, pad: ui.Insets.xy(0.0, 7.0) }) { mut v =>
-                                        v.row("line", ui.Box { w: .Hug, h: .Fixed { pt: MEANING_LINE_H }, align: .Center }) { mut v => if item.source > 0u64 { v.text("number", "${item.source}", quiet_soft_st) } }
+                                        v.row("line", ui.Box { w: .Hug, h: .Fixed { pt: MEANING_LINE_H }, align: .Center }) { mut v => if item.source > 0u64 { v.text("number", "${item.source}", v.style(note_style(item, quiet_font, ink_soft, 1.0))) } }
                                     }
                                 } else {
                                     v.stack("icon", ui.Box { w: .Fixed { pt: ICON_W }, h: .Fill }) { mut v =>
@@ -876,7 +840,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                     if word.len() > 0u64 && !menu {
                                         // Room for the word of the highlight.
                                         if on { v.spacer("word", .Fixed { pt: v.measure_text(word, quiet_font) }, .Fixed { pt: 1.0 }) } else {
-                                            v.text("note", word, if clear_of < 1.0 { v.style(ui.Style { font: quiet_font, color: .Some(ink_quiet), opacity: clear_of }) } else { quiet_st })
+                                            v.text("note", word, v.style(note_style(item, quiet_font, ink_quiet, clear_of)))
                                         }
                                     }
                                 }
@@ -897,11 +861,11 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                 let picture = clip && s.clipboard[item.source].image.id != 0u64
                                 let file = selected_file(s).len() > 0u64
                                 if file && s.look.words.len() > 0u64 && s.art.lacks(look_art(s, item)) {
-                                    v.scroll("start", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets.xy(18.0, 14.0) }) { mut v =>
+                                    v.scroll("start", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets.xy(ROW_PAD, ROW_PAD) }) { mut v =>
                                         v.text_box("words", head_of(s.look.words, PREVIEW_CHARS), .Fill, .Hug, words_style(mut v, s.look.words, 11.0, ink_title))
                                     }
                                 } else if file || picture {
-                                    v.col("look", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, pad: ui.Insets { left: 18.0, right: 18.0, top: 14.0, bottom: 14.0 } }) { mut v =>
+                                    v.col("look", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, pad: ui.Insets.xy(ROW_PAD, ROW_PAD) }) { mut v =>
                                         // The file's icon stands in for a picture that is being made, or that there is none of.
                                         let drawn = s.art.find(look_art(s, item))
                                         if drawn == ui.ImageId.none() && file { icon(mut v, s, "large", large_art(item), plain) } else { icon(mut v, s, "picture", look_art(s, item), plain) }
@@ -909,7 +873,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                 } else {
                                     // A copy can be long, and this is done for every frame.
                                     let text = if clip && s.clipboard[item.source].files { std.text.join([file_name(p) for p in head_of(s.clipboard[item.source].text, PREVIEW_CHARS).lines()], "\n") } else if clip { head_of(s.clipboard[item.source].text, PREVIEW_CHARS) } else if s.mode is .Notes { note_preview(s, item) } else { head_of(s.snippets[item.source].body, PREVIEW_CHARS) }
-                                    v.scroll("text", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets.xy(18.0, 16.0) }) { mut v =>
+                                    v.scroll("text", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets.xy(ROW_PAD, ROW_PAD) }) { mut v =>
                                         if hex_color(text) is .Some(rgb) {
                                             v.rect("swatch", ui.Box { w: .Fill, h: .Fixed { pt: 56.0 }, style: v.style(ui.Style { bg: .Some(ui.Color.from_rgb(rgb, 1.0)), border: .Some(ink_of(base, 0.10, 0.14)), border_w: 1.0, radius: 10.0, corners: .Squircle }) })
                                             v.spacer("swatch_gap", .Fill, .Fixed { pt: 14.0 })
@@ -917,7 +881,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                         if is_rtl(text) { v.text_box("words", text, .Fill, .Hug, body_rtl_st) } else { v.text("words", text, body_st) }
                                     }
                                 }
-                                v.col("facts", ui.Box { w: .Fill, h: .Hug, pad: ui.Insets { left: 18.0, right: 18.0, bottom: 10.0 } }) { mut v =>
+                                v.col("facts", ui.Box { w: .Fill, h: .Hug, pad: ui.Insets { left: ROW_PAD, right: ROW_PAD, bottom: 10.0 } }) { mut v =>
                                     let known = facts(s)
                                     for i in 0..known.len() {
                                         v.rect("line_$i", ui.Box { w: .Fill, h: .Fixed { pt: 1.0 }, style: menu_line_st })
@@ -957,8 +921,8 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                 v.rect("light", ui.Box { w: .Fill, h: .Fixed { pt: MENU_ROW_H }, style: menu_glide_st })
                             }
                             let keys = if s.menu.asks { [] } else { s.os.keys(s.menu.keys) }
-                            let name_room = menu_w(s) - 32.0 - caps_room(mut v, keys)
-                            v.row("menu_head", ui.Box { w: .Fill, h: .Fixed { pt: MENU_HEAD_H }, align: .Center, pad: ui.Insets { left: 10.0, right: 6.0 } }) { mut v =>
+                            let name_room = menu_w(s) - 2.0 * ROW_PAD - caps_room(mut v, keys)
+                            v.row("menu_head", ui.Box { w: .Fill, h: .Fixed { pt: MENU_HEAD_H }, align: .Center, pad: ui.Insets.xy(ROW_PAD - MENU_PAD, 0.0) }) { mut v =>
                                 v.text("menu_title", if s.menu.asks { fit_question(mut v, s.tongue.say(s.menu.title), section_font, name_room) } else if selected_file(s).len() > 0u64 { fit_name(mut v, said_menu_title(s), section_font, name_room) } else { fit(mut v, said_menu_title(s), section_font, name_room) }, menu_title_st)
                                 v.describe_heading()
                                 v.space()
@@ -968,9 +932,9 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                 let choice = s.menu.items[i]
                                 let on = i == s.menu.sel
                                 let hint = s.os.keys(choice.hint)
-                                let label_room = menu_w(s) - 32.0 - caps_room(mut v, hint)
+                                let label_room = menu_w(s) - 2.0 * ROW_PAD - caps_room(mut v, hint)
                                 if choice.apart {
-                                    v.col("apart_$i", ui.Box { w: .Fill, h: .Fixed { pt: MENU_APART_H }, pad: ui.Insets.xy(10.0, 5.0) }) { mut v => v.rect("line", ui.Box { w: .Fill, h: .Fill, style: menu_line_st }) }
+                                    v.col("apart_$i", ui.Box { w: .Fill, h: .Fixed { pt: MENU_APART_H }, pad: ui.Insets.xy(ROW_PAD - MENU_PAD, 5.0) }) { mut v => v.rect("line", ui.Box { w: .Fill, h: .Fill, style: menu_line_st }) }
                                 }
                                 v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: MENU_ROW_H }, align: .Center, gap: 8.0, style: menu_row_st }) { mut v =>
                                     v.on_click(.Pick(i))
@@ -1008,7 +972,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                             // left out, the least important one first.
                             let hints: Vec<(str, str)> = [(h.0.clone(), fit(mut v, s.tongue.say(h.1), quiet_font, WORD_ROOM)) for h in (if shows_hints(s) { key_hints(s) } else { [] })]
                             let widths: Vec<f32> = [std.f32.ceil(v.measure_text(h.1, quiet_font)) for h in hints]
-                            let room = WIN_W - 2.0 * EDGE - 24.0 - if newer_version(s).len() > 0u64 { 190.0 } else { 0.0 }
+                            let room = WIN_W - 2.0 * INSET - if newer_version(s).len() > 0u64 { 190.0 } else { 0.0 }
                             let shown: u64 = 0
                             for i in 0..hints.len() {
                                 for cap in s.os.keys(hints[i].0) { room -= cap_width(mut v, cap) + 3.0 }

@@ -1,10 +1,9 @@
 /// The large look at a file, in place of the list: Quick Look for a system that has none. On a Mac that one is used.
 namespace bloodcast
 
-const PEEK_PAD: f32 = 14.0
 const PEEK_HEAD_H: f32 = 44.0
-const PEEK_W: f32 = WIN_W - 2.0 * EDGE - 2.0 * PEEK_PAD
-const PEEK_H: f32 = LIST_H - FOOTER_H - PEEK_HEAD_H - PEEK_PAD
+const PEEK_W: f32 = WIN_W - 2.0 * INSET
+const PEEK_H: f32 = LIST_H - FOOTER_H - PEEK_HEAD_H - ROW_PAD
 /// How much of a text is read, and how much of that is laid out, which is done for every frame.
 const PEEK_BYTES: u64 = 65536
 const PEEK_CHARS: u64 = 12000
@@ -61,7 +60,7 @@ fn draw_peek(s: State, item: ResultItem, mut v: ui.View<Msg>, ink: ui.Color, ink
     v.col("peek", ui.Box { w: .Fill, h: .Fixed { pt: LIST_H - FOOTER_H }, pad: ui.Insets.xy(EDGE, 0.0) }) { mut v =>
         v.col("sheet", ui.Box { w: .Fill, h: .Fill, style: sheet }) { mut v =>
             let told = s.tongue.say(peek_facts(s))
-            v.row("head", ui.Box { w: .Fill, h: .Fixed { pt: PEEK_HEAD_H }, align: .Center, gap: 10.0, pad: ui.Insets { left: 10.0, right: PEEK_PAD } }) { mut v =>
+            v.row("head", ui.Box { w: .Fill, h: .Fixed { pt: PEEK_HEAD_H }, align: .Center, gap: 10.0, pad: ui.Insets { left: 10.0, right: ROW_PAD } }) { mut v =>
                 v.stack("close", ui.Box { w: .Fixed { pt: 24.0 }, h: .Fixed { pt: 24.0 }, style: v.style(glass_style(GLASS_REGULAR, 12.0, 0.0)) }) { mut v =>
                     v.row("face", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
                         v.decorative()
@@ -79,7 +78,7 @@ fn draw_peek(s: State, item: ResultItem, mut v: ui.View<Msg>, ink: ui.Color, ink
             if picture != ui.ImageId.none() {
                 v.row("room", ui.Box { w: .Fill, h: .Fill, justify: .Center }) { mut v => icon(mut v, s, "picture", peek_art(item), plain) }
             } else if s.look.words.len() > 0u64 {
-                v.scroll("words_${item.source}", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets { left: 18.0, right: 18.0, top: 2.0, bottom: 16.0 } }) { mut v =>
+                v.scroll("words_${item.source}", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets { left: ROW_PAD, right: ROW_PAD, top: 2.0, bottom: ROW_PAD } }) { mut v =>
                     v.text_box("words", s.look.words, .Fill, .Hug, words_style(mut v, s.look.words, 12.0, ink_title))
                 }
             } else {
