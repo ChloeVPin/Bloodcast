@@ -294,9 +294,13 @@ pub fn has_word(q: str, text: str) -> bool {
 /// start of a word in a title. Last come words of which one has some and the other the rest: "mail inbox" for the
 /// window Inbox of Mail.
 pub fn best_score(query: str, title: str, subtitle: str) -> i64 {
-    let q = plain(query.trim())
-    let a = score(query, title)
-    let b = text_score(q, plain(subtitle))
+    best_ready(plain(query.trim()), title, subtitle)
+}
+
+/// The same for a query that is `plain` already. Nearly all names are, too, and are not copied for it.
+pub fn best_ready(q: str, title: str, subtitle: str) -> i64 {
+    let a = if is_ascii(title) { score_plain(q, title) } else { score_plain(q, plain(title)) }
+    let b = if is_ascii(subtitle) { text_score(q, subtitle) } else { text_score(q, plain(subtitle)) }
     if a <= 0 && b <= 0 && q.contains(" ") { b = words_score(q, plain("$title $subtitle")) }
     if b > 0 && b - 240 > a { b - 240 } else { a }
 }
