@@ -333,6 +333,9 @@ pub fn asking_help(s: State) -> str {
 /// Why what is typed can't be an answer, or `""`.
 pub fn asking_problem(s: State) -> str { if is_asking(s) && s.asking.what.then is .Rename { name_problem(s, s.query) } else if is_asking(s) && s.asking.what.then is .SaveLink && question(s).key == "address" { own_address(s.query).bad } else { "" } }
 
+/// Whether each row says itself what Return does there. Then nothing repeats it, and there is nothing more to do with one.
+pub fn decides(s: State) -> bool { s.market.review is .Some(_) || asks_permit(s) || account_question(s) }
+
 /// What Return does with `answer`.
 pub fn answer_label(s: State, answer: Action) -> str {
     if answer is .Open(_) { return "Open" }
