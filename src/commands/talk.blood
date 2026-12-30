@@ -43,6 +43,8 @@ pub struct Thinking {
     pub given: str = ""
     /// The files that the user chose for it by then.
     pub files: Vec<str> = []
+    /// The secrets that were typed for what it does. Its program is told only their names.
+    pub typed: Vec<TypedSecret> = []
 }
 
 @derive(Copy, Eq)
@@ -383,6 +385,7 @@ pub fn folders_for(e: Extension, home: str) -> str {
         let path = if bare.starts_with("{") { set_folder(e, bare) } else { bare }
         let full = if path == "~" || path.starts_with("~/") { "$home${path[1u64..]}" } else { path }
         // One that leads back up is not where it seems to be.
+        if starts_things(full, home) { writes = false }
         if full.starts_with("/") && !full.split("/").any(|p| p == ".." || p == ".") && !is_all_files(full, home) { out.push("${if writes { "w" } else { "r" }}$full\0") }
     }
     out
@@ -404,7 +407,7 @@ fn begin_thinking(mut s: State, t: Thinking, now: u64) needs { Native } {
         if t.asked.len() == 0u64 { errand_problem(mut s, "Could not start it. Try again") } else { heard_from(mut s, t, "nothing Could not start it. Try again", 1u64) }
         return
     }
-    s.thinking = Thinking { run, extension: t.extension.clone(), parts: t.parts.clone(), asked: t.asked.clone(), since: now, talk: t.talk, rounds: t.rounds, came: t.came + t.wants.len(), renewed: t.renewed.clone(), given: t.given.clone(), files: t.files.clone(), further: t.further, rests: t.rests }
+    s.thinking = Thinking { run, extension: t.extension.clone(), parts: t.parts.clone(), asked: t.asked.clone(), since: now, talk: t.talk, rounds: t.rounds, came: t.came + t.wants.len(), renewed: t.renewed.clone(), given: t.given.clone(), files: t.files.clone(), typed: t.typed.clone(), further: t.further, rests: t.rests }
 }
 
 /// Stop what thinks now.

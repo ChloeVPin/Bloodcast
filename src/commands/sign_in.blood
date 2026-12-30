@@ -154,6 +154,9 @@ fn poll_sign_in(mut s: State, visible: bool) needs { Native, std.sys.Clock, std.
     poll_renewal(mut s)
 }
 
+/// Whoever signs in to `id` right now does so where an older version of it led to.
+fn stop_signing_in(mut s: State, id: str) { if s.delivery.signing.extension == id && !(s.delivery.signing.step is .Idle) { s.delivery.signing.step = .Cancelled } }
+
 /// Stop all of it. Nobody listens any more.
 priv fn leave_sign_in(mut s: State) needs { Native } {
     Native.signin_stop()

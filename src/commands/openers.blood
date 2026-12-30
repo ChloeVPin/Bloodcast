@@ -26,6 +26,9 @@ fn opening(s: State, id: str, act: ExtensionAct) -> Action {
     let as_usual = opening_of(s, act.value)
     if !(as_usual is .Open(_)) { return as_usual }
     let app = app_to_use(s, id, act)
+    // Nor in one that the user chose for something else. That an extension named it was said before it was installed.
+    let named = if extension_of(s, id) is .Some(e) { e.needs.contains("app ${act.with}") } else { false }
+    if starts_others(app) && !named { return as_usual }
     if app.len() > 0u64 { .OpenWith { path: open_target(act.value, s.home), app } } else { as_usual }
 }
 

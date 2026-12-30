@@ -228,7 +228,8 @@ pub fn settings(mut r: Rows, id: str) { line(mut r, "settings", id) }
 /// Any line, for a program that reads its words from somewhere else.
 pub fn write(mut r: Rows, word: str, said: str) { line(mut r, word, said) }
 
-/// Ask the user this before the `do_it` or `ask_and_do` just before it. The answer is in `answered`. `kind` is `text`, `secret`,
+/// Ask the user this before the `do_it` or `ask_and_do` just before it. The answer is in `answered`, and of a `secret`
+/// what stands for it: hand that on as it is, in a request, the `input` of a tool or a copy. `kind` is `text`, `secret`,
 /// `switch`, `site`, `folder`, `file`, `app`, `browser` or `choice`, and `start` what stands there at first. Only the user chooses a
 /// file or an app.
 pub fn question(mut r: Rows, id: str, title: str, kind: str, start: str) {
@@ -236,6 +237,8 @@ pub fn question(mut r: Rows, id: str, title: str, kind: str, start: str) {
     line(mut r, "kind", kind)
     if start.len() > 0u64 { line(mut r, "start", start) }
 }
+/// The site that a `secret` asked for just before belongs to, as in `needs internet`. A line for each, and none when there is only one.
+pub fn site(mut r: Rows, host: str) { line(mut r, "site", host) }
 /// One of the answers to a question of the kind `choice`.
 pub fn choice(mut r: Rows, value: str, title: str) { line(mut r, "choice", "$value $title") }
 

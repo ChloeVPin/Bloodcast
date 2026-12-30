@@ -604,7 +604,7 @@ fn say(mut run: Run, s: Step) {
     }
     end_page(mut run)
     match s.word {
-        "label" | "question" | "kind" | "choice" | "start" | "about" | "link" | "with" => if run.dropped { return }
+        "label" | "question" | "kind" | "choice" | "start" | "about" | "link" | "site" | "with" => if run.dropped { return }
         _ => run.dropped = false
     }
     let address = s.word == "open" || s.word == "picture"

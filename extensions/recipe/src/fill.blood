@@ -118,6 +118,9 @@ priv fn joined(k: Known, inner: str, into: Into) -> Option<(str, bool)> {
     .Some((if holds(said) { fill(k, last[5u64..].clone(), .Address).text } else { "" }, true))
 }
 
+/// How what stands for a secret begins that was typed for a question. It has a mark in it that no site can guess.
+priv const TYPED_SECRET: str = "{secret:answer:"
+
 /// What Bloodcast fills in or works out, in `talk.blood`.
 priv const FILLED_IN: [str; 11] = ["secret", "base64", "bytes64", "encode", "md5", "sha1", "sha256", "sha512", "hmac-sha1", "hmac-sha256", "hmac-sha512"]
 
@@ -134,10 +137,13 @@ priv fn harmless(text: str, from: u64, into: Into) -> str {
     if !new.contains("{") { return text.clone() }
     let brace = match into { .Json => "\\u007b", .Address => "%7B", _ => "{ " }
     for name in FILLED_IN { new = new.replace("{$name:", "$brace$name:") }
+    new = new.replace("${brace}secret:answer:", TYPED_SECRET).replace("${brace}encode:$TYPED_SECRET", "{encode:$TYPED_SECRET")
     "${text[0u64..near]}$new"
 }
 
 priv fn written_for(said: str, into: Into, behind: bool) -> str {
+    // On its own in an address Bloodcast has to encode it: only there it is known what it says.
+    if into is .Address && said.starts_with(TYPED_SECRET) && closed(said, 0u64) + 1u64 == said.len() { return "{encode:$said}" }
     match into {
         .Text => said.clone()
         // A path keeps its slashes. Behind the question mark they are letters like others.

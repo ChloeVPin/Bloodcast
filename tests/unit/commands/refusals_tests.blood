@@ -31,3 +31,29 @@ test "a site that says back what it was sent tells no secret with it" {
     }
     assert secrets_sent(Want { kind: .Fetch, what: "https://a.b/?k={secret:pin}" }, keys) == ["42"]
 }
+
+test "no piece of a secret comes back, however a site writes it" {
+    let keys: Vec<(str, str)> = [("token", "gho_Ab12Cd34Ef56Gh78"), ("pin", "a7-c9x")]
+    let w = asking("header Authorization: Bearer {secret:token}\n")
+    let key = "gho_Ab12Cd34Ef56Gh78"
+    for bad in [
+        "not known: GHO_AB12CD34EF56GH78"
+        "it begins with gho_Ab12Cd and ends elsewhere"
+        "gho_Ab12 Cd34 Ef56 Gh78"
+        "g-h-o-A-b-1-2-C-d-3-4-E-f-5-6"
+        std.enc.hex_str(std.bytes.of_str(key))
+        std.enc.base64_str("Bearer $key", .Standard)
+        std.enc.base64_str("me:$key and more", .Standard)
+        std.enc.base64_str("you:$key", .Standard)
+        "gho_Ab12\\u0043d34Ef56"
+    ] {
+        assert may_hear(w, 400u64, "", bad, keys).1 == ""
+        assert may_hear(w, 0u64, "x-a $bad\n", "", keys).0 == ""
+    }
+    // What has nothing of it is told whole, and so is a hint of a few letters.
+    for good in ["The key that ends in Gh78 has run out", "{\"error\":\"no such repository\",\"code\":42}"] { assert may_hear(w, 400u64, "", good, keys).1 == good }
+    let short = asking("body {\"a\":\"{secret:pin}\"}\n")
+    assert may_hear(short, 400u64, "", "a7c9x is wrong", keys).1 == "" && may_hear(short, 400u64, "", "wrong pin", keys).1 == "wrong pin"
+    // A long answer costs no time.
+    assert may_hear(w, 400u64, "", "word ".repeat(13000u64), keys).1.len() == 65000u64
+}

@@ -98,12 +98,13 @@ test "extension questions send values after the last answer and forget them afte
     assert s.extending.errand is .None && extension_facts(s) == "filter all\n"
     update(mut s, .ActivateSelected)
     assert !is_asking(s) && s.extending.errand is .Some(a) && a.value == "plant"
-    assert extension_facts(s) == "filter all\nanswer name Vera\nanswer size l\nanswer wet yes\nanswer site example.org\nanswer path /tmp\nanswer key éxy\n"
+    assert extension_facts(s) == "filter all\nanswer name Vera\nanswer size l\nanswer wet yes\nanswer site example.org\nanswer path /tmp\nanswer key {secret:answer::key}\n" && !extension_facts(s).contains("éxy")
     let place = extension_place(s)
     let facts = extension_facts(s)
     let request = extension_request(mut s, place, "", .Some("plant"))
-    assert request.given == facts && s.extending.errand is .None
+    assert request.given == facts && request.typed == [TypedSecret { key: ":key", value: "éxy" }] && s.extending.view.typed.len() == 0u64 && s.extending.errand is .None
     take_told(mut s, "", "say Done", 0u64, true)
+    assert s.delivery.typed.len() == 0u64
     assert extension_facts(s) == "filter all\n" && !s.past.contains("éxy") && s.query == ""
 }
 
@@ -264,4 +265,17 @@ test "a page that runs against the window keeps the order of its words" {
         // Turned round piece by piece, the first word stands where it does in a window that runs its way.
         assert with.runs[0].x == 0.0 && against.runs[2].x == 0.0 && against.words[0].x > against.words[1].x
     }
+}
+
+test "what was typed as a secret can be copied by one that never learns it" {
+    let s = garden()
+    take_told(mut s, asked_of(s), "row Birch\ndo plant\nquestion key Key\nkind secret\nsite api.garden.example", 0u64, false)
+    update(mut s, .ActivateSelected)
+    s.delivery.mark = "5a"
+    update(mut s, .SetQuery("pass"))
+    update(mut s, .ActivateSelected)
+    let request = extension_request(mut s, extension_place(s), "", .Some("plant"))
+    assert !request.given.contains("pass") && request.typed[0].sites == ["api.garden.example"]
+    take_told(mut s, "", "copy {secret:answer:5a:key}\nsay Copied", 0u64, true)
+    assert s.delivery.actions == [Action.Copy("pass")] && s.delivery.hidden == "pass" && s.delivery.typed.len() == 0u64
 }

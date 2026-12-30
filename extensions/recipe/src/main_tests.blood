@@ -468,3 +468,10 @@ test "what says nothing is sorted last, either way" {
     assert one("fetch https://x.example\neach .\nsort p\nrow {n}", a) == "row c\nrow b\nrow a\n"
     assert one("fetch https://x.example\neach .\nsort p down\nrow {n}", a) == "row b\nrow c\nrow a\n"
 }
+
+test "a secret that was typed is only named, through every name that a recipe gives it" {
+    let a = kit.Ask { command: "x", facts: [("answer", "pw {secret:answer:5a:pw}"), ("answer", "name {secret:token}")] }
+    assert one("let p {answer.pw|trim}\nlet whole {\"p\":\"{p}\"}\nwhen answer.pw\nfetch https://a.example/{p}?q={answer.pw}\nmethod POST\nbody {whole|raw}\nend", a) == "fetch https://a.example/{encode:{secret:answer:5a:pw}}?q={encode:{secret:answer:5a:pw}}\nmethod POST\nbody {\"p\":\"{secret:answer:5a:pw}\"}\n"
+    // Nothing that is typed can name one that is kept.
+    assert !one("fetch https://a.example/\nbody {\"p\":\"{answer.pw}\",\"n\":\"{answer.name}\"}", a).contains("{secret:token}")
+}

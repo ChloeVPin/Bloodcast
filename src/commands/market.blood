@@ -28,6 +28,8 @@ pub struct Catalog {
     /// The terms that most of them share. A license has `{terms}` where they go.
     pub terms: str = ""
     pub groups: Vec<(str, str)> = []
+    /// When it was made, in seconds since 1970, or 0. That is signed too.
+    pub made: i64 = 0
 }
 
 @derive(Copy, Eq)
@@ -138,10 +140,15 @@ pub fn read_market(text: str, system: str) -> Option<Catalog> {
     let out = Catalog {}
     let seen = Map.new<str, u64>()
     let start: u64 = 0
-    if text.starts_with("terms ") {
+    if text.starts_with("made ") {
         let end = text.find("\n") ?? return .None
-        if end > 65536u64 { return .None }
-        out.terms = unwritten(text[6u64..end].clone())
+        out.made = (std.num.parse_u64(text[5u64..end]) ?? return .None).to_i64()
+        start = end + 1u64
+    }
+    if text[start..].starts_with("terms ") {
+        let end = start + (text[start..].find("\n") ?? return .None)
+        if end - start > 65536u64 { return .None }
+        out.terms = unwritten(text[start + 6u64..end].clone())
         start = end + 1u64
     }
     if !text[start..].starts_with("extension ") { return .None }
@@ -294,16 +301,31 @@ priv fn sign_in_site(e: Extension, a: Account) -> str {
     if e.settings.find_index(|x| x.kind == "site" && a.sign_in.starts_with("{${x.id}}")) is .Some(at) { e.settings[at].name.clone() } else { "" }
 }
 
+/// All that `e` may use, as a text, a sign and what exactly.
+priv fn permissions_of(e: Extension) -> Vec<(str, str, str)> {
+    let all: Vec<(str, str, str)> = if e.needs.any(|n| can_do_all(n)) { [("It can do everything you can", "info", "")] } else { [] }
+    for need in e.needs { if permission(e, need) is .Some(p) { all.push(p) } }
+    for x in e.settings { if x.kind == "account" { all.push(("Sign In", "lock", sign_in_site(e, x.account))) } }
+    all
+}
+
+/// The same below its settings, where they were opened to look at them. Nothing can be chosen there.
+fn add_permissions(mut out: Vec<ResultItem>, s: State) {
+    let p = extension_place(s)
+    if !s.asking.shows { return }
+    let .Some(e) = extension_of(s, p.extension) else { return }
+    for (what, sign, exactly) in permissions_of(e) {
+        out.push(ResultItem { kind: .Fallback, title: if exactly.len() > 0u64 { exactly.clone() } else { s.tongue.word(what) }, note: if exactly.len() > 0u64 { what.clone() } else { "" }, payload: sign.clone(), section: "Permissions", score: -1, order: out.len() })
+    }
+}
+
 priv fn review_rows(mut out: Vec<ResultItem>, s: State, index: u64, o: Offer) {
     let .Some(e) = read_extension(o.id, o.manifest) else { return }
     let updating = s.extensions.any(|x| x.id == o.id)
     let section = "${head_of(o.name, 60u64)}  ·  ${o.version}${if e.by.len() > 0u64 { "  ·  ${head_of(e.by, 40u64)}" } else { "" }}"
     add(mut out, ResultItem { kind: .Market, title: s.tongue.word("Cancel"), payload: "cross", section: section.clone(), action: .Market { index, step: .Cancel } })
     add(mut out, ResultItem { kind: .Market, title: s.tongue.word(if updating { "Update" } else { "Install" }), payload: "import", section, action: .Market { index, step: .Approve } })
-    let all: Vec<(str, str, str)> = if e.needs.any(|n| can_do_all(n)) { [("It can do everything you can", "info", "")] } else { [] }
-    for need in e.needs { if permission(e, need) is .Some(p) { all.push(p) } }
-    for x in e.settings { if x.kind == "account" { all.push(("Sign In", "lock", sign_in_site(e, x.account))) } }
-    for p in all {
+    for p in permissions_of(e) {
         let at: u64 = 0
         loop {
             let end = at
@@ -432,15 +454,33 @@ pub fn next_asking(now: i64, came: i64, failed: bool) -> i64 {
     if came > 0 && now >= came && now - came < ASK_EVERY_S { came + ASK_EVERY_S } else { now + ASK_EVERY_S }
 }
 
-priv fn take_catalog(mut s: State, now: i64) needs { Native } {
+/// Where the time of the newest list that was seen is kept. Whoever stands between could show an old one again, with a version of an
+/// extension that had a hole.
+priv const SEEN_LIST: str = "market.txt"
+
+/// Whether a list that was made at `made` may take the place of the newest that was ever seen, which `kept` names.
+pub fn is_new_enough(made: i64, kept: str) -> bool { made >= (std.num.parse_u64(kept.trim()) ?? 0u64).to_i64() }
+
+/// Whether `c` may be shown. Notes when it was made.
+priv fn may_show(s: State, c: Catalog) -> bool needs { std.sys.Fs } {
+    let kept = load_text("${s.own_dir}/$SEEN_LIST")
+    if !is_new_enough(c.made, kept) { return false }
+    if c.made > 0 && "${c.made}" != kept.trim() { let _ = write_private(s.own_dir, SEEN_LIST, "${c.made}\n") }
+    true
+}
+
+priv fn take_catalog(mut s: State, now: i64) needs { Native, std.sys.Fs } {
     let handle = Native.market_catalog()
     let online = s.market.place.starts_with("https://")
     let cached = online && s.market.work is .Read
-    let when = Native.market_finish(if handle > 0u64 { 1u64 } else { 0u64 })
+    let came: Option<Catalog> = if handle > 0u64 { .Some(std.hot.box_into_inner<Catalog>(handle)) } else { .None }
+    // A list to try things out with, from this Mac, can be as old as it likes.
+    if online { if came is .Some(c) { if !may_show(s, c) { came = .None } } }
+    let when = Native.market_finish(if came is .Some(_) { 1u64 } else { 0u64 })
     s.market.work = .Idle
-    s.market.failed = handle == 0u64
-    if !s.market.failed {
-        s.market.catalog = std.hot.box_into_inner<Catalog>(handle)
+    s.market.failed = came is .None
+    if came is .Some(c) {
+        s.market.catalog = c
         if s.mode is .Market {
             if !s.market.catalog.groups.any(|g| g.0 == s.only) { s.only = "" }
             rebuild_around(mut s)
@@ -491,7 +531,7 @@ priv fn finish_install(mut s: State, ok: bool) needs { Native, std.sys.Env, std.
         let before = extension_of(s, id)
         take_extension(mut s, id)
         // Whoever signs in right now does so where the older one led to.
-        if s.delivery.signing.extension == id && !(s.delivery.signing.step is .Idle) { s.delivery.signing.step = .Cancelled }
+        stop_signing_in(mut s, id)
         if before is .Some(old) { settle_update(mut s, old) }
         rebuild_around(mut s)
         if extension_of(s, id) is .Some(e) { say(mut s, "Installed “${e.name}”") } else { complain(mut s, "The extension “$id” can’t be used") }

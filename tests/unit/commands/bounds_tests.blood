@@ -55,6 +55,7 @@ test "an update keeps no secret for another site, and nothing filled in becomes 
     assert updated("client abc", "client xyz").1 == "token T\n"
     assert updated("setting place Place\nkind text", "setting place Place\nkind folder").0 == "server a.example\npick /Users/jo/.ssh/id\n"
     assert updated("kind choice\nchoice /Users/jo/.ssh/id Yes", "kind file").0 == "server a.example\nplace /Users/jo\n"
+    for app in ["app", "browser"] { assert updated("setting place Place\nkind text", "setting place Place\nkind $app").0 == "server a.example\npick /Users/jo/.ssh/id\n" }
 }
 
 test "an update that signs in elsewhere or tells a secret to another site asks first" {
@@ -88,4 +89,33 @@ test "a tool that runs whatever it is told is not offered" {
 test "a tool, and an app that starts others, can do all that the user can" {
     for need in ["tool git", "app Terminal", "app finder", "app System Events", "app Terminal.app", "app /System/Applications/Utilities/Terminal.app", "app Shortcuts"] { assert can_do_all(need) }
     for need in ["app Music", "internet Terminal", "folder ~/Finder", "clipboard"] { assert !can_do_all(need) }
+}
+
+priv fn filled(e: Extension, text: str, value: str) -> Option<Want> { filled_want(e, read_wants(text)[0], pairs_answered([TypedSecret { key: "pw", value: value.clone() }])) }
+
+test "a secret that was typed for a question goes where one that is kept would, and is only named elsewhere" {
+    let one = with_answered(oak_of(TWO_SITES.replace("needs internet *.pictures.example\n", "")), [TypedSecret { key: "pw", value: "a\"b\\c" }])
+    let odd = "a\"b\\c"
+    let sign = answer_sign("pw")
+    assert (filled(one, "fetch https://api.oak.example/\nbody {\"p\":\"$sign\"}\n", odd) ?? Want { kind: .Fetch, what: "" }).body == "{\"p\":\"a\\\"b\\\\c\"}"
+    assert (filled(one, "fetch https://api.oak.example/\nbody p=$sign\n", odd) ?? Want { kind: .Fetch, what: "" }).body == "p=a\"b\\c"
+    assert (filled(one, "run shasum\ninput $sign{secret:token}\n", odd) ?? Want { kind: .Tool, what: "" }).body == "a\"b\\c"
+    // Of two sites it belongs to the one that is named, or to none.
+    let two = with_answered(oak_of(TWO_SITES), [TypedSecret { key: "pw", value: "x" }])
+    assert filled(two, "fetch https://api.oak.example/$sign\n", "x") is .None
+    let named = with_answered(oak_of(TWO_SITES), [TypedSecret { key: "pw", value: "x", sites: ["api.oak.example"] }])
+    assert filled(named, "fetch https://api.oak.example/$sign\n", "x") is .Some(_) && filled(named, "fetch https://a.pictures.example/$sign\n", "x") is .None
+}
+
+test "what the system starts by itself is not written" {
+    for path in ["~/Library/LaunchAgents", "~/Library", "~/library/launchagents/", "~/Library/Application Support", "~/Library/Application Scripts/x", "~/Library/Services", "~/.config", "~/.config/autostart", "~/.ssh", "~/.zshrc", "~/.oh-my-zsh/custom", "~/Applications", "~/bin", "/Library/LaunchDaemons", "/Applications", "/usr/local/bin", "/opt/homebrew", "/etc", "/Volumes/Macintosh HD/Users/jo/Library/LaunchAgents"] {
+        let e = oak_of("name A\nneeds folder $path write\ncommand a A\n")
+        let full = if path.starts_with("~") { "/Users/jo${path[1u64..]}" } else { path }
+        assert folders_for(e, "/Users/jo") == "r$full\0"
+    }
+    for path in ["~/Notes", "~/Library/Mobile Documents/iCloud~md~obsidian/Documents", "~/Library/CloudStorage/Dropbox/a", "~/Library/Application Support/Oak", "/Volumes/Big/x", "/Users/Shared/x", "~/a/.hidden"] {
+        let e = oak_of("name A\nneeds folder $path write\ncommand a A\n")
+        assert folders_for(e, "/Users/jo").starts_with("w") && !never_offered("oak", "folder $path write")
+    }
+    assert never_offered("oak", "folder ~/Library/LaunchAgents write") && !never_offered("oak", "folder ~/Library/LaunchAgents") && never_offered("oak", "folder /etc write") && !never_offered("oak", "folder {vault} write")
 }

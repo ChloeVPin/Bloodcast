@@ -69,3 +69,11 @@ test "a picture goes onto the clipboard from its own folder, and the clipboard i
     finish_errand(mut s, read_told("copy-picture m.gif\nclear-clipboard\n"), 0u64)
     assert s.delivery.actions.len() == 2u64 && s.delivery.actions[1] == Action.EmptyClipboard
 }
+
+test "a terminal gets a file only when the extension said that it needs it" {
+    let s = opening_state("other /Applications/Ghostty.app\n", "row A\nopen ~/x.txt\nwith /Applications/Ghostty.app\n")
+    assert action_of(s, s.results[0]) == Action.Open("/Users/jo/x.txt")
+    assert can_do_all("app Ghostty") && can_do_all("app WezTerm.app") && !can_do_all("app Notes")
+    s.extensions[0].needs.push("app Terminal")
+    assert opening(s, "opener", ExtensionAct { kind: .Open, value: "~/x.txt", with: "Terminal" }) == Action.OpenWith { path: "/Users/jo/x.txt", app: "/Applications/Terminal.app" }
+}

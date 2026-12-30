@@ -119,3 +119,22 @@ test "where to get a key is the site that it leads to" {
     assert link_title("https://hub.example:8/") == "Get it at hub.example:8"
     for bad in ["https://hub.example@evil.example/", "http://hub.example/", "https://hub\u{202E}.example/"] { assert link_title(bad) == "" }
 }
+
+test "the settings of an extension show what it may use, and its first question does not" {
+    let s = State { home: "/Users/jo" }
+    s.extensions = [read_extension("oak", "name Oak\nneeds internet api.oak.example\nneeds clipboard\nneeds tool git\nsetting key Key\nmust\ncommand a Oak\n") ?? Extension { id: "", name: "" }]
+    update(mut s, .SetQuery("Oak"))
+    update(mut s, .ActivateSelected)
+    assert is_setting_up(s) && !s.results.any(|r| r.section == "Permissions")
+    let t = State { home: "/Users/jo", extensions: s.extensions.clone() }
+    read_settings(mut t.extensions[0], "key x\n", "")
+    update(mut t, .SetQuery("Oak"))
+    update(mut t, .ActivateSelected)
+    open_settings_here(mut t)
+    let shown = [(r.title.clone(), r.note.clone()) for r in t.results if r.section == "Permissions"]
+    assert shown == [("It can do everything you can", ""), ("api.oak.example", "Contact website"), ("Read the clipboard", ""), ("git", "Run a command")]
+    // What is asked stays first, and nothing happens on these.
+    assert t.results[0].title == "x" && t.results.all(|r| r.section != "Permissions" || r.action is .None)
+    update(mut t, .SetQuery("y"))
+    assert !t.results.any(|r| r.section == "Permissions")
+}

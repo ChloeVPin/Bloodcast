@@ -170,6 +170,8 @@ pub struct Extending {
     pub answered: str = ""
     /// Something for it to do, once.
     pub errand: Option<ExtensionAct> = Option.None
+    /// What the user did not allow since it was opened (permits.blood).
+    pub refused: Vec<str> = []
     /// Its rows have to be made again.
     pub stale: bool = false
     /// When the question on screen was first seen.
@@ -550,6 +552,8 @@ pub fn enter_extension(mut s: State, p: ExtensionPlace, inside: bool) {
             if c.filters.len() > 0u64 { s.only = c.filters[0].0.clone() }
         }
     }
+    // Who goes there wants it after all.
+    s.extending.refused = []
     s.extending.way.push(ExtensionPlace { value: if p.setup { "" } else { p.value.clone() }, ..p.clone() })
     forget_told(mut s)
 }

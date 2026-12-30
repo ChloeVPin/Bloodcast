@@ -51,7 +51,7 @@ test "whoever is signed in can stay, change or sign out" {
     add_setup(mut items, s, extension_place(s))
     assert [i.label.clone() for i in items] == ["Sign Out of jo@example.org", "Settings"]
     open_settings_here(mut s)
-    assert account_question(s) && account_titles(s) == "Keep it as it is, Sign In Again, Sign Out" && s.results[0].note == "jo@example.org"
+    assert account_question(s) && account_titles(s) == "Keep it as it is, Sign In Again, Sign Out, api.example.com, accounts.example.com" && s.results[0].note == "jo@example.org"
     update(mut s, .ActivateSelected)
     assert !is_asking(s) && s.delivery.settings == .Some(("days", [("account", "")]))
 

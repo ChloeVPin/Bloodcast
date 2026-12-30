@@ -33,6 +33,8 @@ fn fill_settings(mut s: State, p: ExtensionPlace, inside: bool) -> bool {
     let wanted = if !p.setup { missing_settings(e) } else { [x.clone() for x in e.settings if p.value.len() == 0u64 || x.id == p.value] }
     if wanted.len() == 0u64 { return false }
     begin_questions(mut s, Template { name: e.name.clone(), then: .SetUp }, setup_questions(wanted))
+    s.asking.shows = p.setup && p.value.len() == 0u64
+    if s.asking.shows { rebuild(mut s) }
     // Back leads to the search when nothing of it was seen yet.
     if !inside { s.extending.view.before_asking = .None }
     true

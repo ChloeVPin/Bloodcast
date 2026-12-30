@@ -50,6 +50,8 @@ pub struct Asking {
     pub left: Vec<(str, str)> = []
     /// What stands in the field at first.
     pub start: str = ""
+    /// It is about the settings of an extension that were opened to look at them: what it may use stands below.
+    pub shows: bool = false
 }
 
 pub fn is_asking(s: State) -> bool { s.asking.questions.len() > 0u64 }
@@ -231,6 +233,7 @@ priv fn free_name(s: State, name: str) -> str {
 pub fn asking_rows(s: State, typed: str) -> Vec<ResultItem> {
     let out = answers_for(s, typed)
     if is_extending(s) && s.query.len() == 0u64 { if setup_link(question(s), asking_section(s)) is .Some(r) { out.push(r) } }
+    if is_setting_up(s) && s.query.len() == 0u64 { add_permissions(mut out, s) }
     if s.asking.what.confirm && is_last(s) { for r in mut out { r.confirm = true } }
     out
 }

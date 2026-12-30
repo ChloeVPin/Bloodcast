@@ -251,3 +251,23 @@ test "market permissions hide nothing" {
     }
     assert permission(Extension { id: "x", name: "X" }, "app Café") is .Some(_)
 }
+
+test "an old list can't be shown again" {
+    let list = market_test_list()
+    let c = read_market("made 1767000000\nterms You may\n$list", TEST_SITE) ?? Catalog {}
+    assert c.made == 1767000000 && c.terms == "You may" && c.entries.len() == 2u64
+    assert (read_market(list, TEST_SITE) ?? Catalog {}).made == 0 && read_market("made\n$list", TEST_SITE) is .None && read_market("made x\n$list", TEST_SITE) is .None
+    assert is_new_enough(5, "") && is_new_enough(0, "") && is_new_enough(5, "5\n") && is_new_enough(6, "5\n") && !is_new_enough(4, "5\n") && !is_new_enough(0, "5\n")
+}
+
+test "an update ends signing in to where the older one led" {
+    for (id, step) in [("ink", SignStep.Cancelled), ("pens", SignStep.Waits)] {
+        let s = in_market()
+        s.delivery.signing = Signing { extension: "ink", account: "account", step: .Waits }
+        stop_signing_in(mut s, id)
+        assert s.delivery.signing.step == step
+    }
+    let s = in_market()
+    stop_signing_in(mut s, "")
+    assert s.delivery.signing.step is .Idle
+}

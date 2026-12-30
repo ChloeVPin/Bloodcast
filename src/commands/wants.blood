@@ -52,15 +52,18 @@ fn send_wants(mut s: State, t: Thinking) needs { Native, std.sys.Clock, std.sys.
         }
     }
     let filled: Vec<Want> = []
+    let (whole, known) = (with_answered(e, t.typed), secrets.clone())
+    for p in pairs_answered(t.typed) { known.push(p.clone()) }
     for i in t.left {
-        let .Some(w) = filled_want(e, t.wants[i], secrets) else { return refuse_wants(mut s, t) }
+        let .Some(w) = filled_want(whole, t.wants[i], known) else { return refuse_wants(mut s, t) }
         filled.push(w)
     }
     let own = "${s.own_dir}/extensions/${e.id}"
     let pieces: Vec<str> = []
     for w in filled {
         let .Some(all) = sent_pieces(e, w, s.home, own, t.files) else { return refuse_wants(mut s, t) }
-        if !may_have(e, w) { return refuse_wants(mut s, t) }
+        // A script can make macOS ask for something, and nobody is there who asked for that.
+        if !may_have(e, w) || (t.rests && w.kind is .Script) { return refuse_wants(mut s, t) }
         pieces.push(all)
     }
     let next = Thinking { since: std.sys.Clock.now(), held: false, ..t.clone() }
@@ -148,6 +151,7 @@ fn go_on_waiting(mut s: State, t: Thinking) -> bool needs { Native, std.sys.Cloc
         }
     }
     if meets_stranger(mut s, t, secrets) { return false }
+    for p in pairs_answered(t.typed) { secrets.push(p.clone()) }
     mind_answers(t, secrets)
     true
 }
