@@ -625,6 +625,33 @@ priv fn over_time(query: str) -> Option<Answer> {
     .Some(Answer { text: "${format_value(rounded(speed, 1000.0))} ${if miles { "mph" } else { "km/h" }}", note: if pace >= 60 && pace < 3600 { "${pace / 60}:${two(pace % 60)} minutes per ${if miles { "mile" } else { "km" }}" } else { "" } })
 }
 
+/// An angle that comes out of a function, in the unit asked for: `atan(0.05) in degrees`, `asin 0.5 to deg`.
+priv fn arc_in(query: str) -> Option<Answer> {
+    let q = plain_words(query)
+    if q.len() < 10u64 || q.len() > 80u64 { return .None }
+    let name = for f in ["asin", "acos", "atan"] { if eq_ci(q[0u64..q.floor_char_boundary(4u64)], f) { break f } } else { "" }
+    if name.len() == 0u64 { return .None }
+    for sep in [" to ", " in ", " as ", " into "] {
+        let .Some(at) = find_ci(sep, q, 0u64) else { continue }
+        let inside = q[4u64..at].trim()
+        if inside.starts_with("(") && inside.ends_with(")") { inside = inside[1u64..inside.len() - 1u64].trim() }
+        // One function and no more: a parenthesis that closes too early belongs to a longer sum.
+        let open: i64 = 0
+        for i in 0..inside.len() {
+            if inside.byte(i) == 40u8 { open += 1 } else if inside.byte(i) == 41u8 { open -= 1 }
+            if open < 0 { return .None }
+        }
+        let all = units()
+        for to in named(all, q[at + sep.len()..].trim()) {
+            if all[to].family != "angle" { continue }
+            let v = sum_of("=$name($inside)")?
+            for i in 0..all.len() { if all[i].names[0] == "rad" { return converted(all, Quantity { value: v * all[i].factor, size: std.f64.abs(v * all[i].factor), unit: i, parts: 1u64, signed: false }, to) } }
+        }
+        return .None
+    }
+    .None
+}
+
 /// The answer to what is typed so far when it ends with a sign that waits for more: 4 for `2+2*`. The answer would come
 /// and go with every sign otherwise.
 pub fn answer_so_far(query: str, m: Moment) -> Option<Answer> {
@@ -647,6 +674,8 @@ pub fn answer_so_far(query: str, m: Moment) -> Option<Answer> {
 pub fn answer(query: str, m: Moment) -> Option<Answer> {
     let c = convert_all(query)
     if c is .Some(_) { return c }
+    let arc = arc_in(query)
+    if arc is .Some(_) { return arc }
     let t = over_time(query)
     if t is .Some(_) { return t }
     let b = ask_base(query)

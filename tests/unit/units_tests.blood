@@ -23,6 +23,14 @@ test "unit conversions" {
     assert right("100 kph to mph") == "62.1371 mph"
 }
 
+test "an angle that comes out of a function is told in degrees" {
+    for c in [("atan(1) in deg", "45 °"), ("atan(0.05) in degrees", "2.86241 °"), ("asin 0.5 to deg", "30 °"), ("acos(1/2) in °", "60 °"), ("atan((1+1)/2) in degrees", "45 °"), ("asin(1) in turns", "0.25 turns")] { assert replied(c.0) == c.1 }
+    for q in ["atan(1) in cm", "asin(2) in deg", "atan(1) + atan(2) in deg", "atan in deg"] { assert !replied(q).contains("°") }
+    let m = Moment { now: 1798468920, offset: -18000, zone: "America/New_York" }
+    assert (answer("atan(1)*180/pi", m) ?? Answer { text: "" }).text == "45" && (answer("atan(1)*180/pi", m) ?? Answer { text: "", note: "?" }).note == ""
+    assert (answer("atan(1)", m) ?? Answer { text: "" }).note == "In radians"
+}
+
 test "temperatures use their offsets" {
     assert right("100 c to f") == "212 °F"
     assert right("32 °F to °C") == "0 °C"

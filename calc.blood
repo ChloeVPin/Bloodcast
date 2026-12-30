@@ -970,7 +970,11 @@ priv fn is_amount(text: str) -> bool {
 
 /// What to know about an angle in `query`, a sum with an answer: nobody expects that sin(30) is -0.988.
 pub fn angle_note(query: str) -> str {
-    if ["asin", "acos", "atan"].any(|f| find_ci(f, query, 0u64) is .Some(_)) { return "In radians" }
+    if ["asin", "acos", "atan"].any(|f| find_ci(f, query, 0u64) is .Some(_)) {
+        // Times 180 / pi, it was turned into degrees by hand.
+        let by_hand = find_ci("180", query, 0u64) is .Some(_) && (find_ci("pi", query, 0u64) is .Some(_) || query.contains("π"))
+        return if by_hand { "" } else { "In radians" }
+    }
     let turns = ["sin", "cos", "tan"].any(|f| find_ci(f, query, 0u64) is .Some(_)) && !["sinh", "cosh", "tanh", "deg", "°", "pi", "π", "tau"].any(|f| find_ci(f, query, 0u64) is .Some(_))
     if turns { "The angle is in radians. Type 30° for degrees" } else { "" }
 }
