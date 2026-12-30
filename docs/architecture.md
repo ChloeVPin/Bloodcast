@@ -150,6 +150,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `native/mac/clipboard.m`, `native/mac/selected.m` | What was copied, and the text selected in another app |
 | `native/mac/facts.m` | What a file is, which apps open it, and whether its disk answers |
 | `native/mac/fetch.m` | The requests to the web, each with a limit |
+| `native/mac/kept.m` | The finished icons and names of apps from before, in a file; having those that are missing made by a second Bloodcast that ends then |
 | `native/mac/emoji.m` | Drawing emoji, and which ones this macOS has |
 | `native/mac/settings_mac.m` | The settings window, in AppKit |
 | `native/mac/settings_parts.m`, `native/mac/settings_editor.m` | Its buttons, fields and menus; its editor. `settings.h` says what they share |
@@ -232,6 +233,9 @@ scales app icons from 64 pixels in one rough step.
 
 `native/mac/sharp.m` makes an app's icon a whole number of pixels wide, or it has a gray line around it. `soften` in `art.blood`
 then darkens its half-covered pixels, on Linux too, because the glass would show them twice too bright.
+
+What came out of that is kept in `~/Library/Caches/io.github.chloevpin.bloodcast/icons.kept`, so that neither a start nor a search
+waits for macOS to draw an icon. After a change to how icons look nothing has to be deleted: another build begins the file anew.
 
 The app icon is `assets/Bloodcast.icon`, an Icon Composer document. After changing it, run
 `scripts/make-icon.sh`, which needs [Macbuild](https://github.com/ChloeVPin/Macbuild) but not an installed

@@ -482,7 +482,7 @@ uint64_t bloodcast_hand_over(void) {
 // Writes the app's version, or nothing outside an app bundle.
 uint64_t bloodcast_app_name(const uint8_t *path, size_t len, uint8_t *out, size_t cap) {
     @autoreleasepool {
-        NSString *name = [NSFileManager.defaultManager displayNameAtPath:bloodcast_text_of(path, len)];
+        NSString *name = bloodcast_shown_name(bloodcast_text_of(path, len));
         // Finder can be set to show the ending.
         return bloodcast_put_text([name.pathExtension isEqualToString:@"app"] ? name.stringByDeletingPathExtension : name, out, cap);
     }
@@ -1268,31 +1268,6 @@ uint64_t bloodcast_busy(void) {
         || CGEventSourceSecondsSinceLastEventType(kCGEventSourceStateCombinedSessionState, kCGAnyInputEventType) < 5.0;
 }
 
-// Icons that were drawn before anybody asked, one after another: two numbers with the lengths of what follows, what
-// the icon is of, and its pixels. A fresh Bloodcast gets those of the first view from the one it replaces, because
-// drawing them is slow in a new process.
-static NSData *g_ready;
-// Those for the next one.
-static NSMutableData *g_kept;
-// One of them does not look like that any more.
-static bool g_outdated;
-
-// Calls `each` with every one of `icons`, until it returns false.
-static void ready_icons(NSData *icons, bool (^each)(NSData *of, NSData *px)) {
-    uint8_t *at = (uint8_t *)icons.bytes;
-    size_t left = icons.length;
-    uint32_t n[2];
-    while (left > sizeof n) {
-        memcpy(n, at, sizeof n);
-        at += sizeof n;
-        left -= sizeof n;
-        if (n[0] > left || n[1] > left - n[0]) return;
-        if (!each([NSData dataWithBytesNoCopy:at length:n[0] freeWhenDone:NO], [NSData dataWithBytesNoCopy:at + n[0] length:n[1] freeWhenDone:NO])) return;
-        at += (size_t)n[0] + n[1];
-        left -= (size_t)n[0] + n[1];
-    }
-}
-
 #define FRESH @"--fresh"
 
 // What a new Bloodcast gets from the one it replaces: memory that both have, with the copies after this.
@@ -1301,7 +1276,7 @@ struct handover {
     pid_t old;
     uint64_t length;
     uint64_t pictures; // How many bytes of copied pictures follow the text.
-    uint64_t icons; // And how many of drawn icons after those.
+    uint64_t icons; // And how many of drawn icons after those, from older versions. Now they are in kept.m.
     uint32_t reopened; // The user opened the app while the old one was already leaving,
     char link[1024]; // perhaps with a link.
 };
@@ -1373,19 +1348,18 @@ uint64_t bloodcast_renew(const uint8_t *keep, size_t len) {
     int fd = shm_open(name, O_RDWR | O_CREAT | O_EXCL, 0600);
     if (fd < 0) return 0;
     NSData *pictures = bloodcast_pictures_packed();
-    size_t size = sizeof(struct handover) + len + pictures.length + g_kept.length;
+    size_t size = sizeof(struct handover) + len + pictures.length;
     struct handover *h = ftruncate(fd, (off_t)size) == 0 ? mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0) : MAP_FAILED;
     close(fd);
     if (h == MAP_FAILED) { shm_unlink(name); return 0; }
     h->old = getpid();
     h->length = len;
     h->pictures = pictures.length;
-    h->icons = g_kept.length;
+    h->icons = 0;
     h->reopened = false;
     h->link[0] = 0;
     memcpy(h + 1, keep, len);
     memcpy((uint8_t *)(h + 1) + len, pictures.bytes, pictures.length);
-    memcpy((uint8_t *)(h + 1) + len + pictures.length, g_kept.bytes, g_kept.length);
     @autoreleasepool {
         NSWorkspaceOpenConfiguration *how = [NSWorkspaceOpenConfiguration configuration];
         how.createsNewApplicationInstance = YES;
@@ -1445,11 +1419,7 @@ uint64_t bloodcast_carried(uint8_t *out, size_t cap) {
     if (len > cap) return len;
     memcpy(out, g_handover + 1, len);
     const uint8_t *rest = (const uint8_t *)(g_handover + 1) + len;
-    uint64_t left = g_handover_size - sizeof *g_handover - len, pictures = g_handover->pictures;
-    if (pictures <= left) {
-        bloodcast_pictures_unpack(rest, pictures);
-        if (g_handover->icons <= left - pictures) g_ready = [NSData dataWithBytes:rest + pictures length:g_handover->icons];
-    }
+    if (g_handover->pictures <= g_handover_size - sizeof *g_handover - len) bloodcast_pictures_unpack(rest, g_handover->pictures);
     munmap(g_handover, g_handover_size);
     g_handover = NULL;
     return len;
@@ -1537,8 +1507,7 @@ float bloodcast_scale(uint64_t settings) {
 void bloodcast_icon_ahead(float box, float scale, const uint8_t *name, size_t name_len) {
     @autoreleasepool {
         NSString *n = [[NSString alloc] initWithBytes:name length:name_len encoding:NSUTF8StringEncoding];
-        // The Bloodcast before this one may have left it.
-        if (n && !g_ready) (void)begin_icon(n, (size_t)lroundf(box * scale));
+        if (n) (void)begin_icon(n, (size_t)lroundf(box * scale));
     }
 }
 
@@ -1552,13 +1521,6 @@ static void straighten(uint8_t *px, size_t side) {
 
 #include "sign.inc"
 
-// What an icon is of, for `g_ready`: its kind, how it is drawn and, after the last space of those, its name.
-static NSData *icon_key(uint64_t kind, float box, float pt, float scale, uint32_t ink, const uint8_t *name, size_t len) {
-    NSMutableData *key = [[[NSString stringWithFormat:@"%llu %.1f/%.1f/%.2f/%06x ", kind, box, pt, scale, ink] dataUsingEncoding:NSUTF8StringEncoding] mutableCopy];
-    [key appendBytes:name length:len];
-    return key;
-}
-
 // Draws one icon as straight-alpha sRGB RGBA in a square of `box` points at `scale`, and returns its
 // side in pixels, 0 when `name` has no icon, or all ones while it is being made. It waits up to `wait` ms for it.
 //   kind 0: the icon of the app or file at path `name`, or of Bloodcast itself when `name` is empty
@@ -1569,16 +1531,6 @@ uint64_t bloodcast_draw_icon(uint64_t kind, uint64_t wait, float box, float pt, 
     @autoreleasepool {
         size_t side = (size_t)lroundf(box * scale);
         if (side == 0 || side * side * 4 > cap) return 0;
-        if (g_ready && !bloodcast_icon_turn()) {
-            NSData *key = icon_key(kind, box, pt, scale, ink, name, name_len);
-            __block bool there = false;
-            ready_icons(g_ready, ^bool(NSData *of, NSData *px) {
-                there = [of isEqualToData:key] && px.length == side * side * 4;
-                if (there) memcpy(out, px.bytes, px.length);
-                return !there;
-            });
-            if (there) return side;
-        }
         memset(out, 0, side * side * 4);
         NSString *n = [[NSString alloc] initWithBytes:name length:name_len encoding:NSUTF8StringEncoding];
         if (!n) return 0;
@@ -1596,51 +1548,13 @@ uint64_t bloodcast_draw_icon(uint64_t kind, uint64_t wait, float box, float pt, 
     }
 }
 
-// Draws one icon for the Bloodcast that replaces this one. The arguments are those of `bloodcast_draw_icon`.
-void bloodcast_keep_icon(uint64_t kind, float box, float pt, float scale, uint32_t ink, const uint8_t *name, size_t name_len) {
-    @autoreleasepool {
-        size_t side = (size_t)lroundf(box * scale);
-        NSMutableData *px = [NSMutableData dataWithLength:side * side * 4];
-        if (bloodcast_draw_icon(kind, 100, box, pt, scale, ink, name, name_len, px.mutableBytes, px.length) != side) return;
-        NSData *key = icon_key(kind, box, pt, scale, ink, name, name_len);
-        uint32_t n[2] = {(uint32_t)key.length, (uint32_t)px.length};
-        if (!g_kept) g_kept = [NSMutableData data];
-        [g_kept appendBytes:n length:sizeof n];
-        [g_kept appendData:key];
-        [g_kept appendData:px];
-    }
-}
-
-// To be called once the palette is open. Lets go of the icons from the Bloodcast before this one, and looks a
-// little later whether macOS still draws them like that.
-void bloodcast_check_icons(void) {
-    NSData *were = g_ready;
-    g_ready = nil;
-    if (!were.length) return;
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 600 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
-        ready_icons(were, ^bool(NSData *of, NSData *px) {
-            NSString *key = bloodcast_text_of(of.bytes, of.length);
-            if (![key hasPrefix:@"0 "]) return true;
-            NSString *name = [key substringFromIndex:[key rangeOfString:@" " options:0 range:NSMakeRange(2, key.length - 2)].location + 1];
-            size_t side = (size_t)lround(sqrt(px.length / 4.0));
-            NSData *was = [NSData dataWithBytes:px.bytes length:px.length];
-            make_file_icon(name, side, ^(NSData *is, uint64_t took) {
-                (void)took;
-                NSMutableData *now = [is mutableCopy];
-                straighten(now.mutableBytes, side);
-                if ([now isEqualToData:was]) return;
-                dispatch_async(dispatch_get_main_queue(), ^{ g_outdated = true; bloodcast_wake_loop(); });
-            });
-            return true;
-        });
-    });
-}
+// On Linux the theme may have changed.
+void bloodcast_check_icons(void) {}
 
 // Whether the icons of files have to be drawn anew, once.
 uint64_t bloodcast_icons_outdated(void) {
     static unsigned drawn;
-    bool was = g_outdated || drawn != bloodcast_icon_turn();
+    bool was = drawn != bloodcast_icon_turn();
     drawn = bloodcast_icon_turn();
-    g_outdated = false;
     return was;
 }

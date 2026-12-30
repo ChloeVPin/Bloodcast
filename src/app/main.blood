@@ -201,6 +201,7 @@ priv fn PaletteWindow.gone(mut p: PaletteWindow, mut s: State) needs { ui.Window
     s.art.drop_large_but(mut p.sh, [])
     Native.forget_icons()
     reset_after_hide(mut s)
+    make_ahead(mut s)
     p.w.invalidate()
     s.dirty = true
 }
@@ -511,7 +512,7 @@ fn PaletteWindow.after_loss(mut p: PaletteWindow, mut s: State) needs { ui.Windo
 /// The palette's window, hidden. After a rest its first icons are there already, and else macOS needs about as long for the first
 /// one as for the window, so both begin at once.
 priv fn open_window(s: State, rested: bool) -> ui.Window needs { ui.WindowHost, Native, std.sys.Stdio } {
-    if !rested { begin_art(seen_art(s), if s.headless { 2.0 } else { Native.scale(0u64) }, ART_TO_OPEN) }
+    if !rested { begin_art(seen_art(s), if s.headless { 2.0 } else { Native.scale(0u64) }, !s.headless || !(ground(s) is .Paint), ART_TO_OPEN) }
     let sh = ui.Window.open(WIN_W, WIN_H, "Bloodcast", ui.tokens.Theme.Dark, if s.headless { ui.SurfaceMode.Headless {} } else { ui.SurfaceMode.FloatingPanel { start_hidden: true, focus: ui.PanelFocus.Activating, min_w_pt: 460.0, min_h_pt: HEADER_H } })
     if !sh.is_open() { return sh }
     set_type(mut sh, s.os)
@@ -941,6 +942,8 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
 
 pub fn main() -> u8 needs { std.sys.Clock, std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Random } {
     provide { ui.WindowHost, Native } {
+        if make_icons() { return 0u8 }
+        Native.begin()
         run()
     }
 }
