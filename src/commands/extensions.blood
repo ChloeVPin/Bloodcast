@@ -172,6 +172,8 @@ pub struct Extending {
     /// The way to what is open, that last. Empty while none is.
     pub way: Vec<ExtensionPlace> = []
     pub told: Told = Told {}
+    /// What was said at the last visits, see `trial.blood`. It outlives the rest.
+    pub last: Vec<LastRows> = []
     /// The question that `told` answers, or `""`.
     pub answered: str = ""
     /// Something for it to do, once.
@@ -559,7 +561,7 @@ pub fn extension_question(s: State) -> str {
 /// Go to `p`, from the search or from a row of the same extension.
 pub fn enter_extension(mut s: State, p: ExtensionPlace, inside: bool) {
     if !inside {
-        s.extending = Extending {}
+        s.extending = Extending { last: s.extending.last.clone() }
         if command_at(s, p) is .Some(c) {
             s.extending.view.filters = c.filters.clone()
             if c.filters.len() > 0u64 { s.only = c.filters[0].0.clone() }

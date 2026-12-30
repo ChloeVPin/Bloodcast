@@ -101,17 +101,17 @@ pub struct LastRows {
 /// Keep `told` for the next visit. What is typed for or secret is not kept.
 fn keep_rows(mut s: State, asked: str, told: Told) {
     if !tries(s, "last") || told.failed || told.rows.len() == 0u64 || (is_live(s) && s.query.len() > 0u64) { return }
-    s.last_rows = [LastRows { asked: l.asked.clone(), at: l.at, told: l.told.clone() } for l in s.last_rows if l.asked != asked]
+    s.extending.last = [LastRows { asked: l.asked.clone(), at: l.at, told: l.told.clone() } for l in s.extending.last if l.asked != asked]
     if told.rows.any(|r| r.acts.any(|a| a.hidden)) { return }
-    if s.last_rows.len() >= MOST_LAST { s.last_rows = [LastRows { asked: l.asked.clone(), at: l.at, told: l.told.clone() } for l in s.last_rows[1u64..]] }
-    s.last_rows.push(LastRows { asked: asked.clone(), at: s.now, told: Told { say: "", again: 0, more: "", ..told.clone() } })
+    if s.extending.last.len() >= MOST_LAST { s.extending.last = [LastRows { asked: l.asked.clone(), at: l.at, told: l.told.clone() } for l in s.extending.last[1u64..]] }
+    s.extending.last.push(LastRows { asked: asked.clone(), at: s.now, told: Told { say: "", again: 0, more: "", ..told.clone() } })
 }
 
 /// Put them where they stood, until the extension has answered.
 fn stand_in(mut s: State) {
     if !tries(s, "last") { return }
     let asked = asked_of(s)
-    for l in s.last_rows { if l.asked == asked && s.now - l.at < LAST_GOOD_S { s.extending.told = l.told.clone(); return } }
+    for l in s.extending.last { if l.asked == asked && s.now - l.at < LAST_GOOD_S { s.extending.told = l.told.clone(); return } }
 }
 
 /// How wide each part of the notes is where every row of an extension has as many, such as a price and by how much it changed.
