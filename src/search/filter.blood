@@ -73,7 +73,7 @@ fn finish_search(mut s: State, mut out: Vec<ResultItem>, typed: str, q: str, wal
 
 /// Whether there is something to choose from. It is asked for every frame, and `filters_now` makes a list.
 pub fn has_filter(s: State) -> bool {
-    if is_extending(s) { return !is_busy(s) && s.extending.view.filters.len() > 0u64 }
+    if is_extending(s) { return !is_asking(s) && s.extending.view.from_row is .None && s.extending.view.filters.len() > 0u64 }
     if is_reading(s) { return s.log.all.len() > 1u64 }
     match s.mode {
         .All => s.narrow.shown
@@ -111,7 +111,7 @@ pub fn filters_now(s: State) -> Vec<(str, str)> {
 }
 
 pub fn filter_name(s: State) -> str {
-    if is_reading(s) { return log_version(s) }
+    if is_reading(s) && !is_extending(s) { return log_version(s) }
     if s.mode is .All {
         if s.only.len() == 0u64 { return "Everything" }
         return if KINDS.find_index(|k| k.1 == s.only) is .Some(i) { KINDS[i].2.clone() } else { "" }
@@ -123,7 +123,7 @@ pub fn filter_name(s: State) -> str {
 /// Let the user choose what kind of thing the view shows. The menu hangs from the button in the header.
 pub fn open_filter(mut s: State) {
     let choices = filters_now(s)
-    let chosen = if is_reading(s) { log_version(s) } else { s.only.clone() }
+    let chosen = if is_reading(s) && !is_extending(s) { log_version(s) } else { s.only.clone() }
     let items: Vec<MenuItem> = []
     let at: u64 = 0
     for f in choices {
@@ -133,7 +133,7 @@ pub fn open_filter(mut s: State) {
     if items.len() == 0u64 { return }
     s.pointer = Pointer {}
     s.menus += 1
-    s.menu = Menu { open: true, title: if is_reading(s) { "Version" } else if s.mode is .Processes { "Sort" } else { "Show" }, items, sel: at, keys: "⌘P", x: WIN_W - EDGE - menu_w(s), y: HEADER_H - 6.0 }
+    s.menu = Menu { open: true, title: if is_reading(s) && !is_extending(s) { "Version" } else if s.mode is .Processes { "Sort" } else { "Show" }, items, sel: at, keys: "⌘P", x: WIN_W - EDGE - menu_w(s), y: HEADER_H - 6.0 }
     s.root = Root { x: WIN_W - 20.0 - 90.0, y: 16.0, w: 90.0 }
 }
 

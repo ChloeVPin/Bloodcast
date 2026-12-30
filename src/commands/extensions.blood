@@ -383,7 +383,7 @@ pub fn add_extended(mut out: Vec<ResultItem>, s: State, f: Search) {
 /// What an extension is asked now, as the parts that its program is started with.
 pub fn extension_question(s: State) -> str {
     let p = extension_place(s)
-    "rows\0${p.command}\0${p.value}\0${if is_live(s) { s.query.trim() } else { "" }}\0"
+    "rows\0${p.command}\0${p.value}\0${if is_live(s) && !is_asking(s) && s.extending.view.from_row is .None { s.query.trim() } else { "" }}\0"
 }
 
 /// Go to `p`, from the search or from a row of the same extension.
@@ -481,7 +481,7 @@ pub fn wants_more(mut s: State, asked: str, text: str) -> bool {
 
 /// Take what the program that was asked `asked` printed. It ended with `code`.
 pub fn take_told(mut s: State, asked: str, text: str, code: u64, errand: bool) {
-    if !errand && (!is_extending(s) || is_asking(s) || s.extending.view.from_row is .Some(_)) { return }
+    if !errand && (!is_extending(s) || is_asking(s) || s.extending.view.from_row is .Some(_) || asked != asked_of(s)) { return }
     let told = read_told(text)
     s.dirty = true
     if errand { return finish_errand(mut s, told, code) }
@@ -491,6 +491,7 @@ pub fn take_told(mut s: State, asked: str, text: str, code: u64, errand: bool) {
     }
     let words = told.say.clone()
     allow_pictures(s, mut told)
+    if code != 0u64 { told.again = 0 }
     s.extending.view.heard = 0
     s.extending.told = told
     s.extending.answered = asked.clone()
@@ -547,7 +548,7 @@ fn poll_extension(mut s: State, visible: bool) needs { Native, std.sys.Clock } {
         // What it was sent to do is done to its end.
         if s.thinking.errand { if now - s.thinking.since < MAY_THINK_NS { return } }
         let late = now - s.thinking.since >= MAY_THINK_NS
-        if open && !late && s.thinking.asked == asked_of(s) { return }
+        if open && !late && s.thinking.asked == asked_of(s) && s.extending.errand is .None { return }
         if s.thinking.run > 0u64 { let _ = Native.run_stop(s.thinking.run, 1u64) }
         if s.thinking.count > 0u64 { Native.get_drop(s.thinking.first, s.thinking.count) }
         let doing = s.thinking.errand
@@ -564,7 +565,6 @@ fn poll_extension(mut s: State, visible: bool) needs { Native, std.sys.Clock } {
     }
     if s.sandbox { return }
     if s.delivery.quiet.clone() is .Some(p) {
-        if visible { return }
         s.delivery.quiet = .None
         start_errand(mut s, p, "", now)
         return
@@ -576,7 +576,6 @@ fn poll_extension(mut s: State, visible: bool) needs { Native, std.sys.Clock } {
         start_errand(mut s, p, act.value, now)
         return
     }
-    if is_reading(s) && !s.extending.stale && !is_live(s) { return }
     let asked = asked_of(s)
     if s.extending.wants.len() > 0u64 {
         let wants = std.mem.take(mut s.extending.wants)

@@ -152,3 +152,40 @@ test "extension pictures stay in kept or on a named site and tiles use grid navi
     take_told(mut s, asked_of(s), "row Single\npicture a.jpg", 0u64, false)
     assert !is_grid(s) && extension_picture(s, s.results[0]) is .Some(d) && d.tall == 22.0
 }
+
+test "an extension filter can change a page and an old answer cannot replace the new one" {
+    let s = garden()
+    let old = asked_of(s)
+    take_told(mut s, old, "page # All", 0u64, false)
+    assert has_filter(s) && filter_name(s) == "All plants"
+    update(mut s, .OpenFilter)
+    update(mut s, .Pick(1u64))
+    assert is_extending(s) && extension_facts(s) == "filter wild\n" && old != asked_of(s)
+    take_told(mut s, asked_of(s), "page # Wild", 0u64, false)
+    take_told(mut s, old, "row Old", 0u64, false)
+    assert extension_page(s) && s.extending.view.body == "# Wild"
+}
+
+test "a live extension never sees a partial secret as a search" {
+    let s = garden()
+    s.extensions[0].commands[0].live = true
+    take_told(mut s, asked_of(s), "row Send\ndo send\nquestion key Key\nkind secret", 0u64, false)
+    update(mut s, .ActivateSelected)
+    update(mut s, .SetQuery("abc"))
+    assert !extension_question(s).contains("abc")
+    update(mut s, .SetQuery("•中••"))
+    assert s.query == "a中bc" && search_text(s) == "••••"
+    s.extending.view.caret = 2
+    update(mut s, .SetQuery("•••"))
+    assert s.query == "abc"
+    update(mut s, .Back)
+    assert !is_asking(s) && extension_facts(s) == "filter all\n"
+}
+
+test "an extension refresh follows one of two rows with the same name" {
+    let s = garden()
+    take_told(mut s, asked_of(s), "row Plant\ngo 2\nrow Plant\ngo 1", 0u64, false)
+    update(mut s, .Move(1))
+    take_told(mut s, asked_of(s), "row Plant\ngo 1\nrow Plant\ngo 2", 0u64, false)
+    assert s.sel == 0u64
+}

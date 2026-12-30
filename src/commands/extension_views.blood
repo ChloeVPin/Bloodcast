@@ -36,9 +36,22 @@ fn repeat_interval(text: str) -> u64 {
     if n == 0u64 || n > 18446744073u64 { 0u64 } else { n * 1000000000u64 }
 }
 
+/// Neither notes nor pictures identify a row. When titles repeat, prefer the same action. A program that
+/// updates its copy value on every refresh can still be followed by title.
+fn matching_extension_row(s: State, item: ResultItem) -> Option<u64> {
+    let found: Option<u64> = .None
+    for i in 0..s.results.len() {
+        let r = s.results[i]
+        if !(r.kind is .Extended) || r.section != item.section || r.title != item.title { continue }
+        if r.action == item.action { return .Some(i) }
+        if found is .None { found = .Some(i) }
+    }
+    found
+}
+
 /// A slow answer cannot cause a second request while the first one is still on its way.
 pub fn extension_due(mut s: State, now: u64) -> bool {
-    if !is_extending(s) || is_busy(s) || s.extending.told.again == 0u64 { return false }
+    if !is_extending(s) || is_busy(s) || s.menu.open || s.extending.told.again == 0u64 { return false }
     if s.extending.view.heard == 0u64 { s.extending.view.heard = now }
     now - s.extending.view.heard >= s.extending.told.again
 }
@@ -48,7 +61,11 @@ fn read_act(mut actions: Vec<ExtensionAct>, word: str, rest: str) {
     let n = actions.len()
     if act_kind(word) is .Some(kind) {
         if n < MOST_ACTS { actions.push(ExtensionAct { kind, value: unwritten(rest), asks: word == "ask" }) }
-    } else if n > 0u64 && word == "label" { actions[n - 1u64].label = one_line(unwritten(rest), 60u64) } else if n > 0u64 && actions[n - 1u64].kind is .Do { read_question(mut actions[n - 1u64].questions, word, rest) }
+    } else if n > 0u64 && word == "label" {
+        actions[n - 1u64].label = one_line(unwritten(rest), 60u64)
+    } else if n > 0u64 && actions[n - 1u64].kind is .Do {
+        read_question(mut actions[n - 1u64].questions, word, rest)
+    }
 }
 
 pub struct ReturnTo {

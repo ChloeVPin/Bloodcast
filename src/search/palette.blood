@@ -1295,7 +1295,6 @@ priv fn same_item(a: ResultItem, b: ResultItem) -> bool {
         .Clipboard => a.source == b.source
         // A command can print a line twice.
         .Printed => a.source == b.source
-        .Extended => a.title == b.title && a.section == b.section
         .File => a.payload == b.payload
         .MenuItem | .Bookmark | .Timer | .Note => a.action == b.action
         // Another program can get its number.
@@ -1307,7 +1306,7 @@ priv fn same_item(a: ResultItem, b: ResultItem) -> bool {
 
 /// Put the selection on `item`. Returns false, and leaves the selection, when it is not in the list any more.
 fn select(mut s: State, item: ResultItem) -> bool {
-    let .Some(at) = s.results.find_index(|r| same_item(r, item)) else { return false }
+    let .Some(at) = (if item.kind is .Extended { matching_extension_row(s, item) } else { s.results.find_index(|r| same_item(r, item)) }) else { return false }
     s.sel = at
     true
 }
@@ -1459,7 +1458,7 @@ priv fn choose_row(mut s: State, index: u64) {
         .Order(delta) => move_in_order(mut s, delta),
         .LeaveOut => if item is .Some(it) { leave_out(mut s, it) },
         .View(m) => update(mut s, .SetMode(m)),
-        .Only(kind) => if is_reading(s) { read_log(mut s, kind) } else {
+        .Only(kind) => if is_reading(s) && !is_extending(s) { read_log(mut s, kind) } else {
             s.only = kind.clone()
             restart(mut s)
         }
