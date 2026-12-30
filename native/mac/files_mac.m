@@ -77,9 +77,17 @@ static NSArray<NSString *> *scope_for(NSString *place) {
 // Parts of apps, caches and what tools keep for themselves are nobody's files.
 static bool is_clutter(NSString *path) {
     if ([path containsString:@"/node_modules/"] || [path containsString:@"/."] || [path containsString:@".app/"]) return true;
-    NSRange library = [path rangeOfString:@"/Library/"];
+    // Only the Library folders of the Mac and of its users. Any other folder may have that name.
+    if ([path hasPrefix:@"/Library/"] || [path hasPrefix:@"/System/"]) return true;
+    NSString *home = [NSHomeDirectory() stringByAppendingString:@"/Library/"];
+    NSString *inside = nil;
+    if ([path hasPrefix:home]) inside = [path substringFromIndex:home.length];
+    else {
+        NSArray<NSString *> *parts = path.pathComponents;
+        if (parts.count > 4 && [parts[1] isEqualToString:@"Users"] && [parts[3] isEqualToString:@"Library"]) inside = [NSString pathWithComponents:[parts subarrayWithRange:NSMakeRange(4, parts.count - 4)]];
+    }
     // Files in iCloud Drive live there too.
-    return library.location != NSNotFound && ![path containsString:@"/Library/Mobile Documents/"] && ![path containsString:@"/Library/CloudStorage/"];
+    return inside && ![inside hasPrefix:@"Mobile Documents/"] && ![inside hasPrefix:@"CloudStorage/"];
 }
 
 // How well a name fits: whole, from its start, from the start of a word, or anywhere.
