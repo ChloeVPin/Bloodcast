@@ -202,6 +202,11 @@ extern service Native {
     fn menus_drop() = "bloodcast_menus_drop"
     fn menus_choose(id: u64, sorry: [u8]) -> u64 = "bloodcast_menus_choose"
     fn photograph(settings: u64, path: [u8]) -> u64 = "bloodcast_photograph"
+    // Only there where `GUIDES` is on, see guides.blood.
+    fn guide_frame(window: u64, width: f32, rects: [f32], parents: [u32], names: [u8], text: [u8], quads: [ui.engine.QuadInst], runs: [ui.engine.TextRun], images: [ui.engine.ImageInst]) = "bloodcast_guide_frame"
+    fn guide_picture(image: u64, wide: u64, tall: u64, least: u64, name: [u8], px: [u8]) = "bloodcast_guide_picture"
+    fn guide_save(path: [u8]) = "bloodcast_guide_save"
+    fn guide_form(name: [u8], text: [u8]) = "bloodcast_guide_form"
 }
 
 priv fn push_rect(mut out: Vec<f32>, w: ui.Scene<Msg>, id: ui.Id, radius: f32, shown: f32) {

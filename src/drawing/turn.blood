@@ -37,6 +37,7 @@ fn turn_frame(s: State, window: u64, sh: ui.Window, w: ui.Scene<Msg>, root: ui.I
     let fields: Vec<f32> = if wide > 0.0 { turned_fields(sh, w) } else { [] }
     let fb = sh.core.fb
     Native.turn_frame(window, wide, fields, fb.quads.view_of(), fb.tris.view_of(), fb.runs.view_of(), fb.strokes.view_of(), fb.images.view_of(), fb.clips.view_of())
+    if GUIDES { show_guides(s, window, wide, sh, w) }
 }
 
 /// Left and right for the keys that go sideways: 1 towards the end of a line.

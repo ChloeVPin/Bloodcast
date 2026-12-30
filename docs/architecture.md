@@ -32,6 +32,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `tongue.blood` | The user’s language: finding the translation of a text where it is shown |
 | `native.blood`, `native/mac/bloodcast_mac.m` | Glass, menus, right clicks, opening, running commands, pasting, clipboard marks, login item, screen lock, the request to GitHub |
 | `hand.blood`, `native/mac/drag.m` | Moving the window with the pointer, and dragging something out of it into another app |
+| `guides.blood`, `native/mac/guides.m` | The guides, see [below](#guides). In no download |
 | `lookups.blood` | Asking, turn by turn, whether what was looked for in the background is there |
 | `selfcheck.blood`, `selfcheck_more.blood`, `selfcheck_bar.blood`, `selfcheck_apps.blood`, `selfcheck_trash.blood`, `selfcheck_filter.blood`, `selfcheck_ending.blood` | The live self-check. New steps go into `selfcheck_more.blood` |
 
@@ -172,6 +173,25 @@ everything around the controls swallows clicks, so that a near miss opens nothin
 
 Colour alphas in `view.blood` look tiny because Blood blends in linear light. Judge them on screen, not
 by their numbers.
+
+## Guides
+
+One system of lines holds in every view, and `palette.blood` and `view.blood` name them: `EDGE`, `INSET`, `ROW_PAD`, `TITLE_X`.
+The guides show whether it does. They measure what is drawn: letters by their font, pictures by their pixels. Quiet lines join what
+stands at one place. What only nearly does is loud, with the distance in points.
+
+```sh
+scripts/guides.sh                # every state of the self-check and every page of Settings, without a window
+scripts/guides.sh de ar light    # the same in German, in Arabic and in the light look
+scripts/guides.sh app            # an app that has them: dist/guides/Bloodcast.app
+```
+
+The first two leave pictures and `list.txt` in `dist/guides`, the worst first. In the app, Control and Option with G turn them on
+and off, with 1 to 6 the layers (starts, ends, middles, baselines, gaps, containers), with N go through the near misses one by one,
+and with A show all again. What the pointer is on says its name, place and size.
+
+What is meant to be so stands with its reason in `native/mac/guides_meant.inc`. The script builds them in a copy of the source. Any
+other build has nothing of them, and `GUIDES` in `guides.blood` stays `false`.
 
 ## Releasing
 

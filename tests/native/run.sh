@@ -20,6 +20,7 @@ for pair in CFBundleExecutable=look CFBundleIdentifier=io.github.chloevpin.blood
     plutil -insert "${pair%%=*}" -string "${pair#*=}" "$tmp/Look.app/Contents/Info.plist"
 done
 clang -fobjc-arc -framework AppKit -framework CoreText -framework ImageIO -framework UniformTypeIdentifiers tests/native/drag.m native/mac/drag.m native/mac/type.m -o "$tmp/drag"
+clang -fobjc-arc -framework AppKit -framework CoreText -framework ImageIO -framework QuartzCore tests/native/guides.m native/mac/type.m -o "$tmp/guides"
 clang -fobjc-arc -framework AppKit tests/native/sharp.m native/mac/sharp.m -o "$tmp/sharp"
 clang -Wall -Wextra -Werror tests/native/swing.c native/linux/liquid.c -o "$tmp/swing"
 tests/native/install.sh
@@ -34,6 +35,7 @@ defaults read -g AppleAccentColor >/dev/null 2>&1 || "$look" C8152F 1
 defaults delete io.github.chloevpin.bloodcast.look >/dev/null 2>&1 || true
 "$tmp/drag"
 "$tmp/sharp"
+"$tmp/guides"
 "$tmp/swing"
 "$tmp/menu_bar" "$tmp/languages"
 "$tmp/settings" "$tmp/languages"

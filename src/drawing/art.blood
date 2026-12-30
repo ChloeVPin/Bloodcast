@@ -446,7 +446,9 @@ fn Shelf.prepare(mut h: Shelf, mut sh: ui.Window, wanted: Vec<ArtSpec>, seen: Ve
             shows = shows || seen.contains(spec)
             // A tile's picture stands there with all of it, also the shadow of a window.
             if state == 1u64 { stand(mut bytes, w, tall, spec.stands, 0u64, if spec.size > ROW_ICON { 1u8 } else { SEEN }) }
-            h.art.push(Art { spec: spec.clone(), image: if state == 1u64 { sh.upload_image(bytes.view_of()[0u64..need], w, tall) } else { ui.ImageId.none() } })
+            let image = if state == 1u64 { sh.upload_image(bytes.view_of()[0u64..need], w, tall) } else { ui.ImageId.none() }
+            if GUIDES && state == 1u64 { guide_picture(image, spec, w, tall, 1u8, bytes.view_of()) }
+            h.art.push(Art { spec: spec.clone(), image })
             continue
         }
         if spec.kind is .Emoji { emoji += 1u64 }
@@ -470,6 +472,7 @@ fn Shelf.prepare(mut h: Shelf, mut sh: ui.Window, wanted: Vec<ArtSpec>, seen: Ve
         if side != 0u64 { stand(mut bytes, side, side, spec.stands, off, if spec.tile { FAINT } else { SEEN }) }
         if side != 0u64 && (spec.kind is .File || spec.tile) && h.on_glass { soften(mut bytes, side) } else if side != 0u64 && spec.tile { lay_clear(mut bytes, side, if spec.ink == INK_GLYPH { 0.24 } else { 0.97 }) }
         let image = if side == 0u64 { ui.ImageId.none() } else { sh.upload_image(bytes.view_of()[0u64..side * side * 4u64], side, side) }
+        if GUIDES && side != 0u64 { guide_picture(image, spec, side, side, if spec.tile { FAINT } else { SEEN }, bytes.view_of()) }
         h.art.push(Art { spec: spec.clone(), image })
     }
     shows
