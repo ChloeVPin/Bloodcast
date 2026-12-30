@@ -255,6 +255,8 @@ fn rest(mut s: State) -> u32 needs { ui.WindowHost, Native, std.sys.Clock, std.s
         let _ = save_timers(mut s)
         poll_news(mut s, wall_seconds())
         poll_rates(mut s, wall_seconds())
+        // Until all are there `turn_ms` does not wait.
+        poll_reading(mut s)
         if s.news.asking || s.rates.asking {
             asked = true
         } else if asked {

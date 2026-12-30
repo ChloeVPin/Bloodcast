@@ -60,6 +60,8 @@ pub fn relined(text: str, how: str) -> str {
         }
         "full" => all = [l.clone() for l in all if l.trim().len() > 0u64]
         "trimmed" => all = [l.trim().clone() for l in all]
+        "left-trimmed" => all = [l.trim_start().clone() for l in all]
+        "right-trimmed" => all = [l.trim_end().clone() for l in all]
         "numbered" => all = ["${i + 1u64}. ${all[i]}" for i in 0u64..all.len()]
         _ => {}
     }

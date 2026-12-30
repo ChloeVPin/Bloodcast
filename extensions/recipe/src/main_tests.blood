@@ -117,7 +117,7 @@ test "a body is JSON when it looks like it, a script keeps its quotes, and condi
     let a = kit.Ask { command: "x", typed: "say \"hi\"" }
     assert one("fetch https://x.example\nmethod POST\nbody {\"q\":\"{typed}\"}", a) == "fetch https://x.example\nmethod POST\nbody {\"q\":\"say \\\\\"hi\\\\\"\"}\n"
     assert one("script tell app \"X\" to find \"{typed}\"", a) == "script tell app \"X\" to find \"say \\\\\"hi\\\\\"\"\n"
-    let k = Known { ask: a, here: [kit.json("{\"n\":5,\"s\":\"Open\",\"no\":false}")] }
+    let k = Known { ask: a, here: [Here { one: kit.json("{\"n\":5,\"s\":\"Open\",\"no\":false}") }] }
     assert is_so(k, "n > 4") && !is_so(k, "n < 5") && is_so(k, "s = Open") && is_so(k, "s has pen") && is_so(k, "!no") && !is_so(k, "gone") && is_so(k, "s != Closed")
 }
 
@@ -281,6 +281,7 @@ test "a recipe adds up, and goes through letters, words and numbers" {
 test "lines are put in order, and numbers written in another base" {
     assert relined("b\na\nb\n\nC", "sorted") == "\na\nb\nb\nC" && relined("b\na\nb", "unique") == "b\na" && relined("a\n\n b", "full") == "a\n b"
     assert relined("a\nb", "numbered") == "1. a\n2. b" && relined("a\nb", "reversed") == "b\na" && relined("ccc\na\nbb", "shortest") == "a\nbb\nccc"
+    assert relined("  a \n b  ", "left-trimmed") == "a \nb  " && relined("  a \n b  ", "right-trimmed") == "  a\n b"
     assert from_base("FF", 16u64) == "255" && from_base("12", 2u64) == "" && from_base("ffffffffffffffffff", 16u64) == "" && in_base("0", 2u64) == "0" && in_base("x", 2u64) == ""
     assert padded("7", 3u64, "0") == "007" && padded("1234", 3u64, "0") == "1234"
 }
@@ -370,6 +371,8 @@ test "a name of the recipe's own comes before one that is always there" {
     let a = kit.Ask { command: "x", typed: "t", facts: [("home", "/h")] }
     assert one("row {home}", a) == "row /h\n"
     assert one("let home Leeds\nlet nr 7\nrow {home} {nr} {typed}", a) == "row Leeds 7 t\n"
+    let game = kit.Ask { command: "x", came: [.Text("[{\"home\":{\"runs\":3}}]")], facts: [("home", "/h")] }
+    assert one("fetch https://a.example\neach .\nrow {home.runs} {home}\nend", game) == "row 3 /h\n"
 }
 
 test "an answer that is one text in JSON is that text" {
@@ -382,4 +385,28 @@ test "a list is sorted as versions, as times, and turned around" {
     assert one("each words {typed}\nreverse\ntake 1\nrow {.}\nend", a) == "row 1.10.0-beta.10\n"
     let feed = kit.Ask { command: "x", came: [.Text("[{\"d\":\"Mon, 28 Dec 2026 10:00:00 GMT\"},{\"d\":\"Tue, 29 Dec 2026 09:00:00 GMT\"},{\"d\":\"Fri, 25 Dec 2026 09:00:00 GMT\"}]")] }
     assert one("fetch https://a.example\neach .\nsort d down\nrow {d|word:2}\nend", feed) == "row 29\nrow 28\nrow 25\n"
+    let counted = kit.Ask { command: "x", came: [.Text("[{\"word count\":2},{\"word count\":10}]")] }
+    assert one("fetch https://a.example\neach .\nsort word count down\nrow {word count}\nend", counted) == "row 10\nrow 2\n"
+}
+
+test "a list in a text is read, and a comparison can be turned round" {
+    let a = kit.Ask { command: "x", facts: [("clipboard", "[{\"n\":\"one\"},{\"n\":\"two\"}]")] }
+    assert one("read all {clipboard}\neach all\nrow {n}\nend", a) == "row one\nrow two\n"
+    assert one("let s Open\nwhen !s has pen\nrow no\nelse\nrow yes\nend\nwhen !s = Shut\nrow not shut\nend", a) == "row yes\nrow not shut\n"
+}
+
+test "a description loses the marks of code, but not a single one" {
+    assert one("let d The `Date` shim\nrow A\nbeside {d}", kit.Ask { command: "x" }) == "row A\nbeside The Date shim\n"
+    assert one("let d A ` alone\nrow A\nbeside {d}", kit.Ask { command: "x" }) == "row A\nbeside A ` alone\n"
+}
+
+test "a mark that parts a text can be a tab" {
+    let a = kit.Ask { command: "x", value: "go one\ttwo words\tthree" }
+    assert one("let all {value|after: }\nrow {all|before:\\t}\nbeside {all|after:\\t|before:\\t}\nnote {all|last:\\t}", a) == "row one\nbeside two words\nnote three\n"
+}
+
+test "what an element lacks comes from those around it, however deep" {
+    let came = "{\"of\":\"all\",\"0\":\"nought\",\"list\":[{\"name\":\"A\",\"in\":[{\"x\":1},{\"x\":2,\"name\":\"B\",\"of\":null}]}]}"
+    let a = kit.Ask { command: "x", came: [.Text(came)] }
+    assert one("fetch https://a.example\neach list\neach in\nrow {x} {name} {of} {0}\nbeside {nowhere}\nend\nrow {name} {of}\nend\nrow {of}", a) == "row 1 A all nought\nrow 2 B all nought\nrow A all\nrow all\n"
 }

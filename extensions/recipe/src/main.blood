@@ -164,7 +164,7 @@ priv fn belongs(steps: Vec<Step>, at: u64, to: u64, words: Vec<str>) -> u64 {
 }
 
 /// What does not belong to the row before it.
-priv const NEW_ROWS: [str; 15] = ["row", "section", "nothing", "each", "when", "fetch", "also", "run", "script", "data", "kept", "let", "set", "keep", "forget"]
+priv const NEW_ROWS: [str; 16] = ["read", "row", "section", "nothing", "each", "when", "fetch", "also", "run", "script", "data", "kept", "let", "set", "keep", "forget"]
 
 fn follow(mut run: Run, steps: Vec<Step>, from: u64, to: u64) {
     let at = from
@@ -195,7 +195,7 @@ fn follow(mut run: Run, steps: Vec<Step>, from: u64, to: u64) {
                 at = end
             }
             "data" => {
-                run.k.here = [read(list_in(run.text, s.said))]
+                run.k.here = [Here { one: read(list_in(run.text, s.said)) }]
             }
             // One that is there already gets another text, also from inside a list: for sums and texts that grow.
             "set" => {
@@ -209,13 +209,18 @@ fn follow(mut run: Run, steps: Vec<Step>, from: u64, to: u64) {
                     }
                 }
             }
-            "kept" => run.k.here = [kit.json(kit.in_json(list_of(run.k.kept, s.said)))]
+            "kept" => run.k.here = [Here { one: kit.json(kit.in_json(list_of(run.k.kept, s.said))) }]
             "keep" | "forget" => if run.k.ask.does && !run.waits {
                 let (name, rest) = first_word(s.said)
                 let f = fill(run.k, rest, .Text)
                 if s.word == "keep" { if f.says() { keep(mut run.k.kept, name, f.text) } } else if rest.len() == 0u64 || f.says() { forget(mut run.k.kept, name, f.text) }
             }
-            "as" => if run.k.here.len() > 0u64 { run.k.named.push((s.said.clone(), run.k.here[run.k.here.len() - 1u64].clone())) }
+            "as" => if run.k.here.len() > 0u64 { run.k.named.push((s.said.clone(), run.k.here[run.k.here.len() - 1u64].one.clone())) }
+            // A list that stands in a text, such as one on the clipboard.
+            "read" => {
+                let (name, rest) = first_word(s.said)
+                run.k.named.push((name, read(fill(run.k, rest, .Text).text)))
+            }
             "let" => {
                 let cut = std.text.find(s.said, " ") ?? s.said.len()
                 run.k.named.push((s.said[0u64..cut].clone(), kit.json(kit.in_json(fill(run.k, s.said[cut..].trim(), .Text).text))))
@@ -252,7 +257,7 @@ fn source(mut run: Run, steps: Vec<Step>, at: u64, end: u64) {
         match came {
             .Text(text) => {
                 let part = read(text)
-                if name.len() > 0u64 { run.k.named.push((name, part)) } else { run.k.here = [part] }
+                if name.len() > 0u64 { run.k.named.push((name, part)) } else { run.k.here = [Here { one: part }] }
             }
             .Failed(code) => {
                 run.over = true
@@ -341,7 +346,7 @@ fn tell_why(mut run: Run, code: i64) {
         kit.nothing(mut run.r, "${run.owner.name} ${if has { "does not accept this key" } else { "wants a key for more" }}")
         if !run.k.ask.does {
             kit.row(mut run.r, if has { "Change the Key" } else { "Add Your Key" })
-            kit.note(mut run.r, "${run.owner.name} ${if has { "does not accept this one" } else { "wants one for more" }}")
+            kit.note(mut run.r, "${run.owner.name} ${if has { "does not accept this one" } else { "needs one" }}")
             kit.settings(mut run.r, run.owner.secret)
         }
         return
@@ -353,6 +358,8 @@ fn tell_why(mut run: Run, code: i64) {
 /// Whether `said` is so: `name`, `!name`, `name = text`, `name != text`, `name > 5`, `name < 5`, `name has text`, `name in LIST`, or `=` with
 /// something to reckon that comes to 1.
 pub fn is_so(k: Known, said: str) -> bool {
+    // `when !name has x`
+    if said.starts_with("!") && said.split(" ").len() > 1u64 { return !is_so(k, said[1u64..]) }
     // `when =price > 5 && left > 0`
     if said.starts_with("=") { return value_of(k, said).0 == "1" }
     let words = said.split(" ")
@@ -395,20 +402,25 @@ fn each(mut run: Run, steps: Vec<Step>, at: u64, end: u64) {
             "reverse" => all.reverse()
             "match" => all = [one.clone() for one in all if matches(run.k, one, said)]
             "sort" => {
-                let (path, way) = first_word(if said.contains("{") { fill(run.k, said, .Text).text } else { said })
-                all = sorted(run.k, all, path, way == "down")
+                let how = if said.contains("{") { fill(run.k, said, .Text).text } else { said }
+                let down = how.ends_with(" down")
+                all = sorted(run.k, all, if down { how[0u64..how.len() - 5u64].clone() } else { how }, down)
             }
             _ => {}
         }
     }
     let depth = run.k.here.len()
+    if depth > 0u64 && all.len() > 0u64 && run.k.here[depth - 1u64].names.len() == 0u64 {
+        let names = [p.0.clone() for p in run.k.here[depth - 1u64].one.pairs("")]
+        if names.len() > 0u64 { run.k.here[depth - 1u64].names = "\t${std.text.join(names, "\t")}\t" }
+    }
     let before = run.k.named.len()
     let nr = run.k.nr
     let within = run.in_list
     run.in_list = true
     for i in 0u64..all.len() {
         if i >= most || run.over { break }
-        run.k.here.push(all[i].clone())
+        run.k.here.push(Here { one: all[i].clone() })
         run.k.nr = i + 1u64
         follow(mut run, steps, body, end)
         run.skips = false
@@ -421,7 +433,7 @@ fn each(mut run: Run, steps: Vec<Step>, at: u64, end: u64) {
 
 priv fn with_one(k: Known, one: kit.Json) -> Known {
     let here = k.here.clone()
-    here.push(one.clone())
+    here.push(Here { one: one.clone() })
     Known { ask: k.ask.clone(), value: k.value.clone(), here, named: k.named.clone(), nr: k.nr, recipe: k.recipe.clone(), refusal: k.refusal.clone(), heads: k.heads.clone() }
 }
 
@@ -591,8 +603,11 @@ fn say(mut run: Run, s: Step) {
             run.row = f.text.clone()
         }
         "more" => if f.text.trim().len() == 0u64 { return }
-        // Nothing is said twice.
-        "beside" => if f.text == run.row { return }
+        // Nothing is said twice, and what is code in a description has no marks in a row.
+        "beside" => {
+            if f.text == run.row { return }
+            if f.text.split("`").len() % 2u64 == 1u64 { f.text = f.text.replace("`", "") }
+        }
         "nothing" | "say" => run.said = true
         _ => {}
     }

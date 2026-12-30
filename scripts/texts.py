@@ -369,7 +369,8 @@ def texts():
                 add("{1} " + word + "s", "n", ["the number"], name, "")
                 add("{1} " + word + "s ago", "n", ["the number"], name, "")
         for before, define, remark, parts in literals(src):
-            if SKIP.match(f"{name}:{define}") or before.endswith(("also: ", "words: ", "key: ")):
+            # What else finds a window command stands behind its symbol. It is looked for as it is, and never shown.
+            if SKIP.match(f"{name}:{define}") or before.endswith(("also: ", "words: ", "key: ")) or (define == "window_commands" and before.endswith('", ')):
                 continue
             pieces = [parts]
             if any("\t" in p for p in parts if isinstance(p, str)) or define in ("MONTH_NAMES", "WEEKDAY_NAMES"):

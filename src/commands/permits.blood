@@ -133,6 +133,7 @@ fn keep_allowed(mut s: State, id: str, name: str, value: str) -> bool needs { st
     let text = if name.len() > 0u64 { with_pair(old, name, if value.len() > 0u64 { .Some(value.clone()) } else { .None }) } else { std.text.join(["$l\n" for l in old.lines() if !l.starts_with("@") || l.starts_with("$RUNS_ITSELF ")], "") }
     if !write_private("${s.own_dir}/secrets", "$id.txt", text) { return false }
     s.extensions[at].allowed = allowed_in(pairs_in(text))
+    s.reading.allow(id, s.extensions[at].allowed)
     true
 }
 

@@ -1,5 +1,8 @@
 namespace bloodcast
 
+/// How well what is typed fits a name, both as they are written.
+fn score(query: str, text: str) -> i64 { score_plain(plain(query.trim()), plain(text)) }
+
 test "exact match beats prefix and is case-insensitive" {
     let exact = score("safari", "Safari")
     let prefix = score("saf", "Safari")
@@ -179,4 +182,12 @@ test "the long name of a link that asks stays inside the window" {
     let id = main_id().child("empty").child("empty_title")
     let r = w.rect_of(id) ?? ui.Rect.zero()
     assert r.w > 300.0 && r.x >= 24.0 && r.x + r.w <= WIN_W - 24.0 && text_at(w, id).ends_with("…")
+}
+
+test "a query that is ready scores as one that was made ready, also for names with accents" {
+    for q in ["cafe", "resume", "über", "a b", "", "mail inbox", "zz"] {
+        for t in [("Café Notes", "Résumé"), ("Übersicht", "Overview"), ("Inbox", "Mail"), ("Safari", ""), ("", "Zürich")] {
+            assert best_ready(plain(q), t.0, t.1) == best_score(q, t.0, t.1)
+        }
+    }
 }

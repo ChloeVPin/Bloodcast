@@ -12,6 +12,20 @@ pub fn ascii_lower(b: u8) -> u8 {
     if b >= 65u8 && b <= 90u8 { b + 32u8 } else { b }
 }
 
+pub const ALL_LETTERS: u64 = 0xFFFFFFFFFFFFFFFF
+
+/// Which letters and digits `text` has, one bit for each. All bits when it has others, for they can be found in more than one way. A
+/// text that lacks one of those of what is typed can't fit it, and this says so without looking for it.
+pub fn letters_in(text: str) -> u64 {
+    let out: u64 = 0
+    for i in 0..text.len() {
+        let b = ascii_lower(text.byte(i))
+        if b >= 128u8 { return ALL_LETTERS }
+        if b >= 97u8 && b <= 122u8 { out = out | (1u64 << (b - 97u8).to_u64()) } else if b >= 48u8 && b <= 57u8 { out = out | (1u64 << (b - 22u8).to_u64()) }
+    }
+    out
+}
+
 /// Case-insensitive (ASCII) equality of `a` and `b`.
 pub fn eq_ci(a: str, b: str) -> bool {
     if a.len() != b.len() { return false }
@@ -208,10 +222,7 @@ priv fn is_ascii(text: str) -> bool {
     true
 }
 
-/// Score how well `query` matches `text`. `-1` means no match.
-pub fn score(query: str, text: str) -> i64 { score_plain(plain(query.trim()), plain(text)) }
-
-/// `score` for a query and a text that are both `plain` already.
+/// Score how well `q` matches `text`, both `plain` already. `-1` means no match.
 pub fn score_plain(q: str, text: str) -> i64 {
     let whole = text_score(q, text)
     if whole >= 800 { return whole }
@@ -294,9 +305,13 @@ pub fn has_word(q: str, text: str) -> bool {
 /// start of a word in a title. Last come words of which one has some and the other the rest: "mail inbox" for the
 /// window Inbox of Mail.
 pub fn best_score(query: str, title: str, subtitle: str) -> i64 {
-    let q = plain(query.trim())
-    let a = score(query, title)
-    let b = text_score(q, plain(subtitle))
+    best_ready(plain(query.trim()), title, subtitle)
+}
+
+/// The same for a query that is `plain` already. Nearly all names are, too, and are not copied for it.
+pub fn best_ready(q: str, title: str, subtitle: str) -> i64 {
+    let a = if is_ascii(title) { score_plain(q, title) } else { score_plain(q, plain(title)) }
+    let b = if is_ascii(subtitle) { text_score(q, subtitle) } else { text_score(q, plain(subtitle)) }
     if a <= 0 && b <= 0 && q.contains(" ") { b = words_score(q, plain("$title $subtitle")) }
     if b > 0 && b - 240 > a { b - 240 } else { a }
 }

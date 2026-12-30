@@ -126,6 +126,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `openers.blood` | The app or browser that the user chose for a link |
 | `long.blood` | A question for a long text, on a sheet with the lines of the editor |
 | `every.blood` | What an extension does by itself, once the user turned that on |
+| `extension_reading.blood` | Reads those that are installed, a few at every turn once the first picture is there |
 | `talk.blood` | What an extension is told, what it wants first, what it may have, and when it is asked again |
 | `imports.blood` | Importing snippets and quicklinks: reading, what becomes of each, the preview |
 | `undo.blood` | Writing an import, and undoing it |

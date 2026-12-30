@@ -452,8 +452,7 @@ priv fn finish_install(mut s: State, ok: bool) needs { Native, std.sys.Env, std.
     s.market.work = .Idle
     let id = std.mem.take(mut s.market.changing)
     if ok {
-        let problems: Vec<str> = []
-        s.extensions = load_extensions(mut problems)
+        take_extension(mut s, id)
         rebuild_around(mut s)
         if extension_of(s, id) is .Some(e) { say(mut s, "Installed “${e.name}”") } else { complain(mut s, "The extension “$id” can’t be used") }
     } else { complain(mut s, "Could not install the extension") }
