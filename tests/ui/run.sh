@@ -11,9 +11,14 @@ echo "UI output: $frames"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 # Build the working sources, including uncommitted changes, without replacing the running app.
-cp -R package.blood package.lock src extensions native scripts assets languages licenses LICENSE THIRD_PARTY.md CHANGELOG.md "$tmp/"
-(cd "$tmp" && BLOODCAST_SIGN_ID=- scripts/make-app.sh)
-app="$tmp/dist/Bloodcast.app/Contents/MacOS/bloodcast"
+# The folder stays, so that the next time only what changed is built: 8 seconds instead of 50.
+build="$PWD/dist/.ui"
+mkdir -p "$build"
+rsync -a --delete --exclude /dist --exclude /bloodcast package.blood package.lock src extensions native scripts assets languages licenses LICENSE THIRD_PARTY.md CHANGELOG.md "$build/"
+(cd "$build" && BLOODCAST_SIGN_ID=- scripts/make-app.sh)
+# A copy, for the next build may begin while this one is still looked at.
+cp -R "$build/dist/Bloodcast.app" "$tmp/"
+app="$tmp/Bloodcast.app/Contents/MacOS/bloodcast"
 mkdir "$tmp/home"
 if [ "$mode" = native ]; then
     HOME="$tmp/home" CFFIXED_USER_HOME="$tmp/home" BLOODCAST_HEADLESS=0 BLOODCAST_VERIFY_DIR="$frames" "$app"
