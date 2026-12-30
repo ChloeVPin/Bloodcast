@@ -10,6 +10,8 @@ An extension is a folder with a small program that Bloodcast starts, asks one th
   kept/         its own files, made by Bloodcast. An update leaves them alone
 ```
 
+One that only asks a site and shows what it says needs no program: a few lines in `recipe.txt` are enough. See [recipes](recipes.md).
+
 The name of the folder is its ID: `a-z`, `0-9` and `-`, at most 60. Every text below is one line. `\n` in it is a new line, `\\` a backslash. Words that Bloodcast does not know are passed over.
 
 ## about.txt
@@ -32,22 +34,26 @@ live
 
 | Word | What it says |
 | --- | --- |
-| `needs internet HOST` | Bloodcast may ask this site for it. `*.example.org` stands for all below it, `{ID}` for the site in a setting |
+| `icon SIGN` | The name of a sign of Bloodcast, or a drawing of its own: the path of an SVG of 16 by 16, such as `M3 8h10M8 3v10`, drawn with a line of 1.5 and round ends. Only `M L H V C A Z`, small or large, and round arcs |
+| `kind WORD` | Where it stands in the marketplace: `text`, `code`, `tools`, `colors`, `apps`, `web`, `files`, `images` or `audio`. Before the first setting and command |
+| `needs internet HOST` | Bloodcast may ask this site for it. `*.example.org` stands for all below it, `{ID}` for the site in a setting. A program on the same computer is `http://localhost:8765` |
 | `needs folder PATH` | It may read what is in there. `~` is the home folder. `needs folder PATH write` lets it change things too |
 | `needs tool NAME` | Bloodcast may run this command line tool for it |
 | `needs app NAME` | Bloodcast may tell this app something for it, in AppleScript. Only on a Mac |
 | `needs clipboard`, `needs selection` | It is told what was copied last, or what is selected in the app in front |
-| `setting ID Title` | Something to fill in. Then `about`, `start VALUE`, `must`, and `kind text`, `secret`, `switch`, `site`, `folder` or `choice` with lines `choice VALUE Title` |
+| `setting ID Title` | Something to fill in. Then `about`, `start VALUE`, `link URL` to where it is found, `must`, and `kind text`, `secret`, `switch`, `site`, `folder` or `choice` with lines `choice VALUE Title` |
 | `command ID Title` | One thing to find in the search. Then `about`, `words`, `icon`, `hint` |
 | `live` | It makes its rows from what is typed. Without it Bloodcast narrows them down |
 | `quiet` | It has nothing to show: Return does it, with the search closed |
 | `filter VALUE Title` | A choice beside the search field. The first one is chosen at the start |
 
+What a setting with `must` is about is asked before the program runs for the first time. All of them stand behind **Settings** in its menu. They are kept in `settings.txt` beside it, a secret in `~/.bloodcast/secrets/ID.txt`, which only the user can read.
+
 ## What it is asked
 
 `run rows COMMAND VALUE TYPED` wants rows. `run do COMMAND VALUE` wants something done. `VALUE` is what a row handed over, and empty at the start. It runs in `kept/`.
 
-Its input is a list of parts, each after a line with its length in bytes, or `-1` for one that is missing. The first are facts, a line each. The others answer what it wanted, in the order in which it did.
+Its input is a list of parts, each after a line with its length in bytes. One that failed is only a line: `-404` for the error of a site, and `-1` for everything else. The first are facts, a line each. The others answer what it wanted, in the order in which it did.
 
 | Fact | |
 | --- | --- |
@@ -63,8 +69,9 @@ Its input is a list of parts, each after a line with its length in bytes, or `-1
 
 | Word | |
 | --- | --- |
-| `note`, `words` | What stands at its end, and more words that find it |
-| `icon NAME` | A sign, or a color such as `#c8152f` |
+| `beside` | What it is, right behind the name, as long as there is room |
+| `note`, `words` | What one compares, at its end: a number, a date, a state. And more words that find it |
+| `icon SIGN` | As in `about.txt`, or a color such as `#c8152f`. A state is a sign in a color: `icon dot #30a46c`, `icon check #30a46c` |
 | `picture URL` | A picture in place of the sign, from a site that it needs or a file in `kept/` |
 | `tiles` | Before the first row: they stand beside each other, with their pictures |
 | `again SECONDS` | Ask again while they are on screen |
@@ -75,11 +82,13 @@ Its input is a list of parts, each after a line with its length in bytes, or `-1
 
 | Word | |
 | --- | --- |
-| `copy`, `paste`, `open`, `show` | Copy, paste into the app in front, open an address, file or app, show a file in its folder |
+| `copy`, `paste`, `open`, `show` | Copy, paste into the app in front, open an address, file or app, show a file in its folder. A row without any copies its title |
+| `copy-secret TEXT` | Copy a password or the like: it stays out of the clipboard history, and other apps are told so |
 | `go VALUE` | Another list: it is asked for rows with `VALUE` |
 | `page TEXT` | A page to read. `#` and `##` are headings, `-` a list, and code, bold and links as in Markdown |
 | `do VALUE`, `ask VALUE` | It is asked to do it, then for its rows again. `ask` asks the user first, for what destroys something |
-| `question ID Title` | After `do`: ask this first. Then `kind`, `choice` and `start` as for a setting |
+| `question ID Title` | After `do`: ask this first. Then `kind`, `choice`, `start`, `about` and `link` as for a setting |
+| `settings ID` | Its settings, or the one called `ID`, such as a token that a site refused |
 
 **A page** in place of rows: `page TEXT`, and then what can be done with it.
 
@@ -89,11 +98,11 @@ Its input is a list of parts, each after a line with its length in bytes, or `-1
 
 | Word | |
 | --- | --- |
-| `fetch URL` | Then `method`, `header Name: value`, `body TEXT`. `save NAME` keeps the answer as a file in `kept/`. At most 4 MB, encrypted, and never from another site than the one named |
+| `fetch URL` | Then `method` (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `REPORT` or `PROPFIND`), `header Name: value`, `body TEXT`. `save NAME` keeps the answer as a file in `kept/`. At most 4 MB, encrypted unless it goes to this computer or a device that the user set, and never from another site than the one named |
 | `run TOOL` | Then a line `with TEXT` for each part, and `input TEXT` |
 | `script TEXT` | AppleScript for an app that it needs |
 
-`{secret:ID}` in an address, header or body becomes the secret, `{base64:TEXT}` its TEXT in Base64. The program never sees a secret, and one only goes to a site that the extension needs.
+`{secret:ID}` in an address, header or body becomes the secret, `{base64:TEXT}` its TEXT in Base64, and `{sha256:TEXT}` a hash in hexadecimal. `{hmac-sha256:KEY|TEXT}` signs TEXT. Both know `sha1` and `sha512` too, and there is `{md5:TEXT}`. `{bytes64:HEX}` turns a hash into Base64, `{encode:TEXT}` is for an address, and a KEY that begins with `hex:` is one in hexadecimal. The program never sees a secret, and one only goes to a site that the extension needs.
 
 ## The lock
 

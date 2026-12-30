@@ -1,0 +1,129 @@
+// The real Linux conversation with stand-ins only for downloads, tools and starting the locked program.
+#include "../../native/linux/talk.h"
+#include <assert.h>
+#include <fcntl.h>
+#include <limits.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+static struct { Fetched done; void *data; } waiting[16];
+static unsigned count, stopped;
+static char path[PATH_MAX], got[1024];
+static ssize_t size;
+
+int bloodcast_input(const void *bytes, size_t len) {
+    assert(!bytes && !len);
+    FILE *file = tmpfile();
+    assert(file);
+    int fd = dup(fileno(file));
+    fclose(file);
+    return fd;
+}
+
+uint64_t bloodcast_locked(int folder, int kept, int in, char **argv, char **more) {
+    assert(folder >= 0 && kept >= 0 && !strcmp(argv[0], "../run"));
+    assert(!strcmp(argv[1], "rows") && !*argv[2] && !argv[3]);
+    assert(!strcmp(more[0], "r/a") && !strcmp(more[1], "w/b") && !more[2]);
+    size = read(in, got, sizeof got);
+    return 17;
+}
+
+void bloodcast_fetch_for(char *const parts[], size_t most, Fetched done, void *data) {
+    assert(!strcmp(parts[0], "https://example.org") && !strcmp(parts[1], "POST"));
+    assert(!strcmp(parts[2], "X-Key: yes") && !strcmp(parts[3], "{}") && most == 4u << 20);
+    waiting[count++] = (typeof(*waiting)){ done, data };
+}
+
+Tool *bloodcast_tool(int folder, const char *input, char **argv, Fetched done, void *data) {
+    assert(folder >= 0 && !strcmp(input, "one") && !strcmp(argv[0], "cat") && !strcmp(argv[1], "-") && !argv[2]);
+    waiting[count++] = (typeof(*waiting)){ done, data };
+    return (Tool *)data;
+}
+
+void bloodcast_cancel_tool(Tool *tool) { assert(tool); stopped++; }
+
+static void reply(unsigned n, int code, const char *body, size_t len) {
+    Text answer = { .data = malloc(len + 1), .len = len };
+    if (body) memcpy(answer.data, body, len);
+    waiting[n].done(&answer, code, waiting[n].data);
+    free(answer.data);
+}
+
+static uint64_t start(uint64_t talk) {
+    char parts[PATH_MAX + 20];
+    int n = snprintf(parts, sizeof parts, "%s%crows%c%c", path, 0, 0, 0);
+    const uint8_t more[] = "r/a\0w/b";
+    return bloodcast_talk_start(talk, more, sizeof more, (uint8_t *)parts, n, (const uint8_t *)"é", 2);
+}
+
+static void fetch(uint64_t talk, const char *name) {
+    char parts[PATH_MAX + 128];
+    int n = snprintf(parts, sizeof parts, "https://example.org%cPOST%cX-Key: yes%c{}%c%s/kept%c%s%c", 0, 0, 0, 0, path, 0, name, 0);
+    bloodcast_talk_fetch(talk, (uint8_t *)parts, n);
+}
+
+static void tool(uint64_t talk) {
+    char parts[PATH_MAX + 32];
+    int n = snprintf(parts, sizeof parts, "%s/kept%cone%ccat%c-%c", path, 0, 0, 0, 0);
+    bloodcast_talk_tool(talk, (uint8_t *)parts, n);
+}
+
+#define EXPECT(text) assert(start(talk) == 17 && size == sizeof(text)-1 && !memcmp(got, text, sizeof(text)-1))
+
+int main(int argc, char **argv) {
+    assert(argc == 2 && realpath(argv[1], path) && !chdir(path));
+    uint64_t talk = bloodcast_talk_open();
+    assert(bloodcast_talk_ready(talk));
+    EXPECT("2\né");
+    fetch(talk, "");
+    tool(talk);
+    fetch(talk, "");
+    fetch(talk, "");
+    bloodcast_talk_script(talk, NULL, 0);
+    bloodcast_talk_fetch(talk, (const uint8_t *)"broken", 6);
+    reply(3, 204, "", 0);
+    reply(2, 404, "", 0);
+    reply(1, 200, "one", 3);
+    assert(!bloodcast_talk_ready(talk));
+    reply(0, 201, "a\0b", 3);
+    assert(bloodcast_talk_ready(talk));
+    EXPECT("2\né3\na\0b3\none-404\n0\n-1\n-1\n");
+    fetch(talk, "");
+    reply(4, 200, NULL, MOST_CAME + 1);
+    EXPECT("2\né3\na\0b3\none-404\n0\n-1\n-1\n-1\n");
+    bloodcast_talk_close(talk);
+    assert(!bloodcast_talk_ready(talk));
+    puts("PASS Linux parts, bytes, errors and answers in order across rounds");
+
+    talk = bloodcast_talk_open();
+    int fd = open("private", O_CREAT | O_EXCL | O_RDWR, 0600);
+    assert(fd >= 0 && write(fd, "mine", 4) == 4);
+    assert(!symlink("../private", "kept/link") && !link("private", "kept/hard"));
+    fetch(talk, "ok");
+    fetch(talk, "link");
+    fetch(talk, "hard");
+    fetch(talk, "../private");
+    for (unsigned i = 5; i < 8; i++) reply(i, 200, "abc", 3);
+    EXPECT("2\né2\nok-1\n-1\n-1\n");
+    assert(pread(fd, got, 4, 0) == 4 && !memcmp(got, "mine", 4));
+    close(fd);
+    fd = open("kept/ok", O_RDONLY);
+    assert(fd >= 0 && read(fd, got, 4) == 3 && !memcmp(got, "abc", 3));
+    close(fd);
+    tool(talk);
+    fetch(talk, "late");
+    bloodcast_talk_close(talk);
+    reply(8, 200, "", 0);
+    reply(9, 200, "abc", 3);
+    assert(stopped == 1 && access("kept/late", F_OK));
+    assert(!rename("kept", "real") && !symlink(".", "kept"));
+    talk = bloodcast_talk_open();
+    assert(!start(talk));
+    fetch(talk, "bad");
+    assert(count == 10 && bloodcast_talk_ready(talk));
+    bloodcast_talk_close(talk);
+    puts("PASS Linux file saves, links and late answers after cancellation");
+}

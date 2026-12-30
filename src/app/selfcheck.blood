@@ -23,6 +23,8 @@ struct SelfCheck {
     pressed: u64 = 0
     /// When the loop turned again after that.
     woke: u64 = 0
+    /// Extensions to take pictures of, in place of all steps.
+    looks: Vec<(str, str)> = []
 }
 
 /// Where the app `name` is, for the made-up data. On Linux it need not be there.
@@ -178,7 +180,7 @@ fn recording_now(s: State) -> str needs { Native } {
 }
 
 /// Run the next step once its wait has passed: check what the last input did, then post another.
-fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Stdio } {
+fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Stdio, std.sys.Fs, std.sys.Env } {
     let now = std.sys.Clock.now()
     if c.due == 0u64 { c.due = now + step_delay(c, s.headless) }
     c.turns += 1u64
@@ -220,7 +222,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             if !s.headless { save_frame(mut c, p.sh, "01-initial.png") }
             save_palette(mut c, s, p, "01-initial")
             // A timer does not shake: the digits beside something are all as wide, and only those.
-            if s.os is .Mac { expect(mut c, "the digits of a timer are all as wide", p.sh.measure_text("1111", 12.0, TYPE_NOTE, "") == p.sh.measure_text("8888", 12.0, TYPE_NOTE, "") && p.sh.measure_text("1111", 12.0, TYPE_TEXT, "") < p.sh.measure_text("8888", 12.0, TYPE_TEXT, "")) }
+            expect(mut c, "the digits of a timer are all as wide", even_digits(p.sh, s.os))
             post_key(p.sh, 63233)
         }
         1 => {
@@ -1007,12 +1009,6 @@ fn listens_there(s: State) -> bool needs { Native } { s.os is .Linux || text_fro
 /// One that every Mac has, and that asks nothing when it quits. Not TextEdit: on GitHub's Intel Macs with macOS 26 it
 /// stays in sight, even when System Events hides it.
 priv const OTHER_APP: str = "/System/Applications/Calculator.app"
-
-fn end_check(mut c: SelfCheck, p: PaletteWindow) needs { ui.WindowHost } {
-    c.failed -= 1u64
-    c.finished = true
-    let _ = p.sh.post_event(ui.engine.EV_QUIT, 0u32, 0, 0)
-}
 
 /// A preview as Settings shows it after a file was chosen. Nothing here is read from the user's files.
 fn made_up_import(mut s: State) {

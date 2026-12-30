@@ -1,0 +1,254 @@
+namespace recipe
+
+priv const SHOP: str = """
+# A shop
+[find]
+when !typed
+  nothing Type what to look for
+else
+  fetch https://api.shop.example/find?q={typed}&n=50
+  each items
+    sort stars down
+    take 2
+    section {kind}
+    row {name}
+    note {stars|short|then:★ }{stars|short} · {made|date} · {gone}
+    icon {state|map:ok=#30a46c,*=#e5484d}
+    open {page}
+    copy {name}@{version}
+    label Copy Name and Version
+    open https://shop.example/by/{maker.name}
+    label Open Maker
+    go more {name}
+  end
+end
+[find more]
+fetch https://api.shop.example/one/{value}
+  header Authorization: Bearer {secret:key}
+  failed 404 It is gone
+page # {name}
+page {about|markdown}
+page
+page By {maker.name}
+copy {name}
+"""
+priv const ABOUT: str = "name The Shop\nneeds internet api.shop.example\nsetting key Key\nkind secret\ncommand find Find\nlive\n"
+priv const ITEMS: str = """
+{"items":[{"name":"b","stars":3,"kind":"Tools","made":"2026-05-12","state":"ok","version":"1.0","page":"https://shop.example/b"},{"name":"a/ü","stars":12400,"kind":"Tools","state":"no","maker":{"name":"M & N"}},{"stars":20000},{"name":"c","stars":1}]}
+"""
+
+priv fn said(typed: str, value: str, came: Vec<kit.Came>) -> str { cook(SHOP, ABOUT, kit.Ask { command: "find", typed: typed.clone(), value: value.clone(), came: came.clone() }).text }
+
+test "a recipe asks for what it needs, and then shows a row for each" {
+    assert said("", "", []) == "nothing Type what to look for\n"
+    assert said("a b&c", "", []) == "fetch https://api.shop.example/find?q=a%20b%26c&n=50\n"
+    assert said("a", "", [.Text(ITEMS)]) == "section Tools\nrow a/ü\nnote ★ 12.4K\nicon #e5484d\nopen https://shop.example/by/M%20%26%20N\nlabel Open Maker\ngo more a/ü\n"
+}
+
+test "the word at the start of a value chooses the block" {
+    assert said("", "more a/ü", []) == "fetch https://api.shop.example/one/a/%C3%BC\nheader Authorization: Bearer {secret:key}\n"
+    assert said("", "more x", [.Text("{\"name\":\"x\",\"about\":\"<p>Good &amp; small</p>\"}")]) == "page # x\\nGood & small\ncopy x\n"
+}
+
+test "what goes wrong is said in words, and a refused key leads to its setting" {
+    assert said("", "more x", [.Failed(404)]) == "nothing It is gone\n"
+    assert said("", "more x", [.Failed(401)]).contains("row Add Your Key\n")
+    assert said("", "more x", [.Failed(401)]).contains("settings key\n")
+    assert said("a", "", [.Failed(1)]).starts_with("nothing The Shop is not reachable")
+    assert said("a", "", [.Text("<html>")]) == "nothing Nothing found\n"
+    assert said("a", "", [.Text("{\"items\":[]}")]) == "nothing Nothing found\n"
+}
+
+priv fn one(recipe: str, a: kit.Ask) -> str { cook("[x]\n$recipe\n[data list]\nAlpha\tone\nBeta\ttwo\n[data other]\n[1]\n", "name X", a).text }
+
+test "lines, pairs, tags, feeds and lists of its own" {
+    let a = kit.Ask { command: "x", came: [.Text("{\"a\":1,\"b\":{\"c\":2}}")] }
+    assert one("fetch https://x.example\neach pairs\nrow {key}\nnote {is.c}\nend", a) == "row a\nrow b\nnote 2\n"
+    assert one("run ls\neach lines\nrow {2}\nnote {nr}", kit.Ask { command: "x", came: [.Text("p q\n\nr s\n")] }) == "row q\nnote 1\nrow s\nnote 2\n"
+    assert one("fetch https://x.example\neach tags a\nrow {in|plain}\nopen {said|attribute:href}", kit.Ask { command: "x", came: [.Text("<a href=\"https://y.example\"><b>Y</b></a>")] }) == "row Y\nopen https://y.example\n"
+    let feed = "<rss><item><title>One &amp; two</title><link>https://z.example/1</link><pubDate>Tue, 29 Dec 2026 08:15:00 GMT</pubDate></item></rss>"
+    assert one("fetch https://x.example\neach feed\nrow {title}\nnote {date|date}\nopen {link}", kit.Ask { command: "x", came: [.Text(feed)] }) == "row One & two\nnote 29 Dec 2026\nopen https://z.example/1\n"
+    assert one("data list\neach lines\nmatch {1} {2}\nrow {1}\ncopy {2}", kit.Ask { command: "x", typed: "TWO" }) == "row Beta\ncopy two\n"
+    assert one("when typed\nrow Find “{typed}”\nelse\nrow Nothing\nend", kit.Ask { command: "x", typed: " two " }) == "row Find “two”\n"
+    assert one("when typed\nrow Find “{typed}”\nelse\nrow Nothing\nend", kit.Ask { command: "x", typed: "  " }) == "row Nothing\n"
+}
+
+test "a list that is called feed is a list" {
+    let a = kit.Ask { command: "x", came: [.Text("{\"feed\":[{\"n\":\"one\"}]}")] }
+    assert one("fetch https://x.example\neach feed\nrow {n}", a) == "row one\n"
+}
+
+test "a long list is matched by the columns that are named" {
+    let text = "data list\neach lines\nmatch {1}\nrow {1}\nend\n[data list]\nAlpha\tbeta\nBeta\talpha\n"
+    assert one(text, kit.Ask { command: "x", typed: "ALPHA" }) == "row Alpha\n"
+}
+
+test "a title becomes a piece of an address" {
+    let a = kit.Ask { command: "x", typed: "  Größe & Maß – Don't Stop! 🎉" }
+    assert one("row {typed|slug}", a) == "row groesse-mass-dont-stop\n"
+    assert one("row {typed|slug:_}", a) == "row groesse_mass_dont_stop\n"
+}
+
+test "a time as archives write it, a length, and new lines to replace" {
+    let a = kit.Ask { command: "x", typed: "20261228041108" }
+    assert one("row {typed|date}", a) == "row 28 Dec 2026\n"
+    assert one("row {typed|length}", a) == "row 14\n"
+    assert one("let two {typed|replace:2026=a\\nb}\nrow {two|line}", a) == "row a\n"
+}
+
+test "a line of JSON has its names" {
+    let a = kit.Ask { command: "x", came: [.Text("{\"m\":\"one\"}\n{\"m\":\"two\"}\n")] }
+    assert one("fetch https://x.example\neach lines\nrow {m}", a) == "row one\nrow two\n"
+}
+
+test "a request is signed by Bloodcast, and goes where the user set it" {
+    let a = kit.Ask { command: "x", typed: "a b", facts: [("now", "7"), ("set", "host http://lamp.local:80"), ("set", "site my.site")] }
+    assert one("fetch {set.host|site}/api?q={typed}\nheader X-Sign: {hmac-sha256:{secret:key}|{now}{typed}}", a) == "fetch http://lamp.local:80/api?q=a%20b\nheader X-Sign: {hmac-sha256:{secret:key}|7a b}\n"
+    assert one("fetch {set.site|site}/api\nmethod REPORT", a) == "fetch https://my.site/api\nmethod REPORT\n"
+}
+
+test "a body is JSON when it looks like it, a script keeps its quotes, and conditions compare" {
+    let a = kit.Ask { command: "x", typed: "say \"hi\"" }
+    assert one("fetch https://x.example\nmethod POST\nbody {\"q\":\"{typed}\"}", a) == "fetch https://x.example\nmethod POST\nbody {\"q\":\"say \\\\\"hi\\\\\"\"}\n"
+    assert one("script tell app \"X\" to find \"{typed}\"", a) == "script tell app \"X\" to find \"say \\\\\"hi\\\\\"\"\n"
+    let k = Known { ask: a, here: [kit.json("{\"n\":5,\"s\":\"Open\",\"no\":false}")] }
+    assert is_so(k, "n > 4") && !is_so(k, "n < 5") && is_so(k, "s = Open") && is_so(k, "s has pen") && is_so(k, "!no") && !is_so(k, "gone") && is_so(k, "s != Closed")
+}
+
+test "two answers at once, each under its name" {
+    let text = "fetch https://x.example/a\nas one\nalso https://x.example/b\nas two\nrow {one.n} {two.n}"
+    assert one(text, kit.Ask { command: "x" }) == "fetch https://x.example/a\nfetch https://x.example/b\n"
+    assert one(text, kit.Ask { command: "x", came: [.Text("{\"n\":1}"), .Text("{\"n\":2}")] }) == "row 1 2\n"
+}
+
+test "something to do says how it went" {
+    let text = "[do x star]\nfetch https://x.example/{value}\nmethod PUT\nsay Starred"
+    assert cook(text, "name X", kit.Ask { does: true, command: "x", value: "star a/b" }).text == "fetch https://x.example/a/b\nmethod PUT\n"
+    assert cook(text, "name X", kit.Ask { does: true, command: "x", value: "star a/b", came: [.Text("")] }).text == "say Starred\n"
+    assert cook(text, "name X", kit.Ask { does: true, command: "x", value: "star a/b", came: [.Failed(500)] }).text.starts_with("say X has a problem")
+}
+
+test "a time is written as sites want it" {
+    assert one("row {now|iso}", kit.Ask { command: "x", facts: [("now", "1767229500")] }) == "row 2026-01-01T01:05:00Z\n"
+}
+
+test "what stands beside a row is not its title again, and has no dot without words around it" {
+    let text = "[x]\ndata list\neach lines\n  row {1}\n  beside {2} · {3}\nend\n[data list]\nOne\tOne\nTwo\ta\tb\nThree\t\tc"
+    assert cook(text, ABOUT, kit.Ask { command: "x" }).text == "row One\nrow Two\nbeside a · b\nrow Three\nbeside c\n"
+}
+
+test "numbers to reckon with come from braces, and a time of day can be later or earlier" {
+    let a = kit.Ask { command: "x", typed: "7" }
+    assert one("let n {typed}\nrow {typed|times:{n}}", a) == "row 49\n"
+    assert one("row {typed|replace:{{=|replace:}}=}", kit.Ask { command: "x", typed: "{{a}}" }) == "row a\n"
+    let b = kit.Ask { command: "x", typed: "23:00" }
+    assert one("row {typed|later:465} {typed|later:-465}", b) == "row 06:45 15:15\n"
+}
+
+priv const STARS: str = """
+[x]
+when typed in stars
+  row Known
+else
+  row New
+end
+kept stars
+each lines
+  row {1}
+  beside {2}
+end
+[do x star]
+fetch https://api.shop.example/{value}
+keep stars {value}\t{name}
+say Kept
+[do x drop]
+forget stars {value}
+say Gone
+[do x empty]
+forget stars
+say Gone
+"""
+
+test "a recipe remembers lines, each about one thing, the newest on top" {
+    let before: Vec<Kept> = [Kept { name: "stars", text: "a\tOne\nb\tTwo" }]
+    assert kept_names(steps_in(STARS)) == ["stars"]
+    assert cook_with(STARS, ABOUT, kit.Ask { command: "x", typed: "b" }, before).0.text == "row Known\nrow a\nbeside One\nrow b\nbeside Two\n"
+    assert cook_with(STARS, ABOUT, kit.Ask { command: "x", typed: "On" }, before).0.text.starts_with("row New\n")
+    // Nothing is kept before the answer is there.
+    let star = kit.Ask { command: "x", does: true, value: "star b" }
+    assert cook_with(STARS, ABOUT, star, before).1.len() == 0u64
+    star.came = [.Text("{\"name\":\"Three\"}")]
+    assert list_of(cook_with(STARS, ABOUT, star, before).1, "stars") == "b\tThree\na\tOne"
+    assert list_of(cook_with(STARS, ABOUT, kit.Ask { command: "x", does: true, value: "drop a" }, before).1, "stars") == "b\tTwo"
+    assert list_of(cook_with(STARS, ABOUT, kit.Ask { command: "x", does: true, value: "empty" }, before).1, "stars") == ""
+}
+
+test "a list outside of its folder is none" {
+    assert kept_names(steps_in("[x]\nkeep ../a b\nkept /etc/passwd\nforget A.txt\nkeep good b")) == ["good"]
+}
+
+test "an amount keeps its places for a service that asks for them" {
+    let a = kit.Ask { command: "x", typed: "1234.5" }
+    assert one("row {typed|fixed:2} {typed|times:0|fixed:2} {typed|fixed:0}", a) == "row 1234.50 0.00 1235\n"
+}
+
+test "a piece of a text is cut out by its place" {
+    let a = kit.Ask { command: "x", typed: "e3fdfdcbf1f5" }
+    assert one("row #{typed|cut:6,6} {typed|cut:10,99} {typed|cut:40,2|or:-}", a) == "row #cbf1f5 f5 -\n"
+}
+
+test "a time that the user typed is theirs, unless it says whose" {
+    let a = kit.Ask { command: "x", typed: "2027-01-05 15:00", facts: [("zone", "3600"), ("now", "1767229500")] }
+    assert one("row {typed|unix} {now|plus:0}", a) == "row 1799157600 1767229500\n"
+    let z = kit.Ask { command: "x", typed: "9:30", facts: [("zone", "-3600"), ("now", "1767229500")] }
+    assert one("row {typed|unix}", z) == "row 1767263400\n"
+    let w = kit.Ask { command: "x", typed: "2027-01-05T15:00:00Z", facts: [("zone", "3600")] }
+    assert one("row {typed|unix}", w) == "row 1799161200\n"
+}
+
+test "a recipe reckons" {
+    let a = kit.Ask { command: "x", typed: "1,200 5%" }
+    let start = "let sum {typed|word:1}\nlet rate {typed|word:2}\nrow "
+    for (line, said) in [
+        ("{=1 + 2 * 3}", "7"), ("{=(1 + 2) * 3}", "9"), ("{=2 ^ 3 ^ 2}", "512"), ("{=-2 ^ 2}", "-4"), ("{=7 % 3} {=-7 % 3}", "1 2"),
+        ("{=sum * rate / 100}", "60"), ("{=sum / 7|decimal:2}", "171.43"), ("{=0.1 + 0.2}", "0.3"), ("{=1 / 3}", "0.3333333333"),
+        ("{=sum > 1000 ? 1 : 2} {=!(sum > 1000 && rate < 3)}", "1 1"), ("{=min(3, 1, 2)} {=max(3, 1)} {=round(2.345, 2)}", "1 3 2.35"),
+        ("{=sqrt(16)} {=log(1000)} {=log(8, 2)} {=floor(pi)}", "4 3 3 3"), ("{=and(12, 10)} {=or(12, 10)} {=xor(12, 10)}", "8 14 6"),
+        ("{={typed|word:1} + 1}", "1201"), ("{=255|base:16} {=5|pad:3}", "ff 005"),
+    ] { assert one("$start$line", a) == "row $said\n" }
+    // What can't be reckoned says nothing, and so does its line.
+    for line in ["{=1 / 0}", "{=nothing + 1}", "{=1 +}", "{=(1}", "{=what(1)}", "{=}", "{=sqrt(-1)}", "{=${"(".repeat(200u64)}1${")".repeat(200u64)}}"] { assert one("$start$line", a) == "nothing Nothing found\n" }
+}
+
+test "a recipe adds up, and goes through letters, words and numbers" {
+    let a = kit.Ask { command: "x", typed: "Hi you" }
+    assert one("let sum 0\neach numbers 1 to 4\nset sum {=sum + nr * nr}\nend\nrow {sum}", a) == "row 30\n"
+    assert one("let out .\neach letters {typed}\nset out {.}{out}\nend\nrow {out}", a).ends_with("iH.\n")
+    assert one("each words {typed}\nrow {.} {nr}\nend", a) == "row Hi 1\nrow you 2\n"
+    let lists = "\n[data morse]\nh\t....\ni\t..\n \t/\n[data old]\nyou\tthou"
+    assert cook("[x]\nrow {typed|reverse} {typed|letters:morse/ } {typed|words:old}$lists", ABOUT, a).text == "row uoy iH .... .. / y o u Hi thou\n"
+    assert cook("[x]\nlet w you\nrow {w|look:old} {typed|look:old|or:none}$lists", ABOUT, a).text == "row thou none\n"
+}
+
+test "lines are put in order, and numbers written in another base" {
+    assert relined("b\na\nb\n\nC", "sorted") == "\na\nb\nb\nC" && relined("b\na\nb", "unique") == "b\na" && relined("a\n\n b", "full") == "a\n b"
+    assert relined("a\nb", "numbered") == "1. a\n2. b" && relined("a\nb", "reversed") == "b\na" && relined("ccc\na\nbb", "shortest") == "a\nbb\nccc"
+    assert from_base("FF", 16u64) == "255" && from_base("12", 2u64) == "" && from_base("ffffffffffffffffff", 16u64) == "" && in_base("0", 2u64) == "0" && in_base("x", 2u64) == ""
+    assert padded("7", 3u64, "0") == "007" && padded("1234", 3u64, "0") == "1234"
+}
+
+test "chance draws the same within an answer, and something else the next time" {
+    let a = kit.Ask { command: "x", typed: "abc", facts: [("luck", "1")] }
+    let b = kit.Ask { command: "x", typed: "abc", facts: [("luck", "2")] }
+    let all = one("row {typed|draw:20}\nnote {typed|draw:20}\nrow {typed|draw:20,2}\nrow {new.uuid}", a)
+    let lines = all.split("\n")
+    assert lines[0u64][4u64..] == lines[1u64][5u64..] && lines[0u64] != lines[2u64] && lines[0u64].len() == 24u64
+    assert lines[3u64].len() == 40u64 && lines[3u64].byte(18u64) == 52u8
+    assert one("row {typed|draw:20}", a) != one("row {typed|draw:20}", b)
+    // Every number of a dice comes up, and none that it doesn't have.
+    let seen = one("each numbers 1 to 200\nrow {=random(1, 6)}\nend", a)
+    for n in 1..7 { assert seen.contains("row $n\n") }
+    assert !seen.contains("row 0") && !seen.contains("row 7")
+    let mixed = one("each numbers 1 to 30\nshuffle\nrow {.}\nend", a)
+    assert mixed.split("\n").len() == 31u64 && mixed.contains("row 30\n") && !mixed.starts_with("row 1\nrow 2\nrow 3\n")
+}

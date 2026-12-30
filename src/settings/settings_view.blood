@@ -361,15 +361,16 @@ priv fn no_light(mut v: ui.View<Msg>, t: Tones, key: str) {
 /// One of the round buttons that a window has on a Mac: colored while the window is in front, with its sign under the
 /// pointer.
 priv fn window_light(mut v: ui.View<Msg>, s: State, t: Tones, key: str, label: str, rgb: u32, what: Sign, move msg: Msg) {
-    v.stack(key, ui.Box { w: .Fixed { pt: LIGHT_STEP }, h: .Fill }) { mut v =>
-        let owner = v.scope_id().child("action")
-        v.row("face", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
-            v.decorative()
-            v.stack("round", ui.Box { w: .Fixed { pt: LIGHT_W }, h: .Fixed { pt: LIGHT_W }, style: v.style(ui.Style { corners: .Circle, bg: .Some(if s.pane.behind { t.off } else { ui.Color.from_rgb(rgb, 1.0) }), focus_for: owner }) }) { mut v =>
+    v.row(key, ui.Box { w: .Fixed { pt: LIGHT_STEP }, h: .Fill }) { mut v =>
+        // What is drawn lies in the button, or it would not know of the pointer.
+        v.row("action", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, style: v.style(unseen_face()) }) { mut v =>
+            v.on_click(move msg)
+            v.describe(0u8, s.tongue.say(label))
+            let owner = v.scope_id()
+            v.stack("round", ui.Box { w: .Fixed { pt: LIGHT_W }, h: .Fixed { pt: LIGHT_W }, style: v.style(ui.Style { corners: .Circle, bg: .Some(if s.pane.behind { t.off } else { ui.Color.from_rgb(rgb, 1.0) }), pressed_bg: .Some(ui.Color.mix_srgb(ui.Color.from_rgb(rgb, 1.0), grey(0u32), 0.25)), inherit_hover: true, focus_for: owner }) }) { mut v =>
                 v.row("mark", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, style: v.style(ui.Style { opacity: 0.0, hover_opacity: .Some(1.0), inherit_hover: true }) }) { mut v => sign(mut v, "sign", what, 12.0, ui.Color.srgb(0u8, 0u8, 0u8, 0.55), 1.6, false) }
             }
         }
-        v.button_box("action", s.tongue.say(label), .Fill, .Fill, v.style(unseen_face()), move msg)
     }
 }
 
@@ -569,7 +570,7 @@ priv fn large_keys(mut v: ui.View<Msg>, s: State, t: Tones, target: str) {
         }
         v.rect("ring", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { corners: .Capsule, bg: .Some(ui.Color.clear()), focus_for: v.scope_id().child("action") }) })
         let label = if recording { s.tongue.say("Type a Shortcut") } else { std.text.join([if said[last].contains("\t") && c != "Space" { c.clone() } else { s.tongue.say(c) } for c in said[last].split("\t")], " ") }
-        v.button_box("action", label, .Fill, .Fill, v.style(unseen_face()), .Pane(if recording { .StopRecording } else { .Record(target.clone()) }))
+        v.button_box("action", label, .Fill, .Fill, v.style(ui.Style { corners: .Capsule, pressed_bg: .Some(t.button_down), overlay: true, blocks_input: false, ..unseen_face() }), .Pane(if recording { .StopRecording } else { .Record(target.clone()) }))
     }
 }
 

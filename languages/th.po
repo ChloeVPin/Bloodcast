@@ -857,12 +857,6 @@ msgstr "ทั้งหมด"
 msgid "Everything copied"
 msgstr "คัดลอกทั้งหมดแล้ว"
 
-#. The name of a script and how many of its questions are asked
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "{1}, {2} of {3}"
-msgstr "{1} ข้อ {2} จาก {3}"
-
 #, fuzzy
 msgid "Open it in your text editor"
 msgstr "เปิดในตัวแก้ไขข้อความ"
@@ -891,6 +885,7 @@ msgstr "มี “{1}” อยู่แล้ว"
 msgid "Default"
 msgstr "ค่าเริ่มต้น"
 
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
 #, fuzzy
 msgid "Leave it empty"
 msgstr "เว้นว่างไว้"
@@ -982,15 +977,15 @@ msgstr "พิมพ์สิ่งที่จะใส่ในคำสั่
 msgid "Type what to put into this snippet, then press {1}"
 msgstr "พิมพ์สิ่งที่จะใส่ในข้อความสำเร็จรูปนี้ แล้วกด {1}"
 
-#. A button: go on to the next question
-#, fuzzy
-msgid "Next"
-msgstr "ถัดไป"
-
 #. A button: open what is selected
 #, fuzzy
 msgid "Open"
 msgstr "เปิด"
+
+#. A button: go on to the next question
+#, fuzzy
+msgid "Next"
+msgstr "ถัดไป"
 
 #. A button: run the command or script
 #, fuzzy
@@ -1096,6 +1091,11 @@ msgstr "บุ๊กมาร์กอื่นๆ"
 #, fuzzy
 msgid "Mobile Bookmarks"
 msgstr "บุ๊กมาร์กในอุปกรณ์เคลื่อนที่"
+
+#. What can be done with the result: opens a menu
+#, fuzzy
+msgid "Actions"
+msgstr "การทำงาน"
 
 #. The answer to a sum that has none, such as 1/0
 #, fuzzy
@@ -1725,6 +1725,11 @@ msgstr "สีผิว"
 
 #. What the empty search field says.
 #, fuzzy
+msgid "Extensions"
+msgstr "ส่วนขยาย"
+
+#. What the empty search field says.
+#, fuzzy
 msgid "What’s New"
 msgstr "มีอะไรใหม่"
 
@@ -1738,6 +1743,31 @@ msgstr "ค้นหาภาพหน้าจอตามชื่อหรื
 #, fuzzy
 msgid "Find a menu item of {1}"
 msgstr "ค้นหารายการเมนูของ {1}"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Loading…"
+msgstr "กำลังโหลด…"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Paused"
+msgstr "หยุดชั่วคราว"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "No font for emoji"
+msgstr "ไม่มีฟอนต์อิโมจิ"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Getting ready to read text"
+msgstr "กำลังเตรียมอ่านข้อความ"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Reading text, {1} left"
+msgstr "กำลังอ่านข้อความ เหลือ {1}"
 
 #. A heading for examples of what can be typed: sums, units, dates
 #, fuzzy
@@ -1944,8 +1974,43 @@ msgstr "คู่มือ Bloodcast"
 msgid "Everything it can do, on GitHub"
 msgstr "ดูทุกอย่างที่ทำได้บน GitHub"
 
+#. End a menu with the way to the settings of the extension that `p` is in, if it has any.
+#, fuzzy
+msgid "Settings"
+msgstr "การตั้งค่า"
+
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
+msgid "Keep it as it is"
+msgstr "คงไว้ตามเดิม"
+
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
+#, fuzzy
+msgid "Remove"
+msgstr "เอาออก"
+
+#. Where to get what is asked for. It stands below the answers until something is typed.
+#. {1} is a name or a text of the user’s, left as it is: host[0u64..end]
+msgid "Get it at {1}"
+msgstr "รับได้ที่ {1}"
+
+#. Keep what was answered, and use it from now on.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "บันทึกลงใน {1} ไม่ได้"
+
+#. A key that goes to the next part of the notes
+#, fuzzy
+msgid "Next Part"
+msgstr "ส่วนถัดไป"
+
+#. The folders to choose from: those that everybody has, the ones with what is typed in their name, or those at the path that is typed.
+#, fuzzy
+msgid "Folders"
+msgstr "โฟลเดอร์"
+
 #. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#. {1} is words that are translated as well: owner_name(s)
+#. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "Could not finish with “{1}”"
 msgstr "ทำ “{1}” ให้เสร็จไม่ได้"
@@ -1963,14 +2028,15 @@ msgstr "ไม่มีอะไรให้แสดง"
 msgid "No results"
 msgstr "ไม่มีผลลัพธ์"
 
+#. {1} is a name or a text of the user’s, left as it is: head_of(q, 30u64)
+#, fuzzy
+msgid "Nothing here matches “{1}”"
+msgstr "ไม่มีอะไรที่นี่ตรงกับ “{1}”"
+
 #. Load the extensions that are there. What is not whole adds a line to `problems`.
 #. {1} is a name or a text of the user’s, left as it is: head_of(e.name, 60u64)
 msgid "The extension “{1}” can’t be used"
 msgstr "ใช้ส่วนขยาย “{1}” ไม่ได้"
-
-#, fuzzy
-msgid "Could not start it. Try again"
-msgstr "เริ่มไม่ได้ ลองอีกครั้ง"
 
 #. Ask for the new name of the file at `path`, beginning with the one it has.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(path), 40u64)
@@ -2031,11 +2097,6 @@ msgstr "โฟลเดอร์เริ่มต้น"
 msgid "It is there now"
 msgstr "ไฟล์อยู่ที่นี่แล้ว"
 
-#. The folders to choose from: those that everybody has, the ones with what is typed in their name, or those at the path that is typed.
-#, fuzzy
-msgid "Folders"
-msgstr "โฟลเดอร์"
-
 #. What the message says when it is done.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(f.to), 60u64)
 #, fuzzy
@@ -2092,15 +2153,15 @@ msgstr "ย้าย “{1}” ไม่ได้{2}"
 msgid "Could not copy “{1}”{2}"
 msgstr "คัดลอก “{1}” ไม่ได้{2}"
 
+#. Start the program of the extension that `t` says, with what came for it so far.
+#, fuzzy
+msgid "Could not start it. Try again"
+msgstr "เริ่มไม่ได้ ลองอีกครั้ง"
+
 #. What the search over everything can be narrowed to, in the order of the menu: its bit, the filter's value and its name.
 #, fuzzy
 msgid "Apps"
 msgstr "แอป"
-
-#. What the search over everything can be narrowed to, in the order of the menu: its bit, the filter's value and its name.
-#, fuzzy
-msgid "Settings"
-msgstr "การตั้งค่า"
 
 #. The kind of a result: a web address
 #, fuzzy
@@ -2699,10 +2760,100 @@ msgstr "macOS ไม่อนุญาต ในการตั้งค่า�
 msgid "Could not write to ~/.config/autostart"
 msgstr "เขียนลงใน ~/.config/autostart ไม่ได้"
 
-#. {1} is a name or a text of the user’s, left as it is: own_folder(state)
 #, fuzzy
-msgid "Could not save to {1}"
-msgstr "บันทึกลงใน {1} ไม่ได้"
+msgid "Code"
+msgstr "โค้ด"
+
+#, fuzzy
+msgid "Tools"
+msgstr "เครื่องมือ"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read the clipboard"
+msgstr "อ่านคลิปบอร์ด"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read selected text"
+msgstr "อ่านข้อความที่เลือก"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Contact website"
+msgstr "เชื่อมต่อเว็บไซต์"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Control app"
+msgstr "ควบคุมแอป"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Run a command"
+msgstr "เรียกใช้คำสั่ง"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read and change files"
+msgstr "อ่านและแก้ไขไฟล์"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read files"
+msgstr "อ่านไฟล์"
+
+#. The chosen keyboard layout, which is no longer installed
+#, fuzzy
+msgid "Unavailable"
+msgstr "ใช้ไม่ได้"
+
+#, fuzzy
+msgid "The marketplace opens soon"
+msgstr "ร้านส่วนขยายจะเปิดเร็ว ๆ นี้"
+
+#. Sections have their own order. Search the precomputed text, including keywords of every command.
+#, fuzzy
+msgid "Update available"
+msgstr "มีอัปเดต"
+
+#. Sections have their own order. Search the precomputed text, including keywords of every command.
+#, fuzzy
+msgid "Installed"
+msgstr "ติดตั้งแล้ว"
+
+#. Sections have their own order. Search the precomputed text, including keywords of every command.
+#, fuzzy
+msgid "Updates"
+msgstr "รายการอัปเดต"
+
+#. Permission scopes are shown in full. A long path continues on the next row.
+#, fuzzy
+msgid "Update"
+msgstr "อัปเดต"
+
+#. Permission scopes are shown in full. A long path continues on the next row.
+#, fuzzy
+msgid "Install"
+msgstr "ติดตั้ง"
+
+#. Permission scopes are shown in full. A long path continues on the next row.
+#, fuzzy
+msgid "Permissions"
+msgstr "สิทธิ์"
+
+#, fuzzy
+msgid "Trash its files, settings and secrets too?"
+msgstr "ย้ายไฟล์ การตั้งค่า และข้อมูลลับไปถังขยะด้วยไหม"
+
+#, fuzzy
+msgid "Could not install the extension"
+msgstr "ติดตั้งส่วนขยายไม่ได้"
+
+#. {1} is a name or a text of the user’s, left as it is: e.name
+#, fuzzy
+msgid "Installed “{1}”"
+msgstr "ติดตั้ง “{1}” แล้ว"
 
 #, fuzzy
 msgid "Install the package wordnet to look words up"
@@ -3169,6 +3320,11 @@ msgstr "ค้นหาโน้ตหรือเขียนใหม่"
 #, fuzzy
 msgid "Find something to try"
 msgstr "ค้นหาสิ่งที่น่าลอง"
+
+#. What the empty search field says.
+#, fuzzy
+msgid "Find an extension"
+msgstr "ค้นหาส่วนขยาย"
 
 #, fuzzy
 msgid "Empty Trash"
@@ -3745,7 +3901,7 @@ msgstr "Mac เครื่องนี้ทั้งเครื่อง"
 msgid "This whole computer"
 msgstr "คอมพิวเตอร์เครื่องนี้ทั้งเครื่อง"
 
-#. What stands in the row of `item` from its last run, in the user's language, or `""`.
+#. What stands behind the name of `item`: what an extension says it is, or what a command printed last, in the user’s language.
 #, fuzzy
 msgid "Running…"
 msgstr "กำลังทำงาน…"
@@ -4406,11 +4562,6 @@ msgstr "ใช้แบบปัจจุบัน"
 msgid "Switch to Latin"
 msgstr "สลับเป็นอักษรละติน"
 
-#. The chosen keyboard layout, which is no longer installed
-#, fuzzy
-msgid "Unavailable"
-msgstr "ใช้ไม่ได้"
-
 #. A setting: which keyboard layout is in use while the search is open
 #, fuzzy
 msgid "Keyboard layout on open"
@@ -4486,10 +4637,6 @@ msgstr "เก็บรูปล่าสุด รวมกันไม่เ�
 #, fuzzy
 msgid "Forget each copy"
 msgstr "ลบแต่ละรายการ"
-
-#, fuzzy
-msgid "Remove"
-msgstr "เอาออก"
 
 #, fuzzy
 msgid "No apps"
@@ -5709,11 +5856,6 @@ msgstr "{1}:{2} นาทีต่อ {3}"
 msgid "So far"
 msgstr "ผลถึงตอนนี้"
 
-#. The row that does what the button in the footer does, for the keyboard.
-#, fuzzy
-msgid "Update available"
-msgstr "มีอัปเดต"
-
 #. What Settings says about it.
 #. {1} is a name or a text of the user’s, left as it is: newer
 #, fuzzy
@@ -5739,6 +5881,11 @@ msgstr "เชื่อมต่อ GitHub ไม่ได้ จะลองใ
 #, fuzzy
 msgid "You have the latest version"
 msgstr "คุณใช้เวอร์ชันล่าสุดอยู่"
+
+#. What Return does where nothing is selected, or `""`.
+#, fuzzy
+msgid "Try Again"
+msgstr "ลองอีกครั้ง"
 
 #, fuzzy
 msgid "Still reading your screenshots"
@@ -5775,11 +5922,6 @@ msgstr "ยังไม่มีภาพหน้าจอ"
 #, fuzzy
 msgid "No snippets yet"
 msgstr "ยังไม่มีข้อความสำเร็จรูป"
-
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "No font for emoji"
-msgstr "ไม่มีฟอนต์อิโมจิ"
 
 #, fuzzy
 msgid "No open windows"
@@ -5851,11 +5993,6 @@ msgstr "ไม่มีโปรแกรมของคุณที่ใช้
 msgid "No program of yours listens on port {1}"
 msgstr "ไม่มีโปรแกรมของคุณที่ใช้พอร์ต {1}"
 
-#. {1} is a name or a text of the user’s, left as it is: head_of(q, 30u64)
-#, fuzzy
-msgid "Nothing here matches “{1}”"
-msgstr "ไม่มีอะไรที่นี่ตรงกับ “{1}”"
-
 #. {1} is words that are translated as well: s.os.press("⌘,")
 #, fuzzy
 msgid "Press {1} to turn it on in Settings"
@@ -5910,35 +6047,19 @@ msgstr "สิ่งที่คุณเปิดใน VS Code, Cursor, Intell
 msgid "Programs that you started appear here"
 msgstr "โปรแกรมที่คุณเปิดจะแสดงที่นี่"
 
+#, fuzzy
+msgid "The list of extensions could not be loaded"
+msgstr "โหลดรายการส่วนขยายไม่ได้"
+
 #. What can be typed: 20% of 150 and 500 km to mi are typed in English: leave them
 #, fuzzy
 msgid "Try an app name, 20% of 150, or 500 km to mi"
 msgstr "ลองพิมพ์ชื่อแอป, 20% of 150 หรือ 500 km to mi"
 
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "Paused"
-msgstr "หยุดชั่วคราว"
-
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "Getting ready to read text"
-msgstr "กำลังเตรียมอ่านข้อความ"
-
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "Reading text, {1} left"
-msgstr "กำลังอ่านข้อความ เหลือ {1}"
-
 #. Read aloud after the answer to a sum
 #, fuzzy
 msgid "answer"
 msgstr "คำตอบ"
-
-#. A key that goes to the next part of the notes
-#, fuzzy
-msgid "Next Part"
-msgstr "ส่วนถัดไป"
 
 #. A button that lists the versions whose notes can be read
 #, fuzzy
@@ -5949,11 +6070,6 @@ msgstr "เวอร์ชัน"
 #, fuzzy
 msgid "Open on GitHub"
 msgstr "เปิดบน GitHub"
-
-#. What can be done with the result: opens a menu
-#, fuzzy
-msgid "Actions"
-msgstr "การทำงาน"
 
 #. A key that goes back
 #, fuzzy
@@ -6024,6 +6140,13 @@ msgstr "ว่าง"
 #, fuzzy
 msgid "Only hidden files"
 msgstr "มีเฉพาะไฟล์ที่ซ่อนอยู่"
+
+#. The name of a script and how many of its questions are asked
+#. {1} is a name or a text of the user’s, left as it is: section
+#. {3} is a name or a text of the user’s, left as it is: n + left_out
+#, fuzzy
+msgid "{1}, {2} of {3}"
+msgstr "{1} ข้อ {2} จาก {3}"
 
 #. The folder of the typed path and those in it, each with its section, while the palette asks for a folder.
 #, fuzzy
@@ -7119,6 +7242,10 @@ msgstr "Bloodcast ใช้สิ่งนี้สำหรับการท�
 #, fuzzy
 msgid "Bloodcast shows your files and screenshots, and reads the text in screenshots on this Mac."
 msgstr "Bloodcast แสดงไฟล์และภาพหน้าจอของคุณ และอ่านข้อความในภาพหน้าจอบน Mac เครื่องนี้"
+
+#. Said by macOS when it asks for the permission
+msgid "Your extensions can talk to devices in your network, such as lamps."
+msgstr "ส่วนขยายของคุณสามารถสื่อสารกับอุปกรณ์ในเครือข่ายของคุณ เช่น โคมไฟ"
 
 #. The language, as in: translate good morning to arabic
 msgid "Arabic"

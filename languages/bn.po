@@ -876,12 +876,6 @@ msgstr "সব"
 msgid "Everything copied"
 msgstr "সবকিছু কপি হয়েছে"
 
-#. The name of a script and how many of its questions are asked
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "{1}, {2} of {3}"
-msgstr "{1}, {3}টির মধ্যে {2} নম্বর"
-
 #, fuzzy
 msgid "Open it in your text editor"
 msgstr "আপনার টেক্সট এডিটরে খুলুন"
@@ -910,6 +904,7 @@ msgstr "“{1}” আগে থেকেই আছে"
 msgid "Default"
 msgstr "ডিফল্ট"
 
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
 #, fuzzy
 msgid "Leave it empty"
 msgstr "ফাঁকা রাখুন"
@@ -1001,15 +996,15 @@ msgstr "কমান্ডে যা বসবে তা লিখুন, তা
 msgid "Type what to put into this snippet, then press {1}"
 msgstr "স্নিপেটে যা বসবে তা লিখুন, তারপর {1} চাপুন"
 
-#. A button: go on to the next question
-#, fuzzy
-msgid "Next"
-msgstr "পরবর্তী"
-
 #. A button: open what is selected
 #, fuzzy
 msgid "Open"
 msgstr "খুলুন"
+
+#. A button: go on to the next question
+#, fuzzy
+msgid "Next"
+msgstr "পরবর্তী"
 
 #. A button: run the command or script
 #, fuzzy
@@ -1115,6 +1110,11 @@ msgstr "অন্যান্য বুকমার্ক"
 #, fuzzy
 msgid "Mobile Bookmarks"
 msgstr "মোবাইল বুকমার্ক"
+
+#. What can be done with the result: opens a menu
+#, fuzzy
+msgid "Actions"
+msgstr "অ্যাকশন"
 
 #. The answer to a sum that has none, such as 1/0
 #, fuzzy
@@ -1756,6 +1756,11 @@ msgstr "ত্বকের রং"
 
 #. What the empty search field says.
 #, fuzzy
+msgid "Extensions"
+msgstr "এক্সটেনশন"
+
+#. What the empty search field says.
+#, fuzzy
 msgid "What’s New"
 msgstr "নতুন কী আছে"
 
@@ -1769,6 +1774,31 @@ msgstr "নাম বা দিন দিয়ে স্ক্রিনশট �
 #, fuzzy
 msgid "Find a menu item of {1}"
 msgstr "{1}-এর মেনু আইটেম খুঁজুন"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Loading…"
+msgstr "লোড হচ্ছে…"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Paused"
+msgstr "থামিয়ে রাখা আছে"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "No font for emoji"
+msgstr "ইমোজির কোনো ফন্ট নেই"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Getting ready to read text"
+msgstr "টেক্সট পড়ার প্রস্তুতি চলছে"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Reading text, {1} left"
+msgstr "টেক্সট পড়া হচ্ছে, {1}টি বাকি"
 
 #. A heading for examples of what can be typed: sums, units, dates
 #, fuzzy
@@ -1975,8 +2005,43 @@ msgstr "Bloodcast গাইড"
 msgid "Everything it can do, on GitHub"
 msgstr "এটি যা যা পারে, সব GitHub-এ"
 
+#. End a menu with the way to the settings of the extension that `p` is in, if it has any.
+#, fuzzy
+msgid "Settings"
+msgstr "সেটিংস"
+
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
+msgid "Keep it as it is"
+msgstr "যেমন আছে তেমন রাখুন"
+
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
+#, fuzzy
+msgid "Remove"
+msgstr "বাদ দিন"
+
+#. Where to get what is asked for. It stands below the answers until something is typed.
+#. {1} is a name or a text of the user’s, left as it is: host[0u64..end]
+msgid "Get it at {1}"
+msgstr "{1} থেকে নিন"
+
+#. Keep what was answered, and use it from now on.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "{1}-এ সেভ করা যায়নি"
+
+#. A key that goes to the next part of the notes
+#, fuzzy
+msgid "Next Part"
+msgstr "পরের অংশ"
+
+#. The folders to choose from: those that everybody has, the ones with what is typed in their name, or those at the path that is typed.
+#, fuzzy
+msgid "Folders"
+msgstr "ফোল্ডার"
+
 #. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#. {1} is words that are translated as well: owner_name(s)
+#. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "Could not finish with “{1}”"
 msgstr "“{1}” শেষ করা যায়নি"
@@ -1994,14 +2059,15 @@ msgstr "দেখানোর মতো কিছু নেই"
 msgid "No results"
 msgstr "কোনো ফলাফল নেই"
 
+#. {1} is a name or a text of the user’s, left as it is: head_of(q, 30u64)
+#, fuzzy
+msgid "Nothing here matches “{1}”"
+msgstr "এখানে “{1}”-এর সাথে কিছু মেলে না"
+
 #. Load the extensions that are there. What is not whole adds a line to `problems`.
 #. {1} is a name or a text of the user’s, left as it is: head_of(e.name, 60u64)
 msgid "The extension “{1}” can’t be used"
 msgstr "“{1}” এক্সটেনশনটি ব্যবহার করা যাচ্ছে না"
-
-#, fuzzy
-msgid "Could not start it. Try again"
-msgstr "শুরু করা যায়নি। আবার চেষ্টা করুন"
 
 #. Ask for the new name of the file at `path`, beginning with the one it has.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(path), 40u64)
@@ -2062,11 +2128,6 @@ msgstr "হোম ফোল্ডার"
 msgid "It is there now"
 msgstr "ফাইলটি এখন এখানেই আছে"
 
-#. The folders to choose from: those that everybody has, the ones with what is typed in their name, or those at the path that is typed.
-#, fuzzy
-msgid "Folders"
-msgstr "ফোল্ডার"
-
 #. What the message says when it is done.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(f.to), 60u64)
 #, fuzzy
@@ -2123,15 +2184,15 @@ msgstr "“{1}” সরানো যায়নি{2}"
 msgid "Could not copy “{1}”{2}"
 msgstr "“{1}” কপি করা যায়নি{2}"
 
+#. Start the program of the extension that `t` says, with what came for it so far.
+#, fuzzy
+msgid "Could not start it. Try again"
+msgstr "শুরু করা যায়নি। আবার চেষ্টা করুন"
+
 #. What the search over everything can be narrowed to, in the order of the menu: its bit, the filter's value and its name.
 #, fuzzy
 msgid "Apps"
 msgstr "অ্যাপ"
-
-#. What the search over everything can be narrowed to, in the order of the menu: its bit, the filter's value and its name.
-#, fuzzy
-msgid "Settings"
-msgstr "সেটিংস"
 
 #. The kind of a result: a web address
 #, fuzzy
@@ -2732,10 +2793,100 @@ msgstr "macOS অনুমতি দেয়নি। System Settings-এ + ব
 msgid "Could not write to ~/.config/autostart"
 msgstr "~/.config/autostart-এ লেখা যায়নি"
 
-#. {1} is a name or a text of the user’s, left as it is: own_folder(state)
 #, fuzzy
-msgid "Could not save to {1}"
-msgstr "{1}-এ সেভ করা যায়নি"
+msgid "Code"
+msgstr "কোড"
+
+#, fuzzy
+msgid "Tools"
+msgstr "সরঞ্জাম"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read the clipboard"
+msgstr "ক্লিপবোর্ড পড়া"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read selected text"
+msgstr "নির্বাচিত লেখা পড়া"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Contact website"
+msgstr "ওয়েবসাইটে সংযোগ"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Control app"
+msgstr "অ্যাপ নিয়ন্ত্রণ"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Run a command"
+msgstr "কমান্ড চালান"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read and change files"
+msgstr "ফাইল পড়া ও বদলানো"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read files"
+msgstr "ফাইল পড়া"
+
+#. The chosen keyboard layout, which is no longer installed
+#, fuzzy
+msgid "Unavailable"
+msgstr "উপলভ্য নয়"
+
+#, fuzzy
+msgid "The marketplace opens soon"
+msgstr "শিগগিরই এক্সটেনশনের দোকান খুলবে"
+
+#. Sections have their own order. Search the precomputed text, including keywords of every command.
+#, fuzzy
+msgid "Update available"
+msgstr "আপডেট এসেছে"
+
+#. Sections have their own order. Search the precomputed text, including keywords of every command.
+#, fuzzy
+msgid "Installed"
+msgstr "ইনস্টল করা"
+
+#. Sections have their own order. Search the precomputed text, including keywords of every command.
+#, fuzzy
+msgid "Updates"
+msgstr "আপডেটসমূহ"
+
+#. Permission scopes are shown in full. A long path continues on the next row.
+#, fuzzy
+msgid "Update"
+msgstr "আপডেট করুন"
+
+#. Permission scopes are shown in full. A long path continues on the next row.
+#, fuzzy
+msgid "Install"
+msgstr "ইনস্টল করুন"
+
+#. Permission scopes are shown in full. A long path continues on the next row.
+#, fuzzy
+msgid "Permissions"
+msgstr "অনুমতি"
+
+#, fuzzy
+msgid "Trash its files, settings and secrets too?"
+msgstr "ফাইল, সেটিংস আর গোপন তথ্যও ট্র্যাশে পাঠাবেন?"
+
+#, fuzzy
+msgid "Could not install the extension"
+msgstr "এক্সটেনশন ইনস্টল করা যায়নি"
+
+#. {1} is a name or a text of the user’s, left as it is: e.name
+#, fuzzy
+msgid "Installed “{1}”"
+msgstr "“{1}” ইনস্টল করা হয়েছে"
 
 #, fuzzy
 msgid "Install the package wordnet to look words up"
@@ -3202,6 +3353,11 @@ msgstr "নোট খুঁজুন বা নতুন লিখুন"
 #, fuzzy
 msgid "Find something to try"
 msgstr "চেষ্টা করার মতো কিছু খুঁজুন"
+
+#. What the empty search field says.
+#, fuzzy
+msgid "Find an extension"
+msgstr "এক্সটেনশন খুঁজুন"
 
 #, fuzzy
 msgid "Empty Trash"
@@ -3778,7 +3934,7 @@ msgstr "এই পুরো Mac"
 msgid "This whole computer"
 msgstr "এই পুরো কম্পিউটার"
 
-#. What stands in the row of `item` from its last run, in the user's language, or `""`.
+#. What stands behind the name of `item`: what an extension says it is, or what a command printed last, in the user’s language.
 #, fuzzy
 msgid "Running…"
 msgstr "চলছে…"
@@ -4446,11 +4602,6 @@ msgstr "বর্তমানটি রাখুন"
 msgid "Switch to Latin"
 msgstr "ল্যাটিনে বদলান"
 
-#. The chosen keyboard layout, which is no longer installed
-#, fuzzy
-msgid "Unavailable"
-msgstr "উপলভ্য নয়"
-
 #. A setting: which keyboard layout is in use while the search is open
 #, fuzzy
 msgid "Keyboard layout on open"
@@ -4527,10 +4678,6 @@ msgstr "সবচেয়ে নতুনগুলো, মোট {1} MB পর�
 #, fuzzy
 msgid "Forget each copy"
 msgstr "কপি মুছে যাবে"
-
-#, fuzzy
-msgid "Remove"
-msgstr "বাদ দিন"
 
 #, fuzzy
 msgid "No apps"
@@ -5753,11 +5900,6 @@ msgstr "প্রতি {3} {1}:{2} মিনিট"
 msgid "So far"
 msgstr "এ পর্যন্ত"
 
-#. The row that does what the button in the footer does, for the keyboard.
-#, fuzzy
-msgid "Update available"
-msgstr "আপডেট এসেছে"
-
 #. What Settings says about it.
 #. {1} is a name or a text of the user’s, left as it is: newer
 #, fuzzy
@@ -5783,6 +5925,11 @@ msgstr "GitHub-এর সাথে সংযোগ করা যায়নি�
 #, fuzzy
 msgid "You have the latest version"
 msgstr "আপনার কাছে সর্বশেষ ভার্সনই আছে"
+
+#. What Return does where nothing is selected, or `""`.
+#, fuzzy
+msgid "Try Again"
+msgstr "আবার চেষ্টা করুন"
 
 #, fuzzy
 msgid "Still reading your screenshots"
@@ -5819,11 +5966,6 @@ msgstr "এখনো কোনো স্ক্রিনশট নেই"
 #, fuzzy
 msgid "No snippets yet"
 msgstr "এখনো কোনো স্নিপেট নেই"
-
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "No font for emoji"
-msgstr "ইমোজির কোনো ফন্ট নেই"
 
 #, fuzzy
 msgid "No open windows"
@@ -5895,11 +6037,6 @@ msgstr "আপনার কোনো প্রোগ্রাম পোর্ট
 msgid "No program of yours listens on port {1}"
 msgstr "আপনার কোনো প্রোগ্রাম পোর্ট {1} ব্যবহার করছে না"
 
-#. {1} is a name or a text of the user’s, left as it is: head_of(q, 30u64)
-#, fuzzy
-msgid "Nothing here matches “{1}”"
-msgstr "এখানে “{1}”-এর সাথে কিছু মেলে না"
-
 #. {1} is words that are translated as well: s.os.press("⌘,")
 #, fuzzy
 msgid "Press {1} to turn it on in Settings"
@@ -5954,35 +6091,19 @@ msgstr "VS Code, Cursor, IntelliJ ইত্যাদিতে যা খোল�
 msgid "Programs that you started appear here"
 msgstr "আপনার চালু করা প্রোগ্রাম এখানে দেখা যায়"
 
+#, fuzzy
+msgid "The list of extensions could not be loaded"
+msgstr "এক্সটেনশনের তালিকা লোড করা যায়নি"
+
 #. What can be typed: 20% of 150 and 500 km to mi are typed in English: leave them
 #, fuzzy
 msgid "Try an app name, 20% of 150, or 500 km to mi"
 msgstr "কোনো অ্যাপের নাম, 20% of 150 বা 500 km to mi লিখে দেখুন"
 
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "Paused"
-msgstr "থামিয়ে রাখা আছে"
-
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "Getting ready to read text"
-msgstr "টেক্সট পড়ার প্রস্তুতি চলছে"
-
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "Reading text, {1} left"
-msgstr "টেক্সট পড়া হচ্ছে, {1}টি বাকি"
-
 #. Read aloud after the answer to a sum
 #, fuzzy
 msgid "answer"
 msgstr "উত্তর"
-
-#. A key that goes to the next part of the notes
-#, fuzzy
-msgid "Next Part"
-msgstr "পরের অংশ"
 
 #. A button that lists the versions whose notes can be read
 #, fuzzy
@@ -5993,11 +6114,6 @@ msgstr "ভার্সন"
 #, fuzzy
 msgid "Open on GitHub"
 msgstr "GitHub-এ খুলুন"
-
-#. What can be done with the result: opens a menu
-#, fuzzy
-msgid "Actions"
-msgstr "অ্যাকশন"
 
 #. A key that goes back
 #, fuzzy
@@ -6068,6 +6184,13 @@ msgstr "খালি"
 #, fuzzy
 msgid "Only hidden files"
 msgstr "শুধু লুকানো ফাইল আছে"
+
+#. The name of a script and how many of its questions are asked
+#. {1} is a name or a text of the user’s, left as it is: section
+#. {3} is a name or a text of the user’s, left as it is: n + left_out
+#, fuzzy
+msgid "{1}, {2} of {3}"
+msgstr "{1}, {3}টির মধ্যে {2} নম্বর"
 
 #. The folder of the typed path and those in it, each with its section, while the palette asks for a folder.
 #, fuzzy
@@ -7163,6 +7286,10 @@ msgstr "আপনার বেছে নেওয়া সিস্টেমে
 #, fuzzy
 msgid "Bloodcast shows your files and screenshots, and reads the text in screenshots on this Mac."
 msgstr "Bloodcast আপনার ফাইল ও স্ক্রিনশট দেখায় এবং এই Mac-এ স্ক্রিনশটের লেখা পড়ে।"
+
+#. Said by macOS when it asks for the permission
+msgid "Your extensions can talk to devices in your network, such as lamps."
+msgstr "আপনার এক্সটেনশনগুলো আপনার নেটওয়ার্কের ডিভাইসের সঙ্গে যোগাযোগ করতে পারে, যেমন বাতি।"
 
 #. The language, as in: translate good morning to arabic
 msgid "Arabic"

@@ -870,12 +870,6 @@ msgstr "అన్నీ"
 msgid "Everything copied"
 msgstr "అన్నీ కాపీ అయ్యాయి"
 
-#. The name of a script and how many of its questions are asked
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "{1}, {2} of {3}"
-msgstr "{1}, {3}లో {2}"
-
 #, fuzzy
 msgid "Open it in your text editor"
 msgstr "దీన్ని మీ టెక్స్ట్ ఎడిటర్‌లో తెరవండి"
@@ -904,6 +898,7 @@ msgstr "“{1}” ఇప్పటికే ఉంది"
 msgid "Default"
 msgstr "డిఫాల్ట్"
 
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
 #, fuzzy
 msgid "Leave it empty"
 msgstr "ఖాళీగా వదిలేయండి"
@@ -995,15 +990,15 @@ msgstr "ఈ కమాండ్‌లో పెట్టాల్సింది 
 msgid "Type what to put into this snippet, then press {1}"
 msgstr "ఈ స్నిపెట్‌లో పెట్టాల్సింది టైప్ చేసి, {1} నొక్కండి"
 
-#. A button: go on to the next question
-#, fuzzy
-msgid "Next"
-msgstr "తర్వాత"
-
 #. A button: open what is selected
 #, fuzzy
 msgid "Open"
 msgstr "తెరవండి"
+
+#. A button: go on to the next question
+#, fuzzy
+msgid "Next"
+msgstr "తర్వాత"
 
 #. A button: run the command or script
 #, fuzzy
@@ -1109,6 +1104,11 @@ msgstr "ఇతర బుక్‌మార్క్‌లు"
 #, fuzzy
 msgid "Mobile Bookmarks"
 msgstr "మొబైల్ బుక్‌మార్క్‌లు"
+
+#. What can be done with the result: opens a menu
+#, fuzzy
+msgid "Actions"
+msgstr "చర్యలు"
 
 #. The answer to a sum that has none, such as 1/0
 #, fuzzy
@@ -1749,6 +1749,11 @@ msgstr "చర్మపు రంగు"
 
 #. What the empty search field says.
 #, fuzzy
+msgid "Extensions"
+msgstr "పొడిగింపులు"
+
+#. What the empty search field says.
+#, fuzzy
 msgid "What’s New"
 msgstr "కొత్తగా ఏముంది"
 
@@ -1762,6 +1767,31 @@ msgstr "పేరు లేదా రోజుతో స్క్రీన్‌
 #, fuzzy
 msgid "Find a menu item of {1}"
 msgstr "{1} మెనూ ఐటెమ్ వెతకండి"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Loading…"
+msgstr "లోడ్ అవుతోంది…"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Paused"
+msgstr "పాజ్‌లో ఉంది"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "No font for emoji"
+msgstr "ఎమోజీలకు ఫాంట్ లేదు"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Getting ready to read text"
+msgstr "టెక్స్ట్ చదవడానికి సిద్ధమవుతోంది"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Reading text, {1} left"
+msgstr "టెక్స్ట్ చదువుతోంది, ఇంకా {1}"
 
 #. A heading for examples of what can be typed: sums, units, dates
 #, fuzzy
@@ -1968,8 +1998,43 @@ msgstr "Bloodcast గైడ్"
 msgid "Everything it can do, on GitHub"
 msgstr "ఇది చేయగలిగినవన్నీ, GitHubలో"
 
+#. End a menu with the way to the settings of the extension that `p` is in, if it has any.
+#, fuzzy
+msgid "Settings"
+msgstr "సెట్టింగ్స్"
+
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
+msgid "Keep it as it is"
+msgstr "ఉన్నట్టే ఉంచండి"
+
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
+#, fuzzy
+msgid "Remove"
+msgstr "తీసివేయండి"
+
+#. Where to get what is asked for. It stands below the answers until something is typed.
+#. {1} is a name or a text of the user’s, left as it is: host[0u64..end]
+msgid "Get it at {1}"
+msgstr "{1} నుండి పొందండి"
+
+#. Keep what was answered, and use it from now on.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "{1}లో సేవ్ కాలేదు"
+
+#. A key that goes to the next part of the notes
+#, fuzzy
+msgid "Next Part"
+msgstr "తర్వాతి భాగం"
+
+#. The folders to choose from: those that everybody has, the ones with what is typed in their name, or those at the path that is typed.
+#, fuzzy
+msgid "Folders"
+msgstr "ఫోల్డర్‌లు"
+
 #. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#. {1} is words that are translated as well: owner_name(s)
+#. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "Could not finish with “{1}”"
 msgstr "“{1}”తో పని పూర్తి కాలేదు"
@@ -1987,14 +2052,15 @@ msgstr "చూపడానికి ఏమీ లేదు"
 msgid "No results"
 msgstr "ఫలితాలు లేవు"
 
+#. {1} is a name or a text of the user’s, left as it is: head_of(q, 30u64)
+#, fuzzy
+msgid "Nothing here matches “{1}”"
+msgstr "ఇక్కడ “{1}”కు సరిపోయేది ఏదీ లేదు"
+
 #. Load the extensions that are there. What is not whole adds a line to `problems`.
 #. {1} is a name or a text of the user’s, left as it is: head_of(e.name, 60u64)
 msgid "The extension “{1}” can’t be used"
 msgstr "“{1}” ఎక్స్‌టెన్షన్‌ను ఉపయోగించలేరు"
-
-#, fuzzy
-msgid "Could not start it. Try again"
-msgstr "ప్రారంభం కాలేదు. మళ్లీ ప్రయత్నించండి"
 
 #. Ask for the new name of the file at `path`, beginning with the one it has.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(path), 40u64)
@@ -2055,11 +2121,6 @@ msgstr "హోమ్ ఫోల్డర్"
 msgid "It is there now"
 msgstr "ఇప్పటికే ఇందులో ఉంది"
 
-#. The folders to choose from: those that everybody has, the ones with what is typed in their name, or those at the path that is typed.
-#, fuzzy
-msgid "Folders"
-msgstr "ఫోల్డర్‌లు"
-
 #. What the message says when it is done.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(f.to), 60u64)
 #, fuzzy
@@ -2116,15 +2177,15 @@ msgstr "“{1}”ను తరలించడం కుదరలేదు{2}"
 msgid "Could not copy “{1}”{2}"
 msgstr "“{1}”ను కాపీ చేయడం కుదరలేదు{2}"
 
+#. Start the program of the extension that `t` says, with what came for it so far.
+#, fuzzy
+msgid "Could not start it. Try again"
+msgstr "ప్రారంభం కాలేదు. మళ్లీ ప్రయత్నించండి"
+
 #. What the search over everything can be narrowed to, in the order of the menu: its bit, the filter's value and its name.
 #, fuzzy
 msgid "Apps"
 msgstr "యాప్‌లు"
-
-#. What the search over everything can be narrowed to, in the order of the menu: its bit, the filter's value and its name.
-#, fuzzy
-msgid "Settings"
-msgstr "సెట్టింగ్స్"
 
 #. The kind of a result: a web address
 #, fuzzy
@@ -2725,10 +2786,100 @@ msgstr "macOS అనుమతించలేదు. System Settingsలో + క�
 msgid "Could not write to ~/.config/autostart"
 msgstr "~/.config/autostartలో రాయడం కుదరలేదు"
 
-#. {1} is a name or a text of the user’s, left as it is: own_folder(state)
 #, fuzzy
-msgid "Could not save to {1}"
-msgstr "{1}లో సేవ్ కాలేదు"
+msgid "Code"
+msgstr "కోడ్"
+
+#, fuzzy
+msgid "Tools"
+msgstr "సాధనాలు"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read the clipboard"
+msgstr "క్లిప్‌బోర్డ్ చదవడం"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read selected text"
+msgstr "ఎంచుకున్న వచనం చదవడం"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Contact website"
+msgstr "వెబ్‌సైట్‌కి కనెక్ట్ అవ్వడం"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Control app"
+msgstr "యాప్ నియంత్రణ"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Run a command"
+msgstr "కమాండ్‌ను రన్ చేయండి"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read and change files"
+msgstr "ఫైళ్లను చదవడం, మార్చడం"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read files"
+msgstr "ఫైళ్లను చదవడం"
+
+#. The chosen keyboard layout, which is no longer installed
+#, fuzzy
+msgid "Unavailable"
+msgstr "అందుబాటులో లేదు"
+
+#, fuzzy
+msgid "The marketplace opens soon"
+msgstr "పొడిగింపుల స్టోర్ త్వరలో తెరుచుకుంటుంది"
+
+#. Sections have their own order. Search the precomputed text, including keywords of every command.
+#, fuzzy
+msgid "Update available"
+msgstr "అప్‌డేట్ అందుబాటులో ఉంది"
+
+#. Sections have their own order. Search the precomputed text, including keywords of every command.
+#, fuzzy
+msgid "Installed"
+msgstr "ఇన్‌స్టాల్ చేసినవి"
+
+#. Sections have their own order. Search the precomputed text, including keywords of every command.
+#, fuzzy
+msgid "Updates"
+msgstr "అప్‌డేట్‌లు"
+
+#. Permission scopes are shown in full. A long path continues on the next row.
+#, fuzzy
+msgid "Update"
+msgstr "అప్‌డేట్ చేయి"
+
+#. Permission scopes are shown in full. A long path continues on the next row.
+#, fuzzy
+msgid "Install"
+msgstr "ఇన్‌స్టాల్ చేయి"
+
+#. Permission scopes are shown in full. A long path continues on the next row.
+#, fuzzy
+msgid "Permissions"
+msgstr "అనుమతులు"
+
+#, fuzzy
+msgid "Trash its files, settings and secrets too?"
+msgstr "ఫైళ్లు, సెట్టింగ్‌లు, రహస్యాలను కూడా ట్రాష్‌కు తరలించాలా?"
+
+#, fuzzy
+msgid "Could not install the extension"
+msgstr "పొడిగింపును ఇన్‌స్టాల్ చేయలేకపోయాం"
+
+#. {1} is a name or a text of the user’s, left as it is: e.name
+#, fuzzy
+msgid "Installed “{1}”"
+msgstr "“{1}” ఇన్‌స్టాల్ అయింది"
 
 #, fuzzy
 msgid "Install the package wordnet to look words up"
@@ -3195,6 +3346,11 @@ msgstr "నోట్ వెతకండి లేదా కొత్తది �
 #, fuzzy
 msgid "Find something to try"
 msgstr "ప్రయత్నించడానికి ఏదైనా వెతకండి"
+
+#. What the empty search field says.
+#, fuzzy
+msgid "Find an extension"
+msgstr "పొడిగింపు కోసం వెతకండి"
 
 #, fuzzy
 msgid "Empty Trash"
@@ -3771,7 +3927,7 @@ msgstr "ఈ Mac మొత్తం"
 msgid "This whole computer"
 msgstr "ఈ కంప్యూటర్ మొత్తం"
 
-#. What stands in the row of `item` from its last run, in the user's language, or `""`.
+#. What stands behind the name of `item`: what an extension says it is, or what a command printed last, in the user’s language.
 #, fuzzy
 msgid "Running…"
 msgstr "నడుస్తోంది…"
@@ -4439,11 +4595,6 @@ msgstr "ప్రస్తుతం ఉన్నదే ఉంచండి"
 msgid "Switch to Latin"
 msgstr "లాటిన్‌కు మార్చండి"
 
-#. The chosen keyboard layout, which is no longer installed
-#, fuzzy
-msgid "Unavailable"
-msgstr "అందుబాటులో లేదు"
-
 #. A setting: which keyboard layout is in use while the search is open
 #, fuzzy
 msgid "Keyboard layout on open"
@@ -4520,10 +4671,6 @@ msgstr "సరికొత్తవి, మొత్తం {1} MB వరకు"
 #, fuzzy
 msgid "Forget each copy"
 msgstr "ప్రతి కాపీని ఎప్పుడు మర్చిపోవాలి"
-
-#, fuzzy
-msgid "Remove"
-msgstr "తీసివేయండి"
 
 #, fuzzy
 msgid "No apps"
@@ -5746,11 +5893,6 @@ msgstr "{3}కు {1}:{2} నిమిషాలు"
 msgid "So far"
 msgstr "ఇప్పటివరకు"
 
-#. The row that does what the button in the footer does, for the keyboard.
-#, fuzzy
-msgid "Update available"
-msgstr "అప్‌డేట్ అందుబాటులో ఉంది"
-
 #. What Settings says about it.
 #. {1} is a name or a text of the user’s, left as it is: newer
 #, fuzzy
@@ -5776,6 +5918,11 @@ msgstr "GitHub అందుబాటులో లేదు. గంటలోప�
 #, fuzzy
 msgid "You have the latest version"
 msgstr "మీ దగ్గర తాజా వెర్షన్ ఉంది"
+
+#. What Return does where nothing is selected, or `""`.
+#, fuzzy
+msgid "Try Again"
+msgstr "మళ్లీ ప్రయత్నించండి"
 
 #, fuzzy
 msgid "Still reading your screenshots"
@@ -5812,11 +5959,6 @@ msgstr "ఇంకా స్క్రీన్‌షాట్‌లు లేవ�
 #, fuzzy
 msgid "No snippets yet"
 msgstr "ఇంకా స్నిపెట్‌లు లేవు"
-
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "No font for emoji"
-msgstr "ఎమోజీలకు ఫాంట్ లేదు"
 
 #, fuzzy
 msgid "No open windows"
@@ -5888,11 +6030,6 @@ msgstr "మీ ప్రోగ్రామ్‌లు ఏవీ పోర్ట
 msgid "No program of yours listens on port {1}"
 msgstr "మీ ప్రోగ్రామ్‌లు ఏవీ పోర్ట్ {1}ను వాడడం లేదు"
 
-#. {1} is a name or a text of the user’s, left as it is: head_of(q, 30u64)
-#, fuzzy
-msgid "Nothing here matches “{1}”"
-msgstr "ఇక్కడ “{1}”కు సరిపోయేది ఏదీ లేదు"
-
 #. {1} is words that are translated as well: s.os.press("⌘,")
 #, fuzzy
 msgid "Press {1} to turn it on in Settings"
@@ -5947,35 +6084,19 @@ msgstr "మీరు VS Code, Cursor, IntelliJ లాంటివాటిలో
 msgid "Programs that you started appear here"
 msgstr "మీరు ప్రారంభించిన ప్రోగ్రామ్‌లు ఇక్కడ కనిపిస్తాయి"
 
+#, fuzzy
+msgid "The list of extensions could not be loaded"
+msgstr "పొడిగింపుల జాబితాను లోడ్ చేయలేకపోయాం"
+
 #. What can be typed: 20% of 150 and 500 km to mi are typed in English: leave them
 #, fuzzy
 msgid "Try an app name, 20% of 150, or 500 km to mi"
 msgstr "యాప్ పేరు, 20% of 150 లేదా 500 km to mi ప్రయత్నించండి"
 
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "Paused"
-msgstr "పాజ్‌లో ఉంది"
-
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "Getting ready to read text"
-msgstr "టెక్స్ట్ చదవడానికి సిద్ధమవుతోంది"
-
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "Reading text, {1} left"
-msgstr "టెక్స్ట్ చదువుతోంది, ఇంకా {1}"
-
 #. Read aloud after the answer to a sum
 #, fuzzy
 msgid "answer"
 msgstr "సమాధానం"
-
-#. A key that goes to the next part of the notes
-#, fuzzy
-msgid "Next Part"
-msgstr "తర్వాతి భాగం"
 
 #. A button that lists the versions whose notes can be read
 #, fuzzy
@@ -5986,11 +6107,6 @@ msgstr "వెర్షన్‌లు"
 #, fuzzy
 msgid "Open on GitHub"
 msgstr "GitHubలో తెరవండి"
-
-#. What can be done with the result: opens a menu
-#, fuzzy
-msgid "Actions"
-msgstr "చర్యలు"
 
 #. A key that goes back
 #, fuzzy
@@ -6061,6 +6177,13 @@ msgstr "ఖాళీ"
 #, fuzzy
 msgid "Only hidden files"
 msgstr "దాచిన ఫైళ్లు మాత్రమే ఉన్నాయి"
+
+#. The name of a script and how many of its questions are asked
+#. {1} is a name or a text of the user’s, left as it is: section
+#. {3} is a name or a text of the user’s, left as it is: n + left_out
+#, fuzzy
+msgid "{1}, {2} of {3}"
+msgstr "{1}, {3}లో {2}"
 
 #. The folder of the typed path and those in it, each with its section, while the palette asks for a folder.
 #, fuzzy
@@ -7156,6 +7279,10 @@ msgstr "ట్రాష్‌ను ఖాళీ చేయడం, డార్�
 #, fuzzy
 msgid "Bloodcast shows your files and screenshots, and reads the text in screenshots on this Mac."
 msgstr "Bloodcast మీ ఫైల్‌లను, స్క్రీన్‌షాట్‌లను చూపుతుంది, ఈ Macలో స్క్రీన్‌షాట్‌లలోని వచనాన్ని చదువుతుంది."
+
+#. Said by macOS when it asks for the permission
+msgid "Your extensions can talk to devices in your network, such as lamps."
+msgstr "మీ ఎక్స్‌టెన్షన్‌లు దీపాల వంటి మీ నెట్‌వర్క్‌లోని పరికరాలతో మాట్లాడగలవు."
 
 #. The language, as in: translate good morning to arabic
 msgid "Arabic"

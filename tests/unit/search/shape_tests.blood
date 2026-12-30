@@ -373,3 +373,37 @@ test "the whole window looks the same whether or not it was a bar" {
     assert covered(0.0) == 0.0 && covered(0.5) == 0.0 && covered(0.95) == 0.0 && covered(0.995) > 0.0 && covered(1.0) == 1.0
     assert face_shown(s, false, 0.0, 0.0) == 0.0 && face_shown(s, false, 0.0, 0.5) == 0.0
 }
+
+test "first key frame lights even the last view in the bar" {
+    let s = folded()
+    take_in(mut s, .OpenViews)
+    let w = ui.Scene.open<Msg>(1024u64, WIN_W, WIN_H)
+    later_on(mut s, mut w, 1000u64)
+    for msg in [Msg.Move(-1), .SetQuery("files"), .CycleMode(false)] {
+        take_in(mut s, msg.clone())
+        later_on(mut s, mut w, 1000u64)
+        let r = w.rect_of(choice_id(s, s.menu.sel)) ?? ui.Rect.zero()
+        let l = w.rect_of(drop_id().child("glide").child("light")) ?? ui.Rect.zero()
+        assert r.h > 0.0 && r.y == l.y && !w.wants_frame()
+    }
+}
+
+test "turning on reduced motion finishes the current spring and the next key stays still" {
+    let s = folded()
+    let w = ui.Scene.open<Msg>(1024u64, WIN_W, WIN_H)
+    later_on(mut s, mut w, 1000u64)
+    take_in(mut s, .SetQuery("n"))
+    later_on(mut s, mut w, 1000u64)
+    later_on(mut s, mut w, 1040u64)
+    assert w.wants_frame() && shape_of(w)[0] < WIN_H
+    follow_motion(mut w, mut s, 1040000000u64, .Instant)
+    later_on(mut s, mut w, 1040u64)
+    assert shape_of(w)[0] == WIN_H && !w.wants_frame()
+    take_in(mut s, .SetQuery(""))
+    later_on(mut s, mut w, 1040u64)
+    assert shape_of(w)[0] == HEADER_H && !w.wants_frame()
+    follow_motion(mut w, mut s, 1040000000u64, .Full)
+    take_in(mut s, .SetQuery("n"))
+    later_on(mut s, mut w, 1040u64)
+    assert w.wants_frame()
+}

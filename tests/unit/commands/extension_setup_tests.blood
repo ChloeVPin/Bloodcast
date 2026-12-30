@@ -1,0 +1,113 @@
+namespace bloodcast
+
+priv const HUB: str = "name Hub\nsetting token Access Token\nabout Hub shows it once\nkind secret\nmust\nlink https://hub.example/settings/tokens\nsetting place Address\nkind site\nmust\nsetting sort Sort By\nkind choice\nchoice new Newest\nchoice old Oldest\nstart old\nsetting drafts Drafts\nkind switch\ncommand all Hub Issues\n"
+
+priv fn hub() -> State {
+    let s = State {}
+    if read_extension("hub", HUB) is .Some(e) { s.extensions = [e] }
+    update(mut s, .SetQuery("Hub"))
+    s
+}
+
+priv fn say_and_go(mut s: State, text: str) {
+    update(mut s, .SetQuery(text.clone()))
+    update(mut s, .ActivateSelected)
+}
+
+/// What was answered, as it goes to the files.
+priv fn answered_so_far(s: State) -> str { if s.delivery.settings is .Some((id, all)) { "$id:${std.text.join(["${a.0}=${a.1}" for a in all], ",")}" } else { "" } }
+
+test "an extension asks once for what it can't work without, and leads on to its rows" {
+    let s = hub()
+    update(mut s, .ActivateSelected)
+    assert is_setting_up(s) && secret_question(s) && s.asking.questions.len() == 2u64
+    assert s.results.len() == 1u64 && s.results[0].title == "Get it at hub.example" && s.results[0].section == "Hub shows it once"
+    assert primary_label(s, s.results[0]) == "Open"
+    say_and_go(mut s, "abc")
+    assert !secret_question(s) && answered_so_far(s) == ""
+    say_and_go(mut s, "not a site")
+    assert is_setting_up(s) && answered_so_far(s) == ""
+    say_and_go(mut s, "git.example.org")
+    assert !is_asking(s) && is_extending(s) && s.extending.stale && answered_so_far(s) == "hub:token=abc,place=git.example.org"
+}
+
+test "going back from what is missing leads to the search" {
+    let s = hub()
+    update(mut s, .ActivateSelected)
+    update(mut s, .Back)
+    assert !is_asking(s) && !is_extending(s) && s.mode is .All && answered_so_far(s) == ""
+}
+
+test "the menu leads to all settings, and what is there already stays with Return" {
+    let s = hub()
+    read_settings(mut s.extensions[0], "place git.example.org\n", "token abc\n")
+    update(mut s, .OpenActions)
+    let last = s.menu.items.len() - 1u64
+    assert s.menu.items.any(|i| i.label == "Settings")
+    let at = s.menu.items.find_index(|i| i.label == "Settings") ?? last
+    update(mut s, .Pick(at))
+    assert is_setting_up(s) && s.asking.questions.len() == 4u64
+    assert [r.title.clone() for r in s.results] == ["Keep it as it is", "Remove", "Get it at hub.example"]
+    update(mut s, .ActivateSelected)
+    assert s.results[0].title == "git.example.org"
+    update(mut s, .ActivateSelected)
+    assert s.results[0].title == "Oldest"
+    update(mut s, .ActivateSelected)
+    assert s.results[0].title == "No" && primary_label(s, s.results[0]) == "Save"
+    update(mut s, .ActivateSelected)
+    assert is_extending(s) && answered_so_far(s) == "hub:token=,place=git.example.org,sort=old,drafts=no"
+}
+
+test "an open extension without rows leads to its settings, and back again" {
+    let s = hub()
+    read_settings(mut s.extensions[0], "place git.example.org\n", "token abc\n")
+    update(mut s, .ActivateSelected)
+    assert is_extending(s) && !is_asking(s)
+    take_told(mut s, asked_of(s), "nothing Hub does not know this token", 0u64, false)
+    assert key_hints(s)[0].1 == "Settings"
+    update(mut s, .OpenActions)
+    assert is_setting_up(s)
+    update(mut s, .Back)
+    assert is_extending(s) && !is_asking(s) && answered_so_far(s) == ""
+    take_told(mut s, asked_of(s), "row Change the token\nsettings token", 0u64, false)
+    update(mut s, .ActivateSelected)
+    assert is_setting_up(s) && s.asking.questions.len() == 1u64 && secret_question(s)
+}
+
+test "a quiet command that misses something asks for it and then runs" {
+    let s = State {}
+    if read_extension("lamp", "name Lamp\nsetting place Address\nmust\ncommand flip Flip the Lamp\nquiet\n") is .Some(e) { s.extensions = [e] }
+    update(mut s, .SetQuery("Flip"))
+    update(mut s, .ActivateSelected)
+    assert is_setting_up(s) && s.delivery.quiet is .None
+    say_and_go(mut s, "desk")
+    assert !is_extending(s) && answered_so_far(s) == "lamp:place=desk" && s.delivery.quiet is .Some(_)
+}
+
+test "settings are kept a line each, and secrets in a file of their own" {
+    let e = read_extension("hub", HUB) ?? Extension { id: "", name: "" }
+    assert [x.id.clone() for x in missing_settings(e)] == ["token", "place"]
+    let (open, hidden) = with_settings(e, [("place", "a.example"), ("sort", ""), ("token", "x\ny")], "# mine\nplace old\nsort new\n", "other 1\n")
+    assert open == "# mine\nplace a.example\nsort \n" && hidden == "other 1\ntoken x\\ny\n"
+    read_settings(mut e, open, hidden)
+    assert missing_settings(e).len() == 0u64 && e.settings[2].value == ""
+    let facts = talk_facts(State {}, e)
+    assert facts.contains("set token yes\n") && !facts.contains("x\\ny")
+    assert with_settings(e, [("token", "")], open, hidden).1 == hidden
+    assert with_settings(e, [("token", "\0")], open, hidden).1 == "other 1\n"
+}
+
+test "a file of secrets can only be read by its user" {
+    // The real disk: one made up in memory has no permissions.
+    provide { std.sys.Host } {
+        let folder = std.path.join(std.sys.temp_dir(), "bloodcast-secrets-test")
+        assert write_private(folder, "hub.txt", "token abc\n") && write_private(folder, "hub.txt", "token abd\n")
+        let text = load_text("$folder/hub.txt")
+        let file = std.sys.Fs.stat("$folder/hub.txt")?
+        let around = std.sys.Fs.stat(folder)?
+        let count = (std.sys.Fs.list(folder) ?? []).len()
+        std.sys.Fs.remove_tree(folder)?
+        assert text == "token abd\n" && count == 1u64
+        assert file.mode & 511u16 == 384u16 && around.mode & 511u16 == 448u16
+    }
+}

@@ -12,6 +12,7 @@ check:
 
 test:
 	blood test
+	cd extensions && blood check && blood test
 
 test-mac:
 	./tests/native/run.sh

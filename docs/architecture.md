@@ -14,6 +14,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `src/settings` | Settings, its editor, and the setup |
 | `src/drawing` | Glass, icons and letters |
 | `native/mac`, `native/linux` | What `src` asks of each system. What both share is beside them |
+| `extensions` | A package of its own: `kit`, what every extension needs, and `recipe`, the small program beside Bloodcast that follows [recipes](recipes.md) |
 | `languages` | A file for each translation |
 | `scripts` | Building, packing, installing, and writing the generated files |
 
@@ -55,6 +56,8 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `past.blood` | The searches before, which Up brings back |
 | `filter.blood` | Narrowing the search or a view to one kind: the button in the field and its menu |
 | `ending.blood` | What the empty search field says, and the rest of the selected name behind what is typed |
+| `vacant.blood` | What a view says while it has nothing to show: something is still to come, there is nothing, or it failed |
+| `trial.blood` | Two looks to try out, off unless `settings.txt` says `trial = letters, place` |
 | `habits.blood` | Learned ranking and favorites |
 | `search.blood` | Fuzzy matching |
 | `phrases.blood` | Small sentences such as `quit safari` or `volume 30` |
@@ -112,7 +115,8 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `shell.blood`, `printed.blood` | Commands typed after a `>`; what a command prints, line by line, while it runs |
 | `apple.blood` | Shortcuts of the Shortcuts app on a Mac: listing and running them |
 | `scripts.blood` | The user's scripts: the comments at their top, asking, running them |
-| `extensions.blood` | Extensions: what they say of themselves, what they print, asking one and stopping it |
+| `extensions.blood` | Extensions: what they say of themselves, what they print, and their rows. How they talk with Bloodcast: [extensions.md](extensions.md) |
+| `talk.blood` | What an extension is told, what it wants first, what it may have, and when it is asked again |
 | `imports.blood` | Importing snippets and quicklinks: reading, what becomes of each, the preview |
 | `undo.blood` | Writing an import, and undoing it |
 
@@ -149,7 +153,10 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `native/mac/files_mac.m` | Spotlight, the text in screenshots, copied images, thumbnails, Quick Look |
 | `native/mac/clipboard.m`, `native/mac/selected.m` | What was copied, and the text selected in another app |
 | `native/mac/facts.m` | What a file is, which apps open it, and whether its disk answers |
-| `native/mac/fetch.m` | The requests to the web, each with a limit |
+| `native/mac/fetch.m`, `native/linux/fetch.c` | Requests to the web, each with a limit. On Linux a short-lived process reads the request from a private file and sends back the body and HTTP status |
+| `native/mac/talk.m` | The lock that the program of an extension runs in, and what is done for it: the web, tools, AppleScript |
+| `native/linux/talk.c`, `native/linux/launch.c` | An extension's answers in the order it asked, files in `kept/` and command line tools. A request for AppleScript fails on Linux |
+| `native/linux/locked.c` | The files an extension may open, the system calls it may make and the one program it may start |
 | `native/mac/kept.m` | The finished icons and names of apps from before, in a file; having those that are missing made by a second Bloodcast that ends then |
 | `native/mac/emoji.m` | Drawing emoji, and which ones this macOS has |
 | `native/mac/settings_mac.m` | The settings window, in AppKit |
@@ -163,10 +170,20 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `native/liquid.inc` | The numbers of that shade, bend and swing, the same on both systems |
 | `native/linux/glass.c`, `native/linux/liquid.c` | How each kind of glass looks on Linux; how that of a window swings |
 | `native/mac/photograph.m` | Pictures of Bloodcast’s own windows, for the self-check |
-| `tests/unit`, `tests/native`, `tests/ui` | Tests of each file above; of the native code, on a Mac; of the whole app |
+| `tests/unit`, `tests/native`, `tests/ui` | Tests of each file above, of the native code and of the whole app |
 
 `native.blood` lists everything Bloodcast asks of the system. `native/mac` answers it on a Mac, and
 `native/linux` on Linux, for X11 and Wayland. Shared code never says "Mac": where words differ it uses `s.os.pick`.
+
+On Linux, Bloodcast opens the extension, `kept/` and `run` without following links. It asks the kernel which Landlock
+rules it knows. A folder grant that includes `secrets/` or lies inside it is left out in full. Landlock can grant a tree
+but cannot take part of it back. Name a narrower folder when the extension needs one.
+
+Before `run` starts, the child sets `no_new_privs`, applies Landlock and limits its system calls with seccomp. Bloodcast
+allows the first `execveat` on the open program and closes the listener. No further launch can go through. If the lock
+is unavailable the child reports it and exits. The tools Bloodcast runs for an extension have the user's rights.
+`tests/native/talk_linux.c` checks the conversation on a Mac. After a Linux build, `tests/native/locked.sh` runs
+`naughty.c` in a temporary home and checks what happens when Landlock is missing too.
 
 Another app, a disk or a server may never answer. So whatever asks one does that beside the main thread and gives up after a
 while, and an answer that comes late is thrown away: `ask.inc` does that for Accessibility. What was chosen meanwhile waits in

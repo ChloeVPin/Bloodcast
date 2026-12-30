@@ -869,12 +869,6 @@ msgstr "Tot"
 msgid "Everything copied"
 msgstr "S’ha copiat tot"
 
-#. The name of a script and how many of its questions are asked
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "{1}, {2} of {3}"
-msgstr "{1}, {2} de {3}"
-
 #, fuzzy
 msgid "Open it in your text editor"
 msgstr "Obre’l a l’editor de text"
@@ -903,6 +897,7 @@ msgstr "“{1}” ja existeix"
 msgid "Default"
 msgstr "Per defecte"
 
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
 #, fuzzy
 msgid "Leave it empty"
 msgstr "Deixar-ho buit"
@@ -994,15 +989,15 @@ msgstr "Escriu què vols posar a l’ordre i prem {1}"
 msgid "Type what to put into this snippet, then press {1}"
 msgstr "Escriu què vols posar al fragment i prem {1}"
 
-#. A button: go on to the next question
-#, fuzzy
-msgid "Next"
-msgstr "Següent"
-
 #. A button: open what is selected
 #, fuzzy
 msgid "Open"
 msgstr "Obrir"
+
+#. A button: go on to the next question
+#, fuzzy
+msgid "Next"
+msgstr "Següent"
 
 #. A button: run the command or script
 #, fuzzy
@@ -1108,6 +1103,11 @@ msgstr "Altres adreces d’interès"
 #, fuzzy
 msgid "Mobile Bookmarks"
 msgstr "Adreces d’interès del mòbil"
+
+#. What can be done with the result: opens a menu
+#, fuzzy
+msgid "Actions"
+msgstr "Accions"
 
 #. The answer to a sum that has none, such as 1/0
 #, fuzzy
@@ -1748,6 +1748,11 @@ msgstr "To de pell"
 
 #. What the empty search field says.
 #, fuzzy
+msgid "Extensions"
+msgstr "Extensions"
+
+#. What the empty search field says.
+#, fuzzy
 msgid "What’s New"
 msgstr "Novetats"
 
@@ -1761,6 +1766,31 @@ msgstr "Troba captures pel nom o pel dia"
 #, fuzzy
 msgid "Find a menu item of {1}"
 msgstr "Troba una opció de menú de {1}"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Loading…"
+msgstr "S’està carregant…"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Paused"
+msgstr "En pausa"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "No font for emoji"
+msgstr "Cap tipus de lletra per a emojis"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Getting ready to read text"
+msgstr "S’està preparant la lectura de text"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Reading text, {1} left"
+msgstr "S’està llegint text, en queden {1}"
 
 #. A heading for examples of what can be typed: sums, units, dates
 #, fuzzy
@@ -1967,8 +1997,43 @@ msgstr "Guia de Bloodcast"
 msgid "Everything it can do, on GitHub"
 msgstr "Tot el que pot fer, a GitHub"
 
+#. End a menu with the way to the settings of the extension that `p` is in, if it has any.
+#, fuzzy
+msgid "Settings"
+msgstr "Configuració"
+
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
+msgid "Keep it as it is"
+msgstr "Deixa-ho com està"
+
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
+#, fuzzy
+msgid "Remove"
+msgstr "Treure"
+
+#. Where to get what is asked for. It stands below the answers until something is typed.
+#. {1} is a name or a text of the user’s, left as it is: host[0u64..end]
+msgid "Get it at {1}"
+msgstr "Aconsegueix-ho a {1}"
+
+#. Keep what was answered, and use it from now on.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "No s’ha pogut desar a {1}"
+
+#. A key that goes to the next part of the notes
+#, fuzzy
+msgid "Next Part"
+msgstr "Part següent"
+
+#. The folders to choose from: those that everybody has, the ones with what is typed in their name, or those at the path that is typed.
+#, fuzzy
+msgid "Folders"
+msgstr "Carpetes"
+
 #. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#. {1} is words that are translated as well: owner_name(s)
+#. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "Could not finish with “{1}”"
 msgstr "No s’ha pogut completar “{1}”"
@@ -1986,14 +2051,15 @@ msgstr "No hi ha res per mostrar"
 msgid "No results"
 msgstr "Cap resultat"
 
+#. {1} is a name or a text of the user’s, left as it is: head_of(q, 30u64)
+#, fuzzy
+msgid "Nothing here matches “{1}”"
+msgstr "Aquí no hi ha res que coincideixi amb “{1}”"
+
 #. Load the extensions that are there. What is not whole adds a line to `problems`.
 #. {1} is a name or a text of the user’s, left as it is: head_of(e.name, 60u64)
 msgid "The extension “{1}” can’t be used"
 msgstr "L’extensió «{1}» no es pot fer servir"
-
-#, fuzzy
-msgid "Could not start it. Try again"
-msgstr "No s’ha pogut iniciar. Torna-ho a provar"
 
 #. Ask for the new name of the file at `path`, beginning with the one it has.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(path), 40u64)
@@ -2054,11 +2120,6 @@ msgstr "Carpeta d’inici"
 msgid "It is there now"
 msgstr "Ja és aquí"
 
-#. The folders to choose from: those that everybody has, the ones with what is typed in their name, or those at the path that is typed.
-#, fuzzy
-msgid "Folders"
-msgstr "Carpetes"
-
 #. What the message says when it is done.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(f.to), 60u64)
 #, fuzzy
@@ -2115,15 +2176,15 @@ msgstr "No s’ha pogut moure “{1}”{2}"
 msgid "Could not copy “{1}”{2}"
 msgstr "No s’ha pogut copiar “{1}”{2}"
 
+#. Start the program of the extension that `t` says, with what came for it so far.
+#, fuzzy
+msgid "Could not start it. Try again"
+msgstr "No s’ha pogut iniciar. Torna-ho a provar"
+
 #. What the search over everything can be narrowed to, in the order of the menu: its bit, the filter's value and its name.
 #, fuzzy
 msgid "Apps"
 msgstr "Apps"
-
-#. What the search over everything can be narrowed to, in the order of the menu: its bit, the filter's value and its name.
-#, fuzzy
-msgid "Settings"
-msgstr "Configuració"
 
 #. The kind of a result: a web address
 #, fuzzy
@@ -2724,10 +2785,100 @@ msgstr "macOS no ho ha permès. A Configuració del Sistema, fes clic a + i tria
 msgid "Could not write to ~/.config/autostart"
 msgstr "No s’ha pogut escriure a ~/.config/autostart"
 
-#. {1} is a name or a text of the user’s, left as it is: own_folder(state)
 #, fuzzy
-msgid "Could not save to {1}"
-msgstr "No s’ha pogut desar a {1}"
+msgid "Code"
+msgstr "Codi"
+
+#, fuzzy
+msgid "Tools"
+msgstr "Eines"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read the clipboard"
+msgstr "Llegir el porta-retalls"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read selected text"
+msgstr "Llegir el text seleccionat"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Contact website"
+msgstr "Connectar amb el web"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Control app"
+msgstr "Controlar una app"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Run a command"
+msgstr "Executar una ordre"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read and change files"
+msgstr "Llegir i modificar fitxers"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read files"
+msgstr "Llegir fitxers"
+
+#. The chosen keyboard layout, which is no longer installed
+#, fuzzy
+msgid "Unavailable"
+msgstr "No disponible"
+
+#, fuzzy
+msgid "The marketplace opens soon"
+msgstr "La botiga d’extensions obrirà aviat"
+
+#. Sections have their own order. Search the precomputed text, including keywords of every command.
+#, fuzzy
+msgid "Update available"
+msgstr "Actualització disponible"
+
+#. Sections have their own order. Search the precomputed text, including keywords of every command.
+#, fuzzy
+msgid "Installed"
+msgstr "Instal·lades"
+
+#. Sections have their own order. Search the precomputed text, including keywords of every command.
+#, fuzzy
+msgid "Updates"
+msgstr "Actualitzacions"
+
+#. Permission scopes are shown in full. A long path continues on the next row.
+#, fuzzy
+msgid "Update"
+msgstr "Actualitza"
+
+#. Permission scopes are shown in full. A long path continues on the next row.
+#, fuzzy
+msgid "Install"
+msgstr "Instal·la"
+
+#. Permission scopes are shown in full. A long path continues on the next row.
+#, fuzzy
+msgid "Permissions"
+msgstr "Permisos"
+
+#, fuzzy
+msgid "Trash its files, settings and secrets too?"
+msgstr "També vols llençar els fitxers, ajustos i secrets?"
+
+#, fuzzy
+msgid "Could not install the extension"
+msgstr "No s’ha pogut instal·lar l’extensió"
+
+#. {1} is a name or a text of the user’s, left as it is: e.name
+#, fuzzy
+msgid "Installed “{1}”"
+msgstr "S’ha instal·lat «{1}»"
 
 #, fuzzy
 msgid "Install the package wordnet to look words up"
@@ -3194,6 +3345,11 @@ msgstr "Troba una nota o escriu-ne una"
 #, fuzzy
 msgid "Find something to try"
 msgstr "Troba alguna cosa per provar"
+
+#. What the empty search field says.
+#, fuzzy
+msgid "Find an extension"
+msgstr "Cerca una extensió"
 
 #, fuzzy
 msgid "Empty Trash"
@@ -3770,7 +3926,7 @@ msgstr "Tot aquest Mac"
 msgid "This whole computer"
 msgstr "Tot aquest ordinador"
 
-#. What stands in the row of `item` from its last run, in the user's language, or `""`.
+#. What stands behind the name of `item`: what an extension says it is, or what a command printed last, in the user’s language.
 #, fuzzy
 msgid "Running…"
 msgstr "En marxa…"
@@ -4438,11 +4594,6 @@ msgstr "Mantén l’actual"
 msgid "Switch to Latin"
 msgstr "Canvia a la llatina"
 
-#. The chosen keyboard layout, which is no longer installed
-#, fuzzy
-msgid "Unavailable"
-msgstr "No disponible"
-
 #. A setting: which keyboard layout is in use while the search is open
 #, fuzzy
 msgid "Keyboard layout on open"
@@ -4519,10 +4670,6 @@ msgstr "Les més recents, fins a {1} MB en total"
 #, fuzzy
 msgid "Forget each copy"
 msgstr "Oblidar cada còpia"
-
-#, fuzzy
-msgid "Remove"
-msgstr "Treure"
 
 #, fuzzy
 msgid "No apps"
@@ -5745,11 +5892,6 @@ msgstr "{1}:{2} minuts per {3}"
 msgid "So far"
 msgstr "De moment"
 
-#. The row that does what the button in the footer does, for the keyboard.
-#, fuzzy
-msgid "Update available"
-msgstr "Actualització disponible"
-
 #. What Settings says about it.
 #. {1} is a name or a text of the user’s, left as it is: newer
 #, fuzzy
@@ -5775,6 +5917,11 @@ msgstr "No s’ha pogut connectar amb GitHub. Es tornarà a provar abans d’una
 #, fuzzy
 msgid "You have the latest version"
 msgstr "Tens l’última versió"
+
+#. What Return does where nothing is selected, or `""`.
+#, fuzzy
+msgid "Try Again"
+msgstr "Torna-ho a provar"
 
 #, fuzzy
 msgid "Still reading your screenshots"
@@ -5811,11 +5958,6 @@ msgstr "Encara no hi ha captures"
 #, fuzzy
 msgid "No snippets yet"
 msgstr "Encara no hi ha fragments"
-
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "No font for emoji"
-msgstr "Cap tipus de lletra per a emojis"
 
 #, fuzzy
 msgid "No open windows"
@@ -5887,11 +6029,6 @@ msgstr "Cap dels teus programes no escolta en cap port"
 msgid "No program of yours listens on port {1}"
 msgstr "Cap dels teus programes no escolta al port {1}"
 
-#. {1} is a name or a text of the user’s, left as it is: head_of(q, 30u64)
-#, fuzzy
-msgid "Nothing here matches “{1}”"
-msgstr "Aquí no hi ha res que coincideixi amb “{1}”"
-
 #. {1} is words that are translated as well: s.os.press("⌘,")
 #, fuzzy
 msgid "Press {1} to turn it on in Settings"
@@ -5946,35 +6083,19 @@ msgstr "El que obres amb VS Code, Cursor, IntelliJ i similars apareix aquí"
 msgid "Programs that you started appear here"
 msgstr "Els programes que has iniciat apareixen aquí"
 
+#, fuzzy
+msgid "The list of extensions could not be loaded"
+msgstr "No s’ha pogut carregar la llista d’extensions"
+
 #. What can be typed: 20% of 150 and 500 km to mi are typed in English: leave them
 #, fuzzy
 msgid "Try an app name, 20% of 150, or 500 km to mi"
 msgstr "Prova el nom d’una app, 20% of 150 o 500 km to mi"
 
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "Paused"
-msgstr "En pausa"
-
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "Getting ready to read text"
-msgstr "S’està preparant la lectura de text"
-
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "Reading text, {1} left"
-msgstr "S’està llegint text, en queden {1}"
-
 #. Read aloud after the answer to a sum
 #, fuzzy
 msgid "answer"
 msgstr "resposta"
-
-#. A key that goes to the next part of the notes
-#, fuzzy
-msgid "Next Part"
-msgstr "Part següent"
 
 #. A button that lists the versions whose notes can be read
 #, fuzzy
@@ -5985,11 +6106,6 @@ msgstr "Versions"
 #, fuzzy
 msgid "Open on GitHub"
 msgstr "Obrir a GitHub"
-
-#. What can be done with the result: opens a menu
-#, fuzzy
-msgid "Actions"
-msgstr "Accions"
 
 #. A key that goes back
 #, fuzzy
@@ -6060,6 +6176,13 @@ msgstr "Buida"
 #, fuzzy
 msgid "Only hidden files"
 msgstr "Només hi ha fitxers ocults"
+
+#. The name of a script and how many of its questions are asked
+#. {1} is a name or a text of the user’s, left as it is: section
+#. {3} is a name or a text of the user’s, left as it is: n + left_out
+#, fuzzy
+msgid "{1}, {2} of {3}"
+msgstr "{1}, {2} de {3}"
 
 #. The folder of the typed path and those in it, each with its section, while the palette asks for a folder.
 #, fuzzy
@@ -7155,6 +7278,10 @@ msgstr "Bloodcast fa servir això per a les accions del sistema que triïs, com 
 #, fuzzy
 msgid "Bloodcast shows your files and screenshots, and reads the text in screenshots on this Mac."
 msgstr "Bloodcast mostra els teus fitxers i captures de pantalla, i llegeix el text de les captures en aquest Mac."
+
+#. Said by macOS when it asks for the permission
+msgid "Your extensions can talk to devices in your network, such as lamps."
+msgstr "Les teves extensions poden parlar amb dispositius de la teva xarxa, com ara llums."
 
 #. The language, as in: translate good morning to arabic
 msgid "Arabic"

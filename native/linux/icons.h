@@ -25,6 +25,7 @@ void bloodcast_theme_without_drawings(bool on);
 typedef enum {
     PICTURE_ICON,  // fills the box, whatever its own size
     PICTURE_THUMB, // the picture of a file, never larger than its own size, with round corners
+    PICTURE_EXTENSION, // a permitted https address or a file under kept/
 } PictureKind;
 typedef struct {
     PictureKind kind;

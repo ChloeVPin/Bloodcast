@@ -224,3 +224,53 @@ test "letters in a menu pick a row by the name it has here" {
     update(mut s, .SetQuery("sf"))
     assert s.menu.items[s.menu.sel].label == "Files" && s.query == "s"
 }
+
+test "first key frame opens the filter from its actual button" {
+    let s = many_kinds()
+    let w = ui.Scene.open<Msg>(2048u64, WIN_W, WIN_H)
+    let sh = ui.FakeShell {}
+    let button = main_id().child("header").child("search_row").child("filter")
+    for only in ["", "app", "setting"] {
+        update(mut s, .SetQuery("s"))
+        narrow_to(mut s, only)
+        w.invalidate()
+        let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
+        let r = w.rect_of(button) ?? ui.Rect.zero()
+        take_in(mut s, .OpenFilter)
+        w.invalidate()
+        let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
+        let skin = w.rect_of(skin_id()) ?? ui.Rect.zero()
+        assert r.w > 0.0 && r.x == skin.x && r.y == skin.y && r.w == skin.w && r.h == skin.h
+        take_in(mut s, .CloseMenu)
+    }
+}
+
+test "a filter can turn round midflight and opens and closes at once with less motion" {
+    let s = many_kinds()
+    take_in(mut s, .SetQuery("s"))
+    let w = ui.Scene.open<Msg>(2048u64, WIN_W, WIN_H)
+    let sh = ui.FakeShell {}
+    for ms in [1000u64, 1010, 1060, 1080, 2000] {
+        w.invalidate()
+        w.input_with(mut s, ui.Input.Tick { now_ns: ms * 1000000u64 }, draw, on_msg)
+        let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
+        if ms == 1000u64 { take_in(mut s, .OpenFilter) }
+        if ms == 1060u64 || ms == 1080u64 {
+            let from = w.rect_of(skin_id()) ?? ui.Rect.zero()
+            assert from.w > MORE_D && from.w < MENU_W
+            take_in(mut s, if ms == 1060u64 { Msg.CloseMenu } else { Msg.OpenFilter })
+            w.invalidate()
+            let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
+            let to = w.rect_of(skin_id()) ?? ui.Rect.zero()
+            assert to.x == from.x && to.y == from.y && to.w == from.w && to.h == from.h
+        }
+    }
+    assert (w.rect_of(skin_id()) ?? ui.Rect.zero()).w == MENU_W && !w.wants_frame()
+    w.prefer(.Instant)
+    for open in [false, true, false] {
+        take_in(mut s, if open { Msg.OpenFilter } else { Msg.CloseMenu })
+        w.invalidate()
+        let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
+        assert (w.rect_of(skin_id()) is .Some(_)) == open && !w.wants_frame()
+    }
+}

@@ -1,0 +1,104 @@
+/// What is done with a text letter by letter, word by word or line by line.
+namespace recipe
+
+/// The second column of the line of `list` whose first is `what`.
+pub fn looked_up(list: str, what: str) -> Option<str> {
+    for line in list.lines() {
+        let two: Vec<str> = [part.clone() for part in line.split("\t")]
+        if two.len() > 1u64 && two[0u64] == what { return .Some(two[1u64].clone()) }
+    }
+    .None
+}
+
+fn as_there(found: Map<str, str>, one: str) -> str { found.get_cloned(one.clone()) ?? found.get_cloned(one.lower()) ?? one.clone() }
+
+/// `text` with every letter, or every word, as `list` writes it. One that is not in it is looked for in lower case, and then stays.
+pub fn respelled(text: str, list: str, words: bool, between: str) -> str {
+    let found = Map.new<str, str>()
+    for line in list.lines() {
+        let two = line.split("\t")
+        if two.len() > 1u64 && !found.contains(two[0u64].clone()) { found.insert(two[0u64].clone(), two[1u64].clone()) }
+    }
+    let lines: Vec<str> = []
+    for line in text.lines() { lines.push(std.text.join([as_there(found, one) for one in if words { words_in(line) } else { letters_in(line) }], between)) }
+    std.text.join(lines, "\n")
+}
+
+pub fn letters_in(text: str) -> Vec<str> {
+    let out: Vec<str> = []
+    let from: u64 = 0
+    for (at, _) in text.char_indices() {
+        if at > from { out.push(text[from..at].clone()) }
+        from = at
+    }
+    if from < text.len() { out.push(text[from..].clone()) }
+    out
+}
+
+pub fn words_in(text: str) -> Vec<str> { [w.clone() for w in text.replace("\n", " ").replace("\t", " ").split(" ") if w.len() > 0u64] }
+
+pub fn backwards(text: str) -> str {
+    let all = letters_in(text)
+    std.text.join([all[all.len() - 1u64 - i].clone() for i in 0u64..all.len()], "")
+}
+
+/// The lines of `text` in another way: `sorted`, `reversed`, `unique`, `full` (without empty ones), `trimmed`, `numbered` or `shortest`.
+pub fn relined(text: str, how: str) -> str {
+    let all: Vec<str> = [l.clone() for l in text.lines()]
+    match how {
+        "sorted" => all.sort_by { a, b => if a.lower() < b.lower() { std.Ordering.Less } else if a.lower() > b.lower() { std.Ordering.Greater } else { std.Ordering.Equal } }
+        "shortest" => all.sort_by { a, b => if a.len() < b.len() { std.Ordering.Less } else if a.len() > b.len() { std.Ordering.Greater } else { std.Ordering.Equal } }
+        "reversed" => all = [all[all.len() - 1u64 - i].clone() for i in 0u64..all.len()]
+        "unique" => {
+            let seen = Map.new<str, bool>()
+            let once: Vec<str> = []
+            for l in all { if !seen.contains(l.clone()) {
+                seen.insert(l.clone(), true)
+                once.push(l.clone())
+            } }
+            all = once
+        }
+        "full" => all = [l.clone() for l in all if l.trim().len() > 0u64]
+        "trimmed" => all = [l.trim().clone() for l in all]
+        "numbered" => all = ["${i + 1u64}. ${all[i]}" for i in 0u64..all.len()]
+        _ => {}
+    }
+    std.text.join(all, "\n")
+}
+
+/// A whole number in another base, up to 36.
+pub fn in_base(said: str, base: u64) -> str {
+    let n = std.num.parse_u64(said) ?? return ""
+    if base < 2u64 || base > 36u64 { return "" }
+    if n == 0u64 { return "0" }
+    let out = ""
+    while n > 0u64 {
+        let d = n % base
+        out = "${"0123456789abcdefghijklmnopqrstuvwxyz"[d..d + 1u64]}$out"
+        n /= base
+    }
+    out
+}
+
+/// And back.
+pub fn from_base(said: str, base: u64) -> str {
+    if base < 2u64 || base > 36u64 || said.len() == 0u64 || said.len() > 64u64 { return "" }
+    let n: u64 = 0
+    for one in letters_in(said.lower()) {
+        let d = std.text.find("0123456789abcdefghijklmnopqrstuvwxyz", one) ?? return ""
+        if d >= base || n > (18446744073709551615u64 - d) / base { return "" }
+        n = n * base + d
+    }
+    "$n"
+}
+
+pub fn is_number(said: str) -> bool {
+    std.num.parse_f64(said) ?? return false
+    true
+}
+
+/// With `with` in front until it is `size` letters long: `7` as `007`.
+pub fn padded(said: str, size: u64, with: str) -> str {
+    let n = letters_in(said).len()
+    if n >= size || size > 1000u64 { said.clone() } else { "${with.repeat(size - n)}$said" }
+}

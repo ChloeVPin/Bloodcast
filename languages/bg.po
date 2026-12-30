@@ -871,12 +871,6 @@ msgstr "Всичко"
 msgid "Everything copied"
 msgstr "Всичко е копирано"
 
-#. The name of a script and how many of its questions are asked
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "{1}, {2} of {3}"
-msgstr "{1}, {2} от {3}"
-
 #, fuzzy
 msgid "Open it in your text editor"
 msgstr "Отворете го в текстовия си редактор"
@@ -905,6 +899,7 @@ msgstr "„{1}“ вече съществува"
 msgid "Default"
 msgstr "Стандартен"
 
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
 #, fuzzy
 msgid "Leave it empty"
 msgstr "Оставяне празно"
@@ -996,15 +991,15 @@ msgstr "Въведете какво да се постави в командат
 msgid "Type what to put into this snippet, then press {1}"
 msgstr "Въведете какво да се постави във фрагмента и натиснете {1}"
 
-#. A button: go on to the next question
-#, fuzzy
-msgid "Next"
-msgstr "Напред"
-
 #. A button: open what is selected
 #, fuzzy
 msgid "Open"
 msgstr "Отваряне"
+
+#. A button: go on to the next question
+#, fuzzy
+msgid "Next"
+msgstr "Напред"
 
 #. A button: run the command or script
 #, fuzzy
@@ -1110,6 +1105,11 @@ msgstr "Други отметки"
 #, fuzzy
 msgid "Mobile Bookmarks"
 msgstr "Отметки от мобилни устройства"
+
+#. What can be done with the result: opens a menu
+#, fuzzy
+msgid "Actions"
+msgstr "Действия"
 
 #. The answer to a sum that has none, such as 1/0
 #, fuzzy
@@ -1750,6 +1750,11 @@ msgstr "Цвят на кожата"
 
 #. What the empty search field says.
 #, fuzzy
+msgid "Extensions"
+msgstr "Разширения"
+
+#. What the empty search field says.
+#, fuzzy
 msgid "What’s New"
 msgstr "Какво ново"
 
@@ -1763,6 +1768,31 @@ msgstr "Търсене на снимки на екрана по име или д
 #, fuzzy
 msgid "Find a menu item of {1}"
 msgstr "Търсене в менютата на {1}"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Loading…"
+msgstr "Зареждане…"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Paused"
+msgstr "На пауза"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "No font for emoji"
+msgstr "Няма шрифт за емоджи"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Getting ready to read text"
+msgstr "Подготовка за четене на текст"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Reading text, {1} left"
+msgstr "Текстът се чете, остават {1}"
 
 #. A heading for examples of what can be typed: sums, units, dates
 #, fuzzy
@@ -1969,8 +1999,43 @@ msgstr "Ръководство за Bloodcast"
 msgid "Everything it can do, on GitHub"
 msgstr "Всичко, което може, в GitHub"
 
+#. End a menu with the way to the settings of the extension that `p` is in, if it has any.
+#, fuzzy
+msgid "Settings"
+msgstr "Настройки"
+
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
+msgid "Keep it as it is"
+msgstr "Остави както е"
+
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
+#, fuzzy
+msgid "Remove"
+msgstr "Премахване"
+
+#. Where to get what is asked for. It stands below the answers until something is typed.
+#. {1} is a name or a text of the user’s, left as it is: host[0u64..end]
+msgid "Get it at {1}"
+msgstr "Вземи от {1}"
+
+#. Keep what was answered, and use it from now on.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "Неуспешно запазване в {1}"
+
+#. A key that goes to the next part of the notes
+#, fuzzy
+msgid "Next Part"
+msgstr "Следваща част"
+
+#. The folders to choose from: those that everybody has, the ones with what is typed in their name, or those at the path that is typed.
+#, fuzzy
+msgid "Folders"
+msgstr "Папки"
+
 #. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#. {1} is words that are translated as well: owner_name(s)
+#. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "Could not finish with “{1}”"
 msgstr "Действието с „{1}“ не завърши"
@@ -1988,14 +2053,15 @@ msgstr "Няма нищо за показване"
 msgid "No results"
 msgstr "Няма резултати"
 
+#. {1} is a name or a text of the user’s, left as it is: head_of(q, 30u64)
+#, fuzzy
+msgid "Nothing here matches “{1}”"
+msgstr "Тук нищо не съвпада с „{1}“"
+
 #. Load the extensions that are there. What is not whole adds a line to `problems`.
 #. {1} is a name or a text of the user’s, left as it is: head_of(e.name, 60u64)
 msgid "The extension “{1}” can’t be used"
 msgstr "Разширението „{1}“ не може да се използва"
-
-#, fuzzy
-msgid "Could not start it. Try again"
-msgstr "Неуспешно стартиране. Опитайте отново"
 
 #. Ask for the new name of the file at `path`, beginning with the one it has.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(path), 40u64)
@@ -2056,11 +2122,6 @@ msgstr "Домашна папка"
 msgid "It is there now"
 msgstr "Файлът вече е тук"
 
-#. The folders to choose from: those that everybody has, the ones with what is typed in their name, or those at the path that is typed.
-#, fuzzy
-msgid "Folders"
-msgstr "Папки"
-
 #. What the message says when it is done.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(f.to), 60u64)
 #, fuzzy
@@ -2117,15 +2178,15 @@ msgstr "Неуспешно преместване на „{1}“{2}"
 msgid "Could not copy “{1}”{2}"
 msgstr "Неуспешно копиране на „{1}“{2}"
 
+#. Start the program of the extension that `t` says, with what came for it so far.
+#, fuzzy
+msgid "Could not start it. Try again"
+msgstr "Неуспешно стартиране. Опитайте отново"
+
 #. What the search over everything can be narrowed to, in the order of the menu: its bit, the filter's value and its name.
 #, fuzzy
 msgid "Apps"
 msgstr "Приложения"
-
-#. What the search over everything can be narrowed to, in the order of the menu: its bit, the filter's value and its name.
-#, fuzzy
-msgid "Settings"
-msgstr "Настройки"
 
 #. The kind of a result: a web address
 #, fuzzy
@@ -2726,10 +2787,100 @@ msgstr "macOS не го разреши. В System Settings щракнете въ
 msgid "Could not write to ~/.config/autostart"
 msgstr "Неуспешен запис в ~/.config/autostart"
 
-#. {1} is a name or a text of the user’s, left as it is: own_folder(state)
 #, fuzzy
-msgid "Could not save to {1}"
-msgstr "Неуспешно запазване в {1}"
+msgid "Code"
+msgstr "Код"
+
+#, fuzzy
+msgid "Tools"
+msgstr "Инструменти"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read the clipboard"
+msgstr "Четене на клипборда"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read selected text"
+msgstr "Четене на избрания текст"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Contact website"
+msgstr "Връзка със сайт"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Control app"
+msgstr "Управление на приложение"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Run a command"
+msgstr "Изпълнение на команда"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read and change files"
+msgstr "Четене и промяна на файлове"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read files"
+msgstr "Четене на файлове"
+
+#. The chosen keyboard layout, which is no longer installed
+#, fuzzy
+msgid "Unavailable"
+msgstr "Недостъпна"
+
+#, fuzzy
+msgid "The marketplace opens soon"
+msgstr "Магазинът за разширения отваря скоро"
+
+#. Sections have their own order. Search the precomputed text, including keywords of every command.
+#, fuzzy
+msgid "Update available"
+msgstr "Има актуализация"
+
+#. Sections have their own order. Search the precomputed text, including keywords of every command.
+#, fuzzy
+msgid "Installed"
+msgstr "Инсталирани"
+
+#. Sections have their own order. Search the precomputed text, including keywords of every command.
+#, fuzzy
+msgid "Updates"
+msgstr "Обновявания"
+
+#. Permission scopes are shown in full. A long path continues on the next row.
+#, fuzzy
+msgid "Update"
+msgstr "Обнови"
+
+#. Permission scopes are shown in full. A long path continues on the next row.
+#, fuzzy
+msgid "Install"
+msgstr "Инсталирай"
+
+#. Permission scopes are shown in full. A long path continues on the next row.
+#, fuzzy
+msgid "Permissions"
+msgstr "Разрешения"
+
+#, fuzzy
+msgid "Trash its files, settings and secrets too?"
+msgstr "И файловете, настройките и тайните в кошчето?"
+
+#, fuzzy
+msgid "Could not install the extension"
+msgstr "Разширението не може да се инсталира"
+
+#. {1} is a name or a text of the user’s, left as it is: e.name
+#, fuzzy
+msgid "Installed “{1}”"
+msgstr "„{1}“ е инсталирано"
 
 #, fuzzy
 msgid "Install the package wordnet to look words up"
@@ -3196,6 +3347,11 @@ msgstr "Намерете бележка или напишете нова"
 #, fuzzy
 msgid "Find something to try"
 msgstr "Намерете какво да опитате"
+
+#. What the empty search field says.
+#, fuzzy
+msgid "Find an extension"
+msgstr "Търсене на разширение"
 
 #, fuzzy
 msgid "Empty Trash"
@@ -3772,7 +3928,7 @@ msgstr "Целият Mac"
 msgid "This whole computer"
 msgstr "Целият компютър"
 
-#. What stands in the row of `item` from its last run, in the user's language, or `""`.
+#. What stands behind the name of `item`: what an extension says it is, or what a command printed last, in the user’s language.
 #, fuzzy
 msgid "Running…"
 msgstr "Изпълнява се…"
@@ -4440,11 +4596,6 @@ msgstr "Запазване на текущата"
 msgid "Switch to Latin"
 msgstr "Превключване към латиница"
 
-#. The chosen keyboard layout, which is no longer installed
-#, fuzzy
-msgid "Unavailable"
-msgstr "Недостъпна"
-
 #. A setting: which keyboard layout is in use while the search is open
 #, fuzzy
 msgid "Keyboard layout on open"
@@ -4521,10 +4672,6 @@ msgstr "Най-новите, общо до {1} MB"
 #, fuzzy
 msgid "Forget each copy"
 msgstr "Забравяне на всяко копие"
-
-#, fuzzy
-msgid "Remove"
-msgstr "Премахване"
 
 #, fuzzy
 msgid "No apps"
@@ -5747,11 +5894,6 @@ msgstr "{1}:{2} минути на {3}"
 msgid "So far"
 msgstr "Дотук"
 
-#. The row that does what the button in the footer does, for the keyboard.
-#, fuzzy
-msgid "Update available"
-msgstr "Има актуализация"
-
 #. What Settings says about it.
 #. {1} is a name or a text of the user’s, left as it is: newer
 #, fuzzy
@@ -5777,6 +5919,11 @@ msgstr "Няма връзка с GitHub. До един час ще има нов
 #, fuzzy
 msgid "You have the latest version"
 msgstr "Имате последната версия"
+
+#. What Return does where nothing is selected, or `""`.
+#, fuzzy
+msgid "Try Again"
+msgstr "Нов опит"
 
 #, fuzzy
 msgid "Still reading your screenshots"
@@ -5813,11 +5960,6 @@ msgstr "Още няма снимки на екрана"
 #, fuzzy
 msgid "No snippets yet"
 msgstr "Още няма фрагменти"
-
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "No font for emoji"
-msgstr "Няма шрифт за емоджи"
 
 #, fuzzy
 msgid "No open windows"
@@ -5889,11 +6031,6 @@ msgstr "Никоя ваша програма не слуша на порт"
 msgid "No program of yours listens on port {1}"
 msgstr "Никоя ваша програма не слуша на порт {1}"
 
-#. {1} is a name or a text of the user’s, left as it is: head_of(q, 30u64)
-#, fuzzy
-msgid "Nothing here matches “{1}”"
-msgstr "Тук нищо не съвпада с „{1}“"
-
 #. {1} is words that are translated as well: s.os.press("⌘,")
 #, fuzzy
 msgid "Press {1} to turn it on in Settings"
@@ -5948,35 +6085,19 @@ msgstr "Тук се появява това, което отваряте във 
 msgid "Programs that you started appear here"
 msgstr "Тук се появяват програмите, които сте стартирали"
 
+#, fuzzy
+msgid "The list of extensions could not be loaded"
+msgstr "Списъкът с разширения не можа да се зареди"
+
 #. What can be typed: 20% of 150 and 500 km to mi are typed in English: leave them
 #, fuzzy
 msgid "Try an app name, 20% of 150, or 500 km to mi"
 msgstr "Опитайте с име на приложение, 20% of 150 или 500 km to mi"
 
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "Paused"
-msgstr "На пауза"
-
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "Getting ready to read text"
-msgstr "Подготовка за четене на текст"
-
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "Reading text, {1} left"
-msgstr "Текстът се чете, остават {1}"
-
 #. Read aloud after the answer to a sum
 #, fuzzy
 msgid "answer"
 msgstr "отговор"
-
-#. A key that goes to the next part of the notes
-#, fuzzy
-msgid "Next Part"
-msgstr "Следваща част"
 
 #. A button that lists the versions whose notes can be read
 #, fuzzy
@@ -5987,11 +6108,6 @@ msgstr "Версии"
 #, fuzzy
 msgid "Open on GitHub"
 msgstr "Отваряне в GitHub"
-
-#. What can be done with the result: opens a menu
-#, fuzzy
-msgid "Actions"
-msgstr "Действия"
 
 #. A key that goes back
 #, fuzzy
@@ -6062,6 +6178,13 @@ msgstr "Празна"
 #, fuzzy
 msgid "Only hidden files"
 msgstr "Само скрити файлове"
+
+#. The name of a script and how many of its questions are asked
+#. {1} is a name or a text of the user’s, left as it is: section
+#. {3} is a name or a text of the user’s, left as it is: n + left_out
+#, fuzzy
+msgid "{1}, {2} of {3}"
+msgstr "{1}, {2} от {3}"
 
 #. The folder of the typed path and those in it, each with its section, while the palette asks for a folder.
 #, fuzzy
@@ -7157,6 +7280,10 @@ msgstr "Bloodcast използва това за системните дейст
 #, fuzzy
 msgid "Bloodcast shows your files and screenshots, and reads the text in screenshots on this Mac."
 msgstr "Bloodcast показва вашите файлове и снимки на екрана и чете текста в снимките на екрана на този Mac."
+
+#. Said by macOS when it asks for the permission
+msgid "Your extensions can talk to devices in your network, such as lamps."
+msgstr "Разширенията ви могат да общуват с устройства във вашата мрежа, например лампи."
 
 #. The language, as in: translate good morning to arabic
 msgid "Arabic"

@@ -855,21 +855,6 @@ static void draw_image(CGContextRef c, NSImage *image, NSRect at) {
     NSGraphicsContext.currentContext = before;
 }
 
-// The interface icons, as SVG by name.
-static const struct { const char *name, *svg; } k_icons[] = {
-#include "../own.inc"
-#include "../drawn.inc"
-#include "../icons.inc"
-};
-
-NSImage *bloodcast_icon_named(NSString *name) {
-    for (size_t i = 0; i < sizeof k_icons / sizeof *k_icons; i++) {
-        if (![name isEqualToString:@(k_icons[i].name)]) continue;
-        return [[NSImage alloc] initWithData:[NSData dataWithBytes:k_icons[i].svg length:strlen(k_icons[i].svg)]];
-    }
-    return nil;
-}
-
 // Menus. Blood builds a menu bar (app, Edit, View, Window) with its first window and keeps pointers into the
 // Edit and Window menus, so rows are added to that bar and it is never replaced.
 #define ROW_REMOVED 8

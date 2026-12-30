@@ -21,6 +21,7 @@ install -Dsm755 bloodcast "$ROOT/bin/bloodcast"
 install -Dm644 assets/linux/bloodcast.desktop "$ROOT/share/applications/bloodcast.desktop"
 install -Dm644 assets/icon.png "$ROOT/share/icons/hicolor/512x512/apps/bloodcast.png"
 install -Dm644 assets/linux/Inter.ttf "$ROOT/share/bloodcast/Inter.ttf"
+scripts/make-recipe.sh "$ROOT/share/bloodcast/recipe"
 python3 scripts/texts.py pack "$ROOT/share/bloodcast/languages"
 install -Dm644 assets/linux/bloodcast-symbolic.svg "$ROOT/share/icons/hicolor/symbolic/apps/bloodcast-symbolic.svg"
 install -Dm644 -t "$ROOT/share/doc/bloodcast" LICENSE THIRD_PARTY.md
@@ -69,7 +70,7 @@ License: MIT
 URL: https://github.com/ChloeVPin/Bloodcast
 # Those that it opens by itself. The others are found in it.
 Requires: $(for LIB in EGL.so.1 GLESv2.so.2 X11.so.6 Xext.so.6 fontconfig.so.1 freetype.so.6 harfbuzz.so.0 wayland-egl.so.1; do printf 'lib%s()(64bit) ' "$LIB"; done)
-Recommends: google-noto-color-emoji-fonts, gstreamer1-plugins-base, gstreamer1-plugins-good, mesa-dri-drivers, tesseract, xdg-desktop-portal
+Recommends: google-noto-color-emoji-fonts, gstreamer1-plugins-base, gstreamer1-plugins-good, libcurl.so.4()(64bit), mesa-dri-drivers, tesseract, xdg-desktop-portal
 Suggests: google-noto-sans-cjk-fonts, google-noto-sans-arabic-fonts, google-noto-sans-hebrew-fonts, google-noto-sans-devanagari-fonts, google-noto-sans-thai-fonts, libthai, wordnet
 # It is built already, and as small as it gets.
 %global debug_package %{nil}

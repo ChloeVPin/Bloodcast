@@ -883,12 +883,6 @@ msgstr "Sve"
 msgid "Everything copied"
 msgstr "Sve je kopirano"
 
-#. The name of a script and how many of its questions are asked
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "{1}, {2} of {3}"
-msgstr "{1}, {2} od {3}"
-
 #, fuzzy
 msgid "Open it in your text editor"
 msgstr "Otvorite u svojem uređivaču teksta"
@@ -917,6 +911,7 @@ msgstr "„{1}” već postoji"
 msgid "Default"
 msgstr "Zadano"
 
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
 #, fuzzy
 msgid "Leave it empty"
 msgstr "Ostavi prazno"
@@ -1008,15 +1003,15 @@ msgstr "Upišite što ide u ovu naredbu pa pritisnite {1}"
 msgid "Type what to put into this snippet, then press {1}"
 msgstr "Upišite što ide u ovaj isječak pa pritisnite {1}"
 
-#. A button: go on to the next question
-#, fuzzy
-msgid "Next"
-msgstr "Dalje"
-
 #. A button: open what is selected
 #, fuzzy
 msgid "Open"
 msgstr "Otvori"
+
+#. A button: go on to the next question
+#, fuzzy
+msgid "Next"
+msgstr "Dalje"
 
 #. A button: run the command or script
 #, fuzzy
@@ -1122,6 +1117,11 @@ msgstr "Ostale oznake"
 #, fuzzy
 msgid "Mobile Bookmarks"
 msgstr "Oznake na mobilnom uređaju"
+
+#. What can be done with the result: opens a menu
+#, fuzzy
+msgid "Actions"
+msgstr "Radnje"
 
 #. The answer to a sum that has none, such as 1/0
 #, fuzzy
@@ -1779,6 +1779,11 @@ msgstr "Boja kože"
 
 #. What the empty search field says.
 #, fuzzy
+msgid "Extensions"
+msgstr "Proširenja"
+
+#. What the empty search field says.
+#, fuzzy
 msgid "What’s New"
 msgstr "Što je novo"
 
@@ -1792,6 +1797,31 @@ msgstr "Pronađi slike zaslona po nazivu ili danu"
 #, fuzzy
 msgid "Find a menu item of {1}"
 msgstr "Pronađi stavku izbornika: {1}"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Loading…"
+msgstr "Učitavanje…"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Paused"
+msgstr "Pauzirano"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "No font for emoji"
+msgstr "Nema fonta za emojije"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Getting ready to read text"
+msgstr "Priprema za čitanje teksta"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Reading text, {1} left"
+msgstr "Čitanje teksta, preostalo: {1}"
 
 #. A heading for examples of what can be typed: sums, units, dates
 #, fuzzy
@@ -1998,8 +2028,43 @@ msgstr "Vodič za Bloodcast"
 msgid "Everything it can do, on GitHub"
 msgstr "Sve što može, na GitHubu"
 
+#. End a menu with the way to the settings of the extension that `p` is in, if it has any.
+#, fuzzy
+msgid "Settings"
+msgstr "Postavke"
+
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
+msgid "Keep it as it is"
+msgstr "Ostavi kako jest"
+
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
+#, fuzzy
+msgid "Remove"
+msgstr "Ukloni"
+
+#. Where to get what is asked for. It stands below the answers until something is typed.
+#. {1} is a name or a text of the user’s, left as it is: host[0u64..end]
+msgid "Get it at {1}"
+msgstr "Nabavi na {1}"
+
+#. Keep what was answered, and use it from now on.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "Spremanje u {1} nije uspjelo"
+
+#. A key that goes to the next part of the notes
+#, fuzzy
+msgid "Next Part"
+msgstr "Sljedeći dio"
+
+#. The folders to choose from: those that everybody has, the ones with what is typed in their name, or those at the path that is typed.
+#, fuzzy
+msgid "Folders"
+msgstr "Mape"
+
 #. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#. {1} is words that are translated as well: owner_name(s)
+#. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "Could not finish with “{1}”"
 msgstr "„{1}” nije dovršeno"
@@ -2017,14 +2082,15 @@ msgstr "Nema ničega za prikaz"
 msgid "No results"
 msgstr "Nema rezultata"
 
+#. {1} is a name or a text of the user’s, left as it is: head_of(q, 30u64)
+#, fuzzy
+msgid "Nothing here matches “{1}”"
+msgstr "Ništa ovdje ne odgovara upitu „{1}”"
+
 #. Load the extensions that are there. What is not whole adds a line to `problems`.
 #. {1} is a name or a text of the user’s, left as it is: head_of(e.name, 60u64)
 msgid "The extension “{1}” can’t be used"
 msgstr "Proširenje „{1}” ne može se koristiti"
-
-#, fuzzy
-msgid "Could not start it. Try again"
-msgstr "Pokretanje nije uspjelo. Pokušajte ponovno"
 
 #. Ask for the new name of the file at `path`, beginning with the one it has.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(path), 40u64)
@@ -2085,11 +2151,6 @@ msgstr "Osobna mapa"
 msgid "It is there now"
 msgstr "Već je ovdje"
 
-#. The folders to choose from: those that everybody has, the ones with what is typed in their name, or those at the path that is typed.
-#, fuzzy
-msgid "Folders"
-msgstr "Mape"
-
 #. What the message says when it is done.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(f.to), 60u64)
 #, fuzzy
@@ -2146,15 +2207,15 @@ msgstr "Premještanje „{1}” nije uspjelo{2}"
 msgid "Could not copy “{1}”{2}"
 msgstr "Kopiranje „{1}” nije uspjelo{2}"
 
+#. Start the program of the extension that `t` says, with what came for it so far.
+#, fuzzy
+msgid "Could not start it. Try again"
+msgstr "Pokretanje nije uspjelo. Pokušajte ponovno"
+
 #. What the search over everything can be narrowed to, in the order of the menu: its bit, the filter's value and its name.
 #, fuzzy
 msgid "Apps"
 msgstr "Aplikacije"
-
-#. What the search over everything can be narrowed to, in the order of the menu: its bit, the filter's value and its name.
-#, fuzzy
-msgid "Settings"
-msgstr "Postavke"
 
 #. The kind of a result: a web address
 #, fuzzy
@@ -2757,10 +2818,100 @@ msgstr "macOS to nije dozvolio. U Postavkama sustava kliknite + i odaberite Bloo
 msgid "Could not write to ~/.config/autostart"
 msgstr "Zapisivanje u ~/.config/autostart nije uspjelo"
 
-#. {1} is a name or a text of the user’s, left as it is: own_folder(state)
 #, fuzzy
-msgid "Could not save to {1}"
-msgstr "Spremanje u {1} nije uspjelo"
+msgid "Code"
+msgstr "Kod"
+
+#, fuzzy
+msgid "Tools"
+msgstr "Alati"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read the clipboard"
+msgstr "Čitanje međuspremnika"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read selected text"
+msgstr "Čitanje odabranog teksta"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Contact website"
+msgstr "Povezivanje sa stranicom"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Control app"
+msgstr "Upravljanje aplikacijom"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Run a command"
+msgstr "Pokreni naredbu"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read and change files"
+msgstr "Čitanje i izmjena datoteka"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read files"
+msgstr "Čitanje datoteka"
+
+#. The chosen keyboard layout, which is no longer installed
+#, fuzzy
+msgid "Unavailable"
+msgstr "Nedostupno"
+
+#, fuzzy
+msgid "The marketplace opens soon"
+msgstr "Trgovina proširenjima uskoro se otvara"
+
+#. Sections have their own order. Search the precomputed text, including keywords of every command.
+#, fuzzy
+msgid "Update available"
+msgstr "Dostupno je ažuriranje"
+
+#. Sections have their own order. Search the precomputed text, including keywords of every command.
+#, fuzzy
+msgid "Installed"
+msgstr "Instalirana"
+
+#. Sections have their own order. Search the precomputed text, including keywords of every command.
+#, fuzzy
+msgid "Updates"
+msgstr "Ažuriranja"
+
+#. Permission scopes are shown in full. A long path continues on the next row.
+#, fuzzy
+msgid "Update"
+msgstr "Ažuriraj"
+
+#. Permission scopes are shown in full. A long path continues on the next row.
+#, fuzzy
+msgid "Install"
+msgstr "Instaliraj"
+
+#. Permission scopes are shown in full. A long path continues on the next row.
+#, fuzzy
+msgid "Permissions"
+msgstr "Dozvole"
+
+#, fuzzy
+msgid "Trash its files, settings and secrets too?"
+msgstr "U smeće i datoteke, postavke i tajne podatke?"
+
+#, fuzzy
+msgid "Could not install the extension"
+msgstr "Nije moguće instalirati proširenje"
+
+#. {1} is a name or a text of the user’s, left as it is: e.name
+#, fuzzy
+msgid "Installed “{1}”"
+msgstr "Instalirano je „{1}”"
 
 #, fuzzy
 msgid "Install the package wordnet to look words up"
@@ -3227,6 +3378,11 @@ msgstr "Pronađi bilješku ili napiši novu"
 #, fuzzy
 msgid "Find something to try"
 msgstr "Pronađi nešto za isprobavanje"
+
+#. What the empty search field says.
+#, fuzzy
+msgid "Find an extension"
+msgstr "Pronađi proširenje"
 
 #, fuzzy
 msgid "Empty Trash"
@@ -3803,7 +3959,7 @@ msgstr "Cijeli ovaj Mac"
 msgid "This whole computer"
 msgstr "Cijelo ovo računalo"
 
-#. What stands in the row of `item` from its last run, in the user's language, or `""`.
+#. What stands behind the name of `item`: what an extension says it is, or what a command printed last, in the user’s language.
 #, fuzzy
 msgid "Running…"
 msgstr "Izvodi se…"
@@ -4478,11 +4634,6 @@ msgstr "Zadrži trenutačni"
 msgid "Switch to Latin"
 msgstr "Prebaci na latinični"
 
-#. The chosen keyboard layout, which is no longer installed
-#, fuzzy
-msgid "Unavailable"
-msgstr "Nedostupno"
-
 #. A setting: which keyboard layout is in use while the search is open
 #, fuzzy
 msgid "Keyboard layout on open"
@@ -4560,10 +4711,6 @@ msgstr "Najnovije, zajedno do {1} MB"
 #, fuzzy
 msgid "Forget each copy"
 msgstr "Zaboravi svaku kopiju"
-
-#, fuzzy
-msgid "Remove"
-msgstr "Ukloni"
 
 #, fuzzy
 msgid "No apps"
@@ -5789,11 +5936,6 @@ msgstr "{1}:{2} min/{3}"
 msgid "So far"
 msgstr "Zasad"
 
-#. The row that does what the button in the footer does, for the keyboard.
-#, fuzzy
-msgid "Update available"
-msgstr "Dostupno je ažuriranje"
-
 #. What Settings says about it.
 #. {1} is a name or a text of the user’s, left as it is: newer
 #, fuzzy
@@ -5819,6 +5961,11 @@ msgstr "GitHub nije dostupan. Novi pokušaj slijedi unutar sat vremena"
 #, fuzzy
 msgid "You have the latest version"
 msgstr "Imate najnoviju verziju"
+
+#. What Return does where nothing is selected, or `""`.
+#, fuzzy
+msgid "Try Again"
+msgstr "Pokušaj ponovno"
 
 #, fuzzy
 msgid "Still reading your screenshots"
@@ -5855,11 +6002,6 @@ msgstr "Još nema slika zaslona"
 #, fuzzy
 msgid "No snippets yet"
 msgstr "Još nema isječaka"
-
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "No font for emoji"
-msgstr "Nema fonta za emojije"
 
 #, fuzzy
 msgid "No open windows"
@@ -5931,11 +6073,6 @@ msgstr "Nijedan vaš program ne sluša ni na jednom portu"
 msgid "No program of yours listens on port {1}"
 msgstr "Nijedan vaš program ne sluša na portu {1}"
 
-#. {1} is a name or a text of the user’s, left as it is: head_of(q, 30u64)
-#, fuzzy
-msgid "Nothing here matches “{1}”"
-msgstr "Ništa ovdje ne odgovara upitu „{1}”"
-
 #. {1} is words that are translated as well: s.os.press("⌘,")
 #, fuzzy
 msgid "Press {1} to turn it on in Settings"
@@ -5990,35 +6127,19 @@ msgstr "Ovdje se pojavljuje ono što otvorite u aplikacijama VS Code, Cursor, In
 msgid "Programs that you started appear here"
 msgstr "Ovdje se pojavljuju programi koje ste pokrenuli"
 
+#, fuzzy
+msgid "The list of extensions could not be loaded"
+msgstr "Nije moguće učitati popis proširenja"
+
 #. What can be typed: 20% of 150 and 500 km to mi are typed in English: leave them
 #, fuzzy
 msgid "Try an app name, 20% of 150, or 500 km to mi"
 msgstr "Isprobajte naziv aplikacije, 20% of 150 ili 500 km to mi"
 
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "Paused"
-msgstr "Pauzirano"
-
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "Getting ready to read text"
-msgstr "Priprema za čitanje teksta"
-
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "Reading text, {1} left"
-msgstr "Čitanje teksta, preostalo: {1}"
-
 #. Read aloud after the answer to a sum
 #, fuzzy
 msgid "answer"
 msgstr "odgovor"
-
-#. A key that goes to the next part of the notes
-#, fuzzy
-msgid "Next Part"
-msgstr "Sljedeći dio"
 
 #. A button that lists the versions whose notes can be read
 #, fuzzy
@@ -6029,11 +6150,6 @@ msgstr "Verzije"
 #, fuzzy
 msgid "Open on GitHub"
 msgstr "Otvori na GitHubu"
-
-#. What can be done with the result: opens a menu
-#, fuzzy
-msgid "Actions"
-msgstr "Radnje"
 
 #. A key that goes back
 #, fuzzy
@@ -6104,6 +6220,13 @@ msgstr "Prazno"
 #, fuzzy
 msgid "Only hidden files"
 msgstr "Samo skrivene datoteke"
+
+#. The name of a script and how many of its questions are asked
+#. {1} is a name or a text of the user’s, left as it is: section
+#. {3} is a name or a text of the user’s, left as it is: n + left_out
+#, fuzzy
+msgid "{1}, {2} of {3}"
+msgstr "{1}, {2} od {3}"
 
 #. The folder of the typed path and those in it, each with its section, while the palette asks for a folder.
 #, fuzzy
@@ -7199,6 +7322,10 @@ msgstr "Bloodcast to koristi za radnje sustava koje odaberete, kao što su praž
 #, fuzzy
 msgid "Bloodcast shows your files and screenshots, and reads the text in screenshots on this Mac."
 msgstr "Bloodcast prikazuje vaše datoteke i slike zaslona te čita tekst na slikama zaslona na ovom Macu."
+
+#. Said by macOS when it asks for the permission
+msgid "Your extensions can talk to devices in your network, such as lamps."
+msgstr "Vaša proširenja mogu razgovarati s uređajima u vašoj mreži, primjerice svjetiljkama."
 
 #. The language, as in: translate good morning to arabic
 msgid "Arabic"

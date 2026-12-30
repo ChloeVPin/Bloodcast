@@ -13,7 +13,7 @@ fn finish(mut s: State, ok: bool, problem: str) {
 
 fn put_on_clipboard(mut s: State, mut sh: ui.Window, text: str) needs { ui.WindowHost, Native } {
     let ok = sh.clipboard_write(text)
-    if ok && s.chance.secret.len() > 0u64 && text == s.chance.secret { Native.mark_secret() }
+    if ok && is_hidden(s, text) { Native.mark_secret() }
     // This change is ours: it must not come back as something the user copied.
     if ok { s.clip_stamp = Native.clipboard_stamp() }
     finish(mut s, ok, "Could not copy it. Try again")
@@ -131,6 +131,7 @@ priv fn readiness(s: State, act: Action) -> u64 needs { Native } {
 /// What to do now: what was chosen since the last turn, or what was held back until it had all it needs. Nothing goes on while the
 /// keyboard is `away`, until it is known whether the user left.
 fn next_action(mut s: State, away: bool) -> Action needs { Native } {
+    if s.action is .None && s.windows.held is .None { next_delivery(mut s) }
     let act = s.action.clone()
     s.action = .None
     if !(act is .None) {
@@ -311,7 +312,7 @@ fn is_own(s: State, path: str) -> bool { s.own_dir.len() > 0u64 && path.starts_w
 fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys.Env, std.sys.Random } {
     match move act {
         // Views are opened, and questions asked, by `update` itself.
-        .None | .Go(_) | .Look { .. } | .Ask(_) | .Answer(_) | .Enter(_) | .Errand(_) => {}
+        .None | .Go(_) | .Look { .. } | .Ask(_) | .Answer(_) | .Enter(_) | .Errand(_) | .Market { .. } => {}
         .Fill(t) => fill_and_use(mut s, mut sh, t),
         .MakeScript(name) => make_script(mut s, name),
         .SaveSnippet { name, text } => save_snippet(mut s, name, text),
@@ -368,9 +369,10 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
         }
         .OpenWith { path, app } => finish(mut s, Native.open_with(path, app) == 1u64, gone(path)),
         .Trash(path) => {
-            if Native.trash(path) == 1u64 {
+            if trash_chosen(s, path) {
                 s.look.found.retain(|f| f.path != path)
                 left_folder(mut s, path)
+                market_removed(mut s, path)
                 let gone: Vec<str> = [n.file.clone() for n in s.snippets if snippet_file(s, n) == path]
                 s.snippets.retain(|n| !gone.contains(n.file))
                 let dropped: Vec<str> = [n.file.clone() for n in s.notes.all if note_path(s, n) == path]
@@ -383,7 +385,6 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
             s.dirty = true
         }
         .AllowPaste => {
-            // The settings window says what to do in System Settings.
             s.pane.page = .General
             s.pane.show = true
             s.pane.want_paste = true
@@ -483,7 +484,7 @@ fn read_printed(mut s: State) needs { Native } {
 const QUICK_NS: u64 = 300000000
 
 /// Take what commands print since the last turn, and see which have ended.
-fn poll_printed(mut s: State, mut sh: ui.Window, visible: bool) needs { ui.WindowHost, Native, std.sys.Clock } {
+fn poll_printed(mut s: State, mut sh: ui.Window, visible: bool) needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs } {
     // Looking at how much it is keeps what prints without end from filling the disk.
     for r in s.runs { if r.doing is .Showing | .Copying | .Telling | .Lining { let _ = Native.run_size(r.run) } }
     if s.jobs.len() > 0u64 { for run in forget_jobs(mut s, wall_seconds()) { Native.run_drop(run) } }
@@ -499,11 +500,9 @@ fn poll_printed(mut s: State, mut sh: ui.Window, visible: bool) needs { ui.Windo
         let before = s.notice.clone()
         s.notice = ""
         if s.thinking.run == run {
-            let t = Thinking { run, asked: s.thinking.asked.clone(), errand: s.thinking.errand }
-            let fed = s.thinking.fed
-            s.thinking = Thinking {}
             let text = printed_by(run).0
-            if fed || t.errand || !wants_more(mut s, t.asked, text) { take_told(mut s, t.asked, text, over % 256u64, t.errand) }
+            s.thinking.run = 0u64
+            extension_ended(mut s, text, over % 256u64)
             Native.run_drop(run)
         } else if s.showing.run == run {
             s.showing.over = true
@@ -574,6 +573,9 @@ fn poll_failures(mut s: State, visible: bool) needs { Native } {
     }
 }
 
+/// Whether the history leaves out what comes from the app in which it was copied last.
+pub fn is_skipped(s: State) -> bool { s.prefs.skip.any(|name| same_alias(skip_name(name), skip_name(s.clip_from))) }
+
 /// Add newly copied text to the history. Content marked secret by its app is never read. Returns
 /// whether there is a change that should be looked at again soon.
 fn poll_clipboard(mut s: State) -> bool needs { Native, std.sys.Clock } {
@@ -587,7 +589,7 @@ fn poll_clipboard(mut s: State) -> bool needs { Native, std.sys.Clock } {
     }
     let from = if stamp > 0 && stamp != s.clip_fresh { front_app(false) } else { "" }
     if !clipboard_turn(mut s, stamp, (std.sys.Clock.now() / 1000000u64).to_i64(), from) { return stamp != s.clip_stamp }
-    let skipped = s.prefs.skip.find_index(|name| same_alias(skip_name(name), skip_name(s.clip_from))) is .Some(_)
+    let skipped = is_skipped(s)
     if skipped && s.os is .Mac {
         s.clip_stamp = stamp
         return false

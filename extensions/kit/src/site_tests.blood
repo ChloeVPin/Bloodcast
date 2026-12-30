@@ -1,0 +1,11 @@
+namespace kit
+
+test "a site is asked first, and then its answer is there or why not" {
+    let r = Rows {}
+    assert get(mut r, Ask {}, "https://a.b/", "A") is .None && r.text == "fetch https://a.b/\n"
+    let done = Rows {}
+    assert get(mut done, Ask { came: [.Text("x")] }, "https://a.b/", "A") == .Some("x") && done.text == ""
+    let bad = Rows {}
+    assert get(mut bad, Ask { came: [.Failed(429)] }, "https://a.b/", "A") is .None && bad.text == "nothing A was asked too often. Wait a moment\n"
+    assert trouble(1, "A").contains("not reachable") && trouble(503, "A").contains("later")
+}

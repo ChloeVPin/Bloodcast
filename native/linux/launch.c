@@ -4,6 +4,7 @@
 #include "wayland-protocols.h"
 #include <ctype.h>
 #include <errno.h>
+#include "talk.h"
 #include <fcntl.h>
 #include <signal.h>
 #include <spawn.h>
@@ -248,6 +249,48 @@ static int unnamed_file(void) {
     return fd < 0 ? memfd_create("printed", MFD_CLOEXEC) : fd;
 }
 
+// A pipe could fill up while the child is still waiting for us. This also keeps secrets out of its command line.
+int bloodcast_input(const void *bytes, size_t len) {
+    int fd = memfd_create("input", MFD_CLOEXEC);
+    if (fd < 0) return -1;
+    for (size_t at = 0; at < len;) {
+        ssize_t n = write(fd, (const char *)bytes + at, len - at);
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) { close(fd); return -1; }
+        at += (size_t)n;
+    }
+    if (lseek(fd, 0, SEEK_SET) == 0) return fd;
+    close(fd);
+    return -1;
+}
+
+static uint64_t follow(pid_t pid, int fd, int kept, bool is_app) {
+    bool keep = kept >= 0;
+    Run *run = malloc(sizeof *run);
+    if (!run) abort();
+    uint64_t number = ++runs;
+    if (fd >= 0) {
+        *run = (Run){ number, bloodcast_now_ns(), pid, fd, keep, is_app };
+        if (keep) keep_run(number, pid, kept);
+        if (!is_app) under_way++;
+        fcntl(fd, F_SETFD, FD_CLOEXEC);
+        bloodcast_watch(fd, ended, run);
+    } else {
+        free(run);
+        if (kept >= 0) close(kept);
+    }
+    return number;
+}
+
+uint64_t bloodcast_follow_extension(int pid, int kept) {
+    int fd = (int)syscall(SYS_pidfd_open, pid, 0);
+    if (fd >= 0) return follow(pid, fd, kept, false);
+    kill(pid, SIGKILL);
+    while (waitpid(pid, NULL, 0) < 0 && errno == EINTR) {}
+    close(kept);
+    return 0;
+}
+
 // With `keep` 1 its output is kept for `bloodcast_run_read`, with 2 its error messages too. It reads from `in`, or with -1
 // from nothing.
 static uint64_t spawn(char *const *argv, const char *folder, const char *unit, bool is_app, uint64_t keep, int in) {
@@ -297,21 +340,7 @@ static uint64_t spawn(char *const *argv, const char *folder, const char *unit, b
     }
     own_scope(pid, unit);
 
-    Run *run = malloc(sizeof *run);
-    int fd = (int)syscall(SYS_pidfd_open, pid, 0);
-    uint64_t number = ++runs;
-    if (run && fd >= 0) {
-        *run = (Run){ number, bloodcast_now_ns(), pid, fd, keep, is_app };
-        if (keep) keep_run(number, pid, kept);
-        if (!is_app) under_way++;
-        fcntl(fd, F_SETFD, FD_CLOEXEC);
-        bloodcast_watch(fd, ended, run);
-    } else {
-        free(run);
-        if (fd >= 0) close(fd);
-        if (kept >= 0) close(kept);
-    }
-    return number;
+    return follow(pid, (int)syscall(SYS_pidfd_open, pid, 0), kept, is_app);
 }
 
 uint64_t bloodcast_spawn(char *const *argv, const char *folder, const char *unit, bool is_app) { return spawn(argv, folder, unit, is_app, 0, -1); }
@@ -331,6 +360,112 @@ void bloodcast_adopt(void) {
         bloodcast_watch(fd, ended, run);
     }
     free(list);
+}
+
+// --- Tools named by an extension. Watch both ends of the work: a tool may close its output long before it ends,
+// or leave it open in another process. In neither case should Bloodcast wait for it on the main thread.
+struct Tool {
+    pid_t pid;
+    int process, pipe;
+    bool failed;
+    Text body;
+    Fetched done;
+    void *data;
+};
+
+static void finish(Tool *t) {
+    if (t->process >= 0 || t->pipe >= 0) return;
+    t->done(&t->body, t->failed ? 0 : 200, t->data);
+    free(t->body.data);
+    free(t);
+    bloodcast_wake_loop();
+}
+
+static void close_watch(int *fd) {
+    if (*fd < 0) return;
+    bloodcast_unwatch(*fd);
+    close(*fd);
+    *fd = -1;
+}
+
+void bloodcast_cancel_tool(Tool *t) {
+    t->failed = true;
+    if (t->process >= 0) kill(-t->pid, SIGKILL);
+    close_watch(&t->pipe);
+    finish(t);
+}
+
+static void tool_ended(void *data) {
+    Tool *t = data;
+    int status = 1;
+    while (waitpid(t->pid, &status, 0) < 0 && errno == EINTR) {}
+    close_watch(&t->process);
+    if (status) bloodcast_cancel_tool(t);
+    else finish(t);
+}
+
+static void tool_said(void *data) {
+    Tool *t = data;
+    char bytes[16384];
+    ssize_t n = read(t->pipe, bytes, sizeof bytes);
+    if (n < 0 && errno == EINTR) return;
+    if (n < 0 || t->body.len + (size_t)n > MOST_CAME) { bloodcast_cancel_tool(t); return; }
+    if (n > 0) bloodcast_add_bytes(&t->body, bytes, (size_t)n);
+    else {
+        close_watch(&t->pipe);
+        finish(t);
+    }
+}
+
+static bool start_tool(pid_t *pid, int folder, int in, int out, char **argv) {
+    static const char *const dirs[] = { "/usr/bin", "/bin", "/usr/sbin", "/sbin", "/usr/local/bin", NULL };
+    posix_spawn_file_actions_t files;
+    posix_spawnattr_t how;
+    if (posix_spawnattr_init(&how)) return false;
+    bool started = false;
+    if (!posix_spawn_file_actions_init(&files)) {
+        if (!posix_spawnattr_setflags(&how, POSIX_SPAWN_SETSID) &&
+            !posix_spawn_file_actions_adddup2(&files, in, 0) &&
+            !posix_spawn_file_actions_adddup2(&files, out, 1) &&
+            !posix_spawn_file_actions_addopen(&files, 2, "/dev/null", O_WRONLY, 0) &&
+            (folder == AT_FDCWD || !posix_spawn_file_actions_addfchdir_np(&files, folder)) &&
+            !posix_spawn_file_actions_addclosefrom_np(&files, 3)) {
+            for (int i = 0; dirs[i]; i++) {
+                char *path = bloodcast_format("%s/%s", dirs[i], argv[0]);
+                bool found = !access(path, X_OK);
+                if (found) started = !posix_spawn(pid, path, &files, &how, argv, environ);
+                free(path);
+                if (found) break;
+            }
+        }
+        posix_spawn_file_actions_destroy(&files);
+    }
+    posix_spawnattr_destroy(&how);
+    return started;
+}
+
+Tool *bloodcast_tool(int folder, const char *input, char **argv, Fetched done, void *data) {
+    int in = bloodcast_input(input, strlen(input)), ends[2];
+    if (in < 0) return NULL;
+    if (pipe2(ends, O_CLOEXEC)) { close(in); return NULL; }
+    pid_t pid;
+    bool started = start_tool(&pid, folder, in, ends[1], argv);
+    close(in);
+    close(ends[1]);
+    if (!started) { close(ends[0]); return NULL; }
+    int fd = (int)syscall(SYS_pidfd_open, pid, 0);
+    if (fd < 0) {
+        kill(-pid, SIGKILL);
+        while (waitpid(pid, NULL, 0) < 0 && errno == EINTR) {}
+        close(ends[0]);
+        return NULL;
+    }
+    Tool *t = calloc(1, sizeof *t);
+    if (!t) abort();
+    *t = (Tool){ .pid = pid, .process = fd, .pipe = ends[0], .done = done, .data = data };
+    bloodcast_watch(fd, tool_ended, t);
+    bloodcast_watch(t->pipe, tool_said, t);
+    return t;
 }
 
 // --- Exec lines
@@ -642,39 +777,6 @@ uint64_t bloodcast_run(uint64_t own_rights, uint64_t keep, const uint8_t *comman
     char *text = bloodcast_text_of(command, len);
     uint64_t run = spawn((char *[]){ usual_shell(), "-lc", text, NULL }, NULL, "command", false, keep, -1);
     free(text);
-    return run;
-}
-
-static uint64_t run_program(const uint8_t *parts, size_t len, int in) {
-    char *argv[16];
-    size_t n = 0;
-    if (!len || parts[0] != '/' || parts[len - 1]) return 0;
-    for (size_t at = 0; at < len; at += strlen((const char *)parts + at) + 1) {
-        if (n == 15) return 0;
-        argv[n++] = (char *)parts + at;
-    }
-    argv[n] = NULL;
-    return spawn(argv, NULL, "extension", false, 1, in);
-}
-
-// Runs a program without a shell: its path and what it is given, each ended by a zero byte. Its output is kept.
-// Returns its run number, or 0 when it did not start.
-uint64_t bloodcast_run_program(const uint8_t *parts, size_t len) { return run_program(parts, len, -1); }
-
-// The same, and it can read what `bloodcast_get` got, which is forgotten then.
-uint64_t bloodcast_run_fed(uint64_t first, uint64_t count, const uint8_t *parts, size_t len) {
-    Text all = bloodcast_gets_taken(first, count);
-    int in = unnamed_file();
-    size_t done = 0;
-    while (in >= 0 && done < all.len) {
-        ssize_t n = write(in, all.data + done, all.len - done);
-        if (n < 0 && errno == EINTR) continue;
-        if (n <= 0) break;
-        done += (size_t)n;
-    }
-    uint64_t run = in >= 0 && done == all.len && lseek(in, 0, SEEK_SET) == 0 ? run_program(parts, len, in) : 0;
-    if (in >= 0) close(in);
-    free(all.data);
     return run;
 }
 

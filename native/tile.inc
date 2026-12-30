@@ -56,5 +56,5 @@ static void put_on_tile(uint8_t *px, size_t side, float scale, bool light) {
     free(sign);
 }
 
-// Whether a sign in this color is for a light panel.
-static bool is_dark_ink(uint32_t ink) { return (ink >> 16 & 255) * 3 + (ink >> 8 & 255) * 6 + (ink & 255) < 1280; }
+// Whether a sign in this color is for a light panel. Above the color it can stand: 1 for a light one, 2 for a dark one.
+static bool is_dark_ink(uint32_t ink) { return ink >> 24 ? ink >> 24 == 1 : (ink >> 16 & 255) * 3 + (ink >> 8 & 255) * 6 + (ink & 255) < 1280; }

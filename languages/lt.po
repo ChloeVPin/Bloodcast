@@ -883,12 +883,6 @@ msgstr "Viskas"
 msgid "Everything copied"
 msgstr "Viskas nukopijuota"
 
-#. The name of a script and how many of its questions are asked
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "{1}, {2} of {3}"
-msgstr "{1}, {2} iš {3}"
-
 #, fuzzy
 msgid "Open it in your text editor"
 msgstr "Atidaryti teksto rengyklėje"
@@ -917,6 +911,7 @@ msgstr "„{1}“ jau yra"
 msgid "Default"
 msgstr "Numatytasis"
 
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
 #, fuzzy
 msgid "Leave it empty"
 msgstr "Palikti tuščią"
@@ -1008,15 +1003,15 @@ msgstr "Įveskite, ką įterpti į komandą, ir paspauskite {1}"
 msgid "Type what to put into this snippet, then press {1}"
 msgstr "Įveskite, ką įterpti į fragmentą, ir paspauskite {1}"
 
-#. A button: go on to the next question
-#, fuzzy
-msgid "Next"
-msgstr "Toliau"
-
 #. A button: open what is selected
 #, fuzzy
 msgid "Open"
 msgstr "Atidaryti"
+
+#. A button: go on to the next question
+#, fuzzy
+msgid "Next"
+msgstr "Toliau"
 
 #. A button: run the command or script
 #, fuzzy
@@ -1122,6 +1117,11 @@ msgstr "Kitos žymės"
 #, fuzzy
 msgid "Mobile Bookmarks"
 msgstr "Mobiliojo įrenginio žymės"
+
+#. What can be done with the result: opens a menu
+#, fuzzy
+msgid "Actions"
+msgstr "Veiksmai"
 
 #. The answer to a sum that has none, such as 1/0
 #, fuzzy
@@ -1779,6 +1779,11 @@ msgstr "Odos atspalvis"
 
 #. What the empty search field says.
 #, fuzzy
+msgid "Extensions"
+msgstr "Plėtiniai"
+
+#. What the empty search field says.
+#, fuzzy
 msgid "What’s New"
 msgstr "Kas naujo"
 
@@ -1792,6 +1797,31 @@ msgstr "Ieškokite ekrano nuotraukų pagal pavadinimą ar dieną"
 #, fuzzy
 msgid "Find a menu item of {1}"
 msgstr "Ieškokite „{1}“ meniu punkto"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Loading…"
+msgstr "Įkeliama…"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Paused"
+msgstr "Pristabdyta"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "No font for emoji"
+msgstr "Nėra jaustukų šrifto"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Getting ready to read text"
+msgstr "Ruošiamasi skaityti tekstą"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Reading text, {1} left"
+msgstr "Skaitomas tekstas, liko {1}"
 
 #. A heading for examples of what can be typed: sums, units, dates
 #, fuzzy
@@ -1998,8 +2028,43 @@ msgstr "„Bloodcast“ vadovas"
 msgid "Everything it can do, on GitHub"
 msgstr "Visos galimybės, „GitHub“ svetainėje"
 
+#. End a menu with the way to the settings of the extension that `p` is in, if it has any.
+#, fuzzy
+msgid "Settings"
+msgstr "Nustatymai"
+
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
+msgid "Keep it as it is"
+msgstr "Palikti, kaip yra"
+
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
+#, fuzzy
+msgid "Remove"
+msgstr "Pašalinti"
+
+#. Where to get what is asked for. It stands below the answers until something is typed.
+#. {1} is a name or a text of the user’s, left as it is: host[0u64..end]
+msgid "Get it at {1}"
+msgstr "Gauti čia: {1}"
+
+#. Keep what was answered, and use it from now on.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "Nepavyko įrašyti į {1}"
+
+#. A key that goes to the next part of the notes
+#, fuzzy
+msgid "Next Part"
+msgstr "Kita dalis"
+
+#. The folders to choose from: those that everybody has, the ones with what is typed in their name, or those at the path that is typed.
+#, fuzzy
+msgid "Folders"
+msgstr "Aplankai"
+
 #. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#. {1} is words that are translated as well: owner_name(s)
+#. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "Could not finish with “{1}”"
 msgstr "Nepavyko užbaigti naudojant „{1}“"
@@ -2017,14 +2082,15 @@ msgstr "Nėra ko rodyti"
 msgid "No results"
 msgstr "Rezultatų nėra"
 
+#. {1} is a name or a text of the user’s, left as it is: head_of(q, 30u64)
+#, fuzzy
+msgid "Nothing here matches “{1}”"
+msgstr "Pagal „{1}“ čia nieko nerasta"
+
 #. Load the extensions that are there. What is not whole adds a line to `problems`.
 #. {1} is a name or a text of the user’s, left as it is: head_of(e.name, 60u64)
 msgid "The extension “{1}” can’t be used"
 msgstr "Plėtinio „{1}“ naudoti negalima"
-
-#, fuzzy
-msgid "Could not start it. Try again"
-msgstr "Nepavyko paleisti. Bandykite dar kartą"
 
 #. Ask for the new name of the file at `path`, beginning with the one it has.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(path), 40u64)
@@ -2085,11 +2151,6 @@ msgstr "Namų aplankas"
 msgid "It is there now"
 msgstr "Failas jau čia"
 
-#. The folders to choose from: those that everybody has, the ones with what is typed in their name, or those at the path that is typed.
-#, fuzzy
-msgid "Folders"
-msgstr "Aplankai"
-
 #. What the message says when it is done.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(f.to), 60u64)
 #, fuzzy
@@ -2146,15 +2207,15 @@ msgstr "Nepavyko perkelti „{1}“{2}"
 msgid "Could not copy “{1}”{2}"
 msgstr "Nepavyko nukopijuoti „{1}“{2}"
 
+#. Start the program of the extension that `t` says, with what came for it so far.
+#, fuzzy
+msgid "Could not start it. Try again"
+msgstr "Nepavyko paleisti. Bandykite dar kartą"
+
 #. What the search over everything can be narrowed to, in the order of the menu: its bit, the filter's value and its name.
 #, fuzzy
 msgid "Apps"
 msgstr "Programos"
-
-#. What the search over everything can be narrowed to, in the order of the menu: its bit, the filter's value and its name.
-#, fuzzy
-msgid "Settings"
-msgstr "Nustatymai"
 
 #. The kind of a result: a web address
 #, fuzzy
@@ -2757,10 +2818,100 @@ msgstr "„macOS“ to neleido. „System Settings“ lange spustelėkite + ir p
 msgid "Could not write to ~/.config/autostart"
 msgstr "Nepavyko įrašyti į ~/.config/autostart"
 
-#. {1} is a name or a text of the user’s, left as it is: own_folder(state)
 #, fuzzy
-msgid "Could not save to {1}"
-msgstr "Nepavyko įrašyti į {1}"
+msgid "Code"
+msgstr "Kodas"
+
+#, fuzzy
+msgid "Tools"
+msgstr "Įrankiai"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read the clipboard"
+msgstr "Skaityti iškarpinę"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read selected text"
+msgstr "Skaityti pažymėtą tekstą"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Contact website"
+msgstr "Jungtis prie svetainės"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Control app"
+msgstr "Valdyti programą"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Run a command"
+msgstr "Vykdyti komandą"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read and change files"
+msgstr "Skaityti ir keisti failus"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read files"
+msgstr "Skaityti failus"
+
+#. The chosen keyboard layout, which is no longer installed
+#, fuzzy
+msgid "Unavailable"
+msgstr "Neprieinamas"
+
+#, fuzzy
+msgid "The marketplace opens soon"
+msgstr "Plėtinių parduotuvė netrukus atsidarys"
+
+#. Sections have their own order. Search the precomputed text, including keywords of every command.
+#, fuzzy
+msgid "Update available"
+msgstr "Yra atnaujinimas"
+
+#. Sections have their own order. Search the precomputed text, including keywords of every command.
+#, fuzzy
+msgid "Installed"
+msgstr "Įdiegti plėtiniai"
+
+#. Sections have their own order. Search the precomputed text, including keywords of every command.
+#, fuzzy
+msgid "Updates"
+msgstr "Naujiniai"
+
+#. Permission scopes are shown in full. A long path continues on the next row.
+#, fuzzy
+msgid "Update"
+msgstr "Atnaujinti"
+
+#. Permission scopes are shown in full. A long path continues on the next row.
+#, fuzzy
+msgid "Install"
+msgstr "Įdiegti"
+
+#. Permission scopes are shown in full. A long path continues on the next row.
+#, fuzzy
+msgid "Permissions"
+msgstr "Leidimai"
+
+#, fuzzy
+msgid "Trash its files, settings and secrets too?"
+msgstr "Į šiukšlinę perkelti ir failus, nuostatas bei slaptus duomenis?"
+
+#, fuzzy
+msgid "Could not install the extension"
+msgstr "Nepavyko įdiegti plėtinio"
+
+#. {1} is a name or a text of the user’s, left as it is: e.name
+#, fuzzy
+msgid "Installed “{1}”"
+msgstr "„{1}“ įdiegtas"
 
 #, fuzzy
 msgid "Install the package wordnet to look words up"
@@ -3227,6 +3378,11 @@ msgstr "Ieškokite užrašo arba rašykite naują"
 #, fuzzy
 msgid "Find something to try"
 msgstr "Raskite, ką išbandyti"
+
+#. What the empty search field says.
+#, fuzzy
+msgid "Find an extension"
+msgstr "Ieškoti plėtinio"
 
 #, fuzzy
 msgid "Empty Trash"
@@ -3803,7 +3959,7 @@ msgstr "Visas šis „Mac“"
 msgid "This whole computer"
 msgstr "Visas šis kompiuteris"
 
-#. What stands in the row of `item` from its last run, in the user's language, or `""`.
+#. What stands behind the name of `item`: what an extension says it is, or what a command printed last, in the user’s language.
 #, fuzzy
 msgid "Running…"
 msgstr "Vykdoma…"
@@ -4478,11 +4634,6 @@ msgstr "Palikti dabartinį"
 msgid "Switch to Latin"
 msgstr "Perjungti į lotynišką"
 
-#. The chosen keyboard layout, which is no longer installed
-#, fuzzy
-msgid "Unavailable"
-msgstr "Neprieinamas"
-
 #. A setting: which keyboard layout is in use while the search is open
 #, fuzzy
 msgid "Keyboard layout on open"
@@ -4560,10 +4711,6 @@ msgstr "Naujausi, iš viso iki {1} MB"
 #, fuzzy
 msgid "Forget each copy"
 msgstr "Pamiršti kopijas"
-
-#, fuzzy
-msgid "Remove"
-msgstr "Pašalinti"
 
 #, fuzzy
 msgid "No apps"
@@ -5789,11 +5936,6 @@ msgstr "{1}:{2} min. / {3}"
 msgid "So far"
 msgstr "Kol kas"
 
-#. The row that does what the button in the footer does, for the keyboard.
-#, fuzzy
-msgid "Update available"
-msgstr "Yra atnaujinimas"
-
 #. What Settings says about it.
 #. {1} is a name or a text of the user’s, left as it is: newer
 #, fuzzy
@@ -5819,6 +5961,11 @@ msgstr "Nepavyko susisiekti su „GitHub“. Per valandą bus bandoma dar kartą
 #, fuzzy
 msgid "You have the latest version"
 msgstr "Turite naujausią versiją"
+
+#. What Return does where nothing is selected, or `""`.
+#, fuzzy
+msgid "Try Again"
+msgstr "Bandyti dar kartą"
 
 #, fuzzy
 msgid "Still reading your screenshots"
@@ -5855,11 +6002,6 @@ msgstr "Ekrano nuotraukų dar nėra"
 #, fuzzy
 msgid "No snippets yet"
 msgstr "Fragmentų dar nėra"
-
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "No font for emoji"
-msgstr "Nėra jaustukų šrifto"
 
 #, fuzzy
 msgid "No open windows"
@@ -5931,11 +6073,6 @@ msgstr "Jokia jūsų programa nesiklauso prievado"
 msgid "No program of yours listens on port {1}"
 msgstr "Jokia jūsų programa nesiklauso prievado {1}"
 
-#. {1} is a name or a text of the user’s, left as it is: head_of(q, 30u64)
-#, fuzzy
-msgid "Nothing here matches “{1}”"
-msgstr "Pagal „{1}“ čia nieko nerasta"
-
 #. {1} is words that are translated as well: s.os.press("⌘,")
 #, fuzzy
 msgid "Press {1} to turn it on in Settings"
@@ -5990,35 +6127,19 @@ msgstr "Čia atsiras tai, ką atidarote su „VS Code“, „Cursor“, „Intel
 msgid "Programs that you started appear here"
 msgstr "Čia bus rodomos jūsų paleistos programos"
 
+#, fuzzy
+msgid "The list of extensions could not be loaded"
+msgstr "Nepavyko įkelti plėtinių sąrašo"
+
 #. What can be typed: 20% of 150 and 500 km to mi are typed in English: leave them
 #, fuzzy
 msgid "Try an app name, 20% of 150, or 500 km to mi"
 msgstr "Pabandykite programos pavadinimą, 20% of 150 arba 500 km to mi"
 
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "Paused"
-msgstr "Pristabdyta"
-
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "Getting ready to read text"
-msgstr "Ruošiamasi skaityti tekstą"
-
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "Reading text, {1} left"
-msgstr "Skaitomas tekstas, liko {1}"
-
 #. Read aloud after the answer to a sum
 #, fuzzy
 msgid "answer"
 msgstr "atsakymas"
-
-#. A key that goes to the next part of the notes
-#, fuzzy
-msgid "Next Part"
-msgstr "Kita dalis"
 
 #. A button that lists the versions whose notes can be read
 #, fuzzy
@@ -6029,11 +6150,6 @@ msgstr "Versijos"
 #, fuzzy
 msgid "Open on GitHub"
 msgstr "Atidaryti „GitHub“"
-
-#. What can be done with the result: opens a menu
-#, fuzzy
-msgid "Actions"
-msgstr "Veiksmai"
 
 #. A key that goes back
 #, fuzzy
@@ -6104,6 +6220,13 @@ msgstr "Tuščia"
 #, fuzzy
 msgid "Only hidden files"
 msgstr "Tik paslėpti failai"
+
+#. The name of a script and how many of its questions are asked
+#. {1} is a name or a text of the user’s, left as it is: section
+#. {3} is a name or a text of the user’s, left as it is: n + left_out
+#, fuzzy
+msgid "{1}, {2} of {3}"
+msgstr "{1}, {2} iš {3}"
 
 #. The folder of the typed path and those in it, each with its section, while the palette asks for a folder.
 #, fuzzy
@@ -7199,6 +7322,10 @@ msgstr "„Bloodcast“ tai naudoja jūsų pasirinktiems sistemos veiksmams, pvz
 #, fuzzy
 msgid "Bloodcast shows your files and screenshots, and reads the text in screenshots on this Mac."
 msgstr "„Bloodcast“ rodo jūsų failus ir ekrano nuotraukas ir skaito ekrano nuotraukų tekstą šiame „Mac“."
+
+#. Said by macOS when it asks for the permission
+msgid "Your extensions can talk to devices in your network, such as lamps."
+msgstr "Jūsų plėtiniai gali bendrauti su jūsų tinklo įrenginiais, pavyzdžiui, lempomis."
 
 #. The language, as in: translate good morning to arabic
 msgid "Arabic"

@@ -29,8 +29,10 @@ test "what is not whole, or could lead out of its folder, is no extension" {
 }
 
 test "what an extension prints becomes rows" {
-    let t = read_told("section Leaves\nrow Oak\nnote Brown\nicon #aa5500\nwords acorn\ncopy one\\ntwo \\\\n\nlabel Copy Both\nopen https://example.com\nask cut\nlabel Cut Down\nnonsense here\nrow Birch\nsay Two trees\n")
-    assert t.rows.len() == 2u64 && t.say == "Two trees" && t.rows[1].section == "Leaves" && t.rows[1].acts.len() == 0u64
+    let t = read_told("section Leaves\nrow Oak\nbeside Grows slowly\nnote Brown\nicon #aa5500\nwords acorn\ncopy one\\ntwo \\\\n\nlabel Copy Both\nopen https://example.com\nask cut\nlabel Cut Down\nnonsense here\nrow Birch\nsay Two trees\n")
+    assert t.rows.len() == 2u64 && t.rows[0].beside == "Grows slowly" && t.rows[1].beside == "" && t.say == "Two trees" && t.rows[1].section == "Leaves" && t.rows[1].acts.len() == 1u64
+    // One that only tells something can be copied.
+    assert t.rows[1].acts[0].kind is .Copy && t.rows[1].acts[0].value == "Birch"
     let oak = t.rows[0].clone()
     assert oak.note == "Brown" && oak.icon == "#aa5500" && oak.words == "acorn" && oak.acts.len() == 3u64
     assert oak.acts[0].kind is .Copy && oak.acts[0].value == "one\ntwo \\n" && oak.acts[0].label == "Copy Both"
@@ -117,26 +119,17 @@ test "a failure says why, and nothing comes once the view is closed" {
     assert !is_extending(s) && s.mode is .All
 }
 
-test "an extension asks only the sites that it named, and only encrypted" {
-    let e = read_extension("trees", ABOUT) ?? Extension { id: "", name: "" }
-    for url in ["https://leaves.example.org/", "https://leaves.example.org", "https://leaves.example.org/a?b=c#d", "https://leaves.example.org?q=https://x.y/"] { assert may_ask(e, url) }
-    for url in ["http://leaves.example.org/", "https://example.org/", "https://a.leaves.example.org/", "https://leaves.example.org.evil.com/", "https://leaves.example.org@evil.com/", "https://evil.com\\@leaves.example.org/", "https://leaves.example.org:8080/", "https://LEAVES.example.org/", "https://", "https:///leaves.example.org", "file:///etc/passwd", "leaves.example.org", ""] { assert !may_ask(e, url) }
-    assert host_to_ask("https://localhost/") is .None
-}
-
-test "what it wants is got for the question on screen, and anything else is refused" {
+test "a secret that an extension copies stays out of the history" {
     let s = with_trees()
-    open_trees(mut s, "all trees")
-    let asked = asked_of(s)
-    assert !wants_more(mut s, asked, "row Oak\n")
-    assert wants_more(mut s, asked, "fetch https://leaves.example.org/a\nfetch https://leaves.example.org/b\n")
-    assert s.extending.wants.len() == 2u64 && s.extending.wants_for == asked && extension_pending(s)
-    // One bad address is enough to get none.
-    let t = with_trees()
-    open_trees(mut t, "all trees")
-    assert wants_more(mut t, asked_of(t), "fetch https://leaves.example.org/a\nfetch https://evil.com/\n")
-    assert t.extending.wants.len() == 0u64 && t.extending.told.failed && !extension_pending(t)
-    let u = with_trees()
-    open_trees(mut u, "all trees")
-    assert wants_more(mut u, asked_of(u), "fetch https://leaves.example.org/a\n".repeat(7u64)) && u.extending.told.failed
+    s.prefs.clipboard = true
+    s.extending.told = read_told("row Oak\ncopy-secret acorn 42\nlabel Copy Password\ncopy oak\n")
+    assert s.extending.told.rows[0].acts[0].hidden && s.extending.told.rows[0].acts[0].label == "Copy Password"
+    remember_copy(mut s, "acorn 42")
+    assert s.clipboard.len() == 0u64
+    remember_copy(mut s, "oak")
+    assert s.clipboard.len() == 1u64
+    s.extending.told = Told {}
+    finish_errand(mut s, read_told("copy-secret birch 7\nsay Copied\n"), 0u64)
+    remember_copy(mut s, "birch 7")
+    assert s.clipboard.len() == 1u64 && is_hidden(s, "birch 7") && !is_hidden(s, "")
 }

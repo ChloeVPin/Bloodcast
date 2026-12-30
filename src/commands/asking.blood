@@ -20,6 +20,8 @@ pub enum Then {
     Rename
     MoveTo
     CopyTo
+    /// Keep the answers as settings of an extension.
+    SetUp
 }
 
 @derive(Eq)
@@ -51,7 +53,7 @@ pub struct Asking {
 pub fn is_asking(s: State) -> bool { s.asking.questions.len() > 0u64 }
 
 /// The question on screen. Only while there is one.
-priv fn question(s: State) -> Question { s.asking.questions[s.asking.what.answers.len()].clone() }
+fn question(s: State) -> Question { s.asking.questions[s.asking.what.answers.len()].clone() }
 
 priv fn is_last(s: State) -> bool { s.asking.what.answers.len() + 1u64 == s.asking.questions.len() }
 
@@ -83,7 +85,7 @@ pub fn use_filled(t: Template, text: str, home: str) -> Action {
         .Paste => .Paste(text.clone())
         .Copy => .Copy(if t.into is .Link | .Path { open_target(text, home) } else { text.clone() })
         .Run => .RunShell(Shell { name: t.name.clone(), command: text.clone(), users: true, printed: t.printed })
-        .Save | .SaveLink | .SaveCommand | .MakeScript | .SaveNote | .Rename | .MoveTo | .CopyTo => .None
+        .Save | .SaveLink | .SaveCommand | .MakeScript | .SaveNote | .Rename | .MoveTo | .CopyTo | .SetUp => .None
     }
 }
 
@@ -130,6 +132,16 @@ pub fn copying(act: Action) -> Action {
     }
 }
 
+/// Whether `act` ends with pasting.
+pub fn pastes_with(act: Action) -> bool {
+    match act {
+        .Paste(_) | .PastePicture(_) => true
+        .Fill(t) => t.then is .Paste
+        .Ask(a) => a.what.then is .Paste
+        _ => false
+    }
+}
+
 /// What to say after the choice called `label` copied something.
 pub fn copied_note(label: str) -> str {
     let what = std.text.strip_prefix(label, "Copy ") ?? ""
@@ -138,7 +150,7 @@ pub fn copied_note(label: str) -> str {
 
 /// What the row with `answer` does: go to the next question, or after the last one what all of this is for.
 pub fn answered(s: State, answer: str) -> Action {
-    if !is_last(s) { return .Answer(answer.clone()) }
+    if is_extending(s) || !is_last(s) { return .Answer(answer.clone()) }
     let t = s.asking.what.clone()
     t.answers.push((question(s).key, answer.clone()))
     conclude(t, s.snippets, s.home)
@@ -161,7 +173,7 @@ pub fn take_answer(mut s: State, answer: str) -> Option<str> {
 priv fn put_back(mut s: State, said: str) {
     let q = question(s)
     // A choice is made from the list, which this would narrow.
-    s.query = if q.choices.len() > 0u64 || q.otherwise == .Some(said.clone()) { "" } else { said.clone() }
+    s.query = if q.choices.len() > 0u64 || said == "\0" || q.otherwise == .Some(said.clone()) { "" } else { said.clone() }
 }
 
 /// Go back to the question before, with what was typed there. Returns what the answer was, or `None` at the first one.
@@ -181,7 +193,7 @@ pub fn tab_stays(mut s: State, back: bool) -> bool {
     if is_reading(s) { log_next(mut s, back) }
     if is_reading(s) || is_showing(s) { return true }
     if !is_asking(s) || (asks_folder(s) && (is_walking(s) || walked_to(s, back) is .Some(_))) { return false }
-    if s.asking.questions.len() == 1u64 && s.query.len() == 0u64 { return false }
+    if !is_extending(s) && s.asking.questions.len() == 1u64 && s.query.len() == 0u64 { return false }
     if back {
         if s.asking.what.answers.len() == 0u64 { return true }
         let q = question(s)
@@ -210,17 +222,32 @@ priv fn free_name(s: State, name: str) -> str {
 /// The answers to choose from, for what is typed.
 pub fn asking_rows(s: State, typed: str) -> Vec<ResultItem> {
     let out = answers_for(s, typed)
+    if is_extending(s) && s.query.len() == 0u64 { if setup_link(question(s), asking_section(s)) is .Some(r) { out.push(r) } }
     if s.asking.what.confirm && is_last(s) { for r in mut out { r.confirm = true } }
     out
 }
 
+/// What stands above the answers: what there is to know about the question, or how far one is.
+priv fn asking_section(s: State) -> str {
+    let name = s.asking.what.name.clone()
+    let about = question(s).about
+    if about.len() > 0u64 { about } else if s.asking.questions.len() == 1u64 { name } else { "$name, ${s.tongue.say("${s.asking.what.answers.len() + 1u64} of ${s.asking.questions.len()}")}" }
+}
+
 priv fn answers_for(s: State, typed: str) -> Vec<ResultItem> {
     if s.asking.what.then is .Rename { return rename_rows(s, typed) }
-    if asks_folder(s) { return folder_rows(s, typed) }
+    if asks_folder(s) { return folder_answers(s, typed) }
     let out: Vec<ResultItem> = []
     let q = question(s)
     let name = s.asking.what.name.clone()
-    let section = if s.asking.questions.len() == 1u64 { name.clone() } else { "$name, ${s.asking.what.answers.len() + 1u64} of ${s.asking.questions.len()}" }
+    let section = asking_section(s)
+    if q.kind == "secret" && s.query.len() == 0u64 && q.otherwise == .Some("") { return secret_answers(q, section) }
+    if q.kind == "secret" {
+        let value = if s.query.len() == 0u64 { q.otherwise.clone() ?? "" } else { s.query.clone() }
+        if value.len() > 0u64 { out.push(ResultItem { kind: .Fallback, title: q.name.clone(), payload: "lock", action: .Answer(value), section }) }
+        return out
+    }
+    if q.kind == "site" && typed.len() > 0u64 && !valid_site(typed) { return out }
     if s.asking.what.then is .Save | .SaveLink | .SaveCommand | .MakeScript | .SaveNote {
         let icon = what_symbol(s)
         if typed.len() == 0u64 {
@@ -268,7 +295,7 @@ pub fn asking_hint(s: State) -> str {
     let what = asked_for(s)
     let out = s.asking.what.name.clone()
     if what.len() > 0u64 { out.push(": $what") }
-    if s.asking.questions.len() > 1u64 { out.push(" (${s.asking.what.answers.len() + 1u64} of ${s.asking.questions.len()})") }
+    if s.asking.questions.len() > 1u64 { out.push(" (${s.tongue.say("${s.asking.what.answers.len() + 1u64} of ${s.asking.questions.len()}")})") }
     "$out"
 }
 
@@ -281,6 +308,7 @@ pub fn asking_help(s: State) -> str {
         if question(s).key == "address" { return "Type a web address or a path. {query} in it asks each time" }
         return "Type a name for the ${match s.asking.what.then { .Save => "snippet", .SaveLink => "link", .MakeScript => "script", _ => "command" }}, then press ${s.os.enter()}"
     }
+    if is_extending(s) { return if question(s).about.len() > 0u64 { question(s).about } else { question(s).name } }
     if s.asking.what.asks.len() > 0u64 { return "Type what to give this script, then press ${s.os.enter()}" }
     let into = match s.asking.what.then { .Open => "link", .Run => "command", _ => "snippet" }
     "Type what to put into this $into, then press ${s.os.enter()}"
@@ -291,6 +319,7 @@ pub fn asking_problem(s: State) -> str { if is_asking(s) && s.asking.what.then i
 
 /// What Return does with `answer`.
 pub fn answer_label(s: State, answer: Action) -> str {
+    if answer is .Open(_) { return "Open" }
     if !is_last(s) { return "Next" }
     match s.asking.what.then {
         .Open => if question(s).name == "query" || question(s).name.len() == 0u64 { "Search" } else { "Open" }
@@ -303,5 +332,6 @@ pub fn answer_label(s: State, answer: Action) -> str {
         .Rename => "Rename"
         .MoveTo => "Move"
         .CopyTo => "Copy"
+        .SetUp => "Save"
     }
 }

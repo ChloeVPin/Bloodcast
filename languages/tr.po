@@ -869,12 +869,6 @@ msgstr "Tümü"
 msgid "Everything copied"
 msgstr "Tümü kopyalandı"
 
-#. The name of a script and how many of its questions are asked
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "{1}, {2} of {3}"
-msgstr "{1}, {2}/{3}"
-
 #, fuzzy
 msgid "Open it in your text editor"
 msgstr "Metin düzenleyicinizde açın"
@@ -903,6 +897,7 @@ msgstr "“{1}” zaten var"
 msgid "Default"
 msgstr "Varsayılan"
 
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
 #, fuzzy
 msgid "Leave it empty"
 msgstr "Boş bırak"
@@ -994,15 +989,15 @@ msgstr "Komuta eklenecek metni yazıp {1} tuşuna basın"
 msgid "Type what to put into this snippet, then press {1}"
 msgstr "Hazır metne eklenecek metni yazıp {1} tuşuna basın"
 
-#. A button: go on to the next question
-#, fuzzy
-msgid "Next"
-msgstr "Sonraki"
-
 #. A button: open what is selected
 #, fuzzy
 msgid "Open"
 msgstr "Aç"
+
+#. A button: go on to the next question
+#, fuzzy
+msgid "Next"
+msgstr "Sonraki"
 
 #. A button: run the command or script
 #, fuzzy
@@ -1108,6 +1103,11 @@ msgstr "Diğer Yer İşaretleri"
 #, fuzzy
 msgid "Mobile Bookmarks"
 msgstr "Mobil Yer İşaretleri"
+
+#. What can be done with the result: opens a menu
+#, fuzzy
+msgid "Actions"
+msgstr "Eylemler"
 
 #. The answer to a sum that has none, such as 1/0
 #, fuzzy
@@ -1748,6 +1748,11 @@ msgstr "Ten Rengi"
 
 #. What the empty search field says.
 #, fuzzy
+msgid "Extensions"
+msgstr "Eklentiler"
+
+#. What the empty search field says.
+#, fuzzy
 msgid "What’s New"
 msgstr "Yenilikler"
 
@@ -1761,6 +1766,31 @@ msgstr "Ekran resimlerini adı veya günüyle bulun"
 #, fuzzy
 msgid "Find a menu item of {1}"
 msgstr "Menü öğesi bulun: {1}"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Loading…"
+msgstr "Yükleniyor…"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Paused"
+msgstr "Duraklatıldı"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "No font for emoji"
+msgstr "Emoji için yazı tipi yok"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Getting ready to read text"
+msgstr "Metin okumaya hazırlanıyor"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Reading text, {1} left"
+msgstr "Metin okunuyor, {1} kaldı"
 
 #. A heading for examples of what can be typed: sums, units, dates
 #, fuzzy
@@ -1967,8 +1997,43 @@ msgstr "Bloodcast Kılavuzu"
 msgid "Everything it can do, on GitHub"
 msgstr "Yapabildiği her şey, GitHub’da"
 
+#. End a menu with the way to the settings of the extension that `p` is in, if it has any.
+#, fuzzy
+msgid "Settings"
+msgstr "Ayarlar"
+
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
+msgid "Keep it as it is"
+msgstr "Olduğu gibi bırak"
+
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
+#, fuzzy
+msgid "Remove"
+msgstr "Kaldır"
+
+#. Where to get what is asked for. It stands below the answers until something is typed.
+#. {1} is a name or a text of the user’s, left as it is: host[0u64..end]
+msgid "Get it at {1}"
+msgstr "Şuradan al: {1}"
+
+#. Keep what was answered, and use it from now on.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "{1} klasörüne kaydedilemedi"
+
+#. A key that goes to the next part of the notes
+#, fuzzy
+msgid "Next Part"
+msgstr "Sonraki Bölüm"
+
+#. The folders to choose from: those that everybody has, the ones with what is typed in their name, or those at the path that is typed.
+#, fuzzy
+msgid "Folders"
+msgstr "Klasörler"
+
 #. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#. {1} is words that are translated as well: owner_name(s)
+#. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "Could not finish with “{1}”"
 msgstr "“{1}” tamamlanamadı"
@@ -1986,14 +2051,15 @@ msgstr "Gösterilecek bir şey yok"
 msgid "No results"
 msgstr "Sonuç yok"
 
+#. {1} is a name or a text of the user’s, left as it is: head_of(q, 30u64)
+#, fuzzy
+msgid "Nothing here matches “{1}”"
+msgstr "Burada “{1}” ile eşleşen bir şey yok"
+
 #. Load the extensions that are there. What is not whole adds a line to `problems`.
 #. {1} is a name or a text of the user’s, left as it is: head_of(e.name, 60u64)
 msgid "The extension “{1}” can’t be used"
 msgstr "“{1}” uzantısı kullanılamıyor"
-
-#, fuzzy
-msgid "Could not start it. Try again"
-msgstr "Başlatılamadı. Yeniden deneyin"
 
 #. Ask for the new name of the file at `path`, beginning with the one it has.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(path), 40u64)
@@ -2054,11 +2120,6 @@ msgstr "Ana Klasör"
 msgid "It is there now"
 msgstr "Dosya zaten burada"
 
-#. The folders to choose from: those that everybody has, the ones with what is typed in their name, or those at the path that is typed.
-#, fuzzy
-msgid "Folders"
-msgstr "Klasörler"
-
 #. What the message says when it is done.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(f.to), 60u64)
 #, fuzzy
@@ -2115,15 +2176,15 @@ msgstr "“{1}” taşınamadı{2}"
 msgid "Could not copy “{1}”{2}"
 msgstr "“{1}” kopyalanamadı{2}"
 
+#. Start the program of the extension that `t` says, with what came for it so far.
+#, fuzzy
+msgid "Could not start it. Try again"
+msgstr "Başlatılamadı. Yeniden deneyin"
+
 #. What the search over everything can be narrowed to, in the order of the menu: its bit, the filter's value and its name.
 #, fuzzy
 msgid "Apps"
 msgstr "Uygulamalar"
-
-#. What the search over everything can be narrowed to, in the order of the menu: its bit, the filter's value and its name.
-#, fuzzy
-msgid "Settings"
-msgstr "Ayarlar"
 
 #. The kind of a result: a web address
 #, fuzzy
@@ -2724,10 +2785,100 @@ msgstr "macOS buna izin vermedi. Sistem Ayarları’nda + düğmesine tıklayıp
 msgid "Could not write to ~/.config/autostart"
 msgstr "~/.config/autostart klasörüne yazılamadı"
 
-#. {1} is a name or a text of the user’s, left as it is: own_folder(state)
 #, fuzzy
-msgid "Could not save to {1}"
-msgstr "{1} klasörüne kaydedilemedi"
+msgid "Code"
+msgstr "Kod"
+
+#, fuzzy
+msgid "Tools"
+msgstr "Araçlar"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read the clipboard"
+msgstr "Panoyu okuma"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read selected text"
+msgstr "Seçili metni okuma"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Contact website"
+msgstr "Siteye bağlanma"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Control app"
+msgstr "Uygulamayı yönetme"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Run a command"
+msgstr "Komut Çalıştır"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read and change files"
+msgstr "Dosyaları okuma ve değiştirme"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read files"
+msgstr "Dosyaları okuma"
+
+#. The chosen keyboard layout, which is no longer installed
+#, fuzzy
+msgid "Unavailable"
+msgstr "Kullanılamıyor"
+
+#, fuzzy
+msgid "The marketplace opens soon"
+msgstr "Eklenti mağazası yakında açılıyor"
+
+#. Sections have their own order. Search the precomputed text, including keywords of every command.
+#, fuzzy
+msgid "Update available"
+msgstr "Güncelleme var"
+
+#. Sections have their own order. Search the precomputed text, including keywords of every command.
+#, fuzzy
+msgid "Installed"
+msgstr "Yüklü"
+
+#. Sections have their own order. Search the precomputed text, including keywords of every command.
+#, fuzzy
+msgid "Updates"
+msgstr "Güncellemeler"
+
+#. Permission scopes are shown in full. A long path continues on the next row.
+#, fuzzy
+msgid "Update"
+msgstr "Güncelle"
+
+#. Permission scopes are shown in full. A long path continues on the next row.
+#, fuzzy
+msgid "Install"
+msgstr "Yükle"
+
+#. Permission scopes are shown in full. A long path continues on the next row.
+#, fuzzy
+msgid "Permissions"
+msgstr "İzinler"
+
+#, fuzzy
+msgid "Trash its files, settings and secrets too?"
+msgstr "Dosyaları, ayarları ve gizli bilgileri de çöpe taşınsın mı?"
+
+#, fuzzy
+msgid "Could not install the extension"
+msgstr "Eklenti yüklenemedi"
+
+#. {1} is a name or a text of the user’s, left as it is: e.name
+#, fuzzy
+msgid "Installed “{1}”"
+msgstr "“{1}” yüklendi"
 
 #, fuzzy
 msgid "Install the package wordnet to look words up"
@@ -3194,6 +3345,11 @@ msgstr "Not bulun veya yeni bir not yazın"
 #, fuzzy
 msgid "Find something to try"
 msgstr "Deneyecek bir şey bulun"
+
+#. What the empty search field says.
+#, fuzzy
+msgid "Find an extension"
+msgstr "Eklenti bul"
 
 #, fuzzy
 msgid "Empty Trash"
@@ -3770,7 +3926,7 @@ msgstr "Bu Mac’in tamamı"
 msgid "This whole computer"
 msgstr "Bu bilgisayarın tamamı"
 
-#. What stands in the row of `item` from its last run, in the user's language, or `""`.
+#. What stands behind the name of `item`: what an extension says it is, or what a command printed last, in the user’s language.
 #, fuzzy
 msgid "Running…"
 msgstr "Çalışıyor…"
@@ -4438,11 +4594,6 @@ msgstr "Geçerli olanı koru"
 msgid "Switch to Latin"
 msgstr "Latin düzenine geç"
 
-#. The chosen keyboard layout, which is no longer installed
-#, fuzzy
-msgid "Unavailable"
-msgstr "Kullanılamıyor"
-
 #. A setting: which keyboard layout is in use while the search is open
 #, fuzzy
 msgid "Keyboard layout on open"
@@ -4519,10 +4670,6 @@ msgstr "En yenileri, toplam en fazla {1} MB"
 #, fuzzy
 msgid "Forget each copy"
 msgstr "Kopyaları unut"
-
-#, fuzzy
-msgid "Remove"
-msgstr "Kaldır"
 
 #, fuzzy
 msgid "No apps"
@@ -5745,11 +5892,6 @@ msgstr "{3} başına {1}:{2} dakika"
 msgid "So far"
 msgstr "Şimdilik"
 
-#. The row that does what the button in the footer does, for the keyboard.
-#, fuzzy
-msgid "Update available"
-msgstr "Güncelleme var"
-
 #. What Settings says about it.
 #. {1} is a name or a text of the user’s, left as it is: newer
 #, fuzzy
@@ -5775,6 +5917,11 @@ msgstr "GitHub’a ulaşılamadı. Bir saat içinde yeniden denenecek"
 #, fuzzy
 msgid "You have the latest version"
 msgstr "En son sürümü kullanıyorsunuz"
+
+#. What Return does where nothing is selected, or `""`.
+#, fuzzy
+msgid "Try Again"
+msgstr "Yeniden Dene"
 
 #, fuzzy
 msgid "Still reading your screenshots"
@@ -5811,11 +5958,6 @@ msgstr "Henüz ekran resmi yok"
 #, fuzzy
 msgid "No snippets yet"
 msgstr "Henüz hazır metin yok"
-
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "No font for emoji"
-msgstr "Emoji için yazı tipi yok"
 
 #, fuzzy
 msgid "No open windows"
@@ -5887,11 +6029,6 @@ msgstr "Programlarınızdan hiçbiri port dinlemiyor"
 msgid "No program of yours listens on port {1}"
 msgstr "Programlarınızdan hiçbiri {1} numaralı portu dinlemiyor"
 
-#. {1} is a name or a text of the user’s, left as it is: head_of(q, 30u64)
-#, fuzzy
-msgid "Nothing here matches “{1}”"
-msgstr "Burada “{1}” ile eşleşen bir şey yok"
-
 #. {1} is words that are translated as well: s.os.press("⌘,")
 #, fuzzy
 msgid "Press {1} to turn it on in Settings"
@@ -5946,35 +6083,19 @@ msgstr "VS Code, Cursor, IntelliJ ve benzerlerinde açtıklarınız burada gör�
 msgid "Programs that you started appear here"
 msgstr "Başlattığınız programlar burada görünür"
 
+#, fuzzy
+msgid "The list of extensions could not be loaded"
+msgstr "Eklentilerin listesi yüklenemedi"
+
 #. What can be typed: 20% of 150 and 500 km to mi are typed in English: leave them
 #, fuzzy
 msgid "Try an app name, 20% of 150, or 500 km to mi"
 msgstr "Bir uygulama adı, 20% of 150 veya 500 km to mi yazmayı deneyin"
 
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "Paused"
-msgstr "Duraklatıldı"
-
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "Getting ready to read text"
-msgstr "Metin okumaya hazırlanıyor"
-
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "Reading text, {1} left"
-msgstr "Metin okunuyor, {1} kaldı"
-
 #. Read aloud after the answer to a sum
 #, fuzzy
 msgid "answer"
 msgstr "yanıt"
-
-#. A key that goes to the next part of the notes
-#, fuzzy
-msgid "Next Part"
-msgstr "Sonraki Bölüm"
 
 #. A button that lists the versions whose notes can be read
 #, fuzzy
@@ -5985,11 +6106,6 @@ msgstr "Sürümler"
 #, fuzzy
 msgid "Open on GitHub"
 msgstr "GitHub’da Aç"
-
-#. What can be done with the result: opens a menu
-#, fuzzy
-msgid "Actions"
-msgstr "Eylemler"
 
 #. A key that goes back
 #, fuzzy
@@ -6060,6 +6176,13 @@ msgstr "Boş"
 #, fuzzy
 msgid "Only hidden files"
 msgstr "Yalnızca gizli dosyalar var"
+
+#. The name of a script and how many of its questions are asked
+#. {1} is a name or a text of the user’s, left as it is: section
+#. {3} is a name or a text of the user’s, left as it is: n + left_out
+#, fuzzy
+msgid "{1}, {2} of {3}"
+msgstr "{1}, {2}/{3}"
 
 #. The folder of the typed path and those in it, each with its section, while the palette asks for a folder.
 #, fuzzy
@@ -7155,6 +7278,10 @@ msgstr "Bloodcast bunu, Çöp Sepeti’ni boşaltma, koyu mod ve yeniden başlat
 #, fuzzy
 msgid "Bloodcast shows your files and screenshots, and reads the text in screenshots on this Mac."
 msgstr "Bloodcast dosyalarınızı ve ekran resimlerinizi gösterir, ekran resimlerindeki metni bu Mac’te okur."
+
+#. Said by macOS when it asks for the permission
+msgid "Your extensions can talk to devices in your network, such as lamps."
+msgstr "Uzantıların, ağındaki lambalar gibi aygıtlarla konuşabilir."
 
 #. The language, as in: translate good morning to arabic
 msgid "Arabic"

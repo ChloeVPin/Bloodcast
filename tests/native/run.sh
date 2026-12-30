@@ -50,7 +50,11 @@ build clipboard $hangs -framework ImageIO tests/native/clipboard.m native/mac/cl
 build facts $hangs -framework UniformTypeIdentifiers tests/native/facts.m native/mac/facts.m
 build menusearch $hangs tests/native/menusearch.m
 build fetch $hangs tests/native/fetch.m native/mac/fetch.m
+build market -Wall -Wextra -Werror tests/native/market.c
 build runs $mac tests/native/runs.m
+build talk_linux -std=gnu23 -Wall -Wextra -Werror tests/native/talk_linux.c native/linux/talk.c
+build naughty -Wall -Wextra tests/native/naughty.c
+build talk $mac tests/native/talk.m native/mac/talk.m
 build system $hangs -framework AudioToolbox -framework CoreAudio tests/native/system.m native/mac/system.m
 mkdir -p "$tmp/Look.app/Contents/MacOS" "$tmp/Look.app/Contents/Resources"
 cp assets/Assets.car "$tmp/Look.app/Contents/Resources/"
@@ -78,6 +82,8 @@ look() {
 }
 # These mostly wait, and look at how long something took. So nothing that works hard runs beside them.
 run install tests/native/install.sh
+mkdir "$tmp/market-test"
+run market "$tmp/market" "$tmp/market-test"
 for one in windows selected clipboard facts menusearch fetch runs system; do run $one "$tmp/$one"; done
 told
 for one in layouts liquid glass drag sharp guides icons kept swing optics; do run $one "$tmp/$one"; done
@@ -85,6 +91,9 @@ run look look
 run menu_bar "$tmp/menu_bar" "$tmp/languages"
 run settings "$tmp/settings" "$tmp/languages"
 mkdir "$tmp/home"
+mkdir "$tmp/talk-home"
+run talk_linux "$tmp/talk_linux" "$tmp/talk-home"
+run talk "$tmp/talk" "$tmp/naughty"
 run films env CFFIXED_USER_HOME="$tmp/home" "$tmp/films"
 told
 [ -n "$failed" ] || exit 0

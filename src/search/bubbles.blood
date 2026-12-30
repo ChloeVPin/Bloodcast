@@ -83,7 +83,7 @@ fn draw_bubbles(s: State, mut v: ui.View<Msg>, melted: f32) {
     let base = ground(s)
     let clear = ui.Color.clear()
     let sign = v.style(ui.Style { opacity: left })
-    let press = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(wash(base, 0.024, 0.05)), pressed_bg: .Some(wash(base, 0.060, 0.10)), color: .Some(clear), radius: HEADER_H / 2.0, opacity: left })
+    let press = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(wash(base, 0.024, 0.05)), pressed_bg: .Some(press_ink(base)), color: .Some(clear), radius: HEADER_H / 2.0, opacity: left })
     v.row("bubbles", ui.Box { w: .Fill, h: .Fixed { pt: HEADER_H }, gap: BUBBLE_GAP, justify: .End }) { mut v =>
         for i in 0..n {
             v.stack("bubble_$i", ui.Box { w: .Fixed { pt: HEADER_H }, h: .Fill }) { mut v =>
@@ -96,10 +96,23 @@ fn draw_bubbles(s: State, mut v: ui.View<Msg>, melted: f32) {
 
 /// What stands in the empty field: the name of the bubble under the pointer, and in a bar that is too short for the rest only a word.
 fn bar_hint(s: State, mut v: ui.View<Msg>, font: ui.Font) -> str {
-    let hint = s.tongue.say(field_hint(s))
+    let hint = said_field_hint(s)
     if bubbles_of(s) == 0u64 || !is_bar(s) { return hint }
     for i in 0..bubbles_of(s) {
         if v.is_hovered(ui.key("root").child("bubbles").child("bubble_$i").child("press")) { return s.tongue.say(s.prefs.bubbles[i].title()) }
     }
     if v.measure_text(hint, font) <= bar_w(s) - TITLE_X - INSET { hint } else { s.tongue.say("Search") }
+}
+
+/// What shows on a held bubble, and on everything else that can be pressed. A control with a hover wash uses the next stronger shade.
+fn press_ink(base: Ground) -> ui.Color { wash(base, 0.060, 0.10) }
+
+/// Where the round button of `more_button` is pressed: the whole end of the row or tile, though only the circle shows it.
+fn more_press(mut v: ui.View<Msg>, s: State, w: f32, end: f32, unseen: ui.StyleId, circle: ui.StyleId) {
+    v.row("more", ui.Box { w: .Fixed { pt: w }, h: .Fill, align: .Center, style: unseen }) { mut v =>
+        v.on_click(.OpenActions)
+        v.describe(0u8, s.tongue.say("Actions"))
+        v.spacer("before", .Fixed { pt: w - MORE_D - end }, .Fixed { pt: MORE_D })
+        v.rect("circle", ui.Box { w: .Fixed { pt: MORE_D }, h: .Fixed { pt: MORE_D }, style: circle })
+    }
 }

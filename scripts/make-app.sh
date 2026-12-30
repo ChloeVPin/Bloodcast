@@ -29,6 +29,9 @@ APP=dist/Bloodcast.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BUILT" "$APP/Contents/MacOS/bloodcast"
+# The small program that follows the recipes of extensions.
+scripts/make-recipe.sh "$APP/Contents/MacOS/recipe" "$ARCH"
+codesign --force --options runtime --sign "${BLOODCAST_SIGN_ID:--}" "$APP/Contents/MacOS/recipe"
 cp assets/Bloodcast.icns "$APP/Contents/Resources/Bloodcast.icns"
 cp LICENSE THIRD_PARTY.md "$APP/Contents/Resources/"
 # What’s New shows it when GitHub can’t be reached.
@@ -60,9 +63,11 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>LSUIElement</key><true/>
     <key>NSAccentColorName</key><string>AccentColor</string>
     <key>NSAppleEventsUsageDescription</key><string>Bloodcast uses this for the system actions you choose, such as Empty Trash, Dark Mode and Restart.</string>
+    <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
     <key>NSDesktopFolderUsageDescription</key><string>Bloodcast shows your files and screenshots, and reads the text in screenshots on this Mac.</string>
     <key>NSDocumentsFolderUsageDescription</key><string>Bloodcast shows your files and screenshots, and reads the text in screenshots on this Mac.</string>
     <key>NSDownloadsFolderUsageDescription</key><string>Bloodcast shows your files and screenshots, and reads the text in screenshots on this Mac.</string>
+    <key>NSLocalNetworkUsageDescription</key><string>Your extensions can talk to devices in your network, such as lamps.</string>
     <key>NSHighResolutionCapable</key><true/>
 </dict>
 </plist>

@@ -541,6 +541,8 @@ static void fill_thumb(CGImageRef image, double w, double h, double scale, doubl
     }
 }
 
+#include "extension_pictures.inc"
+
 // Draws the picture of a file, or of the kept picture `#number`, into a box of `w` x `h` points at `scale`, as
 // straight-alpha sRGB RGBA. Returns 1 when it is there, 0 while it is being made, or 2 when there is none.
 uint64_t bloodcast_thumb(const uint8_t *name, size_t len, float w, float h, float scale, float radius, uint8_t *out, size_t cap) {

@@ -855,12 +855,6 @@ msgstr "Tất cả"
 msgid "Everything copied"
 msgstr "Đã sao chép tất cả"
 
-#. The name of a script and how many of its questions are asked
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "{1}, {2} of {3}"
-msgstr "{1}, {2} trên {3}"
-
 #, fuzzy
 msgid "Open it in your text editor"
 msgstr "Mở trong trình soạn thảo văn bản"
@@ -889,6 +883,7 @@ msgstr "Đã có “{1}”"
 msgid "Default"
 msgstr "Mặc định"
 
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
 #, fuzzy
 msgid "Leave it empty"
 msgstr "Để trống"
@@ -980,15 +975,15 @@ msgstr "Gõ nội dung điền vào lệnh này rồi nhấn {1}"
 msgid "Type what to put into this snippet, then press {1}"
 msgstr "Gõ nội dung điền vào văn bản mẫu này rồi nhấn {1}"
 
-#. A button: go on to the next question
-#, fuzzy
-msgid "Next"
-msgstr "Tiếp"
-
 #. A button: open what is selected
 #, fuzzy
 msgid "Open"
 msgstr "Mở"
+
+#. A button: go on to the next question
+#, fuzzy
+msgid "Next"
+msgstr "Tiếp"
 
 #. A button: run the command or script
 #, fuzzy
@@ -1094,6 +1089,11 @@ msgstr "Dấu trang khác"
 #, fuzzy
 msgid "Mobile Bookmarks"
 msgstr "Dấu trang trên thiết bị di động"
+
+#. What can be done with the result: opens a menu
+#, fuzzy
+msgid "Actions"
+msgstr "Tác vụ"
 
 #. The answer to a sum that has none, such as 1/0
 #, fuzzy
@@ -1718,6 +1718,11 @@ msgstr "Màu da"
 
 #. What the empty search field says.
 #, fuzzy
+msgid "Extensions"
+msgstr "Tiện ích mở rộng"
+
+#. What the empty search field says.
+#, fuzzy
 msgid "What’s New"
 msgstr "Có gì mới"
 
@@ -1731,6 +1736,31 @@ msgstr "Tìm ảnh chụp màn hình theo tên hoặc ngày"
 #, fuzzy
 msgid "Find a menu item of {1}"
 msgstr "Tìm mục menu của {1}"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Loading…"
+msgstr "Đang tải…"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Paused"
+msgstr "Đã tạm dừng"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "No font for emoji"
+msgstr "Không có phông chữ cho emoji"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Getting ready to read text"
+msgstr "Đang chuẩn bị đọc văn bản"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Reading text, {1} left"
+msgstr "Đang đọc văn bản, còn {1} ảnh"
 
 #. A heading for examples of what can be typed: sums, units, dates
 #, fuzzy
@@ -1937,8 +1967,43 @@ msgstr "Hướng dẫn Bloodcast"
 msgid "Everything it can do, on GitHub"
 msgstr "Mọi thứ Bloodcast làm được, trên GitHub"
 
+#. End a menu with the way to the settings of the extension that `p` is in, if it has any.
+#, fuzzy
+msgid "Settings"
+msgstr "Cài đặt"
+
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
+msgid "Keep it as it is"
+msgstr "Giữ nguyên"
+
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
+#, fuzzy
+msgid "Remove"
+msgstr "Xóa"
+
+#. Where to get what is asked for. It stands below the answers until something is typed.
+#. {1} is a name or a text of the user’s, left as it is: host[0u64..end]
+msgid "Get it at {1}"
+msgstr "Lấy tại {1}"
+
+#. Keep what was answered, and use it from now on.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "Không lưu được vào {1}"
+
+#. A key that goes to the next part of the notes
+#, fuzzy
+msgid "Next Part"
+msgstr "Phần tiếp theo"
+
+#. The folders to choose from: those that everybody has, the ones with what is typed in their name, or those at the path that is typed.
+#, fuzzy
+msgid "Folders"
+msgstr "Thư mục"
+
 #. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#. {1} is words that are translated as well: owner_name(s)
+#. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "Could not finish with “{1}”"
 msgstr "Không hoàn tất được với “{1}”"
@@ -1956,14 +2021,15 @@ msgstr "Không có gì để hiển thị"
 msgid "No results"
 msgstr "Không có kết quả"
 
+#. {1} is a name or a text of the user’s, left as it is: head_of(q, 30u64)
+#, fuzzy
+msgid "Nothing here matches “{1}”"
+msgstr "Không có gì ở đây khớp với “{1}”"
+
 #. Load the extensions that are there. What is not whole adds a line to `problems`.
 #. {1} is a name or a text of the user’s, left as it is: head_of(e.name, 60u64)
 msgid "The extension “{1}” can’t be used"
 msgstr "Không dùng được tiện ích mở rộng “{1}”"
-
-#, fuzzy
-msgid "Could not start it. Try again"
-msgstr "Không bắt đầu được. Hãy thử lại"
 
 #. Ask for the new name of the file at `path`, beginning with the one it has.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(path), 40u64)
@@ -2024,11 +2090,6 @@ msgstr "Thư mục chính"
 msgid "It is there now"
 msgstr "Đang ở đây rồi"
 
-#. The folders to choose from: those that everybody has, the ones with what is typed in their name, or those at the path that is typed.
-#, fuzzy
-msgid "Folders"
-msgstr "Thư mục"
-
 #. What the message says when it is done.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(f.to), 60u64)
 #, fuzzy
@@ -2085,15 +2146,15 @@ msgstr "Không di chuyển được “{1}”{2}"
 msgid "Could not copy “{1}”{2}"
 msgstr "Không sao chép được “{1}”{2}"
 
+#. Start the program of the extension that `t` says, with what came for it so far.
+#, fuzzy
+msgid "Could not start it. Try again"
+msgstr "Không bắt đầu được. Hãy thử lại"
+
 #. What the search over everything can be narrowed to, in the order of the menu: its bit, the filter's value and its name.
 #, fuzzy
 msgid "Apps"
 msgstr "Ứng dụng"
-
-#. What the search over everything can be narrowed to, in the order of the menu: its bit, the filter's value and its name.
-#, fuzzy
-msgid "Settings"
-msgstr "Cài đặt"
 
 #. The kind of a result: a web address
 #, fuzzy
@@ -2692,10 +2753,100 @@ msgstr "macOS không cho phép. Trong Cài đặt hệ thống, bấm + rồi ch
 msgid "Could not write to ~/.config/autostart"
 msgstr "Không ghi được vào ~/.config/autostart"
 
-#. {1} is a name or a text of the user’s, left as it is: own_folder(state)
 #, fuzzy
-msgid "Could not save to {1}"
-msgstr "Không lưu được vào {1}"
+msgid "Code"
+msgstr "Mã"
+
+#, fuzzy
+msgid "Tools"
+msgstr "Công cụ"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read the clipboard"
+msgstr "Đọc bảng nhớ tạm"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read selected text"
+msgstr "Đọc văn bản đã chọn"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Contact website"
+msgstr "Kết nối trang web"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Control app"
+msgstr "Điều khiển ứng dụng"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Run a command"
+msgstr "Chạy một lệnh"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read and change files"
+msgstr "Đọc và sửa tệp"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read files"
+msgstr "Đọc tệp"
+
+#. The chosen keyboard layout, which is no longer installed
+#, fuzzy
+msgid "Unavailable"
+msgstr "Không có sẵn"
+
+#, fuzzy
+msgid "The marketplace opens soon"
+msgstr "Cửa hàng tiện ích sắp mở"
+
+#. Sections have their own order. Search the precomputed text, including keywords of every command.
+#, fuzzy
+msgid "Update available"
+msgstr "Có bản cập nhật"
+
+#. Sections have their own order. Search the precomputed text, including keywords of every command.
+#, fuzzy
+msgid "Installed"
+msgstr "Đã cài đặt"
+
+#. Sections have their own order. Search the precomputed text, including keywords of every command.
+#, fuzzy
+msgid "Updates"
+msgstr "Bản cập nhật"
+
+#. Permission scopes are shown in full. A long path continues on the next row.
+#, fuzzy
+msgid "Update"
+msgstr "Cập nhật"
+
+#. Permission scopes are shown in full. A long path continues on the next row.
+#, fuzzy
+msgid "Install"
+msgstr "Cài đặt"
+
+#. Permission scopes are shown in full. A long path continues on the next row.
+#, fuzzy
+msgid "Permissions"
+msgstr "Quyền"
+
+#, fuzzy
+msgid "Trash its files, settings and secrets too?"
+msgstr "Cho cả tệp, cài đặt và dữ liệu bí mật vào Thùng rác?"
+
+#, fuzzy
+msgid "Could not install the extension"
+msgstr "Không thể cài đặt tiện ích mở rộng"
+
+#. {1} is a name or a text of the user’s, left as it is: e.name
+#, fuzzy
+msgid "Installed “{1}”"
+msgstr "Đã cài đặt “{1}”"
 
 #, fuzzy
 msgid "Install the package wordnet to look words up"
@@ -3162,6 +3313,11 @@ msgstr "Tìm ghi chú hoặc viết ghi chú mới"
 #, fuzzy
 msgid "Find something to try"
 msgstr "Tìm thứ gì đó để thử"
+
+#. What the empty search field says.
+#, fuzzy
+msgid "Find an extension"
+msgstr "Tìm tiện ích mở rộng"
 
 #, fuzzy
 msgid "Empty Trash"
@@ -3738,7 +3894,7 @@ msgstr "Toàn bộ máy Mac này"
 msgid "This whole computer"
 msgstr "Toàn bộ máy tính này"
 
-#. What stands in the row of `item` from its last run, in the user's language, or `""`.
+#. What stands behind the name of `item`: what an extension says it is, or what a command printed last, in the user’s language.
 #, fuzzy
 msgid "Running…"
 msgstr "Đang chạy…"
@@ -4399,11 +4555,6 @@ msgstr "Giữ bố cục hiện tại"
 msgid "Switch to Latin"
 msgstr "Chuyển sang chữ Latinh"
 
-#. The chosen keyboard layout, which is no longer installed
-#, fuzzy
-msgid "Unavailable"
-msgstr "Không có sẵn"
-
 #. A setting: which keyboard layout is in use while the search is open
 #, fuzzy
 msgid "Keyboard layout on open"
@@ -4480,10 +4631,6 @@ msgstr "Các hình ảnh mới nhất, tổng cộng tối đa {1} MB"
 #, fuzzy
 msgid "Forget each copy"
 msgstr "Quên mục sao chép"
-
-#, fuzzy
-msgid "Remove"
-msgstr "Xóa"
 
 #, fuzzy
 msgid "No apps"
@@ -5703,11 +5850,6 @@ msgstr "{1}:{2} phút mỗi {3}"
 msgid "So far"
 msgstr "Tạm tính"
 
-#. The row that does what the button in the footer does, for the keyboard.
-#, fuzzy
-msgid "Update available"
-msgstr "Có bản cập nhật"
-
 #. What Settings says about it.
 #. {1} is a name or a text of the user’s, left as it is: newer
 #, fuzzy
@@ -5733,6 +5875,11 @@ msgstr "Không kết nối được với GitHub. Sẽ thử lại trong vòng m
 #, fuzzy
 msgid "You have the latest version"
 msgstr "Bạn đang dùng phiên bản mới nhất"
+
+#. What Return does where nothing is selected, or `""`.
+#, fuzzy
+msgid "Try Again"
+msgstr "Thử lại"
 
 #, fuzzy
 msgid "Still reading your screenshots"
@@ -5769,11 +5916,6 @@ msgstr "Chưa có ảnh chụp màn hình"
 #, fuzzy
 msgid "No snippets yet"
 msgstr "Chưa có văn bản mẫu"
-
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "No font for emoji"
-msgstr "Không có phông chữ cho emoji"
 
 #, fuzzy
 msgid "No open windows"
@@ -5845,11 +5987,6 @@ msgstr "Không có chương trình nào của bạn dùng cổng"
 msgid "No program of yours listens on port {1}"
 msgstr "Không có chương trình nào của bạn dùng cổng {1}"
 
-#. {1} is a name or a text of the user’s, left as it is: head_of(q, 30u64)
-#, fuzzy
-msgid "Nothing here matches “{1}”"
-msgstr "Không có gì ở đây khớp với “{1}”"
-
 #. {1} is words that are translated as well: s.os.press("⌘,")
 #, fuzzy
 msgid "Press {1} to turn it on in Settings"
@@ -5904,35 +6041,19 @@ msgstr "Những gì bạn mở trong VS Code, Cursor, IntelliJ và các ứng d�
 msgid "Programs that you started appear here"
 msgstr "Các chương trình bạn đã mở sẽ hiện ở đây"
 
+#, fuzzy
+msgid "The list of extensions could not be loaded"
+msgstr "Không thể tải danh sách tiện ích mở rộng"
+
 #. What can be typed: 20% of 150 and 500 km to mi are typed in English: leave them
 #, fuzzy
 msgid "Try an app name, 20% of 150, or 500 km to mi"
 msgstr "Thử tên ứng dụng, 20% of 150 hoặc 500 km to mi"
 
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "Paused"
-msgstr "Đã tạm dừng"
-
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "Getting ready to read text"
-msgstr "Đang chuẩn bị đọc văn bản"
-
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "Reading text, {1} left"
-msgstr "Đang đọc văn bản, còn {1} ảnh"
-
 #. Read aloud after the answer to a sum
 #, fuzzy
 msgid "answer"
 msgstr "kết quả"
-
-#. A key that goes to the next part of the notes
-#, fuzzy
-msgid "Next Part"
-msgstr "Phần tiếp theo"
 
 #. A button that lists the versions whose notes can be read
 #, fuzzy
@@ -5943,11 +6064,6 @@ msgstr "Các phiên bản"
 #, fuzzy
 msgid "Open on GitHub"
 msgstr "Mở trên GitHub"
-
-#. What can be done with the result: opens a menu
-#, fuzzy
-msgid "Actions"
-msgstr "Tác vụ"
 
 #. A key that goes back
 #, fuzzy
@@ -6018,6 +6134,13 @@ msgstr "Trống"
 #, fuzzy
 msgid "Only hidden files"
 msgstr "Chỉ có tệp ẩn"
+
+#. The name of a script and how many of its questions are asked
+#. {1} is a name or a text of the user’s, left as it is: section
+#. {3} is a name or a text of the user’s, left as it is: n + left_out
+#, fuzzy
+msgid "{1}, {2} of {3}"
+msgstr "{1}, {2} trên {3}"
 
 #. The folder of the typed path and those in it, each with its section, while the palette asks for a folder.
 #, fuzzy
@@ -7113,6 +7236,10 @@ msgstr "Bloodcast dùng quyền này cho các tác vụ hệ thống bạn chọ
 #, fuzzy
 msgid "Bloodcast shows your files and screenshots, and reads the text in screenshots on this Mac."
 msgstr "Bloodcast hiển thị các tệp và ảnh chụp màn hình của bạn, đồng thời đọc văn bản trong ảnh chụp màn hình trên máy Mac này."
+
+#. Said by macOS when it asks for the permission
+msgid "Your extensions can talk to devices in your network, such as lamps."
+msgstr "Tiện ích mở rộng của bạn có thể kết nối với thiết bị trong mạng của bạn, như đèn."
 
 #. The language, as in: translate good morning to arabic
 #, fuzzy

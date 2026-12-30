@@ -16,7 +16,7 @@ root=$PWD
 out=$root/dist/guides
 copy=$out/copy
 mkdir -p "$copy"
-for part in package.blood package.lock src native scripts assets languages licenses LICENSE THIRD_PARTY.md CHANGELOG.md tests/native; do
+for part in package.blood package.lock src extensions native scripts assets languages licenses LICENSE THIRD_PARTY.md CHANGELOG.md tests/native; do
     mkdir -p "$copy/$(dirname "$part")"
     if [ -d "$part" ]; then rsync -a --delete "$part/" "$copy/$part/"; else cp "$part" "$copy/$part"; fi
 done

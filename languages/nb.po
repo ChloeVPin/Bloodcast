@@ -870,12 +870,6 @@ msgstr "Alt"
 msgid "Everything copied"
 msgstr "Alt er kopiert"
 
-#. The name of a script and how many of its questions are asked
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "{1}, {2} of {3}"
-msgstr "{1}, {2} av {3}"
-
 #, fuzzy
 msgid "Open it in your text editor"
 msgstr "Åpne i tekstredigeringsappen"
@@ -904,6 +898,7 @@ msgstr "«{1}» finnes allerede"
 msgid "Default"
 msgstr "Standard"
 
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
 #, fuzzy
 msgid "Leave it empty"
 msgstr "La det stå tomt"
@@ -995,15 +990,15 @@ msgstr "Skriv det som skal inn i kommandoen, og trykk på {1}"
 msgid "Type what to put into this snippet, then press {1}"
 msgstr "Skriv det som skal inn i tekstsnutten, og trykk på {1}"
 
-#. A button: go on to the next question
-#, fuzzy
-msgid "Next"
-msgstr "Neste"
-
 #. A button: open what is selected
 #, fuzzy
 msgid "Open"
 msgstr "Åpne"
+
+#. A button: go on to the next question
+#, fuzzy
+msgid "Next"
+msgstr "Neste"
 
 #. A button: run the command or script
 #, fuzzy
@@ -1109,6 +1104,11 @@ msgstr "Andre bokmerker"
 #, fuzzy
 msgid "Mobile Bookmarks"
 msgstr "Mobilbokmerker"
+
+#. What can be done with the result: opens a menu
+#, fuzzy
+msgid "Actions"
+msgstr "Handlinger"
 
 #. The answer to a sum that has none, such as 1/0
 #, fuzzy
@@ -1751,6 +1751,11 @@ msgstr "Hudfarge"
 
 #. What the empty search field says.
 #, fuzzy
+msgid "Extensions"
+msgstr "Utvidelser"
+
+#. What the empty search field says.
+#, fuzzy
 msgid "What’s New"
 msgstr "Nyheter"
 
@@ -1764,6 +1769,31 @@ msgstr "Finn skjermbilder etter navn eller dag"
 #, fuzzy
 msgid "Find a menu item of {1}"
 msgstr "Finn et menyvalg i {1}"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Loading…"
+msgstr "Laster inn…"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Paused"
+msgstr "På pause"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "No font for emoji"
+msgstr "Ingen skrift for emojier"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Getting ready to read text"
+msgstr "Gjør seg klar til å lese tekst"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Reading text, {1} left"
+msgstr "Leser tekst, {1} igjen"
 
 #. A heading for examples of what can be typed: sums, units, dates
 #, fuzzy
@@ -1970,8 +2000,43 @@ msgstr "Veiledning for Bloodcast"
 msgid "Everything it can do, on GitHub"
 msgstr "Alt appen kan gjøre, på GitHub"
 
+#. End a menu with the way to the settings of the extension that `p` is in, if it has any.
+#, fuzzy
+msgid "Settings"
+msgstr "Innstillinger"
+
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
+msgid "Keep it as it is"
+msgstr "La den være som den er"
+
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
+#, fuzzy
+msgid "Remove"
+msgstr "Fjern"
+
+#. Where to get what is asked for. It stands below the answers until something is typed.
+#. {1} is a name or a text of the user’s, left as it is: host[0u64..end]
+msgid "Get it at {1}"
+msgstr "Hent den på {1}"
+
+#. Keep what was answered, and use it from now on.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "Kunne ikke lagre i {1}"
+
+#. A key that goes to the next part of the notes
+#, fuzzy
+msgid "Next Part"
+msgstr "Neste del"
+
+#. The folders to choose from: those that everybody has, the ones with what is typed in their name, or those at the path that is typed.
+#, fuzzy
+msgid "Folders"
+msgstr "Mapper"
+
 #. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#. {1} is words that are translated as well: owner_name(s)
+#. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "Could not finish with “{1}”"
 msgstr "Kunne ikke fullføre med «{1}»"
@@ -1989,14 +2054,15 @@ msgstr "Ingenting å vise"
 msgid "No results"
 msgstr "Ingen treff"
 
+#. {1} is a name or a text of the user’s, left as it is: head_of(q, 30u64)
+#, fuzzy
+msgid "Nothing here matches “{1}”"
+msgstr "Ingenting her passer med «{1}»"
+
 #. Load the extensions that are there. What is not whole adds a line to `problems`.
 #. {1} is a name or a text of the user’s, left as it is: head_of(e.name, 60u64)
 msgid "The extension “{1}” can’t be used"
 msgstr "Utvidelsen «{1}» kan ikke brukes"
-
-#, fuzzy
-msgid "Could not start it. Try again"
-msgstr "Kunne ikke starte. Prøv igjen"
 
 #. Ask for the new name of the file at `path`, beginning with the one it has.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(path), 40u64)
@@ -2057,11 +2123,6 @@ msgstr "Hjemmemappe"
 msgid "It is there now"
 msgstr "Ligger her allerede"
 
-#. The folders to choose from: those that everybody has, the ones with what is typed in their name, or those at the path that is typed.
-#, fuzzy
-msgid "Folders"
-msgstr "Mapper"
-
 #. What the message says when it is done.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(f.to), 60u64)
 #, fuzzy
@@ -2118,15 +2179,15 @@ msgstr "Kunne ikke flytte «{1}»{2}"
 msgid "Could not copy “{1}”{2}"
 msgstr "Kunne ikke kopiere «{1}»{2}"
 
+#. Start the program of the extension that `t` says, with what came for it so far.
+#, fuzzy
+msgid "Could not start it. Try again"
+msgstr "Kunne ikke starte. Prøv igjen"
+
 #. What the search over everything can be narrowed to, in the order of the menu: its bit, the filter's value and its name.
 #, fuzzy
 msgid "Apps"
 msgstr "Apper"
-
-#. What the search over everything can be narrowed to, in the order of the menu: its bit, the filter's value and its name.
-#, fuzzy
-msgid "Settings"
-msgstr "Innstillinger"
 
 #. The kind of a result: a web address
 #, fuzzy
@@ -2727,10 +2788,100 @@ msgstr "macOS tillot det ikke. Klikk på + i Systeminnstillinger og velg Bloodca
 msgid "Could not write to ~/.config/autostart"
 msgstr "Kunne ikke skrive til ~/.config/autostart"
 
-#. {1} is a name or a text of the user’s, left as it is: own_folder(state)
 #, fuzzy
-msgid "Could not save to {1}"
-msgstr "Kunne ikke lagre i {1}"
+msgid "Code"
+msgstr "Kode"
+
+#, fuzzy
+msgid "Tools"
+msgstr "Verktøy"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read the clipboard"
+msgstr "Lese utklippstavlen"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read selected text"
+msgstr "Lese markert tekst"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Contact website"
+msgstr "Kontakte nettsted"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Control app"
+msgstr "Styre app"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Run a command"
+msgstr "Kjør en kommando"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read and change files"
+msgstr "Lese og endre filer"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read files"
+msgstr "Lese filer"
+
+#. The chosen keyboard layout, which is no longer installed
+#, fuzzy
+msgid "Unavailable"
+msgstr "Ikke tilgjengelig"
+
+#, fuzzy
+msgid "The marketplace opens soon"
+msgstr "Butikken for utvidelser åpner snart"
+
+#. Sections have their own order. Search the precomputed text, including keywords of every command.
+#, fuzzy
+msgid "Update available"
+msgstr "Oppdatering tilgjengelig"
+
+#. Sections have their own order. Search the precomputed text, including keywords of every command.
+#, fuzzy
+msgid "Installed"
+msgstr "Installert"
+
+#. Sections have their own order. Search the precomputed text, including keywords of every command.
+#, fuzzy
+msgid "Updates"
+msgstr "Oppdateringer"
+
+#. Permission scopes are shown in full. A long path continues on the next row.
+#, fuzzy
+msgid "Update"
+msgstr "Oppdater"
+
+#. Permission scopes are shown in full. A long path continues on the next row.
+#, fuzzy
+msgid "Install"
+msgstr "Installer"
+
+#. Permission scopes are shown in full. A long path continues on the next row.
+#, fuzzy
+msgid "Permissions"
+msgstr "Tillatelser"
+
+#, fuzzy
+msgid "Trash its files, settings and secrets too?"
+msgstr "Også filer, innstillinger og hemmeligheter i papirkurven?"
+
+#, fuzzy
+msgid "Could not install the extension"
+msgstr "Kunne ikke installere utvidelsen"
+
+#. {1} is a name or a text of the user’s, left as it is: e.name
+#, fuzzy
+msgid "Installed “{1}”"
+msgstr "«{1}» er installert"
 
 #, fuzzy
 msgid "Install the package wordnet to look words up"
@@ -3197,6 +3348,11 @@ msgstr "Finn et notat eller skriv et nytt"
 #, fuzzy
 msgid "Find something to try"
 msgstr "Finn noe å prøve"
+
+#. What the empty search field says.
+#, fuzzy
+msgid "Find an extension"
+msgstr "Finn en utvidelse"
 
 #, fuzzy
 msgid "Empty Trash"
@@ -3773,7 +3929,7 @@ msgstr "Hele denne Macen"
 msgid "This whole computer"
 msgstr "Hele denne datamaskinen"
 
-#. What stands in the row of `item` from its last run, in the user's language, or `""`.
+#. What stands behind the name of `item`: what an extension says it is, or what a command printed last, in the user’s language.
 #, fuzzy
 msgid "Running…"
 msgstr "Kjører …"
@@ -4441,11 +4597,6 @@ msgstr "Behold gjeldende"
 msgid "Switch to Latin"
 msgstr "Bytt til latinsk"
 
-#. The chosen keyboard layout, which is no longer installed
-#, fuzzy
-msgid "Unavailable"
-msgstr "Ikke tilgjengelig"
-
 #. A setting: which keyboard layout is in use while the search is open
 #, fuzzy
 msgid "Keyboard layout on open"
@@ -4522,10 +4673,6 @@ msgstr "De nyeste, opptil {1} MB til sammen"
 #, fuzzy
 msgid "Forget each copy"
 msgstr "Glem hvert utklipp"
-
-#, fuzzy
-msgid "Remove"
-msgstr "Fjern"
 
 #, fuzzy
 msgid "No apps"
@@ -5748,11 +5895,6 @@ msgstr "{1}:{2} minutter per {3}"
 msgid "So far"
 msgstr "Så langt"
 
-#. The row that does what the button in the footer does, for the keyboard.
-#, fuzzy
-msgid "Update available"
-msgstr "Oppdatering tilgjengelig"
-
 #. What Settings says about it.
 #. {1} is a name or a text of the user’s, left as it is: newer
 #, fuzzy
@@ -5778,6 +5920,11 @@ msgstr "Fikk ikke kontakt med GitHub. Prøver igjen innen en time"
 #, fuzzy
 msgid "You have the latest version"
 msgstr "Du har den nyeste versjonen"
+
+#. What Return does where nothing is selected, or `""`.
+#, fuzzy
+msgid "Try Again"
+msgstr "Prøv igjen"
 
 #, fuzzy
 msgid "Still reading your screenshots"
@@ -5814,11 +5961,6 @@ msgstr "Ingen skjermbilder ennå"
 #, fuzzy
 msgid "No snippets yet"
 msgstr "Ingen tekstsnutter ennå"
-
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "No font for emoji"
-msgstr "Ingen skrift for emojier"
 
 #, fuzzy
 msgid "No open windows"
@@ -5890,11 +6032,6 @@ msgstr "Ingen av programmene dine lytter på en port"
 msgid "No program of yours listens on port {1}"
 msgstr "Ingen av programmene dine lytter på port {1}"
 
-#. {1} is a name or a text of the user’s, left as it is: head_of(q, 30u64)
-#, fuzzy
-msgid "Nothing here matches “{1}”"
-msgstr "Ingenting her passer med «{1}»"
-
 #. {1} is words that are translated as well: s.os.press("⌘,")
 #, fuzzy
 msgid "Press {1} to turn it on in Settings"
@@ -5949,35 +6086,19 @@ msgstr "Det du åpner i VS Code, Cursor, IntelliJ og lignende, vises her"
 msgid "Programs that you started appear here"
 msgstr "Programmer du har startet, vises her"
 
+#, fuzzy
+msgid "The list of extensions could not be loaded"
+msgstr "Kunne ikke laste inn listen over utvidelser"
+
 #. What can be typed: 20% of 150 and 500 km to mi are typed in English: leave them
 #, fuzzy
 msgid "Try an app name, 20% of 150, or 500 km to mi"
 msgstr "Prøv et appnavn, 20% of 150 eller 500 km to mi"
 
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "Paused"
-msgstr "På pause"
-
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "Getting ready to read text"
-msgstr "Gjør seg klar til å lese tekst"
-
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "Reading text, {1} left"
-msgstr "Leser tekst, {1} igjen"
-
 #. Read aloud after the answer to a sum
 #, fuzzy
 msgid "answer"
 msgstr "svar"
-
-#. A key that goes to the next part of the notes
-#, fuzzy
-msgid "Next Part"
-msgstr "Neste del"
 
 #. A button that lists the versions whose notes can be read
 #, fuzzy
@@ -5988,11 +6109,6 @@ msgstr "Versjoner"
 #, fuzzy
 msgid "Open on GitHub"
 msgstr "Åpne på GitHub"
-
-#. What can be done with the result: opens a menu
-#, fuzzy
-msgid "Actions"
-msgstr "Handlinger"
 
 #. A key that goes back
 #, fuzzy
@@ -6063,6 +6179,13 @@ msgstr "Tom"
 #, fuzzy
 msgid "Only hidden files"
 msgstr "Bare skjulte filer"
+
+#. The name of a script and how many of its questions are asked
+#. {1} is a name or a text of the user’s, left as it is: section
+#. {3} is a name or a text of the user’s, left as it is: n + left_out
+#, fuzzy
+msgid "{1}, {2} of {3}"
+msgstr "{1}, {2} av {3}"
 
 #. The folder of the typed path and those in it, each with its section, while the palette asks for a folder.
 #, fuzzy
@@ -7158,6 +7281,10 @@ msgstr "Bloodcast bruker dette til systemhandlingene du velger, som Tøm papirku
 #, fuzzy
 msgid "Bloodcast shows your files and screenshots, and reads the text in screenshots on this Mac."
 msgstr "Bloodcast viser filene og skjermbildene dine, og leser teksten i skjermbilder på denne Macen."
+
+#. Said by macOS when it asks for the permission
+msgid "Your extensions can talk to devices in your network, such as lamps."
+msgstr "Utvidelsene dine kan snakke med enheter på nettverket ditt, for eksempel lamper."
 
 #. The language, as in: translate good morning to arabic
 msgid "Arabic"

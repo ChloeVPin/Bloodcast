@@ -863,12 +863,6 @@ msgstr "すべて"
 msgid "Everything copied"
 msgstr "すべてコピーしました"
 
-#. The name of a script and how many of its questions are asked
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "{1}, {2} of {3}"
-msgstr "{1}、{3}件中{2}件目"
-
 #, fuzzy
 msgid "Open it in your text editor"
 msgstr "テキストエディタで開きます"
@@ -897,6 +891,7 @@ msgstr "「{1}」はすでにあります"
 msgid "Default"
 msgstr "デフォルト"
 
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
 #, fuzzy
 msgid "Leave it empty"
 msgstr "空のままにする"
@@ -988,15 +983,15 @@ msgstr "コマンドに入れる内容を入力して{1}を押してください
 msgid "Type what to put into this snippet, then press {1}"
 msgstr "スニペットに入れる内容を入力して{1}を押してください"
 
-#. A button: go on to the next question
-#, fuzzy
-msgid "Next"
-msgstr "次へ"
-
 #. A button: open what is selected
 #, fuzzy
 msgid "Open"
 msgstr "開く"
+
+#. A button: go on to the next question
+#, fuzzy
+msgid "Next"
+msgstr "次へ"
 
 #. A button: run the command or script
 #, fuzzy
@@ -1102,6 +1097,11 @@ msgstr "その他のブックマーク"
 #, fuzzy
 msgid "Mobile Bookmarks"
 msgstr "モバイルのブックマーク"
+
+#. What can be done with the result: opens a menu
+#, fuzzy
+msgid "Actions"
+msgstr "アクション"
 
 #. The answer to a sum that has none, such as 1/0
 #, fuzzy
@@ -1739,6 +1739,11 @@ msgstr "肌の色"
 
 #. What the empty search field says.
 #, fuzzy
+msgid "Extensions"
+msgstr "拡張機能"
+
+#. What the empty search field says.
+#, fuzzy
 msgid "What’s New"
 msgstr "新機能"
 
@@ -1752,6 +1757,31 @@ msgstr "スクリーンショットを名前や日付で検索"
 #, fuzzy
 msgid "Find a menu item of {1}"
 msgstr "{1}のメニュー項目を検索"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Loading…"
+msgstr "読み込み中…"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Paused"
+msgstr "一時停止中"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "No font for emoji"
+msgstr "絵文字用のフォントがありません"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Getting ready to read text"
+msgstr "テキスト読み取りの準備中"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Reading text, {1} left"
+msgstr "テキストを読み取り中、残り{1}件"
 
 #. A heading for examples of what can be typed: sums, units, dates
 #, fuzzy
@@ -1958,8 +1988,43 @@ msgstr "Bloodcastガイド"
 msgid "Everything it can do, on GitHub"
 msgstr "できることのすべて（GitHub）"
 
+#. End a menu with the way to the settings of the extension that `p` is in, if it has any.
+#, fuzzy
+msgid "Settings"
+msgstr "設定"
+
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
+msgid "Keep it as it is"
+msgstr "そのままにする"
+
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
+#, fuzzy
+msgid "Remove"
+msgstr "削除"
+
+#. Where to get what is asked for. It stands below the answers until something is typed.
+#. {1} is a name or a text of the user’s, left as it is: host[0u64..end]
+msgid "Get it at {1}"
+msgstr "{1} で取得"
+
+#. Keep what was answered, and use it from now on.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "{1}に保存できませんでした"
+
+#. A key that goes to the next part of the notes
+#, fuzzy
+msgid "Next Part"
+msgstr "次のセクション"
+
+#. The folders to choose from: those that everybody has, the ones with what is typed in their name, or those at the path that is typed.
+#, fuzzy
+msgid "Folders"
+msgstr "フォルダ"
+
 #. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#. {1} is words that are translated as well: owner_name(s)
+#. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "Could not finish with “{1}”"
 msgstr "「{1}」を完了できませんでした"
@@ -1977,14 +2042,15 @@ msgstr "表示するものがありません"
 msgid "No results"
 msgstr "結果なし"
 
+#. {1} is a name or a text of the user’s, left as it is: head_of(q, 30u64)
+#, fuzzy
+msgid "Nothing here matches “{1}”"
+msgstr "「{1}」に一致するものはありません"
+
 #. Load the extensions that are there. What is not whole adds a line to `problems`.
 #. {1} is a name or a text of the user’s, left as it is: head_of(e.name, 60u64)
 msgid "The extension “{1}” can’t be used"
 msgstr "拡張機能「{1}」は使えません"
-
-#, fuzzy
-msgid "Could not start it. Try again"
-msgstr "開始できませんでした。もう一度お試しください"
 
 #. Ask for the new name of the file at `path`, beginning with the one it has.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(path), 40u64)
@@ -2045,11 +2111,6 @@ msgstr "ホームフォルダ"
 msgid "It is there now"
 msgstr "現在の場所"
 
-#. The folders to choose from: those that everybody has, the ones with what is typed in their name, or those at the path that is typed.
-#, fuzzy
-msgid "Folders"
-msgstr "フォルダ"
-
 #. What the message says when it is done.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(f.to), 60u64)
 #, fuzzy
@@ -2106,15 +2167,15 @@ msgstr "「{1}」を移動できませんでした{2}"
 msgid "Could not copy “{1}”{2}"
 msgstr "「{1}」をコピーできませんでした{2}"
 
+#. Start the program of the extension that `t` says, with what came for it so far.
+#, fuzzy
+msgid "Could not start it. Try again"
+msgstr "開始できませんでした。もう一度お試しください"
+
 #. What the search over everything can be narrowed to, in the order of the menu: its bit, the filter's value and its name.
 #, fuzzy
 msgid "Apps"
 msgstr "アプリ"
-
-#. What the search over everything can be narrowed to, in the order of the menu: its bit, the filter's value and its name.
-#, fuzzy
-msgid "Settings"
-msgstr "設定"
 
 #. The kind of a result: a web address
 #, fuzzy
@@ -2713,10 +2774,100 @@ msgstr "macOSで許可されませんでした。システム設定で+をクリ
 msgid "Could not write to ~/.config/autostart"
 msgstr "~/.config/autostartに書き込めませんでした"
 
-#. {1} is a name or a text of the user’s, left as it is: own_folder(state)
 #, fuzzy
-msgid "Could not save to {1}"
-msgstr "{1}に保存できませんでした"
+msgid "Code"
+msgstr "コード"
+
+#, fuzzy
+msgid "Tools"
+msgstr "ツール"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read the clipboard"
+msgstr "クリップボードの読み取り"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read selected text"
+msgstr "選択したテキストの読み取り"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Contact website"
+msgstr "ウェブサイトへの接続"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Control app"
+msgstr "アプリの操作"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Run a command"
+msgstr "コマンドを実行"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read and change files"
+msgstr "ファイルの読み取りと変更"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read files"
+msgstr "ファイルの読み取り"
+
+#. The chosen keyboard layout, which is no longer installed
+#, fuzzy
+msgid "Unavailable"
+msgstr "使用不可"
+
+#, fuzzy
+msgid "The marketplace opens soon"
+msgstr "拡張機能ストアはまもなく公開されます"
+
+#. Sections have their own order. Search the precomputed text, including keywords of every command.
+#, fuzzy
+msgid "Update available"
+msgstr "アップデートがあります"
+
+#. Sections have their own order. Search the precomputed text, including keywords of every command.
+#, fuzzy
+msgid "Installed"
+msgstr "インストール済み"
+
+#. Sections have their own order. Search the precomputed text, including keywords of every command.
+#, fuzzy
+msgid "Updates"
+msgstr "アップデート一覧"
+
+#. Permission scopes are shown in full. A long path continues on the next row.
+#, fuzzy
+msgid "Update"
+msgstr "アップデート"
+
+#. Permission scopes are shown in full. A long path continues on the next row.
+#, fuzzy
+msgid "Install"
+msgstr "インストール"
+
+#. Permission scopes are shown in full. A long path continues on the next row.
+#, fuzzy
+msgid "Permissions"
+msgstr "アクセス権"
+
+#, fuzzy
+msgid "Trash its files, settings and secrets too?"
+msgstr "ファイル、設定、機密情報もゴミ箱に移しますか？"
+
+#, fuzzy
+msgid "Could not install the extension"
+msgstr "拡張機能をインストールできませんでした"
+
+#. {1} is a name or a text of the user’s, left as it is: e.name
+#, fuzzy
+msgid "Installed “{1}”"
+msgstr "「{1}」をインストールしました"
 
 #, fuzzy
 msgid "Install the package wordnet to look words up"
@@ -3183,6 +3334,11 @@ msgstr "メモを検索、または新しく書く"
 #, fuzzy
 msgid "Find something to try"
 msgstr "試したいことを検索"
+
+#. What the empty search field says.
+#, fuzzy
+msgid "Find an extension"
+msgstr "拡張機能を検索"
 
 #, fuzzy
 msgid "Empty Trash"
@@ -3759,7 +3915,7 @@ msgstr "このMac全体"
 msgid "This whole computer"
 msgstr "このコンピュータ全体"
 
-#. What stands in the row of `item` from its last run, in the user's language, or `""`.
+#. What stands behind the name of `item`: what an extension says it is, or what a command printed last, in the user’s language.
 #, fuzzy
 msgid "Running…"
 msgstr "実行中…"
@@ -4420,11 +4576,6 @@ msgstr "現在のまま"
 msgid "Switch to Latin"
 msgstr "ラテン文字に切り替える"
 
-#. The chosen keyboard layout, which is no longer installed
-#, fuzzy
-msgid "Unavailable"
-msgstr "使用不可"
-
 #. A setting: which keyboard layout is in use while the search is open
 #, fuzzy
 msgid "Keyboard layout on open"
@@ -4500,10 +4651,6 @@ msgstr "新しいものから合計{1} MBまで"
 #, fuzzy
 msgid "Forget each copy"
 msgstr "コピーを消去するタイミング"
-
-#, fuzzy
-msgid "Remove"
-msgstr "削除"
 
 #, fuzzy
 msgid "No apps"
@@ -5723,11 +5870,6 @@ msgstr "1 {3}あたり{1}分{2}秒"
 msgid "So far"
 msgstr "ここまでの答え"
 
-#. The row that does what the button in the footer does, for the keyboard.
-#, fuzzy
-msgid "Update available"
-msgstr "アップデートがあります"
-
 #. What Settings says about it.
 #. {1} is a name or a text of the user’s, left as it is: newer
 #, fuzzy
@@ -5753,6 +5895,11 @@ msgstr "GitHubに接続できませんでした。1時間以内にもう一度�
 #, fuzzy
 msgid "You have the latest version"
 msgstr "最新バージョンです"
+
+#. What Return does where nothing is selected, or `""`.
+#, fuzzy
+msgid "Try Again"
+msgstr "再試行"
 
 #, fuzzy
 msgid "Still reading your screenshots"
@@ -5789,11 +5936,6 @@ msgstr "スクリーンショットはまだありません"
 #, fuzzy
 msgid "No snippets yet"
 msgstr "スニペットはまだありません"
-
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "No font for emoji"
-msgstr "絵文字用のフォントがありません"
 
 #, fuzzy
 msgid "No open windows"
@@ -5865,11 +6007,6 @@ msgstr "ポートで待ち受け中の自分のプログラムはありません
 msgid "No program of yours listens on port {1}"
 msgstr "ポート{1}で待ち受け中の自分のプログラムはありません"
 
-#. {1} is a name or a text of the user’s, left as it is: head_of(q, 30u64)
-#, fuzzy
-msgid "Nothing here matches “{1}”"
-msgstr "「{1}」に一致するものはありません"
-
 #. {1} is words that are translated as well: s.os.press("⌘,")
 #, fuzzy
 msgid "Press {1} to turn it on in Settings"
@@ -5924,35 +6061,19 @@ msgstr "VS Code、Cursor、IntelliJなどで開いたものがここに表示さ
 msgid "Programs that you started appear here"
 msgstr "自分で起動したプログラムがここに表示されます"
 
+#, fuzzy
+msgid "The list of extensions could not be loaded"
+msgstr "拡張機能のリストを読み込めませんでした"
+
 #. What can be typed: 20% of 150 and 500 km to mi are typed in English: leave them
 #, fuzzy
 msgid "Try an app name, 20% of 150, or 500 km to mi"
 msgstr "アプリ名、20% of 150、500 km to miなどを試してみてください"
 
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "Paused"
-msgstr "一時停止中"
-
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "Getting ready to read text"
-msgstr "テキスト読み取りの準備中"
-
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "Reading text, {1} left"
-msgstr "テキストを読み取り中、残り{1}件"
-
 #. Read aloud after the answer to a sum
 #, fuzzy
 msgid "answer"
 msgstr "答え"
-
-#. A key that goes to the next part of the notes
-#, fuzzy
-msgid "Next Part"
-msgstr "次のセクション"
 
 #. A button that lists the versions whose notes can be read
 #, fuzzy
@@ -5963,11 +6084,6 @@ msgstr "バージョン"
 #, fuzzy
 msgid "Open on GitHub"
 msgstr "GitHubで開く"
-
-#. What can be done with the result: opens a menu
-#, fuzzy
-msgid "Actions"
-msgstr "アクション"
 
 #. A key that goes back
 #, fuzzy
@@ -6038,6 +6154,13 @@ msgstr "空"
 #, fuzzy
 msgid "Only hidden files"
 msgstr "隠しファイルのみ"
+
+#. The name of a script and how many of its questions are asked
+#. {1} is a name or a text of the user’s, left as it is: section
+#. {3} is a name or a text of the user’s, left as it is: n + left_out
+#, fuzzy
+msgid "{1}, {2} of {3}"
+msgstr "{1}、{3}件中{2}件目"
 
 #. The folder of the typed path and those in it, each with its section, while the palette asks for a folder.
 #, fuzzy
@@ -7133,6 +7256,10 @@ msgstr "Bloodcastは、ゴミ箱を空にする、ダークモード、再起動
 #, fuzzy
 msgid "Bloodcast shows your files and screenshots, and reads the text in screenshots on this Mac."
 msgstr "Bloodcastは、あなたのファイルとスクリーンショットを表示し、このMac上でスクリーンショット内の文字を読み取ります。"
+
+#. Said by macOS when it asks for the permission
+msgid "Your extensions can talk to devices in your network, such as lamps."
+msgstr "拡張機能は、照明などネットワーク上のデバイスと通信できます。"
 
 #. The language, as in: translate good morning to arabic
 msgid "Arabic"

@@ -126,9 +126,15 @@ static void path(Shape *s, const char *d) {
 typedef struct { Shape shape, solid; float stroke; bool fill; } Glyph;
 
 static bool read_glyph(const char *name, Glyph *g) {
+    // The lines of a sign that an extension brings begin with M, as no name does.
+    if (*name == 'M') {
+        g->stroke = 1.5f;
+        path(&g->shape, name);
+        return g->shape.count > 0;
+    }
     const char *svg = NULL;
     for (size_t i = 0; i < sizeof glyphs / sizeof *glyphs; i++) if (!strcmp(glyphs[i].name, name)) svg = glyphs[i].svg;
-    if (!svg) return false;
+    if (!svg) return strcmp(name, "bloodcast") && read_glyph("bloodcast", g); // An extension can name one that is newer than this Bloodcast.
     const char *head = strchr(svg, '>');
     g->stroke = value_of(svg, head, "stroke-width");
     const char *none = strstr(svg, "fill=\"none\"");

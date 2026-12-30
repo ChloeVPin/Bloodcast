@@ -1,0 +1,40 @@
+/// Asking a site, with everything that can go wrong said in words.
+namespace kit
+
+/// What the site `name` says at `url`: it is asked first, and rows that are only asked for are not looked at, so go on with
+/// `let .Some(text) = kit.get(mut r, a, url, "The Site") else { return r }`. When it does not work, `r` says why.
+pub fn get(mut r: Rows, a: Ask, url: str, name: str) -> Option<str> {
+    if a.came.len() == 0u64 {
+        fetch(mut r, url)
+        return .None
+    }
+    got(mut r, a, 0u64, name)
+}
+
+/// The answer to want number `i` of the site `name`. Without one, `r` says why.
+pub fn got(mut r: Rows, a: Ask, i: u64, name: str) -> Option<str> {
+    let text = came(a, i)
+    if text is .None { nothing(mut r, trouble(failed(a, i), name)) }
+    text
+}
+
+/// `get` for a site that answers in JSON. When it says something else, `r` tells that too.
+pub fn get_json(mut r: Rows, a: Ask, url: str, name: str) -> Option<Json> {
+    let text = get(mut r, a, url, name)?
+    if !is_json(text) {
+        nothing(mut r, "$name said something odd. Try again in a moment")
+        return .None
+    }
+    .Some(json(text))
+}
+
+/// What to say when the site `name` gave the error `code`.
+pub fn trouble(code: i64, name: str) -> str {
+    match code {
+        400 | 422 => "$name does not understand that. Try something else"
+        401 | 403 => "$name does not let you in. Check the key or the account"
+        404 | 410 => "$name does not have that"
+        429 => "$name was asked too often. Wait a moment"
+        _ => if code >= 500 { "$name has a problem of its own. Try again later" } else { "$name is not reachable. Try again in a moment" }
+    }
+}

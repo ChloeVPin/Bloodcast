@@ -869,12 +869,6 @@ msgstr "அனைத்தும்"
 msgid "Everything copied"
 msgstr "அனைத்தும் நகலெடுக்கப்பட்டன"
 
-#. The name of a script and how many of its questions are asked
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "{1}, {2} of {3}"
-msgstr "{1}, {3}-இல் {2}"
-
 #, fuzzy
 msgid "Open it in your text editor"
 msgstr "உங்கள் உரைத் திருத்தியில் திறக்கும்"
@@ -903,6 +897,7 @@ msgstr "“{1}” ஏற்கனவே உள்ளது"
 msgid "Default"
 msgstr "இயல்பு"
 
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
 #, fuzzy
 msgid "Leave it empty"
 msgstr "காலியாக விடு"
@@ -994,15 +989,15 @@ msgstr "கட்டளையில் சேர்க்க வேண்டி�
 msgid "Type what to put into this snippet, then press {1}"
 msgstr "ஸ்னிப்பெட்டில் சேர்க்க வேண்டியதை உள்ளிட்டு {1} அழுத்தவும்"
 
-#. A button: go on to the next question
-#, fuzzy
-msgid "Next"
-msgstr "அடுத்து"
-
 #. A button: open what is selected
 #, fuzzy
 msgid "Open"
 msgstr "திற"
+
+#. A button: go on to the next question
+#, fuzzy
+msgid "Next"
+msgstr "அடுத்து"
 
 #. A button: run the command or script
 #, fuzzy
@@ -1108,6 +1103,11 @@ msgstr "பிற புக்மார்க்குகள்"
 #, fuzzy
 msgid "Mobile Bookmarks"
 msgstr "மொபைல் புக்மார்க்குகள்"
+
+#. What can be done with the result: opens a menu
+#, fuzzy
+msgid "Actions"
+msgstr "செயல்கள்"
 
 #. The answer to a sum that has none, such as 1/0
 #, fuzzy
@@ -1749,6 +1749,11 @@ msgstr "தோல் நிறம்"
 
 #. What the empty search field says.
 #, fuzzy
+msgid "Extensions"
+msgstr "நீட்டிப்புகள்"
+
+#. What the empty search field says.
+#, fuzzy
 msgid "What’s New"
 msgstr "புதியவை"
 
@@ -1762,6 +1767,31 @@ msgstr "பெயர் அல்லது நாளால் ஸ்கிரீ
 #, fuzzy
 msgid "Find a menu item of {1}"
 msgstr "{1} மெனு உருப்படியைத் தேடவும்"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Loading…"
+msgstr "ஏற்றுகிறது…"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Paused"
+msgstr "இடைநிறுத்தப்பட்டது"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "No font for emoji"
+msgstr "எமோஜிக்கான எழுத்துரு இல்லை"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Getting ready to read text"
+msgstr "உரையைப் படிக்கத் தயாராகிறது"
+
+#. What goes on in a view, beside the search field.
+#, fuzzy
+msgid "Reading text, {1} left"
+msgstr "உரையைப் படிக்கிறது, மீதம் {1}"
 
 #. A heading for examples of what can be typed: sums, units, dates
 #, fuzzy
@@ -1968,8 +1998,43 @@ msgstr "Bloodcast வழிகாட்டி"
 msgid "Everything it can do, on GitHub"
 msgstr "இதில் செய்யக்கூடிய அனைத்தும், GitHub-இல்"
 
+#. End a menu with the way to the settings of the extension that `p` is in, if it has any.
+#, fuzzy
+msgid "Settings"
+msgstr "அமைப்புகள்"
+
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
+msgid "Keep it as it is"
+msgstr "உள்ளபடியே வைத்திரு"
+
+#. What a secret can be answered with while nothing is typed: leave it as it is, or take it away.
+#, fuzzy
+msgid "Remove"
+msgstr "அகற்று"
+
+#. Where to get what is asked for. It stands below the answers until something is typed.
+#. {1} is a name or a text of the user’s, left as it is: host[0u64..end]
+msgid "Get it at {1}"
+msgstr "{1} இல் பெறு"
+
+#. Keep what was answered, and use it from now on.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "{1} கோப்புறையில் சேமிக்க முடியவில்லை"
+
+#. A key that goes to the next part of the notes
+#, fuzzy
+msgid "Next Part"
+msgstr "அடுத்த பகுதி"
+
+#. The folders to choose from: those that everybody has, the ones with what is typed in their name, or those at the path that is typed.
+#, fuzzy
+msgid "Folders"
+msgstr "கோப்புறைகள்"
+
 #. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#. {1} is words that are translated as well: owner_name(s)
+#. {1} is a name or a text of the user’s, left as it is: name
 #, fuzzy
 msgid "Could not finish with “{1}”"
 msgstr "“{1}” செயலை முடிக்க முடியவில்லை"
@@ -1987,14 +2052,15 @@ msgstr "காட்ட எதுவும் இல்லை"
 msgid "No results"
 msgstr "முடிவுகள் இல்லை"
 
+#. {1} is a name or a text of the user’s, left as it is: head_of(q, 30u64)
+#, fuzzy
+msgid "Nothing here matches “{1}”"
+msgstr "இங்கே எதுவும் “{1}” உடன் பொருந்தவில்லை"
+
 #. Load the extensions that are there. What is not whole adds a line to `problems`.
 #. {1} is a name or a text of the user’s, left as it is: head_of(e.name, 60u64)
 msgid "The extension “{1}” can’t be used"
 msgstr "“{1}” நீட்டிப்பைப் பயன்படுத்த முடியவில்லை"
-
-#, fuzzy
-msgid "Could not start it. Try again"
-msgstr "தொடங்க முடியவில்லை. மீண்டும் முயலவும்"
 
 #. Ask for the new name of the file at `path`, beginning with the one it has.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(path), 40u64)
@@ -2055,11 +2121,6 @@ msgstr "முகப்புக் கோப்புறை"
 msgid "It is there now"
 msgstr "ஏற்கனவே இங்குதான் உள்ளது"
 
-#. The folders to choose from: those that everybody has, the ones with what is typed in their name, or those at the path that is typed.
-#, fuzzy
-msgid "Folders"
-msgstr "கோப்புறைகள்"
-
 #. What the message says when it is done.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(f.to), 60u64)
 #, fuzzy
@@ -2116,15 +2177,15 @@ msgstr "“{1}”-ஐ நகர்த்த முடியவில்லை{2}
 msgid "Could not copy “{1}”{2}"
 msgstr "“{1}”-ஐ நகலெடுக்க முடியவில்லை{2}"
 
+#. Start the program of the extension that `t` says, with what came for it so far.
+#, fuzzy
+msgid "Could not start it. Try again"
+msgstr "தொடங்க முடியவில்லை. மீண்டும் முயலவும்"
+
 #. What the search over everything can be narrowed to, in the order of the menu: its bit, the filter's value and its name.
 #, fuzzy
 msgid "Apps"
 msgstr "செயலிகள்"
-
-#. What the search over everything can be narrowed to, in the order of the menu: its bit, the filter's value and its name.
-#, fuzzy
-msgid "Settings"
-msgstr "அமைப்புகள்"
 
 #. The kind of a result: a web address
 #, fuzzy
@@ -2725,10 +2786,100 @@ msgstr "macOS இதை அனுமதிக்கவில்லை. System Se
 msgid "Could not write to ~/.config/autostart"
 msgstr "~/.config/autostart கோப்புறையில் எழுத முடியவில்லை"
 
-#. {1} is a name or a text of the user’s, left as it is: own_folder(state)
 #, fuzzy
-msgid "Could not save to {1}"
-msgstr "{1} கோப்புறையில் சேமிக்க முடியவில்லை"
+msgid "Code"
+msgstr "குறியீடு"
+
+#, fuzzy
+msgid "Tools"
+msgstr "கருவிகள்"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read the clipboard"
+msgstr "கிளிப்போர்டைப் படிக்க"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read selected text"
+msgstr "தேர்ந்தெடுத்த உரையைப் படிக்க"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Contact website"
+msgstr "இணையதளத்தைத் தொடர்புகொள்ள"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Control app"
+msgstr "செயலியைக் கட்டுப்படுத்த"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Run a command"
+msgstr "கட்டளையை இயக்கு"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read and change files"
+msgstr "கோப்புகளைப் படிக்கவும் மாற்றவும்"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+#, fuzzy
+msgid "Read files"
+msgstr "கோப்புகளைப் படிக்க"
+
+#. The chosen keyboard layout, which is no longer installed
+#, fuzzy
+msgid "Unavailable"
+msgstr "கிடைக்கவில்லை"
+
+#, fuzzy
+msgid "The marketplace opens soon"
+msgstr "நீட்டிப்புக் கடை விரைவில் திறக்கும்"
+
+#. Sections have their own order. Search the precomputed text, including keywords of every command.
+#, fuzzy
+msgid "Update available"
+msgstr "புதுப்பிப்பு உள்ளது"
+
+#. Sections have their own order. Search the precomputed text, including keywords of every command.
+#, fuzzy
+msgid "Installed"
+msgstr "நிறுவப்பட்டவை"
+
+#. Sections have their own order. Search the precomputed text, including keywords of every command.
+#, fuzzy
+msgid "Updates"
+msgstr "புதுப்பிப்புகள்"
+
+#. Permission scopes are shown in full. A long path continues on the next row.
+#, fuzzy
+msgid "Update"
+msgstr "புதுப்பி"
+
+#. Permission scopes are shown in full. A long path continues on the next row.
+#, fuzzy
+msgid "Install"
+msgstr "நிறுவு"
+
+#. Permission scopes are shown in full. A long path continues on the next row.
+#, fuzzy
+msgid "Permissions"
+msgstr "அனுமதிகள்"
+
+#, fuzzy
+msgid "Trash its files, settings and secrets too?"
+msgstr "கோப்புகள், அமைப்புகள், ரகசியத் தகவல்களையும் குப்பைக்கு நகர்த்தவா?"
+
+#, fuzzy
+msgid "Could not install the extension"
+msgstr "நீட்டிப்பை நிறுவ முடியவில்லை"
+
+#. {1} is a name or a text of the user’s, left as it is: e.name
+#, fuzzy
+msgid "Installed “{1}”"
+msgstr "“{1}” நிறுவப்பட்டது"
 
 #, fuzzy
 msgid "Install the package wordnet to look words up"
@@ -3195,6 +3346,11 @@ msgstr "குறிப்பைத் தேடவும் அல்லது 
 #, fuzzy
 msgid "Find something to try"
 msgstr "முயன்று பார்க்க ஒன்றைத் தேடவும்"
+
+#. What the empty search field says.
+#, fuzzy
+msgid "Find an extension"
+msgstr "நீட்டிப்பைத் தேடு"
 
 #, fuzzy
 msgid "Empty Trash"
@@ -3771,7 +3927,7 @@ msgstr "இந்த Mac முழுவதும்"
 msgid "This whole computer"
 msgstr "இந்தக் கணினி முழுவதும்"
 
-#. What stands in the row of `item` from its last run, in the user's language, or `""`.
+#. What stands behind the name of `item`: what an extension says it is, or what a command printed last, in the user’s language.
 #, fuzzy
 msgid "Running…"
 msgstr "இயங்குகிறது…"
@@ -4439,11 +4595,6 @@ msgstr "தற்போதையதை வைத்திரு"
 msgid "Switch to Latin"
 msgstr "லத்தீனுக்கு மாற்று"
 
-#. The chosen keyboard layout, which is no longer installed
-#, fuzzy
-msgid "Unavailable"
-msgstr "கிடைக்கவில்லை"
-
 #. A setting: which keyboard layout is in use while the search is open
 #, fuzzy
 msgid "Keyboard layout on open"
@@ -4520,10 +4671,6 @@ msgstr "மிகப் புதியவை, மொத்தம் {1} MB வ�
 #, fuzzy
 msgid "Forget each copy"
 msgstr "ஒவ்வொரு நகலையும் மறப்பது"
-
-#, fuzzy
-msgid "Remove"
-msgstr "அகற்று"
 
 #, fuzzy
 msgid "No apps"
@@ -5746,11 +5893,6 @@ msgstr "{1}:{2} நிமிடங்கள் / {3}"
 msgid "So far"
 msgstr "இதுவரை"
 
-#. The row that does what the button in the footer does, for the keyboard.
-#, fuzzy
-msgid "Update available"
-msgstr "புதுப்பிப்பு உள்ளது"
-
 #. What Settings says about it.
 #. {1} is a name or a text of the user’s, left as it is: newer
 #, fuzzy
@@ -5776,6 +5918,11 @@ msgstr "GitHub-ஐத் தொடர்புகொள்ள முடியவ
 #, fuzzy
 msgid "You have the latest version"
 msgstr "உங்களிடம் சமீபத்திய பதிப்பு உள்ளது"
+
+#. What Return does where nothing is selected, or `""`.
+#, fuzzy
+msgid "Try Again"
+msgstr "மீண்டும் முயலவும்"
 
 #, fuzzy
 msgid "Still reading your screenshots"
@@ -5812,11 +5959,6 @@ msgstr "ஸ்கிரீன்ஷாட்கள் இன்னும் இ�
 #, fuzzy
 msgid "No snippets yet"
 msgstr "ஸ்னிப்பெட்கள் இன்னும் இல்லை"
-
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "No font for emoji"
-msgstr "எமோஜிக்கான எழுத்துரு இல்லை"
 
 #, fuzzy
 msgid "No open windows"
@@ -5888,11 +6030,6 @@ msgstr "உங்கள் நிரல் எதுவும் எந்தப
 msgid "No program of yours listens on port {1}"
 msgstr "உங்கள் நிரல் எதுவும் போர்ட் {1}-ஐப் பயன்படுத்தவில்லை"
 
-#. {1} is a name or a text of the user’s, left as it is: head_of(q, 30u64)
-#, fuzzy
-msgid "Nothing here matches “{1}”"
-msgstr "இங்கே எதுவும் “{1}” உடன் பொருந்தவில்லை"
-
 #. {1} is words that are translated as well: s.os.press("⌘,")
 #, fuzzy
 msgid "Press {1} to turn it on in Settings"
@@ -5947,35 +6084,19 @@ msgstr "VS Code, Cursor, IntelliJ போன்றவற்றில் நீங
 msgid "Programs that you started appear here"
 msgstr "நீங்கள் தொடங்கிய நிரல்கள் இங்கே தோன்றும்"
 
+#, fuzzy
+msgid "The list of extensions could not be loaded"
+msgstr "நீட்டிப்புகளின் பட்டியலை ஏற்ற முடியவில்லை"
+
 #. What can be typed: 20% of 150 and 500 km to mi are typed in English: leave them
 #, fuzzy
 msgid "Try an app name, 20% of 150, or 500 km to mi"
 msgstr "செயலியின் பெயர், 20% of 150 அல்லது 500 km to mi என முயன்று பார்க்கவும்"
 
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "Paused"
-msgstr "இடைநிறுத்தப்பட்டது"
-
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "Getting ready to read text"
-msgstr "உரையைப் படிக்கத் தயாராகிறது"
-
-#. What goes on in a view, beside the search field.
-#, fuzzy
-msgid "Reading text, {1} left"
-msgstr "உரையைப் படிக்கிறது, மீதம் {1}"
-
 #. Read aloud after the answer to a sum
 #, fuzzy
 msgid "answer"
 msgstr "விடை"
-
-#. A key that goes to the next part of the notes
-#, fuzzy
-msgid "Next Part"
-msgstr "அடுத்த பகுதி"
 
 #. A button that lists the versions whose notes can be read
 #, fuzzy
@@ -5986,11 +6107,6 @@ msgstr "பதிப்புகள்"
 #, fuzzy
 msgid "Open on GitHub"
 msgstr "GitHub-இல் திற"
-
-#. What can be done with the result: opens a menu
-#, fuzzy
-msgid "Actions"
-msgstr "செயல்கள்"
 
 #. A key that goes back
 #, fuzzy
@@ -6061,6 +6177,13 @@ msgstr "காலி"
 #, fuzzy
 msgid "Only hidden files"
 msgstr "மறைந்த கோப்புகள் மட்டும்"
+
+#. The name of a script and how many of its questions are asked
+#. {1} is a name or a text of the user’s, left as it is: section
+#. {3} is a name or a text of the user’s, left as it is: n + left_out
+#, fuzzy
+msgid "{1}, {2} of {3}"
+msgstr "{1}, {3}-இல் {2}"
 
 #. The folder of the typed path and those in it, each with its section, while the palette asks for a folder.
 #, fuzzy
@@ -7156,6 +7279,10 @@ msgstr "குப்பைத்தொட்டியைக் காலி ச�
 #, fuzzy
 msgid "Bloodcast shows your files and screenshots, and reads the text in screenshots on this Mac."
 msgstr "Bloodcast உங்கள் கோப்புகளையும் ஸ்கிரீன்ஷாட்களையும் காட்டுகிறது, மேலும் இந்த Mac-இல் ஸ்கிரீன்ஷாட்களில் உள்ள உரையைப் படிக்கிறது."
+
+#. Said by macOS when it asks for the permission
+msgid "Your extensions can talk to devices in your network, such as lamps."
+msgstr "உங்கள் நீட்டிப்புகள் விளக்குகள் போன்ற உங்கள் நெட்வொர்க்கில் உள்ள சாதனங்களுடன் பேசலாம்."
 
 #. The language, as in: translate good morning to arabic
 msgid "Arabic"
