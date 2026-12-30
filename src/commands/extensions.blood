@@ -30,6 +30,7 @@ pub struct ExtensionCommand {
     pub hint: str = ""
     /// It makes its rows from what is typed. Those of the others are narrowed down by it.
     pub live: bool = false
+    pub quiet: bool = false
     pub filters: Vec<(str, str)> = []
 }
 
@@ -55,6 +56,7 @@ pub struct ExtensionPlace {
     pub title: str
     /// What the row handed over, or `""` at the start.
     pub value: str = ""
+    pub quiet: bool = false
 }
 
 @derive(Copy, Eq, Show)
@@ -237,6 +239,7 @@ pub fn read_extension(id: str, text: str) -> Option<Extension> {
             "icon" => out.commands[n - 1u64].icon = said
             "hint" => out.commands[n - 1u64].hint = said
             "filter" => add_filter(mut out.commands[n - 1u64].filters, said)
+            "quiet" => out.commands[n - 1u64].quiet = true
             "live" => out.commands[n - 1u64].live = true
             _ => {}
         }
@@ -293,7 +296,7 @@ pub fn read_told(text: str) -> Told {
 }
 
 /// What `act` does, for the row called `title`.
-priv fn action_for(s: State, act: ExtensionAct, title: str) -> Action {
+fn action_for(s: State, act: ExtensionAct, title: str) -> Action {
     match act.kind {
         .Copy => .Copy(act.value.clone())
         .Paste => if s.can_paste { .Paste(act.value.clone()) } else { .Copy(act.value.clone()) }
@@ -347,7 +350,7 @@ pub fn add_extensions(mut out: Vec<ResultItem>, s: State, f: Search) {
             let .Some(score) = rank(f, fit_score(f, s, c.name, "${e.name} ${c.about} ${c.words}"), -10, key) else { continue }
             add(mut out, ResultItem {
                 kind: .Command, title: c.name.clone(), note: if e.name == c.name { "Extension" } else { e.name.clone() }, payload: c.icon.clone()
-                action: .Enter(ExtensionPlace { extension: e.id.clone(), command: c.id.clone(), title: c.name.clone() }), score, key, section: "Commands"
+                action: .Enter(ExtensionPlace { extension: e.id.clone(), command: c.id.clone(), title: c.name.clone(), quiet: c.quiet }), score, key, section: "Commands"
             })
         }
     }
@@ -399,6 +402,7 @@ pub fn goes_on_extending(mut s: State, act: Action) -> bool {
         if what.kind is .Page { read_row(mut s, what.value) } else { ask_extension(mut s, what) }
     }
     if act is .Enter(p) {
+        if p.quiet { queue_quiet(mut s, p); return true }
         let inside = is_extending(s)
         s.query = ""
         enter(mut s, .Extension)
@@ -473,15 +477,10 @@ pub fn wants_more(mut s: State, asked: str, text: str) -> bool {
 
 /// Take what the program that was asked `asked` printed. It ended with `code`.
 pub fn take_told(mut s: State, asked: str, text: str, code: u64, errand: bool) {
-    if !is_extending(s) || (!errand && (is_asking(s) || s.extending.view.from_row is .Some(_))) { return }
+    if !errand && (!is_extending(s) || is_asking(s) || s.extending.view.from_row is .Some(_)) { return }
     let told = read_told(text)
     s.dirty = true
-    if errand {
-        if told.say.len() > 0u64 { if code == 0u64 { say(mut s, told.say) } else { complain(mut s, told.say) } } else if code != 0u64 { complain(mut s, not_finished(s)) }
-        s.extending.view.answers = []
-        s.extending.stale = true
-        return
-    }
+    if errand { return finish_errand(mut s, told, code) }
     if code != 0u64 {
         told.failed = true
         if told.nothing.len() == 0u64 { told.nothing = if told.say.len() > 0u64 { told.say.clone() } else { not_finished(s) } }
@@ -546,7 +545,9 @@ fn poll_extension(mut s: State, visible: bool) needs { Native, std.sys.Clock } {
         if open && !late && s.thinking.asked == asked_of(s) { return }
         if s.thinking.run > 0u64 { let _ = Native.run_stop(s.thinking.run, 1u64) }
         if s.thinking.count > 0u64 { Native.get_drop(s.thinking.first, s.thinking.count) }
+        let doing = s.thinking.errand
         s.thinking = Thinking {}
+        if late && doing { errand_problem(mut s, "${s.delivery.name} does not answer. Try again in a moment"); return }
         if late && open {
             s.extending.told = Told { nothing: "${owner_name(s)} does not answer. Try again in a moment", failed: true }
             s.extending.answered = asked_of(s)
@@ -556,11 +557,18 @@ fn poll_extension(mut s: State, visible: bool) needs { Native, std.sys.Clock } {
             return
         }
     }
-    if !open || s.sandbox { return }
+    if s.sandbox { return }
+    if s.delivery.quiet.clone() is .Some(p) {
+        if visible { return }
+        s.delivery.quiet = .None
+        start_errand(mut s, p, "", now)
+        return
+    }
+    if !open { return }
     let p = extension_place(s)
     if s.extending.errand.clone() is .Some(act) {
         s.extending.errand = .None
-        begin_thinking(mut s, "do\0${p.command}\0${act.value}\0", Thinking { errand: true }, now)
+        start_errand(mut s, p, act.value, now)
         return
     }
     if is_reading(s) && !s.extending.stale && !is_live(s) { return }
@@ -593,10 +601,11 @@ pub fn asked_of(s: State) -> str { "${extension_place(s).extension}\0${extension
 
 /// Start the program of the open extension with `parts`, for what `t` says.
 fn begin_thinking(mut s: State, parts: str, t: Thinking, now: u64) needs { Native } {
-    let whole = "${s.own_dir}/extensions/${extension_place(s).extension}/run\0$parts"
+    let id = if t.errand { s.delivery.owner.clone() } else { extension_place(s).extension }
+    let whole = "${s.own_dir}/extensions/$id/run\0$parts"
     let run = if t.count > 0u64 { Native.run_fed(t.first, t.count, whole) } else { Native.run_program(whole) }
     if run == 0u64 {
-        if t.errand { complain(mut s, "Could not start it. Try again") } else { take_told(mut s, t.asked, "nothing Could not start it. Try again", 1u64, false) }
+        if t.errand { errand_problem(mut s, "Could not start it. Try again") } else { take_told(mut s, t.asked, "nothing Could not start it. Try again", 1u64, false) }
         return
     }
     s.thinking = Thinking { run, asked: t.asked.clone(), since: now, errand: t.errand, fed: t.count > 0u64 }

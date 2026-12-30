@@ -283,3 +283,68 @@ fn search_field(mut v: ui.View<Msg>, s: State, font: ui.Font, spec: ui.FieldSpec
     v.field("search", bar_hint(s, mut v, font), text, spec, |move t| .SetQuery(move t))
     mind_letters(mut v, "search", text, font, s.marked, |move how| .Mark { field: "search", text: text.clone(), how }, 0.0, .None)
 }
+
+/// A command which finishes after the search closed must still be heard. Its actions go through the same queue as
+/// actions chosen by hand, including the check that a file on another disk still answers.
+pub struct Delivery {
+    pub quiet: Option<ExtensionPlace> = Option.None
+    pub owner: str = ""
+    pub name: str = ""
+    pub actions: Vec<Action> = []
+    pub message: str = ""
+}
+
+fn queue_quiet(mut s: State, p: ExtensionPlace) {
+    s.delivery.quiet = .Some(p.clone())
+    s.want_hide = true
+}
+
+fn start_errand(mut s: State, p: ExtensionPlace, value: str, now: u64) needs { Native } {
+    s.delivery.owner = p.extension.clone()
+    s.delivery.name = p.title.clone()
+    begin_thinking(mut s, "do\0${p.command}\0$value\0", Thinking { errand: true }, now)
+}
+
+fn errand_problem(mut s: State, problem: str) needs { Native } {
+    if is_extending(s) { complain(mut s, problem) } else { Native.tell(s.tongue.say(problem)) }
+    s.extending.view.answers = []
+    s.delivery.owner = ""
+    s.dirty = true
+}
+
+fn finish_errand(mut s: State, told: Told, code: u64) {
+    let here = is_extending(s) && (s.delivery.owner.len() == 0u64 || extension_place(s).extension == s.delivery.owner)
+    if here {
+        s.extending.stale = true
+        s.extending.view.answers = []
+    }
+    if code == 0u64 {
+        for a in told.actions {
+            if a.kind is .Copy | .Paste | .Open | .Show { s.delivery.actions.push(action_for(s, a, "")) }
+        }
+    }
+    let name = s.delivery.name.clone()
+    let words = if told.say.len() > 0u64 { told.say.clone() } else if code != 0u64 { "Could not finish with “$name”" } else { "" }
+    s.delivery.owner = ""
+    if words.len() == 0u64 { return }
+    if !here {
+        s.told = words
+        s.told_printed = told.say.len() > 0u64
+    } else if code != 0u64 { complain(mut s, words) } else {
+        say(mut s, words)
+        s.status_printed = true
+        if s.delivery.actions.len() > 0u64 { s.delivery.message = words }
+    }
+}
+
+pub fn next_delivery(mut s: State) {
+    if s.delivery.actions.len() == 0u64 { return }
+    s.action = s.delivery.actions.remove(0u64) ?? Action.None
+    if s.action is .Copy(_) && is_extending(s) {
+        s.copied = if s.delivery.message.len() > 0u64 { s.delivery.message.clone() } else { "Copied" }
+    } else {
+        s.tell = s.delivery.message.clone()
+        s.delivery.message = ""
+    }
+    if s.delivery.actions.len() == 0u64 { s.delivery.message = "" }
+}

@@ -113,3 +113,24 @@ test "extension questions cancel back to their page and quote every fact on one 
     update(mut s, .ActivateSelected)
     assert extension_facts(s) == "filter all\nanswer name A\\nB\n"
 }
+
+test "a quiet extension closes before work and delivers once even when hidden" {
+    let s = State {}
+    if read_extension("plant", "name Plant\ncommand seed Seed\nquiet") is .Some(e) { s.extensions = [e] }
+    update(mut s, .SetQuery("seed"))
+    assert primary_label(s, s.results[0]) == "Run"
+    update(mut s, .ActivateSelected)
+    assert s.want_hide && !is_extending(s)
+    reset_after_hide(mut s)
+    assert s.delivery.quiet is .Some(p) && p.command == "seed"
+    s.can_paste = true
+    take_told(mut s, "", "copy Green\npaste Blue\nopen https://example.org\nshow /tmp/a\nsay Done\ngo x\ndo no", 0u64, true)
+    assert s.told == "Done" && s.told_printed && s.delivery.actions.len() == 4u64
+    for act in [Action.Copy("Green"), .Paste("Blue"), .Open("https://example.org"), .Reveal("/tmp/a")] {
+        next_delivery(mut s)
+        assert s.action == act
+    }
+    assert s.delivery.actions.len() == 0u64
+    take_told(mut s, "", "copy Broken\nsay Failed", 1u64, true)
+    assert s.delivery.actions.len() == 0u64 && s.told == "Failed"
+}
