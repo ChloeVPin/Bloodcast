@@ -373,7 +373,8 @@ fn poll_extension(mut s: State, visible: bool) needs { Native, std.sys.Clock } {
         }
         let .Some(given) = given_facts(mut s, e) else { return }
         s.delivery.quiet = .None
-        start_errand(mut s, p, "", given, now)
+        let request = extension_request(mut s, p, given, .Some(""))
+        begin_thinking(mut s, request, now)
         return
     }
     if !open { return }
@@ -381,10 +382,8 @@ fn poll_extension(mut s: State, visible: bool) needs { Native, std.sys.Clock } {
     let .Some(e) = extension_of(s, p.extension) else { return }
     if s.extending.errand.clone() is .Some(act) {
         let .Some(given) = given_facts(mut s, e) else { return }
-        s.extending.errand = .None
-        let facts = "$given${extension_facts(s)}"
-        s.extending.view.answers = []
-        start_errand(mut s, p, act.value, facts, now)
+        let request = extension_request(mut s, p, given, .Some(act.value.clone()))
+        begin_thinking(mut s, request, now)
         return
     }
     let asked = asked_of(s)
@@ -397,5 +396,6 @@ fn poll_extension(mut s: State, visible: bool) needs { Native, std.sys.Clock } {
     if far && s.query.len() > 0u64 && is_live(s) && now - s.extending.since < REST_NS { return }
     let .Some(given) = given_facts(mut s, e) else { return }
     s.extending.stale = false
-    begin_thinking(mut s, Thinking { extension: p.extension.clone(), parts: extension_question(s), asked, given: "$given${extension_facts(s)}" }, now)
+    let request = extension_request(mut s, p, given, .None)
+    begin_thinking(mut s, request, now)
 }

@@ -14,10 +14,10 @@ pub struct ExtensionView {
     pub caret: u64 = 0
 }
 
-/// The glass menu has room for eleven choices.
+/// The first occurrence of each value is the one shown in the menu.
 fn add_filter(mut filters: Vec<(str, str)>, line: str) {
     let (value, title) = word_and_text(line)
-    if value.len() > 0u64 && title.len() > 0u64 && filters.len() < 11u64 && !filters.any(|f| f.0 == value) { filters.push((value, title)) }
+    if value.len() > 0u64 && title.len() > 0u64 && !filters.any(|f| f.0 == value) { filters.push((value, title)) }
 }
 
 /// A fact is exactly one line, even when somebody pastes several lines into a field.
@@ -254,8 +254,7 @@ fn finish_extension_questions(mut s: State, answer: str) -> bool {
 }
 
 fn valid_site(typed: str) -> bool {
-    let url = typed.lower()
-    !url.contains(" ") && host_to_ask(if url.starts_with("https://") { url } else { "https://$url" }) is .Some(_)
+    !typed.contains(" ") && typed_site(typed).len() > 0u64
 }
 
 fn folder_answers(s: State, typed: str) -> Vec<ResultItem> {
@@ -314,25 +313,33 @@ fn queue_quiet(mut s: State, p: ExtensionPlace) {
     s.want_hide = true
 }
 
-fn start_errand(mut s: State, p: ExtensionPlace, value: str, given: str, now: u64) needs { Native } {
-    s.delivery.owner = p.extension.clone()
-    s.delivery.name = p.title.clone()
-    begin_thinking(mut s, Thinking { extension: p.extension.clone(), parts: "do\0${p.command}\0$value\0", given: given.clone() }, now)
+/// Capture the visible facts once. If a program wants more, every round gets this same input even after
+/// the view has changed. A quiet command has no view and cannot inherit someone else's answers.
+pub fn extension_request(mut s: State, p: ExtensionPlace, given: str, doing: Option<str>) -> Thinking {
+    let facts = given.clone()
+    if p.quiet {
+        if command_at(s, p) is .Some(c) && c.filters.len() > 0u64 { facts.push("filter ${written(c.filters[0].0)}\n") }
+    } else {
+        facts.push(extension_facts(s))
+    }
+    if doing is .Some(value) {
+        s.delivery.owner = p.extension.clone()
+        s.delivery.name = p.title.clone()
+        if !p.quiet { s.extending.errand = .None; s.extending.view.answers = [] }
+        return Thinking { extension: p.extension.clone(), parts: "do\0${p.command}\0$value\0", given: facts }
+    }
+    Thinking { extension: p.extension.clone(), parts: extension_question(s), asked: asked_of(s), given: facts }
 }
 
 fn errand_problem(mut s: State, problem: str) needs { Native } {
     if is_extending(s) { complain(mut s, problem) } else { Native.tell(s.tongue.say(problem)) }
-    s.extending.view.answers = []
     s.delivery.owner = ""
     s.dirty = true
 }
 
 fn finish_errand(mut s: State, told: Told, code: u64) {
     let here = is_extending(s) && (s.delivery.owner.len() == 0u64 || extension_place(s).extension == s.delivery.owner)
-    if here {
-        s.extending.stale = true
-        s.extending.view.answers = []
-    }
+    if here { s.extending.stale = true }
     if code == 0u64 {
         for a in told.actions {
             if a.kind is .Copy | .Paste | .Open | .Show { s.delivery.actions.push(action_for(s, a, "")) }

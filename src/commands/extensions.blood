@@ -147,7 +147,7 @@ pub fn extension_of(s: State, id: str) -> Option<Extension> { if s.extensions.fi
 /// The place on screen. Only while one is open.
 pub fn extension_place(s: State) -> ExtensionPlace { s.extending.way[s.extending.way.len() - 1u64].clone() }
 
-priv fn command_at(s: State, p: ExtensionPlace) -> Option<ExtensionCommand> {
+fn command_at(s: State, p: ExtensionPlace) -> Option<ExtensionCommand> {
     let e = extension_of(s, p.extension)?
     let at = e.commands.find_index(|c| c.id == p.command)?
     e.commands.get_cloned(at)
@@ -228,13 +228,14 @@ priv fn read_setting(mut x: ExtensionSetting, word: str, said: str) -> bool {
 pub fn read_extension(id: str, text: str) -> Option<Extension> {
     if !is_plain_id(id) { return .None }
     let out = Extension { id: id.clone(), name: "" }
+    let first: Vec<(str, str)> = []
     for line in text.lines() {
         let (word, rest) = word_and_text(line)
         let said = one_line(rest, 400u64)
         if word == "command" {
             let (cid, name) = word_and_text(said)
             if !is_plain_id(cid) || name.len() == 0u64 || out.commands.any(|c| c.id == cid) { return .None }
-            out.commands.push(ExtensionCommand { id: cid, name })
+            out.commands.push(ExtensionCommand { id: cid, name, filters: std.mem.take(mut first) })
             continue
         }
         let n = out.commands.len()
@@ -255,6 +256,7 @@ pub fn read_extension(id: str, text: str) -> Option<Extension> {
                 "version" => out.version = said
                 "icon" => out.icon = one_line(rest, MOST_ICON)
                 "needs" => out.needs.push(said)
+                "filter" => add_filter(mut first, said)
                 // A newer Bloodcast may know more words.
                 _ => {}
             }

@@ -190,6 +190,7 @@ pub enum MenuAct {
     ClearClips
     /// Show only one kind of thing, see `filters`.
     Only(str)
+    Filters(u64)
     /// Go to a view.
     View(Mode)
     /// Ask which app to open a file with.
@@ -965,6 +966,7 @@ priv fn type_in_menu(mut s: State, text: str) {
     let from = text.floor_char_boundary(same)
     let added = text[from..text.floor_char_boundary(from + text.len() - s.query.len())].clone()
     for word in ["${s.menu.typed}$added", added.clone()] {
+        if find_filter(mut s, word) { return }
         // By what it is called here, and then by its English name.
         let at = s.menu.items.find_index(|m| has_word(plain(word), plain(s.tongue.say(m.label)))) ?? s.menu.items.find_index(|m| has_word(word, m.label)) ?? s.menu.items.len()
         if at == s.menu.items.len() { continue }
@@ -1458,10 +1460,8 @@ priv fn choose_row(mut s: State, index: u64) {
         .Order(delta) => move_in_order(mut s, delta),
         .LeaveOut => if item is .Some(it) { leave_out(mut s, it) },
         .View(m) => update(mut s, .SetMode(m)),
-        .Only(kind) => if is_reading(s) && !is_extending(s) { read_log(mut s, kind) } else {
-            s.only = kind.clone()
-            restart(mut s)
-        }
+        .Only(kind) => choose_filter(mut s, kind)
+        .Filters(at) => show_filters(mut s, at)
         .OpenWith(path) => s.look.open_with = path.clone(),
         .Peek => if item is .Some(it) { s.look.peek = selected_file(s) == it.payload },
         .DeleteClip { text, image, files } => {

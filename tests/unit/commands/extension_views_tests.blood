@@ -98,6 +98,10 @@ test "extension questions send values after the last answer and forget them afte
     update(mut s, .ActivateSelected)
     assert !is_asking(s) && s.extending.errand is .Some(a) && a.value == "plant"
     assert extension_facts(s) == "filter all\nanswer name Vera\nanswer size l\nanswer wet yes\nanswer site example.org\nanswer path /tmp\nanswer key éxy\n"
+    let place = extension_place(s)
+    let facts = extension_facts(s)
+    let request = extension_request(mut s, place, "", .Some("plant"))
+    assert request.given == facts && s.extending.errand is .None
     take_told(mut s, "", "say Done", 0u64, true)
     assert extension_facts(s) == "filter all\n" && !s.past.contains("éxy") && s.query == ""
 }
@@ -188,4 +192,46 @@ test "an extension refresh follows one of two rows with the same name" {
     update(mut s, .Move(1))
     take_told(mut s, asked_of(s), "row Plant\ngo 1\nrow Plant\ngo 2", 0u64, false)
     assert s.sel == 0u64
+}
+
+test "all extension filters fit under the field and opening it again finds the chosen one" {
+    let s = State {}
+    let about = "name Gardens\n"
+    for i in 0..27u64 { about.push("filter f$i Garden $i\n") }
+    about.push("command find Gardens\ncommand add Add tree")
+    if read_extension("gardens", about) is .Some(e) { s.extensions = [e] }
+    assert s.extensions[0].commands[1].filters.len() == 0u64
+    update(mut s, .SetQuery("Gardens"))
+    update(mut s, .ActivateSelected)
+    update(mut s, .OpenFilter)
+    assert s.menu.items.len() == 10u64
+    update(mut s, .Pick(9u64))
+    assert s.menu.open && s.menu.items.len() == 11u64 && s.menu.sel == 1u64
+    update(mut s, .Pick(10u64))
+    update(mut s, .Pick(0u64))
+    assert s.menu.sel == 9u64 && s.menu.items[9].label == "Garden 17"
+    update(mut s, .Pick(10u64))
+    update(mut s, .Pick(9u64))
+    assert extension_facts(s) == "filter f26\n"
+    update(mut s, .OpenFilter)
+    assert s.menu.sel == 9u64 && s.menu.items[9].label == "Garden 26"
+    update(mut s, .SetQuery("12"))
+    assert s.menu.items[s.menu.sel].label == "Garden 12" && s.query == ""
+}
+
+test "an extension request keeps its own answers and a quiet command gets only its own facts" {
+    let s = garden()
+    let p = extension_place(s)
+    let given = "selection a\\nb\n"
+    let rows = extension_request(mut s, p, given, .None)
+    assert rows.given == "${given}filter all\n" && rows.asked == asked_of(s)
+    s.extending.view.answers = [("secret", "one\ntwo")]
+    if read_extension("plant", "name Plant\ncommand seed Seed\nquiet\nfilter today Today") is .Some(e) { s.extensions.push(e) }
+    let other = ExtensionPlace { extension: "plant", command: "seed", title: "Seed", quiet: true }
+    let quiet = extension_request(mut s, other, given, .Some(""))
+    assert quiet.parts == "do\0seed\0\0" && quiet.given == "${given}filter today\n" && quiet.asked == ""
+    let request = extension_request(mut s, p, given, .Some("bloom"))
+    assert extension_facts(s) == "filter all\n"
+    reset_after_hide(mut s)
+    assert request.parts == "do\0all\0bloom\0" && request.given == "${given}filter all\nanswer secret one\\ntwo\n"
 }
