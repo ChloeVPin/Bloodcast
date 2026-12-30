@@ -60,7 +60,7 @@ test "a click on a bubble opens its view, and out of the view the bubbles are ba
     }
 }
 
-test "beside bubbles the sign at the start does nothing, and in a view it goes back to them" {
+test "beside bubbles the sign at the start does nothing, and once they are gone it opens the views" {
     let s = bubbled(3u64)
     let w = ui.Scene.open<Msg>(1024u64, WIN_W, WIN_H)
     assert lead_does(s) is .None
@@ -69,12 +69,20 @@ test "beside bubbles the sign at the start does nothing, and in a view it goes b
     assert !s.menu.open && is_bar(s)
     // So the bar can be dragged there.
     assert palette_grip(s, w, INSET + 10.0, HEADER_H / 2.0)
-    // Nor once it is unfolded.
+    // Down unfolds it with nothing typed, and then nothing else on it leads to the views.
+    take_in(mut s, .Move(1))
+    assert !is_bar(s) && s.query == "" && (lead_does(s) ?? ("", Msg.Hide)).0.starts_with("Views")
+    for ms in 1u64..60u64 { bubbled_on(mut s, mut w, 1000u64 + ms * 16u64) }
+    assert !palette_grip(s, w, INSET + 10.0, HEADER_H / 2.0)
+    click_at(mut s, mut w, INSET + 10.0)
+    assert s.menu.open && !s.menu.drops && s.menu.items.len() == VIEWS.len()
+    take_in(mut s, .Hide)
     take_in(mut s, .SetQuery("n"))
-    assert lead_does(s) is .None
+    assert lead_does(s) is .Some(_)
+    // So it does in a view.
     take_in(mut s, .SetQuery(""))
     update(mut s, .SetMode(.Files))
-    assert lead_does(s) is .Some(_)
+    assert (lead_does(s) ?? ("", Msg.Hide)).0.starts_with("Views")
 }
 
 test "a bubble is no place to drag the bar by, and what is between them is" {
@@ -86,6 +94,20 @@ test "a bubble is no place to drag the bar by, and what is between them is" {
         assert !palette_grip(s, w, b.0 + b.1 / 2.0, HEADER_H / 2.0)
     }
     assert palette_grip(s, w, bar_w(s) / 2.0, HEADER_H / 2.0)
+    // Neither is one that melts, for as long as something of it is there.
+    take_in(mut s, .SetQuery("n"))
+    let melting: u64 = 0
+    for ms in 0u64..60u64 {
+        bubbled_on(mut s, mut w, 1000u64 + ms * 16u64)
+        let melted = melted_now(w)
+        if melted >= 1.0 { continue }
+        melting += 1u64
+        for i in 0u64..3u64 {
+            let b = bubble_box(s, i, melted)
+            assert !palette_grip(s, w, b.0 + b.1 / 2.0, HEADER_H / 2.0)
+        }
+    }
+    assert melting > 2u64 && !is_bar(s) && palette_grip(s, w, WIN_W - 5.0, HEADER_H / 2.0)
 }
 
 test "the bubbles melt into the bar before it unfolds, and come out of it once it is folded" {

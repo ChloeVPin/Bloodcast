@@ -390,7 +390,7 @@ fn palette_grip(s: State, w: ui.Scene<Msg>, x: f32, y: f32) -> bool {
         let row = main_id().child("header").child("search_row")
         // Without a text in it, the field has nothing to select either.
         if (s.query.len() > 0u64 || s.composing) && within(w, search_id(), x, y) { return false }
-        return !(lead_does(s) is .Some(_) && within(w, back_id(), x, y)) && !within(w, row.child("filter"), x, y) && bubble_at(s, x) is .None
+        return !(lead_does(s) is .Some(_) && within(w, back_id(), x, y)) && !within(w, row.child("filter"), x, y) && !on_bubble(s, w, x)
     }
     if is_bar(s) { return false }
     if y >= WIN_H - strip_h(s) { return !within(w, footer_id().child("news").child("update"), x, y) }

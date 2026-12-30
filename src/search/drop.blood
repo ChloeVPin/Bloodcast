@@ -20,11 +20,12 @@ fn choice_id(s: State, i: u64) -> ui.Id { if s.menu.drops { drop_id().child("row
 
 pub fn drop_art(m: Mode, right: bool) -> ArtSpec { ArtSpec { stands: if right { .Right } else { .Left }, tile: true, pt: TILE_GLYPH, ..glyph_row(m.symbol()) } }
 
-/// What a click on the sign at the start of the field does, and what VoiceOver calls it. Beside bubbles the search has no list.
+/// What a click on the sign at the start of the field does, and what VoiceOver calls it. The bubbles are the list while
+/// they stand beside it.
 fn lead_does(s: State) -> Option<(str, Msg)> {
     if is_busy(s) { return .Some(("Back", .Back)) }
     if s.menu.drops { return .Some(("Close Menu", .CloseMenu)) }
-    if wants_bubbles(s) && s.mode is .All { return .None }
+    if bubbles_of(s) > 0u64 && is_bar(s) { return .None }
     .Some(("Views, ${s.mode.title()}", .OpenViews))
 }
 

@@ -43,6 +43,19 @@ fn bubble_at(s: State, x: f32) -> Option<u64> {
     .None
 }
 
+/// Whether something of a bubble can be seen at `x`. While they melt a click there does nothing any more: it neither opens a view
+/// in place of what was just typed, nor drags the window.
+fn on_bubble(s: State, w: ui.Scene<Msg>, x: f32) -> bool {
+    if bubble_at(s, x) is .Some(_) { return true }
+    let melted = melted_now(w)
+    if melted >= 1.0 { return false }
+    for i in 0..bubbles_of(s) {
+        let b = bubble_box(s, i, melted)
+        if x >= b.0 && x < b.0 + b.1 { return true }
+    }
+    false
+}
+
 fn melted_now(w: ui.Scene<Msg>) -> f32 { (w.rect_of(melted_id()) ?? ui.Rect { w: OPENED_W, ..ui.Rect.zero() }).w / OPENED_W }
 
 /// For `sync_glass`: how wide the bar is, how far its glass and that of the bubbles melt into each other, and where each bubble
