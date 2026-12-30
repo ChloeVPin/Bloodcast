@@ -850,9 +850,12 @@ pub fn answer(query: str, m: Moment) -> Option<Answer> {
     let d = on_drawing(query)
     if d is .Some(_) { return d }
     if paper_size(query, true) is .Some(p) { return .Some(p) }
-    if printed_dots(query) is .Some(p) { return .Some(p) }
-    if picture_shape(query) is .Some(p) { return .Some(p) }
-    if slope(query) is .Some(p) { return .Some(p) }
+    // All of these are about a number, and most of what is typed has none.
+    if with_digit(query) {
+        if printed_dots(query) is .Some(p) { return .Some(p) }
+        if picture_shape(query) is .Some(p) { return .Some(p) }
+        if slope(query) is .Some(p) { return .Some(p) }
+    }
     let g = in_degrees(query)
     if g is .Some(_) { return g }
     let t = over_time(query)

@@ -1,6 +1,11 @@
 /// Sheets of paper, and pixels at the resolution of a print: `a4 size`, `210 mm in px at 300 dpi`.
 namespace bloodcast
 
+priv fn with_digit(text: str) -> bool {
+    for i in 0..text.len() { if is_digit(text.byte(i)) { return true } }
+    false
+}
+
 /// Width and height in meters.
 @derive(Copy)
 priv struct Sheet { wide: f64, high: f64, inches: bool = false }
@@ -53,7 +58,7 @@ priv fn length_named(name: str) -> Option<(str, f64)> {
 
 /// `a4 size`, `a3 in mm`, `letter paper`. With `sure`, only what can be nothing else: `a4` alone may be the name of a car.
 pub fn paper_size(query: str, sure: bool) -> Option<Answer> {
-    if query.len() > 60u64 { return .None }
+    if query.len() > 60u64 || !(with_digit(query) || ["letter", "legal", "tabloid", "ledger", "executive"].any(|n| find_ci(n, query, 0u64) is .Some(_))) { return .None }
     let asked = unasked(query)
     let q = asked.trim()
     let into: Option<(str, f64)> = .None

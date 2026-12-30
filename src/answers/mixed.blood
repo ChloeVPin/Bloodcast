@@ -13,7 +13,9 @@ priv fn every_digit(v: f64) -> str {
 
 /// `text` with every whole number and the fraction behind it as one number.
 pub fn mixed_numbers(text: str) -> str {
-    if !text.contains("/") && !FRACTIONS.any(|f| text.contains(f.0)) { return text.clone() }
+    // Most of what is typed has neither a stroke nor such a sign.
+    let some = for i in 0..text.len() { if text.byte(i) == 47u8 || text.byte(i) >= 128u8 { break true } } else { false }
+    if !some { return text.clone() }
     let out = ""
     let i: u64 = 0
     while i < text.len() {
