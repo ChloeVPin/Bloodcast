@@ -82,13 +82,13 @@ test "what could not be saved goes along with the next change" {
         let s = State {}
         s.changed = [("clipboard", "off"), ("bubbles", "2")]
         save_changes(mut s)
-        assert s.changed.len() == 0u64 && s.unsaved.len() == 2u64 && s.pane.note_bad
+        assert s.changed.len() == 0u64 && s.unsaved.len() == 2u64 && s.pane.note_bad && !may_rest(s)
         std.sys.Fs.write("${tester()}/settings.txt", std.bytes.of_str("hotkey = cmd+j\n"))?
         s.changed = [("bubbles", "4")]
         save_changes(mut s)
         let bad: Vec<str> = []
         let p = load_prefs(mut bad)
-        assert s.unsaved.len() == 0u64 && !p.clipboard && p.bubbles == 4u64 && p.hotkey == "cmd+j"
+        assert s.unsaved.len() == 0u64 && may_rest(s) && !p.clipboard && p.bubbles == 4u64 && p.hotkey == "cmd+j"
     }
 }
 

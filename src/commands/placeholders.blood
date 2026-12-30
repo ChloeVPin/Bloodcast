@@ -414,7 +414,12 @@ priv fn moment(g: Given, offset: str) -> (std.time.DateTime, i64) {
         }
         if there.year >= 1i32 && there.year <= 9999i32 { at.date = there }
     }
-    (at, zone.ahead(seconds + (std.time.days_from_civil(at.date) - day) * 86400))
+    let to = std.time.days_from_civil(at.date)
+    if to == day { return (at, ahead) }
+    // The time of day may not exist there, because the clocks skip it. Then it is what they show instead.
+    let then = zone.utc(to, floor_mod(seconds + ahead, 86400))
+    let later = zone.ahead(then)
+    (std.time.at_offset(std.time.Timestamp { ns: then * 1000000000 }, later), later)
 }
 
 priv fn padded(n: i64, width: u64) -> str {

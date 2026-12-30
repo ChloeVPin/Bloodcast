@@ -80,8 +80,13 @@ test "one endless line that is cut off at its start is still shown" {
     show_printed(mut s, Shell { name: "Disk", command: "x", users: true, printed: .Shown }, 9u64)
     let long = ""
     for _ in 0..500u64 { long.push("é") }
-    take_text(mut s, long, MOST_PRINTED + 1000u64, .Some(0u64))
-    assert s.results.len() > 0u64 && s.showing.cut && s.showing.lines[0].starts_with("é")
+    for end in ["", "\n", "\n\n"] {
+        take_text(mut s, "$long$end", MOST_PRINTED + 1000u64, .Some(0u64))
+        assert s.results.len() > 0u64 && s.showing.cut && s.showing.lines[0].starts_with("é")
+    }
+    // With a whole line after it, only that one counts.
+    take_text(mut s, "$long\nend\n", MOST_PRINTED + 1000u64, .Some(0u64))
+    assert s.showing.lines.len() == 1u64 && s.showing.lines[0] == "end"
 }
 
 test "what ends after the user went on is told, and never takes over" {

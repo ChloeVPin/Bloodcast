@@ -176,6 +176,11 @@ test "a moment on the other side of a clock change has the time and the zone of 
     assert fill_in(pieces_of("{datetime offset=\"+2h\" format=\"HH:mm Z\"}", []), g, .Text).text == "04:30 +0200"
     // Days and months keep the time of day.
     assert fill_in(pieces_of("{date offset=\"+3M\" format=\"yyyy-MM-dd HH:mm Z\"}", []), g, .Text).text == "2027-06-28 01:30 +0200"
+    // 02:30 is skipped on the 28th.
+    g.now = 1806111000
+    assert fill_in(pieces_of("{date offset=\"+1d\" format=\"yyyy-MM-dd HH:mm Z\"}", []), g, .Text).text == "2027-03-28 03:30 +0200"
+    assert fill_in(pieces_of("{date offset=\"+2d\" format=\"yyyy-MM-dd HH:mm Z\"}", []), g, .Text).text == "2027-03-29 02:30 +0200"
+    g.now = 1806193800
     // Where the zone is not known, what holds now holds.
     g.zone = ""
     assert fill_in(pieces_of("{datetime offset=\"+2h\" format=\"HH:mm Z\"}", []), g, .Text).text == "03:30 +0100"
