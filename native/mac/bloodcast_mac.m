@@ -882,11 +882,29 @@ uint64_t bloodcast_version(uint8_t *out, size_t cap) {
 
 // The app that was in front when the palette opened; pasting goes there and nowhere else.
 static pid_t g_target;
+static NSRunningApplication *g_previous;
+static bool g_from_link;
+
+// Opening a link can activate Bloodcast before the palette asks what was in front.
+static void remember_other(NSRunningApplication *app) {
+    if (app.processIdentifier != getpid()) g_previous = app;
+}
+
+static void follow_front_app(NSWorkspace *ws) {
+    remember_other(ws.frontmostApplication);
+    [ws.notificationCenter addObserverForName:NSWorkspaceDidActivateApplicationNotification object:nil queue:nil usingBlock:^(NSNotification *note) {
+        remember_other(note.userInfo[NSWorkspaceApplicationKey]);
+    }];
+}
 
 // Writes the frontmost app's name, or nothing when that is this app or none is. With `remember`, it becomes the
 // paste target. Returns the byte count.
 uint64_t bloodcast_front_app(uint64_t remember, uint8_t *out, size_t cap) {
     NSRunningApplication *app = NSWorkspace.sharedWorkspace.frontmostApplication;
+    if (remember) {
+        if (g_from_link && app.processIdentifier == getpid() && !g_previous.terminated) app = g_previous;
+        g_from_link = false;
+    }
     // The login window stands in when the app in front ended and no other came forward.
     if (app.processIdentifier == getpid() || [app.bundleIdentifier isEqualToString:@"com.apple.loginwindow"]) app = nil;
     // Back from Settings, Bloodcast itself is in front, and the app from before still is the one to paste into.
@@ -1658,6 +1676,7 @@ void bloodcast_start(void) {
         if (bloodcast_self_path()) stat(bloodcast_self_path(), &g_self);
         bloodcast_whole_letters();
         [BloodcastApp sharedApplication];
+        follow_front_app(NSWorkspace.sharedWorkspace);
         delegate = [BloodcastRest new];
         NSApp.delegate = delegate;
         [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
@@ -1676,6 +1695,7 @@ uint64_t bloodcast_wanted(uint8_t *out, size_t cap) {
     @autoreleasepool {
         if (!g_wanted || !cap) return [g_wanted lengthOfBytesUsingEncoding:NSUTF8StringEncoding];
         uint64_t n = bloodcast_put_text(g_wanted, out, cap);
+        g_from_link = n > 0;
         g_wanted = nil;
         return n;
     }
