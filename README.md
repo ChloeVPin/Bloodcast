@@ -10,7 +10,7 @@ A small launcher for macOS and Linux, written in [Blood](https://github.com/anom
 
 ### macOS
 
-Download the zip for your Mac from [Releases](https://github.com/ChloeVPin/Bloodcast/releases/latest), open it and move Bloodcast to Applications. `apple-silicon` is for a Mac with an M1 or later, `intel` for one with an Intel processor: About This Mac, in the Apple menu, says which you have. It needs macOS 15 or later, and macOS 26 for Liquid Glass.
+Download the zip for your Mac from [Releases](https://github.com/ChloeVPin/Bloodcast/releases/latest), open it and move Bloodcast to Applications. `apple-silicon` is for a Mac with an M1 or later, `intel` for one with an Intel processor: About This Mac, in the Apple menu, says which you have. It runs on macOS 15 and later. The Liquid Glass is Apple's own, which macOS has since version 26; before that the window looks plainer.
 
 Or use [Homebrew](https://brew.sh), which picks the right one:
 

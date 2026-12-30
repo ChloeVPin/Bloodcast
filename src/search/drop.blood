@@ -5,10 +5,10 @@ namespace bloodcast
 /// All but the search itself, which is the bar.
 const DROPS: [Mode; 6] = [Mode.Clipboard, Mode.Files, Mode.Screenshots, Mode.Snippets, Mode.Emoji, Mode.Apps]
 const DROP_ROW_H: f32 = 34.0
+/// How round every corner is, also the one where the glass turns from the bar into the list: like the ends of the bar.
+const DROP_ROUND: f32 = HEADER_H / 2.0
 /// Around the light of the selected row. With it the light is as round as the glass around it.
-const DROP_EDGE: f32 = 8.0
-/// How round the corner is where the glass turns from the bar into the list.
-const DROP_BEND: f32 = 40.0
+const DROP_EDGE: f32 = DROP_ROUND - DROP_ROW_H / 2.0
 /// Over how many points a row comes in once the glass is below it.
 const DROP_FADE: f32 = 14.0
 
@@ -94,8 +94,8 @@ fn drop_of(w: ui.Scene<Msg>) -> [f32; 4] {
     let r = w.rect_of(drop_glass_id()) ?? ui.Rect.zero()
     if r.w <= 0.0 { return [0.0, 0.0, 0.0, 0.0] }
     // The turn ends where the lower corner begins.
-    let room = std.f32.max(0.0, r.h - shape_of(w)[0] - PANEL_RADIUS)
-    [r.w, r.h, std.f32.max(PANEL_RADIUS, HEADER_H - r.h / 2.0), std.f32.min(DROP_BEND, room)]
+    let room = std.f32.max(0.0, r.h - shape_of(w)[0] - DROP_ROUND)
+    [r.w, r.h, DROP_ROUND, std.f32.min(DROP_ROUND, room)]
 }
 
 /// Once the glass is there, a click beside it closes it. A double click on the sign only opens it.

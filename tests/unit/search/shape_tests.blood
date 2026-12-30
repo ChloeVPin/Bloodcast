@@ -322,12 +322,12 @@ test "the list runs down out of the round end of the bar, and back into it" {
         let now = drop_of(w)
         assert now[0] > before[0] && now[1] > before[1] && now[3] >= before[3] && shape_of(w)[0] == HEADER_H
         // The turn never reaches into the lower corner.
-        assert HEADER_H + now[3] + PANEL_RADIUS <= std.f32.max(now[1], HEADER_H + PANEL_RADIUS) + 0.01
+        assert HEADER_H + now[3] + DROP_ROUND <= std.f32.max(now[1], HEADER_H + DROP_ROUND) + 0.01
         before = now
     }
     later_on(mut s, mut w, 3000u64)
     let open = drop_of(w)
-    assert open[1] == HEADER_H + DROPS.len().to_f32() * DROP_ROW_H + DROP_EDGE && open[2] == PANEL_RADIUS && open[3] == DROP_BEND && !w.wants_frame()
+    assert open[1] == HEADER_H + DROPS.len().to_f32() * DROP_ROW_H + DROP_EDGE && open[2] == DROP_ROUND && open[3] == DROP_ROUND && !w.wants_frame()
     // The names stand below the words in the field, and the signs below that of the bar.
     let row = w.rect_of(choice_id(s, 0u64).child("name")) ?? ui.Rect.zero()
     let sign = w.rect_of(choice_id(s, 0u64).child("icon").child("ic")) ?? ui.Rect.zero()
@@ -340,7 +340,7 @@ test "the list runs down out of the round end of the bar, and back into it" {
     for ms in [3040u64, 3080u64, 3120u64, 3160u64, 3200u64] {
         later_on(mut t, mut w, ms)
         let now = drop_of(w)
-        assert now[0] == 0.0 || shape_of(w)[0] + now[3] + PANEL_RADIUS <= std.f32.max(now[1], shape_of(w)[0] + PANEL_RADIUS) + 0.01
+        assert now[0] == 0.0 || shape_of(w)[0] + now[3] + DROP_ROUND <= std.f32.max(now[1], shape_of(w)[0] + DROP_ROUND) + 0.01
     }
 }
 

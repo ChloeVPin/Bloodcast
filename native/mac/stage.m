@@ -114,7 +114,7 @@ static CGImageRef sunset(size_t w, size_t h) CF_RETURNS_RETAINED {
 #define STEP 64.0
 #define MELT 0.36
 #define DROP_ROW 34.0
-#define DROP_BEND 40.0
+#define DROP_EDGE 11.0
 #define PANEL 26.0
 #define INSET 24.0
 #define WORDS 54.0
@@ -122,6 +122,9 @@ static CGImageRef sunset(size_t w, size_t h) CF_RETURNS_RETAINED {
 #define VIEWS 6
 #define ROWS 10
 #define EDGE 18.0
+
+// How long it stands still first, in seconds, so that you see what you chose before it shows what that does.
+#define HOLD 1.8
 
 // What moves, each on its own spring.
 enum { BUBBLES, OPEN, DROP, CROSS, POINTER, HAND_X, HAND_Y, MOVING };
@@ -251,7 +254,7 @@ enum { NEVER, ALWAYS, BARE, TYPED };
     [self rest:new];
     [self dress];
     // From one to the other it moves, and only the first one is there at once.
-    if (self.plays && (new || other)) [self play_after:new ? 0.9 : 0.7];
+    if (self.plays && (new || other)) [self play_after:HOLD];
 }
 
 // As it is when nobody touches it. While it plays, only what is chosen changes.
@@ -318,7 +321,7 @@ enum { NEVER, ALWAYS, BARE, TYPED };
     if (!self.window) { [beat invalidate]; beat = nil; gone = CACurrentMediaTime(); return; }
     [self run];
     // Not when the page was only made anew around it.
-    if (style && !play && CACurrentMediaTime() - gone > 0.5) [self play_after:0.9];
+    if (style && !play && CACurrentMediaTime() - gone > 0.5) [self play_after:HOLD];
 }
 - (void)viewDidChangeEffectiveAppearance { [super viewDidChangeEffectiveAppearance]; [self dress]; }
 - (void)viewDidChangeBackingProperties { [super viewDidChangeBackingProperties]; [self dress]; }
@@ -449,8 +452,8 @@ static NSColor *color_of(NSString *hex) {
     CGFloat widest = 0;
     for (int i = 0; i < VIEWS; i++) widest = fmax(widest, ceil(names[i].preferredFrameSize.width));
     const double drop = move[DROP].is, side = part(drop);
-    const CGFloat full = WORDS * k + widest + INSET * k, low = d + (VIEWS * DROP_ROW + 8) * k * fmax(0, drop), across = d + (full - d) * side * (2 - side);
-    const float hung[4] = { drop > 0.004 ? (float)across : 0, (float)low, (float)fmax(PANEL * k, d - low / 2), (float)fmin(DROP_BEND * k, fmax(0, low - tall - PANEL * k)) };
+    const CGFloat full = WORDS * k + widest + INSET * k, low = d + (VIEWS * DROP_ROW + DROP_EDGE) * k * fmax(0, drop), across = d + (full - d) * side * (2 - side);
+    const float hung[4] = { drop > 0.004 ? (float)across : 0, (float)low, (float)(d / 2), (float)fmin(d / 2, fmax(0, low - tall - d / 2)) };
     // How far the last bubble has come out of what is before it.
     const double out = n - ceil(n) + 1;
     // How wide the bar is and how far they melt, and then where each begins and how wide it is.
