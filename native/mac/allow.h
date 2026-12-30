@@ -12,4 +12,6 @@ CGFloat bloodcast_fits(NSString *words, CGFloat pt, int role, CGFloat wide);
 // The picture of what to do next. All that moves in it is moved by macOS, and costs Bloodcast nothing.
 @interface BloodcastScene : NSView
 - (void)show:(int)step by_hand:(bool)by_hand switches:(bool)switches;
+// So many of the locks are open.
+- (void)open:(int)oks;
 @end

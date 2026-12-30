@@ -30,7 +30,7 @@ CGFloat bloodcast_fits(NSString *words, CGFloat pt, int role, CGFloat wide) {
 
 @implementation BloodcastScene {
     CALayer *_page;
-    int _step;
+    int _step, _oks;
     bool _by_hand, _switches, _shown;
 }
 - (instancetype)initWithFrame:(NSRect)f {
@@ -46,6 +46,12 @@ CGFloat bloodcast_fits(NSString *words, CGFloat pt, int role, CGFloat wide) {
     if (_shown && step == _step && by_hand == _by_hand && switches == _switches) return;
     _step = step, _by_hand = by_hand, _switches = switches, _shown = true;
     [self draw];
+}
+
+- (void)open:(int)oks {
+    if (oks == _oks) return;
+    _oks = oks;
+    if (_shown && _step == STEP_OKS) [self draw];
 }
 
 #pragma mark Parts
@@ -114,23 +120,31 @@ CGFloat bloodcast_fits(NSString *words, CGFloat pt, int role, CGFloat wide) {
 
 #pragma mark The steps
 
-// The end of the list with its +, and the menu that this opens.
-- (void)draw_plus:(bool)open on:(CALayer *)on {
-    const CGFloat w = self.bounds.size.width;
-    NSColor *accent = NSColor.controlAccentColor;
-    CALayer *list = [self box:CGRectMake(14, -14, w - 28, 62) color:self.sheet round:10 on:on];
-    list.shadowOpacity = 0.08, list.shadowRadius = 5, list.shadowOffset = CGSizeZero;
-    CALayer *rows = [CALayer layer];
+// The paper of a list or a sheet, which begins above the picture and ends at `y`.
+- (void)paper:(CGFloat)y on:(CALayer *)on {
+    CALayer *l = [self box:CGRectMake(14, -14, self.bounds.size.width - 28, y + 14) color:self.sheet round:10 on:on];
+    l.shadowOpacity = 0.08, l.shadowRadius = 5, l.shadowOffset = CGSizeZero;
+}
+// The end of a list at `y`, with one row in `rows`. Returns what is behind its +.
+- (CALayer *)bar:(CGFloat)y lit:(CGFloat)lit rows:(CALayer *)rows on:(CALayer *)on {
+    [self paper:y on:on];
     rows.frame = on.bounds;
     [on addSublayer:rows];
     CALayer *shift = [CALayer layer];
     shift.frame = CGRectOffset(on.bounds, bloodcast_from_right() ? -14 : 14, 0);
     [rows addSublayer:shift];
-    [self other:4 on:shift wide:92];
-    [self box:CGRectMake(14, 25, w - 28, 0.5) color:[self ink:0.12] round:0 on:on];
-    CALayer *spot = [self box:CGRectMake(21, 27.5, 20, 18) color:[accent colorWithAlphaComponent:open ? 0.22 : 0.3] round:6 on:on];
-    [self sign:@"plus" pt:11 color:[self ink:0.85] in:CGRectMake(21, 27.5, 20, 18) on:on];
-    [self sign:@"minus" pt:11 color:[self ink:0.25] in:CGRectMake(45, 27.5, 20, 18) on:on];
+    [self other:y - 44 on:shift wide:92];
+    [self box:CGRectMake(14, y - 23, self.bounds.size.width - 28, 0.5) color:[self ink:0.12] round:0 on:on];
+    CALayer *spot = [self box:CGRectMake(21, y - 20.5, 20, 18) color:[NSColor.controlAccentColor colorWithAlphaComponent:lit] round:6 on:on];
+    [self sign:@"plus" pt:11 color:[self ink:0.85] in:CGRectMake(21, y - 20.5, 20, 18) on:on];
+    [self sign:@"minus" pt:11 color:[self ink:0.25] in:CGRectMake(45, y - 20.5, 20, 18) on:on];
+    return spot;
+}
+
+// The end of the list with its +, and the menu that this opens.
+- (void)draw_plus:(bool)open on:(CALayer *)on {
+    NSColor *accent = NSColor.controlAccentColor;
+    CALayer *spot = [self bar:48 lit:open ? 0.22 : 0.3 rows:[CALayer layer] on:on];
 
     CALayer *menu = [CALayer layer];
     menu.frame = on.bounds;
@@ -163,8 +177,7 @@ CGFloat bloodcast_fits(NSString *words, CGFloat pt, int role, CGFloat wide) {
 // Bloodcast in the list, and its switch.
 - (void)draw_switch:(CALayer *)on {
     const CGFloat w = self.bounds.size.width;
-    CALayer *list = [self box:CGRectMake(14, -14, w - 28, 132) color:self.sheet round:10 on:on];
-    list.shadowOpacity = 0.08, list.shadowRadius = 5, list.shadowOffset = CGSizeZero;
+    [self paper:118 on:on];
     CALayer *shift = [CALayer layer];
     shift.frame = CGRectOffset(on.bounds, bloodcast_from_right() ? -14 : 14, 0);
     [on addSublayer:shift];
@@ -201,6 +214,62 @@ CGFloat bloodcast_fits(NSString *words, CGFloat pt, int role, CGFloat wide) {
         [self words:all[i][2] in:CGRectMake(52, y + 22, w - 74, 15) pt:11 role:TYPE_NOTE color:[self ink:0.6] on:row];
         spring_in(row, @"transform.translation.y", -26, 0.07 * (double)i);
     }
+}
+
+// One app comes into the list of those that Bloodcast may control.
+- (void)draw_apps:(CALayer *)on {
+    const CGFloat w = self.bounds.size.width;
+    CALayer *rows = [CALayer layer], *spot = [self bar:74 lit:0.3 rows:rows on:on];
+    CATextLayer *always = [self words:[bloodcast_apple_word(@"ACCESSIBILITY_DESTINATION_ALLOWED") ?: @"" stringByAppendingString:@" ⌄"] in:CGRectMake(w - 146, 30, 120, 16) pt:12 role:TYPE_LABEL color:NSColor.controlAccentColor on:rows];
+    always.alignmentMode = bloodcast_from_right() ? kCAAlignmentLeft : kCAAlignmentRight;
+    NSArray *times = @[@0, @0.12, @0.3, @0.35, @0.4, @0.5, @0.9, @1];
+    turn(spot, @"opacity", times, @[@0.4, @0.4, @0.9, @1, @1, @0.6, @0.4, @0.4]);
+    turn(rows, @"opacity", times, @[@0, @0, @0, @0, @1, @1, @1, @0]);
+    [self pointer:@[@(NSMakePoint(150, 92)), @(NSMakePoint(150, 92)), @(NSMakePoint(32, 64)), @(NSMakePoint(31, 63)), @(NSMakePoint(31, 63)), @(NSMakePoint(w - 60, 42)), @(NSMakePoint(w - 40, 41)), @(NSMakePoint(w - 40, 41))] times:times press:@[@0, @0, @0, @1, @0, @0, @0, @0] on:on];
+}
+
+// One of the things to agree to: a lock, some words, and its button. `now` it opens.
+- (void)agree:(CGFloat)y open:(bool)open now:(bool)now on:(CALayer *)on {
+    const CGFloat w = self.bounds.size.width;
+    NSColor *accent = NSColor.controlAccentColor;
+    CALayer *lock = [self sign:open ? @"lock.open.fill" : @"lock.fill" pt:9.5 color:open ? accent : [self ink:0.45] in:CGRectMake(24, y, 18, 16) on:on];
+    if (now) spring_in(lock, @"transform.scale", 0.3, 0);
+    [self box:CGRectMake(50, y + 5.5, 120 + fmod(y * 7, 60), 5) color:[self ink:0.12] round:2.5 on:on];
+    [self box:CGRectMake(w - 72, y + 1, 48, 14) color:[self ink:0.08] round:5 on:on];
+    CATextLayer *t = [self words:bloodcast_apple_word(open ? @"BYPASS_APPROVAL_UNCONFIRM" : @"BYPASS_APPROVAL_OK") ?: @"OK" in:CGRectMake(w - 70, y + 2, 44, 12) pt:9 role:TYPE_LABEL color:open ? [self ink:0.5] : NSColor.systemRedColor on:on];
+    t.alignmentMode = kCAAlignmentCenter;
+}
+
+// All that macOS wants an OK for. The pointer goes to those that are left.
+- (void)draw_oks:(CALayer *)on {
+    const CGFloat w = self.bounds.size.width;
+    [self paper:118 on:on];
+    for (int i = 0; i < ALLOW_OKS; i++) [self agree:4 + 19 * i open:i < _oks now:i == _oks - 1 on:on];
+    const int left = ALLOW_OKS - _oks;
+    if (left <= 0) return;
+    NSMutableArray *stops = [NSMutableArray array], *times = [NSMutableArray array], *press = [NSMutableArray array];
+    void (^stop)(double, double, bool) = ^(double t, double y, bool p) { [times addObject:@(t)], [stops addObject:@(NSMakePoint(w - 35, y + 2))], [press addObject:@(p)]; };
+    const double each = 0.8 / left;
+    stop(0, 12 + 19 * _oks, false);
+    for (int i = 0; i < left; i++) {
+        const double y = 13 + 19 * (_oks + i), t = 0.1 + each * i;
+        stop(t, y, false), stop(t + each * 0.3, y, true), stop(t + each * 0.55, y, false);
+    }
+    stop(1, 13 + 19 * (ALLOW_OKS - 1), false);
+    [self pointer:stops times:times press:press on:on];
+}
+
+// The end of that sheet, whose button has come alive.
+- (void)draw_last:(CALayer *)on {
+    [self paper:90 on:on];
+    for (int i = 0; i < 2; i++) [self agree:4 + 19 * i open:true now:false on:on];
+    [self box:CGRectMake(14, 47, self.bounds.size.width - 28, 0.5) color:[self ink:0.12] round:0 on:on];
+    CALayer *key = [self box:CGRectMake(24, 56, 238, 24) color:[self ink:0.08] round:7 on:on];
+    CATextLayer *t = [self words:bloodcast_apple_word(@"ACCESSIBILITY_BYPASS_ALLOW") ?: @"" in:CGRectMake(32, 60.5, 222, 16) pt:11.5 role:TYPE_LABEL color:NSColor.systemRedColor on:on];
+    t.alignmentMode = kCAAlignmentCenter;
+    NSArray *times = @[@0, @0.14, @0.42, @0.47, @0.53, @0.9, @1];
+    turn(key, @"transform.scale", times, @[@1, @1, @1, @0.96, @1, @1, @1]);
+    [self pointer:@[@(NSMakePoint(310, 88)), @(NSMakePoint(310, 88)), @(NSMakePoint(200, 72)), @(NSMakePoint(200, 72)), @(NSMakePoint(200, 72)), @(NSMakePoint(200, 72)), @(NSMakePoint(200, 72))] times:times press:@[@0, @0, @0, @1, @0, @0, @0] on:on];
 }
 
 - (void)draw_lock:(CALayer *)on {
@@ -252,6 +321,9 @@ CGFloat bloodcast_fits(NSString *words, CGFloat pt, int role, CGFloat wide) {
             case STEP_DONE: [self draw_done:page]; break;
             case STEP_PASSWORD: [self draw_lock:page]; break;
             case STEP_SHEET: [self draw_choice:page]; break;
+            case STEP_APPS: [self draw_apps:page]; break;
+            case STEP_OKS: [self draw_oks:page]; break;
+            case STEP_LAST: [self draw_last:page]; break;
             default: if (self->_by_hand) [self draw_plus:self->_step == STEP_MENU on:page]; else if (self->_switches) [self draw_switch:page];
         }
     }];

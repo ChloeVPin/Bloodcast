@@ -27,12 +27,28 @@ int main(void) {
     const AllowBox usual = allow_at((AllowBox){600, 400, 740, 598}, none, screens[1]);
     expect(usual.x == 770 && usual.y == 400 - ALLOW_EDGE - ALLOW_HIGH, "a window as macOS makes it");
 
-    expect(allow_step(true, false, false, false, false) == STEP_PAGE, "the page");
-    expect(allow_step(true, false, false, false, true) == STEP_MENU, "its menu");
-    expect(allow_step(true, false, false, true, false) == STEP_SHEET, "the question how far");
-    expect(allow_step(true, false, true, true, false) == STEP_PASSWORD, "the password above that");
-    expect(allow_step(false, false, false, true, true) == STEP_PAGE, "a list with switches has no such steps");
-    expect(allow_step(false, true, true, true, true) == STEP_DONE, "allowed");
+    // As macOS 27.4 shows them.
+    const AllowBox far = {1225, 521, 540, 338}, all = {1225, 100, 540, 837}, apps = {1265, 520, 460, 343}, word = {1365, 498, 260, 385};
+    expect(allow_step(true, false, false, none, false, 0) == STEP_PAGE, "the page");
+    expect(allow_step(true, false, false, none, true, 0) == STEP_MENU, "its menu");
+    expect(allow_step(true, false, false, far, false, 0) == STEP_SHEET, "the question how far");
+    expect(allow_step(true, false, false, apps, false, 0) == STEP_APPS, "the apps to choose");
+    expect(allow_step(true, false, false, all, false, 4) == STEP_OKS, "what to agree to");
+    expect(allow_step(true, false, false, all, false, 5) == STEP_LAST, "all agreed to");
+    expect(allow_step(true, false, false, word, false, 5) == STEP_PASSWORD && allow_step(true, false, true, all, false, 5) == STEP_PASSWORD, "the password above that");
+    expect(allow_step(false, false, false, word, true, 0) == STEP_PAGE, "a list with switches has no such steps");
+    expect(allow_step(false, true, true, all, true, 0) == STEP_DONE, "allowed");
+
+    // The five buttons, counted from the top of the sheet, and what lies beside them.
+    AllowOks o = {0};
+    const double ok[] = {239, 484, 568, 648, 720}, x = all.x + 483, top = all.y + all.h;
+    for (int i = 0; i < 5; i++) expect(allow_click(&o, all, x + i, top - ok[i]) && allow_oks(&o) == i + 1, "each one counts");
+    expect(!allow_click(&o, all, all.x + 475, top - 805) && !allow_click(&o, all, all.x + 200, top - 484) && allow_oks(&o) == 5, "Cancel and the words do not");
+    expect(allow_click(&o, all, x - 12, top - 575) && allow_oks(&o) == 4, "a second click takes it back");
+    expect(allow_click(&o, all, x, top - 568) && allow_oks(&o) == 5, "and a third gives it again");
+    o = (AllowOks){0};
+    allow_click(&o, all, x, top - 484), allow_scrolled(&o);
+    expect(allow_click(&o, all, x, top - 484) && allow_oks(&o) == 2, "after scrolling another one is there");
 
     AllowSpring s = {0};
     double most = 0;

@@ -52,7 +52,8 @@ static NSURL *page_of(int what) {
 
 #pragma mark What is on the screen
 
-typedef struct { CGWindowID window, front; AllowBox box, over; bool sheet, menu, password; } Seen;
+// `over` is the largest sheet on that window, and `asks` the one in front.
+typedef struct { CGWindowID window, front; AllowBox box, over, asks; bool menu, password; } Seen;
 
 static AllowBox box_of(NSDictionary *w) {
     CGRect r = CGRectZero;
@@ -90,7 +91,10 @@ static Seen look(pid_t pid, CGWindowID ours, bool *placed) {
         const AllowBox b = box_of(w);
         const bool privacy = who != pid && runs_from(who, "/SecurityPrivacyExtension.appex/");
         if (b.w > 100 && b.h > 40 && (who == pid || privacy) && allow_overlap(b, s.box)) {
-            if (on == 0) s.sheet = true, s.over = b;
+            if (on == 0) {
+                if (s.asks.w <= 0) s.asks = b;
+                if (b.w * b.h > s.over.w * s.over.h) s.over = b;
+            }
             else if (on == NSPopUpMenuWindowLevel) s.menu = true;
         } else if (b.w > 100 && b.h > 100 && !privacy && who != pid && (runs_from(who, "/LocalAuthentication") || runs_from(who, "/SecurityAgent.bundle/") || runs_from(who, "/coreautha"))) s.password = true;
     }
@@ -143,6 +147,7 @@ static BloodcastGuide *g_guide;
     int _what, _step, _checks;
     bool _by_hand, _leaves, _placed, _ever, _pulls, _sets;
     Seen _seen;
+    AllowOks _oks;
     // How much of it is there, where it is, and how far the user has pulled it from its place.
     AllowSpring _out, _x, _y;
     NSPoint _pulled;
@@ -164,7 +169,7 @@ static BloodcastGuide *g_guide;
     dispatch_source_set_event_handler(_watch, ^{ [me check]; });
     dispatch_resume(_watch);
     // Their window can only be moved with the button down. From then on it is followed with every picture of the screen.
-    _mouse = [NSEvent addGlobalMonitorForEventsMatchingMask:NSEventMaskLeftMouseDown handler:^(NSEvent *e) { (void)e; [me run]; }];
+    _mouse = [NSEvent addGlobalMonitorForEventsMatchingMask:NSEventMaskLeftMouseDown | NSEventMaskScrollWheel handler:^(NSEvent *e) { [me clicked:e]; }];
     return self;
 }
 
@@ -235,6 +240,19 @@ static BloodcastGuide *g_guide;
 - (void)again:(id)sender { (void)sender; [NSWorkspace.sharedWorkspace openURL:page_of(_what)]; }
 - (void)close:(id)sender { (void)sender; [self leave]; }
 - (void)leave { _leaves = true; [self run]; }
+- (void)clicked:(NSEvent *)e {
+    const bool list = _step == STEP_OKS || _step == STEP_LAST;
+    if (e.type == NSEventTypeScrollWheel) { if (list && e.scrollingDeltaY != 0) allow_scrolled(&_oks); return; }
+    [self run];
+    const NSPoint p = NSEvent.mouseLocation;
+    if (!list || !allow_click(&_oks, _seen.asks, p.x, p.y)) return;
+    [self opened];
+    if (_step == STEP_OKS) [self hop];
+}
+- (void)opened {
+    [_scene open:allow_oks(&_oks)];
+    [self take:allow_step(_by_hand, false, _seen.password, _seen.asks, _seen.menu, allow_oks(&_oks))];
+}
 
 - (void)end {
     if (g_guide == self) g_guide = nil;
@@ -247,6 +265,8 @@ static BloodcastGuide *g_guide;
 
 #pragma mark What it says
 
+// `words` with what macOS calls something in them.
+- (NSString *)with:(NSString *)words word:(NSString *)key or:(NSString *)plain { return [words stringByReplacingOccurrencesOfString:@"{1}" withString:bloodcast_apple_word(key) ?: plain]; }
 - (void)take:(int)step {
     if (step == _step) return;
     const bool first = _step < 0;
@@ -260,6 +280,9 @@ static BloodcastGuide *g_guide;
             break;
         case STEP_PASSWORD: title = W(@"Confirm that it’s you"), line = W(@"Only macOS sees your password"); break;
         case STEP_SHEET: title = W(@"Choose how far it goes"); break;
+        case STEP_APPS: title = W(@"Choose the apps"), line = [self with:W(@"Click +, then set each one to “{1}”") word:@"ACCESSIBILITY_DESTINATION_ALLOWED" or:@"Always"]; break;
+        case STEP_OKS: title = [self with:W(@"Click every “{1}”") word:@"BYPASS_APPROVAL_OK" or:@"OK"], line = W(@"Then you can allow it"); break;
+        case STEP_LAST: title = W(@"Now allow it"), line = bloodcast_apple_word(@"ACCESSIBILITY_BYPASS_ALLOW") ?: @""; break;
         case STEP_MENU: title = W(@"Choose Bloodcast"), line = bloodcast_apple_word(@"ACCESSIBILITY_ADD_MENU_RECENTLY_REQUESTED") ?: @""; break;
         default:
             if (_by_hand) title = W(@"Click + below the list"), line = W(@"Bloodcast is in the menu that opens");
@@ -323,7 +346,9 @@ static BloodcastGuide *g_guide;
     if (_step != STEP_DONE) {
         // Once a second is enough for the whole disk: macOS notes every try.
         const bool allowed = (_what != ALLOW_DISK || ++_checks % 6 == 0) && is_allowed(_what);
-        if (_seen.window || allowed) [self take:allow_step(_by_hand, allowed, _seen.password, _seen.sheet, _seen.menu)];
+        if (_seen.window || allowed) [self take:allow_step(_by_hand, allowed, _seen.password, _seen.asks, _seen.menu, allow_oks(&_oks))];
+        // Another time it starts with none.
+        if (_step < STEP_OKS && allow_oks(&_oks)) _oks = (AllowOks){0}, [_scene open:0];
     } else if (now - _done_at > 3.2 && !_leaves) [self leave];
     if (!_seen.window) {
         // Closed, in the Dock, or on another desktop. It is back with that window.
