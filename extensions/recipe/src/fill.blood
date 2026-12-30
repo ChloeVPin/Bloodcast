@@ -385,7 +385,8 @@ priv fn iso(at: i64) -> str {
 
 /// `said` after the step `name`.
 /// `\n` and `\t` stand for a new line and a tab, as everywhere.
-priv fn marks(with: str) -> str { with.replace("\\n", "\n").replace("\\t", "\t") }
+/// `\\p` is the line `|`, which between braces begins the next filter.
+priv fn marks(with: str) -> str { with.replace("\\n", "\n").replace("\\t", "\t").replace("\\p", "|") }
 
 priv fn changed(a: kit.Ask, said: str, name: str, with: str) -> str {
     match name {

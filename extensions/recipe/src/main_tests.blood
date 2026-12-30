@@ -589,3 +589,8 @@ test "a question stays when what it starts with has nothing to say" {
     assert one(form, kit.Ask { command: "x" }) == "row Send\ndo send\nquestion name Your Name\nquestion text Your Text\n"
     assert one("row Send\ndo send\nquestion name {said.title}\nstart x\nkind long", kit.Ask { command: "x" }) == "row Send\ndo send\n"
 }
+
+test "a line of a table is cut at its pipes" {
+    let a = kit.Ask { command: "x", typed: "| K | Push |" }
+    assert one("row {typed|replace: \\p =\\t|word:2|before: \\p}", a) == "row Push\n"
+}
