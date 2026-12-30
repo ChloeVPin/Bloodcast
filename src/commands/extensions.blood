@@ -95,6 +95,8 @@ pub struct ExtensionPlace {
     pub quiet: bool = false
     /// Its settings are meant, or the one that `value` names.
     pub setup: bool = false
+    /// What it was handed from another result, see handing.blood.
+    pub handed: Option<Handed> = Option.None
 }
 
 @derive(Copy, Eq, Show)
@@ -553,7 +555,7 @@ pub fn add_extended(mut out: Vec<ResultItem>, s: State, f: Search) {
 /// What an extension is asked now, as the parts that its program is started with.
 pub fn extension_question(s: State) -> str {
     let p = extension_place(s)
-    "rows\0${p.command}\0${p.value}\0${if is_live(s) && !is_asking(s) && s.extending.view.from_row is .None { s.query.trim() } else { "" }}\0"
+    "rows\0${p.command}\0${p.value}\0${if is_live(s) && !is_asking(s) && s.extending.view.from_row is .None { typed_for(s) } else { "" }}\0"
 }
 
 /// Go to `p`, from the search or from a row of the same extension.
@@ -581,7 +583,7 @@ pub fn goes_on_extending(mut s: State, act: Action) -> bool {
         let inside = is_extending(s)
         if inside && p.setup { return fill_settings(mut s, p, true) }
         if p.quiet && !p.setup && !lacks_settings(s, p) { queue_quiet(mut s, p); return true }
-        s.query = ""
+        s.query = typed_at_first(p)
         enter(mut s, .Extension)
         if inside { s.views += 1 }
         enter_extension(mut s, p, inside)
@@ -594,6 +596,7 @@ pub fn goes_on_extending(mut s: State, act: Action) -> bool {
 pub fn leave_place(mut s: State) -> bool {
     if !is_extending(s) || s.extending.way.len() < 2u64 { return false }
     s.extending.way.truncate(s.extending.way.len() - 1u64)
+    if s.extending.way.len() == 1u64 { s.query = typed_at_first(s.extending.way[0]) }
     forget_told(mut s)
     true
 }

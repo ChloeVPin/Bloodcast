@@ -74,7 +74,7 @@ fn empty_title(s: State) -> str {
         .Notes => "No notes yet"
         .Processes => if s.only == "port" { "Nothing listens on a port" } else { "Nothing is running" }
         .Market => market_empty(s)
-        .Menus | .Examples | .Extension => ""
+        .Menus | .Examples | .Extension | .Use => ""
         .All => if is_asking(s) { s.asking.what.name.clone() } else if is_showing(s) { s.showing.shell.name.clone() } else { "Nothing to show" }
     }
 }
@@ -108,7 +108,7 @@ pub fn empty_subtitle(s: State) -> str {
         .Projects => "What you open in VS Code, Cursor, IntelliJ and the like appears here"
         .Processes => "Programs that you started appear here"
         .Market => if market_failed(s) { "The list of extensions could not be loaded" } else { "" }
-        .Menus | .Examples | .Apps | .Extension => ""
+        .Menus | .Examples | .Apps | .Extension | .Use => ""
         .All => if is_asking(s) { asking_help(s) } else if is_showing(s) { printed_help(s) } else { "Try an app name, 20% of 150, or 500 km to mi" }
     }
 }

@@ -2038,6 +2038,11 @@ msgstr "இதில் செய்யக்கூடிய அனைத்த�
 msgid "The extension “{1}” can’t be used"
 msgstr "“{1}” நீட்டிப்பைப் பயன்படுத்த முடியவில்லை"
 
+#. Ask for the settings that `p` is about: the one it names, all of them, or only what is missing. Returns false when that is none.
+#, fuzzy
+msgid "Permissions"
+msgstr "அனுமதிகள்"
+
 #. End a menu with the way to the settings of the extension that `p` is in, if it has any.
 #, fuzzy
 msgid "Settings"
@@ -2307,6 +2312,35 @@ msgstr "மேலே உருட்டு"
 #, fuzzy
 msgid "Scroll Down"
 msgstr "கீழே உருட்டு"
+
+#. The row for it in the menu of what is selected.
+msgid "Use In"
+msgstr "இதில் பயன்படுத்து"
+
+#. A button: opens a website that translates
+#, fuzzy
+msgid "Translate"
+msgstr "மொழிபெயர்"
+
+#. What Bloodcast does with it itself.
+#, fuzzy
+msgid "Save as Note"
+msgstr "குறிப்பாகச் சேமி"
+
+#. A heading above what is used most
+#, fuzzy
+msgid "Suggestions"
+msgstr "பரிந்துரைகள்"
+
+#. What its empty field says.
+#. {1} is a name or a text of the user’s, left as it is: head_of(text, 40u64)
+msgid "Use “{1}” in"
+msgstr "“{1}” ஐ இதில் பயன்படுத்து"
+
+#. A button: create the script or the note
+#, fuzzy
+msgid "Create"
+msgstr "உருவாக்கு"
 
 #, fuzzy
 msgid "It has no name"
@@ -2931,11 +2965,6 @@ msgstr "உங்களால் முடிந்த அனைத்தைய�
 msgid "Sign In"
 msgstr "உள்நுழை"
 
-#. The same below its settings, where they were opened to look at them. Nothing can be chosen there.
-#, fuzzy
-msgid "Permissions"
-msgstr "அனுமதிகள்"
-
 #, fuzzy
 msgid "Update"
 msgstr "புதுப்பி"
@@ -3208,121 +3237,6 @@ msgstr "இப்போது {2} மெனுக்களில் “{1}”-�
 msgid "“{1}” is not in the menus any more"
 msgstr "“{1}” இப்போது மெனுக்களில் இல்லை"
 
-#. The kind of a result
-#, fuzzy
-msgid "Note"
-msgstr "குறிப்பு"
-
-#. Ask for a new note, or for what to add to the one in `file`, which is called `title`.
-#, fuzzy
-msgid "New Note"
-msgstr "புதிய குறிப்பு"
-
-#. Ask for a new note, or for what to add to the one in `file`, which is called `title`.
-#. {1} is a name or a text of the user’s, left as it is: head_of(title, 30u64)
-#, fuzzy
-msgid "Add to “{1}”"
-msgstr "“{1}” குறிப்பில் சேர்"
-
-#. What Return writes down.
-#, fuzzy
-msgid "Save as a Note"
-msgstr "குறிப்பாகச் சேமி"
-
-#. What Return writes down.
-#. {1} is a name or a text of the user’s, left as it is: head_of(one_line(text, 200u64), 40u64)
-#, fuzzy
-msgid "Save “{1}” as a Note"
-msgstr "“{1}” என்பதைக் குறிப்பாகச் சேமி"
-
-#. Offer to write down what is typed after `note`, or to add it to a note.
-#. {1} is a name or a text of the user’s, left as it is: head_of(one_line(a.0, 200u64), 40u64)
-#. {2} is a name or a text of the user’s, left as it is: head_of(a.1.title, 30u64)
-#, fuzzy
-msgid "Add “{1}” to “{2}”"
-msgstr "“{1}” என்பதை “{2}” குறிப்பில் சேர்"
-
-#. Adds a line to the note
-#, fuzzy
-msgid "Add to It"
-msgstr "இதில் சேர்"
-
-#. Puts a check mark at an item of a to-do list in a note
-#, fuzzy
-msgid "Tick Off"
-msgstr "டிக் செய்"
-
-#. What else there is to do with a note, for its menu.
-#, fuzzy
-msgid "Copy Path"
-msgstr "பாதையை நகலெடு"
-
-#. Write `text` down as a new note, or as the last line of the one in the file `to`. Without a text, the editor opens to write it. With `stay` the palette goes on to show it.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not save it in {1}/notes"
-msgstr "{1}/notes கோப்புறையில் சேமிக்க முடியவில்லை"
-
-#. Write `text` down as a new note, or as the last line of the one in the file `to`. Without a text, the editor opens to write it. With `stay` the palette goes on to show it.
-#. {1} is a name or a text of the user’s, left as it is: file
-#. {2} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not write to {1} in {2}/notes"
-msgstr "{2}/notes கோப்புறையில் உள்ள {1} கோப்பில் எழுத முடியவில்லை"
-
-#. Write `text` down as a new note, or as the last line of the one in the file `to`. Without a text, the editor opens to write it. With `stay` the palette goes on to show it.
-#. {1} is a name or a text of the user’s, left as it is: title
-#, fuzzy
-msgid "Noted: {1}"
-msgstr "குறித்துக்கொள்ளப்பட்டது: {1}"
-
-#. Write `text` down as a new note, or as the last line of the one in the file `to`. Without a text, the editor opens to write it. With `stay` the palette goes on to show it.
-#. {1} is words that are translated as well: std.text.strip_suffix(file, ".md") ?? file
-#. {2} is a name or a text of the user’s, left as it is: title
-#, fuzzy
-msgid "Added to {1}: {2}"
-msgstr "{1} குறிப்பில் சேர்க்கப்பட்டது: {2}"
-
-#. Said once something is added to a note
-#, fuzzy
-msgid "Added"
-msgstr "சேர்க்கப்பட்டது"
-
-#. The menu of the apps that open the file at `path`.
-#, fuzzy
-msgid "No app opens this file"
-msgstr "இந்தக் கோப்பைத் திறக்க எந்தச் செயலியும் இல்லை"
-
-#. The menu of the apps that open the file at `path`.
-#, fuzzy
-msgid "Open With"
-msgstr "இதன் மூலம் திற"
-
-#. The lines about it in the menu of the row at `i`.
-#, fuzzy
-msgid "Move Left"
-msgstr "இடப்புறம் நகர்த்து"
-
-#. The lines about it in the menu of the row at `i`.
-#, fuzzy
-msgid "Move Up"
-msgstr "மேலே நகர்த்து"
-
-#. The lines about it in the menu of the row at `i`.
-#, fuzzy
-msgid "Move Right"
-msgstr "வலப்புறம் நகர்த்து"
-
-#. The lines about it in the menu of the row at `i`.
-#, fuzzy
-msgid "Move Down"
-msgstr "கீழே நகர்த்து"
-
-#. Hide `item` from the search. An alias or a shortcut of its own still reaches it.
-#, fuzzy
-msgid "Hidden. Settings, Search shows it again"
-msgstr "மறைக்கப்பட்டது. அமைப்புகள், தேடல் பக்கத்தில் மீண்டும் காட்டலாம்"
-
 #. Commands for Bloodcast itself, which are always there.
 #, fuzzy
 msgid "All Apps"
@@ -3437,6 +3351,121 @@ msgstr "முயன்று பார்க்க ஒன்றைத் தே
 #, fuzzy
 msgid "Find an extension"
 msgstr "நீட்டிப்பைத் தேடு"
+
+#. The kind of a result
+#, fuzzy
+msgid "Note"
+msgstr "குறிப்பு"
+
+#. Ask for a new note, or for what to add to the one in `file`, which is called `title`.
+#, fuzzy
+msgid "New Note"
+msgstr "புதிய குறிப்பு"
+
+#. Ask for a new note, or for what to add to the one in `file`, which is called `title`.
+#. {1} is a name or a text of the user’s, left as it is: head_of(title, 30u64)
+#, fuzzy
+msgid "Add to “{1}”"
+msgstr "“{1}” குறிப்பில் சேர்"
+
+#. What Return writes down.
+#, fuzzy
+msgid "Save as a Note"
+msgstr "குறிப்பாகச் சேமி"
+
+#. What Return writes down.
+#. {1} is a name or a text of the user’s, left as it is: head_of(one_line(text, 200u64), 40u64)
+#, fuzzy
+msgid "Save “{1}” as a Note"
+msgstr "“{1}” என்பதைக் குறிப்பாகச் சேமி"
+
+#. Offer to write down what is typed after `note`, or to add it to a note.
+#. {1} is a name or a text of the user’s, left as it is: head_of(one_line(a.0, 200u64), 40u64)
+#. {2} is a name or a text of the user’s, left as it is: head_of(a.1.title, 30u64)
+#, fuzzy
+msgid "Add “{1}” to “{2}”"
+msgstr "“{1}” என்பதை “{2}” குறிப்பில் சேர்"
+
+#. Adds a line to the note
+#, fuzzy
+msgid "Add to It"
+msgstr "இதில் சேர்"
+
+#. Puts a check mark at an item of a to-do list in a note
+#, fuzzy
+msgid "Tick Off"
+msgstr "டிக் செய்"
+
+#. What else there is to do with a note, for its menu.
+#, fuzzy
+msgid "Copy Path"
+msgstr "பாதையை நகலெடு"
+
+#. Write `text` down as a new note, or as the last line of the one in the file `to`. Without a text, the editor opens to write it. With `stay` the palette goes on to show it.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save it in {1}/notes"
+msgstr "{1}/notes கோப்புறையில் சேமிக்க முடியவில்லை"
+
+#. Write `text` down as a new note, or as the last line of the one in the file `to`. Without a text, the editor opens to write it. With `stay` the palette goes on to show it.
+#. {1} is a name or a text of the user’s, left as it is: file
+#. {2} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not write to {1} in {2}/notes"
+msgstr "{2}/notes கோப்புறையில் உள்ள {1} கோப்பில் எழுத முடியவில்லை"
+
+#. Write `text` down as a new note, or as the last line of the one in the file `to`. Without a text, the editor opens to write it. With `stay` the palette goes on to show it.
+#. {1} is a name or a text of the user’s, left as it is: title
+#, fuzzy
+msgid "Noted: {1}"
+msgstr "குறித்துக்கொள்ளப்பட்டது: {1}"
+
+#. Write `text` down as a new note, or as the last line of the one in the file `to`. Without a text, the editor opens to write it. With `stay` the palette goes on to show it.
+#. {1} is words that are translated as well: std.text.strip_suffix(file, ".md") ?? file
+#. {2} is a name or a text of the user’s, left as it is: title
+#, fuzzy
+msgid "Added to {1}: {2}"
+msgstr "{1} குறிப்பில் சேர்க்கப்பட்டது: {2}"
+
+#. Said once something is added to a note
+#, fuzzy
+msgid "Added"
+msgstr "சேர்க்கப்பட்டது"
+
+#. The menu of the apps that open the file at `path`.
+#, fuzzy
+msgid "No app opens this file"
+msgstr "இந்தக் கோப்பைத் திறக்க எந்தச் செயலியும் இல்லை"
+
+#. The menu of the apps that open the file at `path`.
+#, fuzzy
+msgid "Open With"
+msgstr "இதன் மூலம் திற"
+
+#. The lines about it in the menu of the row at `i`.
+#, fuzzy
+msgid "Move Left"
+msgstr "இடப்புறம் நகர்த்து"
+
+#. The lines about it in the menu of the row at `i`.
+#, fuzzy
+msgid "Move Up"
+msgstr "மேலே நகர்த்து"
+
+#. The lines about it in the menu of the row at `i`.
+#, fuzzy
+msgid "Move Right"
+msgstr "வலப்புறம் நகர்த்து"
+
+#. The lines about it in the menu of the row at `i`.
+#, fuzzy
+msgid "Move Down"
+msgstr "கீழே நகர்த்து"
+
+#. Hide `item` from the search. An alias or a shortcut of its own still reaches it.
+#, fuzzy
+msgid "Hidden. Settings, Search shows it again"
+msgstr "மறைக்கப்பட்டது. அமைப்புகள், தேடல் பக்கத்தில் மீண்டும் காட்டலாம்"
 
 #, fuzzy
 msgid "Empty Trash"
@@ -3591,11 +3620,6 @@ msgstr "இவ்வாறு நகலெடு"
 
 #. Open the actions for the selected result, its main action first.
 #, fuzzy
-msgid "Save as Note"
-msgstr "குறிப்பாகச் சேமி"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
 msgid "Open Link"
 msgstr "இணைப்பைத் திற"
 
@@ -3685,11 +3709,6 @@ msgstr "தொடங்கு"
 msgid "Look Up"
 msgstr "தேடு"
 
-#. A button: opens a website that translates
-#, fuzzy
-msgid "Translate"
-msgstr "மொழிபெயர்"
-
 #. A button: look for it
 #, fuzzy
 msgid "Find"
@@ -3699,11 +3718,6 @@ msgstr "தேடு"
 #, fuzzy
 msgid "Choose"
 msgstr "தேர்ந்தெடு"
-
-#. A button: create the script or the note
-#, fuzzy
-msgid "Create"
-msgstr "உருவாக்கு"
 
 #. A button: opens the system's settings, where a permission is given
 #, fuzzy
@@ -3719,6 +3733,10 @@ msgstr "இணை"
 #, fuzzy
 msgid "Try"
 msgstr "முயன்று பார்"
+
+#. What Return does with `item`. The row shows it beside the key.
+msgid "Get"
+msgstr "பெறு"
 
 #. {1} is the app that was in front
 #. {1} is a name or a text of the user’s, left as it is: s.front_app
@@ -4352,11 +4370,6 @@ msgstr "Google-இல் தேடு"
 msgid "Search {1}"
 msgstr "{1} தளத்தில் தேடு"
 
-#. A heading above what is used most
-#, fuzzy
-msgid "Suggestions"
-msgstr "பரிந்துரைகள்"
-
 #. The kind of a result
 #, fuzzy
 msgid "Folder"
@@ -4875,6 +4888,12 @@ msgstr "note என உள்ளிட்டு, நினைவில் வை
 #, fuzzy
 msgid "Windows, volume, media, lock, sleep, Empty Trash and more"
 msgstr "சாளரங்கள், ஒலியளவு, மீடியா, பூட்டு, உறக்கநிலை, குப்பைத்தொட்டி மற்றும் பல"
+
+msgid "Extensions you don’t have yet"
+msgstr "உங்களிடம் இன்னும் இல்லாத நீட்டிப்புகள்"
+
+msgid "At most two from the marketplace, where nothing else fits"
+msgstr "வேறு எதுவும் பொருந்தாதபோது சந்தையிலிருந்து அதிகபட்சம் இரண்டு"
 
 #, fuzzy
 msgid "Apple Shortcuts"

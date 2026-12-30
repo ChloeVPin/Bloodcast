@@ -123,6 +123,8 @@ pub enum Action {
     /// Have the open extension do something.
     Errand(ExtensionAct)
     Market { index: u64, step: MarketStep }
+    /// Go to the extension with this ID in the marketplace.
+    Get(str)
     /// Ask what to put into a text, and then use it.
     Ask(Asking)
     /// The answer to a question that is not the last one.
@@ -797,6 +799,7 @@ pub fn rebuild(mut s: State) {
         .Emoji => list_emoji(mut out, mut s, mut f, typed),
         .Apps => list_apps(mut out, s, mut f),
         .Menus => add_app_menus(mut out, s, f),
+        .Use => add_takers(mut out, s, f),
     }
     sort_results(mut out)
     if s.mode is .All { finish_search(mut s, mut out, typed, f.q, walked) }

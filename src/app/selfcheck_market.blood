@@ -27,6 +27,17 @@ priv fn example_market(mut s: State) {
     }
 }
 
+/// Type `typed` and offer what fits, as if typing had rested.
+fn offer_example(mut s: State, typed: str) {
+    s.extensions = []
+    example_market(mut s)
+    s.offers.shelf = offer_names(s.market.catalog)
+    update(mut s, .SetMode(.All))
+    update(mut s, .SetQuery(typed))
+    s.offers.typed = typed.clone()
+    look_up_offers(mut s)
+}
+
 fn check_market(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native, std.sys.Stdio } {
     match c.step {
         172 => {

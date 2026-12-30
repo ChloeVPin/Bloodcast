@@ -112,7 +112,7 @@ typedef struct {
     void *data;
     size_t size, expected;
     uint64_t catalog;
-    bool update, online, cache, downloading;
+    bool update, online, cache, downloading, names;
     time_t when;
 } MarketJob;
 
@@ -303,6 +303,7 @@ static _Atomic int64_t market_result;
 
 // Runs the same pure reader the tests use. Only a handle crosses threads.
 extern uint64_t bloodcast_market_index(const uint8_t *bytes, size_t size, uint64_t arm);
+extern uint64_t bloodcast_market_names(const uint8_t *bytes, size_t size, uint64_t arm);
 static uint64_t market_arm(void);
 
 static void *market_work(void *arg) {
@@ -316,7 +317,7 @@ static void *market_work(void *arg) {
     if (j->cache) market_cache(j, false);
     else if (!j->online) j->data = market_file(j->place, j->path, j->expected, &j->size, NULL);
     if (!j->id && j->data && !memchr(j->data, 0, j->size))
-        j->catalog = bloodcast_market_index(j->data, j->size, market_arm());
+        j->catalog = (j->names ? bloodcast_market_names : bloodcast_market_index)(j->data, j->size, market_arm());
     bool ok = j->id ? market_put(j) : j->catalog != 0;
     market_result = ok ? (int64_t)j->size : 0;
     market_wake();
@@ -357,7 +358,7 @@ static uint64_t market_arm(void) {
 }
 
 // Without a recipe, read signed.txt from the folder or cache, or fetch a fresh one.
-// Otherwise the fields are ID, relative file, digest, manifest and license, separated by NUL.
+// With change 2 it only makes what the search needs, and never of a fresh one. Otherwise the fields are ID, relative file, digest, manifest and license, separated by NUL.
 uint64_t bloodcast_market_begin(const uint8_t *place, size_t plen, const uint8_t *home, size_t hlen,
                                 const uint8_t *recipe, size_t len, uint64_t expected, uint64_t change) {
     if (market_job || !plen || plen > 4096 || len > 140000 || expected > MARKET_RUN) return 0;
@@ -369,7 +370,8 @@ uint64_t bloodcast_market_begin(const uint8_t *place, size_t plen, const uint8_t
     j->expected = MARKET_LIST;
     j->path = "signed.txt";
     if (hlen && !(j->home = strndup((const char *)home, hlen))) goto fail;
-    if (!len) j->cache = j->online && !change;
+    j->names = !len && change == 2;
+    if (!len) j->cache = j->online && change != 1;
     else {
         if (!hlen || !expected || !(j->recipe = malloc(len + 1))) goto fail;
         memcpy(j->recipe, recipe, len);

@@ -20,6 +20,7 @@ pub fn field_hint(s: State) -> str {
     if is_showing(s) { return s.showing.shell.name.clone() }
     if extension_page(s) { return s.extending.view.page.title.clone() }
     if is_reading(s) { return "What’s New" }
+    if s.mode is .Use { return use_hint(s) }
     if s.mode is .Screenshots && (s.look.no_reader || !s.prefs.read_screenshots) { return "Find screenshots by name or day" }
     if s.mode is .Menus && s.front_app.len() > 0u64 { "Find a menu item of ${s.front_app}" } else if s.mode is .Extension { extension_hint(s) } else { s.mode.hint() }
 }

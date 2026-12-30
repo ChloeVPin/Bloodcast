@@ -63,6 +63,8 @@ fn finish_search(mut s: State, mut out: Vec<ResultItem>, typed: str, q: str, wal
     for k in KINDS { if found & k.0 != 0u64 { n += 1u64 } }
     s.narrow.there = there
     if n > 1u64 { s.narrow.shown = true }
+    // Below all that is found, and only once nothing more comes.
+    add_offers(mut out, s, typed)
     let .Some(at) = KINDS.find_index(|k| k.1 == s.only) else { return }
     let bit = KINDS[at].0
     out.retain(|r| kind_bit(r) == bit)

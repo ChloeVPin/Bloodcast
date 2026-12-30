@@ -2,7 +2,7 @@
 /// single lines of it, so comments and order survive.
 namespace bloodcast
 
-priv const SETTINGS: str = "# Bloodcast settings. Change them in the settings window (Cmd+,), or here and then press Cmd+R.\n#\n# The shortcut that shows and hides Bloodcast: one or more of cmd, option, ctrl and shift, then a\n# letter, a digit, space, left, right, up, down, or f1 to f12, joined by +\nhotkey = option+space\n#\n# Clipboard history, and how many hours to keep a copy. 0 keeps it until Bloodcast quits.\nclipboard = on\nclipboard_hours = 0\n#\n# Keep copied images too, and the apps whose copies are never kept, separated by commas.\nclipboard_images = on\nclipboard_skip = Passwords, Keychain Access\n#\n# What the search looks through, besides apps.\ncommands = on\nsnippets = on\nnotes = on\nsystem_settings = on\nsystem_actions = on\nfiles = on\n#\n# Where files are looked for: home, documents (Desktop, Documents and Downloads) or mac.\nfiles_in = home\n#\n# Read the text in screenshots on this Mac, so that they can be found by what they say.\nscreenshot_text = on\n#\n# Where Search the web goes: google, duckduckgo, bing, ecosia or kagi.\nweb = google\n#\n# Paste a chosen copy or snippet into the app you came from, instead of only copying it.\npaste = on\n#\n# The icon in the menu bar.\nmenu_bar = on\n#\n# The keyboard layout for the search on a Mac: keep, latin or the ID of one.\ninput_source = keep\n#\n# The skin tone of emoji, from 1 for light to 5 for dark. 0 leaves them yellow.\nskin_tone = 0\n#\n# Ask GitHub every four hours whether a newer version is out.\nupdates = on\n#\n# Convert currencies in the calculator. This gets exchange rates from Frankfurter once a day.\n# Turning it off deletes them.\ncurrency = off\n"
+priv const SETTINGS: str = "# Bloodcast settings. Change them in the settings window (Cmd+,), or here and then press Cmd+R.\n#\n# The shortcut that shows and hides Bloodcast: one or more of cmd, option, ctrl and shift, then a\n# letter, a digit, space, left, right, up, down, or f1 to f12, joined by +\nhotkey = option+space\n#\n# Clipboard history, and how many hours to keep a copy. 0 keeps it until Bloodcast quits.\nclipboard = on\nclipboard_hours = 0\n#\n# Keep copied images too, and the apps whose copies are never kept, separated by commas.\nclipboard_images = on\nclipboard_skip = Passwords, Keychain Access\n#\n# What the search looks through, besides apps.\ncommands = on\nsnippets = on\nnotes = on\nsystem_settings = on\nsystem_actions = on\nfiles = on\n#\n# Offer an extension from the marketplace's list on this Mac where nothing else fits.\nextension_offers = on\n#\n# Where files are looked for: home, documents (Desktop, Documents and Downloads) or mac.\nfiles_in = home\n#\n# Read the text in screenshots on this Mac, so that they can be found by what they say.\nscreenshot_text = on\n#\n# Where Search the web goes: google, duckduckgo, bing, ecosia or kagi.\nweb = google\n#\n# Paste a chosen copy or snippet into the app you came from, instead of only copying it.\npaste = on\n#\n# The icon in the menu bar.\nmenu_bar = on\n#\n# The keyboard layout for the search on a Mac: keep, latin or the ID of one.\ninput_source = keep\n#\n# The skin tone of emoji, from 1 for light to 5 for dark. 0 leaves them yellow.\nskin_tone = 0\n#\n# Ask GitHub every four hours whether a newer version is out.\nupdates = on\n#\n# Convert currencies in the calculator. This gets exchange rates from Frankfurter once a day.\n# Turning it off deletes them.\ncurrency = off\n"
 
 pub const DEFAULT_HOTKEY: str = "option+space"
 
@@ -44,6 +44,8 @@ pub struct Prefs {
     pub currency: bool = false
     pub images: bool = true
     pub files: bool = true
+    /// Extensions that would fit, from the list of the marketplace on this computer.
+    pub offers: bool = true
     pub read_screenshots: bool = true
     /// Apps whose copies are never kept, by the names the system shows.
     pub skip: Vec<str> = names_of(default_skip(this_os()))
@@ -161,9 +163,10 @@ pub enum Switch {
     Images
     Files
     ReadScreenshots
+    Offers
 }
 
-pub const SWITCHES: [Switch; 14] = [Switch.Clipboard, Switch.Commands, Switch.Snippets, Switch.Notes, Switch.Panes, Switch.Shortcuts, Switch.System, Switch.Paste, Switch.MenuBar, Switch.Updates, Switch.Currency, Switch.Images, Switch.Files, Switch.ReadScreenshots]
+pub const SWITCHES: [Switch; 15] = [Switch.Clipboard, Switch.Commands, Switch.Snippets, Switch.Notes, Switch.Panes, Switch.Shortcuts, Switch.System, Switch.Paste, Switch.MenuBar, Switch.Updates, Switch.Currency, Switch.Images, Switch.Files, Switch.ReadScreenshots, Switch.Offers]
 
 /// Its name in the settings file.
 pub fn Switch.name(w: Switch) -> str {
@@ -182,6 +185,7 @@ pub fn Switch.name(w: Switch) -> str {
         .Images => "clipboard_images"
         .Files => "files"
         .ReadScreenshots => "screenshot_text"
+        .Offers => "extension_offers"
     }
 }
 
@@ -201,6 +205,7 @@ pub fn Prefs.is_on(p: Prefs, w: Switch) -> bool {
         .Images => p.images
         .Files => p.files
         .ReadScreenshots => p.read_screenshots
+        .Offers => p.offers
     }
 }
 
@@ -220,6 +225,7 @@ pub fn Prefs.set(mut p: Prefs, w: Switch, on: bool) {
         .Images => p.images = on,
         .Files => p.files = on,
         .ReadScreenshots => p.read_screenshots = on,
+        .Offers => p.offers = on,
     }
 }
 

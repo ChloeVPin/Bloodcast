@@ -78,6 +78,12 @@ pub fn bring_back(mut s: State, key: str) {
 pub fn hidden_names(s: State) -> Vec<(str, str)> {
     let out: Vec<(str, str)> = []
     if s.hidden.len() == 0u64 { return out }
+    // One that was only offered is known by its folder here.
+    for k in s.hidden {
+        if !k.starts_with(OFFER_KEY) { continue }
+        let id = k[OFFER_KEY.len()..].clone()
+        out.push((k.clone(), with_capitals(id.replace("-", " "), true)))
+    }
     for item in targets(s, "") { if s.hidden.contains(item.key) && !out.any(|o| o.0 == item.key) { out.push((item.key.clone(), item.title.clone())) } }
     out.sort_by { a, b => plain(a.1).cmp(plain(b.1)) }
     out

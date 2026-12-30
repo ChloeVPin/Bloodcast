@@ -104,6 +104,8 @@ With `refusals` among what it wants, `-422 LENGTH` has what the site said behind
 | `moment MS` | The time in milliseconds, to measure with |
 | `now SECONDS`, `zone SECONDS`, `language de`, `home PATH`, `system macos` | |
 
+With **Use In** the user hands one text or file from anywhere to a command. One that takes typed text gets it as `TYPED`, as if it were typed. Any other gets it as `clipboard`, `selection` or `file`, whichever it needs, and hears nothing of what is really copied or selected. Its `hint` and `about` decide whether it stands among those that fit: say there what it takes, such as a link, a color or an amount.
+
 ## What it answers
 
 **Rows.** `row TITLE` begins one, and what follows is about it. `section NAME` stands above the rows that follow.

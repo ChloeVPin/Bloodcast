@@ -141,6 +141,7 @@ priv fn search_groups(s: State) -> Vec<FormGroup> {
         FormRow { key: "panes", title: "System Settings", controls: [switch_of(s.prefs, .Panes)] }
         FormRow { key: "system", title: "System actions", sub: "Windows, volume, media, lock, sleep, Empty Trash and more", also: "dark mode mute wi-fi eject restart", controls: [switch_of(s.prefs, .System)] }
     ]
+    shown.push(FormRow { key: "offers", title: "Extensions you don’t have yet", sub: "At most two from the marketplace, where nothing else fits", also: "offers suggestions store plugin get", controls: [switch_of(s.prefs, .Offers)] })
     if s.os is .Mac { shown.push(FormRow { key: "apple", title: "Apple Shortcuts", sub: if s.shortcuts.len() > 0u64 { "${s.shortcuts.len()} from the Shortcuts app" } else { "What you make in the Shortcuts app" }, also: "automation workflow siri", controls: [switch_of(s.prefs, .Shortcuts)] }) }
     let ranking = FormRow { key: "ranking", title: "What you use most comes first", sub: "Favorites stay when you reset it", also: "habits learned order" }
     let out: Vec<FormGroup> = []

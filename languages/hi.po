@@ -2045,6 +2045,11 @@ msgstr "यह जो कुछ कर सकता है, GitHub पर"
 msgid "The extension “{1}” can’t be used"
 msgstr "“{1}” एक्सटेंशन इस्तेमाल नहीं किया जा सकता"
 
+#. Ask for the settings that `p` is about: the one it names, all of them, or only what is missing. Returns false when that is none.
+#, fuzzy
+msgid "Permissions"
+msgstr "अनुमतियाँ"
+
 #. End a menu with the way to the settings of the extension that `p` is in, if it has any.
 #, fuzzy
 msgid "Settings"
@@ -2314,6 +2319,35 @@ msgstr "ऊपर स्क्रोल करें"
 #, fuzzy
 msgid "Scroll Down"
 msgstr "नीचे स्क्रोल करें"
+
+#. The row for it in the menu of what is selected.
+msgid "Use In"
+msgstr "इसमें इस्तेमाल करें"
+
+#. A button: opens a website that translates
+#, fuzzy
+msgid "Translate"
+msgstr "अनुवाद करें"
+
+#. What Bloodcast does with it itself.
+#, fuzzy
+msgid "Save as Note"
+msgstr "नोट के रूप में सेव करें"
+
+#. A heading above what is used most
+#, fuzzy
+msgid "Suggestions"
+msgstr "सुझाव"
+
+#. What its empty field says.
+#. {1} is a name or a text of the user’s, left as it is: head_of(text, 40u64)
+msgid "Use “{1}” in"
+msgstr "“{1}” को इसमें इस्तेमाल करें"
+
+#. A button: create the script or the note
+#, fuzzy
+msgid "Create"
+msgstr "बनाएँ"
 
 #, fuzzy
 msgid "It has no name"
@@ -2938,11 +2972,6 @@ msgstr "यह वह सब कर सकता है जो आप कर स
 msgid "Sign In"
 msgstr "साइन इन करें"
 
-#. The same below its settings, where they were opened to look at them. Nothing can be chosen there.
-#, fuzzy
-msgid "Permissions"
-msgstr "अनुमतियाँ"
-
 #, fuzzy
 msgid "Update"
 msgstr "अपडेट करें"
@@ -3215,121 +3244,6 @@ msgstr "“{1}” को अभी {2} में नहीं चुना ज�
 msgid "“{1}” is not in the menus any more"
 msgstr "“{1}” अब मेनू में नहीं है"
 
-#. The kind of a result
-#, fuzzy
-msgid "Note"
-msgstr "नोट"
-
-#. Ask for a new note, or for what to add to the one in `file`, which is called `title`.
-#, fuzzy
-msgid "New Note"
-msgstr "नया नोट"
-
-#. Ask for a new note, or for what to add to the one in `file`, which is called `title`.
-#. {1} is a name or a text of the user’s, left as it is: head_of(title, 30u64)
-#, fuzzy
-msgid "Add to “{1}”"
-msgstr "“{1}” में जोड़ें"
-
-#. What Return writes down.
-#, fuzzy
-msgid "Save as a Note"
-msgstr "नोट के रूप में सेव करें"
-
-#. What Return writes down.
-#. {1} is a name or a text of the user’s, left as it is: head_of(one_line(text, 200u64), 40u64)
-#, fuzzy
-msgid "Save “{1}” as a Note"
-msgstr "“{1}” को नोट के रूप में सेव करें"
-
-#. Offer to write down what is typed after `note`, or to add it to a note.
-#. {1} is a name or a text of the user’s, left as it is: head_of(one_line(a.0, 200u64), 40u64)
-#. {2} is a name or a text of the user’s, left as it is: head_of(a.1.title, 30u64)
-#, fuzzy
-msgid "Add “{1}” to “{2}”"
-msgstr "“{1}” को “{2}” में जोड़ें"
-
-#. Adds a line to the note
-#, fuzzy
-msgid "Add to It"
-msgstr "इसमें जोड़ें"
-
-#. Puts a check mark at an item of a to-do list in a note
-#, fuzzy
-msgid "Tick Off"
-msgstr "टिक करें"
-
-#. What else there is to do with a note, for its menu.
-#, fuzzy
-msgid "Copy Path"
-msgstr "पाथ कॉपी करें"
-
-#. Write `text` down as a new note, or as the last line of the one in the file `to`. Without a text, the editor opens to write it. With `stay` the palette goes on to show it.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not save it in {1}/notes"
-msgstr "{1}/notes में सेव नहीं हो सका"
-
-#. Write `text` down as a new note, or as the last line of the one in the file `to`. Without a text, the editor opens to write it. With `stay` the palette goes on to show it.
-#. {1} is a name or a text of the user’s, left as it is: file
-#. {2} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not write to {1} in {2}/notes"
-msgstr "{2}/notes में {1} में लिखा नहीं जा सका"
-
-#. Write `text` down as a new note, or as the last line of the one in the file `to`. Without a text, the editor opens to write it. With `stay` the palette goes on to show it.
-#. {1} is a name or a text of the user’s, left as it is: title
-#, fuzzy
-msgid "Noted: {1}"
-msgstr "नोट किया गया: {1}"
-
-#. Write `text` down as a new note, or as the last line of the one in the file `to`. Without a text, the editor opens to write it. With `stay` the palette goes on to show it.
-#. {1} is words that are translated as well: std.text.strip_suffix(file, ".md") ?? file
-#. {2} is a name or a text of the user’s, left as it is: title
-#, fuzzy
-msgid "Added to {1}: {2}"
-msgstr "{1} में जोड़ा गया: {2}"
-
-#. Said once something is added to a note
-#, fuzzy
-msgid "Added"
-msgstr "जुड़ गया"
-
-#. The menu of the apps that open the file at `path`.
-#, fuzzy
-msgid "No app opens this file"
-msgstr "यह फ़ाइल किसी ऐप में नहीं खुलती"
-
-#. The menu of the apps that open the file at `path`.
-#, fuzzy
-msgid "Open With"
-msgstr "इससे खोलें"
-
-#. The lines about it in the menu of the row at `i`.
-#, fuzzy
-msgid "Move Left"
-msgstr "बाएँ ले जाएँ"
-
-#. The lines about it in the menu of the row at `i`.
-#, fuzzy
-msgid "Move Up"
-msgstr "ऊपर ले जाएँ"
-
-#. The lines about it in the menu of the row at `i`.
-#, fuzzy
-msgid "Move Right"
-msgstr "दाएँ ले जाएँ"
-
-#. The lines about it in the menu of the row at `i`.
-#, fuzzy
-msgid "Move Down"
-msgstr "नीचे ले जाएँ"
-
-#. Hide `item` from the search. An alias or a shortcut of its own still reaches it.
-#, fuzzy
-msgid "Hidden. Settings, Search shows it again"
-msgstr "छिपा दिया गया। फिर दिखाने के लिए सेटिंग्ज़ > खोज में जाएँ"
-
 #. Commands for Bloodcast itself, which are always there.
 #, fuzzy
 msgid "All Apps"
@@ -3444,6 +3358,121 @@ msgstr "आज़माने के लिए कुछ ढूँढें"
 #, fuzzy
 msgid "Find an extension"
 msgstr "एक्सटेंशन खोजें"
+
+#. The kind of a result
+#, fuzzy
+msgid "Note"
+msgstr "नोट"
+
+#. Ask for a new note, or for what to add to the one in `file`, which is called `title`.
+#, fuzzy
+msgid "New Note"
+msgstr "नया नोट"
+
+#. Ask for a new note, or for what to add to the one in `file`, which is called `title`.
+#. {1} is a name or a text of the user’s, left as it is: head_of(title, 30u64)
+#, fuzzy
+msgid "Add to “{1}”"
+msgstr "“{1}” में जोड़ें"
+
+#. What Return writes down.
+#, fuzzy
+msgid "Save as a Note"
+msgstr "नोट के रूप में सेव करें"
+
+#. What Return writes down.
+#. {1} is a name or a text of the user’s, left as it is: head_of(one_line(text, 200u64), 40u64)
+#, fuzzy
+msgid "Save “{1}” as a Note"
+msgstr "“{1}” को नोट के रूप में सेव करें"
+
+#. Offer to write down what is typed after `note`, or to add it to a note.
+#. {1} is a name or a text of the user’s, left as it is: head_of(one_line(a.0, 200u64), 40u64)
+#. {2} is a name or a text of the user’s, left as it is: head_of(a.1.title, 30u64)
+#, fuzzy
+msgid "Add “{1}” to “{2}”"
+msgstr "“{1}” को “{2}” में जोड़ें"
+
+#. Adds a line to the note
+#, fuzzy
+msgid "Add to It"
+msgstr "इसमें जोड़ें"
+
+#. Puts a check mark at an item of a to-do list in a note
+#, fuzzy
+msgid "Tick Off"
+msgstr "टिक करें"
+
+#. What else there is to do with a note, for its menu.
+#, fuzzy
+msgid "Copy Path"
+msgstr "पाथ कॉपी करें"
+
+#. Write `text` down as a new note, or as the last line of the one in the file `to`. Without a text, the editor opens to write it. With `stay` the palette goes on to show it.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save it in {1}/notes"
+msgstr "{1}/notes में सेव नहीं हो सका"
+
+#. Write `text` down as a new note, or as the last line of the one in the file `to`. Without a text, the editor opens to write it. With `stay` the palette goes on to show it.
+#. {1} is a name or a text of the user’s, left as it is: file
+#. {2} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not write to {1} in {2}/notes"
+msgstr "{2}/notes में {1} में लिखा नहीं जा सका"
+
+#. Write `text` down as a new note, or as the last line of the one in the file `to`. Without a text, the editor opens to write it. With `stay` the palette goes on to show it.
+#. {1} is a name or a text of the user’s, left as it is: title
+#, fuzzy
+msgid "Noted: {1}"
+msgstr "नोट किया गया: {1}"
+
+#. Write `text` down as a new note, or as the last line of the one in the file `to`. Without a text, the editor opens to write it. With `stay` the palette goes on to show it.
+#. {1} is words that are translated as well: std.text.strip_suffix(file, ".md") ?? file
+#. {2} is a name or a text of the user’s, left as it is: title
+#, fuzzy
+msgid "Added to {1}: {2}"
+msgstr "{1} में जोड़ा गया: {2}"
+
+#. Said once something is added to a note
+#, fuzzy
+msgid "Added"
+msgstr "जुड़ गया"
+
+#. The menu of the apps that open the file at `path`.
+#, fuzzy
+msgid "No app opens this file"
+msgstr "यह फ़ाइल किसी ऐप में नहीं खुलती"
+
+#. The menu of the apps that open the file at `path`.
+#, fuzzy
+msgid "Open With"
+msgstr "इससे खोलें"
+
+#. The lines about it in the menu of the row at `i`.
+#, fuzzy
+msgid "Move Left"
+msgstr "बाएँ ले जाएँ"
+
+#. The lines about it in the menu of the row at `i`.
+#, fuzzy
+msgid "Move Up"
+msgstr "ऊपर ले जाएँ"
+
+#. The lines about it in the menu of the row at `i`.
+#, fuzzy
+msgid "Move Right"
+msgstr "दाएँ ले जाएँ"
+
+#. The lines about it in the menu of the row at `i`.
+#, fuzzy
+msgid "Move Down"
+msgstr "नीचे ले जाएँ"
+
+#. Hide `item` from the search. An alias or a shortcut of its own still reaches it.
+#, fuzzy
+msgid "Hidden. Settings, Search shows it again"
+msgstr "छिपा दिया गया। फिर दिखाने के लिए सेटिंग्ज़ > खोज में जाएँ"
 
 #, fuzzy
 msgid "Empty Trash"
@@ -3598,11 +3627,6 @@ msgstr "इस रूप में कॉपी करें"
 
 #. Open the actions for the selected result, its main action first.
 #, fuzzy
-msgid "Save as Note"
-msgstr "नोट के रूप में सेव करें"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
 msgid "Open Link"
 msgstr "लिंक खोलें"
 
@@ -3692,11 +3716,6 @@ msgstr "शुरू करें"
 msgid "Look Up"
 msgstr "देखें"
 
-#. A button: opens a website that translates
-#, fuzzy
-msgid "Translate"
-msgstr "अनुवाद करें"
-
 #. A button: look for it
 #, fuzzy
 msgid "Find"
@@ -3706,11 +3725,6 @@ msgstr "ढूँढें"
 #, fuzzy
 msgid "Choose"
 msgstr "चुनें"
-
-#. A button: create the script or the note
-#, fuzzy
-msgid "Create"
-msgstr "बनाएँ"
 
 #. A button: opens the system's settings, where a permission is given
 #, fuzzy
@@ -3726,6 +3740,10 @@ msgstr "कनेक्ट करें"
 #, fuzzy
 msgid "Try"
 msgstr "आज़माएँ"
+
+#. What Return does with `item`. The row shows it beside the key.
+msgid "Get"
+msgstr "पाएँ"
 
 #. {1} is the app that was in front
 #. {1} is a name or a text of the user’s, left as it is: s.front_app
@@ -4359,11 +4377,6 @@ msgstr "Google पर खोजें"
 msgid "Search {1}"
 msgstr "{1} पर खोजें"
 
-#. A heading above what is used most
-#, fuzzy
-msgid "Suggestions"
-msgstr "सुझाव"
-
 #. The kind of a result
 #, fuzzy
 msgid "Folder"
@@ -4882,6 +4895,12 @@ msgstr "note और जो याद रखना है वह टाइप क
 #, fuzzy
 msgid "Windows, volume, media, lock, sleep, Empty Trash and more"
 msgstr "विंडो, वॉल्यूम, मीडिया, लॉक, स्लीप, रद्दी खाली करना और बहुत कुछ"
+
+msgid "Extensions you don’t have yet"
+msgstr "एक्सटेंशन जो अभी आपके पास नहीं हैं"
+
+msgid "At most two from the marketplace, where nothing else fits"
+msgstr "जब और कुछ मेल न खाए, तब मार्केटप्लेस से ज़्यादा से ज़्यादा दो"
 
 #, fuzzy
 msgid "Apple Shortcuts"

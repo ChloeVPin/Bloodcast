@@ -336,7 +336,7 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
     if for_extension(mut s, act) { return }
     match move act {
         // Views are opened, and questions asked, by `update` itself.
-        .CopyKept(_) | .EmptyClipboard | .Wallpaper(_) | .ShowLarge(_) | .None | .Go(_) | .Look { .. } | .Ask(_) | .Answer(_) | .Enter(_) | .Errand(_) | .Market { .. } => {}
+        .CopyKept(_) | .EmptyClipboard | .Wallpaper(_) | .ShowLarge(_) | .None | .Go(_) | .Look { .. } | .Ask(_) | .Answer(_) | .Enter(_) | .Errand(_) | .Market { .. } | .Get(_) => {}
         .Fill(t) => fill_and_use(mut s, mut sh, t),
         .MakeScript(name) => make_script(mut s, name),
         .SaveSnippet { name, text } => save_snippet(mut s, name, text),
