@@ -137,7 +137,7 @@ test "copied files are kept as files" {
     s.sel = 2u64
     assert selected_file(s) == "/Users/me/Documents/plan.pdf"
     update(mut s, .OpenActions)
-    assert std.text.join([m.label.clone() for m in s.menu.items], "|") == "Paste into Mail|Copy|Open|Quick Look|Show in Finder|Copy Path|Pin|Delete from History|Clear History"
+    assert std.text.join([m.label.clone() for m in s.menu.items], "|") == "Paste into Mail|Copy|Open|Quick Look|Show in Finder|Copy Path|Use In|Pin|Delete from History|Clear History"
     update(mut s, .CloseMenu)
     // They are found by their names, not by the folder they are in.
     update(mut s, .SetQuery("two"))

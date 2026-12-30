@@ -51,7 +51,7 @@ test "extension pages share headings, lists, bold, code and safe links with the 
     assert !s.log.moving && s.scroll > 0.0
     assert key_hints(s)[0].1 == "Copy Tree"
     update(mut s, .OpenActions)
-    assert s.menu.open && s.menu.items.len() == 2u64
+    assert s.menu.open && s.menu.items.len() == 3u64 && s.menu.items[2].label == "Use In"
     update(mut s, .Pick(1u64))
     assert s.menu.asks && s.menu.sel == 0u64
     update(mut s, .ActivateSelected)

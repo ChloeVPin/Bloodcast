@@ -154,13 +154,13 @@ test "a link, a command and a snippet take it as their answer" {
     press_on(mut s, "Say It")
     assert s.menu.open && s.menu.asks
     update(mut s, .Pick(1))
-    assert if s.action is .RunShell(sh) { sh.command == "say 'oak & elm'" } else { false }
+    assert if s.action is .RunShell(sh) { sh.name == "Say It" && sh.command.contains("='oak & elm'; ") && sh.command.contains("say ") } else { false }
     // Of two questions the other one is still asked, and Shift+Tab goes back to the first.
     hand_text(mut s, "oak & elm")
     press_on(mut s, "Tell")
-    assert is_asking(s) && question(s).key == "whom"
+    assert is_asking(s) && question(s).key == "=whom"
     update(mut s, .CycleMode(true))
-    assert is_asking(s) && question(s).key == "what" && s.query == "oak & elm"
+    assert is_asking(s) && question(s).key == "=what" && s.query == "oak & elm"
     update(mut s, .CycleMode(true))
     assert s.mode is .Use
 }

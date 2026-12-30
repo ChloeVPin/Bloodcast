@@ -107,7 +107,7 @@ test "the menu of a note" {
     s.notes = Notes { all: made_up_notes(s.now), read: true }
     rebuild(mut s)
     update(mut s, .OpenActions)
-    assert std.text.join([m.label.clone() for m in s.menu.items], ", ") == "Edit, Copy, Add to It, Tick Off, Save as Snippet, ${s.os.show_label()}, Copy Path, Copy As, Move to Trash"
+    assert std.text.join([m.label.clone() for m in s.menu.items], ", ") == "Edit, Copy, Add to It, Tick Off, Save as Snippet, ${s.os.show_label()}, Copy Path, Copy As, Use In, Move to Trash"
     let .Some(at) = s.menu.items.find_index(|m| m.label == "Add to It") else { assert false }
     update(mut s, .Pick(at))
     assert is_asking(s) && asking_hint(s) == "Add to “Shopping”" && asking_help(s).starts_with("Type what to add")

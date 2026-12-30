@@ -1,6 +1,6 @@
 namespace bloodcast
 
-priv fn shelf_entry(id: str, name: str, about: str, more: str) -> str { "extension $id\nname $name\nabout $about\nversion 1.0.0\nby Robin\n${more}command open $name\nwords ${name.lower()} helper\nfile any 100 ${"ab".repeat(32u64)} $id/recipe.txt\nlicense MIT\nkind tools\n" }
+priv fn shelf_entry(id: str, name: str, about: str, more: str) -> str { "extension $id\nname $name\nabout $about\nversion 1.0.0\nby Robin\n${more}command open $name\nwords ${name.lower()} tool\nfile any 100 ${"ab".repeat(32u64)} $id/recipe.txt\nlicense MIT\nkind tools\n" }
 
 priv fn shelf_state() -> State {
     let list = "${shelf_entry("figma", "Figma", "Find files", "needs internet figma.example\n")}${shelf_entry("figma-help", "Figma Help", "Search the help", "")}${shelf_entry("figma-keys", "Figma Shortcuts", "Look up a key", "")}${shelf_entry("shorten", "Shorten Link", "Make a link short", "")}${shelf_entry("verge", "The Verge", "Newest articles", "")}"
@@ -13,7 +13,7 @@ priv fn shelf_state() -> State {
 }
 
 priv fn rest_on(mut s: State, typed: str) -> str {
-    update(mut s, .SetQuery(typed))
+    update(mut s, .SetQuery(typed.clone()))
     s.offers.typed = s.query.trim()
     look_up_offers(mut s)
     std.text.join([r.title.clone() for r in s.results if r.action is .Get(_)], "|")

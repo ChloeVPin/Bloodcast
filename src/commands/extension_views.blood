@@ -173,7 +173,7 @@ pub fn lay_extension_page(mut s: State, width: |str, ui.Font| -> f32) {
 
 fn page_menu(mut s: State, from: Option<(f32, f32)>) {
     let items = act_menu(s, s.extending.view.page)
-    for m in hand_rows(s) { items.push(m.clone()) }
+    add_group(mut items, hand_rows(s))
     add_setup(mut items, s, extension_place(s))
     if items.len() == 0u64 { return }
     s.pointer = Pointer {}
