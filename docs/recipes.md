@@ -33,7 +33,7 @@ Every line of an answer means what it does in [an extension](extensions.md): `ro
 
 | Line | |
 | --- | --- |
-| `fetch URL` | Get it. Under it, if needed: `method POST`, `header NAME: VALUE`, `body TEXT`, `send FILE`, `part NAME TEXT`, `attach NAME FILE`, `save FILE`, `most MB`, `as NAME`, `failed 404 TEXT`, `failed * go on`, `answer-header NAME` |
+| `fetch URL` | Get it. Under it, if needed: `method POST`, `header NAME: VALUE`, `body TEXT`, `send FILE`, `part NAME TEXT`, `attach NAME FILE`, `save FILE`, `into FOLDER`, `most MB`, `as NAME`, `failed 404 TEXT`, `failed * go on`, `answer-header NAME` |
 | `also URL` | Get it at the same time as the one before |
 | `run TOOL` | Run a tool that it needs, with `with ARGUMENT` lines and `input TEXT` |
 | `script TEXT` | Tell an app that it needs something |

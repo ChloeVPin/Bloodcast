@@ -33,6 +33,17 @@ pub fn mind_waiting(mut s: State, visible: bool, now: u64) {
     s.dirty = true
 }
 
+/// A list that is older than this says so.
+priv const OLD_LIST_S: i64 = 30 * 86400
+
+/// That the marketplace shows an old list, when no newer one could be had, or `""`. What is in there still works, so it is only a word.
+pub fn old_list(s: State) -> str {
+    let age = s.now - s.market.catalog.made
+    if !(s.mode is .Market) || !(s.market.work is .Idle) || !s.market.place.starts_with("https://") || s.market.catalog.made <= 0 || age <= OLD_LIST_S { return "" }
+    let days = age / 86400
+    "The list is $days days old"
+}
+
 /// What Return does where nothing is selected, or `""`.
 pub fn empty_does(s: State) -> str {
     if s.results.len() > 0u64 || is_busy(s) || coming(s) { return "" }

@@ -148,7 +148,7 @@ static bool market_managed(int old, int stage, bool *kept) {
         if (!strcmp(name, "kept") && S_ISDIR(st.st_mode)) { *kept = true; continue; }
         if (!S_ISREG(st.st_mode)) { ok = false; break; }
         if (!strcmp(name, "run") || !strcmp(name, "recipe.txt") || !strcmp(name, "about.txt")) files++;
-        else if (!strcmp(name, "settings.txt") || !strcmp(name, ".DS_Store")) {
+        else if (!strcmp(name, "settings.txt") || !strcmp(name, "used.txt") || !strcmp(name, ".DS_Store")) {
             // The same file, with the original name intact until the swap succeeds.
             if (linkat(old, name, stage, name, 0)) { ok = false; break; }
         } else if (strcmp(name, "license.txt") && strcmp(name, ".market")) { ok = false; break; }
@@ -190,7 +190,7 @@ static bool market_publish(int dir, const char *temp, int stage, const char *id,
 static void market_clear(int dir, const char *temp) {
     int left = openat(dir, temp, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
     if (left < 0) return;
-    static const char *const ours[] = { "run", "recipe.txt", "about.txt", "license.txt", "settings.txt", ".market", ".DS_Store" };
+    static const char *const ours[] = { "run", "recipe.txt", "about.txt", "license.txt", "settings.txt", "used.txt", ".market", ".DS_Store" };
     for (unsigned i = 0; i < sizeof ours / sizeof *ours; i++) unlinkat(left, ours[i], 0);
     unlinkat(left, "kept", AT_REMOVEDIR);
     close(left);

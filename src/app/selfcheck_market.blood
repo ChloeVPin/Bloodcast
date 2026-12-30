@@ -70,9 +70,12 @@ fn check_market(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.Win
             save_palette(mut c, s, p, "107-market-kinds")
             update(mut s, .Pick(2u64))
             update(mut s, .SetQuery("reading"))
+            s.market.place = "https://lists.example"
+            s.market.catalog.made = s.now - 45 * 86400
         }
         178 => {
             expect(mut c, "type within a kind", s.only == "text" && s.results.len() == 1u64)
+            expect(mut c, "a list that is old says so", old_list(s) == "The list is 45 days old")
             save_palette(mut c, s, p, "108-market-search")
             update(mut s, .ActivateSelected)
         }

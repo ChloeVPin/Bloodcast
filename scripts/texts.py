@@ -73,7 +73,7 @@ NAMES = re.compile(r"""(?x)^( Bloodcast | GitHub | Google | Google\ Chrome | Chr
     [A-Z0-9_]+ | (?s:.*\|.*) | \{argument.* | Window\ Snap.* | Bloodcast,\ .* | (Power|Login)[A-Z]\w+ | \w+Settings | (UK|Display)\S*\ .* | [KMGT]i?[Bb](it|ps)? | [KMGT]?(Bps|bps|Wh|Hz|Pa) | \{1\}\ to\ (usd|eur) | Apps\ Programs | Images\ Photos | Localization | UsersGroups | StartupDisk | Siri | DisplaysExt | LockScreen | DateAndTime\ .* | Cal | Mac | Tesseract | PNG | SSH | Ctrl | Alt | Super | VS\ Code | .*\ before\ import.* | (?!\{1\}\ in\ |\S+\ is\ damaged)\S*\.(tsv|txt|md|xml|vscdb|json|jsonlz4|code-workspace|app|extension|desktop)(\ .*)? | [\w./~-]*/[\w./~${}\ -]* | [A-Z]\w+Extension | \w+://.* | com\.\S+ | x-apple.* | [a-z_]+:.* |
     macOS\ refused | Bloodcast\ \{1\} | (Guernsey|Isle\ of\ Man|Jersey)\ Pound | IntelliJ.* | VS\ Code.* | Profile | Default\ Bookmarks | EEEE | [dMyHhm:,\ .]+ )$""")
 # Small letters that are shown all the same.
-SMALL = {"import-undo.json is damaged. Move it out of {1} to import again", "just now", "today", "tomorrow", "yesterday", "in {1}", "{1} ago", "{1} left", "the app in front", ", ticked", "answer", "less than a minute left", "{1} each", "no change",
+SMALL = {"import-undo.json is damaged. Move it out of {1} to import again", "just now", "today", "tomorrow", "yesterday", "in {1}", "{1} ago", "{1} left", "the app in front", ", ticked", "answer", "less than a minute left", "{1} each", "no change", "once this week",
     "{1} more", "{1} less", "{1} free", "{1} of {2}", "tomorrow {1}", "yesterday {1}", "at {1}", "tomorrow at {1}", "{1} is a leap year", "text file", "in {1} years"}
 # Texts put together from words that other languages would bend: each is a text of its own.
 WHOLE = {
@@ -404,7 +404,7 @@ def texts():
         add(english, "", [], "scripts/make-app.sh", "Said by macOS when it asks for the permission")
     # Texts that differ in a number only are one, with a form for each kind of number.
     for english, t in list(found.items()):
-        m = re.search(r"\{(\d+)\} ([a-z]+ )?([a-z]+?)s\b", english)
+        m = re.search(r"\{(\d+)\} ([a-z]+ )?(?!this\b)([a-z]+?)s\b", english)
         if m and t.holes[int(m.group(1)) - 1 : int(m.group(1))] == "n":
             word = {"ie": "y"}.get(m.group(3)[-2:], "" if m.group(3).endswith("sse") else None)
             single = m.group(3)[:-2] + word if word else m.group(3)[:-1] if word == "" else m.group(3)

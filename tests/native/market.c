@@ -116,6 +116,8 @@ int main(int argc, char **argv) {
     assert(market_write(AT_FDCWD, "home/extensions/pens/settings.txt", "large", 5, 0600));
     struct stat settings, secret;
     assert(!stat("home/extensions/pens/settings.txt", &settings));
+    // What was counted goes along, and does not keep the new one out.
+    assert(market_write(AT_FDCWD, "home/extensions/pens/used.txt", "5 1 used clipboard", 18, 0600));
     assert(!stat("home/secrets/pens.txt", &secret));
     assert(!PUT("pens\0bin/run\0bad\0wrong\0b", 3, true));
     check("about.txt", "name Pens");

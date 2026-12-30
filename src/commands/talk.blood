@@ -9,8 +9,9 @@ priv const MAY_WAIT_NS: u64 = 60000000000
 /// A large file takes a while.
 priv const MAY_SEND_NS: u64 = 620000000000
 priv const REST_NS: u64 = 180000000
-/// The largest file that comes to be kept, in MB.
+/// The largest file that comes to be kept, in MB, and into a folder that the user chose. That one is never in memory.
 priv const MOST_LOADED: u64 = 64
+priv const MOST_SAVED: u64 = 1024
 priv const METHODS: [str; 7] = ["GET", "POST", "PUT", "PATCH", "DELETE", "REPORT", "PROPFIND"]
 
 /// The program that thinks now, or 0, and what it was asked.
@@ -67,6 +68,8 @@ pub struct Want {
     pub body: str = ""
     /// The file that keeps the answer, in place of handing it over.
     pub save: str = ""
+    /// The folder of the user's that it is put into, as a new file, in place of its own (saving.blood).
+    pub into: str = ""
     /// What is sent in place of a body, see uploads.blood.
     pub parts: Vec<Part> = []
     /// The headers of the answer that it wants to know, and whether it wants to hear why a site refuses.
@@ -106,12 +109,14 @@ pub fn read_wants(text: str) -> Vec<Want> {
             "header" | "with" => out[last].with.push(said)
             "body" | "input" => out[last].body = said
             "save" => out[last].save = said
+            "into" => out[last].into = said
             "most" => out[last].most = std.num.parse_u64(said) ?? 0u64
             "answer-header" => out[last].heads.push(said.lower())
             "refusals" => for w in mut out { w.tells = true }
             _ => {}
         }
     }
+    for w in mut out { if w.into.len() > 0u64 && w.most == 0u64 { w.most = MOST_SAVED } }
     out
 }
 
@@ -202,8 +207,8 @@ priv fn is_header(line: str) -> bool {
 pub fn may_have(e: Extension, w: Want) -> bool {
     if w.what.contains("\0") || w.body.contains("\0") || w.with.len() > 100u64 || w.with.any(|x| x.contains("\0")) { return false }
     match w.kind {
-        .Fetch => (may_ask(e, w.what) || (is_typed(e, w.what) && !names_a_secret(w))) && METHODS.any(|m| m == w.method) && (w.save.len() == 0u64 || is_plain_name(w.save)) && w.with.all(|h| is_header(h)) && sends_well(w) && well_named(w.heads) && w.most <= MOST_LOADED && (w.most == 0u64 || w.save.len() > 0u64)
-        .Tool => e.needs.contains("tool ${w.what}")
+        .Fetch => (may_ask(e, w.what) || (is_typed(e, w.what) && !names_a_secret(w))) && METHODS.any(|m| m == w.method) && (w.save.len() == 0u64 || is_plain_name(w.save) || (w.into.len() > 0u64 && is_file_name(w.save))) && w.with.all(|h| is_header(h)) && sends_well(w) && well_named(w.heads) && w.most <= (if w.into.len() > 0u64 { MOST_SAVED } else { MOST_LOADED }) && (w.most == 0u64 || w.save.len() > 0u64)
+        .Tool => has_tool(e, w.what)
         .Script => e.needs.any(|n| n.starts_with("app "))
         .Line => may_talk(e, w.what)
         .Image => alters_well(e, w) && (w.save.len() == 0u64 || is_plain_name(w.save))
@@ -322,7 +327,7 @@ pub fn pairs_in(text: str) -> Vec<(str, str)> {
 pub fn read_settings(mut e: Extension, text: str, secrets: str) {
     let set = pairs_in(text)
     let hidden = pairs_in(secrets)
-    e.allowed = allowed_in(hidden)
+    take_allowed(mut e, hidden)
     for x in mut e.settings {
         if x.kind == "secret" || x.kind == "account" {
             x.account.name = one_of(hidden, "${x.id}.who")
@@ -396,6 +401,8 @@ pub fn folders_for(e: Extension, home: str) -> str {
     for n in e.needs {
         let f = std.text.strip_prefix(n, "folder ") ?? ""
         if f.len() == 0u64 { continue }
+        // Where it only saves something it sees nothing.
+        if f.ends_with(SAVES) { continue }
         let writes = f.ends_with(" write")
         let bare = if writes { f[0u64..f.len() - 6u64].clone() } else { f }
         let path = if bare.starts_with("{") { set_folder(e, bare) } else { bare }
@@ -408,7 +415,7 @@ pub fn folders_for(e: Extension, home: str) -> str {
 }
 
 /// The folder in the setting that `text` names in brackets.
-priv fn set_folder(e: Extension, text: str) -> str {
+fn set_folder(e: Extension, text: str) -> str {
     for x in e.settings { if x.kind == "folder" && text == "{${x.id}}" { return x.value.clone() } }
     ""
 }
@@ -423,6 +430,7 @@ fn begin_thinking(mut s: State, t: Thinking, now: u64) needs { Native } {
         if t.asked.len() == 0u64 { errand_problem(mut s, "Could not start it. Try again") } else { heard_from(mut s, t, "nothing Could not start it. Try again", 1u64) }
         return
     }
+    if t.rounds == 0u64 { note_start(mut s, e, t) }
     s.thinking = Thinking { run, extension: t.extension.clone(), parts: t.parts.clone(), asked: t.asked.clone(), since: now, talk: t.talk, rounds: t.rounds, came: t.came + t.wants.len(), renewed: t.renewed.clone(), given: t.given.clone(), files: t.files.clone(), typed: t.typed.clone(), further: t.further, rests: t.rests, heavy: t.heavy }
 }
 
@@ -444,6 +452,7 @@ fn poll_extension(mut s: State, visible: bool) needs { Native, std.sys.Clock, st
         poll_turning(mut s)
     }
     poll_browsers(mut s)
+    poll_uses(mut s)
     let open = visible && is_extending(s) && !is_asking(s) && s.extending.view.from_row is .None
     let now = std.sys.Clock.now()
     let t = s.thinking.clone()

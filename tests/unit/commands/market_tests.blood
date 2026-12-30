@@ -309,6 +309,29 @@ test "an update begins only when what was before can be kept" {
         s.own_dir = "/dev/null/bloodcast"
         s.extensions = [read_extension("pens", PENS) ?? Extension { id: "", name: "" }]
         start_install(mut s, s.market.catalog.entries.find_index(|o| o.id == "pens") ?? 9u64)
-        assert s.market.work is .Idle && s.market.changing == ""
+        // That it could not be saved is told outside. "Could not install" would mean that it had begun.
+        assert s.market.work is .Idle && s.market.changing == "" && s.status == ""
     }
+}
+
+test "a list that is old says so, once no newer one could be had" {
+    let s = in_market()
+    s.market.place = "https://lists.example"
+    s.market.catalog.made = 1767000000
+    s.now = 1767000000 + 30 * 86400
+    assert old_list(s) == "" && !key_hints(s).any(|h| h.1.starts_with("The list is"))
+    s.now += 86400
+    assert old_list(s) == "The list is 31 days old" && key_hints(s).any(|h| h.1.starts_with("The list is"))
+    // One is on its way, or it is from this Mac, or it does not say when it was made.
+    s.market.work = .Fetch
+    assert old_list(s) == ""
+    s.market.work = .Idle
+    s.market.place = "/private/example/lists"
+    assert old_list(s) == ""
+    s.market.place = "https://lists.example"
+    s.market.catalog.made = 0
+    assert old_list(s) == ""
+    s.market.catalog.made = 1767000000
+    update(mut s, .SetMode(.All))
+    assert old_list(s) == ""
 }

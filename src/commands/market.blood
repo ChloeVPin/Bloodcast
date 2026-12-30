@@ -56,6 +56,8 @@ pub struct Market {
     /// The ID of one that was offered in the search, until the list is there.
     pub wanted: str = ""
     pub changing: str = ""
+    /// The user has just agreed that the one on its way goes on running by itself, with all that is new.
+    pub alone: bool = false
 }
 
 priv fn file_for_system(line: str) -> bool {
@@ -205,7 +207,10 @@ priv fn permission(e: Extension, need: str) -> Option<(str, str, str)> {
     if what.len() == 0u64 || what.len() > 256u64 || what != one_line(what, 256u64) || what.contains("\u{200B}") { return .None }
     if kind == "talk" { return talk_permission(e, what) }
     let writes = kind == "folder" && what.ends_with(" write")
-    if writes { what = what[0u64..what.len() - 6u64].clone() }
+    let saves = kind == "folder" && what.ends_with(SAVES)
+    if writes || saves { what = what[0u64..what.len() - (if writes { 6u64 } else { SAVES.len() })].clone() }
+    // It does no more than the extension itself then, so what is in the lock is not said.
+    if kind == "tool" { what = std.text.strip_suffix(what, LOCKED) ?? what }
     if need == "internet {typed}" && !e.settings.any(|x| x.id == "typed") { return .Some(("Contact addresses that you type", "globe", "")) }
     // A setting can grant access by default. Only a site or folder can be named here, never a secret.
     if (kind == "internet" || kind == "folder") && what.starts_with("{") {
@@ -219,7 +224,7 @@ priv fn permission(e: Extension, need: str) -> Option<(str, str, str)> {
         "internet" => .Some(("Contact website", "globe", std.text.strip_prefix(what, "http://") ?? what))
         "app" => .Some(("Control app", "apps", what))
         "tool" => .Some(("Run a command", "terminal", what))
-        "folder" => if writes { .Some(("Read and change files", "folder", what)) } else { .Some(("Read files", "folder", what)) }
+        "folder" => if saves { .Some(("Save new files", "folder", what)) } else if writes { .Some(("Read and change files", "folder", what)) } else { .Some(("Read files", "folder", what)) }
         _ => .None
     }
 }
@@ -308,11 +313,11 @@ priv fn sign_in_site(e: Extension, a: Account) -> str {
     if e.settings.find_index(|x| x.kind == "site" && a.sign_in.starts_with("{${x.id}}")) is .Some(at) { e.settings[at].name.clone() } else { "" }
 }
 
-/// All that `e` may use, as a text, a sign and what exactly.
-priv fn permissions_of(e: Extension) -> Vec<(str, str, str)> {
-    let all: Vec<(str, str, str)> = if e.needs.any(|n| can_do_all(n)) { [("It can do everything you can", "info", "")] } else { [] }
-    for need in e.needs { if permission(e, need) is .Some(p) { all.push(p) } }
-    for x in e.settings { if x.kind == "account" { all.push(("Sign In", "lock", sign_in_site(e, x.account))) } }
+/// All that `e` may use, as a text, a sign, what exactly, and the line that says so.
+priv fn permissions_of(e: Extension) -> Vec<(str, str, str, str)> {
+    let all: Vec<(str, str, str, str)> = if e.needs.any(|n| can_do_all(n)) { [("It can do everything you can", "info", "", "")] } else { [] }
+    for need in e.needs { if permission(e, need) is .Some(p) { all.push((p.0, p.1, p.2, need.clone())) } }
+    for x in e.settings { if x.kind == "account" { all.push(("Sign In", "lock", sign_in_site(e, x.account), "")) } }
     all
 }
 
@@ -323,10 +328,22 @@ fn add_permissions(mut out: Vec<ResultItem>, s: State) {
     let p = extension_place(s)
     if !s.asking.shows { return }
     let .Some(e) = extension_of(s, p.extension) else { return }
-    for (what, sign, exactly) in permissions_of(e) {
-        out.push(ResultItem { kind: .Fallback, title: if exactly.len() > 0u64 { exactly.clone() } else { s.tongue.word(what) }, note: if exactly.len() > 0u64 { what.clone() } else { "" }, payload: sign.clone(), section: "Permissions", score: -1, order: out.len() })
-    }
+    let known = s.asking.used.clone() ?? []
+    if runs_itself(e) { out.push(told_row(s, ("Run in the Background", "clock", ""), use_words(known, RUNS_ITSELF, false, s.now), "Permissions", out.len())) }
+    for (what, sign, exactly, line) in permissions_of(e) { out.push(told_row(s, (what.clone(), sign.clone(), exactly.clone()), use_words(known, line, false, s.now), "Permissions", out.len())) }
+    // What it tried although it never said that it needs it.
+    for u in known { if u.refused { if permission(e, u.what) is .Some(p) { out.push(told_row(s, p, use_words(known, u.what, true, s.now), "Not Allowed", out.len())) } } }
 }
+
+/// A row about something that an extension may use or not, with how often it did.
+priv fn told_row(s: State, p: (str, str, str), often: str, section: str, order: u64) -> ResultItem {
+    let (what, sign, exactly) = p
+    let says = if exactly.len() > 0u64 { what.clone() } else { "" }
+    ResultItem { kind: .Fallback, title: if exactly.len() > 0u64 { exactly.clone() } else { s.tongue.word(what) }, note: if says.len() > 0u64 && often.len() > 0u64 { "$says  ·  $often" } else { "$says$often" }, payload: sign.clone(), section: section.clone(), score: -1, order }
+}
+
+/// Whether the one that `e` takes the place of runs by itself, and so would `e`.
+priv fn goes_on_alone(s: State, e: Extension) -> bool { (if extension_of(s, e.id) is .Some(old) { runs_itself(old) } else { false }) && e.commands.any(|c| c.every.minutes > 0) }
 
 priv fn review_rows(mut out: Vec<ResultItem>, s: State, index: u64, o: Offer) {
     let .Some(e) = read_extension(o.id, o.manifest) else { return }
@@ -334,6 +351,7 @@ priv fn review_rows(mut out: Vec<ResultItem>, s: State, index: u64, o: Offer) {
     let section = "${head_of(o.name, 60u64)}  ·  ${o.version}${if e.by.len() > 0u64 { "  ·  ${head_of(e.by, 40u64)}" } else { "" }}"
     add(mut out, ResultItem { kind: .Market, title: s.tongue.word("Cancel"), payload: "cross", section: section.clone(), action: .Market { index, step: .Cancel } })
     add(mut out, ResultItem { kind: .Market, title: s.tongue.word(if updating { "Update" } else { "Install" }), payload: "import", section, action: .Market { index, step: .Approve } })
+    if goes_on_alone(s, e) { add(mut out, ResultItem { kind: .Market, title: s.tongue.word("Run in the Background"), payload: "clock", section: "Permissions" }) }
     for p in permissions_of(e) {
         let at: u64 = 0
         loop {
@@ -392,7 +410,7 @@ fn choose_offer(mut s: State, index: u64, step: MarketStep) {
     let .Some(o) = s.market.catalog.entries.get_view(index) else { return }
     let .Some(e) = read_extension(o.id, o.manifest) else { return }
     let old = extension_of(s, o.id)
-    let more = if old is .Some(x) { asks_anew(x, e) || e.needs.any(|n| n.contains("{") && permission(e, n) != permission(x, n)) } else { e.needs.len() > 0u64 }
+    let more = if old is .Some(x) { asks_anew(x, e) || adds_alone(x, e) || e.needs.any(|n| n.contains("{") && permission(e, n) != permission(x, n)) } else { e.needs.len() > 0u64 }
     if more && step is .Choose {
         s.market.review = .Some(index)
         s.market.query = std.mem.take(mut s.query)
@@ -401,6 +419,7 @@ fn choose_offer(mut s: State, index: u64, step: MarketStep) {
         return
     }
     let _ = cancel_review(mut s)
+    s.market.alone = step is .Approve && goes_on_alone(s, e)
     s.market.pending = .Some(index)
     say(mut s, "Loading…")
 }
@@ -582,10 +601,12 @@ priv fn finish_install(mut s: State, ok: bool) needs { Native, std.sys.Env, std.
         // Whoever signs in right now does so where the older one led to.
         stop_signing_in(mut s, id)
         if before is .Some(old) { done = settle_update(mut s, old) }
+        if done && s.market.alone { if extension_of(s, id) is .Some(e) { done = keep_allowed(mut s, id, RUNS_ITSELF, alone_with(e)) } }
         if !done { errand_problem(mut s, "Could not save to ${own_folder(s)}") }
         rebuild_around(mut s)
         if extension_of(s, id) is .Some(e) { say(mut s, "Installed “${e.name}”") } else { complain(mut s, "The extension “$id” can’t be used") }
     } else { complain(mut s, "Could not install the extension") }
+    s.market.alone = false
     if done { end_change(s) }
     s.dirty = true
 }

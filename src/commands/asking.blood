@@ -52,6 +52,8 @@ pub struct Asking {
     pub start: str = ""
     /// It is about the settings of an extension that were opened to look at them: what it may use stands below.
     pub shows: bool = false
+    /// How often it used that, once it is read (used.blood).
+    pub used: Option<Vec<Used>> = Option.None
 }
 
 pub fn is_asking(s: State) -> bool { s.asking.questions.len() > 0u64 }

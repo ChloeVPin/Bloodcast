@@ -1,6 +1,7 @@
 // A picture that an extension has made smaller or written in another way: always a new file, never in the place of another one. Both
 // systems include this.
 #pragma once
+#include "new_file.h"
 #include "sent.h"
 
 typedef struct {
@@ -28,43 +29,19 @@ static const char *altered_end(const char *kind) { return !strcmp(kind, "jpeg") 
 
 // Writes the copy whole or not at all. `name` becomes what it is called. Next to the original no file is ever replaced, and in the
 // folder of the extension only one of its own.
-static bool altered_keep(const Altered *a, const char *kind, const void *bytes, size_t len, char name[300]) {
+static bool altered_keep(const Altered *a, const char *kind, const void *bytes, size_t len, char name[NEW_NAME]) {
     int folder = open(a->folder, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
     if (folder < 0) return false;
     char temp[48];
-    static _Atomic unsigned number;
-    snprintf(temp, sizeof temp, ".bloodcast-%d-%u", (int)getpid(), ++number);
+    new_temp(temp);
     int fd = openat(folder, temp, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, a->beside ? 0644 : 0600);
-    bool ok = fd >= 0;
-    for (size_t at = 0; ok && at < len;) {
-        ssize_t n = write(fd, (const char *)bytes + at, len - at);
-        if (n < 0 && errno == EINTR) continue;
-        ok = n > 0;
-        if (ok) at += (size_t)n;
-    }
+    bool ok = fd >= 0 && new_write(fd, bytes, len);
     if (fd >= 0 && close(fd)) ok = false;
-    if (ok && !a->beside) {
+    if (ok && a->beside) ok = new_named(folder, temp, a->name, altered_end(kind), name);
+    else if (ok) {
         struct stat st;
-        snprintf(name, 300, "%s", a->name);
+        snprintf(name, NEW_NAME, "%s", a->name);
         ok = (fstatat(folder, name, &st, AT_SYMLINK_NOFOLLOW) || (S_ISREG(st.st_mode) && st.st_nlink == 1)) && !renameat(folder, temp, folder, name);
-    } else if (ok) {
-        // A link to it fails where there is a file already, which a change of its name does not.
-        ok = false;
-        for (int i = 1; !ok && i < 1000; i++) {
-            if (i == 1) snprintf(name, 300, "%s.%s", a->name, altered_end(kind));
-            else snprintf(name, 300, "%s %d.%s", a->name, i, altered_end(kind));
-            ok = !linkat(folder, temp, folder, name, 0);
-            if (!ok && errno != EEXIST) break;
-        }
-        // Some disks know no links. There the name is taken first.
-        if (!ok && errno != EEXIST) for (int i = 1; !ok && i < 1000; i++) {
-            if (i == 1) snprintf(name, 300, "%s.%s", a->name, altered_end(kind));
-            else snprintf(name, 300, "%s %d.%s", a->name, i, altered_end(kind));
-            int empty = openat(folder, name, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0644);
-            if (empty < 0) { if (errno == EEXIST) continue; break; }
-            close(empty);
-            ok = !renameat(folder, temp, folder, name);
-        }
     }
     unlinkat(folder, temp, 0);
     close(folder);

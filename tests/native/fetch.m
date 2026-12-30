@@ -4,6 +4,7 @@
 #import "../../native/mac/upload.h"
 #include <objc/runtime.h>
 #include <stdatomic.h>
+#include <sys/stat.h>
 #include "stand_ins.inc"
 #include "../../native/kept_picture.inc"
 #include "../../native/drawn_picture.inc"
@@ -137,6 +138,28 @@ static void check_moves(void) {
     check(!same_site("http://lamp:8080/", "http://lamp:8081/") && !same_site("http://lamp/", "https://lamp/"), "another port at home was taken for the same");
 }
 
+// What goes into a file is written while it comes, and is nothing that is handed over. A refusal does not end up in it.
+static void check_into(void) {
+    char path[] = "/tmp/bloodcast-into-XXXXXX";
+    int fd = mkstemp(path);
+    unlink(path);
+    long (^get)(NSString *, NSUInteger) = ^(NSString *what, NSUInteger most) {
+        __block long said = -1;
+        ftruncate(fd, 0), lseek(fd, 0, SEEK_SET);
+        NSString *more = [NSString stringWithFormat:@"refusal\ninto %d", fd];
+        bloodcast_ask_for([NSMutableURLRequest requestWithURL:[NSURL URLWithString:[@"https://made.up/" stringByAppendingString:what]]], nil, most, more, ^(NSData *data, NSInteger code, NSString *head) { (void)head, said = data.length ? 0 : code; });
+        for (int i = 0; i < 500 && said < 0; i++) [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.01]];
+        return said;
+    };
+    struct stat st;
+    check(get(@"small", 5000) == 200 && !fstat(fd, &st) && st.st_size == 1000, "what goes into a file was not written, or was handed over too");
+    get(@"endless", 1 << 20);
+    check(!fstat(fd, &st) && st.st_size > 0 && st.st_size <= 1 << 20, "more was written than may come");
+    get(@"gone", 5000);
+    check(!fstat(fd, &st) && !st.st_size, "a refusal ended up in the file");
+    close(fd);
+}
+
 // What a site says in letters of its own comes in ours, and what is no text stays as it is.
 static void check_letters(void) {
     NSData *(^said)(NSString *, NSString *) = ^(NSString *path, NSString *more) {
@@ -230,7 +253,7 @@ int main(void) {
         check(get(@"/long", 1 << 20) == -1 && g_sent < 8 << 20, "a server that says how much it sends was listened to");
         check(get(@"/endless", 1 << 20) == -1 && g_sent < 8 << 20, "a server that sends on and on was listened to");
     }
-    @autoreleasepool { check_wanted(); check_moves(); check_letters(); check_pictures(); check_drawings(); check_long_drawings(); }
+    @autoreleasepool { check_wanted(); check_moves(); check_into(); check_letters(); check_pictures(); check_drawings(); check_long_drawings(); }
     if (!g_failed) puts("fetch ok");
     return g_failed;
 }

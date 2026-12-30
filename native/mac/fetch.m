@@ -3,6 +3,7 @@
 #import "upload.h"
 #include "../charset.h"
 #include "../same_site.h"
+#include "../new_file.h"
 #import <CommonCrypto/CommonDigest.h>
 #import <Security/Security.h>
 
@@ -12,6 +13,9 @@
 @public
     NSMutableData *got;
     NSUInteger most;
+    // Where it is written while it comes, in place of the memory, or -1, and how much that was.
+    int into;
+    NSUInteger wrote;
     // It takes no answer from anywhere else than where it asked.
     BOOL stays;
     // How often its site may still say that something was moved.
@@ -58,6 +62,12 @@ static NSString *pinned(NSArray<NSString *> *more) {
     return nil;
 }
 
+// The open file that what comes is written to, or -1.
+static int written_to(NSArray<NSString *> *more) {
+    for (NSString *line in more) if ([line hasPrefix:@"into "]) return [line substringFromIndex:5].intValue;
+    return -1;
+}
+
 @implementation BloodcastFetch
 - (void)URLSession:(NSURLSession *)session task:(NSURLSessionTask *)task didReceiveChallenge:(NSURLAuthenticationChallenge *)challenge
     completionHandler:(void (^)(NSURLSessionAuthChallengeDisposition, NSURLCredential *))go {
@@ -87,6 +97,8 @@ static NSString *pinned(NSArray<NSString *> *more) {
     BOOL ok = (refused || (said >= 200 && said < 300))
               && ([response.URL.scheme isEqualToString:@"https"] || (stays && [task.originalRequest.URL.scheme isEqualToString:@"http"])) && response.expectedContentLength <= (long long)most;
     got = [NSMutableData data];
+    // The file is for the answer, not for why there is none.
+    if (said >= 300) into = -1;
     go(ok ? NSURLSessionResponseAllow : NSURLSessionResponseCancel);
 }
 - (void)URLSession:(NSURLSession *)session task:(NSURLSessionTask *)task willPerformHTTPRedirection:(NSHTTPURLResponse *)response newRequest:(NSURLRequest *)next completionHandler:(void (^)(NSURLRequest *))go {
@@ -101,7 +113,12 @@ static NSString *pinned(NSArray<NSString *> *more) {
 }
 - (void)URLSession:(NSURLSession *)session dataTask:(NSURLSessionDataTask *)task didReceiveData:(NSData *)data {
     (void)session;
-    if (got && got.length + data.length <= most) { [got appendData:data]; return; }
+    if (got && into >= 0 && wrote + data.length <= most) {
+        __block BOOL well = YES;
+        [data enumerateByteRangesUsingBlock:^(const void *bytes, NSRange range, BOOL *stop) { if (!(well = new_write(self->into, bytes, range.length))) *stop = YES; }];
+        wrote += data.length;
+        if (well) return;
+    } else if (got && got.length + data.length <= most) { [got appendData:data]; return; }
     got = nil;
     [task cancel];
 }
@@ -124,6 +141,7 @@ static void begin(NSURLRequest *ask, NSUInteger most, BOOL stays, BloodcastUploa
     BloodcastFetch *f = [BloodcastFetch new];
     f->more = [more componentsSeparatedByString:@"\n"];
     f->known = pinned(f->more);
+    f->into = written_to(f->more);
     BOOL slow = upload || most > (NSUInteger)4 << 20;
     // The second is for what takes longer. A device that one extension may talk to is no other one's, so its connection is not kept.
     static NSURLSession *sessions[2];
