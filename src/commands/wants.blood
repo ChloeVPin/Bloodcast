@@ -30,6 +30,9 @@ fn extension_ended(mut s: State, text: str, code: u64) needs { Native, std.sys.C
     send_wants(mut s, Thinking { run: 0, wants, left: all, waits: true, rounds: t.rounds + 1u64, ..t })
 }
 
+/// Whether `e` gets `w`. A script can make macOS ask for something, and while Bloodcast rests nobody is there who asked for that.
+pub fn may_send(e: Extension, w: Want, rests: bool) -> bool { may_have(e, w) && !(rests && w.kind is .Script) }
+
 /// It wants what it never said it needs.
 fn refuse_wants(mut s: State, t: Thinking) needs { Native } {
     if t.talk > 0u64 { Native.talk_close(t.talk) }
@@ -62,8 +65,7 @@ fn send_wants(mut s: State, t: Thinking) needs { Native, std.sys.Clock, std.sys.
     let pieces: Vec<str> = []
     for w in filled {
         let .Some(all) = sent_pieces(e, w, s.home, own, t.files) else { return refuse_wants(mut s, t) }
-        // A script can make macOS ask for something, and nobody is there who asked for that.
-        if !may_have(e, w) || (t.rests && w.kind is .Script) { return refuse_wants(mut s, t) }
+        if !may_send(e, w, t.rests) { return refuse_wants(mut s, t) }
         pieces.push(all)
     }
     let next = Thinking { since: std.sys.Clock.now(), held: false, ..t.clone() }

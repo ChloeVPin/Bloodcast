@@ -233,7 +233,7 @@ priv fn free_name(s: State, name: str) -> str {
 pub fn asking_rows(s: State, typed: str) -> Vec<ResultItem> {
     let out = answers_for(s, typed)
     if is_extending(s) && s.query.len() == 0u64 { if setup_link(question(s), asking_section(s)) is .Some(r) { out.push(r) } }
-    if is_setting_up(s) && s.query.len() == 0u64 { add_permissions(mut out, s) }
+    if is_setting_up(s) && (s.query.len() == 0u64 || question(s).key.len() == 0u64) { add_permissions(mut out, s) }
     if s.asking.what.confirm && is_last(s) { for r in mut out { r.confirm = true } }
     out
 }
@@ -253,6 +253,8 @@ priv fn answers_for(s: State, typed: str) -> Vec<ResultItem> {
     let q = question(s)
     let name = s.asking.what.name.clone()
     let section = asking_section(s)
+    // Its permissions stand there on their own, to look at.
+    if is_setting_up(s) && q.key.len() == 0u64 { return out }
     if q.kind == "account" { return account_rows(s, section) }
     if asks_app(s) { return app_answers(s, typed, section) }
     if asks_long(s) { return long_answer(s, section) }

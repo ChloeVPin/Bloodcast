@@ -309,6 +309,8 @@ priv fn permissions_of(e: Extension) -> Vec<(str, str, str)> {
     all
 }
 
+fn uses_something(e: Extension) -> bool { permissions_of(e).len() > 0u64 }
+
 /// The same below its settings, where they were opened to look at them. Nothing can be chosen there.
 fn add_permissions(mut out: Vec<ResultItem>, s: State) {
     let p = extension_place(s)
@@ -462,10 +464,12 @@ priv const SEEN_LIST: str = "market.txt"
 pub fn is_new_enough(made: i64, kept: str) -> bool { made >= (std.num.parse_u64(kept.trim()) ?? 0u64).to_i64() }
 
 /// Whether `c` may be shown. Notes when it was made.
-priv fn may_show(s: State, c: Catalog) -> bool needs { std.sys.Fs } {
+fn may_show(s: State, c: Catalog, now: i64) -> bool needs { std.sys.Fs } {
     let kept = load_text("${s.own_dir}/$SEEN_LIST")
     if !is_new_enough(c.made, kept) { return false }
-    if c.made > 0 && "${c.made}" != kept.trim() { let _ = write_private(s.own_dir, SEEN_LIST, "${c.made}\n") }
+    // One from a clock that was far ahead would keep out all that come after it.
+    let made = std.num.min<i64>(c.made, now + 86400)
+    if made > 0 && "$made" != kept.trim() { let _ = write_private(s.own_dir, SEEN_LIST, "$made\n") }
     true
 }
 
@@ -475,7 +479,7 @@ priv fn take_catalog(mut s: State, now: i64) needs { Native, std.sys.Fs } {
     let cached = online && s.market.work is .Read
     let came: Option<Catalog> = if handle > 0u64 { .Some(std.hot.box_into_inner<Catalog>(handle)) } else { .None }
     // A list to try things out with, from this Mac, can be as old as it likes.
-    if online { if came is .Some(c) { if !may_show(s, c) { came = .None } } }
+    if online { if came is .Some(c) { if !may_show(s, c, now) { came = .None } } }
     let when = Native.market_finish(if came is .Some(_) { 1u64 } else { 0u64 })
     s.market.work = .Idle
     s.market.failed = came is .None
@@ -496,9 +500,14 @@ priv fn take_catalog(mut s: State, now: i64) needs { Native, std.sys.Fs } {
 /// The whole license of an offer, as it is kept beside the extension.
 pub fn terms_of(c: Catalog, o: Offer) -> str { o.license.replace("{terms}", c.terms) }
 
-priv fn start_install(mut s: State, index: u64) needs { Native } {
+fn start_install(mut s: State, index: u64) needs { Native, std.sys.Fs } {
     let .Some(o) = s.market.catalog.entries.get_view(index) else { return }
     let update = s.extensions.any(|e| e.id == o.id)
+    // Until its settings fit the new one, what the older one said is kept. Without room for that nothing is changed.
+    if update && !write_private(s.own_dir, CHANGING, "${o.id}\n${load_text("${s.own_dir}/extensions/${o.id}/about.txt")}") {
+        errand_problem(mut s, "Could not save to ${own_folder(s)}")
+        return
+    }
     let recipe = "${o.id}\0${o.path}\0${o.digest}\0${o.manifest}\0${terms_of(s.market.catalog, o)}"
     if !update && s.extensions.len() >= MOST_EXTENSIONS || Native.market_begin(s.market.place, s.own_dir, recipe, o.bytes, if update { 1u64 } else { 0u64 }) == 0u64 {
         complain(mut s, "Could not install the extension")
@@ -508,9 +517,35 @@ priv fn start_install(mut s: State, index: u64) needs { Native } {
     s.market.work = .Install
 }
 
-/// Take away what the settings may not keep after an update from `old`.
-priv fn settle_update(mut s: State, old: Extension) needs { Native, std.sys.Fs } {
-    let .Some(at) = s.extensions.find_index(|e| e.id == old.id) else { return }
+/// What an update changes, for as long as it is not done: the ID, and below it the about.txt of before.
+priv const CHANGING: str = "extension-update.txt"
+
+/// End an update that was cut off when its files were there and its settings were not looked through yet: the disk was full, or the
+/// Mac lost power. Without that a secret could go to another site, and nobody was asked.
+fn settle_left(mut s: State) needs { std.sys.Fs } {
+    let text = load_text("${s.own_dir}/$CHANGING")
+    if text.len() == 0u64 || s.market.work is .Install { return }
+    let cut = text.find("\n") ?? return
+    let id = text[0u64..cut].clone()
+    let about = text[cut + 1u64..].clone()
+    let folder = "${s.own_dir}/extensions/$id"
+    if is_plain_id(id) && extension_of(s, id) is .Some(_) && load_text("$folder/about.txt") != about {
+        let old = read_extension(id, about) ?? Extension { id: id.clone(), name: "" }
+        read_settings(mut old, load_text("$folder/settings.txt"), load_text("${s.own_dir}/secrets/$id.txt"))
+        if !settle_update(mut s, old) {
+            s.problems.push("The extension “$id” can’t be used")
+            return
+        }
+    }
+    end_change(s)
+}
+
+/// Without a file there is nothing to end. One that stays is looked at again at the next start, and then nothing is left to do.
+priv fn end_change(s: State) needs { std.sys.Fs } { if (try std.sys.Fs.remove("${s.own_dir}/$CHANGING")) is .Err { return } }
+
+/// Take away what the settings may not keep after an update from `old`. Returns false when that can't be written.
+priv fn settle_update(mut s: State, old: Extension) -> bool needs { std.sys.Fs } {
+    let .Some(at) = s.extensions.find_index(|e| e.id == old.id) else { return true }
     let (folder, secrets) = ("${s.own_dir}/extensions/${old.id}", "${s.own_dir}/secrets")
     let (open, hidden) = (load_text("$folder/settings.txt"), load_text("$secrets/${old.id}.txt"))
     let (set, kept) = after_update(old, s.extensions[at], open, hidden)
@@ -518,24 +553,28 @@ priv fn settle_update(mut s: State, old: Extension) needs { Native, std.sys.Fs }
     // What can't be written is not used either.
     if !ok {
         s.extensions.retain(|e| e.id != old.id)
-        return errand_problem(mut s, "Could not save to ${own_folder(s)}")
+        return false
     }
     read_settings(mut s.extensions[at], set, kept)
+    true
 }
 
 priv fn finish_install(mut s: State, ok: bool) needs { Native, std.sys.Env, std.sys.Fs } {
     let _ = Native.market_finish(0u64)
     s.market.work = .Idle
     let id = std.mem.take(mut s.market.changing)
+    let done = true
     if ok {
         let before = extension_of(s, id)
         take_extension(mut s, id)
         // Whoever signs in right now does so where the older one led to.
         stop_signing_in(mut s, id)
-        if before is .Some(old) { settle_update(mut s, old) }
+        if before is .Some(old) { done = settle_update(mut s, old) }
+        if !done { errand_problem(mut s, "Could not save to ${own_folder(s)}") }
         rebuild_around(mut s)
         if extension_of(s, id) is .Some(e) { say(mut s, "Installed “${e.name}”") } else { complain(mut s, "The extension “$id” can’t be used") }
     } else { complain(mut s, "Could not install the extension") }
+    if done { end_change(s) }
     s.dirty = true
 }
 
