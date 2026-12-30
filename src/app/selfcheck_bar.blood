@@ -18,7 +18,7 @@ fn check_bar(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.Window
     save_palette(mut c, s, p, "77-bar-unfolded")
     take_in(mut s, .Hide)
     expect(mut c, "and folds on Esc", (s.os is .Linux || is_bar(s)) && !s.want_hide)
-    s.prefs.bar = false
+    s.prefs.bar = "off"
     take_in(mut s, .SetQuery(""))
     // The first half of what macOS calls it, in whatever language.
     if a_place(s) is .Some(found) {
@@ -34,7 +34,7 @@ fn check_drop(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.Windo
     let mac = !(s.os is .Linux)
     match c.step {
         148 => {
-            s.prefs.bar = true
+            s.prefs.bar = "list"
             take_in(mut s, .SetQuery("n"))
             take_in(mut s, .SetQuery(""))
             expect(mut c, "a bar folds with the last letter", is_bar(s) == mac)
@@ -51,7 +51,36 @@ fn check_drop(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.Windo
             expect(mut c, "and the one that is chosen unfolds it", !mac || (s.mode is .Files && !is_bar(s)))
             take_in(mut s, .Hide)
             expect(mut c, "until it is left", !mac || is_bar(s))
-            s.prefs.bar = false
+            s.prefs.bar = "off"
+        }
+    }
+}
+
+/// The views as bubbles beside the bar, see src/search/bubbles.blood.
+fn check_bubbles(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native, std.sys.Stdio } {
+    let mac = !(s.os is .Linux)
+    match c.step {
+        153 => {
+            s.prefs.bar = "bubbles"
+            take_in(mut s, .SetQuery("n"))
+            take_in(mut s, .SetQuery(""))
+        }
+        154 => {
+            expect(mut c, "the views can be bubbles beside the bar", !mac || (is_bar(s) && necks_of(s, p.w).len() == 8u64))
+            save_palette(mut c, s, p, "90-bubbles")
+            let b = bubble_box(s, 1u64, 0.0)
+            let (x, y) = (((b.0 + b.1 / 2.0) * 16.0).to_i32(), (HEADER_H * 8.0).to_i32())
+            if mac {
+                let _ = p.sh.post_event(ui.engine.EV_MOVE, 0u32, x, y)
+                let _ = p.sh.post_event(ui.engine.EV_DOWN, 0u32, x, y)
+                let _ = p.sh.post_event(ui.engine.EV_UP, 0u32, x, y)
+            }
+        }
+        _ => {
+            expect(mut c, "and a click on one opens its view", !mac || (s.mode is .Files && !is_bar(s)))
+            take_in(mut s, .Hide)
+            expect(mut c, "until it is left", !mac || (is_bar(s) && bubbles_of(s) == 3u64))
+            s.prefs.bar = "off"
         }
     }
 }

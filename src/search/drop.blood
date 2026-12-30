@@ -20,6 +20,31 @@ fn choice_id(s: State, i: u64) -> ui.Id { if s.menu.drops { drop_id().child("row
 
 pub fn drop_art(m: Mode, right: bool) -> ArtSpec { ArtSpec { stands: if right { .Right } else { .Left }, tile: true, pt: TILE_GLYPH, ..glyph_row(m.symbol()) } }
 
+/// What a click on the sign at the start of the field does, and what VoiceOver calls it. Beside bubbles the search has no list.
+fn lead_does(s: State) -> Option<(str, Msg)> {
+    if is_busy(s) { return .Some(("Back", .Back)) }
+    if s.menu.drops { return .Some(("Close Menu", .CloseMenu)) }
+    if wants_bubbles(s) && s.mode is .All { return .None }
+    .Some(("Views, ${s.mode.title()}", .OpenViews))
+}
+
+/// Instead of the sign while the list is open. It stands around the same middle.
+pub fn cross_art(right: bool) -> ArtSpec { ArtSpec { size: 24.0, stands: if right { .Right } else { .Left }, off: LEAD_OUT + 1.5, ..glyph("cross", 20.0, INK_SOFT) } }
+
+fn draw_lead(s: State, mut v: ui.View<Msg>, press: ui.StyleId) {
+    // One goes before the other comes, or it would look like a search that is crossed out.
+    let crossed = std.f32.max(0.0, std.f32.min(1.0, v.spring("crossed_${s.shows}", if s.menu.drops { 1.0 } else { 0.0 }, ui.motion.SWIFT)))
+    v.stack("lead", ui.Box { w: .Fixed { pt: 24.0 }, h: .Fixed { pt: 24.0 } }) { mut v =>
+        let sign = v.style(ui.Style { opacity: std.f32.max(0.0, 1.0 - 2.0 * crossed) })
+        v.row("face", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v => icon(mut v, s, "ic", lead_art(s), sign) }
+        if crossed > 0.0 {
+            let cross = v.style(ui.Style { opacity: std.f32.max(0.0, 2.0 * crossed - 1.0) })
+            v.row("cross", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v => icon(mut v, s, "ic", cross_art(s.tongue.right), cross) }
+        }
+        if lead_does(s) is .Some(does) { v.button_box("press", s.tongue.say(does.0), .Fill, .Fill, press, does.1.clone()) }
+    }
+}
+
 /// List the views under the sign of the one that is open: as part of a bar, or as a menu.
 pub fn open_views(mut s: State) {
     if is_bar(s) && (s.native_glass || s.headless) {
@@ -101,8 +126,9 @@ fn draw_drop(s: State, mut v: ui.View<Msg>, open: f32, view_in: f32) {
     // On the way back all of it goes ahead of the glass, and at once where the rows of a view come in.
     let back = if on { 1.0 } else if is_bar(s) { at * at * at } else { 0.0 }
     if on {
+        // Not on the bar itself: that can be dragged, and has a button for it.
         let unseen = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(clear), pressed_bg: .Some(clear), color: .Some(clear), pad: ui.Insets.zero() })
-        v.button_box("close", s.tongue.say("Close Menu"), .Fill, .Fill, unseen, .CloseMenu)
+        v.col("around", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets { top: HEADER_H } }) { mut v => v.button_box("close", s.tongue.say("Close Menu"), .Fill, .Fill, unseen, .CloseMenu) }
     }
     v.stack("drop", ui.Box { w: .Fill, h: .Fill }) { mut v =>
         v.spacer("glass", .Fixed { pt: size.0 }, .Fixed { pt: size.1 })

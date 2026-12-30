@@ -72,7 +72,6 @@ static BOOL plain_glass(void) {
 static BOOL still(void) { return NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion; }
 // The search and Settings fade into each other instead of growing: a bar is far too low for what is in Settings, with its views open too.
 static BOOL fades(void) { return still() || bloodcast_palette_window().frame.size.height < bloodcast_words_view().frame.size.height; }
-static BOOL is_dark(NSAppearance *a) { return [[a bestMatchFromAppearancesWithNames:@[NSAppearanceNameAqua, NSAppearanceNameDarkAqua]] isEqualToString:NSAppearanceNameDarkAqua]; }
 
 static BOOL is_plain(unichar c) { return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9'); }
 
@@ -1002,40 +1001,6 @@ static NSPoint place_of(NSEvent *e) { return e.window ? [e.window convertPointTo
 }
 @end
 
-#pragma mark The icon
-
-// Bloodcast's icon on the About page, in one of the styles that macOS has for icons.
-@interface BloodcastMark : NSButton
-// 0 is the app's icon as macOS shows it.
-@property(nonatomic) NSInteger style;
-@property(nonatomic, readonly) NSInteger present;
-@end
-@implementation BloodcastMark
-// The style that macOS shows now, as the user chose it in System Settings, so that the first click changes something.
-- (NSInteger)present {
-    NSString *theme = [NSUserDefaults.standardUserDefaults stringForKey:@"AppleIconAppearanceTheme"] ?: @"";
-    if ([theme hasPrefix:@"Clear"]) return 3;
-    if ([theme hasPrefix:@"Tinted"]) return 4;
-    return [theme hasSuffix:@"Dark"] || (![theme hasSuffix:@"Light"] && is_dark(self.effectiveAppearance)) ? 2 : 1;
-}
-- (void)show {
-    self.accessibilityLabel = W(@"Icon of Bloodcast");
-    NSArray<NSString *> *names = @[W(@"As in the Dock"), W(@"Light"), W(@"Dark"), WM(@"Clear", @"look"), W(@"Tinted")];
-    self.toolTip = self.accessibilityValue = names[(NSUInteger)self.style];
-    NSString *file = @[@"", @"Light", @"Dark", is_dark(self.effectiveAppearance) ? @"ClearDark" : @"ClearLight", @"Tinted"][(NSUInteger)self.style];
-    NSString *path = file.length ? [NSBundle.mainBundle pathForResource:file ofType:@"png" inDirectory:@"icons"] : nil;
-    // The clear one lets the glass of the window through.
-    self.alphaValue = self.style == 3 ? 0.72 : 1;
-    NSImage *one = path ? [[NSImage alloc] initWithContentsOfFile:path] : nil;
-    // As large as the app's icon, which has room around it.
-    if (one) { self.image = [NSImage imageWithSize:NSMakeSize(80, 80) flipped:NO drawingHandler:^BOOL(NSRect r) { [one drawInRect:NSInsetRect(r, 8, 8)]; return YES; }]; return; }
-    // Not applicationIconImage, which can hold up the window for minutes when macOS is slow to make it.
-    __weak BloodcastMark *later = self;
-    bloodcast_file_icon(NSBundle.mainBundle.bundlePath, 80, self.window.backingScaleFactor ?: 2.0, ^(NSImage *i) { if (!later.style) later.image = i; });
-}
-- (void)viewDidChangeEffectiveAppearance { [super viewDidChangeEffectiveAppearance]; if (self.style == 3) [self show]; }
-@end
-
 #pragma mark The window
 
 // What came of the last change, over the page. A press on it goes to what is below.
@@ -1076,6 +1041,7 @@ static NSPoint place_of(NSEvent *e) { return e.window ? [e.window convertPointTo
 @property(nonatomic) NSMutableDictionary<NSString *, NSTextField *> *subs;
 @property(nonatomic, copy) NSString *shape, *shown_note, *recording, *where, *last;
 @property(nonatomic) BOOL filling, fresh;
+@property(nonatomic) BloodcastSample *stage;
 // One more than the turn of the language that the window is in, so that 0 is none.
 @property(nonatomic) uint32_t worded;
 // Whether it was made for a language that starts from the right.
@@ -1590,7 +1556,7 @@ static NSView *bloodcast_window_glass(void) {
     BloodcastHalo *h = [BloodcastHalo new];
     h.wantsLayer = YES;
     h.soft = field;
-    h.radius = [v isKindOfClass:NSSwitch.class] || [v isKindOfClass:BloodcastLargeKeys.class] || [v isKindOfClass:BloodcastPlus.class] || pill ? 100 : field ? 6 : 9;
+    h.radius = [v isKindOfClass:NSSwitch.class] || [v isKindOfClass:BloodcastLargeKeys.class] || [v isKindOfClass:BloodcastPlus.class] || [v isKindOfClass:BloodcastPick.class] || pill ? 100 : field ? 6 : 9;
     h.translatesAutoresizingMaskIntoConstraints = NO;
     [v.superview addSubview:h positioned:NSWindowAbove relativeTo:v];
     [NSLayoutConstraint activateConstraints:@[
@@ -1926,6 +1892,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     [g_editor found:self.problems];
 }
 - (void)choose:(NSPopUpButton *)p { tell(p.identifier, p.selectedItem.representedObject ?: @""); }
+- (void)pick:(BloodcastPick *)p { tell(p.identifier, p.value); }
 - (void)narrow:(NSPopUpButton *)p { tell(@"shown", @(p.indexOfSelectedItem).stringValue); }
 - (void)controlTextDidChange:(NSNotification *)n {
     if ([[n.object superview] isKindOfClass:BloodcastWell.class]) [(BloodcastWell *)[n.object superview] typed];
@@ -2134,6 +2101,9 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
         // The page may be made anew while a menu goes back into its button.
         if (g_menu && [g_menu.owner.identifier isEqualToString:key]) { p.alphaValue = 0; g_menu.owner = (BloodcastPopup *)p; g_menu.sheet.accessibilityParent = p; }
         made = p;
+    } else if ([kind isEqualToString:@"pick"]) {
+        made = [BloodcastPick with:[c subarrayWithRange:NSMakeRange(4, c.count - 4)] target:self action:@selector(pick:)];
+        made.accessibilityLabel = name;
     } else if ([kind isEqualToString:@"keys"]) {
         BloodcastKeys *k = [[(large ? BloodcastLargeKeys.class : BloodcastKeys.class) alloc] initWithTarget:key];
         if (!large) [k.widthAnchor constraintGreaterThanOrEqualToConstant:84].active = YES;
@@ -2179,6 +2149,8 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     } else if ([kind isEqualToString:@"choose"]) {
         NSPopUpButton *p = (NSPopUpButton *)v;
         [p selectItemAtIndex:[p indexOfItemWithRepresentedObject:field(c, 3)]];
+    } else if ([kind isEqualToString:@"pick"]) {
+        ((BloodcastPick *)v).value = field(c, 3);
     } else if ([kind isEqualToString:@"keys"]) {
         [(BloodcastKeys *)v show:field(c, 3) recording:[self.recording isEqualToString:[@"1" stringByAppendingString:key]] name:name];
     } else {
@@ -2341,6 +2313,11 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
             [NSLayoutConstraint activateConstraints:@[[t.leadingAnchor constraintEqualToAnchor:box.leadingAnchor constant:kInset], [t.trailingAnchor constraintEqualToAnchor:box.trailingAnchor constant:-kInset], [t.topAnchor constraintEqualToAnchor:box.topAnchor], [t.bottomAnchor constraintEqualToAnchor:box.bottomAnchor]]];
             [all setCustomSpacing:8 afterView:all.arrangedSubviews.lastObject];
             add = box;
+        } else if ([kind isEqualToString:@"V"]) {
+            // The same one on every page made anew, or it would start again.
+            if (!self.stage) self.stage = [BloodcastSample new];
+            [card addArrangedSubview:self.stage];
+            [self.stage.widthAnchor constraintEqualToAnchor:card.widthAnchor].active = YES;
         } else if ([kind isEqualToString:@"R"]) {
             NSMutableArray *controls = [NSMutableArray array];
             while (i + 1 < lines.count && [field(lines[i + 1], 0) isEqualToString:@"C"]) [controls addObject:lines[++i]];
@@ -2350,7 +2327,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
                 [add.widthAnchor constraintEqualToAnchor:all.widthAnchor].active = YES;
                 continue;
             }
-            if (card.arrangedSubviews.count) {
+            if (card.arrangedSubviews.count && card.arrangedSubviews.lastObject != self.stage) {
                 NSBox *line = [NSBox new];
                 line.boxType = NSBoxSeparator;
                 [card addArrangedSubview:line];
@@ -2464,9 +2441,9 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
             if (kind == 'R') [shape appendFormat:@"R%@\t%d\n", field(l, 1), field(l, 3).length > 0];
             else if (kind == 'C') {
                 [shape appendFormat:@"C%@\t%@", field(l, 1), field(l, 2)];
-                if ([field(l, 1) isEqualToString:@"choose"]) for (NSUInteger i = 4; i < l.count; i += 2) [shape appendString:l[i]];
+                if ([field(l, 1) isEqualToString:@"choose"] || [field(l, 1) isEqualToString:@"pick"]) for (NSUInteger i = 4; i < l.count; i += 2) [shape appendString:l[i]];
                 [shape appendString:@"\n"];
-            } else [shape appendFormat:@"%@\n", line];
+            } else [shape appendFormat:@"%@\n", kind == 'V' ? @"V" : line];
         }
     }
     self.filling = YES;
@@ -2531,7 +2508,8 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
                 NSTextField *sub = self.subs[field(l, 1)];
                 sub.stringValue = field(l, 3).length ? field(l, 3) : name;
                 sub.textColor = [field(l, 4) isEqualToString:@"1"] ? NSColor.systemRedColor : field(l, 3).length ? NSColor.secondaryLabelColor : NSColor.labelColor;
-            } else if ([field(l, 0) isEqualToString:@"C"]) [self fill_control:l name:name help:help];
+            } else if ([field(l, 0) isEqualToString:@"V"]) [self.stage show:l];
+            else if ([field(l, 0) isEqualToString:@"C"]) [self fill_control:l name:name help:help];
         }
         self.fresh = NO;
         if (moved && self.where && !still()) {

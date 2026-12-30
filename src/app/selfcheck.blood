@@ -962,7 +962,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             update(mut s, .Hide)
             update(mut s, .Hide)
             expect(mut c, "and are left for the search", !is_reading(s) && !s.want_hide)
-            s.prefs.bar = true
+            s.prefs.bar = "list"
             c.step = 126
         }
         120 => expect(mut c, "an app that runs is hidden", there),

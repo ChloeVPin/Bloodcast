@@ -2,7 +2,7 @@ namespace bloodcast
 
 priv fn folded() -> State {
     let s = State {}
-    s.prefs.bar = true
+    s.prefs.bar = "list"
     s.native_glass = true
     s.apps = [AppEntry { name: "Notes", path: "/System/Applications/Notes.app" }, AppEntry { name: "Safari", path: "/Applications/Safari.app" }]
     s.commands = [CommandEntry { name: "GitHub", kind: "url", value: "https://github.com" }]
@@ -19,7 +19,7 @@ priv fn later_on(mut s: State, mut w: ui.Scene<Msg>, ms: u64) {
 }
 
 test "the search opens as the whole window unless the user wants a bar, and always does on Linux" {
-    assert !Prefs {}.bar && !is_bar(State {}) && wanted_h(State {}) == WIN_H
+    assert Prefs {}.bar == "off" && !is_bar(State {}) && wanted_h(State {}) == WIN_H
     let s = folded()
     assert is_bar(s) && wanted_h(s) == HEADER_H
     s.os = .Linux
@@ -73,7 +73,7 @@ test "the list of the views is part of the bar, and only a choice unfolds it" {
     for i in 0..DROPS.len() {
         let s = folded()
         take_in(mut s, .OpenViews)
-        assert s.menu.drops && s.menu.items.len() == DROPS.len() && is_bar(s) && wanted_h(s) == HEADER_H
+        assert s.menu.drops && s.menu.items.len() == DROPS.len() && is_bar(s) && wanted_h(s) == WIN_H
         for _ in 0..i + 1u64 { take_in(mut s, .Move(1)) }
         assert s.menu.sel == i && is_bar(s)
         take_in(mut s, .ActivateSelected)
@@ -98,6 +98,27 @@ test "the list closes without a choice, and the bar stays a bar" {
     take_in(mut s, .OpenViews)
     take_in(mut s, .Move(-1))
     assert s.menu.sel == DROPS.len() - 1u64
+}
+
+test "the bar can be dragged while its list is open, but not by the sign that closes it" {
+    let s = folded()
+    let w = ui.Scene.open<Msg>(1024u64, WIN_W, WIN_H)
+    later_on(mut s, mut w, 1000u64)
+    take_in(mut s, .OpenViews)
+    later_on(mut s, mut w, 1000u64)
+    later_on(mut s, mut w, 3000u64)
+    assert (lead_does(s) ?? ("", Msg.Hide)).0 == "Close Menu"
+    let mid = HEADER_H / 2.0
+    assert palette_grip(s, w, 400.0, mid) && !palette_grip(s, w, INSET + 10.0, mid) && !palette_grip(s, w, 400.0, HEADER_H + 50.0) && !palette_grip(s, w, 40.0, HEADER_H + 50.0)
+    // A press on it closes nothing.
+    w.input_with(mut s, ui.Input.Down { x: 400.0, y: mid }, draw, on_msg)
+    w.input_with(mut s, ui.Input.Up { x: 400.0, y: mid }, draw, on_msg)
+    assert s.menu.open
+    // One below it does.
+    mind_drop(mut s, w)
+    w.input_with(mut s, ui.Input.Down { x: 500.0, y: 300.0 }, draw, on_msg)
+    w.input_with(mut s, ui.Input.Up { x: 500.0, y: 300.0 }, draw, on_msg)
+    assert !s.menu.open && is_bar(s)
 }
 
 test "a second click right after the first leaves the list open" {
@@ -340,7 +361,7 @@ test "the list goes back into the bar" {
 test "the whole window looks the same whether or not it was a bar" {
     let s = folded()
     let plain = folded()
-    plain.prefs.bar = false
+    plain.prefs.bar = "off"
     take_in(mut s, .SetQuery("n"))
     take_in(mut plain, .SetQuery("n"))
     let (w, v) = (ui.Scene.open<Msg>(1024u64, WIN_W, WIN_H), ui.Scene.open<Msg>(1024u64, WIN_W, WIN_H))

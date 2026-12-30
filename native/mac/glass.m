@@ -184,11 +184,14 @@ void bloodcast_palette_tall(float tall) {
 // A bar and the list that comes out of it are two glasses in one container, which macOS melts into one: one rim, one bend,
 // and a round turn between them. Alone in there, the panel looks as it does without one.
 static BloodcastGlass *g_drop API_AVAILABLE(macos(26.0));
+// The bubbles beside a bar are in there too.
+#define MAX_BUBBLES 6
+static BloodcastGlass *g_bubbles[MAX_BUBBLES] API_AVAILABLE(macos(26.0));
 // How round it turns for each point of `spacing`, as measured.
 #define TURN 0.44
 
 API_AVAILABLE(macos(26.0))
-static void melt(NSView *root, NSView *panel, float high, float tall, const float *drop) {
+static void melt(NSView *root, NSView *panel, float high, float tall, const float *drop, const float *wide, int bubbles) {
     NSView *in = panel.superview;
     if (in == root) {
         // Only for those who have a bar.
@@ -205,26 +208,61 @@ static void melt(NSView *root, NSView *panel, float high, float tall, const floa
         g_drop = [BloodcastGlass new];
         [in addSubview:g_drop positioned:NSWindowBelow relativeTo:panel];
     }
-    const NSRect bar = NSMakeRect(0, high - tall, root.bounds.size.width, tall);
+    const bool right = bloodcast_from_right();
+    const CGFloat all_w = root.bounds.size.width;
+    const NSRect bar = NSMakeRect(right ? all_w - wide[0] : 0, high - tall, wide[0], tall);
     if (!NSEqualRects(panel.frame, bar)) panel.frame = bar;
     // At rest it lies within the round end of the bar. Taking it away and back would make macOS build the glass anew.
     const float d = (float)fmin(bar.size.height, g_head), w = drop[0] > 0 ? drop[0] : d, h = drop[0] > 0 ? drop[1] : d;
-    const NSRect frame = NSMakeRect(bloodcast_from_right() ? NSMaxX(bar) - w : 0, NSMaxY(bar) - h, w, h);
+    const NSRect frame = NSMakeRect(right ? all_w - w : 0, NSMaxY(bar) - h, w, h);
     g_drop.style = ((NSGlassEffectView *)panel).style;
     if (g_drop.appearance != panel.appearance) g_drop.appearance = panel.appearance;
     g_drop.cornerRadius = drop[0] > 0 ? drop[2] : d / 2;
     if (!NSEqualRects(g_drop.frame, frame)) g_drop.frame = frame;
+    for (int i = 0; i < MAX_BUBBLES; i++) {
+        BloodcastGlass *b = g_bubbles[i];
+        if (!b && i >= bubbles) break;
+        if (!b) {
+            b = g_bubbles[i] = [BloodcastGlass new];
+            [in addSubview:b positioned:NSWindowBelow relativeTo:panel];
+        }
+        // As with the list: at rest it lies within the end of the bar.
+        const CGFloat bw = i < bubbles ? wide[3 + 2 * i] : d, bx = i < bubbles ? wide[2 + 2 * i] : wide[0] - d;
+        const NSRect at = NSMakeRect(right ? all_w - bx - bw : bx, NSMaxY(bar) - d, bw, d);
+        b.style = g_drop.style;
+        if (b.appearance != panel.appearance) b.appearance = panel.appearance;
+        if (b.cornerRadius != d / 2) b.cornerRadius = d / 2;
+        if (!NSEqualRects(b.frame, at)) b.frame = at;
+    }
     NSGlassEffectContainerView *all = (NSGlassEffectContainerView *)in.superview;
-    if ([all isKindOfClass:NSGlassEffectContainerView.class] && all.spacing != drop[3] / TURN) all.spacing = drop[3] / TURN;
+    const CGFloat spacing = drop[3] > 0 ? drop[3] / TURN : wide[1];
+    if ([all isKindOfClass:NSGlassEffectContainerView.class] && all.spacing != spacing) all.spacing = spacing;
 }
 #endif
 
-// The outline of both, counted from the bottom, for the shade.
-static CGPathRef rim_of(NSRect bar, float radius, const float *drop, bool right) {
+// Adds what is between two circles of the radius `r` when glass melts them together, `turn` being how round it turns.
+static void add_neck(CGMutablePathRef p, CGFloat from, CGFloat to, CGFloat y, CGFloat r, CGFloat turn) {
+    const CGFloat half = (to - from) / 2, mid = from + half, high = sqrt(fmax(0, (r + turn) * (r + turn) - half * half));
+    if (!(half > 0) || high <= turn) return;
+    CGPathMoveToPoint(p, NULL, mid + half * turn / (r + turn), y + high * r / (r + turn));
+    CGPathAddArc(p, NULL, mid, y + high, turn, atan2(-high, half), atan2(-high, -half), true);
+    CGPathAddArc(p, NULL, mid, y - high, turn, atan2(high, -half), atan2(high, half), true);
+    CGPathCloseSubpath(p);
+}
+
+CGPathRef bloodcast_rim(NSRect bar, float radius, const float *drop, const float *wide, int bubbles, CGFloat all_w) {
     CGMutablePathRef p = CGPathCreateMutable();
+    const bool right = bloodcast_from_right();
+    for (int i = 0; i < bubbles; i++) {
+        const CGFloat d = bar.size.height, bw = wide[3 + 2 * i], bx = wide[2 + 2 * i];
+        CGPathAddRoundedRect(p, NULL, CGRectMake(right ? all_w - bx - bw : bx, NSMinY(bar), bw, d), d / 2, d / 2);
+        // As round as macOS makes it, as measured: rounder the closer they are.
+        const CGFloat before = i ? wide[2 * i] + wide[1 + 2 * i] : wide[0], turn = wide[1] * fmin(0.7, 0.52 + 0.014 * (before - bx)), a = before - d / 2, b = bx + d / 2;
+        add_neck(p, right ? all_w - b : a, right ? all_w - a : b, NSMidY(bar), d / 2, turn);
+    }
     const CGFloat w = drop[0], h = drop[1], r = drop[2], turn = drop[3], low = NSMinY(bar), top = NSMaxY(bar), x = right ? NSMaxX(bar) - w : w, to = right ? -1 : 1;
     CGPathAddRoundedRect(p, NULL, bar, radius, radius);
-    CGPathAddRoundedRect(p, NULL, CGRectMake(right ? x : 0, top - h, w, h), fmin(r, w / 2), fmin(r, h / 2));
+    if (w > 0) CGPathAddRoundedRect(p, NULL, CGRectMake(right ? x : 0, top - h, w, h), fmin(r, w / 2), fmin(r, h / 2));
     if (turn > 0) {
         // Wound like the boxes on either side, or it would be cut out of them.
         CGMutablePathRef corner = CGPathCreateMutable();
@@ -243,14 +281,14 @@ static CGPathRef rim_of(NSRect bar, float radius, const float *drop, bool right)
 // Gives the glass of the panel its height and corners, and what hangs from it. The rows end where it does, and fade along its
 // lower edge. `named` is whether what hangs from it has its names, and `come` how much shows of the rows: Core Animation fades
 // them as they look, which Blood can't do with what is half clear.
-static void sync_shape(NSView *root, NSView *metal, float tall, float radius, const float *drop, bool named, float come) {
+static void sync_shape(NSView *root, NSView *metal, float tall, float radius, const float *drop, bool named, float come, const float *wide, int bubbles) {
     const NSSize all = root.bounds.size;
     const NSRect frame = NSMakeRect(0, root.isFlipped ? 0 : all.height - tall, all.width, tall);
     root.layer.cornerRadius = radius;
     NSView *panel = bloodcast_panel_in(root);
     if ([panel.className isEqualToString:@"NSGlassEffectView"]) {
 #if __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000
-        if (@available(macOS 26.0, *)) melt(root, panel, metal.bounds.size.height, tall, drop);
+        if (@available(macOS 26.0, *)) melt(root, panel, metal.bounds.size.height, tall, drop, wide, bubbles);
 #endif
         if (panel.superview == root && !NSEqualRects(panel.frame, frame)) panel.frame = frame;
         // The window cuts them to its own corners.
@@ -262,14 +300,14 @@ static void sync_shape(NSView *root, NSView *metal, float tall, float radius, co
     if (!NSEqualRects(g_scrim.frame, shaded)) g_scrim.frame = shaded;
     g_shaded = tall;
     CALayer *l = g_scrim.layer;
-    const bool plain = !(drop[0] > 0) || drop[1] <= tall, whole = tall >= all.height;
+    const bool plain = !bubbles && (!(drop[0] > 0) || drop[1] <= tall), whole = tall >= all.height;
     l.cornerRadius = whole || !plain ? 0 : radius;
     l.cornerCurve = kCACornerCurveContinuous;
     l.masksToBounds = !whole;
     if (plain) l.mask = nil;
     else {
         CAShapeLayer *cut = (CAShapeLayer *)l.mask ?: [CAShapeLayer layer];
-        CGPathRef p = rim_of(NSMakeRect(0, deep - tall, all.width, tall), radius, drop, bloodcast_from_right());
+        CGPathRef p = bloodcast_rim(NSMakeRect(bloodcast_from_right() ? all.width - wide[0] : 0, deep - tall, wide[0], tall), radius, drop, wide, bubbles, all.width);
         cut.frame = l.bounds;
         cut.path = p;
         CGPathRelease(p);
@@ -293,13 +331,15 @@ static void sync_shape(NSView *root, NSView *metal, float tall, float radius, co
 // Lays the scrim, the edge where rows fade, and one glass control for each (x, y, w, h, corner radius, opacity) in
 // `rects`, in points from the window's top left. `edge` goes on after what `sync_fade` takes with the height of the panel and
 // its corners, the width, height, corners and turn of the list that comes out of a bar, whether that has its names, and how much
-// shows of the rows. A control with no size is hidden. `scrim_alpha` is for Linux. Returns 1,
+// shows of the rows. Then come how wide the bar is, how far its bubbles melt into it, and where each begins and how wide it is.
+// A control with no size is hidden. `scrim_alpha` is for Linux. Returns 1,
 // or 0 when native glass is unavailable.
 uint64_t bloodcast_glass_sync(float scrim_alpha, float fade_h, const float *edge, size_t edges, const float *rects, size_t count) {
     (void)scrim_alpha;
     if (![NSThread isMainThread]) return 0;
     // It has all its height for as long as the glass moves: macOS shows a new size and what is in it a moment apart.
-    if (edges == 13) bloodcast_palette_tall(fmaxf(edge[5], edge[8]) > edge[0] + 0.01f ? bloodcast_words_view().bounds.size.height : edge[0]);
+    const bool shaped = edges >= 15;
+    if (shaped) bloodcast_palette_tall(fmaxf(edge[5], edge[8]) > edge[0] + 0.01f ? bloodcast_words_view().bounds.size.height : edge[0]);
 #if __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000
     if (@available(macOS 26.0, *)) {
         NSView *root = g_root;
@@ -321,9 +361,9 @@ uint64_t bloodcast_glass_sync(float scrim_alpha, float fade_h, const float *edge
             g_scrim.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
             [root addSubview:g_scrim positioned:NSWindowBelow relativeTo:metal];
         }
-        if (edges == 13) {
+        if (shaped) {
             sync_fade(metal, fade_h, edge);
-            sync_shape(root, metal, edge[5], edge[6], edge + 7, edge[11] > 0, edge[12]);
+            sync_shape(root, metal, edge[5], edge[6], edge + 7, edge[11] > 0, edge[12], edge + 13, (int)(edges - 15) / 2);
         }
         bloodcast_sync_shade();
         // macOS writes its own bend when it lays out the glass, so that comes first.

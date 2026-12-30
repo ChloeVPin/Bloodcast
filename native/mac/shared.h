@@ -55,6 +55,25 @@ void bloodcast_glass_light(bool light);
 NSView *bloodcast_metal_in(NSView *root);
 // The glass that a window lies on.
 NSView *bloodcast_panel_in(NSView *v);
+// The outline of a bar, of the list that hangs from it and of the bubbles beside it, counted from the bottom, see glass.m.
+CGPathRef bloodcast_rim(NSRect bar, float radius, const float *drop, const float *wide, int bubbles, CGFloat all_w) CF_RETURNS_RETAINED;
+// What Settings has for the look of the search, see stage.m: choices side by side, given as pairs of a value and its words, and
+// the picture that shows the chosen one.
+@interface BloodcastPick : NSSegmentedControl
++ (instancetype)with:(NSArray<NSString *> *)pairs target:(id)target action:(SEL)action;
+@property(nonatomic) NSString *value;
+@end
+@interface BloodcastSample : NSView
+- (void)show:(NSArray<NSString *> *)line;
+@end
+// Bloodcast's icon on the About page, in one of the styles that macOS has for icons.
+@interface BloodcastMark : NSButton
+// 0 is the app's icon as macOS shows it.
+@property(nonatomic) NSInteger style;
+@property(nonatomic, readonly) NSInteger present;
+- (void)show;
+@end
+static inline BOOL is_dark(NSAppearance *a) { return [[a bestMatchFromAppearancesWithNames:@[NSAppearanceNameAqua, NSAppearanceNameDarkAqua]] isEqualToString:NSAppearanceNameDarkAqua]; }
 void bloodcast_liquid(NSWindow *w);
 void bloodcast_liquid_push(NSWindow *w, float by);
 // Lays the films of What's New over its words, or without any takes them away.

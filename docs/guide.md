@@ -125,6 +125,15 @@ Open Windows lists every window, minimized ones last. Type part of a title or an
 
 macOS wants the same permission for this as for [pasting](#pasting-into-other-apps), and Bloodcast asks for it the first time. On Linux, your desktop decides what works, and Bloodcast leaves out the rest. GNOME on Wayland lets no app move the windows of others.
 
+## Search bar
+
+On a Mac, the search can open as a bar and unfold when you type. Choose how in Settings, General, under Open as. A small picture there plays each choice.
+
+- **Bar with List** has your views behind the magnifying glass at its start. Click it, and they run down out of the bar. The magnifying glass becomes an X that closes them again.
+- **Bar with Bubbles** has them beside it, from one to six. Click a bubble for its view. When you type, the bubbles melt into the bar.
+
+Drag the bar anywhere on the screen. Esc folds it again, and closes it once it is folded.
+
 ## Menu bar
 
 The bolt in the menu bar opens Bloodcast, a view or Settings. It can also pause the clipboard history, and is dimmed while it does. Hide it in Settings, General.

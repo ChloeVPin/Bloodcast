@@ -11,7 +11,7 @@ pub fn default_skip(os: Os) -> str { os.pick("Passwords, Keychain Access", "KeeP
 
 /// The settings file to start with.
 pub fn default_settings(os: Os) -> str {
-    if !(os is .Linux) { return "$SETTINGS#\n# Whether Bloodcast is light or dark: auto goes by the system.\nappearance = auto\n#\n# Open as a search bar that unfolds when you type, instead of the whole window.\nsearch_bar = off\n" }
+    if !(os is .Linux) { return "$SETTINGS#\n# Whether Bloodcast is light or dark: auto goes by the system.\nappearance = auto\n#\n# Open as the whole window: off. Or as a search bar that unfolds when you type: list has the views\n# behind its magnifying glass, and bubbles has this many of them beside it, from 1 to 6.\nsearch_bar = off\nbubbles = 3\n" }
     let out = SETTINGS.replace("Cmd+", "Ctrl+").replace("of cmd, option, ctrl", "of super, alt, ctrl").replace("option+space", "alt+space")
     out = out.replace(default_skip(.Mac), default_skip(.Linux)).replace("or mac.", "or mac, which is this whole computer.")
     out = out.replace("#\n# The keyboard layout for the search on a Mac: keep, latin or the ID of one.\ninput_source = keep\n", "")
@@ -36,8 +36,10 @@ pub struct Prefs {
     pub system: bool = true
     pub paste: bool = true
     pub menu_bar: bool = true
-    /// It opens as a bar and unfolds when there is something to show, see shape.blood. Only on a Mac so far.
-    pub bar: bool = false
+    /// One of `BARS`. As a bar it unfolds when there is something to show, see shape.blood. Only on a Mac so far.
+    pub bar: str = "off"
+    /// How many views stand beside a bar with bubbles, from 1 to all of them.
+    pub bubbles: u64 = 3
     pub updates: bool = true
     pub currency: bool = false
     pub images: bool = true
@@ -103,6 +105,8 @@ pub const ENGINES: [(str, str, str); 5] = [
     ("kagi", "Kagi", "https://kagi.com/search?q=")
 ]
 
+/// What it opens as.
+pub const BARS: [(str, str); 3] = [("off", "Window"), ("list", "Bar with List"), ("bubbles", "Bar with Bubbles")]
 pub const APPEARANCES: [(str, str); 3] = [("auto", "System"), ("light", "Light"), ("dark", "Dark")]
 
 /// The places files are looked for in.
@@ -131,7 +135,6 @@ pub enum Switch {
     System
     Paste
     MenuBar
-    Bar
     Updates
     Currency
     Images
@@ -151,7 +154,6 @@ pub fn Switch.name(w: Switch) -> str {
         .System => "system_actions"
         .Paste => "paste"
         .MenuBar => "menu_bar"
-        .Bar => "search_bar"
         .Updates => "updates"
         .Currency => "currency"
         .Images => "clipboard_images"
@@ -171,7 +173,6 @@ pub fn Prefs.is_on(p: Prefs, w: Switch) -> bool {
         .System => p.system
         .Paste => p.paste
         .MenuBar => p.menu_bar
-        .Bar => p.bar
         .Updates => p.updates
         .Currency => p.currency
         .Images => p.images
@@ -191,7 +192,6 @@ pub fn Prefs.set(mut p: Prefs, w: Switch, on: bool) {
         .System => p.system = on,
         .Paste => p.paste = on,
         .MenuBar => p.menu_bar = on,
-        .Bar => p.bar = on,
         .Updates => p.updates = on,
         .Currency => p.currency = on,
         .Images => p.images = on,
@@ -408,7 +408,7 @@ pub fn parse_prefs(text: str, mut problems: Vec<str>) -> Prefs {
     } else if hotkey.len() > 0u64 {
         problems.push("settings.txt: hotkey should be like option+space, which is used for now")
     }
-    let all: Vec<Switch> = [.Clipboard, .Commands, .Snippets, .Notes, .Panes, .Shortcuts, .System, .Paste, .MenuBar, .Bar, .Updates, .Currency, .Images, .Files, .ReadScreenshots]
+    let all: Vec<Switch> = [.Clipboard, .Commands, .Snippets, .Notes, .Panes, .Shortcuts, .System, .Paste, .MenuBar, .Updates, .Currency, .Images, .Files, .ReadScreenshots]
     for w in all {
         let v = setting(text, w.name())
         if v.len() == 0u64 { continue }
@@ -457,6 +457,17 @@ pub fn parse_prefs(text: str, mut problems: Vec<str>) -> Prefs {
     let appearance = std.text.ascii_lower_str(setting(text, "appearance"))
     if appearance.len() > 0u64 {
         if APPEARANCES.find_index(|x| x.0 == appearance) is .Some(_) { p.appearance = appearance } else { problems.push("settings.txt: appearance should be auto, light or dark") }
+    }
+    let bar = std.text.ascii_lower_str(setting(text, "search_bar"))
+    // As a switch it was on or off.
+    if bar == "on" { bar = "list" }
+    if bar.len() > 0u64 {
+        if BARS.find_index(|x| x.0 == bar) is .Some(_) { p.bar = bar } else { problems.push("settings.txt: search_bar should be off, list or bubbles") }
+    }
+    let bubbles = setting(text, "bubbles")
+    if bubbles.len() > 0u64 {
+        let n = std.num.parse_i64(bubbles) ?? 0
+        if n >= 1 && n <= DROPS.len().to_i64() { p.bubbles = n.to_u64() } else { problems.push("settings.txt: bubbles should be a number from 1 to 6") }
     }
     p
 }

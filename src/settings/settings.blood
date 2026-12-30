@@ -172,6 +172,8 @@ pub enum PaneMsg {
     /// How much shows through the glass, and whether the settings window is light, on Linux.
     SeeThrough(i64)
     Appear(str)
+    OpenAs(str)
+    Bubbles(u64)
     Speak(str)
     ChooseApp
     SkipApp(str)
@@ -415,10 +417,9 @@ priv fn apply_pane(mut s: State, move msg: PaneMsg) {
             s.prefs.glass = n
             s.changed.push(("glass", "$n"))
         }
-        .Appear(how) => {
-            s.prefs.appearance = how.clone()
-            s.changed.push(("appearance", how))
-        }
+        .Appear(how) => look_like(mut s, how),
+        .OpenAs(how) => open_as(mut s, how),
+        .Bubbles(n) => show_bubbles(mut s, n),
         .Speak(code) => {
             s.prefs.language = code.clone()
             s.changed.push(("language", code))
@@ -554,6 +555,8 @@ pub struct FormGroup {
     pub foot: str = ""
     /// What the page is most about. It stands large above the rest.
     pub lead: bool = false
+    /// It has a picture above its rows, see stage.blood.
+    pub stage: bool = false
     /// What stands at the end of its heading.
     pub more: Vec<Control> = []
     pub rows: Vec<FormRow>
@@ -576,21 +579,16 @@ priv fn general_groups(s: State) -> Vec<FormGroup> {
         3 => "Only when Bloodcast runs as an app"
         _ => "Starts hidden, ready for the shortcut"
     }
-    let ways: Vec<(str, str)> = [(a.0.clone(), a.1.clone()) for a in APPEARANCES]
-    let how = s.prefs.appearance.clone()
-    let looks = FormRow { key: "appearance", title: "Appearance", also: "dark light mode theme look system automatic", controls: [Control.Choose { key: "appearance", value: how, choices: ways }] }
     let out: Vec<FormGroup> = [
         FormGroup { lead: true, rows: [
             FormRow { key: "hotkey", title: "Open Bloodcast", sub: if s.by_hand { "In your desktop’s settings, add a shortcut that runs “bloodcast toggle”" } else if recording { "Esc cancels" } else if refused { "${s.refusal[0u64..find_ci(". ", s.refusal, 0u64) ?? s.refusal.len()]}. Click the shortcut to record another" } else { "Shows and hides it from any app. Click the keys to change them" }, bad: refused, also: "shortcut hotkey keyboard", controls: if s.by_hand { [] } else { [Control.Keys { target: "", caps: std.text.join(s.os.caps(s.prefs.hotkey), " ") }] } }
         ] }
-        FormGroup { rows: [
-            FormRow { key: "login", title: "Open at login", sub: login, bad: s.pane.login == 2u64, also: "start startup launch", controls: if s.pane.login == 3u64 { [] } else { [Control.Toggle { key: "login", on: s.pane.login != 0u64 }] } }
-            FormRow { key: "menu_bar", title: s.os.pick("Show in the menu bar", "Show in the system tray"), sub: if s.pane.no_tray { "This desktop has none. On GNOME, the AppIndicator extension adds one" } else { "A bolt that opens Bloodcast, a view or Settings" }, also: "icon", controls: [switch_of(s.prefs, .MenuBar)] }
-        ] }
-        FormGroup { rows: [
-            FormRow { key: "paste", title: "Paste into other apps", sub: paste_line(s), also: "permission accessibility windows media keys", controls: [Control.Toggle { key: "switch:paste", on: pastes(s) }] }
-        ] }
     ]
+    if !(s.os is .Linux) { out.push(look_group(s)) }
+    let start = FormGroup { rows: [
+        FormRow { key: "login", title: "Open at login", sub: login, bad: s.pane.login == 2u64, also: "start startup launch", controls: if s.pane.login == 3u64 { [] } else { [Control.Toggle { key: "login", on: s.pane.login != 0u64 }] } }
+        FormRow { key: "menu_bar", title: s.os.pick("Show in the menu bar", "Show in the system tray"), sub: if s.pane.no_tray { "This desktop has none. On GNOME, the AppIndicator extension adds one" } else { "A bolt that opens Bloodcast, a view or Settings" }, also: "icon", controls: [switch_of(s.prefs, .MenuBar)] }
+    ] }
     // With one layout there is nothing to choose.
     if s.os is .Mac && (s.pane.input_sources.len() > 1u64 || s.prefs.input_source != "keep") {
         let sources: Vec<(str, str)> = [("keep", "Keep current"), ("latin", "Switch to Latin")]
@@ -598,8 +596,12 @@ priv fn general_groups(s: State) -> Vec<FormGroup> {
         if !sources.any(|entry| entry.0 == s.prefs.input_source) {
             sources.push((s.prefs.input_source.clone(), "Unavailable"))
         }
-        out[1].rows.push(FormRow { key: "input_source", title: "Keyboard layout on open", sub: "Yours comes back when the search closes", also: "input source language latin", controls: [Control.Choose { key: "input_source", value: s.prefs.input_source.clone(), choices: sources }] })
+        start.rows.push(FormRow { key: "input_source", title: "Keyboard layout on open", sub: "Yours comes back when the search closes", also: "input source language latin", controls: [Control.Choose { key: "input_source", value: s.prefs.input_source.clone(), choices: sources }] })
     }
+    out.push(move start)
+    out.push(FormGroup { rows: [
+        FormRow { key: "paste", title: "Paste into other apps", sub: paste_line(s), also: "permission accessibility windows media keys", controls: [Control.Toggle { key: "switch:paste", on: pastes(s) }] }
+    ] })
     if s.tongue.all.len() > 0u64 {
         let choices: Vec<(str, str)> = [("auto", "Same as the system"), ("en", "English")]
         for a in s.tongue.all { choices.push(a.clone()) }
@@ -607,13 +609,7 @@ priv fn general_groups(s: State) -> Vec<FormGroup> {
         if !s.tongue.checked { rows.push(FormRow { key: "improve", title: "Something reads wrong?", sub: "This translation was made by a computer, and nobody who speaks the language has checked it yet", controls: [button("improve", "Help Improve It")] }) }
         out.push(FormGroup { rows })
     }
-    if s.os is .Linux { out.push(FormGroup { rows: [
-        looks
-        FormRow { key: "glass", title: "See-through glass", sub: "How much of the desktop shows through the search window", also: "transparency opacity transparent look", controls: [Control.Slide { key: "glass", value: s.prefs.glass }] }
-    ] }) } else { out.push(FormGroup { rows: [
-        looks
-        FormRow { key: "search_bar", title: "Open as a search bar", sub: "It unfolds when you type", also: "compact small pill window size", controls: [switch_of(s.prefs, .Bar)] }
-    ] }) }
+    if s.os is .Linux { out.push(look_group(s)) }
     out
 }
 
@@ -889,7 +885,7 @@ priv fn put_control(mut out: str, s: State, c: Control) {
         .Toggle { key, on } => put(mut out, ["C", "switch", key.clone(), flag(on)])
         .Push { key, label, danger } => put(mut out, ["C", "push", key.clone(), label.clone(), flag(danger), if key == EDIT_BUTTON && s.own_dir.len() > 0u64 { std.path.join(s.own_dir, "commands.tsv") } else { "" }])
         .Choose { key, value, choices } => {
-            let fields: Vec<str> = ["C", "choose", key.clone(), value.clone()]
+            let fields: Vec<str> = ["C", if is_side_by_side(key) { "pick" } else { "choose" }, key.clone(), value.clone()]
             for x in choices {
                 fields.push(x.0.clone())
                 fields.push(x.1.clone())
@@ -903,7 +899,7 @@ priv fn put_control(mut out: str, s: State, c: Control) {
 }
 
 /// The whole window as text, a line for each thing in it: `W` the window, `S` a page in the sidebar, `T` a heading or a gap there, `P` a problem in a file, `G` a
-/// group, `R` a row, `C` a control of that row, `F` a remark, `H` the head of About, `B` a row of the table.
+/// group, `R` a row, `C` a control of that row, `F` a remark, `H` the head of About, `V` the picture of the search, `B` a row of the table.
 pub fn form(s: State) -> str {
     let out = ""
     let typed = s.pane.find.trim().len() > 0u64
@@ -935,6 +931,7 @@ pub fn form(s: State) -> str {
     for g in groups {
         put(mut out, ["G", g.title.clone(), if g.lead && !typed { "lead" } else { "" }])
         for c in g.more { put_control(mut out, s, c) }
+        if g.stage && !typed { put(mut out, stage_line(s)) }
         for r in g.rows {
             put(mut out, ["R", r.key.clone(), r.title.clone(), r.sub.clone(), flag(r.bad)])
             for c in r.controls {
@@ -974,7 +971,7 @@ pub fn pane_event(s: State, key: str, value: str) -> Option<PaneMsg> {
         "alias" => .Some(.SetAlias { target: rest, text: value.clone() })
         "login" => .Some(.Login(value == "1"))
         "switch" => {
-            let all: Vec<Switch> = [.Clipboard, .Commands, .Snippets, .Notes, .Panes, .Shortcuts, .System, .Paste, .MenuBar, .Bar, .Updates, .Currency, .Images, .Files, .ReadScreenshots]
+            let all: Vec<Switch> = [.Clipboard, .Commands, .Snippets, .Notes, .Panes, .Shortcuts, .System, .Paste, .MenuBar, .Updates, .Currency, .Images, .Files, .ReadScreenshots]
             for w in all { if w.name() == rest { return .Some(.Flip(w)) } }
             .None
         }
@@ -986,6 +983,8 @@ pub fn pane_event(s: State, key: str, value: str) -> Option<PaneMsg> {
         "language" => .Some(.Speak(value.clone()))
         "improve" => .Some(.Do(.Open("$REPO_URL/tree/main/languages")))
         "appearance" => .Some(.Appear(value.clone()))
+        "search_bar" => .Some(.OpenAs(value.clone()))
+        "bubbles" => .Some(.Bubbles((std.num.parse_i64(value) ?? 3).to_u64()))
         "skip_add" => .Some(.ChooseApp)
         "skipped" => .Some(.SkipApp(value.clone()))
         "unskip" => .Some(.KeepApp(rest))

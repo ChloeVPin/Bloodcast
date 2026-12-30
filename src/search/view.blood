@@ -420,14 +420,15 @@ priv fn within(w: ui.Scene<Msg>, id: ui.Id, x: f32, y: f32) -> bool {
 
 /// Whether a press at a point of the palette moves it: where there is nothing to click, to scroll or to select.
 fn palette_grip(s: State, w: ui.Scene<Msg>, x: f32, y: f32) -> bool {
-    if s.menu.open || x < 0.0 || x >= WIN_W || y < 0.0 || y >= WIN_H { return false }
+    if (s.menu.open && !s.menu.drops) || x < 0.0 || x >= WIN_W || y < 0.0 || y >= WIN_H { return false }
     if s.setup.on { return y < HEADER_H }
     if y < HEADER_H {
         let row = main_id().child("header").child("search_row")
         // Without a text in it, the field has nothing to select either.
         if (s.query.len() > 0u64 || s.composing) && within(w, search_id(), x, y) { return false }
-        return !within(w, back_id(), x, y) && !within(w, row.child("filter"), x, y)
+        return !(lead_does(s) is .Some(_) && within(w, back_id(), x, y)) && !within(w, row.child("filter"), x, y) && bubble_at(s, x) is .None
     }
+    if is_bar(s) { return false }
     if y >= WIN_H - strip_h(s) { return !within(w, footer_id().child("news").child("update"), x, y) }
     if previewing(s) { return false }
     if is_reading(s) { return !within(w, main_id().child("body"), x, y) }
@@ -516,7 +517,7 @@ fn skin_shown(s: State, grown: f32) -> f32 { if s.root.button { 1.0 } else { std
 /// Draw the whole palette from `s`: a translucent glass panel with a borderless search field, icon rows and
 /// a sheet beside texts. It is all greys, so that nothing pulls the eye from the results.
 fn draw(s: State, mut v: ui.View<Msg>) {
-    let open = unfolding(mut v, s)
+    let (melted, open) = unfolding(mut v, s)
     if s.setup.on {
         draw_setup(s, mut v)
         return
@@ -664,14 +665,11 @@ fn draw(s: State, mut v: ui.View<Msg>) {
         for n in 0..9u64 { v.key(ui.KeyIn.Char { ch: 49u32 + n.to_u32() }, ui.Mods { cmd: true }, .Activate(n)) }
 
         v.col("main", ui.Box { w: .Fill, h: .Fill }) { mut v =>
-            v.col("header", ui.Box { w: .Fill, h: .Hug, pad: ui.Insets { left: INSET - LEAD_OUT, right: INSET, top: 4.0, bottom: 4.0 } }) { mut v =>
+            v.col("header", ui.Box { w: .Fill, h: .Hug, pad: ui.Insets { left: INSET - LEAD_OUT, right: INSET + beside_bar(s), top: 4.0, bottom: 4.0 } }) { mut v =>
                 v.row("search_row", ui.Box { w: .Fill, h: .Fixed { pt: HEADER_H - 8.0 }, align: .Center, gap: 10.0 }) { mut v =>
                     draw_ending(mut v, s, field_font, ink_hint)
-                    v.stack("lead", ui.Box { w: .Fixed { pt: 24.0 }, h: .Fixed { pt: 24.0 } }) { mut v =>
-                        v.row("face", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v => icon(mut v, s, "ic", lead_art(s), plain) }
-                        if is_busy(s) { v.button_box("press", s.tongue.say("Back"), .Fill, .Fill, press_st, .Back) } else { v.button_box("press", s.tongue.say("Views, ${s.mode.title()}"), .Fill, .Fill, press_st, .OpenViews) }
-                    }
-                    v.field("search", s.tongue.say(field_hint(s)), s.query, field_spec, |move t| .SetQuery(move t))
+                    draw_lead(s, mut v, press_st)
+                    v.field("search", bar_hint(s, mut v, field_font), s.query, field_spec, |move t| .SetQuery(move t))
                     mind_letters(mut v, "search", s.query, field_font, s.marked, |move how| .Mark { field: "search", text: s.query.clone(), how }, 0.0, .None)
                     for k in order_moves(s) { v.on_key(k.0, k.1, k.2.clone()) }
                     for k in far_keys() { v.on_key(k.0, k.1, k.2.clone()) }
@@ -1034,5 +1032,6 @@ fn draw(s: State, mut v: ui.View<Msg>) {
             }
         }
         draw_drop(s, mut v, open, view_in)
+        draw_bubbles(s, mut v, melted)
     }
 }

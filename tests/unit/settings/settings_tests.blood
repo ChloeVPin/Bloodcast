@@ -120,7 +120,7 @@ priv fn control_keys(s: State) -> Vec<(str, str)> {
     for line in form(s).lines() {
         let f = line.split("\t")
         if f[0] != "C" { continue }
-        if f[1] == "keys" { out.push(("record:${f[2]}", "")) } else { out.push((f[2].clone(), if f[1] == "choose" { f[3].clone() } else { "1" })) }
+        if f[1] == "keys" { out.push(("record:${f[2]}", "")) } else { out.push((f[2].clone(), if f[1] == "choose" || f[1] == "pick" { f[3].clone() } else { "1" })) }
     }
     out
 }
@@ -140,7 +140,7 @@ test "every control on every page, in every state, means something" {
                 assert pane_event(s, k.0, k.1) is .Some(_)
                 seen += 1u64
             }
-            for line in form(s).lines() { assert "WSTPGRCFHBNE".contains(line.split("\t")[0]) && line.split("\t").len() > 1u64 }
+            for line in form(s).lines() { assert "WSTPGRCFHBNEV".contains(line.split("\t")[0]) && line.split("\t").len() > 1u64 }
         }
     }
     assert seen > 80u64 && pane_event(s, "nonsense", "") is .None && pane_event(s, "switch:nonsense", "1") is .None
@@ -272,7 +272,7 @@ test "the palette layout is opt-in and saved by source ID on a Mac" {
     assert form(s).contains("choose\tinput_source\tkeep\tkeep\tKeep current\tlatin\tSwitch to Latin\torg.example.us\tEnglish")
     // Only the shortcut stands large above the rest.
     let groups = page_groups(s, .General)
-    assert groups[0].lead && groups[0].rows.len() == 1u64 && groups[1].rows.any(|r| r.key == "input_source")
+    assert groups[0].lead && groups[0].rows.len() == 1u64 && groups[1].stage && groups[2].rows.any(|r| r.key == "input_source")
     for choice in ["org.example.us", "latin", "keep"] {
         let .Some(event) = pane_event(s, "input_source", choice) else { assert false; return }
         update(mut s, .Pane(event))
@@ -304,4 +304,25 @@ test "every language in the list goes by its own name" {
     assert s.tongue.say("English") == "英语"
     // The page of System Settings is not the command that locks the screen.
     assert mac_panes().any(|p| s.tongue.say(p.name) == "锁屏设置")
+}
+
+test "the search opens as what is chosen, and the number of bubbles is only asked for beside bubbles" {
+    let s = opened()
+    s.pane.page = .General
+    assert form(s).contains("pick\tsearch_bar\toff\t") && !form(s).contains("pick\tbubbles")
+    for to in ["bubbles", "list", "off"] {
+        update(mut s, .Pane(pane_event(s, "search_bar", to) ?? .Close))
+        let last = s.changed[s.changed.len() - 1u64].clone()
+        assert s.prefs.bar == to && last.0 == "search_bar" && last.1 == to
+        assert form(s).contains("pick\tbubbles\t3\t1\t1\t2\t2") == (s.prefs.bar == "bubbles")
+        // The picture knows the choice, the words in the field and all views.
+        let line = stage_line(s)
+        assert line[1] == to && line[2] == "3" && line.len() == 5u64 + 2u64 * DROPS.len()
+    }
+    update(mut s, .Pane(pane_event(s, "bubbles", "6") ?? .Close))
+    let last = s.changed[s.changed.len() - 1u64].clone()
+    assert s.prefs.bubbles == 6u64 && last.0 == "bubbles" && last.1 == "6"
+    // Linux has neither.
+    s.os = .Linux
+    assert !form(s).contains("search_bar") && !form(s).contains("\nV\t")
 }

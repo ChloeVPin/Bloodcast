@@ -180,7 +180,7 @@ test "the button moves nothing, and what it lists is what there is" {
 
 test "a folded bar has no filter" {
     let s = many_kinds()
-    s.prefs.bar = true
+    s.prefs.bar = "list"
     s.native_glass = true
     rebuild(mut s)
     take_in(mut s, .OpenFilter)

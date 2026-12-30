@@ -34,6 +34,10 @@ fn check_more(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.Windo
         check_written(mut c, p, mut s)
         return
     }
+    if c.step < 156u64 {
+        check_bubbles(mut c, p, mut s)
+        return
+    }
     begin_setup(mut s, false)
     s.setup.step = 1
     c.step = 122

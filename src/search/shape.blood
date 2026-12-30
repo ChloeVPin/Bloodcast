@@ -19,13 +19,13 @@ priv fn came_up(s: State) -> bool { s.status.len() > 0u64 || s.timers.len() > 0u
 /// Whether there is something that a bar has no room for.
 fn needs_room(s: State) -> bool { is_used(s) || s.setup.on || (s.menu.open && !s.menu.drops) || came_up(s) }
 
-fn wants_bar(s: State) -> bool { s.prefs.bar && s.os is .Mac }
+fn wants_bar(s: State) -> bool { s.prefs.bar != "off" && s.os is .Mac }
 
 /// Whether only the bar shows, or is about to.
 pub fn is_bar(s: State) -> bool { wants_bar(s) && !s.unfolded && !needs_room(s) }
 
-/// How tall the window is once nothing moves.
-pub fn wanted_h(s: State) -> f32 { if is_bar(s) { HEADER_H } else { WIN_H } }
+/// How tall the window is once nothing moves. What hangs from a bar needs room below it.
+pub fn wanted_h(s: State) -> f32 { if is_bar(s) && !s.menu.drops { HEADER_H } else { WIN_H } }
 
 /// Do what the user asks for. As a bar it only unfolds for what is about a row, as nobody can choose what they don't see.
 pub fn take_in(mut s: State, move msg: Msg) {
@@ -59,8 +59,12 @@ pub fn take_in(mut s: State, move msg: Msg) {
 /// What came up unfolds it for good. The message goes with the first step through the list, which must not fold then.
 fn mind_bar(mut s: State) { if wants_bar(s) && came_up(s) { s.unfolded = true } }
 
-/// How far it is unfolded, from 0 to 1.
-fn unfolding(mut v: ui.View<Msg>, s: State) -> f32 { v.spring("opened_${s.shows}", if is_bar(s) { 0.0 } else { 1.0 }, UNFOLD) }
+/// How far its bubbles have melted into it, and how far it is unfolded, both from 0 to 1. One comes after the other.
+fn unfolding(mut v: ui.View<Msg>, s: State) -> (f32, f32) {
+    let on = wants_bubbles(s)
+    let at = v.spring("opened_${s.shows}", if is_bar(s) { 0.0 } else { 1.0 }, if on { MELT_AND_UNFOLD } else { UNFOLD })
+    if on { (std.f32.max(0.0, std.f32.min(1.0, at / MELT)), std.f32.max(0.0, (at - MELT) / (1.0 - MELT))) } else { (1.0, at) }
+}
 
 /// How much shows of what native glass or the lower edge would leave outside: nothing until the glass has come that far.
 fn covered(open: f32) -> f32 { std.f32.max(0.0, 1.0 - LIST_H * std.f32.max(0.0, 1.0 - open) / ((FOOTER_H - PILL_H) / 2.0)) }
@@ -88,7 +92,7 @@ fn PaletteWindow.left_at(mut p: PaletteWindow, s: State, r: ui.Rect) -> Away nee
     let moved = palette_moved(r, Native.palette_x(), Native.palette_y())
     if !is_bar(s) { return moved }
     let at = palette_place(r, moved)
-    let _ = p.sh.set_panel_origin(at.0, at.1 + WIN_H - HEADER_H)
+    let _ = p.sh.set_panel_origin(at.0, at.1 + WIN_H - wanted_h(s))
     palette_moved(r, at.0, at.1)
 }
 

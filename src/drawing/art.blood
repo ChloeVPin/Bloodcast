@@ -175,7 +175,10 @@ priv fn art_of(s: State, span: (u64, u64)) -> Vec<ArtSpec> {
     let out: Vec<ArtSpec> = [lead_art(s), more_art()]
     if newer_version(s).len() > 0u64 { out.push(update_art(s)) }
     if s.results.len() == 0u64 { out.push(empty_art(s)) }
-    if s.prefs.bar { for m in DROPS { out.push(drop_art(m, s.tongue.right)) } }
+    if wants_bubbles(s) { for i in 0..bubbles_of(s) { out.push(bubble_art(DROPS[i])) } } else if wants_bar(s) {
+        out.push(cross_art(s.tongue.right))
+        for m in DROPS { out.push(drop_art(m, s.tongue.right)) }
+    }
     if has_filter(s) { out.push(filter_art()) }
     for i in span.0..span.1 {
         if s.mode is .Emoji {
