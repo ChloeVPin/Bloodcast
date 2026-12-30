@@ -113,7 +113,11 @@ def instrumented(source: str) -> str:
         setup += "    let quiet = false\n"
     else:
         opens = "    let sh = ui.Window.open(WIN_W"
-    setup += source[once(opens) : once("    let unregistered = false")]
+    # What the loop keeps for itself came right after the window, until the loop got a file of its own.
+    ends = "    let unregistered = false\n"
+    if ends not in source:
+        ends = "    // The settings window, where Bloodcast draws that itself.\n"
+    setup += source[once(opens) : once(ends)]
     if "headless { ui.SurfaceMode.Headless {} }" not in source:
         raise SystemExit("Benchmark requires a headless palette")
     cleanup = "    p.sh.close()\n    0u8\n}\n\n"
