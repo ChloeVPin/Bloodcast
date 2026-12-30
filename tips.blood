@@ -20,8 +20,8 @@ priv fn Reader.amount(mut r: Reader) -> Option<Amount> {
     let sign = r.currency()
     if r.digits(0u64) is .Some(_) { if r.count() is .Some(value) {
         if sign.len() == 0u64 { sign = r.currency() }
-        if sign.len() == 0u64 && r.any("dollars|bucks") { sign = "$" }
-        if sign.len() == 0u64 && r.any("euros|euro") { sign = "€" }
+        if sign.len() == 0u64 && r.any("usd|dollars|bucks") { sign = "$" }
+        if sign.len() == 0u64 && r.any("eur|euros|euro") { sign = "€" }
         return .Some(Amount { value, sign })
     } }
     r.at = start
@@ -289,7 +289,7 @@ pub fn money_sum(query: str) -> Option<Answer> {
             found = sign.clone()
         }
     }
-    if found.len() == 0u64 { return .None }
+    if found.len() == 0u64 { return named_money_sum(query) }
     let rest = query.replace(found, "")
     let times = (query.len() - rest.len()) / found.len()
     let .Some(v) = sum_of(rest) else { return .None }
