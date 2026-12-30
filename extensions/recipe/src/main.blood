@@ -76,24 +76,41 @@ pub fn owner_in(about: str) -> Owner {
 }
 
 /// Where the block for the question begins and ends, and how long the word is that chose it: `[search]`, `[search versions]` for
-/// a value that begins with that word, `[do search star]` for something to do.
+/// a value that begins with that word, `[do search star]` for something to do. `*` stands for every command that has no such block itself.
 priv fn block_for(steps: Vec<Step>, a: kit.Ask) -> Option<(u64, u64, u64)> {
     let best: Option<(u64, u64, u64)> = .None
+    let rank: u64 = 0
     for i in 0u64..steps.len() {
         if steps[i].word != "[" { continue }
         let words = [w.clone() for w in steps[i].said.split(" ") if w.len() > 0u64]
         let does = words.len() > 0u64 && words[0u64] == "do"
         if does { let _ = words.remove(0u64) ?? "" }
-        if does != a.does || words.len() == 0u64 || words[0u64] != a.command { continue }
+        if does != a.does || words.len() == 0u64 || (words[0u64] != a.command && words[0u64] != "*") { continue }
         let word = if words.len() > 1u64 { words[1u64].clone() } else { "" }
         if word.len() > 0u64 && a.value != word && !a.value.starts_with("$word ") { continue }
-        if word.len() == 0u64 && best is .Some(_) { continue }
-        let end = i + 1u64
-        while end < steps.len() && steps[end].word != "[" { end += 1u64 }
-        best = .Some((i + 1u64, end, word.len()))
-        if word.len() > 0u64 { break }
+        let good: u64 = (if word.len() > 0u64 { 3u64 } else { 1u64 }) + (if words[0u64] == "*" { 0u64 } else { 1u64 })
+        if good <= rank { continue }
+        rank = good
+        best = .Some((i + 1u64, end_of_block(steps, i + 1u64), word.len()))
+        if good == 4u64 { break }
     }
     best
+}
+
+priv fn end_of_block(steps: Vec<Step>, from: u64) -> u64 {
+    let end = from
+    while end < steps.len() && steps[end].word != "[" { end += 1u64 }
+    end
+}
+
+/// The lines from `from` to `to`, with those of `[part NAME]` where they say `use NAME`. A part can use others, but not without end.
+priv fn with_parts(steps: Vec<Step>, from: u64, to: u64, depth: u64, mut out: Vec<Step>) {
+    for i in from..to {
+        if steps[i].word != "use" { out.push(steps[i].clone()); continue }
+        let name = "part ${steps[i].said}"
+        let at = steps.find_index(|s| s.word == "[" && s.said == name) ?? steps.len()
+        if at < steps.len() && depth < 8u64 { with_parts(steps, at + 1u64, end_of_block(steps, at + 1u64), depth + 1u64, mut out) }
+    }
 }
 
 /// The answer of the recipe `text` to `a`.
@@ -108,7 +125,9 @@ pub fn cook_with(text: str, about: str, a: kit.Ask, kept: Vec<Kept>) -> (kit.Row
         return (run.r, [])
     }
     run.k.value = if word == 0u64 { a.value.clone() } else if a.value.len() > word { a.value[word + 1u64..].clone() } else { "" }
-    follow(mut run, steps, from, to)
+    let lines: Vec<Step> = []
+    with_parts(steps, from, to, 0u64, mut lines)
+    follow(mut run, lines, 0u64, lines.len())
     end_page(mut run)
     if !run.waits && !run.over && !a.does && run.rows == 0u64 && !run.said { kit.nothing(mut run.r, "Nothing found") }
     // It is done only when all answers are there.
@@ -206,6 +225,8 @@ fn follow(mut run: Run, steps: Vec<Step>, from: u64, to: u64) {
 /// `text` as JSON, or as one text when it is none.
 priv fn read(text: str) -> kit.Json {
     let t = text.trim()
+    // An answer can be one text with its quotation marks around it, such as an address to download from.
+    if t.len() > 1u64 && t.starts_with("\"") && (std.text.find(t[1u64..], "\"") ?? 0u64) == t.len() - 2u64 { return kit.json(t) }
     if (t.starts_with("{") || t.starts_with("[")) && kit.is_json(t) { kit.json(t) } else { kit.json(kit.in_json(text)) }
 }
 
@@ -229,7 +250,8 @@ fn source(mut run: Run, steps: Vec<Step>, at: u64, end: u64) {
                     if steps[n].word != "failed" { continue }
                     let (number, said) = first_word(steps[n].said)
                     if number != "*" && number != "$code" { continue }
-                    if said == "go on" { run.over = false } else { kit.nothing(mut run.r, fill(run.k, said, .Text).text) }
+                    let why = fill(run.k, said, .Text).text
+                    if said == "go on" { run.over = false } else if run.k.ask.does { kit.say(mut run.r, why) } else { kit.nothing(mut run.r, why) }
                     return
                 }
                 if steps[at].word == "script" || steps[at].word == "run" { no_answer(mut run) } else { tell_why(mut run, code) }
@@ -323,7 +345,7 @@ pub fn is_so(k: Known, said: str) -> bool {
 /// Go through a list: `each PATH`, `each lines`, `each pairs PATH`, `each tags NAME`, `each feed`. Right behind it can stand
 /// `match TEXT` (every typed word has to be in it), `sort PATH` with `down`, and `take 30`. The path can come from braces.
 fn each(mut run: Run, steps: Vec<Step>, at: u64, end: u64) {
-    let body = belongs(steps, at + 1u64, end, ["match", "sort", "take", "shuffle"])
+    let body = belongs(steps, at + 1u64, end, ["match", "sort", "reverse", "take", "shuffle"])
     // Of a long list, only the lines that can match are read: one of columns alone lacks no word that its line lacks.
     let words: Vec<str> = []
     for n in at + 1u64..body {
@@ -336,6 +358,7 @@ fn each(mut run: Run, steps: Vec<Step>, at: u64, end: u64) {
         match steps[n].word {
             "take" => most = std.num.parse_u64(if said.contains("{") { fill(run.k, said, .Text).text } else { said }) ?? most
             "shuffle" => all = shuffled(run.k, all)
+            "reverse" => all.reverse()
             "match" => all = [one.clone() for one in all if matches(run.k, one, said)]
             "sort" => {
                 let (path, way) = first_word(if said.contains("{") { fill(run.k, said, .Text).text } else { said })
@@ -379,14 +402,53 @@ priv fn sorted(k: Known, all: Vec<kit.Json>, path: str, down: bool) -> Vec<kit.J
         let said = value_of(with_one(k, all[i]), path).0
         keys.push((said.lower(), std.num.parse_f64(said) ?? 0.0, i))
     }
-    // As numbers when all of them are.
+    // As numbers when all of them are, or versions, or times.
     let count = keys.all(|x| x.0.len() == 0u64 || x.1 != 0.0 || x.0.starts_with("0"))
+    if !count || keys.any(|x| x.0.split(".").len() > 1u64) {
+        if keys.all(|x| x.0.len() == 0u64 || is_version(x.0)) && keys.any(|x| x.0.split(".").len() > 2u64) {
+            keys = [(version_key(x.0), 0.0, x.2) for x in keys]
+            count = false
+        } else if !count && keys.all(|x| x.0.len() == 0u64 || moment(x.0) is .Some(_)) {
+            keys = [("", (moment(x.0) ?? 0).to_f64(), x.2) for x in keys]
+            count = true
+        }
+    }
     keys.sort_by { a, b =>
         let less = if count { a.1 < b.1 } else { a.0 < b.0 }
         let more = if count { a.1 > b.1 } else { a.0 > b.0 }
         if less == more { std.Ordering.Equal } else if less != down { std.Ordering.Less } else { std.Ordering.Greater }
     }
     [all[x.2].clone() for x in keys]
+}
+
+/// `1.10.2` and `v2.0.0-beta.1` are versions.
+priv fn is_version(said: str) -> bool {
+    let v = if said.starts_with("v") { said[1u64..].clone() } else { said.clone() }
+    all_digits(v.split(".")[0u64])
+}
+
+priv fn all_digits(said: str) -> bool {
+    for i in 0u64..said.len() { if said.byte(i) < 48u8 || said.byte(i) > 57u8 { return false } }
+    said.len() > 0u64
+}
+
+priv fn padded_digits(said: str) -> str {
+    let more: u64 = if all_digits(said) && said.len() < 12u64 { 12u64 - said.len() } else { 0u64 }
+    "${"0".repeat(more)}$said."
+}
+
+/// A version as a text that sorts as it should: 1.9 before 1.10, and a beta before what it became.
+pub fn version_key(said: str) -> str {
+    let v = if said.starts_with("v") { said[1u64..].clone() } else { said.clone() }
+    let dash = std.text.find(v, "-") ?? v.len()
+    let first = padded_version(v[0u64..dash].clone())
+    if dash == v.len() { "$first~" } else { "$first${padded_version(v[dash + 1u64..].clone())}" }
+}
+
+priv fn padded_version(said: str) -> str {
+    let key = ""
+    for piece in said.split(".") { key = "$key${padded_digits(piece)}" }
+    key
 }
 
 /// What `each` goes through.
@@ -398,6 +460,8 @@ priv fn elements_of(k: Known, said: str, words: Vec<str>) -> Vec<kit.Json> {
         "pairs" => [kit.json("{\"key\":${kit.in_json(p.0)},\"is\":${p.1.written()}}") for p in part_or_all(k, rest).pairs("")]
         "tags" => [kit.json("{\"said\":${kit.in_json(p.0)},\"in\":${kit.in_json(p.1)}}") for p in kit.tags(part_or_all(k, "").text(), rest)]
         "feed" => fed(k, rest)
+        // One part, so that what is inside of it is found without going through the rest.
+        "part" => { let one = part_or_all(k, rest); if one.there() { [one] } else { [] } }
         _ => part_or_all(k, said).list("")
     }
 }

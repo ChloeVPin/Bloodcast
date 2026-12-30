@@ -45,16 +45,17 @@ Every line of an answer means what it does in [an extension](extensions.md): `ro
 | `each tags NAME`, `each feed` | Tags of a page, with `{in}` and `{said}`. A feed, with `{title}`, `{link}`, `{date}`, `{by}`, `{about}`, `{picture}` |
 | `each letters TEXT`, `each words TEXT`, `each numbers 1 to 12` | Letters, words or numbers, as `{.}` |
 | `shuffle` | Right under `each`: in any order |
-| `match TEXT`, `sort PATH down`, `take 20` | Right under `each`: what has all typed words in it, in this order, at most so many. `sort {order} down` takes the path from braces |
-| `when CONDITION` … `else` … `end` | `name`, `!name`, `name = x`, `name != x`, `name > 5`, `name < 5`, `name has x`, `name in LIST` for what it remembers, `=price > 5 && left > 0` to reckon |
+| `match TEXT`, `sort PATH down`, `reverse`, `take 20` | Right under `each`: what has all typed words in it, in this order, turned around, at most so many. Numbers, versions and times are sorted as what they are. `sort {order} down` takes the path from braces |
+| `when CONDITION` … `else` … `end` | `name`, `!name`, `name = x`, `name != x`, `name > 5`, `name < 5`, `name has x`, `name in LIST` for what it remembers, `=price > 5 && left > 0` to reckon; `!` in front turns any of them round |
 | `let NAME TEXT` | Remember it as `{NAME}` |
+| `read NAME TEXT` | Read the JSON in a text, such as on the clipboard, for `each NAME` |
 | `set NAME TEXT` | Give it another text, also from inside `each`: `set sum {=sum + price}`, `set out {out}{.}` |
 
 ## Braces
 
 `{owner.login}` and `{versions.0.name}` are paths. `{homepage, repository}` is the first that says something. What an inner list lacks is looked up in the outer one.
 
-`{typed}`, `{value}`, `{value.2}`, `{nr}`, `{set.ID}`, `{answer.ID}`, `{filter}`, `{now}`, `{language}`, `{home}`, `{clipboard}` and `{selection}` are always there. `{secret:ID}` is filled in later, only in a request.
+`{typed}`, `{value}`, `{value.2}`, `{nr}`, `{set.ID}`, `{answer.ID}`, `{filter}`, `{now}`, `{language}`, `{home}`, `{clipboard}` and `{selection}` are always there. A name that the recipe gives with `let` comes before them. `{secret:ID}` is filled in later, only in a request.
 
 | After `\|` | |
 | --- | --- |
