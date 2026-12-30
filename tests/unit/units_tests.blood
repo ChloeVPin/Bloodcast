@@ -35,6 +35,18 @@ test "percentages and arithmetic are answered too" {
     assert right("2+2") == "4"
 }
 
+test "units of building, of flow and of land are converted" {
+    for c in [
+        ("5 kn/m2 in kpa", "5 kPa"), ("30 n/mm2 in mpa", "30 MPa"), ("2 kN/m² to N/m²", "2000 N/m²"), ("10 are in m2", "1000 m²"), ("5000 m2 in ares", "50 ares"), ("100 m2 in ares", "1 are"), ("100 dm2 in m2", "1 m²")
+        ("1 dm3 in l", "1 L"), ("2 m3 in dm3", "2000 dm³"), ("1 hl in l", "100 L"), ("10 l/s in m3/h", "36 m³/h"), ("60 l/min in l/s", "1 L/s"), ("12000 btu/h in kw", "3.51685 kW"), ("1 btu in j", "1055.06 J")
+        ("2500 kg/m3 in g/cm3", "2.5 g/cm³"), ("1 g/ml in kg/m3", "1000 kg/m³")
+    ] { assert replied(c.0) == c.1 }
+    // What has one of these in it still is what it was.
+    for c in [("10 kn in km/h", "18.52 km/h"), ("5 kn in n", "5000 N"), ("2 m3 in l", "2000 L"), ("how many acres are in 2 ha", "4.94211 ac")] { assert replied(c.0) == c.1 }
+    let m = Moment { now: 1798468920, offset: -18000, zone: "America/New_York" }
+    assert answer("5 kn/m2 in kg/m3", m) is .None && answer("5 l/s in l", m) is .None
+}
+
 test "ordinary searches are not conversions" {
     assert right("5 km to kg") == "none"
     assert right("how to in") == "none"
