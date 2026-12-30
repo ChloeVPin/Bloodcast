@@ -99,6 +99,8 @@ pub fn fill(k: Known, text: str, into: Into) -> Filled {
             continue
         }
         let (said, raw) = joined(k, inner, into) ?? value_of(k, inner)
+        // What `json` wrote is JSON already, and goes into a body as it is.
+        let raw = raw || into is .Json && inner.ends_with("|json")
         out.asked += 1u64
         if said.len() > 0u64 { out.had += 1u64 }
         out.text = harmless("${out.text}${if raw || (into is .Address && out.text.len() == 0u64) { said } else { written_for(said, into, out.text.contains("?")) }}", out.text.len(), into)
