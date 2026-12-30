@@ -607,7 +607,10 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
     // What waits to be written would end the rest.
     if quiet { save_changes(mut state) }
     let pressed = if quiet { rest(mut state) } else { 0u32 }
-    if state.want_quit { return 0u8 }
+    if state.want_quit {
+        keep_at_last(mut state, wall_seconds())
+        return 0u8
+    }
     let sh = open_window(state, quiet)
     if !sh.is_open() {
         std.sys.Stdio.eprintln("bloodcast: could not open the palette window")
@@ -643,6 +646,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
     if state.pane.open { close_pane(mut state) }
     // An alias may still have been in the making.
     save_at_last(mut state)
+    keep_at_last(mut state, wall_seconds())
     Native.drag_finish()
     drop_hotkeys(mut state, mut p.sh)
     Native.restore_input()

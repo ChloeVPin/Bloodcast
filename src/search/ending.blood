@@ -21,7 +21,7 @@ pub fn field_hint(s: State) -> str {
     if extension_page(s) { return s.extending.view.page.title.clone() }
     if is_reading(s) { return "What’s New" }
     if s.mode is .Screenshots && (s.look.no_reader || !s.prefs.read_screenshots) { return "Find screenshots by name or day" }
-    if s.mode is .Menus && s.front_app.len() > 0u64 { "Find a menu item of ${s.front_app}" } else if s.mode is .Extension { extension_hint(s) } else { s.mode.hint() }
+    if s.mode is .Menus && s.front_app.len() > 0u64 { "Find a menu item of ${s.front_app}" } else if s.mode is .Extension { extension_hint(s) } else if looks_inside(s) { "Look Inside Files" } else { s.mode.hint() }
 }
 
 /// The same in the user's language. An extension and a command of the user's speak for themselves.

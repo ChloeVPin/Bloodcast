@@ -181,7 +181,8 @@ pub enum PaneMsg {
     /// Show the opening and the setup again.
     Replay
     KeepHours(i64)
-    LookIn(str)
+    /// A line of the settings file and what it is to say.
+    Set { name: str, value: str }
     InputSource(str)
     SearchWith(str)
     /// How much shows through the glass, and whether the settings window is light, on Linux.
@@ -416,7 +417,7 @@ priv fn apply_pane(mut s: State, move msg: PaneMsg) {
             s.pane.close = true
         }
         .KeepHours(n) => put_line(mut s, "clipboard_hours", "$n"),
-        .LookIn(place) => put_line(mut s, "files_in", place),
+        .Set { name, value } => put_line(mut s, name, value),
         .InputSource(source) => put_line(mut s, "input_source", source),
         .SearchWith(engine) => put_line(mut s, "web", engine),
         .SeeThrough(n) => put_line(mut s, "glass", "$n"),
@@ -804,7 +805,8 @@ pub fn pane_event(s: State, key: str, value: str) -> Option<PaneMsg> {
             .None
         }
         "keep" => .Some(.KeepHours(std.num.parse_i64(value) ?? 0))
-        "files_in" => .Some(.LookIn(value.clone()))
+        "keep_copies" => .Some(.Set { name: "clipboard_keep", value: value.clone() })
+        "files_in" => .Some(.Set { name: "files_in", value: value.clone() })
         "input_source" => .Some(.InputSource(value.clone()))
         "web" => .Some(.SearchWith(value.clone()))
         "glass" => .Some(.SeeThrough(std.num.parse_i64(value) ?? 25))

@@ -2271,6 +2271,10 @@ msgstr "オーディオ"
 msgid "Archives"
 msgstr "アーカイブ"
 
+#. What a view can be narrowed to, as the filter's value and its name. The first one is everything.
+msgid "Inside Files"
+msgstr "ファイルの中身"
+
 #. Above a list of versions to choose from
 #, fuzzy
 msgid "Version"
@@ -2635,6 +2639,20 @@ msgstr "ファイルはこのMac上で読み取ります。変更される内容
 #, fuzzy
 msgid "The file is read on this computer. You see what would change before anything does."
 msgstr "ファイルはこのコンピュータ上で読み取ります。変更される内容を事前に確認できます。"
+
+msgid "The system gave out no key for your copies, so none are kept"
+msgstr "コピーを保護するキーをシステムから受け取れなかったため、何も残されません"
+
+msgid "Could not read or write the kept copies"
+msgstr "残したコピーを読み書きできませんでした"
+
+#. Go on with reading and writing them, and delete them when they are not wanted any more.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+msgid "Could not delete the kept copies. Delete the file “copies” in {1}"
+msgstr "残したコピーを削除できませんでした。{1}にあるファイル“copies”を削除してください"
+
+msgid "The kept copies were damaged and are gone"
+msgstr "残したコピーは壊れていたため失われました"
 
 #. What the user is told of `need` before it is installed.
 msgid "Find devices in your network"
@@ -3751,6 +3769,11 @@ msgstr "スクリプトを編集"
 msgid "Pinned until Bloodcast quits"
 msgstr "Bloodcastを終了するまでピン留めします"
 
+#. A heading and a remark: what is kept at the top
+#, fuzzy
+msgid "Pinned"
+msgstr "ピン留め"
+
 #. Said once something is not kept at the top any more
 #, fuzzy
 msgid "Unpinned"
@@ -4319,11 +4342,6 @@ msgstr "Bloodcastにウインドウの表示を許可"
 msgid "Minimized"
 msgstr "最小化中"
 
-#. A heading and a remark: what is kept at the top
-#, fuzzy
-msgid "Pinned"
-msgstr "ピン留め"
-
 #. A heading above web searches, when nothing was found
 #, fuzzy
 msgid "Look elsewhere"
@@ -4757,9 +4775,31 @@ msgstr "画像を残す"
 msgid "The newest ones, up to {1} MB together"
 msgstr "新しいものから合計{1} MBまで"
 
+msgid "Never"
+msgstr "しない"
+
 #, fuzzy
 msgid "Forget each copy"
 msgstr "コピーを消去するタイミング"
+
+msgid "Keep after quitting"
+msgstr "終了後も残す"
+
+msgid "It did not work. Choose Nothing, then this again"
+msgstr "うまくいきませんでした。「なし」を選んでから、もう一度これを選んでください"
+
+msgid "Nothing"
+msgstr "なし"
+
+msgid "Pinned copies"
+msgstr "ピン留めしたコピー"
+
+#, fuzzy
+msgid "Copies stay in memory and are never saved to disk."
+msgstr "コピーした内容はメモリにだけ置かれ、ディスクには保存されません。"
+
+msgid "What is kept is saved encrypted, with its key where your passwords are. Choosing Nothing deletes it."
+msgstr "残すものは暗号化して保存され、キーはパスワードと同じ場所にあります。「なし」を選ぶと削除されます。"
 
 #, fuzzy
 msgid "No apps"
@@ -4773,10 +4813,6 @@ msgstr "履歴を消去"
 #, fuzzy
 msgid "{1}. Pinned ones stay"
 msgstr "{1}。ピン留めした項目は残ります"
-
-#, fuzzy
-msgid "Copies stay in memory and are never saved to disk."
-msgstr "コピーした内容はメモリにだけ置かれ、ディスクには保存されません。"
 
 #, fuzzy
 msgid "Never keep copies from"
@@ -6109,6 +6145,10 @@ msgstr[0] "{1}日前のリストです"
 msgid "Try Again"
 msgstr "再試行"
 
+#. What Return does where nothing is selected, or `""`.
+msgid "Look Inside Files"
+msgstr "ファイルの中身を検索"
+
 #, fuzzy
 msgid "Still reading your screenshots"
 msgstr "スクリーンショットを読み取り中です"
@@ -6173,6 +6213,14 @@ msgstr "実行中のものはありません"
 msgid "Install one, such as Noto Color Emoji"
 msgstr "Noto Color Emojiなどをインストールしてください"
 
+msgid "Type a word that is in a document or another text"
+msgstr "書類やほかのテキストに含まれる言葉を入力してください"
+
+#. {1} is a name or a text of the user’s, left as it is: head_of(s.query.trim(), 30u64)
+#. {2} is words that are translated as well: s.os.press("⌘P")
+msgid "No file has “{1}” in it. Press {2} to look by name"
+msgstr "“{1}”を含むファイルはありません。{2}を押すと名前で探せます"
+
 #. {1} is words that are translated as well: filter_name(s)
 #. {2} is words that are translated as well: s.os.press("⌘P")
 #, fuzzy
@@ -6231,6 +6279,9 @@ msgstr "システムトレイのアイコンから再開できます"
 #, fuzzy
 msgid "What you copy appears here. It is never saved to disk"
 msgstr "コピーしたものがここに表示されます。ディスクには保存されません"
+
+msgid "What you copy appears here"
+msgstr "コピーしたものがここに表示されます"
 
 #, fuzzy
 msgid "Type a name to look for older ones"
@@ -6623,6 +6674,10 @@ msgid "There is no window in front"
 msgstr "最前面のウインドウがありません"
 
 #, fuzzy
+msgid "Choose an app whose copies Bloodcast should never keep."
+msgstr "Bloodcastがコピーを残さないアプリを選んでください。"
+
+#, fuzzy
 msgid "Icon of Bloodcast"
 msgstr "Bloodcastのアイコン"
 
@@ -6676,10 +6731,6 @@ msgstr "入力してReturnを押す"
 #, fuzzy
 msgid "Search settings"
 msgstr "設定を検索"
-
-#, fuzzy
-msgid "Choose an app whose copies Bloodcast should never keep."
-msgstr "Bloodcastがコピーを残さないアプリを選んでください。"
 
 #. {1} is a name or a text of the user’s, left as it is: a name or a problem
 #, fuzzy

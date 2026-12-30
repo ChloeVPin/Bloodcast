@@ -2311,6 +2311,10 @@ msgstr "Zvuk"
 msgid "Archives"
 msgstr "Arhive"
 
+#. What a view can be narrowed to, as the filter's value and its name. The first one is everything.
+msgid "Inside Files"
+msgstr "Unutar datoteka"
+
 #. Above a list of versions to choose from
 #, fuzzy
 msgid "Version"
@@ -2679,6 +2683,20 @@ msgstr "Datoteka se čita na ovom Macu. Vidjet ćete što bi se promijenilo prij
 #, fuzzy
 msgid "The file is read on this computer. You see what would change before anything does."
 msgstr "Datoteka se čita na ovom računalu. Vidjet ćete što bi se promijenilo prije nego što se išta promijeni."
+
+msgid "The system gave out no key for your copies, so none are kept"
+msgstr "Sustav nije dao ključ za vaše kopije, pa se nijedna ne čuva"
+
+msgid "Could not read or write the kept copies"
+msgstr "Sačuvane kopije nije bilo moguće pročitati ili zapisati"
+
+#. Go on with reading and writing them, and delete them when they are not wanted any more.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+msgid "Could not delete the kept copies. Delete the file “copies” in {1}"
+msgstr "Sačuvane kopije nije bilo moguće izbrisati. Izbrišite datoteku “copies” u {1}"
+
+msgid "The kept copies were damaged and are gone"
+msgstr "Sačuvane kopije bile su oštećene i više ih nema"
 
 #. What the user is told of `need` before it is installed.
 msgid "Find devices in your network"
@@ -3795,6 +3813,11 @@ msgstr "Uredi skriptu"
 msgid "Pinned until Bloodcast quits"
 msgstr "Prikvačeno dok se Bloodcast ne zatvori"
 
+#. A heading and a remark: what is kept at the top
+#, fuzzy
+msgid "Pinned"
+msgstr "Prikvačeno"
+
 #. Said once something is not kept at the top any more
 #, fuzzy
 msgid "Unpinned"
@@ -4367,11 +4390,6 @@ msgstr "Dozvoli Bloodcastu da vidi prozore"
 msgid "Minimized"
 msgstr "Minimizirano"
 
-#. A heading and a remark: what is kept at the top
-#, fuzzy
-msgid "Pinned"
-msgstr "Prikvačeno"
-
 #. A heading above web searches, when nothing was found
 #, fuzzy
 msgid "Look elsewhere"
@@ -4817,9 +4835,31 @@ msgstr "Čuvaj slike"
 msgid "The newest ones, up to {1} MB together"
 msgstr "Najnovije, zajedno do {1} MB"
 
+msgid "Never"
+msgstr "Nikad"
+
 #, fuzzy
 msgid "Forget each copy"
 msgstr "Zaboravi svaku kopiju"
+
+msgid "Keep after quitting"
+msgstr "Zadrži nakon zatvaranja"
+
+msgid "It did not work. Choose Nothing, then this again"
+msgstr "Nije uspjelo. Odaberite Ništa, a zatim ponovno ovo"
+
+msgid "Nothing"
+msgstr "Ništa"
+
+msgid "Pinned copies"
+msgstr "Prikvačene kopije"
+
+#, fuzzy
+msgid "Copies stay in memory and are never saved to disk."
+msgstr "Kopije ostaju u memoriji i nikad se ne spremaju na disk."
+
+msgid "What is kept is saved encrypted, with its key where your passwords are. Choosing Nothing deletes it."
+msgstr "Ono što se zadrži sprema se šifrirano, a ključ je ondje gdje su vaše lozinke. Odabirom Ništa to se briše."
 
 #, fuzzy
 msgid "No apps"
@@ -4833,10 +4873,6 @@ msgstr "Obriši povijest"
 #, fuzzy
 msgid "{1}. Pinned ones stay"
 msgstr "{1}. Prikvačene ostaju"
-
-#, fuzzy
-msgid "Copies stay in memory and are never saved to disk."
-msgstr "Kopije ostaju u memoriji i nikad se ne spremaju na disk."
 
 #, fuzzy
 msgid "Never keep copies from"
@@ -6179,6 +6215,10 @@ msgstr[2] "Popis je star {1} dana"
 msgid "Try Again"
 msgstr "Pokušaj ponovno"
 
+#. What Return does where nothing is selected, or `""`.
+msgid "Look Inside Files"
+msgstr "Traži unutar datoteka"
+
 #, fuzzy
 msgid "Still reading your screenshots"
 msgstr "Slike zaslona još se čitaju"
@@ -6243,6 +6283,14 @@ msgstr "Ništa nije pokrenuto"
 msgid "Install one, such as Noto Color Emoji"
 msgstr "Instalirajte neki, npr. Noto Color Emoji"
 
+msgid "Type a word that is in a document or another text"
+msgstr "Upišite riječ koja se nalazi u dokumentu ili drugom tekstu"
+
+#. {1} is a name or a text of the user’s, left as it is: head_of(s.query.trim(), 30u64)
+#. {2} is words that are translated as well: s.os.press("⌘P")
+msgid "No file has “{1}” in it. Press {2} to look by name"
+msgstr "Nijedna datoteka ne sadrži “{1}”. Pritisnite {2} za traženje po nazivu"
+
 #. {1} is words that are translated as well: filter_name(s)
 #. {2} is words that are translated as well: s.os.press("⌘P")
 #, fuzzy
@@ -6301,6 +6349,9 @@ msgstr "Nastavite je pomoću ikone u sistemskoj ladici"
 #, fuzzy
 msgid "What you copy appears here. It is never saved to disk"
 msgstr "Ovdje se pojavljuje ono što kopirate. Nikad se ne sprema na disk"
+
+msgid "What you copy appears here"
+msgstr "Ovdje se pojavljuje ono što kopirate"
 
 #, fuzzy
 msgid "Type a name to look for older ones"
@@ -6693,6 +6744,10 @@ msgid "There is no window in front"
 msgstr "Nema prozora u prvom planu"
 
 #, fuzzy
+msgid "Choose an app whose copies Bloodcast should never keep."
+msgstr "Odaberite aplikaciju čije kopije Bloodcast nikad ne smije čuvati."
+
+#, fuzzy
 msgid "Icon of Bloodcast"
 msgstr "Ikona Bloodcasta"
 
@@ -6746,10 +6801,6 @@ msgstr "Upišite pa pritisnite Return"
 #, fuzzy
 msgid "Search settings"
 msgstr "Pretraži postavke"
-
-#, fuzzy
-msgid "Choose an app whose copies Bloodcast should never keep."
-msgstr "Odaberite aplikaciju čije kopije Bloodcast nikad ne smije čuvati."
 
 #. {1} is a name or a text of the user’s, left as it is: a name or a problem
 #, fuzzy

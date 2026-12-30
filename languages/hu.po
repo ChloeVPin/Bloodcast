@@ -2280,6 +2280,10 @@ msgstr "Hangfájlok"
 msgid "Archives"
 msgstr "Archívumok"
 
+#. What a view can be narrowed to, as the filter's value and its name. The first one is everything.
+msgid "Inside Files"
+msgstr "Fájlok tartalma"
+
 #. Above a list of versions to choose from
 #, fuzzy
 msgid "Version"
@@ -2646,6 +2650,20 @@ msgstr "A fájl beolvasása ezen a Macen történik. Előre láthatja, mi fog v�
 #, fuzzy
 msgid "The file is read on this computer. You see what would change before anything does."
 msgstr "A fájl beolvasása ezen a számítógépen történik. Előre láthatja, mi fog változni."
+
+msgid "The system gave out no key for your copies, so none are kept"
+msgstr "A rendszer nem adott kulcsot a másolatokhoz, ezért egyik sem marad meg"
+
+msgid "Could not read or write the kept copies"
+msgstr "A megőrzött másolatokat nem sikerült beolvasni vagy kiírni"
+
+#. Go on with reading and writing them, and delete them when they are not wanted any more.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+msgid "Could not delete the kept copies. Delete the file “copies” in {1}"
+msgstr "A megőrzött másolatokat nem sikerült törölni. Törölje a(z) “copies” fájlt itt: {1}"
+
+msgid "The kept copies were damaged and are gone"
+msgstr "A megőrzött másolatok megsérültek és elvesztek"
 
 #. What the user is told of `need` before it is installed.
 msgid "Find devices in your network"
@@ -3762,6 +3780,11 @@ msgstr "Szkript szerkesztése"
 msgid "Pinned until Bloodcast quits"
 msgstr "Kitűzve a Bloodcast bezárásáig"
 
+#. A heading and a remark: what is kept at the top
+#, fuzzy
+msgid "Pinned"
+msgstr "Kitűzve"
+
 #. Said once something is not kept at the top any more
 #, fuzzy
 msgid "Unpinned"
@@ -4332,11 +4355,6 @@ msgstr "Az ablakok elérésének engedélyezése a Bloodcastnak"
 msgid "Minimized"
 msgstr "Minimalizálva"
 
-#. A heading and a remark: what is kept at the top
-#, fuzzy
-msgid "Pinned"
-msgstr "Kitűzve"
-
 #. A heading above web searches, when nothing was found
 #, fuzzy
 msgid "Look elsewhere"
@@ -4776,9 +4794,31 @@ msgstr "Képek megőrzése"
 msgid "The newest ones, up to {1} MB together"
 msgstr "A legújabbak, együtt legfeljebb {1} MB"
 
+msgid "Never"
+msgstr "Soha"
+
 #, fuzzy
 msgid "Forget each copy"
 msgstr "Másolatok elfelejtése"
+
+msgid "Keep after quitting"
+msgstr "Megőrzés bezárás után"
+
+msgid "It did not work. Choose Nothing, then this again"
+msgstr "Nem sikerült. Válassza a Semmi lehetőséget, majd újra ezt"
+
+msgid "Nothing"
+msgstr "Semmi"
+
+msgid "Pinned copies"
+msgstr "Kitűzött másolatok"
+
+#, fuzzy
+msgid "Copies stay in memory and are never saved to disk."
+msgstr "A másolatok a memóriában maradnak, és soha nem kerülnek lemezre."
+
+msgid "What is kept is saved encrypted, with its key where your passwords are. Choosing Nothing deletes it."
+msgstr "Ami megmarad, titkosítva van mentve, a kulcsa pedig ott van, ahol a jelszavai. A Semmi választása törli."
 
 #, fuzzy
 msgid "No apps"
@@ -4792,10 +4832,6 @@ msgstr "Előzmények törlése"
 #, fuzzy
 msgid "{1}. Pinned ones stay"
 msgstr "{1}. A kitűzöttek megmaradnak"
-
-#, fuzzy
-msgid "Copies stay in memory and are never saved to disk."
-msgstr "A másolatok a memóriában maradnak, és soha nem kerülnek lemezre."
 
 #, fuzzy
 msgid "Never keep copies from"
@@ -6133,6 +6169,10 @@ msgstr[1] "A lista {1} napos"
 msgid "Try Again"
 msgstr "Újra"
 
+#. What Return does where nothing is selected, or `""`.
+msgid "Look Inside Files"
+msgstr "Keresés a fájlokban"
+
 #, fuzzy
 msgid "Still reading your screenshots"
 msgstr "A képernyőfotók beolvasása még tart"
@@ -6197,6 +6237,14 @@ msgstr "Semmi sem fut"
 msgid "Install one, such as Noto Color Emoji"
 msgstr "Telepítsen egyet, például a Noto Color Emoji készletet"
 
+msgid "Type a word that is in a document or another text"
+msgstr "Írjon be egy szót, amely egy dokumentumban vagy más szövegben szerepel"
+
+#. {1} is a name or a text of the user’s, left as it is: head_of(s.query.trim(), 30u64)
+#. {2} is words that are translated as well: s.os.press("⌘P")
+msgid "No file has “{1}” in it. Press {2} to look by name"
+msgstr "Egyik fájlban sincs benne: “{1}”. A(z) {2} megnyomásával név szerint kereshet"
+
 #. {1} is words that are translated as well: filter_name(s)
 #. {2} is words that are translated as well: s.os.press("⌘P")
 #, fuzzy
@@ -6255,6 +6303,9 @@ msgstr "A rendszertálca ikonjáról folytathatja"
 #, fuzzy
 msgid "What you copy appears here. It is never saved to disk"
 msgstr "Itt jelenik meg, amit másol. Soha nem kerül lemezre"
+
+msgid "What you copy appears here"
+msgstr "Itt jelenik meg, amit másol"
 
 #, fuzzy
 msgid "Type a name to look for older ones"
@@ -6647,6 +6698,10 @@ msgid "There is no window in front"
 msgstr "Nincs ablak az előtérben"
 
 #, fuzzy
+msgid "Choose an app whose copies Bloodcast should never keep."
+msgstr "Válasszon egy appot, amelynek másolatait a Bloodcast soha ne őrizze meg."
+
+#, fuzzy
 msgid "Icon of Bloodcast"
 msgstr "A Bloodcast ikonja"
 
@@ -6700,10 +6755,6 @@ msgstr "Írja be, majd Return"
 #, fuzzy
 msgid "Search settings"
 msgstr "Keresés a beállításokban"
-
-#, fuzzy
-msgid "Choose an app whose copies Bloodcast should never keep."
-msgstr "Válasszon egy appot, amelynek másolatait a Bloodcast soha ne őrizze meg."
 
 #. {1} is a name or a text of the user’s, left as it is: a name or a problem
 #, fuzzy

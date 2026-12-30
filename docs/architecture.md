@@ -28,6 +28,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `platform.blood` | Which system this is, and the words that differ |
 | `updates.blood` | Asking GitHub for the latest version, and telling of a newer one |
 | `links.blood` | `bloodcast://` links, and the same words after `bloodcast` in a terminal on Linux |
+| `kept_copies.blood` | Copies that outlive Bloodcast, for those who want that: when they are read, written and deleted |
 | `rest.blood` | Starting anew without a window once hidden for a minute, to give memory back |
 | `files.blood` | Reading and writing the user's own folder without ever losing a file |
 | `prefs.blood` | `settings.txt` and hotkey parsing |
@@ -91,6 +92,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `grid.blood` | The views with tiles instead of rows: how many to a line, and how large |
 | `apps.blood` | All Apps: every app as a large icon, the favorites first |
 | `clips.blood` | Clipboard history |
+| `saved_copies.blood` | Copies as text, for the next Bloodcast |
 | `loads.blood` | What of the results can be dragged, and as what |
 | `bookmarks.blood` | Reading the bookmark files of web browsers, Firefox's packed ones too |
 | `projects.blood` | What the code editors on this computer had open last, from their own files |
@@ -183,6 +185,8 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `native/linux/talk.c`, `native/linux/launch.c` | An extension's answers in the order it asked, files in `kept/` and command line tools. A request for AppleScript fails on Linux |
 | `native/linux/locked.c` | The files an extension may open, the system calls it may make and the one program it may start |
 | `native/linux/copied_look.inc` | How a copied text looks, kept beside it. On a Mac `clipboard.m` does that |
+| `native/kept_copies.h`, `native/sealed.h` | The file with kept copies, and its encryption (ChaCha20-Poly1305) |
+| `native/mac/kept_copies.m`, `native/linux/kept_copies.c` | Its key in the keychain or the keyring. On a Mac the system's `security` tool gets it, or macOS would ask for the password after each update |
 | `native/mac/kept_copy.m`, `native/kept_picture.inc` | A picture that an extension keeps, on the clipboard |
 | `native/mac/kept.m` | The finished icons and names of apps from before, in a file; having those that are missing made by a second Bloodcast that ends then |
 | `native/mac/emoji.m` | Drawing emoji, and which ones this macOS has |

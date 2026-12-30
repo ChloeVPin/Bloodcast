@@ -217,7 +217,7 @@ test "copies from an app that is never kept go at once, and come back into the s
 
 test "what is chosen in a menu is saved" {
     let s = opened()
-    update(mut s, .Pane(.LookIn("mac")))
+    update(mut s, .Pane(.Set { name: "files_in", value: "mac" }))
     update(mut s, .Pane(.SearchWith("kagi")))
     assert s.prefs.files_in == "mac" && engine_of(s.prefs).1 == "Kagi" && s.changed.len() == 2u64
     let bad: Vec<str> = []
@@ -407,7 +407,7 @@ test "each choice for the clipboard and for files shows in its picture" {
     assert in_picture(s, .Copies).len() == 0u64
     most = 0
     for place in ["documents", "home", "mac"] {
-        update(mut s, .Pane(.LookIn(place.clone())))
+        update(mut s, .Pane(.Set { name: "files_in", value: place.clone() }))
         let n = in_picture(s, .Places).len()
         assert n == most + 1u64
         most = n

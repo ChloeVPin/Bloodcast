@@ -2311,6 +2311,10 @@ msgstr "Аудио"
 msgid "Archives"
 msgstr "Архивы"
 
+#. What a view can be narrowed to, as the filter's value and its name. The first one is everything.
+msgid "Inside Files"
+msgstr "Внутри файлов"
+
 #. Above a list of versions to choose from
 #, fuzzy
 msgid "Version"
@@ -2679,6 +2683,20 @@ msgstr "Файл читается на этом Mac. Вы увидите, что
 #, fuzzy
 msgid "The file is read on this computer. You see what would change before anything does."
 msgstr "Файл читается на этом компьютере. Вы увидите, что изменится, до того как это произойдёт."
+
+msgid "The system gave out no key for your copies, so none are kept"
+msgstr "Система не выдала ключ для ваших записей, поэтому ни одна не сохраняется"
+
+msgid "Could not read or write the kept copies"
+msgstr "Не удалось прочитать или записать сохранённые записи"
+
+#. Go on with reading and writing them, and delete them when they are not wanted any more.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+msgid "Could not delete the kept copies. Delete the file “copies” in {1}"
+msgstr "Не удалось удалить сохранённые записи. Удалите файл “copies” в {1}"
+
+msgid "The kept copies were damaged and are gone"
+msgstr "Сохранённые записи были повреждены и утрачены"
 
 #. What the user is told of `need` before it is installed.
 msgid "Find devices in your network"
@@ -3795,6 +3813,11 @@ msgstr "Изменить скрипт"
 msgid "Pinned until Bloodcast quits"
 msgstr "Закреплено до выхода из Bloodcast"
 
+#. A heading and a remark: what is kept at the top
+#, fuzzy
+msgid "Pinned"
+msgstr "Закреплено"
+
 #. Said once something is not kept at the top any more
 #, fuzzy
 msgid "Unpinned"
@@ -4367,11 +4390,6 @@ msgstr "Разрешить Bloodcast видеть окна"
 msgid "Minimized"
 msgstr "Свёрнуто"
 
-#. A heading and a remark: what is kept at the top
-#, fuzzy
-msgid "Pinned"
-msgstr "Закреплено"
-
 #. A heading above web searches, when nothing was found
 #, fuzzy
 msgid "Look elsewhere"
@@ -4817,9 +4835,31 @@ msgstr "Хранить изображения"
 msgid "The newest ones, up to {1} MB together"
 msgstr "Самые новые, всего до {1} МБ"
 
+msgid "Never"
+msgstr "Никогда"
+
 #, fuzzy
 msgid "Forget each copy"
 msgstr "Удалять записи"
+
+msgid "Keep after quitting"
+msgstr "Хранить после выхода"
+
+msgid "It did not work. Choose Nothing, then this again"
+msgstr "Не получилось. Выберите «Ничего», затем снова это"
+
+msgid "Nothing"
+msgstr "Ничего"
+
+msgid "Pinned copies"
+msgstr "Закреплённые записи"
+
+#, fuzzy
+msgid "Copies stay in memory and are never saved to disk."
+msgstr "Записи хранятся в памяти и никогда не сохраняются на диск."
+
+msgid "What is kept is saved encrypted, with its key where your passwords are. Choosing Nothing deletes it."
+msgstr "То, что сохраняется, записывается в зашифрованном виде, а ключ лежит там же, где ваши пароли. Если выбрать «Ничего», всё удалится."
 
 #, fuzzy
 msgid "No apps"
@@ -4833,10 +4873,6 @@ msgstr "Очистить историю"
 #, fuzzy
 msgid "{1}. Pinned ones stay"
 msgstr "{1}. Закреплённые останутся"
-
-#, fuzzy
-msgid "Copies stay in memory and are never saved to disk."
-msgstr "Записи хранятся в памяти и никогда не сохраняются на диск."
 
 #, fuzzy
 msgid "Never keep copies from"
@@ -6179,6 +6215,10 @@ msgstr[2] "Списку {1} дней"
 msgid "Try Again"
 msgstr "Повторить"
 
+#. What Return does where nothing is selected, or `""`.
+msgid "Look Inside Files"
+msgstr "Искать внутри файлов"
+
 #, fuzzy
 msgid "Still reading your screenshots"
 msgstr "Снимки экрана ещё читаются"
@@ -6243,6 +6283,14 @@ msgstr "Ничего не запущено"
 msgid "Install one, such as Noto Color Emoji"
 msgstr "Установите какой-нибудь, например Noto Color Emoji"
 
+msgid "Type a word that is in a document or another text"
+msgstr "Введите слово, которое есть в документе или другом тексте"
+
+#. {1} is a name or a text of the user’s, left as it is: head_of(s.query.trim(), 30u64)
+#. {2} is words that are translated as well: s.os.press("⌘P")
+msgid "No file has “{1}” in it. Press {2} to look by name"
+msgstr "Ни в одном файле нет “{1}”. Нажмите {2}, чтобы искать по имени"
+
 #. {1} is words that are translated as well: filter_name(s)
 #. {2} is words that are translated as well: s.os.press("⌘P")
 #, fuzzy
@@ -6301,6 +6349,9 @@ msgstr "Возобновить её можно через значок в сис
 #, fuzzy
 msgid "What you copy appears here. It is never saved to disk"
 msgstr "Здесь появляется то, что вы копируете. На диск это не сохраняется"
+
+msgid "What you copy appears here"
+msgstr "Здесь появляется то, что вы копируете"
 
 #, fuzzy
 msgid "Type a name to look for older ones"
@@ -6693,6 +6744,10 @@ msgid "There is no window in front"
 msgstr "Нет активного окна"
 
 #, fuzzy
+msgid "Choose an app whose copies Bloodcast should never keep."
+msgstr "Выберите приложение, записи из которого Bloodcast не должен хранить."
+
+#, fuzzy
 msgid "Icon of Bloodcast"
 msgstr "Значок Bloodcast"
 
@@ -6746,10 +6801,6 @@ msgstr "Введите и нажмите Return"
 #, fuzzy
 msgid "Search settings"
 msgstr "Поиск настроек"
-
-#, fuzzy
-msgid "Choose an app whose copies Bloodcast should never keep."
-msgstr "Выберите приложение, записи из которого Bloodcast не должен хранить."
 
 #. {1} is a name or a text of the user’s, left as it is: a name or a problem
 #, fuzzy

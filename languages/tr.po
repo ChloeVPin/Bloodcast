@@ -2280,6 +2280,10 @@ msgstr "Ses"
 msgid "Archives"
 msgstr "Arşivler"
 
+#. What a view can be narrowed to, as the filter's value and its name. The first one is everything.
+msgid "Inside Files"
+msgstr "Dosyaların içinde"
+
 #. Above a list of versions to choose from
 #, fuzzy
 msgid "Version"
@@ -2646,6 +2650,20 @@ msgstr "Dosya bu Mac’te okunur. Bir şey değişmeden önce nelerin değişece
 #, fuzzy
 msgid "The file is read on this computer. You see what would change before anything does."
 msgstr "Dosya bu bilgisayarda okunur. Bir şey değişmeden önce nelerin değişeceğini görürsünüz."
+
+msgid "The system gave out no key for your copies, so none are kept"
+msgstr "Sistem kopyalarınız için anahtar vermedi, bu yüzden hiçbiri saklanmıyor"
+
+msgid "Could not read or write the kept copies"
+msgstr "Saklanan kopyalar okunamadı veya yazılamadı"
+
+#. Go on with reading and writing them, and delete them when they are not wanted any more.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+msgid "Could not delete the kept copies. Delete the file “copies” in {1}"
+msgstr "Saklanan kopyalar silinemedi. {1} içindeki “copies” dosyasını silin"
+
+msgid "The kept copies were damaged and are gone"
+msgstr "Saklanan kopyalar bozulmuştu ve artık yok"
 
 #. What the user is told of `need` before it is installed.
 msgid "Find devices in your network"
@@ -3762,6 +3780,11 @@ msgstr "Betiği Düzenle"
 msgid "Pinned until Bloodcast quits"
 msgstr "Bloodcast kapanana kadar sabitlendi"
 
+#. A heading and a remark: what is kept at the top
+#, fuzzy
+msgid "Pinned"
+msgstr "Sabitlenenler"
+
 #. Said once something is not kept at the top any more
 #, fuzzy
 msgid "Unpinned"
@@ -4332,11 +4355,6 @@ msgstr "Bloodcast’in Pencereleri Görmesine İzin Ver"
 msgid "Minimized"
 msgstr "Simge durumunda"
 
-#. A heading and a remark: what is kept at the top
-#, fuzzy
-msgid "Pinned"
-msgstr "Sabitlenenler"
-
 #. A heading above web searches, when nothing was found
 #, fuzzy
 msgid "Look elsewhere"
@@ -4776,9 +4794,31 @@ msgstr "Resimleri sakla"
 msgid "The newest ones, up to {1} MB together"
 msgstr "En yenileri, toplam en fazla {1} MB"
 
+msgid "Never"
+msgstr "Hiçbir zaman"
+
 #, fuzzy
 msgid "Forget each copy"
 msgstr "Kopyaları unut"
+
+msgid "Keep after quitting"
+msgstr "Kapandıktan sonra sakla"
+
+msgid "It did not work. Choose Nothing, then this again"
+msgstr "Olmadı. Hiçbiri’ni, sonra yeniden bunu seçin"
+
+msgid "Nothing"
+msgstr "Hiçbiri"
+
+msgid "Pinned copies"
+msgstr "Sabitlenen kopyalar"
+
+#, fuzzy
+msgid "Copies stay in memory and are never saved to disk."
+msgstr "Kopyalar bellekte kalır, diske hiçbir zaman kaydedilmez."
+
+msgid "What is kept is saved encrypted, with its key where your passwords are. Choosing Nothing deletes it."
+msgstr "Saklananlar şifrelenerek kaydedilir, anahtarı da parolalarınızın olduğu yerdedir. Hiçbiri seçilirse silinir."
 
 #, fuzzy
 msgid "No apps"
@@ -4792,10 +4832,6 @@ msgstr "Geçmişi temizle"
 #, fuzzy
 msgid "{1}. Pinned ones stay"
 msgstr "{1}. Sabitledikleriniz kalır"
-
-#, fuzzy
-msgid "Copies stay in memory and are never saved to disk."
-msgstr "Kopyalar bellekte kalır, diske hiçbir zaman kaydedilmez."
 
 #, fuzzy
 msgid "Never keep copies from"
@@ -6133,6 +6169,10 @@ msgstr[1] "Liste {1} günlük"
 msgid "Try Again"
 msgstr "Yeniden Dene"
 
+#. What Return does where nothing is selected, or `""`.
+msgid "Look Inside Files"
+msgstr "Dosyaların içinde ara"
+
 #, fuzzy
 msgid "Still reading your screenshots"
 msgstr "Ekran resimleriniz hâlâ okunuyor"
@@ -6197,6 +6237,14 @@ msgstr "Çalışan bir şey yok"
 msgid "Install one, such as Noto Color Emoji"
 msgstr "Noto Color Emoji gibi bir yazı tipi yükleyin"
 
+msgid "Type a word that is in a document or another text"
+msgstr "Bir belgede veya başka bir metinde geçen bir sözcük yazın"
+
+#. {1} is a name or a text of the user’s, left as it is: head_of(s.query.trim(), 30u64)
+#. {2} is words that are translated as well: s.os.press("⌘P")
+msgid "No file has “{1}” in it. Press {2} to look by name"
+msgstr "Hiçbir dosyada “{1}” yok. Ada göre aramak için {2} tuşuna basın"
+
 #. {1} is words that are translated as well: filter_name(s)
 #. {2} is words that are translated as well: s.os.press("⌘P")
 #, fuzzy
@@ -6255,6 +6303,9 @@ msgstr "Sistem tepsisindeki simgeden sürdürebilirsiniz"
 #, fuzzy
 msgid "What you copy appears here. It is never saved to disk"
 msgstr "Kopyaladıklarınız burada görünür. Diske hiçbir zaman kaydedilmez"
+
+msgid "What you copy appears here"
+msgstr "Kopyaladıklarınız burada görünür"
 
 #, fuzzy
 msgid "Type a name to look for older ones"
@@ -6647,6 +6698,10 @@ msgid "There is no window in front"
 msgstr "Önde pencere yok"
 
 #, fuzzy
+msgid "Choose an app whose copies Bloodcast should never keep."
+msgstr "Bloodcast’in kopyalarını hiç saklamayacağı bir uygulama seçin."
+
+#, fuzzy
 msgid "Icon of Bloodcast"
 msgstr "Bloodcast simgesi"
 
@@ -6700,10 +6755,6 @@ msgstr "Yazıp Return’e basın"
 #, fuzzy
 msgid "Search settings"
 msgstr "Ayarlarda ara"
-
-#, fuzzy
-msgid "Choose an app whose copies Bloodcast should never keep."
-msgstr "Bloodcast’in kopyalarını hiç saklamayacağı bir uygulama seçin."
 
 #. {1} is a name or a text of the user’s, left as it is: a name or a problem
 #, fuzzy

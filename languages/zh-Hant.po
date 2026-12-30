@@ -2250,6 +2250,10 @@ msgstr "音訊"
 msgid "Archives"
 msgstr "壓縮檔"
 
+#. What a view can be narrowed to, as the filter's value and its name. The first one is everything.
+msgid "Inside Files"
+msgstr "檔案內容"
+
 #. Above a list of versions to choose from
 #, fuzzy
 msgid "Version"
@@ -2614,6 +2618,20 @@ msgstr "檔案只在這部 Mac 上讀取。更動之前，你可以先看到會�
 #, fuzzy
 msgid "The file is read on this computer. You see what would change before anything does."
 msgstr "檔案只在這部電腦上讀取。更動之前，你可以先看到會改變什麼。"
+
+msgid "The system gave out no key for your copies, so none are kept"
+msgstr "系統沒有提供保護複製內容的密鑰，因此不會保留任何內容"
+
+msgid "Could not read or write the kept copies"
+msgstr "無法讀取或寫入保留的內容"
+
+#. Go on with reading and writing them, and delete them when they are not wanted any more.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+msgid "Could not delete the kept copies. Delete the file “copies” in {1}"
+msgstr "無法刪除保留的內容。請刪除 {1} 中的檔案“copies”"
+
+msgid "The kept copies were damaged and are gone"
+msgstr "保留的內容已損毀並遺失"
 
 #. What the user is told of `need` before it is installed.
 msgid "Find devices in your network"
@@ -3730,6 +3748,11 @@ msgstr "編輯腳本"
 msgid "Pinned until Bloodcast quits"
 msgstr "已釘選，直到 Bloodcast 結束"
 
+#. A heading and a remark: what is kept at the top
+#, fuzzy
+msgid "Pinned"
+msgstr "已釘選"
+
 #. Said once something is not kept at the top any more
 #, fuzzy
 msgid "Unpinned"
@@ -4298,11 +4321,6 @@ msgstr "允許 Bloodcast 查看視窗"
 msgid "Minimized"
 msgstr "已縮到最小"
 
-#. A heading and a remark: what is kept at the top
-#, fuzzy
-msgid "Pinned"
-msgstr "已釘選"
-
 #. A heading above web searches, when nothing was found
 #, fuzzy
 msgid "Look elsewhere"
@@ -4736,9 +4754,31 @@ msgstr "保留圖片"
 msgid "The newest ones, up to {1} MB together"
 msgstr "最新的圖片，合計最多 {1} MB"
 
+msgid "Never"
+msgstr "永不"
+
 #, fuzzy
 msgid "Forget each copy"
 msgstr "自動清除"
+
+msgid "Keep after quitting"
+msgstr "結束後保留"
+
+msgid "It did not work. Choose Nothing, then this again"
+msgstr "沒有成功。請先選「不保留」，再重新選擇"
+
+msgid "Nothing"
+msgstr "不保留"
+
+msgid "Pinned copies"
+msgstr "已釘選的內容"
+
+#, fuzzy
+msgid "Copies stay in memory and are never saved to disk."
+msgstr "複製的內容只留在記憶體中，絕不會儲存到磁碟。"
+
+msgid "What is kept is saved encrypted, with its key where your passwords are. Choosing Nothing deletes it."
+msgstr "保留的內容會加密儲存，密鑰與你的密碼放在同一處。選擇「不保留」會將其刪除。"
 
 #, fuzzy
 msgid "No apps"
@@ -4752,10 +4792,6 @@ msgstr "清除記錄"
 #, fuzzy
 msgid "{1}. Pinned ones stay"
 msgstr "{1}。釘選的項目會保留"
-
-#, fuzzy
-msgid "Copies stay in memory and are never saved to disk."
-msgstr "複製的內容只留在記憶體中，絕不會儲存到磁碟。"
 
 #, fuzzy
 msgid "Never keep copies from"
@@ -6088,6 +6124,10 @@ msgstr[0] "此列表是 {1} 天前的"
 msgid "Try Again"
 msgstr "再試一次"
 
+#. What Return does where nothing is selected, or `""`.
+msgid "Look Inside Files"
+msgstr "搜尋檔案內容"
+
 #, fuzzy
 msgid "Still reading your screenshots"
 msgstr "仍在辨識截圖"
@@ -6152,6 +6192,14 @@ msgstr "沒有執行中的程序"
 msgid "Install one, such as Noto Color Emoji"
 msgstr "請安裝一款，例如 Noto Color Emoji"
 
+msgid "Type a word that is in a document or another text"
+msgstr "輸入文件或其他文字中的字詞"
+
+#. {1} is a name or a text of the user’s, left as it is: head_of(s.query.trim(), 30u64)
+#. {2} is words that are translated as well: s.os.press("⌘P")
+msgid "No file has “{1}” in it. Press {2} to look by name"
+msgstr "沒有檔案包含“{1}”。按 {2} 可依名稱搜尋"
+
 #. {1} is words that are translated as well: filter_name(s)
 #. {2} is words that are translated as well: s.os.press("⌘P")
 #, fuzzy
@@ -6210,6 +6258,9 @@ msgstr "可從系統匣圖示繼續"
 #, fuzzy
 msgid "What you copy appears here. It is never saved to disk"
 msgstr "你複製的內容會顯示在這裡，絕不會儲存到磁碟"
+
+msgid "What you copy appears here"
+msgstr "你複製的內容會顯示在這裡"
 
 #, fuzzy
 msgid "Type a name to look for older ones"
@@ -6602,6 +6653,10 @@ msgid "There is no window in front"
 msgstr "最前方沒有視窗"
 
 #, fuzzy
+msgid "Choose an app whose copies Bloodcast should never keep."
+msgstr "選擇一個 App，Bloodcast 就不會再保留從中複製的內容。"
+
+#, fuzzy
 msgid "Icon of Bloodcast"
 msgstr "Bloodcast 圖示"
 
@@ -6655,10 +6710,6 @@ msgstr "輸入後按 Return"
 #, fuzzy
 msgid "Search settings"
 msgstr "搜尋設定"
-
-#, fuzzy
-msgid "Choose an app whose copies Bloodcast should never keep."
-msgstr "選擇一個 App，Bloodcast 就不會再保留從中複製的內容。"
 
 #. {1} is a name or a text of the user’s, left as it is: a name or a problem
 #, fuzzy

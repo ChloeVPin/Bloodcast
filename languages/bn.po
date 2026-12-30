@@ -2288,6 +2288,10 @@ msgstr "অডিও"
 msgid "Archives"
 msgstr "আর্কাইভ"
 
+#. What a view can be narrowed to, as the filter's value and its name. The first one is everything.
+msgid "Inside Files"
+msgstr "ফাইলের ভেতরে"
+
 #. Above a list of versions to choose from
 #, fuzzy
 msgid "Version"
@@ -2654,6 +2658,20 @@ msgstr "ফাইলটি এই Mac-এই পড়া হয়। কিছ
 #, fuzzy
 msgid "The file is read on this computer. You see what would change before anything does."
 msgstr "ফাইলটি এই কম্পিউটারেই পড়া হয়। কিছু বদলানোর আগেই দেখতে পাবেন কী কী বদলাবে।"
+
+msgid "The system gave out no key for your copies, so none are kept"
+msgstr "সিস্টেম আপনার কপিগুলোর জন্য কোনো কী দেয়নি, তাই কোনোটিই রাখা হচ্ছে না"
+
+msgid "Could not read or write the kept copies"
+msgstr "রাখা কপিগুলো পড়া বা লেখা যায়নি"
+
+#. Go on with reading and writing them, and delete them when they are not wanted any more.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+msgid "Could not delete the kept copies. Delete the file “copies” in {1}"
+msgstr "রাখা কপিগুলো মোছা যায়নি। {1}-এ “copies” ফাইলটি মুছে দিন"
+
+msgid "The kept copies were damaged and are gone"
+msgstr "রাখা কপিগুলো নষ্ট হয়ে গিয়েছিল এবং আর নেই"
 
 #. What the user is told of `need` before it is installed.
 msgid "Find devices in your network"
@@ -3770,6 +3788,11 @@ msgstr "স্ক্রিপ্ট এডিট করুন"
 msgid "Pinned until Bloodcast quits"
 msgstr "Bloodcast বন্ধ না হওয়া পর্যন্ত পিন করা থাকবে"
 
+#. A heading and a remark: what is kept at the top
+#, fuzzy
+msgid "Pinned"
+msgstr "পিন করা"
+
 #. Said once something is not kept at the top any more
 #, fuzzy
 msgid "Unpinned"
@@ -4340,11 +4363,6 @@ msgstr "Bloodcast-কে উইন্ডো দেখার অনুমতি �
 msgid "Minimized"
 msgstr "মিনিমাইজ করা"
 
-#. A heading and a remark: what is kept at the top
-#, fuzzy
-msgid "Pinned"
-msgstr "পিন করা"
-
 #. A heading above web searches, when nothing was found
 #, fuzzy
 msgid "Look elsewhere"
@@ -4784,9 +4802,31 @@ msgstr "ছবি রাখুন"
 msgid "The newest ones, up to {1} MB together"
 msgstr "সবচেয়ে নতুনগুলো, মোট {1} MB পর্যন্ত"
 
+msgid "Never"
+msgstr "কখনো না"
+
 #, fuzzy
 msgid "Forget each copy"
 msgstr "কপি মুছে যাবে"
+
+msgid "Keep after quitting"
+msgstr "বন্ধ করার পরও রাখুন"
+
+msgid "It did not work. Choose Nothing, then this again"
+msgstr "কাজ হয়নি। প্রথমে কিছুই না, তারপর আবার এটি বেছে নিন"
+
+msgid "Nothing"
+msgstr "কিছুই না"
+
+msgid "Pinned copies"
+msgstr "পিন করা কপি"
+
+#, fuzzy
+msgid "Copies stay in memory and are never saved to disk."
+msgstr "কপিগুলো মেমরিতেই থাকে, কখনো ডিস্কে সেভ হয় না।"
+
+msgid "What is kept is saved encrypted, with its key where your passwords are. Choosing Nothing deletes it."
+msgstr "যা রাখা হয় তা এনক্রিপ্ট করে সেভ হয়, আর এর কী থাকে আপনার পাসওয়ার্ডের জায়গায়। কিছুই না বেছে নিলে তা মুছে যায়।"
 
 #, fuzzy
 msgid "No apps"
@@ -4800,10 +4840,6 @@ msgstr "ইতিহাস মুছুন"
 #, fuzzy
 msgid "{1}. Pinned ones stay"
 msgstr "{1}। পিন করাগুলো থাকবে"
-
-#, fuzzy
-msgid "Copies stay in memory and are never saved to disk."
-msgstr "কপিগুলো মেমরিতেই থাকে, কখনো ডিস্কে সেভ হয় না।"
 
 #, fuzzy
 msgid "Never keep copies from"
@@ -6141,6 +6177,10 @@ msgstr[1] "তালিকাটি {1} দিনের পুরোনো"
 msgid "Try Again"
 msgstr "আবার চেষ্টা করুন"
 
+#. What Return does where nothing is selected, or `""`.
+msgid "Look Inside Files"
+msgstr "ফাইলের ভেতরে খুঁজুন"
+
 #, fuzzy
 msgid "Still reading your screenshots"
 msgstr "আপনার স্ক্রিনশট এখনো পড়া হচ্ছে"
@@ -6205,6 +6245,14 @@ msgstr "কিছু চলছে না"
 msgid "Install one, such as Noto Color Emoji"
 msgstr "একটি ইনস্টল করুন, যেমন Noto Color Emoji"
 
+msgid "Type a word that is in a document or another text"
+msgstr "কোনো ডকুমেন্ট বা অন্য লেখায় আছে এমন একটি শব্দ লিখুন"
+
+#. {1} is a name or a text of the user’s, left as it is: head_of(s.query.trim(), 30u64)
+#. {2} is words that are translated as well: s.os.press("⌘P")
+msgid "No file has “{1}” in it. Press {2} to look by name"
+msgstr "কোনো ফাইলে “{1}” নেই। নাম দিয়ে খুঁজতে {2} চাপুন"
+
 #. {1} is words that are translated as well: filter_name(s)
 #. {2} is words that are translated as well: s.os.press("⌘P")
 #, fuzzy
@@ -6263,6 +6311,9 @@ msgstr "সিস্টেম ট্রের আইকন থেকে আব�
 #, fuzzy
 msgid "What you copy appears here. It is never saved to disk"
 msgstr "আপনি যা কপি করেন তা এখানে দেখা যায়। কখনো ডিস্কে সেভ হয় না"
+
+msgid "What you copy appears here"
+msgstr "আপনি যা কপি করেন তা এখানে দেখা যায়"
 
 #, fuzzy
 msgid "Type a name to look for older ones"
@@ -6655,6 +6706,10 @@ msgid "There is no window in front"
 msgstr "সামনে কোনো উইন্ডো নেই"
 
 #, fuzzy
+msgid "Choose an app whose copies Bloodcast should never keep."
+msgstr "যে অ্যাপের কপি Bloodcast কখনো রাখবে না, সেটি বেছে নিন।"
+
+#, fuzzy
 msgid "Icon of Bloodcast"
 msgstr "Bloodcast-এর আইকন"
 
@@ -6708,10 +6763,6 @@ msgstr "লিখে রিটার্ন চাপুন"
 #, fuzzy
 msgid "Search settings"
 msgstr "সেটিংসে খুঁজুন"
-
-#, fuzzy
-msgid "Choose an app whose copies Bloodcast should never keep."
-msgstr "যে অ্যাপের কপি Bloodcast কখনো রাখবে না, সেটি বেছে নিন।"
 
 #. {1} is a name or a text of the user’s, left as it is: a name or a problem
 #, fuzzy

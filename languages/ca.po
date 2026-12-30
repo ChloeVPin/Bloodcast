@@ -2280,6 +2280,10 @@ msgstr "Àudio"
 msgid "Archives"
 msgstr "Arxius comprimits"
 
+#. What a view can be narrowed to, as the filter's value and its name. The first one is everything.
+msgid "Inside Files"
+msgstr "Dins dels fitxers"
+
 #. Above a list of versions to choose from
 #, fuzzy
 msgid "Version"
@@ -2646,6 +2650,20 @@ msgstr "El fitxer es llegeix en aquest Mac. Veuràs què canviaria abans que can
 #, fuzzy
 msgid "The file is read on this computer. You see what would change before anything does."
 msgstr "El fitxer es llegeix en aquest ordinador. Veuràs què canviaria abans que canviï res."
+
+msgid "The system gave out no key for your copies, so none are kept"
+msgstr "El sistema no ha donat cap clau per a les còpies, i per això no se’n conserva cap"
+
+msgid "Could not read or write the kept copies"
+msgstr "No s’han pogut llegir o escriure les còpies conservades"
+
+#. Go on with reading and writing them, and delete them when they are not wanted any more.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+msgid "Could not delete the kept copies. Delete the file “copies” in {1}"
+msgstr "No s’han pogut eliminar les còpies conservades. Elimina el fitxer “copies” a {1}"
+
+msgid "The kept copies were damaged and are gone"
+msgstr "Les còpies conservades estaven malmeses i s’han perdut"
 
 #. What the user is told of `need` before it is installed.
 msgid "Find devices in your network"
@@ -3762,6 +3780,11 @@ msgstr "Editar l’script"
 msgid "Pinned until Bloodcast quits"
 msgstr "Fixat fins que surtis de Bloodcast"
 
+#. A heading and a remark: what is kept at the top
+#, fuzzy
+msgid "Pinned"
+msgstr "Fixat"
+
 #. Said once something is not kept at the top any more
 #, fuzzy
 msgid "Unpinned"
@@ -4332,11 +4355,6 @@ msgstr "Permetre que Bloodcast vegi les finestres"
 msgid "Minimized"
 msgstr "Minimitzada"
 
-#. A heading and a remark: what is kept at the top
-#, fuzzy
-msgid "Pinned"
-msgstr "Fixat"
-
 #. A heading above web searches, when nothing was found
 #, fuzzy
 msgid "Look elsewhere"
@@ -4776,9 +4794,31 @@ msgstr "Conservar imatges"
 msgid "The newest ones, up to {1} MB together"
 msgstr "Les més recents, fins a {1} MB en total"
 
+msgid "Never"
+msgstr "Mai"
+
 #, fuzzy
 msgid "Forget each copy"
 msgstr "Oblidar cada còpia"
+
+msgid "Keep after quitting"
+msgstr "Conserva en sortir"
+
+msgid "It did not work. Choose Nothing, then this again"
+msgstr "No ha funcionat. Tria Res i després això un altre cop"
+
+msgid "Nothing"
+msgstr "Res"
+
+msgid "Pinned copies"
+msgstr "Còpies fixades"
+
+#, fuzzy
+msgid "Copies stay in memory and are never saved to disk."
+msgstr "Les còpies es queden a la memòria i no es desen mai al disc."
+
+msgid "What is kept is saved encrypted, with its key where your passwords are. Choosing Nothing deletes it."
+msgstr "El que es conserva es desa xifrat, amb la clau on tens les contrasenyes. Si tries Res, s’elimina."
 
 #, fuzzy
 msgid "No apps"
@@ -4792,10 +4832,6 @@ msgstr "Esborrar l’historial"
 #, fuzzy
 msgid "{1}. Pinned ones stay"
 msgstr "{1}. Es mantenen les còpies fixades"
-
-#, fuzzy
-msgid "Copies stay in memory and are never saved to disk."
-msgstr "Les còpies es queden a la memòria i no es desen mai al disc."
 
 #, fuzzy
 msgid "Never keep copies from"
@@ -6133,6 +6169,10 @@ msgstr[1] "La llista és de fa {1} dies"
 msgid "Try Again"
 msgstr "Torna-ho a provar"
 
+#. What Return does where nothing is selected, or `""`.
+msgid "Look Inside Files"
+msgstr "Cerca dins dels fitxers"
+
 #, fuzzy
 msgid "Still reading your screenshots"
 msgstr "Encara s’estan llegint les captures"
@@ -6197,6 +6237,14 @@ msgstr "No hi ha res en marxa"
 msgid "Install one, such as Noto Color Emoji"
 msgstr "Instal·la’n un, com ara Noto Color Emoji"
 
+msgid "Type a word that is in a document or another text"
+msgstr "Escriu una paraula que surti en un document o un altre text"
+
+#. {1} is a name or a text of the user’s, left as it is: head_of(s.query.trim(), 30u64)
+#. {2} is words that are translated as well: s.os.press("⌘P")
+msgid "No file has “{1}” in it. Press {2} to look by name"
+msgstr "Cap fitxer no conté “{1}”. Prem {2} per cercar pel nom"
+
 #. {1} is words that are translated as well: filter_name(s)
 #. {2} is words that are translated as well: s.os.press("⌘P")
 #, fuzzy
@@ -6255,6 +6303,9 @@ msgstr "Reprèn-lo des de la icona de la safata del sistema"
 #, fuzzy
 msgid "What you copy appears here. It is never saved to disk"
 msgstr "El que copies apareix aquí. No es desa mai al disc"
+
+msgid "What you copy appears here"
+msgstr "El que copies apareix aquí"
 
 #, fuzzy
 msgid "Type a name to look for older ones"
@@ -6647,6 +6698,10 @@ msgid "There is no window in front"
 msgstr "No hi ha cap finestra al davant"
 
 #, fuzzy
+msgid "Choose an app whose copies Bloodcast should never keep."
+msgstr "Tria una app de la qual Bloodcast no hagi de conservar mai cap còpia."
+
+#, fuzzy
 msgid "Icon of Bloodcast"
 msgstr "Icona de Bloodcast"
 
@@ -6700,10 +6755,6 @@ msgstr "Escriu-lo i prem Retorn"
 #, fuzzy
 msgid "Search settings"
 msgstr "Cercar a la configuració"
-
-#, fuzzy
-msgid "Choose an app whose copies Bloodcast should never keep."
-msgstr "Tria una app de la qual Bloodcast no hagi de conservar mai cap còpia."
 
 #. {1} is a name or a text of the user’s, left as it is: a name or a problem
 #, fuzzy

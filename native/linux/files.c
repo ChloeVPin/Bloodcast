@@ -287,6 +287,71 @@ static void take_recent(void *data, const char *path, time_t when) {
     add_hit(r->hits, (Hit){ UINT32_MAX, (double)when, when, strdup(path) });
 }
 
+// --- Inside files
+
+#define INSIDE_MOST (1 << 20)
+
+static bool says(const char *text, const Words *w) {
+    for (int i = 0; i < w->count; i++) {
+        const char *at = strstr(text, w->words[i]);
+        while (at && !starts_word(text, at)) at = strstr(at + 1, w->words[i]);
+        if (!at) return false;
+    }
+    return true;
+}
+
+// Whether the text file at `path` has every word. `raw` and `folded` have room for the longest one that is read.
+static bool file_says(const char *path, const Words *w, char *raw, char *folded, struct stat *st) {
+    int fd = open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC | O_NOATIME);
+    if (fd < 0) fd = open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
+    if (fd < 0) return false;
+    size_t len = 0;
+    if (fstat(fd, st) == 0 && S_ISREG(st->st_mode) && st->st_size <= INSIDE_MOST) {
+        for (ssize_t n; len < INSIDE_MOST && (n = read(fd, raw + len, INSIDE_MOST - len)) > 0;) {
+            // Only a text has no such byte, and most others have one at once.
+            if (memchr(raw + len, 0, (size_t)n)) { len = 0; break; }
+            len += (size_t)n;
+        }
+    }
+    close(fd);
+    raw[len] = 0;
+    return len && (fold(raw, folded, INSIDE_MOST + 8), says(folded, w));
+}
+
+// Reads the texts themselves, those that were changed last first, since nothing here keeps a list of what they say. It
+// answers with what there is so far now and then, and ends once there is enough or something else is asked for.
+static void look_inside(const Index *x, const Ask *ask, unsigned mine) {
+    Hits hits = {};
+    Words words;
+    split_words(&words, ask->query);
+    for (uint32_t i = 0; i < x->file_count; i++) {
+        char letter = letter_by_name(x, &x->files[i]);
+        if (letter == 't' || letter == 'o') add_hit(&hits, (Hit){ i, x->files[i].changed, x->files[i].changed, NULL });
+    }
+    if (hits.count) qsort(hits.all, hits.count, sizeof *hits.all, best_first);
+    char path[4096], *raw = malloc(INSIDE_MOST + 1), *folded = malloc(INSIDE_MOST + 8);
+    Text out = {};
+    bloodcast_add(&out, ask->all);
+    size_t listed = 0, told = 0;
+    uint64_t next = bloodcast_now_ns() + 100000000ull, step = 200000000ull;
+    for (size_t i = 0; raw && folded && words.count && i < hits.count && listed < LISTED && !is_newer(mine); i++) {
+        struct stat st;
+        const Entry *e = &x->files[hits.all[i].file];
+        if (file_path(x, e, path, sizeof path) && is_wanted(path, ask) && !strpbrk(path, "\t\n") && file_says(path, &words, raw, folded, &st)) {
+            add_line(&out, path, letter_by_name(x, e), st.st_mtime, st.st_size);
+            listed++;
+        }
+        if (listed > told && bloodcast_now_ns() > next) {
+            tell(mine, strdup(out.data));
+            told = listed;
+            next = bloodcast_now_ns() + step;
+            step *= 2;
+        }
+    }
+    free(raw), free(folded), free(hits.all);
+    tell(mine, out.data);
+}
+
 static char *find_files(const Index *x, const Ask *ask, unsigned mine) {
     Hits hits = {};
     Words words;
@@ -466,10 +531,15 @@ static bool catch_up(Job *j) {
     return true;
 }
 
-static bool wants_dates(const Ask *ask) { return !strcmp(ask->what, "files") && !*ask->query; }
+static bool wants_dates(const Ask *ask) { return !strcmp(ask->what, "files") && (!*ask->query || ask->kind == 'w'); }
 
 static void answer(Index *x, const Job *j) {
     if (is_newer(j->mine)) return;
+    // The newest come first, so it waits until all dates are known.
+    if (j->ask.kind == 'w') {
+        if (x->dated) look_inside(x, &j->ask, j->mine);
+        return;
+    }
     tell(j->mine, !strcmp(j->ask.what, "screenshots") ? find_shots(x, &j->ask, j->mine) : find_files(x, &j->ask, j->mine));
 }
 
@@ -563,8 +633,10 @@ static void *search(void *unused) {
         pthread_mutex_unlock(&lock);
         take(&j, text, mine);
         bool known = x.whole && !strcmp(x.scope, scope_of(&j.ask));
-        if (known) answer(&x, &j);
-        if (!known || bloodcast_now_ns() - x.made_at > FRESH_NS) {
+        bool fresh = known && bloodcast_now_ns() - x.made_at <= FRESH_NS;
+        // To read everything twice would take long.
+        if (known && (fresh || j.ask.kind != 'w')) answer(&x, &j);
+        if (!fresh) {
             do go_through(&x, &j, known || wants_dates(&j.ask));
             while (!x.whole);
             answer(&x, &j);
@@ -584,13 +656,17 @@ static void *search(void *unused) {
 
 // Looks for files, in the background. `what` is, line by line: "files", "few" or "screenshots", what kind of file as a
 // letter or "-", the place, whether to read the text in screenshots, and the query. A newer request takes the place of
-// an older one. The outcome comes through `bloodcast_found`, more than once while the folders are gone through.
+// an older one, and an empty one only ends that. The outcome comes through `bloodcast_found`, more than once while the folders are gone through.
 void bloodcast_look_for(const uint8_t *what, size_t len) {
     pthread_mutex_lock(&lock);
     atomic_fetch_add(&asked, 1);
     free(wanted), free(found);
     found = NULL;
-    wanted = bloodcast_text_of(what, len);
+    wanted = len ? bloodcast_text_of(what, len) : NULL;
+    if (!len) {
+        pthread_mutex_unlock(&lock);
+        return;
+    }
     pthread_t thread;
     if (!searching && pthread_create(&thread, NULL, search, NULL) == 0) {
         pthread_detach(thread);

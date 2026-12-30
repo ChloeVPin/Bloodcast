@@ -30,7 +30,7 @@ test "files are asked for only where they are wanted" {
     assert wanted_files(s) == ""
     update(mut s, .SetMode(.Files))
     update(mut s, .OpenFilter)
-    assert s.menu.open && s.menu.items.len() == 7u64 && s.menu.keys == "⌘P"
+    assert s.menu.open && s.menu.items.len() == 8u64 && s.menu.keys == "⌘P"
     update(mut s, .Pick(2u64))
     assert s.only == "i" && wanted_files(s) == "files\ni\nhome\n0\nrep\tort".replace("\t", " ")
     update(mut s, .SetMode(.Screenshots))
@@ -441,4 +441,23 @@ test "the menu of a file goes when Spotlight does not find it any more" {
     assert s.menu.open && selected_file(s) == "/a/one.txt"
     answer_with(mut s, [line("/a/new.txt", "Today")])
     assert !s.menu.open && s.sel == 0u64
+}
+
+test "files are looked for by what they say when that is chosen" {
+    let s = State { home: "/home/tester" }
+    update(mut s, .SetMode(.Files))
+    update(mut s, .SetQuery("invoice"))
+    s.look.asked = wanted_files(s)
+    take_found(mut s, s.look.asked.replace("\n", "\t"))
+    // No file is called that, and Return goes on inside them.
+    assert s.results.len() == 0u64 && empty_does(s) == "Look Inside Files" && press_empty(mut s)
+    assert s.only == "w" && s.query == "invoice" && wanted_files(s) == "files\nw\n${s.prefs.files_in}\n0\ninvoice" && filter_name(s) == "Inside Files"
+    s.look.asked = wanted_files(s)
+    take_found(mut s, "${s.look.asked.replace("\n", "\t")}\n/home/tester/march.txt\tt\t5\t10\t9:41\tToday")
+    assert s.results.len() == 1u64 && s.results[0].title == "march.txt"
+    // Nobody knows yet whether it says this as well.
+    update(mut s, .SetQuery("invoices"))
+    assert s.results.len() == 0u64
+    update(mut s, .SetQuery("i"))
+    assert wanted_files(s) == "" && empty_does(s) == "" && empty_title(s) == "Look Inside Files"
 }

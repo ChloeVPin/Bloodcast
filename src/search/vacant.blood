@@ -21,7 +21,9 @@ pub struct Waits {
 fn coming(s: State) -> bool { s.results.len() == 0u64 && ((s.look.waiting && !(s.mode is .All && s.only.len() > 0u64 && s.only != "file")) || s.windows.waiting || menus_pending(s) || bookmarks_pending(s) || projects_pending(s) || notes_pending(s) || extension_pending(s) || market_pending(s)) }
 
 /// Whether what is on screen waits for an extension, or for the list of the marketplace.
-priv fn awaits(s: State) -> bool { market_pending(s) || extension_works(s) || s.thinking.further }
+priv fn awaits(s: State) -> bool { market_pending(s) || extension_works(s) || s.thinking.further || (looks_inside(s) && s.look.waiting) }
+
+fn looks_inside(s: State) -> bool { s.mode is .Files && s.only == BY_TEXT }
 
 /// Note whether that takes long by now, on the clock that never goes back.
 pub fn mind_waiting(mut s: State, visible: bool, now: u64) {
@@ -51,6 +53,8 @@ pub fn old_list(s: State) -> str {
 pub fn empty_does(s: State) -> str {
     if s.results.len() > 0u64 || is_busy(s) || coming(s) { return "" }
     if s.mode is .Market && market_failed(s) || is_extending(s) && s.extending.told.failed { return "Try Again" }
+    // No file is called that, but one may say it.
+    if s.mode is .Files && s.only.len() == 0u64 && s.query.trim().len() > 1u64 && !is_walking(s) { return "Look Inside Files" }
     if s.mode is .Snippets && s.snippets.len() == 0u64 && s.query.trim().len() == 0u64 { "New Snippet" } else { "" }
 }
 
@@ -62,6 +66,7 @@ fn press_empty(mut s: State) -> bool {
             return false
         }
         "New Snippet" => run_item(mut s, "", ask_snippet())
+        "Look Inside Files" => choose_filter(mut s, BY_TEXT)
         _ => if s.mode is .Market { market_again(mut s) } else { extension_again(mut s) }
     }
     s.dirty = true
@@ -77,6 +82,7 @@ fn empty_title(s: State) -> str {
     if still_reading(s) { return "Still reading your screenshots" }
     if s.mode is .Menus && s.app_menus.items.len() == 0u64 { return no_menus(s).0 }
     if is_typing_line(s) { return "Run a Command" }
+    if looks_inside(s) && s.query.trim().len() < 2u64 { return "Look Inside Files" }
     if s.query.trim().len() > 0u64 { return if asking_problem(s).len() > 0u64 { if s.asking.what.then is .Rename { "Not a name" } else { "Not an address yet" } } else if is_asking(s) && s.asking.what.then is .Rename { "Rename" } else { "No results" } }
     match s.mode {
         .Clipboard => if !s.prefs.clipboard { "Clipboard history is off" } else if s.paused { "Clipboard history is paused" } else if s.clipboard.len() > 0u64 { "No results" } else { "Nothing copied yet" }
@@ -101,6 +107,7 @@ pub fn empty_subtitle(s: State) -> str {
     if is_extending(s) { return extension_empty(s).1 }
     if s.emoji.no_font && s.query.trim().len() == 0u64 { return "Install one, such as Noto Color Emoji" }
     if s.mode is .Menus && s.app_menus.items.len() == 0u64 { return no_menus(s).1 }
+    if looks_inside(s) { return if s.query.trim().len() < 2u64 { "Type a word that is in a document or another text" } else { "No file has “${head_of(s.query.trim(), 30u64)}” in it. Press ${s.os.press("⌘P")} to look by name" } }
     // An empty history has nothing to narrow down. What helps then is why it is empty.
     if s.only.len() > 0u64 && !(s.mode is .Processes || (s.mode is .Clipboard && s.clipboard.len() == 0u64)) { return "Showing ${filter_name(s)} only. Press ${s.os.press("⌘P")} to change that" }
     let q = s.query.trim()
@@ -114,7 +121,7 @@ pub fn empty_subtitle(s: State) -> str {
     if s.mode is .Processes { if asked_port(q) is .Some(port) { return "No program of yours listens on ${if port.len() == 0u64 { "a port" } else { "port $port" }}" } }
     if q.len() > 0u64 { return "Nothing here matches “${head_of(q, 30u64)}”" }
     match s.mode {
-        .Clipboard => if !s.prefs.clipboard { "Press ${s.os.press("⌘,")} to turn it on in Settings" } else if s.paused { s.os.pick("Resume it from the icon in the menu bar", "Resume it from the icon in the system tray") } else { "What you copy appears here. It is never saved to disk" }
+        .Clipboard => if !s.prefs.clipboard { "Press ${s.os.press("⌘,")} to turn it on in Settings" } else if s.paused { s.os.pick("Resume it from the icon in the menu bar", "Resume it from the icon in the system tray") } else if s.prefs.keep_copies == "no" { "What you copy appears here. It is never saved to disk" } else { "What you copy appears here" }
         .Files => "Type a name to look for older ones"
         .Screenshots => s.os.pick("Press ⇧⌘4 to take one", "Take one with Print Screen")
         .Emoji => "Install one, such as Noto Color Emoji"

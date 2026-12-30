@@ -7,7 +7,7 @@ const MIN_FILE_QUERY: u64 = 3
 
 pub struct Found {
     pub path: str
-    /// A letter: d folder, i image, v video, a audio, t document, z archive, p app, o anything else.
+    /// What it is, as a letter: d folder, i image, v video, a audio, t document, z archive, p app, o anything else.
     pub kind: str
     /// When it was last used or changed, or for a screenshot taken, in seconds since 1970.
     pub at: i64 = 0
@@ -72,6 +72,9 @@ pub fn folder_name(path: str) -> str {
     if parts.len() < 3u64 { "" } else { parts[parts.len() - 2u64].clone() }
 }
 
+/// The filter of Files that looks for the words in what a file says. A letter would be in all of them.
+pub const BY_TEXT: str = "w"
+
 /// How many files the search over everything shows. `Native.look_for` gives as many for "few".
 priv const FEW: u64 = 5
 
@@ -92,7 +95,7 @@ pub fn wanted_files(s: State) -> str {
             let all = s.only == "file"
             if !s.prefs.files || is_busy(s) || is_typing_line(s) || q.len() < (if all { 1u64 } else { MIN_FILE_QUERY }) || walk_of(q, s.home) is .Some(_) { "" } else { "${if all { "files" } else { "few" }}\n-\n${place_asked(s)}\n0\n$q" }
         }
-        .Files => "files\n${if s.only.len() > 0u64 { s.only.clone() } else { "-" }}\n${place_asked(s)}\n0\n$q"
+        .Files => if s.only == BY_TEXT && q.len() < 2u64 { "" } else { "files\n${if s.only.len() > 0u64 { s.only.clone() } else { "-" }}\n${place_asked(s)}\n0\n$q" }
         .Screenshots => "screenshots\n-\nhome\n${if s.prefs.read_screenshots { "1" } else { "0" }}\n$q"
         _ => ""
     }
@@ -156,6 +159,8 @@ pub fn add_files(mut out: Vec<ResultItem>, s: State, q: str) {
         if n == most { break }
         let f = s.look.found[i]
         let name = file_name(f.path)
+        // Whether one still says what is typed is not known before the answer.
+        if early && s.mode is .Files && s.only == BY_TEXT { break }
         if !shots && early && (!has_words(q, name) || (s.mode is .Files && s.only.len() > 0u64 && f.kind != s.only)) { continue }
         if s.mode is .All && out.any(|r| r.kind is .File && r.payload == f.path) { continue }
         n += 1u64
@@ -221,7 +226,7 @@ fn poll_files(mut s: State, visible: bool) needs { Native } {
             s.look.found.clear()
             rebuild(mut s)
         }
-        if want.len() > 0u64 { if s.sandbox { made_up_files(mut s) } else { Native.look_for(want) } }
+        if want.len() > 0u64 { if s.sandbox { made_up_files(mut s) } else { Native.look_for(want) } } else if !s.sandbox { Native.look_for("") }
         s.dirty = true
     }
     let nothing: Vec<u8> = []

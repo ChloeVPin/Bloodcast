@@ -99,9 +99,12 @@ priv fn clipboard_groups(s: State) -> Vec<FormGroup> {
     let first: Vec<FormRow> = [FormRow { key: "clipboard", title: "Clipboard history", sub, bad: s.pane.denied, controls: [switch_of(s.prefs, .Clipboard)] }]
     if !s.prefs.clipboard { return [FormGroup { stage: picture(s, .Copies), rows: first }] }
     first.push(FormRow { key: "images", title: "Keep images", sub: "The newest ones, up to ${MAX_IMAGE_BYTES / 1000000} MB together", also: "pictures screenshots", controls: [switch_of(s.prefs, .Images)] })
-    let hours = [("$h", keep_label(h)) for h in KEEP]
+    let hours = [("$h", if h == 0 && s.prefs.keep_copies == "all" { "Never" } else { keep_label(h) }) for h in KEEP]
     if hours.find_index(|h| h.0 == "${s.prefs.clip_hours}") is .None { hours.push(("${s.prefs.clip_hours}", keep_label(s.prefs.clip_hours))) }
     first.push(FormRow { key: "keep", title: "Forget each copy", also: "expire delete hours", controls: [Control.Choose { key: "keep", value: "${s.prefs.clip_hours}", choices: hours }] })
+    let refused = s.kept.step is .Refused
+    first.push(FormRow { key: "keep_copies", title: "Keep after quitting", sub: if refused { "It did not work. Choose Nothing, then this again" } else { "" }, bad: refused, also: "restart save disk privacy persistent", controls: [Control.Choose { key: "keep_copies", value: s.prefs.keep_copies.clone(), choices: [("no", "Nothing"), ("pinned", "Pinned copies"), ("all", "Everything")] }] })
+    let foot = if s.prefs.keep_copies == "no" { "Copies stay in memory and are never saved to disk." } else { "What is kept is saved encrypted, with its key where your passwords are. Choosing Nothing deletes it." }
     let skipped = [FormRow { key: "skip:$name", title: name.clone(), also: "ignored disabled apps", controls: [button("unskip:$name", "Remove")] } for name in s.prefs.skip]
     if skipped.len() == 0u64 { skipped.push(FormRow { key: "skip_none", title: "No apps", also: "ignored disabled apps" }) }
     let add = if s.os is .Linux { add_app(s) } else { button("skip_add", "Add App") }
@@ -109,7 +112,7 @@ priv fn clipboard_groups(s: State) -> Vec<FormGroup> {
     let loose = s.clipboard.len() - pins
     let history = FormRow { key: "history", title: "Clear history", sub: if pins > 0u64 { "${count_of(loose, "item")}. Pinned ones stay" } else { count_of(loose, "item") }, also: "delete empty pins" }
     [
-        FormGroup { stage: picture(s, .Copies), rows: first, foot: "Copies stay in memory and are never saved to disk." }
+        FormGroup { stage: picture(s, .Copies), rows: first, foot }
         FormGroup { title: "Never keep copies from", more: [add], rows: skipped, foot: "What an app marks as secret is never kept, whichever app it is." }
         FormGroup { rows: [if loose > 0u64 { asking_row(s, .ClearHistory, history, "Clear", if pins > 0u64 { "Clear all but pinned copies?" } else { "Clear all clipboard history?" }, "Clear History") } else { history }] }
     ]

@@ -2256,6 +2256,10 @@ msgstr "Audio"
 msgid "Archives"
 msgstr "Arkib"
 
+#. What a view can be narrowed to, as the filter's value and its name. The first one is everything.
+msgid "Inside Files"
+msgstr "Di Dalam Fail"
+
 #. Above a list of versions to choose from
 #, fuzzy
 msgid "Version"
@@ -2620,6 +2624,20 @@ msgstr "Fail ini dibaca pada Mac ini. Anda dapat melihat apa yang akan berubah s
 #, fuzzy
 msgid "The file is read on this computer. You see what would change before anything does."
 msgstr "Fail ini dibaca pada komputer ini. Anda dapat melihat apa yang akan berubah sebelum apa-apa dilakukan."
+
+msgid "The system gave out no key for your copies, so none are kept"
+msgstr "Sistem tidak memberikan kunci untuk salinan anda, jadi tiada yang disimpan"
+
+msgid "Could not read or write the kept copies"
+msgstr "Tidak dapat membaca atau menulis salinan yang disimpan"
+
+#. Go on with reading and writing them, and delete them when they are not wanted any more.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+msgid "Could not delete the kept copies. Delete the file “copies” in {1}"
+msgstr "Tidak dapat memadam salinan yang disimpan. Padam fail “copies” dalam {1}"
+
+msgid "The kept copies were damaged and are gone"
+msgstr "Salinan yang disimpan telah rosak dan hilang"
 
 #. What the user is told of `need` before it is installed.
 msgid "Find devices in your network"
@@ -3736,6 +3754,11 @@ msgstr "Edit Skrip"
 msgid "Pinned until Bloodcast quits"
 msgstr "Disemat hingga Bloodcast ditutup"
 
+#. A heading and a remark: what is kept at the top
+#, fuzzy
+msgid "Pinned"
+msgstr "Disemat"
+
 #. Said once something is not kept at the top any more
 #, fuzzy
 msgid "Unpinned"
@@ -4304,11 +4327,6 @@ msgstr "Benarkan Bloodcast Melihat Tetingkap"
 msgid "Minimized"
 msgstr "Diminimumkan"
 
-#. A heading and a remark: what is kept at the top
-#, fuzzy
-msgid "Pinned"
-msgstr "Disemat"
-
 #. A heading above web searches, when nothing was found
 #, fuzzy
 msgid "Look elsewhere"
@@ -4742,9 +4760,31 @@ msgstr "Simpan imej"
 msgid "The newest ones, up to {1} MB together"
 msgstr "Yang terbaharu, sehingga {1} MB kesemuanya"
 
+msgid "Never"
+msgstr "Tidak sekali-kali"
+
 #, fuzzy
 msgid "Forget each copy"
 msgstr "Lupakan setiap salinan"
+
+msgid "Keep after quitting"
+msgstr "Simpan selepas ditutup"
+
+msgid "It did not work. Choose Nothing, then this again"
+msgstr "Tidak berjaya. Pilih Tiada, kemudian ini sekali lagi"
+
+msgid "Nothing"
+msgstr "Tiada"
+
+msgid "Pinned copies"
+msgstr "Salinan yang disemat"
+
+#, fuzzy
+msgid "Copies stay in memory and are never saved to disk."
+msgstr "Salinan kekal dalam memori dan tidak pernah disimpan ke cakera."
+
+msgid "What is kept is saved encrypted, with its key where your passwords are. Choosing Nothing deletes it."
+msgstr "Yang disimpan disulitkan, dengan kuncinya di tempat kata laluan anda. Memilih Tiada akan memadamnya."
 
 #, fuzzy
 msgid "No apps"
@@ -4758,10 +4798,6 @@ msgstr "Kosongkan sejarah"
 #, fuzzy
 msgid "{1}. Pinned ones stay"
 msgstr "{1}. Yang disemat akan kekal"
-
-#, fuzzy
-msgid "Copies stay in memory and are never saved to disk."
-msgstr "Salinan kekal dalam memori dan tidak pernah disimpan ke cakera."
 
 #, fuzzy
 msgid "Never keep copies from"
@@ -6094,6 +6130,10 @@ msgstr[0] "Senarai ini berusia {1} hari"
 msgid "Try Again"
 msgstr "Cuba Lagi"
 
+#. What Return does where nothing is selected, or `""`.
+msgid "Look Inside Files"
+msgstr "Cari di Dalam Fail"
+
 #, fuzzy
 msgid "Still reading your screenshots"
 msgstr "Masih membaca tangkapan skrin anda"
@@ -6158,6 +6198,14 @@ msgstr "Tiada apa-apa yang berjalan"
 msgid "Install one, such as Noto Color Emoji"
 msgstr "Pasang satu, seperti Noto Color Emoji"
 
+msgid "Type a word that is in a document or another text"
+msgstr "Taip perkataan yang ada dalam dokumen atau teks lain"
+
+#. {1} is a name or a text of the user’s, left as it is: head_of(s.query.trim(), 30u64)
+#. {2} is words that are translated as well: s.os.press("⌘P")
+msgid "No file has “{1}” in it. Press {2} to look by name"
+msgstr "Tiada fail yang mengandungi “{1}”. Tekan {2} untuk mencari mengikut nama"
+
 #. {1} is words that are translated as well: filter_name(s)
 #. {2} is words that are translated as well: s.os.press("⌘P")
 #, fuzzy
@@ -6216,6 +6264,9 @@ msgstr "Sambung semula dari ikon dalam dulang sistem"
 #, fuzzy
 msgid "What you copy appears here. It is never saved to disk"
 msgstr "Apa yang anda salin muncul di sini. Tidak pernah disimpan ke cakera"
+
+msgid "What you copy appears here"
+msgstr "Apa yang anda salin muncul di sini"
 
 #, fuzzy
 msgid "Type a name to look for older ones"
@@ -6608,6 +6659,10 @@ msgid "There is no window in front"
 msgstr "Tiada tetingkap di hadapan"
 
 #, fuzzy
+msgid "Choose an app whose copies Bloodcast should never keep."
+msgstr "Pilih app yang salinannya tidak patut disimpan oleh Bloodcast."
+
+#, fuzzy
 msgid "Icon of Bloodcast"
 msgstr "Ikon Bloodcast"
 
@@ -6661,10 +6716,6 @@ msgstr "Taip, kemudian Return"
 #, fuzzy
 msgid "Search settings"
 msgstr "Cari seting"
-
-#, fuzzy
-msgid "Choose an app whose copies Bloodcast should never keep."
-msgstr "Pilih app yang salinannya tidak patut disimpan oleh Bloodcast."
 
 #. {1} is a name or a text of the user’s, left as it is: a name or a problem
 #, fuzzy

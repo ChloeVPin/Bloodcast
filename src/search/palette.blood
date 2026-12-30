@@ -351,6 +351,8 @@ pub struct State {
     pub row_failed: Option<RowLine> = .None
     pub system: Vec<SystemEntry> = []
     pub clipboard: Vec<Clip> = []
+    /// Which of them are on the disk, if the user wants that.
+    pub kept: KeptCopies = KeptCopies {}
     /// How many pictures it had when the native side was last told which to keep.
     pub pictures: u64 = 0
     pub results: Vec<ResultItem> = []
@@ -1249,7 +1251,7 @@ priv fn can_favor(item: ResultItem) -> bool { item.key.len() > 0u64 && !item.key
 priv fn toggle_favorite(mut s: State, item: ResultItem) {
     if item.kind is .Clipboard {
         let problem = flip_pin(mut s.clipboard, item.source)
-        if problem.len() > 0u64 { complain(mut s, problem) } else { say(mut s, if s.clipboard[item.source].pin > 0u64 { "Pinned until Bloodcast quits" } else { "Unpinned" }) }
+        if problem.len() > 0u64 { complain(mut s, problem) } else { say(mut s, if s.clipboard[item.source].pin > 0u64 { if s.prefs.keep_copies == "no" { "Pinned until Bloodcast quits" } else { "Pinned" } } else { "Unpinned" }) }
         rebuild(mut s)
         let _ = follow(mut s, item)
         return
@@ -1871,22 +1873,6 @@ pub fn change_clips(mut s: State, change: |mut Vec<Clip>| -> ()) {
     if at is .Some(i) { s.sel = i }
     if s.menu.about is .Some(_) { if at is .Some(i) { s.menu.about = s.results.get_cloned(i) } else { close_menu(mut s) } }
     if seen { reveal_selection(mut s) }
-}
-
-/// Keep `text`, which Bloodcast copied for the user, among the copies: an answer may be wanted again. What is there
-/// already stays where it is while the history is open, and a password stays out.
-pub fn remember_copy(mut s: State, text: str) {
-    if !s.prefs.clipboard || s.paused || text.len() > MAX_IMAGE_BYTES || is_hidden(s, text) { return }
-    if s.mode is .Clipboard && s.clipboard.any(|c| !c.files && c.text == text) { return }
-    // It looks as it did when it was chosen from the history.
-    let was = s.clipboard.find_index(|c| c.style != 0u64 && c.text == text)
-    if was is .Some(i) { update(mut s, .StyledCaptured { text: text.clone(), from: "Bloodcast", style: s.clipboard[i].style, bytes: s.clipboard[i].style_bytes }) } else { update(mut s, .ClipboardCaptured { text: text.clone(), from: "Bloodcast" }) }
-}
-
-/// The same for the files at `paths`.
-pub fn remember_files(mut s: State, paths: str) {
-    if !s.prefs.clipboard || s.paused || (s.mode is .Clipboard && s.clipboard.any(|c| c.files && c.text == paths)) { return }
-    update(mut s, .FilesCaptured { paths: paths.clone(), from: "Bloodcast" })
 }
 
 /// Take a new app list. Nothing moves when it is the same as before.

@@ -32,7 +32,7 @@ test "a change can be taken back and made again, on the page where it was made" 
     assert s.prefs.web == "kagi" && s.prefs.clip_hours == 8 && s.pane.page is .Search
     // A new change ends what could be made again.
     update(mut s, .Pane(.Undo))
-    update(mut s, .Pane(.LookIn("mac")))
+    update(mut s, .Pane(.Set { name: "files_in", value: "mac" }))
     update(mut s, .Pane(.Redo))
     assert s.prefs.web == "google" && s.prefs.files_in == "mac"
 }

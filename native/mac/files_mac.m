@@ -25,11 +25,14 @@ static CFAbsoluteTime g_first_since;
 
 #pragma mark Looking for files
 
-static dispatch_queue_t search_queue(void) {
-    static dispatch_queue_t q;
+// To look inside files can take seconds, and nobody who looks for a name should wait for that.
+static dispatch_queue_t search_queue(bool inside) {
+    static dispatch_queue_t q[2];
     static dispatch_once_t once;
-    dispatch_once(&once, ^{ q = dispatch_queue_create("bloodcast.search", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INITIATED, 0)); });
-    return q;
+    dispatch_once(&once, ^{
+        for (int i = 0; i < 2; i++) q[i] = dispatch_queue_create("bloodcast.search", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INITIATED, 0));
+    });
+    return q[inside];
 }
 
 static NSString *quoted(NSString *word) {
@@ -118,7 +121,8 @@ CF_RETURNS_RETAINED static MDQueryRef newest_first(NSString *condition, NSArray 
 
 static NSString *line_for(NSString *path, char kind, NSDate *when, long long size) {
     static NSDateFormatter *time, *day;
-    if (!time) {
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
         time = [NSDateFormatter new];
         time.dateStyle = NSDateFormatterNoStyle;
         time.timeStyle = NSDateFormatterShortStyle;
@@ -126,9 +130,11 @@ static NSString *line_for(NSString *path, char kind, NSDate *when, long long siz
         day.dateStyle = NSDateFormatterFullStyle;
         day.timeStyle = NSDateFormatterNoStyle;
         day.doesRelativeDateFormatting = YES;
-    }
+    });
     return [NSString stringWithFormat:@"%@\t%c\t%lld\t%lld\t%@\t%@", path, kind, (long long)when.timeIntervalSince1970, size, [time stringFromDate:when], [day stringFromDate:when]];
 }
+
+static void look_in(MDQueryRef q, NSString *place) { MDQuerySetSearchScope(q, (__bridge CFArrayRef)(scope_for(place) ?: @[(__bridge id)kMDQueryScopeComputer]), 0); }
 
 static NSArray<NSString *> *find_files(NSString *query, char kind, NSString *place, NSUInteger most) {
     NSArray<NSString *> *words = words_in(query);
@@ -146,9 +152,7 @@ static NSArray<NSString *> *find_files(NSString *query, char kind, NSString *pla
     MDQueryRef q = newest_first([all componentsJoinedByString:@" && "], values, words.count || only ? kMDItemFSContentChangeDate : kMDItemLastUsedDate);
     if (!q) return @[];
     NSArray<NSString *> *places = [place componentsSeparatedByString:@"\x1F"];
-    NSArray *scope = scope_for(places[0]);
-    if (scope) MDQuerySetSearchScope(q, (__bridge CFArrayRef)scope, 0);
-    else MDQuerySetSearchScope(q, (__bridge CFArrayRef)@[(__bridge id)kMDQueryScopeComputer], 0);
+    look_in(q, places[0]);
     NSMutableArray<NSString *> *out = [NSMutableArray array];
     if (MDQueryExecute(q, kMDQuerySynchronous)) {
         CFIndex n = MDQueryGetResultCount(q);
@@ -176,6 +180,36 @@ static NSArray<NSString *> *find_files(NSString *query, char kind, NSString *pla
         }
     }
     CFRelease(q);
+    return out;
+}
+
+static _Atomic uint64_t g_asked;
+
+// Files that have every word in them, those that were changed last first. It ends when something newer than `mine` was asked for.
+static NSArray<NSString *> *find_inside(NSString *query, NSString *place, uint64_t mine) {
+    NSMutableArray<NSString *> *all = [NSMutableArray arrayWithObject:@"kMDItemContentTypeTree != \"com.apple.application\""], *out = [NSMutableArray array];
+    for (NSString *w in words_in(query)) [all addObject:[NSString stringWithFormat:@"kMDItemTextContent == \"%@*\"cdw", quoted(w)]];
+    NSArray<NSString *> *places = [place componentsSeparatedByString:@"\x1F"];
+    // A common word is in tens of thousands, which takes seconds. The newest few thousand nearly always have enough.
+    for (CFIndex most = 5000; out.count < kListed && most <= kGather && atomic_load(&g_asked) == mine; most *= 10) {
+        MDQueryRef q = all.count > 1 ? newest_first([all componentsJoinedByString:@" && "], nil, kMDItemFSContentChangeDate) : NULL;
+        if (!q) break;
+        MDQuerySetMaxCount(q, most);
+        look_in(q, places[0]);
+        [out removeAllObjects];
+        CFIndex n = MDQueryExecute(q, kMDQuerySynchronous) ? MDQueryGetResultCount(q) : 0;
+        for (CFIndex i = 0; i < n && out.count < kListed && atomic_load(&g_asked) == mine; i++) {
+            @autoreleasepool {
+                MDItemRef item = (MDItemRef)MDQueryGetResultAtIndex(q, i);
+                NSString *path = CFBridgingRelease(MDItemCopyAttribute(item, kMDItemPath));
+                if (!path || is_clutter(path) || is_left_out(path, places) || [path containsString:@"\t"] || [path containsString:@"\n"]) continue;
+                NSDate *changed = CFBridgingRelease(MDItemCopyAttribute(item, kMDItemFSContentChangeDate));
+                NSNumber *size = CFBridgingRelease(MDItemCopyAttribute(item, kMDItemFSSize));
+                [out addObject:line_for(path, kind_of(CFBridgingRelease(MDItemCopyAttribute(item, kMDItemContentTypeTree))), changed, size.longLongValue)];
+            }
+        }
+        CFRelease(q);
+    }
     return out;
 }
 
@@ -225,23 +259,23 @@ static NSArray<NSString *> *find_screenshots(NSString *query, bool read, uint64_
     return out;
 }
 
-static _Atomic uint64_t g_asked;
 // Counts how often the texts were let go, so that a search or a reading that was under way then keeps nothing.
 static _Atomic uint64_t g_forgotten;
 static NSString *g_found;
 
 // Looks for files, in the background. `what` is, line by line: "files", "few" or "screenshots", what kind of
-// file as a letter or "-", the place with what is left out there behind 0x1F, whether to read the text in screenshots, and the query. A newer request
-// takes the place of an older one. The outcome comes through `bloodcast_found`.
+// file as a letter, "-" for any or "w" for the words in it, the place with what is left out there behind 0x1F, whether to read the text in screenshots, and the query. A newer request
+// takes the place of an older one, and an empty one only ends that. The outcome comes through `bloodcast_found`.
 void bloodcast_look_for(const uint8_t *what, size_t len) {
     NSArray<NSString *> *p = [bloodcast_text_of(what, len) componentsSeparatedByString:@"\n"];
-    if (p.count < 5) return;
     uint64_t mine = atomic_fetch_add(&g_asked, 1) + 1, since = g_forgotten;
-    dispatch_async(search_queue(), ^{
+    if (p.count < 5) return;
+    dispatch_async(search_queue([p[1] isEqualToString:@"w"]), ^{
         if (atomic_load(&g_asked) != mine) return;
         @autoreleasepool {
             if ([p[0] isEqualToString:@"screenshots"]) load_texts(since);
             NSArray<NSString *> *lines = [p[0] isEqualToString:@"screenshots"] ? find_screenshots(p[4], [p[3] isEqualToString:@"1"], since)
+                : [p[1] isEqualToString:@"w"] ? find_inside(p[4], p[2], mine)
                 : find_files(p[4], [p[1] isEqualToString:@"-"] ? 0 : (char)[p[1] characterAtIndex:0], p[2], [p[0] isEqualToString:@"few"] ? 5 : kListed);
             NSString *all = [[@[[p componentsJoinedByString:@"\t"]] arrayByAddingObjectsFromArray:lines] componentsJoinedByString:@"\n"];
             dispatch_async(dispatch_get_main_queue(), ^{

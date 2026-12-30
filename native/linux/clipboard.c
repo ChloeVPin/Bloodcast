@@ -931,6 +931,15 @@ void bloodcast_clipboard_pack(Text *out) {
     for (size_t i = 0; i < picture_count; i++) pack_bytes(out, pictures[i].bytes, pictures[i].len);
 }
 
+void bloodcast_pictures_unpack(const uint8_t *bytes, size_t len) {
+    const uint8_t *at = bytes, *end = bytes + len;
+    uint64_t size;
+    for (const uint8_t *one; (one = cut(&at, end, &size));) {
+        uint8_t *copy = malloc(size + 1);
+        if (copy) memcpy(copy, one, size), keep_picture(copy, size);
+    }
+}
+
 void bloodcast_clipboard_unpack(const uint8_t *bytes, size_t len) {
     const uint8_t *at = bytes, *end = bytes + len;
     uint64_t count, kind_len, part_len;
@@ -948,10 +957,7 @@ void bloodcast_clipboard_unpack(const uint8_t *bytes, size_t len) {
         add_part(name, part, part_len);
         free(name);
     }
-    for (const uint8_t *png; (png = cut(&at, end, &part_len));) {
-        uint8_t *copy = malloc(part_len + 1);
-        if (copy) memcpy(copy, png, part_len), keep_picture(copy, part_len);
-    }
+    bloodcast_pictures_unpack(at, (size_t)(end - at));
     if (!open_any()) return;
     // Unless somebody copied something in between, it is ours again.
     if (part_count && !(device ? offer != NULL : owner != 0 && !kept_by_desktop()) && own()) changes--;

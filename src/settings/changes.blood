@@ -29,6 +29,7 @@ const QUIET_NS: i64 = 500000000
 fn settings_lines(p: Prefs) -> Vec<(str, str)> {
     let out: Vec<(str, str)> = [(w.name(), if p.is_on(w) { "on" } else { "off" }) for w in SWITCHES]
     out.push(("clipboard_hours", "${p.clip_hours}"))
+    out.push(("clipboard_keep", p.keep_copies.clone()))
     out.push(("clipboard_skip", std.text.join(p.skip, ", ")))
     out.push(("files_in", p.files_in.clone()))
     out.push(("files_skip", std.text.join(p.leave_out, ":")))

@@ -2280,6 +2280,10 @@ msgstr "Ήχος"
 msgid "Archives"
 msgstr "Συμπιεσμένα αρχεία"
 
+#. What a view can be narrowed to, as the filter's value and its name. The first one is everything.
+msgid "Inside Files"
+msgstr "Μέσα σε αρχεία"
+
 #. Above a list of versions to choose from
 #, fuzzy
 msgid "Version"
@@ -2646,6 +2650,20 @@ msgstr "Το αρχείο διαβάζεται σε αυτό το Mac. Βλέπ�
 #, fuzzy
 msgid "The file is read on this computer. You see what would change before anything does."
 msgstr "Το αρχείο διαβάζεται σε αυτόν τον υπολογιστή. Βλέπετε τι θα αλλάξει πριν αλλάξει οτιδήποτε."
+
+msgid "The system gave out no key for your copies, so none are kept"
+msgstr "Το σύστημα δεν έδωσε κλειδί για τα αντίγραφά σας, οπότε δεν διατηρείται κανένα"
+
+msgid "Could not read or write the kept copies"
+msgstr "Δεν ήταν δυνατή η ανάγνωση ή η εγγραφή των αντιγράφων που διατηρούνται"
+
+#. Go on with reading and writing them, and delete them when they are not wanted any more.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+msgid "Could not delete the kept copies. Delete the file “copies” in {1}"
+msgstr "Δεν ήταν δυνατή η διαγραφή των αντιγράφων που διατηρούνται. Διαγράψτε το αρχείο “copies” στο {1}"
+
+msgid "The kept copies were damaged and are gone"
+msgstr "Τα αντίγραφα που διατηρούνταν ήταν κατεστραμμένα και χάθηκαν"
 
 #. What the user is told of `need` before it is installed.
 msgid "Find devices in your network"
@@ -3762,6 +3780,11 @@ msgstr "Επεξεργασία script"
 msgid "Pinned until Bloodcast quits"
 msgstr "Καρφιτσώθηκε μέχρι να τερματιστεί το Bloodcast"
 
+#. A heading and a remark: what is kept at the top
+#, fuzzy
+msgid "Pinned"
+msgstr "Καρφιτσωμένα"
+
 #. Said once something is not kept at the top any more
 #, fuzzy
 msgid "Unpinned"
@@ -4337,11 +4360,6 @@ msgstr "Επιτρέψτε στο Bloodcast να βλέπει παράθυρα"
 msgid "Minimized"
 msgstr "Ελαχιστοποιημένο"
 
-#. A heading and a remark: what is kept at the top
-#, fuzzy
-msgid "Pinned"
-msgstr "Καρφιτσωμένα"
-
 #. A heading above web searches, when nothing was found
 #, fuzzy
 msgid "Look elsewhere"
@@ -4781,9 +4799,31 @@ msgstr "Διατήρηση εικόνων"
 msgid "The newest ones, up to {1} MB together"
 msgstr "Οι πιο πρόσφατες, έως {1} MB συνολικά"
 
+msgid "Never"
+msgstr "Ποτέ"
+
 #, fuzzy
 msgid "Forget each copy"
 msgstr "Αυτόματη διαγραφή στοιχείων"
+
+msgid "Keep after quitting"
+msgstr "Διατήρηση μετά τον τερματισμό"
+
+msgid "It did not work. Choose Nothing, then this again"
+msgstr "Δεν πέτυχε. Επιλέξτε «Τίποτα» και μετά ξανά αυτό"
+
+msgid "Nothing"
+msgstr "Τίποτα"
+
+msgid "Pinned copies"
+msgstr "Καρφιτσωμένα αντίγραφα"
+
+#, fuzzy
+msgid "Copies stay in memory and are never saved to disk."
+msgstr "Όσα αντιγράφετε μένουν στη μνήμη και δεν αποθηκεύονται ποτέ στον δίσκο."
+
+msgid "What is kept is saved encrypted, with its key where your passwords are. Choosing Nothing deletes it."
+msgstr "Ό,τι διατηρείται αποθηκεύεται κρυπτογραφημένο, με το κλειδί εκεί όπου είναι τα συνθηματικά σας. Η επιλογή «Τίποτα» το διαγράφει."
 
 #, fuzzy
 msgid "No apps"
@@ -4797,10 +4837,6 @@ msgstr "Εκκαθάριση ιστορικού"
 #, fuzzy
 msgid "{1}. Pinned ones stay"
 msgstr "{1}. Τα καρφιτσωμένα μένουν"
-
-#, fuzzy
-msgid "Copies stay in memory and are never saved to disk."
-msgstr "Όσα αντιγράφετε μένουν στη μνήμη και δεν αποθηκεύονται ποτέ στον δίσκο."
 
 #, fuzzy
 msgid "Never keep copies from"
@@ -6138,6 +6174,10 @@ msgstr[1] "Η λίστα είναι {1} ημερών"
 msgid "Try Again"
 msgstr "Δοκιμή ξανά"
 
+#. What Return does where nothing is selected, or `""`.
+msgid "Look Inside Files"
+msgstr "Αναζήτηση μέσα σε αρχεία"
+
 #, fuzzy
 msgid "Still reading your screenshots"
 msgstr "Τα στιγμιότυπα οθόνης διαβάζονται ακόμη"
@@ -6202,6 +6242,14 @@ msgstr "Δεν εκτελείται τίποτα"
 msgid "Install one, such as Noto Color Emoji"
 msgstr "Εγκαταστήστε μία, όπως τη Noto Color Emoji"
 
+msgid "Type a word that is in a document or another text"
+msgstr "Πληκτρολογήστε μια λέξη που υπάρχει σε έγγραφο ή άλλο κείμενο"
+
+#. {1} is a name or a text of the user’s, left as it is: head_of(s.query.trim(), 30u64)
+#. {2} is words that are translated as well: s.os.press("⌘P")
+msgid "No file has “{1}” in it. Press {2} to look by name"
+msgstr "Κανένα αρχείο δεν περιέχει “{1}”. Πατήστε {2} για αναζήτηση με το όνομα"
+
 #. {1} is words that are translated as well: filter_name(s)
 #. {2} is words that are translated as well: s.os.press("⌘P")
 #, fuzzy
@@ -6260,6 +6308,9 @@ msgstr "Συνεχίστε το από το εικονίδιο στην περι
 #, fuzzy
 msgid "What you copy appears here. It is never saved to disk"
 msgstr "Ό,τι αντιγράφετε εμφανίζεται εδώ. Δεν αποθηκεύεται ποτέ στον δίσκο"
+
+msgid "What you copy appears here"
+msgstr "Ό,τι αντιγράφετε εμφανίζεται εδώ"
 
 #, fuzzy
 msgid "Type a name to look for older ones"
@@ -6652,6 +6703,10 @@ msgid "There is no window in front"
 msgstr "Δεν υπάρχει ενεργό παράθυρο"
 
 #, fuzzy
+msgid "Choose an app whose copies Bloodcast should never keep."
+msgstr "Επιλέξτε μια εφαρμογή από την οποία το Bloodcast δεν θα κρατά ποτέ όσα αντιγράφετε."
+
+#, fuzzy
 msgid "Icon of Bloodcast"
 msgstr "Εικονίδιο του Bloodcast"
 
@@ -6705,10 +6760,6 @@ msgstr "Γράψτε το και πατήστε Return"
 #, fuzzy
 msgid "Search settings"
 msgstr "Αναζήτηση ρυθμίσεων"
-
-#, fuzzy
-msgid "Choose an app whose copies Bloodcast should never keep."
-msgstr "Επιλέξτε μια εφαρμογή από την οποία το Bloodcast δεν θα κρατά ποτέ όσα αντιγράφετε."
 
 #. {1} is a name or a text of the user’s, left as it is: a name or a problem
 #, fuzzy

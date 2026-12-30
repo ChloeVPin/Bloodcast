@@ -2250,6 +2250,10 @@ msgstr "Âm thanh"
 msgid "Archives"
 msgstr "Tệp nén"
 
+#. What a view can be narrowed to, as the filter's value and its name. The first one is everything.
+msgid "Inside Files"
+msgstr "Bên trong tệp"
+
 #. Above a list of versions to choose from
 #, fuzzy
 msgid "Version"
@@ -2614,6 +2618,20 @@ msgstr "Tệp được đọc trên máy Mac này. Bạn sẽ thấy những gì
 #, fuzzy
 msgid "The file is read on this computer. You see what would change before anything does."
 msgstr "Tệp được đọc trên máy tính này. Bạn sẽ thấy những gì sắp thay đổi trước khi thực hiện."
+
+msgid "The system gave out no key for your copies, so none are kept"
+msgstr "Hệ thống không cấp khóa cho các mục đã sao chép nên không mục nào được giữ"
+
+msgid "Could not read or write the kept copies"
+msgstr "Không đọc hoặc ghi được các mục đã giữ"
+
+#. Go on with reading and writing them, and delete them when they are not wanted any more.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+msgid "Could not delete the kept copies. Delete the file “copies” in {1}"
+msgstr "Không xóa được các mục đã giữ. Hãy xóa tệp “copies” trong {1}"
+
+msgid "The kept copies were damaged and are gone"
+msgstr "Các mục đã giữ bị hỏng và không còn nữa"
 
 #. What the user is told of `need` before it is installed.
 msgid "Find devices in your network"
@@ -3730,6 +3748,11 @@ msgstr "Sửa tập lệnh"
 msgid "Pinned until Bloodcast quits"
 msgstr "Ghim đến khi thoát Bloodcast"
 
+#. A heading and a remark: what is kept at the top
+#, fuzzy
+msgid "Pinned"
+msgstr "Đã ghim"
+
 #. Said once something is not kept at the top any more
 #, fuzzy
 msgid "Unpinned"
@@ -4298,11 +4321,6 @@ msgstr "Cho phép Bloodcast xem các cửa sổ"
 msgid "Minimized"
 msgstr "Đã thu nhỏ"
 
-#. A heading and a remark: what is kept at the top
-#, fuzzy
-msgid "Pinned"
-msgstr "Đã ghim"
-
 #. A heading above web searches, when nothing was found
 #, fuzzy
 msgid "Look elsewhere"
@@ -4737,9 +4755,31 @@ msgstr "Giữ hình ảnh"
 msgid "The newest ones, up to {1} MB together"
 msgstr "Các hình ảnh mới nhất, tổng cộng tối đa {1} MB"
 
+msgid "Never"
+msgstr "Không bao giờ"
+
 #, fuzzy
 msgid "Forget each copy"
 msgstr "Quên mục sao chép"
+
+msgid "Keep after quitting"
+msgstr "Giữ sau khi thoát"
+
+msgid "It did not work. Choose Nothing, then this again"
+msgstr "Không được. Hãy chọn Không giữ, rồi chọn lại mục này"
+
+msgid "Nothing"
+msgstr "Không giữ"
+
+msgid "Pinned copies"
+msgstr "Các mục đã ghim"
+
+#, fuzzy
+msgid "Copies stay in memory and are never saved to disk."
+msgstr "Các mục đã sao chép chỉ nằm trong bộ nhớ, không bao giờ được lưu vào ổ đĩa."
+
+msgid "What is kept is saved encrypted, with its key where your passwords are. Choosing Nothing deletes it."
+msgstr "Những gì được giữ sẽ lưu ở dạng mã hóa, với khóa nằm ở nơi chứa mật khẩu của bạn. Chọn Không giữ sẽ xóa chúng."
 
 #, fuzzy
 msgid "No apps"
@@ -4753,10 +4793,6 @@ msgstr "Xóa lịch sử"
 #, fuzzy
 msgid "{1}. Pinned ones stay"
 msgstr "{1}. Các mục đã ghim được giữ lại"
-
-#, fuzzy
-msgid "Copies stay in memory and are never saved to disk."
-msgstr "Các mục đã sao chép chỉ nằm trong bộ nhớ, không bao giờ được lưu vào ổ đĩa."
 
 #, fuzzy
 msgid "Never keep copies from"
@@ -6089,6 +6125,10 @@ msgstr[0] "Danh sách đã {1} ngày tuổi"
 msgid "Try Again"
 msgstr "Thử lại"
 
+#. What Return does where nothing is selected, or `""`.
+msgid "Look Inside Files"
+msgstr "Tìm bên trong tệp"
+
 #, fuzzy
 msgid "Still reading your screenshots"
 msgstr "Vẫn đang đọc ảnh chụp màn hình"
@@ -6153,6 +6193,14 @@ msgstr "Không có gì đang chạy"
 msgid "Install one, such as Noto Color Emoji"
 msgstr "Hãy cài đặt một phông, chẳng hạn Noto Color Emoji"
 
+msgid "Type a word that is in a document or another text"
+msgstr "Nhập một từ có trong tài liệu hoặc văn bản khác"
+
+#. {1} is a name or a text of the user’s, left as it is: head_of(s.query.trim(), 30u64)
+#. {2} is words that are translated as well: s.os.press("⌘P")
+msgid "No file has “{1}” in it. Press {2} to look by name"
+msgstr "Không có tệp nào chứa “{1}”. Nhấn {2} để tìm theo tên"
+
 #. {1} is words that are translated as well: filter_name(s)
 #. {2} is words that are translated as well: s.os.press("⌘P")
 #, fuzzy
@@ -6211,6 +6259,9 @@ msgstr "Tiếp tục từ biểu tượng trong khay hệ thống"
 #, fuzzy
 msgid "What you copy appears here. It is never saved to disk"
 msgstr "Những gì bạn sao chép sẽ hiện ở đây và không bao giờ được lưu vào ổ đĩa"
+
+msgid "What you copy appears here"
+msgstr "Những gì bạn sao chép sẽ hiện ở đây"
 
 #, fuzzy
 msgid "Type a name to look for older ones"
@@ -6603,6 +6654,10 @@ msgid "There is no window in front"
 msgstr "Không có cửa sổ nào phía trước"
 
 #, fuzzy
+msgid "Choose an app whose copies Bloodcast should never keep."
+msgstr "Chọn ứng dụng mà Bloodcast không được giữ nội dung sao chép từ đó."
+
+#, fuzzy
 msgid "Icon of Bloodcast"
 msgstr "Biểu tượng của Bloodcast"
 
@@ -6656,10 +6711,6 @@ msgstr "Gõ rồi nhấn Return"
 #, fuzzy
 msgid "Search settings"
 msgstr "Tìm kiếm cài đặt"
-
-#, fuzzy
-msgid "Choose an app whose copies Bloodcast should never keep."
-msgstr "Chọn ứng dụng mà Bloodcast không được giữ nội dung sao chép từ đó."
 
 #. {1} is a name or a text of the user’s, left as it is: a name or a problem
 #, fuzzy

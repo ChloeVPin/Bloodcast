@@ -4,7 +4,7 @@
 
 A small launcher for macOS and Linux, written in [Blood](https://github.com/anomalyco/blood), with Liquid Glass. It opens apps, answers what you type, keeps your clipboard history, finds files and screenshots, moves windows, and runs your own commands.
 
-**What you copy stays in memory, on your computer.** Bloodcast never writes it to disk and never sends it anywhere.
+**What you copy stays in memory, on your computer.** Bloodcast never sends it anywhere, and writes it to disk only if you turn that on, encrypted.
 
 ## Install
 

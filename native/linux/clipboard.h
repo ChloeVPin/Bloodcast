@@ -7,6 +7,8 @@ const uint8_t *bloodcast_picture(uint64_t id, size_t *len);
 // What a new Bloodcast gets from the one it replaces: the pictures, and what lies on the clipboard when that is ours.
 void bloodcast_clipboard_pack(Text *out);
 void bloodcast_clipboard_unpack(const uint8_t *bytes, size_t len);
+// Keeps pictures that were packed, each with its length before it.
+void bloodcast_pictures_unpack(const uint8_t *bytes, size_t len);
 // Whether apps in a sandbox can be handed files, and the key with which one app gets those at `paths`, one on a line. To
 // free, or NULL. It is good for one time (transfer.c).
 bool bloodcast_can_transfer(void);

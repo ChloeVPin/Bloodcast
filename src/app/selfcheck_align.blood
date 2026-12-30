@@ -21,6 +21,8 @@ fn astray(s: State, w: ui.Scene<Msg>) -> Vec<str> {
     let shown = w.slab.shown
     let menu = if s.menu.open && !s.menu.drops { w.rect_of(menu_id()) ?? ui.Rect.zero() } else { ui.Rect.zero() }
     let pane = if s.mode.has_preview() && s.results.len() > 0u64 { NARROW_W } else { WIN_W }
+    // What is written before its title lies behind the menu.
+    let within = s.menu.title.len() == 0u64
     for i in 0..d.len() {
         if !(d.kind[i] is .Text) || d.text_len[i] == 0u32 || d.font[i].align is .Center { continue }
         let r = shown.presented[i]
@@ -32,7 +34,8 @@ fn astray(s: State, w: ui.Scene<Msg>) -> Vec<str> {
         let said = std.text.from_utf8_lossy(d.bytes.view_of()[from..from + d.text_len[i].to_u64()])
         if r.x < INSET - ALIGN_SLACK || end > WIN_W - INSET + ALIGN_SLACK { out.push("\"$said\" goes from ${r.x} to $end, over the margin") }
         if menu.w > 0.0 && r.x >= menu.x && end <= menu.x + menu.w && r.y >= menu.y && r.y + r.h <= menu.y + menu.h {
-            if strays(r.x, menu.x + ROW_PAD) { out.push("\"$said\" begins at ${r.x} in the menu at ${menu.x}") }
+            within = within || said == said_menu_title(s)
+            if within && strays(r.x, menu.x + ROW_PAD) { out.push("\"$said\" begins at ${r.x} in the menu at ${menu.x}") }
         } else if menu.w <= 0.0 && r.x > pane && r.y > HEADER_H && r.y < WIN_H - FOOTER_H {
             if strays(r.x, pane + ROW_PAD) && strays(end, WIN_W - INSET) { out.push("\"$said\" goes from ${r.x} to $end in the pane at $pane") }
         }

@@ -150,7 +150,7 @@ On a Mac, Cmd+K also moves an app to the Trash, after a question. An open app is
 
 The last 60 copies, with a preview and the app each came from. Type the name of an app to see what was copied there, or `safari bread` for what of it is about bread. Text is pasted the way it looked where you copied it, with its links, lists and bold words, and Cmd+K has Paste as Plain Text. Images count too, and so do texts over 100 KB, the newest ones up to 16 MB together. So do files copied in the Finder or another file manager. Of those only the place is remembered: one that was moved or deleted since can’t be pasted. In Settings you can turn it off, leave out images or some apps, or have it forget each copy after an hour, 8 hours, a day or a week.
 
-Cmd+F pins a copy, up to 40. Pinned ones stay on top and don't expire, until Bloodcast quits. To keep a copy for good, choose Save as Snippet, Save as Note or Save as Link in Cmd+K.
+Cmd+F pins a copy, up to 40. Pinned ones stay on top and don't expire. All of them go when Bloodcast quits, unless you choose otherwise: with Keep after quitting in Settings, Clipboard, your pinned copies or all of them are there again after a restart. To keep a copy for good, choose Save as Snippet, Save as Note or Save as Link in Cmd+K.
 
 Paste As in Cmd+K turns a copy or a snippet into something else first: `UPPERCASE`, `Title Case`, `snake_case`, sorted lines, everything on one line, indented JSON, URL-encoded, Base64, or a color as RGB or HSL. The copy itself stays as it is. Copy Text in Image reads the text in a copied image, line by line.
 
@@ -158,7 +158,7 @@ Paste As in Cmd+K turns a copy or a snippet into something else first: `UPPERCAS
 
 ## Files and screenshots
 
-Files finds what Spotlight knows, by name. Choose where to look in Settings, Files, and add folders whose files should never show, such as the one with your code. Screenshots shows those taken with macOS, and finds them by name, by day such as `yesterday`, or by the text in them. The first time, macOS needs about a minute to get ready for that.
+Files finds what Spotlight knows, by name. To find files by the words in them, press Cmd+P and choose Inside Files, or press Return when no name matches. The ones changed last come first. On Linux this reads plain texts of up to 1 MB as you search, and no PDFs or office documents. Choose where to look in Settings, Files, and add folders whose files should never show, such as the one with your code. Screenshots shows those taken with macOS, and finds them by name, by day such as `yesterday`, or by the text in them. The first time, macOS needs about a minute to get ready for that.
 
 Return opens a file, and pastes or copies a screenshot. Cmd+K has the rest, such as Open With, Rename, Copy Text in Image and Move to Trash. For a folder, Look Inside lists what is in it.
 
@@ -314,7 +314,7 @@ What’s New gets the published release notes from GitHub, only when you open it
 
 Convert currencies in Settings, Search is off at first. While it is on, Bloodcast gets one public table of exchange rates from [Frankfurter](https://frankfurter.dev), a free service that puts together the rates of many central banks, once a day. When none come, it tries again after one, two and then every four hours. Frankfurter, and Cloudflare in front of it, see your IP address and nothing of what you type: the converting is done here, through the euro where neither currency is one. The rates are kept in `rates.tsv` in your folder, readable only by your account. Turning it off deletes that file.
 
-What you copy stays in memory and is never written to disk, unless you save it as a snippet or a note. So do the commands you type after a `>`. What a command prints, and the text read in an image you copied, goes to a file without a name, which is gone once you have it. The text in your screenshots is read on your computer and kept in a file only your account can open, on a Mac `~/Library/Caches/io.github.chloevpin.bloodcast/screenshots.tsv`. Turning it off in Settings, Files deletes that file. Anything a password manager marks as secret is never read, or is removed if the mark comes late. A password copied from an app that doesn't mark it stays in the history until you delete it or quit. One that Bloodcast makes up is marked, and never in the history.
+What you copy stays in memory and is never written to disk, unless you save it as a snippet or a note, or turn on Keep after quitting in Settings, Clipboard. Then the copies you chose are also in the file `copies` in your folder, encrypted and readable only by your account. The key is in your keychain, or on Linux in your keyring. That protects them from someone who gets hold of the disk or a backup, and not from other apps that you run. A copy is written about ten seconds after you made it, and one you delete is gone from the file right away. Choosing Nothing deletes the file and the key. The commands you type after a `>` stay in memory, always. What a command prints, and the text read in an image you copied, goes to a file without a name, which is gone once you have it. The text in your screenshots is read on your computer and kept in a file only your account can open, on a Mac `~/Library/Caches/io.github.chloevpin.bloodcast/screenshots.tsv`. Turning it off in Settings, Files deletes that file. Anything a password manager marks as secret is never read, or is removed if the mark comes late. A password copied from an app that doesn't mark it stays in the history until you delete it or quit, and with Keep after quitting it can stay longer. One that Bloodcast makes up is marked, and never in the history.
 
 ## If something doesn't work
 
@@ -325,5 +325,5 @@ What you copy stays in memory and is never written to disk, unless you save it a
 ## Limits
 
 - Currencies: about 150, with rates that are up to a few days old. The answer says from when they are. They are averages, not what a bank or a card charges.
-- Files are found by name, not by what is in them.
+- On Linux, the words in PDFs and office documents are not searched.
 - Lock Screen uses a private macOS call, because there is no public one.

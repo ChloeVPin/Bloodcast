@@ -2311,6 +2311,10 @@ msgstr "Audio"
 msgid "Archives"
 msgstr "Arhive"
 
+#. What a view can be narrowed to, as the filter's value and its name. The first one is everything.
+msgid "Inside Files"
+msgstr "În fișiere"
+
 #. Above a list of versions to choose from
 #, fuzzy
 msgid "Version"
@@ -2679,6 +2683,20 @@ msgstr "Fișierul este citit pe acest Mac. Vedeți ce s-ar schimba înainte să 
 #, fuzzy
 msgid "The file is read on this computer. You see what would change before anything does."
 msgstr "Fișierul este citit pe acest computer. Vedeți ce s-ar schimba înainte să se schimbe ceva."
+
+msgid "The system gave out no key for your copies, so none are kept"
+msgstr "Sistemul nu a dat o cheie pentru copiile dvs., așa că niciuna nu este păstrată"
+
+msgid "Could not read or write the kept copies"
+msgstr "Copiile păstrate nu au putut fi citite sau scrise"
+
+#. Go on with reading and writing them, and delete them when they are not wanted any more.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+msgid "Could not delete the kept copies. Delete the file “copies” in {1}"
+msgstr "Copiile păstrate nu au putut fi șterse. Ștergeți fișierul “copies” din {1}"
+
+msgid "The kept copies were damaged and are gone"
+msgstr "Copiile păstrate erau deteriorate și s-au pierdut"
 
 #. What the user is told of `need` before it is installed.
 msgid "Find devices in your network"
@@ -3795,6 +3813,11 @@ msgstr "Editează scriptul"
 msgid "Pinned until Bloodcast quits"
 msgstr "Fixat până la terminarea Bloodcast"
 
+#. A heading and a remark: what is kept at the top
+#, fuzzy
+msgid "Pinned"
+msgstr "Fixat"
+
 #. Said once something is not kept at the top any more
 #, fuzzy
 msgid "Unpinned"
@@ -4367,11 +4390,6 @@ msgstr "Permite ca Bloodcast să vadă ferestrele"
 msgid "Minimized"
 msgstr "Minimizată"
 
-#. A heading and a remark: what is kept at the top
-#, fuzzy
-msgid "Pinned"
-msgstr "Fixat"
-
 #. A heading above web searches, when nothing was found
 #, fuzzy
 msgid "Look elsewhere"
@@ -4817,9 +4835,31 @@ msgstr "Păstrează imaginile"
 msgid "The newest ones, up to {1} MB together"
 msgstr "Cele mai noi, până la {1} MB în total"
 
+msgid "Never"
+msgstr "Niciodată"
+
 #, fuzzy
 msgid "Forget each copy"
 msgstr "Uită fiecare copie"
+
+msgid "Keep after quitting"
+msgstr "Păstrează după închidere"
+
+msgid "It did not work. Choose Nothing, then this again"
+msgstr "Nu a funcționat. Alegeți Nimic, apoi din nou aceasta"
+
+msgid "Nothing"
+msgstr "Nimic"
+
+msgid "Pinned copies"
+msgstr "Copii fixate"
+
+#, fuzzy
+msgid "Copies stay in memory and are never saved to disk."
+msgstr "Copiile rămân în memorie și nu sunt salvate niciodată pe disc."
+
+msgid "What is kept is saved encrypted, with its key where your passwords are. Choosing Nothing deletes it."
+msgstr "Ce se păstrează este salvat criptat, cu cheia acolo unde sunt parolele dvs. Dacă alegeți Nimic, se șterge."
 
 #, fuzzy
 msgid "No apps"
@@ -4833,10 +4873,6 @@ msgstr "Șterge istoricul"
 #, fuzzy
 msgid "{1}. Pinned ones stay"
 msgstr "{1}. Rămân cele fixate"
-
-#, fuzzy
-msgid "Copies stay in memory and are never saved to disk."
-msgstr "Copiile rămân în memorie și nu sunt salvate niciodată pe disc."
 
 #, fuzzy
 msgid "Never keep copies from"
@@ -6179,6 +6215,10 @@ msgstr[2] "Lista este de acum {1} de zile"
 msgid "Try Again"
 msgstr "Încearcă din nou"
 
+#. What Return does where nothing is selected, or `""`.
+msgid "Look Inside Files"
+msgstr "Caută în fișiere"
+
 #, fuzzy
 msgid "Still reading your screenshots"
 msgstr "Încă se citesc capturile de ecran"
@@ -6243,6 +6283,14 @@ msgstr "Nu rulează nimic"
 msgid "Install one, such as Noto Color Emoji"
 msgstr "Instalați unul, de exemplu Noto Color Emoji"
 
+msgid "Type a word that is in a document or another text"
+msgstr "Scrieți un cuvânt care apare într-un document sau în alt text"
+
+#. {1} is a name or a text of the user’s, left as it is: head_of(s.query.trim(), 30u64)
+#. {2} is words that are translated as well: s.os.press("⌘P")
+msgid "No file has “{1}” in it. Press {2} to look by name"
+msgstr "Niciun fișier nu conține “{1}”. Apăsați {2} pentru a căuta după nume"
+
 #. {1} is words that are translated as well: filter_name(s)
 #. {2} is words that are translated as well: s.os.press("⌘P")
 #, fuzzy
@@ -6301,6 +6349,9 @@ msgstr "Reluați-l de la pictograma din zona de notificare"
 #, fuzzy
 msgid "What you copy appears here. It is never saved to disk"
 msgstr "Ce copiați apare aici. Nu se salvează niciodată pe disc"
+
+msgid "What you copy appears here"
+msgstr "Ce copiați apare aici"
 
 #, fuzzy
 msgid "Type a name to look for older ones"
@@ -6693,6 +6744,10 @@ msgid "There is no window in front"
 msgstr "Nu există nicio fereastră în față"
 
 #, fuzzy
+msgid "Choose an app whose copies Bloodcast should never keep."
+msgstr "Alegeți o aplicație ale cărei copii Bloodcast să nu le păstreze niciodată."
+
+#, fuzzy
 msgid "Icon of Bloodcast"
 msgstr "Pictograma Bloodcast"
 
@@ -6746,10 +6801,6 @@ msgstr "Scrieți, apoi Return"
 #, fuzzy
 msgid "Search settings"
 msgstr "Caută în configurări"
-
-#, fuzzy
-msgid "Choose an app whose copies Bloodcast should never keep."
-msgstr "Alegeți o aplicație ale cărei copii Bloodcast să nu le păstreze niciodată."
 
 #. {1} is a name or a text of the user’s, left as it is: a name or a problem
 #, fuzzy

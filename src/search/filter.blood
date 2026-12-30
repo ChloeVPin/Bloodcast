@@ -87,7 +87,7 @@ pub fn has_filter(s: State) -> bool {
 pub fn filters(m: Mode) -> Vec<(str, str)> {
     match m {
         .Clipboard => [("", "Everything"), ("text", "Text"), ("link", "Links"), ("image", "Images"), ("file", "Files"), ("color", "Colors")]
-        .Files => [("", "Everything"), ("t", "Documents"), ("i", "Images"), ("d", "Folders"), ("v", "Videos"), ("a", "Audio"), ("z", "Archives")]
+        .Files => [("", "Everything"), ("t", "Documents"), ("i", "Images"), ("d", "Folders"), ("v", "Videos"), ("a", "Audio"), ("z", "Archives"), (BY_TEXT, "Inside Files")]
         .Emoji => emoji_filters()
         .Processes => process_filters()
         _ => []
