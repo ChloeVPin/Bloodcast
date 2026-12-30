@@ -127,7 +127,7 @@ With `refusals` among what it wants, `-422 LENGTH` has what the site said behind
 | `remind SECONDS NAME` | An alarm for this time, in seconds since 1970 |
 | `copy-secret TEXT` | Copy a password or the like: it stays out of the clipboard history, and other apps are told so |
 | `go VALUE` | Another list: it is asked for rows with `VALUE` |
-| `page TEXT` | A page to read. `#` and `##` are headings, `-` a list, and code, bold and links as in Markdown. 2000 lines of it are shown |
+| `page TEXT` | A page to read. `#` and `##` are headings, `-` a list, and tables, code, bold and links as in Markdown. 2000 lines of it are shown |
 | `do VALUE`, `ask VALUE` | It is asked to do it, then for its rows again. `ask` asks the user first, for what destroys something |
 | `question ID Title` | After `do`: ask this first. Then `kind`, `choice`, `start`, `about` and `link` as for a setting, and `site` below a `secret` |
 | `settings ID` | Its settings, or the one called `ID`, such as a token that a site refused |

@@ -55,6 +55,9 @@ pub const LINK: str = "\u{3}"
 pub const LINK_TO: str = "\u{4}"
 pub const LINK_END: str = "\u{5}"
 
+/// Between two cells of a table.
+pub const CELL: str = "\u{6}"
+
 /// `text` on one line, without the characters that mean something to the view.
 priv fn clean(text: str) -> str {
     let out: Vec<u8> = []
@@ -74,8 +77,18 @@ pub fn marked_up(line: str) -> str {
     let bold = false
     // After one that has no end nobody looks for the end of the next.
     let links = true
+    let slants = true
+    // Where the slanted words end that have begun. There are no slanted letters here, so their signs are only left out.
+    let slant: u64 = 0
     while i < text.len() {
         let rest = text[i..]
+        if slant > 0u64 && i == slant {
+            out.push(text[from..i].clone())
+            i += 1u64
+            from = i
+            slant = 0
+            continue
+        }
         if rest.starts_with("\\") && rest.len() > 1u64 && is_mark(rest.byte(1u64)) {
             out.push(text[from..i].clone())
             from = i + 1u64
@@ -101,12 +114,24 @@ pub fn marked_up(line: str) -> str {
             from = i
             continue
         }
-        if links && rest.starts_with("[") {
-            let link = link_at(rest)
+        if slants && slant == 0u64 && opens_slant(text, i) {
+            if (try rest[1u64..].find(rest[0u64..1u64])).ok() is .Some(n) {
+                if closes_slant(text, i + n + 1u64) {
+                    out.push(text[from..i].clone())
+                    slant = i + n + 1u64
+                    i += 1u64
+                    from = i
+                    continue
+                }
+            } else { slants = false }
+        }
+        if links && (rest.starts_with("[") || rest.starts_with("![")) {
+            let link = if rest.starts_with("!") { picture_at(rest) } else { link_at(rest) }
             links = link is .Some(_)
             if link is .Some(l) {
                 out.push(text[from..i].clone())
-                out.push(if l.1.len() > 0u64 { "$LINK${l.0}$LINK_TO${l.1}$LINK_END" } else { l.0.clone() })
+                // A picture without words says nothing, and a link of only that has nothing to press.
+                if l.0.trim().len() > 0u64 { out.push(if l.1.len() > 0u64 { "$LINK${l.0}$LINK_TO${l.1}$LINK_END" } else { l.0.clone() }) }
                 i += l.2
                 from = i
                 continue
@@ -119,12 +144,52 @@ pub fn marked_up(line: str) -> str {
     std.text.join(out, "")
 }
 
+priv fn is_wordy(b: u8) -> bool { (b >= 48u8 && b <= 57u8) || (b >= 65u8 && b <= 90u8) || (b >= 97u8 && b <= 122u8) || b >= 128u8 }
+
+/// Whether slanted words begin with the `*` or `_` at `i`: before a word, not in one.
+priv fn opens_slant(text: str, i: u64) -> bool {
+    let b = text.byte(i)
+    if (b != 42u8 && b != 95u8) || i + 1u64 >= text.len() { return false }
+    let next = text.byte(i + 1u64)
+    next != 32u8 && next != b && (i == 0u64 || (!is_wordy(text.byte(i - 1u64)) && text.byte(i - 1u64) != 92u8))
+}
+
+priv fn closes_slant(text: str, i: u64) -> bool { text.byte(i - 1u64) != 32u8 && text.byte(i - 1u64) != 92u8 && (i + 1u64 >= text.len() || !is_wordy(text.byte(i + 1u64))) }
+
+/// `![words](address)` at the start of `text`, as `link_at`.
+priv fn picture_at(text: str) -> Option<(str, str, u64)> { if link_at(text[1u64..]) is .Some(l) { .Some((l.0, l.1, l.2 + 1u64)) } else { .None } }
+
+/// The cells of a line of a table, or none when it is another line.
+priv fn cells_of(line: str) -> Vec<str> {
+    let out: Vec<str> = []
+    if !line.starts_with("|") || line.len() < 2u64 { return out }
+    let from: u64 = 1
+    for i in 1u64..line.len() {
+        if line.byte(i) != 124u8 || line.byte(i - 1u64) == 92u8 { continue }
+        out.push(line[from..i].trim().replace("\\|", "|"))
+        from = i + 1u64
+    }
+    if from < line.len() { out.push(line[from..].trim().replace("\\|", "|")) }
+    out
+}
+
+/// The line below the first one of a table.
+priv fn is_rule(cells: Vec<str>) -> bool { cells.all(|c| c.contains("-") && c.replace("-", "").replace(":", "").len() == 0u64) }
+
 /// The signs a backslash takes the meaning from.
 priv fn is_mark(b: u8) -> bool { b == 92u8 || b == 96u8 || b == 42u8 || b == 95u8 || b == 91u8 || b == 93u8 || b == 35u8 }
 
 /// `[words](address)` at the start of `text`: the words, the address, and how long it is. Only pages of the web are
 /// opened, so any other address is `""`.
 priv fn link_at(text: str) -> Option<(str, str, u64)> {
+    if text.starts_with("[![") {
+        // A link of only a picture: the words are those of the picture.
+        let .Some(p) = picture_at(text[1u64..]) else { return .None }
+        let rest = text[p.2 + 1u64..]
+        if !rest.starts_with("](") { return .None }
+        let .Some(l) = link_at("[$rest") else { return .None }
+        return .Some((p.0, l.1, p.2 + l.2))
+    }
     let .Some(mid) = (try text.find("](")).ok() else { return .None }
     let .Some(end) = (try text[mid..].find(")")).ok() else { return .None }
     let to = text[mid + 2u64..mid + end].trim()
@@ -148,7 +213,7 @@ priv fn number_len(line: str) -> u64 {
 }
 
 /// Notes as lines for the view, each a letter, a tab and its words: `H` a heading, `P` a paragraph, `I` an item of a
-/// list, `M` one with a number, `C` a line of code.
+/// list, `M` one with a number, `C` a line of code, `B` the first line of a table, `T` any other.
 pub fn note_lines(body: str) -> Vec<str> {
     let out: Vec<str> = []
     let kind = ""
@@ -163,7 +228,15 @@ pub fn note_lines(body: str) -> Vec<str> {
             continue
         }
         if fenced {
-            out.push("C\t${clean(raw)}")
+            out.push("C\t${clean(raw.replace("\t", "    "))}")
+            continue
+        }
+        let cells = cells_of(line)
+        if cells.len() > 0u64 {
+            if held.len() > 0u64 { out.push("$kind\t${marked_up(held)}") }
+            held = ""
+            let n = out.len()
+            if !is_rule(cells) { out.push("T\t${std.text.join([marked_up(c) for c in cells], CELL)}") } else if n > 0u64 && out[n - 1u64].starts_with("T\t") { out[n - 1u64] = "B${out[n - 1u64][1u64..]}" }
             continue
         }
         let deep = depth_of(line)
