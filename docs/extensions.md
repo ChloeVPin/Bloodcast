@@ -33,6 +33,7 @@ live
 | Word | What it says |
 | --- | --- |
 | `icon SIGN` | The name of a sign of Bloodcast, or a drawing of its own: the path of an SVG of 16 by 16, such as `M3 8h10M8 3v10`, drawn with a line of 1.5 and round ends. Only `M L H V C A Z`, small or large, and round arcs |
+| `kind WORD` | Where it stands in the marketplace: `text`, `code`, `tools`, `colors`, `apps`, `web`, `files`, `images` or `audio`. Before the first setting and command |
 | `needs internet HOST` | Bloodcast may ask this site for it. `*.example.org` stands for all below it, `{ID}` for the site in a setting |
 | `needs folder PATH` | It may read what is in there. `~` is the home folder. `needs folder PATH write` lets it change things too |
 | `needs tool NAME` | Bloodcast may run this command line tool for it |

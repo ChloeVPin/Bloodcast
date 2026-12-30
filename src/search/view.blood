@@ -66,6 +66,7 @@ fn empty_title(s: State) -> str {
         .Projects => "No projects yet"
         .Notes => "No notes yet"
         .Processes => if s.only == "port" { "Nothing listens on a port" } else { "Nothing is running" }
+        .Market => market_empty(s)
         .Menus | .Examples | .Extension => ""
         .All => if is_asking(s) { s.asking.what.name.clone() } else if is_showing(s) { s.showing.shell.name.clone() } else { "Nothing to show" }
     }
@@ -98,7 +99,7 @@ pub fn empty_subtitle(s: State) -> str {
         .Notes => "Type one here, or note and some words in the search"
         .Projects => "What you open in VS Code, Cursor, IntelliJ and the like appears here"
         .Processes => "Programs that you started appear here"
-        .Menus | .Examples | .Apps | .Extension => ""
+        .Menus | .Examples | .Apps | .Market | .Extension => ""
         .All => if is_asking(s) { asking_help(s) } else if is_showing(s) { printed_help(s) } else { "Try an app name, 20% of 150, or 500 km to mi" }
     }
 }
@@ -141,7 +142,7 @@ fn more_button(mut v: ui.View<Msg>, s: State, face: ui.StyleId, dots: ui.StyleId
 
 /// How much of that button shows. Native glass lies over the rows and is not cut where they fade, so it fades by itself.
 fn more_shown(s: State) -> f32 {
-    if s.sel >= s.results.len() || previewing(s) { return 0.0 }
+    if s.sel >= s.results.len() || previewing(s) || s.market.review is .Some(_) { return 0.0 }
     let y = more_place(s).y
     let top = top_fade(s)
     let from_top = if top <= 0.0 { 1.0 } else { (y - HEADER_H) / top }
@@ -172,6 +173,7 @@ fn fit_title(mut v: ui.View<Msg>, s: State, item: ResultItem, font: ui.Font, roo
 /// long name, and the title needs its room.
 fn row_word(mut v: ui.View<Msg>, s: State, item: ResultItem, on: bool, font: ui.Font) -> str {
     // The shortcut stands there, and the footer tells what Return does.
+    if item.kind is .Market { return market_note(mut v, s, item, on, font) }
     if item.kind is .MenuItem | .Meaning { return "" }
     // Examples and processes have short names, and the rest is what one reads.
     let room = if s.mode is .Examples || item.kind is .Process { WORD_ROOM * 1.6 } else { WORD_ROOM }
@@ -236,14 +238,6 @@ fn order_moves(s: State) -> Vec<(ui.KeyIn, ui.Mods, Msg)> {
     out
 }
 
-/// What goes on in a view, beside the search field.
-pub fn view_hint(s: State) -> str {
-    if s.mode is .Clipboard && s.paused { return "Paused" }
-    if s.mode is .Emoji && s.emoji.no_font { return "No font for emoji" }
-    if s.mode is .Screenshots && s.look.unread > 0u64 { return if s.look.slow { "Getting ready to read text" } else { "Reading text, ${s.look.unread} left" } }
-    ""
-}
-
 /// What VoiceOver says when the selection moves: the keyboard stays in the search field, which knows nothing of the
 /// list. A message in the footer goes first. Empty while there is nothing to tell.
 pub fn spoken(s: State) -> str {
@@ -266,6 +260,7 @@ priv fn spoken_selection(s: State) -> str {
     if s.results.get_view(s.sel) is .Some(item) {
         let kind = if item.kind is .Calculator { if item.note.len() > 0u64 { item.note.clone() } else { "answer" } } else if item.kind is .MenuItem { spoken_menu_item(s, item) } else if item.kind is .Timer { spoken_left(s, item) } else if is_watch(item) && s.watch is .Some(_) { spoken_watch(s) } else if item.kind is .Meaning { item.section.clone() } else { said_row_note(s, item) }
         let about = if kind.len() > 0u64 { ", ${s.tongue.say(kind)}" } else { "" }
+        if item.kind is .Market && market_about(s, item).len() > 0u64 { about.push(", ${market_about(s, item)}") }
         if row_line(s, item).len() > 0u64 { about.push(", ${row_line(s, item)}") }
         // What Up put back into the search is news too.
         let back = if !is_asking(s) && s.sel == 0u64 && is_recalled(s) { "${s.query}. " } else { "" }
@@ -291,6 +286,7 @@ pub fn key_hints(s: State) -> Vec<(str, str)> {
     }
     if only_settings(s) { out.push(("⌘K", "Settings")) }
     if s.results.get_view(s.sel) is .Some(item) {
+        if s.market.review is .Some(_) { return if item.action is .None { [] } else { [("↩", primary_label(s, item))] } }
         // A tile has no room for a name.
         if item.kind is .Emoji { out.push(("", item.title.clone())) }
         if !(s.mode is .All) || item.kind is .Meaning {
@@ -803,7 +799,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                     if caps.len() > 0u64 && word.len() > 0u64 { left -= ROW_SPACE - 3.0 }
                                     let alias = fit(mut v, alias_shown(s, item), cap_font(), ALIAS_ROOM)
                                     if alias.len() > 0u64 { left -= cap_width(mut v, alias) + 8.0 }
-                                    let command = if item.kind is .MenuItem { menu_place(s, item) } else if row_line(s, item).len() > 0u64 { row_line(s, item) } else if on { if item.action is .OpenPage(_) { s.tongue.say(item.note) } else { shown_command(item) } } else { "" }
+                                    let command = if item.kind is .Market { market_about(s, item) } else if item.kind is .MenuItem { menu_place(s, item) } else if row_line(s, item).len() > 0u64 { row_line(s, item) } else if on { if item.action is .OpenPage(_) { s.tongue.say(item.note) } else { shown_command(item) } } else { "" }
                                     if item.kind is .Calculator {
                                         v.col("sum", ui.Box { w: .Hug, h: .Hug, gap: 2.0 }) { mut v =>
                                             v.text("asked", fit(mut v, asked_line(s.query.trim(), said_note(s, item)), sum_font, left), sum_st)

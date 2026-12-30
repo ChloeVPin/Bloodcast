@@ -6,6 +6,13 @@
 #include "stand_ins.inc"
 #include "../../native/kept_picture.inc"
 
+uint64_t bloodcast_trash(const uint8_t *path, size_t n) { (void)path, (void)n; return 0; }
+
+uint64_t bloodcast_market_index(const uint8_t *bytes, size_t size, uint64_t arm) {
+    (void)bytes, (void)size, (void)arm;
+    return 0;
+}
+
 static _Atomic long g_sent, g_stops;
 enum { PART = 1 << 16, ENDS = 32 << 20 };
 

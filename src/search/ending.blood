@@ -15,6 +15,7 @@ priv const LONGEST_START: u64 = 40
 
 /// What the empty search field says.
 pub fn field_hint(s: State) -> str {
+    if s.mode is .Market && s.market.review is .Some(_) { return "Extensions" }
     if is_asking(s) { return asking_hint(s) }
     if is_showing(s) { return s.showing.shell.name.clone() }
     if extension_page(s) { return s.extending.view.page.title.clone() }
@@ -109,4 +110,12 @@ fn takes_ending(mut w: ui.Scene<Msg>, mut s: State, e: ui.engine.HostEvent) -> b
     if held is .Some(item) { let _ = follow(mut s, item) }
     s.dirty = true
     true
+}
+
+/// What goes on in a view, beside the search field.
+pub fn view_hint(s: State) -> str {
+    if s.mode is .Clipboard && s.paused { return "Paused" }
+    if s.mode is .Emoji && s.emoji.no_font { return "No font for emoji" }
+    if s.mode is .Screenshots && s.look.unread > 0u64 { return if s.look.slow { "Getting ready to read text" } else { "Reading text, ${s.look.unread} left" } }
+    ""
 }

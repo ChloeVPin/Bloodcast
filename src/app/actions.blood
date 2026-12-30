@@ -312,7 +312,7 @@ fn is_own(s: State, path: str) -> bool { s.own_dir.len() > 0u64 && path.starts_w
 fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys.Env, std.sys.Random } {
     match move act {
         // Views are opened, and questions asked, by `update` itself.
-        .None | .Go(_) | .Look { .. } | .Ask(_) | .Answer(_) | .Enter(_) | .Errand(_) => {}
+        .None | .Go(_) | .Look { .. } | .Ask(_) | .Answer(_) | .Enter(_) | .Errand(_) | .Market { .. } => {}
         .Fill(t) => fill_and_use(mut s, mut sh, t),
         .MakeScript(name) => make_script(mut s, name),
         .SaveSnippet { name, text } => save_snippet(mut s, name, text),
@@ -369,9 +369,10 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
         }
         .OpenWith { path, app } => finish(mut s, Native.open_with(path, app) == 1u64, gone(path)),
         .Trash(path) => {
-            if Native.trash(path) == 1u64 {
+            if trash_chosen(s, path) {
                 s.look.found.retain(|f| f.path != path)
                 left_folder(mut s, path)
+                market_removed(mut s, path)
                 let gone: Vec<str> = [n.file.clone() for n in s.snippets if snippet_file(s, n) == path]
                 s.snippets.retain(|n| !gone.contains(n.file))
                 let dropped: Vec<str> = [n.file.clone() for n in s.notes.all if note_path(s, n) == path]
@@ -384,7 +385,6 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
             s.dirty = true
         }
         .AllowPaste => {
-            // The settings window says what to do in System Settings.
             s.pane.page = .General
             s.pane.show = true
             s.pane.want_paste = true

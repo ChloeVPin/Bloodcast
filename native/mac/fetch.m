@@ -73,6 +73,26 @@ void bloodcast_fetch(NSString *url, NSString *accept, NSUInteger most, void (^do
 // The same for an extension: from nowhere else than where `ask` goes. `done` also learns what the server said.
 void bloodcast_fetch_for(NSURLRequest *ask, NSUInteger most, void (^done)(NSData *, NSInteger)) { begin(ask, most, YES, done); }
 
+#include "../market.h"
+
+static void market_wake(void) { dispatch_async(dispatch_get_main_queue(), ^{ bloodcast_wake_loop(); }); }
+
+static char *market_cache_dir(void) {
+    @autoreleasepool {
+        NSURL *base = [NSFileManager.defaultManager URLsForDirectory:NSCachesDirectory inDomains:NSUserDomainMask].firstObject;
+        return base ? strdup([base URLByAppendingPathComponent:@"Bloodcast"].fileSystemRepresentation) : NULL;
+    }
+}
+
+static void market_download(const char *url, size_t limit, MarketJob *job) {
+    NSString *from = [NSString stringWithUTF8String:url];
+    if (![NSURL URLWithString:from]) { market_received(job, NULL, 0); return; }
+    NSURLRequest *ask = [NSURLRequest requestWithURL:[NSURL URLWithString:from]];
+    bloodcast_fetch_for(ask, limit, ^(NSData *data, NSInteger status) {
+        market_received(job, data.bytes, status == 200 ? data.length : 0);
+    });
+}
+
 void bloodcast_fetch_picture(NSString *url, void (^done)(NSData *)) {
     NSURL *site = [NSURL URLWithString:url];
     if (!site) { done(nil); return; }
