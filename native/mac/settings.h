@@ -60,7 +60,7 @@ typedef NS_ENUM(NSInteger, Face) { FaceCard, FacePane, FacePill, FaceRow, FaceKe
 // Whether it is white all the way, because something around it makes it thin.
 @property(nonatomic) BOOL solid;
 @property(nonatomic) Face face;
-@property(nonatomic) BOOL lit;
+@property(nonatomic) BOOL lit, held;
 + (instancetype)with:(Face)face;
 @end
 // Holds what scrolls, and lets it fade out before the header and the bottom edge.

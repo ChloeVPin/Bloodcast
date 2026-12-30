@@ -244,6 +244,18 @@ static void picker(NSString *code) {
     NSPoint first = NSMakePoint(NSMidX(m.to), NSMaxY(m.to) - kPad - kLine / 2);
     [m see:mouse(NSEventTypeLeftMouseDown, first)];
     check(m.open, @"a press on a line does not close it");
+    check(m.lit.held && m.sel == 0 && NSEqualRects(m.lit.frame, m.lines[0].frame), @"a press lights its own line immediately");
+    picture(m.panel.contentView, [NSString stringWithFormat:@"%@-held.png", code]);
+    NSPoint outside = NSMakePoint(NSMinX(m.to) - 10, first.y);
+    [m see:mouse(NSEventTypeLeftMouseDragged, outside)];
+    check(!m.lit.held, @"dragging out takes the press back");
+    [m see:mouse(NSEventTypeLeftMouseUp, outside)];
+    check(!g_menu && !g_events.count, @"letting go outside makes no choice");
+    [b unfold];
+    m = g_menu;
+    [m see:key(NSHomeFunctionKey)];
+    first = NSMakePoint(NSMidX(m.to), NSMaxY(m.to) - kPad - kLine / 2);
+    [m see:mouse(NSEventTypeLeftMouseDown, first)];
     [m see:mouse(NSEventTypeLeftMouseUp, first)];
     check([g_events isEqual:@[@"language\tauto"]] && !g_menu && b.alphaValue == 1, @"a click on the first chooses it");
     [b unfold];

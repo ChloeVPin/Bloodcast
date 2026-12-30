@@ -98,6 +98,7 @@ NSString *said_caps(NSString *caps) {
     c.translatesAutoresizingMaskIntoConstraints = NO;
     return c;
 }
+- (void)setHeld:(BOOL)held { if (_held != held) { _held = held; self.needsDisplay = YES; } }
 - (void)setLit:(BOOL)lit { if (_lit != lit) { _lit = lit; self.needsDisplay = YES; } }
 - (void)setFrameSize:(NSSize)size { [super setFrameSize:size]; self.needsDisplay = YES; }
 - (BOOL)wantsUpdateLayer { return YES; }
@@ -108,7 +109,7 @@ NSString *said_caps(NSString *caps) {
     switch (self.face) {
         case FaceCard: fill = dark ? 0.065 : 0.55; break;
         case FacePane: fill = dark ? 0.045 : 0.35; break;
-        case FacePill: case FaceRow: fill = (dark ? 0.11 : 0.08) * (self.lit ? 1.7 : 1); break;
+        case FacePill: case FaceRow: fill = (dark ? 0.11 : 0.08) * (self.held ? 2.4 : self.lit ? 1.7 : 1); break;
         case FaceKey: fill = dark ? 0.13 : 0.75; break;
     }
     // White on the dark glass. On the light one cards and keys are lighter than it too, and only marks are dark.
@@ -600,7 +601,7 @@ static NSPoint place_of(NSEvent *e) { return e.window ? [e.window convertPointTo
     self.lit.hidden = i < 0;
     if (i < 0) return;
     NSRect to = self.lines[(NSUInteger)i].frame;
-    if (jump || still()) { self.lit.frame = to; return; }
+    if (jump || still()) { [self.lit.layer removeAllAnimations]; self.lit.frame = to; return; }
     [NSAnimationContext runAnimationGroup:^(NSAnimationContext *c) {
         c.duration = 0.16;
         c.timingFunction = [CAMediaTimingFunction functionWithControlPoints:0.2 :0.9 :0.25 :1];
@@ -619,7 +620,9 @@ static NSPoint place_of(NSEvent *e) { return e.window ? [e.window convertPointTo
 }
 - (void)point {
     NSInteger i = [self row_at_pointer];
-    if (self.open && i >= 0 && i != self.sel) [self light:i jump:NO];
+    BOOL down = self.went && i >= 0;
+    if (self.open && i >= 0 && (i != self.sel || (down && !self.lit.held))) [self light:i jump:down];
+    self.lit.held = down;
 }
 - (void)move:(NSInteger)to {
     NSInteger n = (NSInteger)self.lines.count;
@@ -695,6 +698,7 @@ static NSPoint place_of(NSEvent *e) { return e.window ? [e.window convertPointTo
         return nil;
     }
     if (e.type == NSEventTypeLeftMouseUp) {
+        self.lit.held = NO;
         [self.pull invalidate];
         self.pull = nil;
         if (self.went) { NSInteger i = [self row_at_pointer]; if (i >= 0) [self take:i]; else [self fold]; }
@@ -702,13 +706,14 @@ static NSPoint place_of(NSEvent *e) { return e.window ? [e.window convertPointTo
         return nil;
     }
     // A press outside only closes the menu.
-    if (e.type == NSEventTypeLeftMouseDown && NSPointInRect([self.panel convertPointFromScreen:p], self.to)) { self.went = YES; return nil; }
+    if (e.type == NSEventTypeLeftMouseDown && NSPointInRect([self.panel convertPointFromScreen:p], self.to)) { self.went = YES; [self point]; return nil; }
     [self fold];
     return nil;
 }
 - (void)fold {
     if (!self.open) return;
     self.open = NO;
+    self.lit.held = NO;
     if (self.watch) [NSEvent removeMonitor:self.watch];
     self.watch = nil;
     [self.pull invalidate];
