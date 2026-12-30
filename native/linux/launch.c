@@ -248,6 +248,21 @@ static int unnamed_file(void) {
     return fd < 0 ? memfd_create("printed", MFD_CLOEXEC) : fd;
 }
 
+// A pipe could fill up while the child is still waiting for us. This also keeps secrets out of its command line.
+int bloodcast_input(const void *bytes, size_t len) {
+    int fd = memfd_create("input", MFD_CLOEXEC);
+    if (fd < 0) return -1;
+    for (size_t at = 0; at < len;) {
+        ssize_t n = write(fd, (const char *)bytes + at, len - at);
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) { close(fd); return -1; }
+        at += (size_t)n;
+    }
+    if (lseek(fd, 0, SEEK_SET) == 0) return fd;
+    close(fd);
+    return -1;
+}
+
 // With `keep` 1 its output is kept for `bloodcast_run_read`, with 2 its error messages too. It reads from `in`, or with -1
 // from nothing.
 static uint64_t spawn(char *const *argv, const char *folder, const char *unit, bool is_app, uint64_t keep, int in) {
@@ -642,39 +657,6 @@ uint64_t bloodcast_run(uint64_t own_rights, uint64_t keep, const uint8_t *comman
     char *text = bloodcast_text_of(command, len);
     uint64_t run = spawn((char *[]){ usual_shell(), "-lc", text, NULL }, NULL, "command", false, keep, -1);
     free(text);
-    return run;
-}
-
-static uint64_t run_program(const uint8_t *parts, size_t len, int in) {
-    char *argv[16];
-    size_t n = 0;
-    if (!len || parts[0] != '/' || parts[len - 1]) return 0;
-    for (size_t at = 0; at < len; at += strlen((const char *)parts + at) + 1) {
-        if (n == 15) return 0;
-        argv[n++] = (char *)parts + at;
-    }
-    argv[n] = NULL;
-    return spawn(argv, NULL, "extension", false, 1, in);
-}
-
-// Runs a program without a shell: its path and what it is given, each ended by a zero byte. Its output is kept.
-// Returns its run number, or 0 when it did not start.
-uint64_t bloodcast_run_program(const uint8_t *parts, size_t len) { return run_program(parts, len, -1); }
-
-// The same, and it can read what `bloodcast_get` got, which is forgotten then.
-uint64_t bloodcast_run_fed(uint64_t first, uint64_t count, const uint8_t *parts, size_t len) {
-    Text all = bloodcast_gets_taken(first, count);
-    int in = unnamed_file();
-    size_t done = 0;
-    while (in >= 0 && done < all.len) {
-        ssize_t n = write(in, all.data + done, all.len - done);
-        if (n < 0 && errno == EINTR) continue;
-        if (n <= 0) break;
-        done += (size_t)n;
-    }
-    uint64_t run = in >= 0 && done == all.len && lseek(in, 0, SEEK_SET) == 0 ? run_program(parts, len, in) : 0;
-    if (in >= 0) close(in);
-    free(all.data);
     return run;
 }
 

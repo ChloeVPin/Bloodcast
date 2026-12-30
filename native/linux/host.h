@@ -163,6 +163,10 @@ char *bloodcast_own_file(const char *name);
 // Gets `url` in a process beside this one (fetch.c) and gives its body to `done`, or nothing when that failed or it was
 // longer than `most`.
 void bloodcast_fetch(const char *url, const char *accept, size_t most, void (*done)(Text *, void *), void *data);
-// The answers to the wants from `first` on, each after a line with its length, or -1 for none.
-Text bloodcast_gets_taken(uint64_t first, uint64_t count);
+// A private file, at its beginning, for the input of a child. The caller closes it.
+int bloodcast_input(const void *bytes, size_t len);
+// The same request for an extension, without redirects. The four parts are URL, method, headers and body.
+// A 2xx status means success, zero means the transfer failed.
+typedef void (*Fetched)(Text *, int, void *);
+void bloodcast_fetch_for(char *const parts[], size_t most, Fetched done, void *data);
 const char *bloodcast_home(void);
