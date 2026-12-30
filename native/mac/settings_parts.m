@@ -624,7 +624,7 @@ static NSPoint place_of(NSEvent *e) { return e.window ? [e.window convertPointTo
 - (void)move:(NSInteger)to {
     NSInteger n = (NSInteger)self.lines.count;
     if (!n) return;
-    [self light:MAX(0, MIN(n - 1, to)) jump:NO];
+    [self light:MAX(0, MIN(n - 1, to)) jump:YES];
     [self reveal];
     announce(self.owner.window, [NSString stringWithFormat:@"%@, %ld of %ld", self.lines[(NSUInteger)self.sel].accessibilityLabel, (long)self.sel + 1, (long)n]);
 }

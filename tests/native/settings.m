@@ -179,6 +179,29 @@ static void sides(NSString *what) {
     check([s.ways.subitems[0].image.accessibilityDescription isEqual:W(@"Back")] && [s.ways.subitems[1].image.accessibilityDescription isEqual:W(@"Forward")], [@"  and they are read as " stringByAppendingString:s.ways.subitems[0].image.accessibilityDescription]);
 }
 
+// hide_windows normally forces Reduce Motion. Watch the actual choice between the animator and a direct move.
+@interface MenuLightProbe : BloodcastCard
+@property(nonatomic) BOOL animated;
+@end
+@implementation MenuLightProbe
+- (id)animator { self.animated = YES; return self; }
+@end
+static BOOL motion_allowed(id self, SEL name) { (void)self; (void)name; return NO; }
+static void key_light(BloodcastMenu *m) {
+    BloodcastCard *old = m.lit;
+    MenuLightProbe *probe = [MenuLightProbe new];
+    m.lit = probe;
+    Method pref = class_getInstanceMethod(object_getClass(NSWorkspace.sharedWorkspace), @selector(accessibilityDisplayShouldReduceMotion));
+    IMP restore = method_setImplementation(pref, (IMP)motion_allowed);
+    [m see:key(NSDownArrowFunctionKey)];
+    check(!probe.animated && NSEqualRects(probe.frame, m.lines[1].frame), @"Down places the light on the next line in its first frame");
+    [m see:mouse(NSEventTypeMouseMoved, NSMakePoint(NSMidX(m.to), NSMaxY(m.to) - kPad - kLine / 2))];
+    check(probe.animated && m.sel == 0, @"the pointer still glides");
+    method_setImplementation(pref, restore);
+    m.lit = old;
+    [m see:key(NSHomeFunctionKey)];
+}
+
 static void picker(NSString *code) {
     speak(code);
     show(NO, code);
@@ -197,6 +220,7 @@ static void picker(NSString *code) {
     [m see:key(NSHomeFunctionKey)];
     check(in_sight(0) && m.sel == 0 && m.above == 0 && [m.lines[0].accessibilityLabel isEqual:W(@"Same as the system")], [@"Home leads to the first: " stringByAppendingString:m.lines[0].accessibilityLabel]);
     picture(m.panel.contentView, [NSString stringWithFormat:@"%@-menu-top.png", code]);
+    key_light(m);
     BOOL all = YES;
     for (NSInteger i = 1; i < n; i++) { [m see:key(NSDownArrowFunctionKey)]; all &= m.sel == i && in_sight(i); }
     check(all, @"the arrow keys lead to every one, always in sight");
