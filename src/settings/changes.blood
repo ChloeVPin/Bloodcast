@@ -1,0 +1,138 @@
+/// One way for every change of a setting, whether it was clicked, taken back or typed into settings.txt: the lines of that
+/// file are what counts, and what has to follow a change follows here.
+namespace bloodcast
+
+/// What can be taken back: the settings that changed, as they were, and the page they were changed on.
+pub struct Step {
+    page: Page
+    was: Vec<(str, str)>
+}
+
+priv const MOST_STEPS: u64 = 50
+
+/// Each setting that has a control, as its line in the settings file. The shortcut has a way of its own, since the system can
+/// refuse it.
+fn settings_lines(p: Prefs) -> Vec<(str, str)> {
+    let out: Vec<(str, str)> = [(w.name(), if p.is_on(w) { "on" } else { "off" }) for w in SWITCHES]
+    out.push(("clipboard_hours", "${p.clip_hours}"))
+    out.push(("clipboard_skip", std.text.join(p.skip, ", ")))
+    out.push(("files_in", p.files_in.clone()))
+    out.push(("input_source", p.input_source.clone()))
+    out.push(("web", p.web.clone()))
+    out.push(("glass", "${p.glass}"))
+    out.push(("appearance", p.appearance.clone()))
+    out.push(("language", p.language.clone()))
+    out.push(("search_bar", p.bar.clone()))
+    out.push(("bubbles", std.text.join([drop_name(m) for m in p.bubbles], ", ")))
+    out
+}
+
+/// `all`, with the lines in `new` in place of those of the same name.
+priv fn with_lines(all: Vec<(str, str)>, new: Vec<(str, str)>) -> Vec<(str, str)> {
+    [if new.find_index(|n| n.0 == l.0) is .Some(i) { (l.0.clone(), new[i].1.clone()) } else { (l.0.clone(), l.1.clone()) } for l in all]
+}
+
+/// Set some settings, and do all that comes with it. Those that stay as they are are not written.
+fn put_lines(mut s: State, new: Vec<(str, str)>) {
+    let old = settings_lines(s.prefs)
+    let was = s.prefs.clone()
+    let text = ""
+    for l in with_lines(old, new) { text.push("${l.0} = ${l.1}\n") }
+    let bad: Vec<str> = []
+    let p = parse_prefs(text, mut bad)
+    // What the file could not say is not written to it.
+    if bad.len() > 0u64 { return }
+    let now = settings_lines(p)
+    p.hotkey = was.hotkey.clone()
+    p.moved = was.moved
+    p.skin_tone = was.skin_tone
+    p.setup = was.setup
+    p.opening = was.opening.clone()
+    let any = false
+    for i in 0..old.len() {
+        if old[i].1 == now[i].1 { continue }
+        any = true
+        s.changed.push((now[i].0.clone(), now[i].1.clone()))
+    }
+    if !any { return }
+    s.prefs = p
+    // Off means gone, not just unseen.
+    drop_unwanted(mut s)
+    if s.prefs.clip_hours != was.clip_hours { drop_expired(mut s.clipboard, s.now, s.prefs.clip_hours) }
+    if s.prefs.updates != was.updates { s.news.ask_at = 0 }
+    if s.prefs.currency != was.currency { switch_rates(mut s) }
+    if s.prefs.language != was.language { s.want_tongue = true }
+    if s.prefs.bar != was.bar { s.unfolded = false }
+    rebuild(mut s)
+}
+
+fn put_line(mut s: State, name: str, value: str) { put_lines(mut s, [(name.clone(), value.clone())]) }
+
+/// Put a view beside the bar, after those that are there, or take it away. The last one stays.
+fn put_bubble(mut s: State, name: str) {
+    let names = [drop_name(m) for m in s.prefs.bubbles]
+    if !names.contains(name) { names.push(name.clone()) } else if names.len() > 1u64 { names.retain(|n| n != name) }
+    put_line(mut s, "bubbles", std.text.join(names, ", "))
+}
+
+/// Those of `was` that are something else now.
+priv fn changed_since(s: State, was: Vec<(str, str)>) -> Vec<(str, str)> {
+    let now = settings_lines(s.prefs)
+    [(l.0.clone(), l.1.clone()) for l in was if now.any(|n| n.0 == l.0 && n.1 != l.1)]
+}
+
+/// Remember how it was before a change, once there was one.
+fn note_step(mut s: State, page: Page, all: Vec<(str, str)>) {
+    let was = changed_since(s, all)
+    if was.len() == 0u64 { return }
+    s.pane.undone.clear()
+    let n = s.pane.done.len()
+    // A slider changes with every point it is moved, and goes back at once.
+    if n > 0u64 && was.len() == 1u64 && was[0].0 == "glass" && s.pane.done[n - 1u64].was.len() == 1u64 && s.pane.done[n - 1u64].was[0].0 == "glass" { return }
+    if n == MOST_STEPS { s.pane.done = [d.clone() for d in s.pane.done[1u64..]] }
+    s.pane.done.push(Step { page, was })
+}
+
+/// Take the last change back, or with `again` the last thing that was taken back. It shows the page that it is on.
+fn undo_change(mut s: State, again: bool) {
+    let last = if again { try s.pane.undone.pop() } else { try s.pane.done.pop() }
+    let .Ok(step) = last else { return }
+    let now = Step { page: step.page, was: [(l.0.clone(), l.1.clone()) for l in settings_lines(s.prefs) if step.was.any(|w| w.0 == l.0)] }
+    if again { s.pane.done.push(now) } else { s.pane.undone.push(now) }
+    s.pane.find = ""
+    if step.page != s.pane.page { turn_to(mut s, step.page) }
+    put_lines(mut s, step.was)
+}
+
+/// How Bloodcast comes, but for what is about the user and not about Bloodcast: the language, the keyboard, and the apps whose
+/// copies are never kept.
+priv fn first_lines(s: State) -> Vec<(str, str)> {
+    let out = settings_lines(Prefs {})
+    out.retain(|l| l.0 != "language" && l.0 != "input_source" && l.0 != "clipboard_skip")
+    out
+}
+
+fn is_as_it_came(s: State) -> bool { with_lines(settings_lines(s.prefs), first_lines(s)) == settings_lines(s.prefs) }
+
+fn restore_defaults(mut s: State) { put_lines(mut s, first_lines(s)) }
+
+/// While Settings is open, settings.txt can be edited beside it. What it says then counts at once, as after Cmd+R, but not
+/// over a change that could not be saved yet.
+fn follow_file_by_hand(mut s: State) needs { std.sys.Fs, std.sys.Env } {
+    if !s.pane.open || s.pane.recording || s.need_reload || s.changed.len() > 0u64 || s.unsaved.len() > 0u64 { return }
+    let .Ok(stat) = try std.sys.Fs.stat(own_path("settings.txt")) else { return }
+    let at = stat.modified.ns
+    if at == s.pane.file_at { return }
+    let first = s.pane.file_at == 0
+    s.pane.file_at = at
+    if !first && says_otherwise(s, load_own("settings.txt")) { s.need_reload = true }
+}
+
+/// Whether the file says something else than what counts now. What Bloodcast wrote itself does not.
+priv fn says_otherwise(s: State, now: Loaded) -> bool {
+    let .Ready(text) = now else { return false }
+    let bad: Vec<str> = []
+    let p = parse_prefs(text, mut bad)
+    let known: Vec<str> = [b.clone() for b in s.problems if b.starts_with("settings.txt: ")]
+    p.hotkey != s.prefs.hotkey || settings_lines(p) != settings_lines(s.prefs) || bad != known
+}

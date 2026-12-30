@@ -98,10 +98,21 @@ test "a shorter memory applies at once" {
     assert s.changed[0].0 == "clipboard_hours" && s.changed[0].1 == "1"
 }
 
-test "clearing and resetting need a second click on the same button" {
+test "clearing and resetting ask first, with Cancel chosen" {
     let s = opened()
+    s.pane.page = .Clipboard
+    s.prefs.clip_hours = 24
     update(mut s, .Pane(.Dangerous(.ClearHistory)))
-    assert s.clipboard.len() == 2u64
+    // The row is the question now. The keyboard is on Cancel, and neither that nor Esc changes anything.
+    assert s.clipboard.len() == 2u64 && form(s).contains("R\thistory\tClear all clipboard history?\t\t0\nC\tpush\tcancel\tCancel\t0") && form(s).contains("C\tpush\tclear\tClear History\t1")
+    assert s.pane.touch.seek == control_id(s, "cancel") && !s.pane.touch.seek.is_none()
+    update(mut s, .Pane(pane_event(s, "cancel", "") ?? .Close))
+    assert s.clipboard.len() == 2u64 && s.prefs.clip_hours == 24 && !form(s).contains("Clear all") && s.pane.touch.seek == control_id(s, "clear")
+    update(mut s, .Pane(.Dangerous(.ClearHistory)))
+    update(mut s, .Pane(.Leave))
+    assert s.clipboard.len() == 2u64 && !s.pane.close && s.pane.sure is .None
+    // Another question is another one, and going elsewhere is an answer too.
+    update(mut s, .Pane(.Dangerous(.ClearHistory)))
     update(mut s, .Pane(.Dangerous(.ResetRanking)))
     assert s.clipboard.len() == 2u64 && s.habits.len() == 1u64
     update(mut s, .Pane(.Go(.Clipboard)))
@@ -114,13 +125,37 @@ test "clearing and resetting need a second click on the same button" {
     assert s.habits.len() == 0u64 && s.habits_dirty
 }
 
+test "a question stays in what was found, and pinned copies are named without a number" {
+    let s = opened()
+    s.clipboard[0].pin = 1
+    s.pane.page = .Clipboard
+    assert form(s).contains("1 item. Pinned ones stay")
+    update(mut s, .Pane(.FindSetting("empty")))
+    update(mut s, .Pane(.Dangerous(.ClearHistory)))
+    assert form(s).contains("Clear all but pinned copies?")
+}
+
+test "what the settings file could not say is not taken from the window" {
+    let s = opened()
+    for bad in [("search_bar", ""), ("search_bar", "pill"), ("bubble:seven", "1"), ("appearance", "pink"), ("files_in", "moon"), ("web", "nonsense")] {
+        update(mut s, .Pane(pane_event(s, bad.0, bad.1) ?? .StopRecording))
+        assert s.changed.len() == 0u64 && settings_lines(s.prefs) == settings_lines(Prefs {})
+    }
+}
+
 /// The keys of every control the window shows, as they come back when it is used.
 priv fn control_keys(s: State) -> Vec<(str, str)> {
     let out: Vec<(str, str)> = []
     for line in form(s).lines() {
         let f = line.split("\t")
         if f[0] != "C" { continue }
-        if f[1] == "keys" { out.push(("record:${f[2]}", "")) } else { out.push((f[2].clone(), if f[1] == "choose" || f[1] == "pick" { f[3].clone() } else { "1" })) }
+        if f[1] == "tick" {
+            let i: u64 = 3
+            while i < f.len() {
+                out.push(("bubble:${f[i]}", "1"))
+                i += 4u64
+            }
+        } else if f[1] == "keys" { out.push(("record:${f[2]}", "")) } else { out.push((f[2].clone(), if f[1] == "choose" || f[1] == "pick" { f[3].clone() } else { "1" })) }
     }
     out
 }
@@ -149,7 +184,7 @@ test "every control on every page, in every state, means something" {
 test "a search in the sidebar looks through every page" {
     let s = opened()
     s.pane.page = .About
-    for q in [("appearance", "General"), ("LOGIN", "General"), ("ocr", "Files › Screenshots"), ("hotkey apps", "Shortcuts"), ("duckduckgo", "Search"), ("ignored", "Clipboard › Never keep copies from")] {
+    for q in [("dark mode theme", "Appearance"), ("LOGIN", "General"), ("ocr", "Files › Screenshots"), ("hotkey apps", "Shortcuts"), ("duckduckgo", "Search"), ("ignored", "Clipboard › Never keep copies from")] {
         update(mut s, .Pane(.FindSetting(q.0.clone())))
         let groups = found_settings(s)
         assert groups.len() == 1u64 && groups[0].title == q.1
@@ -158,6 +193,8 @@ test "a search in the sidebar looks through every page" {
     update(mut s, .Pane(.FindSetting("clipboard")))
     let titles: Vec<str> = [g.title.clone() for g in found_settings(s)]
     assert titles[0] == "Clipboard" && titles[1] == "Clipboard › Never keep copies from"
+    // A heading is there once, whatever stands between its rows on the page.
+    for i in 0..titles.len() { for j in 0..i { assert titles[i] != titles[j] } }
     update(mut s, .Pane(.FindSetting("zzz")))
     assert found_settings(s).len() == 0u64 && form(s).contains("E\tNo settings found")
     update(mut s, .Pane(.Go(.Clipboard)))
@@ -272,7 +309,7 @@ test "the palette layout is opt-in and saved by source ID on a Mac" {
     assert form(s).contains("choose\tinput_source\tkeep\tkeep\tKeep current\tlatin\tSwitch to Latin\torg.example.us\tEnglish")
     // Only the shortcut stands large above the rest.
     let groups = page_groups(s, .General)
-    assert groups[0].lead && groups[0].rows.len() == 1u64 && groups[1].stage && groups[2].rows.any(|r| r.key == "input_source")
+    assert groups[0].lead && groups[0].rows.len() == 1u64 && groups[2].rows[0].key == "input_source"
     for choice in ["org.example.us", "latin", "keep"] {
         let .Some(event) = pane_event(s, "input_source", choice) else { assert false; return }
         update(mut s, .Pane(event))
@@ -306,23 +343,88 @@ test "every language in the list goes by its own name" {
     assert mac_panes().any(|p| s.tongue.say(p.name) == "锁屏设置")
 }
 
-test "the search opens as what is chosen, and the number of bubbles is only asked for beside bubbles" {
+test "the search opens as what is chosen, and bubbles are only asked for beside bubbles" {
     let s = opened()
-    s.pane.page = .General
-    assert form(s).contains("pick\tsearch_bar\toff\t") && !form(s).contains("pick\tbubbles")
+    s.pane.page = .Appearance
+    assert form(s).contains("pick\tsearch_bar\toff\t") && !form(s).contains("tick\tbubble")
     for to in ["bubbles", "list", "off"] {
         update(mut s, .Pane(pane_event(s, "search_bar", to) ?? .Close))
         let last = s.changed[s.changed.len() - 1u64].clone()
         assert s.prefs.bar == to && last.0 == "search_bar" && last.1 == to
-        assert form(s).contains("pick\tbubbles\t3\t1\t1\t2\t2") == (s.prefs.bar == "bubbles")
-        // The picture knows the choice, the words in the field and all views.
-        let line = stage_line(s)
-        assert line[1] == to && line[2] == "3" && line.len() == 5u64 + 2u64 * DROPS.len()
+        assert form(s).contains("tick\tbubble\tclipboard\t") == (s.prefs.bar == "bubbles")
+        // The picture knows the choice, what is typed in it and all views.
+        let line = scene_line(s, .Look)
+        assert line[3] == to && line[4] == "no" && line[8] == "3" && line[9u64 + 2u64 * DROPS.len()] == "|"
     }
-    update(mut s, .Pane(pane_event(s, "bubbles", "6") ?? .Close))
-    let last = s.changed[s.changed.len() - 1u64].clone()
-    assert s.prefs.bubbles == 6u64 && last.0 == "bubbles" && last.1 == "6"
     // Linux has neither.
     s.os = .Linux
-    assert !form(s).contains("search_bar") && !form(s).contains("\nV\t")
+    assert !form(s).contains("search_bar") && !form(s).contains("\nV\t") && form(s).contains("slide\tglass")
+}
+
+test "a bubble that is chosen comes last, and the last one stays" {
+    let s = opened()
+    s.pane.page = .Appearance
+    s.prefs.bar = "bubbles"
+    for step in [("emoji", "clipboard, files, screenshots, emoji"), ("files", "clipboard, screenshots, emoji"), ("files", "clipboard, screenshots, emoji, files")] {
+        update(mut s, .Pane(pane_event(s, "bubble:${step.0}", "1") ?? .Close))
+        let last = s.changed[s.changed.len() - 1u64].clone()
+        assert last.0 == "bubbles" && last.1 == step.1
+    }
+    // They stand in the picture as they stand beside the bar.
+    let line = scene_line(s, .Look)
+    assert line[8] == "4" && line[9] == Mode.Clipboard.symbol() && line[13] == Mode.Emoji.symbol() && line[15] == Mode.Files.symbol()
+    for name in ["clipboard", "screenshots", "emoji"] { update(mut s, .Pane(.Bubble(name.clone()))) }
+    let n = s.changed.len()
+    update(mut s, .Pane(.Bubble("files")))
+    assert s.prefs.bubbles == [Mode.Files].to_vec() && s.changed.len() == n
+}
+
+/// The rows of a picture that are there, by what they say.
+priv fn in_picture(s: State, scene: Scene) -> Vec<str> {
+    let line = scene_line(s, scene)
+    let out: Vec<str> = []
+    let i = (line.find_index(|f| f == "|") ?? 0u64) + 1u64
+    while i < line.len() {
+        if line[i + 3u64] != "0" { out.push(line[i + 1u64].clone()) }
+        i += 4u64
+    }
+    out
+}
+
+test "each choice for the clipboard and for files shows in its picture" {
+    let s = opened()
+    // The shorter the time, the fewer copies are left.
+    let most: u64 = 9
+    for h in [0i64, 168, 24, 8, 1] {
+        update(mut s, .Pane(.KeepHours(h)))
+        let n = in_picture(s, .Copies).len()
+        assert n < most && n > 0u64
+        most = n
+    }
+    update(mut s, .Pane(.Flip(.Images)))
+    assert in_picture(s, .Copies).len() == most - 1u64
+    update(mut s, .Pane(.Flip(.Clipboard)))
+    assert in_picture(s, .Copies).len() == 0u64
+    most = 0
+    for place in ["documents", "home", "mac"] {
+        update(mut s, .Pane(.LookIn(place.clone())))
+        let n = in_picture(s, .Places).len()
+        assert n == most + 1u64
+        most = n
+    }
+    // Nothing of the user is in them.
+    assert !scene_line(s, .Copies).contains("one") && !scene_line(s, .Copies).contains("two")
+}
+
+test "what is wrong in a file stands above everything else on its page" {
+    let s = opened()
+    s.problems = ["commands.tsv: line 2 is not name, tab, kind, tab, value"]
+    assert page_groups(s, .Search)[0].title == "In your files"
+}
+
+test "a page has the same name in the sidebar and above it" {
+    let s = opened()
+    s.tongue = tongue_of("de", "0\tSearch\n0\tSearch (page)", "Deutsch\t0\t0\t0\t0\nSuchen\nSuche") ?? s.tongue
+    s.pane.page = .Search
+    assert form(s).contains("S\tSuche\t") && !form(s).contains("S\tSuchen\t") && form(s).contains("\tSuche\t0\t")
 }

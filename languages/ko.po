@@ -2435,6 +2435,11 @@ msgstr "되돌리기"
 
 #. The way in, on the Search page.
 #, fuzzy
+msgid "Undo the last import?"
+msgstr "마지막 가져오기를 되돌릴까요?"
+
+#. The way in, on the Search page.
+#, fuzzy
 msgid "The file is read on this Mac. You see what would change before anything does."
 msgstr "파일은 이 Mac에서만 읽습니다. 무엇이 바뀌는지 먼저 보여 줍니다."
 
@@ -2603,13 +2608,13 @@ msgstr "앞면"
 msgid "Tails"
 msgstr "뒷면"
 
-#. Save what the settings window changed.
+#. Save what the settings window changed, and what could not be saved before.
 #. {1} is a name or a text of the user’s, left as it is: own_folder(s)
 #, fuzzy
 msgid "Could not write settings.txt. Check that file in {1}"
 msgstr "settings.txt에 쓰지 못했습니다. {1}에서 파일을 확인하세요"
 
-#. Save what the settings window changed.
+#. Save what the settings window changed, and what could not be saved before.
 #. {1} is a name or a text of the user’s, left as it is: own_folder(s)
 #, fuzzy
 msgid "Could not write bindings.tsv. Check that file in {1}"
@@ -4051,30 +4056,15 @@ msgstr "스크립트 폴더를 만들 수 없습니다"
 msgid "The scripts folder can’t be read"
 msgstr "스크립트 폴더를 읽을 수 없습니다"
 
-#, fuzzy
-msgid "{1} item"
-msgid_plural "{1} items"
-msgstr[0] "항목 {1}개"
-
-#, fuzzy
-msgid "{1} line"
-msgid_plural "{1} lines"
-msgstr[0] "{1}줄"
-
-#, fuzzy
-msgid "{1} file"
-msgid_plural "{1} files"
-msgstr[0] "파일 {1}개"
-
-#, fuzzy
-msgid "{1} text file"
-msgid_plural "{1} text files"
-msgstr[0] "텍스트 파일 {1}개"
-
 #. A page of Settings
 #, fuzzy
 msgid "General"
 msgstr "일반"
+
+#. The page of System Settings
+#, fuzzy
+msgid "Appearance"
+msgstr "화면 모드"
 
 #. A page of Settings
 #, fuzzy
@@ -4086,10 +4076,10 @@ msgstr "클립보드"
 msgid "About"
 msgstr "정보"
 
-#. What is on the large keys at the top of General, with a tab between two of them.
+#. In place of Record while it waits for the keys. Keep it short
 #, fuzzy
-msgid "Press the new keys"
-msgstr "새로운 키를 누르세요"
+msgid "Type a Shortcut"
+msgstr "단축키 입력"
 
 #. A button: click it, then press the keys of a new shortcut. Keep it short
 #, fuzzy
@@ -4112,11 +4102,143 @@ msgstr "Ctrl, Alt 또는 Super 키와 함께 누르세요"
 msgid "Use a letter, a digit, an arrow, Space or F1 to F12"
 msgstr "글자, 숫자, 화살표, 스페이스 바 또는 F1~F12 키를 사용하세요"
 
+#. {1} is words that are translated as well: s.os.press("⌘Z")
+#, fuzzy
+msgid "Back to the defaults. {1} undoes it"
+msgstr "기본 설정으로 돌아왔습니다. {1} 키로 되돌릴 수 있습니다"
+
 #. {1} is a name or a text of the user’s, left as it is: alias
 #. {2} is a name or a text of the user’s, left as it is: owner
 #, fuzzy
-msgid "“{1}” already finds {2}"
-msgstr "‘{1}’ 별칭은 {2}에서 사용 중"
+msgid "“{1}” already finds {2}. Choose another alias"
+msgstr "‘{1}’ 별칭은 {2}에서 사용 중. 다른 별칭을 고르세요"
+
+#. The settings that fit what is typed in the sidebar, under the names of their pages and of the groups there.
+#, fuzzy
+msgid "For apps, commands, views, snippets and system actions"
+msgstr "앱, 명령, 화면, 스니펫, 시스템 동작에 지정"
+
+#. Shows only what has an alias or a shortcut
+#, fuzzy
+msgid "In use"
+msgstr "사용 중"
+
+#. What the Shortcuts page can be narrowed to.
+#, fuzzy
+msgid "Commands and views"
+msgstr "명령 및 화면"
+
+#. The kind of a result
+#, fuzzy
+msgid "App"
+msgstr "앱"
+
+#. The kind of a result, such as Lock Screen
+#, fuzzy
+msgid "System action"
+msgstr "시스템 동작"
+
+#. The kind of a result
+#, fuzzy
+msgid "Timer"
+msgstr "타이머"
+
+#. The kind of a result: one of the parts of Bloodcast, such as Clipboard History
+#, fuzzy
+msgid "View"
+msgstr "화면"
+
+#. What the page lists: what is in use first, then everything else that can have an alias or a shortcut.
+#, fuzzy
+msgid "Not there any more"
+msgstr "더 이상 없음"
+
+#. What the page lists: what is in use first, then everything else that can have an alias or a shortcut.
+#, fuzzy
+msgid "Another app keeps this shortcut"
+msgstr "다른 앱에서 사용 중인 단축키입니다"
+
+#. What the page lists: what is in use first, then everything else that can have an alias or a shortcut.
+#, fuzzy
+msgid "This desktop lets no app have shortcuts"
+msgstr "이 데스크탑 환경에서는 앱이 단축키를 쓸 수 없습니다"
+
+#. What the page lists: what is in use first, then everything else that can have an alias or a shortcut.
+#, fuzzy
+msgid "macOS refused this shortcut"
+msgstr "macOS에서 이 단축키를 거부했습니다"
+
+#. What the page lists: what is in use first, then everything else that can have an alias or a shortcut.
+#, fuzzy
+msgid "Your desktop refused this shortcut"
+msgstr "데스크탑 환경이 이 단축키를 거부했습니다"
+
+#. What the page lists: what is in use first, then everything else that can have an alias or a shortcut.
+#, fuzzy
+msgid "Esc cancels, Delete removes it"
+msgstr "Esc 키로 취소, Delete 키로 제거"
+
+#. What the page lists: what is in use first, then everything else that can have an alias or a shortcut.
+#, fuzzy
+msgid "Esc cancels"
+msgstr "Esc 키로 취소"
+
+#. A page of Settings
+#, fuzzy
+msgid "Features"
+msgstr "기능"
+
+#. The whole window as text, a line for each thing in it: `W` the window, `S` a page in the sidebar, `T` a heading or a gap there, `P` a problem in a file, `G` a group, `R` a row, `C` a control of that row, `F` a remark, `H` the head of About, `V` a picture of what is set there, `B` a row of the table.
+#. {1} is a name or a text of the user’s, left as it is: s.pane.version
+#, fuzzy
+msgid "Version {1}"
+msgstr "버전 {1}"
+
+#. Blood is the programming language that Bloodcast is written in: leave the word Blood
+#, fuzzy
+msgid "Made in Blood"
+msgstr "Blood로 제작"
+
+#. The whole window as text, a line for each thing in it: `W` the window, `S` a page in the sidebar, `T` a heading or a gap there, `P` a problem in a file, `G` a group, `R` a row, `C` a control of that row, `F` a remark, `H` the head of About, `V` a picture of what is set there, `B` a row of the table.
+#, fuzzy
+msgid "No results"
+msgstr "결과 없음"
+
+#. The whole window as text, a line for each thing in it: `W` the window, `S` a page in the sidebar, `T` a heading or a gap there, `P` a problem in a file, `G` a group, `R` a row, `C` a control of that row, `F` a remark, `H` the head of About, `V` a picture of what is set there, `B` a row of the table.
+#, fuzzy
+msgid "Nothing here yet"
+msgstr "아직 아무것도 없습니다"
+
+#. The whole window as text, a line for each thing in it: `W` the window, `S` a page in the sidebar, `T` a heading or a gap there, `P` a problem in a file, `G` a group, `R` a row, `C` a control of that row, `F` a remark, `H` the head of About, `V` a picture of what is set there, `B` a row of the table.
+#. {1} is a name or a text of the user’s, left as it is: head_of(s.pane.find.trim(), 30u64)
+#, fuzzy
+msgid "No settings found for “{1}”"
+msgstr "‘{1}’에 대한 설정이 없습니다"
+
+#. Commands for Bloodcast itself, which are always there.
+#, fuzzy
+msgid "Bloodcast Settings"
+msgstr "Bloodcast 설정"
+
+#, fuzzy
+msgid "{1} item"
+msgid_plural "{1} items"
+msgstr[0] "항목 {1}개"
+
+#, fuzzy
+msgid "{1} line"
+msgid_plural "{1} lines"
+msgstr[0] "{1}줄"
+
+#, fuzzy
+msgid "{1} file"
+msgid_plural "{1} files"
+msgstr[0] "파일 {1}개"
+
+#, fuzzy
+msgid "{1} text file"
+msgid_plural "{1} text files"
+msgstr[0] "텍스트 파일 {1}개"
 
 #, fuzzy
 msgid "When Bloodcast quits"
@@ -4174,21 +4296,6 @@ msgstr "macOS에서 허용해야 켜집니다. 창 명령과 미디어 키도 �
 msgid "Enter only copies until your desktop allows it"
 msgstr "데스크탑 환경에서 허용하기 전에는 Enter 키가 복사만 합니다"
 
-#. A button that destroys something, and says so once it was clicked.
-#, fuzzy
-msgid "Click Again to Clear History"
-msgstr "한 번 더 클릭하면 기록 지우기"
-
-#. A button that destroys something, and says so once it was clicked.
-#, fuzzy
-msgid "Click Again to Reset"
-msgstr "한 번 더 클릭하면 재설정"
-
-#. A button that destroys something, and says so once it was clicked.
-#, fuzzy
-msgid "Click Again to Undo"
-msgstr "한 번 더 클릭하면 되돌리기"
-
 #, fuzzy
 msgid "Allow it in System Settings, General, Login Items & Extensions"
 msgstr "시스템 설정의 일반 > 로그인 항목 및 확장 프로그램에서 허용하세요"
@@ -4205,11 +4312,6 @@ msgstr "창 없이 시작되며 단축키로 바로 열 수 있습니다"
 #, fuzzy
 msgid "In your desktop’s settings, add a shortcut that runs “bloodcast toggle”"
 msgstr "데스크탑 환경의 설정에서 ‘bloodcast toggle’을 실행하는 단축키를 추가하세요"
-
-#. What the page lists: what is in use first, then everything else that can have an alias or a shortcut.
-#, fuzzy
-msgid "Esc cancels"
-msgstr "Esc 키로 취소"
 
 #, fuzzy
 msgid "Another app keeps {1}. Click the shortcut to record another"
@@ -4352,6 +4454,15 @@ msgid "No apps"
 msgstr "앱 없음"
 
 #, fuzzy
+msgid "Clear history"
+msgstr "기록 지우기"
+
+#. {1} is words that are translated as well: count_of(loose, "item")
+#, fuzzy
+msgid "{1}. Pinned ones stay"
+msgstr "{1}. 고정한 항목은 남습니다"
+
+#, fuzzy
 msgid "Copies stay in memory and are never saved to disk."
 msgstr "복사한 내용은 메모리에만 보관되며 디스크에 저장되지 않습니다."
 
@@ -4362,15 +4473,6 @@ msgstr "복사 내용을 보관하지 않을 앱"
 #, fuzzy
 msgid "What an app marks as secret is never kept, whichever app it is."
 msgstr "앱이 비밀로 표시한 내용은 어떤 앱이든 보관하지 않습니다."
-
-#, fuzzy
-msgid "Clear history"
-msgstr "기록 지우기"
-
-#. {1} is words that are translated as well: count_of(loose, "item")
-#, fuzzy
-msgid "{1}. The {2} you pinned stay"
-msgstr "{1}. 고정한 {2}개는 남습니다"
 
 #, fuzzy
 msgid "Look in"
@@ -4461,6 +4563,20 @@ msgstr "단축어 앱의 단축어 {1}개"
 msgid "What you make in the Shortcuts app"
 msgstr "단축어 앱에서 만든 단축어"
 
+#. A setting
+#, fuzzy
+msgid "What you use most comes first"
+msgstr "자주 쓰는 항목을 먼저 표시"
+
+#, fuzzy
+msgid "Favorites stay when you reset it"
+msgstr "재설정해도 즐겨찾기는 남습니다"
+
+#. A heading: problems in the files of the user
+#, fuzzy
+msgid "In your files"
+msgstr "내 파일의 문제"
+
 #, fuzzy
 msgid "Show in the main search"
 msgstr "기본 검색에 표시"
@@ -4474,19 +4590,14 @@ msgstr "다른 앱에서 파일을 편집한 뒤에는 {1} 키를 누르세요."
 msgid "Search the web with"
 msgstr "웹 검색 엔진"
 
-#. A setting
-#, fuzzy
-msgid "What you use most comes first"
-msgstr "자주 쓰는 항목을 먼저 표시"
-
-#, fuzzy
-msgid "Favorites stay when you reset it"
-msgstr "재설정해도 즐겨찾기는 남습니다"
-
 #. What more there is to do with it.
 #, fuzzy
 msgid "Reset"
 msgstr "재설정"
+
+#, fuzzy
+msgid "Forget what you use most?"
+msgstr "자주 쓰는 항목의 이력을 지울까요?"
 
 #, fuzzy
 msgid "Calculator"
@@ -4512,10 +4623,13 @@ msgstr "검색에서 숨긴 항목"
 msgid "An alias or a shortcut still reaches them."
 msgstr "별칭이나 단축키로는 계속 열 수 있습니다."
 
-#. A heading: problems in the files of the user
 #, fuzzy
-msgid "In your files"
-msgstr "내 파일의 문제"
+msgid "Default settings"
+msgstr "기본 설정"
+
+#, fuzzy
+msgid "Your files, shortcuts and language stay as they are"
+msgstr "파일, 단축키, 언어는 그대로 유지됩니다"
 
 #, fuzzy
 msgid "Check for updates"
@@ -4552,6 +4666,10 @@ msgid "Play Again"
 msgstr "다시 재생"
 
 #, fuzzy
+msgid "Go back to the default settings?"
+msgstr "기본 설정으로 되돌릴까요?"
+
+#, fuzzy
 msgid "Your files"
 msgstr "내 파일"
 
@@ -4580,113 +4698,6 @@ msgstr "문제가 있나요?"
 msgid "Report It"
 msgstr "문제 신고"
 
-#. The settings that fit what is typed in the sidebar, under the names of their pages and of the groups there.
-#, fuzzy
-msgid "Aliases and shortcuts"
-msgstr "별칭 및 단축키"
-
-#. The settings that fit what is typed in the sidebar, under the names of their pages and of the groups there.
-#, fuzzy
-msgid "For apps, commands, views, snippets and system actions"
-msgstr "앱, 명령, 화면, 스니펫, 시스템 동작에 지정"
-
-#. Shows only what has an alias or a shortcut
-#, fuzzy
-msgid "In use"
-msgstr "사용 중"
-
-#. What the Shortcuts page can be narrowed to.
-#, fuzzy
-msgid "Commands and views"
-msgstr "명령 및 화면"
-
-#. The kind of a result
-#, fuzzy
-msgid "App"
-msgstr "앱"
-
-#. The kind of a result, such as Lock Screen
-#, fuzzy
-msgid "System action"
-msgstr "시스템 동작"
-
-#. The kind of a result
-#, fuzzy
-msgid "Timer"
-msgstr "타이머"
-
-#. The kind of a result: one of the parts of Bloodcast, such as Clipboard History
-#, fuzzy
-msgid "View"
-msgstr "화면"
-
-#. What the page lists: what is in use first, then everything else that can have an alias or a shortcut.
-#, fuzzy
-msgid "Not there any more"
-msgstr "더 이상 없음"
-
-#. What the page lists: what is in use first, then everything else that can have an alias or a shortcut.
-#, fuzzy
-msgid "Another app keeps this shortcut"
-msgstr "다른 앱에서 사용 중인 단축키입니다"
-
-#. What the page lists: what is in use first, then everything else that can have an alias or a shortcut.
-#, fuzzy
-msgid "This desktop lets no app have shortcuts"
-msgstr "이 데스크탑 환경에서는 앱이 단축키를 쓸 수 없습니다"
-
-#. What the page lists: what is in use first, then everything else that can have an alias or a shortcut.
-#, fuzzy
-msgid "macOS refused this shortcut"
-msgstr "macOS에서 이 단축키를 거부했습니다"
-
-#. What the page lists: what is in use first, then everything else that can have an alias or a shortcut.
-#, fuzzy
-msgid "Your desktop refused this shortcut"
-msgstr "데스크탑 환경이 이 단축키를 거부했습니다"
-
-#. What the page lists: what is in use first, then everything else that can have an alias or a shortcut.
-#, fuzzy
-msgid "Esc cancels, Delete removes it"
-msgstr "Esc 키로 취소, Delete 키로 제거"
-
-#. A page of Settings
-#, fuzzy
-msgid "Features"
-msgstr "기능"
-
-#. The whole window as text, a line for each thing in it: `W` the window, `S` a page in the sidebar, `T` a heading or a gap there, `P` a problem in a file, `G` a group, `R` a row, `C` a control of that row, `F` a remark, `H` the head of About, `V` the picture of the search, `B` a row of the table.
-#. {1} is a name or a text of the user’s, left as it is: s.pane.version
-#, fuzzy
-msgid "Version {1}"
-msgstr "버전 {1}"
-
-#. Blood is the programming language that Bloodcast is written in: leave the word Blood
-#, fuzzy
-msgid "Made in Blood"
-msgstr "Blood로 제작"
-
-#. The whole window as text, a line for each thing in it: `W` the window, `S` a page in the sidebar, `T` a heading or a gap there, `P` a problem in a file, `G` a group, `R` a row, `C` a control of that row, `F` a remark, `H` the head of About, `V` the picture of the search, `B` a row of the table.
-#, fuzzy
-msgid "No results"
-msgstr "결과 없음"
-
-#. The whole window as text, a line for each thing in it: `W` the window, `S` a page in the sidebar, `T` a heading or a gap there, `P` a problem in a file, `G` a group, `R` a row, `C` a control of that row, `F` a remark, `H` the head of About, `V` the picture of the search, `B` a row of the table.
-#, fuzzy
-msgid "Nothing here yet"
-msgstr "아직 아무것도 없습니다"
-
-#. The whole window as text, a line for each thing in it: `W` the window, `S` a page in the sidebar, `T` a heading or a gap there, `P` a problem in a file, `G` a group, `R` a row, `C` a control of that row, `F` a remark, `H` the head of About, `V` the picture of the search, `B` a row of the table.
-#. {1} is a name or a text of the user’s, left as it is: head_of(s.pane.find.trim(), 30u64)
-#, fuzzy
-msgid "No settings found for “{1}”"
-msgstr "‘{1}’에 대한 설정이 없습니다"
-
-#. Commands for Bloodcast itself, which are always there.
-#, fuzzy
-msgid "Bloodcast Settings"
-msgstr "Bloodcast 설정"
-
 #. Read aloud: the list of pages in Settings
 #, fuzzy
 msgid "Pages"
@@ -4702,19 +4713,10 @@ msgstr "앞으로"
 msgid "Minimize"
 msgstr "최소화"
 
-#. In place of Record while it waits for the keys. Keep it short
-#, fuzzy
-msgid "Type a Shortcut"
-msgstr "단축키 입력"
-
 #. Everything that can have an alias or a shortcut. Only the rows in sight are drawn.
 #, fuzzy
 msgid "Find an app, command or action"
 msgstr "앱, 명령 또는 동작 찾기"
-
-#, fuzzy
-msgid "Press new keys or Delete"
-msgstr "새로운 키 또는 Delete 키를 누르세요"
 
 #, fuzzy
 msgid "Type it, then Enter"
@@ -4780,11 +4782,6 @@ msgstr "또는 아무거나 입력하세요"
 #, fuzzy
 msgid "Never saved to disk"
 msgstr "디스크에는 저장되지 않습니다"
-
-#. The page of System Settings
-#, fuzzy
-msgid "Appearance"
-msgstr "화면 모드"
 
 #. A button: leave the setup out
 #, fuzzy
@@ -5137,29 +5134,40 @@ msgstr "배경화면"
 msgid "See-through glass"
 msgstr "유리 투명도"
 
+#. How the search looks: what it opens as, and whether it is light or dark.
 #, fuzzy
 msgid "How much of the desktop shows through the search window"
 msgstr "검색 창 뒤로 데스크탑이 비치는 정도"
 
+#. How the search looks: what it opens as, and whether it is light or dark.
 #, fuzzy
 msgid "Open as"
 msgstr "여는 방식"
 
+#. How the search looks: what it opens as, and whether it is light or dark.
 #, fuzzy
 msgid "Bubbles"
 msgstr "방울"
 
+#. How the search looks: what it opens as, and whether it is light or dark.
 #, fuzzy
 msgid "It unfolds when you type. Click the magnifying glass for your views."
 msgstr "입력하면 펼쳐집니다. 돋보기를 클릭하면 화면 목록이 나옵니다."
 
+#. How the search looks: what it opens as, and whether it is light or dark.
 #, fuzzy
 msgid "Click a bubble for its view. When you type, they melt into the bar and it unfolds."
 msgstr "방울을 클릭하면 해당 화면이 열립니다. 입력하면 방울이 막대에 녹아들고 막대가 펼쳐집니다."
 
+#. How the search looks: what it opens as, and whether it is light or dark.
 #, fuzzy
 msgid "The whole search opens at once."
 msgstr "전체 검색이 한 번에 열립니다."
+
+#. A picture as fields: its name and words for VoiceOver, the shape of the search, what is typed in it, the hint in its field and the one in a short field, its sign, the views with a sign, a name and whether each stands beside the bar, and the rows.
+#, fuzzy
+msgid "Picture of what you choose below"
+msgstr "아래에서 선택한 항목의 그림"
 
 #. Those that are there on every system.
 #, fuzzy
@@ -6273,20 +6281,6 @@ msgstr "확대/축소"
 
 #. {1} is a name or a text of the user’s, left as it is: a name or a problem
 #, fuzzy
-msgid "Shortcut for {1}"
-msgstr "{1} 단축키"
-
-#, fuzzy
-msgid "Recording, type a shortcut"
-msgstr "입력 대기 중, 단축키를 누르세요"
-
-#. There is no shortcut
-#, fuzzy
-msgid "None"
-msgstr "없음"
-
-#. {1} is a name or a text of the user’s, left as it is: a name or a problem
-#, fuzzy
 msgid "Alias for {1}"
 msgstr "{1} 별칭"
 
@@ -6301,6 +6295,20 @@ msgstr "설정 검색"
 #, fuzzy
 msgid "Choose an app whose copies Bloodcast should never keep."
 msgstr "Bloodcast가 복사 내용을 보관하지 않을 앱을 선택하세요."
+
+#. {1} is a name or a text of the user’s, left as it is: a name or a problem
+#, fuzzy
+msgid "Shortcut for {1}"
+msgstr "{1} 단축키"
+
+#, fuzzy
+msgid "Recording, type a shortcut"
+msgstr "입력 대기 중, 단축키를 누르세요"
+
+#. There is no shortcut
+#, fuzzy
+msgid "None"
+msgstr "없음"
 
 #. A currency, after an amount of it
 #, fuzzy

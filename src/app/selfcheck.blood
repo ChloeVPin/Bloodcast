@@ -390,17 +390,17 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
         32 => {
             expect(mut c, "a good shortcut is taken (${recording_now(s)})", !s.pane.recording && s.prefs.hotkey == "ctrl+option+k")
             let _ = Native.form_press("side:0")
-            Native.form_key(50u64, 19u64, 1u64)
+            Native.form_key(51u64, 20u64, 1u64)
         }
         33 => {
-            expect(mut c, "Cmd+2 goes to the second page", s.pane.page is .Clipboard)
+            expect(mut c, "Cmd+3 goes to the third page", s.pane.page is .Clipboard)
             save_window(mut c, "12-clipboard", true)
             let _ = Native.form_press("switch:switch:clipboard")
         }
         34 => {
             expect(mut c, "a switch turns history off and empties it", !s.prefs.clipboard && s.clipboard.len() == 0u64)
             save_window(mut c, "13-clipboard-off", true)
-            let _ = Native.form_press("side:2")
+            let _ = Native.form_press("side:3")
         }
         35 => {
             expect(mut c, "a click in the sidebar shows its page", s.pane.page is .Files)
@@ -429,11 +429,11 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             let _ = Native.form_press("push:import_undo")
         }
         40 => {
-            expect(mut c, "undoing asks for a second click", s.pane.sure == .Some(.UndoImport) && !s.pane.importing.want_undo)
-            Native.form_key(53u64, 23u64, 1u64)
+            expect(mut c, "undoing asks first, with Cancel chosen", s.pane.sure == .Some(.UndoImport) && !s.pane.importing.want_undo)
+            Native.form_key(54u64, 22u64, 1u64)
         }
         41 => {
-            expect(mut c, "Cmd+5 shows the shortcuts", s.pane.page is .Shortcuts)
+            expect(mut c, "Cmd+6 shows the shortcuts", s.pane.page is .Shortcuts)
             save_window(mut c, "16-shortcuts", true)
             let _ = Native.form_press("row:view:clipboard")
         }

@@ -88,7 +88,7 @@ test "what could not be saved goes along with the next change" {
         save_changes(mut s)
         let bad: Vec<str> = []
         let p = load_prefs(mut bad)
-        assert s.unsaved.len() == 0u64 && may_rest(s) && !p.clipboard && p.bubbles == 4u64 && p.hotkey == "cmd+j"
+        assert s.unsaved.len() == 0u64 && may_rest(s) && !p.clipboard && p.bubbles == first_drops(4u64) && p.hotkey == "cmd+j"
     }
 }
 
@@ -221,11 +221,19 @@ test "Cyrillic shortcuts follow Mac key positions without changing typed text" {
 
 test "the bar was a switch once, and what it can not be keeps what it is" {
     let bad: Vec<str> = []
-    assert parse_prefs("search_bar = on\n", mut bad).bar == "list" && parse_prefs("search_bar = Bubbles\nbubbles = 6\n", mut bad).bubbles == 6u64
+    assert parse_prefs("search_bar = on\n", mut bad).bar == "list" && parse_prefs("search_bar = Bubbles\nbubbles = 6\n", mut bad).bubbles == DROPS.to_vec()
     assert bad.len() == 0u64
-    for text in ["search_bar = pill\n", "bubbles = 0\n", "bubbles = 7\n", "bubbles = -1\n", "bubbles = many\n"] {
+    for text in ["search_bar = pill\n", "bubbles = 0\n", "bubbles = 7\n", "bubbles = -1\n", "bubbles = many\n", "bubbles = files, nonsense\n"] {
         let bad: Vec<str> = []
         let p = parse_prefs(text, mut bad)
-        assert p.bar == "off" && p.bubbles == 3u64 && bad.len() == 1u64
+        assert p.bar == "off" && p.bubbles == first_drops(3u64) && bad.len() == 1u64
     }
+}
+
+test "the bubbles are views by name, in the order they are written, each once" {
+    let bad: Vec<str> = []
+    assert parse_prefs("bubbles = emoji, Files, emoji\n", mut bad).bubbles == [Mode.Emoji, Mode.Files].to_vec() && bad.len() == 0u64
+    for m in DROPS { assert parse_prefs("bubbles = ${drop_name(m)}\n", mut bad).bubbles == [m].to_vec() }
+    // It was a number once: so many of the first ones.
+    assert parse_prefs("bubbles = 2\n", mut bad).bubbles == [Mode.Clipboard, Mode.Files].to_vec() && bad.len() == 0u64
 }

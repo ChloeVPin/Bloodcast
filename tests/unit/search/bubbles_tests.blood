@@ -3,7 +3,7 @@ namespace bloodcast
 priv fn bubbled(n: u64) -> State {
     let s = State {}
     s.prefs.bar = "bubbles"
-    s.prefs.bubbles = n
+    s.prefs.bubbles = first_drops(n)
     s.native_glass = true
     s.apps = [AppEntry { name: "Notes", path: "/System/Applications/Notes.app" }]
     rebuild(mut s)

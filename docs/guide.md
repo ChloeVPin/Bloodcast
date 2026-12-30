@@ -72,7 +72,9 @@ Type `>` and a command, such as `> git status`, and press Return. It runs in `zs
 
 ## Settings
 
-Press Cmd+, or click Settings. Changes apply at once.
+Press Cmd+, or click Settings. Changes apply at once, and Cmd+Z takes the last one back. If you edit `settings.txt` while Settings is open, it follows. Reset in Settings, About brings the defaults back after a question, and leaves your files, shortcuts and language alone.
+
+On a Mac, small pictures show what a choice does: how the search looks, which copies are kept, and where files are found.
 
 <img src="settings.png" alt="The Clipboard page of the settings window" width="480">
 
@@ -127,10 +129,10 @@ macOS wants the same permission for this as for [pasting](#pasting-into-other-ap
 
 ## Search bar
 
-On a Mac, the search can open as a bar and unfold when you type. Choose how in Settings, General, under Open as. A small picture there plays each choice.
+On a Mac, the search can open as a bar and unfold when you type. Choose how in Settings, Appearance, under Open as. A small picture there plays each choice.
 
 - **Bar with List** has your views behind the magnifying glass at its start. Click it, and they run down out of the bar. The magnifying glass becomes an X that closes them again.
-- **Bar with Bubbles** has them beside it, from one to six. Click a bubble for its view. When you type, the bubbles melt into the bar.
+- **Bar with Bubbles** has the ones you choose beside it, in the order in which you turn them on. Click a bubble for its view. When you type, the bubbles melt into the bar.
 
 Drag the bar anywhere on the screen. Esc folds it again, and closes it once it is folded.
 

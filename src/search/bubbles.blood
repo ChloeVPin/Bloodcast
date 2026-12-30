@@ -17,7 +17,7 @@ fn melted_id() -> ui.Id { ui.key("root").child("melted") }
 
 fn wants_bubbles(s: State) -> bool { wants_bar(s) && s.prefs.bar == "bubbles" }
 
-fn bubbles_of(s: State) -> u64 { if wants_bubbles(s) { s.prefs.bubbles } else { 0u64 } }
+fn bubbles_of(s: State) -> u64 { if wants_bubbles(s) { s.prefs.bubbles.len() } else { 0u64 } }
 
 /// How wide the bar is beside its bubbles.
 fn bar_w(s: State) -> f32 { WIN_W - bubbles_of(s).to_f32() * BUBBLE_STEP }
@@ -87,8 +87,8 @@ fn draw_bubbles(s: State, mut v: ui.View<Msg>, melted: f32) {
     v.row("bubbles", ui.Box { w: .Fill, h: .Fixed { pt: HEADER_H }, gap: BUBBLE_GAP, justify: .End }) { mut v =>
         for i in 0..n {
             v.stack("bubble_$i", ui.Box { w: .Fixed { pt: HEADER_H }, h: .Fill }) { mut v =>
-                v.row("face", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v => icon(mut v, s, "ic", bubble_art(DROPS[i]), sign) }
-                if is_bar(s) { v.button_box("press", s.tongue.say(DROPS[i].title()), .Fill, .Fill, press, .SetMode(DROPS[i])) }
+                v.row("face", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v => icon(mut v, s, "ic", bubble_art(s.prefs.bubbles[i]), sign) }
+                if is_bar(s) { v.button_box("press", s.tongue.say(s.prefs.bubbles[i].title()), .Fill, .Fill, press, .SetMode(s.prefs.bubbles[i])) }
             }
         }
     }
@@ -99,7 +99,7 @@ fn bar_hint(s: State, mut v: ui.View<Msg>, font: ui.Font) -> str {
     let hint = s.tongue.say(field_hint(s))
     if bubbles_of(s) == 0u64 || !is_bar(s) { return hint }
     for i in 0..bubbles_of(s) {
-        if v.is_hovered(ui.key("root").child("bubbles").child("bubble_$i").child("press")) { return s.tongue.say(DROPS[i].title()) }
+        if v.is_hovered(ui.key("root").child("bubbles").child("bubble_$i").child("press")) { return s.tongue.say(s.prefs.bubbles[i].title()) }
     }
     if v.measure_text(hint, font) <= bar_w(s) - TITLE_X - INSET { hint } else { s.tongue.say("Search") }
 }

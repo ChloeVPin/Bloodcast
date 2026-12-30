@@ -11,7 +11,7 @@ pub fn default_skip(os: Os) -> str { os.pick("Passwords, Keychain Access", "KeeP
 
 /// The settings file to start with.
 pub fn default_settings(os: Os) -> str {
-    if !(os is .Linux) { return "$SETTINGS#\n# Whether Bloodcast is light or dark: auto goes by the system.\nappearance = auto\n#\n# Open as the whole window: off. Or as a search bar that unfolds when you type: list has the views\n# behind its magnifying glass, and bubbles has this many of them beside it, from 1 to 6.\nsearch_bar = off\nbubbles = 3\n" }
+    if !(os is .Linux) { return "$SETTINGS#\n# Whether Bloodcast is light or dark: auto goes by the system.\nappearance = auto\n#\n# Open as the whole window: off. Or as a search bar that unfolds when you type: list has the views\n# behind its magnifying glass, and bubbles has these of them beside it, in this order: clipboard, files,\n# screenshots, snippets, emoji and apps.\nsearch_bar = off\nbubbles = clipboard, files, screenshots\n" }
     let out = SETTINGS.replace("Cmd+", "Ctrl+").replace("of cmd, option, ctrl", "of super, alt, ctrl").replace("option+space", "alt+space")
     out = out.replace(default_skip(.Mac), default_skip(.Linux)).replace("or mac.", "or mac, which is this whole computer.")
     out = out.replace("#\n# The keyboard layout for the search on a Mac: keep, latin or the ID of one.\ninput_source = keep\n", "")
@@ -38,8 +38,8 @@ pub struct Prefs {
     pub menu_bar: bool = true
     /// One of `BARS`. As a bar it unfolds when there is something to show, see shape.blood. Only on a Mac so far.
     pub bar: str = "off"
-    /// How many views stand beside a bar with bubbles, from 1 to all of them.
-    pub bubbles: u64 = 3
+    /// The views that stand beside a bar with bubbles, in their order. There is always one.
+    pub bubbles: Vec<Mode> = first_drops(3u64)
     pub updates: bool = true
     pub currency: bool = false
     pub images: bool = true
@@ -109,6 +109,25 @@ pub const ENGINES: [(str, str, str); 5] = [
 pub const BARS: [(str, str); 3] = [("off", "Window"), ("list", "Bar with List"), ("bubbles", "Bar with Bubbles")]
 pub const APPEARANCES: [(str, str); 3] = [("auto", "System"), ("light", "Light"), ("dark", "Dark")]
 
+/// The views of `DROPS`, as the settings file names them.
+pub const DROP_NAMES: [str; 6] = ["clipboard", "files", "screenshots", "snippets", "emoji", "apps"]
+
+fn first_drops(n: u64) -> Vec<Mode> { [DROPS[i] for i in 0..n] }
+
+pub fn drop_name(m: Mode) -> str { DROP_NAMES[DROPS.find_index(|d| d == m) ?? 0u64].clone() }
+
+/// The views that the settings file names, each once. Before they had names it said how many. `None` when it makes no sense.
+fn drops_of(text: str) -> Option<Vec<Mode>> {
+    let number: Option<i64> = try std.num.parse_i64(text)
+    if number is .Some(n) { return if n >= 1 && n <= DROPS.len().to_i64() { .Some(first_drops(n.to_u64())) } else { .None } }
+    let out: Vec<Mode> = []
+    for name in names_of(std.text.ascii_lower_str(text)) {
+        let .Some(i) = DROP_NAMES.find_index(|d| d == name) else { return .None }
+        if !out.contains(DROPS[i]) { out.push(DROPS[i]) }
+    }
+    if out.len() == 0u64 { .None } else { .Some(out) }
+}
+
 /// The places files are looked for in.
 pub fn places(os: Os) -> Vec<(str, str)> {
     [
@@ -141,6 +160,8 @@ pub enum Switch {
     Files
     ReadScreenshots
 }
+
+pub const SWITCHES: [Switch; 14] = [Switch.Clipboard, Switch.Commands, Switch.Snippets, Switch.Notes, Switch.Panes, Switch.Shortcuts, Switch.System, Switch.Paste, Switch.MenuBar, Switch.Updates, Switch.Currency, Switch.Images, Switch.Files, Switch.ReadScreenshots]
 
 /// Its name in the settings file.
 pub fn Switch.name(w: Switch) -> str {
@@ -408,8 +429,7 @@ pub fn parse_prefs(text: str, mut problems: Vec<str>) -> Prefs {
     } else if hotkey.len() > 0u64 {
         problems.push("settings.txt: hotkey should be like option+space, which is used for now")
     }
-    let all: Vec<Switch> = [.Clipboard, .Commands, .Snippets, .Notes, .Panes, .Shortcuts, .System, .Paste, .MenuBar, .Updates, .Currency, .Images, .Files, .ReadScreenshots]
-    for w in all {
+    for w in SWITCHES {
         let v = setting(text, w.name())
         if v.len() == 0u64 { continue }
         if eq_ci(v, "on") || eq_ci(v, "yes") || eq_ci(v, "true") {
@@ -466,8 +486,7 @@ pub fn parse_prefs(text: str, mut problems: Vec<str>) -> Prefs {
     }
     let bubbles = setting(text, "bubbles")
     if bubbles.len() > 0u64 {
-        let n = std.num.parse_i64(bubbles) ?? 0
-        if n >= 1 && n <= DROPS.len().to_i64() { p.bubbles = n.to_u64() } else { problems.push("settings.txt: bubbles should be a number from 1 to 6") }
+        if drops_of(bubbles) is .Some(views) { p.bubbles = views } else { problems.push("settings.txt: bubbles should name views, such as clipboard, files and emoji") }
     }
     p
 }

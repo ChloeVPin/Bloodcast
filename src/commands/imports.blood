@@ -888,6 +888,6 @@ pub fn import_groups(p: Importing) -> Vec<FormGroup> {
 pub fn import_entry(s: State) -> FormGroup {
     let p = s.pane.importing
     let rows: Vec<FormRow> = [FormRow { key: "import", title: "Snippets and quicklinks", sub: "Choose a .json export of snippets or quicklinks", also: "raycast import json", controls: [button("import", "Import…")] }]
-    if p.last.len() > 0u64 { rows.push(FormRow { key: "import_last", title: "Last import", sub: p.last.clone(), also: "raycast undo", controls: [danger(s, .UndoImport, "import_undo", "Undo")] }) }
+    if p.last.len() > 0u64 { rows.push(asking_row(s, .UndoImport, FormRow { key: "import_last", title: "Last import", sub: p.last.clone(), also: "raycast undo" }, "Undo", "Undo the last import?", "Undo")) }
     FormGroup { title: "Import from a File", rows, foot: "The file is read on ${this_os().pick("this Mac", "this computer")}. You see what would change before anything does." }
 }

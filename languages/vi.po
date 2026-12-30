@@ -2436,6 +2436,11 @@ msgstr "Hoàn tác"
 
 #. The way in, on the Search page.
 #, fuzzy
+msgid "Undo the last import?"
+msgstr "Hoàn tác lần nhập gần nhất?"
+
+#. The way in, on the Search page.
+#, fuzzy
 msgid "The file is read on this Mac. You see what would change before anything does."
 msgstr "Tệp được đọc trên máy Mac này. Bạn sẽ thấy những gì sắp thay đổi trước khi thực hiện."
 
@@ -2604,13 +2609,13 @@ msgstr "Ngửa"
 msgid "Tails"
 msgstr "Sấp"
 
-#. Save what the settings window changed.
+#. Save what the settings window changed, and what could not be saved before.
 #. {1} is a name or a text of the user’s, left as it is: own_folder(s)
 #, fuzzy
 msgid "Could not write settings.txt. Check that file in {1}"
 msgstr "Không ghi được settings.txt. Hãy kiểm tra tệp đó trong {1}"
 
-#. Save what the settings window changed.
+#. Save what the settings window changed, and what could not be saved before.
 #. {1} is a name or a text of the user’s, left as it is: own_folder(s)
 #, fuzzy
 msgid "Could not write bindings.tsv. Check that file in {1}"
@@ -4052,30 +4057,15 @@ msgstr "Không tạo được thư mục tập lệnh"
 msgid "The scripts folder can’t be read"
 msgstr "Không đọc được thư mục tập lệnh"
 
-#, fuzzy
-msgid "{1} item"
-msgid_plural "{1} items"
-msgstr[0] "{1} mục"
-
-#, fuzzy
-msgid "{1} line"
-msgid_plural "{1} lines"
-msgstr[0] "{1} dòng"
-
-#, fuzzy
-msgid "{1} file"
-msgid_plural "{1} files"
-msgstr[0] "{1} tệp"
-
-#, fuzzy
-msgid "{1} text file"
-msgid_plural "{1} text files"
-msgstr[0] "{1} tệp văn bản"
-
 #. A page of Settings
 #, fuzzy
 msgid "General"
 msgstr "Cài đặt chung"
+
+#. The page of System Settings
+#, fuzzy
+msgid "Appearance"
+msgstr "Giao diện"
 
 #. A page of Settings
 #, fuzzy
@@ -4087,10 +4077,10 @@ msgstr "Bảng nhớ tạm"
 msgid "About"
 msgstr "Giới thiệu"
 
-#. What is on the large keys at the top of General, with a tab between two of them.
+#. In place of Record while it waits for the keys. Keep it short
 #, fuzzy
-msgid "Press the new keys"
-msgstr "Nhấn các phím mới"
+msgid "Type a Shortcut"
+msgstr "Nhấn phím tắt"
 
 #. A button: click it, then press the keys of a new shortcut. Keep it short
 #, fuzzy
@@ -4113,11 +4103,143 @@ msgstr "Giữ kèm Ctrl, Alt hoặc Super"
 msgid "Use a letter, a digit, an arrow, Space or F1 to F12"
 msgstr "Dùng một chữ cái, chữ số, phím mũi tên, Dấu cách hoặc F1 đến F12"
 
+#. {1} is words that are translated as well: s.os.press("⌘Z")
+#, fuzzy
+msgid "Back to the defaults. {1} undoes it"
+msgstr "Đã về mặc định. {1} để hoàn tác"
+
 #. {1} is a name or a text of the user’s, left as it is: alias
 #. {2} is a name or a text of the user’s, left as it is: owner
 #, fuzzy
-msgid "“{1}” already finds {2}"
-msgstr "“{1}” đã dùng để tìm {2}"
+msgid "“{1}” already finds {2}. Choose another alias"
+msgstr "“{1}” đã dùng để tìm {2}. Hãy chọn tên tắt khác"
+
+#. The settings that fit what is typed in the sidebar, under the names of their pages and of the groups there.
+#, fuzzy
+msgid "For apps, commands, views, snippets and system actions"
+msgstr "Cho ứng dụng, lệnh, chế độ xem, văn bản mẫu và tác vụ hệ thống"
+
+#. Shows only what has an alias or a shortcut
+#, fuzzy
+msgid "In use"
+msgstr "Đang dùng"
+
+#. What the Shortcuts page can be narrowed to.
+#, fuzzy
+msgid "Commands and views"
+msgstr "Lệnh và chế độ xem"
+
+#. The kind of a result
+#, fuzzy
+msgid "App"
+msgstr "Ứng dụng"
+
+#. The kind of a result, such as Lock Screen
+#, fuzzy
+msgid "System action"
+msgstr "Tác vụ hệ thống"
+
+#. The kind of a result
+#, fuzzy
+msgid "Timer"
+msgstr "Hẹn giờ"
+
+#. The kind of a result: one of the parts of Bloodcast, such as Clipboard History
+#, fuzzy
+msgid "View"
+msgstr "Chế độ xem"
+
+#. What the page lists: what is in use first, then everything else that can have an alias or a shortcut.
+#, fuzzy
+msgid "Not there any more"
+msgstr "Không còn nữa"
+
+#. What the page lists: what is in use first, then everything else that can have an alias or a shortcut.
+#, fuzzy
+msgid "Another app keeps this shortcut"
+msgstr "Ứng dụng khác đang giữ phím tắt này"
+
+#. What the page lists: what is in use first, then everything else that can have an alias or a shortcut.
+#, fuzzy
+msgid "This desktop lets no app have shortcuts"
+msgstr "Môi trường desktop này không cho ứng dụng đặt phím tắt"
+
+#. What the page lists: what is in use first, then everything else that can have an alias or a shortcut.
+#, fuzzy
+msgid "macOS refused this shortcut"
+msgstr "macOS từ chối phím tắt này"
+
+#. What the page lists: what is in use first, then everything else that can have an alias or a shortcut.
+#, fuzzy
+msgid "Your desktop refused this shortcut"
+msgstr "Môi trường desktop từ chối phím tắt này"
+
+#. What the page lists: what is in use first, then everything else that can have an alias or a shortcut.
+#, fuzzy
+msgid "Esc cancels, Delete removes it"
+msgstr "Esc để hủy, Delete để xóa"
+
+#. What the page lists: what is in use first, then everything else that can have an alias or a shortcut.
+#, fuzzy
+msgid "Esc cancels"
+msgstr "Esc để hủy"
+
+#. A page of Settings
+#, fuzzy
+msgid "Features"
+msgstr "Tính năng"
+
+#. The whole window as text, a line for each thing in it: `W` the window, `S` a page in the sidebar, `T` a heading or a gap there, `P` a problem in a file, `G` a group, `R` a row, `C` a control of that row, `F` a remark, `H` the head of About, `V` a picture of what is set there, `B` a row of the table.
+#. {1} is a name or a text of the user’s, left as it is: s.pane.version
+#, fuzzy
+msgid "Version {1}"
+msgstr "Phiên bản {1}"
+
+#. Blood is the programming language that Bloodcast is written in: leave the word Blood
+#, fuzzy
+msgid "Made in Blood"
+msgstr "Viết bằng Blood"
+
+#. The whole window as text, a line for each thing in it: `W` the window, `S` a page in the sidebar, `T` a heading or a gap there, `P` a problem in a file, `G` a group, `R` a row, `C` a control of that row, `F` a remark, `H` the head of About, `V` a picture of what is set there, `B` a row of the table.
+#, fuzzy
+msgid "No results"
+msgstr "Không có kết quả"
+
+#. The whole window as text, a line for each thing in it: `W` the window, `S` a page in the sidebar, `T` a heading or a gap there, `P` a problem in a file, `G` a group, `R` a row, `C` a control of that row, `F` a remark, `H` the head of About, `V` a picture of what is set there, `B` a row of the table.
+#, fuzzy
+msgid "Nothing here yet"
+msgstr "Chưa có gì ở đây"
+
+#. The whole window as text, a line for each thing in it: `W` the window, `S` a page in the sidebar, `T` a heading or a gap there, `P` a problem in a file, `G` a group, `R` a row, `C` a control of that row, `F` a remark, `H` the head of About, `V` a picture of what is set there, `B` a row of the table.
+#. {1} is a name or a text of the user’s, left as it is: head_of(s.pane.find.trim(), 30u64)
+#, fuzzy
+msgid "No settings found for “{1}”"
+msgstr "Không tìm thấy cài đặt nào cho “{1}”"
+
+#. Commands for Bloodcast itself, which are always there.
+#, fuzzy
+msgid "Bloodcast Settings"
+msgstr "Cài đặt Bloodcast"
+
+#, fuzzy
+msgid "{1} item"
+msgid_plural "{1} items"
+msgstr[0] "{1} mục"
+
+#, fuzzy
+msgid "{1} line"
+msgid_plural "{1} lines"
+msgstr[0] "{1} dòng"
+
+#, fuzzy
+msgid "{1} file"
+msgid_plural "{1} files"
+msgstr[0] "{1} tệp"
+
+#, fuzzy
+msgid "{1} text file"
+msgid_plural "{1} text files"
+msgstr[0] "{1} tệp văn bản"
 
 #, fuzzy
 msgid "When Bloodcast quits"
@@ -4175,21 +4297,6 @@ msgstr "Tắt đến khi macOS cho phép, như lệnh cửa sổ và phím phư�
 msgid "Enter only copies until your desktop allows it"
 msgstr "Enter chỉ sao chép đến khi môi trường desktop cho phép"
 
-#. A button that destroys something, and says so once it was clicked.
-#, fuzzy
-msgid "Click Again to Clear History"
-msgstr "Bấm lại để xóa lịch sử"
-
-#. A button that destroys something, and says so once it was clicked.
-#, fuzzy
-msgid "Click Again to Reset"
-msgstr "Bấm lại để đặt lại"
-
-#. A button that destroys something, and says so once it was clicked.
-#, fuzzy
-msgid "Click Again to Undo"
-msgstr "Bấm lại để hoàn tác"
-
 #, fuzzy
 msgid "Allow it in System Settings, General, Login Items & Extensions"
 msgstr "Cho phép trong Cài đặt hệ thống, Cài đặt chung, Mục đăng nhập & Phần mở rộng"
@@ -4206,11 +4313,6 @@ msgstr "Mở ẩn, sẵn sàng khi bạn nhấn phím tắt"
 #, fuzzy
 msgid "In your desktop’s settings, add a shortcut that runs “bloodcast toggle”"
 msgstr "Trong cài đặt của môi trường desktop, thêm phím tắt chạy “bloodcast toggle”"
-
-#. What the page lists: what is in use first, then everything else that can have an alias or a shortcut.
-#, fuzzy
-msgid "Esc cancels"
-msgstr "Esc để hủy"
 
 #, fuzzy
 msgid "Another app keeps {1}. Click the shortcut to record another"
@@ -4354,6 +4456,15 @@ msgid "No apps"
 msgstr "Không có ứng dụng nào"
 
 #, fuzzy
+msgid "Clear history"
+msgstr "Xóa lịch sử"
+
+#. {1} is words that are translated as well: count_of(loose, "item")
+#, fuzzy
+msgid "{1}. Pinned ones stay"
+msgstr "{1}. Các mục đã ghim được giữ lại"
+
+#, fuzzy
 msgid "Copies stay in memory and are never saved to disk."
 msgstr "Các mục đã sao chép chỉ nằm trong bộ nhớ, không bao giờ được lưu vào ổ đĩa."
 
@@ -4364,15 +4475,6 @@ msgstr "Không giữ mục sao chép từ"
 #, fuzzy
 msgid "What an app marks as secret is never kept, whichever app it is."
 msgstr "Nội dung mà ứng dụng đánh dấu là bí mật không bao giờ được giữ, dù là ứng dụng nào."
-
-#, fuzzy
-msgid "Clear history"
-msgstr "Xóa lịch sử"
-
-#. {1} is words that are translated as well: count_of(loose, "item")
-#, fuzzy
-msgid "{1}. The {2} you pinned stay"
-msgstr "{1}. {2} mục đã ghim được giữ lại"
 
 #, fuzzy
 msgid "Look in"
@@ -4463,6 +4565,20 @@ msgstr "{1} phím tắt từ ứng dụng Phím tắt"
 msgid "What you make in the Shortcuts app"
 msgstr "Những gì bạn tạo trong ứng dụng Phím tắt"
 
+#. A setting
+#, fuzzy
+msgid "What you use most comes first"
+msgstr "Mục dùng nhiều nhất lên đầu"
+
+#, fuzzy
+msgid "Favorites stay when you reset it"
+msgstr "Mục ưa thích vẫn được giữ khi bạn đặt lại"
+
+#. A heading: problems in the files of the user
+#, fuzzy
+msgid "In your files"
+msgstr "Trong các tệp của bạn"
+
 #, fuzzy
 msgid "Show in the main search"
 msgstr "Hiện trong tìm kiếm chính"
@@ -4476,19 +4592,14 @@ msgstr "Sau khi sửa tệp trong ứng dụng khác, hãy nhấn {1}."
 msgid "Search the web with"
 msgstr "Tìm trên web bằng"
 
-#. A setting
-#, fuzzy
-msgid "What you use most comes first"
-msgstr "Mục dùng nhiều nhất lên đầu"
-
-#, fuzzy
-msgid "Favorites stay when you reset it"
-msgstr "Mục ưa thích vẫn được giữ khi bạn đặt lại"
-
 #. What more there is to do with it.
 #, fuzzy
 msgid "Reset"
 msgstr "Đặt lại"
+
+#, fuzzy
+msgid "Forget what you use most?"
+msgstr "Quên những gì bạn dùng nhiều nhất?"
 
 #, fuzzy
 msgid "Calculator"
@@ -4514,10 +4625,13 @@ msgstr "Đã ẩn khỏi tìm kiếm"
 msgid "An alias or a shortcut still reaches them."
 msgstr "Vẫn mở được bằng bí danh hoặc phím tắt."
 
-#. A heading: problems in the files of the user
 #, fuzzy
-msgid "In your files"
-msgstr "Trong các tệp của bạn"
+msgid "Default settings"
+msgstr "Cài đặt mặc định"
+
+#, fuzzy
+msgid "Your files, shortcuts and language stay as they are"
+msgstr "Tệp, phím tắt và ngôn ngữ của bạn vẫn giữ nguyên"
 
 #, fuzzy
 msgid "Check for updates"
@@ -4554,6 +4668,10 @@ msgid "Play Again"
 msgstr "Phát lại"
 
 #, fuzzy
+msgid "Go back to the default settings?"
+msgstr "Quay lại cài đặt mặc định?"
+
+#, fuzzy
 msgid "Your files"
 msgstr "Các tệp của bạn"
 
@@ -4582,113 +4700,6 @@ msgstr "Có gì bị lỗi?"
 msgid "Report It"
 msgstr "Báo lỗi"
 
-#. The settings that fit what is typed in the sidebar, under the names of their pages and of the groups there.
-#, fuzzy
-msgid "Aliases and shortcuts"
-msgstr "Bí danh và phím tắt"
-
-#. The settings that fit what is typed in the sidebar, under the names of their pages and of the groups there.
-#, fuzzy
-msgid "For apps, commands, views, snippets and system actions"
-msgstr "Cho ứng dụng, lệnh, chế độ xem, văn bản mẫu và tác vụ hệ thống"
-
-#. Shows only what has an alias or a shortcut
-#, fuzzy
-msgid "In use"
-msgstr "Đang dùng"
-
-#. What the Shortcuts page can be narrowed to.
-#, fuzzy
-msgid "Commands and views"
-msgstr "Lệnh và chế độ xem"
-
-#. The kind of a result
-#, fuzzy
-msgid "App"
-msgstr "Ứng dụng"
-
-#. The kind of a result, such as Lock Screen
-#, fuzzy
-msgid "System action"
-msgstr "Tác vụ hệ thống"
-
-#. The kind of a result
-#, fuzzy
-msgid "Timer"
-msgstr "Hẹn giờ"
-
-#. The kind of a result: one of the parts of Bloodcast, such as Clipboard History
-#, fuzzy
-msgid "View"
-msgstr "Chế độ xem"
-
-#. What the page lists: what is in use first, then everything else that can have an alias or a shortcut.
-#, fuzzy
-msgid "Not there any more"
-msgstr "Không còn nữa"
-
-#. What the page lists: what is in use first, then everything else that can have an alias or a shortcut.
-#, fuzzy
-msgid "Another app keeps this shortcut"
-msgstr "Ứng dụng khác đang giữ phím tắt này"
-
-#. What the page lists: what is in use first, then everything else that can have an alias or a shortcut.
-#, fuzzy
-msgid "This desktop lets no app have shortcuts"
-msgstr "Môi trường desktop này không cho ứng dụng đặt phím tắt"
-
-#. What the page lists: what is in use first, then everything else that can have an alias or a shortcut.
-#, fuzzy
-msgid "macOS refused this shortcut"
-msgstr "macOS từ chối phím tắt này"
-
-#. What the page lists: what is in use first, then everything else that can have an alias or a shortcut.
-#, fuzzy
-msgid "Your desktop refused this shortcut"
-msgstr "Môi trường desktop từ chối phím tắt này"
-
-#. What the page lists: what is in use first, then everything else that can have an alias or a shortcut.
-#, fuzzy
-msgid "Esc cancels, Delete removes it"
-msgstr "Esc để hủy, Delete để xóa"
-
-#. A page of Settings
-#, fuzzy
-msgid "Features"
-msgstr "Tính năng"
-
-#. The whole window as text, a line for each thing in it: `W` the window, `S` a page in the sidebar, `T` a heading or a gap there, `P` a problem in a file, `G` a group, `R` a row, `C` a control of that row, `F` a remark, `H` the head of About, `V` the picture of the search, `B` a row of the table.
-#. {1} is a name or a text of the user’s, left as it is: s.pane.version
-#, fuzzy
-msgid "Version {1}"
-msgstr "Phiên bản {1}"
-
-#. Blood is the programming language that Bloodcast is written in: leave the word Blood
-#, fuzzy
-msgid "Made in Blood"
-msgstr "Viết bằng Blood"
-
-#. The whole window as text, a line for each thing in it: `W` the window, `S` a page in the sidebar, `T` a heading or a gap there, `P` a problem in a file, `G` a group, `R` a row, `C` a control of that row, `F` a remark, `H` the head of About, `V` the picture of the search, `B` a row of the table.
-#, fuzzy
-msgid "No results"
-msgstr "Không có kết quả"
-
-#. The whole window as text, a line for each thing in it: `W` the window, `S` a page in the sidebar, `T` a heading or a gap there, `P` a problem in a file, `G` a group, `R` a row, `C` a control of that row, `F` a remark, `H` the head of About, `V` the picture of the search, `B` a row of the table.
-#, fuzzy
-msgid "Nothing here yet"
-msgstr "Chưa có gì ở đây"
-
-#. The whole window as text, a line for each thing in it: `W` the window, `S` a page in the sidebar, `T` a heading or a gap there, `P` a problem in a file, `G` a group, `R` a row, `C` a control of that row, `F` a remark, `H` the head of About, `V` the picture of the search, `B` a row of the table.
-#. {1} is a name or a text of the user’s, left as it is: head_of(s.pane.find.trim(), 30u64)
-#, fuzzy
-msgid "No settings found for “{1}”"
-msgstr "Không tìm thấy cài đặt nào cho “{1}”"
-
-#. Commands for Bloodcast itself, which are always there.
-#, fuzzy
-msgid "Bloodcast Settings"
-msgstr "Cài đặt Bloodcast"
-
 #. Read aloud: the list of pages in Settings
 #, fuzzy
 msgid "Pages"
@@ -4704,19 +4715,10 @@ msgstr "Tiến tới"
 msgid "Minimize"
 msgstr "Thu nhỏ"
 
-#. In place of Record while it waits for the keys. Keep it short
-#, fuzzy
-msgid "Type a Shortcut"
-msgstr "Nhấn phím tắt"
-
 #. Everything that can have an alias or a shortcut. Only the rows in sight are drawn.
 #, fuzzy
 msgid "Find an app, command or action"
 msgstr "Tìm ứng dụng, lệnh hoặc tác vụ"
-
-#, fuzzy
-msgid "Press new keys or Delete"
-msgstr "Nhấn các phím mới hoặc Delete"
 
 #, fuzzy
 msgid "Type it, then Enter"
@@ -4782,11 +4784,6 @@ msgstr "Hoặc gõ bất cứ thứ gì"
 #, fuzzy
 msgid "Never saved to disk"
 msgstr "Không bao giờ được lưu vào ổ đĩa"
-
-#. The page of System Settings
-#, fuzzy
-msgid "Appearance"
-msgstr "Giao diện"
 
 #. A button: leave the setup out
 #, fuzzy
@@ -5139,29 +5136,40 @@ msgstr "Hình nền"
 msgid "See-through glass"
 msgstr "Kính trong suốt"
 
+#. How the search looks: what it opens as, and whether it is light or dark.
 #, fuzzy
 msgid "How much of the desktop shows through the search window"
 msgstr "Mức độ nhìn thấy màn hình nền qua cửa sổ tìm kiếm"
 
+#. How the search looks: what it opens as, and whether it is light or dark.
 #, fuzzy
 msgid "Open as"
 msgstr "Mở dưới dạng"
 
+#. How the search looks: what it opens as, and whether it is light or dark.
 #, fuzzy
 msgid "Bubbles"
 msgstr "Bong bóng"
 
+#. How the search looks: what it opens as, and whether it is light or dark.
 #, fuzzy
 msgid "It unfolds when you type. Click the magnifying glass for your views."
 msgstr "Mở rộng khi bạn gõ. Bấm vào kính lúp để xem các chế độ xem."
 
+#. How the search looks: what it opens as, and whether it is light or dark.
 #, fuzzy
 msgid "Click a bubble for its view. When you type, they melt into the bar and it unfolds."
 msgstr "Bấm vào một bong bóng để mở chế độ xem của nó. Khi bạn gõ, chúng tan vào thanh và thanh mở rộng."
 
+#. How the search looks: what it opens as, and whether it is light or dark.
 #, fuzzy
 msgid "The whole search opens at once."
 msgstr "Toàn bộ tìm kiếm mở ra cùng lúc."
+
+#. A picture as fields: its name and words for VoiceOver, the shape of the search, what is typed in it, the hint in its field and the one in a short field, its sign, the views with a sign, a name and whether each stands beside the bar, and the rows.
+#, fuzzy
+msgid "Picture of what you choose below"
+msgstr "Hình minh họa lựa chọn của bạn bên dưới"
 
 #. Those that are there on every system.
 #, fuzzy
@@ -6275,20 +6283,6 @@ msgstr "Thu phóng"
 
 #. {1} is a name or a text of the user’s, left as it is: a name or a problem
 #, fuzzy
-msgid "Shortcut for {1}"
-msgstr "Phím tắt cho {1}"
-
-#, fuzzy
-msgid "Recording, type a shortcut"
-msgstr "Đang ghi, hãy nhấn phím tắt"
-
-#. There is no shortcut
-#, fuzzy
-msgid "None"
-msgstr "Không có"
-
-#. {1} is a name or a text of the user’s, left as it is: a name or a problem
-#, fuzzy
 msgid "Alias for {1}"
 msgstr "Bí danh cho {1}"
 
@@ -6303,6 +6297,20 @@ msgstr "Tìm kiếm cài đặt"
 #, fuzzy
 msgid "Choose an app whose copies Bloodcast should never keep."
 msgstr "Chọn ứng dụng mà Bloodcast không được giữ nội dung sao chép từ đó."
+
+#. {1} is a name or a text of the user’s, left as it is: a name or a problem
+#, fuzzy
+msgid "Shortcut for {1}"
+msgstr "Phím tắt cho {1}"
+
+#, fuzzy
+msgid "Recording, type a shortcut"
+msgstr "Đang ghi, hãy nhấn phím tắt"
+
+#. There is no shortcut
+#, fuzzy
+msgid "None"
+msgstr "Không có"
 
 #. A currency, after an amount of it
 #, fuzzy

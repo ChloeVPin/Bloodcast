@@ -1,0 +1,191 @@
+/// What each page of Settings shows: its groups, rows and controls. The Shortcuts page is a table, see settings.blood.
+namespace bloodcast
+
+/// "3 snippets", "1 snippet".
+pub fn count_of(n: u64, one: str) -> str { if n == 1u64 { "1 $one" } else { "$n ${one}s" } }
+
+/// The choices for keeping copies, in hours.
+pub const KEEP: [i64; 5] = [0, 1, 8, 24, 168]
+
+pub fn keep_label(hours: i64) -> str {
+    match hours {
+        0 => "When Bloodcast quits"
+        1 => "After 1 hour"
+        24 => "After 1 day"
+        168 => "After 1 week"
+        _ => "After $hours hours"
+    }
+}
+
+/// Whether Return pastes, at least into some apps.
+pub fn pastes(s: State) -> bool { s.prefs.paste && s.pane.rights > 0u64 }
+
+pub fn paste_line(s: State) -> str {
+    // The permission is wanted for windows and media keys too, whatever this is set to.
+    if !s.prefs.paste && (s.pane.rights > 0u64 || s.pane.asked is .None) { return "${s.os.enter()} only copies" }
+    if s.pane.rights == 2u64 { return "${s.os.enter()} pastes into the app you came from" }
+    if s.pane.rights == 1u64 { return "Only into the apps you chose in System Settings" }
+    match s.pane.asked {
+        .Some(true) => s.os.pick("In System Settings, click + and choose Bloodcast", "Allow remote interaction in the window your desktop shows")
+        .Some(false) => s.os.pick("Turn on Bloodcast in the System Settings list", "This desktop lets no app paste")
+        .None => s.os.pick("Off until macOS allows it, like window commands and media keys", "Enter only copies until your desktop allows it")
+    }
+}
+
+priv fn switch_of(p: Prefs, w: Switch) -> Control { .Toggle { key: "switch:${w.name()}", on: p.is_on(w) } }
+fn button(key: str, label: str) -> Control { .Push { key: key.clone(), label: label.clone(), danger: false } }
+
+/// A row with a button that destroys something. A click turns it into the question, with Cancel chosen, as the search asks.
+fn asking_row(s: State, what: Danger, row: FormRow, label: str, question: str, act: str) -> FormRow {
+    if s.pane.sure != .Some(what) { return FormRow { controls: [button(what.key(), label)], ..row.clone() } }
+    FormRow { key: row.key.clone(), title: question.clone(), controls: [button(KEEP_IT, "Cancel"), Control.Push { key: what.key(), label: act.clone(), danger: true }] }
+}
+
+priv fn general_groups(s: State) -> Vec<FormGroup> {
+    let recording = s.pane.recording && s.pane.record_for.len() == 0u64
+    let refused = s.refusal.len() > 0u64 && !s.by_hand && !recording
+    let login = match s.pane.login {
+        2 => "Allow it in System Settings, General, Login Items & Extensions"
+        3 => "Only when Bloodcast runs as an app"
+        _ => "Starts hidden, ready for the shortcut"
+    }
+    let out: Vec<FormGroup> = [
+        FormGroup { lead: true, rows: [
+            FormRow { key: "hotkey", title: "Open Bloodcast", sub: if s.by_hand { "In your desktop’s settings, add a shortcut that runs “bloodcast toggle”" } else if recording { "Esc cancels" } else if refused { "${s.refusal[0u64..find_ci(". ", s.refusal, 0u64) ?? s.refusal.len()]}. Click the shortcut to record another" } else { "Shows and hides it from any app. Click the keys to change them" }, bad: refused, also: "shortcut hotkey keyboard", controls: if s.by_hand { [] } else { [Control.Keys { target: "", caps: std.text.join(s.os.caps(s.prefs.hotkey), " ") }] } }
+        ] }
+    ]
+    out.push(FormGroup { rows: [
+        FormRow { key: "login", title: "Open at login", sub: login, bad: s.pane.login == 2u64, also: "start startup launch", controls: if s.pane.login == 3u64 { [] } else { [Control.Toggle { key: "login", on: s.pane.login != 0u64 }] } }
+        FormRow { key: "menu_bar", title: s.os.pick("Show in the menu bar", "Show in the system tray"), sub: if s.pane.no_tray { "This desktop has none. On GNOME, the AppIndicator extension adds one" } else { "A bolt that opens Bloodcast, a view or Settings" }, also: "icon", controls: [switch_of(s.prefs, .MenuBar)] }
+        FormRow { key: "paste", title: "Paste into other apps", sub: paste_line(s), also: "permission accessibility windows media keys", controls: [Control.Toggle { key: "switch:paste", on: pastes(s) }] }
+    ] })
+    let words: Vec<FormRow> = []
+    // With one layout there is nothing to choose.
+    if s.os is .Mac && (s.pane.input_sources.len() > 1u64 || s.prefs.input_source != "keep") {
+        let sources: Vec<(str, str)> = [("keep", "Keep current"), ("latin", "Switch to Latin")]
+        for entry in s.pane.input_sources { sources.push(entry.clone()) }
+        if !sources.any(|entry| entry.0 == s.prefs.input_source) {
+            sources.push((s.prefs.input_source.clone(), "Unavailable"))
+        }
+        words.push(FormRow { key: "input_source", title: "Keyboard layout on open", sub: "Yours comes back when the search closes", also: "input source language latin", controls: [Control.Choose { key: "input_source", value: s.prefs.input_source.clone(), choices: sources }] })
+    }
+    if s.tongue.all.len() > 0u64 {
+        let choices: Vec<(str, str)> = [("auto", "Same as the system"), ("en", "English")]
+        for a in s.tongue.all { choices.push(a.clone()) }
+        words.push(FormRow { key: "language", title: "Language", also: "translation english", controls: [Control.Choose { key: "language", value: s.prefs.language.clone(), choices }] })
+        if !s.tongue.checked { words.push(FormRow { key: "improve", title: "Something reads wrong?", sub: "This translation was made by a computer, and nobody who speaks the language has checked it yet", controls: [button("improve", "Help Improve It")] }) }
+    }
+    if words.len() > 0u64 { out.push(FormGroup { rows: words }) }
+    out
+}
+
+/// The apps whose copies may be left out from now on, the running ones first. Linux has no panel to choose one in.
+priv fn add_app(s: State) -> Control {
+    let choices: Vec<(str, str)> = []
+    let split: u64 = 0
+    for running in [true, false] {
+        for a in s.apps {
+            let name = skip_name(a.name)
+            if is_running(s.running, a.path, false) != running || s.prefs.skip.contains(name) || choices.find_index(|c| c.0 == name) is .Some(_) { continue }
+            choices.push((name.clone(), a.name.clone()))
+        }
+        if running { split = choices.len() }
+    }
+    .Add { key: "skipped", label: "Add App", choices, split }
+}
+
+priv fn clipboard_groups(s: State) -> Vec<FormGroup> {
+    let sub = if s.pane.denied { "Allow it in System Settings, Privacy & Security, Paste from Other Apps" } else if s.paused { s.os.pick("Paused from the menu bar", "Paused from the system tray") } else { "The last $MAX_CLIPBOARD copies" }
+    let first: Vec<FormRow> = [FormRow { key: "clipboard", title: "Clipboard history", sub, bad: s.pane.denied, controls: [switch_of(s.prefs, .Clipboard)] }]
+    if !s.prefs.clipboard { return [FormGroup { stage: picture(s, .Copies), rows: first }] }
+    first.push(FormRow { key: "images", title: "Keep images", sub: "The newest ones, up to ${MAX_IMAGE_BYTES / 1000000} MB together", also: "pictures screenshots", controls: [switch_of(s.prefs, .Images)] })
+    let hours = [("$h", keep_label(h)) for h in KEEP]
+    if hours.find_index(|h| h.0 == "${s.prefs.clip_hours}") is .None { hours.push(("${s.prefs.clip_hours}", keep_label(s.prefs.clip_hours))) }
+    first.push(FormRow { key: "keep", title: "Forget each copy", also: "expire delete hours", controls: [Control.Choose { key: "keep", value: "${s.prefs.clip_hours}", choices: hours }] })
+    let skipped = [FormRow { key: "skip:$name", title: name.clone(), also: "ignored disabled apps", controls: [button("unskip:$name", "Remove")] } for name in s.prefs.skip]
+    if skipped.len() == 0u64 { skipped.push(FormRow { key: "skip_none", title: "No apps", also: "ignored disabled apps" }) }
+    let add = if s.os is .Linux { add_app(s) } else { button("skip_add", "Add App") }
+    let pins = pin_count(s.clipboard)
+    let loose = s.clipboard.len() - pins
+    let history = FormRow { key: "history", title: "Clear history", sub: if pins > 0u64 { "${count_of(loose, "item")}. Pinned ones stay" } else { count_of(loose, "item") }, also: "delete empty pins" }
+    [
+        FormGroup { stage: picture(s, .Copies), rows: first, foot: "Copies stay in memory and are never saved to disk." }
+        FormGroup { title: "Never keep copies from", more: [add], rows: skipped, foot: "What an app marks as secret is never kept, whichever app it is." }
+        FormGroup { rows: [if loose > 0u64 { asking_row(s, .ClearHistory, history, "Clear", if pins > 0u64 { "Clear all but pinned copies?" } else { "Clear all clipboard history?" }, "Clear History") } else { history }] }
+    ]
+}
+
+priv fn files_groups(s: State) -> Vec<FormGroup> {
+    let places = [(p.0.clone(), p.1.clone()) for p in places(s.os)]
+    [
+        FormGroup {
+            stage: picture(s, .Places)
+            rows: [
+                FormRow { key: "files_in", title: "Look in", also: "folder scope where search files", controls: [Control.Choose { key: "files_in", value: s.prefs.files_in.clone(), choices: places }] }
+                FormRow { key: "files", title: "Show files in the main search", sub: "Below everything else, from three letters on", controls: [switch_of(s.prefs, .Files)] }
+            ]
+            foot: s.os.pick("Bloodcast asks Spotlight, which keeps its list on this Mac. Folders you hide from Spotlight stay hidden here.", "Bloodcast looks through your folders itself, and keeps no list. Hidden folders and what Git ignores are left out.")
+        }
+        FormGroup { title: "Screenshots", rows: [FormRow { key: "read", title: "Find screenshots by their text", sub: if s.look.no_reader { "Install Tesseract to use this. It reads them here, into a private file" } else { s.os.pick("Read on this Mac and kept in a private file. Turning this off deletes it", "Tesseract reads them here, into a private file. Turning this off deletes it") }, also: "ocr image words", controls: [switch_of(s.prefs, .ReadScreenshots)] }] }
+        if s.os is .Linux { FormGroup { rows: [] } } else { FormGroup { rows: [FormRow { key: "access", title: "Something missing?", sub: "macOS may keep some folders from Bloodcast", also: "permission full disk access privacy", controls: [button("access", "Open System Settings")] }] } }
+    ]
+}
+
+priv fn search_groups(s: State) -> Vec<FormGroup> {
+    let engines = [(e.0.clone(), e.1.clone()) for e in ENGINES]
+    let shown: Vec<FormRow> = [
+        FormRow { key: "commands", title: "Commands and links", sub: "${count_of(s.commands.len(), "line")} in commands.tsv", controls: [button(EDIT_BUTTON, "Edit"), switch_of(s.prefs, .Commands)] }
+        FormRow { key: "scripts", title: "Scripts", sub: if s.scripts.len() > 0u64 { count_of(s.scripts.len(), "file") } else { "Your own" }, also: "bash python shell raycast script commands", controls: [button("open_scripts", "Open Folder")] }
+        FormRow { key: "snippets", title: "Snippets", sub: count_of(s.snippets.len(), "text file"), controls: [button("open_snippets", "Open Folder"), switch_of(s.prefs, .Snippets)] }
+        FormRow { key: "notes", title: "Quick Notes", sub: "Type note and what to remember", also: "memo write down", controls: [button("open_notes", "Open Folder"), switch_of(s.prefs, .Notes)] }
+        FormRow { key: "panes", title: "System Settings", controls: [switch_of(s.prefs, .Panes)] }
+        FormRow { key: "system", title: "System actions", sub: "Windows, volume, media, lock, sleep, Empty Trash and more", also: "dark mode mute wi-fi eject restart", controls: [switch_of(s.prefs, .System)] }
+    ]
+    if s.os is .Mac { shown.push(FormRow { key: "apple", title: "Apple Shortcuts", sub: if s.shortcuts.len() > 0u64 { "${s.shortcuts.len()} from the Shortcuts app" } else { "What you make in the Shortcuts app" }, also: "automation workflow siri", controls: [switch_of(s.prefs, .Shortcuts)] }) }
+    let ranking = FormRow { key: "ranking", title: "What you use most comes first", sub: "Favorites stay when you reset it", also: "habits learned order" }
+    let out: Vec<FormGroup> = []
+    // What needs a hand comes first. Below all the rest nobody would see it.
+    if s.problems.len() > 0u64 { out.push(FormGroup { title: "In your files", rows: [FormRow { key: "problem_$i", title: s.problems[i].clone(), bad: true } for i in 0..s.problems.len()] }) }
+    for g in [
+        FormGroup { title: "Show in the main search", rows: shown, foot: "After you edit a file in another app, press ${s.os.press("⌘R")}." }
+        FormGroup { rows: [
+            FormRow { key: "web", title: "Search the web with", also: "google duckduckgo engine", controls: [Control.Choose { key: "web", value: s.prefs.web.clone(), choices: engines }] }
+            if s.habits.len() > 0u64 { asking_row(s, .ResetRanking, ranking, "Reset", "Forget what you use most?", "Reset") } else { ranking }
+        ] }
+        FormGroup { title: "Calculator", rows: [FormRow { key: "currency", title: "Convert currencies", sub: rates_line(s), also: "money exchange rates online euro dollar", controls: [switch_of(s.prefs, .Currency)] }], foot: if s.prefs.currency { "For information, not for payments: a bank or a card uses its own rates." } else { "" } }
+        import_entry(s)
+    ] { out.push(g.clone()) }
+    let hidden = [FormRow { key: "hidden:${h.0}", title: h.1.clone(), also: "ignored disabled excluded", controls: [button("unhide:${h.0}", "Show Again")] } for h in hidden_names(s)]
+    if hidden.len() > 0u64 { out.push(FormGroup { title: "Hidden from the search", rows: hidden, foot: "An alias or a shortcut still reaches them." }) }
+    out
+}
+
+priv fn about_groups(s: State) -> Vec<FormGroup> {
+    let preset = FormRow { key: "defaults", title: "Default settings", sub: "Your files, shortcuts and language stay as they are", also: "reset restore original factory" }
+    [
+        FormGroup { rows: [
+            FormRow { key: "updates", title: "Check for updates", sub: "Asks GitHub for the latest version every four hours", controls: if s.prefs.updates { [button("check_now", "Check Now"), switch_of(s.prefs, .Updates)] } else { [switch_of(s.prefs, .Updates)] } }
+            FormRow { key: "releases", title: news_line(s), also: "new version", controls: [button("log", "What’s New"), button("releases", "See Releases")] }
+        ], foot: "Bloodcast goes online only for this${if s.prefs.currency { ", for What’s New when you open it and for exchange rates" } else { " and for What’s New when you open it" }}. No account, no tracking." }
+        FormGroup { rows: [
+            FormRow { key: "opening", title: "Opening and setup", also: "welcome intro onboarding tour first start", controls: [button("opening", "Play Again")] }
+            if is_as_it_came(s) { preset } else { asking_row(s, .ResetSettings, preset, "Reset", "Go back to the default settings?", "Reset") }
+            FormRow { key: "folder", title: "Your files", sub: "Settings, commands, shortcuts, snippets and ranking", controls: [button("folder", "Open Folder")] }
+            FormRow { key: "source", title: "Source code", sub: "MIT licensed", also: "github", controls: [button("source", "Open GitHub")] }
+            FormRow { key: "issues", title: "Something not working?", also: "bug report help", controls: [button("issues", "Report It")] }
+        ] }
+    ]
+}
+
+/// What a page shows. The Shortcuts page is a table instead, see `binding_rows`.
+pub fn page_groups(s: State, p: Page) -> Vec<FormGroup> {
+    match p {
+        .General => general_groups(s)
+        .Appearance => [look_group(s)]
+        .Clipboard => clipboard_groups(s)
+        .Files => files_groups(s)
+        .Search => search_groups(s)
+        .Shortcuts => []
+        .About => about_groups(s)
+    }
+}

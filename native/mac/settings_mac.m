@@ -1,35 +1,16 @@
 // The settings window: laid out as System Settings is, on the palette's glass, with the controls macOS has for it:
 // a sidebar, grouped rows, a table, switches, pop-up buttons and search fields. `form` in settings.blood says what it shows, line by line, and this file
 // only shows it. What the user does is queued as a key and a value until `bloodcast_form_event` asks for it.
-#import "shared.h"
+#import "settings.h"
 
-typedef NS_ENUM(NSInteger, Face) { FaceCard, FacePane, FacePill, FaceRow, FaceKey };
-@interface BloodcastCard : NSView
-// Whether it is white all the way, because something around it makes it thin.
-@property(nonatomic) BOOL solid;
-@property(nonatomic) Face face;
-@property(nonatomic) BOOL lit;
-+ (instancetype)with:(Face)face;
-@end
-
-// Holds what scrolls, and lets it fade out before the header and the bottom edge.
-@interface BloodcastFade : NSView
-@end
-
-// A button that shows one of several choices. AppKit draws it; the menu is Bloodcast's own.
-@interface BloodcastPopup : NSPopUpButton
-@end
-#import <QuartzCore/QuartzCore.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 
-static const CGFloat kSide = 212, kEdge = 8, kMargin = 24, kInset = 16, kWidest = 620, kTop = 52, kRoom = 132, kWays = 94, kRowH = 32, kTile = 22, kIcon = 0.26 * kTile;
-
-@class BloodcastSettings;
 static BloodcastSettings *g_settings;
+static NSSize g_size;
 static void forget_shown(void);
 
 static NSMutableArray<NSString *> *g_events;
-static void tell(NSString *key, NSString *value) {
+void tell(NSString *key, NSString *value) {
     // A file dialog can outlast the window.
     if (!g_settings) return;
     // The control shows what the user did already. If Bloodcast decides otherwise it has to be put back, even
@@ -39,967 +20,6 @@ static void tell(NSString *key, NSString *value) {
     [g_events addObject:[NSString stringWithFormat:@"%@\t%@", key, [value stringByReplacingOccurrencesOfString:@"\t" withString:@" "]]];
     bloodcast_wake_loop();
 }
-
-static NSString *field(NSArray<NSString *> *line, NSUInteger i) { return i < line.count ? line[i] : @""; }
-
-// Where words begin. AppKit takes the side of macOS for what has no side of its own.
-static NSTextAlignment near_side(void) { return bloodcast_from_right() ? NSTextAlignmentRight : NSTextAlignmentLeft; }
-
-static NSTextField *label(NSString *text, CGFloat size, int role, NSColor *color) {
-    NSTextField *t = [NSTextField labelWithString:text];
-    t.alignment = near_side();
-    t.font = bloodcast_font(size, role);
-    t.textColor = color;
-    t.translatesAutoresizingMaskIntoConstraints = NO;
-    t.lineBreakMode = NSLineBreakByTruncatingTail;
-    [t setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
-    return t;
-}
-
-// Text that breaks into as many lines as it needs.
-static NSTextField *paragraph(NSString *text, CGFloat size, NSColor *color) {
-    NSTextField *t = label(text, size, size < 13 ? TYPE_NOTE : TYPE_TEXT, color);
-    t.lineBreakMode = NSLineBreakByWordWrapping;
-    t.maximumNumberOfLines = 0;
-    t.cell.wraps = YES;
-    return t;
-}
-
-static BOOL plain_glass(void) {
-    NSWorkspace *w = NSWorkspace.sharedWorkspace;
-    return w.accessibilityDisplayShouldIncreaseContrast || w.accessibilityDisplayShouldReduceTransparency;
-}
-static BOOL still(void) { return NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion; }
-// The search and Settings fade into each other instead of growing: a bar is far too low for what is in Settings, with its views open too.
-static BOOL fades(void) { return still() || bloodcast_palette_window().frame.size.height < bloodcast_words_view().frame.size.height; }
-
-static BOOL is_plain(unichar c) { return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9'); }
-
-static void announce(NSWindow *w, NSString *text) {
-    NSAccessibilityPostNotificationWithUserInfo(w, NSAccessibilityAnnouncementRequestedNotification,
-        @{NSAccessibilityAnnouncementKey: text, NSAccessibilityPriorityKey: @(NSAccessibilityPriorityHigh)});
-}
-
-// Shows which control has the keyboard, in place of macOS's blue ring: a field gets a soft edge of its own shape, and
-// anything else a quiet outline, but only once Tab went there.
-@interface BloodcastHalo : NSView
-@property(nonatomic) CGFloat radius;
-@property(nonatomic) BOOL soft;
-@end
-@implementation BloodcastHalo
-- (BOOL)wantsUpdateLayer { return YES; }
-- (NSView *)hitTest:(NSPoint)p { (void)p; return nil; }
-- (BOOL)isAccessibilityElement { return NO; }
-- (void)updateLayer {
-    BOOL dark = is_dark(self.effectiveAppearance), more = NSWorkspace.sharedWorkspace.accessibilityDisplayShouldIncreaseContrast;
-    NSColor *(^tone)(CGFloat) = ^(CGFloat a) { return [NSColor colorWithWhite:dark ? 1 : 0 alpha:a]; };
-    self.layer.backgroundColor = self.soft && dark ? tone(0.05).CGColor : nil;
-    self.layer.borderColor = tone(more ? 1 : self.soft ? 0.22 : 0.45).CGColor;
-    self.layer.borderWidth = more ? 2 : self.soft ? 1 : 2;
-    self.layer.cornerRadius = MIN(self.radius, self.bounds.size.height / 2);
-}
-@end
-
-// A shortcut that is recorded anew by a click. While it records, every key is its own and not the menus'.
-@interface BloodcastKeys : NSButton
-@property(nonatomic, copy) NSString *target_, *caps;
-@property(nonatomic) BOOL recording;
-// What Tab does while it records.
-@property(nonatomic, copy) void (^tab)(void);
-@end
-// The space bar is the only key whose name is a word.
-static NSString *cap_word(NSString *cap) { return [cap isEqualToString:@"Space"] ? W(@"Space") : cap; }
-
-// `caps` with their names, as they are read.
-static NSString *said_caps(NSString *caps) {
-    NSMutableArray<NSString *> *all = [NSMutableArray array];
-    for (NSString *cap in [caps componentsSeparatedByString:@" "]) [all addObject:cap_word(cap)];
-    return [all componentsJoinedByString:@" "];
-}
-
-@implementation BloodcastKeys
-- (instancetype)initWithTarget:(NSString *)target {
-    if (!(self = [super initWithFrame:NSZeroRect])) return nil;
-    self.target_ = target;
-    self.bezelStyle = NSBezelStylePush;
-    self.focusRingType = NSFocusRingTypeNone;
-    self.target = self;
-    self.action = @selector(press:);
-    self.translatesAutoresizingMaskIntoConstraints = NO;
-    return self;
-}
-- (void)press:(id)sender {
-    (void)sender;
-    if (self.recording) tell(@"stop", @""); else tell([@"record:" stringByAppendingString:self.target_], @"");
-}
-- (void)show:(NSString *)caps recording:(BOOL)on name:(NSString *)name {
-    self.caps = caps;
-    BOOL was = self.recording;
-    self.recording = on;
-    BOOL empty = !on && !caps.length;
-    self.bezelColor = on ? NSColor.controlAccentColor : nil;
-    NSColor *ink = on ? bloodcast_on_accent() : empty ? NSColor.secondaryLabelColor : NSColor.controlTextColor;
-    self.attributedTitle = [[NSAttributedString alloc] initWithString:on ? W(@"Type a Shortcut") : empty ? W(@"Record") : said_caps(caps)
-        attributes:@{NSForegroundColorAttributeName: ink, NSFontAttributeName: bloodcast_font(NSFont.systemFontSize, empty || on ? TYPE_TEXT : TYPE_KEY)}];
-    self.accessibilityLabel = [W(@"Shortcut for {1}") stringByReplacingOccurrencesOfString:@"{1}" withString:name ?: @""];
-    self.accessibilityValue = on ? W(@"Recording, type a shortcut") : empty ? W(@"None") : said_caps(caps);
-    if (on && !was) [self.window makeFirstResponder:self];
-}
-- (BOOL)acceptsFirstResponder { return self.recording || super.acceptsFirstResponder; }
-- (BOOL)resignFirstResponder {
-    if (self.recording) tell(@"stop", @"");
-    return [super resignFirstResponder];
-}
-- (void)take:(NSEvent *)e {
-    NSEventModifierFlags f = e.modifierFlags;
-    // Tab goes on to the alias.
-    if (e.keyCode == 48 && self.tab && !(f & (NSEventModifierFlagCommand | NSEventModifierFlagOption | NSEventModifierFlagControl))) { self.tab(); return; }
-    int mods = (f & NSEventModifierFlagCommand ? 1 : 0) | (f & NSEventModifierFlagShift ? 2 : 0) | (f & NSEventModifierFlagOption ? 4 : 0) | (f & NSEventModifierFlagControl ? 8 : 0);
-    NSString *base = [e charactersByApplyingModifiers:0].lowercaseString;
-    if (!base.length) base = e.charactersIgnoringModifiers.lowercaseString;
-    unichar ch = base.length ? [base characterAtIndex:0] : 0;
-    // A Cyrillic or Greek layout types Latin letters with Command, and a French one digits with Shift.
-    if (ch > 32 && ch != 127 && !(ch >= 0xF700 && ch <= 0xF8FF) && !is_plain(ch)) {
-        NSEventModifierFlags with[] = {NSEventModifierFlagCommand, NSEventModifierFlagShift};
-        for (int i = 0; i < 2; i++) {
-            NSString *other = [e charactersByApplyingModifiers:with[i]].lowercaseString;
-            if (other.length == 1 && is_plain([other characterAtIndex:0])) { ch = [other characterAtIndex:0]; break; }
-        }
-    }
-    if (ch == 27) tell(@"stop", @"");
-    else if (ch == 127 && mods == 0 && self.target_.length) tell(@"clear_keys", @"");
-    else tell(@"chord", [NSString stringWithFormat:@"%d %d", mods, ch]);
-}
-- (void)keyDown:(NSEvent *)e {
-    if (!self.recording) { [super keyDown:e]; return; }
-    if (!e.isARepeat) [self take:e];
-}
-- (BOOL)performKeyEquivalent:(NSEvent *)e {
-    if (!self.recording || e.type != NSEventTypeKeyDown) return [super performKeyEquivalent:e];
-    if (!e.isARepeat) [self take:e];
-    return YES;
-}
-@end
-
-// A surface on the glass: a card of rows, the pane of the sidebar, the lit row of a menu, a key, and the chosen page, whose corners share their centers with its tile's.
-@implementation BloodcastCard
-+ (instancetype)with:(Face)face {
-    BloodcastCard *c = [self new];
-    c.wantsLayer = YES;
-    c.face = face;
-    c.translatesAutoresizingMaskIntoConstraints = NO;
-    return c;
-}
-- (void)setLit:(BOOL)lit { if (_lit != lit) { _lit = lit; self.needsDisplay = YES; } }
-- (void)setFrameSize:(NSSize)size { [super setFrameSize:size]; self.needsDisplay = YES; }
-- (BOOL)wantsUpdateLayer { return YES; }
-- (NSView *)hitTest:(NSPoint)p { return self.face == FaceCard || self.face == FacePane ? [super hitTest:p] : nil; }
-- (void)updateLayer {
-    BOOL dark = is_dark(self.effectiveAppearance), more = NSWorkspace.sharedWorkspace.accessibilityDisplayShouldIncreaseContrast;
-    CGFloat fill = 0;
-    switch (self.face) {
-        case FaceCard: fill = dark ? 0.065 : 0.55; break;
-        case FacePane: fill = dark ? 0.045 : 0.35; break;
-        case FacePill: case FaceRow: fill = (dark ? 0.11 : 0.08) * (self.lit ? 1.7 : 1); break;
-        case FaceKey: fill = dark ? 0.13 : 0.75; break;
-    }
-    // White on the dark glass. On the light one cards and keys are lighter than it too, and only marks are dark.
-    BOOL row = self.face == FaceRow, mark = self.face == FacePill || row, white = dark || !mark, round = self.face == FacePill || self.face == FaceKey;
-    self.layer.backgroundColor = [NSColor colorWithWhite:white ? 1 : 0 alpha:self.solid ? 1 : fill].CGColor;
-    self.layer.cornerRadius = row ? kIcon + (kRowH - kTile) / 2 : !round ? 18 : MIN(self.bounds.size.width, self.bounds.size.height) / 2;
-    self.layer.cornerCurve = !round ? kCACornerCurveContinuous : kCACornerCurveCircular;
-    self.layer.borderWidth = more ? 1 : mark || self.solid ? 0 : 0.5;
-    self.layer.borderColor = more ? NSColor.labelColor.CGColor : [NSColor colorWithWhite:dark ? 1 : 0 alpha:dark ? 0.09 : 0.06].CGColor;
-}
-@end
-
-// What lies between the glass and the page, so that words can be read over anything. The search has the same.
-@interface BloodcastShade : NSView
-@property(nonatomic) CAGradientLayer *paint;
-@end
-@implementation BloodcastShade
-- (void)viewDidChangeEffectiveAppearance { [super viewDidChangeEffectiveAppearance]; self.needsLayout = YES; }
-- (void)layout {
-    [super layout];
-    if (!self.paint) [self.layer addSublayer:self.paint = [CAGradientLayer layer]];
-    bloodcast_shade(self.paint, self.bounds, !is_dark(self.effectiveAppearance));
-    // macOS makes its glass after this, and gives it its own numbers.
-    __weak NSWindow *w = self.window;
-    dispatch_async(dispatch_get_main_queue(), ^{ bloodcast_liquid(w); });
-}
-@end
-
-// Holds what scrolls, and lets it fade out before the header and the bottom edge.
-@implementation BloodcastFade
-- (void)layout {
-    [super layout];
-    CGFloat h = self.bounds.size.height;
-    if (h < 1) return;
-    CAGradientLayer *m = (CAGradientLayer *)self.layer.mask ?: [CAGradientLayer layer];
-    [CATransaction begin];
-    [CATransaction setDisableActions:YES];
-    id on = (id)NSColor.blackColor.CGColor, off = (id)NSColor.clearColor.CGColor;
-    m.colors = @[off, on, on, off];
-    m.startPoint = CGPointMake(0.5, 0);
-    m.endPoint = CGPointMake(0.5, 1);
-    m.locations = @[@(2 / h), @(26 / h), @(1 - (kTop + 2) / h), @(1 - (kTop - 16) / h)];
-    m.frame = self.bounds;
-    self.layer.mask = m;
-    [CATransaction commit];
-}
-@end
-
-// Goes from 0 to 1 and back as if on a spring, from wherever it is, so that what grows can turn around half way.
-@interface BloodcastSpring : NSObject
-@property(nonatomic) CGFloat grown, speed, goal;
-@property(nonatomic) CADisplayLink *beat;
-@property(nonatomic) CFTimeInterval last;
-@property(nonatomic, weak) NSView *view;
-@property(nonatomic, copy) void (^draw)(void), (^done)(void);
-@end
-@implementation BloodcastSpring
-+ (instancetype)on:(NSView *)v draw:(void (^)(void))draw done:(void (^)(void))done {
-    BloodcastSpring *s = [self new];
-    s.view = v;
-    s.draw = draw;
-    s.done = done;
-    return s;
-}
-- (void)go:(CGFloat)goal {
-    self.goal = goal;
-    if (still()) { self.grown = goal; [self stop]; self.draw(); self.done(); return; }
-    if (self.beat) return;
-    self.last = 0;
-    self.beat = [self.view displayLinkWithTarget:self selector:@selector(step:)];
-    [self.beat addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
-}
-- (void)step:(CADisplayLink *)l {
-    CGFloat dt = self.last ? MIN(0.05, l.timestamp - self.last) : 1 / 60.0;
-    self.last = l.timestamp;
-    CGFloat stiff = self.goal > 0 ? 420 : 620, damp = self.goal > 0 ? 32 : 46;
-    for (int i = 0; i < 8; i++) {
-        self.speed += (stiff * (self.goal - self.grown) - damp * self.speed) * dt / 8;
-        self.grown += self.speed * dt / 8;
-    }
-    BOOL there = fabs(self.goal - self.grown) < 0.004 && fabs(self.speed) < 0.05;
-    if (there) { self.grown = self.goal; [self stop]; }
-    self.draw();
-    if (there) self.done();
-}
-- (void)stop {
-    self.speed = 0;
-    [self.beat invalidate];
-    self.beat = nil;
-}
-@end
-
-static CGFloat ramp(CGFloat at, CGFloat from, CGFloat to) { CGFloat t = MAX(0, MIN(1, (at - from) / (to - from))); return t * t * (3 - 2 * t); }
-
-// The shortcut that opens Bloodcast, as large keys of glass. To record another, the keys run together into one, which
-// parts into the new ones.
-@interface BloodcastLargeKeys : BloodcastKeys
-// Wider than any of it, in the middle, so that nothing moves with the width of the button.
-@property(nonatomic) NSView *stage, *glass;
-@property(nonatomic) NSLayoutConstraint *wide;
-@property(nonatomic) NSMutableArray<NSView *> *faces;
-@property(nonatomic) NSArray<NSTextField *> *words, *old;
-@property(nonatomic) NSArray<NSNumber *> *old_alpha;
-@property(nonatomic) NSArray<NSValue *> *from, *to;
-@property(nonatomic) BloodcastSpring *spring;
-@property(nonatomic, copy) NSString *drawn;
-@end
-static const CGFloat kKey = 60, kKeyGap = 12, kStage = 640;
-@implementation BloodcastLargeKeys
-- (instancetype)initWithTarget:(NSString *)target {
-    if (!(self = [super initWithTarget:target])) return nil;
-    self.bordered = NO;
-    self.title = @"";
-    self.clipsToBounds = NO;
-    self.faces = [NSMutableArray array];
-    self.stage = [NSView new];
-    self.glass = [NSView new];
-    NSView *under = self.glass;
-#if __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000
-    if (@available(macOS 26.0, *)) if (!plain_glass()) {
-        // Glass in here flows together where it is closer than this. The keys at rest are not.
-        NSGlassEffectContainerView *c = [NSGlassEffectContainerView new];
-        c.spacing = 9;
-        c.contentView = self.glass;
-        under = c;
-    }
-#endif
-    under.frame = self.stage.bounds;
-    under.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
-    [self.stage addSubview:under];
-    self.stage.translatesAutoresizingMaskIntoConstraints = NO;
-    [self addSubview:self.stage];
-    self.wide = [self.widthAnchor constraintEqualToConstant:kKey];
-    [NSLayoutConstraint activateConstraints:@[
-        self.wide, [self.heightAnchor constraintEqualToConstant:kKey],
-        [self.stage.centerXAnchor constraintEqualToAnchor:self.centerXAnchor], [self.stage.topAnchor constraintEqualToAnchor:self.topAnchor],
-        [self.stage.widthAnchor constraintEqualToConstant:kStage], [self.stage.heightAnchor constraintEqualToConstant:kKey],
-    ]];
-    __weak BloodcastLargeKeys *k = self;
-    self.spring = [BloodcastSpring on:self draw:^{ [k draw_at:k.spring.grown]; } done:^{ [k settle]; }];
-    return self;
-}
-- (NSSize)intrinsicContentSize { return NSMakeSize(NSViewNoIntrinsicMetric, NSViewNoIntrinsicMetric); }
-- (NSView *)hitTest:(NSPoint)p { return NSPointInRect([self convertPoint:p fromView:self.superview], self.bounds) ? self : nil; }
-- (void)drawRect:(NSRect)r { (void)r; }
-- (NSView *)face {
-#if __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000
-    if (@available(macOS 26.0, *)) if (!plain_glass()) {
-        NSGlassEffectView *g = [NSGlassEffectView new];
-        g.style = NSGlassEffectViewStyleRegular;
-        g.cornerRadius = kKey / 2;
-        return g;
-    }
-#endif
-    BloodcastCard *c = [BloodcastCard with:FaceKey];
-    c.translatesAutoresizingMaskIntoConstraints = YES;
-    c.solid = !NSWorkspace.sharedWorkspace.accessibilityDisplayShouldIncreaseContrast;
-    return c;
-}
-// Plain keys are solid, and thin only all together, so that none shows through another while they run together.
-- (void)thin {
-    BloodcastCard *c = (BloodcastCard *)self.faces.firstObject;
-    if ([c isKindOfClass:BloodcastCard.class] && c.solid) self.glass.alphaValue = is_dark(self.effectiveAppearance) ? 0.13 : 0.75;
-}
-- (void)viewDidChangeEffectiveAppearance { [super viewDidChangeEffectiveAppearance]; [self thin]; }
-- (void)draw_at:(CGFloat)g {
-    [CATransaction begin];
-    [CATransaction setDisableActions:YES];
-    NSUInteger n = self.from.count, m = self.to.count;
-    for (NSUInteger i = 0; i < self.faces.count; i++) {
-        NSRect a = self.from[MIN(i, n - 1)].rectValue, b = self.to[MIN(i, m - 1)].rectValue;
-        self.faces[i].frame = NSMakeRect(a.origin.x + (b.origin.x - a.origin.x) * g, 0, a.size.width + (b.size.width - a.size.width) * g, kKey);
-    }
-    for (NSUInteger i = 0; i < self.old.count; i++) self.old[i].alphaValue = self.old_alpha[i].doubleValue * (1 - ramp(g, 0, 0.4));
-    for (NSView *w in self.words) w.alphaValue = ramp(g, 0.45, 0.95);
-    [CATransaction commit];
-}
-// What lies inside another by now can go without a change on screen.
-- (void)settle {
-    while (self.faces.count > self.to.count) { [self.faces.lastObject removeFromSuperview]; [self.faces removeLastObject]; }
-    for (NSView *v in self.old) [v removeFromSuperview];
-    self.old = nil;
-}
-- (void)viewDidMoveToWindow { [super viewDidMoveToWindow]; if (!self.window && self.spring.beat) { [self.spring stop]; [self draw_at:1]; [self settle]; } }
-- (void)show:(NSString *)caps recording:(BOOL)on name:(NSString *)name {
-    [super show:caps recording:on name:name];
-    self.attributedTitle = [[NSAttributedString alloc] initWithString:@""];
-    self.bezelColor = nil;
-    NSString *want = on ? @"" : caps;
-    NSString *said = said_caps(want);
-    if (self.drawn && [said isEqualToString:self.drawn]) return;
-    BOOL first = !self.drawn;
-    self.drawn = said;
-    // It goes on from where it is, also in the middle of the last change.
-    NSMutableArray *old = [NSMutableArray array], *seen = [NSMutableArray array], *at = [NSMutableArray array];
-    for (NSView *v in [self.old ?: @[] arrayByAddingObjectsFromArray:self.words ?: @[]]) { [old addObject:v]; [seen addObject:@(v.alphaValue)]; }
-    for (NSView *v in self.faces) [at addObject:[NSValue valueWithRect:v.frame]];
-    self.old = old;
-    self.old_alpha = seen;
-    NSMutableArray *words = [NSMutableArray array], *to = [NSMutableArray array];
-    CGFloat all = -kKeyGap;
-    for (NSString *cap in want.length ? [want componentsSeparatedByString:@" "] : @[on ? W(@"Press the new keys") : W(@"Record")]) {
-        BOOL one = cap.length < 2;
-        NSTextField *t = label(cap_word(cap), one ? 26 : 17, TYPE_KEY, NSColor.labelColor);
-        t.translatesAutoresizingMaskIntoConstraints = YES;
-        [t sizeToFit];
-        CGFloat w = one ? kKey : ceil(t.frame.size.width) + 72;
-        [to addObject:[NSValue valueWithRect:NSMakeRect(all + kKeyGap, 0, w, kKey)]];
-        all += kKeyGap + w;
-        [words addObject:t];
-        [self.stage addSubview:t];
-    }
-    for (NSUInteger i = 0; i < to.count; i++) {
-        NSRect r = NSOffsetRect([to[i] rectValue], round((kStage - all) / 2), 0);
-        to[i] = [NSValue valueWithRect:r];
-        NSSize s = [words[i] frame].size;
-        [words[i] setFrameOrigin:NSMakePoint(round(NSMidX(r) - s.width / 2), round((kKey - s.height) / 2))];
-    }
-    self.words = words;
-    self.to = to;
-    self.from = first ? to : at;
-    while (self.faces.count < MAX(self.to.count, self.from.count)) { NSView *f = [self face]; [self.glass addSubview:f]; [self.faces addObject:f]; }
-    self.wide.constant = all;
-    [self.spring stop];
-    self.spring.grown = 0;
-    if (first) { [self thin]; [self draw_at:1]; [self settle]; return; }
-    [self thin];
-    [self draw_at:0];
-    [self.spring go:1];
-}
-@end
-
-// The round + at the end of a heading.
-@interface BloodcastPlus : NSButton
-@end
-@implementation BloodcastPlus
-@end
-
-#pragma mark Glass
-
-// Glass of the shape that is asked for, or its look before macOS 26 and for who wants no glass.
-static NSView *glass_of(CGFloat radius) {
-#if __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000
-    if (@available(macOS 26.0, *)) if (!plain_glass()) {
-        NSGlassEffectView *g = [NSGlassEffectView new];
-        g.style = NSGlassEffectViewStyleRegular;
-        g.cornerRadius = radius;
-        return g;
-    }
-#endif
-    NSVisualEffectView *v = [NSVisualEffectView new];
-    v.material = NSVisualEffectMaterialMenu;
-    v.state = NSVisualEffectStateActive;
-    v.wantsLayer = YES;
-    v.layer.cornerRadius = radius;
-    v.layer.cornerCurve = kCACornerCurveContinuous;
-    v.layer.masksToBounds = YES;
-    v.layer.borderWidth = 0.5;
-    v.layer.borderColor = [NSColor colorWithWhite:0.5 alpha:0.4].CGColor;
-    return v;
-}
-
-// A field on glass. A click beside the words is one on the field.
-@interface BloodcastWell : NSView
-@property(nonatomic) NSTextField *field;
-// Empties a search.
-@property(nonatomic) NSButton *wipe;
-@end
-@implementation BloodcastWell
-+ (instancetype)with:(NSTextField *)f high:(CGFloat)high {
-    BloodcastWell *w = [self new];
-    w.translatesAutoresizingMaskIntoConstraints = NO;
-    w.field = f;
-    f.alignment = near_side();
-    f.font = bloodcast_font(13, TYPE_TEXT);
-    f.bezeled = f.bordered = NO;
-    f.drawsBackground = NO;
-    f.backgroundColor = NSColor.clearColor;
-    f.focusRingType = NSFocusRingTypeNone;
-    f.translatesAutoresizingMaskIntoConstraints = NO;
-    NSView *g = glass_of(high / 2);
-    g.translatesAutoresizingMaskIntoConstraints = NO;
-    [w addSubview:g];
-    [w addSubview:f];
-    [NSLayoutConstraint activateConstraints:@[
-        [w.heightAnchor constraintEqualToConstant:high],
-        [g.leadingAnchor constraintEqualToAnchor:w.leadingAnchor], [g.trailingAnchor constraintEqualToAnchor:w.trailingAnchor], [g.topAnchor constraintEqualToAnchor:w.topAnchor], [g.bottomAnchor constraintEqualToAnchor:w.bottomAnchor],
-        [f.centerYAnchor constraintEqualToAnchor:w.centerYAnchor],
-    ]];
-    return w;
-}
-// A field to search in: a glass on the left, and what empties it on the right.
-+ (instancetype)search:(NSTextField *)f {
-    BloodcastWell *w = [self with:f high:30];
-    f.accessibilitySubrole = NSAccessibilitySearchFieldSubrole;
-    f.usesSingleLineMode = YES;
-    f.cell.scrollable = YES;
-    [f setContentCompressionResistancePriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
-    NSImageView *mark = [NSImageView imageViewWithImage:[NSImage imageWithSystemSymbolName:@"magnifyingglass" accessibilityDescription:nil]];
-    mark.symbolConfiguration = [NSImageSymbolConfiguration configurationWithPointSize:12 weight:NSFontWeightMedium];
-    mark.contentTintColor = NSColor.secondaryLabelColor;
-    mark.accessibilityElement = NO;
-    w.wipe = [NSButton buttonWithImage:[NSImage imageWithSystemSymbolName:@"xmark.circle.fill" accessibilityDescription:nil] target:w action:@selector(empty:)];
-    w.wipe.bordered = NO;
-    w.wipe.focusRingType = NSFocusRingTypeNone;
-    w.wipe.contentTintColor = NSColor.secondaryLabelColor;
-    w.wipe.accessibilityLabel = W(@"Clear");
-    w.wipe.hidden = YES;
-    for (NSView *v in @[mark, w.wipe]) { v.translatesAutoresizingMaskIntoConstraints = NO; [w addSubview:v]; [v.centerYAnchor constraintEqualToAnchor:w.centerYAnchor].active = YES; }
-    [NSLayoutConstraint activateConstraints:@[
-        [mark.centerXAnchor constraintEqualToAnchor:w.leadingAnchor constant:16], [f.leadingAnchor constraintEqualToAnchor:w.leadingAnchor constant:26],
-        [f.trailingAnchor constraintEqualToAnchor:w.trailingAnchor constant:-28], [w.wipe.centerXAnchor constraintEqualToAnchor:w.trailingAnchor constant:-16],
-    ]];
-    return w;
-}
-- (void)empty:(id)sender {
-    (void)sender;
-    self.field.stringValue = @"";
-    [self typed];
-    [self.field.delegate controlTextDidChange:[NSNotification notificationWithName:NSControlTextDidChangeNotification object:self.field]];
-    [self.window makeFirstResponder:self.field];
-}
-- (void)typed { self.wipe.hidden = !self.field.stringValue.length; }
-- (void)mouseDown:(NSEvent *)e { (void)e; if (self.field.editable) [self.window makeFirstResponder:self.field]; }
-@end
-
-static void bend_glass(NSView *glass, CGFloat bend) {
-#if __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000
-    if (@available(macOS 26.0, *)) if ([glass isKindOfClass:NSGlassEffectView.class]) ((NSGlassEffectView *)glass).cornerRadius = bend;
-#endif
-    if ([glass isKindOfClass:NSVisualEffectView.class]) glass.layer.cornerRadius = bend;
-}
-
-#pragma mark Menus
-
-static const CGFloat kLine = 28, kPad = 6, kBend = 20, kAir = 40;
-// No menu is larger than this, nor than the screen. What it has no room for scrolls, and half a line at the end says so.
-static const CGFloat kTallest = 356, kMenuWidest = 320, kButtonWidest = 300;
-// Where words start in a line of the menu and in a closed button, and how round that is.
-static const CGFloat kWords = 32, kFirst = 12, kFace = 6;
-
-// Holds what is in the menu upside up.
-@interface BloodcastSheet : NSView
-@end
-@implementation BloodcastSheet
-- (BOOL)isFlipped { return YES; }
-@end
-
-@interface BloodcastLine : NSView
-@property(nonatomic, copy) void (^take)(void);
-@end
-@implementation BloodcastLine
-- (BOOL)isAccessibilityElement { return YES; }
-- (NSAccessibilityRole)accessibilityRole { return NSAccessibilityMenuItemRole; }
-- (BOOL)accessibilityPerformPress { self.take(); return YES; }
-@end
-
-// Where a menu with `whole` in it opens from a button `at`, inside `room`. The top right corner stays, and all else opens away
-// from it: up when there is no room below, and to the right when there is none on the left. From right to left it is the top
-// left one.
-static NSRect menu_place(NSRect at, NSSize whole, NSRect room, bool from_right) {
-    room = NSInsetRect(room, 8, 8);
-    CGFloat wide = MIN(MIN(whole.width, kMenuWidest), room.size.width), high = MIN(MIN(whole.height, kTallest), room.size.height);
-    BOOL up = NSMaxY(at) + 4 - high < NSMinY(room), right = from_right ? NSMinX(at) - 4 + wide <= NSMaxX(room) : NSMaxX(at) + 4 - wide < NSMinX(room);
-    CGFloat x = right ? NSMinX(at) - 4 : NSMaxX(at) + 4 - wide, y = up ? NSMinY(at) - 4 : NSMaxY(at) + 4 - high;
-    return NSMakeRect(MAX(NSMinX(room), MIN(x, NSMaxX(room) - wide)), MAX(NSMinY(room), MIN(y, NSMaxY(room) - high)), wide, high);
-}
-
-@class BloodcastPopup;
-// The open menu of a popup button. The button itself turns into it: its shape stretches into the menu's glass while the
-// choice it shows goes to its place among the others, and all that goes back again. The button is hidden meanwhile, so
-// that there is only ever one of the two. The keyboard stays in the window below.
-@interface BloodcastMenu : NSObject
-@property(nonatomic, weak) BloodcastPopup *owner;
-@property(nonatomic) NSPanel *panel;
-@property(nonatomic) NSView *glass, *clip, *sheet, *face;
-@property(nonatomic) NSImageView *arrows, *mark;
-@property(nonatomic) BloodcastCard *lit;
-// How much of the list is above the menu, and what shows where that is.
-@property(nonatomic) CGFloat above, tall;
-@property(nonatomic) NSView *thumb;
-@property(nonatomic) NSTimer *pull;
-@property(nonatomic) NSMutableArray<BloodcastLine *> *lines;
-@property(nonatomic) NSInteger sel;
-@property(nonatomic) NSRect from, to;
-@property(nonatomic) BloodcastSpring *spring;
-@property(nonatomic) BOOL open, went;
-// Where the menu was opened from and where the pointer is, on the screen.
-@property(nonatomic) NSPoint pressed, at;
-@property(nonatomic) id watch;
-@end
-static BloodcastMenu *g_menu;
-
-// Where on the screen an event of the mouse was. The pointer may be elsewhere by now, or never have been there: other apps can click too.
-static NSPoint place_of(NSEvent *e) { return e.window ? [e.window convertPointToScreen:e.locationInWindow] : e.locationInWindow; }
-
-@implementation BloodcastMenu
-- (void)open:(BloodcastPopup *)b {
-    self.owner = b;
-    self.sel = b.indexOfSelectedItem;
-    self.lines = [NSMutableArray array];
-    NSWindow *w = b.window;
-    NSRect at = [w convertRectToScreen:[b convertRect:b.bounds toView:nil]];
-    CGFloat wide = at.size.width + 8;
-    for (NSMenuItem *i in b.itemArray) wide = MAX(wide, ceil([i.title sizeWithAttributes:@{NSFontAttributeName: bloodcast_font(13, TYPE_TEXT)}].width) + 2 * kPad + 48);
-    self.tall = b.numberOfItems * kLine + 2 * kPad;
-    self.to = menu_place(at, NSMakeSize(wide, self.tall), (w.screen ?: NSScreen.mainScreen).visibleFrame, bloodcast_from_right());
-    wide = self.to.size.width;
-    // The choice there is starts in the middle.
-    [self pull_to:kPad + (MAX(0, self.sel) + 0.5) * kLine - self.to.size.height / 2];
-    self.from = at;
-    NSRect all = NSInsetRect(NSUnionRect(self.from, self.to), -kAir, -kAir);
-    self.panel = [[NSPanel alloc] initWithContentRect:all styleMask:NSWindowStyleMaskBorderless | NSWindowStyleMaskNonactivatingPanel backing:NSBackingStoreBuffered defer:NO];
-    self.panel.releasedWhenClosed = NO;
-    self.panel.opaque = NO;
-    self.panel.backgroundColor = NSColor.clearColor;
-    self.panel.hasShadow = NO;
-    self.panel.becomesKeyOnlyIfNeeded = YES;
-    self.panel.appearance = w.effectiveAppearance;
-    self.to = NSOffsetRect(self.to, -all.origin.x, -all.origin.y);
-    NSView *root = self.panel.contentView;
-    root.wantsLayer = YES;
-    self.glass = glass_of(kFace);
-    [root addSubview:self.glass];
-    // What the button is made of, which turns into glass.
-    self.face = [NSView new];
-    self.face.wantsLayer = YES;
-    self.face.layer.cornerCurve = kCACornerCurveContinuous;
-    self.face.layer.backgroundColor = (is_dark(w.effectiveAppearance) ? [NSColor colorWithWhite:1 alpha:0.1] : [NSColor colorWithWhite:0 alpha:0.08]).CGColor;
-    [root addSubview:self.face];
-    self.clip = [NSView new];
-    self.clip.wantsLayer = YES;
-    self.clip.layer.masksToBounds = YES;
-    self.clip.layer.cornerCurve = kCACornerCurveContinuous;
-    [root addSubview:self.clip];
-    self.sheet = [BloodcastSheet new];
-    self.sheet.wantsLayer = YES;
-    self.sheet.accessibilityRole = NSAccessibilityMenuRole;
-    self.sheet.accessibilityLabel = b.accessibilityLabel;
-    self.sheet.accessibilityElement = YES;
-    self.sheet.accessibilityParent = b;
-    [self.clip addSubview:self.sheet];
-    self.arrows = [NSImageView imageViewWithImage:[[NSImage imageWithSystemSymbolName:@"chevron.up.chevron.down" accessibilityDescription:nil] imageWithSymbolConfiguration:[NSImageSymbolConfiguration configurationWithPointSize:10 weight:NSFontWeightSemibold]]];
-    self.arrows.imageScaling = NSImageScaleNone;
-    self.arrows.contentTintColor = NSColor.labelColor;
-    self.arrows.accessibilityElement = NO;
-    [root addSubview:self.arrows];
-    self.lit = [BloodcastCard with:FacePill];
-    self.lit.translatesAutoresizingMaskIntoConstraints = YES;
-    self.lit.lit = YES;
-    [self.sheet addSubview:self.lit];
-    for (NSInteger i = 0; i < b.numberOfItems; i++) {
-        BloodcastLine *l = [[BloodcastLine alloc] initWithFrame:NSMakeRect(kPad, kPad + i * kLine, wide - 2 * kPad, kLine)];
-        l.accessibilityLabel = [b itemTitleAtIndex:i];
-        l.accessibilityParent = self.sheet;
-        __weak BloodcastMenu *me = self;
-        l.take = ^{ [me take:i]; };
-        NSTextField *t = label([b itemTitleAtIndex:i], 13, TYPE_TEXT, NSColor.labelColor);
-        t.translatesAutoresizingMaskIntoConstraints = YES;
-        [t sizeToFit];
-        [t setFrameSize:NSMakeSize(MIN(t.frame.size.width, l.frame.size.width - kWords - 6), t.frame.size.height)];
-        t.accessibilityElement = NO;
-        [t setFrameOrigin:NSMakePoint(bloodcast_from_right() ? l.frame.size.width - kWords + 2 - t.frame.size.width : kWords - 2, round((kLine - t.frame.size.height) / 2))];
-        [l addSubview:t];
-        if (i == b.indexOfSelectedItem) {
-            l.accessibilitySelected = YES;
-            NSImageView *mark = [NSImageView imageViewWithImage:[NSImage imageWithSystemSymbolName:@"checkmark" accessibilityDescription:nil]];
-            mark.symbolConfiguration = [NSImageSymbolConfiguration configurationWithPointSize:11 weight:NSFontWeightSemibold];
-            mark.contentTintColor = NSColor.labelColor;
-            mark.frame = NSMakeRect(bloodcast_from_right() ? l.frame.size.width - 25 : 9, 6, 16, 16);
-            mark.accessibilityElement = NO;
-            [l addSubview:mark];
-            self.mark = mark;
-        }
-        [self.sheet addSubview:l];
-        [self.lines addObject:l];
-    }
-    self.thumb = [NSView new];
-    self.thumb.wantsLayer = YES;
-    self.thumb.layer.cornerRadius = 1.5;
-    self.thumb.layer.backgroundColor = (is_dark(w.effectiveAppearance) ? [NSColor colorWithWhite:1 alpha:0.35] : [NSColor colorWithWhite:0 alpha:0.3]).CGColor;
-    self.thumb.hidden = self.tall <= self.to.size.height;
-    [self.clip addSubview:self.thumb];
-    [self light:self.sel jump:YES];
-    [w addChildWindow:self.panel ordered:NSWindowAbove];
-    self.open = YES;
-    NSEvent *by = NSApp.currentEvent;
-    self.pressed = self.at = by.type == NSEventTypeLeftMouseDown ? place_of(by) : NSEvent.mouseLocation;
-    __weak BloodcastMenu *me = self;
-    self.watch = [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskKeyDown | NSEventMaskLeftMouseDown | NSEventMaskRightMouseDown | NSEventMaskLeftMouseUp | NSEventMaskLeftMouseDragged | NSEventMaskMouseMoved | NSEventMaskScrollWheel handler:^NSEvent *(NSEvent *e) { return me ? [me see:e] : e; }];
-    [self.sheet addTrackingArea:[[NSTrackingArea alloc] initWithRect:NSZeroRect options:NSTrackingMouseMoved | NSTrackingActiveAlways | NSTrackingInVisibleRect owner:self userInfo:nil]];
-    self.spring = [BloodcastSpring on:root draw:^{ [me draw]; } done:^{ if (!me.open) [me end]; }];
-    [self draw];
-    [self.spring go:1];
-    NSAccessibilityPostNotification(self.sheet, NSAccessibilityCreatedNotification);
-}
-- (void)mouseMoved:(NSEvent *)e { self.at = place_of(e); [self point]; }
-- (void)pull_to:(CGFloat)y { self.above = MAX(0, MIN(round(y), self.tall - self.to.size.height)); }
-- (void)scroll_by:(CGFloat)y {
-    CGFloat was = self.above;
-    [self pull_to:was + y];
-    if (self.above != was) [self draw];
-}
-// Lets it fade out where there is more, and says how far down it is.
-- (void)edge:(CGFloat)shown {
-    CGFloat h = self.clip.bounds.size.height, more = self.tall - self.to.size.height;
-    if (more <= 0 || h < 1) return;
-    CAGradientLayer *m = (CAGradientLayer *)self.clip.layer.mask ?: [CAGradientLayer layer];
-    id on = (id)NSColor.blackColor.CGColor;
-    // Over the first and the last lines that are out of sight it comes in little by little.
-    id top = (id)[NSColor colorWithWhite:0 alpha:1 - shown * MIN(1, self.above / kLine)].CGColor, end = (id)[NSColor colorWithWhite:0 alpha:1 - shown * MIN(1, (more - self.above) / kLine)].CGColor;
-    CGFloat part = MIN(0.5, 24 / h);
-    m.colors = @[end, on, on, top];
-    m.startPoint = CGPointMake(0.5, 0);
-    m.endPoint = CGPointMake(0.5, 1);
-    m.locations = @[@0, @(part), @(1 - part), @1];
-    m.frame = self.clip.bounds;
-    self.clip.layer.mask = m;
-    CGFloat room = h - 2 * kFace - 12, high = MAX(24, room * self.to.size.height / self.tall);
-    self.thumb.frame = NSMakeRect(bloodcast_from_right() ? 2 : self.clip.bounds.size.width - 5, h - kFace - 6 - high - (room - high) * self.above / more, 3, high);
-    self.thumb.alphaValue = shown;
-}
-
-// How it looks when it has grown so far.
-- (void)draw {
-    BloodcastPopup *own = self.owner;
-    // The page may have moved, and another choice may have another width.
-    if (own.window && own.bounds.size.width > 1) self.from = [self.panel convertRectFromScreen:[own.window convertRectToScreen:[own convertRect:own.bounds toView:nil]]];
-    CGFloat g = self.spring.grown, in = MAX(0, MIN(1, g)), rest = MAX(0, MIN(1, (in - 0.25) / 0.5)), turned = MIN(1, in / 0.35);
-    NSRect a = self.from, b = self.to;
-    NSRect f = NSMakeRect(a.origin.x + (b.origin.x - a.origin.x) * g, a.origin.y + (b.origin.y - a.origin.y) * g, MAX(1, a.size.width + (b.size.width - a.size.width) * g), MAX(1, a.size.height + (b.size.height - a.size.height) * g));
-    CGFloat bend = MIN(MIN(f.size.width, f.size.height) / 2, kFace + (kBend - kFace) * MIN(1, in * 1.6));
-    [CATransaction begin];
-    [CATransaction setDisableActions:YES];
-    self.glass.frame = self.clip.frame = self.face.frame = f;
-    bend_glass(self.glass, bend);
-    self.clip.layer.cornerRadius = self.face.layer.cornerRadius = bend;
-    self.glass.alphaValue = turned;
-    self.face.alphaValue = 1 - turned;
-    // The list goes along with the choice in the button, which is one of its lines all the way.
-    NSInteger now = MAX(0, own ? own.indexOfSelectedItem : self.sel);
-    CGFloat x = a.origin.x + kFirst - kPad - kWords, top = NSMidY(a) + kPad + (now + 0.5) * kLine;
-    if (bloodcast_from_right()) x = NSMaxX(a) - kFirst + kPad + kWords - b.size.width;
-    x += (b.origin.x - x) * in;
-    top += (NSMaxY(b) + self.above - top) * in;
-    self.sheet.frame = NSMakeRect(x - f.origin.x, top - self.tall - f.origin.y, b.size.width, self.tall);
-    [self edge:rest];
-    for (NSInteger i = 0; i < (NSInteger)self.lines.count; i++) self.lines[(NSUInteger)i].alphaValue = i == now ? 1 : rest;
-    self.mark.alphaValue = self.lit.alphaValue = rest;
-    self.arrows.frame = NSMakeRect(bloodcast_from_right() ? NSMinX(a) + 4 : NSMaxX(a) - 24, NSMidY(a) - 10, 20, 20);
-    self.arrows.alphaValue = 1 - turned;
-    own.alphaValue = 0;
-    [CATransaction commit];
-}
-- (void)light:(NSInteger)i jump:(BOOL)jump {
-    self.sel = i;
-    self.lit.hidden = i < 0;
-    if (i < 0) return;
-    NSRect to = self.lines[(NSUInteger)i].frame;
-    if (jump || still()) { self.lit.frame = to; return; }
-    [NSAnimationContext runAnimationGroup:^(NSAnimationContext *c) {
-        c.duration = 0.16;
-        c.timingFunction = [CAMediaTimingFunction functionWithControlPoints:0.2 :0.9 :0.25 :1];
-        self.lit.animator.frame = to;
-    }];
-}
-- (NSInteger)row_at_pointer {
-    return [self row_at:[self.panel convertPointFromScreen:self.at]];
-}
-- (NSInteger)row_at:(NSPoint)at {
-    // The list goes on out of sight.
-    if (!NSPointInRect(at, self.to)) return -1;
-    NSPoint p = [self.sheet convertPoint:at fromView:nil];
-    for (NSUInteger i = 0; i < self.lines.count; i++) if (NSPointInRect(p, self.lines[i].frame)) return (NSInteger)i;
-    return -1;
-}
-- (void)point {
-    NSInteger i = [self row_at_pointer];
-    if (self.open && i >= 0 && i != self.sel) [self light:i jump:NO];
-}
-- (void)move:(NSInteger)to {
-    NSInteger n = (NSInteger)self.lines.count;
-    if (!n) return;
-    [self light:MAX(0, MIN(n - 1, to)) jump:NO];
-    [self reveal];
-    announce(self.owner.window, [NSString stringWithFormat:@"%@, %ld of %ld", self.lines[(NSUInteger)self.sel].accessibilityLabel, (long)self.sel + 1, (long)n]);
-}
-// Scrolls as little as it takes to have the lit line in full, and a part of the next one.
-- (void)reveal {
-    CGFloat y = kPad + self.sel * kLine, high = self.to.size.height;
-    if (y - kLine / 2 < self.above) [self scroll_by:y - kLine / 2 - self.above]; else if (y + kLine * 1.5 > self.above + high) [self scroll_by:y + kLine * 1.5 - self.above - high];
-}
-// While one press goes past the top or the bottom, the list comes along.
-- (void)drag:(NSPoint)p {
-    p = [self.panel convertPointFromScreen:p];
-    CGFloat over = p.y > NSMaxY(self.to) - 10 ? NSMaxY(self.to) - 10 - p.y : p.y < NSMinY(self.to) + 10 ? NSMinY(self.to) + 10 - p.y : 0;
-    if (!self.went || !over || self.tall <= self.to.size.height) { [self.pull invalidate]; self.pull = nil; return; }
-    if (self.pull) return;
-    __weak BloodcastMenu *me = self;
-    self.pull = [NSTimer timerWithTimeInterval:1 / 60.0 repeats:YES block:^(NSTimer *t) {
-        if (!me.open) { [t invalidate]; return; }
-        CGFloat y = [me.panel convertPointFromScreen:me.at].y;
-        [me scroll_by:y > NSMidY(me.to) ? -MIN(12, MAX(2, (y - NSMaxY(me.to) + 10) / 4)) : MIN(12, MAX(2, (NSMinY(me.to) + 10 - y) / 4))];
-        [me point];
-    }];
-    [NSRunLoop.mainRunLoop addTimer:self.pull forMode:NSRunLoopCommonModes];
-}
-- (void)take:(NSInteger)i {
-    BloodcastPopup *b = self.owner;
-    BOOL other = b.window && i >= 0 && i < b.numberOfItems && i != b.indexOfSelectedItem;
-    if (other) { [b selectItemAtIndex:i]; [self light:i jump:YES]; }
-    [self fold];
-    if (other) [b sendAction:b.action to:b.target];
-}
-// What happens in the app while the menu is open. Everything the menu has a use for is its own.
-- (NSEvent *)see:(NSEvent *)e {
-    if (!self.open) return e;
-    if (e.type == NSEventTypeKeyDown) {
-        if (e.modifierFlags & (NSEventModifierFlagCommand | NSEventModifierFlagControl)) { [self fold]; return e; }
-        unichar c = e.charactersIgnoringModifiers.length ? [e.charactersIgnoringModifiers characterAtIndex:0] : 0;
-        if (c == 27 || c == '\t' || c == NSBackTabCharacter) [self fold];
-        else if (c == '\r' || c == 3 || c == ' ') [self take:self.sel];
-        else if (c == NSUpArrowFunctionKey) [self move:self.sel - 1];
-        else if (c == NSDownArrowFunctionKey) [self move:self.sel + 1];
-        else if (c == NSHomeFunctionKey) [self move:0];
-        else if (c == NSEndFunctionKey) [self move:(NSInteger)self.lines.count - 1];
-        else if (c == NSPageUpFunctionKey) [self move:self.sel - (NSInteger)(self.to.size.height / kLine) + 1];
-        else if (c == NSPageDownFunctionKey) [self move:self.sel + (NSInteger)(self.to.size.height / kLine) - 1];
-        else {
-            // A letter goes to the next choice that starts with it.
-            NSString *k = e.characters;
-            for (NSUInteger i = 1; k.length && i <= self.lines.count; i++) {
-                NSUInteger at = ((NSUInteger)MAX(self.sel, 0) + i) % self.lines.count;
-                if ([self.lines[at].accessibilityLabel rangeOfString:k options:NSCaseInsensitiveSearch | NSAnchoredSearch].length) { [self move:(NSInteger)at]; break; }
-            }
-        }
-        return nil;
-    }
-    self.at = place_of(e);
-    if (e.type == NSEventTypeMouseMoved) { [self point]; return e; }
-    if (e.type == NSEventTypeScrollWheel) {
-        [self scroll_by:-(e.hasPreciseScrollingDeltas ? e.scrollingDeltaY : e.scrollingDeltaY * kLine)];
-        [self point];
-        return nil;
-    }
-    NSPoint p = self.at;
-    if (e.type == NSEventTypeLeftMouseDragged) {
-        // One press can open the menu and choose.
-        if (hypot(p.x - self.pressed.x, p.y - self.pressed.y) > 5) self.went = YES;
-        [self drag:p];
-        [self point];
-        return nil;
-    }
-    if (e.type == NSEventTypeLeftMouseUp) {
-        [self.pull invalidate];
-        self.pull = nil;
-        if (self.went) { NSInteger i = [self row_at_pointer]; if (i >= 0) [self take:i]; else [self fold]; }
-        self.went = NO;
-        return nil;
-    }
-    // A press outside only closes the menu.
-    if (e.type == NSEventTypeLeftMouseDown && NSPointInRect([self.panel convertPointFromScreen:p], self.to)) { self.went = YES; return nil; }
-    [self fold];
-    return nil;
-}
-- (void)fold {
-    if (!self.open) return;
-    self.open = NO;
-    if (self.watch) [NSEvent removeMonitor:self.watch];
-    self.watch = nil;
-    [self.pull invalidate];
-    self.pull = nil;
-    [self.spring go:0];
-}
-- (void)end {
-    self.open = NO;
-    if (self.watch) [NSEvent removeMonitor:self.watch];
-    self.watch = nil;
-    [self.pull invalidate];
-    self.pull = nil;
-    [self.spring stop];
-    self.owner.alphaValue = 1;
-    [self.panel.parentWindow removeChildWindow:self.panel];
-    [self.panel orderOut:nil];
-    if (g_menu == self) g_menu = nil;
-}
-@end
-
-@implementation BloodcastPopup
-- (void)unfold {
-    if (g_menu.owner == self && g_menu.open) return;
-    [g_menu end];
-    g_menu = [BloodcastMenu new];
-    [g_menu open:self];
-}
-- (void)mouseDown:(NSEvent *)e { (void)e; if (self.enabled) [self unfold]; }
-- (void)performClick:(id)sender { (void)sender; [self unfold]; }
-- (BOOL)accessibilityPerformPress { [self unfold]; return YES; }
-- (BOOL)accessibilityPerformShowMenu { [self unfold]; return YES; }
-// The open menu is a window of its own, where nobody who has the screen read would look for it.
-// What is read of a button is its cell, which is among its children.
-- (NSArray *)accessibilityChildren {
-    NSArray *own = [super accessibilityChildren] ?: @[];
-    return g_menu.owner == self && g_menu.open ? [own arrayByAddingObject:g_menu.sheet] : own;
-}
-- (void)keyDown:(NSEvent *)e {
-    unichar c = e.charactersIgnoringModifiers.length ? [e.charactersIgnoringModifiers characterAtIndex:0] : 0;
-    if (c == ' ' || c == NSUpArrowFunctionKey || c == NSDownArrowFunctionKey) [self unfold]; else [super keyDown:e];
-}
-@end
-
-#pragma mark Aliases
-
-// A field for an alias. It opens its pill when it gets the keyboard.
-@interface BloodcastAlias : NSTextField
-@property(nonatomic, copy) void (^begin)(void);
-@end
-@implementation BloodcastAlias
-- (BOOL)becomeFirstResponder {
-    BOOL yes = [super becomeFirstResponder];
-    if (yes && self.begin) self.begin();
-    return yes;
-}
-@end
-
-// A row of the Shortcuts page: what it is for, the button that records, and a pill of glass with the alias, which slides
-// out from behind the button while there is a use for it. The name has all the room that the pill leaves.
-@interface BloodcastBind : NSTableCellView
-@property(nonatomic) BloodcastKeys *keys;
-@property(nonatomic) NSView *pill;
-@property(nonatomic) BloodcastAlias *alias;
-@property(nonatomic) NSLayoutConstraint *wide;
-@property(nonatomic) NSTextField *name, *kind;
-@property(nonatomic, copy) NSString *target;
-@end
-@implementation BloodcastBind
-- (instancetype)initWithFrame:(NSRect)f {
-    if (!(self = [super initWithFrame:f])) return nil;
-    self.keys = [[BloodcastKeys alloc] initWithTarget:@""];
-    self.alias = [BloodcastAlias textFieldWithString:@""];
-    self.alias.placeholderString = W(@"Add an alias");
-    self.alias.usesSingleLineMode = YES;
-    self.alias.cell.scrollable = YES;
-    self.pill = [BloodcastWell with:self.alias high:26];
-    self.pill.wantsLayer = YES;
-    self.pill.layer.masksToBounds = YES;
-    self.pill.layer.cornerRadius = 13;
-    __weak BloodcastBind *me = self;
-    self.keys.tab = ^{ [me.window makeFirstResponder:me.alias]; };
-    [self.alias setContentCompressionResistancePriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
-    [self addSubview:self.pill];
-    [self addSubview:self.keys];
-    NSImageView *i = [NSImageView new];
-    i.translatesAutoresizingMaskIntoConstraints = NO;
-    i.imageScaling = NSImageScaleProportionallyDown;
-    i.contentTintColor = NSColor.secondaryLabelColor;
-    self.imageView = i;
-    self.name = label(@"", 13, TYPE_TEXT, NSColor.labelColor);
-    self.kind = label(@"", 11, TYPE_NOTE, NSColor.secondaryLabelColor);
-    // A name that is cut off is there in full under the pointer.
-    self.name.allowsExpansionToolTips = self.kind.allowsExpansionToolTips = YES;
-    self.textField = self.name;
-    NSStackView *words = [NSStackView stackViewWithViews:@[self.name, self.kind]];
-    words.orientation = NSUserInterfaceLayoutOrientationVertical;
-    words.alignment = NSLayoutAttributeLeading;
-    words.spacing = 0;
-    words.translatesAutoresizingMaskIntoConstraints = NO;
-    [self addSubview:i];
-    [self addSubview:words];
-    self.wide = [self.pill.widthAnchor constraintEqualToConstant:0];
-    NSLayoutConstraint *end = [self.alias.trailingAnchor constraintEqualToAnchor:self.pill.trailingAnchor constant:-5];
-    end.priority = NSLayoutPriorityDefaultHigh;
-    [NSLayoutConstraint activateConstraints:@[
-        [i.leadingAnchor constraintEqualToAnchor:self.leadingAnchor constant:2], [i.widthAnchor constraintEqualToConstant:24], [i.heightAnchor constraintEqualToConstant:24], [i.centerYAnchor constraintEqualToAnchor:self.centerYAnchor],
-        [words.leadingAnchor constraintEqualToAnchor:i.trailingAnchor constant:8], [words.trailingAnchor constraintLessThanOrEqualToAnchor:self.pill.leadingAnchor constant:-8], [words.centerYAnchor constraintEqualToAnchor:self.centerYAnchor],
-        self.wide, end, [self.keys.widthAnchor constraintEqualToConstant:128],
-        [self.keys.trailingAnchor constraintEqualToAnchor:self.trailingAnchor constant:-4], [self.keys.centerYAnchor constraintEqualToAnchor:self.centerYAnchor],
-        [self.pill.trailingAnchor constraintEqualToAnchor:self.keys.leadingAnchor constant:-8], [self.pill.centerYAnchor constraintEqualToAnchor:self.centerYAnchor],
-        [self.alias.leadingAnchor constraintEqualToAnchor:self.pill.leadingAnchor constant:9],
-    ]];
-    return self;
-}
-// Opens the pill for typing, or closes it around the alias there is, or away.
-- (void)slide:(BOOL)out jump:(BOOL)jump {
-    NSString *a = self.alias.stringValue;
-    CGFloat to = out ? 140 : a.length ? MIN(140, ceil([a sizeWithAttributes:@{NSFontAttributeName: self.alias.font}].width) + 23) : 0;
-    self.alias.editable = self.alias.selectable = to > 0;
-    self.pill.accessibilityHidden = to <= 0;
-    if (self.wide.constant == to && self.pill.hidden == (to <= 0)) return;
-    if (jump || still()) { self.wide.constant = to; self.pill.alphaValue = to > 0; self.pill.hidden = to <= 0; return; }
-    self.pill.hidden = NO;
-    [NSAnimationContext runAnimationGroup:^(NSAnimationContext *c) {
-        c.duration = to > 0 ? 0.38 : 0.24;
-        c.timingFunction = to > 0 ? [CAMediaTimingFunction functionWithControlPoints:0.25 :1.35 :0.45 :1] : [CAMediaTimingFunction functionWithControlPoints:0.4 :0 :0.2 :1];
-        self.wide.animator.constant = to;
-        self.pill.animator.alphaValue = to > 0;
-    } completionHandler:^{ if (self.wide.constant <= 0) self.pill.hidden = YES; }];
-}
-@end
 
 #pragma mark The window
 
@@ -1053,422 +73,14 @@ static NSPoint place_of(NSEvent *e) { return e.window ? [e.window convertPointTo
 @property(nonatomic) NSLayoutConstraint *left_at, *right_at;
 // Whether it came out of the palette, so that Esc leads back there.
 @property(nonatomic) BOOL came, appears, handed;
+// The button that asked the question on the page.
+@property(nonatomic) NSString *asker;
 @end
 
 @interface BloodcastSettings (Flow)
 - (void)step_out;
 - (void)flow:(CGFloat)goal;
 - (void)flow_to:(CGFloat)g;
-@end
-
-#pragma mark Editor
-
-// Lies over the window while the editor is open, dims what is below and keeps clicks from it.
-@interface BloodcastVeil : NSView
-@property(nonatomic, copy) void (^click)(void);
-@end
-@implementation BloodcastVeil
-- (BOOL)wantsUpdateLayer { return YES; }
-- (void)updateLayer { self.layer.backgroundColor = (is_dark(self.effectiveAppearance) ? [NSColor colorWithWhite:0 alpha:0.45] : [NSColor colorWithWhite:0.93 alpha:0.6]).CGColor; }
-- (void)mouseDown:(NSEvent *)e { (void)e; self.click(); }
-- (void)rightMouseDown:(NSEvent *)e { (void)e; }
-- (void)scrollWheel:(NSEvent *)e { (void)e; }
-- (BOOL)isAccessibilityElement { return NO; }
-@end
-
-typedef NS_ENUM(NSInteger, Question) { AskNothing, AskLeave, AskTheirs };
-
-// A text file of the user's, edited in Settings. Its glass grows out of the button that opened it. Nothing that was
-// typed gets lost: a file that changed meanwhile is never written over unasked, and what is not saved yet is also kept
-// in a draft beside the file, which comes back when the editor opens again.
-@interface BloodcastEditor : NSObject <NSTextViewDelegate>
-@property(nonatomic, copy) NSString *path, *key, *help;
-@property(nonatomic) NSData *base;
-@property(nonatomic) BOOL marked, dirty, saved, closing, locked;
-@property(nonatomic) Question asks;
-@property(nonatomic, copy) void (^then)(void);
-@property(nonatomic) NSArray<NSString *> *problems;
-@property(nonatomic) BloodcastVeil *veil;
-@property(nonatomic) NSView *glass, *clip, *sheet;
-@property(nonatomic) NSTextView *text;
-@property(nonatomic) NSTextField *foot;
-@property(nonatomic) NSButton *save, *yes, *no;
-@property(nonatomic) BloodcastSpring *spring;
-@property(nonatomic) NSRect from;
-@end
-static BloodcastEditor *g_editor;
-
-@implementation BloodcastEditor
-
-- (NSString *)real { return self.path.stringByResolvingSymlinksInPath; }
-- (NSString *)draft { return [self.path.stringByDeletingLastPathComponent stringByAppendingPathComponent:[NSString stringWithFormat:@".%@.draft", self.path.lastPathComponent]]; }
-
-// Writes next to the file and then puts it in place, so that it is never half there. A link stays one, and who may read
-// the file stays as it was.
-static BOOL put_file(NSString *path, NSData *data, NSNumber *rights) {
-    NSString *half = [path.stringByDeletingLastPathComponent stringByAppendingPathComponent:[NSString stringWithFormat:@".%@.%d.half", path.lastPathComponent, getpid()]];
-    NSNumber *mode = rights ?: [NSFileManager.defaultManager attributesOfItemAtPath:path error:nil][NSFilePosixPermissions] ?: @0644;
-    [NSFileManager.defaultManager removeItemAtPath:half error:nil];
-    if (![NSFileManager.defaultManager createFileAtPath:half contents:data attributes:@{NSFilePosixPermissions: mode}]) return NO;
-    BOOL whole = [[NSData dataWithContentsOfFile:half] isEqualToData:data];
-    if (whole && rename(half.fileSystemRepresentation, path.fileSystemRepresentation) == 0) return YES;
-    [NSFileManager.defaultManager removeItemAtPath:half error:nil];
-    return NO;
-}
-
-// The words in `data`, or nil when it is not text. Some editors start a file with a mark, which stays in the file.
-- (NSString *)words:(NSData *)data {
-    self.marked = data.length >= 3 && !memcmp(data.bytes, "\xEF\xBB\xBF", 3);
-    return [[NSString alloc] initWithData:self.marked ? [data subdataWithRange:NSMakeRange(3, data.length - 3)] : data encoding:NSUTF8StringEncoding];
-}
-- (NSData *)data {
-    NSMutableData *d = [NSMutableData data];
-    if (self.marked) [d appendBytes:"\xEF\xBB\xBF" length:3];
-    [d appendData:[self.text.string dataUsingEncoding:NSUTF8StringEncoding]];
-    return d;
-}
-
-- (NSButton *)button:(NSString *)title does:(SEL)what {
-    NSButton *b = [NSButton buttonWithTitle:title target:self action:what];
-    b.font = bloodcast_font(13, TYPE_TEXT);
-    b.focusRingType = NSFocusRingTypeNone;
-    b.translatesAutoresizingMaskIntoConstraints = NO;
-    [b setContentHuggingPriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
-    [b setContentCompressionResistancePriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
-    return b;
-}
-
-- (void)open:(NSButton *)b path:(NSString *)path title:(NSString *)title help:(NSString *)help {
-    self.path = path;
-    self.key = [@"push:" stringByAppendingString:b.identifier];
-    self.help = help;
-    NSView *root = b.window.contentView;
-    self.veil = [BloodcastVeil new];
-    self.veil.wantsLayer = YES;
-    self.veil.frame = root.bounds;
-    self.veil.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
-    __weak BloodcastEditor *me = self;
-    self.veil.click = ^{ [me leave:nil]; };
-    [root addSubview:self.veil];
-    self.glass = glass_of(14);
-    [self.veil addSubview:self.glass];
-    self.clip = [NSView new];
-    self.clip.wantsLayer = YES;
-    self.clip.layer.masksToBounds = YES;
-    self.clip.layer.cornerCurve = kCACornerCurveContinuous;
-    [self.veil addSubview:self.clip];
-    self.sheet = [NSView new];
-    self.sheet.wantsLayer = YES;
-    [self.clip addSubview:self.sheet];
-
-    NSTextField *name = label(title, 14, TYPE_LABEL, NSColor.labelColor), *file = label(path.lastPathComponent, 11, TYPE_NOTE, NSColor.secondaryLabelColor);
-    name.accessibilityRole = @"AXHeading";
-    self.save = [self button:W(@"Save") does:@selector(write:)];
-    self.save.keyEquivalent = @"s";
-    self.save.keyEquivalentModifierMask = NSEventModifierFlagCommand;
-    BloodcastPlus *shut = [BloodcastPlus buttonWithImage:[NSImage imageWithSystemSymbolName:@"xmark" accessibilityDescription:nil] target:self action:@selector(shut:)];
-    shut.symbolConfiguration = [NSImageSymbolConfiguration configurationWithPointSize:11 weight:NSFontWeightSemibold];
-    shut.bezelStyle = NSBezelStyleCircular;
-    shut.controlSize = NSControlSizeLarge;
-    shut.focusRingType = NSFocusRingTypeNone;
-    shut.toolTip = shut.accessibilityLabel = W(@"Close");
-    shut.translatesAutoresizingMaskIntoConstraints = NO;
-    self.yes = [self button:@"" does:@selector(agree:)];
-    self.no = [self button:@"" does:@selector(refuse:)];
-    self.foot = label(@"", 11, TYPE_NOTE, NSColor.secondaryLabelColor);
-
-    // The words lie on a card, so that they can be read over anything.
-    BloodcastCard *card = [BloodcastCard with:FaceCard];
-    NSScrollView *scroll = [NSScrollView new];
-    scroll.translatesAutoresizingMaskIntoConstraints = NO;
-    scroll.drawsBackground = NO;
-    scroll.hasVerticalScroller = scroll.hasHorizontalScroller = YES;
-    scroll.autohidesScrollers = YES;
-    NSTextView *t = [[NSTextView alloc] initWithFrame:NSMakeRect(0, 0, 400, 300)];
-    self.text = t;
-    t.delegate = self;
-    t.richText = t.importsGraphics = NO;
-    t.allowsUndo = YES;
-    t.drawsBackground = NO;
-    t.focusRingType = NSFocusRingTypeNone;
-    t.font = [NSFont monospacedSystemFontOfSize:12 weight:NSFontWeightRegular];
-    t.textColor = NSColor.labelColor;
-    t.insertionPointColor = NSColor.labelColor;
-    t.automaticQuoteSubstitutionEnabled = t.automaticDashSubstitutionEnabled = t.automaticTextReplacementEnabled = t.automaticSpellingCorrectionEnabled = t.automaticLinkDetectionEnabled = t.automaticDataDetectionEnabled = NO;
-    t.continuousSpellCheckingEnabled = t.grammarCheckingEnabled = NO;
-    t.automaticTextCompletionEnabled = NO;
-    if (@available(macOS 15.0, *)) t.writingToolsBehavior = NSWritingToolsBehaviorNone;
-    t.textContainerInset = NSMakeSize(8, 12);
-    // Lines go on to the right, as the parts of one belong side by side, and Tab leaves room between those.
-    t.verticallyResizable = t.horizontallyResizable = YES;
-    t.maxSize = NSMakeSize(CGFLOAT_MAX, CGFLOAT_MAX);
-    t.autoresizingMask = NSViewWidthSizable;
-    t.textContainer.widthTracksTextView = NO;
-    t.textContainer.containerSize = NSMakeSize(CGFLOAT_MAX, CGFLOAT_MAX);
-    NSMutableParagraphStyle *lines = [NSMutableParagraphStyle new];
-    lines.tabStops = @[];
-    lines.defaultTabInterval = 88;
-    lines.lineSpacing = 4;
-    t.defaultParagraphStyle = lines;
-    t.typingAttributes = @{NSFontAttributeName: t.font, NSForegroundColorAttributeName: NSColor.labelColor, NSParagraphStyleAttributeName: lines};
-    t.accessibilityLabel = [NSString stringWithFormat:@"%@, %@", title, path.lastPathComponent];
-    scroll.documentView = t;
-    [card addSubview:scroll];
-    NSStackView *head = [NSStackView stackViewWithViews:@[name, file]];
-    head.orientation = NSUserInterfaceLayoutOrientationVertical;
-    head.alignment = NSLayoutAttributeLeading;
-    head.spacing = 1;
-    head.translatesAutoresizingMaskIntoConstraints = NO;
-    NSView *v = self.sheet;
-    for (NSView *x in @[head, self.save, shut, card, self.foot, self.no, self.yes]) [v addSubview:x];
-    [self.foot setContentCompressionResistancePriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
-    NSLayoutConstraint *room = [self.foot.trailingAnchor constraintLessThanOrEqualToAnchor:self.no.leadingAnchor constant:-10];
-    [NSLayoutConstraint activateConstraints:@[
-        [head.leadingAnchor constraintEqualToAnchor:v.leadingAnchor constant:22], [head.centerYAnchor constraintEqualToAnchor:v.topAnchor constant:30],
-        [shut.trailingAnchor constraintEqualToAnchor:v.trailingAnchor constant:-16], [shut.centerYAnchor constraintEqualToAnchor:head.centerYAnchor],
-        [self.save.trailingAnchor constraintEqualToAnchor:shut.leadingAnchor constant:-10], [self.save.centerYAnchor constraintEqualToAnchor:head.centerYAnchor],
-        [card.leadingAnchor constraintEqualToAnchor:v.leadingAnchor constant:8], [card.trailingAnchor constraintEqualToAnchor:v.trailingAnchor constant:-8],
-        [card.topAnchor constraintEqualToAnchor:v.topAnchor constant:58], [card.bottomAnchor constraintEqualToAnchor:v.bottomAnchor constant:-42],
-        [scroll.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:8], [scroll.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-8],
-        [scroll.topAnchor constraintEqualToAnchor:card.topAnchor constant:2], [scroll.bottomAnchor constraintEqualToAnchor:card.bottomAnchor constant:-6],
-        [self.foot.leadingAnchor constraintEqualToAnchor:v.leadingAnchor constant:22], [self.foot.centerYAnchor constraintEqualToAnchor:v.bottomAnchor constant:-21], room,
-        [self.yes.trailingAnchor constraintEqualToAnchor:v.trailingAnchor constant:-16], [self.yes.centerYAnchor constraintEqualToAnchor:self.foot.centerYAnchor],
-        [self.no.trailingAnchor constraintEqualToAnchor:self.yes.leadingAnchor constant:-8], [self.no.centerYAnchor constraintEqualToAnchor:self.foot.centerYAnchor],
-    ]];
-
-    [self read];
-    self.from = [b convertRect:b.bounds toView:self.veil];
-    for (NSView *x in root.subviews) if (x != self.veil) x.accessibilityHidden = YES;
-    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(resized:) name:NSViewFrameDidChangeNotification object:self.veil];
-    self.veil.postsFrameChangedNotifications = YES;
-    self.spring = [BloodcastSpring on:self.veil draw:^{ [me draw]; } done:^{ if (me.closing) [me end]; }];
-    [self draw];
-    [self.veil layoutSubtreeIfNeeded];
-    [b.window makeFirstResponder:self.locked ? (NSView *)shut : t];
-    [t setSelectedRange:NSMakeRange(0, 0)];
-    [self.spring go:1];
-}
-
-// Takes in the file, and the draft of last time if there is one.
-- (void)read {
-    NSError *why = nil;
-    NSFileManager *files = NSFileManager.defaultManager;
-    self.base = [NSData dataWithContentsOfFile:self.real options:0 error:&why];
-    NSString *words = self.base ? [self words:self.base] : @"";
-    self.locked = !words || (!self.base && [files fileExistsAtPath:self.real]);
-    self.text.editable = !self.locked;
-    [self fill:words ?: @""];
-    self.dirty = NO;
-    NSString *left = self.locked ? nil : [NSString stringWithContentsOfFile:self.draft encoding:NSUTF8StringEncoding error:nil];
-    if (left && ![left isEqualToString:self.text.string]) {
-        // What is in the file now may be newer than the draft, so then saving asks first.
-        NSDate *then = [files attributesOfItemAtPath:self.draft error:nil].fileModificationDate, *now = [files attributesOfItemAtPath:self.real error:nil].fileModificationDate;
-        if (now && [now compare:then] == NSOrderedDescending) self.base = nil;
-        [self fill:left];
-        self.dirty = YES;
-        [self tell_foot];
-        self.foot.stringValue = W(@"What you had not saved is back");
-        return;
-    }
-    [self tell_foot];
-}
-- (void)fill:(NSString *)words {
-    [self.text.textStorage setAttributedString:[[NSAttributedString alloc] initWithString:words attributes:self.text.typingAttributes]];
-    [self.text.undoManager removeAllActions];
-}
-
-// What the line at the bottom says, with a button for each answer when it asks.
-- (void)tell_foot {
-    NSString *say = self.help, *yes = @"", *no = @"";
-    BOOL bad = NO;
-    if (self.locked) { say = W(@"This file is not plain text, so Bloodcast leaves it alone"); bad = YES; }
-    else if (self.asks == AskLeave) { say = W(@"Save what you changed?"); yes = W(@"Save"); no = W(@"Don’t Save"); }
-    else if (self.asks == AskTheirs) { say = W(@"Another app changed this file"); bad = YES; yes = W(@"Keep Mine"); no = W(@"Load Theirs"); }
-    else if (self.dirty) say = W(@"Not saved yet");
-    else if (self.problems.count) { say = [W(@"Saved, but {1}") stringByReplacingOccurrencesOfString:@"{1}" withString:self.problems[0]]; bad = YES; if (!self.saved) say = [self.problems[0] stringByReplacingCharactersInRange:NSMakeRange(0, MIN(1, self.problems[0].length)) withString:[self.problems[0] substringToIndex:MIN(1, self.problems[0].length)].uppercaseString]; }
-    else if (self.saved) say = W(@"Saved");
-    BOOL news = ![say isEqualToString:self.foot.stringValue];
-    self.foot.stringValue = self.foot.toolTip = say;
-    self.foot.textColor = bad ? NSColor.systemRedColor : NSColor.secondaryLabelColor;
-    self.yes.title = yes;
-    self.no.title = no;
-    self.yes.hidden = self.no.hidden = !yes.length;
-    // Return may still come from typing, so it never writes over another app's changes.
-    self.yes.keyEquivalent = self.asks == AskLeave ? @"\r" : @"";
-    self.save.enabled = self.dirty && self.asks == AskNothing;
-    self.text.editable = !self.locked && self.asks == AskNothing;
-    if (news && self.spring) announce(self.veil.window, say);
-}
-
-// The problems that Bloodcast found in its files. Those of this one are shown, and the line of the first is marked.
-- (void)found:(NSArray<NSString *> *)all {
-    NSMutableArray *own = [NSMutableArray array];
-    NSString *start = [self.path.lastPathComponent stringByAppendingString:@": "];
-    for (NSString *p in all) if ([p hasPrefix:start]) [own addObject:[p substringFromIndex:start.length]];
-    self.problems = own;
-    if (self.asks != AskNothing || self.dirty) return;
-    [self tell_foot];
-    [self mark_line];
-}
-- (void)mark_line {
-    NSLayoutManager *l = self.text.layoutManager;
-    NSString *s = self.text.string;
-    [l removeTemporaryAttribute:NSBackgroundColorAttributeName forCharacterRange:NSMakeRange(0, s.length)];
-    NSScanner *scan = [NSScanner scannerWithString:self.problems.firstObject ?: @""];
-    NSInteger n = 0;
-    while (!scan.atEnd) {
-        if (![scan scanUpToString:@"line " intoString:NULL] && scan.scanLocation) break;
-        if ([scan scanString:@"line " intoString:NULL] && [scan scanInteger:&n]) break;
-    }
-    if (n < 1) return;
-    NSUInteger at = 0;
-    while (--n > 0 && at < s.length) at = NSMaxRange([s lineRangeForRange:NSMakeRange(at, 0)]);
-    if (at >= s.length) return;
-    NSRange line = [s lineRangeForRange:NSMakeRange(at, 0)];
-    [l addTemporaryAttribute:NSBackgroundColorAttributeName value:[NSColor.systemRedColor colorWithAlphaComponent:0.22] forCharacterRange:line];
-    [self.text scrollRangeToVisible:NSMakeRange(line.location, 0)];
-}
-
-- (void)textDidChange:(NSNotification *)n {
-    (void)n;
-    BOOL was = self.dirty;
-    self.dirty = ![self.data isEqualToData:self.base ?: NSData.data];
-    self.saved = NO;
-    if (!was && self.dirty) [self.text.layoutManager removeTemporaryAttribute:NSBackgroundColorAttributeName forCharacterRange:NSMakeRange(0, self.text.string.length)];
-    [self tell_foot];
-    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(keep) object:nil];
-    [self performSelector:@selector(keep) withObject:nil afterDelay:0.6];
-}
-// Keeps what is not saved yet, or drops the draft when all is.
-- (void)keep {
-    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(keep) object:nil];
-    if (self.locked) return;
-    NSFileManager *files = NSFileManager.defaultManager;
-    if (!self.dirty) { [files removeItemAtPath:self.draft error:nil]; return; }
-    put_file(self.draft, [self.text.string dataUsingEncoding:NSUTF8StringEncoding], @0600);
-    // The file changed since it was read. The draft then counts as older, so that saving asks the next time too.
-    if (![self same]) [files setAttributes:@{NSFileModificationDate: [NSDate dateWithTimeIntervalSince1970:0]} ofItemAtPath:self.draft error:nil];
-}
-
-// Whether the file is still as it was when it was read.
-- (BOOL)same {
-    NSData *now = [NSData dataWithContentsOfFile:self.real];
-    if (!now && !self.base) return ![NSFileManager.defaultManager fileExistsAtPath:self.real];
-    return now && self.base && [now isEqualToData:self.base];
-}
-- (void)write:(id)sender { (void)sender; if (self.dirty && self.asks == AskNothing) [self write_over:NO]; }
-- (BOOL)write_over:(BOOL)theirs {
-    if (!theirs && ![self same]) { self.asks = AskTheirs; [self tell_foot]; return NO; }
-    self.asks = AskNothing;
-    NSData *d = self.data;
-    if (!put_file(self.real, d, nil)) {
-        [self tell_foot];
-        self.foot.stringValue = W(@"Could not be saved. What you typed is still here");
-        self.foot.textColor = NSColor.systemRedColor;
-        announce(self.veil.window, self.foot.stringValue);
-        self.then = nil;
-        return NO;
-    }
-    self.base = d;
-    self.dirty = NO;
-    self.saved = YES;
-    self.problems = nil;
-    [self keep];
-    [self tell_foot];
-    tell(@"reload", @"");
-    if (self.then) [self fold];
-    return YES;
-}
-- (void)agree:(id)sender {
-    (void)sender;
-    BOOL theirs = self.asks == AskTheirs;
-    self.asks = AskNothing;
-    // Closing gives the keyboard back to the button that opened it.
-    if ([self write_over:theirs] && !self.closing) [self.text.window makeFirstResponder:self.text];
-}
-- (void)refuse:(id)sender {
-    (void)sender;
-    Question q = self.asks;
-    self.asks = AskNothing;
-    self.dirty = NO;
-    [self keep];
-    if (q == AskLeave) { [self fold]; return; }
-    self.then = nil;
-    [self read];
-    [self.text.window makeFirstResponder:self.text];
-}
-- (void)shut:(id)sender { (void)sender; [self leave:nil]; }
-
-// Closes the editor and then does `then`. With changes it asks first; asked again, it goes on editing.
-- (void)leave:(void (^)(void))then {
-    if (self.closing) return;
-    if (self.asks != AskNothing) {
-        self.asks = AskNothing;
-        self.then = nil;
-        [self tell_foot];
-        [self.text.window makeFirstResponder:self.text];
-        return;
-    }
-    self.then = then ?: ^{};
-    if (!self.dirty) { [self fold]; return; }
-    self.asks = AskLeave;
-    [self tell_foot];
-    [self.veil.window makeFirstResponder:self.yes];
-}
-- (BOOL)textView:(NSTextView *)t doCommandBySelector:(SEL)what {
-    (void)t;
-    if (what == @selector(cancelOperation:) || what == @selector(complete:)) { [self leave:nil]; return YES; }
-    return NO;
-}
-
-// The window has the keyboard again: the file may have been changed in another app meanwhile.
-- (void)look {
-    if (self.locked || self.closing || self.asks != AskNothing || [self same]) return;
-    if (!self.dirty) { [self read]; return; }
-    self.asks = AskTheirs;
-    [self tell_foot];
-}
-
-- (void)resized:(NSNotification *)n { (void)n; [self draw]; }
-- (void)draw {
-    // The page below may have been laid out anew, with another button.
-    NSView *b = g_settings.controls[self.key];
-    if (b.window) self.from = [b convertRect:b.bounds toView:self.veil];
-    CGFloat g = self.spring.grown, in = MAX(0, MIN(1, g));
-    NSSize all = self.veil.bounds.size;
-    NSRect a = self.from, to = NSMakeRect(bloodcast_from_right() ? 8 : kSide + 8, 8, all.width - kSide - 16, all.height - kTop - 10);
-    NSRect f = NSMakeRect(a.origin.x + (to.origin.x - a.origin.x) * g, a.origin.y + (to.origin.y - a.origin.y) * g, MAX(1, a.size.width + (to.size.width - a.size.width) * g), MAX(1, a.size.height + (to.size.height - a.size.height) * g));
-    CGFloat bend = MIN(MIN(f.size.width, f.size.height) / 2, 12 + 6 * in);
-    [CATransaction begin];
-    [CATransaction setDisableActions:YES];
-    self.glass.frame = self.clip.frame = f;
-    bend_glass(self.glass, bend);
-    self.clip.layer.cornerRadius = bend;
-    self.sheet.frame = NSMakeRect(to.origin.x - f.origin.x, to.origin.y - f.origin.y, to.size.width, to.size.height);
-    self.sheet.alphaValue = MAX(0, MIN(1, (in - 0.45) / 0.4));
-    self.veil.alphaValue = MIN(1, in * 5 + (self.closing ? 0 : 0.2));
-    [CATransaction commit];
-}
-- (void)fold {
-    if (self.closing) return;
-    self.closing = YES;
-    [self keep];
-    NSWindow *w = self.veil.window;
-    for (NSView *x in w.contentView.subviews) x.accessibilityHidden = NO;
-    [w makeFirstResponder:g_settings.controls[self.key]];
-    [self.spring go:0];
-}
-- (void)end {
-    [NSNotificationCenter.defaultCenter removeObserver:self];
-    [self keep];
-    [self.spring stop];
-    [self.text.undoManager removeAllActions];
-    [self.veil removeFromSuperview];
-    if (g_editor == self) g_editor = nil;
-    void (^then)(void) = self.then;
-    self.then = nil;
-    if (then) then();
-}
 @end
 
 #pragma mark The window itself
@@ -1567,14 +179,20 @@ static NSView *bloodcast_window_glass(void) {
 }
 - (BOOL)performKeyEquivalent:(NSEvent *)e {
     if ([super performKeyEquivalent:e]) return YES;
-    if ((e.modifierFlags & (NSEventModifierFlagCommand | NSEventModifierFlagShift | NSEventModifierFlagOption | NSEventModifierFlagControl)) != NSEventModifierFlagCommand) return NO;
+    const NSEventModifierFlags mods = e.modifierFlags & (NSEventModifierFlagCommand | NSEventModifierFlagShift | NSEventModifierFlagOption | NSEventModifierFlagControl);
+    // A field takes back what was typed in it, and everywhere else the last change of a setting is taken back.
+    if ((mods & ~NSEventModifierFlagShift) == NSEventModifierFlagCommand && !g_editor && ![self.firstResponder isKindOfClass:NSText.class] && [[e charactersByApplyingModifiers:NSEventModifierFlagCommand].lowercaseString isEqualToString:@"z"]) {
+        tell(mods & NSEventModifierFlagShift ? @"redo" : @"undo", @"");
+        return YES;
+    }
+    if (mods != NSEventModifierFlagCommand) return NO;
     NSString *k = e.charactersIgnoringModifiers;
     unichar c = k.length ? [k characterAtIndex:0] : 0;
     // As `shortcut_char` in prefs.blood does it: a digit that takes Shift goes by its place, and where the keyboard has no
     // Latin letters, Command types them.
     if (!is_plain(c) && c != '[' && c != ']') {
-        static const unsigned short digits[] = { 18, 19, 20, 21, 23, 22 };
-        for (int i = 0; i < 6; i++) if (e.keyCode == digits[i]) c = '1' + i;
+        static const unsigned short digits[] = { 18, 19, 20, 21, 23, 22, 26 };
+        for (int i = 0; i < 7; i++) if (e.keyCode == digits[i]) c = '1' + i;
         if (c >= 0x0370 && c < 0xF700) {
             NSString *other = [e charactersByApplyingModifiers:NSEventModifierFlagCommand].lowercaseString;
             unichar o = other.length == 1 ? [other characterAtIndex:0] : 0;
@@ -1582,8 +200,8 @@ static NSView *bloodcast_window_glass(void) {
         }
     }
     // The page below the editor stays.
-    if (g_editor) return (c >= '1' && c <= '6') || c == '[' || c == ']' || c == 'r' || c == 'f' || c == 's';
-    if (c >= '1' && c <= '6') tell([NSString stringWithFormat:@"page:%d", c - '1'], @"");
+    if (g_editor) return (c >= '1' && c <= '7') || c == '[' || c == ']' || c == 'r' || c == 'f' || c == 's';
+    if (c >= '1' && c <= '7') tell([NSString stringWithFormat:@"page:%d", c - '1'], @"");
     else if (c == '[') tell(@"back", @"");
     else if (c == ']') tell(@"forward", @"");
     else if (c == 'r') tell(@"reload", @"");
@@ -1596,7 +214,6 @@ static NSView *bloodcast_window_glass(void) {
 @end
 
 static void forget_shown(void) { g_settings.last = nil; }
-
 
 // Whether macOS still has to give Bloodcast the menu bar, now that it has a Dock icon.
 static bool lacks_menu_bar(void) {
@@ -1893,6 +510,10 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
 }
 - (void)choose:(NSPopUpButton *)p { tell(p.identifier, p.selectedItem.representedObject ?: @""); }
 - (void)pick:(BloodcastPick *)p { tell(p.identifier, p.value); }
+- (void)tick:(BloodcastPick *)p {
+    NSString *what = p.clicked;
+    if (what.length) tell([NSString stringWithFormat:@"%@:%@", p.identifier, what], @"");
+}
 - (void)narrow:(NSPopUpButton *)p { tell(@"shown", @(p.indexOfSelectedItem).stringValue); }
 - (void)controlTextDidChange:(NSNotification *)n {
     if ([[n.object superview] isKindOfClass:BloodcastWell.class]) [(BloodcastWell *)[n.object superview] typed];
@@ -1923,6 +544,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     if (c == self.find && what == @selector(moveDown:)) { [self.window makeFirstResponder:self.side]; return YES; }
     return NO;
 }
+- (void)windowDidEndLiveResize:(NSNotification *)n { (void)n; g_size = self.window.frame.size; }
 - (BOOL)windowShouldClose:(NSWindow *)w {
     if (g_editor) { [g_editor leave:g_editor.asks == AskNothing ? ^{ [w performClose:nil]; } : nil]; return NO; }
     [w makeFirstResponder:nil];
@@ -1957,7 +579,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     [c addSubview:t];
     c.textField = t;
     if (!page) {
-        [NSLayoutConstraint activateConstraints:@[[t.leadingAnchor constraintEqualToAnchor:c.leadingAnchor constant:8], [t.bottomAnchor constraintEqualToAnchor:c.bottomAnchor constant:-5]]];
+        [NSLayoutConstraint activateConstraints:@[[t.leadingAnchor constraintEqualToAnchor:c.leadingAnchor constant:(kRowH - kTile) / 2], [t.bottomAnchor constraintEqualToAnchor:c.bottomAnchor constant:-5]]];
         return c;
     }
     BloodcastTile *tile = [BloodcastTile with:field(p, 2) side:kTile corner:kIcon];
@@ -2036,7 +658,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     BOOL bad = [field(r, 4) isEqualToString:@"1"], on = [self.recording isEqualToString:[@"1" stringByAppendingString:field(r, 1)]];
     BOOL types = !on && c.alias.currentEditor;
     NSTextField *kind = c.kind;
-    kind.stringValue = on ? field(r, 7).length ? W(@"Press new keys or Delete") : W(@"Press the new keys") : types ? W(@"Type it, then Return") : field(r, 3);
+    kind.stringValue = types ? W(@"Type it, then Return") : field(r, 3);
     kind.textColor = bad && !on && !types ? NSColor.systemRedColor : NSColor.secondaryLabelColor;
 }
 // Closes the pill of the row that was changed last.
@@ -2104,6 +726,9 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     } else if ([kind isEqualToString:@"pick"]) {
         made = [BloodcastPick with:[c subarrayWithRange:NSMakeRange(4, c.count - 4)] target:self action:@selector(pick:)];
         made.accessibilityLabel = name;
+    } else if ([kind isEqualToString:@"tick"]) {
+        made = [BloodcastPick ticks:[c subarrayWithRange:NSMakeRange(3, c.count - 3)] target:self action:@selector(tick:)];
+        made.accessibilityLabel = name;
     } else if ([kind isEqualToString:@"keys"]) {
         BloodcastKeys *k = [[(large ? BloodcastLargeKeys.class : BloodcastKeys.class) alloc] initWithTarget:key];
         if (!large) [k.widthAnchor constraintGreaterThanOrEqualToConstant:84].active = YES;
@@ -2151,6 +776,8 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
         [p selectItemAtIndex:[p indexOfItemWithRepresentedObject:field(c, 3)]];
     } else if ([kind isEqualToString:@"pick"]) {
         ((BloodcastPick *)v).value = field(c, 3);
+    } else if ([kind isEqualToString:@"tick"]) {
+        [(BloodcastPick *)v tick:[c subarrayWithRange:NSMakeRange(3, c.count - 3)]];
     } else if ([kind isEqualToString:@"keys"]) {
         [(BloodcastKeys *)v show:field(c, 3) recording:[self.recording isEqualToString:[@"1" stringByAppendingString:key]] name:name];
     } else {
@@ -2161,7 +788,9 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
         // Several rows have a button of the same name.
         b.accessibilityLabel = name.length ? [NSString stringWithFormat:@"%@, %@", b.title, name] : b.title;
         BOOL asks = [field(c, 4) isEqualToString:@"1"];
-        if (asks && !b.hasDestructiveAction) announce(self.window, b.title);
+        if (asks && !b.hasDestructiveAction) announce(self.window, name);
+        // The answer that changes nothing is the one that Return gives.
+        b.keyEquivalent = [key isEqualToString:@"cancel"] ? @"\r" : @"";
         b.hasDestructiveAction = asks;
         if (asks)
             b.attributedTitle = [[NSAttributedString alloc] initWithString:b.title attributes:@{NSForegroundColorAttributeName: NSColor.systemRedColor, NSFontAttributeName: b.font}];
@@ -2193,6 +822,16 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     [right setHuggingPriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
     [row addSubview:left];
     [row addSubview:right];
+    // Choices side by side stand below their name where the smallest window has no room for both, in any size of it.
+    if (ends.count == 1 && [ends[0] isKindOfClass:BloodcastPick.class] && ceil(title.intrinsicContentSize.width) + right.fittingSize.width + 16 + 2 * kInset > kNarrow) {
+        [NSLayoutConstraint activateConstraints:@[
+            [left.leadingAnchor constraintEqualToAnchor:row.leadingAnchor constant:kInset], [left.trailingAnchor constraintLessThanOrEqualToAnchor:row.trailingAnchor constant:-kInset],
+            [left.topAnchor constraintEqualToAnchor:row.topAnchor constant:11],
+            [right.leadingAnchor constraintEqualToAnchor:row.leadingAnchor constant:kInset], [right.trailingAnchor constraintLessThanOrEqualToAnchor:row.trailingAnchor constant:-kInset],
+            [right.topAnchor constraintEqualToAnchor:left.bottomAnchor constant:8], [right.bottomAnchor constraintEqualToAnchor:row.bottomAnchor constant:-11],
+        ]];
+        return row;
+    }
     [NSLayoutConstraint activateConstraints:@[
         [row.heightAnchor constraintGreaterThanOrEqualToConstant:42],
         [left.leadingAnchor constraintEqualToAnchor:row.leadingAnchor constant:kInset],
@@ -2410,7 +1049,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     for (NSTextField *f in @[self.find, self.find_target]) ((BloodcastWell *)f.superview).wipe.accessibilityLabel = W(@"Clear");
     self.side.accessibilityLabel = W(@"Pages");
     self.shown.accessibilityLabel = W(@"Show");
-    self.table.accessibilityLabel = W(@"Aliases and shortcuts");
+    self.table.accessibilityLabel = W(@"Shortcuts");
     [self name_ways];
     [self.shown removeAllItems];
     self.pages = self.rows = nil;
@@ -2443,7 +1082,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
                 [shape appendFormat:@"C%@\t%@", field(l, 1), field(l, 2)];
                 if ([field(l, 1) isEqualToString:@"choose"] || [field(l, 1) isEqualToString:@"pick"]) for (NSUInteger i = 4; i < l.count; i += 2) [shape appendString:l[i]];
                 [shape appendString:@"\n"];
-            } else [shape appendFormat:@"%@\n", kind == 'V' ? @"V" : line];
+            } else [shape appendFormat:@"%@\n", kind == 'V' ? [@"V" stringByAppendingString:field(l, 1)] : line];
         }
     }
     self.filling = YES;
@@ -2493,12 +1132,16 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
             NSPoint at = clip.bounds.origin;
             NSResponder *had = self.window.firstResponder;
             for (NSString *key in self.controls) if (self.controls[key] == had) held = key;
+            const BOOL asked = self.controls[@"push:cancel"] != nil;
             [self lay_out:body];
             self.shape = shape;
             self.fresh = YES;
             [self.scroll layoutSubtreeIfNeeded];
             [clip scrollToPoint:moved ? NSMakePoint(0, -clip.contentInsets.top) : at];
             [self.scroll reflectScrolledClipView:clip];
+            // A question has the keyboard, and gives it back to the button that asked.
+            for (NSArray<NSString *> *l in body) if ([field(l, 0) isEqualToString:@"C"] && [field(l, 4) isEqualToString:@"1"] && [field(l, 1) isEqualToString:@"push"]) self.asker = [@"push:" stringByAppendingString:field(l, 2)];
+            if (self.controls[@"push:cancel"]) held = @"push:cancel"; else if (asked) held = self.asker;
         }
         NSString *name = @"", *help = @"";
         for (NSArray<NSString *> *l in body) {
@@ -2534,6 +1177,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
 @end
 
 NSWindow *bloodcast_settings_window(void) { return g_settings.window; }
+NSView *bloodcast_settings_control(NSString *key) { return g_settings.controls[key]; }
 
 #pragma mark From the palette and back
 
@@ -2575,6 +1219,8 @@ NSWindow *bloodcast_settings_window(void) { return g_settings.window; }
 }
 // Esc goes back to the search that this window came from, and otherwise closes it.
 - (void)step_out {
+    // Esc answers a question before it leaves.
+    if (self.controls[@"push:cancel"] && !self.scroll.hidden) { tell(@"cancel", @""); return; }
     if (!self.came || self.window.miniaturized) { [self.window performClose:nil]; return; }
     [g_menu fold];
     [self.window makeFirstResponder:nil];
@@ -2691,7 +1337,9 @@ void bloodcast_form_open(const uint8_t *text, size_t len) {
         const BOOL fade = out ? fades() || (glass && glass.frame.size.height < p.frame.size.height) : still();
         if (fresh) {
             NSRect at = p.frame, room = (out ? p.screen : bloodcast_pointed_screen()).visibleFrame, f = w.frame;
-            f.size.height = MIN(f.size.height, room.size.height);
+            // As large as the user made it last.
+            if (g_size.width > 0) f.size = g_size;
+            f.size = NSMakeSize(MIN(f.size.width, room.size.width), MIN(f.size.height, room.size.height));
             if (!p) at = NSMakeRect(NSMidX(room) - 380, NSMidY(room) - 250, 760, 500);
             f.origin.x = round(MAX(NSMinX(room), MIN(NSMidX(at) - f.size.width / 2, NSMaxX(room) - f.size.width)));
             f.origin.y = round(MAX(NSMinY(room), MIN(NSMaxY(at) - f.size.height, NSMaxY(room) - f.size.height)));
@@ -2727,7 +1375,7 @@ void bloodcast_form_open(const uint8_t *text, size_t len) {
             if (g_flowing && g_settings == s) palette_words(0, fade ? 0.12 : 0.08);
             [CATransaction flush];
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW, fade ? 0 : 75 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
-                if (!g_flowing || g_settings != s) { s.window.alphaValue = 1; if (s) [s flow:1]; return; }
+                if (!g_flowing || g_settings != s) { s.window.alphaValue = 1; if (s && g_settings == s) [s flow:1]; return; }
                 if (fade) {
                     [NSAnimationContext runAnimationGroup:^(NSAnimationContext *c) { c.duration = 0.16; w.animator.alphaValue = 1; p.animator.alphaValue = 0; } completionHandler:^{ if (g_flowing) [p orderOut:nil]; }];
                     return;

@@ -826,6 +826,11 @@ priv fn page_sign(mut c: ui.canvas.Ctx, p: Page, k: f32, ink: ui.Color, back: ui
                 path(mut c, k, pen(2.0 * k, ink), [8.0 + 5.4 * x, 8.0 + 5.4 * y, 8.0 + 6.6 * x, 8.0 + 6.6 * y])
             }
         }
+        // A round one that is half light and half dark.
+        .Appearance => {
+            c.arc(pt(8.0 * k, 8.0 * k), 6.0 * k, 0.0, turn, pen(1.6 * k, ink))
+            c.arc(pt(8.0 * k, 8.0 * k), 2.6 * k, turn / 4.0, 0.75 * turn, pen(5.2 * k, ink))
+        }
         .Clipboard => {
             solid_box(mut c, k, 2.8, 2.4, 10.4, 12.8, pen(2.4 * k, ink))
             round_box(mut c, k, pen(3.4 * k, back), 6.2, 1.8, 3.6, 1.4, 0.7)

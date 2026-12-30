@@ -119,8 +119,10 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 
 | File | Holds |
 |---|---|
-| `settings.blood` | The settings window's state, update function and what each page holds |
-| `stage.blood` | What the search opens as, whether it is light or dark, and the picture above that |
+| `settings.blood` | The settings window's state, its update function and its text for the Mac |
+| `settings_pages.blood` | What each page holds |
+| `stage.blood` | The page Appearance, and what is in the pictures |
+| `changes.blood` | The one way in which a setting changes, how a change is taken back, and `settings.txt` edited by hand |
 | `settings_linux.blood`, `settings_view.blood` | That window on Linux, where Bloodcast draws it itself |
 | `editor.blood`, `editor_view.blood` | Editing a text file in Settings on Linux, and how that looks |
 | `opening.blood` | What the opening types into the search, the first time |
@@ -145,7 +147,8 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `native/mac/files_mac.m` | Spotlight, the text in screenshots, copied images, thumbnails, Quick Look |
 | `native/mac/emoji.m` | Drawing emoji, and which ones this macOS has |
 | `native/mac/settings_mac.m` | The settings window, in AppKit |
-| `native/mac/stage.m`, `native/mac/mark.m` | The small search in Settings that plays each choice, and the choices side by side; the bolt in About |
+| `native/mac/settings_parts.m`, `native/mac/settings_editor.m` | Its buttons, fields and menus; its editor. `settings.h` says what they share |
+| `native/mac/stage.m`, `native/mac/mark.m` | The pictures in Settings, and the choices side by side; the bolt in About |
 | `native/mac/films.m` | The videos in What’s New |
 | `native/mac/look.m` | The look the user chose in System Settings: color, icons and glass, and the tiles in Settings that have the color |
 | `native/mac/switches.m` | The switches of macOS in the setup |

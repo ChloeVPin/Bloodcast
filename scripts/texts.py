@@ -61,10 +61,10 @@ SKIP = re.compile(r"""(?x)^(
     dates.blood:(LENGTHS|COUNTED|MONTHS|WEEKDAYS|HOLIDAYS|DAY_LEADS) | files.blood:.* | filing.blood:filing_script | trash.blood:trash_script |
     machine.blood:(FACT_WORDS|poll_machine) | made.blood:(?!made_up|make_another).* | meaning.blood:(MEANING_ASKS|AFTERWARDS|letter_w|poll_meaning) |
     menusearch.blood:made_up_menus | windows.blood:poll_windows | notes.blood:(NOTE_WORDS|made_up_notes) | palette.blood:Mode.symbol | phrases.blood:(\w+_WORDS|DO_TAILS|PLACES|asks_change) |
-    placeholders.blood:(mark_at|value_of|fill_in|changed_by) | platform.blood:Os.(own_\w+|written) | prefs.blood:(SETTINGS|default_\w+|DEFAULT_\w+|key_code|parse_hotkey|chord_of|ENGINES) |
+    placeholders.blood:(mark_at|value_of|fill_in|changed_by) | platform.blood:Os.(own_\w+|written) | prefs.blood:(SETTINGS|default_\w+|DEFAULT_\w+|DROP_NAMES|key_code|parse_hotkey|chord_of|ENGINES) |
     processes.blood:(SESSION|MADE_UP_PROCESSES|is_program_of|PORT_WORDS) | projects.blood:(editor_app|made_up_projects|listed_projects|read_\w+|shell_in|project_at) |
     recast.blood:Recast.of | results.blood:(command_words|defined_word) | scripts.blood:(new_script|runner_of|told_at_top|read_script) | shell.blood:(?!.*(row|label|hint)).* |
-    settings.blood:(REPO_URL|GUIDE_URL|page_symbol|page_color|pane_event) | sites.blood:(LANGUAGES|SITES) | sources.blood:(COMMANDS|WELCOME|default_commands|welcome_snippet|ACTION_WORDS|TOPS) |
+    settings.blood:(REPO_URL|GUIDE_URL|page_symbol|page_color|pane_event) | changes.blood:.* | stage.blood:(LOOK_WORD|copy_rows|place_rows|is_side_by_side) | sites.blood:(LANGUAGES|SITES) | sources.blood:(COMMANDS|WELCOME|default_commands|welcome_snippet|ACTION_WORDS|TOPS) |
     sources_mac.blood:(PANE_WORDS|APP_WORDS|name_known|mac_apps) | sources_linux.blood:.* | opening.blood:KNOWN_APPS | ssh.blood:(?!.*row).* | system_linux.blood:(?!linux_system).* | timers.blood:(LIKE_TIMERS|KEPT_WATCH) |
     tongue.blood:.* | undo.blood:(HALF_FILE|put_below) | main.blood:XXX )$""")
 # Words that look like a text and are a name, a key or a command.
@@ -81,7 +81,6 @@ WHOLE = {
     "{1} “{2}” to": (1, ["Copy", "Move"]),
     "Type a name for the {1}, then press {2}": (1, ["snippet", "link", "script", "command"]),
     "Type what to put into this {1}, then press {2}": (1, ["link", "command", "snippet"]),
-    "Click Again to {1}": (1, ["Clear History", "Reset", "Undo"]),
     "{1} is getting ready to read them. The first time takes about a minute": (1, ["macOS", "Tesseract"]),
     "{1} refused {2}. Record another one": (1, ["macOS", "Your desktop"]),
     "{1} uses {2} itself. Record another one": (1, ["macOS", "Your desktop"]),

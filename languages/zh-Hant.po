@@ -2436,6 +2436,11 @@ msgstr "還原"
 
 #. The way in, on the Search page.
 #, fuzzy
+msgid "Undo the last import?"
+msgstr "要還原上次匯入嗎？"
+
+#. The way in, on the Search page.
+#, fuzzy
 msgid "The file is read on this Mac. You see what would change before anything does."
 msgstr "檔案只在這部 Mac 上讀取。更動之前，你可以先看到會改變什麼。"
 
@@ -2604,13 +2609,13 @@ msgstr "正面"
 msgid "Tails"
 msgstr "反面"
 
-#. Save what the settings window changed.
+#. Save what the settings window changed, and what could not be saved before.
 #. {1} is a name or a text of the user’s, left as it is: own_folder(s)
 #, fuzzy
 msgid "Could not write settings.txt. Check that file in {1}"
 msgstr "無法寫入 settings.txt，請檢查 {1} 中的該檔案"
 
-#. Save what the settings window changed.
+#. Save what the settings window changed, and what could not be saved before.
 #. {1} is a name or a text of the user’s, left as it is: own_folder(s)
 #, fuzzy
 msgid "Could not write bindings.tsv. Check that file in {1}"
@@ -4052,30 +4057,15 @@ msgstr "無法建立腳本資料夾"
 msgid "The scripts folder can’t be read"
 msgstr "無法讀取腳本資料夾"
 
-#, fuzzy
-msgid "{1} item"
-msgid_plural "{1} items"
-msgstr[0] "{1} 項"
-
-#, fuzzy
-msgid "{1} line"
-msgid_plural "{1} lines"
-msgstr[0] "{1} 行"
-
-#, fuzzy
-msgid "{1} file"
-msgid_plural "{1} files"
-msgstr[0] "{1} 個檔案"
-
-#, fuzzy
-msgid "{1} text file"
-msgid_plural "{1} text files"
-msgstr[0] "{1} 個文字檔案"
-
 #. A page of Settings
 #, fuzzy
 msgid "General"
 msgstr "一般"
+
+#. The page of System Settings
+#, fuzzy
+msgid "Appearance"
+msgstr "外觀"
 
 #. A page of Settings
 #, fuzzy
@@ -4087,10 +4077,10 @@ msgstr "剪貼板"
 msgid "About"
 msgstr "關於"
 
-#. What is on the large keys at the top of General, with a tab between two of them.
+#. In place of Record while it waits for the keys. Keep it short
 #, fuzzy
-msgid "Press the new keys"
-msgstr "按下新的按鍵"
+msgid "Type a Shortcut"
+msgstr "按下快速鍵"
 
 #. A button: click it, then press the keys of a new shortcut. Keep it short
 #, fuzzy
@@ -4113,11 +4103,143 @@ msgstr "請同時按住 Ctrl、Alt 或 Super"
 msgid "Use a letter, a digit, an arrow, Space or F1 to F12"
 msgstr "請使用字母、數字、方向鍵、空白鍵或 F1 至 F12"
 
+#. {1} is words that are translated as well: s.os.press("⌘Z")
+#, fuzzy
+msgid "Back to the defaults. {1} undoes it"
+msgstr "已還原為預設值。按 {1} 可復原"
+
 #. {1} is a name or a text of the user’s, left as it is: alias
 #. {2} is a name or a text of the user’s, left as it is: owner
 #, fuzzy
-msgid "“{1}” already finds {2}"
-msgstr "「{1}」已用來尋找 {2}"
+msgid "“{1}” already finds {2}. Choose another alias"
+msgstr "「{1}」已用來尋找 {2}。請選擇其他別名"
+
+#. The settings that fit what is typed in the sidebar, under the names of their pages and of the groups there.
+#, fuzzy
+msgid "For apps, commands, views, snippets and system actions"
+msgstr "用於 App、指令、檢視畫面、文字片段和系統動作"
+
+#. Shows only what has an alias or a shortcut
+#, fuzzy
+msgid "In use"
+msgstr "使用中"
+
+#. What the Shortcuts page can be narrowed to.
+#, fuzzy
+msgid "Commands and views"
+msgstr "指令和檢視畫面"
+
+#. The kind of a result
+#, fuzzy
+msgid "App"
+msgstr "App"
+
+#. The kind of a result, such as Lock Screen
+#, fuzzy
+msgid "System action"
+msgstr "系統動作"
+
+#. The kind of a result
+#, fuzzy
+msgid "Timer"
+msgstr "計時器"
+
+#. The kind of a result: one of the parts of Bloodcast, such as Clipboard History
+#, fuzzy
+msgid "View"
+msgstr "檢視畫面"
+
+#. What the page lists: what is in use first, then everything else that can have an alias or a shortcut.
+#, fuzzy
+msgid "Not there any more"
+msgstr "已不存在"
+
+#. What the page lists: what is in use first, then everything else that can have an alias or a shortcut.
+#, fuzzy
+msgid "Another app keeps this shortcut"
+msgstr "其他 App 佔用了此快速鍵"
+
+#. What the page lists: what is in use first, then everything else that can have an alias or a shortcut.
+#, fuzzy
+msgid "This desktop lets no app have shortcuts"
+msgstr "此桌面環境不允許 App 使用快速鍵"
+
+#. What the page lists: what is in use first, then everything else that can have an alias or a shortcut.
+#, fuzzy
+msgid "macOS refused this shortcut"
+msgstr "macOS 拒絕了這個快速鍵"
+
+#. What the page lists: what is in use first, then everything else that can have an alias or a shortcut.
+#, fuzzy
+msgid "Your desktop refused this shortcut"
+msgstr "你的桌面環境拒絕了此快速鍵"
+
+#. What the page lists: what is in use first, then everything else that can have an alias or a shortcut.
+#, fuzzy
+msgid "Esc cancels, Delete removes it"
+msgstr "按 Esc 取消，按 Delete 移除"
+
+#. What the page lists: what is in use first, then everything else that can have an alias or a shortcut.
+#, fuzzy
+msgid "Esc cancels"
+msgstr "按 Esc 取消"
+
+#. A page of Settings
+#, fuzzy
+msgid "Features"
+msgstr "功能"
+
+#. The whole window as text, a line for each thing in it: `W` the window, `S` a page in the sidebar, `T` a heading or a gap there, `P` a problem in a file, `G` a group, `R` a row, `C` a control of that row, `F` a remark, `H` the head of About, `V` a picture of what is set there, `B` a row of the table.
+#. {1} is a name or a text of the user’s, left as it is: s.pane.version
+#, fuzzy
+msgid "Version {1}"
+msgstr "版本 {1}"
+
+#. Blood is the programming language that Bloodcast is written in: leave the word Blood
+#, fuzzy
+msgid "Made in Blood"
+msgstr "以 Blood 編寫"
+
+#. The whole window as text, a line for each thing in it: `W` the window, `S` a page in the sidebar, `T` a heading or a gap there, `P` a problem in a file, `G` a group, `R` a row, `C` a control of that row, `F` a remark, `H` the head of About, `V` a picture of what is set there, `B` a row of the table.
+#, fuzzy
+msgid "No results"
+msgstr "沒有結果"
+
+#. The whole window as text, a line for each thing in it: `W` the window, `S` a page in the sidebar, `T` a heading or a gap there, `P` a problem in a file, `G` a group, `R` a row, `C` a control of that row, `F` a remark, `H` the head of About, `V` a picture of what is set there, `B` a row of the table.
+#, fuzzy
+msgid "Nothing here yet"
+msgstr "這裡還沒有內容"
+
+#. The whole window as text, a line for each thing in it: `W` the window, `S` a page in the sidebar, `T` a heading or a gap there, `P` a problem in a file, `G` a group, `R` a row, `C` a control of that row, `F` a remark, `H` the head of About, `V` a picture of what is set there, `B` a row of the table.
+#. {1} is a name or a text of the user’s, left as it is: head_of(s.pane.find.trim(), 30u64)
+#, fuzzy
+msgid "No settings found for “{1}”"
+msgstr "找不到與「{1}」相關的設定"
+
+#. Commands for Bloodcast itself, which are always there.
+#, fuzzy
+msgid "Bloodcast Settings"
+msgstr "Bloodcast 設定"
+
+#, fuzzy
+msgid "{1} item"
+msgid_plural "{1} items"
+msgstr[0] "{1} 項"
+
+#, fuzzy
+msgid "{1} line"
+msgid_plural "{1} lines"
+msgstr[0] "{1} 行"
+
+#, fuzzy
+msgid "{1} file"
+msgid_plural "{1} files"
+msgstr[0] "{1} 個檔案"
+
+#, fuzzy
+msgid "{1} text file"
+msgid_plural "{1} text files"
+msgstr[0] "{1} 個文字檔案"
 
 #, fuzzy
 msgid "When Bloodcast quits"
@@ -4175,21 +4297,6 @@ msgstr "需先經 macOS 允許，視窗指令和媒體鍵也是如此"
 msgid "Enter only copies until your desktop allows it"
 msgstr "在桌面環境允許之前，按 Enter 只會複製"
 
-#. A button that destroys something, and says so once it was clicked.
-#, fuzzy
-msgid "Click Again to Clear History"
-msgstr "再按一下以清除記錄"
-
-#. A button that destroys something, and says so once it was clicked.
-#, fuzzy
-msgid "Click Again to Reset"
-msgstr "再按一下以重設"
-
-#. A button that destroys something, and says so once it was clicked.
-#, fuzzy
-msgid "Click Again to Undo"
-msgstr "再按一下以還原"
-
 #, fuzzy
 msgid "Allow it in System Settings, General, Login Items & Extensions"
 msgstr "請在「系統設定 > 一般 > 登入項目與延伸功能」中允許"
@@ -4206,11 +4313,6 @@ msgstr "啟動後隱藏，隨時可用快速鍵叫出"
 #, fuzzy
 msgid "In your desktop’s settings, add a shortcut that runs “bloodcast toggle”"
 msgstr "請在桌面環境的設定中加入一個快速鍵，用來執行「bloodcast toggle」"
-
-#. What the page lists: what is in use first, then everything else that can have an alias or a shortcut.
-#, fuzzy
-msgid "Esc cancels"
-msgstr "按 Esc 取消"
 
 #, fuzzy
 msgid "Another app keeps {1}. Click the shortcut to record another"
@@ -4353,6 +4455,15 @@ msgid "No apps"
 msgstr "沒有 App"
 
 #, fuzzy
+msgid "Clear history"
+msgstr "清除記錄"
+
+#. {1} is words that are translated as well: count_of(loose, "item")
+#, fuzzy
+msgid "{1}. Pinned ones stay"
+msgstr "{1}。釘選的項目會保留"
+
+#, fuzzy
 msgid "Copies stay in memory and are never saved to disk."
 msgstr "複製的內容只留在記憶體中，絕不會儲存到磁碟。"
 
@@ -4363,15 +4474,6 @@ msgstr "不保留來自這些 App 的內容"
 #, fuzzy
 msgid "What an app marks as secret is never kept, whichever app it is."
 msgstr "無論哪個 App，凡是標示為機密的內容都不會保留。"
-
-#, fuzzy
-msgid "Clear history"
-msgstr "清除記錄"
-
-#. {1} is words that are translated as well: count_of(loose, "item")
-#, fuzzy
-msgid "{1}. The {2} you pinned stay"
-msgstr "{1}。釘選的 {2} 項會保留"
 
 #, fuzzy
 msgid "Look in"
@@ -4462,6 +4564,20 @@ msgstr "來自「捷徑」的 {1} 項"
 msgid "What you make in the Shortcuts app"
 msgstr "你在「捷徑」中製作的內容"
 
+#. A setting
+#, fuzzy
+msgid "What you use most comes first"
+msgstr "最常用的排在最前面"
+
+#, fuzzy
+msgid "Favorites stay when you reset it"
+msgstr "重設後仍會保留喜好項目"
+
+#. A heading: problems in the files of the user
+#, fuzzy
+msgid "In your files"
+msgstr "你的檔案中的問題"
+
 #, fuzzy
 msgid "Show in the main search"
 msgstr "在主搜尋中顯示"
@@ -4475,19 +4591,14 @@ msgstr "在其他 App 中編輯檔案後，請按 {1}。"
 msgid "Search the web with"
 msgstr "網頁搜尋引擎"
 
-#. A setting
-#, fuzzy
-msgid "What you use most comes first"
-msgstr "最常用的排在最前面"
-
-#, fuzzy
-msgid "Favorites stay when you reset it"
-msgstr "重設後仍會保留喜好項目"
-
 #. What more there is to do with it.
 #, fuzzy
 msgid "Reset"
 msgstr "重設"
+
+#, fuzzy
+msgid "Forget what you use most?"
+msgstr "要清除最常用項目的記錄嗎？"
 
 #, fuzzy
 msgid "Calculator"
@@ -4513,10 +4624,13 @@ msgstr "已在搜尋中隱藏"
 msgid "An alias or a shortcut still reaches them."
 msgstr "仍可用別名或快速鍵打開。"
 
-#. A heading: problems in the files of the user
 #, fuzzy
-msgid "In your files"
-msgstr "你的檔案中的問題"
+msgid "Default settings"
+msgstr "預設設定"
+
+#, fuzzy
+msgid "Your files, shortcuts and language stay as they are"
+msgstr "你的檔案、快速鍵和語言會保持不變"
 
 #, fuzzy
 msgid "Check for updates"
@@ -4553,6 +4667,10 @@ msgid "Play Again"
 msgstr "再次播放"
 
 #, fuzzy
+msgid "Go back to the default settings?"
+msgstr "要還原為預設設定嗎？"
+
+#, fuzzy
 msgid "Your files"
 msgstr "你的檔案"
 
@@ -4581,113 +4699,6 @@ msgstr "遇到問題？"
 msgid "Report It"
 msgstr "回報問題"
 
-#. The settings that fit what is typed in the sidebar, under the names of their pages and of the groups there.
-#, fuzzy
-msgid "Aliases and shortcuts"
-msgstr "別名和快速鍵"
-
-#. The settings that fit what is typed in the sidebar, under the names of their pages and of the groups there.
-#, fuzzy
-msgid "For apps, commands, views, snippets and system actions"
-msgstr "用於 App、指令、檢視畫面、文字片段和系統動作"
-
-#. Shows only what has an alias or a shortcut
-#, fuzzy
-msgid "In use"
-msgstr "使用中"
-
-#. What the Shortcuts page can be narrowed to.
-#, fuzzy
-msgid "Commands and views"
-msgstr "指令和檢視畫面"
-
-#. The kind of a result
-#, fuzzy
-msgid "App"
-msgstr "App"
-
-#. The kind of a result, such as Lock Screen
-#, fuzzy
-msgid "System action"
-msgstr "系統動作"
-
-#. The kind of a result
-#, fuzzy
-msgid "Timer"
-msgstr "計時器"
-
-#. The kind of a result: one of the parts of Bloodcast, such as Clipboard History
-#, fuzzy
-msgid "View"
-msgstr "檢視畫面"
-
-#. What the page lists: what is in use first, then everything else that can have an alias or a shortcut.
-#, fuzzy
-msgid "Not there any more"
-msgstr "已不存在"
-
-#. What the page lists: what is in use first, then everything else that can have an alias or a shortcut.
-#, fuzzy
-msgid "Another app keeps this shortcut"
-msgstr "其他 App 佔用了此快速鍵"
-
-#. What the page lists: what is in use first, then everything else that can have an alias or a shortcut.
-#, fuzzy
-msgid "This desktop lets no app have shortcuts"
-msgstr "此桌面環境不允許 App 使用快速鍵"
-
-#. What the page lists: what is in use first, then everything else that can have an alias or a shortcut.
-#, fuzzy
-msgid "macOS refused this shortcut"
-msgstr "macOS 拒絕了這個快速鍵"
-
-#. What the page lists: what is in use first, then everything else that can have an alias or a shortcut.
-#, fuzzy
-msgid "Your desktop refused this shortcut"
-msgstr "你的桌面環境拒絕了此快速鍵"
-
-#. What the page lists: what is in use first, then everything else that can have an alias or a shortcut.
-#, fuzzy
-msgid "Esc cancels, Delete removes it"
-msgstr "按 Esc 取消，按 Delete 移除"
-
-#. A page of Settings
-#, fuzzy
-msgid "Features"
-msgstr "功能"
-
-#. The whole window as text, a line for each thing in it: `W` the window, `S` a page in the sidebar, `T` a heading or a gap there, `P` a problem in a file, `G` a group, `R` a row, `C` a control of that row, `F` a remark, `H` the head of About, `V` the picture of the search, `B` a row of the table.
-#. {1} is a name or a text of the user’s, left as it is: s.pane.version
-#, fuzzy
-msgid "Version {1}"
-msgstr "版本 {1}"
-
-#. Blood is the programming language that Bloodcast is written in: leave the word Blood
-#, fuzzy
-msgid "Made in Blood"
-msgstr "以 Blood 編寫"
-
-#. The whole window as text, a line for each thing in it: `W` the window, `S` a page in the sidebar, `T` a heading or a gap there, `P` a problem in a file, `G` a group, `R` a row, `C` a control of that row, `F` a remark, `H` the head of About, `V` the picture of the search, `B` a row of the table.
-#, fuzzy
-msgid "No results"
-msgstr "沒有結果"
-
-#. The whole window as text, a line for each thing in it: `W` the window, `S` a page in the sidebar, `T` a heading or a gap there, `P` a problem in a file, `G` a group, `R` a row, `C` a control of that row, `F` a remark, `H` the head of About, `V` the picture of the search, `B` a row of the table.
-#, fuzzy
-msgid "Nothing here yet"
-msgstr "這裡還沒有內容"
-
-#. The whole window as text, a line for each thing in it: `W` the window, `S` a page in the sidebar, `T` a heading or a gap there, `P` a problem in a file, `G` a group, `R` a row, `C` a control of that row, `F` a remark, `H` the head of About, `V` the picture of the search, `B` a row of the table.
-#. {1} is a name or a text of the user’s, left as it is: head_of(s.pane.find.trim(), 30u64)
-#, fuzzy
-msgid "No settings found for “{1}”"
-msgstr "找不到與「{1}」相關的設定"
-
-#. Commands for Bloodcast itself, which are always there.
-#, fuzzy
-msgid "Bloodcast Settings"
-msgstr "Bloodcast 設定"
-
 #. Read aloud: the list of pages in Settings
 #, fuzzy
 msgid "Pages"
@@ -4703,19 +4714,10 @@ msgstr "前往"
 msgid "Minimize"
 msgstr "縮到最小"
 
-#. In place of Record while it waits for the keys. Keep it short
-#, fuzzy
-msgid "Type a Shortcut"
-msgstr "按下快速鍵"
-
 #. Everything that can have an alias or a shortcut. Only the rows in sight are drawn.
 #, fuzzy
 msgid "Find an app, command or action"
 msgstr "尋找 App、指令或動作"
-
-#, fuzzy
-msgid "Press new keys or Delete"
-msgstr "按下新的按鍵或 Delete"
 
 #, fuzzy
 msgid "Type it, then Enter"
@@ -4781,11 +4783,6 @@ msgstr "或者輸入任何內容"
 #, fuzzy
 msgid "Never saved to disk"
 msgstr "絕不會儲存到磁碟"
-
-#. The page of System Settings
-#, fuzzy
-msgid "Appearance"
-msgstr "外觀"
 
 #. A button: leave the setup out
 #, fuzzy
@@ -5138,29 +5135,40 @@ msgstr "背景圖片"
 msgid "See-through glass"
 msgstr "玻璃透明度"
 
+#. How the search looks: what it opens as, and whether it is light or dark.
 #, fuzzy
 msgid "How much of the desktop shows through the search window"
 msgstr "透過搜尋視窗能看到多少桌面"
 
+#. How the search looks: what it opens as, and whether it is light or dark.
 #, fuzzy
 msgid "Open as"
 msgstr "打開形式"
 
+#. How the search looks: what it opens as, and whether it is light or dark.
 #, fuzzy
 msgid "Bubbles"
 msgstr "氣泡"
 
+#. How the search looks: what it opens as, and whether it is light or dark.
 #, fuzzy
 msgid "It unfolds when you type. Click the magnifying glass for your views."
 msgstr "輸入時展開。按一下放大鏡即可查看各個檢視畫面。"
 
+#. How the search looks: what it opens as, and whether it is light or dark.
 #, fuzzy
 msgid "Click a bubble for its view. When you type, they melt into the bar and it unfolds."
 msgstr "按一下氣泡即可打開其檢視畫面。輸入時，氣泡會融入搜尋列，搜尋列隨即展開。"
 
+#. How the search looks: what it opens as, and whether it is light or dark.
 #, fuzzy
 msgid "The whole search opens at once."
 msgstr "整個搜尋會一次打開。"
+
+#. A picture as fields: its name and words for VoiceOver, the shape of the search, what is typed in it, the hint in its field and the one in a short field, its sign, the views with a sign, a name and whether each stands beside the bar, and the rows.
+#, fuzzy
+msgid "Picture of what you choose below"
+msgstr "下方所選項目的圖片"
 
 #. Those that are there on every system.
 #, fuzzy
@@ -6274,20 +6282,6 @@ msgstr "縮放"
 
 #. {1} is a name or a text of the user’s, left as it is: a name or a problem
 #, fuzzy
-msgid "Shortcut for {1}"
-msgstr "{1} 的快速鍵"
-
-#, fuzzy
-msgid "Recording, type a shortcut"
-msgstr "正在錄製，請按下快速鍵"
-
-#. There is no shortcut
-#, fuzzy
-msgid "None"
-msgstr "無"
-
-#. {1} is a name or a text of the user’s, left as it is: a name or a problem
-#, fuzzy
 msgid "Alias for {1}"
 msgstr "{1} 的別名"
 
@@ -6302,6 +6296,20 @@ msgstr "搜尋設定"
 #, fuzzy
 msgid "Choose an app whose copies Bloodcast should never keep."
 msgstr "選擇一個 App，Bloodcast 就不會再保留從中複製的內容。"
+
+#. {1} is a name or a text of the user’s, left as it is: a name or a problem
+#, fuzzy
+msgid "Shortcut for {1}"
+msgstr "{1} 的快速鍵"
+
+#, fuzzy
+msgid "Recording, type a shortcut"
+msgstr "正在錄製，請按下快速鍵"
+
+#. There is no shortcut
+#, fuzzy
+msgid "None"
+msgstr "無"
 
 #. A currency, after an amount of it
 #, fuzzy

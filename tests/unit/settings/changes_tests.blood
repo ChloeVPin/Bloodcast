@@ -1,0 +1,164 @@
+namespace bloodcast
+
+priv fn changing() -> State {
+    let s = State {}
+    s.home = "/Users/me"
+    s.pane.open = true
+    rebuild(mut s)
+    s
+}
+
+priv fn last_of(s: State) -> (str, str) { if s.changed.len() == 0u64 { ("", "") } else { (s.changed[s.changed.len() - 1u64].0.clone(), s.changed[s.changed.len() - 1u64].1.clone()) } }
+
+test "a change can be taken back and made again, on the page where it was made" {
+    let s = changing()
+    update(mut s, .Pane(.Go(.Clipboard)))
+    update(mut s, .Pane(.KeepHours(8)))
+    update(mut s, .Pane(.Go(.Search)))
+    update(mut s, .Pane(.SearchWith("kagi")))
+    update(mut s, .Pane(.Go(.About)))
+    update(mut s, .Pane(.Undo))
+    assert s.prefs.web == "google" && s.prefs.clip_hours == 8 && s.pane.page is .Search
+    assert last_of(s) == ("web", "google")
+    update(mut s, .Pane(.Undo))
+    assert s.prefs.clip_hours == 0 && s.pane.page is .Clipboard && last_of(s) == ("clipboard_hours", "0")
+    // There is no more.
+    let n = s.changed.len()
+    update(mut s, .Pane(.Undo))
+    assert s.changed.len() == n
+    update(mut s, .Pane(.Redo))
+    update(mut s, .Pane(.Redo))
+    update(mut s, .Pane(.Redo))
+    assert s.prefs.web == "kagi" && s.prefs.clip_hours == 8 && s.pane.page is .Search
+    // A new change ends what could be made again.
+    update(mut s, .Pane(.Undo))
+    update(mut s, .Pane(.LookIn("mac")))
+    update(mut s, .Pane(.Redo))
+    assert s.prefs.web == "google" && s.prefs.files_in == "mac"
+}
+
+test "what changes nothing is not a step, and closing the window keeps the steps" {
+    let s = changing()
+    update(mut s, .Pane(.KeepHours(0)))
+    update(mut s, .Pane(.Go(.About)))
+    assert s.pane.done.len() == 0u64
+    update(mut s, .Pane(.Flip(.MenuBar)))
+    leave_pane(mut s)
+    s.pane.open = true
+    update(mut s, .Pane(.Undo))
+    assert s.prefs.is_on(.MenuBar) && s.pane.done.len() == 0u64
+}
+
+test "taking back leaves alone what was changed elsewhere since" {
+    let s = changing()
+    update(mut s, .Pane(.KeepHours(8)))
+    // As when settings.txt was edited by hand.
+    s.prefs.web = "kagi"
+    update(mut s, .Pane(.Undo))
+    assert s.prefs.clip_hours == 0 && s.prefs.web == "kagi"
+    update(mut s, .Pane(.Redo))
+    assert s.prefs.clip_hours == 8 && s.prefs.web == "kagi"
+    // A slider is one step, however far it was moved.
+    for n in [10i64, 20, 30] { update(mut s, .Pane(.SeeThrough(n))) }
+    let before = Prefs {}.glass
+    update(mut s, .Pane(.Undo))
+    assert s.prefs.glass == before && s.prefs.clip_hours == 8
+}
+
+test "what follows a setting follows it when it is taken back too" {
+    let s = changing()
+    s.clipboard = [Clip { text: "old", at: 100 }, Clip { text: "new", at: 90000 }]
+    s.now = 90100
+    s.prefs.clip_hours = 1
+    update(mut s, .Pane(.KeepHours(0)))
+    assert s.clipboard.len() == 2u64
+    update(mut s, .Pane(.Undo))
+    assert s.clipboard.len() == 1u64 && s.clipboard[0].text == "new"
+    update(mut s, .Pane(.Speak("de")))
+    s.want_tongue = false
+    update(mut s, .Pane(.Undo))
+    assert s.want_tongue
+}
+
+test "the defaults come back, and leave what is about the user" {
+    let s = changing()
+    s.pane.page = .About
+    assert is_as_it_came(s) && !form(s).contains("\tdefaults\tReset")
+    s.prefs.language = "de"
+    s.prefs.skip = ["Mail"]
+    s.prefs.hotkey = "cmd+j"
+    s.prefs.moved = Away { right: 4, down: 5 }
+    assert is_as_it_came(s)
+    update(mut s, .Pane(.OpenAs("list")))
+    update(mut s, .Pane(.Flip(.Updates)))
+    update(mut s, .Pane(.KeepHours(24)))
+    assert form(s).contains("\tdefaults\tReset")
+    // It asks first, with Cancel chosen.
+    update(mut s, .Pane(pane_event(s, "defaults", "") ?? .Close))
+    assert s.prefs.bar == "list" && s.pane.touch.seek == control_id(s, "cancel") && form(s).contains("R\tdefaults\tGo back to the default settings?\t\t0\nC\tpush\tcancel\tCancel\t0")
+    update(mut s, .Pane(pane_event(s, "defaults", "") ?? .Close))
+    assert s.prefs.bar == "off" && s.prefs.updates && s.prefs.clip_hours == 0 && is_as_it_came(s)
+    assert s.prefs.language == "de" && s.prefs.skip == ["Mail"].to_vec() && s.prefs.hotkey == "cmd+j" && s.prefs.moved.right == 4
+    // One step takes all of it back.
+    update(mut s, .Pane(.Undo))
+    assert s.prefs.bar == "list" && !s.prefs.updates && s.prefs.clip_hours == 24
+}
+
+test "every setting is written the way it is read" {
+    let bad: Vec<str> = []
+    let p = parse_prefs("search_bar = bubbles\nbubbles = emoji, files\nclipboard_hours = 8\nclipboard_skip = Mail, Bank\nfiles_in = mac\nweb = kagi\nglass = 40\nappearance = dark\nlanguage = de\ncurrency = on\nupdates = off\n", mut bad)
+    let text = ""
+    for l in settings_lines(p) { text.push("${l.0} = ${l.1}\n") }
+    let again = parse_prefs(text, mut bad)
+    assert settings_lines(again) == settings_lines(p) && bad.len() == 0u64
+}
+
+@tag("mac")
+test "settings.txt that is edited beside the window counts at once, and what Bloodcast wrote is left alone" {
+    provide { std.sys.SystemFs, std.sys.SystemEnv } {
+        let tmp = std.r#test.TempDir.new()?
+        let home = tmp.path().clone()
+        let said: Vec<bool> = []
+        provide { std.sys.Env.Test } {
+            std.sys.Env.Test.set("HOME", home)
+            let _ = try std.sys.Fs.make_dir_all(own_in(home))
+            let file = own_path("settings.txt")
+            let s = changing()
+            // The first look only remembers the file.
+            for text in ["web = google\n", "# nothing new\nweb = google\n", "web = kagi\n"] {
+                let _ = try std.sys.write_text(file, text)
+                follow_file_by_hand(mut s)
+                said.push(s.need_reload)
+                s.need_reload = false
+            }
+            // A change made here and saved is what counts already.
+            let _ = try std.sys.write_text(file, "web = google\n")
+            follow_file_by_hand(mut s)
+            update(mut s, .Pane(.SearchWith("bing")))
+            let _ = save_settings(s.changed)
+            s.changed.clear()
+            follow_file_by_hand(mut s)
+            said.push(s.need_reload)
+            // A line that cannot be read is said too, but only once.
+            let _ = try std.sys.write_text(file, "web = bing\nglass = lots\n")
+            follow_file_by_hand(mut s)
+            said.push(s.need_reload)
+            s.need_reload = false
+            follow_file_by_hand(mut s)
+            said.push(s.need_reload)
+            // What could not be saved is not thrown away for what the file says.
+            s.unsaved = [("web", "bing")]
+            let _ = try std.sys.write_text(file, "web = ecosia\n")
+            follow_file_by_hand(mut s)
+            said.push(s.need_reload)
+            s.unsaved.clear()
+            // With the window closed nothing is looked at.
+            s.pane.open = false
+            let _ = try std.sys.write_text(file, "web = duckduckgo\n")
+            follow_file_by_hand(mut s)
+            said.push(s.need_reload)
+        }
+        tmp.close_quiet()
+        assert said == [false, false, true, false, true, false, false, false].to_vec()
+    }
+}

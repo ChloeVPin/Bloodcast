@@ -57,10 +57,14 @@ NSView *bloodcast_metal_in(NSView *root);
 NSView *bloodcast_panel_in(NSView *v);
 // The outline of a bar, of the list that hangs from it and of the bubbles beside it, counted from the bottom, see glass.m.
 CGPathRef bloodcast_rim(NSRect bar, float radius, const float *drop, const float *wide, int bubbles, CGFloat all_w) CF_RETURNS_RETAINED;
-// What Settings has for the look of the search, see stage.m: choices side by side, given as pairs of a value and its words, and
-// the picture that shows the chosen one.
+// What Settings has beside its switches, see stage.m: choices side by side, given as pairs of a value and its words, or any of
+// several signs, and the pictures of a search that show what the settings do.
 @interface BloodcastPick : NSSegmentedControl
 + (instancetype)with:(NSArray<NSString *> *)pairs target:(id)target action:(SEL)action;
++ (instancetype)ticks:(NSArray<NSString *> *)all target:(id)target action:(SEL)action;
+- (void)tick:(NSArray<NSString *> *)all;
+// The key of the one that a click has just changed, or nothing when it was the last one that is on.
+@property(nonatomic, readonly) NSString *clicked;
 @property(nonatomic) NSString *value;
 @end
 @interface BloodcastSample : NSView

@@ -91,7 +91,7 @@ static void show(BOOL shortcuts, NSString *language) { show_text(form(shortcuts,
 
 // The texts of `code` for what stays in the window and for what comes from settings.blood.
 static void all_in(NSString *code, NSString *what) {
-    static const char *kept[] = {"Search", "Search settings", "Find an app, command or action", "Show", "Pages", "Aliases and shortcuts", "General", "Shortcuts"};
+    static const char *kept[] = {"Search", "Search settings", "Find an app, command or action", "Show", "Pages", "General", "Shortcuts"};
     for (int page = 0; page < 2; page++) {
         show(page, code.length ? code : @"en");
         NSArray<NSString *> *now = read_window();
@@ -297,6 +297,147 @@ static void glass(void) {
     [w setContentSize:NSMakeSize(780, 560)];
 }
 
+// What settings.blood writes for the page Appearance, with a style and the bubbles that are on.
+static NSString *looks(NSString *style, NSArray<NSString *> *on, NSString *note) {
+    NSArray *all = @[@[@"clipboard", @"Clipboard History"], @[@"files", @"Files"], @[@"screenshots", @"Screenshots"], @[@"snippets", @"Snippets"], @[@"emoji", @"Emoji & Symbols"], @[@"apps", @"All Apps"]];
+    NSMutableString *s = [NSMutableString stringWithFormat:@"W\t0\t\t\t\t0\t0\t%@\tAppearance\t0\t\t0\nS\tGeneral\tsettings\nG\t\t\nV\t0\tPicture of it\t%@\tno\tSearch, calculate, or convert\tSearch\tsearch\t%lu", note, style, on.count];
+    for (NSArray *v in all) [s appendFormat:@"\tfolder\t%@", v[1]];
+    [s appendString:@"\t|"];
+    for (NSArray *v in all) [s appendFormat:@"\tfolder\t%@\tView\t2", v[1]];
+    [s appendString:@"\tfolder\tNotes\tApp\t3"];
+    [s appendFormat:@"\nR\tsearch_bar\tOpen as\t\t0\nC\tpick\tsearch_bar\t%@\toff\tWindow\tlist\tBar with List\tbubbles\tBar with Bubbles\n", style];
+    if ([style isEqual:@"bubbles"]) {
+        [s appendString:@"R\tbubbles\tBubbles\t\t0\nC\ttick\tbubble"];
+        for (NSArray *v in all) [s appendFormat:@"\t%@\tfolder\t%@\t%d", v[0], v[1], [on containsObject:v[0]]];
+        [s appendString:@"\n"];
+    }
+    return s;
+}
+static void go(double seconds) { [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:seconds]]; }
+// As the screen would do it. A window that is not shown has no screen.
+static void turn(NSView *stage, double seconds) {
+    for (int i = 0; i < seconds * 60; i++) { go(1.0 / 60); [stage performSelector:@selector(turn:) withObject:nil]; }
+}
+// How high the search in the picture is now.
+static CGFloat search_high(NSView *stage) {
+    CGFloat high = 0;
+    for (CALayer *l in stage.layer.sublayers) if ([l isKindOfClass:CAShapeLayer.class]) high = fmax(high, CGPathGetBoundingBox(((CAShapeLayer *)l).path).size.height);
+    return high;
+}
+static void tap(BloodcastPick *p, NSInteger at) { [p setSelected:![p isSelectedForSegment:at] forSegment:at]; [p sendAction:p.action to:p.target]; }
+
+static void appearance(void) {
+    show_text(looks(@"off", @[@"clipboard", @"files"], @""));
+    [g_settings.window.contentView layoutSubtreeIfNeeded];
+    NSView *stage = g_settings.stage;
+    check([stage.accessibilityRole isEqual:NSAccessibilityImageRole] && [stage.accessibilityLabel isEqual:@"Picture of it"], @"the picture is read as one thing");
+    const CGFloat window = search_high(stage);
+    show_text(looks(@"bubbles", @[@"clipboard", @"files"], @""));
+    check(g_settings.stage == stage, @"another style makes new rows around the same picture");
+    // The picture had begun to play the other style.
+    turn(stage, 0.4);
+    check(search_high(stage) < window / 3, [NSString stringWithFormat:@"and it shows that style at once: %.0f high, from %.0f", search_high(stage), window]);
+    show_text(looks(@"bubbles", @[@"clipboard", @"files"], @"A note"));
+    turn(stage, 0.05);
+    check(g_settings.stage == stage && search_high(stage) < window / 3, @"a note does not start it again");
+    BloodcastPick *ticks = (BloodcastPick *)g_settings.controls[@"tick:bubble"];
+    [g_events removeAllObjects];
+    tap(ticks, 4);
+    check([g_events isEqual:@[@"bubble:emoji\t"]], [@"a click on a bubble tells which: " stringByAppendingString:[g_events componentsJoinedByString:@", "]]);
+    show_text(looks(@"bubbles", @[@"files"], @""));
+    check(g_settings.controls[@"tick:bubble"] == ticks && ![ticks isSelectedForSegment:0] && [ticks isSelectedForSegment:1] && ![ticks isSelectedForSegment:4], @"the same buttons follow what is chosen");
+    [g_events removeAllObjects];
+    tap(ticks, 1);
+    check(!g_events.count && [ticks isSelectedForSegment:1], @"and the last one stays");
+    show_text(looks(@"off", @[@"files"], @""));
+    turn(stage, 0.6);
+    check(search_high(stage) <= stage.bounds.size.height - 30, @"the window has its lower edge in the picture");
+}
+
+// What destroys something is asked about in its row, with Cancel chosen.
+static void question(void) {
+    NSString *(^page)(BOOL) = ^(BOOL asks) { return [NSString stringWithFormat:@"W\t0\t\t\t\t0\t0\t\tClipboard\t0\t\t0\nS\tClipboard\tsettings\nG\t\t\n%@", asks ? @"R\thistory\tClear all clipboard history?\t\t0\nC\tpush\tcancel\tCancel\t0\nC\tpush\tclear\tClear History\t1\n" : @"R\thistory\tClear history\t2 items\t0\nC\tpush\tclear\tClear\t0\n"]; };
+    show_text(page(NO));
+    [g_settings.window makeFirstResponder:g_settings.controls[@"push:clear"]];
+    show_text(page(YES));
+    NSButton *keep = (NSButton *)g_settings.controls[@"push:cancel"], *clear = (NSButton *)g_settings.controls[@"push:clear"];
+    check([keep.keyEquivalent isEqual:@"\r"] && !clear.keyEquivalent.length && clear.hasDestructiveAction && g_settings.window.firstResponder != clear, @"a question has Cancel chosen, and Return never clears");
+    [g_events removeAllObjects];
+    [g_settings.window cancelOperation:nil];
+    check([g_events isEqual:@[@"cancel\t"]] && g_settings.window, @"Esc answers it and leaves the window open");
+    show_text(page(NO));
+    check(!((NSButton *)g_settings.controls[@"push:clear"]).hasDestructiveAction, @"and then the row is as it was");
+}
+
+// In every language the name of a row is on one line, also in the smallest window.
+static void narrow(void) {
+    [g_settings.window setContentSize:NSMakeSize(700, 420)];
+    NSMutableArray *bad = [NSMutableArray array];
+    for (NSArray *l in languages()) {
+        if ([l[0] isEqual:@"auto"] || [l[0] isEqual:@"long"]) continue;
+        speak([l[0] isEqual:@"en"] ? @"" : l[0]);
+        NSString *text = [NSString stringWithFormat:@"W\t0\t\t\t\t0\t0\t\t%@\t0\t\t0\nS\tGeneral\tsettings\nG\t\t\nR\tsearch_bar\t%@\t\t0\nC\tpick\tsearch_bar\toff\toff\t%@\tlist\t%@\tbubbles\t%@\n", W(@"General"), W(@"Open as"), W(@"Window"), W(@"Bar with List"), W(@"Bar with Bubbles")];
+        show_text(text);
+        [g_settings.window.contentView layoutSubtreeIfNeeded];
+        NSView *pick = g_settings.controls[@"pick:search_bar"], *row = pick.superview;
+        while (row && !NSEqualRects(row.bounds, NSZeroRect) && row.bounds.size.width < 380) row = row.superview;
+        NSRect p = [row convertRect:pick.bounds fromView:pick];
+        BOOL fine = p.origin.x >= -1 && NSMaxX(p) <= row.bounds.size.width + 1;
+        NSMutableArray *fields = [NSMutableArray array];
+        for (NSView *v in row.subviews) [fields addObject:v];
+        for (NSUInteger i = 0; i < fields.count; i++) {
+            [fields addObjectsFromArray:((NSView *)fields[i]).subviews];
+            if (![fields[i] isKindOfClass:NSTextField.class] || ![((NSTextField *)fields[i]).stringValue isEqual:W(@"Open as")]) continue;
+            NSTextField *f = fields[i];
+            NSRect at = [row convertRect:f.bounds fromView:f];
+            fine &= f.bounds.size.height < 24 && f.bounds.size.width >= f.attributedStringValue.size.width - 1 && !NSIntersectsRect(NSInsetRect(at, 1, 1), NSInsetRect(p, 1, 1));
+        }
+        if (!fine) [bad addObject:l[0]];
+    }
+    check(!bad.count, [NSString stringWithFormat:@"each name and its choices have room in the smallest window%@", bad.count ? [@", but not in " stringByAppendingString:[bad componentsJoinedByString:@", "]] : @""]);
+    [g_settings.window setContentSize:NSMakeSize(780, 560)];
+    speak(@"");
+}
+
+// The key that types `k` with Command, wherever it is on this keyboard.
+static NSEvent *press(NSString *k, NSEventModifierFlags mods) {
+    NSEvent *e = nil;
+    for (unsigned short code = 0; code < 50 && ![[e charactersByApplyingModifiers:NSEventModifierFlagCommand] isEqual:k]; code++) e = [NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:mods timestamp:0 windowNumber:g_settings.window.windowNumber context:nil characters:k charactersIgnoringModifiers:k isARepeat:NO keyCode:code];
+    return e;
+}
+static void take_back(void) {
+    show(NO, @"en");
+    [g_events removeAllObjects];
+    [g_settings.window makeFirstResponder:g_settings.side];
+    [g_settings.window performKeyEquivalent:press(@"z", NSEventModifierFlagCommand)];
+    [g_settings.window performKeyEquivalent:press(@"z", NSEventModifierFlagCommand | NSEventModifierFlagShift)];
+    check([g_events isEqual:@[@"undo\t", @"redo\t"]], [@"Cmd+Z takes a change back, with Shift it makes it again: " stringByAppendingString:[g_events componentsJoinedByString:@", "]]);
+    [g_events removeAllObjects];
+    [g_settings.window makeFirstResponder:g_settings.find];
+    [g_settings.window performKeyEquivalent:press(@"z", NSEventModifierFlagCommand)];
+    check(![g_events containsObject:@"undo\t"], @"but in a field it is about what is typed");
+}
+
+// The picture runs with the screen while it plays, and that must not hold the window once it is closed.
+static void let_go(void) {
+    enum { TIMES = 10 };
+    __weak NSView *stages[TIMES];
+    bloodcast_form_close();
+    for (int i = 0; i < TIMES; i++) @autoreleasepool {
+        NSData *d = [looks(@"list", @[@"files"], @"") dataUsingEncoding:NSUTF8StringEncoding];
+        bloodcast_form_open(d.bytes, d.length);
+        // Some of them are still playing when the window is closed.
+        [g_settings.window.contentView layoutSubtreeIfNeeded];
+        stages[i] = g_settings.stage;
+        go(i % 2 ? 0.02 : 0.1);
+        bloodcast_form_close();
+    }
+    @autoreleasepool { go(0.6); }
+    int left = 0;
+    for (int i = 0; i < TIMES; i++) left += stages[i] != nil;
+    check(!left, [NSString stringWithFormat:@"of %d pictures %d are left once their windows are closed", TIMES, left]);
+}
+
 int main(int argc, char **argv) {
     @autoreleasepool {
         if (argc < 2) return 2;
@@ -330,6 +471,13 @@ int main(int argc, char **argv) {
         // Another name for a page that has the same rows.
         g_long = YES;
         picker(@"zh-Hans");
+        g_long = NO;
+        speak(@"");
+        appearance();
+        question();
+        narrow();
+        take_back();
+        let_go();
     }
     return g_failed != 0;
 }

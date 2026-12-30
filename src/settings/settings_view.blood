@@ -96,9 +96,9 @@ pub fn settings_grip(w: ui.Scene<Msg>, x: f32, y: f32) -> bool {
     true
 }
 
-/// How far down the list in the sidebar a page is. General and About stand apart from what Bloodcast can do.
+/// How far down the list in the sidebar a page is. General, Appearance and About stand apart from what Bloodcast can do.
 fn side_y(p: Page) -> f32 {
-    p.index().to_f32() * (SIDE_ROW_H + SIDE_ROW_GAP) + (if p is .General { 0.0 } else { SIDE_HEAD_H }) + (if p is .About { SIDE_GAP } else { 0.0 })
+    p.index().to_f32() * (SIDE_ROW_H + SIDE_ROW_GAP) + (if p is .General | .Appearance { 0.0 } else { SIDE_HEAD_H }) + (if p is .About { SIDE_GAP } else { 0.0 })
 }
 
 /// The page that an arrow in the sidebar leads to. During a search none is chosen, and the arrows start at the ends.
@@ -119,6 +119,7 @@ priv fn push_ids(mut out: Vec<ui.Id>, row: ui.Id, c: Control) {
     match c {
         .Toggle { key, .. } | .Push { key, .. } | .Choose { key, .. } | .Add { key, .. } | .Slide { key, .. } => out.push(row.child(key).child("action"))
         .Keys { target, .. } => out.push(row.child("keys_$target").child("action"))
+        .Tick { .. } => {}
     }
 }
 
@@ -246,6 +247,11 @@ fn draw_settings(s: State, mut v: ui.View<Msg>) {
         v.key(ui.KeyIn.Char { ch: 113u32 }, ui.Mods { cmd: true }, .Quit)
         v.key(ui.KeyIn.Char { ch: 91u32 }, ui.Mods { cmd: true }, .Pane(.Back))
         v.key(ui.KeyIn.Char { ch: 93u32 }, ui.Mods { cmd: true }, .Pane(.Forward))
+        // Words that are being typed are taken back first.
+        if !s.pane.editor.open() && s.pane.touch.alias_of.len() == 0u64 && s.pane.focus != find_id() && s.pane.focus != find_target_id() {
+            v.key(ui.KeyIn.Char { ch: 122u32 }, ui.Mods { cmd: true }, .Pane(.Undo))
+            v.key(ui.KeyIn.Char { ch: 122u32 }, ui.Mods { cmd: true, shift: true }, .Pane(.Redo))
+        }
         for i in 0..PAGE_COUNT { v.key(ui.KeyIn.Char { ch: 49u32 + i.to_u32() }, ui.Mods { cmd: true }, .Pane(.Go(page_at(i)))) }
         v.row("pane_place", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets.all(PANE_EDGE) }) { mut v => v.rect("pane", ui.Box { w: .Fixed { pt: PANE_W }, h: .Fill, style: v.style(surface(s, t, t.pane)) }) }
         v.row("body", ui.Box { w: .Fill, h: .Fill, gap: 0.0 }) { mut v =>
@@ -284,7 +290,7 @@ priv fn sidebar(mut v: ui.View<Msg>, s: State, t: Tones, typed: bool) {
                     let p = page_at(i)
                     if p is .Clipboard {
                         let head = v.style(ui.Style { font: ui.Font.sized(11.0, TYPE_LABEL), color: .Some(t.ink_soft) })
-                        v.row("features", ui.Box { w: .Fill, h: .Fixed { pt: SIDE_HEAD_H }, align: .End, pad: ui.Insets { left: 8.0, bottom: 7.0 } }) { mut v => v.text("text", s.tongue.say("Features"), head) }
+                        v.row("features", ui.Box { w: .Fill, h: .Fixed { pt: SIDE_HEAD_H }, align: .End, pad: ui.Insets { left: (SIDE_ROW_H - PAGE_TILE) / 2.0, bottom: 7.0 } }) { mut v => v.text("text", s.tongue.say("Features"), head) }
                     } else if p is .About {
                         v.spacer("apart", .Fill, .Fixed { pt: SIDE_GAP })
                     }
@@ -293,7 +299,7 @@ priv fn sidebar(mut v: ui.View<Msg>, s: State, t: Tones, typed: bool) {
                 }
             }
             v.button_box("action", s.tongue.say("Pages"), .Fill, .Fill, v.style(unseen_face()), .Miss)
-            v.describe(0u8, if typed { "" } else { s.tongue.say(s.pane.page.label()) })
+            v.describe(0u8, if typed { "" } else { said_page(s, s.pane.page.label()) })
             for k in [(ui.KeyIn.Up, -1i64), (ui.KeyIn.Down, 1), (ui.KeyIn.Home, -PAGE_COUNT.to_i64()), (ui.KeyIn.End, PAGE_COUNT.to_i64())] {
                 v.on_key(k.0, ui.Mods {}, .Pane(.Go(page_beside(s, k.1))))
             }
@@ -313,7 +319,7 @@ priv fn side_row(mut v: ui.View<Msg>, s: State, t: Tones, p: Page, on: bool, her
     // A row is a little wider than the field above it, and the tile as far from its end as from its sides.
     v.row_ix(p.index(), ui.Box { w: .Fill, h: .Fixed { pt: SIDE_ROW_H }, align: .Center, gap: 9.0, pad: ui.Insets { left: (SIDE_ROW_H - PAGE_TILE) / 2.0, right: 8.0 }, style: row }) { mut v =>
         page_tile(mut v, s, t, p, on)
-        v.text("label", s.tongue.say(p.label()), v.style(ui.Style { font: ui.Font.sized(13.0, TYPE_TEXT), color: .Some(t.ink), pad: ui.Insets { top: 2.0 } }))
+        v.text("label", said_page(s, p.label()), v.style(ui.Style { font: ui.Font.sized(13.0, TYPE_TEXT), color: .Some(t.ink), pad: ui.Insets { top: 2.0 } }))
     }
 }
 
@@ -484,11 +490,12 @@ priv fn form_row(mut v: ui.View<Msg>, s: State, t: Tones, r: FormRow) {
 priv fn draw_control(mut v: ui.View<Msg>, s: State, t: Tones, c: Control, title: str) {
     match c {
         .Toggle { key, on } => switch_control(mut v, s, t, key, title, on)
-        .Push { key, label, danger } => push_control(mut v, s, t, key, label, if danger { .Danger } else { .Plain }, 0.0, .Pane(pane_event(s, key, "") ?? .StopRecording))
+        .Push { key, label, danger } => push_control(mut v, s, t, key, label, if danger { .Danger } else if key == KEEP_IT { .Accent } else { .Plain }, 0.0, .Pane(pane_event(s, key, "") ?? .StopRecording))
         .Choose { key, value, choices } => popup_control(mut v, s, t, key, title, value, choices, 0.0)
         .Add { key, label, choices, split } => menu_control(mut v, s, t, key, label, choices, split)
         .Slide { key, value } => slider_control(mut v, s, t, key, title, value, 170.0)
         .Keys { target, caps } => keys_control(mut v, s, t, target, caps, 0.0)
+        .Tick { .. } => {}
     }
 }
 
@@ -561,7 +568,7 @@ priv fn large_keys(mut v: ui.View<Msg>, s: State, t: Tones, target: str) {
             }
         }
         v.rect("ring", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { corners: .Capsule, bg: .Some(ui.Color.clear()), focus_for: v.scope_id().child("action") }) })
-        let label = if recording { s.tongue.say("Press the new keys") } else { std.text.join([if said[last].contains("\t") && c != "Space" { c.clone() } else { s.tongue.say(c) } for c in said[last].split("\t")], " ") }
+        let label = if recording { s.tongue.say("Type a Shortcut") } else { std.text.join([if said[last].contains("\t") && c != "Space" { c.clone() } else { s.tongue.say(c) } for c in said[last].split("\t")], " ") }
         v.button_box("action", label, .Fill, .Fill, v.style(unseen_face()), .Pane(if recording { .StopRecording } else { .Record(target.clone()) }))
     }
 }
@@ -635,7 +642,7 @@ priv fn bindings_table(mut v: ui.View<Msg>, s: State, t: Tones) {
             let (from, upto) = rows_in_sight(s, rows.len())
             v.stack("list", ui.Box { w: .Fill, h: .Fill }) { mut v =>
                 // The table is a stop for Tab too, before what is in it. The arrows scroll it then.
-                v.button_box("action", s.tongue.say("Aliases and shortcuts"), .Fill, .Fill, v.style(unseen_face()), .Miss)
+                v.button_box("action", s.tongue.say("Shortcuts"), .Fill, .Fill, v.style(unseen_face()), .Miss)
                 let page = std.f32.round((SETTINGS_H - TABLE_TOP) / TABLE_ROW_H - 1.0) * TABLE_ROW_H
                 for k in [(ui.KeyIn.Up, -TABLE_ROW_H), (ui.KeyIn.Down, TABLE_ROW_H), (ui.KeyIn.PageUp, -page), (ui.KeyIn.PageDown, page), (ui.KeyIn.Home, -FAR), (ui.KeyIn.End, FAR)] {
                     v.on_key(k.0, ui.Mods {}, .Pane(.Touch(.Scroll(k.1))))
@@ -693,7 +700,7 @@ priv fn binding_row(mut v: ui.View<Msg>, s: State, t: Tones, r: BindingRow) {
         v.describe(0u8, r.name)
         v.image_styled("icon", ui.Size { w: TABLE_ICON, h: TABLE_ICON }, s.pane.art.find(binding_art(r, t.light)), v.style(ui.Style {}))
         let (name_font, about_font) = (ui.Font.sized(13.0, TYPE_TEXT), ui.Font.sized(11.0, TYPE_NOTE))
-        let about = if records { if caps.len() > 0u64 { "Press new keys or Delete" } else { "Press the new keys" } } else if types { "Type it, then Enter" } else { r.about.clone() }
+        let about = if types { "Type it, then Enter" } else { r.about.clone() }
         about = s.tongue.say(about)
         let ink = v.style(ui.Style { font: about_font, color: .Some(if r.bad && !records && !types { t.bad } else { t.ink_soft }) })
         let wide = alias_wide(mut v, s, r.target)
