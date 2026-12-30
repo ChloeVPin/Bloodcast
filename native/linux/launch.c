@@ -4,6 +4,7 @@
 #include "wayland-protocols.h"
 #include <ctype.h>
 #include <errno.h>
+#include "talk.h"
 #include <fcntl.h>
 #include <signal.h>
 #include <spawn.h>

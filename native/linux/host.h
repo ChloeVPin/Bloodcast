@@ -3,6 +3,7 @@
 #ifndef _GNU_SOURCE
 #define _GNU_SOURCE
 #endif
+#include "bytes.h"
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -36,15 +37,6 @@ static inline char *W(const char *english) {
 }
 // printf into a string to free.
 char *bloodcast_format(const char *format, ...) __attribute__((format(printf, 1, 2)));
-
-// Bytes that grow. All zeros is an empty one, `data` always ends with a zero that `len` does not count, and
-// the owner frees `data`.
-typedef struct {
-    char *data;
-    size_t len, cap;
-} Text;
-void bloodcast_add(Text *t, const char *more);
-void bloodcast_add_bytes(Text *t, const void *more, size_t len);
 
 // The whole of a small file, or NULL. To free.
 char *bloodcast_read_file(const char *path, size_t *len);
@@ -163,10 +155,4 @@ char *bloodcast_own_file(const char *name);
 // Gets `url` in a process beside this one (fetch.c) and gives its body to `done`, or nothing when that failed or it was
 // longer than `most`.
 void bloodcast_fetch(const char *url, const char *accept, size_t most, void (*done)(Text *, void *), void *data);
-// A private file, at its beginning, for the input of a child. The caller closes it.
-int bloodcast_input(const void *bytes, size_t len);
-// The same request for an extension, without redirects. The four parts are URL, method, headers and body.
-// A 2xx status means success, zero means the transfer failed.
-typedef void (*Fetched)(Text *, int, void *);
-void bloodcast_fetch_for(char *const parts[], size_t most, Fetched done, void *data);
 const char *bloodcast_home(void);

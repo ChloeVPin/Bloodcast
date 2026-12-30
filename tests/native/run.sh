@@ -50,6 +50,7 @@ build facts $hangs -framework UniformTypeIdentifiers tests/native/facts.m native
 build menusearch $hangs tests/native/menusearch.m
 build fetch $hangs tests/native/fetch.m native/mac/fetch.m
 build runs $mac tests/native/runs.m
+build talk_linux -std=gnu23 -Wall -Wextra -Werror tests/native/talk_linux.c native/linux/talk.c
 build naughty -Wall -Wextra tests/native/naughty.c
 build talk $mac tests/native/talk.m native/mac/talk.m
 build system $hangs -framework AudioToolbox -framework CoreAudio tests/native/system.m native/mac/system.m
@@ -86,6 +87,8 @@ run look look
 run menu_bar "$tmp/menu_bar" "$tmp/languages"
 run settings "$tmp/settings" "$tmp/languages"
 mkdir "$tmp/home"
+mkdir "$tmp/talk-home"
+run talk_linux "$tmp/talk_linux" "$tmp/talk-home"
 run talk "$tmp/talk" "$tmp/naughty"
 run films env CFFIXED_USER_HOME="$tmp/home" "$tmp/films"
 told

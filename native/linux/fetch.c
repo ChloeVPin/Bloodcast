@@ -3,6 +3,7 @@
 #include "host.h"
 #include <dlfcn.h>
 #include <errno.h>
+#include "talk.h"
 #include <fcntl.h>
 #include <spawn.h>
 #include <sys/prctl.h>
