@@ -1,6 +1,7 @@
 // Reading what was copied. An app may only promise what it copies, and hand it over when somebody reads it. When it hangs, whoever
 // reads waits until it goes on, without end. And a large picture takes a second to become a PNG. So this never happens on the main
-// thread, which can still ask the clipboard everything else meanwhile.
+// thread, which can still ask the clipboard everything else meanwhile. There is only one NSPasteboard for all threads, and it
+// crashes when two of them use it at once. So what is read here is read with a PasteboardRef of its own.
 #import "shared.h"
 #include <CommonCrypto/CommonDigest.h>
 #include <stdatomic.h>
@@ -33,14 +34,45 @@ static BloodcastCopied *g_copied;
 
 // Whether files are copied. Finder has their names as a text too. An app may add a file to a picture, but then there is no
 // text, and the file is soon gone.
-static BOOL has_files(NSPasteboard *pb) {
-    return [pb availableTypeFromArray:@[NSPasteboardTypeFileURL]] && ([pb availableTypeFromArray:@[NSPasteboardTypeString]] || ![pb availableTypeFromArray:@[NSPasteboardTypePNG, NSPasteboardTypeTIFF]]);
+static bool has(PasteboardRef pb, NSString *type) {
+    ItemCount n = 0;
+    PasteboardGetItemCount(pb, &n);
+    for (CFIndex i = 1; i <= (CFIndex)n; i++) {
+        PasteboardItemID item;
+        PasteboardFlavorFlags flags;
+        if (!PasteboardGetItemIdentifier(pb, i, &item) && !PasteboardGetItemFlavorFlags(pb, item, (__bridge CFStringRef)type, &flags)) return true;
+    }
+    return false;
+}
+// What each item on it has of this type.
+static NSArray<NSData *> *all_of(PasteboardRef pb, NSString *type) {
+    NSMutableArray *all = [NSMutableArray array];
+    ItemCount n = 0;
+    PasteboardGetItemCount(pb, &n);
+    for (CFIndex i = 1; i <= (CFIndex)n; i++) {
+        PasteboardItemID item;
+        CFDataRef d = NULL;
+        if (!PasteboardGetItemIdentifier(pb, i, &item) && !PasteboardCopyItemFlavorData(pb, item, (__bridge CFStringRef)type, &d) && d) [all addObject:CFBridgingRelease(d)];
+    }
+    return all;
+}
+static bool has_files(PasteboardRef pb) {
+    return has(pb, NSPasteboardTypeFileURL) && (has(pb, NSPasteboardTypeString) || !(has(pb, NSPasteboardTypePNG) || has(pb, NSPasteboardTypeTIFF)));
 }
 
-static NSString *files_on(NSPasteboard *pb) {
+// Several items with a text each are one text with their lines, as AppKit has it.
+static NSString *text_on(PasteboardRef pb) {
+    NSMutableArray<NSString *> *texts = [NSMutableArray array];
+    for (NSData *d in all_of(pb, NSPasteboardTypeString)) { NSString *t = [[NSString alloc] initWithData:d encoding:NSUTF8StringEncoding]; if (t) [texts addObject:t]; }
+    // Some old apps have only this one.
+    if (!texts.count) for (NSData *d in all_of(pb, @"public.utf16-plain-text")) { NSString *t = [[NSString alloc] initWithBytes:d.bytes length:d.length encoding:NSUTF16LittleEndianStringEncoding]; if (t) [texts addObject:t]; }
+    return texts.count ? [texts componentsJoinedByString:@"\n"] : nil;
+}
+
+static NSString *files_on(PasteboardRef pb) {
     NSMutableArray<NSString *> *paths = [NSMutableArray array];
-    for (NSURL *url in [pb readObjectsForClasses:@[NSURL.class] options:@{NSPasteboardURLReadingFileURLsOnlyKey: @YES}]) {
-        NSString *path = url.filePathURL.path;
+    for (NSData *d in all_of(pb, NSPasteboardTypeFileURL)) {
+        NSString *path = [NSURL URLWithDataRepresentation:d relativeToURL:nil].filePathURL.path;
         if (path.length && ![path containsString:@"\n"]) [paths addObject:path];
     }
     return [paths componentsJoinedByString:@"\n"];
@@ -56,10 +88,10 @@ uint64_t bloodcast_picture_name(NSData *d) {
     return name ?: 1;
 }
 
-static void read_picture(BloodcastCopied *c, NSPasteboard *pb) {
-    NSData *d = [pb dataForType:NSPasteboardTypePNG];
+static void read_picture(BloodcastCopied *c, PasteboardRef pb) {
+    NSData *d = all_of(pb, NSPasteboardTypePNG).firstObject;
     if (!d) {
-        NSData *tiff = [pb dataForType:NSPasteboardTypeTIFF];
+        NSData *tiff = all_of(pb, NSPasteboardTypeTIFF).firstObject;
         if (tiff && tiff.length < kLargest) d = [[NSBitmapImageRep imageRepWithData:tiff] representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
     }
     if (!d.length || d.length > c->most) return;
@@ -74,9 +106,9 @@ static void read_picture(BloodcastCopied *c, NSPasteboard *pb) {
 }
 
 // How a text looks: eight bytes with the length of its HTML, that, and then its RTF. A long text is only a text.
-static NSData *style_of(NSPasteboard *pb, NSString *text) {
+static NSData *style_of(PasteboardRef pb, NSString *text) {
     if (!text.length || text.length > 100000) return nil;
-    NSData *html = [pb dataForType:NSPasteboardTypeHTML], *rtf = [pb dataForType:NSPasteboardTypeRTF];
+    NSData *html = all_of(pb, NSPasteboardTypeHTML).firstObject, *rtf = all_of(pb, NSPasteboardTypeRTF).firstObject;
     if (!html.length && !rtf.length) return nil;
     uint64_t size = html.length;
     NSMutableData *all = [NSMutableData dataWithBytes:&size length:sizeof size];
@@ -97,17 +129,23 @@ uint64_t bloodcast_clipboard_ready(int64_t stamp, uint64_t most) {
     c->most = most;
     c->since = CFAbsoluteTimeGetCurrent();
     c->count = NSPasteboard.generalPasteboard.changeCount;
+    NSString *name = NSPasteboard.generalPasteboard.name;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        PasteboardRef pb = NULL;
         @autoreleasepool {
-            NSPasteboard *pb = NSPasteboard.generalPasteboard;
-            if (has_files(pb)) c->files = files_on(pb);
-            else if (!(c->text = [pb stringForType:NSPasteboardTypeString]).length && c->most) read_picture(c, pb);
+            if (PasteboardCreate((__bridge CFStringRef)name, &pb) || !pb) pb = NULL;
+            else {
+                PasteboardSynchronize(pb);
+                if (has_files(pb)) c->files = files_on(pb);
+                else if (!(c->text = text_on(pb)).length && c->most) read_picture(c, pb);
+            }
         }
         c->done = true;
         __weak BloodcastCopied *read = c;
         dispatch_async(dispatch_get_main_queue(), ^{ bloodcast_wake_loop(); });
         // An app may take its time for this one, and only the history waits for it.
-        @autoreleasepool { c->style = c->text.length ? style_of(NSPasteboard.generalPasteboard, c->text) : nil; }
+        @autoreleasepool { c->style = pb && c->text.length ? style_of(pb, c->text) : nil; }
+        if (pb) CFRelease(pb);
         c->styled = true;
         dispatch_async(dispatch_get_main_queue(), ^{ bloodcast_wake_loop(); });
         // What nobody came for must not stay in memory.

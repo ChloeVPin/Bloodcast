@@ -149,6 +149,25 @@ int main(int count, char **args) {
         uint8_t large[5000];
         expect("a text that does not fit tells how long it is", ready(0) == 1 && bloodcast_clipboard_text(bloodcast_clipboard_stamp(), large, 4096) == 5000 && bloodcast_clipboard_text(bloodcast_clipboard_stamp(), large, sizeof large) == 5000);
 
+        // As AppKit reads them on the main thread.
+        [g_board clearContents];
+        [g_board writeObjects:@[@"five", @"six"]];
+        expect("two texts are one with two lines", [[g_board stringForType:NSPasteboardTypeString] isEqual:@"five\nsix"] && ready(0) == 1 && [took(bloodcast_clipboard_text) isEqual:@"five\nsix"]);
+        [g_board clearContents];
+        [g_board setData:[@"h\u00e9llo" dataUsingEncoding:NSUTF16LittleEndianStringEncoding] forType:@"public.utf16-plain-text"];
+        expect("a text of an old app is read", ready(0) == 1 && [took(bloodcast_clipboard_text) isEqual:@"h\u00e9llo"]);
+        [g_board clearContents];
+        [g_board writeObjects:@[[NSURL fileURLWithPath:@"/etc/hosts"], [NSURL fileURLWithPath:@"/usr/bin"]]];
+        expect("files are read", ready(0) == 1 && [took(bloodcast_clipboard_files) isEqual:@"/etc/hosts\n/usr/bin"]);
+        // There is one NSPasteboard for all threads. Used by two at once it crashes, sooner or later.
+        for (int i = 0; i < 1500; i++) {
+            copy([NSString stringWithFormat:@"%d", i]);
+            [g_board setData:html forType:NSPasteboardTypeHTML];
+            bloodcast_clipboard_ready(bloodcast_clipboard_stamp(), 1000);
+            for (int k = 0; k < 6; k++) [g_board availableTypeFromArray:@[NSPasteboardTypeRTF]], [g_board stringForType:NSPasteboardTypeString];
+        }
+        expect("reading beside the main thread disturbs nothing", ready(0) == 1 && [took(bloodcast_clipboard_text) isEqual:@"1499"]);
+
         int w = 2400, h = 1500;
         NSBitmapImageRep *made = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL pixelsWide:w pixelsHigh:h bitsPerSample:8 samplesPerPixel:4 hasAlpha:YES isPlanar:NO colorSpaceName:NSDeviceRGBColorSpace bytesPerRow:w * 4 bitsPerPixel:32];
         for (int i = 0; i < w * h * 4; i++) made.bitmapData[i] = i % 4 == 3 ? 255 : (uint8_t)(i / 97 + (i >> 13));
