@@ -63,6 +63,18 @@ WORKLOAD = """
     bench_wait(mut p, mut state, 150u64)
     std.sys.Stdio.eprintln("BC_END")
     if !acknowledged() { return 7u8 }
+
+    // One at a time, as a person opens it: the processor has slept meanwhile and has forgotten everything.
+    for i in 0u64..10u64 {
+        bench_wait(mut p, mut state, 100u64)
+        p.submitted = false
+        let begin = std.sys.Clock.now()
+        p.show(mut state)
+        let opened = std.sys.Clock.now() - begin
+        if !p.submitted { return 4u8 }
+        std.sys.Stdio.eprintln("BC_ALONE $opened")
+        p.hide(mut state)
+    }
 """
 
 

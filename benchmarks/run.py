@@ -39,10 +39,16 @@ def build(parent, name, revision):
 
 
 # What is measured again at a later start, which finds what the first one kept.
-LATER = ("launch_ms", "open_p95_ms", "search_p95_ms", "idle_mib")
+LATER = ("launch_ms", "open_alone_ms", "open_p95_ms", "search_p95_ms", "idle_mib", "round_mcycles")
 
 
-def measure(binary, home):
+# `leaks` takes half of the time of a round, and always finds the same.
+LEAK_ROUNDS = 2
+# Below this macOS had the processor at a low clock. Its fast cores do 3.2 GHz or more.
+SLOW_GHZ = 2.4
+
+
+def measure(binary, home, leaks):
     home.mkdir()
     env = {
         **os.environ,
@@ -52,10 +58,10 @@ def measure(binary, home):
         "BLOODCAST_VERIFY_DIR": str(home),
     }
 
-    def start():
-        return json.loads(run(sys.executable, "-B", HERE / "measure.py", binary, env=env))
+    def start(*how):
+        return json.loads(run(sys.executable, "-B", HERE / "measure.py", binary, *how, env=env))
 
-    first, later = start(), start()
+    first, later = start(*([] if leaks else ["--no-leaks"])), start("--no-leaks")
     return {**first, **{f"later_{key}": later[key] for key in LATER}, "later_cycles_ns": later["cycles_ns"]}
 
 
@@ -77,13 +83,13 @@ def benchmark(args, parent):
             order.append(names)
         for name in names:
             print(i or "warmup", name, file=sys.stderr, flush=True)
-            row = measure(binaries[name], parent / f"home-{i}-{name}")
+            row = measure(binaries[name], parent / f"home-{i}-{name}", 0 < i <= LEAK_ROUNDS)
             if i:
                 samples[name].append(row)
 
     medians = {
         name: {
-            key: statistics.median(row[key] for row in rows)
+            key: statistics.median(row[key] for row in rows if key in row)
             for key in rows[0]
             if not key.endswith("cycles_ns")
         }
@@ -107,6 +113,11 @@ def benchmark(args, parent):
             key: value - medians["base"][key]
             for key, value in medians["candidate"].items()
         },
+        # Times of one side with more of them than the other say nothing. `round_mcycles` still does.
+        "slow_rounds": {
+            name: sum(row["clock_ghz"] < SLOW_GHZ for row in rows)
+            for name, rows in samples.items()
+        },
         "samples": samples,
         "order": order,
     }
@@ -119,7 +130,7 @@ def main():
         "--candidate", default=os.environ.get("BENCH_CANDIDATE", "HEAD")
     )
     parser.add_argument(
-        "--rounds", type=int, default=os.environ.get("BENCH_ROUNDS", "6")
+        "--rounds", type=int, default=os.environ.get("BENCH_ROUNDS", "10")
     )
     args = parser.parse_args()
     if args.rounds < 2 or args.rounds % 2:

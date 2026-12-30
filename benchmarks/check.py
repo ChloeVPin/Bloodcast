@@ -14,6 +14,8 @@ def check(report):
         raise ValueError("unexpected execution order")
     for side in pair:
         rows = report["samples"][side]
+        if "slow_rounds" in report and report["slow_rounds"][side] != sum(row["clock_ghz"] < 2.4 for row in rows):
+            raise ValueError(f"{side}: wrong number of slow rounds")
         if len(rows) != rounds:
             raise ValueError(f"{side}: missing or extra samples")
         for row in rows:
@@ -26,6 +28,7 @@ def check(report):
             if "leaked_kib" in row:
                 if not math.isfinite(row["leaked_kib"]) or row["leaked_kib"] < 0:
                     raise ValueError(f"{side}: invalid leaks")
+            if "search_first_ms" in row:
                 first = sorted(row["cycles_ns"]["BC_SEARCH"][:10])
                 if row["search_first_ms"] != (first[4] + first[5]) / 2e6:
                     raise ValueError(f"{side}: wrong first searches")
@@ -48,8 +51,9 @@ def check(report):
             if not math.isclose(row["growth_mib"], row["end_mib"] - row["idle_mib"]):
                 raise ValueError(f"{side}: wrong footprint change")
         for key in rows[0].keys() - {"cycles_ns", "later_cycles_ns"}:
-            values = sorted(row[key] for row in rows)
-            mid = rounds // 2
+            # Leaks are counted in the first two rounds only.
+            values = sorted(row[key] for row in rows if key in row)
+            mid = len(values) // 2
             expected = (values[mid - 1] + values[mid]) / 2
             if not math.isfinite(expected) or report["median"][side][key] != expected:
                 raise ValueError(f"{side}: wrong {key} summary")
@@ -60,7 +64,13 @@ def check(report):
 
 if __name__ == "__main__":
     try:
-        check(json.load(sys.stdin))
+        report = json.load(sys.stdin)
+        check(report)
     except (KeyError, TypeError, ValueError) as error:
         sys.exit(f"Invalid report: {error}")
+    slow = report.get("slow_rounds")
+    if slow:
+        print(f"Rounds at a low clock: {slow['base']} of the base, {slow['candidate']} of the candidate")
+        if abs(slow["base"] - slow["candidate"]) > report["rounds"] // 5:
+            print("That is not alike: compare round_mcycles, and measure the times again")
     print("Verified cycles, medians, p95 and differences")
