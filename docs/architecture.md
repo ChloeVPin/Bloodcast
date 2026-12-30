@@ -117,6 +117,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `apple.blood` | Shortcuts of the Shortcuts app on a Mac: listing and running them |
 | `scripts.blood` | The user's scripts: the comments at their top, asking, running them |
 | `extensions.blood` | Extensions: what they say of themselves, what they print, and their rows. How they talk with Bloodcast: [extensions.md](extensions.md) |
+| `extension_reading.blood` | Reads those that are installed, a few at every turn once the first picture is there |
 | `talk.blood` | What an extension is told, what it wants first, what it may have, and when it is asked again |
 | `imports.blood` | Importing snippets and quicklinks: reading, what becomes of each, the preview |
 | `undo.blood` | Writing an import, and undoing it |

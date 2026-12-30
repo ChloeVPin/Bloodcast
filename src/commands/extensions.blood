@@ -5,7 +5,13 @@
 namespace bloodcast
 
 pub const EXTENSION_KEY: str = "ext:"
-priv const MOST_EXTENSIONS: u64 = 500
+/// As many as anybody could want, so that a folder of something else is not read for ever.
+priv const MOST_EXTENSIONS: u64 = 10000
+/// So many commands of extensions fit what is typed at most, the best of them. The empty search lists more.
+priv const MOST_FITTING: u64 = 100
+priv const MOST_LISTED: u64 = 500
+/// No score is higher, apart from an alias.
+priv const SCORES: u64 = 2048
 priv const MOST_EXTENDED: u64 = 1000
 /// A row has one thing that Return does and a menu for the others.
 const MOST_ACTS: u64 = 12
@@ -29,6 +35,11 @@ pub struct ExtensionCommand {
     pub live: bool = false
     pub quiet: bool = false
     pub filters: Vec<(str, str)> = []
+    /// Made once for the search, which goes through all commands at every letter: its key, what else finds it, and which letters
+    /// are in all of that, see `letters_in`.
+    pub key: str = ""
+    pub also: str = ""
+    pub letters: u64 = 0
 }
 
 @derive(Eq)
@@ -285,7 +296,12 @@ pub fn read_extension(id: str, text: str) -> Option<Extension> {
         }
     }
     if out.name.len() == 0u64 || out.commands.len() == 0u64 { return .None }
-    for c in mut out.commands { if c.icon.len() == 0u64 { c.icon = out.icon.clone() } }
+    for c in mut out.commands {
+        if c.icon.len() == 0u64 { c.icon = out.icon.clone() }
+        c.key = "$EXTENSION_KEY${out.id}/${c.id}"
+        c.also = plain("${out.name} ${c.about} ${c.words}")
+        c.letters = letters_in(c.name) | letters_in(c.also)
+    }
     .Some(out)
 }
 
@@ -391,18 +407,59 @@ fn act_menu(s: State, r: ExtensionRow) -> Vec<MenuItem> {
     out
 }
 
-/// The commands of all extensions.
-pub fn add_extensions(mut out: Vec<ResultItem>, s: State, f: Search) {
-    for e in s.extensions {
-        for c in e.commands {
-            let key = "$EXTENSION_KEY${e.id}/${c.id}"
-            let .Some(score) = rank(f, fit_score(f, s, c.name, "${e.name} ${c.about} ${c.words}"), -10, key) else { continue }
-            add(mut out, ResultItem {
-                kind: .Command, title: c.name.clone(), note: if e.name == c.name { "Extension" } else { e.name.clone() }, payload: c.icon.clone()
-                action: .Enter(ExtensionPlace { extension: e.id.clone(), command: c.id.clone(), title: c.name.clone(), quiet: c.quiet }), score, key, section: "Commands"
-            })
+/// The commands of extensions that fit, the best of them, or with `every` all.
+pub fn add_extensions(mut out: Vec<ResultItem>, s: State, f: Search, every: bool) {
+    let empty = f.q.len() == 0u64
+    let fits: Vec<(i64, u64, u64)> = []
+    let wanted = letters_in(f.q)
+    // A letter of another script is found in more than one way, and one that is wrong is not there.
+    if wanted == ALL_LETTERS || f.guess { wanted = 0 }
+    for i in 0..s.extensions.len() {
+        for n in 0..s.extensions[i].commands.len() {
+            let c = s.extensions[i].commands[n]
+            if (c.letters & wanted) != wanted && (f.aliases.len() == 0u64 || !f.aliases.contains(c.key)) { continue }
+            if rank(f, if empty { 0 } else { fit_score(f, s, c.name, c.also) }, -10, c.key) is .Some(score) { fits.push((score, i, n)) }
         }
     }
+    if !every {
+        // What is used is always there.
+        if empty && fits.len() > MOST_LISTED { for x in mut fits { if s.favorites.contains(s.extensions[x.1].commands[x.2].key) || f.heats.contains(s.extensions[x.1].commands[x.2].key) { x.0 = 1 } } }
+        keep_best(mut fits, if empty { MOST_LISTED } else { MOST_FITTING })
+    }
+    for (score, i, n) in fits {
+        let e = s.extensions[i]
+        let c = e.commands[n]
+        add(mut out, ResultItem {
+            kind: .Command, title: c.name.clone(), note: if e.name == c.name { "Extension" } else { e.name.clone() }, payload: c.icon.clone()
+            action: .Enter(ExtensionPlace { extension: e.id.clone(), command: c.id.clone(), title: c.name.clone(), quiet: c.quiet }), score: if empty { 0 } else { score }, key: c.key.clone(), section: "Commands"
+        })
+    }
+}
+
+priv fn score_place(score: i64) -> u64 { std.num.min<u64>(std.num.max<i64>(score, 0).to_u64(), SCORES - 1u64) }
+
+/// Keep the `most` with the highest score, in their order. Counting how many have each score is enough for that, and much faster than
+/// to sort thousands at every letter.
+priv fn keep_best(mut fits: Vec<(i64, u64, u64)>, most: u64) {
+    if fits.len() <= most { return }
+    let count: Vec<u64> = [0u64 for _ in 0..SCORES]
+    for x in fits { count[score_place(x.0)] += 1u64 }
+    // From the best down, until no more go in. Of the last score only the first ones do.
+    let least = SCORES
+    let room = most
+    while least > 0u64 && count[least - 1u64] <= room {
+        least -= 1u64
+        room -= count[least]
+    }
+    let out: Vec<(i64, u64, u64)> = []
+    for x in fits {
+        let at = score_place(x.0)
+        if at >= least { out.push(x) } else if at + 1u64 == least && room > 0u64 {
+            out.push(x)
+            room -= 1u64
+        }
+    }
+    fits = out
 }
 
 pub fn is_extension(item: ResultItem) -> bool { item.key.starts_with(EXTENSION_KEY) }
@@ -524,30 +581,6 @@ pub fn extension_empty(s: State) -> (str, str) {
     let q = s.query.trim()
     if q.len() > 0u64 && s.extending.told.nothing.len() == 0u64 { return ("No results", "Nothing here matches “${head_of(q, 30u64)}”") }
     (extension_place(s).title, s.extending.told.nothing.clone())
-}
-
-/// Load the extensions that are there. What is not whole adds a line to `problems`.
-pub fn load_extensions(mut problems: Vec<str>) -> Vec<Extension> needs { std.sys.Fs, std.sys.Env } {
-    let out: Vec<Extension> = []
-    let dir = own_path("extensions")
-    if dir.len() == 0u64 || !(std.sys.Fs.exists(dir) ?? false) { return out }
-    let entries: Vec<std.sys.DirEntry> = std.sys.Fs.list(dir) ?? []
-    for e in entries {
-        if out.len() >= MOST_EXTENSIONS { break }
-        if e.name.starts_with(".") || !(e.kind is .Dir | .Symlink) { continue }
-        let about = "$dir/${e.name}/about.txt"
-        let stat = try std.sys.Fs.stat(about)
-        let size: u64 = if stat is .Ok(st) { st.len } else { 0u64 }
-        let text: str = if size > 0u64 && size <= MOST_ABOUT { std.sys.Fs.read_text(about) ?? "" } else { "" }
-        if read_extension(e.name, text) is .Some(x) { if ["run", "recipe.txt"].any(|f| std.sys.Fs.exists("$dir/${e.name}/$f") ?? false) {
-            read_settings(mut x, load_text("$dir/${e.name}/settings.txt"), load_text("${own_path("secrets")}/${e.name}.txt"))
-            out.push(x)
-            continue
-        } }
-        problems.push("The extension “${head_of(e.name, 60u64)}” can’t be used")
-    }
-    out.sort_by { a, b => by_name(a.name, b.name) }
-    out
 }
 
 /// The question on screen, with whom it is for.

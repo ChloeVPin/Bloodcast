@@ -613,7 +613,7 @@ priv fn add_all(mut out: Vec<ResultItem>, s: State, f: Search, every: bool) {
     if every || s.prefs.commands {
         add_commands(mut out, s, f)
         add_scripts(mut out, s, f)
-        add_extensions(mut out, s, f)
+        add_extensions(mut out, s, f, every)
     }
     if every || s.prefs.shortcuts { add_shortcuts(mut out, s, f) }
     add_builtin(mut out, s, f)

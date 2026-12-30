@@ -13,12 +13,20 @@ pub enum Into {
     Script
 }
 
+/// An element that is being shown, and those around it.
+pub struct Here {
+    pub one: kit.Json
+    /// The names in it with tabs around them, once something in it is gone through. Then a name that it lacks is not looked for again and
+    /// again in what can be a whole answer.
+    pub names: str = ""
+}
+
 /// What a recipe can name: the parts of the answers, from the innermost list outwards, and what it called something.
 pub struct Known {
     pub ask: kit.Ask
     /// What the row before handed over, without the word that chose the block.
     pub value: str = ""
-    pub here: Vec<kit.Json> = []
+    pub here: Vec<Here> = []
     pub named: Vec<(str, kit.Json)> = []
     pub kept: Vec<Kept> = []
     /// The whole recipe, for the lists that it brings along.
@@ -199,11 +207,12 @@ priv fn text_part(text: str) -> kit.Json { kit.json(kit.in_json(text)) }
 pub fn part_at(k: Known, path: str) -> kit.Json {
     let first = (path.split(".")[0u64]).clone()
     let rest = if first.len() < path.len() { path[first.len() + 1u64..].clone() } else { "" }
-    if path == "." { return if k.here.len() > 0u64 { k.here[k.here.len() - 1u64].clone() } else { kit.json("") } }
+    if path == "." { return if k.here.len() > 0u64 { k.here[k.here.len() - 1u64].one.clone() } else { kit.json("") } }
     // What the recipe itself named comes before all that is always there.
     for i in 0u64..k.named.len() {
-        let (name, there) = k.named[k.named.len() - 1u64 - i].clone()
-        if name == first { return if rest.len() > 0u64 { there.at(rest) } else { there } }
+        // It can be a whole answer, so nothing of it is copied before it is the right one.
+        let nr = k.named.len() - 1u64 - i
+        if k.named[nr].0 == first { return if rest.len() > 0u64 { k.named[nr].1.at(rest) } else { k.named[nr].1.clone() } }
     }
     let special: Option<str> = match first {
         "typed" => Option.Some(k.ask.typed.trim().clone())
@@ -213,18 +222,20 @@ pub fn part_at(k: Known, path: str) -> kit.Json {
         "new" => if rest.starts_with("uuid") { Option.Some(uuid(k, rest)) } else { .None }
         "set" => Option.Some(kit.setting(k.ask, rest))
         "answer" => Option.Some(kit.answered(k.ask, rest))
-        "now" | "language" | "home" | "filter" | "clipboard" | "selection" => Option.Some(kit.fact(k.ask, first))
+        // With a path behind it, such as `home.runs`, it is a part of an answer.
+        "now" | "language" | "home" | "filter" | "clipboard" | "selection" => if rest.len() == 0u64 { Option.Some(kit.fact(k.ask, first)) } else { .None }
         _ => .None
     }
     if special is .Some(said) && !(rest.len() == 0u64 && said.len() == 0u64 && (first == "value" || first == "filter" || first == "answer")) { return text_part(said) }
     for i in 0u64..k.here.len() {
-        let one = k.here[k.here.len() - 1u64 - i].clone()
+        let nr = k.here.len() - 1u64 - i
+        if k.here[nr].names.len() > 0u64 && first.len() > 0u64 && !k.here[nr].names.contains("\t$first\t") { continue }
         // A line of text has columns, by their number.
         if i == 0u64 && (std.num.parse_u64(path) ?? 0u64) > 0u64 {
-            let line = one.text()
+            let line = k.here[nr].one.text()
             if line.len() > 0u64 { return text_part(piece(line, path, "\t")) }
         }
-        let found = one.at(path)
+        let found = k.here[nr].one.at(path)
         if found.there() { return found }
     }
     kit.json("")
@@ -300,6 +311,9 @@ priv fn iso(at: i64) -> str {
 }
 
 /// `said` after the step `name`.
+/// `\n` and `\t` stand for a new line and a tab, as everywhere.
+priv fn marks(with: str) -> str { with.replace("\\n", "\n").replace("\\t", "\t") }
+
 priv fn changed(a: kit.Ask, said: str, name: str, with: str) -> str {
     match name {
         "short" => kit.short(number(said).to_i64())
@@ -347,15 +361,17 @@ priv fn changed(a: kit.Ask, said: str, name: str, with: str) -> str {
         "trim" => said.trim().clone()
         "line" => if said.lines().len() > 0u64 { (said.lines()[0u64]).clone() } else { "" }
         "word" => piece(said, with, "\t")
-        "before" => said[0u64..std.text.find(said, with) ?? said.len()].clone()
-        "after" => if said.contains(with) { said[(std.text.find(said, with) ?? 0u64) + with.len()..].clone() } else { "" }
+        "before" => said[0u64..std.text.find(said, marks(with)) ?? said.len()].clone()
+        "after" => {
+            let mark = marks(with)
+            if said.contains(mark) { said[(std.text.find(said, mark) ?? 0u64) + mark.len()..].clone() } else { "" }
+        }
         "last" => {
-            let all = said.split(with)
+            let all = said.split(marks(with))
             all[all.len() - 1u64].clone()
         }
         "replace" => {
-            // `\n` and `\t` stand for a new line and a tab, as everywhere.
-            let written = with.replace("\\n", "\n").replace("\\t", "\t")
+            let written = marks(with)
             let cut = std.text.find(written, "=") ?? written.len()
             said.replace((written[0u64..cut]).clone(), if cut < written.len() { (written[cut + 1u64..]).clone() } else { "" })
         }

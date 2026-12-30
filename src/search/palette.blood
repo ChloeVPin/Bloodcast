@@ -339,6 +339,7 @@ pub struct State {
     pub scripts: Vec<Script> = []
     pub market: Market = Market {}
     pub extensions: Vec<Extension> = []
+    pub reading: Reading = Reading {}
     pub extending: Extending = Extending {}
     pub thinking: Thinking = Thinking {}
     pub waits: Waits = Waits {}
@@ -618,7 +619,6 @@ pub fn reload_files(mut s: State) needs { std.sys.Fs, std.sys.Env } {
     if s.prefs.currency != converts { switch_rates(mut s) }
     s.commands = load_commands(mut problems)
     s.scripts = load_scripts(mut problems)
-    s.extensions = load_extensions(mut problems)
     s.row_lines = lines_left(s, s.row_lines, false)
     s.snippets = load_snippets(mut problems)
     s.notes = Notes {}
@@ -627,6 +627,7 @@ pub fn reload_files(mut s: State) needs { std.sys.Fs, std.sys.Env } {
     // The palette may be open.
     if !s.prefs.paste { s.can_paste = false }
     drop_unwanted(mut s)
+    s.reading = begin_reading()
     rebuild_around(mut s)
 }
 
@@ -638,15 +639,6 @@ pub fn drop_unwanted(mut s: State) {
     change_clips(mut s) { mut items =>
         items.retain(|c| p.clipboard && (p.images || c.image.id == 0u64) && p.skip.find_index(|n| same_alias(skip_name(n), skip_name(c.from))) is .None)
     }
-}
-
-/// Whether result `i` opens a new section, and so has a header above it.
-pub fn starts_section(s: State, i: u64) -> bool {
-    i == 0u64 || s.results[i].section != s.results[i - 1u64].section
-}
-
-pub fn section_height(s: State, i: u64) -> f32 {
-    if !starts_section(s, i) { 0.0 } else if i == 0u64 { FIRST_SECTION_H } else { SECTION_H }
 }
 
 /// Report a result in the footer.

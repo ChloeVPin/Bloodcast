@@ -12,6 +12,20 @@ pub fn ascii_lower(b: u8) -> u8 {
     if b >= 65u8 && b <= 90u8 { b + 32u8 } else { b }
 }
 
+pub const ALL_LETTERS: u64 = 0xFFFFFFFFFFFFFFFF
+
+/// Which letters and digits `text` has, one bit for each. All bits when it has others, for they can be found in more than one way. A
+/// text that lacks one of those of what is typed can't fit it, and this says so without looking for it.
+pub fn letters_in(text: str) -> u64 {
+    let out: u64 = 0
+    for i in 0..text.len() {
+        let b = ascii_lower(text.byte(i))
+        if b >= 128u8 { return ALL_LETTERS }
+        if b >= 97u8 && b <= 122u8 { out = out | (1u64 << (b - 97u8).to_u64()) } else if b >= 48u8 && b <= 57u8 { out = out | (1u64 << (b - 22u8).to_u64()) }
+    }
+    out
+}
+
 /// Case-insensitive (ASCII) equality of `a` and `b`.
 pub fn eq_ci(a: str, b: str) -> bool {
     if a.len() != b.len() { return false }
