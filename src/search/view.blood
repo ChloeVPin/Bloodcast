@@ -755,3 +755,5 @@ fn draw(s: State, mut v: ui.View<Msg>) {
         draw_bubbles(s, mut v, melted)
     }
 }
+
+pub fn pin_label(s: State, item: ResultItem) -> str { if s.clipboard[item.source].pin > 0u64 { "Unpin" } else { "Pin" } }

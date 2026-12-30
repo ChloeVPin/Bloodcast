@@ -1239,8 +1239,6 @@ pub fn second_label(s: State, item: ResultItem) -> str {
 /// Whether `item` can be a favorite. A currency has a key only to remember its use: its answer goes with the question.
 priv fn can_favor(item: ResultItem) -> bool { item.key.len() > 0u64 && !item.key.starts_with(MONEY_KEY) }
 
-pub fn pin_label(s: State, item: ResultItem) -> str { if s.clipboard[item.source].pin > 0u64 { "Unpin" } else { "Pin" } }
-
 /// What is wanted again and again goes to the top: a copy in its history, everything else in the search.
 priv fn toggle_favorite(mut s: State, item: ResultItem) {
     if item.kind is .Clipboard {
