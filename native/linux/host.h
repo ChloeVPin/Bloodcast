@@ -24,6 +24,7 @@ uint64_t bloodcast_put_text(const char *text, uint8_t *out, size_t cap);
 void bloodcast_tell(const uint8_t *text, size_t len);
 // Shows it ourselves for `ms`, where the desktop has no notifications (say.c). And whether this process was started to.
 void bloodcast_say(const char *text, int32_t ms);
+void bloodcast_show_large(const uint8_t *bytes, size_t len);
 bool bloodcast_said(void);
 uint64_t bloodcast_run(uint64_t own_rights, uint64_t keep, const uint8_t *command, size_t len);
 // `english` in the user's language, see native/words.inc, as a string to free. scripts/texts.py finds the texts by this name.
@@ -143,6 +144,7 @@ char *bloodcast_word(size_t n);
 bool bloodcast_started_as(const char *word);
 // Whether this process was started to fetch something. If so, it has done so when this returns.
 bool bloodcast_fetched(void);
+bool bloodcast_altered(void);
 // The same for a process that has the graphics driver ready for the first opening, and the call that starts one.
 bool bloodcast_prepared(void);
 void bloodcast_prepare_soon(void);

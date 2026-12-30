@@ -1,6 +1,7 @@
 // Checks that a download ends at its limit, also when the server never says how much it sends. Nothing goes over the network: the server
 // is made up.
 #import "../../native/mac/shared.h"
+#import "../../native/mac/upload.h"
 #include <objc/runtime.h>
 #include <stdatomic.h>
 #include "stand_ins.inc"
@@ -26,6 +27,14 @@ enum { PART = 1 << 16, ENDS = 32 << 20 };
 - (void)startLoading {
     NSString *what = self.request.URL.path;
     long all = [what isEqual:@"/small"] || [what isEqual:@"/plain"] || [what isEqual:@"/gone"] ? 1000 : ENDS;
+    NSDictionary *letters = @{@"/named": @"text/html; charset=ISO-8859-15", @"/inside": @"text/html", @"/utf8": @"text/plain; charset=latin1", @"/unknown": @"text/plain; charset=nonsense", @"/picture": @"image/png"};
+    if (letters[what]) {
+        NSData *said = [what isEqual:@"/utf8"] ? [@"é€" dataUsingEncoding:NSUTF8StringEncoding] : [NSData dataWithBytes:"<meta charset='iso-8859-15'>\xA4\xE9" length:30];
+        [self.client URLProtocol:self didReceiveResponse:[[NSHTTPURLResponse alloc] initWithURL:self.request.URL statusCode:200 HTTPVersion:@"HTTP/1.1" headerFields:@{@"Content-Type": letters[what]}] cacheStoragePolicy:NSURLCacheStorageNotAllowed];
+        [self.client URLProtocol:self didLoadData:said];
+        [self.client URLProtocolDidFinishLoading:self];
+        return;
+    }
     if ([what isEqual:@"/moved"]) {
         NSURLRequest *next = [NSURLRequest requestWithURL:[NSURL URLWithString:@"https://else.where/small"]];
         NSHTTPURLResponse *r = [[NSHTTPURLResponse alloc] initWithURL:self.request.URL statusCode:302 HTTPVersion:@"HTTP/1.1" headerFields:@{@"Location": @"https://else.where/small"}];
@@ -80,6 +89,23 @@ static void check_wanted(void) {
         });
     for (int i = 0; i < 500 && left; i++) [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.01]];
     for (NSString *one in @[@"small 1000 200, ", @"gone -1 404, ", @"moved -1 30"]) check([all containsString:one], "what extensions want did not come as it should");
+}
+
+// What a site says in letters of its own comes in ours, and what is no text stays as it is.
+static void check_letters(void) {
+    NSData *(^said)(NSString *, NSString *) = ^(NSString *path, NSString *more) {
+        __block NSData *all;
+        bloodcast_ask_for([NSMutableURLRequest requestWithURL:[NSURL URLWithString:[@"https://made.up/" stringByAppendingString:path]]], nil, 1000, more, ^(NSData *data, NSInteger code, NSString *head) { (void)code, (void)head, all = data ?: NSData.data; });
+        for (int i = 0; i < 500 && !all; i++) [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.01]];
+        return all;
+    };
+    for (NSString *path in @[@"named", @"inside"]) {
+        NSString *text = [[NSString alloc] initWithData:said(path, @"text") encoding:NSUTF8StringEncoding];
+        check([text hasSuffix:@">€é"], "what was written in other letters was not turned into ours");
+        check(said(path, @"").length == 30, "what is kept as a file was changed");
+    }
+    check([[[NSString alloc] initWithData:said(@"utf8", @"text") encoding:NSUTF8StringEncoding] isEqual:@"é€"], "a site that says the wrong name was believed");
+    check(said(@"unknown", @"text").length == 30 && said(@"picture", @"text").length == 30, "something that nobody can read was changed");
 }
 
 static void check_pictures(void) {
@@ -158,7 +184,7 @@ int main(void) {
         check(get(@"/long", 1 << 20) == -1 && g_sent < 8 << 20, "a server that says how much it sends was listened to");
         check(get(@"/endless", 1 << 20) == -1 && g_sent < 8 << 20, "a server that sends on and on was listened to");
     }
-    @autoreleasepool { check_wanted(); check_pictures(); check_drawings(); check_long_drawings(); }
+    @autoreleasepool { check_wanted(); check_letters(); check_pictures(); check_drawings(); check_long_drawings(); }
     if (!g_failed) puts("fetch ok");
     return g_failed;
 }

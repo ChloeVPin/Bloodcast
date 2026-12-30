@@ -36,11 +36,11 @@ void bloodcast_arrive(void) {
     ended(NULL);
 }
 
-void bloodcast_say(const char *text, int32_t ms) {
+static void say_as(const char *text, int32_t ms, char *how) {
     bloodcast_arrive();
     int ends[2];
     if (pipe2(ends, O_CLOEXEC)) return;
-    char for_ms[16], *argv[] = { "bloodcast", "--say", for_ms, NULL };
+    char for_ms[16], *argv[] = { "bloodcast", "--say", for_ms, how, NULL };
     snprintf(for_ms, sizeof for_ms, "%d", ms);
     // Others may read a program's arguments, but not this.
     setenv("BLOODCAST_SAYS", text, 1);
@@ -54,6 +54,15 @@ void bloodcast_say(const char *text, int32_t ms) {
     ends_with = ends[0];
     if (ok) bloodcast_watch(ends_with, ended, NULL);
     else close(ends_with), saying = 0;
+}
+
+void bloodcast_say(const char *text, int32_t ms) { say_as(text, ms, NULL); }
+
+// Shows it as large as it fits, for a while or until Bloodcast opens again.
+void bloodcast_show_large(const uint8_t *bytes, size_t len) {
+    char *text = bloodcast_text_of(bytes, len);
+    say_as(text, 20000, "large");
+    free(text);
 }
 
 // --- In the process beside it: what it looks like
@@ -101,7 +110,83 @@ static float inside(const Picture *p, int32_t x, int32_t y, float in) {
     return cover < 0 ? 0 : cover > 1 ? 1 : cover;
 }
 
+// --- Very large
+
+#define LARGE_ACROSS 1100
+#define LARGE_DOWN 600
+#define MOST_LINES 24
+
+typedef struct { const char *text; uint32_t len; float width; } Row;
+
+static float width_of(const char *text, size_t len, uint32_t size, float scale) {
+    uint32_t count = 0;
+    float width = 0;
+    return len && bloodcast_text_shape(FACE, size, scale, (const uint8_t *)text, (uint32_t)len, &count, &width) ? width : 0;
+}
+
+// Parts `text` into lines that have room at this size, whole words each. Returns how many there are, or 0 when a word is too long.
+static int rows_at(const char *text, uint32_t size, float scale, Row rows[MOST_LINES]) {
+    int n = 0;
+    for (const char *at = text; *at;) {
+        size_t line = strcspn(at, "\n"), whole = 0;
+        float width = 0;
+        for (size_t to = 0; to < line;) {
+            size_t next = to + strspn(at + to, " ");
+            next += strcspn(at + next, " \n");
+            float w = width_of(at, next, size, scale);
+            if (w > LARGE_ACROSS * scale) break;
+            whole = to = next, width = w;
+        }
+        if ((line && !whole) || n == MOST_LINES) return 0;
+        rows[n++] = (Row){ at, (uint32_t)whole, width };
+        at += whole;
+        at += *at == '\n' ? 1 : strspn(at, " ");
+    }
+    return n;
+}
+
+static Picture draw_large(const char *text, float scale) {
+    static const uint32_t sizes[] = { 280, 220, 170, 130, 100, 76, 58, 44, 32, 24 };
+    Row rows[MOST_LINES];
+    FontMetrics m;
+    int n = 0;
+    uint32_t size = 0;
+    for (size_t i = 0; i < sizeof sizes / sizeof *sizes && !n; i++) {
+        size = sizes[i] * 16;
+        if (!bloodcast_text_font(FACE, size, scale, &m)) return (Picture){};
+        n = rows_at(text, size, scale, rows);
+        if ((float)n * m.line > LARGE_DOWN * scale) n = 0;
+    }
+    if (!n) return (Picture){};
+    float width = 0, in = 40 * scale, round = 28 * scale;
+    for (int i = 0; i < n; i++) if (rows[i].width > width) width = rows[i].width;
+    Picture p = { (int32_t)ceilf(width + 2 * in), (int32_t)ceilf((float)n * m.line + 1.2f * in), NULL };
+    p.argb = calloc((size_t)p.w * (size_t)p.h, 4);
+    if (!p.argb) return p;
+    for (int32_t y = 0; y < p.h; y++) for (int32_t x = 0; x < p.w; x++) {
+        float cx = (float)x + 0.5f, cy = (float)y + 0.5f, dx = fmaxf(fmaxf(round - cx, cx - ((float)p.w - round)), 0), dy = fmaxf(fmaxf(round - cy, cy - ((float)p.h - round)), 0);
+        float cover = fminf(fmaxf(round - sqrtf(dx * dx + dy * dy) + 0.5f, 0), 1);
+        uint32_t grey = (uint32_t)lroundf(cover * 16);
+        p.argb[y * p.w + x] = (uint32_t)lroundf(cover * 235) << 24 | grey << 16 | grey << 8 | grey;
+    }
+    for (int i = 0; i < n; i++) {
+        uint32_t count = 0;
+        const Shaped *made = rows[i].len ? bloodcast_text_shape(FACE, size, scale, (const uint8_t *)rows[i].text, rows[i].len, &count, &width) : NULL;
+        Shaped *all = made && count ? malloc(count * sizeof *all) : NULL;
+        if (!all) continue;
+        memcpy(all, made, count * sizeof *all);
+        float pen = roundf(((float)p.w - rows[i].width) / 2);
+        int32_t base = (int32_t)lroundf(0.6f * in + (float)i * m.line + (m.line - m.ascent - m.descent) / 2 + m.ascent);
+        for (uint32_t k = 0; k < count; k++) put_glyph(&p, &all[k], &pen, base);
+        free(all);
+    }
+    return p;
+}
+
+static bool is_large(void) { return bloodcast_word(3) && !strcmp(bloodcast_word(3), "large"); }
+
 static Picture draw(const char *text, float scale) {
+    if (is_large()) return draw_large(text, scale);
     uint32_t count = 0;
     float width = 0, room = WIDEST * scale;
     FontMetrics m;
@@ -192,8 +277,10 @@ static bool say_on_wayland(void) {
     surface = wl_compositor_create_surface(compositor);
     layer = zwlr_layer_shell_v1_get_layer_surface(shell, surface, NULL, ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY, "bloodcast-says");
     zwlr_layer_surface_v1_add_listener(layer, &layer_events, NULL);
-    zwlr_layer_surface_v1_set_anchor(layer, ZWLR_LAYER_SURFACE_V1_ANCHOR_BOTTOM);
-    zwlr_layer_surface_v1_set_margin(layer, 0, 0, FROM_BOTTOM, 0);
+    if (!is_large()) {
+        zwlr_layer_surface_v1_set_anchor(layer, ZWLR_LAYER_SURFACE_V1_ANCHOR_BOTTOM);
+        zwlr_layer_surface_v1_set_margin(layer, 0, 0, FROM_BOTTOM, 0);
+    }
     // Clicks go through it.
     struct wl_region *nothing = wl_compositor_create_region(compositor);
     wl_surface_set_input_region(surface, nothing);
@@ -218,10 +305,11 @@ static bool say_on_x(void) {
     bool clear = bloodcast_x_place(&scale, &on, &visual, &depth);
     Picture p = draw(said, scale);
     if (!p.argb) return false;
+    int32_t down = is_large() ? (on.height - p.h) / 2 : on.height - p.h - (int32_t)(FROM_BOTTOM * scale);
     xcb_window_t window = xcb_generate_id(x);
     xcb_colormap_t colors = xcb_generate_id(x);
     xcb_create_colormap(x, XCB_COLORMAP_ALLOC_NONE, colors, bloodcast_x_root(), visual);
-    xcb_create_window(x, depth, window, bloodcast_x_root(), (int16_t)(on.x + (on.width - p.w) / 2), (int16_t)(on.y + on.height - p.h - (int32_t)(FROM_BOTTOM * scale)), (uint16_t)p.w, (uint16_t)p.h, 0,
+    xcb_create_window(x, depth, window, bloodcast_x_root(), (int16_t)(on.x + (on.width - p.w) / 2), (int16_t)(on.y + down), (uint16_t)p.w, (uint16_t)p.h, 0,
         XCB_WINDOW_CLASS_INPUT_OUTPUT, visual, XCB_CW_BACK_PIXEL | XCB_CW_BORDER_PIXEL | XCB_CW_OVERRIDE_REDIRECT | XCB_CW_COLORMAP, (uint32_t[]){ 0, 0, 1, colors });
     xcb_atom_t kind = bloodcast_x_atom("_NET_WM_WINDOW_TYPE_NOTIFICATION");
     xcb_change_property(x, XCB_PROP_MODE_REPLACE, window, bloodcast_x_atom("_NET_WM_WINDOW_TYPE"), XCB_ATOM_ATOM, 32, 1, &kind);

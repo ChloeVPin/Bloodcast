@@ -40,3 +40,14 @@ test "what is no YAML is nothing, and one that would grow without an end is give
     for i in 0u64..300u64 { steps.push("${" ".repeat(i)}a:\n") }
     assert !yaml(steps).there()
 }
+
+test "a list in brackets over many rows is read once" {
+    let rows = "a: [\n"
+    for i in 0u64..20000u64 { rows.push("  {n: $i},\n") }
+    assert yaml("${rows}] # all\n").list("a").len() == 20000u64
+    assert yaml("a: [\n  [1],\n  {b: 'c d'}\n  ]\nb: \"x\n  y\"\n").written() == "{\"a\":[[1],{\"b\":\"c d\"}],\"b\":\"x y\"}"
+    // One where every row could be the last is given up.
+    let more = "a: [\n"
+    for _ in 0u64..60000u64 { more.push("  [1] # x\n") }
+    assert !yaml(more).there()
+}

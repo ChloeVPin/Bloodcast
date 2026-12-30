@@ -61,17 +61,19 @@ fn send_wants(mut s: State, t: Thinking) needs { Native, std.sys.Clock, std.sys.
         let .Some(w) = filled_want(whole, t.wants[i], known) else { return refuse_wants(mut s, t) }
         filled.push(w)
     }
+    if speaks_twice(filled) { return refuse_wants(mut s, t) }
     let own = "${s.own_dir}/extensions/${e.id}"
     let pieces: Vec<str> = []
     for w in filled {
-        let .Some(all) = sent_pieces(e, w, s.home, own, t.files) else { return refuse_wants(mut s, t) }
+        let .Some(all) = if w.kind is .Image { altering_parts(s, e, w, t.files) } else { sent_pieces(e, w, s.home, own, t.files) } else { return refuse_wants(mut s, t) }
         if !may_send(e, w, t.rests) { return refuse_wants(mut s, t) }
         pieces.push(all)
     }
-    let next = Thinking { since: std.sys.Clock.now(), held: false, ..t.clone() }
+    let next = Thinking { since: std.sys.Clock.now(), held: false, heavy: t.heavy || filled.any(|w| w.most > 0u64), ..t.clone() }
     if next.talk == 0u64 { next.talk = Native.talk_open() }
     let folder = "$own/kept"
-    if pieces.any(|p| p.len() > 0u64) && t.asked.len() == 0u64 && is_extending(s) { say(mut s, SENDING) }
+    if filled.any(|w| w.parts.len() > 0u64) && t.asked.len() == 0u64 && is_extending(s) { say(mut s, SENDING) }
+    if filled.any(|w| w.most > 0u64) && is_extending(s) { say(mut s, "Loading…") }
     for k in 0..filled.len() {
         let w = filled[k]
         // One that is asked again answers in its old place.
@@ -79,10 +81,17 @@ fn send_wants(mut s: State, t: Thinking) needs { Native, std.sys.Clock, std.sys.
         match w.kind {
             .Fetch => if pieces[k].len() > 0u64 { Native.talk_send(next.talk, "${w.what}\0${w.method}\0${std.text.join(w.with, "\n")}\0\0$folder\0${w.save}\0$own\0${beside_answer(w, pin_for(w, secrets))}\0${pieces[k]}") } else { Native.talk_fetch(next.talk, "${w.what}\0${w.method}\0${std.text.join(w.with, "\n")}\0${w.body}\0$folder\0${w.save}\0${beside_answer(w, pin_for(w, secrets))}\0") }
             .Tool => Native.talk_tool(next.talk, "$folder\0${w.body}\0${w.what}\0${ended(w.with)}")
+            .Image => Native.talk_image(next.talk, pieces[k])
+            .Line => Native.talk_line(next.talk, "${w.what}\0${w.method}\0${ended(w.with)}")
             .Script => Native.talk_script(next.talk, "${w.what}\0${ended([n[4u64..].clone() for n in e.needs if n.starts_with("app ")])}")
         }
     }
     s.thinking = next
+}
+
+/// Whether `t` loads a large list that is still wanted: the search may be closed by now, but nothing else waits for its turn.
+pub fn goes_on_loading(s: State, t: Thinking, open: bool) -> bool {
+    t.heavy && t.asked.len() > 0u64 && (!open || (s.extending.errand is .None && extension_place(s).extension == t.extension))
 }
 
 /// Texts with a zero byte after each.

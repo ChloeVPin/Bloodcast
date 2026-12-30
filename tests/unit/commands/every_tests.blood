@@ -58,6 +58,18 @@ test "no script runs while nobody is there, and all else does" {
     for w in read_wants("run git\nfetch https://a.example/\n") { assert may_send(e, w, true) }
 }
 
+test "a new background comes by itself only where that was allowed" {
+    let s = watchers("@every yes\n")
+    s.own_dir = "/Users/jo/.bloodcast"
+    heard_resting(mut s, "one", "wallpaper a.jpg\nsay Done\n", 0u64)
+    assert s.delivery.backdrop == "" && s.told == "one: Done"
+    s.told = ""
+    s.extensions[0].needs.push("wallpaper")
+    for bad in ["../a.jpg", "/etc/a.jpg", ""] { heard_resting(mut s, "one", "wallpaper $bad\n", 0u64); assert s.delivery.backdrop == "" }
+    heard_resting(mut s, "one", "wallpaper a.jpg\nsay Done\n", 0u64)
+    assert s.delivery.backdrop.ends_with("/one/kept\na.jpg") && s.told == ""
+}
+
 test "the menu turns it on and off, and to forget addresses leaves it alone" {
     let s = watchers("@every yes\n")
     let items: Vec<MenuItem> = []
