@@ -175,7 +175,7 @@ fn draw_setup(s: State, mut v: ui.View<Msg>) {
     let more = s.more_contrast
     let ink = ink_of(base, 1.0, if more { 1.0 } else { 0.92 })
     let soft = if more { ink_of(base, 0.72, 0.80) } else { ink_of(base, 0.36, 0.60) }
-    let quiet = if more { ink_of(base, 0.42, 0.68) } else { ink_of(base, 0.16, 0.50) }
+    let quiet = quiet_ink(s, base)
     let over = wash(base, 0.024, 0.05)
     let scrim = if s.native_glass || s.os is .Linux { ui.Color.clear() } else if base is .Dark { ui.Color.srgb(14u8, 11u8, 11u8, scrim_alpha(s)) } else { ui.Color.srgb(248u8, 247u8, 248u8, scrim_alpha(s)) }
     // Each step rises a little as it comes in.

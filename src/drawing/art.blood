@@ -156,8 +156,10 @@ pub fn glyph_row(name: str) -> ArtSpec { ArtSpec { size: ROW_ICON, ..glyph(name,
 pub fn more_art() -> ArtSpec { glyph("more", 16.0, INK_GLYPH) }
 /// On the pill that tells of a newer version: it leads out of the app.
 pub fn update_art(s: State) -> ArtSpec { ArtSpec { size: 12.0, ..glyph(if s.tongue.right { "out-left" } else { "out" }, 16.0, INK_GLYPH) } }
+/// Whether the sign of the view leads one step back: something has taken its place, or a row in it led on.
+pub fn leads_back(s: State) -> bool { is_busy(s) || s.market.review is .Some(_) || (is_extending(s) && s.extending.way.len() > 1u64) }
 /// At the start of the search field: the sign of the view, which lists them all, or the way back out of a question or a command.
-pub fn lead_art(s: State) -> ArtSpec { ArtSpec { size: 24.0, stands: if is_busy(s) { .Middle } else if s.tongue.right { .Right } else { .Left }, off: LEAD_OUT, ..glyph(if is_busy(s) { if s.tongue.right { "back-right" } else { "back" } } else { what_symbol(s) }, 20.0, INK_SOFT) } }
+pub fn lead_art(s: State) -> ArtSpec { ArtSpec { size: 24.0, stands: if leads_back(s) { .Middle } else if s.tongue.right { .Right } else { .Left }, off: LEAD_OUT, ..glyph(if leads_back(s) { if s.tongue.right { "back-right" } else { "back" } } else { what_symbol(s) }, 20.0, INK_SOFT) } }
 pub fn empty_art(s: State) -> ArtSpec { ArtSpec { size: 40.0, ..glyph(what_symbol(s), 32.0, INK_FAINT) } }
 
 /// The sign of the view, or of what has taken its place.

@@ -56,6 +56,8 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `past.blood` | The searches before, which Up brings back |
 | `filter.blood` | Narrowing the search or a view to one kind: the button in the field and its menu |
 | `ending.blood` | What the empty search field says, and the rest of the selected name behind what is typed |
+| `vacant.blood` | What a view says while it has nothing to show: something is still to come, there is nothing, or it failed |
+| `trial.blood` | Two looks to try out, off unless `settings.txt` says `trial = letters, place` |
 | `habits.blood` | Learned ranking and favorites |
 | `search.blood` | Fuzzy matching |
 | `phrases.blood` | Small sentences such as `quit safari` or `volume 30` |

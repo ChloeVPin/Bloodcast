@@ -225,9 +225,19 @@ pub fn market_filters(s: State) -> Vec<(str, str)> {
 pub fn market_empty(s: State) -> str {
     if s.market.catalog.entries.len() > 0u64 { return "No results" }
     if s.market.failed { return "Unavailable" }
-    if s.market.place.len() == 0u64 { return "The marketplace opens soon" }
-    if !(s.market.work is .Idle) { return "Loading…" }
-    "No results"
+    if s.market.place.len() == 0u64 { "The marketplace opens soon" } else { "No results" }
+}
+
+/// Whether the list is still to come. It is asked for a moment after the view opens.
+pub fn market_pending(s: State) -> bool { s.mode is .Market && s.market.catalog.entries.len() == 0u64 && (s.market.work is .Read | .Fetch || !s.market.opened && !s.sandbox) }
+
+pub fn market_failed(s: State) -> bool { s.market.failed && s.market.catalog.entries.len() == 0u64 }
+
+/// Ask for the list at once, however short ago that failed.
+fn market_again(mut s: State) {
+    s.market.next = 0
+    s.market.opened = false
+    s.market.failed = false
 }
 
 /// How well `q` finds an entry, or `-1`. Each of its words has to be there, in any order, and those that are all in
