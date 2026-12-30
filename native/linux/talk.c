@@ -16,7 +16,8 @@ typedef struct Answer {
     Tool *tool;
     int folder, error;
     char *save;
-    Text body;
+    // What came, or what was said when it was refused, and the headers that were asked for, a line each.
+    Text body, head;
 } Answer;
 
 typedef struct Talk {
@@ -64,11 +65,35 @@ uint64_t bloodcast_talk_failed(uint64_t talk, uint64_t at) {
     return !a || a->pending ? 1 : (uint64_t)-a->error;
 }
 
+static uint64_t copied(const Text *t, uint8_t *out, size_t cap) {
+    if (t->len > cap) return 0;
+    if (t->len) memcpy(out, t->data, t->len);
+    return t->len;
+}
+
+// What came there, or what was said when it was refused.
 uint64_t bloodcast_talk_read(uint64_t talk, uint64_t at, uint8_t *out, size_t cap) {
     Answer *a = answer_at(talk, at);
-    if (!a || a->pending || a->error || a->body.len > cap) return 0;
-    if (a->body.len) memcpy(out, a->body.data, a->body.len);
-    return a->body.len;
+    return !a || a->pending ? 0 : copied(&a->body, out, cap);
+}
+
+uint64_t bloodcast_talk_head(uint64_t talk, uint64_t at, uint8_t *out, size_t cap) {
+    Answer *a = answer_at(talk, at);
+    return !a || a->pending ? 0 : copied(&a->head, out, cap);
+}
+
+static void replace(Text *t, const uint8_t *bytes, size_t len) {
+    free(t->data);
+    *t = (Text){};
+    if (len) bloodcast_add_bytes(t, bytes, len);
+}
+
+// The program is told these in place of what was said with a refusal.
+void bloodcast_talk_change(uint64_t talk, uint64_t at, const uint8_t *head, size_t head_len, const uint8_t *body, size_t len) {
+    Answer *a = answer_at(talk, at);
+    if (!a || a->pending) return;
+    replace(&a->head, head, head_len);
+    if (a->error) replace(&a->body, body, len);
 }
 
 // What is wanted next answers at the place `at`, in place of what came there.
@@ -81,6 +106,7 @@ static void drop(Answer *a) {
     if (a->folder >= 0) close(a->folder);
     free(a->save);
     free(a->body.data);
+    free(a->head.data);
     free(a);
 }
 
@@ -108,8 +134,8 @@ static Answer *place(uint64_t talk) {
     if (t->redo) {
         Answer *old = t->redo;
         t->redo = NULL;
-        free(old->body.data);
-        old->body = (Text){};
+        replace(&old->body, NULL, 0);
+        replace(&old->head, NULL, 0);
         old->error = -1;
         return old;
     }
@@ -202,6 +228,17 @@ static void fill(Text *body, int code, void *data) {
     if (a->folder >= 0) close(a->folder), a->folder = -1;
 }
 
+// The same for what a site said, with `head` bytes of headers behind it.
+static void answered(Text *body, size_t head, int code, void *data) {
+    Answer *a = data;
+    if (a->discarded) { drop(a); return; }
+    body->len -= head;
+    if (head) replace(&a->head, (uint8_t *)body->data + body->len, head);
+    bool refused = code >= 300 && body->len;
+    fill(body, code, a);
+    if (refused) replace(&a->body, (uint8_t *)body->data, body->len);
+}
+
 // Where the answer is kept, when it is to be a file. Returns false when it can't be one.
 static bool to_file(Answer *a, char *const *p) {
     if (!*p[5]) return true;
@@ -213,24 +250,28 @@ static bool to_file(Answer *a, char *const *p) {
     return true;
 }
 
+// A seventh part says what else is wanted (talk.h).
 void bloodcast_talk_fetch(uint64_t talk, const uint8_t *bytes, size_t len) {
     Answer *a = place(talk);
-    char *p[7];
-    if (!a || parts_of(bytes, len, p, 6) != 6 || !to_file(a, p)) return;
+    char *p[8];
+    size_t count = a ? parts_of(bytes, len, p, 7) : 0;
+    if (count < 6 || !to_file(a, p)) return;
     a->pending = true;
-    bloodcast_fetch_for(p, MOST_CAME, fill, a);
+    p[4] = count > 6 ? p[6] : "";
+    bloodcast_ask_for(p, 5, MOST_CAME, answered, a);
 }
 
-// After the six parts come the folder of the extension, and four for each piece (sent.h).
+// After the six parts come the folder of the extension, what else is wanted, and four for each piece (sent.h).
 void bloodcast_talk_send(uint64_t talk, const uint8_t *bytes, size_t len) {
     Answer *a = place(talk);
-    char *p[104];
-    size_t count = a ? parts_of(bytes, len, p, 103) : 0;
-    if (count < 11 || !to_file(a, p)) return;
+    char *p[105], *own;
+    size_t count = a ? parts_of(bytes, len, p, 104) : 0;
+    if (count < 12 || !to_file(a, p)) return;
     a->pending = true;
-    // What is left out is the body, the folder and the name.
-    p[4] = p[1], p[5] = p[2], p[3] = p[0];
-    bloodcast_send_for(p + 3, count - 3, MOST_CAME, fill, a);
+    // What is left out is the folder and the name.
+    own = p[6], p[6] = p[7], p[7] = own;
+    p[5] = p[3], p[4] = p[2], p[3] = p[1], p[2] = p[0];
+    bloodcast_ask_for(p + 2, count - 2, MOST_CAME, answered, a);
 }
 
 void bloodcast_talk_tool(uint64_t talk, const uint8_t *bytes, size_t len) {
@@ -249,17 +290,23 @@ void bloodcast_talk_script(uint64_t talk, const uint8_t *bytes, size_t len) {
     place(talk); // There is no AppleScript on Linux.
 }
 
+// Before each part a line with its length. For one that failed its number comes first, and the length only when something was said. The
+// headers that were asked for stand before it, with their length behind the word.
 // Write directly to the input file. Six answers in each of eight rounds can be a lot to copy again.
-static bool part(int fd, const void *bytes, size_t len, int error) {
-    char line[32];
-    int n = snprintf(line, sizeof line, "%lld\n", error ? (long long)error : (long long)len);
-    return write_all(fd, line, (size_t)n) && (error || write_all(fd, bytes, len));
+static bool part(int fd, const void *bytes, size_t len, int error, Text head) {
+    char line[100];
+    int n = 0;
+    if (error) n = snprintf(line, sizeof line, "%d", error);
+    if (!error || len) n += snprintf(line + n, sizeof line - (size_t)n, error ? " %zu" : "%zu", len);
+    if (head.len) n += snprintf(line + n, sizeof line - (size_t)n, " headers %zu", head.len);
+    line[n++] = '\n';
+    return write_all(fd, line, (size_t)n) && write_all(fd, head.data, head.len) && write_all(fd, bytes, len);
 }
 
 static bool told(int in, Talk *t, const uint8_t *facts, size_t len) {
-    if (!part(in, facts, len, 0)) return false;
+    if (!part(in, facts, len, 0, (Text){})) return false;
     for (Answer *a = t ? t->first : NULL; a; a = a->next) {
-        if (!part(in, a->body.data, a->body.len, a->error)) return false;
+        if (!part(in, a->body.data, a->body.len, a->error, a->head)) return false;
     }
     return lseek(in, 0, SEEK_SET) == 0;
 }

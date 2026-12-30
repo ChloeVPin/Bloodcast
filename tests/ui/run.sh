@@ -30,9 +30,11 @@ else
     service=$!
     trap 'kill $service; wait $service 2>/dev/null || true; rm -rf "$tmp"' EXIT
     while [ ! -s "$tmp/port" ]; do kill -0 $service; sleep 0.05; done
-    days="$tmp/home/.bloodcast/extensions/days"
-    mkdir -p "$days" "$tmp/home/Documents"
-    for file in about.txt recipe.txt; do sed "s/PORT/$(cat "$tmp/port")/" "tests/ui/days/$file" > "$days/$file"; done
+    mkdir -p "$tmp/home/Documents"
+    for one in days tester; do
+        mkdir -p "$tmp/home/.bloodcast/extensions/$one"
+        for file in about.txt recipe.txt; do sed "s/PORT/$(cat "$tmp/port")/" "tests/ui/$one/$file" > "$tmp/home/.bloodcast/extensions/$one/$file"; done
+    done
     echo "a leaf" | tr -d '\n' > "$tmp/home/Documents/leaf.txt"
     HOME="$tmp/home" CFFIXED_USER_HOME="$tmp/home" BLOODCAST_SERVICE=$(cat "$tmp/port") BLOODCAST_HEADLESS=1 BLOODCAST_VERIFY_DIR="$frames" "$tmp/verify" "$app" "$frames"
 fi

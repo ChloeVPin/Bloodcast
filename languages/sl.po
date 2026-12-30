@@ -1625,7 +1625,7 @@ msgstr "Pogledi"
 msgid "Could not be saved. What you typed is still here"
 msgstr "Shranjevanje ni uspelo. Kar ste vnesli, je še vedno tukaj"
 
-#. Do what the user did. `cell` is how far one letter goes, as only what draws it knows.
+#. Do what the user did. `cell` is how far one letter goes.
 #, fuzzy
 msgid "Commands and links"
 msgstr "Ukazi in povezave"
@@ -1868,6 +1868,28 @@ msgstr "Priprava na branje besedila"
 msgid "Reading text, {1} left"
 msgstr "Branje besedila, še {1}"
 
+#. For the menu of an extension.
+msgid "Stop Running in the Background"
+msgstr "Ne zaganjaj več v ozadju"
+
+#. For the menu of an extension.
+msgid "Run in the Background"
+msgstr "Zaganjaj v ozadju"
+
+#. Turn it on or off, once that was chosen.
+msgid "It runs in the background now"
+msgstr "Zdaj deluje v ozadju"
+
+#. Turn it on or off, once that was chosen.
+msgid "It runs only when you open it"
+msgstr "Deluje le, ko ga odprete"
+
+#. Turn it on or off, once that was chosen.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "Shranjevanje v {1} ni uspelo"
+
 #. A heading for examples of what can be typed: sums, units, dates
 #, fuzzy
 msgid "Answers"
@@ -2073,6 +2095,11 @@ msgstr "Vodnik za Bloodcast"
 msgid "Everything it can do, on GitHub"
 msgstr "Vse, kar zna, na GitHubu"
 
+#. Read `many` more. Whether that were the last ones.
+#. {1} is a name or a text of the user’s, left as it is: head_of(name, 60u64)
+msgid "The extension “{1}” can’t be used"
+msgstr "Razširitve »{1}« ni mogoče uporabiti"
+
 #. End a menu with the way to the settings of the extension that `p` is in, if it has any.
 #, fuzzy
 msgid "Settings"
@@ -2092,12 +2119,6 @@ msgstr "Odstrani"
 msgid "Get it at {1}"
 msgstr "Pridobi na {1}"
 
-#. Keep what was answered, and use it from now on.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not save to {1}"
-msgstr "Shranjevanje v {1} ni uspelo"
-
 #. A key that goes to the next part of the notes
 #, fuzzy
 msgid "Next Part"
@@ -2114,7 +2135,15 @@ msgstr "Mape"
 msgid "Could not finish with “{1}”"
 msgstr "»{1}« ni bilo mogoče dokončati"
 
-#. The commands of all extensions.
+#. What `act` is called where the extension gives it no name.
+msgid "Clear Clipboard"
+msgstr "Počisti odložišče"
+
+#. What `act` is called where the extension gives it no name.
+msgid "Remind Me"
+msgstr "Opomni me"
+
+#. The commands of extensions that fit, the best of them, or with `every` all.
 msgid "Extension"
 msgstr "Razširitev"
 
@@ -2131,11 +2160,6 @@ msgstr "Ni rezultatov"
 #, fuzzy
 msgid "Nothing here matches “{1}”"
 msgstr "Ni zadetkov za »{1}«"
-
-#. Load the extensions that are there. What is not whole adds a line to `problems`.
-#. {1} is a name or a text of the user’s, left as it is: head_of(e.name, 60u64)
-msgid "The extension “{1}” can’t be used"
-msgstr "Razširitve »{1}« ni mogoče uporabiti"
 
 #. Ask for the new name of the file at `path`, beginning with the one it has.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(path), 40u64)
@@ -2710,6 +2734,11 @@ msgstr "Te opombe so priložene Bloodcastu"
 msgid "What’s New in {1}"
 msgstr "Novosti v različici {1}"
 
+#. A key that goes back
+#, fuzzy
+msgid "Go Back"
+msgstr "Pojdi nazaj"
+
 #. Rows for the found files. Until the answer to the newest letters or filter comes, those that no longer fit are left out, so that Return never opens one of them.
 #, fuzzy
 msgid "Recent"
@@ -2881,6 +2910,10 @@ msgstr "Branje odložišča"
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
 msgid "Read what is selected"
 msgstr "Brati, kar je izbrano"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+msgid "Contact addresses that you type"
+msgstr "Vzpostavljanje stika z vpisanimi naslovi"
 
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
 #, fuzzy
@@ -3295,6 +3328,16 @@ msgstr "Dodano v {1}: {2}"
 msgid "Added"
 msgstr "Dodano"
 
+#. The menu of the apps that open the file at `path`.
+#, fuzzy
+msgid "No app opens this file"
+msgstr "Za to datoteko ni aplikacije"
+
+#. The menu of the apps that open the file at `path`.
+#, fuzzy
+msgid "Open With"
+msgstr "Odpri z aplikacijo"
+
 #. The lines about it in the menu of the row at `i`.
 #, fuzzy
 msgid "Move Left"
@@ -3488,11 +3531,6 @@ msgstr "Poglej v mapo"
 #, fuzzy
 msgid "Open in Terminal"
 msgstr "Odpri v terminalu"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open With"
-msgstr "Odpri z aplikacijo"
 
 #. The macOS feature that previews a file: use the name that macOS gives it
 #, fuzzy
@@ -3802,11 +3840,6 @@ msgstr "Pogostost uporabe je pozabljena"
 
 #. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
 #, fuzzy
-msgid "No app opens this file"
-msgstr "Za to datoteko ni aplikacije"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#, fuzzy
 msgid "Image {1} × {2}"
 msgstr "Slika {1} × {2}"
 
@@ -3859,6 +3892,32 @@ msgstr "Velikost"
 #, fuzzy
 msgid "Close Preview"
 msgstr "Zapri predogled"
+
+#. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
+msgid "Nobody vouches for this device. Is it yours?"
+msgstr "Za to napravo nihče ne jamči. Je vaša?"
+
+#. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
+msgid "Do you want to contact this address?"
+msgstr "Želite vzpostaviti stik s tem naslovom?"
+
+#. For the menu of an extension.
+msgid "Forget Allowed Addresses"
+msgstr "Pozabi dovoljene naslove"
+
+#. Forget what was allowed, once that was chosen.
+msgid "Allowed addresses forgotten"
+msgstr "Dovoljeni naslovi so pozabljeni"
+
+#. Go on with what `t` asked for, once the user has answered or left the question.
+#. {1} is a name or a text of the user’s, left as it is: host
+msgid "You did not allow {1}"
+msgstr "Niste dovolili {1}"
+
+#. Whether a device that `t` asked has a certificate that has to be allowed first, or is another one than it was.
+#. {1} is a name or a text of the user’s, left as it is: host
+msgid "The certificate of {1} has changed"
+msgstr "Potrdilo za {1} se je spremenilo"
 
 #. Put the volume that `typed` says in the place of the few that are always there.
 #, fuzzy
@@ -6286,11 +6345,6 @@ msgstr "Različice"
 msgid "Open on GitHub"
 msgstr "Odpri na GitHubu"
 
-#. A key that goes back
-#, fuzzy
-msgid "Go Back"
-msgstr "Pojdi nazaj"
-
 #. A key that goes into the folder
 #, fuzzy
 msgid "Go In"
@@ -6419,17 +6473,17 @@ msgstr "Štoparica je ustavljena pri {1}"
 msgid "Left Half"
 msgstr "Leva polovica"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Right Half"
 msgstr "Desna polovica"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Top Half"
 msgstr "Zgornja polovica"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Bottom Half"
 msgstr "Spodnja polovica"
@@ -6444,17 +6498,17 @@ msgstr "Srednja polovica"
 msgid "Maximize"
 msgstr "Razpni"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Almost Maximize"
 msgstr "Skoraj razpni"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Maximize Height"
 msgstr "Razpni po višini"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Maximize Width"
 msgstr "Razpni po širini"
@@ -6469,12 +6523,12 @@ msgstr "Na sredino"
 msgid "Restore"
 msgstr "Obnovi"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Make Larger"
 msgstr "Povečaj"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Make Smaller"
 msgstr "Zmanjšaj"
@@ -6484,27 +6538,27 @@ msgstr "Zmanjšaj"
 msgid "Next Display"
 msgstr "Naslednji zaslon"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Previous Display"
 msgstr "Prejšnji zaslon"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Top Left Quarter"
 msgstr "Zgornja leva četrtina"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Top Right Quarter"
 msgstr "Zgornja desna četrtina"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Bottom Left Quarter"
 msgstr "Spodnja leva četrtina"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Bottom Right Quarter"
 msgstr "Spodnja desna četrtina"
@@ -6514,12 +6568,12 @@ msgstr "Spodnja desna četrtina"
 msgid "First Third"
 msgstr "Prva tretjina"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Center Third"
 msgstr "Srednja tretjina"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Last Third"
 msgstr "Zadnja tretjina"
@@ -6529,12 +6583,12 @@ msgstr "Zadnja tretjina"
 msgid "First Two Thirds"
 msgstr "Prvi dve tretjini"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Center Two Thirds"
 msgstr "Srednji dve tretjini"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Last Two Thirds"
 msgstr "Zadnji dve tretjini"
@@ -6544,22 +6598,22 @@ msgstr "Zadnji dve tretjini"
 msgid "First Fourth"
 msgstr "Prva četrtina"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Second Fourth"
 msgstr "Druga četrtina"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Third Fourth"
 msgstr "Tretja četrtina"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Last Fourth"
 msgstr "Zadnja četrtina"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Toggle Full Screen"
 msgstr "Preklopi celozaslonski način"

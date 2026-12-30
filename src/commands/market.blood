@@ -192,6 +192,7 @@ priv fn permission(e: Extension, need: str) -> Option<(str, str, str)> {
     if what.len() == 0u64 || what.len() > 256u64 || what != one_line(what, 256u64) || what.contains("\u{200B}") { return .None }
     let writes = kind == "folder" && what.ends_with(" write")
     if writes { what = what[0u64..what.len() - 6u64].clone() }
+    if need == "internet {typed}" && !e.settings.any(|x| x.id == "typed") { return .Some(("Contact addresses that you type", "globe", "")) }
     // A setting can grant access by default. Only a site or folder can be named here, never a secret.
     if (kind == "internet" || kind == "folder") && what.starts_with("{") {
         let expected = if kind == "internet" { "site" } else { "folder" }
@@ -487,9 +488,8 @@ priv fn finish_install(mut s: State, ok: bool) needs { Native, std.sys.Env, std.
     s.market.work = .Idle
     let id = std.mem.take(mut s.market.changing)
     if ok {
-        let problems: Vec<str> = []
         let before = extension_of(s, id)
-        s.extensions = load_extensions(mut problems)
+        take_extension(mut s, id)
         // Whoever signs in right now does so where the older one led to.
         if s.delivery.signing.extension == id && !(s.delivery.signing.step is .Idle) { s.delivery.signing.step = .Cancelled }
         if before is .Some(old) { settle_update(mut s, old) }

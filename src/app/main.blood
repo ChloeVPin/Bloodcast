@@ -34,7 +34,7 @@ fn on_msg(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
 /// list, and waiting for that to be drawn would keep the processor busy until the next opening.
 fn turn_ms(s: State, visible: bool) -> u64 {
     // What a turn finds out after the place that does it must not wait for the next event.
-    if s.dirty || s.want_hide || s.summon || s.toggle || (visible && (s.scroll_push || s.art.more)) { return 0u64 }
+    if s.dirty || s.want_hide || s.summon || s.toggle || s.reading.on || (visible && (s.scroll_push || s.art.more)) { return 0u64 }
     if s.pane.open && s.pane.art.more || (s.delivery.actions.len() > 0u64 && s.windows.held is .None) { return 0u64 }
     if visible && (is_showing(s) && !s.showing.over || s.waits.since > 0u64 && !s.waits.slow) { return TURN_LIVE_MS }
     // A Linux desktop tells at once when something is copied. A Mac has to be asked.
@@ -54,9 +54,18 @@ fn no_event() -> ui.engine.HostEvent { ui.engine.HostEvent { kind: 0u32, mods: 0
 
 fn wall_seconds() -> i64 needs { std.sys.Clock } { std.sys.Clock.wall().ns / 1000000000 }
 
+/// Keep back what VoiceOver is told of this picture until the picture is on its way. `listen` tells it.
+fn hold_told(mut sh: ui.Window) -> bool {
+    let held = sh.a11y_dirty
+    sh.a11y_dirty = false
+    held
+}
+
 fn present_check(mut s: State, mut sh: ui.Window, mut w: ui.Scene<Msg>, kind: ui.engine.FrameKind) needs { ui.WindowHost, Native } {
     turn_frame(s, 0u64, sh, w, ui.key("root"))
+    let held = hold_told(mut sh)
     if sh.present_offscreen(mut w, kind, true) == 0u64 { s.render_failed = true }
+    sh.a11y_dirty = held
     Native.turn_back()
 }
 
@@ -118,8 +127,10 @@ fn prepare_layout(s: State) needs { Native } {
 /// Put keyboard focus back in the search field when a click moved it, so typing always searches.
 fn keep_search_focus(mut s: State, mut w: ui.Scene<Msg>) {
     if s.setup.on { return }
-    if w.focused() == search_id() { return }
-    w.input_with(mut s, ui.Input.Focus { id: search_id() }, draw, on_msg)
+    let id = typing_id(s)
+    // What was not drawn yet can't have it.
+    if w.focused() == id || (asks_long(s) && w.rect_of(id) is .None) { return }
+    w.input_with(mut s, ui.Input.Focus { id }, draw, on_msg)
     w.invalidate()
     s.dirty = true
 }
@@ -261,7 +272,9 @@ fn PaletteWindow.show(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
     s.dirty = false
     if !s.headless {
         turn_frame(s, 0u64, p.sh, p.w, ui.key("root"))
+        let held = hold_told(mut p.sh)
         let _ = p.sh.present(mut p.w, k, p.w.wants_frame())
+        p.sh.a11y_dirty = held
         Native.turn_back()
         if sync_switches(s, p.w) { Native.films_go(p.sh.host_handle()) }
         Native.settings_aside()
@@ -365,6 +378,7 @@ fn PaletteWindow.frame(mut p: PaletteWindow, mut s: State, dirty: bool) needs { 
     turn_frame(s, 0u64, p.sh, p.w, ui.key("root"))
     let (films, places) = log_films(s)
     let switched = sync_switches(s, p.w)
+    let held = hold_told(mut p.sh)
     if Native.films(films, places) == 1u64 || switched {
         // The words and the films or switches between them move in one step.
         let _ = p.sh.flush_sync(p.w.slab.v.decl.bytes.view_of(), kind, p.w.wants_frame())
@@ -372,6 +386,7 @@ fn PaletteWindow.frame(mut p: PaletteWindow, mut s: State, dirty: bool) needs { 
     } else {
         let _ = p.sh.present(mut p.w, kind, p.w.wants_frame())
     }
+    p.sh.a11y_dirty = held
     Native.turn_back()
     if native != s.native_glass {
         s.native_glass = native
@@ -384,6 +399,7 @@ fn PaletteWindow.listen(mut p: PaletteWindow, mut s: State, wait_ms: u64) -> boo
     std.buf.fill(mut p.ev, no_event())
     let ev: [ui.engine.HostEvent] = std.buf.slice_mut<ui.engine.HostEvent>(mut p.ev, 0u64, 32u64)
     if p.w.quit { return false }
+    let _ = p.sh.flush_a11y()
     // The setup has no field, so the first letter after it needs one.
     if p.visible { keep_search_focus(mut s, mut p.w) }
     let count = p.sh.poll_window(wait_ms, mut ev, mut p.w, ui.OutlineText {})
@@ -447,6 +463,7 @@ fn PaletteWindow.listen(mut p: PaletteWindow, mut s: State, wait_ms: u64) -> boo
             p.had_focus = false
         }
     }
+    long_turn(mut s, mut p.sh)
     p.press(mut s, pressed)
     let right = if s.headless { -1i64 } else { Native.right_click() }
     if !p.visible { return true }
@@ -626,7 +643,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
         editor_turn(mut state)
         if state.need_reload {
             state.need_reload = false
-            if !state.sandbox { reload_files(mut state) }
+            if !state.sandbox { reload_all(mut state) }
             change_tongue(mut state, mut p.sh, forced)
             distrust_shortcuts(mut state)
             let bad = problem_summary(state)

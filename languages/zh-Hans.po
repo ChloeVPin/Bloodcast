@@ -1553,7 +1553,7 @@ msgstr "视图"
 msgid "Could not be saved. What you typed is still here"
 msgstr "无法保存。你输入的内容仍在这里"
 
-#. Do what the user did. `cell` is how far one letter goes, as only what draws it knows.
+#. Do what the user did. `cell` is how far one letter goes.
 #, fuzzy
 msgid "Commands and links"
 msgstr "命令和链接"
@@ -1796,6 +1796,28 @@ msgstr "正在准备识别文字"
 msgid "Reading text, {1} left"
 msgstr "正在识别文字，还剩 {1} 张"
 
+#. For the menu of an extension.
+msgid "Stop Running in the Background"
+msgstr "停止在后台运行"
+
+#. For the menu of an extension.
+msgid "Run in the Background"
+msgstr "在后台运行"
+
+#. Turn it on or off, once that was chosen.
+msgid "It runs in the background now"
+msgstr "现在会在后台运行"
+
+#. Turn it on or off, once that was chosen.
+msgid "It runs only when you open it"
+msgstr "仅在你打开时运行"
+
+#. Turn it on or off, once that was chosen.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "无法保存到 {1}"
+
 #. A heading for examples of what can be typed: sums, units, dates
 #, fuzzy
 msgid "Answers"
@@ -2001,6 +2023,11 @@ msgstr "Bloodcast 指南"
 msgid "Everything it can do, on GitHub"
 msgstr "全部功能介绍，在 GitHub 上"
 
+#. Read `many` more. Whether that were the last ones.
+#. {1} is a name or a text of the user’s, left as it is: head_of(name, 60u64)
+msgid "The extension “{1}” can’t be used"
+msgstr "无法使用扩展“{1}”"
+
 #. End a menu with the way to the settings of the extension that `p` is in, if it has any.
 #, fuzzy
 msgid "Settings"
@@ -2020,12 +2047,6 @@ msgstr "移除"
 msgid "Get it at {1}"
 msgstr "在 {1} 获取"
 
-#. Keep what was answered, and use it from now on.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not save to {1}"
-msgstr "无法保存到 {1}"
-
 #. A key that goes to the next part of the notes
 #, fuzzy
 msgid "Next Part"
@@ -2042,7 +2063,15 @@ msgstr "文件夹"
 msgid "Could not finish with “{1}”"
 msgstr "未能完成对“{1}”的操作"
 
-#. The commands of all extensions.
+#. What `act` is called where the extension gives it no name.
+msgid "Clear Clipboard"
+msgstr "清除剪贴板"
+
+#. What `act` is called where the extension gives it no name.
+msgid "Remind Me"
+msgstr "提醒我"
+
+#. The commands of extensions that fit, the best of them, or with `every` all.
 msgid "Extension"
 msgstr "扩展"
 
@@ -2059,11 +2088,6 @@ msgstr "无结果"
 #, fuzzy
 msgid "Nothing here matches “{1}”"
 msgstr "这里没有与“{1}”匹配的内容"
-
-#. Load the extensions that are there. What is not whole adds a line to `problems`.
-#. {1} is a name or a text of the user’s, left as it is: head_of(e.name, 60u64)
-msgid "The extension “{1}” can’t be used"
-msgstr "无法使用扩展“{1}”"
 
 #. Ask for the new name of the file at `path`, beginning with the one it has.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(path), 40u64)
@@ -2632,6 +2656,11 @@ msgstr "随 Bloodcast 附带的说明"
 msgid "What’s New in {1}"
 msgstr "{1} 的新功能"
 
+#. A key that goes back
+#, fuzzy
+msgid "Go Back"
+msgstr "返回"
+
 #. Rows for the found files. Until the answer to the newest letters or filter comes, those that no longer fit are left out, so that Return never opens one of them.
 #, fuzzy
 msgid "Recent"
@@ -2803,6 +2832,10 @@ msgstr "读取剪贴板"
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
 msgid "Read what is selected"
 msgstr "读取所选内容"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+msgid "Contact addresses that you type"
+msgstr "访问你输入的地址"
 
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
 #, fuzzy
@@ -3217,6 +3250,16 @@ msgstr "已添加到 {1}：{2}"
 msgid "Added"
 msgstr "已添加"
 
+#. The menu of the apps that open the file at `path`.
+#, fuzzy
+msgid "No app opens this file"
+msgstr "没有应用能打开此文件"
+
+#. The menu of the apps that open the file at `path`.
+#, fuzzy
+msgid "Open With"
+msgstr "打开方式"
+
 #. The lines about it in the menu of the row at `i`.
 #, fuzzy
 msgid "Move Left"
@@ -3410,11 +3453,6 @@ msgstr "查看内容"
 #, fuzzy
 msgid "Open in Terminal"
 msgstr "在终端中打开"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open With"
-msgstr "打开方式"
 
 #. The macOS feature that previews a file: use the name that macOS gives it
 #, fuzzy
@@ -3724,11 +3762,6 @@ msgstr "使用记录已清除"
 
 #. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
 #, fuzzy
-msgid "No app opens this file"
-msgstr "没有应用能打开此文件"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#, fuzzy
 msgid "Image {1} × {2}"
 msgstr "图片 {1} × {2}"
 
@@ -3781,6 +3814,32 @@ msgstr "大小"
 #, fuzzy
 msgid "Close Preview"
 msgstr "关闭预览"
+
+#. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
+msgid "Nobody vouches for this device. Is it yours?"
+msgstr "没有人为此设备担保。这是你的设备吗？"
+
+#. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
+msgid "Do you want to contact this address?"
+msgstr "要访问此地址吗？"
+
+#. For the menu of an extension.
+msgid "Forget Allowed Addresses"
+msgstr "忘记允许的地址"
+
+#. Forget what was allowed, once that was chosen.
+msgid "Allowed addresses forgotten"
+msgstr "已忘记允许的地址"
+
+#. Go on with what `t` asked for, once the user has answered or left the question.
+#. {1} is a name or a text of the user’s, left as it is: host
+msgid "You did not allow {1}"
+msgstr "你没有允许 {1}"
+
+#. Whether a device that `t` asked has a certificate that has to be allowed first, or is another one than it was.
+#. {1} is a name or a text of the user’s, left as it is: host
+msgid "The certificate of {1} has changed"
+msgstr "{1} 的证书已更改"
 
 #. Put the volume that `typed` says in the place of the few that are always there.
 #, fuzzy
@@ -6175,11 +6234,6 @@ msgstr "版本"
 msgid "Open on GitHub"
 msgstr "在 GitHub 上打开"
 
-#. A key that goes back
-#, fuzzy
-msgid "Go Back"
-msgstr "返回"
-
 #. A key that goes into the folder
 #, fuzzy
 msgid "Go In"
@@ -6308,17 +6362,17 @@ msgstr "秒表暂停于 {1}"
 msgid "Left Half"
 msgstr "左半屏"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Right Half"
 msgstr "右半屏"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Top Half"
 msgstr "上半屏"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Bottom Half"
 msgstr "下半屏"
@@ -6333,17 +6387,17 @@ msgstr "居中半屏"
 msgid "Maximize"
 msgstr "最大化"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Almost Maximize"
 msgstr "接近最大化"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Maximize Height"
 msgstr "高度最大化"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Maximize Width"
 msgstr "宽度最大化"
@@ -6358,12 +6412,12 @@ msgstr "居中"
 msgid "Restore"
 msgstr "还原"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Make Larger"
 msgstr "放大窗口"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Make Smaller"
 msgstr "缩小窗口"
@@ -6373,27 +6427,27 @@ msgstr "缩小窗口"
 msgid "Next Display"
 msgstr "下一个显示器"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Previous Display"
 msgstr "上一个显示器"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Top Left Quarter"
 msgstr "左上四分之一"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Top Right Quarter"
 msgstr "右上四分之一"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Bottom Left Quarter"
 msgstr "左下四分之一"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Bottom Right Quarter"
 msgstr "右下四分之一"
@@ -6403,12 +6457,12 @@ msgstr "右下四分之一"
 msgid "First Third"
 msgstr "左侧三分之一"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Center Third"
 msgstr "中间三分之一"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Last Third"
 msgstr "右侧三分之一"
@@ -6418,12 +6472,12 @@ msgstr "右侧三分之一"
 msgid "First Two Thirds"
 msgstr "左侧三分之二"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Center Two Thirds"
 msgstr "中间三分之二"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Last Two Thirds"
 msgstr "右侧三分之二"
@@ -6433,22 +6487,22 @@ msgstr "右侧三分之二"
 msgid "First Fourth"
 msgstr "四等分第一列"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Second Fourth"
 msgstr "四等分第二列"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Third Fourth"
 msgstr "四等分第三列"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Last Fourth"
 msgstr "四等分第四列"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Toggle Full Screen"
 msgstr "进入或退出全屏幕"

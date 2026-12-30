@@ -1564,7 +1564,7 @@ msgstr "વ્યૂ"
 msgid "Could not be saved. What you typed is still here"
 msgstr "સેવ કરી શકાયું નહીં. તમે જે લખ્યું તે હજી અહીં છે"
 
-#. Do what the user did. `cell` is how far one letter goes, as only what draws it knows.
+#. Do what the user did. `cell` is how far one letter goes.
 #, fuzzy
 msgid "Commands and links"
 msgstr "કમાન્ડ અને લિંક"
@@ -1807,6 +1807,28 @@ msgstr "ટેક્સ્ટ વાંચવાની તૈયારી ચા
 msgid "Reading text, {1} left"
 msgstr "ટેક્સ્ટ વંચાય છે, {1} બાકી"
 
+#. For the menu of an extension.
+msgid "Stop Running in the Background"
+msgstr "બૅકગ્રાઉન્ડમાં ચલાવવાનું બંધ કરો"
+
+#. For the menu of an extension.
+msgid "Run in the Background"
+msgstr "બૅકગ્રાઉન્ડમાં ચલાવો"
+
+#. Turn it on or off, once that was chosen.
+msgid "It runs in the background now"
+msgstr "તે હવે બૅકગ્રાઉન્ડમાં ચાલે છે"
+
+#. Turn it on or off, once that was chosen.
+msgid "It runs only when you open it"
+msgstr "તમે ખોલો ત્યારે જ તે ચાલે છે"
+
+#. Turn it on or off, once that was chosen.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "{1}માં સેવ કરી શકાયું નહીં"
+
 #. A heading for examples of what can be typed: sums, units, dates
 #, fuzzy
 msgid "Answers"
@@ -2012,6 +2034,11 @@ msgstr "Bloodcast માર્ગદર્શિકા"
 msgid "Everything it can do, on GitHub"
 msgstr "તે જે કંઈ કરી શકે છે તે બધું, GitHub પર"
 
+#. Read `many` more. Whether that were the last ones.
+#. {1} is a name or a text of the user’s, left as it is: head_of(name, 60u64)
+msgid "The extension “{1}” can’t be used"
+msgstr "“{1}” એક્સ્ટેંશન વાપરી શકાતું નથી"
+
 #. End a menu with the way to the settings of the extension that `p` is in, if it has any.
 #, fuzzy
 msgid "Settings"
@@ -2031,12 +2058,6 @@ msgstr "કાઢી નાખો"
 msgid "Get it at {1}"
 msgstr "{1} પરથી મેળવો"
 
-#. Keep what was answered, and use it from now on.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not save to {1}"
-msgstr "{1}માં સેવ કરી શકાયું નહીં"
-
 #. A key that goes to the next part of the notes
 #, fuzzy
 msgid "Next Part"
@@ -2053,7 +2074,15 @@ msgstr "ફોલ્ડર"
 msgid "Could not finish with “{1}”"
 msgstr "“{1}” પૂરું કરી શકાયું નહીં"
 
-#. The commands of all extensions.
+#. What `act` is called where the extension gives it no name.
+msgid "Clear Clipboard"
+msgstr "ક્લિપબોર્ડ સાફ કરો"
+
+#. What `act` is called where the extension gives it no name.
+msgid "Remind Me"
+msgstr "મને યાદ અપાવો"
+
+#. The commands of extensions that fit, the best of them, or with `every` all.
 msgid "Extension"
 msgstr "એક્સ્ટેંશન"
 
@@ -2070,11 +2099,6 @@ msgstr "કોઈ પરિણામ નથી"
 #, fuzzy
 msgid "Nothing here matches “{1}”"
 msgstr "અહીં “{1}” સાથે મેળ ખાતું કંઈ નથી"
-
-#. Load the extensions that are there. What is not whole adds a line to `problems`.
-#. {1} is a name or a text of the user’s, left as it is: head_of(e.name, 60u64)
-msgid "The extension “{1}” can’t be used"
-msgstr "“{1}” એક્સ્ટેંશન વાપરી શકાતું નથી"
 
 #. Ask for the new name of the file at `path`, beginning with the one it has.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(path), 40u64)
@@ -2645,6 +2669,11 @@ msgstr "આ નોંધ Bloodcast સાથે આવી છે"
 msgid "What’s New in {1}"
 msgstr "{1}માં નવું શું છે"
 
+#. A key that goes back
+#, fuzzy
+msgid "Go Back"
+msgstr "પાછા જાઓ"
+
 #. Rows for the found files. Until the answer to the newest letters or filter comes, those that no longer fit are left out, so that Return never opens one of them.
 #, fuzzy
 msgid "Recent"
@@ -2816,6 +2845,10 @@ msgstr "ક્લિપબોર્ડ વાંચવું"
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
 msgid "Read what is selected"
 msgstr "જે પસંદ કરેલું છે તે વાંચવું"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+msgid "Contact addresses that you type"
+msgstr "તમે ટાઇપ કરો તે સરનામાંનો સંપર્ક કરવો"
 
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
 #, fuzzy
@@ -3230,6 +3263,16 @@ msgstr "{1}માં ઉમેર્યું: {2}"
 msgid "Added"
 msgstr "ઉમેર્યું"
 
+#. The menu of the apps that open the file at `path`.
+#, fuzzy
+msgid "No app opens this file"
+msgstr "આ ફાઇલ ખોલી શકે એવી કોઈ ઍપ નથી"
+
+#. The menu of the apps that open the file at `path`.
+#, fuzzy
+msgid "Open With"
+msgstr "આની સાથે ખોલો"
+
 #. The lines about it in the menu of the row at `i`.
 #, fuzzy
 msgid "Move Left"
@@ -3423,11 +3466,6 @@ msgstr "અંદર જુઓ"
 #, fuzzy
 msgid "Open in Terminal"
 msgstr "ટર્મિનલમાં ખોલો"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open With"
-msgstr "આની સાથે ખોલો"
 
 #. The macOS feature that previews a file: use the name that macOS gives it
 #, fuzzy
@@ -3737,11 +3775,6 @@ msgstr "અગાઉના વપરાશની માહિતી કાઢી
 
 #. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
 #, fuzzy
-msgid "No app opens this file"
-msgstr "આ ફાઇલ ખોલી શકે એવી કોઈ ઍપ નથી"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#, fuzzy
 msgid "Image {1} × {2}"
 msgstr "છબી {1} × {2}"
 
@@ -3794,6 +3827,32 @@ msgstr "સાઇઝ"
 #, fuzzy
 msgid "Close Preview"
 msgstr "પ્રીવ્યૂ બંધ કરો"
+
+#. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
+msgid "Nobody vouches for this device. Is it yours?"
+msgstr "આ ડિવાઇસની ખાતરી કોઈ આપતું નથી. શું તે તમારું છે?"
+
+#. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
+msgid "Do you want to contact this address?"
+msgstr "શું તમે આ સરનામાંનો સંપર્ક કરવા માંગો છો?"
+
+#. For the menu of an extension.
+msgid "Forget Allowed Addresses"
+msgstr "મંજૂર સરનામાં ભૂલી જાઓ"
+
+#. Forget what was allowed, once that was chosen.
+msgid "Allowed addresses forgotten"
+msgstr "મંજૂર સરનામાં ભૂલી જવાયાં"
+
+#. Go on with what `t` asked for, once the user has answered or left the question.
+#. {1} is a name or a text of the user’s, left as it is: host
+msgid "You did not allow {1}"
+msgstr "તમે {1}ને પરવાનગી આપી નથી"
+
+#. Whether a device that `t` asked has a certificate that has to be allowed first, or is another one than it was.
+#. {1} is a name or a text of the user’s, left as it is: host
+msgid "The certificate of {1} has changed"
+msgstr "{1}નું પ્રમાણપત્ર બદલાયું છે"
 
 #. Put the volume that `typed` says in the place of the few that are always there.
 #, fuzzy
@@ -6199,11 +6258,6 @@ msgstr "વર્ઝન"
 msgid "Open on GitHub"
 msgstr "GitHub પર ખોલો"
 
-#. A key that goes back
-#, fuzzy
-msgid "Go Back"
-msgstr "પાછા જાઓ"
-
 #. A key that goes into the folder
 #, fuzzy
 msgid "Go In"
@@ -6332,17 +6386,17 @@ msgstr "સ્ટૉપવૉચ {1} પર થોભાવી"
 msgid "Left Half"
 msgstr "ડાબો અડધો ભાગ"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Right Half"
 msgstr "જમણો અડધો ભાગ"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Top Half"
 msgstr "ઉપરનો અડધો ભાગ"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Bottom Half"
 msgstr "નીચેનો અડધો ભાગ"
@@ -6357,17 +6411,17 @@ msgstr "વચ્ચેનો અડધો ભાગ"
 msgid "Maximize"
 msgstr "આખી સ્ક્રીન જેટલી કરો"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Almost Maximize"
 msgstr "લગભગ આખી સ્ક્રીન જેટલી કરો"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Maximize Height"
 msgstr "પૂરી ઊંચાઈ"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Maximize Width"
 msgstr "પૂરી પહોળાઈ"
@@ -6382,12 +6436,12 @@ msgstr "વચ્ચે લાવો"
 msgid "Restore"
 msgstr "પહેલાં જેવી કરો"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Make Larger"
 msgstr "મોટી કરો"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Make Smaller"
 msgstr "નાની કરો"
@@ -6397,27 +6451,27 @@ msgstr "નાની કરો"
 msgid "Next Display"
 msgstr "આગલું ડિસ્પ્લે"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Previous Display"
 msgstr "પાછલું ડિસ્પ્લે"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Top Left Quarter"
 msgstr "ઉપર ડાબે 1/4 ભાગ"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Top Right Quarter"
 msgstr "ઉપર જમણે 1/4 ભાગ"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Bottom Left Quarter"
 msgstr "નીચે ડાબે 1/4 ભાગ"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Bottom Right Quarter"
 msgstr "નીચે જમણે 1/4 ભાગ"
@@ -6427,12 +6481,12 @@ msgstr "નીચે જમણે 1/4 ભાગ"
 msgid "First Third"
 msgstr "પહેલો 1/3 ભાગ"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Center Third"
 msgstr "વચ્ચેનો 1/3 ભાગ"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Last Third"
 msgstr "છેલ્લો 1/3 ભાગ"
@@ -6442,12 +6496,12 @@ msgstr "છેલ્લો 1/3 ભાગ"
 msgid "First Two Thirds"
 msgstr "પહેલો 2/3 ભાગ"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Center Two Thirds"
 msgstr "વચ્ચેનો 2/3 ભાગ"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Last Two Thirds"
 msgstr "છેલ્લો 2/3 ભાગ"
@@ -6457,22 +6511,22 @@ msgstr "છેલ્લો 2/3 ભાગ"
 msgid "First Fourth"
 msgstr "પહેલો 1/4 ભાગ"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Second Fourth"
 msgstr "બીજો 1/4 ભાગ"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Third Fourth"
 msgstr "ત્રીજો 1/4 ભાગ"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Last Fourth"
 msgstr "છેલ્લો 1/4 ભાગ"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Toggle Full Screen"
 msgstr "ફુલ સ્ક્રીન ચાલુ/બંધ કરો"

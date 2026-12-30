@@ -46,11 +46,11 @@ build optics -std=gnu2x -Wall -Wextra -Werror tests/native/optics.c native/linux
 hangs="$mac -Wno-deprecated-declarations -framework ApplicationServices"
 build windows $hangs tests/native/windows.m native/mac/windows.m
 build selected $hangs -framework Carbon tests/native/selected.m native/mac/selected.m
-build clipboard $hangs -framework ImageIO tests/native/clipboard.m native/mac/clipboard.m
+build clipboard $hangs -framework ImageIO tests/native/clipboard.m native/mac/clipboard.m native/mac/kept_copy.m
 build facts $hangs -framework UniformTypeIdentifiers tests/native/facts.m native/mac/facts.m
 build menusearch $hangs tests/native/menusearch.m
-build fetch $hangs tests/native/fetch.m native/mac/fetch.m native/mac/upload.m
-build upload $hangs tests/native/upload.m native/mac/upload.m native/mac/fetch.m native/mac/talk.m
+build fetch $hangs -framework Security tests/native/fetch.m native/mac/fetch.m native/mac/upload.m
+build upload $hangs -framework Security tests/native/upload.m native/mac/upload.m native/mac/fetch.m native/mac/talk.m
 build signin -std=gnu2x -Wall -Wextra -Werror tests/native/signin.c
 build market -Wall -Wextra -Werror tests/native/market.c
 build runs $mac tests/native/runs.m

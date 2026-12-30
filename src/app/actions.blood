@@ -309,6 +309,14 @@ fn save_command(mut s: State, move made: CommandEntry) needs { std.sys.Fs, std.s
 /// Whether `path` is one of the user's own files, or their folder.
 fn is_own(s: State, path: str) -> bool { s.own_dir.len() > 0u64 && path.starts_with(s.own_dir) }
 
+/// Show what the command `run` prints while it does.
+priv fn shows_run(mut s: State, cmd: Shell, run: u64) needs { std.sys.Clock } {
+    show_printed(mut s, cmd, run)
+    s.showing.since = std.sys.Clock.now()
+    s.summon = true
+    s.dirty = true
+}
+
 fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys.Env, std.sys.Random } {
     match move act {
         // Views are opened, and questions asked, by `update` itself.
@@ -342,6 +350,8 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
             s.want_paste = s.want_hide
         }
         .CopyPicture(id) => was_copied(mut s, Native.picture_copy(id) == 1u64, "The image is not there any more"),
+        .CopyKept(name) => was_copied(mut s, Native.kept_copy(name) == 1u64, "The image is not there any more"),
+        .EmptyClipboard => was_copied(mut s, Native.clipboard_empty() == 1u64, "Could not copy it. Try again"),
         .PastePicture(id) => {
             was_copied(mut s, Native.picture_copy(id) == 1u64, "The image is not there any more")
             s.want_paste = s.want_hide
@@ -367,7 +377,7 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
                 if s.copied.len() == 0u64 { Native.tell(s.tongue.say("Reading the text…")) }
             }
         }
-        .OpenWith { path, app } => finish(mut s, Native.open_with(path, app) == 1u64, gone(path)),
+        .OpenWith { path, app } => finish(mut s, Native.open_with(path, app) == 1u64, gone(if path.starts_with("/") { path } else { app })),
         .Trash(path) => {
             if trash_chosen(s, path) {
                 s.look.found.retain(|f| f.path != path)
@@ -405,12 +415,7 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
             // Copied is what it says, and not what it complains of.
             let run = Native.run(if cmd.users { 1u64 } else { 0u64 }, match cmd.printed { .Dropped => 0u64, .Copied | .Told | .InRow => 1u64, .Shown => 2u64 }, cmd.command)
             if run > 0u64 { started(mut s, run, cmd.name, match cmd.printed { .Shown => Doing.Showing, .Copied => .Copying, .Told => .Telling, .InRow => .Lining, .Dropped => if runs_shortcut(cmd) { .Shortcut } else if cmd.users { .Users } else { .BuiltIn } }) }
-            if run > 0u64 && cmd.printed is .Shown {
-                show_printed(mut s, cmd, run)
-                s.showing.since = std.sys.Clock.now()
-                s.summon = true
-                s.dirty = true
-            } else if run > 0u64 && cmd.printed is .InRow {
+            if run > 0u64 && cmd.printed is .Shown { shows_run(mut s, cmd, run) } else if run > 0u64 && cmd.printed is .InRow {
                 // The list stays, to see it there.
                 begin_line(mut s, cmd.command, run)
             } else { finish(mut s, run > 0u64, "Could not run the command") }

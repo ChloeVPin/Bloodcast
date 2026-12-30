@@ -1553,7 +1553,7 @@ msgstr "ビュー"
 msgid "Could not be saved. What you typed is still here"
 msgstr "保存できませんでした。入力した内容はここに残っています"
 
-#. Do what the user did. `cell` is how far one letter goes, as only what draws it knows.
+#. Do what the user did. `cell` is how far one letter goes.
 #, fuzzy
 msgid "Commands and links"
 msgstr "コマンドとリンク"
@@ -1796,6 +1796,28 @@ msgstr "テキスト読み取りの準備中"
 msgid "Reading text, {1} left"
 msgstr "テキストを読み取り中、残り{1}件"
 
+#. For the menu of an extension.
+msgid "Stop Running in the Background"
+msgstr "バックグラウンドでの実行を停止"
+
+#. For the menu of an extension.
+msgid "Run in the Background"
+msgstr "バックグラウンドで実行"
+
+#. Turn it on or off, once that was chosen.
+msgid "It runs in the background now"
+msgstr "バックグラウンドで実行されるようになりました"
+
+#. Turn it on or off, once that was chosen.
+msgid "It runs only when you open it"
+msgstr "開いたときだけ実行されます"
+
+#. Turn it on or off, once that was chosen.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "{1}に保存できませんでした"
+
 #. A heading for examples of what can be typed: sums, units, dates
 #, fuzzy
 msgid "Answers"
@@ -2001,6 +2023,11 @@ msgstr "Bloodcastガイド"
 msgid "Everything it can do, on GitHub"
 msgstr "できることのすべて（GitHub）"
 
+#. Read `many` more. Whether that were the last ones.
+#. {1} is a name or a text of the user’s, left as it is: head_of(name, 60u64)
+msgid "The extension “{1}” can’t be used"
+msgstr "拡張機能「{1}」は使えません"
+
 #. End a menu with the way to the settings of the extension that `p` is in, if it has any.
 #, fuzzy
 msgid "Settings"
@@ -2020,12 +2047,6 @@ msgstr "削除"
 msgid "Get it at {1}"
 msgstr "{1} で取得"
 
-#. Keep what was answered, and use it from now on.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not save to {1}"
-msgstr "{1}に保存できませんでした"
-
 #. A key that goes to the next part of the notes
 #, fuzzy
 msgid "Next Part"
@@ -2042,7 +2063,15 @@ msgstr "フォルダ"
 msgid "Could not finish with “{1}”"
 msgstr "「{1}」を完了できませんでした"
 
-#. The commands of all extensions.
+#. What `act` is called where the extension gives it no name.
+msgid "Clear Clipboard"
+msgstr "クリップボードを消去"
+
+#. What `act` is called where the extension gives it no name.
+msgid "Remind Me"
+msgstr "リマインド"
+
+#. The commands of extensions that fit, the best of them, or with `every` all.
 msgid "Extension"
 msgstr "拡張機能"
 
@@ -2059,11 +2088,6 @@ msgstr "結果なし"
 #, fuzzy
 msgid "Nothing here matches “{1}”"
 msgstr "「{1}」に一致するものはありません"
-
-#. Load the extensions that are there. What is not whole adds a line to `problems`.
-#. {1} is a name or a text of the user’s, left as it is: head_of(e.name, 60u64)
-msgid "The extension “{1}” can’t be used"
-msgstr "拡張機能「{1}」は使えません"
 
 #. Ask for the new name of the file at `path`, beginning with the one it has.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(path), 40u64)
@@ -2632,6 +2656,11 @@ msgstr "Bloodcastに付属のリリースノート"
 msgid "What’s New in {1}"
 msgstr "{1}の新機能"
 
+#. A key that goes back
+#, fuzzy
+msgid "Go Back"
+msgstr "戻る"
+
 #. Rows for the found files. Until the answer to the newest letters or filter comes, those that no longer fit are left out, so that Return never opens one of them.
 #, fuzzy
 msgid "Recent"
@@ -2803,6 +2832,10 @@ msgstr "クリップボードの読み取り"
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
 msgid "Read what is selected"
 msgstr "選択項目の読み取り"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+msgid "Contact addresses that you type"
+msgstr "入力したアドレスに接続する"
 
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
 #, fuzzy
@@ -3217,6 +3250,16 @@ msgstr "{1}に追加しました: {2}"
 msgid "Added"
 msgstr "追加しました"
 
+#. The menu of the apps that open the file at `path`.
+#, fuzzy
+msgid "No app opens this file"
+msgstr "このファイルを開けるアプリがありません"
+
+#. The menu of the apps that open the file at `path`.
+#, fuzzy
+msgid "Open With"
+msgstr "このアプリケーションで開く"
+
 #. The lines about it in the menu of the row at `i`.
 #, fuzzy
 msgid "Move Left"
@@ -3410,11 +3453,6 @@ msgstr "中を見る"
 #, fuzzy
 msgid "Open in Terminal"
 msgstr "ターミナルで開く"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open With"
-msgstr "このアプリケーションで開く"
 
 #. The macOS feature that previews a file: use the name that macOS gives it
 #, fuzzy
@@ -3724,11 +3762,6 @@ msgstr "使用履歴を消去しました"
 
 #. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
 #, fuzzy
-msgid "No app opens this file"
-msgstr "このファイルを開けるアプリがありません"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#, fuzzy
 msgid "Image {1} × {2}"
 msgstr "画像 {1} × {2}"
 
@@ -3781,6 +3814,32 @@ msgstr "サイズ"
 #, fuzzy
 msgid "Close Preview"
 msgstr "プレビューを閉じる"
+
+#. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
+msgid "Nobody vouches for this device. Is it yours?"
+msgstr "このデバイスを保証するものがありません。あなたのデバイスですか？"
+
+#. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
+msgid "Do you want to contact this address?"
+msgstr "このアドレスに接続しますか？"
+
+#. For the menu of an extension.
+msgid "Forget Allowed Addresses"
+msgstr "許可したアドレスを忘れる"
+
+#. Forget what was allowed, once that was chosen.
+msgid "Allowed addresses forgotten"
+msgstr "許可したアドレスを忘れました"
+
+#. Go on with what `t` asked for, once the user has answered or left the question.
+#. {1} is a name or a text of the user’s, left as it is: host
+msgid "You did not allow {1}"
+msgstr "{1} は許可されませんでした"
+
+#. Whether a device that `t` asked has a certificate that has to be allowed first, or is another one than it was.
+#. {1} is a name or a text of the user’s, left as it is: host
+msgid "The certificate of {1} has changed"
+msgstr "{1} の証明書が変わりました"
 
 #. Put the volume that `typed` says in the place of the few that are always there.
 #, fuzzy
@@ -6175,11 +6234,6 @@ msgstr "バージョン"
 msgid "Open on GitHub"
 msgstr "GitHubで開く"
 
-#. A key that goes back
-#, fuzzy
-msgid "Go Back"
-msgstr "戻る"
-
 #. A key that goes into the folder
 #, fuzzy
 msgid "Go In"
@@ -6308,17 +6362,17 @@ msgstr "ストップウォッチを{1}で一時停止しました"
 msgid "Left Half"
 msgstr "左半分"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Right Half"
 msgstr "右半分"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Top Half"
 msgstr "上半分"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Bottom Half"
 msgstr "下半分"
@@ -6333,17 +6387,17 @@ msgstr "中央半分"
 msgid "Maximize"
 msgstr "最大化"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Almost Maximize"
 msgstr "ほぼ最大化"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Maximize Height"
 msgstr "高さを最大化"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Maximize Width"
 msgstr "幅を最大化"
@@ -6358,12 +6412,12 @@ msgstr "中央に配置"
 msgid "Restore"
 msgstr "元に戻す"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Make Larger"
 msgstr "大きくする"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Make Smaller"
 msgstr "小さくする"
@@ -6373,27 +6427,27 @@ msgstr "小さくする"
 msgid "Next Display"
 msgstr "次のディスプレイ"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Previous Display"
 msgstr "前のディスプレイ"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Top Left Quarter"
 msgstr "左上1/4"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Top Right Quarter"
 msgstr "右上1/4"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Bottom Left Quarter"
 msgstr "左下1/4"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Bottom Right Quarter"
 msgstr "右下1/4"
@@ -6403,12 +6457,12 @@ msgstr "右下1/4"
 msgid "First Third"
 msgstr "左1/3"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Center Third"
 msgstr "中央1/3"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Last Third"
 msgstr "右1/3"
@@ -6418,12 +6472,12 @@ msgstr "右1/3"
 msgid "First Two Thirds"
 msgstr "左2/3"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Center Two Thirds"
 msgstr "中央2/3"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Last Two Thirds"
 msgstr "右2/3"
@@ -6433,22 +6487,22 @@ msgstr "右2/3"
 msgid "First Fourth"
 msgstr "左から1番目の1/4"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Second Fourth"
 msgstr "左から2番目の1/4"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Third Fourth"
 msgstr "左から3番目の1/4"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Last Fourth"
 msgstr "左から4番目の1/4"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Toggle Full Screen"
 msgstr "フルスクリーンのオン/オフ"

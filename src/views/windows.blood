@@ -186,71 +186,40 @@ priv const NEAR: i64 = 24
 priv const LEAST_W: i64 = 320
 priv const LEAST_H: i64 = 200
 
-/// What else people call them, besides what all of them are found by.
-pub const WINDOW_WORDS: str = "Maximize|Fill Screen, Full Size, Zoom
-Almost Maximize|Nearly Full
-Center|Middle, Center Window
-Left Half|Left Side, Move Left, Split Screen Left, Half Screen
-Right Half|Right Side, Move Right, Split Screen Right, Half Screen
-Top Half|Upper Half, Move Up
-Bottom Half|Lower Half, Move Down
-Center Half|Middle Half
-Top Left Quarter|Top Left Corner, Upper Left
-Top Right Quarter|Top Right Corner, Upper Right
-Bottom Left Quarter|Bottom Left Corner, Lower Left
-Bottom Right Quarter|Bottom Right Corner, Lower Right
-First Third|Left Third
-Center Third|Middle Third
-Last Third|Right Third
-First Two Thirds|Left Two Thirds
-Center Two Thirds|Middle Two Thirds
-Last Two Thirds|Right Two Thirds
-First Fourth|First Quarter, Left Fourth
-Second Fourth|Second Quarter
-Third Fourth|Third Quarter
-Last Fourth|Last Quarter, Right Fourth
-Restore|Undo, Previous Size
-Make Larger|Bigger Grow Enlarge
-Make Smaller|Shrink Reduce
-Next Display|Move to Next Screen Monitor, Other Screen Monitor Display
-Previous Display|Move to Previous Screen Monitor
-Toggle Full Screen|Fullscreen, Exit Full Screen
-Minimize|Dock, Hide Window"
-
-/// Every command: what it does, its name and its symbol.
-pub fn window_commands() -> Vec<(Spot, str, str)> {
+/// Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
+pub fn window_commands() -> Vec<(Spot, str, str, str)> {
     [
-        (.LeftHalf, "Left Half", "win-left")
-        (.RightHalf, "Right Half", "win-right")
-        (.TopHalf, "Top Half", "win-top")
-        (.BottomHalf, "Bottom Half", "win-bottom")
-        (.CenterHalf, "Center Half", "win-middle")
-        (.Maximize, "Maximize", "win-full")
-        (.AlmostMaximize, "Almost Maximize", "win-almost")
-        (.MaximizeHeight, "Maximize Height", "win-height")
-        (.MaximizeWidth, "Maximize Width", "win-width")
-        (.Center, "Center", "win-center")
-        (.Restore, "Restore", "win-restore")
-        (.Larger, "Make Larger", "win-larger")
-        (.Smaller, "Make Smaller", "win-smaller")
-        (.NextDisplay, "Next Display", "win-next")
-        (.PreviousDisplay, "Previous Display", "win-previous")
-        (.TopLeft, "Top Left Quarter", "win-top-left")
-        (.TopRight, "Top Right Quarter", "win-top-right")
-        (.BottomLeft, "Bottom Left Quarter", "win-bottom-left")
-        (.BottomRight, "Bottom Right Quarter", "win-bottom-right")
-        (.FirstThird, "First Third", "win-third-1")
-        (.CenterThird, "Center Third", "win-third-2")
-        (.LastThird, "Last Third", "win-third-3")
-        (.FirstTwoThirds, "First Two Thirds", "win-thirds-1")
-        (.CenterTwoThirds, "Center Two Thirds", "win-thirds-2")
-        (.LastTwoThirds, "Last Two Thirds", "win-thirds-3")
-        (.FirstFourth, "First Fourth", "win-fourth-1")
-        (.SecondFourth, "Second Fourth", "win-fourth-2")
-        (.ThirdFourth, "Third Fourth", "win-fourth-3")
-        (.LastFourth, "Last Fourth", "win-fourth-4")
-        (.FullScreen, "Toggle Full Screen", "win-expand")
-        (.Minimize, "Minimize", "win-minimize")
+        (.LeftHalf, "Left Half", "win-left", "Left Side, Move Left, Split Screen Left, Half Screen")
+        (.RightHalf, "Right Half", "win-right", "Right Side, Move Right, Split Screen Right, Half Screen")
+        (.TopHalf, "Top Half", "win-top", "Upper Half, Move Up")
+        (.BottomHalf, "Bottom Half", "win-bottom", "Lower Half, Move Down")
+        (.CenterHalf, "Center Half", "win-middle", "Middle Half")
+        (.Maximize, "Maximize", "win-full", "Fill Screen, Full Size, Zoom")
+        (.AlmostMaximize, "Almost Maximize", "win-almost", "Nearly Full")
+        (.MaximizeHeight, "Maximize Height", "win-height", "")
+        (.MaximizeWidth, "Maximize Width", "win-width", "")
+        (.Center, "Center", "win-center", "Middle, Center Window")
+        (.Restore, "Restore", "win-restore", "Undo, Previous Size")
+        (.Larger, "Make Larger", "win-larger", "Bigger Grow Enlarge")
+        (.Smaller, "Make Smaller", "win-smaller", "Shrink Reduce")
+        (.NextDisplay, "Next Display", "win-next", "Move to Next Screen Monitor, Other Screen Monitor Display")
+        (.PreviousDisplay, "Previous Display", "win-previous", "Move to Previous Screen Monitor")
+        (.TopLeft, "Top Left Quarter", "win-top-left", "Top Left Corner, Upper Left")
+        (.TopRight, "Top Right Quarter", "win-top-right", "Top Right Corner, Upper Right")
+        (.BottomLeft, "Bottom Left Quarter", "win-bottom-left", "Bottom Left Corner, Lower Left")
+        (.BottomRight, "Bottom Right Quarter", "win-bottom-right", "Bottom Right Corner, Lower Right")
+        (.FirstThird, "First Third", "win-third-1", "Left Third")
+        (.CenterThird, "Center Third", "win-third-2", "Middle Third")
+        (.LastThird, "Last Third", "win-third-3", "Right Third")
+        (.FirstTwoThirds, "First Two Thirds", "win-thirds-1", "Left Two Thirds")
+        (.CenterTwoThirds, "Center Two Thirds", "win-thirds-2", "Middle Two Thirds")
+        (.LastTwoThirds, "Last Two Thirds", "win-thirds-3", "Right Two Thirds")
+        (.FirstFourth, "First Fourth", "win-fourth-1", "First Quarter, Left Fourth")
+        (.SecondFourth, "Second Fourth", "win-fourth-2", "Second Quarter")
+        (.ThirdFourth, "Third Fourth", "win-fourth-3", "Third Quarter")
+        (.LastFourth, "Last Fourth", "win-fourth-4", "Last Quarter, Right Fourth")
+        (.FullScreen, "Toggle Full Screen", "win-expand", "Fullscreen, Exit Full Screen")
+        (.Minimize, "Minimize", "win-minimize", "Dock, Hide Window")
     ]
 }
 

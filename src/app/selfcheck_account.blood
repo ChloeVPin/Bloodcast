@@ -70,7 +70,7 @@ priv fn show_account(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { u
 }
 
 /// Stay at this step until `there`, or go on after ten seconds and say that it failed.
-priv fn await(mut c: SelfCheck, mut s: State, name: str, there: bool) -> bool needs { Native, std.sys.Stdio, std.sys.Clock } {
+fn await(mut c: SelfCheck, mut s: State, name: str, there: bool) -> bool needs { Native, std.sys.Stdio, std.sys.Clock } {
     let now = std.sys.Clock.now()
     if !there && now - s.delivery.earnest < 10000000000u64 {
         c.step -= 1u64
@@ -104,12 +104,12 @@ priv fn try_account(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui
     let secrets = load_text("${own_path("secrets")}/days.txt")
     match c.step {
         188 => {
-            let problems: Vec<str> = []
             s.own_dir = config_dir()
             s.home = home_dir()
-            s.extensions = load_extensions(mut problems)
+            s.reading = begin_reading()
+            read_all(mut s)
             s.delivery.earnest = std.sys.Clock.now()
-            expect(mut c, "the extension of the self-check is there", s.extensions.len() == 1u64 && problems.len() == 0u64)
+            expect(mut c, "the extension of the self-check is there", s.extensions.len() == 2u64)
             update(mut s, .SetQuery("real days"))
             update(mut s, .ActivateSelected)
             update(mut s, .ActivateSelected)

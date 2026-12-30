@@ -1562,7 +1562,7 @@ msgstr "Viste"
 msgid "Could not be saved. What you typed is still here"
 msgstr "Impossibile salvare. Ciò che hai scritto è ancora qui"
 
-#. Do what the user did. `cell` is how far one letter goes, as only what draws it knows.
+#. Do what the user did. `cell` is how far one letter goes.
 #, fuzzy
 msgid "Commands and links"
 msgstr "Comandi e link"
@@ -1805,6 +1805,28 @@ msgstr "Preparazione alla lettura del testo"
 msgid "Reading text, {1} left"
 msgstr "Lettura del testo, {1} da leggere"
 
+#. For the menu of an extension.
+msgid "Stop Running in the Background"
+msgstr "Non eseguire più in background"
+
+#. For the menu of an extension.
+msgid "Run in the Background"
+msgstr "Esegui in background"
+
+#. Turn it on or off, once that was chosen.
+msgid "It runs in the background now"
+msgstr "Ora è in esecuzione in background"
+
+#. Turn it on or off, once that was chosen.
+msgid "It runs only when you open it"
+msgstr "Viene eseguito solo quando lo apri"
+
+#. Turn it on or off, once that was chosen.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "Impossibile salvare in {1}"
+
 #. A heading for examples of what can be typed: sums, units, dates
 #, fuzzy
 msgid "Answers"
@@ -2010,6 +2032,11 @@ msgstr "Guida di Bloodcast"
 msgid "Everything it can do, on GitHub"
 msgstr "Tutto ciò che sa fare, su GitHub"
 
+#. Read `many` more. Whether that were the last ones.
+#. {1} is a name or a text of the user’s, left as it is: head_of(name, 60u64)
+msgid "The extension “{1}” can’t be used"
+msgstr "L’estensione “{1}” non può essere usata"
+
 #. End a menu with the way to the settings of the extension that `p` is in, if it has any.
 #, fuzzy
 msgid "Settings"
@@ -2029,12 +2056,6 @@ msgstr "Rimuovi"
 msgid "Get it at {1}"
 msgstr "Ottienilo su {1}"
 
-#. Keep what was answered, and use it from now on.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not save to {1}"
-msgstr "Impossibile salvare in {1}"
-
 #. A key that goes to the next part of the notes
 #, fuzzy
 msgid "Next Part"
@@ -2051,7 +2072,15 @@ msgstr "Cartelle"
 msgid "Could not finish with “{1}”"
 msgstr "Impossibile completare “{1}”"
 
-#. The commands of all extensions.
+#. What `act` is called where the extension gives it no name.
+msgid "Clear Clipboard"
+msgstr "Cancella appunti"
+
+#. What `act` is called where the extension gives it no name.
+msgid "Remind Me"
+msgstr "Ricordamelo"
+
+#. The commands of extensions that fit, the best of them, or with `every` all.
 msgid "Extension"
 msgstr "Estensione"
 
@@ -2068,11 +2097,6 @@ msgstr "Nessun risultato"
 #, fuzzy
 msgid "Nothing here matches “{1}”"
 msgstr "Qui nulla corrisponde a “{1}”"
-
-#. Load the extensions that are there. What is not whole adds a line to `problems`.
-#. {1} is a name or a text of the user’s, left as it is: head_of(e.name, 60u64)
-msgid "The extension “{1}” can’t be used"
-msgstr "L’estensione “{1}” non può essere usata"
 
 #. Ask for the new name of the file at `path`, beginning with the one it has.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(path), 40u64)
@@ -2643,6 +2667,11 @@ msgstr "Queste note sono incluse in Bloodcast"
 msgid "What’s New in {1}"
 msgstr "Novità di {1}"
 
+#. A key that goes back
+#, fuzzy
+msgid "Go Back"
+msgstr "Torna indietro"
+
 #. Rows for the found files. Until the answer to the newest letters or filter comes, those that no longer fit are left out, so that Return never opens one of them.
 #, fuzzy
 msgid "Recent"
@@ -2814,6 +2843,10 @@ msgstr "Leggere gli appunti"
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
 msgid "Read what is selected"
 msgstr "Leggere ciò che è selezionato"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+msgid "Contact addresses that you type"
+msgstr "Contattare gli indirizzi che scrivi"
 
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
 #, fuzzy
@@ -3228,6 +3261,16 @@ msgstr "Aggiunto a {1}: {2}"
 msgid "Added"
 msgstr "Aggiunto"
 
+#. The menu of the apps that open the file at `path`.
+#, fuzzy
+msgid "No app opens this file"
+msgstr "Nessuna app apre questo file"
+
+#. The menu of the apps that open the file at `path`.
+#, fuzzy
+msgid "Open With"
+msgstr "Apri con"
+
 #. The lines about it in the menu of the row at `i`.
 #, fuzzy
 msgid "Move Left"
@@ -3421,11 +3464,6 @@ msgstr "Mostra contenuto"
 #, fuzzy
 msgid "Open in Terminal"
 msgstr "Apri nel terminale"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open With"
-msgstr "Apri con"
 
 #. The macOS feature that previews a file: use the name that macOS gives it
 #, fuzzy
@@ -3735,11 +3773,6 @@ msgstr "Utilizzo azzerato"
 
 #. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
 #, fuzzy
-msgid "No app opens this file"
-msgstr "Nessuna app apre questo file"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#, fuzzy
 msgid "Image {1} × {2}"
 msgstr "Immagine {1} × {2}"
 
@@ -3792,6 +3825,32 @@ msgstr "Dimensioni"
 #, fuzzy
 msgid "Close Preview"
 msgstr "Chiudi anteprima"
+
+#. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
+msgid "Nobody vouches for this device. Is it yours?"
+msgstr "Nessuno garantisce per questo dispositivo. È tuo?"
+
+#. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
+msgid "Do you want to contact this address?"
+msgstr "Vuoi contattare questo indirizzo?"
+
+#. For the menu of an extension.
+msgid "Forget Allowed Addresses"
+msgstr "Dimentica indirizzi consentiti"
+
+#. Forget what was allowed, once that was chosen.
+msgid "Allowed addresses forgotten"
+msgstr "Indirizzi consentiti dimenticati"
+
+#. Go on with what `t` asked for, once the user has answered or left the question.
+#. {1} is a name or a text of the user’s, left as it is: host
+msgid "You did not allow {1}"
+msgstr "Non hai consentito {1}"
+
+#. Whether a device that `t` asked has a certificate that has to be allowed first, or is another one than it was.
+#. {1} is a name or a text of the user’s, left as it is: host
+msgid "The certificate of {1} has changed"
+msgstr "Il certificato di {1} è cambiato"
 
 #. Put the volume that `typed` says in the place of the few that are always there.
 #, fuzzy
@@ -6197,11 +6256,6 @@ msgstr "Versioni"
 msgid "Open on GitHub"
 msgstr "Apri su GitHub"
 
-#. A key that goes back
-#, fuzzy
-msgid "Go Back"
-msgstr "Torna indietro"
-
 #. A key that goes into the folder
 #, fuzzy
 msgid "Go In"
@@ -6330,17 +6384,17 @@ msgstr "Cronometro in pausa a {1}"
 msgid "Left Half"
 msgstr "Metà sinistra"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Right Half"
 msgstr "Metà destra"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Top Half"
 msgstr "Metà superiore"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Bottom Half"
 msgstr "Metà inferiore"
@@ -6355,17 +6409,17 @@ msgstr "Metà centrale"
 msgid "Maximize"
 msgstr "Massimizza"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Almost Maximize"
 msgstr "Massimizza con margine"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Maximize Height"
 msgstr "Massimizza altezza"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Maximize Width"
 msgstr "Massimizza larghezza"
@@ -6380,12 +6434,12 @@ msgstr "Centra"
 msgid "Restore"
 msgstr "Ripristina"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Make Larger"
 msgstr "Ingrandisci"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Make Smaller"
 msgstr "Rimpicciolisci"
@@ -6395,27 +6449,27 @@ msgstr "Rimpicciolisci"
 msgid "Next Display"
 msgstr "Monitor successivo"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Previous Display"
 msgstr "Monitor precedente"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Top Left Quarter"
 msgstr "Quarto in alto a sinistra"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Top Right Quarter"
 msgstr "Quarto in alto a destra"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Bottom Left Quarter"
 msgstr "Quarto in basso a sinistra"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Bottom Right Quarter"
 msgstr "Quarto in basso a destra"
@@ -6425,12 +6479,12 @@ msgstr "Quarto in basso a destra"
 msgid "First Third"
 msgstr "Primo terzo"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Center Third"
 msgstr "Terzo centrale"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Last Third"
 msgstr "Ultimo terzo"
@@ -6440,12 +6494,12 @@ msgstr "Ultimo terzo"
 msgid "First Two Thirds"
 msgstr "Primi due terzi"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Center Two Thirds"
 msgstr "Due terzi centrali"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Last Two Thirds"
 msgstr "Ultimi due terzi"
@@ -6455,22 +6509,22 @@ msgstr "Ultimi due terzi"
 msgid "First Fourth"
 msgstr "Primo quarto"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Second Fourth"
 msgstr "Secondo quarto"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Third Fourth"
 msgstr "Terzo quarto"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Last Fourth"
 msgstr "Ultimo quarto"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Toggle Full Screen"
 msgstr "Attiva/disattiva tutto schermo"

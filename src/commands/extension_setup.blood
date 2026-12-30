@@ -63,6 +63,8 @@ priv fn has_settings(s: State, id: str) -> bool { if extension_of(s, id) is .Som
 /// End a menu with the way to the settings of the extension that `p` is in, if it has any.
 fn add_setup(mut items: Vec<MenuItem>, s: State, p: ExtensionPlace) {
     add_sign_out(mut items, s, p.extension)
+    add_forget(mut items, s, p.extension)
+    add_every(mut items, s, p.extension)
     if has_settings(s, p.extension) { items.push(MenuItem { label: "Settings", act: .Run(.Enter(ExtensionPlace { value: "", setup: true, ..p.clone() })), apart: true }) }
 }
 

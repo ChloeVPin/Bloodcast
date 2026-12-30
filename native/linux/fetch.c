@@ -24,8 +24,13 @@ typedef struct {
     Text got;
     void (*done)(Text *, void *);
     Fetched reply;
+    Answered answer;
     void *data;
 } Fetch;
+
+// What the child writes last, behind the body and the headers.
+typedef struct { int code; unsigned head, whole; } Ending;
+#define MOST_HEAD 65536u
 
 static void heard(void *data) {
     Fetch *f = data;
@@ -33,28 +38,37 @@ static void heard(void *data) {
     ssize_t n = read(f->fd, some, sizeof some);
     if (n < 0 && errno == EINTR) return;
     if (n > 0) {
-        if (f->got.len <= f->most + sizeof(int)) bloodcast_add_bytes(&f->got, some, (size_t)n);
+        if (f->got.len <= f->most + MOST_HEAD + sizeof(Ending)) bloodcast_add_bytes(&f->got, some, (size_t)n);
         return;
     }
     bloodcast_unwatch(f->fd);
     close(f->fd);
-    int how = 1, code = 0;
+    int how = 1;
+    Ending end = {};
     while (waitpid(f->pid, &how, 0) < 0 && errno == EINTR) {}
     // Only a clean exit has the status after the last byte. The body itself can be empty, or binary.
-    if (!how && !n && f->got.len >= sizeof code && f->got.len <= f->most + sizeof code) {
-        f->got.len -= sizeof code;
-        memcpy(&code, f->got.data + f->got.len, sizeof code);
+    if (!how && !n && f->got.len >= sizeof end && f->got.len <= f->most + MOST_HEAD + sizeof end) {
+        f->got.len -= sizeof end;
+        memcpy(&end, f->got.data + f->got.len, sizeof end);
         f->got.data[f->got.len] = 0;
+        if (end.head > f->got.len) end = (Ending){};
     }
-    if (code < 200 || code >= 300) free(f->got.data), f->got = (Text){};
-    if (f->reply) f->reply(&f->got, code, f->data);
+    int code = end.code;
+    if (!code || !end.whole || (!f->answer && (code < 200 || code >= 300))) {
+        // Of what a site refused with too many words the headers still count.
+        if (!code || !f->answer) end.head = 0;
+        if (end.head) memmove(f->got.data, f->got.data + f->got.len - end.head, end.head);
+        f->got.len = end.head;
+    }
+    if (f->answer) f->answer(&f->got, end.head, code, f->data);
+    else if (f->reply) f->reply(&f->got, code, f->data);
     else f->done(&f->got, f->data);
     free(f->got.data);
     free(f);
     bloodcast_wake_loop();
 }
 
-static void begin(char *const parts[], size_t count, size_t most, void (*done)(Text *, void *), Fetched reply, void *data) {
+static void begin(char *const parts[], size_t count, size_t most, void (*done)(Text *, void *), Fetched reply, Answered answer, void *data) {
     Fetch *f = calloc(1, sizeof *f);
     if (!f) abort();
     Text request = {};
@@ -65,7 +79,7 @@ static void begin(char *const parts[], size_t count, size_t most, void (*done)(T
     bool ok = in >= 0 && !pipe2(ends, O_CLOEXEC);
     if (ok) {
         posix_spawn_file_actions_t files;
-        char *argv[] = { "bloodcast", "--fetch", reply ? count > 4 ? "sends" : "stays" : NULL, NULL };
+        char *argv[] = { "bloodcast", "--fetch", answer ? count > 5 ? "sends" : "asks" : reply ? "stays" : NULL, NULL };
         ok = !posix_spawn_file_actions_init(&files);
         if (ok) {
             ok = !posix_spawn_file_actions_adddup2(&files, in, 0) &&
@@ -78,26 +92,27 @@ static void begin(char *const parts[], size_t count, size_t most, void (*done)(T
     }
     if (in >= 0) close(in);
     if (!ok) {
-        if (reply) reply(&f->got, 0, data);
+        if (answer) answer(&f->got, 0, 0, data);
+        else if (reply) reply(&f->got, 0, data);
         else done(&f->got, data);
         free(f);
         return;
     }
-    f->fd = ends[0], f->most = most, f->done = done, f->reply = reply, f->data = data;
+    f->fd = ends[0], f->most = most, f->done = done, f->reply = reply, f->answer = answer, f->data = data;
     bloodcast_watch(f->fd, heard, f);
 }
 
 void bloodcast_fetch_for(char *const parts[], size_t most, Fetched done, void *data) {
-    begin(parts, 4, most, NULL, done, data);
+    begin(parts, 4, most, NULL, done, NULL, data);
 }
 
-void bloodcast_send_for(char *const parts[], size_t count, size_t most, Fetched done, void *data) {
-    begin(parts, count, most, NULL, done, data);
+void bloodcast_ask_for(char *const parts[], size_t count, size_t most, Answered done, void *data) {
+    begin(parts, count, most, NULL, NULL, done, data);
 }
 
 void bloodcast_fetch(const char *url, const char *accept, size_t most, void (*done)(Text *, void *), void *data) {
     char *header = bloodcast_format("Accept: %s", accept);
-    begin((char *[]){ (char *)url, "GET", header, "" }, 4, most, done, NULL, data);
+    begin((char *[]){ (char *)url, "GET", header, "" }, 4, most, done, NULL, NULL, data);
     free(header);
 }
 
@@ -216,23 +231,106 @@ enum {
     WRITE_TO = 10001, URL = 10002, USER_AGENT = 10018, HEADERS = 10023, WRITE_WITH = 20011, SLOWEST = 19, SLOW_FOR = 20,
     METHOD = 10036, BODY = 10015, FOLLOW = 52, MOST_HOPS = 68, TIMEOUT = 13, CONNECT_TIMEOUT = 78, NO_SIGNAL = 99,
     PROTOCOLS = 181, HOP_PROTOCOLS = 182, HTTPS_ONLY = 2, HTTP_ONLY = 1, RESPONSE_CODE = 0x200002,
-    POST = 47, READ_FROM = 10009, READ_WITH = 20012, REWIND_FOR = 10168, REWIND_WITH = 20167, SENT_SIZE = 30120,
+    POST = 47, READ_FROM = 10009, READ_WITH = 20012, REWIND_FOR = 10168, REWIND_WITH = 20167, SENT_SIZE = 30120, HEAD_WITH = 20079, HEAD_TO = 10029,
+    CHECK_WHO = 64, CHECK_NAME = 81, CONNECT_ONLY = 141, NOTE_CERTIFICATES = 172, PINNED = 10230, CERTIFICATES = 0x400022,
+    NOBODY_VOUCHES = 60, NOBODY_VOUCHED = 51, NOT_THE_KEY = 90,
 };
+typedef int (*Set)(void *, int, ...);
+typedef struct Line { char *text; struct Line *next; } Line;
 
-static size_t pass_on(char *bytes, size_t one, size_t count, void *to) {
-    size_t len = one * count;
-    if (to) {
-        size_t *left = to;
-        if (len > *left) return 0;
-        *left -= len;
-    }
+static bool out(const char *bytes, size_t len) {
     for (size_t done = 0; done < len;) {
         ssize_t n = write(1, bytes + done, len - done);
         if (n < 0 && errno == EINTR) continue;
-        if (n <= 0) return 0;
+        if (n <= 0) return false;
         done += (size_t)n;
     }
+    return true;
+}
+
+// What an answer goes through: how many bytes may still come, which headers are wanted, and those that came.
+static struct {
+    size_t left;
+    bool refusals, stays;
+    int code;
+    char *names;
+    Text head;
+} passing;
+
+static size_t pass_on(char *bytes, size_t one, size_t count, void *to) {
+    (void)to;
+    size_t len = one * count;
+    // What is said with a refusal that nobody asked for is passed over, its number is enough.
+    if (passing.stays && passing.code >= 300 && !passing.refusals) return len;
+    if (len > passing.left) return 0;
+    passing.left -= len;
+    return out(bytes, len) ? len : 0;
+}
+
+// Each line of the head of an answer, the first with its number.
+static size_t head_on(char *bytes, size_t one, size_t count, void *to) {
+    (void)to;
+    size_t len = one * count, end = len;
+    if (len > 9 && !strncmp(bytes, "HTTP/", 5)) {
+        const char *space = memchr(bytes, ' ', len);
+        passing.code = space && bytes + len - space > 3 ? atoi(space + 1) : 0;
+        if (passing.code >= 300 && passing.refusals) passing.left = 65536;
+        passing.head.len = 0;
+        return len;
+    }
+    while (end && (bytes[end - 1] == '\r' || bytes[end - 1] == '\n' || bytes[end - 1] == ' ')) end--;
+    const char *colon = memchr(bytes, ':', end);
+    if (!colon || end - (size_t)(colon - bytes) > 8192) return len;
+    size_t name = (size_t)(colon - bytes);
+    for (const char *line = passing.names; line; line = strchr(line, '\n') ? strchr(line, '\n') + 1 : NULL) {
+        if (strncmp(line, "header ", 7) || strcspn(line + 7, "\n") != name || strncasecmp(line + 7, bytes, name)) continue;
+        size_t from = name + 1;
+        while (from < end && bytes[from] == ' ') from++;
+        if (from == end || passing.head.len + end + 2 > MOST_HEAD) continue;
+        // Under the name that it was asked for by.
+        bloodcast_add_bytes(&passing.head, line + 7, name);
+        bloodcast_add_bytes(&passing.head, " ", 1);
+        for (size_t i = from; i < end; i++) if ((unsigned char)bytes[i] < 32) bytes[i] = ' ';
+        bloodcast_add_bytes(&passing.head, bytes + from, end - from);
+        bloodcast_add_bytes(&passing.head, "\n", 1);
+    }
     return len;
+}
+
+// The line behind `word` in what else is wanted, "" when only the word is there, or NULL.
+static const char *behind(const char *names, const char *word) {
+    size_t len = strlen(word);
+    for (const char *line = names; line; line = strchr(line, '\n') ? strchr(line, '\n') + 1 : NULL) {
+        if (strncmp(line, word, len) || (line[len] && line[len] != '\n' && line[len] != ' ')) continue;
+        line += len;
+        return line + strspn(line, " ");
+    }
+    return NULL;
+}
+
+// Greets the device once more, only to see its certificate, and tells it. It hears nothing of what it is to be asked.
+static void tell_stranger(void *curl, Set set, int (*run)(void *), Set tell) {
+    struct { int count; Line **each; } *all = NULL;
+    if (set(curl, PINNED, NULL) || set(curl, CONNECT_ONLY, 1L) || set(curl, NOTE_CERTIFICATES, 1L) || run(curl) || tell(curl, CERTIFICATES, &all) || !all || all->count < 1) _exit(1);
+    for (Line *l = all->each[0]; l; l = l->next) {
+        if (strncmp(l->text, "Cert:", 5)) continue;
+        Ending end = { UNKNOWN_KEY, 0, 1 };
+        _exit(out(l->text + 5, strlen(l->text + 5)) && out((char *)&end, sizeof end) ? 0 : 1);
+    }
+    _exit(1);
+}
+
+// Asks a device that vouches for itself: only the one with the key that is known. Returns what libcurl does.
+static int ask_device(void *curl, Set set, int (*run)(void *), Set tell, const char *key) {
+    char pin[80];
+    int len = (int)strcspn(key, "\n");
+    if (set(curl, CHECK_WHO, 0L) || set(curl, CHECK_NAME, 0L)) return 1;
+    if (!len) tell_stranger(curl, set, run, tell);
+    snprintf(pin, sizeof pin, "sha256//%.*s", len, key);
+    if (set(curl, PINNED, pin)) return 1;
+    int how = run(curl);
+    if (how == NOT_THE_KEY) tell_stranger(curl, set, run, tell);
+    return how;
 }
 
 // What libcurl calls for the next bytes to send, and to begin with them again.
@@ -250,28 +348,33 @@ bool bloodcast_fetched(void) {
     if (!bloodcast_started_as("--fetch")) return false;
     prctl(PR_SET_PDEATHSIG, SIGKILL);
     const char *how = bloodcast_word(2);
-    bool stays = how != NULL, sends = how && !strcmp(how, "sends");
+    bool stays = how != NULL, sends = how && !strcmp(how, "sends"), asks = sends || (how && !strcmp(how, "asks"));
     alarm(sends ? 605 : 35);
     // Debian's has a name of its own.
     void *lib = dlopen("libcurl.so.4", RTLD_NOW) ?: dlopen("libcurl-gnutls.so.4", RTLD_NOW);
     void *(*begin)(void) = lib ? dlsym(lib, "curl_easy_init") : NULL;
     int (*set)(void *, int, ...) = lib ? dlsym(lib, "curl_easy_setopt") : NULL, (*run)(void *) = lib ? dlsym(lib, "curl_easy_perform") : NULL;
+    int (*tell)(void *, int, ...) = lib ? dlsym(lib, "curl_easy_getinfo") : NULL;
     void *(*add)(void *, const char *) = lib ? dlsym(lib, "curl_slist_append") : NULL;
-    void *curl = begin && set && run && add ? begin() : NULL;
+    void *curl = begin && set && run && add && tell ? begin() : NULL;
     if (!curl) _exit(1);
-    size_t left;
     struct stat st;
-    if (fstat(0, &st) || st.st_size < (off_t)sizeof left + 4 || read(0, &left, sizeof left) != sizeof left) _exit(1);
-    size_t len = (size_t)st.st_size - sizeof left;
-    char *request = malloc(len), *part[4 + 4 * MOST_PIECES];
+    if (fstat(0, &st) || st.st_size < (off_t)sizeof passing.left + 4 || read(0, &passing.left, sizeof passing.left) != sizeof passing.left) _exit(1);
+    size_t len = (size_t)st.st_size - sizeof passing.left;
+    char *request = malloc(len), *part[6 + 4 * MOST_PIECES];
     if (!request || read(0, request, len) != (ssize_t)len || request[len - 1]) _exit(1);
     char *rest = request;
     size_t count = 0;
     for (; rest < request + len && count < sizeof part / sizeof *part; rest += strlen(rest) + 1) part[count++] = rest;
-    if (count < 4 || (!sends && count > 4)) _exit(1);
-    Sent *sent = sends ? sent_open(part + 4, count - 4, part[3]) : NULL;
+    if (count < (sends ? 6 : asks ? 5 : 4) || (!sends && count > (asks ? 5 : 4))) _exit(1);
+    passing.stays = stays;
+    if (asks) {
+        passing.names = part[4];
+        passing.refusals = behind(part[4], "refusal") != NULL;
+    }
+    Sent *sent = sends ? sent_open(part + 6, count - 6, part[5]) : NULL;
     if (sends && !sent) _exit(1);
-    bool accept = false, kind = false, form = sends && *part[4];
+    bool accept = false, kind = false, form = sends && *part[6];
     void *headers = NULL;
     char *lines = part[2];
     for (char *line; (line = strsep(&lines, "\n"));) {
@@ -299,7 +402,8 @@ bool bloodcast_fetched(void) {
     // Blood lets an extension ask without encryption only on this computer and in the same network.
     bool open = stays && !strncmp(part[0], "http://", 7);
     int bad = set(curl, URL, part[0]) || set(curl, PROTOCOLS, (long)(open ? HTTP_ONLY : HTTPS_ONLY)) || set(curl, HOP_PROTOCOLS, (long)HTTPS_ONLY)
-        || set(curl, HEADERS, headers) || set(curl, WRITE_WITH, pass_on) || set(curl, WRITE_TO, &left)
+        || set(curl, HEADERS, headers) || set(curl, WRITE_WITH, pass_on) || set(curl, WRITE_TO, NULL)
+        || set(curl, HEAD_WITH, head_on) || set(curl, HEAD_TO, NULL)
         || set(curl, FOLLOW, stays ? 0L : 1L);
     if (stays) bad = bad || set(curl, METHOD, part[1]) || (!sends && *part[3] && set(curl, BODY, part[3]));
     if (sends) bad = bad || set(curl, POST, 1L) || set(curl, METHOD, part[1]) || set(curl, SENT_SIZE, (long long)sent->len) || set(curl, READ_WITH, send_on)
@@ -311,12 +415,17 @@ bool bloodcast_fetched(void) {
     set(curl, SLOWEST, 1L);
     set(curl, SLOW_FOR, sends ? 60L : 15L);
     set(curl, TIMEOUT, sends ? 600L : 30L);
-    bad = bad || run(curl);
-    int (*tell)(void *, int, ...) = dlsym(lib, "curl_easy_getinfo");
+    if (!bad) {
+        bad = run(curl);
+        const char *key = asks && (bad == NOBODY_VOUCHES || bad == NOBODY_VOUCHED) ? behind(part[4], "pin") : NULL;
+        if (key) bad = ask_device(curl, set, run, tell, key);
+    }
     long code = 0;
-    if (!tell || tell(curl, RESPONSE_CODE, &code)) _exit(1);
-    int status = bad && code < 300 ? 0 : (int)code;
-    _exit(pass_on((char *)&status, 1, sizeof status, NULL) == sizeof status ? 0 : 1);
+    if (tell(curl, RESPONSE_CODE, &code)) _exit(1);
+    // Of a page that was too long only the number counts.
+    Ending end = { bad && code < 300 ? 0 : (int)code, (unsigned)passing.head.len, !bad };
+    bool well = out(passing.head.data ?: "", passing.head.len) && out((char *)&end, sizeof end);
+    _exit(well ? 0 : 1);
 }
 
 #include "../market.h"

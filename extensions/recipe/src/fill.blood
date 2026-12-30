@@ -13,16 +13,27 @@ pub enum Into {
     Script
 }
 
+/// An element that is being shown, and those around it.
+pub struct Here {
+    pub one: kit.Json
+    /// The names in it with tabs around them, once something in it is gone through. Then a name that it lacks is not looked for again and
+    /// again in what can be a whole answer.
+    pub names: str = ""
+}
+
 /// What a recipe can name: the parts of the answers, from the innermost list outwards, and what it called something.
 pub struct Known {
     pub ask: kit.Ask
     /// What the row before handed over, without the word that chose the block.
     pub value: str = ""
-    pub here: Vec<kit.Json> = []
+    pub here: Vec<Here> = []
     pub named: Vec<(str, kit.Json)> = []
     pub kept: Vec<Kept> = []
     /// The whole recipe, for the lists that it brings along.
     pub recipe: str = ""
+    /// What the last site said that refused, and the headers of the last answer that was asked for some.
+    pub refusal: str = ""
+    pub heads: Vec<(str, str)> = []
     /// The number of the element in its list, from 1.
     pub nr: u64 = 0
 }
@@ -155,7 +166,9 @@ pub fn value_of(k: Known, inner: str) -> (str, bool) {
     // Of several places the first that says something.
     let part = kit.json("")
     if steps[0u64].starts_with("=") { part = text_part(reckoned(k, steps[0u64][1u64..].clone())) } else {
-        for place in steps[0u64].split(",") {
+        // `{hourly.rain.{i}}` is the element with that number.
+        let places = if steps[0u64].contains("{") { fill(k, steps[0u64], .Text).text } else { steps[0u64].clone() }
+        for place in places.split(",") {
             part = part_at(k, place.trim())
             if part.there() && part.text().len() > 0u64 { break }
         }
@@ -167,8 +180,8 @@ pub fn value_of(k: Known, inner: str) -> (str, bool) {
         let at = std.text.find(step, ":") ?? step.len()
         let name = step[0u64..at].trim().clone()
         let with = if at < step.len() { step[at + 1u64..].clone() } else { "" }
-        // A number to reckon with can come from braces: `{width|times:{height}}`.
-        if with.contains("{") && (name == "times" || name == "over" || name == "plus" || name == "later" || name == "pad" || name == "repeat" || name == "base" || name == "from") { with = fill(k, with, .Text).text }
+        // What to say instead, or to reckon with, can come from braces: `{typed|or:{clipboard}}`, `{typed|draw:{size}}`.
+        if with.contains("{") && (name == "or" || name == "then" || name == "replace" || name == "times" || name == "over" || name == "plus" || name == "later" || name == "pad" || name == "repeat" || name == "base" || name == "from" || name == "draw") { with = fill(k, with, .Text).text }
         match name {
             "raw" => raw = true
             "count" => said = "${count_of(part)}"
@@ -216,7 +229,13 @@ priv fn text_part(text: str) -> kit.Json { kit.json(kit.in_json(text)) }
 pub fn part_at(k: Known, path: str) -> kit.Json {
     let first = (path.split(".")[0u64]).clone()
     let rest = if first.len() < path.len() { path[first.len() + 1u64..].clone() } else { "" }
-    if path == "." { return if k.here.len() > 0u64 { k.here[k.here.len() - 1u64].clone() } else { kit.json("") } }
+    if path == "." { return if k.here.len() > 0u64 { k.here[k.here.len() - 1u64].one.clone() } else { kit.json("") } }
+    // What the recipe itself named comes before all that is always there.
+    for i in 0u64..k.named.len() {
+        // It can be a whole answer, so nothing of it is copied before it is the right one.
+        let nr = k.named.len() - 1u64 - i
+        if k.named[nr].0 == first { return if rest.len() > 0u64 { k.named[nr].1.at(rest) } else { k.named[nr].1.clone() } }
+    }
     if path.starts_with("selection.files") {
         let files = kit.json("[${std.text.join([kit.in_json(f) for f in kit.files(k.ask)], ",")}]")
         return if path.len() > 16u64 { files.at(path[16u64..].clone()) } else { files }
@@ -229,25 +248,40 @@ pub fn part_at(k: Known, path: str) -> kit.Json {
         "new" => if rest.starts_with("uuid") { Option.Some(uuid(k, rest)) } else { .None }
         "set" => Option.Some(kit.setting(k.ask, rest))
         "answer" => Option.Some(kit.answered(k.ask, rest))
-        "now" | "language" | "home" | "filter" | "clipboard" | "selection" => Option.Some(kit.fact(k.ask, first))
+        "more" => if kit.further(k.ask).len() > 0u64 { Option.Some(piece(kit.further(k.ask), rest, "\t")) } else { .None }
+        "header" => if k.heads.len() > 0u64 { Option.Some(header_in(k.heads, rest)) } else { .None }
+        // With a path behind it, such as `home.runs`, it is a part of an answer.
+        "now" | "language" | "home" | "filter" | "clipboard" | "selection" => if rest.len() == 0u64 { Option.Some(kit.fact(k.ask, first)) } else { .None }
         _ => .None
     }
-    if special is .Some(said) && !(rest.len() == 0u64 && said.len() == 0u64 && (first == "value" || first == "filter")) { return text_part(said) }
-    for i in 0u64..k.named.len() {
-        let (name, there) = k.named[k.named.len() - 1u64 - i].clone()
-        if name == first { return if rest.len() > 0u64 { there.at(rest) } else { there } }
-    }
+    if first == "refusal" && k.refusal.len() > 0u64 { return if rest.len() > 0u64 { kit.json(k.refusal).at(rest) } else { text_part(kit.reason(k.refusal)) } }
+    if special is .Some(said) && !(rest.len() == 0u64 && said.len() == 0u64 && (first == "value" || first == "filter" || first == "answer")) { return text_part(said) }
     for i in 0u64..k.here.len() {
-        let one = k.here[k.here.len() - 1u64 - i].clone()
+        let nr = k.here.len() - 1u64 - i
+        if k.here[nr].names.len() > 0u64 && first.len() > 0u64 && !k.here[nr].names.contains("\t$first\t") { continue }
         // A line of text has columns, by their number.
         if i == 0u64 && (std.num.parse_u64(path) ?? 0u64) > 0u64 {
-            let line = one.text()
+            let line = k.here[nr].one.text()
             if line.len() > 0u64 { return text_part(piece(line, path, "\t")) }
         }
-        let found = one.at(path)
+        let found = k.here[nr].one.at(path)
         if found.there() { return found }
     }
     kit.json("")
+}
+
+/// The header `name`. `link.next` is the address of the next page in one that is written as `<https://…>; rel="next"`.
+priv fn header_in(heads: Vec<(str, str)>, name: str) -> str {
+    let full = std.text.join([h.1.clone() for h in heads if h.0 == name.lower()], ", ")
+    if full.len() > 0u64 || !name.starts_with("link.") { return full }
+    let wanted = "rel=${name[5u64..]}"
+    for one in std.text.join([h.1.clone() for h in heads if h.0 == "link"], ", ").split("<") {
+        let two = one.split(">")
+        if two.len() < 2u64 { continue }
+        let marks = two[1u64].replace("\"", "").replace(" ", "").replace(",", ";")
+        if marks.split(";").any(|m| m == wanted) { return two[0u64].clone() }
+    }
+    ""
 }
 
 /// Piece number `nr` of `text`, from 1, or all of it. Without a `between` in it the pieces are its words.
@@ -259,7 +293,7 @@ priv fn piece(text: str, nr: str, between: str) -> str {
 }
 
 /// A time in words of a site, or as a number of seconds or thousandths.
-priv fn moment(said: str) -> Option<i64> {
+pub fn moment(said: str) -> Option<i64> {
     let n = std.num.parse_i64(said) ?? 0
     // Archives write 20261228041108.
     if said.len() == 14u64 && n > 19000000000000 && n < 21000000000000 { return kit.time_of("${said[0u64..4u64]}-${said[4u64..6u64]}-${said[6u64..8u64]}T${said[8u64..10u64]}:${said[10u64..12u64]}:${said[12u64..14u64]}Z") }
@@ -320,6 +354,9 @@ priv fn iso(at: i64) -> str {
 }
 
 /// `said` after the step `name`.
+/// `\n` and `\t` stand for a new line and a tab, as everywhere.
+priv fn marks(with: str) -> str { with.replace("\\n", "\n").replace("\\t", "\t") }
+
 priv fn changed(a: kit.Ask, said: str, name: str, with: str) -> str {
     match name {
         "short" => kit.short(number(said).to_i64())
@@ -367,20 +404,23 @@ priv fn changed(a: kit.Ask, said: str, name: str, with: str) -> str {
         "trim" => said.trim().clone()
         "line" => if said.lines().len() > 0u64 { (said.lines()[0u64]).clone() } else { "" }
         "word" => piece(said, with, "\t")
-        "before" => said[0u64..std.text.find(said, with) ?? said.len()].clone()
-        "after" => if said.contains(with) { said[(std.text.find(said, with) ?? 0u64) + with.len()..].clone() } else { "" }
+        "before" => said[0u64..std.text.find(said, marks(with)) ?? said.len()].clone()
+        "after" => {
+            let mark = marks(with)
+            if said.contains(mark) { said[(std.text.find(said, mark) ?? 0u64) + mark.len()..].clone() } else { "" }
+        }
         "last" => {
-            let all = said.split(with)
+            let all = said.split(marks(with))
             all[all.len() - 1u64].clone()
         }
         "replace" => {
-            // `\n` and `\t` stand for a new line and a tab, as everywhere.
-            let written = with.replace("\\n", "\n").replace("\\t", "\t")
+            let written = marks(with)
             let cut = std.text.find(written, "=") ?? written.len()
             said.replace((written[0u64..cut]).clone(), if cut < written.len() { (written[cut + 1u64..]).clone() } else { "" })
         }
         "map" => mapped(said, with)
         "encode" => kit.encoded(said)
+        "base64" => std.enc.base64_str(said, if with == "url" { std.enc.Base64.UrlNoPad } else { std.enc.Base64.Standard })
         // One that the user set. Only what is in the same network comes with `http://`.
         "site" => if said.starts_with("http://") { said.clone() } else { "https://$said" }
         "slug" => slug(said, if with.len() > 0u64 { with } else { "-" })

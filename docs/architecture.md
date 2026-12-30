@@ -35,7 +35,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `hand.blood`, `native/mac/drag.m` | Moving the window with the pointer, and dragging something out of it into another app |
 | `guides.blood`, `native/mac/guides.m` | The guides, see [below](#guides). In no download |
 | `lookups.blood` | Asking, turn by turn, whether what was looked for in the background is there |
-| `selfcheck.blood`, `selfcheck_more.blood`, `selfcheck_bar.blood`, `selfcheck_apps.blood`, `selfcheck_trash.blood`, `selfcheck_filter.blood`, `selfcheck_ending.blood`, `selfcheck_extension.blood`, `selfcheck_account.blood`, `selfcheck_align.blood` | The live self-check. The last one fails when words stand beside the lines of the [guides](#guides). New steps go into `selfcheck_more.blood` |
+| `selfcheck.blood`, `selfcheck_more.blood`, `selfcheck_bar.blood`, `selfcheck_apps.blood`, `selfcheck_trash.blood`, `selfcheck_filter.blood`, `selfcheck_ending.blood`, `selfcheck_extension.blood`, `selfcheck_account.blood`, `selfcheck_abilities.blood`, `selfcheck_align.blood` | The live self-check. The last one fails when words stand beside the lines of the [guides](#guides). New steps go into `selfcheck_more.blood` |
 
 ### src/search
 
@@ -43,7 +43,8 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 |---|---|
 | `palette.blood` | `State`, `Msg`, the list layout and the pure `update` function |
 | `results.blood` | What matches a query, in which order |
-| `view.blood` | Drawing the palette |
+| `view.blood` | Drawing the palette: the window, the field, the open menu and the footer |
+| `view_rows.blood` | Drawing its rows and tiles, the light under the selected one, and the sheet beside a list |
 | `shape.blood` | The search as a bar, and how it unfolds to the window |
 | `drop.blood` | The list of the views that comes out of the bar |
 | `bubbles.blood` | The views as bubbles beside the bar, and how they melt into it |
@@ -119,6 +120,13 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `account.blood`, `sign_in.blood` | An account of an extension: what `about.txt` says of it, what a service is sent and answers, and the way through the browser |
 | `wants.blood` | What an extension wanted on its way: tokens are renewed and a request is made again |
 | `uploads.blood` | Files that an extension sends, which ones it may, and how one is chosen |
+| `refusals.blood` | Why a site refuses and the headers that were named, without anything secret |
+| `permits.blood` | An address that the user typed, and a device with a certificate of its own: each is asked about once |
+| `further.blood` | The next page of a list, put behind what is there |
+| `openers.blood` | The app or browser that the user chose for a link |
+| `long.blood` | A question for a long text, on a sheet with the lines of the editor |
+| `every.blood` | What an extension does by itself, once the user turned that on |
+| `extension_reading.blood` | Reads those that are installed, a few at every turn once the first picture is there |
 | `talk.blood` | What an extension is told, what it wants first, what it may have, and when it is asked again |
 | `imports.blood` | Importing snippets and quicklinks: reading, what becomes of each, the preview |
 | `undo.blood` | Writing an import, and undoing it |
@@ -162,6 +170,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `native/sent.h`, `native/mac/upload.m` | Files on their way to a site, read piece by piece and never through a link |
 | `native/linux/talk.c`, `native/linux/launch.c` | An extension's answers in the order it asked, files in `kept/` and command line tools. A request for AppleScript fails on Linux |
 | `native/linux/locked.c` | The files an extension may open, the system calls it may make and the one program it may start |
+| `native/mac/kept_copy.m`, `native/kept_picture.inc` | A picture that an extension keeps, on the clipboard |
 | `native/mac/kept.m` | The finished icons and names of apps from before, in a file; having those that are missing made by a second Bloodcast that ends then |
 | `native/mac/emoji.m` | Drawing emoji, and which ones this macOS has |
 | `native/mac/settings_mac.m` | The settings window, in AppKit |

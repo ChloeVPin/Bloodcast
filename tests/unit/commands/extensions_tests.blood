@@ -120,7 +120,7 @@ test "a failure says why, and nothing comes once the view is closed" {
 }
 
 /// What Return does with `what` in a row that opens it.
-priv fn opening(what: str) -> Action {
+priv fn opens_for(what: str) -> Action {
     let s = with_trees()
     s.home = "/me"
     open_trees(mut s, "all trees")
@@ -129,10 +129,10 @@ priv fn opening(what: str) -> Action {
 }
 
 test "an extension opens pages, documents and apps, and only shows a file that could run something" {
-    for page in ["https://example.org/a", "mailto:ann@example.org", "example.org/run.sh"] { assert opening(page) is .Open(_) }
-    for file in ["~/Pictures/oak.PNG", "/me/.bloodcast/extensions/trees/kept/leaf.pdf", "/Applications/Safari.app", "/System/Applications/Utilities/Terminal.app", "~/Applications/Tree.app"] { assert opening(file) is .Open(_) }
-    for file in ["/me/.bloodcast/extensions/trees/kept/a.command", "~/a.sh", "~/Downloads/Tree.app", "/bin/ls", "~/a.png/", "~/a.png.terminal", "/Applications/../me/kept/Tree.app", "/Applications/Tree.app/Contents/MacOS/tree", "~/Tree.workflow", "~/a.webloc", "~", "/"] { assert opening(file) is .Reveal(_) }
-    for link in ["file:///me/a.command", "FILE:/me/a.command", "file://localhost/bin/ls"] { assert opening(link) is .None }
+    for page in ["https://example.org/a", "mailto:ann@example.org", "example.org/run.sh"] { assert opens_for(page) is .Open(_) }
+    for file in ["~/Pictures/oak.PNG", "/me/.bloodcast/extensions/trees/kept/leaf.pdf", "/Applications/Safari.app", "/System/Applications/Utilities/Terminal.app", "~/Applications/Tree.app"] { assert opens_for(file) is .Open(_) }
+    for file in ["/me/.bloodcast/extensions/trees/kept/a.command", "~/a.sh", "~/Downloads/Tree.app", "/bin/ls", "~/a.png/", "~/a.png.terminal", "/Applications/../me/kept/Tree.app", "/Applications/Tree.app/Contents/MacOS/tree", "~/Tree.workflow", "~/a.webloc", "~", "/"] { assert opens_for(file) is .Reveal(_) }
+    for link in ["file:///me/a.command", "FILE:/me/a.command", "file://localhost/bin/ls"] { assert opens_for(link) is .None }
 }
 
 test "names say what they are: nothing turns them round or hides in them" {
@@ -157,4 +157,27 @@ test "a secret that an extension copies stays out of the history" {
     finish_errand(mut s, read_told("copy-secret birch 7\nsay Copied\n"), 0u64)
     remember_copy(mut s, "birch 7")
     assert s.clipboard.len() == 1u64 && is_hidden(s, "birch 7") && !is_hidden(s, "")
+}
+
+test "a command that lacks a letter of what is typed is passed over, and one with other letters is not" {
+    assert letters_in("Zoo 9") == letters_in("9 zoo!")
+    assert (letters_in("Trees of the world") & letters_in("tow")) == letters_in("tow")
+    assert (letters_in("Trees") & letters_in("trex")) != letters_in("trex")
+    assert letters_in("Wörter") == ALL_LETTERS
+}
+
+test "of thousands of commands the best are shown, and what is used is always listed" {
+    let s = State {}
+    for i in 0..700 { if read_extension("e$i", "name Tree $i\ncommand a Grow Tree $i\ncommand b Water $i\n") is .Some(e) { s.extensions.push(e) } }
+    s.query = "grow tree 699"
+    rebuild(mut s)
+    assert s.results[0].title == "Grow Tree 699"
+    s.query = "tree"
+    rebuild(mut s)
+    assert s.results.len() > 50u64 && s.results.len() < 200u64
+    s.query = ""
+    s.favorites.push("ext:e699/b")
+    rebuild(mut s)
+    assert s.results.any(|r| r.title == "Water 699")
+    assert find_target(s, "ext:e698/a") is .Some(_)
 }

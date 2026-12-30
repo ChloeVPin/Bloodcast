@@ -1593,7 +1593,7 @@ msgstr "Vizualizări"
 msgid "Could not be saved. What you typed is still here"
 msgstr "Nu s-a putut salva. Ce ați scris este încă aici"
 
-#. Do what the user did. `cell` is how far one letter goes, as only what draws it knows.
+#. Do what the user did. `cell` is how far one letter goes.
 #, fuzzy
 msgid "Commands and links"
 msgstr "Comenzi și linkuri"
@@ -1836,6 +1836,28 @@ msgstr "Se pregătește citirea textului"
 msgid "Reading text, {1} left"
 msgstr "Se citește textul, mai sunt {1}"
 
+#. For the menu of an extension.
+msgid "Stop Running in the Background"
+msgstr "Nu mai rula în fundal"
+
+#. For the menu of an extension.
+msgid "Run in the Background"
+msgstr "Rulează în fundal"
+
+#. Turn it on or off, once that was chosen.
+msgid "It runs in the background now"
+msgstr "Acum rulează în fundal"
+
+#. Turn it on or off, once that was chosen.
+msgid "It runs only when you open it"
+msgstr "Rulează doar când îl deschizi"
+
+#. Turn it on or off, once that was chosen.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "Nu s-a putut salva în {1}"
+
 #. A heading for examples of what can be typed: sums, units, dates
 #, fuzzy
 msgid "Answers"
@@ -2041,6 +2063,11 @@ msgstr "Ghidul Bloodcast"
 msgid "Everything it can do, on GitHub"
 msgstr "Tot ce poate face, pe GitHub"
 
+#. Read `many` more. Whether that were the last ones.
+#. {1} is a name or a text of the user’s, left as it is: head_of(name, 60u64)
+msgid "The extension “{1}” can’t be used"
+msgstr "Extensia „{1}” nu poate fi folosită"
+
 #. End a menu with the way to the settings of the extension that `p` is in, if it has any.
 #, fuzzy
 msgid "Settings"
@@ -2060,12 +2087,6 @@ msgstr "Elimină"
 msgid "Get it at {1}"
 msgstr "Obține de pe {1}"
 
-#. Keep what was answered, and use it from now on.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not save to {1}"
-msgstr "Nu s-a putut salva în {1}"
-
 #. A key that goes to the next part of the notes
 #, fuzzy
 msgid "Next Part"
@@ -2082,7 +2103,15 @@ msgstr "Dosare"
 msgid "Could not finish with “{1}”"
 msgstr "Nu s-a putut finaliza „{1}”"
 
-#. The commands of all extensions.
+#. What `act` is called where the extension gives it no name.
+msgid "Clear Clipboard"
+msgstr "Golește clipboardul"
+
+#. What `act` is called where the extension gives it no name.
+msgid "Remind Me"
+msgstr "Amintește-mi"
+
+#. The commands of extensions that fit, the best of them, or with `every` all.
 msgid "Extension"
 msgstr "Extensie"
 
@@ -2099,11 +2128,6 @@ msgstr "Niciun rezultat"
 #, fuzzy
 msgid "Nothing here matches “{1}”"
 msgstr "Nimic de aici nu se potrivește cu „{1}”"
-
-#. Load the extensions that are there. What is not whole adds a line to `problems`.
-#. {1} is a name or a text of the user’s, left as it is: head_of(e.name, 60u64)
-msgid "The extension “{1}” can’t be used"
-msgstr "Extensia „{1}” nu poate fi folosită"
 
 #. Ask for the new name of the file at `path`, beginning with the one it has.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(path), 40u64)
@@ -2676,6 +2700,11 @@ msgstr "Aceste note sunt incluse în Bloodcast"
 msgid "What’s New in {1}"
 msgstr "Noutăți în {1}"
 
+#. A key that goes back
+#, fuzzy
+msgid "Go Back"
+msgstr "Înapoi"
+
 #. Rows for the found files. Until the answer to the newest letters or filter comes, those that no longer fit are left out, so that Return never opens one of them.
 #, fuzzy
 msgid "Recent"
@@ -2847,6 +2876,10 @@ msgstr "Citirea clipboardului"
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
 msgid "Read what is selected"
 msgstr "Citirea selecției"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+msgid "Contact addresses that you type"
+msgstr "Contactarea adreselor pe care le scrii"
 
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
 #, fuzzy
@@ -3261,6 +3294,16 @@ msgstr "Adăugat la {1}: {2}"
 msgid "Added"
 msgstr "Adăugat"
 
+#. The menu of the apps that open the file at `path`.
+#, fuzzy
+msgid "No app opens this file"
+msgstr "Nicio aplicație nu deschide acest fișier"
+
+#. The menu of the apps that open the file at `path`.
+#, fuzzy
+msgid "Open With"
+msgstr "Deschide cu"
+
 #. The lines about it in the menu of the row at `i`.
 #, fuzzy
 msgid "Move Left"
@@ -3454,11 +3497,6 @@ msgstr "Vezi conținutul"
 #, fuzzy
 msgid "Open in Terminal"
 msgstr "Deschide în terminal"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open With"
-msgstr "Deschide cu"
 
 #. The macOS feature that previews a file: use the name that macOS gives it
 #, fuzzy
@@ -3768,11 +3806,6 @@ msgstr "Utilizare anterioară uitată"
 
 #. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
 #, fuzzy
-msgid "No app opens this file"
-msgstr "Nicio aplicație nu deschide acest fișier"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#, fuzzy
 msgid "Image {1} × {2}"
 msgstr "Imagine {1} × {2}"
 
@@ -3825,6 +3858,32 @@ msgstr "Mărime"
 #, fuzzy
 msgid "Close Preview"
 msgstr "Închide previzualizarea"
+
+#. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
+msgid "Nobody vouches for this device. Is it yours?"
+msgstr "Nimeni nu garantează pentru acest dispozitiv. Este al tău?"
+
+#. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
+msgid "Do you want to contact this address?"
+msgstr "Vrei să contactezi această adresă?"
+
+#. For the menu of an extension.
+msgid "Forget Allowed Addresses"
+msgstr "Uită adresele permise"
+
+#. Forget what was allowed, once that was chosen.
+msgid "Allowed addresses forgotten"
+msgstr "Adresele permise au fost uitate"
+
+#. Go on with what `t` asked for, once the user has answered or left the question.
+#. {1} is a name or a text of the user’s, left as it is: host
+msgid "You did not allow {1}"
+msgstr "Nu ai permis {1}"
+
+#. Whether a device that `t` asked has a certificate that has to be allowed first, or is another one than it was.
+#. {1} is a name or a text of the user’s, left as it is: host
+msgid "The certificate of {1} has changed"
+msgstr "Certificatul pentru {1} s-a schimbat"
 
 #. Put the volume that `typed` says in the place of the few that are always there.
 #, fuzzy
@@ -6241,11 +6300,6 @@ msgstr "Versiuni"
 msgid "Open on GitHub"
 msgstr "Deschide pe GitHub"
 
-#. A key that goes back
-#, fuzzy
-msgid "Go Back"
-msgstr "Înapoi"
-
 #. A key that goes into the folder
 #, fuzzy
 msgid "Go In"
@@ -6374,17 +6428,17 @@ msgstr "Cronometru în pauză la {1}"
 msgid "Left Half"
 msgstr "Jumătatea stângă"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Right Half"
 msgstr "Jumătatea dreaptă"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Top Half"
 msgstr "Jumătatea de sus"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Bottom Half"
 msgstr "Jumătatea de jos"
@@ -6399,17 +6453,17 @@ msgstr "Jumătatea centrală"
 msgid "Maximize"
 msgstr "Maximizează"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Almost Maximize"
 msgstr "Maximizează aproape complet"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Maximize Height"
 msgstr "Maximizează înălțimea"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Maximize Width"
 msgstr "Maximizează lățimea"
@@ -6424,12 +6478,12 @@ msgstr "Centrează"
 msgid "Restore"
 msgstr "Restabilește"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Make Larger"
 msgstr "Mărește"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Make Smaller"
 msgstr "Micșorează"
@@ -6439,27 +6493,27 @@ msgstr "Micșorează"
 msgid "Next Display"
 msgstr "Pe ecranul următor"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Previous Display"
 msgstr "Pe ecranul anterior"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Top Left Quarter"
 msgstr "Sfertul din stânga sus"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Top Right Quarter"
 msgstr "Sfertul din dreapta sus"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Bottom Left Quarter"
 msgstr "Sfertul din stânga jos"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Bottom Right Quarter"
 msgstr "Sfertul din dreapta jos"
@@ -6469,12 +6523,12 @@ msgstr "Sfertul din dreapta jos"
 msgid "First Third"
 msgstr "Prima treime"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Center Third"
 msgstr "Treimea centrală"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Last Third"
 msgstr "Ultima treime"
@@ -6484,12 +6538,12 @@ msgstr "Ultima treime"
 msgid "First Two Thirds"
 msgstr "Primele două treimi"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Center Two Thirds"
 msgstr "Cele două treimi centrale"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Last Two Thirds"
 msgstr "Ultimele două treimi"
@@ -6499,22 +6553,22 @@ msgstr "Ultimele două treimi"
 msgid "First Fourth"
 msgstr "Primul sfert"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Second Fourth"
 msgstr "Al doilea sfert"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Third Fourth"
 msgstr "Al treilea sfert"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Last Fourth"
 msgstr "Ultimul sfert"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Toggle Full Screen"
 msgstr "Comută ecranul complet"

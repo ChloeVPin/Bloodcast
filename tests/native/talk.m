@@ -19,20 +19,21 @@ static void note_failure(uint64_t run, int code) { (void)run, (void)code; }
 uint64_t bloodcast_open(uint64_t as_text, const uint8_t *what, size_t len) { (void)as_text, (void)what, (void)len; return 0; }
 #include "../../native/mac/runs.inc"
 
-// The web is made up: it answers with what it was asked.
+// The web is made up: it answers with what it was asked, and with headers and a reason when these are wanted.
 static NSInteger g_says = 200;
 #define MOST_CAME ((size_t)4 << 20)
-void bloodcast_fetch_for(NSURLRequest *ask, NSUInteger most, void (^done)(NSData *, NSInteger)) {
-    (void)most;
-    if ([ask.URL.path isEqual:@"/long"]) { done([NSMutableData dataWithLength:MOST_CAME], 200); return; }
+void bloodcast_ask_for(NSMutableURLRequest *ask, BloodcastUpload *upload, NSUInteger most, NSString *more, void (^done)(NSData *, NSInteger, NSString *)) {
+    (void)upload, (void)most;
+    if ([ask.URL.path isEqual:@"/long"]) { done([NSMutableData dataWithLength:MOST_CAME], 200, @""); return; }
     NSString *all = [NSString stringWithFormat:@"%@ %@ %@ %@", ask.HTTPMethod, ask.URL.absoluteString, [ask valueForHTTPHeaderField:@"X-Key"], [[NSString alloc] initWithData:ask.HTTPBody ?: NSData.data encoding:NSUTF8StringEncoding]];
-    done(g_says == 200 ? [all dataUsingEncoding:NSUTF8StringEncoding] : nil, g_says);
+    NSData *why = [more containsString:@"refusal"] ? [@"no key-1" dataUsingEncoding:NSUTF8StringEncoding] : nil;
+    done(g_says == 200 ? [all dataUsingEncoding:NSUTF8StringEncoding] : why, g_says, [more containsString:@"header x-a"] ? @"x-a key-1\n" : @"");
 }
-
-void bloodcast_send_for(NSMutableURLRequest *ask, BloodcastUpload *upload, NSUInteger most, void (^done)(NSData *, NSInteger)) { (void)ask, (void)upload, (void)most, done(nil, 0); }
 
 uint64_t bloodcast_talk_open(void), bloodcast_talk_ready(uint64_t talk), bloodcast_talk_failed(uint64_t talk, uint64_t at);
 uint64_t bloodcast_talk_read(uint64_t talk, uint64_t at, uint8_t *out, size_t cap);
+uint64_t bloodcast_talk_head(uint64_t talk, uint64_t at, uint8_t *out, size_t cap);
+void bloodcast_talk_change(uint64_t talk, uint64_t at, const uint8_t *head, size_t head_len, const uint8_t *body, size_t len);
 void bloodcast_talk_redo(uint64_t talk, uint64_t at);
 void bloodcast_talk_close(uint64_t talk), bloodcast_talk_fetch(uint64_t talk, const uint8_t *bytes, size_t len);
 void bloodcast_talk_tool(uint64_t talk, const uint8_t *bytes, size_t len), bloodcast_talk_script(uint64_t talk, const uint8_t *bytes, size_t len);
@@ -164,6 +165,21 @@ static void check_talk(NSString *home, NSString *own) {
     for (int i = 0; i < 5; i++) { p = parts(@[@"https://example.org/long", @"GET", @"", @"", @"", @""]); bloodcast_talk_fetch(talk, p.bytes, p.length); }
     got = start(talk, @[], @[@"count"], "");
     check("all that came for one question has an end too", got.integerValue > 16 << 20 && got.integerValue < 17 << 20);
+    bloodcast_talk_close(talk);
+    talk = bloodcast_talk_open();
+    for (NSString *more in @[@"refusal\nheader x-a", @"header x-a", @""]) {
+        g_says = [more hasPrefix:@"refusal"] ? 422 : 200;
+        p = parts(@[@"https://example.org/c", @"GET", @"", @"", @"", @"", more]);
+        bloodcast_talk_fetch(talk, p.bytes, p.length);
+    }
+    g_says = 200;
+    got = start(talk, @[], @[@"-"], "f");
+    check("beside an answer stand its headers, and why it was refused", [got containsString:@"WAS TOLD 1\nf-422 8 headers 10\nx-a key-1\nno key-1"] && [got containsString:@" headers 10\nx-a key-1\nGET https://example.org/c"]);
+    many = bloodcast_talk_read(talk, 0, came, sizeof came);
+    check("both can be looked at first", many == 8 && !memcmp(came, "no key-1", 8) && bloodcast_talk_head(talk, 1, came, sizeof came) == 10 && !memcmp(came, "x-a key-1\n", 10) && !bloodcast_talk_head(talk, 2, came, sizeof came) && !bloodcast_talk_head(talk, 7, came, sizeof came));
+    for (uint64_t i = 0; i < 9; i++) bloodcast_talk_change(talk, i, (const uint8_t *)"x-a •\n", i ? 0 : 8, (const uint8_t *)"no", 2);
+    got = start(talk, @[], @[@"-"], "f");
+    check("and the program hears what is left of them, while an answer stays", [got containsString:@"f-422 2 headers 8\nx-a •\nno"] && [got containsString:@"GET https://example.org/c"] && ![got containsString:@"key-1"]);
     bloodcast_talk_close(talk);
     // A tool that does not listen, with something that it started.
     talk = bloodcast_talk_open();

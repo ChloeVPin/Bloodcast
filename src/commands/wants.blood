@@ -22,7 +22,7 @@ fn extension_ended(mut s: State, text: str, code: u64) needs { Native, std.sys.C
     let wants = if code == 0u64 { read_wants(text) } else { [] }
     if wants.len() == 0u64 {
         if t.talk > 0u64 { Native.talk_close(t.talk) }
-        take_told(mut s, t.asked, text, code, t.asked.len() == 0u64)
+        heard_from(mut s, t, text, code)
         return
     }
     if wants.len() > MOST_WANTS || t.rounds >= MOST_ROUNDS { return refuse_wants(mut s, t) }
@@ -31,9 +31,9 @@ fn extension_ended(mut s: State, text: str, code: u64) needs { Native, std.sys.C
 }
 
 /// It wants what it never said it needs.
-priv fn refuse_wants(mut s: State, t: Thinking) needs { Native } {
+fn refuse_wants(mut s: State, t: Thinking) needs { Native } {
     if t.talk > 0u64 { Native.talk_close(t.talk) }
-    take_told(mut s, t.asked, "", 1u64, t.asked.len() == 0u64)
+    heard_from(mut s, t, "", 1u64)
 }
 
 /// The accounts of `e` that stand in `w`.
@@ -42,9 +42,10 @@ pub fn accounts_in(e: Extension, w: Want) -> Vec<str> {
 }
 
 /// Send what `t` has left to send. It waits first for a token that is about to run out.
-priv fn send_wants(mut s: State, t: Thinking) needs { Native, std.sys.Clock, std.sys.Fs } {
+fn send_wants(mut s: State, t: Thinking) needs { Native, std.sys.Clock, std.sys.Fs } {
     let .Some(e) = extension_of(s, t.extension) else { return refuse_wants(mut s, t) }
-    let secrets = if e.settings.any(|x| x.kind == "secret" || x.kind == "account") { kept_secrets(s, e.id) } else { [] }
+    let secrets = if e.allowed.len() > 0u64 || e.settings.any(|x| x.kind == "secret" || x.kind == "account") { kept_secrets(s, e.id) } else { [] }
+    if waits_for_permit(mut s, t, e, secrets) { return }
     for i in t.left {
         for id in accounts_in(e, t.wants[i]) {
             if !t.renewed.contains(id) && runs_out(secrets, id, wall_seconds()) { return hold_for(mut s, t, e, id) }
@@ -71,7 +72,7 @@ priv fn send_wants(mut s: State, t: Thinking) needs { Native, std.sys.Clock, std
         // One that is asked again answers in its old place.
         if t.again { Native.talk_redo(next.talk, t.came + t.left[k]) }
         match w.kind {
-            .Fetch => if pieces[k].len() > 0u64 { Native.talk_send(next.talk, "${w.what}\0${w.method}\0${std.text.join(w.with, "\n")}\0\0$folder\0${w.save}\0$own\0${pieces[k]}") } else { Native.talk_fetch(next.talk, "${w.what}\0${w.method}\0${std.text.join(w.with, "\n")}\0${w.body}\0$folder\0${w.save}\0") }
+            .Fetch => if pieces[k].len() > 0u64 { Native.talk_send(next.talk, "${w.what}\0${w.method}\0${std.text.join(w.with, "\n")}\0\0$folder\0${w.save}\0$own\0${beside_answer(w, pin_for(w, secrets))}\0${pieces[k]}") } else { Native.talk_fetch(next.talk, "${w.what}\0${w.method}\0${std.text.join(w.with, "\n")}\0${w.body}\0$folder\0${w.save}\0${beside_answer(w, pin_for(w, secrets))}\0") }
             .Tool => Native.talk_tool(next.talk, "$folder\0${w.body}\0${w.what}\0${ended(w.with)}")
             .Script => Native.talk_script(next.talk, "${w.what}\0${ended([n[4u64..].clone() for n in e.needs if n.starts_with("app ")])}")
         }
@@ -146,6 +147,8 @@ fn go_on_waiting(mut s: State, t: Thinking) -> bool needs { Native, std.sys.Cloc
             return false
         }
     }
+    if meets_stranger(mut s, t, secrets) { return false }
+    mind_answers(t, secrets)
     true
 }
 
@@ -155,7 +158,8 @@ priv fn signed_off(mut s: State, t: Thinking) -> bool needs { Native } {
     if !e.settings.any(|x| x.kind == "account" && x.value.len() == 0u64 && t.renewed.contains(x.id)) { return false }
     if t.talk > 0u64 { Native.talk_close(t.talk) }
     let problem = "Sign in to ${e.name} again"
-    if t.asked.len() == 0u64 { errand_problem(mut s, problem) } else { take_told(mut s, t.asked, "nothing $problem", 1u64, false) }
+    if t.rests { return true }
+    if t.asked.len() == 0u64 { errand_problem(mut s, problem) } else { heard_from(mut s, t, "nothing $problem", 1u64) }
     if is_extending(s) && !is_asking(s) && fill_settings(mut s, extension_place(s), false) { complain(mut s, problem) }
     s.dirty = true
     true

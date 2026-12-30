@@ -8,6 +8,7 @@ priv const PATIENCE_NS: u64 = 300000000
 priv const PATIENCE_FULL_NS: u64 = 800000000
 
 /// How long the web has kept what is on screen waiting.
+@derive(Copy)
 pub struct Waits {
     pub since: u64 = 0
     pub slow: bool = false
@@ -17,7 +18,7 @@ pub struct Waits {
 fn coming(s: State) -> bool { s.results.len() == 0u64 && ((s.look.waiting && !(s.mode is .All && s.only.len() > 0u64 && s.only != "file")) || s.windows.waiting || menus_pending(s) || bookmarks_pending(s) || projects_pending(s) || notes_pending(s) || extension_pending(s) || market_pending(s)) }
 
 /// Whether what is on screen waits for an extension, or for the list of the marketplace.
-priv fn awaits(s: State) -> bool { market_pending(s) || extension_works(s) }
+priv fn awaits(s: State) -> bool { market_pending(s) || extension_works(s) || s.thinking.further }
 
 /// Note whether that takes long by now, on the clock that never goes back.
 pub fn mind_waiting(mut s: State, visible: bool, now: u64) {

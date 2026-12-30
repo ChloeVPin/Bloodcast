@@ -52,7 +52,7 @@ RULES = {
 # --- Finding the texts
 
 # Files without a text that anyone sees, and definitions that hold what is typed, looked for or written to a file.
-NOT_THESE = {"emoji_data.blood", "chinese.blood", "zone_rules.blood", "selfcheck.blood", "selfcheck_trash.blood", "selfcheck_filter.blood", "selfcheck_extension.blood", "selfcheck_market.blood", "selfcheck_align.blood", "selfcheck_account.blood", "package.blood", "zones.blood", "words.blood", "wording.blood",
+NOT_THESE = {"emoji_data.blood", "chinese.blood", "zone_rules.blood", "selfcheck.blood", "selfcheck_trash.blood", "selfcheck_filter.blood", "selfcheck_extension.blood", "selfcheck_market.blood", "selfcheck_align.blood", "selfcheck_account.blood", "selfcheck_abilities.blood", "package.blood", "zones.blood", "words.blood", "wording.blood",
     "habits.blood", "past.blood", "search.blood", "apple.blood:LIST_SHORTCUTS", "meaning.blood:SPEECH_PARTS", "native.blood"}
 SKIP = re.compile(r"""(?x)^(
     account.blood:(token_ask|\w+_request) |
@@ -369,7 +369,8 @@ def texts():
                 add("{1} " + word + "s", "n", ["the number"], name, "")
                 add("{1} " + word + "s ago", "n", ["the number"], name, "")
         for before, define, remark, parts in literals(src):
-            if SKIP.match(f"{name}:{define}") or before.endswith(("also: ", "words: ", "key: ")):
+            # What else finds a window command stands behind its symbol. It is looked for as it is, and never shown.
+            if SKIP.match(f"{name}:{define}") or before.endswith(("also: ", "words: ", "key: ")) or (define == "window_commands" and before.endswith('", ')):
                 continue
             pieces = [parts]
             if any("\t" in p for p in parts if isinstance(p, str)) or define in ("MONTH_NAMES", "WEEKDAY_NAMES"):
