@@ -181,6 +181,10 @@ pub fn part_at(k: Known, path: str) -> kit.Json {
     let first = (path.split(".")[0u64]).clone()
     let rest = if first.len() < path.len() { path[first.len() + 1u64..].clone() } else { "" }
     if path == "." { return if k.here.len() > 0u64 { k.here[k.here.len() - 1u64].clone() } else { kit.json("") } }
+    if path.starts_with("selection.files") {
+        let files = kit.json("[${std.text.join([kit.in_json(f) for f in kit.files(k.ask)], ",")}]")
+        return if path.len() > 16u64 { files.at(path[16u64..].clone()) } else { files }
+    }
     let special: Option<str> = match first {
         "typed" => Option.Some(k.ask.typed.trim().clone())
         "value" => Option.Some(piece(k.value, rest, "\t"))

@@ -40,14 +40,45 @@ live
 | `needs folder PATH` | It may read what is in there. `~` is the home folder. `needs folder PATH write` lets it change things too |
 | `needs tool NAME` | Bloodcast may run this command line tool for it |
 | `needs app NAME` | Bloodcast may tell this app something for it, in AppleScript. Only on a Mac |
-| `needs clipboard`, `needs selection` | It is told what was copied last, or what is selected in the app in front |
-| `setting ID Title` | Something to fill in. Then `about`, `start VALUE`, `link URL` to where it is found, `must`, and `kind text`, `secret`, `switch`, `site`, `folder` or `choice` with lines `choice VALUE Title` |
+| `needs clipboard`, `needs selection` | It is told what was copied last, or what is selected in the app in front: a text, or files in Finder |
+| `setting ID Title` | Something to fill in. Then `about`, `start VALUE`, `link URL` to where it is found, `must`, and `kind text`, `secret`, `switch`, `site`, `folder`, `file`, [`account`](#signing-in) or `choice` with lines `choice VALUE Title` |
 | `command ID Title` | One thing to find in the search. Then `about`, `words`, `icon`, `hint` |
 | `live` | It makes its rows from what is typed. Without it Bloodcast narrows them down |
 | `quiet` | It has nothing to show: Return does it, with the search closed |
 | `filter VALUE Title` | A choice beside the search field. The first one is chosen at the start |
 
 What a setting with `must` is about is asked before the program runs for the first time. All of them stand behind **Settings** in its menu. They are kept in `settings.txt` beside it, a secret in `~/.bloodcast/secrets/ID.txt`, which only the user can read.
+
+## Signing in
+
+A setting of `kind account` signs in with the browser, by OAuth 2 with PKCE.
+
+```
+needs internet api.example.com
+setting account Example Account
+kind account
+sign-in https://accounts.example.com/authorize
+tokens https://api.example.com/token
+scopes calendar.read
+extra access_type=offline
+who https://api.example.com/me user.email
+link https://console.example.com/apps
+must
+```
+
+| Line | |
+| --- | --- |
+| `sign-in URL`, `tokens URL` | The page where one signs in, and the address that hands out tokens. The extension needs the site of the second. `{ID}/authorize` begins with the site in a setting |
+| `scopes TEXT` | What it may do there. More lines are joined with a space |
+| `client ID`, `client-secret TEXT` | Of the app that is registered there. Without `client` the user is asked for one, found at `link`. `client-secret` alone asks for a secret too |
+| `extra NAME=VALUE` | Something else that the page wants to be told |
+| `port N` | For a service that takes only one exact address. Without it any free port will do |
+| `basic` | The token address wants the client in a header |
+| `who URL PATH` | Where it says who signed in. Not needed when an `id_token` comes along |
+
+Register `http://127.0.0.1/signin` there as the address that it leads back to, with `:N` behind `127.0.0.1` for a `port`.
+
+`{secret:account}` in a request is the token, for the sites that the extension needs. Bloodcast renews it before it runs out, and once when a site answers 401. The program sees neither. **Sign Out** in the menu forgets it on this computer. The service still lists the app until it is removed there.
 
 ## What it is asked
 
@@ -60,7 +91,7 @@ Its input is a list of parts, each after a line with its length in bytes. One th
 | `set ID VALUE` | A setting. Of a secret only that it is there: `set token yes` |
 | `filter VALUE` | The choice beside the search field |
 | `answer ID TEXT` | What was said to a question |
-| `clipboard TEXT`, `selection TEXT` | If it needs them |
+| `clipboard TEXT`, `selection TEXT`, `file PATH` | If it needs them. A `file` for each one that is selected |
 | `now SECONDS`, `zone SECONDS`, `language de`, `home PATH`, `system macos` | |
 
 ## What it answers
@@ -98,8 +129,12 @@ Its input is a list of parts, each after a line with its length in bytes. One th
 | Word | |
 | --- | --- |
 | `fetch URL` | Then `method` (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `REPORT` or `PROPFIND`), `header Name: value`, `body TEXT`. `save NAME` keeps the answer as a file in `kept/`. At most 4 MB, encrypted unless it goes to this computer or a device that the user set, and never from another site than the one named |
+| `send FILE` | Under `fetch`: this file is the body |
+| `part NAME TEXT`, `attach NAME FILE` | Under `fetch`: a form with texts and files, at most 20 |
 | `run TOOL` | Then a line `with TEXT` for each part, and `input TEXT` |
 | `script TEXT` | AppleScript for an app that it needs |
+
+A file that is sent has at most 100 MB. It lies in a folder that the extension needs, in `kept/`, or the user chose it: as the answer to a question of `kind file`, in a setting of that kind, or by selecting it in Finder. A link in its place is refused. The program can't choose one for the user, and sees only its path.
 
 `{secret:ID}` in an address, header or body becomes the secret, `{base64:TEXT}` its TEXT in Base64, and `{sha256:TEXT}` a hash in hexadecimal. `{hmac-sha256:KEY|TEXT}` signs TEXT. Both know `sha1` and `sha512` too, and there is `{md5:TEXT}`. `{bytes64:HEX}` turns a hash into Base64, `{encode:TEXT}` is for an address, and a KEY that begins with `hex:` is one in hexadecimal. The program never sees a secret, and one only goes to a site that the extension needs.
 

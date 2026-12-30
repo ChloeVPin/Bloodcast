@@ -33,7 +33,7 @@ Every line of an answer means what it does in [an extension](extensions.md): `ro
 
 | Line | |
 | --- | --- |
-| `fetch URL` | Get it. Under it, if needed: `method POST`, `header NAME: VALUE`, `body TEXT`, `save FILE`, `as NAME`, `failed 404 TEXT`, `failed * go on` |
+| `fetch URL` | Get it. Under it, if needed: `method POST`, `header NAME: VALUE`, `body TEXT`, `send FILE`, `part NAME TEXT`, `attach NAME FILE`, `save FILE`, `as NAME`, `failed 404 TEXT`, `failed * go on` |
 | `also URL` | Get it at the same time as the one before |
 | `run TOOL` | Run a tool that it needs, with `with ARGUMENT` lines and `input TEXT` |
 | `script TEXT` | Tell an app that it needs something |
@@ -51,7 +51,7 @@ Every line of an answer means what it does in [an extension](extensions.md): `ro
 
 `{owner.login}` and `{versions.0.name}` are paths. `{homepage, repository}` is the first that says something. What an inner list lacks is looked up in the outer one.
 
-`{typed}`, `{value}`, `{value.2}`, `{nr}`, `{set.ID}`, `{answer.ID}`, `{filter}`, `{now}`, `{language}`, `{home}`, `{clipboard}` and `{selection}` are always there. `{secret:ID}` is filled in later, only in a request.
+`{typed}`, `{value}`, `{value.2}`, `{nr}`, `{set.ID}`, `{answer.ID}`, `{filter}`, `{now}`, `{language}`, `{home}`, `{clipboard}`, `{selection}` and `{selection.files}` are always there. The last is a list: `each selection.files` with `{.}`, or `{selection.files.0}`. `{secret:ID}` is filled in later, only in a request.
 
 | After `\|` | |
 | --- | --- |
@@ -69,5 +69,21 @@ Every line of an answer means what it does in [an extension](extensions.md): `ro
 | `slug`, `slug:_` | as a piece of an address: `hello-world` |
 | `site` | The address of a site that the user set: `fetch {set.server\|site}/api` |
 | `encode`, `raw` | Addresses are encoded by themselves, `raw` leaves one as it is |
+
+## Accounts and files
+
+With a setting of [`kind account`](extensions.md#signing-in), `header Authorization: Bearer {secret:account}` is all that a request needs. This sends a file that the user chooses:
+
+```text
+  do upload {id}
+  question file Which File
+  kind file
+
+[do upload]
+fetch https://api.example.com/items/{value}/files
+header Authorization: Bearer {secret:account}
+attach file {answer.file}
+say Sent
+```
 
 A site that refuses a key leads to the setting for it, and one that was asked too fast is asked again.

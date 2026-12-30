@@ -51,15 +51,15 @@ pub fn account_question(s: State) -> bool { is_setting_up(s) && question(s).kind
 /// What there is to choose for an account: to sign in, to go on, or to sign out again.
 fn account_rows(s: State, section: str) -> Vec<ResultItem> {
     let q = question(s)
-    if at_account(s) && !(s.delivery.signing.step is .Idle) { return account_answers("Waiting for your browser", [("Open the Page Again", "", "web", DO_OPEN), ("Cancel", "", "cross", DO_CANCEL)]) }
+    if at_account(s) && !(s.delivery.signing.step is .Idle) { return account_answers("Waiting for your browser", [("Open the Page Again", "", "globe", DO_OPEN), ("Cancel", "", "cross", DO_CANCEL)]) }
     let site = ""
     let who = ""
     if extension_of(s, extension_place(s).extension) is .Some(e) { if account_of(e, q.key) is .Some(a) {
         site = host_of(account_address(e, a.sign_in))
         who = a.name.clone()
     } }
-    if q.values.len() > 0u64 { return account_answers(section, [("Keep it as it is", who, "lock", ""), ("Sign In Again", site, "web", DO_SIGN_IN), ("Sign Out", "", "trash", FORGET)]) }
-    account_answers(section, if q.otherwise == .Some("") { [("Sign In", site, "web", DO_SIGN_IN), ("Leave it empty", "", "lock", "")] } else { [("Sign In", site, "web", DO_SIGN_IN)] })
+    if q.values.len() > 0u64 { return account_answers(section, [("Keep it as it is", who, "lock", ""), ("Sign In Again", site, "globe", DO_SIGN_IN), ("Sign Out", "", "trash", FORGET)]) }
+    account_answers(section, if q.otherwise == .Some("") { [("Sign In", site, "globe", DO_SIGN_IN), ("Leave it empty", "", "lock", "")] } else { [("Sign In", site, "globe", DO_SIGN_IN)] })
 }
 
 /// Rows with a title, a note, a sign and an answer.
@@ -72,7 +72,7 @@ priv fn account_answers(section: str, all: Vec<(str, str, str, str)>) -> Vec<Res
 /// What Return does with one of these.
 fn account_label(answer: Action) -> str {
     let .Answer(a) = answer else { return "" }
-    if a == DO_SIGN_IN { "Sign In" } else if a == DO_OPEN { "Open" } else if a == DO_CANCEL { "Cancel" } else if a == FORGET { "Sign Out" } else { "Next" }
+    if a == DO_SIGN_IN || a == DO_OPEN { "Open" } else if a == DO_CANCEL { "Cancel" } else if a == FORGET { "Sign Out" } else { "Next" }
 }
 
 /// Take one of these answers. Returns false for every other.
@@ -138,7 +138,7 @@ fn keep_tokens(mut s: State, id: str, account: str, t: Option<Tokens>) -> bool n
 
 /// Do the next step of signing in, once it can be done.
 fn poll_sign_in(mut s: State, visible: bool) needs { Native, std.sys.Clock, std.sys.Fs, std.sys.Random } {
-    if s.sandbox { return }
+    if only_shows(s) { return }
     match s.delivery.signing.step {
         .Idle => {}
         .Begin => if s.delivery.settings is .None { open_sign_in(mut s, visible) }
@@ -170,7 +170,7 @@ priv fn signing_account(s: State) -> Option<Account> needs { std.sys.Fs } {
 
 priv fn random_word() -> str needs { std.sys.Random } { code_word((try std.sys.Random.bytes(32u64)).ok() ?? []) }
 
-priv fn open_sign_in(mut s: State, visible: bool) needs { Native, std.sys.Clock, std.sys.Fs, std.sys.Random } {
+priv fn open_sign_in(mut s: State, visible: bool) needs { Native, std.sys.Fs, std.sys.Random } {
     let next = Signing { talk: 0, ..s.delivery.signing.clone() }
     leave_sign_in(mut s)
     s.delivery.signing = next.clone()
@@ -185,7 +185,8 @@ priv fn open_sign_in(mut s: State, visible: bool) needs { Native, std.sys.Clock,
     next.verifier = verifier
     next.page = sign_in_page(a, next.back, state, next.verifier)
     next.step = .Waits
-    let opened = Native.open(0u64, next.page)
+    // The self-check opens it itself, without a browser.
+    let opened = if s.sandbox { 1u64 } else { Native.open(0u64, next.page) }
     s.delivery.signing = next
     if opened == 0u64 { sign_in_failed(mut s, visible, "Could not open your browser") }
     s.dirty = true
@@ -205,7 +206,7 @@ priv fn hear_browser(mut s: State, visible: bool) needs { Native, std.sys.Fs } {
     let (head, body) = first_ask(a, code, s.delivery.signing.back, s.delivery.signing.verifier)
     s.delivery.signing.talk = Native.talk_open()
     s.delivery.signing.step = .Trades
-    Native.talk_fetch(s.delivery.signing.talk, "${a.tokens}\0POST\0$head\0$body\0\0\0")
+    Native.talk_fetch(s.delivery.signing.talk, tokens_request(a, head, body))
 }
 
 priv fn refused_by(address: str, why: str) -> str { "${host_of(address)} refused it: ${head_of(one_line(why, 80u64), 80u64)}" }
@@ -231,7 +232,7 @@ priv fn hear_service(mut s: State, visible: bool) needs { Native, std.sys.Clock,
     Native.talk_close(g.talk)
     s.delivery.signing.talk = Native.talk_open()
     s.delivery.signing.step = .Asks
-    Native.talk_fetch(s.delivery.signing.talk, "${a.who}\0GET\0Authorization: Bearer ${t.access}\0\0\0\0")
+    Native.talk_fetch(s.delivery.signing.talk, who_request(a, t.access))
     s.delivery.signing.got = .Some(t)
 }
 

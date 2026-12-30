@@ -169,6 +169,10 @@ pub fn first_ask(a: Account, code: str, back: str, verifier: str) -> (str, str) 
 
 pub fn renewing_ask(a: Account, renew: str) -> (str, str) { token_ask(a, [("grant_type", "refresh_token"), ("refresh_token", renew.clone())]) }
 
+/// Both as `Native.talk_fetch` takes them.
+pub fn tokens_request(a: Account, head: str, body: str) -> str { "${a.tokens}\0POST\0$head\0$body\0\0\0" }
+pub fn who_request(a: Account, access: str) -> str { "${a.who}\0GET\0Authorization: Bearer $access\0\0\0\0" }
+
 // --- What comes back
 
 priv fn from_form(text: str) -> str { std.text.from_utf8_slice((std.enc.percent_decode_form_bytes(text) ?? []).view_of()) ?? "" }
@@ -203,7 +207,8 @@ priv fn found_at(text: str, path: str) -> str fails { std.json.Bad } {
 
 /// The text or the number at `path` of some JSON, with a dot between the names, or `""`.
 pub fn json_at(text: str, path: str) -> str {
-    try { found_at(text, path)? } catch { std.json.Bad { .. } => "" }
+    let found = try found_at(text, path)
+    if found is .Ok(said) { said } else { "" }
 }
 
 /// What can stand in a header and in our file.

@@ -538,6 +538,19 @@ msgstr "نومبر"
 msgid "of December"
 msgstr "دسمبر"
 
+#. What has to be filled in before one can sign in, as settings that stand before the account. Their names have a dot, which no other name can have: the program is never told them, and can't ask for them to be filled in anywhere.
+#. {1} is a name or a text of the user’s, left as it is: comes_back(x.account.port)
+msgid "Register an app there that leads back to {1}"
+msgstr "وہاں ایسی ایپ رجسٹر کریں جو {1} پر واپس لائے"
+
+#. What has to be filled in before one can sign in, as settings that stand before the account. Their names have a dot, which no other name can have: the program is never told them, and can't ask for them to be filled in anywhere.
+msgid "Client ID"
+msgstr "کلائنٹ ID"
+
+#. What has to be filled in before one can sign in, as settings that stand before the account. Their names have a dot, which no other name can have: the program is never told them, and can't ask for them to be filled in anywhere.
+msgid "Client Secret"
+msgstr "کلائنٹ سیکرٹ"
+
 #. Take what commands print since the last turn, and see which have ended.
 #, fuzzy
 msgid "Could not copy it. Try again"
@@ -2799,9 +2812,8 @@ msgid "Read the clipboard"
 msgstr "کلپ بورڈ پڑھنا"
 
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
-#, fuzzy
-msgid "Read selected text"
-msgstr "منتخب متن پڑھنا"
+msgid "Read what is selected"
+msgstr "جو منتخب ہے اسے پڑھنا"
 
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
 #, fuzzy
@@ -2856,17 +2868,18 @@ msgstr "انسٹال شدہ"
 msgid "Updates"
 msgstr "اپ ڈیٹس"
 
-#. Permission scopes are shown in full. A long path continues on the next row.
 #, fuzzy
 msgid "Update"
 msgstr "اپ ڈیٹ کریں"
 
-#. Permission scopes are shown in full. A long path continues on the next row.
 #, fuzzy
 msgid "Install"
 msgstr "انسٹال کریں"
 
-#. Permission scopes are shown in full. A long path continues on the next row.
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Sign In"
+msgstr "سائن اِن کریں"
+
 #, fuzzy
 msgid "Permissions"
 msgstr "اجازتیں"
@@ -5029,6 +5042,67 @@ msgstr "جاری رکھیں"
 msgid "Run a Command"
 msgstr "کمانڈ چلائیں"
 
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Waiting for your browser"
+msgstr "آپ کے براؤزر کا انتظار ہے"
+
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Open the Page Again"
+msgstr "صفحہ دوبارہ کھولیں"
+
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Sign In Again"
+msgstr "دوبارہ سائن اِن کریں"
+
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Sign Out"
+msgstr "سائن آؤٹ کریں"
+
+#. Forget what the account of the extension `id` has.
+msgid "Signed out"
+msgstr "سائن آؤٹ ہو گیا"
+
+#. The way out of each account that is signed in to, for the menu of an extension.
+#. {1} is a name or a text of the user’s, left as it is: head_of(x.account.name, 40u64)
+msgid "Sign Out of {1}"
+msgstr "{1} سے سائن آؤٹ کریں"
+
+#. Do the next step of signing in, once it can be done.
+msgid "Signing in was cancelled"
+msgstr "سائن اِن منسوخ ہو گیا"
+
+msgid "Fill in the client ID first"
+msgstr "پہلے کلائنٹ ID بھریں"
+
+msgid "You can close this page"
+msgstr "آپ یہ صفحہ بند کر سکتے ہیں"
+
+#. {1} is a name or a text of the user’s, left as it is: a.port
+msgid "Another app uses port {1}"
+msgstr "کوئی دوسری ایپ پورٹ {1} استعمال کر رہی ہے"
+
+msgid "Could not open your browser"
+msgstr "آپ کا براؤزر نہیں کھل سکا"
+
+msgid "Nobody signed in within 5 minutes"
+msgstr "5 منٹ میں کسی نے سائن اِن نہیں کیا"
+
+msgid "Signing in was refused"
+msgstr "سائن اِن مسترد ہو گیا"
+
+#. {1} is a name or a text of the user’s, left as it is: host_of(address)
+#. {2} is a name or a text of the user’s, left as it is: head_of(one_line(why, 80u64), 80u64)
+msgid "{1} refused it: {2}"
+msgstr "{1} نے اسے مسترد کیا: {2}"
+
+#. {1} is a name or a text of the user’s, left as it is: host_of(a.tokens)
+msgid "Could not reach {1}"
+msgstr "{1} تک رسائی نہیں ہو سکی"
+
+#. Keep what there is now, and go on where it was asked for.
+msgid "Signed in"
+msgstr "سائن اِن ہو گیا"
+
 #. `translate good morning to german`, or without a language into the one of the browser.
 #. {1} is a name or a text of the user’s, left as it is: head_of(text, 40u64)
 #. {2} is words that are translated as well: named
@@ -5922,6 +5996,18 @@ msgstr "GitHub سے رابطہ نہیں ہو سکا۔ ایک گھنٹے کے ا�
 msgid "You have the latest version"
 msgstr "آپ کے پاس تازہ ترین ورژن ہے"
 
+msgid "Sending…"
+msgstr "بھیجا جا رہا ہے…"
+
+#. The files to choose from: what is selected and what came last into Downloads, those with what is typed in their name, or what is at the path that is typed. A folder leads to what is in it.
+msgid "Selected"
+msgstr "منتخب"
+
+#. The files to choose from: what is selected and what came last into Downloads, those with what is typed in their name, or what is at the path that is typed. A folder leads to what is in it.
+#, fuzzy
+msgid "Latest downloads"
+msgstr "تازہ ترین ڈاؤن لوڈز"
+
 #, fuzzy
 msgid "Still reading your screenshots"
 msgstr "آپ کے اسکرین شاٹس ابھی پڑھے جا رہے ہیں"
@@ -6184,15 +6270,15 @@ msgstr "صرف چھپی ہوئی فائلیں"
 msgid "{1}, {2} of {3}"
 msgstr "{1}، {3} میں سے {2}"
 
-#. The folder of the typed path and those in it, each with its section, while the palette asks for a folder.
+#. What is in the folder of the typed path, each with whether it is a folder and with its section: with `files` everything, else that folder and the ones in it.
 #, fuzzy
 msgid "This folder"
 msgstr "یہ فولڈر"
 
-#. The newest things in Downloads, or the folder when there are none. `None` when nobody asks for them.
-#, fuzzy
-msgid "Latest downloads"
-msgstr "تازہ ترین ڈاؤن لوڈز"
+#. Whether the account that `t` waited for is signed out now. Then it asks to sign in again in place of going on.
+#. {1} is a name or a text of the user’s, left as it is: e.name
+msgid "Sign in to {1} again"
+msgstr "{1} میں دوبارہ سائن اِن کریں"
 
 #. What its row says beside the name, or `""` when it was not started.
 #. {1} is words that are translated as well: watch_text(w, s.now)

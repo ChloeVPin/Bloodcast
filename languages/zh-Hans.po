@@ -526,6 +526,19 @@ msgstr "11月"
 msgid "of December"
 msgstr "12月"
 
+#. What has to be filled in before one can sign in, as settings that stand before the account. Their names have a dot, which no other name can have: the program is never told them, and can't ask for them to be filled in anywhere.
+#. {1} is a name or a text of the user’s, left as it is: comes_back(x.account.port)
+msgid "Register an app there that leads back to {1}"
+msgstr "在那里注册一个返回到 {1} 的 App"
+
+#. What has to be filled in before one can sign in, as settings that stand before the account. Their names have a dot, which no other name can have: the program is never told them, and can't ask for them to be filled in anywhere.
+msgid "Client ID"
+msgstr "客户端 ID"
+
+#. What has to be filled in before one can sign in, as settings that stand before the account. Their names have a dot, which no other name can have: the program is never told them, and can't ask for them to be filled in anywhere.
+msgid "Client Secret"
+msgstr "客户端密钥"
+
 #. Take what commands print since the last turn, and see which have ended.
 #, fuzzy
 msgid "Could not copy it. Try again"
@@ -2778,9 +2791,8 @@ msgid "Read the clipboard"
 msgstr "读取剪贴板"
 
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
-#, fuzzy
-msgid "Read selected text"
-msgstr "读取所选文本"
+msgid "Read what is selected"
+msgstr "读取所选内容"
 
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
 #, fuzzy
@@ -2835,17 +2847,18 @@ msgstr "已安装"
 msgid "Updates"
 msgstr "可用更新"
 
-#. Permission scopes are shown in full. A long path continues on the next row.
 #, fuzzy
 msgid "Update"
 msgstr "更新"
 
-#. Permission scopes are shown in full. A long path continues on the next row.
 #, fuzzy
 msgid "Install"
 msgstr "安装"
 
-#. Permission scopes are shown in full. A long path continues on the next row.
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Sign In"
+msgstr "登录"
+
 #, fuzzy
 msgid "Permissions"
 msgstr "权限"
@@ -5000,6 +5013,67 @@ msgstr "继续"
 msgid "Run a Command"
 msgstr "运行命令"
 
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Waiting for your browser"
+msgstr "正在等待浏览器"
+
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Open the Page Again"
+msgstr "再次打开页面"
+
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Sign In Again"
+msgstr "重新登录"
+
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Sign Out"
+msgstr "退出登录"
+
+#. Forget what the account of the extension `id` has.
+msgid "Signed out"
+msgstr "已退出登录"
+
+#. The way out of each account that is signed in to, for the menu of an extension.
+#. {1} is a name or a text of the user’s, left as it is: head_of(x.account.name, 40u64)
+msgid "Sign Out of {1}"
+msgstr "退出登录 {1}"
+
+#. Do the next step of signing in, once it can be done.
+msgid "Signing in was cancelled"
+msgstr "登录已取消"
+
+msgid "Fill in the client ID first"
+msgstr "请先填写客户端 ID"
+
+msgid "You can close this page"
+msgstr "你可以关闭此页面"
+
+#. {1} is a name or a text of the user’s, left as it is: a.port
+msgid "Another app uses port {1}"
+msgstr "另一个 App 正在使用端口 {1}"
+
+msgid "Could not open your browser"
+msgstr "无法打开浏览器"
+
+msgid "Nobody signed in within 5 minutes"
+msgstr "5 分钟内无人登录"
+
+msgid "Signing in was refused"
+msgstr "登录被拒绝"
+
+#. {1} is a name or a text of the user’s, left as it is: host_of(address)
+#. {2} is a name or a text of the user’s, left as it is: head_of(one_line(why, 80u64), 80u64)
+msgid "{1} refused it: {2}"
+msgstr "{1} 拒绝了请求：{2}"
+
+#. {1} is a name or a text of the user’s, left as it is: host_of(a.tokens)
+msgid "Could not reach {1}"
+msgstr "无法连接 {1}"
+
+#. Keep what there is now, and go on where it was asked for.
+msgid "Signed in"
+msgstr "已登录"
+
 #. `translate good morning to german`, or without a language into the one of the browser.
 #. {1} is a name or a text of the user’s, left as it is: head_of(text, 40u64)
 #. {2} is words that are translated as well: named
@@ -5890,6 +5964,18 @@ msgstr "无法连接 GitHub，一小时内会重试"
 msgid "You have the latest version"
 msgstr "已是最新版本"
 
+msgid "Sending…"
+msgstr "正在发送…"
+
+#. The files to choose from: what is selected and what came last into Downloads, those with what is typed in their name, or what is at the path that is typed. A folder leads to what is in it.
+msgid "Selected"
+msgstr "所选项目"
+
+#. The files to choose from: what is selected and what came last into Downloads, those with what is typed in their name, or what is at the path that is typed. A folder leads to what is in it.
+#, fuzzy
+msgid "Latest downloads"
+msgstr "最新下载"
+
 #, fuzzy
 msgid "Still reading your screenshots"
 msgstr "仍在识别截图"
@@ -6152,15 +6238,15 @@ msgstr "只有隐藏文件"
 msgid "{1}, {2} of {3}"
 msgstr "{1}，第 {2} 项，共 {3} 项"
 
-#. The folder of the typed path and those in it, each with its section, while the palette asks for a folder.
+#. What is in the folder of the typed path, each with whether it is a folder and with its section: with `files` everything, else that folder and the ones in it.
 #, fuzzy
 msgid "This folder"
 msgstr "此文件夹"
 
-#. The newest things in Downloads, or the folder when there are none. `None` when nobody asks for them.
-#, fuzzy
-msgid "Latest downloads"
-msgstr "最新下载"
+#. Whether the account that `t` waited for is signed out now. Then it asks to sign in again in place of going on.
+#. {1} is a name or a text of the user’s, left as it is: e.name
+msgid "Sign in to {1} again"
+msgstr "请重新登录 {1}"
 
 #. What its row says beside the name, or `""` when it was not started.
 #. {1} is words that are translated as well: watch_text(w, s.now)

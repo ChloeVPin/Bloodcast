@@ -186,3 +186,16 @@ test "a recipe remembers lines, each about one thing, the newest on top" {
 test "a list outside of its folder is none" {
     assert kept_names(steps_in("[x]\nkeep ../a b\nkept /etc/passwd\nforget A.txt\nkeep good b")) == ["good"]
 }
+
+test "a file is sent whole or in a form, and a field with nothing to say stays out" {
+    let a = kit.Ask { command: "x", facts: [("answer", "file /Users/jo/a b.png"), ("file", "/tmp/1.txt"), ("file", "/tmp/2.txt")] }
+    assert one("fetch https://x.example/a\nsend {answer.file}\nmethod PUT", a) == "fetch https://x.example/a\nsend /Users/jo/a b.png\nmethod PUT\n"
+    assert one("fetch https://x.example/a\npart title {answer.title}\npart kind picture\nattach image {selection.files.1}", a) == "fetch https://x.example/a\npart kind picture\nattach image /tmp/2.txt\n"
+    assert one("each selection.files\nrow {.|after:/tmp/}\nend", a) == "row 1.txt\nrow 2.txt\n"
+}
+
+test "a site that refuses an account leads to signing in" {
+    let about = "name Days\nsetting server Server\nkind site\nsetting account Account\nkind account\n"
+    let a = kit.Ask { command: "x", facts: [("set", "account yes")], came: [.Failed(401)] }
+    assert cook("[x]\nfetch https://x.example\nheader Authorization: Bearer {secret:account}\n", about, a).text == "nothing Days wants you to sign in again\nrow Sign In Again\nsettings account\n"
+}

@@ -1,6 +1,7 @@
 // The talk between Bloodcast and an extension: the lock that its program runs in, and what it wants done for it, from the web,
 // by a tool or by another app. Blood decides what each may have (extensions.blood), here it is done.
 #import "shared.h"
+#import "upload.h"
 #include <fcntl.h>
 #include <sys/stat.h>
 
@@ -10,6 +11,8 @@
 @public
     NSMutableArray *came;
     NSMutableArray<NSTask *> *tools;
+    // One more than the place that the next answer goes to, or 0 for a new one.
+    NSUInteger redo;
 }
 @end
 @implementation BloodcastTalk
@@ -46,11 +49,34 @@ uint64_t bloodcast_talk_ready(uint64_t talk) {
     return t && ![t->came containsObject:NSNull.null];
 }
 
+// 0 when what came at the place `at` can be read, the status that a site refused it with, or 1.
+uint64_t bloodcast_talk_failed(uint64_t talk, uint64_t at) {
+    BloodcastTalk *t = g_talks[@(talk)];
+    id one = t && at < t->came.count ? t->came[at] : nil;
+    if ([one isKindOfClass:NSData.class]) return 0;
+    return [one isKindOfClass:NSNumber.class] ? (uint64_t)-[one longLongValue] : 1;
+}
+
+uint64_t bloodcast_talk_read(uint64_t talk, uint64_t at, uint8_t *out, size_t cap) {
+    if (bloodcast_talk_failed(talk, at)) return 0;
+    NSData *d = g_talks[@(talk)]->came[at];
+    if (d.length > cap) return 0;
+    memcpy(out, d.bytes, d.length);
+    return d.length;
+}
+
+// What is wanted next answers at the place `at`, in place of what came there.
+void bloodcast_talk_redo(uint64_t talk, uint64_t at) {
+    BloodcastTalk *t = g_talks[@(talk)];
+    if (t && at < t->came.count && t->came[at] != NSNull.null) t->redo = at + 1;
+}
+
 // Takes a place for what is wanted next, and returns what fills it, once.
 static void (^place(uint64_t talk))(id) {
     BloodcastTalk *t = g_talks[@(talk)];
-    NSUInteger at = t->came.count;
-    [t->came addObject:NSNull.null];
+    NSUInteger at = t->redo ? t->redo - 1 : t->came.count;
+    t->redo = 0;
+    t->came[at] = NSNull.null;
     __weak BloodcastTalk *weak = t;
     return ^(id what) {
         BloodcastTalk *still = weak;
@@ -68,14 +94,11 @@ static BOOL keep(NSData *data, NSString *folder, NSString *name) {
     return [file writeData:data error:nil];
 }
 
-// Gets something for `talk`. The parts: the address, the method, the headers a line each, the body, the folder of the extension,
-// and the name of the file to keep it in, or nothing to hand it over.
-void bloodcast_talk_fetch(uint64_t talk, const uint8_t *bytes, size_t len) {
-    if (!g_talks[@(talk)]) return;
-    void (^fill)(id) = place(talk);
-    NSArray<NSString *> *p = parts_of(bytes, len);
-    NSURL *url = p.count == 6 ? [NSURL URLWithString:p[0]] : nil;
-    if (!url) { fill(@-1); return; }
+// What the first six parts ask for: the address, the method, the headers a line each, the body, the folder of the extension, and the
+// name of the file to keep it in, or nothing to hand it over.
+static NSMutableURLRequest *asked_by(NSArray<NSString *> *p) {
+    NSURL *url = p.count >= 6 ? [NSURL URLWithString:p[0]] : nil;
+    if (!url) return nil;
     NSMutableURLRequest *ask = [NSMutableURLRequest requestWithURL:url];
     ask.HTTPMethod = p[1];
     [ask setValue:@"application/json, */*" forHTTPHeaderField:@"Accept"];
@@ -84,12 +107,45 @@ void bloodcast_talk_fetch(uint64_t talk, const uint8_t *bytes, size_t len) {
         if (colon.location == NSNotFound || !colon.location) continue;
         [ask setValue:[[line substringFromIndex:NSMaxRange(colon)] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet] forHTTPHeaderField:[line substringToIndex:colon.location]];
     }
-    if (p[3].length) ask.HTTPBody = [p[3] dataUsingEncoding:NSUTF8StringEncoding];
+    return ask;
+}
+
+// Hands what a site says to `fill`, or keeps it as the file that the parts name.
+static void (^taken(NSArray<NSString *> *p, void (^fill)(id)))(NSData *, NSInteger) {
     NSString *folder = p[4], *name = p[5];
-    bloodcast_fetch_for(ask, MOST_CAME, ^(NSData *data, NSInteger code) {
+    return ^(NSData *data, NSInteger code) {
         if (!data) fill(@(code >= 300 ? -code : -1));
         else if (!name.length) fill(data);
         else fill(keep(data, folder, name) ? [name dataUsingEncoding:NSUTF8StringEncoding] : nil);
+    };
+}
+
+// Gets something for `talk`.
+void bloodcast_talk_fetch(uint64_t talk, const uint8_t *bytes, size_t len) {
+    if (!g_talks[@(talk)]) return;
+    void (^fill)(id) = place(talk);
+    NSArray<NSString *> *p = parts_of(bytes, len);
+    NSMutableURLRequest *ask = p.count == 6 ? asked_by(p) : nil;
+    if (!ask) { fill(@-1); return; }
+    if (p[3].length) ask.HTTPBody = [p[3] dataUsingEncoding:NSUTF8StringEncoding];
+    bloodcast_fetch_for(ask, MOST_CAME, taken(p, fill));
+}
+
+// Sends files for `talk`. After the six parts come the folder with the secrets, and four for each piece (sent.h). A disk that does
+// not answer keeps only this waiting.
+void bloodcast_talk_send(uint64_t talk, const uint8_t *bytes, size_t len) {
+    if (!g_talks[@(talk)]) return;
+    void (^fill)(id) = place(talk);
+    NSArray<NSString *> *p = parts_of(bytes, len);
+    NSMutableURLRequest *ask = p.count > 7 ? asked_by(p) : nil;
+    if (!ask) { fill(@-1); return; }
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        BloodcastUpload *upload = [[BloodcastUpload alloc] initWithParts:[p subarrayWithRange:NSMakeRange(7, p.count - 7)] secrets:p[6]];
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (upload) { bloodcast_send_for(ask, upload, MOST_CAME, taken(p, fill)); return; }
+            fill(@-1);
+            bloodcast_wake_loop();
+        });
     });
 }
 

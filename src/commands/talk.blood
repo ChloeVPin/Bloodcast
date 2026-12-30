@@ -6,6 +6,8 @@ namespace bloodcast
 /// internet. In nanoseconds.
 priv const MAY_THINK_NS: u64 = 20000000000
 priv const MAY_WAIT_NS: u64 = 60000000000
+/// A large file takes a while.
+priv const MAY_SEND_NS: u64 = 620000000000
 priv const REST_NS: u64 = 180000000
 priv const METHODS: [str; 7] = ["GET", "POST", "PUT", "PATCH", "DELETE", "REPORT", "PROPFIND"]
 
@@ -33,6 +35,8 @@ pub struct Thinking {
     pub renewed: Vec<str> = []
     /// What was copied, selected and answered when it was asked, as facts.
     pub given: str = ""
+    /// The files that the user chose for it by then.
+    pub files: Vec<str> = []
 }
 
 @derive(Copy, Eq)
@@ -51,6 +55,8 @@ pub struct Want {
     pub body: str = ""
     /// The file that keeps the answer, in place of handing it over.
     pub save: str = ""
+    /// What is sent in place of a body, see uploads.blood.
+    pub parts: Vec<Part> = []
 }
 
 /// Read what the program wants before it can answer. Empty when it answered.
@@ -71,6 +77,7 @@ pub fn read_wants(text: str) -> Vec<Want> {
         }
         if out.len() == 0u64 { continue }
         let last = out.len() - 1u64
+        if out[last].kind is .Fetch && read_part(mut out[last], word, rest) { continue }
         match word {
             "method" => out[last].method = said
             "header" | "with" => out[last].with.push(said)
@@ -155,7 +162,7 @@ priv fn is_plain_name(name: str) -> bool {
 pub fn may_have(e: Extension, w: Want) -> bool {
     if w.what.contains("\0") || w.body.contains("\0") || w.with.len() > 100u64 || w.with.any(|x| x.contains("\0")) { return false }
     match w.kind {
-        .Fetch => may_ask(e, w.what) && METHODS.any(|m| m == w.method) && (w.save.len() == 0u64 || is_plain_name(w.save)) && !w.with.any(|h| h.contains("\n"))
+        .Fetch => may_ask(e, w.what) && METHODS.any(|m| m == w.method) && (w.save.len() == 0u64 || is_plain_name(w.save)) && !w.with.any(|h| h.contains("\n")) && sends_well(w)
         .Tool => e.needs.contains("tool ${w.what}")
         .Script => e.needs.any(|n| n.starts_with("app "))
     }
@@ -299,6 +306,7 @@ fn given_facts(mut s: State, e: Extension) -> Option<str> needs { Native } {
         if s.extending.asked_for != s.shows + 1u64 {
             s.extending.asked_for = s.shows + 1u64
             s.extending.selected = .None
+            s.extending.selected_files = []
             Native.selected_ask()
         }
         if s.extending.selected is .None {
@@ -307,9 +315,15 @@ fn given_facts(mut s: State, e: Extension) -> Option<str> needs { Native } {
             let n = Native.selected_text(mut bytes)
             if n == -1 { complain(mut s, "Reading what is selected needs the permission that pasting needs") }
             s.extending.selected = .Some(if n > 0 { std.text.from_utf8_slice(bytes.view_of()[0u64..n.to_u64()]) ?? "" } else { "" })
+            // Finder selects files, and no text.
+            if n == 0 {
+                let there = Native.selected_files(mut bytes)
+                if there > 0 { s.extending.selected_files = [p.clone() for p in (std.text.from_utf8_slice(bytes.view_of()[0u64..there.to_u64()]) ?? "").split("\0") if p.starts_with("/")] }
+            }
         }
         let text = s.extending.selected.clone() ?? ""
         if text.len() > 0u64 { out.push("selection ${written(text)}\n") }
+        for path in s.extending.selected_files { out.push("file ${written(path)}\n") }
     }
     if is_told(e, "clipboard") {
         let stamp = Native.clipboard_stamp()
@@ -354,7 +368,7 @@ fn begin_thinking(mut s: State, t: Thinking, now: u64) needs { Native } {
         if t.asked.len() == 0u64 { errand_problem(mut s, "Could not start it. Try again") } else { take_told(mut s, t.asked, "nothing Could not start it. Try again", 1u64, false) }
         return
     }
-    s.thinking = Thinking { run, extension: t.extension.clone(), parts: t.parts.clone(), asked: t.asked.clone(), since: now, talk: t.talk, rounds: t.rounds, came: t.came + t.wants.len(), renewed: t.renewed.clone(), given: t.given.clone() }
+    s.thinking = Thinking { run, extension: t.extension.clone(), parts: t.parts.clone(), asked: t.asked.clone(), since: now, talk: t.talk, rounds: t.rounds, came: t.came + t.wants.len(), renewed: t.renewed.clone(), given: t.given.clone(), files: t.files.clone() }
 }
 
 /// Stop what thinks now.
@@ -368,14 +382,14 @@ fn stop_thinking(mut s: State) needs { Native } {
 fn poll_extension(mut s: State, visible: bool) needs { Native, std.sys.Clock, std.sys.Fs } {
     if s.delivery.settings.clone() is .Some((id, answers)) {
         s.delivery.settings = .None
-        if !s.sandbox { keep_settings(mut s, id, answers) }
+        if !only_shows(s) { keep_settings(mut s, id, answers) }
     }
     let open = visible && is_extending(s) && !is_asking(s) && s.extending.view.from_row is .None
     let now = std.sys.Clock.now()
     let t = s.thinking.clone()
     if t.run > 0u64 || t.waits {
         let does = t.asked.len() == 0u64
-        let late = now - t.since >= if t.waits { MAY_WAIT_NS } else { MAY_THINK_NS }
+        let late = now - t.since >= if t.waits && t.wants.any(|w| w.parts.len() > 0u64) { MAY_SEND_NS } else if t.waits { MAY_WAIT_NS } else { MAY_THINK_NS }
         // What it was sent to do is done to its end.
         let wanted = open && s.extending.errand is .None && t.asked == asked_of(s)
         if !late && (does || wanted) {
@@ -393,7 +407,7 @@ fn poll_extension(mut s: State, visible: bool) needs { Native, std.sys.Clock, st
             return
         }
     }
-    if s.sandbox { return }
+    if only_shows(s) { return }
     if s.delivery.quiet.clone() is .Some(p) {
         let .Some(e) = extension_of(s, p.extension) else {
             s.delivery.quiet = .None

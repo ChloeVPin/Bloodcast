@@ -526,6 +526,19 @@ msgstr "11月"
 msgid "of December"
 msgstr "12月"
 
+#. What has to be filled in before one can sign in, as settings that stand before the account. Their names have a dot, which no other name can have: the program is never told them, and can't ask for them to be filled in anywhere.
+#. {1} is a name or a text of the user’s, left as it is: comes_back(x.account.port)
+msgid "Register an app there that leads back to {1}"
+msgstr "{1} に戻るアプリをそこで登録"
+
+#. What has to be filled in before one can sign in, as settings that stand before the account. Their names have a dot, which no other name can have: the program is never told them, and can't ask for them to be filled in anywhere.
+msgid "Client ID"
+msgstr "クライアント ID"
+
+#. What has to be filled in before one can sign in, as settings that stand before the account. Their names have a dot, which no other name can have: the program is never told them, and can't ask for them to be filled in anywhere.
+msgid "Client Secret"
+msgstr "クライアントシークレット"
+
 #. Take what commands print since the last turn, and see which have ended.
 #, fuzzy
 msgid "Could not copy it. Try again"
@@ -2778,9 +2791,8 @@ msgid "Read the clipboard"
 msgstr "クリップボードの読み取り"
 
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
-#, fuzzy
-msgid "Read selected text"
-msgstr "選択したテキストの読み取り"
+msgid "Read what is selected"
+msgstr "選択項目の読み取り"
 
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
 #, fuzzy
@@ -2835,17 +2847,18 @@ msgstr "インストール済み"
 msgid "Updates"
 msgstr "アップデート一覧"
 
-#. Permission scopes are shown in full. A long path continues on the next row.
 #, fuzzy
 msgid "Update"
 msgstr "アップデート"
 
-#. Permission scopes are shown in full. A long path continues on the next row.
 #, fuzzy
 msgid "Install"
 msgstr "インストール"
 
-#. Permission scopes are shown in full. A long path continues on the next row.
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Sign In"
+msgstr "サインイン"
+
 #, fuzzy
 msgid "Permissions"
 msgstr "アクセス権"
@@ -5000,6 +5013,67 @@ msgstr "続ける"
 msgid "Run a Command"
 msgstr "コマンドを実行"
 
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Waiting for your browser"
+msgstr "ブラウザを待っています"
+
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Open the Page Again"
+msgstr "ページをもう一度開く"
+
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Sign In Again"
+msgstr "もう一度サインイン"
+
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Sign Out"
+msgstr "サインアウト"
+
+#. Forget what the account of the extension `id` has.
+msgid "Signed out"
+msgstr "サインアウトしました"
+
+#. The way out of each account that is signed in to, for the menu of an extension.
+#. {1} is a name or a text of the user’s, left as it is: head_of(x.account.name, 40u64)
+msgid "Sign Out of {1}"
+msgstr "{1} からサインアウト"
+
+#. Do the next step of signing in, once it can be done.
+msgid "Signing in was cancelled"
+msgstr "サインインはキャンセルされました"
+
+msgid "Fill in the client ID first"
+msgstr "先にクライアント ID を入力してください"
+
+msgid "You can close this page"
+msgstr "このページは閉じてかまいません"
+
+#. {1} is a name or a text of the user’s, left as it is: a.port
+msgid "Another app uses port {1}"
+msgstr "別のアプリがポート {1} を使用しています"
+
+msgid "Could not open your browser"
+msgstr "ブラウザを開けませんでした"
+
+msgid "Nobody signed in within 5 minutes"
+msgstr "5 分以内にサインインがありませんでした"
+
+msgid "Signing in was refused"
+msgstr "サインインが拒否されました"
+
+#. {1} is a name or a text of the user’s, left as it is: host_of(address)
+#. {2} is a name or a text of the user’s, left as it is: head_of(one_line(why, 80u64), 80u64)
+msgid "{1} refused it: {2}"
+msgstr "{1} に拒否されました: {2}"
+
+#. {1} is a name or a text of the user’s, left as it is: host_of(a.tokens)
+msgid "Could not reach {1}"
+msgstr "{1} に接続できませんでした"
+
+#. Keep what there is now, and go on where it was asked for.
+msgid "Signed in"
+msgstr "サインインしました"
+
 #. `translate good morning to german`, or without a language into the one of the browser.
 #. {1} is a name or a text of the user’s, left as it is: head_of(text, 40u64)
 #. {2} is words that are translated as well: named
@@ -5890,6 +5964,18 @@ msgstr "GitHubに接続できませんでした。1時間以内にもう一度�
 msgid "You have the latest version"
 msgstr "最新バージョンです"
 
+msgid "Sending…"
+msgstr "送信中…"
+
+#. The files to choose from: what is selected and what came last into Downloads, those with what is typed in their name, or what is at the path that is typed. A folder leads to what is in it.
+msgid "Selected"
+msgstr "選択中"
+
+#. The files to choose from: what is selected and what came last into Downloads, those with what is typed in their name, or what is at the path that is typed. A folder leads to what is in it.
+#, fuzzy
+msgid "Latest downloads"
+msgstr "最新のダウンロード"
+
 #, fuzzy
 msgid "Still reading your screenshots"
 msgstr "スクリーンショットを読み取り中です"
@@ -6152,15 +6238,15 @@ msgstr "隠しファイルのみ"
 msgid "{1}, {2} of {3}"
 msgstr "{1}、{3}件中{2}件目"
 
-#. The folder of the typed path and those in it, each with its section, while the palette asks for a folder.
+#. What is in the folder of the typed path, each with whether it is a folder and with its section: with `files` everything, else that folder and the ones in it.
 #, fuzzy
 msgid "This folder"
 msgstr "このフォルダ"
 
-#. The newest things in Downloads, or the folder when there are none. `None` when nobody asks for them.
-#, fuzzy
-msgid "Latest downloads"
-msgstr "最新のダウンロード"
+#. Whether the account that `t` waited for is signed out now. Then it asks to sign in again in place of going on.
+#. {1} is a name or a text of the user’s, left as it is: e.name
+msgid "Sign in to {1} again"
+msgstr "{1} にもう一度サインインしてください"
 
 #. What its row says beside the name, or `""` when it was not started.
 #. {1} is words that are translated as well: watch_text(w, s.now)

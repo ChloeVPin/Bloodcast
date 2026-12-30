@@ -678,6 +678,8 @@ int64_t bloodcast_selected_text(uint8_t *out, size_t cap) {
 void bloodcast_selected_ask(void) {}
 uint64_t bloodcast_selected_ready(void) { return 1; }
 void bloodcast_selected_drop(void) {}
+// No file manager here says which files are selected in it.
+int64_t bloodcast_selected_files(uint8_t *out, size_t cap) { (void)out, (void)cap; return 0; }
 // And nothing is held back for an app here, so nobody can have left it meanwhile.
 uint64_t bloodcast_target_stays(void) { return 1; }
 

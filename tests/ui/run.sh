@@ -19,5 +19,15 @@ if [ "$mode" = native ]; then
     HOME="$tmp/home" CFFIXED_USER_HOME="$tmp/home" BLOODCAST_HEADLESS=0 BLOODCAST_VERIFY_DIR="$frames" "$app"
 else
     clang -fobjc-arc -framework AppKit tests/ui/verify.m -o "$tmp/verify"
-    HOME="$tmp/home" CFFIXED_USER_HOME="$tmp/home" BLOODCAST_HEADLESS=1 BLOODCAST_VERIFY_DIR="$frames" "$tmp/verify" "$app" "$frames"
+    # An extension that signs in to a service of our own and sends it a file, in earnest.
+    clang -Wall -Wextra tests/ui/service.c -o "$tmp/service"
+    "$tmp/service" "$tmp/port" &
+    service=$!
+    trap 'kill $service; wait $service 2>/dev/null || true; rm -rf "$tmp"' EXIT
+    while [ ! -s "$tmp/port" ]; do kill -0 $service; sleep 0.05; done
+    days="$tmp/home/.bloodcast/extensions/days"
+    mkdir -p "$days" "$tmp/home/Documents"
+    for file in about.txt recipe.txt; do sed "s/PORT/$(cat "$tmp/port")/" "tests/ui/days/$file" > "$days/$file"; done
+    echo "a leaf" | tr -d '\n' > "$tmp/home/Documents/leaf.txt"
+    HOME="$tmp/home" CFFIXED_USER_HOME="$tmp/home" BLOODCAST_SERVICE=$(cat "$tmp/port") BLOODCAST_HEADLESS=1 BLOODCAST_VERIFY_DIR="$frames" "$tmp/verify" "$app" "$frames"
 fi

@@ -176,7 +176,7 @@ priv fn group_name(group: str) -> str {
 /// The label, sign and exact scope of one permission. Unknown requests cannot be approved.
 priv fn permission(e: Extension, need: str) -> Option<(str, str, str)> {
     if need == "clipboard" { return .Some(("Read the clipboard", "clipboard", "")) }
-    if need == "selection" { return .Some(("Read selected text", "align-left", "")) }
+    if need == "selection" { return .Some(("Read what is selected", "align-left", "")) }
     let (kind, what) = word_and_text(need)
     if what.len() == 0u64 || what.len() > 256u64 { return .None }
     let writes = kind == "folder" && what.ends_with(" write")
@@ -265,14 +265,23 @@ fn add_market(mut out: Vec<ResultItem>, s: State, q: str) {
 }
 
 /// Permission scopes are shown in full. A long path continues on the next row.
+/// Where one signs in to `a`, or what the setting is called that says it.
+priv fn sign_in_site(e: Extension, a: Account) -> str {
+    let site = host_of(account_address(e, a.sign_in))
+    if site.len() > 0u64 { return site }
+    if e.settings.find_index(|x| x.kind == "site" && a.sign_in.starts_with("{${x.id}}")) is .Some(at) { e.settings[at].name.clone() } else { "" }
+}
+
 priv fn review_rows(mut out: Vec<ResultItem>, s: State, index: u64, o: Offer) {
     let .Some(e) = read_extension(o.id, o.manifest) else { return }
     let updating = s.extensions.any(|x| x.id == o.id)
     let section = "${head_of(o.name, 60u64)}  ·  ${o.version}${if e.by.len() > 0u64 { "  ·  ${head_of(e.by, 40u64)}" } else { "" }}"
     add(mut out, ResultItem { kind: .Market, title: s.tongue.word("Cancel"), payload: "cross", section: section.clone(), action: .Market { index, step: .Cancel } })
     add(mut out, ResultItem { kind: .Market, title: s.tongue.word(if updating { "Update" } else { "Install" }), payload: "import", section, action: .Market { index, step: .Approve } })
-    for need in e.needs {
-        let .Some(p) = permission(e, need) else { continue }
+    let all: Vec<(str, str, str)> = []
+    for need in e.needs { if permission(e, need) is .Some(p) { all.push(p) } }
+    for x in e.settings { if x.kind == "account" { all.push(("Sign In", "lock", sign_in_site(e, x.account))) } }
+    for p in all {
         let at: u64 = 0
         loop {
             let end = at
