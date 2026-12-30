@@ -123,6 +123,7 @@ test "a body is JSON when it looks like it, a script keeps its quotes, and condi
     assert one("script tell app \"X\" to find \"{typed}\"", a) == "script tell app \"X\" to find \"say \\\\\"hi\\\\\"\"\n"
     let k = Known { ask: a, here: [Here { one: kit.json("{\"n\":5,\"s\":\"Open\",\"no\":false}") }] }
     assert is_so(k, "n > 4") && !is_so(k, "n < 5") && is_so(k, "s = Open") && is_so(k, "s has pen") && is_so(k, "!no") && !is_so(k, "gone") && is_so(k, "s != Closed")
+    assert is_so(k, "!(s has closed)") && !is_so(k, "!(s has pen)") && !is_so(k, "!(n > 4)")
 }
 
 test "two answers at once, each under its name" {
