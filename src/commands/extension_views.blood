@@ -6,6 +6,9 @@ pub struct ExtensionView {
     pub answers: Vec<(str, str)> = []
     /// When the last answer first stood on screen, in nanoseconds.
     pub heard: u64 = 0
+    pub page: ExtensionRow = ExtensionRow { title: "" }
+    pub body: str = ""
+    pub from_row: Option<ReturnTo> = Option.None
 }
 
 /// The glass menu has room for eleven choices.
@@ -35,4 +38,115 @@ pub fn extension_due(mut s: State, now: u64) -> bool {
     if !is_extending(s) || is_busy(s) || s.extending.told.again == 0u64 { return false }
     if s.extending.view.heard == 0u64 { s.extending.view.heard = now }
     now - s.extending.view.heard >= s.extending.told.again
+}
+
+/// Labels and questions belong to the preceding action.
+fn read_act(mut actions: Vec<ExtensionAct>, word: str, rest: str) {
+    let n = actions.len()
+    if act_kind(word) is .Some(kind) {
+        if n < MOST_ACTS { actions.push(ExtensionAct { kind, value: unwritten(rest), asks: word == "ask" }) }
+    } else if n > 0u64 && word == "label" { actions[n - 1u64].label = one_line(unwritten(rest), 60u64) }
+}
+
+pub struct ReturnTo {
+    pub query: str
+    pub sel: u64
+    pub scroll: f32
+}
+
+priv fn return_to(s: State) -> ReturnTo { ReturnTo { query: s.query.clone(), sel: s.sel, scroll: s.scroll } }
+
+priv fn resume_view(mut s: State, place: ReturnTo) {
+    s.views += 1
+    s.query = place.query.clone()
+    restart(mut s)
+    s.sel = place.sel
+    scroll_to(mut s, place.scroll)
+    normalize(mut s)
+}
+
+pub fn extension_page(s: State) -> bool { is_extending(s) && is_reading(s) }
+
+fn clear_extension_page(mut s: State) {
+    if extension_page(s) {
+        s.log.on = false
+        s.log.moving = false
+        s.log.page = LogPage {}
+    }
+    s.extending.view.page = ExtensionRow { title: "" }
+    s.extending.view.body = ""
+    s.extending.view.from_row = .None
+}
+
+priv fn show_page(mut s: State, row: ExtensionRow, body: str) {
+    s.extending.view.page = row.clone()
+    s.extending.view.body = body.clone()
+    s.log.on = true
+    s.log.moving = false
+    s.log.fresh = false
+    s.log.flow = 1.0
+    s.log.stale = true
+    s.log.page = LogPage {}
+    s.views += 1
+    restart(mut s)
+}
+
+/// A page offered on a row inherits that row's other actions.
+fn read_row(mut s: State, body: str) {
+    let .Some(item) = s.results.get_view(s.sel) else { return }
+    let .Some(row) = s.extending.told.rows.get_cloned(item.source) else { return }
+    row.acts.retain(|a| !(a.kind is .Page))
+    s.extending.view.from_row = .Some(return_to(s))
+    s.query = ""
+    show_page(mut s, row, body)
+}
+
+fn show_extension_reply(mut s: State) {
+    if s.extending.told.page.len() > 0u64 {
+        let row = ExtensionRow { title: extension_place(s).title, acts: s.extending.told.actions.clone() }
+        show_page(mut s, row, s.extending.told.page)
+    } else {
+        clear_extension_page(mut s)
+        rebuild_around(mut s)
+    }
+}
+
+fn return_to_rows(mut s: State) -> bool {
+    let .Some(place) = s.extending.view.from_row.clone() else { return false }
+    clear_extension_page(mut s)
+    resume_view(mut s, place)
+    true
+}
+
+pub fn lay_extension_page(mut s: State, width: |str, ui.Font| -> f32) {
+    let blocks: Vec<(LogKind, str)> = []
+    let find = if s.extending.view.from_row is .None && is_live(s) { "" } else { s.query.clone() }
+    markdown_blocks(mut blocks, s.extending.view.body, find, false, |_| false)
+    s.log.page = log_page(blocks, width)
+    s.log.stale = false
+    normalize(mut s)
+}
+
+fn page_menu(mut s: State, from: Option<(f32, f32)>) {
+    let items = act_menu(s, s.extending.view.page)
+    if items.len() == 0u64 { return }
+    s.pointer = Pointer {}
+    s.menu = Menu { open: true, title: s.extending.view.page.title.clone(), items }
+    s.root = Root { x: WIN_W / 2.0, y: WIN_H - FOOTER_H }
+    place_menu(mut s, from)
+}
+
+fn press_page(mut s: State) {
+    page_menu(mut s, .None)
+    if s.menu.open { pick(mut s, 0u64) }
+}
+
+pub fn page_hints(s: State) -> Vec<(str, str)> {
+    let out: Vec<(str, str)> = []
+    if s.extending.view.page.acts.get_view(0u64) is .Some(a) {
+        out.push(("↩", act_label(s, a)))
+        out.push(("⌘K", "Actions"))
+    }
+    if s.log.page.parts.len() > 1u64 { out.push(("⇥", "Next Part")) }
+    out
 }

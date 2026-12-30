@@ -279,6 +279,7 @@ pub fn shows_hints(s: State) -> bool { is_inside(s) || is_typing_line(s) || is_w
 /// The keys that do something now, and what, for the footer.
 pub fn key_hints(s: State) -> Vec<(str, str)> {
     let out: Vec<(str, str)> = []
+    if extension_page(s) { return page_hints(s) }
     if is_reading(s) {
         if s.log.page.parts.len() > 1u64 { out.push(("⇥", "Next Part")) }
         if filters_now(s).len() > 0u64 { out.push(("⌘P", "Versions")) }

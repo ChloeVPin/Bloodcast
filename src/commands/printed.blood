@@ -403,6 +403,13 @@ pub fn printed_rows(s: State, typed: str) -> Vec<ResultItem> {
     out
 }
 
+fn printed_menu(mut s: State, from: Option<(f32, f32)>) {
+    let line = s.results.get_cloned(s.sel)
+    s.pointer = Pointer {}
+    s.menu = Menu { open: true, title: if line is .Some(l) { l.title.trim() } else { s.showing.shell.name.clone() }, about: line, items: output_actions(s, line) }
+    place_menu(mut s, from)
+}
+
 /// Everything that is shown, as one text.
 pub fn all_printed(s: State) -> str { std.text.join(s.showing.lines, "\n") }
 

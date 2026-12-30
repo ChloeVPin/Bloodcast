@@ -772,7 +772,7 @@ pub fn rebuild(mut s: State) {
         .Windows => add_windows(mut out, s, f),
         .Bookmarks => add_bookmark_rows(mut out, s, f),
         .Projects => add_project_rows(mut out, s, f),
-        .Extension => add_extended(mut out, s, f),
+        .Extension => if is_reading(s) { s.log.stale = true } else { add_extended(mut out, s, f) },
         .Processes => add_processes(mut out, s, f),
         .Notes => add_note_rows(mut out, s, f, typed),
         .Examples => add_examples(mut out, s, f),

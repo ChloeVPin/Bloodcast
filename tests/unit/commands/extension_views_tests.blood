@@ -36,3 +36,37 @@ test "extension refresh waits a whole second and follows the first row when it m
     take_told(mut s, asked_of(s), "row Rose\nrow Birch\nnote After\nagain 2", 0u64, false)
     assert s.sel == 1u64 && s.results[1].note == "After" && !extension_due(mut s, 5000000000u64)
 }
+
+test "extension pages share headings, lists, bold, code and safe links with the notes" {
+    let s = garden()
+    let rows = "- row\\n".repeat(40u64)
+    take_told(mut s, asked_of(s), "page # Trees\\n- **Oak** and `Birch`\\n## More\\n[Map](https://example.org) [Bad](file:///tmp)\\n$rows\ncopy Oak\nlabel Copy Tree\nask clear", 0u64, false)
+    assert extension_page(s) && s.results.len() == 0u64
+    lay_extension_page(mut s, |text, _| text.len().to_f32())
+    assert s.log.page.parts.len() == 2u64
+    assert s.log.page.lines[1].kind is .Item && s.log.page.lines[1].runs[0].ink is .Bold && s.log.page.lines[1].runs[2].ink is .Code
+    assert s.log.page.lines[3].runs[0].to == "https://example.org" && s.log.page.lines[3].runs[1].to == ""
+    update(mut s, .Move(1))
+    assert s.log.moving && s.log.to > 0.0
+    assert key_hints(s)[0].1 == "Copy Tree"
+    update(mut s, .OpenActions)
+    assert s.menu.open && s.menu.items.len() == 2u64
+    update(mut s, .Pick(1u64))
+    assert s.menu.asks && s.menu.sel == 0u64
+    update(mut s, .ActivateSelected)
+    update(mut s, .ActivateSelected)
+    assert s.action == Action.Copy("Oak")
+    update(mut s, .Hide)
+    assert !is_reading(s) && !is_extending(s)
+}
+
+test "an extension page opened from a row goes back to the same search and selection" {
+    let s = garden()
+    take_told(mut s, asked_of(s), "row Tree A\nrow Tree B\npage # Birch\ncopy Birch", 0u64, false)
+    update(mut s, .SetQuery("tree"))
+    update(mut s, .Move(1))
+    update(mut s, .ActivateSelected)
+    assert extension_page(s) && field_hint(s) == "Tree B" && key_hints(s)[0].1 == "Copy"
+    update(mut s, .Hide)
+    assert !is_reading(s) && s.sel == 1u64 && s.query == "tree" && s.results[1].title == "Tree B"
+}

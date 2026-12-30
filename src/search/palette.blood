@@ -787,6 +787,7 @@ fn restart(mut s: State) {
 
 /// Go back to the question before, or to the list of an extension that led here. Returns false when there is none.
 priv fn stepped_back(mut s: State) -> bool {
+    if return_to_rows(mut s) { return true }
     let said = ask_again(mut s)
     if said is .None && !leave_place(mut s) { return false }
     s.views += 1
@@ -907,7 +908,7 @@ pub fn menu_w(s: State) -> f32 { if s.tongue.wide { MENU_WIDER } else { MENU_W }
 /// Put the open menu at the pointer, or else at the selected row: over the button that it grows out of, above
 /// the row where there is no room below, and beside the list in a view. No choice is ever under the pointer, only the
 /// title, so that a second click by mistake chooses nothing.
-priv fn place_menu(mut s: State, from: Option<(f32, f32)>) {
+fn place_menu(mut s: State, from: Option<(f32, f32)>) {
     s.menus += 1
     let lowest = WIN_H - EDGE - menu_height(s.menu)
     let x = WIN_W - EDGE - menu_w(s)
@@ -1067,14 +1068,9 @@ priv fn first_actions(s: State, item: ResultItem, main: Action) -> Vec<MenuItem>
 
 /// Open the actions for the selected result, its main action first.
 pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
+    if extension_page(s) { page_menu(mut s, from); return }
     if from is .None { reveal_selection(mut s) }
-    if is_showing(s) {
-        let line = s.results.get_cloned(s.sel)
-        s.pointer = Pointer {}
-        s.menu = Menu { open: true, title: if line is .Some(l) { l.title.trim() } else { s.showing.shell.name.clone() }, about: line, items: output_actions(s, line) }
-        place_menu(mut s, from)
-        return
-    }
+    if is_showing(s) { printed_menu(mut s, from); return }
     let .Some(item) = s.results.get_cloned(s.sel) else { return }
     let main = action_of(s, item)
     let clip = item.kind is .Clipboard
@@ -1439,7 +1435,7 @@ priv fn only_copies(act: Action) -> bool {
 }
 
 /// Do what the menu's row `index` says. A copy leaves the palette open: there may be more to do here.
-priv fn pick(mut s: State, index: u64) {
+fn pick(mut s: State, index: u64) {
     let .Some(choice) = s.menu.items.get_cloned(index) else { return close_menu(mut s) }
     let asked = is_asking(s)
     choose_row(mut s, index)
@@ -1608,6 +1604,7 @@ priv fn query_of(text: str) -> str {
 
 /// Return with no menu open.
 priv fn press_return(mut s: State) {
+    if extension_page(s) { press_page(mut s); return }
     if is_reading(s) { s.log.press = film_in_sight(s) } else if selection_in_view(s) { activate_at(mut s, s.sel) } else {
         // Scrolled away from it: show what Enter would do first.
         reveal_selection(mut s)
@@ -1655,10 +1652,7 @@ pub fn update(mut s: State, move msg: Msg) {
             reveal_selection(mut s)
         }
         .Page(delta) => {
-            if menu {
-                update(mut s, .Jump(delta))
-                return
-            }
+            if menu { update(mut s, .Jump(delta)); return }
             if is_reading(s) { log_move(mut s, if delta < 0 { -LIST_H + 2.0 * FOOTER_H } else { LIST_H - 2.0 * FOOTER_H }) }
             if s.results.len() == 0u64 { return }
             s.pointer = Pointer {}
@@ -1729,6 +1723,7 @@ pub fn update(mut s: State, move msg: Msg) {
         .SecondAction => {
             if !leave_menu(mut s) { return }
             if is_reading(s) {
+                if extension_page(s) { return }
                 s.action = .Open("$RELEASES_URL/tag/v${log_version(s)}")
                 return
             }
@@ -1749,6 +1744,7 @@ pub fn update(mut s: State, move msg: Msg) {
                 if x >= m.x && x < m.x + menu_w(s) && y >= m.y && y < m.y + menu_height(m) { return }
                 close_menu(mut s)
             }
+            if extension_page(s) { page_menu(mut s, .Some((x, y))); return }
             if row_at(s, x, y) is .Some(i) {
                 s.sel = i
                 open_actions(mut s, .Some((x, y)))
