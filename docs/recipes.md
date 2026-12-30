@@ -46,7 +46,7 @@ Every line of an answer means what it does in [an extension](extensions.md): `ro
 | `each letters TEXT`, `each words TEXT`, `each numbers 1 to 12` | Letters, words or numbers, as `{.}` |
 | `shuffle` | Right under `each`: in any order |
 | `match TEXT`, `once TEXT`, `sort PATH down`, `reverse`, `take 20` | Right under `each`: what has all typed words in it, only the first of those that say the same (`once {title} {artist}`), in this order, turned around, at most so many. Numbers, versions and times are sorted as what they are. What says nothing there comes last. `sort {order} down` takes the path from braces; a name may have spaces in it |
-| `when CONDITION` … `else` … `end` | `name`, `!name`, `name = x`, `name != x`, `name > 5`, `name < 5`, `name has x`, `name in LIST` for what it remembers, `=price > 5 && left > 0` to reckon; `!` in front turns any of them round |
+| `when CONDITION` … `else` … `end` | `name`, `!name`, `name = x`, `name != x`, `name > 5`, `name < 5`, `name >= 5`, `name <= 5`, `name has x`, `name in LIST` for what it remembers, `=price > 5 && left > 0` to reckon; `!` in front turns any of them round |
 | `let NAME TEXT` | Remember it as `{NAME}` |
 | `read NAME TEXT` | Read the JSON in a text, such as on the clipboard, for `each NAME` |
 | `set NAME TEXT` | Give it another text, also from inside `each`: `set sum {=sum + price}`, `set out {out}{.}` |
