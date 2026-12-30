@@ -5,6 +5,7 @@ namespace bloodcast
 priv const EVERY_DAY: i64 = 127
 priv const WORKDAYS: i64 = 31
 priv const WEEKEND: i64 = 96
+priv const SPANS: str = "second|seconds|minute|minutes|min|mins|hour|hours|day|days|weekday|weekdays|workday|workdays|weekend|weekends|morning|mornings|afternoon|afternoons|evening|evenings|night|nights|week|weeks|month|months|quarter|quarters|year|years"
 
 /// What a query says about coming again.
 priv struct Again {
@@ -28,6 +29,13 @@ priv fn day_bit(word: str) -> i64 {
 /// `mondays`
 priv fn days_bit(word: str) -> i64 { if word.len() > 6u64 && ends_with_ci(word, "days") { day_bit(word[0u64..word.len() - 1u64]) } else { 0 } }
 
+/// Whether what follows `every` is a time that no alarm has, such as every 2 weeks. Every other guest is somebody to thank.
+priv fn skips_some(next: str, then: str) -> bool {
+    if next.len() == 0u64 || (among(next, SPANS) && !among(next, "second")) { return true }
+    if among(next, "second|other|half|few|two|three|four|third|fourth|first|last") || all_digits(next) { return then.len() == 0u64 || among(then, SPANS) || among(then, "of") || day_bit(then) > 0 || days_bit(then) > 0 }
+    has_digit(next)
+}
+
 priv fn said_again(words: Vec<str>) -> Again {
     let a = Again {}
     let i: u64 = 0
@@ -48,7 +56,7 @@ priv fn said_again(words: Vec<str>) -> Again {
             bits = if among(next, "day|morning|afternoon|evening|night") { EVERY_DAY } else if among(next, "weekday|workday") { WORKDAYS } else if among(next, "weekend") { WEEKEND } else { day_bit(next) }
             if among(next, "morning") { a.half = 1 } else if among(next, "afternoon|evening|night") { a.half = 2 }
             if bits == 0 {
-                if next.len() == 0u64 || has_digit(next) || among(next, "second|other|hour|minute|week|month|year|quarter|half|few|two|three|four|third|fourth|first|last") { a.other = true }
+                if skips_some(next, if i + 2u64 < n { words[i + 2u64].replace(",", "") } else { "" }) { a.other = true }
                 took = 1
             } else {
                 a.sure = true

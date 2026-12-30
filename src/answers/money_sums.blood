@@ -75,6 +75,8 @@ pub fn coded_sum(query: str, rates: Rates) -> Option<(f64, str, bool)> {
     let q = unasked(plain_marks(query))
     if q.len() > MAX_ASKED || !has_digit(q) || !["+", "-", "*", "/", "%", "x"].any(|c| q.contains(c)) { return .None }
     let (rest, codes, times) = without_money(q, rates)?
+    // Money times money is nothing.
+    if times > 1u64 && !["+", "-", "/", "%"].any(|c| q.contains(c)) { return .None }
     // An amount alone is one, and no sum.
     if is_amount(rest.trim()) { return .None }
     let v = sum_of(rest)?

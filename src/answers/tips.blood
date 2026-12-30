@@ -181,8 +181,11 @@ priv fn tax_inside(mut r: Reader) -> Option<Answer> {
     let less = r.any("less|minus|-")
     let within = !less && r.any("including|incl .|incl|inclusive of|without|excluding|excl .|excl|net of|before")
     let _ = r.any("with|and|,")
-    let part = r.percent()?
+    // `less vat of 19%`
     let what = r.extra()
+    if what is .Some(_) { let _ = r.any("of|at") }
+    let part = r.percent()?
+    if what is .None { what = r.extra() }
     if r.any("included|inclusive|incl") { within = !less }
     if !r.done() || !(within || (less && what is .Some(.Vat))) || what is .Some(.Off) { return .None }
     without_share(whole, part, what is .Some(.Tip))

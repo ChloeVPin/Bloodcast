@@ -52,3 +52,14 @@ test "Roman numerals can be read" {
     for q in ["mix", "civic", "civic in decimal", "IIII in decimal", "IC to number", "XIV", "phone to number", "mix in water", "MMMMM to number"] { assert ask_base(q) is .None }
     for n in 1..4000u64 { assert from_roman(roman(n)) == .Some(n) }
 }
+
+test "every other guest is no alarm that comes again, and tax and sums said the other way round" {
+    let m = Moment { now: 1798650000 }
+    for (q, want) in [("remind me at 5pm to thank every other guest", "thank every other guest"), ("remind me at 5pm to check every 10 pages", "check every 10 pages"), ("remind me at 5pm to read each second line", "read each second line")] {
+        assert asked_again(q, m) is .None
+        assert asked_alarms(q, m)[0u64].name == want
+    }
+    for q in ["alarm 7am every other monday", "alarm 7am every 2h", "remind me tomorrow every 2 hours to drink", "alarm 7am every second", "alarm 7am every second week", "alarm 7am every first monday", "alarm 7am every 2nd friday"] { assert (asked_again(q, m) ?? [Timer { secs: 1 }]).len() == 0u64 }
+    for q in ["119 less vat of 19%", "119 excluding vat of 19%", "119 incl. vat 19%", "119 - vat 19%"] { assert (answer(q, m) ?? Answer { text: "none" }).text == "100" }
+    assert coded_sum("100 eur * 2 eur", Rates {}) is .None && coded_sum("100 eur * 2", Rates {}) is .Some(_) && coded_sum("100 eur * 2 + 5 eur", Rates {}) is .Some(_)
+}
