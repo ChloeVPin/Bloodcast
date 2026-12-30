@@ -1,5 +1,5 @@
-// add-color IN.car OUT.car NAME RRGGBB: adds a named color to a compiled asset catalog. The icon's largest picture is in there twice, as
-// the 512 points of a sharp display and as 1024 points, which macOS shows nowhere. The second goes, and all else stays as it is.
+// add-color IN.car OUT.car NAME RRGGBB: adds a named color to a compiled asset catalog, and takes the finished pictures of the icon out.
+// Since macOS 26 the icon is drawn from its layers. macOS 15 finds none that it knows in there, and takes the .icns, which has the same ones.
 // Apple's own tool for that comes only with Xcode. This one uses the framework that macOS reads these files with.
 #import <CoreGraphics/CoreGraphics.h>
 #import <Foundation/Foundation.h>
@@ -14,10 +14,9 @@ typedef struct { uint16_t what, is; } Part;
 - (id)initWithColorNamed:(NSString *)name colorSpaceID:(NSUInteger)space components:(NSArray<NSNumber *> *)c;
 - (NSData *)CSIRepresentationWithCompression:(BOOL)small;
 - (void)removeAssetForKey:(NSData *)key;
+- (const Part *)keyList;
 - (NSUInteger)themePart;
-- (NSUInteger)themeScale;
-- (NSUInteger)themeIdentifier;
-- (NSUInteger)themeDimension2;
+- (NSUInteger)themeElement;
 - (BOOL)setAsset:(NSData *)data forKey:(NSData *)key;
 - (void)setRenditionKey:(const Part *)key hotSpot:(CGPoint)at forName:(const char *)name;
 - (void)setRenditionCount:(unsigned)n;
@@ -46,14 +45,13 @@ int main(int argc, char **argv) {
         const unsigned rgb = (unsigned)strtoul(argv[4], NULL, 16);
         id color = [[NSClassFromString(@"CSIGenerator") alloc] initWithColorNamed:@(argv[3]) colorSpaceID:1 components:@[@((rgb >> 16) / 255.0), @((rgb >> 8 & 255) / 255.0), @((rgb & 255) / 255.0), @1.0]];
         // A color of any look: its element, its part, a number that nothing else in there has, and scale 1.
-        const Part name[] = { { 1, 85 }, { 2, 217 }, { 17, 0x0B1D }, { 0, 0 } }, scale = { 12, 1 };
+        const Part name[] = { { 1, 85 }, { 2, 217 }, { 17, 0x0B1D }, { 0, 0 } };
         NSData *format = [car keyFormatData];
         if (!format || !color) return fprintf(stderr, "add-color: this macOS does it another way\n"), 1;
-        NSData *key = key_of(format, (Part[]){ name[0], name[1], name[2], scale, { 0, 0 } });
-        // The pictures of an icon are part 220, numbered from 1, all of them for sharp displays but that one.
+        NSData *key = key_of(format, (Part[]){ name[0], name[1], name[2], { 12, 1 }, { 0, 0 } });
+        // The pictures of an icon are part 220, the list of them part 218, and the small ones lie together in element 9.
         for (id k in [car allAssetKeys])
-            if ([k themePart] == 220 && [k themeScale] == 1)
-                [car removeAssetForKey:key_of(format, (Part[]){ name[0], { 2, 220 }, { 17, (uint16_t)[k themeIdentifier] }, { 9, (uint16_t)[k themeDimension2] }, scale, { 0, 0 } })];
+            if ([k themePart] == 220 || [k themePart] == 218 || [k themeElement] == 9) [car removeAssetForKey:key_of(format, [k keyList])];
         BOOL ok = [car setAsset:[color CSIRepresentationWithCompression:NO] forKey:key];
         [car setRenditionKey:name hotSpot:CGPointMake(0, 0) forName:argv[3]];
         [car setRenditionCount:(unsigned)[car allAssetKeys].count];

@@ -403,7 +403,9 @@ pub fn hand_back(mut s: State) -> bool {
     s.only = step.only.clone()
     s.narrow = step.narrow
     s.asking = step.asking.clone()
+    let last = std.mem.take(mut s.extending.last)
     s.extending = step.extending.clone()
+    s.extending.last = last
     s.look = step.look.clone()
     s.chance = step.chance.clone()
     s.hand.held = step.held.clone()
@@ -422,7 +424,7 @@ pub fn hand_back(mut s: State) -> bool {
 }
 
 /// What the open command of an extension was given in place of what is typed, copied and selected.
-priv fn handed_here(s: State) -> Option<Handed> { if s.extending.way.len() > 0u64 { s.extending.way[0].handed.clone() } else { .None } }
+fn handed_here(s: State) -> Option<Handed> { if s.extending.way.len() > 0u64 { s.extending.way[0].handed.clone() } else { .None } }
 
 /// What is typed for the open command of an extension. A long text stands in the field shortened, and counts whole until it is changed.
 fn typed_for(s: State) -> str {

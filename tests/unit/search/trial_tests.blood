@@ -44,3 +44,43 @@ test "the field says which part of a long list is on screen once its heading is 
     s.scroll = item_top(s, 25u64)
     assert scrolled_place(s) == "Yesterday"
 }
+
+priv fn visited_twice(trial: str) -> State {
+    let s = State { now: 1000 }
+    s.prefs.trial = [trial.clone()]
+    s.extensions = [read_extension("prices", "name Prices\ncommand all Prices\n") ?? Extension { id: "", name: "" }]
+    update(mut s, .SetQuery("Prices"))
+    update(mut s, .ActivateSelected)
+    take_told(mut s, asked_of(s), "say Hello\nrow Tea\nnote 2.50 · +1%\nrow Coffee\nnote 12.75 · -10%\n", 0u64, false)
+    update(mut s, .SetMode(.All))
+    update(mut s, .SetQuery("Prices"))
+    update(mut s, .ActivateSelected)
+    s
+}
+
+test "the rows of the last visit stand there while the extension is asked again" {
+    assert visited_twice("letters").results.len() == 0u64
+    let s = visited_twice("last")
+    // They can be used, and it is asked all the same.
+    assert s.results.len() == 2u64 && s.results[1].title == "Coffee" && extension_works(s) && s.extending.told.say == ""
+    take_told(mut s, asked_of(s), "row Milk\n", 0u64, false)
+    assert s.results.len() == 1u64 && s.results[0].title == "Milk" && s.extending.last.len() == 1u64
+    // Later they are too old.
+    s.now += 700
+    update(mut s, .SetMode(.All))
+    update(mut s, .SetQuery("Prices"))
+    update(mut s, .ActivateSelected)
+    assert s.results.len() == 0u64
+}
+
+test "the parts of notes stand below each other when every row has them" {
+    let s = State {}
+    s.prefs.trial = ["columns"]
+    s.extensions = [read_extension("prices", "name Prices\ncommand all Prices\n") ?? Extension { id: "", name: "" }]
+    update(mut s, .SetQuery("Prices"))
+    update(mut s, .ActivateSelected)
+    take_told(mut s, asked_of(s), "row Milk\nnote 1 · 0%\nrow Tea\nnote 2.50 · +1%\nrow Coffee\nnote 12.75 · -10%\n", 0u64, false)
+    let w = shown(s)
+    let ends = [w.rect_of(list_id().index(i).index(0u64)) ?? ui.Rect.zero() for i in 1u64..3u64]
+    assert ends[0].w > 0.0 && ends[0].x + ends[0].w == ends[1].x + ends[1].w
+}

@@ -692,7 +692,7 @@ fn enter(mut s: State, m: Mode) {
         s.market.review = .None
         s.market.wanted = ""
     }
-    if !(m is .Extension) { s.extending = Extending {} }
+    if !(m is .Extension) { s.extending = Extending { last: s.extending.last.clone() } }
     leave_printed(mut s)
 }
 
@@ -1840,7 +1840,7 @@ pub fn reset_after_hide(mut s: State) {
     s.only = ""
     s.emoji = EmojiBook {}
     s.market.review = .None
-    s.extending = Extending {}
+    s.extending = Extending { last: s.extending.last.clone() }
     s.hand = Handing {}
     s.offers = Offers {}
     s.bookmarks = Bookmarks {}
