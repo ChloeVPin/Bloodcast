@@ -51,6 +51,41 @@ pub fn mac_apps() -> Vec<AppEntry> needs { std.sys.Fs, std.sys.Env } {
     apps
 }
 
+priv const WIFI_DEVICE: str = "d=$$(/usr/sbin/networksetup -listallhardwareports | /usr/bin/awk '/Wi-Fi/ { getline; print $$2; exit }')"
+
+/// Commands for an explicit state. Only fixed strings go to the shell.
+fn mac_switch(mut out: Vec<ResultItem>, typed: str) {
+    let words = said_words(typed)
+    if words.len() == 0u64 { return }
+    let q = std.text.join(words, " ")
+    let name = bare_name(q) ?? q.clone()
+    let on = led_by(words, 0u64, "enable|turn on|switch on") > 0u64 || among(words[words.len() - 1u64], "on")
+    let off = led_by(words, 0u64, "disable|turn off|switch off") > 0u64 || among(words[words.len() - 1u64], "off")
+    let title = ""
+    let command = ""
+    let symbol = ""
+    if among(q, "unmute|unmute sound|unmute audio|unmute volume|mute") {
+        let mute = eq_ci(q, "mute")
+        title = if mute { "Mute" } else { "Unmute" }
+        command = "/usr/bin/osascript -e 'set volume ${if mute { "with" } else { "without" }} output muted'"
+        symbol = "volume-off"
+        out.retain(|r| r.key != "sys:Toggle Mute" && r.key != "sys:Toggle Microphone")
+    } else if on != off && among(name, "wifi|wi-fi|wi fi|wireless|wlan") {
+        title = if on { "Turn Wi-Fi On" } else { "Turn Wi-Fi Off" }
+        command = WIFI_DEVICE.clone()
+        command.push("; /usr/sbin/networksetup -setairportpower \"$$d\" ${if on { "on" } else { "off" }}")
+        symbol = "wifi"
+        out.retain(|r| r.key != "sys:Toggle Wi-Fi")
+    } else if eq_ci(q, "light mode") || (on != off && among(name, "dark mode|light mode")) {
+        let dark = if eq_ci(name, "light mode") { off } else { on }
+        title = if dark { "Turn Dark Mode On" } else { "Turn Dark Mode Off" }
+        command = "/usr/bin/osascript -e 'tell application \"System Events\" to tell appearance preferences to set dark mode to ${if dark { "true" } else { "false" }}'"
+        symbol = "contrast"
+        out.retain(|r| r.key != "sys:Toggle Dark Mode")
+    } else { return }
+    out.push(ResultItem { kind: .System, title: title.clone(), payload: symbol, action: .RunShell(Shell { name: title, command, users: false }), score: MEANT })
+}
+
 pub fn mac_system() -> Vec<SystemEntry> {
     [
         SystemEntry { name: "Lock Screen", command: LOCK_COMMAND, symbol: "lock" }
@@ -58,7 +93,7 @@ pub fn mac_system() -> Vec<SystemEntry> {
         SystemEntry { name: "Sleep Displays", command: "/usr/bin/pmset displaysleepnow", symbol: "monitor" }
         SystemEntry { name: "Start Screen Saver", command: "/usr/bin/open -a ScreenSaverEngine", symbol: "sparkles" }
         SystemEntry { name: "Toggle Dark Mode", command: "/usr/bin/osascript -e 'tell application \"System Events\" to tell appearance preferences to set dark mode to not dark mode'", symbol: "contrast" }
-        SystemEntry { name: "Toggle Wi-Fi", command: "d=$$(/usr/sbin/networksetup -listallhardwareports | /usr/bin/awk '/Wi-Fi/ { getline; print $$2; exit }'); if /usr/sbin/networksetup -getairportpower \"$$d\" | /usr/bin/grep -q 'On$$'; then s=off; else s=on; fi; /usr/sbin/networksetup -setairportpower \"$$d\" $$s", symbol: "wifi" }
+        SystemEntry { name: "Toggle Wi-Fi", command: "${WIFI_DEVICE}; if /usr/sbin/networksetup -getairportpower \"$$d\" | /usr/bin/grep -q 'On$$'; then s=off; else s=on; fi; /usr/sbin/networksetup -setairportpower \"$$d\" $$s", symbol: "wifi" }
         SystemEntry { name: "Toggle Stage Manager", command: "if [ \"$$(/usr/bin/defaults read com.apple.WindowManager GloballyEnabled 2>/dev/null)\" = 1 ]; then s=false; else s=true; fi; /usr/bin/defaults write com.apple.WindowManager GloballyEnabled -bool $$s", symbol: "stage" }
         // What the Finder shows, it reads when it starts. Its windows come back.
         SystemEntry { name: "Toggle Hidden Files", command: "case $$(/usr/bin/defaults read com.apple.finder AppleShowAllFiles 2>/dev/null) in 1|[TtYy]*) s=false;; *) s=true;; esac; /usr/bin/defaults write com.apple.finder AppleShowAllFiles -bool $$s && /usr/bin/killall Finder", symbol: "eye" }

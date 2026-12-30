@@ -733,6 +733,7 @@ pub fn rebuild(mut s: State) {
                     f.guess = true
                     add_all(mut out, s, f, false)
                 }
+                if s.os is .Mac && s.prefs.system { mac_switch(mut out, typed) }
                 for r in mut out { r.section = if f.guess { "Did you mean" } else { "Results" } }
                 add_found_notes(mut out, s, f, true)
                 if row is .Some(_) || timed {

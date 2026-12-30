@@ -48,9 +48,10 @@ test "a running app is hidden or restarted when it is told to" {
 }
 
 test "a switch goes before its settings when it is to be turned" {
-    for q in ["turn off wifi", "wifi off", "turn wifi off", "enable wifi"] { assert told_to(q) == "Toggle Wi-Fi|Wi-Fi" }
+    for q in ["turn off wifi", "wifi off", "turn wifi off"] { assert told_to(q) == "Turn Wi-Fi Off|Wi-Fi" }
+    assert told_to("enable wifi") == "Turn Wi-Fi On|Wi-Fi"
     for q in ["show hidden files", "hidden files", "hide hidden files"] { assert told_to(q).starts_with("Toggle Hidden Files") }
-    assert told_to("dark mode on").starts_with("Toggle Dark Mode") && told_to("open safari") == "Safari" && told_to("mail app") == "Mail"
+    assert told_to("dark mode on").starts_with("Turn Dark Mode On") && told_to("open safari") == "Safari" && told_to("mail app") == "Mail"
     assert told_to("volume 30") == "Set Volume to 30%" && told_to("set volume to 5%") == "Set Volume to 5%" && told_to("vol 101") == "" && told_to("volume 50") == "Set Volume to 50%"
 }
 
@@ -88,4 +89,15 @@ test "a view is asked for with what to look for in it" {
     s.windows.powers = 0u64
     update(mut s, .SetQuery("window mail"))
     assert !s.results.any(|r| r.title.contains("Open Windows"))
+}
+
+test "an explicit switch sets the requested state" {
+    let s = talker()
+    for c in [("turn off wifi", "Turn Wi-Fi Off", " off"), ("wifi on", "Turn Wi-Fi On", " on"), ("light mode", "Turn Dark Mode Off", "to false"), ("dark mode on", "Turn Dark Mode On", "to true"), ("unmute", "Unmute", "without output muted")] {
+        update(mut s, .SetQuery(c.0.clone()))
+        assert s.results[0].title == c.1
+        assert s.results[0].action is .RunShell(sh) && sh.command.contains(c.2)
+        assert !s.results.any(|r| r.title.starts_with("Toggle "))
+    }
+    assert told_to("toggle wifi").starts_with("Toggle Wi-Fi")
 }
