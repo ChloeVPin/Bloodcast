@@ -318,3 +318,10 @@ test "timers are handed over" {
     // Nothing in a name can end the line.
     assert asked_timers("timer 5m a\tb\r\nc")[0u64].name == "a b c"
 }
+
+test "every other can belong to the reminder itself" {
+    assert alarm_for("remind me at 5pm to thank every other guest") == "5:00 PM thank every other guest"
+    assert alarm_for("remind me at 5pm to check every 10 pages") == "5:00 PM check every 10 pages"
+    assert alarm_for("alarm 7am every other monday") == ""
+    assert alarm_for("alarm 7am every 2h") == ""
+}

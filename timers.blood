@@ -229,16 +229,20 @@ pub fn asked_alarms(query: str, m: Moment) -> Vec<Timer> {
 }
 
 /// What an alarm can come back after: `every weekday`, `each morning`, `every 2 hours`.
-priv const REPEATED: str = "day|days|weekday|weekdays|weekend|weekends|morning|afternoon|evening|night|week|weeks|month|months|year|years|hour|hours|minute|minutes|min|mins|other|second"
+priv const REPEATED: str = "day|days|weekday|weekdays|weekend|weekends|morning|afternoon|evening|night|week|weeks|month|months|year|years|hour|hours|minute|minutes|min|mins|second|seconds"
 
 /// Whether `words` ask for something that comes back. An alarm rings once, so it is better not to offer one.
 priv fn repeats(words: Vec<str>) -> bool {
     let n = words.len()
     for i in 0..n {
         if i + 1u64 < n && among(words[i], "every|each") {
-            let next = words[i + 1u64].clone()
+            let at = i + 1u64
+            if timer_span(words, at, at + 1u64, false) is .Some(_) { return true }
+            if among(words[at], "other") || all_digits(words[at]) { at += 1 }
+            if at == n { continue }
+            let next = words[at].clone()
             let r = read(next)
-            if among(next, REPEATED) || is_digit(next.byte(0u64)) || r.one_of(WEEKDAYS) is .Some(_) { return true }
+            if among(next, REPEATED) || r.one_of(WEEKDAYS) is .Some(_) { return true }
         }
         // `alarm 7:30 daily`, but not a reminder to write the daily report.
         if i + 1u64 == n && i > 0u64 && among(words[i], "daily|weekly|monthly|yearly|nightly|hourly|weekdays|weekends") { return true }
