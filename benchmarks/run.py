@@ -11,6 +11,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from workload import tinted_by_macos
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 
@@ -36,6 +38,10 @@ def build(parent, name, revision):
     return tree / "bloodcast"
 
 
+# What is measured again at a later start, which finds what the first one kept.
+LATER = ("launch_ms", "open_p95_ms", "search_p95_ms", "idle_mib")
+
+
 def measure(binary, home):
     home.mkdir()
     env = {
@@ -45,7 +51,12 @@ def measure(binary, home):
         "BLOODCAST_HEADLESS": "1",
         "BLOODCAST_VERIFY_DIR": str(home),
     }
-    return json.loads(run(sys.executable, "-B", HERE / "measure.py", binary, env=env))
+
+    def start():
+        return json.loads(run(sys.executable, "-B", HERE / "measure.py", binary, env=env))
+
+    first, later = start(), start()
+    return {**first, **{f"later_{key}": later[key] for key in LATER}, "later_cycles_ns": later["cycles_ns"]}
 
 
 def benchmark(args, parent):
@@ -74,7 +85,7 @@ def benchmark(args, parent):
         name: {
             key: statistics.median(row[key] for row in rows)
             for key in rows[0]
-            if key != "cycles_ns"
+            if not key.endswith("cycles_ns")
         }
         for name, rows in samples.items()
     }
@@ -88,6 +99,8 @@ def benchmark(args, parent):
         "hardware": run("sysctl", "-n", "machdep.cpu.brand_string"),
         "macos": platform.mac_ver()[0],
         "blood": run("blood", "--version"),
+        # Reports with and without it cannot be compared.
+        "tint": "macos" if tinted_by_macos() else "painted",
         "rounds": args.rounds,
         "median": medians,
         "delta": {

@@ -19,5 +19,8 @@ It needs Python 3.9, Blood on the path and a Mac you are logged in to. Only comm
 - `end_mib` and `growth_mib`: memory after the 100 searches, and how much it grew.
 - `leaked_kib`: what is lost for good after the 100 openings, as `leaks` counts it.
 - `peak_rss_mib`: the most memory it had, which macOS counts in another way.
+- `later_*`: the same at a second start, which finds what the first one kept. All others are from the very first start.
+
+From macOS 26 on, the dark tint under the palette is a layer of the system's, so it is not painted here either (`tint` in the report says `macos`). Reports without that entry painted it, and their times can't be compared with these.
 
 `make check` says when `main.blood` has changed so much that `workload.py` no longer fits it.

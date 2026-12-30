@@ -39,9 +39,15 @@ def check(report):
                     raise ValueError(f"{side}: wrong {name} median")
                 if row[name + "_p95_ms"] != values[94] / 1e6:
                     raise ValueError(f"{side}: wrong {name} p95")
+            # Nor do older reports have a second start.
+            if "later_cycles_ns" in row:
+                for name in ("open", "search"):
+                    values = sorted(row["later_cycles_ns"]["BC_" + name.upper()])
+                    if len(values) != 100 or row[f"later_{name}_p95_ms"] != values[94] / 1e6:
+                        raise ValueError(f"{side}: wrong {name} p95 of a later start")
             if not math.isclose(row["growth_mib"], row["end_mib"] - row["idle_mib"]):
                 raise ValueError(f"{side}: wrong footprint change")
-        for key in rows[0].keys() - {"cycles_ns"}:
+        for key in rows[0].keys() - {"cycles_ns", "later_cycles_ns"}:
             values = sorted(row[key] for row in rows)
             mid = rounds // 2
             expected = (values[mid - 1] + values[mid]) / 2
