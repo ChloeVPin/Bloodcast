@@ -147,22 +147,39 @@ def collect(child, started, leaks):
     return values
 
 
+def rested(child):
+    """What it takes while it rests without a window, and how long it needs from there to its first picture."""
+    events = markers(child.stderr)
+    for name in ("BC_RESTS", "BC_RESTED"):
+        if next(events, None) != name:
+            raise ValueError(f"Expected {name}")
+        footprint = sample(child.pid)[2]
+        child.stdin.write(b"+")
+        child.stdin.flush()
+    name, _, ns = next(events, "").partition(" ")
+    if name != "BC_WOKE" or not ns.isdecimal():
+        raise ValueError("Expected the first picture after a rest")
+    return {"rest_mib": footprint / MIB, "rest_open_ms": int(ns) / 1e6}
+
+
 def timeout(signum, frame):
     raise TimeoutError("Bloodcast benchmark exceeded 60 seconds")
 
 
-def measure(executable, leaks=True):
+def measure(executable, leaks=True, rests=False):
     signal.signal(signal.SIGALRM, timeout)
     started = time.monotonic_ns()
     with subprocess.Popen(
-        [os.path.abspath(executable)],
+        # As it starts itself for a rest.
+        [os.path.abspath(executable)] + (["--fresh", "benchmark"] if rests else []),
+        env={**os.environ, **({"BENCH_RESTS": "1"} if rests else {})},
         stdin=subprocess.PIPE,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.PIPE,
     ) as child:
         signal.alarm(60)
         try:
-            values = collect(child, started, leaks)
+            values = rested(child) if rests else collect(child, started, leaks)
             _, status, usage = os.wait4(child.pid, 0)
             child.returncode = os.waitstatus_to_exitcode(status)
         finally:
@@ -174,14 +191,15 @@ def measure(executable, leaks=True):
         raise ValueError(f"Bloodcast exited with status {child.returncode}")
     if usage.ru_maxrss <= 0:
         raise ValueError("Missing peak RSS")
-    values["peak_rss_mib"] = usage.ru_maxrss / MIB
+    if not rests:
+        values["peak_rss_mib"] = usage.ru_maxrss / MIB
     return values
 
 
 if __name__ == "__main__":
-    if len(sys.argv) not in (2, 3) or sys.argv[2:] not in ([], ["--no-leaks"]):
-        sys.exit("Usage on macOS: python3 measure.py EXECUTABLE [--no-leaks]")
+    if sys.argv[2:] not in ([], ["--no-leaks"], ["--rests"]) or len(sys.argv) < 2:
+        sys.exit("Usage on macOS: python3 measure.py EXECUTABLE [--no-leaks | --rests]")
     try:
-        print(json.dumps(measure(sys.argv[1], len(sys.argv) == 2), sort_keys=True))
+        print(json.dumps(measure(sys.argv[1], len(sys.argv) == 2, "--rests" in sys.argv), sort_keys=True))
     except (OSError, ValueError) as error:
         sys.exit(f"Measurement failed: {error}")

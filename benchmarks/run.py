@@ -62,7 +62,7 @@ def measure(binary, home, leaks):
         return json.loads(run(sys.executable, "-B", HERE / "measure.py", binary, *how, env=env))
 
     first, later = start(*([] if leaks else ["--no-leaks"])), start("--no-leaks")
-    return {**first, **{f"later_{key}": later[key] for key in LATER}, "later_cycles_ns": later["cycles_ns"]}
+    return {**first, **start("--rests"), **{f"later_{key}": later[key] for key in LATER}, "later_cycles_ns": later["cycles_ns"]}
 
 
 def benchmark(args, parent):
