@@ -2067,3 +2067,39 @@ test "first key frame never leaves the light on Cancel after choosing the other 
         assert key_on(w, menu_id(), s.menu.sel) && !w.wants_frame()
     }
 }
+
+test "first key frame puts Tab on the first child in a folder" {
+    let s = State { home: "/home/ann", query: "~/Projects/" }
+    s.look.here = "/home/ann/Projects"
+    s.look.folder = Folder { path: s.look.here.clone() }
+    take_folder(mut s, "+\nfnotes.txt\n")
+    rebuild(mut s)
+    let w = ui.Scene.open<Msg>(1024u64, WIN_W, WIN_H)
+    at(mut s, mut w, 1000u64)
+    assert key_on(w, list_id(), 0u64) && s.results[0].title == "Projects"
+    take_in(mut s, .CycleMode(false))
+    at(mut s, mut w, 1000u64)
+    assert s.sel == 1u64 && key_on(w, list_id(), 1u64) && !w.wants_frame()
+}
+
+test "first key frame takes the notes and their light together, even during a pointer glide" {
+    let s = State {}
+    read_log(mut s, "")
+    let body = std.text.join(["### Part $n\n\n${std.text.join(["- **Thing $n $k.** Words about it" for k in 0..12u64], "\n")}" for n in 1..6u64], "\n\n")
+    lay_log(mut s, "## 0.2.0\n\n$body", |text, _| text.len().to_f32() * 7.0, |_| false)
+    log_tick(mut s, 1u64, true)
+    let w = ui.Scene.open<Msg>(2048u64, WIN_W, WIN_H)
+    let rail = main_id().child("body").child("side")
+    at(mut s, mut w, 1000u64)
+    take_in(mut s, .ToPart(1u64))
+    log_tick(mut s, 1000000000u64, false)
+    at(mut s, mut w, 1000u64)
+    assert s.log.moving && w.wants_frame()
+    for key in [Msg.CycleMode(false), .CycleMode(true), .Jump(1), .Page(-1), .Move(-1), .Jump(-1)] {
+        let old = s.scroll
+        take_in(mut s, key.clone())
+        at(mut s, mut w, 1000u64)
+        assert !s.log.moving && s.scroll_push && s.scroll != old
+        assert key_on(w, rail, log_part(s)) && !w.wants_frame()
+    }
+}
