@@ -4,6 +4,7 @@
 #include "hotkeys.h"
 #include "icons.h"
 #include "settings.h"
+#include "talk.h"
 #include "window.h"
 #include <errno.h>
 #include <malloc.h>

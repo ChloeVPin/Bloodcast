@@ -163,7 +163,8 @@ void bloodcast_push_glass(Window *w, float by) {
     if (!w->active) bloodcast_tick_in(w, 1);
 }
 
-void bloodcast_drag_glass(Window *w, float x, float y) { bloodcast_push_glass(w, hypotf(x - w->x, y - w->y) * LIQUID_BY_DRAG); }
+// Not hypotf, which would need glibc 2.35.
+void bloodcast_drag_glass(Window *w, float x, float y) { bloodcast_push_glass(w, sqrtf((x - w->x) * (x - w->x) + (y - w->y) * (y - w->y)) * LIQUID_BY_DRAG); }
 
 void bloodcast_carry_to(Window *w, float x, float y) {
     if (x == w->x && y == w->y) return;

@@ -77,7 +77,8 @@ static size_t told(int fd, char *out, int *kind) {
     uint8_t head[6];
     if (recv(fd, head, 6, MSG_WAITALL) != 6 || !(head[1] & 128)) return 0;
     size_t n = head[1] & 127;
-    if (recv(fd, out, n, MSG_WAITALL) != (ssize_t)n) return 0;
+    // On Linux, asking for nothing waits until there is something.
+    if (n && recv(fd, out, n, MSG_WAITALL) != (ssize_t)n) return 0;
     for (size_t i = 0; i < n; i++) out[i] ^= (char)head[2 + (i & 3)];
     out[n] = 0;
     *kind = head[0];

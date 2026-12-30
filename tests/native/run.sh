@@ -60,6 +60,7 @@ build files $mac -framework QuickLookThumbnailing -framework QuickLookUI -framew
 build wallpaper $mac -framework ImageIO tests/native/wallpaper.m native/mac/wallpaper.m
 build allow_place -Wall -Wextra -Werror tests/native/allow_place.c
 build converse -Wall -Wextra -Werror tests/native/converse.c
+build digest -std=gnu2x -Wall -Wextra -Werror tests/native/digest.c
 build sealed -std=gnu2x -Wall -Wextra -Werror tests/native/sealed.c
 build kept_copies -std=gnu2x -Wall -Wextra -Werror -fsanitize=address,undefined tests/native/kept_copies.c
 build naughty -Wall -Wextra tests/native/naughty.c
@@ -99,7 +100,7 @@ for one in altered files converse wallpaper windows selected clipboard events fa
 told
 mkdir "$tmp/copies-test"
 run kept_copies "$tmp/kept_copies" "$tmp/copies-test"
-for one in layouts liquid glass drag sharp guides icons kept swing optics sealed allow_place; do run $one "$tmp/$one"; done
+for one in layouts liquid glass drag sharp guides icons kept swing optics digest sealed allow_place; do run $one "$tmp/$one"; done
 # The largest picture of the icon was in there twice, nearly a megabyte that everyone downloads. See scripts/add-color.m.
 run catalog sh -c '[ "$(wc -c < assets/Assets.car)" -lt 100000 ] && echo "ok   the icon is in the app once" || { echo "FAIL assets/Assets.car has finished pictures again, see scripts/add-color.m"; exit 1; }'
 run look look

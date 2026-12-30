@@ -3,6 +3,7 @@
 //
 // The desktop's own GStreamer decodes them, in a process beside Bloodcast that ends with the film. It hands its pictures
 // over in memory that both have, and gpu.c lays them between the words and the glass on top of them.
+#define _GNU_SOURCE
 #include "glass.h"
 #include "icons.h"
 #include "settings.h"
