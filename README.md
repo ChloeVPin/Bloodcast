@@ -2,7 +2,7 @@
 
 # Bloodcast
 
-A small launcher for macOS and Linux, written in [Blood](https://github.com/anomalyco/blood), with Liquid Glass. It opens apps, answers what you type, keeps your clipboard history, finds files and screenshots, moves windows, and runs your own commands.
+A small launcher for macOS and Linux, written in [Blood](https://github.com/anomalyco/blood), with Liquid Glass. It opens apps, answers what you type, keeps your clipboard history, finds files and screenshots, moves windows, and runs your own commands and [extensions](https://github.com/ChloeVPin/Bloodcast-extensions).
 
 **What you copy stays in memory, on your computer.** Bloodcast never sends it anywhere, and writes it to disk only if you turn that on, encrypted.
 
@@ -55,7 +55,7 @@ It speaks 50 languages besides English, such as Chinese, Spanish and Arabic, and
 
 ## Documentation
 
-[Guide](docs/guide.md) · [Architecture](docs/architecture.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+[Guide](docs/guide.md) · [Extensions](docs/extensions.md) · [Architecture](docs/architecture.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 ## License
 

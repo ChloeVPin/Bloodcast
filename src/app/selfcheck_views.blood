@@ -486,10 +486,11 @@ fn check_commands(mut c: SelfCheck, p: PaletteWindow, mut s: State, now: u64) ne
         118 => {
             expect(mut c, "the last part is reached at the end", log_part(s) + 1u64 == s.log.page.parts.len())
             save_palette(mut c, s, p, "72-last-part")
-            post_text(p.sh, "emoji")
+            // Every version says something about the search.
+            post_text(p.sh, "search")
         }
         119 => {
-            expect(mut c, "the notes can be searched", s.query == "emoji" && has_list(s) && s.scroll == 0.0)
+            expect(mut c, "the notes can be searched", s.query == "search" && has_list(s) && s.scroll == 0.0)
             save_palette(mut c, s, p, "73-notes-found")
             update(mut s, .Hide)
             update(mut s, .Hide)
