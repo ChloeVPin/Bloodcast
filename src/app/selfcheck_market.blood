@@ -1,0 +1,68 @@
+/// A made-up catalog. The self-check never reads a store, installs a program or moves anything to the Trash.
+namespace bloodcast
+
+priv fn example_offer(id: str, name: str, what: str, icon: str, group: str, needs: str) -> str {
+    "extension $id\nname $name\nabout $what\nicon $icon\nversion 1.2.0\nby Robin\n${needs}command open $name\nfile macos-arm64 125000 ${"ab".repeat(32u64)} $id/run\nlicense MIT\nkind $group\n"
+}
+
+priv fn example_market(mut s: State) {
+    let list = example_offer("shades", "Color Shades", "Find lighter and darker shades of a color", "contrast", "colors", "")
+    list.push(example_offer("filler", "Filler Text", "Fill a layout with words, sentences or paragraphs", "align-left", "text", ""))
+    list.push(example_offer("shelf", "Reading List", "Save a page to read later", "book", "text", "needs internet pages.example.org\nneeds folder ~/Documents/Reading write\nneeds selection\n"))
+    list.push(example_offer("quote", "Smart Quotes", "Choose quotation marks for a language", "file-text", "text", ""))
+    list.push(example_offer("slug", "Page Titles", "Turn a heading into a web address", "link", "text", ""))
+    list.push(example_offer("pip", "Package Search", "Find libraries by name", "terminal", "code", "needs internet packages.example.org\n"))
+    list.push(example_offer("diff", "Compare Files", "See what changed between two versions", "copy", "code", ""))
+    list.push(example_offer("log", "Build History", "Look through recent builds", "history", "code", ""))
+    list.push(example_offer("ink", "Ink", "Save a palette for each project", "contrast", "colors", ""))
+    s.market.catalog = read_market(list, "macos-arm64") ?? Catalog {}
+    if read_extension("shades", "name Color Shades\nversion 1.0.0\ncommand open Color Shades\n") is .Some(e) { s.extensions.push(e) }
+    if read_extension("filler", "name Filler Text\nversion 1.2.0\ncommand open Filler Text\n") is .Some(e) { s.extensions.push(e) }
+}
+
+fn check_market(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native, std.sys.Stdio } {
+    match c.step {
+        160 => update(mut s, .SetMode(.Market))
+        161 => {
+            save_palette(mut c, s, p, "94-market-soon")
+            example_market(mut s)
+            restart(mut s)
+        }
+        162 => {
+            expect(mut c, "extensions with updates come first", s.results.len() == 9u64 && s.results[0].section == "Updates")
+            save_palette(mut c, s, p, "95-market")
+            update(mut s, .OpenActions)
+        }
+        163 => {
+            expect(mut c, "an installed extension can be opened, updated, shown or removed", s.menu.open && s.menu.items.len() == 4u64)
+            save_palette(mut c, s, p, "96-market-actions")
+            update(mut s, .Pick(3u64))
+        }
+        164 => {
+            expect(mut c, "removing an extension asks first", s.menu.asks && s.menu.sel == 0u64)
+            save_palette(mut c, s, p, "97-market-remove")
+            update(mut s, .CloseMenu)
+            update(mut s, .OpenFilter)
+        }
+        165 => {
+            save_palette(mut c, s, p, "98-market-kinds")
+            update(mut s, .Pick(2u64))
+            update(mut s, .SetQuery("reading"))
+        }
+        166 => {
+            expect(mut c, "type within a kind", s.only == "text" && s.results.len() == 1u64)
+            save_palette(mut c, s, p, "99-market-search")
+            update(mut s, .ActivateSelected)
+        }
+        _ => {
+            expect(mut c, "an extension says what it would use", s.market.review is .Some(_) && s.results.len() == 5u64 && s.market.pending is .None)
+            save_palette(mut c, s, p, "100-market-access")
+            update(mut s, .Back)
+            s.extensions = []
+            s.market = Market {}
+            update(mut s, .SetMode(.All))
+            update(mut s, .SetQuery(""))
+        }
+    }
+    s.dirty = true
+}

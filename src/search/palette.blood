@@ -80,6 +80,7 @@ pub enum Mode {
     Processes
     Notes
     Examples
+    Market
     /// What an extension shows.
     Extension
 }
@@ -107,6 +108,7 @@ pub fn Mode.title(m: Mode) -> str {
         .Processes => "Running Processes"
         .Notes => "Quick Notes"
         .Examples => "What You Can Type"
+        .Market => "Extensions"
         .Extension => "Extension"
     }
 }
@@ -127,6 +129,7 @@ pub fn Mode.symbol(m: Mode) -> str {
         .Processes => "activity"
         .Notes => "note"
         .Examples => "idea"
+        .Market => "sparkles"
         .Extension => "bloodcast"
     }
 }
@@ -148,6 +151,7 @@ pub fn Mode.hint(m: Mode) -> str {
         .Processes => "Find what is running"
         .Notes => "Find a note or write a new one"
         .Examples => "Find something to try"
+        .Market => "Find an extension"
         .Extension => "Search"
     }
 }
@@ -159,14 +163,14 @@ pub fn Mode.next(m: Mode) -> Mode {
         .Files => .Screenshots
         .Screenshots => .Snippets
         .Snippets => .Emoji
-        .Emoji | .Apps | .Windows | .Menus | .Bookmarks | .Projects | .Processes | .Notes | .Examples | .Extension => .All
+        .Emoji | .Apps | .Windows | .Menus | .Bookmarks | .Projects | .Processes | .Notes | .Examples | .Market | .Extension => .All
     }
 }
 
 pub fn Mode.prev(m: Mode) -> Mode {
     match m {
         .All => .Emoji
-        .Clipboard | .Apps | .Windows | .Menus | .Bookmarks | .Projects | .Processes | .Notes | .Examples | .Extension => .All
+        .Clipboard | .Apps | .Windows | .Menus | .Bookmarks | .Projects | .Processes | .Notes | .Examples | .Market | .Extension => .All
         .Files => .Clipboard
         .Screenshots => .Files
         .Snippets => .Screenshots
@@ -333,6 +337,7 @@ pub struct State {
     pub commands: Vec<CommandEntry> = []
     pub snippets: Vec<SnippetEntry> = []
     pub scripts: Vec<Script> = []
+    pub market: Market = Market {}
     pub extensions: Vec<Extension> = []
     pub extending: Extending = Extending {}
     pub thinking: Thinking = Thinking {}
@@ -642,26 +647,6 @@ pub fn section_height(s: State, i: u64) -> f32 {
     if !starts_section(s, i) { 0.0 } else if i == 0u64 { FIRST_SECTION_H } else { SECTION_H }
 }
 
-/// How far the list goes on after result `i`. The tiles of a line stand beside each other, so only its last one
-/// adds something.
-pub fn item_height(s: State, i: u64) -> f32 {
-    if s.mode.is_grid() { return if i + 1u64 < s.results.len() && s.results[i + 1u64].col > 0u64 { 0.0 } else { s.mode.grid().h } }
-    cell_height(s, i)
-}
-
-/// How tall result `i` itself is.
-pub fn cell_height(s: State, i: u64) -> f32 {
-    if s.mode.is_grid() { return s.mode.grid().h }
-    match s.results[i].kind { .Calculator => ANSWER_H, .Printed => LINE_H, .Meaning => meaning_height(s.results[i].title), _ => ROW_H }
-}
-
-/// The list's `y` where result `index` starts, its section header included.
-pub fn item_top(s: State, index: u64) -> f32 {
-    let y: f32 = 0.0
-    for i in 0..index { y += section_height(s, i) + item_height(s, i) }
-    y
-}
-
 /// Report a result in the footer.
 pub fn say(mut s: State, text: str) {
     s.status = text.clone()
@@ -796,6 +781,7 @@ priv fn restart_at(mut s: State, title: str) {
 
 /// Go back to the question before, or to the list of an extension that led here. Returns false when there is none.
 priv fn stepped_back(mut s: State) -> bool {
+    if s.mode is .Market && cancel_review(mut s) { return true }
     let said = ask_again(mut s)
     if said is .None && !leave_place(mut s) { return false }
     s.views += 1
@@ -821,6 +807,7 @@ fn enter(mut s: State, m: Mode) {
     // An answer, or what narrowed down a command's lines, is nothing to search for elsewhere.
     if is_busy(s) { s.query = "" }
     s.asking = Asking {}
+    if !(m is .Market) { s.market.review = .None }
     if !(m is .Extension) { s.extending = Extending {} }
     leave_printed(mut s)
 }
@@ -1068,6 +1055,7 @@ priv fn add_group(mut items: Vec<MenuItem>, move more: Vec<MenuItem>) {
 
 /// What stands first in the menu of `item`: what Return does, and what an extension or a copy has beside it.
 priv fn first_actions(s: State, item: ResultItem, main: Action) -> Vec<MenuItem> {
+    if item.kind is .Market { return market_actions(s, item) }
     if item.kind is .Extended { return extended_actions(s, item) }
     let out: Vec<MenuItem> = [MenuItem { label: primary_label(s, item), act: .Run(main.clone()) }]
     if pastes_with(main) || (item.kind is .Clipboard && main is .PasteFile(_)) { out.push(MenuItem { label: "Copy", act: .Run(copying(main)), hint: "⌘↩" }) }
@@ -1226,6 +1214,7 @@ pub fn primary_label(s: State, item: ResultItem) -> str {
             _ => "Run"
         }
         .Window => "Go to Window"
+        .Market => market_label(s, item)
         .Extended => extended_label(s, item)
         .Bookmark => "Open"
         .Note => "Edit"
@@ -1407,6 +1396,7 @@ pub fn run_item(mut s: State, key: str, act: Action) {
         restart(mut s)
         return
     }
+    if act is .Market { index, step } { return choose_offer(mut s, index, step) }
     if goes_on_extending(mut s, act) { return }
     if act is .ShowLog {
         read_log(mut s, "")
@@ -1981,6 +1971,7 @@ pub fn reset_after_hide(mut s: State) {
     leave_printed(mut s)
     s.only = ""
     s.emoji = EmojiBook {}
+    s.market.review = .None
     s.extending = Extending {}
     s.bookmarks = Bookmarks {}
     s.projects = Projects {}

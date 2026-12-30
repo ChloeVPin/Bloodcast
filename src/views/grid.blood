@@ -47,3 +47,23 @@ pub fn go_to_other(mut s: State, key: str) {
     s.sel = at
     reveal_selection(mut s)
 }
+
+/// How far the list goes on after result `i`. The tiles of a line stand beside each other, so only its last one
+/// adds something.
+pub fn item_height(s: State, i: u64) -> f32 {
+    if s.mode.is_grid() { return if i + 1u64 < s.results.len() && s.results[i + 1u64].col > 0u64 { 0.0 } else { s.mode.grid().h } }
+    cell_height(s, i)
+}
+
+/// How tall result `i` itself is.
+pub fn cell_height(s: State, i: u64) -> f32 {
+    if s.mode.is_grid() { return s.mode.grid().h }
+    match s.results[i].kind { .Calculator => ANSWER_H, .Printed => LINE_H, .Meaning => meaning_height(s.results[i].title), _ => ROW_H }
+}
+
+/// The list's `y` where result `index` starts, its section header included.
+pub fn item_top(s: State, index: u64) -> f32 {
+    let y: f32 = 0.0
+    for i in 0..index { y += section_height(s, i) + item_height(s, i) }
+    y
+}

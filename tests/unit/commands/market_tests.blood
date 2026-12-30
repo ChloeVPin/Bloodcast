@@ -1,0 +1,99 @@
+namespace bloodcast
+
+priv const TEST_SITE: str = "macos-arm64"
+priv const TEST_FILE: str = "file macos-arm64 124000 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef pens/run\n"
+priv const PENS: str = "name Pens\nabout Draw in ink\nversion 1.2.3\nicon contrast\nsetting width Width\nkind text\ncommand draw Draw\nwords fountain\n"
+priv const INK: str = "name Ink\nversion 1.0.0\nneeds internet ink.example.org\nneeds clipboard\nneeds selection\nneeds folder ~/Paint write\nneeds app Editor\nneeds tool draw\ncommand fill Fill\n"
+
+priv fn market_test_list() -> str { "extension pens\n$PENS${TEST_FILE}license First\\nSecond\nkind colors\nextension ink\n$INK${TEST_FILE}license MIT\nkind tools\n" }
+
+priv fn in_market() -> State {
+    let s = State { own_dir: "/private/example" }
+    s.market.catalog = read_market(market_test_list(), TEST_SITE) ?? Catalog {}
+    update(mut s, .SetMode(.Market))
+    assert s.results.len() == 2u64
+    s
+}
+
+test "market accepts only one manifest and at most one file per system" {
+    let list = market_test_list()
+    let c = read_market(list, TEST_SITE) ?? Catalog {}
+    assert c.entries.len() == 2u64 && c.entries[0].manifest == PENS && c.entries[0].license == "First\nSecond"
+    assert c.entries[1].bytes == 124000u64 && c.entries[1].path == "pens/run"
+    let other = list.replace(TEST_FILE, "$TEST_FILE${TEST_FILE.replace(TEST_SITE, "linux-arm64").replace("pens/run", "linux/pens")}")
+    assert (read_market(other, "linux-arm64") ?? Catalog {}).entries[0].path == "linux/pens"
+    assert (read_market(other, "linux-x64") ?? Catalog {}).entries.len() == 0u64
+    for path in ["/absolute", "bin//run", "x/.", "bin/", "bin/../other", "a\\b", "https://outside", "%2e%2e/file", "bin?x", "#fragment", "x\0y", ""] {
+        assert read_market(list.replace("pens/run", path), TEST_SITE) is .None
+    }
+    for bad in ["", "extension", "extension a\n", "extension ../bad\n", "extension é\n", list.repeat(2u64), list.replace(TEST_FILE, "$TEST_FILE$TEST_FILE"), list.replace("124000", "99999999999999999999"), list.replace("124000", "0"), list.replace("abcdef", "abcdez"), list.replace("needs clipboard", "needs something"), list.replace("kind colors", "kind a/b"), list.replace("name Ink", "name Ink\0name New"), list.replace("name Ink", "name ${"x".repeat(65536u64)}"), list.replace("command fill Fill", "command fill Fill\nneeds clipboard"), list.replace("command fill Fill", "command .. Fill"), list.replace("name Ink", "\n".repeat(256u64)), list.replace("icon contrast", "icon /tmp/file")] {
+        assert read_market(bad, TEST_SITE) is .None
+    }
+}
+
+test "market opens from the search and narrows by command words or kind" {
+    for q in ["extensions", "store", "marketplace", "add-on", "plugin"] {
+        let s = State {}
+        update(mut s, .SetQuery(q.clone()))
+        let at = s.results.find_index(|r| r.action == Action.Go(Mode.Market)) ?? s.results.len()
+        assert at < s.results.len()
+        activate_at(mut s, at)
+        assert s.mode is .Market && s.query == "" && market_empty(s) == "The marketplace opens soon"
+    }
+    let s = in_market()
+    update(mut s, .OpenFilter)
+    assert s.menu.items.len() == 3u64
+    update(mut s, .Pick(1u64))
+    assert s.only == "colors" && s.results.len() == 1u64
+    update(mut s, .SetQuery("fountain"))
+    assert s.results.len() == 1u64 && s.results[0].title == "Pens"
+    update(mut s, .ActivateSelected)
+    assert s.market.review is .None && s.market.pending == .Some(0u64)
+}
+
+test "market shows every permission before installation and goes back to the same search" {
+    let s = in_market()
+    update(mut s, .SetQuery("fill"))
+    update(mut s, .ActivateSelected)
+    assert s.market.pending is .None && s.market.review == .Some(1u64) && !has_filter(s)
+    assert s.results.len() == 8u64 && s.results[0].title == "Cancel" && s.results[2].title == "ink.example.org" && s.results[5].note == "Read and change files"
+    update(mut s, .ActivateSelected)
+    assert s.market.pending is .None && s.market.review is .None && s.query == "fill"
+    update(mut s, .ActivateSelected)
+    update(mut s, .Back)
+    assert s.market.review is .None && s.query == "fill"
+    update(mut s, .ActivateSelected)
+    activate_at(mut s, 1u64)
+    assert s.market.pending == .Some(1u64) && s.market.review is .None
+}
+
+test "market keeps updates first, asks for new access and confirms removal with Cancel selected" {
+    let s = in_market()
+    let .Some(pens) = read_extension("pens", PENS) else { assert false
+        return }
+    let .Some(old) = read_extension("ink", INK.replace("1.0.0", "0.9.0").replace("needs clipboard", "")) else { assert false
+        return }
+    s.extensions = [pens, old]
+    rebuild(mut s)
+    assert s.results[0].section == "Updates" && s.results[1].section == "Installed"
+    update(mut s, .OpenActions)
+    assert s.menu.items.len() == 4u64 && s.menu.items[1].label == "Update"
+    update(mut s, .Pick(3u64))
+    assert s.menu.asks && s.menu.sel == 0u64 && s.menu.items[0].label == "Cancel" && s.menu.title.contains("saved files")
+    update(mut s, .Pick(0u64))
+    assert s.action is .None
+    update(mut s, .OpenActions)
+    update(mut s, .Pick(3u64))
+    update(mut s, .Pick(1u64))
+    assert s.action == Action.Trash("/private/example/extensions/ink")
+    update(mut s, .OpenActions)
+    update(mut s, .Pick(1u64))
+    assert s.market.review == .Some(1u64) && s.market.pending is .None
+    update(mut s, .Back)
+    s.extensions[1].needs.push("clipboard")
+    update(mut s, .OpenActions)
+    update(mut s, .Pick(1u64))
+    assert s.market.pending == .Some(1u64) && s.market.review is .None
+    update(mut s, .ActivateSelected)
+    assert is_extending(s) && extension_place(s).command == "fill"
+}

@@ -52,7 +52,7 @@ RULES = {
 # --- Finding the texts
 
 # Files without a text that anyone sees, and definitions that hold what is typed, looked for or written to a file.
-NOT_THESE = {"emoji_data.blood", "chinese.blood", "zone_rules.blood", "selfcheck.blood", "selfcheck_trash.blood", "selfcheck_filter.blood", "selfcheck_extension.blood", "selfcheck_align.blood", "package.blood", "zones.blood", "words.blood", "wording.blood",
+NOT_THESE = {"emoji_data.blood", "chinese.blood", "zone_rules.blood", "selfcheck.blood", "selfcheck_trash.blood", "selfcheck_filter.blood", "selfcheck_extension.blood", "selfcheck_market.blood", "selfcheck_align.blood", "package.blood", "zones.blood", "words.blood", "wording.blood",
     "habits.blood", "past.blood", "search.blood", "apple.blood:LIST_SHORTCUTS", "meaning.blood:SPEECH_PARTS", "native.blood"}
 SKIP = re.compile(r"""(?x)^(
     actions.blood:open_name | asking.blood:(conclude|command_template|asked_for) | bases.blood:(?!base_answer).* |

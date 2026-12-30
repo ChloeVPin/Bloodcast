@@ -76,6 +76,7 @@ pub fn has_filter(s: State) -> bool {
     if is_reading(s) { return s.log.all.len() > 1u64 }
     match s.mode {
         .All => s.narrow.shown
+        .Market => s.market.review is .None && s.market.catalog.groups.len() > 1u64
         .Clipboard | .Files | .Emoji | .Processes => true
         _ => false
     }
@@ -100,6 +101,7 @@ pub fn filters_now(s: State) -> Vec<(str, str)> {
         for r in s.log.all { if out.len() < 11u64 { out.push((r.version.clone(), r.version.clone())) } }
         return if out.len() > 1u64 { out } else { [] }
     }
+    if s.mode is .Market { return market_filters(s) }
     if !(s.mode is .All) { return filters(s.mode) }
     if !s.narrow.shown { return out }
     out.push(("", "Everything"))
@@ -114,7 +116,7 @@ pub fn filter_name(s: State) -> str {
         if s.only.len() == 0u64 { return "Everything" }
         return if KINDS.find_index(|k| k.1 == s.only) is .Some(i) { KINDS[i].2.clone() } else { "" }
     }
-    for f in filters(s.mode) { if f.0 == s.only { return f.1.clone() } }
+    for f in filters_now(s) { if f.0 == s.only { return f.1.clone() } }
     ""
 }
 
