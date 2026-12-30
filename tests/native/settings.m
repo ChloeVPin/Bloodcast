@@ -179,6 +179,74 @@ static void sides(NSString *what) {
     check([s.ways.subitems[0].image.accessibilityDescription isEqual:W(@"Back")] && [s.ways.subitems[1].image.accessibilityDescription isEqual:W(@"Forward")], [@"  and they are read as " stringByAppendingString:s.ways.subitems[0].image.accessibilityDescription]);
 }
 
+// hide_windows normally forces Reduce Motion. Watch the actual choice between the animator and a direct move.
+@interface MenuLightProbe : BloodcastCard
+@property(nonatomic) BOOL animated;
+@end
+@implementation MenuLightProbe
+- (id)animator { self.animated = YES; return self; }
+@end
+static BOOL motion_allowed(id self, SEL name) { (void)self; (void)name; return NO; }
+@interface BloodcastSpring (FrameTest)
+- (void)step:(CADisplayLink *)link;
+@end
+@interface TestBeat : NSObject
+@property(nonatomic) double timestamp, targetTimestamp;
+@end
+@implementation TestBeat
+@end
+static void first_beat(void) {
+    Method pref = class_getInstanceMethod(object_getClass(NSWorkspace.sharedWorkspace), @selector(accessibilityDisplayShouldReduceMotion));
+    IMP restore = method_setImplementation(pref, (IMP)motion_allowed);
+    TestBeat *beat = [TestBeat new];
+    beat.timestamp = 1;
+    CGFloat last = 1;
+    for (int hz = 60; hz <= 120; hz += 60) {
+        beat.targetTimestamp = 1 + 1.0 / hz;
+        BloodcastSpring *spring = [BloodcastSpring on:nil draw:^{} done:^{}];
+        spring.goal = 1;
+        [spring step:(CADisplayLink *)beat];
+        check(spring.grown > 0 && spring.grown < last, [NSString stringWithFormat:@"first frame at %d Hz advances %.4f", hz, spring.grown]);
+        last = spring.grown;
+        method_setImplementation(pref, restore);
+        [spring step:(CADisplayLink *)beat];
+        check(spring.grown == 1 && spring.speed == 0, @"turning on Reduce Motion ends the spring");
+        method_setImplementation(pref, (IMP)motion_allowed);
+    }
+    method_setImplementation(pref, restore);
+}
+
+static void held_keys(void) {
+    BloodcastLargeKeys *k = [[BloodcastLargeKeys alloc] initWithTarget:@"open"];
+    [k show:@"\u2318 Space" recording:NO name:@"Bloodcast"];
+    k.frame = NSMakeRect(0, 0, k.wide.constant, 60);
+    [k layoutSubtreeIfNeeded];
+    [k highlight:YES];
+    [k drawRect:k.bounds];
+    CGRect ink = k.ink.path ? CGPathGetBoundingBox(k.ink.path) : CGRectZero;
+    check(CGRectEqualToRect(ink, NSUnionRect(k.faces.firstObject.frame, k.faces.lastObject.frame)), @"held large keys show it on every key");
+    NSView *over = (NSView *)[k.stage.subviews objectAtIndex:1];
+    check(over.layer == k.ink && [k.stage.subviews indexOfObject:k.words[0]] > 1, @"over the glass and under the words");
+    [k highlight:NO];
+    [k drawRect:k.bounds];
+    check(!k.ink.path, @"and no longer once they are let go");
+}
+
+static void key_light(BloodcastMenu *m) {
+    BloodcastCard *old = m.lit;
+    MenuLightProbe *probe = [MenuLightProbe new];
+    m.lit = probe;
+    Method pref = class_getInstanceMethod(object_getClass(NSWorkspace.sharedWorkspace), @selector(accessibilityDisplayShouldReduceMotion));
+    IMP restore = method_setImplementation(pref, (IMP)motion_allowed);
+    [m see:key(NSDownArrowFunctionKey)];
+    check(!probe.animated && NSEqualRects(probe.frame, m.lines[1].frame), @"Down places the light on the next line in its first frame");
+    [m see:mouse(NSEventTypeMouseMoved, NSMakePoint(NSMidX(m.to), NSMaxY(m.to) - kPad - kLine / 2))];
+    check(probe.animated && m.sel == 0, @"the pointer still glides");
+    method_setImplementation(pref, restore);
+    m.lit = old;
+    [m see:key(NSHomeFunctionKey)];
+}
+
 static void picker(NSString *code) {
     speak(code);
     show(NO, code);
@@ -197,6 +265,7 @@ static void picker(NSString *code) {
     [m see:key(NSHomeFunctionKey)];
     check(in_sight(0) && m.sel == 0 && m.above == 0 && [m.lines[0].accessibilityLabel isEqual:W(@"Same as the system")], [@"Home leads to the first: " stringByAppendingString:m.lines[0].accessibilityLabel]);
     picture(m.panel.contentView, [NSString stringWithFormat:@"%@-menu-top.png", code]);
+    key_light(m);
     BOOL all = YES;
     for (NSInteger i = 1; i < n; i++) { [m see:key(NSDownArrowFunctionKey)]; all &= m.sel == i && in_sight(i); }
     check(all, @"the arrow keys lead to every one, always in sight");
@@ -206,6 +275,12 @@ static void picker(NSString *code) {
     while (m.sel < n - 1 && pages < 99) { NSInteger was = m.sel; [m see:key(NSPageDownFunctionKey)]; all &= in_sight(m.sel) && m.sel > was; pages++; }
     check(all && pages > 3 && pages < 10, [NSString stringWithFormat:@"%ld pages lead to the end", (long)pages]);
     [m see:key(NSHomeFunctionKey)];
+    for (int i = 0; i < 8; i++) [m scroll_by:0.125];
+    check(m.above == 1, @"eight eighths of a point scroll a whole point");
+    [m scroll_by:-100];
+    for (int i = 0; i < 8; i++) [m scroll_by:0.125];
+    check(m.above == 1, @"reversing at the edge needs no extra travel");
+    [m scroll_by:-1];
     CGEventRef wheel = CGEventCreateScrollWheelEvent(NULL, kCGScrollEventUnitPixel, 1, -200);
     [m see:[NSEvent eventWithCGEvent:wheel]];
     CFRelease(wheel);
@@ -220,6 +295,18 @@ static void picker(NSString *code) {
     NSPoint first = NSMakePoint(NSMidX(m.to), NSMaxY(m.to) - kPad - kLine / 2);
     [m see:mouse(NSEventTypeLeftMouseDown, first)];
     check(m.open, @"a press on a line does not close it");
+    check(m.lit.held && m.sel == 0 && NSEqualRects(m.lit.frame, m.lines[0].frame), @"a press lights its own line immediately");
+    picture(m.panel.contentView, [NSString stringWithFormat:@"%@-held.png", code]);
+    NSPoint outside = NSMakePoint(NSMinX(m.to) - 10, first.y);
+    [m see:mouse(NSEventTypeLeftMouseDragged, outside)];
+    check(!m.lit.held, @"dragging out takes the press back");
+    [m see:mouse(NSEventTypeLeftMouseUp, outside)];
+    check(!g_menu && !g_events.count, @"letting go outside makes no choice");
+    [b unfold];
+    m = g_menu;
+    [m see:key(NSHomeFunctionKey)];
+    first = NSMakePoint(NSMidX(m.to), NSMaxY(m.to) - kPad - kLine / 2);
+    [m see:mouse(NSEventTypeLeftMouseDown, first)];
     [m see:mouse(NSEventTypeLeftMouseUp, first)];
     check([g_events isEqual:@[@"language\tauto"]] && !g_menu && b.alphaValue == 1, @"a click on the first chooses it");
     [b unfold];
@@ -502,6 +589,8 @@ int main(int argc, char **argv) {
         show_text([none componentsJoinedByString:@"\n"]);
         check(g_settings.table.numberOfRows == 0, @"a table that is empty in the new language is empty");
         menus();
+        first_beat();
+        held_keys();
         for (NSString *code in @[@"zh-Hans", @"he"]) picker(code);
         speak(@"");
         made_anew();

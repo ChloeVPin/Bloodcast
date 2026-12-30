@@ -25,7 +25,7 @@ NSImage *bloodcast_icon_named(NSString *name) {
 // The coverage of icon `name` at `pt` points in the middle of a side x side box, one byte per pixel. On whole pixels: macOS makes
 // a picture of the drawing first, and between them it would only blur that.
 static NSData *icon_coverage(NSString *name, double pt, double scale, size_t side) {
-    NSImage *image = bloodcast_icon_named(name);
+    NSImage *image = bloodcast_icon_named(name) ?: bloodcast_icon_named(@"bloodcast"); // An extension can name one that is newer than this Bloodcast.
     if (!image) return nil;
     NSSize size = NSMakeSize(round(pt * scale), round(pt * scale));
     image.size = size;

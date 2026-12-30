@@ -361,8 +361,8 @@ pub fn emoji_art(s: State, item: ResultItem) -> Option<ArtSpec> {
 /// One line of the grid, which starts at result `i`.
 fn draw_emoji_line(s: State, mut v: ui.View<Msg>, i: u64, quiet: f32) {
     let g = s.mode.grid()
-    let tile_st = v.style(ui.Style { bg: .Some(ui.Color.clear()), hover_bg: .Some(ui.Color.clear()), opacity: quiet })
-    let on_st = v.style(ui.Style { bg: .Some(ui.Color.clear()), hover_bg: .Some(ui.Color.clear()) })
+    let tile_st = v.style(tile_face(s, quiet))
+    let on_st = v.style(tile_face(s, 1.0))
     let font = ui.Font.aligned(SYMBOL_PT, ui.FACE_REGULAR, ui.TextAlign.Center)
     let sign_st = v.style(ui.Style { font, color: .Some(ink_of(ground(s), 0.72, 0.80)) })
     let sign_on_st = v.style(ui.Style { font, color: .Some(ink_of(ground(s), 1.0, 0.92)) })

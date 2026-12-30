@@ -210,7 +210,7 @@ uint64_t bloodcast_shipped_log(uint8_t *out, size_t cap) {
 enum {
     WRITE_TO = 10001, URL = 10002, USER_AGENT = 10018, HEADERS = 10023, WRITE_WITH = 20011, SLOWEST = 19, SLOW_FOR = 20,
     METHOD = 10036, BODY = 10015, FOLLOW = 52, MOST_HOPS = 68, TIMEOUT = 13, CONNECT_TIMEOUT = 78, NO_SIGNAL = 99,
-    PROTOCOLS = 181, HOP_PROTOCOLS = 182, HTTPS_ONLY = 2, RESPONSE_CODE = 0x200002,
+    PROTOCOLS = 181, HOP_PROTOCOLS = 182, HTTPS_ONLY = 2, HTTP_ONLY = 1, RESPONSE_CODE = 0x200002,
 };
 
 static size_t pass_on(char *bytes, size_t one, size_t count, void *to) {
@@ -265,7 +265,9 @@ bool bloodcast_fetched(void) {
         if (!(headers = add(headers, line))) _exit(1);
     }
     if (!accept && !(headers = add(headers, "Accept: application/json, */*"))) _exit(1);
-    int bad = set(curl, URL, part[0]) || set(curl, PROTOCOLS, (long)HTTPS_ONLY) || set(curl, HOP_PROTOCOLS, (long)HTTPS_ONLY)
+    // Blood lets an extension ask without encryption only on this computer and in the same network.
+    bool open = stays && !strncmp(part[0], "http://", 7);
+    int bad = set(curl, URL, part[0]) || set(curl, PROTOCOLS, (long)(open ? HTTP_ONLY : HTTPS_ONLY)) || set(curl, HOP_PROTOCOLS, (long)HTTPS_ONLY)
         || set(curl, HEADERS, headers) || set(curl, WRITE_WITH, pass_on) || set(curl, WRITE_TO, &left)
         || set(curl, FOLLOW, stays ? 0L : 1L);
     if (stays) bad = bad || set(curl, METHOD, part[1]) || (*part[3] && set(curl, BODY, part[3]));

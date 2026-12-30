@@ -60,7 +60,7 @@ typedef NS_ENUM(NSInteger, Face) { FaceCard, FacePane, FacePill, FaceRow, FaceKe
 // Whether it is white all the way, because something around it makes it thin.
 @property(nonatomic) BOOL solid;
 @property(nonatomic) Face face;
-@property(nonatomic) BOOL lit;
+@property(nonatomic) BOOL lit, held;
 + (instancetype)with:(Face)face;
 @end
 // Holds what scrolls, and lets it fade out before the header and the bottom edge.
@@ -107,6 +107,8 @@ typedef NS_ENUM(NSInteger, Face) { FaceCard, FacePane, FacePill, FaceRow, FaceKe
 @interface BloodcastLargeKeys : BloodcastKeys
 // Wider than any of it, in the middle, so that nothing moves with the width of the button.
 @property(nonatomic) NSView *stage, *glass;
+// Over the glass and under the words, where the keys are held.
+@property(nonatomic) CAShapeLayer *ink;
 @property(nonatomic) NSLayoutConstraint *wide;
 @property(nonatomic) NSMutableArray<NSView *> *faces;
 @property(nonatomic) NSArray<NSTextField *> *words, *old;
@@ -145,9 +147,9 @@ typedef NS_ENUM(NSInteger, Face) { FaceCard, FacePane, FacePill, FaceRow, FaceKe
 @property(nonatomic) NSImageView *arrows, *mark;
 @property(nonatomic) BloodcastCard *lit;
 // How much of the list is above the menu, and what shows where that is.
-@property(nonatomic) CGFloat above, tall;
+@property(nonatomic) CGFloat above, tall, remainder;
 @property(nonatomic) NSView *thumb;
-@property(nonatomic) NSTimer *pull;
+@property(nonatomic) CADisplayLink *pull;
 @property(nonatomic) NSMutableArray<BloodcastLine *> *lines;
 @property(nonatomic) NSInteger sel;
 @property(nonatomic) NSRect from, to;

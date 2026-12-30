@@ -12,8 +12,13 @@ import urllib.error
 import urllib.request
 
 NAMES = """
-align-left bluetooth clipboard contrast copy external-link file-text globe history link lock log-out monitor
-moon paste power refresh search sliders sparkles terminal trash volume volume-off
+align-left archive bar-chart bell bike bluetooth book box briefcase bug building bus calendar camera car cart check
+clipboard clock close cloud cloud-fog cloud-lightning cloud-rain cloud-snow coffee contrast copy cpu credit-card
+database dollar download droplet external-link file-text film flag folder gamepad gift git-branch git-pull-request
+globe graduation-cap hash headphones heart history home image info key link list lock log-out mail message-circle
+monitor moon music newspaper paste phone pin plane plus power refresh rocket search server shield sliders sparkles
+star sun tag terminal thermometer train trash trophy tv upload user users utensils video volume volume-off warning-
+triangle wind wrench
 """.split()
 
 STROKE = 1.5

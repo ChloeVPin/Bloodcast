@@ -85,3 +85,12 @@ priv fn check_drag(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.
         _ => expect(mut c, "and nothing is chosen or typed by that", !p.hand.carries && s.query == "" && (s.os is .Linux || c.dropped == 0u64 && !s.want_hide))
     }
 }
+
+/// The timer keeps its width at every tick. Other text may use proportional digits.
+fn even_digits(sh: ui.Window, os: Os) -> bool needs { ui.WindowHost } {
+    let width = sh.measure_text("8888", 12.0, TYPE_NOTE, "")
+    for digits in ["0000", "1111", "2222", "3333", "4444", "5555", "6666", "7777", "9999"] {
+        if sh.measure_text(digits, 12.0, TYPE_NOTE, "") != width { return false }
+    }
+    os is .Linux || sh.measure_text("1111", 12.0, TYPE_TEXT, "") < sh.measure_text("8888", 12.0, TYPE_TEXT, "")
+}

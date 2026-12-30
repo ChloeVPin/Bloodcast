@@ -59,8 +59,8 @@ fn draw_app_line(s: State, mut v: ui.View<Msg>, i: u64, quiet: f32) {
     let g = s.mode.grid()
     let base = ground(s)
     let more = s.more_contrast
-    let tile_st = v.style(ui.Style { bg: .Some(ui.Color.clear()), hover_bg: .Some(ui.Color.clear()), opacity: quiet })
-    let on_st = v.style(ui.Style { bg: .Some(ui.Color.clear()), hover_bg: .Some(ui.Color.clear()) })
+    let tile_st = v.style(tile_face(s, quiet))
+    let on_st = v.style(tile_face(s, 1.0))
     let font = ui.Font.aligned(11.0, TYPE_TITLE, ui.TextAlign.Center)
     let name_st = v.style(ui.Style { font, color: .Some(if more { ink_of(base, 0.92, 1.0) } else { ink_of(base, 0.72, 0.80) }) })
     let name_on_st = v.style(ui.Style { font, color: .Some(if more { ink_of(base, 1.0, 1.0) } else { ink_of(base, 1.0, 0.92) }) })

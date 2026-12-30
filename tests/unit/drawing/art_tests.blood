@@ -10,6 +10,14 @@ priv fn many(n: u64) -> State {
     s
 }
 
+priv fn row(icon: str) -> ArtSpec { row_art(ResultItem { kind: .Extended, title: "Oak", payload: icon.clone() }, false) }
+
+test "an extension can color a sign, on both panels" {
+    let dot = row("dot #30a46c")
+    assert dot.name == "dot" && dot.tile && dot.ink == 0x0230A46Cu32 && in_light(dot, true).ink == 0x0130A46Cu32
+    assert row("#30a46c").name == "color" && !row("#30a46c").tile && row("leaf #zz").name == "leaf #zz" && row("leaf").tile
+}
+
 test "a question and what a command prints show their own sign" {
     let s = State {}
     assert what_symbol(s) == s.mode.symbol()

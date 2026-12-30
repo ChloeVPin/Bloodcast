@@ -234,13 +234,14 @@ priv fn sheet_button(mut v: ui.View<Msg>, s: State, t: Tones, key: str, english:
 }
 
 priv fn close_button(mut v: ui.View<Msg>, s: State, t: Tones) {
-    v.stack("close", ui.Box { w: .Fixed { pt: BUTTON_H }, h: .Fixed { pt: BUTTON_H } }) { mut v =>
-        v.row("face", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
-            v.decorative()
-            let face = v.style(ui.Style { corners: .Circle, bg: .Some(t.button), overlay: true, blocks_input: false })
+    v.row("close", ui.Box { w: .Fixed { pt: BUTTON_H }, h: .Fixed { pt: BUTTON_H } }) { mut v =>
+        // The circle lies in the button, or it would not know that it is held.
+        v.row("action", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, style: v.style(ui.Style { overlay: true, blocks_input: false, ..unseen_face() }) }) { mut v =>
+            v.on_click(writes(.Leave { window: false }))
+            v.describe(0u8, s.tongue.say("Close"))
+            let face = v.style(ui.Style { corners: .Circle, bg: .Some(t.button), pressed_bg: .Some(t.button_down), inherit_hover: true, overlay: true, blocks_input: false })
             v.row("round", ui.Box { w: .Fixed { pt: PLUS_W }, h: .Fixed { pt: PLUS_W }, align: .Center, justify: .Center, style: face }) { mut v => sign(mut v, "cross", .Cross, 18.0, t.ink, 1.4, true) }
         }
-        v.button_box("action", s.tongue.say("Close"), .Fill, .Fill, v.style(ui.Style { overlay: true, blocks_input: false, ..unseen_face() }), writes(.Leave { window: false }))
     }
 }
 

@@ -191,7 +191,7 @@ priv fn permission(e: Extension, need: str) -> Option<(str, str, str)> {
         if what.len() == 0u64 || what.len() > 256u64 { return .None }
     }
     match kind {
-        "internet" => .Some(("Contact website", "globe", what))
+        "internet" => .Some(("Contact website", "globe", std.text.strip_prefix(what, "http://") ?? what))
         "app" => .Some(("Control app", "apps", what))
         "tool" => .Some(("Run a command", "terminal", what))
         "folder" => if writes { .Some(("Read and change files", "folder", what)) } else { .Some(("Read files", "folder", what)) }

@@ -183,10 +183,17 @@ fn row_word(mut v: ui.View<Msg>, s: State, item: ResultItem, on: bool, font: ui.
     // So is the time that is left, and what tells it from another one of its name. An extension may say at length what it does: then only the note.
     if item.note.len() > 0u64 && (item.kind is .Timer | .Window | .Bookmark | .File | .Extended || item.action is .Answer(_) | .Carry(.LetSleep) | .Carry(.Stopwatch) | .ShowRun(_) | .RunInTerminal(_) | .Look { .. }) {
         does = "  ·  $does"
-        if item.kind is .Extended && room < v.measure_text("${said_note(s, item)}$does", font) { does = "" }
+        // Nor does it say Open twice, as after “Open · 3 days ago”.
+        if item.kind is .Extended && ("${said_note(s, item)} ".starts_with("${s.tongue.say(primary_label(s, item))} ") || room < v.measure_text("${said_note(s, item)}$does", font)) { does = "" }
         return "${fit(mut v, said_note(s, item), font, room - v.measure_text(does, font))}$does"
     }
     fit(mut v, does, font, WORD_ROOM)
+}
+
+/// How wide the word at the end of a row is. What an extension says is cut where it is cut on the chosen row, or it would move
+/// when the highlight comes.
+fn row_end(mut v: ui.View<Msg>, s: State, item: ResultItem, word: str, on: bool, font: ui.Font) -> f32 {
+    if on || !(item.kind is .Extended) { v.measure_text(word, font) } else { v.measure_text(row_word(mut v, s, item, true, font), font) }
 }
 
 /// How much of a row's note shows while the highlight, with its own word and button, passes over it. Both are
@@ -194,11 +201,6 @@ fn row_word(mut v: ui.View<Msg>, s: State, item: ResultItem, on: bool, font: ui.
 pub fn note_shown(light: f32, row: f32) -> f32 {
     let apart = if light > row { light - row } else { row - light }
     if apart <= 20.0 { 0.0 } else if apart >= 32.0 { 1.0 } else { (apart - 20.0) / 12.0 }
-}
-
-/// Words in a box of whole points, or what stands beside them would blur on a 1x display.
-fn words(mut v: ui.View<Msg>, key: str, text: str, font: ui.Font, st: ui.StyleId) {
-    v.row(key, ui.Box { w: .Fixed { pt: std.f32.ceil(v.measure_text(text, font)) }, h: .Hug }) { mut v => v.text("text", text, st) }
 }
 
 /// What stands above an answer: what was asked, and what the answer leaves open.
@@ -528,7 +530,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     let faded: f32 = if menu { 0.45 } else { 1.0 }
     let section_font = ui.Font.sized(11.0, TYPE_LABEL)
     let section_st = v.style(ui.Style { font: section_font, color: .Some(ink_quiet), opacity: faded })
-    let row = ui.Style { radius: 10.0, corners: .Squircle, clip_children: true }
+    let row = ui.Style { pressed_bg: .Some(press_ink(base)), radius: 10.0, corners: .Squircle, clip_children: true }
     // It does not cut its children to its corners, or a click in one would miss the button and open the row.
     let row_sel_st = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(clear), pad: ui.Insets { left: ROW_PAD }, clip_children: false, ..row })
     let more_lit = v.is_hovered(selected_more_id(s))
@@ -586,22 +588,22 @@ fn draw(s: State, mut v: ui.View<Msg>) {
     // The words of a button that shows an icon: for VoiceOver, not for the eye.
     let unseen = ui.Style { bg: .Some(clear), hover_bg: .Some(clear), pressed_bg: .Some(clear), color: .Some(clear), pad: ui.Insets.zero() }
     let unseen_st = v.style(unseen)
-    // The button has the pointer, not what it lies on, so the light under the pointer is its own.
-    let press_st = v.style(ui.Style { hover_bg: .Some(wash(base, 0.024, 0.05)), pressed_bg: .Some(wash(base, 0.060, 0.10)), radius: 12.0, ..unseen })
-    let tile_st = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(clear), radius: 12.0, corners: .Squircle, opacity: faded })
-    let tile_sel_st = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(clear), radius: 12.0, corners: .Squircle })
+    let actions_st = v.style(ui.Style { pressed_bg: .Some(press_ink(base)), bg: .Some(clear), inherit_hover: true, corners: .Circle, overlay: s.native_glass || linux, blocks_input: false })
+    let press_st = v.style(ui.Style { hover_bg: .Some(wash(base, 0.024, 0.05)), pressed_bg: .Some(press_ink(base)), radius: 12.0, ..unseen })
+    let tile_st = v.style(tile_face(s, faded))
+    let tile_sel_st = v.style(tile_face(s, 1.0))
     let tile_glide_st = v.style(ui.Style { bg: .Some(wash(base, 0.050, 0.08)), radius: s.mode.grid().round, corners: .Squircle })
     let pill_st = v.style(ui.Style { radius: FLOAT_RADIUS, pad: ui.Insets.xy(ROW_PAD, 0.0), ..glass_base })
     // A key at its end lies as far from the round end as from the sides.
     let keys_st = v.style(ui.Style { radius: FLOAT_RADIUS, pad: ui.Insets { left: (PILL_H - CAP_D) / 2.0, right: ROW_PAD }, ..glass_base })
-    let button_pill_st = v.style(ui.Style { radius: FLOAT_RADIUS, pad: ui.Insets.xy(ROW_PAD, 0.0), hover_bg: .Some(ink_of(base, 0.020, 0.07)), ..glass_base })
+    let button_pill_st = v.style(ui.Style { radius: FLOAT_RADIUS, pad: ui.Insets.xy(ROW_PAD, 0.0), hover_bg: .Some(ink_of(base, 0.020, 0.07)), pressed_bg: .Some(ink_of(base, 0.05, 0.14)), ..glass_base })
     let say_st = v.style(ui.Style { font: word_font, color: .Some(if s.status_bad { red } else { ink_title }) })
 
     // The words wait until the glass reaches under all of them, or for a few frames they stand beside it.
     let room_in = std.f32.max(0.0, std.f32.min(1.0, (grown - 0.965) / 0.03))
     let menu_st = v.style(ui.Style { pad: ui.Insets.xy(MENU_PAD, MENU_PAD), opacity: if menu_in < room_in { menu_in } else { room_in }, overlay: true, blocks_input: false })
     let menu_title_st = v.style(ui.Style { font: section_font, color: .Some(ink_soft) })
-    let menu_row_st = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(clear), radius: 10.0, corners: .Squircle, pad: ui.Insets.xy(ROW_PAD - MENU_PAD, 0.0) })
+    let menu_row_st = v.style(ui.Style { pressed_bg: .Some(press_ink(base)), bg: .Some(clear), hover_bg: .Some(clear), radius: 10.0, corners: .Squircle, pad: ui.Insets.xy(ROW_PAD - MENU_PAD, 0.0) })
     let menu_text_st = v.style(ui.Style { font: title_font, color: .Some(ink) })
     let menu_red_st = v.style(ui.Style { font: title_font, color: .Some(red) })
     let menu_red_lit_st = v.style(ui.Style { font: title_font, color: .Some(ui.Color.from_rgb(if light { INK_DANGER_LIGHT } else { INK_DANGER_LIT }, 1.0)) })
@@ -752,7 +754,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                             v.row("foot", ui.Box { w: .Fill, h: .Fixed { pt: TILE_FOOT_H }, align: .Center, pad: ui.Insets { left: TILE_PAD } }) { mut v =>
                                                 v.text("title", fit_name(mut v, tile.title, title_font, TILE_W - TILE_PAD - ROW_SPACE - TILE_MORE_W), if k == s.sel { title_sel_st } else { title_st })
                                                 v.space()
-                                                if k == s.sel { v.button_box("more", s.tongue.say("Actions"), .Fixed { pt: TILE_MORE_W }, .Fill, unseen_st, .OpenActions) }
+                                                if k == s.sel { more_press(mut v, s, TILE_MORE_W, TILE_PAD, unseen_st, actions_st) }
                                             }
                                         }
                                     }
@@ -794,7 +796,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                 } else {
                                     let word = row_word(mut v, s, item, on, quiet_font)
                                     let caps: Vec<str> = if item.kind is .MenuItem { menu_item_keys(s, item) } else { keys_shown(s, item) }
-                                    let left = room - KEY_ROOM - v.measure_text(word, quiet_font) - 16.0
+                                    let left = room - KEY_ROOM - row_end(mut v, s, item, word, on, quiet_font) - 16.0
                                     for cap in caps { left -= cap_width(mut v, cap) + 3.0 }
                                     if caps.len() > 0u64 && word.len() > 0u64 { left -= ROW_SPACE - 3.0 }
                                     let alias = fit(mut v, alias_shown(s, item), cap_font(), ALIAS_ROOM)
@@ -813,7 +815,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                     } else if item.kind is .Printed {
                                         v.text("title", fit(mut v, item.title, printed_font, left + TITLE_X - INSET), if on { printed_sel_st } else { printed_st })
                                     } else {
-                                        let title = fit_title(mut v, s, item, title_font, if command.len() > 0u64 { left / 2.0 } else { left })
+                                        let title = fit_title(mut v, s, item, title_font, title_room(mut v, command, quiet_font, left))
                                         v.text("title", title, if on { title_sel_st } else { title_st })
                                         if alias.len() > 0u64 { keycaps(mut v, s.tongue.right, "alias", [alias], cap_st, cap_ink) }
                                         if command.len() > 0u64 { v.text("command", fit(mut v, command, quiet_font, left - v.measure_text(title, title_font) - 12.0), command_st) }
@@ -841,7 +843,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                                 }
                                 if on {
                                     // The whole end of the row is the button, not only what looks like one.
-                                    v.button_box("more", s.tongue.say("Actions"), .Fixed { pt: MORE_W }, .Fill, unseen_st, .OpenActions)
+                                    more_press(mut v, s, MORE_W, ROW_PAD, unseen_st, actions_st)
                                 }
                             }
                             v.spacer("gap_$i", .Fill, .Fixed { pt: ROW_GAP })

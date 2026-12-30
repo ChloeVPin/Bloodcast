@@ -38,11 +38,13 @@ Every line of an answer means what it does in [an extension](extensions.md): `ro
 | `run TOOL` | Run a tool that it needs, with `with ARGUMENT` lines and `input TEXT` |
 | `script TEXT` | Tell an app that it needs something |
 | `data NAME` | Take the list `[data NAME]` |
+| `kept LIST` | Take the lines that it remembers, the newest first, for `each lines` |
+| `keep LIST LINE`, `forget LIST TEXT` | In a `do` block: put a line on top, with `\t` between its columns, or take out the one whose first column is `TEXT`. `forget LIST` empties it. A list has at most 500 lines, each about something else |
 | `each PATH` … `end` | Once for each part of a list. `each .` is the whole answer |
 | `each lines`, `each pairs PATH` | Lines, with `{1}`, `{2}` for their columns, or with names when a line is JSON. Pairs, with `{key}` and `{is}` |
 | `each tags NAME`, `each feed` | Tags of a page, with `{in}` and `{said}`. A feed, with `{title}`, `{link}`, `{date}`, `{by}`, `{about}`, `{picture}` |
 | `match TEXT`, `sort PATH down`, `take 20` | Right under `each`: what has all typed words in it, in this order, at most so many. `sort {order} down` takes the path from braces |
-| `when CONDITION` … `else` … `end` | `name`, `!name`, `name = x`, `name != x`, `name > 5`, `name < 5`, `name has x` |
+| `when CONDITION` … `else` … `end` | `name`, `!name`, `name = x`, `name != x`, `name > 5`, `name < 5`, `name has x`, `name in LIST` for what it remembers |
 | `let NAME TEXT` | Remember it as `{NAME}` |
 
 ## Braces
@@ -57,11 +59,15 @@ Every line of an answer means what it does in [an extension](extensions.md): `ro
 | `map:open=Open,*=Closed` | a word for each value |
 | `short`, `thousands`, `decimal:1`, `size`, `plural:star/stars` | 12K, 12,300, 4.5, 3 MB, stars |
 | `times:N`, `over:N`, `plus:N` | reckon |
-| `date`, `ago`, `clock` | from a time as text or as seconds |
+| `later:N` | a time of day such as `23:00`, N minutes later, or earlier below nought. `times`, `over`, `plus` and `later` take braces |
+| `date`, `ago`, `clock`, `iso` | from a time as text or as seconds |
 | `clip:60`, `line`, `word:2`, `before:X`, `after:X`, `last:X`, `trim` | a part of it |
-| `lower`, `upper`, `capital`, `replace:A=B` | |
+| `lower`, `upper`, `capital`, `replace:A=B` | in `replace`, `\n` and `\t` are a new line and a tab |
+| `length` | how long it is, in bytes |
 | `plain`, `markdown`, `unescape`, `inside:TAG`, `attribute:NAME` | from HTML or XML |
 | `list`, `list:PATH`, `count` | of a list |
+| `slug`, `slug:_` | as a piece of an address: `hello-world` |
+| `site` | The address of a site that the user set: `fetch {set.server\|site}/api` |
 | `encode`, `raw` | Addresses are encoded by themselves, `raw` leaves one as it is |
 
 A site that refuses a key leads to the setting for it, and one that was asked too fast is asked again.
