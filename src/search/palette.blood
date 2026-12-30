@@ -341,6 +341,7 @@ pub struct State {
     pub extensions: Vec<Extension> = []
     pub extending: Extending = Extending {}
     pub thinking: Thinking = Thinking {}
+    pub waits: Waits = Waits {}
     pub delivery: Delivery = Delivery {}
     pub row_lines: Vec<RowLine> = []
     /// The last of those that failed, and what was said about it.
@@ -1590,6 +1591,7 @@ priv fn query_of(text: str) -> str {
 /// Return with no menu open.
 priv fn press_return(mut s: State) {
     if extension_page(s) { press_page(mut s); return }
+    if press_empty(mut s) { return }
     if is_reading(s) { s.log.press = film_in_sight(s) } else if selection_in_view(s) { activate_at(mut s, s.sel) } else {
         // Scrolled away from it: show what Enter would do first.
         reveal_selection(mut s)
@@ -1892,9 +1894,9 @@ pub fn change_clips(mut s: State, change: |mut Vec<Clip>| -> ()) {
 }
 
 /// Keep `text`, which Bloodcast copied for the user, among the copies: an answer may be wanted again. What is there
-/// already stays where it is while the history is open, and a new password stays out.
+/// already stays where it is while the history is open, and a password stays out.
 pub fn remember_copy(mut s: State, text: str) {
-    if !s.prefs.clipboard || s.paused || text.len() > MAX_CLIP || (text == s.chance.secret && text.len() > 0u64) { return }
+    if !s.prefs.clipboard || s.paused || text.len() > MAX_CLIP || is_hidden(s, text) { return }
     if s.mode is .Clipboard && s.clipboard.any(|c| !c.files && c.text == text) { return }
     update(mut s, .ClipboardCaptured { text: text.clone(), from: "Bloodcast" })
 }

@@ -21,6 +21,8 @@ pub struct Known {
     pub here: Vec<kit.Json> = []
     pub named: Vec<(str, kit.Json)> = []
     pub kept: Vec<Kept> = []
+    /// The whole recipe, for the lists that it brings along.
+    pub recipe: str = ""
     /// The number of the element in its list, from 1.
     pub nr: u64 = 0
 }
@@ -37,7 +39,7 @@ pub fn Filled.says(f: Filled) -> bool { f.asked == 0u64 || f.had > 0u64 }
 pub fn Filled.whole(f: Filled) -> bool { f.asked == f.had }
 
 /// Where the brace that opens at `from` is closed, or the end.
-priv fn closed(text: str, from: u64) -> u64 {
+pub fn closed(text: str, from: u64) -> u64 {
     let open: u64 = 0
     for i in from..text.len() {
         if text.byte(i) == 123u8 { open += 1u64 }
@@ -50,7 +52,7 @@ priv fn closed(text: str, from: u64) -> u64 {
 }
 
 /// Whether what stands in braces is a name, and not a piece of JSON or CSS.
-priv fn is_name(b: u8) -> bool { (b >= 97u8 && b <= 122u8) || (b >= 65u8 && b <= 90u8) || (b >= 48u8 && b <= 57u8) || b == 46u8 || b == 95u8 || b == 64u8 }
+pub fn is_name(b: u8) -> bool { (b >= 97u8 && b <= 122u8) || (b >= 65u8 && b <= 90u8) || (b >= 48u8 && b <= 57u8) || b == 46u8 || b == 95u8 || b == 64u8 }
 
 pub fn fill(k: Known, text: str, into: Into) -> Filled {
     let out = Filled {}
@@ -65,7 +67,7 @@ pub fn fill(k: Known, text: str, into: Into) -> Filled {
             from = at
             continue
         }
-        if b != 123u8 || at + 1u64 >= text.len() || !is_name(text.byte(at + 1u64)) {
+        if b != 123u8 || at + 1u64 >= text.len() || !(is_name(text.byte(at + 1u64)) || text.byte(at + 1u64) == 61u8) {
             at += 1u64
             continue
         }
@@ -123,15 +125,17 @@ priv fn written_for(said: str, into: Into, behind: bool) -> str {
 
 /// The pieces of `text` between lines `|` that stand in no braces with a name. `replace:{{=` has none.
 priv fn steps_of(text: str) -> Vec<str> {
-    if !text.contains("{") { return [p.clone() for p in text.split("|")] }
+    if !text.contains("{") && !text.contains("||") { return [p.clone() for p in text.split("|")] }
     let out: Vec<str> = []
     let open: u64 = 0
     let from: u64 = 0
     for i in 0u64..text.len() {
         let b = text.byte(i)
-        if b == 123u8 && i + 1u64 < text.len() && is_name(text.byte(i + 1u64)) { open += 1u64 }
+        if b == 123u8 && i + 1u64 < text.len() && (is_name(text.byte(i + 1u64)) || (text.byte(i + 1u64) == 61u8 && i == 0u64)) { open += 1u64 }
         if b == 125u8 && open > 0u64 { open -= 1u64 }
-        if b == 124u8 && open == 0u64 {
+        // `||` between two conditions is no filter.
+        let twice = text.starts_with("=") && ((i + 1u64 < text.len() && text.byte(i + 1u64) == 124u8) || (i > 0u64 && text.byte(i - 1u64) == 124u8))
+        if b == 124u8 && open == 0u64 && !twice {
             out.push(text[from..i].clone())
             from = i + 1u64
         }
@@ -145,9 +149,11 @@ pub fn value_of(k: Known, inner: str) -> (str, bool) {
     let steps = steps_of(inner)
     // Of several places the first that says something.
     let part = kit.json("")
-    for place in steps[0u64].split(",") {
-        part = part_at(k, place.trim())
-        if part.there() && part.text().len() > 0u64 { break }
+    if steps[0u64].starts_with("=") { part = text_part(reckoned(k, steps[0u64][1u64..].clone())) } else {
+        for place in steps[0u64].split(",") {
+            part = part_at(k, place.trim())
+            if part.there() && part.text().len() > 0u64 { break }
+        }
     }
     let said = part.text().replace("\u{200B}", "").trim_end().clone()
     let raw = false
@@ -157,10 +163,21 @@ pub fn value_of(k: Known, inner: str) -> (str, bool) {
         let name = step[0u64..at].trim().clone()
         let with = if at < step.len() { step[at + 1u64..].clone() } else { "" }
         // A number to reckon with can come from braces: `{width|times:{height}}`.
-        if with.contains("{") && (name == "times" || name == "over" || name == "plus" || name == "later") { with = fill(k, with, .Text).text }
+        if with.contains("{") && (name == "times" || name == "over" || name == "plus" || name == "later" || name == "pad" || name == "repeat" || name == "base" || name == "from") { with = fill(k, with, .Text).text }
         match name {
             "raw" => raw = true
             "count" => said = "${count_of(part)}"
+            "sum" => {
+                let sum = 0.0
+                for one in names_in(part, with) { sum += number(one) }
+                said = exact(sum)
+            }
+            "letters" | "words" => {
+                let two = with.split("/")
+                said = respelled(said, list_in(k.recipe, two[0u64]), name == "words", if two.len() > 1u64 { with[two[0u64].len() + 1u64..].clone() } else if name == "words" { " " } else { "" })
+            }
+            "draw" => said = drawn(k, said, with)
+            "look" => said = looked_up(list_in(k.recipe, with), said) ?? ""
             "list" => said = std.text.join(names_in(part, with), ", ")
             "or" => if said.len() == 0u64 { said = with }
             "then" => said = if holds(said) { with } else { "" }
@@ -199,6 +216,8 @@ pub fn part_at(k: Known, path: str) -> kit.Json {
         "typed" => Option.Some(k.ask.typed.trim().clone())
         "value" => Option.Some(piece(k.value, rest, "\t"))
         "nr" => Option.Some("${k.nr}")
+        // `{new.uuid}`, and `{new.uuid.2}` for another one.
+        "new" => if rest.starts_with("uuid") { Option.Some(uuid(k, rest)) } else { .None }
         "set" => Option.Some(kit.setting(k.ask, rest))
         "answer" => Option.Some(kit.answered(k.ask, rest))
         "now" | "language" | "home" | "filter" | "clipboard" | "selection" => Option.Some(kit.fact(k.ask, first))
@@ -240,6 +259,34 @@ priv fn moment(said: str) -> Option<i64> {
     kit.time_of(said)
 }
 
+/// So many bytes from that place on: the second colour of `e3fdfdcbf1f5` is `cut:6,6`.
+priv fn cut(said: str, from: u64, many: u64) -> str {
+    let start = if from < said.len() { from } else { said.len() }
+    let end = if many < said.len() - start { start + many } else { said.len() }
+    said[start..end].clone()
+}
+
+/// When what the user typed was, in seconds: in their own zone unless it says one. A time of day alone is today's.
+priv fn typed_moment(a: kit.Ask, said: str) -> Option<i64> {
+    let t = said.trim()
+    let clock = (t.len() == 4u64 || t.len() == 5u64) && t.contains(":")
+    let today = iso(kit.now(a) + kit.zone(a))[0u64..10u64].clone()
+    let full = if clock { "$today ${if t.len() == 4u64 { "0" } else { "" }}$t" } else { t }
+    let .Some(at) = kit.time_of(full) else { return .None }
+    let behind = if full.len() > 10u64 { full[10u64..].clone() } else { "" }
+    let says = behind.ends_with("Z") || behind.contains("+") || behind.contains("-")
+    .Some(if says { at } else { at - kit.zone(a) })
+}
+
+/// An amount as services want it, with all its places and nothing between the thousands: `1234.50`.
+priv fn fixed(n: f64, places: u64) -> str {
+    let said = kit.decimal(n, places).replace(",", "")
+    let had = if said.split(".").len() > 1u64 { said.split(".")[1u64].len() } else { 0u64 }
+    if places > 0u64 && had == 0u64 { said = "$said." }
+    for _ in had..places { said = "${said}0" }
+    said
+}
+
 /// A time of day such as `23:00`, so many minutes later, or earlier with a number below nought.
 priv fn later(said: str, minutes: i64) -> str {
     let two = said.split(":")
@@ -269,6 +316,11 @@ priv fn changed(a: kit.Ask, said: str, name: str, with: str) -> str {
         "short" => kit.short(number(said).to_i64())
         "thousands" => kit.thousands(number(said).to_i64())
         "decimal" => kit.decimal(number(said), std.num.parse_u64(with) ?? 2u64)
+        "cut" => {
+            let span = with.split(",")
+            cut(said, std.num.parse_u64(span[0u64]) ?? 0u64, if span.len() > 1u64 { std.num.parse_u64(span[1u64]) ?? said.len() } else { said.len() })
+        }
+        "fixed" => fixed(number(said), std.num.parse_u64(with) ?? 2u64)
         "size" => kit.size(number(said).to_i64())
         "times" => bare(number(said) * number(with))
         "over" => if number(with) == 0.0 { "" } else { bare(number(said) / number(with)) }
@@ -278,6 +330,7 @@ priv fn changed(a: kit.Ask, said: str, name: str, with: str) -> str {
             kit.plural(number(said).to_i64(), two[0u64], if two.len() > 1u64 { two[1u64].clone() } else { "" })
         }
         "date" => if moment(said) is .Some(t) { kit.date(t, if said.len() > 10u64 { kit.zone(a) } else { 0 }) } else { "" }
+        "unix" => if typed_moment(a, said) is .Some(t) { "$t" } else { "" }
         "iso" => if moment(said) is .Some(t) { iso(t) } else { "" }
         "ago" => if moment(said) is .Some(t) { kit.ago(a, t) } else { "" }
         "later" => later(said, number(with).to_i64())
@@ -288,6 +341,12 @@ priv fn changed(a: kit.Ask, said: str, name: str, with: str) -> str {
         "unescape" => kit.unescaped(said)
         "inside" => kit.inside(said, with)
         "attribute" => kit.attribute(said, with)
+        "reverse" => backwards(said)
+        "lines" => relined(said, with)
+        "base" => in_base(said, std.num.parse_u64(with) ?? 0u64)
+        "from" => from_base(said, std.num.parse_u64(with) ?? 0u64)
+        "pad" => padded(said, std.num.parse_u64(with) ?? 0u64, if is_number(said) { "0" } else { " " })
+        "repeat" => if said.len() * (std.num.parse_u64(with) ?? 0u64) < 100000u64 { said.repeat(std.num.parse_u64(with) ?? 0u64) } else { "" }
         "lower" => said.lower()
         "upper" => said.upper()
         "length" => "${said.len()}"

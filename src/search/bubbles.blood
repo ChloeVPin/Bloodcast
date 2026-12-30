@@ -96,7 +96,7 @@ fn draw_bubbles(s: State, mut v: ui.View<Msg>, melted: f32) {
 
 /// What stands in the empty field: the name of the bubble under the pointer, and in a bar that is too short for the rest only a word.
 fn bar_hint(s: State, mut v: ui.View<Msg>, font: ui.Font) -> str {
-    let hint = s.tongue.say(field_hint(s))
+    let hint = said_field_hint(s)
     if bubbles_of(s) == 0u64 || !is_bar(s) { return hint }
     for i in 0..bubbles_of(s) {
         if v.is_hovered(ui.key("root").child("bubbles").child("bubble_$i").child("press")) { return s.tongue.say(s.prefs.bubbles[i].title()) }

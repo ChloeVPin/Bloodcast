@@ -30,7 +30,9 @@ test "what is not whole, or could lead out of its folder, is no extension" {
 
 test "what an extension prints becomes rows" {
     let t = read_told("section Leaves\nrow Oak\nbeside Grows slowly\nnote Brown\nicon #aa5500\nwords acorn\ncopy one\\ntwo \\\\n\nlabel Copy Both\nopen https://example.com\nask cut\nlabel Cut Down\nnonsense here\nrow Birch\nsay Two trees\n")
-    assert t.rows.len() == 2u64 && t.rows[0].beside == "Grows slowly" && t.rows[1].beside == "" && t.say == "Two trees" && t.rows[1].section == "Leaves" && t.rows[1].acts.len() == 0u64
+    assert t.rows.len() == 2u64 && t.rows[0].beside == "Grows slowly" && t.rows[1].beside == "" && t.say == "Two trees" && t.rows[1].section == "Leaves" && t.rows[1].acts.len() == 1u64
+    // One that only tells something can be copied.
+    assert t.rows[1].acts[0].kind is .Copy && t.rows[1].acts[0].value == "Birch"
     let oak = t.rows[0].clone()
     assert oak.note == "Brown" && oak.icon == "#aa5500" && oak.words == "acorn" && oak.acts.len() == 3u64
     assert oak.acts[0].kind is .Copy && oak.acts[0].value == "one\ntwo \\n" && oak.acts[0].label == "Copy Both"
@@ -140,4 +142,19 @@ test "names say what they are: nothing turns them round or hides in them" {
     assert t.rows[0].title == "oakgnp.exe" && t.rows[0].note == "x[1m" && t.rows[0].acts[0].value == "a\u{202E}b" && t.rows[0].acts[0].label == "Copy"
     // Joined emoji and marks of right-to-left words stay.
     assert one_line("👩\u{200D}🌾 \u{200F}א", 20u64) == "👩\u{200D}🌾 \u{200F}א"
+}
+
+test "a secret that an extension copies stays out of the history" {
+    let s = with_trees()
+    s.prefs.clipboard = true
+    s.extending.told = read_told("row Oak\ncopy-secret acorn 42\nlabel Copy Password\ncopy oak\n")
+    assert s.extending.told.rows[0].acts[0].hidden && s.extending.told.rows[0].acts[0].label == "Copy Password"
+    remember_copy(mut s, "acorn 42")
+    assert s.clipboard.len() == 0u64
+    remember_copy(mut s, "oak")
+    assert s.clipboard.len() == 1u64
+    s.extending.told = Told {}
+    finish_errand(mut s, read_told("copy-secret birch 7\nsay Copied\n"), 0u64)
+    remember_copy(mut s, "birch 7")
+    assert s.clipboard.len() == 1u64 && is_hidden(s, "birch 7") && !is_hidden(s, "")
 }

@@ -1,0 +1,89 @@
+/// Two looks to try out. Both are off, and only a line in settings.txt turns them on: `trial = letters, place`.
+namespace bloodcast
+
+pub const TRIALS: [str; 2] = ["letters", "place"]
+
+priv fn tries(s: State, what: str) -> bool { s.prefs.trial.contains(what) }
+
+/// Where in `title` the letters of `query` are, as the bytes from and to, from left to right. Each of its words counts where it
+/// begins one, or else anywhere. A single word may also be the first letters of several.
+pub fn typed_parts(query: str, title: str) -> Vec<(u64, u64)> {
+    let out: Vec<(u64, u64)> = []
+    let words = [w.clone() for w in query.split(" ") if plain(w).len() > 0u64]
+    for w in words {
+        let found: Option<(u64, u64)> = .None
+        let first = true
+        let at: u64 = 0
+        while at < title.len() {
+            let end = met_until(w, title, at)
+            if end > at && !out.any(|p| at < p.1 && end > p.0) {
+                if first { found = .Some((at, end)); break }
+                if found is .None { found = .Some((at, end)) }
+            }
+            let next = std.text.next_grapheme(title, at)
+            first = is_gap(title.byte(at))
+            at = next
+        }
+        if found is .Some(p) { out.push(p) } else if words.len() == 1u64 { return first_letters(w, title) }
+    }
+    out.sort_by { a, b => a.0.cmp(b.0) }
+    out
+}
+
+priv fn is_gap(b: u8) -> bool { b == 32u8 || b == 45u8 || b == 95u8 || b == 46u8 || b == 47u8 || b == 40u8 }
+
+/// `vsc` in `Visual Studio Code`, or nothing when a letter is left over.
+priv fn first_letters(word: str, title: str) -> Vec<(u64, u64)> {
+    let out: Vec<(u64, u64)> = []
+    let from: u64 = 0
+    let first = true
+    let at: u64 = 0
+    while at < title.len() && from < word.len() {
+        let next = std.text.next_grapheme(title, at)
+        let letter = std.text.next_grapheme(word, from)
+        if first && met_until(word[from..letter].clone(), title, at) == next {
+            out.push((at, next))
+            from = letter
+        }
+        first = is_gap(title.byte(at))
+        at = next
+    }
+    if from < word.len() { [] } else { out }
+}
+
+/// The title of a row. In the trial the letters that were typed are as bright as the ink goes and the others step back. Nothing
+/// moves for it: they are drawn over themselves.
+fn draw_title(mut v: ui.View<Msg>, s: State, item: ResultItem, title: str, font: ui.Font, on: bool, bright: ui.StyleId, plain: ui.StyleId, soft: ui.Color) {
+    let trying = tries(s, "letters") && s.query.len() > 0u64 && !is_rtl(title)
+    let parts: Vec<(u64, u64)> = if trying { typed_parts(s.query, title) } else { [] }
+    // Without any it was found by something else than its name, and steps back too.
+    if parts.len() == 0u64 && !(trying && item.section == "Results") {
+        v.text("title", title, if on { bright } else { plain })
+        return
+    }
+    let quiet = if on { plain } else { v.style(ui.Style { font, color: .Some(soft) }) }
+    v.stack("title", ui.Box { w: .Hug, h: .Hug }) { mut v =>
+        v.text("all", title, quiet)
+        for i in 0..parts.len() {
+            let (from, to) = parts[i]
+            let part = title[from..to].clone()
+            v.row_ix(i, ui.Box { w: .Hug, h: .Hug }) { mut v =>
+                v.spacer("before", .Fixed { pt: v.measure_text(title[0u64..to].clone(), font) - v.measure_text(part, font) }, .Fixed { pt: 1.0 })
+                v.text("part", part, bright)
+            }
+        }
+    }
+}
+
+/// The heading that what is at the top of the list belongs to, once it is scrolled away, or `""`.
+pub fn scrolled_place(s: State) -> str {
+    if !tries(s, "place") || s.scroll <= 0.0 || previewing(s) { return "" }
+    let y: f32 = 0.0
+    let heading: f32 = 0.0
+    for i in 0..s.results.len() {
+        if starts_section(s, i) { heading = y }
+        y += section_height(s, i) + item_height(s, i)
+        if y > s.scroll { return if heading < s.scroll { said_section(s, s.results[i]) } else { "" } }
+    }
+    ""
+}
