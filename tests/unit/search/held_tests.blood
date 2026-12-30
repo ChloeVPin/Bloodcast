@@ -1,0 +1,43 @@
+namespace bloodcast
+
+const HELD_MS: u64 = 1000000
+
+test "the numbers of the results show while the key is held, and not for a shortcut" {
+    let s = State {}
+    s.apps = [AppEntry { name: "App $i", path: "/Applications/App $i.app" } for i in 0..12u64]
+    update(mut s, .SetQuery("App"))
+    mind_held(mut s, true, false, 1000u64 * HELD_MS)
+    assert number_keys(s, 0u64).len() == 0u64 && minds_held(s)
+    mind_held(mut s, true, false, 1300u64 * HELD_MS)
+    assert number_keys(s, 0u64).len() == 0u64
+    s.dirty = false
+    mind_held(mut s, true, false, 1360u64 * HELD_MS)
+    assert s.dirty && !minds_held(s) && number_keys(s, 0u64) == ["⌘", "1"] && number_keys(s, 8u64) == ["⌘", "9"] && number_keys(s, 9u64).len() == 0u64
+    // Waiting for something else leaves them alone.
+    mind_waiting(mut s, true, 1370u64 * HELD_MS)
+    assert number_keys(s, 0u64).len() == 2u64
+    // Another key makes it a shortcut, until it is let go.
+    mind_held(mut s, true, true, 1400u64 * HELD_MS)
+    mind_held(mut s, true, false, 2400u64 * HELD_MS)
+    assert number_keys(s, 0u64).len() == 0u64 && !minds_held(s)
+    mind_held(mut s, false, false, 2500u64 * HELD_MS)
+    mind_held(mut s, true, false, 2600u64 * HELD_MS)
+    mind_held(mut s, true, false, 3000u64 * HELD_MS)
+    s.os = .Linux
+    assert number_keys(s, 1u64) == ["Ctrl", "2"]
+    s.menu.open = true
+    assert number_keys(s, 1u64).len() == 0u64
+}
+
+test "the longest title makes room for its number" {
+    let s = State {}
+    s.apps = [AppEntry { name: "App ${"wide ".repeat(60u64)}$i", path: "/Applications/App $i.app" } for i in 0..3u64]
+    update(mut s, .SetQuery("App"))
+    let title = list_id().index(1u64).child("title")
+    let before = shown(s).rect_of(title) ?? ui.Rect.zero()
+    s.waits.numbers.tells = true
+    let w = shown(s)
+    let after = w.rect_of(title) ?? ui.Rect.zero()
+    let keys = w.rect_of(list_id().index(1u64).child("number")) ?? ui.Rect.zero()
+    assert before.w > 0.0 && after.h == before.h && after.x == before.x && keys.w > 0.0 && after.x + after.w <= keys.x
+}

@@ -524,6 +524,8 @@ static void straighten(uint8_t *out, size_t count) {
     }
 }
 
+#include "../drawn_picture.inc"
+
 static void fill_thumb(CGImageRef image, double w, double h, double scale, double radius, uint8_t *out) {
     size_t pw = (size_t)lround(w * scale), ph = (size_t)lround(h * scale);
     CGColorSpaceRef cs = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
@@ -534,7 +536,7 @@ static void fill_thumb(CGImageRef image, double w, double h, double scale, doubl
     double dw = MAX(1, round(iw * by)), dh = MAX(1, round(ih * by));
     CGRect at = CGRectMake(floor((pw - dw) / 2), floor((ph - dh) / 2), dw, dh);
     CGContextSetInterpolationQuality(c, kCGInterpolationHigh);
-    double r = MIN(radius * scale, MIN(dw, dh) / 2);
+    double r = MIN(corner_of(radius, dw / scale, dh / scale) * scale, MIN(dw, dh) / 2);
     CGPathRef round_ = CGPathCreateWithRoundedRect(at, r, r, NULL);
     CGContextSaveGState(c);
     CGContextAddPath(c, round_);

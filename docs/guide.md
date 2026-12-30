@@ -7,7 +7,7 @@
 | Option+Space | Show or hide, from any app |
 | Return | Open, run or paste the selected item |
 | Cmd+Return | The next most useful thing: show an app in Finder, copy without pasting |
-| Cmd+1 to Cmd+9 | Run that result |
+| Cmd+1 to Cmd+9 | Run that result. Hold Cmd for a moment to see which is which |
 | Page Up, Page Down | A page up or down. Cmd+Up and Cmd+Down go to the first and the last result |
 | Up, right after opening | What you searched for before, and again for the one before that. It is never written to disk |
 | Right, at the end of what you typed | Take the rest of the name, which stands there in gray. Among tiles, go to the next one |

@@ -151,3 +151,17 @@ test "quiet words can be read on the light panel" {
         assert (bright(panel) + 0.05) / (bright(ink) + 0.05) >= least
     }
 }
+
+test "the glass gives way to a Return that finds nothing to do, and to no other" {
+    let s = with_seeds("all")
+    // Still on its way.
+    update(mut s, .ActivateSelected)
+    assert !s.waits.nudge
+    take_told(mut s, asked_of(s), "row Oak\nrow Elm\n", 0u64, false)
+    update(mut s, .ActivateSelected)
+    assert !s.waits.nudge
+    update(mut s, .SetQuery("zzz"))
+    assert s.results.len() == 0u64
+    update(mut s, .ActivateSelected)
+    assert s.waits.nudge
+}

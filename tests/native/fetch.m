@@ -239,6 +239,10 @@ static void check_drawings(void) {
     check(!drawing("\x89PNG <svg") && !drawing("<html></html>") && !drawing("<!DOCTYPE svg [<!ENTITY a \"aa\">]><svg>&a;</svg>") && !drawing(""), "something else was taken for a drawing");
     uint8_t black[] = { 0, 0, 0, 255, 0, 0, 0, 0, 200, 0, 0, 20 }, red[] = { 200, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0 }, none[12] = {};
     check(is_sign(black, 3) && !is_sign(red, 3) && !is_sign(none, 3), "a sign in one color was not told from a picture");
+    uint8_t full[4 * 4 * 4], ring[4 * 4 * 4];
+    for (int i = 0; i < 16; i++) for (int k = 0; k < 4; k++) full[i * 4 + k] = 255, ring[i * 4 + k] = k == 3 && !(i == 5 || i == 6 || i == 9 || i == 10) ? 255 : 0;
+    check(is_mark(ring, 4, 4) && !is_mark(full, 4, 4) && !is_mark(red, 3, 1), "a sign made of points was not told from a white picture");
+    check(corner_of(6, 22, 22) == 6 && corner_of(6, 180, 60) == 6 && corner_of(6, 22, 14.7) < 3 && corner_of(0, 22, 22) == 0, "a flag has the corners of an icon");
     in_ink(black, 2, 0x102030);
     check(black[0] == 0x10 && black[2] == 0x30 && black[3] == 255 && black[4] == 0 && black[7] == 0, "a sign did not get its ink");
 }
