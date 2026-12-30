@@ -446,7 +446,6 @@ fn errand_problem(mut s: State, problem: str) needs { Native } {
 }
 
 fn finish_errand(mut s: State, told: Told, code: u64) {
-    if s.status == SENDING { say(mut s, "") }
     let here = is_extending(s) && (s.delivery.owner.len() == 0u64 || extension_place(s).extension == s.delivery.owner)
     if here { s.extending.stale = true }
     if code == 0u64 {

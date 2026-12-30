@@ -137,7 +137,7 @@ static int written_to(NSArray<NSString *> *more) {
 }
 @end
 
-static void begin(NSURLRequest *ask, NSUInteger most, BOOL stays, BloodcastUpload *upload, NSString *more, void (^done)(NSData *, NSInteger, NSString *)) {
+static NSURLSessionTask *begin(NSURLRequest *ask, NSUInteger most, BOOL stays, BloodcastUpload *upload, NSString *more, void (^done)(NSData *, NSInteger, NSString *)) {
     BloodcastFetch *f = [BloodcastFetch new];
     f->more = [more componentsSeparatedByString:@"\n"];
     f->known = pinned(f->more);
@@ -168,6 +168,7 @@ static void begin(NSURLRequest *ask, NSUInteger most, BOOL stays, BloodcastUploa
     task.delegate = f;
     [task resume];
     if (f->known) [session finishTasksAndInvalidate];
+    return task;
 }
 
 // Gets `url` and gives its body to `done` on the main thread, or nil when that failed or it was longer than
@@ -204,11 +205,15 @@ static char *market_cache_dir(void) {
     }
 }
 
+static NSURLSessionTask *market_task;
+static size_t market_came(void) { return (size_t)MAX(market_task.countOfBytesReceived, 0); }
+
 static void market_download(const char *url, size_t limit, MarketJob *job) {
     NSString *from = [NSString stringWithUTF8String:url];
     if (![NSURL URLWithString:from]) { market_received(job, NULL, 0); return; }
     NSURLRequest *ask = [NSURLRequest requestWithURL:[NSURL URLWithString:from]];
-    bloodcast_fetch_for(ask, limit, ^(NSData *data, NSInteger status) {
+    market_task = begin(ask, limit, YES, nil, nil, ^(NSData *data, NSInteger status, NSString *head) {
+        (void)head;
         market_received(job, data.bytes, status == 200 ? data.length : 0);
     });
 }

@@ -159,7 +159,8 @@ priv fn draw_light(s: State, mut v: ui.View<Msg>, p: RowPaint) -> f32 {
         } else { v.row("light", ui.Box { w: .Fill, h: .Fixed { pt: sel_h }, align: .Center, style: p.glide }) { mut v =>
             v.space()
             // What Return does and the button are one thing, and move as one.
-            if sel_word.len() > 0u64 { v.text("word", sel_word, v.style(note_style(s.results[s.sel], p.quiet_font, p.k.soft, 1.0))) }
+            if s.results.get_view(s.sel) is .Some(it) { if !p.menu && is_arriving(s, it) { draw_arriving(mut v, s, p.k.title) } }
+            if sel_word.len() > 0u64 { v.text("word", sel_word, v.style(ui.Style { fade_enter: s.market.arriving.fresh.len() > 0u64, ..note_style(s.results[s.sel], p.quiet_font, p.k.soft, 1.0) })) }
             if s.market.review is .Some(_) || only_tells(s, s.results[s.sel]) { v.spacer("end", .Fixed { pt: LIGHT_ROOM }, .Fixed { pt: 1.0 }) } else { more_button(mut v, s, p.more_face, p.dots, LIGHT_ROOM) }
         } }
     }
@@ -297,6 +298,7 @@ priv fn draw_row_words(s: State, mut v: ui.View<Msg>, p: RowPaint, item: ResultI
         let fading = clear_of < 1.0
         keycaps(mut v, s.tongue.right, "caps", caps, if fading { v.style(ui.Style { bg: .Some(ink_of(p.k.base, 0.007, 0.06)), radius: CAP_D / 2.0, opacity: clear_of }) } else { p.cap }, if fading { v.style(ui.Style { font: cap_font(), color: .Some(p.k.soft), opacity: clear_of }) } else { p.cap_letters })
     }
+    if !on && is_arriving(s, item) { draw_arriving(mut v, s, p.k.title) }
     if word.len() > 0u64 && !p.menu && !columns {
         // Room for the word of the highlight.
         if on { v.spacer("word", .Fixed { pt: v.measure_text(word, p.quiet_font) }, .Fixed { pt: 1.0 }) } else {

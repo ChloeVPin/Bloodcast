@@ -29,6 +29,8 @@ typedef struct {
     Fetched reply;
     Answered answer;
     void *data;
+    // Where it is counted what came, or NULL.
+    size_t *came;
 } Fetch;
 
 // The line behind `word` in what else is wanted, "" when only the word is there, or NULL.
@@ -53,6 +55,7 @@ static void heard(void *data) {
     if (n < 0 && errno == EINTR) return;
     if (n > 0) {
         if (f->got.len <= f->most + MOST_HEAD + sizeof(Ending)) bloodcast_add_bytes(&f->got, some, (size_t)n);
+        if (f->came) *f->came = f->got.len;
         return;
     }
     bloodcast_unwatch(f->fd);
@@ -83,7 +86,7 @@ static void heard(void *data) {
 }
 
 // With `into` from 0 on the child writes what comes to that open file, as its number 3.
-static void begin(char *const parts[], size_t count, size_t most, int into, void (*done)(Text *, void *), Fetched reply, Answered answer, void *data) {
+static void begin(char *const parts[], size_t count, size_t most, int into, void (*done)(Text *, void *), Fetched reply, Answered answer, void *data, size_t *came) {
     Fetch *f = calloc(1, sizeof *f);
     if (!f) abort();
     Text request = {};
@@ -114,22 +117,22 @@ static void begin(char *const parts[], size_t count, size_t most, int into, void
         free(f);
         return;
     }
-    f->fd = ends[0], f->most = most, f->done = done, f->reply = reply, f->answer = answer, f->data = data;
+    f->fd = ends[0], f->most = most, f->done = done, f->reply = reply, f->answer = answer, f->data = data, f->came = came;
     bloodcast_watch(f->fd, heard, f);
 }
 
 void bloodcast_fetch_for(char *const parts[], size_t most, Fetched done, void *data) {
-    begin(parts, 4, most, -1, NULL, done, NULL, data);
+    begin(parts, 4, most, -1, NULL, done, NULL, data, NULL);
 }
 
 void bloodcast_ask_for(char *const parts[], size_t count, size_t most, Answered done, void *data) {
     const char *into = behind(parts[4], "into");
-    begin(parts, count, most, into ? atoi(into) : -1, NULL, NULL, done, data);
+    begin(parts, count, most, into ? atoi(into) : -1, NULL, NULL, done, data, NULL);
 }
 
 void bloodcast_fetch(const char *url, const char *accept, size_t most, void (*done)(Text *, void *), void *data) {
     char *header = bloodcast_format("Accept: %s", accept);
-    begin((char *[]){ (char *)url, "GET", header, "" }, 4, most, -1, done, NULL, NULL, data);
+    begin((char *[]){ (char *)url, "GET", header, "" }, 4, most, -1, done, NULL, NULL, data, NULL);
     free(header);
 }
 
@@ -488,6 +491,12 @@ static char *market_cache_dir(void) { return bloodcast_format("%s/bloodcast", bl
 
 static void market_got(Text *data, int status, void *job) { market_received(job, data->data, status == 200 ? data->len : 0); }
 
+static size_t market_counted[2], *market_counts = market_counted;
+static size_t market_came(void) { return *market_counts; }
+
 static void market_download(const char *url, size_t limit, MarketJob *job) {
-    bloodcast_fetch_for((char *[]){ (char *)url, "GET", "Accept: application/octet-stream", "" }, limit, market_got, job);
+    // The one before may still be on its way, and counts for nobody any more.
+    market_counts = &market_counted[market_counts == market_counted];
+    *market_counts = 0;
+    begin((char *[]){ (char *)url, "GET", "Accept: application/octet-stream", "" }, 4, limit, -1, NULL, market_got, NULL, job, market_counts);
 }

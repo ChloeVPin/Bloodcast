@@ -50,10 +50,15 @@ fn check_market(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.Win
             save_palette(mut c, s, p, "103-market-soon")
             example_market(mut s)
             restart(mut s)
+            // One is on its way. Nothing is fetched here.
+            begin_arriving(mut s, "slug")
+            s.market.arriving.share = 0.6
         }
         174 => {
             expect(mut c, "extensions with updates come first", s.results.len() == 9u64 && s.results[0].section == "Updates")
+            expect(mut c, "the row of an extension on its way has a ring in place of a word", s.results.any(|r| still_comes(s, r)))
             save_palette(mut c, s, p, "104-market")
+            end_arriving(mut s, false, false, 0u64)
             update(mut s, .OpenActions)
         }
         175 => {

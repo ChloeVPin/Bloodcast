@@ -171,6 +171,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `type.blood`, `native/type.inc`, `native/mac/type.m` | The letters: what there are words for, what each looks like, and handing the system’s font to Blood and AppKit |
 | `art.blood`, `native/mac/sign.inc`, `native/mac/file_icons.inc` | Which icons a frame needs, and keeping them ready; drawing our own signs, and having macOS make those of files ahead |
 | `glass.blood` | The glass and the controls on Linux, which has none of its own |
+| `ring.blood` | The ring that says that something is on its way, and becomes a check mark |
 | `letters.blood` | The letters of a field, and marking them with the pointer |
 | `turn.blood` | Turning the window round for a language written from right to left |
 

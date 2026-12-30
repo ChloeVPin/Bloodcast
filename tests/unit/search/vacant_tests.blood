@@ -16,15 +16,15 @@ test "what comes from the web at once never says that it is loading, and what ta
     let s = with_seeds("all")
     mind_waiting(mut s, true, 1000u64 * MS)
     mind_waiting(mut s, true, 1290u64 * MS)
-    assert !s.waits.slow && view_hint(s) == "" && coming(s) && spoken(s) == ""
+    assert !s.waits.slow && coming(s) && spoken(s) == ""
     s.dirty = false
     mind_waiting(mut s, true, 1300u64 * MS)
-    assert s.dirty && view_hint(s) == "Loading…" && coming(s) && spoken(s) == "Loading…"
+    assert s.dirty && s.waits.slow && coming(s) && spoken(s) == "Loading…"
     // Nobody needs it once the rows are there, and the next one is given its time again.
     take_told(mut s, asked_of(s), "row Oak\nrow Elm\n", 0u64, false)
     s.dirty = false
     mind_waiting(mut s, true, 1400u64 * MS)
-    assert s.dirty && view_hint(s) == "" && s.waits.since == 0u64
+    assert s.dirty && !s.waits.slow && s.waits.since == 0u64
 }
 
 test "rows that are still there wait longer for the word, and rows that are only made anew never have it" {
@@ -45,14 +45,14 @@ test "rows that are still there wait longer for the word, and rows that are only
     assert !s.waits.slow
 }
 
-test "the word that something is on its way moves nothing" {
+test "the ring that says that something is on its way moves nothing" {
     let s = with_seeds("find")
     take_told(mut s, asked_of(s), "row Oak\nrow Elm\n", 0u64, false)
     let before = shown(s)
     s.waits.slow = true
     let after = shown(s)
-    let hint = main_id().child("header").child("search_row").child("hint")
-    assert before.rect_of(hint) is .None && text_at(after, hint) == "Loading…"
+    let hint = main_id().child("header").child("search_row").child("ring")
+    assert before.rect_of(hint) is .None && after.rect_of(hint) is .Some(_)
     for i in 0u64..2u64 { assert before.rect_of(list_id().index(i)) == after.rect_of(list_id().index(i)) }
     let (a, b) = (before.rect_of(search_id()) ?? ui.Rect.zero(), after.rect_of(search_id()) ?? ui.Rect.zero())
     assert a.x == b.x && a.y == b.y && a.h == b.h && b.w < a.w
@@ -84,7 +84,7 @@ test "the marketplace shows nothing until it knows, and can be asked again when 
     assert coming(s)
     mind_waiting(mut s, true, 1000u64 * MS)
     mind_waiting(mut s, true, 1300u64 * MS)
-    assert view_hint(s) == "Loading…"
+    assert s.waits.slow
     s.market.work = .Idle
     s.market.failed = true
     s.market.next = 5000

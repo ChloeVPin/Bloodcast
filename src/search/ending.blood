@@ -74,7 +74,7 @@ pub fn ending(s: State) -> str {
 priv fn beside_words(mut v: ui.View<Msg>, s: State) -> f32 {
     let out: f32 = 0.0
     let hint = said_view_hint(s)
-    if hint.len() > 0u64 { out += 10.0 + v.measure_text(hint, ui.Font.sized(12.0, TYPE_NOTE)) }
+    if s.waits.slow { out += 10.0 + RING_D } else if hint.len() > 0u64 { out += 10.0 + v.measure_text(hint, ui.Font.sized(12.0, TYPE_NOTE)) }
     if has_filter(s) { out += 10.0 + filter_w(mut v, s) }
     out
 }
@@ -125,12 +125,15 @@ fn takes_ending(mut w: ui.Scene<Msg>, mut s: State, e: ui.engine.HostEvent) -> b
     true
 }
 
-/// Paint that. What only says that something is on its way comes in softly, and nothing else moves for it.
+/// Paint that. The ring that says that something is on its way comes in softly, and nothing else moves for it.
 fn draw_view_hint(s: State, mut v: ui.View<Msg>, font: ui.Font, ink: ui.Color) {
     let come = std.f32.max(0.0, std.f32.min(1.0, v.spring("waits_${s.shows}", if s.waits.slow { 1.0 } else { 0.0 }, ui.motion.SWIFT)))
+    if s.waits.slow {
+        ring(mut v, "ring", 0.0, 0.0, ink, come)
+        return
+    }
     let hint = said_view_hint(s)
-    if hint.len() == 0u64 { return }
-    v.text("hint", fit(mut v, hint, font, WORD_ROOM), v.style(ui.Style { font, color: .Some(ink), opacity: if s.waits.slow { come } else { 1.0 } }))
+    if hint.len() > 0u64 { v.text("hint", fit(mut v, hint, font, WORD_ROOM), v.style(ui.Style { font, color: .Some(ink) })) }
 }
 
 /// The same in the user's language, or else where in a long list one is.
@@ -141,7 +144,6 @@ fn said_view_hint(s: State) -> str {
 
 /// What goes on in a view, beside the search field.
 pub fn view_hint(s: State) -> str {
-    if s.waits.slow { return "Loading…" }
     if s.mode is .Clipboard && s.paused { return "Paused" }
     if s.mode is .Emoji && s.emoji.no_font { return "No font for emoji" }
     if s.mode is .Screenshots && s.look.unread > 0u64 { return if s.look.slow { "Getting ready to read text" } else { "Reading text, ${s.look.unread} left" } }

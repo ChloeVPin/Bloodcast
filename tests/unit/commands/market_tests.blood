@@ -335,3 +335,14 @@ test "a list that is old says so, once no newer one could be had" {
     update(mut s, .SetMode(.All))
     assert old_list(s) == ""
 }
+
+priv fn needing(need: str) -> str {
+    "extension red\nname Red\nversion 1.0.0\nneeds $need\ncommand open Open\n${TEST_FILE.replace(TEST_SITE, "any").replace("pens/run", "red/recipe.txt")}license MIT\nkind text\n"
+}
+
+test "Linux is not offered what needs a Mac" {
+    for need in ["app Finder", "folder ~/Library/Application Support/Red", "tool pmset", "tool shortcuts"] {
+        assert (read_market(needing(need), "linux-x64") ?? Catalog {}).entries.len() == 0u64 && (read_market(needing(need), TEST_SITE) ?? Catalog {}).entries.len() == 1u64
+    }
+    for need in ["clipboard", "internet example.org", "folder ~/Documents", "tool git"] { assert (read_market(needing(need), "linux-x64") ?? Catalog {}).entries.len() == 1u64 }
+}

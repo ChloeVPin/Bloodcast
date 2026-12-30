@@ -84,8 +84,6 @@ fn send_wants(mut s: State, t: Thinking) needs { Native, std.sys.Clock, std.sys.
     let next = Thinking { since: std.sys.Clock.now(), held: false, heavy: t.heavy || filled.any(|w| w.most > 0u64), ..t.clone() }
     if next.talk == 0u64 { next.talk = Native.talk_open() }
     let folder = "$own/kept"
-    if filled.any(|w| w.parts.len() > 0u64) && t.asked.len() == 0u64 && is_extending(s) { say(mut s, SENDING) }
-    if filled.any(|w| w.most > 0u64) && is_extending(s) { say(mut s, "Loading…") }
     for k in 0..filled.len() {
         let w = filled[k]
         note_allowed(mut s, e, w)

@@ -36,7 +36,7 @@ fn turn_ms(s: State, visible: bool) -> u64 {
     // What a turn finds out after the place that does it must not wait for the next event.
     if s.dirty || s.want_hide || s.summon || s.toggle || s.reading.on || (visible && (s.scroll_push || s.art.more)) { return 0u64 }
     if s.pane.open && s.pane.art.more || (s.delivery.actions.len() > 0u64 && s.windows.held is .None) { return 0u64 }
-    if visible && (is_showing(s) && !s.showing.over || s.waits.since > 0u64 && !s.waits.slow || minds_held(s)) { return TURN_LIVE_MS }
+    if visible && (is_showing(s) && !s.showing.over || s.waits.since > 0u64 && !s.waits.slow || s.market.arriving.id.len() > 0u64 || minds_held(s)) { return TURN_LIVE_MS }
     // A Linux desktop tells at once when something is copied. A Mac has to be asked.
     if visible || has_window(s) || s.nearly_up || (s.os is .Mac && s.prefs.clipboard && !s.paused) { TURN_MS } else { TURN_IDLE_MS }
 }

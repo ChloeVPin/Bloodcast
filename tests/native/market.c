@@ -1,4 +1,7 @@
 // Runs in a throwaway folder. The network and the user's files are never used.
+#ifndef _GNU_SOURCE
+#define _GNU_SOURCE
+#endif
 #include <assert.h>
 #include <stdbool.h>
 #include <stdio.h>
@@ -39,8 +42,11 @@ static char *market_cache_dir(void) { return strdup("cache"); }
 
 static MarketJob *held;
 
+static size_t arrived;
+static size_t market_came(void) { return arrived; }
+
 static void market_download(const char *url, size_t limit, MarketJob *job) {
-    if (!strcmp(url, "https://slow.example.org/signed.txt")) { held = job; return; }
+    if (!strncmp(url, "https://slow.example.org/", 25)) { held = job; return; }
     assert(!strcmp(url, "https://example.org/items/signed.txt") && limit == MARKET_LIST);
     market_received(job, "sample", 6);
 }
@@ -77,6 +83,18 @@ int main(int argc, char **argv) {
     assert(request("store", "", 0, 0, false));
     assert(request("https://example.org/items", "", 0, 0, true));
     const uint8_t slow[] = "https://slow.example.org";
+    // What has come of a program is told in thousandths, and nothing of a list.
+    assert(!bloodcast_market_share());
+    assert(bloodcast_market_begin(slow, sizeof slow - 1, (const uint8_t *)"home", 4, (const uint8_t *)RECIPE, sizeof RECIPE - 1, 3, 0));
+    assert(!bloodcast_market_share());
+    arrived = 1;
+    assert(bloodcast_market_share() == 333);
+    arrived = 9;
+    assert(bloodcast_market_share() == 1000);
+    market_received(held, "bad", 3);
+    while (!done) usleep(1000);
+    done = false;
+    assert(!bloodcast_market_size() && !bloodcast_market_finish(0) && !bloodcast_market_share());
     assert(bloodcast_market_begin(slow, sizeof slow - 1, NULL, 0, NULL, 0, 0, 1));
     assert(held && bloodcast_market_defer() && !bloodcast_market_defer());
     assert(request("store", "", 0, 0, false));

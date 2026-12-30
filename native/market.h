@@ -13,8 +13,7 @@
 #ifdef __APPLE__
 #include <CommonCrypto/CommonDigest.h>
 #else
-#include <linux/if_alg.h>
-#include <sys/socket.h>
+#include "linux/digest.h"
 #endif
 
 enum { MARKET_LIST = 16 << 20, MARKET_RUN = 4 << 20 };
@@ -34,15 +33,7 @@ static bool market_digest(const void *data, size_t size, char hex[65]) {
 #ifdef __APPLE__
     if (!CC_SHA256(data, (CC_LONG)size, hash)) return false;
 #else
-    struct sockaddr_alg addr = { .salg_family = AF_ALG, .salg_type = "hash", .salg_name = "sha256" };
-    int fd = socket(AF_ALG, SOCK_SEQPACKET | SOCK_CLOEXEC, 0);
-    if (fd < 0) return false;
-    int op = bind(fd, (struct sockaddr *)&addr, sizeof addr) == 0 ? accept4(fd, NULL, NULL, SOCK_CLOEXEC) : -1;
-    close(fd);
-    if (op < 0) return false;
-    bool ok = send(op, data, size, 0) == (ssize_t)size && read(op, hash, sizeof hash) == sizeof hash;
-    close(op);
-    if (!ok) return false;
+    digest_of(data, size, hash);
 #endif
     for (int i = 0; i < 32; ++i) snprintf(hex + 2*i, 3, "%02x", hash[i]);
     return true;
@@ -269,6 +260,8 @@ static bool market_put(MarketJob *j) {
 static void market_wake(void);
 static char *market_cache_dir(void);
 static void market_download(const char *url, size_t limit, MarketJob *job);
+// How much of it came so far.
+static size_t market_came(void);
 
 static void market_free(MarketJob *j) {
     free(j->recipe);
@@ -403,6 +396,13 @@ fail:
 }
 
 int64_t bloodcast_market_size(void) { return market_result; }
+
+// How much of a program that is being installed is here, in thousandths.
+uint64_t bloodcast_market_share(void) {
+    if (!market_job || !market_job->id) return 0;
+    size_t came = market_job->downloading ? market_came() : market_job->expected;
+    return came < market_job->expected ? came * 1000 / market_job->expected : 1000;
+}
 
 uint64_t bloodcast_market_catalog(void) {
     return market_job && market_result > 0 ? market_job->catalog : 0;
