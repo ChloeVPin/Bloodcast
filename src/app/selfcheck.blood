@@ -222,7 +222,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             if !s.headless { save_frame(mut c, p.sh, "01-initial.png") }
             save_palette(mut c, s, p, "01-initial")
             // A timer does not shake: the digits beside something are all as wide, and only those.
-            if s.os is .Mac { expect(mut c, "the digits of a timer are all as wide", p.sh.measure_text("1111", 12.0, TYPE_NOTE, "") == p.sh.measure_text("8888", 12.0, TYPE_NOTE, "") && p.sh.measure_text("1111", 12.0, TYPE_TEXT, "") < p.sh.measure_text("8888", 12.0, TYPE_TEXT, "")) }
+            expect(mut c, "the digits of a timer are all as wide", even_digits(p.sh, s.os))
             post_key(p.sh, 63233)
         }
         1 => {
