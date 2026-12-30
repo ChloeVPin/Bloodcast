@@ -178,7 +178,7 @@ pub const LATEST: str = "latest downloads"
 priv const MOST_LATEST: u64 = 10
 
 /// Where the browser puts things, or `""`.
-priv fn downloads_of(s: State) -> str {
+fn downloads_of(s: State) -> str {
     for f in s.folders { if f.name == "Downloads" || f.words.starts_with("Downloads") { return f.path.clone() } }
     ""
 }

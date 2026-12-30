@@ -1059,6 +1059,44 @@ msgstr "שינוי שם"
 msgid "Move"
 msgstr "העברה"
 
+#, fuzzy
+msgid "There are more than {1} entry in this file"
+msgid_plural "There are more than {1} entries in this file"
+msgstr[0] "יש יותר מפריט אחד בקובץ הזה"
+msgstr[1] "יש יותר משני פריטים בקובץ הזה"
+msgstr[2] "יש יותר מ-{1} פריטים בקובץ הזה"
+
+msgid "It was turned off there"
+msgstr "זה היה כבוי שם"
+
+#. Every object in `list`, read by `read`. What is none is left out with a word.
+#, fuzzy
+msgid "It can’t be read"
+msgstr "לא ניתן לקרוא אותו"
+
+#. The first thing that keeps an entry from being used.
+#, fuzzy
+msgid "It has no name"
+msgstr "אין לו שם"
+
+#. A command for the shell as a script that does the same: in `zsh`, in its folder, with what it asks for as `$1` and so on.
+#, fuzzy
+msgid "It has no text"
+msgstr "אין בו טקסט"
+
+#, fuzzy
+msgid "It has no link"
+msgstr "אין בו קישור"
+
+#. What was found, without the kinds that there is nothing of.
+#, fuzzy
+msgid "There is nothing in this file"
+msgstr "אין שום דבר בקובץ הזה"
+
+#. A backup from what `Native.backup_files` found in it.
+msgid "Only a Mac can open this kind of backup. Import it on one, then export it there"
+msgstr "רק Mac יכול לפתוח גיבוי מסוג זה. אפשר לייבא אותו שם ואז לייצא"
+
 #. A number in base 10
 #. {1} is a name or a text of the user’s, left as it is: in_base(n, 10u32).0
 #, fuzzy
@@ -2125,6 +2163,29 @@ msgstr "המדריך של Bloodcast"
 msgid "Everything it can do, on GitHub"
 msgstr "כל מה שאפשר לעשות, ב-GitHub"
 
+#. What to do with them, by the name of the launcher.
+msgid "Run “Import Snippets” and choose Snippets.json. Then run “Import Quicklinks” and choose Quicklinks.json."
+msgstr "יש להפעיל את “Import Snippets” ולבחור ב-Snippets.json. אחר כך להפעיל את “Import Quicklinks” ולבחור ב-Quicklinks.json."
+
+#. What to do with them, by the name of the launcher.
+#. {1} is a name or a text of the user’s, left as it is: FROM_A
+#. {2} is a name or a text of the user’s, left as it is: EXPORT_WORDS
+msgid "Run “Import from {1}”, choose Bloodcast.rayconfig and type this passphrase: {2}"
+msgstr "יש להפעיל את “Import from {1}”, לבחור ב-Bloodcast.rayconfig ולהקליד את ביטוי הסיסמה הזה: {2}"
+
+#. What to do with them, by the name of the launcher.
+#. {1} is a name or a text of the user’s, left as it is: folder
+msgid "Your notes and scripts are ordinary files in {1}."
+msgstr "הפתקים והסקריפטים שלך הם קבצים רגילים ב-{1}."
+
+#. Write them into a new folder in `into`. `chance` is 32 random bytes. Returns the folder, or why there is none.
+msgid "Could not write the export"
+msgstr "לא ניתן לכתוב את הייצוא"
+
+#. Write them into a new folder in `into`. `chance` is 32 random bytes. Returns the folder, or why there is none.
+msgid "There is nothing to export yet"
+msgstr "אין עדיין מה לייצא"
+
 #. Read `many` more. Whether that were the last ones.
 #. {1} is a name or a text of the user’s, left as it is: head_of(name, 60u64)
 msgid "The extension “{1}” can’t be used"
@@ -2438,49 +2499,180 @@ msgstr "שימוש ב־״{1}״ בפקודה"
 msgid "Create"
 msgstr "יצירה"
 
+#. What the user has under this name, beside what the import has
+#. {1} is a name or a text of the user’s, left as it is: r.mine_shown
 #, fuzzy
-msgid "It has no name"
-msgstr "אין לו שם"
+msgid "Yours: {1}"
+msgstr "שלכם: {1}"
 
+#. What the import has under this name
+#. {1} is a name or a text of the user’s, left as it is: r.shown
 #, fuzzy
-msgid "It has no text"
-msgstr "אין בו טקסט"
+msgid "In the file: {1}"
+msgstr "בקובץ: {1}"
 
+#. Of two texts with one name, take the one from the imported file. Keep it short
 #, fuzzy
-msgid "It has no link"
-msgstr "אין בו קישור"
+msgid "Use the File’s"
+msgstr "להשתמש בזה שבקובץ"
 
-#. Read an export. A damaged file is refused as a whole; a damaged entry is only left out.
+#. The rows of one fate, of one kind or of all of them, and a remark on how many more there are.
+#, fuzzy
+msgid "Keep Both"
+msgstr "להשאיר את שניהם"
+
+#. Of a file that is imported: a row that stands for those not shown yet
+#, fuzzy
+msgid "{1} more entry"
+msgid_plural "{1} more entries"
+msgstr[0] "עוד פריט אחד"
+msgstr[1] "עוד שני פריטים"
+msgstr[2] "עוד {1} פריטים"
+
+#. The rows of one fate, of one kind or of all of them, and a remark on how many more there are.
+#, fuzzy
+msgid "Show More"
+msgstr "הצגת עוד"
+
+#. It will be imported
+msgid "New"
+msgstr "חדש"
+
+#. What is new. Commands for the shell stand by themselves, each off until it is turned on.
+msgid "A command can do anything, so each one stays out until you turn it on."
+msgstr "פקודה יכולה לעשות הכול, ולכן אף אחת לא נכנסת עד שמפעילים אותה."
+
+#. Not the same choice for every name
+#, fuzzy
+msgid "Different Choices"
+msgstr "בחירות שונות"
+
+#. Beside a choice: what to do with all names that are there already
+#, fuzzy
+msgid "For every name that is taken"
+msgstr "לכל שם שכבר תפוס"
+
+#. The file is locked. Only a window that Bloodcast draws itself asks here, a Mac has a sheet for it.
+#, fuzzy
+msgid "Cancel"
+msgstr "ביטול"
+
+#. The file is locked. Only a window that Bloodcast draws itself asks here, a Mac has a sheet for it.
+#, fuzzy
+msgid "Import from a File"
+msgstr "ייבוא מקובץ"
+
+msgid "The file is locked. Type the passphrase you chose when you exported it"
+msgstr "הקובץ נעול. יש להקליד את ביטוי הסיסמה שנבחר בעת הייצוא"
+
+msgid "That is not its passphrase. Try again"
+msgstr "זה לא ביטוי הסיסמה שלו. נסו שוב"
+
+#. A button. {1} is how many
+#, fuzzy
+msgid "Import {1}"
+msgstr "ייבוא ({1})"
+
+#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
+#, fuzzy
+msgid "Snippets go into your snippets folder. A keyword becomes an alias, which finds the snippet in Bloodcast but doesn’t expand while you type."
+msgstr "קטעי טקסט נשמרים בתיקיית קטעי הטקסט שלכם. מילת מפתח הופכת לכינוי: אפשר למצוא בעזרתו את הקטע ב-Bloodcast, אבל הוא לא מתרחב תוך כדי הקלדה."
+
+#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
+#, fuzzy
+msgid "Quicklinks go into commands.tsv and open what they name. Scripts and other files that run something are left out."
+msgstr "קישורים מהירים נכנסים אל commands.tsv ופותחים את מה שהם מציינים. סקריפטים וקבצים אחרים שמריצים משהו אינם נכללים."
+
+#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
+msgid "Settings, shortcuts and copies are not brought over."
+msgstr "הגדרות, קיצורים והעתקות לא מועברים."
+
+#. What the import leaves out
+#. {1} is words that are translated as well: std.text.join(p.unused, ", ")
+#, fuzzy
+msgid "Not brought over: {1}."
+msgstr "לא יועבר: {1}."
+
+#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
+#. {1} is a name or a text of the user’s, left as it is: entries_said(total)
+#, fuzzy
+msgid "{1}. Nothing is changed yet"
+msgstr "{1}. שום דבר עוד לא השתנה"
+
+#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
+#, fuzzy
+msgid "You have one with this name"
+msgstr "כבר יש לכם אחד בשם הזה"
+
+#. It will not be imported
+#, fuzzy
+msgid "Left out"
+msgstr "לא ייובא"
+
+#. It is there already and stays
+#, fuzzy
+msgid "Already there"
+msgstr "כבר קיים"
+
+#. The way in, on the Search page, and the way back.
+msgid "Import"
+msgstr "ייבוא"
+
+#. The way in, on the Search page, and the way back.
+#. {1} is a name or a text of the user’s, left as it is: FROM_A
+#. {2} is a name or a text of the user’s, left as it is: FROM_B
+msgid "Snippets and quicklinks from {1}, {2} or a .json file"
+msgstr "קטעי טקסט וקישורים מהירים מ-{1}, מ-{2} או מקובץ .json"
+
+#. The way in, on the Search page, and the way back.
+#, fuzzy
+msgid "Import…"
+msgstr "ייבוא…"
+
+#. The way in, on the Search page, and the way back.
+#, fuzzy
+msgid "Last import"
+msgstr "הייבוא האחרון"
+
+#. A button: undo the import
+#, fuzzy
+msgid "Undo"
+msgstr "ביטול"
+
+#. The way in, on the Search page, and the way back.
+#, fuzzy
+msgid "Undo the last import?"
+msgstr "לבטל את הייבוא האחרון?"
+
+#. The way in, on the Search page, and the way back.
+msgid "Export"
+msgstr "ייצוא"
+
+#. The way in, on the Search page, and the way back.
+#. {1} is a name or a text of the user’s, left as it is: FROM_A
+#. {2} is a name or a text of the user’s, left as it is: FROM_B
+msgid "Snippets and quicklinks as files for {1} and {2}, in your Downloads folder"
+msgstr "קטעי טקסט וקישורים מהירים כקבצים עבור {1} ו-{2}, בתיקיית ההורדות"
+
+#. The way in, on the Search page, and the way back.
+msgid "Import and Export"
+msgstr "ייבוא וייצוא"
+
+#. The way in, on the Search page, and the way back.
+msgid "You see what would change before anything does. The other launcher keeps everything."
+msgstr "רואים מה ישתנה לפני שמשהו משתנה. המשגר האחר שומר הכול."
+
+#. Read an export. A damaged file is refused as a whole; a damaged entry is only left out. `words` is its passphrase, or `""`.
 #, fuzzy
 msgid "The file is empty"
 msgstr "הקובץ ריק"
 
-#. Read an export. A damaged file is refused as a whole; a damaged entry is only left out.
+#. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
 msgid "This is not a snippet or quicklink export"
 msgstr "זה לא קובץ ייצוא של קטעי טקסט או קישורים מהירים"
 
-#, fuzzy
-msgid "There is nothing in this file"
-msgstr "אין שום דבר בקובץ הזה"
-
-#, fuzzy
-msgid "There are more than {1} entry in this file"
-msgid_plural "There are more than {1} entries in this file"
-msgstr[0] "יש יותר מפריט אחד בקובץ הזה"
-msgstr[1] "יש יותר משני פריטים בקובץ הזה"
-msgstr[2] "יש יותר מ-{1} פריטים בקובץ הזה"
-
-#, fuzzy
-msgid "It can’t be read"
-msgstr "לא ניתן לקרוא אותו"
-
-#. Read an export. A damaged file is refused as a whole; a damaged entry is only left out.
-#, fuzzy
-msgid "Bloodcast can’t read this kind of export. Export your snippets or quicklinks as .json instead"
-msgstr "Bloodcast לא יכול לקרוא קובץ ייצוא מהסוג הזה. ייצאו את קטעי הטקסט או הקישורים המהירים כקובץ ‎.json"
-
-#. Read an export. A damaged file is refused as a whole; a damaged entry is only left out.
+#. Read an export. A damaged file is refused as a whole; a damaged entry is only left out. `words` is its passphrase, or `""`.
 #, fuzzy
 msgid "The file is damaged, or not an export"
 msgstr "הקובץ פגום, או שאינו קובץ ייצוא"
@@ -2557,40 +2749,48 @@ msgstr "מפעיל אחד מהקיצורים שלכם"
 msgid "Without a name"
 msgstr "ללא שם"
 
-#, fuzzy
-msgid "It is longer than a snippet can be"
+#. What becomes of one that is a file. `files` are the user's own of that kind.
+msgid "Too long for a snippet"
 msgstr "ארוך מדי לקטע טקסט"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #, fuzzy
 msgid "It is in the file twice, and only the first one’s keyword counts"
 msgstr "הוא מופיע בקובץ פעמיים, ורק מילת המפתח של הראשון נחשבת"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #, fuzzy
 msgid "It is in the file twice"
 msgstr "הוא מופיע בקובץ פעמיים"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #, fuzzy
 msgid "The name changes to fit a file"
 msgstr "השם ישתנה כדי להתאים לקובץ"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #. {1} is a name or a text of the user’s, left as it is: mark
 #, fuzzy
 msgid "Bloodcast pastes {1} as it is written"
 msgstr "הטקסט {1} יודבק מ-Bloodcast כמו שהוא"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #. {1} is a name or a text of the user’s, left as it is: head_of(clean_name(item.extra), 20u64)
 #, fuzzy
 msgid "Its keyword “{1}” can’t be an alias"
 msgstr "מילת המפתח ״{1}״ לא יכולה לשמש ככינוי"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #, fuzzy
 msgid "Only spaces or line breaks differ"
 msgstr "יש הבדל רק ברווחים או במעברי שורה"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #, fuzzy
 msgid "Can’t be read"
 msgstr "לא ניתן לקריאה"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #, fuzzy
 msgid "Another one in the file has the same name"
 msgstr "לפריט אחר בקובץ יש אותו שם"
@@ -2634,147 +2834,6 @@ msgstr "מילת המפתח היא ״{1}״"
 #, fuzzy
 msgid "Without its keyword “{1}”, which is taken"
 msgstr "בלי מילת המפתח ״{1}״, שכבר תפוסה"
-
-#. What the user has under this name, beside what the import has
-#. {1} is a name or a text of the user’s, left as it is: r.mine_shown
-#, fuzzy
-msgid "Yours: {1}"
-msgstr "שלכם: {1}"
-
-#. What the import has under this name
-#. {1} is a name or a text of the user’s, left as it is: r.shown
-#, fuzzy
-msgid "In the file: {1}"
-msgstr "בקובץ: {1}"
-
-#. Of two texts with one name, take the one from the imported file. Keep it short
-#, fuzzy
-msgid "Use the File’s"
-msgstr "להשתמש בזה שבקובץ"
-
-#. The rows of one kind, and a remark on how many more there are.
-#, fuzzy
-msgid "Keep Both"
-msgstr "להשאיר את שניהם"
-
-#. Of a file that is imported: a row that stands for those not shown yet
-#, fuzzy
-msgid "{1} more entry"
-msgid_plural "{1} more entries"
-msgstr[0] "עוד פריט אחד"
-msgstr[1] "עוד שני פריטים"
-msgstr[2] "עוד {1} פריטים"
-
-#. The rows of one kind, and a remark on how many more there are.
-#, fuzzy
-msgid "Show More"
-msgstr "הצגת עוד"
-
-#. Not the same choice for every name
-#, fuzzy
-msgid "Different Choices"
-msgstr "בחירות שונות"
-
-#. Beside a choice: what to do with all names that are there already
-#, fuzzy
-msgid "For every name that is taken"
-msgstr "לכל שם שכבר תפוס"
-
-#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
-#, fuzzy
-msgid "Cancel"
-msgstr "ביטול"
-
-#. A button. {1} is how many
-#, fuzzy
-msgid "Import {1}"
-msgstr "ייבוא ({1})"
-
-#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
-#, fuzzy
-msgid "Snippets go into your snippets folder. A keyword becomes an alias, which finds the snippet in Bloodcast but doesn’t expand while you type."
-msgstr "קטעי טקסט נשמרים בתיקיית קטעי הטקסט שלכם. מילת מפתח הופכת לכינוי: אפשר למצוא בעזרתו את הקטע ב-Bloodcast, אבל הוא לא מתרחב תוך כדי הקלדה."
-
-#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
-#, fuzzy
-msgid "Quicklinks go into commands.tsv and open what they name. Scripts and other files that run something are left out."
-msgstr "קישורים מהירים נכנסים אל commands.tsv ופותחים את מה שהם מציינים. סקריפטים וקבצים אחרים שמריצים משהו אינם נכללים."
-
-#. What the import leaves out
-#. {1} is words that are translated as well: std.text.join(p.unused, ", ")
-#, fuzzy
-msgid "Not brought over: {1}."
-msgstr "לא יועבר: {1}."
-
-#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
-#, fuzzy
-msgid "Import from a File"
-msgstr "ייבוא מקובץ"
-
-#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
-#, fuzzy
-msgid "{1}. Nothing is changed yet"
-msgstr "{1}. שום דבר עוד לא השתנה"
-
-#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
-#, fuzzy
-msgid "You have one with this name"
-msgstr "כבר יש לכם אחד בשם הזה"
-
-#. It will be imported
-#, fuzzy
-msgid "New"
-msgstr "חדש"
-
-#. It will not be imported
-#, fuzzy
-msgid "Left out"
-msgstr "לא ייובא"
-
-#. It is there already and stays
-#, fuzzy
-msgid "Already there"
-msgstr "כבר קיים"
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "Snippets and quicklinks"
-msgstr "קטעי טקסט וקישורים מהירים"
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "Choose a .json export of snippets or quicklinks"
-msgstr "בחרו קובץ ייצוא ‎.json של קטעי טקסט או קישורים מהירים"
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "Import…"
-msgstr "ייבוא…"
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "Last import"
-msgstr "הייבוא האחרון"
-
-#. A button: undo the import
-#, fuzzy
-msgid "Undo"
-msgstr "ביטול"
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "Undo the last import?"
-msgstr "לבטל את הייבוא האחרון?"
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "The file is read on this Mac. You see what would change before anything does."
-msgstr "הקובץ נקרא ב-Mac הזה. לפני כל שינוי תראו מה עומד להשתנות."
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "The file is read on this computer. You see what would change before anything does."
-msgstr "הקובץ נקרא במחשב הזה. לפני כל שינוי תראו מה עומד להשתנות."
 
 msgid "The system gave out no key for your copies, so none are kept"
 msgstr "המערכת לא מסרה מפתח לעותקים שלכם, ולכן אף אחד מהם לא נשמר"
@@ -5254,6 +5313,9 @@ msgstr "קדימה"
 msgid "Minimize"
 msgstr "מזעור"
 
+msgid "Passphrase"
+msgstr "ביטוי סיסמה"
+
 #. Everything that can have an alias or a shortcut. Only the rows in sight are drawn.
 #, fuzzy
 msgid "Find an app, command or action"
@@ -5323,6 +5385,15 @@ msgstr "או הקלידו כל דבר"
 #, fuzzy
 msgid "Never saved to disk"
 msgstr "לעולם לא נשמר בדיסק"
+
+#, fuzzy
+msgid "Snippets and quicklinks"
+msgstr "קטעי טקסט וקישורים מהירים"
+
+#. {1} is a name or a text of the user’s, left as it is: FROM_A
+#. {2} is a name or a text of the user’s, left as it is: FROM_B
+msgid "Bring yours along from {1} or {2}"
+msgstr "אפשר להביא את שלך מ-{1} או מ-{2}"
 
 #. A button: leave the setup out
 #, fuzzy
@@ -6176,6 +6247,7 @@ msgstr[0] "ייבוא אחד נוסף"
 msgstr[1] "שני ייבואים נוספים"
 msgstr[2] "{1} ייבואים נוספים"
 
+#. The files of one kind, those that can't be read as well.
 #. {1} is a name or a text of the user’s, left as it is: BINDINGS_FILE
 #, fuzzy
 msgid "{1} can’t be read, so nothing is imported"
@@ -6185,19 +6257,10 @@ msgstr "לא ניתן לקרוא את {1}, ולכן שום דבר לא יובא"
 msgid "There is no home folder"
 msgstr "אין תיקיית בית"
 
-#, fuzzy
-msgid "The snippets folder can’t be read, so nothing is imported"
-msgstr "לא ניתן לקרוא את תיקיית קטעי הטקסט, ולכן שום דבר לא יובא"
-
 #. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
 msgid "The file can’t be read"
 msgstr "לא ניתן לקרוא את הקובץ"
-
-#. Read what the user chose and show what would happen. Nothing is written.
-#, fuzzy
-msgid "The file is too large to be an export of snippets or quicklinks"
-msgstr "הקובץ גדול מדי לייצוא של קטעי טקסט או קישורים מהירים"
 
 #. {1} is a name or a text of the user’s, left as it is: in_home(config_dir(), home_dir())
 #, fuzzy
@@ -6220,20 +6283,15 @@ msgid "Nothing is chosen"
 msgstr "לא נבחר דבר"
 
 #. Do what was chosen. Either all of it is written, or nothing.
+#. {1} is a name or a text of the user’s, left as it is: k.folder()
 #, fuzzy
-msgid "Could not make the snippets folder, so nothing was imported"
-msgstr "לא ניתן היה ליצור את תיקיית קטעי הטקסט, ולכן שום דבר לא יובא"
+msgid "Could not write {1}, so nothing was imported"
+msgstr "לא ניתן היה לכתוב את {1}, ולכן שום דבר לא יובא"
 
 #. Do what was chosen. Either all of it is written, or nothing.
 #, fuzzy
 msgid "Could not save a way to undo, so nothing was imported"
 msgstr "לא ניתן היה לשמור דרך לביטול, ולכן שום דבר לא יובא"
-
-#. Do what was chosen. Either all of it is written, or nothing.
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "Could not write {1}, so nothing was imported"
-msgstr "לא ניתן היה לכתוב את {1}, ולכן שום דבר לא יובא"
 
 #. Do what was chosen. Either all of it is written, or nothing.
 #. {1} is a name or a text of the user’s, left as it is: name

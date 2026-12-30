@@ -1036,6 +1036,42 @@ msgstr "重命名"
 msgid "Move"
 msgstr "移动"
 
+#, fuzzy
+msgid "There are more than {1} entry in this file"
+msgid_plural "There are more than {1} entries in this file"
+msgstr[0] "此文件中的条目超过 {1} 个"
+
+msgid "It was turned off there"
+msgstr "在原来的应用中已关闭"
+
+#. Every object in `list`, read by `read`. What is none is left out with a word.
+#, fuzzy
+msgid "It can’t be read"
+msgstr "无法读取"
+
+#. The first thing that keeps an entry from being used.
+#, fuzzy
+msgid "It has no name"
+msgstr "没有名称"
+
+#. A command for the shell as a script that does the same: in `zsh`, in its folder, with what it asks for as `$1` and so on.
+#, fuzzy
+msgid "It has no text"
+msgstr "没有文本"
+
+#, fuzzy
+msgid "It has no link"
+msgstr "没有链接"
+
+#. What was found, without the kinds that there is nothing of.
+#, fuzzy
+msgid "There is nothing in this file"
+msgstr "此文件中没有内容"
+
+#. A backup from what `Native.backup_files` found in it.
+msgid "Only a Mac can open this kind of backup. Import it on one, then export it there"
+msgstr "只有 Mac 能打开这种备份。请在 Mac 上导入，再从那里导出"
+
 #. A number in base 10
 #. {1} is a name or a text of the user’s, left as it is: in_base(n, 10u32).0
 #, fuzzy
@@ -2073,6 +2109,29 @@ msgstr "Bloodcast 指南"
 msgid "Everything it can do, on GitHub"
 msgstr "全部功能介绍，在 GitHub 上"
 
+#. What to do with them, by the name of the launcher.
+msgid "Run “Import Snippets” and choose Snippets.json. Then run “Import Quicklinks” and choose Quicklinks.json."
+msgstr "运行“Import Snippets”并选择 Snippets.json。然后运行“Import Quicklinks”并选择 Quicklinks.json。"
+
+#. What to do with them, by the name of the launcher.
+#. {1} is a name or a text of the user’s, left as it is: FROM_A
+#. {2} is a name or a text of the user’s, left as it is: EXPORT_WORDS
+msgid "Run “Import from {1}”, choose Bloodcast.rayconfig and type this passphrase: {2}"
+msgstr "运行“Import from {1}”，选择 Bloodcast.rayconfig，然后输入此密码：{2}"
+
+#. What to do with them, by the name of the launcher.
+#. {1} is a name or a text of the user’s, left as it is: folder
+msgid "Your notes and scripts are ordinary files in {1}."
+msgstr "你的笔记和脚本是 {1} 中的普通文件。"
+
+#. Write them into a new folder in `into`. `chance` is 32 random bytes. Returns the folder, or why there is none.
+msgid "Could not write the export"
+msgstr "无法写入导出文件"
+
+#. Write them into a new folder in `into`. `chance` is 32 random bytes. Returns the folder, or why there is none.
+msgid "There is nothing to export yet"
+msgstr "还没有可导出的内容"
+
 #. Read `many` more. Whether that were the last ones.
 #. {1} is a name or a text of the user’s, left as it is: head_of(name, 60u64)
 msgid "The extension “{1}” can’t be used"
@@ -2386,47 +2445,178 @@ msgstr "将“{1}”用于"
 msgid "Create"
 msgstr "创建"
 
+#. What the user has under this name, beside what the import has
+#. {1} is a name or a text of the user’s, left as it is: r.mine_shown
 #, fuzzy
-msgid "It has no name"
-msgstr "没有名称"
+msgid "Yours: {1}"
+msgstr "你的：{1}"
 
+#. What the import has under this name
+#. {1} is a name or a text of the user’s, left as it is: r.shown
 #, fuzzy
-msgid "It has no text"
-msgstr "没有文本"
+msgid "In the file: {1}"
+msgstr "文件中：{1}"
 
+#. Of two texts with one name, take the one from the imported file. Keep it short
 #, fuzzy
-msgid "It has no link"
-msgstr "没有链接"
+msgid "Use the File’s"
+msgstr "使用文件中的"
 
-#. Read an export. A damaged file is refused as a whole; a damaged entry is only left out.
+#. The rows of one fate, of one kind or of all of them, and a remark on how many more there are.
+#, fuzzy
+msgid "Keep Both"
+msgstr "两个都保留"
+
+#. Of a file that is imported: a row that stands for those not shown yet
+#, fuzzy
+msgid "{1} more entry"
+msgid_plural "{1} more entries"
+msgstr[0] "还有 {1} 项"
+
+#. The rows of one fate, of one kind or of all of them, and a remark on how many more there are.
+#, fuzzy
+msgid "Show More"
+msgstr "显示更多"
+
+#. It will be imported
+msgid "New"
+msgstr "新增"
+
+#. What is new. Commands for the shell stand by themselves, each off until it is turned on.
+msgid "A command can do anything, so each one stays out until you turn it on."
+msgstr "命令可以做任何事，所以在你打开之前都不会导入。"
+
+#. Not the same choice for every name
+#, fuzzy
+msgid "Different Choices"
+msgstr "分别选择"
+
+#. Beside a choice: what to do with all names that are there already
+#, fuzzy
+msgid "For every name that is taken"
+msgstr "对所有重名的项目"
+
+#. The file is locked. Only a window that Bloodcast draws itself asks here, a Mac has a sheet for it.
+#, fuzzy
+msgid "Cancel"
+msgstr "取消"
+
+#. The file is locked. Only a window that Bloodcast draws itself asks here, a Mac has a sheet for it.
+#, fuzzy
+msgid "Import from a File"
+msgstr "从文件导入"
+
+msgid "The file is locked. Type the passphrase you chose when you exported it"
+msgstr "文件已锁定。请输入导出时选择的密码"
+
+msgid "That is not its passphrase. Try again"
+msgstr "密码不正确。请重试"
+
+#. A button. {1} is how many
+#, fuzzy
+msgid "Import {1}"
+msgstr "导入 {1} 项"
+
+#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
+#, fuzzy
+msgid "Snippets go into your snippets folder. A keyword becomes an alias, which finds the snippet in Bloodcast but doesn’t expand while you type."
+msgstr "文本片段会放入你的文本片段文件夹。关键词会变成别名，可在 Bloodcast 中用来查找该片段，但不会在你打字时自动展开。"
+
+#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
+#, fuzzy
+msgid "Quicklinks go into commands.tsv and open what they name. Scripts and other files that run something are left out."
+msgstr "快速链接会加入 commands.tsv，并打开其中指定的内容。脚本和其他会运行程序的文件不会导入。"
+
+#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
+msgid "Settings, shortcuts and copies are not brought over."
+msgstr "设置、快捷键和复制记录不会导入。"
+
+#. What the import leaves out
+#. {1} is words that are translated as well: std.text.join(p.unused, ", ")
+#, fuzzy
+msgid "Not brought over: {1}."
+msgstr "未导入：{1}。"
+
+#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
+#. {1} is a name or a text of the user’s, left as it is: entries_said(total)
+#, fuzzy
+msgid "{1}. Nothing is changed yet"
+msgstr "{1}。尚未作任何更改"
+
+#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
+#, fuzzy
+msgid "You have one with this name"
+msgstr "你已有同名的项目"
+
+#. It will not be imported
+#, fuzzy
+msgid "Left out"
+msgstr "不导入"
+
+#. It is there already and stays
+#, fuzzy
+msgid "Already there"
+msgstr "已存在"
+
+#. The way in, on the Search page, and the way back.
+msgid "Import"
+msgstr "导入"
+
+#. The way in, on the Search page, and the way back.
+#. {1} is a name or a text of the user’s, left as it is: FROM_A
+#. {2} is a name or a text of the user’s, left as it is: FROM_B
+msgid "Snippets and quicklinks from {1}, {2} or a .json file"
+msgstr "来自 {1}、{2} 或 .json 文件的文本片段和快速链接"
+
+#. The way in, on the Search page, and the way back.
+#, fuzzy
+msgid "Import…"
+msgstr "导入…"
+
+#. The way in, on the Search page, and the way back.
+#, fuzzy
+msgid "Last import"
+msgstr "上次导入"
+
+#. A button: undo the import
+#, fuzzy
+msgid "Undo"
+msgstr "撤销"
+
+#. The way in, on the Search page, and the way back.
+#, fuzzy
+msgid "Undo the last import?"
+msgstr "要撤销上次导入吗？"
+
+#. The way in, on the Search page, and the way back.
+msgid "Export"
+msgstr "导出"
+
+#. The way in, on the Search page, and the way back.
+#. {1} is a name or a text of the user’s, left as it is: FROM_A
+#. {2} is a name or a text of the user’s, left as it is: FROM_B
+msgid "Snippets and quicklinks as files for {1} and {2}, in your Downloads folder"
+msgstr "供 {1} 和 {2} 使用的文本片段和快速链接文件，存放在“下载”文件夹"
+
+#. The way in, on the Search page, and the way back.
+msgid "Import and Export"
+msgstr "导入与导出"
+
+#. The way in, on the Search page, and the way back.
+msgid "You see what would change before anything does. The other launcher keeps everything."
+msgstr "在任何更改之前，你会先看到将要更改什么。另一个启动器会保留所有内容。"
+
+#. Read an export. A damaged file is refused as a whole; a damaged entry is only left out. `words` is its passphrase, or `""`.
 #, fuzzy
 msgid "The file is empty"
 msgstr "文件是空的"
 
-#. Read an export. A damaged file is refused as a whole; a damaged entry is only left out.
+#. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
 msgid "This is not a snippet or quicklink export"
 msgstr "这不是导出的文本片段或快速链接"
 
-#, fuzzy
-msgid "There is nothing in this file"
-msgstr "此文件中没有内容"
-
-#, fuzzy
-msgid "There are more than {1} entry in this file"
-msgid_plural "There are more than {1} entries in this file"
-msgstr[0] "此文件中的条目超过 {1} 个"
-
-#, fuzzy
-msgid "It can’t be read"
-msgstr "无法读取"
-
-#. Read an export. A damaged file is refused as a whole; a damaged entry is only left out.
-#, fuzzy
-msgid "Bloodcast can’t read this kind of export. Export your snippets or quicklinks as .json instead"
-msgstr "Bloodcast 无法读取这种导出文件。请改为以 .json 导出你的文本片段或快速链接"
-
-#. Read an export. A damaged file is refused as a whole; a damaged entry is only left out.
+#. Read an export. A damaged file is refused as a whole; a damaged entry is only left out. `words` is its passphrase, or `""`.
 #, fuzzy
 msgid "The file is damaged, or not an export"
 msgstr "文件已损坏，或不是导出的文件"
@@ -2503,40 +2693,48 @@ msgstr "会运行你的某个快捷指令"
 msgid "Without a name"
 msgstr "未命名"
 
-#, fuzzy
-msgid "It is longer than a snippet can be"
-msgstr "超出了文本片段的长度上限"
+#. What becomes of one that is a file. `files` are the user's own of that kind.
+msgid "Too long for a snippet"
+msgstr "对文本片段来说太长"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #, fuzzy
 msgid "It is in the file twice, and only the first one’s keyword counts"
 msgstr "在文件中出现两次，仅第一个的关键词有效"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #, fuzzy
 msgid "It is in the file twice"
 msgstr "在文件中出现两次"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #, fuzzy
 msgid "The name changes to fit a file"
 msgstr "名称会调整，以便用作文件名"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #. {1} is a name or a text of the user’s, left as it is: mark
 #, fuzzy
 msgid "Bloodcast pastes {1} as it is written"
 msgstr "Bloodcast 会原样粘贴 {1}"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #. {1} is a name or a text of the user’s, left as it is: head_of(clean_name(item.extra), 20u64)
 #, fuzzy
 msgid "Its keyword “{1}” can’t be an alias"
 msgstr "关键词“{1}”不能用作别名"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #, fuzzy
 msgid "Only spaces or line breaks differ"
 msgstr "仅空格或换行不同"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #, fuzzy
 msgid "Can’t be read"
 msgstr "无法读取"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #, fuzzy
 msgid "Another one in the file has the same name"
 msgstr "文件中有另一项与它同名"
@@ -2580,145 +2778,6 @@ msgstr "关键词为“{1}”"
 #, fuzzy
 msgid "Without its keyword “{1}”, which is taken"
 msgstr "不含关键词“{1}”，因为已被占用"
-
-#. What the user has under this name, beside what the import has
-#. {1} is a name or a text of the user’s, left as it is: r.mine_shown
-#, fuzzy
-msgid "Yours: {1}"
-msgstr "你的：{1}"
-
-#. What the import has under this name
-#. {1} is a name or a text of the user’s, left as it is: r.shown
-#, fuzzy
-msgid "In the file: {1}"
-msgstr "文件中：{1}"
-
-#. Of two texts with one name, take the one from the imported file. Keep it short
-#, fuzzy
-msgid "Use the File’s"
-msgstr "使用文件中的"
-
-#. The rows of one kind, and a remark on how many more there are.
-#, fuzzy
-msgid "Keep Both"
-msgstr "两个都保留"
-
-#. Of a file that is imported: a row that stands for those not shown yet
-#, fuzzy
-msgid "{1} more entry"
-msgid_plural "{1} more entries"
-msgstr[0] "还有 {1} 项"
-
-#. The rows of one kind, and a remark on how many more there are.
-#, fuzzy
-msgid "Show More"
-msgstr "显示更多"
-
-#. Not the same choice for every name
-#, fuzzy
-msgid "Different Choices"
-msgstr "分别选择"
-
-#. Beside a choice: what to do with all names that are there already
-#, fuzzy
-msgid "For every name that is taken"
-msgstr "对所有重名的项目"
-
-#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
-#, fuzzy
-msgid "Cancel"
-msgstr "取消"
-
-#. A button. {1} is how many
-#, fuzzy
-msgid "Import {1}"
-msgstr "导入 {1} 项"
-
-#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
-#, fuzzy
-msgid "Snippets go into your snippets folder. A keyword becomes an alias, which finds the snippet in Bloodcast but doesn’t expand while you type."
-msgstr "文本片段会放入你的文本片段文件夹。关键词会变成别名，可在 Bloodcast 中用来查找该片段，但不会在你打字时自动展开。"
-
-#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
-#, fuzzy
-msgid "Quicklinks go into commands.tsv and open what they name. Scripts and other files that run something are left out."
-msgstr "快速链接会加入 commands.tsv，并打开其中指定的内容。脚本和其他会运行程序的文件不会导入。"
-
-#. What the import leaves out
-#. {1} is words that are translated as well: std.text.join(p.unused, ", ")
-#, fuzzy
-msgid "Not brought over: {1}."
-msgstr "未导入：{1}。"
-
-#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
-#, fuzzy
-msgid "Import from a File"
-msgstr "从文件导入"
-
-#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
-#, fuzzy
-msgid "{1}. Nothing is changed yet"
-msgstr "{1}。尚未作任何更改"
-
-#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
-#, fuzzy
-msgid "You have one with this name"
-msgstr "你已有同名的项目"
-
-#. It will be imported
-#, fuzzy
-msgid "New"
-msgstr "新增"
-
-#. It will not be imported
-#, fuzzy
-msgid "Left out"
-msgstr "不导入"
-
-#. It is there already and stays
-#, fuzzy
-msgid "Already there"
-msgstr "已存在"
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "Snippets and quicklinks"
-msgstr "文本片段和快速链接"
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "Choose a .json export of snippets or quicklinks"
-msgstr "选择导出了文本片段或快速链接的 .json 文件"
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "Import…"
-msgstr "导入…"
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "Last import"
-msgstr "上次导入"
-
-#. A button: undo the import
-#, fuzzy
-msgid "Undo"
-msgstr "撤销"
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "Undo the last import?"
-msgstr "要撤销上次导入吗？"
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "The file is read on this Mac. You see what would change before anything does."
-msgstr "文件只在这台 Mac 上读取。更改之前，你可以先看到会改动什么。"
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "The file is read on this computer. You see what would change before anything does."
-msgstr "文件只在这台电脑上读取。更改之前，你可以先看到会改动什么。"
 
 msgid "The system gave out no key for your copies, so none are kept"
 msgstr "系统没有提供保护复制内容的密钥，因此不会保留任何内容"
@@ -5182,6 +5241,9 @@ msgstr "前进"
 msgid "Minimize"
 msgstr "最小化"
 
+msgid "Passphrase"
+msgstr "密码"
+
 #. Everything that can have an alias or a shortcut. Only the rows in sight are drawn.
 #, fuzzy
 msgid "Find an app, command or action"
@@ -5251,6 +5313,15 @@ msgstr "或者输入任何内容"
 #, fuzzy
 msgid "Never saved to disk"
 msgstr "绝不会存到磁盘"
+
+#, fuzzy
+msgid "Snippets and quicklinks"
+msgstr "文本片段和快速链接"
+
+#. {1} is a name or a text of the user’s, left as it is: FROM_A
+#. {2} is a name or a text of the user’s, left as it is: FROM_B
+msgid "Bring yours along from {1} or {2}"
+msgstr "从 {1} 或 {2} 带过来"
 
 #. A button: leave the setup out
 #, fuzzy
@@ -6100,6 +6171,7 @@ msgid "{1} more import"
 msgid_plural "{1} more imports"
 msgstr[0] "另外 {1} 次导入"
 
+#. The files of one kind, those that can't be read as well.
 #. {1} is a name or a text of the user’s, left as it is: BINDINGS_FILE
 #, fuzzy
 msgid "{1} can’t be read, so nothing is imported"
@@ -6109,19 +6181,10 @@ msgstr "无法读取 {1}，因此未导入任何内容"
 msgid "There is no home folder"
 msgstr "没有个人文件夹"
 
-#, fuzzy
-msgid "The snippets folder can’t be read, so nothing is imported"
-msgstr "无法读取文本片段文件夹，因此未导入任何内容"
-
 #. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
 msgid "The file can’t be read"
 msgstr "无法读取该文件"
-
-#. Read what the user chose and show what would happen. Nothing is written.
-#, fuzzy
-msgid "The file is too large to be an export of snippets or quicklinks"
-msgstr "文件太大，不像是导出的文本片段或快速链接"
 
 #. {1} is a name or a text of the user’s, left as it is: in_home(config_dir(), home_dir())
 #, fuzzy
@@ -6144,20 +6207,15 @@ msgid "Nothing is chosen"
 msgstr "没有选择任何项目"
 
 #. Do what was chosen. Either all of it is written, or nothing.
+#. {1} is a name or a text of the user’s, left as it is: k.folder()
 #, fuzzy
-msgid "Could not make the snippets folder, so nothing was imported"
-msgstr "无法创建文本片段文件夹，因此未导入任何内容"
+msgid "Could not write {1}, so nothing was imported"
+msgstr "无法写入 {1}，因此未导入任何内容"
 
 #. Do what was chosen. Either all of it is written, or nothing.
 #, fuzzy
 msgid "Could not save a way to undo, so nothing was imported"
 msgstr "无法保存撤销所需的信息，因此未导入任何内容"
-
-#. Do what was chosen. Either all of it is written, or nothing.
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "Could not write {1}, so nothing was imported"
-msgstr "无法写入 {1}，因此未导入任何内容"
 
 #. Do what was chosen. Either all of it is written, or nothing.
 #. {1} is a name or a text of the user’s, left as it is: name

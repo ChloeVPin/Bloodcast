@@ -302,15 +302,21 @@ Snippets and `commands.tsv` can hold these. Bloodcast fills them in when you use
 
 In a link, values are percent-encoded unless you add `raw`. In a command they are passed as text and never run. Copies marked as secret are not filled in. Write `\{date}` to paste `{date}` itself.
 
-## Importing
+## Importing and exporting
 
-Export your snippets or quicklinks from the launcher you used before, as a `.json` file. Then click Import in Settings, Search and choose it. Copy scripts into [`scripts/`](#scripts) yourself. Nothing changes until you click Import in the preview.
+In the launcher you used before, export your setup, snippets or quicklinks. Then click Import in Settings, Search and choose the file. A `.rayconfig` file asks for the passphrase you gave it. The file is only read, and the other launcher keeps everything. Nothing changes until you click Import in the preview.
 
 - **Snippets** become files in `snippets/`. A keyword becomes an alias, which finds the snippet but doesn't expand while you type. [Placeholders](#placeholders) work, except `{calculator}` and `{browser-tab}`.
 - **Quicklinks** become lines in `commands.tsv`. Links that need a placeholder Bloodcast doesn't have, and files that run something, such as `.command`, are left out. The preview says why.
-- **Names you already use** keep what you have, unless you choose the imported one or both.
+- **Notes** become files in your notes folder, and **commands for the shell** become files in [`scripts/`](#scripts). Each command stays out until you turn it on.
+- **Settings, shortcuts and copies** are not brought over, and neither are extensions.
+- **Names you already use** keep what you have, unless you choose the imported one or both. Importing the same file again adds nothing.
 
-Undo in the same place takes back the last import, then the one before it. What you changed since stays, and what the import had replaced comes back beside it as `NAME before import`. Until then, `import-undo.json` holds it. Only `.json` files can be read.
+Undo in the same place takes back the last import, then the one before it. What you changed since stays, and what the import had replaced comes back beside it as `NAME before import`. Until then, `import-undo.json` holds it.
+
+To go back, click Export. A new folder in Downloads gets your snippets and quicklinks as `.json` and as `.rayconfig`, and `Read Me.txt` says which one to choose where. Your notes and scripts are ordinary files already.
+
+On Linux, one kind of backup can't be opened. Import it on a Mac, then export it there.
 
 ## Updates
 

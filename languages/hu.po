@@ -1042,6 +1042,43 @@ msgstr "Átnevezés"
 msgid "Move"
 msgstr "Áthelyezés"
 
+#, fuzzy
+msgid "There are more than {1} entry in this file"
+msgid_plural "There are more than {1} entries in this file"
+msgstr[0] "Ebben a fájlban több mint {1} elem van"
+msgstr[1] "Ebben a fájlban több mint {1} elem van"
+
+msgid "It was turned off there"
+msgstr "Ott ki volt kapcsolva"
+
+#. Every object in `list`, read by `read`. What is none is left out with a word.
+#, fuzzy
+msgid "It can’t be read"
+msgstr "Nem olvasható"
+
+#. The first thing that keeps an entry from being used.
+#, fuzzy
+msgid "It has no name"
+msgstr "Nincs neve"
+
+#. A command for the shell as a script that does the same: in `zsh`, in its folder, with what it asks for as `$1` and so on.
+#, fuzzy
+msgid "It has no text"
+msgstr "Nincs szövege"
+
+#, fuzzy
+msgid "It has no link"
+msgstr "Nincs linkje"
+
+#. What was found, without the kinds that there is nothing of.
+#, fuzzy
+msgid "There is nothing in this file"
+msgstr "Ebben a fájlban nincs semmi"
+
+#. A backup from what `Native.backup_files` found in it.
+msgid "Only a Mac can open this kind of backup. Import it on one, then export it there"
+msgstr "Az ilyen biztonsági mentést csak Mac tudja megnyitni. Importálja egy Macen, majd exportálja onnan"
+
 #. A number in base 10
 #. {1} is a name or a text of the user’s, left as it is: in_base(n, 10u32).0
 #, fuzzy
@@ -2082,6 +2119,29 @@ msgstr "Bloodcast-útmutató"
 msgid "Everything it can do, on GitHub"
 msgstr "Minden, amit tud, a GitHubon"
 
+#. What to do with them, by the name of the launcher.
+msgid "Run “Import Snippets” and choose Snippets.json. Then run “Import Quicklinks” and choose Quicklinks.json."
+msgstr "Futtassa az „Import Snippets” parancsot, és válassza a Snippets.json fájlt. Majd futtassa az „Import Quicklinks” parancsot, és válassza a Quicklinks.json fájlt."
+
+#. What to do with them, by the name of the launcher.
+#. {1} is a name or a text of the user’s, left as it is: FROM_A
+#. {2} is a name or a text of the user’s, left as it is: EXPORT_WORDS
+msgid "Run “Import from {1}”, choose Bloodcast.rayconfig and type this passphrase: {2}"
+msgstr "Futtassa az „Import from {1}” parancsot, válassza a Bloodcast.rayconfig fájlt, és írja be ezt a jelszót: {2}"
+
+#. What to do with them, by the name of the launcher.
+#. {1} is a name or a text of the user’s, left as it is: folder
+msgid "Your notes and scripts are ordinary files in {1}."
+msgstr "A jegyzetei és szkriptjei közönséges fájlok itt: {1}."
+
+#. Write them into a new folder in `into`. `chance` is 32 random bytes. Returns the folder, or why there is none.
+msgid "Could not write the export"
+msgstr "Az exportot nem sikerült kiírni"
+
+#. Write them into a new folder in `into`. `chance` is 32 random bytes. Returns the folder, or why there is none.
+msgid "There is nothing to export yet"
+msgstr "Még nincs mit exportálni"
+
 #. Read `many` more. Whether that were the last ones.
 #. {1} is a name or a text of the user’s, left as it is: head_of(name, 60u64)
 msgid "The extension “{1}” can’t be used"
@@ -2395,48 +2455,179 @@ msgstr "„{1}” használata itt"
 msgid "Create"
 msgstr "Létrehozás"
 
+#. What the user has under this name, beside what the import has
+#. {1} is a name or a text of the user’s, left as it is: r.mine_shown
 #, fuzzy
-msgid "It has no name"
-msgstr "Nincs neve"
+msgid "Yours: {1}"
+msgstr "Az Öné: {1}"
 
+#. What the import has under this name
+#. {1} is a name or a text of the user’s, left as it is: r.shown
 #, fuzzy
-msgid "It has no text"
-msgstr "Nincs szövege"
+msgid "In the file: {1}"
+msgstr "A fájlban: {1}"
 
+#. Of two texts with one name, take the one from the imported file. Keep it short
 #, fuzzy
-msgid "It has no link"
-msgstr "Nincs linkje"
+msgid "Use the File’s"
+msgstr "A fájlban lévő használata"
 
-#. Read an export. A damaged file is refused as a whole; a damaged entry is only left out.
+#. The rows of one fate, of one kind or of all of them, and a remark on how many more there are.
+#, fuzzy
+msgid "Keep Both"
+msgstr "Mindkettő megtartása"
+
+#. Of a file that is imported: a row that stands for those not shown yet
+#, fuzzy
+msgid "{1} more entry"
+msgid_plural "{1} more entries"
+msgstr[0] "További {1} elem"
+msgstr[1] "További {1} elem"
+
+#. The rows of one fate, of one kind or of all of them, and a remark on how many more there are.
+#, fuzzy
+msgid "Show More"
+msgstr "Több megjelenítése"
+
+#. It will be imported
+msgid "New"
+msgstr "Új"
+
+#. What is new. Commands for the shell stand by themselves, each off until it is turned on.
+msgid "A command can do anything, so each one stays out until you turn it on."
+msgstr "Egy parancs bármit megtehet, ezért mindegyik kimarad, amíg be nem kapcsolja."
+
+#. Not the same choice for every name
+#, fuzzy
+msgid "Different Choices"
+msgstr "Vegyes"
+
+#. Beside a choice: what to do with all names that are there already
+#, fuzzy
+msgid "For every name that is taken"
+msgstr "Minden már foglalt névnél"
+
+#. The file is locked. Only a window that Bloodcast draws itself asks here, a Mac has a sheet for it.
+#, fuzzy
+msgid "Cancel"
+msgstr "Mégsem"
+
+#. The file is locked. Only a window that Bloodcast draws itself asks here, a Mac has a sheet for it.
+#, fuzzy
+msgid "Import from a File"
+msgstr "Importálás fájlból"
+
+msgid "The file is locked. Type the passphrase you chose when you exported it"
+msgstr "A fájl zárolt. Írja be az exportáláskor választott jelszót"
+
+msgid "That is not its passphrase. Try again"
+msgstr "Ez nem a fájl jelszava. Próbálja újra"
+
+#. A button. {1} is how many
+#, fuzzy
+msgid "Import {1}"
+msgstr "{1} importálása"
+
+#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
+#, fuzzy
+msgid "Snippets go into your snippets folder. A keyword becomes an alias, which finds the snippet in Bloodcast but doesn’t expand while you type."
+msgstr "A szövegrészletek a szövegrészletek mappájába kerülnek. A kulcsszóból alias lesz: ezzel megtalálható a szövegrészlet a Bloodcastban, de gépelés közben nem illeszti be magától."
+
+#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
+#, fuzzy
+msgid "Quicklinks go into commands.tsv and open what they name. Scripts and other files that run something are left out."
+msgstr "A gyorslinkek a commands.tsv fájlba kerülnek, és azt nyitják meg, amire mutatnak. A szkriptek és más, valamit futtató fájlok kimaradnak."
+
+#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
+msgid "Settings, shortcuts and copies are not brought over."
+msgstr "A beállítások, billentyűparancsok és másolatok nem kerülnek át."
+
+#. What the import leaves out
+#. {1} is words that are translated as well: std.text.join(p.unused, ", ")
+#, fuzzy
+msgid "Not brought over: {1}."
+msgstr "Ami kimarad: {1}."
+
+#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
+#. {1} is a name or a text of the user’s, left as it is: entries_said(total)
+#, fuzzy
+msgid "{1}. Nothing is changed yet"
+msgstr "{1}. Még semmi sem változott"
+
+#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
+#, fuzzy
+msgid "You have one with this name"
+msgstr "Már van egy ilyen nevű"
+
+#. It will not be imported
+#, fuzzy
+msgid "Left out"
+msgstr "Kimarad"
+
+#. It is there already and stays
+#, fuzzy
+msgid "Already there"
+msgstr "Már megvan"
+
+#. The way in, on the Search page, and the way back.
+msgid "Import"
+msgstr "Importálás"
+
+#. The way in, on the Search page, and the way back.
+#. {1} is a name or a text of the user’s, left as it is: FROM_A
+#. {2} is a name or a text of the user’s, left as it is: FROM_B
+msgid "Snippets and quicklinks from {1}, {2} or a .json file"
+msgstr "Szövegrészletek és gyorslinkek innen: {1}, {2} vagy .json fájl"
+
+#. The way in, on the Search page, and the way back.
+#, fuzzy
+msgid "Import…"
+msgstr "Importálás…"
+
+#. The way in, on the Search page, and the way back.
+#, fuzzy
+msgid "Last import"
+msgstr "Legutóbbi importálás"
+
+#. A button: undo the import
+#, fuzzy
+msgid "Undo"
+msgstr "Visszavonás"
+
+#. The way in, on the Search page, and the way back.
+#, fuzzy
+msgid "Undo the last import?"
+msgstr "Visszavonja a legutóbbi importálást?"
+
+#. The way in, on the Search page, and the way back.
+msgid "Export"
+msgstr "Exportálás"
+
+#. The way in, on the Search page, and the way back.
+#. {1} is a name or a text of the user’s, left as it is: FROM_A
+#. {2} is a name or a text of the user’s, left as it is: FROM_B
+msgid "Snippets and quicklinks as files for {1} and {2}, in your Downloads folder"
+msgstr "Szövegrészletek és gyorslinkek fájlként a Letöltések mappában ezekhez: {1} és {2}"
+
+#. The way in, on the Search page, and the way back.
+msgid "Import and Export"
+msgstr "Importálás és exportálás"
+
+#. The way in, on the Search page, and the way back.
+msgid "You see what would change before anything does. The other launcher keeps everything."
+msgstr "Előbb látja, mi változna, és csak utána változik bármi. A másik indítóban minden megmarad."
+
+#. Read an export. A damaged file is refused as a whole; a damaged entry is only left out. `words` is its passphrase, or `""`.
 #, fuzzy
 msgid "The file is empty"
 msgstr "A fájl üres"
 
-#. Read an export. A damaged file is refused as a whole; a damaged entry is only left out.
+#. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
 msgid "This is not a snippet or quicklink export"
 msgstr "Ez nem exportált szövegrészletek vagy gyorslinkek fájlja"
 
-#, fuzzy
-msgid "There is nothing in this file"
-msgstr "Ebben a fájlban nincs semmi"
-
-#, fuzzy
-msgid "There are more than {1} entry in this file"
-msgid_plural "There are more than {1} entries in this file"
-msgstr[0] "Ebben a fájlban több mint {1} elem van"
-msgstr[1] "Ebben a fájlban több mint {1} elem van"
-
-#, fuzzy
-msgid "It can’t be read"
-msgstr "Nem olvasható"
-
-#. Read an export. A damaged file is refused as a whole; a damaged entry is only left out.
-#, fuzzy
-msgid "Bloodcast can’t read this kind of export. Export your snippets or quicklinks as .json instead"
-msgstr "A Bloodcast nem tudja olvasni az ilyen exportot. Exportálja a szövegrészleteit vagy gyorslinkjeit .json-fájlként"
-
-#. Read an export. A damaged file is refused as a whole; a damaged entry is only left out.
+#. Read an export. A damaged file is refused as a whole; a damaged entry is only left out. `words` is its passphrase, or `""`.
 #, fuzzy
 msgid "The file is damaged, or not an export"
 msgstr "A fájl sérült, vagy nem exportált fájl"
@@ -2513,40 +2704,48 @@ msgstr "Az Ön egyik Apple-parancsát futtatja"
 msgid "Without a name"
 msgstr "Név nélkül"
 
-#, fuzzy
-msgid "It is longer than a snippet can be"
-msgstr "Hosszabb, mint amekkora egy szövegrészlet lehet"
+#. What becomes of one that is a file. `files` are the user's own of that kind.
+msgid "Too long for a snippet"
+msgstr "Túl hosszú szövegrészletnek"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #, fuzzy
 msgid "It is in the file twice, and only the first one’s keyword counts"
 msgstr "Kétszer szerepel a fájlban, és csak az első kulcsszava számít"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #, fuzzy
 msgid "It is in the file twice"
 msgstr "Kétszer szerepel a fájlban"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #, fuzzy
 msgid "The name changes to fit a file"
 msgstr "A név úgy módosul, hogy fájlnévnek is megfeleljen"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #. {1} is a name or a text of the user’s, left as it is: mark
 #, fuzzy
 msgid "Bloodcast pastes {1} as it is written"
 msgstr "A Bloodcast változtatás nélkül illeszti be: {1}"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #. {1} is a name or a text of the user’s, left as it is: head_of(clean_name(item.extra), 20u64)
 #, fuzzy
 msgid "Its keyword “{1}” can’t be an alias"
 msgstr "A kulcsszava nem lehet alias: „{1}”"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #, fuzzy
 msgid "Only spaces or line breaks differ"
 msgstr "Csak szóközökben vagy sortörésekben tér el"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #, fuzzy
 msgid "Can’t be read"
 msgstr "Nem olvasható"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #, fuzzy
 msgid "Another one in the file has the same name"
 msgstr "A fájlban egy másik elemnek is ez a neve"
@@ -2590,146 +2789,6 @@ msgstr "Kulcsszava: „{1}”"
 #, fuzzy
 msgid "Without its keyword “{1}”, which is taken"
 msgstr "A már foglalt „{1}” kulcsszó nélkül"
-
-#. What the user has under this name, beside what the import has
-#. {1} is a name or a text of the user’s, left as it is: r.mine_shown
-#, fuzzy
-msgid "Yours: {1}"
-msgstr "Az Öné: {1}"
-
-#. What the import has under this name
-#. {1} is a name or a text of the user’s, left as it is: r.shown
-#, fuzzy
-msgid "In the file: {1}"
-msgstr "A fájlban: {1}"
-
-#. Of two texts with one name, take the one from the imported file. Keep it short
-#, fuzzy
-msgid "Use the File’s"
-msgstr "A fájlban lévő használata"
-
-#. The rows of one kind, and a remark on how many more there are.
-#, fuzzy
-msgid "Keep Both"
-msgstr "Mindkettő megtartása"
-
-#. Of a file that is imported: a row that stands for those not shown yet
-#, fuzzy
-msgid "{1} more entry"
-msgid_plural "{1} more entries"
-msgstr[0] "További {1} elem"
-msgstr[1] "További {1} elem"
-
-#. The rows of one kind, and a remark on how many more there are.
-#, fuzzy
-msgid "Show More"
-msgstr "Több megjelenítése"
-
-#. Not the same choice for every name
-#, fuzzy
-msgid "Different Choices"
-msgstr "Vegyes"
-
-#. Beside a choice: what to do with all names that are there already
-#, fuzzy
-msgid "For every name that is taken"
-msgstr "Minden már foglalt névnél"
-
-#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
-#, fuzzy
-msgid "Cancel"
-msgstr "Mégsem"
-
-#. A button. {1} is how many
-#, fuzzy
-msgid "Import {1}"
-msgstr "{1} importálása"
-
-#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
-#, fuzzy
-msgid "Snippets go into your snippets folder. A keyword becomes an alias, which finds the snippet in Bloodcast but doesn’t expand while you type."
-msgstr "A szövegrészletek a szövegrészletek mappájába kerülnek. A kulcsszóból alias lesz: ezzel megtalálható a szövegrészlet a Bloodcastban, de gépelés közben nem illeszti be magától."
-
-#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
-#, fuzzy
-msgid "Quicklinks go into commands.tsv and open what they name. Scripts and other files that run something are left out."
-msgstr "A gyorslinkek a commands.tsv fájlba kerülnek, és azt nyitják meg, amire mutatnak. A szkriptek és más, valamit futtató fájlok kimaradnak."
-
-#. What the import leaves out
-#. {1} is words that are translated as well: std.text.join(p.unused, ", ")
-#, fuzzy
-msgid "Not brought over: {1}."
-msgstr "Ami kimarad: {1}."
-
-#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
-#, fuzzy
-msgid "Import from a File"
-msgstr "Importálás fájlból"
-
-#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
-#, fuzzy
-msgid "{1}. Nothing is changed yet"
-msgstr "{1}. Még semmi sem változott"
-
-#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
-#, fuzzy
-msgid "You have one with this name"
-msgstr "Már van egy ilyen nevű"
-
-#. It will be imported
-#, fuzzy
-msgid "New"
-msgstr "Új"
-
-#. It will not be imported
-#, fuzzy
-msgid "Left out"
-msgstr "Kimarad"
-
-#. It is there already and stays
-#, fuzzy
-msgid "Already there"
-msgstr "Már megvan"
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "Snippets and quicklinks"
-msgstr "Szövegrészletek és gyorslinkek"
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "Choose a .json export of snippets or quicklinks"
-msgstr "Válasszon egy .json fájlt exportált szövegrészletekkel vagy gyorslinkekkel"
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "Import…"
-msgstr "Importálás…"
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "Last import"
-msgstr "Legutóbbi importálás"
-
-#. A button: undo the import
-#, fuzzy
-msgid "Undo"
-msgstr "Visszavonás"
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "Undo the last import?"
-msgstr "Visszavonja a legutóbbi importálást?"
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "The file is read on this Mac. You see what would change before anything does."
-msgstr "A fájl beolvasása ezen a Macen történik. Előre láthatja, mi fog változni."
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "The file is read on this computer. You see what would change before anything does."
-msgstr "A fájl beolvasása ezen a számítógépen történik. Előre láthatja, mi fog változni."
 
 msgid "The system gave out no key for your copies, so none are kept"
 msgstr "A rendszer nem adott kulcsot a másolatokhoz, ezért egyik sem marad meg"
@@ -5201,6 +5260,9 @@ msgstr "Előre"
 msgid "Minimize"
 msgstr "Minimalizálás"
 
+msgid "Passphrase"
+msgstr "Jelszó"
+
 #. Everything that can have an alias or a shortcut. Only the rows in sight are drawn.
 #, fuzzy
 msgid "Find an app, command or action"
@@ -5270,6 +5332,15 @@ msgstr "Vagy írjon be bármit"
 #, fuzzy
 msgid "Never saved to disk"
 msgstr "Soha nem kerül lemezre"
+
+#, fuzzy
+msgid "Snippets and quicklinks"
+msgstr "Szövegrészletek és gyorslinkek"
+
+#. {1} is a name or a text of the user’s, left as it is: FROM_A
+#. {2} is a name or a text of the user’s, left as it is: FROM_B
+msgid "Bring yours along from {1} or {2}"
+msgstr "Hozza át a sajátjait innen: {1} vagy {2}"
 
 #. A button: leave the setup out
 #, fuzzy
@@ -6121,6 +6192,7 @@ msgid_plural "{1} more imports"
 msgstr[0] "még {1} importálás"
 msgstr[1] "még {1} importálás"
 
+#. The files of one kind, those that can't be read as well.
 #. {1} is a name or a text of the user’s, left as it is: BINDINGS_FILE
 #, fuzzy
 msgid "{1} can’t be read, so nothing is imported"
@@ -6130,19 +6202,10 @@ msgstr "A {1} nem olvasható, ezért nem történt importálás"
 msgid "There is no home folder"
 msgstr "Nincs saját mappa"
 
-#, fuzzy
-msgid "The snippets folder can’t be read, so nothing is imported"
-msgstr "A szövegrészletek mappája nem olvasható, ezért nem történt importálás"
-
 #. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
 msgid "The file can’t be read"
 msgstr "A fájl nem olvasható"
-
-#. Read what the user chose and show what would happen. Nothing is written.
-#, fuzzy
-msgid "The file is too large to be an export of snippets or quicklinks"
-msgstr "A fájl túl nagy ahhoz, hogy exportált szövegrészletek vagy gyorslinkek legyenek benne"
 
 #. {1} is a name or a text of the user’s, left as it is: in_home(config_dir(), home_dir())
 #, fuzzy
@@ -6165,20 +6228,15 @@ msgid "Nothing is chosen"
 msgstr "Nincs semmi kiválasztva"
 
 #. Do what was chosen. Either all of it is written, or nothing.
+#. {1} is a name or a text of the user’s, left as it is: k.folder()
 #, fuzzy
-msgid "Could not make the snippets folder, so nothing was imported"
-msgstr "Nem sikerült létrehozni a szövegrészletek mappáját, ezért nem történt importálás"
+msgid "Could not write {1}, so nothing was imported"
+msgstr "{1} nem írható, ezért nem történt importálás"
 
 #. Do what was chosen. Either all of it is written, or nothing.
 #, fuzzy
 msgid "Could not save a way to undo, so nothing was imported"
 msgstr "A visszavonás lehetőségét nem sikerült menteni, ezért nem történt importálás"
-
-#. Do what was chosen. Either all of it is written, or nothing.
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "Could not write {1}, so nothing was imported"
-msgstr "{1} nem írható, ezért nem történt importálás"
 
 #. Do what was chosen. Either all of it is written, or nothing.
 #. {1} is a name or a text of the user’s, left as it is: name

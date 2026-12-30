@@ -29,10 +29,30 @@ void bloodcast_form_choose_folder(void) {
 void bloodcast_form_choose_export(void) {
     if (!g_settings) return;
     NSOpenPanel *p = [NSOpenPanel openPanel];
-    p.allowedContentTypes = @[UTTypeJSON];
+    NSMutableArray<UTType *> *types = [NSMutableArray arrayWithObject:UTTypeJSON];
+    for (NSString *end in @[@"rayconfig", @"tinycast"]) if ([UTType typeWithFilenameExtension:end]) [types addObject:[UTType typeWithFilenameExtension:end]];
+    p.allowedContentTypes = types;
     p.prompt = W(@"Preview");
-    p.message = W(@"Choose a .json export of snippets or quicklinks");
+    p.message = W(@"You see what would change before anything does. The other launcher keeps everything.");
     [p beginSheetModalForWindow:g_settings.window completionHandler:^(NSModalResponse r) {
         if (r == NSModalResponseOK && p.URL.path) tell(@"import_file", p.URL.path);
+    }];
+}
+
+// Asks for the passphrase of the export `name`, and tells it as `import_words`, or that the user would rather not.
+void bloodcast_form_ask_words(const uint8_t *name, size_t len, uint64_t wrong) {
+    if (!g_settings) return;
+    NSAlert *a = [NSAlert new];
+    a.messageText = bloodcast_text_of(name, len);
+    a.informativeText = wrong ? W(@"That is not its passphrase. Try again") : W(@"The file is locked. Type the passphrase you chose when you exported it");
+    NSSecureTextField *words = [[NSSecureTextField alloc] initWithFrame:NSMakeRect(0, 0, 230, 24)];
+    words.placeholderString = W(@"Passphrase");
+    words.accessibilityLabel = W(@"Passphrase");
+    a.accessoryView = words;
+    [a addButtonWithTitle:W(@"Open")];
+    [a addButtonWithTitle:W(@"Cancel")].keyEquivalent = @"\033";
+    a.window.initialFirstResponder = words;
+    [a beginSheetModalForWindow:g_settings.window completionHandler:^(NSModalResponse r) {
+        if (r == NSAlertFirstButtonReturn) tell(@"import_words", words.stringValue); else tell(@"import_cancel", @"");
     }];
 }

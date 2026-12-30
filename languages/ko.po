@@ -1028,6 +1028,42 @@ msgstr "이름 변경"
 msgid "Move"
 msgstr "이동"
 
+#, fuzzy
+msgid "There are more than {1} entry in this file"
+msgid_plural "There are more than {1} entries in this file"
+msgstr[0] "파일에 항목이 {1}개보다 많습니다"
+
+msgid "It was turned off there"
+msgstr "원래 앱에서 꺼져 있었습니다"
+
+#. Every object in `list`, read by `read`. What is none is left out with a word.
+#, fuzzy
+msgid "It can’t be read"
+msgstr "읽을 수 없습니다"
+
+#. The first thing that keeps an entry from being used.
+#, fuzzy
+msgid "It has no name"
+msgstr "이름이 없습니다"
+
+#. A command for the shell as a script that does the same: in `zsh`, in its folder, with what it asks for as `$1` and so on.
+#, fuzzy
+msgid "It has no text"
+msgstr "텍스트가 없습니다"
+
+#, fuzzy
+msgid "It has no link"
+msgstr "링크가 없습니다"
+
+#. What was found, without the kinds that there is nothing of.
+#, fuzzy
+msgid "There is nothing in this file"
+msgstr "파일에 항목이 없습니다"
+
+#. A backup from what `Native.backup_files` found in it.
+msgid "Only a Mac can open this kind of backup. Import it on one, then export it there"
+msgstr "이 백업은 Mac에서만 열 수 있습니다. Mac에서 가져온 다음 거기서 내보내세요"
+
 #. A number in base 10
 #. {1} is a name or a text of the user’s, left as it is: in_base(n, 10u32).0
 #, fuzzy
@@ -2051,6 +2087,29 @@ msgstr "Bloodcast 설명서"
 msgid "Everything it can do, on GitHub"
 msgstr "모든 기능 안내, GitHub에서 보기"
 
+#. What to do with them, by the name of the launcher.
+msgid "Run “Import Snippets” and choose Snippets.json. Then run “Import Quicklinks” and choose Quicklinks.json."
+msgstr "“Import Snippets”를 실행하고 Snippets.json을 선택하세요. 그다음 “Import Quicklinks”를 실행하고 Quicklinks.json을 선택하세요."
+
+#. What to do with them, by the name of the launcher.
+#. {1} is a name or a text of the user’s, left as it is: FROM_A
+#. {2} is a name or a text of the user’s, left as it is: EXPORT_WORDS
+msgid "Run “Import from {1}”, choose Bloodcast.rayconfig and type this passphrase: {2}"
+msgstr "“Import from {1}”을(를) 실행하고 Bloodcast.rayconfig를 선택한 다음 이 암호를 입력하세요: {2}"
+
+#. What to do with them, by the name of the launcher.
+#. {1} is a name or a text of the user’s, left as it is: folder
+msgid "Your notes and scripts are ordinary files in {1}."
+msgstr "메모와 스크립트는 {1}에 있는 일반 파일입니다."
+
+#. Write them into a new folder in `into`. `chance` is 32 random bytes. Returns the folder, or why there is none.
+msgid "Could not write the export"
+msgstr "내보낸 파일을 쓸 수 없습니다"
+
+#. Write them into a new folder in `into`. `chance` is 32 random bytes. Returns the folder, or why there is none.
+msgid "There is nothing to export yet"
+msgstr "아직 내보낼 것이 없습니다"
+
 #. Read `many` more. Whether that were the last ones.
 #. {1} is a name or a text of the user’s, left as it is: head_of(name, 60u64)
 msgid "The extension “{1}” can’t be used"
@@ -2364,47 +2423,178 @@ msgstr "‘{1}’ 사용할 곳"
 msgid "Create"
 msgstr "생성"
 
+#. What the user has under this name, beside what the import has
+#. {1} is a name or a text of the user’s, left as it is: r.mine_shown
 #, fuzzy
-msgid "It has no name"
-msgstr "이름이 없습니다"
+msgid "Yours: {1}"
+msgstr "내 항목: {1}"
 
+#. What the import has under this name
+#. {1} is a name or a text of the user’s, left as it is: r.shown
 #, fuzzy
-msgid "It has no text"
-msgstr "텍스트가 없습니다"
+msgid "In the file: {1}"
+msgstr "파일 항목: {1}"
 
+#. Of two texts with one name, take the one from the imported file. Keep it short
 #, fuzzy
-msgid "It has no link"
-msgstr "링크가 없습니다"
+msgid "Use the File’s"
+msgstr "파일 항목 사용"
 
-#. Read an export. A damaged file is refused as a whole; a damaged entry is only left out.
+#. The rows of one fate, of one kind or of all of them, and a remark on how many more there are.
+#, fuzzy
+msgid "Keep Both"
+msgstr "둘 다 유지"
+
+#. Of a file that is imported: a row that stands for those not shown yet
+#, fuzzy
+msgid "{1} more entry"
+msgid_plural "{1} more entries"
+msgstr[0] "항목 {1}개 더"
+
+#. The rows of one fate, of one kind or of all of them, and a remark on how many more there are.
+#, fuzzy
+msgid "Show More"
+msgstr "더 보기"
+
+#. It will be imported
+msgid "New"
+msgstr "새 항목"
+
+#. What is new. Commands for the shell stand by themselves, each off until it is turned on.
+msgid "A command can do anything, so each one stays out until you turn it on."
+msgstr "명령은 무엇이든 할 수 있으므로 켜기 전까지는 가져오지 않습니다."
+
+#. Not the same choice for every name
+#, fuzzy
+msgid "Different Choices"
+msgstr "항목마다 다름"
+
+#. Beside a choice: what to do with all names that are there already
+#, fuzzy
+msgid "For every name that is taken"
+msgstr "이미 있는 모든 이름에 적용"
+
+#. The file is locked. Only a window that Bloodcast draws itself asks here, a Mac has a sheet for it.
+#, fuzzy
+msgid "Cancel"
+msgstr "취소"
+
+#. The file is locked. Only a window that Bloodcast draws itself asks here, a Mac has a sheet for it.
+#, fuzzy
+msgid "Import from a File"
+msgstr "파일에서 가져오기"
+
+msgid "The file is locked. Type the passphrase you chose when you exported it"
+msgstr "파일이 잠겨 있습니다. 내보낼 때 정한 암호를 입력하세요"
+
+msgid "That is not its passphrase. Try again"
+msgstr "암호가 맞지 않습니다. 다시 시도하세요"
+
+#. A button. {1} is how many
+#, fuzzy
+msgid "Import {1}"
+msgstr "{1}개 가져오기"
+
+#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
+#, fuzzy
+msgid "Snippets go into your snippets folder. A keyword becomes an alias, which finds the snippet in Bloodcast but doesn’t expand while you type."
+msgstr "스니펫은 스니펫 폴더에 저장됩니다. 키워드는 별칭이 되어 Bloodcast에서 스니펫을 찾는 데 쓰이며, 입력하는 동안 자동으로 펼쳐지지는 않습니다."
+
+#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
+#, fuzzy
+msgid "Quicklinks go into commands.tsv and open what they name. Scripts and other files that run something are left out."
+msgstr "퀵링크는 commands.tsv에 추가되며 지정된 항목을 엽니다. 스크립트 등 무언가를 실행하는 파일은 제외됩니다."
+
+#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
+msgid "Settings, shortcuts and copies are not brought over."
+msgstr "설정, 단축키, 복사 기록은 가져오지 않습니다."
+
+#. What the import leaves out
+#. {1} is words that are translated as well: std.text.join(p.unused, ", ")
+#, fuzzy
+msgid "Not brought over: {1}."
+msgstr "가져오지 않는 항목: {1}."
+
+#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
+#. {1} is a name or a text of the user’s, left as it is: entries_said(total)
+#, fuzzy
+msgid "{1}. Nothing is changed yet"
+msgstr "{1}. 아직 변경된 것은 없습니다"
+
+#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
+#, fuzzy
+msgid "You have one with this name"
+msgstr "같은 이름의 항목이 있습니다"
+
+#. It will not be imported
+#, fuzzy
+msgid "Left out"
+msgstr "제외됨"
+
+#. It is there already and stays
+#, fuzzy
+msgid "Already there"
+msgstr "이미 있음"
+
+#. The way in, on the Search page, and the way back.
+msgid "Import"
+msgstr "가져오기"
+
+#. The way in, on the Search page, and the way back.
+#. {1} is a name or a text of the user’s, left as it is: FROM_A
+#. {2} is a name or a text of the user’s, left as it is: FROM_B
+msgid "Snippets and quicklinks from {1}, {2} or a .json file"
+msgstr "{1}, {2} 또는 .json 파일의 스니펫과 퀵링크"
+
+#. The way in, on the Search page, and the way back.
+#, fuzzy
+msgid "Import…"
+msgstr "가져오기…"
+
+#. The way in, on the Search page, and the way back.
+#, fuzzy
+msgid "Last import"
+msgstr "마지막 가져오기"
+
+#. A button: undo the import
+#, fuzzy
+msgid "Undo"
+msgstr "되돌리기"
+
+#. The way in, on the Search page, and the way back.
+#, fuzzy
+msgid "Undo the last import?"
+msgstr "마지막 가져오기를 되돌릴까요?"
+
+#. The way in, on the Search page, and the way back.
+msgid "Export"
+msgstr "내보내기"
+
+#. The way in, on the Search page, and the way back.
+#. {1} is a name or a text of the user’s, left as it is: FROM_A
+#. {2} is a name or a text of the user’s, left as it is: FROM_B
+msgid "Snippets and quicklinks as files for {1} and {2}, in your Downloads folder"
+msgstr "{1} 및 {2}용 스니펫과 퀵링크 파일을 다운로드 폴더에 저장"
+
+#. The way in, on the Search page, and the way back.
+msgid "Import and Export"
+msgstr "가져오기 및 내보내기"
+
+#. The way in, on the Search page, and the way back.
+msgid "You see what would change before anything does. The other launcher keeps everything."
+msgstr "무엇이든 바뀌기 전에 바뀔 내용을 먼저 보여 줍니다. 다른 런처의 내용은 그대로 남습니다."
+
+#. Read an export. A damaged file is refused as a whole; a damaged entry is only left out. `words` is its passphrase, or `""`.
 #, fuzzy
 msgid "The file is empty"
 msgstr "파일이 비어 있습니다"
 
-#. Read an export. A damaged file is refused as a whole; a damaged entry is only left out.
+#. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
 msgid "This is not a snippet or quicklink export"
 msgstr "내보낸 스니펫이나 퀵링크 파일이 아닙니다"
 
-#, fuzzy
-msgid "There is nothing in this file"
-msgstr "파일에 항목이 없습니다"
-
-#, fuzzy
-msgid "There are more than {1} entry in this file"
-msgid_plural "There are more than {1} entries in this file"
-msgstr[0] "파일에 항목이 {1}개보다 많습니다"
-
-#, fuzzy
-msgid "It can’t be read"
-msgstr "읽을 수 없습니다"
-
-#. Read an export. A damaged file is refused as a whole; a damaged entry is only left out.
-#, fuzzy
-msgid "Bloodcast can’t read this kind of export. Export your snippets or quicklinks as .json instead"
-msgstr "이런 내보내기 파일은 Bloodcast에서 읽을 수 없습니다. 스니펫이나 퀵링크를 .json으로 내보내세요"
-
-#. Read an export. A damaged file is refused as a whole; a damaged entry is only left out.
+#. Read an export. A damaged file is refused as a whole; a damaged entry is only left out. `words` is its passphrase, or `""`.
 #, fuzzy
 msgid "The file is damaged, or not an export"
 msgstr "파일이 손상되었거나 내보낸 파일이 아닙니다"
@@ -2481,40 +2671,48 @@ msgstr "단축어를 실행합니다"
 msgid "Without a name"
 msgstr "이름 없음"
 
-#, fuzzy
-msgid "It is longer than a snippet can be"
-msgstr "스니펫으로 쓰기에는 너무 깁니다"
+#. What becomes of one that is a file. `files` are the user's own of that kind.
+msgid "Too long for a snippet"
+msgstr "스니펫으로는 너무 깁니다"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #, fuzzy
 msgid "It is in the file twice, and only the first one’s keyword counts"
 msgstr "파일에 두 번 있으며 첫 번째 항목의 키워드만 적용됩니다"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #, fuzzy
 msgid "It is in the file twice"
 msgstr "파일에 두 번 있습니다"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #, fuzzy
 msgid "The name changes to fit a file"
 msgstr "파일 이름에 맞게 이름이 바뀝니다"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #. {1} is a name or a text of the user’s, left as it is: mark
 #, fuzzy
 msgid "Bloodcast pastes {1} as it is written"
 msgstr "Bloodcast는 {1} 부분을 적힌 그대로 붙여넣습니다"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #. {1} is a name or a text of the user’s, left as it is: head_of(clean_name(item.extra), 20u64)
 #, fuzzy
 msgid "Its keyword “{1}” can’t be an alias"
 msgstr "별칭으로 쓸 수 없는 키워드: ‘{1}’"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #, fuzzy
 msgid "Only spaces or line breaks differ"
 msgstr "공백이나 줄바꿈만 다릅니다"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #, fuzzy
 msgid "Can’t be read"
 msgstr "읽을 수 없음"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #, fuzzy
 msgid "Another one in the file has the same name"
 msgstr "파일에 같은 이름의 다른 항목이 있습니다"
@@ -2558,145 +2756,6 @@ msgstr "키워드: ‘{1}’"
 #, fuzzy
 msgid "Without its keyword “{1}”, which is taken"
 msgstr "이미 사용 중인 키워드 ‘{1}’ 제외"
-
-#. What the user has under this name, beside what the import has
-#. {1} is a name or a text of the user’s, left as it is: r.mine_shown
-#, fuzzy
-msgid "Yours: {1}"
-msgstr "내 항목: {1}"
-
-#. What the import has under this name
-#. {1} is a name or a text of the user’s, left as it is: r.shown
-#, fuzzy
-msgid "In the file: {1}"
-msgstr "파일 항목: {1}"
-
-#. Of two texts with one name, take the one from the imported file. Keep it short
-#, fuzzy
-msgid "Use the File’s"
-msgstr "파일 항목 사용"
-
-#. The rows of one kind, and a remark on how many more there are.
-#, fuzzy
-msgid "Keep Both"
-msgstr "둘 다 유지"
-
-#. Of a file that is imported: a row that stands for those not shown yet
-#, fuzzy
-msgid "{1} more entry"
-msgid_plural "{1} more entries"
-msgstr[0] "항목 {1}개 더"
-
-#. The rows of one kind, and a remark on how many more there are.
-#, fuzzy
-msgid "Show More"
-msgstr "더 보기"
-
-#. Not the same choice for every name
-#, fuzzy
-msgid "Different Choices"
-msgstr "항목마다 다름"
-
-#. Beside a choice: what to do with all names that are there already
-#, fuzzy
-msgid "For every name that is taken"
-msgstr "이미 있는 모든 이름에 적용"
-
-#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
-#, fuzzy
-msgid "Cancel"
-msgstr "취소"
-
-#. A button. {1} is how many
-#, fuzzy
-msgid "Import {1}"
-msgstr "{1}개 가져오기"
-
-#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
-#, fuzzy
-msgid "Snippets go into your snippets folder. A keyword becomes an alias, which finds the snippet in Bloodcast but doesn’t expand while you type."
-msgstr "스니펫은 스니펫 폴더에 저장됩니다. 키워드는 별칭이 되어 Bloodcast에서 스니펫을 찾는 데 쓰이며, 입력하는 동안 자동으로 펼쳐지지는 않습니다."
-
-#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
-#, fuzzy
-msgid "Quicklinks go into commands.tsv and open what they name. Scripts and other files that run something are left out."
-msgstr "퀵링크는 commands.tsv에 추가되며 지정된 항목을 엽니다. 스크립트 등 무언가를 실행하는 파일은 제외됩니다."
-
-#. What the import leaves out
-#. {1} is words that are translated as well: std.text.join(p.unused, ", ")
-#, fuzzy
-msgid "Not brought over: {1}."
-msgstr "가져오지 않는 항목: {1}."
-
-#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
-#, fuzzy
-msgid "Import from a File"
-msgstr "파일에서 가져오기"
-
-#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
-#, fuzzy
-msgid "{1}. Nothing is changed yet"
-msgstr "{1}. 아직 변경된 것은 없습니다"
-
-#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
-#, fuzzy
-msgid "You have one with this name"
-msgstr "같은 이름의 항목이 있습니다"
-
-#. It will be imported
-#, fuzzy
-msgid "New"
-msgstr "새 항목"
-
-#. It will not be imported
-#, fuzzy
-msgid "Left out"
-msgstr "제외됨"
-
-#. It is there already and stays
-#, fuzzy
-msgid "Already there"
-msgstr "이미 있음"
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "Snippets and quicklinks"
-msgstr "스니펫과 퀵링크"
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "Choose a .json export of snippets or quicklinks"
-msgstr "스니펫이나 퀵링크를 내보낸 .json 파일을 선택하세요"
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "Import…"
-msgstr "가져오기…"
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "Last import"
-msgstr "마지막 가져오기"
-
-#. A button: undo the import
-#, fuzzy
-msgid "Undo"
-msgstr "되돌리기"
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "Undo the last import?"
-msgstr "마지막 가져오기를 되돌릴까요?"
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "The file is read on this Mac. You see what would change before anything does."
-msgstr "파일은 이 Mac에서만 읽습니다. 무엇이 바뀌는지 먼저 보여 줍니다."
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "The file is read on this computer. You see what would change before anything does."
-msgstr "파일은 이 컴퓨터에서만 읽습니다. 무엇이 바뀌는지 먼저 보여 줍니다."
 
 msgid "The system gave out no key for your copies, so none are kept"
 msgstr "시스템이 복사한 내용을 위한 키를 내주지 않아 아무것도 유지되지 않습니다"
@@ -5160,6 +5219,9 @@ msgstr "앞으로"
 msgid "Minimize"
 msgstr "최소화"
 
+msgid "Passphrase"
+msgstr "암호"
+
 #. Everything that can have an alias or a shortcut. Only the rows in sight are drawn.
 #, fuzzy
 msgid "Find an app, command or action"
@@ -5229,6 +5291,15 @@ msgstr "또는 아무거나 입력하세요"
 #, fuzzy
 msgid "Never saved to disk"
 msgstr "디스크에는 저장되지 않습니다"
+
+#, fuzzy
+msgid "Snippets and quicklinks"
+msgstr "스니펫과 퀵링크"
+
+#. {1} is a name or a text of the user’s, left as it is: FROM_A
+#. {2} is a name or a text of the user’s, left as it is: FROM_B
+msgid "Bring yours along from {1} or {2}"
+msgstr "{1}나 {2}에서 가져오세요"
 
 #. A button: leave the setup out
 #, fuzzy
@@ -6078,6 +6149,7 @@ msgid "{1} more import"
 msgid_plural "{1} more imports"
 msgstr[0] "가져오기 {1}회"
 
+#. The files of one kind, those that can't be read as well.
 #. {1} is a name or a text of the user’s, left as it is: BINDINGS_FILE
 #, fuzzy
 msgid "{1} can’t be read, so nothing is imported"
@@ -6087,19 +6159,10 @@ msgstr "{1} 파일을 읽을 수 없어 아무것도 가져오지 않습니다"
 msgid "There is no home folder"
 msgstr "홈 폴더가 없습니다"
 
-#, fuzzy
-msgid "The snippets folder can’t be read, so nothing is imported"
-msgstr "스니펫 폴더를 읽을 수 없어 아무것도 가져오지 않습니다"
-
 #. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
 msgid "The file can’t be read"
 msgstr "파일을 읽을 수 없습니다"
-
-#. Read what the user chose and show what would happen. Nothing is written.
-#, fuzzy
-msgid "The file is too large to be an export of snippets or quicklinks"
-msgstr "스니펫이나 퀵링크를 내보낸 파일이라기에는 너무 큽니다"
 
 #. {1} is a name or a text of the user’s, left as it is: in_home(config_dir(), home_dir())
 #, fuzzy
@@ -6122,20 +6185,15 @@ msgid "Nothing is chosen"
 msgstr "선택한 항목이 없습니다"
 
 #. Do what was chosen. Either all of it is written, or nothing.
+#. {1} is a name or a text of the user’s, left as it is: k.folder()
 #, fuzzy
-msgid "Could not make the snippets folder, so nothing was imported"
-msgstr "스니펫 폴더를 만들지 못해 아무것도 가져오지 않았습니다"
+msgid "Could not write {1}, so nothing was imported"
+msgstr "{1} 파일에 쓰지 못해 아무것도 가져오지 않았습니다"
 
 #. Do what was chosen. Either all of it is written, or nothing.
 #, fuzzy
 msgid "Could not save a way to undo, so nothing was imported"
 msgstr "되돌리기 정보를 저장하지 못해 아무것도 가져오지 않았습니다"
-
-#. Do what was chosen. Either all of it is written, or nothing.
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "Could not write {1}, so nothing was imported"
-msgstr "{1} 파일에 쓰지 못해 아무것도 가져오지 않았습니다"
 
 #. Do what was chosen. Either all of it is written, or nothing.
 #. {1} is a name or a text of the user’s, left as it is: name

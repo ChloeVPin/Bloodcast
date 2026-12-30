@@ -119,6 +119,7 @@ priv fn push_ids(mut out: Vec<ui.Id>, row: ui.Id, c: Control) {
     match c {
         .Toggle { key, .. } | .Push { key, .. } | .Choose { key, .. } | .Add { key, .. } | .Slide { key, .. } => out.push(row.child(key).child("action"))
         .Keys { target, .. } => out.push(row.child("keys_$target").child("action"))
+        .Secret { key, .. } => out.push(row.child(key).child("words").child("field"))
         .Tick { .. } => {}
     }
 }
@@ -150,7 +151,9 @@ pub fn control_id(s: State, key: str) -> ui.Id {
     let groups = shown_groups(s)
     for i in 0..groups.len() {
         for r in groups[i].rows {
-            if r.controls.any(|c| c is .Push { key: k, .. } && k == key) { return page.index(i).child("card").child("row_${r.key}").child(key).child("action") }
+            let row = page.index(i).child("card").child("row_${r.key}")
+            if r.controls.any(|c| c is .Push { key: k, .. } && k == key) { return row.child(key).child("action") }
+            if r.controls.any(|c| c is .Secret { key: k, .. } && k == key) { return row.child(key).child("words").child("field") }
         }
     }
     ui.Id.none()
@@ -181,6 +184,7 @@ pub fn follow_keyboard(mut s: State, mut w: ui.Scene<Msg>, by_key: bool) {
     s.pane.touch.roll = 0.0
     let was = s.pane.focus
     let now = w.focused()
+    if s.pane.importing.locked.len() > 0u64 { s.pane.importing.caret = if w.eph.caret is .Some(c) { c.at.to_u64() / 3u64 } else { std.text.char_count(s.pane.importing.words) } }
     // What the pointer holds, and a button with an open menu, need the keyboard for that long.
     if now != was && (!w.pressed().is_none() || s.pane.touch.popup.key.len() > 0u64) { return }
     let takes = by_key || (now == to && !to.is_none()) || s.pane.recording || now == pages_id() || now == table_id() || w.field_route(now) is .Some(_)
@@ -395,7 +399,7 @@ priv fn glass_button(mut v: ui.View<Msg>, s: State, t: Tones, label: str, what: 
 /// The groups on the page now: what a search finds, or what is about to be imported, or else its own.
 priv fn shown_groups(s: State) -> Vec<FormGroup> {
     if s.pane.find.trim().len() > 0u64 { return said_groups(s, found_settings(s)) }
-    said_groups(s, if s.pane.page is .Search && s.pane.importing.rows.len() > 0u64 { import_groups(s.pane.importing) } else { page_groups(s, s.pane.page) })
+    said_groups(s, if s.pane.page is .Search && s.pane.importing.shows() { import_groups(s.pane.importing) } else { page_groups(s, s.pane.page) })
 }
 
 /// The groups of a page, one card each. They scroll under the header.
@@ -496,6 +500,10 @@ priv fn draw_control(mut v: ui.View<Msg>, s: State, t: Tones, c: Control, title:
         .Add { key, label, choices, split } => menu_control(mut v, s, t, key, label, choices, split)
         .Slide { key, value } => slider_control(mut v, s, t, key, title, value, 170.0)
         .Keys { target, caps } => keys_control(mut v, s, t, target, caps, 0.0)
+        .Secret { key, value } => field_control(mut v, t, key, s.tongue.say("Passphrase"), "•".repeat(std.text.char_count(value)), s.marked, 170.0, false, |move text| .Pane(.Import(.Words(move text)))) { mut v =>
+            v.on_key(ui.KeyIn.Escape, ui.Mods {}, .Pane(.Import(.Cancel)))
+            v.on_key(ui.KeyIn.Enter, ui.Mods {}, .Pane(.Import(.Unlock)))
+        }
         .Tick { .. } => {}
     }
 }

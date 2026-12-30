@@ -147,8 +147,12 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `offered.blood` | The extensions from the marketplace’s list that are offered where a search finds little |
 | `extension_reading.blood` | Reads those that are installed, a few at every turn once the first picture is there |
 | `talk.blood` | What an extension is told, what it wants first, what it may have, and when it is asked again |
-| `imports.blood` | Importing snippets and quicklinks: reading, what becomes of each, the preview |
+| `imports.blood` | Importing snippets, quicklinks, notes and commands: reading a file, and what becomes of each entry |
+| `import_page.blood` | The preview of an import in Settings, and the rows that start one or an export |
 | `undo.blood` | Writing an import, and undoing it |
+| `locked.blood` | Opening a file that is locked with a passphrase, and locking one |
+| `backups.blood` | Files that hold the whole setup of another launcher |
+| `exports.blood` | Files that another launcher can import |
 
 ### src/settings
 

@@ -132,10 +132,13 @@ static bool ask_program(char *const *argv) {
     return true;
 }
 
+// What an export can be called.
+#define EXPORTS "*.json *.rayconfig *.tinycast"
+
 static void without_portal(void) {
     char *title = for_folder ? W("Add Folder") : W("Import from a File"), *over = bloodcast_format("--title=%s", title);
-    char *const zenity[] = { "zenity", "--file-selection", over, for_folder ? "--directory" : "--file-filter=*.json", NULL };
-    char *const kdialog[] = { "kdialog", "--title", title, for_folder ? "--getexistingdirectory" : "--getopenfilename", (char *)bloodcast_home(), for_folder ? NULL : "*.json", NULL };
+    char *const zenity[] = { "zenity", "--file-selection", over, for_folder ? "--directory" : "--file-filter=" EXPORTS, NULL };
+    char *const kdialog[] = { "kdialog", "--title", title, for_folder ? "--getexistingdirectory" : "--getopenfilename", (char *)bloodcast_home(), for_folder ? NULL : EXPORTS, NULL };
     bool kde = bloodcast_desktop() == DESKTOP_KDE;
     if (from_chooser < 0 && !ask_program(kde ? kdialog : zenity) && !ask_program(kde ? zenity : kdialog)) tell("no_chooser", "");
     free(title), free(over);
@@ -187,18 +190,22 @@ static void add_option(DBusMessageIter *list, const char *key, const char *signa
 
 static void fill_text(DBusMessageIter *value, const char *text) { dbus_message_iter_append_basic(value, DBUS_TYPE_STRING, &text); }
 
-// One filter: its name, and the patterns that belong to it.
-static void fill_filters(DBusMessageIter *value, const char *pattern) {
+// One filter: its name, and the patterns that belong to it, which are the same.
+static void fill_filters(DBusMessageIter *value, const char *all) {
     DBusMessageIter filters, filter, patterns, one;
     uint32_t glob = 0;
     dbus_message_iter_open_container(value, DBUS_TYPE_ARRAY, "(sa(us))", &filters);
     dbus_message_iter_open_container(&filters, DBUS_TYPE_STRUCT, NULL, &filter);
-    dbus_message_iter_append_basic(&filter, DBUS_TYPE_STRING, &pattern);
+    dbus_message_iter_append_basic(&filter, DBUS_TYPE_STRING, &all);
     dbus_message_iter_open_container(&filter, DBUS_TYPE_ARRAY, "(us)", &patterns);
-    dbus_message_iter_open_container(&patterns, DBUS_TYPE_STRUCT, NULL, &one);
-    dbus_message_iter_append_basic(&one, DBUS_TYPE_UINT32, &glob);
-    dbus_message_iter_append_basic(&one, DBUS_TYPE_STRING, &pattern);
-    dbus_message_iter_close_container(&patterns, &one);
+    char *some = strdup(all), *rest = some;
+    for (const char *pattern; (pattern = strsep(&rest, " "));) {
+        dbus_message_iter_open_container(&patterns, DBUS_TYPE_STRUCT, NULL, &one);
+        dbus_message_iter_append_basic(&one, DBUS_TYPE_UINT32, &glob);
+        dbus_message_iter_append_basic(&one, DBUS_TYPE_STRING, &pattern);
+        dbus_message_iter_close_container(&patterns, &one);
+    }
+    free(some);
     dbus_message_iter_close_container(&filter, &patterns);
     dbus_message_iter_close_container(&filters, &filter);
     dbus_message_iter_close_container(value, &filters);
@@ -238,7 +245,7 @@ static void choose(bool folder) {
     dbus_message_iter_open_container(&all, DBUS_TYPE_ARRAY, "{sv}", &list);
     add_option(&list, "handle_token", "s", fill_text, name);
     if (folder) add_option(&list, "directory", "b", fill_yes, NULL);
-    else add_option(&list, "filters", "a(sa(us))", fill_filters, "*.json");
+    else add_option(&list, "filters", "a(sa(us))", fill_filters, EXPORTS);
     dbus_message_iter_close_container(&all, &list);
     bloodcast_ask(bus, call, 10000, portal_answered, NULL);
     free(name), free(us), free(parent), free(title);
@@ -246,5 +253,15 @@ static void choose(bool folder) {
 
 // Has the user choose the file to import. It comes as "import_file".
 void bloodcast_form_choose_export(void) { choose(false); }
+// The window that Bloodcast draws asks for the passphrase of one itself.
+void bloodcast_form_ask_words(const uint8_t *name, size_t len, uint64_t wrong) { (void)name, (void)len, (void)wrong; }
+// Only macOS can unpack a backup made of files. This tells `read_backup` so.
+uint64_t bloodcast_backup_files(const uint8_t *file, size_t len, uint8_t *out, size_t cap) {
+    (void)file, (void)len;
+    const char told[] = "elsewhere";
+    if (cap < sizeof told) return 0;
+    memcpy(out, told, sizeof told - 1);
+    return sizeof told - 1;
+}
 // The same for a folder whose files are never shown, as "leave_out".
 void bloodcast_form_choose_folder(void) { choose(true); }

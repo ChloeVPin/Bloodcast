@@ -1,10 +1,10 @@
-/// Bringing over snippets and quicklinks that another launcher exports as plain JSON. The file is read on this Mac,
-/// what would happen is shown first, and nothing of the user's changes until they say so. Writing and undoing
-/// are in `undo.blood`.
+/// Bringing over what another launcher exports. The file is read on this computer, what would happen is shown first, and
+/// nothing of the user's changes until they say so. `locked.blood` opens the files, `backups.blood` reads those with more
+/// than one kind of thing in them, `import_page.blood` shows what they hold, and writing and undoing are in `undo.blood`.
 namespace bloodcast
 
-/// Real exports are far smaller. This keeps a wrong file from filling the memory.
-const MAX_EXPORT: u64 = 20000000
+/// A whole setup holds the pictures that were copied, too. This keeps a wrong file from filling the memory.
+const MAX_EXPORT: u64 = 256000000
 priv const MAX_ITEMS: u64 = 2000
 priv const MAX_LINK: u64 = 8000
 /// Snippet names become file names, which macOS limits.
@@ -16,6 +16,21 @@ pub const MOST_ROWS: u64 = 100
 pub enum ExportKind {
     Snippets
     Links
+    Notes
+    /// Commands for the shell. Each becomes a script.
+    Scripts
+}
+
+/// The folder that has a file for each of them, or `""`.
+pub fn ExportKind.folder(k: ExportKind) -> str { match k { .Snippets => "snippets", .Notes => "notes", .Scripts => "scripts", .Links => "" } }
+pub fn ExportKind.ending(k: ExportKind) -> str { if k is .Scripts { ".sh" } else { ".md" } }
+/// What its line in `bindings.tsv` would begin with.
+pub fn ExportKind.mark(k: ExportKind) -> str { match k { .Snippets => "snip:", .Notes => "note:", .Scripts => SCRIPT_KEY, .Links => "cmd:" } }
+
+/// What the file `name` in that folder is called, or `""` when it is none of them.
+pub fn ExportKind.called(k: ExportKind, name: str) -> str {
+    if !(k is .Scripts) { return snippet_name(name) }
+    if name.starts_with(".") { "" } else { std.text.strip_suffix(name, ".sh") ?? "" }
 }
 
 /// One entry of the export, as it was written.
@@ -29,12 +44,24 @@ pub struct Exported {
     pub bad: str = ""
     /// What its file name has in common with others that the disk takes for the same, see `Native.name_key`.
     pub key: str = ""
+    /// It stays out until the user takes it, for the reason in `why`.
+    pub off: bool = false
+    pub why: str = ""
+}
+
+/// Everything of one kind in a file.
+pub struct Pile {
+    pub kind: ExportKind
+    pub items: Vec<Exported>
 }
 
 pub enum Export {
     Bad(str)
-    /// `unused` names the fields that Bloodcast has no use for.
-    Read { kind: ExportKind, items: Vec<Exported>, unused: Vec<str> }
+    /// It is locked: nobody was asked for the passphrase yet, or this is not it.
+    Asks
+    Wrong
+    /// `unused` names the fields that Bloodcast has no use for. `whole` says that the file holds much more than this.
+    Read { found: Vec<Pile>, unused: Vec<str>, whole: bool }
 }
 
 @derive(Copy, Eq, Show)
@@ -93,6 +120,14 @@ pub struct Known {
     pub aliases: Vec<(str, str)> = []
 }
 
+/// Everything of one kind that is about to be imported.
+pub struct Batch {
+    pub kind: ExportKind = .Snippets
+    pub items: Vec<Exported> = []
+    pub rows: Vec<ImportRow> = []
+    pub known: Known = Known {}
+}
+
 /// The Import page.
 pub struct Importing {
     /// The user wants to choose a file.
@@ -100,11 +135,16 @@ pub struct Importing {
     /// The file that was chosen and not read yet.
     pub path: str = ""
     pub file: str = ""
-    pub kind: ExportKind = .Snippets
-    pub items: Vec<Exported> = []
+    pub parts: Vec<Batch> = []
     pub unused: Vec<str> = []
-    pub rows: Vec<ImportRow> = []
-    pub known: Known = Known {}
+    pub whole: bool = false
+    /// The file that waits for its passphrase, what is typed for that, and whether another one was wrong.
+    pub locked: str = ""
+    pub words: str = ""
+    pub wrong: bool = false
+    /// How many letters of it are in front of the caret.
+    pub caret: u64 = 0
+    pub want_export: bool = false
     /// How many rows of a kind are shown.
     pub most: u64 = MOST_ROWS
     pub want_run: bool = false
@@ -121,7 +161,7 @@ pub struct Importing {
 
 priv const LOST: str = "\u{FFFD}"
 
-priv fn text_field(item: std.json.Cursor, key: str) -> Option<str> {
+pub fn text_field(item: std.json.Cursor, key: str) -> Option<str> {
     let got: Option<str> = try { item.opt_str(key)? } catch { std.json.Bad { .. } => .None }
     let .Some(text) = got else { return .None }
     // Half a character reads as this sign. It may only stand for itself.
@@ -188,18 +228,22 @@ priv fn read_items(text: str) -> Export fails { std.json.Bad } {
         if item.kind()? is .Object { note_unused(item, used, mut unused)? }
         items.push(if item.kind()? is .Object { read_item(item, found) } else { Exported { name: "", bad: "It can’t be read" } })
     }
-    .Read { kind: found, items: move items, unused: move unused }
+    .Read { found: [Pile { kind: found, items: move items }], unused: move unused, whole: false }
 }
 
-/// Read an export. A damaged file is refused as a whole; a damaged entry is only left out.
-pub fn read_export(bytes: [u8]) -> Export {
+/// Read an export. A damaged file is refused as a whole; a damaged entry is only left out. `words` is its passphrase, or `""`.
+pub fn read_export(bytes: [u8], words: str) -> Export {
     if bytes.len() == 0u64 { return .Bad("The file is empty") }
-    let zipped = bytes.len() > 2u64 && bytes[0] == 0x1Fu8 && bytes[1] == 0x8Bu8
-    let text = std.text.from_utf8_slice(bytes) ?? ""
-    if zipped || text.starts_with("RAYCFG") { return .Bad("Bloodcast can’t read this kind of export. Export your snippets or quicklinks as .json instead") }
-    if text.len() == 0u64 { return .Bad("This is not a snippet or quicklink export") }
-    let body = if text.starts_with("\u{FEFF}") { text[3u64..].clone() } else { text }
-    try { read_items(body)? } catch { std.json.Bad { .. } => .Bad("The file is damaged, or not an export") }
+    match open_locked(bytes, words) {
+        .Asks => .Asks
+        .Wrong => .Wrong
+        .Bad(why) => .Bad(why.clone())
+        .Text(text) => {
+            let body = std.text.strip_prefix(text, "\u{FEFF}") ?? text.clone()
+            if object_in(body) is .Some(all) { return read_setup(all) }
+            try { read_items(body)? } catch { std.json.Bad { .. } => .Bad("The file is damaged, or not an export") }
+        }
+    }
 }
 
 // Names and addresses
@@ -484,14 +528,15 @@ priv fn keep_same(mut row: ImportRow, mine: str) {
     row.mine = mine.clone()
 }
 
-priv fn plan_snippet(item: Exported, own: Own, mut names: Names) -> ImportRow {
+/// What becomes of one that is a file. `files` are the user's own of that kind.
+priv fn plan_file(kind: ExportKind, item: Exported, files: Vec<OwnSnippet>, mut names: Names) -> ImportRow {
     if item.body.trim().len() == 0u64 { return left_out(item.name, item.body, "It has no text") }
-    if item.body.len() > 1000000u64 { return left_out(item.name, "", "It is longer than a snippet can be") }
+    if item.body.len() > 1000000u64 { return left_out(item.name, "", "Too long for a snippet") }
     let name = file_name_of(item.name)
     let row = ImportRow { name, key: key_of(name, item.key), body: item.body.clone() }
     if names.is_again(row.key, row.body) { return left_out(item.name, item.body, if item.extra.len() > 0u64 { "It is in the file twice, and only the first one’s keyword counts" } else { "It is in the file twice" }) }
     if row.name != item.name { also(mut row.note, "The name changes to fit a file") }
-    let mark = unknown_mark(item.body)
+    let mark = if kind is .Snippets { unknown_mark(item.body) } else { "" }
     if mark.len() > 0u64 { also(mut row.note, "Bloodcast pastes $mark as it is written") }
     if item.extra.len() > 0u64 {
         row.word = alias_of(item.extra)
@@ -501,15 +546,15 @@ priv fn plan_snippet(item: Exported, own: Own, mut names: Names) -> ImportRow {
         }
     }
     if (names.taken.get(row.key) ?? Option.None) is .Some(i) {
-        let mine = snippet_name(own.snippets[i].file)
-        if own.snippets[i].text is .Some(t) {
+        let mine = kind.called(files[i].file)
+        if files[i].text is .Some(t) {
             if t == item.body {
                 keep_same(mut row, mine)
                 // Its keyword may still be missing.
                 if row.word.len() > 0u64 { row.choice = .Add }
                 return row
             }
-            clash(mut row, mut names, mine, t, own.snippets[i].file)
+            clash(mut row, mut names, mine, t, files[i].file)
             let (a, b) = apart(t, item.body)
             row.mine_shown = a.clone()
             row.shown = b.clone()
@@ -581,7 +626,7 @@ pub fn bound_in(text: str) -> Vec<(str, str)> {
 
 pub fn known_of(kind: ExportKind, own: Own) -> Known {
     if kind is .Links { return Known { names: [name_key(c.entry.name) for c in own_commands(own.commands)] } }
-    Known { names: [key_of(snippet_name(o.file), o.key) for o in own.snippets], aliases: bound_in(own.bindings) }
+    Known { names: [key_of(kind.called(o.file), o.key) for o in own.files(kind)], aliases: bound_in(own.bindings) }
 }
 
 /// Work out what follows from the choices: under which name each entry goes in, and who gets which alias. Only
@@ -630,7 +675,10 @@ pub fn plan_import(kind: ExportKind, items: Vec<Exported>, own: Own) -> Vec<Impo
     let known = known_of(kind, own)
     for i in 0..known.names.len() { names.take(known.names[i], .Some(i)) }
     for item in items {
-        rows.push(if item.bad.len() > 0u64 { left_out(item.name, item.body, item.bad) } else if kind is .Snippets { plan_snippet(item, own, mut names) } else { plan_link(item, commands, mut names) })
+        let row = if item.bad.len() > 0u64 { left_out(item.name, item.body, item.bad) } else if kind is .Links { plan_link(item, commands, mut names) } else { plan_file(kind, item, own.files(kind), mut names) }
+        also(mut row.note, item.why)
+        if (item.off || kind is .Scripts) && row.fate is .New { row.choice = .Leave }
+        rows.push(row)
     }
     // What the export holds as it is there already stays, so another one of that name can't replace it.
     let kept: Set<str> = Set.new<str>()
@@ -722,13 +770,14 @@ pub fn changes_of(kind: ExportKind, rows: Vec<ImportRow>, own: Own) -> Vec<Chang
     for b in bound_in(own.bindings) { bound.insert(b.0.clone(), true) }
     end_line(mut bindings)
     let named = false
+    let folder = kind.folder()
     for r in rows {
         if !counts(r) { continue }
         if r.choice is .Replace {
             if r.place.len() == 0u64 { continue }
-            out.push(ChangedFile { name: "snippets/${r.place}", had: true, before: r.mine_body.clone(), after: r.body.clone() })
+            out.push(ChangedFile { name: "$folder/${r.place}", had: true, before: r.mine_body.clone(), after: r.body.clone() })
         } else if !(r.fate is .Same) {
-            out.push(ChangedFile { name: "snippets/${r.to}.md", had: false, before: "", after: r.body.clone() })
+            out.push(ChangedFile { name: "$folder/${r.to}${kind.ending()}", had: false, before: "", after: r.body.clone() })
         }
         if r.alias.len() == 0u64 { continue }
         let target = "snip:${r.to}"
@@ -737,157 +786,4 @@ pub fn changes_of(kind: ExportKind, rows: Vec<ImportRow>, own: Own) -> Vec<Chang
     }
     if named { out.push(ChangedFile { name: BINDINGS_FILE, had: own.had_bindings, before: own.bindings.clone(), after: bindings }) }
     out
-}
-
-// The window
-
-/// What the user did on the page.
-@derive(Eq)
-pub enum ImportMsg {
-    ChooseFile
-    Read(str)
-    Pick { row: u64, choice: Choice }
-    /// The same for every name that is taken.
-    PickAll(Choice)
-    More
-    Run
-    Cancel
-}
-
-priv fn may_replace(r: ImportRow) -> bool { r.fate is .Clash && r.place.len() > 0u64 }
-
-pub fn update_import(mut p: Importing, move msg: ImportMsg) {
-    let choice_made = msg is .Pick { .. } | .PickAll(_)
-    match move msg {
-        .ChooseFile => p.want_file = true,
-        .Read(path) => p.path = path,
-        .Pick { row, choice } => {
-            if row >= p.rows.len() { return }
-            let fits = match p.rows[row].fate {
-                .New => choice is .Leave | .Add
-                .Clash => choice is .Leave | .Both || (choice is .Replace && may_replace(p.rows[row]))
-                .Same => p.rows[row].word.len() > 0u64 && choice is .Leave | .Add
-                .Skipped => false
-            }
-            if fits { p.rows[row].choice = choice }
-        }
-        .PickAll(choice) => for i in 0..p.rows.len() {
-            if p.rows[i].fate is .Clash && (choice is .Leave | .Both || (choice is .Replace && may_replace(p.rows[i]))) { p.rows[i].choice = choice }
-        }
-        .More => p.most += MOST_ROWS,
-        .Run => p.want_run = p.rows.len() > 0u64,
-        .Cancel => {
-            p.items.clear()
-            p.rows.clear()
-        }
-    }
-    if choice_made { settle(p.kind, mut p.rows, p.known) }
-}
-
-priv fn choice_word(c: Choice) -> str {
-    match c {
-        .Leave => "leave"
-        .Add => "add"
-        .Replace => "replace"
-        .Both => "both"
-    }
-}
-
-pub fn choice_of(word: str) -> Option<Choice> {
-    match word {
-        "leave" => .Some(.Leave)
-        "replace" => .Some(.Replace)
-        "both" => .Some(.Both)
-        _ => .None
-    }
-}
-
-priv fn row_sub(p: Importing, r: ImportRow) -> str {
-    let parts: Vec<str> = []
-    if r.fate is .Clash && r.mine_shown.len() + r.shown.len() > 0u64 {
-        parts.push("Yours: ${r.mine_shown}")
-        parts.push("In the file: ${r.shown}")
-    } else {
-        parts.push(if p.kind is .Snippets { preview_of(r.body) } else if r.fate is .Skipped { one_line(r.body, 400u64) } else { command_shown(r.body) })
-    }
-    if r.alias.len() > 0u64 { parts.push("Alias “${r.alias}”") }
-    parts.push(r.said.clone())
-    parts.push(r.note.clone())
-    parts.retain(|x| x.len() > 0u64)
-    std.text.join(parts, " · ")
-}
-
-/// Whether the alias can still be brought to an entry that is there already.
-priv fn lacks_alias(p: Importing, r: ImportRow) -> bool {
-    if !(r.fate is .Same) || r.word.len() == 0u64 { return false }
-    let target = "snip:${r.mine}"
-    p.known.aliases.find_index(|a| (a.0 == target && a.1.len() > 0u64) || name_key(a.1) == name_key(r.word)) is .None
-}
-
-/// The rows of one kind, and a remark on how many more there are.
-priv fn rows_of(p: Importing, fate: Fate, title: str, foot: str) -> FormGroup {
-    let rows: Vec<FormRow> = []
-    let left: u64 = 0
-    for i in 0..p.rows.len() {
-        let r = p.rows[i]
-        if r.fate != fate { continue }
-        if rows.len() >= p.most {
-            left += 1u64
-            continue
-        }
-        let controls: Vec<Control> = match fate {
-            .New => [Control.Toggle { key: "import_add:$i", on: r.choice is .Add }]
-            .Clash => {
-                let choices: Vec<(str, str)> = [("leave", "Keep Mine")]
-                if may_replace(r) { choices.push(("replace", "Use the File’s")) }
-                choices.push(("both", "Keep Both"))
-                [Control.Choose { key: "import_pick:$i", value: choice_word(r.choice), choices }]
-            }
-            .Same => if lacks_alias(p, r) { [Control.Toggle { key: "import_add:$i", on: r.choice is .Add }] } else { [] }
-            .Skipped => []
-        }
-        rows.push(FormRow { key: "import_row:$i:${r.name}", title: r.name.clone(), sub: row_sub(p, r), controls })
-    }
-    let n = rows.len() + left
-    let many = left
-    if left > 0u64 { rows.push(FormRow { key: "import_more_${fate_count(p.rows, fate)}", title: if many == 1u64 { "1 more entry" } else { "$many more entries" }, controls: [button("import_more", "Show More")] }) }
-    FormGroup { title: "$title ($n)", rows, foot: foot.clone() }
-}
-
-priv fn all_clashes(p: Importing) -> FormGroup {
-    let first: Option<Choice> = .None
-    let mixed = false
-    for r in p.rows {
-        if !(r.fate is .Clash) { continue }
-        if first is .Some(c) { if c != r.choice { mixed = true } } else { first = .Some(r.choice) }
-    }
-    let choices: Vec<(str, str)> = [("leave", "Keep Mine"), ("replace", "Use the File’s"), ("both", "Keep Both")]
-    if mixed { choices.push(("mixed", "Different Choices")) }
-    FormGroup { rows: [FormRow { key: "import_all", title: "For every name that is taken", controls: [Control.Choose { key: "import_all", value: if mixed { "mixed" } else { choice_word(first ?? .Leave) }, choices }] }] }
-}
-
-/// What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
-pub fn import_groups(p: Importing) -> Vec<FormGroup> {
-    let n = chosen_count(p.rows)
-    let word = if p.kind is .Snippets { "snippet" } else { "quicklink" }
-    let ends: Vec<Control> = [button("import_cancel", "Cancel")]
-    if n > 0u64 { ends.push(button("import_run", "Import $n")) }
-    let foot = if p.kind is .Snippets { "Snippets go into your snippets folder. A keyword becomes an alias, which finds the snippet in Bloodcast but doesn’t expand while you type." } else { "Quicklinks go into commands.tsv and open what they name. Scripts and other files that run something are left out." }
-    if p.unused.len() > 0u64 { foot.push(" Not brought over: ${std.text.join(p.unused, ", ")}.") }
-    let out: Vec<FormGroup> = [FormGroup { title: "Import from a File", rows: [FormRow { key: "import_file", title: p.file.clone(), sub: "${count_of(p.rows.len(), word)}. Nothing is changed yet", controls: ends }], foot }]
-    let clashes = fate_count(p.rows, .Clash)
-    if clashes > 1u64 { out.push(all_clashes(p)) }
-    if clashes > 0u64 { out.push(rows_of(p, .Clash, "You have one with this name", "")) }
-    if fate_count(p.rows, .New) > 0u64 { out.push(rows_of(p, .New, "New", "")) }
-    if fate_count(p.rows, .Skipped) > 0u64 { out.push(rows_of(p, .Skipped, "Left out", "")) }
-    if fate_count(p.rows, .Same) > 0u64 { out.push(rows_of(p, .Same, "Already there", "")) }
-    out
-}
-
-/// The way in, on the Search page.
-pub fn import_entry(s: State) -> FormGroup {
-    let p = s.pane.importing
-    let rows: Vec<FormRow> = [FormRow { key: "import", title: "Snippets and quicklinks", sub: "Choose a .json export of snippets or quicklinks", also: "raycast import json", controls: [button("import", "Import…")] }]
-    if p.last.len() > 0u64 { rows.push(asking_row(s, .UndoImport, FormRow { key: "import_last", title: "Last import", sub: p.last.clone(), also: "raycast undo" }, "Undo", "Undo the last import?", "Undo")) }
-    FormGroup { title: "Import from a File", rows, foot: "The file is read on ${this_os().pick("this Mac", "this computer")}. You see what would change before anything does." }
 }

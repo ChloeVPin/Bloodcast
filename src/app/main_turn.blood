@@ -308,9 +308,10 @@ priv fn turn_draw(mut s: State, mut p: PaletteWindow, mut panes: Vec<SettingsWin
 }
 
 // What was done in the settings window, and its end.
-priv fn turn_window(mut s: State, mut p: PaletteWindow, mut panes: Vec<SettingsWindow>) needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys.Env } {
+priv fn turn_window(mut s: State, mut p: PaletteWindow, mut panes: Vec<SettingsWindow>) needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys.Env, std.sys.Random } {
     let _ = poll_pane(mut s)
     poll_import(mut s)
+    poll_export(mut s)
     if s.pane.leave {
         s.pane.leave = false
         if s.pane.close && !p.visible && Native.flow_came() == 1u64 {

@@ -404,11 +404,11 @@ fn check_settings(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
             let _ = Native.form_press("switch:import_add:1")
         }
         38 => {
-            expect(mut c, "a switch in the preview leaves an entry out", s.pane.importing.rows[1].choice is .Leave && chosen_count(s.pane.importing.rows) == 1u64)
+            expect(mut c, "a switch in the preview leaves an entry out", s.pane.importing.parts[0].rows[1].choice is .Leave && all_chosen(s.pane.importing) == 1u64)
             let _ = Native.form_press("push:import_cancel")
         }
         39 => {
-            expect(mut c, "Cancel leaves the preview", s.pane.importing.rows.len() == 0u64)
+            expect(mut c, "Cancel leaves the preview", !s.pane.importing.shows())
             save_window(mut c, "15-import-undo", true)
             let _ = Native.form_press("push:import_undo")
         }
@@ -579,15 +579,22 @@ priv const OTHER_APP: str = "/System/Applications/Calculator.app"
 
 /// A preview as Settings shows it after a file was chosen. Nothing here is read from the user's files.
 fn made_up_import(mut s: State) {
-    let p = Importing { file: "Quicklinks.json", kind: .Links, last: "2 snippets from Snippets.json", looked: true }
-    p.items = [
+    let p = Importing { file: "Setup.rayconfig", last: "2 entries from Snippets.json", looked: true }
+    let links = Batch { kind: .Links }
+    links.items = [
         Exported { name: "GitHub", body: "https://github.com/explore" }
         Exported { name: "DuckDuckGo", body: "https://duckduckgo.com/?q={argument}" }
         Exported { name: "Long", body: "https://example.com/a/long/address/that/goes/on/over/more/than/one/line/so/that/it/has/to/wrap?and=on&then=some", extra: "Safari" }
         Exported { name: "Paste into a search", body: "https://example.com/{browser-tab}" }
     ]
     let own = Own { commands: "GitHub\turl\thttps://github.com\n" }
-    p.known = known_of(.Links, own)
-    p.rows = plan_import(.Links, p.items, own)
+    links.known = known_of(.Links, own)
+    links.rows = plan_import(.Links, links.items, own)
+    // One kind more, as a whole setup brings it: a command that stays out until it is turned on.
+    let scripts = Batch { kind: .Scripts, items: [Exported { name: "Empty the Cache", body: "#!/bin/zsh -l\nrm -rf ~/.cache/made-up\n" }] }
+    scripts.known = known_of(.Scripts, own)
+    scripts.rows = plan_import(.Scripts, scripts.items, own)
+    p.parts = [move links, move scripts]
+    p.whole = true
     s.pane.importing = move p
 }

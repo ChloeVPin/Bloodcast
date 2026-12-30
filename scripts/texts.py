@@ -56,7 +56,7 @@ NOT_THESE = {"emoji_data.blood", "chinese.blood", "romanian.blood", "zone_rules.
     "habits.blood", "past.blood", "search.blood", "apple.blood:LIST_SHORTCUTS", "meaning.blood:SPEECH_PARTS", "native.blood"}
 SKIP = re.compile(r"""(?x)^(
     account.blood:(token_ask|\w+_request) |
-    actions.blood:open_name | asking.blood:(conclude|command_template|asked_for) | bases.blood:(?!base_answer).* |
+    actions.blood:open_name | backups.blood:ask_line | exports.blood:(EXPORT_NAME|README_NAME|BOX_NAME|snippet_list|link_list|setup_text) | import_page.blood:FROM_[AB] | asking.blood:(conclude|command_template|asked_for) | bases.blood:(?!base_answer).* |
     bindings.blood:(BINDINGS_HEAD|bindings_head|is_target) | bookmarks.blood:(MOZ_MARK|FIREFOX_\w+|made_up_\w+|read_bookmarks) | events.blood:(NEXT_WORDS|CALLS|made_up_events|read_events|is_call|call_in) |
     calc.blood:(?!quick|angle_note).* | currency.blood:(RATES_\w+|\w+_MONEY|MONEY_SIGNS|rate_of|parse_rates|write_rates) |
     dates.blood:(LENGTHS|COUNTED|MONTHS|WEEKDAYS|HOLIDAYS|DAY_LEADS) | files.blood:.* | filing.blood:filing_script | trash.blood:trash_script |
@@ -85,7 +85,6 @@ WHOLE = {
     "{1} is getting ready to read them. The first time takes about a minute": (1, ["macOS", "Tesseract"]),
     "{1} refused {2}. Type another one": (1, ["macOS", "Your desktop"]),
     "{1} uses {2} itself. Type another one": (1, ["macOS", "Your desktop"]),
-    "The file is read on {1}. You see what would change before anything does.": (1, ["this Mac", "this computer"]),
     "It is not a file on {1}": (1, ["this Mac", "this computer"]),
     "Gets rates from Frankfurter once a day. What you type stays on this {1}": (1, ["Mac", "computer"]),
     "{1} can’t open a “{2}” link": (1, ["macOS", "Your desktop"]),

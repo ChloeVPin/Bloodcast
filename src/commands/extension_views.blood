@@ -335,25 +335,28 @@ pub fn secret_question(s: State) -> bool { is_extending(s) && is_asking(s) && qu
 /// Only bullets go into the field, including its selection and what a copy of it would give.
 pub fn search_text(s: State) -> str { if secret_question(s) { "•".repeat(std.text.char_count(s.query)) } else { s.query.clone() } }
 
-/// The editor sends the whole changed field. Keep the unseen letters on either side of the edit.
-fn secret_edit(s: State, text: str) -> str {
+fn secret_edit(s: State, text: str) -> str { masked_edit(s.query, text, s.extending.view.caret) }
+
+/// The editor sends the whole changed field. Keep the unseen letters of `was` on either side of the edit. Before it, `caret` letters
+/// were in front of the caret.
+pub fn masked_edit(was: str, text: str, caret: u64) -> str {
     if !text.contains("•") { return text.clone() }
     let old: Vec<u64> = []
-    for (at, _) in s.query.char_indices() { old.push(at) }
+    for (at, _) in was.char_indices() { old.push(at) }
     let count = old.len()
-    old.push(s.query.len())
+    old.push(was.len())
     let left: u64 = 0
     let right: u64 = 0
     while left < count && text[left * 3u64..].starts_with("•") { left += 1u64 }
     if left * 3u64 == text.len() && left < count {
         // Deleting among identical bullets: the position of the caret tells which one.
         let kept = left
-        left = if s.extending.view.caret <= count && s.extending.view.caret > count - kept { s.extending.view.caret - (count - kept) } else { 0u64 }
+        left = if caret <= count && caret > count - kept { caret - (count - kept) } else { 0u64 }
         right = kept - left
     } else {
         while right + left < count && text[0u64..text.len() - right * 3u64].ends_with("•") { right += 1u64 }
     }
-    "${s.query[0u64..old[left]]}${text[left * 3u64..text.len() - right * 3u64]}${s.query[old[count - right]..]}"
+    "${was[0u64..old[left]]}${text[left * 3u64..text.len() - right * 3u64]}${was[old[count - right]..]}"
 }
 
 fn search_field(mut v: ui.View<Msg>, s: State, font: ui.Font, spec: ui.FieldSpec) {

@@ -57,7 +57,7 @@ test "every import can be undone, the last one first" {
         run_undo(mut p)
         assert !p.said_bad && p.last.contains("1 more import") && file_now("snippets/Address.md") == "1 Example Street\n"
         run_undo(mut p)
-        assert file_now("commands.tsv") == first && p.last == "1 quicklink from export.json"
+        assert file_now("commands.tsv") == first && p.last == "1 entry from export.json"
         // A new import after an undo goes on top of the rest.
         let _ = imported(LINKS, .Leave)
         for _ in 0..2u64 { run_undo(mut p) }
@@ -74,7 +74,7 @@ test "an import that fails leaves the ones before it to be undone" {
         let before = all_files()
         let p = previewed(SNIPPETS)
         // Something is there by now that the preview did not know.
-        let files = changes_of(.Snippets, p.rows, read_files())
+        let files = changes_of(.Snippets, rows_now(p), read_files())
         files.push(ChangedFile { name: "snippets/Address.md", had: false, before: "", after: "2" })
         assert put_all(files) is .TakenBack(_) && all_files() == before
         let q = Importing {}
@@ -92,7 +92,7 @@ test "an undo file that makes no sense is never written over" {
             lay_file("import-undo.json", bad)
             let before = all_files()
             assert previewed(SNIPPETS).said.contains("import-undo.json")
-            let p = Importing { items: entries_of(SNIPPETS), rows: snippets(SNIPPETS, Own {}) }
+            let p = Importing { parts: [Batch { items: entries_of(SNIPPETS), rows: snippets(SNIPPETS, Own {}) }] }
             run_import(mut p)
             assert p.said_bad
             run_undo(mut p)
@@ -107,11 +107,11 @@ test "what the first version of the undo file holds can be undone" {
         std.sys.Env.Test.set("HOME", "/home/tester")
         set_up()
         lay_file("snippets/New.md", "new")
-        lay_file("import-undo.json", std.json.encode(OldUndoFile { version: 1u64, what: "1 snippet from x.json", files: [ChangedFile { name: "snippets/New.md", had: false, before: "", after: "new" }] }))
+        lay_file("import-undo.json", std.json.encode(OldUndoFile { version: 1u64, what: "1 entry from x.json", files: [ChangedFile { name: "snippets/New.md", had: false, before: "", after: "new" }] }))
         let p = imported(ONE_LINK, .Replace)
         assert p.last.contains("1 more import")
         run_undo(mut p)
-        assert p.last == "1 snippet from x.json"
+        assert p.last == "1 entry from x.json"
         run_undo(mut p)
         assert p.last == "" && file_now("snippets/New.md") == "(none)" && file_now("import-undo.json") == "(none)"
     }
@@ -189,7 +189,7 @@ test "an import that was cut off can be undone" {
         set_up()
         let before = all_files()
         let q = previewed(SNIPPETS)
-        let files = changes_of(.Snippets, q.rows, read_files())
+        let files = changes_of(.Snippets, rows_now(q), read_files())
         for n in 0..files.len() + 1u64 {
             for f in files[0u64..n] { lay_file(f.name, f.after) }
             lay_file("import-undo.json", std.json.encode(UndoFile { version: 2u64, imports: [ImportRecord { what: "x", files: [f.clone() for f in files], bound: [] }] }))
@@ -467,7 +467,7 @@ priv fn Dice.export(mut d: Dice) -> str {
 }
 
 /// Whether the files hold what the preview said, given how many snippets and commands there were.
-priv fn as_said(p: Importing, rows: Vec<ImportRow>, counts: (u64, u64)) -> str needs { std.sys.Fs, std.sys.Env } {
+priv fn as_said(links: bool, rows: Vec<ImportRow>, counts: (u64, u64)) -> str needs { std.sys.Fs, std.sys.Env } {
     let made: u64 = 0
     let problems: Vec<str> = []
     let bound = load_bindings("option+space", mut problems)
@@ -476,14 +476,14 @@ priv fn as_said(p: Importing, rows: Vec<ImportRow>, counts: (u64, u64)) -> str n
     for r in rows {
         if r.choice is .Leave || r.fate is .Skipped { continue }
         if r.choice is .Add | .Both && !(r.fate is .Same) { made += 1u64 }
-        if p.kind is .Links {
+        if links {
             if !(r.fate is .Same) && commands.find_index(|c| c.name == r.to && "${c.kind}\t${c.value}" == r.body) is .None { return "no link ${r.to}" }
             continue
         }
         if file_now("snippets/${r.to}.md") != r.body && file_now("snippets/${r.to}.txt") != r.body { return "no snippet ${r.to}" }
         if r.alias.len() > 0u64 && bound.find_index(|b| b.target == "snip:${r.to}" && b.alias == r.alias) is .None { return "no alias ${r.alias}" }
     }
-    let now = if p.kind is .Links { commands.len() - counts.1 } else { (std.sys.Fs.list("${tester()}/snippets") ?? []).len() - counts.0 }
+    let now = if links { commands.len() - counts.1 } else { (std.sys.Fs.list("${tester()}/snippets") ?? []).len() - counts.0 }
     if now == made { "" } else { "$now are new, not $made" }
 }
 
@@ -504,9 +504,10 @@ test "whatever the files and the export hold, the preview is what is written and
             for _ in 0..d.roll(3u64) + 1u64 {
                 let text = d.export()
                 let p = previewed(text)
-                for i in 0..p.rows.len() { update_import(mut p, .Pick { row: i, choice: [Choice.Leave, .Add, .Replace, .Both][d.roll(4u64)] }) }
-                let rows: Vec<ImportRow> = [r.clone() for r in p.rows]
+                for i in 0..rows_now(p).len() { update_import(mut p, .Pick { row: i, choice: [Choice.Leave, .Add, .Replace, .Both][d.roll(4u64)] }) }
+                let rows: Vec<ImportRow> = [r.clone() for r in rows_now(p)]
                 let n = chosen_count(rows)
+                let links = p.parts.len() > 0u64 && p.parts[0].kind is .Links
                 let before = count_own()
                 run_import(mut p)
                 if p.said_bad {
@@ -515,7 +516,7 @@ test "whatever the files and the export hold, the preview is what is written and
                     continue
                 }
                 if !p.said.contains(" $n ") { told.push("$round: ${p.said}, not $n") }
-                let why = as_said(p, rows, before)
+                let why = as_said(links, rows, before)
                 if why.len() > 0u64 { told.push("$round: $why, from $text over ${states[states.len() - 1u64]}") }
                 states.push(users_files())
             }
@@ -555,7 +556,7 @@ test "whatever the user edits and wherever the disk fails, undoing loses neither
             let start = users_files()
             for _ in 0..d.roll(3u64) + 1u64 {
                 let p = previewed(d.export())
-                for i in 0..p.rows.len() { update_import(mut p, .Pick { row: i, choice: [Choice.Add, .Add, .Replace, .Both][d.roll(4u64)] }) }
+                for i in 0..rows_now(p).len() { update_import(mut p, .Pick { row: i, choice: [Choice.Add, .Add, .Replace, .Both][d.roll(4u64)] }) }
                 run_import(mut p)
                 // An edit goes only where the import went, as anything else would be the user's own doing.
                 let .Ready(past) = load_past() else { continue }

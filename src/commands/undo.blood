@@ -44,8 +44,26 @@ pub struct Own {
     pub had_bindings: bool = false
     pub bindings: str = ""
     pub snippets: Vec<OwnSnippet> = []
+    pub notes: Vec<OwnSnippet> = []
+    pub scripts: Vec<OwnSnippet> = []
     /// Why nothing can be imported, or `""`.
     pub problem: str = ""
+}
+
+/// The user's files of one kind.
+pub fn Own.files(o: Own, kind: ExportKind) -> Vec<OwnSnippet> { match kind { .Snippets => o.snippets, .Notes => o.notes, .Scripts => o.scripts, .Links => [] } }
+
+/// The kinds that are files, and the one that `name` belongs to by its folder.
+priv const FILED: [ExportKind; 3] = [.Snippets, .Notes, .Scripts]
+priv fn filed_as(name: str) -> Option<(ExportKind, str)> {
+    for k in FILED { if (try std.text.strip_prefix(name, "${k.folder()}/")) is .Ok(inside) { return .Some((k, inside)) } }
+    .None
+}
+
+/// What stands for that file in `bindings.tsv`.
+priv fn target_of(name: str) -> str {
+    let .Some((k, inside)) = filed_as(name) else { return "" }
+    "${k.mark()}${if k is .Scripts { inside } else { k.called(inside) }}"
 }
 
 // Taking back, line by line
@@ -284,26 +302,34 @@ pub fn read_files() -> Own needs { std.sys.Fs, std.sys.Env, Native } {
         .Missing => {}
         .Unreadable => own.problem = "$BINDINGS_FILE can’t be read, so nothing is imported",
     }
-    let dir = own_path("snippets")
-    if dir.len() == 0u64 {
-        own.problem = "There is no home folder"
-        return own
-    }
-    if !(std.sys.Fs.exists(dir) ?? true) { return own }
+    if config_dir().len() == 0u64 { own.problem = "There is no home folder" }
+    if own.problem.len() > 0u64 { return own }
+    own.snippets = read_folder(.Snippets, mut own.problem)
+    own.notes = read_folder(.Notes, mut own.problem)
+    own.scripts = read_folder(.Scripts, mut own.problem)
+    own
+}
+
+/// The files of one kind, those that can't be read as well.
+fn read_folder(kind: ExportKind, mut problem: str) -> Vec<OwnSnippet> needs { std.sys.Fs, std.sys.Env, Native } {
+    let out: Vec<OwnSnippet> = []
+    let dir = own_path(kind.folder())
+    if !(std.sys.Fs.exists(dir) ?? true) { return out }
     let listing: Option<Vec<std.sys.DirEntry>> = (try std.sys.Fs.list(dir)).ok()
     let .Some(entries) = listing else {
-        own.problem = "The snippets folder can’t be read, so nothing is imported"
-        return own
+        problem = "${kind.folder()} can’t be read, so nothing is imported"
+        return out
     }
     for e in entries {
-        if snippet_name(e.name).len() == 0u64 { continue }
+        let name = kind.called(e.name)
+        if name.len() == 0u64 { continue }
         let path = std.path.join(dir, e.name)
         let real: str = std.sys.Fs.resolve(path) ?? path
         let stat = try std.sys.Fs.stat(real)
         let small = stat is .Ok(s) && s.kind is .File && s.len <= 1000000u64
-        own.snippets.push(OwnSnippet { file: e.name.clone(), text: if small { (try std.sys.Fs.read_text(real)).ok() } else { .None }, key: disk_key(snippet_name(e.name)) })
+        out.push(OwnSnippet { file: e.name.clone(), text: if small { (try std.sys.Fs.read_text(real)).ok() } else { .None }, key: disk_key(name) })
     }
-    own
+    out
 }
 
 /// What `name` has in common with every name that the disk takes for the same.
@@ -317,42 +343,60 @@ fn runs_there(value: str) -> bool needs { std.sys.Fs, std.sys.Env } {
     is_runnable(real) || (stat is .Ok(s) && s.kind is .File && s.mode % 512u16 & 73u16 != 0u16)
 }
 
-/// Decide about every entry of the export, with the user's files as they are now.
-fn plan_now(mut p: Importing, own: Own) -> Vec<ImportRow> needs { std.sys.Fs, std.sys.Env } {
+/// Decide about every entry of one part, with the user's files as they are now.
+fn plan_now(mut p: Batch, own: Own) needs { std.sys.Fs, std.sys.Env } {
     p.known = known_of(p.kind, own)
-    let rows = plan_import(p.kind, p.items, own)
-    if p.kind is .Snippets { return rows }
-    for i in 0..rows.len() {
-        let value = std.text.strip_prefix(rows[i].body, "app\t") ?? continue
-        if rows[i].fate is .Skipped | .Same || !runs_there(value) { continue }
-        rows[i] = ImportRow { name: rows[i].name.clone(), body: value.clone(), fate: .Skipped, choice: .Leave, note: RUNS_NOTE }
+    p.rows = plan_import(p.kind, p.items, own)
+    if !(p.kind is .Links) { return }
+    for r in mut p.rows {
+        let value = std.text.strip_prefix(r.body, "app\t") ?? continue
+        if r.fate is .Skipped | .Same || !runs_there(value) { continue }
+        r = ImportRow { name: r.name.clone(), body: value.clone(), fate: .Skipped, choice: .Leave, note: RUNS_NOTE }
     }
-    rows
+}
+
+/// Decide again, and keep what the user chose. Returns false when they have to look again, see `keep_choices`.
+fn plan_again(mut p: Batch, own: Own) -> bool needs { std.sys.Fs, std.sys.Env } {
+    let old = p.rows.clone()
+    plan_now(mut p, own)
+    keep_choices(p.kind, mut p.rows, old, p.known)
 }
 
 /// Read what the user chose and show what would happen. Nothing is written.
 pub fn open_export(mut p: Importing) -> str needs { std.sys.Fs, std.sys.Env, Native } {
     let path = p.path.clone()
+    let words = p.words.clone()
     p.path = ""
-    p.items.clear()
-    p.rows.clear()
     p.most = MOST_ROWS
-    let stat = try std.sys.Fs.stat(std.sys.Fs.resolve(path) ?? path)
+    drop_import(mut p)
+    let real: str = std.sys.Fs.resolve(path) ?? path
+    let stat = try std.sys.Fs.stat(real)
     let .Ok(s) = stat else { return "The file can’t be read" }
     if !(s.kind is .File) { return "The file can’t be read" }
-    if s.len > MAX_EXPORT { return "The file is too large to be an export of snippets or quicklinks" }
-    let .Some(bytes) = (try std.sys.Fs.read(path)).ok() else { return "The file can’t be read" }
-    match read_export(bytes) {
+    if s.len > MAX_EXPORT { return "This is not a snippet or quicklink export" }
+    let read = if ends_with_ci(path, BACKUP_ENDING) { read_backup(text_from(MAX_BACKUP) { mut out => Native.backup_files(real, mut out) }) } else {
+        let .Some(bytes) = (try std.sys.Fs.read(real)).ok() else { return "The file can’t be read" }
+        read_export(bytes, words)
+    }
+    match read {
         .Bad(why) => why.clone()
-        .Read { kind, items, unused } => {
+        .Asks | .Wrong => {
+            p.locked = path
+            p.wrong = read is .Wrong
+            ""
+        }
+        .Read { found, unused, whole } => {
             if load_past() is .Damaged { return damaged() }
             let own = read_files()
             if own.problem.len() > 0u64 { return own.problem }
-            p.kind = kind
+            for f in found {
+                let part = Batch { kind: f.kind, items: f.items.clone() }
+                if !(f.kind is .Links) { for item in mut part.items { item.key = disk_key(file_name_of(item.name)) } }
+                plan_now(mut part, own)
+                p.parts.push(move part)
+            }
             p.unused = unused.clone()
-            p.items = items.clone()
-            if kind is .Snippets { for item in mut p.items { item.key = disk_key(file_name_of(item.name)) } }
-            p.rows = plan_now(mut p, own)
+            p.whole = whole
             p.file = open_name(path)
             ""
         }
@@ -373,9 +417,8 @@ pub enum Past {
 /// Whether an import can have written all of `r`: the record is a file that anything could have changed.
 priv fn is_ours(r: ImportRecord) -> bool {
     for f in r.files {
-        let inside = std.text.strip_prefix(f.name, "snippets/") ?? ""
-        let snippet = snippet_name(inside).len() > 0u64 && !inside.contains("/")
-        if f.name != "commands.tsv" && f.name != BINDINGS_FILE && !snippet { return false }
+        let filed = filed_as(f.name) is .Some((k, inside)) && k.called(inside).len() > 0u64 && !inside.contains("/")
+        if f.name != "commands.tsv" && f.name != BINDINGS_FILE && !filed { return false }
     }
     r.files.len() > 0u64
 }
@@ -425,7 +468,7 @@ priv const HALF_FILE: str = ".import-half"
 /// that a full disk or a crash never leaves half a snippet that nobody can tell from one the user changed.
 fn make_file(name: str, text: str) -> bool needs { std.sys.Fs, std.sys.Env } {
     let script = name.starts_with("scripts/")
-    let half = own_path(if name.starts_with("snippets/") { "snippets/$HALF_FILE" } else if name.starts_with("notes/") { "notes/$HALF_FILE" } else if script { "scripts/$HALF_FILE" } else { HALF_FILE })
+    let half = own_path(if filed_as(name) is .Some((k, _)) { "${k.folder()}/$HALF_FILE" } else { HALF_FILE })
     // A script may be run.
     let opened = try std.sys.Fs.open_mode_os(std.path.OsPath.from_str(half), .Truncate, if script { 448u32 } else { 384u32 })
     let whole = match move opened {
@@ -484,18 +527,23 @@ pub fn run_import(mut p: Importing) needs { std.sys.Fs, std.sys.Env, Native } {
     let .Ready(past) = load_past() else { return tell_import(mut p, damaged(), true) }
     let own = read_files()
     if own.problem.len() > 0u64 { return tell_import(mut p, own.problem, true) }
-    let rows = plan_now(mut p, own)
-    let same = keep_choices(p.kind, mut rows, p.rows, p.known)
-    p.rows = move rows
+    let same = true
+    for part in mut p.parts { if !plan_again(mut part, own) { same = false } }
     if !same { return tell_import(mut p, "Your files changed meanwhile. Look through the list again", true) }
-    let files = changes_of(p.kind, p.rows, own)
+    let files: Vec<ChangedFile> = []
+    let brought: Vec<str> = []
+    for part in p.parts {
+        for f in changes_of(part.kind, part.rows, own) { files.push(f.clone()) }
+        for r in part.rows { brought.push("${part.kind.mark()}${r.to}${if part.kind is .Scripts { part.kind.ending() } else { "" }}") }
+    }
     if files.len() == 0u64 { return tell_import(mut p, "Nothing is chosen", true) }
-    let what = "${count_of(chosen_count(p.rows), if p.kind is .Snippets { "snippet" } else { "quicklink" })} from ${p.file}"
-    let kind = if p.kind is .Snippets { "snip:" } else { "cmd:" }
-    let brought: Vec<str> = ["$kind${r.to}" for r in p.rows]
+    let what = "${entries_said(all_chosen(p))} from ${p.file}"
     let bound: Vec<str> = []
     for b in bound_in(own.bindings) { if brought.contains(b.0) { bound.push(b.0.clone()) } }
-    if p.kind is .Snippets && (try std.sys.Fs.make_dir_all(own_path("snippets"))) is .Err { return tell_import(mut p, "Could not make the snippets folder, so nothing was imported", true) }
+    for k in FILED {
+        if !files.any(|f| f.name.starts_with("${k.folder()}/")) { continue }
+        if (try std.sys.Fs.make_dir_all(own_path(k.folder()))) is .Err { return tell_import(mut p, "Could not write ${k.folder()}, so nothing was imported", true) }
+    }
     let all: Vec<ImportRecord> = [r.clone() for r in past]
     all.push(ImportRecord { what: what.clone(), files: [f.clone() for f in files], bound })
     // The way back comes first.
@@ -512,21 +560,21 @@ pub fn run_import(mut p: Importing) needs { std.sys.Fs, std.sys.Env, Native } {
             return tell_import(mut p, "Could not write $name. Undo takes back what was imported", true)
         }
     }
-    p.items.clear()
-    p.rows.clear()
+    drop_import(mut p)
     look_back(mut p)
     tell_import(mut p, "Imported $what", false)
 }
 
 // Undoing
 
-/// Put the snippet that an import replaced next to the one that the user has changed since.
+/// Put the file that an import replaced next to the one that the user has changed since.
 priv fn put_beside(f: ChangedFile, brought: Set<str>) -> bool needs { std.sys.Fs, std.sys.Env } {
-    let name = snippet_name(std.text.strip_prefix(f.name, "snippets/") ?? "")
+    let .Some((k, inside)) = filed_as(f.name) else { return false }
+    let name = k.called(inside)
     // With what is added, a name may have 255 bytes.
     name = name[0u64..name.floor_char_boundary(220u64)].clone()
     for n in 1..1000u64 {
-        let file = if n == 1u64 { "snippets/$name before import.md" } else { "snippets/$name before import $n.md" }
+        let file = "${k.folder()}/$name before import${if n == 1u64 { "" } else { " $n" }}${k.ending()}"
         if brought.contains(name_key(file)) { continue }
         match load_exact(file) {
             .Missing => return make_file(file, f.before)
@@ -558,9 +606,9 @@ pub fn undo_import(past: Vec<ImportRecord>) -> Undone needs { std.sys.Fs, std.sy
     if past.len() == 0u64 { return out }
     let r = past[past.len() - 1u64]
     let brought = brought_by(past)
-    // Without its folder, a snippet that was replaced could not come back.
-    if r.files.find_index(|f| f.had && f.name.starts_with("snippets/")) is .Some(_) {
-        if (try std.sys.Fs.make_dir_all(own_path("snippets"))) is .Err {
+    // Without its folder, a file that was replaced could not come back.
+    for k in FILED {
+        if r.files.any(|f| f.had && f.name.starts_with("${k.folder()}/")) && (try std.sys.Fs.make_dir_all(own_path(k.folder()))) is .Err {
             out.rest = [f.clone() for f in r.files]
             return out
         }
@@ -584,7 +632,7 @@ pub fn undo_import(past: Vec<ImportRecord>) -> Undone needs { std.sys.Fs, std.sy
             }
             continue
         }
-        let target = "snip:${snippet_name(std.text.strip_prefix(f.name, "snippets/") ?? "")}"
+        let target = target_of(f.name)
         match now {
             .Ready(t) => if t != f.after && !(f.had && t == f.before) { u.stay.push(target) } else if !f.had { u.gone.push(target) }
             .Missing => if !f.had { u.gone.push(target) }

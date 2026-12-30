@@ -91,6 +91,10 @@ priv fn large_shortcut(mut v: ui.View<Msg>, s: State, base: Ground) {
     }
 }
 
+priv const BRING: str = "Import…"
+priv const BRING_TITLE: str = "Snippets and quicklinks"
+priv fn bring_line() -> str { "Bring yours along from $FROM_A or $FROM_B" }
+
 /// How wide the rows are for the longest of their words.
 priv fn rows_width(mut v: ui.View<Msg>, s: State, rows: Vec<SetupRow>) -> f32 {
     let need = ROWS_LEAST
@@ -104,6 +108,11 @@ priv fn rows_width(mut v: ui.View<Msg>, s: State, rows: Vec<SetupRow>) -> f32 {
             .Flip { title, sub, .. } => {
                 need = std.f32.max(need, v.measure_text(s.tongue.say(title), ui.Font.sized(14.0, TYPE_TITLE)) + SWITCH_ROOM)
                 need = std.f32.max(need, v.measure_text(s.tongue.say(sub), ui.Font.sized(12.0, TYPE_NOTE)) + SWITCH_ROOM)
+            }
+            .Bring => {
+                let room = part_width(mut v, s.tongue.say(BRING)) + 16.0
+                need = std.f32.max(need, v.measure_text(s.tongue.say(BRING_TITLE), ui.Font.sized(14.0, TYPE_TITLE)) + room)
+                need = std.f32.max(need, v.measure_text(s.tongue.say(bring_line()), ui.Font.sized(12.0, TYPE_NOTE)) + room)
             }
         }
     }
@@ -133,6 +142,14 @@ priv fn setup_choices(mut v: ui.View<Msg>, s: State, base: Ground, ink: ui.Color
                     }
                     // Pictures that are made without a window have no controls of macOS.
                     if s.os is .Linux || s.headless { switch_control(mut v, s, tones(s), key, s.tongue.say(title), on) } else { switch_room(mut v, s, key, s.tongue.say(title), on) }
+                }
+                .Bring => v.row("bring", ui.Box { w: .Fill, h: .Fixed { pt: SETUP_ROW }, align: .Center, gap: 12.0 }) { mut v =>
+                    let room = part_width(mut v, s.tongue.say(BRING)) + 16.0
+                    v.col("words", ui.Box { w: .Fill, h: .Hug, gap: 2.0 }) { mut v =>
+                        v.text("title", fit(mut v, s.tongue.say(BRING_TITLE), ui.Font.sized(14.0, TYPE_TITLE), wide - room), title_st)
+                        v.text("sub", fit(mut v, s.tongue.say(bring_line()), ui.Font.sized(12.0, TYPE_NOTE), wide - room), sub_st)
+                    }
+                    worded(mut v, "import", s.tongue.say(BRING), TYPE_LABEL, 28.0, 14.0, "", ink, wash(base, 0.05, 0.08), wash(base, 0.09, 0.13), wash(base, 0.13, 0.18), .Setup(.Bring))
                 }
             }
         }

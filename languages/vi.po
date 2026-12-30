@@ -1028,6 +1028,42 @@ msgstr "Đổi tên"
 msgid "Move"
 msgstr "Di chuyển"
 
+#, fuzzy
+msgid "There are more than {1} entry in this file"
+msgid_plural "There are more than {1} entries in this file"
+msgstr[0] "Tệp này có hơn {1} mục"
+
+msgid "It was turned off there"
+msgstr "Mục này đã tắt ở đó"
+
+#. Every object in `list`, read by `read`. What is none is left out with a word.
+#, fuzzy
+msgid "It can’t be read"
+msgstr "Không đọc được tệp"
+
+#. The first thing that keeps an entry from being used.
+#, fuzzy
+msgid "It has no name"
+msgstr "Không có tên"
+
+#. A command for the shell as a script that does the same: in `zsh`, in its folder, with what it asks for as `$1` and so on.
+#, fuzzy
+msgid "It has no text"
+msgstr "Không có văn bản"
+
+#, fuzzy
+msgid "It has no link"
+msgstr "Không có liên kết"
+
+#. What was found, without the kinds that there is nothing of.
+#, fuzzy
+msgid "There is nothing in this file"
+msgstr "Tệp này không có gì"
+
+#. A backup from what `Native.backup_files` found in it.
+msgid "Only a Mac can open this kind of backup. Import it on one, then export it there"
+msgstr "Chỉ máy Mac mới mở được loại bản sao lưu này. Hãy nhập trên máy Mac rồi xuất từ đó"
+
 #. A number in base 10
 #. {1} is a name or a text of the user’s, left as it is: in_base(n, 10u32).0
 #, fuzzy
@@ -2052,6 +2088,29 @@ msgstr "Hướng dẫn Bloodcast"
 msgid "Everything it can do, on GitHub"
 msgstr "Mọi thứ Bloodcast làm được, trên GitHub"
 
+#. What to do with them, by the name of the launcher.
+msgid "Run “Import Snippets” and choose Snippets.json. Then run “Import Quicklinks” and choose Quicklinks.json."
+msgstr "Chạy “Import Snippets” và chọn Snippets.json. Sau đó chạy “Import Quicklinks” và chọn Quicklinks.json."
+
+#. What to do with them, by the name of the launcher.
+#. {1} is a name or a text of the user’s, left as it is: FROM_A
+#. {2} is a name or a text of the user’s, left as it is: EXPORT_WORDS
+msgid "Run “Import from {1}”, choose Bloodcast.rayconfig and type this passphrase: {2}"
+msgstr "Chạy “Import from {1}”, chọn Bloodcast.rayconfig và gõ cụm mật khẩu này: {2}"
+
+#. What to do with them, by the name of the launcher.
+#. {1} is a name or a text of the user’s, left as it is: folder
+msgid "Your notes and scripts are ordinary files in {1}."
+msgstr "Ghi chú và tập lệnh của bạn là các tệp thông thường trong {1}."
+
+#. Write them into a new folder in `into`. `chance` is 32 random bytes. Returns the folder, or why there is none.
+msgid "Could not write the export"
+msgstr "Không ghi được tệp xuất"
+
+#. Write them into a new folder in `into`. `chance` is 32 random bytes. Returns the folder, or why there is none.
+msgid "There is nothing to export yet"
+msgstr "Chưa có gì để xuất"
+
 #. Read `many` more. Whether that were the last ones.
 #. {1} is a name or a text of the user’s, left as it is: head_of(name, 60u64)
 msgid "The extension “{1}” can’t be used"
@@ -2365,47 +2424,178 @@ msgstr "Dùng “{1}” trong"
 msgid "Create"
 msgstr "Tạo"
 
+#. What the user has under this name, beside what the import has
+#. {1} is a name or a text of the user’s, left as it is: r.mine_shown
 #, fuzzy
-msgid "It has no name"
-msgstr "Không có tên"
+msgid "Yours: {1}"
+msgstr "Của bạn: {1}"
 
+#. What the import has under this name
+#. {1} is a name or a text of the user’s, left as it is: r.shown
 #, fuzzy
-msgid "It has no text"
-msgstr "Không có văn bản"
+msgid "In the file: {1}"
+msgstr "Trong tệp: {1}"
 
+#. Of two texts with one name, take the one from the imported file. Keep it short
 #, fuzzy
-msgid "It has no link"
-msgstr "Không có liên kết"
+msgid "Use the File’s"
+msgstr "Dùng của tệp"
 
-#. Read an export. A damaged file is refused as a whole; a damaged entry is only left out.
+#. The rows of one fate, of one kind or of all of them, and a remark on how many more there are.
+#, fuzzy
+msgid "Keep Both"
+msgstr "Giữ cả hai"
+
+#. Of a file that is imported: a row that stands for those not shown yet
+#, fuzzy
+msgid "{1} more entry"
+msgid_plural "{1} more entries"
+msgstr[0] "Còn {1} mục nữa"
+
+#. The rows of one fate, of one kind or of all of them, and a remark on how many more there are.
+#, fuzzy
+msgid "Show More"
+msgstr "Hiện thêm"
+
+#. It will be imported
+msgid "New"
+msgstr "Mới"
+
+#. What is new. Commands for the shell stand by themselves, each off until it is turned on.
+msgid "A command can do anything, so each one stays out until you turn it on."
+msgstr "Một lệnh có thể làm bất cứ điều gì, nên không lệnh nào được thêm cho đến khi bạn bật."
+
+#. Not the same choice for every name
+#, fuzzy
+msgid "Different Choices"
+msgstr "Các lựa chọn khác nhau"
+
+#. Beside a choice: what to do with all names that are there already
+#, fuzzy
+msgid "For every name that is taken"
+msgstr "Cho mọi tên bị trùng"
+
+#. The file is locked. Only a window that Bloodcast draws itself asks here, a Mac has a sheet for it.
+#, fuzzy
+msgid "Cancel"
+msgstr "Hủy"
+
+#. The file is locked. Only a window that Bloodcast draws itself asks here, a Mac has a sheet for it.
+#, fuzzy
+msgid "Import from a File"
+msgstr "Nhập từ tệp"
+
+msgid "The file is locked. Type the passphrase you chose when you exported it"
+msgstr "Tệp bị khóa. Gõ cụm mật khẩu bạn đã chọn khi xuất"
+
+msgid "That is not its passphrase. Try again"
+msgstr "Đó không phải cụm mật khẩu của tệp. Hãy thử lại"
+
+#. A button. {1} is how many
+#, fuzzy
+msgid "Import {1}"
+msgstr "Nhập {1}"
+
+#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
+#, fuzzy
+msgid "Snippets go into your snippets folder. A keyword becomes an alias, which finds the snippet in Bloodcast but doesn’t expand while you type."
+msgstr "Văn bản mẫu được đưa vào thư mục văn bản mẫu của bạn. Từ khóa trở thành bí danh, dùng để tìm văn bản mẫu trong Bloodcast chứ không tự bung ra khi bạn gõ."
+
+#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
+#, fuzzy
+msgid "Quicklinks go into commands.tsv and open what they name. Scripts and other files that run something are left out."
+msgstr "Quicklink được đưa vào commands.tsv và mở những gì chúng chỉ đến. Tập lệnh và các tệp khác có chạy thứ gì đó sẽ bị bỏ qua."
+
+#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
+msgid "Settings, shortcuts and copies are not brought over."
+msgstr "Cài đặt, phím tắt và bản sao không được mang sang."
+
+#. What the import leaves out
+#. {1} is words that are translated as well: std.text.join(p.unused, ", ")
+#, fuzzy
+msgid "Not brought over: {1}."
+msgstr "Không được chuyển sang: {1}."
+
+#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
+#. {1} is a name or a text of the user’s, left as it is: entries_said(total)
+#, fuzzy
+msgid "{1}. Nothing is changed yet"
+msgstr "{1}. Chưa có gì thay đổi"
+
+#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
+#, fuzzy
+msgid "You have one with this name"
+msgstr "Bạn đã có một mục trùng tên"
+
+#. It will not be imported
+#, fuzzy
+msgid "Left out"
+msgstr "Bỏ qua"
+
+#. It is there already and stays
+#, fuzzy
+msgid "Already there"
+msgstr "Đã có"
+
+#. The way in, on the Search page, and the way back.
+msgid "Import"
+msgstr "Nhập"
+
+#. The way in, on the Search page, and the way back.
+#. {1} is a name or a text of the user’s, left as it is: FROM_A
+#. {2} is a name or a text of the user’s, left as it is: FROM_B
+msgid "Snippets and quicklinks from {1}, {2} or a .json file"
+msgstr "Snippet và quicklink từ {1}, {2} hoặc tệp .json"
+
+#. The way in, on the Search page, and the way back.
+#, fuzzy
+msgid "Import…"
+msgstr "Nhập…"
+
+#. The way in, on the Search page, and the way back.
+#, fuzzy
+msgid "Last import"
+msgstr "Lần nhập gần nhất"
+
+#. A button: undo the import
+#, fuzzy
+msgid "Undo"
+msgstr "Hoàn tác"
+
+#. The way in, on the Search page, and the way back.
+#, fuzzy
+msgid "Undo the last import?"
+msgstr "Hoàn tác lần nhập gần nhất?"
+
+#. The way in, on the Search page, and the way back.
+msgid "Export"
+msgstr "Xuất"
+
+#. The way in, on the Search page, and the way back.
+#. {1} is a name or a text of the user’s, left as it is: FROM_A
+#. {2} is a name or a text of the user’s, left as it is: FROM_B
+msgid "Snippets and quicklinks as files for {1} and {2}, in your Downloads folder"
+msgstr "Snippet và quicklink dạng tệp cho {1} và {2}, trong thư mục Tải về"
+
+#. The way in, on the Search page, and the way back.
+msgid "Import and Export"
+msgstr "Nhập và xuất"
+
+#. The way in, on the Search page, and the way back.
+msgid "You see what would change before anything does. The other launcher keeps everything."
+msgstr "Bạn thấy những gì sẽ thay đổi trước khi có gì thay đổi. Trình khởi chạy kia vẫn giữ mọi thứ."
+
+#. Read an export. A damaged file is refused as a whole; a damaged entry is only left out. `words` is its passphrase, or `""`.
 #, fuzzy
 msgid "The file is empty"
 msgstr "Tệp trống"
 
-#. Read an export. A damaged file is refused as a whole; a damaged entry is only left out.
+#. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
 msgid "This is not a snippet or quicklink export"
 msgstr "Đây không phải là tệp xuất snippet hoặc quicklink"
 
-#, fuzzy
-msgid "There is nothing in this file"
-msgstr "Tệp này không có gì"
-
-#, fuzzy
-msgid "There are more than {1} entry in this file"
-msgid_plural "There are more than {1} entries in this file"
-msgstr[0] "Tệp này có hơn {1} mục"
-
-#, fuzzy
-msgid "It can’t be read"
-msgstr "Không đọc được tệp"
-
-#. Read an export. A damaged file is refused as a whole; a damaged entry is only left out.
-#, fuzzy
-msgid "Bloodcast can’t read this kind of export. Export your snippets or quicklinks as .json instead"
-msgstr "Bloodcast không đọc được loại tệp xuất này. Hãy xuất snippet hoặc quicklink của bạn dưới dạng .json"
-
-#. Read an export. A damaged file is refused as a whole; a damaged entry is only left out.
+#. Read an export. A damaged file is refused as a whole; a damaged entry is only left out. `words` is its passphrase, or `""`.
 #, fuzzy
 msgid "The file is damaged, or not an export"
 msgstr "Tệp bị hỏng hoặc không phải tệp xuất"
@@ -2482,40 +2672,48 @@ msgstr "Chạy một phím tắt của bạn"
 msgid "Without a name"
 msgstr "Không có tên"
 
-#, fuzzy
-msgid "It is longer than a snippet can be"
-msgstr "Dài hơn mức cho phép của văn bản mẫu"
+#. What becomes of one that is a file. `files` are the user's own of that kind.
+msgid "Too long for a snippet"
+msgstr "Quá dài đối với một snippet"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #, fuzzy
 msgid "It is in the file twice, and only the first one’s keyword counts"
 msgstr "Có hai lần trong tệp, chỉ dùng từ khóa của mục đầu tiên"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #, fuzzy
 msgid "It is in the file twice"
 msgstr "Có hai lần trong tệp"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #, fuzzy
 msgid "The name changes to fit a file"
 msgstr "Tên được đổi để dùng làm tên tệp"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #. {1} is a name or a text of the user’s, left as it is: mark
 #, fuzzy
 msgid "Bloodcast pastes {1} as it is written"
 msgstr "Bloodcast dán {1} đúng như đã viết"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #. {1} is a name or a text of the user’s, left as it is: head_of(clean_name(item.extra), 20u64)
 #, fuzzy
 msgid "Its keyword “{1}” can’t be an alias"
 msgstr "Từ khóa “{1}” không dùng làm bí danh được"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #, fuzzy
 msgid "Only spaces or line breaks differ"
 msgstr "Chỉ khác ở khoảng trắng hoặc ngắt dòng"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #, fuzzy
 msgid "Can’t be read"
 msgstr "Không đọc được"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #, fuzzy
 msgid "Another one in the file has the same name"
 msgstr "Một mục khác trong tệp có cùng tên"
@@ -2559,145 +2757,6 @@ msgstr "Từ khóa là “{1}”"
 #, fuzzy
 msgid "Without its keyword “{1}”, which is taken"
 msgstr "Bỏ từ khóa “{1}” vì đã được dùng"
-
-#. What the user has under this name, beside what the import has
-#. {1} is a name or a text of the user’s, left as it is: r.mine_shown
-#, fuzzy
-msgid "Yours: {1}"
-msgstr "Của bạn: {1}"
-
-#. What the import has under this name
-#. {1} is a name or a text of the user’s, left as it is: r.shown
-#, fuzzy
-msgid "In the file: {1}"
-msgstr "Trong tệp: {1}"
-
-#. Of two texts with one name, take the one from the imported file. Keep it short
-#, fuzzy
-msgid "Use the File’s"
-msgstr "Dùng của tệp"
-
-#. The rows of one kind, and a remark on how many more there are.
-#, fuzzy
-msgid "Keep Both"
-msgstr "Giữ cả hai"
-
-#. Of a file that is imported: a row that stands for those not shown yet
-#, fuzzy
-msgid "{1} more entry"
-msgid_plural "{1} more entries"
-msgstr[0] "Còn {1} mục nữa"
-
-#. The rows of one kind, and a remark on how many more there are.
-#, fuzzy
-msgid "Show More"
-msgstr "Hiện thêm"
-
-#. Not the same choice for every name
-#, fuzzy
-msgid "Different Choices"
-msgstr "Các lựa chọn khác nhau"
-
-#. Beside a choice: what to do with all names that are there already
-#, fuzzy
-msgid "For every name that is taken"
-msgstr "Cho mọi tên bị trùng"
-
-#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
-#, fuzzy
-msgid "Cancel"
-msgstr "Hủy"
-
-#. A button. {1} is how many
-#, fuzzy
-msgid "Import {1}"
-msgstr "Nhập {1}"
-
-#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
-#, fuzzy
-msgid "Snippets go into your snippets folder. A keyword becomes an alias, which finds the snippet in Bloodcast but doesn’t expand while you type."
-msgstr "Văn bản mẫu được đưa vào thư mục văn bản mẫu của bạn. Từ khóa trở thành bí danh, dùng để tìm văn bản mẫu trong Bloodcast chứ không tự bung ra khi bạn gõ."
-
-#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
-#, fuzzy
-msgid "Quicklinks go into commands.tsv and open what they name. Scripts and other files that run something are left out."
-msgstr "Quicklink được đưa vào commands.tsv và mở những gì chúng chỉ đến. Tập lệnh và các tệp khác có chạy thứ gì đó sẽ bị bỏ qua."
-
-#. What the import leaves out
-#. {1} is words that are translated as well: std.text.join(p.unused, ", ")
-#, fuzzy
-msgid "Not brought over: {1}."
-msgstr "Không được chuyển sang: {1}."
-
-#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
-#, fuzzy
-msgid "Import from a File"
-msgstr "Nhập từ tệp"
-
-#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
-#, fuzzy
-msgid "{1}. Nothing is changed yet"
-msgstr "{1}. Chưa có gì thay đổi"
-
-#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
-#, fuzzy
-msgid "You have one with this name"
-msgstr "Bạn đã có một mục trùng tên"
-
-#. It will be imported
-#, fuzzy
-msgid "New"
-msgstr "Mới"
-
-#. It will not be imported
-#, fuzzy
-msgid "Left out"
-msgstr "Bỏ qua"
-
-#. It is there already and stays
-#, fuzzy
-msgid "Already there"
-msgstr "Đã có"
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "Snippets and quicklinks"
-msgstr "Snippet và quicklink"
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "Choose a .json export of snippets or quicklinks"
-msgstr "Chọn tệp .json đã xuất snippet hoặc quicklink"
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "Import…"
-msgstr "Nhập…"
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "Last import"
-msgstr "Lần nhập gần nhất"
-
-#. A button: undo the import
-#, fuzzy
-msgid "Undo"
-msgstr "Hoàn tác"
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "Undo the last import?"
-msgstr "Hoàn tác lần nhập gần nhất?"
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "The file is read on this Mac. You see what would change before anything does."
-msgstr "Tệp được đọc trên máy Mac này. Bạn sẽ thấy những gì sắp thay đổi trước khi thực hiện."
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "The file is read on this computer. You see what would change before anything does."
-msgstr "Tệp được đọc trên máy tính này. Bạn sẽ thấy những gì sắp thay đổi trước khi thực hiện."
 
 msgid "The system gave out no key for your copies, so none are kept"
 msgstr "Hệ thống không cấp khóa cho các mục đã sao chép nên không mục nào được giữ"
@@ -5162,6 +5221,9 @@ msgstr "Tiến tới"
 msgid "Minimize"
 msgstr "Thu nhỏ"
 
+msgid "Passphrase"
+msgstr "Cụm mật khẩu"
+
 #. Everything that can have an alias or a shortcut. Only the rows in sight are drawn.
 #, fuzzy
 msgid "Find an app, command or action"
@@ -5231,6 +5293,15 @@ msgstr "Hoặc gõ bất cứ thứ gì"
 #, fuzzy
 msgid "Never saved to disk"
 msgstr "Không bao giờ được lưu vào ổ đĩa"
+
+#, fuzzy
+msgid "Snippets and quicklinks"
+msgstr "Snippet và quicklink"
+
+#. {1} is a name or a text of the user’s, left as it is: FROM_A
+#. {2} is a name or a text of the user’s, left as it is: FROM_B
+msgid "Bring yours along from {1} or {2}"
+msgstr "Mang theo từ {1} hoặc {2}"
 
 #. A button: leave the setup out
 #, fuzzy
@@ -6080,6 +6151,7 @@ msgid "{1} more import"
 msgid_plural "{1} more imports"
 msgstr[0] "{1} lần nhập nữa"
 
+#. The files of one kind, those that can't be read as well.
 #. {1} is a name or a text of the user’s, left as it is: BINDINGS_FILE
 #, fuzzy
 msgid "{1} can’t be read, so nothing is imported"
@@ -6089,19 +6161,10 @@ msgstr "Không đọc được {1} nên chưa nhập gì"
 msgid "There is no home folder"
 msgstr "Không có thư mục chính"
 
-#, fuzzy
-msgid "The snippets folder can’t be read, so nothing is imported"
-msgstr "Không đọc được thư mục văn bản mẫu nên chưa nhập gì"
-
 #. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
 msgid "The file can’t be read"
 msgstr "Không đọc được tệp"
-
-#. Read what the user chose and show what would happen. Nothing is written.
-#, fuzzy
-msgid "The file is too large to be an export of snippets or quicklinks"
-msgstr "Tệp quá lớn, không thể là tệp xuất snippet hoặc quicklink"
 
 #. {1} is a name or a text of the user’s, left as it is: in_home(config_dir(), home_dir())
 #, fuzzy
@@ -6124,20 +6187,15 @@ msgid "Nothing is chosen"
 msgstr "Chưa chọn gì"
 
 #. Do what was chosen. Either all of it is written, or nothing.
+#. {1} is a name or a text of the user’s, left as it is: k.folder()
 #, fuzzy
-msgid "Could not make the snippets folder, so nothing was imported"
-msgstr "Không tạo được thư mục văn bản mẫu nên chưa nhập gì"
+msgid "Could not write {1}, so nothing was imported"
+msgstr "Không ghi được {1} nên chưa nhập gì"
 
 #. Do what was chosen. Either all of it is written, or nothing.
 #, fuzzy
 msgid "Could not save a way to undo, so nothing was imported"
 msgstr "Không lưu được dữ liệu để hoàn tác nên chưa nhập gì"
-
-#. Do what was chosen. Either all of it is written, or nothing.
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "Could not write {1}, so nothing was imported"
-msgstr "Không ghi được {1} nên chưa nhập gì"
 
 #. Do what was chosen. Either all of it is written, or nothing.
 #. {1} is a name or a text of the user’s, left as it is: name

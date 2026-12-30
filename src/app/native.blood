@@ -99,6 +99,10 @@ extern service Native {
     fn drag_window() = "bloodcast_drag_window"
     fn fold_window(now: u64) -> u64 = "bloodcast_fold_window"
     fn form_choose_export() = "bloodcast_form_choose_export"
+    /// Ask for the passphrase of an export in a sheet, which comes back as an event. Only on a Mac.
+    fn form_ask_words(name: [u8], wrong: u64) = "bloodcast_form_ask_words"
+    /// The small files in a backup, see `read_backup`.
+    fn backup_files(path: [u8], mut out: [u8]) -> u64 = "bloodcast_backup_files"
     fn form_press(name: [u8]) -> u64 = "bloodcast_form_press"
     fn form_key(ch: u64, code: u64, mods: u64) = "bloodcast_form_key"
     fn form_state() -> u64 = "bloodcast_form_state"

@@ -514,6 +514,8 @@ pub enum Control {
     Add { key: str, label: str, choices: Vec<(str, str)>, split: u64 }
     /// A slider from 0 to 100. Only a window that Bloodcast draws itself has one.
     Slide { key: str, value: i64 }
+    /// A field for a passphrase, which shows only how long it is. A Mac asks in a sheet instead.
+    Secret { key: str, value: str }
     /// A shortcut that a click records anew. `""` is the one that opens Bloodcast.
     Keys { target: str, caps: str }
 }
@@ -731,6 +733,7 @@ priv fn put_control(mut out: str, s: State, c: Control) {
         .Keys { target, caps } => put(mut out, ["C", "keys", target.clone(), caps.clone()])
         .Add { key, label, choices: _, split: _ } => put(mut out, ["C", "add", key.clone(), label.clone()])
         .Slide { key, value } => put(mut out, ["C", "slide", key.clone(), "$value"])
+        .Secret { key, value } => put(mut out, ["C", "secret", key.clone(), "${std.text.char_count(value)}"])
     }
 }
 
@@ -762,7 +765,7 @@ pub fn form(s: State) -> str {
         }
         return out
     }
-    let importing = s.pane.page is .Search && s.pane.importing.rows.len() > 0u64
+    let importing = s.pane.page is .Search && s.pane.importing.shows()
     let groups = said_groups(s, if typed { found_settings(s) } else if importing { import_groups(s.pane.importing) } else { page_groups(s, s.pane.page) })
     for g in groups {
         put(mut out, ["G", g.title.clone(), if g.lead && !typed { "lead" } else { "" }])
@@ -845,6 +848,10 @@ pub fn pane_event(s: State, key: str, value: str) -> Option<PaneMsg> {
             let .Some(c) = choice_of(value) else { return .None }
             .Some(.Import(.PickAll(c)))
         }
+        "import_take" => .Some(.Import(.TakeAll(value == "1")))
+        "import_words" => .Some(.Import(.Words(value.clone())))
+        "export" => .Some(.Import(.Export))
+        "import_unlock" => .Some(.Import(.Unlock))
         "import_more" => .Some(.Import(.More))
         "import_run" => .Some(.Import(.Run))
         "import_cancel" => .Some(.Import(.Cancel))

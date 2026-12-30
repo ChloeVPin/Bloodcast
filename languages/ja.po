@@ -1036,6 +1036,42 @@ msgstr "名前を変更"
 msgid "Move"
 msgstr "移動"
 
+#, fuzzy
+msgid "There are more than {1} entry in this file"
+msgid_plural "There are more than {1} entries in this file"
+msgstr[0] "このファイルの項目数が上限の{1}件を超えています"
+
+msgid "It was turned off there"
+msgstr "元のアプリでオフになっていました"
+
+#. Every object in `list`, read by `read`. What is none is left out with a word.
+#, fuzzy
+msgid "It can’t be read"
+msgstr "読み取れません"
+
+#. The first thing that keeps an entry from being used.
+#, fuzzy
+msgid "It has no name"
+msgstr "名前がありません"
+
+#. A command for the shell as a script that does the same: in `zsh`, in its folder, with what it asks for as `$1` and so on.
+#, fuzzy
+msgid "It has no text"
+msgstr "テキストがありません"
+
+#, fuzzy
+msgid "It has no link"
+msgstr "リンクがありません"
+
+#. What was found, without the kinds that there is nothing of.
+#, fuzzy
+msgid "There is nothing in this file"
+msgstr "このファイルには何も含まれていません"
+
+#. A backup from what `Native.backup_files` found in it.
+msgid "Only a Mac can open this kind of backup. Import it on one, then export it there"
+msgstr "この種類のバックアップはMacでしか開けません。Macでインポートし、そこからエクスポートしてください"
+
 #. A number in base 10
 #. {1} is a name or a text of the user’s, left as it is: in_base(n, 10u32).0
 #, fuzzy
@@ -2073,6 +2109,29 @@ msgstr "Bloodcastガイド"
 msgid "Everything it can do, on GitHub"
 msgstr "できることのすべて（GitHub）"
 
+#. What to do with them, by the name of the launcher.
+msgid "Run “Import Snippets” and choose Snippets.json. Then run “Import Quicklinks” and choose Quicklinks.json."
+msgstr "「Import Snippets」を実行してSnippets.jsonを選びます。次に「Import Quicklinks」を実行してQuicklinks.jsonを選びます。"
+
+#. What to do with them, by the name of the launcher.
+#. {1} is a name or a text of the user’s, left as it is: FROM_A
+#. {2} is a name or a text of the user’s, left as it is: EXPORT_WORDS
+msgid "Run “Import from {1}”, choose Bloodcast.rayconfig and type this passphrase: {2}"
+msgstr "「Import from {1}」を実行してBloodcast.rayconfigを選び、このパスフレーズを入力します: {2}"
+
+#. What to do with them, by the name of the launcher.
+#. {1} is a name or a text of the user’s, left as it is: folder
+msgid "Your notes and scripts are ordinary files in {1}."
+msgstr "メモとスクリプトは{1}にある通常のファイルです。"
+
+#. Write them into a new folder in `into`. `chance` is 32 random bytes. Returns the folder, or why there is none.
+msgid "Could not write the export"
+msgstr "エクスポートを書き込めませんでした"
+
+#. Write them into a new folder in `into`. `chance` is 32 random bytes. Returns the folder, or why there is none.
+msgid "There is nothing to export yet"
+msgstr "エクスポートするものがまだありません"
+
 #. Read `many` more. Whether that were the last ones.
 #. {1} is a name or a text of the user’s, left as it is: head_of(name, 60u64)
 msgid "The extension “{1}” can’t be used"
@@ -2386,47 +2445,178 @@ msgstr "「{1}」を使うコマンド"
 msgid "Create"
 msgstr "作成"
 
+#. What the user has under this name, beside what the import has
+#. {1} is a name or a text of the user’s, left as it is: r.mine_shown
 #, fuzzy
-msgid "It has no name"
-msgstr "名前がありません"
+msgid "Yours: {1}"
+msgstr "自分の内容: {1}"
 
+#. What the import has under this name
+#. {1} is a name or a text of the user’s, left as it is: r.shown
 #, fuzzy
-msgid "It has no text"
-msgstr "テキストがありません"
+msgid "In the file: {1}"
+msgstr "ファイルの内容: {1}"
 
+#. Of two texts with one name, take the one from the imported file. Keep it short
 #, fuzzy
-msgid "It has no link"
-msgstr "リンクがありません"
+msgid "Use the File’s"
+msgstr "ファイルのものを使う"
 
-#. Read an export. A damaged file is refused as a whole; a damaged entry is only left out.
+#. The rows of one fate, of one kind or of all of them, and a remark on how many more there are.
+#, fuzzy
+msgid "Keep Both"
+msgstr "両方残す"
+
+#. Of a file that is imported: a row that stands for those not shown yet
+#, fuzzy
+msgid "{1} more entry"
+msgid_plural "{1} more entries"
+msgstr[0] "ほか{1}件"
+
+#. The rows of one fate, of one kind or of all of them, and a remark on how many more there are.
+#, fuzzy
+msgid "Show More"
+msgstr "さらに表示"
+
+#. It will be imported
+msgid "New"
+msgstr "新規"
+
+#. What is new. Commands for the shell stand by themselves, each off until it is turned on.
+msgid "A command can do anything, so each one stays out until you turn it on."
+msgstr "コマンドは何でも実行できるため、オンにするまで取り込まれません。"
+
+#. Not the same choice for every name
+#, fuzzy
+msgid "Different Choices"
+msgstr "個別に選択"
+
+#. Beside a choice: what to do with all names that are there already
+#, fuzzy
+msgid "For every name that is taken"
+msgstr "すでにある名前すべてに適用"
+
+#. The file is locked. Only a window that Bloodcast draws itself asks here, a Mac has a sheet for it.
+#, fuzzy
+msgid "Cancel"
+msgstr "キャンセル"
+
+#. The file is locked. Only a window that Bloodcast draws itself asks here, a Mac has a sheet for it.
+#, fuzzy
+msgid "Import from a File"
+msgstr "ファイルからインポート"
+
+msgid "The file is locked. Type the passphrase you chose when you exported it"
+msgstr "ファイルはロックされています。エクスポート時に決めたパスフレーズを入力してください"
+
+msgid "That is not its passphrase. Try again"
+msgstr "パスフレーズが違います。もう一度お試しください"
+
+#. A button. {1} is how many
+#, fuzzy
+msgid "Import {1}"
+msgstr "{1}件をインポート"
+
+#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
+#, fuzzy
+msgid "Snippets go into your snippets folder. A keyword becomes an alias, which finds the snippet in Bloodcast but doesn’t expand while you type."
+msgstr "スニペットはスニペットフォルダに入ります。キーワードはエイリアスになり、Bloodcastでの検索に使えますが、入力中に自動で展開はされません。"
+
+#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
+#, fuzzy
+msgid "Quicklinks go into commands.tsv and open what they name. Scripts and other files that run something are left out."
+msgstr "クイックリンクはcommands.tsvに追加され、指定された項目を開きます。スクリプトなど、何かを実行するファイルは除外されます。"
+
+#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
+msgid "Settings, shortcuts and copies are not brought over."
+msgstr "設定、ショートカット、コピーは取り込まれません。"
+
+#. What the import leaves out
+#. {1} is words that are translated as well: std.text.join(p.unused, ", ")
+#, fuzzy
+msgid "Not brought over: {1}."
+msgstr "引き継がれないもの: {1}。"
+
+#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
+#. {1} is a name or a text of the user’s, left as it is: entries_said(total)
+#, fuzzy
+msgid "{1}. Nothing is changed yet"
+msgstr "{1}。まだ何も変更されていません"
+
+#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
+#, fuzzy
+msgid "You have one with this name"
+msgstr "同じ名前のものがあります"
+
+#. It will not be imported
+#, fuzzy
+msgid "Left out"
+msgstr "対象外"
+
+#. It is there already and stays
+#, fuzzy
+msgid "Already there"
+msgstr "既存"
+
+#. The way in, on the Search page, and the way back.
+msgid "Import"
+msgstr "インポート"
+
+#. The way in, on the Search page, and the way back.
+#. {1} is a name or a text of the user’s, left as it is: FROM_A
+#. {2} is a name or a text of the user’s, left as it is: FROM_B
+msgid "Snippets and quicklinks from {1}, {2} or a .json file"
+msgstr "{1}、{2}、または.jsonファイルのスニペットとクイックリンク"
+
+#. The way in, on the Search page, and the way back.
+#, fuzzy
+msgid "Import…"
+msgstr "インポート…"
+
+#. The way in, on the Search page, and the way back.
+#, fuzzy
+msgid "Last import"
+msgstr "前回のインポート"
+
+#. A button: undo the import
+#, fuzzy
+msgid "Undo"
+msgstr "取り消す"
+
+#. The way in, on the Search page, and the way back.
+#, fuzzy
+msgid "Undo the last import?"
+msgstr "前回のインポートを取り消しますか？"
+
+#. The way in, on the Search page, and the way back.
+msgid "Export"
+msgstr "エクスポート"
+
+#. The way in, on the Search page, and the way back.
+#. {1} is a name or a text of the user’s, left as it is: FROM_A
+#. {2} is a name or a text of the user’s, left as it is: FROM_B
+msgid "Snippets and quicklinks as files for {1} and {2}, in your Downloads folder"
+msgstr "{1}と{2}用のスニペットとクイックリンクのファイルをダウンロードフォルダに保存"
+
+#. The way in, on the Search page, and the way back.
+msgid "Import and Export"
+msgstr "インポートとエクスポート"
+
+#. The way in, on the Search page, and the way back.
+msgid "You see what would change before anything does. The other launcher keeps everything."
+msgstr "何かが変わる前に、変更内容を確認できます。元のランチャーのデータはそのまま残ります。"
+
+#. Read an export. A damaged file is refused as a whole; a damaged entry is only left out. `words` is its passphrase, or `""`.
 #, fuzzy
 msgid "The file is empty"
 msgstr "ファイルが空です"
 
-#. Read an export. A damaged file is refused as a whole; a damaged entry is only left out.
+#. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
 msgid "This is not a snippet or quicklink export"
 msgstr "エクスポートしたスニペットやクイックリンクではありません"
 
-#, fuzzy
-msgid "There is nothing in this file"
-msgstr "このファイルには何も含まれていません"
-
-#, fuzzy
-msgid "There are more than {1} entry in this file"
-msgid_plural "There are more than {1} entries in this file"
-msgstr[0] "このファイルの項目数が上限の{1}件を超えています"
-
-#, fuzzy
-msgid "It can’t be read"
-msgstr "読み取れません"
-
-#. Read an export. A damaged file is refused as a whole; a damaged entry is only left out.
-#, fuzzy
-msgid "Bloodcast can’t read this kind of export. Export your snippets or quicklinks as .json instead"
-msgstr "この形式のエクスポートはBloodcastでは読み込めません。スニペットやクイックリンクを.jsonで書き出してください"
-
-#. Read an export. A damaged file is refused as a whole; a damaged entry is only left out.
+#. Read an export. A damaged file is refused as a whole; a damaged entry is only left out. `words` is its passphrase, or `""`.
 #, fuzzy
 msgid "The file is damaged, or not an export"
 msgstr "ファイルが壊れているか、エクスポートしたものではありません"
@@ -2503,40 +2693,48 @@ msgstr "「ショートカット」の項目を実行するリンクです"
 msgid "Without a name"
 msgstr "名前なし"
 
-#, fuzzy
-msgid "It is longer than a snippet can be"
-msgstr "スニペットの長さの上限を超えています"
+#. What becomes of one that is a file. `files` are the user's own of that kind.
+msgid "Too long for a snippet"
+msgstr "スニペットには長すぎます"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #, fuzzy
 msgid "It is in the file twice, and only the first one’s keyword counts"
 msgstr "ファイル内に重複があり、最初のもののキーワードだけが有効です"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #, fuzzy
 msgid "It is in the file twice"
 msgstr "ファイル内に重複があります"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #, fuzzy
 msgid "The name changes to fit a file"
 msgstr "ファイル名に使えるよう名前を変更します"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #. {1} is a name or a text of the user’s, left as it is: mark
 #, fuzzy
 msgid "Bloodcast pastes {1} as it is written"
 msgstr "Bloodcastは{1}をそのままの文字でペーストします"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #. {1} is a name or a text of the user’s, left as it is: head_of(clean_name(item.extra), 20u64)
 #, fuzzy
 msgid "Its keyword “{1}” can’t be an alias"
 msgstr "キーワード「{1}」はエイリアスにできません"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #, fuzzy
 msgid "Only spaces or line breaks differ"
 msgstr "違いは空白か改行だけです"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #, fuzzy
 msgid "Can’t be read"
 msgstr "読み取れません"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #, fuzzy
 msgid "Another one in the file has the same name"
 msgstr "ファイル内に同じ名前の項目があります"
@@ -2580,145 +2778,6 @@ msgstr "キーワードは「{1}」です"
 #, fuzzy
 msgid "Without its keyword “{1}”, which is taken"
 msgstr "キーワード「{1}」は使用済みのため、付けません"
-
-#. What the user has under this name, beside what the import has
-#. {1} is a name or a text of the user’s, left as it is: r.mine_shown
-#, fuzzy
-msgid "Yours: {1}"
-msgstr "自分の内容: {1}"
-
-#. What the import has under this name
-#. {1} is a name or a text of the user’s, left as it is: r.shown
-#, fuzzy
-msgid "In the file: {1}"
-msgstr "ファイルの内容: {1}"
-
-#. Of two texts with one name, take the one from the imported file. Keep it short
-#, fuzzy
-msgid "Use the File’s"
-msgstr "ファイルのものを使う"
-
-#. The rows of one kind, and a remark on how many more there are.
-#, fuzzy
-msgid "Keep Both"
-msgstr "両方残す"
-
-#. Of a file that is imported: a row that stands for those not shown yet
-#, fuzzy
-msgid "{1} more entry"
-msgid_plural "{1} more entries"
-msgstr[0] "ほか{1}件"
-
-#. The rows of one kind, and a remark on how many more there are.
-#, fuzzy
-msgid "Show More"
-msgstr "さらに表示"
-
-#. Not the same choice for every name
-#, fuzzy
-msgid "Different Choices"
-msgstr "個別に選択"
-
-#. Beside a choice: what to do with all names that are there already
-#, fuzzy
-msgid "For every name that is taken"
-msgstr "すでにある名前すべてに適用"
-
-#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
-#, fuzzy
-msgid "Cancel"
-msgstr "キャンセル"
-
-#. A button. {1} is how many
-#, fuzzy
-msgid "Import {1}"
-msgstr "{1}件をインポート"
-
-#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
-#, fuzzy
-msgid "Snippets go into your snippets folder. A keyword becomes an alias, which finds the snippet in Bloodcast but doesn’t expand while you type."
-msgstr "スニペットはスニペットフォルダに入ります。キーワードはエイリアスになり、Bloodcastでの検索に使えますが、入力中に自動で展開はされません。"
-
-#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
-#, fuzzy
-msgid "Quicklinks go into commands.tsv and open what they name. Scripts and other files that run something are left out."
-msgstr "クイックリンクはcommands.tsvに追加され、指定された項目を開きます。スクリプトなど、何かを実行するファイルは除外されます。"
-
-#. What the import leaves out
-#. {1} is words that are translated as well: std.text.join(p.unused, ", ")
-#, fuzzy
-msgid "Not brought over: {1}."
-msgstr "引き継がれないもの: {1}。"
-
-#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
-#, fuzzy
-msgid "Import from a File"
-msgstr "ファイルからインポート"
-
-#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
-#, fuzzy
-msgid "{1}. Nothing is changed yet"
-msgstr "{1}。まだ何も変更されていません"
-
-#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
-#, fuzzy
-msgid "You have one with this name"
-msgstr "同じ名前のものがあります"
-
-#. It will be imported
-#, fuzzy
-msgid "New"
-msgstr "新規"
-
-#. It will not be imported
-#, fuzzy
-msgid "Left out"
-msgstr "対象外"
-
-#. It is there already and stays
-#, fuzzy
-msgid "Already there"
-msgstr "既存"
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "Snippets and quicklinks"
-msgstr "スニペットとクイックリンク"
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "Choose a .json export of snippets or quicklinks"
-msgstr "スニペットかクイックリンクをエクスポートした.jsonファイルを選んでください"
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "Import…"
-msgstr "インポート…"
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "Last import"
-msgstr "前回のインポート"
-
-#. A button: undo the import
-#, fuzzy
-msgid "Undo"
-msgstr "取り消す"
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "Undo the last import?"
-msgstr "前回のインポートを取り消しますか？"
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "The file is read on this Mac. You see what would change before anything does."
-msgstr "ファイルはこのMac上で読み取ります。変更される内容を事前に確認できます。"
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "The file is read on this computer. You see what would change before anything does."
-msgstr "ファイルはこのコンピュータ上で読み取ります。変更される内容を事前に確認できます。"
 
 msgid "The system gave out no key for your copies, so none are kept"
 msgstr "コピーを保護するキーをシステムから受け取れなかったため、何も残されません"
@@ -5182,6 +5241,9 @@ msgstr "進む"
 msgid "Minimize"
 msgstr "最小化"
 
+msgid "Passphrase"
+msgstr "パスフレーズ"
+
 #. Everything that can have an alias or a shortcut. Only the rows in sight are drawn.
 #, fuzzy
 msgid "Find an app, command or action"
@@ -5251,6 +5313,15 @@ msgstr "または何でも入力してください"
 #, fuzzy
 msgid "Never saved to disk"
 msgstr "ディスクには保存されません"
+
+#, fuzzy
+msgid "Snippets and quicklinks"
+msgstr "スニペットとクイックリンク"
+
+#. {1} is a name or a text of the user’s, left as it is: FROM_A
+#. {2} is a name or a text of the user’s, left as it is: FROM_B
+msgid "Bring yours along from {1} or {2}"
+msgstr "{1}や{2}から引き継げます"
 
 #. A button: leave the setup out
 #, fuzzy
@@ -6100,6 +6171,7 @@ msgid "{1} more import"
 msgid_plural "{1} more imports"
 msgstr[0] "{1}件のインポート"
 
+#. The files of one kind, those that can't be read as well.
 #. {1} is a name or a text of the user’s, left as it is: BINDINGS_FILE
 #, fuzzy
 msgid "{1} can’t be read, so nothing is imported"
@@ -6109,19 +6181,10 @@ msgstr "{1}を読み取れないため、インポートしません"
 msgid "There is no home folder"
 msgstr "ホームフォルダがありません"
 
-#, fuzzy
-msgid "The snippets folder can’t be read, so nothing is imported"
-msgstr "スニペットフォルダを読み取れないため、インポートしません"
-
 #. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
 msgid "The file can’t be read"
 msgstr "ファイルを読み取れません"
-
-#. Read what the user chose and show what would happen. Nothing is written.
-#, fuzzy
-msgid "The file is too large to be an export of snippets or quicklinks"
-msgstr "スニペットやクイックリンクのファイルにしては大きすぎます"
 
 #. {1} is a name or a text of the user’s, left as it is: in_home(config_dir(), home_dir())
 #, fuzzy
@@ -6144,20 +6207,15 @@ msgid "Nothing is chosen"
 msgstr "何も選択されていません"
 
 #. Do what was chosen. Either all of it is written, or nothing.
+#. {1} is a name or a text of the user’s, left as it is: k.folder()
 #, fuzzy
-msgid "Could not make the snippets folder, so nothing was imported"
-msgstr "スニペットフォルダを作成できなかったため、インポートしませんでした"
+msgid "Could not write {1}, so nothing was imported"
+msgstr "{1}に書き込めなかったため、インポートしませんでした"
 
 #. Do what was chosen. Either all of it is written, or nothing.
 #, fuzzy
 msgid "Could not save a way to undo, so nothing was imported"
 msgstr "取り消し用の情報を保存できなかったため、インポートしませんでした"
-
-#. Do what was chosen. Either all of it is written, or nothing.
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "Could not write {1}, so nothing was imported"
-msgstr "{1}に書き込めなかったため、インポートしませんでした"
 
 #. Do what was chosen. Either all of it is written, or nothing.
 #. {1} is a name or a text of the user’s, left as it is: name

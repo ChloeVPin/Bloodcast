@@ -42,6 +42,8 @@ pub enum SetupMsg {
     Try(str)
     Coffee
     Skip
+    /// Bring over what another launcher exported: Settings asks for the file.
+    Bring
 }
 
 /// Start it, from the opening on.
@@ -159,6 +161,10 @@ pub fn update_setup(mut s: State, move msg: SetupMsg) {
         }
         .Coffee => s.action = .Open(COFFEE_URL),
         .Skip => end_setup(mut s)
+        .Bring => {
+            s.action = .OpenPage(.Search)
+            s.pane.importing.want_file = true
+        }
     }
     s.dirty = true
 }
@@ -232,6 +238,8 @@ pub enum SetupRow {
     Looks
     /// `key` is that of its switch in Settings, see `pane_event`.
     Flip { key: str, title: str, sub: str, on: bool }
+    /// Snippets and quicklinks from the launcher that was there before.
+    Bring
 }
 
 pub fn setup_rows(s: State) -> Vec<SetupRow> {
@@ -239,6 +247,7 @@ pub fn setup_rows(s: State) -> Vec<SetupRow> {
     if s.pane.login != 3u64 { out.push(.Flip { key: "login", title: "Open at login", sub: "", on: s.pane.login != 0u64 }) }
     out.push(.Flip { key: "switch:clipboard", title: "Clipboard history", sub: "Never saved to disk", on: s.prefs.clipboard })
     out.push(.Flip { key: "switch:paste", title: "Paste into other apps", sub: paste_line(s), on: pastes(s) })
+    out.push(.Bring)
     out
 }
 

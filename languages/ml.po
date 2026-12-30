@@ -1049,6 +1049,43 @@ msgstr "പേര് മാറ്റുക"
 msgid "Move"
 msgstr "നീക്കുക"
 
+#, fuzzy
+msgid "There are more than {1} entry in this file"
+msgid_plural "There are more than {1} entries in this file"
+msgstr[0] "ഈ ഫയലിൽ {1}-ൽ കൂടുതൽ ഇനങ്ങളുണ്ട്"
+msgstr[1] "ഈ ഫയലിൽ {1}-ൽ കൂടുതൽ ഇനങ്ങളുണ്ട്"
+
+msgid "It was turned off there"
+msgstr "അവിടെ അത് ഓഫായിരുന്നു"
+
+#. Every object in `list`, read by `read`. What is none is left out with a word.
+#, fuzzy
+msgid "It can’t be read"
+msgstr "ഇത് വായിക്കാനാകുന്നില്ല"
+
+#. The first thing that keeps an entry from being used.
+#, fuzzy
+msgid "It has no name"
+msgstr "ഇതിന് പേരില്ല"
+
+#. A command for the shell as a script that does the same: in `zsh`, in its folder, with what it asks for as `$1` and so on.
+#, fuzzy
+msgid "It has no text"
+msgstr "ഇതിൽ ടെക്സ്റ്റില്ല"
+
+#, fuzzy
+msgid "It has no link"
+msgstr "ഇതിൽ ലിങ്കില്ല"
+
+#. What was found, without the kinds that there is nothing of.
+#, fuzzy
+msgid "There is nothing in this file"
+msgstr "ഈ ഫയലിൽ ഒന്നുമില്ല"
+
+#. A backup from what `Native.backup_files` found in it.
+msgid "Only a Mac can open this kind of backup. Import it on one, then export it there"
+msgstr "ഇത്തരം ബാക്കപ്പ് Mac-ൽ മാത്രമേ തുറക്കാനാകൂ. അവിടെ ഇംപോർട്ട് ചെയ്ത് പിന്നെ എക്സ്പോർട്ട് ചെയ്യുക"
+
 #. A number in base 10
 #. {1} is a name or a text of the user’s, left as it is: in_base(n, 10u32).0
 #, fuzzy
@@ -2089,6 +2126,29 @@ msgstr "Bloodcast ഗൈഡ്"
 msgid "Everything it can do, on GitHub"
 msgstr "ഇതിന് ചെയ്യാനാകുന്നതെല്ലാം, GitHub-ൽ"
 
+#. What to do with them, by the name of the launcher.
+msgid "Run “Import Snippets” and choose Snippets.json. Then run “Import Quicklinks” and choose Quicklinks.json."
+msgstr "“Import Snippets” പ്രവർത്തിപ്പിച്ച് Snippets.json തിരഞ്ഞെടുക്കുക. പിന്നെ “Import Quicklinks” പ്രവർത്തിപ്പിച്ച് Quicklinks.json തിരഞ്ഞെടുക്കുക."
+
+#. What to do with them, by the name of the launcher.
+#. {1} is a name or a text of the user’s, left as it is: FROM_A
+#. {2} is a name or a text of the user’s, left as it is: EXPORT_WORDS
+msgid "Run “Import from {1}”, choose Bloodcast.rayconfig and type this passphrase: {2}"
+msgstr "“Import from {1}” പ്രവർത്തിപ്പിച്ച് Bloodcast.rayconfig തിരഞ്ഞെടുത്ത് ഈ പാസ്ഫ്രേസ് ടൈപ്പ് ചെയ്യുക: {2}"
+
+#. What to do with them, by the name of the launcher.
+#. {1} is a name or a text of the user’s, left as it is: folder
+msgid "Your notes and scripts are ordinary files in {1}."
+msgstr "നിങ്ങളുടെ കുറിപ്പുകളും സ്ക്രിപ്റ്റുകളും {1}-ലെ സാധാരണ ഫയലുകളാണ്."
+
+#. Write them into a new folder in `into`. `chance` is 32 random bytes. Returns the folder, or why there is none.
+msgid "Could not write the export"
+msgstr "എക്സ്പോർട്ട് എഴുതാനായില്ല"
+
+#. Write them into a new folder in `into`. `chance` is 32 random bytes. Returns the folder, or why there is none.
+msgid "There is nothing to export yet"
+msgstr "എക്സ്പോർട്ട് ചെയ്യാൻ ഇതുവരെ ഒന്നുമില്ല"
+
 #. Read `many` more. Whether that were the last ones.
 #. {1} is a name or a text of the user’s, left as it is: head_of(name, 60u64)
 msgid "The extension “{1}” can’t be used"
@@ -2402,48 +2462,179 @@ msgstr "“{1}” ഇതിൽ ഉപയോഗിക്കുക"
 msgid "Create"
 msgstr "സൃഷ്ടിക്കുക"
 
+#. What the user has under this name, beside what the import has
+#. {1} is a name or a text of the user’s, left as it is: r.mine_shown
 #, fuzzy
-msgid "It has no name"
-msgstr "ഇതിന് പേരില്ല"
+msgid "Yours: {1}"
+msgstr "നിങ്ങളുടേത്: {1}"
 
+#. What the import has under this name
+#. {1} is a name or a text of the user’s, left as it is: r.shown
 #, fuzzy
-msgid "It has no text"
-msgstr "ഇതിൽ ടെക്സ്റ്റില്ല"
+msgid "In the file: {1}"
+msgstr "ഫയലിൽ: {1}"
 
+#. Of two texts with one name, take the one from the imported file. Keep it short
 #, fuzzy
-msgid "It has no link"
-msgstr "ഇതിൽ ലിങ്കില്ല"
+msgid "Use the File’s"
+msgstr "ഫയലിലേത് ഉപയോഗിക്കുക"
 
-#. Read an export. A damaged file is refused as a whole; a damaged entry is only left out.
+#. The rows of one fate, of one kind or of all of them, and a remark on how many more there are.
+#, fuzzy
+msgid "Keep Both"
+msgstr "രണ്ടും നിലനിർത്തുക"
+
+#. Of a file that is imported: a row that stands for those not shown yet
+#, fuzzy
+msgid "{1} more entry"
+msgid_plural "{1} more entries"
+msgstr[0] "{1} ഇനം കൂടി"
+msgstr[1] "{1} ഇനം കൂടി"
+
+#. The rows of one fate, of one kind or of all of them, and a remark on how many more there are.
+#, fuzzy
+msgid "Show More"
+msgstr "കൂടുതൽ കാണിക്കുക"
+
+#. It will be imported
+msgid "New"
+msgstr "പുതിയത്"
+
+#. What is new. Commands for the shell stand by themselves, each off until it is turned on.
+msgid "A command can do anything, so each one stays out until you turn it on."
+msgstr "ഒരു കമാൻഡിന് എന്തും ചെയ്യാനാകും, അതിനാൽ നിങ്ങൾ ഓണാക്കുന്നതുവരെ ഒന്നും കൊണ്ടുവരില്ല."
+
+#. Not the same choice for every name
+#, fuzzy
+msgid "Different Choices"
+msgstr "വ്യത്യസ്ത തിരഞ്ഞെടുപ്പുകൾ"
+
+#. Beside a choice: what to do with all names that are there already
+#, fuzzy
+msgid "For every name that is taken"
+msgstr "ഇപ്പോൾത്തന്നെയുള്ള എല്ലാ പേരുകൾക്കും"
+
+#. The file is locked. Only a window that Bloodcast draws itself asks here, a Mac has a sheet for it.
+#, fuzzy
+msgid "Cancel"
+msgstr "റദ്ദാക്കുക"
+
+#. The file is locked. Only a window that Bloodcast draws itself asks here, a Mac has a sheet for it.
+#, fuzzy
+msgid "Import from a File"
+msgstr "ഫയലിൽ നിന്ന് ഇംപോർട്ട് ചെയ്യുക"
+
+msgid "The file is locked. Type the passphrase you chose when you exported it"
+msgstr "ഫയൽ ലോക്കാണ്. എക്സ്പോർട്ട് ചെയ്തപ്പോൾ തിരഞ്ഞെടുത്ത പാസ്ഫ്രേസ് ടൈപ്പ് ചെയ്യുക"
+
+msgid "That is not its passphrase. Try again"
+msgstr "അത് ഇതിന്റെ പാസ്ഫ്രേസ് അല്ല. വീണ്ടും ശ്രമിക്കുക"
+
+#. A button. {1} is how many
+#, fuzzy
+msgid "Import {1}"
+msgstr "{1} എണ്ണം ഇംപോർട്ട് ചെയ്യുക"
+
+#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
+#, fuzzy
+msgid "Snippets go into your snippets folder. A keyword becomes an alias, which finds the snippet in Bloodcast but doesn’t expand while you type."
+msgstr "സ്നിപ്പെറ്റുകൾ നിങ്ങളുടെ snippets ഫോൾഡറിലേക്ക് പോകും. കീവേഡ് ഒരു അപരനാമമാകും. അത് Bloodcast-ൽ സ്നിപ്പെറ്റ് കണ്ടെത്തും, പക്ഷേ നിങ്ങൾ ടൈപ്പ് ചെയ്യുമ്പോൾ തനിയെ വികസിക്കില്ല."
+
+#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
+#, fuzzy
+msgid "Quicklinks go into commands.tsv and open what they name. Scripts and other files that run something are left out."
+msgstr "Quicklinks commands.tsv-ൽ ചേർക്കും, അവയിൽ പറയുന്നത് തുറക്കും. സ്ക്രിപ്റ്റുകളും എന്തെങ്കിലും പ്രവർത്തിപ്പിക്കുന്ന മറ്റ് ഫയലുകളും ഒഴിവാക്കും."
+
+#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
+msgid "Settings, shortcuts and copies are not brought over."
+msgstr "ക്രമീകരണങ്ങളും കുറുക്കുവഴികളും പകർപ്പുകളും കൊണ്ടുവരില്ല."
+
+#. What the import leaves out
+#. {1} is words that are translated as well: std.text.join(p.unused, ", ")
+#, fuzzy
+msgid "Not brought over: {1}."
+msgstr "കൊണ്ടുവരാത്തവ: {1}."
+
+#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
+#. {1} is a name or a text of the user’s, left as it is: entries_said(total)
+#, fuzzy
+msgid "{1}. Nothing is changed yet"
+msgstr "{1}. ഇതുവരെ ഒന്നും മാറ്റിയിട്ടില്ല"
+
+#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
+#, fuzzy
+msgid "You have one with this name"
+msgstr "ഈ പേരിൽ നിങ്ങൾക്ക് ഒന്നുണ്ട്"
+
+#. It will not be imported
+#, fuzzy
+msgid "Left out"
+msgstr "ഒഴിവാക്കിയത്"
+
+#. It is there already and stays
+#, fuzzy
+msgid "Already there"
+msgstr "ഇപ്പോൾത്തന്നെ ഉള്ളത്"
+
+#. The way in, on the Search page, and the way back.
+msgid "Import"
+msgstr "ഇംപോർട്ട് ചെയ്യുക"
+
+#. The way in, on the Search page, and the way back.
+#. {1} is a name or a text of the user’s, left as it is: FROM_A
+#. {2} is a name or a text of the user’s, left as it is: FROM_B
+msgid "Snippets and quicklinks from {1}, {2} or a .json file"
+msgstr "{1}, {2} അല്ലെങ്കിൽ ഒരു .json ഫയലിൽ നിന്നുള്ള സ്നിപ്പെറ്റുകളും Quicklinks-ഉം"
+
+#. The way in, on the Search page, and the way back.
+#, fuzzy
+msgid "Import…"
+msgstr "ഇംപോർട്ട് ചെയ്യുക…"
+
+#. The way in, on the Search page, and the way back.
+#, fuzzy
+msgid "Last import"
+msgstr "അവസാന ഇംപോർട്ട്"
+
+#. A button: undo the import
+#, fuzzy
+msgid "Undo"
+msgstr "പഴയപടിയാക്കുക"
+
+#. The way in, on the Search page, and the way back.
+#, fuzzy
+msgid "Undo the last import?"
+msgstr "അവസാന ഇംപോർട്ട് പഴയപടിയാക്കണോ?"
+
+#. The way in, on the Search page, and the way back.
+msgid "Export"
+msgstr "എക്സ്പോർട്ട്"
+
+#. The way in, on the Search page, and the way back.
+#. {1} is a name or a text of the user’s, left as it is: FROM_A
+#. {2} is a name or a text of the user’s, left as it is: FROM_B
+msgid "Snippets and quicklinks as files for {1} and {2}, in your Downloads folder"
+msgstr "{1}, {2} എന്നിവയ്ക്കുള്ള ഫയലുകളായി സ്നിപ്പെറ്റുകളും Quicklinks-ഉം, ഡൗൺലോഡ് ഫോൾഡറിൽ"
+
+#. The way in, on the Search page, and the way back.
+msgid "Import and Export"
+msgstr "ഇംപോർട്ടും എക്സ്പോർട്ടും"
+
+#. The way in, on the Search page, and the way back.
+msgid "You see what would change before anything does. The other launcher keeps everything."
+msgstr "എന്തെങ്കിലും മാറുന്നതിന് മുമ്പ് എന്താണ് മാറുകയെന്ന് കാണാം. മറ്റേ ലോഞ്ചറിൽ എല്ലാം അതേപടി തുടരും."
+
+#. Read an export. A damaged file is refused as a whole; a damaged entry is only left out. `words` is its passphrase, or `""`.
 #, fuzzy
 msgid "The file is empty"
 msgstr "ഫയൽ ശൂന്യമാണ്"
 
-#. Read an export. A damaged file is refused as a whole; a damaged entry is only left out.
+#. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
 msgid "This is not a snippet or quicklink export"
 msgstr "ഇത് എക്സ്പോർട്ട് ചെയ്ത സ്നിപ്പെറ്റുകളോ Quicklinks-ഓ അല്ല"
 
-#, fuzzy
-msgid "There is nothing in this file"
-msgstr "ഈ ഫയലിൽ ഒന്നുമില്ല"
-
-#, fuzzy
-msgid "There are more than {1} entry in this file"
-msgid_plural "There are more than {1} entries in this file"
-msgstr[0] "ഈ ഫയലിൽ {1}-ൽ കൂടുതൽ ഇനങ്ങളുണ്ട്"
-msgstr[1] "ഈ ഫയലിൽ {1}-ൽ കൂടുതൽ ഇനങ്ങളുണ്ട്"
-
-#, fuzzy
-msgid "It can’t be read"
-msgstr "ഇത് വായിക്കാനാകുന്നില്ല"
-
-#. Read an export. A damaged file is refused as a whole; a damaged entry is only left out.
-#, fuzzy
-msgid "Bloodcast can’t read this kind of export. Export your snippets or quicklinks as .json instead"
-msgstr "ഇത്തരം എക്സ്പോർട്ട് Bloodcast-ന് വായിക്കാനാവില്ല. പകരം നിങ്ങളുടെ സ്നിപ്പെറ്റുകളോ Quicklinks-ഓ .json ആയി എക്സ്പോർട്ട് ചെയ്യുക"
-
-#. Read an export. A damaged file is refused as a whole; a damaged entry is only left out.
+#. Read an export. A damaged file is refused as a whole; a damaged entry is only left out. `words` is its passphrase, or `""`.
 #, fuzzy
 msgid "The file is damaged, or not an export"
 msgstr "ഫയൽ കേടായതാണ്, അല്ലെങ്കിൽ എക്സ്പോർട്ട് ചെയ്തതല്ല"
@@ -2520,40 +2711,48 @@ msgstr "നിങ്ങളുടെ ഒരു ഷോർട്ട്കട്ട�
 msgid "Without a name"
 msgstr "പേരില്ലാത്തത്"
 
-#, fuzzy
-msgid "It is longer than a snippet can be"
-msgstr "സ്നിപ്പെറ്റിന് ആകാവുന്നതിലും നീളമുണ്ട്"
+#. What becomes of one that is a file. `files` are the user's own of that kind.
+msgid "Too long for a snippet"
+msgstr "സ്നിപ്പെറ്റിന് നീളം കൂടുതലാണ്"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #, fuzzy
 msgid "It is in the file twice, and only the first one’s keyword counts"
 msgstr "ഇത് ഫയലിൽ രണ്ടുതവണയുണ്ട്, ആദ്യത്തേതിന്റെ കീവേഡ് മാത്രമേ കണക്കാക്കൂ"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #, fuzzy
 msgid "It is in the file twice"
 msgstr "ഇത് ഫയലിൽ രണ്ടുതവണയുണ്ട്"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #, fuzzy
 msgid "The name changes to fit a file"
 msgstr "ഫയലിന് ചേരുന്ന വിധത്തിൽ പേര് മാറും"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #. {1} is a name or a text of the user’s, left as it is: mark
 #, fuzzy
 msgid "Bloodcast pastes {1} as it is written"
 msgstr "{1} എഴുതിയതുപോലെ തന്നെ Bloodcast പേസ്റ്റ് ചെയ്യും"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #. {1} is a name or a text of the user’s, left as it is: head_of(clean_name(item.extra), 20u64)
 #, fuzzy
 msgid "Its keyword “{1}” can’t be an alias"
 msgstr "ഇതിന്റെ കീവേഡ് “{1}” അപരനാമമാക്കാനാകില്ല"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #, fuzzy
 msgid "Only spaces or line breaks differ"
 msgstr "സ്പേസുകളിലോ ലൈൻ ബ്രേക്കുകളിലോ മാത്രമാണ് വ്യത്യാസം"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #, fuzzy
 msgid "Can’t be read"
 msgstr "വായിക്കാനാകുന്നില്ല"
 
+#. What becomes of one that is a file. `files` are the user's own of that kind.
 #, fuzzy
 msgid "Another one in the file has the same name"
 msgstr "ഫയലിലെ മറ്റൊന്നിനും ഇതേ പേരാണ്"
@@ -2597,146 +2796,6 @@ msgstr "ഇതിന്റെ കീവേഡ് “{1}” ആണ്"
 #, fuzzy
 msgid "Without its keyword “{1}”, which is taken"
 msgstr "കീവേഡ് “{1}” ഇല്ലാതെ, കാരണം അത് ഉപയോഗത്തിലുണ്ട്"
-
-#. What the user has under this name, beside what the import has
-#. {1} is a name or a text of the user’s, left as it is: r.mine_shown
-#, fuzzy
-msgid "Yours: {1}"
-msgstr "നിങ്ങളുടേത്: {1}"
-
-#. What the import has under this name
-#. {1} is a name or a text of the user’s, left as it is: r.shown
-#, fuzzy
-msgid "In the file: {1}"
-msgstr "ഫയലിൽ: {1}"
-
-#. Of two texts with one name, take the one from the imported file. Keep it short
-#, fuzzy
-msgid "Use the File’s"
-msgstr "ഫയലിലേത് ഉപയോഗിക്കുക"
-
-#. The rows of one kind, and a remark on how many more there are.
-#, fuzzy
-msgid "Keep Both"
-msgstr "രണ്ടും നിലനിർത്തുക"
-
-#. Of a file that is imported: a row that stands for those not shown yet
-#, fuzzy
-msgid "{1} more entry"
-msgid_plural "{1} more entries"
-msgstr[0] "{1} ഇനം കൂടി"
-msgstr[1] "{1} ഇനം കൂടി"
-
-#. The rows of one kind, and a remark on how many more there are.
-#, fuzzy
-msgid "Show More"
-msgstr "കൂടുതൽ കാണിക്കുക"
-
-#. Not the same choice for every name
-#, fuzzy
-msgid "Different Choices"
-msgstr "വ്യത്യസ്ത തിരഞ്ഞെടുപ്പുകൾ"
-
-#. Beside a choice: what to do with all names that are there already
-#, fuzzy
-msgid "For every name that is taken"
-msgstr "ഇപ്പോൾത്തന്നെയുള്ള എല്ലാ പേരുകൾക്കും"
-
-#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
-#, fuzzy
-msgid "Cancel"
-msgstr "റദ്ദാക്കുക"
-
-#. A button. {1} is how many
-#, fuzzy
-msgid "Import {1}"
-msgstr "{1} എണ്ണം ഇംപോർട്ട് ചെയ്യുക"
-
-#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
-#, fuzzy
-msgid "Snippets go into your snippets folder. A keyword becomes an alias, which finds the snippet in Bloodcast but doesn’t expand while you type."
-msgstr "സ്നിപ്പെറ്റുകൾ നിങ്ങളുടെ snippets ഫോൾഡറിലേക്ക് പോകും. കീവേഡ് ഒരു അപരനാമമാകും. അത് Bloodcast-ൽ സ്നിപ്പെറ്റ് കണ്ടെത്തും, പക്ഷേ നിങ്ങൾ ടൈപ്പ് ചെയ്യുമ്പോൾ തനിയെ വികസിക്കില്ല."
-
-#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
-#, fuzzy
-msgid "Quicklinks go into commands.tsv and open what they name. Scripts and other files that run something are left out."
-msgstr "Quicklinks commands.tsv-ൽ ചേർക്കും, അവയിൽ പറയുന്നത് തുറക്കും. സ്ക്രിപ്റ്റുകളും എന്തെങ്കിലും പ്രവർത്തിപ്പിക്കുന്ന മറ്റ് ഫയലുകളും ഒഴിവാക്കും."
-
-#. What the import leaves out
-#. {1} is words that are translated as well: std.text.join(p.unused, ", ")
-#, fuzzy
-msgid "Not brought over: {1}."
-msgstr "കൊണ്ടുവരാത്തവ: {1}."
-
-#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
-#, fuzzy
-msgid "Import from a File"
-msgstr "ഫയലിൽ നിന്ന് ഇംപോർട്ട് ചെയ്യുക"
-
-#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
-#, fuzzy
-msgid "{1}. Nothing is changed yet"
-msgstr "{1}. ഇതുവരെ ഒന്നും മാറ്റിയിട്ടില്ല"
-
-#. What would happen, before it does. This takes the place of the Search page until it is imported or cancelled.
-#, fuzzy
-msgid "You have one with this name"
-msgstr "ഈ പേരിൽ നിങ്ങൾക്ക് ഒന്നുണ്ട്"
-
-#. It will be imported
-#, fuzzy
-msgid "New"
-msgstr "പുതിയത്"
-
-#. It will not be imported
-#, fuzzy
-msgid "Left out"
-msgstr "ഒഴിവാക്കിയത്"
-
-#. It is there already and stays
-#, fuzzy
-msgid "Already there"
-msgstr "ഇപ്പോൾത്തന്നെ ഉള്ളത്"
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "Snippets and quicklinks"
-msgstr "സ്നിപ്പെറ്റുകളും Quicklinks-ഉം"
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "Choose a .json export of snippets or quicklinks"
-msgstr "സ്നിപ്പെറ്റുകളോ Quicklinks-ഓ എക്സ്പോർട്ട് ചെയ്ത .json ഫയൽ തിരഞ്ഞെടുക്കുക"
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "Import…"
-msgstr "ഇംപോർട്ട് ചെയ്യുക…"
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "Last import"
-msgstr "അവസാന ഇംപോർട്ട്"
-
-#. A button: undo the import
-#, fuzzy
-msgid "Undo"
-msgstr "പഴയപടിയാക്കുക"
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "Undo the last import?"
-msgstr "അവസാന ഇംപോർട്ട് പഴയപടിയാക്കണോ?"
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "The file is read on this Mac. You see what would change before anything does."
-msgstr "ഫയൽ വായിക്കുന്നത് ഈ Mac-ലാണ്. എന്തെങ്കിലും മാറുന്നതിന് മുമ്പ് എന്തൊക്കെ മാറുമെന്ന് നിങ്ങൾക്ക് കാണാം."
-
-#. The way in, on the Search page.
-#, fuzzy
-msgid "The file is read on this computer. You see what would change before anything does."
-msgstr "ഫയൽ വായിക്കുന്നത് ഈ കമ്പ്യൂട്ടറിലാണ്. എന്തെങ്കിലും മാറുന്നതിന് മുമ്പ് എന്തൊക്കെ മാറുമെന്ന് നിങ്ങൾക്ക് കാണാം."
 
 msgid "The system gave out no key for your copies, so none are kept"
 msgstr "സിസ്റ്റം നിങ്ങളുടെ കോപ്പികൾക്ക് കീ നൽകിയില്ല, അതിനാൽ ഒന്നും സൂക്ഷിക്കുന്നില്ല"
@@ -5208,6 +5267,9 @@ msgstr "മുന്നോട്ട്"
 msgid "Minimize"
 msgstr "മിനിമൈസ് ചെയ്യുക"
 
+msgid "Passphrase"
+msgstr "പാസ്ഫ്രേസ്"
+
 #. Everything that can have an alias or a shortcut. Only the rows in sight are drawn.
 #, fuzzy
 msgid "Find an app, command or action"
@@ -5277,6 +5339,15 @@ msgstr "അല്ലെങ്കിൽ എന്തും ടൈപ്പ് ച
 #, fuzzy
 msgid "Never saved to disk"
 msgstr "ഒരിക്കലും ഡിസ്കിൽ സേവ് ചെയ്യില്ല"
+
+#, fuzzy
+msgid "Snippets and quicklinks"
+msgstr "സ്നിപ്പെറ്റുകളും Quicklinks-ഉം"
+
+#. {1} is a name or a text of the user’s, left as it is: FROM_A
+#. {2} is a name or a text of the user’s, left as it is: FROM_B
+msgid "Bring yours along from {1} or {2}"
+msgstr "{1}-ൽ നിന്നോ {2}-ൽ നിന്നോ നിങ്ങളുടേത് കൊണ്ടുവരൂ"
 
 #. A button: leave the setup out
 #, fuzzy
@@ -6128,6 +6199,7 @@ msgid_plural "{1} more imports"
 msgstr[0] "{1} ഇംപോർട്ട് കൂടി"
 msgstr[1] "{1} ഇംപോർട്ടുകൾ കൂടി"
 
+#. The files of one kind, those that can't be read as well.
 #. {1} is a name or a text of the user’s, left as it is: BINDINGS_FILE
 #, fuzzy
 msgid "{1} can’t be read, so nothing is imported"
@@ -6137,19 +6209,10 @@ msgstr "{1} വായിക്കാനാകുന്നില്ല, അതി
 msgid "There is no home folder"
 msgstr "ഹോം ഫോൾഡറില്ല"
 
-#, fuzzy
-msgid "The snippets folder can’t be read, so nothing is imported"
-msgstr "snippets ഫോൾഡർ വായിക്കാനാകുന്നില്ല, അതിനാൽ ഒന്നും ഇംപോർട്ട് ചെയ്തില്ല"
-
 #. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
 msgid "The file can’t be read"
 msgstr "ഫയൽ വായിക്കാനാകുന്നില്ല"
-
-#. Read what the user chose and show what would happen. Nothing is written.
-#, fuzzy
-msgid "The file is too large to be an export of snippets or quicklinks"
-msgstr "സ്നിപ്പെറ്റുകളുടെയോ Quicklinks-ന്റെയോ എക്സ്പോർട്ടിന് ഈ ഫയൽ വളരെ വലുതാണ്"
 
 #. {1} is a name or a text of the user’s, left as it is: in_home(config_dir(), home_dir())
 #, fuzzy
@@ -6172,20 +6235,15 @@ msgid "Nothing is chosen"
 msgstr "ഒന്നും തിരഞ്ഞെടുത്തിട്ടില്ല"
 
 #. Do what was chosen. Either all of it is written, or nothing.
+#. {1} is a name or a text of the user’s, left as it is: k.folder()
 #, fuzzy
-msgid "Could not make the snippets folder, so nothing was imported"
-msgstr "snippets ഫോൾഡർ സൃഷ്ടിക്കാനായില്ല, അതിനാൽ ഒന്നും ഇംപോർട്ട് ചെയ്തില്ല"
+msgid "Could not write {1}, so nothing was imported"
+msgstr "{1} എഴുതാനായില്ല, അതിനാൽ ഒന്നും ഇംപോർട്ട് ചെയ്തില്ല"
 
 #. Do what was chosen. Either all of it is written, or nothing.
 #, fuzzy
 msgid "Could not save a way to undo, so nothing was imported"
 msgstr "പഴയപടിയാക്കാൻ വേണ്ട വിവരം സേവ് ചെയ്യാനായില്ല, അതിനാൽ ഒന്നും ഇംപോർട്ട് ചെയ്തില്ല"
-
-#. Do what was chosen. Either all of it is written, or nothing.
-#. {1} is a name or a text of the user’s, left as it is: name
-#, fuzzy
-msgid "Could not write {1}, so nothing was imported"
-msgstr "{1} എഴുതാനായില്ല, അതിനാൽ ഒന്നും ഇംപോർട്ട് ചെയ്തില്ല"
 
 #. Do what was chosen. Either all of it is written, or nothing.
 #. {1} is a name or a text of the user’s, left as it is: name

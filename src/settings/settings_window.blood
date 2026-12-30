@@ -95,21 +95,28 @@ fn poll_pane(mut s: State) -> bool needs { Native } {
             s.pane.want_folder = false
             if !s.sandbox { Native.form_choose_folder() }
         }
-        if s.pane.importing.want_file {
-            s.pane.importing.want_file = false
-            if !s.sandbox { Native.form_choose_export() }
-        }
+        // A sheet has its button for that, so what comes from there is all of it.
+        if parts[0] == "import_words" { update(mut s, .Pane(.Import(.Unlock))) }
     }
 }
 
 /// Read, import or undo, as the Search page asked. The user's files are read anew afterwards.
 fn poll_import(mut s: State) needs { std.sys.Fs, std.sys.Env, std.sys.Clock, Native } {
     if s.sandbox { return }
+    if s.pane.importing.want_file && s.pane.open {
+        s.pane.importing.want_file = false
+        Native.form_choose_export()
+    }
     follow_file_by_hand(mut s)
     if !s.pane.importing.looked { look_back(mut s.pane.importing) }
     if s.pane.importing.path.len() > 0u64 {
         let bad = open_export(mut s.pane.importing)
         pane_note(mut s, bad, bad.len() > 0u64)
+        let p = s.pane.importing
+        if p.locked.len() > 0u64 {
+            Native.form_ask_words(open_name(p.locked), if p.wrong { 1 } else { 0 })
+            if s.os is .Linux { s.pane.touch.seek = control_id(s, "import_words") }
+        }
         s.dirty = true
     }
     if !s.pane.importing.want_run && !s.pane.importing.want_undo { return }
@@ -117,6 +124,22 @@ fn poll_import(mut s: State) needs { std.sys.Fs, std.sys.Env, std.sys.Clock, Nat
     save_changes(mut s)
     if s.pane.importing.want_run { run_import(mut s.pane.importing) } else { run_undo(mut s.pane.importing) }
     s.need_reload = true
+    s.dirty = true
+}
+
+/// Write the files for another launcher, and show where they are.
+fn poll_export(mut s: State) needs { std.sys.Fs, std.sys.Env, std.sys.Random, Native } {
+    if !s.pane.importing.want_export { return }
+    s.pane.importing.want_export = false
+    if s.sandbox { return }
+    let into = downloads_of(s)
+    match run_export(if into.len() > 0u64 { into } else { s.home.clone() }, s.tongue, (try std.sys.Random.bytes(32u64)).ok() ?? []) {
+        .Ok(folder) => {
+            let _ = Native.reveal(folder)
+            pane_note(mut s, "Saved as “${file_name(folder)}”", false)
+        }
+        .Err(why) => pane_note(mut s, why, true),
+    }
     s.dirty = true
 }
 

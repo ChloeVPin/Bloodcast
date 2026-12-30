@@ -603,6 +603,7 @@ test "Tab goes to every control of every page, and the page scrolls along" {
                             .Choose { key, value: _, choices: _ } => missing.push(row.child(key).child("action"))
                             .Add { key, label: _, choices: _, split: _ } => missing.push(row.child(key).child("action"))
                             .Slide { key, value: _ } => missing.push(row.child(key).child("action"))
+                            .Secret { key, .. } => missing.push(row.child(key).child("words").child("field"))
                             .Tick { .. } => {}
                         }
                     }
