@@ -107,6 +107,8 @@ typedef NS_ENUM(NSInteger, Face) { FaceCard, FacePane, FacePill, FaceRow, FaceKe
 @interface BloodcastLargeKeys : BloodcastKeys
 // Wider than any of it, in the middle, so that nothing moves with the width of the button.
 @property(nonatomic) NSView *stage, *glass;
+// Over the glass and under the words, where the keys are held.
+@property(nonatomic) CAShapeLayer *ink;
 @property(nonatomic) NSLayoutConstraint *wide;
 @property(nonatomic) NSMutableArray<NSView *> *faces;
 @property(nonatomic) NSArray<NSTextField *> *words, *old;

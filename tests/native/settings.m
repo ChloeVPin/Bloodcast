@@ -216,6 +216,22 @@ static void first_beat(void) {
     method_setImplementation(pref, restore);
 }
 
+static void held_keys(void) {
+    BloodcastLargeKeys *k = [[BloodcastLargeKeys alloc] initWithTarget:@"open"];
+    [k show:@"\u2318 Space" recording:NO name:@"Bloodcast"];
+    k.frame = NSMakeRect(0, 0, k.wide.constant, 60);
+    [k layoutSubtreeIfNeeded];
+    [k highlight:YES];
+    [k drawRect:k.bounds];
+    CGRect ink = k.ink.path ? CGPathGetBoundingBox(k.ink.path) : CGRectZero;
+    check(CGRectEqualToRect(ink, NSUnionRect(k.faces.firstObject.frame, k.faces.lastObject.frame)), @"held large keys show it on every key");
+    NSView *over = (NSView *)[k.stage.subviews objectAtIndex:1];
+    check(over.layer == k.ink && [k.stage.subviews indexOfObject:k.words[0]] > 1, @"over the glass and under the words");
+    [k highlight:NO];
+    [k drawRect:k.bounds];
+    check(!k.ink.path, @"and no longer once they are let go");
+}
+
 static void key_light(BloodcastMenu *m) {
     BloodcastCard *old = m.lit;
     MenuLightProbe *probe = [MenuLightProbe new];
@@ -574,6 +590,7 @@ int main(int argc, char **argv) {
         check(g_settings.table.numberOfRows == 0, @"a table that is empty in the new language is empty");
         menus();
         first_beat();
+        held_keys();
         for (NSString *code in @[@"zh-Hans", @"he"]) picker(code);
         speak(@"");
         made_anew();

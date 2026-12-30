@@ -214,6 +214,11 @@ static const CGFloat kKey = 60, kKeyGap = 12, kStage = 640;
     under.frame = self.stage.bounds;
     under.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
     [self.stage addSubview:under];
+    NSView *over = [[NSView alloc] initWithFrame:self.stage.bounds];
+    over.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+    over.layer = self.ink = [CAShapeLayer layer];
+    over.wantsLayer = YES;
+    [self.stage addSubview:over];
     self.stage.translatesAutoresizingMaskIntoConstraints = NO;
     [self addSubview:self.stage];
     self.wide = [self.widthAnchor constraintEqualToConstant:kKey];
@@ -228,7 +233,18 @@ static const CGFloat kKey = 60, kKeyGap = 12, kStage = 640;
 }
 - (NSSize)intrinsicContentSize { return NSMakeSize(NSViewNoIntrinsicMetric, NSViewNoIntrinsicMetric); }
 - (NSView *)hitTest:(NSPoint)p { return NSPointInRect([self convertPoint:p fromView:self.superview], self.bounds) ? self : nil; }
-- (void)drawRect:(NSRect)r { (void)r; }
+// The button itself is under its glass, so what is held shows on a layer over that.
+- (void)drawRect:(NSRect)r {
+    (void)r;
+    CGMutablePathRef path = self.highlighted ? CGPathCreateMutable() : NULL;
+    if (path) for (NSView *face in self.faces) CGPathAddRoundedRect(path, NULL, face.frame, kKey / 2, kKey / 2);
+    [CATransaction begin];
+    [CATransaction setDisableActions:YES];
+    self.ink.fillColor = [NSColor colorWithWhite:is_dark(self.effectiveAppearance) ? 1 : 0 alpha:0.10].CGColor;
+    self.ink.path = path;
+    [CATransaction commit];
+    CGPathRelease(path);
+}
 - (NSView *)face {
 #if __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000
     if (@available(macOS 26.0, *)) if (!plain_glass()) {
