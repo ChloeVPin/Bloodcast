@@ -39,6 +39,12 @@ void bloodcast_fetch_for(char *const parts[], size_t most, Fetched done, void *d
     waiting[count++] = (typeof(*waiting)){ done, data };
 }
 
+void bloodcast_send_for(char *const parts[], size_t n, size_t most, Fetched done, void *data) {
+    assert(n == 8 && !strcmp(parts[0], "https://example.org") && !strcmp(parts[1], "PUT") && !strcmp(parts[2], "X-Key: yes"));
+    assert(!strcmp(parts[3], "/own/secrets") && !*parts[4] && !*parts[5] && !strcmp(parts[6], "/a") && !strcmp(parts[7], "b.png") && most == 4u << 20);
+    waiting[count++] = (typeof(*waiting)){ done, data };
+}
+
 Tool *bloodcast_tool(int folder, const char *input, char **argv, Fetched done, void *data) {
     assert(folder >= 0 && !strcmp(input, "one") && !strcmp(argv[0], "cat") && !strcmp(argv[1], "-") && !argv[2]);
     waiting[count++] = (typeof(*waiting)){ done, data };
@@ -127,6 +133,23 @@ int main(int argc, char **argv) {
     fetch(talk, "bad");
     assert(count == 10 && bloodcast_talk_ready(talk));
     bloodcast_talk_close(talk);
+
+    talk = bloodcast_talk_open();
+    static const char sends[] = "https://example.org\0PUT\0X-Key: yes\0\0\0\0/own/secrets\0\0\0/a\0b.png";
+    bloodcast_talk_send(talk, (const uint8_t *)sends, sizeof sends);
+    bloodcast_talk_send(talk, (const uint8_t *)sends, 40);
+    assert(bloodcast_talk_failed(talk, 0) == 1);
+    reply(10, 401, "", 0);
+    assert(bloodcast_talk_ready(talk) && bloodcast_talk_failed(talk, 0) == 401 && bloodcast_talk_failed(talk, 1) == 1 && bloodcast_talk_failed(talk, 2) == 1);
+    bloodcast_talk_redo(talk, 0);
+    fetch(talk, "");
+    assert(!bloodcast_talk_ready(talk));
+    reply(11, 200, "new", 3);
+    assert(bloodcast_talk_ready(talk) && !bloodcast_talk_failed(talk, 0) && bloodcast_talk_failed(talk, 2) == 1);
+    uint8_t text[8];
+    assert(bloodcast_talk_read(talk, 0, text, sizeof text) == 3 && !memcmp(text, "new", 3) && !bloodcast_talk_read(talk, 0, text, 2) && !bloodcast_talk_read(talk, 1, text, 8));
+    bloodcast_talk_close(talk);
+    puts("PASS Linux files that are sent, and what is asked again in its old place");
     puts("PASS Linux file saves, links and late answers after cancellation");
     assert(!unlink("kept") && !rename("real", "kept"));
     talk = bloodcast_talk_open();

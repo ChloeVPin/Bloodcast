@@ -544,6 +544,19 @@ msgstr "listopadu"
 msgid "of December"
 msgstr "prosince"
 
+#. What has to be filled in before one can sign in, as settings that stand before the account. Their names have a dot, which no other name can have: the program is never told them, and can't ask for them to be filled in anywhere.
+#. {1} is a name or a text of the user’s, left as it is: comes_back(x.account.port)
+msgid "Register an app there that leads back to {1}"
+msgstr "Zaregistrujte tam aplikaci, která vede zpět na {1}"
+
+#. What has to be filled in before one can sign in, as settings that stand before the account. Their names have a dot, which no other name can have: the program is never told them, and can't ask for them to be filled in anywhere.
+msgid "Client ID"
+msgstr "ID klienta"
+
+#. What has to be filled in before one can sign in, as settings that stand before the account. Their names have a dot, which no other name can have: the program is never told them, and can't ask for them to be filled in anywhere.
+msgid "Client Secret"
+msgstr "Tajný klíč klienta"
+
 #. Take what commands print since the last turn, and see which have ended.
 #, fuzzy
 msgid "Could not copy it. Try again"
@@ -2833,9 +2846,8 @@ msgid "Read the clipboard"
 msgstr "Číst schránku"
 
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
-#, fuzzy
-msgid "Read selected text"
-msgstr "Číst vybraný text"
+msgid "Read what is selected"
+msgstr "Číst, co je vybráno"
 
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
 #, fuzzy
@@ -2886,17 +2898,18 @@ msgstr "Nainstalováno"
 msgid "Updates"
 msgstr "Aktualizace"
 
-#. Permission scopes are shown in full. A long path continues on the next row.
 #, fuzzy
 msgid "Update"
 msgstr "Aktualizovat"
 
-#. Permission scopes are shown in full. A long path continues on the next row.
 #, fuzzy
 msgid "Install"
 msgstr "Nainstalovat"
 
-#. Permission scopes are shown in full. A long path continues on the next row.
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Sign In"
+msgstr "Přihlásit se"
+
 #, fuzzy
 msgid "Permissions"
 msgstr "Oprávnění"
@@ -5067,6 +5080,67 @@ msgstr "Pokračovat"
 msgid "Run a Command"
 msgstr "Spustit příkaz"
 
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Waiting for your browser"
+msgstr "Čeká se na prohlížeč"
+
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Open the Page Again"
+msgstr "Otevřít stránku znovu"
+
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Sign In Again"
+msgstr "Přihlásit se znovu"
+
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Sign Out"
+msgstr "Odhlásit se"
+
+#. Forget what the account of the extension `id` has.
+msgid "Signed out"
+msgstr "Odhlášeno"
+
+#. The way out of each account that is signed in to, for the menu of an extension.
+#. {1} is a name or a text of the user’s, left as it is: head_of(x.account.name, 40u64)
+msgid "Sign Out of {1}"
+msgstr "Odhlásit se z {1}"
+
+#. Do the next step of signing in, once it can be done.
+msgid "Signing in was cancelled"
+msgstr "Přihlášení bylo zrušeno"
+
+msgid "Fill in the client ID first"
+msgstr "Nejdřív vyplňte ID klienta"
+
+msgid "You can close this page"
+msgstr "Tuto stránku můžete zavřít"
+
+#. {1} is a name or a text of the user’s, left as it is: a.port
+msgid "Another app uses port {1}"
+msgstr "Port {1} používá jiná aplikace"
+
+msgid "Could not open your browser"
+msgstr "Prohlížeč se nepodařilo otevřít"
+
+msgid "Nobody signed in within 5 minutes"
+msgstr "Během 5 minut se nikdo nepřihlásil"
+
+msgid "Signing in was refused"
+msgstr "Přihlášení bylo odmítnuto"
+
+#. {1} is a name or a text of the user’s, left as it is: host_of(address)
+#. {2} is a name or a text of the user’s, left as it is: head_of(one_line(why, 80u64), 80u64)
+msgid "{1} refused it: {2}"
+msgstr "{1} to odmítá: {2}"
+
+#. {1} is a name or a text of the user’s, left as it is: host_of(a.tokens)
+msgid "Could not reach {1}"
+msgstr "{1} se nepodařilo kontaktovat"
+
+#. Keep what there is now, and go on where it was asked for.
+msgid "Signed in"
+msgstr "Přihlášeno"
+
 #. `translate good morning to german`, or without a language into the one of the browser.
 #. {1} is a name or a text of the user’s, left as it is: head_of(text, 40u64)
 #. {2} is words that are translated as well: named
@@ -5963,6 +6037,18 @@ msgstr "GitHub není dostupný. Další pokus proběhne do hodiny"
 msgid "You have the latest version"
 msgstr "Máte nejnovější verzi"
 
+msgid "Sending…"
+msgstr "Odesílá se…"
+
+#. The files to choose from: what is selected and what came last into Downloads, those with what is typed in their name, or what is at the path that is typed. A folder leads to what is in it.
+msgid "Selected"
+msgstr "Vybráno"
+
+#. The files to choose from: what is selected and what came last into Downloads, those with what is typed in their name, or what is at the path that is typed. A folder leads to what is in it.
+#, fuzzy
+msgid "Latest downloads"
+msgstr "Nejnovější stažené"
+
 #. What Return does where nothing is selected, or `""`.
 #, fuzzy
 msgid "Try Again"
@@ -6229,15 +6315,15 @@ msgstr "Jen skryté soubory"
 msgid "{1}, {2} of {3}"
 msgstr "{1}, {2} z {3}"
 
-#. The folder of the typed path and those in it, each with its section, while the palette asks for a folder.
+#. What is in the folder of the typed path, each with whether it is a folder and with its section: with `files` everything, else that folder and the ones in it.
 #, fuzzy
 msgid "This folder"
 msgstr "Tato složka"
 
-#. The newest things in Downloads, or the folder when there are none. `None` when nobody asks for them.
-#, fuzzy
-msgid "Latest downloads"
-msgstr "Nejnovější stažené"
+#. Whether the account that `t` waited for is signed out now. Then it asks to sign in again in place of going on.
+#. {1} is a name or a text of the user’s, left as it is: e.name
+msgid "Sign in to {1} again"
+msgstr "Přihlaste se znovu k {1}"
 
 #. What its row says beside the name, or `""` when it was not started.
 #. {1} is words that are translated as well: watch_text(w, s.now)

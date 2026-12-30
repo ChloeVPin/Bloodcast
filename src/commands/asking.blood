@@ -192,7 +192,7 @@ pub fn ask_again(mut s: State) -> Option<str> {
 pub fn tab_stays(mut s: State, back: bool) -> bool {
     if is_reading(s) { log_next(mut s, back) }
     if is_reading(s) || is_showing(s) { return true }
-    if !is_asking(s) || (asks_folder(s) && (is_walking(s) || walked_to(s, back) is .Some(_))) { return false }
+    if !is_asking(s) || (asks_path(s) && (is_walking(s) || walked_to(s, back) is .Some(_))) { return false }
     if !is_extending(s) && s.asking.questions.len() == 1u64 && s.query.len() == 0u64 { return false }
     if back {
         if s.asking.what.answers.len() == 0u64 { return true }
@@ -237,10 +237,12 @@ priv fn asking_section(s: State) -> str {
 priv fn answers_for(s: State, typed: str) -> Vec<ResultItem> {
     if s.asking.what.then is .Rename { return rename_rows(s, typed) }
     if asks_folder(s) { return folder_answers(s, typed) }
+    if asks_file(s) { return file_answers(s, typed) }
     let out: Vec<ResultItem> = []
     let q = question(s)
     let name = s.asking.what.name.clone()
     let section = asking_section(s)
+    if q.kind == "account" { return account_rows(s, section) }
     if q.kind == "secret" && s.query.len() == 0u64 && q.otherwise == .Some("") { return secret_answers(q, section) }
     if q.kind == "secret" {
         let value = if s.query.len() == 0u64 { q.otherwise.clone() ?? "" } else { s.query.clone() }
@@ -320,6 +322,8 @@ pub fn asking_problem(s: State) -> str { if is_asking(s) && s.asking.what.then i
 /// What Return does with `answer`.
 pub fn answer_label(s: State, answer: Action) -> str {
     if answer is .Open(_) { return "Open" }
+    if account_question(s) { return account_label(answer) }
+    if asks_file(s) && answer is .Answer(a) && a.starts_with("\0") { return "Open" }
     if !is_last(s) { return "Next" }
     match s.asking.what.then {
         .Open => if question(s).name == "query" || question(s).name.len() == 0u64 { "Search" } else { "Open" }

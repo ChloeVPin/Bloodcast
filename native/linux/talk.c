@@ -23,6 +23,8 @@ typedef struct Talk {
     struct Talk *next;
     uint64_t number;
     Answer *first, **end;
+    // The place that the next answer goes to, or NULL for a new one.
+    Answer *redo;
 } Talk;
 static Talk *talks;
 
@@ -47,6 +49,32 @@ uint64_t bloodcast_talk_ready(uint64_t talk) {
     if (!t) return 0;
     for (Answer *a = t->first; a; a = a->next) if (a->pending) return 0;
     return 1;
+}
+
+static Answer *answer_at(uint64_t talk, uint64_t at) {
+    Talk *t = find(talk);
+    Answer *a = t ? t->first : NULL;
+    while (a && at--) a = a->next;
+    return a;
+}
+
+// 0 when what came at the place `at` can be read, the status that a site refused it with, or 1.
+uint64_t bloodcast_talk_failed(uint64_t talk, uint64_t at) {
+    Answer *a = answer_at(talk, at);
+    return !a || a->pending ? 1 : (uint64_t)-a->error;
+}
+
+uint64_t bloodcast_talk_read(uint64_t talk, uint64_t at, uint8_t *out, size_t cap) {
+    Answer *a = answer_at(talk, at);
+    if (!a || a->pending || a->error || a->body.len > cap) return 0;
+    if (a->body.len) memcpy(out, a->body.data, a->body.len);
+    return a->body.len;
+}
+
+// What is wanted next answers at the place `at`, in place of what came there.
+void bloodcast_talk_redo(uint64_t talk, uint64_t at) {
+    Answer *a = answer_at(talk, at);
+    if (a && !a->pending) find(talk)->redo = a;
 }
 
 static void drop(Answer *a) {
@@ -77,6 +105,14 @@ void bloodcast_talk_close(uint64_t talk) {
 static Answer *place(uint64_t talk) {
     Talk *t = find(talk);
     if (!t) return NULL;
+    if (t->redo) {
+        Answer *old = t->redo;
+        t->redo = NULL;
+        free(old->body.data);
+        old->body = (Text){};
+        old->error = -1;
+        return old;
+    }
     Answer *a = calloc(1, sizeof *a);
     if (!a) abort();
     a->folder = -1;
@@ -166,19 +202,35 @@ static void fill(Text *body, int code, void *data) {
     if (a->folder >= 0) close(a->folder), a->folder = -1;
 }
 
+// Where the answer is kept, when it is to be a file. Returns false when it can't be one.
+static bool to_file(Answer *a, char *const *p) {
+    if (!*p[5]) return true;
+    if (*p[5] == '.' || strchr(p[5], '/') || strlen(p[5]) > 100) return false;
+    a->folder = directory(p[4]);
+    if (a->folder < 0) return false;
+    a->save = strdup(p[5]);
+    if (!a->save) abort();
+    return true;
+}
+
 void bloodcast_talk_fetch(uint64_t talk, const uint8_t *bytes, size_t len) {
     Answer *a = place(talk);
     char *p[7];
-    if (!a || parts_of(bytes, len, p, 6) != 6) return;
-    if (*p[5]) {
-        if (*p[5] == '.' || strchr(p[5], '/') || strlen(p[5]) > 100) return;
-        a->folder = directory(p[4]);
-        if (a->folder < 0) return;
-        a->save = strdup(p[5]);
-        if (!a->save) abort();
-    }
+    if (!a || parts_of(bytes, len, p, 6) != 6 || !to_file(a, p)) return;
     a->pending = true;
     bloodcast_fetch_for(p, MOST_CAME, fill, a);
+}
+
+// After the six parts come the folder with the secrets, and four for each piece (sent.h).
+void bloodcast_talk_send(uint64_t talk, const uint8_t *bytes, size_t len) {
+    Answer *a = place(talk);
+    char *p[104];
+    size_t count = a ? parts_of(bytes, len, p, 103) : 0;
+    if (count < 11 || !to_file(a, p)) return;
+    a->pending = true;
+    // What is left out is the body, the folder and the name.
+    p[4] = p[1], p[5] = p[2], p[3] = p[0];
+    bloodcast_send_for(p + 3, count - 3, MOST_CAME, fill, a);
 }
 
 void bloodcast_talk_tool(uint64_t talk, const uint8_t *bytes, size_t len) {

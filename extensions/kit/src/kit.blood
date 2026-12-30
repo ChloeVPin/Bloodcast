@@ -111,6 +111,9 @@ priv fn of_two(a: Ask, word: str, id: str) -> str {
     ""
 }
 
+/// The files that are selected in Finder, by their paths, if it needs the selection.
+pub fn files(a: Ask) -> Vec<str> { [f.1.clone() for f in a.facts if f.0 == "file"] }
+
 /// The text that came for want number `i`, or `None` while it was not asked for, or when it failed.
 pub fn came(a: Ask, i: u64) -> Option<str> { if a.came.get_view(i) is .Some(c) { if c is .Text(t) { return .Some(t.clone()) } }
     .None
@@ -189,7 +192,7 @@ pub fn settings(mut r: Rows, id: str) { line(mut r, "settings", id) }
 pub fn write(mut r: Rows, word: str, said: str) { line(mut r, word, said) }
 
 /// Ask the user this before the `do_it` or `ask_and_do` just before it. The answer is in `answered`. `kind` is `text`, `secret`,
-/// `switch`, `site`, `folder` or `choice`, and `start` what stands there at first.
+/// `switch`, `site`, `folder`, `file` or `choice`, and `start` what stands there at first. Only the user chooses a file.
 pub fn question(mut r: Rows, id: str, title: str, kind: str, start: str) {
     line(mut r, "question", "$id $title")
     line(mut r, "kind", kind)
@@ -208,6 +211,12 @@ pub fn fetch(mut r: Rows, url: str) { line(mut r, "fetch", url) }
 pub fn method(mut r: Rows, name: str) { line(mut r, "method", name) }
 pub fn header(mut r: Rows, name: str, value: str) { line(mut r, "header", "$name: $value") }
 pub fn body(mut r: Rows, text: str) { line(mut r, "body", text) }
+/// Send a file in place of a body. It has to be one that the user chose, one in a folder that it needs, or its own: `kept/NAME`.
+/// With this, `part` and `attach` a fetch is a `POST`, unless `method` says something else.
+pub fn send(mut r: Rows, file: str) { line(mut r, "send", file) }
+/// A field of a form that is sent, and a file in it. At most 20, and 100 MB together.
+pub fn part(mut r: Rows, name: str, text: str) { line(mut r, "part", "$name $text") }
+pub fn attach(mut r: Rows, name: str, file: str) { line(mut r, "attach", "$name $file") }
 /// Keep what comes as a file of its own, such as a picture.
 pub fn save(mut r: Rows, name: str) { line(mut r, "save", name) }
 /// Run a command line tool: `needs tool NAME`.

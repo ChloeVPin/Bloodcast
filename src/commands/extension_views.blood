@@ -4,6 +4,8 @@ namespace bloodcast
 pub struct ExtensionView {
     pub filters: Vec<(str, str)> = []
     pub answers: Vec<(str, str)> = []
+    /// Which of them are files that the user chose.
+    pub files: Vec<str> = []
     /// When the last answer first stood on screen, in nanoseconds.
     pub heard: u64 = 0
     pub page: ExtensionRow = ExtensionRow { title: "" }
@@ -221,6 +223,12 @@ fn ask_extension(mut s: State, what: ExtensionAct) {
 fn begin_questions(mut s: State, what: Template, asked: Vec<Question>) {
     let questions = asked.clone()
     for q in mut questions {
+        // Its program can't choose a file for the user, nor put another in the place of the one that was chosen.
+        if q.kind == "file" {
+            if !(what.then is .SetUp) { q.otherwise = .None }
+            q.choices = []
+            q.values = []
+        }
         if q.kind == "switch" {
             q.choices = ["Yes", "No"]
             q.values = ["yes", "no"]
@@ -245,16 +253,25 @@ priv fn end_questions(mut s: State) {
     resume_view(mut s, place)
 }
 
+/// What was answered so far, as the extension is told it.
+fn given_answers(s: State) -> Vec<(str, str)> {
+    let out: Vec<(str, str)> = []
+    for i in 0..s.asking.what.answers.len() {
+        let q = s.asking.questions[i]
+        let said = s.asking.what.answers[i].1.clone()
+        out.push((q.key.clone(), if q.choices.find_index(|c| c == said) is .Some(at) { q.values[at].clone() } else { said }))
+    }
+    out
+}
+
 fn finish_extension_questions(mut s: State, answer: str) -> bool {
     if !is_extending(s) || !is_asking(s) || s.asking.what.answers.len() + 1u64 != s.asking.questions.len() { return false }
-    let answers: Vec<(str, str)> = []
-    for i in 0..s.asking.questions.len() {
-        let q = s.asking.questions[i]
-        let said = if i < s.asking.what.answers.len() { s.asking.what.answers[i].1.clone() } else { answer.clone() }
-        let value = if q.choices.find_index(|c| c == said) is .Some(at) { q.values[at].clone() } else { said }
-        answers.push((q.key.clone(), value))
-    }
+    s.asking.what.answers.push((question(s).key, answer.clone()))
+    let answers = given_answers(s)
     if is_setting_up(s) { finish_setup(mut s, answers); return true }
+    let files: Vec<str> = []
+    for q in s.asking.questions { if q.kind == "file" { files.push(one_of(answers, q.key)) } }
+    s.extending.view.files = files
     s.extending.view.answers = answers
     s.extending.errand = s.extending.view.doing.clone()
     end_questions(mut s)
@@ -319,7 +336,14 @@ pub struct Delivery {
     pub hidden: str = ""
     /// What was answered for the settings of an extension, by its ID, until it is written.
     pub settings: Option<(str, Vec<(str, str)>)> = Option.None
+    pub signing: Signing = Signing {}
+    pub renewing: Option<Renewal> = Option.None
+    /// In the self-check: since when its own extension is run in earnest, or 0.
+    pub earnest: u64 = 0
 }
+
+/// Whether nothing is done in earnest: in the self-check, but for the extension that it brings along.
+fn only_shows(s: State) -> bool { s.sandbox && s.delivery.earnest == 0u64 }
 
 /// Whether `text`, which is copied now, is a password or the like.
 pub fn is_hidden(s: State, text: str) -> bool {
@@ -340,13 +364,15 @@ pub fn extension_request(mut s: State, p: ExtensionPlace, given: str, doing: Opt
     } else {
         facts.push(extension_facts(s))
     }
+    let e = extension_of(s, p.extension) ?? Extension { id: "", name: "" }
+    let files = chosen_files(e, given, if p.quiet { [] } else { s.extending.view.files.clone() })
     if doing is .Some(value) {
         s.delivery.owner = p.extension.clone()
         s.delivery.name = p.title.clone()
-        if !p.quiet { s.extending.errand = .None; s.extending.view.answers = [] }
-        return Thinking { extension: p.extension.clone(), parts: "do\0${p.command}\0$value\0", given: facts }
+        if !p.quiet { s.extending.errand = .None; s.extending.view.answers = []; s.extending.view.files = [] }
+        return Thinking { extension: p.extension.clone(), parts: "do\0${p.command}\0$value\0", given: facts, files }
     }
-    Thinking { extension: p.extension.clone(), parts: extension_question(s), asked: asked_of(s), given: facts }
+    Thinking { extension: p.extension.clone(), parts: extension_question(s), asked: asked_of(s), given: facts, files }
 }
 
 fn errand_problem(mut s: State, problem: str) needs { Native } {
@@ -356,6 +382,7 @@ fn errand_problem(mut s: State, problem: str) needs { Native } {
 }
 
 fn finish_errand(mut s: State, told: Told, code: u64) {
+    if s.status == SENDING { say(mut s, "") }
     let here = is_extending(s) && (s.delivery.owner.len() == 0u64 || extension_place(s).extension == s.delivery.owner)
     if here { s.extending.stale = true }
     if code == 0u64 {

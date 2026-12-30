@@ -11,8 +11,9 @@ pub struct Step {
 /// What is known of the extension from its `about.txt`.
 pub struct Owner {
     pub name: str = ""
-    /// The first setting that is a secret, for a site that refuses it.
+    /// The first setting that is a secret or an account, for a site that refuses it.
     pub secret: str = ""
+    pub signs_in: bool = false
 }
 
 struct Run {
@@ -69,7 +70,10 @@ pub fn owner_in(about: str) -> Owner {
     for s in steps_in(about) {
         if s.word == "name" && out.name.len() == 0u64 { out.name = s.said.clone() }
         if s.word == "setting" { last = s.said.split(" ")[0u64].clone() }
-        if s.word == "kind" && s.said == "secret" && out.secret.len() == 0u64 { out.secret = last.clone() }
+        if s.word == "kind" && (s.said == "secret" || s.said == "account") && out.secret.len() == 0u64 {
+            out.secret = last.clone()
+            out.signs_in = s.said == "account"
+        }
     }
     out
 }
@@ -147,7 +151,7 @@ fn follow(mut run: Run, steps: Vec<Step>, from: u64, to: u64) {
             "fetch" | "also" | "run" | "script" => {
                 // One that needs what is still to come has to wait for it. `also` does not.
                 if run.waits && s.word != "also" { return }
-                let end = belongs(steps, at + 1u64, to, ["method", "header", "body", "with", "input", "save", "as", "failed"])
+                let end = belongs(steps, at + 1u64, to, ["method", "header", "body", "send", "part", "attach", "with", "input", "save", "as", "failed"])
                 source(mut run, steps, at, end)
                 at = end
                 continue
@@ -247,6 +251,13 @@ fn source(mut run: Run, steps: Vec<Step>, at: u64, end: u64) {
                 kit.header(mut run.r, said[0u64..cut], value)
             }
             "body" => kit.body(mut run.r, fill(run.k, said, if said.starts_with("{") || said.starts_with("[") { .Json } else { .Text }).text)
+            "send" => kit.send(mut run.r, fill(run.k, said, .Text).text)
+            "part" | "attach" => {
+                // One that has nothing to say is left out.
+                let (name, what) = first_word(said)
+                let f = fill(run.k, what, .Text)
+                if f.says() { if steps[n].word == "part" { kit.part(mut run.r, name, f.text) } else { kit.attach(mut run.r, name, f.text) } }
+            }
             "input" => kit.input(mut run.r, fill(run.k, said, .Text).text)
             "with" => {
                 let f = fill(run.k, said, .Text)
@@ -267,6 +278,14 @@ fn first_word(text: str) -> (str, str) {
 fn tell_why(mut run: Run, code: i64) {
     if (code == 401 || code == 403) && run.owner.secret.len() > 0u64 {
         let has = kit.setting(run.k.ask, run.owner.secret).len() > 0u64
+        if run.owner.signs_in {
+            kit.nothing(mut run.r, "${run.owner.name} wants you to sign in again")
+            if !run.k.ask.does {
+                kit.row(mut run.r, "Sign In Again")
+                kit.settings(mut run.r, run.owner.secret)
+            }
+            return
+        }
         // Without a key a site says the same when it was asked too often.
         kit.nothing(mut run.r, "${run.owner.name} ${if has { "does not accept this key" } else { "wants a key for more" }}")
         if !run.k.ask.does {

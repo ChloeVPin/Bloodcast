@@ -116,5 +116,6 @@ priv fn link_title(link: str) -> str { if setup_link(Question { key: "a", name: 
 
 test "where to get a key is the site that it leads to" {
     assert link_title("https://hub.example/keys") == "Get it at hub.example" && link_title("https://evil.example?hub.example/") == "Get it at evil.example"
-    for bad in ["https://hub.example@evil.example/", "https://hub.example:8/", "http://hub.example/", "https://hub\u{202E}.example/"] { assert link_title(bad) == "" }
+    assert link_title("https://hub.example:8/") == "Get it at hub.example:8"
+    for bad in ["https://hub.example@evil.example/", "http://hub.example/", "https://hub\u{202E}.example/"] { assert link_title(bad) == "" }
 }

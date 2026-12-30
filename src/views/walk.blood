@@ -65,7 +65,7 @@ priv fn walk_now(s: State) -> Option<Walk> {
 }
 
 /// A view that shows one kind of file has no use for the others.
-priv fn can_walk(s: State) -> bool { asks_folder(s) || (s.mode is .All && !is_busy(s)) || (s.mode is .Files && s.only.len() == 0u64) }
+priv fn can_walk(s: State) -> bool { asks_path(s) || (s.mode is .All && !is_busy(s)) || (s.mode is .Files && s.only.len() == 0u64) }
 
 pub fn is_walking(s: State) -> bool { walk_now(s) is .Some(_) }
 
@@ -115,16 +115,20 @@ pub fn walk_rows(s: State) -> Option<Vec<ResultItem>> {
 }
 
 /// The folder of the typed path and those in it, each with its section, while the palette asks for a folder.
-pub fn walked_folders(s: State) -> Option<Vec<(str, str)>> {
+pub fn walked_folders(s: State) -> Option<Vec<(str, str)>> { .Some([(e.0.clone(), e.2.clone()) for e in walked_entries(s, false)?]) }
+
+/// What is in the folder of the typed path, each with whether it is a folder and with its section: with `files` everything, else
+/// that folder and the ones in it.
+fn walked_entries(s: State, files: bool) -> Option<Vec<(str, bool, str)>> {
     let w = walk_now(s)?
     let q = plain(w.rest).trim().clone()
-    let out: Vec<(str, str)> = []
-    let later: Vec<(str, str)> = []
-    if q.len() == 0u64 && s.look.folder.read && !s.look.folder.shut { out.push((w.folder.clone(), "This folder")) }
+    let out: Vec<(str, bool, str)> = []
+    let later: Vec<(str, bool, str)> = []
+    if !files && q.len() == 0u64 && s.look.folder.read && !s.look.folder.shut { out.push((w.folder.clone(), true, "This folder")) }
     for e in s.look.folder.inside {
-        if !e.folder || e.name.starts_with(".") != q.starts_with(".") || out.len() >= MOST_INSIDE { continue }
+        if (!files && !e.folder) || e.name.starts_with(".") != q.starts_with(".") || out.len() >= MOST_INSIDE { continue }
         let .Some(at) = find_ci(q, e.plain, 0u64) else { continue }
-        let row = (path_in(w.folder, e.name), in_home(w.folder, s.home))
+        let row = (path_in(w.folder, e.name), e.folder, in_home(w.folder, s.home))
         if at == 0u64 { out.push(row) } else { later.push(row) }
     }
     for r in later { if out.len() < MOST_INSIDE { out.push(r.clone()) } }
@@ -135,6 +139,7 @@ pub fn walked_folders(s: State) -> Option<Vec<(str, str)>> {
 /// `None` when that changes nothing.
 pub fn walked_to(s: State, back: bool) -> Option<str> {
     if !back && can_walk(s) && s.query.trim() == "~" { return .Some("~/") }
+    if !back && asks_file(s) { return file_walk(s) }
     if !back && asks_folder(s) {
         let path = chosen_folder(s)
         let to = search_inside(s, path)
@@ -180,6 +185,7 @@ priv fn downloads_of(s: State) -> str {
 
 /// `latest downloads` or `last download`.
 priv fn asks_latest(s: State) -> bool {
+    if asks_file(s) { return s.query.len() == 0u64 }
     let words = std.text.ascii_lower_str(s.query.trim())
     s.mode is .All && !is_busy(s) && ["latest", "last", "newest", "recent", "new", "my latest", "my last"].any(|w| words == "$w download" || words == "$w downloads")
 }
@@ -187,17 +193,26 @@ priv fn asks_latest(s: State) -> bool {
 /// A file that is still on its way.
 priv fn is_partial(name: str) -> bool { [".part", ".crdownload", ".download", ".partial", ".opdownload"].any(|end| name.ends_with(end)) }
 
+/// The newest things in Downloads, each with how long it is there.
+priv fn latest_of(s: State, folders: bool) -> Vec<(str, str)> {
+    let out: Vec<(str, str)> = []
+    for e in s.look.folder.inside {
+        if out.len() >= MOST_LATEST { break }
+        if e.name.starts_with(".") || is_partial(e.name) || (e.folder && !folders) { continue }
+        out.push((path_in(s.look.folder.path, e.name), ago(s.now, e.since)))
+    }
+    out
+}
+
+/// The newest files there, to choose one, once they are known.
+fn latest_files(s: State) -> Vec<(str, str)> { if s.look.folder.dated && s.look.folder.read { latest_of(s, false) } else { [] } }
+
 /// The newest things in Downloads, or the folder when there are none. `None` when nobody asks for them.
 priv fn latest_rows(s: State) -> Option<Vec<ResultItem>> {
     if !asks_latest(s) || !s.look.folder.dated || !s.look.folder.read { return .None }
-    let out: Vec<ResultItem> = []
     let folder = s.look.folder.path.clone()
-    for e in s.look.folder.inside {
-        if out.len() >= MOST_LATEST { break }
-        if e.name.starts_with(".") || is_partial(e.name) { continue }
-        let path = path_in(folder, e.name)
-        out.push(ResultItem { kind: .File, title: e.name.clone(), note: ago(s.now, e.since), payload: path.clone(), action: .Open(path), section: "Latest downloads", order: out.len() })
-    }
+    let out = [ResultItem { kind: .File, title: file_name(f.0), note: f.1.clone(), payload: f.0.clone(), action: .Open(f.0.clone()), section: "Latest downloads" } for f in latest_of(s, true)]
+    for i in 0..out.len() { out[i].order = i }
     if out.len() == 0u64 { out.push(ResultItem { kind: .File, title: file_name(folder), note: if s.look.folder.shut { bare_note(s.look.folder) } else { "Empty" }, payload: folder.clone(), action: .Open(folder), section: "Folder" }) }
     .Some(out)
 }

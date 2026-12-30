@@ -1,5 +1,6 @@
 // Checks the lock of the extensions: a program that tries everything to get out, and scripts and tools that do.
 #import "../../native/mac/shared.h"
+#import "../../native/mac/upload.h"
 #include <arpa/inet.h>
 #include <crt_externs.h>
 #include <dlfcn.h>
@@ -28,7 +29,11 @@ void bloodcast_fetch_for(NSURLRequest *ask, NSUInteger most, void (^done)(NSData
     done(g_says == 200 ? [all dataUsingEncoding:NSUTF8StringEncoding] : nil, g_says);
 }
 
-uint64_t bloodcast_talk_open(void), bloodcast_talk_ready(uint64_t talk);
+void bloodcast_send_for(NSMutableURLRequest *ask, BloodcastUpload *upload, NSUInteger most, void (^done)(NSData *, NSInteger)) { (void)ask, (void)upload, (void)most, done(nil, 0); }
+
+uint64_t bloodcast_talk_open(void), bloodcast_talk_ready(uint64_t talk), bloodcast_talk_failed(uint64_t talk, uint64_t at);
+uint64_t bloodcast_talk_read(uint64_t talk, uint64_t at, uint8_t *out, size_t cap);
+void bloodcast_talk_redo(uint64_t talk, uint64_t at);
 void bloodcast_talk_close(uint64_t talk), bloodcast_talk_fetch(uint64_t talk, const uint8_t *bytes, size_t len);
 void bloodcast_talk_tool(uint64_t talk, const uint8_t *bytes, size_t len), bloodcast_talk_script(uint64_t talk, const uint8_t *bytes, size_t len);
 uint64_t bloodcast_talk_start(uint64_t talk, const uint8_t *more, size_t more_len, const uint8_t *parts, size_t len, const uint8_t *facts, size_t facts_len);
@@ -146,8 +151,15 @@ static void check_talk(NSString *home, NSString *own) {
     check("what it wants comes", until(^bool { return bloodcast_talk_ready(talk) == 1; }));
     NSString *got = start(talk, @[], @[@"-"], "f");
     check("in the order in which it was wanted, with why something did not", [got hasSuffix:@"WAS TOLD 1\nf33\nPOST https://example.org/a abc {}-404\n9\n       2\n-1\n-1\n-1\n code 0"]);
+    check("why something did not come is known", bloodcast_talk_failed(talk, 0) == 0 && bloodcast_talk_failed(talk, 1) == 404 && bloodcast_talk_failed(talk, 3) == 1 && bloodcast_talk_failed(talk, 9) == 1);
+    bloodcast_talk_redo(talk, 1);
+    p = parts(@[@"https://example.org/again", @"GET", @"", @"", @"", @""]);
+    bloodcast_talk_fetch(talk, p.bytes, p.length);
+    uint8_t came[200];
+    uint64_t many = bloodcast_talk_read(talk, 1, came, sizeof came);
+    check("what is asked again answers in its old place", bloodcast_talk_failed(talk, 1) == 0 && many > 20 && !memcmp(came, "GET https://example.org/again", 29) && bloodcast_talk_failed(talk, 0) == 0 && bloodcast_talk_failed(talk, 6) == 1 && !bloodcast_talk_read(talk, 0, came, 4));
     bloodcast_talk_close(talk);
-    check("a talk that is over is forgotten", !bloodcast_talk_ready(talk));
+    check("a talk that is over is forgotten", !bloodcast_talk_ready(talk) && bloodcast_talk_failed(talk, 0) == 1);
     talk = bloodcast_talk_open();
     for (int i = 0; i < 5; i++) { p = parts(@[@"https://example.org/long", @"GET", @"", @"", @"", @""]); bloodcast_talk_fetch(talk, p.bytes, p.length); }
     got = start(talk, @[], @[@"count"], "");

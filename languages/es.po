@@ -531,6 +531,19 @@ msgstr "noviembre"
 msgid "of December"
 msgstr "diciembre"
 
+#. What has to be filled in before one can sign in, as settings that stand before the account. Their names have a dot, which no other name can have: the program is never told them, and can't ask for them to be filled in anywhere.
+#. {1} is a name or a text of the user’s, left as it is: comes_back(x.account.port)
+msgid "Register an app there that leads back to {1}"
+msgstr "Registra allí una app que vuelva a {1}"
+
+#. What has to be filled in before one can sign in, as settings that stand before the account. Their names have a dot, which no other name can have: the program is never told them, and can't ask for them to be filled in anywhere.
+msgid "Client ID"
+msgstr "ID de cliente"
+
+#. What has to be filled in before one can sign in, as settings that stand before the account. Their names have a dot, which no other name can have: the program is never told them, and can't ask for them to be filled in anywhere.
+msgid "Client Secret"
+msgstr "Secreto de cliente"
+
 #. Take what commands print since the last turn, and see which have ended.
 #, fuzzy
 msgid "Could not copy it. Try again"
@@ -2799,9 +2812,8 @@ msgid "Read the clipboard"
 msgstr "Leer el portapapeles"
 
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
-#, fuzzy
-msgid "Read selected text"
-msgstr "Leer el texto seleccionado"
+msgid "Read what is selected"
+msgstr "Leer lo que está seleccionado"
 
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
 #, fuzzy
@@ -2852,17 +2864,18 @@ msgstr "Instaladas"
 msgid "Updates"
 msgstr "Actualizaciones"
 
-#. Permission scopes are shown in full. A long path continues on the next row.
 #, fuzzy
 msgid "Update"
 msgstr "Actualizar"
 
-#. Permission scopes are shown in full. A long path continues on the next row.
 #, fuzzy
 msgid "Install"
 msgstr "Instalar"
 
-#. Permission scopes are shown in full. A long path continues on the next row.
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Sign In"
+msgstr "Iniciar sesión"
+
 #, fuzzy
 msgid "Permissions"
 msgstr "Permisos"
@@ -5025,6 +5038,67 @@ msgstr "Continuar"
 msgid "Run a Command"
 msgstr "Ejecutar un comando"
 
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Waiting for your browser"
+msgstr "Esperando al navegador"
+
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Open the Page Again"
+msgstr "Abrir la página de nuevo"
+
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Sign In Again"
+msgstr "Iniciar sesión de nuevo"
+
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Sign Out"
+msgstr "Cerrar sesión"
+
+#. Forget what the account of the extension `id` has.
+msgid "Signed out"
+msgstr "Sesión cerrada"
+
+#. The way out of each account that is signed in to, for the menu of an extension.
+#. {1} is a name or a text of the user’s, left as it is: head_of(x.account.name, 40u64)
+msgid "Sign Out of {1}"
+msgstr "Cerrar la sesión de {1}"
+
+#. Do the next step of signing in, once it can be done.
+msgid "Signing in was cancelled"
+msgstr "Se ha cancelado el inicio de sesión"
+
+msgid "Fill in the client ID first"
+msgstr "Rellena primero el ID de cliente"
+
+msgid "You can close this page"
+msgstr "Puedes cerrar esta página"
+
+#. {1} is a name or a text of the user’s, left as it is: a.port
+msgid "Another app uses port {1}"
+msgstr "Otra app usa el puerto {1}"
+
+msgid "Could not open your browser"
+msgstr "No se ha podido abrir el navegador"
+
+msgid "Nobody signed in within 5 minutes"
+msgstr "Nadie ha iniciado sesión en 5 minutos"
+
+msgid "Signing in was refused"
+msgstr "Se ha rechazado el inicio de sesión"
+
+#. {1} is a name or a text of the user’s, left as it is: host_of(address)
+#. {2} is a name or a text of the user’s, left as it is: head_of(one_line(why, 80u64), 80u64)
+msgid "{1} refused it: {2}"
+msgstr "{1} lo ha rechazado: {2}"
+
+#. {1} is a name or a text of the user’s, left as it is: host_of(a.tokens)
+msgid "Could not reach {1}"
+msgstr "No se ha podido contactar con {1}"
+
+#. Keep what there is now, and go on where it was asked for.
+msgid "Signed in"
+msgstr "Sesión iniciada"
+
 #. `translate good morning to german`, or without a language into the one of the browser.
 #. {1} is a name or a text of the user’s, left as it is: head_of(text, 40u64)
 #. {2} is words that are translated as well: named
@@ -5918,6 +5992,18 @@ msgstr "No se ha podido conectar con GitHub. Se volverá a intentar en menos de 
 msgid "You have the latest version"
 msgstr "Tienes la última versión"
 
+msgid "Sending…"
+msgstr "Enviando…"
+
+#. The files to choose from: what is selected and what came last into Downloads, those with what is typed in their name, or what is at the path that is typed. A folder leads to what is in it.
+msgid "Selected"
+msgstr "Seleccionado"
+
+#. The files to choose from: what is selected and what came last into Downloads, those with what is typed in their name, or what is at the path that is typed. A folder leads to what is in it.
+#, fuzzy
+msgid "Latest downloads"
+msgstr "Últimas descargas"
+
 #. What Return does where nothing is selected, or `""`.
 #, fuzzy
 msgid "Try Again"
@@ -6184,15 +6270,15 @@ msgstr "Solo archivos ocultos"
 msgid "{1}, {2} of {3}"
 msgstr "{1}, {2} de {3}"
 
-#. The folder of the typed path and those in it, each with its section, while the palette asks for a folder.
+#. What is in the folder of the typed path, each with whether it is a folder and with its section: with `files` everything, else that folder and the ones in it.
 #, fuzzy
 msgid "This folder"
 msgstr "Esta carpeta"
 
-#. The newest things in Downloads, or the folder when there are none. `None` when nobody asks for them.
-#, fuzzy
-msgid "Latest downloads"
-msgstr "Últimas descargas"
+#. Whether the account that `t` waited for is signed out now. Then it asks to sign in again in place of going on.
+#. {1} is a name or a text of the user’s, left as it is: e.name
+msgid "Sign in to {1} again"
+msgstr "Vuelve a iniciar sesión en {1}"
 
 #. What its row says beside the name, or `""` when it was not started.
 #. {1} is words that are translated as well: watch_text(w, s.now)

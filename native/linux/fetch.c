@@ -4,6 +4,7 @@
 #include <dlfcn.h>
 #include <errno.h>
 #include "talk.h"
+#include "../sent.h"
 #include <fcntl.h>
 #include <spawn.h>
 #include <sys/prctl.h>
@@ -53,18 +54,18 @@ static void heard(void *data) {
     bloodcast_wake_loop();
 }
 
-static void begin(char *const parts[], size_t most, void (*done)(Text *, void *), Fetched reply, void *data) {
+static void begin(char *const parts[], size_t count, size_t most, void (*done)(Text *, void *), Fetched reply, void *data) {
     Fetch *f = calloc(1, sizeof *f);
     if (!f) abort();
     Text request = {};
     bloodcast_add_bytes(&request, &most, sizeof most);
-    for (int i = 0; i < 4; i++) bloodcast_add_bytes(&request, parts[i], strlen(parts[i]) + 1);
+    for (size_t i = 0; i < count; i++) bloodcast_add_bytes(&request, parts[i], strlen(parts[i]) + 1);
     int in = bloodcast_input(request.data, request.len), ends[2];
     free(request.data);
     bool ok = in >= 0 && !pipe2(ends, O_CLOEXEC);
     if (ok) {
         posix_spawn_file_actions_t files;
-        char *argv[] = { "bloodcast", "--fetch", reply ? "stays" : NULL, NULL };
+        char *argv[] = { "bloodcast", "--fetch", reply ? count > 4 ? "sends" : "stays" : NULL, NULL };
         ok = !posix_spawn_file_actions_init(&files);
         if (ok) {
             ok = !posix_spawn_file_actions_adddup2(&files, in, 0) &&
@@ -87,12 +88,16 @@ static void begin(char *const parts[], size_t most, void (*done)(Text *, void *)
 }
 
 void bloodcast_fetch_for(char *const parts[], size_t most, Fetched done, void *data) {
-    begin(parts, most, NULL, done, data);
+    begin(parts, 4, most, NULL, done, data);
+}
+
+void bloodcast_send_for(char *const parts[], size_t count, size_t most, Fetched done, void *data) {
+    begin(parts, count, most, NULL, done, data);
 }
 
 void bloodcast_fetch(const char *url, const char *accept, size_t most, void (*done)(Text *, void *), void *data) {
     char *header = bloodcast_format("Accept: %s", accept);
-    begin((char *[]){ (char *)url, "GET", header, "" }, most, done, NULL, data);
+    begin((char *[]){ (char *)url, "GET", header, "" }, 4, most, done, NULL, data);
     free(header);
 }
 
@@ -211,6 +216,7 @@ enum {
     WRITE_TO = 10001, URL = 10002, USER_AGENT = 10018, HEADERS = 10023, WRITE_WITH = 20011, SLOWEST = 19, SLOW_FOR = 20,
     METHOD = 10036, BODY = 10015, FOLLOW = 52, MOST_HOPS = 68, TIMEOUT = 13, CONNECT_TIMEOUT = 78, NO_SIGNAL = 99,
     PROTOCOLS = 181, HOP_PROTOCOLS = 182, HTTPS_ONLY = 2, HTTP_ONLY = 1, RESPONSE_CODE = 0x200002,
+    POST = 47, READ_FROM = 10009, READ_WITH = 20012, REWIND_FOR = 10168, REWIND_WITH = 20167, SENT_SIZE = 30120,
 };
 
 static size_t pass_on(char *bytes, size_t one, size_t count, void *to) {
@@ -229,10 +235,23 @@ static size_t pass_on(char *bytes, size_t one, size_t count, void *to) {
     return len;
 }
 
+// What libcurl calls for the next bytes to send, and to begin with them again.
+static size_t send_on(char *out, size_t one, size_t count, void *sent) {
+    ssize_t n = sent_read(sent, out, one * count);
+    return n < 0 ? 0x10000000 : (size_t)n; // It ends the whole transfer.
+}
+static int send_again(void *sent, long long at, int from) {
+    if (at || from != SEEK_SET) return 1;
+    sent_rewind(sent);
+    return 0;
+}
+
 bool bloodcast_fetched(void) {
     if (!bloodcast_started_as("--fetch")) return false;
     prctl(PR_SET_PDEATHSIG, SIGKILL);
-    alarm(35);
+    const char *how = bloodcast_word(2);
+    bool stays = how != NULL, sends = how && !strcmp(how, "sends");
+    alarm(sends ? 605 : 35);
     // Debian's has a name of its own.
     void *lib = dlopen("libcurl.so.4", RTLD_NOW) ?: dlopen("libcurl-gnutls.so.4", RTLD_NOW);
     void *(*begin)(void) = lib ? dlsym(lib, "curl_easy_init") : NULL;
@@ -244,15 +263,15 @@ bool bloodcast_fetched(void) {
     struct stat st;
     if (fstat(0, &st) || st.st_size < (off_t)sizeof left + 4 || read(0, &left, sizeof left) != sizeof left) _exit(1);
     size_t len = (size_t)st.st_size - sizeof left;
-    char *request = malloc(len), *part[4];
+    char *request = malloc(len), *part[4 + 4 * MOST_PIECES];
     if (!request || read(0, request, len) != (ssize_t)len || request[len - 1]) _exit(1);
     char *rest = request;
-    for (int i = 0; i < 4; i++) {
-        if (rest >= request + len) _exit(1);
-        part[i] = rest;
-        rest += strlen(rest) + 1;
-    }
-    bool stays = bloodcast_word(2) != NULL, accept = false;
+    size_t count = 0;
+    for (; rest < request + len && count < sizeof part / sizeof *part; rest += strlen(rest) + 1) part[count++] = rest;
+    if (count < 4 || (!sends && count > 4)) _exit(1);
+    Sent *sent = sends ? sent_open(part + 4, count - 4, part[3]) : NULL;
+    if (sends && !sent) _exit(1);
+    bool accept = false, kind = false, form = sends && *part[4];
     void *headers = NULL;
     char *lines = part[2];
     for (char *line; (line = strsep(&lines, "\n"));) {
@@ -262,22 +281,36 @@ bool bloodcast_fetched(void) {
         // Leave routing and framing to curl.
         if (!strncasecmp(line, "Host:", 5) || !strncasecmp(line, "Content-Length:", 15) || !strncasecmp(line, "Transfer-Encoding:", 18)) continue;
         if (!strncasecmp(line, "Accept:", 7)) accept = true;
+        if (sends && !strncasecmp(line, "Content-Type:", 13)) {
+            // Only we know what stands between the parts of a form.
+            if (form) continue;
+            kind = true;
+        }
         if (!(headers = add(headers, line))) _exit(1);
     }
     if (!accept && !(headers = add(headers, "Accept: application/json, */*"))) _exit(1);
+    if (sends && !kind) {
+        char line[140];
+        snprintf(line, sizeof line, "Content-Type: %s", sent->type);
+        if (!(headers = add(headers, line))) _exit(1);
+    }
+    // Else it waits for a word of the server before it sends.
+    if (sends && !(headers = add(headers, "Expect:"))) _exit(1);
     // Blood lets an extension ask without encryption only on this computer and in the same network.
     bool open = stays && !strncmp(part[0], "http://", 7);
     int bad = set(curl, URL, part[0]) || set(curl, PROTOCOLS, (long)(open ? HTTP_ONLY : HTTPS_ONLY)) || set(curl, HOP_PROTOCOLS, (long)HTTPS_ONLY)
         || set(curl, HEADERS, headers) || set(curl, WRITE_WITH, pass_on) || set(curl, WRITE_TO, &left)
         || set(curl, FOLLOW, stays ? 0L : 1L);
-    if (stays) bad = bad || set(curl, METHOD, part[1]) || (*part[3] && set(curl, BODY, part[3]));
+    if (stays) bad = bad || set(curl, METHOD, part[1]) || (!sends && *part[3] && set(curl, BODY, part[3]));
+    if (sends) bad = bad || set(curl, POST, 1L) || set(curl, METHOD, part[1]) || set(curl, SENT_SIZE, (long long)sent->len) || set(curl, READ_WITH, send_on)
+        || set(curl, READ_FROM, sent) || set(curl, REWIND_WITH, send_again) || set(curl, REWIND_FOR, sent);
     set(curl, USER_AGENT, "Bloodcast");
     set(curl, MOST_HOPS, 5L);
     set(curl, NO_SIGNAL, 1L);
     set(curl, CONNECT_TIMEOUT, 15L);
     set(curl, SLOWEST, 1L);
-    set(curl, SLOW_FOR, 15L);
-    set(curl, TIMEOUT, 30L);
+    set(curl, SLOW_FOR, sends ? 60L : 15L);
+    set(curl, TIMEOUT, sends ? 600L : 30L);
     bad = bad || run(curl);
     int (*tell)(void *, int, ...) = dlsym(lib, "curl_easy_getinfo");
     long code = 0;

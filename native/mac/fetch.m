@@ -1,5 +1,6 @@
 // Gets something small from the web. A server that sends more than was asked for is cut off, so that it can't fill the memory.
 #import "shared.h"
+#import "upload.h"
 
 // One download. macOS calls it on a thread of its own, one call after another.
 @interface BloodcastFetch : NSObject <NSURLSessionDataDelegate> {
@@ -10,6 +11,8 @@
     BOOL stays;
     // What the server said instead of handing it over, such as 404.
     NSInteger said;
+    // What is sent from files.
+    BloodcastUpload *upload;
     void (^done)(NSData *, NSInteger);
 }
 @end
@@ -32,8 +35,13 @@
     got = nil;
     [task cancel];
 }
+- (void)URLSession:(NSURLSession *)session task:(NSURLSessionTask *)task needNewBodyStream:(void (^)(NSInputStream *))go {
+    (void)session;
+    go([upload streamFor:task]);
+}
 - (void)URLSession:(NSURLSession *)session task:(NSURLSessionTask *)task didCompleteWithError:(NSError *)error {
     (void)session, (void)task;
+    [upload end];
     NSData *all = error ? nil : got;
     dispatch_async(dispatch_get_main_queue(), ^{
         self->done(all, self->said);
@@ -42,22 +50,25 @@
 }
 @end
 
-static void begin(NSURLRequest *ask, NSUInteger most, BOOL stays, void (^done)(NSData *, NSInteger)) {
-    static NSURLSession *session;
+static void begin(NSURLRequest *ask, NSUInteger most, BOOL stays, BloodcastUpload *upload, void (^done)(NSData *, NSInteger)) {
+    // The second is for what takes longer.
+    static NSURLSession *sessions[2];
+    NSURLSession *session = sessions[upload != nil];
     if (!session) {
         NSURLSessionConfiguration *how = NSURLSessionConfiguration.ephemeralSessionConfiguration;
-        how.timeoutIntervalForRequest = 15;
-        how.timeoutIntervalForResource = 30;
+        how.timeoutIntervalForRequest = upload ? 60 : 15;
+        how.timeoutIntervalForResource = upload ? 600 : 30;
         how.HTTPShouldSetCookies = NO;
         how.URLCache = nil;
         how.HTTPAdditionalHeaders = @{@"User-Agent": @"Bloodcast"};
-        session = [NSURLSession sessionWithConfiguration:how];
+        session = sessions[upload != nil] = [NSURLSession sessionWithConfiguration:how];
     }
     BloodcastFetch *f = [BloodcastFetch new];
     f->most = most;
     f->stays = stays;
+    f->upload = upload;
     f->done = done;
-    NSURLSessionDataTask *task = [session dataTaskWithRequest:ask];
+    NSURLSessionDataTask *task = upload ? [session uploadTaskWithStreamedRequest:ask] : [session dataTaskWithRequest:ask];
     task.delegate = f;
     [task resume];
 }
@@ -67,12 +78,20 @@ static void begin(NSURLRequest *ask, NSUInteger most, BOOL stays, void (^done)(N
 void bloodcast_fetch(NSString *url, NSString *accept, NSUInteger most, void (^done)(NSData *)) {
     NSMutableURLRequest *ask = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:url]];
     [ask setValue:accept forHTTPHeaderField:@"Accept"];
-    begin(ask, most, NO, ^(NSData *data, NSInteger said) { (void)said, done(data); });
+    begin(ask, most, NO, nil, ^(NSData *data, NSInteger said) { (void)said, done(data); });
 }
 
 // The same for an extension: from nowhere else than where `ask` goes. `done` also learns what the server said. Blood lets it ask
 // without `https` only on this Mac and in the same network.
-void bloodcast_fetch_for(NSURLRequest *ask, NSUInteger most, void (^done)(NSData *, NSInteger)) { begin(ask, most, YES, done); }
+void bloodcast_fetch_for(NSURLRequest *ask, NSUInteger most, void (^done)(NSData *, NSInteger)) { begin(ask, most, YES, nil, done); }
+
+void bloodcast_send_for(NSMutableURLRequest *ask, BloodcastUpload *upload, NSUInteger most, void (^done)(NSData *, NSInteger)) {
+    // Without a length it would go in chunks, which many servers don't take.
+    [ask setValue:@(upload.length).stringValue forHTTPHeaderField:@"Content-Length"];
+    // Only we know what stands between the parts of a form.
+    if ([upload.type hasPrefix:@"multipart/"] || ![ask valueForHTTPHeaderField:@"Content-Type"]) [ask setValue:upload.type forHTTPHeaderField:@"Content-Type"];
+    begin(ask, most, YES, upload, done);
+}
 
 #include "../market.h"
 
