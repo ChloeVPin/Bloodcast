@@ -1,0 +1,59 @@
+namespace bloodcast
+
+priv const NEEDY: str = "name Trees\nneeds internet leaves.example.org\nneeds internet *.woods.example\nneeds internet {home}\nneeds tool git\nneeds app Music\nneeds folder ~/Trees\nneeds folder /Volumes/Big write\nneeds folder {place}\nneeds folder ~\nneeds folder relative\nsetting home Your Site\nabout Where it lives\nkind site\nmust\nsetting token Access Token\nkind secret\nmust\nsetting place Folder\nkind folder\nsetting leaf Leaf\nkind choice\nchoice o Oak\nchoice b\nstart o\ncommand find Find a Tree\n"
+
+priv fn needy() -> Extension { read_extension("trees", NEEDY) ?? Extension { id: "", name: "" } }
+
+test "an extension asks only the sites that it named, and only encrypted" {
+    let e = needy()
+    for url in ["https://leaves.example.org/", "https://leaves.example.org", "https://leaves.example.org/a?b=c#d", "https://leaves.example.org?q=https://x.y/"] { assert may_ask(e, url) }
+    for url in ["http://leaves.example.org/", "https://example.org/", "https://a.leaves.example.org/", "https://leaves.example.org.evil.com/", "https://leaves.example.org@evil.com/", "https://evil.com\\@leaves.example.org/", "https://leaves.example.org:8080/", "https://LEAVES.example.org/", "https://", "https:///leaves.example.org", "file:///etc/passwd", "leaves.example.org", ""] { assert !may_ask(e, url) }
+    assert host_to_ask("https://localhost/") is .None
+}
+
+test "a site can stand for all below it, or be the one that the user set" {
+    let e = needy()
+    assert may_ask(e, "https://a.woods.example/x") && may_ask(e, "https://a.b.woods.example")
+    for url in ["https://woods.example/", "https://badwoods.example/", "https://my.site/"] { assert !may_ask(e, url) }
+    read_settings(mut e, "home https://My.Site/path\n", "")
+    assert may_ask(e, "https://my.site/") && !may_ask(e, "https://a.my.site/")
+    assert typed_site(" http://My.Site ") == "my.site" && typed_site("nothing") == "" && typed_site("a b.c") == ""
+}
+
+test "what a program wants is read with all that belongs to it" {
+    let w = read_wants("row nothing to see\nmethod POST\nfetch https://leaves.example.org/a\nmethod POST\nheader X-Key: {secret:token}\nbody a\\nb\nsave leaf.json\nrun git\nwith log\nwith two words\ninput x\nscript tell it\\nnow\nsay hi\n")
+    assert w.len() == 3u64 && w[0].kind is .Fetch && w[0].method == "POST" && w[0].with == ["X-Key: {secret:token}"] && w[0].body == "a\nb" && w[0].save == "leaf.json"
+    assert w[1].kind is .Tool && w[1].what == "git" && w[1].with == ["log", "two words"] && w[1].body == "x" && w[2].kind is .Script && w[2].what == "tell it\nnow"
+    assert read_wants("row Oak\ncopy fetch it\n").len() == 0u64
+}
+
+test "it may have only what it said it needs" {
+    let e = needy()
+    for ok in ["fetch https://leaves.example.org/a", "fetch https://leaves.example.org/a\nsave a-b_1.png", "fetch https://leaves.example.org/a\nmethod DELETE", "run git\nwith -C\nwith /", "script beep"] { assert may_have(e, read_wants(ok)[0]) }
+    for bad in ["fetch https://evil.com/", "fetch https://leaves.example.org/a\nmethod get\\r", "fetch https://leaves.example.org/a\nsave ../run", "fetch https://leaves.example.org/a\nsave .x", "fetch https://leaves.example.org/a\nheader A: b\\nHost: c", "fetch https://leaves.example.org/\0x", "run sh", "run /usr/bin/git", "run ", "run git\nwith a\0b"] { assert !may_have(e, read_wants(bad)[0]) }
+    let plain = read_extension("a", "name A\ncommand a A\n") ?? Extension { id: "", name: "" }
+    assert !may_have(plain, read_wants("script beep")[0])
+}
+
+test "a secret goes where its name stands, and Base64 is made after that" {
+    let secrets: Vec<(str, str)> = [("token", "a}b{base64:x}"), ("two", "2")]
+    assert with_secrets("Bearer {secret:token}!", secrets) == "Bearer a}b{base64:x}!"
+    assert with_secrets("Basic {base64:me:{secret:two}} {secret:none}.", secrets) == "Basic bWU6Mg== ."
+    for text in ["", "plain", "{", "{x} {{y}}", "{base64:open", "{secret:open", "é{ü}"] { assert with_secrets(text, secrets) == text }
+}
+
+test "settings are kept a line each, and a program never learns a secret" {
+    let e = needy()
+    assert e.settings[0].must && !e.settings[2].must && e.settings[3].value == "o" && e.settings[3].choices[1].1 == "b"
+    read_settings(mut e, "home a.b\nhome c.d\nplace ${written("/one\ntwo\\n")}\n", "token very secret\n")
+    assert e.settings[0].value == "c.d" && e.settings[2].value == "/one\ntwo\\n" && e.settings[1].value == "yes"
+    let facts = talk_facts(State { home: "/me", now: 5, utc_offset: 3600, os: .Mac }, e)
+    assert facts.contains("set token yes\n") && !facts.contains("very") && facts.contains("set home c.d\n") && facts.contains("home /me\n") && facts.contains("now 5\nzone 3600\nlanguage en\n")
+}
+
+test "the lock gets the folders that it needs, whole and nothing else" {
+    let e = needy()
+    assert folders_for(e, "/me") == "r/me/Trees\0w/Volumes/Big\0r/me\0"
+    read_settings(mut e, "place /me/Pictures\n", "")
+    assert folders_for(e, "/me").contains("r/me/Pictures\0")
+}

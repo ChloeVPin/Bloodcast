@@ -9,12 +9,9 @@ priv const MOST_EXTENSIONS: u64 = 500
 priv const MOST_EXTENDED: u64 = 1000
 /// A row has one thing that Return does and a menu for the others.
 priv const MOST_ACTS: u64 = 12
-/// How many addresses it can want at once.
-priv const MOST_WANTS: u64 = 6
 priv const MOST_ABOUT: u64 = 65536
-/// How long one may think, and how long typing has to rest before one is asked that goes to the internet. In nanoseconds.
-priv const MAY_THINK_NS: u64 = 20000000000
-priv const REST_NS: u64 = 180000000
+priv const MOST_ICON: u64 = 900
+priv const SETTING_KINDS: [str; 6] = ["text", "secret", "switch", "site", "folder", "choice"]
 
 /// One thing to find in the search that an extension adds.
 @derive(Eq)
@@ -41,9 +38,25 @@ pub struct Extension {
     pub by: str = ""
     pub version: str = ""
     pub icon: str = "bloodcast"
-    /// What it uses beyond its own folder, such as `internet`.
+    /// What it uses beyond its own folder, such as `internet example.org`.
     pub needs: Vec<str> = []
+    pub settings: Vec<ExtensionSetting> = []
     pub commands: Vec<ExtensionCommand> = []
+}
+
+/// Something to fill in before or while an extension is used.
+@derive(Eq)
+pub struct ExtensionSetting {
+    pub id: str
+    pub name: str
+    pub about: str = ""
+    /// `text`, `secret`, `switch`, `site`, `folder` or `choice`.
+    pub kind: str = "text"
+    pub choices: Vec<(str, str)> = []
+    /// Nothing works without it.
+    pub must: bool = false
+    /// What it is set to. Of a secret only `yes`, once there is one.
+    pub value: str = ""
 }
 
 /// A place in an extension: one of its commands, or what a row of it leads to.
@@ -106,27 +119,11 @@ pub struct Extending {
     pub answered: str = ""
     /// Something for it to do, once.
     pub errand: Option<ExtensionAct> = Option.None
-    /// The addresses that it wants the answers of before it can tell, and the question that they are for.
-    pub wants: Vec<str> = []
-    pub wants_for: str = ""
     /// Its rows have to be made again.
     pub stale: bool = false
     /// When the question on screen was first seen.
     pub since: u64 = 0
     pub seen: str = ""
-}
-
-/// The program that thinks now, or 0, and what it was asked.
-pub struct Thinking {
-    pub run: u64 = 0
-    pub asked: str = ""
-    pub since: u64 = 0
-    pub errand: bool = false
-    /// What it wants from the web is under way: the first of the answers, and how many there are.
-    pub first: u64 = 0
-    pub count: u64 = 0
-    /// It was given them.
-    pub fed: bool = false
 }
 
 pub fn is_extending(s: State) -> bool { s.mode is .Extension && s.extending.way.len() > 0u64 }
@@ -143,18 +140,18 @@ priv fn command_at(s: State, p: ExtensionPlace) -> Option<ExtensionCommand> {
 }
 
 /// What the open extension is called.
-priv fn owner_name(s: State) -> str { if extension_of(s, extension_place(s).extension) is .Some(e) { e.name.clone() } else { "" } }
+pub fn owner_name(s: State) -> str { if extension_of(s, extension_place(s).extension) is .Some(e) { e.name.clone() } else { "" } }
 
-priv fn not_finished(s: State) -> str { "Could not finish with “${owner_name(s)}”" }
+pub fn not_finished(s: State) -> str { "Could not finish with “${owner_name(s)}”" }
 
 /// The sign of the open command.
 pub fn extension_symbol(s: State) -> str { if command_at(s, extension_place(s)) is .Some(c) { c.icon.clone() } else { s.mode.symbol() } }
 
 /// Whether the rows on screen are made from what is typed.
-priv fn is_live(s: State) -> bool { if command_at(s, extension_place(s)) is .Some(c) { c.live } else { false } }
+pub fn is_live(s: State) -> bool { if command_at(s, extension_place(s)) is .Some(c) { c.live } else { false } }
 
 /// `text` with its signs for a new line as such.
-priv fn unwritten(text: str) -> str {
+pub fn unwritten(text: str) -> str {
     if !text.contains("\\") { return text.clone() }
     let out = ""
     let at: u64 = 0
@@ -177,7 +174,7 @@ priv fn unwritten(text: str) -> str {
 }
 
 /// A line as its word and its text.
-priv fn word_and_text(line: str) -> (str, str) {
+pub fn word_and_text(line: str) -> (str, str) {
     let l = line.trim()
     let at: u64 = 0
     while at < l.len() && l.byte(at) != 32u8 { at += 1u64 }
@@ -197,6 +194,22 @@ pub fn is_plain_id(id: str) -> bool {
     true
 }
 
+/// Take a line of `about.txt` that is about a setting. Returns false for one that is not.
+priv fn read_setting(mut x: ExtensionSetting, word: str, said: str) -> bool {
+    match word {
+        "about" => x.about = said.clone()
+        "kind" => if SETTING_KINDS.any(|k| k == said) { x.kind = said.clone() }
+        "start" => x.value = said.clone()
+        "must" => x.must = true
+        "choice" => {
+            let (value, name) = word_and_text(said)
+            x.choices.push((value.clone(), if name.len() > 0u64 { name } else { value }))
+        }
+        _ => return false
+    }
+    true
+}
+
 /// Read `about.txt` of the extension in the folder `id`. `None` when it says too little to be used.
 pub fn read_extension(id: str, text: str) -> Option<Extension> {
     if !is_plain_id(id) { return .None }
@@ -211,13 +224,22 @@ pub fn read_extension(id: str, text: str) -> Option<Extension> {
             continue
         }
         let n = out.commands.len()
+        if word == "setting" && n == 0u64 {
+            let (sid, name) = word_and_text(said)
+            if !is_plain_id(sid) || name.len() == 0u64 || out.settings.any(|x| x.id == sid) { return .None }
+            out.settings.push(ExtensionSetting { id: sid, name })
+            continue
+        }
+        if n == 0u64 && out.settings.len() > 0u64 {
+            if read_setting(mut out.settings[out.settings.len() - 1u64], word, said) { continue }
+        }
         if n == 0u64 {
             match word {
                 "name" => out.name = said
                 "about" => out.about = said
                 "by" => out.by = said
                 "version" => out.version = said
-                "icon" => out.icon = said
+                "icon" => out.icon = one_line(rest, MOST_ICON)
                 "needs" => out.needs.push(said)
                 // A newer Bloodcast may know more words.
                 _ => {}
@@ -227,7 +249,7 @@ pub fn read_extension(id: str, text: str) -> Option<Extension> {
         match word {
             "about" => out.commands[n - 1u64].about = said
             "words" => out.commands[n - 1u64].words = said
-            "icon" => out.commands[n - 1u64].icon = said
+            "icon" => out.commands[n - 1u64].icon = one_line(rest, MOST_ICON)
             "hint" => out.commands[n - 1u64].hint = said
             "live" => out.commands[n - 1u64].live = true
             _ => {}
@@ -271,7 +293,7 @@ pub fn read_told(text: str) -> Told {
         if n == 0u64 { continue }
         match word {
             "note" => out.rows[n - 1u64].note = one_line(unwritten(rest), 200u64)
-            "icon" => out.rows[n - 1u64].icon = one_line(rest, 100u64)
+            "icon" => out.rows[n - 1u64].icon = one_line(rest, MOST_ICON)
             "words" => out.rows[n - 1u64].words = one_line(rest, 400u64)
             // It names what stands just before it.
             "label" => if out.rows[n - 1u64].acts.len() > 0u64 {
@@ -400,53 +422,11 @@ priv fn forget_told(mut s: State) {
     s.extending.told = Told {}
     s.extending.answered = ""
     s.extending.errand = .None
-    s.extending.wants = []
     s.extending.stale = false
 }
 
 /// Whether nothing is there yet, and something is to come.
 pub fn extension_pending(s: State) -> bool { is_extending(s) && s.extending.answered.len() == 0u64 }
-
-/// The name of the computer that `url` asks, if it is one that an extension may name: encrypted, and without a user, a port or
-/// a sign that someone else could read in another way.
-pub fn host_to_ask(url: str) -> Option<str> {
-    let rest = std.text.strip_prefix(url, "https://") ?? ""
-    let end: u64 = 0
-    while end < rest.len() {
-        let b = rest.byte(end)
-        if b == 47u8 || b == 63u8 || b == 35u8 { break }
-        if !((b >= 97u8 && b <= 122u8) || (b >= 48u8 && b <= 57u8) || b == 45u8 || b == 46u8) { return .None }
-        end += 1u64
-    }
-    let host = rest[0u64..end].clone()
-    if host.contains(".") && !host.starts_with(".") && !host.ends_with(".") { .Some(host) } else { .None }
-}
-
-/// Whether `e` said that it asks the site of `url`.
-pub fn may_ask(e: Extension, url: str) -> bool {
-    let .Some(host) = host_to_ask(url) else { return false }
-    e.needs.contains("internet $host")
-}
-
-/// See whether what the program printed for the question `asked` are addresses that it wants the answers of. Returns false
-/// when it told something else.
-pub fn wants_more(mut s: State, asked: str, text: str) -> bool {
-    if !is_extending(s) { return false }
-    let wants: Vec<str> = []
-    for line in text.lines() {
-        let (word, rest) = word_and_text(line)
-        if word == "fetch" { wants.push(rest) }
-    }
-    if wants.len() == 0u64 { return false }
-    let allowed = if extension_of(s, extension_place(s).extension) is .Some(e) { wants.all(|w| may_ask(e, w)) } else { false }
-    if !allowed || wants.len() > MOST_WANTS {
-        take_told(mut s, asked, "", 1u64, false)
-        return true
-    }
-    s.extending.wants = wants
-    s.extending.wants_for = asked.clone()
-    true
-}
 
 /// Take what the program that was asked `asked` printed. It ended with `code`.
 pub fn take_told(mut s: State, asked: str, text: str, code: u64, errand: bool) {
@@ -495,6 +475,7 @@ pub fn load_extensions(mut problems: Vec<str>) -> Vec<Extension> needs { std.sys
         let size: u64 = if stat is .Ok(st) { st.len } else { 0u64 }
         let text: str = if size > 0u64 && size <= MOST_ABOUT { std.sys.Fs.read_text(about) ?? "" } else { "" }
         if read_extension(e.name, text) is .Some(x) { if std.sys.Fs.exists("$dir/${e.name}/run") ?? false {
+            read_settings(mut x, load_text("$dir/${e.name}/settings.txt"), load_text("${own_path("secrets")}/${e.name}.txt"))
             out.push(x)
             continue
         } }
@@ -504,74 +485,5 @@ pub fn load_extensions(mut problems: Vec<str>) -> Vec<Extension> needs { std.sys
     out
 }
 
-/// Ask the open extension for what is on screen, and stop one that nobody waits for any more.
-fn poll_extension(mut s: State, visible: bool) needs { Native, std.sys.Clock } {
-    let open = visible && is_extending(s)
-    let now = std.sys.Clock.now()
-    if s.thinking.count > 0u64 && open && s.thinking.asked == asked_of(s) && Native.got(s.thinking.first, s.thinking.count) == 1u64 {
-        let t = Thinking { asked: s.thinking.asked.clone(), since: s.thinking.since, first: s.thinking.first, count: s.thinking.count }
-        s.thinking = Thinking {}
-        begin_thinking(mut s, "${extension_question(s)}fed\0", t, now)
-        return
-    }
-    if s.thinking.run > 0u64 || s.thinking.count > 0u64 {
-        // What it was sent to do is done to its end.
-        if s.thinking.errand { if now - s.thinking.since < MAY_THINK_NS { return } }
-        let late = now - s.thinking.since >= MAY_THINK_NS
-        if open && !late && s.thinking.asked == asked_of(s) { return }
-        if s.thinking.run > 0u64 { let _ = Native.run_stop(s.thinking.run, 1u64) }
-        if s.thinking.count > 0u64 { Native.get_drop(s.thinking.first, s.thinking.count) }
-        s.thinking = Thinking {}
-        if late && open {
-            s.extending.told = Told { nothing: "${owner_name(s)} does not answer. Try again in a moment", failed: true }
-            s.extending.answered = asked_of(s)
-            s.extending.stale = false
-            s.dirty = true
-            rebuild_around(mut s)
-            return
-        }
-    }
-    if !open || s.sandbox { return }
-    let p = extension_place(s)
-    if s.extending.errand.clone() is .Some(act) {
-        s.extending.errand = .None
-        begin_thinking(mut s, "do\0${p.command}\0${act.value}\0", Thinking { errand: true }, now)
-        return
-    }
-    let asked = asked_of(s)
-    if s.extending.wants.len() > 0u64 {
-        let wants = std.mem.take(mut s.extending.wants)
-        if s.extending.wants_for == asked {
-            let first: u64 = 0
-            for w in wants {
-                let n = Native.get(w)
-                if first == 0u64 { first = n }
-            }
-            s.thinking = Thinking { asked, since: now, first, count: wants.len() }
-            return
-        }
-    }
-    if s.extending.answered == asked && !s.extending.stale { return }
-    if s.extending.seen != asked {
-        s.extending.seen = asked.clone()
-        s.extending.since = now
-    }
-    let far = if extension_of(s, p.extension) is .Some(e) { e.needs.any(|n| n.starts_with("internet")) } else { false }
-    if far && s.query.len() > 0u64 && is_live(s) && now - s.extending.since < REST_NS { return }
-    s.extending.stale = false
-    begin_thinking(mut s, extension_question(s), Thinking { asked }, now)
-}
-
 /// The question on screen, with whom it is for.
 pub fn asked_of(s: State) -> str { "${extension_place(s).extension}\0${extension_question(s)}" }
-
-/// Start the program of the open extension with `parts`, for what `t` says.
-fn begin_thinking(mut s: State, parts: str, t: Thinking, now: u64) needs { Native } {
-    let whole = "${s.own_dir}/extensions/${extension_place(s).extension}/run\0$parts"
-    let run = if t.count > 0u64 { Native.run_fed(t.first, t.count, whole) } else { Native.run_program(whole) }
-    if run == 0u64 {
-        if t.errand { complain(mut s, "Could not start it. Try again") } else { take_told(mut s, t.asked, "nothing Could not start it. Try again", 1u64, false) }
-        return
-    }
-    s.thinking = Thinking { run, asked: t.asked.clone(), since: now, errand: t.errand, fed: t.count > 0u64 }
-}

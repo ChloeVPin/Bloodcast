@@ -483,7 +483,7 @@ fn read_printed(mut s: State) needs { Native } {
 const QUICK_NS: u64 = 300000000
 
 /// Take what commands print since the last turn, and see which have ended.
-fn poll_printed(mut s: State, mut sh: ui.Window, visible: bool) needs { ui.WindowHost, Native, std.sys.Clock } {
+fn poll_printed(mut s: State, mut sh: ui.Window, visible: bool) needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs } {
     // Looking at how much it is keeps what prints without end from filling the disk.
     for r in s.runs { if r.doing is .Showing | .Copying | .Telling | .Lining { let _ = Native.run_size(r.run) } }
     if s.jobs.len() > 0u64 { for run in forget_jobs(mut s, wall_seconds()) { Native.run_drop(run) } }
@@ -499,11 +499,9 @@ fn poll_printed(mut s: State, mut sh: ui.Window, visible: bool) needs { ui.Windo
         let before = s.notice.clone()
         s.notice = ""
         if s.thinking.run == run {
-            let t = Thinking { run, asked: s.thinking.asked.clone(), errand: s.thinking.errand }
-            let fed = s.thinking.fed
-            s.thinking = Thinking {}
             let text = printed_by(run).0
-            if fed || t.errand || !wants_more(mut s, t.asked, text) { take_told(mut s, t.asked, text, over % 256u64, t.errand) }
+            s.thinking.run = 0u64
+            extension_ended(mut s, text, over % 256u64)
             Native.run_drop(run)
         } else if s.showing.run == run {
             s.showing.over = true
