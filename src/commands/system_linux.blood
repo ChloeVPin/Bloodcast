@@ -12,7 +12,7 @@ pub struct Desk {
 
 /// Every tool that a command below starts with.
 pub const TOOLS: Vec<str> = [
-    "cinnamon-session-quit", "dbus-send", "gio", "gnome-session-quit", "gsettings", "gtklock", "hyprctl", "hyprlock", "i3-msg", "i3lock", "kscreen-doctor", "ktrash5", "ktrash6", "labwc"
+    "bluetoothctl", "cinnamon-session-quit", "dbus-send", "gio", "gnome-session-quit", "gsettings", "gtklock", "hyprctl", "hyprlock", "i3-msg", "i3lock", "kscreen-doctor", "ktrash5", "ktrash6", "labwc"
     "loginctl", "lxqt-leave", "mate-session-save", "niri", "nmcli", "plasma-apply-colorscheme", "slock", "swaylock", "swaymsg", "systemctl", "udisksctl", "waylock", "xdg-open", "xfce4-session-logout"
     "xflock4", "xsecurelock", "xset"
 ]
@@ -65,11 +65,18 @@ priv fn leave_ways(d: Desk, verb: str) -> Vec<(str, str)> {
     ways
 }
 
-/// Turns dark mode on or off. Ubuntu's own look has a name for each.
-priv const DARK_GNOME: str = "g='org.gnome.desktop.interface'; t=$$(gsettings get $$g gtk-theme | tr -d \"'\"); t=$${t%-dark}; case $$(gsettings get $$g color-scheme) in *dark*) s=default;; *) s=prefer-dark; t=$$t-dark;; esac; case $$t in Yaru*) gsettings set $$g gtk-theme \"$$t\";; esac; gsettings set $$g color-scheme $$s"
-priv const DARK_KDE: str = "case $$(plasma-apply-colorscheme --list-schemes | grep '(') in *[Dd]ark*) s=BreezeLight;; *) s=BreezeDark;; esac; plasma-apply-colorscheme $$s"
-priv const WIFI: str = "if [ \"$$(LC_ALL=C nmcli radio wifi)\" = enabled ]; then nmcli radio wifi off; else nmcli radio wifi on; fi"
-priv const BLUETOOTH: str = "if LC_ALL=C bluetoothctl show | grep -q 'Powered: yes'; then bluetoothctl power off; else rfkill unblock bluetooth 2>/dev/null; bluetoothctl power on; fi"
+/// What there is of an action that has two sides, if the tool for it is there.
+priv fn offer_switch(mut out: Vec<SystemEntry>, d: Desk, entry: SystemEntry, tool: str, asks: str, does: str) { if d.tools.contains(tool) { out.push(two_sided(entry, asks, does, "on off")) } }
+
+priv const IS_DARK_GNOME: str = "case $$(gsettings get org.gnome.desktop.interface color-scheme) in *dark*) s=off;; *) s=on;; esac"
+/// Ubuntu's own look has a name for each.
+priv const DARK_GNOME: str = "g='org.gnome.desktop.interface'; t=$$(gsettings get $$g gtk-theme | tr -d \"'\"); t=$${t%-dark}; if [ $$s = on ]; then s=prefer-dark; t=$$t-dark; else s=default; fi; case $$t in Yaru*) gsettings set $$g gtk-theme \"$$t\";; esac; gsettings set $$g color-scheme $$s"
+priv const IS_DARK_KDE: str = "case $$(plasma-apply-colorscheme --list-schemes | grep '(') in *[Dd]ark*) s=off;; *) s=on;; esac"
+priv const DARK_KDE: str = "if [ $$s = on ]; then plasma-apply-colorscheme BreezeDark; else plasma-apply-colorscheme BreezeLight; fi"
+priv const IS_WIFI: str = "if [ \"$$(LC_ALL=C nmcli radio wifi)\" = enabled ]; then s=off; else s=on; fi"
+priv const WIFI: str = "nmcli radio wifi $$s"
+priv const IS_BLUETOOTH: str = "if LC_ALL=C bluetoothctl show | grep -q 'Powered: yes'; then s=off; else s=on; fi"
+priv const BLUETOOTH: str = "if [ $$s = on ]; then rfkill unblock bluetooth 2>/dev/null; fi; bluetoothctl power $$s"
 /// Only disks that can be pulled out and that the user opened in a file manager. One that has anything mounted elsewhere
 /// is a part of the system.
 priv const EJECT: str = "bad=0; for d in $$(lsblk -dnpP -o NAME,TRAN,RM | grep -E 'TRAN=\"usb\"|RM=\"1\"|NAME=\"/dev/mmcblk' | cut -d'\"' -f2); do at=$$(lsblk -nro MOUNTPOINT \"$$d\" | grep .) || continue; echo \"$$at\" | grep -qvE '^(/run)?/media/' && continue; ok=1; for p in $$(lsblk -nrpo NAME,MOUNTPOINT \"$$d\" | awk '$$2 { print $$1 }'); do udisksctl unmount --no-user-interaction -b \"$$p\" || ok=0; done; if [ $$ok = 0 ]; then bad=1; elif lsblk -dnro TRAN \"$$d\" | grep -q usb; then udisksctl power-off --no-user-interaction -b \"$$d\"; fi; done; exit $$bad"
@@ -78,7 +85,6 @@ pub fn linux_system(d: Desk) -> Vec<SystemEntry> {
     let out: Vec<SystemEntry> = []
     // These desktops show a question of their own, which also names the apps that hold on to unsaved work.
     let asks = d.is_gnome() || d.is("x-cinnamon") || d.is("mate")
-    let dark: Vec<(str, str)> = if d.is("kde") { [("plasma-apply-colorscheme", DARK_KDE.clone())] } else if d.is("xfce") || d.is("mate") || d.is("x-cinnamon") || d.is("lxqt") { [] } else { [("gsettings", DARK_GNOME.clone())] }
     // On other Wayland desktops nothing would wake them again.
     let dim: Vec<(str, str)> = if !d.wayland { [("xset", "sleep 1; xset dpms force off")] } else if d.is("kde") { [("kscreen-doctor", "sleep 1; kscreen-doctor --dpms off")] } else { [] }
     let trash: Vec<(str, str)> = if d.is("kde") { [("xdg-open", "xdg-open trash:/")] } else { [("gio", "gio open trash:///")] }
@@ -86,9 +92,10 @@ pub fn linux_system(d: Desk) -> Vec<SystemEntry> {
     offer(mut out, d, SystemEntry { name: "Lock Screen", symbol: "lock" }, lock_ways(d))
     offer(mut out, d, SystemEntry { name: "Sleep", symbol: "moon" }, [("systemctl", "systemctl suspend"), ("loginctl", "loginctl suspend")])
     offer(mut out, d, SystemEntry { name: "Sleep Displays", symbol: "monitor" }, dim)
-    offer(mut out, d, SystemEntry { name: "Toggle Dark Mode", symbol: "contrast" }, dark)
-    offer(mut out, d, SystemEntry { name: "Toggle Wi-Fi", symbol: "wifi" }, [("nmcli", WIFI.clone())])
-    offer(mut out, d, SystemEntry { name: "Toggle Bluetooth", symbol: "bluetooth" }, [("bluetoothctl", BLUETOOTH.clone())])
+    let dark = SystemEntry { name: "Toggle Dark Mode", symbol: "contrast" }
+    if d.is("kde") { offer_switch(mut out, d, dark, "plasma-apply-colorscheme", IS_DARK_KDE, DARK_KDE) } else if !(d.is("xfce") || d.is("mate") || d.is("x-cinnamon") || d.is("lxqt")) { offer_switch(mut out, d, dark, "gsettings", IS_DARK_GNOME, DARK_GNOME) }
+    offer_switch(mut out, d, SystemEntry { name: "Toggle Wi-Fi", symbol: "wifi" }, "nmcli", IS_WIFI, WIFI)
+    offer_switch(mut out, d, SystemEntry { name: "Toggle Bluetooth", symbol: "bluetooth" }, "bluetoothctl", IS_BLUETOOTH, BLUETOOTH)
     out.push(SystemEntry { name: "Show Desktop", deed: .Some(.ShowDesktop), symbol: "monitor" })
     offer(mut out, d, SystemEntry { name: "Eject All Disks", symbol: "eject" }, [("udisksctl", EJECT.clone())])
     offer(mut out, d, SystemEntry { name: "Open Trash", symbol: "trash" }, trash)

@@ -29,10 +29,22 @@ fn check_events(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.Win
             update(mut s, .SetQuery("next event"))
             s.dirty = true
         }
-        _ => {
+        221 => {
             expect(mut c, "the search says what comes next", s.results.len() > 0u64 && s.results[0].kind is .Event && s.results[0].title.starts_with("Design"))
             save_palette(mut c, s, p, "132-next-event")
             s.prefs.calendar = false
+            update(mut s, .SetQuery("dark mode on"))
+            s.dirty = true
+        }
+        222 => {
+            expect(mut c, "what is to be on is turned on, and not the other way round", s.results.len() > 0u64 && s.results[0].title == "Turn Dark Mode On" && !s.results.any(|r| r.title == "Toggle Dark Mode"))
+            save_palette(mut c, s, p, "133-turned-on")
+            update(mut s, .SetQuery("a4 size"))
+            s.dirty = true
+        }
+        _ => {
+            expect(mut c, "a sheet of paper has its size", s.results.len() > 0u64 && s.results[0].title == "210 × 297 mm")
+            save_palette(mut c, s, p, "134-paper")
             update(mut s, .SetQuery(""))
         }
     }

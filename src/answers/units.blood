@@ -569,7 +569,7 @@ priv fn is_plain_number(number: str) -> bool {
 
 /// `10 km` or `5 ft 11` in the unit that others would use for it. A sum needs an equal sign: `=2*3 km`.
 priv fn alone(query: str) -> Option<Answer> {
-    let q = plain_marks(query).trim()
+    let q = mixed_numbers(plain_marks(query)).trim()
     let sum = q.starts_with("=")
     if sum { q = q[1u64..].trim() }
     if q.len() < 2u64 || q.len() > 60u64 { return .None }
@@ -781,7 +781,7 @@ priv fn plain_words(query: str) -> str {
     let q = unasked(plain_marks(query))
     if q.ends_with("=") { q = q[0u64..q.len() - 1u64].trim() }
     if q.starts_with("=") { q = q[1u64..].trim() }
-    q.replace("->", " to ").replace("→", " to ").replace("=", " to ").replace("  ", " ").replace("  ", " ")
+    mixed_numbers(q).replace("->", " to ").replace("→", " to ").replace("=", " to ").replace("  ", " ").replace("  ", " ")
 }
 
 /// Signs as `plain_signs` has them, but with what belongs to units left alone.
@@ -849,6 +849,10 @@ pub fn answer(query: str, m: Moment) -> Option<Answer> {
     if c is .Some(_) { return c }
     let d = on_drawing(query)
     if d is .Some(_) { return d }
+    if paper_size(query, true) is .Some(p) { return .Some(p) }
+    if printed_dots(query) is .Some(p) { return .Some(p) }
+    if picture_shape(query) is .Some(p) { return .Some(p) }
+    if slope(query) is .Some(p) { return .Some(p) }
     let g = in_degrees(query)
     if g is .Some(_) { return g }
     let t = over_time(query)
@@ -859,8 +863,7 @@ pub fn answer(query: str, m: Moment) -> Option<Answer> {
     if !query.trim_start().starts_with("=") {
         let r = read(query)
         if r.tokens.len() > 1u64 {
-            let d = ask_dates(mut r, m)
-            if d is .Some(_) { return d }
+            if ask_dates(mut r, m) is .Some(d) { return .Some(with_orthodox(query, move d, m)) }
             let z = ask_zones(mut r, m)
             if z is .Some(_) { return z }
             let t = ask_shares(mut r)
@@ -884,8 +887,9 @@ priv fn sum_answer(query: str, text: str) -> Answer {
 pub fn aside(query: str, m: Moment) -> Option<Answer> {
     let r = read(query)
     if r.tokens.len() == 0u64 { return .None }
-    let d = tell_dates(mut r, m)
-    if d is .Some(_) { return d }
+    if tell_dates(mut r, m) is .Some(d) { return .Some(with_orthodox(query, move d, m)) }
+    let p = paper_size(query, false)
+    if p is .Some(_) { return p }
     let z = tell_place(mut r, m)
     if z is .Some(_) { return z }
     r.at = 0

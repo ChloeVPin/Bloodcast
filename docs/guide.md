@@ -35,11 +35,12 @@ Bloodcast shows examples itself: type `?`, or `help timer` for those about somet
 - **An app name.** Favorites and what you use most come first. A dot marks what is running.
   Hide from Search in Cmd+K leaves out what you never want to see, until you choose Show Again in Settings, Search.
 - **An alias.** A short name of your own, such as `dc` for Discord. It puts that result first.
-- **A sum.** `1,000 x 3`, `100 + 10%`, `100 eur + 19%`, `sqrt(81)`, `atan(0.05) in degrees`, `255 in hex`. Start with `=` when it could be something else, as in `=24/7`.
-- **A conversion.** `500 km to mi`, `5'11" in cm`, `100 c to f`, `100 Mbps to MB/s`. An amount alone, such as `10 km` or `72 f`, is shown in the unit that others use for it. Amounts can be reckoned with: `3.5 m * 2`, `10 cm + 5%`, and `3.5 m x 4.2 m` for an area. `3.5 m at 1:50` is its length on a drawing, and `7 cm at 1:50 to real` the way back.
+- **A sum.** `1,000 x 3`, `100 + 10%`, `100 eur + 19%`, `sqrt(81)`, `atan(0.05) in degrees`, `255 in hex`, `XIV to number`. Start with `=` when it could be something else, as in `=24/7`.
+- **A conversion.** `500 km to mi`, `5'11" in cm`, `3 1/2 in to cm`, `100 c to f`, `100 Mbps to MB/s`. An amount alone, such as `10 km` or `72 f`, is shown in the unit that others use for it. Amounts can be reckoned with: `3.5 m * 2`, `10 cm + 5%`, and `3.5 m x 4.2 m` for an area. `3.5 m at 1:50` is its length on a drawing, and `7 cm at 1:50 to real` the way back.
+- **A size or a shape.** `a4 size` and `letter size` for paper, `210 mm in px at 300 dpi` for a print, `1920x1080 to 1280` and `16:9 of 1920` for a picture, `slope 1:20` for a ramp.
 - **A currency.** `100 usd to eur`, `$20 + 15% in pounds`, once you turn it on in Settings, Search. `100 usd in` lists what you can convert to. The rates are for information: a bank or a card uses its own.
-- **A date or a time.** `days until march 3`, `3 weeks from today`, `9am to 5:30pm`, `week 12 2027`, `time in tokyo`, `3pm london in new york`.
-- **A bill.** `20% tip on $45`, `$120 split 4 ways`, `15% off $80`.
+- **A date or a time.** `days until march 3`, `3 weeks from today`, `9am to 5:30pm`, `week 12 2027`, `orthodox easter`, `time in tokyo`, `3pm london in new york`.
+- **A bill.** `20% tip on $45`, `$120 split 4 ways`, `15% off $80`. `119 incl 19%` and `119 - 19% vat` take out the tax that is in a price.
 - **What a word means.** `define ad hoc` or `serendipity meaning`. It comes from the dictionaries you turned on in the Dictionary app, or on Linux from WordNet, once `wordnet` is installed. Return copies a meaning.
 - **Something made up.** `new password`, `password 32`, `pin 4`, `uuid`, `random 1-100`, `flip a coin`, `2d6`. Make Another in Cmd+K tries again.
 - **An address.** `example.com` or `localhost:3000`, to open it.
@@ -51,7 +52,7 @@ Bloodcast shows examples itself: type `?`, or `help timer` for those about somet
 - **One website.** `youtube cats`, `wiki ada lovelace`, `translate good morning to german`.
 - **A text to turn into another.** `uppercase hello`, `base64 hello`, `hello world in snake case`, `lorem ipsum 3`.
 - **A window command,** such as `left half` or its initials, `lh`.
-- **A system action or a settings pane.** Volume, media keys, Wi-Fi, lock, sleep, dark mode, Hide All Other Apps, Empty Trash, restart and more. The ones that could cost you work ask first. Pick Color copies a color from anywhere on the screen. Keep Awake keeps the computer and its display on until you choose Stop Keeping Awake or quit Bloodcast, or for as long as you say: `keep awake for 45 min`, `keep awake until 6pm`.
+- **A system action or a settings pane.** Volume, media keys, Wi-Fi, lock, sleep, dark mode, Hide All Other Apps, Empty Trash, restart and more. `wifi off`, `dark mode on` and `unmute` do just that, whatever it was before. The ones that could cost you work ask first. Pick Color copies a color from anywhere on the screen. Keep Awake keeps the computer and its display on until you choose Stop Keeping Awake or quit Bloodcast, or for as long as you say: `keep awake for 45 min`, `keep awake until 6pm`.
 - **A shortcut** from the Shortcuts app on a Mac. Return runs it, and Cmd+Return opens it there.
 - **A command,** after a `>`. See [Commands](#commands).
 - **A note.** `note buy milk` keeps it, and `add bread to shopping` goes on with the note that begins with that word. See [Quick Notes](#quick-notes).

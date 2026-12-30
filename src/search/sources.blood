@@ -42,6 +42,9 @@ pub struct SnippetEntry {
 pub struct SystemEntry {
     pub name: str
     pub command: str = ""
+    /// For what `command` turns the other way round: what turns it on, and what turns it off.
+    pub on: str = ""
+    pub off: str = ""
     pub symbol: str
     /// Whether to ask before running it.
     pub confirm: bool = false
@@ -49,6 +52,13 @@ pub struct SystemEntry {
     pub words: str = ""
     /// What Bloodcast does itself, instead of a command.
     pub deed: Option<Deed> = Option.None
+}
+
+/// An action that has two sides: `asks` puts the word for the one that is not there into `s`, and `does` goes there. `words`
+/// are those for on and for off.
+pub fn two_sided(entry: SystemEntry, asks: str, does: str, words: str) -> SystemEntry {
+    let w = words.split(" ")
+    SystemEntry { command: "$asks; $does", on: "s=${w[0u64]}; $does", off: "s=${w[1u64]}; $does", ..entry.clone() }
 }
 
 /// Stands for the native screen lock, which needs no shell command.

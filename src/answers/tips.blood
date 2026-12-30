@@ -20,8 +20,8 @@ priv fn Reader.amount(mut r: Reader) -> Option<Amount> {
     let sign = r.currency()
     if r.digits(0u64) is .Some(_) { if r.count() is .Some(value) {
         if sign.len() == 0u64 { sign = r.currency() }
-        if sign.len() == 0u64 && r.any("dollars|bucks") { sign = "$" }
-        if sign.len() == 0u64 && r.any("euros|euro") { sign = "€" }
+        if sign.len() == 0u64 && r.any("dollars|bucks|usd") { sign = "$" }
+        if sign.len() == 0u64 && r.any("euros|euro|eur") { sign = "€" }
         return .Some(Amount { value, sign })
     } }
     r.at = start
@@ -81,11 +81,13 @@ priv struct Bill {
 }
 
 @derive(Copy, Eq)
-priv enum Extra { Tip, Tax, Off }
+priv enum Extra { Tip, Tax, Vat, Off }
 
 priv fn Reader.extra(mut r: Reader) -> Option<Extra> {
     if r.any("tip|gratuity|service charge") { return .Some(.Tip) }
-    if r.any("sales tax|tax|vat|gst|mwst") { return .Some(.Tax) }
+    // It is a part of the price in a shop, where another tax may come out of what someone earns.
+    if r.any("sales tax|vat|gst|mwst|tva|iva") { return .Some(.Vat) }
+    if r.any("tax") { return .Some(.Tax) }
     if r.any("off|discount|rebate") { return .Some(.Off) }
     .None
 }
@@ -93,7 +95,7 @@ priv fn Reader.extra(mut r: Reader) -> Option<Extra> {
 priv fn Bill.take(mut b: Bill, what: Extra, share: f64) {
     match what {
         .Tip => b.tip += share
-        .Tax => b.tax += share
+        .Tax | .Vat => b.tax += share
         // Another discount is on what the first one left.
         .Off => b.off = 1.0 - (1.0 - b.off) * (1.0 - share)
     }
@@ -142,19 +144,56 @@ priv fn Reader.rest_of(mut r: Reader, move b: Bill, split: bool) -> Option<Bill>
         }
         if each { return .None }
         let _ = r.any("and|,")
-        let joined = r.any("plus|with|and|including|less|minus|+|-|at|after|a")
+        let less = r.any("less|minus|-")
+        let joined = less || r.any("plus|with|and|including|+|at|after|a")
         let _ = r.any("a|an")
         if r.percent() is .Some(share) {
             let .Some(what) = r.extra() else { return .None }
+            if less && !(what is .Off) { return .None }
             bill.take(what, share)
         } else if joined {
             let .Some(what) = r.extra() else { return .None }
+            if less && !(what is .Off) { return .None }
             let _ = r.any("of")
             let .Some(share) = r.percent() else { return .None }
             bill.take(what, share)
         } else { return .None }
     }
     .Some(bill)
+}
+
+/// A price without the tax that is in it: `119 incl 19%`, `119 - 19% vat`, `vat 19% in 119`, `remove 19% vat from 119`.
+priv fn tax_inside(mut r: Reader) -> Option<Answer> {
+    let _ = r.any("what is|whats|how much is|calculate")
+    let start = r.at
+    let removes = r.any("remove|take off|take out|take|deduct|subtract")
+    let _ = r.phrase("the")
+    let named = r.extra()
+    let share = r.percent()
+    if share is .Some(_) && named is .None { named = r.extra() }
+    if share is .Some(part) && named is .Some(what) {
+        if !r.any(if removes { "from|off|out of" } else { "included in|inside|in" }) || !(what is .Vat || what is .Tax) { return .None }
+        let whole = r.amount()?
+        return if r.done() { without_share(whole, part, false) } else { .None }
+    }
+    r.at = start
+    let whole = r.amount()?
+    let less = r.any("less|minus|-")
+    let within = !less && r.any("including|incl .|incl|inclusive of|without|excluding|excl .|excl|net of|before")
+    let _ = r.any("with|and|,")
+    let part = r.percent()?
+    let what = r.extra()
+    if r.any("included|inclusive|incl") { within = !less }
+    if !r.done() || !(within || (less && what is .Some(.Vat))) || what is .Some(.Off) { return .None }
+    without_share(whole, part, what is .Some(.Tip))
+}
+
+priv fn without_share(whole: Amount, part: f64, tip: bool) -> Option<Answer> {
+    if part <= 0.0 { return .None }
+    let net = whole.value / (1.0 + part)
+    let text = cents_text(net, whole.sign)
+    let rest = cents_text(whole.value - net, whole.sign)
+    .Some(paid(text, if tip { "Tip $rest" } else { "Tax $rest" }, text))
 }
 
 priv fn bill_answer(mut r: Reader) -> Option<Answer> {
@@ -309,6 +348,9 @@ pub fn tell_share(mut r: Reader) -> Option<Answer> {
 
 /// Answer a question about a bill, a discount or a percentage.
 pub fn ask_shares(mut r: Reader) -> Option<Answer> {
+    r.at = 0
+    let net = tax_inside(mut r)
+    if net is .Some(_) { return net }
     r.at = 0
     let a = bill_answer(mut r)
     if a is .Some(_) { return a }

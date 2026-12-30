@@ -41,8 +41,11 @@ static int64_t change_sound(uint64_t what, uint64_t amount, double until) {
     if (device == kAudioObjectUnknown) return -2;
     int mute = is_mute(device, scope);
     if (CFAbsoluteTimeGetCurrent() > until) return -4;
-    if (what >= 3 && (mute < 0 || !set_mute(device, scope, !mute))) return -2;
-    if (what >= 3) mute = !mute;
+    if (what >= 3) {
+        bool to = amount ? amount == 1 : !mute;
+        if (mute < 0 || (mute != to && !set_mute(device, scope, to))) return -2;
+        mute = to;
+    }
     AudioObjectPropertyAddress at = {kAudioHardwareServiceDeviceProperty_VirtualMainVolume, scope, kAudioObjectPropertyElementMain};
     Float32 now = 1;
     UInt32 size = sizeof now;
@@ -88,7 +91,7 @@ static BloodcastLoud *g_late;
 // Changes the sound and returns the volume in percent, -1 for silent, -2 when the device has no such control, or -3 when it takes
 // longer: the first time does, and so do headphones that are just connecting. `bloodcast_volume_told` tells how it ended then.
 // `what` is 0 to set the volume to `amount`, 1 and 2 to go up and down by it, 3 to mute or go on, and 4 to do
-// that with the microphone.
+// that with the microphone: with 1 as the `amount` to mute, with 2 to go on, and with 0 the other way round than it is.
 int64_t bloodcast_volume(uint64_t what, uint64_t amount) {
     static BloodcastSound *sound;
     double now = CFAbsoluteTimeGetCurrent(), since = sound ? sound->since : 0;

@@ -1,0 +1,86 @@
+/// What is to be on or off: `turn off wifi`, `dark mode on`, `unmute`. The rows of their own turn it the other way round,
+/// which is the wrong one when it is off already.
+namespace bloodcast
+
+/// The rows that turn something the other way round, and what people call it.
+priv const TWO_SIDED: Vec<(str, str)> = [
+    ("Toggle Wi-Fi", "wifi|wi-fi|wi fi|wlan|wireless")
+    ("Toggle Bluetooth", "bluetooth")
+    ("Toggle Stage Manager", "stage manager")
+    ("Toggle Dark Mode", "dark mode|night mode|dark theme|dark appearance")
+    ("Toggle Dark Mode", "light mode|light theme|light appearance")
+    ("Toggle Hidden Files", "hidden files|invisible files|dot files|dotfiles")
+    ("Toggle Microphone", "microphone|mic")
+    ("Toggle Mute", "mute|silence")
+    ("Toggle Mute", "sound|audio")
+]
+
+priv const ON_WORDS: str = "turn on|switch on|enable|activate"
+priv const OFF_WORDS: str = "turn off|switch off|disable|deactivate"
+
+/// Which of them `typed` names, and whether it is to be on.
+priv fn asked_state(typed: str) -> Option<(str, bool)> {
+    let words: Vec<str> = [w.clone() for w in said_words(typed) if !among(w, "the|my|please")]
+    let n = words.len()
+    if n == 0u64 || n > 5u64 { return .None }
+    let all = std.text.ascii_lower_str(joined_words(words, 0u64, n))
+    let mutes = led_by(words, 0u64, "unmute|mute")
+    if mutes > 0u64 {
+        let on = among(words[0u64], "unmute")
+        if n == 1u64 || among(joined_words(words, 1u64, n), "sound|audio|volume|mac|computer|speakers|speaker") { return .Some(("Toggle Mute", on)) }
+        if among(joined_words(words, 1u64, n), "microphone|mic") { return .Some(("Toggle Microphone", on)) }
+    }
+    if "light mode|light theme|light appearance".split("|").contains(all) { return .Some(("Toggle Dark Mode", false)) }
+    let on: Option<bool> = .None
+    let from: u64 = 0
+    let to = n
+    let turns_on = led_by(words, 0u64, ON_WORDS)
+    let turns_off = led_by(words, 0u64, OFF_WORDS)
+    if turns_on + turns_off > 0u64 {
+        on = .Some(turns_on > 0u64)
+        from = turns_on + turns_off
+    } else if among(words[n - 1u64], "on|off") {
+        on = .Some(among(words[n - 1u64], "on"))
+        to = n - 1u64
+        from = led_by(words, 0u64, "turn|switch|set")
+    } else if among(words[0u64], "show|hide") {
+        // The apps that are hidden are shown by another row.
+        if !(TWO_SIDED[5u64].1.split("|").contains(std.text.ascii_lower_str(joined_words(words, 1u64, n)))) { return .None }
+        on = .Some(among(words[0u64], "show"))
+        from = 1
+    }
+    let wanted = on?
+    if from >= to { return .None }
+    let what = std.text.ascii_lower_str(joined_words(words, from, to))
+    let i = TWO_SIDED.find_index(|t| t.1.split("|").contains(what))?
+    // Light is dark turned off, and mute is sound turned off.
+    .Some((TWO_SIDED[i].0.clone(), if i == 4u64 || i == 7u64 { !wanted } else { wanted }))
+}
+
+priv fn state_title(name: str, on: bool) -> str {
+    match name {
+        "Toggle Dark Mode" => if on { "Turn Dark Mode On" } else { "Turn Dark Mode Off" }
+        "Toggle Hidden Files" => if on { "Show Hidden Files" } else { "Hide Hidden Files" }
+        "Toggle Microphone" => if on { "Turn Microphone On" } else { "Turn Microphone Off" }
+        "Toggle Mute" => if on { "Unmute" } else { "Mute" }
+        _ => {
+            let what = name[7u64..]
+            if on { "Turn $what On" } else { "Turn $what Off" }
+        }
+    }
+}
+
+/// Put what `typed` asks for in the place of the row that would turn it the other way round.
+pub fn add_state(mut out: Vec<ResultItem>, s: State, typed: str) {
+    let .Some((name, on)) = asked_state(typed) else { return }
+    let .Some(i) = s.system.find_index(|e| e.name == name) else { return }
+    let e = s.system[i].clone()
+    let title = state_title(name, on)
+    let action: Action = if name == "Toggle Mute" { .Carry(.Sound(on)) } else if name == "Toggle Microphone" { .Carry(.Microphone(on)) } else {
+        let command = if on { e.on.clone() } else { e.off.clone() }
+        if command.len() == 0u64 { return }
+        .RunShell(Shell { name: title.clone(), command, users: false })
+    }
+    out.retain(|r| r.key != "sys:$name")
+    out.push(ResultItem { kind: .System, title, payload: if name == "Toggle Mute" && on { "volume" } else { e.symbol.clone() }, action, score: MEANT, section: "System actions" })
+}

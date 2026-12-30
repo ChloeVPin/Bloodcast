@@ -65,6 +65,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `habits.blood` | Learned ranking and favorites |
 | `search.blood` | Fuzzy matching |
 | `phrases.blood` | Small sentences such as `quit safari` or `volume 30` |
+| `states.blood` | What is to be on or off, such as `wifi off` |
 | `pinyin.blood` | Chinese names by how they are read |
 
 ### src/answers
@@ -77,8 +78,10 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `units.blood` | Units, and which part of the calculator answers a query |
 | `calc.blood`, `tips.blood`, `bases.blood` | Arithmetic; percentages, tips and bills; hex, binary and the like |
 | `drawing_scales.blood` | Lengths on a drawing and in reality, and angles in degrees |
+| `mixed.blood` | Mixed numbers: `3 1/2` and `3½` |
+| `paper.blood`, `ratios.blood` | Sheets of paper and pixels at the resolution of a print; the shape of a picture and how steep a slope is |
 | `money_sums.blood` | Sums of amounts whose currency is a code or a word |
-| `dates.blood`, `weeks.blood`, `zones.blood`, `zone_rules.blood` | Days and times; weeks by their number; time zones; their rules, which `scripts/make-zones.py` writes |
+| `dates.blood`, `weeks.blood`, `easter.blood`, `zones.blood`, `zone_rules.blood` | Days and times; weeks by their number; both Easters; time zones; their rules, which `scripts/make-zones.py` writes |
 | `currency.blood` | Currencies: reading a question, getting the rates once a day, keeping them |
 | `words.blood` | Reading a question word by word, for these |
 | `chinese.blood`, `romanian.blood` | Questions typed in Chinese or Romanian, turned into the English ones that these answer |

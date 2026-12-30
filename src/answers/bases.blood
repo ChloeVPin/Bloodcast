@@ -9,7 +9,7 @@ priv fn base_named(name: str) -> Option<u32> {
         "binary" | "bin" => return .Some(2u32)
         // Not `oct`, which is a month.
         "octal" => return .Some(8u32)
-        "decimal" | "a decimal" => return .Some(10u32)
+        "decimal" | "a decimal" | "number" | "a number" | "numbers" | "arabic" | "arabic numerals" => return .Some(10u32)
         "roman" | "roman numerals" | "roman numeral" => return .Some(1u32)
         _ => {}
     }
@@ -60,6 +60,22 @@ priv fn roman(n: u64) -> str {
     out
 }
 
+/// What `text` is as a Roman numeral, written as they are today: `XIV`, and not `IIII`.
+priv fn from_roman(text: str) -> Option<u64> {
+    let signs = [("m", 1000u64), ("d", 500u64), ("c", 100u64), ("l", 50u64), ("x", 10u64), ("v", 5u64), ("i", 1u64)]
+    if text.len() == 0u64 || text.len() > 15u64 { return .None }
+    let out: u64 = 0
+    let last: u64 = 0
+    for at in 0..text.len() {
+        let i = signs.find_index(|s| s.0.byte(0u64) == ascii_lower(text.byte(at)))?
+        let v = signs[i].1
+        // One before a larger one is taken off: it was added already.
+        out = if v > last && last > 0u64 { out + v - 2u64 * last } else { out + v }
+        last = v
+    }
+    if out > 0u64 && out < 4000u64 && eq_ci(roman(out), text) { .Some(out) } else { .None }
+}
+
 /// `v` in `base` as it is shown and as it is copied.
 priv fn in_base(v: std.bigint.BigInt, base: u32) -> (str, str) {
     let minus = if v.is_neg() { "-" } else { "" }
@@ -106,6 +122,12 @@ priv fn base_answer(number: str, base: u32) -> Option<Answer> {
     } else if number.len() > 2u64 && number.byte(0u64) == 48u8 && base_of(number.byte(1u64)) > 0u8 {
         source = base_of(number.byte(1u64)).to_u32()
         value = digits_in(number, source)
+    }
+    let numeral = if source == 1u32 { if eq_ci(number[0u64..std.num.min(5u64, number.len())], "roman") { number[cut..].trim() } else { number[0u64..cut].trim() } } else if source == 10u32 && base == 10u32 { number.clone() } else { "" }
+    if from_roman(numeral) is .Some(n) {
+        value = .Some(std.bigint.BigInt.from_i64(n.to_i64()))
+        source = 1u32
+        if base == 10u32 { return .Some(Answer { text: "$n" }) }
     }
     if value is .None && all_digits(number) { value = digits_in(number, 10u32) }
     if value is .None {

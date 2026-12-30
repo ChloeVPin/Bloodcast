@@ -60,17 +60,25 @@ fn mac_apps() -> Vec<AppEntry> needs { Native, std.sys.Fs, std.sys.Env } {
     listed_apps(move all, real, home_dir())
 }
 
+priv const DARK_MAC: str = "/usr/bin/osascript -e \"tell application \\\"System Events\\\" to tell appearance preferences to set dark mode to $$s\""
+priv const IS_WIFI_MAC: str = "d=$$(/usr/sbin/networksetup -listallhardwareports | /usr/bin/awk '/Wi-Fi/ { getline; print $$2; exit }'); if /usr/sbin/networksetup -getairportpower \"$$d\" | /usr/bin/grep -q 'On$$'; then s=off; else s=on; fi"
+priv const WIFI_MAC: str = "d=$$(/usr/sbin/networksetup -listallhardwareports | /usr/bin/awk '/Wi-Fi/ { getline; print $$2; exit }'); /usr/sbin/networksetup -setairportpower \"$$d\" $$s"
+priv const IS_STAGE_MAC: str = "if [ \"$$(/usr/bin/defaults read com.apple.WindowManager GloballyEnabled 2>/dev/null)\" = 1 ]; then s=false; else s=true; fi"
+priv const STAGE_MAC: str = "/usr/bin/defaults write com.apple.WindowManager GloballyEnabled -bool $$s"
+priv const IS_HIDDEN_MAC: str = "case $$(/usr/bin/defaults read com.apple.finder AppleShowAllFiles 2>/dev/null) in 1|[TtYy]*) s=false;; *) s=true;; esac"
+/// What the Finder shows, it reads when it starts. Its windows come back.
+priv const HIDDEN_MAC: str = "/usr/bin/defaults write com.apple.finder AppleShowAllFiles -bool $$s && /usr/bin/killall Finder"
+
 pub fn mac_system() -> Vec<SystemEntry> {
     [
         SystemEntry { name: "Lock Screen", command: LOCK_COMMAND, symbol: "lock" }
         SystemEntry { name: "Sleep", command: "/usr/bin/pmset sleepnow", symbol: "moon" }
         SystemEntry { name: "Sleep Displays", command: "/usr/bin/pmset displaysleepnow", symbol: "monitor" }
         SystemEntry { name: "Start Screen Saver", command: "/usr/bin/open -a ScreenSaverEngine", symbol: "sparkles" }
-        SystemEntry { name: "Toggle Dark Mode", command: "/usr/bin/osascript -e 'tell application \"System Events\" to tell appearance preferences to set dark mode to not dark mode'", symbol: "contrast" }
-        SystemEntry { name: "Toggle Wi-Fi", command: "d=$$(/usr/sbin/networksetup -listallhardwareports | /usr/bin/awk '/Wi-Fi/ { getline; print $$2; exit }'); if /usr/sbin/networksetup -getairportpower \"$$d\" | /usr/bin/grep -q 'On$$'; then s=off; else s=on; fi; /usr/sbin/networksetup -setairportpower \"$$d\" $$s", symbol: "wifi" }
-        SystemEntry { name: "Toggle Stage Manager", command: "if [ \"$$(/usr/bin/defaults read com.apple.WindowManager GloballyEnabled 2>/dev/null)\" = 1 ]; then s=false; else s=true; fi; /usr/bin/defaults write com.apple.WindowManager GloballyEnabled -bool $$s", symbol: "stage" }
-        // What the Finder shows, it reads when it starts. Its windows come back.
-        SystemEntry { name: "Toggle Hidden Files", command: "case $$(/usr/bin/defaults read com.apple.finder AppleShowAllFiles 2>/dev/null) in 1|[TtYy]*) s=false;; *) s=true;; esac; /usr/bin/defaults write com.apple.finder AppleShowAllFiles -bool $$s && /usr/bin/killall Finder", symbol: "eye" }
+        two_sided(SystemEntry { name: "Toggle Dark Mode", symbol: "contrast" }, "s='not dark mode'", DARK_MAC, "true false")
+        two_sided(SystemEntry { name: "Toggle Wi-Fi", symbol: "wifi" }, IS_WIFI_MAC, WIFI_MAC, "on off")
+        two_sided(SystemEntry { name: "Toggle Stage Manager", symbol: "stage" }, IS_STAGE_MAC, STAGE_MAC, "true false")
+        two_sided(SystemEntry { name: "Toggle Hidden Files", symbol: "eye" }, IS_HIDDEN_MAC, HIDDEN_MAC, "true false")
         SystemEntry { name: "Show Desktop", command: "/usr/bin/open -a 'Mission Control' --args 1", symbol: "monitor" }
         SystemEntry { name: "Eject All Disks", command: "/usr/bin/osascript -e 'tell application \"Finder\" to if (count of (disks whose ejectable is true)) > 0 then eject (disks whose ejectable is true)'", symbol: "eject" }
         SystemEntry { name: "Open Trash", command: "/usr/bin/open ~/.Trash", symbol: "trash" }

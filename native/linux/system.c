@@ -78,12 +78,15 @@ uint64_t bloodcast_volume_told(uint8_t *out, size_t cap) { (void)out, (void)cap;
 
 // Changes the sound and returns the volume in percent, -1 for silent, or -2 when there is no device for it.
 // `what` is 0 to set the volume to `amount`, 1 and 2 to go up and down by it, 3 to mute or go on, and 4 to do
-// that with the microphone.
+// that with the microphone: with 1 as the `amount` to mute, with 2 to go on, and with 0 the other way round than it is.
 int64_t bloodcast_volume(uint64_t what, uint64_t amount) {
     bool in = what == 4, wire, mute;
     int level, by = (int)amount;
     if (!level_of(in, &wire, &level, &mute)) return -2;
-    if (what >= 3) return !set_mute(in, wire, !mute) ? -2 : mute ? level : -1;
+    if (what >= 3) {
+        bool to = amount ? amount == 1 : !mute;
+        return mute != to && !set_mute(in, wire, to) ? -2 : to ? -1 : level;
+    }
     // Louder than 100 is possible on Linux. Going up doesn't lead there, and doesn't take it away either.
     int to = what == 0 ? by : what == 1 ? (level >= 100 ? level : level + by > 100 ? 100 : level + by) : level > by ? level - by : 0;
     if (!set_level(wire, to)) return -2;

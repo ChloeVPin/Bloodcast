@@ -120,7 +120,7 @@ test "a day or a length alone is told about, below what has that name" {
     let m = Moment { now: 1798468920, offset: -18000, zone: "America/New_York" }
     for c in [
         ("today", "Monday, December 28, 2026", "Week 53 · day 362 of 2026"), ("tomorrow", "Tuesday, December 29, 2026", "Tomorrow · week 53"), ("march 3", "Wednesday, March 3, 2027", "In 65 days · week 9")
-        ("2026-12-31", "Thursday, December 31, 2026", "In 3 days · week 53"), ("3 march 2020", "Tuesday, March 3, 2020", "6 years 9 months ago · week 10"), ("easter 2027", "Sunday, March 28, 2027", "In 90 days · week 12")
+        ("2026-12-31", "Thursday, December 31, 2026", "In 3 days · week 53"), ("3 march 2020", "Tuesday, March 3, 2020", "6 years 9 months ago · week 10"), ("easter 2027", "Sunday, March 28, 2027", "In 90 days · week 12 · Orthodox: May 2")
         ("90 min", "1 hour 30 minutes", "1.5 hours"), ("60 min", "1 hour", ""), ("48h", "2 days", ""), ("2.5 hours", "2 hours 30 minutes", "150 minutes"), ("100 seconds", "1 minute 40 seconds", "")
         ("2h 30m", "2.5 hours", "150 minutes"), ("2h30", "2.5 hours", "150 minutes"), ("1 hour 20 min", "80 minutes", "1.33 hours"), ("5 min 30", "330 seconds", "5.5 minutes")
         ("now", "9:42 AM", "Monday, December 28, 2026"), ("week", "Week 53", "Dec 28 to Jan 3"), ("epoch", "1798468920", "Seconds since January 1, 1970"), ("1798468920", "December 28, 2026, 9:42 AM", "Today")

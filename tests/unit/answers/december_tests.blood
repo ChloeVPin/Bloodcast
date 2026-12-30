@@ -101,7 +101,7 @@ test "what comes again says so in its row" {
 test "questions in Romanian" {
     let wrong = ""
     for (q, want) in [("cronometru 10 minute", "timer 10 minutes"), ("temporizator 10 minute", "timer 10 minutes"), ("temporizator o oră și jumătate pentru pâine", "timer 1 hours 30 minutes for pâine"), ("cronometru jumătate de oră", "timer 30 minutes"), ("aminteste-mi maine la 9 sa sun", "remind me tomorrow at 9 about sa sun"), ("amintește-mi să sun mâine la 9", "remind me tomorrow at 9 about să sun")
-        ("amintește-mi peste 20 de minute să plec", "remind me in 20 minutes about să plec"), ("amintește-mi în fiecare luni la 9 să alerg", "remind me at 9 every monday about să alerg"), ("alarmă la 7:30 în fiecare zi", "alarm at 7:30 every day"), ("trezește-mă la 7 dimineața", "alarm at 7am"), ("zile pana la 1 martie", "days until march 1"), ("câte zile mai sunt până la Crăciun?", "days until christmas"), ("ora in tokyo", "time in tokyo"), ("cât e ceasul în Londra?", "time in london"), ("maine", "tomorrow"), ("cât fac 3 + 4", "3 + 4")] {
+        ("amintește-mi peste 20 de minute să plec", "remind me in 20 minutes about să plec"), ("amintește-mi în fiecare luni la 9 să alerg", "remind me at 9 every monday about să alerg"), ("alarmă la 7:30 în fiecare zi", "alarm at 7:30 every day"), ("trezește-mă la 7 dimineața", "alarm at 7am"), ("zile pana la 1 martie", "days until march 1"), ("câte zile mai sunt până la Crăciun?", "days until christmas"), ("zile până la Paști", "days until orthodox easter"), ("ora in tokyo", "time in tokyo"), ("cât e ceasul în Londra?", "time in london"), ("maine", "tomorrow"), ("cât fac 3 + 4", "3 + 4")] {
         let got = asked_in_romanian(q, "ro") ?? "none"
         if got != want { wrong.push("$q: $got, not $want\n") }
     }

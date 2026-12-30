@@ -9,6 +9,9 @@ pub enum Deed {
     Volume(u64)
     Mute
     MuteMicrophone
+    /// Whether the sound, or the microphone, is to be there.
+    Sound(bool)
+    Microphone(bool)
     Play
     NextTrack
     PreviousTrack
@@ -173,6 +176,8 @@ fn carry_out(mut s: State, deed: Deed) needs { Native } {
         .Volume(level) => change_sound(mut s, 0u64, level)
         .Mute => change_sound(mut s, 3u64, 0u64)
         .MuteMicrophone => change_sound(mut s, 4u64, 0u64)
+        .Sound(on) => change_sound(mut s, 3u64, if on { 2u64 } else { 1u64 })
+        .Microphone(on) => change_sound(mut s, 4u64, if on { 2u64 } else { 1u64 })
         .Play => press_media(mut s, 0u64)
         .NextTrack => press_media(mut s, 1u64)
         .PreviousTrack => press_media(mut s, 2u64)

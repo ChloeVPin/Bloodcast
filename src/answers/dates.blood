@@ -252,23 +252,13 @@ priv fn nth_weekday(year: i64, month: i64, d: i64, n: i64) -> Option<i64> {
     if day - first < month_length(year, month) { .Some(day) } else if n == 5 { .Some(day - 7) } else { .None }
 }
 
-priv fn easter(year: i64) -> Option<i64> {
-    let a = year % 19
-    let b = year / 100
-    let c = year % 100
-    let h = (19 * a + b - b / 4 - (b - (b + 8) / 25 + 1) / 3 + 15) % 30
-    let l = (32 + 2 * (b % 4) + 2 * (c / 4) - h - c % 4) % 7
-    let m = (a + 11 * h + 22 * l) / 451
-    let n = h + l - 7 * m + 114
-    day_of(year, n / 31, n % 31 + 1)
-}
-
-/// Holidays, then their month and day, or their month, weekday and which one of the month, or the days after Easter.
-const HOLIDAYS: str = "christmas eve|xmas eve:12 24;christmas day|christmas|xmas:12 25;boxing day:12 26;new years eve|new year eve|nye:12 31;new years day|new years|new year:1 1;valentines day|valentines:2 14;st patricks day|saint patricks day:3 17;april fools day|april fools:4 1;cinco de mayo:5 5;juneteenth:6 19;independence day:7 4;halloween:10 31;veterans day:11 11;martin luther king day|mlk day:1 0 3;presidents day:2 0 3;mothers day:5 6 2;memorial day:5 0 5;fathers day:6 6 3;labor day:9 0 1;thanksgiving:11 3 4;black friday:11 3 4 1;cyber monday:11 3 4 4;good friday:-2;easter monday:1;easter sunday|easter:0;pentecost:49;ash wednesday:-46"
+/// Holidays, then their month and day, or their month, weekday and which one of the month, or the days after Easter. With four zeros behind them, after the Orthodox one.
+const HOLIDAYS: str = "christmas eve|xmas eve:12 24;christmas day|christmas|xmas:12 25;boxing day:12 26;new years eve|new year eve|nye:12 31;new years day|new years|new year:1 1;valentines day|valentines:2 14;st patricks day|saint patricks day:3 17;april fools day|april fools:4 1;cinco de mayo:5 5;juneteenth:6 19;independence day:7 4;halloween:10 31;veterans day:11 11;martin luther king day|mlk day:1 0 3;presidents day:2 0 3;mothers day:5 6 2;memorial day:5 0 5;fathers day:6 6 3;labor day:9 0 1;thanksgiving:11 3 4;black friday:11 3 4 1;cyber monday:11 3 4 4;orthodox good friday|greek good friday:-2 0 0 0 0;orthodox easter monday|greek easter monday:1 0 0 0 0;orthodox easter sunday|orthodox easter|greek easter|eastern easter:0 0 0 0 0;orthodox christmas:1 7;good friday:-2;easter monday:1;easter sunday|easter:0;pentecost:49;ash wednesday:-46"
 
 priv fn holiday(rule: Vec<i64>, year: i64) -> Option<i64> {
     match rule.len() {
         1u64 => easter(year).map { move d => d + rule[0] }
+        5u64 => orthodox_easter(year).map { move d => d + rule[0] }
         2u64 => day_of(year, rule[0], rule[1])
         _ => nth_weekday(year, rule[0], rule[1], rule[2]).map { move d => d + if rule.len() > 3u64 { rule[3] } else { 0 } }
     }

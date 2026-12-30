@@ -48,9 +48,10 @@ test "a running app is hidden or restarted when it is told to" {
 }
 
 test "a switch goes before its settings when it is to be turned" {
-    for q in ["turn off wifi", "wifi off", "turn wifi off", "enable wifi"] { assert told_to(q) == "Toggle Wi-Fi|Wi-Fi" }
-    for q in ["show hidden files", "hidden files", "hide hidden files"] { assert told_to(q).starts_with("Toggle Hidden Files") }
-    assert told_to("dark mode on").starts_with("Toggle Dark Mode") && told_to("open safari") == "Safari" && told_to("mail app") == "Mail"
+    for q in ["turn off wifi", "wifi off", "turn wifi off"] { assert told_to(q) == "Turn Wi-Fi Off|Wi-Fi" }
+    assert told_to("enable wifi") == "Turn Wi-Fi On|Wi-Fi" && told_to("toggle wifi").starts_with("Toggle Wi-Fi")
+    assert told_to("show hidden files").starts_with("Show Hidden Files") && told_to("hidden files").starts_with("Toggle Hidden Files") && told_to("hide hidden files").starts_with("Hide Hidden Files")
+    assert told_to("dark mode on").starts_with("Turn Dark Mode On") && told_to("open safari") == "Safari" && told_to("mail app") == "Mail"
     assert told_to("volume 30") == "Set Volume to 30%" && told_to("set volume to 5%") == "Set Volume to 5%" && told_to("vol 101") == "" && told_to("volume 50") == "Set Volume to 50%"
 }
 
