@@ -27,6 +27,8 @@ pub const LOOK_H: f32 = 178.0
 const ICON_LATER: u64 = 0xFFFF_FFFF_FFFF_FFFFu64
 
 const ROW_ICON: f32 = 28.0
+/// Nothing larger is kept from one start to the next.
+const KEPT_WIDEST: f32 = 40.0
 /// A picture fills its square, and is as wide as an app's icon looks.
 const ROW_PICTURE: f32 = 22.0
 /// How much larger than an icon the light on a row is, on every side. Its corners are as much rounder than the icon's, which are
@@ -108,6 +110,9 @@ pub struct Shelf {
     pub on_glass: bool = false
     /// Icons are still missing: the last turn stopped at its limit.
     pub more: bool = false
+    /// When the apps were read that `make_ahead` has looked at last, and what it asked for then.
+    pub looked_at: i64 = -1
+    pub asked: str = ""
 }
 
 /// Which panel a sign on a tile is for, where its color does not tell: above the 24 bits of that.
@@ -264,22 +269,82 @@ fn Shelf.drop_large_but(mut h: Shelf, mut sh: ui.Window, keep: Vec<ArtSpec>) nee
 /// What `Native.draw_icon` calls it: the icon of a file, one of `native/icons.inc`, or an emoji, these two maybe on a tile.
 fn ArtSpec.native_kind(a: ArtSpec) -> u64 { if a.kind is .File { 0u64 } else { (if a.kind is .Emoji { 2u64 } else { 1u64 }) + if a.tile { 4u64 } else { 0u64 } } }
 
+/// What the file of finished icons calls it, or `""` when it is not kept there: pictures are large, and nobody needs to know which
+/// files of the user were shown.
+priv fn ArtSpec.kept_as(a: ArtSpec, scale: f32, glass: bool) -> str {
+    let app = a.name.ends_with(".app") || a.name.ends_with(".appex") || a.name.ends_with(".prefPane")
+    if a.kind is .Thumb | .Emoji | .Picture || a.size > KEPT_WIDEST || (a.kind is .File && !app) { return "" }
+    let stands = if a.stands is .Left { 1u64 } else if a.stands is .Right { 2u64 } else { 0u64 }
+    "${a.native_kind()} ${a.size} ${a.pt} ${a.ink} $stands ${a.off} $scale ${if glass { 1u64 } else { 0u64 }}"
+}
+
+/// The other way round, with the scale and whether it lies on glass.
+priv fn read_kept(how: str, name: str) -> Option<(ArtSpec, f32, bool)> {
+    let n: Vec<f64> = []
+    for part in how.split(" ") { n.push(std.num.parse_f64(part) ?? -1.0) }
+    if n.len() != 8u64 || n.any(|x| x < 0.0) { return .None }
+    let kind = n[0].to_u64()
+    let spec = ArtSpec { kind: if kind == 0u64 { .File } else { .Glyph }, name: name.clone(), size: n[1].to_f32(), pt: n[2].to_f32(), ink: n[3].to_u32(), stands: if n[4] == 1.0 { .Left } else if n[4] == 2.0 { .Right } else { .Middle }, off: n[5].to_f32(), tile: kind > 4u64 }
+    .Some((spec, n[6].to_f32(), n[7] == 1.0))
+}
+
+priv fn ArtSpec.is_kept(a: ArtSpec, scale: f32, glass: bool) -> bool needs { Native } {
+    let how = a.kept_as(scale, glass)
+    let nothing: Vec<u8> = []
+    how.len() > 0u64 && Native.icon_kept(how, a.name, mut nothing) > 0u64
+}
+
+/// Have the icons that the search may show made by another Bloodcast that ends then, as far as they are not kept yet. So the first
+/// search that finds something has its icon already.
+fn make_ahead(mut s: State) needs { Native } {
+    if s.os is .Linux || s.art.scale <= 0.0 || s.art.looked_at == s.scanned_at { return }
+    s.art.looked_at = s.scanned_at
+    let lines = ""
+    for item in targets(s, "") {
+        let a = in_light(row_art(item, s.tongue.right), is_light(s))
+        let how = a.kept_as(s.art.scale, s.art.on_glass)
+        if how.len() > 0u64 && !a.name.contains("\n") && !a.is_kept(s.art.scale, s.art.on_glass) { lines.push("$how\t${a.name}\n") }
+    }
+    // Some have none. They are not asked for again and again.
+    if lines.len() > 0u64 && lines != s.art.asked { Native.icons_made(lines) }
+    s.art.asked = move lines
+}
+
+/// This is that other Bloodcast. Returns whether it is.
+fn make_icons() -> bool needs { Native } {
+    let lines = text_from(1048576u64) { mut out => Native.icons_asked(mut out) }
+    if lines.len() == 0u64 { return false }
+    let bytes = Vec.filled<u8>(262144u64, 0u8)
+    for line in lines.lines() {
+        let parts = line.split("\t")
+        if parts.len() != 2u64 { continue }
+        let .Some(a) = read_kept(parts[0], parts[1]) else { continue }
+        let side = a.0.draw(a.1, a.2, 2000u64, mut bytes)
+        if side != 0u64 && side != ICON_LATER { Native.icon_keep(parts[0], parts[1], bytes.view_of()[0u64..side * side * 4u64]) }
+    }
+    true
+}
+
+/// Draw it into `bytes` as it is shown, and return its side in pixels, 0 when there is none, or `ICON_LATER`.
+priv fn ArtSpec.draw(spec: ArtSpec, scale: f32, glass: bool, wait: u64, mut bytes: Vec<u8>) -> u64 needs { Native } {
+    let side = Native.draw_icon(spec.native_kind(), wait, spec.size, spec.pt, scale, spec.ink, spec.name, mut bytes)
+    if side == ICON_LATER || side == 0u64 { return side }
+    let small = spec.kind is .File && spec.size <= ROW_ICON
+    if small && spec.stands != .Middle { slim(mut bytes, side, std.f32.round(ROW_WIDEST * scale).to_u64()) }
+    let off = std.f32.round(spec.off * scale).to_u64() + if small { room_beside(bytes, side, std.f32.round(ROW_PICTURE * scale).to_u64()) } else { 0u64 }
+    stand(mut bytes, side, side, spec.stands, off, if spec.tile { FAINT } else { SEEN })
+    if (spec.kind is .File || spec.tile) && glass { soften(mut bytes, side) } else if spec.tile { lay_clear(mut bytes, side, if spec.ink == INK_GLYPH { 0.24 } else { 0.97 }) }
+    side
+}
+
 /// Have the icons of the first `limit` files made on other threads, until `prepare` asks for them.
-fn begin_art(art: Vec<ArtSpec>, scale: f32, limit: u64) needs { Native } {
+fn begin_art(art: Vec<ArtSpec>, scale: f32, glass: bool, limit: u64) needs { Native } {
     let ahead: u64 = 0
     for a in art {
         if ahead == limit { break }
-        if !(a.kind is .File) { continue }
+        if !(a.kind is .File) || a.is_kept(scale, glass) { continue }
         Native.icon_ahead(a.size, scale, a.name)
         ahead += 1u64
-    }
-}
-
-/// Draw the icons of the view that opens next, for the Bloodcast that replaces this one.
-fn keep_art(s: State) needs { Native } {
-    let scale = if s.art.scale > 0.0 { s.art.scale } else { Native.scale(0u64) }
-    for a in seen_art(s) {
-        if !(a.kind is .Thumb | .Picture) { Native.keep_icon(a.native_kind(), a.size, a.pt, scale, a.ink, a.name) }
     }
 }
 
@@ -461,7 +526,7 @@ fn Shelf.prepare(mut h: Shelf, mut sh: ui.Window, wanted: Vec<ArtSpec>, seen: Ve
     let bytes: Vec<u8> = []
     let missing: Vec<ArtSpec> = [spec.clone() for spec in wanted if !h.has(spec)]
     // All of them at once, or each would wait for the one before.
-    begin_art(missing, scale, limit)
+    begin_art(missing, scale, h.on_glass, limit)
     for spec in missing {
         // It may be there twice.
         if h.has(spec) { continue }
@@ -493,16 +558,17 @@ fn Shelf.prepare(mut h: Shelf, mut sh: ui.Window, wanted: Vec<ArtSpec>, seen: Ve
         let in_view = seen.contains(spec)
         let now = std.sys.Clock.now()
         let wait = if in_view && now < until { (until - now) / 1000000u64 } else { 0u64 }
-        let side = Native.draw_icon(spec.native_kind(), wait, spec.size, spec.pt, scale, spec.ink, spec.name, mut bytes)
+        let how = spec.kept_as(scale, h.on_glass)
+        let side = if how.len() > 0u64 { Native.icon_kept(how, spec.name, mut bytes) } else { 0u64 }
+        if side == 0u64 {
+            side = spec.draw(scale, h.on_glass, wait, mut bytes)
+            if how.len() > 0u64 && side != 0u64 && side != ICON_LATER { Native.icon_keep(how, spec.name, bytes.view_of()[0u64..side * side * 4u64]) }
+        }
         // It is being made, and wakes the loop when it is there.
         if side == ICON_LATER { continue }
         if !(spec.kind is .Emoji) { made += 1u64 }
         shows = shows || in_view
         // A name without an icon is remembered too, or every turn would try it again.
-        if side != 0u64 && spec.kind is .File && spec.stands != .Middle && spec.size <= ROW_ICON { slim(mut bytes, side, std.f32.round(ROW_WIDEST * scale).to_u64()) }
-        let off = std.f32.round(spec.off * scale).to_u64() + if side != 0u64 && spec.kind is .File && spec.size <= ROW_ICON { room_beside(bytes, side, std.f32.round(ROW_PICTURE * scale).to_u64()) } else { 0u64 }
-        if side != 0u64 { stand(mut bytes, side, side, spec.stands, off, if spec.tile { FAINT } else { SEEN }) }
-        if side != 0u64 && (spec.kind is .File || spec.tile) && h.on_glass { soften(mut bytes, side) } else if side != 0u64 && spec.tile { lay_clear(mut bytes, side, if spec.ink == INK_GLYPH { 0.24 } else { 0.97 }) }
         let image = if side == 0u64 { ui.ImageId.none() } else { sh.upload_image(bytes.view_of()[0u64..side * side * 4u64], side, side) }
         if GUIDES && side != 0u64 { guide_picture(image, spec, side, side, if spec.tile { FAINT } else { SEEN }, bytes.view_of()) }
         h.art.push(Art { spec: spec.clone(), image })
