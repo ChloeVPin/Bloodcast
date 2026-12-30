@@ -1,12 +1,13 @@
-/// Looks to try out. All are off, and only a line in settings.txt turns them on: `trial = letters, place, last, columns`.
+/// What can be tried out. All of it is off, and only a line in settings.txt turns it on: `trial = letters, place, last, columns,
+/// learned`. The last one is in learned.blood.
 namespace bloodcast
 
-pub const TRIALS: [str; 4] = ["letters", "place", "last", "columns"]
+pub const TRIALS: [str; 5] = ["letters", "place", "last", "columns", "learned"]
 /// How long the rows of an extension are good enough to stand there while it is asked again, in seconds, and of how many places.
 priv const LAST_GOOD_S: i64 = 600
 priv const MOST_LAST: u64 = 8
 
-priv fn tries(s: State, what: str) -> bool { s.prefs.trial.contains(what) }
+fn tries(s: State, what: str) -> bool { s.prefs.trial.contains(what) }
 
 /// Where in `title` the letters of `query` are, as the bytes from and to, from left to right. Each of its words counts where it
 /// begins one, or else anywhere. A single word may also be the first letters of several.

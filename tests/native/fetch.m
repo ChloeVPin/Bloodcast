@@ -17,6 +17,8 @@ uint64_t bloodcast_market_index(const uint8_t *bytes, size_t size, uint64_t arm)
     return 0;
 }
 
+uint64_t bloodcast_market_names(const uint8_t *bytes, size_t size, uint64_t arm) { return bloodcast_market_index(bytes, size, arm); }
+
 static _Atomic long g_sent, g_stops;
 enum { PART = 1 << 16, ENDS = 32 << 20 };
 

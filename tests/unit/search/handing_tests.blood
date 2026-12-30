@@ -82,17 +82,36 @@ test "those that fit stand on top" {
     assert s.results.len() == 1u64 && s.results[0].title == "UPPERCASE" && s.results[0].section == "Results"
 }
 
+test "what clearly wants something else is left out, and what says nothing is found by typing" {
+    for (kind, name, hint) in [
+        (PassedKind.Link, "Shades of a Color", "Type a color"), (.Link, "Define a Word", "A word"), (.Color, "Shorten", "Paste a link"), (.Word, "Tax", "Type an amount"), (.Text, "Get Favicon", "Type a domain"), (.Amount, "Contrast Checker", "")
+    ] { assert wants_other(kind, name, hint) }
+    for (kind, name, hint) in [
+        (PassedKind.Link, "QR Code", "Type a text or a link"), (.Link, "Ask", "A question"), (.Color, "Contrast Checker", "Two hex values"), (.Word, "Images", "What to look for"), (.Text, "Colors", "Search the names"), (.Word, "Stocks", "A company"), (.Amount, "Add Up Hours", "Times"), (.Text, "Translate", "")
+    ] { assert !wants_other(kind, name, hint) }
+    let s = hand_state()
+    if read_extension("pets", "name Pets\ncommand pets Find Pets\nhint A breed\nlive\n") is .Some(e) { s.extensions.push(e) }
+    hand_text(mut s, "https://example.com/page")
+    assert !s.results.any(|r| r.title == "Color Shades" || r.title == "Find Pets")
+    update(mut s, .SetQuery("shades"))
+    assert !s.results.any(|r| r.title == "Color Shades")
+    update(mut s, .SetQuery("pets"))
+    assert s.results.len() == 1u64 && s.results[0].title == "Find Pets"
+    hand_text(mut s, "morning")
+    assert titled_in(s, "Commands").contains("Find Pets")
+}
+
 test "the one used last with the same kind of thing comes first" {
     let s = hand_state()
     hand_text(mut s, "https://example.com/page")
-    assert !titled_in(s, "Suggestions").contains("Color Shades")
-    press_on(mut s, "Color Shades")
+    assert !titled_in(s, "Suggestions").contains("Search Trees")
+    press_on(mut s, "Search Trees")
     hand_text(mut s, "https://example.org/other")
-    assert s.results[0].title == "Color Shades"
+    assert s.results[0].title == "Search Trees"
     s.now += 10
     press_on(mut s, "Kutt")
     hand_text(mut s, "https://example.org/third")
-    assert s.results[0].title == "Kutt" && s.results[1].title == "Color Shades"
+    assert s.results[0].title == "Kutt" && s.results[1].title == "Search Trees"
     // With a word it was never used.
     hand_text(mut s, "morning")
     assert !titled_in(s, "Suggestions").contains("Kutt")

@@ -21,7 +21,7 @@ fn check_handing(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.Wi
             update(mut s, .Pick(at))
         }
         219 => {
-            expect(mut c, "with those on top that say they are for a link", s.mode is .Use && s.results.len() > 4u64 && s.results[0].section == "Suggestions" && s.results.any(|r| r.title == "Shorten a Link" && r.section == "Suggestions") && s.results.any(|r| r.title == "Shades of a Color" && r.section == "Commands"))
+            expect(mut c, "with those on top that say they are for a link", s.mode is .Use && s.results.len() > 4u64 && s.results[0].section == "Suggestions" && s.results.any(|r| r.title == "Shorten a Link" && r.section == "Suggestions") && s.results.any(|r| r.title == "UPPERCASE" && r.section == "Commands") && !s.results.any(|r| r.title == "Shades of a Color"))
             save_palette(mut c, s, p, "131-use-in")
             if s.results.find_index(|r| r.title == "Shorten a Link") is .Some(at) { s.sel = at }
             update(mut s, .ActivateSelected)
@@ -41,8 +41,9 @@ fn check_handing(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.Wi
             offer_example(mut s, "reading list")
         }
         221 => {
-            expect(mut c, "where nothing fits the search offers an extension, at its end", s.results.len() > 1u64 && s.results[s.results.len() - 1u64].title == "Reading List" && s.sel == 0u64)
-            s.sel = s.results.len() - 1u64
+            let at = s.results.find_index(|r| r.title == "Reading List") ?? 99u64
+            expect(mut c, "where nothing fits the search offers an extension that is called that, below what it found", at < 99u64 && s.sel < at && s.results[at + 1u64].section == "Look elsewhere")
+            s.sel = at
             reveal_selection(mut s)
         }
         222 => {

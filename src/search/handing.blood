@@ -51,7 +51,7 @@ pub struct PastList {
 
 pub struct Handing {
     pub held: Passed = Passed { text: "" }
-    /// All that can take it, best first.
+    /// All that can take it, best first. One without a section is found only by typing.
     pub takers: Vec<ResultItem> = []
     pub steps: Vec<PastList> = []
     /// The next view is entered by handing something on. By any other way the steps are over.
@@ -201,6 +201,28 @@ priv fn fit_of(k: PassedKind, name: str, hint: str, about: str) -> u64 {
     out
 }
 
+/// The words by which the field of a command says that it wants just that, and those by which it takes any text or looks for a name.
+priv const WANTED: [(PassedKind, str); 7] = [
+    (PassedKind.Word, "word define definition dictionary synonym spelling"), (PassedKind.Link, "link url address website site webpage domain"), (PassedKind.Email, "email mail"), (PassedKind.Color, "color colour hex palette shade contrast rgb")
+    (PassedKind.Amount, "amount currency currencies money price"), (PassedKind.Picture, "image picture photo screenshot"), (PassedKind.File, "file document pdf")
+]
+priv const ANY_TEXT: str = "text anything sentence paragraph character string message note title question prompt"
+priv const LOOKS_FOR: str = "search find filter name look browse what"
+
+priv fn says_one(text: str, words: str) -> bool { words.split(" ").any(|w| says(text, w)) }
+
+/// Whether a command clearly wants something else than `k`, such as only a color. Its field says so, or its name when that says nothing.
+pub fn wants_other(k: PassedKind, name: str, hint: str) -> bool {
+    let kind = if k is .Text { PassedKind.Word } else { k }
+    let said = if hint.len() > 0u64 { hint.clone() } else { name.clone() }
+    if says_one(said, ANY_TEXT) || (kind is .Word && says_one(said, LOOKS_FOR)) { return false }
+    if WANTED.any(|w| w.0 == kind && (says_one(name, w.1) || says_one(hint, w.1))) { return false }
+    WANTED.any(|w| says_one(said, w.1))
+}
+
+/// Whether nothing says that a command can do something with a link, a color, an amount or an address. It is found by typing.
+priv fn is_unclear(k: PassedKind, name: str, hint: str) -> bool { k is .Link | .Email | .Color | .Amount && fit_of(k, name, hint, "") == 0u64 && !says_one(name, ANY_TEXT) && !says_one(hint, ANY_TEXT) }
+
 /// Whether a command says that it is about what is selected or copied.
 priv fn about_chosen(text: str) -> bool { ["selected", "selection", "select", "copied", "clipboard"].any(|w| says(text, w)) }
 
@@ -239,6 +261,7 @@ pub fn answered_with(s: State, act: Action, h: Passed) -> Option<Action> {
 priv struct Taker {
     row: ResultItem
     fit: u64
+    unclear: bool = false
 }
 
 priv fn take(mut out: Vec<Taker>, move row: ResultItem, fit: u64) { out.push(Taker { row, fit }) }
@@ -295,10 +318,13 @@ pub fn takers_of(s: State, h: Passed) -> Vec<ResultItem> {
             for c in e.commands {
                 if s.hidden.contains(c.key) { continue }
                 let .Some(what) = handed_to(e, c, h) else { continue }
+                let typed = what.typed.len() > 0u64
+                if typed && wants_other(k, c.name, c.hint) { continue }
                 take(mut all, ResultItem {
                     kind: .Command, title: c.name.clone(), note: if e.name == c.name { "Extension" } else { e.name.clone() }, payload: c.icon.clone(), key: c.key.clone()
                     action: .Enter(ExtensionPlace { extension: e.id.clone(), command: c.id.clone(), title: c.name.clone(), quiet: c.quiet, handed: .Some(what) })
                 }, fit_of(k, c.name, c.hint, c.also))
+                all[all.len() - 1u64].unclear = typed && is_unclear(k, c.name, c.hint)
             }
         }
     }
@@ -317,7 +343,7 @@ pub fn takers_of(s: State, h: Passed) -> Vec<ResultItem> {
             r.section = "Suggestions"
             out.push(move r)
         } else {
-            r.section = "Commands"
+            r.section = if all[i].unclear { "" } else { "Commands" }
             rest.push(move r)
         }
     }
@@ -328,6 +354,7 @@ pub fn takers_of(s: State, h: Passed) -> Vec<ResultItem> {
 /// The rows of the view, narrowed down by what is typed.
 fn add_takers(mut out: Vec<ResultItem>, s: State, f: Search) {
     for t in s.hand.takers {
+        if t.section.len() == 0u64 && f.q.len() == 0u64 { continue }
         let .Some(score) = rank(f, own_score(f, s, t.title, t.note), 0, "") else { continue }
         let r = t.clone()
         r.score = score

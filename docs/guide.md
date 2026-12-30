@@ -73,7 +73,7 @@ Type `>` and a command, such as `> git status`, and press Return. It runs in `zs
 
 ### Using one thing in another
 
-Cmd+U, or Use In in the menu, lists what can take the selected text, link, color, amount or file: extensions, your links and commands with a question, snippets, and what Bloodcast does itself, such as other letter case. Those that fit come first, then the ones you used last. Return opens it with the value filled in, and what comes out can be used in the next one. Shift+Tab goes back, one step at a time. Passwords and other secrets cannot be handed on, and an extension gets only this one value.
+Cmd+U, or Use In in the menu, lists what can take the selected text, link, color, amount or file: extensions, your links and commands with a question, snippets, and what Bloodcast does itself, such as other letter case. Those that fit come first, then the ones you used last. What wants something else is left out, and what does not say what it wants is found by typing. Return opens it with the value filled in, and what comes out can be used in the next one. Shift+Tab goes back, one step at a time. Passwords and other secrets cannot be handed on, and an extension gets only this one value.
 
 ## Settings
 

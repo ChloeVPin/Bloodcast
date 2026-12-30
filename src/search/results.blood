@@ -219,6 +219,8 @@ struct Search {
     guess: bool = false
     /// The user's own short names, by the key of what they stand for.
     aliases: Map<str, str>
+    /// The key of what these words stood for before, see learned.blood.
+    learned: str = ""
 }
 
 /// An alias typed in full comes before everything, a sum included.
@@ -236,6 +238,7 @@ priv fn search_for(s: State, query: str) -> Search {
     let f = Search { q: ready(query), heats: Map.new<str, f64>(), aliases: Map.new<str, str>() }
     for h in s.habits { f.heats.insert(h.key.clone(), h.heat_at(s.now)) }
     for b in s.bindings { if b.alias.len() > 0u64 { f.aliases.insert(b.target.clone(), ready(b.alias)) } }
+    f.learned = learned_key(s, f.q)
     f
 }
 
@@ -271,6 +274,7 @@ pub fn rank(f: Search, sc: i64, bias: i64, key: str) -> Option<i64> {
     if short == ALIAS_SCORE { return .Some(short) }
     let best = if sc > 0 { sc + bias } else { -1 }
     if short > best { best = short }
+    if key == f.learned && key.len() > 0u64 && !f.guess && best < LEARNED_SCORE { best = LEARNED_SCORE }
     if best <= 0 { return .None }
     let heat = f.heats.lookup_str(key) ?? 0.0
     .Some(best + habit_lift(if best == short { short } else { sc }, heat))

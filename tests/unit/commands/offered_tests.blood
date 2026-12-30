@@ -23,8 +23,16 @@ test "at most two that fit are offered, below everything else" {
     let s = shelf_state()
     assert s.offers.shelf.all.len() == 5u64
     assert rest_on(mut s, "figma") == "Figma|Figma Help"
-    assert s.sel == 0u64 && !(s.results[0].action is .Get(_)) && s.results[s.results.len() - 1u64].action is .Get(_) && s.results[s.results.len() - 1u64].section == "Extensions"
-    assert rest_on(mut s, "shorten link") == "Shorten Link" && primary_label(s, s.results[s.results.len() - 1u64]) == "Get"
+    // Their names begin with it: above what is offered for any words, and still not what Return does.
+    assert s.results[0].title == "Figma" && s.results[1].title == "Figma Help" && s.results[0].section == "Extensions" && s.results[2].section == "Look elsewhere" && s.sel == 2u64
+    assert rest_on(mut s, "shorten link") == "Shorten Link" && primary_label(s, s.results[0]) == "Get" && s.sel == 1u64
+    rebuild_around(mut s)
+    assert s.sel == 1u64
+    update(mut s, .Move(-1))
+    rebuild_around(mut s)
+    assert s.sel == 0u64
+    // The name has the words, and does not begin with them.
+    assert rest_on(mut s, "link shorten") == "Shorten Link" && s.sel == 0u64 && s.results[s.results.len() - 1u64].action is .Get(_)
     // Two letters, a small word, a name of who made them, and nothing at all.
     for typed in ["fi", "the", "robin", "zzz", ""] { assert rest_on(mut s, typed) == "" }
 }
@@ -54,7 +62,7 @@ test "what was typed since gets no offer for the words before" {
 test "one that is there or was hidden is not offered" {
     let s = shelf_state()
     let _ = rest_on(mut s, "figma help")
-    let at = s.results.len() - 1u64
+    let at = s.results.find_index(|r| r.title == "Figma Help") ?? 99u64
     let row = s.results[at].clone()
     s.sel = at
     update(mut s, .OpenActions)
@@ -72,7 +80,7 @@ test "one that is there or was hidden is not offered" {
 test "Return goes to what it may use, and remembers nothing" {
     let s = shelf_state()
     let _ = rest_on(mut s, "figma")
-    s.sel = s.results.len() - 2u64
+    s.sel = s.results.find_index(|r| r.title == "Figma") ?? 99u64
     reveal_selection(mut s)
     update(mut s, .ActivateSelected)
     assert s.mode is .Market && s.market.review is .Some(_) && s.market.pending is .None && s.market.wanted == "" && s.habits.len() == 0u64
@@ -81,7 +89,7 @@ test "Return goes to what it may use, and remembers nothing" {
     let all = t.market.catalog
     t.market.catalog = Catalog {}
     let _ = rest_on(mut t, "figma")
-    t.sel = t.results.len() - 2u64
+    t.sel = t.results.find_index(|r| r.title == "Figma") ?? 99u64
     reveal_selection(mut t)
     update(mut t, .ActivateSelected)
     assert t.mode is .Market && t.market.wanted == "figma"
@@ -91,4 +99,16 @@ test "Return goes to what it may use, and remembers nothing" {
     assert t.market.review is .Some(_)
     update(mut t, .SetMode(.All))
     assert t.market.wanted == ""
+}
+
+test "the index finds what going through all of them finds" {
+    let s = shelf_state()
+    let all = s.offers.shelf
+    for typed in ["figma", "figma help", "link", "a key", "help", "short link", "the verge", "newest", "verge articles", "zz", "fi", "tool"] {
+        let words = offer_words(typed)
+        if words.len() == 0u64 { continue }
+        let slow = [i for i in 0u64..all.all.len() if offer_fit(words, all.all[i]) > 0]
+        let fast = [i for i in entries_with(all, words) if offer_fit(words, all.all[i]) > 0]
+        assert slow == fast
+    }
 }

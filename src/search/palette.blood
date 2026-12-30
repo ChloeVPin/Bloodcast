@@ -290,6 +290,7 @@ pub struct State {
     pub habits_dirty: bool = false
     /// Bundle paths of running apps.
     pub running: Vec<str> = []
+    pub learned: Learned = Learned {}
     /// Wall clock in seconds, kept current by the main loop.
     pub now: i64 = 0
     /// How far local time is ahead of UTC, in seconds.
@@ -609,6 +610,7 @@ pub fn list_end(s: State) -> f32 { if is_reading(s) { s.log.page.tall } else { i
 /// Keep the selection inside the results and the scroll inside the list.
 pub fn normalize(mut s: State) {
     let n = s.results.len()
+    skip_offers(mut s)
     if s.sel >= n { s.sel = if n == 0u64 { 0u64 } else { n - 1u64 } }
     let most = list_end(s) + foot_h(s) - LIST_H
     if s.scroll > most { scroll_to(mut s, if most > 0.0 { most } else { 0.0 }) }
@@ -1135,34 +1137,6 @@ pub fn second_label(s: State, item: ResultItem) -> str {
     }
 }
 
-/// Whether `item` can be a favorite. A currency has a key only to remember its use: its answer goes with the question.
-priv fn can_favor(item: ResultItem) -> bool { item.key.len() > 0u64 && !item.key.starts_with(MONEY_KEY) && !item.key.starts_with(OFFER_KEY) }
-
-/// What is wanted again and again goes to the top: a copy in its history, everything else in the search.
-priv fn toggle_favorite(mut s: State, item: ResultItem) {
-    if item.kind is .Clipboard {
-        let problem = flip_pin(mut s.clipboard, item.source)
-        if problem.len() > 0u64 { complain(mut s, problem) } else { say(mut s, if s.clipboard[item.source].pin > 0u64 { "Pinned until Bloodcast quits" } else { "Unpinned" }) }
-        rebuild(mut s)
-        let _ = follow(mut s, item)
-        return
-    }
-    if !can_favor(item) {
-        complain(mut s, "This can’t be a favorite")
-        return
-    }
-    if s.favorites.contains(item.key) {
-        s.favorites.retain(|k| k != item.key)
-        say(mut s, "Removed from Favorites")
-    } else {
-        s.favorites.push(item.key.clone())
-        say(mut s, "Added to Favorites")
-    }
-    s.habits_dirty = true
-    rebuild(mut s)
-    if !follow(mut s, item) { go_to_other(mut s, item.key) }
-}
-
 /// Whether two results, from before and after the list was rebuilt, are the same thing.
 priv fn same_item(a: ResultItem, b: ResultItem) -> bool {
     if a.kind != b.kind { return false }
@@ -1263,6 +1237,7 @@ pub fn run_item(mut s: State, key: str, act: Action) {
     // Questions on the way to a copy do not change where it began.
     if !is_asking(s) { s.copied = "" }
     remember_search(mut s, true)
+    learn_words(mut s, key)
     hand_over(mut s, act)
     s.used = key.clone()
     if key.len() > 0u64 && !key.starts_with(OFFER_KEY) {
@@ -1424,6 +1399,7 @@ priv fn choose_row(mut s: State, index: u64) {
         }
         .Forget => if item is .Some(it) {
             s.habits.retain(|h| h.key != it.key && !h.key.ends_with(">${it.key}"))
+            s.learned.known.retain(|m| m.key != it.key)
             s.habits_dirty = true
             rebuild(mut s)
             let _ = follow(mut s, it)
@@ -1510,7 +1486,7 @@ pub fn update(mut s: State, move msg: Msg) {
                 type_in_menu(mut s, text)
                 return
             }
-            s.query = if secret_question(s) { query_of(secret_edit(s, text)) } else { query_of(text) }
+            type_words(mut s, text)
             s.marked = Marked {}
             if s.query.len() == 0u64 { s.tried = .None }
             restart(mut s)
@@ -1830,6 +1806,7 @@ pub fn go_on(mut s: State) {
 /// Clear the transient session state when the palette hides so the next summon starts fresh.
 pub fn reset_after_hide(mut s: State) {
     remember_search(mut s, false)
+    note_given_up(mut s, s.query.clone(), "")
     s.unsure = false
     s.later = []
     s.query = ""

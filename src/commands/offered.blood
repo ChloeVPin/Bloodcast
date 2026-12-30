@@ -28,6 +28,8 @@ pub struct Named {
 pub struct OfferNames {
     pub made: i64 = 0
     pub all: Vec<Named> = []
+    /// Where words begin: the first three letters of each and, below them, which entry has it. In order, so that few have to be looked at.
+    pub starts: Vec<u64> = []
 }
 
 pub struct Offers {
@@ -51,9 +53,58 @@ pub fn offer_names(c: Catalog) -> OfferNames {
             if key == "words" { words.push(said.clone()) } else if key == "command" { words.push(word_and_text(said).1.clone()) }
         }
         out.all.push(Named { id: o.id.clone(), name: o.name.clone(), icon: o.icon.clone(), about: o.about.clone(), words: std.text.ascii_lower_str(plain(std.text.join(words, " "))), short: std.text.ascii_lower_str(plain(o.name)) })
+        let n = out.all[out.all.len() - 1u64]
+        for text in [n.short.clone(), n.words.clone(), n.about.clone()] { note_starts(mut out.starts, text, out.all.len() - 1u64) }
+    }
+    let starts = std.mem.take(mut out.starts)
+    starts.sort()
+    out.starts = [starts[i] for i in 0u64..starts.len() if i == 0u64 || starts[i] != starts[i - 1u64]]
+    out
+}
+
+/// The first three letters at `at`, as a number. What is missing of them is 0.
+priv fn start_of(text: str, at: u64) -> u64 {
+    let out: u64 = 0
+    let ended = false
+    for i in at..at + 3u64 {
+        if i >= text.len() || !is_word_sign(text.byte(i)) { ended = true }
+        out = out * 256u64 + (if ended { 0u64 } else { ascii_lower(text.byte(i)).to_u64() })
     }
     out
 }
+
+priv fn note_starts(mut starts: Vec<u64>, text: str, entry: u64) {
+    for at in 0u64..text.len() {
+        if is_word_sign(text.byte(at)) && (at == 0u64 || !is_word_sign(text.byte(at - 1u64))) { starts.push(start_of(text, at) * 0x100000000u64 + entry) }
+    }
+}
+
+/// The first place in `starts` that is not before `key`.
+priv fn first_from(starts: Vec<u64>, key: u64) -> u64 {
+    let (low, high) = (0u64, starts.len())
+    while low < high {
+        let mid = (low + high) / 2u64
+        if starts[mid] < key { low = mid + 1u64 } else { high = mid }
+    }
+    low
+}
+
+/// The entries that can have all of `words`: those with the rarest of them.
+fn entries_with(n: OfferNames, words: Vec<str>) -> Vec<u64> {
+    let best: Option<(u64, u64)> = .None
+    for w in words {
+        let key = start_of(w, 0u64)
+        // A word of two letters stands in no longer one.
+        let found = (first_from(n.starts, key * 0x100000000u64), first_from(n.starts, (key + 1u64) * 0x100000000u64))
+        if best is .Some(b) { if b.1 - b.0 <= found.1 - found.0 { continue } }
+        best = .Some(found)
+    }
+    let .Some(range) = best else { return [] }
+    [n.starts[i] % 0x100000000u64 for i in range.0..range.1]
+}
+
+/// Whether an extension is called what is typed, or its name begins with that.
+fn is_called(n: Named, typed: str) -> bool { n.short.starts_with(std.text.ascii_lower_str(ready(typed))) }
 
 /// As `market_index`, for the search.
 @c_fn("bloodcast_market_names")
@@ -114,7 +165,7 @@ fn look_up_offers(mut s: State) {
     let words = offer_words(s.offers.typed)
     if words.len() == 0u64 || !finds_little(s) { return }
     let best: Vec<(i64, u64)> = []
-    for i in 0..s.offers.shelf.all.len() {
+    for i in entries_with(s.offers.shelf, words) {
         let n = s.offers.shelf.all[i]
         let fit = offer_fit(words, n)
         if fit == 0 || (best.len() == MOST_OFFERED && fit <= best[MOST_OFFERED - 1u64].0) || s.hidden.contains("$OFFER_KEY${n.id}") || s.extensions.any(|e| e.id == n.id) { continue }
@@ -128,14 +179,28 @@ fn look_up_offers(mut s: State) {
     s.dirty = true
 }
 
-/// The rows for it, below everything else.
+/// The rows for it, below everything else. One that is called what is typed stands above what is offered for any words.
 fn add_offers(mut out: Vec<ResultItem>, s: State, typed: str) {
     if s.offers.found.len() == 0u64 || s.offers.typed != typed || s.only.len() > 0u64 { return }
+    let called: Vec<ResultItem> = []
     for i in s.offers.found {
         let n = s.offers.shelf.all[i]
         if s.hidden.contains("$OFFER_KEY${n.id}") || s.extensions.any(|e| e.id == n.id) { continue }
-        add(mut out, ResultItem { kind: .Command, title: n.name.clone(), note: head_of(n.about, 60u64), payload: n.icon.clone(), action: .Get(n.id.clone()), key: "$OFFER_KEY${n.id}", section: "Extensions" })
+        let row = ResultItem { kind: .Command, title: n.name.clone(), note: head_of(n.about, 60u64), payload: n.icon.clone(), action: .Get(n.id.clone()), key: "$OFFER_KEY${n.id}", section: "Extensions" }
+        if is_called(n, typed) { called.push(move row) } else { add(mut out, move row) }
     }
+    if called.len() == 0u64 { return }
+    let at = out.find_index(|r| r.section == "Look elsewhere") ?? out.len()
+    let rest = [r.clone() for r in out[at..]]
+    out.truncate(at)
+    for r in called { add(mut out, r.clone()) }
+    for r in rest { add(mut out, r.clone()) }
+}
+
+/// What is offered is never what Return does by itself: the light begins on the first row that is no offer.
+fn skip_offers(mut s: State) {
+    if s.sel > 0u64 || s.went || s.offers.found.len() == 0u64 || s.menu.open || !(s.mode is .All) { return }
+    s.sel = s.results.find_index(|r| !(r.action is .Get(_))) ?? 0u64
 }
 
 /// Read the list, and look something up in it, once typing rests.
