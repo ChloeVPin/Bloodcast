@@ -478,14 +478,15 @@ static void forget_lines(int32_t font) {
     }
 }
 
-static uint32_t shape_part(const Part *p, const uint8_t *s, uint32_t len, uint32_t n) {
+static uint32_t shape_part(const Part *p, const uint8_t *s, uint32_t len, uint32_t n, bool even) {
     p_hb_buffer_clear_contents(g_buf);
     p_hb_buffer_add_utf8(g_buf, (const char *)s, (int)len, p->from, (int)(p->to - p->from));
     p_hb_buffer_guess_segment_properties(g_buf);
     if (g_language) p_hb_buffer_set_language(g_buf, g_language);
     p_hb_buffer_set_direction(g_buf, p->level & 1 ? HB_DIRECTION_RTL : HB_DIRECTION_LTR);
     Font *f = &g_fonts[p->font];
-    p_hb_shape(f->hb, g_buf, NULL, 0);
+    static const hb_feature_t digits = {HB_TAG('t', 'n', 'u', 'm'), 1, 0, UINT32_MAX};
+    p_hb_shape(f->hb, g_buf, &digits, even ? 1 : 0);
     unsigned count = 0;
     const hb_glyph_info_t *info = p_hb_buffer_get_glyph_infos(g_buf, &count);
     const hb_glyph_position_t *pos = p_hb_buffer_get_glyph_positions(g_buf, &count);
@@ -497,7 +498,7 @@ static uint32_t shape_part(const Part *p, const uint8_t *s, uint32_t len, uint32
         g_shaped = grown;
         g_shaped_cap = cap;
     }
-    for (unsigned i = 0; i < count; i++) {
+    for (unsigned i = 0; i < count; i++, n++) {
         g_shaped[n] = (Shaped){
             .gid = info[i].codepoint, .cluster = info[i].cluster, .font = (uint16_t)p->font,
             .adv = pos[i].x_advance / 64.0f * f->zoom, .dx = pos[i].x_offset / 64.0f * f->zoom, .dy = pos[i].y_offset / 64.0f * f->zoom,
@@ -510,7 +511,6 @@ static uint32_t shape_part(const Part *p, const uint8_t *s, uint32_t len, uint32
             g_shaped[n].gid = gid;
             g_shaped[n].adv = c == '\t' && gid && p_FT_Load_Glyph(f->ft, gid, load_flags(f)) == 0 ? f->ft->glyph->linearHoriAdvance / 65536.0f * f->zoom * 4.0f : 0.0f;
         }
-        n++;
     }
     return n;
 }
@@ -618,7 +618,7 @@ const Shaped *bloodcast_text_shape_piece(uint32_t face, uint32_t size_16, float 
     // Parts of one font and one direction each.
     enum { PARTS = 64 };
     Part parts[PARTS];
-    uint32_t n = 0;
+    uint32_t n = 0, total = 0;
     Runs whole = RUNS_RIGHT;
     bool turns = bloodcast_text_turns(s, len, &whole), line_rtl = runs == RUNS_LEFT || (runs == RUNS_AS_IT_BEGINS && turns && whole == RUNS_LEFT);
     static uint8_t *levels;
@@ -657,8 +657,8 @@ const Shaped *bloodcast_text_shape_piece(uint32_t face, uint32_t size_16, float 
         for (end = k + 1; parts[k].level >= level && end < n && parts[end].level >= level; end++) {}
         if (parts[k].level >= level) for (uint32_t i = k, j = end - 1; i < j; i++, j--) { Part p = parts[i]; parts[i] = parts[j]; parts[j] = p; }
     }
-    uint32_t total = 0;
-    for (uint32_t k = 0; k < n; k++) total = shape_part(&parts[k], s, len, total);
+    bool even = face >= FACE_USER && face < FACE_USER + TYPES && k_type[face - FACE_USER].even;
+    for (uint32_t k = 0; k < n; k++) total = shape_part(&parts[k], s, len, total, even);
     float w = 0.0f;
     for (uint32_t i = 0; i < total; i++) w += g_shaped[i].adv;
     *count = total;
@@ -902,7 +902,7 @@ bool bloodcast_text_emoji(const uint8_t *text, uint32_t len, uint32_t px, uint8_
     if (!text || !len || (out && (px < 1 || px > 1000)) || !open_libraries() || picture_file() < 0) return false;
     int32_t font = font_at(picture_file(), 64, 16.0f);
     if (font < 0) return false;
-    uint32_t count = shape_part(&(Part){0, len, font, false}, text, len, 0);
+    uint32_t count = shape_part(&(Part){0, len, font, false}, text, len, 0, false);
     const Shaped *g = NULL;
     for (uint32_t i = 0; i < count; i++) {
         if (g_shaped[i].adv <= 0.0f) continue;

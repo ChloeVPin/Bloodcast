@@ -134,7 +134,7 @@ static bool read_glyph(const char *name, Glyph *g) {
     }
     const char *svg = NULL;
     for (size_t i = 0; i < sizeof glyphs / sizeof *glyphs; i++) if (!strcmp(glyphs[i].name, name)) svg = glyphs[i].svg;
-    if (!svg) return false;
+    if (!svg) return strcmp(name, "bloodcast") && read_glyph("bloodcast", g); // An extension can name one that is newer than this Bloodcast.
     const char *head = strchr(svg, '>');
     g->stroke = value_of(svg, head, "stroke-width");
     const char *none = strstr(svg, "fill=\"none\"");

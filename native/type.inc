@@ -5,7 +5,7 @@ enum { TYPE_TEXT, TYPE_NOTE, TYPE_TITLE, TYPE_LABEL, TYPE_LARGE, TYPE_KEY, TYPE_
 typedef struct {
     // One of Blood's four: 0 regular, 1 medium, 2 semibold, 3 bold.
     int weight;
-    // Digits that are all as wide, so that a number that changes stays where it is. Only on a Mac.
+    // Digits that are all as wide, so that a number that changes stays where it is.
     bool even;
 } TypeLook;
 

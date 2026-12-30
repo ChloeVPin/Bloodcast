@@ -47,7 +47,8 @@ test "extension pages share headings, lists, bold, code and safe links with the 
     assert s.log.page.lines[1].kind is .Item && s.log.page.lines[1].runs[0].ink is .Bold && s.log.page.lines[1].runs[2].ink is .Code
     assert s.log.page.lines[3].runs[0].to == "https://example.org" && s.log.page.lines[3].runs[1].to == ""
     update(mut s, .Move(1))
-    assert s.log.moving && s.log.to > 0.0
+    // A key puts the page in place at once, as in the notes.
+    assert !s.log.moving && s.scroll > 0.0
     assert key_hints(s)[0].1 == "Copy Tree"
     update(mut s, .OpenActions)
     assert s.menu.open && s.menu.items.len() == 2u64

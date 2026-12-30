@@ -98,7 +98,7 @@ pub fn tones(s: State) -> Tones {
         chosen: faint(light, if more { 0.25 } else { 0.13 })
         chosen_here: faint(light, if more { 0.35 } else { 0.217 })
         button: faint(light, if more { 0.2 } else { 0.075 })
-        button_down: faint(light, 0.2)
+        button_down: faint(light, if more { 0.32 } else { 0.2 })
         track: faint(light, if more { 0.3 } else { 0.10 })
         knob: grey(255u32)
         cut: grey(40u32)
@@ -115,7 +115,7 @@ pub fn tones(s: State) -> Tones {
         chosen: faint(light, if more { 0.25 } else { 0.115 })
         chosen_here: faint(light, if more { 0.35 } else { 0.17 })
         button: faint(light, if more { 0.2 } else { 0.08 })
-        button_down: faint(light, 0.15)
+        button_down: faint(light, if more { 0.32 } else { 0.15 })
         track: faint(light, if more { 0.3 } else { 0.095 })
         cut: grey(240u32)
         off: faint(light, 0.04)
@@ -335,7 +335,7 @@ fn switch_control(mut v: ui.View<Msg>, s: State, t: Tones, key: str, label: str,
         let track = v.style(ui.Style { corners: .Capsule, bg: .Some(held_rail(t, ui.Color.mix_srgb(t.track, t.on, clamped(lit)), lens)), focus_for: owner })
         v.rect("track", ui.Box { w: .Fill, h: .Fill, style: track })
         knob(mut v, t, 2.0 + clamped(at) * (SWITCH_W - 4.0 - KNOB_W), 2.0, KNOB_W, lens, SWITCH_LENS, 0.0)
-        let clear = v.style(unseen_face())
+        let clear = v.style(ui.Style { corners: .Capsule, pressed_bg: .Some(faint(t.light, 0.075)), ..unseen_face() })
         let flipped = pane_event(s, key, if on { "0" } else { "1" }) ?? .StopRecording
         v.button_box("action", label, .Fill, .Fill, clear, .Pane(flipped.clone()))
         v.describe_switch(on)
@@ -344,7 +344,8 @@ fn switch_control(mut v: ui.View<Msg>, s: State, t: Tones, key: str, label: str,
             let moved = s.pane.touch.held.moved || e.dx > 3.0 || e.dx < -3.0
             match e.kind {
                 .Start | .Move => .Some(.Pane(.Touch(.Hold { key: key.clone(), at: to, moved })))
-                .End => if !moved || (to > 0.5) != on { .Some(.Pane(flipped.clone())) } else { .Some(.Pane(.Touch(.Hold { key: "", at: 0.0, moved: false }))) }
+                // A press that leaves is taken back. A drag counts by where the knob is, also past the end.
+                .End => if if moved { (to > 0.5) != on } else { e.rect.contains(e.x, e.y) } { .Some(.Pane(flipped.clone())) } else { .Some(.Pane(.Touch(.Hold { key: "", at: 0.0, moved: false }))) }
                 .Cancel => .Some(.Pane(.Touch(.Hold { key: "", at: 0.0, moved: false })))
             }
         })
@@ -614,7 +615,7 @@ fn popup_menu(mut v: ui.View<Msg>, s: State, t: Tones) {
                 let middle = y + edge + ((i - p.first).to_f32() + 0.5) * MENU_ROW
                 let room = (std.num.min<f32>(middle - at.y, at.y + at.h - middle) - 2.0) / 10.0
                 let seen = if i == p.now { 1.0 } else { rest * clamped(room) }
-                v.stack_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: MENU_ROW } }) { mut v =>
+                v.stack_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: MENU_ROW }, style: v.style(ui.Style { bg: .Some(ui.Color.clear()), pressed_bg: .Some(t.button_down), corners: .Capsule, overlay: true, blocks_input: false }) }) { mut v =>
                     if open { v.on_click(.Pane(pane_event(s, p.key, p.choices[i].0) ?? .StopRecording)) }
                     if i == p.now { v.describe(ui.SELECTED, "") }
                     if on {
@@ -672,7 +673,7 @@ priv fn menu_end(mut v: ui.View<Msg>, s: State, t: Tones, key: str, h: f32, what
             v.decorative()
             sign(mut v, "arrow", what, 11.0, t.ink_soft, 1.6, true)
         }
-        v.button_box("action", s.tongue.say(if by < 0 { "Scroll Up" } else { "Scroll Down" }), .Fill, .Fill, v.style(ui.Style { overlay: true, ..unseen_face() }), .Pane(.Touch(.Roll(by))))
+        v.button_box("action", s.tongue.say(if by < 0 { "Scroll Up" } else { "Scroll Down" }), .Fill, .Fill, v.style(ui.Style { overlay: true, corners: .Capsule, pressed_bg: .Some(t.button_down), ..unseen_face() }), .Pane(.Touch(.Roll(by))))
     }
 }
 

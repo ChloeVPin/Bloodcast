@@ -98,6 +98,7 @@ NSString *said_caps(NSString *caps) {
     c.translatesAutoresizingMaskIntoConstraints = NO;
     return c;
 }
+- (void)setHeld:(BOOL)held { if (_held != held) { _held = held; self.needsDisplay = YES; } }
 - (void)setLit:(BOOL)lit { if (_lit != lit) { _lit = lit; self.needsDisplay = YES; } }
 - (void)setFrameSize:(NSSize)size { [super setFrameSize:size]; self.needsDisplay = YES; }
 - (BOOL)wantsUpdateLayer { return YES; }
@@ -108,7 +109,7 @@ NSString *said_caps(NSString *caps) {
     switch (self.face) {
         case FaceCard: fill = dark ? 0.065 : 0.55; break;
         case FacePane: fill = dark ? 0.045 : 0.35; break;
-        case FacePill: case FaceRow: fill = (dark ? 0.11 : 0.08) * (self.lit ? 1.7 : 1); break;
+        case FacePill: case FaceRow: fill = (dark ? 0.11 : 0.08) * (self.held ? 2.4 : self.lit ? 1.7 : 1); break;
         case FaceKey: fill = dark ? 0.13 : 0.75; break;
     }
     // White on the dark glass. On the light one cards and keys are lighter than it too, and only marks are dark.
@@ -170,7 +171,8 @@ NSString *said_caps(NSString *caps) {
     [self.beat addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
 }
 - (void)step:(CADisplayLink *)l {
-    CGFloat dt = self.last ? MIN(0.05, l.timestamp - self.last) : 1 / 60.0;
+    if (still()) { self.grown = self.goal; [self stop]; self.draw(); self.done(); return; }
+    CGFloat dt = MIN(0.05, self.last ? l.timestamp - self.last : l.targetTimestamp - l.timestamp);
     self.last = l.timestamp;
     CGFloat stiff = self.goal > 0 ? 420 : 620, damp = self.goal > 0 ? 32 : 46;
     for (int i = 0; i < 8; i++) {
@@ -212,6 +214,11 @@ static const CGFloat kKey = 60, kKeyGap = 12, kStage = 640;
     under.frame = self.stage.bounds;
     under.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
     [self.stage addSubview:under];
+    NSView *over = [[NSView alloc] initWithFrame:self.stage.bounds];
+    over.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+    over.layer = self.ink = [CAShapeLayer layer];
+    over.wantsLayer = YES;
+    [self.stage addSubview:over];
     self.stage.translatesAutoresizingMaskIntoConstraints = NO;
     [self addSubview:self.stage];
     self.wide = [self.widthAnchor constraintEqualToConstant:kKey];
@@ -226,7 +233,18 @@ static const CGFloat kKey = 60, kKeyGap = 12, kStage = 640;
 }
 - (NSSize)intrinsicContentSize { return NSMakeSize(NSViewNoIntrinsicMetric, NSViewNoIntrinsicMetric); }
 - (NSView *)hitTest:(NSPoint)p { return NSPointInRect([self convertPoint:p fromView:self.superview], self.bounds) ? self : nil; }
-- (void)drawRect:(NSRect)r { (void)r; }
+// The button itself is under its glass, so what is held shows on a layer over that.
+- (void)drawRect:(NSRect)r {
+    (void)r;
+    CGMutablePathRef path = self.highlighted ? CGPathCreateMutable() : NULL;
+    if (path) for (NSView *face in self.faces) CGPathAddRoundedRect(path, NULL, face.frame, kKey / 2, kKey / 2);
+    [CATransaction begin];
+    [CATransaction setDisableActions:YES];
+    self.ink.fillColor = [NSColor colorWithWhite:is_dark(self.effectiveAppearance) ? 1 : 0 alpha:0.10].CGColor;
+    self.ink.path = path;
+    [CATransaction commit];
+    CGPathRelease(path);
+}
 - (NSView *)face {
 #if __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000
     if (@available(macOS 26.0, *)) if (!plain_glass()) {
@@ -540,8 +558,11 @@ static NSPoint place_of(NSEvent *e) { return e.window ? [e.window convertPointTo
 - (void)mouseMoved:(NSEvent *)e { self.at = place_of(e); [self point]; }
 - (void)pull_to:(CGFloat)y { self.above = MAX(0, MIN(round(y), self.tall - self.to.size.height)); }
 - (void)scroll_by:(CGFloat)y {
-    CGFloat was = self.above;
-    [self pull_to:was + y];
+    // Keep the fraction of a point from a trackpad or a fast display. Draw only on whole pixels.
+    CGFloat was = self.above, scale = self.panel.backingScaleFactor ?: 1;
+    CGFloat next = MAX(0, MIN(was + self.remainder + y, self.tall - self.to.size.height));
+    self.above = round(next * scale) / scale;
+    self.remainder = next - self.above;
     if (self.above != was) [self draw];
 }
 // Lets it fade out where there is more, and says how far down it is.
@@ -600,7 +621,7 @@ static NSPoint place_of(NSEvent *e) { return e.window ? [e.window convertPointTo
     self.lit.hidden = i < 0;
     if (i < 0) return;
     NSRect to = self.lines[(NSUInteger)i].frame;
-    if (jump || still()) { self.lit.frame = to; return; }
+    if (jump || still()) { [self.lit.layer removeAllAnimations]; self.lit.frame = to; return; }
     [NSAnimationContext runAnimationGroup:^(NSAnimationContext *c) {
         c.duration = 0.16;
         c.timingFunction = [CAMediaTimingFunction functionWithControlPoints:0.2 :0.9 :0.25 :1];
@@ -619,17 +640,20 @@ static NSPoint place_of(NSEvent *e) { return e.window ? [e.window convertPointTo
 }
 - (void)point {
     NSInteger i = [self row_at_pointer];
-    if (self.open && i >= 0 && i != self.sel) [self light:i jump:NO];
+    BOOL down = self.went && i >= 0;
+    if (self.open && i >= 0 && (i != self.sel || (down && !self.lit.held))) [self light:i jump:down];
+    self.lit.held = down;
 }
 - (void)move:(NSInteger)to {
     NSInteger n = (NSInteger)self.lines.count;
     if (!n) return;
-    [self light:MAX(0, MIN(n - 1, to)) jump:NO];
+    [self light:MAX(0, MIN(n - 1, to)) jump:YES];
     [self reveal];
     announce(self.owner.window, [NSString stringWithFormat:@"%@, %ld of %ld", self.lines[(NSUInteger)self.sel].accessibilityLabel, (long)self.sel + 1, (long)n]);
 }
 // Scrolls as little as it takes to have the lit line in full, and a part of the next one.
 - (void)reveal {
+    self.remainder = 0;
     CGFloat y = kPad + self.sel * kLine, high = self.to.size.height;
     if (y - kLine / 2 < self.above) [self scroll_by:y - kLine / 2 - self.above]; else if (y + kLine * 1.5 > self.above + high) [self scroll_by:y + kLine * 1.5 - self.above - high];
 }
@@ -639,14 +663,15 @@ static NSPoint place_of(NSEvent *e) { return e.window ? [e.window convertPointTo
     CGFloat over = p.y > NSMaxY(self.to) - 10 ? NSMaxY(self.to) - 10 - p.y : p.y < NSMinY(self.to) + 10 ? NSMinY(self.to) + 10 - p.y : 0;
     if (!self.went || !over || self.tall <= self.to.size.height) { [self.pull invalidate]; self.pull = nil; return; }
     if (self.pull) return;
-    __weak BloodcastMenu *me = self;
-    self.pull = [NSTimer timerWithTimeInterval:1 / 60.0 repeats:YES block:^(NSTimer *t) {
-        if (!me.open) { [t invalidate]; return; }
-        CGFloat y = [me.panel convertPointFromScreen:me.at].y;
-        [me scroll_by:y > NSMidY(me.to) ? -MIN(12, MAX(2, (y - NSMaxY(me.to) + 10) / 4)) : MIN(12, MAX(2, (NSMinY(me.to) + 10 - y) / 4))];
-        [me point];
-    }];
-    [NSRunLoop.mainRunLoop addTimer:self.pull forMode:NSRunLoopCommonModes];
+    self.pull = [self.panel displayLinkWithTarget:self selector:@selector(pull:)];
+    [self.pull addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
+}
+- (void)pull:(CADisplayLink *)beat {
+    CGFloat y = [self.panel convertPointFromScreen:self.at].y;
+    CGFloat past = y > NSMidY(self.to) ? NSMaxY(self.to) - 10 - y : NSMinY(self.to) + 10 - y;
+    CGFloat step = copysign(MIN(12, MAX(2, fabs(past) / 4)), past);
+    [self scroll_by:step * 60 * (beat.targetTimestamp - beat.timestamp)];
+    [self point];
 }
 - (void)take:(NSInteger)i {
     BloodcastPopup *b = self.owner;
@@ -695,6 +720,7 @@ static NSPoint place_of(NSEvent *e) { return e.window ? [e.window convertPointTo
         return nil;
     }
     if (e.type == NSEventTypeLeftMouseUp) {
+        self.lit.held = NO;
         [self.pull invalidate];
         self.pull = nil;
         if (self.went) { NSInteger i = [self row_at_pointer]; if (i >= 0) [self take:i]; else [self fold]; }
@@ -702,13 +728,14 @@ static NSPoint place_of(NSEvent *e) { return e.window ? [e.window convertPointTo
         return nil;
     }
     // A press outside only closes the menu.
-    if (e.type == NSEventTypeLeftMouseDown && NSPointInRect([self.panel convertPointFromScreen:p], self.to)) { self.went = YES; return nil; }
+    if (e.type == NSEventTypeLeftMouseDown && NSPointInRect([self.panel convertPointFromScreen:p], self.to)) { self.went = YES; [self point]; return nil; }
     [self fold];
     return nil;
 }
 - (void)fold {
     if (!self.open) return;
     self.open = NO;
+    self.lit.held = NO;
     if (self.watch) [NSEvent removeMonitor:self.watch];
     self.watch = nil;
     [self.pull invalidate];

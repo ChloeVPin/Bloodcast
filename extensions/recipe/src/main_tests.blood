@@ -68,11 +68,37 @@ test "lines, pairs, tags, feeds and lists of its own" {
     let feed = "<rss><item><title>One &amp; two</title><link>https://z.example/1</link><pubDate>Tue, 29 Dec 2026 08:15:00 GMT</pubDate></item></rss>"
     assert one("fetch https://x.example\neach feed\nrow {title}\nnote {date|date}\nopen {link}", kit.Ask { command: "x", came: [.Text(feed)] }) == "row One & two\nnote 29 Dec 2026\nopen https://z.example/1\n"
     assert one("data list\neach lines\nmatch {1} {2}\nrow {1}\ncopy {2}", kit.Ask { command: "x", typed: "TWO" }) == "row Beta\ncopy two\n"
+    assert one("when typed\nrow Find “{typed}”\nelse\nrow Nothing\nend", kit.Ask { command: "x", typed: " two " }) == "row Find “two”\n"
+    assert one("when typed\nrow Find “{typed}”\nelse\nrow Nothing\nend", kit.Ask { command: "x", typed: "  " }) == "row Nothing\n"
+}
+
+test "a long list is matched by the columns that are named" {
+    let text = "data list\neach lines\nmatch {1}\nrow {1}\nend\n[data list]\nAlpha\tbeta\nBeta\talpha\n"
+    assert one(text, kit.Ask { command: "x", typed: "ALPHA" }) == "row Alpha\n"
+}
+
+test "a title becomes a piece of an address" {
+    let a = kit.Ask { command: "x", typed: "  Größe & Maß – Don't Stop! 🎉" }
+    assert one("row {typed|slug}", a) == "row groesse-mass-dont-stop\n"
+    assert one("row {typed|slug:_}", a) == "row groesse_mass_dont_stop\n"
+}
+
+test "a time as archives write it, a length, and new lines to replace" {
+    let a = kit.Ask { command: "x", typed: "20261228041108" }
+    assert one("row {typed|date}", a) == "row 28 Dec 2026\n"
+    assert one("row {typed|length}", a) == "row 14\n"
+    assert one("let two {typed|replace:2026=a\\nb}\nrow {two|line}", a) == "row a\n"
 }
 
 test "a line of JSON has its names" {
     let a = kit.Ask { command: "x", came: [.Text("{\"m\":\"one\"}\n{\"m\":\"two\"}\n")] }
     assert one("fetch https://x.example\neach lines\nrow {m}", a) == "row one\nrow two\n"
+}
+
+test "a request is signed by Bloodcast, and goes where the user set it" {
+    let a = kit.Ask { command: "x", typed: "a b", facts: [("now", "7"), ("set", "host http://lamp.local:80"), ("set", "site my.site")] }
+    assert one("fetch {set.host|site}/api?q={typed}\nheader X-Sign: {hmac-sha256:{secret:key}|{now}{typed}}", a) == "fetch http://lamp.local:80/api?q=a%20b\nheader X-Sign: {hmac-sha256:{secret:key}|7a b}\n"
+    assert one("fetch {set.site|site}/api\nmethod REPORT", a) == "fetch https://my.site/api\nmethod REPORT\n"
 }
 
 test "a body is JSON when it looks like it, a script keeps its quotes, and conditions compare" {
@@ -94,4 +120,8 @@ test "something to do says how it went" {
     assert cook(text, "name X", kit.Ask { does: true, command: "x", value: "star a/b" }).text == "fetch https://x.example/a/b\nmethod PUT\n"
     assert cook(text, "name X", kit.Ask { does: true, command: "x", value: "star a/b", came: [.Text("")] }).text == "say Starred\n"
     assert cook(text, "name X", kit.Ask { does: true, command: "x", value: "star a/b", came: [.Failed(500)] }).text.starts_with("say X has a problem")
+}
+
+test "a time is written as sites want it" {
+    assert one("row {now|iso}", kit.Ask { command: "x", facts: [("now", "1767229500")] }) == "row 2026-01-01T01:05:00Z\n"
 }

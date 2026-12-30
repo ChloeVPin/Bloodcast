@@ -724,3 +724,55 @@ test "an alias that another one has is refused in words, whatever ends the typin
         assert s.binding_edits.len() == 1u64 && s.pane.note_bad && s.pane.note.contains("already finds")
     }
 }
+
+test "a press on a switch that ends outside is taken back, and a drag past its end counts" {
+    let s = pane_on(.General)
+    let w = pane_scene(mut s)
+    let r = control_at(w, s, 1u64, "menu_bar", "switch:menu_bar")
+    let on = s.prefs.menu_bar
+    let x = r.x + r.w / 2.0
+    send_pane(mut s, mut w, .Down { x, y: r.y + 10.0 })
+    send_pane(mut s, mut w, .Move { x, y: r.y + r.h + 20.0 })
+    send_pane(mut s, mut w, .Up { x, y: r.y + r.h + 20.0 })
+    assert s.prefs.menu_bar == on && s.pane.touch.held.key == "" && w.pressed().is_none()
+    // The hand goes further than the knob can.
+    let far = if on { r.x - 30.0 } else { r.x + r.w + 30.0 }
+    send_pane(mut s, mut w, .Down { x, y: r.y + 10.0 })
+    send_pane(mut s, mut w, .Move { x: far, y: r.y + r.h + 6.0 })
+    send_pane(mut s, mut w, .Up { x: far, y: r.y + r.h + 6.0 })
+    assert s.prefs.menu_bar != on && s.pane.touch.held.key == ""
+}
+
+/// How the circle of the first window button and its sign are painted: 1 for the pointer, 2 for a press.
+priv fn light_faces(w: ui.Scene<Msg>) -> (u8, f32) {
+    let state = 0u8
+    let seen: f32 = 0.0
+    for q in w.slab.out.quads {
+        if q.at.w == LIGHT_W && q.at.x < 26.0 && q.at.y < 26.0 {
+            state = q.state
+            seen = q.alpha
+        }
+    }
+    (state, seen)
+}
+
+test "a window button shows its sign under the pointer and darkens while it is held" {
+    let s = pane_on(.General)
+    let w = pane_scene(mut s)
+    assert light_faces(w) == (0u8, 0.0f32)
+    send_pane(mut s, mut w, .Move { x: 26.0, y: 26.0 })
+    assert light_faces(w) == (1u8, 1.0f32)
+    send_pane(mut s, mut w, .Down { x: 26.0, y: 26.0 })
+    assert light_faces(w) == (3u8, 1.0f32)
+    send_pane(mut s, mut w, .Move { x: 300.0, y: 300.0 })
+    send_pane(mut s, mut w, .Up { x: 300.0, y: 300.0 })
+    assert light_faces(w) == (0u8, 0.0f32) && !s.pane.close
+    // It is a button for the keyboard too.
+    let close = window_id().child("lights_place").child("lights").child("close").child("action")
+    for key in [ui.KeyIn.Space, .Enter] {
+        for _i in 0..60u64 { if w.focused() != close { press_pane(mut s, mut w, .Tab, ui.Mods { shift: true }) } }
+        assert w.focused() == close
+        press_pane(mut s, mut w, key, ui.Mods {})
+        assert s.pane.close
+    }
+}

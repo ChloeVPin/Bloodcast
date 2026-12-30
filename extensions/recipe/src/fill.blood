@@ -1,6 +1,9 @@
 /// Filling in what stands in braces: `{name}`, `{stars|short}`, `{state|map:open=Open,*=Closed}`.
 namespace recipe
 
+/// What Bloodcast works out of a text, once the secrets are in. See docs/extensions.md.
+priv const WORKED_OUT: [str; 10] = ["base64", "bytes64", "encode", "md5", "sha1", "sha256", "sha512", "hmac-sha1", "hmac-sha256", "hmac-sha512"]
+
 /// How what is filled in has to be written where it goes.
 @derive(Copy, Eq)
 pub enum Into {
@@ -76,8 +79,9 @@ pub fn fill(k: Known, text: str, into: Into) -> Filled {
             out.text.push("{$inner}")
             continue
         }
-        if inner.starts_with("base64:") {
-            out.text.push("{base64:${fill(k, inner[7u64..], .Text).text}}")
+        if WORKED_OUT.find_index(|n| inner.starts_with("$n:")) is .Some(i) {
+            let how = WORKED_OUT[i]
+            out.text.push("{$how:${fill(k, inner[how.len() + 1u64..], .Text).text}}")
             continue
         }
         let (said, raw) = value_of(k, inner)
@@ -156,7 +160,7 @@ pub fn part_at(k: Known, path: str) -> kit.Json {
     let rest = if first.len() < path.len() { path[first.len() + 1u64..].clone() } else { "" }
     if path == "." { return if k.here.len() > 0u64 { k.here[k.here.len() - 1u64].clone() } else { kit.json("") } }
     let special: Option<str> = match first {
-        "typed" => Option.Some(k.ask.typed.clone())
+        "typed" => Option.Some(k.ask.typed.trim().clone())
         "value" => Option.Some(piece(k.value, rest, "\t"))
         "nr" => Option.Some("${k.nr}")
         "set" => Option.Some(kit.setting(k.ask, rest))
@@ -193,6 +197,8 @@ priv fn piece(text: str, nr: str, between: str) -> str {
 /// A time in words of a site, or as a number of seconds or thousandths.
 priv fn moment(said: str) -> Option<i64> {
     let n = std.num.parse_i64(said) ?? 0
+    // Archives write 20261228041108.
+    if said.len() == 14u64 && n > 19000000000000 && n < 21000000000000 { return kit.time_of("${said[0u64..4u64]}-${said[4u64..6u64]}-${said[6u64..8u64]}T${said[8u64..10u64]}:${said[10u64..12u64]}:${said[12u64..14u64]}Z") }
     if n > 100000000000 { return .Some(n / 1000) }
     if n > 100000000 { return .Some(n) }
     kit.time_of(said)
@@ -200,6 +206,14 @@ priv fn moment(said: str) -> Option<i64> {
 
 priv fn number(said: str) -> f64 { std.num.parse_f64(said.replace(",", "")) ?? 0.0 }
 priv fn bare(n: f64) -> str { kit.decimal(n, 6u64).replace(",", "") }
+
+priv fn two_digits(n: i64) -> str { if n < 10 { "0$n" } else { "$n" } }
+
+/// A time as sites want it: `2026-12-29T18:05:00Z`.
+priv fn iso(at: i64) -> str {
+    let (year, month, day) = kit.civil(at)
+    "$year-${two_digits(month)}-${two_digits(day)}T${kit.clock(at, 0)}:00Z"
+}
 
 /// `said` after the step `name`.
 priv fn changed(a: kit.Ask, said: str, name: str, with: str) -> str {
@@ -216,6 +230,7 @@ priv fn changed(a: kit.Ask, said: str, name: str, with: str) -> str {
             kit.plural(number(said).to_i64(), two[0u64], if two.len() > 1u64 { two[1u64].clone() } else { "" })
         }
         "date" => if moment(said) is .Some(t) { kit.date(t, if said.len() > 10u64 { kit.zone(a) } else { 0 }) } else { "" }
+        "iso" => if moment(said) is .Some(t) { iso(t) } else { "" }
         "ago" => if moment(said) is .Some(t) { kit.ago(a, t) } else { "" }
         "clock" => if moment(said) is .Some(t) { kit.clock(t, kit.zone(a)) } else { "" }
         "clip" => kit.clipped(said, std.num.parse_u64(with) ?? 80u64)
@@ -226,6 +241,7 @@ priv fn changed(a: kit.Ask, said: str, name: str, with: str) -> str {
         "attribute" => kit.attribute(said, with)
         "lower" => said.lower()
         "upper" => said.upper()
+        "length" => "${said.len()}"
         "capital" => {
             let end = said.floor_char_boundary(4u64)
             for (at, _) in said.char_indices() { if at > 0u64 { end = at; break } }
@@ -241,13 +257,47 @@ priv fn changed(a: kit.Ask, said: str, name: str, with: str) -> str {
             all[all.len() - 1u64].clone()
         }
         "replace" => {
-            let at = std.text.find(with, "=") ?? with.len()
-            said.replace(with[0u64..at], if at < with.len() { with[at + 1u64..] } else { "" })
+            // `\n` and `\t` stand for a new line and a tab, as everywhere.
+            let written = with.replace("\\n", "\n").replace("\\t", "\t")
+            let cut = std.text.find(written, "=") ?? written.len()
+            said.replace((written[0u64..cut]).clone(), if cut < written.len() { (written[cut + 1u64..]).clone() } else { "" })
         }
         "map" => mapped(said, with)
         "encode" => kit.encoded(said)
+        // One that the user set. Only what is in the same network comes with `http://`.
+        "site" => if said.starts_with("http://") { said.clone() } else { "https://$said" }
+        "slug" => slug(said, if with.len() > 0u64 { with } else { "-" })
         _ => said.clone()
     }
+}
+
+/// `said` as it can stand in an address: letters and digits in small, and `between` for everything else.
+priv fn slug(said: str, between: str) -> str {
+    let plain = said.lower()
+    for pair in "ä=ae,ö=oe,ü=ue,ß=ss,æ=ae,ø=o,å=a,à=a,á=a,â=a,ã=a,ç=c,è=e,é=e,ê=e,ë=e,ì=i,í=i,î=i,ï=i,ñ=n,ò=o,ó=o,ô=o,õ=o,ù=u,ú=u,û=u,ý=y,ÿ=y,ł=l,ś=s,š=s,ć=c,č=c,ž=z,ź=z,ż=z,ę=e,ą=a,ń=n,ř=r,ě=e,ğ=g,ş=s,ı=i,œ=oe,’=,'=".split(",") {
+        let two = pair.split("=")
+        plain = plain.replace(two[0u64], two[1u64])
+    }
+    let words: Vec<str> = []
+    let word: Vec<u8> = []
+    let skip: u64 = 0
+    for i in 0u64..plain.len() {
+        if skip > 0u64 {
+            skip -= 1u64
+            continue
+        }
+        let b = plain.byte(i)
+        // Emoji begin with 240 and more, dashes, quotes and signs with 226 and 194. Other letters stay as they are.
+        if b >= 240u8 { skip = 3u64 } else if b == 226u8 { skip = 2u64 } else if b == 194u8 || b == 239u8 { skip = if b == 194u8 { 1u64 } else { 2u64 } }
+        if (b >= 97u8 && b <= 122u8) || (b >= 48u8 && b <= 57u8) || (b >= 128u8 && b < 240u8 && b != 226u8 && b != 194u8 && b != 239u8) {
+            word.push(b)
+        } else if word.len() > 0u64 {
+            words.push(std.text.from_utf8_slice(word.view_of()) ?? "")
+            word = []
+        }
+    }
+    if word.len() > 0u64 { words.push(std.text.from_utf8_slice(word.view_of()) ?? "") }
+    std.text.join(words, between)
 }
 
 /// `a=A,b=B,*=C`: what stands for `said`, or what stands for everything else, or itself.

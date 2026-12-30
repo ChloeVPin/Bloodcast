@@ -57,11 +57,13 @@ Every line of an answer means what it does in [an extension](extensions.md): `ro
 | `map:open=Open,*=Closed` | a word for each value |
 | `short`, `thousands`, `decimal:1`, `size`, `plural:star/stars` | 12K, 12,300, 4.5, 3 MB, stars |
 | `times:N`, `over:N`, `plus:N` | reckon |
-| `date`, `ago`, `clock` | from a time as text or as seconds |
+| `date`, `ago`, `clock`, `iso` | from a time as text or as seconds |
 | `clip:60`, `line`, `word:2`, `before:X`, `after:X`, `last:X`, `trim` | a part of it |
-| `lower`, `upper`, `capital`, `replace:A=B` | |
+| `lower`, `upper`, `capital`, `replace:A=B` | in `replace`, `\n` and `\t` are a new line and a tab |
+| `length` | how long it is, in bytes |
 | `plain`, `markdown`, `unescape`, `inside:TAG`, `attribute:NAME` | from HTML or XML |
 | `list`, `list:PATH`, `count` | of a list |
+| `slug`, `slug:_` | as a piece of an address: `hello-world` |
 | `encode`, `raw` | Addresses are encoded by themselves, `raw` leaves one as it is |
 
 A site that refuses a key leads to the setting for it, and one that was asked too fast is asked again.
