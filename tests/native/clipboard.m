@@ -10,6 +10,8 @@ uint64_t bloodcast_clipboard_ready(int64_t stamp, uint64_t most);
 int64_t bloodcast_clipboard_files(int64_t stamp, uint8_t *out, size_t cap);
 int64_t bloodcast_clipboard_text(int64_t stamp, uint8_t *out, size_t cap);
 int64_t bloodcast_clipboard_picture(int64_t stamp, uint8_t *out, size_t cap);
+uint64_t bloodcast_kept_copy(const uint8_t *name, size_t len);
+uint64_t bloodcast_clipboard_empty(void);
 
 static NSPasteboard *g_board;
 static NSData *g_kept;
@@ -73,12 +75,41 @@ static void copy(NSString *text) {
     [g_board setString:text forType:NSPasteboardTypeString];
 }
 
+static uint64_t kept_copy(NSString *name) {
+    NSData *d = [name dataUsingEncoding:NSUTF8StringEncoding];
+    return bloodcast_kept_copy(d.bytes, d.length);
+}
+
+// What an extension keeps goes on the clipboard only when it is a picture, and in its own folder.
+static void what_is_kept(void) {
+    NSFileManager *files = NSFileManager.defaultManager;
+    NSString *own = [NSTemporaryDirectory() stringByAppendingPathComponent:NSUUID.UUID.UUIDString], *kept = [own stringByAppendingPathComponent:@"kept"];
+    [files createDirectoryAtPath:kept withIntermediateDirectories:YES attributes:nil error:nil];
+    NSBitmapImageRep *made = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL pixelsWide:8 pixelsHigh:5 bitsPerSample:8 samplesPerPixel:4 hasAlpha:YES isPlanar:NO colorSpaceName:NSDeviceRGBColorSpace bytesPerRow:32 bitsPerPixel:32];
+    memset(made.bitmapData, 200, 160);
+    NSData *png = [made representationUsingType:NSBitmapImageFileTypePNG properties:@{}], *gif = [made representationUsingType:NSBitmapImageFileTypeGIF properties:@{}];
+    NSString *(^put)(NSString *, NSData *) = ^(NSString *name, NSData *data) { [data writeToFile:[kept stringByAppendingPathComponent:name] atomically:NO]; return [NSString stringWithFormat:@"%@\n%@", kept, name]; };
+    expect("a picture that is kept is copied as it is", kept_copy(put(@"a.png", png)) == 1 && [[g_board dataForType:NSPasteboardTypePNG] isEqual:png]);
+    expect("one that can move goes as that and as a PNG", kept_copy(put(@"b.gif", gif)) == 1 && [[g_board dataForType:@"com.compuserve.gif"] isEqual:gif] && [NSBitmapImageRep imageRepWithData:[g_board dataForType:NSPasteboardTypePNG]].pixelsWide == 8);
+    copy(@"mine");
+    [png writeToFile:[own stringByAppendingPathComponent:@"other.png"] atomically:NO];
+    symlink("../other.png", [kept stringByAppendingPathComponent:@"link.png"].fileSystemRepresentation);
+    link([own stringByAppendingPathComponent:@"other.png"].fileSystemRepresentation, [kept stringByAppendingPathComponent:@"hard.png"].fileSystemRepresentation);
+    NSString *(^named)(NSString *) = ^(NSString *name) { return [NSString stringWithFormat:@"%@\n%@", kept, name]; };
+    bool none = !kept_copy(put(@"c.png", [@"a text and no picture, though it says that it is one" dataUsingEncoding:NSUTF8StringEncoding])) && !kept_copy(put(@"d.png", [png subdataWithRange:NSMakeRange(0, 20)])) && !kept_copy(@"") && !kept_copy(named(@"none.png"));
+    expect("what is no picture is not", none && [[g_board stringForType:NSPasteboardTypeString] isEqual:@"mine"]);
+    expect("nor is one from elsewhere", !kept_copy(named(@"link.png")) && !kept_copy(named(@"hard.png")) && !kept_copy(named(@"../other.png")) && [[g_board stringForType:NSPasteboardTypeString] isEqual:@"mine"]);
+    expect("nothing is left on an empty clipboard", bloodcast_clipboard_empty() == 1 && !g_board.pasteboardItems.count);
+    [files removeItemAtPath:own error:nil];
+}
+
 int main(int count, char **args) {
     @autoreleasepool {
         if (count > 1) return promise(args[1]);
         g_board = [NSPasteboard pasteboardWithUniqueName];
         class_replaceMethod(object_getClass(NSPasteboard.class), @selector(generalPasteboard), (IMP)made_up, "@@:");
 
+        what_is_kept();
         copy(@"one");
         expect("a text is read", ready(1000) == 1 && [took(bloodcast_clipboard_files) isEqual:@""] && [took(bloodcast_clipboard_text) isEqual:@"one"]);
         expect("a text is handed over once", [took(bloodcast_clipboard_text) isEqual:@"-1"]);

@@ -4,6 +4,7 @@ namespace bloodcast
 
 /// Time to draw one, for what glides to its place.
 const LOOK_NS: u64 = 40000000u64
+const PICTURES_NS: u64 = 1500000000u64
 
 /// The looks to take, a name and a text each.
 fn looks_in(dir: str) -> Vec<(str, str)> needs { std.sys.Fs } {
@@ -32,6 +33,8 @@ fn check_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.Windo
     let now = std.sys.Clock.now()
     c.turns += 1u64
     if now < c.due || c.turns < 3u64 { return }
+    // Pictures are read beside, and one that does not come is not waited for.
+    if s.extending.told.rows.any(|r| r.picture.len() > 0u64) && now < c.due + PICTURES_NS && seen_art(s).any(|a| !s.art.has(a)) { return }
     c.turns = 0u64
     c.due = now + LOOK_NS
     take_look(mut c, p, mut s)
@@ -44,7 +47,7 @@ fn end_check(mut c: SelfCheck, p: PaletteWindow) needs { ui.WindowHost } {
 }
 
 /// Show one, and save the one before it.
-fn take_look(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native, std.sys.Stdio } {
+fn take_look(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native, std.sys.Stdio, std.sys.Env } {
     if c.step == 0u64 { c.failed += 1u64 } else { save_palette(mut c, s, p, c.looks[c.step - 1u64].0) }
     if c.step >= c.looks.len() {
         end_check(mut c, p)
@@ -61,6 +64,8 @@ fn take_look(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.Window
     let command = said_after(head, "look")
     let value = said_after(head, "value")
     update(mut s, .SetMode(.All))
+    // There are the pictures, as if they were in the folder of the extension.
+    s.own_dir = std.sys.Env.var("BLOODCAST_LOOKS_OWN") ?? ""
     for x in mut e.settings { if x.must && x.value.len() == 0u64 { x.value = "yes" } }
     s.extensions = [e.clone()]
     let title = if e.commands.find_index(|x| x.id == command) is .Some(at) { e.commands[at].name.clone() } else { e.name.clone() }

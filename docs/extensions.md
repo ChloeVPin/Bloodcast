@@ -36,18 +36,50 @@ live
 | --- | --- |
 | `icon SIGN` | The name of a sign of Bloodcast, or a drawing of its own: the path of an SVG of 16 by 16, such as `M3 8h10M8 3v10`, drawn with a line of 1.5 and round ends. Only `M L H V C A Z`, small or large, and round arcs |
 | `kind WORD` | Where it stands in the marketplace: `text`, `code`, `tools`, `colors`, `apps`, `web`, `files`, `images` or `audio`. Before the first setting and command |
-| `needs internet HOST` | Bloodcast may ask this site for it. `*.example.org` stands for all below it, `{ID}` for the site in a setting. A program on the same computer is `http://localhost:8765` |
+| `needs internet HOST` | Bloodcast may ask this site for it. `*.example.org` stands for all below it, `{ID}` for the site in a setting, `{typed}` for one that the user [types](#what-the-user-allows). A program on the same computer is `http://localhost:8765` |
 | `needs folder PATH` | It may read what is in there. `~` is the home folder. `needs folder PATH write` lets it change things too |
 | `needs tool NAME` | Bloodcast may run this command line tool for it |
 | `needs app NAME` | Bloodcast may tell this app something for it, in AppleScript. Only on a Mac |
-| `needs clipboard`, `needs selection` | It is told what was copied last, or what is selected in the app in front |
-| `setting ID Title` | Something to fill in. Then `about`, `start VALUE`, `link URL` to where it is found, `must`, and `kind text`, `secret`, `switch`, `site`, `folder` or `choice` with lines `choice VALUE Title` |
+| `needs clipboard`, `needs selection` | It is told what was copied last, or what is selected in the app in front: a text, or files in Finder |
+| `setting ID Title` | Something to fill in. Then `about`, `start VALUE`, `link URL` to where it is found, `must`, and `kind text`, `secret`, `switch`, `site`, `folder`, `file`, `app`, `browser`, `long` for several lines, [`account`](#signing-in) or `choice` with lines `choice VALUE Title` |
 | `command ID Title` | One thing to find in the search. Then `about`, `words`, `icon`, `hint` |
 | `live` | It makes its rows from what is typed. Without it Bloodcast narrows them down |
 | `quiet` | It has nothing to show: Return does it, with the search closed |
+| `every 30`, `every 09:00` | It runs by itself, every so many minutes, from 5 to 10080, or once a day. [Off](#by-itself) until the user turns it on |
 | `filter VALUE Title` | A choice beside the search field. The first one is chosen at the start |
 
 What a setting with `must` is about is asked before the program runs for the first time. All of them stand behind **Settings** in its menu. They are kept in `settings.txt` beside it, a secret in `~/.bloodcast/secrets/ID.txt`, which only the user can read.
+
+## Signing in
+
+A setting of `kind account` signs in with the browser, by OAuth 2 with PKCE.
+
+```
+needs internet api.example.com
+setting account Example Account
+kind account
+sign-in https://accounts.example.com/authorize
+tokens https://api.example.com/token
+scopes calendar.read
+extra access_type=offline
+who https://api.example.com/me user.email
+link https://console.example.com/apps
+must
+```
+
+| Line | |
+| --- | --- |
+| `sign-in URL`, `tokens URL` | The page where one signs in, and the address that hands out tokens. The extension needs the site of the second. `{ID}/authorize` begins with the site in a setting |
+| `scopes TEXT` | What it may do there. More lines are joined with a space |
+| `client ID`, `client-secret TEXT` | Of the app that is registered there. Without `client` the user is asked for one, found at `link`. `client-secret` alone asks for a secret too |
+| `extra NAME=VALUE` | Something else that the page wants to be told |
+| `port N` | For a service that takes only one exact address. Without it any free port will do |
+| `basic` | The token address wants the client in a header |
+| `who URL PATH` | Where it says who signed in. Not needed when an `id_token` comes along |
+
+Register `http://127.0.0.1/signin` there as the address that it leads back to, with `:N` behind `127.0.0.1` for a `port`.
+
+`{secret:account}` in a request is the token, for the sites that the extension needs. Bloodcast renews it before it runs out, and once when a site answers 401. The program sees neither. **Sign Out** in the menu forgets it on this computer. The service still lists the app until it is removed there.
 
 ## What it is asked
 
@@ -55,12 +87,16 @@ What a setting with `must` is about is asked before the program runs for the fir
 
 Its input is a list of parts, each after a line with its length in bytes. One that failed is only a line: `-404` for the error of a site, and `-1` for everything else. The first are facts, a line each. The others answer what it wanted, in the order in which it did.
 
+With `refusals` among what it wants, `-422 LENGTH` has what the site said behind it, at most 64 KB. With `answer-header`, ` headers LENGTH` at the end of the line is the length of those that come first, a line `name value` each. What it sent of a secret is taken out of both, and a site that refuses the secret itself with 401 is not quoted.
+
 | Fact | |
 | --- | --- |
 | `set ID VALUE` | A setting. Of a secret only that it is there: `set token yes` |
 | `filter VALUE` | The choice beside the search field |
 | `answer ID TEXT` | What was said to a question |
-| `clipboard TEXT`, `selection TEXT` | If it needs them |
+| `clipboard TEXT`, `selection TEXT`, `file PATH` | If it needs them. A `file` for each one that is selected |
+| `more VALUE` | The [next page](#what-it-answers) is wanted, and only that |
+| `every yes` | It runs by itself |
 | `now SECONDS`, `zone SECONDS`, `language de`, `home PATH`, `system macos` | |
 
 ## What it answers
@@ -72,9 +108,10 @@ Its input is a list of parts, each after a line with its length in bytes. One th
 | `beside` | What it is, right behind the name, as long as there is room |
 | `note`, `words` | What one compares, at its end: a number, a date, a state. And more words that find it |
 | `icon SIGN` | As in `about.txt`, or a color such as `#c8152f`. A state is a sign in a color: `icon dot #30a46c`, `icon check #30a46c` |
-| `picture URL` | A picture in place of the sign, from a site that it needs or a file in `kept/` |
+| `picture URL` | A picture in place of the sign, from a site that it needs or a file in `kept/`. An SVG in one color gets the color of Bloodcast's signs |
 | `tiles` | Before the first row: they stand beside each other, with their pictures |
 | `again SECONDS` | Ask again while they are on screen |
+| `more VALUE` | There is a next page. Near the end of the rows it is asked for the same again, with the fact `more VALUE`, and its rows go behind the others |
 | `nothing TEXT` | What stands there when there are no rows |
 | `say TEXT` | Said once at the bottom |
 
@@ -83,6 +120,10 @@ Its input is a list of parts, each after a line with its length in bytes. One th
 | Word | |
 | --- | --- |
 | `copy`, `paste`, `open`, `show` | Copy, paste into the app in front, open an address, file or app, show a file in its folder. A row without any copies its title |
+| `with APP` | After `open`: in this app. Only one that the user chose, in a setting or a question of `kind app` or `browser`, or one that it names with `needs app`. Else it opens as usual |
+| `copy-picture FILE` | Copy a picture in `kept/`, at most 4 MB |
+| `clear-clipboard` | Empty the clipboard. The user is asked first |
+| `remind SECONDS NAME` | An alarm for this time, in seconds since 1970 |
 | `copy-secret TEXT` | Copy a password or the like: it stays out of the clipboard history, and other apps are told so |
 | `go VALUE` | Another list: it is asked for rows with `VALUE` |
 | `page TEXT` | A page to read. `#` and `##` are headings, `-` a list, and code, bold and links as in Markdown |
@@ -92,17 +133,35 @@ Its input is a list of parts, each after a line with its length in bytes. One th
 
 **A page** in place of rows: `page TEXT`, and then what can be done with it.
 
-**After `do`,** and for a `quiet` command: `copy`, `paste`, `open` and `show` are done at once, `say` tells how it went.
+**After `do`,** and for a `quiet` command: `copy`, `paste`, `open`, `show`, `copy-picture`, `clear-clipboard` and `remind` are done at once, `say` tells how it went.
 
 **What it wants first.** It can't reach anything by itself, so it prints what it wants, ends, and is started again with all that came so far. At most 6 at once and 8 times in a row. What it says beside that is not looked at.
 
 | Word | |
 | --- | --- |
 | `fetch URL` | Then `method` (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `REPORT` or `PROPFIND`), `header Name: value`, `body TEXT`. `save NAME` keeps the answer as a file in `kept/`. At most 4 MB, encrypted unless it goes to this computer or a device that the user set, and never from another site than the one named |
+| `answer-header NAME` | Under `fetch`: this header of the answer too, such as `link` or `x-ratelimit-reset`. At most 10 |
+| `refusals` | Anywhere: what a site says when it refuses |
+| `send FILE` | Under `fetch`: this file is the body |
+| `part NAME TEXT`, `attach NAME FILE` | Under `fetch`: a form with texts and files, at most 20 |
 | `run TOOL` | Then a line `with TEXT` for each part, and `input TEXT` |
 | `script TEXT` | AppleScript for an app that it needs |
 
+A file that is sent has at most 100 MB. It lies in a folder that the extension needs, in `kept/`, or the user chose it: as the answer to a question of `kind file`, in a setting of that kind, or by selecting it in Finder. A link in its place is refused. The program can't choose one for the user, and sees only its path.
+
 `{secret:ID}` in an address, header or body becomes the secret, `{base64:TEXT}` its TEXT in Base64, and `{sha256:TEXT}` a hash in hexadecimal. `{hmac-sha256:KEY|TEXT}` signs TEXT. Both know `sha1` and `sha512` too, and there is `{md5:TEXT}`. `{bytes64:HEX}` turns a hash into Base64, `{encode:TEXT}` is for an address, and a KEY that begins with `hex:` is one in hexadecimal. The program never sees a secret, and one only goes to a site that the extension needs.
+
+## What the user allows
+
+`needs internet {typed}` is for an extension that asks an address which the user typed, such as one that tests requests. Before the first request to each site Bloodcast asks whether to contact it. It asks only after the user did something, so such a command leads there with `go` or `do`, and not while somebody types. No secret goes to such a site.
+
+A device in the same network that has made its own certificate is shown once: "Nobody vouches for this device. Is it yours?" From then on only that certificate will do. A changed one is refused, until the user forgets the old one.
+
+**Forget Allowed Addresses** in the menu takes all of it back.
+
+## By itself
+
+A command with `every` can run while the search is closed. The user turns that on in its menu, with **Run in the Background**. It is asked `run do COMMAND`, with the fact `every yes`, and hears nothing of the clipboard or the selection. Only `say TEXT` counts, which comes as a notification: say something only when there is news, and note in `kept/` what was said. A site that the user has yet to allow is not asked.
 
 ## The lock
 

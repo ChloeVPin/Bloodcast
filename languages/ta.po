@@ -531,6 +531,19 @@ msgstr "நவம்பர்"
 msgid "of December"
 msgstr "டிசம்பர்"
 
+#. What has to be filled in before one can sign in, as settings that stand before the account. Their names have a dot, which no other name can have: the program is never told them, and can't ask for them to be filled in anywhere.
+#. {1} is a name or a text of the user’s, left as it is: comes_back(x.account.port)
+msgid "Register an app there that leads back to {1}"
+msgstr "{1}க்குத் திரும்பக் கொண்டுவரும் செயலியை அங்கே பதிவு செய்யவும்"
+
+#. What has to be filled in before one can sign in, as settings that stand before the account. Their names have a dot, which no other name can have: the program is never told them, and can't ask for them to be filled in anywhere.
+msgid "Client ID"
+msgstr "கிளையன்ட் ID"
+
+#. What has to be filled in before one can sign in, as settings that stand before the account. Their names have a dot, which no other name can have: the program is never told them, and can't ask for them to be filled in anywhere.
+msgid "Client Secret"
+msgstr "கிளையன்ட் ரகசியம்"
+
 #. Take what commands print since the last turn, and see which have ended.
 #, fuzzy
 msgid "Could not copy it. Try again"
@@ -1550,7 +1563,7 @@ msgstr "காட்சிகள்"
 msgid "Could not be saved. What you typed is still here"
 msgstr "சேமிக்க முடியவில்லை. நீங்கள் எழுதியது இன்னும் இங்கே உள்ளது"
 
-#. Do what the user did. `cell` is how far one letter goes, as only what draws it knows.
+#. Do what the user did. `cell` is how far one letter goes.
 #, fuzzy
 msgid "Commands and links"
 msgstr "கட்டளைகளும் இணைப்புகளும்"
@@ -1793,6 +1806,28 @@ msgstr "உரையைப் படிக்கத் தயாராகிற�
 msgid "Reading text, {1} left"
 msgstr "உரையைப் படிக்கிறது, மீதம் {1}"
 
+#. For the menu of an extension.
+msgid "Stop Running in the Background"
+msgstr "பின்னணியில் இயக்குவதை நிறுத்து"
+
+#. For the menu of an extension.
+msgid "Run in the Background"
+msgstr "பின்னணியில் இயக்கு"
+
+#. Turn it on or off, once that was chosen.
+msgid "It runs in the background now"
+msgstr "இப்போது பின்னணியில் இயங்குகிறது"
+
+#. Turn it on or off, once that was chosen.
+msgid "It runs only when you open it"
+msgstr "நீங்கள் திறக்கும்போது மட்டும் இயங்கும்"
+
+#. Turn it on or off, once that was chosen.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "{1} கோப்புறையில் சேமிக்க முடியவில்லை"
+
 #. A heading for examples of what can be typed: sums, units, dates
 #, fuzzy
 msgid "Answers"
@@ -1998,6 +2033,11 @@ msgstr "Bloodcast வழிகாட்டி"
 msgid "Everything it can do, on GitHub"
 msgstr "இதில் செய்யக்கூடிய அனைத்தும், GitHub-இல்"
 
+#. Read `many` more. Whether that were the last ones.
+#. {1} is a name or a text of the user’s, left as it is: head_of(name, 60u64)
+msgid "The extension “{1}” can’t be used"
+msgstr "“{1}” நீட்டிப்பைப் பயன்படுத்த முடியவில்லை"
+
 #. End a menu with the way to the settings of the extension that `p` is in, if it has any.
 #, fuzzy
 msgid "Settings"
@@ -2017,12 +2057,6 @@ msgstr "அகற்று"
 msgid "Get it at {1}"
 msgstr "{1} இல் பெறு"
 
-#. Keep what was answered, and use it from now on.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not save to {1}"
-msgstr "{1} கோப்புறையில் சேமிக்க முடியவில்லை"
-
 #. A key that goes to the next part of the notes
 #, fuzzy
 msgid "Next Part"
@@ -2039,7 +2073,15 @@ msgstr "கோப்புறைகள்"
 msgid "Could not finish with “{1}”"
 msgstr "“{1}” செயலை முடிக்க முடியவில்லை"
 
-#. The commands of all extensions.
+#. What `act` is called where the extension gives it no name.
+msgid "Clear Clipboard"
+msgstr "கிளிப்போர்டை அழி"
+
+#. What `act` is called where the extension gives it no name.
+msgid "Remind Me"
+msgstr "எனக்கு நினைவூட்டு"
+
+#. The commands of extensions that fit, the best of them, or with `every` all.
 msgid "Extension"
 msgstr "நீட்டிப்பு"
 
@@ -2056,11 +2098,6 @@ msgstr "முடிவுகள் இல்லை"
 #, fuzzy
 msgid "Nothing here matches “{1}”"
 msgstr "இங்கே எதுவும் “{1}” உடன் பொருந்தவில்லை"
-
-#. Load the extensions that are there. What is not whole adds a line to `problems`.
-#. {1} is a name or a text of the user’s, left as it is: head_of(e.name, 60u64)
-msgid "The extension “{1}” can’t be used"
-msgstr "“{1}” நீட்டிப்பைப் பயன்படுத்த முடியவில்லை"
 
 #. Ask for the new name of the file at `path`, beginning with the one it has.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(path), 40u64)
@@ -2631,6 +2668,11 @@ msgstr "இந்தக் குறிப்புகள் Bloodcast உடன
 msgid "What’s New in {1}"
 msgstr "{1} பதிப்பில் புதியவை"
 
+#. A key that goes back
+#, fuzzy
+msgid "Go Back"
+msgstr "பின்செல்"
+
 #. Rows for the found files. Until the answer to the newest letters or filter comes, those that no longer fit are left out, so that Return never opens one of them.
 #, fuzzy
 msgid "Recent"
@@ -2800,9 +2842,12 @@ msgid "Read the clipboard"
 msgstr "கிளிப்போர்டைப் படிக்க"
 
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
-#, fuzzy
-msgid "Read selected text"
-msgstr "தேர்ந்தெடுத்த உரையைப் படிக்க"
+msgid "Read what is selected"
+msgstr "தேர்ந்தெடுத்ததைப் படித்தல்"
+
+#. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
+msgid "Contact addresses that you type"
+msgstr "நீங்கள் தட்டச்சு செய்யும் முகவரிகளைத் தொடர்புகொள்வது"
 
 #. The label, sign and exact scope of one permission. Unknown requests cannot be approved.
 #, fuzzy
@@ -2853,17 +2898,18 @@ msgstr "நிறுவப்பட்டவை"
 msgid "Updates"
 msgstr "புதுப்பிப்புகள்"
 
-#. Permission scopes are shown in full. A long path continues on the next row.
 #, fuzzy
 msgid "Update"
 msgstr "புதுப்பி"
 
-#. Permission scopes are shown in full. A long path continues on the next row.
 #, fuzzy
 msgid "Install"
 msgstr "நிறுவு"
 
-#. Permission scopes are shown in full. A long path continues on the next row.
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Sign In"
+msgstr "உள்நுழை"
+
 #, fuzzy
 msgid "Permissions"
 msgstr "அனுமதிகள்"
@@ -3212,6 +3258,16 @@ msgstr "{1} குறிப்பில் சேர்க்கப்பட்�
 msgid "Added"
 msgstr "சேர்க்கப்பட்டது"
 
+#. The menu of the apps that open the file at `path`.
+#, fuzzy
+msgid "No app opens this file"
+msgstr "இந்தக் கோப்பைத் திறக்க எந்தச் செயலியும் இல்லை"
+
+#. The menu of the apps that open the file at `path`.
+#, fuzzy
+msgid "Open With"
+msgstr "இதன் மூலம் திற"
+
 #. The lines about it in the menu of the row at `i`.
 #, fuzzy
 msgid "Move Left"
@@ -3405,11 +3461,6 @@ msgstr "உள்ளே பார்"
 #, fuzzy
 msgid "Open in Terminal"
 msgstr "டெர்மினலில் திற"
-
-#. Open the actions for the selected result, its main action first.
-#, fuzzy
-msgid "Open With"
-msgstr "இதன் மூலம் திற"
 
 #. The macOS feature that previews a file: use the name that macOS gives it
 #, fuzzy
@@ -3719,11 +3770,6 @@ msgstr "முன்பு பயன்படுத்தியது மறக�
 
 #. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
 #, fuzzy
-msgid "No app opens this file"
-msgstr "இந்தக் கோப்பைத் திறக்க எந்தச் செயலியும் இல்லை"
-
-#. Apply one message to the palette state. This is pure: side effects are recorded in `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`, `state.changed`, `state.binding_edits` and `state.pane`.
-#, fuzzy
 msgid "Image {1} × {2}"
 msgstr "படம் {1} × {2}"
 
@@ -3776,6 +3822,32 @@ msgstr "அளவு"
 #, fuzzy
 msgid "Close Preview"
 msgstr "முன்னோட்டத்தை மூடு"
+
+#. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
+msgid "Nobody vouches for this device. Is it yours?"
+msgstr "இந்தச் சாதனத்திற்கு யாரும் உறுதியளிக்கவில்லை. இது உங்களுடையதா?"
+
+#. Ask whether the extension of `t` may go on with `host`. It waits for that. Returns false when nobody can be asked.
+msgid "Do you want to contact this address?"
+msgstr "இந்த முகவரியைத் தொடர்புகொள்ள வேண்டுமா?"
+
+#. For the menu of an extension.
+msgid "Forget Allowed Addresses"
+msgstr "அனுமதித்த முகவரிகளை மற"
+
+#. Forget what was allowed, once that was chosen.
+msgid "Allowed addresses forgotten"
+msgstr "அனுமதித்த முகவரிகள் மறக்கப்பட்டன"
+
+#. Go on with what `t` asked for, once the user has answered or left the question.
+#. {1} is a name or a text of the user’s, left as it is: host
+msgid "You did not allow {1}"
+msgstr "நீங்கள் {1} ஐ அனுமதிக்கவில்லை"
+
+#. Whether a device that `t` asked has a certificate that has to be allowed first, or is another one than it was.
+#. {1} is a name or a text of the user’s, left as it is: host
+msgid "The certificate of {1} has changed"
+msgstr "{1} இன் சான்றிதழ் மாறிவிட்டது"
 
 #. Put the volume that `typed` says in the place of the few that are always there.
 #, fuzzy
@@ -5026,6 +5098,67 @@ msgstr "தொடர்"
 msgid "Run a Command"
 msgstr "கட்டளையை இயக்கு"
 
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Waiting for your browser"
+msgstr "உங்கள் உலாவிக்காகக் காத்திருக்கிறது"
+
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Open the Page Again"
+msgstr "பக்கத்தை மீண்டும் திற"
+
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Sign In Again"
+msgstr "மீண்டும் உள்நுழை"
+
+#. What there is to choose for an account: to sign in, to go on, or to sign out again.
+msgid "Sign Out"
+msgstr "வெளியேறு"
+
+#. Forget what the account of the extension `id` has.
+msgid "Signed out"
+msgstr "வெளியேறியது"
+
+#. The way out of each account that is signed in to, for the menu of an extension.
+#. {1} is a name or a text of the user’s, left as it is: head_of(x.account.name, 40u64)
+msgid "Sign Out of {1}"
+msgstr "{1} இலிருந்து வெளியேறு"
+
+#. Do the next step of signing in, once it can be done.
+msgid "Signing in was cancelled"
+msgstr "உள்நுழைவு ரத்து செய்யப்பட்டது"
+
+msgid "Fill in the client ID first"
+msgstr "முதலில் கிளையன்ட் ID-ஐ நிரப்பவும்"
+
+msgid "You can close this page"
+msgstr "இந்தப் பக்கத்தை மூடலாம்"
+
+#. {1} is a name or a text of the user’s, left as it is: a.port
+msgid "Another app uses port {1}"
+msgstr "வேறொரு செயலி {1} போர்ட்டைப் பயன்படுத்துகிறது"
+
+msgid "Could not open your browser"
+msgstr "உங்கள் உலாவியைத் திறக்க முடியவில்லை"
+
+msgid "Nobody signed in within 5 minutes"
+msgstr "5 நிமிடங்களில் யாரும் உள்நுழையவில்லை"
+
+msgid "Signing in was refused"
+msgstr "உள்நுழைவு மறுக்கப்பட்டது"
+
+#. {1} is a name or a text of the user’s, left as it is: host_of(address)
+#. {2} is a name or a text of the user’s, left as it is: head_of(one_line(why, 80u64), 80u64)
+msgid "{1} refused it: {2}"
+msgstr "{1} மறுத்தது: {2}"
+
+#. {1} is a name or a text of the user’s, left as it is: host_of(a.tokens)
+msgid "Could not reach {1}"
+msgstr "{1}ஐ அணுக முடியவில்லை"
+
+#. Keep what there is now, and go on where it was asked for.
+msgid "Signed in"
+msgstr "உள்நுழைந்தது"
+
 #. `translate good morning to german`, or without a language into the one of the browser.
 #. {1} is a name or a text of the user’s, left as it is: head_of(text, 40u64)
 #. {2} is words that are translated as well: named
@@ -5919,6 +6052,18 @@ msgstr "GitHub-ஐத் தொடர்புகொள்ள முடியவ
 msgid "You have the latest version"
 msgstr "உங்களிடம் சமீபத்திய பதிப்பு உள்ளது"
 
+msgid "Sending…"
+msgstr "அனுப்புகிறது…"
+
+#. The files to choose from: what is selected and what came last into Downloads, those with what is typed in their name, or what is at the path that is typed. A folder leads to what is in it.
+msgid "Selected"
+msgstr "தேர்ந்தெடுத்தவை"
+
+#. The files to choose from: what is selected and what came last into Downloads, those with what is typed in their name, or what is at the path that is typed. A folder leads to what is in it.
+#, fuzzy
+msgid "Latest downloads"
+msgstr "சமீபத்திய பதிவிறக்கங்கள்"
+
 #. What Return does where nothing is selected, or `""`.
 #, fuzzy
 msgid "Try Again"
@@ -6108,11 +6253,6 @@ msgstr "பதிப்புகள்"
 msgid "Open on GitHub"
 msgstr "GitHub-இல் திற"
 
-#. A key that goes back
-#, fuzzy
-msgid "Go Back"
-msgstr "பின்செல்"
-
 #. A key that goes into the folder
 #, fuzzy
 msgid "Go In"
@@ -6185,15 +6325,15 @@ msgstr "மறைந்த கோப்புகள் மட்டும்"
 msgid "{1}, {2} of {3}"
 msgstr "{1}, {3}-இல் {2}"
 
-#. The folder of the typed path and those in it, each with its section, while the palette asks for a folder.
+#. What is in the folder of the typed path, each with whether it is a folder and with its section: with `files` everything, else that folder and the ones in it.
 #, fuzzy
 msgid "This folder"
 msgstr "இந்தக் கோப்புறை"
 
-#. The newest things in Downloads, or the folder when there are none. `None` when nobody asks for them.
-#, fuzzy
-msgid "Latest downloads"
-msgstr "சமீபத்திய பதிவிறக்கங்கள்"
+#. Whether the account that `t` waited for is signed out now. Then it asks to sign in again in place of going on.
+#. {1} is a name or a text of the user’s, left as it is: e.name
+msgid "Sign in to {1} again"
+msgstr "{1} இல் மீண்டும் உள்நுழையவும்"
 
 #. What its row says beside the name, or `""` when it was not started.
 #. {1} is words that are translated as well: watch_text(w, s.now)
@@ -6241,17 +6381,17 @@ msgstr "ஸ்டாப்வாட்ச் இடைநிறுத்தப�
 msgid "Left Half"
 msgstr "இடது பாதி"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Right Half"
 msgstr "வலது பாதி"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Top Half"
 msgstr "மேல் பாதி"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Bottom Half"
 msgstr "கீழ் பாதி"
@@ -6266,17 +6406,17 @@ msgstr "நடுப் பாதி"
 msgid "Maximize"
 msgstr "பெரிதாக்கு"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Almost Maximize"
 msgstr "கிட்டத்தட்ட பெரிதாக்கு"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Maximize Height"
 msgstr "உயரத்தைப் பெரிதாக்கு"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Maximize Width"
 msgstr "அகலத்தைப் பெரிதாக்கு"
@@ -6291,12 +6431,12 @@ msgstr "நடுவில் வை"
 msgid "Restore"
 msgstr "முந்தைய நிலைக்கு மாற்று"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Make Larger"
 msgstr "அளவைக் கூட்டு"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Make Smaller"
 msgstr "அளவைக் குறை"
@@ -6306,27 +6446,27 @@ msgstr "அளவைக் குறை"
 msgid "Next Display"
 msgstr "அடுத்த திரை"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Previous Display"
 msgstr "முந்தைய திரை"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Top Left Quarter"
 msgstr "மேல் இடது கால் பகுதி"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Top Right Quarter"
 msgstr "மேல் வலது கால் பகுதி"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Bottom Left Quarter"
 msgstr "கீழ் இடது கால் பகுதி"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Bottom Right Quarter"
 msgstr "கீழ் வலது கால் பகுதி"
@@ -6336,12 +6476,12 @@ msgstr "கீழ் வலது கால் பகுதி"
 msgid "First Third"
 msgstr "மூன்றில் முதல் பங்கு"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Center Third"
 msgstr "மூன்றில் நடுப் பங்கு"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Last Third"
 msgstr "மூன்றில் கடைசிப் பங்கு"
@@ -6351,12 +6491,12 @@ msgstr "மூன்றில் கடைசிப் பங்கு"
 msgid "First Two Thirds"
 msgstr "மூன்றில் முதல் இரு பங்குகள்"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Center Two Thirds"
 msgstr "மூன்றில் நடு இரு பங்குகள்"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Last Two Thirds"
 msgstr "மூன்றில் கடைசி இரு பங்குகள்"
@@ -6366,22 +6506,22 @@ msgstr "மூன்றில் கடைசி இரு பங்குகள
 msgid "First Fourth"
 msgstr "நான்கில் முதல் பங்கு"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Second Fourth"
 msgstr "நான்கில் இரண்டாம் பங்கு"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Third Fourth"
 msgstr "நான்கில் மூன்றாம் பங்கு"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Last Fourth"
 msgstr "நான்கில் கடைசிப் பங்கு"
 
-#. Every command: what it does, its name and its symbol.
+#. Every command: what it does, its name, its symbol, and what else people call it, besides what all of them are found by.
 #, fuzzy
 msgid "Toggle Full Screen"
 msgstr "முழுத்திரையை ஆன்/ஆஃப் செய்"

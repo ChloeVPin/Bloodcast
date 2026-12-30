@@ -22,6 +22,8 @@ pub enum Then {
     CopyTo
     /// Keep the answers as settings of an extension.
     SetUp
+    /// Let an extension contact what it asked for (permits.blood).
+    Permit
 }
 
 @derive(Eq)
@@ -85,7 +87,7 @@ pub fn use_filled(t: Template, text: str, home: str) -> Action {
         .Paste => .Paste(text.clone())
         .Copy => .Copy(if t.into is .Link | .Path { open_target(text, home) } else { text.clone() })
         .Run => .RunShell(Shell { name: t.name.clone(), command: text.clone(), users: true, printed: t.printed })
-        .Save | .SaveLink | .SaveCommand | .MakeScript | .SaveNote | .Rename | .MoveTo | .CopyTo | .SetUp => .None
+        .Save | .SaveLink | .SaveCommand | .MakeScript | .SaveNote | .Rename | .MoveTo | .CopyTo | .SetUp | .Permit => .None
     }
 }
 
@@ -161,6 +163,7 @@ pub fn take_answer(mut s: State, answer: str) -> Option<str> {
     if !is_asking(s) || is_last(s) { return .None }
     let key = question(s).key
     s.asking.what.answers.push((key, answer.clone()))
+    begin_long(mut s, .None)
     let next = question(s).key
     let at = s.asking.left.find_index(|a| a.0 == next)?
     let said = s.asking.left[at].1.clone()
@@ -172,6 +175,11 @@ pub fn take_answer(mut s: State, answer: str) -> Option<str> {
 /// Put what was said at the question on screen into its field.
 priv fn put_back(mut s: State, said: str) {
     let q = question(s)
+    if asks_long(s) {
+        begin_long(mut s, .Some(said.clone()))
+        s.query = ""
+        return
+    }
     // A choice is made from the list, which this would narrow.
     s.query = if q.choices.len() > 0u64 || said == "\0" || q.otherwise == .Some(said.clone()) { "" } else { said.clone() }
 }
@@ -192,12 +200,12 @@ pub fn ask_again(mut s: State) -> Option<str> {
 pub fn tab_stays(mut s: State, back: bool) -> bool {
     if is_reading(s) { log_next(mut s, back) }
     if is_reading(s) || is_showing(s) { return true }
-    if !is_asking(s) || (asks_folder(s) && (is_walking(s) || walked_to(s, back) is .Some(_))) { return false }
+    if !is_asking(s) || (asks_path(s) && (is_walking(s) || walked_to(s, back) is .Some(_))) { return false }
     if !is_extending(s) && s.asking.questions.len() == 1u64 && s.query.len() == 0u64 { return false }
     if back {
         if s.asking.what.answers.len() == 0u64 { return true }
         let q = question(s)
-        let stands = if q.choices.len() == 0u64 { s.query.clone() } else if s.results.get_cloned(s.sel) is .Some(r) { r.title } else { "" }
+        let stands = if asks_long(s) { s.extending.view.long.text.clone() } else if q.choices.len() == 0u64 { s.query.clone() } else if s.results.get_cloned(s.sel) is .Some(r) { r.title } else { "" }
         if stands.len() > 0u64 { s.asking.left.push((q.key, stands)) }
         update(mut s, .Back)
     } else if !is_last(s) { update(mut s, .ActivateSelected) }
@@ -237,10 +245,15 @@ priv fn asking_section(s: State) -> str {
 priv fn answers_for(s: State, typed: str) -> Vec<ResultItem> {
     if s.asking.what.then is .Rename { return rename_rows(s, typed) }
     if asks_folder(s) { return folder_answers(s, typed) }
+    if asks_file(s) { return file_answers(s, typed) }
     let out: Vec<ResultItem> = []
     let q = question(s)
     let name = s.asking.what.name.clone()
     let section = asking_section(s)
+    if q.kind == "account" { return account_rows(s, section) }
+    if asks_app(s) { return app_answers(s, typed, section) }
+    if asks_long(s) { return long_answer(s, section) }
+    if asks_permit(s) { return permit_rows(s, section) }
     if q.kind == "secret" && s.query.len() == 0u64 && q.otherwise == .Some("") { return secret_answers(q, section) }
     if q.kind == "secret" {
         let value = if s.query.len() == 0u64 { q.otherwise.clone() ?? "" } else { s.query.clone() }
@@ -320,6 +333,8 @@ pub fn asking_problem(s: State) -> str { if is_asking(s) && s.asking.what.then i
 /// What Return does with `answer`.
 pub fn answer_label(s: State, answer: Action) -> str {
     if answer is .Open(_) { return "Open" }
+    if account_question(s) { return account_label(answer) }
+    if asks_file(s) && answer is .Answer(a) && a.starts_with("\0") { return "Open" }
     if !is_last(s) { return "Next" }
     match s.asking.what.then {
         .Open => if question(s).name == "query" || question(s).name.len() == 0u64 { "Search" } else { "Open" }
@@ -333,5 +348,6 @@ pub fn answer_label(s: State, answer: Action) -> str {
         .MoveTo => "Move"
         .CopyTo => "Copy"
         .SetUp => "Save"
+        .Permit => permit_label(answer)
     }
 }

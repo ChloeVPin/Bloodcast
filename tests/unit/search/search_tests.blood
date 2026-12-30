@@ -1,7 +1,7 @@
 namespace bloodcast
 
-/// How well `query` matches a name alone.
-fn score(query: str, name: str) -> i64 { best_score(query, name, "") }
+/// How well what is typed fits a name, both as they are written.
+fn score(query: str, text: str) -> i64 { score_plain(plain(query.trim()), plain(text)) }
 
 test "exact match beats prefix and is case-insensitive" {
     let exact = score("safari", "Safari")

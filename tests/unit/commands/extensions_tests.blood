@@ -133,3 +133,26 @@ test "a secret that an extension copies stays out of the history" {
     remember_copy(mut s, "birch 7")
     assert s.clipboard.len() == 1u64 && is_hidden(s, "birch 7") && !is_hidden(s, "")
 }
+
+test "a command that lacks a letter of what is typed is passed over, and one with other letters is not" {
+    assert letters_in("Zoo 9") == letters_in("9 zoo!")
+    assert (letters_in("Trees of the world") & letters_in("tow")) == letters_in("tow")
+    assert (letters_in("Trees") & letters_in("trex")) != letters_in("trex")
+    assert letters_in("Wörter") == ALL_LETTERS
+}
+
+test "of thousands of commands the best are shown, and what is used is always listed" {
+    let s = State {}
+    for i in 0..700 { if read_extension("e$i", "name Tree $i\ncommand a Grow Tree $i\ncommand b Water $i\n") is .Some(e) { s.extensions.push(e) } }
+    s.query = "grow tree 699"
+    rebuild(mut s)
+    assert s.results[0].title == "Grow Tree 699"
+    s.query = "tree"
+    rebuild(mut s)
+    assert s.results.len() > 50u64 && s.results.len() < 200u64
+    s.query = ""
+    s.favorites.push("ext:e699/b")
+    rebuild(mut s)
+    assert s.results.any(|r| r.title == "Water 699")
+    assert find_target(s, "ext:e698/a") is .Some(_)
+}

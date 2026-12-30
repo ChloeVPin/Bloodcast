@@ -61,6 +61,9 @@ pub enum Action {
     /// The same for a copied picture, by its number, and for a file.
     CopyPicture(u64)
     PastePicture(u64)
+    /// A picture that an extension keeps: its folder, and the name in it after a line feed.
+    CopyKept(str)
+    EmptyClipboard
     /// Files, with the path of each on a line.
     CopyFile(str)
     PasteFile(str)
@@ -615,7 +618,7 @@ priv fn add_all(mut out: Vec<ResultItem>, s: State, f: Search, every: bool) {
     if every || s.prefs.commands {
         add_commands(mut out, s, f)
         add_scripts(mut out, s, f)
-        add_extensions(mut out, s, f)
+        add_extensions(mut out, s, f, every)
     }
     if every || s.prefs.shortcuts { add_shortcuts(mut out, s, f) }
     add_builtin(mut out, s, f)
