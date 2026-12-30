@@ -88,7 +88,7 @@ pub fn never_offered(id: str, need: str) -> bool {
 /// The sites that the secret or the account in `x` belongs to: those that it names, or the only one that `e` needs.
 pub fn sites_of(e: Extension, x: ExtensionSetting) -> Vec<str> {
     if x.sites.len() > 0u64 { return x.sites.clone() }
-    let all = [n[9u64..].clone() for n in e.needs if n.starts_with("internet ")]
+    let all = [word_and_text(n).1.clone() for n in e.needs if n.starts_with("internet ") || n.starts_with("talk ")]
     if all.len() == 1u64 { all } else { [] }
 }
 
@@ -99,10 +99,17 @@ pub fn may_tell(e: Extension, id: str, url: str) -> bool {
     may_ask(e, url) && sites_of(e, e.settings[at]).any(|site| site_fits(e, site, host))
 }
 
+/// Whether it may be told to who is at `address`, on a line that stays open (lines.blood).
+pub fn may_say(e: Extension, id: str, address: str) -> bool {
+    let .Some(at) = e.settings.find_index(|x| x.id == id) else { return false }
+    let .Some(to) = line_to(address) else { return false }
+    may_talk(e, address) && sites_of(e, e.settings[at]).any(|site| named_line(e, site) is .Some(whom) && whom.0 == to.0 && whom.1 == to.1)
+}
+
 /// Whether `{secret:ID}` stands in `w`. It may be deep within something that is worked out.
 pub fn names_secret(w: Want, id: str) -> bool {
     let sign = "{secret:$id}"
-    w.kind is .Fetch && (w.what.contains(sign) || w.body.contains(sign) || w.with.any(|h| h.contains(sign)) || w.parts.any(|p| p.text.contains(sign)))
+    w.kind is .Fetch | .Line && (w.what.contains(sign) || w.body.contains(sign) || w.with.any(|h| h.contains(sign)) || w.parts.any(|p| p.text.contains(sign)))
 }
 
 /// `w` with its `secrets`, pairs of a name and a value, or `None` when one would go to a site that it does not belong to. Only what
@@ -110,10 +117,10 @@ pub fn names_secret(w: Want, id: str) -> bool {
 pub fn filled_want(e: Extension, w: Want, secrets: Vec<(str, str)>) -> Option<Want> {
     // What was typed just now goes to a tool that needs it. The program does not see it on the way.
     if w.kind is .Tool { return .Some(Want { body: with_secrets(w.body, [p.clone() for p in secrets if p.0.starts_with(ANSWERED)]), ..w.clone() }) }
-    if !(w.kind is .Fetch) { return .Some(w.clone()) }
+    if !(w.kind is .Fetch | .Line) { return .Some(w.clone()) }
     let known = [p.clone() for p in secrets if !is_inner(p.0) && e.settings.any(|x| x.id == p.0 && (x.kind is "secret" | "account"))]
     let out = Want { what: with_secrets(w.what, known), with: [with_secrets(h, known) for h in w.with], body: with_secrets(w.body, if is_json_body(w.body) { [(p.0.clone(), if p.0.starts_with(ANSWERED) { json_letters(p.1) } else { p.1.clone() }) for p in known] } else { known }), parts: [Part { text: with_secrets(p.text, known), ..p.clone() } for p in w.parts], ..w.clone() }
-    if known.any(|p| names_secret(w, p.0) && !may_tell(e, p.0, out.what)) { .None } else { .Some(out) }
+    if known.any(|p| names_secret(w, p.0) && !(if w.kind is .Line { may_say(e, p.0, out.what) } else { may_tell(e, p.0, out.what) })) { .None } else { .Some(out) }
 }
 
 /// What the name of an answer begins with that is a secret. No setting can be called so.
@@ -174,7 +181,7 @@ pub fn asks_anew(old: Extension, new: Extension) -> bool {
 
 /// The sites of a secret with what the user set for them.
 priv fn told_sites(e: Extension, x: ExtensionSetting) -> Vec<str> {
-    [if site.starts_with("{") { "$site ${account_address(e, "$site/")}" } else { site.clone() } for site in sites_of(e, x)]
+    [if site.contains("://{") { if named_line(e, site) is .Some(whom) { "$site ${whom.1}" } else { site.clone() } } else if site.starts_with("{") { "$site ${account_address(e, "$site/")}" } else { site.clone() } for site in sites_of(e, x)]
 }
 
 /// The two files of settings, the open one and the one of secrets, after an update from `old` to `new`. Both know what the user set.

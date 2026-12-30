@@ -364,6 +364,12 @@ priv fn later(said: str, minutes: i64) -> str {
     "${if at / 60 < 10 { "0" } else { "" }}${at / 60}:${if at % 60 < 10 { "0" } else { "" }}${at % 60}"
 }
 
+priv fn capitalized(said: str) -> str {
+    let end = said.floor_char_boundary(4u64)
+    for (at, _) in said.char_indices() { if at > 0u64 { end = at; break } }
+    "${said[0u64..end].upper()}${said[end..]}"
+}
+
 priv fn number(said: str) -> f64 { std.num.parse_f64(said.replace(",", "")) ?? 0.0 }
 priv fn bare(n: f64) -> str { kit.decimal(n, 6u64).replace(",", "") }
 
@@ -419,11 +425,7 @@ priv fn changed(a: kit.Ask, said: str, name: str, with: str) -> str {
         "upper" => said.upper()
         "length" => "${said.len()}"
         "tally" => "${tallied(said, with)}"
-        "capital" => {
-            let end = said.floor_char_boundary(4u64)
-            for (at, _) in said.char_indices() { if at > 0u64 { end = at; break } }
-            "${said[0u64..end].upper()}${said[end..]}"
-        }
+        "capital" => if with == "words" { std.text.join([capitalized(w) for w in said.split(" ")], " ") } else { capitalized(said) }
         "trim" => said.trim().clone()
         "line" => if said.lines().len() > 0u64 { (said.lines()[0u64]).clone() } else { "" }
         "word" => piece(said, with, "\t")

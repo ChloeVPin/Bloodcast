@@ -119,6 +119,9 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `extensions.blood` | Extensions: what they say of themselves, what they print, and their rows. How they talk with Bloodcast: [extensions.md](extensions.md) |
 | `account.blood`, `sign_in.blood` | An account of an extension: what `about.txt` says of it, what a service is sent and answers, and the way through the browser |
 | `wants.blood` | What an extension wanted on its way: tokens are renewed and a request is made again |
+| `altered.blood` | Pictures that an extension looks at or has copied smaller or of another kind |
+| `lines.blood` | Extensions that speak with a device or a service that is no website: with whom, and what is told and heard |
+| `series.blood` | Several things after one Return, in their order, until one fails |
 | `uploads.blood` | Files that an extension sends, which ones it may, and how one is chosen |
 | `refusals.blood` | Why a site refuses and the headers that were named, without anything secret |
 | `permits.blood` | An address that the user typed, and a device with a certificate of its own: each is asked about once |
@@ -168,6 +171,10 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `native/mac/talk.m` | The lock that the program of an extension runs in, and what is done for it: the web, tools, AppleScript |
 | `native/signin.h`, `native/mac/signin.m`, `native/linux/signin.c` | Hears one answer of the browser on 127.0.0.1, with the right `state`, and says nothing to anyone else |
 | `native/sent.h`, `native/mac/upload.m` | Files on their way to a site, read piece by piece and never through a link |
+| `native/converse.h` | A line to a device or a service that stays open between two sentences: TCP, UDP, WebSocket, and with the system’s libcurl TLS |
+| `native/altered.h`, `native/mac/altered.m`, `native/linux/altered.c` | What a picture says about itself, and a changed copy of it, always as a new file |
+| `native/wallpaper.h`, `native/mac/wallpaper.m`, `native/linux/wallpaper.c` | A picture of an extension on the desktop. On a Mac also the text that is very large across the screen, on Linux `say.c` shows it |
+| `native/charset.h` | Which letters a site writes with, when that is not UTF-8 |
 | `native/linux/talk.c`, `native/linux/launch.c` | An extension's answers in the order it asked, files in `kept/` and command line tools. A request for AppleScript fails on Linux |
 | `native/linux/locked.c` | The files an extension may open, the system calls it may make and the one program it may start |
 | `native/mac/kept_copy.m`, `native/kept_picture.inc` | A picture that an extension keeps, on the clipboard |

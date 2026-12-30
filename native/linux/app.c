@@ -281,7 +281,7 @@ static char *errand(void) {
 
 // Whether this process has done all it was started for: it said something to the Bloodcast that runs, or helps it.
 uint64_t bloodcast_reader(void) {
-    if (bloodcast_pictures_served() || bloodcast_fetched() || bloodcast_film_played() || bloodcast_said() || bloodcast_prepared()) return 1;
+    if (bloodcast_pictures_served() || bloodcast_fetched() || bloodcast_altered() || bloodcast_film_played() || bloodcast_said() || bloodcast_prepared()) return 1;
     char **w = words();
     if (!w[0] || !w[1] || getenv("BLOODCAST_VERIFY_DIR")) return 0;
     if (bloodcast_started_as("--version") || bloodcast_started_as("-v")) {

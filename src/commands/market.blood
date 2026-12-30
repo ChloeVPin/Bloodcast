@@ -194,9 +194,12 @@ priv fn group_name(group: str) -> str {
 priv fn permission(e: Extension, need: str) -> Option<(str, str, str)> {
     if need == "clipboard" { return .Some(("Read the clipboard", "clipboard", "")) }
     if need == "selection" { return .Some(("Read what is selected", "align-left", "")) }
+    if need == "images" { return .Some(("Read pictures you choose and save changed copies", "image", "")) }
+    if need == "wallpaper" { return .Some(("Change the wallpaper", "image", "")) }
     let (kind, what) = word_and_text(need)
     // What stands there without being seen could make it look like something else.
     if what.len() == 0u64 || what.len() > 256u64 || what != one_line(what, 256u64) || what.contains("\u{200B}") { return .None }
+    if kind == "talk" { return talk_permission(e, what) }
     let writes = kind == "folder" && what.ends_with(" write")
     if writes { what = what[0u64..what.len() - 6u64].clone() }
     if need == "internet {typed}" && !e.settings.any(|x| x.id == "typed") { return .Some(("Contact addresses that you type", "globe", "")) }
