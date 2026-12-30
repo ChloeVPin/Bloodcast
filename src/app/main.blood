@@ -320,6 +320,12 @@ fn PaletteWindow.dress(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost
     s.dirty = true
 }
 
+/// An accessibility change reaches the springs and the notes on the same frame.
+fn follow_motion(mut w: ui.Scene<Msg>, mut s: State, now: u64, motion: ui.MotionPref) {
+    if w.motion.pref != motion { w.prefer(motion) }
+    log_tick(mut s, now, motion is .Instant)
+}
+
 /// Draw what changed.
 fn PaletteWindow.frame(mut p: PaletteWindow, mut s: State, dirty: bool) needs { ui.WindowHost, Native, std.sys.Clock } {
     mind_bar(mut s)
@@ -867,7 +873,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
         let dirty = state.dirty
         state.dirty = false
         if p.visible {
-            log_tick(mut state, std.sys.Clock.now(), headless || Native.less_motion() == 1u64)
+            follow_motion(mut p.w, mut state, std.sys.Clock.now(), if headless { ui.MotionPref.Instant } else { motion_pref() })
             p.frame(mut state, dirty || state.dirty)
         }
         for q in mut panes { q.frame(mut state, dirty) }
