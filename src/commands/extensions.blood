@@ -30,6 +30,7 @@ pub struct ExtensionCommand {
     pub hint: str = ""
     /// It makes its rows from what is typed. Those of the others are narrowed down by it.
     pub live: bool = false
+    pub filters: Vec<(str, str)> = []
 }
 
 @derive(Eq)
@@ -95,6 +96,7 @@ pub struct Told {
     /// Why there is nothing, in place of the rows.
     pub nothing: str = ""
     pub failed: bool = false
+    pub again: u64 = 0
 }
 
 /// The open extension.
@@ -114,6 +116,7 @@ pub struct Extending {
     /// When the question on screen was first seen.
     pub since: u64 = 0
     pub seen: str = ""
+    pub view: ExtensionView = ExtensionView {}
 }
 
 /// The program that thinks now, or 0, and what it was asked.
@@ -177,7 +180,7 @@ priv fn unwritten(text: str) -> str {
 }
 
 /// A line as its word and its text.
-priv fn word_and_text(line: str) -> (str, str) {
+fn word_and_text(line: str) -> (str, str) {
     let l = line.trim()
     let at: u64 = 0
     while at < l.len() && l.byte(at) != 32u8 { at += 1u64 }
@@ -229,6 +232,7 @@ pub fn read_extension(id: str, text: str) -> Option<Extension> {
             "words" => out.commands[n - 1u64].words = said
             "icon" => out.commands[n - 1u64].icon = said
             "hint" => out.commands[n - 1u64].hint = said
+            "filter" => add_filter(mut out.commands[n - 1u64].filters, said)
             "live" => out.commands[n - 1u64].live = true
             _ => {}
         }
@@ -256,6 +260,7 @@ pub fn read_told(text: str) -> Told {
     let section = ""
     for line in text.lines() {
         let (word, rest) = word_and_text(line)
+        if word == "again" { out.again = repeat_interval(rest) }
         if word == "section" {
             section = one_line(rest, 100u64)
             continue
@@ -369,7 +374,13 @@ pub fn extension_question(s: State) -> str {
 
 /// Go to `p`, from the search or from a row of the same extension.
 pub fn enter_extension(mut s: State, p: ExtensionPlace, inside: bool) {
-    if !inside { s.extending = Extending {} }
+    if !inside {
+        s.extending = Extending {}
+        if command_at(s, p) is .Some(c) {
+            s.extending.view.filters = c.filters.clone()
+            if c.filters.len() > 0u64 { s.only = c.filters[0].0.clone() }
+        }
+    }
     s.extending.way.push(p.clone())
     forget_told(mut s)
 }
@@ -463,6 +474,7 @@ pub fn take_told(mut s: State, asked: str, text: str, code: u64, errand: bool) {
         if told.nothing.len() == 0u64 { told.nothing = if told.say.len() > 0u64 { told.say.clone() } else { not_finished(s) } }
     }
     let words = told.say.clone()
+    s.extending.view.heard = 0
     s.extending.told = told
     s.extending.answered = asked.clone()
     rebuild_around(mut s)
@@ -551,7 +563,7 @@ fn poll_extension(mut s: State, visible: bool) needs { Native, std.sys.Clock } {
             return
         }
     }
-    if s.extending.answered == asked && !s.extending.stale { return }
+    if s.extending.answered == asked && !s.extending.stale && !extension_due(mut s, now) { return }
     if s.extending.seen != asked {
         s.extending.seen = asked.clone()
         s.extending.since = now
@@ -563,7 +575,7 @@ fn poll_extension(mut s: State, visible: bool) needs { Native, std.sys.Clock } {
 }
 
 /// The question on screen, with whom it is for.
-pub fn asked_of(s: State) -> str { "${extension_place(s).extension}\0${extension_question(s)}" }
+pub fn asked_of(s: State) -> str { "${extension_place(s).extension}\0${extension_question(s)}${s.only}" }
 
 /// Start the program of the open extension with `parts`, for what `t` says.
 fn begin_thinking(mut s: State, parts: str, t: Thinking, now: u64) needs { Native } {

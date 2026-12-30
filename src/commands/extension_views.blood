@@ -1,0 +1,38 @@
+/// What stays on screen between two answers of an extension.
+namespace bloodcast
+
+pub struct ExtensionView {
+    pub filters: Vec<(str, str)> = []
+    pub answers: Vec<(str, str)> = []
+    /// When the last answer first stood on screen, in nanoseconds.
+    pub heard: u64 = 0
+}
+
+/// The glass menu has room for eleven choices.
+fn add_filter(mut filters: Vec<(str, str)>, line: str) {
+    let (value, title) = word_and_text(line)
+    if value.len() > 0u64 && title.len() > 0u64 && filters.len() < 11u64 && !filters.any(|f| f.0 == value) { filters.push((value, title)) }
+}
+
+/// A fact is exactly one line, even when somebody pastes several lines into a field.
+priv fn fact_text(text: str) -> str { text.replace("\\", "\\\\").replace("\r", "").replace("\n", "\\n") }
+
+pub fn extension_facts(s: State) -> str {
+    if !is_extending(s) { return "" }
+    let facts = ""
+    if s.only.len() > 0u64 { facts.push("filter ${fact_text(s.only)}\n") }
+    for (id, answer) in s.extending.view.answers { facts.push("answer $id ${fact_text(answer)}\n") }
+    facts
+}
+
+fn repeat_interval(text: str) -> u64 {
+    let n = std.num.parse_u64(text) ?? 0u64
+    if n == 0u64 || n > 18446744073u64 { 0u64 } else { n * 1000000000u64 }
+}
+
+/// A slow answer cannot cause a second request while the first one is still on its way.
+pub fn extension_due(mut s: State, now: u64) -> bool {
+    if !is_extending(s) || is_busy(s) || s.extending.told.again == 0u64 { return false }
+    if s.extending.view.heard == 0u64 { s.extending.view.heard = now }
+    now - s.extending.view.heard >= s.extending.told.again
+}

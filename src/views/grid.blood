@@ -47,3 +47,12 @@ pub fn go_to_other(mut s: State, key: str) {
     s.sel = at
     reveal_selection(mut s)
 }
+
+/// The same, with the row called `title` selected when it is there.
+fn restart_at(mut s: State, title: str) {
+    restart(mut s)
+    if s.results.find_index(|r| r.title == title) is .Some(at) {
+        s.sel = at
+        reveal_selection(mut s)
+    }
+}

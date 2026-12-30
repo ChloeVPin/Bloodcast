@@ -785,15 +785,6 @@ fn restart(mut s: State) {
     scroll_to(mut s, 0.0)
 }
 
-/// The same, with the row called `title` selected when it is there.
-priv fn restart_at(mut s: State, title: str) {
-    restart(mut s)
-    if s.results.find_index(|r| r.title == title) is .Some(at) {
-        s.sel = at
-        reveal_selection(mut s)
-    }
-}
-
 /// Go back to the question before, or to the list of an extension that led here. Returns false when there is none.
 priv fn stepped_back(mut s: State) -> bool {
     let said = ask_again(mut s)
@@ -1306,6 +1297,7 @@ priv fn same_item(a: ResultItem, b: ResultItem) -> bool {
         .Clipboard => a.source == b.source
         // A command can print a line twice.
         .Printed => a.source == b.source
+        .Extended => a.title == b.title && a.section == b.section
         .File => a.payload == b.payload
         .MenuItem | .Bookmark | .Timer | .Note => a.action == b.action
         // Another program can get its number.
@@ -1326,7 +1318,7 @@ fn select(mut s: State, item: ResultItem) -> bool {
 /// list it stays at the top, unless a menu is open for that row.
 pub fn rebuild_around(mut s: State) {
     // What runs changes places by itself, and nobody should stop what just came to the top.
-    let held: Option<ResultItem> = if s.sel == 0u64 && !s.menu.open && !(s.mode is .Processes) { .None } else { s.results.get_cloned(s.sel) }
+    let held: Option<ResultItem> = if s.sel == 0u64 && !s.menu.open && !(s.mode is .Processes | .Extension) { .None } else { s.results.get_cloned(s.sel) }
     let seen = selection_in_view(s)
     rebuild(mut s)
     let .Some(item) = held else { return }
