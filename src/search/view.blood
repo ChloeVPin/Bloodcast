@@ -907,7 +907,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
                     v.stack("place", ui.Box { w: .Fixed { pt: menu_w(s) }, h: .Fixed { pt: menu_height(s.menu) } }) { mut v =>
                         miss(mut v)
                         v.col("menu", ui.Box { w: .Fixed { pt: menu_w(s) }, h: .Hug, style: menu_st }) { mut v =>
-                            let lit = v.spring("light_${s.menus}", menu_row_top(s.menu, s.menu.sel) - MENU_PAD, ui.motion.LEAD)
+                            let lit = v.spring("light_${s.menus}_${s.rows}", menu_row_top(s.menu, s.menu.sel) - MENU_PAD, ui.motion.LEAD)
                             v.col("glide", ui.Box { w: .Fill, h: .Fixed { pt: 0.0 } }) { mut v =>
                                 v.spacer("drop", .Fill, .Fixed { pt: lit })
                                 v.rect("light", ui.Box { w: .Fill, h: .Fixed { pt: MENU_ROW_H }, style: menu_glide_st })

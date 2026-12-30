@@ -2006,3 +2006,64 @@ test "a page goes as far as the list is high, and ends at its ends" {
     update(mut empty, .Jump(-1))
     assert empty.sel == 0u64
 }
+
+test "first key frame moves the light with Return and interrupts a pointer glide" {
+    let s = fixture()
+    let w = ui.Scene.open<Msg>(1024u64, WIN_W, WIN_H)
+    at(mut s, mut w, 1000u64)
+    point_at(mut s, 80.0, 90.0, .Some(0u64))
+    point_at(mut s, 80.0, 130.0, .Some(1u64))
+    at(mut s, mut w, 1000u64)
+    at(mut s, mut w, 1040u64)
+    assert s.sel == 1u64 && !key_on(w, list_id(), 1u64)
+    for by in [1i64, -1, -1, 1] {
+        take_in(mut s, .Move(by))
+        at(mut s, mut w, 1040u64)
+        assert key_on(w, list_id(), s.sel) && !w.wants_frame()
+    }
+}
+
+test "first key frame lights the correct grid column and line" {
+    let s = fixture()
+    s.apps = [AppEntry { name: "Test $i", path: "/Applications/Test $i.app" } for i in 0..20u64]
+    take_in(mut s, .SetMode(.Apps))
+    let w = ui.Scene.open<Msg>(2048u64, WIN_W, WIN_H)
+    at(mut s, mut w, 1000u64)
+    for msg in [Msg.Side(1), .Move(1), .Side(-1), .Move(-1)] {
+        let old = s.sel
+        take_in(mut s, msg.clone())
+        at(mut s, mut w, 1000u64)
+        let tile = list_id().index(200000u64 + s.sel - s.results[s.sel].col).index(s.sel)
+        let light = list_id().child("glide").child("line").child("light")
+        let r = w.rect_of(tile) ?? ui.Rect.zero()
+        let l = w.rect_of(light) ?? ui.Rect.zero()
+        assert s.sel != old && r.w > 0.0 && r.x == l.x && r.y == l.y && !w.wants_frame()
+    }
+}
+
+test "first key frame follows menu arrows, tab, jumping and typing" {
+    let s = fixture()
+    take_in(mut s, .OpenViews)
+    let w = ui.Scene.open<Msg>(1024u64, WIN_W, WIN_H)
+    at(mut s, mut w, 1000u64)
+    for msg in [Msg.Move(1), .CycleMode(false), .Jump(1), .SetQuery("files")] {
+        let old = s.menu.sel
+        take_in(mut s, msg.clone())
+        at(mut s, mut w, 1000u64)
+        assert s.menu.sel != old && key_on(w, menu_id(), s.menu.sel) && !w.wants_frame()
+    }
+}
+
+test "first key frame never leaves the light on Cancel after choosing the other answer" {
+    let s = fixture()
+    take_in(mut s, .SetQuery("restart"))
+    take_in(mut s, .ActivateSelected)
+    let w = ui.Scene.open<Msg>(1024u64, WIN_W, WIN_H)
+    at(mut s, mut w, 1000u64)
+    assert s.menu.asks && s.menu.items[s.menu.sel].label == "Cancel"
+    for by in [1i64, -1] {
+        take_in(mut s, .Move(by))
+        at(mut s, mut w, 1000u64)
+        assert key_on(w, menu_id(), s.menu.sel) && !w.wants_frame()
+    }
+}
