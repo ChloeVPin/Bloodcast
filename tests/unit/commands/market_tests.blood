@@ -51,6 +51,13 @@ test "market accepts only one manifest and at most one file per system" {
     }
 }
 
+test "terms that many share stand once in the list" {
+    let list = "terms You may\\nshare it\n${market_test_list().replace("license MIT", "license By Ink\\n{terms}")}"
+    let c = read_market(list, TEST_SITE) ?? Catalog {}
+    assert c.entries.len() == 2u64 && terms_of(c, c.entries[1]) == "By Ink\nYou may\nshare it" && terms_of(c, c.entries[0]) == "First\nSecond"
+    assert read_market("terms\n$list", TEST_SITE) is .None && read_market("terms You may", TEST_SITE) is .None
+}
+
 test "market opens from the search and narrows by command words or kind" {
     for q in ["extensions", "store", "marketplace", "add-on", "plugin"] {
         let s = State {}

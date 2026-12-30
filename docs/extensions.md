@@ -82,7 +82,8 @@ Its input is a list of parts, each after a line with its length in bytes. One th
 
 | Word | |
 | --- | --- |
-| `copy`, `paste`, `open`, `show` | Copy, paste into the app in front, open an address, file or app, show a file in its folder |
+| `copy`, `paste`, `open`, `show` | Copy, paste into the app in front, open an address, file or app, show a file in its folder. A row without any copies its title |
+| `copy-secret TEXT` | Copy a password or the like: it stays out of the clipboard history, and other apps are told so |
 | `go VALUE` | Another list: it is asked for rows with `VALUE` |
 | `page TEXT` | A page to read. `#` and `##` are headings, `-` a list, and code, bold and links as in Markdown |
 | `do VALUE`, `ask VALUE` | It is asked to do it, then for its rows again. `ask` asks the user first, for what destroys something |

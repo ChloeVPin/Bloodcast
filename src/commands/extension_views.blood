@@ -58,7 +58,7 @@ pub fn extension_due(mut s: State, now: u64) -> bool {
 fn read_act(mut actions: Vec<ExtensionAct>, word: str, rest: str) {
     let n = actions.len()
     if act_kind(word) is .Some(kind) {
-        if n < MOST_ACTS { actions.push(ExtensionAct { kind, value: unwritten(rest), asks: word == "ask" }) }
+        if n < MOST_ACTS { actions.push(ExtensionAct { kind, value: unwritten(rest), asks: word == "ask", hidden: word == "copy-secret" }) }
     } else if n > 0u64 && word == "label" {
         actions[n - 1u64].label = one_line(unwritten(rest), 60u64)
     } else if n > 0u64 && actions[n - 1u64].kind is .Do {
@@ -315,8 +315,15 @@ pub struct Delivery {
     pub name: str = ""
     pub actions: Vec<Action> = []
     pub message: str = ""
+    /// The last secret that it had copied.
+    pub hidden: str = ""
     /// What was answered for the settings of an extension, by its ID, until it is written.
     pub settings: Option<(str, Vec<(str, str)>)> = Option.None
+}
+
+/// Whether `text`, which is copied now, is a password or the like.
+pub fn is_hidden(s: State, text: str) -> bool {
+    text.len() > 0u64 && (text == s.chance.secret || text == s.delivery.hidden || s.extending.told.rows.any(|r| r.acts.any(|a| a.hidden && a.value == text)))
 }
 
 fn queue_quiet(mut s: State, p: ExtensionPlace) {
@@ -353,6 +360,7 @@ fn finish_errand(mut s: State, told: Told, code: u64) {
     if here { s.extending.stale = true }
     if code == 0u64 {
         for a in told.actions {
+            if a.hidden { s.delivery.hidden = a.value.clone() }
             if a.kind is .Copy | .Paste | .Open | .Show { s.delivery.actions.push(action_for(s, a, "")) }
         }
     }

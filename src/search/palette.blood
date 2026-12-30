@@ -1892,9 +1892,9 @@ pub fn change_clips(mut s: State, change: |mut Vec<Clip>| -> ()) {
 }
 
 /// Keep `text`, which Bloodcast copied for the user, among the copies: an answer may be wanted again. What is there
-/// already stays where it is while the history is open, and a new password stays out.
+/// already stays where it is while the history is open, and a password stays out.
 pub fn remember_copy(mut s: State, text: str) {
-    if !s.prefs.clipboard || s.paused || text.len() > MAX_CLIP || (text == s.chance.secret && text.len() > 0u64) { return }
+    if !s.prefs.clipboard || s.paused || text.len() > MAX_CLIP || is_hidden(s, text) { return }
     if s.mode is .Clipboard && s.clipboard.any(|c| !c.files && c.text == text) { return }
     update(mut s, .ClipboardCaptured { text: text.clone(), from: "Bloodcast" })
 }
