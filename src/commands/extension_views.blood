@@ -416,13 +416,13 @@ pub fn extension_picture(s: State, item: ResultItem) -> Option<ArtSpec> {
     let row = s.extending.told.rows.get_view(item.source)?
     if row.picture.len() == 0u64 { return .None }
     let tile = s.extending.told.tiles
-    .Some(ArtSpec { kind: .Picture, name: row.picture.clone(), size: if tile { TILE_W - 2.0 * TILE_PAD } else { ROW_PICTURE }, tall: if tile { TILE_PIC_H } else { ROW_PICTURE } })
+    .Some(ArtSpec { kind: .Picture, name: row.picture.clone(), ink: INK_GLYPH, size: if tile { TILE_W - 2.0 * TILE_PAD } else { ROW_PICTURE }, tall: if tile { TILE_PIC_H } else { ROW_PICTURE } })
 }
 
 fn extension_art(mut out: Vec<ArtSpec>, s: State, item: ResultItem) {
     if extension_picture(s, item) is .Some(picture) {
         out.push(picture.clone())
-        if s.art.find(picture) != ui.ImageId.none() { return }
+        if s.art.find(in_light(picture, is_light(s))) != ui.ImageId.none() { return }
     }
     out.push(row_art(item, s.tongue.right))
 }
@@ -430,7 +430,7 @@ fn extension_art(mut out: Vec<ArtSpec>, s: State, item: ResultItem) {
 /// Use the sign until its picture arrives. Both occupy the same box.
 fn visible_art(s: State, item: ResultItem, tile: bool) -> ArtSpec {
     if item.kind is .Extended {
-        if extension_picture(s, item) is .Some(picture) && s.art.find(picture) != ui.ImageId.none() { return picture }
+        if extension_picture(s, item) is .Some(picture) && s.art.find(in_light(picture, is_light(s))) != ui.ImageId.none() { return picture }
     } else if tile {
         let art = tile_art(item, s.tongue.right)
         return if s.art.lacks(art) { tile_icon(item, s.tongue.right) } else { art }

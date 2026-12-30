@@ -265,12 +265,12 @@ uint64_t bloodcast_thumb(const uint8_t *bytes, size_t len, float w, float h, flo
 }
 
 // At most two of the four helpers can be waiting on a site. The others are free for the rest of the search.
-uint64_t bloodcast_extension_thumb(const uint8_t *bytes, size_t len, float w, float h, float scale, float radius, uint8_t *out, size_t cap) {
-    PictureBox box = { .kind = PICTURE_EXTENSION, .w = (uint32_t)lroundf(w * scale), .h = (uint32_t)lroundf(h * scale), .scale = scale, .radius = radius * scale };
+uint64_t bloodcast_extension_thumb(const uint8_t *bytes, size_t len, float w, float h, float scale, float radius, uint32_t ink, uint8_t *out, size_t cap) {
+    PictureBox box = { .kind = PICTURE_EXTENSION, .ink = ink, .w = (uint32_t)lroundf(w * scale), .h = (uint32_t)lroundf(h * scale), .scale = scale, .radius = radius * scale };
     size_t need = (size_t)box.w * box.h * 4;
     if (!need || need > cap || need > (2 << 20) || len >= 4096) return 2;
     char *name = bloodcast_text_of(bytes, len);
-    char *key = bloodcast_format("picture %ux%u %s", box.w, box.h, name);
+    char *key = bloodcast_format("picture %ux%u %x %s", box.w, box.h, ink, name);
     Making *m = made(key);
     uint64_t is = 0;
     if (m && m->done) {

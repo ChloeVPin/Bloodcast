@@ -1,6 +1,7 @@
 // Decodes pictures, in a process beside Bloodcast that ends when it has nothing more to do.
 #include "icons.h"
 #include "../kept_picture.inc"
+#include "../drawn_picture.inc"
 #include "desktop.h"
 #include "window.h"
 #include <dirent.h>
@@ -236,7 +237,8 @@ static uint8_t *place(const PictureBox *box, int w, int h, uint8_t *out) {
     return out + ((size_t)((int)box->h - h) / 2 * box->w + (size_t)((int)box->w - w) / 2) * 4;
 }
 
-static bool draw_svg(const PictureBox *box, const char *path, uint8_t *out, int *w, int *h) {
+// At most `side` pixels large, or as large as the box.
+static bool draw_svg(const PictureBox *box, const char *path, int side, uint8_t *out, int *w, int *h) {
     void *handle = load_svg() ? svg.open(path, NULL) : NULL;
     if (!handle) return false;
     double sw = 0, sh = 0;
@@ -244,6 +246,7 @@ static bool draw_svg(const PictureBox *box, const char *path, uint8_t *out, int 
     // Its own size says nothing about how large it may be.
     PictureBox any = *box;
     any.scale = 1e6f;
+    if (side) any.w = any.h = (uint32_t)side;
     fit(&any, sw, sh, w, h);
     void *surface = svg.surface(0, *w, *h), *c = svg.create(surface);
     if (!svg.draw(handle, c, &(Rect){ 0, 0, *w, *h }, NULL)) return false;
@@ -318,6 +321,25 @@ static void round_corners(const PictureBox *box, int w, int h, uint8_t *out) {
     }
 }
 
+// The picture of an extension, which can be a drawing.
+static bool draw_open(const PictureBox *box, int fd, const char *path, uint8_t *out, int *w, int *h) {
+    struct stat st;
+    void *bytes = fstat(fd, &st) == 0 && st.st_size > 0 ? mmap(NULL, (size_t)st.st_size, PROT_READ, MAP_PRIVATE, fd, 0) : MAP_FAILED;
+    bool drawing = bytes != MAP_FAILED && is_drawing(bytes, (size_t)st.st_size);
+    if (bytes != MAP_FAILED) munmap(bytes, (size_t)st.st_size);
+    if (!drawing) return draw_picture(box, path, out, w, h);
+    size_t count = (size_t)box->w * box->h;
+    if (!draw_svg(box, path, 0, out, w, h)) return false;
+    if (!is_sign(out, count)) return true;
+    memset(out, 0, count * 4);
+    if (!draw_svg(box, path, (int)lround(sign_side(box->w / box->scale, box->h / box->scale) * box->scale), out, w, h)) return false;
+    in_ink(out, count, box->ink);
+    if (box->w == box->h && (float)box->w <= TILE_SIDE * box->scale + 1) put_on_tile(out, box->w, box->scale, is_dark_ink(box->ink));
+    // Its corners are its own.
+    *w = (int)box->w, *h = (int)box->h;
+    return true;
+}
+
 // The picture that a file manager has made of the file already, to free.
 static char *known_thumb(const char *path, const char *uri) {
     static const char *const sizes[] = { "x-large", "xx-large", "large", "normal" };
@@ -388,11 +410,11 @@ static char *made_thumb(const char *path, const char *uri, const char *kind, uin
 
 static bool draw_any(const PictureBox *box, const char *path, uint8_t *out, int *w, int *h) {
     if (box->kind == PICTURE_ICON) {
-        if ((ends_with(path, ".svg") || ends_with(path, ".svgz")) && draw_svg(box, path, out, w, h)) return true;
+        if ((ends_with(path, ".svg") || ends_with(path, ".svgz")) && draw_svg(box, path, 0, out, w, h)) return true;
         return draw_picture(box, path, out, w, h);
     }
     const char *kind = bloodcast_kind_of(path);
-    if (!strncmp(kind, "image/svg", 9) && draw_svg(box, path, out, w, h)) return true;
+    if (!strncmp(kind, "image/svg", 9) && draw_svg(box, path, 0, out, w, h)) return true;
     if (!strncmp(kind, "image/", 6) && draw_picture(box, path, out, w, h)) return true;
     char *uri = bloodcast_uri_of(path), *known = known_thumb(path, uri), *made = known ? NULL : made_thumb(path, uri, kind, box->w > box->h ? box->w : box->h);
     bool ok = (known || made) && draw_picture(box, known ?: made, out, w, h);
@@ -458,7 +480,7 @@ bool bloodcast_pictures_served(void) {
         size_t need = (size_t)ask.box.w * ask.box.h * 4;
         uint8_t *out = calloc(1, need);
         int w = 0, h = 0;
-        uint8_t ok = out && (ask.box.kind != PICTURE_EXTENSION || fd >= 0) && ((ask.bytes || ask.box.kind == PICTURE_EXTENSION) ? draw_picture(&ask.box, in_memory, out, &w, &h) : draw_any(&ask.box, path, out, &w, &h));
+        uint8_t ok = out && (ask.box.kind != PICTURE_EXTENSION || fd >= 0) && (ask.box.kind == PICTURE_EXTENSION ? draw_open(&ask.box, fd, in_memory, out, &w, &h) : ask.bytes ? draw_picture(&ask.box, in_memory, out, &w, &h) : draw_any(&ask.box, path, out, &w, &h));
         if (ok) round_corners(&ask.box, w, h, out);
         if (fd >= 0) close(fd);
         bool told = send_all(0, &ok, 1) && (!ok || send_all(0, out, need));

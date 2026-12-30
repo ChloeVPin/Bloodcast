@@ -32,6 +32,7 @@ typedef struct {
     uint32_t w, h;     // the box, in pixels
     float scale;       // pixels of the box for one of the picture's own, at most
     float radius;      // of the corners, in pixels
+    uint32_t ink;      // for a sign in one color
 } PictureBox;
 // Decodes the file at `path`, or `bytes` when that is NULL, into the box. `done` gets w * h straight RGBA pixels, or
 // NULL when there is no picture. It is called by the loop, never at once.

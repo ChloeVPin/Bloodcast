@@ -1,5 +1,7 @@
 namespace bloodcast
 
+fn score(query: str, text: str) -> i64 { score_plain(plain(query.trim()), plain(text)) }
+
 test "exact match beats prefix and is case-insensitive" {
     let exact = score("safari", "Safari")
     let prefix = score("saf", "Safari")

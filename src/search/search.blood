@@ -222,10 +222,7 @@ priv fn is_ascii(text: str) -> bool {
     true
 }
 
-/// Score how well `query` matches `text`. `-1` means no match.
-pub fn score(query: str, text: str) -> i64 { score_plain(plain(query.trim()), plain(text)) }
-
-/// `score` for a query and a text that are both `plain` already.
+/// Score how well `q` matches `text`, both `plain` already. `-1` means no match.
 pub fn score_plain(q: str, text: str) -> i64 {
     let whole = text_score(q, text)
     if whole >= 800 { return whole }
