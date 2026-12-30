@@ -509,8 +509,8 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
     // The main loop handles actions and hide requests after this check.
     if c.turns == 1u64 && (s.want_hide || !(s.action is .None)) { return }
     // Some things take a slow Mac a few seconds: to bring another app or Settings to the front, to open the palette
-    // beside it, to make the first picture of a file, to hand over a key, and to close Quick Look. They have to happen,
-    // but not by the next step.
+    // beside it, to make the first picture of a file or the large icons of all apps, to hand over a key, and to close
+    // Quick Look. They have to happen, but not by the next step.
     let there = match c.step {
         10 => !p.visible
         29 => Native.menu_state() == 15u64
@@ -528,6 +528,8 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
         121 => Native.hide_app(OTHER_APP) == 0u64
         110 | 111 | 114 => s.showing.over
         113 => s.listing == 0u64
+        136 | 138 => apps_drawn(s)
+        149 => s.os is .Linux || drop_of(p.w)[0] > HEADER_H
         _ => true
     }
     if !there && now < c.due + (if c.step > 107u64 { 30000000000u64 } else { 5000000000u64 }) { return }
