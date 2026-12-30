@@ -148,8 +148,8 @@ pub fn value_of(k: Known, inner: str) -> (str, bool) {
         let at = std.text.find(step, ":") ?? step.len()
         let name = step[0u64..at].trim().clone()
         let with = if at < step.len() { step[at + 1u64..].clone() } else { "" }
-        // A number to reckon with can come from braces: `{width|times:{height}}`.
-        if with.contains("{") && (name == "times" || name == "over" || name == "plus" || name == "later" || name == "pad" || name == "repeat" || name == "base" || name == "from") { with = fill(k, with, .Text).text }
+        // What to say instead, or to reckon with, can come from braces: `{typed|or:{clipboard}}`, `{typed|draw:{size}}`.
+        if with.contains("{") && (name == "or" || name == "then" || name == "replace" || name == "times" || name == "over" || name == "plus" || name == "later" || name == "pad" || name == "repeat" || name == "base" || name == "from" || name == "draw") { with = fill(k, with, .Text).text }
         match name {
             "raw" => raw = true
             "count" => said = "${count_of(part)}"

@@ -237,6 +237,11 @@ test "lines are put in order, and numbers written in another base" {
     assert padded("7", 3u64, "0") == "007" && padded("1234", 3u64, "0") == "1234"
 }
 
+test "how much is drawn can come from braces" {
+    let a = kit.Ask { command: "x", typed: "ab", facts: [("luck", "1")] }
+    assert one("let n 7\nrow {typed|draw:{n}|length}", a).contains("row 7")
+}
+
 test "chance draws the same within an answer, and something else the next time" {
     let a = kit.Ask { command: "x", typed: "abc", facts: [("luck", "1")] }
     let b = kit.Ask { command: "x", typed: "abc", facts: [("luck", "2")] }
@@ -251,4 +256,28 @@ test "chance draws the same within an answer, and something else the next time" 
     assert !seen.contains("row 0") && !seen.contains("row 7")
     let mixed = one("each numbers 1 to 30\nshuffle\nrow {.}\nend", a)
     assert mixed.split("\n").len() == 31u64 && mixed.contains("row 30\n") && !mixed.starts_with("row 1\nrow 2\nrow 3\n")
+}
+
+test "what to say instead can come from braces" {
+    let a = kit.Ask { command: "x", facts: [("clipboard", "from clip")] }
+    assert one("row {typed|or:{clipboard}|upper}", a) == "row FROM CLIP\n"
+    assert one("let from BBC\nrow {typed|replace: - {from}=}", kit.Ask { command: "x", typed: "A - b - BBC" }) == "row A - b\n"
+    assert one("let q {typed|or:{clipboard}}\nwhen q\nrow {q}\nelse\nnothing None\nend", kit.Ask { command: "x" }) == "nothing None\n"
+}
+
+test "a dot in braces parts nothing, and a condition can be reckoned" {
+    let a = kit.Ask { command: "x", typed: "7" }
+    assert one("row A\nnote {typed|map:7=Seven · odd,*=no} · {gone} · {typed}", a) == "row A\nnote Seven · odd · 7\n"
+    assert one("when =typed > 5 && typed % 2 == 1\nrow yes\nelse\nrow no\nend\nwhen =typed > 7\nrow no\nend", a) == "row yes\n"
+}
+
+test "page lines from a loop are one page" {
+    let got = one("page # A\neach numbers 1 to 3\npage - {.}\nend", kit.Ask { command: "x" })
+    assert got == "page # A\\n- 1\\n- 2\\n- 3\n"
+}
+
+test "a row without a title takes only its own lines along, and in a list the whole element" {
+    let a = kit.Ask { command: "x", typed: "7" }
+    assert one("row {gone}\nbeside A\ncopy B\nlabel C\nrow D\nnote {typed}", a) == "row D\nnote 7\n"
+    assert one("each words a b\nwhen . = a\nrow {gone}\nend\nrow {.}\nend\nrow E", a) == "row b\nrow E\n"
 }

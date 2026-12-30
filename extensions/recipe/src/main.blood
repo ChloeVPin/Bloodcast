@@ -35,8 +35,9 @@ struct Run {
     pub said: bool = false
     /// What belongs to an action that is not there goes with it.
     pub dropped: bool = false
-    /// The element has no row.
+    /// The row that it is at has no title. An element of a list then ends there, and else what belongs to that row is left out.
     pub skips: bool = false
+    pub in_list: bool = false
 }
 
 pub fn steps_in(text: str) -> Vec<Step> {
@@ -139,10 +140,18 @@ priv fn belongs(steps: Vec<Step>, at: u64, to: u64, words: Vec<str>) -> u64 {
     end
 }
 
+/// What does not belong to the row before it.
+priv const NEW_ROWS: [str; 15] = ["row", "section", "nothing", "each", "when", "fetch", "also", "run", "script", "data", "kept", "let", "set", "keep", "forget"]
+
 fn follow(mut run: Run, steps: Vec<Step>, from: u64, to: u64) {
     let at = from
-    while at < to && !run.over && !run.skips {
+    while at < to && !run.over && !(run.skips && run.in_list) {
         let s = steps[at].clone()
+        if run.skips && NEW_ROWS.find_index(|w| w == s.word) is .None {
+            at += 1u64
+            continue
+        }
+        run.skips = false
         match s.word {
             "fetch" | "also" | "run" | "script" => {
                 // One that needs what is still to come has to wait for it. `also` does not.
@@ -223,7 +232,7 @@ fn source(mut run: Run, steps: Vec<Step>, at: u64, end: u64) {
                     if said == "go on" { run.over = false } else { kit.nothing(mut run.r, fill(run.k, said, .Text).text) }
                     return
                 }
-                tell_why(mut run, code)
+                if steps[at].word == "script" || steps[at].word == "run" { no_answer(mut run) } else { tell_why(mut run, code) }
             }
         }
         return
@@ -263,6 +272,12 @@ fn first_word(text: str) -> (str, str) {
     (text[0u64..cut].clone(), text[cut..].trim().clone())
 }
 
+/// An app or a tool said nothing.
+fn no_answer(mut run: Run) {
+    let why = "${run.owner.name} did not answer. Is it installed?"
+    if run.k.ask.does { kit.say(mut run.r, why) } else { kit.nothing(mut run.r, why) }
+}
+
 /// Say why there is no answer. A site that refuses a key, or wants one, leads to the setting for it.
 fn tell_why(mut run: Run, code: i64) {
     if (code == 401 || code == 403) && run.owner.secret.len() > 0u64 {
@@ -279,8 +294,11 @@ fn tell_why(mut run: Run, code: i64) {
     if run.k.ask.does { kit.say(mut run.r, kit.trouble(code, run.owner.name)) } else { kit.nothing(mut run.r, kit.trouble(code, run.owner.name)) }
 }
 
-/// Whether `said` is so: `name`, `!name`, `name = text`, `name != text`, `name > 5`, `name < 5`, `name has text` or `name in LIST`.
+/// Whether `said` is so: `name`, `!name`, `name = text`, `name != text`, `name > 5`, `name < 5`, `name has text`, `name in LIST`, or `=` with
+/// something to reckon that comes to 1.
 pub fn is_so(k: Known, said: str) -> bool {
+    // `when =price > 5 && left > 0`
+    if said.starts_with("=") { return value_of(k, said).0 == "1" }
     let words = said.split(" ")
     if words.len() >= 2u64 {
         let sign = words[1u64].clone()
@@ -329,17 +347,19 @@ fn each(mut run: Run, steps: Vec<Step>, at: u64, end: u64) {
     let depth = run.k.here.len()
     let before = run.k.named.len()
     let nr = run.k.nr
+    let within = run.in_list
+    run.in_list = true
     for i in 0u64..all.len() {
         if i >= most || run.over { break }
         run.k.here.push(all[i].clone())
         run.k.nr = i + 1u64
         follow(mut run, steps, body, end)
-        end_page(mut run)
         run.skips = false
         run.k.here.truncate(depth)
         run.k.named.truncate(before)
     }
     run.k.nr = nr
+    run.in_list = within
 }
 
 priv fn with_one(k: Known, one: kit.Json) -> Known {
@@ -477,11 +497,21 @@ fn say(mut run: Run, s: Step) {
     kit.write(mut run.r, s.word, f.text)
 }
 
+/// What stands between the dots of `said`, where a dot in braces is none: `{open|map:true=Open · now}` is one piece.
+priv fn pieces_of(said: str) -> Vec<str> {
+    let out: Vec<str> = []
+    for part in said.split(" · ") {
+        let before = if out.len() > 0u64 { out[out.len() - 1u64].clone() } else { "" }
+        if before.split("{").len() > before.split("}").len() { out[out.len() - 1u64] = "$before · $part" } else { out.push(part.clone()) }
+    }
+    out
+}
+
 /// A note has pieces with a dot between them. Each stands there only when it says something.
 priv fn noted(k: Known, said: str) -> Filled {
     let out = Filled {}
     let pieces: Vec<str> = []
-    for piece in said.split(" · ") {
+    for piece in pieces_of(said) {
         let f = fill(k, piece, .Text)
         out.asked += f.asked
         out.had += f.had
