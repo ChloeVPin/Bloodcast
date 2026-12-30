@@ -147,7 +147,7 @@ With `refusals` among what it wants, `-422 LENGTH` has what the site said behind
 
 | Word | |
 | --- | --- |
-| `fetch URL` | Then `method` (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `REPORT` or `PROPFIND`), `header Name: value`, `body TEXT`. `save NAME` keeps the answer as a file in `kept/`. At most 4 MB, and 16 MB for all of a row, encrypted unless it goes to this computer or a device that the user set, and never from another site than the one named. `Host` and what says how it is sent can't be set |
+| `fetch URL` | Then `method` (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `REPORT` or `PROPFIND`), `header Name: value`, `body TEXT`. `save NAME` keeps the answer as a file in `kept/`. At most 4 MB, and 16 MB for all of a row, encrypted unless it goes to this computer or a device that the user set, and never from another site than the one named. When the site moved something, a `GET` goes on to the new address, up to 5 times, as long as host and port stay the same, unless `answer-header location` asks for it. `Host` and what says how it is sent can't be set |
 | `most MB` | Under `save`: more than 4 MB may come, up to 64. Bloodcast says that it loads, and goes on when the search closes |
 | `answer-header NAME` | Under `fetch`: this header of the answer too, such as `link` or `x-ratelimit-reset`. At most 10 |
 | `refusals` | Anywhere: what a site says when it refuses |
