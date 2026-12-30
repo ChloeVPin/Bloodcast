@@ -67,3 +67,28 @@ test "only an extension that says so is told what was copied or selected, and no
     s.prefs.skip.push("vault")
     assert is_skipped(s)
 }
+
+test "a header can't lead to another site or bring lines of its own, and a site is not the end of all addresses" {
+    let e = needy()
+    for ok in ["Authorization: Bearer x", "X-Key:y", "Accept: a/b; q=1"] { assert may_have(e, read_wants("fetch https://leaves.example.org/\nheader $ok")[0]) }
+    for bad in ["Host: evil.com", "hOsT : evil.com", "X-A: 1\rHost: evil.com", "X-A: 1\\nHost: evil.com", "X A: 1", "nothing", ": x", "Transfer-Encoding: chunked", "content-length: 3", "Connection: close", "Proxy-Authorization: x"] {
+        assert !may_have(e, Want { kind: .Fetch, what: "https://leaves.example.org/", with: [unwritten(bad)] })
+    }
+    let wide = read_extension("a", "name A\nneeds internet *.com\nneeds internet *.\nneeds internet *\ncommand a A\n") ?? Extension { id: "", name: "" }
+    for url in ["https://evil.com/", "https://a.evil.com/"] { assert !may_ask(wide, url) }
+}
+
+test "a text that is full of brackets does not hold Bloodcast up" {
+    let secrets: Vec<(str, str)> = [("two", "2")]
+    for piece in ["{secret:", "{base64:", "{", "{base64:{secret:two}"] {
+        let text = piece.repeat(MOST_PRINTED / piece.len())
+        assert with_secrets(text, secrets).len() > 0u64
+    }
+    // One within another is no more than a text.
+    assert with_secrets("{base64:{base64:a}}", secrets) == std.enc.base64_str("{base64:a}", .Standard)
+}
+
+test "a folder that is needed says where it is" {
+    let e = read_extension("a", "name A\nneeds folder ~/Music/../.ssh\nneeds folder ~/..\nneeds folder /.\nneeds folder ~/Music..\ncommand a A\n") ?? Extension { id: "", name: "" }
+    assert folders_for(e, "/me") == "r/me/Music..\0"
+}

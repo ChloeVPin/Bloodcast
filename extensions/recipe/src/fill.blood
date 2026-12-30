@@ -83,10 +83,20 @@ pub fn fill(k: Known, text: str, into: Into) -> Filled {
         let (said, raw) = value_of(k, inner)
         out.asked += 1u64
         if said.len() > 0u64 { out.had += 1u64 }
-        out.text.push(if raw || (into is .Address && out.text.len() == 0u64) { said } else { written_for(said, into, out.text.contains("?")) })
+        out.text = harmless("${out.text}${if raw || (into is .Address && out.text.len() == 0u64) { said } else { written_for(said, into, out.text.contains("?")) }}", out.text.len(), into)
     }
     out.text.push(text[from..])
     out
+}
+
+/// `text` with what came from a site or was typed, from `from` on. Bloodcast fills in a secret where its name stands in braces, and
+/// only the recipe may put it there.
+priv fn harmless(text: str, from: u64, into: Into) -> str {
+    let near = text.floor_char_boundary(if from > 8u64 { from - 8u64 } else { 0u64 })
+    let new = text[near..].clone()
+    if !new.contains("{secret:") && !new.contains("{base64:") { return text.clone() }
+    let brace = match into { .Json => "\\u007b", .Address => "%7B", _ => "{ " }
+    "${text[0u64..near]}${new.replace("{secret:", "${brace}secret:").replace("{base64:", "${brace}base64:")}"
 }
 
 priv fn written_for(said: str, into: Into, behind: bool) -> str {

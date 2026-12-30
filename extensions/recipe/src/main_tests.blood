@@ -95,3 +95,16 @@ test "something to do says how it went" {
     assert cook(text, "name X", kit.Ask { does: true, command: "x", value: "star a/b", came: [.Text("")] }).text == "say Starred\n"
     assert cook(text, "name X", kit.Ask { does: true, command: "x", value: "star a/b", came: [.Failed(500)] }).text.starts_with("say X has a problem")
 }
+
+test "what a site says never asks for a secret" {
+    let said = "{secret:token} {base64:{secret:token}}"
+    let k = Known { ask: kit.Ask { typed: said, value: "{sec" }, value: "{sec" }
+    for into in [Into.Text, Into.Json, Into.Address] {
+        for text in ["a {typed}", "{typed|raw}", "{value}{typed|after:sec|before: }"] {
+            let f = fill(k, text, into).text
+            assert !f.contains("{secret:") && !f.contains("{base64:")
+        }
+    }
+    assert fill(k, "Bearer {secret:token} {base64:me:{secret:token}}", .Text).text == "Bearer {secret:token} {base64:me:{secret:token}}"
+    assert fill(k, "{typed}", .Json).text.contains("\\u007bsecret:token}")
+}

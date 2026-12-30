@@ -36,9 +36,9 @@ live
 | --- | --- |
 | `icon SIGN` | The name of a sign of Bloodcast, or a drawing of its own: the path of an SVG of 16 by 16, such as `M3 8h10M8 3v10`, drawn with a line of 1.5 and round ends. Only `M L H V C A Z`, small or large, and round arcs |
 | `kind WORD` | Where it stands in the marketplace: `text`, `code`, `tools`, `colors`, `apps`, `web`, `files`, `images` or `audio`. Before the first setting and command |
-| `needs internet HOST` | Bloodcast may ask this site for it. `*.example.org` stands for all below it, `{ID}` for the site in a setting |
-| `needs folder PATH` | It may read what is in there. `~` is the home folder. `needs folder PATH write` lets it change things too |
-| `needs tool NAME` | Bloodcast may run this command line tool for it |
+| `needs internet HOST` | Bloodcast may ask this site for it. `*.example.org` stands for all below it, `*.org` for nothing, `{ID}` for the site in a setting |
+| `needs folder PATH` | It may read what is in there. `~` is the home folder. `needs folder PATH write` lets it change things too. Never what is in `~/.bloodcast` |
+| `needs tool NAME` | Bloodcast may run this command line tool for it. The tool is not in the lock: it can do all that the user can |
 | `needs app NAME` | Bloodcast may tell this app something for it, in AppleScript. Only on a Mac |
 | `needs clipboard`, `needs selection` | It is told what was copied last, or what is selected in the app in front |
 | `setting ID Title` | Something to fill in. Then `about`, `start VALUE`, `link URL` to where it is found, `must`, and `kind text`, `secret`, `switch`, `site`, `folder` or `choice` with lines `choice VALUE Title` |
@@ -82,9 +82,9 @@ Its input is a list of parts, each after a line with its length in bytes. One th
 
 | Word | |
 | --- | --- |
-| `copy`, `paste`, `open`, `show` | Copy, paste into the app in front, open an address, file or app, show a file in its folder |
+| `copy`, `paste`, `open`, `show` | Copy, paste into the app in front, open an address, a document or an installed app, show a file in its folder. `open` only shows any other file |
 | `go VALUE` | Another list: it is asked for rows with `VALUE` |
-| `page TEXT` | A page to read. `#` and `##` are headings, `-` a list, and code, bold and links as in Markdown |
+| `page TEXT` | A page to read. `#` and `##` are headings, `-` a list, and code, bold and links as in Markdown. 2000 lines of it are shown |
 | `do VALUE`, `ask VALUE` | It is asked to do it, then for its rows again. `ask` asks the user first, for what destroys something |
 | `question ID Title` | After `do`: ask this first. Then `kind`, `choice`, `start`, `about` and `link` as for a setting |
 | `settings ID` | Its settings, or the one called `ID`, such as a token that a site refused |
@@ -97,7 +97,7 @@ Its input is a list of parts, each after a line with its length in bytes. One th
 
 | Word | |
 | --- | --- |
-| `fetch URL` | Then `method`, `header Name: value`, `body TEXT`. `save NAME` keeps the answer as a file in `kept/`. At most 4 MB, encrypted, and never from another site than the one named |
+| `fetch URL` | Then `method`, `header Name: value`, `body TEXT`. `save NAME` keeps the answer as a file in `kept/`. At most 4 MB, and 16 MB for all of a row, encrypted, and never from another site than the one named. `Host` and what says how it is sent can't be set |
 | `run TOOL` | Then a line `with TEXT` for each part, and `input TEXT` |
 | `script TEXT` | AppleScript for an app that it needs |
 
@@ -105,4 +105,4 @@ Its input is a list of parts, each after a line with its length in bytes. One th
 
 ## The lock
 
-The program can read the system and its own folder, and write to `kept/`. It can't go online, start anything, see other files or talk to other apps. Everything else goes through Bloodcast, which looks at `needs` each time.
+The program can read the system and its own folder, and write to `kept/`. It can't go online, start anything, see other files or talk to other apps. Everything else goes through Bloodcast, which looks at `needs` each time. One that takes more than 512 MB of memory, writes more than 256 MB or is not done in time is ended.

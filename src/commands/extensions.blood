@@ -44,6 +44,8 @@ pub struct Extension {
     pub needs: Vec<str> = []
     pub settings: Vec<ExtensionSetting> = []
     pub commands: Vec<ExtensionCommand> = []
+    /// It came from the marketplace, which can bring a newer one. Another is somebody's own, also with the name of one there.
+    pub from_market: bool = false
 }
 
 /// Something to fill in before or while an extension is used.
@@ -337,12 +339,26 @@ pub fn read_told(text: str) -> Told {
     out
 }
 
+/// What macOS and Linux only show or play, by the end of its name.
+priv const DOCUMENTS: str = " png jpg jpeg gif webp heic tiff svg pdf txt md csv tsv json xml yaml log html mp3 m4a wav aac flac mp4 m4v mov webm epub ics vcf doc docx xls xlsx ppt pptx odt ods odp pages numbers key "
+
+/// Open `what` for an extension. It can write files, and some start a program when they are opened. So of files it opens documents,
+/// and the apps that are installed. Any other is shown in its folder, where the user sees what it is.
+priv fn opening_of(s: State, what: str) -> Action {
+    let to = open_target(what, s.home)
+    if !to.starts_with("/") { return if to.lower().starts_with("file:") { .None } else { .Open(to) } }
+    let name = (to.split("/")[to.split("/").len() - 1u64]).lower()
+    let kind = name.split(".")[name.split(".").len() - 1u64]
+    let app = !to.contains("/..") && if s.os is .Linux { to.starts_with("/usr/share/applications/") && kind == "desktop" } else { kind == "app" && (["/Applications/", "/System/Applications/", "/System/Library/CoreServices/"].any(|p| to.starts_with(p)) || (std.text.strip_prefix(to, s.home) ?? "").starts_with("/Applications/")) }
+    if app || (name.contains(".") && DOCUMENTS.contains(" $kind ")) { .Open(to) } else { .Reveal(to) }
+}
+
 /// What `act` does, for the row called `title`.
 fn action_for(s: State, act: ExtensionAct, title: str) -> Action {
     match act.kind {
         .Copy => .Copy(act.value.clone())
         .Paste => if s.can_paste { .Paste(act.value.clone()) } else { .Copy(act.value.clone()) }
-        .Open => .Open(open_target(act.value, s.home))
+        .Open => opening_of(s, act.value)
         .Show => .Reveal(act.value.clone())
         .Go | .SetUp => {
             let here = extension_place(s)
@@ -525,6 +541,7 @@ pub fn load_extensions(mut problems: Vec<str>) -> Vec<Extension> needs { std.sys
         let size: u64 = if stat is .Ok(st) { st.len } else { 0u64 }
         let text: str = if size > 0u64 && size <= MOST_ABOUT { std.sys.Fs.read_text(about) ?? "" } else { "" }
         if read_extension(e.name, text) is .Some(x) { if ["run", "recipe.txt"].any(|f| std.sys.Fs.exists("$dir/${e.name}/$f") ?? false) {
+            x.from_market = std.sys.Fs.exists("$dir/${e.name}/.market") ?? false
             read_settings(mut x, load_text("$dir/${e.name}/settings.txt"), load_text("${own_path("secrets")}/${e.name}.txt"))
             out.push(x)
             continue

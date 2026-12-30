@@ -83,10 +83,8 @@ fn secret_answers(q: Question, section: str) -> Vec<ResultItem> {
 
 /// Where to get what is asked for. It stands below the answers until something is typed.
 fn setup_link(q: Question, section: str) -> Option<ResultItem> {
-    if !q.link.starts_with("https://") { return .None }
-    let host = std.text.strip_prefix(q.link, "https://") ?? ""
-    let end = std.text.find(host, "/") ?? host.len()
-    .Some(ResultItem { kind: .Fallback, title: "Get it at ${host[0u64..end]}", payload: "link", action: .Open(q.link.clone()), section: section.clone() })
+    let host = host_to_ask(q.link)?
+    .Some(ResultItem { kind: .Fallback, title: "Get it at $host", payload: "link", action: .Open(q.link.clone()), section: section.clone() })
 }
 
 /// The two files of settings after `answers`, from what was in them: the open one and the one of secrets.
