@@ -30,6 +30,7 @@ cp "$SET/icon_256x256.png" "$SET/icon_128x128@2x.png"
 cp "$SET/icon_512x512.png" "$SET/icon_256x256@2x.png"
 iconutil -c icns "$SET" -o assets/Bloodcast.icns
 cp "$SET/icon_512x512.png" assets/icon.png
+python3 -B scripts/pack-pictures.py assets/Bloodcast.icns
 echo "wrote assets/Bloodcast.icns and icon.png"
 
 # The icon in each style of macOS, for the About page.
@@ -46,6 +47,7 @@ style Dark Dark
 style ClearLight ClearLight
 style ClearDark ClearDark
 style Tinted TintedLight --tint-color 0.97 --tint-strength 0.8
+python3 -B scripts/pack-pictures.py assets/icons/*.png
 echo "wrote assets/icons"
 
 # The layered Liquid Glass icon. It is kept in the project, so building the app needs no Xcode.

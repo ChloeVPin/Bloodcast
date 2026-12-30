@@ -5,9 +5,10 @@
 #include "../../native/mac/shared.h"
 
 uint64_t bloodcast_glass_sync(float scrim_alpha, float fade_h, const float *edge, size_t edges, const float *rects, size_t count);
-static bool g_right;
+static bool g_right, g_contrast;
 bool bloodcast_from_right(void) { return g_right; }
 uint64_t bloodcast_less_motion(void) { return 0; }
+uint64_t bloodcast_more_contrast(void) { return g_contrast; }
 float bloodcast_solid(void) { return 0.5f; }
 
 // Blood's view, by the name that glass.m looks for.
@@ -77,7 +78,7 @@ int main(void) {
         count(CALayer.class, @"setMask:");
         count(CALayer.class, @"setContents:");
         count(CAGradientLayer.class, @"setColors:");
-        for (NSString *s in @[@"setStyle:", @"setCornerRadius:", @"setNeedsLayout:", @"setFrame:", @"setAppearance:"]) count(NSClassFromString(@"NSGlassEffectView"), s);
+        for (NSString *s in @[@"setStyle:", @"setCornerRadius:", @"setNeedsLayout:", @"setFrame:", @"setAppearance:", @"setTintColor:"]) count(NSClassFromString(@"NSGlassEffectView"), s);
 
         const struct { NSString *name; float tall, w, h; int bubbles; } still[] = {
             { @"the whole window", 500, 0, 0, 0 }, { @"a bar", 56, 0, 0, 0 }, { @"a bar with its list", 56, 180, 270, 0 }, { @"a bar with bubbles", 56, 0, 0, 3 },
@@ -114,6 +115,21 @@ int main(void) {
         lay(56, 0, 0, 3, 0);
         settle();
         check(glasses(root).count == 5, @"in another window the bubbles come along");
+
+        // The round button on the dark panel: x, y, width, height, radius and how much of it shows.
+        const float button[] = { 700, 14, 28, 28, 14, 1 }, edge[] = { 56, 0, 0, 760, 12, 500, 28, 0, 0, 28, 0, 1, 1, 760, 0 };
+        for (int more = 1; more >= 0; more--) {
+            g_contrast = more;
+            for (int k = 0; k < 3; k++) { bloodcast_glass_sync(1, 0, edge, 15, button, 6); settle(); }
+            NSView *round = nil;
+            for (NSView *v in glasses(root)) if (!v.hidden && v.frame.size.width == 28) round = v;
+            [g_told removeAllObjects];
+            for (int k = 0; k < 10; k++) bloodcast_glass_sync(1, 0, edge, 15, button, 6);
+            NSColor *tint = [round valueForKey:@"tintColor"];
+            // Who asked macOS for less transparency gets it always.
+            const bool lifted = more || NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceTransparency;
+            check(round && (tint != nil) == lifted && !g_told.count, more ? @"with more contrast a button is lighter than the dark panel, told once" : @"and without it is plain glass again");
+        }
     }
     return g_failed;
 }

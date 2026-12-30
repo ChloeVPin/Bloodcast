@@ -398,6 +398,8 @@ uint64_t bloodcast_glass_sync(float scrim_alpha, float fade_h, const float *edge
         bloodcast_liquid(root.window);
         size_t n = count / 6;
         NSView *under = metal;
+        // Who asked for less transparency or more contrast gets glass without any light in it from macOS, and on the dark panel a button would be a hole.
+        NSColor *lift = !g_light && (NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceTransparency || bloodcast_more_contrast()) ? [NSColor colorWithWhite:1 alpha:0.11] : nil;
         for (size_t i = 0; i < MAX_CONTROLS; i++) {
             const float *r = i < n ? rects + i * 6 : NULL;
             if (!r || !(r[2] > 0.0f) || !(r[3] > 0.0f) || !(r[5] > 0.0f)) { if (g_controls[i] && !g_controls[i].hidden) g_controls[i].hidden = YES; if (g_controls[i]) under = g_controls[i]; continue; }
@@ -412,6 +414,7 @@ uint64_t bloodcast_glass_sync(float scrim_alpha, float fade_h, const float *edge
                 g_controls[i] = g;
             }
             under = g;
+            if (g.tintColor != lift && ![g.tintColor isEqual:lift]) g.tintColor = lift;
             if (g.hidden) g.hidden = NO;
             if (g.alphaValue != (CGFloat)r[5]) g.alphaValue = r[5];
             if (g.cornerRadius != (CGFloat)r[4]) g.cornerRadius = r[4];

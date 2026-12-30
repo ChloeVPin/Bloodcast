@@ -1503,6 +1503,14 @@ test "the palette comes back where it was moved to, whole, on any display" {
     assert far.0 == 0.0 - WIN_W && far.1 == 800.0 - WIN_H
     let low = palette_place(small, Away { right: -5000, down: 5000 })
     assert low.0 == -1280.0 && low.1 == 100.0
+    // The largest text of a small Mac, and less than that: the field is never under the menu bar.
+    for h in [548.0f32, 500.0, 440.0] {
+        let tight = ui.Rect { x: 0.0, y: 70.0, w: 1024.0, h }
+        for moved in [Away {}, Away { right: 0, down: 900 }, Away { right: 0, down: -900 }] {
+            let at = palette_place(tight, moved)
+            assert at.1 + WIN_H <= 70.0 + h && at.0 >= 0.0 && at.0 + WIN_W <= 1024.0
+        }
+    }
 }
 
 test "the button on a row opens that row's menu, wherever on the row's end it is hit" {
