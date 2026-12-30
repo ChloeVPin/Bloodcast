@@ -56,7 +56,10 @@ priv fn for_extension(mut s: State, act: Action) -> bool needs { Native } {
     match act {
         .CopyKept(name) => was_copied(mut s, Native.kept_copy(name) == 1u64, "The image is not there any more")
         .EmptyClipboard => was_copied(mut s, Native.clipboard_empty() == 1u64, "Could not copy it. Try again")
-        .Wallpaper(name) => finish(mut s, Native.wallpaper(name, "${s.own_dir}/wallpapers") == 1u64, "The image is not there any more")
+        .Wallpaper(name) => {
+            for e in s.extensions { if name.starts_with("${s.own_dir}/extensions/${e.id}/kept\n") { count_use(mut s, e.id, "wallpaper", false, false); break } }
+            finish(mut s, Native.wallpaper(name, "${s.own_dir}/wallpapers") == 1u64, "The image is not there any more")
+        }
         .ShowLarge(text) => {
             Native.show_large(text)
             finish(mut s, true, "")

@@ -58,8 +58,14 @@ priv fn read_one(folder: str, name: str, secrets: str) -> Option<Extension> need
     .Some(e)
 }
 
-/// The user allows the extension `id` these from now on, which may have been read before that.
-fn Reading.allow(mut r: Reading, id: str, allowed: Vec<str>) { for e in mut r.out { if e.id == id { e.allowed = allowed.clone() } } }
+/// The user allows `now` what it says from now on, which may have been read before that.
+fn Reading.allow(mut r: Reading, now: Extension) {
+    for e in mut r.out {
+        if e.id != now.id { continue }
+        e.allowed = now.allowed.clone()
+        e.alone = now.alone
+    }
+}
 
 /// Take the one in the folder `id` as it is now, which is new or has changed.
 fn take_extension(mut s: State, id: str) needs { std.sys.Fs, std.sys.Env } {

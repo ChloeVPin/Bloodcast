@@ -151,7 +151,8 @@ extern service Native {
     fn talk_fetch(talk: u64, parts: [u8]) = "bloodcast_talk_fetch"
     /// The same with files for a body: the folder that nothing is sent from, then a name, a text, a folder and the way to a file from there for each.
     fn talk_send(talk: u64, parts: [u8]) = "bloodcast_talk_send"
-    fn talk_tool(talk: u64, parts: [u8]) = "bloodcast_talk_tool"
+    /// With `lock` in the lock of the extension: its folders and the files that the user chose, `r` or `w` in front.
+    fn talk_tool(talk: u64, lock: [u8], parts: [u8]) = "bloodcast_talk_tool"
     fn talk_script(talk: u64, parts: [u8]) = "bloodcast_talk_script"
     /// Look at a picture, or make a copy of it. See altered.blood.
     fn talk_image(talk: u64, parts: [u8]) = "bloodcast_talk_image"

@@ -344,6 +344,8 @@ pub struct State {
     pub thinking: Thinking = Thinking {}
     pub waits: Waits = Waits {}
     pub delivery: Delivery = Delivery {}
+    /// What extensions did since that was last written (used.blood).
+    pub uses: Vec<JustUsed> = []
     pub row_lines: Vec<RowLine> = []
     /// The last of those that failed, and what was said about it.
     pub row_failed: Option<RowLine> = .None

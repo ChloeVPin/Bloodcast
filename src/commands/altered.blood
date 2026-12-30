@@ -47,7 +47,7 @@ priv fn may_write_beside(e: Extension, path: str, home: str, t: Thinking) -> boo
     folders_for(e, home).split("\0").any(|f| f.len() > 2u64 && f.starts_with("w") && lies_in(full, f[1u64..].clone()))
 }
 
-priv fn lies_in(path: str, folder: str) -> bool {
+fn lies_in(path: str, folder: str) -> bool {
     let long = if folder.ends_with("/") { folder.len() - 1u64 } else { folder.len() }
     path.len() > long + 1u64 && path[0u64..path.floor_char_boundary(long)] == folder[0u64..long] && path.byte(long) == 47u8
 }

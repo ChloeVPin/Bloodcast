@@ -128,7 +128,9 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `further.blood` | The next page of a list, put behind what is there |
 | `openers.blood` | The app or browser that the user chose for a link |
 | `long.blood` | A question for a long text, on a sheet with the lines of the editor |
-| `every.blood` | What an extension does by itself, once the user turned that on |
+| `every.blood` | What an extension does by itself, once the user turned that on. An update that would do more of it is asked about |
+| `saving.blood` | Files that go into a folder that the user chose, and what a tool in the lock may read |
+| `used.blood` | How often an extension used what it may use, and what it was refused. Counted in memory, written while Bloodcast rests |
 | `extension_reading.blood` | Reads those that are installed, a few at every turn once the first picture is there |
 | `talk.blood` | What an extension is told, what it wants first, what it may have, and when it is asked again |
 | `imports.blood` | Importing snippets and quicklinks: reading, what becomes of each, the preview |
@@ -172,6 +174,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `native/signin.h`, `native/mac/signin.m`, `native/linux/signin.c` | Hears one answer of the browser on 127.0.0.1, with the right `state`, and says nothing to anyone else |
 | `native/sent.h`, `native/mac/upload.m` | Files on their way to a site, read piece by piece and never through a link |
 | `native/converse.h` | A line to a device or a service that stays open between two sentences: TCP, UDP, WebSocket, and with the system’s libcurl TLS |
+| `native/new_file.h` | A file that is always a new one, whole or not at all |
 | `native/altered.h`, `native/mac/altered.m`, `native/linux/altered.c` | What a picture says about itself, and a changed copy of it, always as a new file |
 | `native/wallpaper.h`, `native/mac/wallpaper.m`, `native/linux/wallpaper.c` | A picture of an extension on the desktop. On a Mac also the text that is very large across the screen, on Linux `say.c` shows it |
 | `native/charset.h` | Which letters a site writes with, when that is not UTF-8 |
