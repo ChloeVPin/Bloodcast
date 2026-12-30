@@ -256,6 +256,8 @@ extern service Native {
     fn can_paste() -> u64 = "bloodcast_can_paste"
     fn ask_paste() -> u64 = "bloodcast_ask_paste"
     fn step_aside() = "bloodcast_step_aside"
+    /// Opens the page of a permission and leads through it: 2 the whole disk, 4 the clipboard. The other two come with asking.
+    fn allow(what: u64) = "bloodcast_allow"
     fn paste(back: i64) -> u64 = "bloodcast_paste"
     fn tell(text: [u8]) = "bloodcast_tell"
     /// The same with a sound and for longer: a timer is up.

@@ -80,6 +80,8 @@ pub enum Action {
     Trash(str)
     /// Have macOS ask the user to allow pasting.
     AllowPaste
+    /// Lead through another permission of macOS, see `Native.allow`.
+    Allow(u64)
     RunShell(Shell)
     /// Run a command line in a window of the terminal.
     RunInTerminal(str)

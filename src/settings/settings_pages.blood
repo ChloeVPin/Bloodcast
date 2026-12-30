@@ -96,7 +96,7 @@ priv fn add_app(s: State) -> Control {
 
 priv fn clipboard_groups(s: State) -> Vec<FormGroup> {
     let sub = if s.pane.denied { "Allow it in System Settings, Privacy & Security, Paste from Other Apps" } else if s.paused { s.os.pick("Paused from the menu bar", "Paused from the system tray") } else { "The last $MAX_CLIPBOARD copies" }
-    let first: Vec<FormRow> = [FormRow { key: "clipboard", title: "Clipboard history", sub, bad: s.pane.denied, controls: [switch_of(s.prefs, .Clipboard)] }]
+    let first: Vec<FormRow> = [FormRow { key: "clipboard", title: "Clipboard history", sub, bad: s.pane.denied, controls: if s.pane.denied { [button("allow_copies", "Open System Settings"), switch_of(s.prefs, .Clipboard)] } else { [switch_of(s.prefs, .Clipboard)] } }]
     if !s.prefs.clipboard { return [FormGroup { stage: picture(s, .Copies), rows: first }] }
     first.push(FormRow { key: "images", title: "Keep images", sub: "The newest ones, up to ${MAX_IMAGE_BYTES / 1000000} MB together", also: "pictures screenshots", controls: [switch_of(s.prefs, .Images)] })
     let hours = [("$h", if h == 0 && s.prefs.keep_copies == "all" { "Never" } else { keep_label(h) }) for h in KEEP]

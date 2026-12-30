@@ -38,6 +38,7 @@ priv fn action_tag(a: Action) -> str {
         .Copy(_) => "copy"
         .Paste(_) => "paste"
         .AllowPaste => "allow-paste"
+        .Allow(what) => "allow:$what"
         .RunShell(_) => "shell"
         .RunInTerminal(_) => "terminal"
         .ShowRun(_) => "show-run"

@@ -424,11 +424,8 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
             }
             s.dirty = true
         }
-        .AllowPaste => {
-            s.pane.page = .General
-            s.pane.show = true
-            s.pane.want_paste = true
-        }
+        .AllowPaste => want_rights(mut s)
+        .Allow(what) => if !s.sandbox { Native.allow(what) }
         .Open(what) => {
             if is_own(s, what) {
                 s.edited = true

@@ -445,7 +445,7 @@ uint64_t bloodcast_set_login_item(uint64_t on) {
     if (on) [SMAppService.mainAppService registerAndReturnError:nil];
     else [SMAppService.mainAppService unregisterAndReturnError:nil];
     now = bloodcast_login_item();
-    if (now == 2) [SMAppService openSystemSettingsLoginItems];
+    if (now == 2) bloodcast_allow(3);
     return now;
 }
 
@@ -616,51 +616,10 @@ void bloodcast_hurry(void) {
     });
 }
 
-// Whether our settings window still has to make room for System Settings.
-static bool g_step_aside;
-
-// Once System Settings shows its window, moves ours beside it, on the side with more room, so that what
-// to do there stays in sight. Leaves it alone when nothing is covered.
-void bloodcast_step_aside(void) {
-    if (!g_step_aside) return;
-    NSWindow *ours = bloodcast_settings_window();
-    NSRunningApplication *theirs = [NSRunningApplication runningApplicationsWithBundleIdentifier:@"com.apple.systempreferences"].firstObject;
-    if (!ours || !theirs) return;
-    NSArray *all = CFBridgingRelease(CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly | kCGWindowListExcludeDesktopElements, kCGNullWindowID));
-    for (NSDictionary *w in all) {
-        CGRect r;
-        if ([w[(__bridge NSString *)kCGWindowOwnerPID] intValue] != theirs.processIdentifier || [w[(__bridge NSString *)kCGWindowLayer] intValue] != 0) continue;
-        if (!CGRectMakeWithDictionaryRepresentation((__bridge CFDictionaryRef)w[(__bridge NSString *)kCGWindowBounds], &r) || r.size.width < 300) continue;
-        g_step_aside = false;
-        r.origin.y = NSMaxY(NSScreen.screens.firstObject.frame) - CGRectGetMaxY(r);
-        NSRect f = ours.frame, room = ours.screen.visibleFrame;
-        if (!NSIntersectsRect(f, r) || !NSIntersectsRect(room, r)) return;
-        bool left = NSMinX(r) - NSMinX(room) >= NSMaxX(room) - NSMaxX(r);
-        f.origin.x = left ? MAX(NSMinX(room), NSMinX(r) - f.size.width - 12) : MIN(NSMaxX(room) - f.size.width, NSMaxX(r) + 12);
-        [ours setFrameOrigin:f.origin];
-        return;
-    }
-}
-
-// Asks macOS for that permission and opens its page in System Settings. Since 27.3 macOS shows no
-// question of its own: it only offers the app behind the page's + button. Returns 1 then.
-uint64_t bloodcast_ask_paste(void) {
-    void (^ask)(void) = ^{
-        g_step_aside = true;
-        trusted(nil, true);
-        CGRequestPostEventAccess();
-        [NSWorkspace.sharedWorkspace openURL:[NSURL URLWithString:@"x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"]];
-    };
-    // A permission given to an older build stays listed but no longer counts, so take it off the list.
-    NSString *me = NSBundle.mainBundle.bundleIdentifier;
-    NSTask *reset = [NSTask new];
-    reset.executableURL = [NSURL fileURLWithPath:@"/usr/bin/tccutil"];
-    reset.arguments = @[@"reset", @"Accessibility", me ?: @""];
-    reset.standardOutput = reset.standardError = NSFileHandle.fileHandleWithNullDevice;
-    reset.terminationHandler = ^(NSTask *t) { (void)t; dispatch_async(dispatch_get_main_queue(), ask); };
-    if (!me || bloodcast_paste_rights() || ![reset launchAndReturnError:nil]) ask();
-    return ax_name("kAXTrustedCheckTargetAllApplications") ? 1 : 0;
-}
+// Whether an app is only on the page of a permission once the user has added it with the + there. It is so since 27.3.
+bool bloodcast_added_by_hand(void) { return ax_name("kAXTrustedCheckTargetAllApplications") != nil; }
+// Has macOS note that Bloodcast wants this permission. Without that it is not in the list, nor behind the +.
+void bloodcast_wants_paste(void) { trusted(nil, true); CGRequestPostEventAccess(); }
 
 // The key that types `ch` in the current keyboard layout, or `fallback` when no key does. Layouts such
 // as "Dvorak - QWERTY Command" move their keys while Cmd is held.

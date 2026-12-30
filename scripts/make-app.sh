@@ -6,6 +6,7 @@
 #
 # It is signed ad hoc unless BLOODCAST_SIGN_ID names a signing identity. macOS ties the permission
 # to paste to the signature, so an ad hoc build has to be allowed again after every rebuild.
+# BLOODCAST_SIGN_KEYCHAIN is the keychain file with that identity, when it is in none that macOS searches.
 #
 # The hardened runtime keeps other programs from loading code into Bloodcast and borrowing its
 # permissions. The one entitlement lets the system actions talk to Finder and System Events.
@@ -25,13 +26,16 @@ case $ARCH in
     *) echo "usage: make-app.sh [arm64|x86_64]" >&2; exit 2 ;;
 esac
 APP=dist/Bloodcast.app
+sign() {
+    codesign --force --options runtime ${BLOODCAST_SIGN_KEYCHAIN:+--keychain "$BLOODCAST_SIGN_KEYCHAIN"} --sign "${BLOODCAST_SIGN_ID:--}" "$@"
+}
 # Start from nothing: a file left from an older build would be signed and shipped too.
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BUILT" "$APP/Contents/MacOS/bloodcast"
 # The small program that follows the recipes of extensions.
 scripts/make-recipe.sh "$APP/Contents/MacOS/recipe" "$ARCH"
-codesign --force --options runtime --sign "${BLOODCAST_SIGN_ID:--}" "$APP/Contents/MacOS/recipe"
+sign "$APP/Contents/MacOS/recipe"
 cp assets/Bloodcast.icns "$APP/Contents/Resources/Bloodcast.icns"
 cp LICENSE THIRD_PARTY.md "$APP/Contents/Resources/"
 # What’s New shows it when GitHub can’t be reached.
@@ -72,6 +76,6 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </dict>
 </plist>
 PLIST
-codesign --force --options runtime --entitlements scripts/bloodcast.entitlements --sign "${BLOODCAST_SIGN_ID:--}" "$APP"
+sign --entitlements scripts/bloodcast.entitlements "$APP"
 codesign --verify --strict "$APP"
 echo "built $APP $VERSION for $ARCH"

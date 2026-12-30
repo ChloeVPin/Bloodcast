@@ -89,8 +89,7 @@ void tell(NSString *key, NSString *value) {
 static BOOL g_flowing;
 static uint64_t g_flow;
 
-// The glass a whole window lies on, with the shade above it.
-static NSView *bloodcast_window_glass(void) {
+NSView *bloodcast_window_glass(void) {
     NSView *v = [NSView new], *back = nil;
 #if __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000
     if (@available(macOS 26.0, *)) {

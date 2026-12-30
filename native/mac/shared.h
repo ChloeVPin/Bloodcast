@@ -82,6 +82,11 @@ CGPathRef bloodcast_rim(NSRect bar, float radius, const float *drop, const float
 @end
 static inline BOOL is_dark(NSAppearance *a) { return [[a bestMatchFromAppearancesWithNames:@[NSAppearanceNameAqua, NSAppearanceNameDarkAqua]] isEqualToString:NSAppearanceNameDarkAqua]; }
 void bloodcast_liquid(NSWindow *w);
+// The glass a whole window lies on, with the shade above it, see settings_mac.m.
+NSView *bloodcast_window_glass(void);
+// Opens the page of a permission in System Settings and leads through it, see allow.m: 1 pasting, 2 the whole disk, 3 opening at
+// login, 4 the clipboard.
+void bloodcast_allow(uint64_t what);
 void bloodcast_liquid_push(NSWindow *w, float by);
 // Lays the films of What's New over its words, or without any takes them away.
 uint64_t bloodcast_films(const uint8_t *urls, size_t len, const float *rects, size_t count);

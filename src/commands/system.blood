@@ -78,10 +78,18 @@ priv const VOLUME_STEP: u64 = 6
 
 /// Say what the permission is for, and send the user to where it is given. It is the one that pasting needs too.
 fn ask_rights(mut s: State, why: str) needs { Native } {
-    s.pane.page = .General
-    s.pane.show = true
-    s.pane.want_paste = true
+    want_rights(mut s)
     Native.tell(s.tongue.say(why))
+}
+
+/// Send the user to where the permission is given. On a Mac, what to do there is shown right beside the page. The desktops of
+/// Linux have no such page, so there the row in Settings says it.
+fn want_rights(mut s: State) {
+    if s.os is .Linux {
+        s.pane.page = .General
+        s.pane.show = true
+    } else if !s.setup.on { s.want_hide = true }
+    s.pane.want_paste = true
 }
 
 /// What to say of the sound after a change: `level` is a percentage, or -1 when it is muted.

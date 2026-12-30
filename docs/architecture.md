@@ -195,6 +195,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `native/mac/stage.m`, `native/mac/mark.m` | The pictures in Settings, and the choices side by side; the bolt in About |
 | `native/mac/films.m` | The videos in What’s New |
 | `native/mac/look.m` | The look the user chose in System Settings: color, icons and glass, and the tiles in Settings that have the color |
+| `native/mac/allow.m`, `native/mac/allow_scene.m`, `native/mac/allow_place.h` | The guide that floats at System Settings while you allow something; its moving pictures; where it goes and which step it shows |
 | `native/mac/switches.m` | The switches of macOS in the setup |
 | `native/mac/glass.m` | The glass of the search: its controls, the edge where rows fade, its size as a bar or a window, and the list and the bubbles that melt into a bar |
 | `native/mac/liquid.m` | The glass of the search and of Settings: its shade, and how it bends and swings |

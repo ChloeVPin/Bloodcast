@@ -192,7 +192,7 @@ Search for Running Processes, or type `kill`. It lists your own apps and program
 
 ## Pasting into other apps
 
-macOS needs your permission, which also covers window commands and media keys. Turn on "Paste into other apps" in Settings, General: System Settings opens on the right page, and the switch turns on by itself once you have allowed it. Without it, Return and a snippet's shortcut copy instead.
+macOS needs your permission, which also covers window commands and media keys. Turn on "Paste into other apps" in Settings, General: System Settings opens on the right page, a small guide floats below it and shows each step, and the switch turns on by itself once you have allowed it. Without it, Return and a snippet's shortcut copy instead.
 
 - **macOS 27.3 and later:** on the System & App Protection Override page, click +, choose Bloodcast under Recently Requested, and allow every app or only the ones you pick. For those, choose Always.
 - **Before that:** turn on Bloodcast under Accessibility.
