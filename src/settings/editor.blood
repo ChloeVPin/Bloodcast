@@ -87,6 +87,9 @@ pub struct Editor {
     pub grip: Option<f32> = Option.None
     /// How far one letter goes.
     pub cell: f32 = 7.2
+    /// How far each one goes where they are not all as wide, as they were measured.
+    pub letters: Map<str, f32> = Map.new<str, f32>()
+    pub measured: bool = false
     /// The place that the lines scroll in, and whether one that is too long for it goes on below (long.blood).
     pub w: f32 = TEXT_W
     pub h: f32 = TEXT_H
@@ -183,31 +186,61 @@ pub fn Editor.line_of(e: Editor, at: u64) -> u64 {
 /// Where the next part of a line begins after a Tab at `x`.
 pub fn after_tab(x: f32) -> f32 { (std.f32.floor(x / TAB_W + 0.001) + 1.0) * TAB_W }
 
+/// Where a letter that begins at `x` ends.
+priv fn Editor.past(e: Editor, letter: str, x: f32) -> f32 {
+    let b = letter.byte(0u64)
+    if b == 9u8 { return after_tab(x) }
+    if e.letters.get_view_str(letter) is .Some(w) { return x + w.to_owned() }
+    x + (if b < 0xE1u8 { e.cell } else { WIDE_LETTER })
+}
+
 /// How far from the start of `line` its first `upto` bytes go, about: `row_stops` measures it.
-pub fn reach_of(line: str, upto: u64, cell: f32) -> f32 {
+pub fn Editor.reach_of(e: Editor, line: str, upto: u64) -> f32 {
     let x: f32 = 0.0
     let at: u64 = 0
     while at < upto && at < line.len() {
         let next = std.text.next_grapheme(line, at)
-        let b = line.byte(at)
-        x = if b == 9u8 { after_tab(x) } else if b < 0xE1u8 { x + cell } else { x + WIDE_LETTER }
+        x = e.past(line[at..next], x)
         at = next
     }
     x
 }
 
 /// The place in `line` that is closest to `x`.
-pub fn place_at(line: str, x: f32, cell: f32) -> u64 {
+pub fn Editor.place_at(e: Editor, line: str, x: f32) -> u64 {
     let (at, was): (u64, f32) = (0, 0.0)
     while at < line.len() {
         let next = std.text.next_grapheme(line, at)
-        let b = line.byte(at)
-        let now = if b == 9u8 { after_tab(was) } else if b < 0xE1u8 { was + cell } else { was + WIDE_LETTER }
+        let now = e.past(line[at..next], was)
         if x < (was + now) / 2.0 { return at }
         was = now
         at = next
     }
     at
+}
+
+/// The letters of the text that were not measured yet.
+pub fn Editor.unknown(e: Editor) -> Vec<str> {
+    let out: Map<str, bool> = Map.new()
+    let at: u64 = 0
+    while at < e.text.len() {
+        let next = std.text.next_grapheme(e.text, at)
+        if e.text.byte(at) >= 32u8 && e.letters.get_view_str(e.text[at..next]) is .None { out.insert(e.text[at..next].clone(), true) }
+        at = next
+    }
+    [k.clone() for k in out.keys()]
+}
+
+/// They are so wide, so the lines are broken anew.
+pub fn Editor.learn(mut e: Editor, widths: Vec<(str, f32)>) {
+    if widths.len() > 0u64 {
+        for (letter, w) in widths { e.letters.insert(letter.clone(), w) }
+        let soft = e.soft
+        e.count()
+        e.follow()
+        e.soft = soft
+    }
+    e.measured = true
 }
 
 /// How far down and to the right it can be scrolled.
@@ -242,6 +275,7 @@ pub fn Editor.fill(mut e: Editor, text: str) {
 /// Find the lines anew.
 priv fn Editor.count(mut e: Editor) {
     e.lines = [0u64]
+    e.measured = false
     if e.wraps { return e.wrap() }
     let at: u64 = 0
     while at < e.text.len() {
@@ -265,11 +299,11 @@ priv fn Editor.wrap(mut e: Editor) {
             x = 0.0
             e.lines.push(from)
         } else {
-            x = if b == 9u8 { after_tab(x) } else if b < 0xE1u8 { x + e.cell } else { x + WIDE_LETTER }
+            x = e.past(e.text[at..next], x)
             if x > room && at > from && b != 32u8 {
                 from = if gap > from { gap } else { at }
                 e.lines.push(from)
-                x = reach_of(e.text[from..next], next - from, e.cell)
+                x = e.reach_of(e.text[from..next], next - from)
             }
             if b == 32u8 { gap = next }
         }
@@ -283,7 +317,7 @@ fn Editor.measure(mut e: Editor) {
         let (from, to) = e.line(i)
         // No other line can be longer than one of only Tabs.
         if (to - from).to_f32() * TAB_W <= most { continue }
-        most = std.num.max<f32>(most, reach_of(e.text[from..to], to - from, e.cell))
+        most = std.num.max<f32>(most, e.reach_of(e.text[from..to], to - from))
     }
     e.wide = most
 }
@@ -293,7 +327,7 @@ pub fn Editor.follow(mut e: Editor) {
     let i = e.line_of(e.caret)
     let (from, to) = e.line(i)
     let y = i.to_f32() * TEXT_LINE
-    let x = reach_of(e.text[from..to], std.num.min(e.caret, to) - from, e.cell)
+    let x = e.reach_of(e.text[from..to], std.num.min(e.caret, to) - from)
     let (left, top) = (e.left, e.top)
     if y < e.top { e.top = y }
     if y + TEXT_LINE + 2.0 * TEXT_Y > e.top + e.h { e.top = y + TEXT_LINE + 2.0 * TEXT_Y - e.h }
@@ -407,7 +441,7 @@ pub fn Editor.drag_on(mut e: Editor) {
     let y = std.num.min<f32>(std.num.max<f32>(e.y, 0.0), e.h) + e.top - TEXT_Y
     let i = std.num.min((std.num.max<f32>(y, 0.0) / TEXT_LINE).to_u64(), e.lines.len() - 1u64)
     let (from, to) = e.line(i)
-    e.pull(from + place_at(e.text[from..to], std.num.min<f32>(std.num.max<f32>(e.x, 0.0), e.w) + e.left - TEXT_X, e.cell))
+    e.pull(from + e.place_at(e.text[from..to], std.num.min<f32>(std.num.max<f32>(e.x, 0.0), e.w) + e.left - TEXT_X))
 }
 
 /// One letter goes this far, as only what draws it knows.
@@ -468,14 +502,14 @@ pub fn Editor.take(mut e: Editor, move msg: EditorMsg, cell: f32) {
             let at = if more { e.caret } else if by < 0 { lo } else { hi }
             let i = e.line_of(at)
             let (from, to) = e.line(i)
-            let x = e.goal ?? reach_of(e.text[from..to], std.num.min(at, to) - from, e.cell)
+            let x = e.goal ?? e.reach_of(e.text[from..to], std.num.min(at, to) - from)
             let j = i.to_i64() + by
             let last = e.lines.len().to_i64() - 1
             // Past the first line and the last one it goes to their ends.
             let to = if j < 0 && i == 0u64 { 0u64 } else if j > last && i.to_i64() == last { e.text.len() } else {
                 let k = std.num.min<i64>(std.num.max<i64>(j, 0), last).to_u64()
                 let (a, b) = e.line(k)
-                a + place_at(e.text[a..b], x, e.cell)
+                a + e.place_at(e.text[a..b], x)
             }
             e.put_caret(to, more)
             e.goal = .Some(x)

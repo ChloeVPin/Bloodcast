@@ -338,6 +338,9 @@ pub fn asking_problem(s: State) -> str { if is_asking(s) && s.asking.what.then i
 /// Whether `item` is there to be read, as what an extension may use is.
 pub fn only_tells(s: State, item: ResultItem) -> bool { is_setting_up(s) && item.action is .None }
 
+/// Whether each row says itself what Return does there. Then nothing repeats it, and there is nothing more to do with one.
+pub fn decides(s: State) -> bool { s.market.review is .Some(_) || asks_permit(s) || account_question(s) }
+
 /// What Return does with `answer`.
 pub fn answer_label(s: State, answer: Action) -> str {
     if is_setting_up(s) && answer is .None { return "" }

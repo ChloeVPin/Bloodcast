@@ -63,6 +63,8 @@ test "the user is asked, and what they say is taken only from the row for it" {
     let s = typist("")
     let t = Thinking { extension: "typist", parts: "do\0send\0x\0", wants: read_wants("fetch https://example.com/hook\n"), left: [0u64] }
     assert ask_permit(mut s, t, "example.com", "") && asks_permit(s) && s.thinking.asks && s.results.len() == 2u64 && question(s).name == "example.com"
+    // The rows say what they do: nothing says it again, and there is no menu for one.
+    assert decides(s) && more_shown(s) == 0.0 && key_hints(s)[0].1 == "Cancel" && !key_hints(s).any(|h| h.0 == "⌘K")
     // Typing answers nothing, and two questions at once there are not.
     update(mut s, .SetQuery("Allow"))
     assert s.results.len() == 2u64 && !takes_permit(mut s, "allow") && !ask_permit(mut s, t, "other.com", "")

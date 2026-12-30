@@ -164,6 +164,8 @@ pub fn lay_extension_page(mut s: State, width: |str, ui.Font| -> f32) {
     let blocks: Vec<(LogKind, str)> = []
     let find = if s.extending.view.from_row is .None && is_live(s) { "" } else { s.query.clone() }
     markdown_blocks(mut blocks, s.extending.view.body, find, false, |_| false)
+    // The field says the same above it.
+    if blocks.len() > 1u64 && blocks[0].0 is .Part && unmarked_words(blocks[0].1).trim().lower() == s.extending.view.page.title.trim().lower() { blocks = [(b.0, b.1.clone()) for b in blocks[1u64..]] }
     s.log.page = log_page(blocks, s.tongue.right, width)
     s.log.stale = false
     normalize(mut s)
