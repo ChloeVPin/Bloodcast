@@ -68,6 +68,8 @@ pub fn clipped(text: str, most: u64) -> str {
 
 /// The seconds since 1970 that it is now.
 pub fn now(a: Ask) -> i64 { std.num.parse_i64(fact(a, "now")) ?? 0 }
+/// Thousandths of a second at which this was asked. They count from any time, so only what lies between two of them says something.
+pub fn instant(a: Ask) -> i64 { std.num.parse_i64(fact(a, "moment")) ?? 0 }
 /// By how many seconds the clock of the user is ahead of that in Greenwich.
 pub fn zone(a: Ask) -> i64 { std.num.parse_i64(fact(a, "zone")) ?? 0 }
 

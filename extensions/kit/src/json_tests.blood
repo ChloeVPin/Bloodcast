@@ -23,3 +23,10 @@ test "what is no JSON is known as such" {
 }
 
 test "a text goes into JSON with its quotes" { assert in_json("a \"b\"\n") == "\"a \\\"b\\\"\\n\"" }
+
+test "a name with dots in it is found" {
+    let a = json("{\"@odata.nextLink\":\"https://a.example\",\"file\":{\"@microsoft.graph.downloadUrl\":\"b\"},\"a\":{\"b\":1}}")
+    assert a.say("@odata.nextLink") == "https://a.example"
+    assert a.say("file.@microsoft.graph.downloadUrl") == "b"
+    assert a.say("a.b") == "1" && a.say("a.c") == "" && a.say("x.y.z") == ""
+}

@@ -195,6 +195,10 @@ pub fn copy(mut r: Rows, text: str, label: str) { act(mut r, "copy", text, label
 pub fn copy_secret(mut r: Rows, text: str, label: str) { act(mut r, "copy-secret", text, label) }
 /// A picture that it keeps: `kept/NAME`, at most 4 MB.
 pub fn copy_picture(mut r: Rows, file: str, label: str) { act(mut r, "copy-picture", file, label) }
+/// A picture that it keeps, up to 64 MB, as the background of the desktop: `needs wallpaper`. The user is asked first.
+pub fn wallpaper(mut r: Rows, file: str, label: str) { act(mut r, "wallpaper", file, label) }
+/// Show a text as large as it fits on the display, until a key or a click: a code to type elsewhere, a phone number.
+pub fn large(mut r: Rows, text: str, label: str) { act(mut r, "large", text, label) }
 /// Empty the clipboard. On a row the user is asked first.
 pub fn clear_clipboard(mut r: Rows, label: str) { act(mut r, "clear-clipboard", "", label) }
 pub fn paste(mut r: Rows, text: str, label: str) { act(mut r, "paste", text, label) }
@@ -212,6 +216,10 @@ pub fn remind(mut r: Rows, at: i64, name: str, label: str) { act(mut r, "remind"
 pub fn show(mut r: Rows, path: str, label: str) { act(mut r, "show", path, label) }
 /// Another list: Bloodcast asks again, with `value`.
 pub fn go(mut r: Rows, value: str, label: str) { act(mut r, "go", value, label) }
+/// One more thing after what the last one does: the same Return copies a text and opens a page, or opens five apps. `word` is `open`,
+/// `copy`, `copy-secret`, `copy-picture`, `show`, `large`, `remind`, `clear-clipboard`, or `paste` as the last. When one fails, those behind it
+/// are left.
+pub fn then(mut r: Rows, word: str, what: str) { line(mut r, "then", "$word $what") }
 /// Bloodcast asks to have `value` done, and then for the rows again.
 pub fn do_it(mut r: Rows, value: str, label: str) { act(mut r, "do", value, label) }
 /// The same for what destroys something: the user is asked first.
@@ -260,6 +268,33 @@ pub fn part(mut r: Rows, name: str, text: str) { line(mut r, "part", "$name $tex
 pub fn attach(mut r: Rows, name: str, file: str) { line(mut r, "attach", "$name $file") }
 /// Keep what comes as a file of its own, such as a picture.
 pub fn save(mut r: Rows, name: str) { line(mut r, "save", name) }
+/// How many MB may come for the `save` before it, up to 64. Without this it is 4. For a list that is loaded once, see shelf.blood.
+pub fn most(mut r: Rows, mb: u64) { line(mut r, "most", "$mb") }
+/// Look at a picture that the user chose, one in a folder that it needs, or its own: `needs images`. JSON comes, with `width`, `height`,
+/// `size`, `format` and what a photo says, such as `Exif`. With `next_to` or `save` a copy is made, and `file` is where it lies.
+pub fn image(mut r: Rows, file: str) { line(mut r, "image", file) }
+/// The copy is no larger than this, 0 is as large as it was.
+pub fn fit(mut r: Rows, wide: u64, high: u64) { line(mut r, "fit", "$wide $high") }
+/// `jpeg`, `png`, `heic`, `tiff` or `gif`, and how good from 1 to 100.
+pub fn format(mut r: Rows, name: str, quality: u64) {
+    line(mut r, "format", name)
+    line(mut r, "quality", "$quality")
+}
+/// The copy lies next to the picture, with this behind its name: `Small`. Nothing is ever replaced.
+pub fn next_to(mut r: Rows, more: str) { line(mut r, "beside", more) }
+/// Speak with a device or a service that is no website: `needs talk ws://localhost:4455`, or `tcp`, `tls`, `udp` and `wss`. What was heard
+/// comes as a JSON list of texts, see `heard`. The line stays open for the next `talk` to the same address, so that you can think first.
+/// Only what is near can go without encryption, and `{secret:ID}` works as in a header.
+pub fn talk(mut r: Rows, address: str) { line(mut r, "talk", address) }
+/// Say this: a message over a WebSocket, and else a line.
+pub fn tell(mut r: Rows, text: str) { line(mut r, "tell", text) }
+/// Wait for an answer. Over a WebSocket it is the next message with `until` in it. Else it is all up to a line that begins with `until`,
+/// where `?` is any sign: `??? ` for the last line of a mail server. `""` is the next one, and `*` all until the end.
+pub fn hear(mut r: Rows, until: str) { line(mut r, "hear", if until.ends_with(" ") { "\"$until\"" } else { until.clone() }) }
+/// What is told and heard is in hexadecimal: `tell(mut r, "818a0b")`, and `hear(mut r, "14")` for 14 bytes.
+pub fn as_bytes(mut r: Rows) { line(mut r, "bytes", "") }
+/// What was heard in want number `i`, in its order. It is shorter when the other side was silent or ended it.
+pub fn heard(a: Ask, i: u64) -> Vec<str> { [x.text() for x in json(came(a, i) ?? "[]").list("")] }
 /// There is a next page. When the user gets near the end, the program is asked the same with `value` as `further`.
 pub fn more(mut r: Rows, value: str) { line(mut r, "more", value) }
 /// Tell this header of the answer too. `header_of` has it then.
