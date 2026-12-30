@@ -210,7 +210,8 @@ pub fn show_again(mut s: State, run: u64) -> bool {
 /// Take what the command on screen has printed so far: `text` is the end of its `size` bytes. It has ended when it has
 /// an exit code.
 pub fn take_text(mut s: State, text: str, size: u64, code: Option<u64>) {
-    let from: u64 = if size > MOST_PRINTED { (text.find("\n") ?? 0u64) + 1u64 } else { 0u64 }
+    // The first line lost its start, unless there is only that one.
+    let from: u64 = if size > MOST_PRINTED && text.contains("\n") { (text.find("\n") ?? 0u64) + 1u64 } else { 0u64 }
     let (lines, cut) = printed_lines(text[from..])
     // Whoever is at the end stays there, as in a terminal. What was all there at the first look is read from its start.
     let first = s.results.len() == 0u64
@@ -219,7 +220,7 @@ pub fn take_text(mut s: State, text: str, size: u64, code: Option<u64>) {
     let held = if s.results.get_view(s.sel) is .Some(r) { r.title.clone() } else { "" }
     s.showing.size = size
     s.showing.lines = lines
-    s.showing.cut = cut || from > 0u64
+    s.showing.cut = cut || size > MOST_PRINTED
     if code is .Some(c) {
         s.showing.over = true
         s.showing.code = c

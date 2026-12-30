@@ -9,7 +9,7 @@ python3 scripts/texts.py permissions "$tmp/said"
 find "$tmp/said" -name InfoPlist.strings -exec plutil -lint -s {} +
 clang -fobjc-arc -framework AppKit -framework Carbon tests/native/layouts.m -o "$tmp/layouts"
 clang -fobjc-arc -framework AppKit -framework CoreText tests/native/menu_bar.m native/mac/type.m -o "$tmp/menu_bar"
-clang -fobjc-arc -framework AppKit -framework CoreText -framework CoreImage -framework QuartzCore -framework UniformTypeIdentifiers tests/native/settings.m native/mac/type.m native/mac/liquid.m native/mac/look.m -o "$tmp/settings"
+clang -fobjc-arc -framework AppKit -framework CoreText -framework CoreImage -framework QuartzCore -framework UniformTypeIdentifiers tests/native/settings.m native/mac/type.m native/mac/liquid.m native/mac/look.m native/mac/stage.m native/mac/mark.m -o "$tmp/settings"
 clang -fobjc-arc -framework AppKit -framework QuartzCore -framework AVFoundation tests/native/films.m native/mac/films.m -o "$tmp/films"
 clang -fobjc-arc -framework AppKit -framework QuartzCore tests/native/liquid.m native/mac/liquid.m -o "$tmp/liquid"
 mkdir -p "$tmp/Look.app/Contents/MacOS" "$tmp/Look.app/Contents/Resources"

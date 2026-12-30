@@ -73,6 +73,25 @@ test "settings can be saved to a file that does not exist yet" {
     }
 }
 
+test "what could not be saved goes along with the next change" {
+    provide { std.sys.Env.Test, std.sys.MemFs } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        std.sys.Fs.make_dir_all(tester())?
+        let junk: Vec<u8> = [0xFFu8, 0xFEu8]
+        std.sys.Fs.write("${tester()}/settings.txt", junk)?
+        let s = State {}
+        s.changed = [("clipboard", "off"), ("bubbles", "2")]
+        save_changes(mut s)
+        assert s.changed.len() == 0u64 && s.unsaved.len() == 2u64 && s.pane.note_bad
+        std.sys.Fs.write("${tester()}/settings.txt", std.bytes.of_str("hotkey = cmd+j\n"))?
+        s.changed = [("bubbles", "4")]
+        save_changes(mut s)
+        let bad: Vec<str> = []
+        let p = load_prefs(mut bad)
+        assert s.unsaved.len() == 0u64 && !p.clipboard && p.bubbles == 4u64 && p.hotkey == "cmd+j"
+    }
+}
+
 test "recorded keys become shortcuts, or say what is missing" {
     assert chord_of(4u32, 32) == Chord.Good("option+space")
     assert chord_of(13u32, 107) == Chord.Good("ctrl+option+cmd+k")

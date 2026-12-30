@@ -464,10 +464,12 @@ fn PaletteWindow.press(p: PaletteWindow, mut s: State, pressed: Vec<u32>) needs 
     }
 }
 
-/// Save what the settings window changed.
+/// Save what the settings window changed, and what could not be saved before.
 fn save_changes(mut s: State) needs { std.sys.Fs, std.sys.Env } {
-    let ok = s.sandbox || s.changed.len() == 0u64 || save_settings(s.changed)
+    for c in s.changed { s.unsaved.push(c.clone()) }
     s.changed.clear()
+    let ok = s.sandbox || s.unsaved.len() == 0u64 || save_settings(s.unsaved)
+    if ok { s.unsaved.clear() }
     if !ok { pane_note(mut s, "Could not write settings.txt. Check that file in ${own_folder(s)}", true) }
     if s.binding_edits.len() > 0u64 && !s.sandbox && !save_bindings(s.binding_edits) { pane_note(mut s, "Could not write bindings.tsv. Check that file in ${own_folder(s)}", true) }
     s.binding_edits.clear()
@@ -920,11 +922,9 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
             renew(state)
         }
     }
-    if state.pane.open {
-        close_pane(mut state)
-        // An alias may still have been in the making.
-        if state.changed.len() > 0u64 || state.binding_edits.len() > 0u64 { save_changes(mut state) }
-    }
+    if state.pane.open { close_pane(mut state) }
+    // An alias may still have been in the making.
+    save_changes(mut state)
     Native.drag_finish()
     drop_hotkeys(mut state, mut p.sh)
     Native.restore_input()

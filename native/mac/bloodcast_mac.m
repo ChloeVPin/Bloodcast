@@ -525,13 +525,13 @@ uint64_t bloodcast_run(uint64_t own_rights, uint64_t keep, const uint8_t *comman
 }
 
 // Runs `command` in a new window of the terminal, where it can ask for things, and leaves the user a shell there.
-// Terminals open files, so it gets one with the command, which is gone half a minute later. Returns its run number, or 0
-// when that failed.
+// Terminals open files, so it gets one with the command. That can hold a password, so the file removes itself as it starts, or
+// else is gone half a minute later. Returns its run number, or 0 when that failed.
 uint64_t bloodcast_run_in_terminal(const uint8_t *command, size_t len) {
     NSString *text = bloodcast_text_of(command, len);
     if (!text.length || memchr(command, 0, len)) return 0;
     NSString *quoted = [NSString stringWithFormat:@"'%@'", [text stringByReplacingOccurrencesOfString:@"'" withString:@"'\\''"]];
-    NSString *script = [NSString stringWithFormat:@"#!/bin/zsh -l\ncd\nclear\nprint -r -- '%%' %@\neval %@\nexec \"$SHELL\" -l\n", quoted, quoted];
+    NSString *script = [NSString stringWithFormat:@"#!/bin/zsh -l\nrm -f -- \"$0\"\ncd\nclear\nprint -r -- '%%' %@\neval %@\nexec \"$SHELL\" -l\n", quoted, quoted];
     NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"Bloodcast %@.command", NSUUID.UUID.UUIDString]];
     if (![NSFileManager.defaultManager createFileAtPath:path contents:[script dataUsingEncoding:NSUTF8StringEncoding] attributes:@{ NSFilePosixPermissions: @0700 }]) return 0;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 30 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ [NSFileManager.defaultManager removeItemAtPath:path error:nil]; });

@@ -584,7 +584,10 @@ uint64_t bloodcast_file_copy(const uint8_t *path, size_t len) {
             [items.lastObject setString:url.absoluteString forType:NSPasteboardTypeFileURL];
         }
         UTType *type = nil;
-        if (items.count == 1) [url getResourceValue:&type forKey:NSURLContentTypeKey error:nil];
+        NSNumber *size = nil;
+        [url getResourceValue:&size forKey:NSURLFileSizeKey error:nil];
+        // A huge one is only handed on as a file: as a picture all of it would be in memory at once.
+        if (items.count == 1 && size.unsignedLongLongValue <= 64 << 20) [url getResourceValue:&type forKey:NSURLContentTypeKey error:nil];
         if ([type conformsToType:UTTypePNG]) {
             NSData *d = [NSData dataWithContentsOfURL:url options:NSDataReadingMappedIfSafe error:nil];
             if (d) [items[0] setData:d forType:NSPasteboardTypePNG];

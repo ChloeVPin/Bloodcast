@@ -437,6 +437,8 @@ pub struct State {
     pub prefs: Prefs = Prefs {}
     /// Settings changed in the window and not saved yet, as name and value.
     pub changed: Vec<(str, str)> = []
+    /// Those that could not be written. They go along with the next change.
+    pub unsaved: Vec<(str, str)> = []
     /// Aliases and global shortcuts, in the order of their file, and what the window changed in them.
     pub bindings: Vec<Binding> = []
     pub binding_edits: Vec<BindingEdit> = []
@@ -1362,9 +1364,6 @@ pub fn not_used(mut s: State) {
     s.used = ""
 }
 
-/// Forget all copies but the pinned ones.
-pub fn clear_copies(mut s: State) { s.clipboard.retain(|c| c.pin > 0u64) }
-
 /// Do `act`, and remember that `key` was used.
 pub fn run_item(mut s: State, key: str, act: Action) {
     // Questions on the way to a copy do not change where it began.
@@ -1910,16 +1909,6 @@ pub fn remember_copy(mut s: State, text: str) {
 pub fn remember_files(mut s: State, paths: str) {
     if !s.prefs.clipboard || s.paused || (s.mode is .Clipboard && s.clipboard.any(|c| c.files && c.text == paths)) { return }
     update(mut s, .FilesCaptured { paths: paths.clone(), from: "Bloodcast" })
-}
-
-/// Forget copies that are too old by now.
-pub fn expire_clips(mut s: State) {
-    let hours = s.prefs.clip_hours
-    let now = s.now
-    if hours > 0 && s.clipboard.find_index(|c| c.pin == 0u64 && now - c.at >= hours * 3600) is .Some(_) {
-        change_clips(mut s) { mut items => drop_expired(mut items, now, hours) }
-        s.dirty = true
-    }
 }
 
 /// Take a new app list. Nothing moves when it is the same as before.

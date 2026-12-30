@@ -109,7 +109,7 @@ pub fn no_selection(n: i64, app: str) -> str {
 /// Look up what goes into `t` and use it.
 fn fill_and_use(mut s: State, mut sh: ui.Window, t: Template) needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys.Env, std.sys.Random } {
     let pieces = pieces_of(t.text, s.snippets)
-    let g = Given { now: wall_seconds(), utc_offset: Native.utc_offset(), answers: t.answers.clone() }
+    let g = Given { now: wall_seconds(), utc_offset: Native.utc_offset(), zone: s.zone.clone(), answers: t.answers.clone() }
     for l in locales_of(pieces) { if words_of(l) is .Some(w) { g.words.push((l.clone(), w)) } }
     for _ in 0..mark_count(pieces, "uuid") { g.ids.push(if (try std.Uuid.v4()).ok() is .Some(id) { id.text() } else { "" }) }
     let copied = mark_count(pieces, "clipboard") > 0u64

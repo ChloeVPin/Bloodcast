@@ -56,6 +56,8 @@ pub struct Given {
     /// Wall clock in seconds, and how far local time is ahead of UTC.
     pub now: i64 = 0
     pub utc_offset: i64 = 0
+    /// The local time zone, such as `Europe/Berlin`, or empty when it is not known.
+    pub zone: str = ""
     /// By locale. `""` is the user's own.
     pub words: Vec<(str, DateWords)> = []
     /// Copied texts, newest first.
@@ -387,8 +389,9 @@ priv fn offsets_in(text: str) -> Option<Vec<(i64, u8)>> {
 }
 
 /// The local time at `now`, moved by `offset`. Days, months and years are those of the calendar, so that the
-/// time of day stays. What leaves the years 1 to 9999 changes nothing.
-priv fn moment(now: i64, utc_offset: i64, offset: str) -> std.time.DateTime {
+/// time of day stays. What leaves the years 1 to 9999 changes nothing. With it comes how far local time is ahead of UTC then.
+priv fn moment(g: Given, offset: str) -> (std.time.DateTime, i64) {
+    let now = g.now
     let steps: Vec<(i64, u8)> = offsets_in(offset) ?? []
     let seconds: i64 = now
     for s in steps {
@@ -396,7 +399,11 @@ priv fn moment(now: i64, utc_offset: i64, offset: str) -> std.time.DateTime {
         if s.1 == 104u8 { seconds += s.0 * 3600 }
     }
     let far = seconds - now > 3000000000 || now - seconds > 3000000000
-    let at = std.time.at_offset(std.time.Timestamp { ns: (if far { now } else { seconds }) * 1000000000 }, utc_offset)
+    if far { seconds = now }
+    let zone = here(Moment { now, offset: g.utc_offset, zone: g.zone.clone() }).zone
+    let ahead = zone.ahead(seconds)
+    let at = std.time.at_offset(std.time.Timestamp { ns: seconds * 1000000000 }, ahead)
+    let day = std.time.days_from_civil(at.date)
     for s in steps {
         let there = match s.1 {
             100u8 => std.time.add_days_checked(at.date, s.0) ?? at.date
@@ -407,7 +414,7 @@ priv fn moment(now: i64, utc_offset: i64, offset: str) -> std.time.DateTime {
         }
         if there.year >= 1i32 && there.year <= 9999i32 { at.date = there }
     }
-    at
+    (at, zone.ahead(seconds + (std.time.days_from_civil(at.date) - day) * 86400))
 }
 
 priv fn padded(n: i64, width: u64) -> str {
@@ -541,8 +548,8 @@ priv fn value_of(m: Mark, g: Given, mut ids: u64) -> Option<str> {
         _ => {
             let .Some(at) = g.words.find_index(|w| w.0 == m.locale) else { return .None }
             let w = g.words[at].1
-            let when = moment(g.now, g.utc_offset, m.offset)
-            .Some(format_moment(when, g.utc_offset, if m.format.len() > 0u64 { m.format } else { match m.word { "date" => w.date, "time" => w.time, "day" => "EEEE", _ => w.both } }, w))
+            let when = moment(g, m.offset)
+            .Some(format_moment(when.0, when.1, if m.format.len() > 0u64 { m.format } else { match m.word { "date" => w.date, "time" => w.time, "day" => "EEEE", _ => w.both } }, w))
         }
     }
 }

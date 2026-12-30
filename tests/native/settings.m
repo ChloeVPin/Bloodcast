@@ -8,6 +8,8 @@ static void bloodcast_words_changed(void);
 #include "../../native/words.inc"
 #include "../../native/mac/direction.inc"
 #include "stand_ins.inc"
+// The outline of the small search is drawn by glass.m, which needs the window of the search.
+CGPathRef bloodcast_rim(NSRect bar, float radius, const float *drop, const float *wide, int bubbles, CGFloat all_w) { (void)radius, (void)drop, (void)wide, (void)bubbles, (void)all_w; return CGPathCreateWithRect(bar, NULL); }
 
 static int g_failed;
 static void check(BOOL ok, NSString *what) {

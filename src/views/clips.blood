@@ -229,3 +229,16 @@ pub fn head_of(text: str, max: u64) -> str {
     if end < text.len() { out.push("…") }
     out
 }
+
+/// Forget all copies but the pinned ones.
+pub fn clear_copies(mut s: State) { s.clipboard.retain(|c| c.pin > 0u64) }
+
+/// Forget copies that are too old by now.
+pub fn expire_clips(mut s: State) {
+    let hours = s.prefs.clip_hours
+    let now = s.now
+    if hours > 0 && s.clipboard.find_index(|c| c.pin == 0u64 && now - c.at >= hours * 3600) is .Some(_) {
+        change_clips(mut s) { mut items => drop_expired(mut items, now, hours) }
+        s.dirty = true
+    }
+}
