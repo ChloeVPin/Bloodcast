@@ -3,7 +3,9 @@ namespace bloodcast
 
 pub const MAX_CLIPBOARD: u64 = 60
 /// Longer copies are left out of the history, in bytes.
-pub const MAX_CLIP: u64 = 100000
+pub const MAX_CLIP: u64 = 1000000
+/// Leave room for a new copy even when the pinned ones are long.
+priv const MAX_TEXT_BYTES: u64 = 8000000
 
 /// All kept images together take at most this many bytes, not counting the newest one when it needs more.
 pub const MAX_IMAGE_BYTES: u64 = 16000000
@@ -73,10 +75,17 @@ pub fn clipboard_push(mut items: Vec<Clip>, move clip: Clip) {
         items.swap(i, i - 1u64)
         i -= 1u64
     }
+    let kept = pinned_text(items)
+    let room_for_text = if kept > MAX_TEXT_BYTES { 0u64 } else { MAX_TEXT_BYTES - kept }
     let loose: u64 = 0
     items.retain { c =>
-        if c.pin == 0u64 { loose += 1u64 }
-        c.pin > 0u64 || loose <= MAX_CLIPBOARD
+        if c.pin > 0u64 { return true }
+        if c.is_words() {
+            if c.text.len() > room_for_text { return false }
+            room_for_text -= c.text.len()
+        }
+        loose += 1u64
+        loose <= MAX_CLIPBOARD
     }
     let pinned = pinned_bytes(items)
     let room = if pinned > MAX_IMAGE_BYTES { 0u64 } else { MAX_IMAGE_BYTES - pinned }
@@ -89,6 +98,12 @@ pub fn clipboard_push(mut items: Vec<Clip>, move clip: Clip) {
         if !full { room = if c.image.bytes > room { 0u64 } else { room - c.image.bytes } }
         !full
     }
+}
+
+priv fn pinned_text(items: Vec<Clip>) -> u64 {
+    let sum: u64 = 0
+    for c in items { if c.pin > 0u64 && c.is_words() { sum += c.text.len() } }
+    sum
 }
 
 /// The bytes of the pinned pictures.
@@ -115,6 +130,7 @@ pub fn flip_pin(mut items: Vec<Clip>, at: u64) -> str {
     }
     let n = pin_count(items)
     if n >= MAX_PINS { return "$MAX_PINS copies are pinned, which is the most. Unpin one first" }
+    if items[at].is_words() && pinned_text(items) + items[at].text.len() > MAX_TEXT_BYTES - MAX_CLIP { return "Pinned text takes at most ${(MAX_TEXT_BYTES - MAX_CLIP) / 1000000u64} MB together. Unpin one first" }
     let bytes = items[at].image.bytes
     if bytes > 0u64 && n > 0u64 && pinned_bytes(items) + bytes > MAX_IMAGE_BYTES { return "Pinned images take at most ${MAX_IMAGE_BYTES / 1000000u64} MB together. Unpin one first" }
     items[at].pin = n + 1u64

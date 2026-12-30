@@ -179,3 +179,19 @@ test "files go to the clipboard of a Mac and come back" {
         assert said == "" && gone == 0u64
     }
 }
+
+test "long text is kept whole within a shared byte limit" {
+    let s = State { os: .Mac }
+    s.prefs.clipboard = true
+    let log = std.text.repeat("ș", 75000u64)
+    remember_copy(mut s, log)
+    assert s.clipboard.len() == 1u64 && s.clipboard[0].text == log
+    assert flip_pin(mut s.clipboard, 0u64) == ""
+    let large = std.text.repeat("a", 999999u64)
+    for i in 0..9u64 { remember_copy(mut s, "$large$i") }
+    assert s.clipboard.len() == 8u64 && s.clipboard[0].text == "${large}8" && s.clipboard[7].text == log
+    remember_copy(mut s, "${large}xx")
+    assert s.clipboard[0].text == "${large}8"
+    for i in 0..6u64 { assert flip_pin(mut s.clipboard, i) == "" }
+    assert flip_pin(mut s.clipboard, 6u64) != ""
+}
