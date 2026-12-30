@@ -19,7 +19,6 @@ priv fn entity_code(name: str) -> u32 {
         "gt" => 62u32
         "quot" => 34u32
         "apos" => 39u32
-        "nbsp" => 160u32
         "hellip" => 8230u32
         "mdash" => 8212u32
         "ndash" => 8211u32
@@ -27,27 +26,15 @@ priv fn entity_code(name: str) -> u32 {
         "rsquo" => 8217u32
         "ldquo" => 8220u32
         "rdquo" => 8221u32
-        "laquo" => 171u32
-        "raquo" => 187u32
-        "copy" => 169u32
-        "reg" => 174u32
         "trade" => 8482u32
-        "times" => 215u32
-        "divide" => 247u32
-        "middot" => 183u32
         "bull" => 8226u32
-        "deg" => 176u32
         "euro" => 8364u32
-        "pound" => 163u32
-        "yen" => 165u32
-        "cent" => 162u32
         "larr" => 8592u32
         "rarr" => 8594u32
         "le" => 8804u32
         "ge" => 8805u32
         "ne" => 8800u32
         "minus" => 8722u32
-        "plusmn" => 177u32
         "alpha" => 945u32
         "beta" => 946u32
         "gamma" => 947u32
@@ -56,9 +43,16 @@ priv fn entity_code(name: str) -> u32 {
         "sigma" => 963u32
         "omega" => 969u32
         "infin" => 8734u32
-        _ => 0u32
+        _ => {
+            let n = 160u32
+            for w in LATIN.split(" ") { if w == name { return n }; n += 1u32 }
+            0u32
+        }
     }
 }
+
+/// The names of the signs from 160 to 255, in their order.
+priv const LATIN: str = "nbsp iexcl cent pound curren yen brvbar sect uml copy ordf laquo not shy reg macr deg plusmn sup2 sup3 acute micro para middot cedil sup1 ordm raquo frac14 frac12 frac34 iquest Agrave Aacute Acirc Atilde Auml Aring AElig Ccedil Egrave Eacute Ecirc Euml Igrave Iacute Icirc Iuml ETH Ntilde Ograve Oacute Ocirc Otilde Ouml times Oslash Ugrave Uacute Ucirc Uuml Yacute THORN szlig agrave aacute acirc atilde auml aring aelig ccedil egrave eacute ecirc euml igrave iacute icirc iuml eth ntilde ograve oacute ocirc otilde ouml divide oslash ugrave uacute ucirc uuml yacute thorn yuml"
 
 /// `text` with HTML signs such as `&amp;` and `&#39;` as the characters they stand for.
 pub fn unescaped(text: str) -> str {

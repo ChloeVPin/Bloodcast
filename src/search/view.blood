@@ -87,7 +87,7 @@ fn more_button(mut v: ui.View<Msg>, s: State, face: ui.StyleId, dots: ui.StyleId
 
 /// How much of that button shows. Native glass lies over the rows and is not cut where they fade, so it fades by itself.
 fn more_shown(s: State) -> f32 {
-    if s.sel >= s.results.len() || previewing(s) || decides(s) { return 0.0 }
+    if s.sel >= s.results.len() || previewing(s) || decides(s) || only_tells(s, s.results[s.sel]) { return 0.0 }
     let y = more_place(s).y
     let top = top_fade(s)
     let from_top = if top <= 0.0 { 1.0 } else { (y - HEADER_H) / top }
@@ -124,7 +124,7 @@ fn row_word(mut v: ui.View<Msg>, s: State, item: ResultItem, on: bool, font: ui.
     // Examples and processes have short names, and the rest is what one reads.
     let room = if s.mode is .Examples || item.kind is .Process { WORD_ROOM * 1.6 } else { WORD_ROOM }
     // What it takes is what one looks for there, and the footer says the rest.
-    if !on || item.kind is .Process | .Project { return fit(mut v, said_row_note(s, item), font, room) }
+    if !on || item.kind is .Process | .Project || only_tells(s, item) { return fit(mut v, said_row_note(s, item), font, room) }
     let does = s.tongue.say(primary_label(s, item))
     // So is the time that is left, and what tells it from another one of its name. An extension may say at length what it does: then only the note.
     if item.note.len() > 0u64 && (item.kind is .Timer | .Window | .Bookmark | .File | .Extended || item.action is .Answer(_) | .Carry(.LetSleep) | .Carry(.Stopwatch) | .ShowRun(_) | .RunInTerminal(_) | .Look { .. }) {
@@ -243,6 +243,7 @@ pub fn key_hints(s: State) -> Vec<(str, str)> {
     if only_settings(s) { out.push(("⌘K", "Settings")) }
     if s.results.get_view(s.sel) is .Some(item) {
         if s.market.review is .Some(_) { return if item.action is .None { [] } else { [("↩", primary_label(s, item))] } }
+        if only_tells(s, item) { return out }
         // A tile has no room for a name.
         if item.kind is .Emoji { out.push(("", item.title.clone())) }
         if !(s.mode is .All) || item.kind is .Meaning {

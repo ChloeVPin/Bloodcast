@@ -4,8 +4,8 @@ priv fn asking(lines: str) -> Want { read_wants("fetch https://up.example.org/a\
 
 test "a request names the headers that it wants to know, and all of an answer say why they refuse" {
     let w = read_wants("fetch https://a.example/\nanswer-header X-Reset\nanswer-header link\nfetch https://b.example/\nrefusals\n")
-    assert w[0].heads == ["x-reset", "link"] && w[0].tells && w[1].tells && beside_answer(w[0], "") == "refusal\nheader x-reset\nheader link" && beside_answer(w[1], "pin a=") == "refusal\npin a="
-    assert !asking("").tells && beside_answer(asking(""), "") == "" && read_wants("refusals\n").len() == 0u64
+    assert w[0].heads == ["x-reset", "link"] && w[0].tells && w[1].tells && beside_answer(w[0], "") == "refusal\ntext\nheader x-reset\nheader link" && beside_answer(w[1], "pin a=") == "refusal\npin a=\ntext"
+    assert !asking("").tells && beside_answer(asking(""), "") == "text" && read_wants("refusals\n").len() == 0u64
     let e = read_extension("up", "name Up\nneeds internet up.example.org\ncommand a A\n") ?? Extension { id: "", name: "" }
     assert may_have(e, asking("answer-header X-Transmission-Session-Id\n"))
     for bad in ["", "a b", "a:b", "a\\nrefusal", "ü", "a".repeat(101u64)] { assert !may_have(e, asking("answer-header $bad\n")) }

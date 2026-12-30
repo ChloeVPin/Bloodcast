@@ -1,11 +1,13 @@
 // Checks that a download ends at its limit, also when the server never says how much it sends. Nothing goes over the network: the server
 // is made up.
 #import "../../native/mac/shared.h"
+#import "../../native/mac/upload.h"
 #include <objc/runtime.h>
 #include <stdatomic.h>
 #include "stand_ins.inc"
 #include "../../native/kept_picture.inc"
 #include "../../native/drawn_picture.inc"
+#include "../../native/same_site.h"
 
 uint64_t bloodcast_trash(const uint8_t *path, size_t n) { (void)path, (void)n; return 0; }
 
@@ -17,6 +19,16 @@ uint64_t bloodcast_market_index(const uint8_t *bytes, size_t size, uint64_t arm)
 static _Atomic long g_sent, g_stops;
 enum { PART = 1 << 16, ENDS = 32 << 20 };
 
+// Whom it was asked for and what for, with the secret when that came along.
+static NSMutableArray<NSString *> *g_asked;
+
+// Where what an extension asks for was moved to.
+static NSDictionary *moves(void) {
+    return @{@"/slash": @"https://made.up/slash/", @"/slash/": @"https://made.up:443/small", @"/away": @"https://else.where/small", @"/sub": @"https://www.made.up/small", @"/open": @"http://made.up/small",
+        @"/port": @"https://made.up:444/small", @"/login": @"https://made.up@else.where/small", @"/chain": @"https://made.up/away", @"/round": @"https://made.up/round",
+        @"/1": @"https://made.up/2", @"/2": @"https://made.up/3", @"/3": @"https://made.up/4", @"/4": @"https://made.up/5", @"/5": @"https://made.up/small"};
+}
+
 // Its address tells what it does: /small, /long says how much it is, /endless does not, /gone and /plain.
 @interface MadeUpServer : NSURLProtocol { _Atomic bool _over; }
 @end
@@ -24,8 +36,24 @@ enum { PART = 1 << 16, ENDS = 32 << 20 };
 + (BOOL)canInitWithRequest:(NSURLRequest *)r { (void)r; return YES; }
 + (NSURLRequest *)canonicalRequestForRequest:(NSURLRequest *)r { return r; }
 - (void)startLoading {
-    NSString *what = self.request.URL.path;
+    NSString *what = self.request.URL.path, *moved = moves()[[self.request.URL.absoluteString hasSuffix:@"slash/"] ? @"/slash/" : what];
+    @synchronized(MadeUpServer.class) { [g_asked addObject:[NSString stringWithFormat:@"%@ %@ %@", self.request.HTTPMethod, self.request.URL.absoluteString, [self.request valueForHTTPHeaderField:@"Authorization"]]]; }
+    if (moved) {
+        NSHTTPURLResponse *r = [[NSHTTPURLResponse alloc] initWithURL:self.request.URL statusCode:301 HTTPVersion:@"HTTP/1.1" headerFields:@{@"Location": moved}];
+        [self.client URLProtocol:self wasRedirectedToRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:moved]] redirectResponse:r];
+        [self.client URLProtocol:self didReceiveResponse:r cacheStoragePolicy:NSURLCacheStorageNotAllowed];
+        [self.client URLProtocolDidFinishLoading:self];
+        return;
+    }
     long all = [what isEqual:@"/small"] || [what isEqual:@"/plain"] || [what isEqual:@"/gone"] ? 1000 : ENDS;
+    NSDictionary *letters = @{@"/named": @"text/html; charset=ISO-8859-15", @"/inside": @"text/html", @"/utf8": @"text/plain; charset=latin1", @"/unknown": @"text/plain; charset=nonsense", @"/picture": @"image/png"};
+    if (letters[what]) {
+        NSData *said = [what isEqual:@"/utf8"] ? [@"é€" dataUsingEncoding:NSUTF8StringEncoding] : [NSData dataWithBytes:"<meta charset='iso-8859-15'>\xA4\xE9" length:30];
+        [self.client URLProtocol:self didReceiveResponse:[[NSHTTPURLResponse alloc] initWithURL:self.request.URL statusCode:200 HTTPVersion:@"HTTP/1.1" headerFields:@{@"Content-Type": letters[what]}] cacheStoragePolicy:NSURLCacheStorageNotAllowed];
+        [self.client URLProtocol:self didLoadData:said];
+        [self.client URLProtocolDidFinishLoading:self];
+        return;
+    }
     if ([what isEqual:@"/moved"]) {
         NSURLRequest *next = [NSURLRequest requestWithURL:[NSURL URLWithString:@"https://else.where/small"]];
         NSHTTPURLResponse *r = [[NSHTTPURLResponse alloc] initWithURL:self.request.URL statusCode:302 HTTPVersion:@"HTTP/1.1" headerFields:@{@"Location": @"https://else.where/small"}];
@@ -80,6 +108,50 @@ static void check_wanted(void) {
         });
     for (int i = 0; i < 500 && left; i++) [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.01]];
     for (NSString *one in @[@"small 1000 200, ", @"gone -1 404, ", @"moved -1 30"]) check([all containsString:one], "what extensions want did not come as it should");
+}
+
+// An extension goes on to where its site moved something, with all that it said, and nowhere else.
+static void check_moves(void) {
+    NSString *(^ask)(NSString *, NSString *, NSString *) = ^(NSString *method, NSString *path, NSString *more) {
+        g_asked = [NSMutableArray array];
+        NSMutableURLRequest *r = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:[@"https://made.up" stringByAppendingString:path]]];
+        r.HTTPMethod = method;
+        [r setValue:@"secret" forHTTPHeaderField:@"Authorization"];
+        __block NSString *said;
+        bloodcast_ask_for(r, nil, 5000, more, ^(NSData *data, NSInteger code, NSString *head) { said = [NSString stringWithFormat:@"%ld %ld %@", (long)code, data ? (long)data.length : -1, head]; });
+        for (int i = 0; i < 500 && !said; i++) [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.01]];
+        return said;
+    };
+    check([ask(@"GET", @"/slash", @"") isEqual:@"200 1000 "] && [g_asked isEqual:@[@"GET https://made.up/slash secret", @"GET https://made.up/slash/ secret", @"GET https://made.up:443/small secret"]], "what was moved on the same site did not come, or not with what was said");
+    check([ask(@"HEAD", @"/slash", @"") hasPrefix:@"200"] && [g_asked.lastObject hasPrefix:@"HEAD"], "a question for the headers became another one");
+    check([ask(@"GET", @"/1", @"refusal") isEqual:@"200 1000 "] && g_asked.count == 6, "five moves were too many");
+    check([ask(@"GET", @"/round", @"") hasPrefix:@"301 "] && g_asked.count == 6, "a site that leads in a circle was followed on and on");
+    for (NSString *path in @[@"/away", @"/sub", @"/open", @"/port", @"/login"]) check([ask(@"GET", path, @"") hasPrefix:@"301 "] && g_asked.count == 1, [@"it was led away by " stringByAppendingString:path].UTF8String);
+    check([ask(@"GET", @"/chain", @"") hasPrefix:@"301 "] && [g_asked.lastObject isEqual:@"GET https://made.up/away secret"], "it was led away in two steps");
+    check([ask(@"POST", @"/slash", @"") hasPrefix:@"301 "] && g_asked.count == 1, "something was sent a second time");
+    check([ask(@"GET", @"/slash", @"header location") hasPrefix:@"301 "] && g_asked.count == 1, "who asks where it was moved to did not hear it");
+
+    check(same_site("http://192.168.1.7:8080/a", "http://192.168.1.7:8080") && same_site("https://A.example?x", "HTTPS://a.example:443/b") && same_site("http://[::1]:80/", "http://[::1]/x"), "one site was taken for two");
+    for (NSString *bad in @[@"https://a.example.evil.example/", @"https://a.example@evil.example/", @"https://a.example\\@evil.example/", @"https://a.example:443@evil.example/", @"https://a.example./", @"https://a.exampl/", @"https://", @"https:///a.example/", @"//a.example/", @"http://a.example:443/", @"https://a.example:4430/", @"https://a%2eexample/", @"https://a.example\t.evil.example/", @"ftp://a.example/", @""])
+        check(!same_site("https://a.example/x", bad.UTF8String), [@"taken for the same site: " stringByAppendingString:bad].UTF8String);
+    check(!same_site("http://lamp:8080/", "http://lamp:8081/") && !same_site("http://lamp/", "https://lamp/"), "another port at home was taken for the same");
+}
+
+// What a site says in letters of its own comes in ours, and what is no text stays as it is.
+static void check_letters(void) {
+    NSData *(^said)(NSString *, NSString *) = ^(NSString *path, NSString *more) {
+        __block NSData *all;
+        bloodcast_ask_for([NSMutableURLRequest requestWithURL:[NSURL URLWithString:[@"https://made.up/" stringByAppendingString:path]]], nil, 1000, more, ^(NSData *data, NSInteger code, NSString *head) { (void)code, (void)head, all = data ?: NSData.data; });
+        for (int i = 0; i < 500 && !all; i++) [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.01]];
+        return all;
+    };
+    for (NSString *path in @[@"named", @"inside"]) {
+        NSString *text = [[NSString alloc] initWithData:said(path, @"text") encoding:NSUTF8StringEncoding];
+        check([text hasSuffix:@">€é"], "what was written in other letters was not turned into ours");
+        check(said(path, @"").length == 30, "what is kept as a file was changed");
+    }
+    check([[[NSString alloc] initWithData:said(@"utf8", @"text") encoding:NSUTF8StringEncoding] isEqual:@"é€"], "a site that says the wrong name was believed");
+    check(said(@"unknown", @"text").length == 30 && said(@"picture", @"text").length == 30, "something that nobody can read was changed");
 }
 
 static void check_pictures(void) {
@@ -158,7 +230,7 @@ int main(void) {
         check(get(@"/long", 1 << 20) == -1 && g_sent < 8 << 20, "a server that says how much it sends was listened to");
         check(get(@"/endless", 1 << 20) == -1 && g_sent < 8 << 20, "a server that sends on and on was listened to");
     }
-    @autoreleasepool { check_wanted(); check_pictures(); check_drawings(); check_long_drawings(); }
+    @autoreleasepool { check_wanted(); check_moves(); check_letters(); check_pictures(); check_drawings(); check_long_drawings(); }
     if (!g_failed) puts("fetch ok");
     return g_failed;
 }

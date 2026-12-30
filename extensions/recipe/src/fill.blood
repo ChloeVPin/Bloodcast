@@ -99,6 +99,8 @@ pub fn fill(k: Known, text: str, into: Into) -> Filled {
             continue
         }
         let (said, raw) = joined(k, inner, into) ?? value_of(k, inner)
+        // What `json` wrote is JSON already, and goes into a body as it is.
+        let raw = raw || into is .Json && inner.ends_with("|json")
         out.asked += 1u64
         if said.len() > 0u64 { out.had += 1u64 }
         out.text = harmless("${out.text}${if raw || (into is .Address && out.text.len() == 0u64) { said } else { written_for(said, into, out.text.contains("?")) }}", out.text.len(), into)
@@ -273,7 +275,7 @@ pub fn part_at(k: Known, path: str) -> kit.Json {
         "more" => if kit.further(k.ask).len() > 0u64 { Option.Some(piece(kit.further(k.ask), rest, "\t")) } else { .None }
         "header" => if k.heads.len() > 0u64 { Option.Some(header_in(k.heads, rest)) } else { .None }
         // With a path behind it, such as `home.runs`, it is a part of an answer.
-        "now" | "moment" | "language" | "home" | "filter" | "clipboard" | "selection" => if rest.len() == 0u64 { Option.Some(kit.fact(k.ask, first)) } else { .None }
+        "now" | "moment" | "language" | "home" | "every" | "filter" | "clipboard" | "selection" => if rest.len() == 0u64 { Option.Some(kit.fact(k.ask, first)) } else { .None }
         _ => .None
     }
     if first == "refusal" && k.refusal.len() > 0u64 { return if rest.len() > 0u64 { kit.json(k.refusal).at(rest) } else { text_part(kit.reason(k.refusal)) } }
@@ -364,6 +366,12 @@ priv fn later(said: str, minutes: i64) -> str {
     "${if at / 60 < 10 { "0" } else { "" }}${at / 60}:${if at % 60 < 10 { "0" } else { "" }}${at % 60}"
 }
 
+priv fn capitalized(said: str) -> str {
+    let end = said.floor_char_boundary(4u64)
+    for (at, _) in said.char_indices() { if at > 0u64 { end = at; break } }
+    "${said[0u64..end].upper()}${said[end..]}"
+}
+
 priv fn number(said: str) -> f64 { std.num.parse_f64(said.replace(",", "")) ?? 0.0 }
 priv fn bare(n: f64) -> str { kit.decimal(n, 6u64).replace(",", "") }
 
@@ -419,11 +427,7 @@ priv fn changed(a: kit.Ask, said: str, name: str, with: str) -> str {
         "upper" => said.upper()
         "length" => "${said.len()}"
         "tally" => "${tallied(said, with)}"
-        "capital" => {
-            let end = said.floor_char_boundary(4u64)
-            for (at, _) in said.char_indices() { if at > 0u64 { end = at; break } }
-            "${said[0u64..end].upper()}${said[end..]}"
-        }
+        "capital" => if with == "words" { std.text.join([capitalized(w) for w in said.split(" ")], " ") } else { capitalized(said) }
         "trim" => said.trim().clone()
         "line" => if said.lines().len() > 0u64 { (said.lines()[0u64]).clone() } else { "" }
         "word" => piece(said, with, "\t")

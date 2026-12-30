@@ -29,14 +29,16 @@ Save it as `recipe.txt` beside an [`about.txt`](extensions.md) with `command sea
 
 ## Lines
 
-Every line of an answer means what it does in [an extension](extensions.md): `row`, `beside`, `note`, `icon`, `picture`, `section`, `open`, `copy`, `paste`, `go`, `do`, `ask`, `label`, `page`, `nothing`, `more`, `with`, `copy-picture`, `clear-clipboard`, `remind` and the others. Several `page` lines become one page. A line that has nothing to say is left out, with its `label`. So is a piece of a note between ` · `.
+Every line of an answer means what it does in [an extension](extensions.md): `row`, `beside`, `note`, `icon`, `picture`, `section`, `open`, `copy`, `paste`, `go`, `do`, `ask`, `label`, `page`, `nothing`, `more`, `with`, `copy-picture`, `clear-clipboard`, `remind`, `large`, `wallpaper`, `then` and the others. Several `page` lines become one page. A line that has nothing to say is left out, with its `label`. So is a piece of a note between ` · `.
 
 | Line | |
 | --- | --- |
-| `fetch URL` | Get it. Under it, if needed: `method POST`, `header NAME: VALUE`, `body TEXT`, `send FILE`, `part NAME TEXT`, `attach NAME FILE`, `save FILE`, `as NAME`, `failed 404 TEXT`, `failed * go on`, `answer-header NAME` |
+| `fetch URL` | Get it. Under it, if needed: `method POST`, `header NAME: VALUE`, `body TEXT`, `send FILE`, `part NAME TEXT`, `attach NAME FILE`, `save FILE`, `most MB`, `as NAME`, `failed 404 TEXT`, `failed * go on`, `answer-header NAME` |
 | `also URL` | Get it at the same time as the one before |
 | `run TOOL` | Run a tool that it needs, with `with ARGUMENT` lines and `input TEXT` |
 | `script TEXT` | Tell an app that it needs something |
+| `image FILE` | Look at a picture or copy it, with `fit WIDTH HEIGHT`, `format png`, `quality 80`, `beside WORD`, `save FILE` and `as NAME` |
+| `talk ADDRESS` | [Speak](extensions.md#speaking-with-a-device-or-a-service) with a device, with `tell TEXT`, `hear TEXT`, `bytes` and `as NAME`. `{NAME.0}` is the first that was heard |
 | `data NAME` | Take the list `[data NAME]` |
 | `kept LIST` | Take the lines that it remembers, the newest first, for `each lines` |
 | `keep LIST LINE`, `forget LIST TEXT` | In a `do` block: put a line on top, with `\t` between its columns, or take out the one whose first column is `TEXT`. `forget LIST` empties it. A list has at most 500 lines, each about something else |
@@ -55,7 +57,7 @@ Every line of an answer means what it does in [an extension](extensions.md): `ro
 
 `{owner.login}` and `{versions.0.name}` are paths. `{homepage, repository}` is the first that says something. What an inner list lacks is looked up in the outer one.
 
-`{typed}`, `{value}`, `{value.2}`, `{nr}`, `{set.ID}`, `{answer.ID}`, `{filter}`, `{now}`, `{language}`, `{home}`, `{clipboard}`, `{selection}` and `{selection.files}` are always there. A name that the recipe gives with `let` comes before them. `{selection.files}` is a list: `each selection.files` with `{.}`, or `{selection.files.0}`. `{secret:ID}` is filled in later, only in a request.
+`{typed}`, `{value}`, `{value.2}`, `{nr}`, `{set.ID}`, `{answer.ID}`, `{filter}`, `{now}`, `{moment}` (in milliseconds), `{language}`, `{home}`, `{clipboard}`, `{selection}` and `{selection.files}` are always there. A name that the recipe gives with `let` comes before them. `{selection.files}` is a list: `each selection.files` with `{.}`, or `{selection.files.0}`. `{secret:ID}` is filled in later, only in a request.
 
 `{refusal}` is why the last site refused, in its own words, and `{refusal.errors.0.message}` a part of that: `failed 422 {refusal}`. `{header.x-total}` is a header that was asked for with `answer-header X-Total`, and `{header.link.next}` the address of the next page in one called `Link`.
 
@@ -71,7 +73,7 @@ Every line of an answer means what it does in [an extension](extensions.md): `ro
 | `date`, `ago`, `clock`, `iso` | from a time as text or as seconds |
 | `unix` | the seconds of a time that the user typed, such as `18:30` or `2027-01-05 18:30`, in their own zone unless it says one |
 | `clip:60`, `line`, `word:2`, `before:X`, `after:X`, `last:X`, `trim` | a part of it |
-| `lower`, `upper`, `capital`, `replace:A=B` | in `replace`, `\n` and `\t` are a new line and a tab |
+| `lower`, `upper`, `capital`, `capital:words`, `replace:A=B` | in `replace`, `\n` and `\t` are a new line and a tab |
 | `length` | how long it is, in bytes |
 | `tally:words` | how many `chars`, `visible` ones, `lines`, `words`, `sentences`, `paragraphs`, or `seconds` to read it |
 | `cut:6,6` | six bytes, from the seventh on |
@@ -104,6 +106,23 @@ end
 when next_page
   more {next_page}
 end
+```
+
+A form stands behind the button that opens it, and what was said is there as `{answer.ID}` in the block that the button leads to. A question inside that block comes too late:
+
+```text
+row Add a Task
+do add
+label Add
+question name Name
+question notes Notes
+kind long
+
+[do add]
+fetch https://api.example.com/tasks
+method POST
+body {"name":"{answer.name}","notes":"{answer.notes}"}
+say Added
 ```
 
 ## Accounts and files
