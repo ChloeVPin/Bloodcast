@@ -4,6 +4,7 @@
 #endif
 #include "talk.h"
 #include "../converse.h"
+#include "../new_file.h"
 #include <pthread.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -26,6 +27,9 @@ typedef struct Answer {
     int folder, error;
     size_t most;
     char *save;
+    // What is on its way into a folder that the user chose, and the path of that.
+    NewFile *file;
+    char *into;
     // What came, or what was said when it was refused, and the headers that were asked for, a line each.
     Text body, head;
 } Answer;
@@ -115,6 +119,8 @@ void bloodcast_talk_redo(uint64_t talk, uint64_t at) {
 
 static void drop(Answer *a) {
     if (a->folder >= 0) close(a->folder);
+    if (a->file) new_end(a->file, NULL, (char[NEW_NAME]){});
+    free(a->into);
     free(a->save);
     free(a->body.data);
     free(a->head.data);
@@ -240,20 +246,60 @@ static void fill(Text *body, int code, void *data) {
     if (a->folder >= 0) close(a->folder), a->folder = -1;
 }
 
+static char *path_of(const char *folder, const char *name) {
+    size_t len = strlen(folder) + strlen(name) + 2;
+    char *path = malloc(len);
+    if (!path) abort();
+    snprintf(path, len, "%s/%s", folder, name);
+    return path;
+}
+
 // The same for what a site said, with `head` bytes of headers behind it.
 static void answered(Text *body, size_t head, int code, void *data) {
     Answer *a = data;
     if (a->discarded) { drop(a); return; }
     body->len -= head;
     if (head) replace(&a->head, (uint8_t *)body->data + body->len, head);
+    if (a->file) {
+        // It is there already, and only gets its name.
+        char name[NEW_NAME], *path = NULL;
+        bool well = code >= 200 && code < 300, there = new_end(a->file, well ? a->save : NULL, name);
+        a->file = NULL;
+        free(a->save), a->save = NULL;
+        if (there) path = path_of(a->into, name);
+        free(a->into), a->into = NULL;
+        if (well) {
+            body->len = 0;
+            if (path) bloodcast_add_bytes(body, path, strlen(path));
+            else code = 0;
+        }
+        free(path);
+    }
     bool refused = code >= 300 && body->len;
     fill(body, code, a);
     if (refused) replace(&a->body, (uint8_t *)body->data, body->len);
 }
 
-// Where the answer is kept, when it is to be a file. Returns false when it can't be one.
-static bool to_file(Answer *a, char *const *p) {
+// Whether what else is wanted has this line.
+static bool wants(const char *more, const char *word) {
+    size_t len = strlen(word);
+    for (const char *line = more; line; line = strchr(line, '\n') ? strchr(line, '\n') + 1 : NULL) if (!strncmp(line, word, len) && (!line[len] || line[len] == '\n')) return true;
+    return false;
+}
+
+// Where the answer is kept, when it is to be a file. Returns false when it can't be one. With `new` that is a new file in a folder which
+// the user chose. It is written while it comes.
+static bool to_file(Answer *a, char *const *p, const char *more) {
     if (!*p[5]) return true;
+    if (wants(more, "new")) {
+        if (*p[5] == '.' || strchr(p[5], '/') || strlen(p[5]) > 250) return false;
+        a->file = new_begin(directory(p[4]));
+        if (!a->file) return false;
+        a->save = strdup(p[5]);
+        a->into = strdup(p[4]);
+        if (!a->save || !a->into) abort();
+        return true;
+    }
     if (*p[5] == '.' || strchr(p[5], '/') || strlen(p[5]) > 100) return false;
     a->folder = directory(p[4]);
     if (a->folder < 0) return false;
@@ -273,11 +319,19 @@ void bloodcast_talk_fetch(uint64_t talk, const uint8_t *bytes, size_t len) {
     Answer *a = place(talk);
     char *p[8];
     size_t count = a ? parts_of(bytes, len, p, 7) : 0;
-    if (count < 6 || !to_file(a, p)) return;
+    char *more = count > 6 ? p[6] : "", *all = NULL;
+    if (count < 6 || !to_file(a, p, more)) return;
     a->pending = true;
-    p[4] = count > 6 ? p[6] : "";
-    a->most = most_for(p[4]);
+    a->most = most_for(more);
+    if (a->file) {
+        size_t room = strlen(more) + 32;
+        all = malloc(room);
+        if (!all) abort();
+        snprintf(all, room, "%s\ninto %d", more, a->file->fd);
+    }
+    p[4] = all ?: more;
     bloodcast_ask_for(p, 5, a->most, answered, a);
+    free(all);
 }
 
 // After the six parts come the folder of the extension, what else is wanted, and four for each piece (sent.h).
@@ -285,7 +339,7 @@ void bloodcast_talk_send(uint64_t talk, const uint8_t *bytes, size_t len) {
     Answer *a = place(talk);
     char *p[105], *own;
     size_t count = a ? parts_of(bytes, len, p, 104) : 0;
-    if (count < 12 || !to_file(a, p)) return;
+    if (count < 12 || !to_file(a, p, "")) return;
     a->pending = true;
     // What is left out is the folder and the name.
     own = p[6], p[6] = p[7], p[7] = own;
@@ -294,13 +348,23 @@ void bloodcast_talk_send(uint64_t talk, const uint8_t *bytes, size_t len) {
     bloodcast_ask_for(p + 2, count - 2, a->most, answered, a);
 }
 
-void bloodcast_talk_tool(uint64_t talk, const uint8_t *bytes, size_t len) {
+// With `more` the tool runs in the lock of the extension: these are its folders and the files that the user chose, each with `r` or `w`
+// in front. Bloodcast itself is started then, and becomes the tool once it is locked in (locked.c).
+void bloodcast_talk_tool(uint64_t talk, const uint8_t *more, size_t more_len, const uint8_t *bytes, size_t len) {
+    enum { MOST_FOLDERS = 100, MOST_WORDS = 103 };
     Answer *a = place(talk);
-    char *p[104]; // folder, input, tool, up to 100 arguments, NULL
-    if (!a || parts_of(bytes, len, p, 103) < 3 || !*p[2] || strchr(p[2], '/')) return;
+    char *p[MOST_WORDS + 1]; // folder, input, tool, up to 100 arguments, NULL
+    char *all[MOST_WORDS + MOST_FOLDERS + 4] = { bloodcast_itself, "--tool" };
+    if (!a || parts_of(bytes, len, p, MOST_WORDS) < 3 || !*p[2] || strchr(p[2], '/')) return;
+    size_t folders = more_len ? parts_of(more, more_len, all + 2, MOST_FOLDERS) : 0;
+    if (more_len && !folders) return;
     int fd = *p[0] ? directory(p[0]) : AT_FDCWD;
     if (*p[0] && fd < 0) return;
-    a->tool = bloodcast_tool(fd, p[1], p + 2, fill, a);
+    if (folders) {
+        all[2 + folders] = "--";
+        for (size_t i = 0; p[2 + i]; i++) all[3 + folders + i] = p[2 + i];
+    }
+    a->tool = bloodcast_tool(fd, p[1], folders ? all : p + 2, fill, a);
     a->pending = a->tool != NULL;
     if (fd >= 0) close(fd);
 }

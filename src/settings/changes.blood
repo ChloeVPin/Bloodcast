@@ -166,6 +166,7 @@ fn save_changes(mut s: State) needs { std.sys.Fs, std.sys.Env, std.sys.Clock } {
 
 /// The same before Bloodcast quits, when there is no later.
 fn save_at_last(mut s: State) needs { std.sys.Fs, std.sys.Env, std.sys.Clock } {
+    save_uses(mut s)
     save_changes(mut s)
     if !s.saving.later { return }
     std.sys.Clock.sleep(std.time.Duration { ns: QUIET_NS })

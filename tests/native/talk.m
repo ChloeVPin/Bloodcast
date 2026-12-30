@@ -11,6 +11,7 @@
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
+#include <sys/xattr.h>
 #include "stand_ins.inc"
 
 static uint64_t g_runs;
@@ -26,6 +27,13 @@ void bloodcast_ask_for(NSMutableURLRequest *ask, BloodcastUpload *upload, NSUInt
     (void)upload, (void)most;
     if ([ask.URL.path isEqual:@"/long"]) { done([NSMutableData dataWithLength:MOST_CAME], 200, @""); return; }
     NSString *all = [NSString stringWithFormat:@"%@ %@ %@ %@", ask.HTTPMethod, ask.URL.absoluteString, [ask valueForHTTPHeaderField:@"X-Key"], [[NSString alloc] initWithData:ask.HTTPBody ?: NSData.data encoding:NSUTF8StringEncoding]];
+    // What goes into a file is not handed over.
+    NSRange into = [more rangeOfString:@"into "];
+    if (into.length && g_says == 200) {
+        dprintf([more substringFromIndex:NSMaxRange(into)].intValue, "%s", all.UTF8String);
+        done(NSData.data, 200, @"");
+        return;
+    }
     NSData *why = [more containsString:@"refusal"] ? [@"no key-1" dataUsingEncoding:NSUTF8StringEncoding] : nil;
     done(g_says == 200 ? [all dataUsingEncoding:NSUTF8StringEncoding] : why, g_says, [more containsString:@"header x-a"] ? @"x-a key-1\n" : @"");
 }
@@ -36,7 +44,7 @@ uint64_t bloodcast_talk_head(uint64_t talk, uint64_t at, uint8_t *out, size_t ca
 void bloodcast_talk_change(uint64_t talk, uint64_t at, const uint8_t *head, size_t head_len, const uint8_t *body, size_t len);
 void bloodcast_talk_redo(uint64_t talk, uint64_t at);
 void bloodcast_talk_close(uint64_t talk), bloodcast_talk_fetch(uint64_t talk, const uint8_t *bytes, size_t len);
-void bloodcast_talk_tool(uint64_t talk, const uint8_t *bytes, size_t len), bloodcast_talk_script(uint64_t talk, const uint8_t *bytes, size_t len);
+void bloodcast_talk_tool(uint64_t talk, const uint8_t *more, size_t more_len, const uint8_t *bytes, size_t len), bloodcast_talk_script(uint64_t talk, const uint8_t *bytes, size_t len);
 uint64_t bloodcast_talk_start(uint64_t talk, const uint8_t *more, size_t more_len, const uint8_t *parts, size_t len, const uint8_t *facts, size_t facts_len);
 
 static int g_bad;
@@ -151,8 +159,8 @@ static void check_talk(NSString *home, NSString *own) {
     bloodcast_talk_fetch(talk, p.bytes, p.length);
     g_says = 200;
     p = parts(@[g_folder, @"one\ntwo\n", @"wc", @"-l"]);
-    bloodcast_talk_tool(talk, p.bytes, p.length);
-    for (NSArray *none in @[@[g_folder, @"", @"no-such-tool"], @[g_folder, @"", @"../bin/ls"], @[g_folder, @"", @"false"]]) { p = parts(none); bloodcast_talk_tool(talk, p.bytes, p.length); }
+    bloodcast_talk_tool(talk, NULL, 0, p.bytes, p.length);
+    for (NSArray *none in @[@[g_folder, @"", @"no-such-tool"], @[g_folder, @"", @"../bin/ls"], @[g_folder, @"", @"false"]]) { p = parts(none); bloodcast_talk_tool(talk, NULL, 0, p.bytes, p.length); }
     check("what it wants comes", until(^bool { return bloodcast_talk_ready(talk) == 1; }));
     NSString *got = start(talk, @[], @[@"-"], "f");
     check("in the order in which it was wanted, with why something did not", [got hasSuffix:@"WAS TOLD 1\nf33\nPOST https://example.org/a abc {}-404\n9\n       2\n-1\n-1\n-1\n code 0"]);
@@ -189,7 +197,7 @@ static void check_talk(NSString *home, NSString *own) {
     talk = bloodcast_talk_open();
     NSString *note = [g_folder stringByAppendingPathComponent:@"kept/pid"];
     p = parts(@[[g_folder stringByAppendingPathComponent:@"kept"], @"", @"zsh", @"-c", @"trap '' TERM; echo $$ > pid; sleep 30 & sleep 30"]);
-    bloodcast_talk_tool(talk, p.bytes, p.length);
+    bloodcast_talk_tool(talk, NULL, 0, p.bytes, p.length);
     until(^bool { return [NSString stringWithContentsOfFile:note encoding:NSUTF8StringEncoding error:nil].intValue > 1; });
     pid_t tool = [NSString stringWithContentsOfFile:note encoding:NSUTF8StringEncoding error:nil].intValue;
     bloodcast_talk_close(talk);
@@ -233,6 +241,91 @@ static void check_talk(NSString *home, NSString *own) {
     check("a folder of its own that is a link is not used", [start(0, @[], @[@"-"], "") isEqual:@"did not start"]);
 }
 
+// What came for one question, asked by `ask`.
+static NSString *came(void (^ask)(uint64_t talk)) {
+    uint64_t talk = bloodcast_talk_open();
+    ask(talk);
+    until(^bool { return bloodcast_talk_ready(talk) == 1; });
+    uint8_t bytes[4096];
+    NSString *all = bloodcast_talk_failed(talk, 0) ? [NSString stringWithFormat:@"-%llu", bloodcast_talk_failed(talk, 0)] : [[NSString alloc] initWithBytes:bytes length:bloodcast_talk_read(talk, 0, bytes, sizeof bytes) encoding:NSUTF8StringEncoding];
+    bloodcast_talk_close(talk);
+    return all;
+}
+
+// What an extension gets for the user is a new file in a folder that the user chose, and nothing else there changes.
+static void check_new_files(NSString *home) {
+    NSFileManager *files = NSFileManager.defaultManager;
+    NSString *chosen = [home stringByAppendingPathComponent:@"chosen"];
+    [files createDirectoryAtPath:chosen withIntermediateDirectories:YES attributes:nil error:nil];
+    NSString *(^get)(NSString *, NSString *) = ^(NSString *folder, NSString *name) {
+        return came(^(uint64_t talk) { NSData *p = parts(@[@"https://example.org/p", @"GET", @"", @"", folder, name, @"new\nmost 1000000"]); bloodcast_talk_fetch(talk, p.bytes, p.length); });
+    };
+    [@"mine" writeToFile:[chosen stringByAppendingPathComponent:@"a.jpg"] atomically:NO encoding:NSUTF8StringEncoding error:nil];
+    symlink([home stringByAppendingPathComponent:@"letter.txt"].fileSystemRepresentation, [chosen stringByAppendingPathComponent:@"b.jpg"].fileSystemRepresentation);
+    NSString *second = [chosen stringByAppendingPathComponent:@"a 2.jpg"];
+    check("a file from the web takes a name that is free, and it hears which", [get(chosen, @"a.jpg") isEqual:second] && [get(chosen, @"b.jpg") hasSuffix:@"/b 2.jpg"]);
+    check("what was there stays as it was", [[NSString stringWithContentsOfFile:[chosen stringByAppendingPathComponent:@"a.jpg"] encoding:NSUTF8StringEncoding error:nil] isEqual:@"mine"] && [[NSString stringWithContentsOfFile:[home stringByAppendingPathComponent:@"letter.txt"] encoding:NSUTF8StringEncoding error:nil] isEqual:@"mine"]);
+    check("all of it is in there", [[NSString stringWithContentsOfFile:second encoding:NSUTF8StringEncoding error:nil] hasPrefix:@"GET https://example.org/p"]);
+    char mark[256];
+    ssize_t n = getxattr(second.fileSystemRepresentation, "com.apple.quarantine", mark, sizeof mark - 1, 0, 0);
+    mark[MAX(n, 0)] = 0;
+    check("macOS knows that it is from the web, and not from where", n > 0 && strstr(mark, "Bloodcast") && !strstr(mark, "example"));
+    g_says = 404;
+    check("a site that has it not leaves nothing behind", [get(chosen, @"c.jpg") isEqual:@"-404"]);
+    g_says = 200;
+    symlink(chosen.fileSystemRepresentation, [home stringByAppendingPathComponent:@"way"].fileSystemRepresentation);
+    check("a link that came into the way since is not followed", [get([home stringByAppendingPathComponent:@"way"], @"d.jpg") isEqual:@"-1"] && [get([home stringByAppendingPathComponent:@"none"], @"d.jpg") isEqual:@"-1"]);
+    check("and no half file is left", [files contentsOfDirectoryAtPath:chosen error:nil].count == 4);
+}
+
+// A tool that is locked in with the extension works, and gets no further than it.
+static void check_locked_tools(NSString *home, NSString *own) {
+    NSString *kept = [g_folder stringByAppendingPathComponent:@"kept"], *letter = [home stringByAppendingPathComponent:@"letter.txt"], *secret = [own stringByAppendingPathComponent:@"private.txt"];
+    NSString *(^run)(NSArray *, NSString *, NSArray *) = ^(NSArray *more, NSString *said, NSArray *with) {
+        return came(^(uint64_t talk) {
+            NSData *m = parts([@[[@"w" stringByAppendingString:kept]] arrayByAddingObjectsFromArray:more]), *p = parts([@[kept, said] arrayByAddingObjectsFromArray:with]);
+            bloodcast_talk_tool(talk, m.bytes, m.length, p.bytes, p.length);
+        });
+    };
+    check("a tool in the lock works", [run(@[], @"abc", @[@"shasum"]) hasPrefix:@"a9993e36"] && [run(@[], @"", @[@"sqlite3", @":memory:", @"select 6*7"]) isEqual:@"42\n"] && [run(@[], @"", @[@"zdump", @"UTC"]) hasPrefix:@"UTC"]);
+    check("it reads no file that was not chosen", [run(@[], @"", @[@"cat", letter]) isEqual:@"-1"] && [run(@[], @"", @[@"cat", secret]) isEqual:@"-1"]);
+    check("but one that was", [run(@[[@"r" stringByAppendingString:letter]], @"", @[@"cat", letter]) isEqual:@"mine"]);
+    check("and nothing of Bloodcast, chosen or not", [run(@[[@"r" stringByAppendingString:secret], [@"r" stringByAppendingString:own]], @"", @[@"cat", secret]) isEqual:@"-1"]);
+    check("what it may read it does not change", [run(@[[@"r" stringByAppendingString:home]], @"x", @[@"tee", letter]) isEqual:@"-1"] && [[NSString stringWithContentsOfFile:letter encoding:NSUTF8StringEncoding error:nil] isEqual:@"mine"]);
+    check("it keeps something where the extension does", [run(@[], @"note", @[@"tee", @"by-tool"]) isEqual:@"note"] && [NSFileManager.defaultManager fileExistsAtPath:[kept stringByAppendingPathComponent:@"by-tool"]]);
+    check("it starts nothing beside it", ![run(@[], @"", @[@"sh", @"-c", @"/bin/ls /; echo end"]) containsString:@"Users"] && ![run(@[], @"", @[@"zsh", @"-c", @"(echo out); echo end"]) containsString:@"out"]);
+    // An address of this Mac, where somebody listens: without the lock it gets through.
+    int door = socket(AF_INET, SOCK_STREAM, 0);
+    struct sockaddr_in here = { .sin_family = AF_INET, .sin_addr.s_addr = htonl(INADDR_LOOPBACK) };
+    socklen_t size = sizeof here;
+    bind(door, (struct sockaddr *)&here, size), listen(door, 4), getsockname(door, (struct sockaddr *)&here, &size);
+    NSArray *knock = @[@"nc", @"-z", @"-w", @"2", @"127.0.0.1", @(ntohs(here.sin_port)).stringValue];
+    NSString *bare = came(^(uint64_t talk) { NSData *p = parts([@[kept, @""] arrayByAddingObjectsFromArray:knock]); bloodcast_talk_tool(talk, NULL, 0, p.bytes, p.length); });
+    check("it does not go online", [bare isEqual:@""] && [run(@[], @"", knock) isEqual:@"-1"]);
+    close(door);
+    check("and learns nothing of what surrounds Bloodcast", ![run(@[], @"", @[@"env"]) containsString:@"mine"] && [run(@[], @"", @[@"env"]) containsString:@"PATH="]);
+}
+
+// Pictures are looked at one after the other: each can take half a GB while it is unpacked.
+static _Atomic int g_pictures, g_at_once, g_most_at_once;
+NSData *bloodcast_altered(NSArray<NSString *> *p) {
+    int now = ++g_at_once;
+    if (now > g_most_at_once) g_most_at_once = now;
+    usleep(20000);
+    g_pictures++, g_at_once--;
+    return [p[0] dataUsingEncoding:NSUTF8StringEncoding];
+}
+void bloodcast_talk_image(uint64_t talk, const uint8_t *bytes, size_t len);
+static void check_pictures(void) {
+    uint64_t one = bloodcast_talk_open(), other = bloodcast_talk_open();
+    for (int i = 0; i < 8; i++) { NSData *p = parts(@[@(i).stringValue]); bloodcast_talk_image(i % 2 ? one : other, p.bytes, p.length); }
+    until(^bool { return bloodcast_talk_ready(one) == 1 && bloodcast_talk_ready(other) == 1; });
+    uint8_t last[4] = "";
+    bloodcast_talk_read(other, 3, last, sizeof last);
+    check("pictures are looked at one after the other, whoever asks", g_pictures == 8 && g_most_at_once == 1 && *last == '6');
+    bloodcast_talk_close(one), bloodcast_talk_close(other);
+}
+
 int main(int n, char **with) {
     @autoreleasepool {
         if (n != 3) return 2;
@@ -269,7 +362,14 @@ int main(int n, char **with) {
 
         // The two halves need nothing of each other, and run side by side.
         if (!strcmp(with[2], "lock")) check_lock(with[0], with[1], all_of_it, home, own, tries);
-        else check_talk(home, own);
+        else {
+            [files createDirectoryAtPath:[g_folder stringByAppendingPathComponent:@"kept"] withIntermediateDirectories:YES attributes:nil error:nil];
+            check_pictures();
+            check_new_files(home);
+            check_locked_tools(home, own);
+            [files removeItemAtPath:[g_folder stringByAppendingPathComponent:@"kept"] error:nil];
+            check_talk(home, own);
+        }
         [files removeItemAtPath:all_of_it error:nil];
         close(door);
     }

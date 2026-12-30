@@ -4,8 +4,10 @@
 #import "upload.h"
 #import "altered.h"
 #include "../converse.h"
+#include "../new_file.h"
 #include <fcntl.h>
 #include <sys/stat.h>
+#include <sys/xattr.h>
 
 // What came for one want: its bytes, or why it did not as a number below 0, with what was said then. And the headers that were asked for,
 // a line each.
@@ -200,6 +202,46 @@ static void (^taken(NSArray<NSString *> *p, void (^fill)(id)))(NSData *, NSInteg
     };
 }
 
+// Whether what comes is put into a folder that the user chose, as a new file (`new_file.h`).
+static BOOL is_new(NSString *more) { return [[more componentsSeparatedByString:@"\n"] containsObject:@"new"]; }
+
+// Marks the file as one from the web, as a browser does. macOS looks at such a program before it is started, and asks.
+static void mark_as_loaded(int fd) {
+    char mark[64];
+    int n = snprintf(mark, sizeof mark, "0081;%08llx;Bloodcast;", (unsigned long long)time(NULL));
+    fsetxattr(fd, "com.apple.quarantine", mark, (size_t)n, 0, 0);
+}
+
+// Gets a file for the folder that the parts name, which Blood followed to its end: no link is on the way there any more. It is written
+// while it comes, for it can be large. All of it is done beside, since macOS may ask the user whether we may write there.
+static void to_new_file(NSMutableURLRequest *ask, NSArray<NSString *> *p, NSString *more, void (^fill)(id)) {
+    NSString *folder = p[4], *wanted = p[5];
+    void (^say)(id) = ^(id what) { dispatch_async(dispatch_get_main_queue(), ^{ fill(what); bloodcast_wake_loop(); }); };
+    dispatch_queue_t beside = dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0);
+    dispatch_async(beside, ^{
+        NewFile *f = new_begin(open(folder.fileSystemRepresentation, O_RDONLY | O_DIRECTORY | O_NOFOLLOW_ANY | O_CLOEXEC));
+        if (!f) { say(@-1); return; }
+        mark_as_loaded(f->fd);
+        NSString *all = [more stringByAppendingFormat:@"\ninto %d", f->fd];
+        dispatch_async(dispatch_get_main_queue(), ^{
+            bloodcast_ask_for(ask, nil, most_for(more), all, ^(NSData *data, NSInteger code, NSString *head) {
+                BloodcastCame *one = [BloodcastCame new];
+                BOOL came = data && code >= 200 && code < 300;
+                one->error = came ? 0 : code >= 300 ? -code : -1;
+                one->head = [head dataUsingEncoding:NSUTF8StringEncoding];
+                if (!came) one->body = data;
+                dispatch_async(beside, ^{
+                    char name[NEW_NAME];
+                    BOOL there = new_end(f, came ? wanted.fileSystemRepresentation : NULL, name);
+                    if (there) one->body = [[folder stringByAppendingPathComponent:@(name)] dataUsingEncoding:NSUTF8StringEncoding];
+                    else if (came) one->error = -1;
+                    say(one);
+                });
+            });
+        });
+    });
+}
+
 // Gets something for `talk`. A seventh part says what else is wanted (upload.h).
 void bloodcast_talk_fetch(uint64_t talk, const uint8_t *bytes, size_t len) {
     if (!g_talks[@(talk)]) return;
@@ -209,6 +251,7 @@ void bloodcast_talk_fetch(uint64_t talk, const uint8_t *bytes, size_t len) {
     if (!ask) { fill(@-1); return; }
     if (p[3].length) ask.HTTPBody = [p[3] dataUsingEncoding:NSUTF8StringEncoding];
     NSString *more = p.count > 6 ? p[6] : @"";
+    if (is_new(more)) { to_new_file(ask, p, more, fill); return; }
     bloodcast_ask_for(ask, nil, most_for(more), more, taken(p, fill));
 }
 
@@ -337,15 +380,6 @@ static NSString *tool_at(NSString *name) {
     return nil;
 }
 
-// Runs a tool for `talk`. The parts: the folder of the extension, what the tool reads, its name, and what it is given.
-void bloodcast_talk_tool(uint64_t talk, const uint8_t *bytes, size_t len) {
-    if (!g_talks[@(talk)]) return;
-    NSArray<NSString *> *p = parts_of(bytes, len);
-    NSString *program = p.count > 2 ? tool_at(p[2]) : nil;
-    if (!program) { place(talk)(@-1); return; }
-    work(talk, program, [p subarrayWithRange:NSMakeRange(3, p.count - 3)], p[1], p[0], nil);
-}
-
 // Runs AppleScript for `talk`. The parts: the script, and the names of the apps that it may tell something. It is locked: without
 // that, a script can start a shell, open an address and read every file. It can use all that Apple’s frameworks can, so it only
 // reaches what brings it to an app, and what looks at the signature of the additions of AppleScript: no screen, no keychain.
@@ -419,6 +453,32 @@ static NSString *rules_for(NSString *own, NSString *program, NSString *folder, N
     [r appendFormat:@"(allow process-exec* file-read* (literal %@))(allow file-read* (subpath %@))(allow file-read* file-write* (subpath %@))"
         "(deny file-link file-write-xattr file-write-flags)(deny file-write-create (require-not (require-any (vnode-type REGULAR-FILE) (vnode-type DIRECTORY))))", quoted(program), quoted(folder), quoted(kept)];
     return r;
+}
+
+// What a tool in the lock may do beside that: it is any of those that are installed, and can hand over to another one, as a script does
+// to what runs it. All of it stays in the same lock: no other files, no internet, no other app, and nothing beside it is started.
+static NSString *const TOOL_READS = @"(allow process-exec* file-read* file-map-executable (subpath \"/usr/bin\") (subpath \"/bin\") (subpath \"/usr/sbin\") (subpath \"/sbin\")"
+    " (subpath \"/opt/homebrew/bin\") (subpath \"/opt/homebrew/lib\") (subpath \"/opt/homebrew/opt\") (subpath \"/opt/homebrew/share\") (subpath \"/opt/homebrew/Cellar\")"
+    " (subpath \"/usr/local/bin\") (subpath \"/usr/local/lib\") (subpath \"/usr/local/opt\") (subpath \"/usr/local/share\") (subpath \"/usr/local/Cellar\"))"
+    "(allow file-read-metadata (literal \"/opt\") (literal \"/opt/homebrew\") (literal \"/usr\") (literal \"/usr/local\"))(allow file-read* (subpath \"/private/etc/ssl\"))"
+    // Memory, and the addresses of this Mac in its network. Nothing of what else runs.
+    "(allow sysctl-read (sysctl-name-prefix \"sysctl.\") (sysctl-name-prefix \"vm.\") (sysctl-name-prefix \"net.routetable\") (sysctl-name \"kern.hostname\"))";
+
+// Runs a tool for `talk`. The parts: the folder of the extension, what the tool reads, its name, and what it is given. With `more` it
+// runs in the lock of the extension: these are its folders and the files that the user chose, each with `r` or `w` in front.
+void bloodcast_talk_tool(uint64_t talk, const uint8_t *more, size_t more_len, const uint8_t *bytes, size_t len) {
+    if (!g_talks[@(talk)]) return;
+    NSArray<NSString *> *p = parts_of(bytes, len), *folders = parts_of(more, more_len);
+    NSString *program = p.count > 2 ? tool_at(p[2]) : nil;
+    if (!program) { place(talk)(@-1); return; }
+    NSArray<NSString *> *with = [p subarrayWithRange:NSMakeRange(3, p.count - 3)];
+    if (!folders.count) { work(talk, program, with, p[1], p[0], nil); return; }
+    NSString *kept = real(p[0]), *folder = kept.stringByDeletingLastPathComponent, *own = folder.stringByDeletingLastPathComponent.stringByDeletingLastPathComponent;
+    struct stat st;
+    if (lstat(p[0].fileSystemRepresentation, &st) || !S_ISDIR(st.st_mode)) { place(talk)(@-1); return; }
+    NSString *rules = [rules_for(own, real(program), folder, kept, folders) stringByAppendingString:TOOL_READS];
+    work(talk, @"/usr/bin/sandbox-exec", [@[@"-p", rules, program] arrayByAddingObjectsFromArray:with], p[1], kept,
+         @{ @"HOME": NSHomeDirectory(), @"LANG": @"en_US.UTF-8", @"PATH": @"/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin:/usr/local/bin" });
 }
 
 // Before each part a line with its length. For one that failed its number comes first, and the length only when something was said. The

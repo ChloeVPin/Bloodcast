@@ -8,6 +8,7 @@ An extension is a folder with a small program that Bloodcast starts, asks one th
   run           the program
   license.txt   whose idea it was, and on what terms
   kept/         its own files, made by Bloodcast. An update leaves them alone
+  used.txt      what it used and was refused, for Permissions in Bloodcast: names, times and counts
 ```
 
 One that only asks a site and shows what it says needs no program: a few lines in `recipe.txt` are enough. See [recipes](recipes.md).
@@ -20,7 +21,7 @@ The name of the folder is its ID: `a-z`, `0-9` and `-`, at most 60. Every text b
 name Color Shades
 about Shades and tints of a color
 version 0.1.0
-by Bloodcast
+by Robin
 icon contrast
 needs internet api.example.org
 setting token Access Token
@@ -37,8 +38,9 @@ live
 | `icon SIGN` | The name of a sign of Bloodcast, or a drawing of its own: the path of an SVG of 16 by 16, such as `M3 8h10M8 3v10`, drawn with a line of 1.5 and round ends. Only `M L H V C A Z`, small or large, and round arcs |
 | `kind WORD` | Where it stands in the marketplace: `text`, `code`, `tools`, `colors`, `apps`, `web`, `files`, `images` or `audio`. Before the first setting and command |
 | `needs internet HOST` | Bloodcast may ask this site for it. `*.example.org` stands for all below it, `*.org` for nothing, `{ID}` for the site in a setting, `{typed}` for one that the user [types](#what-the-user-allows). A program on the same computer is `http://localhost:8765` |
-| `needs folder PATH` | It may read what is in there. `~` is the home folder. `needs folder PATH write` lets it change things too. Never the whole home folder, nor what is in `~/.bloodcast`. What the system starts by itself is only read: hidden folders, programs, and `~/Library` but for a folder in `Application Support`, `Mobile Documents` or `CloudStorage` |
+| `needs folder PATH` | It may read what is in there. `~` is the home folder. `needs folder PATH write` lets it change things too. Never the whole home folder, nor what is in `~/.bloodcast`. What the system starts by itself is only read: hidden folders, programs, and `~/Library` but for a folder in `Application Support`, `Mobile Documents` or `CloudStorage`. With `save` behind it, it only puts [new files](#files-for-the-user) there and sees nothing. `{ID}` is the folder in a setting |
 | `needs tool NAME` | Bloodcast may run this command line tool for it. The tool is not in the lock: it can do all that the user can, and the marketplace says so. It takes no extension with a tool that runs anything, such as `sh`, `python3`, `osascript` or `env` |
+| `needs tool NAME locked` | The same in the lock of the extension: no internet, no other program, and only files in its folders, in `kept/` or that the user chose. Take this where the tool can work so |
 | `needs app NAME` | Bloodcast may tell this app something for it, in AppleScript. Only on a Mac. Terminal, Finder, System Events and Shortcuts can do all that the user can, and the marketplace says so |
 | `needs clipboard`, `needs selection` | It is told what was copied last, or what is selected in the app in front: a text, or files in Finder |
 | `needs talk KIND://HOST:PORT` | It may [speak](#speaking-with-a-device-or-a-service) with this one, which is no website |
@@ -149,6 +151,7 @@ With `refusals` among what it wants, `-422 LENGTH` has what the site said behind
 | --- | --- |
 | `fetch URL` | Then `method` (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `REPORT` or `PROPFIND`), `header Name: value`, `body TEXT`. `save NAME` keeps the answer as a file in `kept/`. At most 4 MB, and 16 MB for all of a row, encrypted unless it goes to this computer or a device that the user set, and never from another site than the one named. When the site moved something, a `GET` goes on to the new address, up to 5 times, as long as host and port stay the same, unless `answer-header location` asks for it. `Host` and what says how it is sent can't be set |
 | `most MB` | Under `save`: more than 4 MB may come, up to 64. Bloodcast says that it loads, and goes on when the search closes |
+| `into FOLDER` | Under `save`: put it into this folder of the user's, as a [new file](#files-for-the-user) |
 | `answer-header NAME` | Under `fetch`: this header of the answer too, such as `link` or `x-ratelimit-reset`. At most 10 |
 | `refusals` | Anywhere: what a site says when it refuses |
 | `send FILE` | Under `fetch`: this file is the body |
@@ -157,6 +160,10 @@ With `refusals` among what it wants, `-422 LENGTH` has what the site said behind
 | `talk ADDRESS` | [Speak](#speaking-with-a-device-or-a-service) with a device or a service |
 | `run TOOL` | Then a line `with TEXT` for each part, and `input TEXT` |
 | `script TEXT` | AppleScript for an app that it needs |
+
+### Files for the user
+
+`save NAME` with `into FOLDER` puts what comes into a folder that the user chose, up to 1 GB. Name it with `needs folder {ID} save` and a setting of `kind folder`, such as one with `start ~/Downloads`. This works only while something is done, not for rows and not in the background. Nothing is ever replaced: the second `sea.jpg` is `sea 2.jpg`. The answer is the path of the new file, and never what is in it.
 
 A file that is sent has at most 100 MB. It lies in a folder that the extension needs, in `kept/`, or the user chose it: as the answer to a question of `kind file`, in a setting of that kind, or by selecting it in Finder. A link in its place is refused. The program can't choose one for the user, and sees only its path.
 

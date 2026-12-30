@@ -88,7 +88,7 @@ static void fetch(uint64_t talk, const char *name) {
 static void tool(uint64_t talk) {
     char parts[PATH_MAX + 32];
     int n = snprintf(parts, sizeof parts, "%s/kept%cone%ccat%c-%c", path, 0, 0, 0, 0);
-    bloodcast_talk_tool(talk, (uint8_t *)parts, n);
+    bloodcast_talk_tool(talk, NULL, 0, (uint8_t *)parts, n);
 }
 
 #define EXPECT(text) assert(start(talk) == 17 && size == sizeof(text)-1 && !memcmp(got, text, sizeof(text)-1))

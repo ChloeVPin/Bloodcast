@@ -84,3 +84,33 @@ test "a reminder is an alarm of Bloodcast's own" {
     assert reminding("2000 Stand up\n now", 1000) == Action.StartTimer(Timer { name: "Stand up now", secs: 0, ends: 2000 })
     for bad in ["", "x", "999 Late", "1000 Now", "99999999999 Far"] { assert reminding(bad, 1000) is .None }
 }
+
+test "an update that does more by itself waits until the user says yes to that" {
+    let about = "name One\nneeds internet a.example\ncommand look Look\nquiet\nevery 15\ncommand list List\n"
+    let old = read_extension("one", about) ?? Extension { id: "", name: "" }
+    let agreed = "@every ${std.text.strip_prefix(with_pair("", RUNS_ITSELF, .Some(alone_with(old))), "@every ") ?? ""}"
+    read_settings(mut old, "", agreed)
+    assert runs_itself(old)
+    for more in ["needs internet b.example\n", "needs tool git\n", "needs folder ~/Notes\n", "needs talk tcp://192.168.1.5:80\n", "needs clipboard\n"] {
+        let new = read_extension("one", about.replace("command look", "${more}command look")) ?? Extension { id: "", name: "" }
+        read_settings(mut new, "", agreed)
+        assert !runs_itself(new) && adds_alone(old, new)
+    }
+    // Another command that does so too.
+    let new = read_extension("one", "${about}quiet\nevery 30\n") ?? Extension { id: "", name: "" }
+    read_settings(mut new, "", agreed)
+    assert !runs_itself(new) && adds_alone(old, new)
+    // Less, or another text, is nothing to ask about.
+    let less = read_extension("one", about.replace("needs internet a.example\n", "").replace("List", "All")) ?? Extension { id: "", name: "" }
+    read_settings(mut less, "", agreed)
+    assert runs_itself(less) && !adds_alone(old, less) && !adds_alone(less, less)
+}
+
+test "what was turned on before that was noted goes on, and counts for what was there" {
+    let old = watchers("@every yes\n").extensions[0].clone()
+    assert runs_itself(old)
+    let new = Extension { needs: ["clipboard", "tool git"], ..old.clone() }
+    let hidden = after_update(old, new, "", "@every yes\n").1
+    read_settings(mut new, "", hidden)
+    assert hidden.contains("clipboard") && !runs_itself(new)
+}

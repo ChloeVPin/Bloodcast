@@ -44,6 +44,9 @@ fn check_permissions(mut c: SelfCheck, p: PaletteWindow, mut s: State, opens: bo
         let at = s.menu.items.find_index(|i| i.label == "Permissions") ?? 99u64
         update(mut s, .Pick(at))
         expect(mut c, "what an extension without settings may use is behind the actions", is_setting_up(s) && s.results.len() == 3u64)
+        s.extensions[0].alone = true
+        show_uses(mut s, [Used { what: "internet lamp.example.org", last: s.now - 180, days: [9u64, 3u64] }, Used { what: "clipboard", last: s.now - 12 * 86400, days: [1u64] }, Used { what: RUNS_ITSELF, last: s.now - 2400, days: [40u64] }, Used { what: "internet else.example", refused: true, last: s.now - 7200, days: [1u64] }, Used { what: "tool curl", refused: true, last: s.now - 90000, days: [2u64] }])
+        expect(mut c, "and how often it did, with what it tried and was refused", s.results.len() == 6u64 && s.results[1].note.contains("12 times this week") && s.results[5].section == "Not Allowed")
     } else {
         save_palette(mut c, s, p, "128-extension-permissions")
         s.extensions = []
