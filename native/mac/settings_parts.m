@@ -171,7 +171,8 @@ NSString *said_caps(NSString *caps) {
     [self.beat addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
 }
 - (void)step:(CADisplayLink *)l {
-    CGFloat dt = self.last ? MIN(0.05, l.timestamp - self.last) : 1 / 60.0;
+    if (still()) { self.grown = self.goal; [self stop]; self.draw(); self.done(); return; }
+    CGFloat dt = MIN(0.05, self.last ? l.timestamp - self.last : l.targetTimestamp - l.timestamp);
     self.last = l.timestamp;
     CGFloat stiff = self.goal > 0 ? 420 : 620, damp = self.goal > 0 ? 32 : 46;
     for (int i = 0; i < 8; i++) {
@@ -541,8 +542,11 @@ static NSPoint place_of(NSEvent *e) { return e.window ? [e.window convertPointTo
 - (void)mouseMoved:(NSEvent *)e { self.at = place_of(e); [self point]; }
 - (void)pull_to:(CGFloat)y { self.above = MAX(0, MIN(round(y), self.tall - self.to.size.height)); }
 - (void)scroll_by:(CGFloat)y {
-    CGFloat was = self.above;
-    [self pull_to:was + y];
+    // Keep the fraction of a point from a trackpad or a fast display. Draw only on whole pixels.
+    CGFloat was = self.above, scale = self.panel.backingScaleFactor ?: 1;
+    CGFloat next = MAX(0, MIN(was + self.remainder + y, self.tall - self.to.size.height));
+    self.above = round(next * scale) / scale;
+    self.remainder = next - self.above;
     if (self.above != was) [self draw];
 }
 // Lets it fade out where there is more, and says how far down it is.
@@ -633,6 +637,7 @@ static NSPoint place_of(NSEvent *e) { return e.window ? [e.window convertPointTo
 }
 // Scrolls as little as it takes to have the lit line in full, and a part of the next one.
 - (void)reveal {
+    self.remainder = 0;
     CGFloat y = kPad + self.sel * kLine, high = self.to.size.height;
     if (y - kLine / 2 < self.above) [self scroll_by:y - kLine / 2 - self.above]; else if (y + kLine * 1.5 > self.above + high) [self scroll_by:y + kLine * 1.5 - self.above - high];
 }
@@ -642,14 +647,15 @@ static NSPoint place_of(NSEvent *e) { return e.window ? [e.window convertPointTo
     CGFloat over = p.y > NSMaxY(self.to) - 10 ? NSMaxY(self.to) - 10 - p.y : p.y < NSMinY(self.to) + 10 ? NSMinY(self.to) + 10 - p.y : 0;
     if (!self.went || !over || self.tall <= self.to.size.height) { [self.pull invalidate]; self.pull = nil; return; }
     if (self.pull) return;
-    __weak BloodcastMenu *me = self;
-    self.pull = [NSTimer timerWithTimeInterval:1 / 60.0 repeats:YES block:^(NSTimer *t) {
-        if (!me.open) { [t invalidate]; return; }
-        CGFloat y = [me.panel convertPointFromScreen:me.at].y;
-        [me scroll_by:y > NSMidY(me.to) ? -MIN(12, MAX(2, (y - NSMaxY(me.to) + 10) / 4)) : MIN(12, MAX(2, (NSMinY(me.to) + 10 - y) / 4))];
-        [me point];
-    }];
-    [NSRunLoop.mainRunLoop addTimer:self.pull forMode:NSRunLoopCommonModes];
+    self.pull = [self.panel displayLinkWithTarget:self selector:@selector(pull:)];
+    [self.pull addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
+}
+- (void)pull:(CADisplayLink *)beat {
+    CGFloat y = [self.panel convertPointFromScreen:self.at].y;
+    CGFloat past = y > NSMidY(self.to) ? NSMaxY(self.to) - 10 - y : NSMinY(self.to) + 10 - y;
+    CGFloat step = copysign(MIN(12, MAX(2, fabs(past) / 4)), past);
+    [self scroll_by:step * 60 * (beat.targetTimestamp - beat.timestamp)];
+    [self point];
 }
 - (void)take:(NSInteger)i {
     BloodcastPopup *b = self.owner;

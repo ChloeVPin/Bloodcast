@@ -187,6 +187,35 @@ static void sides(NSString *what) {
 - (id)animator { self.animated = YES; return self; }
 @end
 static BOOL motion_allowed(id self, SEL name) { (void)self; (void)name; return NO; }
+@interface BloodcastSpring (FrameTest)
+- (void)step:(CADisplayLink *)link;
+@end
+@interface TestBeat : NSObject
+@property(nonatomic) double timestamp, targetTimestamp;
+@end
+@implementation TestBeat
+@end
+static void first_beat(void) {
+    Method pref = class_getInstanceMethod(object_getClass(NSWorkspace.sharedWorkspace), @selector(accessibilityDisplayShouldReduceMotion));
+    IMP restore = method_setImplementation(pref, (IMP)motion_allowed);
+    TestBeat *beat = [TestBeat new];
+    beat.timestamp = 1;
+    CGFloat last = 1;
+    for (int hz = 60; hz <= 120; hz += 60) {
+        beat.targetTimestamp = 1 + 1.0 / hz;
+        BloodcastSpring *spring = [BloodcastSpring on:nil draw:^{} done:^{}];
+        spring.goal = 1;
+        [spring step:(CADisplayLink *)beat];
+        check(spring.grown > 0 && spring.grown < last, [NSString stringWithFormat:@"first frame at %d Hz advances %.4f", hz, spring.grown]);
+        last = spring.grown;
+        method_setImplementation(pref, restore);
+        [spring step:(CADisplayLink *)beat];
+        check(spring.grown == 1 && spring.speed == 0, @"turning on Reduce Motion ends the spring");
+        method_setImplementation(pref, (IMP)motion_allowed);
+    }
+    method_setImplementation(pref, restore);
+}
+
 static void key_light(BloodcastMenu *m) {
     BloodcastCard *old = m.lit;
     MenuLightProbe *probe = [MenuLightProbe new];
@@ -230,6 +259,12 @@ static void picker(NSString *code) {
     while (m.sel < n - 1 && pages < 99) { NSInteger was = m.sel; [m see:key(NSPageDownFunctionKey)]; all &= in_sight(m.sel) && m.sel > was; pages++; }
     check(all && pages > 3 && pages < 10, [NSString stringWithFormat:@"%ld pages lead to the end", (long)pages]);
     [m see:key(NSHomeFunctionKey)];
+    for (int i = 0; i < 8; i++) [m scroll_by:0.125];
+    check(m.above == 1, @"eight eighths of a point scroll a whole point");
+    [m scroll_by:-100];
+    for (int i = 0; i < 8; i++) [m scroll_by:0.125];
+    check(m.above == 1, @"reversing at the edge needs no extra travel");
+    [m scroll_by:-1];
     CGEventRef wheel = CGEventCreateScrollWheelEvent(NULL, kCGScrollEventUnitPixel, 1, -200);
     [m see:[NSEvent eventWithCGEvent:wheel]];
     CFRelease(wheel);
@@ -538,6 +573,7 @@ int main(int argc, char **argv) {
         show_text([none componentsJoinedByString:@"\n"]);
         check(g_settings.table.numberOfRows == 0, @"a table that is empty in the new language is empty");
         menus();
+        first_beat();
         for (NSString *code in @[@"zh-Hans", @"he"]) picker(code);
         speak(@"");
         made_anew();

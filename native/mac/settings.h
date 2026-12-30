@@ -145,9 +145,9 @@ typedef NS_ENUM(NSInteger, Face) { FaceCard, FacePane, FacePill, FaceRow, FaceKe
 @property(nonatomic) NSImageView *arrows, *mark;
 @property(nonatomic) BloodcastCard *lit;
 // How much of the list is above the menu, and what shows where that is.
-@property(nonatomic) CGFloat above, tall;
+@property(nonatomic) CGFloat above, tall, remainder;
 @property(nonatomic) NSView *thumb;
-@property(nonatomic) NSTimer *pull;
+@property(nonatomic) CADisplayLink *pull;
 @property(nonatomic) NSMutableArray<BloodcastLine *> *lines;
 @property(nonatomic) NSInteger sel;
 @property(nonatomic) NSRect from, to;
