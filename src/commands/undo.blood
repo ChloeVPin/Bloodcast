@@ -478,10 +478,10 @@ fn make_file(name: str, text: str) -> bool needs { std.sys.Fs, std.sys.Env } {
         }
     }
     if whole && (try std.sys.Fs.link_os(std.path.OsPath.from_str(half), std.path.OsPath.from_str(target))) is .Ok {
-        let _ = try std.sys.Fs.remove_os(std.path.OsPath.from_str(half))
+        match try std.sys.Fs.remove_os(std.path.OsPath.from_str(half)) { .Ok(_) => {}, .Err(_) => {} }
         return true
     }
-    let _ = try std.sys.Fs.remove_os(std.path.OsPath.from_str(half))
+    match try std.sys.Fs.remove_os(std.path.OsPath.from_str(half)) { .Ok(_) => {}, .Err(_) => {} }
     false
 }
 

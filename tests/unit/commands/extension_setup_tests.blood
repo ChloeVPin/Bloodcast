@@ -131,8 +131,8 @@ test "extension files that can't be read are never written over" {
         let _ = try std.sys.Fs.make_dir_all(folder)
         let _ = try std.sys.Fs.make_dir_all(secrets)
         let junk: Vec<u8> = [0xFFu8, 0xFEu8, 0u8]
-        std.sys.Fs.write("$folder/settings.txt", junk.clone())?
-        std.sys.Fs.write("$secrets/hub.txt", junk.clone())?
+        std.sys.Fs.write("$folder/settings.txt", junk)?
+        std.sys.Fs.write("$secrets/hub.txt", junk)?
         let s = State { home: "/home/tester", own_dir: "/home/tester/.bloodcast" }
         s.extensions = [read_extension("hub", HUB) ?? Extension { id: "", name: "" }]
         keep_settings(mut s, "hub", [("place", "a.example"), ("token", "secret")])

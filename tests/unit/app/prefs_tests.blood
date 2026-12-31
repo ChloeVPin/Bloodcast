@@ -99,7 +99,7 @@ test "a failed write while the settings window is closed makes a notice" {
         std.sys.Env.Test.set("HOME", "/home/tester")
         std.sys.Fs.make_dir_all(tester())?
         let junk: Vec<u8> = [0xFFu8, 0xFEu8]
-        std.sys.Fs.write("${tester()}/settings.txt", junk.clone())?
+        std.sys.Fs.write("${tester()}/settings.txt", junk)?
         std.sys.Fs.write("${tester()}/bindings.tsv", junk)?
         let s = State {}
         s.changed = [("clipboard", "off")]

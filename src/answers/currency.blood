@@ -410,7 +410,7 @@ fn save_rates(k: Rates) -> bool needs { std.sys.Fs, std.sys.Env } {
         }
     }
     if whole && (try std.sys.Fs.rename(half, path)) is .Ok { return true }
-    let _ = try std.sys.Fs.remove_os(std.path.OsPath.from_str(half))
+    match try std.sys.Fs.remove_os(std.path.OsPath.from_str(half)) { .Ok(_) => {}, .Err(_) => {} }
     false
 }
 
