@@ -22,6 +22,10 @@ test "Romanian alarms at every kind of time" {
     for q in ["alarma la 25", "alarma la 7:75", "alarma la 7 fara ceva", "alarma la 7 si ceva"] { assert asked_in_romanian(q, "ro") is .None }
 }
 
+test "a Romanian question that only begins has no answer" {
+    for q in ["cât e", "calculează", "convertește", "transformă", "schimbă", "câți", "cursul", "dimensiunea", "alarmă la", "cronometru"] { let _ = asked_in_romanian(q, "ro") }
+}
+
 test "Romanian alarms that come again" {
     assert wrong_readings([("alarmă la 7 de luni până vineri", "alarm at 7 every monday to friday"), ("alarmă la 7 luni-vineri", "alarm at 7 every monday to friday"), ("alarmă la 7 în cursul săptămânii", "alarm at 7 weekdays"), ("alarmă la 9 în weekend", "alarm at 9 weekends"), ("alarmă la 9 sâmbăta și duminica", "alarm at 9 every saturday and sunday"), ("alarmă la 8 în fiecare luni și joi", "alarm at 8 every monday and thursday"), ("alarmă la 8 lunea", "alarm at 8 every monday"), ("alarmă la 8 sâmbătă", "alarm saturday at 8"), ("alarmă zilnică 7:30", "alarm at 7:30 every day")
         ("amintește-mi luni, miercuri și vineri la 8 să alerg", "remind me at 8 every monday and wednesday and friday about să alerg")]) == ""

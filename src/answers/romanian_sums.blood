@@ -173,7 +173,7 @@ pub fn Romanian.sum(mut r: Romanian) -> Option<str> {
     }
     // câți km sunt în 10 mile
     if r.takes("cati|cate|cata") {
-        let unit = r.measure() ?? if r.next(0u64).len() <= 3u64 {
+        let unit = r.measure() ?? if !r.done() && r.next(0u64).len() <= 3u64 {
             r.at += 1
             r.words[r.at - 1u64].clone()
         } else { return .None }
