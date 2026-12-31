@@ -37,7 +37,7 @@ static const float kQuestion = 0.4f;
 static bool look(Errand *e, AXUIElementRef app, BloodcastSelection *found) {
     NS_VALID_UNTIL_END_OF_SCOPE id focus = ax_value(e, app, kAXFocusedUIElementAttribute);
     found.unsure = true;
-    if (!focus) return false;
+    if (!focus || CFGetTypeID((__bridge CFTypeRef)focus) != AXUIElementGetTypeID()) return false;
     AXUIElementRef element = (__bridge AXUIElementRef)focus;
     if ([ax_value(e, element, kAXSubroleAttribute) isEqual:(__bridge id)kAXSecureTextFieldSubrole]) {
         found.unsure = false;

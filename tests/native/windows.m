@@ -3,6 +3,7 @@
 #import "../../native/mac/shared.h"
 #import <ApplicationServices/ApplicationServices.h>
 #include <objc/runtime.h>
+#include <dlfcn.h>
 #include <stdatomic.h>
 #include "stand_ins.inc"
 
@@ -15,7 +16,7 @@ enum { FRONT, MOVE, RAISE, MINIMIZE, FULL };
 // An app that answers after `g_slow` seconds, or falls silent once it was asked `g_talks` times.
 static _Atomic int g_asked, g_changes, g_talks = 1000;
 static _Atomic double g_slow;
-static _Atomic bool g_on_main;
+static _Atomic bool g_on_main, g_wrong_value;
 static __thread float g_wait;
 // How many windows the app has when none of them has the keyboard, and how many of the first ones are in the Dock.
 static _Atomic int g_unfocused, g_small;
@@ -34,7 +35,9 @@ static bool answers(void) {
 }
 AXError AXUIElementSetMessagingTimeout(AXUIElementRef e, float s) { (void)e; g_wait = s; return kAXErrorSuccess; }
 AXError AXUIElementCopyAttributeValue(AXUIElementRef e, CFStringRef name, CFTypeRef *value) {
+    if (!e || CFGetTypeID(e) != AXUIElementGetTypeID()) abort();
     if (!answers()) return kAXErrorCannotComplete;
+    if (g_wrong_value && CFEqual(name, kAXPositionAttribute)) { *value = CFRetain(CFSTR("not an AXValue")); return kAXErrorSuccess; }
     if (g_unfocused && (CFEqual(name, kAXFocusedWindowAttribute) || CFEqual(name, kAXMainWindowAttribute))) return kAXErrorNoValue;
     if (g_unfocused && CFEqual(name, kAXWindowsAttribute)) *value = CFBridgingRetain([g_all subarrayWithRange:NSMakeRange(0, g_unfocused)]);
     else if (g_unfocused && CFEqual(name, kAXMinimizedAttribute)) *value = CFRetain([g_all indexOfObject:(__bridge id)e] < (NSUInteger)g_small ? kCFBooleanTrue : kCFBooleanFalse);
@@ -45,9 +48,16 @@ AXError AXUIElementCopyAttributeValue(AXUIElementRef e, CFStringRef name, CFType
     else return kAXErrorAttributeUnsupported;
     return kAXErrorSuccess;
 }
-AXError AXUIElementIsAttributeSettable(AXUIElementRef e, CFStringRef name, Boolean *may) { (void)e, (void)name; *may = true; return answers() ? kAXErrorSuccess : kAXErrorCannotComplete; }
+Boolean AXValueGetValue(AXValueRef value, AXValueType type, void *out) {
+    typedef Boolean (*Fn)(AXValueRef, AXValueType, void *);
+    static Fn real;
+    if (!real) real = (Fn)dlsym(RTLD_NEXT, "AXValueGetValue");
+    if (!real || !value || CFGetTypeID(value) != AXValueGetTypeID()) abort();
+    return real(value, type, out);
+}
+AXError AXUIElementIsAttributeSettable(AXUIElementRef e, CFStringRef name, Boolean *may) { if (!e || CFGetTypeID(e) != AXUIElementGetTypeID()) abort(); (void)name; *may = true; return answers() ? kAXErrorSuccess : kAXErrorCannotComplete; }
 AXError AXUIElementSetAttributeValue(AXUIElementRef e, CFStringRef name, CFTypeRef value) {
-    (void)e;
+    if (!e || CFGetTypeID(e) != AXUIElementGetTypeID()) abort();
     if (!answers()) return kAXErrorCannotComplete;
     g_changes++;
     if (CFEqual(name, kAXPositionAttribute)) AXValueGetValue(value, kAXValueTypeCGPoint, &g_at);
@@ -127,6 +137,9 @@ int main(void) {
         bloodcast_window_ask(FRONT, 0, 99999999, 0, 0, 0);
         bloodcast_window_ask(FULL, window, 0, 0, 0, 0);
         expect("and only the last command is told of", [told_within(4) isEqual:@"done"] && !told_within(0.7));
+        g_wrong_value = true;
+        expect("a window whose place is no value is left alone", [ask(FRONT, 0, app) hasPrefix:@"done"] && g_changes == 0);
+        g_wrong_value = false;
         expect("nothing is asked on the main thread", !g_on_main);
     }
     puts("windows ok");

@@ -39,7 +39,10 @@ static dispatch_queue_t menu_queue(void) {
 // What one question about an item asks for, and the places of the answers.
 enum { TITLE, ENABLED, CHILDREN, CHAR, GLYPH, KEY, MODS, MARK };
 
+static bool is_element(id value) { return value && CFGetTypeID((__bridge CFTypeRef)value) == AXUIElementGetTypeID(); }
+
 static NSArray *facts_of(AXUIElementRef item, AXError *error) {
+    if (!item || CFGetTypeID(item) != AXUIElementGetTypeID()) { *error = kAXErrorIllegalArgument; return nil; }
     static NSArray *names;
     static dispatch_once_t once;
     dispatch_once(&once, ^{
@@ -62,6 +65,7 @@ static long number_at(NSArray *facts, int at) {
 }
 
 static NSArray *children_of(AXUIElementRef element, AXError *error) {
+    if (!element || CFGetTypeID(element) != AXUIElementGetTypeID()) { *error = kAXErrorIllegalArgument; return nil; }
     CFTypeRef found = NULL;
     *error = AXUIElementCopyAttributeValue(element, kAXChildrenAttribute, &found);
     id list = CFBridgingRelease(found);
@@ -204,6 +208,7 @@ static void read_menu(AXUIElementRef menu, NSArray<NSString *> *path, BloodcastM
     AXError error;
     for (id child in children_of(menu, &error)) {
         if (found.count >= kMostItems || over(r)) return;
+        if (!is_element(child)) continue;
         NSArray *facts = facts_of((__bridge AXUIElementRef)child, &error);
         NSString *title = title_of(facts);
         // Lines between items have no title.
@@ -211,7 +216,7 @@ static void read_menu(AXUIElementRef menu, NSArray<NSString *> *path, BloodcastM
         NSArray *inner = [facts[CHILDREN] isKindOfClass:NSArray.class] ? facts[CHILDREN] : nil;
         NSArray<NSString *> *here = [path arrayByAddingObject:title];
         if (inner.count) {
-            if (path.count < kDeepest) for (id m in inner) read_menu((__bridge AXUIElementRef)m, here, found, r);
+            if (path.count < kDeepest) for (id m in inner) if (is_element(m)) read_menu((__bridge AXUIElementRef)m, here, found, r);
             continue;
         }
         NSString *letter = words_at(facts, CHAR);
@@ -231,7 +236,7 @@ static NSArray *top_menus(pid_t pid, AXError *error) {
     CFTypeRef bar = NULL;
     *error = AXUIElementCopyAttributeValue(app, kAXMenuBarAttribute, &bar);
     CFRelease(app);
-    if (!bar) return nil;
+    if (!is_element((__bridge id)bar)) { if (bar) CFRelease(bar); return nil; }
     NSArray *tops = children_of((AXUIElementRef)bar, error);
     CFRelease(bar);
     if (tops.count < 2) return nil;
@@ -255,11 +260,12 @@ static void read_menus(pid_t pid, uint64_t number, bool sure) {
         found.lines = [NSMutableString new];
         AXError error;
         for (id top in top_menus(pid, &error)) {
+            if (!is_element(top)) continue;
             AXError one;
             NSArray *facts = facts_of((__bridge AXUIElementRef)top, &one);
             NSString *title = title_of(facts);
             if (!title.length || ![facts[CHILDREN] isKindOfClass:NSArray.class]) continue;
-            for (id menu in facts[CHILDREN]) read_menu((__bridge AXUIElementRef)menu, @[title], found, &r);
+            for (id menu in facts[CHILDREN]) if (is_element(menu)) read_menu((__bridge AXUIElementRef)menu, @[title], found, &r);
         }
         hand_over(found, &r, error == kAXErrorCannotComplete ? @"silent" : @"done");
     }
@@ -318,11 +324,12 @@ static id follow_path(pid_t pid, NSArray<NSString *> *path) {
     for (NSUInteger i = 0; i < path.count; i++) {
         id next = nil;
         for (id item in level) {
+            if (!is_element(item)) continue;
             NSArray *facts = facts_of((__bridge AXUIElementRef)item, &error);
             if (![title_of(facts) isEqualToString:path[i]]) continue;
             next = item;
             NSArray *menus = [facts[CHILDREN] isKindOfClass:NSArray.class] ? facts[CHILDREN] : nil;
-            level = menus.count ? children_of((__bridge AXUIElementRef)menus[0], &error) : nil;
+            level = menus.count && is_element(menus[0]) ? children_of((__bridge AXUIElementRef)menus[0], &error) : nil;
             break;
         }
         if (!next) return nil;
@@ -334,10 +341,11 @@ static id follow_path(pid_t pid, NSArray<NSString *> *path) {
 // Whether an item can be chosen now. Apps look at the items of a menu anew when they are asked for all of them, but not
 // more than once a second.
 static bool is_enabled(id item, AXError *error) {
+    if (!is_element(item)) { *error = kAXErrorIllegalArgument; return false; }
     CFTypeRef menu = NULL, on = NULL;
     AXUIElementCopyAttributeValue((__bridge AXUIElementRef)item, kAXParentAttribute, &menu);
     if (menu) {
-        children_of((AXUIElementRef)menu, error);
+        if (CFGetTypeID(menu) == AXUIElementGetTypeID()) children_of((AXUIElementRef)menu, error);
         CFRelease(menu);
     }
     *error = AXUIElementCopyAttributeValue((__bridge AXUIElementRef)item, kAXEnabledAttribute, &on);
@@ -351,7 +359,7 @@ static void press(id item, NSArray<NSString *> *path, pid_t pid, NSData *sorry, 
         id at = item;
         bool on = is_enabled(at, &error);
         if (error == kAXErrorInvalidUIElement && (at = follow_path(pid, path))) on = is_enabled(at, &error);
-        if (on) error = AXUIElementPerformAction((__bridge AXUIElementRef)at, kAXPressAction);
+        if (on && is_element(at)) error = AXUIElementPerformAction((__bridge AXUIElementRef)at, kAXPressAction);
         // An item that opens a question answers only when the question is answered, and that is no failure.
         if (on && (error == kAXErrorSuccess || error == kAXErrorCannotComplete)) return;
         // The app may still be getting ready.

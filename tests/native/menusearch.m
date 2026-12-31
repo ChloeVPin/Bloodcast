@@ -12,12 +12,18 @@ bool bloodcast_make_way(pid_t pid);
 #define CHECK(ok, what) do { if (!(ok)) { printf("menusearch: %s (line %d)\n", what, __LINE__); exit(1); } } while (0)
 
 static pid_t g_target;
-static bool g_allowed = true, g_visible = true, g_there = true, g_key = true;
+static bool g_allowed = true, g_visible = true, g_there = true, g_key = true, g_wrong;
 static int g_taken;
 int64_t bloodcast_target(void) { return g_target; }
 uint64_t bloodcast_can_paste(void) { return g_allowed; }
 void bloodcast_tell(const uint8_t *text, size_t len) { (void)text, (void)len; }
-AXError AXUIElementCopyAttributeValue(AXUIElementRef e, CFStringRef name, CFTypeRef *value) { (void)e, (void)name; *value = NULL; return kAXErrorCannotComplete; }
+AXError AXUIElementCopyAttributeValue(AXUIElementRef e, CFStringRef name, CFTypeRef *value) {
+    if (!e || CFGetTypeID(e) != AXUIElementGetTypeID()) abort();
+    if (g_wrong && CFEqual(name, kAXMenuBarAttribute)) { *value = CFRetain(CFSTR("not an element")); return kAXErrorSuccess; }
+    (void)name;
+    *value = NULL;
+    return kAXErrorCannotComplete;
+}
 
 @interface Palette : NSPanel
 @end
@@ -73,6 +79,13 @@ int main(void) {
         for (int i = 0; i < 100 && !ours(); i++) pass(0.1);
         CHECK(ours(), "still waiting for an app that does not come");
         bloodcast_menus_drop();
+
+        g_wrong = true;
+        CHECK(bloodcast_menus_read() == 1, "the app with a wrong menu bar was not asked");
+        for (int i = 0; i < 100 && !ours(); i++) pass(0.1);
+        CHECK(ours(), "not in front after a wrong menu bar");
+        bloodcast_menus_drop();
+        g_wrong = false;
     }
     puts("menusearch ok");
 }

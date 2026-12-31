@@ -21,7 +21,7 @@ static bool is_off(const Errand *e) { return e->newest && atomic_load(e->newest)
 static AXError ask(Errand *e, AXUIElementRef element, float most, AXError (^question)(void)) {
     CFAbsoluteTime start = CFAbsoluteTimeGetCurrent();
     if (start >= e->until) e->silent = true;
-    if (!element || e->silent || is_off(e)) return kAXErrorCannotComplete;
+    if (!element || CFGetTypeID(element) != AXUIElementGetTypeID() || e->silent || is_off(e)) return kAXErrorCannotComplete;
     float wait = (float)fmax(0.02, fmin(most, e->until - start));
     AXUIElementSetMessagingTimeout(element, wait);
     AXError said = question();

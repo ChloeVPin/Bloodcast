@@ -17,7 +17,7 @@ void bloodcast_selected_drop(void);
 enum { HANGS = 99999997, TELLS, COPIES, FINDS };
 static _Atomic pid_t g_target;
 static _Atomic int g_copies;
-static _Atomic bool g_hangs_now, g_on_main;
+static _Atomic bool g_hangs_now, g_on_main, g_wrong_focus;
 static __thread float g_wait;
 static NSPasteboard *g_board;
 
@@ -53,10 +53,12 @@ static bool answers(AXUIElementRef e) {
 }
 AXError AXUIElementSetMessagingTimeout(AXUIElementRef e, float s) { (void)e; g_wait = s; return kAXErrorSuccess; }
 AXError AXUIElementCopyAttributeValue(AXUIElementRef e, CFStringRef name, CFTypeRef *value) {
+    if (!e || CFGetTypeID(e) != AXUIElementGetTypeID()) abort();
     pid_t pid = 0;
     AXUIElementGetPid(e, &pid);
     if (!answers(e)) return kAXErrorCannotComplete;
-    if (CFEqual(name, kAXFocusedUIElementAttribute)) *value = CFRetain(e);
+    if (CFEqual(name, kAXFocusedUIElementAttribute) && g_wrong_focus) *value = CFRetain(CFSTR("not an element"));
+    else if (CFEqual(name, kAXFocusedUIElementAttribute)) *value = CFRetain(e);
     else if (CFEqual(name, kAXSelectedTextAttribute) && pid == TELLS) *value = CFSTR("told");
     else if (CFEqual(name, kAXRoleAttribute)) *value = CFRetain(kAXGroupRole);
     else return kAXErrorAttributeUnsupported;
@@ -116,6 +118,13 @@ int main(void) {
         g_target = HANGS;
         bloodcast_selected_ask();
         expect("a silent app is given up", ready_within(1.2) && !text(&n) && n == -3 && g_copies == 0);
+
+        g_target = TELLS;
+        g_wrong_focus = true;
+        bloodcast_selected_ask();
+        expect("an app that gives something else for the focus is no crash", ready_within(1.2));
+        bloodcast_selected_drop();
+        g_wrong_focus = false;
 
         g_target = COPIES;
         bloodcast_selected_ask();

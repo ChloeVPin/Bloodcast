@@ -27,6 +27,7 @@ static bool ax_set(Errand *e, AXUIElementRef element, CFStringRef name, CFTypeRe
 }
 
 static bool is_element(id value) { return value && CFGetTypeID((__bridge CFTypeRef)value) == AXUIElementGetTypeID(); }
+static bool is_value(id value) { return value && CFGetTypeID((__bridge CFTypeRef)value) == AXValueGetTypeID(); }
 
 // The number that macOS gives a window, which outlives a restart of Bloodcast. The call is private, so it is looked up
 // at run time. Without it the element's own hash will do.
@@ -42,7 +43,7 @@ static uint64_t number_of(AXUIElementRef window) {
 static CGRect frame_of(Errand *e, AXUIElementRef window) {
     id at = ax_value(e, window, kAXPositionAttribute), size = ax_value(e, window, kAXSizeAttribute);
     CGRect r = CGRectNull;
-    if (!at || !size || !AXValueGetValue((__bridge AXValueRef)at, kAXValueTypeCGPoint, &r.origin) || !AXValueGetValue((__bridge AXValueRef)size, kAXValueTypeCGSize, &r.size)) return CGRectNull;
+    if (!is_value(at) || !is_value(size) || !AXValueGetValue((__bridge AXValueRef)at, kAXValueTypeCGPoint, &r.origin) || !AXValueGetValue((__bridge AXValueRef)size, kAXValueTypeCGSize, &r.size)) return CGRectNull;
     return r;
 }
 
@@ -187,6 +188,7 @@ static NSArray *list_windows(NSArray<NSRunningApplication *> *apps, NSDictionary
             if (![all isKindOfClass:NSArray.class]) return;
             NSUInteger n = 0;
             for (id element in all) {
+                if (!is_element(element)) continue;
                 AXUIElementRef window = (__bridge AXUIElementRef)element;
                 id title = ax_value(&e, window, kAXTitleAttribute);
                 if (![title isKindOfClass:NSString.class]) title = @"";
