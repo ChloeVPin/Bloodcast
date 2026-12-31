@@ -83,7 +83,13 @@ pub fn run_export(into: str, tongue: Tongue, chance: [u8]) -> Result<str, str> n
         folder = "$into/$EXPORT_NAME $n"
     }
     if (try std.sys.Fs.make_dir_all(folder)) is .Err { return .Err("Could not write the export") }
-    for f in export_files(t, tongue) { if (try std.sys.write_text("$folder/${f.0}", f.1)) is .Err { return .Err("Could not write the export") } }
-    if (try std.sys.Fs.write("$folder/$BOX_NAME", box)) is .Err { return .Err("Could not write the export") }
+    let failed = for f in export_files(t, tongue) {
+        if (try std.sys.write_text("$folder/${f.0}", f.1)) is .Err { break true }
+    } else { false }
+    if !failed && (try std.sys.Fs.write("$folder/$BOX_NAME", box)) is .Err { failed = true }
+    if failed {
+        match try std.sys.Fs.remove_tree(folder) { .Ok(_) => {}, .Err(_) => {} }
+        return .Err("Could not write the export")
+    }
     .Ok(folder)
 }

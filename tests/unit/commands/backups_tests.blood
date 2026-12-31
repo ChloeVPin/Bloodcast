@@ -136,3 +136,24 @@ test "an export refuses rather than dropping a snippet it cannot read" {
         assert out is .Err(_) && !(std.sys.Fs.exists("/home/tester/Bloodcast Export") ?? true)
     }
 }
+
+test "an export that fails leaves no half folder behind" {
+    for n in 0..30u64 {
+        let reached = true
+        provide { std.sys.Env.Test, std.sys.MemFs, Native } {
+            std.sys.Env.Test.set("HOME", "/home/tester")
+            let dir = "${tester()}/snippets"
+            let _ = try std.sys.Fs.make_dir_all(dir)
+            let _ = try std.sys.write_text("$dir/Good.md", "hello")
+            let left = std.sync.Shared.new_atomic<i64>(n.to_i64())
+            provide { Failing(left, false, false) } {
+                let out = run_export("/home/tester", Tongue {}, Vec.filled<u8>(32u64, 5u8))
+                if out is .Err(_) { assert !(std.sys.Fs.exists("/home/tester/Bloodcast Export") ?? true) }
+            }
+            reached = std.sync.Shared.with<std.sync.Atomic<i64>, i64>(left, |a| a.load(.SeqCst)) < 0
+            std.sync.Shared.release_atomic(move left)
+            assert (std.sys.Fs.read_text("$dir/Good.md") ?? "") == "hello"
+        }
+        if !reached { break }
+    }
+}
