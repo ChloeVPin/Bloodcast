@@ -5,12 +5,18 @@ cd "$(dirname "$0")/../.."
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
+# With names, as in `tests/native/run.sh films drag`, only those are built and run.
+only=" $* "
+wanted() { [ "$only" = "  " ] || case $only in *" $1 "*) ;; *) return 1 ;; esac; }
+for one; do grep -Eq "^build (.*/)?$one |^for one in .*\b$one\b|^ *run $one " tests/native/run.sh || { echo "There is no check called $one." >&2; exit 2; }; done
 # build NAME WHAT...: notes what clang is to compile. NAME is the file it makes in $tmp.
-build() { echo "$@" >> "$tmp/builds"; }
+build() { wanted "$(basename "$1")" && echo "$@" >> "$tmp/builds" || true; }
 # run NAME COMMAND...: begins a check beside the others. `told` waits for them.
 run() {
     name=$1
     shift
+    # Both halves of `talk` are one program.
+    case $name in talk_lock|talk_talk) wanted talk || return 0 ;; *) wanted "$name" || return 0 ;; esac
     names="$names $name"
     { code=0; "$@" > "$tmp/$name.said" 2>&1 || code=$?; echo $code > "$tmp/$name.code"; } &
 }
@@ -23,6 +29,7 @@ told() {
     names=
 }
 names= failed=
+: > "$tmp/builds"
 
 python3 scripts/texts.py pack "$tmp/languages"
 python3 scripts/texts.py permissions "$tmp/said"
