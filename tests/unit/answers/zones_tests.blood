@@ -26,6 +26,8 @@ test "a time moves from one place to another" {
 test "how far two places are apart" {
     assert there("time difference between london and tokyo") == "9 hours" && there_note("time difference between london and tokyo") == "Tokyo is ahead of London now"
     assert there("time difference tokyo") == "14 hours" && there("new york to london time difference") == "5 hours" && there("time difference berlin paris") == "No difference"
+    assert there("time diff london new york") == "5 hours" && there("est to pst") == "3 hours" && there("utc to cet") == "1 hour" && there("ist to est") == "10 hours 30 minutes"
+    for q in ["est to nowhere", "pst to mars", "time diff"] { assert there(q) == "none" }
 }
 
 test "places whose names are ordinary words need the word in" {

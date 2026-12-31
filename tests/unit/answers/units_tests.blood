@@ -18,13 +18,13 @@ test "unit conversions" {
     assert right("1 in to cm") == "2.54 cm"
     assert right("5 ft in m") == "1.524 m"
     assert right("10 lbs to kg") == "4.5359237 kg"
-    assert right("2*3 hours to min") == "360 minutes"
+    assert right("2*3 hours to min") == "360 minutes" && right("a marathon in miles") == "26.2188 mi" && right("a marathon in km") == "none"
     assert right("1 GB to MB") == "1000 MB"
     assert right("100 kph to mph") == "62.1371 mph"
 }
 
 test "temperatures use their offsets" {
-    assert right("100 c to f") == "212 °F"
+    assert right("100 c to f") == "212 °F" && right("20 degrees in f") == "68 °F" && right("20° in f") == "68 °F" && right("20 degrees c in f") == "68 °F"
     assert right("32 °F to °C") == "0 °C"
     assert right("0 c to kelvin") == "273.15 K"
     assert right("-40 f to c") == "-40 °C"

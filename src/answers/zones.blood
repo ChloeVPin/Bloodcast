@@ -366,8 +366,15 @@ priv fn move_time(mut r: Reader, m: Moment) -> Option<Answer> {
     time_moved(r, m, s, to)
 }
 
+/// Whether `name` is a short name of a zone, such as EST, and not a place that holds other words too.
+priv fn zone_code(name: str) -> bool {
+    let all = "$FIXED $FIXED_WORDS"
+    for i in 0..all.split(" ").len() / 2u64 { if eq_ci(all.split(" ")[i * 2u64], name) { return true } }
+    false
+}
+
 priv fn difference(mut r: Reader, m: Moment) -> Option<Answer> {
-    let asked = r.any("what is the time difference|whats the time difference|time zone difference|timezone difference|time difference|hour difference|hours")
+    let asked = r.any("what is the time difference|whats the time difference|time zone difference|timezone difference|time difference|time diff|hour difference|hours")
     let from: Option<Place> = .None
     let to: Option<Place> = .None
     if asked {
@@ -385,7 +392,8 @@ priv fn difference(mut r: Reader, m: Moment) -> Option<Answer> {
     if to is .None {
         let linked = r.any("and|to|vs|from|-")
         to = r.place(m, linked || asked)
-        if !asked && !r.any("time zone difference|timezone difference|time difference|hour difference") { return .None }
+        let codes = from is .Some(a) && to is .Some(b) && zone_code(a.name) && zone_code(b.name)
+        if !asked && !codes && !r.any("time zone difference|timezone difference|time difference|time diff|hour difference") { return .None }
     }
     let .Some(a) = move from else { return .None }
     let .Some(b) = move to else { return .None }

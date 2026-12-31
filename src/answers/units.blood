@@ -328,6 +328,9 @@ priv fn convert_all(query: str) -> Option<Answer> {
     let q = plain_words(query)
     // No conversion is this long, and pasted text should not be searched for one.
     if q.len() == 0u64 || q.len() > 200u64 { return .None }
+    for (run, far) in [("a half marathon", "21.0975 km"), ("half marathon", "21.0975 km"), ("a marathon", "42.195 km"), ("marathon", "42.195 km")] {
+        if find_ci("$run ", q, 0u64) is .Some(0u64) { q = "$far${q[run.len()..]}"; break }
+    }
     let words = q.split(" ")
     if words.len() == 3u64 && words[1u64] == "in" && ["weeks", "days", "hours", "minutes", "seconds", "months", "years", "decades", "centuries"].any(|w| w == words[0u64]) && time_unit(words[2u64]) is .Some(_) {
         if time_count_in(words) is .Some(a) { return .Some(a) }
@@ -369,6 +372,16 @@ priv fn convert_all(query: str) -> Option<Answer> {
 
 /// `amount` in `unit`, whichever way both are written.
 priv fn asked_in(all: Vec<Unit>, amount: str, unit: str) -> Option<Answer> {
+    // 20 degrees in f, 20° in f: a scale with no letter is Celsius.
+    if named(all, unit).any(|i| all[i].family == "temperature") {
+        for tail in [" degrees", " degree", "°"] {
+            if amount.ends_with(tail) && amount.len() > tail.len() {
+                let bare = amount[0u64..amount.len() - tail.len()].trim()
+                let mark = if tail == "°" { "c" } else { "degrees c" }
+                if pair(all, "${bare} ${mark}", unit) is .Some(a) { return .Some(a) }
+            }
+        }
+    }
     let one = pair(all, amount, unit)
     if one is .Some(_) { return one }
     if range_ends(amount) is .Some(ends) { return range_told(all, ends, unit) }
@@ -621,6 +634,7 @@ priv fn over_time(query: str) -> Option<Answer> {
     }
     let .Some(at) = find_ci(" in ", q, 0u64) else { return .None }
     let all = units()
+    if named(all, q[at + 4u64..].trim()).any(|i| all[i].family == "length") { return .None }
     let way = quantity(all, "length", q[0u64..at])?
     let time = quantity(all, "time", q[at + 4u64..]) ?? clocked(q[at + 4u64..].trim(), way.value)?
     if way.value < 10.0 || time.value <= 0.0 { return .None }
