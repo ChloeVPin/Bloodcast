@@ -58,7 +58,8 @@ static void follow(id self, SEL name, NSURLSession *session, NSURLSessionTask *t
     NSString *what = self.request.URL.path, *moved = moves()[[self.request.URL.absoluteString hasSuffix:@"slash/"] ? @"/slash/" : what];
     @synchronized(MadeUpServer.class) { [g_asked addObject:[NSString stringWithFormat:@"%@ %@ %@", self.request.HTTPMethod, self.request.URL.absoluteString, [self.request valueForHTTPHeaderField:@"Authorization"]]]; }
     if (moved) { [self moveTo:moved code:301]; return; }
-    long all = [what isEqual:@"/small"] || [what isEqual:@"/plain"] || [what isEqual:@"/gone"] ? 1000 : ENDS;
+    BOOL noLength = [what isEqual:@"/endless"] || [what isEqual:@"/three"];
+    long all = [what isEqual:@"/small"] || [what isEqual:@"/plain"] || [what isEqual:@"/gone"] ? 1000 : [what isEqual:@"/three"] ? 3 * PART : ENDS;
     NSDictionary *letters = @{@"/named": @"text/html; charset=ISO-8859-15", @"/inside": @"text/html", @"/utf8": @"text/plain; charset=latin1", @"/unknown": @"text/plain; charset=nonsense", @"/picture": @"image/png"};
     if (letters[what]) {
         NSData *said = [what isEqual:@"/utf8"] ? [@"é€" dataUsingEncoding:NSUTF8StringEncoding] : [NSData dataWithBytes:"<meta charset='iso-8859-15'>\xA4\xE9" length:30];
@@ -70,7 +71,7 @@ static void follow(id self, SEL name, NSURLSession *session, NSURLSessionTask *t
     if ([what isEqual:@"/moved"]) { [self moveTo:@"https://else.where/small" code:302]; return; }
     NSURL *url = [what isEqual:@"/plain"] ? [NSURL URLWithString:@"http://made.up/plain"] : self.request.URL;
     NSHTTPURLResponse *r = [[NSHTTPURLResponse alloc] initWithURL:url statusCode:[what isEqual:@"/gone"] ? 404 : 200 HTTPVersion:@"HTTP/1.1"
-                                                     headerFields:[what isEqual:@"/endless"] ? @{} : @{@"Content-Length": @(all).stringValue}];
+                                                     headerFields:noLength ? @{} : @{@"Content-Length": @(all).stringValue}];
     [self.client URLProtocol:self didReceiveResponse:r cacheStoragePolicy:NSURLCacheStorageNotAllowed];
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_DEFAULT, 0), ^{
         for (long at = 0; at < all && !self->_over; at += PART) {
@@ -159,6 +160,12 @@ static void check_into(void) {
     check(get(@"small", 5000) == 200 && !fstat(fd, &st) && st.st_size == 1000, "what goes into a file was not written, or was handed over too");
     get(@"endless", 1 << 20);
     check(!fstat(fd, &st) && st.st_size > 0 && st.st_size <= 1 << 20, "more was written than may come");
+    __block long kept = -2;
+    ftruncate(fd, 0), lseek(fd, 0, SEEK_SET);
+    NSString *more = [NSString stringWithFormat:@"refusal\ninto %d", fd];
+    bloodcast_ask_for([NSMutableURLRequest requestWithURL:[NSURL URLWithString:@"https://made.up/three"]], nil, 2 * PART, more, ^(NSData *data, NSInteger code, NSString *head) { (void)code, (void)head, kept = data ? (long)data.length : -1; });
+    for (int i = 0; i < 500 && kept == -2; i++) [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.01]];
+    check(kept == -1, "what is longer than the file was kept in memory");
     get(@"gone", 5000);
     check(!fstat(fd, &st) && !st.st_size, "a refusal ended up in the file");
     close(fd);

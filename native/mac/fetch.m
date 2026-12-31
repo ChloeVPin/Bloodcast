@@ -113,12 +113,15 @@ static int written_to(NSArray<NSString *> *more) {
 }
 - (void)URLSession:(NSURLSession *)session dataTask:(NSURLSessionDataTask *)task didReceiveData:(NSData *)data {
     (void)session;
-    if (got && into >= 0 && wrote + data.length <= most) {
-        __block BOOL well = YES;
-        [data enumerateByteRangesUsingBlock:^(const void *bytes, NSRange range, BOOL *stop) { if (!(well = new_write(self->into, bytes, range.length))) *stop = YES; }];
-        wrote += data.length;
-        if (well) return;
-    } else if (got && got.length + data.length <= most) { [got appendData:data]; return; }
+    if (!got) return;
+    if (into >= 0) {
+        if (data.length <= most - wrote) {
+            __block BOOL well = YES;
+            [data enumerateByteRangesUsingBlock:^(const void *bytes, NSRange range, BOOL *stop) { if (!(well = new_write(self->into, bytes, range.length))) *stop = YES; }];
+            wrote += data.length;
+            if (well) return;
+        }
+    } else if (data.length <= most - got.length) { [got appendData:data]; return; }
     got = nil;
     [task cancel];
 }
