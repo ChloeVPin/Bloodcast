@@ -51,8 +51,11 @@ int main(int count, char **args) {
     assert(open_it() && ended() == COPIES_DAMAGED);
     there = true;
     assert(keep("whole", NULL, 0) && ended() == COPIES_DONE);
-    fd = open(path, O_WRONLY);
-    assert(pwrite(fd, "!", 1, 40) == 1 && close(fd) == 0 && open_it() && ended() == COPIES_DAMAGED && !copies_opened(&len, &packed, &more));
+    fd = open(path, O_RDWR);
+    char sealed;
+    assert(pread(fd, &sealed, 1, 40) == 1);
+    sealed ^= 1;
+    assert(pwrite(fd, &sealed, 1, 40) == 1 && close(fd) == 0 && open_it() && ended() == COPIES_DAMAGED && !copies_opened(&len, &packed, &more));
     assert(truncate(path, 5) == 0 && open_it() && ended() == COPIES_DAMAGED);
     // Somebody else's file behind a link is neither read nor written.
     unlink(path);
