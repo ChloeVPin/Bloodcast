@@ -32,6 +32,7 @@
 - Tips, VAT and discounts work in every currency, and `tip $80` shows the usual three
 - Colors that let something through, hsv, slopes, pace, screen sizes, envelopes, and a cup of flour in grams
 - Some sums with units, ranges and mixed numbers gave a wrong answer
+- **Romanian understands far more.** `opreste wifi`, `inchide calculatorul`, `20% din 350`, `alarma 7:30 in fiecare zi`, `traduce salut in engleza` and hundreds of other everyday phrases, with and without diacritics. They also work while Bloodcast is in English, when Romanian is one of the languages of your Mac
 
 ## 0.1.5
 

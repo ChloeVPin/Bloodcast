@@ -241,7 +241,7 @@ pub fn asked_alarms(query: str, m: Moment) -> Vec<Timer> {
     while to > start {
         let text = joined_words(words, start, to)
         if text.len() > 1u64 && ends_time(text) { text = text[0u64..text.len() - 1u64].clone() }
-        let enough = Enough { hour: said || (!reminds && among(words[lead], "alarm")), day: reminds }
+        let enough = Enough { hour: said || find_ci(" at ", text, 0u64) is .Some(_) || (!reminds && among(words[lead], "alarm")), day: reminds }
         let got = moments_meant(text, m, enough)
         if got.len() > 0u64 { return if to < n && goes_past(words, to, all_digits(words[to - 1u64])) { none } else { named_alarms(words, start, to, to, n, got, enough, m) } }
         to -= 1

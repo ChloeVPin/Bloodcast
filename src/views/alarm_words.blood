@@ -124,7 +124,15 @@ priv fn named_alarms(words: Vec<str>, start: u64, to: u64, from: u64, end: u64, 
         if loose.clock && moments_meant(text, m, Enough { hour: true }).len() > 0u64 { loose.clock = false }
     }
     if !loose.any() { return alarms(got, name_in(words, from, end)) }
-    if start > from { return [] }
+    if start > from {
+        // Today meeting at 18:00
+        for i in 1u64..start - from {
+            let to_name = start - i
+            let more = moments_meant("${joined_words(words, from, to_name)} $text", m, enough)
+            if more.len() > 0u64 { return if loose_time(words, to_name, start).any() { [] } else { alarms(more, name_in(words, to_name, start)) } }
+        }
+        return []
+    }
     for i in from..end {
         if i > from { if among(words[i - 1u64], "$IN_NAMES|$NOT_AT") && !(i == from + 1u64 && among(words[from], "for")) { continue } }
         let more = moments_meant("$text ${joined_words(words, i, end)}", m, enough)

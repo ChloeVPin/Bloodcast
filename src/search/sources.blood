@@ -539,3 +539,6 @@ pub fn open_target(value: str, home: str) -> str {
     }
     "https://$v"
 }
+
+/// Where the file of a snippet is, or `""`.
+pub fn snippet_file(s: State, n: SnippetEntry) -> str { if s.own_dir.len() == 0u64 || n.file.len() == 0u64 { "" } else { std.path.join(std.path.join(s.own_dir, "snippets"), n.file) } }

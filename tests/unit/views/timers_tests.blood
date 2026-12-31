@@ -342,3 +342,14 @@ test "who wants to be woken means the morning, but not after lunch" {
         assert got.len() == 2u64 && floor_mod(got[0].ends, 86400) == c.1 * 3600
     }
 }
+
+test "a clock behind the name goes with the day before it" {
+    // Wednesday, December 30, 2026, 16:46 in Bucharest.
+    let m = Moment { now: 1798642000, offset: 7200, zone: "Europe/Bucharest", style: .Some(DateStyle { month_first: false, twelve: false }) }
+    let zero = 1798642000 - (16 * 3600 + 46 * 60 + 40)
+    let all: Vec<(str, i64, str)> = [("remind me tomorrow meeting at 14:00", 38 * 3600, "meeting"), ("remind me tomorrow to call at 14:00", 38 * 3600, "call"), ("remind me friday lunch with Ada at noon", 60 * 3600, "lunch with Ada"), ("remind me today meeting at 20:00", 20 * 3600, "meeting"), ("remind me tomorrow to look at 3 houses", 33 * 3600, "look at 3 houses"), ("remind me at 17:00 to be there at 18:00", 17 * 3600, "be there at 18:00")]
+    for (q, ends, name) in all {
+        let got = asked_alarms(q, m)
+        assert got.len() == 1u64 && got[0u64].ends == zero + ends && got[0u64].name == name
+    }
+}

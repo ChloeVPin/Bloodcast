@@ -108,7 +108,7 @@ test "questions in Romanian" {
         if got != want { wrong.push("$q: $got, not $want\n") }
     }
     assert wrong == ""
-    for q in ["", "ora", "la", "cronometru pâine", "amintește-mi să sun", "10 km in mile", "zile pana la", "blocheaza ecranul", "cat", "?"] { assert asked_in_romanian(q, "ro") is .None }
+    for q in ["", "ora", "la", "cronometru pâine", "zile pana la", "cat", "?"] { assert asked_in_romanian(q, "ro") is .None }
     assert asked_in_romanian("maine", "") is .None && asked_in_romanian("maine", "en") is .None
     // All of them are answered.
     let m = in_bucharest()
