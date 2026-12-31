@@ -19,7 +19,10 @@ pub struct Place {
 }
 
 /// Names of time zones that stay the same all year, in minutes ahead of UTC. IST is the one of India.
-priv const FIXED: str = "UTC 0 GMT 0 BST 60 CET 60 CEST 120 EET 120 EEST 180 WEST 60 MSK 180 TRT 180 GST 240 PKT 300 IST 330 ICT 420 WIB 420 SGT 480 HKT 480 AWST 480 JST 540 KST 540 ACST 570 ACDT 630 AEST 600 AEDT 660 NZST 720 NZDT 780 SAST 120 BRT -180 AST -240 ADT -180 EST -300 EDT -240 CST -360 CDT -300 MST -420 MDT -360 PST -480 PDT -420 AKST -540 AKDT -480 HST -600"
+priv const FIXED: str = "UTC 0 GMT 0 BST 60 CET 60 CEST 120 EET 120 EEST 180 WEST 60 MSK 180 TRT 180 GST 240 PKT 300 IST 330 ICT 420 WIB 420 SGT 480 HKT 480 AWST 480 JST 540 KST 540 ACST 570 ACDT 630 AEST 600 AEDT 660 NZST 720 NZDT 780 SAST 120 WAT 60 PHT 480 NPT 345 CLT -240 BRT -180 AST -240 ADT -180 EST -300 EDT -240 CST -360 CDT -300 MST -420 MDT -360 PST -480 PDT -420 AKST -540 AKDT -480 HST -600"
+
+/// Zones whose names are words. They count only with `sure`.
+priv const FIXED_WORDS: str = "CAT 120 EAT 180 WET 0"
 
 const DAY_S: i64 = 86400
 
@@ -94,13 +97,19 @@ pub fn zone_named(id: str) -> Option<Zone> {
     .None
 }
 
-/// The place called `name`. Names that are ordinary words count only with `sure`.
-pub fn find_place(name: str, sure: bool) -> Option<Place> {
-    if name.len() < 2u64 { return .None }
-    let parts = FIXED.split(" ")
+/// The zone that `name` is short for, such as CET.
+priv fn fixed_zone(name: str, sure: bool) -> Option<Place> {
+    let parts = (if sure { "$FIXED $FIXED_WORDS" } else { FIXED.clone() }).split(" ")
     for i in 0..parts.len() / 2u64 {
         if eq_ci(parts[i * 2u64], name) { return .Some(Place { name: parts[i * 2u64].clone(), zone: Zone { rule: numbers(parts[i * 2u64 + 1u64]) } }) }
     }
+    .None
+}
+
+/// The place called `name`. Names that are ordinary words count only with `sure`.
+pub fn find_place(name: str, sure: bool) -> Option<Place> {
+    if name.len() < 2u64 { return .None }
+    if fixed_zone(name, sure) is .Some(p) { return .Some(p) }
     let from: u64 = 0
     while find_ci(name, ZONES, from) is .Some(at) {
         from = at + 1u64
@@ -227,22 +236,24 @@ priv fn time_there(m: Moment, p: Place, twelve: bool) -> Answer {
     Answer { text: if day == local_day(m) { time } else { "$time ${weekday_name(day)}" }, note }
 }
 
-const TIME_IN: str = "what time is it right now in|what time is it now in|what time is it in|what time is it at|what is the current time in|what is the time in|whats the current time in|whats the time in|what is the time at|whats the time at|current time in|local time in|time right now in|time now in|time in|time at|now in"
+const TIME_IN: str = "what time is it right now in|what time is it now in|what time is it in|what time is it at|what time in|what date is it in|what day is it in|what is the date in|date in|what is the current time in|what is the time in|whats the current time in|whats the time in|what is the time at|whats the time at|current time in|local time in|time right now in|time now in|time in|time at|now in"
 
 priv fn now_there(mut r: Reader, m: Moment) -> Option<Answer> {
     let found: Option<Place> = .None
     if r.any(TIME_IN) {
         found = r.place(m, true)
+        if found is .None { found = r.misspelt_place() }
     } else if r.any("what time is it|current time|time") {
         found = r.place(m, false)
     } else {
         found = r.place(m, false)
         // The name of a zone may end in the word itself: Eastern Time.
-        if !r.phrase("time") && (r.at == 0u64 || r.tokens[r.at - 1u64].text != "time") { return .None }
+        if !r.any("time|clock") && r.peek(0u64) != "now" && !(r.peek(0u64) == "right" && r.peek(1u64) == "now") && (r.at == 0u64 || r.tokens[r.at - 1u64].text != "time") { return .None }
     }
     let _ = r.any("time")
     let _ = r.any("right now|now")
     let .Some(p) = found else { return .None }
+    r.country_of(m, p)
     if !r.done() || p.here { return .None }
     .Some(time_there(m, p, r.twelve(m)))
 }
@@ -276,7 +287,7 @@ priv fn read_said(mut r: Reader, m: Moment, tail: bool) -> Option<Said> {
         time = t
         let _ = r.phrase("on")
         day = r.day(m, .Ahead, local_day(m)).map { move d => d.day }
-    } else {
+    } else if r.zoned_hour() is .Some(t) { time = t } else {
         let .Some(d) = r.day(m, .Ahead, local_day(m)) else { return .None }
         day = .Some(d.day)
         let _ = r.any("at|,")
@@ -287,7 +298,12 @@ priv fn read_said(mut r: Reader, m: Moment, tail: bool) -> Option<Said> {
     let _ = r.phrase("here")
     let before = r.at
     let word = r.any("in|at")
-    if r.place(m, word) is .Some(p) {
+    let sure = word || r.peek(1u64) == "in" || r.peek(1u64) == "to"
+    if r.zulu() is .Some(p) {
+        at = p
+        placed = true
+    } else if r.place(m, sure) is .Some(p) {
+        r.country_of(m, p)
         // In `3pm in tokyo` it is where to look, not where it is 3pm.
         let _ = r.phrase("time")
         if !word || tail || !r.done() {
@@ -328,14 +344,18 @@ priv fn move_time(mut r: Reader, m: Moment) -> Option<Answer> {
         }
         r.at = start
     }
-    let _ = r.any("what time is|what is|whats|convert|if its|if it is|when its|when it is")
-    let .Some(s) = read_said(mut r, m, false) else { return .None }
+    // What time is 3pm in Tokyo asks for the time here.
+    let there = r.any("what time is|what is|whats|time at")
+    if !there { let _ = r.any("convert|if its|if it is|when its|when it is") }
+    if span_moved(mut r, m) is .Some(a) { return .Some(a) }
+    let .Some(s) = read_said(mut r, m, there) else { return .None }
     // When it is 3pm in Tokyo what time is it here
     if r.any("what time is it|whats the time|what is the time") && !r.done() {
         let _ = r.any("in|at")
         let .Some(to) = r.place(m, true) else { return .None }
         return if r.done() { time_moved(r, m, s, to) } else { .None }
     }
+    if s.placed && there { let _ = r.any("here|for me|in my time|my time|local time") }
     if s.placed && r.done() { return time_moved(r, m, s, here(m)) }
     // Films and books begin like that.
     if !s.placed && r.tokens[0].text == "midnight" && r.peek(0u64) == "in" { return .None }
@@ -363,8 +383,8 @@ priv fn difference(mut r: Reader, m: Moment) -> Option<Answer> {
         asked = true
     } else { from = r.place(m, false) }
     if to is .None {
-        if !r.any("and|to|vs|from|-") && !asked { return .None }
-        to = r.place(m, true)
+        let linked = r.any("and|to|vs|from|-")
+        to = r.place(m, linked || asked)
         if !asked && !r.any("time zone difference|timezone difference|time difference|hour difference") { return .None }
     }
     let .Some(a) = move from else { return .None }

@@ -797,6 +797,22 @@ msgstr "Dein Desktop verweigert {1}. Nimm einen anderen auf"
 msgid "Shortcut changed to {1}. If another app opens too, it has the same one"
 msgstr "Der Kurzbefehl ist jetzt {1}. Öffnet sich auch eine andere App, hat sie denselben"
 
+msgid "{1} year"
+msgid_plural "{1} years"
+msgstr[0] "{1} Jahr"
+msgstr[1] "{1} Jahre"
+
+#. {1} is words that are translated as well: day_text(d.day, m)
+#. {2} is words that are translated as well: until
+#, fuzzy
+msgid "Born {1} · {2}"
+msgstr "Geboren: {1} · {2}"
+
+#. With the year alone it depends on the birthday.
+#. {1} is a name or a text of the user’s, left as it is: years - 1
+msgid "{1} before the birthday"
+msgstr "{1} vor dem Geburtstag"
+
 #. A keyboard shortcut
 #, fuzzy
 msgid "Shortcut"
@@ -1201,11 +1217,6 @@ msgid_plural "{1} days ago"
 msgstr[0] "vor {1} Tag"
 msgstr[1] "vor {1} Tagen"
 
-msgid "{1} year"
-msgid_plural "{1} years"
-msgstr[0] "{1} Jahr"
-msgstr[1] "{1} Jahre"
-
 msgid "{1} year ago"
 msgid_plural "{1} years ago"
 msgstr[0] "vor {1} Jahr"
@@ -1498,6 +1509,10 @@ msgstr "{1} · Woche {2}"
 msgid "Today, {1}"
 msgstr "Heute, {1}"
 
+#. What else tells how far apart two days are, for the note.
+msgid "First day not counted"
+msgstr "Erster Tag nicht mitgezählt"
+
 #. How long a time is, such as: Since March 4, 2026 · 9 months. {2} brings its own dot and spaces, or is empty
 #. {1} is a name or a text of the user’s, left as it is: day
 #. {2} is words that are translated as well: if w.timed { "" } else { longer_text(w.day, now.day, unit) }
@@ -1511,16 +1526,29 @@ msgstr "Seit {1}{2}"
 msgid "From {1} to {2}"
 msgstr "Von {1} bis {2}"
 
+msgid "Both days counted"
+msgstr "Beide Tage mitgezählt"
+
 #. {2} is a name or a text of the user’s, left as it is: today - (day_of(c.year, 1, 1) ?? 0) + 1
 #, fuzzy
 msgid "Week {1} · day {2} of {3}"
 msgstr "Woche {1} · Tag {2} von {3}"
 
-#. {1} is words that are translated as well: day_text(d.day, m)
-#. {2} is words that are translated as well: until
+#. Seconds since 1970, which programmers count in.
 #, fuzzy
-msgid "Born {1} · {2}"
-msgstr "Geboren: {1} · {2}"
+msgid "Seconds since January 1, 1970"
+msgstr "Sekunden seit dem 1. Januar 1970"
+
+#. The time zone
+#, fuzzy
+msgid "UTC"
+msgstr "UTC"
+
+#. The same at the start
+#. {1} is words that are translated as well: length_text((at - m.now + 59) / 60 * 60)
+#, fuzzy
+msgid "In {1}"
+msgstr "In {1}"
 
 #. An answer, such as to whether a year is a leap year
 #, fuzzy
@@ -1546,22 +1574,6 @@ msgstr "{1} hat 365 Tage"
 #, fuzzy
 msgid "{1} is a leap year"
 msgstr "{1} ist ein Schaltjahr"
-
-#. Seconds since 1970, which programmers count in.
-#, fuzzy
-msgid "Seconds since January 1, 1970"
-msgstr "Sekunden seit dem 1. Januar 1970"
-
-#. The time zone
-#, fuzzy
-msgid "UTC"
-msgstr "UTC"
-
-#. The same at the start
-#. {1} is words that are translated as well: length_text((at - m.now + 59) / 60 * 60)
-#, fuzzy
-msgid "In {1}"
-msgstr "In {1}"
 
 #. `3.5 m at 1:50`, `1:50 3.5 m`, and back with `7 cm at 1:50 to real`. A unit can be asked for: `3.5 m at 1:50 in mm`.
 msgid "In reality"
@@ -2220,6 +2232,10 @@ msgstr "Keine Ergebnisse"
 #, fuzzy
 msgid "Nothing here matches “{1}”"
 msgstr "Hier passt nichts zu „{1}“"
+
+#. What the answer `a` to `query` leaves out about a holiday: the other Easter, or that the moon is seen a day later in places.
+msgid "Can be a day later, by the moon"
+msgstr "Kann einen Tag später sein, je nach Mond"
 
 #. Ask for the new name of the file at `path`, beginning with the one it has.
 #. {1} is a name or a text of the user’s, left as it is: head_of(file_name(path), 40u64)
@@ -6059,7 +6075,7 @@ msgstr "Zwischenablageverlauf gelöscht"
 msgid "Toggle Bluetooth"
 msgstr "Bluetooth ein/aus"
 
-#. The timers that `query` asks for: one, several to choose from for a bare `timer`, or none.
+#. `pomodoro`, `pomodoro timer`, `pomodoro 50 min`
 #, fuzzy
 msgid "Pomodoro"
 msgstr "Pomodoro"

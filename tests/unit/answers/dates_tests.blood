@@ -28,7 +28,7 @@ test "days and lengths add up" {
 
 test "between two days and two times" {
     assert dated("days between march 3 and june 5") == "94 days" && dated("jan 1 - mar 1") == "59 days" && dated("march 3 - jan 1") == "61 days"
-    assert dated("2026-01-01 to 2026-03-01") == "59 days" && dated("business days between march 3 and june 5") == "67 weekdays"
+    assert dated("2026-01-01 to 2026-03-01") == "59 days" && dated("business days between march 3 and june 5") == "68 weekdays"
     assert dated("9am to 5:30pm") == "8 hours 30 minutes" && dated("11pm to 6am") == "7 hours" && dated("hours between 9am and 5pm") == "8 hours"
     assert dated("1h 30m + 45m") == "2 hours 15 minutes" && dated("8h - 45m") == "7 hours 15 minutes" && dated("8:30 + 7:45 + 8:15") == "24:30"
 }

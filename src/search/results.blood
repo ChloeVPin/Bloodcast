@@ -752,6 +752,13 @@ pub fn answer_row(a: Answer, score: i64, section: str) -> ResultItem {
     ResultItem { kind: .Calculator, title: a.text.clone(), note: a.note.clone(), payload: "equals", action: .Copy(if a.copy.len() > 0u64 { a.copy.clone() } else { a.text.clone() }), score, section: section.clone() }
 }
 
+/// What `asked` means as well as the answer that `is_told`, or each of its answers when there is not one alone.
+priv fn other_answers(asked: str, is_told: bool, m: Moment) -> Vec<Answer> {
+    if is_told { return if other_way(asked, m) is .Some(a) { [a] } else { [] } }
+    let shares = both_shares(asked)
+    if shares.len() > 0u64 { shares } else { several_places(asked, m) }
+}
+
 priv fn starts_word(title: str, at: Option<u64>) -> bool { if at is .Some(i) { is_boundary(title, i) } else { false } }
 
 /// Put what is called as typed above the answer. Whoever types 8x8 and has an app of that name means the app, and a word such
@@ -811,7 +818,7 @@ pub fn rebuild(mut s: State) {
                     made_row(mut s, asked, SUM_SCORE)
                 } else if color_row(asked, SUM_SCORE) is .Some(r) { .Some(r) } else if money_row(s, asked, SUM_SCORE) is .Some(r) { .Some(r) } else if made_row(mut s, asked, SUM_SCORE) is .Some(r) { .Some(r) } else if fact_row(mut s, asked, SUM_SCORE, moment) is .Some(r) { .Some(r) } else if text_answer(asked) is .Some(a) { .Some(answer_row(a, SUM_SCORE, "Answer")) } else if link_row(typed) is .Some(r) { .Some(r) } else { aside(asked, moment).map { move a => answer_row(a, SCATTERED, "Results") } }
                 let choices: Vec<ResultItem> = if row is .None { money_choices(s, asked, SUM_SCORE) } else { [] }
-                if row is .None && choices.len() == 0u64 { choices = [answer_row(a, SUM_SCORE, "Answer") for a in both_shares(asked)] }
+                if choices.len() == 0u64 { choices = [answer_row(a, SUM_SCORE, "Answer") for a in other_answers(asked, row is .Some(_), moment)] }
                 if row is .None && choices.len() == 0u64 { choices = lone_money(s, asked, SCATTERED) }
                 let timers: Vec<ResultItem> = []
                 let timed = add_timers(mut timers, s, f, asked, SUM_SCORE, moment) && row is .None

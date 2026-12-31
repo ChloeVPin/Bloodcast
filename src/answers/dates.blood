@@ -27,6 +27,8 @@ pub struct Day {
     pub sure: bool = false
     /// Written with slashes alone, such as `3/4`, which may be a sum as well.
     pub bare: bool = false
+    /// A weekday, which comes again in every week.
+    pub weekly: bool = false
 }
 
 /// A day and maybe a time.
@@ -37,6 +39,7 @@ priv struct When {
     timed: bool = false
     sure: bool = false
     bare: bool = false
+    weekly: bool = false
     /// It is only a time, and the day was taken from it.
     clock: bool = false
 }
@@ -253,7 +256,7 @@ priv fn nth_weekday(year: i64, month: i64, d: i64, n: i64) -> Option<i64> {
 }
 
 /// Holidays, then their month and day, or their month, weekday and which one of the month, or the days after Easter. With four zeros behind them, after the Orthodox one.
-const HOLIDAYS: str = "christmas eve|xmas eve:12 24;christmas day|christmas|xmas:12 25;boxing day:12 26;new years eve|new year eve|nye:12 31;new years day|new years|new year:1 1;valentines day|valentines:2 14;st patricks day|saint patricks day:3 17;april fools day|april fools:4 1;cinco de mayo:5 5;juneteenth:6 19;independence day:7 4;halloween:10 31;veterans day:11 11;martin luther king day|mlk day:1 0 3;presidents day:2 0 3;mothers day:5 6 2;memorial day:5 0 5;fathers day:6 6 3;labor day:9 0 1;thanksgiving:11 3 4;black friday:11 3 4 1;cyber monday:11 3 4 4;orthodox good friday|greek good friday:-2 0 0 0 0;orthodox easter monday|greek easter monday:1 0 0 0 0;orthodox easter sunday|orthodox easter|greek easter|eastern easter:0 0 0 0 0;orthodox christmas:1 7;good friday:-2;easter monday:1;easter sunday|easter:0;pentecost:49;ash wednesday:-46"
+const HOLIDAYS: str = "christmas eve|xmas eve:12 24;christmas day|christmas|xmas:12 25;boxing day:12 26;new years eve|new year eve|nye:12 31;new years day|new years|new year:1 1;valentines day|valentines:2 14;st patricks day|saint patricks day:3 17;april fools day|april fools:4 1;cinco de mayo:5 5;juneteenth:6 19;independence day:7 4;halloween:10 31;veterans day:11 11;martin luther king day|mlk day:1 0 3;presidents day:2 0 3;memorial day:5 0 5;fathers day:6 6 3;labor day:9 0 1;may day|international workers day|workers day:5 1;womens day|international womens day:3 8;epiphany:1 6;columbus day:10 0 2;remembrance day:11 11;bastille day:7 14;canada day:7 1;australia day:1 26;anzac day:4 25;romanian national day|romania national day|national day of romania:12 1;st nicholas day|st nicholas|saint nicholas:12 6;thanksgiving:11 3 4;black friday:11 3 4 1;cyber monday:11 3 4 4;orthodox good friday|greek good friday:-2 0 0 0 0;orthodox easter monday|greek easter monday:1 0 0 0 0;orthodox easter sunday|orthodox easter|greek easter|eastern easter:0 0 0 0 0;orthodox christmas:1 7;orthodox pentecost|greek pentecost:49 0 0 0 0;orthodox whit monday:50 0 0 0 0;orthodox palm sunday:-7 0 0 0 0;catholic easter|western easter:0;mothers day uk|uk mothers day|mothering sunday:-21;mothers day:5 6 2;palm sunday:-7;ascension day|ascension:39;whit monday|pentecost monday:50;whit sunday:49;mardi gras|shrove tuesday|pancake day:-47;maundy thursday:-3;good friday:-2;easter monday:1;easter sunday|easter:0;pentecost:49;ash wednesday:-46"
 
 priv fn holiday(rule: Vec<i64>, year: i64) -> Option<i64> {
     match rule.len() {
@@ -264,7 +267,8 @@ priv fn holiday(rule: Vec<i64>, year: i64) -> Option<i64> {
     }
 }
 
-priv fn Reader.holiday(mut r: Reader) -> Option<Vec<i64>> {
+priv fn Reader.holiday(mut r: Reader, m: Moment) -> Option<Vec<i64>> {
+    if r.labour_day(m) is .Some(rule) { return .Some(rule) }
     for line in HOLIDAYS.split(";") {
         let parts = line.split(":")
         if r.any(parts[0]) { return .Some(numbers(parts[1])) }
@@ -338,8 +342,8 @@ priv fn Reader.numeric(mut r: Reader, m: Moment, lean: Lean, near: i64) -> Optio
         r.at += 5
         return .Some(Day { day, sure: true })
     }
-    if sep != "/" || first_len > 2u64 || r.peek(2u64).len() > 2u64 { return .None }
-    let month_leads = (month_first(m) || b > 12) && a <= 12
+    if (sep != "/" && !(sep == "." && r.dots)) || first_len > 2u64 || r.peek(2u64).len() > 2u64 { return .None }
+    let month_leads = sep == "/" && (month_first(m) || b > 12) && a <= 12
     let .Some(day) = nearest_year(near, lean) { y => if month_leads { day_of(y, a, b) } else { day_of(y, b, a) } } else { return .None }
     r.at += 3
     .Some(Day { day, bare: true })
@@ -378,7 +382,8 @@ priv fn Reader.read_day(mut r: Reader, m: Moment, lean: Lean, near: i64) -> Opti
         }
     }
     r.at = start
-    if r.holiday() is .Some(rule) {
+    if r.moon_day(lean, near) is .Some(d) { return .Some(d) }
+    if r.holiday(m) is .Some(rule) {
         if r.said_year() is .Some(y) { return holiday(rule, y).map { move day => Day { day, sure: true } } }
         return nearest_year(near, lean) { y => holiday(rule, y) }.map { move day => Day { day } }
     }
@@ -392,15 +397,15 @@ priv fn Reader.read_day(mut r: Reader, m: Moment, lean: Lean, near: i64) -> Opti
             r.at = after
         }
         let d = n.to_i64()
-        let ahead = floor_mod(d - weekday(today) - 1, 7) + 1
-        let back = floor_mod(weekday(today) - d - 1, 7) + 1
+        let ahead = near + floor_mod(d - weekday(near) - 1, 7) + 1
+        let back = near - floor_mod(weekday(near) - d - 1, 7) - 1
         let monday = today - weekday(today)
         let day = match which {
             .Some(0u64) => monday + 7 + d
-            .Some(1u64) => today - back
-            _ => if r.phrase("next week") { monday + 7 + d } else if r.phrase("last week") { monday - 7 + d } else if lean is .Behind && which is .None { today - back } else { today + ahead }
+            .Some(1u64) => today - floor_mod(weekday(today) - d - 1, 7) - 1
+            _ => if r.phrase("next week") { monday + 7 + d } else if r.phrase("last week") { monday - 7 + d } else if lean is .Behind && which is .None { back } else if which is .None { ahead } else { today + floor_mod(d - weekday(today) - 1, 7) + 1 }
         }
-        return .Some(Day { day, sure: true })
+        return .Some(Day { day, sure: true, weekly: which is .None && r.at == after })
     }
     if which is .Some(_) { return .None }
     r.month_day(near, lean)
@@ -418,6 +423,7 @@ priv fn Reader.month_day(mut r: Reader, near: i64, lean: Lean) -> Option<Day> {
     }
     if r.peek(0u64) == "-" && r.is_tight(0u64) && r.peek(1u64).len() == 4u64 { r.at += 1 }
     let year = r.said_year()
+    if year is .None && number is .Some(_) { year = r.short_year() }
     if number is .None && year is .None && r.at > 0u64 && !(r.tokens[r.at - 1u64].sort is .Word) { return .None }
     let day = number ?? 1
     if year is .Some(y) { return day_of(y, month, day).map { move d => Day { day: d, sure: true } } }
@@ -479,6 +485,7 @@ pub fn Reader.clock(mut r: Reader) -> Option<i64> {
 priv fn Reader.read_clock(mut r: Reader) -> Option<i64> {
     if r.any("noon|midday") { return .Some(43200) }
     if r.phrase("midnight") { return .Some(0) }
+    if r.spoken_clock() is .Some(secs) { return .Some(secs) }
     let .Some(hour) = r.digits(0u64) else { return .None }
     if r.peek(0u64).len() > 2u64 { return .None }
     r.at += 1
@@ -531,10 +538,7 @@ pub fn times_meant(text: str, m: Moment, loose: bool) -> Vec<i64> {
     let hour = r.peek(0u64)
     let secs = r.clock()
     let half = r.at > from && ends_hour(r.tokens[r.at - 1u64].text)
-    if secs is .None && told_hour && hour.len() <= 2u64 && !r.is_tight(1u64) { if r.digits(0u64) is .Some(n) { if n < 24 {
-        secs = .Some(n * 3600)
-        r.at += 1
-    } } }
+    if secs is .None && told_hour { secs = r.said_hour() }
     let .Some(first) = secs else { return out }
     if part is .None {
         let _ = r.phrase("on")
@@ -635,12 +639,11 @@ pub fn moments_meant(text: str, m: Moment, enough: Enough) -> Vec<i64> {
                 open = hour.byte(0u64) != 48u8 && (writes_twelve(m) || !r.tokens.any(|t| t.text == ":"))
                 continue
             }
-            if told && hour.len() <= 2u64 && !r.is_tight(1u64) { if r.digits(0u64) is .Some(n) { if n < 24 && !(start == r.at && r.names(1u64, MONTHS)) {
-                secs = .Some(n * 3600)
+            if told && !(start == r.at && r.names(1u64, MONTHS)) { if r.said_hour() is .Some(c) {
+                secs = .Some(c)
                 open = hour.byte(0u64) != 48u8
-                r.at += 1
                 continue
-            } } }
+            } }
             r.at = start
         }
         if only == 0 && day is .Some(_) {
@@ -648,6 +651,12 @@ pub fn moments_meant(text: str, m: Moment, enough: Enough) -> Vec<i64> {
             if only > 0 { continue }
         }
         if day is .Some(_) { return near }
+        if r.any("in the morning|in the afternoon|in the evening") {
+            only = if r.tokens[r.at - 1u64].text == "morning" { 1 } else { 2 }
+            day = .Some(today + 1)
+            may_be_today = true
+            continue
+        }
         if r.phrase("next week") {
             day = .Some(today - weekday(today) + 7)
             continue
@@ -702,7 +711,7 @@ priv fn Reader.when(mut r: Reader, m: Moment, lean: Lean, near: i64) -> Option<W
     if r.clock() is .Some(secs) {
         let before = r.at
         let _ = r.any("on|,")
-        if r.day(m, lean, near) is .Some(d) { return .Some(When { day: d.day, secs, timed: true, sure: d.sure }) }
+        if r.day(m, lean, near) is .Some(d) { return .Some(When { day: d.day, secs, timed: true, sure: d.sure, weekly: d.weekly }) }
         r.at = before
         let now = local_secs(m)
         let day = match lean {
@@ -717,10 +726,14 @@ priv fn Reader.when(mut r: Reader, m: Moment, lean: Lean, near: i64) -> Option<W
         return .None
     }
     let before = r.at
-    let _ = r.any("at|,")
-    if r.clock() is .Some(secs) { return .Some(When { day: d.day, secs, timed: true, sure: d.sure }) }
+    let told = r.phrase("at")
+    let _ = r.phrase(",")
+    let secs = r.clock()
+    // At 5 can be in the morning and in the evening.
+    if secs is .None && told { secs = r.said_hour().filter(|s| s >= 25200) }
+    if secs is .Some(secs) { return .Some(When { day: d.day, secs, timed: true, sure: d.sure, weekly: d.weekly }) }
     r.at = before
-    .Some(When { day: d.day, sure: d.sure, bare: d.bare })
+    .Some(When { day: d.day, sure: d.sure, bare: d.bare, weekly: d.weekly })
 }
 
 /// Larger counts than this are not worked with.
@@ -743,7 +756,7 @@ pub fn Reader.length(mut r: Reader, minutes: bool) -> Option<Length> {
         if !r.done() && !r.is_tight(0u64) { if r.phrase("and a half") { n += 0.5 } }
         let unit: Option<u64> = if (last == 4u64 || minutes) && r.is_tight(0u64) && r.phrase("m") {
             .Some(5u64)
-        } else if last == 4u64 && r.at == before + 1u64 && r.tokens[before].tight && r.done() {
+        } else if last == 4u64 && r.at == before + 1u64 && r.tokens[before].tight && (r.done() || r.peek(0u64) == "+" || r.peek(0u64) == "-") {
             // 2h30
             .Some(5u64)
         } else if minutes && (last == 4u64 || last == 5u64) && r.done() && r.at == before + 1u64 && r.tokens[before].sort is .Digits && n < 60.0 {
@@ -804,7 +817,7 @@ priv fn moved(from: When, by: Length, n: i64, m: Moment) -> Option<When> {
     let out = When { day, secs: from.secs, timed: from.timed, sure: from.sure, clock: from.clock }
     if by.fine {
         let zone = here(m).zone
-        let start = if from.timed { from.secs } else { local_secs(m) }
+        let start = if from.timed { from.secs } else if by.secs % 60 == 0 { local_secs(m) / 60 * 60 } else { local_secs(m) }
         let utc = zone.utc(day, start) + by.secs * n
         let at = utc + zone.ahead(utc)
         out.day = floor_div(at, 86400)
@@ -822,7 +835,7 @@ priv fn when_answer(r: Reader, m: Moment, w: When) -> Answer {
 }
 
 /// Read what to count in, such as `days` or `business days`.
-priv fn Reader.unit(mut r: Reader) -> Option<u64> {
+pub fn Reader.unit(mut r: Reader) -> Option<u64> {
     if r.any("business days|working days|work days") { return .Some(7u64) }
     r.one_of(COUNTED)
 }
@@ -848,6 +861,8 @@ priv fn counting(from: When, to: When, unit: Option<u64>, m: Moment) -> str {
 /// What else tells how far apart two days are, for the note.
 priv fn longer_text(from: i64, to: i64, unit: Option<u64>) -> str {
     let days = to - from
+    let told = "First day not counted"
+    if unit == .Some(7u64) { return " · ${counted(days, "day")} · $told" }
     let plain_days = match unit {
         .None => days < 365
         .Some(3u64) => true
@@ -869,20 +884,21 @@ priv fn until_day(mut r: Reader, m: Moment) -> Option<Answer> {
     let _ = r.any("are there|is there|is it|do i have|are left|is left|left|remaining|to go")
     let _ = r.any("left|remaining")
     // The days left in the year count its last one.
-    if r.any("in the|in this|in") {
+    r.dots = !month_first(m)
+    if r.any("in the|in this|in|this|of the") {
         let c = civil(local_day(m))
         let end = match r.one_of("year month week") {
             .Some(0u64) => day_of(c.year, 12, 31)
             .Some(1u64) => day_of(c.year, c.month, month_length(c.year, c.month))
             .Some(_) => Option.Some(local_day(m) + 6 - weekday(local_day(m)))
-            .None => Option<i64>.None
+            .None => if r.said_year() == .Some(c.year) { day_of(c.year, 12, 31) } else { Option<i64>.None }
         }
         let .Some(day) = end else { return .None }
         if !r.done() || r.tokens[r.at - 3u64].text == "days" || !(r.tokens.len() > 3u64) { return .None }
         return .Some(until_answer(m, When { day, sure: true }, unit, false))
     }
     if !r.any("until|till|til|before|to") { return .None }
-    let to: Option<When> = r.when(m, .Ahead, local_day(m))
+    let to: Option<When> = if r.any("the weekend|weekend|this weekend") { .Some(When { day: local_day(m) + std.num.max<i64>(5 - weekday(local_day(m)), 0) }) } else { r.when(m, .Ahead, local_day(m)) }
     if to is .None { if r.said_year() is .Some(y) { to = day_of(y, 1, 1).map { move day => When { day, sure: true } } } }
     let .Some(w) = to else { return .None }
     if !r.done() { return .None }
@@ -929,12 +945,20 @@ priv fn between(mut r: Reader, m: Moment) -> Option<Answer> {
     let _ = r.any("are there|is it|are|is")
     let marked = asked && r.any("between|from")
     if asked && !marked { return .None }
+    if !asked { let _ = r.phrase("from") }
+    r.dots = unit is .Some(_) && !month_first(m)
     let from_at = r.at
+    let from_now = r.peek(0u64) == "now"
     let .Some(a) = r.when(m, .Near, local_day(m)) else { return .None }
     let sign = r.peek(0u64) == "-"
     if !r.any(if marked { "and|to|until|till|through|-" } else { "to|until|till|through|-" }) { return .None }
     let to_at = r.at
+    let to_now = r.peek(0u64) == "now"
     let .Some(b) = r.when(m, .Near, local_day(m)) else { return .None }
+    if a.clock != b.clock && (from_now || to_now) {
+        let today = When { day: local_day(m), sure: true }
+        if from_now { a = today } else { b = today }
+    }
     if !r.done() || a.clock != b.clock { return .None }
     // Without a question around them, two weekdays or a sum of fractions are no question either.
     if !marked && (a.bare || b.bare || !has_digits(r)) { return .None }
@@ -947,7 +971,10 @@ priv fn between(mut r: Reader, m: Moment) -> Option<Answer> {
     // A year that one of them has goes for the other too.
     let first = a
     let last = b
-    if a.sure && !b.sure || !a.sure && !b.sure {
+    if b.weekly {
+        r.at = to_at
+        if r.when(m, .Ahead, a.day) is .Some(w) { last = w }
+    } else if !b.sure {
         r.at = to_at
         if r.when(m, .Ahead, a.day) is .Some(w) { last = w }
         if sign {
@@ -964,7 +991,12 @@ priv fn between(mut r: Reader, m: Moment) -> Option<Answer> {
         last = first
         first = earlier
     }
-    .Some(Answer { text: counting(first, last, unit, m), note: "${date_text(first.day, m)} to ${date_text(last.day, m)}${longer_text(first.day, last.day, unit)}" })
+    let work = unit == .Some(7u64)
+    let more = if work { " · Both days counted" } else { longer_text(first.day, last.day, unit) }
+    // From the day before, so that the first one counts too.
+    if work { first.day -= 1 }
+    let from = if work { first.day + 1 } else { first.day }
+    .Some(Answer { text: counting(first, last, unit, m), note: "${date_text(from, m)} to ${date_text(last.day, m)}$more" })
 }
 
 priv fn has_digits(r: Reader) -> bool {
@@ -974,15 +1006,26 @@ priv fn has_digits(r: Reader) -> bool {
 
 const DAY_LEADS: str = "what day of the week will it be|what day will it be|what date will it be|what day of the week is it|what day is it|what date is it|what time will it be|what time is it|what day of the week was it|what day was it|what date was it|what time was it|what day of the week is|what day of the week was|what day is|what day was|what date is|what date was|what time is|what time was|what is the date|whats the date|what will the date be|when is|when was|date|what is|whats|the date"
 
+/// 2 weeks before July 1 are ahead, unless it asks what was, and 2 weeks after Christmas can still be on their way when that is over.
 priv fn shifted(mut r: Reader, m: Moment) -> Option<Answer> {
+    let near = shifted_from(mut r, m, .Near)?
+    // The day after Christmas is that of last week for a while.
+    let recent = near.day >= local_day(m) - 7 && !r.tokens.any(|t| t.text == "before")
+    if near.day >= local_day(m) || recent || r.tokens.any(|t| t.text == "was" || t.text == "ago") { return .Some(when_answer(r, m, near)) }
+    r.at = 0
+    let ahead = shifted_from(mut r, m, .Ahead) ?? near
+    .Some(when_answer(r, m, ahead))
+}
+
+priv fn shifted_from(mut r: Reader, m: Moment, lean: Lean) -> Option<When> {
     let asked = r.any(DAY_LEADS)
     let now = When { day: local_day(m), secs: local_secs(m) / 60 * 60, sure: true }
     if r.phrase("in") {
         // Nobody means a day by "in a second".
-        if !asked && r.peek(0u64).len() <= 2u64 && r.digits(0u64) is .None { return .None }
+        if !asked && r.peek(0u64).len() <= 2u64 && r.digits(0u64) is .None && !r.names(1u64, "week month year fortnight decade hour") { return .None }
         let .Some(by) = r.length(false) else { return .None }
         if !r.done() { return .None }
-        return moved(now, by, 1, m).map { move w => when_answer(r, m, w) }
+        return moved(now, by, 1, m)
     }
     let start = r.at
     let by: Option<Length> = r.length(false)
@@ -992,26 +1035,26 @@ priv fn shifted(mut r: Reader, m: Moment) -> Option<Answer> {
         if r.phrase("ago") {
             // A year ago today
             let _ = r.phrase("today")
-            return if r.done() { moved(now, length, -1, m).map { move w => when_answer(r, m, w) } } else { .None }
+            return if r.done() { moved(now, length, -1, m) } else { .None }
         }
         let later = r.any("from|after")
         if !later && !r.phrase("before") { return .None }
-        let .Some(w) = r.when(m, .Near, local_day(m)) else { return .None }
+        let .Some(w) = r.when(m, lean, local_day(m)) else { return .None }
         if !r.done() { return .None }
-        if w.clock && !length.fine { return moved(now, length, if later { 1 } else { -1 }, m).map { move x => when_answer(r, m, x) } }
-        return moved(w, length, if later { 1 } else { -1 }, m).map { move x => when_answer(r, m, x) }
+        if w.clock && !length.fine { return moved(now, length, if later { 1 } else { -1 }, m) }
+        return moved(w, length, if later { 1 } else { -1 }, m)
     }
     r.at = start
     // Monday in 3 weeks is the one of that week.
     if r.one_of(WEEKDAYS) is .Some(d) {
         if r.phrase("in") && (asked || r.peek(0u64) != "a") {
             if r.length(false) is .Some(length) {
-                if r.done() && !length.fine { return moved(now, length, 1, m).map { move w => when_answer(r, m, When { day: w.day - weekday(w.day) + d.to_i64() }) } }
+                if r.done() && !length.fine { return moved(now, length, 1, m).map { move w => When { day: w.day - weekday(w.day) + d.to_i64() } } }
             }
         }
     }
     r.at = start
-    let .Some(from) = r.when(m, .Near, local_day(m)) else { return .None }
+    let .Some(from) = r.when(m, lean, local_day(m)) else { return .None }
     if from.bare { return .None }
     let out = from
     let any = false
@@ -1020,13 +1063,23 @@ priv fn shifted(mut r: Reader, m: Moment) -> Option<Answer> {
         if word && !asked && r.digits(0u64) is .None && r.peek(0u64).len() <= 2u64 { return .None }
         let ahead = word || r.any("+|plus|and")
         if !ahead && !r.any("-|minus") { return .None }
-        let .Some(length) = r.length(false) else { return .None }
+        let by: Option<Length> = r.length(false)
+        if by is .None && !word { by = r.days_alone(from, ahead) }
+        let .Some(length) = by else { return .None }
         let .Some(w) = moved(out, length, if ahead { 1 } else { -1 }, m) else { return .None }
         out = w
         any = true
     }
     if !any { return .None }
-    .Some(when_answer(r, m, out))
+    .Some(out)
+}
+
+/// Read a number alone after a date, which is one of days. March 3 - 5 is a stretch of time.
+priv fn Reader.days_alone(mut r: Reader, from: When, ahead: bool) -> Option<Length> {
+    let days = r.digits(0u64)?
+    if from.timed || from.weekly || r.left() != 1u64 || days > 1000000 || !(from.sure || ahead) { return .None }
+    r.at += 1
+    .Some(Length { days })
 }
 
 priv fn which_day(mut r: Reader, m: Moment) -> Option<Answer> {
@@ -1056,13 +1109,13 @@ priv fn about_today(m: Moment) -> Answer {
 /// `march 3`, `2027-03-03` or `tomorrow` and nothing else.
 priv fn lone_day(mut r: Reader, m: Moment) -> Option<Answer> {
     let n = r.tokens.len()
-    let named = (r.any("today|tomorrow|yesterday") || r.one_of(WEEKDAYS) is .Some(_) || r.holiday() is .Some(_)) && r.done()
+    let named = (r.any("today|tomorrow|yesterday") || r.one_of(WEEKDAYS) is .Some(_) || r.holiday(m) is .Some(_) || r.moon_day(.Ahead, local_day(m)) is .Some(_)) && r.done()
     r.at = 0
     if !named && !has_digits(r) { return .None }
     // March 2027 is a month, and 1.2.34 a version.
     if n == 2u64 && r.one_of(MONTHS) is .Some(_) && r.peek(0u64).len() == 4u64 { return .None }
     r.at = 0
-    if r.peek(1u64) == "." && r.tokens[n - 1u64].text.len() == 2u64 { return .None }
+    if r.peek(1u64) == "." && r.tokens[n - 1u64].text.len() == 2u64 && !(n == 5u64 && r.peek(0u64).len() == 2u64 && r.peek(2u64).len() == 2u64) { return .None }
     let .Some(d) = r.day(m, .Ahead, local_day(m)) else { return .None }
     if !r.done() || d.bare { return .None }
     .Some(if d.day == local_day(m) { about_today(m) } else { when_answer(r, m, When { day: d.day }) })
@@ -1072,36 +1125,6 @@ priv fn lone_day(mut r: Reader, m: Moment) -> Option<Answer> {
 pub fn moment_text(at: i64, m: Moment) -> str {
     let local = at + here(m).zone.ahead(at)
     "${date_text(floor_div(local, 86400), m)}, ${clock_text(floor_mod(local, 86400) / 60 * 60, (Reader {}).twelve(m))}"
-}
-
-priv fn age(mut r: Reader, m: Moment) -> Option<Answer> {
-    if !r.any("how old is someone born on|how old is someone born in|how old is someone born|how old am i if i was born on|how old am i if born on|how old am i if i was born in|how old am i if i was born|how old am i born|how old is|how old|born on|born in|born|age of|age") { return .None }
-    let today = local_day(m)
-    let .Some(d) = r.day(m, .Behind, today) else { return .None }
-    if !r.done() || !d.sure || d.day > today || today - d.day > 47500 { return .None }
-    let whole = months_between(d.day, today)
-    let b = civil(d.day)
-    let next = nearest_year(today, .Ahead) { y => day_of(y, b.month, b.day) } ?? today
-    let until = if next == today { "birthday today" } else { "next birthday ${away(next, m)}" }
-    .Some(Answer { text: if whole.0 < 24 { months_text(d.day, today) } else { counted(whole.0 / 12, "year") }, note: "Born ${day_text(d.day, m)} · $until" })
-}
-
-/// `days in february 2028`, `days in 2028`
-priv fn days_in(mut r: Reader, m: Moment) -> Option<Answer> {
-    if r.phrase("is") {
-        let .Some(y) = r.said_year() else { return .None }
-        if !r.phrase("a leap year") || !r.done() { return .None }
-        let leap = month_length(y, 2) == 29
-        return .Some(Answer { text: if leap { "Yes" } else { "No" }, note: if leap { "$y has 366 days" } else { "$y has 365 days" } })
-    }
-    if !r.any("how many days are in|how many days are there in|how many days in|how many days does|number of days in|days in") { return .None }
-    let named = r.one_of(MONTHS)
-    let year = r.said_year()
-    let _ = r.phrase("have")
-    if !r.done() || (named is .None && year is .None) { return .None }
-    let y = year ?? civil(local_day(m)).year
-    if named is .Some(n) { return .Some(Answer { text: counted(month_length(y, n.to_i64() + 1), "day"), note: "${nth_word(MONTH_NAMES, n.to_i64())} $y" }) }
-    .Some(Answer { text: counted(if month_length(y, 2) == 29 { 366 } else { 365 }, "day"), note: if month_length(y, 2) == 29 { "$y is a leap year" } else { "" } })
 }
 
 /// Seconds since 1970, which programmers count in.
@@ -1244,6 +1267,10 @@ priv fn hours_sum(mut r: Reader) -> Option<Answer> {
 /// What can be said about a day or a length alone, which may as well be a part of a name that is looked for.
 pub fn tell_dates(mut r: Reader, m: Moment) -> Option<Answer> {
     r.year = civil(local_day(m)).year
+    if friday_13(mut r, m, false) is .Some(a) { return .Some(a) }
+    r.at = 0
+    if tell_age(mut r, m) is .Some(a) { return .Some(a) }
+    r.at = 0
     let day = lone_day(mut r, m)
     if day is .Some(_) { return day }
     r.at = 0
@@ -1259,7 +1286,7 @@ pub fn tell_dates(mut r: Reader, m: Moment) -> Option<Answer> {
 /// Answer a question about days or times.
 pub fn ask_dates(mut r: Reader, m: Moment) -> Option<Answer> {
     r.year = civil(local_day(m)).year
-    for i in 0..9i64 {
+    for i in 0..10i64 {
         r.at = 0
         let a = match i {
             0 => until_day(mut r, m)
@@ -1270,6 +1297,7 @@ pub fn ask_dates(mut r: Reader, m: Moment) -> Option<Answer> {
             5 => which_week(mut r, m)
             6 => age(mut r, m)
             7 => days_in(mut r, m)
+            8 => count_days(mut r, m)
             _ => unix_time(mut r, m)
         }
         if a is .Some(_) { return a }

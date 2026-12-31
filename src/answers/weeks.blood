@@ -18,7 +18,9 @@ priv fn which_week(mut r: Reader, m: Moment) -> Option<Answer> {
     }
     if named_week(mut r, m, true) is .Some(a) { return .Some(a) }
     r.at = 0
-    if !r.any("what week number is it|what week is it|what week is|what is the week number|whats the week number|current week number|current week|week number|calendar week") { return .None }
+    if r.phrase("week of") { if r.day(m, .Ahead, day) is .None { return .None } }
+    r.at = 0
+    if !r.any("which week is it|which week is|week of|what week number is it|what week is it|what week is|what is the week number|whats the week number|current week number|current week|week number|calendar week") { return .None }
     let _ = r.any("of|for|on|today")
     if r.day(m, .Ahead, day) is .Some(d) { day = d.day }
     if !r.done() { return .None }
@@ -32,12 +34,15 @@ priv fn named_week(mut r: Reader, m: Moment, sure: bool) -> Option<Answer> {
     let asked = r.any("what dates are|what days are|which days are|when is|dates of|days of")
     let edge: i64 = if r.any("first day of|start of|beginning of") { 0 } else if r.any("last day of|end of") { 6 } else { -1 }
     let _ = r.phrase("the")
-    if !r.any("calendar week|week number|week") { return .None }
+    // 2027-W12
+    let first = r.said_year()
+    if first is .Some(_) { let _ = r.phrase("-") }
+    if !r.any("calendar week|week number|week|kw|cw") && !(r.is_tight(1u64) && r.phrase("w")) { return .None }
     let n = r.digits(0u64)?
     if n < 1 || n > 53 || r.peek(0u64).len() > 2u64 { return .None }
     r.at += 1
     let _ = r.any("of|in")
-    let year = r.said_year()
+    let year = if first is .Some(_) { first } else { r.said_year() }
     if !r.done() || (sure && !asked && edge < 0 && year is .None) { return .None }
     let today = local_day(m)
     let y = year ?? civil(today - weekday(today) + 3).year
