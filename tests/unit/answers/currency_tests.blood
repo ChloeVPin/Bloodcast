@@ -333,3 +333,15 @@ test "only the user can read the file" {
         assert closed
     }
 }
+
+test "a link at the half name is not written through" {
+    provide { std.sys.Env.Test, std.sys.MemFs } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        let dir = tester()
+        std.sys.Fs.make_dir_all(dir)?
+        std.sys.write_text("$dir/precious", "mine")?
+        let _ = try std.sys.Fs.symlink("$dir/precious", "$dir/rates.tsv.half")
+        let s = with_rates()
+        assert save_rates(s.rates) && (std.sys.Fs.read_text("$dir/precious") ?? "") == "mine"
+    }
+}
