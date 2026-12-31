@@ -305,6 +305,34 @@ pub fn tick_menu(s: State, item: ResultItem) -> Menu {
     Menu { open: true, title: item.title.clone(), about: .Some(item.clone()), items }
 }
 
+/// Tick the chosen box in `item` and put the menu on that same box, or close it when that box is not shown.
+pub fn ticked_in(mut s: State, item: Option<ResultItem>, line: str, nth: u64) -> bool {
+    let .Some(it) = item else { return false }
+    let .Some(n) = note_of(s, it) else { return false }
+    let before = n.text.lines()
+    let at_line: u64 = 0
+    let seen: u64 = 0
+    for i in 0..before.len() {
+        if before[i] == line {
+            if seen == nth { at_line = i; break }
+            seen += 1
+        }
+    }
+    let now = ticked(n.text, line, nth) ?? n.text.clone()
+    let new_line = ticked(line, line, 0) ?? line.clone()
+    let lines = now.lines()
+    let nth_new: u64 = 0
+    for i in 0..at_line { if lines[i] == new_line { nth_new += 1 } }
+    s.notes.all[it.source] = make_note(now, n.file, n.at)
+    let done = MenuAct.Tick { line: new_line, nth: nth_new }
+    s.action = .TickNote { file: n.file, line: line.clone(), nth }
+    let menu = tick_menu(s, it)
+    let .Some(at) = menu.items.find_index(|m| m.act == done) else { return false }
+    menu.sel = at
+    s.menu = menu
+    true
+}
+
 /// `text` as it is read: with dots and boxes where a list has its marks.
 pub fn shown_note(text: str) -> str {
     let out: Vec<str> = []

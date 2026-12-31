@@ -288,3 +288,17 @@ test "ticking a box keeps the mark at the start of a note" {
         assert (std.sys.Fs.read_text("$dir/A.md") ?? "") == "\u{FEFF}- [x] one\r\n- [ ] two\r\n"
     }
 }
+
+test "ticking a box that leaves a full menu does not untick another" {
+    let s = noting("")
+    update(mut s, .SetMode(.Notes))
+    s.notes = Notes { all: [make_note("${"- [x] old\n".repeat(12u64)}- [ ] new\n", "Many.md", s.now)], read: true }
+    rebuild(mut s)
+    update(mut s, .OpenActions)
+    let .Some(at) = s.menu.items.find_index(|m| m.act is .AskTick) else { assert false; return }
+    update(mut s, .Pick(at))
+    assert s.menu.open && s.menu.items.len() == 12u64 && s.menu.items[11u64].label == "☐  new"
+    update(mut s, .Pick(11u64))
+    assert s.action == Action.TickNote { file: "Many.md", line: "- [ ] new", nth: 0 }
+    assert !s.menu.open || (s.menu.sel < s.menu.items.len() && s.menu.items[s.menu.sel].act == MenuAct.Tick { line: "- [x] new", nth: 0 })
+}

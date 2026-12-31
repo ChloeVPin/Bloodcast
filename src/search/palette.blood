@@ -1368,14 +1368,7 @@ priv fn choose_row(mut s: State, index: u64) {
             s.menu = tick_menu(s, it)
             place_menu(mut s, from)
         }
-        .Tick { line, nth } => if item is .Some(it) { if note_of(s, it) is .Some(n) {
-            s.notes.all[it.source] = make_note(ticked(n.text, line, nth) ?? n.text, n.file, n.at)
-            s.action = .TickNote { file: n.file, line: line.clone(), nth }
-            // There may be more to tick.
-            s.menu = tick_menu(s, it)
-            s.menu.sel = index
-            place_menu(mut s, from)
-        } }
+        .Tick { line, nth } => if ticked_in(mut s, item, line, nth) { place_menu(mut s, from) }
         .LookInside(path) => {
             // Projects are no place to walk through folders in.
             if s.mode is .Projects { enter(mut s, .All) }
