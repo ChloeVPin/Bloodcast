@@ -145,6 +145,7 @@ test "what the system says about dates is taken only when it is whole" {
     let g = given()
     g.words = [("", w)]
     assert fill_in(pieces_of("{datetime}", []), g, .Text).text == "12/28/26 at 9:05 am"
+    assert !style_in(date_words(text) ?? DateWords {}).comma && style_in(date_words("$text\n,") ?? DateWords {}).comma
     assert date_words("") is .None && date_words(text.replace("\tc", "")) is .None && date_words(text.replace("M/d/yy\n", "\n")) is .None
 }
 

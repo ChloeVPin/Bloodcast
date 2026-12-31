@@ -267,7 +267,7 @@ priv fn turn_follow(mut s: State, mut p: PaletteWindow, mut t: Turns) needs { ui
         // Not at the start, because opening would wait for it.
         t.styled = true
         if date_words(text_from(4096u64) { mut out => Native.date_words("", mut out) }) is .Some(w) {
-            s.style = .Some(style_of(w.date, w.time))
+            s.style = .Some(style_in(w))
             rebuild(mut s)
             s.dirty = true
         }

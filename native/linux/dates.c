@@ -38,7 +38,7 @@ typedef struct { locale_t words; const char *day, *full, *clock; } Way;
 static Way way_of(const char *name) {
     Way way = {};
     char *full = *name && !strchr(name, '.') ? bloodcast_format("%s.UTF-8", name) : strdup(name);
-    way.words = newlocale(LC_TIME_MASK | LC_CTYPE_MASK, full, (locale_t)0);
+    way.words = newlocale(LC_TIME_MASK | LC_CTYPE_MASK | LC_NUMERIC_MASK, full, (locale_t)0);
     free(full);
     if (!way.words) return way;
     if (!*name) name = getenv("LC_ALL") ?: "";
@@ -167,6 +167,8 @@ uint64_t bloodcast_date_words(const uint8_t *locale, size_t len, uint8_t *out, s
     add_pattern(&all, way.day);
     bloodcast_add(&all, ", ");
     add_pattern(&all, way.clock);
+    bloodcast_add(&all, "\n");
+    bloodcast_add(&all, nl_langinfo_l(RADIXCHAR, way.words));
     if (own.words) freelocale(own.words);
     uint64_t wrote = bloodcast_put_text(all.data, out, cap);
     free(all.data);

@@ -57,6 +57,8 @@ pub struct DateWords {
     pub date: str = "d MMM yyyy"
     pub time: str = "HH:mm"
     pub both: str = "d MMM yyyy, HH:mm"
+    /// What stands before the decimals of a number, or `""` when that is not known.
+    pub decimal: str = ""
 }
 
 /// Everything that a text is filled in with.
@@ -522,8 +524,8 @@ pub fn format_moment(at: std.time.DateTime, utc_offset: i64, pattern: str, w: Da
 priv fn head_letter(word: str) -> str { if word.len() == 0u64 { "" } else { word[0u64..std.text.next_grapheme(word, 0u64)].clone() } }
 
 /// `DateWords` from the lines that the system gave: months, short months, days from Sunday on, short days and
-/// halves of the day, each with tabs between them, and then the patterns for a date, a time and both. `None`
-/// when that is not what came.
+/// halves of the day, each with tabs between them, the patterns for a date, a time and both, and then the decimal
+/// sign. `None` when that is not what came.
 pub fn date_words(text: str) -> Option<DateWords> {
     let lines = text.split("\n")
     if lines.len() < 8u64 { return .None }
@@ -538,6 +540,7 @@ pub fn date_words(text: str) -> Option<DateWords> {
         months, short_months, days: from_monday(days), short_days: from_monday(short_days), halves
         // macOS puts a narrow space before AM, which looks like a plain one and matches nothing.
         date: lines[5u64].replace("\u{202F}", " "), time: lines[6u64].replace("\u{202F}", " "), both: lines[7u64].replace("\u{202F}", " ")
+        decimal: if lines.len() > 8u64 { lines[8u64].trim() } else { "" }
     })
 }
 
