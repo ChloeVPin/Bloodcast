@@ -54,9 +54,8 @@ typedef struct {
 static struct wl_display *display;
 static struct wl_registry *registry;
 static Global globals[128];
-static int global_count;
 static Output outputs[16];
-static int output_count;
+static int global_count, output_count;
 
 static struct wl_compositor *compositor;
 static struct wl_shm *shm;
@@ -604,6 +603,7 @@ static void on_global_gone(void *data, struct wl_registry *r, uint32_t name) {
     }
     for (int i = 0; i < output_count; i++) {
         if (outputs[i].name != name) continue;
+        for (Window **w = bloodcast_windows(); *w; w++) if ((*w)->with == &bloodcast_wayland && ((WlWindow *)(*w)->own)->output == outputs[i].output) ((WlWindow *)(*w)->own)->output = NULL;
         if (outputs[i].place) zxdg_output_v1_destroy(outputs[i].place);
         if (wl_output_get_version(outputs[i].output) >= WL_OUTPUT_RELEASE_SINCE_VERSION) wl_output_release(outputs[i].output);
         else wl_output_destroy(outputs[i].output);

@@ -124,9 +124,9 @@ static void x_answer(xcb_selection_request_event_t *r) {
     bool ok = false;
     if (!ours) property = XCB_ATOM_NONE;
     else if (r->target == targets) {
-        xcb_atom_t all[16] = { targets, bloodcast_x_atom("TIMESTAMP"), bloodcast_x_atom("SAVE_TARGETS") };
+        xcb_atom_t all[64] = { targets, bloodcast_x_atom("TIMESTAMP"), bloodcast_x_atom("SAVE_TARGETS") };
         uint32_t n = 3;
-        for (size_t i = 0; i < part_count; i++) {
+        for (size_t i = 0; i < part_count && n + 4 <= sizeof all / sizeof *all; i++) {
             all[n++] = bloodcast_x_atom(parts[i].kind);
             if (is_text(parts[i].kind)) all[n++] = bloodcast_x_atom("UTF8_STRING"), all[n++] = bloodcast_x_atom("text/plain"), all[n++] = XCB_ATOM_STRING;
         }
@@ -269,7 +269,9 @@ static bool x_wait(uint8_t want, xcb_atom_t property, uint64_t until, xcb_atom_t
         }
         uint64_t now = bloodcast_now_ns();
         struct pollfd on = { xcb_get_file_descriptor(x), POLLIN, 0 };
-        if (now >= until || xcb_connection_has_error(x) || poll(&on, 1, (int)((until - now) / 1000000) + 1) < 0) return false;
+        int ready = now >= until || xcb_connection_has_error(x) ? -2 : poll(&on, 1, (int)((until - now) / 1000000) + 1);
+        if (ready == -2 || (ready < 0 && errno != EINTR)) return false;
+        if (ready < 0) continue;
     }
 }
 
@@ -407,7 +409,9 @@ static uint8_t *wl_read(struct zwlr_data_control_offer_v1 *from, const char *kin
         if (errno == EINTR) continue;
         uint64_t now = bloodcast_now_ns();
         struct pollfd on = { ends[0], POLLIN, 0 };
-        if (errno != EAGAIN || now >= until || poll(&on, 1, (int)((until - now) / 1000000) + 1) <= 0) break;
+        if (errno != EAGAIN || now >= until) break;
+        int ready = poll(&on, 1, (int)((until - now) / 1000000) + 1);
+        if (ready <= 0) { if (ready < 0 && errno == EINTR) continue; break; }
     }
     close(ends[0]);
     if (whole) {
@@ -513,6 +517,7 @@ static bool wl_open(void) {
     if (!manager) manager = bloodcast_wl_bind(&zwlr_data_control_manager_v1_interface, 2);
     if (!manager || !bloodcast_wl_seat()) return false;
     device = zwlr_data_control_manager_v1_get_data_device(manager, bloodcast_wl_seat());
+    if (!device) return false;
     zwlr_data_control_device_v1_add_listener(device, &device_events, NULL);
     // An app that is gone before it has read all must not take us with it.
     signal(SIGPIPE, SIG_IGN);
@@ -525,6 +530,7 @@ static bool wl_own(void) {
     if (!device) return false;
     // The one before is told that it is over, and goes then.
     source = zwlr_data_control_manager_v1_create_data_source(manager);
+    if (!source) return false;
     zwlr_data_control_source_v1_add_listener(source, &source_events, NULL);
     for (size_t i = 0; i < part_count; i++) {
         zwlr_data_control_source_v1_offer(source, parts[i].kind);
@@ -795,7 +801,12 @@ uint64_t bloodcast_kept_copy(const uint8_t *name, size_t len) {
     int fd = kept_picture(path, &size);
     free(path);
     uint8_t *all = fd >= 0 ? malloc(size) : NULL;
-    for (ssize_t n; all && at < size && (n = read(fd, all + at, size - at)) > 0;) at += (size_t)n;
+    while (all && at < size) {
+        ssize_t n = read(fd, all + at, size - at);
+        if (n > 0) at += (size_t)n;
+        else if (n < 0 && errno == EINTR) continue;
+        else break;
+    }
     if (fd >= 0) close(fd);
     const char *kind = all && at == size ? picture_kind(all, size) : NULL;
     if (kind) {
