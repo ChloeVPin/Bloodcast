@@ -76,23 +76,30 @@ priv fn degrees_text(angle: f64) -> str { "${format_value(brief(settled(angle * 
 
 priv const ANGLE_NAMES: str = "°|deg|degree|degrees|rad|radian|radians|grad|gradian|gradians|gon|turns|turn|revolution|revolutions|arcmin|arcminute|arcminutes|arcsec|arcsecond|arcseconds"
 
-/// `atan(0.05) in degrees`, `asin(1) in turns`
+priv fn angle_answer(angle: f64, unit: str) -> Option<Answer> {
+    let all = units()
+    let to = all.find_index(|u| u.family == "angle" && u.names.any(|n| eq_ci(n, unit)))?
+    if all[to].names[0] != "°" {
+        let degrees = settled(angle * 180.0 / std.f64.PI, 180.0)
+        return converted(all, Quantity { value: degrees, size: std.f64.abs(degrees), unit: to, parts: 1u64, signed: false }, to)
+    }
+    let text = degrees_text(angle)
+    .Some(Answer { text: text.clone(), copy: text.replace("°", "") })
+}
+
+/// `atan(0.05) in degrees`, `asin(1) in turns`, `atan(1) degrees`
 pub fn angle_in(query: str) -> Option<Answer> {
     for sep in [" in ", " to ", " as "] {
         let at = find_ci(sep, query, 0u64) ?? continue
         let unit = query[at + sep.len()..].trim()
         if !among(unit, ANGLE_NAMES) { continue }
-        let all = units()
-        let to = all.find_index(|u| u.family == "angle" && u.names.any(|n| eq_ci(n, unit))) ?? continue
-        let angle = angle_of(query[0u64..at])?
-        if all[to].names[0] != "°" {
-            let degrees = settled(angle * 180.0 / std.f64.PI, 180.0)
-            return converted(all, Quantity { value: degrees, size: std.f64.abs(degrees), unit: to, parts: 1u64, signed: false }, to)
-        }
-        let text = degrees_text(angle)
-        return .Some(Answer { text: text.clone(), copy: text.replace("°", "") })
+        return angle_answer(angle_of(query[0u64..at])?, unit)
     }
-    .None
+    let q = query.trim()
+    let cut = if q.ends_with("°") { q.len() - "°".len() } else { q.rfind(" ") ?? 0u64 }
+    let unit = q[cut..].trim()
+    if !among(unit, ANGLE_NAMES) { return .None }
+    angle_answer(angle_of(q[0u64..cut].trim())?, unit)
 }
 
 /// What to know about an angle in `query`, a sum that comes to `text`.

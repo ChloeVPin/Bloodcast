@@ -23,9 +23,9 @@ test "lengths on a drawing and in reality" {
 }
 
 test "angles come back in degrees" {
-    assert wrong_replies([("atan(1) in deg", "45°"), ("atan(0.05) in degrees", "2.86241°"), ("asin(0.5) in deg", "30°"), ("acos(0) in °", "90°"), ("atan 1 in degrees", "45°"), ("atan(1)", "0.7853981634 | In radians · 45°"), ("atan(1)*180/pi", "45"), ("45 deg in rad", "0.785398 rad")
+    assert wrong_replies([("atan(1) in deg", "45°"), ("atan(0.05) in degrees", "2.86241°"), ("asin(0.5) in deg", "30°"), ("acos(0) in °", "90°"), ("atan 1 in degrees", "45°"), ("atan(1) degrees", "45°"), ("atan(1)°", "45°"), ("atan(1) rad", "0.785398 rad"), ("atan(1)", "0.7853981634 | In radians · 45°"), ("atan(1)*180/pi", "45"), ("45 deg in rad", "0.785398 rad")
         ("asin(1) in turns", "0.25 turns"), ("asin 1 to turns", "0.25 turns"), ("atan(1) in rad", "0.785398 rad"), ("atan2(1, 1) in radians", "0.785398 rad"), ("acos(1/2) in °", "60°"), ("atan((1+1)/2) in degrees", "45°")]) == ""
-    assert angle_in("atan(1) + 1 in deg") is .None && angle_in("atan(1) in cm") is .None && angle_in("asin(2) in turns") is .None && angle_in("sin(1) in deg") is .None && angle_in("asin(2) in deg") is .None && angle_in("atan( in deg") is .None && angle_in("atan)( in deg") is .None
+    assert angle_in("atan(1) + 1 in deg") is .None && angle_in("atan(1) in cm") is .None && angle_in("asin(2) in turns") is .None && angle_in("sin(1) in deg") is .None && angle_in("atan(1) degrees and more") is .None && angle_in("asin(2) in deg") is .None && angle_in("atan( in deg") is .None && angle_in("atan)( in deg") is .None
 }
 
 test "units of building and of the home" {
