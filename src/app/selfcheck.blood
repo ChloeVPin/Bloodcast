@@ -529,7 +529,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
         110 | 111 | 114 => s.showing.over
         113 => s.listing == 0u64
         136 | 138 => apps_drawn(s)
-        149 => s.os is .Linux || drop_of(p.w)[0] > HEADER_H
+        149 => s.os is .Linux || !has_drop_glass(s) || drop_of(p.w)[0] > HEADER_H
         _ => true
     }
     if !there && now < c.due + (if c.step > 107u64 { 30000000000u64 } else { 5000000000u64 }) { return }

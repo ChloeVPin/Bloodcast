@@ -43,7 +43,11 @@ fn check_drop(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.Windo
             take_in(mut s, .Move(1))
         }
         149 => {
-            expect(mut c, "the views are part of the bar", !mac || (is_bar(s) && s.menu.drops && drop_of(p.w)[0] > HEADER_H))
+            if has_drop_glass(s) {
+                expect(mut c, "the views are part of the bar", !mac || (is_bar(s) && s.menu.drops && drop_of(p.w)[0] > HEADER_H))
+            } else {
+                expect(mut c, "the views are a menu where macOS has no such glass", !mac || (s.menu.open && !s.menu.drops && !is_bar(s)))
+            }
             save_palette(mut c, s, p, "88-views-of-a-bar")
             if mac { take_in(mut s, .ActivateSelected) }
         }

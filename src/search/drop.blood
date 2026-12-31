@@ -46,9 +46,12 @@ fn draw_lead(s: State, mut v: ui.View<Msg>, press: ui.StyleId) {
     }
 }
 
+/// Whether a bar has the glass that the views can run down in. macOS 15 has none.
+pub fn has_drop_glass(s: State) -> bool { s.native_glass || s.headless }
+
 /// List the views under the sign of the one that is open: as part of a bar, or as a menu.
 pub fn open_views(mut s: State) {
-    if is_bar(s) && (s.native_glass || s.headless) {
+    if is_bar(s) && has_drop_glass(s) {
         open_drop(mut s)
         return
     }
