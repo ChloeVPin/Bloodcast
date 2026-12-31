@@ -74,11 +74,14 @@ priv fn angle_of(text: str) -> Option<f64> {
 
 priv fn degrees_text(angle: f64) -> str { "${format_value(brief(settled(angle * 180.0 / std.f64.PI, 180.0)))}°" }
 
+priv const ANGLE_NAMES: str = "°|deg|degree|degrees|rad|radian|radians|grad|gradian|gradians|gon|turns|turn|revolution|revolutions|arcmin|arcminute|arcminutes|arcsec|arcsecond|arcseconds"
+
 /// `atan(0.05) in degrees`, `asin(1) in turns`
 pub fn angle_in(query: str) -> Option<Answer> {
     for sep in [" in ", " to ", " as "] {
         let at = find_ci(sep, query, 0u64) ?? continue
         let unit = query[at + sep.len()..].trim()
+        if !among(unit, ANGLE_NAMES) { continue }
         let all = units()
         let to = all.find_index(|u| u.family == "angle" && u.names.any(|n| eq_ci(n, unit))) ?? continue
         let angle = angle_of(query[0u64..at])?
