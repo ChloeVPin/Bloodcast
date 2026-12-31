@@ -356,7 +356,9 @@ priv fn is_english(typed: str, m: Moment) -> bool {
     if among(lower_word(typed), ENGLISH_TOO) { return true }
     let words = said_words(typed)
     if words.len() > 1u64 && [DO_WORDS, QUIT_WORDS, HIDE_WORDS, RESTART_WORDS].any(|w| led_by(words, 0u64, w) > 0u64) { return true }
-    answer(typed, m) is .Some(_)
+    if answer(typed, m) is .Some(_) || asked_money(typed) is .Some(_) { return true }
+    for part in typed.split(",") { if asked_money(part.trim()) is .Some(_) { return true } }
+    false
 }
 
 /// The languages other than English and Chinese that questions can be asked in.

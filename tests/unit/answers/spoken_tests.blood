@@ -717,6 +717,14 @@ test "the languages of the system are read too, after the one that is on" {
     for q in ["gift", "art", "open mail", "10 km to mi", "tag"] { assert as_asked(s, q) == q }
 }
 
+test "an English currency question stays itself beside French" {
+    let s = State { tongue: Tongue { also: ["fr"] }, now: 1798468920, utc_offset: -18000, zone: "America/New_York" }
+    learn_speeches(mut s)
+    for q in ["100 usd to eur", "usd to eur", "100 dollars to euros", "100 eur to usd", "100 usd to gbp", "€20 to $", "100 usd to eur, gbp"] {
+        assert as_asked(s, q) == q
+    }
+}
+
 test "a day in another language comes before names that have its letters" {
     let s = State { commands: builtin_commands(), tongue: Tongue { code: "es" }, now: 1798642000, utc_offset: 7200, zone: "Europe/Madrid" }
     update(mut s, .SetQuery("hoy"))
