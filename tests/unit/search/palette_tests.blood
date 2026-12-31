@@ -1088,9 +1088,23 @@ test "a new app list keeps the selection on its app" {
 test "a huge paste into the search field is cut at a whole character" {
     let s = fixture()
     let text = ""
-    for _ in 0..700 { text.push("é\n") }
+    for _ in 0..7000 { text.push("é\n") }
     update(mut s, .SetQuery(text))
-    assert s.query.len() <= 1000u64 && s.query.len() > 990u64 && !s.query.contains("\n")
+    assert s.query.len() <= 20000u64 && s.query.len() > 19990u64 && !s.query.contains("\n") && s.status_bad
+    assert s.results.len() == 1u64 && s.results[0].action is .SaveNote { .. }
+}
+
+test "a long text is counted and turned whole" {
+    let s = fixture()
+    let text = "many words ".repeat(150u64).trim()
+    update(mut s, .SetQuery("count words $text"))
+    assert s.results[0].title == "1649 characters" && s.results[0].note == "300 words"
+    update(mut s, .SetQuery("uppercase $text"))
+    assert s.results[0].action == Action.Copy(text.upper()) && s.results[0].title.len() < 210u64
+    update(mut s, .SetQuery("note $text"))
+    assert s.results.len() == 1u64 && s.results[0].action == Action.SaveNote { text, to: "", stay: false }
+    update(mut s, .SetQuery("uppercase straße\nweg"))
+    assert s.results[0].action == Action.Copy("STRASSE\nWEG")
 }
 
 test "the search finds names without their accents and words in any order" {

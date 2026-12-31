@@ -126,6 +126,25 @@ pub fn ask_link(link: str) -> Action {
     .Ask(Asking { what: Template { name: if link.len() == 0u64 { "New Link" } else { "Save as Link" }, text: as_written(link), then: .SaveLink }, questions })
 }
 
+/// Offer to begin what `typed` asks for by its name: `new snippet hello`.
+pub fn add_begun(mut out: Vec<ResultItem>, typed: str, score: i64) {
+    let words = said_words(typed)
+    let lead = led_by(words, 0u64, "create a new|make a new|add a new|create new|create a|make a|add a|create|make|new")
+    if lead == 0u64 || words.len() <= lead { return }
+    // Without a name, "new link" and "create link" find New Link itself.
+    if lead == 1u64 && words.len() == 2u64 && (eq_ci(words[0], "new") || eq_ci(words[0], "create")) { return }
+    let begun = match words[lead].lower() {
+        "snippet" => ask_snippet()
+        "link" | "quicklink" => ask_link("")
+        "script" => ask_script()
+        _ => return
+    }
+    if begun is .Ask(a) {
+        let name = std.text.join([words[i].clone() for i in lead + 1u64..words.len()], " ")
+        out.push(ResultItem { kind: .Command, title: a.what.name.clone(), note: name.clone(), payload: "note", action: .Ask(Asking { start: name, ..a.clone() }), score })
+    }
+}
+
 /// The same action, but copying what it would paste, open or run. `None` when there is nothing to copy.
 pub fn copying(act: Action) -> Action {
     match act {
@@ -284,7 +303,7 @@ priv fn answers_for(s: State, typed: str) -> Vec<ResultItem> {
             let free = free_name(s, typed)
             out.push(ResultItem { kind: .Fallback, title: if s.asking.what.then is .MakeScript { "Create “$free”" } else if is_last(s) { "Save as “$free”" } else { free.clone() }, note: if free == fitting(s, typed) { "" } else { "“${fitting(s, typed)}” is there already" }, payload: icon, action: .Answer(free), section })
         } else if q.key == "text" || own_address(typed).bad.len() == 0u64 {
-            out.push(ResultItem { kind: .Fallback, title: typed.clone(), payload: icon, action: .Answer(typed.clone()), section })
+            out.push(ResultItem { kind: .Fallback, title: one_line(typed, 200u64), payload: icon, action: .Answer(if q.key == "text" { whole_query(s).trim() } else { typed.clone() }), section })
         }
         return out
     }
@@ -302,7 +321,7 @@ priv fn answers_for(s: State, typed: str) -> Vec<ResultItem> {
     if typed.len() > 0u64 {
         // A search says what it looks for. What goes into a text speaks for itself.
         let title = if s.asking.what.then is .Open && s.asking.questions.len() == 1u64 { if name.starts_with("Search ") { "Search ${name[7u64..]} for “$typed”" } else { "$name: $typed" } } else { typed.clone() }
-        out.push(ResultItem { kind: .Fallback, title, payload: what_symbol(s), action: .Answer(typed.clone()), section })
+        out.push(ResultItem { kind: .Fallback, title, payload: what_symbol(s), action: .Answer(if s.asking.what.into is .Text { whole_query(s).trim() } else { typed.clone() }), section })
     } else if q.otherwise is .Some(d) {
         out.push(ResultItem { kind: .Fallback, title: if d.len() == 0u64 { "Leave it empty" } else { d.clone() }, note: if d.len() == 0u64 { "" } else { "Default" }, payload: what_symbol(s), action: .Answer(d.clone()), section })
     }

@@ -261,7 +261,7 @@ priv fn draw_row_words(s: State, mut v: ui.View<Msg>, p: RowPaint, item: ResultI
     let command = if item.kind is .Market { market_about(s, item) } else if item.kind is .MenuItem { menu_place(s, item) } else if row_line(s, item).len() > 0u64 { row_line(s, item) } else if on { if item.action is .OpenPage(_) { s.tongue.say(item.note) } else { shown_command(item) } } else { "" }
     if item.kind is .Calculator {
         v.col("sum", ui.Box { w: .Hug, h: .Hug, gap: 2.0 }) { mut v =>
-            v.text("asked", fit(mut v, asked_line(s.query.trim(), said_note(s, item)), p.sum_font, left), p.sum)
+            v.text("asked", fit(mut v, asked_line(one_line(s.query.trim(), 200u64), said_note(s, item)), p.sum_font, left), p.sum)
             v.text("title", fit(mut v, said_title(s, item), p.answer_font, left), p.answer)
         }
     } else if item.kind is .Meaning {

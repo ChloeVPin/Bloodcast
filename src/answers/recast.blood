@@ -63,7 +63,7 @@ pub fn Recast.label(r: Recast) -> str {
 /// `text` turned into that, or nothing when it can't be or would stay the same.
 pub fn Recast.of(r: Recast, text: str) -> Option<str> {
     let out: Option<str> = match r {
-        .Upper => .Some(std.text.upper(text))
+        .Upper => .Some(std.text.upper(text.replace("ß", "SS")))
         .Lower => .Some(std.text.lower(text))
         .Title => .Some(with_capitals(text, true))
         .Sentence => .Some(with_capitals(text, false))

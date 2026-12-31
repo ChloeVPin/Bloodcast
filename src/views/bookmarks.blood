@@ -14,19 +14,32 @@ priv const MOZ_MARK: str = "mozLz40\0"
 priv const CHROMIUM_MAC: str = """
 Chrome|Google/Chrome
 Chrome Beta|Google/Chrome Beta
+Chrome Dev|Google/Chrome Dev
+Chrome Canary|Google/Chrome Canary
 Edge|Microsoft Edge
+Edge Beta|Microsoft Edge Beta
+Edge Dev|Microsoft Edge Dev
+Edge Canary|Microsoft Edge Canary
 Brave|BraveSoftware/Brave-Browser
+Brave Beta|BraveSoftware/Brave-Browser-Beta
+Brave Nightly|BraveSoftware/Brave-Browser-Nightly
 Vivaldi|Vivaldi
 Opera|com.operasoftware.Opera
+Opera GX|com.operasoftware.OperaGX
 Chromium|Chromium
 """
 priv const CHROMIUM_LINUX: str = """
 Chrome|.config/google-chrome
 Chrome|.var/app/com.google.Chrome/config/google-chrome
 Chrome Beta|.config/google-chrome-beta
+Chrome Dev|.config/google-chrome-unstable
 Edge|.config/microsoft-edge
+Edge Beta|.config/microsoft-edge-beta
+Edge Dev|.config/microsoft-edge-dev
 Edge|.var/app/com.microsoft.Edge/config/microsoft-edge
 Brave|.config/BraveSoftware/Brave-Browser
+Brave Beta|.config/BraveSoftware/Brave-Browser-Beta
+Brave Nightly|.config/BraveSoftware/Brave-Browser-Nightly
 Brave|.var/app/com.brave.Browser/config/BraveSoftware/Brave-Browser
 Vivaldi|.config/vivaldi
 Opera|.config/opera
@@ -38,6 +51,9 @@ Chromium|.var/app/org.chromium.Chromium/config/chromium
 priv const FIREFOX_MAC: str = """
 Firefox|Firefox/Profiles
 Zen|zen/Profiles
+LibreWolf|librewolf/Profiles
+Waterfox|Waterfox/Profiles
+Floorp|Floorp/Profiles
 """
 priv const FIREFOX_LINUX: str = """
 Firefox|.mozilla/firefox
@@ -45,6 +61,10 @@ Firefox|.config/mozilla/firefox
 Firefox|snap/firefox/common/.mozilla/firefox
 Firefox|.var/app/org.mozilla.firefox/.mozilla/firefox
 Zen|.zen
+LibreWolf|.librewolf
+LibreWolf|.var/app/io.gitlab.librewolf-community/.librewolf
+Waterfox|.waterfox
+Floorp|.floorp
 Zen|.config/zen
 Zen|.var/app/app.zen_browser.zen/.zen
 """
@@ -146,10 +166,12 @@ pub fn add_bookmarks(mut out: Vec<Bookmark>, bytes: [u8], browser: str) -> bool 
     let found: Vec<Bookmark> = []
     let read = try take_roots(mut found, bytes, browser)
     let known: Map<str, bool> = Map.new()
-    for b in out { known.insert(b.link.clone(), true) }
+    for b in out { known.insert("${b.link}\n${b.name}", true) }
     for b in found {
-        if known.lookup_str(b.link) is .Some(_) { continue }
-        known.insert(b.link.clone(), true)
+        // The same link under another name is looked for by that name.
+        let both = "${b.link}\n${b.name}"
+        if known.lookup_str(both) is .Some(_) { continue }
+        known.insert(both, true)
         out.push(b.clone())
     }
     read is .Ok

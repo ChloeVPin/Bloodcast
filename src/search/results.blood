@@ -149,7 +149,7 @@ pub enum Action {
     /// Keep a text as a note, or add it to the one in the file `to`, and with `stay` go on to show that.
     SaveNote { text: str, to: str, stay: bool }
     /// Tick the box in this line of the note in `file`, or take its tick away.
-    TickNote { file: str, line: str }
+    TickNote { file: str, line: str, nth: u64 }
     /// Rename, move or copy a file. Both are whole paths.
     File { deal: Deal, from: str, to: str }
 }
@@ -455,8 +455,10 @@ priv fn add_snippets(mut out: Vec<ResultItem>, s: State, f: Search) {
     for i in 0..s.snippets.len() {
         let sn = s.snippets[i]
         let key = "snip:${sn.name}"
-        let .Some(score) = rank(f, fit_score(f, s, sn.name, sn.preview), -20, key) else { continue }
-        add(mut out, ResultItem { kind: .Snippet, title: sn.name.clone(), note: "Snippet", payload: "file-text", source: i, score, key, section: "Snippets" })
+        let fit = fit_score(f, s, sn.name, sn.preview)
+        if fit <= 0 && s.mode is .Snippets && !f.guess && has_words(f.q, sn.body) { fit = SCATTERED }
+        let .Some(score) = rank(f, fit, -20, key) else { continue }
+        add(mut out, ResultItem { kind: .Snippet, title: sn.name.clone(), note: "Snippet", payload: "file-text", source: i, score, key, section: if s.mode is .Snippets && f.q.len() > 0u64 { "Results" } else { "Snippets" } })
     }
 }
 
@@ -801,10 +803,10 @@ pub fn rebuild(mut s: State) {
     let walked = false
     let typed = s.query.trim()
     // Questions in Chinese and Romanian are answered as the English ones are.
-    let asked = if s.mode is .All && !is_busy(s) { as_asked(s, typed) } else { typed.clone() }
+    let asked = if s.mode is .All && !is_busy(s) && !is_too_long(typed) { as_asked(s, typed) } else { typed.clone() }
     s.asked = asked.clone()
     forget_wish(mut s, if s.mode is .All { asked } else { "" })
-    want_meaning(mut s, if s.mode is .All && !is_busy(s) { asked } else { "" })
+    want_meaning(mut s, if s.mode is .All && !is_busy(s) && !is_too_long(typed) { asked } else { "" })
     forget_fact(mut s, if s.mode is .All { asked } else { "" })
     let empty = typed.len() == 0u64
     let f = search_for(s, typed)
@@ -821,6 +823,8 @@ pub fn rebuild(mut s: State) {
         } else if walk_rows(s) is .Some(rows) {
             out = rows
             walked = true
+        } else if is_too_long(typed) {
+            add_long(mut out, s)
         } else {
             add_all(mut out, s, f, false)
             if !empty { drop_scattered(mut out, false) }
@@ -839,7 +843,7 @@ pub fn rebuild(mut s: State) {
                 } else if wants_dice(asked) {
                     // 12d100 would be a color too.
                     made_row(mut s, asked, SUM_SCORE)
-                } else if color_row(asked, SUM_SCORE) is .Some(r) { .Some(r) } else if money_row(s, asked, SUM_SCORE) is .Some(r) { .Some(r) } else if made_row(mut s, asked, SUM_SCORE) is .Some(r) { .Some(r) } else if fact_row(mut s, asked, SUM_SCORE, moment) is .Some(r) { .Some(r) } else if text_answer(asked) is .Some(a) { .Some(answer_row(a, SUM_SCORE, "Answer")) } else if link_row(typed) is .Some(r) { .Some(r) } else { aside(asked, moment).map { move a => answer_row(a, SCATTERED, "Results") } }
+                } else if color_row(asked, SUM_SCORE) is .Some(r) { .Some(r) } else if money_row(s, asked, SUM_SCORE) is .Some(r) { .Some(r) } else if made_row(mut s, asked, SUM_SCORE) is .Some(r) { .Some(r) } else if fact_row(mut s, asked, SUM_SCORE, moment) is .Some(r) { .Some(r) } else if text_answer(whole_asked(s, asked)) is .Some(a) { .Some(answer_row(a, SUM_SCORE, "Answer")) } else if link_row(typed) is .Some(r) { .Some(r) } else { aside(asked, moment).map { move a => answer_row(a, SCATTERED, "Results") } }
                 let choices: Vec<ResultItem> = if row is .None { money_choices(s, asked, SUM_SCORE) } else { [] }
                 if choices.len() == 0u64 { choices = [answer_row(a, SUM_SCORE, "Answer") for a in other_answers(said_numbers(asked, s.style), row is .Some(_), moment)] }
                 if choices.len() == 0u64 { choices = lone_money(s, asked, SCATTERED, if row is .None { 3u64 } else { 1u64 }) }
@@ -854,7 +858,8 @@ pub fn rebuild(mut s: State) {
                 add_volume(mut out, asked)
                 add_next_event(mut out, s, asked, SUM_SCORE)
                 add_found_notes(mut out, s, f, false)
-                add_noted(mut out, s, asked, MEANT)
+                add_noted(mut out, s, whole_asked(s, asked), MEANT)
+                add_begun(mut out, asked, MEANT)
                 add_ports(mut out, asked, MEANT)
                 add_hosts(mut out, s, asked, MEANT)
                 add_awake(mut out, s, asked)
@@ -896,12 +901,9 @@ pub fn rebuild(mut s: State) {
         .Market => add_market(mut out, s, f.q),
         .Extension => if is_asking(s) { out = asking_rows(s, typed) } else if is_reading(s) { s.log.stale = true } else { add_extended(mut out, s, f) },
         .Processes => add_processes(mut out, s, f),
-        .Notes => add_note_rows(mut out, s, f, typed),
+        .Notes => add_note_rows(mut out, s, f, whole_query(s).trim()),
         .Examples => add_examples(mut out, s, f),
-        .Snippets => {
-            add_snippets(mut out, s, f)
-            if !empty { for r in mut out { r.section = "Results" } }
-        }
+        .Snippets => add_snippets(mut out, s, f),
         .Emoji => list_emoji(mut out, mut s, mut f, typed),
         .Apps => list_apps(mut out, s, mut f),
         .Menus => add_app_menus(mut out, s, f),

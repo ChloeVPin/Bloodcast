@@ -91,3 +91,10 @@ test "any other computer can be typed" {
     update(mut s, .SetQuery("ssh nas"))
     assert listed(s) == ""
 }
+
+test "a server is typed with its port, its user and its key" {
+    for (typed, line) in [("root@10.0.0.5 -p 2222", "-p 2222 root@10.0.0.5"), ("-p 2222 root@10.0.0.5", "-p 2222 root@10.0.0.5"), ("root@10.0.0.5:2222", "-p 2222 root@10.0.0.5"), ("-i ~/.ssh/key me@nas", "-i ~/'.ssh/key' me@nas"), ("nas -l me", "-l me nas"), ("::1", "::1"), ("nas", "nas")] {
+        assert (if server_line(typed) is .Some(s) { s.1 } else { "" }) == line
+    }
+    for bad in ["", "a b", "nas -p", "nas -p 0", "nas -p 70000", "nas:x", ":22", "-oProxyCommand=x nas", "-p 22", "nas -i -oProxyCommand", "nas -l -x"] { assert server_line(bad) is .None }
+}

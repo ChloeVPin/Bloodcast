@@ -17,10 +17,10 @@ priv fn lines_of(all: Vec<Bookmark>) -> str { std.text.join(["${b.browser}|${b.p
 test "bookmarks of Chrome, with what lies in a folder itself first" {
     let out: Vec<Bookmark> = []
     assert add_bookmarks(mut out, CHROME_FILE, "Chrome")
-    assert lines_of(out) == "Chrome|Bookmarks bar|trains.example.com|https://www.trains.example.com/\nChrome|Bookmarks bar › Work|Style guide|https://design.example.org/guide\nChrome|Other bookmarks|Two lines é|https://a.example/1"
+    assert lines_of(out) == "Chrome|Bookmarks bar|trains.example.com|https://www.trains.example.com/\nChrome|Bookmarks bar › Work|Style guide|https://design.example.org/guide\nChrome|Other bookmarks|Two lines é|https://a.example/1\nChrome|Other bookmarks|Same again|https://a.example/1"
     // A second browser adds only what is new.
     let _ = add_bookmarks(mut out, CHROME_FILE.replace("https://a.example/1", "https://a.example/2"), "Brave")
-    assert out.len() == 4u64 && out[3].browser == "Brave" && out[3].link == "https://a.example/2"
+    assert out.len() == 6u64 && out[4].browser == "Brave" && out[4].link == "https://a.example/2"
 }
 
 test "bookmarks of Firefox, unpacked" {
@@ -100,8 +100,8 @@ test "browsers are read from where each keeps its files" {
         std.sys.Fs.write("$backups/bookmarks-2026-12-27_4_x.jsonlz4", unpacked_file())?
         std.sys.write_text("$backups/bookmarks-2026-12-20_4_x.jsonlz4", "old")?
         let all = read_bookmarks(.Linux, home)
-        assert std.text.join([b.browser.clone() for b in all], " ") == "Chrome Chrome Chrome Chrome Opera Firefox Firefox Firefox Firefox"
-        assert all[3].link == "https://a.example/p1" && all[4].link == "https://a.example/opera"
+        assert std.text.join([b.browser.clone() for b in all], " ") == "Chrome Chrome Chrome Chrome Chrome Chrome Opera Opera Firefox Firefox Firefox Firefox"
+        assert all[4].link == "https://a.example/p1" && all[6].link == "https://a.example/opera"
         // Zen is made from Firefox.
         for dir in ["Library/Application Support/zen/Profiles/x1.Default (release)", ".zen/x1.Default (release)"] {
             std.sys.Fs.make_dir_all("/home/other/$dir/bookmarkbackups")?
@@ -144,4 +144,12 @@ test "no bookmarks at all" {
     update(mut s, .SetMode(.Bookmarks))
     take_bookmarks(mut s, [])
     assert !bookmarks_pending(s) && s.results.len() == 0u64
+}
+
+test "a link with two names is found by both" {
+    let out: Vec<Bookmark> = []
+    for (name, browser) in [("Invoices", "Chrome"), ("Billing portal", "Firefox"), ("Invoices", "Edge")] {
+        assert add_bookmarks(mut out, std.bytes.of_str("{\"roots\":{\"bar\":{\"name\":\"Bar\",\"children\":[{\"name\":\"$name\",\"url\":\"https://pay.example.org\"}]}}}"), browser)
+    }
+    assert [b.name.clone() for b in out] == ["Invoices", "Billing portal"]
 }

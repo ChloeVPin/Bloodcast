@@ -287,10 +287,20 @@ fn fill_and_use(mut s: State, mut sh: ui.Window, t: Template) needs { ui.WindowH
     }
 }
 
+priv fn is_blank_file(name: str) -> bool needs { std.sys.Fs, std.sys.Env } { load_own(name) is .Ready(text) && text.trim().len() == 0u64 }
+
 /// Keep `text` as a snippet and show it among the others, or without a text, open its file to write one.
-fn save_snippet(mut s: State, name: str, text: str) needs { Native, std.sys.Fs, std.sys.Env } {
+fn save_snippet(mut s: State, wanted: str, text: str) needs { Native, std.sys.Fs, std.sys.Env } {
     let made = try std.sys.Fs.make_dir_all(own_path("snippets"))
-    if made is .Err || !make_file("snippets/$name.md", text) {
+    let name = wanted.clone()
+    let n: u64 = 2
+    // A file without a text is no snippet yet, and one that can't be read is not listed.
+    while n < 100u64 && !(load_own("snippets/$name.md") is .Missing) && !is_blank_file("snippets/$name.md") {
+        name = "$wanted $n"
+        n += 1
+    }
+    let file = "snippets/$name.md"
+    if made is .Err || !(if is_blank_file(file) { write_own(file, text) } else { make_file(file, text) }) {
         complain(mut s, "Could not save it in ${own_folder(s)}/snippets")
         s.dirty = true
         return
@@ -301,7 +311,7 @@ fn save_snippet(mut s: State, name: str, text: str) needs { Native, std.sys.Fs, 
         open_thing(mut s, own_path("snippets/$name.md"), true)
         return
     }
-    s.snippets.push(SnippetEntry { name: name.clone(), preview: preview_of(text), body: text.clone(), file: "$name.md" })
+    s.snippets.push(SnippetEntry { name: name.clone(), preview: preview_of(text), body: without_last_break(text), file: "$name.md" })
     settle_snippets(mut s.snippets)
     show_snippet(mut s, name)
     say(mut s, "Saved as “$name”")
@@ -368,9 +378,9 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
         .SaveSnippet { name, text } => save_snippet(mut s, name, text),
         .SaveNote { text, to, stay } => save_note(mut s, text, to, stay),
         .File { deal, from, to } => do_filing(mut s, deal, from, to),
-        .TickNote { file, line } => {
+        .TickNote { file, line, nth } => {
             let kept = match load_own("notes/$file") {
-                .Ready(text) => if ticked(text, line) is .Some(now) { write_own("notes/$file", now) } else { false }
+                .Ready(text) => if ticked(text, line, nth) is .Some(now) { write_own("notes/$file", now) } else { false }
                 _ => false
             }
             if !kept { complain(mut s, "Could not change $file in ${own_folder(s)}/notes") }

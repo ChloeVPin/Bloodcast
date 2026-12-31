@@ -22,7 +22,7 @@ pub struct Notes {
 
 priv const MOST_NOTES: u64 = 2000
 /// The most bytes of one that are read.
-priv const LONGEST_NOTE: u64 = 200000
+priv const LONGEST_NOTE: u64 = 4000000
 /// The most of them that the main search lists by what they are called, and as many by what is in them.
 priv const NOTES_FOUND: u64 = 3
 /// Longer names are hard to read in a folder.
@@ -31,11 +31,19 @@ priv const NOTE_NAME: u64 = 60
 /// They say to write down what follows. Longer ones go before those they begin with.
 priv const NOTE_WORDS: str = "make a note that|make a note to|make a note of|make a note|take a note that|take a note to|take a note of|take a note|add a note|write a note|new quick note|quick note|new note|add note|note to self|note down|write down|jot down|jot|note"
 
+/// How `line` begins in a list, and whether there is a box in it, which can be ticked.
+priv fn list_mark(line: str) -> (str, Option<bool>) {
+    if line.len() < 2u64 || !(line.starts_with("-") || line.starts_with("*") || line.starts_with("+")) { return ("", .None) }
+    for (box, on) in [("[ ] ", false), ("[x] ", true), ("[X] ", true)] { if line[1u64..].starts_with(" $box") { return (line[0u64..6u64].clone(), .Some(on)) } }
+    if line.byte(1u64) == 32u8 { (line[0u64..2u64].clone(), .None) } else { ("", .None) }
+}
+
 /// `line` without what makes it a heading, a quote or a line of a list.
 priv fn bare_line(line: str) -> str {
     let out = line.trim()
     loop {
-        let mark = for m in ["- [ ] ", "- [x] ", "- [X] ", "- ", "* ", "+ ", "> ", "#"] { if out.starts_with(m) { break m } } else { "" }
+        let (mark, _) = list_mark(out)
+        if mark.len() == 0u64 { for m in ["> ", "#"] { if out.starts_with(m) { mark = m.clone() } } }
         if mark.len() == 0u64 { return out }
         out = out[mark.len()..].trim()
     }
@@ -63,7 +71,7 @@ pub fn note_title(text: str, file: str) -> str {
 
 pub fn make_note(text: str, file: str, at: i64) -> Note {
     let title = note_title(text, file)
-    Note { words: plain("$title\n$text"), title, text: text.clone(), file: file.clone(), at }
+    Note { words: plain("$title\n${snippet_name(file)}\n$text"), title, text: text.clone(), file: file.clone(), at }
 }
 
 /// The name for the file of a new note, without its ending.
@@ -83,7 +91,7 @@ pub fn told_to_note(typed: str) -> Option<str> {
     for w in NOTE_WORDS.split("|") {
         if typed.len() < w.len() + 2u64 || !typed.is_char_boundary(w.len()) || !eq_ci(typed[0u64..w.len()], w) { continue }
         let next = typed.byte(w.len())
-        if next != 32u8 && next != 58u8 { continue }
+        if next != 32u8 && next != 58u8 && next != 10u8 { continue }
         let rest = typed[w.len()..].trim()
         if rest.starts_with(":") { rest = rest[1u64..].trim() }
         return if rest.len() > 0u64 { .Some(rest) } else { .None }
@@ -91,13 +99,13 @@ pub fn told_to_note(typed: str) -> Option<str> {
     .None
 }
 
-/// The note that `name` means: the newest that begins with it, or else one that has all of its words in its title.
+/// The note that `name` means: the newest that begins with it, or else one that has all of its words in its title or its file’s name.
 priv fn note_called(all: Vec<Note>, name: str) -> Option<Note> {
     let said = plain(name.trim())
     for lead in ["my ", "the "] { if said.len() > lead.len() + 2u64 && eq_ci(said[0u64..said.floor_char_boundary(lead.len())], lead) { said = said[lead.len()..].trim() } }
     if said.len() < 3u64 { return .None }
     for n in all { if find_ci(said, plain(n.title), 0u64) == .Some(0u64) { return .Some(n.clone()) } }
-    for n in all { if has_words(said, n.title) { return .Some(n.clone()) } }
+    for n in all { if has_words(said, n.title) || eq_ci(said, plain(snippet_name(n.file))) { return .Some(n.clone()) } }
     .None
 }
 
@@ -121,15 +129,13 @@ pub fn with_more(text: str, more: str) -> str {
     for line in text.lines() { if line.trim().len() > 0u64 { last = line.clone() } }
     let start: u64 = 0
     while start < last.len() && (last.byte(start) == 32u8 || last.byte(start) == 9u8) { start += 1 }
-    let mark = ""
-    for m in ["- [ ] ", "- [x] ", "- [X] ", "- ", "* ", "+ "] {
-        if last[start..].starts_with(m) && !more.starts_with(m) {
-            mark = "${last[0u64..start]}${if m.contains("[") { "- [ ] " } else { m }}"
-            break
-        }
-    }
+    let (mark, box) = list_mark(last[start..])
+    if box is .Some(_) { mark = "${mark[0u64..1u64]} [ ] " }
+    if mark.len() > 0u64 { mark = "${last[0u64..start]}$mark" }
     let kept = text.trim_end()
-    "${if kept.len() > 0u64 { "$kept\n" } else { "" }}$mark$more\n"
+    let out = if kept.len() > 0u64 { "$kept\n" } else { "" }
+    for line in more.lines() { out.push("${if line.trim().len() == 0u64 || list_mark(line.trim()).0.len() > 0u64 { "" } else { mark }}$line\n") }
+    out
 }
 
 pub fn note_path(s: State, n: Note) -> str { if s.own_dir.len() == 0u64 { "" } else { "${s.own_dir}/notes/${n.file}" } }
@@ -253,16 +259,18 @@ pub fn boxes_in(text: str) -> Vec<(str, str, bool)> {
     let out: Vec<(str, str, bool)> = []
     for line in text.lines() {
         let l = line.trim()
-        if l.len() < 7u64 || !(l.starts_with("- [") || l.starts_with("* [")) || l.byte(4u64) != 93u8 || l.byte(5u64) != 32u8 { continue }
-        let on = l[3u64..4u64] == "x" || l[3u64..4u64] == "X"
-        if on || l[3u64..4u64] == " " { out.push((line.clone(), one_line(l[6u64..], 60u64), on)) }
+        let (mark, box) = list_mark(l)
+        if box is .Some(on) { out.push((line.clone(), one_line(l[mark.len()..], 60u64), on)) }
     }
     out
 }
 
-/// `text` with the box in `line` ticked, or not any more. `None` when it has no such line.
-pub fn ticked(text: str, line: str) -> Option<str> {
-    let at = text.lines().find_index(|l| l == line)?
+/// `text` with the box in `line` ticked, or not any more, after `nth` lines that read the same. `None` when it has no such line.
+pub fn ticked(text: str, line: str, nth: u64) -> Option<str> {
+    let same: Vec<u64> = []
+    let all = text.lines()
+    for i in 0..all.len() { if all[i] == line { same.push(i) } }
+    let at = same.get_cloned(nth)?
     let mark = line.find("[") ?? return .None
     let lines = text.split("\n")
     // A line can end as on Windows.
@@ -280,13 +288,18 @@ pub fn tick_menu(s: State, item: ResultItem) -> Menu {
     let open = all.count(|b| !b.2)
     let room = if open >= MOST_BOXES { 0u64 } else { MOST_BOXES - open }
     let items: Vec<MenuItem> = []
-    for b in all {
+    let more = false
+    for i in 0..all.len() {
+        let b = all[i]
         if b.2 {
             if room == 0u64 { continue }
             room -= 1
         }
-        if items.len() < MOST_BOXES { items.push(MenuItem { label: "${if b.2 { "☑" } else { "☐" }}  ${b.1}", act: .Tick(b.0.clone()) }) }
+        more = items.len() == MOST_BOXES
+        if more { break }
+        items.push(MenuItem { label: "${if b.2 { "☑" } else { "☐" }}  ${b.1}", act: .Tick { line: b.0.clone(), nth: all[0u64..i].to_vec().count(|o| o.0 == b.0) } })
     }
+    if more { items.push(MenuItem { label: "Open it in your text editor", act: .Run(item.action.clone()), apart: true }) }
     Menu { open: true, title: item.title.clone(), about: .Some(item.clone()), items }
 }
 
@@ -296,15 +309,8 @@ pub fn shown_note(text: str) -> str {
     for line in text.lines() {
         let start: u64 = 0
         while start < line.len() && (line.byte(start) == 32u8 || line.byte(start) == 9u8) { start += 1 }
-        let mark = ""
-        let sign = ""
-        for m in [("- [ ] ", "☐  "), ("- [x] ", "☑  "), ("- [X] ", "☑  "), ("- ", "•  "), ("* ", "•  "), ("+ ", "•  ")] {
-            if line[start..].starts_with(m.0) {
-                mark = m.0.clone()
-                sign = m.1.clone()
-                break
-            }
-        }
+        let (mark, box) = list_mark(line[start..])
+        let sign = if mark.len() == 0u64 { "" } else if box is .Some(on) { if on { "☑  " } else { "☐  " } } else { "•  " }
         out.push("${line[0u64..start]}$sign${line[start + mark.len()..]}")
     }
     std.text.join(out, "\n")

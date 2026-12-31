@@ -311,3 +311,24 @@ test "copies are counted on from what is on the clipboard now" {
     assert oldest_copy(pieces_of("{clipboard}{clipboard offset=3}{date offset=+9d}", [])) == 3u64
     for (text, found) in [("{clipboard}/x", "clipboard"), ("{Selection | trim}", "selection"), ("x{clipboard}", ""), ("{date}{selection}", ""), ("", "")] { assert starts_with_found(pieces_of(text, [])) == found }
 }
+
+test "a snippet, a link or a script is begun by its name" {
+    for (typed, title) in [("new snippet hello", "New Snippet"), ("make a snippet hello", "New Snippet"), ("new link hello", "New Link"), ("create a new script hello", "New Script")] {
+        let s = State {}
+        update(mut s, .SetQuery(typed.clone()))
+        assert s.results[0].title == title && s.results[0].note == "hello"
+        update(mut s, .ActivateSelected)
+        assert is_asking(s) && s.query == "hello"
+    }
+}
+
+test "the lines of a text are kept in a new snippet" {
+    let s = State {}
+    update(mut s, .SetQuery("new snippet home"))
+    update(mut s, .ActivateSelected)
+    update(mut s, .ActivateSelected)
+    update(mut s, .SetQuery("12 Main Street\nSpringfield\n"))
+    assert s.results[0].title == "12 Main Street Springfield"
+    update(mut s, .ActivateSelected)
+    assert s.action == Action.SaveSnippet { name: "home", text: "12 Main Street\nSpringfield" }
+}

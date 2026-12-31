@@ -17,24 +17,26 @@ priv const WAYS: Vec<(Recast, str, str)> = [
     (.Kebab, "kebab case|kebab-case|slugify|slug", "kebab case|kebab-case")
 ]
 
+priv fn parts_words(b: u8) -> bool { b == 32u8 || b == 10u8 }
+
 /// `typed` without its first `skip` words and its last `drop` ones, and with the spaces in between as they are.
 priv fn inner_text(typed: str, skip: u64, drop: u64) -> str {
     let from: u64 = 0
     for _ in 0..skip {
-        while from < typed.len() && typed.byte(from) == 32u8 { from += 1 }
-        while from < typed.len() && typed.byte(from) != 32u8 { from += 1 }
+        while from < typed.len() && parts_words(typed.byte(from)) { from += 1 }
+        while from < typed.len() && !parts_words(typed.byte(from)) { from += 1 }
     }
     let to = typed.len()
     for _ in 0..drop {
-        while to > from && typed.byte(to - 1u64) == 32u8 { to -= 1 }
-        while to > from && typed.byte(to - 1u64) != 32u8 { to -= 1 }
+        while to > from && parts_words(typed.byte(to - 1u64)) { to -= 1 }
+        while to > from && !parts_words(typed.byte(to - 1u64)) { to -= 1 }
     }
     typed[from..to].trim()
 }
 
 /// The way that `typed` asks for, and the text that it is for.
 priv fn asked_way(typed: str) -> Option<(Recast, str)> {
-    let words = said_words(typed)
+    let words = said_words(typed.replace("\n", " "))
     let n = words.len()
     if n < 2u64 { return .None }
     for w in WAYS {
@@ -58,19 +60,15 @@ priv fn asked_way(typed: str) -> Option<(Recast, str)> {
 /// The ways to write `text` that would change it, each with what it is called and what one types for it.
 pub fn asked_ways(text: str) -> Vec<(str, str)> { [(w.0.label(), "${w.1.split("|")[0]} $text") for w in WAYS if w.0.of(text) is .Some(_)] }
 
-/// Longer texts are turned from the clipboard history, with Paste As.
-priv const MAX_TURNED: u64 = 4096
-
 /// The answer to a question about a text.
 pub fn text_answer(typed: str) -> Option<Answer> {
-    if typed.len() > MAX_TURNED { return .None }
-    if asked_way(typed) is .Some((way, text)) { return way.of(text).map { move t => Answer { text: t, note: way.label() } } }
-    let words = said_words(typed)
+    if asked_way(typed) is .Some((way, text)) { return way.of(text).map { move t => Answer { text: if t.len() > 200u64 || t.contains("\n") { one_line(t, 200u64) } else { t.clone() }, note: way.label(), copy: t } } }
+    let words = said_words(typed.replace("\n", " "))
     let lead = led_by(words, 0u64, "length of|how long is the word|count characters in|character count of|characters in|how many characters in|how many letters in|count letters in|word count of|count words in|how many words in|count words")
     if lead > 0u64 && lead < words.len() {
         let text = inner_text(typed, lead, 0u64)
         let signs = std.text.grapheme_count(text).to_i64()
-        return .Some(Answer { text: counted(signs, "character"), note: counted(said_words(text).len().to_i64(), "word"), copy: "$signs" })
+        return .Some(Answer { text: counted(signs, "character"), note: counted(said_words(text.replace("\n", " ")).len().to_i64(), "word"), copy: "$signs" })
     }
     filler(words)
 }

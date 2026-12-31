@@ -100,7 +100,7 @@ priv fn kind_asked(s: State, want: Sought) -> str {
 
 /// What the palette needs from Spotlight now, in the form that `Native.look_for` takes, or `""`.
 pub fn wanted_files(s: State) -> str {
-    let q = s.query.trim().replace("\t", " ")
+    let q = begun_of(s.query, MOST_SEARCHED).trim().replace("\t", " ")
     if asks_path(s) { return if q.len() >= MIN_FILE_QUERY && walk_of(q, s.home) is .None { "few\n${if asks_file(s) { "-" } else { "d" }}\n${s.prefs.files_in}\n0\n$q" } else { "" } }
     let want = sought(q)
     match s.mode {

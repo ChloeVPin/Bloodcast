@@ -48,7 +48,7 @@ priv fn is_guess(r: ResultItem) -> bool { r.section == "Did you mean" || (r.scor
 /// The end of a search over everything: what is offered for any words, the files, and then only the kind that was chosen.
 /// A filter goes with the words it was chosen for, and with a folder that is `walked` through.
 fn finish_search(mut s: State, mut out: Vec<ResultItem>, typed: str, q: str, walked: bool) {
-    if typed.len() == 0u64 || walked || is_busy(s) || is_typing_line(s) {
+    if typed.len() == 0u64 || is_too_long(typed) || walked || is_busy(s) || is_typing_line(s) {
         widen(mut s)
         return
     }

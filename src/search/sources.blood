@@ -111,6 +111,9 @@ pub fn home_path(home: str, path: str) -> str needs { std.sys.Env } {
     if (path == ".config" || path.starts_with(".config/")) && moved.starts_with("/") { "$moved${path[7u64..]}" } else { std.path.join(home, path) }
 }
 
+/// Editors end a file with a line break that nobody wants pasted.
+fn without_last_break(text: str) -> str { std.text.strip_suffix(text, "\r\n") ?? std.text.strip_suffix(text, "\n") ?? text }
+
 /// Single-line preview of `text`, at most 56 characters and a mark where it goes on.
 pub fn preview_of(text: str) -> str { one_line(text, 56u64) }
 
@@ -338,7 +341,7 @@ pub fn load_snippets(mut problems: Vec<str>) -> Vec<SnippetEntry> needs { std.sy
         let small = stat is .Ok(s) && s.kind is .File && s.len <= MAX_SNIPPET
         let text: Option<str> = if small { (try std.sys.Fs.read_text(real)).ok() } else { .None }
         if text is .Some(raw) {
-            let body = without_mark(raw)
+            let body = without_last_break(without_mark(raw))
             if body.trim().len() > 0u64 { out.push(SnippetEntry { name, preview: preview_of(body), body: body.clone(), file: e.name.clone() }) }
         } else {
             bad.push(e.name.clone())

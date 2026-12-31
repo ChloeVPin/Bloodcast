@@ -39,6 +39,12 @@
 - Default Settings leaves alone which copies are kept, and for how long
 - Shortcuts and aliases for commands of extensions stay, and the shortcut opens Bloodcast there. So does that of a snippet that asks something
 - When an extension could not be installed while Bloodcast was hidden, you are told
+- **Long texts are used whole.** `count words`, `uppercase`, `base64` and saving as a note or snippet take everything you paste, line breaks included, up to 20,000 letters, and Bloodcast tells you when it was more
+- `new snippet Greeting`, `create link Wiki` and `make a script` start one with that name
+- Snippets are found by any word in them, and a snippet, note or script you make never writes over another one of that name
+- Notes show lists with `-`, `*` and `+`, take several lines at once, and open however long they are. Of two boxes with the same text, the one you click is ticked
+- `ssh root@example.com:2222` and `ssh me@host -p 2222 -i ~/.ssh/key` connect
+- Bookmarks of more browsers, and one link saved under two names is found by both
 - **Romanian understands far more.** `opreste wifi`, `inchide calculatorul`, `20% din 350`, `alarma 7:30 in fiecare zi`, `traduce salut in engleza` and hundreds of other everyday phrases, with and without diacritics. They also work while Bloodcast is in English, when Romanian is one of the languages of your Mac
 
 ## 0.1.5

@@ -118,7 +118,7 @@ test "the menu of a note" {
 
 test "boxes are ticked from the menu, one after the other" {
     assert std.text.join(["${b.1}${if b.2 { "!" } else { "" }}" for b in boxes_in("- [ ] a\n- [x] b\n- [] c\n  * [X] d e\n- [ ]\n- [y] f\n[ ] g\n")], ", ") == "a, b!, d e!"
-    assert ticked("- [ ] a\r\n- [x] b\n", "- [ ] a") == .Some("- [x] a\r\n- [x] b\n") && ticked("- [x] b", "- [x] b") == .Some("- [ ] b") && ticked("a\n", "b") is .None
+    assert ticked("- [ ] a\r\n- [x] b\n", "- [ ] a", 0u64) == .Some("- [x] a\r\n- [x] b\n") && ticked("- [x] b", "- [x] b", 0u64) == .Some("- [ ] b") && ticked("a\n", "b", 0u64) is .None
     let s = noting("")
     update(mut s, .SetMode(.Notes))
     s.notes = Notes { all: made_up_notes(s.now), read: true }
@@ -128,9 +128,9 @@ test "boxes are ticked from the menu, one after the other" {
     update(mut s, .Pick(at))
     assert s.menu.open && std.text.join([m.label.clone() for m in s.menu.items], ", ") == "☐  Oat milk, ☐  Lemons, ☑  Coffee, ☐  Bread flour"
     update(mut s, .Pick(1u64))
-    assert s.menu.open && s.menu.sel == 1u64 && s.menu.items[1].label == "☑  Lemons" && s.action == Action.TickNote { file: "Shopping.md", line: "- [ ] Lemons" }
+    assert s.menu.open && s.menu.sel == 1u64 && s.menu.items[1].label == "☑  Lemons" && s.action == Action.TickNote { file: "Shopping.md", line: "- [ ] Lemons", nth: 0 }
     update(mut s, .Pick(1u64))
-    assert s.menu.items[1].label == "☐  Lemons" && s.action == Action.TickNote { file: "Shopping.md", line: "- [x] Lemons" }
+    assert s.menu.items[1].label == "☐  Lemons" && s.action == Action.TickNote { file: "Shopping.md", line: "- [x] Lemons", nth: 0 }
     // What is done gives way when there are too many.
     s.notes.all[0] = make_note("${"- [x] old\n".repeat(9u64)}${"- [ ] new\n".repeat(8u64)}", "Shopping.md", s.now)
     let m = tick_menu(s, s.results[0])
@@ -192,7 +192,7 @@ test "notes are read from the folder, without what is none" {
         assert read_notes("").len() == 0u64 && read_notes("/home/nobody/.bloodcast").len() == 0u64
         let dir = "/home/writer/.bloodcast"
         let _ = try std.sys.Fs.make_dir_all("$dir/notes/more.md")
-        for (name, text) in [("One.md", "\u{FEFF}first\n"), ("Two.txt", "second"), ("Empty.md", ""), (".hidden.md", "x"), ("photo.png", "x"), ("Long.md", "word ".repeat(50000u64))] { let _ = try std.sys.write_text("$dir/notes/$name", text) }
+        for (name, text) in [("One.md", "\u{FEFF}first\n"), ("Two.txt", "second"), ("Empty.md", ""), (".hidden.md", "x"), ("photo.png", "x"), ("Long.md", "word ".repeat(900000u64))] { let _ = try std.sys.write_text("$dir/notes/$name", text) }
         let all = read_notes(dir)
         all.sort_by { a, b => a.title.cmp(b.title) }
         assert std.text.join(["${n.title} in ${n.file}" for n in all], ", ") == "Empty in Empty.md, first in One.md, second in Two.txt"
@@ -207,4 +207,51 @@ test "notes in any script can be added to and have links in their lists" {
     }
     for name in ["п", "по", "пок", "购", "购物", "é", "éé", "ééé", "my é", "the 购物"] { assert added("add milk to $name", [Note { title: "Shopping", text: "", words: "shopping", file: "c.md" }]) is .None }
     assert boxes_in("- [Übersicht](https://a.example)\n- [链接](https://a.example)\n- [é] x y\n- [ ] ü").len() == 1u64
+}
+
+test "of two boxes that say the same the one that was chosen is ticked" {
+    let week = "Monday\n- [ ] Run\nTuesday\n- [ ] Run\n"
+    assert ticked(week, "- [ ] Run", 1u64) == .Some("Monday\n- [ ] Run\nTuesday\n- [x] Run\n") && ticked(week, "- [ ] Run", 2u64) is .None
+    let s = noting("")
+    update(mut s, .SetMode(.Notes))
+    s.notes = Notes { all: [make_note(week, "Week.md", s.now)], read: true }
+    rebuild(mut s)
+    let m = tick_menu(s, s.results[0])
+    assert m.items.len() == 2u64 && m.items[1].act == MenuAct.Tick { line: "- [ ] Run", nth: 1 }
+    s.notes.all[0] = make_note("- [ ] a\n".repeat(20u64), "Many.md", s.now)
+    m = tick_menu(s, s.results[0])
+    assert m.items.len() == 13u64 && m.items[12].label == "Open it in your text editor"
+}
+
+test "a list may have a star or a plus, with boxes too" {
+    let n = make_note("* [ ] Milk\n+ [x] Bread\n* Eggs\n", "Shopping.md", 0)
+    assert n.title == "Milk" && shown_note(n.text) == "☐  Milk\n☑  Bread\n•  Eggs" && boxes_in(n.text).len() == 2u64
+    assert with_more("* [x] Milk\n", "Bread") == "* [x] Milk\n* [ ] Bread\n" && with_more("- a", "b\n\n- c") == "- a\n- b\n\n- c\n"
+}
+
+test "a note is found by the name of its file" {
+    let all: Vec<Note> = [make_note("- [ ] Milk\n", "Shopping.md", 0)]
+    assert added("add bread to shopping", all) is .Some(a) && a.1.file == "Shopping.md"
+    let s = noting("")
+    update(mut s, .SetMode(.Notes))
+    s.notes = Notes { all, read: true }
+    update(mut s, .SetQuery("shopping"))
+    assert s.results[0].kind is .Note && s.results[0].title == "Milk"
+}
+
+test "what is pasted keeps its lines, also when something is typed into it" {
+    let s = noting("")
+    update(mut s, .SetMode(.Notes))
+    s.notes = Notes { all: [], read: true }
+    update(mut s, .SetQuery("one\r\ntwo\nthree"))
+    assert s.query == "one two three" && s.results[0].action == Action.SaveNote { text: "one\ntwo\nthree", to: "", stay: true }
+    for (typed, text) in [("one two, three", "one\ntwo, \nthree"), ("one two, thré", "one\ntwo, \nthré"), ("two, thré", "two, \nthré"), ("two thré", "two\nthré"), ("two thrè", "two\nthrè"), ("new", "new")] {
+        let clean = text.replace(", \n", ",\n")
+        update(mut s, .SetQuery(typed.clone()))
+        assert s.query == typed && whole_query(s) == clean
+    }
+    // Something else was put there.
+    s.whole = "a\nb"
+    s.query = "c d"
+    assert whole_query(s) == "c d"
 }

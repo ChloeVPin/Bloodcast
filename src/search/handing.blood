@@ -235,7 +235,7 @@ pub fn handed_to(e: Extension, c: ExtensionCommand, h: Passed) -> Option<Handed>
         if !selects || fit_of(kind, c.name, c.hint, c.about) == 0u64 && (kind is .File || fit_of(.File, c.name, c.hint, c.about) == 0u64) { return .None }
         return .Some(Handed { facts: std.text.join(["file ${written(p)}\n" for p in h.text.split("\n")], "") })
     }
-    if c.live && !(selects && about_chosen(c.name)) { return .Some(Handed { typed: h.text.clone(), shown: query_of(h.text).trim() }) }
+    if c.live && !(selects && about_chosen(c.name)) { return .Some(Handed { typed: h.text.clone(), shown: query_of(begun_of(h.text, MOST_SEARCHED)).trim() }) }
     if !(selects || e.needs.contains("clipboard")) || !about_chosen("${c.name} ${c.hint} ${c.about}") { return .None }
     .Some(Handed { facts: "${if selects { "selection ${written(h.text)}\n" } else { "" }}${if e.needs.contains("clipboard") { "clipboard ${written(h.text)}\n" } else { "" }}" })
 }

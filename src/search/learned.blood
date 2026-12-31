@@ -42,13 +42,6 @@ priv fn begins_alike(a: str, b: str) -> bool {
     find_ci(a[0u64..end].clone(), b, 0u64) == .Some(0u64)
 }
 
-/// What is typed goes into the field.
-fn type_words(mut s: State, text: str) {
-    let before = s.query.clone()
-    s.query = if secret_question(s) { query_of(secret_edit(s, text)) } else { query_of(text) }
-    note_given_up(mut s, before, s.query.clone())
-}
-
 /// The field goes from `before` to `after`. What gets shorter or is typed over was taken back.
 pub fn note_given_up(mut s: State, before: str, after: str) {
     if !tries(s, "learned") || after.starts_with(before) || !(s.mode is .All) || is_busy(s) { return }

@@ -60,8 +60,6 @@ pub const TILE_H: f32 = TILE_PAD + TILE_PIC_H + TILE_FOOT_H + ROW_GAP
 /// Rows kept laid out beyond each edge of the list, so a fast scroll never shows a gap.
 pub const OVERSCAN: f32 = 380.0
 pub const HOTKEY_ID: u32 = 1u32
-/// The most of a query that is used, in bytes.
-priv const MAX_QUERY: u64 = 1000
 
 /// What choosing a menu row does.
 @derive(Eq)
@@ -95,7 +93,8 @@ pub enum MenuAct {
     Recast(Recast)
     /// Show the boxes of a note, and tick this one or take its tick away.
     AskTick
-    Tick(str)
+    /// The box in this line of a note, and how many lines before it read the same.
+    Tick { line: str, nth: u64 }
     /// List what can take it, see handing.blood.
     UseIn
     /// Make up another password, number or whatever it is.
@@ -169,6 +168,8 @@ pub struct State {
     /// The system it runs on. The tests are for the Mac unless they say otherwise.
     pub os: Os = .Mac
     pub query: str = ""
+    /// The query with the line breaks it was pasted with, where it has spaces. Empty without any.
+    pub whole: str = ""
     /// Another language was chosen, which the main loop has to read.
     pub want_tongue: bool = false
     pub tongue: Tongue = Tongue {}
@@ -1359,9 +1360,9 @@ priv fn choose_row(mut s: State, index: u64) {
             s.menu = tick_menu(s, it)
             place_menu(mut s, from)
         }
-        .Tick(line) => if item is .Some(it) { if note_of(s, it) is .Some(n) {
-            s.notes.all[it.source] = make_note(ticked(n.text, line) ?? n.text, n.file, n.at)
-            s.action = .TickNote { file: n.file, line: line.clone() }
+        .Tick { line, nth } => if item is .Some(it) { if note_of(s, it) is .Some(n) {
+            s.notes.all[it.source] = make_note(ticked(n.text, line, nth) ?? n.text, n.file, n.at)
+            s.action = .TickNote { file: n.file, line: line.clone(), nth }
             // There may be more to tick.
             s.menu = tick_menu(s, it)
             s.menu.sel = index
@@ -1468,13 +1469,6 @@ priv fn step(sel: u64, n: u64, delta: i64) -> u64 {
     if delta < 0 { if sel == 0u64 { n - 1u64 } else { sel - 1u64 } } else if sel + 1u64 >= n { 0u64 } else { sel + 1u64 }
 }
 
-/// Typed or pasted text as a query: one line, and no more than anyone searches for.
-priv fn query_of(text: str) -> str {
-    let end = if text.len() > MAX_QUERY { text.floor_char_boundary(MAX_QUERY) } else { text.len() }
-    let out = text[0u64..end].clone().replace("\r\n", "\n")
-    if out.contains("\n") { std.text.join(out.split("\n"), " ") } else { out }
-}
-
 /// Return with no menu open.
 priv fn press_return(mut s: State) {
     if extension_page(s) { press_page(mut s); return }
@@ -1502,9 +1496,6 @@ pub fn update(mut s: State, move msg: Msg) {
                 return
             }
             type_words(mut s, text)
-            s.marked = Marked {}
-            if s.query.len() == 0u64 { s.tried = .None }
-            restart(mut s)
         }
         .Mark { field, text, how } => mark(mut s.marked, field, text, how)
         .Long { msg: what, cell } => take_long(mut s, what, cell)

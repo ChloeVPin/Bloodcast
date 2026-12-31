@@ -190,7 +190,7 @@ test "load_snippets seeds a welcome note and reads md and txt files" {
         for i in 0..more.len() {
             if more[i].name == "Reply" {
                 seen_reply = true
-                assert more[i].body == "Hello there\n"
+                assert more[i].body == "Hello there"
             }
             if more[i].name == "Note" {
                 seen_note = true
@@ -328,4 +328,13 @@ test "all links to apps stay while a disk does not answer" {
     assert apps_leading_to(["/System/Safari.app", "", "/Applications/Notes.app"]) == "Notes, Safari"
     let unknown: Vec<str> = []
     for silent in [unknown, ["/Applications/Safari.app", "/Applications/Gone.app", "/Applications/Far.app"]] { assert apps_leading_to(silent) == "Far, Gone, Notes, Safari" }
+}
+
+test "in its view a snippet is found by all of its text" {
+    let s = State {}
+    let body = "Hello, thank you for writing to us about your order. We will send the money back within 14 days"
+    s.snippets = [SnippetEntry { name: "Refund", preview: preview_of(body), body }, SnippetEntry { name: "Money back", preview: "x", body: "x" }]
+    update(mut s, .SetMode(.Snippets))
+    update(mut s, .SetQuery("money back"))
+    assert [r.title.clone() for r in s.results] == ["Money back", "Refund"]
 }
