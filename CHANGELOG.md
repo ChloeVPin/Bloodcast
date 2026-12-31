@@ -60,6 +60,12 @@
 - Bloodcast stays small over a long day: old pictures of the clipboard history, readers of documents and repeating alarms leave nothing behind
 - Words inside files are found in UTF-16 and Latin-1 texts too, when Bloodcast looks through your folders itself
 - Several secrets that a command copies all stay out of the clipboard history, and nothing that an extension started outlives Bloodcast
+- **What you make is safer.** Settings, notes, snippets and secrets of extensions are never written over when their file can't be read, a note keeps its line ends, and Bloodcast tells you when a change could not be saved while Settings is closed
+- An export stops instead of leaving out a snippet that can't be read
+- Unusual letters in the name of an Apple shortcut, a damaged language file or backup, and apps that answer oddly no longer make Bloodcast quit
+- `-16 to binary` and other negative numbers are right in every base
+- Texts corrected in 21 languages, from Chinese and Korean to Greek and Polish
+- On Linux, pictures from the web show in extensions, the held back arrow of Settings works, and unplugging a display no longer confuses window commands
 
 Thanks to [RazorCMV](https://github.com/RazorCMV) for proposing that files are found without Spotlight, and for the many reports behind these fixes. Thanks to [Velosand](https://github.com/Velosand) for clearer Polish texts about the clipboard.
 
