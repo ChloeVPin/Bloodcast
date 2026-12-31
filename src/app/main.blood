@@ -396,6 +396,11 @@ fn PaletteWindow.frame(mut p: PaletteWindow, mut s: State, dirty: bool) needs { 
     }
 }
 
+/// Whether an event of this kind begins something, unlike letting go of a key or a new size.
+priv fn is_pressing(kind: u32) -> bool {
+    [ui.engine.EV_KEY, ui.engine.EV_TEXT, ui.engine.EV_COMMIT, ui.engine.EV_DOWN, ui.engine.EV_SCROLL].any(|k| k == kind)
+}
+
 /// Take the palette's input. Returns false when Bloodcast should quit.
 fn PaletteWindow.listen(mut p: PaletteWindow, mut s: State, wait_ms: u64) -> bool needs { ui.WindowHost, Native, std.sys.Clock } {
     std.buf.fill(mut p.ev, no_event())
@@ -407,6 +412,7 @@ fn PaletteWindow.listen(mut p: PaletteWindow, mut s: State, wait_ms: u64) -> boo
     let count = p.sh.poll_window(wait_ms, mut ev, mut p.w, ui.OutlineText {})
     for i in 0..count {
         let e = p.hand.heard(s.os, ev[i])
+        if !p.visible && is_pressing(e.kind) { continue }
         if p.visible && takes_ending(mut p.w, mut s, e) { continue }
         if !ui.engine.route_event_step_with(mut p.sh, e, mut p.w, mut s, draw, on_msg) { return false }
     }

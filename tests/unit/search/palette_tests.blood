@@ -2200,3 +2200,28 @@ test "pressed ink on setup choices, examples and buttons clears outside" {
     s.setup.step = 2
     check_press(mut s, root.child("step").child("tries").child("try_0"))
 }
+
+test "a key that arrives after the window is hidden changes nothing" {
+    provide { ui.WindowHost, Native, std.sys.Clock.Fixed } {
+        let sh = ui.Window.open(100.0, 100.0, "probe", ui.tokens.Theme.Dark, ui.SurfaceMode.Headless {})
+        assert sh.is_open()
+        let s = State { headless: true }
+        update(mut s, .SetQuery("old"))
+        let w: ui.Scene<Msg> = ui.Scene.open<Msg>(512u64, WIN_W, WIN_H)
+        w.prefer(.Instant)
+        let fake = ui.FakeShell {}
+        let _ = w.step_with(s, mut fake, ui.OutlineText {}, draw)
+        w.input_with(mut s, ui.Input.Focus { id: search_id() }, draw, on_msg)
+        let p = PaletteWindow { sh, w, ev: std.buf.filled<ui.engine.HostEvent>(32u64, no_event()), pinned: false }
+        p.visible = false
+        assert p.w.focused() == search_id()
+        for (kind, b) in [(ui.engine.EV_TEXT, 120i32), (ui.engine.EV_KEY, 51i32)] {
+            assert p.sh.post_event(kind, 0u32, 0, b)
+            assert p.listen(mut s, 0u64)
+            assert s.query == "old"
+        }
+        assert p.sh.post_event(ui.engine.EV_HOTKEY, 0u32, HOTKEY_ID.to_i32(), 0)
+        assert p.listen(mut s, 0u64) && s.toggle
+        p.sh.close()
+    }
+}
