@@ -104,6 +104,12 @@ test "narrowed to files, all of them are looked for, from the first letter" {
     assert wanted_files(s) == ""
     narrow_to(mut s, "file")
     assert wanted_files(s) == "files\n-\n${s.prefs.files_in}\n0\ns"
+    // The one who asks Spotlight is told not to. Linux has none.
+    s.prefs.own_files = true
+    s.os = .Mac
+    assert wanted_files(s) == "files\n-\n${s.prefs.files_in}\n0o\ns"
+    s.os = .Linux
+    assert wanted_files(s) == "files\n-\n${s.prefs.files_in}\n0\ns"
     narrow_to(mut s, "")
     update(mut s, .SetQuery("sla"))
     assert wanted_files(s).starts_with("few\n")

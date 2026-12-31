@@ -416,6 +416,18 @@ test "each choice for the clipboard and for files shows in its picture" {
     assert !scene_line(s, .Copies).contains("one") && !scene_line(s, .Copies).contains("two")
 }
 
+test "a Mac can look for files without Spotlight, and Linux has no choice" {
+    let s = opened()
+    s.os = .Mac
+    update(mut s, .Pane(.Go(.Files)))
+    assert form(s).contains("files_by") && !form(s).contains("asks once")
+    assert pane_event(s, "files_by", "bloodcast") is .Some(.Set { name: "files_by", .. })
+    update(mut s, .Pane(.Set { name: "files_by", value: "bloodcast" }))
+    assert s.prefs.own_files && form(s).contains("asks once") && !form(s).contains("asks Spotlight")
+    s.os = .Linux
+    assert !form(s).contains("files_by")
+}
+
 test "what is wrong in a file stands above everything else on its page" {
     let s = opened()
     s.problems = ["commands.tsv: line 2 is not name, tab, kind, tab, value"]

@@ -816,7 +816,7 @@ pub fn pane_event(s: State, key: str, value: str) -> Option<PaneMsg> {
         }
         "keep" => .Some(.KeepHours(std.num.parse_i64(value) ?? 0))
         "keep_copies" => .Some(.Set { name: "clipboard_keep", value: value.clone() })
-        "files_in" => .Some(.Set { name: "files_in", value: value.clone() })
+        "files_in" | "files_by" => .Some(.Set { name: key.clone(), value: value.clone() })
         "input_source" => .Some(.InputSource(value.clone()))
         "web" => .Some(.SearchWith(value.clone()))
         "glass" => .Some(.SeeThrough(std.num.parse_i64(value) ?? 25))

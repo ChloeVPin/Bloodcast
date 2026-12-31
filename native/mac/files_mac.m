@@ -265,43 +265,39 @@ static NSString *key_of(NSString *path, NSDate *changed) { return [NSString stri
 static void read_texts(NSArray<NSString *> *keys, uint64_t since);
 static void load_texts(uint64_t since);
 
-// Every screenshot, newest first. A word fits its name, the text in it, or the day it was taken, as "friday",
-// "yesterday" or "december".
-static NSArray<NSString *> *find_screenshots(NSString *query, bool read, uint64_t since) {
-    MDQueryRef q = newest_first(@"kMDItemIsScreenCapture == 1", @[(__bridge id)kMDItemFSName, (__bridge id)kMDItemFSCreationDate, (__bridge id)kMDItemFSContentChangeDate, (__bridge id)kMDItemFSSize, (__bridge id)kMDItemContentTypeTree], kMDItemFSCreationDate);
-    if (!q) return @[];
+// Every screenshot: when it was made, its path, when it changed, its size and what it is.
+static NSArray<NSArray *> *known_shots(void) {
+    NSMutableArray<NSArray *> *out = [NSMutableArray array];
+    MDQueryRef q = newest_first(@"kMDItemIsScreenCapture == 1", @[(__bridge id)kMDItemFSCreationDate, (__bridge id)kMDItemFSContentChangeDate, (__bridge id)kMDItemFSSize, (__bridge id)kMDItemContentTypeTree], kMDItemFSCreationDate);
+    if (!q) return out;
     MDQuerySetSearchScope(q, (__bridge CFArrayRef)@[NSHomeDirectory()], 0);
+    for (CFIndex i = 0, n = MDQueryExecute(q, kMDQuerySynchronous) ? MDQueryGetResultCount(q) : 0; i < n; i++) {
+        NSString *path = CFBridgingRelease(MDItemCopyAttribute((MDItemRef)MDQueryGetResultAtIndex(q, i), kMDItemPath));
+        id (^value)(CFStringRef) = ^id(CFStringRef name) { return (__bridge id)MDQueryGetAttributeValueOfResultAtIndex(q, name, i); };
+        if (path) [out addObject:@[value(kMDItemFSCreationDate) ?: NSDate.distantPast, path, value(kMDItemFSContentChangeDate) ?: NSDate.distantPast, value(kMDItemFSSize) ?: @0, value(kMDItemContentTypeTree) ?: @[]]];
+    }
+    CFRelease(q);
+    return out;
+}
+
+// Those of `shots` that fit, newest first. A word fits its name, the text in it, or the day it was taken, as "friday",
+// "yesterday" or "december".
+static NSArray<NSString *> *shots_from(NSArray<NSArray *> *shots, NSString *query, bool read, uint64_t since) {
     NSMutableArray<NSString *> *out = [NSMutableArray array], *unread = [NSMutableArray array];
     NSArray<NSString *> *words = words_in(query);
     static NSDateFormatter *day;
     if (!day) { day = [NSDateFormatter new]; day.dateFormat = @"EEEE d MMMM yyyy"; }
-    if (MDQueryExecute(q, kMDQuerySynchronous)) {
-        NSMutableArray<NSArray *> *all = [NSMutableArray array];
-        for (CFIndex i = 0; i < MDQueryGetResultCount(q); i++) {
-            NSDate *made = (__bridge id)MDQueryGetAttributeValueOfResultAtIndex(q, kMDItemFSCreationDate, i);
-            [all addObject:@[made ?: NSDate.distantPast, @(i)]];
-        }
-        [all sortUsingComparator:^NSComparisonResult(NSArray *a, NSArray *b) { return [b[0] compare:a[0]]; }];
-        for (NSArray *a in all) {
-            CFIndex i = [a[1] longValue];
-            NSString *path = CFBridgingRelease(MDItemCopyAttribute((MDItemRef)MDQueryGetResultAtIndex(q, i), kMDItemPath));
-            if (!path || is_clutter(path) || [path containsString:@"\t"] || [path containsString:@"\n"]) continue;
-            NSString *key = key_of(path, (__bridge id)MDQueryGetAttributeValueOfResultAtIndex(q, kMDItemFSContentChangeDate, i));
-            NSArray *tree = (__bridge id)MDQueryGetAttributeValueOfResultAtIndex(q, kMDItemContentTypeTree, i);
-            char kind = kind_of(tree, path, LLONG_MAX);
-            NSString *text = nil;
-            @synchronized (NSApp) { text = g_texts[key]; }
-            if (!text && kind == 'i' && unread.count < 400) [unread addObject:key];
-            if (words.count) {
-                NSString *hay = [@[path.lastPathComponent, text ?: @"", [day stringFromDate:a[0]], [NSCalendar.currentCalendar isDateInToday:a[0]] ? @"today" : [NSCalendar.currentCalendar isDateInYesterday:a[0]] ? @"yesterday" : @""] componentsJoinedByString:@" "];
-                bool fits = true;
-                for (NSString *w in words) fits = fits && [hay rangeOfString:w options:NSCaseInsensitiveSearch | NSDiacriticInsensitiveSearch].location != NSNotFound;
-                if (!fits) continue;
-            }
-            if (out.count < 300) [out addObject:line_for(path, kind, a[0], [(__bridge id)MDQueryGetAttributeValueOfResultAtIndex(q, kMDItemFSSize, i) longLongValue])];
-        }
+    for (NSArray *a in [shots sortedArrayUsingComparator:^NSComparisonResult(NSArray *x, NSArray *y) { return [y[0] compare:x[0]]; }]) {
+        NSString *path = a[1], *key = key_of(path, a[2]), *text = nil;
+        if (is_clutter(path) || [path containsString:@"\t"] || [path containsString:@"\n"]) continue;
+        char kind = kind_of(a[4], path, LLONG_MAX);
+        @synchronized (NSApp) { text = g_texts[key]; }
+        if (!text && kind == 'i' && unread.count < 400) [unread addObject:key];
+        NSString *hay = !words.count ? @"" : [@[path.lastPathComponent, text ?: @"", [day stringFromDate:a[0]], [NSCalendar.currentCalendar isDateInToday:a[0]] ? @"today" : [NSCalendar.currentCalendar isDateInYesterday:a[0]] ? @"yesterday" : @""] componentsJoinedByString:@" "];
+        bool fits = true;
+        for (NSString *w in words) fits = fits && [hay rangeOfString:w options:NSCaseInsensitiveSearch | NSDiacriticInsensitiveSearch].location != NSNotFound;
+        if (fits && out.count < 300) [out addObject:line_for(path, kind, a[0], [a[3] longLongValue])];
     }
-    CFRelease(q);
     if (read && unread.count) dispatch_async(dispatch_get_main_queue(), ^{ read_texts(unread, since); });
     return out;
 }
@@ -310,8 +306,20 @@ static NSArray<NSString *> *find_screenshots(NSString *query, bool read, uint64_
 static _Atomic uint64_t g_forgotten;
 static NSString *g_found;
 
+// Hands over what was found, unless something newer than `mine` was asked for.
+static void hand_over(NSArray<NSString *> *asked, NSArray<NSString *> *lines, uint64_t mine) {
+    NSString *all = [[@[[asked componentsJoinedByString:@"\t"]] arrayByAddingObjectsFromArray:lines] componentsJoinedByString:@"\n"];
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (atomic_load(&g_asked) != mine) return;
+        g_found = all;
+        bloodcast_wake_loop();
+    });
+}
+
+static void look_in_list(NSArray<NSString *> *p, uint64_t mine, uint64_t since);
+
 // Looks for files, in the background. `what` is, line by line: "files", "few" or "screenshots", what kind of
-// file as a letter, "-" for any or "w" for the words in it, the place with what is left out there behind 0x1F, whether to read the text in screenshots, and the query. A newer request
+// file as a letter, "-" for any or "w" for the words in it, the place with what is left out there behind 0x1F, whether to read the text in screenshots as 1 or 0, with an "o" behind to ask no Spotlight but look in the own list, and the query. A newer request
 // takes the place of an older one, and an empty one only ends that. The outcome comes through `bloodcast_found`.
 void bloodcast_look_for(const uint8_t *what, size_t len) {
     NSArray<NSString *> *p = [bloodcast_text_of(what, len) componentsSeparatedByString:@"\n"];
@@ -321,15 +329,11 @@ void bloodcast_look_for(const uint8_t *what, size_t len) {
         if (atomic_load(&g_asked) != mine) return;
         @autoreleasepool {
             if ([p[0] isEqualToString:@"screenshots"]) load_texts(since);
-            NSArray<NSString *> *lines = [p[0] isEqualToString:@"screenshots"] ? find_screenshots(p[4], [p[3] isEqualToString:@"1"], since)
+            // Only Spotlight knows the words in every kind of file.
+            if ([p[3] hasSuffix:@"o"] && ![p[1] isEqualToString:@"w"]) { look_in_list(p, mine, since); return; }
+            hand_over(p, [p[0] isEqualToString:@"screenshots"] ? shots_from(known_shots(), p[4], [p[3] hasPrefix:@"1"], since)
                 : [p[1] isEqualToString:@"w"] ? find_inside(p[4], p[2], mine)
-                : find_files(p[4], [p[1] isEqualToString:@"-"] ? 0 : (char)[p[1] characterAtIndex:0], p[2], [p[0] isEqualToString:@"few"] ? 5 : kListed);
-            NSString *all = [[@[[p componentsJoinedByString:@"\t"]] arrayByAddingObjectsFromArray:lines] componentsJoinedByString:@"\n"];
-            dispatch_async(dispatch_get_main_queue(), ^{
-                if (atomic_load(&g_asked) != mine) return;
-                g_found = all;
-                bloodcast_wake_loop();
-            });
+                : find_files(p[4], [p[1] isEqualToString:@"-"] ? 0 : (char)[p[1] characterAtIndex:0], p[2], [p[0] isEqualToString:@"few"] ? 5 : kListed), mine);
         }
     });
 }
@@ -359,6 +363,8 @@ static bool folder_is_file(const char *folder, const char *name) {
     }
 }
 #include "../folders.inc"
+static NSString *cache_path(void);
+#include "own_list.inc"
 
 #pragma mark The text in screenshots
 

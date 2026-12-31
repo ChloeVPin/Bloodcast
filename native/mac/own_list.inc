@@ -1,0 +1,665 @@
+// An own list of the names of files, for those who would rather not have Spotlight asked. It is made by going through the folders when
+// files are looked for. Between that it lies in a file, and the next time only folders that changed are read again. Nothing watches or
+// runs meanwhile.
+#include "../names.inc"
+#include <sys/attr.h>
+#include <sys/mount.h>
+#include <sys/resource.h>
+#include <sys/vnode.h>
+#include <sys/xattr.h>
+
+#define IS_FOLDER 0x80000000u
+#define GONE_INTO 0x40000000u
+#define NAME_AT(e) ((e).name & ~(IS_FOLDER | GONE_INTO))
+#define NO_FOLDER UINT32_MAX
+#define LIST_FORM 0x424C4632u
+// Longer than this a list is not taken for what is there.
+#define LIST_FRESH 10
+#define LIST_REST 40
+#ifndef LIST_ENDING
+#define LIST_ENDING @".list"
+#endif
+
+typedef struct { uint32_t name, folder; int32_t changed; } ListedFile;
+// Its files and the folders in it are each in one piece.
+typedef struct { uint32_t name, parent, file, files, child, children; int64_t changed; } ListedFolder;
+typedef struct {
+    char *names;
+    ListedFile *files;
+    ListedFolder *folders;
+    size_t name_len, name_cap, file_count, file_cap, folder_count, folder_cap;
+} List;
+
+// The folders at the top: a test has others.
+static const char *g_list_top = "/";
+
+// Held to add to a list, and to look in one meanwhile.
+static pthread_rwlock_t g_list_lock = PTHREAD_RWLOCK_INITIALIZER;
+// How many folders were read, and not taken over.
+static _Atomic uint64_t g_list_read;
+
+static void *room_for(void *all, size_t *cap, size_t need, size_t size) {
+    if (need <= *cap) return all;
+    *cap = MAX(need, *cap * 2);
+    all = realloc(all, *cap * size);
+    if (!all) abort();
+    return all;
+}
+
+static uint32_t list_name(List *l, const char *name, size_t len) {
+    l->names = room_for(l->names, &l->name_cap, l->name_len + len + 1, 1);
+    memcpy(l->names + l->name_len, name, len);
+    l->names[l->name_len + len] = 0;
+    l->name_len += len + 1;
+    return (uint32_t)(l->name_len - len - 1);
+}
+
+static void list_file(List *l, uint32_t name, uint32_t folder, int32_t changed) {
+    l->files = room_for(l->files, &l->file_cap, l->file_count + 1, sizeof *l->files);
+    l->files[l->file_count++] = (ListedFile){ name, folder, changed };
+}
+
+static void list_folder(List *l, ListedFolder f) {
+    l->folders = room_for(l->folders, &l->folder_cap, l->folder_count + 1, sizeof *l->folders);
+    l->folders[l->folder_count++] = f;
+}
+
+static void drop_list(List *l) {
+    free(l->names), free(l->files), free(l->folders);
+    *l = (List){};
+}
+
+// Its path with a slash at the end, or 0 when that is too long.
+static size_t listed_path(const List *l, uint32_t folder, char *out, size_t cap) {
+    uint32_t way[256];
+    int depth = 0;
+    for (uint32_t at = folder; at != NO_FOLDER; at = l->folders[at].parent) {
+        if (depth == 256) return 0;
+        way[depth++] = at;
+    }
+    size_t n = 0;
+    while (depth) {
+        const char *name = l->names + l->folders[way[--depth]].name;
+        size_t len = strlen(name);
+        if (n + len + 2 > cap) return 0;
+        memcpy(out + n, name, len);
+        n += len;
+        if (!n || out[n - 1] != '/') out[n++] = '/';
+    }
+    out[n] = 0;
+    return n;
+}
+
+static bool ends_with(const char *text, const char *end) {
+    size_t n = strlen(text), m = strlen(end);
+    return n >= m && !strcasecmp(text + n - m, end);
+}
+
+static bool is_one_of(const char *name, const char *const *names) {
+    for (; *names; names++) if (!strcmp(name, *names)) return true;
+    return false;
+}
+
+static const char *home_path(void) {
+    static char *home;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ home = strdup(NSHomeDirectory().fileSystemRepresentation); });
+    return home;
+}
+
+// The part of `folder` behind the home folder of whoever it belongs to, or NULL.
+static const char *in_a_home(const char *folder) {
+    size_t n = strlen(home_path());
+    if (!strncmp(folder, home_path(), n) && folder[n] == '/') return folder + n + 1;
+    if (strncmp(folder, "/Users/", 7)) return NULL;
+    const char *rest = strchr(folder + 7, '/');
+    return rest ? rest + 1 : NULL;
+}
+
+typedef enum { STAYS_OUT, GOES_IN, GOES_IN_LATER } Going;
+
+// Whether to go into the folder `name` of `folder`, which ends with a slash. Those that macOS may ask about come last, since reading one
+// waits for the answer.
+static Going going_into(const char *folder, const char *name, bool mounted) {
+    static const char *const system[] = { "System", "Library", "Volumes", "private", "dev", "cores", "usr", "bin", "sbin", "Network", "nix", NULL };
+    static const char *const asked[] = { "Desktop", "Documents", "Downloads", NULL }, *const clouds[] = { "Mobile Documents", "CloudStorage", NULL };
+    if (!strcmp(folder, g_list_top)) return !strcmp(name, "Volumes") ? GOES_IN_LATER : is_one_of(name, system) ? STAYS_OUT : GOES_IN;
+    if (mounted) {
+        // Another disk is only gone into where macOS shows them, and one on a server is not.
+        char path[PATH_MAX];
+        struct statfs disk;
+        snprintf(path, sizeof path, "%s%s", folder, name);
+        return !strcmp(folder, "/Volumes/") && statfs(path, &disk) == 0 && disk.f_flags & MNT_LOCAL ? GOES_IN : STAYS_OUT;
+    }
+    if (!strcmp(name, "node_modules")) return STAYS_OUT;
+    const char *home = in_a_home(folder);
+    if (home && !*home) return is_one_of(name, asked) ? GOES_IN_LATER : GOES_IN;
+    if (home && !strcmp(home, "Library/")) return is_one_of(name, clouds) ? GOES_IN_LATER : STAYS_OUT;
+    // Music and TV keep their libraries there, and macOS asks about those too.
+    if (home && ((!strcmp(home, "Music/") && !strcmp(name, "Music")) || (!strcmp(home, "Movies/") && !strcmp(name, "TV")))) return STAYS_OUT;
+    return GOES_IN;
+}
+
+// macOS keeps many names with the marks apart from their letters, which nobody types.
+static uint32_t list_typed_name(List *l, const char *name) {
+    size_t len = strlen(name);
+    bool plain = true;
+    for (size_t i = 0; i < len && plain; i++) plain = (uint8_t)name[i] < 0x80;
+    if (plain) return list_name(l, name, len);
+    @autoreleasepool {
+        const char *typed = @(name).precomposedStringWithCanonicalMapping.UTF8String;
+        return list_name(l, typed ?: name, strlen(typed ?: name));
+    }
+}
+
+// What one thread read: the folders in it have in `child` where they were in the list before, or NO_FOLDER, and in `parent` whether they come later.
+typedef struct { List l; ListedFolder *read; } Part;
+
+static uint32_t listed_before(const List *was, uint32_t folder, const char *name, uint32_t *next) {
+    if (folder == NO_FOLDER) return NO_FOLDER;
+    const ListedFolder *f = &was->folders[folder];
+    for (uint32_t i = 0; i < f->children; i++) {
+        uint32_t at = f->child + (*next + i) % f->children;
+        if (!strcmp(was->names + was->folders[at].name, name)) {
+            *next = at - f->child + 1;
+            return at;
+        }
+    }
+    return NO_FOLDER;
+}
+
+static int64_t nanoseconds(struct timespec t) { return t.tv_sec * 1000000000ll + t.tv_nsec; }
+
+// Takes a folder over from the list before.
+static void take_over(Part *p, const List *was, const ListedFolder *f) {
+    uint32_t child = f->child;
+    for (uint32_t i = 0; i < f->files; i++) {
+        ListedFile e = was->files[f->file + i];
+        const char *name = was->names + NAME_AT(e);
+        uint32_t at = list_name(&p->l, name, strlen(name));
+        list_file(&p->l, at | (e.name & (IS_FOLDER | GONE_INTO)), 0, e.changed);
+        if (e.name & GONE_INTO) list_folder(&p->l, (ListedFolder){ .name = at, .child = child++ });
+    }
+}
+
+// Reads the folder at `path`, or takes it over when nothing came, went or was renamed there.
+static void read_listed(Part *p, const List *was, uint32_t before, char *path, bool later, ListedFolder *out) {
+    size_t first = p->l.file_count, child = p->l.folder_count;
+    struct stat st;
+    if (before != NO_FOLDER && was->folders[before].changed && lstat(path, &st) == 0 && nanoseconds(st.st_ctimespec) == was->folders[before].changed) {
+        take_over(p, was, &was->folders[before]);
+        out->changed = was->folders[before].changed;
+    } else {
+        int fd = open(path, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+        if (fd < 0) return;
+        atomic_fetch_add(&g_list_read, 1);
+        if (fstat(fd, &st) == 0) out->changed = nanoseconds(st.st_ctimespec);
+        struct attrlist want = { .bitmapcount = ATTR_BIT_MAP_COUNT, .commonattr = ATTR_CMN_RETURNED_ATTRS | ATTR_CMN_NAME | ATTR_CMN_OBJTYPE | ATTR_CMN_MODTIME, .dirattr = ATTR_DIR_MOUNTSTATUS };
+        _Alignas(8) char all[32768];
+        uint32_t next = 0;
+        for (int n; (n = getattrlistbulk(fd, &want, all, sizeof all, 0)) != 0;) {
+            // Half a folder is read again next time.
+            if (n < 0) { out->changed = 0; break; }
+            char *entry = all;
+            for (int i = 0; i < n; i++, entry += *(uint32_t *)entry) {
+                char *at = entry + sizeof(uint32_t), *name = NULL;
+                attribute_set_t has;
+                memcpy(&has, at, sizeof has), at += sizeof has;
+                if (has.commonattr & ATTR_CMN_NAME) {
+                    attrreference_t where;
+                    memcpy(&where, at, sizeof where);
+                    name = at + where.attr_dataoffset;
+                    at += sizeof where;
+                }
+                fsobj_type_t type = VNON;
+                struct timespec changed = {};
+                uint32_t mounted = 0;
+                if (has.commonattr & ATTR_CMN_OBJTYPE) memcpy(&type, at, sizeof type), at += sizeof type;
+                if (has.commonattr & ATTR_CMN_MODTIME) memcpy(&changed, at, sizeof changed), at += sizeof changed;
+                if (has.dirattr & ATTR_DIR_MOUNTSTATUS) memcpy(&mounted, at, sizeof mounted);
+                if (!name || name[0] == '.' || !is_name(name) || ends_with(name, ".app")) continue;
+                int32_t when = (int32_t)MIN(MAX(changed.tv_sec, 0), INT32_MAX);
+                uint32_t mark = 0;
+                Going goes = STAYS_OUT;
+                if (type == VDIR && !folder_is_file(path, name)) {
+                    mark = IS_FOLDER;
+                    goes = going_into(path, name, mounted & (DIR_MNTSTATUS_MNTPOINT | DIR_MNTSTATUS_TRIGGER));
+                    if (goes != STAYS_OUT) mark |= GONE_INTO;
+                }
+                uint32_t named = list_typed_name(&p->l, name);
+                list_file(&p->l, named | mark, 0, when);
+                if (goes != STAYS_OUT) list_folder(&p->l, (ListedFolder){ .name = named, .child = listed_before(was, before, p->l.names + named, &next) });
+            }
+        }
+        close(fd);
+    }
+    for (size_t i = child; i < p->l.folder_count; i++) p->l.folders[i].parent = later && going_into(path, p->l.names + p->l.folders[i].name, false) == GOES_IN_LATER;
+    out->files = (uint32_t)(p->l.file_count - first);
+    out->children = (uint32_t)(p->l.folder_count - child);
+}
+
+typedef struct { uint32_t folder, before; } Ahead;
+typedef struct { Ahead *all; size_t count, cap; } Aheads;
+
+static void go_ahead(Aheads *a, Ahead one) {
+    a->all = room_for(a->all, &a->cap, a->count + 1, sizeof *a->all);
+    a->all[a->count++] = one;
+}
+
+// Reads the folders `ahead`, all at once, and puts those in them in its place, or in `later`.
+static void read_ahead(List *l, const List *was, Aheads *ahead, Aheads *later) {
+    size_t each = MAX(16, ahead->count / 64 + 1), parts = (ahead->count + each - 1) / each;
+    Part *part = calloc(parts, sizeof *part);
+    if (!part) abort();
+    dispatch_apply(parts, dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^(size_t k) {
+        // What is only in iCloud stays there.
+        int was_fetched = getiopolicy_np(IOPOL_TYPE_VFS_MATERIALIZE_DATALESS_FILES, IOPOL_SCOPE_THREAD);
+        setiopolicy_np(IOPOL_TYPE_VFS_MATERIALIZE_DATALESS_FILES, IOPOL_SCOPE_THREAD, IOPOL_MATERIALIZE_DATALESS_FILES_OFF);
+        size_t from = k * each, to = MIN(from + each, ahead->count);
+        part[k].read = calloc(to - from, sizeof *part[k].read);
+        if (!part[k].read) abort();
+        char path[PATH_MAX];
+        for (size_t i = from; i < to; i++) if (listed_path(l, ahead->all[i].folder, path, sizeof path)) read_listed(&part[k], was, ahead->all[i].before, path, later != NULL, &part[k].read[i - from]);
+        setiopolicy_np(IOPOL_TYPE_VFS_MATERIALIZE_DATALESS_FILES, IOPOL_SCOPE_THREAD, was_fetched);
+    });
+    Aheads next = {};
+    pthread_rwlock_wrlock(&g_list_lock);
+    for (size_t k = 0; k < parts; k++) {
+        List *p = &part[k].l;
+        size_t names = l->name_len, first = l->file_count, file = first, child = 0, from = k * each, to = MIN(from + each, ahead->count);
+        // The marks need two bits of where a name is.
+        if (names + p->name_len < GONE_INTO) {
+            l->names = room_for(l->names, &l->name_cap, names + p->name_len, 1);
+            if (p->name_len) memcpy(l->names + names, p->names, p->name_len);
+            l->name_len += p->name_len;
+            for (size_t i = from; i < to; i++) {
+                ListedFolder read = part[k].read[i - from], *f = &l->folders[ahead->all[i].folder];
+                for (size_t e = file - first; e < file - first + read.files; e++) list_file(l, p->files[e].name + (uint32_t)names, ahead->all[i].folder, p->files[e].changed);
+                f->file = (uint32_t)file, f->files = read.files, f->changed = read.changed;
+                f->child = (uint32_t)l->folder_count, f->children = read.children;
+                file += read.files;
+                for (uint32_t c = 0; c < read.children; c++, child++) {
+                    ListedFolder in = p->folders[child];
+                    go_ahead(in.parent && later ? later : &next, (Ahead){ (uint32_t)l->folder_count, in.child });
+                    list_folder(l, (ListedFolder){ .name = in.name + (uint32_t)names, .parent = ahead->all[i].folder });
+                }
+            }
+        }
+        drop_list(p);
+        free(part[k].read);
+    }
+    pthread_rwlock_unlock(&g_list_lock);
+    free(part), free(ahead->all);
+    *ahead = next;
+}
+
+// Lists the home folder or the whole Mac into `l`. `was` is the list before, which spares most of the reading. `so_far` is called now and then.
+static void list_files(List *l, bool mac, const List *was, void (^so_far)(void)) {
+    const char *top = mac ? g_list_top : home_path();
+    pthread_rwlock_wrlock(&g_list_lock);
+    list_folder(l, (ListedFolder){ .name = list_name(l, top, strlen(top)), .parent = NO_FOLDER });
+    pthread_rwlock_unlock(&g_list_lock);
+    Aheads ahead = {}, later = {};
+    go_ahead(&ahead, (Ahead){ 0, was->folder_count ? 0 : NO_FOLDER });
+    while (ahead.count) {
+        read_ahead(l, was, &ahead, &later);
+        so_far();
+    }
+    for (size_t i = 0; i < later.count; i++) {
+        go_ahead(&ahead, later.all[i]);
+        while (ahead.count) read_ahead(l, was, &ahead, NULL);
+        so_far();
+    }
+    free(ahead.all), free(later.all);
+}
+
+#pragma mark The list between two searches
+
+static NSString *list_path(bool mac) { return [cache_path().stringByDeletingLastPathComponent stringByAppendingPathComponent:[mac ? @"files-mac" : @"files-home" stringByAppendingString:LIST_ENDING]]; }
+
+typedef struct { uint32_t form, home; uint64_t names, files, folders; } ListHead;
+
+// A list of another home folder is none.
+static uint32_t home_mark(void) {
+    uint32_t mark = LIST_FORM;
+    for (const char *c = home_path(); *c; c++) mark = mark * 31 + (uint8_t)*c;
+    return mark;
+}
+
+static void save_list(const List *l, bool mac) {
+    NSString *path = list_path(mac), *new = [path stringByAppendingString:@".new"];
+    [NSFileManager.defaultManager createDirectoryAtPath:path.stringByDeletingLastPathComponent withIntermediateDirectories:YES attributes:@{NSFilePosixPermissions: @0700} error:nil];
+    FILE *f = NULL;
+    int fd = open(new.fileSystemRepresentation, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
+    if (fd >= 0) f = fdopen(fd, "w");
+    if (!f) return;
+    ListHead head = { LIST_FORM, home_mark(), l->name_len, l->file_count, l->folder_count };
+    bool whole = fwrite(&head, sizeof head, 1, f) == 1 && fwrite(l->names, 1, l->name_len, f) == l->name_len && fwrite(l->files, sizeof *l->files, l->file_count, f) == l->file_count && fwrite(l->folders, sizeof *l->folders, l->folder_count, f) == l->folder_count;
+    if (fclose(f) == 0 && whole) rename(new.fileSystemRepresentation, path.fileSystemRepresentation);
+    else unlink(new.fileSystemRepresentation);
+}
+
+// Whether nothing in it points out of it, for a file can be broken.
+static bool is_sound(const List *l) {
+    if (!l->name_len || !l->folder_count || l->names[l->name_len - 1]) return false;
+    for (size_t i = 0; i < l->file_count; i++) if (NAME_AT(l->files[i]) >= l->name_len || l->files[i].folder >= l->folder_count) return false;
+    for (size_t i = 0; i < l->folder_count; i++) {
+        const ListedFolder *f = &l->folders[i];
+        if (f->name >= l->name_len || (i ? f->parent >= i : f->parent != NO_FOLDER) || (uint64_t)f->file + f->files > l->file_count || (uint64_t)f->child + f->children > l->folder_count) return false;
+        uint32_t into = 0;
+        for (uint32_t k = 0; k < f->files; k++) into += (l->files[f->file + k].name & GONE_INTO) != 0;
+        if (into != f->children) return false;
+    }
+    return true;
+}
+
+static List saved_list(bool mac) {
+    List l = {};
+    FILE *f = fopen(list_path(mac).fileSystemRepresentation, "r");
+    ListHead head;
+    struct stat st;
+    if (!f) return l;
+    if (fread(&head, sizeof head, 1, f) == 1 && head.form == LIST_FORM && head.home == home_mark() && fstat(fileno(f), &st) == 0
+        && head.names < GONE_INTO && head.files < UINT32_MAX && head.folders < UINT32_MAX && (uint64_t)st.st_size == sizeof head + head.names + head.files * sizeof *l.files + head.folders * sizeof *l.folders) {
+        l.names = room_for(NULL, &l.name_cap, l.name_len = head.names, 1);
+        l.files = room_for(NULL, &l.file_cap, l.file_count = head.files, sizeof *l.files);
+        l.folders = room_for(NULL, &l.folder_cap, l.folder_count = head.folders, sizeof *l.folders);
+        if (fread(l.names, 1, l.name_len, f) != l.name_len || fread(l.files, sizeof *l.files, l.file_count, f) != l.file_count || fread(l.folders, sizeof *l.folders, l.folder_count, f) != l.folder_count || !is_sound(&l)) drop_list(&l);
+    }
+    fclose(f);
+    return l;
+}
+
+#pragma mark Looking in the list
+
+// As many of the best get a closer look: whether they are there, and when they were opened.
+#define LIST_CLOSER 250
+
+typedef struct { uint32_t file; double rank; } Fitting;
+typedef struct { Fitting *all; size_t count, cap; } Fittings;
+
+static bool fits_better(Fitting a, Fitting b) { return a.rank != b.rank ? a.rank > b.rank : a.file < b.file; }
+
+// The best is on top, and each is better than the two below it.
+static void sink(Fittings *f, size_t at) {
+    for (size_t best = at;; at = best) {
+        for (size_t below = 2 * at + 1; below <= 2 * at + 2 && below < f->count; below++) if (fits_better(f->all[below], f->all[best])) best = below;
+        if (best == at) return;
+        Fitting one = f->all[at];
+        f->all[at] = f->all[best], f->all[best] = one;
+    }
+}
+
+static Fitting take_best(Fittings *f) {
+    Fitting best = f->all[0];
+    f->all[0] = f->all[--f->count];
+    sink(f, 0);
+    return best;
+}
+
+static NSArray<NSString *> *tree_of(NSString *ending) {
+    static NSMutableDictionary<NSString *, NSArray<NSString *> *> *known;
+    @synchronized (NSFileManager.defaultManager) {
+        if (!known) known = [NSMutableDictionary dictionary];
+        NSArray<NSString *> *tree = known[ending];
+        if (tree) return tree;
+        UTType *type = ending.length ? [UTType typesWithTag:ending tagClass:UTTagClassFilenameExtension conformingToType:nil].firstObject : nil;
+        NSMutableArray<NSString *> *all = [NSMutableArray array];
+        if (type) [all addObject:type.identifier];
+        for (UTType *t in type.supertypes) [all addObject:t.identifier];
+        return known[ending] = all;
+    }
+}
+
+static char kind_listed(NSString *name, bool folder, long long size) { return folder ? 'd' : kind_of(tree_of(name.pathExtension.lowercaseString), name, size); }
+
+// When the user last opened a file, as macOS notes it on the file itself.
+static CFAbsoluteTime opened_at(const char *path) {
+    struct { int64_t seconds, nanoseconds; } when;
+    return getxattr(path, "com.apple.lastuseddate#PS", &when, sizeof when, 0, 0) == sizeof when ? (double)when.seconds - kCFAbsoluteTimeIntervalSince1970 : -HUGE_VAL;
+}
+
+static double worth_of(double fit, bool typed, CFAbsoluteTime when, CFAbsoluteTime now) {
+    double days = MIN(MAX(0, (now - when) / 86400), 100000);
+    return typed ? fit + 1.2 / (1 + days / 14) : -days;
+}
+
+static bool is_in(NSString *path, NSArray<NSString *> *folders) {
+    if (!folders) return true;
+    for (NSString *f in folders) if ([path hasPrefix:[f stringByAppendingString:@"/"]]) return true;
+    return false;
+}
+
+// Which folders nothing is shown from, or NULL when there are none. A folder comes after the one it is in.
+static bool *unwanted_folders(const List *l, NSArray<NSString *> *places, NSArray<NSString *> *scope) {
+    if (places.count < 2 && !scope) return NULL;
+    bool *out = calloc(l->folder_count, sizeof *out);
+    if (!out) abort();
+    char path[PATH_MAX];
+    for (size_t i = 0; i < l->folder_count; i++) {
+        @autoreleasepool {
+            uint32_t in = l->folders[i].parent;
+            NSString *text = in != NO_FOLDER && out[in] == true && !scope ? nil : listed_path(l, (uint32_t)i, path, sizeof path) ? @(path) : nil;
+            out[i] = !text || is_left_out([text substringToIndex:MAX(text.length, 1) - 1], places) || !is_in(text, scope);
+        }
+    }
+    return out;
+}
+
+static Fittings fitting_in(const List *l, NSString *query, char kind, const bool *unwanted) {
+    Words words, rest;
+    split_words(&words, query.precomposedStringWithCanonicalMapping.UTF8String ?: "");
+    bool folder = asks_folder(&rest, query.precomposedStringWithCanonicalMapping.UTF8String ?: "");
+    CFAbsoluteTime now = CFAbsoluteTimeGetCurrent();
+    size_t each = 8192, parts = (l->file_count + each - 1) / each;
+    Fittings *part = calloc(MAX(parts, 1), sizeof *part), all = {};
+    if (!part) abort();
+    const Words *w = &words, *r = &rest;
+    dispatch_apply(parts, dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^(size_t k) {
+        @autoreleasepool {
+            char name[1024];
+            for (size_t i = k * each; i < MIN((k + 1) * each, l->file_count); i++) {
+                ListedFile e = l->files[i];
+                if (unwanted && unwanted[e.folder]) continue;
+                bool is_folder = e.name & IS_FOLDER;
+                double fit = 0;
+                if (w->count) {
+                    fold(l->names + NAME_AT(e), name, sizeof name);
+                    fit = fit_name(name, w);
+                    if (fit < 0 && folder && is_folder) fit = fit_name(name, r);
+                    if (fit < 0) continue;
+                } else if (kind != 'd' && is_folder) continue;
+                CFAbsoluteTime when = e.changed - kCFAbsoluteTimeIntervalSince1970;
+                if (!w->count && now - when > 60 * 86400.0) continue;
+                // How large it is comes with the closer look.
+                if (kind && kind_listed(@(l->names + NAME_AT(e)), is_folder, kind == 'v' ? LLONG_MAX : 0) != kind) continue;
+                part[k].all = room_for(part[k].all, &part[k].cap, part[k].count + 1, sizeof *part[k].all);
+                part[k].all[part[k].count++] = (Fitting){ (uint32_t)i, worth_of(fit, w->count, when, now) };
+            }
+        }
+    });
+    for (size_t k = 0; k < parts; k++) {
+        all.all = room_for(all.all, &all.cap, all.count + part[k].count, sizeof *all.all);
+        if (part[k].count) memcpy(all.all + all.count, part[k].all, part[k].count * sizeof *all.all);
+        all.count += part[k].count;
+        free(part[k].all);
+    }
+    free(part);
+    for (size_t i = all.count / 2; i-- > 0;) sink(&all, i);
+    return all;
+}
+
+// Its path, also as text. `path` has room for `PATH_MAX`.
+static NSString *path_of(const List *l, uint32_t file, char *path) {
+    ListedFile e = l->files[file];
+    return listed_path(l, e.folder, path, PATH_MAX) && strlcat(path, l->names + NAME_AT(e), PATH_MAX) < PATH_MAX ? @(path) : nil;
+}
+
+static NSArray<NSString *> *find_listed(const List *l, NSString *query, char kind, NSString *place, NSUInteger most) {
+    NSArray<NSString *> *places = [place componentsSeparatedByString:@"\x1F"], *scope = scope_for(places[0]);
+    bool *unwanted = unwanted_folders(l, places, scope), typed = words_in(query).count;
+    Fittings all = fitting_in(l, query, kind, unwanted), close = {};
+    CFAbsoluteTime now = CFAbsoluteTimeGetCurrent();
+    char path[PATH_MAX];
+    while (all.count && close.count < LIST_CLOSER) {
+        @autoreleasepool {
+            Fitting best = take_best(&all);
+            NSString *text = path_of(l, best.file, path);
+            struct stat st;
+            if (!text || is_clutter(text) || is_left_out(text, places) || lstat(path, &st)) continue;
+            if (kind && kind_listed(text, l->files[best.file].name & IS_FOLDER, st.st_size) != kind) continue;
+            CFAbsoluteTime listed = l->files[best.file].changed - kCFAbsoluteTimeIntervalSince1970, when = MAX(opened_at(path), (double)st.st_mtimespec.tv_sec - kCFAbsoluteTimeIntervalSince1970);
+            close.all = room_for(close.all, &close.cap, close.count + 1, sizeof *close.all);
+            close.all[close.count++] = (Fitting){ best.file, best.rank - worth_of(0, typed, listed, now) + worth_of(0, typed, when, now) };
+        }
+    }
+    for (size_t i = close.count / 2; i-- > 0;) sink(&close, i);
+    NSMutableArray<NSString *> *out = [NSMutableArray array];
+    while (close.count && out.count < most) {
+        uint32_t file = take_best(&close).file;
+        NSString *text = path_of(l, file, path);
+        struct stat st;
+        if (!text || lstat(path, &st)) continue;
+        CFAbsoluteTime when = MAX(opened_at(path), (double)st.st_mtimespec.tv_sec - kCFAbsoluteTimeIntervalSince1970);
+        [out addObject:line_for(text, kind_listed(text, l->files[file].name & IS_FOLDER, st.st_size), [NSDate dateWithTimeIntervalSinceReferenceDate:when], st.st_size)];
+    }
+    free(all.all), free(close.all), free(unwanted);
+    return out;
+}
+
+// Every screenshot, as macOS marks them, for `shots_from`.
+static NSArray<NSArray *> *listed_shots(const List *l) {
+    NSMutableArray<NSArray *> *out = [NSMutableArray array];
+    char path[PATH_MAX];
+    for (size_t i = 0; i < l->file_count; i++) {
+        @autoreleasepool {
+            ListedFile e = l->files[i];
+            const char *name = l->names + NAME_AT(e), *ending = strrchr(name, '.');
+            static const char *const endings[] = { ".png", ".jpg", ".jpeg", ".heic", ".tiff", ".tif", ".gif", ".pdf", ".mov", ".mp4", NULL };
+            bool may_be = false;
+            for (const char *const *one = endings; *one && ending && !may_be; one++) may_be = !strcasecmp(ending, *one);
+            struct stat st;
+            if (!may_be || e.name & IS_FOLDER || !listed_path(l, e.folder, path, sizeof path) || strlcat(path, name, sizeof path) >= sizeof path || getxattr(path, "com.apple.metadata:kMDItemIsScreenCapture", NULL, 0, 0, 0) < 0 || lstat(path, &st)) continue;
+            NSDate *made = [NSDate dateWithTimeIntervalSince1970:st.st_birthtimespec.tv_sec], *changed = [NSDate dateWithTimeIntervalSince1970:st.st_mtimespec.tv_sec];
+            [out addObject:@[made, @(path), changed, @(st.st_size), tree_of(@(path).pathExtension.lowercaseString)]];
+        }
+    }
+    return out;
+}
+
+#pragma mark When it is made and let go of
+
+// All of these belong to the queue that searches, but for `g_list_next` while it is made.
+static List g_list, g_list_next;
+static bool g_list_mac, g_list_making, g_list_unsaved, g_list_unwanted;
+static CFAbsoluteTime g_list_made, g_list_told;
+static uint64_t g_list_used;
+static NSArray<NSString *> *g_list_asked;
+static uint64_t g_list_asked_as, g_list_since;
+static NSString *g_list_answer;
+
+static bool asks_mac(NSArray<NSString *> *p) { return ![p[0] isEqualToString:@"screenshots"] && [p[2] componentsSeparatedByString:@"\x1F"][0].length == 3; }
+
+static void answer_from_list(void) {
+    NSArray<NSString *> *p = g_list_asked;
+    const List *l = g_list.folder_count ? &g_list : &g_list_next;
+    if (!p || atomic_load(&g_asked) != g_list_asked_as || asks_mac(p) != g_list_mac) return;
+    pthread_rwlock_rdlock(&g_list_lock);
+    NSArray<NSString *> *lines = [p[0] isEqualToString:@"screenshots"] ? shots_from(listed_shots(l), p[4], [p[3] hasPrefix:@"1"], g_list_since)
+        : find_listed(l, p[4], [p[1] isEqualToString:@"-"] ? 0 : (char)[p[1] characterAtIndex:0], p[2], [p[0] isEqualToString:@"few"] ? 5 : kListed);
+    pthread_rwlock_unlock(&g_list_lock);
+    g_list_told = CFAbsoluteTimeGetCurrent();
+    // With nothing found it says so only once the list is whole.
+    if (!lines.count && !g_list.folder_count) return;
+    NSString *all = [lines componentsJoinedByString:@"\n"];
+    if ([all isEqualToString:g_list_answer]) return;
+    g_list_answer = all;
+    hand_over(p, lines, g_list_asked_as);
+}
+
+static void let_list_rest(void) {
+    uint64_t used = ++g_list_used;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, LIST_REST * (int64_t)NSEC_PER_SEC), search_queue(false), ^{
+        if (used != g_list_used || g_list_making) return;
+        if (g_list_unsaved && g_list.folder_count) save_list(&g_list, g_list_mac);
+        drop_list(&g_list);
+        g_list_unsaved = false;
+        g_list_made = 0;
+        g_list_answer = nil;
+        g_list_asked = nil;
+    });
+}
+
+// Makes the list anew. `whole`: also what is in folders that are the same, for a file can change without its folder.
+static void make_list(bool mac, bool whole) {
+    static dispatch_queue_t q;
+    if (!q) q = dispatch_queue_create("bloodcast.list", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INITIATED, 0));
+    if (g_list_making) return;
+    g_list_making = true;
+    g_list_mac = mac;
+    dispatch_async(q, ^{
+        static const List none;
+        uint64_t before = atomic_load(&g_list_read);
+        __block CFAbsoluteTime next = CFAbsoluteTimeGetCurrent() + 0.08;
+        list_files(&g_list_next, mac, whole ? &none : &g_list, ^{
+            if (CFAbsoluteTimeGetCurrent() < next) return;
+            next = CFAbsoluteTimeGetCurrent() + 0.2;
+            dispatch_async(search_queue(false), ^{ if (!g_list.folder_count) answer_from_list(); });
+        });
+        dispatch_async(search_queue(false), ^{
+            bool first = !g_list.folder_count;
+            drop_list(&g_list);
+            g_list = g_list_next;
+            g_list_next = (List){};
+            g_list_making = false;
+            g_list_made = CFAbsoluteTimeGetCurrent();
+            if (g_list_unwanted) {
+                g_list_unwanted = false;
+                drop_list(&g_list);
+                return;
+            }
+            g_list_unsaved |= atomic_load(&g_list_read) != before;
+            if (first) save_list(&g_list, mac), g_list_unsaved = false;
+            if (g_list_asked && asks_mac(g_list_asked) != mac && atomic_load(&g_asked) == g_list_asked_as) look_in_list(g_list_asked, g_list_asked_as, g_list_since);
+            else answer_from_list();
+            let_list_rest();
+        });
+    });
+}
+
+static void look_in_list(NSArray<NSString *> *p, uint64_t mine, uint64_t since) {
+    if (atomic_load(&g_asked) != mine) return;
+    bool mac = asks_mac(p);
+    g_list_asked = p;
+    g_list_asked_as = mine;
+    g_list_since = since;
+    g_list_answer = nil;
+    if (!g_list_making && g_list.folder_count && g_list_mac != mac) {
+        if (g_list_unsaved) save_list(&g_list, g_list_mac);
+        drop_list(&g_list);
+        g_list_unsaved = false;
+    }
+    if (!g_list_making && !g_list.folder_count) {
+        g_list = saved_list(mac);
+        g_list_mac = mac;
+        g_list_made = 0;
+    }
+    answer_from_list();
+    // What changed lately is asked of every file.
+    if (CFAbsoluteTimeGetCurrent() - g_list_made > LIST_FRESH) make_list(mac, ![p[0] isEqualToString:@"screenshots"] && !words_in(p[4]).count);
+    else let_list_rest();
+}
+
+// 1 lists the files now, so that macOS asks for its folders when the user chose that, and not in the middle of a search. 0 forgets the list.
+void bloodcast_own_list(uint64_t on) {
+    dispatch_async(search_queue(false), ^{
+        if (on) {
+            g_list_unwanted = false;
+            make_list(false, true);
+            return;
+        }
+        g_list_unwanted = g_list_making;
+        if (!g_list_making) drop_list(&g_list);
+        for (int mac = 0; mac < 2; mac++) unlink(list_path(mac).fileSystemRepresentation);
+    });
+}

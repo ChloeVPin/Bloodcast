@@ -37,6 +37,7 @@ fn settings_lines(p: Prefs) -> Vec<(str, str)> {
     out.push(("clipboard_keep", p.keep_copies.clone()))
     out.push(("clipboard_skip", std.text.join(p.skip, ", ")))
     out.push(("files_in", p.files_in.clone()))
+    out.push(("files_by", files_by(p)))
     out.push(("files_skip", std.text.join(p.leave_out, ":")))
     out.push(("input_source", p.input_source.clone()))
     out.push(("web", p.web.clone()))

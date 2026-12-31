@@ -9,6 +9,8 @@ struct Turns {
     unregistered: bool = false
     /// The text in screenshots was wanted at the last turn.
     reads: bool = true
+    /// Who looked for files at the last turn, see `files_by`.
+    finder: str = ""
     /// How this Mac writes dates is known.
     styled: bool = false
     /// What VoiceOver was told last.
@@ -172,6 +174,11 @@ priv fn turn_save(mut s: State, mut p: PaletteWindow, mut t: Turns) needs { ui.W
         if !s.sandbox { Native.texts_forget() }
     }
     t.reads = s.prefs.read_screenshots
+    let finder = files_by(s.prefs)
+    if t.finder != finder {
+        if t.finder.len() > 0u64 && !s.sandbox { Native.own_list(if s.prefs.own_files { 1u64 } else { 0u64 }) }
+        t.finder = finder
+    }
     save_kinds(mut s, wall_seconds())
     if s.log.show {
         // Asked for from Settings, the menu bar or a link.

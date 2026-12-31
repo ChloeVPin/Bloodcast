@@ -107,7 +107,7 @@ test "the defaults come back, and leave what is about the user" {
 
 test "every setting is written the way it is read" {
     let bad: Vec<str> = []
-    let p = parse_prefs("search_bar = bubbles\nbubbles = emoji, files\nclipboard_hours = 8\nclipboard_skip = Mail, Bank\nfiles_in = mac\nweb = kagi\nglass = 40\nappearance = dark\nlanguage = de\ncurrency = on\nupdates = off\n", mut bad)
+    let p = parse_prefs("search_bar = bubbles\nbubbles = emoji, files\nclipboard_hours = 8\nclipboard_skip = Mail, Bank\nfiles_in = mac\nfiles_by = bloodcast\nweb = kagi\nglass = 40\nappearance = dark\nlanguage = de\ncurrency = on\nupdates = off\n", mut bad)
     let text = ""
     for l in settings_lines(p) { text.push("${l.0} = ${l.1}\n") }
     let again = parse_prefs(text, mut bad)

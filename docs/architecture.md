@@ -196,6 +196,8 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `native/mac/windows.m`, `native/mac/system.m` | Windows of other apps, through Accessibility; volume, media keys, hiding and quitting |
 | `native/linux/windows.c` and its `_x11`, `_ipc`, `_kwin`, `_wlr` | The same on X11, on Sway, i3 and Hyprland, on KDE, and on labwc, Wayfire and the like |
 | `native/mac/files_mac.m`, `native/mac/file_kinds.inc` | Spotlight, the text in screenshots, copied images, thumbnails, Quick Look; what kind of file something is |
+| `native/mac/own_list.inc` | The names of all files without Spotlight: listed side by side, kept in a file, and only folders that changed are read again |
+| `native/names.inc` | How well a name fits what was typed, whatever its accents and signs, for that list and for Linux |
 | `native/mac/clipboard.m`, `native/mac/selected.m` | What was copied, and the text or files selected in another app. On Linux no file manager tells its files |
 | `native/mac/facts.m` | What a file is, which apps open it, and whether its disk answers |
 | `native/mac/fetch.m`, `native/linux/fetch.c` | Requests to the web, each with a limit. On Linux a short-lived process reads the request from a private file and sends back the body and HTTP status |

@@ -27,4 +27,13 @@ It needs Python 3.9, Blood on the path and a Mac you are logged in to. Only comm
 
 From macOS 26 on, the dark tint under the palette is a layer of the system's, so it is not painted here either (`tint` in the report says `macos`). Reports without that entry painted it, and their times can't be compared with these.
 
+## Finding files
+
+```sh
+benchmarks/files.sh ~/Projects report invoice
+benchmarks/files.sh --made-up 1000000
+```
+
+The first line looks for each word with Bloodcast's own list and with Spotlight, and says how long both took and what each found. The second makes that many empty files in a temporary folder and measures the list alone. Both also say how long the list took to make and to bring up to date, and how large it is.
+
 `make check` says when `main.blood` has changed so much that `workload.py` no longer fits it.

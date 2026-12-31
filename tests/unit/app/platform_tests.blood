@@ -27,7 +27,7 @@ test "the files to start with name this system's things" {
     assert default_settings(.Mac).contains("hotkey = option+space") && default_commands(.Mac, "~/.bloodcast").contains("open ~/.bloodcast")
     let first = default_settings(.Linux)
     assert first.contains("hotkey = alt+space") && first.contains("KeePassXC") && first.contains("Ctrl+R")
-    for word in ["Mac", "cmd", "Cmd", "menu bar", "Keychain"] { assert !first.contains(word) }
+    for word in ["Mac", "cmd", "Cmd", "menu bar", "Keychain", "files_by"] { assert !first.contains(word) }
     let bad: Vec<str> = []
     assert parse_prefs(first, mut bad).hotkey == "alt+space" && bad.len() == 0u64
     let commands = parse_commands(default_commands(.Linux, "~/.config/bloodcast"), mut [])

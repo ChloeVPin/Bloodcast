@@ -2,6 +2,7 @@
 
 ## Next
 
+- **Files without Spotlight.** Settings, Files, Find files with Bloodcast: it keeps its own list of the names in your folders and searches that, also when Spotlight is off or broken. Spotlight stays the choice from the start, and still finds the words in files
 - **Ask in German, French and Spanish.** `Wecker um halb acht`, `100 euros en dollars` and `cuántos días faltan para Navidad` are understood like the English questions, with or without accents: timers, alarms and reminders, days and times, sums, units and money, and what your computer is to do. The examples are in your language too
 - **Your files before the web.** When a file or folder is called what you type, it comes first and Return opens it. Return waits a moment for the files, so fast typing no longer ends up on the web
 - **Two letters are enough** for a file that is called just that, such as `cv`
@@ -16,7 +17,7 @@
 - Alarms that repeat ring at the same hour after you travel to another time zone
 - Shortcuts keep working when you change the keyboard layout, and Bloodcast tells you when macOS already uses one
 - Window commands leave minimized windows alone
-- **Files are found by any name.** Signs, accents and letters such as ł or ß no longer matter, and the file that is called just what you type comes first
+- **Files are found by any name.** Signs, accents and letters such as ł or ß no longer matter, also in Vietnamese and Greek, and the file that is called just what you type comes first
 - `kind:pdf` and `folder taxes` look for files of that kind only, and code, films and archives are told apart
 - Apps are found wherever they are: on the desktop, on another disk, deep in a folder
 - When Bloodcast was updated while it ran, it says so, and that it wants to be opened again

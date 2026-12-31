@@ -2,7 +2,7 @@
 /// single lines of it, so comments and order survive.
 namespace bloodcast
 
-priv const SETTINGS: str = "# Bloodcast settings. Change them in the settings window (Cmd+,), or here and then press Cmd+R.\n#\n# The shortcut that shows and hides Bloodcast: one or more of cmd, option, ctrl and shift, then a\n# letter, a digit, space, left, right, up, down, or f1 to f12, joined by +\nhotkey = option+space\n#\n# Clipboard history, and how many hours to keep a copy. 0 sets no limit.\nclipboard = on\nclipboard_hours = 0\n#\n# What outlives Bloodcast: no, pinned for the pinned copies, or all. It is saved to this Mac, encrypted.\nclipboard_keep = no\n#\n# Keep copied images too, and the apps whose copies are never kept, separated by commas.\nclipboard_images = on\nclipboard_skip = Passwords, Keychain Access\n#\n# What the search looks through, besides apps.\ncommands = on\nsnippets = on\nnotes = on\nsystem_settings = on\nsystem_actions = on\nfiles = on\n#\n# Offer an extension from the marketplace's list on this Mac where nothing else fits.\nextension_offers = off\n#\n# Where files are looked for: home, documents (Desktop, Documents and Downloads) or mac.\nfiles_in = home\n#\n# Folders whose files are never shown, separated by colons, such as ~/Developer:~/Old.\nfiles_skip =\n#\n# Read the text in screenshots on this Mac, so that they can be found by what they say.\nscreenshot_text = on\n#\n# Where Search the web goes: google, duckduckgo, bing, ecosia or kagi.\nweb = google\n#\n# Paste a chosen copy or snippet into the app you came from, instead of only copying it.\npaste = on\n#\n# The icon in the menu bar.\nmenu_bar = on\n#\n# The keyboard layout for the search on a Mac: keep, latin or the ID of one.\ninput_source = keep\n#\n# The skin tone of emoji, from 1 for light to 5 for dark. 0 leaves them yellow.\nskin_tone = 0\n#\n# Ask GitHub every four hours whether a newer version is out.\nupdates = on\n#\n# Convert currencies in the calculator. This gets exchange rates from Frankfurter once a day.\n# Turning it off deletes them.\ncurrency = off\n#\n# Show what is in the calendar on this Mac for the next 7 days. It is only read, and nothing of it is kept.\ncalendar = off\n"
+priv const SETTINGS: str = "# Bloodcast settings. Change them in the settings window (Cmd+,), or here and then press Cmd+R.\n#\n# The shortcut that shows and hides Bloodcast: one or more of cmd, option, ctrl and shift, then a\n# letter, a digit, space, left, right, up, down, or f1 to f12, joined by +\nhotkey = option+space\n#\n# Clipboard history, and how many hours to keep a copy. 0 sets no limit.\nclipboard = on\nclipboard_hours = 0\n#\n# What outlives Bloodcast: no, pinned for the pinned copies, or all. It is saved to this Mac, encrypted.\nclipboard_keep = no\n#\n# Keep copied images too, and the apps whose copies are never kept, separated by commas.\nclipboard_images = on\nclipboard_skip = Passwords, Keychain Access\n#\n# What the search looks through, besides apps.\ncommands = on\nsnippets = on\nnotes = on\nsystem_settings = on\nsystem_actions = on\nfiles = on\n#\n# Offer an extension from the marketplace's list on this Mac where nothing else fits.\nextension_offers = off\n#\n# Where files are looked for: home, documents (Desktop, Documents and Downloads) or mac.\nfiles_in = home\n#\n# Who finds them on a Mac: spotlight, or bloodcast, which then looks through your folders itself.\nfiles_by = spotlight\n#\n# Folders whose files are never shown, separated by colons, such as ~/Developer:~/Old.\nfiles_skip =\n#\n# Read the text in screenshots on this Mac, so that they can be found by what they say.\nscreenshot_text = on\n#\n# Where Search the web goes: google, duckduckgo, bing, ecosia or kagi.\nweb = google\n#\n# Paste a chosen copy or snippet into the app you came from, instead of only copying it.\npaste = on\n#\n# The icon in the menu bar.\nmenu_bar = on\n#\n# The keyboard layout for the search on a Mac: keep, latin or the ID of one.\ninput_source = keep\n#\n# The skin tone of emoji, from 1 for light to 5 for dark. 0 leaves them yellow.\nskin_tone = 0\n#\n# Ask GitHub every four hours whether a newer version is out.\nupdates = on\n#\n# Convert currencies in the calculator. This gets exchange rates from Frankfurter once a day.\n# Turning it off deletes them.\ncurrency = off\n#\n# Show what is in the calendar on this Mac for the next 7 days. It is only read, and nothing of it is kept.\ncalendar = off\n"
 
 pub const DEFAULT_HOTKEY: str = "option+space"
 
@@ -15,6 +15,7 @@ pub fn default_settings(os: Os) -> str {
     let out = SETTINGS.replace("Cmd+", "Ctrl+").replace("of cmd, option, ctrl", "of super, alt, ctrl").replace("option+space", "alt+space")
     out = out.replace(default_skip(.Mac), default_skip(.Linux)).replace("or mac.", "or mac, which is this whole computer.")
     out = out.replace("#\n# The keyboard layout for the search on a Mac: keep, latin or the ID of one.\ninput_source = keep\n", "")
+    out = out.replace("#\n# Who finds them on a Mac: spotlight, or bloodcast, which then looks through your folders itself.\nfiles_by = spotlight\n", "")
     out = out.replace("on this Mac", "on this computer").replace("to this Mac", "to this computer").replace("in the menu bar", "in the system tray")
     "$out#\n# How much of the desktop shows through the glass, from 0 to 100, and whether Bloodcast is light or\n# dark: auto goes by the desktop.\nglass = 25\nappearance = auto\n"
 }
@@ -54,6 +55,8 @@ pub struct Prefs {
     /// Apps whose copies are never kept, by the names the system shows.
     pub skip: Vec<str> = names_of(default_skip(this_os()))
     pub files_in: str = "home"
+    /// Whether Bloodcast looks for files itself on a Mac, and does not ask Spotlight.
+    pub own_files: bool = false
     /// Folders whose files are not looked for, as the settings file has them: `~/Developer`.
     pub leave_out: Vec<str> = []
     pub input_source: str = "keep"
@@ -155,6 +158,9 @@ pub fn places(os: Os) -> Vec<(str, str)> {
         ("mac", os.pick("This whole Mac", "This whole computer"))
     ]
 }
+
+/// Who looks for files, as the settings file has it.
+pub fn files_by(p: Prefs) -> str { if p.own_files { "bloodcast" } else { "spotlight" } }
 
 pub fn engine_of(p: Prefs) -> (str, str, str) {
     for e in ENGINES { if e.0 == p.web { return e.clone() } }
@@ -517,6 +523,9 @@ pub fn parse_prefs(text: str, mut problems: Vec<str>) -> Prefs {
     if place.len() > 0u64 {
         if places(.Mac).find_index(|x| x.0 == place) is .Some(_) { p.files_in = place } else { problems.push("settings.txt: files_in should be home, documents or mac") }
     }
+    let by = std.text.ascii_lower_str(setting(text, "files_by"))
+    p.own_files = by == "bloodcast"
+    if by.len() > 0u64 && !p.own_files && by != "spotlight" { problems.push("settings.txt: files_by should be spotlight or bloodcast") }
     let tone = setting(text, "skin_tone")
     if tone.len() > 0u64 {
         let n = std.num.parse_i64(tone) ?? -1

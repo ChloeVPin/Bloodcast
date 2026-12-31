@@ -114,6 +114,8 @@ extern service Native {
     fn reader() -> u64 = "bloodcast_reader"
     fn look_for(what: [u8]) = "bloodcast_look_for"
     fn found(mut out: [u8]) -> u64 = "bloodcast_found"
+    /// Make the own list of files now (1), so that macOS asks for its folders at once, or forget it (0). Only a Mac keeps one.
+    fn own_list(on: u64) = "bloodcast_own_list"
     /// See far_apps.blood.
     fn look_for_apps() = "bloodcast_look_for_apps"
     fn apps_found(mut out: [u8]) -> u64 = "bloodcast_apps_found"

@@ -183,6 +183,8 @@ Paste As in Cmd+K turns a copy or a snippet into something else first: `UPPERCAS
 
 Files finds what Spotlight knows, by name. `kind:pdf` or `kind:folder` narrows it to one kind, here and in the search. To find files by the words in them, press Cmd+P and choose Inside Files, or press Return when no name matches. The ones changed last come first. On Linux this reads plain texts of up to 1 MB as you search, and no PDFs or office documents. Choose where to look in Settings, Files, and add folders whose files should never show, such as the one with your code. Screenshots shows those taken with macOS, and finds them by name, by day such as `yesterday`, or by the text in them. The first time, macOS needs about a minute to get ready for that.
 
+On a Mac, Settings, Files, Find files with Bloodcast works without Spotlight. Bloodcast then keeps a list of the names in your folders, only on this Mac, and looks at what changed when you search. macOS asks once for each folder it guards, such as Documents. Hidden folders, `node_modules` and what is inside apps are left out, and the words in files still come from Spotlight. Going back to Spotlight deletes the list.
+
 Return opens a file, and pastes or copies a screenshot. Cmd+K has the rest, such as Open With, Rename, Copy Text in Image and Move to Trash. For a folder, Look Inside lists what is in it.
 
 Move to and Copy to ask for a folder: type its name, or a path with Tab to go in and Shift+Tab to go back out. Nothing is ever written over, and the search shows the file where it is then.

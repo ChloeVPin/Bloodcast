@@ -122,14 +122,18 @@ priv fn files_groups(s: State) -> Vec<FormGroup> {
     let places = [(p.0.clone(), p.1.clone()) for p in places(s.os)]
     let left = [FormRow { key: "leave:$name", title: name.clone(), also: "exclude leave out hide folders", controls: [button("look_again:$name", "Remove")] } for name in s.prefs.leave_out]
     if left.len() == 0u64 { left.push(FormRow { key: "leave_none", title: "No folders", also: "exclude leave out hide folders" }) }
+    let own = s.os is .Linux || s.prefs.own_files
+    let by = FormRow { key: "files_by", title: "Find files with", sub: if own { "macOS asks once for each folder it guards. Words in files still come from Spotlight" } else { "" }, also: "index list spotlight search turn off", controls: [Control.Choose { key: "files_by", value: files_by(s.prefs), choices: [("spotlight", "Spotlight"), ("bloodcast", "Bloodcast")] }] }
+    let looks: Vec<FormRow> = [
+        FormRow { key: "files_in", title: "Look in", also: "folder scope where search files", controls: [Control.Choose { key: "files_in", value: s.prefs.files_in.clone(), choices: places }] }
+        FormRow { key: "files", title: "Show files in the main search", sub: "Below everything else, from three letters on", controls: [switch_of(s.prefs, .Files)] }
+    ]
+    if !(s.os is .Linux) { looks.push(by) }
     [
         FormGroup {
             stage: picture(s, .Places)
-            rows: [
-                FormRow { key: "files_in", title: "Look in", also: "folder scope where search files", controls: [Control.Choose { key: "files_in", value: s.prefs.files_in.clone(), choices: places }] }
-                FormRow { key: "files", title: "Show files in the main search", sub: "Below everything else, from three letters on", controls: [switch_of(s.prefs, .Files)] }
-            ]
-            foot: s.os.pick("Bloodcast asks Spotlight, which keeps its list on this Mac. Folders you hide from Spotlight stay hidden here.", "Bloodcast looks through your folders itself, and keeps no list. Hidden folders and what Git ignores are left out.")
+            rows: looks
+            foot: if own { "Bloodcast looks through your folders itself. Hidden folders are left out." } else { "Bloodcast asks Spotlight, which keeps its list on this Mac. Folders you hide from Spotlight stay hidden here." }
         }
         FormGroup { title: "Never show files from", more: [button("leave_add", "Add Folder")], rows: left }
         FormGroup { title: "Screenshots", rows: [FormRow { key: "read", title: "Find screenshots by their text", sub: if s.look.no_reader { "Install Tesseract to use this. It reads them here, into a private file" } else { s.os.pick("Read on this Mac and kept in a private file. Turning this off deletes it", "Tesseract reads them here, into a private file. Turning this off deletes it") }, also: "ocr image words", controls: [switch_of(s.prefs, .ReadScreenshots)] }] }

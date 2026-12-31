@@ -135,11 +135,12 @@ test "shortcuts are drawn as keycaps" {
 
 test "names in the settings file are read in any case, and a wrong one says what fits" {
     let bad: Vec<str> = []
-    let p = parse_prefs("web = Kagi\nfiles_in = MAC\n", mut bad)
-    assert p.web == "kagi" && p.files_in == "mac" && bad.len() == 0u64
+    let p = parse_prefs("web = Kagi\nfiles_in = MAC\nfiles_by = Bloodcast\n", mut bad)
+    assert p.web == "kagi" && p.files_in == "mac" && p.own_files && bad.len() == 0u64
     let q = parse_prefs("web = altavista\nhotkey = banana\n", mut bad)
     assert q.web == "google" && bad.len() == 2u64 && bad[0].contains("option+space")
     for e in ENGINES { assert bad[1].contains(e.0) }
+    assert !parse_prefs("files_by = finder\n", mut bad).own_files && bad[2].contains("bloodcast")
 }
 
 test "the place of the palette is two whole numbers" {

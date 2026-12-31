@@ -38,6 +38,7 @@ uint64_t bloodcast_lock_screen(void) { return 0; }
 uint64_t bloodcast_places(const uint8_t *pages, size_t len, uint8_t *out, size_t cap) { (void)pages; (void)len; (void)out; (void)cap; return 0; }
 // Every app has a file that says where it is, see sources_linux.blood.
 void bloodcast_look_for_apps(void) {}
+void bloodcast_own_list(uint64_t on) { (void)on; }
 uint64_t bloodcast_apps_found(uint8_t *out, size_t cap) { (void)out; (void)cap; return 0; }
 void bloodcast_step_aside(void) {}
 void bloodcast_allow(uint64_t what) { (void)what; }
