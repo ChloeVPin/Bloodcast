@@ -505,7 +505,7 @@ fn check_bindings(mut c: SelfCheck, p: PaletteWindow, mut s: State, now: u64) ne
 }
 
 /// Run the next step once its wait has passed: check what the last input did, then post another.
-fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Stdio, std.sys.Fs, std.sys.Env } {
+fn selfcheck_tick(mut c: SelfCheck, mut p: PaletteWindow, mut s: State) needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Stdio, std.sys.Fs, std.sys.Env } {
     let now = std.sys.Clock.now()
     if c.due == 0u64 { c.due = now + step_delay(c, s.headless) }
     c.turns += 1u64
@@ -563,7 +563,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
     } else if step <= 119u64 {
         check_commands(mut c, p, mut s, now)
     } else if step <= 124u64 {
-        check_last(mut c, p, mut s, there)
+        check_last(mut c, mut p, mut s, there)
     } else if step >= WAY_STEPS {
         check_way(mut c, p, mut s)
     } else { check_more(mut c, p, mut s) }
