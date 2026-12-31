@@ -64,7 +64,7 @@ pub fn asked_ways(text: str) -> Vec<(str, str)> { [(w.0.label(), "${w.1.split("|
 pub fn text_answer(typed: str) -> Option<Answer> {
     if asked_way(typed) is .Some((way, text)) { return way.of(text).map { move t => Answer { text: if t.len() > 200u64 || t.contains("\n") { one_line(t, 200u64) } else { t.clone() }, note: way.label(), copy: t } } }
     let words = said_words(typed.replace("\n", " "))
-    let lead = led_by(words, 0u64, "length of|how long is the word|count characters in|character count of|characters in|how many characters in|how many letters in|count letters in|word count of|count words in|how many words in|count words")
+    let lead = led_by(words, 0u64, "length of|how long is the word|count characters in|character count of|characters in|how many characters in|how many letters in|count letters in|word count of|word count|count words in|how many words in|count words")
     if lead > 0u64 && lead < words.len() {
         let text = inner_text(typed, lead, 0u64)
         let signs = std.text.grapheme_count(text).to_i64()

@@ -319,6 +319,11 @@ test "a snippet, a link or a script is begun by its name" {
         assert s.results[0].title == title && s.results[0].note == "hello"
         update(mut s, .ActivateSelected)
         assert is_asking(s) && s.query == "hello"
+        let off = State {}
+        off.prefs.snippets = false
+        off.prefs.commands = false
+        update(mut off, .SetQuery(typed.clone()))
+        assert !off.results.any(|r| r.title == title)
     }
 }
 

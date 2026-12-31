@@ -169,6 +169,7 @@ priv fn is_english(typed: str, m: Moment) -> bool {
 /// `typed` for all that answers questions: the English of a Chinese or Romanian one, or itself.
 pub fn as_asked(s: State, typed: str) -> str {
     let m = moment_of(s)
+    if in_plain_digits(typed) is .Some(to) { return to }
     if asked_in_chinese(typed, s.tongue.code, local_day(m)) is .Some(to) { return to }
     if s.tongue.code != "ro" && (!s.tongue.romanian_too || is_english(typed, m)) { return typed.clone() }
     asked_in_romanian(typed, "ro") ?? typed.clone()

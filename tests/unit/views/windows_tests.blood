@@ -504,3 +504,13 @@ test "a window command is found by what else people call it" {
         assert s.results.any(|r| r.title == t.1)
     }
 }
+
+test "a window goes where a sentence sends it" {
+    let s = State { os: .Mac }
+    s.windows.powers = CAN_ALL
+    for t in [("centre window", "Center"), ("maximise my window", "Maximize"), ("move window to the right", "Right Half"), ("window to the left half", "Left Half"), ("make window full screen", "Toggle Full Screen"), ("make it bigger", "Make Larger"), ("move my window to the top left corner", "Top Left Quarter")] {
+        update(mut s, .SetQuery(t.0.clone()))
+        assert "${t.0}: ${s.results[0u64].title}" == "${t.0}: ${t.1}"
+    }
+    assert window_order("top hat") == "" && window_order("right") == ""
+}

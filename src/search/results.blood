@@ -795,6 +795,7 @@ priv fn lift_named(mut out: Vec<ResultItem>, f: Search, sure: bool) {
 priv fn add_told(mut out: Vec<ResultItem>, s: State, asked: str) -> Option<Search> {
     let named: Option<Search> = .None
     add_product(mut out, asked)
+    if out.len() == 0u64 { add_window_order(mut out, s, asked) }
     if out.len() == 0u64 { add_asked(mut out, s, asked) }
     if out.len() == 0u64 { if order_in(asked) is .Some(o) { named = .Some(add_ordered(mut out, s, o, asked_state(asked) is .Some(_))) } }
     if out.len() == 0u64 { add_pages(mut out, s, page_in(asked, true)) }
@@ -866,7 +867,7 @@ pub fn rebuild(mut s: State) {
                 add_next_event(mut out, s, asked, SUM_SCORE)
                 add_found_notes(mut out, s, f, false)
                 add_noted(mut out, s, whole_asked(s, asked), MEANT)
-                add_begun(mut out, asked, MEANT)
+                add_begun(mut out, s, asked, MEANT)
                 add_ports(mut out, asked, MEANT)
                 add_hosts(mut out, s, asked, MEANT)
                 add_awake(mut out, s, asked)

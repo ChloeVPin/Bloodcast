@@ -763,8 +763,8 @@ priv fn is_date_or_phone(q: str) -> bool {
         let a = values[if y == 0u64 { 1u64 } else { 0u64 }]
         let b = values[if y == 0u64 { 2u64 } else { 1u64 }]
         let day = a >= 1u64 && b >= 1u64 && std.num.min(a, b) <= 12u64 && std.num.max(a, b) <= 31u64
-        // Year first, both others have two digits: 2000/10/5 may well be a sum.
-        let full = y == 2u64 || (groups[1].len() == 2u64 && groups[2].len() == 2u64)
+        // Year first, both others have two digits: 2000/10/5 may well be a sum. 2027/3/3 hardly is.
+        let full = y == 2u64 || (groups[1].len() == 2u64 && groups[2].len() == 2u64) || (values[0] > 2020u64 && values[0] < 2040u64)
         if groups[y].len() == 4u64 && values[y] >= 1900u64 && values[y] < 2100u64 && day && full { return true }
     }
     if !dashes { return false }

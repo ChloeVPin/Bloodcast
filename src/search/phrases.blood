@@ -100,6 +100,45 @@ fn app_in(typed: str) -> str {
     if n > from + 1u64 && among(words[n - 1u64], "app|application") { joined_words(words, from, n - 1u64) } else { "" }
 }
 
+/// What a window is told, by the name of the command: `right half` for `move my window to the right half`, or `""`.
+priv fn window_order(typed: str) -> str {
+    let words = said_words(typed)
+    let lead = led_by(words, 0u64, "move|put|snap|send|make|resize|place|push")
+    let named = false
+    let said: Vec<str> = []
+    for i in lead..words.len() {
+        let w = word_alone(words[i]).lower()
+        if among(w, "window|windows") { named = true } else if !among(w, "the|my|this|it|to|on|in|into|at|of|a|please|now|side") {
+            said.push(match w {
+                "centre" | "centred" | "centered" => "center"
+                "maximise" | "maximized" | "maximised" => "maximize"
+                "minimise" | "minimized" | "minimised" => "minimize"
+                _ => w
+            })
+        }
+    }
+    let core = std.text.join(said, " ")
+    if !named && lead == 0u64 { return "" }
+    match core {
+        "left" | "right" | "top" | "bottom" => "$core half"
+        "up" => "top half"
+        "down" => "bottom half"
+        "bigger" | "larger" | "wider" => "make larger"
+        "smaller" => "make smaller"
+        "full screen" | "fullscreen" => "toggle full screen"
+        _ => core
+    }
+}
+
+fn add_window_order(mut out: Vec<ResultItem>, s: State, typed: str) {
+    let order = window_order(typed)
+    if order.len() == 0u64 { return }
+    for (spot, name, icon) in window_commands() {
+        if !spot.is_possible(s.windows.powers) || !eq_ci(name, order) && !window_words(spot).split(", ").any(|w| eq_ci(w, order)) { continue }
+        out.push(ResultItem { kind: .System, title: name.clone(), note: "Window", payload: icon.clone(), action: .Arrange(spot), score: MEANT, key: "sys:$name" })
+    }
+}
+
 /// `volume 30`, `set volume to 30%`, `max volume`
 priv fn asked_volume(words: Vec<str>) -> Option<i64> {
     let to = words.any(|w| among(w, "to|at"))

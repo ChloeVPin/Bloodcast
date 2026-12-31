@@ -127,20 +127,21 @@ pub fn ask_link(link: str) -> Action {
 }
 
 /// Offer to begin what `typed` asks for by its name: `new snippet hello`.
-pub fn add_begun(mut out: Vec<ResultItem>, typed: str, score: i64) {
+pub fn add_begun(mut out: Vec<ResultItem>, s: State, typed: str, score: i64) {
     let words = said_words(typed)
-    let lead = led_by(words, 0u64, "create a new|make a new|add a new|create new|create a|make a|add a|create|make|new")
+    let lead = led_by(words, 0u64, "create a new|make a new|add a new|create new|create a|make a|add a|take a|write a|create|make|new")
     if lead == 0u64 || words.len() <= lead { return }
-    // Without a name, "new link" and "create link" find New Link itself.
-    if lead == 1u64 && words.len() == 2u64 && (eq_ci(words[0], "new") || eq_ci(words[0], "create")) { return }
     let begun = match words[lead].lower() {
-        "snippet" => ask_snippet()
-        "link" | "quicklink" => ask_link("")
-        "script" => ask_script()
+        "snippet" if s.prefs.snippets => ask_snippet()
+        "link" | "quicklink" if s.prefs.commands => ask_link("")
+        "script" if s.prefs.commands => ask_script()
+        "note" if s.prefs.notes => ask_note("", "")
         _ => return
     }
     if begun is .Ask(a) {
         let name = std.text.join([words[i].clone() for i in lead + 1u64..words.len()], " ")
+        // Without a name, "new link" finds New Link itself. With text behind it a note is saved at once.
+        if name.len() == 0u64 && out.any(|r| r.title == a.what.name) || name.len() > 0u64 && eq_ci(words[lead], "note") { return }
         out.push(ResultItem { kind: .Command, title: a.what.name.clone(), note: name.clone(), payload: "note", action: .Ask(Asking { start: name, ..a.clone() }), score })
     }
 }

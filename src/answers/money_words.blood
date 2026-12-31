@@ -49,11 +49,11 @@ NOK|1|norwegian crowns|norwegian crown
 DKK|1|danish crowns|danish crown
 INR|1|rs
 CHF|1|sfr
-BGN|1|bgn|bulgarian leva|bulgarian lev|leva|lev
+BGN|1|bgn|лв|bulgarian leva|bulgarian lev|leva|lev
 HRK|1|hrk|croatian kuna|kunas|kuna|kune
 """
 /// Names that mean something else as well, but no more once a number stands before them.
-priv const COUNTED_MONEY: str = "lei leu won tl kr bgn leva hrk kuna"
+priv const COUNTED_MONEY: str = "lei leu won tl kr bgn leva лв hrk kuna"
 /// One of these is in nearly every pair of currencies.
 priv const MAIN_MONEY: str = "EUR USD GBP"
 /// What stands around a pair and only asks for its rate.
@@ -255,9 +255,27 @@ priv fn exchange(amount: f64, from: str, to: str) -> Option<Exchange> {
     if from == to || !std.f64.is_finite(amount) { .None } else { .Some(Exchange { amount, from: from.clone(), to: to.clone() }) }
 }
 
+/// An amount without the signs that only shops write, and with its thousands together: `50,-`, `1 000 eur`.
+priv fn price_text(typed: str) -> str {
+    let s = typed.replace("\u{A0}", " ").replace("\u{202F}", " ").replace(",-", "").replace(".-", "").replace(",–", "").replace(".–", "")
+    let out = ""
+    let from: u64 = 0
+    let run: u64 = 0
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        if b == 32u8 && run > 0u64 && run < 4u64 && digits_end(s, i + 1u64) == i + 4u64 {
+            out.push(s[from..i])
+            from = i + 1u64
+            run = 0
+        } else { run = if is_digit(b) { run + 1u64 } else { 0u64 } }
+    }
+    out.push(s[from..])
+    out
+}
+
 /// An amount with nothing else beside it.
 priv fn lone_amount(typed: str) -> Option<(f64, str)> {
-    let r = read(typed)
+    let r = read(price_text(typed))
     let code = r.money_code()
     let n = r.much()
     // Euro 2024 is a cup.

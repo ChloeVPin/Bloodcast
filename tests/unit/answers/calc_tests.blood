@@ -195,7 +195,7 @@ test "dates and phone numbers are not sums, unless asked" {
     }
     assert quick("=2026-12-26") is .Some { value: "1988" } && quick("2026 - 12 - 26") is .Some { value: "1988" }
     assert quick("100-20-30") is .Some { value: "50" } && quick("150-1200") is .Some { value: "-1050" }
-    assert quick("2000/10/5") is .Some { value: "40" } && quick("99999999999999999999999-1") is .Some { value: "99999999999999999999998" }
+    assert quick("2027/3/3") is .None && quick("2027-3-3") is .None && quick("2048/2/2") is .Some { value: "512" } && quick("2000/10/5") is .Some { value: "40" } && quick("99999999999999999999999-1") is .Some { value: "99999999999999999999998" }
 }
 
 test "log is the decimal logarithm, and functions of constants need no digit" {
