@@ -56,4 +56,9 @@ test "no piece of a secret comes back, however a site writes it" {
     assert may_hear(short, 400u64, "", "a7c9x is wrong", keys).1 == "" && may_hear(short, 400u64, "", "wrong pin", keys).1 == "wrong pin"
     // A long answer costs no time.
     assert may_hear(w, 400u64, "", "word ".repeat(13000u64), keys).1.len() == 65000u64
+    // Text that is not ASCII goes through the same check.
+    for t in ["100% café", "é\\u0041", "日%41", "\\u0041é%"] {
+        assert may_hear(w, 400u64, "", t, keys).1 == t
+        assert may_hear(w, 400u64, "x: $t\n", "", keys).0 == "x: $t\n"
+    }
 }

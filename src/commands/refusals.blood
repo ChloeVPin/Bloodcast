@@ -72,16 +72,19 @@ priv fn spelled_out(text: str) -> str {
     let from: u64 = 0
     let at: u64 = 0
     while at < text.len() {
-        let skip = if text[at..].starts_with("\\u00") { 4u64 } else if text.byte(at) == 37u8 { 1u64 } else { 0u64 }
-        let b: Vec<u8> = if skip > 0u64 && at + skip + 2u64 <= text.len() { std.enc.hex_decode_vec(text[at + skip..at + skip + 2u64]) ?? [] } else { [] }
+        let rest = text[at..]
+        let skip = if rest.starts_with("\\u00") { 4u64 } else if text.byte(at) == 37u8 { 1u64 } else { 0u64 }
+        let end = at + skip + 2u64
+        let b: Vec<u8> = if skip > 0u64 && end <= text.len() && text.is_char_boundary(end) { std.enc.hex_decode_vec(text[at + skip..end]) ?? [] } else { [] }
         if b.len() == 1u64 && b[0u64] < 128u8 {
             out.push(text[from..at])
             out.push(std.text.from_utf8_slice(b.view_of()) ?? "")
-            at += skip + 2u64
+            at = end
             from = at
             continue
         }
         at += 1u64
+        while at < text.len() && !text.is_char_boundary(at) { at += 1u64 }
     }
     out.push(text[from..])
     out
