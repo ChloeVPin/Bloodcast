@@ -65,7 +65,10 @@ int main(int count, char **args) {
     assert(write(fd, "theirs", 6) == 6 && close(fd) == 0 && symlink(other, path) == 0);
     assert(open_it() && ended() == COPIES_FAILED && keep("mine", NULL, 0) && ended() == COPIES_DONE);
     assert(stat(other, &about) == 0 && about.st_size == 6 && lstat(path, &about) == 0 && S_ISREG(about.st_mode));
-    assert(bloodcast_copies_drop((const uint8_t *)path, strlen(path)) == 1 && access(path, F_OK) != 0 && forgotten == 1 && !there);
+    snprintf(half, sizeof half, "%s.new", path);
+    fd = open(half, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+    assert(fd >= 0 && write(fd, "half", 4) == 4 && close(fd) == 0);
+    assert(bloodcast_copies_drop((const uint8_t *)path, strlen(path)) == 1 && access(path, F_OK) != 0 && access(half, F_OK) != 0 && forgotten == 1 && !there);
     assert(bloodcast_copies_drop((const uint8_t *)path, strlen(path)) == 1);
     snprintf(path, sizeof path, "%s/nowhere/copies", args[1]);
     assert(keep("lost", NULL, 0) && ended() == COPIES_FAILED);

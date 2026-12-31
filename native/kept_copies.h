@@ -157,14 +157,17 @@ void bloodcast_copies_wait(void) { for (int i = 0; i < 300 && atomic_load(&copie
 
 // Deletes them and their key. Returns 0 when the file cannot be deleted, and 2 while it is still being written or read.
 uint64_t bloodcast_copies_drop(const uint8_t *path, size_t len) {
-    char name[1024];
+    char name[1024], half[1040];
     if (!len || len >= sizeof name) return 0;
     memcpy(name, path, len);
     name[len] = 0;
+    snprintf(half, sizeof half, "%s.new", name);
     if (atomic_load(&copies_state) == COPIES_BUSY) return 2;
     atomic_store(&copies_state, COPIES_IDLE);
     copies_let_go();
-    if (unlink(name) != 0 && errno != ENOENT) return 0;
+    bool gone = unlink(name) == 0 || errno == ENOENT;
+    if (unlink(half) != 0 && errno != ENOENT) gone = false;
+    if (!gone) return 0;
     copies_forget_key();
     return 1;
 }
