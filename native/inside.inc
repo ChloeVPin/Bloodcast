@@ -1,5 +1,6 @@
 // The words inside files: plain texts are read each time, and those of documents, which take longer, are kept in a file.
 // Needs names.inc.
+#include "charset.h"
 #include <errno.h>
 #include <fcntl.h>
 #include <stdlib.h>
@@ -25,22 +26,54 @@ static bool says(const char *text, const Words *w) {
     return true;
 }
 
+static size_t put_letter(char *to, uint32_t u) {
+    if (!u || u > 0x10FFFF) return 0;
+    if (u < 0x80) return to[0] = (char)u, 1;
+    if (u < 0x800) return to[0] = (char)(0xC0 | u >> 6), to[1] = (char)(0x80 | (u & 63)), 2;
+    if (u < 0x10000) return to[0] = (char)(0xE0 | u >> 12), to[1] = (char)(0x80 | (u >> 6 & 63)), to[2] = (char)(0x80 | (u & 63)), 3;
+    return to[0] = (char)(0xF0 | u >> 18), to[1] = (char)(0x80 | (u >> 12 & 63)), to[2] = (char)(0x80 | (u >> 6 & 63)), to[3] = (char)(0x80 | (u & 63)), 4;
+}
+
+// 'l' and 'b' for UTF-16 with the little or the big end first, which often says so and otherwise has every other byte empty. 0 for any other text.
+static char wide_text(const uint8_t *c, size_t len) {
+    if (len >= 2 && c[0] + c[1] == 0xFF + 0xFE && c[0] != c[1]) return c[0] == 0xFF ? 'l' : 'b';
+    size_t pairs = len / 2, first = 0, second = 0;
+    for (size_t i = 0; i < pairs; i++) first += !c[2 * i], second += !c[2 * i + 1];
+    return second * 4 > pairs * 3 && first * 4 < pairs ? 'l' : first * 4 > pairs * 3 && second * 4 < pairs ? 'b' : 0;
+}
+
+// Puts what `from` says into `to` as UTF-8, as far as it fits. It is UTF-16 when `wide` says so, and Latin-1 otherwise.
+static void write_as_utf8(const uint8_t *from, size_t len, char wide, char *to, size_t cap) {
+    size_t n = 0, each = wide ? 2 : 1, low = wide == 'b';
+    for (size_t i = 0; i + each <= len && n + 5 < cap; i += each) {
+        uint32_t u = wide ? from[i + low] | (uint32_t)from[i + !low] << 8 : from[i];
+        if (u >> 10 == 0x36 && i + 4 <= len) i += 2, u = 0x10000 + ((u & 1023) << 10) + ((from[i + low] | (uint32_t)from[i + !low] << 8) & 1023);
+        if (u != 0xFEFF) n += put_letter(to + n, u);
+    }
+    to[n] = 0;
+}
+
 // Whether the text file at `path` has every word. `raw` and `folded` have room for the longest one that is read.
 static bool file_says(const char *path, const Words *w, char *raw, char *folded, struct stat *st) {
     int fd = open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC | O_NOATIME);
     if (fd < 0) fd = open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
     if (fd < 0) return false;
     size_t len = 0;
+    char wide = 0;
     if (fstat(fd, st) == 0 && S_ISREG(st->st_mode) && st->st_size <= INSIDE_MOST) {
         for (ssize_t n; len < INSIDE_MOST && (n = read(fd, raw + len, len ? INSIDE_MOST - len : 4096)) > 0;) {
+            if (!len) wide = wide_text((uint8_t *)raw, (size_t)n);
             // Only a text has no such byte, and most others have one at once.
-            if (memchr(raw + len, 0, (size_t)n)) { len = 0; break; }
+            if (!wide && memchr(raw + len, 0, (size_t)n)) { len = 0; break; }
             len += (size_t)n;
         }
     }
     close(fd);
     raw[len] = 0;
-    return len && (fold(raw, folded, INSIDE_MOST + 8), says(folded, w));
+    if (!len) return false;
+    if (wide || !is_utf8((uint8_t *)raw, len)) write_as_utf8((uint8_t *)raw, len, wide, folded, INSIDE_MOST), strcpy(raw, folded);
+    fold(raw + (strncmp(raw, "\xEF\xBB\xBF", 3) ? 0 : 3), folded, INSIDE_MOST + 8);
+    return says(folded, w);
 }
 
 // --- Documents
@@ -56,14 +89,6 @@ static const DocumentKind *document_kind(const char *name) {
     const char *dot = strrchr(name, '.');
     for (size_t i = 0; dot && i < sizeof all / sizeof *all; i++) if (!strcasecmp(dot, all[i].ending)) return &all[i];
     return NULL;
-}
-
-static size_t put_letter(char *to, uint32_t u) {
-    if (!u || u > 0x10FFFF) return 0;
-    if (u < 0x80) return to[0] = (char)u, 1;
-    if (u < 0x800) return to[0] = (char)(0xC0 | u >> 6), to[1] = (char)(0x80 | (u & 63)), 2;
-    if (u < 0x10000) return to[0] = (char)(0xE0 | u >> 12), to[1] = (char)(0x80 | (u >> 6 & 63)), to[2] = (char)(0x80 | (u & 63)), 3;
-    return to[0] = (char)(0xF0 | u >> 18), to[1] = (char)(0x80 | (u >> 12 & 63)), to[2] = (char)(0x80 | (u >> 6 & 63)), to[3] = (char)(0x80 | (u & 63)), 4;
 }
 
 // Whether a word can't go on behind the tag at `tag`. Word cuts one into pieces where its look changes.

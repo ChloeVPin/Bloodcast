@@ -3,8 +3,16 @@
 // Two of these can run at once.
 #define LIST_ENDING [NSString stringWithFormat:@".checked%d", getpid()]
 #include "../../native/mac/files_mac.m"
+#include <dlfcn.h>
 #include <libproc.h>
 #include <mach-o/dyld.h>
+
+static _Atomic double g_time_shift;
+CFAbsoluteTime CFAbsoluteTimeGetCurrent(void) {
+    static CFAbsoluteTime (*real)(void);
+    if (!real) real = dlsym(RTLD_NEXT, "CFAbsoluteTimeGetCurrent");
+    return (real ? real() : 0) + atomic_load(&g_time_shift);
+}
 
 static int g_bad;
 static bool g_woken;
@@ -43,6 +51,12 @@ static NSString *found_in(NSString *folder, NSString *query, char kind) {
     NSMutableArray<NSString *> *names = [NSMutableArray array];
     for (NSString *line in g_own ? find_listed(g_own, query, kind, @"home", kListed) : find_files(query, kind, @"home", kListed)) if ([line hasPrefix:[folder stringByAppendingString:@"/"]]) [names addObject:[[line componentsSeparatedByString:@"\t"][0] lastPathComponent]];
     // The disk may keep the marks apart from their letters.
+    return [names componentsJoinedByString:@"|"].precomposedStringWithCanonicalMapping;
+}
+
+static NSString *found_anywhere(NSString *folder, NSString *query, char kind) {
+    NSMutableArray<NSString *> *names = [NSMutableArray array];
+    for (NSString *line in find_listed(g_own, query, kind, @"mac", kListed)) if ([line hasPrefix:[folder stringByAppendingString:@"/"]]) [names addObject:[[line componentsSeparatedByString:@"\t"][0] lastPathComponent]];
     return [names componentsJoinedByString:@"|"].precomposedStringWithCanonicalMapping;
 }
 
@@ -102,6 +116,23 @@ static void check_list(NSString *folder) {
     expect(@"Greek and Russian", found_in(folder, @"zqκαφες елка", 0), @"zqκαφές ёлка.txt");
     expect(@"Korean and Japanese", found_in(folder, @"한국어 がっこう", 0), @"zq한국어 がっこう.txt");
     expect(@"what is nobody's", found_in(folder, @"zqnobody", 0), @"");
+    make(folder, @"Deep/est/Zqcafe\u0301 apart.txt", 0);
+    make(folder, @"Deep/est/zq中文 文件.txt", 0);
+    make(folder, @"Deep/est/zq日本語 ファイル.txt", 0);
+    make(folder, @"Deep/est/zq😀 emoji.txt", 0);
+    NSString *longname = [[@"" stringByPaddingToLength:230 withString:@"q" startingAtIndex:0] stringByAppendingString:@"zqlongname.txt"];
+    make(folder, [@"Deep/est/" stringByAppendingString:longname], 0);
+    make(folder, @"Deep/est/zqonly.", 0);
+    make(folder, @"Deep/est/.zqdotfile.txt", 0);
+    list_again(&l, folder);
+    expect(@"accent in one piece", found_in(folder, @"zqcafé apart", 0), @"Zqcafé apart.txt");
+    expect(@"accent apart", found_in(folder, @"zqcafe\u0301 apart", 0), @"Zqcafé apart.txt");
+    expect(@"Chinese", found_in(folder, @"zq中文 文件", 0), @"zq中文 文件.txt");
+    expect(@"Japanese", found_in(folder, @"zq日本語 ファイル", 0), @"zq日本語 ファイル.txt");
+    expect(@"emoji", found_in(folder, @"zq😀 emoji", 0), @"zq😀 emoji.txt");
+    expect(@"a very long name", found_in(folder, @"zqlongname", 0), longname);
+    expect(@"a name of an ending only", found_in(folder, @"zqonly", 0), @"zqonly.");
+    expect(@"a leading dot", found_in(folder, @"zqdotfile", 0), @"");
     save_list(&l, true);
     List back = saved_list(true);
     if (back.file_count != l.file_count || back.folder_count != l.folder_count || back.name_len != l.name_len || !back.name_len || memcmp(back.names, l.names, l.name_len) || memcmp(back.files, l.files, l.file_count * sizeof *l.files)) puts("FAIL  files: the list does not come back from the disk"), g_bad = 1;
@@ -163,6 +194,15 @@ static void check_answers(NSString *folder) {
     [NSFileManager.defaultManager removeItemAtPath:[folder stringByAppendingPathComponent:@"zqnew one.txt"] error:nil];
     expect(@"a file that is gone, still in the list", answer_to(@"zqnew", @""), @"");
     if (access(list_path(true).fileSystemRepresentation, F_OK)) puts("FAIL  files: the first list is not kept"), g_bad = 1;
+    let_list_age();
+    expect(@"before the clock went back", answer_to(@"zqclock", @""), @"");
+    wait_for_list();
+    make(folder, @"zqclock one.txt", 0);
+    dispatch_sync(search_queue(false), ^{ g_list_made -= 20; });
+    atomic_store(&g_time_shift, -3600);
+    NSString *clocked = answer_to(@"zqclock", @"zqclock one.txt");
+    atomic_store(&g_time_shift, 0);
+    expect(@"a file that came while the clock went back", clocked, @"zqclock one.txt");
     bloodcast_own_list(0);
     dispatch_sync(search_queue(false), ^{});
     if (!access(list_path(true).fileSystemRepresentation, F_OK) || g_list.folder_count) puts("FAIL  files: the list is not forgotten"), g_bad = 1;
@@ -183,6 +223,13 @@ static void write_to(NSString *folder, NSString *name, NSString *text, int days)
     make(folder, name, 0);
     [text writeToFile:[folder stringByAppendingPathComponent:name] atomically:NO encoding:NSUTF8StringEncoding error:nil];
     [NSFileManager.defaultManager setAttributes:@{ NSFileModificationDate: [NSDate dateWithTimeIntervalSinceNow:-86400.0 * days] } ofItemAtPath:[folder stringByAppendingPathComponent:name] error:nil];
+}
+
+static void write_bytes(NSString *folder, NSString *name, NSData *data, int days) {
+    make(folder, name, 0);
+    NSString *path = [folder stringByAppendingPathComponent:name];
+    [data writeToFile:path atomically:NO];
+    [NSFileManager.defaultManager setAttributes:@{ NSFileModificationDate: [NSDate dateWithTimeIntervalSinceNow:-86400.0 * days] } ofItemAtPath:path error:nil];
 }
 
 static void draw_pdf(NSString *path, NSArray<NSString *> *pages) {
@@ -239,6 +286,17 @@ static void check_inside(NSString *folder) {
     ran(@"/usr/bin/zip", @[@"-qrm", @"sheet.xlsx", @"xl"], in), ran(@"/usr/bin/zip", @[@"-qrm", @"slides.pptx", @"ppt"], in), ran(@"/usr/bin/zip", @[@"-qrm", @"book.epub", @"OEBPS"], in);
     draw_pdf([in stringByAppendingPathComponent:@"paper.pdf"], @[@"First page", @"A zqwalrus in the zqoffice, and an exam-\nple of zqfinancial offers"]);
     write_to(in, @"broken.pdf", @"%PDF-1.7 zqwalrus", 0);
+    NSMutableData *le = [NSMutableData dataWithBytes:"\xFF\xFE" length:2], *be = [NSMutableData dataWithBytes:"\xFE\xFF" length:2];
+    [le appendData:[@"zqle two café 今日は" dataUsingEncoding:NSUTF16LittleEndianStringEncoding]];
+    [be appendData:[@"zqbe two café 今日は" dataUsingEncoding:NSUTF16BigEndianStringEncoding]];
+    NSMutableData *bom8 = [NSMutableData dataWithBytes:"\xEF\xBB\xBF" length:3];
+    [bom8 appendData:[@"zqmark two café" dataUsingEncoding:NSUTF8StringEncoding]];
+    write_bytes(in, @"le.txt", le, 6);
+    write_bytes(in, @"be.txt", be, 7);
+    write_bytes(in, @"no.txt", [@"zqno two café" dataUsingEncoding:NSUTF16LittleEndianStringEncoding], 8);
+    write_bytes(in, @"bom.txt", bom8, 9);
+    write_bytes(in, @"latin.txt", [@"zqlatin two café" dataUsingEncoding:NSISOLatin1StringEncoding], 10);
+    write_bytes(in, @"bin.dat", [NSData dataWithBytes:"zqbin\0\0\0" length:8], 11);
     NSArray<NSString *> *all = @[@"word.docx", @"word.odt", @"word.rtf", @"word.doc", @"sheet.xlsx", @"slides.pptx", @"book.epub", @"paper.pdf"];
     for (NSUInteger i = 0; i < all.count; i++) [NSFileManager.defaultManager setAttributes:@{ NSFileModificationDate: [NSDate dateWithTimeIntervalSinceNow:-3600.0 * (i + 1)] } ofItemAtPath:[in stringByAppendingPathComponent:all[i]] error:nil];
     let_list_age();
@@ -250,6 +308,7 @@ static void check_inside(NSString *folder) {
     struct { NSString *query, *names; } asked[] = {
         { @"ZQWALRUS cafe", @"word.docx|word.odt|word.rtf|word.doc" }, { @"zqsecond line", @"word.docx|word.odt|word.rtf|word.doc" }, { @"zqcell r&d", @"sheet.xlsx" }, { @"zqslide", @"slides.pptx" }, { @"zqbook", @"book.epub" }, { @"zqstyle", @"" },
         { @"zqoffice", @"paper.pdf" }, { @"zqfinancial example", @"paper.pdf" }, { @"zqquoted", @"plain.txt" }, { @"猫", @"plain.txt" }, { @"zqnowhere", @"" },
+        { @"zqle café", @"le.txt" }, { @"zqle 今日", @"le.txt" }, { @"zqbe café", @"be.txt" }, { @"zqno café", @"no.txt" }, { @"zqmark café", @"bom.txt" }, { @"zqlatin café", @"latin.txt" }, { @"zqbin", @"" },
     };
     for (size_t i = 0; i < sizeof asked / sizeof *asked; i++) expect([@"inside files, asked for " stringByAppendingString:asked[i].query], says_it(asked[i].query, asked[i].names), asked[i].names);
     struct stat kept;
@@ -262,6 +321,33 @@ static void check_inside(NSString *folder) {
     if ([[NSData dataWithContentsOfFile:documents_path()] rangeOfData:[NSData dataWithBytes:"zqoffice" length:8] options:0 range:NSMakeRange(0, (NSUInteger)[NSFileManager.defaultManager attributesOfItemAtPath:documents_path() error:nil].fileSize)].length) puts("FAIL  files: what a document said is kept without it"), g_bad = 1;
     truncate(documents_path().fileSystemRepresentation, 40);
     expect(@"documents after the kept file broke", says_it(@"zqbook", @"book.epub"), @"book.epub");
+    NSString *lockfx = [in stringByAppendingPathComponent:@"lockfx"], *bombfx = [in stringByAppendingPathComponent:@"bombfx"];
+    write_to([lockfx stringByAppendingPathComponent:@"word"], @"document.xml", @"<w:document><w:p><w:r><w:t>zqlockedword</w:t></w:r></w:p></w:document>", 0);
+    ran(@"/usr/bin/zip", @[@"-q", @"-P", @"topsecret", [in stringByAppendingPathComponent:@"locked.docx"], @"word/document.xml"], lockfx);
+    [NSFileManager.defaultManager removeItemAtPath:lockfx error:nil];
+    NSMutableData *huge = [NSMutableData dataWithLength:18 * 1024 * 1024];
+    memset(huge.mutableBytes, 'z', huge.length);
+    memcpy(huge.mutableBytes, "zqbombword", 10);
+    write_to([bombfx stringByAppendingPathComponent:@"word"], @"document.xml", @"", 0);
+    [huge writeToFile:[bombfx stringByAppendingPathComponent:@"word/document.xml"] atomically:NO];
+    ran(@"/usr/bin/zip", @[@"-q", [in stringByAppendingPathComponent:@"bomb.docx"], @"word/document.xml"], bombfx);
+    [NSFileManager.defaultManager removeItemAtPath:bombfx error:nil];
+    NSDictionary *lockinfo = @{(__bridge NSString *)kCGPDFContextUserPassword: @"secret", (__bridge NSString *)kCGPDFContextOwnerPassword: @"owner"};
+    CGRect page = CGRectMake(0, 0, 600, 400);
+    CGContextRef locked = CGPDFContextCreateWithURL((__bridge CFURLRef)[NSURL fileURLWithPath:[in stringByAppendingPathComponent:@"locked.pdf"]], &page, (__bridge CFDictionaryRef)lockinfo);
+    CGPDFContextBeginPage(locked, NULL);
+    [NSGraphicsContext setCurrentContext:[NSGraphicsContext graphicsContextWithCGContext:locked flipped:NO]];
+    [@"zqlockedpdf" drawInRect:CGRectMake(40, 40, 520, 320) withAttributes:@{NSFontAttributeName: [NSFont fontWithName:@"Helvetica" size:14]}];
+    [NSGraphicsContext setCurrentContext:nil];
+    CGPDFContextEndPage(locked);
+    CGPDFContextClose(locked);
+    CGContextRelease(locked);
+    let_list_age();
+    expect(@"a locked document", says_it(@"zqlockedword", @""), @"");
+    expect(@"a locked PDF", says_it(@"zqlockedpdf", @""), @"");
+    expect(@"a zip bomb is bounded", says_it(@"zqbombword", @"bomb.docx"), @"bomb.docx");
+    pid_t kids[64];
+    if (proc_listchildpids(getpid(), kids, sizeof kids) > 0) puts("FAIL  files: a reader stays behind"), g_bad = 1;
     bloodcast_own_list(0);
     dispatch_sync(search_queue(false), ^{});
     if (!access(documents_path().fileSystemRepresentation, F_OK)) puts("FAIL  files: what documents say is not forgotten"), g_bad = 1;
@@ -328,6 +414,75 @@ static void check_found(NSString *folder) {
     if (![lines containsString:[NSString stringWithFormat:@"\n%@/Zqother.app\tShown Zqother\n", folder]] || bloodcast_apps_found(NULL, 0)) puts("FAIL  files: the list of apps is not handed over once"), g_bad = 1;
 }
 
+static void check_own_more(void) {
+    char made[64];
+    snprintf(made, sizeof made, "/tmp/bloodcast-own.XXXXXX");
+    if (!mkdtemp(made)) { puts("FAIL  files: no temp folder for the own list"); g_bad = 1; return; }
+    NSString *root = @(made);
+    NSFileManager *files = NSFileManager.defaultManager;
+    NSString *many = [root stringByAppendingPathComponent:@"many"];
+    [files createDirectoryAtPath:many withIntermediateDirectories:YES attributes:nil error:nil];
+    for (int i = 0; i < 1500; i++) {
+        char name[64];
+        snprintf(name, sizeof name, "zqthousand %04d.txt", i);
+        [@"" writeToFile:[many stringByAppendingPathComponent:@(name)] atomically:NO encoding:NSUTF8StringEncoding error:nil];
+    }
+    NSString *deep = root;
+    for (int i = 0; i < 200; i++) deep = [deep stringByAppendingPathComponent:(i & 1) ? @"d" : @"e"];
+    [files createDirectoryAtPath:deep withIntermediateDirectories:YES attributes:nil error:nil];
+    [@"x" writeToFile:[deep stringByAppendingPathComponent:@"zqdeepbottom.txt"] atomically:NO encoding:NSUTF8StringEncoding error:nil];
+    char one[PATH_MAX], two[PATH_MAX];
+    snprintf(one, sizeof one, "%s/loopdir", root.fileSystemRepresentation);
+    mkdir(one, 0700);
+    snprintf(two, sizeof two, "%s/loopdir/back", root.fileSystemRepresentation);
+    symlink("..", two);
+    snprintf(two, sizeof two, "%s/loopfile", root.fileSystemRepresentation);
+    symlink("loopfile", two);
+    snprintf(one, sizeof one, "%s/noperm", root.fileSystemRepresentation);
+    mkdir(one, 0700);
+    snprintf(two, sizeof two, "%s/noperm/zqnopermfile.txt", root.fileSystemRepresentation);
+    [@"x" writeToFile:@(two) atomically:NO encoding:NSUTF8StringEncoding error:nil];
+    chmod(one, 000);
+    NSString *churn = [root stringByAppendingPathComponent:@"churn"];
+    [files createDirectoryAtPath:churn withIntermediateDirectories:YES attributes:nil error:nil];
+    for (int i = 0; i < 100; i++) {
+        char name[64];
+        snprintf(name, sizeof name, "base %03d.txt", i);
+        [@"" writeToFile:[churn stringByAppendingPathComponent:@(name)] atomically:NO encoding:NSUTF8StringEncoding error:nil];
+    }
+    List l = {};
+    g_list_top = root.fileSystemRepresentation;
+    g_own = &l;
+    list_again(&l, root);
+    expect(@"thousands in one folder", found_anywhere(root, @"zqthousand 1499", 0), @"zqthousand 1499.txt");
+    expect(@"two hundred folders deep", found_anywhere(root, @"zqdeepbottom", 0), @"zqdeepbottom.txt");
+    expect(@"a folder that can't be read", found_anywhere(root, @"zqnopermfile", 0), @"");
+    if (l.folder_count < 200 || !is_sound(&l)) puts("FAIL  files: the list with loops and depth is not whole"), g_bad = 1;
+    __block _Atomic int stop = 0;
+    dispatch_group_t group = dispatch_group_create();
+    dispatch_group_async(group, dispatch_get_global_queue(0, 0), ^{
+        for (int i = 0; !atomic_load(&stop); i++) {
+            char a[64], b[64];
+            snprintf(a, sizeof a, "churn-%d.txt", i % 60);
+            snprintf(b, sizeof b, "moved-%d.txt", i % 60);
+            NSString *pa = [churn stringByAppendingPathComponent:@(a)], *pb = [churn stringByAppendingPathComponent:@(b)];
+            [@"" writeToFile:pa atomically:NO encoding:NSUTF8StringEncoding error:nil];
+            [files moveItemAtPath:pa toPath:pb error:nil];
+            if (i % 3 == 0) [files removeItemAtPath:pb error:nil];
+        }
+    });
+    for (int r = 0; r < 3; r++) {
+        list_again(&l, root);
+        if (!is_sound(&l)) puts("FAIL  files: the list is broken while files change"), g_bad = 1;
+    }
+    atomic_store(&stop, 1);
+    dispatch_group_wait(group, DISPATCH_TIME_FOREVER);
+    drop_list(&l);
+    g_own = NULL;
+    chmod(one, 0700);
+    [files removeItemAtPath:root error:nil];
+}
+
 int main(void) {
     if (bloodcast_reader()) return 0;
     @autoreleasepool {
@@ -352,6 +507,7 @@ int main(void) {
             check_found(@(made));
             [NSFileManager.defaultManager removeItemAtPath:@(made) error:nil];
         }
+        check_own_more();
         if (!g_bad) puts("ok    files");
         return g_bad;
     }
