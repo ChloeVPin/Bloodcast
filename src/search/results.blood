@@ -245,15 +245,19 @@ priv fn ready(typed: str) -> str {
     one_line(p, p.len())
 }
 
+/// An app is also known by its path alone, which saves thousands of texts at every letter.
+priv fn keys_of(key: str) -> Vec<str> { if key.starts_with("app:") { [key.clone(), key[4u64..key.len()].clone()] } else { [key.clone()] } }
+
 /// Get `query` ready to match.
 priv fn search_for(s: State, query: str) -> Search {
     let f = Search { q: ready(query), heats: Map.new<str, f64>(), aliases: Map.new<str, str>() }
-    for h in s.habits { f.heats.insert(h.key.clone(), h.heat_at(s.now)) }
+    for h in s.habits { for key in keys_of(h.key) { f.heats.insert(key.clone(), h.heat_at(s.now)) } }
     for b in s.bindings {
         let alias = ready(b.alias)
-        if alias.len() > 0u64 && find_ci(f.q, alias, 0u64) == .Some(0u64) { f.aliases.insert(b.target.clone(), alias.clone()) }
+        if alias.len() > 0u64 && find_ci(f.q, alias, 0u64) == .Some(0u64) { for key in keys_of(b.target) { f.aliases.insert(key.clone(), alias.clone()) } }
     }
     f.learned = learned_key(s, f.q)
+    if f.learned.starts_with("app:") { f.learned = f.learned[4u64..].clone() }
     f
 }
 
@@ -323,7 +327,7 @@ fn add_apps(mut out: Vec<ResultItem>, s: State, f: Search, every: bool) {
         if (s.apps[i].letters & wanted) != wanted && s.apps[i].letters != 0u64 { continue }
         let sc = if typed { app_score(f, s, s.apps[i]) } else { 0 }
         if typed && sc <= 0 && f.aliases.len() == 0u64 { continue }
-        if rank(f, sc, if s.apps[i].far { FAR_APP } else { 0 }, "app:${s.apps[i].path}") is .Some(score) { fits.push((score, i, 0u64)) }
+        if rank(f, sc, if s.apps[i].far { FAR_APP } else { 0 }, s.apps[i].path) is .Some(score) { fits.push((score, i, 0u64)) }
     }
     if typed && !every { keep_best(mut fits, MOST_FITTING) }
     for (score, i, _) in fits {
