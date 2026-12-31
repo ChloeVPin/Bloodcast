@@ -139,7 +139,7 @@ test "every name in the lists is one that Bloodcast knows" {
         assert ["g", "kg", "seconds", "hours", "cm", "m", "ml", "l", "cm²", "celsius", "km/h", "fahrenheit", "mph"].any(|to| answer("2 $unit to $to", moment_of(State {})) is .Some(_))
     }
     for pair in MONEY.split(",") { assert "\n$MONEY_NAMES".contains("\n${std.text.ascii_upper_str(english(pair))}|") }
-    for pair in LANGUAGES_SAID.split(",") { assert " $LANGUAGES".contains(" ${english(pair)}=") }
+    for pair in LANGUAGES_SAID.split(",") { assert "|$LANGUAGES".contains("|${english(pair)}=") }
     // The same place in both texts.
     let n: u64 = 0
     for c in WRITTEN_ALSO.chars() {

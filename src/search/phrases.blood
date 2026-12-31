@@ -2,12 +2,17 @@
 namespace bloodcast
 
 /// They say to do what a row does anyway. Longer ones go before those they begin with.
-priv const DO_WORDS: str = "open|launch|start|run|go to|show me|show|turn on|turn off|turn|switch on|switch off|switch to|switch|toggle|enable|disable"
-priv const DO_TAILS: str = "app|on|off|please"
+priv const DO_WORDS: str = "open|launch|start|run|go to|show me|show|turn on|turn|switch on|switch to|switch|toggle|enable|increase|decrease|put"
+priv const DO_TAILS: str = "app|application|browser|on|off|up|down|enable|disable"
 /// Of those, the ones that change something: a switch is meant then, and not its settings.
-priv const CHANGE_WORDS: str = "turn on|turn off|turn|switch on|switch off|toggle|enable|disable"
+priv const CHANGE_WORDS: str = "turn on|turn|switch on|toggle|enable"
+priv const OFF_WORDS: str = "turn off|switch off|shut off|disable|deactivate"
+priv const IDLE_WORDS: str = "the|my|this|now|please"
+/// Before or behind the name of a page of the system's settings, and before what one goes there for.
+priv const PAGE_WORDS: str = "settings|setting|preferences|preference|prefs|panel"
+priv const PAGE_LEADS: str = "change|add|set up|adjust"
 /// They say nothing about what to look for: `new file`, `close window`, `kill all`.
-priv const VAGUE_WORDS: str = "new|open|close|all|the|a|my|this|next|last|other|show|hide"
+priv const VAGUE_WORDS: str = "new|open|close|all|the|a|my|this|next|last|other|show|hide|app|application|browser"
 priv const QUIT_WORDS: str = "force quit|force close|quit|close|exit|kill"
 priv const HIDE_WORDS: str = "hide|minimize|minimise"
 priv const RESTART_WORDS: str = "quit and reopen|restart|relaunch|reopen"
@@ -31,6 +36,13 @@ priv const PLACES: Vec<(Mode, str, str)> = [
 
 priv fn said_words(typed: str) -> Vec<str> { [w.clone() for w in typed.split(" ") if w.len() > 0u64] }
 
+/// `word` without the marks behind it: `volume: 30`, `lock now!`
+fn word_alone(word: str) -> str {
+    let end = word.len()
+    while end > 1u64 && (word.byte(end - 1u64) == 33u8 || word.byte(end - 1u64) == 58u8 || word.byte(end - 1u64) == 63u8) { end -= 1u64 }
+    word[..end].clone()
+}
+
 /// How many of `words` from `from` on are one of `phrases`, which are apart by `|`.
 priv fn led_by(words: Vec<str>, from: u64, phrases: str) -> u64 {
     for p in phrases.split("|") {
@@ -42,38 +54,81 @@ priv fn led_by(words: Vec<str>, from: u64, phrases: str) -> u64 {
     0u64
 }
 
-/// What is looked for in `open safari`, `notes app` and `turn wifi off`.
-pub fn bare_name(typed: str) -> Option<str> {
-    let words = said_words(typed)
+/// The words of `typed` that say something: `lock mac` for `please lock my mac now!`
+fn telling_words(typed: str) -> Vec<str> {
+    let words = [word_alone(w) for w in said_words(typed)]
+    let from = led_by(words, 0u64, "can you|could you")
+    [w.clone() for w in words[from..] if !among(w, IDLE_WORDS)]
+}
+
+/// What a small sentence says to do with what it names.
+pub struct Order {
+    pub name: str
+    pub off: bool
+    pub changes: bool
+}
+
+/// The order in `open safari`, `notes app`, `turn wifi off` and `lock my mac`.
+pub fn order_in(typed: str) -> Option<Order> {
+    let words = telling_words(typed)
     let n = words.len()
-    let from = led_by(words, 0u64, DO_WORDS)
+    let off = led_by(words, 0u64, OFF_WORDS)
+    let from = if off > 0u64 { off } else { led_by(words, 0u64, DO_WORDS) }
     let to = if n > from + 1u64 && among(words[n - 1u64], DO_TAILS) { n - 1u64 } else { n }
-    if to - from == n || from >= to { .None } else { .Some(joined_words(words, from, to)) }
+    if from >= to || to - from == said_words(typed).len() || (to == from + 1u64 && among(words[from], VAGUE_WORDS)) { return .None }
+    let tail = if to < n { words[to].clone() } else { "" }
+    .Some(Order { name: joined_words(words, from, to), off: off > 0u64 || among(tail, "off|disable"), changes: led_by(words, 0u64, CHANGE_WORDS) > 0u64 || among(tail, "on|off|enable|disable") })
 }
 
-/// Whether `typed`, which has a `bare_name`, asks to change something.
-pub fn asks_change(typed: str) -> bool {
-    let words = said_words(typed)
-    led_by(words, 0u64, CHANGE_WORDS) > 0u64 || among(words[words.len() - 1u64], "on|off")
+/// What the page of the settings is called that `typed` asks for: `wifi` for `wifi settings`, and with `loosely` for `change wifi`.
+fn page_in(typed: str, loosely: bool) -> str {
+    let words = telling_words(typed)
+    let n = words.len()
+    // Date and Time
+    if loosely && n == 3u64 && among(words[1], "and") { return joined_words(words, 0u64, n) }
+    let from = led_by(words, 0u64, "open|show|go to")
+    let lead = led_by(words, from, if loosely { PAGE_LEADS } else { PAGE_WORDS })
+    let to = if n > 0u64 && among(words[n - 1u64], PAGE_WORDS) { n - 1u64 } else { n }
+    if from + lead >= to || (lead == 0u64 && to == n) { "" } else { joined_words(words, from + lead, to) }
 }
 
-/// `volume 30`, `set volume to 30%`
+/// `calendar` for `calendar app`, or `""`.
+fn app_in(typed: str) -> str {
+    let words = telling_words(typed)
+    let n = words.len()
+    let from = led_by(words, 0u64, "open|launch|start")
+    if n > from + 1u64 && among(words[n - 1u64], "app|application") { joined_words(words, from, n - 1u64) } else { "" }
+}
+
+/// `volume 30`, `set volume to 30%`, `max volume`
 priv fn asked_volume(words: Vec<str>) -> Option<i64> {
-    let said: Vec<str> = [w.clone() for w in words if !among(w, "set|turn|the|to|at|percent|%")]
-    if said.len() != 2u64 || !among(said[0], "volume|vol|sound") { return .None }
-    let n = plain_number(said[1].replace("%", ""))?
+    let to = words.any(|w| among(w, "to|at"))
+    let named = false
+    let said: Vec<str> = []
+    for w in words {
+        let word = word_alone(w)
+        if among(word, "volume|vol|sound") { named = true } else if !among(word, "set|turn|change|put|to|at|percent|%") && !(to && among(word, "up|down")) { said.push(word.clone()) }
+    }
+    if !named || said.len() != 1u64 { return .None }
+    if among(said[0], "max|maximum|full") { return .Some(100) }
+    if among(said[0], "half") { return .Some(50) }
+    if among(said[0], "min|minimum") { return .Some(0) }
+    let n = plain_number(said[0].replace("%", ""))?
     if n <= 100 { .Some(n) } else { .None }
 }
 
 /// Put the volume that `typed` says in the place of the few that are always there.
 pub fn add_volume(mut out: Vec<ResultItem>, typed: str) {
-    let .Some(n) = asked_volume(said_words(typed)) else { return }
+    let .Some(n) = asked_volume(telling_words(typed)) else { return }
     let level = n.to_u64()
     out.retain(|r| !(r.action is .Carry(.Volume(v))) || v == level)
     if !out.any(|r| r.action is .Carry(.Volume(_))) { out.push(ResultItem { kind: .System, title: "Set Volume to $level%", payload: "volume", action: .Carry(.Volume(level)), score: MEANT }) }
 }
 
 priv const AWAKE_WORDS: str = "keep awake|keep me awake|keep it awake|keep my mac awake|keep the mac awake|keep the computer awake|keep my computer awake|stay awake|caffeinate|caffeine|coffee|prevent sleep|no sleep"
+
+/// `caffeinate off`, `turn off keep awake`
+fn ends_awake(typed: str) -> bool { if order_in(typed) is .Some(o) { o.off && among(o.name, AWAKE_WORDS) } else { false } }
 
 /// `keep awake for 45 min`, `caffeinate until 6pm`: for as long as `typed` says, up to a day.
 pub fn add_awake(mut out: Vec<ResultItem>, s: State, typed: str) {

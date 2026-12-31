@@ -4,7 +4,7 @@ namespace bloodcast
 
 /// What asks for a way to write something: before the text, and after it behind `in`, `to` or `as`.
 priv const WAYS: Vec<(Recast, str, str)> = [
-    (.FromBase64, "decode base64|base64 decode|decode from base64|from base64", "")
+    (.FromBase64, "decode base64|base64 decode|decode from base64|from base64|base64 to text|base64 to string", "from base64|text")
     (.Base64, "encode base64|base64 encode|base64", "base64")
     (.UrlDecoded, "url decode|urldecode|decode url", "")
     (.UrlEncoded, "url encode|urlencode|encode url|percent encode", "url encoding")
@@ -44,7 +44,12 @@ priv fn asked_way(typed: str) -> Option<(Recast, str)> {
         }
         for tail in w.2.split("|") {
             let long = tail.split(" ").len()
-            if tail.len() > 0u64 && n > long + 1u64 && among(words[n - long - 1u64], "in|to|as") && led_by(words, n - long, tail) > 0u64 { return .Some((w.0, inner_text(typed, 0u64, long + 1u64))) }
+            if tail.len() > 0u64 && n > long && led_by(words, n - long, tail) > 0u64 {
+                let joined = among(words[n - long - 1u64], "in|to|as")
+                if joined && n == long + 1u64 { continue }
+                // Hello world uppercase
+                if joined || tail.contains("case") || tail.starts_with("from ") { return .Some((w.0, inner_text(typed, 0u64, if joined { long + 1u64 } else { long }))) }
+            }
         }
     }
     .None
@@ -61,7 +66,7 @@ pub fn text_answer(typed: str) -> Option<Answer> {
     if typed.len() > MAX_TURNED { return .None }
     if asked_way(typed) is .Some((way, text)) { return way.of(text).map { move t => Answer { text: t, note: way.label() } } }
     let words = said_words(typed)
-    let lead = led_by(words, 0u64, "length of|how long is the word|count characters in|character count of|characters in|word count of|count words in")
+    let lead = led_by(words, 0u64, "length of|how long is the word|count characters in|character count of|characters in|how many characters in|how many letters in|count letters in|word count of|count words in|how many words in|count words")
     if lead > 0u64 && lead < words.len() {
         let text = inner_text(typed, lead, 0u64)
         let signs = std.text.grapheme_count(text).to_i64()

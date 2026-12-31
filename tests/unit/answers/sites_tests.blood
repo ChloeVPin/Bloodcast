@@ -24,3 +24,15 @@ test "a text is translated in the browser" {
     assert sought_on("translate hello to").starts_with("Translate “hello” https") && sought_on("translate hello to ger").starts_with("Translate “hello” to German https") && sought_on("translate welcome to germany").starts_with("Translate “welcome to germany” https")
     assert sought_on("translate hola") == "Translate “hola” https://translate.google.com/?sl=auto&op=translate&text=hola" && sought_on("translate back to back").starts_with("Translate “back to back” https")
 }
+
+test "a language is no part of the text" {
+    for q in ["translate to german guten tag", "translate guten tag to de", "how do you say guten tag in german", "guten tag in german", "translate \"guten tag\" to german"] { assert sought_on(q) == "Translate “guten tag” to German https://translate.google.com/?sl=auto&tl=de&op=translate&text=guten%20tag" }
+    for q in ["translate from german to english guten tag", "translate guten tag from german to english", "translate guten tag to english from german"] { assert sought_on(q) == "Translate “guten tag” to English https://translate.google.com/?sl=de&tl=en&op=translate&text=guten%20tag" }
+    assert sought_on("translate hello to brazilian portuguese").contains("&tl=pt-BR&") && sought_on("translate hello from french").contains("?sl=fr&op=") && sought_on("google translate hello").starts_with("Translate “hello” https")
+}
+
+test "a website is opened by its name" {
+    assert sought_on("google docs") == "Google Docs https://docs.google.com/document/" && sought_on("open youtube music") == "YouTube Music https://music.youtube.com/" && sought_on("open youtube") == "YouTube https://www.youtube.com/" && sought_on("go to github.com") == "github.com https://github.com"
+    assert sought_on("open maps") == "Maps /m" && sought_on("cats youtube").starts_with("Search YouTube for “cats”") && sought_on("youtube: cats").starts_with("Search YouTube for “cats”")
+    assert sought_on("map of cluj") == "Find “cluj” in Maps maps://?q=cluj" && sought_on("directions from cluj to sibiu") == "Find “cluj to sibiu” in Maps maps://?saddr=cluj&daddr=sibiu"
+}

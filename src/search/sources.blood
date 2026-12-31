@@ -204,19 +204,19 @@ pub fn builtin_system(os: Os, desk: Desk) -> Vec<SystemEntry> {
 
 /// What else people call the system actions, wherever they come from.
 priv const ACTION_WORDS: str = "Toggle Mute|Unmute Volume Sound Audio Silence
-Volume Up|Louder Sound Audio
-Volume Down|Quieter Lower Sound Audio
+Volume Up|Louder Sound Audio, Increase Raise
+Volume Down|Quieter Lower Sound Audio, Decrease Reduce
 Toggle Microphone|Mute Unmute Mic
-Play or Pause|Resume Stop Music Song Media Video
+Play or Pause|Resume Stop Music Song Media Video, Turn Off Music
 Next Track|Skip Song Music Media
 Previous Track|Last Song Back Music Media
 Clear Clipboard History|Delete Copies, Erase Empty Clipboard
-Quit Bloodcast|Exit Close
+Quit Bloodcast|Exit, Close
 Hide All Other Apps|Hide Others
 Quit All Other Apps|Quit Others, Close All
 Quit All Apps|Close All
-Lock Screen|Screen Lock, Mac Computer
-Sleep|Suspend Standby, Mac Computer
+Lock Screen|Screen Lock, Mac Computer PC Laptop
+Sleep|Suspend Standby, Mac Computer PC Laptop
 Sleep Displays|Turn Off Screen Monitor
 Start Screen Saver|Screensaver
 Toggle Dark Mode|Light Mode, Night Mode, Appearance Theme
@@ -226,10 +226,10 @@ Toggle Hidden Files|Show Hide Invisible Dot Files, Finder
 Show Desktop|Hide Windows
 Eject All Disks|Unmount Drives USB
 Open Trash|Bin, Recycle Bin
-Empty Trash|Bin, Recycle Bin
+Empty Trash|Bin, Recycle Bin, Clear Trash
 Log Out|Sign Out, Signout, Logoff
-Restart|Reboot, Mac Computer
-Shut Down|Power Off, Poweroff, Turn Off, Mac Computer"
+Restart|Reboot, Mac Computer PC Laptop
+Shut Down|Power Off, Poweroff, Shutdown Mac Computer, Turn Off Mac, Turn Off Computer, Turn Off PC, Turn Off Laptop"
 
 /// What `table` has for `name`: lines of a name, a bar and the other words for it.
 pub fn also_called(table: str, name: str) -> str {

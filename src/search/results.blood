@@ -372,13 +372,13 @@ priv fn command_words(kind: str) -> str {
     match kind {
         "clipboard" => "Bloodcast, Paste Copy Copied Pasteboard"
         "screenshots" => "Bloodcast, Screen Captures"
-        "apps" => "Bloodcast, Applications Programs, Launchpad, App Library Drawer Grid"
+        "apps" => "Bloodcast, Applications Programs, Launchpad, App Library Drawer Grid, Show All Apps, Show Apps"
         "emoji" => "Bloodcast, Smileys, Special Characters, Unicode"
         "windows" => "Bloodcast, Switch Windows"
         "menus" => "Bloodcast, Menu Bar"
         "bookmarks" => "Bloodcast, Favorites"
         "events" => "Bloodcast, Calendar Agenda Schedule, Meetings Appointments, Next Event Meeting"
-        "projects" => "Repositories Repos Workspaces Folders, Code Editor IDE, VS Code Cursor IntelliJ JetBrains"
+        "projects" => "Repositories Repos Workspaces Folders, Code Editor IDE, Cursor IntelliJ JetBrains"
         "processes" => "Kill Force Quit Stop Activity Task Manager, CPU Memory RAM Usage, Listening Ports"
         "downloads" => "Newest Recent Last Download, Files"
         "command" => "Terminal, Shell, Console Prompt, Command Line, Execute Script, Bash Zsh Cmd >"
@@ -572,19 +572,66 @@ fn add_fallbacks(mut out: Vec<ResultItem>, s: State, q: str) {
     if s.os is .Mac && meant.len() == 0u64 && is_word(q) { add(mut out, look_up) }
 }
 
+/// Add what `o` names, and tell which words found it. What can't be turned off isn't offered for that.
+priv fn add_ordered(mut out: Vec<ResultItem>, s: State, o: Order, has_side: bool) -> Search {
+    let f = search_for(s, if eq_ci(o.name, "sleep") { "no sleep" } else { "turn off ${o.name}" })
+    if o.off && !has_side {
+        add_all(mut out, s, f, false)
+        out.retain(|r| r.score >= SCATTERED && !(r.kind is .App))
+        if out.len() > 0u64 { return f }
+    }
+    f = search_for(s, o.name)
+    add_all(mut out, s, f, false)
+    let fits = out.any(|r| r.score >= SCATTERED)
+    drop_scattered(mut out, fits)
+    if o.off || has_side { out.retain(|r| !(r.kind is .System) && !(o.off && r.kind is .App)) }
+    if o.changes { for r in mut out { if r.kind is .System { r.score += MEANT } } }
+    f
+}
+
+/// Add the pages of the settings that are called `name`, before what else has these words.
+priv fn add_pages(mut out: Vec<ResultItem>, s: State, name: str) {
+    if name.len() == 0u64 || !s.prefs.panes { return }
+    let pages: Vec<ResultItem> = []
+    add_settings(mut pages, s, search_for(s, name.replace(" and ", " & ")))
+    put_first(mut out, s, pages)
+}
+
+priv fn add_named_apps(mut out: Vec<ResultItem>, s: State, name: str) {
+    if name.len() == 0u64 { return }
+    let apps: Vec<ResultItem> = []
+    add_apps(mut apps, s, search_for(s, name))
+    put_first(mut out, s, apps)
+}
+
+/// Put those of `rows` that fit before everything that was only found by the way.
+priv fn put_first(mut out: Vec<ResultItem>, s: State, rows: Vec<ResultItem>) {
+    // The settings stand a little behind an app of that name.
+    let least = if rows.any(|r| r.score >= MEANT - 25) { MEANT - 25 } else { SCATTERED }
+    for r in rows {
+        if r.score < least || s.hidden.contains(r.key) { continue }
+        out.retain(|o| o.key != r.key)
+        let row = r.clone()
+        row.score += MEANT
+        out.push(move row)
+    }
+}
+
 fn is_defining(q: str) -> bool { defined_word(q).len() > 0u64 }
 
 /// The word that `q` asks the meaning of: `serendipity` for `define serendipity`, or `""`.
 priv fn defined_word(q: str) -> str {
-    let words: Vec<str> = [w.clone() for w in q.split(" ") if w.len() > 0u64]
-    for ask in ["define", "definition of", "meaning of", "synonym of", "synonyms of", "synonym for", "synonyms for", "synonym", "synonyms", "antonym of", "antonym", "antonyms of", "opposite of", "thesaurus", "spelling of", "spell", "dictionary"] {
+    let words: Vec<str> = [word_alone(w) for w in q.split(" ") if w.len() > 0u64]
+    for ask in ["define", "definition of", "meaning of", "synonym of", "synonyms of", "synonym for", "synonyms for", "synonym", "synonyms", "antonym of", "antonym", "antonyms of", "opposite of", "thesaurus", "spelling of", "how to spell", "how do you spell", "spell", "dictionary"] {
         let n = ask.split(" ").len()
         // An idiom may have a few words.
         if words.len() <= n || words.len() > n + 4u64 { continue }
         if eq_ci(std.text.join([words[i].clone() for i in 0..n], " "), ask) { return std.text.join([words[i].clone() for i in n..words.len()], " ") }
     }
+    let n = words.len()
+    if n > 3u64 && eq_ci(words[0], "what") && among(words[1], "does|do") && among(words[n - 1u64], "mean") { return joined_words(words, 2u64, n - 1u64) }
     // serendipity meaning
-    if words.len() == 2u64 && (eq_ci(words[1], "meaning") || eq_ci(words[1], "definition")) { words[0].clone() } else { "" }
+    if n == 2u64 && among(words[1], "meaning|definition|synonym|synonyms|antonym|antonyms") { words[0].clone() } else { "" }
 }
 
 /// Whether `q` is a single word, which a dictionary may have.
@@ -778,20 +825,23 @@ pub fn rebuild(mut s: State) {
                 add_ports(mut out, typed, MEANT)
                 add_hosts(mut out, s, typed, MEANT)
                 add_awake(mut out, s, typed)
+                // Coffee has an "off" in it.
+                if ends_awake(typed) { out.retain(|r| !(r.action is .Carry(.KeepAwake(_)))) }
                 // What is only told by the way leaves room for the rest: Tokyo is a tower among the emoji too.
                 let told = if row is .Some(r) { r.score == SCATTERED && r.kind is .Calculator } else { false }
                 let found = out.len() > 0u64 || timers.any(|t| t.score >= MEANT) || choices.len() > 0u64 || (row is .Some(_) && !told) || s.meaning.wanted || s.meaning.found.len() > 0u64
                 if !found {
-                    add_asked(mut out, s, typed)
-                    if out.len() == 0u64 { if bare_name(typed) is .Some(name) {
-                        f = search_for(s, name)
-                        add_all(mut out, s, f, false)
-                        if asks_change(typed) { for r in mut out { if r.kind is .System { r.score += MEANT } } }
-                    } }
+                    add_product(mut out, typed)
+                    if out.len() == 0u64 { add_asked(mut out, s, typed) }
+                    if out.len() == 0u64 { if order_in(typed) is .Some(o) { f = add_ordered(mut out, s, o, asked_state(asked) is .Some(_)) } }
+                    if out.len() == 0u64 { add_pages(mut out, s, page_in(typed, true)) }
+                    if out.len() == 0u64 { add_opened_site(mut out, typed) }
                     if out.len() == 0u64 { add_site(mut out, s, asked) }
                     if out.len() == 0u64 { add_emoji_offer(mut out, s, typed, if told { SCATTERED - 1 } else { MEANT - 1 }) }
                 }
-                add_state(mut out, s, asked)
+                add_state(mut out, s, asked, if found { MEANT } else { SUM_SCORE })
+                add_pages(mut out, s, page_in(typed, false))
+                add_named_apps(mut out, s, app_in(typed))
                 if s.prefs.panes { add_places(mut out, s, f, sure) }
                 if !found && !told && timers.len() == 0u64 && out.len() == 0u64 {
                     f = search_for(s, typed)

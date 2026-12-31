@@ -7,11 +7,13 @@ test "a text is turned into another one while it is typed" {
     assert turned("base64 hello") == "aGVsbG8= | Base64" && turned("hello to base64") == "aGVsbG8= | Base64" && turned("decode base64 aGVsbG8=") == "hello | Decoded Base64" && turned("base64 decode aGVsbG8=") == "hello | Decoded Base64"
     assert turned("url encode a b&c") == "a%20b%26c | URL-Encoded" && turned("url decode a%20b") == "a b | URL-Decoded"
     assert turned("max window size in snake case") == "max_window_size | snake_case" && turned("camel case max window size") == "maxWindowSize | camelCase" && turned("slug Hello World") == "hello-world | kebab-case" && turned("title case the end") == "The End | Title Case"
+    for q in ["base64 to text aGVsbG8=", "aGVsbG8= from base64", "aGVsbG8= to text"] { assert turned(q) == "hello | Decoded Base64" }
+    assert turned("hello world uppercase") == "HELLO WORLD | UPPERCASE" && turned("hello world caps") == "-"
     for q in ["", "uppercase", "base64", "uppercase ABC", "hello in", "in uppercase", "lower the volume", "decode base64 ???", "a slug"] { assert turned(q) == "-" }
 }
 
 test "a text is counted" {
-    assert turned("length of hello") == "5 characters | 1 word" && turned("count words in to be or not") == "12 characters | 4 words" && turned("length of 👩‍👧é") == "2 characters | 1 word"
+    assert turned("length of hello") == "5 characters | 1 word" && turned("count words in to be or not") == "12 characters | 4 words" && turned("how many letters in hello") == "5 characters | 1 word" && turned("count words to be") == "5 characters | 2 words" && turned("length of 👩‍👧é") == "2 characters | 1 word"
 }
 
 test "text to fill a page with" {

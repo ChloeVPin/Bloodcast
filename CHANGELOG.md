@@ -5,6 +5,9 @@
 - **Your files before the web.** When a file or folder is called what you type, it comes first and Return opens it. Return waits a moment for the files, so fast typing no longer ends up on the web
 - **Two letters are enough** for a file that is called just that, such as `cv`
 - The keyboard goes to Bloodcast even while a message of macOS is in front, such as one that an app quit unexpectedly
+- **Say it your way.** `turn off sound`, `switch to light mode`, `lock my mac now`, `max volume` and `please open safari` do what they say, and `disable sleep` no longer offers to put the Mac to sleep
+- Every page of System Settings is found with the word settings, such as `wifi settings`
+- `google docs`, `open youtube` and `cats youtube` go to the website, and `translate to german hello` knows what is the language and what is the text, in 12 more languages
 
 ## 0.1.5
 
