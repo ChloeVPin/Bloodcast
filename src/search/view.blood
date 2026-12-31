@@ -567,7 +567,7 @@ priv fn draw_foot(s: State, mut v: ui.View<Msg>, k: Inks, open: f32) {
         v.row("footer", ui.Box { w: .Fill, h: .Fixed { pt: FOOTER_H }, align: .Center, style: v.style(ui.Style { opacity: covered(open) }), pad: ui.Insets { left: EDGE, right: EDGE } }) { mut v =>
             if s.status.len() > 0u64 {
                 v.row("say", ui.Box { w: .Hug, h: .Fixed { pt: PILL_H }, align: .Center, style: pill_st }) { mut v =>
-                    words(mut v, "words", fit(mut v, said_status(s), word_font, 580.0), word_font, say_st)
+                    words(mut v, "words", fit(mut v, said_status(s), word_font, WIN_W - 2.0 * (EDGE + ROW_PAD)), word_font, say_st)
                 }
             } else {
                 v.row("news", ui.Box { w: .Hug, h: .Fixed { pt: PILL_H }, align: .Center }) { mut v =>

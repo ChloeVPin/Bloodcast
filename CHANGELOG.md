@@ -53,10 +53,11 @@
 - More pages of System Settings are found by what they are for, such as `screen sharing`, `true tone`, `font size` and `startup apps`
 - Window commands can be said in a sentence, such as `move window to the right`, `centre window` and `make it bigger`
 - Sums and dates work with the digits of Japanese, Arabic, Persian and Indian keyboards, such as `１＋１` and `٢+٢`
+- Long messages at the bottom are no longer cut off while there is still room
 - `1 000 eur`, `€ 50,-`, `100円` and `100 грн` are money, and `2027/3/3` is a day and no longer a sum
 - **Romanian understands far more.** `opreste wifi`, `inchide calculatorul`, `20% din 350`, `alarma 7:30 in fiecare zi`, `traduce salut in engleza` and hundreds of other everyday phrases, with and without diacritics. They also work while Bloodcast is in English, when Romanian is one of the languages of your Mac
 
-Thanks to [RazorCMV](https://github.com/RazorCMV) for proposing that files are found without Spotlight, and for the many reports behind these fixes.
+Thanks to [RazorCMV](https://github.com/RazorCMV) for proposing that files are found without Spotlight, and for the many reports behind these fixes. Thanks to [Velosand](https://github.com/Velosand) for clearer Polish texts about the clipboard.
 
 ## 0.1.5
 
