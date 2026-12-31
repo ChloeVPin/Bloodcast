@@ -341,7 +341,7 @@ fn make_script(mut s: State, name: str) needs { Native, std.sys.Fs, std.sys.Env 
 
 /// Keep `link` as a line of the user's commands and show it.
 fn save_command(mut s: State, move made: CommandEntry) needs { std.sys.Fs, std.sys.Env } {
-    let saved = match load_own("commands.tsv") {
+    let saved = match load_exact("commands.tsv") {
         .Ready(text) => write_own("commands.tsv", with_command(text, made))
         .Missing => write_own("commands.tsv", with_command("", made))
         .Unreadable => false

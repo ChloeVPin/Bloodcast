@@ -338,3 +338,15 @@ test "in its view a snippet is found by all of its text" {
     update(mut s, .SetQuery("money back"))
     assert [r.title.clone() for r in s.results] == ["Money back", "Refund"]
 }
+
+test "a new link keeps the mark and line ends of commands.tsv" {
+    provide { std.sys.Env.Test, std.sys.MemFs } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        let dir = tester()
+        std.sys.Fs.make_dir_all(dir)?
+        std.sys.write_text("$dir/commands.tsv", "\u{FEFF}# mine\r\nB\turl\thttps://b.example")?
+        let s = State { home: "/home/tester", own_dir: dir.clone() }
+        save_command(mut s, CommandEntry { name: "A", kind: "url", value: "a.example" })
+        assert (std.sys.Fs.read_text("$dir/commands.tsv") ?? "") == "\u{FEFF}# mine\r\nB\turl\thttps://b.example\r\nA\turl\ta.example\r\n"
+    }
+}
