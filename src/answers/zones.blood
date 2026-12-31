@@ -406,8 +406,24 @@ priv fn difference(mut r: Reader, m: Moment) -> Option<Answer> {
     .Some(Answer { text: gap_text(gap), note: if b.here { "Here is $way ${a.name} now" } else { "$first is $way ${a.name} now" } })
 }
 
+priv const ZONE_WORDS: str = "time|times|clock|clocks|now|zone|zones|timezone|timezones|date|dates|day|days|hour|hours|minute|minutes|difference|convert|when|utc|gmt|today|tomorrow|yesterday|noon|midday|midnight|local|zulu|ahead|behind"
+
+/// A cheap look at whether `r` can be about a time somewhere at all.
+priv fn may_be_zone(r: Reader) -> bool {
+    for t in r.tokens {
+        if t.sort is .Word {
+            if t.text.len() >= 3u64 && among(t.text, ZONE_WORDS) { return true }
+            if among(t.text, "am|pm|a|p|z") { return true }
+        } else if t.sort is .Digits {
+            if t.text.len() >= 4u64 || t.value <= 24 { return true }
+        } else if t.text == ":" { return true }
+    }
+    false
+}
+
 /// Answer a question about the time somewhere.
 pub fn ask_zones(mut r: Reader, m: Moment) -> Option<Answer> {
+    if !may_be_zone(r) { return .None }
     for i in 0..3i64 {
         r.at = 0
         let a = match i {
