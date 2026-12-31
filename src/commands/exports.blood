@@ -70,7 +70,7 @@ pub fn export_files(t: Taken, tongue: Tongue) -> Vec<(str, str)> {
 /// Write them into a new folder in `into`. `chance` is 32 random bytes. Returns the folder, or why there is none.
 pub fn run_export(into: str, tongue: Tongue, chance: [u8]) -> Result<str, str> needs { std.sys.Fs, std.sys.Env, Native } {
     let own = read_files()
-    if own.problem.len() > 0u64 { return .Err("Could not write the export") }
+    if own.problem.len() > 0u64 || own.snippets.any(|o| o.text is .None) { return .Err("Could not write the export") }
     let t = taken_from(own)
     if t.snippets.len() + t.links.len() == 0u64 { return .Err("There is nothing to export yet") }
     if chance.len() != 32u64 { return .Err("Could not write the export") }
