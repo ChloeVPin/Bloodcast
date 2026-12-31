@@ -518,7 +518,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
         126 => Native.menu_state() == 3u64
         32 => s.prefs.hotkey == "ctrl+option+k"
         49 => Native.form_state() == 31u64
-        50 => p.visible
+        48 | 50 => p.visible
         51 => s.results.len() > 0u64 && shows_picture(s)
         55 => s.headless || Native.looking() == 0u64
         76 => s.showing.over && !s.dirty // Its end has to be drawn, too, before a picture is kept of it.
