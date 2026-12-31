@@ -219,7 +219,7 @@ fn rest(mut s: State) -> u32 needs { ui.WindowHost, Native, std.sys.Clock, std.s
         // The sound took memory, like the shortcuts below.
         if poll_timers(mut s, wall_seconds(), false) { acted_at = wall_seconds() }
         follow_zone(mut s, wall_seconds())
-        let _ = save_timers(mut s)
+        save_kinds(mut s, wall_seconds())
         save_uses(mut s)
         poll_news(mut s, wall_seconds())
         poll_rates(mut s, wall_seconds())

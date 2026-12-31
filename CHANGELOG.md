@@ -31,6 +31,8 @@
 - Ranges are converted at both ends: `5-10 km in miles`
 - Tips, VAT and discounts work in every currency, and `tip $80` shows the usual three
 - Colors that let something through, hsv, slopes, pace, screen sizes, envelopes, and a cup of flour in grams
+- **Currencies as you say them.** `eur/usd`, `eurusd`, `usd to try`, `euro in lei`, `1.5m usd to eur`, `50 cents in eur`, `$15/hour in eur` and `100 usd to eur and gbp` have an answer
+- A timer or favorite that can't be saved is tried again, and Bloodcast tells you
 - Some sums with units, ranges and mixed numbers gave a wrong answer
 - **Romanian understands far more.** `opreste wifi`, `inchide calculatorul`, `20% din 350`, `alarma 7:30 in fiecare zi`, `traduce salut in engleza` and hundreds of other everyday phrases, with and without diacritics. They also work while Bloodcast is in English, when Romanian is one of the languages of your Mac
 

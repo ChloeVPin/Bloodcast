@@ -615,6 +615,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
     if quiet { save_changes(mut state) }
     let pressed = if quiet { rest(mut state) } else { 0u32 }
     if state.want_quit {
+        save_at_last(mut state)
         keep_at_last(mut state, wall_seconds())
         return 0u8
     }

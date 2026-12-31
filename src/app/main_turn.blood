@@ -172,11 +172,7 @@ priv fn turn_save(mut s: State, mut p: PaletteWindow, mut t: Turns) needs { ui.W
         if !s.sandbox { Native.texts_forget() }
     }
     t.reads = s.prefs.read_screenshots
-    if s.habits_dirty {
-        s.habits_dirty = false
-        if !s.sandbox && !(save_habits(s.habits, s.favorites) && save_hidden(s.hidden)) { complain(mut s, "Could not save to ${own_folder(s)}") }
-    }
-    if !save_timers(mut s) { complain(mut s, "Could not save to ${own_folder(s)}") }
+    save_kinds(mut s, wall_seconds())
     if s.log.show {
         // Asked for from Settings, the menu bar or a link.
         s.log.show = false

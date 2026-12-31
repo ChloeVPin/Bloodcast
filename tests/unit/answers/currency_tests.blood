@@ -43,15 +43,49 @@ priv fn told_in(q: str) -> str {
 
 test "an amount alone is told in the currencies that are used most" {
     assert told_in("$$20") == "€18.70 | £15.66 | ¥3239" && told_in("20 usd") == "€18.70 | £15.66 | ¥3239" && told_in("€50") == "$$53.47 | £41.86 | ¥8661"
+    assert told_in("20k usd") == "€18,700.33 | £15,655.54 | ¥3,239,084" && told_in("5 pounds") == "2.26796 kg | €5.97"
+    for q in ["100 lei", "100 won", "100 TRY", "100 tl"] { assert lone_amount(q) is .Some(_) }
     for q in ["usd", "20", "20 all", "20 euro bill", "won 20"] { assert told_in(q) == "" }
 }
 
 test "currencies are converted, whichever way they are written" {
-    assert paid_in("usd eur") == "€0.94" && paid_in("usd php") == "none"
+    assert paid_in("usd eur") == "€0.94"
     for q in ["100 usd to eur", "$100 in eur", "100 dollars in euros", "usd 100 to €", "100 USD EUR", "how many euros is 100 usd", "how much is $100 in euros?", "what is 100 us dollars in euro", "100usd to eur", "convert 100 $ to €", "$80 + 25% in eur", "2 * 50 usd to eur", "$0.1k to eur"] { assert paid_in(q) == "€93.50" }
     assert paid_in("€20 to $") == "$21.39" && paid_in("100 usd to chf") == "86.48 CHF" && paid_in("5 pounds in dollars") == "$6.39" && paid_in("5 pounds in kg") == "2.26796 kg"
     assert paid_in("200 uah in eur") == "€4.16" && paid_in("₴200 to $") == "$4.45" && paid_in("10 euros in hryvnias") == "₴480.67" && paid_in("10 eur to kwd") == "3.328 KWD"
     assert paid_in("1000 eur to jpy") == "¥173,210" && paid_in("1 idr to eur") == "€0.0000507" && paid_in("0.05 usd to eur") == "€0.0468" && paid_in("usd to eur") == "€0.94" && paid_in("-5 usd to eur") == "-€4.68" && paid_in("0 usd to eur") == "€0.00" && paid_in("1e300 usd to eur") == "none"
+}
+
+priv fn pair_of(q: str) -> str { if asked_money(q) is .Some(x) { "${x.from} ${x.to}" } else { "none" } }
+
+priv fn had_in(q: str) -> str { if asked_money(q) is .Some(x) { "${format_value(x.amount)} ${x.from}${x.per}" } else { "none" } }
+
+test "a pair of currencies is asked for in many ways" {
+    for q in ["usd/eur", "usdeur", "usd-eur", "usd = eur", "USD/EUR", "dollar vs euro", "exchange rate usd to eur", "usd eur rate", "usd eur exchange rate", "rate of usd in eur today", "from usd to eur"] { assert paid_in(q) == "€0.94" }
+    for q in ["euro in lei", "euro to lei", "euro lei", "eur ron", "euro/leu"] { assert pair_of(q) == "EUR RON" }
+    assert pair_of("lei to euro") == "RON EUR" && pair_of("dollar in lei") == "USD RON" && pair_of("usd to try") == "USD TRY" && pair_of("usd php") == "USD PHP" && pair_of("php to usd") == "PHP USD" && pair_of("usd to won") == "USD KRW"
+}
+
+test "large and small amounts of money are read in short and in words" {
+    for q in ["1.5m usd to eur", "$1.5m in eur", "1.5 mio usd in eur", "1.5 million usd to eur"] { assert had_in(q) == "1500000 USD" }
+    assert had_in("1bn usd to eur") == "1000000000 USD" && had_in("100 k usd in eur") == "100000 USD" && had_in("a hundred dollars in euros") == "100 USD" && had_in("two hundred and fifty dollars in euros") == "250 USD" && had_in("two hundred thousand dollars in euros") == "200000 USD"
+    assert had_in("50 cents to eur") == "0.5 USD" && had_in("50 bani in eur") == "0.5 RON" && had_in("50p to eur") == "0.5 GBP" && had_in("100 tl to eur") == "100 TRY" && had_in("1000 ft in eur") == "1000 HUF" && had_in("100 kr to eur") == "100 SEK" && had_in("100 swedish crowns to eur") == "100 SEK" && had_in("100 rs to usd") == "100 INR"
+    assert had_in("15 usd/hour in eur") == "15 USD/hour" && had_in("1200 eur/m² in ron") == "1200 EUR/m²" && had_in("15 usd per hour in eur") == "15 USD/hour"
+    assert paid_in("15 usd/hour in eur") == "€14.03/hour" && paid_in("100 usd + 100 usd in eur") == "€187.00" && paid_in("100 usd + 50 eur in gbp") == "£120.14"
+}
+
+test "an amount goes into several currencies at once" {
+    for q in ["100 usd to eur and gbp", "100 usd in eur, gbp", "100 usd to eur & gbp"] { assert told_in(q) == "€93.50 | £78.28" }
+    assert told_in("bread in milk and eggs") == ""
+}
+
+test "money that became the euro keeps its rate" {
+    assert paid_in("100 bgn to eur") == "€51.13" && paid_in("100 leva in euro") == "€51.13" && paid_in("100 eur to bgn") == "195.58 BGN" && paid_in("100 hrk to eur") == "€13.27"
+    let s = with_rates()
+    update(mut s, .SetQuery("1 bgn to eur"))
+    assert s.results[0].note == "1 BGN = 0.5113 EUR"
+    update(mut s, .SetQuery("1 bgn to usd"))
+    assert s.results[0].note.ends_with("Dec 24")
 }
 
 test "the answer names its source, the day and the rate, and copies without commas" {
@@ -72,12 +106,13 @@ test "the answer names its source, the day and the rate, and copies without comm
 }
 
 test "what is no question about money has no answer, on or off" {
-    for q in ["usd", "dollar tree", "pound", "euro to", "100 usd to usd", "try to cad", "all to eur", "top to usd", "mad in eur", "php to usd", "real to won", "yen press", "euro 2024", "won in 60 seconds", "100 btc to eur", "eur/usd", "cad to pdf", "a dollar in my pocket", "francs to go", "50 cent"] {
+    for q in ["usd", "dollar tree", "pound", "euro to", "100 usd to usd", "real to won", "dollar top", "cad all", "yen press", "euro 2024", "won in 60 seconds", "100 btc to eur", "cad to pdf", "madcap", "5 m in eur", "50 cent", "a dollar in my pocket", "francs to go"] {
         assert asked_money(q) is .None && paid_in(q) == "none"
         let s = fixture()
         update(mut s, .SetQuery(q.clone()))
         for r in s.results { assert !(r.action is .OpenPage(_)) }
     }
+    for q in ["100 km/h in mph", "3/4 in to mm", "100 ft in m"] { assert asked_money(q) is .None }
 }
 
 test "while it is off nothing is asked, and the row leads to the switch" {

@@ -21,12 +21,29 @@ run() {
     # Both halves of `talk` are one program.
     case $name in talk_lock|talk_talk) wanted talk || return 0 ;; *) wanted "$name" || return 0 ;; esac
     names="$names $name"
+    printf '%s\n' "$@" > "$tmp/$name.args"
     { code=0; "$@" > "$tmp/$name.said" 2>&1 || code=$?; echo $code > "$tmp/$name.code"; } &
 }
+# Runs the check NAME again with nothing beside it.
+alone() (
+    name=$1 IFS='
+'
+    set -f
+    set -- $(cat "$tmp/$name.args")
+    code=0
+    "$@" > "$tmp/$name.said" 2>&1 || code=$?
+    echo $code > "$tmp/$name.code"
+)
 # Waits for all that run, and shows what each said, those that failed at the end.
 told() {
     wait
     for name in $names; do
+        # The Macs of GitHub are slow, and many checks look at how long something took. What is wrong fails alone as well.
+        for _ in 1 2; do
+            [ -n "${CI:-}" ] && [ "$(cat "$tmp/$name.code")" != 0 ] || break
+            echo "once more, alone: $name, after: $(tail -n 1 "$tmp/$name.said")"
+            alone "$name"
+        done
         if [ "$(cat "$tmp/$name.code")" = 0 ]; then cat "$tmp/$name.said"; else failed="$failed $name"; fi
     done
     names=

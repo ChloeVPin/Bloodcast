@@ -662,11 +662,9 @@ fn load_watch() -> Option<Watch> needs { std.sys.Fs, std.sys.Env } {
 /// What begins its line. Bloodcast before 0.2 takes that for a damaged timer, and leaves it out.
 priv const KEPT_WATCH: str = "stopwatch "
 
-/// Write the timers that run and the stopwatch, if they changed. Returns false when that failed.
-fn save_timers(mut s: State) -> bool needs { std.sys.Fs, std.sys.Env } {
-    if !s.timers_dirty { return true }
-    s.timers_dirty = false
-    s.sandbox || write_own("timers.txt", "${if s.watch is .Some(_) { "$KEPT_WATCH${kept_watch(s.watch)}\n" } else { "" }}${timers_text(s.timers).replace("\r", "\n")}\n")
+/// Write the timers that run and the stopwatch. Returns false when that failed.
+fn save_timers(s: State) -> bool needs { std.sys.Fs, std.sys.Env } {
+    write_own("timers.txt", "${if s.watch is .Some(_) { "$KEPT_WATCH${kept_watch(s.watch)}\n" } else { "" }}${timers_text(s.timers).replace("\r", "\n")}\n")
 }
 
 priv fn plain_long(text: str) -> i64 { try { std.text.parse_i64(text)? } catch { std.Malformed { .. } => 0, std.Overflow { .. } => 0 } }

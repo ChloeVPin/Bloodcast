@@ -164,10 +164,11 @@ test "timers are still there after Bloodcast quits" {
         std.sys.Env.Test.set("HOME", "/home/tester")
         let m = at_afternoon()
         let s = State { now: m.now }
-        assert save_timers(mut s)
         set_timer(mut s, Timer { secs: 600, name: "tea for Zoë" }, m.now)
         set_timer(mut s, Timer { secs: 0, ends: m.now + 90000 }, m.now)
-        assert s.timers_dirty && save_timers(mut s) && !s.timers_dirty
+        assert s.timers_dirty
+        save_kinds(mut s, m.now)
+        assert !s.timers_dirty
         let bad: Vec<str> = []
         assert load_timers(mut bad) == s.timers && bad.len() == 0u64
         // What makes no sense is left out.
@@ -175,9 +176,33 @@ test "timers are still there after Bloodcast quits" {
         assert std.text.join([t.name.clone() for t in load_timers(mut bad)], ",") == "a,b" && load_watch() is .None
         // The stopwatch stands in the same file.
         s.watch = .Some(Watch { since: m.now, had: 65 })
-        s.timers_dirty = true
-        assert save_timers(mut s) && load_watch() == s.watch && load_timers(mut bad) == s.timers
+        assert save_timers(s) && load_watch() == s.watch && load_timers(mut bad) == s.timers
         assert write_own("timers.txt", "stopwatch 5\n${m.now} 60 a") && load_watch() is .None && load_timers(mut bad).len() == 1u64
+    }
+}
+
+test "a timer that cannot be saved is told once and tried again until it is" {
+    provide { std.sys.Env.Test, std.sys.MemFs } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        let _ = try std.sys.Fs.make_dir_all("/home/tester")
+        // Where the folder belongs stands a file.
+        let _ = try std.sys.write_text(config_dir(), "x")
+        let m = at_afternoon()
+        let s = State { now: m.now }
+        set_timer(mut s, Timer { secs: 600, name: "tea" }, m.now)
+        save_kinds(mut s, m.now)
+        assert s.timers_dirty && s.notice.starts_with("Could not save to ") && s.status == s.notice && !may_rest(s)
+        s.notice = ""
+        let _ = try std.sys.Fs.remove(config_dir())
+        save_kinds(mut s, m.now + 1)
+        assert s.timers_dirty
+        let _ = try std.sys.write_text(config_dir(), "x")
+        save_kinds(mut s, m.now + 30)
+        assert s.timers_dirty && s.notice == ""
+        let _ = try std.sys.Fs.remove(config_dir())
+        save_kinds(mut s, m.now + 60)
+        let bad: Vec<str> = []
+        assert !s.timers_dirty && load_timers(mut bad) == s.timers
     }
 }
 

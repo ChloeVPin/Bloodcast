@@ -19,12 +19,15 @@ pub struct Saving {
     later: bool = false
     /// When Bloodcast wrote it last.
     at: i64 = 0
+    /// When timers and habits that could not be written are tried again, or 0.
+    again: i64 = 0
 }
 
 priv const MOST_STEPS: u64 = 50
 
 /// So long nobody may have touched settings.txt before it is taken for whole. Who writes it in place empties it first.
 const QUIET_NS: i64 = 500000000
+priv const SAVE_AGAIN_S: i64 = 30
 
 /// Each setting that has a control, as its line in the settings file. The shortcut has a way of its own, since the system can
 /// refuse it.
@@ -177,9 +180,28 @@ fn save_changes(mut s: State) needs { std.sys.Fs, std.sys.Env, std.sys.Clock } {
     if save_bindings(s.saving.keys) { s.saving.keys.clear() } else { pane_note(mut s, "Could not write bindings.tsv. Check that file in ${own_folder(s)}", true) }
 }
 
+/// Write timers, habits, favorites and what is hidden, if they changed. What can't be written is tried again every half a minute, and
+/// told once: on the palette, or the next time it opens.
+fn save_kinds(mut s: State, now: i64) needs { std.sys.Fs, std.sys.Env } {
+    if (!s.habits_dirty && !s.timers_dirty) || (now < s.saving.again && s.saving.again - now <= SAVE_AGAIN_S) { return }
+    s.habits_dirty = s.habits_dirty && !s.sandbox && !(save_habits(s.habits, s.favorites) && save_hidden(s.hidden))
+    s.timers_dirty = s.timers_dirty && !s.sandbox && !save_timers(s)
+    if !s.habits_dirty && !s.timers_dirty {
+        s.saving.again = 0
+        return
+    }
+    if s.saving.again == 0 {
+        s.notice = "Could not save to ${own_folder(s)}"
+        complain(mut s, "Could not save to ${own_folder(s)}")
+    }
+    s.saving.again = now + SAVE_AGAIN_S
+}
+
 /// The same before Bloodcast quits, when there is no later.
 fn save_at_last(mut s: State) needs { std.sys.Fs, std.sys.Env, std.sys.Clock } {
     save_uses(mut s)
+    s.saving.again = 0
+    save_kinds(mut s, 0)
     save_changes(mut s)
     if !s.saving.later { return }
     std.sys.Clock.sleep(std.time.Duration { ns: QUIET_NS })

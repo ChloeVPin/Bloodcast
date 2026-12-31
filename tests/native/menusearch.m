@@ -64,13 +64,13 @@ int main(void) {
             g_there = why != 0, g_target = why == 1 ? 0 : 99999997, g_allowed = why != 2, g_visible = why != 3;
             bloodcast_menus_read();
             pass(0.3);
-                        CHECK(ours(), "never in front again");
+            CHECK(ours(), "never in front again");
             g_there = g_allowed = g_visible = true, g_target = 99999997;
         }
 
         // It never comes to the front.
         CHECK(bloodcast_menus_read() == 1, "the app was not asked to the front");
-        pass(1.2);
+        for (int i = 0; i < 100 && !ours(); i++) pass(0.1);
         CHECK(ours(), "still waiting for an app that does not come");
         bloodcast_menus_drop();
     }

@@ -29,15 +29,6 @@ pub struct Rates {
     pub settled: bool = false
 }
 
-/// What was asked for: so much of one currency in another.
-pub struct Exchange {
-    pub amount: f64
-    pub from: str
-    pub to: str
-    /// The other end of a range such as `5-10 eur`.
-    pub until: Option<f64> = .None
-}
-
 /// The code of a currency and its name, then what people write for it, in the words that `read` makes. After a `*` come
 /// names that mean something else as well: they count only with an amount. The first ones are asked for most.
 priv const MONEY_NAMES: str = """
@@ -200,125 +191,17 @@ ZWG|Zimbabwe Gold|zwg|zimbabwe gold
 """
 /// Signs that everyone knows. Other amounts end in their code.
 priv const MONEY_SIGNS: str = "EUR € USD $ GBP £ JPY ¥ INR ₹ KRW ₩ TRY ₺ ILS ₪ THB ฿ UAH ₴ RUB ₽ VND ₫"
+/// Money that became the euro, and how much of it one euro is for good.
+priv const OLD_MONEY: str = "BGN 1.95583 HRK 7.5345"
 /// Amounts of these have no cents.
 priv const WHOLE_MONEY: str = "JPY KRW ISK IDR HUF BIF CLP DJF GNF KMF PYG RWF UGX VND VUV XAF XOF XPF"
 /// These have a thousand of them.
 priv const FINE_MONEY: str = "BHD JOD KWD LYD OMR TND"
 
-/// Read a currency. The second is whether its name means nothing else.
-pub fn Reader.money_code(mut r: Reader) -> Option<(str, bool)> {
-    // Most words are in no name of a currency, and to look through them all takes longer.
-    if r.done() || find_ci(r.peek(0u64), MONEY_NAMES, 0u64) is .None { return .None }
-    let start = r.at
-    let best: Option<(str, bool)> = .None
-    let end = start
-    for line in MONEY_NAMES.lines() {
-        let names = line.split("|")
-        for i in 2..names.len() {
-            let sure = !names[i].starts_with("*")
-            r.at = start
-            // The longest one counts: "canadian dollars" are no dollars.
-            if r.phrase(if sure { names[i].clone() } else { names[i][1u64..].clone() }) && r.at > end {
-                end = r.at
-                best = .Some((names[0].clone(), sure))
-            }
-        }
-    }
-    r.at = end
-    best
-}
-
-/// Read `$100`, `100 usd` or `usd 100`.
-priv fn Reader.money(mut r: Reader) -> Option<(f64, str)> {
-    let start = r.at
-    if r.money_code() is .Some(c) { if r.count() is .Some(n) { return .Some((n, c.0.clone())) } }
-    r.at = start
-    if r.count() is .Some(n) { if r.money_code() is .Some(c) { return .Some((n, c.0.clone())) } }
-    r.at = start
-    .None
-}
-
-/// Read a question such as `100 usd to eur`, `$5k in yen` or `how many euros are 20 pounds`.
-pub fn asked_money(query: str) -> Option<Exchange> {
-    if ranged_money(unasked(plain_marks(query))) is .Some(x) { return .Some(x) }
-    let r = read(unasked(query))
-    if r.tokens.len() < 2u64 { return .None }
-    if r.any("how many|how much") {
-        let .Some(to) = r.money_code() else { return .None }
-        if !r.any("is|are|in|for") { return .None }
-        let .Some(have) = r.money() else { return .None }
-        return if r.done() { exchange(have.0, have.1, to.0) } else { .None }
-    }
-    if r.money() is .Some(have) {
-        let _ = r.any("to|in|into|as|=")
-        if r.money_code() is .Some(to) { if r.done() { return exchange(have.0, have.1, to.0) } }
-    }
-    // usd to eur
-    r.at = 0
-    if r.money_code() is .Some(from) {
-        let _ = r.any("to|in|into")
-        if from.1 { if r.money_code() is .Some(to) { if to.1 && r.done() { return exchange(1.0, from.0, to.0) } } }
-    }
-    counted_money(unasked(query))
-}
-
-/// `5-10 eur in usd`, `$5-10 in eur`
-priv fn ranged_money(q: str) -> Option<Exchange> {
-    let from: u64 = 0
-    while from < q.len() && !is_digit(q.byte(from)) { from += 1 }
-    if from > 4u64 { return .None }
-    let (low, high) = range_ends(q[from..])?
-    let a = asked_money("${q[0u64..from]}$low")?
-    let b = asked_money("${q[0u64..from]}$high")?
-    .Some(Exchange { until: .Some(b.amount), ..a })
-}
-
-/// The same for an amount that is a sum, such as `$20 + 15% in eur` or `3 * 40 usd to eur`.
-priv fn counted_money(q: str) -> Option<Exchange> {
-    if q.len() > MAX_ASKED { return .None }
-    for sep in [" to ", " in ", " into ", " as "] {
-        let at = q.len()
-        let from: u64 = 0
-        while find_ci(sep, q, from) is .Some(i) {
-            at = i
-            from = i + 1u64
-        }
-        if at == q.len() { continue }
-        let r = read(q[at + sep.len()..].clone())
-        let .Some(to) = r.money_code() else { continue }
-        if !r.done() { continue }
-        let left = q[0u64..at].trim()
-        // One sign, as often as it stands there
-        for line in MONEY_NAMES.lines() {
-            for name in line.split("|") {
-                if name.len() == 0u64 || !CURRENCIES.split(" ").contains(name) || !left.contains(name) { continue }
-                let .Some(n) = sum_of("=${left.replace(name, "")}") else { return .None }
-                return exchange(n, line.split("|")[0], to.0)
-            }
-        }
-        // A name of one to three words at the end
-        let cut = left.len()
-        for _ in 0..3 {
-            let gap = cut
-            while gap > 0u64 && left.byte(gap - 1u64) != 32u8 { gap -= 1 }
-            if gap == 0u64 { break }
-            cut = gap - 1u64
-            let name = read(left[gap..].clone())
-            if name.money_code() is .Some(c) { if name.done() { if sum_of("=${left[0u64..cut]}") is .Some(n) { return exchange(n, c.0, to.0) } } }
-        }
-        if coded_sum(left, Rates {}) is .Some((n, code, _)) { if code.len() > 0u64 { return exchange(n, code, to.0) } }
-        return .None
-    }
-    .None
-}
-
-priv fn exchange(amount: f64, from: str, to: str) -> Option<Exchange> {
-    if from == to || !std.f64.is_finite(amount) { .None } else { .Some(Exchange { amount, from: from.clone(), to: to.clone() }) }
-}
-
 pub fn Rates.of(k: Rates, code: str) -> Option<Rate> {
     for e in k.each { if e.code == code { return .Some(e.clone()) } }
-    .None
+    let old = OLD_MONEY.split(" ")
+    if old.find_index(|x| x == code) is .Some(i) { .Some(Rate { code: code.clone(), per_euro: std.num.parse_f64(old[i + 1u64]) ?? 1.0, day: 0 }) } else { .None }
 }
 
 /// The latest day that any of the rates is from.
@@ -360,6 +243,9 @@ priv fn exchanged_text(v: f64, code: str) -> str {
     if signs.find_index(|x| x == code) is .Some(i) { "$minus${signs[i + 1u64]}$digits" } else { "$minus$digits $code" }
 }
 
+/// Whether it is the euro, or money that became the euro.
+priv fn is_euro(code: str) -> bool { code == "EUR" || OLD_MONEY.contains(code) }
+
 /// What the exchange comes to, or `None` when there is no rate for one of the two.
 pub fn exchanged(x: Exchange, k: Rates, m: Moment) -> Option<Answer> {
     let .Some(a) = k.of(x.from) else { return .None }
@@ -369,10 +255,13 @@ pub fn exchanged(x: Exchange, k: Rates, m: Moment) -> Option<Answer> {
     let text = if x.until is .Some(end) { "${exchanged_text(v, x.to)}–${exchanged_text(end / a.per_euro * b.per_euro, x.to)}" } else { exchanged_text(v, x.to) }
     let rate = b.per_euro / a.per_euro
     let told = grouped(places_text(rate, if rate >= 100.0 { 2u8 } else { 4u8 }, 1.0, 4u8))
+    let copy = text.replace(",", "")
+    let shown = "$text${x.per}"
+    if is_euro(x.from) && is_euro(x.to) { return .Some(Answer { text: shown, note: "1 ${x.from} = $told ${x.to}", copy }) }
     // The two can be from different days. The answer is only as new as the older one. A euro is always a euro.
-    let from = if x.from == "EUR" { b.day } else if x.to == "EUR" { a.day } else { std.num.min(a.day, b.day) }
+    let from = if is_euro(x.from) { b.day } else if is_euro(x.to) { a.day } else { std.num.min(a.day, b.day) }
     let day = if civil(from).year == civil(local_day(m)).year { short_day(from, m) } else { "${short_day(from, m)}, ${civil(from).year}" }
-    .Some(Answer { text: text.clone(), note: "1 ${x.from} = $told ${x.to} · Frankfurter, $day", copy: text.replace(",", "") })
+    .Some(Answer { text: shown, note: "1 ${x.from} = $told ${x.to} · Frankfurter, $day", copy })
 }
 
 // What Frankfurter sends
@@ -604,6 +493,8 @@ pub const MONEY_KEY: str = "money:"
 /// The currencies that a half-typed question can go on with, each with its answer: the ones used most first.
 pub fn money_choices(s: State, typed: str, score: i64) -> Vec<ResultItem> {
     if !s.prefs.currency || s.rates.each.len() == 0u64 { return [] }
+    let several = several_money(s, typed, score)
+    if several.len() > 0u64 { return several }
     let .Some((amount, from, said)) = half_asked(said_numbers(typed, s.style)) else { return [] }
     let m = moment_of(s)
     let fit: Vec<(bool, f64, ResultItem)> = []
@@ -625,38 +516,6 @@ pub fn money_choices(s: State, typed: str, score: i64) -> Vec<ResultItem> {
     out
 }
 
-/// `$20` alone in the currencies that the user converts to most, or else in those that most people do.
-pub fn lone_money(s: State, typed: str, score: i64) -> Vec<ResultItem> {
-    let out: Vec<ResultItem> = []
-    if !s.prefs.currency || s.rates.each.len() == 0u64 || !has_digit(typed) { return out }
-    let r = read(said_numbers(typed, s.style))
-    let start = r.at
-    let code = r.money_code()
-    let n = r.count()
-    // Euro 2024 is a cup.
-    if code is .None || r.tokens[0u64].text.len() > 3u64 {
-        r.at = start
-        n = r.count()
-        code = r.money_code()
-    }
-    let .Some(amount) = n else { return out }
-    let .Some((from, sure)) = code else { return out }
-    if !sure || !r.done() { return out }
-    let common: Vec<(f64, str)> = []
-    for line in MONEY_NAMES.lines() {
-        let to = line.split("|")[0].clone()
-        if to.len() > 0u64 && to != from { common.push((heat_of(s.habits, "$MONEY_KEY$to", s.now), to)) }
-    }
-    common.sort_by { a, b => if a.0 > b.0 { .Less } else if a.0 < b.0 { .Greater } else { .Equal } }
-    for c in common {
-        if out.len() == 3u64 { break }
-        let .Some(x) = exchange(amount, from, c.1) else { continue }
-        let .Some(a) = exchanged(x, s.rates, moment_of(s)) else { continue }
-        out.push(ResultItem { kind: .Calculator, title: a.text.clone(), note: a.note.clone(), payload: "equals", action: .Copy(a.copy.clone()), score: score - out.len().to_i64(), key: "$MONEY_KEY${c.1}", section: "Results" })
-    }
-    out
-}
-
 /// What Settings says about it.
 pub fn rates_line(s: State) -> str {
     let mac = s.os.pick("Mac", "computer")
@@ -668,12 +527,17 @@ pub fn rates_line(s: State) -> str {
     if from.len() > 0u64 { from } else { "Getting the rates…" }
 }
 
+fn money_answer(a: Answer, to: str, score: i64, section: str) -> ResultItem {
+    ResultItem { kind: .Calculator, title: a.text.clone(), note: a.note.clone(), payload: "equals", action: .Copy(a.copy.clone()), score, key: "$MONEY_KEY$to", section: section.clone() }
+}
+
 /// The row for a question about currencies: its answer, or how to get one.
 pub fn money_row(s: State, typed: str, score: i64) -> Option<ResultItem> {
     let asked = said_numbers(typed, s.style)
     let .Some(x) = asked_money(asked) else {
         // €100 + 50 usd
         if !s.prefs.currency || s.rates.each.len() == 0u64 { return .None }
+        if summed_money(asked, s.rates) is .Some(x) { return .Some(money_answer(exchanged(x, s.rates, moment_of(s))?, x.to, score, "Answer")) }
         let (v, code, mixed) = coded_sum(asked, s.rates)?
         if !mixed || code.len() == 0u64 { return .None }
         let text = sum_text(v, code)
@@ -681,7 +545,7 @@ pub fn money_row(s: State, typed: str, score: i64) -> Option<ResultItem> {
     }
     if s.prefs.currency && s.rates.each.len() > 0u64 {
         let .Some(a) = exchanged(x, s.rates, moment_of(s)) else { return .None }
-        return .Some(ResultItem { kind: .Calculator, title: a.text.clone(), note: a.note.clone(), payload: "equals", action: .Copy(a.copy.clone()), score, key: "$MONEY_KEY${x.to}", section: "Answer" })
+        return .Some(money_answer(a, x.to, score, "Answer"))
     }
     let (title, note) = if !s.prefs.currency { ("Turn On Currency Conversion", "Gets rates from Frankfurter once a day") } else if s.rates.failed > 0 { ("No Exchange Rates Yet", "Could not get them. Trying again later") } else { ("No Exchange Rates Yet", "Getting them now") }
     .Some(ResultItem { kind: .Command, title, note, payload: "sliders", action: .OpenPage(.Search), score, section: "Answer" })
