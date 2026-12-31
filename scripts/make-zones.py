@@ -16,7 +16,7 @@ DATA = pathlib.Path("/usr/share/zoneinfo")
 
 PLACES = {
     # The Americas
-    "America/New_York": "New York=nyc=ny=new york city=manhattan=brooklyn,Eastern Time=et=eastern=east coast,Washington=washington dc=dc,Boston,Miami,Atlanta,Philadelphia=philly,Orlando,Tampa,Charlotte,Raleigh,Pittsburgh,Cleveland,Columbus,Cincinnati,Baltimore,Richmond,Buffalo,Jacksonville,Connecticut,Delaware,Maine,Maryland,Massachusetts,New Hampshire,New Jersey,North Carolina,Ohio,Pennsylvania,Rhode Island,South Carolina,Vermont,Virginia,West Virginia",
+    "America/New_York": "New York=nyc=ny=new york city=manhattan=brooklyn,Eastern Time=et=eastern=east coast,Washington=washington dc=dc,Boston,Miami,Florida,Atlanta,Philadelphia=philly,Orlando,Tampa,Charlotte,Raleigh,Pittsburgh,Cleveland,Columbus,Cincinnati,Baltimore,Richmond,Buffalo,Jacksonville,Connecticut,Delaware,Maine,Maryland,Massachusetts,New Hampshire,New Jersey,North Carolina,Ohio,Pennsylvania,Rhode Island,South Carolina,Vermont,Virginia,West Virginia",
     "America/Detroit": "Michigan",
     "America/Chicago": "Central Time=ct=central,Houston,Dallas,Austin,San Antonio,Fort Worth,New Orleans,Minneapolis,Milwaukee,St Louis=saint louis,Kansas City,Nashville,Memphis,Oklahoma City,Omaha,Birmingham Alabama,Texas=tx,Illinois,Alabama,Arkansas,Iowa,Louisiana,Minnesota,Mississippi,Missouri,Oklahoma,Wisconsin,Tennessee,*Mobile",
     "America/Denver": "Mountain Time=mt=mountain,Salt Lake City=slc,Albuquerque,Colorado Springs,Colorado,Utah,New Mexico,Wyoming,Montana,*Boulder",
@@ -82,11 +82,11 @@ PLACES = {
     "Europe/Skopje": "North Macedonia",
     "Europe/Podgorica": "Montenegro",
     "Europe/Tirane": "Albania,Tirana",
-    "Europe/Athens": "Greece,Thessaloniki,Patras,Heraklion",
+    "Europe/Athens": "Greece,Crete,Rhodes,Thessaloniki,Patras,Heraklion",
     "Europe/Sofia": "Bulgaria,Plovdiv,Varna,Burgas",
-    "Europe/Bucharest": "Romania,Bucharest=bucuresti,Cluj-Napoca=cluj=cluj napoca,Timisoara,Iasi,Constanta,Brasov,Sibiu,Craiova,Oradea,Galati,Ploiesti",
-    "Europe/Chisinau": "Moldova",
-    "Europe/Kyiv": "Ukraine,Lviv,Odesa=odessa,Kharkiv,Dnipro",
+    "Europe/Bucharest": "Romania,Bucharest=bucuresti,Cluj-Napoca=cluj=cluj napoca,Timisoara,Iasi,Constanta,Brasov,Sibiu,Craiova,Oradea,Galati,Ploiesti,Arad,Pitesti,Bacau,Suceava,Buzau,Braila,Botosani,Satu Mare,Baia Mare,Alba Iulia,Targu Mures,Ramnicu Valcea=valcea,Bistrita,Calarasi,Deva,Focsani,Giurgiu,Miercurea Ciuc,Piatra Neamt,Resita,Sfantu Gheorghe,Slatina,Slobozia,Targoviste,Targu Jiu,Tulcea,Vaslui,Zalau",
+    "Europe/Chisinau": "Moldova,Balti",
+    "Europe/Kyiv": "Ukraine,Lviv,Chernivtsi,Odesa=odessa,Kharkiv,Dnipro",
     "Europe/Minsk": "Belarus",
     "Europe/Moscow": "St Petersburg=saint petersburg",
     "Europe/Istanbul": "Ankara,*Turkey=turkiye,Izmir,Antalya,Bursa",
@@ -109,6 +109,7 @@ PLACES = {
     "Africa/Harare": "Zimbabwe",
     "Africa/Lusaka": "Zambia",
     "Africa/Windhoek": "Namibia",
+    "Africa/Tripoli": "Libya",
     "Africa/Ndjamena": "*Chad",
     "Indian/Antananarivo": "Madagascar",
     "Asia/Dubai": "UAE=u a e=united arab emirates=emirates,Abu Dhabi",
