@@ -231,8 +231,10 @@ static void take_recent(void *data, const char *path, time_t when) {
 
 // What the document at `path` says, folded, or NULL. Poppler reads PDFs and unzip the rest, where they are installed.
 static char *document_text(const char *path, const DocumentKind *kind) {
+    char *archive = kind->how == 'Z' ? path_for_unzip(path) : NULL;
     char *said = kind->how == 'P' ? bloodcast_said_by((char *[]){ "timeout", "10", "pdftotext", "-q", "-enc", "UTF-8", (char *)path, "-", NULL })
-        : kind->how == 'Z' ? bloodcast_said_by((char *[]){ "sh", "-c", "timeout 10 unzip -p \"$0\" \"$@\" 2>/dev/null | head -c 16777216", (char *)path, (char *)kind->parts[0], (char *)kind->parts[1], (char *)kind->parts[2], NULL }) : NULL;
+        : kind->how == 'Z' ? bloodcast_said_by((char *[]){ "sh", "-c", "timeout 10 unzip -p \"$0\" \"$@\" 2>/dev/null | head -c 16777216", archive, (char *)kind->parts[0], (char *)kind->parts[1], (char *)kind->parts[2], NULL }) : NULL;
+    free(archive);
     if (!said) return NULL;
     if (kind->how == 'Z') drop_tags(said);
     mend_text(said);
