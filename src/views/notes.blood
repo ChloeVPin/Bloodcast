@@ -132,9 +132,10 @@ pub fn with_more(text: str, more: str) -> str {
     let (mark, box) = list_mark(last[start..])
     if box is .Some(_) { mark = "${mark[0u64..1u64]} [ ] " }
     if mark.len() > 0u64 { mark = "${last[0u64..start]}$mark" }
+    let end = if text.contains("\r\n") { "\r\n" } else { "\n" }
     let kept = text.trim_end()
-    let out = if kept.len() > 0u64 { "$kept\n" } else { "" }
-    for line in more.lines() { out.push("${if line.trim().len() == 0u64 || list_mark(line.trim()).0.len() > 0u64 { "" } else { mark }}$line\n") }
+    let out = if kept.len() > 0u64 { "$kept$end" } else { "" }
+    for line in more.lines() { out.push("${if line.trim().len() == 0u64 || list_mark(line.trim()).0.len() > 0u64 { "" } else { mark }}$line$end") }
     out
 }
 
@@ -355,7 +356,7 @@ fn save_note(mut s: State, text: str, to: str, stay: bool) needs { Native, std.s
         }
         if made is .Err || !make_file("notes/$file", if empty { "" } else { "${text.trim()}\n" }) { return complain(mut s, "Could not save it in ${own_folder(s)}/notes") }
     } else if !empty {
-        let kept = match load_own("notes/$file") {
+        let kept = match load_exact("notes/$file") {
             .Ready(old) => write_own("notes/$file", with_more(old, text.trim()))
             _ => false
         }

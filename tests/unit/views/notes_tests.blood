@@ -70,8 +70,21 @@ test "more goes on with a list" {
         ("  * eggs", "milk", "  * eggs\n  * milk\n")
         ("- eggs\n", "- milk", "- eggs\n- milk\n")
         ("a - b\n", "c", "a - b\nc\n")
+        ("one\r\ntwo\r\n", "three", "one\r\ntwo\r\nthree\r\n")
     ] {
         assert with_more(text, more) == out
+    }
+}
+
+test "adding to a note keeps the mark and line ends" {
+    provide { std.sys.Env.Test, std.sys.MemFs, Native } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        let dir = "${tester()}/notes"
+        std.sys.Fs.make_dir_all(dir)?
+        std.sys.write_text("$dir/A.md", "\u{FEFF}one\r\n")?
+        let s = State { own_dir: tester(), now: 1000 }
+        save_note(mut s, "two", "A.md", false)
+        assert (std.sys.Fs.read_text("$dir/A.md") ?? "") == "\u{FEFF}one\r\ntwo\r\n"
     }
 }
 
