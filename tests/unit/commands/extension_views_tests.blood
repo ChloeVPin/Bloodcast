@@ -277,5 +277,21 @@ test "what was typed as a secret can be copied by one that never learns it" {
     let request = extension_request(mut s, extension_place(s), "", .Some("plant"))
     assert !request.given.contains("pass") && request.typed[0].sites == ["api.garden.example"]
     take_told(mut s, "", "copy {secret:answer:5a:key}\nsay Copied", 0u64, true)
-    assert s.delivery.actions == [Action.Copy("pass")] && s.delivery.hidden == "pass" && s.delivery.typed.len() == 0u64
+    assert s.delivery.actions == [Action.Copy("pass")] && s.delivery.hidden == ["pass"] && s.delivery.typed.len() == 0u64
+}
+
+test "every secret of a command that does several things stays out of the history" {
+    let s = State {}
+    if read_extension("plant", "name Plant\ncommand seed Seed\nquiet") is .Some(e) { s.extensions = [e] }
+    update(mut s, .SetQuery("seed"))
+    update(mut s, .ActivateSelected)
+    reset_after_hide(mut s)
+    s.prefs.clipboard = true
+    take_told(mut s, "", "copy-secret one\ncopy-secret two\nsay Done", 0u64, true)
+    assert s.delivery.actions.len() == 2u64 && is_hidden(s, "one") && is_hidden(s, "two")
+    next_delivery(mut s)
+    remember_copy(mut s, "one")
+    next_delivery(mut s)
+    remember_copy(mut s, "two")
+    assert s.clipboard.len() == 0u64
 }
