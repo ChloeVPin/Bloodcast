@@ -69,6 +69,8 @@ test "a pair of currencies is asked for in many ways" {
 test "large and small amounts of money are read in short and in words" {
     for q in ["1.5m usd to eur", "$1.5m in eur", "1.5 mio usd in eur", "1.5 million usd to eur"] { assert had_in(q) == "1500000 USD" }
     assert had_in("1bn usd to eur") == "1000000000 USD" && had_in("100 k usd in eur") == "100000 USD" && had_in("a hundred dollars in euros") == "100 USD" && had_in("two hundred and fifty dollars in euros") == "250 USD" && had_in("two hundred thousand dollars in euros") == "200000 USD"
+    assert had_in("50c in eur") == "0.5 USD" && had_in("50 c to eur") == "0.5 USD" && paid_in("50c in eur") == "€0.47"
+    assert had_in("2 mil euro to lei") == "2000000 EUR" && had_in("2 mil usd to eur") == "2000000 USD"
     assert had_in("50 cents to eur") == "0.5 USD" && had_in("50 bani in eur") == "0.5 RON" && had_in("50p to eur") == "0.5 GBP" && had_in("100 tl to eur") == "100 TRY" && had_in("1000 ft in eur") == "1000 HUF" && had_in("100 kr to eur") == "100 SEK" && had_in("100 swedish crowns to eur") == "100 SEK" && had_in("100 rs to usd") == "100 INR"
     assert had_in("15 usd/hour in eur") == "15 USD/hour" && had_in("1200 eur/m² in ron") == "1200 EUR/m²" && had_in("15 usd per hour in eur") == "15 USD/hour"
     assert paid_in("15 usd/hour in eur") == "€14.03/hour" && paid_in("100 usd + 100 usd in eur") == "€187.00" && paid_in("100 usd + 50 eur in gbp") == "£120.14"

@@ -38,7 +38,7 @@ pub fn Reader.money_code(mut r: Reader) -> Option<(str, bool)> {
 /// Other words for money, which count only beside an amount or another currency: the code, how many of them make one, the words.
 priv const MORE_MONEY: str = """
 EUR|100|euro cents|euro cent|eurocents|eurocent
-USD|100|us cents|us cent|cents|cent
+USD|100|us cents|us cent|cents|cent|c
 GBP|100|pence|p
 RON|100|bani|ban
 PLN|100|groszy|grosz
@@ -79,7 +79,7 @@ pub fn Reader.much(mut r: Reader) -> Option<f64> {
         let rest = r.count() ?? 100.0
         if rest < 100.0 { v += rest } else { r.at = before }
     }
-    if r.any("k|thousand|grand") { v *= 1.0e3 } else if r.any("m|mio|mln|million|millions") { v *= 1.0e6 } else if r.any("b|bn|mrd|mld|billion|billions") { v *= 1.0e9 }
+    if r.any("k|thousand|grand") { v *= 1.0e3 } else if r.any("m|mio|mln|mil|million|millions") { v *= 1.0e6 } else if r.any("b|bn|mrd|mld|billion|billions") { v *= 1.0e9 }
     .Some(v)
 }
 

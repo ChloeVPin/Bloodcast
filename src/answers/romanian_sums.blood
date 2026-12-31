@@ -31,7 +31,7 @@ pub fn Romanian.amount(mut r: Romanian) -> Option<str> {
     if r.takes("mii|mie") {
         n = if all_digits(n) { "${n}000" } else { "$n thousand" }
         of = r.at
-    } else if r.takes("milioane|milion") {
+    } else if r.takes("milioane|milion|mil") {
         n = "$n million"
         of = r.at
     } else if r.takes("miliarde|miliard") {
