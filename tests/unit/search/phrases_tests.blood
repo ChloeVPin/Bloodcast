@@ -135,8 +135,12 @@ test "several apps are named in one sentence" {
         update(mut s, .SetQuery(q.clone()))
         assert std.text.join([r.title.clone() for r in s.results if !(r.kind is .Fallback)], "|") == want
     }
-    update(mut s, .SetQuery("minimize all"))
-    assert s.results[0u64].title == "Hide All Other Apps"
+    for q in ["minimise", "set up", "area, energy, pressure and the rest"] {
+        update(mut s, .SetQuery(q.clone()))
+        assert !s.results.any(|r| r.title == "Hide All Other Apps" || r.title == "Restart" || r.title == "Restore")
+    }
+    update(mut s, .SetQuery("set up"))
+    assert s.results.any(|r| r.title == "Bloodcast Settings")
     // Finder starts again by itself, so asking it to quit or restart does that.
     for q in ["restart finder", "quit finder"] {
         update(mut s, .SetQuery(q.clone()))

@@ -1,12 +1,12 @@
 /// How many days, weeks or Mondays a month or a year has, quarters, and Friday the 13th.
 namespace bloodcast
 
-/// `days in february 2028`, `days in 2028`
 priv fn leap_answer(y: i64) -> Answer {
     let leap = month_length(y, 2) == 29
     Answer { text: if leap { "Yes" } else { "No" }, note: if leap { "$y has 366 days" } else { "$y has 365 days" } }
 }
 
+/// `days in february 2028`, `days in 2028`
 priv fn days_in(mut r: Reader, m: Moment) -> Option<Answer> {
     if r.phrase("leap year") {
         let .Some(y) = r.said_year() else { return .None }

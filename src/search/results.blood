@@ -603,8 +603,15 @@ priv fn add_ordered(mut out: Vec<ResultItem>, s: State, o: Order, has_side: bool
     add_all(mut out, s, f, false)
     let parts = names_in_list(o.name)
     if parts.len() > 1u64 && !out.any(|r| r.score >= MEANT) {
-        out = []
-        for p in parts { add_all(mut out, s, search_for(s, p), false) }
+        let all: Vec<ResultItem> = []
+        for p in parts {
+            let one: Vec<ResultItem> = []
+            add_all(mut one, s, search_for(s, p), false)
+            one.retain(|r| r.score >= MEANT)
+            if one.len() == 0u64 { all = []; break }
+            for r in one { all.push(r.clone()) }
+        }
+        if all.len() > 0u64 { out = all }
     }
     let fits = out.any(|r| r.score >= SCATTERED)
     drop_scattered(mut out, fits)

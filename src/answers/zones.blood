@@ -368,9 +368,7 @@ priv fn move_time(mut r: Reader, m: Moment) -> Option<Answer> {
 
 /// Whether `name` is a short name of a zone, such as EST, and not a place that holds other words too.
 priv fn zone_code(name: str) -> bool {
-    let all = "$FIXED $FIXED_WORDS"
-    for i in 0..all.split(" ").len() / 2u64 { if eq_ci(all.split(" ")[i * 2u64], name) { return true } }
-    false
+    !has_digit(name) && (find_ci(" $name ", " $FIXED", 0u64) is .Some(_) || find_ci(" $name ", " $FIXED_WORDS", 0u64) is .Some(_))
 }
 
 priv fn difference(mut r: Reader, m: Moment) -> Option<Answer> {
@@ -412,7 +410,7 @@ priv const ZONE_WORDS: str = "time|times|clock|clocks|now|zone|zones|timezone|ti
 priv fn may_be_zone(r: Reader) -> bool {
     for t in r.tokens {
         if t.sort is .Word {
-            if t.text.len() >= 3u64 && among(t.text, ZONE_WORDS) { return true }
+            if t.text.len() >= 3u64 && (among(t.text, ZONE_WORDS) || zone_code(t.text)) { return true }
             if among(t.text, "am|pm|a|p|z") { return true }
         } else if t.sort is .Digits {
             if t.text.len() >= 4u64 || t.value <= 24 { return true }

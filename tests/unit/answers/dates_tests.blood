@@ -28,6 +28,9 @@ test "days and lengths add up" {
         let .Some(a) = aside(q, monday()) else { assert false; return }
         assert a.text == text && a.note == note
     }
+    assert (answer("what is today", monday()) ?? Answer { text: "" }).note.contains("day 362") && answer("3:00 PM today", monday()) is .None
+    assert (aside("3:00 PM today", monday()) ?? Answer { text: "" }).text == "In 5 hours 18 minutes"
+    assert (answer("when do seasons begin", monday()) ?? Answer { text: "" }).note == "2027"
     for q in ["3", "3:30", "quarter", "ten to", "five to seven"] { assert aside(q, monday()) is .None }
 }
 

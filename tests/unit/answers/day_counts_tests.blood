@@ -55,6 +55,8 @@ test "holidays on a fixed day, by Easter, by the moon and by the country" {
     m.offset = -21600
     assert (answer("when is labour day", m) ?? Answer { text: "" }).text == "Saturday, 1 May 2027"
     assert answer("when is labour day in australia", m) is .None
+    m.zone = "America/Puerto_Rico"
+    assert (answer("when is labor day", m) ?? Answer { text: "" }).text == "Monday, 6 September 2027"
 }
 
 test "times in other places, said in more ways" {

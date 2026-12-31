@@ -17,6 +17,7 @@ pub enum CalcError {
     BadArgs
     NotFinite
 }
+
 /// How deep signs, powers, parentheses and function arguments may nest, all counted together, so that
 /// no query can exhaust the stack.
 const MAX_DEPTH: u64 = 48
@@ -67,6 +68,7 @@ priv fn lower_str(s: str) -> str {
     }
     out
 }
+
 /// The byte at the next position that is not a space, or 0 at the end.
 priv fn peek(mut p: Parser) -> u8 {
     skip_ws(mut p)
