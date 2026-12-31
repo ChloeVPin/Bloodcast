@@ -275,3 +275,16 @@ test "what is pasted keeps its lines, also when something is typed into it" {
     s.query = "c d"
     assert whole_query(s) == "c d"
 }
+
+test "ticking a box keeps the mark at the start of a note" {
+    provide { std.sys.Env.Test, std.sys.MemFs, std.sys.Clock.Fixed, std.sys.Random.Fixed, Native, ui.WindowHost } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        let dir = "${tester()}/notes"
+        let _ = try std.sys.Fs.make_dir_all(dir)
+        let _ = try std.sys.write_text("$dir/A.md", "\u{FEFF}- [ ] one\r\n- [ ] two\r\n")
+        let s = State { own_dir: tester() }
+        let sh = ui.Window.headless(ui.tokens.Theme.Dark)
+        execute_action(mut s, mut sh, .TickNote { file: "A.md", line: "- [ ] one", nth: 0 })
+        assert (std.sys.Fs.read_text("$dir/A.md") ?? "") == "\u{FEFF}- [x] one\r\n- [ ] two\r\n"
+    }
+}

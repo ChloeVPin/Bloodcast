@@ -379,8 +379,11 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
         .SaveNote { text, to, stay } => save_note(mut s, text, to, stay),
         .File { deal, from, to } => do_filing(mut s, deal, from, to),
         .TickNote { file, line, nth } => {
-            let kept = match load_own("notes/$file") {
-                .Ready(text) => if ticked(text, line, nth) is .Some(now) { write_own("notes/$file", now) } else { false }
+            let kept = match load_exact("notes/$file") {
+                .Ready(text) => {
+                    let mark = if text.starts_with("\u{FEFF}") { "\u{FEFF}" } else { "" }
+                    if ticked(without_mark(text), line, nth) is .Some(now) { write_own("notes/$file", "$mark$now") } else { false }
+                }
                 _ => false
             }
             if !kept { complain(mut s, "Could not change $file in ${own_folder(s)}/notes") }
