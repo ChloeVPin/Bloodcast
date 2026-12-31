@@ -227,36 +227,24 @@ static void take_recent(void *data, const char *path, time_t when) {
 
 // --- Inside files
 
-#define INSIDE_MOST (1 << 20)
+#include "../inside.inc"
 
-static bool says(const char *text, const Words *w) {
-    for (int i = 0; i < w->count; i++) {
-        const char *at = strstr(text, w->words[i]);
-        while (at && !starts_word(text, at)) at = strstr(at + 1, w->words[i]);
-        if (!at) return false;
-    }
-    return true;
+// What the document at `path` says, folded, or NULL. Poppler reads PDFs and unzip the rest, where they are installed.
+static char *document_text(const char *path, const DocumentKind *kind) {
+    char *said = kind->how == 'P' ? bloodcast_said_by((char *[]){ "timeout", "10", "pdftotext", "-q", "-enc", "UTF-8", (char *)path, "-", NULL })
+        : kind->how == 'Z' ? bloodcast_said_by((char *[]){ "sh", "-c", "timeout 10 unzip -p \"$0\" \"$@\" 2>/dev/null | head -c 16777216", (char *)path, (char *)kind->parts[0], (char *)kind->parts[1], (char *)kind->parts[2], NULL }) : NULL;
+    if (!said) return NULL;
+    if (kind->how == 'Z') drop_tags(said);
+    mend_text(said);
+    size_t room = strlen(said) + 8;
+    char *folded = malloc(room < INSIDE_MOST ? room : INSIDE_MOST);
+    if (!folded) abort();
+    fold(said, folded, room < INSIDE_MOST ? room : INSIDE_MOST);
+    free(said);
+    return folded;
 }
 
-// Whether the text file at `path` has every word. `raw` and `folded` have room for the longest one that is read.
-static bool file_says(const char *path, const Words *w, char *raw, char *folded, struct stat *st) {
-    int fd = open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC | O_NOATIME);
-    if (fd < 0) fd = open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
-    if (fd < 0) return false;
-    size_t len = 0;
-    if (fstat(fd, st) == 0 && S_ISREG(st->st_mode) && st->st_size <= INSIDE_MOST) {
-        for (ssize_t n; len < INSIDE_MOST && (n = read(fd, raw + len, INSIDE_MOST - len)) > 0;) {
-            // Only a text has no such byte, and most others have one at once.
-            if (memchr(raw + len, 0, (size_t)n)) { len = 0; break; }
-            len += (size_t)n;
-        }
-    }
-    close(fd);
-    raw[len] = 0;
-    return len && (fold(raw, folded, INSIDE_MOST + 8), says(folded, w));
-}
-
-// Reads the texts themselves, those that were changed last first, since nothing here keeps a list of what they say. It
+// Reads the texts themselves, those that were changed last first. What documents say is kept, since they take longer. It
 // answers with what there is so far now and then, and ends once there is enough or something else is asked for.
 static void look_inside(const Index *x, const Ask *ask, unsigned mine) {
     Hits hits = {};
@@ -267,7 +255,9 @@ static void look_inside(const Index *x, const Ask *ask, unsigned mine) {
         if (letter == 't' || letter == 'o') add_hit(&hits, (Hit){ i, x->files[i].changed, x->files[i].changed, NULL });
     }
     if (hits.count) qsort(hits.all, hits.count, sizeof *hits.all, best_first);
-    char path[4096], *raw = malloc(INSIDE_MOST + 1), *folded = malloc(INSIDE_MOST + 8);
+    char path[4096], *raw = malloc(INSIDE_MOST + 1), *folded = malloc(INSIDE_MOST + 8), *folder = bloodcast_format("%s/bloodcast", bloodcast_cache_home()), *file = bloodcast_format("%s/documents.texts", folder);
+    mkdir(bloodcast_cache_home(), 0700), mkdir(folder, 0700);
+    KeptTexts kept = current_texts(file);
     Text out = {};
     bloodcast_add(&out, ask->all);
     size_t listed = 0, told = 0;
@@ -275,10 +265,18 @@ static void look_inside(const Index *x, const Ask *ask, unsigned mine) {
     for (size_t i = 0; raw && folded && words.count && i < hits.count && listed < LISTED && !is_newer(mine); i++) {
         struct stat st;
         const Entry *e = &x->files[hits.all[i].file];
-        if (file_path(x, e, path, sizeof path) && is_wanted(path, ask) && !strpbrk(path, "\t\n") && file_says(path, &words, raw, folded, &st)) {
-            add_line(&out, path, letter_by_name(x, e), st.st_mtime, st.st_size);
-            listed++;
-        }
+        if (!file_path(x, e, path, sizeof path) || !is_wanted(path, ask) || strpbrk(path, "\t\n")) continue;
+        const DocumentKind *kind = document_kind(path);
+        bool fits;
+        if (kind && kind->how != 'R') {
+            if (lstat(path, &st) || !S_ISREG(st.st_mode) || st.st_size > DOCUMENT_MOST) continue;
+            const char *text = kept_text(&kept, path, st.st_mtime);
+            char *read = text ? NULL : document_text(path, kind);
+            if (read) keep_text(file, st.st_mtime, path, read);
+            fits = (text || read) && says(text ?: read, &words);
+            free(read);
+        } else fits = file_says(path, &words, raw, folded, &st);
+        if (fits) add_line(&out, path, letter_by_name(x, e), st.st_mtime, st.st_size), listed++;
         if (listed > told && bloodcast_now_ns() > next) {
             tell(mine, strdup(out.data));
             told = listed;
@@ -286,7 +284,8 @@ static void look_inside(const Index *x, const Ask *ask, unsigned mine) {
             step *= 2;
         }
     }
-    free(raw), free(folded), free(hits.all);
+    close_texts(&kept);
+    free(raw), free(folded), free(folder), free(file), free(hits.all);
     tell(mine, out.data);
 }
 

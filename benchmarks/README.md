@@ -34,6 +34,6 @@ benchmarks/files.sh ~/Projects report invoice
 benchmarks/files.sh --made-up 1000000
 ```
 
-The first line looks for each word with Bloodcast's own list and with Spotlight, and says how long both took and what each found. The second makes that many empty files in a temporary folder and measures the list alone. Both also say how long the list took to make and to bring up to date, and how large it is.
+The first line looks for each word with Bloodcast's own list and with Spotlight, and says how long both took and what each found. The second makes that many empty files in a temporary folder and measures the list alone. It then looks for the words inside the files, twice, since documents are read only the first time. Both also say how long the list took to make and to bring up to date, and how large it is.
 
 `make check` says when `main.blood` has changed so much that `workload.py` no longer fits it.

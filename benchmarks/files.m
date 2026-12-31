@@ -1,12 +1,20 @@
 // Measures the own list of files against Spotlight, with the code of the app. See files.sh.
 #define LIST_ENDING @".measured"
 #include "../native/mac/files_mac.m"
+#include <mach-o/dyld.h>
+#include <libproc.h>
 #include <mach/mach.h>
 
 void bloodcast_wake_loop(void) {}
 NSString *bloodcast_shown_name(NSString *path) { return path; }
 NSString *bloodcast_text_of(const uint8_t *b, size_t n) { return [[NSString alloc] initWithBytes:b length:n encoding:NSUTF8StringEncoding]; }
 uint64_t bloodcast_put_text(NSString *text, uint8_t *out, size_t cap) { (void)text, (void)out, (void)cap; return 0; }
+
+const char *bloodcast_self_path(void) {
+    static char path[PATH_MAX];
+    uint32_t room = sizeof path;
+    return _NSGetExecutablePath(path, &room) ? NULL : path;
+}
 
 static double now_ms(void) { return clock_gettime_nsec_np(CLOCK_UPTIME_RAW) / 1e6; }
 
@@ -20,6 +28,11 @@ static double memory_mb(void) {
     task_vm_info_data_t info;
     mach_msg_type_number_t n = TASK_VM_INFO_COUNT;
     return task_info(mach_task_self(), TASK_VM_INFO, (task_info_t)&info, &n) ? 0 : info.phys_footprint / 1e6;
+}
+
+static double most_memory_mb(void) {
+    struct rusage_info_v4 info;
+    return proc_pid_rusage(getpid(), RUSAGE_INFO_V4, (rusage_info_t *)&info) ? 0 : info.ri_lifetime_max_phys_footprint / 1e6;
 }
 
 static void make_files(const char *folder, long count) {
@@ -66,7 +79,22 @@ static NSArray<NSArray<NSString *> *> *measure(const char *what, NSArray<NSStrin
     return all;
 }
 
+// Looks for `query` inside the files, twice: the first time has the documents read.
+static void measure_inside(const List *l, NSString *query, bool spotlight) {
+    for (int i = 0; i < 2; i++) {
+        double from = now_ms(), used = processor_ms();
+        __block double first = 0;
+        NSArray<NSString *> *own = find_inside_listed(l, query, @"mac", atomic_load(&g_asked), ^(NSArray<NSString *> *lines) { if (!first && lines.count) first = now_ms() - from; });
+        printf("  %-20s %6.0f ms, the first after %5.0f ms, %6.0f ms of processor, %2lu files\n", i ? "again" : query.UTF8String, now_ms() - from, first ?: now_ms() - from, processor_ms() - used, own.count);
+    }
+    if (!spotlight) return;
+    double from = now_ms();
+    NSUInteger known = find_inside(query, @"home", atomic_load(&g_asked)).count;
+    printf("  %-20s %6.0f ms, %2lu files in the home folder\n", "with Spotlight", now_ms() - from, known);
+}
+
 int main(int count, char **args) {
+    if (bloodcast_reader()) return 0;
     @autoreleasepool {
         if (count < 3) return 2;
         const char *folder = args[1];
@@ -116,6 +144,11 @@ int main(int count, char **args) {
                 }
             }
         }
+        puts("Words inside files");
+        for (NSString *q in asked) measure_inside(&l, q, strcmp(args[2], "alone"));
+        stat(documents_path().fileSystemRepresentation, &st);
+        printf("%-34s %.1f MB on the disk, %.0f MB of memory at the most\n", "What the documents say", access(documents_path().fileSystemRepresentation, F_OK) ? 0 : st.st_size / 1e6, most_memory_mb());
+        unlink(documents_path().fileSystemRepresentation);
         drop_list(&l);
     }
 }

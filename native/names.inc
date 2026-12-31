@@ -82,7 +82,28 @@ static void split_words(Words *w, const char *query) {
     }
 }
 
-static bool starts_word(const char *name, const char *at) { return at == name || !(isalnum((uint8_t)at[-1]) || (uint8_t)at[-1] >= 0x80); }
+static uint32_t letter_at(const char *at) {
+    const uint8_t *c = (const uint8_t *)at;
+    int more = *c < 0xC0 ? 0 : *c < 0xE0 ? 1 : *c < 0xF0 ? 2 : 3;
+    uint32_t u = more ? *c & (0x3Fu >> more) : *c;
+    while (more-- && (*++c & 0xC0) == 0x80) u = u << 6 | (*c & 63);
+    return u;
+}
+
+// Chinese, Japanese and Thai have no spaces between words.
+static bool is_unspaced(uint32_t u) { return (u >= 0xE00 && u < 0xF00) || (u >= 0x2E80 && u < 0xAC00) || (u >= 0xF900 && u < 0xFB00) || (u >= 0x20000 && u < 0x40000); }
+
+static bool starts_word(const char *name, const char *at) {
+    if (at == name) return true;
+    if ((uint8_t)at[-1] < 0x80 && !isalnum((uint8_t)at[-1])) return true;
+    if ((uint8_t)*at >= 0x80 && is_unspaced(letter_at(at))) return true;
+    if ((uint8_t)at[-1] < 0x80) return false;
+    const char *before = at - 1;
+    while (before > name && ((uint8_t)*before & 0xC0) == 0x80) before--;
+    uint32_t u = letter_at(before);
+    // Quotation marks, dashes, arrows and other signs.
+    return is_unspaced(u) || (u >= 0xA0 && u < 0xC0 && u != 0xAA && u != 0xB5 && u != 0xBA) || (u >= 0x2000 && u < 0x2C00);
+}
 
 static size_t letters_of(const char *text, size_t len) {
     size_t n = 0;

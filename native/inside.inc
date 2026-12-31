@@ -1,0 +1,212 @@
+// The words inside files: plain texts are read each time, and those of documents, which take longer, are kept in a file.
+// Needs names.inc.
+#include <errno.h>
+#include <fcntl.h>
+#include <stdlib.h>
+#include <strings.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+// As much of a text is looked at, and no plain text that is larger.
+#define INSIDE_MOST (1 << 20)
+#define DOCUMENT_MOST (200ll << 20)
+
+#ifndef O_NOATIME
+#define O_NOATIME 0
+#endif
+
+static bool says(const char *text, const Words *w) {
+    for (int i = 0; i < w->count; i++) {
+        const char *at = strstr(text, w->words[i]);
+        while (at && !starts_word(text, at)) at = strstr(at + 1, w->words[i]);
+        if (!at) return false;
+    }
+    return true;
+}
+
+// Whether the text file at `path` has every word. `raw` and `folded` have room for the longest one that is read.
+static bool file_says(const char *path, const Words *w, char *raw, char *folded, struct stat *st) {
+    int fd = open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC | O_NOATIME);
+    if (fd < 0) fd = open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
+    if (fd < 0) return false;
+    size_t len = 0;
+    if (fstat(fd, st) == 0 && S_ISREG(st->st_mode) && st->st_size <= INSIDE_MOST) {
+        for (ssize_t n; len < INSIDE_MOST && (n = read(fd, raw + len, len ? INSIDE_MOST - len : 4096)) > 0;) {
+            // Only a text has no such byte, and most others have one at once.
+            if (memchr(raw + len, 0, (size_t)n)) { len = 0; break; }
+            len += (size_t)n;
+        }
+    }
+    close(fd);
+    raw[len] = 0;
+    return len && (fold(raw, folded, INSIDE_MOST + 8), says(folded, w));
+}
+
+// --- Documents
+
+typedef struct { const char *ending; char how; const char *parts[4]; } DocumentKind;
+
+// How the text of a document is got at: P as a PDF, Z from the `parts` of an archive, R as macOS reads it. NULL for any other file.
+static const DocumentKind *document_kind(const char *name) {
+    static const DocumentKind all[] = {
+        { ".pdf", 'P', {} }, { ".docx", 'Z', { "word/document.xml", "word/footnotes.xml" } }, { ".xlsx", 'Z', { "xl/sharedStrings.xml" } }, { ".pptx", 'Z', { "ppt/slides/slide*.xml", "ppt/notesSlides/*.xml" } },
+        { ".odt", 'Z', { "content.xml" } }, { ".ods", 'Z', { "content.xml" } }, { ".odp", 'Z', { "content.xml" } }, { ".epub", 'Z', { "*.xhtml", "*.html", "*.htm" } }, { ".rtf", 'R', {} }, { ".doc", 'R', {} },
+    };
+    const char *dot = strrchr(name, '.');
+    for (size_t i = 0; dot && i < sizeof all / sizeof *all; i++) if (!strcasecmp(dot, all[i].ending)) return &all[i];
+    return NULL;
+}
+
+static size_t put_letter(char *to, uint32_t u) {
+    if (!u || u > 0x10FFFF) return 0;
+    if (u < 0x80) return to[0] = (char)u, 1;
+    if (u < 0x800) return to[0] = (char)(0xC0 | u >> 6), to[1] = (char)(0x80 | (u & 63)), 2;
+    if (u < 0x10000) return to[0] = (char)(0xE0 | u >> 12), to[1] = (char)(0x80 | (u >> 6 & 63)), to[2] = (char)(0x80 | (u & 63)), 3;
+    return to[0] = (char)(0xF0 | u >> 18), to[1] = (char)(0x80 | (u >> 12 & 63)), to[2] = (char)(0x80 | (u >> 6 & 63)), to[3] = (char)(0x80 | (u & 63)), 4;
+}
+
+// Whether a word can't go on behind the tag at `tag`. Word cuts one into pieces where its look changes.
+static bool parts_words(const char *tag, size_t len) {
+    static const char *const names[] = { "p", "br", "cr", "tab", "si", "tc", "tr", "td", "th", "li", "div", "s", "title", "h", "h1", "h2", "h3", "h4", "h5", "h6", "line-break", "table-cell" };
+    if (len && *tag == '/') tag++, len--;
+    size_t n = 0;
+    while (n < len && !strchr(" \t\r\n/>", tag[n])) n++;
+    for (size_t i = 0; i < n; i++) if (tag[i] == ':') return parts_words(tag + i + 1, len - i - 1);
+    for (size_t i = 0; i < sizeof names / sizeof *names; i++) if (strlen(names[i]) == n && !strncasecmp(names[i], tag, n)) return true;
+    return false;
+}
+
+// Leaves only the text of XML or HTML, in its place.
+static void drop_tags(char *text) {
+    static const struct { const char *name, *is; } signs[] = { { "&amp;", "&" }, { "&lt;", "<" }, { "&gt;", ">" }, { "&quot;", "\"" }, { "&apos;", "'" }, { "&nbsp;", " " } };
+    char *to = text;
+    for (const char *c = text; *c;) {
+        if (*c == '<') {
+            const char *end = strchr(c, '>'), *closed = !strncasecmp(c, "<style", 6) ? "</style" : !strncasecmp(c, "<script", 7) ? "</script" : NULL;
+            if (!end) break;
+            if (parts_words(c + 1, (size_t)(end - c - 1))) *to++ = ' ';
+            c = end + 1;
+            if (closed && end[-1] != '/') while (*c && strncasecmp(c, closed, strlen(closed))) c++;
+            continue;
+        }
+        if (*c == '&') {
+            size_t i = 0;
+            while (i < sizeof signs / sizeof *signs && strncmp(c, signs[i].name, strlen(signs[i].name))) i++;
+            if (i < sizeof signs / sizeof *signs) { *to++ = *signs[i].is, c += strlen(signs[i].name); continue; }
+            char *end = NULL;
+            unsigned long u = c[1] == '#' ? c[2] == 'x' || c[2] == 'X' ? strtoul(c + 3, &end, 16) : strtoul(c + 2, &end, 10) : 0;
+            if (end && *end == ';' && end - c < 12) { to += put_letter(to, (uint32_t)(u > 0x10FFFF ? 0 : u)), c = end + 1; continue; }
+        }
+        *to++ = *c++;
+    }
+    *to = 0;
+}
+
+// Puts together what printing took apart, in its place: letters that share one sign, and words at the end of a line.
+static void mend_text(char *text) {
+    static const char *const joined[] = { "ff", "fi", "fl", "ffi", "ffl" };
+    char *to = text;
+    for (const char *c = text; *c;) {
+        const uint8_t *u = (const uint8_t *)c;
+        if (u[0] == 0xEF && u[1] == 0xAC && u[2] >= 0x80 && u[2] <= 0x84) { for (const char *one = joined[u[2] - 0x80]; *one;) *to++ = *one++; c += 3; }
+        else if (u[0] == 0xC2 && u[1] == 0xAD) c += 2;
+        else if (u[0] == 0xC2 && u[1] == 0xA0) *to++ = ' ', c += 2;
+        else if (*c == '-' && c[1] == '\n' && c > text && (uint8_t)(c[-1] | 32) >= 'a' && c[2] >= 'a' && c[2] <= 'z') c += 2;
+        else *to++ = (uint8_t)*c < ' ' ? ' ' : *c, c++;
+    }
+    *to = 0;
+}
+
+// --- What documents say, between two searches
+
+// The file has for each: when it changed, its path and its folded text, each with a zero behind.
+typedef struct { const char *path, *text; int64_t changed; } KeptText;
+typedef struct { char *map; size_t size; KeptText *all; size_t count; } KeptTexts;
+
+static int by_path(const void *a, const void *b) {
+    const KeptText *x = a, *y = b;
+    int order = strcmp(x->path, y->path);
+    return order ? order : (x->changed > y->changed) - (x->changed < y->changed);
+}
+
+static void close_texts(KeptTexts *k) {
+    if (k->map) munmap(k->map, k->size);
+    free(k->all);
+    *k = (KeptTexts){};
+}
+
+static bool write_whole(int fd, const char *data, size_t len) {
+    for (ssize_t n; len; data += n, len -= (size_t)n) if ((n = write(fd, data, len)) <= 0) return false;
+    return true;
+}
+
+static bool write_text(int fd, int64_t changed, const char *path, const char *text) {
+    char when[24];
+    int n = snprintf(when, sizeof when, "%lld", (long long)changed);
+    return write_whole(fd, when, (size_t)n + 1) && write_whole(fd, path, strlen(path) + 1) && write_whole(fd, text, strlen(text) + 1);
+}
+
+// Keeps what the document at `path` says behind the others in `file`.
+static void keep_text(const char *file, int64_t changed, const char *path, const char *text) {
+    int fd = open(file, O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC, 0600);
+    struct stat before;
+    if (fd < 0) return;
+    // Half of one would spoil all that come after it.
+    if (fstat(fd, &before) == 0 && !write_text(fd, changed, path, text) && ftruncate(fd, before.st_size)) unlink(file);
+    close(fd);
+}
+
+static KeptTexts open_texts(const char *file) {
+    KeptTexts k = {};
+    size_t cap = 0;
+    int fd = open(file, O_RDONLY | O_CLOEXEC);
+    struct stat st;
+    if (fd >= 0 && fstat(fd, &st) == 0 && st.st_size > 0) {
+        char *map = mmap(NULL, (size_t)st.st_size, PROT_READ, MAP_PRIVATE, fd, 0);
+        if (map != MAP_FAILED) k.map = map, k.size = (size_t)st.st_size;
+    }
+    if (fd >= 0) close(fd);
+    const char *end = k.map + k.size;
+    if (!k.map || end[-1]) return close_texts(&k), k;
+    for (const char *at = k.map; at < end;) {
+        const char *path = at + strlen(at) + 1, *text = path < end ? path + strlen(path) + 1 : end;
+        if (text >= end || *path != '/') return close_texts(&k), k;
+        if (k.count == cap) {
+            cap = cap ? cap * 2 : 256;
+            k.all = realloc(k.all, cap * sizeof *k.all);
+            if (!k.all) abort();
+        }
+        k.all[k.count++] = (KeptText){ path, text, strtoll(at, NULL, 10) };
+        at = text + strlen(text) + 1;
+    }
+    qsort(k.all, k.count, sizeof *k.all, by_path);
+    return k;
+}
+
+static const char *kept_text(const KeptTexts *k, const char *path, int64_t changed) {
+    const KeptText *found = k->count ? bsearch(&(KeptText){ path, NULL, changed }, k->all, k->count, sizeof *k->all, by_path) : NULL;
+    return found ? found->text : NULL;
+}
+
+// The texts in `file`, without those of documents that are gone or have changed.
+static KeptTexts current_texts(const char *file) {
+    KeptTexts k = open_texts(file);
+    if (!k.map) return unlink(file), k;
+    size_t stay = 0, all = k.count;
+    for (size_t i = 0; i < all; i++) {
+        struct stat st;
+        if (lstat(k.all[i].path, &st) == 0 && (int64_t)st.st_mtime == k.all[i].changed && (!stay || by_path(&k.all[stay - 1], &k.all[i]))) k.all[stay++] = k.all[i];
+    }
+    k.count = stay;
+    if (stay == all) return k;
+    char fresh[4200];
+    snprintf(fresh, sizeof fresh, "%s.new", file);
+    int fd = open(fresh, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
+    bool whole = fd >= 0;
+    for (size_t i = 0; i < stay && whole; i++) whole = write_text(fd, k.all[i].changed, k.all[i].path, k.all[i].text);
+    if (fd >= 0) close(fd);
+    // What a document said goes with it, even when there is no room for a new file.
+    if (!whole || rename(fresh, file)) unlink(fresh), unlink(file);
+    return k;
+}

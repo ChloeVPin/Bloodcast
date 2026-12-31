@@ -591,10 +591,23 @@ static NSString *g_list_answer;
 
 static bool asks_mac(NSArray<NSString *> *p) { return ![p[0] isEqualToString:@"screenshots"] && [p[2] componentsSeparatedByString:@"\x1F"][0].length == 3; }
 
+static bool asks_inside(NSArray<NSString *> *p) { return [p[1] isEqualToString:@"w"]; }
+
+static NSArray<NSString *> *find_inside_listed(const List *l, NSString *query, NSString *place, uint64_t mine, void (^so_far)(NSArray<NSString *> *lines));
+
+// To read everything twice would take long, so this waits for the whole list, which only this queue changes.
+static void answer_from_inside(NSArray<NSString *> *p) {
+    uint64_t mine = g_list_asked_as;
+    if (g_list.folder_count && CFAbsoluteTimeGetCurrent() - g_list_made <= LIST_FRESH) hand_over(p, find_inside_listed(&g_list, p[4], p[2], mine, ^(NSArray<NSString *> *lines) { hand_over(p, lines, mine); }), mine);
+}
+
+static NSString *documents_path(void);
+
 static void answer_from_list(void) {
     NSArray<NSString *> *p = g_list_asked;
     const List *l = g_list.folder_count ? &g_list : &g_list_next;
     if (!p || atomic_load(&g_asked) != g_list_asked_as || asks_mac(p) != g_list_mac) return;
+    if (asks_inside(p)) { answer_from_inside(p); return; }
     pthread_rwlock_rdlock(&g_list_lock);
     NSArray<NSString *> *lines = [p[0] isEqualToString:@"screenshots"] ? shots_from(listed_shots(l), p[4], [p[3] hasPrefix:@"1"], g_list_since)
         : find_listed(l, p[4], [p[1] isEqualToString:@"-"] ? 0 : (char)[p[1] characterAtIndex:0], p[2], [p[0] isEqualToString:@"few"] ? 5 : kListed);
@@ -677,7 +690,7 @@ static void look_in_list(NSArray<NSString *> *p, uint64_t mine, uint64_t since) 
     }
     answer_from_list();
     // What changed lately is asked of every file.
-    if (CFAbsoluteTimeGetCurrent() - g_list_made > LIST_FRESH) make_list(mac, ![p[0] isEqualToString:@"screenshots"] && !words_in(p[4]).count);
+    if (CFAbsoluteTimeGetCurrent() - g_list_made > LIST_FRESH) make_list(mac, asks_inside(p) || (![p[0] isEqualToString:@"screenshots"] && !words_in(p[4]).count));
     else let_list_rest();
 }
 
@@ -692,5 +705,6 @@ void bloodcast_own_list(uint64_t on) {
         g_list_unwanted = g_list_making;
         if (!g_list_making) drop_list(&g_list);
         for (int mac = 0; mac < 2; mac++) unlink(list_path(mac).fileSystemRepresentation);
+        unlink(documents_path().fileSystemRepresentation);
     });
 }

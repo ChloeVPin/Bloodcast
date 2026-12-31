@@ -110,7 +110,7 @@ char *bloodcast_text_in(const char *path, time_t changed) {
 // --- Reading
 
 // Runs `argv` with little claim to the processor. Returns what it wrote, to free, or NULL when it did not work.
-static char *said_by(char *const *argv, unsigned since) {
+static char *said_by(char *const *argv, unsigned since, pid_t *who) {
     int ends[2];
     if (pipe2(ends, O_CLOEXEC)) return NULL;
     posix_spawn_file_actions_t files;
@@ -126,9 +126,9 @@ static char *said_by(char *const *argv, unsigned since) {
     memcpy(env, environ, n * sizeof *env);
     env[n] = "OMP_THREAD_LIMIT=1";
     pthread_mutex_lock(&lock);
-    bool ok = forgotten == since && posix_spawnp(&reader, argv[0], &files, NULL, argv, env) == 0;
-    pid_t pid = ok ? reader : 0;
-    if (!ok) reader = 0;
+    bool ok = forgotten == since && posix_spawnp(who, argv[0], &files, NULL, argv, env) == 0;
+    pid_t pid = ok ? *who : 0;
+    if (!ok) *who = 0;
     pthread_mutex_unlock(&lock);
     posix_spawn_file_actions_destroy(&files);
     free(env);
@@ -145,12 +145,17 @@ static char *said_by(char *const *argv, unsigned since) {
     pthread_mutex_lock(&lock);
     int how = 1;
     waitpid(pid, &how, 0);
-    reader = 0;
+    *who = 0;
     ok = forgotten == since && how == 0;
     pthread_mutex_unlock(&lock);
     if (ok) return all.data ?: strdup("");
     free(all.data);
     return NULL;
+}
+
+char *bloodcast_said_by(char *const *argv) {
+    static pid_t who;
+    return said_by(argv, forgotten, &who);
 }
 
 // The user's languages as Tesseract calls them, such as "deu+eng", but only those on `list`, one per line, if there is one.
@@ -182,7 +187,7 @@ static char *spoken(const char *list) {
 
 // The same among those that are installed. NULL when Tesseract is not.
 static char *languages(unsigned since) {
-    char *list = said_by((char *[]){ "tesseract", "--list-langs", NULL }, since), *out = list ? spoken(list) : NULL;
+    char *list = said_by((char *[]){ "tesseract", "--list-langs", NULL }, since, &reader), *out = list ? spoken(list) : NULL;
     free(list);
     return out;
 }
@@ -200,7 +205,7 @@ static void *read_all(void *data) {
     for (char **path = task->paths; *path; path++) {
         struct stat st;
         // What stands anywhere in the picture, in lines of any length.
-        char *text = with && stat(*path, &st) == 0 ? said_by((char *[]){ "tesseract", *path, "stdout", "-l", with, "--psm", "11", NULL }, task->since) : NULL;
+        char *text = with && stat(*path, &st) == 0 ? said_by((char *[]){ "tesseract", *path, "stdout", "-l", with, "--psm", "11", NULL }, task->since, &reader) : NULL;
         pthread_mutex_lock(&lock);
         bool wanted = with && forgotten == task->since;
         if (wanted && stat(*path, &st) == 0) {

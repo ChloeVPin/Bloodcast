@@ -123,7 +123,7 @@ priv fn files_groups(s: State) -> Vec<FormGroup> {
     let left = [FormRow { key: "leave:$name", title: name.clone(), also: "exclude leave out hide folders", controls: [button("look_again:$name", "Remove")] } for name in s.prefs.leave_out]
     if left.len() == 0u64 { left.push(FormRow { key: "leave_none", title: "No folders", also: "exclude leave out hide folders" }) }
     let own = s.os is .Linux || s.prefs.own_files
-    let by = FormRow { key: "files_by", title: "Find files with", sub: if own { "macOS asks once for each folder it guards. Words in files still come from Spotlight" } else { "" }, also: "index list spotlight search turn off", controls: [Control.Choose { key: "files_by", value: files_by(s.prefs), choices: [("spotlight", "Spotlight"), ("bloodcast", "Bloodcast")] }] }
+    let by = FormRow { key: "files_by", title: "Find files with", sub: if own { "macOS asks once for each folder it guards" } else { "" }, also: "index list spotlight search turn off", controls: [Control.Choose { key: "files_by", value: files_by(s.prefs), choices: [("spotlight", "Spotlight"), ("bloodcast", "Bloodcast")] }] }
     let looks: Vec<FormRow> = [
         FormRow { key: "files_in", title: "Look in", also: "folder scope where search files", controls: [Control.Choose { key: "files_in", value: s.prefs.files_in.clone(), choices: places }] }
         FormRow { key: "files", title: "Show files in the main search", sub: "Below everything else, from three letters on", controls: [switch_of(s.prefs, .Files)] }

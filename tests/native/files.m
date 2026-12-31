@@ -1,7 +1,9 @@
 // Checks which files are nobody's, and so stay out of Files, and what is found and comes first. For that it makes files in a new
 // folder in the home folder, since Spotlight looks at no other, and deletes that folder again.
-#define LIST_ENDING @".checked"
+// Two of these can run at once.
+#define LIST_ENDING [NSString stringWithFormat:@".checked%d", getpid()]
 #include "../../native/mac/files_mac.m"
+#include <mach-o/dyld.h>
 
 static int g_bad;
 static bool g_woken;
@@ -15,6 +17,12 @@ uint64_t bloodcast_put_text(NSString *text, uint8_t *out, size_t cap) {
     if (d.length > cap) return 0;
     memcpy(out, d.bytes, d.length);
     return d.length;
+}
+
+const char *bloodcast_self_path(void) {
+    static char path[PATH_MAX];
+    uint32_t room = sizeof path;
+    return _NSGetExecutablePath(path, &room) ? NULL : path;
 }
 
 static void make(NSString *folder, NSString *name, int days) {
@@ -117,8 +125,8 @@ static void check_list(NSString *folder) {
 }
 
 // The answer to `query` as the app gets it, once it names `wanted`, or the last one.
-static NSString *answer_to(NSString *query, NSString *wanted) {
-    NSString *asked = [NSString stringWithFormat:@"few\n-\nmac\n0o\n%@", query], *last = @"none";
+static NSString *answer_as(NSString *how, NSString *query, NSString *wanted) {
+    NSString *asked = [NSString stringWithFormat:@"%@\nmac\n0o\n%@", how, query], *last = @"none";
     bloodcast_look_for((const uint8_t *)asked.UTF8String, strlen(asked.UTF8String));
     for (int i = 0; i < 200; i++) {
         [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.02]];
@@ -135,7 +143,11 @@ static NSString *answer_to(NSString *query, NSString *wanted) {
     return last;
 }
 
+static NSString *answer_to(NSString *query, NSString *wanted) { return answer_as(@"few\n-", query, wanted); }
+
 static void wait_for_list(void) { for (int i = 0; i < 200 && g_list_making; i++) [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.02]]; }
+
+static void let_list_age(void) { dispatch_sync(search_queue(false), ^{ g_list_made = 0; }); }
 
 // From what is typed to the answer, with the list made on the way.
 static void check_answers(NSString *folder) {
@@ -144,7 +156,7 @@ static void check_answers(NSString *folder) {
     wait_for_list();
     make(folder, @"zqnew one.txt", 0);
     // Within ten seconds a list is taken for what is there.
-    g_list_made = 0;
+    let_list_age();
     expect(@"a file that came since", answer_to(@"zqnew", @"zqnew one.txt"), @"zqnew one.txt");
     wait_for_list();
     [NSFileManager.defaultManager removeItemAtPath:[folder stringByAppendingPathComponent:@"zqnew one.txt"] error:nil];
@@ -153,6 +165,85 @@ static void check_answers(NSString *folder) {
     bloodcast_own_list(0);
     dispatch_sync(search_queue(false), ^{});
     if (!access(list_path(true).fileSystemRepresentation, F_OK) || g_list.folder_count) puts("FAIL  files: the list is not forgotten"), g_bad = 1;
+}
+
+static bool ran(NSString *program, NSArray<NSString *> *arguments, NSString *folder) {
+    NSTask *t = [NSTask new];
+    t.executableURL = [NSURL fileURLWithPath:program];
+    t.arguments = arguments;
+    t.currentDirectoryURL = [NSURL fileURLWithPath:folder];
+    t.standardOutput = NSFileHandle.fileHandleWithNullDevice;
+    if (![t launchAndReturnError:nil]) return false;
+    [t waitUntilExit];
+    return t.terminationStatus == 0;
+}
+
+static void write_to(NSString *folder, NSString *name, NSString *text, int days) {
+    make(folder, name, 0);
+    [text writeToFile:[folder stringByAppendingPathComponent:name] atomically:NO encoding:NSUTF8StringEncoding error:nil];
+    [NSFileManager.defaultManager setAttributes:@{ NSFileModificationDate: [NSDate dateWithTimeIntervalSinceNow:-86400.0 * days] } ofItemAtPath:[folder stringByAppendingPathComponent:name] error:nil];
+}
+
+static void draw_pdf(NSString *path, NSArray<NSString *> *pages) {
+    CGRect page = CGRectMake(0, 0, 600, 400);
+    CGContextRef c = CGPDFContextCreateWithURL((__bridge CFURLRef)[NSURL fileURLWithPath:path], &page, NULL);
+    for (NSString *text in pages) {
+        CGPDFContextBeginPage(c, NULL);
+        [NSGraphicsContext setCurrentContext:[NSGraphicsContext graphicsContextWithCGContext:c flipped:NO]];
+        [text drawInRect:CGRectMake(40, 40, 520, 320) withAttributes:@{ NSFontAttributeName: [NSFont fontWithName:@"Helvetica" size:14] }];
+        CGPDFContextEndPage(c);
+    }
+    [NSGraphicsContext setCurrentContext:nil];
+    CGPDFContextClose(c);
+    CGContextRelease(c);
+}
+
+static NSUInteger documents_kept(void) {
+    KeptTexts k = open_texts(documents_path().fileSystemRepresentation);
+    NSUInteger n = k.count;
+    close_texts(&k);
+    return n;
+}
+
+static void check_inside(NSString *folder) {
+    NSString *in = [folder stringByAppendingPathComponent:@"Inside [1]"], *(^says_it)(NSString *, NSString *) = ^(NSString *query, NSString *wanted) { return answer_as(@"files\nw", query, wanted); };
+    write_to(in, @"plain.txt", @"The zqwalrus said “zqquoted” things, and 今日は猫を見た.", 1);
+    write_to(in, @"other.md", @"Nothing of it: xzqwalrus.", 2);
+    write_to(in, @"source.txt", @"A zqwalrus and the café.\nZqsecond line", 0);
+    for (NSString *type in @[@"docx", @"odt", @"rtf", @"doc"]) if (!ran(@"/usr/bin/textutil", @[@"-convert", type, @"source.txt", @"-output", [@"word." stringByAppendingString:type]], in)) puts("      files: textutil makes no documents here");
+    [NSFileManager.defaultManager removeItemAtPath:[in stringByAppendingPathComponent:@"source.txt"] error:nil];
+    write_to(in, @"xl/sharedStrings.xml", @"<sst><si><r><t>zqwal</t></r><r><t>rus</t></r></si><si><t>R&amp;D &#x7A;qcell</t></si></sst>", 0);
+    write_to(in, @"ppt/slides/slide1.xml", @"<p:sld><a:p><a:r><a:t>zqwalrus</a:t></a:r></a:p><a:p><a:r><a:t>zqslide</a:t></a:r></a:p></p:sld>", 0);
+    write_to(in, @"OEBPS/one.xhtml", @"<html><style>zqstyle</style><p>zqwalrus</p><p>zqbook</p></html>", 0);
+    ran(@"/usr/bin/zip", @[@"-qrm", @"sheet.xlsx", @"xl"], in), ran(@"/usr/bin/zip", @[@"-qrm", @"slides.pptx", @"ppt"], in), ran(@"/usr/bin/zip", @[@"-qrm", @"book.epub", @"OEBPS"], in);
+    draw_pdf([in stringByAppendingPathComponent:@"paper.pdf"], @[@"First page", @"A zqwalrus in the zqoffice, and an exam-\nple of zqfinancial offers"]);
+    write_to(in, @"broken.pdf", @"%PDF-1.7 zqwalrus", 0);
+    NSArray<NSString *> *all = @[@"word.docx", @"word.odt", @"word.rtf", @"word.doc", @"sheet.xlsx", @"slides.pptx", @"book.epub", @"paper.pdf"];
+    for (NSUInteger i = 0; i < all.count; i++) [NSFileManager.defaultManager setAttributes:@{ NSFileModificationDate: [NSDate dateWithTimeIntervalSinceNow:-3600.0 * (i + 1)] } ofItemAtPath:[in stringByAppendingPathComponent:all[i]] error:nil];
+    let_list_age();
+    NSString *wanted = [[all componentsJoinedByString:@"|"] stringByAppendingString:@"|plain.txt"];
+    expect(@"a word in every kind of document", says_it(@"zqwalrus", wanted), wanted);
+    // With the broken one, and the sheet that is there already.
+    expect(@"documents that are kept", @(documents_kept()).stringValue, @"10");
+    struct { NSString *query, *names; } asked[] = {
+        { @"ZQWALRUS cafe", @"word.docx|word.odt|word.rtf|word.doc" }, { @"zqsecond line", @"word.docx|word.odt|word.rtf|word.doc" }, { @"zqcell r&d", @"sheet.xlsx" }, { @"zqslide", @"slides.pptx" }, { @"zqbook", @"book.epub" }, { @"zqstyle", @"" },
+        { @"zqoffice", @"paper.pdf" }, { @"zqfinancial example", @"paper.pdf" }, { @"zqquoted", @"plain.txt" }, { @"猫", @"plain.txt" }, { @"zqnowhere", @"" },
+    };
+    for (size_t i = 0; i < sizeof asked / sizeof *asked; i++) expect([@"inside files, asked for " stringByAppendingString:asked[i].query], says_it(asked[i].query, asked[i].names), asked[i].names);
+    struct stat kept;
+    if (stat(documents_path().fileSystemRepresentation, &kept) || (kept.st_mode & 0777) != 0600) puts("FAIL  files: others can read what documents say"), g_bad = 1;
+    [NSFileManager.defaultManager removeItemAtPath:[in stringByAppendingPathComponent:@"paper.pdf"] error:nil];
+    ran(@"/usr/bin/zip", @[@"-qd", @"slides.pptx", @"ppt/slides/slide1.xml"], in);
+    let_list_age();
+    expect(@"a document that is gone", says_it(@"zqoffice", @""), @"");
+    expect(@"a document that changed", says_it(@"zqslide", @""), @"");
+    if ([[NSData dataWithContentsOfFile:documents_path()] rangeOfData:[NSData dataWithBytes:"zqoffice" length:8] options:0 range:NSMakeRange(0, (NSUInteger)[NSFileManager.defaultManager attributesOfItemAtPath:documents_path() error:nil].fileSize)].length) puts("FAIL  files: what a document said is kept without it"), g_bad = 1;
+    truncate(documents_path().fileSystemRepresentation, 40);
+    expect(@"documents after the kept file broke", says_it(@"zqbook", @"book.epub"), @"book.epub");
+    bloodcast_own_list(0);
+    dispatch_sync(search_queue(false), ^{});
+    if (!access(documents_path().fileSystemRepresentation, F_OK)) puts("FAIL  files: what documents say is not forgotten"), g_bad = 1;
+    [NSFileManager.defaultManager removeItemAtPath:in error:nil];
 }
 
 static void check_going(void) {
@@ -195,6 +286,7 @@ static void check_found(NSString *folder) {
     drop_list(&own);
     check_list(folder);
     check_answers(folder);
+    check_inside(folder);
     if (!waits_for(folder, @"zqlast", @"zqlast.txt") || !waits_for(folder, @"zqkind png", @"zqkind.png")) { puts("      files: Spotlight does not look at new files here, so what it finds is not checked"); return; }
     for (size_t i = 0; i < sizeof asked / sizeof *asked; i++) expect(asked[i].query, found_in(folder, asked[i].query, asked[i].kind), asked[i].names);
     NSMutableArray<NSString *> *apps = [NSMutableArray array];
@@ -215,6 +307,7 @@ static void check_found(NSString *folder) {
 }
 
 int main(void) {
+    if (bloodcast_reader()) return 0;
     @autoreleasepool {
         NSString *home = NSHomeDirectory();
         struct { NSString *path; bool clutter; } all[] = {

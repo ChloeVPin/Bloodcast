@@ -8,6 +8,7 @@
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import <Vision/Vision.h>
 #include <fcntl.h>
+#include <poll.h>
 #include <stdatomic.h>
 #include <sys/stat.h>
 
@@ -325,12 +326,12 @@ void bloodcast_look_for(const uint8_t *what, size_t len) {
     NSArray<NSString *> *p = [bloodcast_text_of(what, len) componentsSeparatedByString:@"\n"];
     uint64_t mine = atomic_fetch_add(&g_asked, 1) + 1, since = g_forgotten;
     if (p.count < 5) return;
-    dispatch_async(search_queue([p[1] isEqualToString:@"w"]), ^{
+    bool own = [p[3] hasSuffix:@"o"];
+    dispatch_async(search_queue([p[1] isEqualToString:@"w"] && !own), ^{
         if (atomic_load(&g_asked) != mine) return;
         @autoreleasepool {
             if ([p[0] isEqualToString:@"screenshots"]) load_texts(since);
-            // Only Spotlight knows the words in every kind of file.
-            if ([p[3] hasSuffix:@"o"] && ![p[1] isEqualToString:@"w"]) { look_in_list(p, mine, since); return; }
+            if (own) { look_in_list(p, mine, since); return; }
             hand_over(p, [p[0] isEqualToString:@"screenshots"] ? shots_from(known_shots(), p[4], [p[3] hasPrefix:@"1"], since)
                 : [p[1] isEqualToString:@"w"] ? find_inside(p[4], p[2], mine)
                 : find_files(p[4], [p[1] isEqualToString:@"-"] ? 0 : (char)[p[1] characterAtIndex:0], p[2], [p[0] isEqualToString:@"few"] ? 5 : kListed), mine);
@@ -386,6 +387,8 @@ static NSArray<NSString *> *lines_in(VNImageRequestHandler *picture, BOOL correc
     return lines;
 }
 
+#include "own_inside.inc"
+
 uint64_t bloodcast_reader(void) {
     NSArray<NSString *> *arguments = NSProcessInfo.processInfo.arguments;
     if (arguments.count < 2) return 0;
@@ -404,6 +407,12 @@ uint64_t bloodcast_reader(void) {
         @autoreleasepool {
             NSString *path = [[NSString alloc] initWithBytes:line length:(NSUInteger)(line[n - 1] == '\n' ? n - 1 : n) encoding:NSUTF8StringEncoding];
             if (!path) continue;
+            if (document_kind(path.UTF8String)) {
+                NSData *text = text_of_document(path);
+                printf("%s\t%.*s\n", path.UTF8String, (int)text.length, (const char *)text.bytes);
+                fflush(stdout);
+                continue;
+            }
             NSArray<NSString *> *words = lines_in([[VNImageRequestHandler alloc] initWithURL:[NSURL fileURLWithPath:path] options:@{}], NO);
             NSString *text = [[words ?: @[] componentsJoinedByString:@" "] stringByReplacingOccurrencesOfString:@"\n" withString:@" "];
             // Not in the middle of a character.
