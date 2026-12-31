@@ -220,6 +220,7 @@ pub struct State {
     /// `scroll` was set here and the scene has yet to follow.
     pub scroll_push: bool = false
     pub apps: Vec<AppEntry> = []
+    pub far: FarApps = FarApps {}
     /// The user's Downloads, Documents and the like.
     pub folders: Vec<AppEntry> = []
     pub commands: Vec<CommandEntry> = []
@@ -498,7 +499,7 @@ pub fn started(mut s: State, run: u64, name: str, doing: Doing) {
 fn load_all(mut s: State) needs { Native, std.sys.Fs, std.sys.Env } {
     s.home = home_dir()
     s.own_dir = config_dir()
-    s.apps = scan_apps(s.os)
+    s.apps = scan_apps(s)
     s.folders = scan_folders(s.os, s.home)
     s.system = builtin_system(s.os, if s.os is .Linux { this_desk() } else { Desk {} })
     s.settings = scan_panes(s.os)

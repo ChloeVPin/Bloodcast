@@ -69,7 +69,7 @@ SKIP = re.compile(r"""(?x)^(
     sources_mac.blood:(PANE_WORDS|APP_WORDS|name_known|mac_apps) | sources_linux.blood:.* | opening.blood:KNOWN_APPS | ssh.blood:(?!.*row).* | system_linux.blood:(?!linux_system).* | timers.blood:(LIKE_TIMERS|KEPT_WATCH) |
     tongue.blood:.* | undo.blood:(HALF_FILE|put_below) | main.blood:XXX )$""")
 # Words that look like a text and are a name, a key or a command.
-NAMES = re.compile(r"""(?x)^( Bloodcast | GitHub | Google | Google\ Chrome | Chrome | Firefox | Safari | Finder | CPU | macOS | VPN | Wi-Fi | RAYCFG | EUR | USD | JetBrains |
+NAMES = re.compile(r"""(?x)^( Bloodcast | GitHub | Google | Google\ Chrome | Chrome | Firefox | Safari | Finder | AirDrop | Game\ Center | CPU | macOS | VPN | Wi-Fi | RAYCFG | EUR | USD | JetBrains |
     (?!AI$)[A-Z0-9_]+ | (?s:.*\|.*) | \{argument.* | Window\ Snap.* | Bloodcast,\ .* | (Power|Login)[A-Z]\w+ | \w+Settings | (UK|Display)\S*\ .* | [KMGT]i?[Bb](it|ps)? | [KMGT]?(Bps|bps|Wh|Hz|Pa) | \{1\}\ to\ (usd|eur) | Apps\ Programs | Images\ Photos | Localization | UsersGroups | StartupDisk | Siri | DisplaysExt | LockScreen | DateAndTime\ .* | Cal | Mac | Tesseract | PNG | SSH | Ctrl | Alt | Super | VS\ Code | .*\ before\ import.* | (?!\{1\}\ in\ |\S+\ is\ damaged)\S*\.(tsv|txt|md|xml|vscdb|json|jsonlz4|code-workspace|app|extension|desktop)(\ .*)? | [\w./~-]*/[\w./~${}\ -]* | [A-Z]\w+Extension | \w+://.* | com\.\S+ | x-apple.* | [a-z_]+:.* |
     macOS\ refused | Bloodcast\ \{1\} | (Guernsey|Isle\ of\ Man|Jersey)\ Pound | IntelliJ.* | VS\ Code.* | Profile | Default\ Bookmarks | EEEE | [dMyHhm:,\ .]+ )$""")
 # Small letters that are shown all the same.

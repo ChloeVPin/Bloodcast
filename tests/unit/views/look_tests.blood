@@ -108,7 +108,8 @@ test "a file of that very name stands above what only happens to fit" {
     let wrong = ""
     for c in [
         ("passport", "passport.pdf", "passport.pdf"), ("logo", "Logo", "Logo"), ("logo.ai", "logo.ai", "logo.ai"), ("earth-dots", "Earth_Dots.v2|earth dots.dwg", "Earth_Dots.v2"), ("cv", "CV.pdf", "CV.pdf")
-        ("notes", "notes.txt", "Notes"), ("chrome", "chrome.txt", "Google Chrome"), ("2+2", "2+2.txt", "4"), ("logo.ai", "old logo.ai", "logo.ai")
+        ("notes", "notes.txt", "Notes"), ("chrome", "chrome.txt", "Google Chrome"), ("2+2", "2+2.txt", "4"), ("logo.ai", "old logo.ai", "logo.ai"), ("earth – dots", "Earth_Dots.dwg", "Earth_Dots.dwg"), ("strasse", "Straße.pdf", "Straße.pdf")
+        ("kind:png taxes", "my taxes.png", "my taxes.png"), ("shrug", "shrug.txt|shrug it.txt", "shrug.txt"), ("report.in", "report.in", "report.in")
     ] { if first_with(c.0, c.1) != c.2 { wrong.push("${c.0}: ${first_with(c.0, c.1)}; ") } }
     assert wrong == ""
     // Two letters are in many names.
@@ -116,6 +117,41 @@ test "a file of that very name stands above what only happens to fit" {
     update(mut s, .SetQuery("cv"))
     answer_with(mut s, [line("/Users/you/cvs.txt", "Today")])
     assert !s.results.any(|r| r.kind is .File)
+}
+
+/// The search with everything that a Mac has, and what Return does before the files are there and once they are.
+priv fn full_with(q: str, files: Vec<str>) -> (str, bool) {
+    let s = State { os: .Mac, system: builtin_system(.Mac, Desk {}), settings: settings_panes(.Mac), commands: builtin_commands(), apps: [AppEntry { name: n.clone(), path: "/Applications/$n.app" } for n in ["Contacts", "Notes", "Shortcuts", "Calendar", "Logic Pro"]] }
+    update(mut s, .SetQuery(q.clone()))
+    s.look.asked = wanted_files(s)
+    s.look.waiting = true
+    let waits = holds_return(mut s)
+    s.look.holds = false
+    s.later.clear()
+    answer_with(mut s, files)
+    (s.results[0].title.clone(), waits)
+}
+
+test "among all that a Mac has, a file of that name is first and Return waits for it" {
+    let wrong = ""
+    for c in [
+        ("resume", "Resume.pdf"), ("contract", "contract.docx"), ("temp", "temp"), ("test", "Test"), ("src", "src"), ("logo", "Logo"), ("ticket", "ticket.pkpass"), ("a4", "A4.pdf"), ("hr", "HR"), ("script.pl", "script.pl"), ("plan.pub", "Plan.pub")
+        ("dog", "dog.jpg"), ("letter", "Letter.pages"), ("baby", "baby"), ("tv", "tv.txt"), ("notes.me", "notes.me")
+    ] {
+        let got = full_with(c.0, [line("/Users/you/${c.1}", "Today")])
+        if got.0 != c.1 { wrong.push("${c.0}: ${got.0}; ") }
+        if !got.1 { wrong.push("${c.0} waits not; ") }
+    }
+    // What is called that itself stays first, and nobody waits.
+    for c in [("notes", "Notes"), ("sleep", "Sleep"), ("wallet", "Wallet & Apple Pay"), ("calendar", "Calendar")] {
+        let got = full_with(c.0, [line("/Users/you/${c.0}.txt", "Today")])
+        if got.0 != c.1 || got.1 { wrong.push("${c.0}: ${got.0} ${got.1}; ") }
+    }
+    assert wrong == ""
+}
+
+test "a file in iCloud Drive says so" {
+    assert folder_name("/Users/you/Library/Mobile Documents/com~apple~CloudDocs/a.txt") == "iCloud Drive" && folder_name("/Users/you/Documents/a.txt") == "Documents"
 }
 
 test "Return waits for a file before it searches the web, but not for long" {

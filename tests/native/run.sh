@@ -1,5 +1,6 @@
 #!/bin/sh
 # Small checks of the native code for a Mac that need no app: they open no window that can be seen and change nothing on this Mac.
+# Only `files` makes a folder in the home folder, and deletes it.
 set -eu
 cd "$(dirname "$0")/../.."
 tmp=$(mktemp -d)

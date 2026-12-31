@@ -28,6 +28,7 @@ pub fn list_apps(mut out: Vec<ResultItem>, s: State, mut f: Search) {
         // Its number tells it from the same app among all, see `same_item`.
         first.push(ResultItem { section: "Favorites", source: 1u64, score: s.favorites.len().to_i64() - first.len().to_i64(), ..out[i].clone() })
     }
+    drop_far(mut out, s)
     for r in first { out.push(r.clone()) }
 }
 

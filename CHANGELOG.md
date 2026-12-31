@@ -15,6 +15,12 @@
 - Alarms that repeat ring at the same hour after you travel to another time zone
 - Shortcuts keep working when you change the keyboard layout, and Bloodcast tells you when macOS already uses one
 - Window commands leave minimized windows alone
+- **Files are found by any name.** Signs, accents and letters such as ł or ß no longer matter, and the file that is called just what you type comes first
+- `kind:pdf` and `folder taxes` look for files of that kind only, and code, films and archives are told apart
+- Apps are found wherever they are: on the desktop, on another disk, deep in a folder
+- When Bloodcast was updated while it ran, it says so, and that it wants to be opened again
+- What you type as a password for an extension is kept from other apps, as in every password field
+- VoiceOver says the short messages at the bottom of the screen
 
 ## 0.1.5
 

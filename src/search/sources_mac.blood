@@ -31,6 +31,9 @@ pub fn mac_folders(home: str) -> Vec<AppEntry> {
     out
 }
 
+/// Where iCloud Drive is in the home folder.
+pub const CLOUD_DRIVE: str = "Library/Mobile Documents/com~apple~CloudDocs"
+
 /// Every app and every link to one, in the order of the folders.
 pub fn apps_in_folders() -> Vec<AppEntry> needs { std.sys.Fs, std.sys.Env } {
     let apps: Vec<AppEntry> = []
@@ -40,7 +43,9 @@ pub fn apps_in_folders() -> Vec<AppEntry> needs { std.sys.Fs, std.sys.Env } {
     add_apps_from(mut apps, "/System/Library/CoreServices/Applications", 0u64)
     if home.len() > 0u64 { add_apps_from(mut apps, std.path.join(home, "Applications"), 2u64) }
     let finder = "/System/Library/CoreServices/Finder.app"
-    if std.sys.Fs.exists(finder) ?? false { apps.push(AppEntry { name: "Finder", path: finder }) }
+    if std.sys.Fs.exists(finder) ?? false { apps.push(AppEntry { name: "Finder", path: finder.clone() }) }
+    let airdrop = "$finder/Contents/Applications/AirDrop.app"
+    if std.sys.Fs.exists(airdrop) ?? false { apps.push(AppEntry { name: "AirDrop", path: airdrop }) }
     apps
 }
 
@@ -53,10 +58,12 @@ pub fn listed_apps(move apps: Vec<AppEntry>, real: Vec<str>, home: str) -> Vec<A
     out
 }
 
-fn mac_apps() -> Vec<AppEntry> needs { Native, std.sys.Fs, std.sys.Env } {
+fn mac_apps(far: Vec<AppEntry>) -> Vec<AppEntry> needs { Native, std.sys.Fs, std.sys.Env } {
     let all = apps_in_folders()
     // One may lead to a disk that does not answer. It stays, and is looked at again later.
     let real: Vec<str> = leads_to([a.path.clone() for a in all if a.link]) ?? []
+    // One that was found in its folder already is an installed one.
+    for a in far { if !all.any(|b| b.path == a.path) { all.push(a.clone()) } }
     listed_apps(move all, real, home_dir())
 }
 
@@ -104,7 +111,10 @@ pub fn mac_panes() -> Vec<SystemEntry> {
         ("Date & Time", "com.apple.Date-Time-Settings.extension", "DateAndTime Extension")
         ("Desktop & Dock", "com.apple.Desktop-Settings.extension", "DesktopSettings")
         ("Displays", "com.apple.Displays-Settings.extension", "DisplaysExt")
+        ("Family", "com.apple.Family-Settings.extension", "FamilySettings")
         ("Focus", "com.apple.Focus-Settings.extension", "FocusSettingsExtension")
+        ("Game Center", "com.apple.Game-Center-Settings.extension", "GameCenterMacOSSettingsExtension")
+        ("General", "com.apple.systempreferences.GeneralSettings", "GeneralSettings")
         ("Internet Accounts", "com.apple.Internet-Accounts-Settings.extension", "InternetAccountsSettingsExtension")
         ("Keyboard", "com.apple.Keyboard-Settings.extension", "KeyboardSettings")
         ("Language & Region", "com.apple.Localization-Settings.extension", "Localization")
@@ -129,6 +139,7 @@ pub fn mac_panes() -> Vec<SystemEntry> {
         ("Transfer or Reset", "com.apple.Transfer-Reset-Settings.extension", "TransferResetExtension")
         ("Users & Groups", "com.apple.Users-Groups-Settings.extension", "UsersGroups")
         ("VPN", "com.apple.NetworkExtensionSettingsUI.NESettingsUIExtension", "VPN")
+        ("Wallet & Apple Pay", "com.apple.WalletSettingsExtension", "WalletSettingsExtension")
         ("Wallpaper", "com.apple.Wallpaper-Settings.extension", "Wallpaper")
         ("Wi-Fi", "com.apple.wifi-settings-extension", "Wi-Fi")
     ]
@@ -147,6 +158,7 @@ Control Center|Menu Bar, Menu Bar Icons
 Date & Time|Clock, Time Zone
 Desktop & Dock|Hot Corners, Mission Control, Stage Manager, Widgets, Default Browser, Window Tiling, Dock Size Magnification, Hide the Dock
 Displays|Monitor Screen Resolution Brightness, Night Shift, Dim Screen
+Family|Family Sharing, Parental Controls
 Focus|DND, Do Not Disturb, Focus Status
 Internet Accounts|Google Exchange, Add Account
 Keyboard|Input Sources Dictation Text Replacements Typing, Key Repeat
@@ -170,6 +182,7 @@ Touch ID & Password|Fingerprint Passcode, Login Password
 Trackpad|Gestures Scroll Direction, Tap to Click, Natural Scrolling, Tracking Speed, Three Finger Drag, Right Click
 Transfer or Reset|Erase All Content, Factory Reset, Migrate
 Users & Groups|Accounts Admin Guest
+Wallet & Apple Pay|Payment
 Wallpaper|Background, Desktop Picture, Screen Saver Screensaver
 Wi-Fi|WiFi Wireless WLAN Internet, Known Networks, Hotspot"
 
