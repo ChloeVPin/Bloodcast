@@ -12,15 +12,18 @@
 #define GONE_INTO 0x40000000u
 #define NAME_AT(e) ((e).name & ~(IS_FOLDER | GONE_INTO))
 #define NO_FOLDER UINT32_MAX
-#define LIST_FORM 0x424C4632u
+#define LIST_FORM 0x424C4633u
 // Longer than this a list is not taken for what is there.
 #define LIST_FRESH 10
 #define LIST_REST 40
+// Room for a folded name.
+#define LIST_FOLDED 1024
 #ifndef LIST_ENDING
 #define LIST_ENDING @".list"
 #endif
 
-typedef struct { uint32_t name, folder; int32_t changed; } ListedFile;
+// `letters` is what `letter_set` tells of its name.
+typedef struct { uint32_t name, folder, letters; int32_t changed; } ListedFile;
 // Its files and the folders in it are each in one piece.
 typedef struct { uint32_t name, parent, file, files, child, children; int64_t changed; } ListedFolder;
 typedef struct {
@@ -54,9 +57,22 @@ static uint32_t list_name(List *l, const char *name, size_t len) {
     return (uint32_t)(l->name_len - len - 1);
 }
 
-static void list_file(List *l, uint32_t name, uint32_t folder, int32_t changed) {
+static void list_file(List *l, ListedFile e) {
     l->files = room_for(l->files, &l->file_cap, l->file_count + 1, sizeof *l->files);
-    l->files[l->file_count++] = (ListedFile){ name, folder, changed };
+    l->files[l->file_count++] = e;
+}
+
+// Which letters are in a folded text, a bit for each. Digits share five, and whatever is not in ASCII has the last one.
+static uint32_t letter_set(const char *folded) {
+    uint32_t all = 0;
+    for (const uint8_t *c = (const uint8_t *)folded; *c; c++) all |= *c >= 0x80 ? 1u << 31 : *c >= 'a' && *c <= 'z' ? 1u << (*c - 'a') : *c >= '0' && *c <= '9' ? 1u << (26 + (*c - '0') / 2) : 0;
+    return all;
+}
+
+static uint32_t letter_set_of(const char *name) {
+    char folded[LIST_FOLDED];
+    fold(name, folded, sizeof folded);
+    return letter_set(folded);
 }
 
 static void list_folder(List *l, ListedFolder f) {
@@ -177,7 +193,7 @@ static void take_over(Part *p, const List *was, const ListedFolder *f) {
         ListedFile e = was->files[f->file + i];
         const char *name = was->names + NAME_AT(e);
         uint32_t at = list_name(&p->l, name, strlen(name));
-        list_file(&p->l, at | (e.name & (IS_FOLDER | GONE_INTO)), 0, e.changed);
+        list_file(&p->l, (ListedFile){ .name = at | (e.name & (IS_FOLDER | GONE_INTO)), .letters = e.letters, .changed = e.changed });
         if (e.name & GONE_INTO) list_folder(&p->l, (ListedFolder){ .name = at, .child = child++ });
     }
 }
@@ -227,7 +243,7 @@ static void read_listed(Part *p, const List *was, uint32_t before, char *path, b
                     if (goes != STAYS_OUT) mark |= GONE_INTO;
                 }
                 uint32_t named = list_typed_name(&p->l, name);
-                list_file(&p->l, named | mark, 0, when);
+                list_file(&p->l, (ListedFile){ .name = named | mark, .letters = letter_set_of(p->l.names + named), .changed = when });
                 if (goes != STAYS_OUT) list_folder(&p->l, (ListedFolder){ .name = named, .child = listed_before(was, before, p->l.names + named, &next) });
             }
         }
@@ -274,7 +290,7 @@ static void read_ahead(List *l, const List *was, Aheads *ahead, Aheads *later) {
             l->name_len += p->name_len;
             for (size_t i = from; i < to; i++) {
                 ListedFolder read = part[k].read[i - from], *f = &l->folders[ahead->all[i].folder];
-                for (size_t e = file - first; e < file - first + read.files; e++) list_file(l, p->files[e].name + (uint32_t)names, ahead->all[i].folder, p->files[e].changed);
+                for (size_t e = file - first; e < file - first + read.files; e++) list_file(l, (ListedFile){ p->files[e].name + (uint32_t)names, ahead->all[i].folder, p->files[e].letters, p->files[e].changed });
                 f->file = (uint32_t)file, f->files = read.files, f->changed = read.changed;
                 f->child = (uint32_t)l->folder_count, f->children = read.children;
                 file += read.files;
@@ -376,6 +392,7 @@ static List saved_list(bool mac) {
 #define LIST_CLOSER 250
 
 typedef struct { uint32_t file; double rank; } Fitting;
+typedef struct { Fitting fits; CFAbsoluteTime when; off_t size; bool there; } Closer;
 typedef struct { Fitting *all; size_t count, cap; } Fittings;
 
 static bool fits_better(Fitting a, Fitting b) { return a.rank != b.rank ? a.rank > b.rank : a.file < b.file; }
@@ -455,13 +472,15 @@ static Fittings fitting_in(const List *l, NSString *query, char kind, const bool
     Fittings *part = calloc(MAX(parts, 1), sizeof *part), all = {};
     if (!part) abort();
     const Words *w = &words, *r = &rest;
+    uint32_t wanted = letter_set(words.all), rest_wanted = folder ? letter_set(rest.all) : 0;
     dispatch_apply(parts, dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^(size_t k) {
         @autoreleasepool {
-            char name[1024];
+            char name[LIST_FOLDED];
             for (size_t i = k * each; i < MIN((k + 1) * each, l->file_count); i++) {
                 ListedFile e = l->files[i];
                 if (unwanted && unwanted[e.folder]) continue;
                 bool is_folder = e.name & IS_FOLDER;
+                if (wanted & ~e.letters && !(folder && is_folder && !(rest_wanted & ~e.letters))) continue;
                 double fit = 0;
                 if (w->count) {
                     fold(l->names + NAME_AT(e), name, sizeof name);
@@ -495,35 +514,47 @@ static NSString *path_of(const List *l, uint32_t file, char *path) {
     return listed_path(l, e.folder, path, PATH_MAX) && strlcat(path, l->names + NAME_AT(e), PATH_MAX) < PATH_MAX ? @(path) : nil;
 }
 
+static int closer_first(const void *a, const void *b) { return fits_better(((const Closer *)a)->fits, ((const Closer *)b)->fits) ? -1 : 1; }
+
+// Looks at the file of `c` on the disk.
+static void look_closer(const List *l, Closer *c, char kind, NSArray<NSString *> *places, bool typed, CFAbsoluteTime now) {
+    char path[PATH_MAX];
+    struct stat st;
+    ListedFile e = l->files[c->fits.file];
+    NSString *text = path_of(l, c->fits.file, path);
+    if (!text || is_clutter(text) || is_left_out(text, places) || lstat(path, &st) || (kind && kind_listed(text, e.name & IS_FOLDER, st.st_size) != kind)) return;
+    c->when = MAX(opened_at(path), (double)st.st_mtimespec.tv_sec - kCFAbsoluteTimeIntervalSince1970);
+    c->fits.rank += worth_of(0, typed, c->when, now) - worth_of(0, typed, e.changed - kCFAbsoluteTimeIntervalSince1970, now);
+    c->size = st.st_size;
+    c->there = true;
+}
+
 static NSArray<NSString *> *find_listed(const List *l, NSString *query, char kind, NSString *place, NSUInteger most) {
     NSArray<NSString *> *places = [place componentsSeparatedByString:@"\x1F"], *scope = scope_for(places[0]);
     bool *unwanted = unwanted_folders(l, places, scope), typed = words_in(query).count;
-    Fittings all = fitting_in(l, query, kind, unwanted), close = {};
+    Fittings all = fitting_in(l, query, kind, unwanted);
     CFAbsoluteTime now = CFAbsoluteTimeGetCurrent();
-    char path[PATH_MAX];
-    while (all.count && close.count < LIST_CLOSER) {
-        @autoreleasepool {
-            Fitting best = take_best(&all);
-            NSString *text = path_of(l, best.file, path);
-            struct stat st;
-            if (!text || is_clutter(text) || is_left_out(text, places) || lstat(path, &st)) continue;
-            if (kind && kind_listed(text, l->files[best.file].name & IS_FOLDER, st.st_size) != kind) continue;
-            CFAbsoluteTime listed = l->files[best.file].changed - kCFAbsoluteTimeIntervalSince1970, when = MAX(opened_at(path), (double)st.st_mtimespec.tv_sec - kCFAbsoluteTimeIntervalSince1970);
-            close.all = room_for(close.all, &close.cap, close.count + 1, sizeof *close.all);
-            close.all[close.count++] = (Fitting){ best.file, best.rank - worth_of(0, typed, listed, now) + worth_of(0, typed, when, now) };
-        }
+    Closer *close = calloc(LIST_CLOSER, sizeof *close);
+    if (!close) abort();
+    size_t count = 0;
+    while (all.count && count < LIST_CLOSER) {
+        size_t from = count, end = count, each = 16;
+        while (all.count && end < LIST_CLOSER) close[end++] = (Closer){ .fits = take_best(&all) };
+        dispatch_apply((end - from + each - 1) / each, dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^(size_t k) {
+            @autoreleasepool {
+                for (size_t i = from + k * each; i < MIN(from + (k + 1) * each, end); i++) look_closer(l, &close[i], kind, places, typed, now);
+            }
+        });
+        for (size_t i = from; i < end; i++) if (close[i].there) close[count++] = close[i];
     }
-    for (size_t i = close.count / 2; i-- > 0;) sink(&close, i);
+    qsort(close, count, sizeof *close, closer_first);
     NSMutableArray<NSString *> *out = [NSMutableArray array];
-    while (close.count && out.count < most) {
-        uint32_t file = take_best(&close).file;
-        NSString *text = path_of(l, file, path);
-        struct stat st;
-        if (!text || lstat(path, &st)) continue;
-        CFAbsoluteTime when = MAX(opened_at(path), (double)st.st_mtimespec.tv_sec - kCFAbsoluteTimeIntervalSince1970);
-        [out addObject:line_for(text, kind_listed(text, l->files[file].name & IS_FOLDER, st.st_size), [NSDate dateWithTimeIntervalSinceReferenceDate:when], st.st_size)];
+    char path[PATH_MAX];
+    for (size_t i = 0; i < MIN(count, most); i++) {
+        NSString *text = path_of(l, close[i].fits.file, path);
+        [out addObject:line_for(text, kind_listed(text, l->files[close[i].fits.file].name & IS_FOLDER, close[i].size), [NSDate dateWithTimeIntervalSinceReferenceDate:close[i].when], close[i].size)];
     }
-    free(all.all), free(close.all), free(unwanted);
+    free(all.all), free(close), free(unwanted);
     return out;
 }
 

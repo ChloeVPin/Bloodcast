@@ -99,6 +99,7 @@ static bool asks_folder(Words *w, const char *query) {
     if (!first && strcmp(w->words[last], "folder") && strcmp(w->words[last], "folders")) return false;
     if (first) memmove(w->all, w->all + w->lens[0] + 1, w->len - w->lens[0]);
     w->len -= w->lens[first ? 0 : last] + 1;
+    w->all[w->len] = 0;
     if (first) memmove(w->words, w->words + 1, (size_t)last * sizeof *w->words), memmove(w->lens, w->lens + 1, (size_t)last * sizeof *w->lens);
     w->count = last;
     return true;
