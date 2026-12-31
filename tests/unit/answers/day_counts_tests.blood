@@ -44,13 +44,17 @@ test "an age by the year or the whole date" {
 test "holidays on a fixed day, by Easter, by the moon and by the country" {
     let m = in_bucharest()
     for (q, want) in [("labour day", "Saturday, 1 May 2027"), ("labor day", "Monday, 6 September 2027"), ("may day", "Saturday, 1 May 2027"), ("women's day", "Monday, 8 March 2027"), ("romanian national day", "Wednesday, 1 December 2027"), ("st nicholas", "Monday, 6 December 2027"), ("whit monday", "Monday, 17 May 2027"), ("ascension day", "Thursday, 6 May 2027"), ("palm sunday", "Sunday, 21 March 2027"), ("orthodox pentecost", "Sunday, 20 June 2027")
-        ("mothers day", "Sunday, 9 May 2027"), ("mothers day uk", "Sunday, 7 March 2027"), ("chinese new year", "Saturday, 6 February 2027"), ("passover", "Thursday, 22 April 2027"), ("hanukkah", "Saturday, 25 December 2027"), ("diwali", "Friday, 29 October 2027"), ("when is ramadan 2030", "Saturday, 5 January 2030")] {
+        ("mothers day", "Sunday, 9 May 2027"), ("mothers day uk", "Sunday, 7 March 2027"), ("mothers day in france", "Sunday, 30 May 2027"), ("mothers day in spain", "Sunday, 2 May 2027"), ("mothers day in mexico", "Monday, 10 May 2027"), ("labour day in mexico", "Saturday, 1 May 2027"), ("labour day in brazil", "Saturday, 1 May 2027"), ("labour day in argentina", "Saturday, 1 May 2027"), ("labour day in canada", "Monday, 6 September 2027"), ("labor day in mexico", "Saturday, 1 May 2027"), ("chinese new year", "Saturday, 6 February 2027"), ("passover", "Thursday, 22 April 2027"), ("hanukkah", "Saturday, 25 December 2027"), ("diwali", "Friday, 29 October 2027"), ("when is ramadan 2030", "Saturday, 5 January 2030")] {
         assert "$q ${(answer(q, m) ?? aside(q, m) ?? Answer { text: "none" }).text}" == "$q $want"
     }
     assert reply_to("ramadan") == "Monday, 8 February 2027 | In 40 days · week 6 · Can be a day later, by the moon"
     m.zone = "America/Toronto"
     m.offset = -18000
     assert (answer("when is labour day", m) ?? Answer { text: "" }).text == "Monday, 6 September 2027"
+    m.zone = "America/Mexico_City"
+    m.offset = -21600
+    assert (answer("when is labour day", m) ?? Answer { text: "" }).text == "Saturday, 1 May 2027"
+    assert answer("when is labour day in australia", m) is .None
 }
 
 test "times in other places, said in more ways" {

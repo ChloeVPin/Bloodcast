@@ -314,6 +314,15 @@ priv fn in_parts(all: Vec<Unit>, v: f64, unit: u64) -> str {
     "${format_value(whole)} ${all[unit].names[0]} ${format_value(rest)} ${follower(all[unit].names[0])}"
 }
 
+/// How many of the unit first are in one of the unit last: `weeks in year`.
+priv fn time_count_in(words: Vec<str>) -> Option<Answer> {
+    let all = units()
+    let to = named(all, words[0u64])
+    let from = named(all, words[2u64])
+    if to.len() == 0u64 || from.len() == 0u64 { return .None }
+    converted(all, Quantity { value: all[from[0u64]].factor, size: all[from[0u64]].factor, unit: from[0u64], parts: 1u64, signed: false }, to[0u64])
+}
+
 /// Answer `<number> <unit> to|in|as <unit>`, or `None` when `query` is anything else.
 priv fn convert_all(query: str) -> Option<Answer> {
     let q = plain_words(query)
@@ -321,7 +330,7 @@ priv fn convert_all(query: str) -> Option<Answer> {
     if q.len() == 0u64 || q.len() > 200u64 { return .None }
     let words = q.split(" ")
     if words.len() == 3u64 && words[1u64] == "in" && ["weeks", "days", "hours", "minutes", "seconds", "months", "years", "decades", "centuries"].any(|w| w == words[0u64]) && time_unit(words[2u64]) is .Some(_) {
-        q = "${words[0u64]} in a ${words[2u64]}"
+        if time_count_in(words) is .Some(a) { return .Some(a) }
     }
     let all: Vec<Unit> = []
     // How many feet are in 2 miles

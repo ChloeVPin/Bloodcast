@@ -259,6 +259,7 @@ priv fn nth_weekday(year: i64, month: i64, d: i64, n: i64) -> Option<i64> {
 const HOLIDAYS: str = "christmas eve|xmas eve:12 24;christmas day|christmas|xmas:12 25;boxing day:12 26;new years eve|new year eve|nye:12 31;new years day|new years|new year:1 1;valentines day|valentines:2 14;st patricks day|saint patricks day:3 17;april fools day|april fools:4 1;cinco de mayo:5 5;juneteenth:6 19;independence day:7 4;halloween:10 31;veterans day:11 11;martin luther king day|mlk day:1 0 3;presidents day:2 0 3;memorial day:5 0 5;fathers day:6 6 3;labor day:9 0 1;may day|international workers day|workers day:5 1;womens day|international womens day:3 8;epiphany:1 6;columbus day:10 0 2;remembrance day:11 11;bastille day:7 14;canada day:7 1;australia day:1 26;anzac day:4 25;romanian national day|romania national day|national day of romania:12 1;st nicholas day|st nicholas|saint nicholas:12 6;thanksgiving:11 3 4;black friday:11 3 4 1;cyber monday:11 3 4 4;orthodox good friday|greek good friday:-2 0 0 0 0;orthodox easter monday|greek easter monday:1 0 0 0 0;orthodox easter sunday|orthodox easter|greek easter|eastern easter:0 0 0 0 0;orthodox christmas:1 7;orthodox pentecost|greek pentecost:49 0 0 0 0;orthodox whit monday:50 0 0 0 0;orthodox palm sunday:-7 0 0 0 0;catholic easter|western easter:0;mothers day uk|uk mothers day|mothering sunday:-21;mothers day:5 6 2;palm sunday:-7;ascension day|ascension:39;whit monday|pentecost monday:50;whit sunday:49;mardi gras|shrove tuesday|pancake day:-47;rose monday:-48;corpus christi:60;maundy thursday:-3;good friday:-2;easter monday:1;easter sunday|easter:0;pentecost:49;ash wednesday:-46;greek palm sunday:-7 0 0 0 0;orthodox whit sunday:49 0 0 0 0"
 
 priv fn holiday(rule: Vec<i64>, year: i64) -> Option<i64> {
+    if rule.len() == 6u64 { return feast_special(rule, year) }
     match rule.len() {
         1u64 => easter(year).map { move d => d + rule[0] }
         5u64 => orthodox_easter(year).map { move d => d + rule[0] }
@@ -268,7 +269,7 @@ priv fn holiday(rule: Vec<i64>, year: i64) -> Option<i64> {
 }
 
 priv fn Reader.holiday(mut r: Reader, m: Moment) -> Option<Vec<i64>> {
-    if r.labour_day(m) is .Some(rule) { return .Some(rule) }
+    if r.local_feast(m) is .Some(rule) { return .Some(rule) }
     for line in HOLIDAYS.split(";") {
         let parts = line.split(":")
         if r.any(parts[0]) { return .Some(numbers(parts[1])) }
@@ -369,6 +370,8 @@ priv fn Reader.read_day(mut r: Reader, m: Moment, lean: Lean, near: i64) -> Opti
             }
         }
     }
+    r.at = start
+    if r.season(m, lean, near) is .Some(d) { return .Some(d) }
     r.at = start
     if r.moon_day(lean, near) is .Some(d) { return .Some(d) }
     if r.holiday(m) is .Some(rule) {
@@ -1079,7 +1082,7 @@ priv fn which_day(mut r: Reader, m: Moment) -> Option<Answer> {
     if r.any("what day is it today|what day is it|what day is today|what is todays date|whats todays date|todays date|what is the date today|whats the date today|what is the date|whats the date|what date is it today|what date is it|date today|current date|what is today") && r.done() { return .Some(about_today(m)) }
     r.at = 0
     let past = r.any("what day of the week was|what weekday was|what day was|what date was|when was")
-    let asked = past || r.any("what day of the week will|what day of the week is|what weekday is|what day will|what day is|what date will|what date is|when is|day of the week of|day of the week for|day of the week|weekday of|date of")
+    let asked = past || r.any("what day of the week will|what day of the week is|what weekday is|what day will|what day is|what date will|what date is|when is|when does|when do|day of the week of|day of the week for|day of the week|weekday of|date of")
     let start = r.at
     if !asked { let _ = r.phrase("the") }
     if !asked && !(r.any("first day of|last day of") || r.phrase("day after tomorrow") || r.phrase("day before yesterday") || (r.any("next|last|this") && r.one_of(WEEKDAYS) is .Some(_)) || (r.ordinal() is .Some(_) && r.one_of(WEEKDAYS) is .Some(_))) { return .None }
@@ -1265,6 +1268,7 @@ pub fn tell_dates(mut r: Reader, m: Moment) -> Option<Answer> {
 /// Answer a question about days or times.
 pub fn ask_dates(mut r: Reader, m: Moment) -> Option<Answer> {
     r.year = civil(local_day(m)).year
+    if seasons_answer(mut r, m) is .Some(a) { return .Some(a) }
     for i in 0..10i64 {
         r.at = 0
         let a = match i {
