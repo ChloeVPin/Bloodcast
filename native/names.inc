@@ -43,7 +43,7 @@ static size_t fold(const char *from, char *to, size_t cap) {
             continue;
         }
         uint32_t u = len == 2 ? (uint32_t)(*c & 31) << 6 | (c[1] & 63) : 0;
-        if (len == 2 && u >= 0x300 && u < 0x370) { // an accent of its own
+        if (len == 2 && c[1] && u >= 0x300 && u < 0x370) { // an accent of its own
             c += 2;
             continue;
         }
@@ -52,7 +52,7 @@ static size_t fold(const char *from, char *to, size_t cap) {
             c += 2;
             continue;
         }
-        if (u >= 0xC0 && u < 0x180 && latin[u - 0xC0] != '.') {
+        if (len == 2 && c[1] && u >= 0xC0 && u < 0x180 && latin[u - 0xC0] != '.') {
             to[n++] = latin[u - 0xC0];
             c += 2;
             continue;

@@ -501,6 +501,11 @@ int main(void) {
         if (!is_left_out(@"/Users/one/Code/a/b.txt", places) || !is_left_out(@"/Users/one/Old", places) || !is_left_out(@"/System/Volumes/Data/Users/one/Code/b.txt", places) || is_left_out(@"/Users/one/Codes/a.txt", places) || is_left_out(@"/Users/one/Documents/Code/a.txt", places) || is_left_out(@"home/a.txt", places)) puts("FAIL  files: what is left out"), g_bad = 1;
         check_kinds();
         check_going();
+        char cut[6] = { 'z', (char)0xC3, 0, 'x', 'y', 0 }, other[6] = { 'z', (char)0xCC, 0, 'x', 'y', 0 }, plain[16];
+        fold(cut, plain, sizeof plain);
+        if (strcmp(plain, "z\xC3")) puts("FAIL  files: a letter cut in half read past its end"), g_bad = 1;
+        fold(other, plain, sizeof plain);
+        if (strcmp(plain, "z\xCC")) puts("FAIL  files: an accent cut in half read past its end"), g_bad = 1;
         char made[1024];
         snprintf(made, sizeof made, "%s/bloodcast-check.XXXXXX", home.fileSystemRepresentation);
         if (mkdtemp(made)) {
