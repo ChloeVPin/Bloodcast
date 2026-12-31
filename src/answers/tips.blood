@@ -437,6 +437,7 @@ pub fn tell_share(mut r: Reader) -> Option<Answer> {
 
 /// Answer a question about a bill, a discount or a percentage.
 pub fn ask_shares(query: str) -> Option<Answer> {
+    if !has_digit(query) || !["%", "percent", "percentage", "per cent", "tip", "gratuity", "service charge", "tax", "vat", "gst", "mwst", "tva", "iva", "off", "discount", "rebate", "split", "divide", "divided", "change", "increase", "raise", "decrease", "reduce", "lower"].any(|w| find_ci(w, query, 0u64) is .Some(_)) { return .None }
     let r = read(plain_numbers(query))
     let net = tax_inside(mut r)
     if net is .Some(_) { return net }
