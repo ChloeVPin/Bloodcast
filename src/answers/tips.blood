@@ -428,6 +428,7 @@ pub fn money_sum(query: str) -> Option<Answer> {
 
 /// `20 out of 80`, which is a score as often as it is a share.
 pub fn tell_share(mut r: Reader) -> Option<Answer> {
+    if !r.tokens.any(|t| t.text == "out") || !r.tokens.any(|t| t.text == "of") { return .None }
     let a = r.amount()?
     if !r.phrase("out of") { return .None }
     let b = r.amount()?
