@@ -187,4 +187,12 @@ int main(int argc, char **argv) {
     assert(bloodcast_talk_ready(talk) && start(talk) == 17 && told > 16 << 20 && told < 17 << 20);
     bloodcast_talk_close(talk);
     puts("PASS Linux all that came for one question has an end");
+
+    talk = bloodcast_talk_open();
+    tool(talk);
+    assert(!bloodcast_talk_ready(talk));
+    unsigned before = stopped;
+    bloodcast_talk_end_all();
+    assert(stopped == before + 1 && !bloodcast_talk_ready(talk));
+    puts("PASS Linux tools are ended when Bloodcast quits");
 }

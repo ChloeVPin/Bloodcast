@@ -33,6 +33,7 @@ uint64_t bloodcast_locked(int folder, int kept, int in, char **argv, char **more
 
 uint64_t bloodcast_talk_open(void);
 void bloodcast_talk_close(uint64_t talk);
+void bloodcast_talk_end_all(void);
 uint64_t bloodcast_talk_ready(uint64_t talk);
 uint64_t bloodcast_talk_failed(uint64_t talk, uint64_t at);
 uint64_t bloodcast_talk_read(uint64_t talk, uint64_t at, uint8_t *out, size_t cap);

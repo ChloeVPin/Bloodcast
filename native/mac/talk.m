@@ -36,6 +36,8 @@
 @end
 
 static NSMutableDictionary<NSNumber *, BloodcastTalk *> *g_talks;
+// Groups of tools that are ending, so that quitting ends them too.
+static NSMutableArray<NSNumber *> *g_tool_groups;
 #define MOST_CAME ((size_t)4 << 20)
 // All of it is written out for the program each time that it starts.
 #define MOST_IN_ALL ((size_t)16 << 20)
@@ -59,11 +61,18 @@ uint64_t bloodcast_talk_open(void) {
 void bloodcast_talk_close(uint64_t talk) {
     BloodcastTalk *t = g_talks[@(talk)];
     if (!t) return;
+    if (!g_tool_groups) g_tool_groups = [NSMutableArray array];
     for (NSTask *one in t->tools) {
         // It leads a group of its own. A moment later that ends with all in it, also what does not listen.
         pid_t group = one.processIdentifier;
         if (one.running) [one terminate];
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), ^{ kill(-group, SIGKILL); });
+        NSNumber *ending = @(group);
+        [g_tool_groups addObject:ending];
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+            if (![g_tool_groups containsObject:ending]) return;
+            kill(-group, SIGKILL);
+            [g_tool_groups removeObject:ending];
+        });
     }
     [g_talks removeObjectForKey:@(talk)];
 }
@@ -506,9 +515,11 @@ static NSData *told(BloodcastTalk *t, NSData *facts) {
 static uint64_t g_program;
 
 // Nothing goes on when Bloodcast is gone.
-static void end_all(void) {
+void bloodcast_talk_end_all(void) {
     bloodcast_run_stop(g_program, 1);
     for (BloodcastTalk *t in g_talks.allValues) for (NSTask *one in t->tools) kill(-one.processIdentifier, SIGKILL);
+    for (NSNumber *group in g_tool_groups) kill(-group.intValue, SIGKILL);
+    [g_tool_groups removeAllObjects];
 }
 
 // Starts the program of an extension in its lock. `parts` is its folder and what it is given. It reads `facts` and what came for
@@ -528,6 +539,6 @@ uint64_t bloodcast_talk_start(uint64_t talk, const uint8_t *more, size_t more_le
     int n = 4;
     for (NSUInteger i = 1; i < p.count; i++) argv[n++] = p[i].UTF8String;
     static dispatch_once_t once;
-    dispatch_once(&once, ^{ atexit(end_all); });
+    dispatch_once(&once, ^{ atexit(bloodcast_talk_end_all); });
     return g_program = bloodcast_spawn_told("/usr/bin/sandbox-exec", (char *const *)argv, told(g_talks[@(talk)], [NSData dataWithBytes:facts length:facts_len]), kept.fileSystemRepresentation);
 }

@@ -145,6 +145,10 @@ void bloodcast_talk_close(uint64_t talk) {
     free(t);
 }
 
+void bloodcast_talk_end_all(void) {
+    while (talks) bloodcast_talk_close(talks->number);
+}
+
 // The callback owns a place until it answers, even if the talk ends first.
 static Answer *place(uint64_t talk) {
     Talk *t = find(talk);

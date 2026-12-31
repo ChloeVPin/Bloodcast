@@ -340,6 +340,7 @@ static void asked_to_end(int unused) {
 }
 
 static void at_the_end(void) {
+    bloodcast_talk_end_all();
     shut_door();
     bloodcast_clipboard_leave();
 }

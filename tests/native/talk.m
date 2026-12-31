@@ -63,6 +63,7 @@ static NSData *parts(NSArray<NSString *> *all) {
     return d;
 }
 static NSString *g_folder;
+void bloodcast_talk_end_all(void);
 static NSString *start(uint64_t talk, NSArray *more, NSArray *with, const char *facts) {
     NSData *m = parts(more), *p = parts([@[g_folder] arrayByAddingObjectsFromArray:with]);
     uint64_t run = bloodcast_talk_start(talk, m.bytes, m.length, p.bytes, p.length, (const uint8_t *)facts, strlen(facts));
@@ -209,6 +210,19 @@ static void check_talk(NSString *home, NSString *own) {
     bloodcast_talk_close(talk);
     check("a tool that nobody waits for ends, with all that it started", tool > 1 && until(^bool { return kill(-tool, 0) != 0; }));
     if (tool > 1) kill(-tool, SIGKILL);
+
+    // One that ignores the signal goes too when Bloodcast quits right after its view closed.
+    talk = bloodcast_talk_open();
+    NSString *second = [g_folder stringByAppendingPathComponent:@"kept/pid2"];
+    p = parts(@[[g_folder stringByAppendingPathComponent:@"kept"], @"", @"zsh", @"-c", @"trap '' TERM; echo $$ > pid2; sleep 30 & sleep 30"]);
+    bloodcast_talk_tool(talk, NULL, 0, p.bytes, p.length);
+    until(^bool { return [NSString stringWithContentsOfFile:second encoding:NSUTF8StringEncoding error:nil].intValue > 1; });
+    pid_t quitting = [NSString stringWithContentsOfFile:second encoding:NSUTF8StringEncoding error:nil].intValue;
+    bloodcast_talk_close(talk);
+    bloodcast_talk_end_all();
+    for (int i = 0; i < 100 && quitting > 1 && kill(-quitting, 0) == 0; i++) usleep(10000);
+    check("and it goes when Bloodcast quits right after", quitting > 1 && kill(-quitting, 0) != 0);
+    if (quitting > 1) kill(-quitting, SIGKILL);
 
     NSString *kept = [g_folder stringByAppendingPathComponent:@"kept"];
     talk = bloodcast_talk_open();
