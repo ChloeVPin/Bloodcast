@@ -399,8 +399,9 @@ fn save_rates(k: Rates) -> bool needs { std.sys.Fs, std.sys.Env } {
     let stale = "$path.half"
     // One that was left behind by an older Bloodcast may be readable for others.
     if (std.sys.Fs.exists(stale) ?? false) && (try std.sys.Fs.remove(stale)) is .Err { return false }
+    let real: str = std.sys.Fs.resolve(path) ?? path
     let (pid, nonce) = std.sys.Fs.temp_seed(RATES_FILE)
-    let half = "${parent_of(path)}/.${file_name(path)}.$pid-$nonce.half"
+    let half = "${parent_of(real)}/.${file_name(real)}.$pid-$nonce.half"
     let opened = try std.sys.Fs.open_mode_os(std.path.OsPath.from_str(half), .CreateNew, 384u32)
     let whole = match move opened {
         .Err(_) => false
@@ -410,7 +411,7 @@ fn save_rates(k: Rates) -> bool needs { std.sys.Fs, std.sys.Env } {
             wrote is .Ok && closed is .Ok
         }
     }
-    if whole && (try std.sys.Fs.rename(half, path)) is .Ok { return true }
+    if whole && (try std.sys.Fs.rename(half, real)) is .Ok { return true }
     match try std.sys.Fs.remove_os(std.path.OsPath.from_str(half)) { .Ok(_) => {}, .Err(_) => {} }
     false
 }

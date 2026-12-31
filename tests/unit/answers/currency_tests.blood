@@ -366,3 +366,17 @@ test "rates that arrive late take the row that is gone with its menu" {
         assert !s.menu.open
     }
 }
+
+test "exchange rates stay a link when they are changed" {
+    provide { std.sys.Env.Test, std.sys.MemFs } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        let dir = tester()
+        let _ = try std.sys.Fs.make_dir_all(dir)
+        let _ = try std.sys.write_text("$dir/real-rates.tsv", "old\n")
+        let _ = try std.sys.Fs.symlink("$dir/real-rates.tsv", "$dir/rates.tsv")
+        let s = with_rates()
+        assert save_rates(s.rates)
+        assert (try std.sys.Fs.stat("$dir/rates.tsv")) is .Ok(link) && link.kind is .Symlink
+        assert (std.sys.Fs.read_text("$dir/real-rates.tsv") ?? "").starts_with("# Exchange rates")
+    }
+}
