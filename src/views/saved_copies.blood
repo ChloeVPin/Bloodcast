@@ -34,13 +34,13 @@ fn read_copies(text: str, from: u64) -> Option<Vec<Clip>> {
     while at < text.len() {
         let .Some(line) = cut_line(text, at) else { return .None }
         // Without the last ones it comes from a Bloodcast that had no pins, no files or no looks, and was replaced while it ran.
-        if line.0.len() < 8u64 || line.0.len() == 11u64 || line.0.len() > 12u64 { return .None }
+        if line.0.len() < 8u64 || line.0.len() == 11u64 { return .None }
         let .Some(when) = number(line.0[0]) else { return .None }
         let .Some(mark) = number(line.0[1]) else { return .None }
         let .Some(source) = number(line.0[2]) else { return .None }
         let .Some(size) = number(line.0[3]) else { return .None }
         let numbers: Vec<u64> = Vec.with_capacity(8u64)
-        for i in 4..line.0.len() {
+        for i in 4..std.num.min(line.0.len(), 12u64) {
             let .Some(n) = number(line.0[i]) else { return .None }
             if n < 0 { return .None }
             numbers.push(n.to_u64())

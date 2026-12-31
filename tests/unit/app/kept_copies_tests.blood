@@ -19,6 +19,8 @@ test "copies are packed whole, and how they look goes along" {
     assert unpack(mut next, pack(s)) && next.clipboard[0].style == 55u64 && next.clipboard[0].style_bytes == 300u64
     // From a Bloodcast that knew no looks, and damaged ones.
     assert read_copies("7\t3\t1\t2\t0\t0\t0\t0\t1\t0\nAhi", 0u64) is .Some(old) && old[0].pin == 1u64 && old[0].style == 0u64
+    // A newer one may write more at the end of the line: what is known counts.
+    assert read_copies("7\t3\t1\t2\t0\t0\t0\t0\t1\t0\t5\t6\t9\nAhi", 0u64) is .Some(next) && next[0].pin == 1u64 && next[0].style == 5u64 && next[0].style_bytes == 6u64
     for bad in ["7\t3\t1\t2\t0\t0\t0\t0\t1\t0\t5\nAhi", "7\t3\t1\t9\t0\t0\t0\t0\nAhi", "7", "7\t3\t1\t-2\t0\t0\t0\t0\nAhi"] { assert read_copies(bad, 0u64) is .None }
 }
 
