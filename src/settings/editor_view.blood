@@ -209,15 +209,16 @@ fn editor_sheet(mut v: ui.View<Msg>, s: State, t: Tones) {
 priv fn sheet(mut v: ui.View<Msg>, s: State, t: Tones, left: f32, top: f32) {
     let e = s.pane.editor
     let say = e.foot(s.problems)
-    let head = v.style(ui.Style { font: ui.Font.sized(14.0, TYPE_LABEL), color: .Some(t.ink), overlay: true, blocks_input: false })
+    let head_font = ui.Font.sized(14.0, TYPE_LABEL)
+    let head = v.style(ui.Style { font: head_font, color: .Some(t.ink), overlay: true, blocks_input: false })
     let small = ui.Font.sized(11.0, TYPE_NOTE)
     placed(mut v, "title", 22.0, 14.0, 300.0, 17.0) { mut v =>
         v.row("line", ui.Box { w: .Fill, h: .Fill, align: .Center }) { mut v =>
-            v.text("text", s.tongue.say(e.title), head)
+            v.text("text", fit(mut v, s.tongue.say(e.title), head_font, 300.0), head)
             v.describe_heading()
         }
     }
-    placed(mut v, "file", 22.0, 32.0, 300.0, 14.0) { mut v => v.row("line", ui.Box { w: .Fill, h: .Fill, align: .Center }) { mut v => v.text("text", file_name(e.path), v.style(ui.Style { font: small, color: .Some(t.ink_soft), overlay: true, blocks_input: false })) } }
+    placed(mut v, "file", 22.0, 32.0, 300.0, 14.0) { mut v => v.row("line", ui.Box { w: .Fill, h: .Fill, align: .Center }) { mut v => v.text("text", fit(mut v, file_name(e.path), small, 300.0), v.style(ui.Style { font: small, color: .Some(t.ink_soft), overlay: true, blocks_input: false })) } }
     placed(mut v, "tools", 0.0, 0.0, SHEET_W, 60.0) { mut v =>
         v.row("line", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .End, gap: 10.0, pad: ui.Insets { right: 15.5, top: 0.5 } }) { mut v =>
             sheet_button(mut v, s, t, "save", "Save", e.dirty && e.takes(), .Save)

@@ -370,6 +370,34 @@ static void draft_trouble(void) {
     [NSFileManager.defaultManager removeItemAtPath:file error:nil];
 }
 
+// A long file name stays clear of the buttons of the editor.
+static void editor_wide(void) {
+    NSString *dir = NSTemporaryDirectory();
+    NSString *title = [@"" stringByPaddingToLength:120 withString:@"Edit the commands and links " startingAtIndex:0];
+    NSString *name = [[@"" stringByPaddingToLength:200 withString:@"a-very-long-file-name-" startingAtIndex:0] stringByAppendingString:@".tsv"];
+    NSString *file = [dir stringByAppendingPathComponent:name];
+    [@"a\turl\tb\n" writeToFile:file atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    show(NO, @"en");
+    g_editor = [BloodcastEditor new];
+    [g_editor open:(NSButton *)g_settings.controls[@"choose:language"] path:file title:title help:@""];
+    [g_settings.window.contentView layoutSubtreeIfNeeded];
+    NSView *sheet = g_editor.sheet;
+    NSRect save = [sheet convertRect:g_editor.save.bounds fromView:g_editor.save];
+    NSMutableArray<NSView *> *all = [NSMutableArray arrayWithObject:sheet];
+    for (NSUInteger i = 0; i < all.count; i++) [all addObjectsFromArray:((NSView *)all[i]).subviews];
+    BOOL fine = YES;
+    for (NSView *v in all) if ([v isKindOfClass:NSTextField.class]) {
+        NSTextField *t = (NSTextField *)v;
+        if (![t.stringValue isEqualToString:title] && ![t.stringValue isEqualToString:name]) continue;
+        NSRect r = [t convertRect:t.bounds toView:sheet];
+        fine &= NSMaxX(r) <= NSMinX(save) - 8 && NSMinX(r) >= 0 && NSMinY(r) >= 0 && NSMaxY(r) <= sheet.bounds.size.height;
+    }
+    check(fine, @"a long title and file name stay clear of the buttons of the editor");
+    NSString *draft = g_editor.draft;
+    [g_editor end];
+    for (NSString *f in @[file, draft]) [NSFileManager.defaultManager removeItemAtPath:f error:nil];
+}
+
 static void press_at(NSPoint p, NSTimeInterval lasts) {
     NSWindow *w = g_settings.window;
     for (int up = 0; up < 2; up++) {
@@ -657,6 +685,7 @@ int main(int argc, char **argv) {
         made_anew();
         turned();
         draft_trouble();
+        editor_wide();
     lists_the_way();
         // Another name for a page that has the same rows.
         g_long = YES;
