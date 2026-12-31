@@ -114,3 +114,13 @@ test "it goes on after a rest" {
     }
     for bad in ["1", "x 1", "1 -5", "-1 0", "1 2 3", "1  2", " ", "999999999999999 1"] { assert read_watch(bad) is .None }
 }
+
+test "resetting the stopwatch keeps the row selected" {
+    let s = watch_desk()
+    press(mut s)
+    assert is_watch(s.results[0])
+    update(mut s, .OpenActions)
+    let at = s.menu.items.find_index(|m| m.label == "Reset") ?? 0u64
+    update(mut s, .Pick(at))
+    assert s.watch is .None && is_watch(s.results[s.sel]) && s.status == "Stopwatch reset"
+}
