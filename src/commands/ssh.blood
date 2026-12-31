@@ -97,7 +97,7 @@ pub fn load_hosts(home: str) -> Vec<SshHost> needs { std.sys.Fs } {
     let files: Vec<str> = ["$dir/config"]
     let at: u64 = 0
     while at < files.len() && at < MOST_INCLUDES {
-        for more in read_hosts(mut out, small_file(files[at], MOST_CONFIG)) { for f in included(dir, home, more) { if !files.contains(f) { files.push(f.clone()) } } }
+        for more in read_hosts(mut out, small_file(files[at], MOST_CONFIG)) { for f in included(dir, home, more) { if files.len() < MOST_INCLUDES && !files.contains(f) { files.push(f.clone()) } } }
         at += 1
     }
     out
