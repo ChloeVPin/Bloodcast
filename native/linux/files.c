@@ -19,6 +19,9 @@
 // Names older than this are gone through again.
 #define FRESH_NS 15000000000ull
 
+// Whether it is text on one line, see folders.inc. One name that is not would spoil the whole answer.
+static bool is_name(const char *name);
+
 // --- Every name there is
 
 typedef struct { uint32_t name, folder; int32_t changed; } Entry;
@@ -221,7 +224,7 @@ typedef struct { Hits *hits; const Ask *ask; } Recent;
 static void take_recent(void *data, const char *path, time_t when) {
     Recent *r = data;
     // The folders that are gone through say the same, but later.
-    if (strstr(path, "/.") || !is_wanted(path, r->ask) || strpbrk(path, "\t\n")) return;
+    if (strstr(path, "/.") || !is_name(path) || !is_wanted(path, r->ask)) return;
     add_hit(r->hits, (Hit){ UINT32_MAX, (double)when, when, strdup(path) });
 }
 
@@ -507,7 +510,7 @@ static void go_through(Index *x, Job *j, bool quiet) {
             continue;
         }
         for (struct dirent *e; (e = readdir(dir));) {
-            if (is_clutter(e->d_name) || x->names.len > 1u << 30) continue;
+            if (is_clutter(e->d_name) || !is_name(e->d_name) || x->names.len > 1u << 30) continue;
             uint8_t type = e->d_type;
             struct stat st;
             if (type == DT_UNKNOWN && fstatat(fd, e->d_name, &st, AT_SYMLINK_NOFOLLOW) == 0) type = S_ISDIR(st.st_mode) ? DT_DIR : S_ISREG(st.st_mode) ? DT_REG : S_ISLNK(st.st_mode) ? DT_LNK : DT_UNKNOWN;
