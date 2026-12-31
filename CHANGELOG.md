@@ -64,7 +64,7 @@
 - An export stops instead of leaving out a snippet that can't be read
 - Unusual letters in the name of an Apple shortcut, a damaged language file or backup, and apps that answer oddly no longer make Bloodcast quit
 - `-16 to binary` and other negative numbers are right in every base
-- Texts corrected in 21 languages, from Chinese and Korean to Greek and Polish
+- Texts corrected in 50 languages
 - On Linux, pictures from the web show in extensions, the held back arrow of Settings works, and unplugging a display no longer confuses window commands
 
 Thanks to [RazorCMV](https://github.com/RazorCMV) for proposing that files are found without Spotlight, and for the many reports behind these fixes. Thanks to [Velosand](https://github.com/Velosand) for clearer Polish texts about the clipboard.
