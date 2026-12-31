@@ -866,7 +866,7 @@ pub fn answer(query: str, m: Moment) -> Option<Answer> {
     if !query.trim_start().starts_with("=") {
         let r = read(query)
         if r.tokens.len() > 1u64 {
-            if ask_dates(mut r, m) is .Some(d) { return .Some(with_orthodox(query, move d, m)) }
+            if ask_dates(mut r, m) is .Some(d) { return .Some(with_feast(query, move d, m)) }
             let z = ask_zones(mut r, m)
             if z is .Some(_) { return z }
             let t = ask_shares(mut r)
@@ -890,7 +890,7 @@ priv fn sum_answer(query: str, text: str) -> Answer {
 pub fn aside(query: str, m: Moment) -> Option<Answer> {
     let r = read(query)
     if r.tokens.len() == 0u64 { return .None }
-    if tell_dates(mut r, m) is .Some(d) { return .Some(with_orthodox(query, move d, m)) }
+    if tell_dates(mut r, m) is .Some(d) { return .Some(with_feast(query, move d, m)) }
     let p = paper_size(query, false)
     if p is .Some(_) { return p }
     let z = tell_place(mut r, m)
