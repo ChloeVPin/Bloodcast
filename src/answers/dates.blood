@@ -357,6 +357,7 @@ priv fn Reader.read_day(mut r: Reader, m: Moment, lean: Lean, near: i64) -> Opti
     if r.any("the day after tomorrow|day after tomorrow") { return .Some(Day { day: today + 2, sure: true }) }
     if r.any("the day before yesterday|day before yesterday") { return .Some(Day { day: today - 2, sure: true }) }
     let _ = r.phrase("the")
+    let _ = r.phrase("on")
     let start = r.at
     if r.edge(m, lean, near) is .Some(d) { return .Some(d) }
     r.at = start
@@ -394,7 +395,7 @@ priv fn Reader.read_day(mut r: Reader, m: Moment, lean: Lean, near: i64) -> Opti
         let day = match which {
             .Some(0u64) => monday + 7 + d
             .Some(1u64) => today - floor_mod(weekday(today) - d - 1, 7) - 1
-            _ => if r.phrase("next week") { monday + 7 + d } else if r.phrase("last week") { monday - 7 + d } else if lean is .Behind && which is .None { back } else if which is .None { ahead } else { today + floor_mod(d - weekday(today) - 1, 7) + 1 }
+            _ => if r.phrase("next week") { monday + 7 + d } else if r.phrase("last week") { monday - 7 + d } else if r.phrase("this week") { monday + d } else if lean is .Behind && which is .None { back } else if which is .None { ahead } else { today + floor_mod(d - weekday(today) - 1, 7) + 1 }
         }
         return .Some(Day { day, sure: true, weekly: which is .None && r.at == after })
     }
@@ -1063,7 +1064,7 @@ priv fn shifted_from(mut r: Reader, m: Moment, lean: Lean) -> Option<When> {
         out = w
         any = true
     }
-    if !any { return .None }
+    if !any { if out.bare { return .None } else { return .Some(out) } }
     .Some(out)
 }
 
@@ -1082,15 +1083,16 @@ priv fn which_day(mut r: Reader, m: Moment) -> Option<Answer> {
     if r.any("what day is it today|what day is it|what day is today|what is todays date|whats todays date|todays date|what is the date today|whats the date today|what is the date|whats the date|what date is it today|what date is it|date today|current date|what is today") && r.done() { return .Some(about_today(m)) }
     r.at = 0
     let past = r.any("what day of the week was|what weekday was|what day was|what date was|when was")
-    let asked = past || r.any("what day of the week will|what day of the week is|what weekday is|what day will|what day is|what date will|what date is|when is|when does|when do|day of the week of|day of the week for|day of the week|weekday of|date of")
+    let asked = past || r.any("what day of the week will|what day of the week is|what weekday is|what day will|what day is|what date will|what date is|when is|when does|when do|day of the week of|day of the week for|day of week for|day of week of|weekday for|day of the week|weekday of|date of")
     let start = r.at
     if !asked { let _ = r.phrase("the") }
-    if !asked && !(r.any("first day of|last day of") || r.phrase("day after tomorrow") || r.phrase("day before yesterday") || (r.any("next|last|this") && r.one_of(WEEKDAYS) is .Some(_)) || (r.ordinal() is .Some(_) && r.one_of(WEEKDAYS) is .Some(_))) { return .None }
+    let week_named = r.one_of(WEEKDAYS) is .Some(_) && r.any("next week|last week|this week")
+    if !asked && !(r.any("first day of|last day of") || r.phrase("day after tomorrow") || r.phrase("day before yesterday") || week_named || (r.any("next|last|this") && r.one_of(WEEKDAYS) is .Some(_)) || (r.ordinal() is .Some(_) && r.one_of(WEEKDAYS) is .Some(_))) { return .None }
     r.at = start
-    let .Some(d) = r.day(m, if past { .Behind } else { .Ahead }, today) else { return .None }
+    let .Some(w) = r.when(m, if past { .Behind } else { .Ahead }, today) else { return .None }
     let _ = r.any("be on|be|on|fall on")
-    if !r.done() || (d.bare && !asked) { return .None }
-    .Some(Answer { text: day_text(d.day, m), note: "${from_today(d.day, m)} · week ${week_number(d.day)}" })
+    if !r.done() || (w.bare && !asked) { return .None }
+    .Some(when_answer(r, m, w))
 }
 
 priv fn about_today(m: Moment) -> Answer {
