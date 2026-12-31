@@ -623,7 +623,7 @@ fn poll_failures(mut s: State, visible: bool) needs { Native } {
 /// whether there is a change that should be looked at again soon.
 fn poll_clipboard(mut s: State) -> bool needs { Native, std.sys.Clock } {
     // What was deleted or cleared must not stay in memory until the next copy.
-    if picture_count(s) != s.pictures { keep_pictures(mut s) }
+    if pictures_mark(s) != s.pictures { keep_pictures(mut s) }
     let stamp = Native.clipboard_stamp()
     if stamp == s.clip_stamp { return false }
     if s.fill_stamp != 0 {
@@ -675,15 +675,19 @@ fn poll_clipboard(mut s: State) -> bool needs { Native, std.sys.Clock } {
     false
 }
 
-fn picture_count(s: State) -> u64 {
+/// A number that is another one as soon as the history has other pictures.
+fn pictures_mark(s: State) -> u64 {
     let n: u64 = 0
-    for c in s.clipboard { if c.image.id != 0u64 || c.style != 0u64 { n += 1u64 } }
+    for c in s.clipboard {
+        if c.image.id != 0u64 { n = (n ^ c.image.id).wrapping_mul(1099511628211) }
+        if c.style != 0u64 { n = (n ^ c.style).wrapping_mul(1099511628211) }
+    }
     n
 }
 
 /// Let go of the pictures that are not in the history any more.
 fn keep_pictures(mut s: State) needs { Native } {
-    s.pictures = picture_count(s)
+    s.pictures = pictures_mark(s)
     let ids = "0"
     for c in s.clipboard { for id in [c.image.id, c.style] { if id != 0u64 { ids.push(" $id") } } }
     Native.pictures_keep(ids)

@@ -18,6 +18,8 @@ pub struct Way {
 
 /// How long the arrow is held before it lists the way.
 pub const HOLD_NS: u64 = 350000000
+/// How many pages Back can return to.
+pub const MOST_PAGES: u64 = 32
 
 pub fn way_of(p: Pane) -> Way { Way { page: p.page, past: p.past.clone(), came: p.came } }
 
@@ -45,6 +47,20 @@ pub fn said_stop(s: State, stop: Stop) -> str {
 }
 
 pub fn pane_has_way(p: Pane) -> bool { p.past.len() > 0u64 || p.came }
+
+/// Remember the page before moving to another one.
+pub fn pane_remember(mut p: Pane) {
+    p.past.push(p.page)
+    if p.past.len() > MOST_PAGES { p.past = p.past[1..MOST_PAGES + 1u64].to_vec() }
+}
+
+/// Go to `page`, remembering the one before it.
+pub fn pane_to(mut p: Pane, page: Page) {
+    if page == p.page { return }
+    pane_remember(mut p)
+    p.future.clear()
+    p.page = page
+}
 
 /// One page back, or to the search that Settings came out of.
 pub fn pane_back(mut p: Pane) {

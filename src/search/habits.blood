@@ -39,7 +39,10 @@ pub fn note_use(mut habits: Vec<Habit>, key: str, now: i64) {
     let heat = heat_of(habits, key, now) + 1.0
     habits.retain(|h| h.key != key)
     habits.push(Habit { key: key.clone(), heat, at: now })
-    if habits.len() > MAX_HABITS { habits.retain(|h| h.heat_at(now) >= 0.05) }
+    if habits.len() > MAX_HABITS {
+        habits.sort_by { a, b => b.heat_at(now).cmp(a.heat_at(now)) }
+        habits.truncate(MAX_HABITS)
+    }
 }
 
 /// Take back a use from just now.
@@ -69,6 +72,10 @@ pub fn parse_habits(text: str) -> Vec<Habit> {
         let heat = std.num.parse_f64(parts[1]) ?? 0.0
         let at = std.num.parse_i64(parts[2]) ?? 0
         if heat > 0.0 && heat < 1.0e6 && at >= 0 && parts[0].len() > 0u64 { out.push(Habit { key: parts[0].clone(), heat, at }) }
+    }
+    if out.len() > MAX_HABITS {
+        out.sort_by { a, b => b.heat.cmp(a.heat) }
+        out.truncate(MAX_HABITS)
     }
     out
 }

@@ -569,6 +569,12 @@ pub fn tick(mut s: State, now: i64) {
     }
 }
 
+/// Keep a timer that was up while the palette was hidden, the latest time of each.
+pub fn note_rung(mut s: State, t: Timer) {
+    s.rung.retain(|old| old.id != t.id)
+    s.rung.push(t.clone())
+}
+
 /// What is said when `up` have ended, and `now` is the time of `s` or a little later.
 pub fn up_line(s: State, up: Vec<Timer>, now: i64) -> str {
     let names = std.text.join([timer_title(s, t) for t in up], ", ")
@@ -615,7 +621,7 @@ fn poll_timers(mut s: State, now: i64, visible: bool) -> bool needs { Native } {
             rebuild_around(mut s)
             say(mut s, up_line(s, up, now))
             s.dirty = true
-        } else { for t in up { s.rung.push(t.clone()) } }
+        } else { for t in up { note_rung(mut s, t) } }
         return true
     }
     if visible { tick(mut s, now) }

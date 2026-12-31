@@ -26,6 +26,18 @@ test "Back and Forward go through the pages that were shown" {
     for i in 0..PAGE_COUNT { assert page_at(i).index() == i }
 }
 
+test "the pages before this one have a limit" {
+    let s = opened()
+    for i in 0..PAGE_COUNT * 10u64 { update(mut s, .Pane(.Go(page_at((i + 1u64) % PAGE_COUNT)))) }
+    assert s.pane.past.len() == MOST_PAGES
+    let last = s.pane.past[s.pane.past.len() - 1u64]
+    let here = s.pane.page
+    update(mut s, .Pane(.Back))
+    assert s.pane.page == last && s.pane.past.len() == MOST_PAGES - 1u64
+    update(mut s, .Pane(.Forward))
+    assert s.pane.page == here && s.pane.past.len() == MOST_PAGES
+}
+
 test "Settings that came out of the search leads back to it" {
     let s = opened()
     update(mut s, .Pane(.Back))

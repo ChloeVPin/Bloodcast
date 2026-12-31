@@ -343,11 +343,7 @@ pub fn open_page(mut s: State, p: Page) {
 
 /// Go to a page, which Back leads away from again.
 fn turn_to(mut s: State, p: Page) {
-    if p != s.pane.page {
-        s.pane.past.push(s.pane.page)
-        s.pane.future.clear()
-    }
-    s.pane.page = p
+    pane_to(mut s.pane, p)
     settle_bindings(mut s)
 }
 
@@ -381,9 +377,9 @@ priv fn apply_pane(mut s: State, move msg: PaneMsg) {
             if n == 0u64 { return }
             let to = s.pane.future[n - 1u64]
             s.pane.future.truncate(n - 1u64)
-            s.pane.past.push(s.pane.page)
-            s.pane.find = ""
+            pane_remember(mut s.pane)
             s.pane.page = to
+            s.pane.find = ""
             settle_bindings(mut s)
         }
         .FindSetting(text) => s.pane.find = text,
@@ -498,11 +494,7 @@ priv fn apply_pane(mut s: State, move msg: PaneMsg) {
             // What was chosen is shown on the Search page.
             if m is .Read(_) {
                 s.pane.find = ""
-                if !(s.pane.page is .Search) {
-                    s.pane.past.push(s.pane.page)
-                    s.pane.future.clear()
-                    s.pane.page = .Search
-                }
+                pane_to(mut s.pane, .Search)
             }
             update_import(mut s.pane.importing, move m)
         }

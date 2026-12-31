@@ -10,6 +10,17 @@ test "heat halves every two weeks" {
     assert habits.len() == 1u64
 }
 
+test "habits stay under their limit, and the most used stay" {
+    let now: i64 = 1800000000
+    let habits: Vec<Habit> = []
+    for _ in 0..10u64 { note_use(mut habits, "hot", now) }
+    for i in 0..500u64 { note_use(mut habits, "key $i", now) }
+    assert habits.len() == 400u64 && heat_of(habits, "hot", now) > 9.9
+    let text = ""
+    for i in 0..600u64 { text.push("key $i\t1\t$now\n") }
+    assert parse_habits(text).len() == 400u64
+}
+
 test "habits survive a save and skip damaged lines" {
     provide { std.sys.Env.Test, std.sys.MemFs } {
         std.sys.Env.Test.set("HOME", "/home/tester")

@@ -23,6 +23,14 @@ test "a countdown and a pomodoro are timers too" {
     assert p.len() == 1u64 && p[0].secs == 1500 && p[0].name == "Pomodoro"
 }
 
+test "a timer that rings again while hidden stays once until the palette opens" {
+    let s = State {}
+    for _ in 0..30u64 { note_rung(mut s, Timer { id: 1, ends: 100, secs: 60 }) }
+    assert s.rung.len() == 1u64
+    note_rung(mut s, Timer { id: 2, ends: 200, secs: 0 })
+    assert s.rung.len() == 2u64
+}
+
 test "a timer is asked for in many ways" {
     assert asks_for("timer 10m", 600, "") && asks_for("Timer 10 minutes", 600, "") && asks_for("timer 10", 600, "") && asks_for("timer 10 m", 600, "") && asks_for("timer for 90 sec", 90, "")
     assert asks_for("timer 25 min tea", 1500, "tea") && asks_for("timer 25 min for Tea with Zoë", 1500, "Tea with Zoë") && asks_for("timer 6 min 2 eggs", 360, "2 eggs")

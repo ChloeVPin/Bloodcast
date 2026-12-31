@@ -75,6 +75,16 @@ test "pictures share their room, the newest one first, and texts are never pushe
     assert items[0].image.id == 9u64 && items.len() == 5u64
 }
 
+test "a picture that another takes the place of is let go" {
+    let items: Vec<Clip> = []
+    for i in 1..=MAX_CLIPBOARD { clipboard_push(mut items, Clip { text: "file $i", image: Picture { id: i, w: 10, h: 10, bytes: 1 } }) }
+    let s = State { clipboard: items }
+    let before = pictures_mark(s)
+    clipboard_push(mut s.clipboard, Clip { text: "next", image: Picture { id: 999, w: 10, h: 10, bytes: 1 } })
+    assert s.clipboard.len() == MAX_CLIPBOARD && pictures_mark(s) != before
+    assert pictures_mark(State { clipboard: [Clip { text: "one", style: 5 }] }) != pictures_mark(State { clipboard: [Clip { text: "one", style: 6 }] })
+}
+
 test "a copy is told apart by what it is" {
     assert clip_kind(Clip { text: "https://a.b" }) == "link" && clip_kind(Clip { text: "#fff" }) == "color"
     assert clip_kind(Clip { text: "words" }) == "text" && clip_kind(Clip { text: "#fff", image: Picture { id: 1 } }) == "image"
