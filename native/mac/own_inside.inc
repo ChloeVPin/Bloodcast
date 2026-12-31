@@ -48,7 +48,9 @@ static void stop_task(NSTask *t) {
 static NSData *text_of_parts(NSString *path, const DocumentKind *kind) {
     NSTask *t = [NSTask new];
     t.executableURL = [NSURL fileURLWithPath:@"/usr/bin/unzip"];
-    NSMutableArray<NSString *> *arguments = [NSMutableArray arrayWithObjects:@"-p", path, nil];
+    char *archive = path_for_unzip(path.fileSystemRepresentation);
+    NSMutableArray<NSString *> *arguments = [NSMutableArray arrayWithObjects:@"-p", @(archive), nil];
+    free(archive);
     for (int i = 0; i < 4 && kind->parts[i]; i++) [arguments addObject:@(kind->parts[i])];
     t.arguments = arguments;
     NSPipe *out = [NSPipe pipe];

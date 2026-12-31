@@ -91,6 +91,24 @@ static const DocumentKind *document_kind(const char *name) {
     return NULL;
 }
 
+// The path of an archive as unzip has to be told it, to free. It takes signs such as [ in the name of a file for a pattern, and would
+// open "plan 1.docx" for "plan [1].docx". Those of a folder it leaves alone.
+static char *path_for_unzip(const char *path) {
+    const char *name = strrchr(path, '/');
+    char *out = malloc(strlen(path) * 4 + 1), *to = out;
+    if (!out) abort();
+    name = name ? name + 1 : path;
+    bool pattern = strpbrk(name, "[*?");
+    for (const char *c = path; *c; c++) {
+        if (!pattern || c < name || !strchr("[*?\\", *c)) { *to++ = *c; continue; }
+        *to++ = '[';
+        if (*c == '\\') *to++ = '\\';
+        *to++ = *c, *to++ = ']';
+    }
+    *to = 0;
+    return out;
+}
+
 // Whether a word can't go on behind the tag at `tag`. Word cuts one into pieces where its look changes.
 static bool parts_words(const char *tag, size_t len) {
     static const char *const names[] = { "p", "br", "cr", "tab", "si", "tc", "tr", "td", "th", "li", "div", "s", "title", "h", "h1", "h2", "h3", "h4", "h5", "h6", "line-break", "table-cell" };

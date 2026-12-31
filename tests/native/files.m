@@ -281,7 +281,25 @@ static void check_handles(NSString *folder) {
     if (open_fds() > before + 4) puts("FAIL  files: a document reader keeps file descriptors"), g_bad = 1;
 }
 
+// unzip takes such names for patterns, which others may fit.
+static void check_signs(NSString *folder) {
+    NSString *in = [folder stringByAppendingPathComponent:@"Signs [1]"];
+    const char *names[] = { "plan 1.docx", "plan [1].docx", "plan *.docx", "plan ?.docx", "plan [\\1].docx", "plan \\.docx" };
+    for (size_t i = 0; i < sizeof names / sizeof *names; i++) {
+        write_to(in, @"word/document.xml", [NSString stringWithFormat:@"<w:p><w:t>zqsign%zu</w:t></w:p>", i], 0);
+        // Under a plain name first, for zip has patterns too.
+        ran(@"/usr/bin/zip", @[@"-qrm", @"new.zip", @"word"], in);
+        [NSFileManager.defaultManager moveItemAtPath:[in stringByAppendingPathComponent:@"new.zip"] toPath:[in stringByAppendingPathComponent:@(names[i])] error:nil];
+    }
+    for (size_t i = 0; i < sizeof names / sizeof *names; i++) {
+        NSData *said = text_of_document([in stringByAppendingPathComponent:@(names[i])]);
+        expect([@"the words of " stringByAppendingString:@(names[i])], [@((const char *)said.bytes ?: "") stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet], [NSString stringWithFormat:@"zqsign%zu", i]);
+    }
+    [NSFileManager.defaultManager removeItemAtPath:in error:nil];
+}
+
 static void check_inside(NSString *folder) {
+    check_signs(folder);
     NSString *in = [folder stringByAppendingPathComponent:@"Inside [1]"], *(^says_it)(NSString *, NSString *) = ^(NSString *query, NSString *wanted) { return answer_as(@"files\nw", query, wanted); };
     write_to(in, @"plain.txt", @"The zqwalrus said “zqquoted” things, and 今日は猫を見た. Ședință.", 1);
     write_to(in, @"other.md", @"Nothing of it: xzqwalrus.", 2);
