@@ -56,6 +56,12 @@ pub fn program_of(exec: str) -> str {
     last
 }
 
+/// A text of a desktop file without its escapes. A line break or tab becomes a space, as a name is one line.
+priv fn unescaped(value: str) -> str {
+    if !value.contains("\\") { return value.clone() }
+    std.text.join([p.replace("\\s", " ").replace("\\n", " ").replace("\\t", " ").replace("\\r", " ").replace("\\;", ";") for p in value.split("\\\\")], "\\")
+}
+
 /// Read a desktop file. `langs` comes from `languages`.
 pub fn read_entry(text: str, langs: Vec<str>) -> DesktopEntry {
     let e = DesktopEntry {}
@@ -81,7 +87,7 @@ pub fn read_entry(text: str, langs: Vec<str>) -> DesktopEntry {
             let .Some(at) = langs.find_index(|l| l == key[b + 1u64..key.len() - 1u64]) else { continue }
             let value = line[eq + 1u64..].trim()
             match key[0u64..b] {
-                "Name" => if at < named { e.name = value.clone(); named = at }
+                "Name" => if at < named { e.name = unescaped(value); named = at }
                 "GenericName" => if at < generic_at { generic = value.clone(); generic_at = at }
                 "Keywords" => if at < keywords_at { keywords = value.clone(); keywords_at = at }
                 _ => {}
@@ -91,7 +97,7 @@ pub fn read_entry(text: str, langs: Vec<str>) -> DesktopEntry {
         let value = line[eq + 1u64..].trim()
         match key {
             "Type" => e.app = value == "Application",
-            "Name" => { e.plain = value.clone(); if named == langs.len() { e.name = value.clone() } }
+            "Name" => { e.plain = unescaped(value); if named == langs.len() { e.name = e.plain.clone() } }
             "GenericName" => if generic_at == langs.len() { generic = value.clone() }
             "Keywords" => if keywords_at == langs.len() { keywords = value.clone() }
             "Exec" => { e.exec = value.clone(); e.program = program_of(value) }
@@ -104,7 +110,7 @@ pub fn read_entry(text: str, langs: Vec<str>) -> DesktopEntry {
             _ => {}
         }
     }
-    e.words = "$generic ${keywords.replace(";", " ")}".trim()
+    e.words = "${unescaped(generic)} ${unescaped(keywords).replace(";", " ")}".trim()
     e
 }
 
