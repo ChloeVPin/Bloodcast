@@ -37,7 +37,7 @@ def put(path, old, new):
     path.write_text(text.replace(old, new), encoding="utf-8")
 put("src/app/guides.blood", "const GUIDES: bool = false", "const GUIDES: bool = true")
 put("src/app/guides.blood", 'const GUIDE_NAMES: str = ""', 'const GUIDE_NAMES: str = "' + ",".join(sorted(names)) + '"')
-put("package.blood", '"native/mac/mark.m"]', '"native/mac/mark.m", "native/mac/guides.m"]')
+put("package.blood", '"native/mac/mark.m"', '"native/mac/mark.m", "native/mac/guides.m"')
 PY
 BLOODCAST_SIGN_ID=${BLOODCAST_SIGN_ID:--} scripts/make-app.sh
 if [ "${1:-}" = app ]; then
