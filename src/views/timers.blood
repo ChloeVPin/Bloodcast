@@ -216,6 +216,7 @@ pub fn asked_alarms(query: str, m: Moment) -> Vec<Timer> {
         let text = joined_words(words, start, to)
         if text.len() > 1u64 && ends_time(text) { text = text[0u64..text.len() - 1u64].clone() }
         let got = moments_meant(text, m, Enough { hour: said || (!reminds && among(words[lead], "alarm")), day: reminds })
+        if reminds && to + 1u64 < n && (got.len() > 0u64 || text.split(" ").all(|w| is_of_day(w))) { if named_before_clock(words, start, to, m) is .Some(late) { return late } }
         if got.len() > 0u64 { return if to < n && goes_past(words, to, all_digits(words[to - 1u64])) { none } else { alarms(got, name_in(words, to, n)) } }
         to -= 1
     }
@@ -229,6 +230,21 @@ pub fn asked_alarms(query: str, m: Moment) -> Vec<Timer> {
         if got.len() > 0u64 { return alarms(got, name_in(words, from, i)) }
     }
     none
+}
+
+/// `tomorrow meeting at 14:00`: a day alone in `words` from `start` up to `to`, and its clock at the end, behind the name.
+priv fn named_before_clock(words: Vec<str>, start: u64, to: u64, m: Moment) -> Option<Vec<Timer>> {
+    let n = words.len()
+    let day = joined_words(words, start, to)
+    // It tells its time already.
+    if moments_meant(day, m, Enough {}).len() > 0u64 { return .None }
+    for i in to + 1u64..n {
+        if !among(words[i], "at|by") || i + 1u64 == n || !(is_digit(words[i + 1u64].byte(0u64)) || among(words[i + 1u64], "noon|midnight|midday")) { continue }
+        let clock = joined_words(words, i, n)
+        if times_meant(clock, m, true).len() == 0u64 { continue }
+        return .Some(alarms(moments_meant("$day $clock", m, Enough { hour: true, day: true }), name_in(words, to, i)))
+    }
+    .None
 }
 
 priv const ALARM_WORDS: str = "alarm|timer|reminder|countdown"
