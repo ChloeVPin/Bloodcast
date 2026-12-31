@@ -32,22 +32,32 @@ static NSDictionary *moves(void) {
         @"/1": @"https://made.up/2", @"/2": @"https://made.up/3", @"/3": @"https://made.up/4", @"/4": @"https://made.up/5", @"/5": @"https://made.up/small"};
 }
 
+// The page of a site that moved something. It is sent only when nobody goes on from there: both at once would be a race.
+static void (^g_page)(void);
+static void (*g_follow)(id, SEL, NSURLSession *, NSURLSessionTask *, NSHTTPURLResponse *, NSURLRequest *, void (^)(NSURLRequest *));
+static void follow(id self, SEL name, NSURLSession *session, NSURLSessionTask *task, NSHTTPURLResponse *response, NSURLRequest *next, void (^go)(NSURLRequest *)) {
+    void (^page)(void) = g_page;
+    g_follow(self, name, session, task, response, next, ^(NSURLRequest *to) { go(to); if (!to) page(); });
+}
+
 // Its address tells what it does: /small, /long says how much it is, /endless does not, /gone and /plain.
 @interface MadeUpServer : NSURLProtocol { _Atomic bool _over; }
 @end
 @implementation MadeUpServer
+- (void)moveTo:(NSString *)address code:(NSInteger)code {
+    NSHTTPURLResponse *r = [[NSHTTPURLResponse alloc] initWithURL:self.request.URL statusCode:code HTTPVersion:@"HTTP/1.1" headerFields:@{@"Location": address}];
+    g_page = ^{
+        [self.client URLProtocol:self didReceiveResponse:r cacheStoragePolicy:NSURLCacheStorageNotAllowed];
+        [self.client URLProtocolDidFinishLoading:self];
+    };
+    [self.client URLProtocol:self wasRedirectedToRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:address]] redirectResponse:r];
+}
 + (BOOL)canInitWithRequest:(NSURLRequest *)r { (void)r; return YES; }
 + (NSURLRequest *)canonicalRequestForRequest:(NSURLRequest *)r { return r; }
 - (void)startLoading {
     NSString *what = self.request.URL.path, *moved = moves()[[self.request.URL.absoluteString hasSuffix:@"slash/"] ? @"/slash/" : what];
     @synchronized(MadeUpServer.class) { [g_asked addObject:[NSString stringWithFormat:@"%@ %@ %@", self.request.HTTPMethod, self.request.URL.absoluteString, [self.request valueForHTTPHeaderField:@"Authorization"]]]; }
-    if (moved) {
-        NSHTTPURLResponse *r = [[NSHTTPURLResponse alloc] initWithURL:self.request.URL statusCode:301 HTTPVersion:@"HTTP/1.1" headerFields:@{@"Location": moved}];
-        [self.client URLProtocol:self wasRedirectedToRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:moved]] redirectResponse:r];
-        [self.client URLProtocol:self didReceiveResponse:r cacheStoragePolicy:NSURLCacheStorageNotAllowed];
-        [self.client URLProtocolDidFinishLoading:self];
-        return;
-    }
+    if (moved) { [self moveTo:moved code:301]; return; }
     long all = [what isEqual:@"/small"] || [what isEqual:@"/plain"] || [what isEqual:@"/gone"] ? 1000 : ENDS;
     NSDictionary *letters = @{@"/named": @"text/html; charset=ISO-8859-15", @"/inside": @"text/html", @"/utf8": @"text/plain; charset=latin1", @"/unknown": @"text/plain; charset=nonsense", @"/picture": @"image/png"};
     if (letters[what]) {
@@ -57,15 +67,7 @@ static NSDictionary *moves(void) {
         [self.client URLProtocolDidFinishLoading:self];
         return;
     }
-    if ([what isEqual:@"/moved"]) {
-        NSURLRequest *next = [NSURLRequest requestWithURL:[NSURL URLWithString:@"https://else.where/small"]];
-        NSHTTPURLResponse *r = [[NSHTTPURLResponse alloc] initWithURL:self.request.URL statusCode:302 HTTPVersion:@"HTTP/1.1" headerFields:@{@"Location": @"https://else.where/small"}];
-        [self.client URLProtocol:self wasRedirectedToRequest:next redirectResponse:r];
-        // Whoever does not go there gets this page.
-        [self.client URLProtocol:self didReceiveResponse:r cacheStoragePolicy:NSURLCacheStorageNotAllowed];
-        [self.client URLProtocolDidFinishLoading:self];
-        return;
-    }
+    if ([what isEqual:@"/moved"]) { [self moveTo:@"https://else.where/small" code:302]; return; }
     NSURL *url = [what isEqual:@"/plain"] ? [NSURL URLWithString:@"http://made.up/plain"] : self.request.URL;
     NSHTTPURLResponse *r = [[NSHTTPURLResponse alloc] initWithURL:url statusCode:[what isEqual:@"/gone"] ? 404 : 200 HTTPVersion:@"HTTP/1.1"
                                                      headerFields:[what isEqual:@"/endless"] ? @{} : @{@"Content-Length": @(all).stringValue}];
@@ -252,6 +254,7 @@ static void check_drawings(void) {
 int main(void) {
     @autoreleasepool {
         g_plain = (void *)method_setImplementation(class_getClassMethod(NSURLSessionConfiguration.class, @selector(ephemeralSessionConfiguration)), (IMP)made_up);
+        g_follow = (void *)method_setImplementation(class_getInstanceMethod(NSClassFromString(@"BloodcastFetch"), @selector(URLSession:task:willPerformHTTPRedirection:newRequest:completionHandler:)), (IMP)follow);
         check(get(@"/small", 1000) == 1000, "what is as long as it may be did not come");
         check(get(@"/small", 999) == -1, "more came than was asked for");
         check(get(@"/gone", 5000) == -1, "a page that says that there is none was taken for it");
