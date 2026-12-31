@@ -47,6 +47,11 @@ static size_t fold(const char *from, char *to, size_t cap) {
             c += 2;
             continue;
         }
+        if (u >= 0x218 && u <= 0x21B) { // Ș ș Ț ț
+            to[n++] = u < 0x21A ? 's' : 't';
+            c += 2;
+            continue;
+        }
         if (u == 0xDF) { // ß
             to[n++] = 's', to[n++] = 's';
             c += 2;
