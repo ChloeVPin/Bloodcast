@@ -72,14 +72,15 @@ priv fn without_money(query: str, rates: Rates) -> Option<(str, Vec<str>, u64)> 
 
 /// What such a sum comes to, and in which currency: `""` for money divided by money. A sum of several needs `rates`.
 pub fn coded_sum(query: str, rates: Rates) -> Option<(f64, str, bool)> {
-    let q = unasked(plain_marks(query))
+    let q = worded_signs(unasked(plain_marks(query)))
     if q.len() > MAX_ASKED || !has_digit(q) || !["+", "-", "*", "/", "%", "x"].any(|c| q.contains(c)) { return .None }
     let (rest, codes, times) = without_money(q, rates)?
     // Money times money is nothing.
     if times > 1u64 && !["+", "-", "/", "%"].any(|c| q.contains(c)) { return .None }
     // An amount alone is one, and no sum.
-    if is_amount(rest.trim()) { return .None }
-    let v = sum_of(rest)?
+    if is_amount(rest.trim()) || (times == 1u64 && range_ends(rest.trim()) is .Some(_)) { return .None }
+    // 1.45 eur/l * 50 l
+    let v = sum_of(rest) ?? (if codes.len() == 1u64 && times == 1u64 { priced(rest)? } else { return .None })
     let share = times > 1u64 && rest.contains("/") && !rest.contains("+") && !rest.contains("-")
     .Some((v, if share { "" } else { codes[0].clone() }, codes.len() > 1u64))
 }

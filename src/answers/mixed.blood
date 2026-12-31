@@ -3,6 +3,9 @@ namespace bloodcast
 
 priv const FRACTIONS: Vec<(str, f64)> = [("½", 0.5), ("¼", 0.25), ("¾", 0.75), ("⅓", 0.3333333333333333), ("⅔", 0.6666666666666666), ("⅛", 0.125), ("⅜", 0.375), ("⅝", 0.625), ("⅞", 0.875), ("⅕", 0.2), ("⅖", 0.4), ("⅗", 0.6), ("⅘", 0.8), ("⅙", 0.16666666666666666), ("⅚", 0.8333333333333334)]
 
+/// Units that are counted in halves and quarters. 3-1/2 kg may be a sum.
+priv const HALVED: str = "in|ft|yd|mi|oz|lb|st|fl oz|tsp|tbsp|cups|pt|qt|gal|ac|h|d|wk|years"
+
 /// `v` with all its digits, for reading it again.
 priv fn every_digit(v: f64) -> str {
     let out = ""
@@ -51,8 +54,8 @@ priv fn fraction_sign(text: str, at: u64) -> Option<(f64, u64)> {
     .None
 }
 
-/// The fraction behind a whole number that ends at `at`: `½`, ` 1/2`, or `-1/2` when feet or inches follow, where it may be
-/// a sum otherwise.
+/// The fraction behind a whole number that ends at `at`: `½`, ` 1/2`, or `-1/2` when a unit follows, where it may be a sum
+/// otherwise.
 priv fn fraction_at(text: str, at: u64) -> Option<(f64, u64)> {
     let from = at
     while from < text.len() && text.byte(from) == 32u8 { from += 1 }
@@ -67,8 +70,7 @@ priv fn fraction_at(text: str, at: u64) -> Option<(f64, u64)> {
     if a < 1.0 || a >= b || b > 1000.0 || (end < text.len() && (text.byte(end) == 47u8 || text.byte(end) == 46u8)) { return .None }
     if dash {
         let unit = text[end..].trim()
-        let word = unit[0u64..find_ci(" ", unit, 0u64) ?? unit.len()].clone()
-        if !(unit.starts_with("\"") || unit.starts_with("'") || among(word, "in|inch|inches|ft|foot|feet")) { return .None }
+        if !(unit.starts_with("\"") || unit.starts_with("'") || units().any(|u| HALVED.split("|").contains(u.names[0]) && u.names.any(|n| n.len() > 1u64 && fits_at(n, unit, 0u64) > 0u64))) { return .None }
     }
     .Some((a / b, end))
 }
