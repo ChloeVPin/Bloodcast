@@ -45,6 +45,8 @@
 - Notes show lists with `-`, `*` and `+`, take several lines at once, and open however long they are. Of two boxes with the same text, the one you click is ticked
 - `ssh root@example.com:2222` and `ssh me@host -p 2222 -i ~/.ssh/key` connect
 - Bookmarks of more browsers, and one link saved under two names is found by both
+- `volume +10` and `turn the volume down by 20`, `alarm 7:30 weekly`, `first of may`, `2026-12-30T14:00:00Z`, `1:30:00 + 0:45:00` and `email me@example.com` do what they say
+- More pages of System Settings are found by what they are for, such as `screen sharing`, `true tone`, `font size` and `startup apps`
 - **Romanian understands far more.** `opreste wifi`, `inchide calculatorul`, `20% din 350`, `alarma 7:30 in fiecare zi`, `traduce salut in engleza` and hundreds of other everyday phrases, with and without diacritics. They also work while Bloodcast is in English, when Romanian is one of the languages of your Mac
 
 ## 0.1.5

@@ -25,6 +25,7 @@ test "what percent something is" {
     assert bill("15 is what percent of 60") == "25%" && bill("what percent of 60 is 15") == "25%" && bill("20 of 80 in percent") == "25%"
     assert bill("percent change from 40 to 50") == "+25%" && bill("percent change from 50 to 40") == "-20%" && bill("30 is 20% of what") == "150"
     assert bill("increase 50 by 10%") == "55" && bill("50 decreased by 10%") == "45" && bill("10% more than 50") == "55"
+    assert bill("increase from 50 to 75") == bill("change from 50 to 75") && bill("decrease from $80 to $60") == "-25%"
     assert bill("what percent of 0 is 5") == "none" && bill("percent change from 0 to 5") == "none"
 }
 

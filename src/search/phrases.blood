@@ -10,7 +10,7 @@ priv const OFF_WORDS: str = "turn off|switch off|shut off|disable|deactivate"
 priv const IDLE_WORDS: str = "the|my|this|now|please"
 /// Before or behind the name of a page of the system's settings, and before what one goes there for.
 priv const PAGE_WORDS: str = "settings|setting|preferences|preference|prefs|panel"
-priv const PAGE_LEADS: str = "change|add|set up|adjust"
+priv const PAGE_LEADS: str = "change|add|set up|set|adjust"
 /// They say nothing about what to look for: `new file`, `close window`, `kill all`.
 priv const VAGUE_WORDS: str = "new|open|close|all|the|a|my|this|next|last|other|show|hide|app|application|browser"
 priv const QUIT_WORDS: str = "force quit|force close|quit|close|exit|kill"
@@ -117,8 +117,36 @@ priv fn asked_volume(words: Vec<str>) -> Option<i64> {
     if n <= 100 { .Some(n) } else { .None }
 }
 
+/// `volume +10`, `turn the volume down by 20`: which way, and by how much.
+priv fn asked_step(words: Vec<str>) -> Option<Deed> {
+    let named = false
+    let way: i64 = 0
+    let step: i64 = 0
+    for w in words {
+        let word = word_alone(w).replace("%", "")
+        if word.len() == 0u64 || among(word, "turn|by|percent|the") { continue }
+        if among(word, "volume|vol|sound") { named = true } else if among(word, "up|increase|raise|louder|+") { way = 1 } else if among(word, "down|decrease|lower|reduce|quieter|-") { way = -1 } else {
+            let signed = word.starts_with("+") || word.starts_with("-")
+            if step > 0 || signed && way != 0 { return .None }
+            if signed { way = if word.starts_with("+") { 1 } else { -1 } }
+            step = plain_number(if signed { word[1u64..].clone() } else { word.clone() })?
+        }
+    }
+    if !named || way == 0 || step < 1 || step > 100 { return .None }
+    .Some(if way > 0 { .Louder(step.to_u64()) } else { .Quieter(step.to_u64()) })
+}
+
 /// Put the volume that `typed` says in the place of the few that are always there.
 pub fn add_volume(mut out: Vec<ResultItem>, typed: str) {
+    if asked_step(typed.split(" ")) is .Some(d) {
+        let (title, step) = match d {
+            .Quieter(n) => ("Volume Down", n)
+            .Louder(n) => ("Volume Up", n)
+            _ => return
+        }
+        out.push(ResultItem { kind: .System, title, note: "$step%", payload: "volume", action: .Carry(d), score: MEANT })
+        return
+    }
     let .Some(n) = asked_volume(telling_words(typed)) else { return }
     let level = n.to_u64()
     out.retain(|r| !(r.action is .Carry(.Volume(v))) || v == level)

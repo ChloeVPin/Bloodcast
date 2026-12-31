@@ -954,7 +954,7 @@ pub fn bare_call(query: str) -> Option<str> {
     let angle = ["sin", "cos", "tan"].any(|f| f == first)
     if n == 3u64 && angle && is_amount(words[1]) && ["deg", "degrees", "degree"].any(|w| eq_ci(w, words[2])) { return quick("$first(${words[1]}°)") }
     if n != 2u64 { return .None }
-    if angle && (eq_ci(words[1], "pi") || words[1] == "π" || words[1].starts_with("pi/") || words[1].starts_with("π/")) { return quick("$first(${words[1]})") }
+    if angle && (eq_ci(words[1], "pi") || words[1] == "π" || words[1].starts_with("pi/") || words[1].starts_with("π/")) || first == "ln" && eq_ci(words[1], "e") { return quick("$first(${words[1]})") }
     let b = words[1].byte(0u64)
     if !(is_digit(b) || b == 45u8 || b == 46u8) { return .None }
     // Round 2 is one of a match.

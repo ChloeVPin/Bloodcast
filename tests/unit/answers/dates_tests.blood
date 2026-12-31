@@ -31,6 +31,7 @@ test "between two days and two times" {
     assert dated("2026-01-01 to 2026-03-01") == "59 days" && dated("business days between march 3 and june 5") == "68 weekdays"
     assert dated("9am to 5:30pm") == "8 hours 30 minutes" && dated("11pm to 6am") == "7 hours" && dated("hours between 9am and 5pm") == "8 hours"
     assert dated("1h 30m + 45m") == "2 hours 15 minutes" && dated("8h - 45m") == "7 hours 15 minutes" && dated("8:30 + 7:45 + 8:15") == "24:30"
+    assert dated("1:30:00 + 0:45:30") == "2:15:30" && dated("0:03:25 + 0:04:40") == "0:08:05" && dated("1:30:00 + 0:45") == "none"
 }
 
 test "questions about one day" {
@@ -100,4 +101,19 @@ test "every day of 800 years is the one after the day before" {
 test "nothing runs over the years that exist" {
     for q in ["9999-12-31 + 1 day", "in 99999999 years", "in 99999999999999999999 days", "99999999 weeks before 0001-01-01", "0001-01-01 - 1 day", "days until 99999-01-01", "today + 100000 business days", "1735344000000000 to date", "9999-12-31 + 99999999 hours"] { let _ = dated(q) }
     assert dated("9999-12-31 + 1 day") == "none" && dated("9999-12-30 + 1 day") == "Friday, December 31, 9999"
+}
+
+test "a day of a month is written out" {
+    assert dated("days until first of may") == dated("days until may 1") && dated("days until the twenty-first of march") == dated("days until march 21")
+    assert dated("days until march third") == dated("days until march 3") && dated("days until december thirty-first") == "3 days"
+    assert dated("days until twenty of march") == "none" && dated("days until february thirtieth") == "none" && dated("first monday of may") == "Monday, May 3, 2027"
+    assert aside("fourth of july", monday()) is .Some(_) && aside("second hand", monday()) is .None && aside("may", monday()) is .None
+}
+
+priv fn programs_say(q: str) -> str { if aside(q, monday()) is .Some(a) { a.text.clone() } else { "none" } }
+
+test "a moment is read as programs write it" {
+    assert programs_say("2026-12-30T14:00:00Z") == "December 30, 2026, 9:00 AM" && programs_say("2026-12-30T14:00:00.123+02:00") == "December 30, 2026, 7:00 AM"
+    assert programs_say("2026-12-30T14:00-0500") == "December 30, 2026, 2:00 PM" && programs_say("2026-12-30T14:00:00") == "December 30, 2026, 2:00 PM"
+    assert programs_say("2026-12-30T01:00Z") == "December 29, 2026, 8:00 PM" && programs_say("2026-12-30T25:00Z") == "none" && programs_say("2026-12-30T14:00+x") == "none"
 }

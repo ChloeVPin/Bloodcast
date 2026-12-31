@@ -753,9 +753,16 @@ fn drop_scattered(mut out: Vec<ResultItem>, sure: bool) {
     if sure || out.any(|r| r.score >= MEANT) { out.retain(|r| r.score >= SCATTERED) }
 }
 
+/// `email me@example.com`
+priv fn typed_mail(typed: str) -> Option<str> {
+    let words = said_words(typed)
+    if words.len() != 2u64 || !among(words[0], "email|mail|e-mail") { return .None }
+    typed_link(words[1]).filter(|to| to.starts_with("mailto:"))
+}
+
 /// The address that is typed, to open it. A link of the user's with that address goes first, as does an app of that name.
 priv fn link_row(typed: str) -> Option<ResultItem> {
-    let to = typed_link(typed)?
+    let to = typed_link(typed) ?? typed_mail(typed)?
     .Some(ResultItem { kind: .Bookmark, title: typed.clone(), note: if to.starts_with("mailto:") { "New email" } else { "Web address" }, payload: "globe", action: .Open(to), score: SCATTERED, section: "Results" })
 }
 

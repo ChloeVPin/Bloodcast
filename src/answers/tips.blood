@@ -342,6 +342,12 @@ priv fn percents(mut r: Reader) -> Option<Answer> {
     }
     let up = r.any("increase|raise")
     if up || r.any("decrease|reduce|lower") {
+        if r.phrase("from") {
+            let a = r.amount()?
+            if !r.phrase("to") { return .None }
+            let b = r.amount()?
+            return if r.done() { change(a, b) } else { .None }
+        }
         let .Some(a) = r.amount() else { return .None }
         if !r.phrase("by") { return .None }
         let .Some(share) = r.percent() else { return .None }

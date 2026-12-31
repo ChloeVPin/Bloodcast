@@ -12,7 +12,7 @@ static NSData *bloodcast_sharp_icon(NSImage *icon, size_t side) {
     // The first two wait for each other, and those after them for nobody.
     static _Atomic int n;
     if (n++ < 2) dispatch_group_leave(g_together);
-    if (g_slow) usleep(20000);
+    if (g_slow) usleep(10000);
     bool all = dispatch_group_wait(g_together, dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC)) == 0;
     return [NSMutableData dataWithLength:all ? side * side * 4 : 0];
 }
@@ -36,7 +36,7 @@ int main(void) {
         for (NSString *app in [apps subarrayWithRange:NSMakeRange(0, 3)]) all &= file_icon([NSString stringWithFormat:@"/System/Applications/%@.app", app], 8, 5000).length == 8 * 8 * 4;
         expect("two icons are made at the same time", all);
         expect("one that was fetched is not kept", g_making.count == 1);
-        // Each takes 20 ms now, and the last has to wait for those before it. That does not make macOS slow.
+        // Each takes 10 ms now, and the last has to wait for those before it. That does not make macOS slow.
         g_slow = true;
         // A busy computer can take longer over one, so once out of ten times will do.
         for (int turn = 0; turn == 0 || (turn < 10 && g_icons_slow); turn++) {

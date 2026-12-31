@@ -125,7 +125,7 @@ pub fn short_day(day: i64, m: Moment) -> str {
     if month_first(m) { "$month ${c.day}" } else { "${c.day} $month" }
 }
 
-priv fn two(n: i64) -> str { if n < 10 { "0$n" } else { "$n" } }
+fn two(n: i64) -> str { if n < 10 { "0$n" } else { "$n" } }
 
 /// `5:30 PM` or `17:30`, with seconds only where there are any.
 pub fn clock_text(secs: i64, twelve: bool) -> str {
@@ -172,7 +172,7 @@ priv fn away(day: i64, m: Moment) -> str {
 }
 
 /// The same at the start of a line.
-priv fn from_today(day: i64, m: Moment) -> str {
+fn from_today(day: i64, m: Moment) -> str {
     let text = away(day, m)
     match text.byte(0u64) {
         116u8 => "T${text[1u64..]}"
@@ -304,7 +304,7 @@ priv fn Reader.day_number(mut r: Reader) -> Option<i64> {
         if r.is_tight(0u64) { let _ = r.any("st|nd|rd|th") }
         return .Some(n)
     }
-    .None
+    r.day_in_words()
 }
 
 /// Read `2027-03-03`, `3/3/2027`, `3.3.2027` or `3/3`.
@@ -1099,7 +1099,9 @@ priv fn about_today(m: Moment) -> Answer {
 /// `march 3`, `2027-03-03` or `tomorrow` and nothing else.
 priv fn lone_day(mut r: Reader, m: Moment) -> Option<Answer> {
     let n = r.tokens.len()
-    let named = (r.any("today|tomorrow|yesterday") || r.one_of(WEEKDAYS) is .Some(_) || r.holiday(m) is .Some(_) || r.moon_day(.Ahead, local_day(m)) is .Some(_)) && r.done()
+    let named = r.month_day(local_day(m), .Ahead) is .Some(_) && r.done() && n > 1u64
+    r.at = 0
+    named = named || (r.any("today|tomorrow|yesterday") || r.one_of(WEEKDAYS) is .Some(_) || r.holiday(m) is .Some(_) || r.moon_day(.Ahead, local_day(m)) is .Some(_)) && r.done()
     r.at = 0
     if !named && !has_digits(r) { return .None }
     // March 2027 is a month, and 1.2.34 a version.
@@ -1237,23 +1239,6 @@ priv fn lone_length(mut r: Reader) -> Option<Answer> {
     .Some(if secs % 36 == 0 { Answer { text: as_hours, note: as_minutes } } else { Answer { text: as_minutes, note: as_hours } })
 }
 
-/// Hours and minutes from a time sheet: `8:30 + 7:45`
-priv fn hours_sum(mut r: Reader) -> Option<Answer> {
-    let sum: i64 = 0
-    let n: u64 = 0
-    while !r.done() {
-        if n > 0u64 && !r.phrase("+") { return .None }
-        let .Some(hours) = r.digits(0u64) else { return .None }
-        let .Some(minutes) = r.digits(2u64) else { return .None }
-        if r.peek(1u64) != ":" || !r.is_tight(1u64) || !r.is_tight(2u64) || r.peek(2u64).len() != 2u64 || minutes > 59 || r.peek(0u64).len() > 5u64 { return .None }
-        sum += hours * 60 + minutes
-        r.at += 3
-        n += 1
-    }
-    if n < 2u64 { return .None }
-    .Some(Answer { text: "${sum / 60}:${two(sum % 60)}", note: length_text(sum * 60) })
-}
-
 /// What can be said about a day or a length alone, which may as well be a part of a name that is looked for.
 pub fn tell_dates(mut r: Reader, m: Moment) -> Option<Answer> {
     r.year = civil(local_day(m)).year
@@ -1266,6 +1251,9 @@ pub fn tell_dates(mut r: Reader, m: Moment) -> Option<Answer> {
     r.at = 0
     let week = named_week(mut r, m, false)
     if week is .Some(_) { return week }
+    r.at = 0
+    let written = written_moment(mut r, m)
+    if written is .Some(_) { return written }
     r.at = 0
     let at = lone_moment(mut r, m)
     if at is .Some(_) { return at }

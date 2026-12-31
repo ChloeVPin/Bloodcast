@@ -5,6 +5,9 @@ namespace bloodcast
 pub enum Deed {
     VolumeUp
     VolumeDown
+    /// By so many percent.
+    Louder(u64)
+    Quieter(u64)
     /// In percent.
     Volume(u64)
     Mute
@@ -173,6 +176,8 @@ fn carry_out(mut s: State, deed: Deed) needs { Native } {
     match deed {
         .VolumeUp => change_sound(mut s, 1u64, VOLUME_STEP)
         .VolumeDown => change_sound(mut s, 2u64, VOLUME_STEP)
+        .Louder(step) => change_sound(mut s, 1u64, step)
+        .Quieter(step) => change_sound(mut s, 2u64, step)
         .Volume(level) => change_sound(mut s, 0u64, level)
         .Mute => change_sound(mut s, 3u64, 0u64)
         .MuteMicrophone => change_sound(mut s, 4u64, 0u64)

@@ -53,6 +53,8 @@ test "a switch goes before its settings when it is to be turned" {
     assert told_to("show hidden files").starts_with("Show Hidden Files") && told_to("hidden files").starts_with("Toggle Hidden Files") && told_to("hide hidden files").starts_with("Hide Hidden Files")
     assert told_to("dark mode on").starts_with("Turn Dark Mode On") && told_to("open safari") == "Safari" && told_to("mail app") == "Mail"
     assert told_to("volume 30") == "Set Volume to 30%" && told_to("set volume to 5%") == "Set Volume to 5%" && told_to("vol 101") == "" && told_to("volume 50") == "Set Volume to 50%"
+    for q in ["volume +10", "volume up 10", "turn the volume up by 10%", "increase volume by 10"] { assert told_to(q) == "Volume Up" }
+    assert told_to("volume down 20") == "Volume Down" && told_to("volume up 300") == "" && told_to("turn volume up to 80") == "Set Volume to 80%"
 }
 
 test "the computer stays awake for as long as it is said" {
@@ -110,7 +112,7 @@ test "an order does what it says, and not the opposite" {
         if leading_title(typed) != title { wrong.push("$typed: ${leading_title(typed)}\n") }
     }
     assert wrong == ""
-    for typed in ["caffeinate off", "turn off keep awake", "turn off mail", "turn off all", "volume +10", "volume up 10"] { assert leading_title(typed) == "Search Google" }
+    for typed in ["caffeinate off", "turn off keep awake", "turn off mail", "turn off all", "volume up a lot"] { assert leading_title(typed) == "Search Google" }
 }
 
 test "a page of the settings is found with the word settings" {

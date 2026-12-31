@@ -47,6 +47,7 @@ test "decimals, signs, constants and functions" {
     assert val("PI") > 3.14 && val("pi") < 3.15
     assert val("tau") > 6.28
     assert val("ln(e)") == 1.0
+    assert bare_call("ln e") == bare_call("ln 2.718281828459045")
     assert val("log10(1000)") == 3.0
     assert val("sin(0)") == 0.0
 }

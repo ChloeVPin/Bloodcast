@@ -50,7 +50,7 @@ test "alarms that come again, and the days they leave out" {
 }
 
 test "a time that was not understood sets no alarm" {
-    for q in ["alarm 7:30 weekly", "alarm 7:30 repeat", "alarm 7:30 every day except holidays", "alarm 7:30 every day until friday", "alarm 7:30 every day for 2 weeks", "alarm 7:30 every day starting monday", "alarm 7:30 tomorrow not friday", "alarm 7am and 8am", "remind me monthly to pay rent", "timer 10 min tomorrow", "remind me hourly to drink"] { assert "$q ${rings(q)}" == "$q none" }
+    for q in ["alarm every 2 weeks 7:30", "alarm 7:30 repeat", "alarm 7:30 every day except holidays", "alarm 7:30 every day until friday", "alarm 7:30 every day for 2 weeks", "alarm 7:30 every day starting monday", "alarm 7:30 tomorrow not friday", "alarm 7am and 8am", "remind me monthly to pay rent", "timer 10 min tomorrow", "remind me hourly to drink"] { assert "$q ${rings(q)}" == "$q none" }
 }
 
 test "the day of a month alone is the next one, and a name can follow an hour" {
@@ -63,4 +63,9 @@ test "a day at the end belongs to the alarm, and one inside a name to the name" 
     assert wrong_rings([("remind me at 5 to call mom tomorrow", "17:00 +1 call mom"), ("remind me at 5 to call mom on friday", "17:00 +2 call mom"), ("alarm 5pm for friday", "17:00 +2"), ("remind me at 5 to buy tickets for friday", "17:00 buy tickets for friday"), ("remind me at 5 to finish it by friday", "17:00 finish it by friday"), ("remind me at 5 to join the monday meeting", "17:00 join the monday meeting")
         ("remind me at 17:00 to call at 18:00", "17:00 call at 18:00"), ("remind me friday at 5 to call on monday", "17:00 +2 call on monday"), ("remind me in 10 min to join the 5:30 call", "10 minutes join the 5:30 call"), ("remind me at 5 to hide easter eggs", "17:00 hide easter eggs"), ("remind me to buy a midnight snack", "10 minutes buy a midnight snack")
         ("remind me at 8 to take the weekly pill", "20:00 take the weekly pill")]) == ""
+}
+
+test "a week goes by between two of them" {
+    assert rings("alarm 7:30 weekly") == rings("alarm 7:30 every week") && rings("alarm 7:30 weekly") != "none"
+    assert rings("weekly alarm friday 18:00") == rings("alarm every friday 18:00")
 }

@@ -16,6 +16,8 @@ priv struct Again {
     half: i64 = 0
     /// It asks for something that no alarm does, such as every second week.
     other: bool = false
+    /// On the same day of every week, which the time tells.
+    weekly: bool = false
     /// It says so in words that are no part of a name.
     sure: bool = false
 }
@@ -181,12 +183,17 @@ priv fn said_again(asked: Vec<str>) -> Again {
                     took += 1
                 }
             }
+            if bits == 0 && among(next, "week") && parts_at(words, i + 2u64) {
+                a.weekly = true
+                i += 2
+                continue
+            }
             if bits == 0 {
                 if skips_some(next, bare_word(words, i + 2u64)) { a.other = true }
                 took = 1
             } else { a.sure = true }
         } else if bits == 0 && !among(before, OWN_THING) && among(w, "weekly|monthly|yearly|annually|hourly|fortnightly|biweekly|repeat|repeating|recurring") && (parts_at(words, i + 1u64) || among(next, "daily|weekly|everyday")) {
-            open = true
+            if among(w, "weekly") { a.weekly = true } else { open = true }
             if among(before, "on") { a.rest.truncate(a.rest.len() - 1u64) }
             i += 1
             continue
@@ -219,21 +226,22 @@ pub fn asked_again(query: str, m: Moment) -> Option<Vec<Timer>> {
     if !reminds && !words.any(|w| among(w, ALARM_WORDS)) { return .None }
     let a = said_again(words)
     if a.other { return .Some([]) }
-    if a.days == 0 { return .None }
+    if a.days == 0 && !a.weekly { return .None }
     // Every day but until friday, or tomorrow and not on friday
     if a.sure && loose_time(a.rest, 0u64, a.rest.len()).day { return .Some([]) }
     let rest = std.text.join(a.rest, " ")
     let once = asked_alarms(rest, m)
     // Without a time it is at the usual one.
     if once.len() == 0u64 && reminds && find_ci(" at ", rest, 0u64) is .None && a.rest.len() > 2u64 { once = asked_alarms("remind me at ${if a.half == 2 { "6pm" } else { "9am" }} ${joined_words(a.rest, 2u64, a.rest.len())}", m) }
-    if once.len() == 0u64 { return if a.sure { .Some([]) } else { .None } }
+    if once.len() == 0u64 { return if a.sure || a.weekly { .Some([]) } else { .None } }
     let zone = here(m).zone
     let out: Vec<Timer> = []
     for t in once {
         let at = floor_mod(t.ends + zone.ahead(t.ends), DAY_S)
+        let days = if a.days > 0 { a.days } else { 1i64 << floor_mod(day_at(t.ends, m) + 3, 7) }
         if a.half == 1 && at >= 43200 { at -= 43200 }
         if a.half == 2 && at < 43200 { at += 43200 }
-        if !out.any(|o| o.at == at) { out.push(Timer { secs: 0, ends: next_ring(a.days, at, m), name: t.name.clone(), days: a.days, at }) }
+        if !out.any(|o| o.at == at) { out.push(Timer { secs: 0, ends: next_ring(days, at, m), name: t.name.clone(), days, at }) }
     }
     // 7 to 11 is in the morning, and 1 to 6 in the afternoon.
     out.sort_by { a, b => a.at.cmp(b.at) }
