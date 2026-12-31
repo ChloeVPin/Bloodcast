@@ -78,13 +78,21 @@ pub fn paper_size(query: str, sure: bool) -> Option<Answer> {
         q = q[0u64..at].trim()
         break
     } } }
-    let across = without_words(q, "landscape")
-    let area = without_words(q, "area of|area")
-    let (name, said) = without_paper(across ?? without_words(q, "portrait") ?? area ?? q)
-    let (sheet, plain_name) = sheet_named(name)?
-    if area is .Some(_) && into is .None { return .Some(Answer { text: "${format_value(rounded(sheet.wide * sheet.high, 100000.0))} m²" }) }
-    let s = if across is .Some(_) { Sheet { wide: sheet.high, high: sheet.wide, ..sheet } } else { sheet }
-    if !said && across is .None && into is .None && (sure || !plain_name) { return .None }
+    let across = false
+    let area = false
+    let said = false
+    while true {
+        let (rest, stripped) = without_paper(q)
+        if stripped { q = rest; said = true; continue }
+        if without_words(q, "landscape") is .Some(rest) { q = rest; across = true; continue }
+        if without_words(q, "portrait") is .Some(rest) { q = rest; continue }
+        if without_words(q, "area of|area") is .Some(rest) { q = rest; area = true; continue }
+        break
+    }
+    let (sheet, plain_name) = sheet_named(q)?
+    if area && into is .None { return .Some(Answer { text: "${format_value(rounded(sheet.wide * sheet.high, 100000.0))} m²" }) }
+    let s = if across { Sheet { wide: sheet.high, high: sheet.wide, ..sheet } } else { sheet }
+    if !said && !across && into is .None && (sure || !plain_name) { return .None }
     let mm = both_in(s, 0.001, "mm")
     let inches = both_in(s, 0.0254, "in")
     let (text, note) = if into is .Some(u) { (both_in(s, u.1, u.0), if u.0 == "in" { mm } else { inches }) } else if s.inches { (inches, mm) } else { (mm, inches) }
