@@ -23,6 +23,9 @@ test "what macOS prints becomes a list of shortcuts" {
         assert read_shortcuts("$line\r\n\n") == [AppleShortcut { name: line.clone(), id: line.clone() }]
     }
     assert read_shortcuts("☀️ (${MORNING.lower()})")[0].name == "☀️"
+    let wide = "a\u{1F44D}bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    wide.push(")")
+    assert read_shortcuts(wide) == [AppleShortcut { name: wide.clone(), id: wide.clone() }]
     assert read_shortcuts("One ($MORNING)\nTwo ($MORNING)").len() == 1u64 && read_shortcuts(" \n\n").len() == 0u64
     assert shortcuts_text(read_shortcuts("$LIST\nBare")) == "$LIST${"Bare"}"
 }
