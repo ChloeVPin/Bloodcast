@@ -346,14 +346,15 @@ static uint32_t home_mark(void) {
 static void save_list(const List *l, bool mac) {
     NSString *path = list_path(mac), *new = [path stringByAppendingString:@".new"];
     [NSFileManager.defaultManager createDirectoryAtPath:path.stringByDeletingLastPathComponent withIntermediateDirectories:YES attributes:@{NSFilePosixPermissions: @0700} error:nil];
-    FILE *f = NULL;
-    int fd = open(new.fileSystemRepresentation, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
-    if (fd >= 0) f = fdopen(fd, "w");
-    if (!f) return;
+    unlink(new.fileSystemRepresentation);
+    int fd = open(new.fileSystemRepresentation, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0600);
+    if (fd < 0) return;
+    FILE *f = fdopen(fd, "w");
+    if (!f) { close(fd); unlink(new.fileSystemRepresentation); return; }
     ListHead head = { LIST_FORM, home_mark(), l->name_len, l->file_count, l->folder_count };
     bool whole = fwrite(&head, sizeof head, 1, f) == 1 && fwrite(l->names, 1, l->name_len, f) == l->name_len && fwrite(l->files, sizeof *l->files, l->file_count, f) == l->file_count && fwrite(l->folders, sizeof *l->folders, l->folder_count, f) == l->folder_count;
-    if (fclose(f) == 0 && whole) rename(new.fileSystemRepresentation, path.fileSystemRepresentation);
-    else unlink(new.fileSystemRepresentation);
+    if (fclose(f) != 0) whole = false;
+    if (!whole || rename(new.fileSystemRepresentation, path.fileSystemRepresentation) != 0) unlink(new.fileSystemRepresentation);
 }
 
 // Whether nothing in it points out of it, for a file can be broken.

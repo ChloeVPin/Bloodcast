@@ -174,7 +174,7 @@ static bool write_text(int fd, int64_t changed, const char *path, const char *te
 
 // Keeps what the document at `path` says behind the others in `file`.
 static void keep_text(const char *file, int64_t changed, const char *path, const char *text) {
-    int fd = open(file, O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC, 0600);
+    int fd = open(file, O_WRONLY | O_CREAT | O_APPEND | O_NOFOLLOW | O_CLOEXEC, 0600);
     struct stat before;
     if (fd < 0) return;
     // Half of one would spoil all that come after it.
@@ -227,10 +227,11 @@ static KeptTexts current_texts(const char *file) {
     if (stay == all) return k;
     char fresh[4200];
     snprintf(fresh, sizeof fresh, "%s.new", file);
-    int fd = open(fresh, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
+    unlink(fresh);
+    int fd = open(fresh, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0600);
     bool whole = fd >= 0;
     for (size_t i = 0; i < stay && whole; i++) whole = write_text(fd, k.all[i].changed, k.all[i].path, k.all[i].text);
-    if (fd >= 0) close(fd);
+    if (fd >= 0) whole = close(fd) == 0 && whole;
     // What a document said goes with it, even when there is no room for a new file.
     if (!whole || rename(fresh, file)) unlink(fresh), unlink(file);
     return k;

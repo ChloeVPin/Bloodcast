@@ -491,6 +491,30 @@ static void check_own_more(void) {
     [files removeItemAtPath:root error:nil];
 }
 
+static void check_cache_links(void) {
+    NSFileManager *files = NSFileManager.defaultManager;
+    NSString *folder = cache_path().stringByDeletingLastPathComponent, *target = [folder stringByAppendingPathComponent:@"target"];
+    [files createDirectoryAtPath:folder withIntermediateDirectories:YES attributes:nil error:nil];
+    [@"mine" writeToFile:target atomically:NO encoding:NSUTF8StringEncoding error:nil];
+    NSString *lp = list_path(true), *lhalf = [lp stringByAppendingString:@".new"];
+    unlink(lp.fileSystemRepresentation), unlink(lhalf.fileSystemRepresentation);
+    [files createSymbolicLinkAtPath:lhalf withDestinationPath:target error:nil];
+    List l = {};
+    save_list(&l, true);
+    if (![[NSString stringWithContentsOfFile:target encoding:NSUTF8StringEncoding error:nil] isEqual:@"mine"]) puts("FAIL  files: saving the own list writes through a link"), g_bad = 1;
+    unlink(lp.fileSystemRepresentation), unlink(lhalf.fileSystemRepresentation);
+    NSString *df = documents_path(), *dhalf = [df stringByAppendingString:@".new"];
+    unlink(df.fileSystemRepresentation), unlink(dhalf.fileSystemRepresentation);
+    const char raw[] = "100\0/nowhere/bloodcast-gone.txt\0words\0";
+    [[NSData dataWithBytes:raw length:sizeof raw - 1] writeToFile:df atomically:NO];
+    [files createSymbolicLinkAtPath:dhalf withDestinationPath:target error:nil];
+    KeptTexts k = current_texts(df.fileSystemRepresentation);
+    close_texts(&k);
+    if (![[NSString stringWithContentsOfFile:target encoding:NSUTF8StringEncoding error:nil] isEqual:@"mine"]) puts("FAIL  files: saving the document cache writes through a link"), g_bad = 1;
+    unlink(df.fileSystemRepresentation), unlink(dhalf.fileSystemRepresentation), unlink(target.fileSystemRepresentation);
+    if (!g_bad) puts("ok    the own list and document cache do not write through links");
+}
+
 static void check_texts_cache(void) {
     NSString *c = cache_path(), *half = [c stringByAppendingString:@".new"];
     NSFileManager *files = NSFileManager.defaultManager;
@@ -529,6 +553,7 @@ int main(int argc, char **argv) {
         NSArray<NSString *> *places = @[@"home", @"/Users/one/Code", @"/Users/one/Old"];
         if (!is_left_out(@"/Users/one/Code/a/b.txt", places) || !is_left_out(@"/Users/one/Old", places) || !is_left_out(@"/System/Volumes/Data/Users/one/Code/b.txt", places) || is_left_out(@"/Users/one/Codes/a.txt", places) || is_left_out(@"/Users/one/Documents/Code/a.txt", places) || is_left_out(@"home/a.txt", places)) puts("FAIL  files: what is left out"), g_bad = 1;
         check_kinds();
+        check_cache_links();
         check_going();
         char cut[6] = { 'z', (char)0xC3, 0, 'x', 'y', 0 }, other[6] = { 'z', (char)0xCC, 0, 'x', 'y', 0 }, plain[16];
         fold(cut, plain, sizeof plain);
