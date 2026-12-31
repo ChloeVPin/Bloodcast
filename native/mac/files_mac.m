@@ -455,15 +455,15 @@ static void load_texts(uint64_t since) {
 static void save_texts(void) {
     NSMutableString *all = [NSMutableString string];
     @synchronized (NSApp) { [g_texts enumerateKeysAndObjectsUsingBlock:^(NSString *k, NSString *t, BOOL *stop) { (void)stop; [all appendFormat:@"%@\t%@\n", k, t]; }]; }
-    NSString *path = cache_path();
+    NSString *path = cache_path(), *half = [path stringByAppendingString:@".new"];
     [NSFileManager.defaultManager createDirectoryAtPath:path.stringByDeletingLastPathComponent withIntermediateDirectories:YES attributes:@{NSFilePosixPermissions: @0700} error:nil];
-    int fd = open([path stringByAppendingString:@".new"].fileSystemRepresentation, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+    unlink(half.fileSystemRepresentation);
+    int fd = open(half.fileSystemRepresentation, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0600);
     if (fd < 0) return;
     NSData *d = [all dataUsingEncoding:NSUTF8StringEncoding];
     bool whole = write(fd, d.bytes, d.length) == (ssize_t)d.length;
-    close(fd);
-    if (whole) rename([path stringByAppendingString:@".new"].fileSystemRepresentation, path.fileSystemRepresentation);
-    else unlink([path stringByAppendingString:@".new"].fileSystemRepresentation);
+    if (close(fd) != 0) whole = false;
+    if (!whole || rename(half.fileSystemRepresentation, path.fileSystemRepresentation) != 0) unlink(half.fileSystemRepresentation);
 }
 
 // Has the texts of the screenshots `keys` read, one after the other, unless they were let go after `since`.

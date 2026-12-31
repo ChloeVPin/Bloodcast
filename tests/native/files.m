@@ -493,6 +493,12 @@ static void check_texts_cache(void) {
     if (access(c.fileSystemRepresentation, F_OK) == 0) puts("FAIL  files: the screenshot texts are still there"), g_bad = 1;
     if (access(half.fileSystemRepresentation, F_OK) == 0) puts("FAIL  files: half a file of screenshot texts is still there"), g_bad = 1;
     if (!g_bad) puts("ok    texts cache is forgotten");
+    NSString *target = [NSHomeDirectory() stringByAppendingPathComponent:@"target"];
+    [@"mine" writeToFile:target atomically:NO encoding:NSUTF8StringEncoding error:nil];
+    [files createSymbolicLinkAtPath:half withDestinationPath:target error:nil];
+    save_texts();
+    if (![[NSString stringWithContentsOfFile:target encoding:NSUTF8StringEncoding error:nil] isEqual:@"mine"]) puts("FAIL  files: saving the screenshot texts writes through a link"), g_bad = 1;
+    if (!g_bad) puts("ok    the texts cache does not write through a link");
 }
 
 int main(int argc, char **argv) {

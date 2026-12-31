@@ -71,9 +71,10 @@ static void save(void) {
     }
     char *path = cache_path(), *fresh = bloodcast_format("%s.new", path), *folder = bloodcast_format("%s/bloodcast", bloodcast_cache_home());
     mkdir(bloodcast_cache_home(), 0700), mkdir(folder, 0700);
-    int fd = open(fresh, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
+    unlink(fresh);
+    int fd = open(fresh, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0600);
     bool whole = fd >= 0 && write(fd, all.data ?: "", all.len) == (ssize_t)all.len;
-    if (fd >= 0) close(fd);
+    if (fd >= 0) whole = close(fd) == 0 && whole;
     if (!whole || rename(fresh, path)) unlink(fresh);
     free(path), free(fresh), free(folder), free(all.data);
 }
