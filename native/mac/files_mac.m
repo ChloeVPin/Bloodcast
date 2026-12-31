@@ -509,8 +509,9 @@ static void read_texts(NSArray<NSString *> *keys, uint64_t since) {
         }
         free(line);
         if (from) fclose(from);
+        [out.fileHandleForReading closeFile];
         [in.fileHandleForWriting closeFile];
-        [t terminate];
+        stop_task(t);
         @synchronized (NSApp) { if (g_forgotten == since) save_texts(); }
         dispatch_async(dispatch_get_main_queue(), ^{ g_reader = nil; g_unread = 0; g_first_since = 0; bloodcast_wake_loop(); });
     });

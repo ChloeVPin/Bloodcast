@@ -3,6 +3,7 @@
 // Two of these can run at once.
 #define LIST_ENDING [NSString stringWithFormat:@".checked%d", getpid()]
 #include "../../native/mac/files_mac.m"
+#include <libproc.h>
 #include <mach-o/dyld.h>
 
 static int g_bad;
@@ -205,6 +206,26 @@ static NSUInteger documents_kept(void) {
     return n;
 }
 
+static int open_fds(void) { int n = proc_pidinfo(getpid(), PROC_PIDLISTFDS, 0, NULL, 0); return n > 0 ? n / (int)sizeof(struct proc_fdinfo) : -1; }
+
+static void check_handles(NSString *folder) {
+    NSString *docx = [folder stringByAppendingPathComponent:@"word.docx"];
+    const DocumentKind *kind = document_kind(docx.UTF8String);
+    if (!kind) return;
+    int before = open_fds();
+    for (int i = 0; i < 200; i++) @autoreleasepool { (void)text_of_parts(docx, kind); }
+    usleep(50000);
+    if (open_fds() > before + 4) puts("FAIL  files: the parts of a document keep file descriptors"), g_bad = 1;
+    before = open_fds();
+    for (int i = 0; i < 30; i++) @autoreleasepool {
+        Helper h = new_helper();
+        if (h.task) { char *text = ask_helper(&h, docx, 0); free(text); }
+        end_helper(&h);
+    }
+    usleep(50000);
+    if (open_fds() > before + 4) puts("FAIL  files: a document reader keeps file descriptors"), g_bad = 1;
+}
+
 static void check_inside(NSString *folder) {
     NSString *in = [folder stringByAppendingPathComponent:@"Inside [1]"], *(^says_it)(NSString *, NSString *) = ^(NSString *query, NSString *wanted) { return answer_as(@"files\nw", query, wanted); };
     write_to(in, @"plain.txt", @"The zqwalrus said “zqquoted” things, and 今日は猫を見た.", 1);
@@ -223,6 +244,7 @@ static void check_inside(NSString *folder) {
     let_list_age();
     NSString *wanted = [[all componentsJoinedByString:@"|"] stringByAppendingString:@"|plain.txt"];
     expect(@"a word in every kind of document", says_it(@"zqwalrus", wanted), wanted);
+    check_handles(in);
     // With the broken one, and the sheet that is there already.
     expect(@"documents that are kept", @(documents_kept()).stringValue, @"10");
     struct { NSString *query, *names; } asked[] = {

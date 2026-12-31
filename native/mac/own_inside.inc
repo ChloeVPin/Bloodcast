@@ -1,6 +1,7 @@
 // The words inside files without Spotlight, for those in the own list. Plain texts are read while the user waits, the newest first. Documents
 // are read once, by a second Bloodcast, and what they say is kept.
 #include "../inside.inc"
+#include <sys/wait.h>
 
 #pragma mark Reading a document, in the second Bloodcast
 
@@ -31,6 +32,19 @@ static NSString *text_of_rich(NSURL *url) {
     return [[NSAttributedString alloc] initWithURL:url options:@{ NSDocumentTypeDocumentOption: type } documentAttributes:nil error:nil].string;
 }
 
+// Ends `t` and waits for it, since a task that nobody waits for keeps its pipes. NSTask itself takes much longer to notice the end.
+static void stop_task(NSTask *t) {
+    pid_t pid = t.processIdentifier;
+    if (pid <= 0 || waitpid(pid, NULL, WNOHANG)) return;
+    [t terminate];
+    for (int i = 0; i < 100; i++) {
+        if (waitpid(pid, NULL, WNOHANG)) return;
+        usleep(1000);
+    }
+    kill(pid, SIGKILL);
+    waitpid(pid, NULL, 0);
+}
+
 static NSData *text_of_parts(NSString *path, const DocumentKind *kind) {
     NSTask *t = [NSTask new];
     t.executableURL = [NSURL fileURLWithPath:@"/usr/bin/unzip"];
@@ -44,7 +58,8 @@ static NSData *text_of_parts(NSString *path, const DocumentKind *kind) {
     if (![t launchAndReturnError:nil]) return nil;
     NSMutableData *all = [NSMutableData data];
     for (NSData *some; all.length < 16 * INSIDE_MOST && (some = out.fileHandleForReading.availableData).length;) [all appendData:some];
-    [t terminate];
+    [out.fileHandleForReading closeFile];
+    stop_task(t);
     return all;
 }
 
@@ -71,7 +86,7 @@ typedef struct { NSTask *task; int to; FILE *from; } Helper;
 static void end_helper(Helper *h) {
     if (h->to >= 0) close(h->to);
     if (h->from) fclose(h->from);
-    [h->task terminate];
+    stop_task(h->task);
     *h = (Helper){ nil, -1, NULL };
 }
 
@@ -90,6 +105,8 @@ static Helper new_helper(void) {
     if (![t launchAndReturnError:nil]) return h;
     int from = fcntl(out.fileHandleForReading.fileDescriptor, F_DUPFD_CLOEXEC, 0);
     h = (Helper){ t, fcntl(in.fileHandleForWriting.fileDescriptor, F_DUPFD_CLOEXEC, 0), from < 0 ? NULL : fdopen(from, "r") };
+    [in.fileHandleForWriting closeFile];
+    [out.fileHandleForReading closeFile];
     if (h.to >= 0) fcntl(h.to, F_SETNOSIGPIPE, 1);
     if (h.to < 0 || !h.from) end_helper(&h);
     return h;
