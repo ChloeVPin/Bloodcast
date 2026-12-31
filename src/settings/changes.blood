@@ -168,22 +168,37 @@ fn is_as_it_came(s: State) -> bool { with_lines(settings_lines(s.prefs), first_l
 
 fn restore_defaults(mut s: State) { put_lines(mut s, first_lines(s)) }
 
+priv fn save_problem(mut s: State, text: str) {
+    pane_note(mut s, text, true)
+    if !s.pane.open {
+        complain(mut s, text)
+        s.notice = text.clone()
+    }
+    s.dirty = true
+}
+
 /// Save what the settings window changed, and what could not be saved before.
 fn save_changes(mut s: State) needs { std.sys.Fs, std.sys.Env, std.sys.Clock } {
     for c in s.changed { s.saving.left.push(c.clone()) }
     s.changed.clear()
     let any = !s.sandbox && s.saving.left.len() > 0u64
     s.saving.later = any && !is_whole(s, written_at())
+    let s_error = "Could not write settings.txt. Check that file in ${own_folder(s)}"
     let ok = !any || s.saving.later || save_settings(s.saving.left)
     if ok && !s.saving.later {
         if any { s.saving.at = written_at() }
         s.saving.left.clear()
+        if s.notice == s_error { s.notice = "" }
     }
-    if !ok { pane_note(mut s, "Could not write settings.txt. Check that file in ${own_folder(s)}", true) }
+    if !ok { save_problem(mut s, s_error) }
     if !s.sandbox { for e in s.binding_edits { s.saving.keys.push(e.clone()) } }
     s.binding_edits.clear()
     if s.saving.keys.len() == 0u64 { return }
-    if save_bindings(s.saving.keys) { s.saving.keys.clear() } else { pane_note(mut s, "Could not write bindings.tsv. Check that file in ${own_folder(s)}", true) }
+    let b_error = "Could not write bindings.tsv. Check that file in ${own_folder(s)}"
+    if save_bindings(s.saving.keys) {
+        s.saving.keys.clear()
+        if s.notice == b_error { s.notice = "" }
+    } else { save_problem(mut s, b_error) }
 }
 
 /// Write timers, habits, favorites and what is hidden, if they changed. What can't be written is tried again every half a minute, and

@@ -93,6 +93,25 @@ test "what could not be saved goes along with the next change" {
     }
 }
 
+test "a failed write while the settings window is closed makes a notice" {
+    provide { std.sys.Env.Test, std.sys.MemFs, std.sys.Clock.Test } {
+        std.sys.Clock.Test.advance(std.time.Duration { ns: 2 * QUIET_NS })
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        std.sys.Fs.make_dir_all(tester())?
+        let junk: Vec<u8> = [0xFFu8, 0xFEu8]
+        std.sys.Fs.write("${tester()}/settings.txt", junk.clone())?
+        std.sys.Fs.write("${tester()}/bindings.tsv", junk)?
+        let s = State {}
+        s.changed = [("clipboard", "off")]
+        save_changes(mut s)
+        assert s.notice.contains("settings.txt") && s.status_bad
+        s.changed = [("web", "kagi")]
+        s.binding_edits = [BindingEdit { target: "view:files", part: .Alias, value: "ff" }]
+        save_changes(mut s)
+        assert s.notice.contains("bindings.tsv") && s.status_bad
+    }
+}
+
 test "a shortcut that could not be saved goes along with the next change" {
     provide { std.sys.Env.Test, std.sys.MemFs, std.sys.Clock.Test } {
         std.sys.Env.Test.set("HOME", "/home/tester")
