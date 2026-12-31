@@ -528,3 +528,15 @@ test "folders are left out of Files, and looked at again" {
     update(mut s, .Pane(.LookAgain("~/Developer")))
     assert s.changed[s.changed.len() - 1u64] == ("files_skip", "/Volumes/Old")
 }
+
+test "a question goes with its row and does not come back by itself" {
+    let s = opened()
+    s.pane.page = .Clipboard
+    s.clipboard = [Clip { text: "one", at: 100, stamp: 5 }]
+    update(mut s, .Pane(.Dangerous(.ClearHistory)))
+    assert s.pane.sure == .Some(.ClearHistory) && form(s).contains("Clear all clipboard history?")
+    update(mut s, .ClipboardMarked(5))
+    assert s.clipboard.len() == 0u64 && s.pane.sure is .None
+    update(mut s, .ClipboardCaptured { text: "again", from: "" })
+    assert !form(s).contains("Clear all clipboard history?") && form(s).contains("Clear")
+}

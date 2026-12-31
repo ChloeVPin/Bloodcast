@@ -538,6 +538,7 @@ pub fn reload_files(mut s: State) needs { std.sys.Fs, std.sys.Env } {
     if !s.prefs.paste { s.can_paste = false }
     drop_unwanted(mut s)
     s.reading = begin_reading()
+    settle_sure(mut s)
     rebuild_around(mut s)
 }
 
@@ -1749,6 +1750,7 @@ pub fn change_clips(mut s: State, change: |mut Vec<Clip>| -> ()) {
     let seen = selection_in_view(s)
     change(mut s.clipboard)
     settle_pins(mut s.clipboard)
+    settle_sure(mut s)
     if !shown { return }
     rebuild(mut s)
     let .Some(clip) = held else { return }

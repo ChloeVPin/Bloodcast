@@ -294,6 +294,7 @@ pub fn update_pane(mut s: State, move msg: PaneMsg) {
     let (page, was, steps) = (s.pane.page, settings_lines(s.prefs), msg is .Undo | .Redo)
     let last = msg is .Login(_) | .ShowAgain(_) || msg == .Import(.Run) || (asked is .Some(what) && what != .ResetSettings && msg == .Dangerous(what))
     apply_pane(mut s, move msg)
+    settle_sure(mut s)
     if last { end_steps(mut s) } else if !steps { note_step(mut s, page, was) }
     // The keyboard goes to the answer that changes nothing, and in the end back to the button that asked.
     if s.pane.sure is .Some(_) { s.pane.touch.seek = control_id(s, KEEP_IT) } else if asked is .Some(what) { s.pane.touch.seek = control_id(s, what.key()) }

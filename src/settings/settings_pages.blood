@@ -35,6 +35,20 @@ pub fn paste_line(s: State) -> str {
 priv fn switch_of(p: Prefs, w: Switch) -> Control { .Toggle { key: "switch:${w.name()}", on: p.is_on(w) } }
 fn button(key: str, label: str) -> Control { .Push { key: key.clone(), label: label.clone(), danger: false } }
 
+/// Forget a question whose row is gone, so that it cannot come back by itself with the row.
+pub fn settle_sure(mut s: State) {
+    let there = match s.pane.sure {
+        .None => false,
+        .Some(what) => match what {
+            .ClearHistory => pin_count(s.clipboard) < s.clipboard.len(),
+            .ResetRanking => s.habits.len() > 0u64,
+            .ResetSettings => !is_as_it_came(s),
+            .UndoImport => s.pane.importing.last.len() > 0u64,
+        }
+    }
+    if !there { s.pane.sure = .None }
+}
+
 /// A row with a button that destroys something. A click turns it into the question, with Cancel chosen, as the search asks.
 fn asking_row(s: State, what: Danger, row: FormRow, label: str, question: str, act: str) -> FormRow {
     if s.pane.sure != .Some(what) { return FormRow { controls: [button(what.key(), label)], ..row.clone() } }
