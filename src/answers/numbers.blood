@@ -184,3 +184,8 @@ pub fn spelled_numbers(text: str) -> str {
     if active { out.push("${total + current}") }
     std.text.join(out, " ")
 }
+
+pub fn all_digits(s: str) -> bool {
+    for i in 0..s.len() { if !is_digit(s.byte(i)) { return false } }
+    s.len() > 0u64
+}

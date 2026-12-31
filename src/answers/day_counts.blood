@@ -237,3 +237,20 @@ fn hours_sum(mut r: Reader) -> Option<Answer> {
     if n < 2u64 { return .None }
     .Some(Answer { text: "${sum / 3600}:${two(sum / 60 % 60)}${if exact { ":${two(sum % 60)}" } else { "" }}", note: length_text(sum) })
 }
+
+priv const DATE_WORDS: str = "today|tonight|tomorrow|tmrw|yesterday|night|nights|now|time|times|clock|clocks|date|dates|day|days|week|weeks|weekday|weekdays|month|months|year|years|hour|hours|minute|minutes|second|seconds|quarter|old|age|born|unix|epoch|timestamp|working|workdays|business|work|leap|holiday|holidays|first|fourth|twenty|thirtieth|past|oclock|half|spring|springtime|summer|summertime|autumn|fall|winter|wintertime|season|seasons"
+
+/// A cheap look at whether `r` can be about a day, a time or a length at all.
+pub fn may_be_date(r: Reader) -> bool {
+    let digits = r.tokens.any(|t| t.sort is .Digits)
+    for t in r.tokens {
+        if t.sort is .Word {
+            if t.text == "to" && r.tokens.len() <= 4u64 { return true }
+            if t.text.len() >= 3u64 && (find_ci(t.text, DATE_WORDS, 0u64) is .Some(_) || find_ci(t.text, MONTHS, 0u64) is .Some(_) || find_ci(t.text, WEEKDAYS, 0u64) is .Some(_) || find_ci(t.text, LENGTHS, 0u64) is .Some(_) || find_ci(t.text, HOLIDAYS, 0u64) is .Some(_) || find_ci(t.text, MOON_DAYS, 0u64) is .Some(_)) { return true }
+            if digits && find_ci(t.text, "|am|pm|a|p|h|m|s|d|w|y|kw|cw|hr|hrs|min|mins|sec|secs|", 0u64) is .Some(_) { return true }
+        } else if t.sort is .Digits {
+            if t.text.len() >= 4u64 { return true }
+        } else if t.text == "/" || t.text == "-" || t.text == "." || t.text == ":" { return true }
+    }
+    false
+}

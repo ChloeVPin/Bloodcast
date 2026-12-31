@@ -618,11 +618,6 @@ priv fn in_signs(text: str) -> str {
     out.trim()
 }
 
-pub fn all_digits(s: str) -> bool {
-    for i in 0..s.len() { if !is_digit(s.byte(i)) { return false } }
-    s.len() > 0u64
-}
-
 /// `query` without the words that only ask, such as `what is` or `convert`.
 pub fn unasked(query: str) -> str {
     let q = query.trim()
