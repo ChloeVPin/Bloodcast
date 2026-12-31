@@ -526,7 +526,7 @@ priv fn draw_menu(s: State, mut v: ui.View<Msg>, k: Inks, grown: f32, menu_in: f
                     let choice = s.menu.items[i]
                     let on = i == s.menu.sel
                     let hint = s.os.keys(choice.hint)
-                    let label_room = menu_w(s) - 2.0 * ROW_PAD - caps_room(mut v, hint)
+                    let label_room = menu_w(s) - 2.0 * ROW_PAD - caps_room(mut v, hint) - ROW_SPACE
                     if choice.apart {
                         v.col("apart_$i", ui.Box { w: .Fill, h: .Fixed { pt: MENU_APART_H }, pad: ui.Insets.xy(ROW_PAD - MENU_PAD, 5.0) }) { mut v => v.rect("line", ui.Box { w: .Fill, h: .Fill, style: menu_line_st }) }
                     }

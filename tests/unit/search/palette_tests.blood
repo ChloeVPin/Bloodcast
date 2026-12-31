@@ -2225,3 +2225,18 @@ test "a key that arrives after the window is hidden changes nothing" {
         p.sh.close()
     }
 }
+
+test "a menu row gives its label the gap that stands before the keys" {
+    let s = State {}
+    s.menu = Menu {
+        open: true
+        title: "Menu"
+        keys: ""
+        items: [MenuItem { label: "aaaa bbbb cccc dddd eeee ffff gg", act: .Close }]
+        sel: 0u64
+        x: 0.0
+        y: 0.0
+    }
+    let w = drawn(s)
+    assert overrun(w).len() == 0u64
+}
