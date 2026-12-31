@@ -69,6 +69,7 @@ fn put_lines(mut s: State, new: Vec<(str, str)>) {
     p.skin_tone = was.skin_tone
     p.setup = was.setup
     p.opening = was.opening.clone()
+    p.doubt = was.doubt && p.keep_copies == was.keep_copies
     let any = false
     for i in 0..old.len() {
         if old[i].1 == now[i].1 { continue }
@@ -94,6 +95,10 @@ fn put_line(mut s: State, name: str, value: str) { put_lines(mut s, [(name.clone
 fn put_name(mut s: State, setting: str, names: Vec<str>, name: str, sign: str) {
     if name.len() == 0u64 || names.contains(name) { return }
     put_line(mut s, setting, if names.len() == 0u64 { name.clone() } else { "${std.text.join(names, sign)}$sign$name" })
+}
+
+fn put_folder(mut s: State, name: str) {
+    if name.len() == 0u64 { pane_note(mut s, "This folder can’t be left out", true) } else { put_name(mut s, "files_skip", s.prefs.leave_out.clone(), name, ":") }
 }
 
 /// Put a view beside the bar, after those that are there, or take it away. The last one stays.
@@ -150,11 +155,11 @@ fn undo_change(mut s: State, again: bool) {
     }
 }
 
-/// How Bloodcast comes, but for what is about the user and not about Bloodcast: the language, the keyboard, the apps whose
-/// copies are never kept, and the folders that are left out.
+/// How Bloodcast comes, but for what is about the user and not about Bloodcast: the language, the keyboard, which copies are
+/// kept and for how long, and the folders that are left out.
 priv fn first_lines(s: State) -> Vec<(str, str)> {
     let out = settings_lines(Prefs {})
-    out.retain(|l| l.0 != "language" && l.0 != "input_source" && l.0 != "clipboard_skip" && l.0 != "files_skip")
+    out.retain(|l| !["language", "input_source", "clipboard_skip", "clipboard_keep", "clipboard_hours", "files_skip"].to_vec().contains(l.0))
     out
 }
 

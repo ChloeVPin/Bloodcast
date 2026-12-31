@@ -308,7 +308,7 @@ test "an update begins only when what was before can be kept" {
         // Nobody may write there.
         s.own_dir = "/dev/null/bloodcast"
         s.extensions = [read_extension("pens", PENS) ?? Extension { id: "", name: "" }]
-        start_install(mut s, s.market.catalog.entries.find_index(|o| o.id == "pens") ?? 9u64)
+        start_install(mut s, s.market.catalog.entries.find_index(|o| o.id == "pens") ?? 9u64, true)
         // That it could not be saved is told outside. "Could not install" would mean that it had begun.
         assert s.market.work is .Idle && s.market.changing == "" && s.status == ""
     }

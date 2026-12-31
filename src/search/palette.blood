@@ -514,16 +514,16 @@ fn load_all(mut s: State) needs { Native, std.sys.Fs, std.sys.Env } {
     s.watch = load_watch()
     for u in unread { s.problems.push(u.clone()) }
     settle_habits(mut s.habits, s.now)
-    s.notice = problem_summary(s)
     rebuild(mut s)
 }
 
 /// Reload commands, snippets, settings and bindings from disk, keeping apps, clipboard history and what is selected.
 pub fn reload_files(mut s: State) needs { std.sys.Fs, std.sys.Env } {
     let problems: Vec<str> = []
-    let converts = s.prefs.currency
-    s.prefs = load_prefs(mut problems)
-    if s.prefs.currency != converts { switch_rates(mut s) }
+    let was = s.prefs.clone()
+    s.prefs = load_prefs(was, mut problems)
+    if s.prefs.currency != was.currency { switch_rates(mut s) }
+    if s.prefs.language != was.language { s.want_tongue = true }
     s.commands = load_commands(mut problems)
     s.scripts = load_scripts(mut problems)
     s.row_lines = lines_left(s, s.row_lines, false)

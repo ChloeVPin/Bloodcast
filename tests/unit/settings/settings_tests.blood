@@ -439,6 +439,7 @@ test "folders are left out of Files, and looked at again" {
     let s = fixture()
     s.home = "/home/tester"
     for path in ["/home/tester/Developer", "/home/tester/Developer/", "/Volumes/Old", "/home/tester", "/odd:name", "relative"] { update(mut s, .Pane(.LeaveOut(path.clone()))) }
+    assert s.pane.note == "This folder can’t be left out" && s.pane.note_bad
     let bad: Vec<str> = []
     let text = "files_skip = ${s.changed[s.changed.len() - 1u64].1}\n"
     assert text == "files_skip = ~/Developer:/Volumes/Old\n" && parse_prefs(text, mut bad).leave_out == ["~/Developer", "/Volumes/Old"] && bad.len() == 0u64

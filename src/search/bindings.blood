@@ -37,7 +37,9 @@ pub struct BindingEdit {
 /// Typed text as an alias: one line without tabs, which separate the columns.
 pub fn alias_of(text: str) -> str {
     let out = text.replace("\t", " ").replace("\n", " ").trim()
-    out[0u64..out.floor_char_boundary(MAX_ALIAS)].trim()
+    let end: u64 = 0
+    for _ in 0..MAX_ALIAS { if end < out.len() { end = std.text.next_grapheme(out, end) } }
+    out[0u64..end].trim()
 }
 
 /// Whether two aliases are the same to someone who types them.
@@ -51,8 +53,8 @@ pub fn same_shortcut(a: str, b: str) -> bool {
 }
 
 /// Whether `target` is of a kind that can be bound.
-priv fn is_target(target: str) -> bool {
-    for kind in ["app:", "cmd:", "view:", "snip:", "sys:", "set:", "dir:", SHORTCUT_KEY, SCRIPT_KEY] { if target.starts_with(kind) && target.len() > kind.len() { return true } }
+fn is_target(target: str) -> bool {
+    for kind in ["app:", "cmd:", "view:", "snip:", "sys:", "set:", "dir:", SHORTCUT_KEY, SCRIPT_KEY, EXTENSION_KEY] { if target.starts_with(kind) && target.len() > kind.len() { return true } }
     false
 }
 
@@ -242,33 +244,24 @@ pub fn press_shortcut(mut s: State, target: str, visible: bool) {
         s.summon = true
         return
     }
-    if item.action is .Go(m) {
-        if visible && s.mode == m && !s.menu.open {
-            s.toggle = true
-            return
-        }
-        s.summon = true
+    let act = action_of(s, item)
+    let (brings, shows) = match act {
+        .Go(m) => (true, s.mode == m)
+        .Look { text, .. } => (true, s.query == text)
+        .Ask(a) => (true, s.asking == a)
+        .Enter(p) => (!p.quiet || lacks_settings(s, p), is_extending(s) && s.extending.way == [p.clone()])
+        _ => (false, false)
     }
-    if item.action is .Look { text, .. } {
-        if visible && s.query == text && !s.menu.open {
-            s.toggle = true
-            return
-        }
-        s.summon = true
+    if brings && shows && visible && !s.menu.open {
+        s.toggle = true
+        return
     }
-    if item.action is .Ask(a) {
-        if visible && s.asking == a && !s.menu.open {
-            s.toggle = true
-            return
-        }
-        s.summon = true
-    }
+    if brings { s.summon = true }
     update(mut s, .CloseMenu)
     if item.confirm {
         ask_first(mut s, item)
         s.summon = true
     } else {
-        let act = action_of(s, item)
         // Nothing else shows that the text was not pasted.
         if act is .Copy(_) || (act is .Fill(t) && t.then is .Copy) { s.tell = "“${item.title}” is copied. Press ${s.os.press("⌘V")} to paste it" }
         run_item(mut s, item.key, act)

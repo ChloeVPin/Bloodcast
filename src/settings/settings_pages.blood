@@ -174,7 +174,7 @@ priv fn about_groups(s: State) -> Vec<FormGroup> {
         FormGroup { rows: [
             FormRow { key: "updates", title: "Check for updates", sub: "Asks GitHub for the latest version every four hours", controls: if s.prefs.updates { [button("check_now", "Check Now"), switch_of(s.prefs, .Updates)] } else { [switch_of(s.prefs, .Updates)] } }
             FormRow { key: "releases", title: news_line(s), also: "new version", controls: [button("log", "What’s New"), button("releases", "See Releases")] }
-        ], foot: "Bloodcast goes online only for this${if s.prefs.currency { ", for What’s New when you open it and for exchange rates" } else { " and for What’s New when you open it" }}. No account, no tracking." }
+        ], foot: "Bloodcast goes online only for this, for What’s New, exchange rates and extensions. No account, no tracking." }
         FormGroup { rows: [
             FormRow { key: "opening", title: "Opening and setup", also: "welcome intro onboarding tour first start", controls: [button("opening", "Play Again")] }
             if is_as_it_came(s) { preset } else { asking_row(s, .ResetSettings, preset, "Reset", "Go back to the default settings?", "Reset") }

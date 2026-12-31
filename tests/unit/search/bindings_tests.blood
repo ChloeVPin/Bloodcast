@@ -173,6 +173,34 @@ test "the shortcut of a view opens it empty, and hides it again" {
     assert s.summon && !s.toggle
 }
 
+test "everything that is offered an alias or a shortcut keeps it" {
+    let s = with_trees()
+    s.news.own = "0.1.5"
+    s.commands = [CommandEntry { name: "Play", kind: "shell", value: "true" }]
+    let all = targets(s, "")
+    let bad: Vec<str> = []
+    for r in all { assert parse_bindings("${r.key}\ta\t", "option+space", mut bad).len() == 1u64 }
+    assert bad.len() == 0u64 && all.any(|r| r.key == "ext:trees/list") && !all.any(|r| r.key.starts_with("news:"))
+}
+
+test "an alias is as long in every script" {
+    assert alias_of("привет ".repeat(5u64)) == "привет ".repeat(5u64).trim() && std.text.char_count(alias_of("я".repeat(60u64))) == 40u64
+}
+
+test "the shortcut of a command of an extension, or of a snippet that asks, brings the palette" {
+    let s = with_trees()
+    s.snippets = [SnippetEntry { name: "Reply", preview: "", body: "Hi {argument name=\"who\"}", fills: "who" }]
+    press_shortcut(mut s, "ext:trees/list", false)
+    assert s.summon && is_extending(s) && !s.toggle
+    s.summon = false
+    press_shortcut(mut s, "ext:trees/list", true)
+    assert s.toggle && !s.summon
+    let t = State {}
+    t.snippets = [s.snippets[0].clone()]
+    press_shortcut(mut t, "snip:Reply", false)
+    assert t.summon && is_asking(t)
+}
+
 test "a shortcut never skips the question" {
     for on in [true, false] {
         let s = bound()

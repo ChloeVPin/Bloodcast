@@ -437,10 +437,7 @@ priv fn apply_pane(mut s: State, move msg: PaneMsg) {
         .SkipApp(name) => put_name(mut s, "clipboard_skip", s.prefs.skip.clone(), skip_name(name), ", "),
         .KeepApp(name) => put_line(mut s, "clipboard_skip", std.text.join([n.clone() for n in s.prefs.skip if n != name], ", ")),
         .ChooseFolder => s.pane.want_folder = true,
-        .LeaveOut(path) => {
-            let name = left_name(path, s.home)
-            put_name(mut s, "files_skip", s.prefs.leave_out.clone(), name, ":")
-        }
+        .LeaveOut(path) => put_folder(mut s, left_name(path, s.home)),
         .LookAgain(name) => put_line(mut s, "files_skip", std.text.join([n.clone() for n in s.prefs.leave_out if n != name], ":")),
         .ShowAgain(key) => bring_back(mut s, key),
         .Dangerous(what) => {

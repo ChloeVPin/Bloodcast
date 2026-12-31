@@ -35,6 +35,10 @@
 - **Currencies as you say them.** `eur/usd`, `eurusd`, `usd to try`, `euro in lei`, `1.5m usd to eur`, `50 cents in eur`, `$15/hour in eur` and `100 usd to eur and gbp` have an answer
 - A timer or favorite that can't be saved is tried again, and Bloodcast tells you
 - Some sums with units, ranges and mixed numbers gave a wrong answer
+- A mistake in `settings.txt` never deletes kept copies. Lines that do nothing are told, folders can stand with commas between them, and `language = RO` works
+- Default Settings leaves alone which copies are kept, and for how long
+- Shortcuts and aliases for commands of extensions stay, and the shortcut opens Bloodcast there. So does that of a snippet that asks something
+- When an extension could not be installed while Bloodcast was hidden, you are told
 - **Romanian understands far more.** `opreste wifi`, `inchide calculatorul`, `20% din 350`, `alarma 7:30 in fiecare zi`, `traduce salut in engleza` and hundreds of other everyday phrases, with and without diacritics. They also work while Bloodcast is in English, when Romanian is one of the languages of your Mac
 
 ## 0.1.5

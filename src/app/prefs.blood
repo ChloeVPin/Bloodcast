@@ -73,6 +73,8 @@ pub struct Prefs {
     pub opening: str = ""
     /// Looks to try out, of `TRIALS`. Nothing in Settings tells of them.
     pub trial: Vec<str> = []
+    /// The file could not say which copies outlive Bloodcast, so none are deleted.
+    pub doubt: bool = false
 }
 
 /// How far the user moved the palette from its usual place, in points.
@@ -443,6 +445,38 @@ priv fn has_setting(text: str, name: str) -> bool {
     false
 }
 
+/// The folders of `files_skip`, with `:` between them. A comma before the next one is taken for it.
+priv fn folders_of(text: str, mut problems: Vec<str>) -> Vec<str> {
+    let out: Vec<str> = []
+    for part in text.replace(", ~/", ":~/").replace(", /", ":/").split(":") {
+        let folder = part.trim()
+        if folder.starts_with("/") || folder.starts_with("~/") { out.push(folder) } else if folder.len() > 0u64 {
+            problems.push("settings.txt: files_skip should be folders such as ~/Work, with : between them")
+        }
+    }
+    out
+}
+
+/// Tell of the lines that do nothing.
+priv fn note_idle_lines(text: str, mut problems: Vec<str>) {
+    let known = ["hotkey", "skin_tone", "position", "opening", "setup", "trial"].to_vec()
+    for l in settings_lines(Prefs {}) { known.push(l.0.clone()) }
+    let seen: Vec<str> = []
+    let number: u64 = 0
+    for line in text.lines() {
+        number += 1u64
+        if line.trim().len() == 0u64 || line.trim().starts_with("#") { continue }
+        let .Ok(at) = try line.find("=") else {
+            problems.push("settings.txt: line $number is not name = value")
+            continue
+        }
+        let name = std.text.ascii_lower_str(line[0u64..at].trim())
+        if !known.contains(name) { problems.push("settings.txt: line $number sets “$name”, which is not a setting") } else if seen.contains(name) {
+            problems.push("settings.txt: $name is there twice, and the first one counts")
+        } else { seen.push(name) }
+    }
+}
+
 /// Read every setting. A value that makes no sense leaves the default and adds a line to `problems`.
 pub fn parse_prefs(text: str, mut problems: Vec<str>) -> Prefs {
     let p = Prefs {}
@@ -472,10 +506,13 @@ pub fn parse_prefs(text: str, mut problems: Vec<str>) -> Prefs {
     }
     let keep = std.text.ascii_lower_str(setting(text, "clipboard_keep"))
     if keep.len() > 0u64 {
-        if keep == "no" || keep == "pinned" || keep == "all" { p.keep_copies = keep } else { problems.push("settings.txt: clipboard_keep should be no, pinned or all") }
+        if keep == "no" || keep == "pinned" || keep == "all" { p.keep_copies = keep } else {
+            p.doubt = true
+            problems.push("settings.txt: clipboard_keep should be no, pinned or all")
+        }
     }
     if has_setting(text, "clipboard_skip") { p.skip = names_of(setting(text, "clipboard_skip")) }
-    p.leave_out = [f.trim().clone() for f in setting(text, "files_skip").split(":") if f.trim().starts_with("/") || f.trim().starts_with("~/")]
+    p.leave_out = folders_of(setting(text, "files_skip"), mut problems)
     let place = std.text.ascii_lower_str(setting(text, "files_in"))
     if place.len() > 0u64 {
         if places(.Mac).find_index(|x| x.0 == place) is .Some(_) { p.files_in = place } else { problems.push("settings.txt: files_in should be home, documents or mac") }
@@ -503,7 +540,7 @@ pub fn parse_prefs(text: str, mut problems: Vec<str>) -> Prefs {
     let step = std.num.parse_i64(setting(text, "setup")) ?? 0
     if step > 0 && step <= SETUP_STEPS.to_i64() { p.setup = step }
     let language = setting(text, "language")
-    if language.len() > 0u64 { p.language = language }
+    if language.len() > 0u64 && !eq_ci(language, "auto") { p.language = language }
     let appearance = std.text.ascii_lower_str(setting(text, "appearance"))
     if appearance.len() > 0u64 {
         if APPEARANCES.find_index(|x| x.0 == appearance) is .Some(_) { p.appearance = appearance } else { problems.push("settings.txt: appearance should be auto, light or dark") }
@@ -519,14 +556,19 @@ pub fn parse_prefs(text: str, mut problems: Vec<str>) -> Prefs {
     if bubbles.len() > 0u64 {
         if drops_of(bubbles) is .Some(views) { p.bubbles = views } else { problems.push("settings.txt: bubbles should name views, such as clipboard, files and emoji") }
     }
+    note_idle_lines(text, mut problems)
     p
 }
 
-/// Load the settings, creating the file on first run.
-pub fn load_prefs(mut problems: Vec<str>) -> Prefs needs { std.sys.Fs, std.sys.Env } {
+/// Load the settings, creating the file on first run. What can't be read stays as it `was`.
+pub fn load_prefs(was: Prefs, mut problems: Vec<str>) -> Prefs needs { std.sys.Fs, std.sys.Env } {
     seed_own("settings.txt", default_settings(this_os()))
+    let before = problems.len()
     let text = read_own("settings.txt", mut problems)
-    parse_prefs(text, mut problems)
+    if problems.len() > before { return Prefs { doubt: true, ..was.clone() } }
+    let p = parse_prefs(text, mut problems)
+    if p.doubt { p.keep_copies = was.keep_copies.clone() }
+    p
 }
 
 /// Write settings back in one step, so that none is there without the others. Returns false when the file could not be changed.

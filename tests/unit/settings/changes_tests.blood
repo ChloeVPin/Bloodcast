@@ -86,6 +86,7 @@ test "the defaults come back, and leave what is about the user" {
     assert is_as_it_came(s) && !form(s).contains("\tdefaults\tReset")
     s.prefs.language = "de"
     s.prefs.skip = ["Mail"]
+    s.prefs.keep_copies = "all"
     s.prefs.hotkey = "cmd+j"
     s.prefs.moved = Away { right: 4, down: 5 }
     assert is_as_it_came(s)
@@ -97,7 +98,7 @@ test "the defaults come back, and leave what is about the user" {
     update(mut s, .Pane(pane_event(s, "defaults", "") ?? .Close))
     assert s.prefs.bar == "list" && s.pane.touch.seek == control_id(s, "cancel") && form(s).contains("R\tdefaults\tGo back to the default settings?\t\t0\nC\tpush\tcancel\tCancel\t0")
     update(mut s, .Pane(pane_event(s, "defaults", "") ?? .Close))
-    assert s.prefs.bar == "off" && s.prefs.updates && s.prefs.clip_hours == 0 && is_as_it_came(s)
+    assert s.prefs.bar == "off" && s.prefs.updates && s.prefs.clip_hours == 24 && s.prefs.keep_copies == "all" && is_as_it_came(s)
     assert s.prefs.language == "de" && s.prefs.skip == ["Mail"].to_vec() && s.prefs.hotkey == "cmd+j" && s.prefs.moved.right == 4
     // One step takes all of it back.
     update(mut s, .Pane(.Undo))

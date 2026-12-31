@@ -402,15 +402,19 @@ pub fn plural_form(rule: u64, number: str) -> u64 {
 /// The language to use, of the codes `have`: what `wanted` says, or else the first one that fits in `system`, the
 /// languages the user's system is set to, the most wanted first and separated by spaces. Empty for English.
 pub fn choose_tongue(wanted: str, system: str, have: Vec<str>) -> str {
-    if wanted != "auto" { return if have.contains(wanted) { wanted.clone() } else { "" } }
-    for raw in system.split(" ") {
+    tongue_for(if wanted == "auto" { system } else { wanted }, have) ?? ""
+}
+
+/// The first of `tags` that fits one of `have`, with `""` for English, or `None`.
+fn tongue_for(tags: str, have: Vec<str>) -> Option<str> {
+    for raw in tags.split(" ") {
         let tag = raw.replace("_", "-")
         let end = tag.find(".") ?? tag.find("@") ?? tag.len()
         tag = tag[0u64..end].clone()
         if tag.len() == 0u64 { continue }
         let parts = tag.split("-")
         let first = lower_ascii(parts[0])
-        if first == "en" || first == "c" || first == "posix" { return "" }
+        if first == "en" || first == "c" || first == "posix" { return .Some("") }
         // `zh-Hans-HK-u-ca-chinese`: how it is written, and where. What comes after a single letter is about something else.
         let written = ""
         let place = ""
@@ -430,9 +434,9 @@ pub fn choose_tongue(wanted: str, system: str, have: Vec<str>) -> str {
             let near = place == "hk" || place == "mo" || (first == "yue" && place.len() == 0u64)
             if written == "hans" { ["zh-Hans"] } else if written.len() > 0u64 && written != "hant" { [] } else if near { ["zh-HK", "zh-Hant"] } else if place == "tw" || written == "hant" || first == "yue" { ["zh-Hant"] } else { ["zh-Hans"] }
         } else if old == "pt" { [if place == "br" || place.len() == 0u64 { "pt-BR" } else { "pt-PT" }, "pt-BR", "pt-PT"] } else if old == "es" { [if place == "es" || place.len() == 0u64 { "es" } else { "es-419" }, "es"] } else if old == "fr" { [if place == "ca" { "fr-CA" } else { "fr" }, "fr"] } else { [old.clone()] }
-        for code in tries { if have.contains(code) { return code.clone() } }
+        for code in tries { if have.contains(code) { return .Some(code.clone()) } }
     }
-    ""
+    .None
 }
 
 priv fn lower_ascii(text: str) -> str {
@@ -485,7 +489,16 @@ fn load_tongue(mut s: State, forced: str) needs { Native, std.sys.Fs } {
         let tab = line.find("\t") ?? continue
         all.push((line[0u64..tab].clone(), line[tab + 1u64..].clone()))
     }
-    let code = choose_tongue(if forced.len() > 0u64 { forced.clone() } else { s.prefs.language.clone() }, told[at + 1u64..].clone(), [a.0.clone() for a in all])
+    let have = [a.0.clone() for a in all]
+    if s.prefs.language != "auto" && forced.len() == 0u64 {
+        if tongue_for(s.prefs.language, have) is .Some(fit) { s.prefs.language = if fit.len() == 0u64 { "en" } else { fit } } else {
+            let problem = "settings.txt: language should be auto or a code such as de or pt-BR"
+            s.prefs.language = "auto"
+            complain(mut s, problem)
+            s.problems.push(problem)
+        }
+    }
+    let code = choose_tongue(if forced.len() > 0u64 { forced.clone() } else { s.prefs.language.clone() }, told[at + 1u64..].clone(), have)
     if code != s.tongue.code || code.len() == 0u64 {
         s.tongue = if code.len() == 0u64 { Tongue {} } else { tongue_of(code, load_text(std.path.join(folder, "texts")), load_text(std.path.join(folder, code))) ?? Tongue {} }
         let words = ""

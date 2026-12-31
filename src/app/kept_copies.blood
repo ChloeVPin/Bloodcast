@@ -111,7 +111,7 @@ priv fn note_kept(mut s: State, text: str) { if s.pane.open { pane_note(mut s, t
 fn poll_kept(mut s: State, now: i64, last: bool) needs { Native, std.sys.Fs, std.sys.Env } {
     if s.sandbox { return }
     if s.prefs.keep_copies == "no" || !s.prefs.clipboard {
-        if s.kept.step is .Off { return }
+        if s.kept.step is .Off || (s.prefs.doubt && s.prefs.clipboard) { return }
         let there = !(s.kept.step is .Unknown) || (std.sys.Fs.exists(kept_path()) ?? false)
         let how = if there { Native.copies_drop(kept_path()) } else { 1u64 }
         if how == 2u64 { return }

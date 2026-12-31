@@ -539,7 +539,13 @@ priv fn take_catalog(mut s: State, now: i64) needs { Native, std.sys.Fs } {
 /// The whole license of an offer, as it is kept beside the extension.
 pub fn terms_of(c: Catalog, o: Offer) -> str { o.license.replace("{terms}", c.terms) }
 
-fn start_install(mut s: State, index: u64) needs { Native, std.sys.Fs } {
+/// Tell what went wrong now, or when Bloodcast opens again.
+priv fn market_problem(mut s: State, problem: str, visible: bool) {
+    complain(mut s, problem)
+    if !visible { s.notice = problem.clone() }
+}
+
+fn start_install(mut s: State, index: u64, visible: bool) needs { Native, std.sys.Fs } {
     let .Some(o) = s.market.catalog.entries.get_view(index) else { return }
     let update = s.extensions.any(|e| e.id == o.id)
     // Until its settings fit the new one, what the older one said is kept. Without room for that nothing is changed.
@@ -549,7 +555,7 @@ fn start_install(mut s: State, index: u64) needs { Native, std.sys.Fs } {
     }
     let recipe = "${o.id}\0${o.path}\0${o.digest}\0${o.manifest}\0${terms_of(s.market.catalog, o)}"
     if !update && s.extensions.len() >= MOST_EXTENSIONS || Native.market_begin(s.market.place, s.own_dir, recipe, o.bytes, if update { 1u64 } else { 0u64 }) == 0u64 {
-        complain(mut s, "Could not install the extension")
+        market_problem(mut s, "Could not install the extension", visible)
         return
     }
     s.market.changing = o.id.clone()
@@ -599,7 +605,7 @@ priv fn settle_update(mut s: State, old: Extension) -> bool needs { std.sys.Fs }
     true
 }
 
-priv fn finish_install(mut s: State, ok: bool) needs { Native, std.sys.Env, std.sys.Fs, std.sys.Clock } {
+priv fn finish_install(mut s: State, ok: bool, visible: bool) needs { Native, std.sys.Env, std.sys.Fs, std.sys.Clock } {
     let _ = Native.market_finish(0u64)
     s.market.work = .Idle
     let id = std.mem.take(mut s.market.changing)
@@ -614,10 +620,10 @@ priv fn finish_install(mut s: State, ok: bool) needs { Native, std.sys.Env, std.
         if !done { errand_problem(mut s, "Could not save to ${own_folder(s)}") }
         end_arriving(mut s, extension_of(s, id) is .Some(_), before is .Some(_), std.sys.Clock.now())
         rebuild_around(mut s)
-        if extension_of(s, id) is .Some(e) { say(mut s, "Installed “${e.name}”") } else { complain(mut s, "The extension “$id” can’t be used") }
+        if extension_of(s, id) is .Some(e) { say(mut s, "Installed “${e.name}”") } else { market_problem(mut s, "The extension “$id” can’t be used", visible) }
     } else {
         end_arriving(mut s, false, false, 0u64)
-        complain(mut s, "Could not install the extension")
+        market_problem(mut s, "Could not install the extension", visible)
     }
     s.market.alone = false
     if done { end_change(s) }
@@ -639,7 +645,7 @@ fn poll_market(mut s: State, visible: bool) needs { Native, std.sys.Env, std.sys
     if !(s.market.work is .Idle) {
         let n = Native.market_size()
         if n < 0 { return }
-        if s.market.work is .Install { finish_install(mut s, n > 0) } else {
+        if s.market.work is .Install { finish_install(mut s, n > 0, visible) } else {
             // Never let a refresh change what the person is about to install.
             if s.menu.open || s.market.review is .Some(_) { return }
             if s.market.pending is .Some(_) {
@@ -652,7 +658,7 @@ fn poll_market(mut s: State, visible: bool) needs { Native, std.sys.Env, std.sys
     }
     if s.market.pending is .Some(index) {
         s.market.pending = .None
-        start_install(mut s, index)
+        start_install(mut s, index, visible)
         return
     }
     if !open || s.market.opened { return }

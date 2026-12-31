@@ -82,6 +82,9 @@ test "the language is the system's unless another one is chosen" {
     assert choose_tongue("auto", "zh-Latn de", have) == "de" && choose_tongue("auto", "pt-Latn-BR", have) == "pt-BR" && choose_tongue("auto", "es-ES-u-nu-latn", have) == "es" && choose_tongue("auto", "fr-CA-x-old", have) == "fr-CA"
     assert choose_tongue("auto", "pt", have) == "pt-BR" && choose_tongue("auto", "pt_PT", have) == "pt-PT" && choose_tongue("auto", "es-MX", have) == "es-419" && choose_tongue("auto", "nn_NO", have) == "nb"
     assert choose_tongue("en", "de", have) == "" && choose_tongue("fr", "de", have) == "fr" && choose_tongue("xx", "de", have) == ""
+    for (typed, code) in [("RO", "ro"), ("ro-RO", "ro"), ("pt_br", "pt-BR"), ("en-GB", "")] { assert tongue_for(typed, ["ro", "pt-BR"]) == .Some(code.clone()) }
+    assert tongue_for("romanian", ["ro"]) is .None
+    for code in have { assert tongue_for(code, have) == .Some(code.clone()) }
 }
 
 test "a sentence after a text of two is translated as well" {

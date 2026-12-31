@@ -100,7 +100,6 @@ WHOLE = {
     "{1} “{2}” in {3}": (0, []),
     "{1}Timer": (0, ["{1} Timer"]),
     "{1} {2}s ago": (0, []), "1 {1} ago": (0, []), "From the {1}{2}{3}{4}/tag/v{5}{6}": (0, []), "Out": (0, []), "Down": (0, []), "As": (0, []),
-    "Bloodcast goes online only for this{1}. No account, no tracking.": (1, [" and for What’s New when you open it", ", for What’s New when you open it and for exchange rates"]),
 }
 # What a text means, where it could be read in more than one way.
 ABOUT = {

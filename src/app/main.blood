@@ -587,6 +587,7 @@ fn run() -> u8 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys
     // A check shows its own texts, in English unless it is told otherwise.
     let forced = if state.sandbox { std.sys.Env.var("BLOODCAST_LANGUAGE") ?? "en" } else { "" }
     load_tongue(mut state, forced)
+    if !state.sandbox { state.notice = problem_summary(state) }
     state.news.own = app_version()
     if !state.sandbox { greet(mut state) }
     if !state.sandbox { state.zone = local_zone() }

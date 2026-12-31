@@ -17,9 +17,9 @@ test "settings are created once and read back" {
     provide { std.sys.Env.Test, std.sys.MemFs } {
         std.sys.Env.Test.set("HOME", "/home/tester")
         let bad: Vec<str> = []
-        assert load_prefs(mut bad).hotkey == this_os().pick("option+space", "alt+space")
+        assert load_prefs(Prefs {}, mut bad).hotkey == this_os().pick("option+space", "alt+space")
         std.sys.write_text("${tester()}/settings.txt", "# hotkey = f1\nHotkey= cmd+k \n")?
-        assert load_prefs(mut bad).hotkey == "cmd+k" && bad.len() == 0u64
+        assert load_prefs(Prefs {}, mut bad).hotkey == "cmd+k" && bad.len() == 0u64
     }
 }
 
@@ -52,7 +52,7 @@ test "a settings file that is not text is reported and never overwritten" {
         let junk: Vec<u8> = [0xFFu8, 0xFEu8, 0x00u8, 0x41u8]
         for name in ["settings.txt", "commands.tsv", "habits.tsv", "favorites.txt"] { std.sys.Fs.write("${tester()}/$name", junk)? }
         let bad: Vec<str> = []
-        assert load_prefs(mut bad).hotkey == DEFAULT_HOTKEY
+        assert load_prefs(Prefs {}, mut bad).hotkey == DEFAULT_HOTKEY
         assert load_commands(mut bad).len() == 0u64
         assert load_habits(mut bad).len() == 0u64 && load_favorites(mut bad).len() == 0u64
         assert bad.len() == 4u64 && bad[0].starts_with("settings.txt")
@@ -69,7 +69,7 @@ test "settings can be saved to a file that does not exist yet" {
         std.sys.Env.Test.set("HOME", "/home/tester")
         assert save_settings([("hotkey", "cmd+j")])
         let bad: Vec<str> = []
-        assert load_prefs(mut bad).hotkey == "cmd+j" && bad.len() == 0u64
+        assert load_prefs(Prefs {}, mut bad).hotkey == "cmd+j" && bad.len() == 0u64
     }
 }
 
@@ -88,7 +88,7 @@ test "what could not be saved goes along with the next change" {
         s.changed = [("bubbles", "4")]
         save_changes(mut s)
         let bad: Vec<str> = []
-        let p = load_prefs(mut bad)
+        let p = load_prefs(Prefs {}, mut bad)
         assert s.saving.left.len() == 0u64 && may_rest(s) && !p.clipboard && p.bubbles == first_drops(4u64) && p.hotkey == "cmd+j"
     }
 }
@@ -157,7 +157,7 @@ test "changing one setting keeps comments, unknown names and what was edited by 
     provide { std.sys.Env.Test, std.sys.MemFs } {
         std.sys.Env.Test.set("HOME", "/home/tester")
         let bad: Vec<str> = []
-        let _ = load_prefs(mut bad)
+        let _ = load_prefs(Prefs {}, mut bad)
         std.sys.write_text("${tester()}/settings.txt", "# mine\nfuture = 7\nweb = bing\nclipboard = on")?
         assert save_settings([("clipboard", "off")])
         assert std.sys.Fs.read_text("${tester()}/settings.txt")? == "# mine\nfuture = 7\nweb = bing\nclipboard = off"
@@ -177,7 +177,7 @@ test "changing a setting keeps the line ends and the mark that an editor made" {
         assert save_settings([("clipboard", "off")]) && save_settings([("hotkey", "f5")])
         assert std.sys.Fs.read_text("${tester()}/settings.txt")? == one
         let bad: Vec<str> = []
-        let p = load_prefs(mut bad)
+        let p = load_prefs(Prefs {}, mut bad)
         assert p.hotkey == "f5" && !p.clipboard && bad.len() == 0u64
     }
 }
@@ -253,4 +253,47 @@ test "the bubbles are views by name, in the order they are written, each once" {
     for m in DROPS { assert parse_prefs("bubbles = ${drop_name(m)}\n", mut bad).bubbles == [m].to_vec() }
     // It was a number once: so many of the first ones.
     assert parse_prefs("bubbles = 2\n", mut bad).bubbles == [Mode.Clipboard, Mode.Files].to_vec() && bad.len() == 0u64
+}
+
+test "a line that does nothing is told" {
+    let bad: Vec<str> = []
+    assert parse_prefs("glass = 60\nclipboard_hour = 24\nGlass = 20\nclipboard off\n# x\n", mut bad).glass == 60
+    assert bad == ["settings.txt: line 2 sets “clipboard_hour”, which is not a setting", "settings.txt: glass is there twice, and the first one counts", "settings.txt: line 4 is not name = value"]
+    bad.clear()
+    for os in [Os.Mac, Os.Linux] { let _ = parse_prefs(default_settings(os), mut bad) }
+    let _ = parse_prefs("hotkey = f1\nskin_tone = 2\nposition = 1 2\nopening = shown\nsetup = 1\ntrial = learned", mut bad)
+    assert bad.len() == 0u64
+}
+
+test "folders are understood with commas between them, and what is no folder is told" {
+    let bad: Vec<str> = []
+    assert parse_prefs("files_skip = ~/Work, ~/Old:/Volumes/A, B, /x", mut bad).leave_out == ["~/Work", "~/Old", "/Volumes/A, B", "/x"] && bad.len() == 0u64
+    assert parse_prefs("files_skip = Developer:~/Work", mut bad).leave_out == ["~/Work"] && bad.len() == 1u64
+}
+
+test "a settings file that can't be read, or a word it does not know, deletes no kept copy" {
+    provide { std.sys.Env.Test, std.sys.MemFs, Native } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        std.sys.Fs.make_dir_all(tester())?
+        let was = Prefs { keep_copies: "pinned", glass: 60, skip: ["Bank"] }
+        let junk: Vec<u8> = [0xFFu8, 0xFEu8, 0x00u8]
+        std.sys.Fs.write("${tester()}/settings.txt", junk)?
+        let bad: Vec<str> = []
+        let p = load_prefs(was, mut bad)
+        assert p.doubt && p.keep_copies == "pinned" && p.glass == 60 && p.skip == ["Bank"].to_vec()
+        std.sys.write_text("${tester()}/settings.txt", "clipboard_keep = al\n")?
+        assert load_prefs(was, mut bad).keep_copies == "pinned"
+        // At a start nothing is known from before.
+        let s = State {}
+        s.prefs = load_prefs(Prefs {}, mut bad)
+        assert s.prefs.doubt && s.prefs.keep_copies == "no"
+        std.sys.write_text("${tester()}/copies", "kept")?
+        poll_kept(mut s, 1, false)
+        assert s.kept.step is .Unknown
+        // Another setting does not settle it. This one does.
+        put_line(mut s, "glass", "30")
+        assert s.prefs.doubt
+        put_line(mut s, "clipboard_keep", "all")
+        assert !s.prefs.doubt
+    }
 }

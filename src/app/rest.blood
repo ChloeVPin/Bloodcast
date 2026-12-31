@@ -114,7 +114,7 @@ pub fn unpack(mut s: State, text: str) -> bool {
 
 /// Whether nothing is left that only a running Bloodcast can finish or tell.
 pub fn may_rest(s: State) -> bool {
-    !s.sandbox && !has_window(s) && !s.pane.show && !s.log.show && !s.log.asking && s.action is .None && s.notice.len() == 0u64 && !s.news.asking && !s.rates.asking
+    !s.sandbox && !(s.market.work is .Install) && !has_window(s) && !s.pane.show && !s.log.show && !s.log.asking && s.action is .None && s.notice.len() == 0u64 && !s.news.asking && !s.rates.asking
         && !s.toggle && !s.summon && !s.want_hide && !s.want_quit && !s.need_reload && s.changed.len() == 0u64
         && s.saving.left.len() == 0u64 && s.saving.keys.len() == 0u64 && s.binding_edits.len() == 0u64 && !s.habits_dirty && !s.timers_dirty && s.uses.len() == 0u64 && s.jobs.len() == 0u64 && s.listing == 0u64 && s.filed.len() == 0u64 && s.windows.errand is .None && s.windows.held is .None && !signs_in(s) && !works_resting(s) && s.delivery.due.len() == 0u64 && !is_keeping(s)
 }

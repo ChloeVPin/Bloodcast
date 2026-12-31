@@ -719,7 +719,7 @@ pub fn targets(s: State, query: str) -> Vec<ResultItem> {
     let out: Vec<ResultItem> = []
     let f = search_for(s, query)
     add_all(mut out, s, f, true)
-    out.retain(|r| r.key.len() > 0u64)
+    out.retain(|r| is_target(r.key))
     sort_results(mut out)
     out
 }
