@@ -201,3 +201,11 @@ test "amounts times, by and changed by a number" {
     }
     assert said == ""
 }
+
+test "how many of a unit are in another, with or without an article" {
+    for (q, want) in [("weeks in year", "52.1429 weeks"), ("days in year", "365 days"), ("hours in year", "8760 hours"), ("minutes in year", "525,600 minutes"), ("seconds in year", "31,536,000 seconds"), ("months in year", "12 months"), ("hours in day", "24 hours"), ("minutes in hour", "60 minutes"), ("days in week", "7 days"), ("years in century", "100 years")] {
+        assert right(q) == want
+    }
+    assert right("weeks in a year") == right("weeks in year") && right("days in a year") == right("days in year")
+    assert right("weeks in monthx") == "none" && right("km in year") == "none"
+}
