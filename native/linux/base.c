@@ -83,15 +83,34 @@ char *bloodcast_kept(const char *name) {
     return text;
 }
 
+static bool write_whole_file(const char *path, const void *bytes, size_t len, mode_t mode) {
+    char *real = realpath(path, NULL);
+    const char *dest = real ? real : path;
+    char *fresh = bloodcast_format("%s.%d.new", dest, (int)getpid());
+    unlink(fresh);
+    int fd = open(fresh, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, mode);
+    bool ok = fd >= 0;
+    for (size_t at = 0; ok && at < len;) {
+        ssize_t n = write(fd, (const uint8_t *)bytes + at, len - at);
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) ok = false;
+        else at += (size_t)n;
+    }
+    if (fd >= 0) {
+        if (fchmod(fd, mode)) ok = false;
+        if (close(fd) != 0) ok = false;
+    }
+    if (!ok || rename(fresh, dest)) unlink(fresh), ok = false;
+    free(fresh), free(real);
+    return ok;
+}
+
 void bloodcast_keep(const char *name, const char *text) {
     char *path = kept_path(name);
     // The folders on the way there.
     for (char *slash = strchr(path + 1, '/'); slash; slash = strchr(slash + 1, '/')) *slash = 0, mkdir(path, 0700), *slash = '/';
     if (!text) unlink(path);
-    else {
-        FILE *f = fopen(path, "we");
-        if (f) fchmod(fileno(f), 0600), fputs(text, f), fclose(f);
-    }
+    else write_whole_file(path, text, strlen(text), 0600);
     free(path);
 }
 
@@ -141,9 +160,7 @@ bool bloodcast_write_png(const char *path, const uint8_t *rgba, uint32_t w, uint
     add_chunk(&file, "IHDR", &head);
     add_chunk(&file, "IDAT", &body);
     add_chunk(&file, "IEND", &none);
-    FILE *out = fopen(path, "wbe");
-    bool ok = out && fwrite(file.data, 1, file.len, out) == file.len;
-    if (out) ok = fclose(out) == 0 && ok;
+    bool ok = write_whole_file(path, file.data, file.len, 0644);
     free(head.data), free(body.data), free(none.data), free(file.data);
     return ok;
 }

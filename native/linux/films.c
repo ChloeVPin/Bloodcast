@@ -88,7 +88,8 @@ static char *keep(const char *url, const char *type, const Text *said, const cha
     if (!path) return NULL;
     char *fresh = bloodcast_format("%s.new", path);
     for (char *slash = strchr(path + 1, '/'); slash; slash = strchr(slash + 1, '/')) *slash = 0, mkdir(path, 0700), *slash = '/';
-    int fd = open(fresh, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
+    unlink(fresh);
+    int fd = open(fresh, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0600);
     bool whole = fd >= 0;
     for (size_t at = 0; whole && at < said->len;) {
         ssize_t n = write(fd, said->data + at, said->len - at);

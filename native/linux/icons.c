@@ -5,6 +5,7 @@
 #include "desktop.h"
 #include "window.h"
 #include <dirent.h>
+#include <fcntl.h>
 #include <math.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -48,9 +49,12 @@ static void picture_came(void *data, const uint8_t *rgba) {
         for (size_t i = 0; m->light && i < m->len; i += 4) m->rgba[i] = 0xDC, m->rgba[i + 1] = 0xD9, m->rgba[i + 2] = 0xDA;
         if (m->keep_at) {
             char *fresh = bloodcast_format("%s.%d", m->keep_at, (int)getpid());
-            FILE *f = fopen(fresh, "wbe");
+            unlink(fresh);
+            int fd = open(fresh, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0600);
+            FILE *f = fd >= 0 ? fdopen(fd, "wb") : NULL;
             bool ok = f && fwrite(m->rgba, 1, m->len, f) == m->len;
             if (f) ok &= fclose(f) == 0;
+            else if (fd >= 0) close(fd);
             if (!ok || rename(fresh, m->keep_at)) unlink(fresh);
             free(fresh);
         }

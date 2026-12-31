@@ -501,9 +501,12 @@ uint64_t bloodcast_set_login_item(uint64_t on) {
         free(folder);
         char *text = bloodcast_format("[Desktop Entry]\nType=Application\nName=Bloodcast\nIcon=bloodcast\nExec=\"%s\" --autostart\nTerminal=false\nX-GNOME-Autostart-enabled=true\n", bloodcast_self_path());
         char *fresh = bloodcast_format("%s.new", path);
-        FILE *f = fopen(fresh, "we");
+        unlink(fresh);
+        int fd = open(fresh, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0644);
+        FILE *f = fd >= 0 ? fdopen(fd, "w") : NULL;
         bool ok = f && fputs(text, f) >= 0;
         if (f) ok &= fclose(f) == 0;
+        else if (fd >= 0) close(fd);
         if (!ok || rename(fresh, path)) unlink(fresh);
         free(fresh);
         free(text);
