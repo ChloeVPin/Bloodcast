@@ -210,6 +210,20 @@ test "the rows of the second step are as wide as their words need, and inside th
     }
 }
 
+test "the rows of the second step keep their width when paste is asked for" {
+    let why = "Off until macOS allows it, like window commands and media keys"
+    let ask = "In System Settings, click + and choose Bloodcast"
+    let long = "Dies ist ein sehr langer Satz, der die Breite der Zeile bestimmt und viel mehr sagt, als nötig wäre"
+    let s = State { os: .Mac, tongue: tongue_of("de", "0\t$why\n0\t$ask\n", "de\t0\t0\t1\t0\n$long\nKurz\n") ?? Tongue {} }
+    begin_setup(mut s, false)
+    s.setup.step = 1
+    let rows = ui.key("root").child("step").child("rows")
+    let before = (setup_scene(mut s).rect_of(rows) ?? ui.Rect.zero()).w
+    s.pane.asked = .Some(true)
+    let after = (setup_scene(mut s).rect_of(rows) ?? ui.Rect.zero()).w
+    assert before > ROWS_LEAST && before == after
+}
+
 test "the setup has the place of the search or of Settings, and the search keeps its own" {
     let s = State { prefs: Prefs { moved: Away { right: 400, down: -60 } } }
     begin_setup(mut s, true)

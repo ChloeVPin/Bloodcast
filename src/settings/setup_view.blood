@@ -105,9 +105,11 @@ priv fn rows_width(mut v: ui.View<Msg>, s: State, rows: Vec<SetupRow>) -> f32 {
                 for a in APPEARANCES { all += part_width(mut v, s.tongue.say(a.1)) }
                 need = std.f32.max(need, all)
             }
-            .Flip { title, sub, .. } => {
+            .Flip { key, title, sub, .. } => {
                 need = std.f32.max(need, v.measure_text(s.tongue.say(title), ui.Font.sized(14.0, TYPE_TITLE)) + SWITCH_ROOM)
-                need = std.f32.max(need, v.measure_text(s.tongue.say(sub), ui.Font.sized(12.0, TYPE_NOTE)) + SWITCH_ROOM)
+                // The rows stay as wide as they are when the switch says something else.
+                let lines: Vec<str> = if key == "switch:paste" { paste_lines(s.os) } else { [sub.clone()] }
+                for line in lines { need = std.f32.max(need, v.measure_text(s.tongue.say(line), ui.Font.sized(12.0, TYPE_NOTE)) + SWITCH_ROOM) }
             }
             .Bring => {
                 let room = part_width(mut v, s.tongue.say(BRING)) + 16.0

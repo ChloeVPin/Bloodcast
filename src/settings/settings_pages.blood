@@ -20,15 +20,24 @@ pub fn keep_label(hours: i64) -> str {
 /// Whether Return pastes, at least into some apps.
 pub fn pastes(s: State) -> bool { s.prefs.paste && s.pane.rights > 0u64 }
 
-pub fn paste_line(s: State) -> str {
+pub fn paste_line(s: State) -> str { said_of_paste(s.os, s.prefs.paste, s.pane.rights, s.pane.asked) }
+
+/// All that `paste_line` can say.
+fn paste_lines(os: Os) -> Vec<str> {
+    let out = [said_of_paste(os, false, 0u64, .None), said_of_paste(os, true, 1u64, .None), said_of_paste(os, true, 2u64, .None)]
+    for asked in [Option<bool>.None, .Some(true), .Some(false)] { out.push(said_of_paste(os, true, 0u64, asked)) }
+    out
+}
+
+priv fn said_of_paste(os: Os, on: bool, rights: u64, asked: Option<bool>) -> str {
     // The permission is wanted for windows and media keys too, whatever this is set to.
-    if !s.prefs.paste && (s.pane.rights > 0u64 || s.pane.asked is .None) { return "${s.os.enter()} only copies" }
-    if s.pane.rights == 2u64 { return "${s.os.enter()} pastes into the app you came from" }
-    if s.pane.rights == 1u64 { return "Only into the apps you chose in System Settings" }
-    match s.pane.asked {
-        .Some(true) => s.os.pick("In System Settings, click + and choose Bloodcast", "Allow remote interaction in the window your desktop shows")
-        .Some(false) => s.os.pick("Turn on Bloodcast in the System Settings list", "This desktop lets no app paste")
-        .None => s.os.pick("Off until macOS allows it, like window commands and media keys", "Enter only copies until your desktop allows it")
+    if !on && (rights > 0u64 || asked is .None) { return "${os.enter()} only copies" }
+    if rights == 2u64 { return "${os.enter()} pastes into the app you came from" }
+    if rights == 1u64 { return "Only into the apps you chose in System Settings" }
+    match asked {
+        .Some(true) => os.pick("In System Settings, click + and choose Bloodcast", "Allow remote interaction in the window your desktop shows")
+        .Some(false) => os.pick("Turn on Bloodcast in the System Settings list", "This desktop lets no app paste")
+        .None => os.pick("Off until macOS allows it, like window commands and media keys", "Enter only copies until your desktop allows it")
     }
 }
 
