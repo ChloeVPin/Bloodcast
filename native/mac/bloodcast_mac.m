@@ -734,8 +734,8 @@ void bloodcast_paste(int64_t back, const uint8_t *sorry, size_t len) {
 }
 
 // Says `text` near the bottom of the screen for some seconds. It takes neither clicks nor the keyboard, and
-// shows while the app is hidden.
-static void tell_for(const uint8_t *text, size_t len, int64_t seconds) {
+// shows while the app is hidden. VoiceOver says it.
+static void tell_for(const uint8_t *text, size_t len, int64_t seconds, NSAccessibilityPriorityLevel weight) {
     @autoreleasepool {
         NSTextField *words = [NSTextField labelWithString:bloodcast_text_of(text, len) ?: @""];
         words.font = bloodcast_font(13, TYPE_TITLE);
@@ -769,18 +769,18 @@ static void tell_for(const uint8_t *text, size_t len, int64_t seconds) {
             [panel close];
             g_tell = nil;
         });
+        NSAccessibilityPostNotificationWithUserInfo(NSApp, NSAccessibilityAnnouncementRequestedNotification, @{NSAccessibilityAnnouncementKey: words.stringValue, NSAccessibilityPriorityKey: @(weight)});
     }
 }
 
-void bloodcast_tell(const uint8_t *text, size_t len) { tell_for(text, len, 2); }
+void bloodcast_tell(const uint8_t *text, size_t len) { tell_for(text, len, 2, NSAccessibilityPriorityMedium); }
 
-// A timer is up: the same for longer, with a sound, and said aloud by VoiceOver.
+// A timer is up: the same for longer, and with a sound.
 void bloodcast_ring(const uint8_t *text, size_t len) {
     @autoreleasepool {
         NSSound *sound = [NSSound soundNamed:@"Glass"];
         if (![sound play]) NSBeep();
-        tell_for(text, len, 8);
-        NSAccessibilityPostNotificationWithUserInfo(NSApp, NSAccessibilityAnnouncementRequestedNotification, @{NSAccessibilityAnnouncementKey: bloodcast_text_of(text, len) ?: @"", NSAccessibilityPriorityKey: @(NSAccessibilityPriorityHigh)});
+        tell_for(text, len, 8, NSAccessibilityPriorityHigh);
     }
 }
 
@@ -1155,6 +1155,27 @@ const char *bloodcast_self_path(void) {
     return _NSGetExecutablePath(path, &cap) == 0 ? path : NULL;
 }
 
+static bool is_same_file(const struct stat *a, const struct stat *b) {
+    return a->st_ino == b->st_ino && a->st_dev == b->st_dev && a->st_mtimespec.tv_sec == b->st_mtimespec.tv_sec;
+}
+
+uint64_t bloodcast_replaced(void) {
+    static bool told;
+    const char *path = bloodcast_self_path();
+    struct stat now;
+    if (told || !NSBundle.mainBundle.bundleIdentifier || !path || stat(path, &now) != 0 || is_same_file(&now, &g_self)) return 0;
+    told = true;
+    return 1;
+}
+
+void bloodcast_hide_keys(uint64_t asked) {
+    static bool hidden;
+    bool hide = asked && NSApp.keyWindow;
+    if (hide == hidden) return;
+    hidden = hide;
+    if (hide) EnableSecureEventInput(); else DisableSecureEventInput();
+}
+
 // Starts the app without a window. Blood's first window replaces the delegate.
 void bloodcast_start(void) {
     static BloodcastRest *delegate;
@@ -1276,8 +1297,7 @@ uint64_t bloodcast_renew(const uint8_t *keep, size_t len) {
     struct stat now;
     g_gave_up = true;
     // After an update this would start half a new version, or none.
-    if (!NSBundle.mainBundle.bundleIdentifier || !path || stat(path, &now) != 0 || now.st_ino != g_self.st_ino
-        || now.st_dev != g_self.st_dev || now.st_mtimespec.tv_sec != g_self.st_mtimespec.tv_sec) return 0;
+    if (!NSBundle.mainBundle.bundleIdentifier || !path || stat(path, &now) != 0 || !is_same_file(&now, &g_self)) return 0;
     char name[32];
     snprintf(name, sizeof name, "/bloodcast.%08x%08x", arc4random(), arc4random());
     int fd = shm_open(name, O_RDWR | O_CREAT | O_EXCL, 0600);

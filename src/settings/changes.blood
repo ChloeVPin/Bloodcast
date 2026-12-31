@@ -13,6 +13,8 @@ pub struct PastChange {
 pub struct Saving {
     /// Those that could not be written. They go along with the next change.
     left: Vec<(str, str)> = []
+    /// The same for shortcuts and aliases.
+    keys: Vec<BindingEdit> = []
     /// They wait until someone else is done writing the file, see `is_whole`.
     later: bool = false
     /// When Bloodcast wrote it last.
@@ -169,8 +171,10 @@ fn save_changes(mut s: State) needs { std.sys.Fs, std.sys.Env, std.sys.Clock } {
         s.saving.left.clear()
     }
     if !ok { pane_note(mut s, "Could not write settings.txt. Check that file in ${own_folder(s)}", true) }
-    if s.binding_edits.len() > 0u64 && !s.sandbox && !save_bindings(s.binding_edits) { pane_note(mut s, "Could not write bindings.tsv. Check that file in ${own_folder(s)}", true) }
+    if !s.sandbox { for e in s.binding_edits { s.saving.keys.push(e.clone()) } }
     s.binding_edits.clear()
+    if s.saving.keys.len() == 0u64 { return }
+    if save_bindings(s.saving.keys) { s.saving.keys.clear() } else { pane_note(mut s, "Could not write bindings.tsv. Check that file in ${own_folder(s)}", true) }
 }
 
 /// The same before Bloodcast quits, when there is no later.

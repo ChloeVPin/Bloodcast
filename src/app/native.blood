@@ -254,6 +254,10 @@ extern service Native {
     fn words(text: [u8], right: u64, code: [u8]) = "bloodcast_words"
     fn version(mut out: [u8]) -> u64 = "bloodcast_version"
     fn app_name(path: [u8], mut out: [u8]) -> u64 = "bloodcast_app_name"
+    /// 1 once when another version took the place of this one on the disk.
+    fn replaced() -> u64 = "bloodcast_replaced"
+    /// Keep what is typed from the other apps, as for a password, while the palette has the keyboard.
+    fn hide_keys(on: u64) = "bloodcast_hide_keys"
     fn utc_offset() -> i64 = "bloodcast_utc_offset"
     fn machine(which: u64, mut out: [u8]) -> u64 = "bloodcast_machine"
     fn meaning(word: [u8], mut out: [u8]) -> u64 = "bloodcast_meaning"

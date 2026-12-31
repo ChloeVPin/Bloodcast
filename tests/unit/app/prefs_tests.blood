@@ -93,6 +93,22 @@ test "what could not be saved goes along with the next change" {
     }
 }
 
+test "a shortcut that could not be saved goes along with the next change" {
+    provide { std.sys.Env.Test, std.sys.MemFs, std.sys.Clock.Test } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        std.sys.Fs.make_dir_all(tester())?
+        let junk: Vec<u8> = [0xFFu8, 0xFEu8]
+        std.sys.Fs.write("${tester()}/bindings.tsv", junk)?
+        let s = State {}
+        s.binding_edits = [BindingEdit { target: "view:files", part: .Alias, value: "ff" }]
+        save_changes(mut s)
+        assert s.binding_edits.len() == 0u64 && s.pane.note_bad && !may_rest(s)
+        std.sys.Fs.write("${tester()}/bindings.tsv", std.bytes.of_str(""))?
+        save_changes(mut s)
+        assert may_rest(s) && std.sys.Fs.read_text("${tester()}/bindings.tsv")?.contains("ff")
+    }
+}
+
 test "recorded keys become shortcuts, or say what is missing" {
     assert chord_of(4u32, 32) == Chord.Good("option+space")
     assert chord_of(13u32, 107) == Chord.Good("ctrl+option+cmd+k")

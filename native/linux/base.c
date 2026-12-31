@@ -195,6 +195,22 @@ const char *bloodcast_self_path(void) {
     return path;
 }
 
+uint64_t bloodcast_replaced(void) {
+    static bool told;
+    static const char gone[] = " (deleted)";
+    char path[4096];
+    ssize_t n = told ? 0 : readlink("/proc/self/exe", path, sizeof path - 1);
+    size_t end = n > (ssize_t)sizeof gone - 1 ? (size_t)n - (sizeof gone - 1) : 0;
+    if (!end) return 0;
+    path[n] = 0;
+    if (strcmp(path + end, gone)) return 0;
+    path[end] = 0;
+    return told = access(path, X_OK) == 0;
+}
+
+// Neither X11 nor Wayland has it.
+void bloodcast_hide_keys(uint64_t asked) { (void)asked; }
+
 Desktop bloodcast_desktop(void) {
     static int kept = -1;
     if (kept >= 0) return (Desktop)kept;
