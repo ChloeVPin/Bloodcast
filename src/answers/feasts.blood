@@ -7,6 +7,8 @@ priv const MOON_DAYS: str = "chinese new year|lunar new year:20240210 20250129 2
 priv const SEEN_MOON: str = "ramadan|eid|bayram"
 
 pub fn Reader.moon_day(mut r: Reader, lean: Lean, near: i64) -> Option<Day> {
+    let first = r.peek(0u64)
+    if r.done() || !(r.tokens[r.at].sort is .Word) || first.len() < 3u64 { return .None }
     for line in MOON_DAYS.split(";") {
         let parts = line.split(":")
         if !r.any(parts[0]) { continue }

@@ -269,6 +269,8 @@ priv fn holiday(rule: Vec<i64>, year: i64) -> Option<i64> {
 }
 
 priv fn Reader.holiday(mut r: Reader, m: Moment) -> Option<Vec<i64>> {
+    let first = r.peek(0u64)
+    if r.done() || !(r.tokens[r.at].sort is .Word) || first.len() < 2u64 { return .None }
     if r.local_feast(m) is .Some(rule) { return .Some(rule) }
     for line in HOLIDAYS.split(";") {
         let parts = line.split(":")
