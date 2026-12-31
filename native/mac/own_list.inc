@@ -7,6 +7,7 @@
 #include <sys/resource.h>
 #include <sys/vnode.h>
 #include <sys/xattr.h>
+#include <time.h>
 
 #define IS_FOLDER 0x80000000u
 #define GONE_INTO 0x40000000u
@@ -580,10 +581,17 @@ static NSArray<NSArray *> *listed_shots(const List *l) {
 
 #pragma mark When it is made and let go of
 
+static double list_clock(void) {
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return t.tv_sec + t.tv_nsec / 1e9;
+}
+
 // All of these belong to the queue that searches, but for `g_list_next` while it is made.
 static List g_list, g_list_next;
 static bool g_list_mac, g_list_making, g_list_unsaved, g_list_unwanted;
-static CFAbsoluteTime g_list_made, g_list_told;
+static double g_list_made;
+static CFAbsoluteTime g_list_told;
 static uint64_t g_list_used;
 static NSArray<NSString *> *g_list_asked;
 static uint64_t g_list_asked_as, g_list_since;
@@ -598,7 +606,7 @@ static NSArray<NSString *> *find_inside_listed(const List *l, NSString *query, N
 // To read everything twice would take long, so this waits for the whole list, which only this queue changes.
 static void answer_from_inside(NSArray<NSString *> *p) {
     uint64_t mine = g_list_asked_as;
-    if (g_list.folder_count && CFAbsoluteTimeGetCurrent() - g_list_made <= LIST_FRESH) hand_over(p, find_inside_listed(&g_list, p[4], p[2], mine, ^(NSArray<NSString *> *lines) { hand_over(p, lines, mine); }), mine);
+    if (g_list.folder_count && list_clock() - g_list_made <= LIST_FRESH) hand_over(p, find_inside_listed(&g_list, p[4], p[2], mine, ^(NSArray<NSString *> *lines) { hand_over(p, lines, mine); }), mine);
 }
 
 static NSString *documents_path(void);
@@ -656,7 +664,7 @@ static void make_list(bool mac, bool whole) {
             g_list = g_list_next;
             g_list_next = (List){};
             g_list_making = false;
-            g_list_made = CFAbsoluteTimeGetCurrent();
+            g_list_made = list_clock();
             if (g_list_unwanted) {
                 g_list_unwanted = false;
                 drop_list(&g_list);
@@ -690,7 +698,7 @@ static void look_in_list(NSArray<NSString *> *p, uint64_t mine, uint64_t since) 
     }
     answer_from_list();
     // What changed lately is asked of every file.
-    if (CFAbsoluteTimeGetCurrent() - g_list_made > LIST_FRESH) make_list(mac, asks_inside(p) || (![p[0] isEqualToString:@"screenshots"] && !words_in(p[4]).count));
+    if (list_clock() - g_list_made > LIST_FRESH) make_list(mac, asks_inside(p) || (![p[0] isEqualToString:@"screenshots"] && !words_in(p[4]).count));
     else let_list_rest();
 }
 
