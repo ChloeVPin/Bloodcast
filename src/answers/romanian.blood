@@ -158,39 +158,5 @@ pub fn Romanian.with_plain_in(r: Romanian) -> Option<str> {
     if any && (has_digit(text) || asked_way(text) is .Some(_)) { .Some(text) } else { .None }
 }
 
-/// Whether the English reading of `typed` comes first for somebody who has Bloodcast in English and reads Romanian too.
-priv fn is_english(typed: str, m: Moment) -> bool {
-    if among(typed, "maine|paste|note|data|mut|mai|restart|sleep") { return true }
-    let words = said_words(typed)
-    if words.len() > 1u64 && [DO_WORDS, QUIT_WORDS, HIDE_WORDS, RESTART_WORDS].any(|w| led_by(words, 0u64, w) > 0u64) { return true }
-    answer(typed, m) is .Some(_)
-}
-
-/// `typed` for all that answers questions: the English of a Chinese or Romanian one, or itself.
-pub fn as_asked(s: State, typed: str) -> str {
-    let m = moment_of(s)
-    if in_plain_digits(typed) is .Some(to) { return to }
-    if asked_in_chinese(typed, s.tongue.code, local_day(m)) is .Some(to) { return to }
-    if s.tongue.code != "ro" && (!s.tongue.romanian_too || is_english(typed, m)) { return typed.clone() }
-    asked_in_romanian(typed, "ro") ?? typed.clone()
-}
-
-/// The name of an app, a page or an action that begins in Romanian with what is typed so far: hart, descar.
-pub fn begun_in_romanian(s: State, typed: str) -> Option<str> {
-    if (s.tongue.code != "ro" && !s.tongue.romanian_too) || typed.len() < 3u64 { return .None }
-    let word = plain(typed)
-    for list in [RO_NAMES, RO_ACTIONS] {
-        let from: u64 = 0
-        while find_ci(word, list, from) is .Some(at) {
-            from = at + 1u64
-            if at == 0u64 || (list.byte(at - 1u64) != 61u8 && list.byte(at - 1u64) != 44u8) { continue }
-            let end = at
-            while end < list.len() && list.byte(end) != 44u8 && list.byte(end) != 124u8 { end += 1 }
-            return english_of(list, list[at..end])
-        }
-    }
-    .None
-}
-
-/// Whether Romanian is among `system`, the languages that the system is set to.
-pub fn has_romanian(system: str) -> bool { system.split(" ").any(|l| l == "ro" || l.starts_with("ro-") || l.starts_with("ro_") || l.starts_with("ro.")) }
+/// The name of an app, a page or an action that begins in Romanian with `word`.
+pub fn begun_in_romanian(word: str) -> Option<str> { if entry_begun(RO_NAMES, word) is .Some(to) { .Some(to) } else { entry_begun(RO_ACTIONS, word) } }

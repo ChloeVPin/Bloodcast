@@ -810,7 +810,8 @@ pub fn rebuild(mut s: State) {
     // A folder that is walked through is all there is to see.
     let walked = false
     let typed = s.query.trim()
-    // Questions in Chinese and Romanian are answered as the English ones are.
+    // Questions in other languages are answered as the English ones are.
+    if typed.len() > 0u64 { learn_speeches(mut s) }
     let asked = if s.mode is .All && !is_busy(s) && !is_too_long(typed) { as_asked(s, typed) } else { typed.clone() }
     s.asked = asked.clone()
     forget_wish(mut s, if s.mode is .All { asked } else { "" })
@@ -851,7 +852,7 @@ pub fn rebuild(mut s: State) {
                 } else if wants_dice(asked) {
                     // 12d100 would be a color too.
                     made_row(mut s, asked, SUM_SCORE)
-                } else if color_row(asked, SUM_SCORE) is .Some(r) { .Some(r) } else if money_row(s, asked, SUM_SCORE) is .Some(r) { .Some(r) } else if made_row(mut s, asked, SUM_SCORE) is .Some(r) { .Some(r) } else if fact_row(mut s, asked, SUM_SCORE, moment) is .Some(r) { .Some(r) } else if text_answer(whole_asked(s, asked)) is .Some(a) { .Some(answer_row(a, SUM_SCORE, "Answer")) } else if link_row(typed) is .Some(r) { .Some(r) } else { aside(asked, moment).map { move a => answer_row(a, SCATTERED, "Results") } }
+                } else if color_row(asked, SUM_SCORE) is .Some(r) { .Some(r) } else if money_row(s, asked, SUM_SCORE) is .Some(r) { .Some(r) } else if made_row(mut s, asked, SUM_SCORE) is .Some(r) { .Some(r) } else if fact_row(mut s, asked, SUM_SCORE, moment) is .Some(r) { .Some(r) } else if text_answer(whole_asked(s, asked)) is .Some(a) { .Some(answer_row(a, SUM_SCORE, "Answer")) } else if link_row(typed) is .Some(r) { .Some(r) } else { aside(asked, moment).map { move a => answer_row(a, if asked == typed { SCATTERED } else { MEANT }, "Results") } }
                 let choices: Vec<ResultItem> = if row is .None { money_choices(s, asked, SUM_SCORE) } else { [] }
                 if choices.len() == 0u64 { choices = [answer_row(a, SUM_SCORE, "Answer") for a in other_answers(said_numbers(asked, s.style), row is .Some(_), moment)] }
                 if choices.len() == 0u64 { choices = lone_money(s, asked, SCATTERED, if row is .None { 3u64 } else { 1u64 }) }
@@ -885,7 +886,7 @@ pub fn rebuild(mut s: State) {
                 add_pages(mut out, s, page_in(asked, false))
                 add_named_apps(mut out, s, app_in(asked))
                 if s.prefs.panes { add_places(mut out, s, f, sure) }
-                if !found && out.len() == 0u64 { if begun_in_romanian(s, typed) is .Some(name) { add_in_english(mut out, s, name) } }
+                if !found && out.len() == 0u64 { if begun_in_speech(s, typed) is .Some(name) { add_in_english(mut out, s, name) } }
                 if !found && !told && timers.len() == 0u64 && out.len() == 0u64 {
                     f = search_for(s, typed)
                     f.guess = true

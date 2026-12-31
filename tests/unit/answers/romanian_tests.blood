@@ -72,12 +72,14 @@ test "what Romanian looks for, writes and translates stays as typed" {
 }
 
 test "Romanian is read in English too when it is a language of the system" {
-    let s = State { tongue: Tongue { romanian_too: true }, now: 1798642000, utc_offset: 7200, zone: "Europe/Bucharest" }
+    let s = State { tongue: Tongue { also: ["ro"] }, now: 1798642000, utc_offset: 7200, zone: "Europe/Bucharest" }
+    learn_speeches(mut s)
     assert as_asked(s, "ora in Tokyo") == "time in tokyo" && as_asked(s, "oprește wifi-ul") == "turn off wifi" && as_asked(s, "20% din 350") == "20% of 350"
     for q in ["maine", "paste", "note", "data", "mut", "mai", "restart calculator", "10 km to mi", "time in tokyo", "open mail"] { assert as_asked(s, q) == q }
-    s.tongue.romanian_too = false
+    s.tongue.also = []
+    s.tongue.speeches = []
     assert as_asked(s, "ora in Tokyo") == "ora in Tokyo"
-    assert has_romanian("en-US ro-RO") && has_romanian("ro") && has_romanian("en_US ro_RO.UTF-8") && !has_romanian("en-RO") && !has_romanian("rom-RO") && !has_romanian("")
+    assert also_spoken("en-US ro-RO fr_FR.UTF-8 ro") == ["ro", "fr"] && also_spoken("ro") == ["ro"] && also_spoken("en-RO rom-RO").len() == 0u64 && also_spoken("").len() == 0u64
 }
 
 priv fn first_row(s: State, typed: str) -> str {
@@ -87,7 +89,7 @@ priv fn first_row(s: State, typed: str) -> str {
 }
 
 test "the rows of the English question show for the Romanian one" {
-    let s = State { system: builtin_system(.Mac, Desk { tools: TOOLS.clone() }), settings: settings_panes(.Mac), commands: builtin_commands(), tongue: Tongue { romanian_too: true }, now: 1798642000, utc_offset: 7200, zone: "Europe/Bucharest", apps: [AppEntry { name: "Safari", path: "/Applications/Safari.app" }, AppEntry { name: "Maps", path: "/Applications/Maps.app" }], running: ["/Applications/Safari.app"] }
+    let s = State { system: builtin_system(.Mac, Desk { tools: TOOLS.clone() }), settings: settings_panes(.Mac), commands: builtin_commands(), tongue: Tongue { also: ["ro"] }, now: 1798642000, utc_offset: 7200, zone: "Europe/Bucharest", apps: [AppEntry { name: "Safari", path: "/Applications/Safari.app" }, AppEntry { name: "Maps", path: "/Applications/Maps.app" }], running: ["/Applications/Safari.app"] }
     let wrong = ""
     for (typed, want) in [("oprește portul 3000", "What Listens on Port 3000"), ("volumul la 30", "Set Volume to 30%"), ("ține treaz 2 ore", "Keep Awake for 2 Hours"), ("închide safari", "Quit Safari"), ("repornire", "Restart"), ("harta", "Maps"), ("hart", "Maps"), ("notează lapte", "Save “lapte” as a Note"), ("oprește sunetul", "Mute"), ("setări sunet", "Sound"), ("istoricul clipboardului", "Clipboard History"), ("wifi settings", "Wi-Fi"), ("display settings", "Displays"), ("keyboard settings", "Keyboard")] {
         let got = first_row(s, typed)

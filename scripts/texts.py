@@ -52,7 +52,7 @@ RULES = {
 # --- Finding the texts
 
 # Files without a text that anyone sees, and definitions that hold what is typed, looked for or written to a file.
-NOT_THESE = {"emoji_data.blood", "chinese.blood", "romanian.blood", "zone_rules.blood", "selfcheck.blood", "selfcheck_views.blood", "selfcheck_trash.blood", "selfcheck_filter.blood", "selfcheck_extension.blood", "selfcheck_market.blood", "selfcheck_align.blood", "selfcheck_account.blood", "selfcheck_abilities.blood", "selfcheck_events.blood", "selfcheck_handing.blood", "package.blood", "zones.blood", "zone_words.blood", "romanian_words.blood", "romanian_times.blood", "romanian_days.blood", "romanian_doing.blood", "romanian_sums.blood", "words.blood", "wording.blood",
+NOT_THESE = {"emoji_data.blood", "chinese.blood", "romanian.blood", "spoken_times.blood", "zone_rules.blood", "selfcheck.blood", "selfcheck_views.blood", "selfcheck_trash.blood", "selfcheck_filter.blood", "selfcheck_extension.blood", "selfcheck_market.blood", "selfcheck_align.blood", "selfcheck_account.blood", "selfcheck_abilities.blood", "selfcheck_events.blood", "selfcheck_handing.blood", "package.blood", "zones.blood", "zone_words.blood", "romanian_words.blood", "romanian_times.blood", "romanian_days.blood", "romanian_doing.blood", "romanian_sums.blood", "words.blood", "wording.blood",
     "unit_list.blood", "habits.blood", "past.blood", "search.blood", "apple.blood:LIST_SHORTCUTS", "meaning.blood:SPEECH_PARTS", "native.blood"}
 SKIP = re.compile(r"""(?x)^(
     account.blood:(token_ask|\w+_request) |

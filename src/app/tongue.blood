@@ -38,8 +38,10 @@ pub struct Tongue {
     pub wide: bool = false
     /// The languages there are, by code, as each calls itself.
     pub all: Vec<(str, str)> = []
-    /// Romanian is one of the languages that the system is set to.
-    pub romanian_too: bool = false
+    /// The languages that the system is set to and that questions are understood in.
+    pub also: Vec<str> = []
+    /// What is known of these and of its own, see `learn_speeches`.
+    pub speeches: Vec<Speech> = []
     /// How it counts, see `plural_form`.
     rule: u64 = 0
     /// Where the translation of a text without gaps is. For one that says `1 day`, `ones` knows it too.
@@ -514,7 +516,8 @@ fn load_tongue(mut s: State, forced: str) needs { Native, std.sys.Fs } {
         s.emoji = EmojiBook {}
     }
     s.tongue.all = all
-    s.tongue.romanian_too = has_romanian(told[at + 1u64..])
+    s.tongue.also = also_spoken(told[at + 1u64..].clone())
+    s.tongue.speeches = []
     if !s.pinyin.is_known() && needs_pinyin(s) { s.pinyin = pinyin_of(load_text(std.path.join(folder, "pinyin"))) }
 }
 

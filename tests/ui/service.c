@@ -63,7 +63,7 @@ static const char *sign_in(const char *words) {
     if (sscanf(back, "http://127.0.0.1:%d/signin", &port) != 1) return "bad address";
     if (*knock(port, "/signin?code=stolen") || *knock(port, "/signin?code=stolen&state=guessed") || *knock(port, "/favicon.ico")) return "it spoke with others";
     snprintf(way, sizeof way, strcmp(part(words, "client_id"), "refused") ? "/signin?code=C1&state=%s" : "/signin?error=access_denied&state=%s", state);
-    return strstr(knock(port, way), "You can close this page") ? "welcome" : "no page";
+    return strstr(knock(port, way), "<title>Bloodcast</title>") ? "welcome" : "no page";
 }
 
 static const char *hand_out(const char *body, char *out, size_t cap, int *code) {

@@ -95,6 +95,8 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `chinese.blood`, `romanian.blood` | Questions typed in Chinese or Romanian, turned into the English ones that these answer |
 | `romanian_words.blood` | The Romanian words for all of it, each behind its English |
 | `romanian_times.blood`, `romanian_days.blood`, `romanian_sums.blood`, `romanian_doing.blood` | How Romanian says timers and alarms; days and places; sums, units and money; what to do and to find |
+| `spoken.blood`, `spoken_times.blood`, `spoken_sums.blood` | Questions typed in German, French and Spanish: the sentences of a language and what stands in their gaps; numbers, times and days; sums, units and money |
+| `german.blood`, `french.blood`, `spanish.blood` | The words and sentences of each, behind the English ones. Another language is another such file |
 | `wording.blood` | Texts turned into others while they are typed: `uppercase hello` |
 | `machine.blood` | What it tells about this computer: address, battery, storage, memory |
 | `sites.blood` | Searching one website: `youtube cats` |

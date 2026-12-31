@@ -56,7 +56,7 @@ priv fn app_to_quit(s: State) -> str {
 }
 
 priv fn example_row(s: State, e: (str, str, str, str)) -> ResultItem {
-    let text = chinese_example(e.2, s.tongue.code) ?? e.2.clone()
+    let text = own_example(e.2, s.tongue.code)
     ResultItem { kind: .Command, title: text.clone(), note: e.3.clone(), payload: e.1.clone(), action: .Look { mode: .All, text }, section: e.0.clone() }
 }
 

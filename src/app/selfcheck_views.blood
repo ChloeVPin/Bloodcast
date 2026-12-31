@@ -120,7 +120,7 @@ fn check_questions(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.
             post_key(p.sh, 13)
         }
         71 => {
-            expect(mut c, "a snippet asks what to fill in", is_asking(s) && field_hint(s) == "Meeting: who (1 of 3)" && c.dropped == 3u64)
+            expect(mut c, "a snippet asks what to fill in", is_asking(s) && field_hint(s) == "Meeting: who (${s.tongue.say("1 of 3")})" && c.dropped == 3u64)
             post_text(p.sh, "Ann")
             post_key(p.sh, 13)
         }

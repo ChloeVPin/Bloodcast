@@ -101,7 +101,13 @@ If you have more than one keyboard layout on a Mac, General can switch to a Lati
 
 Bloodcast speaks the language of your computer. Settings, General has the others. A computer translated them, and [you can correct them](../CONTRIBUTING.md#translations).
 
-Questions are typed in English, whatever the language. In Chinese the common ones work too:
+Questions can always be typed in English. In German, French, Spanish and Romanian you can ask in your own words as well, with or without accents, also when Bloodcast is in English and yours is another language of your computer:
+
+- **German:** `Wecker um halb acht`, `Erinnere mich morgen um 9 an Mama`, `100 Euro in Dollar`, `WLAN aus`
+- **French:** `Rappelle-moi demain à 9h d'appeler maman`, `Combien de jours avant Noël`, `Quelle heure est-il à Tokyo`
+- **Spanish:** `Temporizador hora y media`, `Cuántos días faltan para Navidad`, `20% de 350`, `Apaga el wifi`
+
+In Chinese the common ones work too:
 
 - **Timers and reminders:** `倒计时10分钟`, `闹钟7点`, `下午5点提醒我开会`
 - **Amounts:** `10公里等于多少英里`, `100美元换成人民币`, `200的15%`, `80打八折`

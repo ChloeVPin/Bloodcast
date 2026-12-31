@@ -161,7 +161,7 @@ priv fn setup_tries(mut v: ui.View<Msg>, s: State, base: Ground, ink: ui.Color) 
     v.col("tries", ui.Box { w: .Fixed { pt: 320.0 }, h: .Hug, gap: 8.0 }) { mut v =>
         for i in 0..SETUP_TRIES.len() {
             v.row("try_$i", ui.Box { w: .Fill, h: .Fixed { pt: 46.0 }, align: .Center, gap: 12.0, style: v.style(ui.Style { pad: ui.Insets.xy(16.0, 0.0), ..pill(wash(base, 0.034, 0.05), wash(base, 0.080, 0.10), wash(base, 0.130, 0.16), 23.0) }) }) { mut v =>
-                let text = chinese_example(SETUP_TRIES[i].1, s.tongue.code) ?? SETUP_TRIES[i].1.clone()
+                let text = own_example(SETUP_TRIES[i].1, s.tongue.code)
                 v.on_click(.Setup(.Try(text.clone())))
                 v.describe(0u8, text)
                 icon(mut v, s, "ic", glyph_row(SETUP_TRIES[i].0), ui.StyleId.none())
