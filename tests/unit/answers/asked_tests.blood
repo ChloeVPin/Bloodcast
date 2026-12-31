@@ -3,7 +3,7 @@ namespace bloodcast
 
 test "a price without the tax that is in it" {
     assert wrong_replies([("119 - 19% vat", "100 | Tax 19"), ("119 minus 19% vat", "100 | Tax 19"), ("119 less 19% vat", "100 | Tax 19"), ("119 incl 19%", "100 | Tax 19"), ("119 incl. 19% vat", "100 | Tax 19"), ("119 without 19%", "100 | Tax 19"), ("119 excluding 19% vat", "100 | Tax 19"), ("vat 19% in 119", "100 | Tax 19"), ("19% vat in 119", "100 | Tax 19")
-        ("remove 19% vat from 119", "100 | Tax 19"), ("€119 incl 19% vat", "€100 | Tax €19"), ("119 eur - 19% vat", "€100 | Tax €19"), ("119 with 19% vat included", "100 | Tax 19"), ("119 incl 19% tax", "100 | Tax 19"), ("$$54 including 8% tax", "$$50 | Tax $$4")]) == ""
+        ("remove 19% vat from 119", "100 | Tax 19"), ("€119 incl 19% vat", "€100 | Tax €19"), ("119 eur - 19% vat", "€100 | Tax €19"), ("119 with 19% vat included", "100 | Tax 19"), ("119 incl 19% tax", "100 | Tax 19"), ("119 includes 19% vat", "100 | Tax 19"), ("119 includes vat 19%", "100 | Tax 19"), ("$$54 including 8% tax", "$$50 | Tax $$4")]) == ""
     // A tax can come out of what is earned too, and a tip is taken off by nobody.
     for q in ["100 - 10% tax", "100 - 10% tip", "119 -", "remove 19%"] { assert "$q ${reply_to(q)}" == "$q none" }
     assert wrong_replies([("119 - 19%", "96.39"), ("119 + 19% vat", "141.61 | Tax 22.61"), ("vat 19% of 100", "19 | Total 119"), ("$$80 less 20% discount", "$$64 | You save $$16"), ("$$100 with 8% tax and 20% tip", "$$128 | Tax $$8 · Tip $$20")]) == ""

@@ -225,7 +225,7 @@ priv fn tax_inside(mut r: Reader) -> Option<Answer> {
     r.at = start
     let whole = r.amount()?
     let less = r.any("less|minus|-")
-    let within = !less && r.any("including|incl .|incl|inclusive of|without|excluding|excl .|excl|net of|before")
+    let within = !less && r.any("including|incl .|incl|inclusive of|includes|include|without|excluding|excl .|excl|net of|before")
     let _ = r.any("with|and|,")
     // `less vat of 19%`
     let what = r.extra()
