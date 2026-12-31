@@ -8,6 +8,15 @@ test "numbers change their base" {
     assert based("0xff + 1 in hex") == "0x100" && based("1/3 as a decimal") == "0.3333333333" && based("2026 in roman numerals") == "MMXXVI"
 }
 
+test "negative decimal numbers are not read as hex" {
+    assert based("-16 to decimal") == "-16"
+    assert based("-16 to binary") == "-0b1 0000"
+    assert based("-16 to base 10") == "-16"
+    assert based("-12 to base 3") == "-110"
+    assert based("-0b101 to decimal") == "-5"
+    assert based("-0xf to decimal") == "-15"
+}
+
 test "long numbers keep all their digits" {
     assert based("0xffffffffffffffff to decimal") == "18,446,744,073,709,551,615" && based("0xffffffffffffffff") == "18,446,744,073,709,551,615"
     assert based("18446744073709551615 to hex") == "0xFFFFFFFFFFFFFFFF"

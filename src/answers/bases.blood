@@ -101,11 +101,11 @@ pub fn ask_base(query: str) -> Option<Answer> {
             if among(target, "a fraction|fraction") { return as_fraction(mixed_numbers(q[0u64..at].trim())) }
             let .Some(base) = base_named(target) else { continue }
             let number = plain_numbers(mixed_numbers(q[0u64..at].trim()))
-            let letters = digits_in(number, 16u32) is .Some(_) && !all_digits(number)
+            let letters = digits_in(number, 16u32) is .Some(_) && !all_digits(number) && !is_number(number)
             // 1 3/4 as decimal
             if base == 10u32 && is_amount(number) && number != q[0u64..at].trim() && number.contains(".") { return .Some(Answer { text: number }) }
             // ff, but not feb to dec, and 1e5 is a number of its own
-            if letters && base != 16u32 && !number.starts_with("0") && from_roman(number) is .None && (with_digit(number) || number.len() > 5u64 || eq_ci(target, "decimal")) && !(is_digit(number.byte(0u64)) && is_digit(number.byte(number.len() - 1u64)) && all_digits(number.replace("e", ""))) { return base_answer("$number hex", base) }
+            if letters && base != 16u32 && !number.starts_with("0") && !number.starts_with("-0") && from_roman(number) is .None && (with_digit(number) || number.len() > 5u64 || eq_ci(target, "decimal")) && !(is_digit(number.byte(0u64)) && is_digit(number.byte(number.len() - 1u64)) && all_digits(number.replace("e", ""))) { return base_answer("$number hex", base) }
             return base_answer(if is_amount(number) { number.replace(",", "") } else { number }, base)
         }
     }
