@@ -222,6 +222,13 @@ test "notes in any script can be added to and have links in their lists" {
     assert boxes_in("- [Übersicht](https://a.example)\n- [链接](https://a.example)\n- [é] x y\n- [ ] ü").len() == 1u64
 }
 
+test "a damaged box line is left as it is instead of trapping" {
+    for line in ["- [é", "é[é", "[é]", "- [é] x", "a[é"] {
+        assert ticked("$line\n", line, 0u64) is .None
+    }
+    assert ticked("- [ ] é\n", "- [ ] é", 0u64) == .Some("- [x] é\n")
+}
+
 test "of two boxes that say the same the one that was chosen is ticked" {
     let week = "Monday\n- [ ] Run\nTuesday\n- [ ] Run\n"
     assert ticked(week, "- [ ] Run", 1u64) == .Some("Monday\n- [ ] Run\nTuesday\n- [x] Run\n") && ticked(week, "- [ ] Run", 2u64) is .None

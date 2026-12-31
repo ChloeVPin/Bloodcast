@@ -276,6 +276,7 @@ pub fn ticked(text: str, line: str, nth: u64) -> Option<str> {
     let lines = text.split("\n")
     // A line can end as on Windows.
     let whole = lines[at].clone()
+    if mark + 2u64 > whole.len() || !whole.is_char_boundary(mark + 1u64) || !whole.is_char_boundary(mark + 2u64) { return .None }
     lines[at] = "${whole[0u64..mark + 1u64]}${if whole[mark + 1u64..mark + 2u64] == " " { "x" } else { " " }}${whole[mark + 2u64..]}"
     .Some(std.text.join(lines, "\n"))
 }
