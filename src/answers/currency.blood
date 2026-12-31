@@ -422,7 +422,13 @@ fn settle_rates(mut s: State) needs { std.sys.Fs, std.sys.Env } {
     if !s.prefs.currency {
         let path = own_path(RATES_FILE)
         // Until it is gone, the next turn tries again.
-        if path.len() > 0u64 && (std.sys.Fs.exists(path) ?? false) { s.rates.settled = (try std.sys.Fs.remove(path)) is .Ok }
+        if path.len() > 0u64 {
+            let gone = true
+            for one in [path.clone(), "$path.half"] {
+                if (std.sys.Fs.exists(one) ?? false) && (try std.sys.Fs.remove(one)) is .Err { gone = false }
+            }
+            s.rates.settled = gone
+        }
         return
     }
     if load_own(RATES_FILE) is .Ready(text) {
