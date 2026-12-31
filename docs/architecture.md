@@ -80,7 +80,10 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `meaning.blood` | What a word means, from the entries of macOS or WordNet |
 | `recast.blood` | Paste As: other letters, lines, JSON, encodings and colours |
 | `made.blood` | What is made up on request: passwords, identifiers, random numbers, dice and coins |
-| `units.blood` | Units, and which part of the calculator answers a query |
+| `units.blood` | Converting units, and which part of the calculator answers a query |
+| `unit_list.blood`, `unit_sums.blood` | The units with their names; reckoning with amounts: `3 m x 4 m x 20 cm`, `12 m2 / 3 m` |
+| `numbers.blood` | Numbers as countries write them: `1.500`, `1'200` |
+| `kitchen.blood` | Cups of flour and the like in grams |
 | `calc.blood`, `tips.blood`, `bases.blood` | Arithmetic; percentages, tips and bills; hex, binary and the like |
 | `drawing_scales.blood` | Lengths on a drawing and in reality, and angles in degrees |
 | `mixed.blood` | Mixed numbers: `3 1/2` and `3½` |

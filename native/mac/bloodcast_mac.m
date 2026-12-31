@@ -270,6 +270,7 @@ uint64_t bloodcast_date_words(const uint8_t *locale, size_t len, uint8_t *out, s
         [lines addObject:f.dateFormat];
         f.dateStyle = NSDateFormatterMediumStyle;
         [lines addObject:f.dateFormat];
+        [lines addObject:f.locale.decimalSeparator ?: @""];
         return bloodcast_put_text([lines componentsJoinedByString:@"\n"], out, cap);
     }
 }

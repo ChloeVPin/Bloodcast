@@ -147,7 +147,7 @@ priv fn said_aside(q: str) -> str { if answer(q, Moment {}) is .Some(_) { "answe
 test "how long something takes, and how fast it was" {
     assert replied("5 gb at 100 mbps") == "6 minutes 40 seconds · At 12.5 MB/s" && replied("download 5 GB at 100 Mbps") == replied("5 gb at 100 mbps") && replied("500 mb / 10 mbps") == "6 minutes 40 seconds · At 1.25 MB/s" && replied("10 mb at 1 gbps") == "0.08 seconds"
     assert replied("100 km at 50 km/h") == "2 hours" && replied("5 miles at 6 mph") == "50 minutes"
-    assert replied("10 km in 50 min") == "12 km/h · 5:00 minutes per km" && replied("5k in 25:30") == "-" && replied("5k in 25 min 30 s") == "11.76 km/h · 5:06 minutes per km" && replied("26.2 miles in 4 hours") == "6.55 mph · 9:10 minutes per mile" && replied("marathon in 4 hours") == "10.55 km/h · 5:41 minutes per km"
+    assert replied("10 km in 50 min") == "12 km/h · 5:00 minutes per km" && replied("5k in 25:30") == "11.76 km/h · 5:06 minutes per km" && replied("5k in 25 min 30 s") == "11.76 km/h · 5:06 minutes per km" && replied("26.2 miles in 4 hours") == "6.55 mph · 9:10 minutes per mile" && replied("marathon in 4 hours") == "10.55 km/h · 5:41 minutes per km"
     for q in ["4k at 60 fps", "5 at 6", "10 in 10", "dinner for 2 at 8", "5k in may", "10 m in 2 parts", "5 gb at 0 mbps", "marathon in berlin"] { assert replied(q) == "-" }
 }
 
@@ -196,7 +196,7 @@ test "amounts times, by and changed by a number" {
     ] { if right(c.0) != c.1 { said.push("${c.0} is ${right(c.0)}; ") } }
     assert said == ""
     // Sums that make no sense, what is no sum, and names.
-    for q in ["3 + 4 km", "4 / 2 m", "3.5 m / 0", "3.5 m *", "3 kg * 2 kg", "3 kg x 2 kg", "3 m x 2", "3 m x 2 kg", "5 m + 3", "20 c * 2", "100% of m", "((((((((((3 m) * 2", "iPhone 5 x 2", "5 m x", "3 m x 2 m x 4 m", "10% m"] {
+    for q in ["3 + 4 km", "4 / 2 m", "3.5 m / 0", "3.5 m *", "3 kg * 2 kg", "3 kg x 2 kg", "3 m x 2", "3 m x 2 kg", "5 m + 3", "20 c * 2", "100% of m", "((((((((((3 m) * 2", "iPhone 5 x 2", "5 m x", "10% m"] {
         if right(q) != "none" { said.push("$q is ${right(q)}; ") }
     }
     assert said == ""

@@ -31,7 +31,12 @@ pub struct DateStyle {
     pub month_first: bool = false
     /// 5 PM, and not 17:00.
     pub twelve: bool = false
+    /// 1.200,50 and not 1,200.50.
+    pub comma: bool = false
 }
+
+/// The style that the system tells of in `w`.
+pub fn style_in(w: DateWords) -> DateStyle { DateStyle { comma: w.decimal == ",", ..style_of(w.date, w.time) } }
 
 pub fn moment_of(s: State) -> Moment { Moment { now: s.now, offset: s.utc_offset, zone: s.zone.clone(), style: s.style } }
 
@@ -214,8 +219,10 @@ pub fn Reader.count(mut r: Reader) -> Option<f64> {
     if r.digits(0u64) is .None { return .None }
     let text = r.peek(0u64)
     r.at += 1
-    // Groups of three digits are thousands, anything else after a comma or a point is a fraction.
-    while text.len() < 13u64 && r.peek(0u64) == "," && r.is_tight(0u64) && r.is_tight(1u64) && r.peek(1u64).len() == 3u64 && r.digits(1u64) is .Some(_) {
+    // Groups of three digits are thousands, anything else after a comma or a point is a fraction. Thousands follow one to three
+    // digits that are not just a zero: 0,125 is an eighth.
+    let thousands = text.len() < 4u64 && text != "0"
+    while thousands && text.len() < 13u64 && r.peek(0u64) == "," && r.is_tight(0u64) && r.is_tight(1u64) && r.peek(1u64).len() == 3u64 && r.digits(1u64) is .Some(_) {
         text.push(r.peek(1u64))
         r.at += 2
     }

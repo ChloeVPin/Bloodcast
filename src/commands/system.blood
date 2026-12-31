@@ -141,7 +141,7 @@ pub fn awake_line(s: State) -> str {
 }
 
 /// Ask how the system writes times, before the first one is shown.
-fn learn_style(mut s: State) needs { Native } { if s.style is .None { if words_of("") is .Some(w) { s.style = .Some(style_of(w.date, w.time)) } } }
+fn learn_style(mut s: State) needs { Native } { if s.style is .None { if words_of("") is .Some(w) { s.style = .Some(style_in(w)) } } }
 
 /// Keep the computer awake until `until`, in seconds since 1970, with -1 until told otherwise, or with 0 no longer.
 fn stay_awake(mut s: State, until: i64) -> bool needs { Native } {

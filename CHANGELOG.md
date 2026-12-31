@@ -26,6 +26,12 @@
 - `2 weeks before 1 july` means the next July
 - New answers about days: working days in a month, quarters, `today + 30`, `born in 1990`, and many more holidays, also those by the moon
 - `what time is 9am in new york` tells your time too, and more cities are known
+- **Sums with any units.** `3 m x 4 m x 20 cm`, `12 m2 / 3 m`, `5 kN * 3 m` and `2 kW for 3 h` have an answer, with many more units for engineers, such as kNm, kN/m³, GPa and gpm
+- `1.500` is read the way your system writes numbers, for money too
+- Ranges are converted at both ends: `5-10 km in miles`
+- Tips, VAT and discounts work in every currency, and `tip $80` shows the usual three
+- Colors that let something through, hsv, slopes, pace, screen sizes, envelopes, and a cup of flour in grams
+- Some sums with units, ranges and mixed numbers gave a wrong answer
 
 ## 0.1.5
 

@@ -14,11 +14,13 @@ priv struct Sheet { wide: f64, high: f64, inches: bool = false }
 priv const SERIES: Vec<(str, f64, f64)> = [("a", 841.0, 1189.0), ("b", 1000.0, 1414.0), ("c", 917.0, 1297.0)]
 /// In inches.
 priv const AMERICAN: Vec<(str, f64, f64)> = [("letter|us letter", 8.5, 11.0), ("legal|us legal", 8.5, 14.0), ("tabloid", 11.0, 17.0), ("ledger", 17.0, 11.0), ("executive", 7.25, 10.5)]
+priv const ENVELOPES: Vec<(str, f64, f64)> = [("dl", 110.0, 220.0)]
 
 /// The sheet called `name`, and whether that can be nothing else: a letter is something else first.
 priv fn sheet_named(name: str) -> Option<(Sheet, bool)> {
     let n = lower_word(name.trim())
     for (names, wide, high) in AMERICAN { if n.len() > 0u64 && names.split("|").contains(n) { return .Some((Sheet { wide: wide * 0.0254, high: high * 0.0254, inches: true }, false)) } }
+    for (envelope, wide, high) in ENVELOPES { if n == envelope { return .Some((Sheet { wide: wide / 1000.0, high: high / 1000.0 }, false)) } }
     if n.len() < 2u64 || n.len() > 3u64 || !n.is_char_boundary(1u64) || !all_digits(n[1u64..]) { return .None }
     let folds = std.num.parse_u64(n[1u64..]) ?? 99u64
     if folds > 10u64 || (n.len() == 3u64 && folds < 10u64) { return .None }
@@ -41,7 +43,7 @@ priv fn without_paper(text: str) -> (str, bool) {
     let q = text.trim()
     let said = false
     for lead in ["paper size of ", "paper size ", "page size ", "size of ", "dimensions of ", "an ", "a "] { if q.len() > lead.len() && eq_ci(q[0u64..q.floor_char_boundary(lead.len())], lead) { q = q[lead.len()..].trim(); said = true } }
-    for tail in [" dimensions", " size", " sheet", " paper", " page", " format"] { if q.len() > tail.len() && q.is_char_boundary(q.len() - tail.len()) && eq_ci(q[q.len() - tail.len()..], tail) { q = q[0u64..q.len() - tail.len()].trim(); said = true } }
+    for tail in [" dimensions", " size", " sheet", " paper", " page", " format", " envelope"] { if q.len() > tail.len() && q.is_char_boundary(q.len() - tail.len()) && eq_ci(q[q.len() - tail.len()..], tail) { q = q[0u64..q.len() - tail.len()].trim(); said = true } }
     (q, said)
 }
 
@@ -58,7 +60,7 @@ priv fn length_named(name: str) -> Option<(str, f64)> {
 
 /// `a4 size`, `a3 in mm`, `letter paper`. With `sure`, only what can be nothing else: `a4` alone may be the name of a car.
 pub fn paper_size(query: str, sure: bool) -> Option<Answer> {
-    if query.len() > 60u64 || !(with_digit(query) || ["letter", "legal", "tabloid", "ledger", "executive"].any(|n| find_ci(n, query, 0u64) is .Some(_))) { return .None }
+    if query.len() > 60u64 || !(with_digit(query) || ["letter", "legal", "tabloid", "ledger", "executive", "dl "].any(|n| find_ci(n, query, 0u64) is .Some(_))) { return .None }
     let asked = unasked(query)
     let q = asked.trim()
     let into: Option<(str, f64)> = .None
@@ -67,9 +69,13 @@ pub fn paper_size(query: str, sure: bool) -> Option<Answer> {
         q = q[0u64..at].trim()
         break
     } } }
-    let (name, said) = without_paper(q)
-    let (s, plain_name) = sheet_named(name)?
-    if !said && (into is .None || !plain_name) && (sure || !plain_name) { return .None }
+    let across = without_words(q, "landscape")
+    let area = without_words(q, "area of|area")
+    let (name, said) = without_paper(across ?? without_words(q, "portrait") ?? area ?? q)
+    let (sheet, plain_name) = sheet_named(name)?
+    if area is .Some(_) && into is .None { return .Some(Answer { text: "${format_value(rounded(sheet.wide * sheet.high, 100000.0))} m²" }) }
+    let s = if across is .Some(_) { Sheet { wide: sheet.high, high: sheet.wide, ..sheet } } else { sheet }
+    if !said && across is .None && into is .None && (sure || !plain_name) { return .None }
     let mm = both_in(s, 0.001, "mm")
     let inches = both_in(s, 0.0254, "in")
     let (text, note) = if into is .Some(u) { (both_in(s, u.1, u.0), if u.0 == "in" { mm } else { inches }) } else if s.inches { (inches, mm) } else { (mm, inches) }
@@ -103,6 +109,8 @@ priv fn sizes_in(text: str) -> Option<(Vec<f64>, bool)> {
     if parts.len() > 2u64 { return .None }
     let last = parts[parts.len() - 1u64].clone()
     let unit = last[number_end(last, 0u64)..].trim()
+    // 4x6 is a print in inches.
+    if unit.len() == 0u64 && parts.len() == 2u64 && parts.all(|p| side(p) is .Some(_)) { unit = "in" }
     let dots = unit == "p"
     if unit.len() == 0u64 { return .None }
     let out: Vec<f64> = []

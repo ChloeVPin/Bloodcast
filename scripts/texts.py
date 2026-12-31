@@ -53,7 +53,7 @@ RULES = {
 
 # Files without a text that anyone sees, and definitions that hold what is typed, looked for or written to a file.
 NOT_THESE = {"emoji_data.blood", "chinese.blood", "romanian.blood", "zone_rules.blood", "selfcheck.blood", "selfcheck_views.blood", "selfcheck_trash.blood", "selfcheck_filter.blood", "selfcheck_extension.blood", "selfcheck_market.blood", "selfcheck_align.blood", "selfcheck_account.blood", "selfcheck_abilities.blood", "selfcheck_events.blood", "selfcheck_handing.blood", "package.blood", "zones.blood", "zone_words.blood", "words.blood", "wording.blood",
-    "habits.blood", "past.blood", "search.blood", "apple.blood:LIST_SHORTCUTS", "meaning.blood:SPEECH_PARTS", "native.blood"}
+    "unit_list.blood", "habits.blood", "past.blood", "search.blood", "apple.blood:LIST_SHORTCUTS", "meaning.blood:SPEECH_PARTS", "native.blood"}
 SKIP = re.compile(r"""(?x)^(
     account.blood:(token_ask|\w+_request) |
     actions.blood:open_name | backups.blood:ask_line | exports.blood:(EXPORT_NAME|README_NAME|BOX_NAME|snippet_list|link_list|setup_text) | import_page.blood:FROM_[AB] | asking.blood:(conclude|command_template|asked_for) | bases.blood:(?!base_answer).* |
@@ -67,10 +67,10 @@ SKIP = re.compile(r"""(?x)^(
     recast.blood:Recast.of | results.blood:(command_words|defined_word) | scripts.blood:(new_script|runner_of|told_at_top|read_script) | shell.blood:(?!.*(row|label|hint)).* |
     settings.blood:(REPO_URL|GUIDE_URL|page_symbol|page_color|pane_event) | changes.blood:(settings_lines|put_bubble|note_step|first_lines|written_at|follow_file_by_hand|says_otherwise) | stage.blood:(LOOK_WORD|copy_rows|place_rows|is_side_by_side) | sites.blood:(LANGUAGES|SITES|PRODUCTS) | sources.blood:(COMMANDS|WELCOME|default_commands|welcome_snippet|ACTION_WORDS|TOPS) |
     sources_mac.blood:(PANE_WORDS|APP_WORDS|name_known|mac_apps) | sources_linux.blood:.* | opening.blood:KNOWN_APPS | ssh.blood:(?!.*row).* | system_linux.blood:(?!linux_system).* | timers.blood:(LIKE_TIMERS|KEPT_WATCH) |
-    tongue.blood:.* | undo.blood:(HALF_FILE|put_below) | main.blood:XXX )$""")
+    tongue.blood:.* | unit_sums.blood:(kinds|NOT_METRIC) | undo.blood:(HALF_FILE|put_below) | main.blood:XXX )$""")
 # Words that look like a text and are a name, a key or a command.
 NAMES = re.compile(r"""(?x)^( Bloodcast | GitHub | Google | Google\ Chrome | Chrome | Firefox | Safari | Finder | AirDrop | Game\ Center | CPU | macOS | VPN | Wi-Fi | RAYCFG | EUR | USD | JetBrains |
-    (?!AI$)[A-Z0-9_]+ | (?s:.*\|.*) | \{argument.* | Window\ Snap.* | Bloodcast,\ .* | (Power|Login)[A-Z]\w+ | \w+Settings | (UK|Display)\S*\ .* | [KMGT]i?[Bb](it|ps)? | [KMGT]?(Bps|bps|Wh|Hz|Pa) | \{1\}\ to\ (usd|eur) | Apps\ Programs | Images\ Photos | Localization | UsersGroups | StartupDisk | Siri | DisplaysExt | LockScreen | DateAndTime\ .* | Cal | Mac | Tesseract | PNG | SSH | Ctrl | Alt | Super | VS\ Code | .*\ before\ import.* | (?!\{1\}\ in\ |\S+\ is\ damaged)\S*\.(tsv|txt|md|xml|vscdb|json|jsonlz4|code-workspace|app|extension|desktop)(\ .*)? | [\w./~-]*/[\w./~${}\ -]* | [A-Z]\w+Extension | \w+://.* | com\.\S+ | x-apple.* | [a-z_]+:.* |
+    (?!AI$)[A-Z0-9_]+ | (?s:.*\|.*) | \{argument.* | Window\ Snap.* | Bloodcast,\ .* | (Power|Login)[A-Z]\w+ | \w+Settings | (UK|Display)\S*\ .* | [KMGT]i?[Bb](it|ps)? | [KMGT]?(Bps|bps|Wh|Hz|Pa) | \{1\}\ to\ (usd|eur) | Apps\ Programs | Images\ Photos | Localization | UsersGroups | StartupDisk | Siri | DisplaysExt | LockScreen | DateAndTime\ .* | Cal | Mac | Tesseract | PNG | SSH | \{1\}\ MP | Ctrl | Alt | Super | VS\ Code | .*\ before\ import.* | (?!\{1\}\ in\ |\S+\ is\ damaged)\S*\.(tsv|txt|md|xml|vscdb|json|jsonlz4|code-workspace|app|extension|desktop)(\ .*)? | [\w./~-]*/[\w./~${}\ -]* | [A-Z]\w+Extension | \w+://.* | com\.\S+ | x-apple.* | [a-z_]+:.* |
     macOS\ refused | Bloodcast\ \{1\} | (Guernsey|Isle\ of\ Man|Jersey)\ Pound | IntelliJ.* | VS\ Code.* | Profile | Default\ Bookmarks | EEEE | [dMyHhm:,\ .]+ )$""")
 # Small letters that are shown all the same.
 SMALL = {"import-undo.json is damaged. Move it out of {1} to import again", "just now", "today", "tomorrow", "yesterday", "in {1}", "{1} ago", "{1} left", "the app in front", ", ticked", "answer", "less than a minute left", "{1} each", "no change", "once this week",

@@ -31,7 +31,7 @@ test "mixed numbers" {
 test "sheets of paper" {
     assert wrong_replies([("a4 size", "210 × 297 mm | 8.27 × 11.69 in"), ("a4", "210 × 297 mm | 8.27 × 11.69 in"), ("a3 in mm", "297 × 420 mm | 11.69 × 16.54 in"), ("a4 in inches", "8.27 × 11.69 in | 210 × 297 mm"), ("letter size", "8.5 × 11 in | 215.9 × 279.4 mm"), ("legal paper", "8.5 × 14 in | 215.9 × 355.6 mm"), ("tabloid size", "11 × 17 in | 279.4 × 431.8 mm")
         ("size of a0", "841 × 1189 mm | 33.11 × 46.81 in"), ("a6 paper", "105 × 148 mm | 4.13 × 5.83 in"), ("b5 size", "176 × 250 mm | 6.93 × 9.84 in"), ("c5 size", "162 × 229 mm | 6.38 × 9.02 in"), ("A10 size", "26 × 37 mm | 1.02 × 1.46 in"), ("a4 in cm", "21 × 29.7 cm | 8.27 × 11.69 in")]) == ""
-    for q in ["letter", "legal", "a", "a11 size", "a44", "size", "letter in word", "legal in mm", "d4 size", "a4 paper.pdf", "ledger", "a4 to b5"] { assert "$q ${reply_to(q)}" == "$q none" }
+    for q in ["letter", "legal", "a", "a11 size", "a44", "size", "letter in word", "d4 size", "a4 paper.pdf", "ledger", "a4 to b5"] { assert "$q ${reply_to(q)}" == "$q none" }
     assert answer("a4", in_bucharest()) is .None
 }
 

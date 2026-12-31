@@ -373,7 +373,11 @@ pub fn color_row(typed: str, score: i64) -> Option<ResultItem> {
             let rest = text[11u64..].trim()
             text = "${if color_in(rest) is .None { "${f.0} " } else { "" }}$rest to ${g.0}"
         }
-        if text.starts_with("${f.0} ") && color_in(text[4u64..].trim()) is .Some(_) { text = "${text[4u64..].trim()} to ${f.0}" }
+        if text.starts_with("${f.0} ") && color_in(text[4u64..].trim()) is .Some(_) {
+            // `hex #ff8800` only says what it is.
+            let rest = text[4u64..].trim()
+            text = if rest.starts_with(if f.0 == "hex" { "#" } else { f.0.clone() }) { rest } else { "$rest to ${f.0}" }
+        }
     }
     for link in [" into", " to", " in", " as"] {
         let .Some(at) = (try text.find(link)).ok() else { continue }
@@ -386,12 +390,16 @@ pub fn color_row(typed: str, score: i64) -> Option<ResultItem> {
         text = text[0u64..at].trim()
         break
     }
+    // 255, 0, 0 to hex, and 0xff8800 to rgb
+    if into is .Some(_) && three_shades(text) { text = "rgb($text)" }
+    if into is .Some(_) && text.len() == 8u64 && text.starts_with("0x") { text = "#${text[2u64..]}" }
     if text.starts_with("rgb ") || text.starts_with("hsl ") { text = "${text[0u64..3u64]}(${text[4u64..]})" }
     // Nobody types the last parenthesis before looking.
     if text.contains("(") && !text.contains(")") { text.push(")") }
     // Many tools copy a color without its sign. Words such as `facade` and numbers are something else.
     if text.len() == 6u64 && has_digit(text) && !all_digits(text) { text = "#$text" }
-    let .Some(c) = color_in(text) else { return .None }
+    if seen_through(text) is .Some((c, clear)) { return clear_row(c, clear, text.starts_with("#"), into, score) }
+    let .Some(c) = color_in(hsv_as_hex(text) ?? text) else { return .None }
     let from = if text.starts_with("#") { Recast.Hex } else if text.starts_with("hsl") { Recast.Hsl } else { Recast.Rgb }
     let to = into ?? (if from is .Hex { Recast.Rgb } else { Recast.Hex })
     let title = Recast.of(to, hex_text(c)) ?? hex_text(c)
@@ -399,6 +407,58 @@ pub fn color_row(typed: str, score: i64) -> Option<ResultItem> {
     let note = ""
     for f in forms { if note.len() == 0u64 && f.1 != to && f.1 != from { note = Recast.of(f.1, hex_text(c)) ?? hex_text(c) } }
     .Some(ResultItem { kind: .Calculator, title: title.clone(), note, payload: "equals", action: .Copy(title), score, section: "Answer" })
+}
+
+/// Whether `text` is `255, 0, 0`.
+priv fn three_shades(text: str) -> bool {
+    let parts: Vec<str> = [p.clone() for p in text.replace(",", " ").split(" ") if p.len() > 0u64]
+    parts.len() == 3u64 && parts.all(|p| all_digits(p) && (std.num.parse_u64(p) ?? 256u64) < 256u64)
+}
+
+/// `hsv(0, 100, 100)` as a colour that others read.
+priv fn hsv_as_hex(text: str) -> Option<str> {
+    if !(text.starts_with("hsv(") || text.starts_with("hsb(")) || !text.ends_with(")") { return .None }
+    let parts: Vec<f64> = []
+    for p in text[4u64..text.len() - 1u64].clone().replace(",", " ").replace("%", "").replace("°", "").split(" ") { if p.len() > 0u64 { parts.push(std.num.parse_f64(p) ?? return .None) } }
+    if parts.len() != 3u64 || parts[0] < 0.0 || parts[0] > 360.0 || parts[1] < 0.0 || parts[1] > 100.0 || parts[2] < 0.0 || parts[2] > 100.0 { return .None }
+    let out: u32 = 0
+    for n in [5.0f64, 3.0, 1.0] {
+        let k = n + parts[0] / 60.0
+        while k >= 6.0 { k -= 6.0 }
+        let least = std.f64.max(0.0, std.f64.min(std.f64.min(k, 4.0 - k), 1.0))
+        out = out * 256u32 + (parts[2] / 100.0 * (1.0 - parts[1] / 100.0 * least) * 255.0 + 0.5).to_u32()
+    }
+    .Some(hex_text(out))
+}
+
+/// A colour that lets something through, and how much of it is there from 0 to 1: `#ff880080`, `#f008`, `rgba(255, 0, 0, .5)`.
+priv fn seen_through(text: str) -> Option<(u32, f64)> {
+    if text.starts_with("#") {
+        let long = text.clone()
+        if text.len() == 5u64 && text.is_char_boundary(4u64) {
+            long = "#"
+            for i in 1u64..5u64 { if text.byte(i) > 127u8 { return .None } else { long.push("${text[i..i + 1u64]}${text[i..i + 1u64]}") } }
+        }
+        if long.len() != 9u64 || !long.is_char_boundary(7u64) { return .None }
+        let part = digits_in(long[7u64..], 16u32)?.to_u64_checked() ?? return .None
+        return if part == 255u64 { .None } else { .Some((hex_color(long[0u64..7u64])?, part.to_f64() / 255.0)) }
+    }
+    let cut = 0u64
+    for i in 0..text.len() { if text.byte(i) == 44u8 || text.byte(i) == 47u8 { cut = i } }
+    if cut == 0u64 || !text.ends_with(")") { return .None }
+    let c = color_in("${text[0u64..cut]})")?
+    let last = text[cut + 1u64..text.len() - 1u64].trim()
+    let part = std.num.parse_f64(without_end(last, "%")) ?? return .None
+    if last.ends_with("%") { part /= 100.0 }
+    if part >= 0.0 && part < 1.0 { .Some((c, part)) } else { .None }
+}
+
+priv fn clear_row(c: u32, clear: f64, from_hex: bool, into: Option<Recast>, score: i64) -> Option<ResultItem> {
+    let to = into ?? (if from_hex { Recast.Rgb } else { Recast.Hex })
+    let solid = Recast.of(to, hex_text(c)) ?? hex_text(c)
+    let part = format_value(std.f64.round(clear * 100.0) / 100.0)
+    let title = if solid.starts_with("#") { "$solid${hex_text((clear * 255.0 + 0.5).to_u32())[5u64..]}" } else { "${solid[0u64..3u64]}a${solid[3u64..solid.len() - 1u64]}, $part)" }
+    .Some(ResultItem { kind: .Calculator, title: title.clone(), note: share_text(std.f64.round(clear * 100.0) / 100.0), payload: "equals", action: .Copy(title), score, section: "Answer" })
 }
 
 priv fn has_digit(text: str) -> bool {

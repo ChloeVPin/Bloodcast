@@ -14,18 +14,53 @@ priv fn Reader.currency(mut r: Reader) -> str {
     ""
 }
 
-/// Read `$45`, `45 €` or `45`.
+/// Read `$45`, `45 €`, `45 lei`, `chf 45` or `45`.
 priv fn Reader.amount(mut r: Reader) -> Option<Amount> {
     let start = r.at
     let sign = r.currency()
+    if sign.len() == 0u64 && r.digits(0u64) is .None { if r.money_code() is .Some(c) { if c.1 { sign = money_mark(c.0) } } }
     if r.digits(0u64) is .Some(_) { if r.count() is .Some(value) {
         if sign.len() == 0u64 { sign = r.currency() }
-        if sign.len() == 0u64 && r.any("dollars|bucks|usd") { sign = "$" }
-        if sign.len() == 0u64 && r.any("euros|euro|eur") { sign = "€" }
+        let word = r.peek(0u64)
+        if sign.len() == 0u64 { if r.money_code() is .Some(c) {
+            // 45 all, 5 top
+            if c.1 || !eq_ci(word, c.0) { sign = money_mark(c.0) } else { r.at -= 1u64 }
+        } }
         return .Some(Amount { value, sign })
     } }
     r.at = start
     .None
+}
+
+/// The sign of a currency, or its code where it has none.
+priv fn money_mark(code: str) -> str {
+    let signs = MONEY_SIGNS.split(" ")
+    if signs.find_index(|x| x == code) is .Some(i) { signs[i + 1u64].clone() } else { code.clone() }
+}
+
+/// Read an amount, or a sum of some: `50 + 30`, `3 * 19.99`. What is added in percent is no part of it.
+priv fn Reader.total(mut r: Reader) -> Option<Amount> {
+    let first = r.amount()?
+    let sum = every_digit(first.value)
+    let sign = first.sign.clone()
+    loop {
+        let back = r.at
+        let mark = r.peek(0u64)
+        if !among(mark, "+|-|*|x") { break }
+        r.at += 1
+        if r.percent() is .Some(_) {
+            r.at = back
+            break
+        }
+        let .Some(next) = r.amount() else {
+            r.at = back
+            break
+        }
+        if next.sign.len() > 0u64 && sign.len() > 0u64 && next.sign != sign { return .None }
+        if sign.len() == 0u64 { sign = next.sign.clone() }
+        sum = "$sum ${mark.replace("x", "*")} ${every_digit(next.value)}"
+    }
+    .Some(Amount { value: (try evaluate(sum)).ok()?, sign })
 }
 
 /// Read `20%` or `20 percent`, as 0.2.
@@ -40,6 +75,7 @@ priv fn Reader.percent(mut r: Reader) -> Option<f64> {
 priv fn money(v: f64, sign: str) -> str { if sign.len() == 0u64 { grouped(format_value(tidy(v))) } else { cents_text(v, sign) } }
 
 priv fn cents_text(v: f64, sign: str) -> str {
+    if is_code(sign) { return sum_text(v, sign) }
     let cents = std.f64.round(std.f64.abs(v) * 100.0 + 1.0e-7)
     let text = ""
     // Yen have no smaller coins.
@@ -125,7 +161,7 @@ priv fn read_bill(mut r: Reader) -> Option<Bill> {
     r.at = start
     // $45 with 20% tip split 3 ways, split $120 by 4
     let split = r.any("split a|split|divide")
-    let .Some(base) = r.amount() else { return .None }
+    let .Some(base) = r.total() else { return .None }
     let _ = r.any("bill|dinner|check|meal")
     let bill = Bill { base }
     if split && r.done() { return .None }
@@ -151,7 +187,7 @@ priv fn Reader.rest_of(mut r: Reader, move b: Bill, split: bool) -> Option<Bill>
             let .Some(what) = r.extra() else { return .None }
             if less && !(what is .Off) { return .None }
             bill.take(what, share)
-        } else if joined {
+        } else if joined || among(r.peek(0u64), "tip|vat|gst|mwst|tva|iva") {
             let .Some(what) = r.extra() else { return .None }
             if less && !(what is .Off) { return .None }
             let _ = r.any("of")
@@ -171,6 +207,16 @@ priv fn tax_inside(mut r: Reader) -> Option<Answer> {
     let named = r.extra()
     let share = r.percent()
     if share is .Some(_) && named is .None { named = r.extra() }
+    if share is .None && !removes && named is .Some(.Vat) && r.any("included in|inside|in") {
+        // The tax itself: `vat in 119 at 19%`
+        let whole = r.amount()?
+        let _ = r.any("at|with|,")
+        let part = r.percent()?
+        if !r.done() || part <= 0.0 { return .None }
+        let net = whole.value / (1.0 + part)
+        let text = cents_text(whole.value - net, whole.sign)
+        return .Some(paid(text, "${cents_text(net, whole.sign)} + ${share_text(part)}", text))
+    }
     if share is .Some(part) && named is .Some(what) {
         if !r.any(if removes { "from|off|out of" } else { "included in|inside|in" }) || !(what is .Vat || what is .Tax) { return .None }
         let whole = r.amount()?
@@ -191,10 +237,15 @@ priv fn tax_inside(mut r: Reader) -> Option<Answer> {
     without_share(whole, part, what is .Some(.Tip))
 }
 
-/// `remove 19% from 119` can be a discount, or the tax that is in the price already. Both are told, each with what it is.
+/// `remove 19% from 119` can be a discount, or the tax that is in the price already. Both are told, each with what it is, and
+/// `tip 80` has the usual ones.
 pub fn both_shares(query: str) -> Vec<Answer> {
     let r = read(query)
     let _ = r.any("what is|whats|how much is|calculate")
+    if r.any("tip on|tip for|tip") {
+        let .Some(bill) = r.amount() else { return [] }
+        return if r.done() { [tip_of(bill, share) for share in [0.1f64, 0.15, 0.2]] } else { [] }
+    }
     if !r.any("remove|take off|take out|take|deduct|subtract") { return [] }
     let _ = r.phrase("the")
     let .Some(part) = r.percent() else { return [] }
@@ -210,6 +261,11 @@ pub fn both_shares(query: str) -> Vec<Answer> {
         paid(off, std.text.join(["If $share is a discount", "You save ${cents_text(whole.value - less, sign)}"], " · "), off)
         paid(before, std.text.join(["If $share is tax already in the price", "Tax ${cents_text(whole.value - net, sign)}"], " · "), before)
     ]
+}
+
+priv fn tip_of(bill: Amount, share: f64) -> Answer {
+    let text = cents_text(bill.value * share, bill.sign)
+    paid(text, std.text.join([share_text(share), "Total ${cents_text(bill.value * (1.0 + share), bill.sign)}"], " · "), text)
 }
 
 priv fn without_share(whole: Amount, part: f64, tip: bool) -> Option<Answer> {
@@ -355,6 +411,8 @@ pub fn money_sum(query: str) -> Option<Answer> {
     if found.len() == 0u64 { return .None }
     let rest = query.replace(found, "")
     let times = (query.len() - rest.len()) / found.len()
+    // $5-10
+    if times == 1u64 && range_ends(plain_marks(rest).trim()) is .Some(_) { return .None }
     let .Some(v) = sum_of(rest) else { return .None }
     // Money divided by money is no money.
     if times > 1u64 && rest.contains("/") && !rest.contains("+") && !rest.contains("-") { return .Some(Answer { text: grouped(format_value(tidy(v))), copy: format_value(tidy(v)) }) }
@@ -371,8 +429,8 @@ pub fn tell_share(mut r: Reader) -> Option<Answer> {
 }
 
 /// Answer a question about a bill, a discount or a percentage.
-pub fn ask_shares(mut r: Reader) -> Option<Answer> {
-    r.at = 0
+pub fn ask_shares(query: str) -> Option<Answer> {
+    let r = read(plain_numbers(query))
     let net = tax_inside(mut r)
     if net is .Some(_) { return net }
     r.at = 0

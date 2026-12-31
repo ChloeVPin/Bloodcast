@@ -34,6 +34,8 @@ pub struct Exchange {
     pub amount: f64
     pub from: str
     pub to: str
+    /// The other end of a range such as `5-10 eur`.
+    pub until: Option<f64> = .None
 }
 
 /// The code of a currency and its name, then what people write for it, in the words that `read` makes. After a `*` come
@@ -204,8 +206,9 @@ priv const WHOLE_MONEY: str = "JPY KRW ISK IDR HUF BIF CLP DJF GNF KMF PYG RWF U
 priv const FINE_MONEY: str = "BHD JOD KWD LYD OMR TND"
 
 /// Read a currency. The second is whether its name means nothing else.
-priv fn Reader.money_code(mut r: Reader) -> Option<(str, bool)> {
-    if r.done() { return .None }
+pub fn Reader.money_code(mut r: Reader) -> Option<(str, bool)> {
+    // Most words are in no name of a currency, and to look through them all takes longer.
+    if r.done() || find_ci(r.peek(0u64), MONEY_NAMES, 0u64) is .None { return .None }
     let start = r.at
     let best: Option<(str, bool)> = .None
     let end = start
@@ -237,6 +240,7 @@ priv fn Reader.money(mut r: Reader) -> Option<(f64, str)> {
 
 /// Read a question such as `100 usd to eur`, `$5k in yen` or `how many euros are 20 pounds`.
 pub fn asked_money(query: str) -> Option<Exchange> {
+    if ranged_money(unasked(plain_marks(query))) is .Some(x) { return .Some(x) }
     let r = read(unasked(query))
     if r.tokens.len() < 2u64 { return .None }
     if r.any("how many|how much") {
@@ -256,6 +260,17 @@ pub fn asked_money(query: str) -> Option<Exchange> {
         if from.1 { if r.money_code() is .Some(to) { if to.1 && r.done() { return exchange(1.0, from.0, to.0) } } }
     }
     counted_money(unasked(query))
+}
+
+/// `5-10 eur in usd`, `$5-10 in eur`
+priv fn ranged_money(q: str) -> Option<Exchange> {
+    let from: u64 = 0
+    while from < q.len() && !is_digit(q.byte(from)) { from += 1 }
+    if from > 4u64 { return .None }
+    let (low, high) = range_ends(q[from..])?
+    let a = asked_money("${q[0u64..from]}$low")?
+    let b = asked_money("${q[0u64..from]}$high")?
+    .Some(Exchange { until: .Some(b.amount), ..a })
 }
 
 /// The same for an amount that is a sum, such as `$20 + 15% in eur` or `3 * 40 usd to eur`.
@@ -351,7 +366,7 @@ pub fn exchanged(x: Exchange, k: Rates, m: Moment) -> Option<Answer> {
     let .Some(b) = k.of(x.to) else { return .None }
     let v = x.amount / a.per_euro * b.per_euro
     if !std.f64.is_finite(v) || std.f64.abs(v) >= 1.0e15 { return .None }
-    let text = exchanged_text(v, x.to)
+    let text = if x.until is .Some(end) { "${exchanged_text(v, x.to)}–${exchanged_text(end / a.per_euro * b.per_euro, x.to)}" } else { exchanged_text(v, x.to) }
     let rate = b.per_euro / a.per_euro
     let told = grouped(places_text(rate, if rate >= 100.0 { 2u8 } else { 4u8 }, 1.0, 4u8))
     // The two can be from different days. The answer is only as new as the older one. A euro is always a euro.
@@ -589,7 +604,7 @@ pub const MONEY_KEY: str = "money:"
 /// The currencies that a half-typed question can go on with, each with its answer: the ones used most first.
 pub fn money_choices(s: State, typed: str, score: i64) -> Vec<ResultItem> {
     if !s.prefs.currency || s.rates.each.len() == 0u64 { return [] }
-    let .Some((amount, from, said)) = half_asked(typed) else { return [] }
+    let .Some((amount, from, said)) = half_asked(said_numbers(typed, s.style)) else { return [] }
     let m = moment_of(s)
     let fit: Vec<(bool, f64, ResultItem)> = []
     for line in MONEY_NAMES.lines() {
@@ -614,7 +629,7 @@ pub fn money_choices(s: State, typed: str, score: i64) -> Vec<ResultItem> {
 pub fn lone_money(s: State, typed: str, score: i64) -> Vec<ResultItem> {
     let out: Vec<ResultItem> = []
     if !s.prefs.currency || s.rates.each.len() == 0u64 || !has_digit(typed) { return out }
-    let r = read(typed)
+    let r = read(said_numbers(typed, s.style))
     let start = r.at
     let code = r.money_code()
     let n = r.count()
@@ -655,10 +670,11 @@ pub fn rates_line(s: State) -> str {
 
 /// The row for a question about currencies: its answer, or how to get one.
 pub fn money_row(s: State, typed: str, score: i64) -> Option<ResultItem> {
-    let .Some(x) = asked_money(typed) else {
+    let asked = said_numbers(typed, s.style)
+    let .Some(x) = asked_money(asked) else {
         // €100 + 50 usd
         if !s.prefs.currency || s.rates.each.len() == 0u64 { return .None }
-        let (v, code, mixed) = coded_sum(typed, s.rates)?
+        let (v, code, mixed) = coded_sum(asked, s.rates)?
         if !mixed || code.len() == 0u64 { return .None }
         let text = sum_text(v, code)
         return .Some(ResultItem { kind: .Calculator, title: text.clone(), note: "Frankfurter, ${short_day(s.rates.day(), moment_of(s))}", payload: "equals", action: .Copy(text.replace(",", "")), score, section: "Answer" })
