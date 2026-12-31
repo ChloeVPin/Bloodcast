@@ -81,6 +81,9 @@ test "the list has every app once, and none that is hidden" {
         let base = "/base"
         let own = "$base/own/applications"
         let all = "$base/all/applications/kde"
+        let suite = "$own/Suite 2.0"
+        std.sys.Fs.make_dir_all(suite)?
+        lay_entry("$suite/draw.desktop", entry_of("Draw", ""))
         std.sys.Fs.make_dir_all(own)?
         std.sys.Fs.make_dir_all(all)?
         std.sys.Fs.make_dir_all("$base/bin")?
@@ -102,7 +105,7 @@ test "the list has every app once, and none that is hidden" {
         std.sys.Env.Test.set("XDG_CURRENT_DESKTOP", "GNOME")
         let apps = linux_apps()
         let mine = [a.name.clone() for a in apps if a.path.starts_with(base)]
-        assert mine == ["My Editor", "Okular", "Tried"]
+        assert mine == ["Draw", "My Editor", "Okular", "Tried"]
         let panes = [p.name.clone() for p in linux_panes() if p.command.starts_with(base)]
         assert panes == ["Page"]
         std.sys.Env.Test.set("XDG_CURRENT_DESKTOP", "XFCE")
