@@ -71,6 +71,10 @@
 - `-16 to binary` and other negative numbers are right in every base
 - Texts corrected in 50 languages
 - On Linux, pictures from the web show in extensions, the held back arrow of Settings works, and unplugging a display no longer confuses window commands
+- In a note with many boxes, ticking one after the other no longer changes a box you did not choose
+- When a disk is full, an export leaves no half folder behind, and the editor says that your unsaved text could not be kept
+- Turning off the text in screenshots, the file list or currencies removes what they kept, also what was only half written
+- `alarm 7:30 between weekends and friday` no longer freezes Bloodcast
 
 Thanks to [RazorCMV](https://github.com/RazorCMV) for proposing that files are found without Spotlight, and for the many reports behind these fixes. Thanks to [Velosand](https://github.com/Velosand) for clearer Polish texts about the clipboard.
 
