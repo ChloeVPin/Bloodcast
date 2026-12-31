@@ -100,7 +100,7 @@ static void all_came(DBusMessage *answer, void *unused) {
 static DBusHandlerResult heard(DBusConnection *bus, DBusMessage *m, void *unused) {
     (void)bus, (void)unused;
     DBusMessageIter all;
-    if (!dbus_message_is_signal(m, "org.freedesktop.portal.Settings", "SettingChanged") || !dbus_message_iter_init(m, &all)) return DBUS_HANDLER_RESULT_NOT_YET_HANDLED;
+    if (!dbus_message_is_signal(m, "org.freedesktop.portal.Settings", "SettingChanged") || !dbus_message_has_signature(m, "ssv") || !dbus_message_iter_init(m, &all)) return DBUS_HANDLER_RESULT_NOT_YET_HANDLED;
     const char *group, *key;
     dbus_message_iter_get_basic(&all, &group);
     dbus_message_iter_next(&all);

@@ -1,5 +1,6 @@
 // System actions that need an answer: volume and media keys.
 #include "host.h"
+#include <errno.h>
 #include <fcntl.h>
 #include <poll.h>
 #include <signal.h>
@@ -27,16 +28,21 @@ static bool tool(char *out, size_t cap, const char *line) {
     size_t len = 0;
     while (began) {
         struct pollfd wait = {ends[0], POLLIN, 0};
-        if (poll(&wait, 1, WAIT_MS * 2) <= 0) { kill(child, SIGKILL); break; }
+        int ready = poll(&wait, 1, WAIT_MS * 2);
+        if (ready < 0 && errno == EINTR) continue;
+        if (ready <= 0) { kill(child, SIGKILL); break; }
         char rest[512];
         bool room = len + 1 < cap;
-        ssize_t got = read(ends[0], room ? out + len : rest, room ? cap - 1 - len : sizeof rest);
+        ssize_t got;
+        do got = read(ends[0], room ? out + len : rest, room ? cap - 1 - len : sizeof rest); while (got < 0 && errno == EINTR);
         if (got <= 0) break;
         if (room) len += (size_t)got;
     }
     out[len] = 0;
     close(ends[0]);
-    return began && waitpid(child, &status, 0) == child && status == 0;
+    pid_t done = -1;
+    if (began) do done = waitpid(child, &status, 0); while (done < 0 && errno == EINTR);
+    return began && done == child && status == 0;
 }
 
 // The volume in percent and whether it is silent. PipeWire's own tool comes first, then the one of PulseAudio, which

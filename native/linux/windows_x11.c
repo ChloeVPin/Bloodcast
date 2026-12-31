@@ -115,7 +115,7 @@ static size_t rooms_of(struct box *rooms, size_t most, uint32_t desk) {
     free(windows);
     // With one display the window manager's own sum is right for sure. With more it is one box around all of them.
     uint32_t areas[256], a = numbers(root, ATOM("_NET_WORKAREA"), areas, 256);
-    if (n == 1 && a >= (desk + 1) * 4) cut(&rooms[0], areas[desk * 4], areas[desk * 4 + 1], areas[desk * 4] + areas[desk * 4 + 2], areas[desk * 4 + 1] + areas[desk * 4 + 3]);
+    if (n == 1 && desk < 64 && a >= (desk + 1) * 4) cut(&rooms[0], areas[desk * 4], areas[desk * 4 + 1], areas[desk * 4] + areas[desk * 4 + 2], areas[desk * 4 + 1] + areas[desk * 4 + 3]);
     return n;
 }
 

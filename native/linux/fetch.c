@@ -297,9 +297,12 @@ static bool out_as_text(void) {
     if (way == (iconv_t)-1) return out(b->data, b->len);
     // No letter of these takes more than four bytes.
     size_t left = b->len, room = b->len * 4;
-    char *from = b->data, *all = malloc(room), *to = all;
+    char *from = b->data, *all = room / 4 == b->len ? malloc(room) : NULL, *to = all;
     bool well = all && iconv(way, &from, &left, &to, &room) != (size_t)-1 && (size_t)(to - all) <= b->len + passing.left;
-    return well ? out(all, (size_t)(to - all)) : out(b->data, b->len);
+    iconv_close(way);
+    bool ok = well ? out(all, (size_t)(to - all)) : out(b->data, b->len);
+    free(all);
+    return ok;
 }
 
 static size_t pass_on(char *bytes, size_t one, size_t count, void *to) {

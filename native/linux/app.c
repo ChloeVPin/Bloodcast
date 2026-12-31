@@ -178,7 +178,12 @@ static void somebody_came(void *unused) {
     setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &wait, sizeof wait);
     char line[LONGEST_ERRAND + 1024];
     size_t n = 0;
-    for (ssize_t got; n < sizeof line - 1 && (got = read(fd, line + n, sizeof line - 1 - n)) > 0;) n += (size_t)got;
+    for (ssize_t got; n < sizeof line - 1;) {
+        got = read(fd, line + n, sizeof line - 1 - n);
+        if (got > 0) n += (size_t)got;
+        else if (got < 0 && errno == EINTR) continue;
+        else break;
+    }
     line[n] = 0;
     char *token = strchr(line, '\n');
     if (token) {
@@ -434,7 +439,7 @@ uint64_t bloodcast_renewed(void) {
     if (all == MAP_FAILED) return 1;
     uint64_t text;
     memcpy(&text, all, sizeof text);
-    if (text > size - 8) return 1;
+    if (text > size - 8) return munmap(all, size), 1;
     carried = all;
     carried_len = size;
     carried_text = text;

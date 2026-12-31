@@ -29,14 +29,14 @@ static void state_came(DBusPendingCall *pending, void *bus) {
     const dbus_uint32_t *bits = NULL;
     int count = 0;
     left--;
-    if (!front && dbus_message_get_args(answer, NULL, DBUS_TYPE_ARRAY, DBUS_TYPE_UINT32, &bits, &count, DBUS_TYPE_INVALID) && count && bits[0] >> ACTIVE & 1) front = strdup(dbus_message_get_sender(answer));
-    dbus_message_unref(answer);
+    if (!front && answer && dbus_message_get_args(answer, NULL, DBUS_TYPE_ARRAY, DBUS_TYPE_UINT32, &bits, &count, DBUS_TYPE_INVALID) && count && bits[0] >> ACTIVE & 1) front = strdup(dbus_message_get_sender(answer));
+    if (answer) dbus_message_unref(answer);
 }
 
 // Asks each of the things in `answer`, a list of names on the bus and paths.
 static void ask_each(DBusConnection *bus, DBusMessage *answer, const char *what, DBusPendingCallNotifyFunction done) {
     DBusMessageIter all, list;
-    if (!dbus_message_has_signature(answer, "a(so)")) return;
+    if (!answer || !dbus_message_has_signature(answer, "a(so)")) return;
     // We are in no state to answer meanwhile.
     const char *us = bloodcast_reader_name();
     dbus_message_iter_init(answer, &all);
@@ -56,7 +56,7 @@ static void windows_came(DBusPendingCall *pending, void *bus) {
     DBusMessage *answer = dbus_pending_call_steal_reply(pending);
     left--;
     ask_each(bus, answer, "GetState", state_came);
-    dbus_message_unref(answer);
+    if (answer) dbus_message_unref(answer);
 }
 
 static DBusMessage *answer_to(DBusConnection *bus, DBusMessage *call, int ms) {

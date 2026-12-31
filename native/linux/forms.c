@@ -3,6 +3,7 @@
 #include "desktop.h"
 #include "settings.h"
 #include "window.h"
+#include <errno.h>
 #include <fcntl.h>
 #include <spawn.h>
 #include <sys/wait.h>
@@ -100,7 +101,8 @@ static void take_file(const char *uri_or_path) {
 static void chooser_said(void *unused) {
     (void)unused;
     char some[4096];
-    ssize_t n = read(from_chooser, some, sizeof some);
+    ssize_t n;
+    do n = read(from_chooser, some, sizeof some); while (n < 0 && errno == EINTR);
     if (n > 0) {
         bloodcast_add_bytes(&chosen, some, (size_t)n);
         return;
@@ -108,7 +110,7 @@ static void chooser_said(void *unused) {
     bloodcast_unwatch(from_chooser);
     close(from_chooser);
     from_chooser = -1;
-    waitpid(chooser, NULL, 0);
+    while (waitpid(chooser, NULL, 0) < 0 && errno == EINTR) {}
     if (chosen.data) {
         chosen.data[strcspn(chosen.data, "\n")] = 0;
         take_file(chosen.data);

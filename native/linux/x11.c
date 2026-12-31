@@ -618,7 +618,7 @@ static bool x_display(Window *w, bool at_pointer, DisplayMetrics *out) {
     size_t len;
     uint32_t desk = number_property(screen->root, "_NET_CURRENT_DESKTOP", XCB_ATOM_CARDINAL);
     uint32_t *work = bloodcast_x_property(screen->root, bloodcast_x_atom("_NET_WORKAREA"), XCB_ATOM_CARDINAL, &len);
-    if (work && len >= (desk + 1) * 16u) {
+    if (work && desk < len / 16u && len >= (desk + 1) * 16u) {
         int32_t *a = (int32_t *)work + desk * 4, right = a[0] + a[2], bottom = a[1] + a[3];
         Box r = { a[0] > all.x ? a[0] : all.x, a[1] > all.y ? a[1] : all.y, 0, 0 };
         r.w = (right < all.x + all.w ? right : all.x + all.w) - r.x;

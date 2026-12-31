@@ -87,7 +87,8 @@ uint64_t bloodcast_run_size(uint64_t run) {
 // Writes what `run` printed, from the byte `from` on. Returns how many bytes that is.
 uint64_t bloodcast_run_read(uint64_t run, uint64_t from, uint8_t *out, size_t cap) {
     Kept *k = kept_of(run);
-    ssize_t n = k ? pread(k->fd, out, cap, (off_t)from) : 0;
+    ssize_t n = 0;
+    if (k) do n = pread(k->fd, out, cap, (off_t)from); while (n < 0 && errno == EINTR);
     return n > 0 ? (uint64_t)n : 0;
 }
 
@@ -113,7 +114,9 @@ static void ended(void *data) {
     int status = 0;
     bloodcast_unwatch(run->fd);
     close(run->fd);
-    if (waitpid(run->pid, &status, WNOHANG) == run->pid) {
+    pid_t done;
+    do done = waitpid(run->pid, &status, 0); while (done < 0 && errno == EINTR);
+    if (done == run->pid) {
         int code = WIFSIGNALED(status) ? 128 + WTERMSIG(status) : WEXITSTATUS(status);
         // How an app fares later on is its own affair. One that gives up at once did not start.
         Kept *k = run->kept ? kept_of(run->number) : NULL;

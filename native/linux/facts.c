@@ -338,7 +338,9 @@ static bool put_in(const char *trash, const char *path, const char *below) {
             // The address without "file://", and where the trash is on that disk, without the way there.
             char *base = below ? bloodcast_uri_of(below) : NULL;
             char *text = bloodcast_format("[Trash Info]\nPath=%s\nDeletionDate=%s\n", uri + 7 + (base ? strlen(base) - 7 + (strcmp(below, "/") != 0) : 0), day);
-            done = write(fd, text, strlen(text)) == (ssize_t)strlen(text) && close(fd) == 0 && rename(path, to) == 0;
+            bool wrote = write(fd, text, strlen(text)) == (ssize_t)strlen(text);
+            bool closed = close(fd) == 0;
+            done = wrote && closed && rename(path, to) == 0;
             if (!done) unlink(note);
             free(uri), free(base), free(text);
         }

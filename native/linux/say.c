@@ -233,7 +233,18 @@ static void show_at(float scale) {
     Picture p = draw(said, scale);
     size_t size = (size_t)p.w * (size_t)p.h * 4;
     int fd = p.argb ? memfd_create("bloodcast-says", MFD_CLOEXEC) : -1;
-    if (fd < 0 || write(fd, p.argb, size) != (ssize_t)size) return;
+    bool wrote = fd >= 0;
+    for (size_t at = 0; wrote && at < size;) {
+        ssize_t n = write(fd, p.argb + at, size - at);
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) wrote = false;
+        else at += (size_t)n;
+    }
+    if (!wrote) {
+        if (fd >= 0) close(fd);
+        free(p.argb);
+        return;
+    }
     struct wl_shm_pool *pool = wl_shm_create_pool(shm, fd, (int32_t)size);
     struct wl_buffer *buffer = wl_shm_pool_create_buffer(pool, 0, p.w, p.h, p.w * 4, WL_SHM_FORMAT_ARGB8888);
     wl_buffer_add_listener(buffer, &buffer_events, NULL);

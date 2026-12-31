@@ -407,10 +407,11 @@ static bool about_text(DBusMessage *m, Spot s, Iter *in, Iter *out) {
         put_number(out, end);
         free(cut);
     } else if (!strcmp(what, "GetCharacterAtOffset")) {
-        const uint8_t *c = (const uint8_t *)text + bytes_of(text, a);
-        int more = *c < 0xC0 ? 0 : *c < 0xE0 ? 1 : *c < 0xF0 ? 2 : 3;
-        int32_t v = more ? *c & 0x3F >> more : *c;
-        for (int i = 1; i <= more; i++) v = v << 6 | (c[i] & 0x3F);
+        const uint8_t *base = (const uint8_t *)text, *c = base + bytes_of(text, a);
+        size_t left = strlen(text) - (size_t)(c - base);
+        int more = !left ? 0 : *c < 0xC0 ? 0 : *c < 0xE0 ? 1 : *c < 0xF0 ? 2 : 3;
+        int32_t v = more ? *c & 0x3F >> more : left ? *c : 0;
+        for (int i = 1; i <= more && (size_t)i < left && (c[i] & 0xC0) == 0x80; i++) v = v << 6 | (c[i] & 0x3F);
         put_number(out, v);
     } else if (!strcmp(what, "GetNSelections") || !strcmp(what, "GetSelection")) {
         caret_of(s, &from, &end);
