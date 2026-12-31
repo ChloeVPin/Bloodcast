@@ -60,7 +60,16 @@ priv fn length_named(name: str) -> Option<(str, f64)> {
 
 /// `a4 size`, `a3 in mm`, `letter paper`. With `sure`, only what can be nothing else: `a4` alone may be the name of a car.
 pub fn paper_size(query: str, sure: bool) -> Option<Answer> {
-    if query.len() > 60u64 || !(with_digit(query) || ["letter", "legal", "tabloid", "ledger", "executive", "dl "].any(|n| find_ci(n, query, 0u64) is .Some(_))) { return .None }
+    let named = ["letter", "legal", "tabloid", "ledger", "executive", "dl "].any(|n| find_ci(n, query, 0u64) is .Some(_))
+    if query.len() > 60u64 || (!named && !with_digit(query)) { return .None }
+    if !named {
+        let folded = false
+        for i in 0..query.len() - 1u64 {
+            let b = ascii_lower(query.byte(i))
+            if (b == 97u8 || b == 98u8 || b == 99u8) && is_digit(query.byte(i + 1u64)) { folded = true }
+        }
+        if !folded { return .None }
+    }
     let asked = unasked(query)
     let q = asked.trim()
     let into: Option<(str, f64)> = .None
