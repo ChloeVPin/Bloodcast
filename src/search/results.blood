@@ -442,7 +442,7 @@ priv fn add_builtin(mut out: Vec<ResultItem>, s: State, f: Search) {
             action, score, key, section: "Commands"
         })
     }
-    for (row, words) in [(notes_row(s), "Bloodcast, Changelog, Release Notes"), (update_row(s), "Bloodcast, New Version Upgrade")] {
+    for (row, words) in [(notes_row(s), "Bloodcast, Changelog, Release Notes, What Is New"), (update_row(s), "Bloodcast, New Version Upgrade")] {
         let .Some(r) = row else { continue }
         let .Some(score) = rank(f, own_score(f, s, r.title, words), -10, "") else { continue }
         let item = r.clone()
