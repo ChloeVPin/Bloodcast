@@ -135,6 +135,11 @@ test "an extension opens pages, documents and apps, and only shows a file that c
     for link in ["file:///me/a.command", "FILE:/me/a.command", "file://localhost/bin/ls"] { assert opens_for(link) is .None }
 }
 
+test "an extension opens other apps' links, but never a script, a file or a shortcut that runs" {
+    for page in ["https://example.org/a", "http://example.org/a", "mailto:ann@example.org", "example.org/run.sh", "obsidian://open?vault=Notes", "sequelace://LaunchFavorite?name=x", "onepassword://view-item/?a=1", "vscode://vscode.git/clone?url=x", "vscode-remote://ssh-remote%2Bbox/srv/x", "cursor://vscode.git/clone?url=x", "logseq://graph/notes?page=x", "ssh://me@host", "x-man-page://1/ls", "x-apple.systempreferences:com.apple.Battery-Settings.extension", "shortcuts://", "shortcuts://create-shortcut", "tel:123", "sms:123", "facetime:1"] { assert opens_for(page) is .Open(_) }
+    for link in ["javascript:alert(1)", "JavaScript:alert(1)", "data:text/html,<script>alert(1)</script>", "file:///etc/passwd", "FILE:/me/a", "shortcuts://run-shortcut?name=x", "Shortcuts://Run-Shortcut?name=x", "vbscript:x"] { assert opens_for(link) is .None }
+}
+
 test "names say what they are: nothing turns them round or hides in them" {
     let e = read_extension("a", "name In\u{202E}voice\nabout a\u{2066}b\u{7}c\nneeds internet a\u{202E}.example\ncommand a \u{202D}A\n") ?? Extension { id: "", name: "" }
     assert e.name == "Invoice" && e.about == "abc" && e.needs == ["internet a.example"] && e.commands[0].name == "A"

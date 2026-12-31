@@ -410,11 +410,20 @@ pub fn read_told(printed: str) -> Told {
 /// What macOS and Linux only show or play, by the end of its name.
 priv const DOCUMENTS: str = " png jpg jpeg gif webp heic tiff svg pdf txt md csv tsv json xml yaml log html mp3 m4a wav aac flac mp4 m4v mov webm epub ics vcf doc docx xls xlsx ppt pptx odt ods odp pages numbers key "
 
+/// Whether an extension may hand `to` to macOS as an address. Other apps' links work; a scheme that carries a script, a
+/// file, or a shortcut that runs by itself does not.
+priv fn safe_address(to: str) -> bool {
+    for i in 0..to.len() { let b = to.byte(i); if b < 32u8 || b == 127u8 { return false } }
+    let low = to.lower()
+    if low.starts_with("file:") || low.starts_with("javascript:") || low.starts_with("data:") || low.starts_with("vbscript:") { return false }
+    !low.starts_with("shortcuts://run-")
+}
+
 /// Open `what` for an extension. It can write files, and some start a program when they are opened. So of files it opens documents,
 /// and the apps that are installed. Any other is shown in its folder, where the user sees what it is.
 fn opening_of(s: State, what: str) -> Action {
     let to = open_target(what, s.home)
-    if !to.starts_with("/") { return if to.lower().starts_with("file:") { .None } else { .Open(to) } }
+    if !to.starts_with("/") { return if safe_address(to) { .Open(to) } else { .None } }
     let name = (to.split("/")[to.split("/").len() - 1u64]).lower()
     let kind = name.split(".")[name.split(".").len() - 1u64]
     let app = !to.contains("/..") && if s.os is .Linux { to.starts_with("/usr/share/applications/") && kind == "desktop" } else { kind == "app" && (["/Applications/", "/System/Applications/", "/System/Library/CoreServices/"].any(|p| to.starts_with(p)) || (std.text.strip_prefix(to, s.home) ?? "").starts_with("/Applications/")) }
