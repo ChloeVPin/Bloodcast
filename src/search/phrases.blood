@@ -51,6 +51,19 @@ pub fn bare_name(typed: str) -> Option<str> {
     if to - from == n || from >= to { .None } else { .Some(joined_words(words, from, to)) }
 }
 
+priv const PAGE_WORDS: str = "settings|preferences|prefs"
+
+/// What `settings` stands beside: `wifi` for `wifi settings`.
+pub fn page_name(typed: str) -> Option<str> {
+    let words = said_words(typed)
+    let n = words.len()
+    if n < 2u64 { return .None }
+    if among(words[n - 1u64], PAGE_WORDS) { return .Some(joined_words(words, 0u64, n - 1u64)) }
+    if !among(words[0u64], PAGE_WORDS) { return .None }
+    let from: u64 = if n > 2u64 && among(words[1u64], "for|of") { 2u64 } else { 1u64 }
+    .Some(joined_words(words, from, n))
+}
+
 /// Whether `typed`, which has a `bare_name`, asks to change something.
 pub fn asks_change(typed: str) -> bool {
     let words = said_words(typed)

@@ -478,6 +478,7 @@ fn load_tongue(mut s: State, forced: str) needs { Native, std.sys.Fs } {
     let told = text_from(4096u64) { mut out => Native.tongues(mut out) }
     let at = told.find("\n") ?? return
     let folder = told[0u64..at].clone()
+    s.reads_romanian = has_romanian(told[at + 1u64..])
     let all: Vec<(str, str)> = []
     for line in load_text(std.path.join(folder, "languages")).lines() {
         let tab = line.find("\t") ?? continue

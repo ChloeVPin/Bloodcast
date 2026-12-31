@@ -82,5 +82,5 @@ pub fn add_state(mut out: Vec<ResultItem>, s: State, typed: str) {
         .RunShell(Shell { name: title.clone(), command, users: false })
     }
     out.retain(|r| r.key != "sys:$name")
-    out.push(ResultItem { kind: .System, title, payload: if name == "Toggle Mute" && on { "volume" } else { e.symbol.clone() }, action, score: MEANT, section: "System actions" })
+    out.push(ResultItem { kind: .System, title, payload: if name == "Toggle Mute" && on { "volume" } else { e.symbol.clone() }, action, score: SUM_SCORE - 1, section: "System actions" })
 }

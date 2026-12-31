@@ -88,6 +88,8 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `currency.blood` | Currencies: reading a question, getting the rates once a day, keeping them |
 | `words.blood` | Reading a question word by word, for these |
 | `chinese.blood`, `romanian.blood` | Questions typed in Chinese or Romanian, turned into the English ones that these answer |
+| `romanian_words.blood` | The Romanian words for all of it, each behind its English |
+| `romanian_times.blood`, `romanian_days.blood`, `romanian_sums.blood`, `romanian_doing.blood` | How Romanian says timers and alarms; days and places; sums, units and money; what to do and to find |
 | `wording.blood` | Texts turned into others while they are typed: `uppercase hello` |
 | `machine.blood` | What it tells about this computer: address, battery, storage, memory |
 | `sites.blood` | Searching one website: `youtube cats` |

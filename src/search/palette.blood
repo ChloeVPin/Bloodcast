@@ -172,6 +172,10 @@ pub struct State {
     /// Another language was chosen, which the main loop has to read.
     pub want_tongue: bool = false
     pub tongue: Tongue = Tongue {}
+    /// Romanian is one of the languages that the system is set to.
+    pub reads_romanian: bool = false
+    /// What is typed in the English that answers are read from, see `as_asked`.
+    pub asked: str = ""
     pub pinyin: Pinyin = Pinyin {}
     /// An input method, as for Chinese, has text in the search field that is not part of the query yet.
     pub composing: bool = false
@@ -1006,7 +1010,7 @@ pub fn open_actions(mut s: State, from: Option<(f32, f32)>) {
     if clip && s.clipboard[item.source].image.id != 0u64 { first.push(MenuItem { label: "Copy Text in Image", act: .Run(.CopyWords { id: s.clipboard[item.source].image.id, path: "" }) }) }
     if item.kind is .Calculator | .Currency {
         if s.can_paste { if main is .Copy(text) { first.push(MenuItem { label: "Paste", act: .Run(.Paste(text.clone())) }) } }
-        if wish_of(as_asked(s, s.query.trim())) is .Some(_) && s.chance.bytes.len() > 0u64 { first.push(MenuItem { label: "Make Another", act: .Another }) }
+        if wish_of(s.asked) is .Some(_) && s.chance.bytes.len() > 0u64 { first.push(MenuItem { label: "Make Another", act: .Another }) }
     }
     if item.kind is .Emoji { for m in emoji_actions(s, item) { first.push(m.clone()) } }
     if item.kind is .App {

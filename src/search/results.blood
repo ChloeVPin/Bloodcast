@@ -547,7 +547,7 @@ fn add_fallbacks(mut out: Vec<ResultItem>, s: State, q: str) {
     let encoded = url_encode(q)
     let engine = engine_of(s.prefs)
     // Only macOS has a dictionary that opens like this.
-    let meant = if s.os is .Mac { defined_word(q) } else { "" }
+    let meant = if s.os is .Mac { defined_word(s.asked) } else { "" }
     let look_up = ResultItem { kind: .Fallback, title: "Look Up in Dictionary", payload: "book", action: .Open("dict://${url_encode(if meant.len() > 0u64 { meant.clone() } else { q.clone() })}"), section: section.clone() }
     if meant.len() > 0u64 { add(mut out, look_up.clone()) }
     let web = false
@@ -656,6 +656,32 @@ priv fn add_all(mut out: Vec<ResultItem>, s: State, f: Search, every: bool) {
     if !every && s.hidden.len() > 0u64 { out.retain(|r| !s.hidden.contains(r.key)) }
 }
 
+/// Add the rows that are found by `asked`, the English of what was typed.
+priv fn add_in_english(mut out: Vec<ResultItem>, s: State, asked: str) {
+    let more: Vec<ResultItem> = []
+    let f = search_for(s, asked)
+    add_all(mut more, s, f, false)
+    if s.prefs.panes { add_places(mut more, s, f, false) }
+    for m in more {
+        if out.find_index(|r| r.title == m.title && r.kind == m.kind && r.key == m.key) is .Some(i) { out[i].score = std.num.max<i64>(out[i].score, m.score) } else { add(mut out, m.clone()) }
+    }
+}
+
+/// `wifi settings`: the pages of the system's settings that are called like that.
+priv fn add_pages(mut out: Vec<ResultItem>, s: State, asked: str) {
+    let .Some(name) = page_name(asked) else { return }
+    if !s.prefs.panes { return }
+    let pages: Vec<ResultItem> = []
+    add_settings(mut pages, s, search_for(s, name))
+    sort_results(mut pages)
+    for p in pages {
+        // Wi-Fi fits wifi less well than most names do.
+        if p.score < SCATTERED || (p.score < MEANT && p.key != pages[0u64].key) { continue }
+        out.retain(|r| r.key != p.key)
+        out.push(ResultItem { score: p.score + MEANT, ..p.clone() })
+    }
+}
+
 /// Everything that can have an alias or a shortcut and fits `query`, best first.
 pub fn targets(s: State, query: str) -> Vec<ResultItem> {
     let out: Vec<ResultItem> = []
@@ -724,10 +750,11 @@ pub fn rebuild(mut s: State) {
     // A folder that is walked through is all there is to see.
     let walked = false
     let typed = s.query.trim()
-    // Questions in Chinese are answered as the English ones are.
-    let asked = if s.mode is .All && !is_busy(s) { as_asked(s, typed) } else { typed }
+    // Questions in Chinese and Romanian are answered as the English ones are.
+    let asked = if s.mode is .All && !is_busy(s) { as_asked(s, typed) } else { typed.clone() }
+    s.asked = asked.clone()
     forget_wish(mut s, if s.mode is .All { asked } else { "" })
-    want_meaning(mut s, if s.mode is .All && !is_busy(s) { typed } else { "" })
+    want_meaning(mut s, if s.mode is .All && !is_busy(s) { asked } else { "" })
     forget_fact(mut s, if s.mode is .All { asked } else { "" })
     let empty = typed.len() == 0u64
     let f = search_for(s, typed)
@@ -768,31 +795,35 @@ pub fn rebuild(mut s: State) {
                 let timers: Vec<ResultItem> = []
                 let timed = add_timers(mut timers, s, f, asked, SUM_SCORE, moment) && row is .None
                 let sure = row is .Some(_) || choices.len() > 0u64 || timers.any(|t| t.score >= MEANT)
-                drop_scattered(mut out, sure)
+                if !sure && asked != typed { add_in_english(mut out, s, asked) }
+                // Letters of a question that was understood are in many names.
+                drop_scattered(mut out, sure || asked != typed)
                 if here_row(s, "Results") is .Some(r) { out.push(r) }
                 add_jobs(mut out, s, f.q)
-                add_volume(mut out, typed)
+                add_volume(mut out, asked)
                 add_next_event(mut out, s, asked, SUM_SCORE)
                 add_found_notes(mut out, s, f, false)
-                add_noted(mut out, s, typed, MEANT)
-                add_ports(mut out, typed, MEANT)
-                add_hosts(mut out, s, typed, MEANT)
-                add_awake(mut out, s, typed)
+                add_noted(mut out, s, asked, MEANT)
+                add_ports(mut out, asked, MEANT)
+                add_hosts(mut out, s, asked, MEANT)
+                add_awake(mut out, s, asked)
+                add_pages(mut out, s, asked)
                 // What is only told by the way leaves room for the rest: Tokyo is a tower among the emoji too.
                 let told = if row is .Some(r) { r.score == SCATTERED && r.kind is .Calculator } else { false }
                 let found = out.len() > 0u64 || timers.any(|t| t.score >= MEANT) || choices.len() > 0u64 || (row is .Some(_) && !told) || s.meaning.wanted || s.meaning.found.len() > 0u64
                 if !found {
-                    add_asked(mut out, s, typed)
-                    if out.len() == 0u64 { if bare_name(typed) is .Some(name) {
+                    add_asked(mut out, s, asked)
+                    if out.len() == 0u64 { if bare_name(asked) is .Some(name) {
                         f = search_for(s, name)
                         add_all(mut out, s, f, false)
-                        if asks_change(typed) { for r in mut out { if r.kind is .System { r.score += MEANT } } }
+                        if asks_change(asked) { for r in mut out { if r.kind is .System { r.score += MEANT } } }
                     } }
                     if out.len() == 0u64 { add_site(mut out, s, asked) }
-                    if out.len() == 0u64 { add_emoji_offer(mut out, s, typed, if told { SCATTERED - 1 } else { MEANT - 1 }) }
+                    if out.len() == 0u64 { add_emoji_offer(mut out, s, asked, if told { SCATTERED - 1 } else { MEANT - 1 }) }
                 }
                 add_state(mut out, s, asked)
                 if s.prefs.panes { add_places(mut out, s, f, sure) }
+                if !found && out.len() == 0u64 { if begun_in_romanian(s, typed) is .Some(name) { add_in_english(mut out, s, name) } }
                 if !found && !told && timers.len() == 0u64 && out.len() == 0u64 {
                     f = search_for(s, typed)
                     f.guess = true

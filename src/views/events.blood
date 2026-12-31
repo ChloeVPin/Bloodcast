@@ -109,7 +109,7 @@ pub fn read_events(told: str) -> Vec<Event> {
 pub fn asks_next(typed: str) -> bool { among(lower_word(typed.trim().replace("?", "").replace("'s", " is")), NEXT_WORDS) }
 
 /// Whether what is on screen needs the calendar.
-priv fn wants_events(s: State) -> bool { s.prefs.calendar && (s.mode is .Events || (s.mode is .All && !is_busy(s) && asks_next(as_asked(s, s.query.trim())))) }
+priv fn wants_events(s: State) -> bool { s.prefs.calendar && (s.mode is .Events || (s.mode is .All && !is_busy(s) && asks_next(s.asked))) }
 
 /// Whether it is still to come.
 pub fn events_pending(s: State) -> bool { wants_events(s) && !s.events.read && (s.events.may is .Unknown | .Allowed) }
