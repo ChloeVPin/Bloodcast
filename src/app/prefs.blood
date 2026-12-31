@@ -456,6 +456,7 @@ priv fn folders_of(text: str, mut problems: Vec<str>) -> Vec<str> {
     let out: Vec<str> = []
     for part in text.replace(", ~/", ":~/").replace(", /", ":/").split(":") {
         let folder = part.trim()
+        while folder.len() > 1u64 && folder.ends_with("/") { folder = folder[0u64..folder.len() - 1u64].clone() }
         if folder.starts_with("/") || folder.starts_with("~/") { out.push(folder) } else if folder.len() > 0u64 {
             problems.push("settings.txt: files_skip should be folders such as ~/Work, with : between them")
         }

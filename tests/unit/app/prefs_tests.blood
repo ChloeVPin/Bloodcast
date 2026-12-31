@@ -289,6 +289,10 @@ test "folders are understood with commas between them, and what is no folder is 
     let bad: Vec<str> = []
     assert parse_prefs("files_skip = ~/Work, ~/Old:/Volumes/A, B, /x", mut bad).leave_out == ["~/Work", "~/Old", "/Volumes/A, B", "/x"] && bad.len() == 0u64
     assert parse_prefs("files_skip = Developer:~/Work", mut bad).leave_out == ["~/Work"] && bad.len() == 1u64
+    let slash: Vec<str> = []
+    assert parse_prefs("files_skip = ~/Work/:/Volumes/Old//\n", mut slash).leave_out == ["~/Work", "/Volumes/Old"] && slash.len() == 0u64
+    let home: Vec<str> = []
+    assert parse_prefs("files_skip = ~/\n", mut home).leave_out.len() == 0u64 && home.len() == 1u64
 }
 
 test "a settings file that can't be read, or a word it does not know, deletes no kept copy" {
