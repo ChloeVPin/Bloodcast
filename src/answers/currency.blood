@@ -250,13 +250,14 @@ priv fn is_euro(code: str) -> bool { code == "EUR" || OLD_MONEY.contains(code) }
 pub fn exchanged(x: Exchange, k: Rates, m: Moment) -> Option<Answer> {
     let .Some(a) = k.of(x.from) else { return .None }
     let .Some(b) = k.of(x.to) else { return .None }
-    let v = x.amount / a.per_euro * b.per_euro
+    let v = x.amount * x.each / a.per_euro * b.per_euro
     if !std.f64.is_finite(v) || std.f64.abs(v) >= 1.0e15 { return .None }
     let text = if x.until is .Some(end) { "${exchanged_text(v, x.to)}–${exchanged_text(end / a.per_euro * b.per_euro, x.to)}" } else { exchanged_text(v, x.to) }
     let rate = b.per_euro / a.per_euro
     let told = grouped(places_text(rate, if rate >= 100.0 { 2u8 } else { 4u8 }, 1.0, 4u8))
     let copy = text.replace(",", "")
     let shown = "$text${x.per}"
+    if x.from == x.to { return .Some(Answer { text: shown, note: "", copy }) }
     if is_euro(x.from) && is_euro(x.to) { return .Some(Answer { text: shown, note: "1 ${x.from} = $told ${x.to}", copy }) }
     // The two can be from different days. The answer is only as new as the older one. A euro is always a euro.
     let from = if is_euro(x.from) { b.day } else if is_euro(x.to) { a.day } else { std.num.min(a.day, b.day) }

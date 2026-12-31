@@ -627,7 +627,7 @@ pub fn all_digits(s: str) -> bool {
 pub fn unasked(query: str) -> str {
     let q = query.trim()
     if q.ends_with("?") { q = q[0u64..q.len() - 1u64].trim() }
-    for lead in ["what is ", "what's ", "what’s ", "whats ", "what are ", "how much is ", "how much are ", "calculate ", "compute ", "solve ", "convert "] {
+    for lead in ["what is ", "what's ", "what’s ", "whats ", "what are ", "how much is ", "how much are ", "calculate ", "compute ", "solve ", "convert ", "salary ", "wage "] {
         if q.len() > lead.len() && eq_ci(q[0u64..q.floor_char_boundary(lead.len())], lead) { return q[lead.len()..].trim() }
     }
     q

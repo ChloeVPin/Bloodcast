@@ -10,6 +10,8 @@ pub struct Exchange {
     pub until: Option<f64> = .None
     /// What it is paid for, such as `/hour`.
     pub per: str = ""
+    /// How many of the asked period one of the original period is, as `per year in month`.
+    pub each: f64 = 1.0
 }
 
 /// Read a currency. The second is whether its name means nothing else.
@@ -166,11 +168,16 @@ priv fn last_target(q: str) -> Option<(u64, u64)> {
 priv fn paid_per(q: str) -> Option<Exchange> {
     let (end, next) = last_target(q)?
     let left = q[0u64..end].clone()
-    let (cut, start) = if find_ci(" per ", left, 0u64) is .Some(i) { (i, i + 5u64) } else if find_ci("/", left, 0u64) is .Some(i) { (i, i + 1u64) } else { return .None }
+    let (cut, start) = if find_ci(" per ", left, 0u64) is .Some(i) { (i, i + 5u64) } else if find_ci("/", left, 0u64) is .Some(i) { (i, i + 1u64) } else if find_ci(" a ", left, 0u64) is .Some(i) { (i, i + 3u64) } else { return .None }
     let unit = left[start..].trim()
     if unit.len() == 0u64 || unit.contains(" ") || !is_letter(unit.byte(0u64)) || unit.contains("/") { return .None }
     let named = read(unit)
     if named.money_code() is .Some(_) { return .None }
+    if time_unit(q[next..].trim()) is .Some((to_name, to_factor)) {
+        let .Some((_, from_factor)) = time_unit(unit) else { return .None }
+        let .Some((amount, code)) = lone_amount(left[0u64..cut].trim()) else { return .None }
+        return .Some(Exchange { amount, from: code.clone(), to: code, per: "/$to_name", each: to_factor / from_factor })
+    }
     let x = asked_money("${left[0u64..cut]} in ${q[next..]}")?
     .Some(Exchange { per: "/$unit", ..x })
 }

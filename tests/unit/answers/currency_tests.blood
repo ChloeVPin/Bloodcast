@@ -74,6 +74,8 @@ test "large and small amounts of money are read in short and in words" {
     assert had_in("50 cents to eur") == "0.5 USD" && had_in("50 bani in eur") == "0.5 RON" && had_in("50p to eur") == "0.5 GBP" && had_in("100 tl to eur") == "100 TRY" && had_in("1000 ft in eur") == "1000 HUF" && had_in("100 kr to eur") == "100 SEK" && had_in("100 swedish crowns to eur") == "100 SEK" && had_in("100 rs to usd") == "100 INR"
     assert had_in("15 usd/hour in eur") == "15 USD/hour" && had_in("1200 eur/m² in ron") == "1200 EUR/m²" && had_in("15 usd per hour in eur") == "15 USD/hour"
     assert paid_in("15 usd/hour in eur") == "€14.03/hour" && paid_in("100 usd + 100 usd in eur") == "€187.00" && paid_in("100 usd + 50 eur in gbp") == "£120.14"
+    assert paid_in("salary 50000 eur per year in month") == "€4166.67/month" && paid_in("50000 eur per year in month") == "€4166.67/month" && paid_in("50000 eur a year in month") == "€4166.67/month" && paid_in("1200 eur per month in year") == "€14,400.00/year" && paid_in("60 usd per hour in minute") == "$$1.00/minute" && paid_in("50000 usd/year in month") == "$$4166.67/month"
+    for q in ["salary", "salary 50000 eur", "50000 eur per year in monthx"] { assert paid_in(q) == "none" }
 }
 
 test "an amount goes into several currencies at once" {
