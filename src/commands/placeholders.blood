@@ -434,8 +434,7 @@ priv fn moment(g: Given, offset: str) -> (std.time.DateTime, i64) {
 
 priv fn padded(n: i64, width: u64) -> str {
     let out = "$n"
-    while out.len() < width { out = "0$out" }
-    out
+    if out.len() >= width { out } else { "${"0".repeat(width - out.len())}$out" }
 }
 
 /// Days from Monday, 0 to 6.
