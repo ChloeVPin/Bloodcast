@@ -94,9 +94,10 @@ priv fn files_in(told: str) -> Vec<(str, str)> {
         let head = told[at..end].clone().split("\t")
         if head.len() != 2u64 { break }
         let .Some(size) = (try std.num.parse_u64(head[1])).ok() else { break }
-        if end + 1u64 + size > told.len() || !told.is_char_boundary(end + 1u64 + size) { break }
-        out.push((head[0].clone(), told[end + 1u64..end + 1u64 + size].clone()))
-        at = end + 1u64 + size
+        let start = end + 1u64
+        if end >= told.len() || size > told.len() - start || !told.is_char_boundary(start + size) { break }
+        out.push((head[0].clone(), told[start..start + size].clone()))
+        at = start + size
     }
     out
 }

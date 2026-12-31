@@ -69,6 +69,7 @@ test "facts at the top of a file are read, and a file without them is all text" 
     assert backup_snippet("x.md", "--- no\nbody").body == "--- no\nbody" && backup_snippet("Y.md", "---\nname: z").name == "Y"
     assert backup_snippet("x.md", "---\n---\n").bad.len() > 0u64
     assert files_in("a\t3\nabcb\t1\nd").len() == 2u64 && files_in("a\t9\nabc").len() == 0u64 && files_in("a\t2\né").len() == 1u64 && files_in("a\t1\né").len() == 0u64
+    assert files_in("a\t18446744073709551615\n").len() == 0u64 && files_in("a\t18446744073709551615").len() == 0u64
 }
 
 @tag("mac")
