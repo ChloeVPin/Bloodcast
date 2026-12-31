@@ -207,6 +207,7 @@ static void market_sweep(const char *base) {
         char temp[MARKET_NAME], id[MARKET_NAME];
         strcpy(temp, e->d_name);
         snprintf(id, sizeof id, "%.*s", (int)(n - skip - MARKET_SALT), temp + skip);
+        if (id[0] == '-' || id[strspn(id, "abcdefghijklmnopqrstuvwxyz0123456789-")]) continue;
         int stage = openat(dir, temp, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
         int now = openat(dir, id, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
         // Only takes the place of a missing or an empty one.

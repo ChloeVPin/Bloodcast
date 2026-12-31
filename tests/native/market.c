@@ -161,11 +161,18 @@ int main(int argc, char **argv) {
     assert(market_write(AT_FDCWD, "home/extensions/.install-gone" CUT "/kept/drawing", "mine", 4, 0600));
     assert(!mkdir("home/extensions/pens/kept", 0700));
     assert(!utimes("home/extensions/.install-new" CUT, old) && !utimes("home/extensions/.install-gone" CUT, old));
+    // A staging folder whose name is no id can't move its files out of the extension folder.
+    assert(!mkdir("home/extensions/.install-..-01234567-89abcdef", 0700));
+    assert(!mkdir("home/extensions/.install-..-01234567-89abcdef/kept", 0700));
+    assert(market_write(AT_FDCWD, "home/extensions/.install-..-01234567-89abcdef/kept/out", "mine", 4, 0600));
+    assert(!utimes("home/extensions/.install-..-01234567-89abcdef", old));
     // One that was begun just now may still be at work.
     assert(request("store", "", 0, 0, false));
     assert(access("home/extensions/pens/kept/drawing", F_OK) && !access("home/extensions/.install-pens" CUT "/run", F_OK));
     assert(!utimes("home/extensions/.install-pens" CUT, old));
     assert(request("store", "", 0, 0, false));
+    assert(access("home/kept", F_OK) != 0 && access("home/extensions/kept", F_OK) != 0);
+    assert(access("home/extensions/.install-..-01234567-89abcdef/kept/out", F_OK) == 0);
     check("kept/drawing", "mine");
     check("run", "abc");
     assert(access("home/extensions/.install-pens" CUT, F_OK) && access("home/extensions/.install-new" CUT, F_OK));
