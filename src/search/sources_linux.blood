@@ -151,7 +151,7 @@ priv fn add_entries(mut out: Vec<FoundEntry>, mut seen: Set<str>, dir: str, befo
             // Bloodcast need not offer to open itself.
             if !seen.insert("$before${e.name}") || e.name == "bloodcast.desktop" { continue }
             out.push(FoundEntry { path: path.clone(), entry: read_entry(std.sys.Fs.read_text(path) ?? "", langs) })
-        } else if depth > 0u64 && (e.kind is .Dir | .Symlink) && !e.name.starts_with(".") && !e.name.contains(".") {
+        } else if depth > 0u64 && (e.kind is .Dir | .Symlink) && !e.name.starts_with(".") {
             add_entries(mut out, mut seen, path, "$before${e.name}-", langs, depth - 1u64)
         }
     }
