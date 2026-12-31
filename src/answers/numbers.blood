@@ -149,3 +149,49 @@ priv fn arguments(list: str) -> str {
     for i in items { out.push(if (try evaluate(i)) is .Ok(v) { every_digit(v) } else { i.replace(",", ", ") }) }
     std.text.join(out, ", ")
 }
+
+/// `text` with number words as digits: `two + two` is `2 + 2`.
+pub fn spelled_numbers(text: str) -> str {
+    let ones = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen"
+    let tens = "twenty thirty forty fifty sixty seventy eighty ninety"
+    let out = ""
+    let total: i64 = 0
+    let current: i64 = 0
+    let active = false
+    for raw in text.split(" ") {
+        let word = raw.trim()
+        if word.len() == 0u64 { continue }
+        let value: i64 = -1
+        for i in 0..ones.split(" ").len() { if ones.split(" ")[i] == word { value = i.to_i64() } }
+        for i in 0..tens.split(" ").len() { if tens.split(" ")[i] == word { value = (i.to_i64() + 2) * 10 } }
+        if value >= 0 {
+            current += value
+            active = true
+            continue
+        }
+        if word == "hundred" && active {
+            current *= 100
+            continue
+        }
+        let scale: i64 = if word == "thousand" { 1000 } else if word == "million" { 1000000 } else if word == "billion" { 1000000000 } else { 0 }
+        if scale > 0 && active {
+            total += current * scale
+            current = 0
+            continue
+        }
+        if active {
+            if out.len() > 0u64 { out.push(" ") }
+            out.push("${total + current}")
+            total = 0
+            current = 0
+            active = false
+        }
+        if out.len() > 0u64 { out.push(" ") }
+        out.push(word)
+    }
+    if active {
+        if out.len() > 0u64 { out.push(" ") }
+        out.push("${total + current}")
+    }
+    out
+}

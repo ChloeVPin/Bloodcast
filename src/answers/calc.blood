@@ -17,7 +17,6 @@ pub enum CalcError {
     BadArgs
     NotFinite
 }
-
 /// How deep signs, powers, parentheses and function arguments may nest, all counted together, so that
 /// no query can exhaust the stack.
 const MAX_DEPTH: u64 = 48
@@ -598,7 +597,7 @@ priv fn worded_signs(text: str) -> str {
 priv fn in_signs(text: str) -> str {
     let apart = for i in 0..text.len() { if is_space(text.byte(i)) { break true } } else { false }
     if !apart { return text.clone() }
-    let out = " ${worded_signs(lower_word(text))} "
+    let out = " ${spelled_numbers(worded_signs(lower_word(text)))} "
     // The average of 3, 5 and 7
     for start in [" the average of ", " average of ", " the mean of ", " mean of ", " the sum of ", " sum of "] {
         if !out.starts_with(start) { continue }
@@ -953,6 +952,7 @@ pub fn bare_call(query: str) -> Option<str> {
     }
     let angle = ["sin", "cos", "tan"].any(|f| f == first)
     if n == 3u64 && angle && is_amount(words[1]) && ["deg", "degrees", "degree"].any(|w| eq_ci(w, words[2])) { return quick("$first(${words[1]}°)") }
+    if n == 3u64 && first == "factorial" && eq_ci(words[1], "of") && all_digits(words[2]) { return quick("${words[2]}!") }
     if n != 2u64 { return .None }
     if angle && (eq_ci(words[1], "pi") || words[1] == "π" || words[1].starts_with("pi/") || words[1].starts_with("π/")) || first == "ln" && eq_ci(words[1], "e") { return quick("$first(${words[1]})") }
     let b = words[1].byte(0u64)
