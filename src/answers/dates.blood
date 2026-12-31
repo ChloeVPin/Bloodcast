@@ -479,6 +479,7 @@ pub fn Reader.clock(mut r: Reader) -> Option<i64> {
 priv fn Reader.read_clock(mut r: Reader) -> Option<i64> {
     if r.any("noon|midday") { return .Some(43200) }
     if r.phrase("midnight") { return .Some(0) }
+    if r.spoken_clock() is .Some(secs) { return .Some(secs) }
     let .Some(hour) = r.digits(0u64) else { return .None }
     if r.peek(0u64).len() > 2u64 { return .None }
     r.at += 1
@@ -531,10 +532,7 @@ pub fn times_meant(text: str, m: Moment, loose: bool) -> Vec<i64> {
     let hour = r.peek(0u64)
     let secs = r.clock()
     let half = r.at > from && ends_hour(r.tokens[r.at - 1u64].text)
-    if secs is .None && told_hour && hour.len() <= 2u64 && !r.is_tight(1u64) { if r.digits(0u64) is .Some(n) { if n < 24 {
-        secs = .Some(n * 3600)
-        r.at += 1
-    } } }
+    if secs is .None && told_hour { secs = r.said_hour() }
     let .Some(first) = secs else { return out }
     if part is .None {
         let _ = r.phrase("on")
@@ -635,12 +633,11 @@ pub fn moments_meant(text: str, m: Moment, enough: Enough) -> Vec<i64> {
                 open = hour.byte(0u64) != 48u8 && (writes_twelve(m) || !r.tokens.any(|t| t.text == ":"))
                 continue
             }
-            if told && hour.len() <= 2u64 && !r.is_tight(1u64) { if r.digits(0u64) is .Some(n) { if n < 24 && !(start == r.at && r.names(1u64, MONTHS)) {
-                secs = .Some(n * 3600)
+            if told && !(start == r.at && r.names(1u64, MONTHS)) { if r.said_hour() is .Some(c) {
+                secs = .Some(c)
                 open = hour.byte(0u64) != 48u8
-                r.at += 1
                 continue
-            } } }
+            } }
             r.at = start
         }
         if only == 0 && day is .Some(_) {
@@ -648,6 +645,12 @@ pub fn moments_meant(text: str, m: Moment, enough: Enough) -> Vec<i64> {
             if only > 0 { continue }
         }
         if day is .Some(_) { return near }
+        if r.any("in the morning|in the afternoon|in the evening") {
+            only = if r.tokens[r.at - 1u64].text == "morning" { 1 } else { 2 }
+            day = .Some(today + 1)
+            may_be_today = true
+            continue
+        }
         if r.phrase("next week") {
             day = .Some(today - weekday(today) + 7)
             continue

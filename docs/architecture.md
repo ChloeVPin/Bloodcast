@@ -84,7 +84,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `mixed.blood` | Mixed numbers: `3 1/2` and `3½` |
 | `paper.blood`, `ratios.blood` | Sheets of paper and pixels at the resolution of a print; the shape of a picture and how steep a slope is |
 | `money_sums.blood` | Sums of amounts whose currency is a code or a word |
-| `dates.blood`, `weeks.blood`, `easter.blood`, `zones.blood`, `zone_rules.blood` | Days and times; weeks by their number; both Easters; time zones; their rules, which `scripts/make-zones.py` writes |
+| `dates.blood`, `clock_words.blood`, `weeks.blood`, `easter.blood`, `zones.blood`, `zone_rules.blood` | Days and times; the time of day in words; weeks by their number; both Easters; time zones; their rules, which `scripts/make-zones.py` writes |
 | `currency.blood` | Currencies: reading a question, getting the rates once a day, keeping them |
 | `words.blood` | Reading a question word by word, for these |
 | `chinese.blood`, `romanian.blood` | Questions typed in Chinese or Romanian, turned into the English ones that these answer |
@@ -116,7 +116,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `emoji.blood`, `emoji_data.blood` | Emoji and symbols: the grid, the search, skin tones, and the list that `scripts/fetch-emoji.py` writes |
 | `menusearch.blood`, `native/mac/menusearch.m` | The menus of the app in front: reading them, finding an item, choosing it |
 | `changelog.blood`, `logpage.blood` | What’s New: the notes from GitHub or the app, taken apart into plain lines; the view that lays them out and shows them |
-| `timers.blood`, `repeats.blood`, `watch.blood` | Timers: reading a question, their rows, ringing, handing them over; alarms that come again; the stopwatch |
+| `timers.blood`, `alarm_words.blood`, `repeats.blood`, `watch.blood` | Timers: reading a question, what its words leave open, their rows, ringing, handing them over; alarms that come again; the stopwatch |
 
 ### src/commands
 
