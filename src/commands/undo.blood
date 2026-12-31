@@ -466,7 +466,7 @@ pub fn look_back(mut p: Importing) needs { std.sys.Fs, std.sys.Env } {
 fn make_file(name: str, text: str) -> bool needs { std.sys.Fs, std.sys.Env } {
     let target = own_path(name)
     let (pid, nonce) = std.sys.Fs.temp_seed(name)
-    let half = "${parent_of(target)}/.${file_name(target)}.$pid-$nonce.half"
+    let half = "${parent_of(target)}/.$pid-$nonce.half"
     // A script may be run.
     let opened = try std.sys.Fs.open_mode_os(std.path.OsPath.from_str(half), .CreateNew, if name.starts_with("scripts/") { 448u32 } else { 384u32 })
     let whole = match move opened {
@@ -477,12 +477,13 @@ fn make_file(name: str, text: str) -> bool needs { std.sys.Fs, std.sys.Env } {
             wrote is .Ok && closed is .Ok
         }
     }
-    if whole && (try std.sys.Fs.link_os(std.path.OsPath.from_str(half), std.path.OsPath.from_str(target))) is .Ok {
-        match try std.sys.Fs.remove_os(std.path.OsPath.from_str(half)) { .Ok(_) => {}, .Err(_) => {} }
-        return true
+    let there = whole && match try std.sys.Fs.link_os(std.path.OsPath.from_str(half), std.path.OsPath.from_str(target)) {
+        .Ok(_) => true
+        // Not every disk can give a file two names.
+        .Err(_) => (try std.sys.Fs.stat(target)) is .Err(e) && e.kind is .NotFound && (try std.sys.Fs.rename(half, target)) is .Ok
     }
     match try std.sys.Fs.remove_os(std.path.OsPath.from_str(half)) { .Ok(_) => {}, .Err(_) => {} }
-    false
+    there
 }
 
 /// Write one file of an import. What is there by now and was not looked at is not ours to write over.

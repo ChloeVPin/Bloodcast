@@ -183,22 +183,22 @@ fn save_changes(mut s: State) needs { std.sys.Fs, std.sys.Env, std.sys.Clock } {
     s.changed.clear()
     let any = !s.sandbox && s.saving.left.len() > 0u64
     s.saving.later = any && !is_whole(s, written_at())
-    let s_error = "Could not write settings.txt. Check that file in ${own_folder(s)}"
+    let no_settings = "Could not write settings.txt. Check that file in ${own_folder(s)}"
     let ok = !any || s.saving.later || save_settings(s.saving.left)
     if ok && !s.saving.later {
         if any { s.saving.at = written_at() }
         s.saving.left.clear()
-        if s.notice == s_error { s.notice = "" }
+        if s.notice == no_settings { s.notice = "" }
     }
-    if !ok { save_problem(mut s, s_error) }
+    if !ok { save_problem(mut s, no_settings) }
     if !s.sandbox { for e in s.binding_edits { s.saving.keys.push(e.clone()) } }
     s.binding_edits.clear()
     if s.saving.keys.len() == 0u64 { return }
-    let b_error = "Could not write bindings.tsv. Check that file in ${own_folder(s)}"
+    let no_bindings = "Could not write bindings.tsv. Check that file in ${own_folder(s)}"
     if save_bindings(s.saving.keys) {
         s.saving.keys.clear()
-        if s.notice == b_error { s.notice = "" }
-    } else { save_problem(mut s, b_error) }
+        if s.notice == no_bindings { s.notice = "" }
+    } else { save_problem(mut s, no_bindings) }
 }
 
 /// Write timers, habits, favorites and what is hidden, if they changed. What can't be written is tried again every half a minute, and
