@@ -75,6 +75,7 @@
 - When a disk is full, an export leaves no half folder behind, and the editor says that your unsaved text could not be kept
 - Turning off the text in screenshots, the file list or currencies removes what they kept, also what was only half written
 - `alarm 7:30 between weekends and friday` no longer freezes Bloodcast
+- Long words fit in every language: menus keep them beside their keys, the setup no longer changes its width when pasting is allowed, and a long file name in the editor stays clear of the buttons
 
 Thanks to [RazorCMV](https://github.com/RazorCMV) for proposing that files are found without Spotlight, and for the many reports behind these fixes. Thanks to [Velosand](https://github.com/Velosand) for clearer Polish texts about the clipboard.
 
