@@ -326,7 +326,7 @@ fn add_apps(mut out: Vec<ResultItem>, s: State, f: Search, every: bool) {
     for i in 0..s.apps.len() {
         if (s.apps[i].letters & wanted) != wanted && s.apps[i].letters != 0u64 { continue }
         let sc = if typed { app_score(f, s, s.apps[i]) } else { 0 }
-        if typed && sc <= 0 && f.aliases.len() == 0u64 { continue }
+        if typed && sc <= 0 && f.aliases.len() == 0u64 && s.apps[i].path != f.learned { continue }
         if rank(f, sc, if s.apps[i].far { FAR_APP } else { 0 }, s.apps[i].path) is .Some(score) { fits.push((score, i, 0u64)) }
     }
     if typed && !every { keep_best(mut fits, MOST_FITTING) }
