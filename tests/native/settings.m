@@ -352,6 +352,24 @@ static void turned(void) {
     g_flowing = NO;
 }
 
+// A draft that cannot be written leaves the editor saying so.
+static void draft_trouble(void) {
+    NSString *file = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"bloodcast-draft-%d.tsv", getpid()]];
+    NSString *draft = [[file stringByDeletingLastPathComponent] stringByAppendingPathComponent:[NSString stringWithFormat:@".%@.draft", file.lastPathComponent]];
+    [@"a\turl\tb\n" writeToFile:file atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    [NSFileManager.defaultManager createDirectoryAtPath:draft withIntermediateDirectories:YES attributes:nil error:nil];
+    show(NO, @"en");
+    g_editor = [BloodcastEditor new];
+    [g_editor open:(NSButton *)g_settings.controls[@"switch:login"] ?: (NSButton *)g_settings.controls[@"choose:language"] path:file title:@"File" help:@""];
+    [g_editor.text insertText:@"more" replacementRange:NSMakeRange(0, 0)];
+    [g_editor performSelector:@selector(keep)];
+    [g_editor performSelector:@selector(tell_foot)];
+    check([g_editor.foot.stringValue isEqual:W(@"Could not be saved. What you typed is still here")] && [g_editor.foot.textColor isEqual:NSColor.systemRedColor], @"a draft that cannot be written is told while what was typed is still there");
+    [g_editor end];
+    [NSFileManager.defaultManager removeItemAtPath:draft error:nil];
+    [NSFileManager.defaultManager removeItemAtPath:file error:nil];
+}
+
 static void press_at(NSPoint p, NSTimeInterval lasts) {
     NSWindow *w = g_settings.window;
     for (int up = 0; up < 2; up++) {
@@ -638,6 +656,7 @@ int main(int argc, char **argv) {
         speak(@"");
         made_anew();
         turned();
+        draft_trouble();
     lists_the_way();
         // Another name for a page that has the same rows.
         g_long = YES;

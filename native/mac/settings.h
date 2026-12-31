@@ -201,7 +201,7 @@ typedef NS_ENUM(NSInteger, Question) { AskNothing, AskLeave, AskTheirs };
 @interface BloodcastEditor : NSObject <NSTextViewDelegate>
 @property(nonatomic, copy) NSString *path, *key, *help;
 @property(nonatomic) NSData *base;
-@property(nonatomic) BOOL marked, dirty, saved, closing, locked;
+@property(nonatomic) BOOL marked, dirty, saved, closing, locked, lost;
 @property(nonatomic) Question asks;
 @property(nonatomic, copy) void (^then)(void);
 @property(nonatomic) NSArray<NSString *> *problems;

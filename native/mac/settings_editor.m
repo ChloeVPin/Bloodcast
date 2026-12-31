@@ -198,6 +198,7 @@ static BOOL put_file(NSString *path, NSData *data, NSNumber *rights) {
     if (self.locked) { say = W(@"This file is not plain text, so Bloodcast leaves it alone"); bad = YES; }
     else if (self.asks == AskLeave) { say = W(@"Save what you changed?"); yes = W(@"Save"); no = W(@"Don’t Save"); }
     else if (self.asks == AskTheirs) { say = W(@"Another app changed this file"); bad = YES; yes = W(@"Keep Mine"); no = W(@"Load Theirs"); }
+    else if (self.dirty && self.lost) { say = W(@"Could not be saved. What you typed is still here"); bad = YES; }
     else if (self.dirty) say = W(@"Not saved yet");
     else if (self.problems.count) { say = [W(@"Saved, but {1}") stringByReplacingOccurrencesOfString:@"{1}" withString:self.problems[0]]; bad = YES; if (!self.saved) say = [self.problems[0] stringByReplacingCharactersInRange:NSMakeRange(0, MIN(1, self.problems[0].length)) withString:[self.problems[0] substringToIndex:MIN(1, self.problems[0].length)].uppercaseString]; }
     else if (self.saved) say = W(@"Saved");
@@ -258,10 +259,11 @@ static BOOL put_file(NSString *path, NSData *data, NSNumber *rights) {
     [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(keep) object:nil];
     if (self.locked) return;
     NSFileManager *files = NSFileManager.defaultManager;
-    if (!self.dirty) { [files removeItemAtPath:self.draft error:nil]; return; }
-    put_file(self.draft, [self.text.string dataUsingEncoding:NSUTF8StringEncoding], @0600);
+    if (!self.dirty) { self.lost = NO; [files removeItemAtPath:self.draft error:nil]; return; }
+    self.lost = !put_file(self.draft, [self.text.string dataUsingEncoding:NSUTF8StringEncoding], @0600);
     // The file changed since it was read. The draft then counts as older, so that saving asks the next time too.
-    if (![self same]) [files setAttributes:@{NSFileModificationDate: [NSDate dateWithTimeIntervalSince1970:0]} ofItemAtPath:self.draft error:nil];
+    if (!self.lost && ![self same]) self.lost = ![files setAttributes:@{NSFileModificationDate: [NSDate dateWithTimeIntervalSince1970:0]} ofItemAtPath:self.draft error:nil];
+    [self tell_foot];
 }
 
 // Whether the file is still as it was when it was read.

@@ -293,3 +293,26 @@ test "the cursor is never between the two bytes that end a line" {
     does(mut e, .Erase { unit: .Grapheme, right: false })
     assert e.text == "a\r\n" && e.caret <= e.line(0u64).1 && e.anchor == e.caret
 }
+
+test "a draft that cannot be written is told and what was typed stays" {
+    provide { std.sys.MemFs } {
+        let _ = try std.sys.Fs.make_dir_all("/home/tester/own")
+        let _ = try std.sys.write_text(FILE, "Maps\turl\tx")
+        let e = Editor {}
+        does(mut e, .Open(FILE))
+        let _ = e.run(1000u64)
+        does(mut e, .Ends { right: true, more: false })
+        does(mut e, .Type("z"))
+        let _ = e.run(2000u64)
+        let left = std.sync.Shared.new_atomic<i64>(0i64)
+        provide { Failing(left, false, false) } { let _ = e.run(900000000u64) }
+        std.sync.Shared.release_atomic(move left)
+        assert e.dirty && e.lost && e.text == "Maps\turl\txz" && e.foot([]).say == "Could not be saved. What you typed is still here" && e.foot([]).bad
+        let _ = e.run(900000001u64)
+        assert e.lost && e.foot([]).say == "Could not be saved. What you typed is still here"
+        does(mut e, .Type("!"))
+        let _ = e.run(900000002u64)
+        let _ = e.run(1600000000u64)
+        assert !e.lost && e.text == "Maps\turl\txz!" && e.foot([]).say == "Not saved yet"
+    }
+}
