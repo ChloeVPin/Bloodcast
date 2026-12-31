@@ -105,6 +105,12 @@ test "pinned copies outlive the limit, their age and being copied again" {
     assert items.len() == 2u64 && items[0].text == "keep" && items[0].pin == 1u64 && items[0].at == 20000
 }
 
+test "a pinned copy that is put in again stays pinned" {
+    let items: Vec<Clip> = [Clip { text: "same", at: 1 }, Clip { text: "other", at: 2 }]
+    clipboard_push(mut items, Clip { text: "same", at: 3, pin: 1 })
+    assert items.len() == 2u64 && items[0].text == "same" && items[0].pin == 1u64
+}
+
 test "pins keep their order without gaps, and have a limit that is told" {
     let items: Vec<Clip> = [Clip { text: "a" }, Clip { text: "b" }, Clip { text: "c" }]
     for i in 0..3u64 { let _ = flip_pin(mut items, i) }
