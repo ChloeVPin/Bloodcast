@@ -209,3 +209,11 @@ test "how many of a unit are in another, with or without an article" {
     assert right("weeks in a year") == right("weeks in year") && right("days in a year") == right("days in year")
     assert right("weeks in monthx") == "none" && right("km in year") == "none"
 }
+
+test "milli and mega differ even when only the case tells them apart" {
+    assert right("500 mWh in Wh") == "0.5 Wh" && right("1 MWh in Wh") == "1,000,000 Wh"
+    for unit in ["J", "Pa", "Hz"] {
+        assert right("1 m$unit to $unit") == "0.001 $unit"
+        assert right("1 M$unit to $unit") == "1,000,000 $unit"
+    }
+}
