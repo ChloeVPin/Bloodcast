@@ -162,9 +162,19 @@ static size_t fold(const char *from, char *to, size_t cap) {
             to[n++] = (char)tolower(*c++);
             continue;
         }
+        if (*c == 0xE2 && c[1] == 0x80 && (c[2] == 0x98 || c[2] == 0x99)) { // a curly apostrophe
+            to[n++] = '\'';
+            c += 3;
+            continue;
+        }
         int len = *c >= 0xF0 ? 4 : *c >= 0xE0 ? 3 : 2;
         uint32_t u = len == 2 ? (uint32_t)(*c & 31) << 6 | (c[1] & 63) : 0;
         if (len == 2 && u >= 0x300 && u < 0x370) { // an accent of its own
+            c += 2;
+            continue;
+        }
+        if (u == 0xDF) { // ß
+            to[n++] = 's', to[n++] = 's';
             c += 2;
             continue;
         }
@@ -175,6 +185,7 @@ static size_t fold(const char *from, char *to, size_t cap) {
         }
         if ((u >= 0x391 && u <= 0x3A9) || (u >= 0x410 && u <= 0x42F)) u += 0x20;
         else if (u >= 0x400 && u < 0x410) u += 0x50;
+        if (u == 0x439) u = 0x438; // й, which a name can have as и and a mark
         if (len == 2 && c[1]) to[n++] = (char)(0xC0 | u >> 6), to[n++] = (char)(0x80 | (u & 63)), c += 2;
         else for (; len-- && *c; c++) to[n++] = (char)*c;
     }
@@ -198,9 +209,30 @@ static void split_words(Words *w, const char *query) {
 
 static bool starts_word(const char *name, const char *at) { return at == name || !(isalnum((uint8_t)at[-1]) || (uint8_t)at[-1] >= 0x80); }
 
+static size_t letters_in(const char *text, size_t len) {
+    size_t n = 0;
+    for (size_t i = 0; i < len; i++) n += isalnum((uint8_t)text[i]) || (uint8_t)text[i] >= 0x80;
+    return n;
+}
+
+// "folder taxes" and "taxes folder" ask for a folder, unless a name has that word itself. Whether `query` does, with `w` the rest.
+static bool asks_folder(Words *w, const char *query) {
+    split_words(w, query);
+    int last = w->count - 1;
+    if (last < 1) return false;
+    bool first = !strcmp(w->words[0], "folder") || !strcmp(w->words[0], "folders");
+    if (!first && strcmp(w->words[last], "folder") && strcmp(w->words[last], "folders")) return false;
+    w->len -= w->lens[first ? 0 : last] + 1;
+    if (first) memmove(w->words, w->words + 1, (size_t)last * sizeof *w->words), memmove(w->lens, w->lens + 1, (size_t)last * sizeof *w->lens);
+    w->count = last;
+    return true;
+}
+
 // How well a folded name fits: whole, from its start, from the start of a word, or anywhere. Below 0 it does not.
 static double fit_of(const char *name, const Words *w) {
     double sum = 0;
+    size_t letters = 0;
+    bool starts = true;
     for (int i = 0; i < w->count; i++) {
         const char *at = strstr(name, w->words[i]);
         if (!at) return -1;
@@ -210,10 +242,13 @@ static double fit_of(const char *name, const Words *w) {
         // A letter or two is in nearly every name.
         if (!start && w->lens[i] < 3) return -1;
         sum += at == name ? 3 : start ? 2 : 1;
+        letters += letters_in(w->words[i], w->lens[i]);
+        starts = starts && start;
     }
     const char *dot = strrchr(name, '.');
     size_t len = strlen(name), bare = dot && dot != name ? (size_t)(dot - name) : len;
-    if (w->count == 1 && !strncmp(name, w->words[0], w->lens[0]) && (w->lens[0] == bare || w->lens[0] == len)) return 6;
+    // Whole, whatever signs stand between the words.
+    if (starts && letters && (letters == letters_in(name, bare) || letters == letters_in(name, len))) return 6;
     return sum / w->count + 0.5 * fmin(1, (double)w->len / (double)(bare ? bare : 1));
 }
 
@@ -245,11 +280,15 @@ static void add_line(Text *out, const char *path, char kind, time_t when, int64_
     free(line), free(time), free(day);
 }
 
-static char letter_by_name(const Index *x, const Entry *e) {
-    if (e->name & IS_FOLDER) return 'd';
-    const char *kind = bloodcast_kind_by_name(x->names.data + e->name);
+// TypeScript has the endings of films, which are far larger.
+static char letter_of_name(const char *name, int64_t size) {
+    const char *dot = strrchr(name, '.');
+    if (dot && size < 2000000 && (!strcasecmp(dot, ".ts") || !strcasecmp(dot, ".mts"))) return 't';
+    const char *kind = bloodcast_kind_by_name(name);
     return kind ? bloodcast_letter_of(kind) : 'o';
 }
+
+static char letter_by_name(const Index *x, const Entry *e) { return e->name & IS_FOLDER ? 'd' : letter_of_name(x->names.data + e->name, 0); }
 
 static bool in_place(const char *path, const char *place) {
     if (strcmp(place, "documents")) return true;
@@ -356,6 +395,8 @@ static char *find_files(const Index *x, const Ask *ask, unsigned mine) {
     Hits hits = {};
     Words words;
     split_words(&words, ask->query);
+    Words rest;
+    bool folder = asks_folder(&rest, ask->query);
     size_t most = !strcmp(ask->what, "few") ? 5 : LISTED;
     time_t now = time(NULL);
     char name[600], path[4096];
@@ -365,6 +406,7 @@ static char *find_files(const Index *x, const Ask *ask, unsigned mine) {
             if ((i & 4095) == 0 && is_newer(mine)) break;
             fold(x->names.data + (e->name & ~IS_FOLDER), name, sizeof name);
             double fit = fit_of(name, &words);
+            if (fit < 0 && folder && e->name & IS_FOLDER) fit = fit_of(name, &rest);
             if (fit < 0 || (ask->kind && letter_by_name(x, e) != ask->kind)) continue;
             add_hit(&hits, (Hit){ i, fit, 0, NULL });
         }
@@ -411,8 +453,7 @@ static char *find_files(const Index *x, const Ask *ask, unsigned mine) {
         bool again = strpbrk(h->path, "\t\n") || stat(h->path, &st);
         for (size_t k = 0; k < listed && !again; k++) again = !strcmp(shown[k], h->path);
         if (again) continue;
-        const char *kind = S_ISDIR(st.st_mode) ? "inode/directory" : bloodcast_kind_by_name(strrchr(h->path, '/') + 1);
-        add_line(&out, h->path, kind ? bloodcast_letter_of(kind) : 'o', h->when, st.st_size);
+        add_line(&out, h->path, S_ISDIR(st.st_mode) ? 'd' : letter_of_name(strrchr(h->path, '/') + 1, st.st_size), h->when, st.st_size);
         shown[listed++] = h->path;
     }
     for (size_t i = 0; i < hits.count; i++) free(hits.all[i].path);
@@ -425,14 +466,14 @@ static char *find_files(const Index *x, const Ask *ask, unsigned mine) {
 static bool is_shot(const char *folder, const char *name) {
     // As GNOME, KDE and others call them in the languages most people use them in.
     static const char *const names[] = {
-        "screenshot", "screen shot", "screencast", "screen recording", "bildschirmfoto", "bildschirmaufnahme", "bildschirmaufzeichnung", "capture d'ecran", "capture d’ecran", "capture du", "captura de", "captura desde", "schermata", "schermafdruk", "schermafbeelding",
+        "screenshot", "screen shot", "screencast", "screen recording", "bildschirmfoto", "bildschirmaufnahme", "bildschirmaufzeichnung", "capture d'ecran", "capture du", "captura de", "captura desde", "schermata", "schermafdruk", "schermafbeelding",
         "skarmbild", "skarmbillede", "skjermbilde", "naytokuva", "kuvakaappaus", "zrzut ekranu", "zrzut z ekranu", "snimek obrazovky", "snimok obrazovky", "ekran goruntusu", "снимок экрана", "знімок екрана", "スクリーンショット", "截图", "屏幕截图", "截圖", "스크린샷",
         "flameshot", "grim", "swappy", "scrot", "satty",
     };
     char plain[600];
     fold(name, plain, sizeof plain);
     for (size_t i = 0; i < sizeof names / sizeof *names; i++) if (!strncmp(plain, names[i], strlen(names[i]))) return true;
-    static const char *const folders[] = { "screenshots", "screencasts", "bildschirmfotos", "captures d’ecran", "capturas de pantalla", "schermate", "schermafbeeldingen", "снимки экрана", "スクリーンショット", "截图", "屏幕截图" };
+    static const char *const folders[] = { "screenshots", "screencasts", "bildschirmfotos", "captures d'ecran", "capturas de pantalla", "schermate", "schermafbeeldingen", "снимки экрана", "スクリーンショット", "截图", "屏幕截图" };
     fold(folder, plain, sizeof plain);
     for (size_t i = 0; i < sizeof folders / sizeof *folders; i++) if (!strcmp(plain, folders[i])) return true;
     return false;

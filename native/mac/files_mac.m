@@ -15,6 +15,8 @@
 // is searched. So it is far above what is needed, and the newest come first.
 static const CFIndex kGather = 50000;
 static const NSUInteger kListed = 90;
+// A letter or two is in nearly every name, so words shorter than this have to start one.
+static const NSUInteger kShort = 3;
 
 // Text in screenshots, by path, with the time the file was last changed in front.
 static NSMutableDictionary<NSString *, NSString *> *g_texts;
@@ -45,29 +47,7 @@ static NSArray<NSString *> *words_in(NSString *query) {
     return [[query componentsSeparatedByCharactersInSet:NSCharacterSet.whitespaceCharacterSet] filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"length > 0"]];
 }
 
-// One letter for what a file is: d folder, i image, v video, a audio, t document, z archive, o anything else.
-static char kind_of(NSArray<NSString *> *tree) {
-    if ([tree containsObject:@"com.apple.application"]) return 'p';
-    if ([tree containsObject:@"public.folder"]) return 'd';
-    if ([tree containsObject:@"public.image"]) return 'i';
-    if ([tree containsObject:@"public.movie"]) return 'v';
-    if ([tree containsObject:@"public.audio"]) return 'a';
-    if ([tree containsObject:@"public.archive"] || [tree containsObject:@"public.disk-image"]) return 'z';
-    if ([tree containsObject:@"public.composite-content"] || [tree containsObject:@"public.text"] || [tree containsObject:@"public.presentation"] || [tree containsObject:@"public.spreadsheet"]) return 't';
-    return 'o';
-}
-
-static NSString *condition_for(char kind) {
-    switch (kind) {
-        case 'd': return @"kMDItemContentTypeTree == \"public.folder\"";
-        case 'i': return @"kMDItemContentTypeTree == \"public.image\"";
-        case 'v': return @"kMDItemContentTypeTree == \"public.movie\"";
-        case 'a': return @"kMDItemContentTypeTree == \"public.audio\"";
-        case 'z': return @"(kMDItemContentTypeTree == \"public.archive\" || kMDItemContentTypeTree == \"public.disk-image\")";
-        case 't': return @"(kMDItemContentTypeTree == \"public.composite-content\" || kMDItemContentTypeTree == \"public.text\" || kMDItemContentTypeTree == \"public.presentation\" || kMDItemContentTypeTree == \"public.spreadsheet\")";
-        default: return nil;
-    }
-}
+#include "file_kinds.inc"
 
 // macOS has two ways to write the same place. This is the short one.
 static NSString *short_path(NSString *path) {
@@ -101,21 +81,60 @@ static bool is_clutter(NSString *path) {
     return library && ![path containsString:@"/Library/Mobile Documents/"] && ![path containsString:@"/Library/CloudStorage/"];
 }
 
-// How well a name fits: whole, from its start, from the start of a word, or anywhere.
-static double fit_of(NSString *name, NSArray<NSString *> *words) {
-    if (!words.count) return 0;
+static const NSStringCompareOptions kLoose = NSCaseInsensitiveSearch | NSDiacriticInsensitiveSearch;
+
+static NSCharacterSet *signs(void) {
+    static NSCharacterSet *all;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ all = NSCharacterSet.alphanumericCharacterSet.invertedSet; });
+    return all;
+}
+
+// Without signs, and without accents that stand apart from their letter.
+static NSUInteger letters_in(NSString *text) {
+    NSUInteger n = 0;
+    for (NSUInteger i = 0; i < text.length; i++) {
+        unichar c = [text characterAtIndex:i];
+        n += (c < 0x300 || c > 0x36F) && ![signs() characterIsMember:c];
+    }
+    return n;
+}
+
+// What is typed, ready to be compared with thousands of names.
+typedef struct { NSArray<NSString *> *words; NSString *all; NSUInteger letters; } Typed;
+
+static Typed typed_as(NSArray<NSString *> *words) {
+    NSString *all = [words componentsJoinedByString:@" "];
+    return (Typed){ words, all, letters_in(all) };
+}
+
+// How well a name fits: whole, whole but for its signs, from its start, from the start of a word, or anywhere.
+static double fit_in(NSString *name, Typed t) {
     double sum = 0;
-    NSString *bare = name.stringByDeletingPathExtension;
-    NSStringCompareOptions how = NSCaseInsensitiveSearch | NSDiacriticInsensitiveSearch;
-    for (NSString *w in words) {
-        NSRange r = [name rangeOfString:w options:how];
+    bool starts = true;
+    for (NSString *w in t.words) {
+        NSRange r = [name rangeOfString:w options:kLoose];
         if (r.location == NSNotFound) return -1;
-        bool start = r.location == 0 || ![NSCharacterSet.alphanumericCharacterSet characterIsMember:[name characterAtIndex:r.location - 1]];
+        bool start = r.location == 0 || [signs() characterIsMember:[name characterAtIndex:r.location - 1]];
+        starts = starts && start;
         sum += r.location == 0 ? 3 : start ? 2 : 1;
     }
-    NSString *all = [words componentsJoinedByString:@" "];
-    if ([bare compare:all options:how] == NSOrderedSame || [name compare:all options:how] == NSOrderedSame) return 6;
-    return sum / words.count + 0.5 * MIN(1.0, (double)all.length / MAX(1, bare.length));
+    NSString *bare = name.stringByDeletingPathExtension;
+    // Only a name with little more in it can be all of it.
+    if (starts && bare.length <= 2 * t.all.length + 4) {
+        if ([bare compare:t.all options:kLoose] == NSOrderedSame || [name compare:t.all options:kLoose] == NSOrderedSame) return 7.5;
+        if (t.letters && (letters_in(bare) == t.letters || letters_in(name) == t.letters)) return 6;
+    }
+    return sum / t.words.count + 0.5 * MIN(1.0, (double)t.all.length / MAX(1, bare.length));
+}
+
+// ł, ø, đ and ß are letters of their own for macOS, though not for Spotlight, and a curly apostrophe is another sign.
+static NSString *latin(NSString *text) { return [text stringByApplyingTransform:@"Latin-ASCII" reverse:NO] ?: text; }
+
+// `plain` is what is typed in plain letters.
+static double fit_of(NSString *name, Typed typed, Typed plain) {
+    double fit = fit_in(name, typed);
+    return fit < 0 ? fit_in(latin(name), plain) : fit;
 }
 
 // Has the newest matches come first, by the date `by`, also when there are more than Spotlight may give.
@@ -144,12 +163,28 @@ static NSString *line_for(NSString *path, char kind, NSDate *when, long long siz
 
 static void look_in(MDQueryRef q, NSString *place) { MDQuerySetSearchScope(q, (__bridge CFArrayRef)(scope_for(place) ?: @[(__bridge id)kMDQueryScopeComputer]), 0); }
 
+typedef struct { double rank; CFIndex at; CFAbsoluteTime when; } Ranked;
+
+static int best_first(const void *a, const void *b) {
+    const Ranked *x = a, *y = b;
+    return x->rank != y->rank ? (x->rank < y->rank ? 1 : -1) : x->at < y->at ? -1 : x->at > y->at;
+}
+
 static NSArray<NSString *> *find_files(NSString *query, char kind, NSString *place, NSUInteger most) {
     NSArray<NSString *> *words = words_in(query);
-    NSMutableArray<NSString *> *all = [NSMutableArray array];
+    NSString *kind_word = folder_word(words);
+    NSMutableArray<NSString *> *all = [NSMutableArray array], *latin_words = [NSMutableArray array], *but_kind = [NSMutableArray array];
     for (NSString *w in words) {
-        // A letter or two is in nearly every name, so those have to start a word.
-        [all addObject:w.length < 3 ? [NSString stringWithFormat:@"kMDItemFSName == \"%@*\"cdw", quoted(w)] : [NSString stringWithFormat:@"kMDItemFSName == \"*%@*\"cd", quoted(w)]];
+        [latin_words addObject:latin(w)];
+        if (w != kind_word) [but_kind addObject:latin(w)];
+    }
+    Typed typed = typed_as(words), plain = typed_as(latin_words), folder = typed_as(but_kind);
+    for (NSString *w in words) {
+        NSString *fits = [NSString stringWithFormat:w.length < kShort ? @"\"%@*\"cdw" : @"\"*%@*\"cd", quoted(w)];
+        // By its file name macOS finds no sign at the end of a word, and no apostrophe near its start.
+        bool shown = [signs() characterIsMember:[w characterAtIndex:w.length - 1]] || [w rangeOfCharacterFromSet:[NSCharacterSet characterSetWithCharactersInString:@"'’"]].location != NSNotFound;
+        NSString *named = [NSString stringWithFormat:@"%@ == %@", shown ? @"kMDItemDisplayName" : @"kMDItemFSName", fits];
+        [all addObject:w == kind_word ? [NSString stringWithFormat:@"(%@ || %@)", named, condition_for('d')] : named];
     }
     NSString *only = condition_for(kind);
     if (only) [all addObject:only];
@@ -164,32 +199,36 @@ static NSArray<NSString *> *find_files(NSString *query, char kind, NSString *pla
     NSMutableArray<NSString *> *out = [NSMutableArray array];
     if (MDQueryExecute(q, kMDQuerySynchronous)) {
         CFIndex n = MDQueryGetResultCount(q);
-        NSMutableArray<NSArray *> *ranked = [NSMutableArray arrayWithCapacity:(NSUInteger)n];
-        NSDate *now = NSDate.date;
+        Ranked *ranked = calloc((size_t)MAX(n, 1), sizeof *ranked);
+        CFAbsoluteTime now = CFAbsoluteTimeGetCurrent();
         for (CFIndex i = 0; i < n; i++) {
             NSString *name = (__bridge id)MDQueryGetAttributeValueOfResultAtIndex(q, kMDItemFSName, i);
             NSDate *used = (__bridge id)MDQueryGetAttributeValueOfResultAtIndex(q, kMDItemLastUsedDate, i), *changed = (__bridge id)MDQueryGetAttributeValueOfResultAtIndex(q, kMDItemFSContentChangeDate, i);
-            NSDate *when = used && [used compare:changed ?: used] != NSOrderedAscending ? used : changed;
-            double days = when ? MAX(0, [now timeIntervalSinceDate:when] / 86400) : 3650;
-            double fit = fit_of(name ?: @"", words);
+            // Not at all is long ago.
+            CFAbsoluteTime when = MAX(used ? used.timeIntervalSinceReferenceDate : -HUGE_VAL, changed ? changed.timeIntervalSinceReferenceDate : -HUGE_VAL);
+            double days = MIN(MAX(0, (now - when) / 86400), 100000);
+            double fit = words.count ? fit_of(name ?: @"", typed, plain) : 0;
+            if (fit < 0 && kind_word) fit = fit_in(latin(name ?: @""), folder);
             // What was used lately is worth about as much as a better place in the name.
-            [ranked addObject:@[@(words.count ? fit + 1.2 / (1 + days / 14) : -days), @(i), when ?: NSDate.distantPast]];
+            ranked[i] = (Ranked){ words.count ? fit + 1.2 / (1 + days / 14) : -days, i, isfinite(when) ? when : NSDate.distantPast.timeIntervalSinceReferenceDate };
         }
-        [ranked sortUsingComparator:^NSComparisonResult(NSArray *a, NSArray *b) { return [b[0] compare:a[0]]; }];
-        for (NSArray *r in ranked) {
-            CFIndex i = [r[1] longValue];
+        qsort(ranked, (size_t)n, sizeof *ranked, best_first);
+        for (CFIndex at = 0; at < n && out.count < most; at++) {
+            CFIndex i = ranked[at].at;
             MDItemRef item = (MDItemRef)MDQueryGetResultAtIndex(q, i);
             NSString *path = CFBridgingRelease(MDItemCopyAttribute(item, kMDItemPath));
             if (!path || is_clutter(path) || is_left_out(path, places) || [path containsString:@"\t"] || [path containsString:@"\n"]) continue;
             NSArray *tree = (__bridge id)MDQueryGetAttributeValueOfResultAtIndex(q, kMDItemContentTypeTree, i);
             NSNumber *size = (__bridge id)MDQueryGetAttributeValueOfResultAtIndex(q, kMDItemFSSize, i);
-            [out addObject:line_for(path, kind_of(tree), r[2], size.longLongValue)];
-            if (out.count >= most) break;
+            [out addObject:line_for(path, kind_of(tree, path, size.longLongValue), [NSDate dateWithTimeIntervalSinceReferenceDate:ranked[at].when], size.longLongValue)];
         }
+        free(ranked);
     }
     CFRelease(q);
     return out;
 }
+
+#include "found_apps.inc"
 
 static _Atomic uint64_t g_asked;
 
@@ -213,7 +252,7 @@ static NSArray<NSString *> *find_inside(NSString *query, NSString *place, uint64
                 if (!path || is_clutter(path) || is_left_out(path, places) || [path containsString:@"\t"] || [path containsString:@"\n"]) continue;
                 NSDate *changed = CFBridgingRelease(MDItemCopyAttribute(item, kMDItemFSContentChangeDate));
                 NSNumber *size = CFBridgingRelease(MDItemCopyAttribute(item, kMDItemFSSize));
-                [out addObject:line_for(path, kind_of(CFBridgingRelease(MDItemCopyAttribute(item, kMDItemContentTypeTree))), changed, size.longLongValue)];
+                [out addObject:line_for(path, kind_of(CFBridgingRelease(MDItemCopyAttribute(item, kMDItemContentTypeTree)), path, size.longLongValue), changed, size.longLongValue)];
             }
         }
         CFRelease(q);
@@ -249,7 +288,7 @@ static NSArray<NSString *> *find_screenshots(NSString *query, bool read, uint64_
             if (!path || is_clutter(path) || [path containsString:@"\t"] || [path containsString:@"\n"]) continue;
             NSString *key = key_of(path, (__bridge id)MDQueryGetAttributeValueOfResultAtIndex(q, kMDItemFSContentChangeDate, i));
             NSArray *tree = (__bridge id)MDQueryGetAttributeValueOfResultAtIndex(q, kMDItemContentTypeTree, i);
-            char kind = kind_of(tree);
+            char kind = kind_of(tree, path, LLONG_MAX);
             NSString *text = nil;
             @synchronized (NSApp) { text = g_texts[key]; }
             if (!text && kind == 'i' && unread.count < 400) [unread addObject:key];

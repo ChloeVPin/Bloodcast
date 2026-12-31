@@ -300,7 +300,7 @@ priv fn turn_draw(mut s: State, mut p: PaletteWindow, mut panes: Vec<SettingsWin
     if s.pane.open && dirty && panes.len() == 0u64 { Native.form_show(form(s)) }
     if p.visible && !s.sandbox && wall_seconds() - s.scanned_at >= RESCAN_S && std.sys.Clock.now() - p.shown_at >= RESCAN_AFTER_NS {
         s.scanned_at = wall_seconds()
-        let apps = scan_apps(s.os)
+        let apps = scan_apps(s)
         show_names(mut apps, s.apps, s.home)
         take_apps(mut s, move apps)
     }

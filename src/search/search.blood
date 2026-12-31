@@ -55,12 +55,39 @@ priv fn other_letter(c: u32) -> u32 {
         0x3CD | 0x3CB | 0x3B0 => 0x3C5
         0x3CE => 0x3C9
         0x3C2 => 0x3C3
-        0x451 => 0x435
+        0x451 | 0x450 => 0x435
+        0x439 | 0x45D => 0x438
+        0x457 => 0x456
+        0x45E => 0x443
+        0x453 => 0x433
+        0x45C => 0x43A
         0x622 | 0x623 | 0x625 | 0x671 => 0x627
         0x649 => 0x64A
         0x629 => 0x647
         _ => c
     }
+}
+
+/// `text` with Korean syllables and Japanese voiced signs in one piece. Names from the file system can have them in parts.
+priv fn in_one_piece(text: str) -> str {
+    let whole = for c in text.chars() { if (c >= 0x1100u32 && c <= 0x11FFu32) || c == 0x3099u32 || c == 0x309Au32 { break false } } else { true }
+    if whole { return text.clone() }
+    let out: Vec<u32> = []
+    for c in text.chars() {
+        let n = out.len()
+        let last = if n > 0u64 { out[n - 1u64] } else { 0u32 }
+        let one: u32 = if c >= 0x1161u32 && c <= 0x1175u32 && last >= 0x1100u32 && last <= 0x1112u32 {
+            0xAC00u32 + ((last - 0x1100u32) * 21u32 + (c - 0x1161u32)) * 28u32
+        } else if c >= 0x11A8u32 && c <= 0x11C2u32 && last >= 0xAC00u32 && last <= 0xD7A3u32 && (last - 0xAC00u32) % 28u32 == 0u32 {
+            last + (c - 0x11A7u32)
+        } else if c == 0x3099u32 {
+            match last { 0x3046u32 => 0x3094u32, 0x30A6u32 => 0x30F4u32, _ => last + 1u32 }
+        } else if c == 0x309Au32 { last + 2u32 } else { 0u32 }
+        if one > 0u32 && n > 0u64 { out[n - 1u64] = one } else { out.push(c + 0u32) }
+    }
+    let said = ""
+    for c in out { std.text.push_scalar(mut said, c) }
+    said
 }
 
 /// `text` as it is searched: accents dropped, so that "cafe" finds "Café", and other scripts in lower
@@ -70,7 +97,7 @@ pub fn plain(text: str) -> str {
     let ascii = for i in 0..text.len() { if text.byte(i) >= 128u8 { break false } } else { true }
     if ascii { return text.clone() }
     let out = ""
-    for c in text.chars() {
+    for c in in_one_piece(text).chars() {
         // Combining marks follow their letter in names that come from the file system.
         if c >= 0x300u32 && c <= 0x36Fu32 { continue }
         // Soft hyphens, direction marks, joiners and what picks the look of an emoji.
@@ -96,6 +123,11 @@ pub fn plain(text: str) -> str {
         }
         if c >= 0x1EA0u32 && c <= 0x1EF9u32 {
             std.text.push_scalar(mut out, VIET_LETTERS.byte((c - 0x1EA0u32).to_u64()).to_u32())
+            continue
+        }
+        let two = match c { 0xDFu32 | 0x1E9Eu32 => "ss", 0xC6u32 | 0xE6u32 => "ae", 0x152u32 | 0x153u32 => "oe", _ => "" }
+        if two.len() > 0u64 {
+            out.push(two)
             continue
         }
         if c == 0x1A0u32 || c == 0x1A1u32 || c == 0x1AFu32 || c == 0x1B0u32 {

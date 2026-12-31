@@ -13,6 +13,8 @@ pub struct AppEntry {
     pub words: str = ""
     /// It is a symbolic link to an app elsewhere.
     pub link: bool = false
+    /// It is outside the folders for apps, see far_apps.blood.
+    pub far: bool = false
 }
 
 pub struct CommandEntry {
@@ -191,7 +193,7 @@ pub fn take_names(mut apps: Vec<AppEntry>, shown: Vec<str>, home: str) {
 }
 
 /// The installed apps, in order.
-fn scan_apps(os: Os) -> Vec<AppEntry> needs { Native, std.sys.Fs, std.sys.Env } { if os is .Linux { linux_apps() } else { mac_apps() } }
+fn scan_apps(s: State) -> Vec<AppEntry> needs { Native, std.sys.Fs, std.sys.Env } { if s.os is .Linux { linux_apps() } else { mac_apps(far_entries(s)) } }
 
 /// Built-in system actions. Each runs only when the user activates it; the ones that end a session
 /// or destroy something ask first.
@@ -241,6 +243,8 @@ pub fn also_called(table: str, name: str) -> str {
 pub fn scan_folders(os: Os, home: str) -> Vec<AppEntry> needs { std.sys.Fs, std.sys.Env } {
     if home.len() == 0u64 { return [] }
     let out = if os is .Linux { linux_folders(home) } else { mac_folders(home) }
+    let cloud = std.path.join(home, CLOUD_DRIVE)
+    if os is .Mac && (std.sys.Fs.exists(cloud) ?? false) { out.push(AppEntry { name: "iCloud Drive", path: cloud, words: "Cloud" }) }
     out.push(AppEntry { name: "Home Folder", path: home.clone(), words: "${file_name(home)}, User" })
     out
 }

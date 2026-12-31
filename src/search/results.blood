@@ -314,7 +314,7 @@ priv fn app_score(f: Search, s: State, app: AppEntry) -> i64 {
 fn add_apps(mut out: Vec<ResultItem>, s: State, f: Search) {
     for app in s.apps {
         let key = "app:${app.path}"
-        let .Some(score) = rank(f, app_score(f, s, app), 0, key) else { continue }
+        let .Some(score) = rank(f, app_score(f, s, app), if app.far { FAR_APP } else { 0 }, key) else { continue }
         let shared = app.place.len() > 0u64
         add(mut out, ResultItem {
             kind: .App, title: app.name.clone(), note: if shared { app.place.clone() } else { "" }, payload: app.path.clone()
@@ -749,6 +749,7 @@ pub fn rebuild(mut s: State) {
             if !empty { drop_scattered(mut out, false) }
             if empty {
                 lead_with_habits(mut out, s, f)
+                drop_far(mut out, s)
                 add_running(mut out, s)
                 add_jobs(mut out, s, "")
             } else {
