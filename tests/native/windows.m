@@ -13,10 +13,10 @@ void bloodcast_window_drop(void);
 int64_t bloodcast_target(void) { return 0; }
 enum { FRONT, MOVE, RAISE, MINIMIZE, FULL };
 
-// An app that answers after `g_slow` seconds, or falls silent once it was asked `g_talks` times.
+// An app that answers after `g_slow` seconds and not while `g_thinks`, or falls silent once it was asked `g_talks` times.
 static _Atomic int g_asked, g_changes, g_talks = 1000;
 static _Atomic double g_slow;
-static _Atomic bool g_on_main, g_wrong_value;
+static _Atomic bool g_on_main, g_wrong_value, g_thinks;
 static __thread float g_wait;
 // How many windows the app has when none of them has the keyboard, and how many of the first ones are in the Dock.
 static _Atomic int g_unfocused, g_small;
@@ -27,6 +27,7 @@ static CGSize g_size = {300, 200};
 static bool answers(void) {
     if (NSThread.isMainThread) g_on_main = true;
     bool hangs = atomic_fetch_add(&g_asked, 1) >= g_talks;
+    while (g_thinks) usleep(1000);
     // Without a patience of its own a question waits for 6 seconds.
     double wait = g_wait > 0 ? g_wait : 6, takes = hangs ? 1e3 : g_slow;
     g_wait = 0;
@@ -130,9 +131,11 @@ int main(void) {
         g_slow = 0.1;
         expect("a slow app is waited for", [ask(FRONT, 0, app) hasPrefix:@"done"] && g_took > 0.3 && g_held < patience());
 
-        g_changes = 0;
-        bloodcast_window_ask(MINIMIZE, window, 0, 0, 0, 0);
+        g_asked = g_changes = 0, g_thinks = true;
+        bloodcast_window_ask(FULL, window, 0, 0, 0, 0);
+        while (!g_asked) usleep(1000);
         bloodcast_window_drop();
+        g_thinks = false;
         expect("what was given up is not done", !told_within(0.4) && g_changes == 0);
         bloodcast_window_ask(FRONT, 0, 99999999, 0, 0, 0);
         bloodcast_window_ask(FULL, window, 0, 0, 0, 0);

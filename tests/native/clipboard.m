@@ -167,6 +167,8 @@ int main(int count, char **args) {
         [g_board clearContents];
         [g_board writeObjects:many];
         static uint8_t paths[200000];
+        // Bloodcast looks again too when that takes long.
+        for (int i = 0; i < 800 && ready(0) == 2; i++) usleep(5000);
         int64_t whole = ready(0) == 1 ? bloodcast_clipboard_files(bloodcast_clipboard_stamp(), paths, 100000) : 0;
         expect("files that do not fit tell how long they are", whole > 100000 && bloodcast_clipboard_files(bloodcast_clipboard_stamp(), paths, sizeof paths) == whole);
         expect("and are all there then", [[bloodcast_text_of(paths, (size_t)whole) componentsSeparatedByString:@"\n"] count] == 2000);
