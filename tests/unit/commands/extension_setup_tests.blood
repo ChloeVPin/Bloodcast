@@ -140,6 +140,23 @@ test "extension files that can't be read are never written over" {
     }
 }
 
+test "extension files stay links when they are changed" {
+    provide { std.sys.Env.Test, std.sys.MemFs, Native } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        let dir = "/home/tester/.bloodcast"
+        let folder = "$dir/extensions/hub"
+        let _ = try std.sys.Fs.make_dir_all(folder)
+        let _ = try std.sys.Fs.make_dir_all("$dir/secrets")
+        std.sys.write_text("$dir/real-settings.txt", "place old\n")?
+        let _ = try std.sys.Fs.symlink("$dir/real-settings.txt", "$folder/settings.txt")
+        let s = State { home: "/home/tester", own_dir: dir.clone() }
+        s.extensions = [read_extension("hub", HUB) ?? Extension { id: "", name: "" }]
+        keep_settings(mut s, "hub", [("place", "a.example")])
+        assert (try std.sys.Fs.stat("$folder/settings.txt")) is .Ok(link) && link.kind is .Symlink
+        assert (std.sys.Fs.read_text("$dir/real-settings.txt") ?? "") == "place a.example\n"
+    }
+}
+
 test "a file of secrets can only be read by its user" {
     // The real disk: one made up in memory has no permissions.
     provide { std.sys.Host } {
