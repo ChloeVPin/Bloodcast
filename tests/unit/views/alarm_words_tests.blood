@@ -69,3 +69,11 @@ test "a week goes by between two of them" {
     assert rings("alarm 7:30 weekly") == rings("alarm 7:30 every week") && rings("alarm 7:30 weekly") != "none"
     assert rings("weekly alarm friday 18:00") == rings("alarm every friday 18:00")
 }
+
+test "a range from a pair of days to one does not stand still" {
+    let m = in_bucharest()
+    let .Some(weekend) = asked_again("alarm 7:30 between weekends and friday", m) else { return assert false }
+    assert weekend.len() == 1u64 && weekend[0u64].days == 112i64
+    let .Some(plural) = asked_again("alarm 7:30 between mondays and friday", m) else { return assert false }
+    assert plural.len() == 1u64 && plural[0u64].days == 31i64
+}

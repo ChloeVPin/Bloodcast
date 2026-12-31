@@ -69,6 +69,7 @@ priv fn one_day(word: str) -> i64 { if among(word, "weekdays|workdays") { WORKDA
 
 /// The days from `from` to `to`, also over a Sunday.
 priv fn day_range(from: i64, to: i64) -> i64 {
+    if from <= 0i64 || to <= 0i64 || from & (from - 1i64) != 0i64 || to & (to - 1i64) != 0i64 { return from | to }
     let bits = from
     let day = from
     while day != to {
@@ -163,7 +164,10 @@ priv fn said_again(asked: Vec<str>) -> Again {
         let alone = days_alone(words, i, before)
         let bits = alone.bits
         let took = if bits > 0 { alone.took } else { 1u64 }
-        if among(before, "between") && alone.names == 2u64 { bits = day_range(day_bit(w), alone.bits & ~day_bit(w)) }
+        if among(before, "between") && alone.names == 2u64 {
+            let from = one_day(w)
+            if from > 0i64 && from & (from - 1i64) == 0i64 { bits = day_range(from, alone.bits & ~from) }
+        }
         if bits > 0 && !among(w, "daily|everyday") { a.sure = true } else if bits == 0 && among(w, "every|each") {
             took = 2
             if among(next, "single") && i + 2u64 < n {
