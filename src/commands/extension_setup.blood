@@ -142,8 +142,12 @@ fn keep_settings(mut s: State, id: str, answers: Vec<(str, str)>) needs { Native
 /// Write a file that only the user can read. It is whole before it takes the place of the old one.
 fn write_private(folder: str, name: str, text: str) -> bool needs { std.sys.Fs } {
     if !(std.sys.Fs.exists(folder) ?? false) && (try std.sys.Fs.create_dir_mode(folder, 448u32)) is .Err { return false }
-    let half = "$folder/.$name.half"
-    let opened = try std.sys.Fs.open_mode_os(std.path.OsPath.from_str(half), .Truncate, 384u32)
+    let path = "$folder/$name"
+    let got: Option<str> = try std.sys.Fs.read_text(path)
+    if got is .None && (std.sys.Fs.exists(path) ?? true) { return false }
+    let (pid, nonce) = std.sys.Fs.temp_seed(name)
+    let half = "$folder/.$name.$pid-$nonce.half"
+    let opened = try std.sys.Fs.open_mode_os(std.path.OsPath.from_str(half), .CreateNew, 384u32)
     let whole = match move opened {
         .Err(_) => false
         .Ok(fd) => {
@@ -152,7 +156,7 @@ fn write_private(folder: str, name: str, text: str) -> bool needs { std.sys.Fs }
             wrote is .Ok && closed is .Ok
         }
     }
-    if whole && (try std.sys.Fs.rename(half, "$folder/$name")) is .Ok { return true }
+    if whole && (try std.sys.Fs.rename(half, path)) is .Ok { return true }
     if (try std.sys.Fs.remove(half)) is .Err { return false }
     false
 }

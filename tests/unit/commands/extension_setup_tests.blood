@@ -123,6 +123,23 @@ test "settings are kept a line each, and secrets in a file of their own" {
     assert with_settings(e, [("token", "\0")], open, hidden).1 == "other 1\n"
 }
 
+test "extension files that can't be read are never written over" {
+    provide { std.sys.Env.Test, std.sys.MemFs, Native } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        let folder = "/home/tester/.bloodcast/extensions/hub"
+        let secrets = "/home/tester/.bloodcast/secrets"
+        let _ = try std.sys.Fs.make_dir_all(folder)
+        let _ = try std.sys.Fs.make_dir_all(secrets)
+        let junk: Vec<u8> = [0xFFu8, 0xFEu8, 0u8]
+        std.sys.Fs.write("$folder/settings.txt", junk.clone())?
+        std.sys.Fs.write("$secrets/hub.txt", junk.clone())?
+        let s = State { home: "/home/tester", own_dir: "/home/tester/.bloodcast" }
+        s.extensions = [read_extension("hub", HUB) ?? Extension { id: "", name: "" }]
+        keep_settings(mut s, "hub", [("place", "a.example"), ("token", "secret")])
+        assert (std.sys.Fs.read("$folder/settings.txt")?).len() == 3u64 && (std.sys.Fs.read("$secrets/hub.txt")?).len() == 3u64
+    }
+}
+
 test "a file of secrets can only be read by its user" {
     // The real disk: one made up in memory has no permissions.
     provide { std.sys.Host } {
