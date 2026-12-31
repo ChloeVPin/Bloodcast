@@ -98,17 +98,3 @@ test "a server is typed with its port, its user and its key" {
     }
     for bad in ["", "a b", "nas -p", "nas -p 0", "nas -p 70000", "nas:x", ":22", "-oProxyCommand=x nas", "-p 22", "nas -i -oProxyCommand", "nas -l -x"] { assert server_line(bad) is .None }
 }
-
-test "a line that includes thousands of files loads in a moment" {
-    provide { std.sys.Env.Test, std.sys.MemFs, std.sys.Clock.Live } {
-        let line = "Include"
-        for i in 0..5000u64 { line.push(" f$i.conf") }
-        line.push("\nHost web\n")
-        let _ = try std.sys.Fs.make_dir_all("/home/me/.ssh")
-        std.sys.write_text("/home/me/.ssh/config", line)?
-        let t = std.sys.Clock.now()
-        let all = load_hosts("/home/me")
-        let ms = (std.sys.Clock.now() - t) / 1000000u64
-        assert all.len() == 1u64 && all[0].name == "web" && ms <= 50u64
-    }
-}

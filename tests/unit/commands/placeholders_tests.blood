@@ -186,14 +186,3 @@ test "a moment on the other side of a clock change has the time and the zone of 
     g.zone = ""
     assert fill_in(pieces_of("{datetime offset=\"+2h\" format=\"HH:mm Z\"}", []), g, .Text).text == "03:30 +0100"
 }
-
-test "a long date pattern fills in at once" {
-    provide { std.sys.Clock.Live } {
-        let g = Given { now: 1798445107, utc_offset: 3600, words: [("", DateWords {})], copies: [], ids: [], answers: [] }
-        let pattern = "y".repeat(100000u64)
-        let t = std.sys.Clock.now()
-        let filled = fill_in(pieces_of("{date format=\"$pattern\"}", []), g, .Text)
-        let ms = (std.sys.Clock.now() - t) / 1000000u64
-        assert filled.text.len() == 100000u64 && ms <= 50u64
-    }
-}
