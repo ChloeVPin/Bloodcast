@@ -340,7 +340,7 @@ pub fn take_known(mut s: State, known: [u8]) {
         if keep { left.push(move e) }
     }
     s.emoji.list = move left
-    rebuild(mut s)
+    rebuild_around(mut s)
     s.dirty = true
 }
 

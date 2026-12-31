@@ -186,3 +186,17 @@ test "dice come before the color that they would be too" {
     update(mut s, .SetQuery("12d10f"))
     assert s.results[0u64].payload != "dice"
 }
+
+test "a made-up answer that arrives late takes a row that is gone with its menu" {
+    provide { std.sys.Random.Fixed } {
+        let s = State {}
+        update(mut s, .SetQuery("password"))
+        let at = s.results.find_index(|r| r.title != "Search Google") ?? 999u64
+        assert s.chance.wanted && at < s.results.len()
+        s.sel = at
+        update(mut s, .OpenActions)
+        assert s.menu.open
+        poll_chance(mut s)
+        assert s.results[0].kind is .Calculator && !s.menu.open
+    }
+}

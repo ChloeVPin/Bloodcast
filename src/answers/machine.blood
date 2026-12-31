@@ -146,6 +146,6 @@ fn poll_machine(mut s: State) needs { Native } {
     if !s.machine.wanted { return }
     s.machine.wanted = false
     if s.machine.asked is .Some(f) { s.machine.said = if s.sandbox { "83\tcharging\t52" } else { fact_from_system(f) } }
-    rebuild(mut s)
+    rebuild_around(mut s)
     s.dirty = true
 }

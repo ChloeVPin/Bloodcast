@@ -349,3 +349,20 @@ test "a link at the half name is not written through" {
         assert save_rates(s.rates) && (std.sys.Fs.read_text("$dir/precious") ?? "") == "mine"
     }
 }
+
+test "rates that arrive late take the row that is gone with its menu" {
+    provide { std.sys.Env.Test, std.sys.MemFs } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        let saved = with_rates()
+        assert save_rates(saved.rates)
+        let s = fixture()
+        update(mut s, .SetQuery("10 usd to eur"))
+        assert s.results[0].title == "Turn On Currency Conversion"
+        update(mut s, .OpenActions)
+        assert s.menu.open
+        s.prefs.currency = true
+        settle_rates(mut s)
+        assert s.rates.each.len() == SENT_N && s.results[0].title == "€9.35"
+        assert !s.menu.open
+    }
+}

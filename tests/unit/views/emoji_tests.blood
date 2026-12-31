@@ -343,3 +343,14 @@ test "emoji are found by what they are called in Chinese" {
     s.emoji = EmojiBook {}
     assert first_for(mut s, "熊猫") == "" && first_for(mut s, "panda") == "🐼" && s.results[0].title == "Panda"
 }
+
+test "an emoji that the system cannot draw takes its menu with it" {
+    let s = State { mode: .Emoji }
+    s.emoji = EmojiBook { list: [Emoji { text: "😀", name: "grin", words: "", group: "Smileys" }, Emoji { text: "X", name: "ex", words: "", group: "Smileys", doubt: true }, Emoji { text: "Y", name: "why", words: "", group: "Smileys", doubt: true }] }
+    rebuild(mut s)
+    let at = s.results.find_index(|r| r.payload == "X") ?? 0u64
+    s.sel = at
+    update(mut s, .OpenActions)
+    take_known(mut s, [1u8, 0u8, 1u8])
+    assert !s.menu.open
+}

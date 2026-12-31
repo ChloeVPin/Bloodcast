@@ -273,7 +273,7 @@ fn poll_chance(mut s: State) needs { std.sys.Random } {
     s.chance.wanted = false
     s.chance.bytes = if s.sandbox { [(i * 73u64 % 251u64).to_u8() for i in 0u64..CHANCE_BYTES] } else { (try std.sys.Random.bytes(CHANCE_BYTES)).ok() ?? Vec.filled<u8>(0u64, 0u8) }
     if s.chance.bytes.len() == 0u64 { return }
-    rebuild(mut s)
+    rebuild_around(mut s)
     s.dirty = true
 }
 

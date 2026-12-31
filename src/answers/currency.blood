@@ -429,7 +429,7 @@ fn settle_rates(mut s: State) needs { std.sys.Fs, std.sys.Env } {
             s.rates.each = k.each.clone()
             s.rates.next = k.next
             s.rates.failed = k.failed
-            rebuild(mut s)
+            rebuild_around(mut s)
             s.dirty = true
         }
     }
