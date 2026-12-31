@@ -582,7 +582,7 @@ priv fn parse_primary(mut p: Parser) -> f64 fails { CalcError } {
 }
 
 /// Words for signs. Longer ones go before those they contain.
-const SIGN_WORDS: str = "multiplied by=*;divided by=/;to the power of=^;square root of=sqrt;cube root of=cbrt;half of=0.5 *;a third of=1/3 *;a quarter of=0.25 *;three quarters of=0.75 *;two thirds of=2/3 *;third of=1/3 *;quarter of=0.25 *;plus=+;minus=-;times=*;squared=^2;cubed=^3;factorial=!;modulo=mod;percent of=% of;per cent of=% of;percent=%"
+const SIGN_WORDS: str = "multiplied by=*;divided by=/;to the power of=^;square root of=sqrt;cube root of=cbrt;one third of=1/3 *;one quarter of=0.25 *;one half of=0.5 *;a half of=0.5 *;a third of=1/3 *;a quarter of=0.25 *;three quarters of=0.75 *;two thirds of=2/3 *;third of=1/3 *;quarter of=0.25 *;half of=0.5 *;one third=1/3;one quarter=0.25;one half=0.5;a third=1/3;a quarter=0.25;a half=0.5;two thirds=2/3;three quarters=3/4;plus=+;minus=-;times=*;squared=^2;cubed=^3;factorial=!;modulo=mod;percent of=% of;per cent of=% of;percent=%"
 
 /// `text` with its words for signs as signs: `3 times 4` is `3 * 4`.
 priv fn worded_signs(text: str) -> str {
