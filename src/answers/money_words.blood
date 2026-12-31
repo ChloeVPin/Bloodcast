@@ -91,8 +91,8 @@ priv fn Reader.money(mut r: Reader) -> Option<(f64, str)> {
     if r.money_code() is .Some(c) { if r.much() is .Some(n) { return .Some((n, c.0.clone())) } }
     r.at = start
     if r.much() is .Some(n) {
-        if r.more_money() is .Some((code, parts)) { return .Some((n / parts, code)) }
         if r.money_code() is .Some(c) { return .Some((n, c.0.clone())) }
+        if r.more_money() is .Some((code, parts)) { return .Some((n / parts, code)) }
     }
     r.at = start
     .None

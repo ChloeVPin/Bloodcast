@@ -67,7 +67,6 @@ priv fn lower_str(s: str) -> str {
     }
     out
 }
-
 /// The byte at the next position that is not a space, or 0 at the end.
 priv fn peek(mut p: Parser) -> u8 {
     skip_ws(mut p)
@@ -780,6 +779,7 @@ priv fn is_date_or_phone(q: str) -> bool {
 /// parentheses.
 priv fn is_idiom(q: str) -> bool {
     for known in ["24/7", "9/11", "7/11", "50/50", "20/20"] { if q == known { return true } }
+    if q.starts_with("one plus ") { if all_digits(q[9u64..]) { return true } }
     if q.starts_with("(") && all_digits(q.replace("(", "").replace(")", "").replace(".", "")) && find_ci(")", q, 0u64) == .Some(q.len() - 1u64) { return true }
     let dashes = q.contains("-")
     let parts = q.replace(" ", if dashes { "" } else { " " }).split(if dashes { "-" } else { "/" })

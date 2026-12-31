@@ -116,11 +116,11 @@ test "questions in Romanian" {
 }
 
 test "the seasons begin on their astronomical days" {
-    for (q, want) in [("when does spring begin", "Saturday, 20 March 2027 | In 80 days · week 11"), ("when does summer start", "Monday, 21 June 2027 | In 173 days · week 25"), ("when does autumn begin", "Thursday, 23 September 2027 | In 267 days · week 38"), ("when does winter begin", "Wednesday, 22 December 2027 | In 357 days · week 51"), ("first day of spring 2027", "Saturday, 20 March 2027 | In 80 days · week 11"), ("spring 2027", "Saturday, 20 March 2027 | In 80 days · week 11")] {
+    for (q, want) in [("when does spring begin", "Saturday, 20 March 2027 | In 80 days · week 11"), ("when does summer start", "Monday, 21 June 2027 | In 173 days · week 25"), ("when does autumn begin", "Thursday, 23 September 2027 | In 267 days · week 38"), ("when does winter begin", "Wednesday, 22 December 2027 | In 357 days · week 51"), ("first day of spring 2027", "Saturday, 20 March 2027 | In 80 days · week 11")] {
         assert "$q ${reply_to(q)}" == "$q $want"
     }
     assert reply_to("when do the seasons begin") == "20 Mar, 21 Jun, 23 Sep, 22 Dec | 2027"
     assert reply_to("days until summer") == "173 days | Monday, 21 June 2027 · 5 months 22 days"
-    for q in ["spring", "fall", "summer song", "days until springtime"] { assert reply_to(q) == "none" || q == "days until springtime" }
-    assert aside("spring", in_bucharest()) is .None
+    for q in ["spring", "spring 2027", "summer 2027", "fall", "summer song"] { assert reply_to(q) == "none" }
+    assert answer("days until springtime", in_bucharest()) is .Some(_)
 }

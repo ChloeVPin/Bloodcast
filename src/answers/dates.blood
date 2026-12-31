@@ -1064,7 +1064,7 @@ priv fn shifted_from(mut r: Reader, m: Moment, lean: Lean) -> Option<When> {
         out = w
         any = true
     }
-    if !any { if out.bare { return .None } else { return .Some(out) } }
+    if !any { if out.bare || out.clock || !(asked || out.timed || r.tokens.any(|t| among(t.text, "next|last|this"))) { return .None } else { return .Some(out) } }
     .Some(out)
 }
 
@@ -1104,6 +1104,7 @@ priv fn about_today(m: Moment) -> Answer {
 /// `march 3`, `2027-03-03` or `tomorrow` and nothing else.
 priv fn lone_day(mut r: Reader, m: Moment) -> Option<Answer> {
     let n = r.tokens.len()
+    if r.tokens.any(|t| among(t.text, "spring|springtime|summer|summertime|autumn|fall|winter|wintertime")) { return .None }
     let named = r.month_day(local_day(m), .Ahead) is .Some(_) && r.done() && n > 1u64
     r.at = 0
     named = named || (r.any("today|tomorrow|yesterday") || r.one_of(WEEKDAYS) is .Some(_) || r.holiday(m) is .Some(_) || r.moon_day(.Ahead, local_day(m)) is .Some(_)) && r.done()
