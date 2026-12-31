@@ -73,11 +73,13 @@ pub fn Romanian.span(mut r: Romanian) -> Option<str> {
                 r.at += 1
                 continue
             }
-            let tail = word[end + 1u64..]
-            if word.byte(end) == 104u8 && all_digits(tail) && tail.len() <= 2u64 {
-                out.push("${word[0u64..end]} hours $tail minutes")
-                r.at += 1
-                break
+            if word.byte(end) == 104u8 {
+                let tail = word[end + 1u64..]
+                if all_digits(tail) && tail.len() <= 2u64 {
+                    out.push("${word[0u64..end]} hours $tail minutes")
+                    r.at += 1
+                    break
+                }
             }
         }
         if r.number() is .Some(much) {

@@ -97,3 +97,13 @@ test "the rows of the English question show for the Romanian one" {
     }
     assert wrong == ""
 }
+
+test "a wide letter after digits in Romanian is no timer and no trap" {
+    let wrong = ""
+    for q in ["10é", "10éh", "10日", "10👍"] {
+        let got = asked_in_romanian(q, "ro") ?? "none"
+        if got != "none" { wrong.push("$q: $got\n") }
+    }
+    assert wrong == ""
+    let _ = asked_in_romanian("cronometru 10é", "ro")
+}
