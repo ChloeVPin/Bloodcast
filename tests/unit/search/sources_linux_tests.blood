@@ -17,9 +17,15 @@ test "a desktop file is read in the user's language" {
 
 test "languages come from the first variable that is set" {
     assert languages("", "", "") == [] && languages("", "", "POSIX") == [] && languages("C.UTF-8", "", "") == []
-    assert languages("", "", "de_AT.UTF-8@euro") == ["de_AT", "de"]
+    assert languages("", "", "de_AT.UTF-8@euro") == ["de_AT@euro", "de_AT", "de@euro", "de"]
     assert languages("pt_BR", "fr_FR", "de_DE") == ["pt_BR", "pt"]
     assert languages("", "eo.UTF-8", "") == ["eo"]
+}
+
+test "a translation of a desktop file can be for one script of a language" {
+    let langs = languages("", "", "sr_RS.UTF-8@latin")
+    assert read_entry("[Desktop Entry]\nName=Files\nName[sr]=Датотеке\nName[sr@latin]=Datoteke\n", langs).name == "Datoteke"
+    assert read_entry("[Desktop Entry]\nName=Files\nName[sr]=Датотеке\n", langs).name == "Датотеке"
 }
 
 test "the program is what the line really starts" {
