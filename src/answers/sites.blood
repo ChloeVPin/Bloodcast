@@ -78,7 +78,7 @@ priv fn translation(words: Vec<str>) -> Option<ResultItem> {
         end = again.1
         into = again.2
     }
-    if lead == 0u64 && (into is .None || !among(words[end], "in") || language_of(joined_words(words, end + 1u64, n), false) is .None) { return .None }
+    if lead == 0u64 && (into is .None || end == n || !among(words[end], "in") || language_of(joined_words(words, end + 1u64, n), false) is .None) { return .None }
     if into is .None && end > at + 1u64 && among(words[end - 1u64], "to|into") { end -= 1u64 }
     let text = joined_words(words, at, end)
     if text.len() > 2u64 && text.starts_with("\"") && text.ends_with("\"") { text = text[1u64..text.len() - 1u64].clone() }
