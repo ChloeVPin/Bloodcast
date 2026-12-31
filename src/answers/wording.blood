@@ -15,6 +15,8 @@ priv const WAYS: Vec<(Recast, str, str)> = [
     (.Camel, "camel case|camelcase", "camel case|camelcase")
     (.Snake, "snake case|snake_case", "snake case|snake_case")
     (.Kebab, "kebab case|kebab-case|slugify|slug", "kebab case|kebab-case")
+    (.FromBase64, "decode", "")
+    (.Base64, "encode", "")
 ]
 
 priv fn parts_words(b: u8) -> bool { b == 32u8 || b == 10u8 }
@@ -36,13 +38,15 @@ priv fn inner_text(typed: str, skip: u64, drop: u64) -> str {
 
 /// The way that `typed` asks for, and the text that it is for.
 priv fn asked_way(typed: str) -> Option<(Recast, str)> {
+    let typed = unasked(typed)
     let words = said_words(typed.replace("\n", " "))
     let n = words.len()
     if n < 2u64 { return .None }
     for w in WAYS {
         let lead = led_by(words, 0u64, w.1)
         if lead > 0u64 && lead < n {
-            return .Some((w.0, inner_text(typed, lead, 0u64)))
+            let text = inner_text(typed, lead, 0u64)
+            if !((w.0 is .Base64 || w.0 is .FromBase64) && among(text, "url|base64|text|string")) { return .Some((w.0, text)) }
         }
         for tail in w.2.split("|") {
             let long = tail.split(" ").len()
