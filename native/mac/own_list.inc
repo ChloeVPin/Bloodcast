@@ -712,7 +712,13 @@ void bloodcast_own_list(uint64_t on) {
         }
         g_list_unwanted = g_list_making;
         if (!g_list_making) drop_list(&g_list);
-        for (int mac = 0; mac < 2; mac++) unlink(list_path(mac).fileSystemRepresentation);
-        unlink(documents_path().fileSystemRepresentation);
+        for (int mac = 0; mac < 2; mac++) {
+            NSString *path = list_path(mac);
+            unlink(path.fileSystemRepresentation);
+            unlink([path stringByAppendingString:@".new"].fileSystemRepresentation);
+        }
+        NSString *documents = documents_path();
+        unlink(documents.fileSystemRepresentation);
+        unlink([documents stringByAppendingString:@".new"].fileSystemRepresentation);
     });
 }

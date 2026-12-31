@@ -203,9 +203,17 @@ static void check_answers(NSString *folder) {
     NSString *clocked = answer_to(@"zqclock", @"zqclock one.txt");
     atomic_store(&g_time_shift, 0);
     expect(@"a file that came while the clock went back", clocked, @"zqclock one.txt");
+    for (NSString *p in @[list_path(false), list_path(true), documents_path()]) {
+        NSString *half = [p stringByAppendingString:@".new"];
+        [NSFileManager.defaultManager createDirectoryAtPath:half.stringByDeletingLastPathComponent withIntermediateDirectories:YES attributes:nil error:nil];
+        [@"half" writeToFile:half atomically:NO encoding:NSUTF8StringEncoding error:nil];
+    }
     bloodcast_own_list(0);
     dispatch_sync(search_queue(false), ^{});
     if (!access(list_path(true).fileSystemRepresentation, F_OK) || g_list.folder_count) puts("FAIL  files: the list is not forgotten"), g_bad = 1;
+    for (NSString *p in @[list_path(false), list_path(true), documents_path()]) {
+        if (!access([[p stringByAppendingString:@".new"] fileSystemRepresentation], F_OK)) puts("FAIL  files: half a list or document cache is still there"), g_bad = 1;
+    }
 }
 
 static bool ran(NSString *program, NSArray<NSString *> *arguments, NSString *folder) {
