@@ -3,6 +3,7 @@
 #include "../kept_picture.inc"
 #include "../drawn_picture.inc"
 #include "desktop.h"
+#include "talk.h"
 #include "window.h"
 #include <dirent.h>
 #include <dlfcn.h>
@@ -73,7 +74,7 @@ static void end_helper(Helper *h) {
     close(h->fd);
     // One that hangs in a file would never notice.
     kill(h->pid, SIGKILL);
-    waitpid(h->pid, NULL, 0);
+    while (waitpid(h->pid, NULL, 0) < 0 && errno == EINTR) {}
     Work *w = h->work;
     free(h->got);
     *h = (Helper){ .fd = -1 };
@@ -189,9 +190,10 @@ static struct {
     int (*size)(void *, double *, double *);
     int (*draw)(void *, void *, const Rect *, void **);
     void *(*surface)(int, int, int), *(*create)(void *);
-    void (*flush)(void *);
+    void (*flush)(void *), (*finish)(void *), (*drop_surface)(void *);
     uint8_t *(*data)(void *);
     int (*stride)(void *);
+    void (*unref)(void *);
 } svg;
 
 static void *from(void *library, const char *name) { return library ? dlsym(library, name) : NULL; }
@@ -214,11 +216,14 @@ static bool load_pix(void) {
 static bool load_svg(void) {
     static int ok = -1;
     if (ok >= 0) return ok;
-    void *l = dlopen("librsvg-2.so.2", RTLD_NOW | RTLD_LOCAL), *c = dlopen("libcairo.so.2", RTLD_NOW | RTLD_LOCAL);
+    void *l = dlopen("librsvg-2.so.2", RTLD_NOW | RTLD_LOCAL), *c = dlopen("libcairo.so.2", RTLD_NOW | RTLD_LOCAL), *o = dlopen("libgobject-2.0.so.0", RTLD_NOW | RTLD_LOCAL);
+    if (!l || !c || !o) return ok = 0;
     svg.open = from(l, "rsvg_handle_new_from_file"), svg.size = from(l, "rsvg_handle_get_intrinsic_size_in_pixels"), svg.draw = from(l, "rsvg_handle_render_document");
     svg.surface = from(c, "cairo_image_surface_create"), svg.create = from(c, "cairo_create"), svg.flush = from(c, "cairo_surface_flush");
+    svg.finish = from(c, "cairo_destroy"), svg.drop_surface = from(c, "cairo_surface_destroy");
     svg.data = from(c, "cairo_image_surface_get_data"), svg.stride = from(c, "cairo_image_surface_get_stride");
-    return ok = svg.open && svg.size && svg.draw && svg.surface && svg.create && svg.flush && svg.data && svg.stride;
+    svg.unref = from(o, "g_object_unref");
+    return ok = svg.open && svg.size && svg.draw && svg.surface && svg.create && svg.flush && svg.finish && svg.drop_surface && svg.data && svg.stride && svg.unref;
 }
 
 static bool ends_with(const char *text, const char *end) {
@@ -248,25 +253,32 @@ static bool draw_svg(const PictureBox *box, const char *path, int side, uint8_t 
     any.scale = 1e6f;
     if (side) any.w = any.h = (uint32_t)side;
     fit(&any, sw, sh, w, h);
-    void *surface = svg.surface(0, *w, *h), *c = svg.create(surface);
-    if (!svg.draw(handle, c, &(Rect){ 0, 0, *w, *h }, NULL)) return false;
-    svg.flush(surface);
-    const uint8_t *px = svg.data(surface);
-    int stride = svg.stride(surface);
+    void *surface = svg.surface(0, *w, *h), *c = surface ? svg.create(surface) : NULL;
+    bool drawn = c && svg.draw(handle, c, &(Rect){ 0, 0, *w, *h }, NULL);
     uint8_t *to = place(box, *w, *h, out);
-    for (int y = 0; px && y < *h; y++) {
-        const uint32_t *line = (const uint32_t *)(px + (size_t)y * (size_t)stride);
-        for (int x = 0; x < *w; x++) {
-            uint32_t p = line[x], a = p >> 24;
-            uint8_t *q = to + ((size_t)y * box->w + (size_t)x) * 4;
-            for (int k = 0; a && k < 3; k++) {
-                uint32_t v = ((p >> (16 - 8 * k) & 255) * 255 + a / 2) / a;
-                q[k] = (uint8_t)(v > 255 ? 255 : v);
+    bool ok = false;
+    if (drawn) {
+        svg.flush(surface);
+        const uint8_t *px = svg.data(surface);
+        int stride = svg.stride(surface);
+        ok = px != NULL;
+        for (int y = 0; ok && y < *h; y++) {
+            const uint32_t *line = (const uint32_t *)(px + (size_t)y * (size_t)stride);
+            for (int x = 0; x < *w; x++) {
+                uint32_t p = line[x], a = p >> 24;
+                uint8_t *q = to + ((size_t)y * box->w + (size_t)x) * 4;
+                for (int k = 0; a && k < 3; k++) {
+                    uint32_t v = ((p >> (16 - 8 * k) & 255) * 255 + a / 2) / a;
+                    q[k] = (uint8_t)(v > 255 ? 255 : v);
+                }
+                q[3] = (uint8_t)a;
             }
-            q[3] = (uint8_t)a;
         }
     }
-    return px != NULL;
+    if (c) svg.finish(c);
+    if (surface) svg.drop_surface(surface);
+    svg.unref(handle);
+    return ok;
 }
 
 static bool draw_picture(const PictureBox *box, const char *path, uint8_t *out, int *w, int *h) {
@@ -278,7 +290,10 @@ static bool draw_picture(const PictureBox *box, const char *path, uint8_t *out, 
     double by = fmin((double)long_ / fmin(own_w, own_h), box->kind != PICTURE_ICON ? box->scale : 1e6);
     Pixbuf *p = pix.at_scale(path, (int)fmax(1, round(own_w * by)), (int)fmax(1, round(own_h * by)), 0, NULL);
     if (!p) return false;
-    p = pix.upright(p);
+    Pixbuf *up = pix.upright(p);
+    pix.unref(p);
+    p = up;
+    if (!p) return false;
     int pw = pix.width(p), ph = pix.height(p), row = pix.row(p), parts = pix.parts(p);
     const uint8_t *px = pix.pixels(p);
     PictureBox any = *box;
@@ -443,34 +458,38 @@ static bool draw_any(const PictureBox *box, const char *path, uint8_t *out, int 
     return ok;
 }
 
+static bool write_all(int fd, const void *bytes, size_t len) {
+    for (const uint8_t *at = bytes; len;) {
+        ssize_t n = write(fd, at, len);
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) return false;
+        at += n, len -= (size_t)n;
+    }
+    return true;
+}
+
+typedef struct { Text body; bool done; } WebPicture;
+
+static void web_picture_came(Text *body, int code, void *data) {
+    WebPicture *got = data;
+    if (code >= 200 && code < 300 && body->len) {
+        got->body = *body;
+        *body = (Text){};
+    }
+    got->done = true;
+}
+
 // Use the existing HTTPS helper with redirects off. The main loop never sees the original bytes.
 static int web_picture(const char *url) {
-    int ends[2];
-    if (pipe2(ends, O_CLOEXEC)) return -1;
-    pid_t pid;
-    posix_spawn_file_actions_t files;
-    posix_spawn_file_actions_init(&files);
-    posix_spawn_file_actions_adddup2(&files, ends[1], 1);
-    posix_spawn_file_actions_addopen(&files, 0, "/dev/null", O_RDONLY, 0);
-    char *argv[] = { "bloodcast", "--fetch", (char *)url, "Accept: image/*", "stays", NULL };
-    bool ok = posix_spawn(&pid, "/proc/self/exe", &files, NULL, argv, environ) == 0;
-    posix_spawn_file_actions_destroy(&files);
-    close(ends[1]);
-    if (!ok) return close(ends[0]), -1;
-    int fd = memfd_create("picture", MFD_CLOEXEC), status = 1;
-    size_t size = 0;
-    char buf[16384];
-    while (ok) {
-        ssize_t n = read(ends[0], buf, sizeof buf);
-        if (n < 0 && errno == EINTR) continue;
-        if (!n) break;
-        ok = n > 0 && (size += (size_t)n) <= PICTURE_LIMIT && write(fd, buf, (size_t)n) == n;
-    }
-    close(ends[0]);
-    if (!ok) kill(pid, SIGKILL);
-    while (waitpid(pid, &status, 0) < 0 && errno == EINTR) {}
-    if (!ok || status || !size) return close(fd), -1;
-    return fd;
+    WebPicture got = {};
+    char *parts[] = { (char *)url, "GET", "Accept: image/*", "" };
+    bloodcast_fetch_for(parts, PICTURE_LIMIT, web_picture_came, &got);
+    while (!got.done) bloodcast_pump(30);
+    int fd = got.body.data ? memfd_create("picture", MFD_CLOEXEC) : -1;
+    bool ok = fd >= 0 && got.body.len <= PICTURE_LIMIT && write_all(fd, got.body.data, got.body.len);
+    if (fd >= 0 && !ok) close(fd);
+    free(got.body.data);
+    return ok ? fd : -1;
 }
 
 bool bloodcast_pictures_served(void) {
@@ -485,6 +504,7 @@ bool bloodcast_pictures_served(void) {
         char path[4096], in_memory[32];
         if (!take_all(0, &ask, sizeof ask) || ask.path >= sizeof path || !take_all(0, path, ask.path)) break;
         path[ask.path] = 0;
+        if (!ask.box.w || !ask.box.h || ask.box.w > 16384 || ask.box.h > 16384 || (uint64_t)ask.box.w * ask.box.h * 4 > (64u << 20) || ask.bytes > (64u << 20)) break;
         int fd = -1;
         if (ask.box.kind == PICTURE_EXTENSION) {
             size_t size;
@@ -493,8 +513,12 @@ bool bloodcast_pictures_served(void) {
         } else if (ask.bytes) {
             fd = memfd_create("picture", MFD_CLOEXEC);
             uint8_t *bytes = malloc(ask.bytes);
-            if (!bytes || !take_all(0, bytes, ask.bytes) || write(fd, bytes, ask.bytes) != (ssize_t)ask.bytes) break;
+            bool got = bytes && take_all(0, bytes, ask.bytes) && fd >= 0 && write_all(fd, bytes, ask.bytes);
             free(bytes);
+            if (!got) {
+                if (fd >= 0) close(fd);
+                break;
+            }
             snprintf(in_memory, sizeof in_memory, "/proc/self/fd/%d", fd);
         }
         size_t need = (size_t)ask.box.w * ask.box.h * 4;
