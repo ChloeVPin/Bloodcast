@@ -80,6 +80,8 @@ pub enum MenuAct {
     Filters(u64)
     /// Go to a view.
     View(Mode)
+    /// Go back to one of `log_stops`.
+    Stop(Stop)
     /// Ask which app to open a file with.
     OpenWith(str)
     Peek
@@ -676,6 +678,7 @@ fn restart(mut s: State) {
 
 /// Go back to the question before, or to the list of an extension that led here. Returns false when there is none.
 priv fn stepped_back(mut s: State) -> bool {
+    if back_to_settings(mut s) { return true }
     if s.mode is .Market && cancel_review(mut s) { return true }
     if return_to_rows(mut s) { return true }
     let said = ask_again(mut s)
@@ -1331,6 +1334,7 @@ priv fn choose_row(mut s: State, index: u64) {
         .Order(delta) => move_in_order(mut s, delta),
         .LeaveOut => if item is .Some(it) { leave_out(mut s, it) },
         .View(m) => update(mut s, .SetMode(m)),
+        .Stop(to) => go_to_stop(mut s, to),
         .Only(kind) => choose_filter(mut s, kind)
         .Filters(at) => show_filters(mut s, at)
         .OpenWith(path) => s.look.open_with = path.clone(),

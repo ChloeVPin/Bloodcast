@@ -71,8 +71,8 @@ void tell(NSString *key, NSString *value) {
 @property(nonatomic) NSRect flow_from, flow_to;
 @property(nonatomic) NSView *left, *right;
 @property(nonatomic) NSLayoutConstraint *left_at, *right_at;
-// Whether it came out of the palette, so that Esc leads back there.
-@property(nonatomic) BOOL came, appears, handed;
+@property(nonatomic) BOOL appears, handed;
+@property(nonatomic) NSArray<NSString *> *stops;
 // The button that asked the question on the page.
 @property(nonatomic) NSString *asker;
 @end
@@ -85,9 +85,8 @@ void tell(NSString *key, NSString *value) {
 
 #pragma mark The window itself
 
-// Whether the palette is turning into this window, and what the loop has to do next, see bloodcast_flow_state.
-static BOOL g_flowing;
-static uint64_t g_flow;
+// Whether the palette is turning into this window, and whether this window has turned into it.
+static BOOL g_flowing, g_turned;
 
 NSView *bloodcast_window_glass(void) {
     NSView *v = [NSView new], *back = nil;
@@ -211,6 +210,8 @@ NSView *bloodcast_window_glass(void) {
     return YES;
 }
 @end
+
+#include "settings_way.inc"
 
 static void forget_shown(void) { g_settings.last = nil; }
 
@@ -494,7 +495,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     NSArray<NSToolbarItem *> *ways = self.ways.subitems;
     if (ways.count == 2) for (NSUInteger i = 0; i < 2; i++) ways[i].label = ways[i].image.accessibilityDescription = i ? W(@"Forward") : W(@"Back");
 }
-- (void)go:(NSToolbarItemGroup *)ways { if (g_editor) { [g_editor leave:nil]; return; } tell(ways.selectedIndex == 0 ? @"back" : @"forward", @""); }
+- (void)go:(NSToolbarItemGroup *)ways { if (g_held) return; if (g_editor) { [g_editor leave:nil]; return; } tell(ways.selectedIndex == 0 ? @"back" : @"forward", @""); }
 
 #pragma mark What the user does
 
@@ -1060,7 +1061,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     self.last = text;
     [self word];
     NSMutableArray<NSArray<NSString *> *> *pages = [NSMutableArray array], *rows = [NSMutableArray array], *names = [NSMutableArray array], *body = [NSMutableArray array], *sides = [NSMutableArray array];
-    NSMutableArray<NSString *> *problems = [NSMutableArray array];
+    NSMutableArray<NSString *> *problems = [NSMutableArray array], *stops = [NSMutableArray array];
     NSArray<NSString *> *w = @[];
     NSMutableString *shape = [NSMutableString string];
     for (NSString *line in [text componentsSeparatedByString:@"\n"]) {
@@ -1073,6 +1074,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
         else if (kind == 'B') [rows addObject:l];
         else if (kind == 'N') [names addObject:l];
         else if (kind == 'P') [problems addObject:field(l, 1)];
+        else if (kind == 'Y') [stops addObject:field(l, 1)];
         else {
             [body addObject:l];
             // A row that only says or shows something else keeps its controls, so that a switch can slide.
@@ -1086,6 +1088,7 @@ static void bloodcast_come_forward(NSWindow *w, int tries) {
     }
     self.filling = YES;
     self.problems = problems;
+    self.stops = stops;
     [g_editor found:problems];
     NSString *held_keys = [self.recording hasPrefix:@"1"] ? [self.recording substringFromIndex:1] : @"";
     self.recording = field(w, 7);
@@ -1206,7 +1209,7 @@ NSView *bloodcast_settings_control(NSString *key) { return g_settings.controls[k
         self.flow = [BloodcastSpring on:self.window.contentView draw:^{
             [s flow_to:s.flow.grown];
             // Less than a point is left, so the palette can come, and nobody looks at an empty glass.
-            if (s.flow.goal == 0 && s.flow.grown < 0.015 && !s.handed) { s.handed = YES; g_flow = 2; bloodcast_wake_loop(); }
+            if (s.flow.goal == 0 && s.flow.grown < 0.015 && !s.handed) { s.handed = g_turned = YES; bloodcast_wake_loop(); }
         } done:^{
             if (s.flow.goal > 0) { s.window.alphaValue = 1; s.appears = NO; }
         }];
@@ -1216,15 +1219,11 @@ NSView *bloodcast_settings_control(NSString *key) { return g_settings.controls[k
     self.handed = NO;
     [self.flow go:goal];
 }
-// Esc goes back to the search that this window came from, and otherwise closes it.
 - (void)step_out {
     // Esc answers a question before it leaves.
     if (self.controls[@"push:cancel"] && !self.scroll.hidden) { tell(@"cancel", @""); return; }
-    if (!self.came || self.window.miniaturized) { [self.window performClose:nil]; return; }
-    [g_menu fold];
     [self.window makeFirstResponder:nil];
-    g_flow = 1;
-    bloodcast_wake_loop();
+    tell(@"leave", @"");
 }
 @end
 
@@ -1265,14 +1264,15 @@ void bloodcast_flow_reset(void) {
 // Settings has been told where the palette is going to be, and goes there.
 void bloodcast_flow_back(void) {
     BloodcastSettings *s = g_settings;
-    g_flow = 0;
-    if (!s) return;
+    g_turned = NO;
+    [g_menu fold];
+    [s.window makeFirstResponder:nil];
     if (!s.flow.beat) { s.flow_to = s.window.frame; s.flow.grown = 1; }
     s.flow_from = bloodcast_palette_window().frame;
-    if (fades()) {
+    // Nobody sees it go when another window has the keyboard.
+    if (fades() || !s.window.visible || !s.window.keyWindow || !NSApp.active || !s.window.onActiveSpace) {
         // The palette comes at once, and this window fades behind it when it closes.
-        s.handed = YES;
-        g_flow = 2;
+        s.handed = g_turned = YES;
         bloodcast_wake_loop();
         return;
     }
@@ -1281,12 +1281,14 @@ void bloodcast_flow_back(void) {
 
 bool bloodcast_flow_done(void) { return g_settings.handed; }
 
-// 1 once, when Esc asks for the way back to the palette, and 2 once, when Settings has its place and can go.
+// 1 once, when Settings has the place of the palette and can go.
 uint64_t bloodcast_flow_state(void) {
-    uint64_t was = g_flow;
-    g_flow = 0;
+    BOOL was = g_turned;
+    g_turned = NO;
     return was;
 }
+// 1 when something in the window is not finished, or it waits in the Dock.
+uint64_t bloodcast_form_busy(void) { return g_editor || g_settings.window.attachedSheet || g_settings.window.miniaturized; }
 
 // macOS goes to the desktop that an app's windows are on when the app comes forward. So when Settings is on another
 // one than the palette is about to open on, such as behind a full-screen app, it steps aside until the palette is gone.
@@ -1346,7 +1348,6 @@ void bloodcast_form_open(const uint8_t *text, size_t len) {
         }
         if (!fresh && g_settings.flow.beat) { [g_settings flow:1]; out = NO; if (g_flowing) [p orderOut:nil]; }
         else if (fresh || out) {
-            g_settings.came = out;
             g_settings.flow_to = w.frame;
             g_settings.flow_from = out ? p.frame : NSInsetRect(w.frame, 18, 14);
             g_settings.appears = !out;
@@ -1406,7 +1407,6 @@ static void turn_window(void) {
     old.find.delegate = old.find_target.delegate = nil;
     g_settings = new;
     [new build];
-    new.came = old.came;
     [new.window setFrame:was.frame display:NO];
     [new.window orderWindow:NSWindowAbove relativeTo:was.windowNumber];
     if (key) [new.window makeKeyAndOrderFront:nil];
@@ -1455,13 +1455,13 @@ uint64_t bloodcast_form_event(uint8_t *out, size_t cap) {
 void bloodcast_form_record(uint64_t on) {}
 void bloodcast_drag_window(void) {}
 uint64_t bloodcast_fold_window(uint64_t now) { (void)now; return 0; }
-uint64_t bloodcast_flow_came(void) { return 0; }
 
 // For the self-check. Clicks the control that `form` named, as "switch:switch:files" or "push:clear", or a row
 // of the sidebar as "side:2". "see:push:clear" only scrolls to it. Returns 0 when there is none, or it was out of sight.
 uint64_t bloodcast_form_press(const uint8_t *name, size_t len) {
     NSString *n = bloodcast_text_of(name, len);
     if ([n hasPrefix:@"side:"]) { [g_settings.side selectRowIndexes:[NSIndexSet indexSetWithIndex:[g_settings.sides indexOfObjectIdenticalTo:g_settings.pages[(NSUInteger)[n substringFromIndex:5].integerValue]]] byExtendingSelection:NO]; return g_settings != nil; }
+    if ([n isEqualToString:@"way"]) { [g_settings list_way]; return g_menu.open; }
     if ([n hasPrefix:@"see:"]) {
         NSView *seen = g_settings.controls[[n substringFromIndex:4]];
         const BOOL was = !NSIsEmptyRect(seen.visibleRect);

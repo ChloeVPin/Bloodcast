@@ -79,6 +79,12 @@ pub struct Pane {
     pub close: bool = false
     /// Esc closes it, and leads back to the search that it came out of.
     pub leave: bool = false
+    /// Whether it came out of the search.
+    pub came: bool = false
+    /// It is shown again after What's New, and `came` stays as it was.
+    pub back: bool = false
+    /// It is turning into the search.
+    pub turns: bool = false
     /// The same for putting it away among the others, where the desktop has a way to do that. On a Mac AppKit sees to it.
     pub fold: bool = false
     pub folds: bool = false
@@ -167,6 +173,8 @@ pub enum PaneMsg {
     Go(Page)
     Back
     Forward
+    /// Go to one of `pane_stops`.
+    Walk(u64)
     /// Look through every page.
     FindSetting(str)
     Close
@@ -326,6 +334,13 @@ pub fn follow_keys(mut s: State) {
     if s.pane.keys.len() > 3u64 { s.pane.keys = s.pane.keys[1u64..4u64].to_vec() }
 }
 
+/// Open the window on a page. Only pages that it showed are a way back.
+pub fn open_page(mut s: State, p: Page) {
+    if !s.pane.open { s.pane.page = p }
+    update(mut s, .Pane(.Go(p)))
+    s.pane.show = true
+}
+
 /// Go to a page, which Back leads away from again.
 fn turn_to(mut s: State, p: Page) {
     if p != s.pane.page {
@@ -354,13 +369,11 @@ priv fn apply_pane(mut s: State, move msg: PaneMsg) {
             turn_to(mut s, p)
         }
         .Back => {
-            let n = s.pane.past.len()
-            if n == 0u64 { return }
-            let to = s.pane.past[n - 1u64]
-            s.pane.past.truncate(n - 1u64)
-            s.pane.future.push(s.pane.page)
-            s.pane.find = ""
-            s.pane.page = to
+            pane_back(mut s.pane)
+            settle_bindings(mut s)
+        }
+        .Walk(i) => {
+            walk_to(mut s, i)
             settle_bindings(mut s)
         }
         .Forward => {
@@ -746,12 +759,13 @@ pub fn form(s: State) -> str {
     let about = s.pane.page is .About && !typed
     let table = s.pane.page is .Shortcuts && !typed
     let recording = if s.pane.recording { "1${s.pane.record_for}" } else { "" }
-    put(mut out, ["W", page_place(s), s.tongue.say(s.pane.note), flag(s.pane.note_bad), s.pane.find.clone(), flag(s.pane.past.len() > 0u64), flag(s.pane.future.len() > 0u64), recording, said_page(s, if typed { "Search" } else { s.pane.page.label() }), flag(table), s.pane.find_target.clone(), "${s.pane.shown}"])
+    put(mut out, ["W", page_place(s), s.tongue.say(s.pane.note), flag(s.pane.note_bad), s.pane.find.clone(), flag(pane_has_way(s.pane)), flag(s.pane.future.len() > 0u64), recording, said_page(s, if typed { "Search" } else { s.pane.page.label() }), flag(table), s.pane.find_target.clone(), "${s.pane.shown}"])
     for i in 0..PAGE_COUNT {
         // General, Appearance and About stand apart from what Bloodcast can do.
         if page_at(i) is .Clipboard { put(mut out, ["T", s.tongue.say("Features")]) } else if page_at(i) is .About { put(mut out, ["T", ""]) }
         put(mut out, ["S", said_page(s, page_at(i).label()), page_symbol(page_at(i))])
     }
+    for stop in pane_stops(s) { put(mut out, ["Y", said_stop(s, stop)]) }
     for p in s.problems { put(mut out, ["P", s.tongue.say(p)]) }
     if about { put(mut out, ["H", "Bloodcast", if s.pane.version.len() > 0u64 { s.tongue.say("Version ${s.pane.version}") } else { "" }, s.tongue.say("Made in Blood")]) }
     if table {
@@ -793,6 +807,8 @@ pub fn pane_event(s: State, key: str, value: str) -> Option<PaneMsg> {
         "page" => .Some(.Go(page_at((std.num.parse_i64(rest) ?? 0).to_u64())))
         "back" => .Some(.Back)
         "forward" => .Some(.Forward)
+        "leave" => .Some(.Leave)
+        "way" => .Some(.Walk((std.num.parse_i64(value) ?? 0).to_u64()))
         "find" => .Some(.FindSetting(value.clone()))
         "find_target" => .Some(.Find(value.clone()))
         "shown" => .Some(.Show((std.num.parse_i64(value) ?? 0).to_u64()))

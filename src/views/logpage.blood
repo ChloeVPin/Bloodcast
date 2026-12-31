@@ -70,10 +70,12 @@ pub fn is_reading(s: State) -> bool { s.log.on }
 
 /// Show what is new in the palette, `version` first, or in the version that is there for `""`.
 pub fn read_log(mut s: State, version: str) {
+    let way = s.log.way.clone()
     update(mut s, .SetMode(.All))
     s.query = ""
     s.views += 1
     s.log.on = true
+    s.log.way = way
     s.log.fresh = true
     s.log.moving = false
     s.log.version = version.clone()

@@ -5,6 +5,7 @@
 - **Files without Spotlight.** Settings, Files, Find files with Bloodcast: it keeps its own list of the names in your folders and searches that, also when Spotlight is off or broken. Spotlight stays the choice from the start
 - **Words inside files without Spotlight**, too: in plain texts, PDFs, e-books and documents of Word, Excel, PowerPoint and OpenDocument. On Linux, PDFs and documents are new
 - Inside files, a word in curly quotation marks is found, and Chinese, Japanese and Thai words anywhere in a sentence
+- **One window at a time.** The search turns into Settings, Settings into What’s New, and Back leads the same way home. Hold the back arrow, or right-click it, to see the whole way and go straight to any place on it
 - **Ask in German, French and Spanish.** `Wecker um halb acht`, `100 euros en dollars` and `cuántos días faltan para Navidad` are understood like the English questions, with or without accents: timers, alarms and reminders, days and times, sums, units and money, and what your computer is to do. The examples are in your language too
 - **Your files before the web.** When a file or folder is called what you type, it comes first and Return opens it. Return waits a moment for the files, so fast typing no longer ends up on the web
 - **Two letters are enough** for a file that is called just that, such as `cv`

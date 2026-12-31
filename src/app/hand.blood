@@ -16,6 +16,10 @@ struct Hand {
     carries: bool = false
     /// The Esc that ended a drag may be down still.
     held: bool = false
+    /// When the arrow for Back was pressed, while it is held.
+    back_at: u64 = 0
+    /// That press opened the list, and may choose in it too.
+    lists: bool = false
 }
 
 /// The palette was pressed where nothing is. It goes along with the pointer, and a double click puts it back.
@@ -67,9 +71,35 @@ fn drag_box(s: State, w: ui.Scene<Msg>, i: u64) -> ui.Rect {
     w.rect_of(of.child("ic")) ?? ui.Rect.zero()
 }
 
-/// The left button went down.
-fn PaletteWindow.press_on(mut p: PaletteWindow, mut s: State, x: f32, y: f32) needs { ui.WindowHost, Native } {
+/// Once the arrow was held long enough, it lists the way back.
+fn PaletteWindow.hold_back(mut p: PaletteWindow, mut s: State) needs { std.sys.Clock } {
+    if p.hand.back_at == 0u64 || std.sys.Clock.now() - p.hand.back_at < HOLD_NS { return }
+    p.hand.back_at = 0u64
+    // Letting go is no click then.
+    p.w.input_with(mut s, .Cancel, draw, on_msg)
+    list_way(mut s)
+    p.hand.lists = true
+    s.dirty = true
+}
+
+/// The left button went up.
+fn PaletteWindow.let_go_at(mut p: PaletteWindow, mut s: State, x: f32, y: f32) {
     p.hand.pressed = .None
+    p.hand.back_at = 0u64
+    if !p.hand.lists { return }
+    p.hand.lists = false
+    let m = s.menu
+    if !m.open || x < m.x || x >= m.x + menu_w(s) { return }
+    for i in 0..m.items.len() {
+        let top = m.y + menu_row_top(m, i)
+        if y >= top && y < top + MENU_ROW_H { return update(mut s, .Pick(i)) }
+    }
+}
+
+/// The left button went down.
+fn PaletteWindow.press_on(mut p: PaletteWindow, mut s: State, x: f32, y: f32) needs { ui.WindowHost, Native, std.sys.Clock } {
+    p.hand.pressed = .None
+    p.hand.back_at = if p.visible && !s.menu.open && within(p.w, back_id(), x, y) && log_stops(s).len() > 1u64 { std.sys.Clock.now() } else { 0u64 }
     // Whatever was dragged before is over.
     p.hand.carries = false
     if !p.visible { return }

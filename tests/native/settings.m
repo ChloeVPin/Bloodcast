@@ -346,11 +346,52 @@ static void turned(void) {
     speak(@"");
     show(NO, @"en");
     g_flowing = YES;
-    g_settings.came = NO;
     NSData *d = [form(NO, @"en") dataUsingEncoding:NSUTF8StringEncoding];
     bloodcast_form_open(d.bytes, d.length);
-    check(!g_settings.came && g_settings.window.alphaValue == 1, @"Settings that opens without the search does not come out of it");
+    check(g_settings.window.alphaValue == 1, @"Settings is there when the search that it was to come out of is not");
     g_flowing = NO;
+}
+
+static void press_at(NSPoint p, NSTimeInterval lasts) {
+    NSWindow *w = g_settings.window;
+    for (int up = 0; up < 2; up++) {
+        NSEvent *e = [NSEvent mouseEventWithType:up ? NSEventTypeLeftMouseUp : NSEventTypeLeftMouseDown location:p modifierFlags:0 timestamp:NSProcessInfo.processInfo.systemUptime
+                                    windowNumber:w.windowNumber context:nil eventNumber:1 clickCount:1 pressure:!up];
+        if (!up || !g_menu.open) [w sendEvent:e];
+        [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:up ? 0.1 : lasts]];
+    }
+}
+
+// The arrow for Back lists the way below itself, and leaves nothing behind.
+static void lists_the_way(void) {
+    for (NSString *tongue in @[@"en", @"he"]) {
+        speak(tongue);
+        show_text([form(NO, tongue) stringByAppendingString:@"Y\tBloodcast\nY\tAbout\nY\tClipboard\n"]);
+        const NSUInteger before = g_settings.window.contentView.subviews.count;
+        const NSRect at = [g_settings.window convertRectToScreen:[g_settings back_place]];
+        check(at.size.width > 20 && at.size.width < 60, @"the arrow for Back is found in the title bar");
+        [g_settings list_way];
+        BloodcastMenu *m = g_menu;
+        const NSRect to = [m.panel convertRectToScreen:m.to];
+        check(m.open && m.lines.count == 3 && m.sel == 2 && m.mark, @"the way is listed, with where it is now at the end");
+        check(NSMaxY(to) < NSMinY(at) && fabs(bloodcast_from_right() ? NSMaxX(to) - NSMaxX(at) : NSMinX(to) - NSMinX(at)) < 6, @"the list opens below the arrow");
+        [g_events removeAllObjects];
+        m.lines[0].take();
+        [m end];
+        check([g_events isEqual:@[@"way\t0"]] && !g_menu && g_settings.window.contentView.subviews.count == before, @"a choice in it goes there, and nothing is left of the list");
+    }
+    speak(@"");
+    show_text([form(NO, @"en") stringByAppendingString:@"Y\tBloodcast\nY\tAbout\n"]);
+    for (int held = 0; held < 2; held++) {
+        const NSRect at = [g_settings back_place];
+        [g_events removeAllObjects];
+        press_at(NSMakePoint(NSMidX(at), NSMidY(at)), held ? 0.5 : 0.1);
+        check(!!g_menu.open == held && !g_events.count, held ? @"holding the arrow lists the way" : @"a short press lists nothing");
+        [g_menu end];
+    }
+    show(NO, @"en");
+    [g_settings list_way];
+    check(!g_menu, @"without a way there is nothing to list");
 }
 
 @interface MadeUpSearch : NSPanel
@@ -597,6 +638,7 @@ int main(int argc, char **argv) {
         speak(@"");
         made_anew();
         turned();
+    lists_the_way();
         // Another name for a page that has the same rows.
         g_long = YES;
         picker(@"zh-Hans");

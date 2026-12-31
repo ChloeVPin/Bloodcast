@@ -26,6 +26,60 @@ test "Back and Forward go through the pages that were shown" {
     for i in 0..PAGE_COUNT { assert page_at(i).index() == i }
 }
 
+test "Settings that came out of the search leads back to it" {
+    let s = opened()
+    update(mut s, .Pane(.Back))
+    assert !s.pane.close
+    s.pane.came = true
+    for p in [Page.Clipboard, Page.About, Page.Clipboard] { update(mut s, .Pane(.Go(p))) }
+    assert [said_stop(s, x) for x in pane_stops(s)] == ["Bloodcast", "General", "About", "Clipboard"]
+    update(mut s, .Pane(.Walk(2u64)))
+    assert s.pane.page is .About && !s.pane.close && s.pane.future.len() == 1u64
+    update(mut s, .Pane(.Walk(1u64)))
+    assert s.pane.page is .General && s.pane.past.len() == 0u64
+    update(mut s, .Pane(.Back))
+    assert s.pane.close && s.pane.leave
+}
+
+test "What's New leads back to the page it was opened from" {
+    let s = opened()
+    s.pane.came = true
+    update(mut s, .Pane(.Go(.About)))
+    s.log.way = .Some(way_of(s.pane))
+    leave_pane(mut s)
+    read_log(mut s, "")
+    read_log(mut s, "0.1.4")
+    assert log_stops(s) == [Stop.Search, .Page(.General), .Page(.About), .News]
+    update(mut s, .Back)
+    assert s.pane.show && s.pane.back && s.pane.came && s.pane.page is .About && s.pane.past == [Page.General]
+}
+
+test "the list of the way goes straight to a place" {
+    let s = opened()
+    s.pane.came = true
+    update(mut s, .Pane(.Go(.About)))
+    s.log.way = .Some(way_of(s.pane))
+    leave_pane(mut s)
+    read_log(mut s, "")
+    list_way(mut s)
+    assert s.menu.open && s.menu.items.len() == 4u64 && s.menu.sel == 3u64
+    update(mut s, .Pick(1u64))
+    assert !s.menu.open && s.pane.show && s.pane.page is .General && s.pane.past.len() == 0u64
+    s.pane.show = false
+    read_log(mut s, "")
+    assert log_stops(s) == [Stop.Search, .News]
+    list_way(mut s)
+    update(mut s, .Pick(0u64))
+    assert !s.pane.show && !is_reading(s)
+}
+
+test "a page that is opened from elsewhere has no way back to what Settings showed before" {
+    let s = opened()
+    s.pane.open = false
+    open_page(mut s, .About)
+    assert s.pane.show && s.pane.page is .About && s.pane.past.len() == 0u64
+}
+
 test "recording takes a good shortcut and explains a bad one" {
     let s = opened()
     update(mut s, .Pane(.Record("")))
@@ -175,7 +229,7 @@ test "every control on every page, in every state, means something" {
                 assert pane_event(s, k.0, k.1) is .Some(_)
                 seen += 1u64
             }
-            for line in form(s).lines() { assert "WSTPGRCFHBNEV".contains(line.split("\t")[0]) && line.split("\t").len() > 1u64 }
+            for line in form(s).lines() { assert "WSTPGRCFHBNEVY".contains(line.split("\t")[0]) && line.split("\t").len() > 1u64 }
         }
     }
     assert seen > 80u64 && pane_event(s, "nonsense", "") is .None && pane_event(s, "switch:nonsense", "1") is .None

@@ -27,6 +27,8 @@ On Linux, Cmd is Ctrl, Option is Alt and Return is Enter. More about it is [belo
 
 With a mouse, the highlight follows the pointer. Click to open. The button at the end of the row, or a right click on a row or a tile, opens the same menu as Cmd+K. Drag any empty place to move Bloodcast. It opens there from then on, and a double click on an empty place puts it back.
 
+Back in Settings and in What’s New leads to where you came from. Hold the arrow, or right-click it, to go straight to any place on the way.
+
 On a Mac, drag a file, an app or a copy out of the list into another app, a folder or the Dock. It is copied or linked, never moved. Esc lets go of it.
 
 ## What you can type

@@ -38,7 +38,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `hand.blood`, `native/mac/drag.m` | Moving the window with the pointer, and dragging something out of it into another app |
 | `guides.blood`, `native/mac/guides.m` | The guides, see [below](#guides). In no download |
 | `lookups.blood` | Asking, turn by turn, whether what was looked for in the background is there |
-| `selfcheck.blood`, `selfcheck_views.blood`, `selfcheck_more.blood`, `selfcheck_bar.blood`, `selfcheck_apps.blood`, `selfcheck_trash.blood`, `selfcheck_filter.blood`, `selfcheck_ending.blood`, `selfcheck_extension.blood`, `selfcheck_account.blood`, `selfcheck_abilities.blood`, `selfcheck_handing.blood`, `selfcheck_align.blood` | The live self-check. The last one fails when words stand beside the lines of the [guides](#guides). New steps go into `selfcheck_more.blood` |
+| `selfcheck.blood`, `selfcheck_views.blood`, `selfcheck_more.blood`, `selfcheck_bar.blood`, `selfcheck_apps.blood`, `selfcheck_trash.blood`, `selfcheck_filter.blood`, `selfcheck_ending.blood`, `selfcheck_extension.blood`, `selfcheck_account.blood`, `selfcheck_abilities.blood`, `selfcheck_handing.blood`, `selfcheck_way.blood`, `selfcheck_align.blood` | The live self-check. The last one fails when words stand beside the lines of the [guides](#guides). New steps go into `selfcheck_more.blood` |
 
 ### src/search
 
@@ -170,6 +170,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 |---|---|
 | `settings.blood` | The settings window's state, its update function and its text for the Mac |
 | `settings_pages.blood` | What each page holds |
+| `trail.blood` | The way from the search through Settings to What’s New, one step back, and the list of it |
 | `stage.blood` | The page Appearance, and what is in the pictures |
 | `changes.blood` | The one way in which a setting changes, how a change is taken back, and `settings.txt` edited by hand |
 | `settings_window.blood` | Opening that window on both systems, and hearing what was done in it |
@@ -219,6 +220,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `native/mac/kept.m` | The finished icons and names of apps from before, in a file; having those that are missing made by a second Bloodcast that ends then |
 | `native/mac/emoji.m` | Drawing emoji, and which ones this macOS has |
 | `native/mac/settings_mac.m` | The settings window, in AppKit |
+| `native/mac/settings_way.inc` | Holding the arrow for Back in it, which lists the way |
 | `native/mac/settings_parts.m`, `native/mac/settings_editor.m` | Its buttons, fields and menus; its editor. `settings.h` says what they share |
 | `native/mac/stage.m`, `native/mac/mark.m` | The pictures in Settings, and the choices side by side; the bolt in About |
 | `native/mac/films.m` | The videos in What’s New |

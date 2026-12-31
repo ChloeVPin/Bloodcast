@@ -490,10 +490,15 @@ fn check_bindings(mut c: SelfCheck, p: PaletteWindow, mut s: State, now: u64) ne
             let _ = Native.menu_press(1u64)
         }
         50 => {
-            if !s.headless { expect(mut c, "the palette opens beside Settings", p.visible && s.pane.open) }
+            if !s.headless { expect(mut c, "Settings turns into the palette", p.visible && !s.pane.open) }
             expect(mut c, "nothing else was carried out", c.dropped == 2u64)
-            update(mut s, .SetMode(.Files))
-            s.dirty = true
+            if s.headless {
+                update(mut s, .SetMode(.Files))
+                s.dirty = true
+            } else {
+                let _ = Native.menu_press(5u64)
+                c.step = WAY_STEPS - 1u64
+            }
         }
         _ => {}
     }
@@ -518,7 +523,8 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
         126 => Native.menu_state() == 3u64
         32 => s.prefs.hotkey == "ctrl+option+k"
         49 => Native.form_state() == 31u64
-        48 | 50 => p.visible
+        48 => p.visible
+        50 => p.visible && !s.pane.open
         51 => s.results.len() > 0u64 && shows_picture(s)
         55 => s.headless || Native.looking() == 0u64
         76 => s.showing.over && !s.dirty // Its end has to be drawn, too, before a picture is kept of it.
@@ -530,7 +536,7 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
         113 => s.listing == 0u64
         136 | 138 => apps_drawn(s)
         149 => s.os is .Linux || !has_drop_glass(s) || drop_of(p.w)[0] > HEADER_H
-        _ => true
+        _ => c.step < WAY_STEPS || way_shown(c.step, p, s)
     }
     if !there && now < c.due + (if c.step > 107u64 { 30000000000u64 } else { 5000000000u64 }) { return }
     let turns = c.turns
@@ -558,6 +564,8 @@ fn selfcheck_tick(mut c: SelfCheck, p: PaletteWindow, mut s: State) needs { ui.W
         check_commands(mut c, p, mut s, now)
     } else if step <= 124u64 {
         check_last(mut c, p, mut s, there)
+    } else if step >= WAY_STEPS {
+        check_way(mut c, p, mut s)
     } else { check_more(mut c, p, mut s) }
     // It has asked for the end, and that comes with the next turn.
     if c.finished && step <= 124u64 { return }

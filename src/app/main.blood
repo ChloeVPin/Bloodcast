@@ -442,7 +442,7 @@ fn PaletteWindow.listen(mut p: PaletteWindow, mut s: State, wait_ms: u64) -> boo
         } else if k == ui.engine.EV_DOWN {
             p.press_on(mut s, p.ev.get(i).a.to_f32() / 16.0, p.ev.get(i).b.to_f32() / 16.0)
         } else if k == ui.engine.EV_UP {
-            p.hand.pressed = .None
+            p.let_go_at(mut s, p.ev.get(i).a.to_f32() / 16.0, p.ev.get(i).b.to_f32() / 16.0)
             // Nothing is dragged for real in the self-check, so nobody says when it ends.
             if s.sandbox { p.hand.carries = false }
         } else if k == ui.EV_REOPEN {
@@ -482,10 +482,13 @@ fn PaletteWindow.listen(mut p: PaletteWindow, mut s: State, wait_ms: u64) -> boo
     let right = if s.headless { -1i64 } else { Native.right_click() }
     if !p.visible { return true }
     pull_scroll(mut s, p.w)
+    p.hold_back(mut s)
     if right >= 0 && !s.setup.on {
         // Holding Control makes a click a right click, but its press has reached the row already.
         p.w.input_with(mut s, .Cancel, draw, on_msg)
-        update(mut s, .RightClick { x: (right / 65536).to_f32(), y: (right % 65536).to_f32() })
+        let x = (right / 65536).to_f32()
+        let y = (right % 65536).to_f32()
+        if within(p.w, back_id(), x, y) && !s.menu.open { list_way(mut s) } else { update(mut s, .RightClick { x, y }) }
         s.dirty = true
     }
     if moved is .Some(at) {

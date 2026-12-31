@@ -32,7 +32,6 @@ static struct {
     float off_x, off_y;           // how far Settings itself goes, where the user has moved it, and from where
     float at_x, at_y;
     bool came;                    // its glass was that of the search
-    bool asked, from;             // it was opened from the search, so that is where Esc leads
     bool lies;                    // the desktop has put it where it stays
     uint64_t told;                // see `bloodcast_flow_state`
 } flow;
@@ -246,7 +245,7 @@ void bloodcast_flow_step(Window *w) {
                 if (flow.off_x != 0 || flow.off_y != 0) w->with->shift(w, flow.at_x + flow.off_x, flow.at_y + flow.off_y);
                 lay_out(1);
                 bloodcast_show_again(w);
-                return tell(2);
+                return tell(1);
             }
             if (flow.off_x != 0 || flow.off_y != 0) w->with->shift(w, flow.at_x + flow.off_x * (1 - flow.grown), flow.at_y + flow.off_y * (1 - flow.grown));
             lay_out(seen());
@@ -260,7 +259,7 @@ void bloodcast_flow_step(Window *w) {
             bloodcast_show_again(w);
             if (t >= 1) {
                 flow.stage = NONE;
-                tell(2);
+                tell(1);
             }
             return;
         }
@@ -278,8 +277,6 @@ void bloodcast_flow_opens(Window *w) {
     if (!w->on.alpha) return;
     flow.settings = w;
     flow.came = out;
-    flow.from = flow.asked;
-    flow.asked = false;
     flow.lies = false;
     flow.mapped = 0;
     flow.off_x = flow.off_y = 0;
@@ -338,7 +335,7 @@ void bloodcast_flow_closes(Window *w) {
         }
         flow.settings = NULL;
         flow.stage = NONE;
-        flow.came = flow.from = false;
+        flow.came = false;
     }
     if (w == flow.search) {
         if (flow.stage == EMPTIES || flow.stage == COVERS) flow.stage = NONE;
@@ -354,8 +351,6 @@ bool bloodcast_flows(const Window *w) { return flow.stage != NONE && (w == flow.
 uint64_t bloodcast_flow_start(void) {
     Window *s = search(), *open = flow.settings;
     if (!s || !s->visible) return 0;
-    flow.asked = !open;
-    flow.from = open;
     if (!s->gpu || flow.stage != NONE || !desktop_tells(s)) return 0;
     if (open) {
         // It is there already, so it goes and comes again.
@@ -388,13 +383,10 @@ void bloodcast_flow_reset(void) {
     flow.goal = 1;
 }
 
-// Whether Settings came out of the search, and Esc leads back to that.
-uint64_t bloodcast_flow_came(void) { return flow.settings && flow.from; }
-
 // Settings goes to where the search is going to be.
 void bloodcast_flow_back(void) {
     Window *w = flow.settings, *s = search();
-    if (!w || !w->gpu || !s) return tell(2);
+    if (!w || !w->gpu || !s) return tell(1);
     flow.search = s;
     if (flow.stage == NONE) flow.grown = 1, flow.speed = 0;
     flow.goal = 0;
@@ -415,7 +407,7 @@ void bloodcast_flow_back(void) {
     if (!known || !within()) {
         if (bloodcast_less_motion()) {
             flow.stage = NONE;
-            return tell(2);
+            return tell(1);
         }
         flow.stage = FADES;
         flow.began = bloodcast_now_ns();
@@ -424,10 +416,10 @@ void bloodcast_flow_back(void) {
     bloodcast_flow_step(w);
 }
 
-// 2 once, when Settings has its place and can go. Whoever shows the search looks behind it first.
+// 1 once, when Settings has its place and can go. Whoever shows the search looks behind it first.
 uint64_t bloodcast_flow_state(void) {
     uint64_t was = flow.told;
     flow.told = 0;
-    if (was == 2 && flow.settings) bloodcast_gpu_step_aside(flow.settings->gpu);
+    if (was && flow.settings) bloodcast_gpu_step_aside(flow.settings->gpu);
     return was;
 }

@@ -68,6 +68,8 @@ typedef NS_ENUM(NSInteger, Face) { FaceCard, FacePane, FacePill, FaceRow, FaceKe
 @end
 // A button that shows one of several choices. AppKit draws it; the menu is Bloodcast's own.
 @interface BloodcastPopup : NSPopUpButton
+// Only there to open its menu, below something else that looks like a button. It goes with the menu.
+@property(nonatomic) BOOL bare;
 - (void)unfold;
 @end
 @class BloodcastSettings;

@@ -71,6 +71,7 @@ static const Window *form_window(void) {
     for (Window **w = bloodcast_windows(); *w; w++) if (((*w)->kind & WINDOW_KIND_MASK) != WINDOW_PANEL && (*w)->with && (*w)->with != &bloodcast_wayland) return *w;
     return NULL;
 }
+uint64_t bloodcast_form_busy(void) { return 0; }
 float bloodcast_form_middle(void) { const Window *w = form_window(); return w ? w->x + w->w_pt / 2 : -1e6f; }
 float bloodcast_form_top(void) { const Window *w = form_window(); return w ? -w->y : -1e6f; }
 

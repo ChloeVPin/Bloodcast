@@ -66,6 +66,7 @@ pub fn settings_glass(s: State) -> ui.GlassKnobs {
 }
 
 fn window_id() -> ui.Id { ui.key("settings") }
+fn back_arrow_id() -> ui.Id { header_id().child("nav_place").child("nav").child("back") }
 priv fn header_id() -> ui.Id { window_id().child("header") }
 priv fn lights_id() -> ui.Id { window_id().child("lights_place").child("lights") }
 /// What scrolls on the page: see `Pane.scroll`.
@@ -337,7 +338,7 @@ priv fn header(mut v: ui.View<Msg>, s: State, t: Tones, typed: bool) {
         }
         v.row("nav_place", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { pad: ui.Insets { left: NAV_X, top: 8.0 } }) }) { mut v =>
             v.row("nav", ui.Box { w: .Fixed { pt: NAV_W }, h: .Fixed { pt: NAV_H }, align: .Center, style: v.style(glass_style(GLASS_REGULAR, NAV_H / 2.0, 0.0)) }) { mut v =>
-                nav_button(mut v, s, t, "back", "Back", .Back, s.pane.past.len() > 0u64, .Back)
+                nav_button(mut v, s, t, "back", "Back", .Back, pane_has_way(s.pane), .Back)
                 v.rect("line", ui.Box { w: .Fixed { pt: 1.0 }, h: .Fixed { pt: 20.0 }, style: v.style(ui.Style { bg: .Some(t.ink_quiet), overlay: true, blocks_input: false }) })
                 nav_button(mut v, s, t, "forward", "Forward", .Forward, s.pane.future.len() > 0u64, .Forward)
             }

@@ -198,6 +198,7 @@ pub fn leave_printed(mut s: State) {
     if is_showing(s) && !s.showing.over { s.jobs.push(Showing { shell: s.showing.shell.clone(), run: s.showing.run, stops: s.showing.stops }) }
     s.showing = Showing {}
     s.log.on = false
+    s.log.way = .None
 }
 
 /// Go back to what the command that was left as `run` prints. Returns false when nobody knows it any more.

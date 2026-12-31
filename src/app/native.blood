@@ -82,7 +82,8 @@ extern service Native {
     fn flow_reset() = "bloodcast_flow_reset"
     fn flow_back() = "bloodcast_flow_back"
     fn flow_state() -> u64 = "bloodcast_flow_state"
-    fn flow_came() -> u64 = "bloodcast_flow_came"
+    /// Whether something in the settings window has to be finished there first.
+    fn form_busy() -> u64 = "bloodcast_form_busy"
     fn form_event(mut out: [u8]) -> u64 = "bloodcast_form_event"
     fn form_choose_app() = "bloodcast_form_choose_app"
     fn form_choose_folder() = "bloodcast_form_choose_folder"

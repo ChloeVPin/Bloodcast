@@ -483,13 +483,9 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
         .Reload => s.need_reload = true,
         .OpenSettings => s.pane.show = true,
         .ShowLog => s.log.show = true,
-        .OpenPage(p) => {
-            update(mut s, .Pane(.Go(p)))
-            s.pane.show = true
-        }
+        .OpenPage(p) => open_page(mut s, p),
         .ImportFile => {
-            update(mut s, .Pane(.Go(.Search)))
-            s.pane.show = true
+            open_page(mut s, .Search)
             s.pane.importing.want_file = true
         }
     }

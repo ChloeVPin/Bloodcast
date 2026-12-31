@@ -465,7 +465,7 @@ static NSPoint place_of(NSEvent *e) { return e.window ? [e.window convertPointTo
     CGFloat wide = at.size.width + 8;
     for (NSMenuItem *i in b.itemArray) wide = MAX(wide, ceil([i.title sizeWithAttributes:@{NSFontAttributeName: bloodcast_font(13, TYPE_TEXT)}].width) + 2 * kPad + 48);
     self.tall = b.numberOfItems * kLine + 2 * kPad;
-    self.to = menu_place(at, NSMakeSize(wide, self.tall), (w.screen ?: NSScreen.mainScreen).visibleFrame, bloodcast_from_right());
+    self.to = menu_place(b.bare ? NSOffsetRect(at, 0, -at.size.height - 8) : at, NSMakeSize(wide, self.tall), (w.screen ?: NSScreen.mainScreen).visibleFrame, bloodcast_from_right() != b.bare);
     wide = self.to.size.width;
     // The choice there is starts in the middle.
     [self pull_to:kPad + (MAX(0, self.sel) + 0.5) * kLine - self.to.size.height / 2];
@@ -505,6 +505,7 @@ static NSPoint place_of(NSEvent *e) { return e.window ? [e.window convertPointTo
     self.arrows.imageScaling = NSImageScaleNone;
     self.arrows.contentTintColor = NSColor.labelColor;
     self.arrows.accessibilityElement = NO;
+    self.arrows.hidden = self.face.hidden = b.bare;
     [root addSubview:self.arrows];
     self.lit = [BloodcastCard with:FacePill];
     self.lit.translatesAutoresizingMaskIntoConstraints = YES;
@@ -609,7 +610,7 @@ static NSPoint place_of(NSEvent *e) { return e.window ? [e.window convertPointTo
     top += (NSMaxY(b) + self.above - top) * in;
     self.sheet.frame = NSMakeRect(x - f.origin.x, top - self.tall - f.origin.y, b.size.width, self.tall);
     [self edge:rest];
-    for (NSInteger i = 0; i < (NSInteger)self.lines.count; i++) self.lines[(NSUInteger)i].alphaValue = i == now ? 1 : rest;
+    for (NSInteger i = 0; i < (NSInteger)self.lines.count; i++) self.lines[(NSUInteger)i].alphaValue = i == now && !own.bare ? 1 : rest;
     self.mark.alphaValue = self.lit.alphaValue = rest;
     self.arrows.frame = NSMakeRect(bloodcast_from_right() ? NSMinX(a) + 4 : NSMaxX(a) - 24, NSMidY(a) - 10, 20, 20);
     self.arrows.alphaValue = 1 - turned;
@@ -749,7 +750,7 @@ static NSPoint place_of(NSEvent *e) { return e.window ? [e.window convertPointTo
     [self.pull invalidate];
     self.pull = nil;
     [self.spring stop];
-    self.owner.alphaValue = 1;
+    if (self.owner.bare) [self.owner removeFromSuperview]; else self.owner.alphaValue = 1;
     [self.panel.parentWindow removeChildWindow:self.panel];
     [self.panel orderOut:nil];
     if (g_menu == self) g_menu = nil;

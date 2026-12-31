@@ -183,9 +183,26 @@ priv fn turn_save(mut s: State, mut p: PaletteWindow, mut t: Turns) needs { ui.W
     if s.log.show {
         // Asked for from Settings, the menu bar or a link.
         s.log.show = false
+        s.log.way = if s.pane.open { .Some(way_of(s.pane)) } else { .None }
         read_log(mut s, "")
         s.summon = true
     }
+}
+
+// Settings has the place that the palette is wanted in, so it turns into that.
+priv fn turn_into_palette(mut s: State, mut p: PaletteWindow) -> bool needs { ui.WindowHost, Native } {
+    if !s.pane.open || s.sandbox && s.headless { return false }
+    if s.pane.turns { return true }
+    s.pane.turns = true
+    p.place(s)
+    Native.flow_back()
+    true
+}
+
+// The palette is wanted, and stands beside Settings only while something in that is not finished.
+priv fn open_palette(mut s: State, mut p: PaletteWindow) needs { ui.WindowHost, Native, std.sys.Clock } {
+    let busy = s.pane.importing.shows() || s.pane.editor.path.len() > 0u64 || Native.form_busy() == 1u64
+    if busy || !turn_into_palette(mut s, mut p) { p.show(mut s) }
 }
 
 // Show the palette, or let it go.
@@ -196,7 +213,7 @@ priv fn turn_show(mut s: State, mut p: PaletteWindow) needs { ui.WindowHost, Nat
         stay(mut s)
         if !p.visible {
             setup_aside(mut s)
-            p.show(mut s)
+            open_palette(mut s, mut p)
         } else {
             if !s.headless { p.sh.set_visible(true) }
             if s.notice.len() > 0u64 {
@@ -212,7 +229,7 @@ priv fn turn_show(mut s: State, mut p: PaletteWindow) needs { ui.WindowHost, Nat
             s.want_hide = true
         } else {
             stay(mut s)
-            p.show(mut s)
+            open_palette(mut s, mut p)
         }
     }
 }
@@ -221,6 +238,8 @@ priv fn turn_show(mut s: State, mut p: PaletteWindow) needs { ui.WindowHost, Nat
 priv fn turn_settings(mut s: State, mut p: PaletteWindow, mut panes: Vec<SettingsWindow>) needs { ui.WindowHost, Native, std.sys.Clock } {
     if s.pane.show {
         s.pane.show = false
+        s.pane.turns = false
+        if s.pane.back { s.pane.back = false } else if p.visible || !s.pane.open { s.pane.came = p.visible }
         if !p.visible {
             // It opens where the palette would.
             if !s.pane.open { p.place(s) }
@@ -235,19 +254,9 @@ priv fn turn_settings(mut s: State, mut p: PaletteWindow, mut panes: Vec<Setting
             for q in mut panes { q.sh.set_visible(true) }
         }
     }
-    match Native.flow_state() {
-        1u64 => {
-            // Esc in Settings: it goes back to where the palette is going to be, and then that is there.
-            if p.visible { s.pane.close = true } else {
-                p.place(s)
-                Native.flow_back()
-            }
-        }
-        2u64 => {
-            if !p.visible { p.show(mut s) }
-            s.pane.close = true
-        }
-        _ => {}
+    if Native.flow_state() == 1u64 {
+        if !p.visible { p.show(mut s) }
+        s.pane.close = true
     }
     if s.pane.want_paste {
         // Last, so that System Settings opens above our own window.
@@ -317,11 +326,7 @@ priv fn turn_window(mut s: State, mut p: PaletteWindow, mut panes: Vec<SettingsW
     poll_export(mut s)
     if s.pane.leave {
         s.pane.leave = false
-        if s.pane.close && !p.visible && Native.flow_came() == 1u64 {
-            s.pane.close = false
-            p.place(s)
-            Native.flow_back()
-        }
+        if s.pane.close && s.pane.came && !p.visible && turn_into_palette(mut s, mut p) { s.pane.close = false }
     }
     if s.pane.close {
         if s.setup.film { p.takes_over(mut s, if panes.len() > 0u64 { panes[0].sh.window_display() } else { .None }) }
@@ -396,7 +401,7 @@ fn one_turn(mut c: SelfCheck, mut s: State, mut p: PaletteWindow, mut panes: Vec
     let soon = !s.sandbox && poll_clipboard(mut s)
     let rest = turn_ms(s, p.visible)
     let wait = if soon && rest > TURN_SOON_MS { TURN_SOON_MS } else { rest }
-    if p.lost_at > 0u64 && wait > TURN_LOSS_MS { wait = TURN_LOSS_MS }
+    if (p.lost_at > 0u64 || p.hand.back_at > 0u64) && wait > TURN_LOSS_MS { wait = TURN_LOSS_MS }
     if s.headless { wait = headless_wait(c, wait) }
     if !p.listen(mut s, wait) { return false }
     for q in mut panes { if !q.listen(mut s) { s.pane.close = true } }
