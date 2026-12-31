@@ -401,7 +401,8 @@ fn one_turn(mut c: SelfCheck, mut s: State, mut p: PaletteWindow, mut panes: Vec
     let soon = !s.sandbox && poll_clipboard(mut s)
     let rest = turn_ms(s, p.visible)
     let wait = if soon && rest > TURN_SOON_MS { TURN_SOON_MS } else { rest }
-    if (p.lost_at > 0u64 || p.hand.back_at > 0u64) && wait > TURN_LOSS_MS { wait = TURN_LOSS_MS }
+    let holding = p.hand.back_at > 0u64 || panes.any(|q| q.holding_back())
+    if (p.lost_at > 0u64 || holding) && wait > TURN_LOSS_MS { wait = TURN_LOSS_MS }
     if s.headless { wait = headless_wait(c, wait) }
     if !p.listen(mut s, wait) { return false }
     for q in mut panes { if !q.listen(mut s) { s.pane.close = true } }
