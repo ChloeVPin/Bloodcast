@@ -283,7 +283,7 @@ static void check_handles(NSString *folder) {
 
 static void check_inside(NSString *folder) {
     NSString *in = [folder stringByAppendingPathComponent:@"Inside [1]"], *(^says_it)(NSString *, NSString *) = ^(NSString *query, NSString *wanted) { return answer_as(@"files\nw", query, wanted); };
-    write_to(in, @"plain.txt", @"The zqwalrus said “zqquoted” things, and 今日は猫を見た.", 1);
+    write_to(in, @"plain.txt", @"The zqwalrus said “zqquoted” things, and 今日は猫を見た. Ședință.", 1);
     write_to(in, @"other.md", @"Nothing of it: xzqwalrus.", 2);
     write_to(in, @"source.txt", @"A zqwalrus and the café.\nZqsecond line", 0);
     for (NSString *type in @[@"docx", @"odt", @"rtf", @"doc"]) if (!ran(@"/usr/bin/textutil", @[@"-convert", type, @"source.txt", @"-output", [@"word." stringByAppendingString:type]], in)) puts("      files: textutil makes no documents here");
@@ -315,7 +315,7 @@ static void check_inside(NSString *folder) {
     expect(@"documents that are kept", @(documents_kept()).stringValue, @"10");
     struct { NSString *query, *names; } asked[] = {
         { @"ZQWALRUS cafe", @"word.docx|word.odt|word.rtf|word.doc" }, { @"zqsecond line", @"word.docx|word.odt|word.rtf|word.doc" }, { @"zqcell r&d", @"sheet.xlsx" }, { @"zqslide", @"slides.pptx" }, { @"zqbook", @"book.epub" }, { @"zqstyle", @"" },
-        { @"zqoffice", @"paper.pdf" }, { @"zqfinancial example", @"paper.pdf" }, { @"zqquoted", @"plain.txt" }, { @"猫", @"plain.txt" }, { @"zqnowhere", @"" },
+        { @"zqoffice", @"paper.pdf" }, { @"zqfinancial example", @"paper.pdf" }, { @"zqquoted", @"plain.txt" }, { @"sedinta", @"plain.txt" }, { @"猫", @"plain.txt" }, { @"zqnowhere", @"" },
         { @"zqle café", @"le.txt" }, { @"zqle 今日", @"le.txt" }, { @"zqbe café", @"be.txt" }, { @"zqno café", @"no.txt" }, { @"zqmark café", @"bom.txt" }, { @"zqlatin café", @"latin.txt" }, { @"zqbin", @"" },
     };
     for (size_t i = 0; i < sizeof asked / sizeof *asked; i++) expect([@"inside files, asked for " stringByAppendingString:asked[i].query], says_it(asked[i].query, asked[i].names), asked[i].names);
