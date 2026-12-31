@@ -87,6 +87,14 @@ test "the language is the system's unless another one is chosen" {
     for code in have { assert tongue_for(code, have) == .Some(code.clone()) }
 }
 
+test "a damaged text file is no language rather than a trap" {
+    let lines = "Deutsch\t0\t1\t0\t1\nX\nY"
+    for bad in ["0\ta\u{1}\u{1}b\n0\tY", "0\ta\u{1}t\u{1}b\n0\tY", "0\ta\u{1}tX\n0\tY", "0\ta\u{1}t/b\n0\tY"] {
+        assert tongue_of("de", bad, lines) is .None
+    }
+    assert tongue_of("de", "0\t\u{1}\n0\tY", lines) is .None
+}
+
 test "a sentence after a text of two is translated as well" {
     let texts = "0\tLinks go into a file. The rest is left out.\n0\tNot brought over: \u{1}t1."
     let german = tongue_of("de", texts, "Deutsch\t0\t1\t0\t1\nLinks kommen in eine Datei. Der Rest entfällt.\nNicht übernommen: {1}.") ?? Tongue {}
