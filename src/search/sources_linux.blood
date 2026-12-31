@@ -27,12 +27,20 @@ pub struct DesktopEntry {
 }
 
 /// The endings of keys in the user's language, the best one first: `de_AT`, then `de`.
+/// With a modifier, as in `sr_RS@latin`: `sr_RS@latin`, `sr_RS`, `sr@latin`, `sr`.
 pub fn languages(all: str, messages: str, lang: str) -> Vec<str> {
     let set = if all.len() > 0u64 { all } else if messages.len() > 0u64 { messages } else { lang }
     let whole = set.split(".")[0].split("@")[0]
     if whole.len() < 2u64 || whole == "POSIX" { return [] }
     let short = whole.split("_")[0]
-    if short == whole { [whole.clone()] } else { [whole.clone(), short.clone()] }
+    let parts = set.split("@")
+    let out: Vec<str> = []
+    for name in [whole.clone(), short.clone()] {
+        if out.contains(name) { continue }
+        if parts.len() > 1u64 && parts[1].len() > 0u64 { out.push("$name@${parts[1]}") }
+        out.push(name.clone())
+    }
+    out
 }
 
 /// Whether `list`, whose items end with `;`, has one of `wanted`.
