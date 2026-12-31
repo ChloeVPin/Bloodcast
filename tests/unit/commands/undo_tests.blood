@@ -200,6 +200,18 @@ test "an import that was cut off can be undone" {
     }
 }
 
+test "a new file is never written through a link left at its half name" {
+    provide { std.sys.Env.Test, std.sys.MemFs } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        let dir = "${tester()}/snippets"
+        std.sys.Fs.make_dir_all(dir)?
+        std.sys.write_text("$dir/Existing.md", "mine")?
+        let _ = try std.sys.Fs.symlink("$dir/Existing.md", "$dir/.import-half")
+        assert make_file("snippets/New.md", "new")
+        assert (std.sys.Fs.read_text("$dir/Existing.md") ?? "") == "mine" && (std.sys.Fs.read_text("$dir/New.md") ?? "") == "new"
+    }
+}
+
 test "a long name still gets its old text back beside it" {
     provide { std.sys.SystemFs, std.sys.SystemEnv, Native } {
         let tmp = std.r#test.TempDir.new()?
@@ -270,7 +282,7 @@ layer Failing(left: std.sync.Shared<std.sync.Atomic<i64>>, stays: bool): std.sys
     fn exists_os(path: std.path.OsPath) -> bool fails { std.sys.IoError } { std.sys.Fs.exists_os(path)? }
     fn remove_os(path: std.path.OsPath) fails { std.sys.IoError } { std.sys.Fs.remove_os(path)? }
     fn rename_os(from: std.path.OsPath, to: std.path.OsPath) fails { std.sys.IoError } { std.sys.Fs.rename_os(from, to)? }
-    fn link_os(from: std.path.OsPath, to: std.path.OsPath) fails { std.sys.IoError } { std.sys.Fs.link_os(from, to)? }
+    fn link_os(from: std.path.OsPath, to: std.path.OsPath) fails { std.sys.IoError } { if refuses(left, stays) { fail no_room("") } else { std.sys.Fs.link_os(from, to)? } }
     fn create_dir_mode_os(path: std.path.OsPath, mode: u32) fails { std.sys.IoError } { std.sys.Fs.create_dir_mode_os(path, mode)? }
     fn sync_dir_os(dir: std.path.OsPath) fails { std.sys.IoError } { std.sys.Fs.sync_dir_os(dir)? }
     fn mmap_ro_os(path: std.path.OsPath) -> std.ReadMap fails { std.sys.IoError } { std.sys.Fs.mmap_ro_os(path)? }

@@ -461,16 +461,14 @@ pub fn look_back(mut p: Importing) needs { std.sys.Fs, std.sys.Env } {
 
 // Importing
 
-/// Where a new file is written before it gets its name. Neither a snippet's name nor a script's starts with a dot.
-priv const HALF_FILE: str = ".import-half"
-
 /// Make a file that must not be there yet, for the user alone to read. It gets its name once it is whole, so
 /// that a full disk or a crash never leaves half a snippet that nobody can tell from one the user changed.
 fn make_file(name: str, text: str) -> bool needs { std.sys.Fs, std.sys.Env } {
-    let script = name.starts_with("scripts/")
-    let half = own_path(if filed_as(name) is .Some((k, _)) { "${k.folder()}/$HALF_FILE" } else { HALF_FILE })
+    let target = own_path(name)
+    let (pid, nonce) = std.sys.Fs.temp_seed(name)
+    let half = "${parent_of(target)}/.${file_name(target)}.$pid-$nonce.half"
     // A script may be run.
-    let opened = try std.sys.Fs.open_mode_os(std.path.OsPath.from_str(half), .Truncate, if script { 448u32 } else { 384u32 })
+    let opened = try std.sys.Fs.open_mode_os(std.path.OsPath.from_str(half), .CreateNew, if name.starts_with("scripts/") { 448u32 } else { 384u32 })
     let whole = match move opened {
         .Err(_) => false
         .Ok(fd) => {
@@ -479,10 +477,11 @@ fn make_file(name: str, text: str) -> bool needs { std.sys.Fs, std.sys.Env } {
             wrote is .Ok && closed is .Ok
         }
     }
-    let free = (try std.sys.Fs.stat(own_path(name))) is .Err(e) && e.kind is .NotFound
-    if whole && free && (try std.sys.Fs.rename(half, own_path(name))) is .Ok { return true }
-    // What can't go is written over the next time.
-    if (try std.sys.Fs.remove(half)) is .Err { return false }
+    if whole && (try std.sys.Fs.link_os(std.path.OsPath.from_str(half), std.path.OsPath.from_str(target))) is .Ok {
+        let _ = try std.sys.Fs.remove_os(std.path.OsPath.from_str(half))
+        return true
+    }
+    let _ = try std.sys.Fs.remove_os(std.path.OsPath.from_str(half))
     false
 }
 
