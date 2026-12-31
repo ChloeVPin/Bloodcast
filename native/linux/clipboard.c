@@ -636,7 +636,7 @@ int64_t bloodcast_clipboard_files(int64_t stamp, uint8_t *out, size_t cap) {
     if (!open_any()) return 0;
     char **all = NULL;
     size_t n = ours ? 0 : kinds(&all), len = 0;
-    char *links = has_files(all, n) ? (char *)read_kind(LINKS, cap * 3, &len, NULL) : NULL;
+    char *links = has_files(all, n) ? (char *)read_kind(LINKS, LONGEST, &len, NULL) : NULL;
     free_kinds(all, n);
     Text paths = {};
     bool only = true;
@@ -649,8 +649,8 @@ int64_t bloodcast_clipboard_files(int64_t stamp, uint8_t *out, size_t cap) {
         free(path);
     }
     free(links);
-    int64_t size = bloodcast_clipboard_stamp() != stamp ? -1 : only && paths.len <= cap ? (int64_t)paths.len : 0;
-    if (size > 0) memcpy(out, paths.data, paths.len);
+    int64_t size = bloodcast_clipboard_stamp() != stamp ? -1 : only ? (int64_t)paths.len : 0;
+    if (size > 0 && paths.len <= cap) memcpy(out, paths.data, paths.len);
     free(paths.data);
     return size;
 }

@@ -460,6 +460,9 @@ static void press_arrows(void *unused) {
     under_way--;
 }
 
+// What is said when it did not work.
+static char *sorry;
+
 static void press_when_there(void *tries) {
     int64_t left = (int64_t)(intptr_t)tries;
     bool there = bloodcast_target_in_front();
@@ -481,8 +484,10 @@ static void press_when_there(void *tries) {
         return;
     }
     // If another app comes forward instead, nothing is pressed, and what was chosen stays on the clipboard.
-    if (left == 0) under_way--;
-    else {
+    if (left == 0) {
+        under_way--;
+        bloodcast_tell((const uint8_t *)sorry, strlen(sorry));
+    } else {
         if (!there && left == 26) bloodcast_to_target();
         bloodcast_after(20, press_when_there, (void *)(intptr_t)(left - 1));
     }
@@ -498,14 +503,15 @@ static bool any_terminal(void) {
 }
 
 // Pastes into the app remembered by `bloodcast_front_app`, once the palette has made way for it, and then moves the
-// cursor `characters` back.
-uint64_t bloodcast_paste(int64_t characters) {
-    if (!bloodcast_can_paste()) return 0;
+// cursor `characters` back. Says `words` when that did not work.
+void bloodcast_paste(int64_t characters, const uint8_t *words, size_t len) {
+    if (!bloodcast_can_paste()) return bloodcast_tell(words, len);
+    free(sorry);
+    sorry = strndup((const char *)words, len);
     back = llabs(characters) > MOST_BACK ? 0 : characters;
     under_way++;
     // Text that is selected in a GTK app is no longer so when we have the other clipboard, and then is not replaced. So we
     // only take that when it has to be.
     by_insert = ((bloodcast_target_unknown() && any_terminal()) || bloodcast_target_is_old_terminal()) && bloodcast_own_primary();
     bloodcast_after(40, press_when_there, (void *)(intptr_t)30);
-    return 1;
 }

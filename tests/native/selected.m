@@ -11,7 +11,6 @@ uint64_t bloodcast_selected_ready(void);
 int64_t bloodcast_selected_text(uint8_t *out, size_t cap);
 int64_t bloodcast_selected_files(uint8_t *out, size_t cap);
 void bloodcast_selected_drop(void);
-uint64_t bloodcast_target_stays(void);
 
 // Nobody has these numbers. The first hangs, the second tells, and the third says nothing but copies.
 // The last is Finder, with two files.
@@ -30,13 +29,10 @@ uint64_t bloodcast_key_code(uint64_t ch, uint64_t cmd, uint64_t fallback) { (voi
 bool bloodcast_make_way(pid_t pid) { (void)pid; return false; }
 void bloodcast_made_way(void) {}
 @interface MadeUpApp : NSObject
-@property(nonatomic) pid_t processIdentifier;
 @property(nonatomic) NSString *bundleIdentifier;
 @end
 @implementation MadeUpApp
 @end
-static MadeUpApp *g_front;
-static id in_front(id self, SEL name) { (void)self, (void)name; return g_front; }
 static id with_number(id self, SEL name, pid_t pid) {
     (void)self, (void)name;
     MadeUpApp *app = [MadeUpApp new];
@@ -143,15 +139,6 @@ int main(void) {
         expect("no other app is asked for files", ready_within(1) && !bloodcast_selected_files(files, sizeof files) && g_copies == copies);
         bloodcast_selected_drop();
         expect("nothing is asked on the main thread", !g_on_main);
-
-        g_front = [MadeUpApp new];
-        g_front.processIdentifier = g_target = HANGS;
-        class_replaceMethod(object_getClass(NSWorkspace.sharedWorkspace), @selector(frontmostApplication), (IMP)in_front, "@@:");
-        expect("the app is still in front", bloodcast_target_stays());
-        g_target = TELLS;
-        expect("the user went to another app", !bloodcast_target_stays());
-        g_front.processIdentifier = getpid();
-        expect("Bloodcast in front is no other app", bloodcast_target_stays());
         [g_board releaseGlobally];
     }
     puts("selected ok");

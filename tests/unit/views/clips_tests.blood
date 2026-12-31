@@ -241,3 +241,44 @@ test "long texts share the room of the images" {
     update(mut s, .SetQuery("start"))
     assert s.results.len() == 1u64 && facts(s).any(|f| f.0 == "Size" && f.1 == "400 KB")
 }
+
+test "an app is left out by any of its names, in any language" {
+    let s = State { os: .Mac, apps: [AppEntry { name: "Parole", path: "/System/Applications/Passwords.app", file: "Passwords" }, AppEntry { name: "密码本", path: "/Applications/Vault.app", file: "Vault" }] }
+    s.prefs.skip = names_of(default_skip(.Mac))
+    let wrong = ""
+    for c in [("Passwords", true), ("Parole", true), ("Passwörter\ncom.apple.Passwords\nPasswords", true), ("\nTrousseaux d’accès\nKeychain Access", true), ("passwords", true), ("", false), ("\n", false), ("Notes\ncom.apple.Notes", false), ("密码本", false), ("备忘录", false)] {
+        if is_left_out(s, c.0) != c.1 { wrong.push("${c.0}; ") }
+    }
+    assert wrong == ""
+    s.clip_from = "Parole\nPasswords"
+    assert is_skipped(s) && clip_source(s) == "Parole"
+    s.clip_from = "\nPasswords"
+    assert is_skipped(s) && clip_source(s) == ""
+    // Copies that an older Bloodcast kept go too.
+    s.clipboard = [Clip { text: "hunter2", from: "Parole" }, Clip { text: "hello", from: "Note" }]
+    drop_unwanted(mut s)
+    assert s.clipboard.len() == 1u64 && s.clipboard[0].text == "hello"
+}
+
+test "where a copy is from is known without a history too" {
+    let s = State { clip_stamp: 5, clip_from: "Notes" }
+    s.prefs.clipboard = false
+    assert !clipboard_turn(mut s, 6, 1000, "Passwords") && s.clip_from == "Passwords"
+    assert !clipboard_turn(mut s, 6, 1200, "") && s.clip_from == "Passwords"
+}
+
+test "the newest image may be larger than all others together, and a very long list of files counts" {
+    let items: Vec<Clip> = [Clip { text: "Image", image: Picture { id: 1, bytes: 5000000 } }]
+    clipboard_push(mut items, Clip { text: "Image", image: Picture { id: 2, bytes: 40000000 } })
+    assert items.len() == 1u64 && items[0].image.id == 2u64
+    clipboard_push(mut items, Clip { text: "after" })
+    assert items.len() == 2u64
+    clipboard_push(mut items, Clip { text: "Image", image: Picture { id: 3, bytes: 10 } })
+    assert items.len() == 2u64 && items[0].image.id == 3u64
+    let paths = std.text.join(["/tmp/a file with quite a long name in a folder, number $i.txt" for i in 0..6000u64], "\n")
+    let many = Clip { text: paths.clone(), files: true }
+    assert many.title().starts_with("6000 files: a file") && many.title().len() <= MAX_CLIP
+    let full: Vec<Clip> = []
+    for i in 0..200u64 { clipboard_push(mut full, Clip { text: "$paths$i", files: true }) }
+    assert full.len() < MAX_CLIPBOARD && full.len() > 30u64
+}

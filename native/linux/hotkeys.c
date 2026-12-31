@@ -140,6 +140,9 @@ static bool x_heard(xcb_generic_event_t *ev) {
     return true;
 }
 
+// Here the keys for the shortcuts are looked up again as soon as the layout changes.
+uint64_t bloodcast_keys_moved(void) { return 0; }
+
 static bool on_x(void) {
     static int is = -1;
     if (is < 0) {

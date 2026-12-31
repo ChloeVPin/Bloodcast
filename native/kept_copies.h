@@ -11,7 +11,7 @@
 #include <unistd.h>
 
 #define COPIES_SIGN "Bloodcast copies 1\n"
-enum { COPIES_HEAD = sizeof COPIES_SIGN - 1, COPIES_MOST = 64 << 20 };
+enum { COPIES_HEAD = sizeof COPIES_SIGN - 1, COPIES_MOST = 192 << 20 };
 enum { COPIES_IDLE, COPIES_DONE, COPIES_NO_KEY, COPIES_FAILED, COPIES_BUSY, COPIES_DAMAGED };
 
 // Takes the key from the system, or has it keep a new one with `make`. Returns 1, 0 when there is none, or -1 when it is not given out.

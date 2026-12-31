@@ -66,7 +66,9 @@ static id front_window(Errand *e, pid_t pid) {
         if (is_element(window)) return window;
     }
     id all = ax_value(e, (__bridge AXUIElementRef)app, kAXWindowsAttribute);
-    return [all isKindOfClass:NSArray.class] && is_element([all firstObject]) ? [all firstObject] : nil;
+    // One in the Dock is not in front of anybody.
+    if ([all isKindOfClass:NSArray.class]) for (id one in all) if (is_element(one) && !ax_true(e, (__bridge AXUIElementRef)one, kAXMinimizedAttribute)) return one;
+    return nil;
 }
 
 // Hands over how a command ended, unless another one was given since: `silent` when the app gave no answer, or else `said`
@@ -170,21 +172,6 @@ static NSDictionary<NSNumber *, NSNumber *> *window_depths(void) {
         depth[w[(__bridge NSString *)kCGWindowNumber]] = @(depth.count);
     }
     return depth;
-}
-
-// The app whose window is on top, for when macOS already brought Bloodcast to the front, as it does to hand over a link. None when
-// that window is our own. Apps without a Dock icon don't count: one of them may have opened the link and be on its way out.
-NSRunningApplication *bloodcast_app_behind(void) {
-    for (NSDictionary *w in CFBridgingRelease(CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly | kCGWindowListExcludeDesktopElements, kCGNullWindowID))) {
-        CGRect r;
-        if ([w[(__bridge NSString *)kCGWindowLayer] intValue] != 0 || [w[(__bridge NSString *)kCGWindowAlpha] doubleValue] <= 0) continue;
-        if (!CGRectMakeWithDictionaryRepresentation((__bridge CFDictionaryRef)w[(__bridge NSString *)kCGWindowBounds], &r) || r.size.width < 40 || r.size.height < 40) continue;
-        pid_t pid = [w[(__bridge NSString *)kCGWindowOwnerPID] intValue];
-        if (pid == getpid()) return nil;
-        NSRunningApplication *app = [NSRunningApplication runningApplicationWithProcessIdentifier:pid];
-        if (app && app.activationPolicy == NSApplicationActivationPolicyRegular) return app;
-    }
-    return nil;
 }
 
 // Goes through the windows of `apps`, in the background. Those on screen come first, the last used one at the top, but

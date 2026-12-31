@@ -92,11 +92,14 @@ fn words_of(locale: str) -> Option<DateWords> needs { Native } {
 }
 
 /// The text on the clipboard, `""` when there is none or it is longer than `most`, and `.None` when it changed meanwhile.
-fn copied_text(stamp: i64, most: u64) -> Option<str> needs { Native } {
+fn copied_text(stamp: i64, most: u64) -> Option<str> needs { Native } { read_copied(stamp, most, false) }
+
+/// The same, or with `files` the path of each copied file on a line.
+priv fn read_copied(stamp: i64, most: u64, files: bool) -> Option<str> needs { Native } {
     let room = MAX_CLIP
     loop {
         let bytes = Vec.filled<u8>(room, 0u8)
-        let n = Native.clipboard_text(stamp, mut bytes)
+        let n = if files { Native.clipboard_files(stamp, mut bytes) } else { Native.clipboard_text(stamp, mut bytes) }
         if n < 0 { return .None }
         if n.to_u64() <= room { return .Some(std.text.from_utf8_slice(bytes.view_of()[0u64..n.to_u64()]) ?? "") }
         if n.to_u64() > most { return .Some("") }
@@ -610,9 +613,6 @@ fn poll_failures(mut s: State, visible: bool) needs { Native } {
     }
 }
 
-/// Whether the history leaves out what comes from the app in which it was copied last.
-pub fn is_skipped(s: State) -> bool { s.prefs.skip.any(|name| same_alias(skip_name(name), skip_name(s.clip_from))) }
-
 /// Add newly copied text to the history. Content marked secret by its app is never read. Returns
 /// whether there is a change that should be looked at again soon.
 fn poll_clipboard(mut s: State) -> bool needs { Native, std.sys.Clock } {
@@ -624,7 +624,7 @@ fn poll_clipboard(mut s: State) -> bool needs { Native, std.sys.Clock } {
         s.fill_stamp = 0
         s.fill_from = ""
     }
-    let from = if stamp > 0 && stamp != s.clip_fresh { front_app(false) } else { "" }
+    let from = if stamp > 0 && stamp != s.clip_fresh { text_from(NAMES_ROOM) { mut out => Native.copied_in(mut out) } } else { "" }
     if !clipboard_turn(mut s, stamp, (std.sys.Clock.now() / 1000000u64).to_i64(), from) { return stamp != s.clip_stamp }
     let skipped = is_skipped(s)
     if skipped && s.os is .Mac {
@@ -632,16 +632,14 @@ fn poll_clipboard(mut s: State) -> bool needs { Native, std.sys.Clock } {
         return false
     }
     // The app that it was copied in may take its time to hand it over.
-    if Native.clipboard_ready(stamp, if s.prefs.images { MAX_IMAGE_BYTES } else { 0u64 }) != 1u64 { return false }
-    let bytes = Vec.filled<u8>(MAX_CLIP, 0u8)
-    // A copied file has its name as a text too.
-    let files = Native.clipboard_files(stamp, mut bytes)
-    // It changed, or was marked, while being read.
-    if files < 0 { return true }
+    if Native.clipboard_ready(stamp, if s.prefs.images { MAX_PICTURE_BYTES } else { 0u64 }) != 1u64 { return false }
+    // A copied file has its name as a text too. Without an answer the clipboard changed, or was marked, while being read.
+    let .Some(paths) = read_copied(stamp, MAX_IMAGE_BYTES, true) else { return true }
+    let files = paths.len() > 0u64
     let look = Vec.filled<u8>(256u64, 0u8)
-    let k = if files == 0 { Native.clipboard_style(stamp, MAX_STYLE_BYTES / 2u64, mut look) } else { 0 }
+    let k = if !files { Native.clipboard_style(stamp, MAX_STYLE_BYTES / 2u64, mut look) } else { 0 }
     if k == -2 { return false }
-    let .Some(text) = if files > 0 { Option.Some(std.text.from_utf8_slice(bytes.view_of()[0u64..files.to_u64()]) ?? "") } else { copied_text(stamp, MAX_IMAGE_BYTES) } else { return true }
+    let .Some(text) = if files { Option.Some(paths) } else { copied_text(stamp, MAX_IMAGE_BYTES) } else { return true }
     s.clip_stamp = stamp
     if passed_over(mut s, text, skipped) {
         keep_pictures(mut s)
@@ -651,9 +649,9 @@ fn poll_clipboard(mut s: State) -> bool needs { Native, std.sys.Clock } {
     if text.len() > 0u64 {
         s.now = wall_seconds()
         // When an app is closed, a Linux desktop goes on offering what was copied there. That is no copy from the next app.
-        let again = !(s.os is .Mac) && s.clipboard.len() > 0u64 && s.clipboard[0].files == (files > 0) && s.clipboard[0].text == text
-        let source = if again { "" } else { s.clip_from.clone() }
-        if files > 0 { update(mut s, .FilesCaptured { paths: text, from: source }) } else if style.len() == 2u64 { update(mut s, .StyledCaptured { text, from: source, style: parse_count(style[0]).to_u64(), bytes: parse_count(style[1]).to_u64() }) } else { update(mut s, .ClipboardCaptured { text, from: source }) }
+        let again = !(s.os is .Mac) && s.clipboard.len() > 0u64 && s.clipboard[0].files == files && s.clipboard[0].text == text
+        let source = if again { "" } else { clip_source(s) }
+        if files { update(mut s, .FilesCaptured { paths: text, from: source }) } else if style.len() == 2u64 { update(mut s, .StyledCaptured { text, from: source, style: parse_count(style[0]).to_u64(), bytes: parse_count(style[1]).to_u64() }) } else { update(mut s, .ClipboardCaptured { text, from: source }) }
         s.dirty = true
     } else if s.prefs.images {
         let about = Vec.filled<u8>(256u64, 0u8)
@@ -662,7 +660,7 @@ fn poll_clipboard(mut s: State) -> bool needs { Native, std.sys.Clock } {
         let p = (std.text.from_utf8_slice(about.view_of()[0u64..m.to_u64()]) ?? "").split("\t")
         if p.len() == 4u64 {
             s.now = wall_seconds()
-            let source = s.clip_from.clone()
+            let source = clip_source(s)
             update(mut s, .PictureCaptured { image: Picture { id: parse_count(p[0]).to_u64(), w: parse_count(p[1]).to_u64(), h: parse_count(p[2]).to_u64(), bytes: parse_count(p[3]).to_u64() }, from: source })
             s.dirty = true
         }
@@ -709,20 +707,30 @@ fn mods_of(hk: Hotkey) -> u64 {
     (if hk.cmd { 1u64 } else { 0u64 }) + (if hk.shift { 2u64 } else { 0u64 }) + (if hk.opt { 4u64 } else { 0u64 }) + (if hk.ctrl { 8u64 } else { 0u64 })
 }
 
+/// Whether another app keeps this shortcut for itself.
+priv fn is_kept(text: str) -> bool needs { Native } {
+    let hk = parse_hotkey(text) ?? Hotkey {}
+    Native.shortcut_kept(hotkey_code(text, hk).to_u64(), mods_of(hk)) == 1u64
+}
+
+/// Whether the system uses it. macOS accepts it all the same, and never delivers it.
+priv fn is_systems(text: str) -> bool needs { Native } {
+    let hk = parse_hotkey(text) ?? Hotkey {}
+    Native.shortcut_taken(hotkey_code(text, hk).to_u64(), mods_of(hk)) == 1u64
+}
+
 /// Register the shortcut from the settings, or say that there is none, and those of the bindings. When another
 /// app has the same one, macOS lets both answer and does not tell, unless that app keeps it for itself.
 fn apply_hotkeys(mut s: State, mut sh: ui.Window) needs { ui.WindowHost, Native } {
     drop_hotkeys(mut s, mut sh)
-    let own = parse_hotkey(s.prefs.hotkey) ?? Hotkey {}
-    let kept = !s.sandbox && Native.shortcut_kept(hotkey_code(s.prefs.hotkey, own).to_u64(), mods_of(own)) == 1u64
-    let ok = s.sandbox || register(mut sh, HOTKEY_ID, s.prefs.hotkey) && !kept
+    let kept = !s.sandbox && is_kept(s.prefs.hotkey)
+    let ok = s.sandbox || register(mut sh, HOTKEY_ID, s.prefs.hotkey) && !kept && !(s.os is .Mac && is_systems(s.prefs.hotkey))
     for i in 0..s.bindings.len() {
         if s.bindings[i].shortcut.len() == 0u64 { continue }
         s.bound.push(s.bindings[i].target.clone())
-        let hk = parse_hotkey(s.bindings[i].shortcut) ?? Hotkey {}
-        s.bindings[i].kept = !s.sandbox && Native.shortcut_kept(hotkey_code(s.bindings[i].shortcut, hk).to_u64(), mods_of(hk)) == 1u64
+        s.bindings[i].kept = !s.sandbox && is_kept(s.bindings[i].shortcut)
         let took = s.sandbox || register(mut sh, HOTKEY_ID + s.bound.len().to_u32(), s.bindings[i].shortcut)
-        s.bindings[i].refused = !took
+        s.bindings[i].refused = !took || (!s.sandbox && s.os is .Mac && is_systems(s.bindings[i].shortcut))
     }
     let caps = said_keys(s, s.prefs.hotkey)
     s.by_hand = !s.sandbox && Native.shortcut_by_hand() == 1u64
@@ -736,8 +744,6 @@ fn try_hotkey(mut s: State, mut sh: ui.Window) needs { ui.WindowHost, Native } {
     let target = s.pane.record_for.clone()
     s.pane.try_hotkey = ""
     s.dirty = true
-    let hk = parse_hotkey(text) ?? Hotkey {}
-    let mods = mods_of(hk)
     let caps = said_keys(s, text)
     let owner = shortcut_owner(s, text, target)
     let old = if target.len() > 0u64 { shortcut_of(s, target) } else { s.prefs.hotkey.clone() }
@@ -745,9 +751,9 @@ fn try_hotkey(mut s: State, mut sh: ui.Window) needs { ui.WindowHost, Native } {
         "$caps is already the shortcut for $owner. Type another one"
     } else if target.len() > 0u64 && old.len() == 0u64 && shortcut_count(s.bindings) >= MAX_SHORTCUTS {
         "All $MAX_SHORTCUTS shortcuts are in use. Remove one first"
-    } else if Native.shortcut_taken(hotkey_code(text, hk).to_u64(), mods) == 1u64 {
+    } else if is_systems(text) {
         "${s.os.pick("macOS", "Your desktop")} uses $caps itself. Type another one"
-    } else if !s.sandbox && Native.shortcut_kept(hotkey_code(text, hk).to_u64(), mods) == 1u64 {
+    } else if !s.sandbox && is_kept(text) {
         "Another app keeps $caps for itself. Type another one"
     } else if !s.sandbox && !register(mut sh, HOTKEY_ID, text) {
         // Tried under Bloodcast's own number, which is free while recording.

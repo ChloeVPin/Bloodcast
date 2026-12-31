@@ -10,6 +10,8 @@
 static const CFTimeInterval kLongest = 1;
 // A larger picture would take gigabytes of memory on its way to a PNG.
 static const NSUInteger kLargest = 400000000;
+// Nor is a longer page read for its words.
+static const NSUInteger kLongestPage = 4000000;
 
 // What is on the clipboard under one stamp. It belongs to the thread that reads it until it is `done`.
 @interface BloodcastCopied : NSObject {
@@ -67,6 +69,44 @@ static NSString *text_on(PasteboardRef pb) {
     // Some old apps have only this one.
     if (!texts.count) for (NSData *d in all_of(pb, @"public.utf16-plain-text")) { NSString *t = [[NSString alloc] initWithBytes:d.bytes length:d.length encoding:NSUTF16LittleEndianStringEncoding]; if (t) [texts addObject:t]; }
     return texts.count ? [texts componentsJoinedByString:@"\n"] : nil;
+}
+
+// Ends a line or a cell of a table, without the spaces before it.
+static void end_with(NSString *what, NSMutableString *all) {
+    while ([all hasSuffix:@" "] || ([all hasSuffix:@"\t"] && ![what isEqualToString:@"\t"])) [all deleteCharactersInRange:NSMakeRange(all.length - 1, 1)];
+    [all appendString:what];
+}
+
+// The words of a page, with a new line where one begins there. Spaces and lines count as they are only when `exact`.
+static void add_words(NSXMLNode *node, NSMutableString *all, bool exact) {
+    if (node.kind == NSXMLTextKind) {
+        NSString *text = node.stringValue;
+        if (!exact) text = [text stringByReplacingOccurrencesOfString:@"[ \\t\\r\\n]+" withString:@" " options:NSRegularExpressionSearch range:NSMakeRange(0, text.length)];
+        if (!exact && (!all.length || [all hasSuffix:@"\n"] || [all hasSuffix:@" "] || [all hasSuffix:@"\t"]) && [text hasPrefix:@" "]) text = [text substringFromIndex:1];
+        [all appendString:text];
+        return;
+    }
+    NSString *name = node.name.lowercaseString ?: @"";
+    if ([@[@"head", @"style", @"script"] containsObject:name]) return;
+    bool block = [@[@"p", @"div", @"li", @"tr", @"pre", @"blockquote", @"table", @"ul", @"ol", @"h1", @"h2", @"h3", @"h4", @"h5", @"h6"] containsObject:name];
+    if (block && all.length && ![all hasSuffix:@"\n"]) end_with(@"\n", all);
+    if ([name isEqualToString:@"br"]) end_with(@"\n", all);
+    for (NSXMLNode *one in node.children) add_words(one, all, exact || [name isEqualToString:@"pre"]);
+    if (block && all.length && ![all hasSuffix:@"\n"]) end_with(@"\n", all);
+    if ([name isEqualToString:@"td"] || [name isEqualToString:@"th"]) end_with(@"\t", all);
+}
+
+// What an app copied that gives no text: the address of a link, or else the words of its HTML.
+static NSString *words_on(PasteboardRef pb) {
+    NSMutableArray<NSString *> *links = [NSMutableArray array];
+    for (NSData *d in all_of(pb, NSPasteboardTypeURL)) { NSString *t = [[NSString alloc] initWithData:d encoding:NSUTF8StringEncoding]; if (t.length) [links addObject:t]; }
+    if (links.count) return [links componentsJoinedByString:@"\n"];
+    NSData *html = all_of(pb, NSPasteboardTypeHTML).firstObject;
+    NSString *page = html.length && html.length < kLongestPage ? [[NSString alloc] initWithData:html encoding:NSUTF8StringEncoding] : nil;
+    NSXMLDocument *read = page ? [[NSXMLDocument alloc] initWithXMLString:page options:NSXMLDocumentTidyHTML | NSXMLNodeLoadExternalEntitiesNever error:nil] : nil;
+    NSMutableString *words = [NSMutableString string];
+    if (read.rootElement) add_words(read.rootElement, words, false);
+    return [words stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
 }
 
 static NSString *files_on(PasteboardRef pb) {
@@ -137,7 +177,11 @@ uint64_t bloodcast_clipboard_ready(int64_t stamp, uint64_t most) {
             else {
                 PasteboardSynchronize(pb);
                 if (has_files(pb)) c->files = files_on(pb);
-                else if (!(c->text = text_on(pb)).length && c->most) read_picture(c, pb);
+                else if (!(c->text = text_on(pb)).length) {
+                    // A picture from a page brings its address along.
+                    if (!has(pb, NSPasteboardTypePNG) && !has(pb, NSPasteboardTypeTIFF)) c->text = words_on(pb);
+                    else if (c->most) read_picture(c, pb);
+                }
             }
         }
         c->done = true;
@@ -163,15 +207,17 @@ static BloodcastCopied *copied(int64_t stamp) {
     return nil;
 }
 
-// Hands over one of them, once.
+// Hands over one of them, once. When it does not fit it only tells how long it is.
 static int64_t handed(NSString *text, uint8_t *out, size_t cap) {
     if (!text.length) return 0;
+    size_t size = [text lengthOfBytesUsingEncoding:NSUTF8StringEncoding];
+    if (size > cap) return (int64_t)size;
     g_copied = nil;
     return (int64_t)bloodcast_put_text(text, out, cap);
 }
 
-// Writes the path of each copied file on a line. Returns the length, 0 when there are none, or -1 when it isn't there for this
-// `stamp`, as with the next two.
+// Writes the path of each copied file on a line. Returns the length, which is all when it does not fit, 0 when there are none, or -1
+// when it isn't there for this `stamp`, as with the next two.
 int64_t bloodcast_clipboard_files(int64_t stamp, uint8_t *out, size_t cap) {
     @autoreleasepool {
         BloodcastCopied *c = copied(stamp);
@@ -183,8 +229,7 @@ int64_t bloodcast_clipboard_files(int64_t stamp, uint8_t *out, size_t cap) {
 int64_t bloodcast_clipboard_text(int64_t stamp, uint8_t *out, size_t cap) {
     @autoreleasepool {
         BloodcastCopied *c = copied(stamp);
-        size_t size = c ? [c->text lengthOfBytesUsingEncoding:NSUTF8StringEncoding] : 0;
-        return size > cap ? (int64_t)size : c ? handed(c->text, out, cap) : -1;
+        return c ? handed(c->text, out, cap) : -1;
     }
 }
 

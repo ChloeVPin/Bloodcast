@@ -156,7 +156,7 @@ priv fn turn_shortcuts(mut s: State, mut p: PaletteWindow, mut t: Turns) needs {
         Native.form_record(0u64)
         t.unregistered = false
         if s.pane.try_hotkey.len() > 0u64 { try_hotkey(mut s, mut p.sh) } else { apply_hotkeys(mut s, mut p.sh) }
-    }
+    } else if !s.sandbox && !t.unregistered && Native.keys_moved() == 1u64 { apply_hotkeys(mut s, mut p.sh) }
 }
 
 // Write what changed.
@@ -382,7 +382,7 @@ fn one_turn(mut c: SelfCheck, mut s: State, mut p: PaletteWindow, mut panes: Vec
     if s.want_hide {
         s.want_hide = false
         if p.visible { p.hide(mut s) }
-        if s.want_paste && !s.sandbox { let _ = Native.paste(s.paste_back) }
+        if s.want_paste && !s.sandbox { Native.paste(s.paste_back, s.tongue.say("Copied. Press ${s.os.press("⌘V")} to paste it")) }
         s.want_paste = false
         s.paste_back = 0
     }

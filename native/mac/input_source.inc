@@ -91,3 +91,24 @@ void bloodcast_restore_input(void) {
     requested_source = selected_source = nil;
     previous_source = nil;
 }
+
+#pragma mark Shortcuts on letters
+
+static bool g_keys_moved;
+static void source_changed(CFNotificationCenterRef c, void *o, CFNotificationName n, const void *from, CFDictionaryRef more) {
+    (void)c, (void)o, (void)n, (void)from, (void)more;
+    g_keys_moved = true;
+    bloodcast_wake_loop();
+}
+
+// Whether the letters lie on other keys than when this was asked last. The layout that Bloodcast only has for the search is none.
+uint64_t bloodcast_keys_moved(void) {
+    static NSString *known;
+    if (known && (!g_keys_moved || previous_source)) return 0;
+    g_keys_moved = false;
+    NSString *now = source_id(CFBridgingRelease(TISCopyCurrentASCIICapableKeyboardLayoutInputSource())) ?: @"";
+    bool moved = known && ![now isEqualToString:known];
+    if (!known) CFNotificationCenterAddObserver(CFNotificationCenterGetDistributedCenter(), NULL, source_changed, kTISNotifySelectedKeyboardInputSourceChanged, NULL, CFNotificationSuspensionBehaviorDeliverImmediately);
+    known = now;
+    return moved;
+}

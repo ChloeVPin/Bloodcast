@@ -213,8 +213,8 @@ extern service Native {
     /// Read in the background what is on the clipboard, with a picture up to `most` bytes. 1 once the next three can tell, 0 until then, and
     /// 2 when the app that it was copied in keeps Bloodcast waiting for it.
     fn clipboard_ready(stamp: i64, most: u64) -> u64 = "bloodcast_clipboard_ready"
+    /// The length is all that this and the next tell when `out` is too small.
     fn clipboard_files(stamp: i64, mut out: [u8]) -> i64 = "bloodcast_clipboard_files"
-    /// The length is all it tells when `out` is too small.
     fn clipboard_text(stamp: i64, mut out: [u8]) -> i64 = "bloodcast_clipboard_text"
     /// Keep how the text on it looks, beside the pictures: its number, a tab and its bytes. Before `clipboard_text`, which hands over once. -2
     /// while the app that it was copied in is still busy with it.
@@ -263,16 +263,23 @@ extern service Native {
     /// Whether the app of `target` is still in front.
     fn target_stays() -> u64 = "bloodcast_target_stays"
     fn target() -> i64 = "bloodcast_target"
+    /// Whether something else was in front of it, so that the system does not go back to it by itself.
+    fn target_covered() -> u64 = "bloodcast_target_covered"
+    /// The app that something was copied in just now, and then in a line each what else that may be called, see `is_left_out`.
+    fn copied_in(mut out: [u8]) -> u64 = "bloodcast_copied_in"
     fn paste_rights() -> u64 = "bloodcast_paste_rights"
     fn can_paste() -> u64 = "bloodcast_can_paste"
     fn ask_paste() -> u64 = "bloodcast_ask_paste"
     fn step_aside() = "bloodcast_step_aside"
     /// Opens the page of a permission and leads through it: 2 the whole disk, 4 the clipboard. The other two come with asking.
     fn allow(what: u64) = "bloodcast_allow"
-    fn paste(back: i64) -> u64 = "bloodcast_paste"
+    /// Paste into it, and say `sorry` when that does not work.
+    fn paste(back: i64, sorry: [u8]) = "bloodcast_paste"
     fn tell(text: [u8]) = "bloodcast_tell"
     /// The same with a sound and for longer: a timer is up.
     fn ring(text: [u8]) = "bloodcast_ring"
+    /// 1 once when the letters lie on other keys than before.
+    fn keys_moved() -> u64 = "bloodcast_keys_moved"
     fn key_code(ch: u64, cmd: u64, fallback: u64) -> u64 = "bloodcast_key_code"
     fn shortcut_taken(code: u64, mods: u64) -> u64 = "bloodcast_shortcut_taken"
     fn shortcut_kept(code: u64, mods: u64) -> u64 = "bloodcast_shortcut_kept"

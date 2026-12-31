@@ -386,7 +386,9 @@ fn given_facts(mut s: State, e: Extension) -> Option<str> needs { Native } {
     }
     if is_told(e, "clipboard") {
         let stamp = Native.clipboard_stamp()
-        if stamp > 0 && !(stamp == s.clip_stamp && is_skipped(s)) {
+        // Where it is from is found out by the turn after it was copied.
+        if !s.sandbox && stamp > 0 && stamp != s.clip_stamp && stamp != s.clip_fresh { return .None }
+        if stamp > 0 && !is_skipped(s) {
             let ready = Native.clipboard_ready(stamp, 0u64)
             if ready == 0u64 { return .None }
             let text = if ready == 1u64 { copied_text(stamp, MAX_CLIP) ?? "" } else { "" }

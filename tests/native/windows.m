@@ -17,6 +17,9 @@ static _Atomic int g_asked, g_changes, g_talks = 1000;
 static _Atomic double g_slow;
 static _Atomic bool g_on_main;
 static __thread float g_wait;
+// How many windows the app has when none of them has the keyboard, and how many of the first ones are in the Dock.
+static _Atomic int g_unfocused, g_small;
+static id g_all;
 static CGPoint g_at = {10, 20};
 static CGSize g_size = {300, 200};
 
@@ -32,7 +35,10 @@ static bool answers(void) {
 AXError AXUIElementSetMessagingTimeout(AXUIElementRef e, float s) { (void)e; g_wait = s; return kAXErrorSuccess; }
 AXError AXUIElementCopyAttributeValue(AXUIElementRef e, CFStringRef name, CFTypeRef *value) {
     if (!answers()) return kAXErrorCannotComplete;
-    if (CFEqual(name, kAXFocusedWindowAttribute)) *value = CFRetain(e);
+    if (g_unfocused && (CFEqual(name, kAXFocusedWindowAttribute) || CFEqual(name, kAXMainWindowAttribute))) return kAXErrorNoValue;
+    if (g_unfocused && CFEqual(name, kAXWindowsAttribute)) *value = CFBridgingRetain([g_all subarrayWithRange:NSMakeRange(0, g_unfocused)]);
+    else if (g_unfocused && CFEqual(name, kAXMinimizedAttribute)) *value = CFRetain([g_all indexOfObject:(__bridge id)e] < (NSUInteger)g_small ? kCFBooleanTrue : kCFBooleanFalse);
+    else if (CFEqual(name, kAXFocusedWindowAttribute)) *value = CFRetain(e);
     else if (CFEqual(name, kAXRoleAttribute)) *value = CFRetain(kAXWindowRole);
     else if (CFEqual(name, kAXPositionAttribute)) *value = AXValueCreate(kAXValueTypeCGPoint, &g_at);
     else if (CFEqual(name, kAXSizeAttribute)) *value = AXValueCreate(kAXValueTypeCGSize, &g_size);
@@ -49,18 +55,6 @@ AXError AXUIElementSetAttributeValue(AXUIElementRef e, CFStringRef name, CFTypeR
     return kAXErrorSuccess;
 }
 AXError AXUIElementPerformAction(AXUIElementRef e, CFStringRef name) { (void)e, (void)name; g_changes++; return answers() ? kAXErrorSuccess : kAXErrorCannotComplete; }
-
-// The windows on the screen, from the top: whose, how high they float, how wide and how clear they are.
-static NSArray<NSArray<NSNumber *> *> *g_screen;
-CFArrayRef CGWindowListCopyWindowInfo(CGWindowListOption option, CGWindowID above) {
-    (void)option, (void)above;
-    NSMutableArray *all = [NSMutableArray array];
-    for (NSArray<NSNumber *> *w in g_screen) [all addObject:@{
-        (__bridge NSString *)kCGWindowOwnerPID: w[0], (__bridge NSString *)kCGWindowLayer: w[1], (__bridge NSString *)kCGWindowAlpha: w[3],
-        (__bridge NSString *)kCGWindowBounds: CFBridgingRelease(CGRectCreateDictionaryRepresentation(CGRectMake(0, 0, w[2].doubleValue, 300))),
-    }];
-    return CFBridgingRetain(all);
-}
 
 static double g_took, g_held;
 
@@ -102,6 +96,17 @@ int main(void) {
         expect("a window goes where it is told to", [ask(MOVE, window, to) isEqual:@"done\n5\t6\t700\t500"] && g_changes == 3);
         expect("another window than the one in front does not", [ask(MOVE, window + 1, app) isEqual:@"refused"] && g_changes == 0);
 
+        g_all = @[CFBridgingRelease(AXUIElementCreateApplication(99999998)), CFBridgingRelease(AXUIElementCreateApplication(99999997))];
+        g_unfocused = 2, g_small = 1;
+        NSArray<NSString *> *(^first)(void) = ^{ return [ask(FRONT, 0, app) componentsSeparatedByString:@"\n"]; };
+        NSString *second = first()[1];
+        g_small = 0;
+        expect("a window in the Dock is passed over", second.length && first()[1].length && ![second isEqual:first()[1]]);
+        g_small = 2;
+        expect("and nothing is in front when all are there", [ask(FRONT, 0, app) hasPrefix:@"done\n\n"]);
+        g_unfocused = 0;
+        ask(FRONT, 0, app);
+
         g_talks = 0;
         expect("a silent app is asked once", [ask(FRONT, 0, app) isEqual:@"silent"] && g_asked == 1 && g_took < 0.7);
         expect("and holds up nothing", g_held < 0.1);
@@ -121,18 +126,6 @@ int main(void) {
         bloodcast_window_ask(FULL, window, 0, 0, 0, 0);
         expect("and only the last command is told of", [told_within(4) isEqual:@"done"] && !told_within(0.7));
         expect("nothing is asked on the main thread", !g_on_main);
-
-        // Two apps that run on every Mac: Finder has a Dock icon, the Dock itself has none.
-        pid_t finder = [NSRunningApplication runningApplicationsWithBundleIdentifier:@"com.apple.finder"].firstObject.processIdentifier;
-        pid_t dock = [NSRunningApplication runningApplicationsWithBundleIdentifier:@"com.apple.dock"].firstObject.processIdentifier;
-        if (finder && dock) {
-            g_screen = @[@[@(getpid()), @3, @700, @1], @[@(finder), @0, @1, @1], @[@(dock), @0, @500, @1], @[@(finder), @0, @500, @1]];
-            expect("the app behind is the one with the first real window", bloodcast_app_behind().processIdentifier == finder);
-            g_screen = @[@[@(finder), @0, @500, @0], @[@(getpid()), @0, @500, @1], @[@(finder), @0, @500, @1]];
-            expect("none is behind our own Settings", !bloodcast_app_behind());
-            g_screen = @[];
-            expect("and none on an empty desktop", !bloodcast_app_behind());
-        }
     }
     puts("windows ok");
 }

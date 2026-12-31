@@ -283,9 +283,3 @@ int64_t bloodcast_selected_files(uint8_t *out, size_t cap) {
         return (int64_t)at;
     }
 }
-
-// Whether the app that Bloodcast was called over is still in front, or Bloodcast itself is.
-uint64_t bloodcast_target_stays(void) {
-    NSRunningApplication *app = NSWorkspace.sharedWorkspace.frontmostApplication;
-    return !app || app.processIdentifier == getpid() || app.processIdentifier == bloodcast_target();
-}

@@ -104,9 +104,9 @@ const char *bloodcast_app_with_id(const char *id) {
 }
 
 // The app's name as people know it, to free.
-static char *name_of(const char *called, const char *title) {
+static char *name_in(const char *called, const char *title, bool translated) {
     const char *path = bloodcast_app_of(called);
-    char *text = path ? bloodcast_read_file(path, NULL) : NULL, *name = text ? bloodcast_entry(text, "Desktop Entry", "Name", true) : NULL;
+    char *text = path ? bloodcast_read_file(path, NULL) : NULL, *name = text ? bloodcast_entry(text, "Desktop Entry", "Name", translated) : NULL;
     free(text);
     if (name && *name) return name;
     free(name);
@@ -115,6 +115,8 @@ static char *name_of(const char *called, const char *title) {
     name[0] = (char)toupper(name[0]);
     return name;
 }
+
+static char *name_of(const char *called, const char *title) { return name_in(called, title, true); }
 
 static bool is_terminal(const char *called) {
     const char *path = bloodcast_app_of(called);
@@ -318,9 +320,9 @@ bool bloodcast_target_is_old_terminal(void) {
 // GNOME does not tell which app it is, and not every app does.
 bool bloodcast_target_unknown(void) { return bloodcast_wl() && !target && !target_app; }
 
-// Writes the name of the app in front, or nothing when that is this app or nobody knows. With `remember` it becomes
-// where pasting goes.
-uint64_t bloodcast_front_app(uint64_t remember, uint8_t *out, size_t cap) {
+// What the app in front calls itself and its window, both to free, or nothing when that is this app or nobody knows. With `remember`
+// it becomes where pasting goes.
+static void find_in_front(bool remember, char **its_name, char **its_title) {
     char *called = NULL, *title = NULL;
     if (tops_open()) {
         Top *t = top_active();
@@ -341,13 +343,34 @@ uint64_t bloodcast_front_app(uint64_t remember, uint8_t *out, size_t cap) {
         free(target_app);
         target_app = called ? strdup(called) : NULL;
     }
+    *its_name = called;
+    *its_title = title;
+}
+
+// Writes the name of the app in front, or nothing.
+uint64_t bloodcast_front_app(uint64_t remember, uint8_t *out, size_t cap) {
+    char *called, *title;
+    find_in_front(remember, &called, &title);
     char *name = called || title ? name_of(called, title) : NULL;
     uint64_t n = bloodcast_put_text(name, out, cap);
-    free(name);
-    free(called);
-    free(title);
+    free(name), free(called), free(title);
     return n;
 }
+
+// The same for the app that something was copied in just now, and then in a line each what else it is called: its name in English, and
+// what it calls itself.
+uint64_t bloodcast_copied_in(uint8_t *out, size_t cap) {
+    char *called, *title;
+    find_in_front(false, &called, &title);
+    char *name = called || title ? name_of(called, title) : NULL, *english = called ? name_in(called, NULL, false) : NULL;
+    char *all = name ? bloodcast_format("%s\n%s\n%s\n%s", name, english ? english : "", called ? called : "", called ? last_part(called) : "") : NULL;
+    uint64_t n = bloodcast_put_text(all, out, cap);
+    free(all), free(name), free(english), free(called), free(title);
+    return n;
+}
+
+// The desktop goes back to it by itself.
+uint64_t bloodcast_target_covered(void) { return 0; }
 
 // Whether there is a window the palette was opened over. On a desktop that does not tell there may be one.
 int64_t bloodcast_target(void) {

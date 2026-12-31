@@ -179,8 +179,8 @@ fn PaletteWindow.hide(mut p: PaletteWindow, mut s: State) needs { ui.WindowHost,
         Native.restore_input()
         let target = Native.target()
         if !has_window(s) {
-            // Hiding the whole app gives the keyboard back to the one before.
-            let _ = p.sh.hide_to_app(0i32)
+            // Hiding the whole app gives the keyboard back to the one before, which may be a message over the one to paste into.
+            let _ = p.sh.hide_to_app(if s.want_paste && Native.target_covered() == 1u64 { target.to_i32() } else { 0i32 })
         } else if p.left || target <= 0 || p.lost_at != 0u64 && Native.keys_went() == 2u64 {
             p.sh.set_visible(false)
         } else {
