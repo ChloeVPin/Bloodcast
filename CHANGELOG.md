@@ -57,6 +57,11 @@
 - Long messages at the bottom are no longer cut off while there is still room
 - `1 000 eur`, `€ 50,-`, `100円` and `100 грн` are money, and `2027/3/3` is a day and no longer a sum
 - **Romanian understands far more.** `opreste wifi`, `inchide calculatorul`, `20% din 350`, `alarma 7:30 in fiecare zi`, `traduce salut in engleza` and hundreds of other everyday phrases, with and without diacritics. They also work while Bloodcast is in English, when Romanian is one of the languages of your Mac
+- **More questions have an answer.** `half past 3`, `next friday at 3pm`, `est to pst`, `when does spring begin`, `mothers day in france`, `color red`, `one third of 90`, `50000 eur per year in month` and `weeks in year`
+- `open slack and mail`, and the same for quit, hide and restart, do it for each of them
+- Searching is faster, also with thousands of apps
+- The row you chose stays chosen when files, events or answers arrive late
+- Some half-typed questions no longer stop Bloodcast, such as `câți` in Romanian and `in german good morning`
 - Bloodcast stays small over a long day: old pictures of the clipboard history, readers of documents and repeating alarms leave nothing behind
 - Words inside files are found in UTF-16 and Latin-1 texts too, when Bloodcast looks through your folders itself
 - Several secrets that a command copies all stay out of the clipboard history, and nothing that an extension started outlives Bloodcast

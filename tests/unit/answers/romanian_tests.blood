@@ -23,7 +23,7 @@ test "Romanian alarms at every kind of time" {
 }
 
 test "a Romanian question that only begins has no answer" {
-    for q in ["cât e", "calculează", "convertește", "transformă", "schimbă", "câți", "cursul", "dimensiunea", "alarmă la", "cronometru"] { let _ = asked_in_romanian(q, "ro") }
+    for q in ["cât e", "calculează", "convertește", "transformă", "schimbă", "câți", "cursul", "dimensiunea", "alarmă la", "cronometru"] { assert asked_in_romanian(q, "ro") is .None }
 }
 
 test "Romanian alarms that come again" {

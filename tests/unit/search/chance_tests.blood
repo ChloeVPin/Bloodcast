@@ -17,6 +17,7 @@ test "words in any order never stop the search" (seed: u64) {
                 q.push("${if q.len() > 0u64 { " " } else { "" }}${words[state / 65536u64 % words.len()]}")
             }
             update(mut s, .SetQuery(q.clone()))
+            assert s.query == q
         }
     }
 }
