@@ -1270,8 +1270,25 @@ pub fn tell_dates(mut r: Reader, m: Moment) -> Option<Answer> {
     lone_length(mut r)
 }
 
+priv const DATE_WORDS: str = "today|tonight|tomorrow|tmrw|yesterday|night|nights|now|time|times|clock|clocks|date|dates|day|days|week|weeks|weekday|weekdays|month|months|year|years|hour|hours|minute|minutes|second|seconds|quarter|old|age|born|unix|epoch|timestamp|working|workdays|business|work|leap|holiday|holidays|first|fourth|twenty|thirtieth"
+
+/// A cheap look at whether `r` can be about a day, a time or a length at all.
+priv fn may_be_date(r: Reader) -> bool {
+    let digits = r.tokens.any(|t| t.sort is .Digits)
+    for t in r.tokens {
+        if t.sort is .Word {
+            if t.text.len() >= 3u64 && (find_ci(t.text, DATE_WORDS, 0u64) is .Some(_) || find_ci(t.text, MONTHS, 0u64) is .Some(_) || find_ci(t.text, WEEKDAYS, 0u64) is .Some(_) || find_ci(t.text, LENGTHS, 0u64) is .Some(_) || find_ci(t.text, HOLIDAYS, 0u64) is .Some(_) || find_ci(t.text, MOON_DAYS, 0u64) is .Some(_)) { return true }
+            if digits && find_ci(t.text, "|am|pm|a|p|h|m|s|d|w|y|kw|cw|hr|hrs|min|mins|sec|secs|", 0u64) is .Some(_) { return true }
+        } else if t.sort is .Digits {
+            if t.text.len() >= 4u64 { return true }
+        } else if t.text == "/" || t.text == "-" || t.text == "." || t.text == ":" { return true }
+    }
+    false
+}
+
 /// Answer a question about days or times.
 pub fn ask_dates(mut r: Reader, m: Moment) -> Option<Answer> {
+    if !may_be_date(r) { return .None }
     r.year = civil(local_day(m)).year
     if seasons_answer(mut r, m) is .Some(a) { return .Some(a) }
     for i in 0..10i64 {
