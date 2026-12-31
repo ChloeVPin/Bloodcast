@@ -57,9 +57,11 @@ pub fn watch_actions(s: State) -> Vec<MenuItem> {
 
 /// Take it off.
 pub fn reset_watch(mut s: State) {
+    let item = s.results.get_cloned(s.sel)
     s.watch = .None
     s.timers_dirty = true
     rebuild(mut s)
+    if item is .Some(it) { let _ = follow(mut s, it) }
     say(mut s, "Stopwatch reset")
 }
 

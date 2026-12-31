@@ -1396,10 +1396,7 @@ priv fn choose_row(mut s: State, index: u64) {
             let _ = follow(mut s, it)
         }
         .CopyWatch => if s.watch is .Some(w) { run_item(mut s, "", .Copy(watch_text(w, s.now))) }
-        .ResetWatch => {
-            reset_watch(mut s)
-            if item is .Some(it) { let _ = follow(mut s, it) }
-        }
+        .ResetWatch => reset_watch(mut s),
         .AskFirst { question, act } => {
             s.menu = Menu {
                 open: true, asks: true, about: item.clone(), title: question.clone()
