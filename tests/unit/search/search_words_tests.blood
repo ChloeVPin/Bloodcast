@@ -57,3 +57,10 @@ test "commands are found in the user's language and in English" {
     update(mut s, .SetQuery("下载"))
     assert s.results.any(|r| r.key == "dir:/Users/me/Downloads" && said_title(s, r) == "下载")
 }
+
+
+test "a damaged pinyin file is no reading rather than a trap" {
+    let codes = " ".repeat(41984u64)
+    let p = pinyin_of("a b\n$codes\n")
+    assert pinyin_score(p, "ab", "一") == -1 && pinyin_score(p, "ab", "丁") == -1
+}
