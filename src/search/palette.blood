@@ -1170,6 +1170,8 @@ priv fn same_item(a: ResultItem, b: ResultItem) -> bool {
         .Printed => a.source == b.source
         .File => a.payload == b.payload
         .MenuItem | .Bookmark | .Timer | .Note => a.action == b.action
+        // A window and an event can share a title or an app.
+        .Window | .Event => a.action == b.action
         // Another program can get its number.
         .Process => a.source == b.source && a.title == b.title
         .Project => a.note == b.note

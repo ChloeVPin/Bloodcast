@@ -514,3 +514,16 @@ test "a window goes where a sentence sends it" {
     }
     assert window_order("top hat") == "" && window_order("right") == ""
 }
+
+test "a window that comes or goes does not move the selection to another of its name" {
+    let s = State {}
+    update(mut s, .SetMode(.Windows))
+    take_windows(mut s, "\n1\t0\t/A/Notes.app\tNotes\tSame\n2\t0\t/A/Notes.app\tNotes\tSame\n")
+    update(mut s, .Move(1))
+    assert s.results[s.sel].action == Action.Raise(2)
+    update(mut s, .OpenActions)
+    take_windows(mut s, "\n3\t0\t/A/Notes.app\tNotes\tSame\n1\t0\t/A/Notes.app\tNotes\tSame\n2\t0\t/A/Notes.app\tNotes\tSame\n")
+    assert s.results[s.sel].action == Action.Raise(2)
+    take_windows(mut s, "\n3\t0\t/A/Notes.app\tNotes\tSame\n1\t0\t/A/Notes.app\tNotes\tSame\n")
+    assert !s.menu.open
+}

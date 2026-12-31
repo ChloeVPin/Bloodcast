@@ -125,3 +125,13 @@ test "a day after calendar opens the view there" {
     assert s.results.any(|r| r.title == "Find “tomorrow” in Upcoming Events")
     assert wanted_by("bloodcast://calendar?text=friday").mode is .Events && wanted_by("bloodcast://events").mode is .Events
 }
+
+test "a calendar that changes keeps the selected event, and opens that one" {
+    let s = with_events()
+    update(mut s, .SetMode(.Events))
+    take_events(mut s, .Allowed, read_events("${NOW + 600}\t${NOW + 660}\t0\tevent:b\tStandup\t\t\n${NOW + 1200}\t${NOW + 1260}\t0\tevent:c\tStandup\t\t\n"), 1u64)
+    update(mut s, .Move(1))
+    assert s.results[s.sel].action == Action.Open("event:c")
+    take_events(mut s, .Allowed, read_events("${NOW + 300}\t${NOW + 360}\t0\tevent:a\tStandup\t\t\n${NOW + 600}\t${NOW + 660}\t0\tevent:b\tStandup\t\t\n${NOW + 1200}\t${NOW + 1260}\t0\tevent:c\tStandup\t\t\n"), 2u64)
+    assert s.results[s.sel].action == Action.Open("event:c")
+}
