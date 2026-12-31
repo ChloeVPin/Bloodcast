@@ -108,6 +108,8 @@ bool bloodcast_flow_done(void);
 // The process the palette was opened over, or 0.
 int64_t bloodcast_target(void);
 NSRunningApplication *bloodcast_app_behind(void);
+void bloodcast_follow_front(void);
+void bloodcast_tell(const uint8_t *text, size_t len);
 // The clipboard's change count, negative for a secret. It is the same again once what an app copied for Bloodcast is gone.
 int64_t bloodcast_clipboard_stamp(void);
 // Whether an app may be copying for Bloodcast, and the stamp from before when what is on the clipboard came from that, or 0.

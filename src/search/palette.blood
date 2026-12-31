@@ -298,6 +298,8 @@ pub struct State {
     pub now: i64 = 0
     /// How far local time is ahead of UTC, in seconds.
     pub utc_offset: i64 = 0
+    /// The minute in which the time zone was looked at last.
+    pub zone_at: i64 = 0
     /// The local time zone, such as `Europe/Berlin`, or empty when it is not known.
     pub zone: str = ""
     /// How the system writes dates, once an answer needed it.
@@ -315,6 +317,7 @@ pub struct State {
     /// What `text_number` makes of the last text from an app that is left out of the history, or 0.
     pub clip_passed: i64 = 0
     pub clip_since: i64 = 0
+    /// The app that the last copy is from, and what else it is called, see `is_left_out`.
     pub clip_from: str = ""
     /// Copies are not kept for now, until the user goes on or Bloodcast quits.
     pub paused: bool = false
@@ -537,8 +540,9 @@ pub fn reload_files(mut s: State) needs { std.sys.Fs, std.sys.Env } {
 pub fn drop_unwanted(mut s: State) {
     let p = s.prefs.clone()
     if !p.clipboard { s.paused = false }
+    let left_out = [c.from.clone() for c in s.clipboard if is_left_out(s, c.from)]
     change_clips(mut s) { mut items =>
-        items.retain(|c| p.clipboard && (p.images || c.image.id == 0u64) && p.skip.find_index(|n| same_alias(skip_name(n), skip_name(c.from))) is .None)
+        items.retain(|c| p.clipboard && (p.images || c.image.id == 0u64) && !left_out.contains(c.from))
     }
 }
 

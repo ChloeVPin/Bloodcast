@@ -466,6 +466,26 @@ pub fn timers_up(mut s: State, now: i64) -> Vec<Timer> {
     up
 }
 
+/// The computer is in `zone` now, `offset` seconds ahead of UTC. An alarm that comes again rings at its hour there.
+pub fn move_zone(mut s: State, zone: str, offset: i64, now: i64) {
+    if zone == s.zone && offset == s.utc_offset { return }
+    s.zone = zone.clone()
+    s.utc_offset = offset
+    let m = moment_of(s)
+    m.now = now
+    for t in mut s.timers { if t.days > 0 { t.ends = next_ring(t.days, t.at, m) } }
+    s.timers.sort_by { a, b => a.ends.cmp(b.ends) }
+    s.timers_dirty = s.timers_dirty || s.timers.any(|t| t.days > 0)
+    s.dirty = true
+}
+
+/// Look once a minute whether that is another one. What is up by now rings first.
+fn follow_zone(mut s: State, now: i64) needs { Native, std.sys.Fs, std.sys.Env } {
+    if s.sandbox || now / 60 == s.zone_at || s.timers.any(|t| t.ends <= now) { return }
+    s.zone_at = now / 60
+    move_zone(mut s, local_zone(), Native.utc_offset(), now)
+}
+
 /// Move the time left on by to `now`. Nothing else in the list changes.
 pub fn tick(mut s: State, now: i64) {
     let runs = if s.watch is .Some(w) { w.since > 0 } else { false }

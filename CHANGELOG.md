@@ -8,6 +8,13 @@
 - **Say it your way.** `turn off sound`, `switch to light mode`, `lock my mac now`, `max volume` and `please open safari` do what they say, and `disable sleep` no longer offers to put the Mac to sleep
 - Every page of System Settings is found with the word settings, such as `wifi settings`
 - `google docs`, `open youtube` and `cats youtube` go to the website, and `translate to german hello` knows what is the language and what is the text, in 12 more languages
+- **Passwords stay out.** Copies from Passwords and Keychain Access are left out in every language of macOS, also when you leave the app right after copying
+- Pasting and window commands go to the app you came from, even with a message of macOS in the way. When Bloodcast can't paste, it says so, and which keys do
+- The clipboard history takes links and web content that come without plain text, pictures up to 64 MB, and thousands of files at once
+- Something copied on your iPhone is no longer said to come from the app in front
+- Alarms that repeat ring at the same hour after you travel to another time zone
+- Shortcuts keep working when you change the keyboard layout, and Bloodcast tells you when macOS already uses one
+- Window commands leave minimized windows alone
 
 ## 0.1.5
 

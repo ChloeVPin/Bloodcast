@@ -37,7 +37,9 @@ static OSStatus pick(CFTypeRef source) { g_switches++; g_now = [(__bridge NSStri
 #define TISGetInputSourceProperty(source, key) (__bridge void *)(__bridge NSString *)(CFTypeRef)(source)
 #define TISCopyCurrentKeyboardInputSource() named(g_now)
 #define TISCopyCurrentASCIICapableKeyboardInputSource() named(g_latin)
+#define TISCopyCurrentASCIICapableKeyboardLayoutInputSource() named(g_latin)
 #define TISSelectInputSource(source) pick(source)
+static void bloodcast_wake_loop(void) {}
 static NSString *bloodcast_text_of(const uint8_t *bytes, size_t len) { return [[NSString alloc] initWithBytes:bytes length:len encoding:NSUTF8StringEncoding]; }
 static uint64_t bloodcast_put_text(NSString *text, uint8_t *out, size_t cap) { (void)out, (void)cap; return text.length; }
 #include "../../native/mac/input_source.inc"
@@ -102,6 +104,18 @@ int main(void) {
         check([g_now isEqual:@"us"] && !g_kept.count, "what an older version kept has no time, and is dropped");
         bloodcast_restore_input();
         check(!g_switches, "a closing without an opening does nothing");
+        begin(@"us");
+        check(!bloodcast_keys_moved() && !bloodcast_keys_moved(), "the letters lie where they lay at the start");
+        source_changed(NULL, NULL, NULL, NULL, NULL);
+        check(!bloodcast_keys_moved(), "another source with the same letters moves no shortcut");
+        g_latin = @"german";
+        source_changed(NULL, NULL, NULL, NULL, NULL);
+        check(bloodcast_keys_moved() && !bloodcast_keys_moved(), "another layout does, once");
+        begin(@"ua"); open_with("us"); g_latin = @"us";
+        source_changed(NULL, NULL, NULL, NULL, NULL);
+        check(!bloodcast_keys_moved(), "the one that is only there for the search does not");
+        g_latin = @"german"; bloodcast_restore_input();
+        check(!bloodcast_keys_moved(), "nor does its end");
     }
     return g_failed != 0;
 }

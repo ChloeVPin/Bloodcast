@@ -25,5 +25,6 @@ fn poll_sources(mut s: State, visible: bool) needs { Native, std.sys.Fs, std.sys
     poll_awake(mut s, wall_seconds())
     poll_sound(s)
     let _ = poll_timers(mut s, wall_seconds(), visible)
+    follow_zone(mut s, wall_seconds())
     poll_app_menus(mut s, visible)
 }

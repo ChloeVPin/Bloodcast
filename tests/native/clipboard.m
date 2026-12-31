@@ -159,6 +159,38 @@ int main(int count, char **args) {
         [g_board clearContents];
         [g_board writeObjects:@[[NSURL fileURLWithPath:@"/etc/hosts"], [NSURL fileURLWithPath:@"/usr/bin"]]];
         expect("files are read", ready(0) == 1 && [took(bloodcast_clipboard_files) isEqual:@"/etc/hosts\n/usr/bin"]);
+        NSMutableArray *many = [NSMutableArray array];
+        for (int i = 0; i < 2000; i++) [many addObject:[NSURL fileURLWithPath:[NSString stringWithFormat:@"/tmp/a file with quite a long name in a folder, number %d.txt", i]]];
+        [g_board clearContents];
+        [g_board writeObjects:many];
+        static uint8_t paths[200000];
+        int64_t whole = ready(0) == 1 ? bloodcast_clipboard_files(bloodcast_clipboard_stamp(), paths, 100000) : 0;
+        expect("files that do not fit tell how long they are", whole > 100000 && bloodcast_clipboard_files(bloodcast_clipboard_stamp(), paths, sizeof paths) == whole);
+        expect("and are all there then", [[bloodcast_text_of(paths, (size_t)whole) componentsSeparatedByString:@"\n"] count] == 2000);
+
+        // What gives no text of its own.
+        NSString *(^only)(NSDictionary *) = ^(NSDictionary<NSString *, id> *types) {
+            [g_board clearContents];
+            for (NSString *type in types) [g_board setData:[types[type] isKindOfClass:NSData.class] ? types[type] : [types[type] dataUsingEncoding:NSUTF8StringEncoding] forType:type];
+            return ready(1 << 30) == 1 ? took(bloodcast_clipboard_text) : @"late";
+        };
+        for (NSArray<NSString *> *page in @[
+            @[@"<b>four</b>", @"four"], @[@"<p>One &amp; two</p><p>caf\u00e9<br>x</p>", @"One & two\ncaf\u00e9\nx"], @[@"<ul><li>a</li><li>b</li></ul>", @"a\nb"],
+            @[@"<html><head><title>no</title><style>p{}</style></head><body><script>1</script><p>yes</p></body></html>", @"yes"], @[@"<p>open <i>end", @"open end"], @[@"<pre>a  b\n  c</pre>", @"a  b\n  c"], @[@"<table><tr><td>1</td><td>2</td></tr><tr><td>3</td><td>4</td></tr></table>", @"1\t2\n3\t4"], @[@"", @""],
+            @[@"2 < 3 &#38; 5<!-- <p>no</p> --> <a title=\"a>b\" href='x'>link</a>&nbsp;&mdash;", @"2 < 3 & 5 link \u2014"], @[@"<SCRIPT>if (a<b) '</p>'</SCRIPT><div>yes", @"yes"], @[@"a<", @"a"], @[@"a<b", @"a"], @[@"</", @""],
+            @[[[@"" stringByPaddingToLength:500000 withString:@"<div>" startingAtIndex:0] stringByAppendingString:@"deep"], @"deep"],
+        ]) {
+            NSString *got = only(@{NSPasteboardTypeHTML: page[0]});
+            if (![got isEqual:page[1]]) fprintf(stderr, "%s -> %s\n", page[0].UTF8String, got.UTF8String);
+            expect("a page alone gives its words", [got isEqual:page[1]]);
+        }
+        expect("a link alone gives its address", [only(@{NSPasteboardTypeURL: @"https://example.com/a?b=c"}) isEqual:@"https://example.com/a?b=c"]);
+        expect("a text comes before both", [only(@{NSPasteboardTypeURL: @"https://example.com", NSPasteboardTypeHTML: @"<p>page</p>", NSPasteboardTypeString: @"text"}) isEqual:@"text"]);
+        NSBitmapImageRep *dot = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL pixelsWide:2 pixelsHigh:2 bitsPerSample:8 samplesPerPixel:4 hasAlpha:YES isPlanar:NO colorSpaceName:NSDeviceRGBColorSpace bytesPerRow:8 bitsPerPixel:32];
+        NSData *png = [dot representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
+        expect("a picture from a page stays a picture", [only(@{NSPasteboardTypeURL: @"https://example.com/a.png", NSPasteboardTypePNG: png}) isEqual:@""] && [took(bloodcast_clipboard_picture) containsString:@"\t2\t2\t"]);
+        g_kept = nil;
+
         // There is one NSPasteboard for all threads. Used by two at once it crashes, sooner or later.
         for (int i = 0; i < 1500; i++) {
             copy([NSString stringWithFormat:@"%d", i]);

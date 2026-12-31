@@ -34,6 +34,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `prefs.blood` | `settings.txt` and hotkey parsing |
 | `tongue.blood` | The user’s language: finding the translation of a text where it is shown |
 | `native.blood`, `native/mac/bloodcast_mac.m` | Glass, menus, right clicks, opening, running commands, pasting, clipboard marks, login item, screen lock |
+| `native/mac/front.m` | Which app is meant: the one in front, or the one behind Bloodcast or behind a message of macOS; and which one a copy is from |
 | `hand.blood`, `native/mac/drag.m` | Moving the window with the pointer, and dragging something out of it into another app |
 | `guides.blood`, `native/mac/guides.m` | The guides, see [below](#guides). In no download |
 | `lookups.blood` | Asking, turn by turn, whether what was looked for in the background is there |

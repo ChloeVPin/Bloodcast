@@ -54,6 +54,7 @@ build optics -std=gnu2x -Wall -Wextra -Werror tests/native/optics.c native/linux
 # What waits for another app, a disk or a server that does not answer. All of these are made up.
 hangs="$mac -Wno-deprecated-declarations -framework ApplicationServices"
 build windows $hangs tests/native/windows.m native/mac/windows.m
+build front $hangs tests/native/front.m native/mac/front.m
 build selected $hangs -framework Carbon tests/native/selected.m native/mac/selected.m
 build clipboard $hangs -framework ImageIO tests/native/clipboard.m native/mac/clipboard.m native/mac/kept_copy.m
 build events $mac -framework EventKit tests/native/events.m native/mac/events.m
@@ -105,7 +106,7 @@ look() {
 run install tests/native/install.sh
 mkdir "$tmp/market-test"
 run market "$tmp/market" "$tmp/market-test"
-for one in altered files converse wallpaper windows selected clipboard events facts menusearch fetch upload signin runs system; do run $one "$tmp/$one"; done
+for one in altered files converse wallpaper windows front selected clipboard events facts menusearch fetch upload signin runs system; do run $one "$tmp/$one"; done
 told
 mkdir "$tmp/copies-test"
 run kept_copies "$tmp/kept_copies" "$tmp/copies-test"

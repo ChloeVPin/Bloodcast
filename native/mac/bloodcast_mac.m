@@ -242,7 +242,11 @@ void bloodcast_rest(uint64_t rest) {
 }
 
 // How far local time is ahead of UTC, in seconds.
-int64_t bloodcast_utc_offset(void) { return (int64_t)NSTimeZone.localTimeZone.secondsFromGMT; }
+int64_t bloodcast_utc_offset(void) {
+    // Whoever travels has another one meanwhile.
+    [NSTimeZone resetSystemTimeZone];
+    return (int64_t)NSTimeZone.localTimeZone.secondsFromGMT;
+}
 
 // Writes how dates are written in `locale`, such as fr-FR, or by the user when it is empty: the lines that
 // `date_words` reads. Returns their length, or 0 for a locale that macOS doesn't know.
@@ -503,23 +507,6 @@ uint64_t bloodcast_version(uint8_t *out, size_t cap) {
     return bloodcast_put_text([NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"], out, cap);
 }
 
-// The app that was in front when the palette opened; pasting goes there and nowhere else.
-static pid_t g_target;
-
-// Writes the frontmost app's name, or nothing when that is this app or none is. With `remember`, it becomes the
-// paste target. Returns the byte count.
-uint64_t bloodcast_front_app(uint64_t remember, uint8_t *out, size_t cap) {
-    NSRunningApplication *app = NSWorkspace.sharedWorkspace.frontmostApplication;
-    // The login window stands in when the app in front ended and no other came forward.
-    if (app.processIdentifier == getpid() || [app.bundleIdentifier isEqualToString:@"com.apple.loginwindow"]) app = remember && app.processIdentifier == getpid() && !bloodcast_flow_done() ? bloodcast_app_behind() : nil;
-    // Back from Settings, Bloodcast itself is in front, and the app from before still is the one to paste into.
-    if (remember && (app || !bloodcast_flow_done())) g_target = app ? app.processIdentifier : 0;
-    return bloodcast_put_text(app.localizedName, out, cap);
-}
-
-// The process the palette was opened over, or 0.
-int64_t bloodcast_target(void) { return g_target; }
-
 // macOS 27.3 lets people allow an app to control only some others, and gave the question "which?" these
 // names. They are looked up at run time, because releases may be built with an older SDK.
 static NSString *ax_name(const char *name) {
@@ -549,7 +536,7 @@ static bool can_paste_into(pid_t target) {
 
 // Whether macOS lets Bloodcast press keys in the app remembered by `bloodcast_front_app`. There is none
 // when Bloodcast was opened from Applications.
-uint64_t bloodcast_can_paste(void) { return can_paste_into(g_target); }
+uint64_t bloodcast_can_paste(void) { return can_paste_into((pid_t)bloodcast_target()); }
 
 // The answer to `bloodcast_ask_around`, until it is taken, and the paste target it is about, 0 before the first.
 static os_unfair_lock g_around_lock = OS_UNFAIR_LOCK_INIT;
@@ -561,7 +548,7 @@ static pid_t g_asked_over;
 // may do with windows, and which apps run. macOS takes longer over that than over showing the palette. The answer
 // comes through `bloodcast_around`.
 void bloodcast_ask_around(void) {
-    pid_t target = g_target;
+    pid_t target = (pid_t)bloodcast_target();
     static uint64_t asked;
     os_unfair_lock_lock(&g_around_lock);
     bool known = g_asked_over == target && (g_asking || g_around);
@@ -704,22 +691,25 @@ static void press_arrow(int64_t count) {
 }
 
 static bool target_in_front(void) {
-    return g_target > 0 && NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier == g_target;
+    return bloodcast_target() > 0 && NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier == bloodcast_target();
 }
 
 // Waits up to half a second for the target to come forward. If another app does instead, nothing is
-// pressed, and the text stays on the clipboard.
-static void paste_when_ready(int tries, int64_t back) {
+// pressed, and the text stays on the clipboard, as `sorry` says then.
+static void paste_when_ready(int tries, int64_t back, NSData *sorry) {
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 20 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
         if (!target_in_front()) {
-            if (tries > 0) paste_when_ready(tries - 1, back);
-            else g_under_way--;
+            if (tries > 0) { paste_when_ready(tries - 1, back, sorry); return; }
+            g_under_way--;
+            bloodcast_tell(sorry.bytes, sorry.length);
             return;
         }
         // Its window needs a moment more to take the keyboard.
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 40 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
-            if (target_in_front()) press_cmd_v();
-            if (back == 0) {
+            bool there = target_in_front();
+            if (there) press_cmd_v();
+            else bloodcast_tell(sorry.bytes, sorry.length);
+            if (back == 0 || !there) {
                 g_under_way--;
                 return;
             }
@@ -736,12 +726,11 @@ static void paste_when_ready(int tries, int64_t back) {
 #define MOST_BACK 2000
 
 // Presses Cmd+V in the app remembered by `bloodcast_front_app`, once the palette has made way for it, and then
-// moves the cursor `back` characters.
-uint64_t bloodcast_paste(int64_t back) {
-    if (g_target <= 0 || !bloodcast_can_paste()) return 0;
+// moves the cursor `back` characters. Says `sorry` when that did not work.
+void bloodcast_paste(int64_t back, const uint8_t *sorry, size_t len) {
+    if (!bloodcast_can_paste()) { bloodcast_tell(sorry, len); return; }
     g_under_way++;
-    paste_when_ready(25, llabs(back) > MOST_BACK ? 0 : back);
-    return 1;
+    paste_when_ready(25, llabs(back) > MOST_BACK ? 0 : back, [NSData dataWithBytes:sorry length:len]);
 }
 
 // Says `text` near the bottom of the screen for some seconds. It takes neither clicks nor the keyboard, and
@@ -1177,6 +1166,7 @@ void bloodcast_start(void) {
         NSApp.delegate = delegate;
         [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
         [NSApp finishLaunching];
+        bloodcast_follow_front();
         [NSAppleEventManager.sharedAppleEventManager setEventHandler:delegate andSelector:@selector(opened:with:) forEventClass:kInternetEventClass andEventID:kAEGetURL];
         // How it was opened comes with the first events.
         for (int i = 0; i < 20 && !g_launched; i++) {

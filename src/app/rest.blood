@@ -141,8 +141,19 @@ fn carried() -> str needs { Native } {
 
 fn watch_key(id: u32, text: str) needs { Native } {
     let hk = parse_hotkey(text) ?? Hotkey {}
-    let mods = (if hk.cmd { 1u64 } else { 0u64 }) + (if hk.shift { 2u64 } else { 0u64 }) + (if hk.opt { 4u64 } else { 0u64 }) + (if hk.ctrl { 8u64 } else { 0u64 })
-    let _ = Native.watch_key(id.to_u64(), hotkey_code(text, hk).to_u64(), mods)
+    let _ = Native.watch_key(id.to_u64(), hotkey_code(text, hk).to_u64(), mods_of(hk))
+}
+
+/// Watch for all shortcuts. `apply_hotkeys` gives them the same numbers.
+priv fn watch_keys(s: State) needs { Native } {
+    Native.drop_keys()
+    watch_key(HOTKEY_ID, s.prefs.hotkey)
+    let id = HOTKEY_ID
+    for b in s.bindings {
+        if b.shortcut.len() == 0u64 { continue }
+        id += 1u32
+        watch_key(id, b.shortcut)
+    }
 }
 
 /// Carry out the shortcut with this number when that takes no window of ours, and say whether it did.
@@ -177,16 +188,10 @@ priv fn tell_resting(mut s: State) needs { Native } {
 }
 
 /// Watch the clipboard, the shortcuts and the menu bar icon without a window, until one is needed. Returns
-/// the number of the shortcut that ended the rest, or 0. `apply_hotkeys` gives them the same numbers.
+/// the number of the shortcut that ended the rest, or 0.
 fn rest(mut s: State) -> u32 needs { ui.WindowHost, Native, std.sys.Clock, std.sys.Fs, std.sys.Env } {
     sync_menus(s)
-    watch_key(HOTKEY_ID, s.prefs.hotkey)
-    let id = HOTKEY_ID
-    for b in s.bindings {
-        if b.shortcut.len() == 0u64 { continue }
-        id += 1u32
-        watch_key(id, b.shortcut)
-    }
+    watch_keys(s)
     let pressed: u32 = 0
     let asked = false
     let expired_at = wall_seconds()
@@ -194,6 +199,7 @@ fn rest(mut s: State) -> u32 needs { ui.WindowHost, Native, std.sys.Clock, std.s
     loop {
         Native.turn()
         pressed = Native.pressed_key().to_u32()
+        if Native.keys_moved() == 1u64 { watch_keys(s) }
         if Native.reopened() == 1u64 { s.summon = true }
         poll_wanted(mut s)
         poll_menus(mut s)
@@ -212,6 +218,7 @@ fn rest(mut s: State) -> u32 needs { ui.WindowHost, Native, std.sys.Clock, std.s
         poll_sound(s)
         // The sound took memory, like the shortcuts below.
         if poll_timers(mut s, wall_seconds(), false) { acted_at = wall_seconds() }
+        follow_zone(mut s, wall_seconds())
         let _ = save_timers(mut s)
         save_uses(mut s)
         poll_news(mut s, wall_seconds())
