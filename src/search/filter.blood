@@ -56,7 +56,7 @@ fn finish_search(mut s: State, mut out: Vec<ResultItem>, typed: str, q: str, wal
     add_files(mut out, s, q)
     let files = [r.clone() for r in out[above..]]
     out.truncate(above)
-    let leads = out.all(|r| in_doubt(r)) && !is_defining(typed) && files.any(|r| is_named(q, r.title) || (has_words(q, r.title) && out.all(|o| is_guess(o))))
+    let leads = out.all(|r| in_doubt(r)) && !is_defining(typed) && files.any(|r| r.score >= MEANT || (has_words(q, r.title) && out.all(|o| is_guess(o))))
     if leads {
         for r in out { files.push(r.clone()) }
         out = files.clone()

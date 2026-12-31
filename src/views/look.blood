@@ -76,7 +76,7 @@ pub fn file_name(path: str) -> str {
 
 pub fn folder_name(path: str) -> str {
     let parts = path.split("/")
-    if parts.len() < 3u64 { "" } else { parts[parts.len() - 2u64].clone() }
+    if parts.len() < 3u64 { "" } else if parts[parts.len() - 2u64] == "com~apple~CloudDocs" { "iCloud Drive" } else { parts[parts.len() - 2u64].clone() }
 }
 
 /// The filter of Files that looks for the words in what a file says. A letter would be in all of them.
@@ -92,17 +92,24 @@ priv fn place_asked(s: State) -> str {
     out
 }
 
+/// The kind that is typed, or else chosen.
+priv fn kind_asked(s: State, want: Sought) -> str {
+    let chosen = if s.mode is .Files { s.only.clone() } else { "" }
+    if want.kind.len() > 0u64 && chosen != BY_TEXT { want.kind.clone() } else if chosen.len() > 0u64 { chosen } else { "-" }
+}
+
 /// What the palette needs from Spotlight now, in the form that `Native.look_for` takes, or `""`.
 pub fn wanted_files(s: State) -> str {
     let q = s.query.trim().replace("\t", " ")
     if asks_path(s) { return if q.len() >= MIN_FILE_QUERY && walk_of(q, s.home) is .None { "few\n${if asks_file(s) { "-" } else { "d" }}\n${s.prefs.files_in}\n0\n$q" } else { "" } }
+    let want = sought(q)
     match s.mode {
         // Narrowed to files, it looks for them as their own view does: from the first letter, and for as many.
         .All => {
             let all = s.only == "file"
-            if !s.prefs.files || is_busy(s) || is_typing_line(s) || q.len() < (if all { 1u64 } else { MIN_FILE_QUERY }) || walk_of(q, s.home) is .Some(_) { "" } else { "${if all { "files" } else { "few" }}\n-\n${place_asked(s)}\n0\n$q" }
+            if !s.prefs.files || is_busy(s) || is_typing_line(s) || q.len() < (if all { 1u64 } else { MIN_FILE_QUERY }) || walk_of(q, s.home) is .Some(_) { "" } else { "${if all { "files" } else { "few" }}\n${kind_asked(s, want)}\n${place_asked(s)}\n0\n${want.words}" }
         }
-        .Files => if s.only == BY_TEXT && q.len() < 2u64 { "" } else { "files\n${if s.only.len() > 0u64 { s.only.clone() } else { "-" }}\n${place_asked(s)}\n0\n$q" }
+        .Files => if s.only == BY_TEXT && q.len() < 2u64 { "" } else { "files\n${kind_asked(s, want)}\n${place_asked(s)}\n0\n${if s.only == BY_TEXT { q } else { want.words }}" }
         .Screenshots => "screenshots\n-\nhome\n${if s.prefs.read_screenshots { "1" } else { "0" }}\n$q"
         _ => ""
     }
@@ -170,7 +177,9 @@ fn has_words(q: str, name: str) -> bool {
 priv fn spaced(text: str) -> str {
     let out = ""
     for c in plain(text).chars() {
-        let sign = c < 128u32 && !((c >= 48u32 && c <= 57u32) || (c >= 65u32 && c <= 90u32) || (c >= 97u32 && c <= 122u32))
+        let letter = (c >= 48u32 && c <= 57u32) || (c >= 65u32 && c <= 90u32) || (c >= 97u32 && c <= 122u32)
+        // Beyond ASCII those are the signs of Latin-1, and dashes, dots, currencies and arrows.
+        let sign = if c < 128u32 { !letter } else { (c < 0xC0u32 && c != 0xAAu32 && c != 0xB5u32 && c != 0xBAu32) || (c >= 0x2010u32 && c < 0x2C00u32) || (c >= 0x3000u32 && c < 0x3004u32) }
         if !sign { std.text.push_scalar(mut out, c) } else if out.len() > 0u64 && !out.ends_with(" ") { out.push(" ") }
     }
     out.trim()
@@ -215,15 +224,16 @@ pub fn add_files(mut out: Vec<ResultItem>, s: State, q: str) {
         if n == most { break }
         let f = s.look.found[i]
         let name = file_name(f.path)
+        let asked_for = !shots && is_asked_for(q, f)
         // Whether one still says what is typed is not known before the answer.
         if early && s.mode is .Files && s.only == BY_TEXT { break }
-        if !shots && early && (!has_words(q, name) || (s.mode is .Files && s.only.len() > 0u64 && f.kind != s.only)) { continue }
-        if s.mode is .All && s.only != "file" && q.len() < MANY_NAMES && !is_named(q, name) { continue }
+        if !shots && early && (!still_fits(q, f) || (s.mode is .Files && s.only.len() > 0u64 && f.kind != s.only)) { continue }
+        if s.mode is .All && s.only != "file" && q.len() < MANY_NAMES && !asked_for { continue }
         if s.mode is .All && out.any(|r| r.kind is .File && r.payload == f.path) { continue }
         n += 1u64
         out.push(ResultItem {
             kind: .File, title: if shots && is_dated(name) && f.time.len() > 0u64 { f.time.clone() } else if shots { std.text.strip_suffix(name, ".png") ?? name } else { name }, note: folder_name(f.path), payload: f.path.clone()
-            action: .Open(f.path.clone()), source: i, order: out.len()
+            action: .Open(f.path.clone()), source: i, order: out.len(), score: if asked_for { MEANT } else { 0 }
             section: if shots { f.day.clone() } else if s.mode is .Files && q.len() == 0u64 { "Recent" } else { "Files" }
         })
     }
