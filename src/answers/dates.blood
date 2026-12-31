@@ -1250,6 +1250,7 @@ priv fn lone_length(mut r: Reader) -> Option<Answer> {
 
 /// What can be said about a day or a length alone, which may as well be a part of a name that is looked for.
 pub fn tell_dates(mut r: Reader, m: Moment) -> Option<Answer> {
+    if !may_be_date(r) { return .None }
     r.year = civil(local_day(m)).year
     if friday_13(mut r, m, false) is .Some(a) { return .Some(a) }
     r.at = 0
