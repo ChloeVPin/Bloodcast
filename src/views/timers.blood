@@ -301,9 +301,17 @@ priv fn goes_past(words: Vec<str>, to: u64, bare: bool) -> bool {
     let next = words[to].clone()
     // Today at four, when that is over, is not today at nine.
     if to > 0u64 && is_of_day(words[to - 1u64]) && among(next, "at|by") && to + 1u64 < words.len() { if is_digit(words[to + 1u64].byte(0u64)) { return true } }
-    if is_of_day(next) || among(next, "and|or|before|after|past|ago|until|till|-|am|pm|a.m.|p.m.") || is_digit(next.byte(0u64)) { return true }
+    if is_of_day(next) || among(next, "floor|street|avenue|and|or|before|after|past|ago|until|till|-|am|pm|a.m.|p.m.") || is_digit(next.byte(0u64)) { return true }
     if among(next, "to") && to + 1u64 < words.len() { return is_digit(words[to + 1u64].byte(0u64)) || among(words[to + 1u64], "six|seven|eight|nine|ten|eleven|twelve") }
-    bare && !among(next, "for|to|called|named|about|that|:")
+    bare && !among(next, "for|to|called|named|about|that|:") && !(to > 1u64 && among(words[to - 2u64], "at") && is_name(next))
+}
+
+/// What an hour can go on with. The start of one of these is no name yet.
+priv const AFTER_HOURS: str = "oclock|o'clock|o’clock|minutes|mins|hours|hrs|seconds|sharp|exactly|midnight|every|each|daily|weekdays|weekends|weekly|noon|in|next|this|tomorrow|today|tonight|except|with|without|pm|am"
+
+/// Whether `word` is one of a name for sure: at 5 gym.
+priv fn is_name(word: str) -> bool {
+    word.len() > 2u64 && !has_digit(word) && !"$AFTER_HOURS|${WEEKDAYS.replace(" ", "|").replace("=", "|")}|${MONTHS.replace(" ", "|").replace("=", "|")}".split("|").any(|w| find_ci(word, w, 0u64) == .Some(0u64) || find_ci(w, word, 0u64) == .Some(0u64))
 }
 
 priv fn alarms(at: Vec<i64>, name: str) -> Vec<Timer> { [Timer { secs: 0, ends: t, name: name.clone() } for t in at] }

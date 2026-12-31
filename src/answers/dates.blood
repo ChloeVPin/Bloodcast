@@ -307,18 +307,6 @@ priv fn Reader.day_number(mut r: Reader) -> Option<i64> {
     .None
 }
 
-priv fn Reader.ordinal(mut r: Reader) -> Option<i64> {
-    if r.one_of("first second third fourth fifth") is .Some(n) { return .Some(n.to_i64() + 1) }
-    if r.phrase("last") { return .Some(5) }
-    if r.digits(0u64) is .Some(n) {
-        if n >= 1 && n <= 5 && r.is_tight(1u64) && (r.peek(1u64) == "st" || r.peek(1u64) == "nd" || r.peek(1u64) == "rd" || r.peek(1u64) == "th") {
-            r.at += 2
-            return .Some(n)
-        }
-    }
-    .None
-}
-
 /// Read `2027-03-03`, `3/3/2027`, `3.3.2027` or `3/3`.
 priv fn Reader.numeric(mut r: Reader, m: Moment, lean: Lean, near: i64) -> Option<Day> {
     let .Some(a) = r.digits(0u64) else { return .None }
@@ -408,7 +396,9 @@ priv fn Reader.read_day(mut r: Reader, m: Moment, lean: Lean, near: i64) -> Opti
         return .Some(Day { day, sure: true, weekly: which is .None && r.at == after })
     }
     if which is .Some(_) { return .None }
-    r.month_day(near, lean)
+    if r.month_day(near, lean) is .Some(d) { return .Some(d) }
+    r.at = start
+    r.day_of_month(near, lean)
 }
 
 /// Read `March 3`, `3 March 2027`, `the 3rd of March` or `March 2027`.

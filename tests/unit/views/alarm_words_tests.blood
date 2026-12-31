@@ -50,7 +50,13 @@ test "alarms that come again, and the days they leave out" {
 }
 
 test "a time that was not understood sets no alarm" {
-    for q in ["alarm 7:30 weekly", "alarm 7:30 repeat", "alarm 7:30 every day except holidays", "alarm 7:30 every day until friday", "alarm 7:30 every day for 2 weeks", "alarm 7:30 every day starting monday", "alarm 7:30 tomorrow not friday", "alarm 7am and 8am", "remind me monthly to pay rent", "remind me to pay rent on the 1st at 9", "timer 10 min tomorrow", "remind me hourly to drink"] { assert "$q ${rings(q)}" == "$q none" }
+    for q in ["alarm 7:30 weekly", "alarm 7:30 repeat", "alarm 7:30 every day except holidays", "alarm 7:30 every day until friday", "alarm 7:30 every day for 2 weeks", "alarm 7:30 every day starting monday", "alarm 7:30 tomorrow not friday", "alarm 7am and 8am", "remind me monthly to pay rent", "timer 10 min tomorrow", "remind me hourly to drink"] { assert "$q ${rings(q)}" == "$q none" }
+}
+
+test "the day of a month alone is the next one, and a name can follow an hour" {
+    assert wrong_rings([("remind me to pay rent on the 1st at 9", "09:00 +2 pay rent"), ("remind me on the 1st to pay rent", "09:00 +2 pay rent"), ("alarm 9:00 on the 1st", "09:00 +2"), ("alarm 9:00 on 15th", "09:00 +16"), ("alarm 18:00 on the 30th", "18:00"), ("alarm at 7 on the 5th floor", "none")
+        ("remind me tomorrow at 5 gym", "17:00 +1 gym"), ("remind me at 5 call mom", "17:00 call mom"), ("remind me on friday at 9 dentist", "09:00 +2 dentist")
+        ("remind me at 5 oc", "none"), ("remind me at 5 minutes", "none"), ("remind me at 5 tomo", "none"), ("remind me at 5 sat", "17:00 +3")]) == ""
 }
 
 test "a day at the end belongs to the alarm, and one inside a name to the name" {

@@ -130,3 +130,30 @@ pub fn count_days(mut r: Reader, m: Moment) -> Option<Answer> {
     }
     .None
 }
+
+pub fn Reader.ordinal(mut r: Reader) -> Option<i64> {
+    if r.one_of("first second third fourth fifth") is .Some(n) { return .Some(n.to_i64() + 1) }
+    if r.phrase("last") { return .Some(5) }
+    if r.digits(0u64) is .Some(n) {
+        if n >= 1 && n <= 5 && r.is_tight(1u64) && (r.peek(1u64) == "st" || r.peek(1u64) == "nd" || r.peek(1u64) == "rd" || r.peek(1u64) == "th") {
+            r.at += 2
+            return .Some(n)
+        }
+    }
+    .None
+}
+
+/// Read the `1st` of `on the 1st`: the next one, or the last one.
+pub fn Reader.day_of_month(mut r: Reader, near: i64, lean: Lean) -> Option<Day> {
+    if r.at == 0u64 || !among(r.tokens[r.at - 1u64].text, "the|on") || !r.is_tight(1u64) || !among(r.peek(1u64), "st|nd|rd|th") { return .None }
+    let n = r.digits(0u64)?
+    if n < 1 || n > 31 { return .None }
+    r.at += 2
+    let c = civil(near)
+    for i in 0i64..4i64 {
+        let months = c.year * 12 + c.month - 1 + (if lean is .Behind { -i } else { i })
+        let .Some(day) = day_of(months / 12, months % 12 + 1, n) else { continue }
+        if day == near || (day < near) == (lean is .Behind) { return .Some(Day { day }) }
+    }
+    .None
+}

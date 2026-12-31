@@ -22,6 +22,7 @@
 - What you type as a password for an extension is kept from other apps, as in every password field
 - VoiceOver says the short messages at the bottom of the screen
 - **Alarms ring when you say.** `7:30 alarm` and `remind me to call mom 17:30` ring at that time and are no longer a timer of a few minutes. `every day except sunday`, `monday to friday`, `half past 5` and `wake me up at 7` are understood, and what is not understood sets no alarm instead of a wrong one
+- `remind me to pay rent on the 1st` rings on the next 1st, and `remind me at 5 gym` is a reminder for the gym
 - Days between two weekdays are counted right, and working days say that both ends count
 - `2 weeks before 1 july` means the next July
 - New answers about days: working days in a month, quarters, `today + 30`, `born in 1990`, and many more holidays, also those by the moon
