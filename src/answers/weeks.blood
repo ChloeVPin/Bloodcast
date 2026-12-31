@@ -48,11 +48,10 @@ priv fn named_week(mut r: Reader, m: Moment, sure: bool) -> Option<Answer> {
     let y = year ?? civil(today - weekday(today) + 3).year
     let monday = week_start(y, n)
     // Without a year it is the next one.
-    if year is .None { if (monday ?? today) + 6 < today || monday is .None { monday = week_start(y + 1, n) } }
+    if year is .None { if (monday ?? today) + 6 < today || monday is .None { monday = week_start(y + 1, n); y = y + 1 } }
     let from = monday?
     if edge >= 0 { return .Some(Answer { text: day_text(from + edge, m), note: from_today(from + edge, m) }) }
-    let on = civil(from + 6)
-    .Some(Answer { text: "${short_day(from, m)} to ${short_day(from + 6, m)}", note: "${on.year} · ${if from <= today && today <= from + 6 { "This week" } else { from_today(from, m) }}" })
+    .Some(Answer { text: "${short_day(from, m)} to ${short_day(from + 6, m)}", note: "$y · ${if from <= today && today <= from + 6 { "This week" } else { from_today(from, m) }}" })
 }
 
 /// The Monday of week `n`, or `None` when the year has no such week.

@@ -46,7 +46,7 @@ test "sums of money by its code or its name" {
 
 test "a week by its number" {
     assert wrong_replies([("week 12 2027", "22 Mar to 28 Mar | 2027 · In 82 days"), ("week 12", "22 Mar to 28 Mar | 2027 · In 82 days"), ("week 12 of 2027", "22 Mar to 28 Mar | 2027 · In 82 days"), ("start of week 12", "Monday, 22 March 2027 | In 82 days"), ("end of week 12 2027", "Sunday, 28 March 2027 | In 88 days")
-        ("week 53", "28 Dec to 3 Jan | 2027 · This week"), ("week 53 2027", "none"), ("week 1 2027", "4 Jan to 10 Jan | 2027 · In 5 days"), ("week 54", "none"), ("week 0", "none"), ("week number", "Week 53 | 28 Dec to 3 Jan")]) == ""
+        ("week 53", "28 Dec to 3 Jan | 2026 · This week"), ("week 53 2026", "28 Dec to 3 Jan | 2026 · This week"), ("week 52", "27 Dec to 2 Jan | 2027 · In 362 days"), ("week 1", "4 Jan to 10 Jan | 2027 · In 5 days"), ("week 53 2027", "none"), ("week 1 2027", "4 Jan to 10 Jan | 2027 · In 5 days"), ("week 54", "none"), ("week 0", "none"), ("week number", "Week 53 | 28 Dec to 3 Jan")]) == ""
     assert answer("week 12", in_bucharest()) is .None
 }
 
