@@ -540,3 +540,14 @@ test "a question goes with its row and does not come back by itself" {
     update(mut s, .ClipboardCaptured { text: "again", from: "" })
     assert !form(s).contains("Clear all clipboard history?") && form(s).contains("Clear")
 }
+
+test "opening the editor leaves no question behind it" {
+    let s = State { os: .Linux, own_dir: "/own" }
+    s.pane.open = true
+    s.pane.page = .Search
+    s.habits = [Habit { key: "app:a", heat: 1.0, at: 1 }]
+    update(mut s, .Pane(.Dangerous(.ResetRanking)))
+    assert s.pane.sure == .Some(.ResetRanking)
+    update(mut s, .Pane(.Write { msg: .Open("/own/commands.tsv"), cell: 0.0 }))
+    assert s.pane.editor.open() && s.pane.sure is .None
+}
