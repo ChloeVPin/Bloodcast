@@ -11,10 +11,10 @@ pub fn app_art(item: ResultItem) -> ArtSpec { ArtSpec { kind: .File, name: item.
 
 /// The apps by name with the favorites before them, or those that fit what is typed, or what comes near when none does.
 pub fn list_apps(mut out: Vec<ResultItem>, s: State, mut f: Search) {
-    add_apps(mut out, s, f)
+    add_apps(mut out, s, f, true)
     if out.len() == 0u64 && f.q.len() > 0u64 {
         f.guess = true
-        add_apps(mut out, s, f)
+        add_apps(mut out, s, f, true)
     }
     out.retain(|r| !s.hidden.contains(r.key))
     if f.q.len() > 0u64 {

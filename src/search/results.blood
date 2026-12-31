@@ -229,7 +229,7 @@ struct Search {
     heats: Map<str, f64>
     /// Nothing matched as typed: look for names that differ by one letter.
     guess: bool = false
-    /// The user's own short names, by the key of what they stand for.
+    /// The user's own short names that begin with it, by the key of what they stand for.
     aliases: Map<str, str>
     /// The key of what these words stood for before, see learned.blood.
     learned: str = ""
@@ -249,7 +249,10 @@ priv fn ready(typed: str) -> str {
 priv fn search_for(s: State, query: str) -> Search {
     let f = Search { q: ready(query), heats: Map.new<str, f64>(), aliases: Map.new<str, str>() }
     for h in s.habits { f.heats.insert(h.key.clone(), h.heat_at(s.now)) }
-    for b in s.bindings { if b.alias.len() > 0u64 { f.aliases.insert(b.target.clone(), ready(b.alias)) } }
+    for b in s.bindings {
+        let alias = ready(b.alias)
+        if alias.len() > 0u64 && find_ci(f.q, alias, 0u64) == .Some(0u64) { f.aliases.insert(b.target.clone(), alias.clone()) }
+    }
     f.learned = learned_key(s, f.q)
     f
 }
@@ -257,9 +260,8 @@ priv fn search_for(s: State, query: str) -> Search {
 /// How well the alias of `key` fits: in full, or as far as it is typed, like the start of a name.
 priv fn alias_score(f: Search, key: str) -> i64 {
     if f.guess || f.aliases.len() == 0u64 { return -1 }
-    let alias = f.aliases.lookup_str(key) ?? ""
-    if eq_ci(alias, f.q) { return ALIAS_SCORE }
-    if find_ci(f.q, alias, 0u64) == .Some(0u64) { score_plain(f.q, alias) } else { -1 }
+    let .Some(alias) = f.aliases.lookup_str(key) else { return -1 }
+    if eq_ci(alias, f.q) { ALIAS_SCORE } else { score_plain(f.q, alias) }
 }
 
 /// How well `title` fits, or `also`, which counts for less.
@@ -302,23 +304,34 @@ const WORDS_PENALTY: i64 = 300
 
 /// The best of an app's shown name, its file name and what it is for.
 priv fn app_score(f: Search, s: State, app: AppEntry) -> i64 {
-    let shown = if f.guess { guess_score(f.q, plain(app.name)) } else { std.num.max<i64>(score_plain(f.q, plain(app.name)), pinyin_score(s.pinyin, f.q, app.name)) }
+    let shown = if f.guess { guess_score(f.q, plain(app.name)) } else { std.num.max<i64>(score_name(f.q, app.name), pinyin_score(s.pinyin, f.q, app.name)) }
     if shown >= 1000 || (app.file.len() == 0u64 && app.words.len() == 0u64) { return shown }
-    let file = if app.file.len() == 0u64 { -1i64 } else if f.guess { guess_score(f.q, plain(app.file)) } else { score_plain(f.q, plain(app.file)) }
+    let file = if app.file.len() == 0u64 { -1i64 } else if f.guess { guess_score(f.q, plain(app.file)) } else { score_name(f.q, app.file) }
     // Whatever is called that comes first. Only whole words and how they begin count here.
-    let what = if app.words.len() == 0u64 || f.guess || f.q.len() < 3u64 { -1i64 } else { text_score(f.q, plain(app.words)) }
+    let what = if app.words.len() == 0u64 || f.guess || f.q.len() < 3u64 { -1i64 } else { score_words(f.q, app.words) }
     let best = if file > shown { file } else { shown }
     if what >= 700 && what - WORDS_PENALTY > best { what - WORDS_PENALTY } else { best }
 }
 
-fn add_apps(mut out: Vec<ResultItem>, s: State, f: Search) {
-    for app in s.apps {
-        let key = "app:${app.path}"
-        let .Some(score) = rank(f, app_score(f, s, app), if app.far { FAR_APP } else { 0 }, key) else { continue }
+/// The apps that fit, the best of them, or with `every` all.
+fn add_apps(mut out: Vec<ResultItem>, s: State, f: Search, every: bool) {
+    let typed = f.q.len() > 0u64
+    let wanted = if f.guess || f.aliases.len() > 0u64 { 0u64 } else { letters_in(f.q) }
+    if wanted == ALL_LETTERS { wanted = 0u64 }
+    let fits: Vec<(i64, u64, u64)> = []
+    for i in 0..s.apps.len() {
+        if (s.apps[i].letters & wanted) != wanted && s.apps[i].letters != 0u64 { continue }
+        let sc = if typed { app_score(f, s, s.apps[i]) } else { 0 }
+        if typed && sc <= 0 && f.aliases.len() == 0u64 { continue }
+        if rank(f, sc, if s.apps[i].far { FAR_APP } else { 0 }, "app:${s.apps[i].path}") is .Some(score) { fits.push((score, i, 0u64)) }
+    }
+    if typed && !every { keep_best(mut fits, MOST_FITTING) }
+    for (score, i, _) in fits {
+        let app = s.apps[i]
         let shared = app.place.len() > 0u64
         add(mut out, ResultItem {
             kind: .App, title: app.name.clone(), note: if shared { app.place.clone() } else { "" }, payload: app.path.clone()
-            action: .Open(app.path.clone()), score, key, section: "Applications", running: is_running(s.running, app.path, shared)
+            action: .Open(app.path.clone()), score, key: "app:${app.path}", section: "Applications", running: is_running(s.running, app.path, shared)
         })
     }
 }
@@ -607,14 +620,14 @@ priv fn add_pages(mut out: Vec<ResultItem>, s: State, name: str) {
 priv fn add_named_apps(mut out: Vec<ResultItem>, s: State, name: str) {
     if name.len() == 0u64 { return }
     let apps: Vec<ResultItem> = []
-    add_apps(mut apps, s, search_for(s, name))
+    add_apps(mut apps, s, search_for(s, name), false)
     if !apps.any(|r| r.score >= MEANT - 25) {
         let parts = names_in_list(name)
         if parts.len() > 1u64 {
             apps = []
             for p in parts {
                 let one: Vec<ResultItem> = []
-                add_apps(mut one, s, search_for(s, p))
+                add_apps(mut one, s, search_for(s, p), false)
                 for r in one { if r.score >= MEANT - 25 { apps.push(r.clone()) } }
             }
         }
@@ -705,7 +718,7 @@ priv fn add_folders(mut out: Vec<ResultItem>, s: State, f: Search) {
 
 /// Everything that the search covers, or with `every` also what it leaves out in the settings.
 priv fn add_all(mut out: Vec<ResultItem>, s: State, f: Search, every: bool) {
-    add_apps(mut out, s, f)
+    add_apps(mut out, s, f, every)
     if every || s.prefs.commands {
         add_commands(mut out, s, f)
         add_scripts(mut out, s, f)

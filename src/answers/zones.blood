@@ -110,12 +110,23 @@ priv fn fixed_zone(name: str, sure: bool) -> Option<Place> {
 pub fn find_place(name: str, sure: bool) -> Option<Place> {
     if name.len() < 2u64 { return .None }
     if fixed_zone(name, sure) is .Some(p) { return .Some(p) }
-    let from: u64 = 0
-    while find_ci(name, ZONES, from) is .Some(at) {
-        from = at + 1u64
-        let end = at + name.len()
-        if at == 0u64 || !is_edge(ZONES.byte(at - 1u64)) || (end < ZONES.len() && !is_edge(ZONES.byte(end))) { continue }
+    let id = name.replace(" ", "_")
+    let first = ascii_lower(name.byte(0u64))
+    let id_first = ascii_lower(id.byte(0u64))
+    // A zone of that name counts when no place has it.
+    let zone: Option<Place> = .None
+    for at in 1..ZONES.len() {
+        let b = ascii_lower(ZONES.byte(at))
+        if b != first && b != id_first { continue }
         let start = at
+        if b == id_first && ZONES.byte(at - 1u64) == 47u8 && zone is .None && continues(id, 0u64, ZONES, at) {
+            let end = at + id.len()
+            if end >= ZONES.len() || (ZONES.byte(end) != 124u8 && ZONES.byte(end) != 32u8) { continue }
+            while start > 0u64 && ZONES.byte(start - 1u64) != 124u8 && ZONES.byte(start - 1u64) != 32u8 { start -= 1 }
+            if ZONES.byte(start) != 126u8 { zone = .Some(Place { name: ZONES[at..end].replace("_", " "), zone: zone_of(line_at(at)) }) }
+            continue
+        }
+        if b != first || !is_edge(ZONES.byte(at - 1u64)) || !continues(name, 0u64, ZONES, at) || (at + name.len() < ZONES.len() && !is_edge(ZONES.byte(at + name.len()))) { continue }
         while ZONES.byte(start - 1u64) != 44u8 && ZONES.byte(start - 1u64) != 124u8 { start -= 1 }
         let ordinary = ZONES.byte(start) == 42u8
         if ordinary && !sure { continue }
@@ -124,18 +135,7 @@ pub fn find_place(name: str, sure: bool) -> Option<Place> {
         while stop < ZONES.len() && !is_edge(ZONES.byte(stop)) { stop += 1 }
         return .Some(Place { name: ZONES[start..stop].clone(), zone: zone_of(line_at(at)) })
     }
-    let id = name.replace(" ", "_")
-    from = 0
-    while find_ci(id, ZONES, from) is .Some(at) {
-        from = at + 1u64
-        let end = at + id.len()
-        if at == 0u64 || ZONES.byte(at - 1u64) != 47u8 || end >= ZONES.len() || (ZONES.byte(end) != 124u8 && ZONES.byte(end) != 32u8) { continue }
-        let start = at
-        while start > 0u64 && ZONES.byte(start - 1u64) != 124u8 && ZONES.byte(start - 1u64) != 32u8 { start -= 1 }
-        if ZONES.byte(start) == 126u8 { continue }
-        return .Some(Place { name: ZONES[at..end].replace("_", " "), zone: zone_of(line_at(at)) })
-    }
-    .None
+    zone
 }
 
 /// Where the user is. Without a known zone, clocks are taken to stay as far from UTC as they are now.

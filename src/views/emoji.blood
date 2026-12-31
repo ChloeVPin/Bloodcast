@@ -170,7 +170,17 @@ pub fn has_emoji(typed: str, names: str) -> bool {
         for line in names.lines() { if words.all(|w| line.replace("\t", " ").replace("：", " ").split(" ").any(|x| eq_ci(x, w))) { return true } }
         return false
     }
-    for line in EMOJI_DATA.lines() { if words.all(|w| word_fit(w, line, false) == 2u64) { return true } }
+    // Only the lines that have the longest of them, which are the fewest.
+    let longest = words[0].clone()
+    for w in words { if w.len() > longest.len() { longest = w.clone() } }
+    let from: u64 = 0
+    while find_ci(longest, EMOJI_DATA, from) is .Some(at) {
+        let start = at
+        while start > 0u64 && EMOJI_DATA.byte(start - 1u64) != 10u8 { start -= 1 }
+        from = at
+        while from < EMOJI_DATA.len() && EMOJI_DATA.byte(from) != 10u8 { from += 1 }
+        if words.all(|w| word_fit(w, EMOJI_DATA[start..from], false) == 2u64) { return true }
+    }
     false
 }
 

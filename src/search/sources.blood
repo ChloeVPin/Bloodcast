@@ -15,6 +15,13 @@ pub struct AppEntry {
     pub link: bool = false
     /// It is outside the folders for apps, see far_apps.blood.
     pub far: bool = false
+    /// `letters_in` all that it is found by, or 0 until `note_letters` was here.
+    pub letters: u64 = 0
+}
+
+/// Note which letters each of `apps` has, so that the search passes over most of thousands.
+pub fn note_letters(mut apps: Vec<AppEntry>) {
+    for a in mut apps { a.letters = letters_in(plain(a.name)) | letters_in(plain(a.file)) | letters_in(plain(a.words)) }
 }
 
 pub struct CommandEntry {

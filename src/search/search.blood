@@ -14,6 +14,12 @@ pub fn ascii_lower(b: u8) -> u8 {
 
 pub const ALL_LETTERS: u64 = 0xFFFFFFFFFFFFFFFF
 
+/// The letters of `q`, one bit for each, that are not among those of a text. Such a text can't fit it, however it is looked at.
+priv fn missing(q: str, there: u64) -> u64 {
+    let wanted = letters_in(q)
+    if wanted == ALL_LETTERS { 0u64 } else { wanted & (there ^ ALL_LETTERS) }
+}
+
 /// Which letters and digits `text` has, one bit for each. All bits when it has others, for they can be found in more than one way. A
 /// text that lacks one of those of what is typed can't fit it, and this says so without looking for it.
 pub fn letters_in(text: str) -> u64 {
@@ -149,17 +155,8 @@ pub fn find_ci(needle: str, hay: str, from: u64) -> Option<u64> {
         if from <= n { return .Some(from) } else { return .None }
     }
     if from > n || m > n - from { return .None }
-    let last = n - m
-    let i = from
-    while i <= last {
-        let j: u64 = 0
-        while j < m {
-            if ascii_lower(hay.byte(i + j)) != ascii_lower(needle.byte(j)) { break }
-            j += 1
-        }
-        if j == m { return .Some(i) }
-        i += 1
-    }
+    let first = ascii_lower(needle.byte(0u64))
+    for i in from..n - m + 1u64 { if ascii_lower(hay.byte(i)) == first && continues(needle, 1u64, hay, i + 1u64) { return .Some(i) } }
     .None
 }
 
@@ -225,6 +222,7 @@ priv fn subseq_from(q: str, text: str, from: u64, ahead: bool) -> i64 {
 
 /// Score a match of every word in `q` on its own, in any order, or `-1`.
 priv fn words_score(q: str, text: str) -> i64 {
+    if !q.contains(" ") { return -1 }
     let words: u64 = 0
     for raw in q.split(" ") {
         let word = raw.trim()
@@ -261,8 +259,15 @@ priv fn is_ascii(text: str) -> bool {
     true
 }
 
+/// How well `q`, which is `plain`, matches `name`. Nearly all names are plain too, and are not copied for it.
+pub fn score_name(q: str, name: str) -> i64 { if is_ascii(name) { score_plain(q, name) } else { score_plain(q, plain(name)) } }
+
+/// The same for a longer text, see `text_score`.
+pub fn score_words(q: str, text: str) -> i64 { if is_ascii(text) { text_score(q, text) } else { text_score(q, plain(text)) } }
+
 /// Score how well `q` matches `text`, both `plain` already. `-1` means no match.
 pub fn score_plain(q: str, text: str) -> i64 {
+    if q.len() > 1u64 && missing(q, letters_in(text)) != 0u64 { return -1 }
     let whole = text_score(q, text)
     if whole >= 800 { return whole }
     let initials = initials_score(q, text)
@@ -301,7 +306,7 @@ pub fn text_score(q: str, text: str) -> i64 {
 }
 
 /// Whether all of `q` from `qi` on stands in `text` from `ti` on, ignoring ASCII case.
-priv fn continues(q: str, qi: u64, text: str, ti: u64) -> bool {
+pub fn continues(q: str, qi: u64, text: str, ti: u64) -> bool {
     if qi > q.len() || ti > text.len() || q.len() - qi > text.len() - ti { return false }
     for i in 0..q.len() - qi { if ascii_lower(q.byte(qi + i)) != ascii_lower(text.byte(ti + i)) { return false } }
     true
@@ -326,6 +331,9 @@ priv const GUESS_FROM: u64 = 5
 /// Score a word of `text` that `q` misses by one letter, or `-1`. Both are `plain` already.
 pub fn guess_score(q: str, text: str) -> i64 {
     if q.len() < GUESS_FROM || (!is_ascii(q) && (has_chinese(q) || std.text.char_count(q) < GUESS_FROM)) { return -1 }
+    // More than one letter that is not there at all.
+    let gone = missing(q, letters_in(text))
+    if gone & (gone - std.num.min<u64>(gone, 1u64)) != 0u64 { return -1 }
     for at in 0..text.len() {
         if is_boundary(text, at) && nearly_starts(q, text, at) { return 300 - (if at > 40u64 { 40 } else { at.to_i64() }) }
     }
@@ -347,10 +355,10 @@ pub fn best_score(query: str, title: str, subtitle: str) -> i64 {
     best_ready(plain(query.trim()), title, subtitle)
 }
 
-/// The same for a query that is `plain` already. Nearly all names are, too, and are not copied for it.
+/// The same for a query that is `plain` already.
 pub fn best_ready(q: str, title: str, subtitle: str) -> i64 {
-    let a = if is_ascii(title) { score_plain(q, title) } else { score_plain(q, plain(title)) }
-    let b = if is_ascii(subtitle) { text_score(q, subtitle) } else { text_score(q, plain(subtitle)) }
-    if a <= 0 && b <= 0 && q.contains(" ") { b = words_score(q, plain("$title $subtitle")) }
+    let a = score_name(q, title)
+    let b = score_words(q, subtitle)
+    if a <= 0 && b <= 0 && q.contains(" ") && missing(q, letters_in(title) | letters_in(subtitle)) == 0u64 { b = words_score(q, plain("$title $subtitle")) }
     if b > 0 && b - 240 > a { b - 240 } else { a }
 }

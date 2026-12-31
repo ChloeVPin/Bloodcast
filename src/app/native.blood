@@ -445,7 +445,7 @@ fn poll_around(mut s: State) needs { Native } {
 /// Give freshly scanned `apps` the names that macOS shows. Those in `known` keep theirs, which saves asking.
 fn show_names(mut apps: Vec<AppEntry>, known: Vec<AppEntry>, home: str) needs { Native } {
     // On Linux they are in the files the apps were found by.
-    if this_os() is .Linux { return }
+    if this_os() is .Linux { return note_letters(mut apps) }
     let old: Map<str, str> = Map.new<str, str>()
     for a in known { old.insert(a.path.clone(), a.name.clone()) }
     let shown: Vec<str> = []
@@ -454,6 +454,7 @@ fn show_names(mut apps: Vec<AppEntry>, known: Vec<AppEntry>, home: str) needs { 
         shown.push(if name.len() > 0u64 { name } else { text_from(512u64) { mut out => Native.app_name(a.path, mut out) } })
     }
     take_names(mut apps, shown, home)
+    note_letters(mut apps)
 }
 
 /// The app's version, or `""` when it runs outside its bundle.

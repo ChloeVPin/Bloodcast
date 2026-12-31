@@ -158,6 +158,71 @@ test "an app used every day comes before one that was never opened, wherever in 
     for heat in [1.0f64, 5.0, 50.0, 1.0e6] { assert 750 + habit_lift(750, heat) < score("sleep", "Sleep") - 30 }
 }
 
+test "thousands of apps with odd names find the same rows with noted letters and with every app looked at" {
+    let names: Vec<str> = ["Café Racer", "WhatsApp", "微信", "Заметки", "Zed", "1Password", "Visual Studio Code", "Ångström Notes", "eBay", "iCloud Drive", "Česká Pošta", "Škoda Connect", "Photo Booth", "iPhone Mirroring", "PDF Expert", "4K Video Downloader", "Übersicht", "ﬁle Tool", "Straße App", "Æon Flux", "Œuvre Studio", "München Karte", "Zürich Plan", "São Paulo", "naïve Player", "Résumé Maker", "openVPN Connect", "WhatsApp Business", "微信读书", "支付宝", "腾讯会议", "百度网盘", "WPS Office", "钉钉", "哔哩哔哩", "QQ音乐", "网易云音乐"]
+    let first: Vec<str> = ["Amber", "Café", "Note", "Calendar", "Garden", "Photo", "Open", "WhatsApp", "München", "Zürich", "Straße", "微信", "Data", "Sync", "Pro", "Mail"]
+    let second: Vec<str> = ["Studio", "Pro", "Manager", "Player", "Editor", "Viewer", "Sync", "Lab", "Helper", "Works", "Desk", "Reader", "Vault", "Kit", "Board"]
+    for i in 0u64..2000u64 {
+        let kind = i % 5u64
+        if kind == 0u64 { names.push("${first[i % 16u64]} ${second[(i / 9u64) % 15u64]} ${i}") }
+        else if kind == 1u64 { names.push("${first[i % 16u64]}${second[(i / 7u64) % 15u64]} ${i}") }
+        else if kind == 2u64 { names.push("My ${first[i % 16u64]} ${second[(i / 5u64) % 15u64]} $i") }
+        else if kind == 3u64 { names.push("${first[i % 16u64]} ${second[(i / 3u64) % 15u64]}-$i") }
+        else { names.push("${first[i % 16u64]} ${second[(i / 13u64) % 15u64]} X$i") }
+    }
+    let apps: Vec<AppEntry> = [AppEntry { name: names[i].clone(), path: "/Applications/${names[i]}.app", file: if i % 5u64 == 0u64 { "BigFile" } else { "" }, words: if i % 4u64 == 0u64 { "Web Browser Tool" } else if i % 4u64 == 1u64 { "photo editor" } else { "" } } for i in 0..names.len()]
+    let slow = State { apps: apps.clone() }
+    let quick = State { apps: apps.clone() }
+    slow.bindings = [Binding { target: "app:/Applications/Zed.app", alias: "wxyz" }, Binding { target: "app:/Applications/Photo Booth.app", alias: "ph booth" }]
+    quick.bindings = slow.bindings.clone()
+    for i in 0..5u64 { note_use(mut slow.habits, "app:/Applications/${names[i].clone()}.app", 0) }
+    quick.habits = slow.habits.clone()
+    slow.favorites = ["app:/Applications/Zed.app"]
+    quick.favorites = slow.favorites.clone()
+    note_letters(mut quick.apps)
+    let queries: Vec<str> = ["", "a", "b", "c", "e", "f", "g", "i", "m", "n", "o", "p", "r", "s", "t", "0", "1", "4", "9", "cafe", "café", "CAFE", "whats", "whatsapp", "whats app", "微", "微信", "za", "замет", "vsc", "1p", "1password", "photo", "booth", "photo booth", "strasse", "straße", "aeon", "æon", "oeuvre", "œuvre", "munchen", "münchen", "resume", "résumé", "openvpn", "open vpn", "wxyz", "ph booth", "web browser", "editor", "bigfile", "x1", "pro 7", "amber 9", "note 77", "calendar 12", "studio", "studio pro", "pro", "sync", "mail", "münchen karte", "zurich plan", "sao paulo", "naive player", "angstrom", "skoda", "ceska", "file tool", "qq", "云音乐", "腾讯", "支付宝", "bilibili", "calender", "studoi", "wx", "cafe racer", "racer", "am"]
+    let ascii_words: Vec<str> = ["amber", "studio", "pro", "manager", "player", "editor", "viewer", "sync", "lab", "helper", "works", "desk", "reader", "vault", "kit", "board", "photo", "booth", "calendar", "garden", "open", "whatsapp", "mail", "data"]
+    for i in 0..200u64 {
+        let a = ascii_words[i % ascii_words.len()]
+        let b = ascii_words[(i * 7u64 + 3u64) % ascii_words.len()]
+        if i % 5u64 == 0u64 { queries.push("${a[0u64..1u64]}${b[0u64..1u64]}") }
+        else if i % 5u64 == 1u64 { queries.push("${a[0u64..std.num.min<u64>(a.len(), 1u64 + i % 4u64)]}") }
+        else if i % 5u64 == 2u64 { queries.push("$a $b") }
+        else if i % 5u64 == 3u64 { queries.push("${a[0u64..std.num.min<u64>(a.len(), 2u64 + i % 3u64)]}${b[0u64..std.num.min<u64>(b.len(), 1u64 + i % 2u64)]}") }
+        else { queries.push("${std.text.upper(a)} ${b[0u64..std.num.min<u64>(b.len(), 1u64 + i % 3u64)]}") }
+    }
+    for q in queries {
+        update(mut slow, .SetQuery(q.clone()))
+        update(mut quick, .SetQuery(q.clone()))
+        let before: Vec<str> = ["${r.kind}|${r.title}|${r.note}|${r.payload}|${r.score}|${r.key}|${r.section}|${r.source}|${r.order}|${r.running}" for r in slow.results]
+        let after: Vec<str> = ["${r.kind}|${r.title}|${r.note}|${r.payload}|${r.score}|${r.key}|${r.section}|${r.source}|${r.order}|${r.running}" for r in quick.results]
+        assert before == after
+    }
+    // The first letters go before those inside a word, however late the app stands in the list.
+    slow.apps.push(AppEntry { name: "Garden", path: "last" })
+    update(mut slow, .SetQuery("garden"))
+    assert slow.results[0].title == "Garden"
+    // Only the best hundred apps are rows when more fit.
+    let many = State { apps: [AppEntry { name: "Note ${i}", path: "/Applications/Note ${i}.app" } for i in 0..500u64] }
+    note_letters(mut many.apps)
+    update(mut many, .SetQuery("note"))
+    let found: u64 = 0
+    for r in many.results { if r.kind is .App { found += 1u64 } }
+    assert found == 100u64 && many.results[0].title == "Note 0"
+}
+
+test "names and longer texts are scored as their plain forms" {
+    let names: Vec<str> = ["Café Racer", "WhatsApp", "微信", "Заметки", "Straße App", "Æon Flux", "Œuvre Studio", "München Karte", "ﬁle Tool", "1Password", "Visual Studio Code"]
+    let queries: Vec<str> = ["cafe", "CAFE", "whats", "微", "замет", "strasse", "aeon", "oeuvre", "munchen", "file", "vsc", "1p", "rac", "café", "what's"]
+    for q in queries {
+        let qp = plain(q)
+        for name in names {
+            assert score_name(qp, name) == score_plain(qp, plain(name))
+            assert score_words(qp, "$name Tool") == text_score(qp, plain("$name Tool"))
+        }
+    }
+}
+
 test "a capital after a digit starts a word" {
     assert score("password", "1Password") > 700 && score("tag", "Mp3Tag") > 700 && score("ord", "1Password") < 600
 }

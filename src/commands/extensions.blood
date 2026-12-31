@@ -8,7 +8,7 @@ pub const EXTENSION_KEY: str = "ext:"
 /// As many as anybody could want, so that a folder of something else is not read for ever.
 priv const MOST_EXTENSIONS: u64 = 10000
 /// So many commands of extensions fit what is typed at most, the best of them. The empty search lists more.
-priv const MOST_FITTING: u64 = 100
+pub const MOST_FITTING: u64 = 100
 priv const MOST_LISTED: u64 = 500
 /// No score is higher, apart from an alias.
 priv const SCORES: u64 = 2048
@@ -523,7 +523,7 @@ priv fn score_place(score: i64) -> u64 { std.num.min<u64>(std.num.max<i64>(score
 
 /// Keep the `most` with the highest score, in their order. Counting how many have each score is enough for that, and much faster than
 /// to sort thousands at every letter.
-priv fn keep_best(mut fits: Vec<(i64, u64, u64)>, most: u64) {
+pub fn keep_best(mut fits: Vec<(i64, u64, u64)>, most: u64) {
     if fits.len() <= most { return }
     let count: Vec<u64> = [0u64 for _ in 0..SCORES]
     for x in fits { count[score_place(x.0)] += 1u64 }
