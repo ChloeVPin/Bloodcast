@@ -98,6 +98,14 @@ priv fn hour_and(hour: i64, more: i64) -> str {
     "$before:${two(60 + more)}"
 }
 
+/// The am or pm written against a number: 7am. Apart from it, `am` is a German word.
+priv fn Spoken.english_half(mut q: Spoken) -> Option<str> {
+    let half = q.next(0u64)
+    if !(half == "am" || half == "pm") || q.between[q.at].len() > 0u64 { return .None }
+    q.at += 1
+    .Some(half)
+}
+
 /// Read a time of day: um halb acht, à 7h30, a las 9 menos cuarto. A number alone is one only when `bare`.
 pub fn Spoken.clock(mut q: Spoken, s: Speech, bare: bool) -> Option<str> {
     let start = q.at
@@ -137,11 +145,13 @@ pub fn Spoken.clock(mut q: Spoken, s: Speech, bare: bool) -> Option<str> {
     let parts = word.split(":")
     if parts.len() == 2u64 && parts[1u64].len() == 2u64 && all_digits(parts[0u64]) && all_digits(parts[1u64]) && (plain_number(parts[0u64]) ?? 99) <= 24 && (plain_number(parts[1u64]) ?? 99) < 60 && (led || bare || q.next(0u64).contains(":")) {
         q.at += 1
+        if q.english_half() is .Some(half) { return .Some("$word$half") }
         let _ = q.takes(s, "oclock")
         return .Some(word)
     }
     if q.number(s) is .Some(h) {
         let hour = plain_number(h) ?? 99
+        if hour <= 24 { if q.english_half() is .Some(half) { return .Some("$h$half") } }
         let named = q.takes(s, "oclock")
         if hour <= 24 && h.len() <= 2u64 && (led || bare || named) {
             let said = q.at

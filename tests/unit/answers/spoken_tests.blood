@@ -717,6 +717,28 @@ test "the languages of the system are read too, after the one that is on" {
     for q in ["gift", "art", "open mail", "10 km to mi", "tag"] { assert as_asked(s, q) == q }
 }
 
+test "English alarms and colors keep their meaning beside other languages" {
+    let m = Moment { now: 1798468920, offset: -18000, zone: "America/New_York" }
+    for lang in ["de", "fr", "es", "ro"] {
+        let s = State { tongue: Tongue { also: [lang.clone()] }, now: m.now, utc_offset: m.offset, zone: m.zone.clone() }
+        learn_speeches(mut s)
+        assert as_asked(s, "#c8152f") == "#c8152f" && as_asked(s, "#c8152f to hsl") == "#c8152f to hsl"
+        let want = asked_alarms("alarm 7am", m)
+        let got = asked_alarms(as_asked(s, "alarm 7am"), m)
+        assert got.len() == want.len() && got[0u64].ends == want[0u64].ends && got[0u64].name == want[0u64].name
+        let days = asked_again("alarm 7:30 weekly", m) ?? []
+        let also = asked_again(as_asked(s, "alarm 7:30 weekly"), m) ?? []
+        assert also.len() == days.len() && also[0u64].days == days[0u64].days && also[0u64].at == days[0u64].at && also[0u64].name == days[0u64].name
+        let week = asked_again("alarm 7:30 weekdays", m) ?? []
+        let same = asked_again(as_asked(s, "alarm 7:30 weekdays"), m) ?? []
+        assert same.len() == week.len() && same[0u64].days == week[0u64].days && same[0u64].name == week[0u64].name
+    }
+    let de = State { tongue: Tongue { code: "de" } }
+    learn_speeches(mut de)
+    assert as_asked(de, "#c8152f") == "#c8152f" && as_asked(de, "alarm 7am") == "alarm at 7am"
+    assert as_asked(de, "alarm 7:30pm") == "alarm at 7:30pm" && as_asked(de, "Wecker um 7 am Montag") == "alarm monday at 7"
+}
+
 test "an English currency question stays itself beside French" {
     let s = State { tongue: Tongue { also: ["fr"] }, now: 1798468920, utc_offset: -18000, zone: "America/New_York" }
     learn_speeches(mut s)
