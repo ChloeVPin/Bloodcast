@@ -148,6 +148,12 @@ static void check_lock(const char *self_path, const char *naughty, NSString *all
     check("what follows a recipe gets out of nothing either", [start(0, @[], tries, "yes") isEqual:fine]);
     [files removeItemAtPath:recipe error:nil];
     [files moveItemAtPath:runner toPath:run error:nil];
+    NSString *real_run = [g_folder stringByAppendingPathComponent:@"run.real"];
+    [files moveItemAtPath:run toPath:real_run error:nil];
+    symlink("/usr/bin/true", run.fileSystemRepresentation);
+    check("nor one whose program is a link", [start(0, @[], tries, "yes") isEqual:@"did not start"]);
+    [files removeItemAtPath:run error:nil];
+    [files moveItemAtPath:real_run toPath:run error:nil];
 }
 
 static void check_talk(NSString *home, NSString *own) {

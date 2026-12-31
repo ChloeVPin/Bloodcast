@@ -412,7 +412,8 @@ static NSString *real(NSString *path) {
 static NSString *program_of(NSString *folder) {
     NSString *own = [folder stringByAppendingPathComponent:@"run"];
     struct stat st;
-    if (!lstat(own.fileSystemRepresentation, &st) || lstat([folder stringByAppendingPathComponent:@"recipe.txt"].fileSystemRepresentation, &st) || !S_ISREG(st.st_mode)) return own;
+    if (!lstat(own.fileSystemRepresentation, &st)) return S_ISREG(st.st_mode) ? own : nil;
+    if (lstat([folder stringByAppendingPathComponent:@"recipe.txt"].fileSystemRepresentation, &st) || !S_ISREG(st.st_mode)) return nil;
     return real([NSBundle.mainBundle.executablePath.stringByDeletingLastPathComponent stringByAppendingPathComponent:@"recipe"]);
 }
 
@@ -521,6 +522,7 @@ uint64_t bloodcast_talk_start(uint64_t talk, const uint8_t *more, size_t more_le
     struct stat st;
     if (lstat(kept.fileSystemRepresentation, &st) || !S_ISDIR(st.st_mode)) return 0;
     NSString *program = program_of(folder), *own = real([p[0] stringByDeletingLastPathComponent].stringByDeletingLastPathComponent);
+    if (!program) return 0;
     NSString *rules = rules_for(own, program, folder, kept, parts_of(more, more_len));
     const char *argv[20] = { "sandbox-exec", "-p", rules.UTF8String, program.fileSystemRepresentation };
     int n = 4;
