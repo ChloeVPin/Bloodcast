@@ -1179,7 +1179,7 @@ fn select(mut s: State, item: ResultItem) -> bool {
 /// list it stays at the top, unless a menu is open for that row.
 pub fn rebuild_around(mut s: State) {
     // What runs changes places by itself, and nobody should stop what just came to the top.
-    let held: Option<ResultItem> = if s.sel == 0u64 && !s.menu.open && !(s.mode is .Processes | .Extension) { .None } else { s.results.get_cloned(s.sel) }
+    let held: Option<ResultItem> = if s.sel == 0u64 && !s.went && !s.menu.open && !(s.mode is .Processes | .Extension) { .None } else { s.results.get_cloned(s.sel) }
     let seen = selection_in_view(s)
     rebuild(mut s)
     let .Some(item) = held else { return }
@@ -1543,6 +1543,7 @@ pub fn update(mut s: State, move msg: Msg) {
                 s.menu.typed = ""
                 return
             }
+            s.went = true
             s.sel = end
             s.status = ""
             reveal_selection(mut s)
@@ -1574,7 +1575,7 @@ pub fn update(mut s: State, move msg: Msg) {
         }
         .ActivateSelected => {
             let at = s.menu.sel
-            if menu { pick(mut s, at) } else { press_return(mut s) }
+            if menu { pick(mut s, at) } else if !holds_return(mut s) { press_return(mut s) }
         }
         .SecondAction => {
             if !leave_menu(mut s) || hands_over(mut s) { return }
@@ -1797,6 +1798,7 @@ pub fn reset_after_hide(mut s: State) {
     remember_search(mut s, false)
     note_given_up(mut s, s.query.clone(), "")
     s.unsure = false
+    s.look.holds = false
     s.later = []
     s.query = ""
     s.mode = .All

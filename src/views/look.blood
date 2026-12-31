@@ -2,8 +2,10 @@
 /// `native/mac/files_mac.m`.
 namespace bloodcast
 
-/// The search over everything looks for files from this many characters on: fewer are in nearly every name.
-const MIN_FILE_QUERY: u64 = 3
+/// The search over everything looks for files from this many characters on. Fewer than `MANY_NAMES` are in nearly every name, so
+/// they have to be all of it.
+const MIN_FILE_QUERY: u64 = 2
+priv const MANY_NAMES: u64 = 3
 
 pub struct Found {
     pub path: str
@@ -22,6 +24,11 @@ pub struct Look {
     /// The request that was made last, and whether its answer is still to come.
     pub asked: str = ""
     pub waiting: bool = false
+    /// Return waits for it, and since when.
+    pub holds: bool = false
+    pub held_at: u64 = 0
+    /// It has waited long enough.
+    pub waited: bool = false
     pub found: Vec<Found> = []
     /// The path that is typed, and the same when there is something.
     pub path: str = ""
@@ -120,13 +127,62 @@ pub fn take_found(mut s: State, text: str) {
     for i in 1..lines.len() { if parse_found(lines[i]) is .Some(f) { s.look.found.push(f) } }
     rebuild_around(mut s)
     s.dirty = true
+    let_return_go(mut s)
+}
+
+/// How long Return waits for a file that may be called what is typed.
+priv const RETURN_WAITS_NS: u64 = 400000000
+
+/// Whether Return would search the web for what may turn out to be a file. It then waits for the answer.
+fn holds_return(mut s: State) -> bool {
+    let coming = s.look.waiting || (s.look.asked.len() > 0u64 && s.look.asked != wanted_files(s))
+    if !coming || s.look.waited || s.went || s.sel > 0u64 || !(s.mode is .All | .Files) { return false }
+    if s.results.get_view(0u64) is .Some(first) { if s.mode is .Files || !(first.kind is .Fallback || in_doubt(first)) { return false } } else if s.mode is .All { return false }
+    s.look.holds = true
+    s.look.held_at = 0
+    s.later.push(.ActivateSelected)
+    true
+}
+
+priv fn let_return_go(mut s: State) {
+    if !s.look.holds { return }
+    s.look.holds = false
+    s.look.waited = true
+    go_on(mut s)
+    s.look.waited = false
+}
+
+/// Files that take too long hold nothing up.
+pub fn mind_return(mut s: State, now: u64) {
+    if !s.look.holds { return }
+    if s.look.held_at == 0u64 { s.look.held_at = now }
+    if now - s.look.held_at >= RETURN_WAITS_NS { let_return_go(mut s) }
 }
 
 /// Whether every word of `q`, which is plain already, is in `name`.
-priv fn has_words(q: str, name: str) -> bool {
+fn has_words(q: str, name: str) -> bool {
     let n = plain(name)
     for w in q.split(" ") { if w.len() > 0u64 && find_ci(w, n, 0u64) is .None { return false } }
     true
+}
+
+/// `text` with one space for all signs between its words.
+priv fn spaced(text: str) -> str {
+    let out = ""
+    for c in plain(text).chars() {
+        let sign = c < 128u32 && !((c >= 48u32 && c <= 57u32) || (c >= 65u32 && c <= 90u32) || (c >= 97u32 && c <= 122u32))
+        if !sign { std.text.push_scalar(mut out, c) } else if out.len() > 0u64 && !out.ends_with(" ") { out.push(" ") }
+    }
+    out.trim()
+}
+
+/// Whether `q` is all of the name of a file, with its ending or without.
+fn is_named(q: str, name: str) -> bool {
+    let want = spaced(q)
+    if want.len() == 0u64 { return false }
+    if eq_ci(spaced(name), want) { return true }
+    let parts = name.split(".")
+    parts.len() > 1u64 && eq_ci(spaced(name[0u64..name.len() - parts[parts.len() - 1u64].len()]), want)
 }
 
 /// A name that macOS gave a screenshot says no more than when it was taken.
@@ -162,6 +218,7 @@ pub fn add_files(mut out: Vec<ResultItem>, s: State, q: str) {
         // Whether one still says what is typed is not known before the answer.
         if early && s.mode is .Files && s.only == BY_TEXT { break }
         if !shots && early && (!has_words(q, name) || (s.mode is .Files && s.only.len() > 0u64 && f.kind != s.only)) { continue }
+        if s.mode is .All && s.only != "file" && q.len() < MANY_NAMES && !is_named(q, name) { continue }
         if s.mode is .All && out.any(|r| r.kind is .File && r.payload == f.path) { continue }
         n += 1u64
         out.push(ResultItem {

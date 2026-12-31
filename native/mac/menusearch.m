@@ -84,9 +84,21 @@ static enum { OURS, LENDING, LENT, TAKING } g_front;
 uint64_t bloodcast_menus_lent(void) { return g_front == OURS ? 0 : g_front == LENT ? 2 : 1; }
 
 static void may_activate(NSWindow *w, bool may) {
+    if (may == !(w.styleMask & NSWindowStyleMaskNonactivatingPanel)) return;
     NSResponder *typing = w.firstResponder;
     w.styleMask = may ? w.styleMask & ~NSWindowStyleMaskNonactivatingPanel : w.styleMask | NSWindowStyleMaskNonactivatingPanel;
     if (w.firstResponder != typing) [w makeFirstResponder:typing];
+}
+
+// macOS may refuse to bring Bloodcast to the front, as it does over its own alerts. The palette then takes the keyboard alone.
+void bloodcast_hold_keys(void) {
+    if (g_front == OURS) may_activate(bloodcast_palette_window(), true);
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 25 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+        NSWindow *w = bloodcast_palette_window();
+        if (g_front == LENDING || g_front == LENT || !w.visible || w.keyWindow || NSApp.keyWindow) return;
+        may_activate(w, false);
+        [w makeKeyAndOrderFront:nil];
+    });
 }
 
 // Makes Bloodcast the app in front again, or only forgets that it was not when the palette is gone.
@@ -98,6 +110,7 @@ static void take_front(void) {
     g_front = TAKING;
     [NSApp activateIgnoringOtherApps:YES];
     [w makeKeyAndOrderFront:nil];
+    bloodcast_hold_keys();
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 150 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{ if (g_front == TAKING) g_front = OURS; });
 }
 

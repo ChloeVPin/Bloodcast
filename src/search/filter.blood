@@ -40,6 +40,11 @@ pub fn widen(mut s: State) {
     s.narrow = Narrow {}
 }
 
+/// Whether a row only happens to fit, so that a file of that name is meant instead. An address may be one too: logo.ai.
+fn in_doubt(r: ResultItem) -> bool { r.score < MEANT || is_guess(r) || is_typed_link(r) }
+
+priv fn is_guess(r: ResultItem) -> bool { r.section == "Did you mean" || (r.score < MEANT && r.action is .Look { mode: .Emoji, .. }) }
+
 /// The end of a search over everything: what is offered for any words, the files, and then only the kind that was chosen.
 /// A filter goes with the words it was chosen for, and with a folder that is `walked` through.
 fn finish_search(mut s: State, mut out: Vec<ResultItem>, typed: str, q: str, walked: bool) {
@@ -47,10 +52,19 @@ fn finish_search(mut s: State, mut out: Vec<ResultItem>, typed: str, q: str, wal
         widen(mut s)
         return
     }
+    let above = out.len()
+    add_files(mut out, s, q)
+    let files = [r.clone() for r in out[above..]]
+    out.truncate(above)
+    let leads = out.all(|r| in_doubt(r)) && !is_defining(typed) && files.any(|r| is_named(q, r.title) || (has_words(q, r.title) && out.all(|o| is_guess(o))))
+    if leads {
+        for r in out { files.push(r.clone()) }
+        out = files.clone()
+    }
     add_fallbacks(mut out, s, typed)
     // Last, because they come a moment later: nothing above them moves.
-    add_files(mut out, s, q)
-    // Files are searched only from the third letter on, and whoever wants one can say so before.
+    if !leads { for r in files { out.push(r.clone()) } }
+    // Files are searched only from the second letter on, and whoever wants one can say so before.
     let there: u64 = if s.prefs.files { IS_FILE } else { 0u64 }
     let found: u64 = 0
     for r in out {

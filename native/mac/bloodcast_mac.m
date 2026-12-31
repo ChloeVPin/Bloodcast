@@ -200,6 +200,7 @@ void bloodcast_arrive(void) {
     // On screen now, and not only after Bloodcast became the active app, which takes longer than all of this.
     [w orderFrontRegardless];
     [CATransaction flush];
+    bloodcast_hold_keys();
     if (first) letters_ahead();
 }
 

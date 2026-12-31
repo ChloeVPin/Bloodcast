@@ -12,7 +12,8 @@ bool bloodcast_make_way(pid_t pid);
 #define CHECK(ok, what) do { if (!(ok)) { printf("menusearch: %s (line %d)\n", what, __LINE__); exit(1); } } while (0)
 
 static pid_t g_target;
-static bool g_allowed = true, g_visible = true, g_there = true;
+static bool g_allowed = true, g_visible = true, g_there = true, g_key = true;
+static int g_taken;
 int64_t bloodcast_target(void) { return g_target; }
 uint64_t bloodcast_can_paste(void) { return g_allowed; }
 void bloodcast_tell(const uint8_t *text, size_t len) { (void)text, (void)len; }
@@ -22,6 +23,8 @@ AXError AXUIElementCopyAttributeValue(AXUIElementRef e, CFStringRef name, CFType
 @end
 @implementation Palette
 - (BOOL)isVisible { return g_visible; }
+- (BOOL)isKeyWindow { return g_key; }
+- (void)makeKeyAndOrderFront:(id)sender { (void)sender; g_taken++; g_key = g_key || self.styleMask & NSWindowStyleMaskNonactivatingPanel; }
 @end
 #include "../../native/mac/menusearch.m"
 
@@ -37,6 +40,16 @@ int main(void) {
         class_replaceMethod(NSApplication.class, NSSelectorFromString(@"yieldActivationToApplication:"), (IMP)nothing, "v@:@");
         class_replaceMethod(object_getClass(NSRunningApplication.class), @selector(runningApplicationWithProcessIdentifier:), (IMP)made_up, "@@:i");
         g_palette = [[Palette alloc] initWithContentRect:NSMakeRect(-20000, -20000, 100, 100) styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:YES];
+
+        bloodcast_hold_keys();
+        pass(0.05);
+        CHECK(ours() && g_taken == 0, "took the keyboard that it had");
+        g_key = false;
+        bloodcast_hold_keys();
+        pass(0.05);
+        CHECK(g_key, "no keyboard where macOS keeps Bloodcast from the front");
+        bloodcast_hold_keys();
+        CHECK(ours(), "never tries to come to the front again");
 
         g_target = 99999997;
         CHECK(bloodcast_menus_read() == 1 && bloodcast_menus_lent() == 1, "the app was not asked to the front");

@@ -572,6 +572,8 @@ fn add_fallbacks(mut out: Vec<ResultItem>, s: State, q: str) {
     if s.os is .Mac && meant.len() == 0u64 && is_word(q) { add(mut out, look_up) }
 }
 
+fn is_defining(q: str) -> bool { defined_word(q).len() > 0u64 }
+
 /// The word that `q` asks the meaning of: `serendipity` for `define serendipity`, or `""`.
 priv fn defined_word(q: str) -> str {
     let words: Vec<str> = [w.clone() for w in q.split(" ") if w.len() > 0u64]
@@ -696,6 +698,8 @@ priv fn link_row(typed: str) -> Option<ResultItem> {
     let to = typed_link(typed)?
     .Some(ResultItem { kind: .Bookmark, title: typed.clone(), note: if to.starts_with("mailto:") { "New email" } else { "Web address" }, payload: "globe", action: .Open(to), score: SCATTERED, section: "Results" })
 }
+
+fn is_typed_link(r: ResultItem) -> bool { r.kind is .Bookmark && r.note == "Web address" }
 
 pub fn answer_row(a: Answer, score: i64, section: str) -> ResultItem {
     ResultItem { kind: .Calculator, title: a.text.clone(), note: a.note.clone(), payload: "equals", action: .Copy(if a.copy.len() > 0u64 { a.copy.clone() } else { a.text.clone() }), score, section: section.clone() }

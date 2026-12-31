@@ -22,7 +22,7 @@ priv fn gallery() -> State {
 test "files are asked for only where they are wanted" {
     let s = State {}
     assert wanted_files(s) == ""
-    update(mut s, .SetQuery("re"))
+    update(mut s, .SetQuery("r"))
     assert wanted_files(s) == ""
     update(mut s, .SetQuery("rep\tort"))
     assert wanted_files(s) == "few\n-\nhome\n0\nrep ort"
@@ -53,7 +53,102 @@ test "found files stand last, open, and never move what is above them" {
     // The next letters drop what no longer fits at once, before the answer to them is there.
     s.look.waiting = true
     update(mut s, .SetQuery("report 2"))
-    assert s.results[s.results.len() - 1u64].title == "Report 2.pdf" && s.results.find_index(|r| r.title == "report.pdf") is .None
+    assert s.results.any(|r| r.title == "Report 2.pdf") && s.results.find_index(|r| r.title == "report.pdf") is .None
+}
+
+priv const DOTS: str = "/Users/you/Documents/Earth-Dots.dwg\tt\t100\t2000\t9:41\tToday"
+
+test "a file that is called what is typed comes before the web, unless something else is or the user went on" {
+    let s = State {}
+    update(mut s, .SetQuery("earth dots"))
+    assert s.results[0].kind is .Fallback
+    answer_with(mut s, [DOTS])
+    assert s.sel == 0u64 && s.results[0].title == "Earth-Dots.dwg" && s.results[1].section == "Look elsewhere"
+    // One that only says it somewhere stays below.
+    update(mut s, .SetQuery("blueprint"))
+    answer_with(mut s, [DOTS])
+    assert s.results[0].kind is .Fallback && s.results[s.results.len() - 1u64].kind is .File
+    for q in ["define earth", "earth"] {
+        let a = State { os: .Mac }
+        if q == "earth" { a.apps = [AppEntry { name: "Earth", path: "/Applications/Earth.app" }] }
+        update(mut a, .SetQuery(q.clone()))
+        let first = a.results[0].title.clone()
+        answer_with(mut a, [DOTS])
+        assert a.results[0].title == first && !(a.results[0].kind is .File)
+    }
+    let w = State {}
+    update(mut w, .SetQuery("earth dots"))
+    update(mut w, .Move(1))
+    update(mut w, .Move(-1))
+    answer_with(mut w, [DOTS])
+    assert w.results[w.sel].kind is .Fallback
+}
+
+/// Return is pressed before the answer about files is there.
+priv fn pressed_early() -> State {
+    let s = State {}
+    update(mut s, .SetQuery("earth dots"))
+    s.look.asked = wanted_files(s)
+    s.look.waiting = true
+    update(mut s, .ActivateSelected)
+    assert s.action is .None
+    s
+}
+
+/// The rows for `q` once the files of these names are there, and the last part of what Return opens.
+priv fn first_with(q: str, names: str) -> str {
+    let s = State { os: .Mac, apps: [AppEntry { name: "Notes", path: "/System/Applications/Notes.app" }, AppEntry { name: "Google Chrome", path: "/Applications/Google Chrome.app" }] }
+    s.prefs.system = true
+    update(mut s, .SetQuery(q.clone()))
+    answer_with(mut s, [line("/Users/you/${n}", "Today") for n in names.split("|")])
+    s.results[0].title.clone()
+}
+
+test "a file of that very name stands above what only happens to fit" {
+    let wrong = ""
+    for c in [
+        ("passport", "passport.pdf", "passport.pdf"), ("logo", "Logo", "Logo"), ("logo.ai", "logo.ai", "logo.ai"), ("earth-dots", "Earth_Dots.v2|earth dots.dwg", "Earth_Dots.v2"), ("cv", "CV.pdf", "CV.pdf")
+        ("notes", "notes.txt", "Notes"), ("chrome", "chrome.txt", "Google Chrome"), ("2+2", "2+2.txt", "4"), ("logo.ai", "old logo.ai", "logo.ai")
+    ] { if first_with(c.0, c.1) != c.2 { wrong.push("${c.0}: ${first_with(c.0, c.1)}; ") } }
+    assert wrong == ""
+    // Two letters are in many names.
+    let s = State {}
+    update(mut s, .SetQuery("cv"))
+    answer_with(mut s, [line("/Users/you/cvs.txt", "Today")])
+    assert !s.results.any(|r| r.kind is .File)
+}
+
+test "Return waits for a file before it searches the web, but not for long" {
+    let s = pressed_early()
+    answer_with(mut s, [DOTS])
+    assert s.action == Action.Open("/Users/you/Documents/Earth-Dots.dwg")
+    let none = pressed_early()
+    answer_with(mut none, [])
+    assert none.action is .Open(to) && to.starts_with("https://")
+    let late = pressed_early()
+    mind_return(mut late, 1000000000)
+    mind_return(mut late, 1300000000)
+    assert late.action is .None
+    mind_return(mut late, 1400000000)
+    assert late.action is .Open(to) && to.starts_with("https://")
+    let view = State { mode: .Files }
+    update(mut view, .SetQuery("earth"))
+    view.look.asked = wanted_files(view)
+    view.look.waiting = true
+    update(mut view, .ActivateSelected)
+    answer_with(mut view, [DOTS])
+    assert view.action == Action.Open("/Users/you/Documents/Earth-Dots.dwg")
+    let gone = pressed_early()
+    reset_after_hide(mut gone)
+    mind_return(mut gone, 1000000000)
+    mind_return(mut gone, 2000000000)
+    assert gone.action is .None
+    // An app that is found is not in doubt.
+    let app = State { apps: [AppEntry { name: "Earth Dots", path: "/Applications/Earth Dots.app" }] }
+    update(mut app, .SetQuery("earth dots"))
+    app.look.waiting = true
+    update(mut app, .ActivateSelected)
+    assert !(app.action is .None)
 }
 
 test "an answer that comes too late changes nothing, and one in time keeps the selection on its file" {
@@ -288,7 +383,7 @@ test "a long folder leaves room for the file's name, which keeps its end" {
     update(mut s, .SetQuery("report"))
     let folder = "a folder with a name that goes on and on and says far more than anyone needs to know about what is in it"
     answer_with(mut s, [line("/Users/you/one/report.pdf", "Today"), line("/Users/you/$folder/report about everything that happened in the year and what it cost, version 12.pdf", "Today")])
-    let at = s.results.len() - 1u64
+    let at = s.results.find_index(|r| r.title.ends_with("12.pdf")) ?? 0u64
     let w = shown(s)
     let title = text_at(w, list_id().index(at).child("title"))
     let note = w.rect_of(list_id().index(at).child("note")) ?? ui.Rect.zero()
@@ -414,8 +509,13 @@ test "Return never opens a file that does not fit what was typed last, before an
     assert s.results.len() == 1u64 && selected_file(s) == "/a/two.txt"
     update(mut s, .SetQuery("zebra"))
     update(mut s, .ActivateSelected)
-    assert s.action is .None
+    assert s.action is .None && s.look.holds
+    answer_with(mut s, [])
+    assert s.action is .None && s.only == BY_TEXT
+    enter(mut s, .All)
+    update(mut s, .SetMode(.Files))
     update(mut s, .SetQuery(""))
+    answer_with(mut s, [line("/a/one.jpg", "Today"), "/a/two.txt\tt\t100\t2000\t9:41\tToday"])
     update(mut s, .OpenFilter)
     update(mut s, .Pick(1u64))
     assert s.only == "t" && s.results.len() == 1u64 && selected_file(s) == "/a/two.txt"

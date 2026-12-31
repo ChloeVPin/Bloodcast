@@ -138,6 +138,8 @@ uint64_t bloodcast_spawn_told(const char *program, char *const argv[], NSData *a
 bool bloodcast_picks_color(void);
 // Whether another app is in front while the palette has the keyboard, see menusearch.m.
 uint64_t bloodcast_menus_lent(void);
+// Sees to it that the palette, which was just shown, gets the keyboard.
+void bloodcast_hold_keys(void);
 // The last press of the left button in the palette, or nil after one that opens a menu.
 NSEvent *bloodcast_last_press(void);
 // A copied picture as PNG, or nil when it is gone, keeping one, and the number that it is known by.
