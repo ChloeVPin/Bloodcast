@@ -104,9 +104,10 @@ pub fn load_favorites(mut problems: Vec<str>) -> Vec<str> needs { std.sys.Fs, st
 /// One key per line, each once.
 pub fn keys_in(text: str) -> Vec<str> {
     let out: Vec<str> = []
+    let seen: Set<str> = Set.new<str>()
     for line in text.lines() {
-        let key = line.trim()
-        if key.len() > 0u64 && !out.contains(key) { out.push(key) }
+        let key = line.trim().clone()
+        if key.len() > 0u64 && seen.insert(key.clone()) { out.push(key) }
     }
     out
 }

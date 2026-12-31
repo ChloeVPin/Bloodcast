@@ -76,3 +76,14 @@ test "what did not work is no habit" {
     not_used(mut s)
     assert heat_of(s.habits, "sys:Pick Color", 1000) == 0.0 && heat_of(s.habits, "sys:Keep Awake", 1000) > 1.9
 }
+
+test "a long list of favorites loads in a moment" {
+    provide { std.sys.Clock.Live } {
+        let text = ""
+        for i in 0..10000u64 { text.push("key$i\n") }
+        let t = std.sys.Clock.now()
+        let keys = keys_in(text)
+        let ms = (std.sys.Clock.now() - t) / 1000000u64
+        assert keys.len() == 10000u64 && ms <= 50u64
+    }
+}
