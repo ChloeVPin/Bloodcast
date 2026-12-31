@@ -310,8 +310,9 @@ void bloodcast_texts_forget(void) {
     if (reader) kill(reader, SIGTERM);
     for (size_t i = 0; i < known_count; i++) free(known[i].path), free(known[i].text);
     known_count = 0;
-    char *path = cache_path();
+    char *path = cache_path(), *half = bloodcast_format("%s.new", path);
     unlink(path);
-    free(path);
+    unlink(half);
+    free(path), free(half);
     pthread_mutex_unlock(&lock);
 }

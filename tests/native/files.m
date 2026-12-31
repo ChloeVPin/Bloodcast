@@ -483,7 +483,22 @@ static void check_own_more(void) {
     [files removeItemAtPath:root error:nil];
 }
 
-int main(void) {
+static void check_texts_cache(void) {
+    NSString *c = cache_path(), *half = [c stringByAppendingString:@".new"];
+    NSFileManager *files = NSFileManager.defaultManager;
+    [files createDirectoryAtPath:c.stringByDeletingLastPathComponent withIntermediateDirectories:YES attributes:nil error:nil];
+    [@"gone\ttext\n" writeToFile:c atomically:NO encoding:NSUTF8StringEncoding error:nil];
+    [@"half\ttext\n" writeToFile:half atomically:NO encoding:NSUTF8StringEncoding error:nil];
+    bloodcast_texts_forget();
+    if (access(c.fileSystemRepresentation, F_OK) == 0) puts("FAIL  files: the screenshot texts are still there"), g_bad = 1;
+    if (access(half.fileSystemRepresentation, F_OK) == 0) puts("FAIL  files: half a file of screenshot texts is still there"), g_bad = 1;
+    if (!g_bad) puts("ok    texts cache is forgotten");
+}
+
+int main(int argc, char **argv) {
+    if (argc > 1 && !strcmp(argv[1], "texts")) {
+        @autoreleasepool { check_texts_cache(); return g_bad; }
+    }
     if (bloodcast_reader()) return 0;
     @autoreleasepool {
         NSString *home = NSHomeDirectory();

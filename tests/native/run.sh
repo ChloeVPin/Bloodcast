@@ -85,6 +85,7 @@ build market -Wall -Wextra -Werror tests/native/market.c
 build runs $mac tests/native/runs.m
 build talk_linux -std=gnu23 -Wall -Wextra -Werror tests/native/talk_linux.c native/linux/talk.c
 build files $mac -framework QuickLookThumbnailing -framework QuickLookUI -framework UniformTypeIdentifiers -framework Vision -framework CoreServices -Wl,-undefined,dynamic_lookup tests/native/files.m
+build texts $mac -framework QuickLookThumbnailing -framework QuickLookUI -framework UniformTypeIdentifiers -framework Vision -framework CoreServices -Wl,-undefined,dynamic_lookup tests/native/files.m
 build wallpaper $mac -framework ImageIO tests/native/wallpaper.m native/mac/wallpaper.m
 build allow_place -Wall -Wextra -Werror tests/native/allow_place.c
 build converse -Wall -Wextra -Werror tests/native/converse.c
@@ -124,6 +125,8 @@ look() {
 run install tests/native/install.sh
 mkdir "$tmp/market-test"
 run market "$tmp/market" "$tmp/market-test"
+mkdir "$tmp/texts-home"
+run texts env CFFIXED_USER_HOME="$tmp/texts-home" "$tmp/texts" texts
 for one in altered files converse wallpaper windows front selected clipboard events facts menusearch fetch upload signin runs system; do run $one "$tmp/$one"; done
 told
 mkdir "$tmp/copies-test"

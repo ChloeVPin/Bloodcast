@@ -529,7 +529,9 @@ void bloodcast_texts_forget(void) {
     @synchronized (NSApp) {
         g_forgotten++;
         [g_texts removeAllObjects];
-        [NSFileManager.defaultManager removeItemAtPath:cache_path() error:nil];
+        NSString *path = cache_path();
+        [NSFileManager.defaultManager removeItemAtPath:path error:nil];
+        [NSFileManager.defaultManager removeItemAtPath:[path stringByAppendingString:@".new"] error:nil];
     }
 }
 
