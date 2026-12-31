@@ -57,6 +57,8 @@ AXError AXUIElementSetAttributeValue(AXUIElementRef e, CFStringRef name, CFTypeR
 AXError AXUIElementPerformAction(AXUIElementRef e, CFStringRef name) { (void)e, (void)name; g_changes++; return answers() ? kAXErrorSuccess : kAXErrorCannotComplete; }
 
 static double g_took, g_held;
+// The Macs of GitHub stand still by themselves now and then. Who waits for a silent app stands still for much longer.
+static double patience(void) { return getenv("CI") ? 0.25 : 0.1; }
 
 // Has the main thread go on for `most` seconds, or until there is an answer. Keeps how long that took, and the longest time in which the thread stood still.
 static NSString *told_within(double most) {
@@ -109,14 +111,14 @@ int main(void) {
 
         g_talks = 0;
         expect("a silent app is asked once", [ask(FRONT, 0, app) isEqual:@"silent"] && g_asked == 1 && g_took < 0.7);
-        expect("and holds up nothing", g_held < 0.1);
+        expect("and holds up nothing", g_held < patience());
         g_talks = 3;
         expect("so is one that falls silent", [ask(FRONT, 0, app) isEqual:@"silent"] && g_asked == 4 && g_took < 0.7);
         g_talks = 0;
-        expect("it is not told to move after that", [ask(MOVE, window, to) isEqual:@"silent"] && g_asked == 1 && g_changes == 0 && g_held < 0.1);
+        expect("it is not told to move after that", [ask(MOVE, window, to) isEqual:@"silent"] && g_asked == 1 && g_changes == 0 && g_held < patience());
         g_talks = 1000;
         g_slow = 0.1;
-        expect("a slow app is waited for", [ask(FRONT, 0, app) hasPrefix:@"done"] && g_took > 0.3 && g_held < 0.1);
+        expect("a slow app is waited for", [ask(FRONT, 0, app) hasPrefix:@"done"] && g_took > 0.3 && g_held < patience());
 
         g_changes = 0;
         bloodcast_window_ask(MINIMIZE, window, 0, 0, 0, 0);

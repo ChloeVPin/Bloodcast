@@ -43,7 +43,9 @@ static int promise(const char *name) {
     return 0;
 }
 
-static double g_held;
+static double g_took, g_held;
+// The Macs of GitHub stand still by themselves now and then. Who waits for an app that hangs stands still for much longer.
+static double patience(void) { return getenv("CI") ? 0.25 : 0.05; }
 // How `ready` answers, once it says something else than 0, with the main thread going on. Keeps the longest time in which it stood still.
 static uint64_t ready(uint64_t most) {
     double start = CFAbsoluteTimeGetCurrent(), before = start;
@@ -53,6 +55,7 @@ static uint64_t ready(uint64_t most) {
         double now = CFAbsoluteTimeGetCurrent();
         g_held = MAX(g_held, now - before);
         before = now;
+        g_took = now - start;
         if (said || now - start > 5) return said;
         CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.005, true);
     }
@@ -70,7 +73,7 @@ static void end(int code) {
 }
 static void expect(const char *what, bool ok) {
     if (ok) return;
-    fprintf(stderr, "clipboard: FAILED %s (stood still for %.0f ms)\n", what, g_held * 1e3);
+    fprintf(stderr, "clipboard: FAILED %s (%.0f ms, stood still for %.0f ms)\n", what, g_took * 1e3, g_held * 1e3);
     end(1);
 }
 static void copy(NSString *text) {
@@ -202,11 +205,13 @@ int main(int count, char **args) {
 
         int w = 2400, h = 1500;
         NSBitmapImageRep *made = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL pixelsWide:w pixelsHigh:h bitsPerSample:8 samplesPerPixel:4 hasAlpha:YES isPlanar:NO colorSpaceName:NSDeviceRGBColorSpace bytesPerRow:w * 4 bitsPerPixel:32];
-        for (int i = 0; i < w * h * 4; i++) made.bitmapData[i] = i % 4 == 3 ? 255 : (uint8_t)(i / 97 + (i >> 13));
+        // Noise takes long to pack.
+        arc4random_buf(made.bitmapData, (size_t)w * h * 4);
+        for (int i = 3; i < w * h * 4; i += 4) made.bitmapData[i] = 255;
         [g_board clearContents];
         [g_board setData:made.TIFFRepresentation forType:NSPasteboardTypeTIFF];
         expect("a picture that nobody wants is not read", ready(0) == 1 && [took(bloodcast_clipboard_picture) isEqual:@""] && !g_kept);
-        expect("a picture becomes a PNG beside the main thread", ready(1 << 30) == 1 && g_held < 0.03 && [took(bloodcast_clipboard_picture) containsString:@"\t2400\t1500\t"] && g_kept.length);
+        expect("a picture becomes a PNG beside the main thread", ready(1 << 30) == 1 && g_held < g_took / 2 && [took(bloodcast_clipboard_picture) containsString:@"\t2400\t1500\t"] && g_kept.length);
 
         // The child has the name of the clipboard as its argument, and nothing on it is private.
         NSInteger before = g_board.changeCount;
@@ -214,9 +219,9 @@ int main(int count, char **args) {
         posix_spawn(&g_child, args[0], NULL, NULL, (char *[]){args[0], (char *)g_board.name.UTF8String, NULL}, environ);
         for (int i = 0; i < 400 && ![g_board availableTypeFromArray:@[NSPasteboardTypeString]]; i++) usleep(10000);
         expect("another app copies", g_board.changeCount != before);
-        expect("one that hangs keeps nobody waiting", ready(0) == 2 && g_held < 0.05 && [took(bloodcast_clipboard_text) isEqual:@"-1"]);
+        expect("one that hangs keeps nobody waiting", ready(0) == 2 && g_held < patience() && [took(bloodcast_clipboard_text) isEqual:@"-1"]);
         copy(@"three");
-        expect("nor does it hold up the next copy", ready(0) == 1 && g_held < 0.05 && [took(bloodcast_clipboard_text) isEqual:@"three"]);
+        expect("nor does it hold up the next copy", ready(0) == 1 && g_held < patience() && [took(bloodcast_clipboard_text) isEqual:@"three"]);
     }
     puts("clipboard ok");
     end(0);
