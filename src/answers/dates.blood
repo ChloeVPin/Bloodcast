@@ -1199,11 +1199,12 @@ priv fn lone_moment(mut r: Reader, m: Moment) -> Option<Answer> {
 pub fn lone_clock(r: Reader, m: Moment) -> Option<i64> {
     if r.tokens.len() == 0u64 || r.tokens.len() > 5u64 { return .None }
     let first = if r.tokens[0u64].sort is .Digits { r.tokens[0u64].value } else { 0 }
-    if first < 13 && !r.tokens.any(|t| t.text == "am" || t.text == "pm") { return .None }
+    let named = r.tokens.any(|t| among(t.text, "am|pm|past|to|oclock"))
+    if first < 13 && !named { return .None }
     let text = ""
     for t in r.tokens { text.push("${if t.tight || text.len() == 0u64 { "" } else { " " }}${t.text}") }
     let at = times_meant(text, m, false)
-    if at.len() == 1u64 { .Some(at[0u64]) } else { .None }
+    if at.len() > 0u64 { .Some(at[0u64]) } else { .None }
 }
 
 /// `1.5 hours`, with two digits after the point at most.

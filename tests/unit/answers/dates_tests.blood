@@ -24,6 +24,11 @@ test "days and lengths add up" {
     assert dated("monday in 3 weeks") == "Monday, January 18, 2027" && dated("the day after christmas") == "Saturday, December 26, 2026"
     assert dated("10 business days from today") == "Monday, January 11, 2027" && dated("5 business days before friday") == "Friday, December 25, 2026"
     assert dated("in 90 minutes") == "11:12 AM" && dated("in 20 hours") == "5:42 AM Tuesday" && dated("5pm + 90 min") == "6:30 PM"
+    for (q, text, note) in [("half past 3", "In 5 hours 48 minutes", "3:30 PM today"), ("quarter to four", "In 6 hours 3 minutes", "3:45 PM today"), ("ten to five", "In 7 hours 8 minutes", "4:50 PM today"), ("3 o'clock", "In 5 hours 18 minutes", "3:00 PM today")] {
+        let .Some(a) = aside(q, monday()) else { assert false; return }
+        assert a.text == text && a.note == note
+    }
+    for q in ["3", "3:30", "quarter", "ten to"] { assert aside(q, monday()) is .None }
 }
 
 test "between two days and two times" {

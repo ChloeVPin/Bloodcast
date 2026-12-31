@@ -15,7 +15,7 @@ priv fn Reader.small_hour(mut r: Reader) -> Option<i64> {
 pub fn Reader.spoken_clock(mut r: Reader) -> Option<i64> {
     let start = r.at
     let _ = r.phrase("a")
-    let minutes: i64 = if r.phrase("half past") { 30 } else if r.phrase("quarter past") { 15 } else if r.phrase("quarter to") { -15 } else if r.any("twenty five past|twenty five minutes past") { 25 } else if r.any("twenty past|twenty minutes past") { 20 } else if r.any("ten past|ten minutes past") { 10 } else if r.any("five past|five minutes past") { 5 } else { 0 }
+    let minutes: i64 = if r.phrase("half past") { 30 } else if r.phrase("quarter past") { 15 } else if r.phrase("quarter to") { -15 } else if r.any("twenty five past|twenty five minutes past") { 25 } else if r.any("twenty five to|twenty five minutes to") { -25 } else if r.any("twenty past|twenty minutes past") { 20 } else if r.any("twenty to|twenty minutes to") { -20 } else if r.any("ten past|ten minutes past") { 10 } else if r.any("ten to|ten minutes to") { -10 } else if r.any("five past|five minutes past") { 5 } else if r.any("five to|five minutes to") { -5 } else { 0 }
     if minutes == 0 {
         if r.digits(0u64) is .Some(n) { if n > 0 && n < 60 && !r.is_tight(1u64) {
             r.at += 1
