@@ -224,6 +224,26 @@ pub fn add_awake(mut out: Vec<ResultItem>, s: State, typed: str) {
     out.push(ResultItem { kind: .System, title, payload: "cup", action: .Carry(.KeepAwake(minutes)), score: MEANT })
 }
 
+/// The names in a list such as `slack and mail`, or the whole when it is one.
+pub fn names_in_list(name: str) -> Vec<str> {
+    let t = name.trim()
+    let out: Vec<str> = []
+    if t.len() == 0u64 { return out }
+    let from: u64 = 0
+    while from < t.len() {
+        let cut = t.len()
+        let width: u64 = 0
+        for sep in [" and ", " & ", ", ", " then "] {
+            if find_ci(sep, t, from) is .Some(i) { if i < cut { cut = i; width = sep.len() } }
+        }
+        let part = t[from..cut].trim()
+        if part.len() > 0u64 { out.push(part) }
+        if cut >= t.len() { break }
+        from = cut + width
+    }
+    out
+}
+
 /// The app that runs and is called `name`, or begins like that.
 priv fn app_that_runs(s: State, name: str) -> Option<AppEntry> {
     let best = MEANT - 1
@@ -236,6 +256,28 @@ priv fn app_that_runs(s: State, name: str) -> Option<AppEntry> {
         }
     }
     found
+}
+
+/// The running apps that `name` calls, one name or a list of them.
+priv fn apps_that_run(s: State, name: str) -> Vec<AppEntry> {
+    if app_that_runs(s, name) is .Some(a) { return [a] }
+    let out: Vec<AppEntry> = []
+    let parts = names_in_list(name)
+    if parts.len() > 1u64 { for p in parts { if app_that_runs(s, p) is .Some(a) { out.push(a) } } }
+    out
+}
+
+/// A row that quits, hides or restarts `a`.
+priv fn app_row(s: State, verb: str, a: AppEntry, payload: str) -> ResultItem {
+    if s.os is .Mac && a.name == "Finder" && (verb == "Quit" || verb == "Restart") {
+        return ResultItem { kind: .System, title: "Restart ${a.name}", payload: "refresh", action: .RunShell(Shell { name: "Restart ${a.name}", command: "/usr/bin/killall Finder", users: false }), score: MEANT }
+    }
+    let action: Action = match verb {
+        "Quit" => .QuitApp(a.path.clone())
+        "Hide" => .HideApp(a.path.clone())
+        _ => .RestartApp(a.path.clone())
+    }
+    ResultItem { kind: .System, title: "$verb ${a.name}", payload: payload.clone(), action, score: MEANT }
 }
 
 /// Whether the windows of an app can be taken off the screen.
@@ -261,12 +303,12 @@ pub fn add_asked(mut out: Vec<ResultItem>, s: State, typed: str) {
     let from = led_by(words, 0u64, QUIT_WORDS)
     let to = if from == 0u64 && among(words[n - 1u64], "quit|close|kill") { n - 1u64 } else { n }
     if to - from < n && to > from {
-        if app_that_runs(s, joined_words(words, from, to)) is .Some(a) { out.push(ResultItem { kind: .System, title: "Quit ${a.name}", payload: "quit", action: .QuitApp(a.path.clone()), score: MEANT }) }
+        for a in apps_that_run(s, joined_words(words, from, to)) { out.push(app_row(s, "Quit", a, "quit")) }
     }
     let hides = if can_hide(s) { led_by(words, 0u64, HIDE_WORDS) } else { 0u64 }
-    if hides > 0u64 && hides < n { if app_that_runs(s, joined_words(words, hides, n)) is .Some(a) { out.push(ResultItem { kind: .System, title: "Hide ${a.name}", payload: "eye-off", action: .HideApp(a.path.clone()), score: MEANT }) } }
+    if hides > 0u64 && hides < n { for a in apps_that_run(s, joined_words(words, hides, n)) { out.push(app_row(s, "Hide", a, "eye-off")) } }
     let again = led_by(words, 0u64, RESTART_WORDS)
-    if again > 0u64 && again < n { if app_that_runs(s, joined_words(words, again, n)) is .Some(a) { out.push(ResultItem { kind: .System, title: "Restart ${a.name}", payload: "refresh", action: .RestartApp(a.path.clone()), score: MEANT }) } }
+    if again > 0u64 && again < n { for a in apps_that_run(s, joined_words(words, again, n)) { out.push(app_row(s, "Restart", a, "refresh")) } }
     for p in PLACES {
         if !has_view(s, p.0) { continue }
         let before = led_by(words, 0u64, p.1)

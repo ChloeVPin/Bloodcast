@@ -1109,6 +1109,7 @@ pub fn primary_label(s: State, item: ResultItem) -> str {
             .QuitApp(_) => "Quit"
             .HideApp(_) => "Hide"
             .RestartApp(_) => "Restart"
+            .RunShell(sh) if sh.command == "/usr/bin/killall Finder" => "Restart"
             .Carry(.Stopwatch) => watch_label(s)
             _ => "Run"
         }

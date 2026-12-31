@@ -584,6 +584,11 @@ priv fn add_ordered(mut out: Vec<ResultItem>, s: State, o: Order, has_side: bool
     }
     f = search_for(s, o.name)
     add_all(mut out, s, f, false)
+    let parts = names_in_list(o.name)
+    if parts.len() > 1u64 && !out.any(|r| r.score >= MEANT) {
+        out = []
+        for p in parts { add_all(mut out, s, search_for(s, p), false) }
+    }
     let fits = out.any(|r| r.score >= SCATTERED)
     drop_scattered(mut out, fits)
     if o.off || has_side { out.retain(|r| !(r.kind is .System) && !(o.off && r.kind is .App)) }
@@ -603,6 +608,17 @@ priv fn add_named_apps(mut out: Vec<ResultItem>, s: State, name: str) {
     if name.len() == 0u64 { return }
     let apps: Vec<ResultItem> = []
     add_apps(mut apps, s, search_for(s, name))
+    if !apps.any(|r| r.score >= MEANT - 25) {
+        let parts = names_in_list(name)
+        if parts.len() > 1u64 {
+            apps = []
+            for p in parts {
+                let one: Vec<ResultItem> = []
+                add_apps(mut one, s, search_for(s, p))
+                for r in one { if r.score >= MEANT - 25 { apps.push(r.clone()) } }
+            }
+        }
+    }
     put_first(mut out, s, apps)
 }
 

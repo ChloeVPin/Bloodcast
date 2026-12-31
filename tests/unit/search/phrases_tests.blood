@@ -122,3 +122,30 @@ test "a page of the settings is found with the word settings" {
     }
     assert wrong == ""
 }
+
+test "several apps are named in one sentence" {
+    let s = talker()
+    s.windows.powers = CAN_LIST | CAN_MINIMIZE | CAN_QUIT
+    s.apps.push(AppEntry { name: "Slack", path: "/Applications/Slack.app" })
+    s.apps.push(AppEntry { name: "Finder", path: "/System/Library/CoreServices/Finder.app" })
+    s.running.push("/Applications/Slack.app")
+    s.running.push("/Applications/Mail.app")
+    s.running.push("/System/Library/CoreServices/Finder.app")
+    for (q, want) in [("open slack and mail", "Slack|Mail"), ("open safari, mail and slack", "Safari|Mail|Slack"), ("quit slack and mail", "Quit Slack|Quit Mail"), ("hide slack and mail", "Hide Slack|Hide Mail"), ("restart slack and mail", "Restart Slack|Restart Mail")] {
+        update(mut s, .SetQuery(q.clone()))
+        assert std.text.join([r.title.clone() for r in s.results if !(r.kind is .Fallback)], "|") == want
+    }
+    update(mut s, .SetQuery("minimize all"))
+    assert s.results[0u64].title == "Hide All Other Apps"
+    // Finder starts again by itself, so asking it to quit or restart does that.
+    for q in ["restart finder", "quit finder"] {
+        update(mut s, .SetQuery(q.clone()))
+        assert s.results[0u64].title == "Restart Finder" && s.results[0u64].action is .RunShell(sh) && sh.command == "/usr/bin/killall Finder"
+    }
+    update(mut s, .SetQuery("restart finder"))
+    assert primary_label(s, s.results[0u64]) == "Restart"
+    // A name that only holds these words stays one app.
+    s.apps.push(AppEntry { name: "Slack and Mail", path: "/Applications/Slack and Mail.app" })
+    update(mut s, .SetQuery("open slack and mail"))
+    assert s.results[0u64].title == "Slack and Mail"
+}
