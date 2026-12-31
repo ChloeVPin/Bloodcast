@@ -56,6 +56,29 @@ test "nothing at all is handed over only when that is allowed" {
     assert free.results.len() == 1u64
 }
 
+test "the lines of a long text keep the margin when the window is turned round" {
+    let s = writer("start A quiet line\\nB quiet line\n")
+    assert s.extending.view.long.w == LONG_W - 2.0 * LONG_IN
+    s.tongue = tongue_of("ar", "0\tFriday", "العربية\t1\t0\t0\t1\nالجمعة") ?? s.tongue
+    let w = ui.Scene.open<Msg>(1024u64, WIN_W, WIN_H)
+    w.prefer(.Instant)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
+    let d = w.slab.v.decl
+    let seen = w.slab.shown
+    let found = false
+    for i in 0..d.len() {
+        if !(d.kind[i] is .Text) || d.text_len[i] == 0u32 { continue }
+        let from = d.text_at[i].to_u64()
+        let said = std.text.from_utf8_lossy(d.bytes.view_of()[from..from + d.text_len[i].to_u64()])
+        if said != "A quiet line" && said != "B quiet line" { continue }
+        found = true
+        let r = seen.presented[i]
+        assert r.x + r.w <= WIN_W - INSET + 0.5
+    }
+    assert found
+}
+
 test "a line that is too long goes on below, at a blank or anywhere" {
     let e = Editor { path: "long", wraps: true, w: 2.0 * TEXT_X + BAR_W + 70.0, h: 100.0, cell: 7.0 }
     e.fill("one two three fours\nx\n\nabcdefghijklmnop")

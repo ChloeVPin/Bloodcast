@@ -35,7 +35,7 @@ fn begin_long(mut s: State, said: Option<str>) {
     if !asks_long(s) { return }
     let q = question(s)
     let kept = if s.delivery.draft.name == draft_name(s) { s.delivery.draft.text.clone() } else { q.otherwise ?? "" }
-    let e = Editor { path: "long", title: q.name, w: LONG_W - LONG_IN, h: LONG_H, wraps: true, letters: s.extending.view.long.letters.clone() }
+    let e = Editor { path: "long", title: q.name, w: LONG_W - 2.0 * LONG_IN, h: LONG_H, wraps: true, letters: s.extending.view.long.letters.clone() }
     e.fill((said ?? kept).replace("\r\n", "\n"))
     e.take(.Ends { right: true, more: false }, 0.0)
     e.soft = false
@@ -106,7 +106,7 @@ fn draw_long(mut v: ui.View<Msg>, s: State, view_st: ui.StyleId) {
     let t = Tones { ink: k.title, ..tones(s) }
     let caret = ui.Color.from_rgb(if s.pane.accent > 0u32 { s.pane.accent } else { INK_CARET }, 1.0)
     v.col("long", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets.xy(EDGE, 0.0), style: view_st }) { mut v =>
-        v.stack("sheet", ui.Box { w: .Fixed { pt: LONG_W }, h: .Fixed { pt: LONG_H }, pad: ui.Insets { left: LONG_IN }, style: v.style(ui.Style { bg: .Some(wash(k.base, 0.018, 0.035)), radius: FLOAT_RADIUS, corners: .Squircle, clip_children: true }) }) { mut v =>
+        v.stack("sheet", ui.Box { w: .Fixed { pt: LONG_W }, h: .Fixed { pt: LONG_H }, pad: ui.Insets { left: LONG_IN, right: LONG_IN }, style: v.style(ui.Style { bg: .Some(wash(k.base, 0.018, 0.035)), radius: FLOAT_RADIUS, corners: .Squircle, clip_children: true }) }) { mut v =>
             draw_lines(mut v, s, e, t, caret, 0.0, top)
             if e.most_top() > 0.0 { bar(mut v, t, e, false, top, 0.0, 0.0) }
         }
