@@ -244,6 +244,7 @@ void bloodcast_rest(uint64_t rest) {
 // How far local time is ahead of UTC, in seconds.
 int64_t bloodcast_utc_offset(void) {
     // Whoever travels has another one meanwhile.
+    [NSTimeZone resetSystemTimeZone];
     return (int64_t)NSTimeZone.localTimeZone.secondsFromGMT;
 }
 

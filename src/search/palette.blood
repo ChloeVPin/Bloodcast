@@ -298,6 +298,8 @@ pub struct State {
     pub now: i64 = 0
     /// How far local time is ahead of UTC, in seconds.
     pub utc_offset: i64 = 0
+    /// The minute in which the time zone was looked at last.
+    pub zone_at: i64 = 0
     /// The local time zone, such as `Europe/Berlin`, or empty when it is not known.
     pub zone: str = ""
     /// How the system writes dates, once an answer needed it.

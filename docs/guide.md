@@ -140,7 +140,7 @@ These move the window you came from. Give the ones you use a shortcut in Setting
 - **Restore** puts it back where it was before the first of these.
 - **Toggle Full Screen and Minimize.**
 
-Open Windows lists every window, minimized ones last. Type part of a title or an app, then press Return to go there.
+Open Windows lists the open windows, minimized ones last. On a Mac these are the ones on the desktop you are on, because macOS does not tell of others. Type part of a title or an app, then press Return to go there.
 
 macOS wants the same permission for this as for [pasting](#pasting-into-other-apps), and Bloodcast asks for it the first time. On Linux, your desktop decides what works, and Bloodcast leaves out the rest. GNOME on Wayland lets no app move the windows of others.
 

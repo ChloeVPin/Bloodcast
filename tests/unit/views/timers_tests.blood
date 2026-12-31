@@ -313,3 +313,23 @@ test "timers are handed over" {
     // Nothing in a name can end the line.
     assert asked_timers("timer 5m a\tb\r\nc")[0u64].name == "a b c"
 }
+
+priv fn hour_there(t: Timer, offset: i64) -> i64 { (t.ends + offset) % 86400 / 3600 }
+
+test "after a flight an alarm that comes again rings at its hour there" {
+    let s = State { now: 1798642000, utc_offset: 7200, zone: "Europe/Bucharest" }
+    set_timer(mut s, (asked_again("alarm 7am every day", moment_of(s)) ?? [])[0u64].clone(), s.now)
+    set_timer(mut s, Timer { secs: 600 }, s.now)
+    assert hour_there(s.timers[1u64], 7200) == 7
+    s.timers_dirty = false
+    move_zone(mut s, "Europe/Bucharest", 7200, s.now)
+    assert !s.timers_dirty
+    move_zone(mut s, "America/New_York", -18000, s.now)
+    assert s.timers_dirty && s.timers[0u64].ends == s.now + 600 && hour_there(s.timers[1u64], -18000) == 7 && s.timers[1u64].ends > s.now && s.timers[1u64].ends <= s.now + 86400
+    // The one after it as well, and so when nobody knows what the zone is called.
+    let next = s.timers[1u64].ends
+    let _ = timers_up(mut s, next)
+    assert s.timers[0u64].ends == next + 86400
+    move_zone(mut s, "", 32400, next)
+    assert hour_there(s.timers[0u64], 32400) == 7
+}
