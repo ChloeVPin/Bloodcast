@@ -48,6 +48,7 @@ jobs:
       - run: cd extensions && blood check && blood test
       - run: ./scripts/make-linux.sh
       - run: ./tests/native/locked.sh
+      - run: ./tests/native/files_linux.sh
       - name: Run the self-check without a window
         run: |
           mkdir home frames
