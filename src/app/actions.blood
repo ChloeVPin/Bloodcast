@@ -117,7 +117,7 @@ fn copies_for(s: State, pieces: Vec<Piece>) -> Result<Vec<str>, str> needs { Nat
         // This is what was filled in last. The user copied nothing since, and means what they copied before.
         out.push(s.fill_from.clone())
     } else {
-        let .Some(text) = copied_text(stamp, MAX_CLIP) else { return .Err("The clipboard just changed. Try again") }
+        let .Some(text) = copied_text(stamp, MAX_IMAGE_BYTES) else { return .Err("The clipboard just changed. Try again") }
         if text.len() > 0u64 { out.push(text) }
     }
     add_copies(mut out, s.clipboard, most)
