@@ -950,7 +950,7 @@ pub fn rebuild(mut s: State) {
                 if !found {
                     f = add_told(mut out, s, asked) ?? f
                     if out.len() == 0u64 { add_site(mut out, s, asked) }
-                    if out.len() == 0u64 { add_emoji_offer(mut out, s, asked, if told { SCATTERED - 1 } else { MEANT - 1 }) }
+                    if out.len() == 0u64 { add_emoji_offer(mut out, s, asked, if timers.len() > 0u64 { OFFER_SCORE - 20 } else if told { SCATTERED - 1 } else { MEANT - 1 }) }
                 }
                 add_state(mut out, s, asked, if found { MEANT } else { SUM_SCORE })
                 add_meant_pages(mut out, s, asked)

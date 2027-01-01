@@ -178,3 +178,11 @@ test "several apps are named in one sentence" {
     update(mut s, .SetQuery("open slack and mail"))
     assert s.results[0u64].title == "Slack and Mail"
 }
+
+test "whoever types alarm gets the alarms before the emoji" {
+    let s = State {}
+    update(mut s, .SetQuery("alarm"))
+    assert s.results[0].title.starts_with("Set Alarm")
+    update(mut s, .SetQuery("heart"))
+    assert s.results[0].title.ends_with("in Emoji & Symbols")
+}
