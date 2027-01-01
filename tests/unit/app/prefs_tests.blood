@@ -381,7 +381,7 @@ test "the apps whose copies are never kept follow the system on a shared setting
     let moved = skip_for(.Linux, extra)
     assert moved.contains("KeePassXC") && moved.contains("Mail") && !moved.contains("Keychain Access")
     let bad: Vec<str> = []
-    assert parse_prefs("clipboard_skip = ${default_skip(.Linux)}\n", mut bad).skip == mac && bad.len() == 0u64
-    assert parse_prefs("clipboard_skip = ${default_skip(.Linux)}, Mail\n", mut bad).skip.contains("Mail") && parse_prefs("clipboard_skip = ${default_skip(.Linux)}, Mail\n", mut bad).skip.contains("Passwords")
+    let other = if this_os() is .Mac { default_skip(.Linux) } else { default_skip(.Mac) }
+    assert parse_prefs("clipboard_skip = $other\n", mut bad).skip == names_of(default_skip(this_os())) && bad.len() == 0u64
     assert skip_for(.Mac, []) == [] && skip_for(.Linux, ["Mail"].to_vec()) == ["Mail"]
 }

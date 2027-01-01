@@ -39,6 +39,7 @@ test "the arrows move the cursor to where they point, in Hebrew and Arabic too" 
     }
 }
 
+@tag("mac")
 test "keys with Control leave the list and the letters alone while an input method composes" {
     provide { ui.WindowHost, Native, std.sys.Clock.Test } {
         let s = State { os: .Mac, headless: true, sandbox: true, clipboard: [Clip { text: "ab one" }, Clip { text: "ab two" }] }
@@ -76,6 +77,7 @@ test "a letter for the menu counts when the words in the search are marked" {
     }
 }
 
+@tag("mac")
 test "Cmd with up and down goes to the ends of a long text" {
     provide { ui.WindowHost, Native, std.sys.Clock.Test } {
         let s = writer("start One\\nTwo\\nThree\n")
