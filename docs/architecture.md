@@ -217,6 +217,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `native/linux/windows.c` and its `_x11`, `_ipc`, `_kwin`, `_wlr` | The same on X11, on Sway, i3 and Hyprland, on KDE, and on labwc, Wayfire and the like |
 | `native/mac/files_mac.m`, `native/mac/file_kinds.inc` | Spotlight, the text in screenshots, copied images, thumbnails, Quick Look; what kind of file something is |
 | `native/mac/own_list.inc` | The names of all files without Spotlight: listed side by side, kept in a file, and only folders that changed are read again |
+| `native/links.inc`, `native/mac/own_links.inc` | Which links to folders that list goes into, as when Documents was moved to another disk, and for Linux too |
 | `native/mac/own_inside.inc`, `native/inside.inc` | Words inside files without Spotlight. A second Bloodcast reads PDFs and documents, and what they say is kept in a file; Linux shares the second |
 | `native/names.inc` | How well a name fits what was typed, whatever its accents and signs, for that list and for Linux |
 | `native/mac/clipboard.m`, `native/mac/selected.m` | What was copied, and the text or files selected in another app. On Linux no file manager tells its files |

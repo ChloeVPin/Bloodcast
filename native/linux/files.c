@@ -26,7 +26,8 @@ static bool is_name(const char *name);
 // --- Every name there is
 
 typedef struct { uint32_t name, folder; int32_t changed; } Entry;
-typedef struct { uint32_t name, parent; } Folder;
+// `real` is where a link leads that is gone into, and 0 for a folder.
+typedef struct { uint32_t name, parent, real; } Folder;
 typedef struct {
     char scope[16];
     Text names;
@@ -53,7 +54,7 @@ static uint32_t add_folder(Index *x, const char *name, uint32_t parent) {
         x->folders = realloc(x->folders, x->folder_cap * sizeof *x->folders);
         if (!x->folders) abort();
     }
-    x->folders[x->folder_count] = (Folder){ add_name(x, name), parent };
+    x->folders[x->folder_count] = (Folder){ add_name(x, name), parent, 0 };
     return x->folder_count++;
 }
 
@@ -71,18 +72,20 @@ static void drop_index(Index *x) {
     *x = (Index){};
 }
 
-// A folder's path, with a slash at the end. Returns its length, or 0 when it is too long.
-static size_t folder_path(const Index *x, uint32_t folder, char *out, size_t cap) {
-    uint32_t way[256];
+// A folder's path, with a slash at the end, and with `real` the one without links. Returns its length, or 0 when it is too long.
+static size_t path_in_index(const Index *x, uint32_t folder, bool real, char *out, size_t cap) {
+    uint32_t way[256], from = 0;
     int depth = 0;
     for (uint32_t at = folder;; at = x->folders[at].parent) {
         if (depth == 256) return 0;
         way[depth++] = at;
-        if (x->folders[at].parent == at) break;
+        if (real) from = x->folders[at].real;
+        if (from || x->folders[at].parent == at) break;
     }
     size_t n = 0;
     while (depth) {
-        const char *name = x->names.data + x->folders[way[--depth]].name;
+        const char *name = x->names.data + (from ?: x->folders[way[--depth]].name);
+        if (from) depth--, from = 0;
         size_t len = strlen(name);
         if (n + len + 2 > cap) return 0;
         memcpy(out + n, name, len);
@@ -92,6 +95,8 @@ static size_t folder_path(const Index *x, uint32_t folder, char *out, size_t cap
     out[n] = 0;
     return n;
 }
+
+static size_t folder_path(const Index *x, uint32_t folder, char *out, size_t cap) { return path_in_index(x, folder, false, out, cap); }
 
 static bool file_path(const Index *x, const Entry *e, char *out, size_t cap) {
     size_t n = folder_path(x, e->folder, out, cap);
@@ -122,6 +127,23 @@ static bool is_far(int fd) {
         default: return false;
     }
 }
+
+// Only where a search on the whole computer goes too.
+static bool may_go_to(const char *real) {
+    char path[4096];
+    for (const char *at = real; (at = strchr(at, '/')); at++) {
+        size_t n = strcspn(at + 1, "/");
+        snprintf(path, sizeof path, "%.*s", (int)n, at + 1);
+        if (!n || is_clutter(path)) return false;
+        snprintf(path, sizeof path, "%.*s/", (int)(at + 1 + n - real), real);
+        if (is_apart(path)) return false;
+    }
+    int fd = open(real, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    bool may = fd >= 0 && !is_far(fd);
+    if (fd >= 0) close(fd);
+    return may;
+}
+#include "../links.inc"
 
 // --- What was asked for
 
@@ -220,6 +242,12 @@ static bool is_left_out(const char *path, const char *folders) {
 
 static bool is_wanted(const char *path, const Ask *ask) { return in_place(path, ask->place) && !is_left_out(path, ask->left_out); }
 
+// Whether `path`, which is in `folder`, is wanted. A folder can be left out by the path it has without links, too.
+static bool is_wanted_in(const Index *x, uint32_t folder, const char *path, const Ask *ask) {
+    char real[4096];
+    return is_wanted(path, ask) && !(*ask->left_out && path_in_index(x, folder, true, real, sizeof real) && is_left_out(real, ask->left_out));
+}
+
 typedef struct { Hits *hits; const Ask *ask; } Recent;
 
 static void take_recent(void *data, const char *path, time_t when) {
@@ -276,7 +304,7 @@ static void look_inside(const Index *x, const Ask *ask, unsigned mine) {
     for (size_t i = 0; raw && folded && words.count && i < hits.count && listed < LISTED && !is_newer(mine); i++) {
         struct stat st;
         const Entry *e = &x->files[hits.all[i].file];
-        if (!file_path(x, e, path, sizeof path) || !is_wanted(path, ask) || strpbrk(path, "\t\n")) continue;
+        if (!file_path(x, e, path, sizeof path) || !is_wanted_in(x, e->folder, path, ask) || strpbrk(path, "\t\n")) continue;
         const DocumentKind *kind = document_kind(path);
         bool fits;
         if (kind && kind->how != 'R') {
@@ -306,7 +334,7 @@ static void look_inside(const Index *x, const Ask *ask, unsigned mine) {
 // Whether files in `folder` are wanted. `known` has 1 for a folder that is, 2 for one that is not and 0 for the others.
 static bool is_folder_wanted(const Index *x, const Ask *ask, uint8_t *known, uint32_t folder) {
     char path[4096];
-    if (!known[folder]) known[folder] = folder_path(x, folder, path, sizeof path) && is_wanted(path, ask) ? 1 : 2;
+    if (!known[folder]) known[folder] = folder_path(x, folder, path, sizeof path) && is_wanted_in(x, folder, path, ask) ? 1 : 2;
     return known[folder] == 1;
 }
 
@@ -338,7 +366,7 @@ static char *find_files(const Index *x, const Ask *ask, unsigned mine) {
         for (size_t i = 0; i < hits.count && !is_newer(mine); i++) {
             Hit *h = &hits.all[i];
             struct stat st;
-            if (!file_path(x, &x->files[h->file], path, sizeof path) || !is_wanted(path, ask) || lstat(path, &st)) {
+            if (!file_path(x, &x->files[h->file], path, sizeof path) || !is_wanted_in(x, x->files[h->file].folder, path, ask) || lstat(path, &st)) {
                 h->rank = -1;
                 continue;
             }
@@ -367,7 +395,7 @@ static char *find_files(const Index *x, const Ask *ask, unsigned mine) {
         Hit *h = &hits.all[i];
         if (h->rank < 0) break;
         if (!h->path) {
-            if (!file_path(x, &x->files[h->file], path, sizeof path) || !is_wanted(path, ask)) continue;
+            if (!file_path(x, &x->files[h->file], path, sizeof path) || !is_wanted_in(x, x->files[h->file].folder, path, ask)) continue;
             h->path = strdup(path);
         }
         struct stat st;
@@ -505,6 +533,35 @@ static void answer(Index *x, const Job *j) {
     tell(j->mine, !strcmp(j->ask.what, "screenshots") ? find_shots(x, &j->ask, j->mine) : find_files(x, &j->ask, j->mine));
 }
 
+// Lists the folders that `files` lead to, which are links, and puts where they lead in `led`.
+static Targets list_links(Index *x, const uint32_t *files, size_t count, Links *links) {
+    char path[4096];
+    uint32_t *asked = malloc((count + 1) * sizeof *asked);
+    if (!asked) abort();
+    for (size_t i = 0; i < count; i++) if (file_path(x, &x->files[files[i]], path, sizeof path)) asked[links->count] = files[i], add_link(links, path);
+    follow_links(links, x->names.data + x->folders[0].name);
+    Targets led = targets_of(links);
+    for (size_t i = 0; i < links->count; i++) {
+        if (!links->real[i]) continue;
+        Entry *e = &x->files[asked[i]];
+        char *name = strdup(x->names.data + e->name);
+        if (!name) abort();
+        uint32_t folder = add_folder(x, name, e->folder);
+        x->folders[folder].real = add_name(x, links->real[i]);
+        e->name = x->folders[folder].name | IS_FOLDER;
+        free(name);
+    }
+    free(asked);
+    return led;
+}
+
+static bool is_led_to(const Index *x, uint32_t folder, const Targets *led) {
+    char path[4096];
+    size_t n = led->count ? path_in_index(x, folder, true, path, sizeof path) : 0;
+    if (n) path[n - 1] = 0;
+    return n && is_target(led, path);
+}
+
 // Goes through the folders. Answers with what there is so far after a moment, and then less and less often.
 static void go_through(Index *x, Job *j, bool quiet) {
     char path[4096], scope[16];
@@ -514,14 +571,19 @@ static void go_through(Index *x, Job *j, bool quiet) {
     bool all = !strcmp(scope, "mac");
     add_folder(x, all ? "/" : bloodcast_home(), 0);
     uint64_t next = bloodcast_now_ns() + 120000000ull, step = 250000000ull;
-    for (uint32_t at = 0; at < x->folder_count; at++) {
+    uint32_t *led_by = NULL;
+    size_t leading = 0;
+    Links links = {};
+    Targets led = {};
+    // Where the links lead is asked once everything else is listed, and never on the whole computer, which has it anyway.
+    for (uint32_t at = 0; at < x->folder_count || (!all && !led.all && (led = list_links(x, led_by, leading, &links), at < x->folder_count)); at++) {
         if (catch_up(j)) {
-            if (strcmp(scope_of(&j->ask), scope)) return;
+            if (strcmp(scope_of(&j->ask), scope)) goto end;
             next = 0;
             quiet = false;
         }
         size_t len = folder_path(x, at, path, sizeof path);
-        if (!len || (all && is_apart(path))) continue;
+        if (!len || (all && is_apart(path)) || (!x->folders[at].real && is_led_to(x, at, &led))) continue;
         int fd = open(path, O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOATIME);
         if (fd < 0) fd = open(path, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
         DIR *dir = fd >= 0 && !(at && is_far(fd)) ? fdopendir(fd) : NULL;
@@ -537,7 +599,13 @@ static void go_through(Index *x, Job *j, bool quiet) {
             if (type == DT_DIR) {
                 uint32_t folder = add_folder(x, e->d_name, at);
                 add_file(x, x->folders[folder].name | IS_FOLDER, at);
-            } else if (type == DT_REG || type == DT_LNK) add_file(x, add_name(x, e->d_name), at);
+            } else if (type == DT_REG || type == DT_LNK) {
+                if (type == DT_LNK && !all && !led.all) {
+                    if (!(leading & (leading + 1)) && !(led_by = realloc(led_by, 2 * (leading + 1) * sizeof *led_by))) abort();
+                    led_by[leading++] = x->file_count;
+                }
+                add_file(x, add_name(x, e->d_name), at);
+            }
         }
         closedir(dir);
         if (!quiet && bloodcast_now_ns() > next) {
@@ -548,6 +616,9 @@ static void go_through(Index *x, Job *j, bool quiet) {
     }
     x->whole = true;
     x->made_at = bloodcast_now_ns();
+end:
+    drop_links(&links);
+    free(led.all), free(led_by);
 }
 
 // Asks every file when it was changed, which takes a few times as long as the names did.

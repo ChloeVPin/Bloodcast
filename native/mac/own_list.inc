@@ -13,7 +13,10 @@
 #define GONE_INTO 0x40000000u
 #define NAME_AT(e) ((e).name & ~(IS_FOLDER | GONE_INTO))
 #define NO_FOLDER UINT32_MAX
-#define LIST_FORM 0x424C4633u
+// In the name of a listed folder: it is a link. Behind its name stands where that leads, or nothing when it is not gone into. Among the
+// files a link is GONE_INTO, and IS_FOLDER only when it is.
+#define IS_LINK 0x80000000u
+#define LIST_FORM 0x424C4634u
 // Longer than this a list is not taken for what is there.
 #define LIST_FRESH 10
 #define LIST_REST 40
@@ -86,17 +89,29 @@ static void drop_list(List *l) {
     *l = (List){};
 }
 
-// Its path with a slash at the end, or 0 when that is too long.
-static size_t listed_path(const List *l, uint32_t folder, char *out, size_t cap) {
+static const char *folder_name(const List *l, uint32_t folder) { return l->names + (l->folders[folder].name & ~IS_LINK); }
+
+// Where the link `folder` leads, or NULL when it is none or not gone into.
+static const char *led_to(const List *l, uint32_t folder) {
+    if (!(l->folders[folder].name & IS_LINK)) return NULL;
+    const char *name = folder_name(l, folder), *real = name + strlen(name) + 1;
+    return *real ? real : NULL;
+}
+
+// Its path with a slash at the end, or 0 when that is too long. With `real` it is the one without links.
+static size_t path_in_list(const List *l, uint32_t folder, bool real, char *out, size_t cap) {
     uint32_t way[256];
     int depth = 0;
-    for (uint32_t at = folder; at != NO_FOLDER; at = l->folders[at].parent) {
+    const char *from = NULL;
+    for (uint32_t at = folder; at != NO_FOLDER && !from; at = l->folders[at].parent) {
         if (depth == 256) return 0;
         way[depth++] = at;
+        if (real) from = led_to(l, at);
     }
     size_t n = 0;
     while (depth) {
-        const char *name = l->names + l->folders[way[--depth]].name;
+        const char *name = folder_name(l, way[--depth]);
+        if (from) name = from, from = NULL;
         size_t len = strlen(name);
         if (n + len + 2 > cap) return 0;
         memcpy(out + n, name, len);
@@ -106,6 +121,8 @@ static size_t listed_path(const List *l, uint32_t folder, char *out, size_t cap)
     out[n] = 0;
     return n;
 }
+
+static size_t listed_path(const List *l, uint32_t folder, char *out, size_t cap) { return path_in_list(l, folder, false, out, cap); }
 
 static bool ends_with(const char *text, const char *end) {
     size_t n = strlen(text), m = strlen(end);
@@ -157,6 +174,8 @@ static Going going_into(const char *folder, const char *name, bool mounted) {
     return GOES_IN;
 }
 
+#include "own_links.inc"
+
 // macOS keeps many names with the marks apart from their letters, which nobody types.
 static uint32_t list_typed_name(List *l, const char *name) {
     size_t len = strlen(name);
@@ -170,14 +189,15 @@ static uint32_t list_typed_name(List *l, const char *name) {
 }
 
 // What one thread read: the folders in it have in `child` where they were in the list before, or NO_FOLDER, and in `parent` whether they come later.
-typedef struct { List l; ListedFolder *read; } Part;
+// `links`: whether links may be gone into.
+typedef struct { List l; ListedFolder *read; bool links; } Part;
 
 static uint32_t listed_before(const List *was, uint32_t folder, const char *name, uint32_t *next) {
     if (folder == NO_FOLDER) return NO_FOLDER;
     const ListedFolder *f = &was->folders[folder];
     for (uint32_t i = 0; i < f->children; i++) {
         uint32_t at = f->child + (*next + i) % f->children;
-        if (!strcmp(was->names + was->folders[at].name, name)) {
+        if (!strcmp(folder_name(was, at), name)) {
             *next = at - f->child + 1;
             return at;
         }
@@ -194,8 +214,11 @@ static void take_over(Part *p, const List *was, const ListedFolder *f) {
         ListedFile e = was->files[f->file + i];
         const char *name = was->names + NAME_AT(e);
         uint32_t at = list_name(&p->l, name, strlen(name));
-        list_file(&p->l, (ListedFile){ .name = at | (e.name & (IS_FOLDER | GONE_INTO)), .letters = e.letters, .changed = e.changed });
-        if (e.name & GONE_INTO) list_folder(&p->l, (ListedFolder){ .name = at, .child = child++ });
+        uint32_t link = e.name & GONE_INTO ? was->folders[child].name & IS_LINK : 0;
+        // Where it leads is asked again each time.
+        if (link) list_name(&p->l, "", 0);
+        list_file(&p->l, (ListedFile){ .name = at | (e.name & (link ? GONE_INTO : IS_FOLDER | GONE_INTO)), .letters = e.letters, .changed = e.changed });
+        if (e.name & GONE_INTO) list_folder(&p->l, (ListedFolder){ .name = at | link, .child = child++ });
     }
 }
 
@@ -241,64 +264,75 @@ static void read_listed(Part *p, const List *was, uint32_t before, char *path, b
                 if (type == VDIR && !folder_is_file(path, name)) {
                     mark = IS_FOLDER;
                     goes = going_into(path, name, mounted & (DIR_MNTSTATUS_MNTPOINT | DIR_MNTSTATUS_TRIGGER));
-                    if (goes != STAYS_OUT) mark |= GONE_INTO;
                 }
+                uint32_t link = type == VLNK && p->links ? IS_LINK : 0;
+                if (link) goes = going_into(path, name, false);
+                if (goes != STAYS_OUT) mark |= GONE_INTO;
                 uint32_t named = list_typed_name(&p->l, name);
+                if (link && goes != STAYS_OUT) list_name(&p->l, "", 0);
                 list_file(&p->l, (ListedFile){ .name = named | mark, .letters = letter_set_of(p->l.names + named), .changed = when });
-                if (goes != STAYS_OUT) list_folder(&p->l, (ListedFolder){ .name = named, .child = listed_before(was, before, p->l.names + named, &next) });
+                if (goes != STAYS_OUT) list_folder(&p->l, (ListedFolder){ .name = named | link, .child = listed_before(was, before, p->l.names + named, &next) });
             }
         }
         close(fd);
     }
-    for (size_t i = child; i < p->l.folder_count; i++) p->l.folders[i].parent = later && going_into(path, p->l.names + p->l.folders[i].name, false) == GOES_IN_LATER;
+    for (size_t i = child; i < p->l.folder_count; i++) p->l.folders[i].parent = later && going_into(path, folder_name(&p->l, (uint32_t)i), false) == GOES_IN_LATER;
     out->files = (uint32_t)(p->l.file_count - first);
     out->children = (uint32_t)(p->l.folder_count - child);
 }
 
-typedef struct { uint32_t folder, before; } Ahead;
-typedef struct { Ahead *all; size_t count, cap; } Aheads;
+// What is still to be read: `next` all at once, `later` one after another, and `links` when it is known where they lead. That is `led`.
+typedef struct { Aheads next, later, links; bool puts_off; const Targets *led; } ToRead;
 
-static void go_ahead(Aheads *a, Ahead one) {
-    a->all = room_for(a->all, &a->cap, a->count + 1, sizeof *a->all);
-    a->all[a->count++] = one;
+// Whether a folder in a link is one that another link leads to, and is listed there.
+static bool is_led_to(const List *l, uint32_t folder, const Targets *led) {
+    char path[PATH_MAX];
+    size_t n = path_in_list(l, folder, true, path, sizeof path);
+    if (n) path[n - 1] = 0;
+    return n && is_target(led, path);
 }
 
-// Reads the folders `ahead`, all at once, and puts those in them in its place, or in `later`.
-static void read_ahead(List *l, const List *was, Aheads *ahead, Aheads *later) {
-    size_t each = MAX(16, ahead->count / 64 + 1), parts = (ahead->count + each - 1) / each;
+// Reads the folders in `next`, and puts those in them in its place, or where else they belong.
+static void read_ahead(List *l, const List *was, ToRead *t) {
+    Aheads ahead = t->next;
+    size_t each = MAX(16, ahead.count / 64 + 1), parts = (ahead.count + each - 1) / each;
+    bool later = t->puts_off, links = strcmp(folder_name(l, 0), "/") != 0;
     Part *part = calloc(parts, sizeof *part);
     if (!part) abort();
     dispatch_apply(parts, dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^(size_t k) {
         // What is only in iCloud stays there.
         int was_fetched = getiopolicy_np(IOPOL_TYPE_VFS_MATERIALIZE_DATALESS_FILES, IOPOL_SCOPE_THREAD);
         setiopolicy_np(IOPOL_TYPE_VFS_MATERIALIZE_DATALESS_FILES, IOPOL_SCOPE_THREAD, IOPOL_MATERIALIZE_DATALESS_FILES_OFF);
-        size_t from = k * each, to = MIN(from + each, ahead->count);
+        size_t from = k * each, to = MIN(from + each, ahead.count);
+        part[k].links = links;
         part[k].read = calloc(to - from, sizeof *part[k].read);
         if (!part[k].read) abort();
         char path[PATH_MAX];
-        for (size_t i = from; i < to; i++) if (listed_path(l, ahead->all[i].folder, path, sizeof path)) read_listed(&part[k], was, ahead->all[i].before, path, later != NULL, &part[k].read[i - from]);
+        for (size_t i = from; i < to; i++) if (listed_path(l, ahead.all[i].folder, path, sizeof path)) read_listed(&part[k], was, ahead.all[i].before, path, later, &part[k].read[i - from]);
         setiopolicy_np(IOPOL_TYPE_VFS_MATERIALIZE_DATALESS_FILES, IOPOL_SCOPE_THREAD, was_fetched);
     });
-    Aheads next = {};
+    t->next = (Aheads){};
     pthread_rwlock_wrlock(&g_list_lock);
     for (size_t k = 0; k < parts; k++) {
         List *p = &part[k].l;
-        size_t names = l->name_len, first = l->file_count, file = first, child = 0, from = k * each, to = MIN(from + each, ahead->count);
+        size_t names = l->name_len, first = l->file_count, file = first, child = 0, from = k * each, to = MIN(from + each, ahead.count);
         // The marks need two bits of where a name is.
         if (names + p->name_len < GONE_INTO) {
             l->names = room_for(l->names, &l->name_cap, names + p->name_len, 1);
             if (p->name_len) memcpy(l->names + names, p->names, p->name_len);
             l->name_len += p->name_len;
             for (size_t i = from; i < to; i++) {
-                ListedFolder read = part[k].read[i - from], *f = &l->folders[ahead->all[i].folder];
-                for (size_t e = file - first; e < file - first + read.files; e++) list_file(l, (ListedFile){ p->files[e].name + (uint32_t)names, ahead->all[i].folder, p->files[e].letters, p->files[e].changed });
+                ListedFolder read = part[k].read[i - from], *f = &l->folders[ahead.all[i].folder];
+                for (size_t e = file - first; e < file - first + read.files; e++) list_file(l, (ListedFile){ p->files[e].name + (uint32_t)names, ahead.all[i].folder, p->files[e].letters, p->files[e].changed });
                 f->file = (uint32_t)file, f->files = read.files, f->changed = read.changed;
                 f->child = (uint32_t)l->folder_count, f->children = read.children;
                 file += read.files;
                 for (uint32_t c = 0; c < read.children; c++, child++) {
                     ListedFolder in = p->folders[child];
-                    go_ahead(in.parent && later ? later : &next, (Ahead){ (uint32_t)l->folder_count, in.child });
-                    list_folder(l, (ListedFolder){ .name = in.name + (uint32_t)names, .parent = ahead->all[i].folder });
+                    uint32_t at = (uint32_t)l->folder_count;
+                    list_folder(l, (ListedFolder){ .name = in.name + (uint32_t)names, .parent = ahead.all[i].folder });
+                    if (in.name & IS_LINK) go_ahead(&t->links, (Ahead){ at, in.child });
+                    else if (!t->led || !is_led_to(l, at, t->led)) go_ahead(in.parent ? &t->later : &t->next, (Ahead){ at, in.child });
                 }
             }
         }
@@ -306,8 +340,7 @@ static void read_ahead(List *l, const List *was, Aheads *ahead, Aheads *later) {
         free(part[k].read);
     }
     pthread_rwlock_unlock(&g_list_lock);
-    free(part), free(ahead->all);
-    *ahead = next;
+    free(part), free(ahead.all);
 }
 
 // Lists the home folder or the whole Mac into `l`. `was` is the list before, which spares most of the reading. `so_far` is called now and then.
@@ -316,18 +349,30 @@ static void list_files(List *l, bool mac, const List *was, void (^so_far)(void))
     pthread_rwlock_wrlock(&g_list_lock);
     list_folder(l, (ListedFolder){ .name = list_name(l, top, strlen(top)), .parent = NO_FOLDER });
     pthread_rwlock_unlock(&g_list_lock);
-    Aheads ahead = {}, later = {};
-    go_ahead(&ahead, (Ahead){ 0, was->folder_count ? 0 : NO_FOLDER });
-    while (ahead.count) {
-        read_ahead(l, was, &ahead, &later);
+    ToRead t = { .puts_off = true };
+    go_ahead(&t.next, (Ahead){ 0, was->folder_count ? 0 : NO_FOLDER });
+    while (t.next.count) {
+        read_ahead(l, was, &t);
         so_far();
     }
-    for (size_t i = 0; i < later.count; i++) {
-        go_ahead(&ahead, later.all[i]);
-        while (ahead.count) read_ahead(l, was, &ahead, NULL);
+    t.puts_off = false;
+    for (size_t i = 0; i < t.later.count; i++) {
+        go_ahead(&t.next, t.later.all[i]);
+        while (t.next.count) read_ahead(l, was, &t);
         so_far();
     }
-    free(ahead.all), free(later.all);
+    Links links = {};
+    Aheads asked = {};
+    Targets led = links_out(l, &t.links, &links, &asked);
+    // A link that is in the folder of another one is not followed, so this comes to an end.
+    for (size_t i = 0; i < links.count; i++) if (links.real[i] && name_link(l, asked.all[i].folder, links.real[i])) go_ahead(&t.next, asked.all[i]);
+    t.led = &led;
+    while (t.next.count) {
+        read_ahead(l, was, &t);
+        so_far();
+    }
+    drop_links(&links);
+    free(led.all), free(asked.all), free(t.next.all), free(t.later.all), free(t.links.all);
 }
 
 #pragma mark The list between two searches
@@ -363,7 +408,7 @@ static bool is_sound(const List *l) {
     for (size_t i = 0; i < l->file_count; i++) if (NAME_AT(l->files[i]) >= l->name_len || l->files[i].folder >= l->folder_count) return false;
     for (size_t i = 0; i < l->folder_count; i++) {
         const ListedFolder *f = &l->folders[i];
-        if (f->name >= l->name_len || (i ? f->parent >= i : f->parent != NO_FOLDER) || (uint64_t)f->file + f->files > l->file_count || (uint64_t)f->child + f->children > l->folder_count) return false;
+        if ((f->name & ~IS_LINK) >= l->name_len || (f->name & IS_LINK && folder_name(l, (uint32_t)i) + strlen(folder_name(l, (uint32_t)i)) + 1 == l->names + l->name_len) || (i ? f->parent >= i : f->parent != NO_FOLDER) || (uint64_t)f->file + f->files > l->file_count || (uint64_t)f->child + f->children > l->folder_count) return false;
         uint32_t into = 0;
         for (uint32_t k = 0; k < f->files; k++) into += (l->files[f->file + k].name & GONE_INTO) != 0;
         if (into != f->children) return false;
@@ -452,16 +497,20 @@ static bool is_in(NSString *path, NSArray<NSString *> *folders) {
 // Which folders nothing is shown from, or NULL when there are none. A folder comes after the one it is in.
 static bool *unwanted_folders(const List *l, NSArray<NSString *> *places, NSArray<NSString *> *scope) {
     if (places.count < 2 && !scope) return NULL;
-    bool *out = calloc(l->folder_count, sizeof *out);
-    if (!out) abort();
+    bool *out = calloc(l->folder_count, sizeof *out), *linked = calloc(l->folder_count, sizeof *linked);
+    if (!out || !linked) abort();
     char path[PATH_MAX];
     for (size_t i = 0; i < l->folder_count; i++) {
         @autoreleasepool {
             uint32_t in = l->folders[i].parent;
             NSString *text = in != NO_FOLDER && out[in] == true && !scope ? nil : listed_path(l, (uint32_t)i, path, sizeof path) ? @(path) : nil;
             out[i] = !text || is_left_out([text substringToIndex:MAX(text.length, 1) - 1], places) || !is_in(text, scope);
+            linked[i] = led_to(l, (uint32_t)i) || (in != NO_FOLDER && linked[in]);
+            // A folder can be left out by either of its paths.
+            if (linked[i] && !out[i]) out[i] = !path_in_list(l, (uint32_t)i, true, path, sizeof path) || is_left_out([@(path) substringToIndex:@(path).length - 1], places);
         }
     }
+    free(linked);
     return out;
 }
 
@@ -616,7 +665,7 @@ static NSString *documents_path(void);
 static NSString *refused_folder(int as) {
     char path[PATH_MAX];
     for (size_t i = 1; i < g_list.folder_count; i++) {
-        if (g_list.folders[i].changed || !listed_path(&g_list, (uint32_t)i, path, sizeof path) || strncmp(path, home_path(), strlen(home_path()))) continue;
+        if (g_list.folders[i].changed || (g_list.folders[i].name & IS_LINK && !led_to(&g_list, (uint32_t)i)) || !listed_path(&g_list, (uint32_t)i, path, sizeof path) || strncmp(path, home_path(), strlen(home_path()))) continue;
         int fd = open(path, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
         if (fd >= 0) close(fd);
         else if (errno == as) return @(path).stringByStandardizingPath;

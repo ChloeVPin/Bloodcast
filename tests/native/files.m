@@ -470,6 +470,8 @@ static void check_inside(NSString *folder) {
     [NSFileManager.defaultManager removeItemAtPath:in error:nil];
 }
 
+#include "links.inc"
+
 static void check_going(void) {
     NSString *home = [NSHomeDirectory() stringByAppendingString:@"/"];
     struct { NSString *folder; const char *name; bool mounted; Going goes; } all[] = {
@@ -768,6 +770,7 @@ int main(int argc, char **argv) {
             [NSFileManager.defaultManager removeItemAtPath:@(made) error:nil];
         }
         check_own_more();
+        check_links();
         if (!g_bad) puts("ok    files");
         return g_bad;
     }
