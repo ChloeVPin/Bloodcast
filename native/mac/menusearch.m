@@ -358,9 +358,8 @@ static void press(id item, NSArray<NSString *> *path, pid_t pid, NSData *sorry, 
         AXError error;
         id at = item;
         bool on = is_enabled(at, &error);
-        // Its app may have built its menus anew, or made another item of it since.
-        if (on) on = [title_of(facts_of((__bridge AXUIElementRef)at, &error)) isEqualToString:path.lastObject];
-        if (!on && (at = follow_path(pid, path))) on = is_enabled(at, &error);
+        // Its app may have built its menus anew, or made another item of it since. One that is only off has its name still.
+        if (![title_of(facts_of((__bridge AXUIElementRef)at, &error)) isEqualToString:path.lastObject]) on = (at = follow_path(pid, path)) && is_enabled(at, &error);
         if (on && is_element(at)) error = AXUIElementPerformAction((__bridge AXUIElementRef)at, kAXPressAction);
         // An item that opens a question answers only when the question is answered, and that is no failure.
         if (on && (error == kAXErrorSuccess || error == kAXErrorCannotComplete)) return;

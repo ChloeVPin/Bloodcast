@@ -22,7 +22,7 @@ void bloodcast_tell(const uint8_t *text, size_t len) { (void)text, (void)len, g_
 // The menus of an app that is asked by its number: each item is one, too, with a title and what is in it.
 enum { APP = 99999001, BAR, FILE_MENU, INSIDE, FIRST, SECOND, ITEMS };
 static NSString *g_titles[ITEMS - APP];
-static pid_t g_pressed;
+static pid_t g_pressed, g_chosen, g_off;
 static pid_t number_of(AXUIElementRef e) { pid_t n = 0; AXUIElementGetPid(e, &n); return n; }
 static bool is_made_up(pid_t n) { return n >= APP && n < ITEMS; }
 static id item_at(pid_t n) { return CFBridgingRelease(AXUIElementCreateApplication(n)); }
@@ -36,14 +36,14 @@ AXError AXUIElementCopyMultipleAttributeValues(AXUIElementRef e, CFArrayRef name
     if (!is_made_up(n)) { *values = NULL; return kAXErrorCannotComplete; }
     NSMutableArray *out = [NSMutableArray array];
     for (NSString *name in (__bridge NSArray *)names)
-        [out addObject:[name isEqualToString:(__bridge id)kAXTitleAttribute] ? g_titles[n - APP] ?: @"" : [name isEqualToString:(__bridge id)kAXEnabledAttribute] ? @YES : [name isEqualToString:(__bridge id)kAXChildrenAttribute] ? inside(n) : NSNull.null];
+        [out addObject:[name isEqualToString:(__bridge id)kAXTitleAttribute] ? g_titles[n - APP] ?: @"" : [name isEqualToString:(__bridge id)kAXEnabledAttribute] ? @(n != g_off) : [name isEqualToString:(__bridge id)kAXChildrenAttribute] ? inside(n) : NSNull.null];
     *values = CFBridgingRetain(out);
     return kAXErrorSuccess;
 }
 AXError AXUIElementCopyAttributeValue(AXUIElementRef e, CFStringRef name, CFTypeRef *value) {
     if (!e || CFGetTypeID(e) != AXUIElementGetTypeID()) abort();
     if (is_made_up(number_of(e))) {
-        id found = CFEqual(name, kAXMenuBarAttribute) ? item_at(BAR) : CFEqual(name, kAXChildrenAttribute) ? inside(number_of(e)) : CFEqual(name, kAXEnabledAttribute) ? @YES : nil;
+        id found = CFEqual(name, kAXMenuBarAttribute) ? item_at(BAR) : CFEqual(name, kAXChildrenAttribute) ? inside(number_of(e)) : CFEqual(name, kAXEnabledAttribute) ? @(number_of(e) != g_off) : nil;
         *value = found ? CFBridgingRetain(found) : NULL;
         return found ? kAXErrorSuccess : kAXErrorNoValue;
     }
@@ -65,11 +65,11 @@ AXError AXUIElementCopyAttributeValue(AXUIElementRef e, CFStringRef name, CFType
 // It never comes to the front, as one that is busy.
 static id made_up(id self, SEL name, pid_t pid) { (void)self, (void)name, (void)pid; return g_there ? NSRunningApplication.currentApplication : nil; }
 static void pass(double seconds) { [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:seconds]]; }
-// What is pressed when "Close Tab" was chosen, which was the first item then.
+// What is pressed when "Close Tab" was chosen, which was the item `g_chosen` then.
 static pid_t pressed(NSString *first, NSString *second) {
     g_titles[FILE_MENU - APP] = @"File", g_titles[FIRST - APP] = first, g_titles[SECOND - APP] = second;
     g_pressed = 0, g_told = 0;
-    press(item_at(FIRST), @[@"File", @"Close Tab"], APP, NSData.data, 0);
+    press(item_at(g_chosen), @[@"File", @"Close Tab"], APP, NSData.data, 0);
     for (int i = 0; i < 100 && !g_pressed && !g_told; i++) pass(0.01);
     return g_pressed;
 }
@@ -123,9 +123,13 @@ int main(void) {
         bloodcast_menus_drop();
         g_wrong = false;
 
+        g_chosen = FIRST;
         CHECK(pressed(@"Close Tab", @"Close Window") == FIRST && !g_told, "the item that was chosen was not pressed");
         CHECK(pressed(@"Close Window", @"Close Tab") == SECOND && !g_told, "pressed what stands in its place by now");
         CHECK(pressed(@"Close Window", @"Close All") == 0 && g_told == 1, "pressed another item when the chosen one is gone");
+        g_chosen = g_off = SECOND;
+        CHECK(pressed(@"Close Tab", @"Close Tab") == 0 && g_told == 1, "pressed another item of the same name when the chosen one is off");
+        CHECK(pressed(@"Close Tab", @"Close Window") == FIRST && !g_told, "did not find the chosen item when one that is off has its place");
     }
     puts("menusearch ok");
 }
