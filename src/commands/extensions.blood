@@ -286,22 +286,41 @@ priv fn read_setting(mut x: ExtensionSetting, word: str, said: str) -> bool {
 
 /// Read `about.txt` of the extension in the folder `id`. `None` when it says too little to be used.
 pub fn read_extension(id: str, text: str) -> Option<Extension> {
-    if !is_plain_id(id) { return .None }
+    let why = ""
+    read_about(id, text, mut why)
+}
+
+/// What the extension `id` lacks to be used.
+pub fn missing_part(id: str, line: str, place: str) -> str { "The extension “$id” lacks “$line” in $place" }
+
+priv fn refused_line(id: str, number: u64, mut why: str) -> Option<Extension> {
+    why = "The extension “$id” has a mistake in line $number of about.txt"
+    .None
+}
+
+/// The same as `read_extension`, with `why` it can't be used.
+pub fn read_about(id: str, text: str, mut why: str) -> Option<Extension> {
+    if !is_plain_id(id) {
+        why = "The folder “${head_of(id, 60u64)}” can only have a-z, 0-9 and - in its name"
+        return .None
+    }
     let out = Extension { id: id.clone(), name: "" }
     let first: Vec<(str, str)> = []
+    let number: u64 = 0
     for line in text.lines() {
+        number += 1u64
         let (word, rest) = word_and_text(line)
         let said = one_line(rest, 400u64)
         if word == "command" {
             let (cid, name) = word_and_text(said)
-            if !is_plain_id(cid) || name.len() == 0u64 || out.commands.any(|c| c.id == cid) { return .None }
+            if !is_plain_id(cid) || name.len() == 0u64 || out.commands.any(|c| c.id == cid) { return refused_line(id, number, mut why) }
             out.commands.push(ExtensionCommand { id: cid, name, filters: std.mem.take(mut first) })
             continue
         }
         let n = out.commands.len()
         if word == "setting" && n == 0u64 {
             let (sid, name) = word_and_text(said)
-            if !is_plain_id(sid) || name.len() == 0u64 || out.settings.any(|x| x.id == sid) { return .None }
+            if !is_plain_id(sid) || name.len() == 0u64 || out.settings.any(|x| x.id == sid) { return refused_line(id, number, mut why) }
             out.settings.push(ExtensionSetting { id: sid, name })
             continue
         }
@@ -334,7 +353,11 @@ pub fn read_extension(id: str, text: str) -> Option<Extension> {
             _ => {}
         }
     }
-    if out.name.len() == 0u64 || out.commands.len() == 0u64 || out.settings.any(|x| x.kind == "account" && !whole_account(out, x.account)) { return .None }
+    let missing = if out.name.len() == 0u64 { "name" } else if out.commands.len() == 0u64 { "command" } else if out.settings.any(|x| x.kind == "account" && !whole_account(out, x.account)) { "sign-in" } else { "" }
+    if missing.len() > 0u64 {
+        why = missing_part(id, missing, "about.txt")
+        return .None
+    }
     // Only the user chooses a file, or an app.
     for x in mut out.settings { if x.kind is "file" | "account" | "secret" | "app" | "browser" { x.value = "" } }
     out.settings = with_client_settings(out.settings)

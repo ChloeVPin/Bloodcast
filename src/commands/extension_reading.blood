@@ -38,7 +38,8 @@ priv fn read_more(mut r: Reading, dir: str, secrets: str, many: u64) -> bool nee
     let to = std.num.min<u64>(r.at + many, r.names.len())
     for i in r.at..to {
         let name = r.names[i].clone()
-        if read_one("$dir/$name", name, if r.secrets.contains("$name.txt") { "$secrets/$name.txt" } else { "" }) is .Some(e) { r.out.push(e) } else { r.problems.push("The extension “${head_of(name, 60u64)}” can’t be used") }
+        let why = ""
+        if read_one("$dir/$name", name, if r.secrets.contains("$name.txt") { "$secrets/$name.txt" } else { "" }, mut why) is .Some(e) { r.out.push(e) } else { r.problems.push(why) }
     }
     r.at = to
     if to < r.names.len() { return false }
@@ -46,14 +47,20 @@ priv fn read_more(mut r: Reading, dir: str, secrets: str, many: u64) -> bool nee
     true
 }
 
-priv fn read_one(folder: str, name: str, secrets: str) -> Option<Extension> needs { std.sys.Fs } {
+priv fn read_one(folder: str, name: str, secrets: str, mut why: str) -> Option<Extension> needs { std.sys.Fs } {
     let about = "$folder/about.txt"
     let stat = try std.sys.Fs.stat(about)
     let size: u64 = if stat is .Ok(st) { st.len } else { 0u64 }
-    if size == 0u64 || size > MOST_ABOUT { return .None }
-    let e = read_extension(name, std.sys.Fs.read_text(about) ?? "")?
+    if size == 0u64 || size > MOST_ABOUT {
+        why = if size == 0u64 { missing_part(head_of(name, 60u64), "about.txt", "extensions/${head_of(name, 60u64)}") } else { "The extension “${head_of(name, 60u64)}” can’t be used" }
+        return .None
+    }
+    let e = read_about(name, std.sys.Fs.read_text(about) ?? "", mut why)?
     e.from_market = std.sys.Fs.exists("$folder/.market") ?? false
-    if !["recipe.txt", "run"].any(|f| std.sys.Fs.exists("$folder/$f") ?? false) { return .None }
+    if !["recipe.txt", "run"].any(|f| std.sys.Fs.exists("$folder/$f") ?? false) {
+        why = missing_part(name, "run / recipe.txt", "extensions/$name")
+        return .None
+    }
     if e.settings.len() > 0u64 || secrets.len() > 0u64 { read_settings(mut e, load_text("$folder/settings.txt"), if secrets.len() > 0u64 { load_text(secrets) } else { "" }) }
     .Some(e)
 }
@@ -72,7 +79,8 @@ fn take_extension(mut s: State, id: str) needs { std.sys.Fs, std.sys.Env } {
     s.extensions.retain(|e| e.id != id)
     // What is being read may have been listed before.
     if s.reading.on { s.reading = begin_reading() }
-    if read_one("${own_path("extensions")}/$id", id, "${own_path("secrets")}/$id.txt") is .Some(e) {
+    let why = ""
+    if read_one("${own_path("extensions")}/$id", id, "${own_path("secrets")}/$id.txt", mut why) is .Some(e) {
         s.extensions.push(e)
         s.extensions.sort_by { a, b => by_name(a.name, b.name) }
     }

@@ -5,6 +5,8 @@ namespace bloodcast
 /// How much it can want at once, and how often in a row.
 priv const MOST_WANTS: u64 = 6
 priv const MOST_ROUNDS: u64 = 8
+/// How sandbox-exec ends when macOS does not start the program.
+priv const NOT_STARTED: u64 = 71
 
 /// A token that is being renewed. It goes on when nobody waits for it any more: the service may take the old word only once.
 @derive(Eq)
@@ -22,7 +24,8 @@ fn extension_ended(mut s: State, text: str, code: u64) needs { Native, std.sys.C
     let wants = if code == 0u64 { read_wants(text) } else { [] }
     if wants.len() == 0u64 {
         if t.talk > 0u64 { Native.talk_close(t.talk) }
-        heard_from(mut s, t, text, code)
+        let why = if code == NOT_STARTED && text.len() == 0u64 { for_its_author(s, t, "The extension “${t.extension}” did not start. Its “run” has to be a program, not a script") } else { "" }
+        heard_from(mut s, t, if why.len() > 0u64 { why } else { text }, code)
         return
     }
     if wants.len() > MOST_WANTS || t.rounds >= MOST_ROUNDS { return refuse_wants(mut s, t) }
@@ -33,10 +36,21 @@ fn extension_ended(mut s: State, text: str, code: u64) needs { Native, std.sys.C
 /// Whether `e` gets `w`. A script can make macOS ask for something, and while Bloodcast rests nobody is there who asked for that.
 pub fn may_send(e: Extension, w: Want, rests: bool) -> bool { may_have(e, w) && !(rests && w.kind is .Script) }
 
-/// It wants what it never said it needs.
-fn refuse_wants(mut s: State, t: Thinking) needs { Native } {
+/// `why` as `t` would say it itself, or `""` for one from the marketplace: whoever has that one can't change it.
+pub fn for_its_author(s: State, t: Thinking, why: str) -> str {
+    if why.len() == 0u64 || (extension_of(s, t.extension) ?? return "").from_market { "" } else { "${if t.asked.len() == 0u64 { "say" } else { "nothing" }} $why" }
+}
+
+/// The line that `e` would need for `w`, in words, or `""` when it is not for want of one.
+pub fn lacking_line(e: Extension, w: Want) -> str {
+    let need = if w.kind is .Fetch && lacking(e, w).len() > 0u64 { "internet ${host_to_ask(w.what) ?? ""}" } else { lacking(e, w) }
+    if need.len() == 0u64 || e.needs.contains(need) { "" } else { missing_part(e.id, "needs $need", "about.txt") }
+}
+
+/// It wants what it does not get.
+fn refuse_wants(mut s: State, t: Thinking, why: str = "") needs { Native } {
     if t.talk > 0u64 { Native.talk_close(t.talk) }
-    heard_from(mut s, t, "", 1u64)
+    heard_from(mut s, t, for_its_author(s, t, why), 1u64)
 }
 
 /// The accounts of `e` that stand in `w`.
@@ -69,7 +83,7 @@ fn send_wants(mut s: State, t: Thinking) needs { Native, std.sys.Clock, std.sys.
         let .Some(all) = if w.kind is .Image { altering_parts(s, e, w, t) } else { sent_pieces(e, w, s.home, own, t.files) } else { return refuse_wants(mut s, t) }
         if !may_send(e, w, t.rests) {
             note_lacking(mut s, e, t.wants[t.left[k]])
-            return refuse_wants(mut s, t)
+            return refuse_wants(mut s, t, lacking_line(e, t.wants[t.left[k]]))
         }
         if w.into.len() > 0u64 {
             let .Some(to) = place_to_save(s, e, w, t) else {

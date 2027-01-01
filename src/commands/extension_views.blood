@@ -476,7 +476,7 @@ fn finish_errand(mut s: State, told: Told, code: u64) {
     if words.len() == 0u64 { return }
     if !here {
         s.told = words
-        s.told_printed = told.say.len() > 0u64
+        s.told_printed = told.say.len() > 0u64 && code == 0u64
     } else if code != 0u64 { complain(mut s, words) } else {
         say(mut s, words)
         s.status_printed = true
