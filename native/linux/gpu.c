@@ -615,8 +615,9 @@ static void quiet_rings(const BloodcastGpu *g, QuadInst *quads, uint64_t count) 
     }
 }
 
-// Mesa makes a program of its own for each place within the first 2 KB that a draw reads from, and without a graphics card
-// that takes a twentieth of a second. So nothing lies there.
+// Without a graphics card Mesa takes up to a third of a second for a program of ours, and makes another of its own for each
+// place within the first 2 KB that a draw reads from, and for each unit with no picture. So nothing lies there, and every
+// unit that a program reads has a picture, needed or not.
 #define LEAD 2048
 
 static void draw(Pass layout, size_t at, uint32_t count) {
@@ -762,7 +763,7 @@ static void draw_glass(BloodcastGpu *g, const QuadInst *q, size_t at, uint32_t c
         p_glUniform4f(p->at, 0.0f, 0.0f, scale, scale);
         p_glUniform4f(p->part, (float)g->grab.w, (float)g->grab.h, level ? 1.0f / (float)(1 << level) : 0.0f, 0.0f);
         bool wide = kind == GLASS_REGULAR && g->near_level;
-        if (wide) bind(5, g->near.level[g->near_level].tex);
+        bind(5, wide ? g->near.level[g->near_level].tex : soft->tex);
         p_glUniform4f(p->wide, AROUND_PT, wide ? 1.0f / (AROUND_BY * (float)(1 << g->near_level)) : 0.0f, 0.0f, 0.0f);
         draw(P_QUAD, at, count);
     }
@@ -878,7 +879,7 @@ static void draw_pane(BloodcastGpu *g, const BloodcastLook *l, const Picture *to
         const BehindPicture *b = bloodcast_behind_picture(g->behind);
         bind(0, g->desktop);
         bind(4, soft->level[level].tex);
-        bind(5, soft->level[level].tex); // Without one there Mesa makes a program of its own for this.
+        bind(5, soft->level[level].tex);
         p_glUniform4f(p->at, b->x - aside * b->scale, b->y - aside * b->scale, b->scale, b->scale);
         p_glUniform4f(p->part, (float)g->desktop_w, (float)g->desktop_h, 1.0f / (float)(1 << level), 0.0f);
     }
@@ -934,6 +935,7 @@ static bool draw_scene(BloodcastGpu *g, const BloodcastFrame *f) {
     if (!picture(&g->scene, frame_w(g), frame_h(g), GL_RGBA8) || !picture(&g->layer, frame_w(g), frame_h(g), g->look.settings ? GL_RGBA8 : GL_SRGB8_ALPHA8)) return false;
     p_glBindVertexArray(s->vao);
     p_glBindBuffer(GL_ARRAY_BUFFER, s->stream);
+    upload_clips(s, f);
     draw_under(g);
 
     stream.len = 0;
@@ -964,7 +966,6 @@ static bool draw_scene(BloodcastGpu *g, const BloodcastFrame *f) {
         memcpy(to, letters.bytes, letters.len);
     }
     p_glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)stream.len, stream.bytes, GL_STREAM_DRAW);
-    upload_clips(s, f);
 
     copy(&g->under, &g->scene, (Box){0.0f, 0.0f, (float)g->scene.w, (float)g->scene.h});
     draw_into(&g->scene);
@@ -1057,7 +1058,8 @@ static void draw_window(BloodcastGpu *g, GLuint fbo, bool flip) {
     p_glDisable(GL_BLEND);
     bind(0, g->scene.tex);
     const BehindPicture *b = g->desktop && !g->on.alpha ? bloodcast_behind_picture(g->behind) : NULL;
-    if (b) bind(4, g->desktop);
+    bind(4, b ? g->desktop : g->scene.tex);
+    bind(5, g->scene.tex);
     float shade[4];
     shade_of(&g->look, shade);
     const float t = turned(g), left = 1.0f - t * t * (3.0f - 2.0f * t);

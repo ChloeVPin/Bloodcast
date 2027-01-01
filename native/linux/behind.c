@@ -16,7 +16,9 @@
 // --- The wallpaper, for desktops that show an app nothing else: GNOME, Cinnamon and Budgie on Wayland. It is read
 // small and on another thread, as decoding a large one takes a while.
 
-#define WALLPAPER_MOST 512
+// Mesa makes programs of their own for sizes that are a power of two, so no wallpaper has one.
+#define WALLPAPER_MOST 510
+#define PLAIN 3
 
 typedef struct {
     uint8_t *rgba;
@@ -126,9 +128,9 @@ static void *find_wallpaper(void *unused) {
     pthread_mutex_unlock(&g_wall.lock);
     if (!same) {
         if (!plain) s = read_small(path);
-        else if (sscanf(path, "#%6x", &colour) == 1 && (s.rgba = malloc(4))) {
-            memcpy(s.rgba, (uint8_t[]){(uint8_t)(colour >> 16), (uint8_t)(colour >> 8), (uint8_t)colour, 255}, 4);
-            s.w = s.h = 1;
+        else if (sscanf(path, "#%6x", &colour) == 1 && (s.rgba = malloc(PLAIN * PLAIN * 4))) {
+            for (int i = 0; i < PLAIN * PLAIN; i++) memcpy(s.rgba + i * 4, (uint8_t[]){(uint8_t)(colour >> 16), (uint8_t)(colour >> 8), (uint8_t)colour, 255}, 4);
+            s.w = s.h = PLAIN;
         }
     }
     pthread_mutex_lock(&g_wall.lock);
