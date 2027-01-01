@@ -91,13 +91,13 @@ test "every setting is found by its own name, whatever page it is on" {
 test "what a setting is for finds it, and one word that means something else does not" {
     for (typed, title) in [
         ("search bar", "Open as"), ("keyboard layout", "Keyboard layout on open"), ("turn off clipboard history", "Clipboard history"), ("clipboard settings", "Clipboard history"), ("ignore app", "Never keep copies from")
-        ("exclude folder", "Never show files from"), ("automatic updates", "Check for updates"), ("calendar access", "Upcoming Events"), ("reset ranking", "What you use most comes first"), ("duckduckgo", "Search the web with")
+        ("exclude folder", "Never show files from"), ("automatic updates", "Check for updates"), ("calendar access", "Upcoming Events"), ("reset ranking", "What you use most comes first"), ("use duckduckgo", "Search the web with")
     ] {
         let s = new_here()
         update(mut s, .SetQuery(typed.clone()))
         assert "$typed ${s.results.any(|r| r.title == title && r.note == "Bloodcast Settings")}" == "$typed true"
     }
-    for typed in ["keep", "find", "look", "clipboard", "clipboard history", "screenshot", "calendar", "extension", "check", "never", "open"] {
+    for typed in ["keep", "find", "look", "clipboard", "clipboard history", "screenshot", "calendar", "extension", "check", "never", "open", "duckduckgo", "kagi"] {
         let s = new_here()
         update(mut s, .SetQuery(typed.clone()))
         assert "$typed ${s.results.any(|r| r.note == "Bloodcast Settings" && r.title != "Open at login")}" == "$typed false"
