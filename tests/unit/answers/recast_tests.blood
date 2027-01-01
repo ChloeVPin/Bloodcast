@@ -149,7 +149,9 @@ test "a color that is typed is written another way" {
     assert clear.title == "#33b33380" && clear.note == "50%"
     let .Some(clear_rgb) = color_row("rgb(0 0 0 / 50%)", 5) else { assert false; return }
     assert clear_rgb.title == "#00000080" && clear_rgb.note == "50%"
-    for (q, title, note) in [("color red", "#ff0000", "rgb(255, 0, 0) · hsl(0, 100%, 50%)"), ("red in hex", "#ff0000", "rgb(255, 0, 0)"), ("what color is crimson", "#dc143c", "rgb(220, 20, 60) · hsl(348, 83%, 47%)"), ("what color is #ff0000", "rgb(255, 0, 0)", "hsl(0, 100%, 50%)"), ("hex for red", "#ff0000", "rgb(255, 0, 0)"), ("red to hsl", "hsl(0, 100%, 50%)", "rgb(255, 0, 0)"), ("colour navy", "#000080", "rgb(0, 0, 128) · hsl(240, 100%, 25%)")] {
+    let .Some(short_alpha) = color_row("#f008", 5) else { assert false; return }
+    assert short_alpha.title == "rgba(255, 0, 0, 0.53)" && short_alpha.note == "53%"
+    for (q, title, note) in [("color red", "#ff0000", "rgb(255, 0, 0) · hsl(0, 100%, 50%)"), ("red in hex", "#ff0000", "rgb(255, 0, 0)"), ("what color is crimson", "#dc143c", "rgb(220, 20, 60) · hsl(348, 83%, 47%)"), ("what color is #ff0000", "rgb(255, 0, 0)", "hsl(0, 100%, 50%)"), ("hex for red", "#ff0000", "rgb(255, 0, 0)"), ("red to hsl", "hsl(0, 100%, 50%)", "rgb(255, 0, 0)"), ("colour navy", "#000080", "rgb(0, 0, 128) · hsl(240, 100%, 25%)"), ("color rebeccapurple", "#663399", "rgb(102, 51, 153) · hsl(270, 50%, 40%)"), ("color darkgoldenrod", "#b8860b", "rgb(184, 134, 11) · hsl(43, 89%, 38%)"), ("goldenrod in hex", "#daa520", "rgb(218, 165, 32)"), ("forestgreen to rgb", "rgb(34, 139, 34)", "hsl(120, 61%, 34%)"), ("color mediumseagreen", "#3cb371", "rgb(60, 179, 113) · hsl(147, 50%, 47%)")] {
         let .Some(r) = color_row(q, 5) else { assert false; return }
         assert r.title == title && r.note == note
     }
