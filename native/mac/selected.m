@@ -8,7 +8,7 @@
 
 uint64_t bloodcast_can_paste(void);
 uint64_t bloodcast_clipboard_denied(void);
-uint64_t bloodcast_key_code(uint64_t ch, uint64_t cmd, uint64_t fallback);
+uint64_t bloodcast_pressed_with_cmd(uint64_t ch, uint64_t fallback);
 bool bloodcast_make_way(pid_t pid);
 void bloodcast_made_way(void);
 
@@ -227,7 +227,7 @@ void bloodcast_selected_drop(void) {
 // Has the app come to the front, for Safari says nothing while the palette is there, and copy what it keeps to itself even
 // then. It has just answered, so this waits for it. Whatever is late finds that nobody wants it, and presses no key.
 static BloodcastSelection *try_harder(pid_t pid, bool files) {
-    CGKeyCode key = (CGKeyCode)bloodcast_key_code('c', 1, kVK_ANSI_C);
+    CGKeyCode key = (CGKeyCode)bloodcast_pressed_with_cmd('c', kVK_ANSI_C);
     bool way = bloodcast_make_way(pid), may = !bloodcast_clipboard_denied();
     BloodcastSelection *found = [BloodcastSelection new];
     dispatch_semaphore_t done = dispatch_semaphore_create(0);

@@ -3,7 +3,7 @@
 #import <Carbon/Carbon.h>
 
 static NSArray<NSString *> *g_there;
-static NSString *g_now, *g_latin = @"us";
+static NSString *g_now, *g_latin = @"us", *g_layout;
 static NSMutableDictionary *g_kept;
 static BOOL g_key = YES;
 static int g_switches, g_failed;
@@ -29,15 +29,25 @@ static Front *g_front;
 static CFTypeRef named(NSString *name) { return CFBridgingRetain([name mutableCopy]); }
 static OSStatus pick(CFTypeRef source) { g_switches++; g_now = [(__bridge NSString *)source copy]; return noErr; }
 
+// A layout of macOS has its real keys.
+static void *property(CFTypeRef source, CFStringRef key) {
+    if (key != kTISPropertyUnicodeKeyLayoutData) return (__bridge void *)(__bridge NSString *)source;
+    NSDictionary *which = @{(__bridge id)kTISPropertyInputSourceID: (__bridge id)source};
+    static NSArray *all;
+    all = CFBridgingRelease(TISCreateInputSourceList((__bridge CFDictionaryRef)which, true));
+    return all.count ? TISGetInputSourceProperty((__bridge TISInputSourceRef)all[0], key) : NULL;
+}
+
 #define NSUserDefaults Kept
 #undef NSApp
 #define NSApp g_front
 #define bloodcast_palette_window() g_front
 #define TISCreateInputSourceList(filter, all) CFBridgingRetain([g_there copy])
-#define TISGetInputSourceProperty(source, key) (__bridge void *)(__bridge NSString *)(CFTypeRef)(source)
+#define TISGetInputSourceProperty(source, key) property(source, key)
 #define TISCopyCurrentKeyboardInputSource() named(g_now)
 #define TISCopyCurrentASCIICapableKeyboardInputSource() named(g_latin)
 #define TISCopyCurrentASCIICapableKeyboardLayoutInputSource() named(g_latin)
+#define TISCopyCurrentKeyboardLayoutInputSource() named(g_layout)
 #define TISSelectInputSource(source) pick(source)
 static void bloodcast_wake_loop(void) {}
 static NSString *bloodcast_text_of(const uint8_t *bytes, size_t len) { return [[NSString alloc] initWithBytes:bytes length:len encoding:NSUTF8StringEncoding]; }
@@ -116,6 +126,18 @@ int main(void) {
         check(!bloodcast_keys_moved(), "the one that is only there for the search does not");
         g_latin = @"german"; bloodcast_restore_input();
         check(!bloodcast_keys_moved(), "nor does its end");
+
+        g_latin = @"com.apple.keylayout.Dvorak"; g_layout = @"com.apple.keylayout.Russian";
+        check(bloodcast_pressed_with_cmd('v', 99) == kVK_ANSI_V && bloodcast_pressed_with_cmd('c', 99) == kVK_ANSI_C, "Cmd+V is where the Russian layout has it, also beside Dvorak");
+        check(bloodcast_key_code('v', 1, 99) == kVK_ANSI_Period, "a shortcut stays where Dvorak has it");
+        g_layout = g_latin;
+        check(bloodcast_pressed_with_cmd('v', 99) == kVK_ANSI_Period, "Cmd+V is where Dvorak has it");
+        g_layout = @"com.apple.keylayout.DVORAK-QWERTYCMD";
+        check(bloodcast_pressed_with_cmd('v', 99) == kVK_ANSI_V, "or where it is while Cmd is held");
+        g_layout = @"gone";
+        check(bloodcast_pressed_with_cmd('v', 99) == kVK_ANSI_Period, "a source without keys of its own has those of the Latin one");
+        g_latin = @"gone";
+        check(bloodcast_pressed_with_cmd('v', 99) == 99, "and without any the usual key is pressed");
     }
     return g_failed != 0;
 }

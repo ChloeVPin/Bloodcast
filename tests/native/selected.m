@@ -25,7 +25,7 @@ int64_t bloodcast_target(void) { return g_target; }
 uint64_t bloodcast_can_paste(void) { return 1; }
 uint64_t bloodcast_clipboard_denied(void) { return 0; }
 int64_t bloodcast_clipboard_stamp(void) { return g_board.changeCount + 1; }
-uint64_t bloodcast_key_code(uint64_t ch, uint64_t cmd, uint64_t fallback) { (void)ch, (void)cmd; return fallback; }
+uint64_t bloodcast_pressed_with_cmd(uint64_t ch, uint64_t fallback) { (void)ch; return fallback; }
 bool bloodcast_make_way(pid_t pid) { (void)pid; return false; }
 void bloodcast_made_way(void) {}
 @interface MadeUpApp : NSObject

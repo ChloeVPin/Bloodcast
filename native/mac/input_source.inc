@@ -112,3 +112,30 @@ uint64_t bloodcast_keys_moved(void) {
     known = now;
     return moved;
 }
+
+// The key that types `ch` in the layout `source`, or `fallback` when none does. Layouts such as "Dvorak - QWERTY Command" move
+// their keys while Cmd is held.
+static CGKeyCode key_in(id source, UniChar ch, bool cmd, CGKeyCode fallback) {
+    CFDataRef data = source ? TISGetInputSourceProperty((__bridge TISInputSourceRef)source, kTISPropertyUnicodeKeyLayoutData) : NULL;
+    if (!data) return fallback;
+    const UCKeyboardLayout *layout = (const UCKeyboardLayout *)CFDataGetBytePtr(data);
+    for (CGKeyCode k = 0; k < 50; k++) {
+        UInt32 dead = 0;
+        UniChar typed[4];
+        UniCharCount n = 0;
+        OSStatus ok = UCKeyTranslate(layout, k, kUCKeyActionDown, cmd ? (cmdKey >> 8) & 0xFF : 0, LMGetKbdType(), kUCKeyTranslateNoDeadKeysMask, &dead, 4, &n, typed);
+        if (ok == noErr && n == 1 && typed[0] == ch) return k;
+    }
+    return fallback;
+}
+
+// The key for a shortcut on a letter, which stays the same while the user writes Greek or Russian in between.
+uint64_t bloodcast_key_code(uint64_t ch, uint64_t cmd, uint64_t fallback) {
+    return key_in(CFBridgingRelease(TISCopyCurrentASCIICapableKeyboardLayoutInputSource()), (UniChar)ch, cmd != 0, (CGKeyCode)fallback);
+}
+
+// The key that an app takes for Cmd and `ch` now. It goes by the layout in use: whoever has Dvorak and Russian has V elsewhere in each.
+uint64_t bloodcast_pressed_with_cmd(uint64_t ch, uint64_t fallback) {
+    CGKeyCode usual = (CGKeyCode)bloodcast_key_code(ch, 1, fallback);
+    return key_in(CFBridgingRelease(TISCopyCurrentKeyboardLayoutInputSource()), (UniChar)ch, true, usual);
+}

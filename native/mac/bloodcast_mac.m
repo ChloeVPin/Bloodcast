@@ -610,31 +610,6 @@ bool bloodcast_added_by_hand(void) { return ax_name("kAXTrustedCheckTargetAllApp
 // Has macOS note that Bloodcast wants this permission. Without that it is not in the list, nor behind the +.
 void bloodcast_wants_paste(void) { trusted(nil, true); CGRequestPostEventAccess(); }
 
-// The key that types `ch` in the current keyboard layout, or `fallback` when no key does. Layouts such
-// as "Dvorak - QWERTY Command" move their keys while Cmd is held.
-static CGKeyCode key_for(UniChar ch, bool cmd, CGKeyCode fallback) {
-    TISInputSourceRef source = TISCopyCurrentASCIICapableKeyboardLayoutInputSource();
-    CFDataRef data = source ? TISGetInputSourceProperty(source, kTISPropertyUnicodeKeyLayoutData) : NULL;
-    CGKeyCode found = fallback;
-    if (data) {
-        const UCKeyboardLayout *layout = (const UCKeyboardLayout *)CFDataGetBytePtr(data);
-        for (CGKeyCode k = 0; k < 50; k++) {
-            UInt32 dead = 0;
-            UniChar typed[4];
-            UniCharCount n = 0;
-            OSStatus ok = UCKeyTranslate(layout, k, kUCKeyActionDown, cmd ? (cmdKey >> 8) & 0xFF : 0, LMGetKbdType(),
-                                         kUCKeyTranslateNoDeadKeysMask, &dead, 4, &n, typed);
-            if (ok == noErr && n == 1 && typed[0] == ch) { found = k; break; }
-        }
-    }
-    if (source) CFRelease(source);
-    return found;
-}
-
-uint64_t bloodcast_key_code(uint64_t ch, uint64_t cmd, uint64_t fallback) {
-    return key_for((UniChar)ch, cmd != 0, (CGKeyCode)fallback);
-}
-
 // Whether macOS itself uses a shortcut, such as Cmd+Space for Spotlight. `mods` has Blood's bits: Cmd 1,
 // Shift 2, Option 4, Control 8.
 uint64_t bloodcast_shortcut_taken(uint64_t code, uint64_t mods) {
@@ -662,7 +637,7 @@ uint64_t bloodcast_shortcut_kept(uint64_t code, uint64_t mods) {
 }
 
 static void press_cmd_v(void) {
-    CGKeyCode key = key_for('v', true, kVK_ANSI_V);
+    CGKeyCode key = (CGKeyCode)bloodcast_pressed_with_cmd('v', kVK_ANSI_V);
     CGEventSourceRef source = CGEventSourceCreate(kCGEventSourceStateCombinedSessionState);
     for (int down = 1; down >= 0; down--) {
         CGEventRef e = CGEventCreateKeyboardEvent(source, key, down == 1);
