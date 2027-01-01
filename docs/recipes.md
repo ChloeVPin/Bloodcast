@@ -25,6 +25,7 @@ Save it as `recipe.txt` beside an [`about.txt`](extensions.md) with `command sea
 | `[search]` | the command `search` |
 | `[search versions]` | what `go versions serde` leads to. `{value}` is what stands behind the word: `serde` |
 | `[do search star]` | what `do star serde` or `ask star serde` does. End with `say`, `copy` or `paste` |
+| `[part NAME]` | Lines that several blocks have in common. `use NAME` puts them there |
 | `[data start]` | A list that it brings along, behind everything else: lines with tabs between their columns, or JSON |
 
 ## Lines
@@ -73,7 +74,7 @@ Every line of an answer means what it does in [an extension](extensions.md): `ro
 | `date`, `ago`, `clock`, `iso` | from a time as text or as seconds |
 | `unix` | the seconds of a time that the user typed, such as `18:30` or `2027-01-05 18:30`, in their own zone unless it says one |
 | `clip:60`, `line`, `word:2`, `before:X`, `after:X`, `last:X`, `trim` | a part of it |
-| `lower`, `upper`, `capital`, `capital:words`, `replace:A=B` | in `before`, `after`, `last` and `replace`, `\n` and `\t` are a new line and a tab, and `\p` is the line between filters |
+| `lower`, `upper`, `capital`, `capital:words`, `replace:A=B`, `without:A…B` | `without` takes out all from A to B. In `before`, `after`, `last`, `replace` and `without`, `\n` and `\t` are a new line and a tab, and `\p` is the line between filters |
 | `length` | how long it is, in bytes |
 | `tally:words` | how many `chars`, `visible` ones, `lines`, `words`, `sentences`, `paragraphs`, or `seconds` to read it |
 | `cut:6,6` | six bytes, from the seventh on |
@@ -86,7 +87,7 @@ Every line of an answer means what it does in [an extension](extensions.md): `ro
 | `draw:12` | so many of its letters at random. The same draw says the same in a whole answer, `draw:12,2` is another one |
 | `slug`, `slug:_` | as a piece of an address: `hello-world` |
 | `site` | The address of a site that the user set: `fetch {set.server\|site}/api` |
-| `base64`, `base64:url` | in Base64, with `-` and `_` for an address |
+| `base64`, `base64:url`, `unbase64` | in Base64, with `-` and `_` for an address, and back |
 | `encode`, `raw` | Addresses are encoded by themselves, `raw` leaves one as it is |
 
 `{=price * 1.19}` reckons, and more can follow: `{=weight / (height / 100) ^ 2|decimal:1}`. It knows names, numbers, braces such as
@@ -111,6 +112,7 @@ end
 A form stands behind the button that opens it, and what was said is there as `{answer.ID}` in the block that the button leads to. A question inside that block comes too late:
 
 ```text
+[tasks]
 row Add a Task
 do add
 label Add
@@ -118,7 +120,7 @@ question name Name
 question notes Notes
 kind long
 
-[do add]
+[do tasks add]
 fetch https://api.example.com/tasks
 method POST
 body {"name":"{answer.name}","notes":"{answer.notes}"}
@@ -130,11 +132,16 @@ say Added
 With a setting of [`kind account`](extensions.md#signing-in), `header Authorization: Bearer {secret:account}` is all that a request needs. This sends a file that the user chooses:
 
 ```text
+[files]
+fetch https://api.example.com/items
+each items
+  row {name}
   do upload {id}
   question file Which File
   kind file
+end
 
-[do upload]
+[do files upload]
 fetch https://api.example.com/items/{value}/files
 header Authorization: Bearer {secret:account}
 attach file {answer.file}
