@@ -315,3 +315,24 @@ test "a note that is a link to a text file is shown" {
         assert all.len() == 1u64 && all[0].title == "linked note" && all[0].file == "Linked.md"
     }
 }
+
+test "a folder of notes that is gone or shut is not taken for one without notes" {
+    provide { std.sys.SystemFs, std.sys.SystemEnv } {
+        let tmp = std.r#test.TempDir.new()?
+        let dir = tmp.path().clone()
+        let s = State { own_dir: dir.clone() }
+        update(mut s, .SetMode(.Notes))
+        poll_notes(mut s, true)
+        let none = empty_title(s)
+        let _ = try std.sys.Fs.symlink("$dir/elsewhere", "$dir/notes")
+        s.notes = Notes {}
+        poll_notes(mut s, true)
+        let (title, under) = (empty_title(s), empty_subtitle(s))
+        let _ = try std.sys.Fs.make_dir_all("$dir/elsewhere")
+        s.notes = Notes {}
+        poll_notes(mut s, true)
+        let back = empty_title(s)
+        tmp.close_quiet()
+        assert none == "No notes yet" && title == "The notes folder can’t be read" && under == "$dir/notes" && back == "No notes yet"
+    }
+}

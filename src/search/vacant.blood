@@ -80,6 +80,7 @@ fn empty_title(s: State) -> str {
     if is_extending(s) && is_asking(s) { return s.asking.what.name.clone() }
     if is_extending(s) { return extension_empty(s).0 }
     if still_reading(s) { return "Still reading your screenshots" }
+    if s.mode is .Notes && s.notes.shut { return "The notes folder can’t be read" }
     if s.mode is .Menus && s.app_menus.items.len() == 0u64 { return no_menus(s).0 }
     if is_typing_line(s) { return "Run a Command" }
     if looks_inside(s) && s.query.trim().len() < 2u64 { return "Look Inside Files" }
@@ -106,6 +107,7 @@ fn empty_title(s: State) -> str {
 pub fn empty_subtitle(s: State) -> str {
     if is_extending(s) && is_asking(s) { return asking_help(s) }
     if is_extending(s) { return extension_empty(s).1 }
+    if s.mode is .Notes && s.notes.shut { return in_home("${s.own_dir}/notes", s.home) }
     if s.mode is .Files | .Screenshots && s.look.why.len() > 0u64 && !still_reading(s) && !(looks_inside(s) && s.query.trim().len() < 2u64) {
         return if s.look.why == "spotlight" { "Spotlight knows no files right now. Settings, Files can look without it" } else { "macOS keeps Bloodcast out of ${in_home(s.look.why, s.home)}. Allow it in System Settings, Privacy & Security" }
     }

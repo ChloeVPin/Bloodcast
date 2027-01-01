@@ -18,6 +18,8 @@ pub struct Notes {
     /// Newest first. Empty until they are looked for, and again once Bloodcast hides.
     pub all: Vec<Note> = []
     pub read: bool = false
+    /// The folder is there and cannot be read, as when it is a link to one that is gone.
+    pub shut: bool = false
 }
 
 priv const MOST_NOTES: u64 = 2000
@@ -169,6 +171,11 @@ pub fn read_notes(dir: str) -> Vec<Note> needs { std.sys.Fs } {
     out
 }
 
+priv fn notes_shut(dir: str) -> bool needs { std.sys.Fs } {
+    let named: Vec<std.sys.DirEntry> = std.sys.Fs.list(dir) ?? []
+    named.any(|e| e.name == "notes") && (try std.sys.Fs.list("$dir/notes")) is .Err
+}
+
 /// Whether they are looked for now: in their view, and in the main search from two letters on.
 priv fn wants_notes(s: State) -> bool { s.mode is .Notes || (s.mode is .All && s.prefs.notes && !is_busy(s) && s.query.trim().len() > 1u64) }
 
@@ -179,6 +186,7 @@ pub fn notes_pending(s: State) -> bool { s.mode is .Notes && !s.notes.read }
 fn poll_notes(mut s: State, visible: bool) needs { std.sys.Fs } {
     if !visible || s.notes.read || !wants_notes(s) { return }
     take_notes(mut s, if s.sandbox { made_up_notes(s.now) } else { read_notes(s.own_dir) })
+    s.notes.shut = !s.sandbox && notes_shut(s.own_dir)
 }
 
 pub fn take_notes(mut s: State, move all: Vec<Note>) {
