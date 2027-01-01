@@ -12,7 +12,12 @@ static int copies_key(uint8_t key[SEAL_KEY], bool make) {
     memcpy(key, secret, SEAL_KEY);
     return 1;
 }
-static void copies_forget_key(void) { there = false, forgotten++; }
+// A keyring that is locked asks the user first.
+static _Atomic bool locked;
+static void copies_forget_key(void) {
+    while (locked) usleep(1000);
+    there = false, forgotten++;
+}
 static void copies_wake(void) { woken++; }
 
 static char path[1024];
@@ -68,8 +73,19 @@ int main(int count, char **args) {
     snprintf(half, sizeof half, "%s.new", path);
     fd = open(half, O_WRONLY | O_CREAT | O_TRUNC, 0600);
     assert(fd >= 0 && write(fd, "half", 4) == 4 && close(fd) == 0);
-    assert(bloodcast_copies_drop((const uint8_t *)path, strlen(path)) == 1 && access(path, F_OK) != 0 && access(half, F_OK) != 0 && forgotten == 1 && !there);
+    assert(bloodcast_copies_drop((const uint8_t *)path, strlen(path)) == 1 && access(path, F_OK) != 0 && access(half, F_OK) != 0);
+    bloodcast_copies_wait();
+    assert(forgotten == 1 && !there);
     assert(bloodcast_copies_drop((const uint8_t *)path, strlen(path)) == 1);
+    bloodcast_copies_wait();
+    // Nobody waits for a keyring that asks for its password, and copies that are wanted again meanwhile get a key that stays.
+    there = locked = true;
+    alarm(10);
+    assert(bloodcast_copies_drop((const uint8_t *)path, strlen(path)) == 1 && there);
+    assert(keep("again", NULL, 0) && bloodcast_copies_state() == COPIES_BUSY);
+    locked = false;
+    assert(ended() == COPIES_DONE && there && open_it() && ended() == COPIES_DONE && copies_opened(&len, &packed, &more) && len == 5);
+    alarm(0);
     snprintf(path, sizeof path, "%s/nowhere/copies", args[1]);
     assert(keep("lost", NULL, 0) && ended() == COPIES_FAILED);
     puts("ok   kept copies come back, sealed, and only whole ones");

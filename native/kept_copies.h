@@ -90,8 +90,20 @@ static int copies_do(void) {
     return COPIES_DONE;
 }
 
-static void *copies_work(void *unused) {
+// The keyring may ask the user before it forgets the key. Nobody waits for that but who wants a key next.
+static pthread_mutex_t copies_keyring = PTHREAD_MUTEX_INITIALIZER;
+static _Atomic bool copies_forgetting;
+static void *copies_forget(void *unused) {
     (void)unused;
+    pthread_mutex_lock(&copies_keyring);
+    if (copies_forgetting) copies_forget_key();
+    copies_forgetting = false;
+    pthread_mutex_unlock(&copies_keyring);
+    return NULL;
+}
+
+static void *copies_work(void *unused) {
+    copies_forget(unused);
     int how = copies_do();
     if (copies.write || how != COPIES_DONE) copies_let_go();
     atomic_store(&copies_state, how);
@@ -153,7 +165,10 @@ static const uint8_t *copies_opened(size_t *len, const uint8_t **packed, size_t 
 }
 
 // Before Bloodcast quits: waits until it is written, but not for ever.
-void bloodcast_copies_wait(void) { for (int i = 0; i < 300 && atomic_load(&copies_state) == COPIES_BUSY; i++) usleep(10000); }
+void bloodcast_copies_wait(void) {
+    for (int i = 0; i < 300 && atomic_load(&copies_state) == COPIES_BUSY; i++) usleep(10000);
+    for (int i = 0; i < 50 && copies_forgetting; i++) usleep(10000);
+}
 
 // Deletes them and their key. Returns 0 when the file cannot be deleted, and 2 while it is still being written or read.
 uint64_t bloodcast_copies_drop(const uint8_t *path, size_t len) {
@@ -168,6 +183,9 @@ uint64_t bloodcast_copies_drop(const uint8_t *path, size_t len) {
     bool gone = unlink(name) == 0 || errno == ENOENT;
     if (unlink(half) != 0 && errno != ENOENT) gone = false;
     if (!gone) return 0;
-    copies_forget_key();
+    pthread_t thread;
+    copies_forgetting = true;
+    if (pthread_create(&thread, NULL, copies_forget, NULL) == 0) pthread_detach(thread);
+    else copies_forget(NULL);
     return 1;
 }
