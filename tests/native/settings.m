@@ -754,6 +754,18 @@ static void moved_keys(void) {
         check([g_events isEqual:@[mods.unsignedIntegerValue == NSEventModifierFlagCommand ? @"chord\t1 118" : @"chord\t8 107"]], [@"a shortcut is recorded as the letter that the key has with those keys held: " stringByAppendingString:[g_events componentsJoinedByString:@", "]]);
     }
 }
+static void named_keys(void) {
+    BloodcastKeys *k = [[BloodcastKeys alloc] initWithTarget:@"app:notes"];
+    [k show:@"" recording:YES name:@"Notes"];
+    for (NSArray *one in @[@[@51, @0, @"clear_keys\t"], @[@53, @0, @"stop\t"], @[@123, @(kCGEventFlagMaskCommand), @"chord\t1 63234"], @[@126, @(kCGEventFlagMaskControl), @"chord\t8 63232"], @[@122, @0, @"chord\t0 63236"], @[@49, @(kCGEventFlagMaskAlternate), @"chord\t4 32"]]) {
+        CGEventRef key = CGEventCreateKeyboardEvent(NULL, [one[0] unsignedShortValue], true);
+        CGEventSetFlags(key, [one[1] unsignedLongLongValue]);
+        [g_events removeAllObjects];
+        [k keyDown:[NSEvent eventWithCGEvent:key]];
+        CFRelease(key);
+        check([g_events isEqual:@[one[2]]], [NSString stringWithFormat:@"key %@ is known while a shortcut is recorded: %@", one[0], [g_events componentsJoinedByString:@", "]]);
+    }
+}
 static void take_back(void) {
     show(NO, @"en");
     [g_events removeAllObjects];
@@ -863,6 +875,7 @@ int main(int argc, char **argv) {
         narrow();
         held_escape();
     moved_keys();
+        named_keys();
     take_back();
         long_text();
         let_go();

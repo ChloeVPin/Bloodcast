@@ -67,7 +67,8 @@ NSString *said_caps(NSString *caps) {
     int mods = (f & NSEventModifierFlagCommand ? 1 : 0) | (f & NSEventModifierFlagShift ? 2 : 0) | (f & NSEventModifierFlagOption ? 4 : 0) | (f & NSEventModifierFlagControl ? 8 : 0);
     // "Dvorak - QWERTY Command" has other letters while Command is held.
     NSString *base = [e charactersByApplyingModifiers:f & NSEventModifierFlagCommand].lowercaseString;
-    if (!base.length) base = e.charactersIgnoringModifiers.lowercaseString;
+    // Nor are Delete, the arrows and F1 told apart there.
+    if (!base.length || [base characterAtIndex:0] < 32) base = e.charactersIgnoringModifiers.lowercaseString;
     unichar ch = base.length ? [base characterAtIndex:0] : 0;
     // A Cyrillic or Greek layout types Latin letters with Command, and a French one digits with Shift.
     if (ch > 32 && ch != 127 && !(ch >= 0xF700 && ch <= 0xF8FF) && !is_plain(ch)) {
