@@ -263,7 +263,7 @@ test "a query that is ready scores as one that was made ready, also for names wi
 }
 
 test "a name is the same in one piece and in parts" {
-    for c in [("й", "и\u{306}"), ("ї", "і\u{308}"), ("が", "か\u{3099}"), ("パ", "ハ\u{309A}"), ("ヴ", "ウ\u{3099}"), ("한글", "\u{1112}\u{1161}\u{11AB}\u{1100}\u{1173}\u{11AF}"), ("가", "\u{1100}\u{1161}"), ("é", "e\u{301}")] { assert plain(c.0) == plain(c.1) }
+    for c in [("й", "и\u{306}"), ("ї", "і\u{308}"), ("が", "か\u{3099}"), ("パ", "ハ\u{309A}"), ("ヴ", "ウ\u{3099}"), ("한글", "\u{1112}\u{1161}\u{11AB}\u{1100}\u{1173}\u{11AF}"), ("가", "\u{1100}\u{1161}"), ("é", "e\u{301}"), ("फ़", "फ\u{93C}"), ("ड़", "ड\u{93C}")] { assert plain(c.0) == plain(c.1) }
     // The same as in tests/native/folded.inc.
     for c in [("Œuvre cœur", "oeuvre coeur"), ("Nǐ hǎo", "Ni hao"), ("Ơn Ước Việt", "on uoc Viet"), ("Ĳs Ẓ Ṣ ṣ", "ijs Z S s"), ("Ґанок Ѐ", "ґанок е"), ("ҚАЗАҚ", "қазақ"), ("ΎΔΩΡ", "υδωρ"), ("أحمد مَدرسة", "احمد مدرسه"), ("か a\u{3099}", "か a\u{3099}")] { assert plain(c.0) == c.1 }
     assert plain("Straße Æon œuvre") == "Strasse aeon oeuvre" && plain("か") != plain("が") && plain("\u{3099}a") == "\u{3099}a"
