@@ -21,12 +21,14 @@ priv fn missing(q: str, there: u64) -> u64 {
 }
 
 /// Which letters and digits `text` has, one bit for each. All bits when it has others, for they can be found in more than one way. A
-/// text that lacks one of those of what is typed can't fit it, and this says so without looking for it.
+/// text that lacks one of those of what is typed can't fit it, and this says so without looking for it. Dashes, dots and quotation
+/// marks beyond ASCII are no letters.
 pub fn letters_in(text: str) -> u64 {
     let out: u64 = 0
+    let skip: u64 = 0
     for i in 0..text.len() {
         let b = ascii_lower(text.byte(i))
-        if b >= 128u8 { return ALL_LETTERS }
+        if b == 0xE2u8 && i + 2u64 < text.len() && (text.byte(i + 1u64) | 1u8) == 0x81u8 { skip = 2u64 } else if skip > 0u64 { skip -= 1u64 } else if b >= 128u8 { return ALL_LETTERS }
         if b >= 97u8 && b <= 122u8 { out = out | (1u64 << (b - 97u8).to_u64()) } else if b >= 48u8 && b <= 57u8 { out = out | (1u64 << (b - 22u8).to_u64()) }
     }
     out
@@ -210,15 +212,18 @@ priv fn subseq_from(q: str, text: str, from: u64, ahead: bool) -> i64 {
     if s < 40 { 40 } else { s }
 }
 
-/// Score a match of every word in `q` on its own, in any order, or `-1`.
-priv fn words_score(q: str, text: str) -> i64 {
-    if !q.contains(" ") { return -1 }
+/// Score a match of every word in `q` on its own, in any order, in `text` or `more`, or `-1`.
+priv fn words_score(q: str, text: str, more: str) -> i64 {
     let words: u64 = 0
-    for raw in q.split(" ") {
-        let word = raw.trim()
-        if word.len() == 0u64 { continue }
-        words += 1u64
-        if find_ci(word, text, 0u64) is .None { return -1 }
+    let from: u64 = 0
+    while from < q.len() {
+        let to = from
+        while to < q.len() && q.byte(to) != 32u8 { to += 1 }
+        if to > from {
+            words += 1u64
+            if find_ci(q[from..to], text, 0u64) is .None && find_ci(q[from..to], more, 0u64) is .None { return -1 }
+        }
+        from = to + 1u64
     }
     if words > 1u64 { 420 } else { -1 }
 }
@@ -292,7 +297,7 @@ pub fn text_score(q: str, text: str) -> i64 {
         let pen = if p > 60u64 { 60 } else { p.to_i64() }
         return 560 - pen
     }
-    words_score(q, text)
+    if q.contains(" ") { words_score(q, text, "") } else { -1 }
 }
 
 /// Whether all of `q` from `qi` on stands in `text` from `ti` on, ignoring ASCII case.
@@ -349,6 +354,30 @@ pub fn best_score(query: str, title: str, subtitle: str) -> i64 {
 pub fn best_ready(q: str, title: str, subtitle: str) -> i64 {
     let a = score_name(q, title)
     let b = score_words(q, subtitle)
-    if a <= 0 && b <= 0 && q.contains(" ") && missing(q, letters_in(title) | letters_in(subtitle)) == 0u64 { b = words_score(q, plain("$title $subtitle")) }
-    if b > 0 && b - 240 > a { b - 240 } else { a }
+    if a <= 0 && b <= 0 && q.contains(" ") && missing(q, letters_in(title) | letters_in(subtitle)) == 0u64 { b = words_score(q, plain(title), plain(subtitle)) }
+    better_of(a, b)
+}
+
+priv fn better_of(a: i64, b: i64) -> i64 { if b > 0 && b - 240 > a { b - 240 } else { a } }
+
+/// A name and what else it is found by, both `plain`, and `letters_in` them, for what there can be thousands of.
+@derive(Eq)
+pub struct Findable {
+    pub name: str = ""
+    pub words: str = ""
+    pub letters: u64 = 0
+}
+
+pub fn findable(name: str, words: str) -> Findable {
+    let out = Findable { name: plain(name), words: plain(words) }
+    out.letters = letters_in(out.name) | letters_in(out.words)
+    out
+}
+
+/// `best_ready` for what is ready too.
+pub fn best_found(q: str, k: Findable) -> i64 {
+    let a = score_plain(q, k.name)
+    let b = text_score(q, k.words)
+    if a <= 0 && b <= 0 && q.contains(" ") { b = words_score(q, k.name, k.words) }
+    better_of(a, b)
 }

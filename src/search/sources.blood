@@ -46,6 +46,8 @@ pub struct SnippetEntry {
     pub asks: bool = false
     /// Its file in the folder, such as `work/reply.md`, or `""` when it has none.
     pub file: str = ""
+    /// Empty until `settle_snippets` was here.
+    pub found: Findable = Findable {}
 }
 
 pub struct SystemEntry {
@@ -396,6 +398,7 @@ pub fn load_snippets(mut problems: Vec<str>) -> Vec<SnippetEntry> needs { std.sy
 pub fn settle_snippets(mut list: Vec<SnippetEntry>) {
     list.sort_by { a, b => by_name(a.name, b.name) }
     for i in 0..list.len() {
+        list[i].found = findable(list[i].name, list[i].preview)
         if !list[i].body.contains("{") { continue }
         let pieces = pieces_of(list[i].body, list)
         list[i].fills = marks_in_words(pieces)
