@@ -81,6 +81,8 @@ struct Window {
     unsigned tick_timer;
     uint64_t frames;
     bool missed;       // a frame came while it could not be shown
+    uint64_t asked_at; // when it was last shown
+    uint64_t seen_at;  // when its first picture was there since then, or 0
 
     ImeCursor ime;      // the place to write in, which `ime_told` is once Blood said
     bool ime_told;

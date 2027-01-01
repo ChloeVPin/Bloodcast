@@ -56,8 +56,19 @@ static Hotkey wanted[64];
 static size_t wanted_count;
 static uint64_t pressed_id;
 
-// Somebody pressed the shortcut `id`.
+// Whether it opens and nobody can have seen that yet. The first picture can take seconds without a graphics card.
+static bool unseen(const Window *w) {
+    uint64_t now = bloodcast_now_ns();
+    for (uint32_t i = w->head; !w->visible && i != w->tail; i = (i + 1) % 256) if (w->events[i].kind == EV_HOTKEY && w->events[i].a == 1) return true;
+    if (!w->visible || w->seen_at) return w->visible && now - w->seen_at < 150000000u;
+    // One that the desktop never puts up must not keep the shortcut.
+    return w->with->ready((Window *)w) || now - w->asked_at < 5000000000u;
+}
+
+// Somebody pressed the shortcut `id`. Whoever presses again because nothing is there yet wants it open, not closed.
 void bloodcast_hotkey_pressed(uint64_t id) {
+    Window *search = bloodcast_palette_window();
+    if (id == 1 && search && unseen(search)) return;
     for (Window **w = bloodcast_windows(); *w; w++) {
         if (((*w)->kind & WINDOW_KIND_MASK) == WINDOW_PANEL) bloodcast_push(*w, (HostEvent){ .kind = EV_HOTKEY, .a = (int32_t)id });
     }
