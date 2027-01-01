@@ -255,12 +255,13 @@ static BloodcastGuide *g_guide;
 }
 
 - (void)end {
-    if (g_guide == self) g_guide = nil;
     if (_watch) dispatch_source_cancel(_watch);
     if (_mouse) [NSEvent removeMonitor:_mouse];
-    [_beat invalidate];
-    _watch = nil, _mouse = nil, _beat = nil;
+    [self rest];
+    _watch = nil, _mouse = nil;
     [_panel orderOut:nil];
+    // Last, as it may be all that still holds on to this.
+    if (g_guide == self) g_guide = nil;
 }
 
 #pragma mark What it says
@@ -370,6 +371,8 @@ static BloodcastGuide *g_guide;
     [_beat addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
 }
 
+- (void)rest { [_beat invalidate], _beat = nil; }
+
 - (void)step:(CADisplayLink *)l {
     const double dt = _last ? l.timestamp - _last : 1.0 / 60;
     _last = l.timestamp;
@@ -406,8 +409,7 @@ static BloodcastGuide *g_guide;
         if (comes || !_placed) [_panel orderWindow:NSWindowAbove relativeTo:(NSInteger)_seen.front], _placed = true;
     }
     if (held || !allow_rests(&_out, out, 0.002) || !allow_rests(&_x, to.x, 0.2) || !allow_rests(&_y, to.y, 0.2)) return;
-    [_beat invalidate];
-    _beat = nil;
+    [self rest];
 }
 
 // The user pulls it aside. It keeps that distance to their window.

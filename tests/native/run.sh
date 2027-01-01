@@ -89,6 +89,7 @@ build files $mac -framework QuickLookThumbnailing -framework QuickLookUI -framew
 build texts $mac -framework QuickLookThumbnailing -framework QuickLookUI -framework UniformTypeIdentifiers -framework Vision -framework CoreServices -Wl,-undefined,dynamic_lookup tests/native/files.m
 build wallpaper $mac -framework ImageIO tests/native/wallpaper.m native/mac/wallpaper.m
 build allow_place -Wall -Wextra -Werror tests/native/allow_place.c
+build allow $mac -framework QuartzCore -framework CoreText tests/native/allow.m native/mac/allow.m native/mac/allow_scene.m native/mac/type.m
 build converse -Wall -Wextra -Werror tests/native/converse.c
 build digest -std=gnu2x -Wall -Wextra -Werror tests/native/digest.c
 build sealed -std=gnu2x -Wall -Wextra -Werror tests/native/sealed.c
@@ -128,7 +129,7 @@ mkdir "$tmp/market-test"
 run market "$tmp/market" "$tmp/market-test"
 mkdir "$tmp/texts-home"
 run texts env CFFIXED_USER_HOME="$tmp/texts-home" "$tmp/texts" texts
-for one in altered files converse wallpaper windows front selected clipboard events facts menusearch fetch upload signin runs system; do run $one "$tmp/$one"; done
+for one in altered files converse wallpaper windows front selected clipboard events facts menusearch fetch upload signin runs system allow; do run $one "$tmp/$one"; done
 told
 mkdir "$tmp/copies-test"
 run kept_copies "$tmp/kept_copies" "$tmp/copies-test"
