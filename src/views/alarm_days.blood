@@ -200,3 +200,87 @@ priv fn with_english_days(words: Vec<str>) -> Vec<str> {
     }
     out
 }
+
+/// How the language that is on says when an alarm rings, in the words of its translation.
+priv const OWN_WHEN: str = "Every day|Weekdays|Weekends|Tomorrow|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday"
+
+/// Every, where the translation has one word for every day.
+priv const OWN_EACH: str = "kiekviena|кожен|кожного|кожну|кожнои|매주|每周|每週|毎週"
+
+priv fn bare_word_list(text: str) -> Vec<str> { [w.clone() for w in lower_word(plain(text)).replace(",", "").replace("ʼ", "").split(" ") if w.len() > 0u64] }
+
+/// Whether `word` holds a day of `days` in a form that is not known, or one grown together with every.
+priv fn holds_day(word: str, days: Vec<(str, Vec<str>)>) -> bool {
+    if OWN_EACH.split("|").any(|e| word.starts_with(e)) { return true }
+    for d in days {
+        if d.1.len() != 1u64 { continue }
+        let letters = [c for c in d.1[0].chars()]
+        let stem = ""
+        let ending: u64 = if std.text.is_ascii(d.1[0]) { if letters.len() > 6u64 { 1u64 } else { 0u64 } } else if letters.len() > 5u64 { 2u64 } else if letters.len() == 5u64 { 1u64 } else { 0u64 }
+        for i in 0..letters.len() - ending { std.text.push_scalar(mut stem, letters[i]) }
+        if (letters.len() > 3u64 || letters[0] >= 0x1100u32) && word.contains(stem) { return true }
+    }
+    false
+}
+
+/// Whether `a` is `b` but for its ending, of which `most` letters may differ: пятницу is пятница.
+priv fn is_form_of(a: str, b: str, most: u64) -> bool {
+    let (x, y) = ([c for c in a.chars()], [c for c in b.chars()])
+    let same: u64 = 0
+    while same < x.len() && same < y.len() && x[same] == y[same] { same += 1 }
+    a == b || (same > 3u64 && same + most >= x.len() && same + most >= y.len())
+}
+
+/// `typed` with its days and its word for alarm in English, when it asks for an alarm in the language that is on and nothing else reads
+/// that: alarm каждую пятницу 8:00. With a day left that is not understood there is none, for it would ring on another one.
+pub fn with_own_days(t: Tongue, typed: str) -> str {
+    let words = [w.clone() for w in typed.split(" ") if w.len() > 0u64]
+    if t.word("Monday") == "Monday" || words.len() < 2u64 || words.len() > 30u64 || !has_digit(typed) { return typed.clone() }
+    let bare: Vec<str> = [lower_word(plain(w)).replace(",", "").replace("ʼ", "") for w in words]
+    let own = bare_word_list(t.word("Alarm"))
+    let called = own.len() > 0u64 && own.len() < words.len() && joined_words(bare, 0u64, own.len()) == std.text.join(own, " ")
+    if !called && !bare.any(|w| among(w, "alarm|timer")) { return typed.clone() }
+    // `MORE_DAYS` knows more forms of some.
+    let asked: Vec<str> = if called { joined_lists(["alarm"], words, own.len()) } else { words.clone() }
+    let w = day_words(asked)
+    if [i for i in 0..w.bare.len()].any(|i| w.is_day(i)) { return if w.says_more() { NO_ALARM.clone() } else { std.text.join(asked, " ") } }
+    let all: Vec<(str, Vec<str>)> = [(lower_word(w), bare_word_list(t.word(w))) for w in OWN_WHEN.split("|")]
+    let days: Vec<(str, Vec<str>)> = [d.clone() for d in all if d.0.ends_with("day") && d.0 != "every day"]
+    let daily = all[0].1.clone()
+    let weekly = bare_word_list(t.say("Weekly · Monday").split(" · ")[0])
+    let out: Vec<str> = []
+    let i: u64 = 0
+    if called {
+        out.push("alarm")
+        i = own.len()
+    }
+    let found = called
+    while i < words.len() {
+        // Every Monday, before every day: in Hebrew both begin with the same word.
+        let each: u64 = if (daily.len() > 1u64 && is_form_of(bare[i], daily[0], 2u64)) || among(bare[i], "$OWN_EACH|по") { 1u64 } else if weekly.len() > 0u64 && joined_words(bare, i, std.num.min<u64>(i + weekly.len(), bare.len())) == std.text.join(weekly, " ") { weekly.len() } else { 0u64 }
+        let got = if each > 0u64 { own_when(days, bare, i + each, 2u64).map { move d => ("every ${d.0}", d.1 + each) } } else { Option<(str, u64)>.None }
+        if got is .None { got = own_when(all, bare, i, 1u64) }
+        if got is .Some(read) {
+            // В пятницу
+            if out.len() > 1u64 && !is_digit(out[out.len() - 1u64].byte(0u64)) && [c for c in out[out.len() - 1u64].chars()].len() < 3u64 { out.truncate(out.len() - 1u64) }
+            out.push(read.0)
+            i += read.1
+            found = true
+            continue
+        }
+        if (each > 0u64 && bare[i] != "по") || holds_day(bare[i], days) { return NO_ALARM.clone() }
+        out.push(words[i].clone())
+        i += 1
+    }
+    if found { std.text.join(out, " ") } else { typed.clone() }
+}
+
+/// Which of `all` the words from `i` on are, and how many of them. In the ending of a single one `most` letters may differ.
+priv fn own_when(all: Vec<(str, Vec<str>)>, bare: Vec<str>, i: u64, most: u64) -> Option<(str, u64)> {
+    for (english, said) in all {
+        let n = said.len()
+        if n == 0u64 || i + n > bare.len() { continue }
+        if joined_words(bare, i, i + n) == std.text.join(said, " ") || (n == 1u64 && is_form_of(bare[i], said[0], most)) { return .Some((english.clone(), n)) }
+    }
+    .None
+}

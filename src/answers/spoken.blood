@@ -538,7 +538,8 @@ pub fn as_asked(s: State, typed: str) -> str {
             }
         }
     }
-    if best == typed && s.tongue.speeches.any(|l| l.leaves_when(typed)) { NO_ALARM.clone() } else { best }
+    if best != typed { return best }
+    if s.tongue.speeches.any(|l| l.leaves_when(typed)) { NO_ALARM.clone() } else { with_own_days(s.tongue, typed) }
 }
 
 /// The name of an app, a page or an action that begins in one of the languages with what is typed so far: hart, descar, rechn.

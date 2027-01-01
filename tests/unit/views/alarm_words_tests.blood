@@ -107,3 +107,29 @@ test "a day of a language that nobody here speaks is a name, unless it stands be
         assert "$code ${rings(as_asked(app, q))}" == "$code $want"
     }
 }
+
+/// What alarms are typed as in languages that have no questions of their own, and the English of each.
+priv const OWN_ALARMS: str = "fi|herätys 7:30 = alarm 7:30|alarm joka maanantai 7:30 = alarm every monday 7:30|alarm maanantaina 7:30 = none\nsv|alarm 7:30 yoga måndag = alarm 7:30 yoga monday|alarm 7:30 yoga varje måndag = alarm 7:30 yoga varje måndag|alarm 7:30 yoga varannan måndag = none|alarm måndag 7:30 = alarm måndag 7:30\nhu|ébresztő 7:30 = alarm 7:30|alarm 7:30 minden nap = alarm 7:30 every day|alarm hétfőn 7:30 = alarm monday 7:30|alarm minden hétfő 7:30 jóga = alarm every monday 7:30 jóga|alarm hétfőnként 7:30 = none|alarm 7:30 jóga = alarm 7:30 jóga\nru|будильник 7:30 = alarm 7:30|будильник завтра 7:30 = alarm tomorrow 7:30|alarm в пятницу 7:30 = alarm friday 7:30|alarm каждую пятницу 7:30 = alarm every friday 7:30|alarm по пятницам 7:30 = alarm every friday 7:30|alarm по понедельникам 7:30 = alarm every monday 7:30|alarm 7:30 по работе = alarm 7:30 по работе|alarm 7:30 йога = alarm 7:30 йога\nuk|alarm щодня 7:30 = alarm every day 7:30|alarm п’ятниця 7:30 = alarm friday 7:30|alarm щопонеділка 7:30 = none\nel|ξυπνητήρι δευτέρα 7:30 = alarm monday 7:30|alarm κάθε δευτέρα 7:30 = alarm every monday 7:30\ntr|alarm her pazartesi 7:30 = alarm her pazartesi 7:30\nvi|báo thức 7:30 = alarm 7:30|alarm mỗi thứ hai 7:30 = alarm every monday 7:30\nca|alarma 7:30 dilluns = alarm 7:30 monday|alarma cada dilluns 7:30 = alarm every monday 7:30\nlt|alarm kiekvieną pirmadienį 7:30 = alarm every monday 7:30\nhe|alarm יום שני 7:30 = alarm monday 7:30|alarm כל יום 7:30 = alarm every day 7:30|alarm כל יום שני 7:30 = alarm every monday 7:30\nko|알람 매일 7:30 = alarm every day 7:30|알람 매주 월요일 7:30 = alarm every monday 7:30\nth|alarm วันจันทร์ 7:30 = alarm monday 7:30|alarm ทุกวันจันทร์ 7:30 = none\ncs|budík 7:30 = alarm 7:30|budík každé pondělí 7:30 = alarm každé pondělí 7:30\nda|alarm 7:30 mandarin = alarm 7:30 mandarin|alarm hver morgen 7:30 = alarm hver morgen 7:30|alarm mandage 7:30 = alarm mandage 7:30"
+
+test "an alarm is read with the words that the translation has for its days" {
+    provide { std.sys.SystemFs } {
+        let wrong = ""
+        for row in OWN_ALARMS.lines() {
+            let p = row.split("|")
+            let po = std.sys.Fs.read_text("languages/${p[0]}.po") ?? ""
+            let (texts, lines) = ("", "Name\t0\t0\t0\t1\n")
+            for w in "Alarm|Weekly · {1}|$OWN_WHEN".split("|") {
+                texts.push("0\t${w.replace("{1}", "\u{1}t1")}\n")
+                lines.push("${local_po(po, w)}\n")
+            }
+            let app = State { tongue: tongue_of(p[0], texts, lines) ?? Tongue {} }
+            for pair in p[1u64..] {
+                let parts = pair.split(" = ")
+                let got = as_asked(app, parts[0])
+                if asked_again(got, in_bucharest()) is .Some(again) { if again.len() == 0u64 { got = "none" } }
+                if got != parts[1] { wrong.push("${p[0]} ${parts[0]}: $got\n") }
+            }
+        }
+        assert wrong == ""
+    }
+}
