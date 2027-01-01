@@ -177,3 +177,17 @@ test "what has the word in its own name comes before an app that only goes by it
     update(mut s, .SetQuery("desacti"))
     assert !s.results.any(|r| r.kind is .App && r.score >= MEANT)
 }
+
+test "a file called exactly like the search comes before an app that only goes by it" {
+    let s = State { os: .Mac, now: 1_800_000_000 }
+    s.apps = [AppEntry { name: n.clone(), path: "/Applications/$n.app" } for n in ["Reminders", "Keynote"]]
+    name_known(mut s.apps)
+    for (q, n) in [("tasks", "tasks.md"), ("slides", "slides.key")] {
+        s.look.found = []
+        update(mut s, .SetQuery(q.clone()))
+        s.look.found = [Found { path: "/Users/me/Documents/$n", kind: "t", at: s.now - 50000 }]
+        s.look.asked = wanted_files(s)
+        rebuild(mut s)
+        assert s.results[0].title == n && s.results[1].kind is .App
+    }
+}

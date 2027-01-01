@@ -41,7 +41,7 @@ pub fn widen(mut s: State) {
 }
 
 /// Whether a row only happens to fit, so that a file of that name is meant instead. An address may be one too: logo.ai.
-fn in_doubt(r: ResultItem) -> bool { r.score < MEANT || is_guess(r) || is_typed_link(r) }
+fn in_doubt(r: ResultItem) -> bool { r.score < MEANT || is_also_called(r) || is_guess(r) || is_typed_link(r) }
 
 priv fn is_guess(r: ResultItem) -> bool { r.section == "Did you mean" || (r.score < MEANT && r.action is .Look { mode: .Emoji, .. }) }
 
