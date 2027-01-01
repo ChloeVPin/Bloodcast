@@ -38,6 +38,8 @@ opens_on() { # DISPLAY WHAT
     ./bloodcast toggle
     changed yes
     if [ "$on" = "$1" ]; then echo "ok   display: $2"; else echo "FAIL display: $2 (it is on <$on>, the keyboard on $1)"; fi
+    # Right after its first picture nothing closes it: nobody can have seen it yet.
+    sleep 0.3
     ./bloodcast toggle
     changed no
 }
