@@ -63,7 +63,7 @@ main() {
     fi
     fetch "$KIND"
     ! has bloodcast || bloodcast quit > /dev/null 2>&1 || true
-    if [ "$KIND" = deb ]; then as_root apt-get install -y "$TMP/bloodcast.deb" || { as_root apt-get update && as_root apt-get install -y "$TMP/bloodcast.deb"; }
+    if [ "$KIND" = deb ]; then as_root apt-get install -y "$TMP/bloodcast.deb" || { as_root apt-get update || true; as_root apt-get install -y "$TMP/bloodcast.deb"; }
     elif has dnf; then as_root dnf install -y "$TMP/bloodcast.rpm"
     else as_root zypper --non-interactive install --allow-unsigned-rpm "$TMP/bloodcast.rpm"; fi
     echo "Bloodcast is installed. Open it from your apps, or run bloodcast"
