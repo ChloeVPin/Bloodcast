@@ -600,6 +600,184 @@ priv fn page_away(s: State, delta: i64) -> u64 {
     }
 }
 
+/// Up or down by one row, in the open menu, the notes about a version or the list.
+priv fn move_by(mut s: State, delta: i64) {
+    let menu = s.menu.open
+    s.pointer = Pointer {}
+    if menu {
+        s.menu.sel = step(s.menu.sel, s.menu.items.len(), delta)
+        s.menu.typed = ""
+        return
+    }
+    if is_reading(s) {
+        log_move(mut s, log_step(delta))
+        return
+    }
+    if delta < 0 && recall(mut s) { return }
+    if s.results.len() == 0u64 { return }
+    s.went = true
+    s.sel = if is_grid(s) { tile_below(s, s.sel, delta) } else { one_row(s.sel, s.results.len(), delta) }
+    s.status = ""
+    reveal_selection(mut s)
+}
+
+/// Up or down by what the list shows at once.
+priv fn page_by(mut s: State, delta: i64) {
+    if s.menu.open { update(mut s, .Jump(delta)); return }
+    if is_reading(s) { log_move(mut s, if delta < 0 { -LIST_H + 2.0 * FOOTER_H } else { LIST_H - 2.0 * FOOTER_H }) }
+    if s.results.len() == 0u64 { return }
+    s.pointer = Pointer {}
+    s.went = true
+    s.sel = page_away(s, delta)
+    s.status = ""
+    reveal_selection(mut s)
+}
+
+/// To the first or the last row.
+priv fn jump(mut s: State, delta: i64) {
+    let menu = s.menu.open
+    if is_reading(s) && !menu { log_go(mut s, if delta < 0 { 0.0 } else { list_end(s) }) }
+    let n = if menu { s.menu.items.len() } else { s.results.len() }
+    if n == 0u64 { return }
+    let end = if delta < 0 { 0u64 } else { n - 1u64 }
+    s.pointer = Pointer {}
+    if menu {
+        s.menu.sel = end
+        s.menu.typed = ""
+        return
+    }
+    s.went = true
+    s.sel = end
+    s.status = ""
+    reveal_selection(mut s)
+}
+
+/// Cmd+Return.
+priv fn press_second(mut s: State) {
+    if !leave_menu(mut s) || hands_over(mut s) { return }
+    if is_reading(s) {
+        if extension_page(s) { return }
+        s.action = .Open("$RELEASES_URL/tag/v${log_version(s)}")
+        return
+    }
+    if !selection_in_view(s) {
+        reveal_selection(mut s)
+        return
+    }
+    if s.results.get_cloned(s.sel) is .Some(item) {
+        let act = second_action(s, item)
+        let used = item.kind is .Snippet | .Calculator | .Currency | .Emoji
+        if !(act is .None) { run_item(mut s, if used { item.key.clone() } else { "" }, act) }
+    }
+}
+
+/// Open the menu of the row at (`x`, `y`), in place of one that is open elsewhere.
+priv fn right_click(mut s: State, x: f32, y: f32) {
+    if s.menu.open {
+        let m = s.menu
+        if x >= m.x && x < m.x + menu_w(s) && y >= m.y && y < m.y + menu_height(m) { return }
+        close_menu(mut s)
+    }
+    if extension_page(s) { page_menu(mut s, .Some((x, y))); return }
+    if row_at(s, x, y) is .Some(i) {
+        s.sel = i
+        open_actions(mut s, .Some((x, y)))
+    }
+}
+
+/// Tab, or with `back` Shift and Tab.
+priv fn press_tab(mut s: State, back: bool) {
+    if s.menu.open {
+        // Tab goes through a menu as it does through the buttons of a question elsewhere.
+        update(mut s, .Move(if back { -1 } else { 1 }))
+        return
+    }
+    if tab_stays(mut s, back) { return }
+    if is_typing_line(s) {
+        // As in a shell, Tab fills in and leads nowhere else.
+        if completed_line(s) is .Some(line) {
+            s.query = "> $line"
+            s.views += 1
+            restart(mut s)
+        }
+        return
+    }
+    if is_walking(s) || walked_to(s, back) is .Some(_) {
+        if walked_to(s, back) is .Some(path) {
+            s.query = path
+            s.views += 1
+            restart(mut s)
+        } else if !back && s.sel == 0u64 && s.results.len() > 1u64 { update(mut s, .Move(1)) }
+        return
+    }
+    enter(mut s, if back { Mode.prev(s.mode) } else { Mode.next(s.mode) })
+    restart(mut s)
+}
+
+/// Leave a view for the one before, or for the search over everything.
+priv fn go_back(mut s: State) {
+    if s.menu.open {
+        // Backspace, with an empty search behind the menu: it takes back the letters typed for a row.
+        s.menu.typed = ""
+        return
+    }
+    // A command goes back to where it was typed, to be changed.
+    let typed = if is_showing(s) && s.showing.shell.typed { "> ${s.showing.shell.command}" } else { "" }
+    s.query = ""
+    if stepped_back(mut s) { return }
+    enter(mut s, .All)
+    if typed.len() > 0u64 {
+        s.query = typed
+        s.views += 1
+    }
+    restart(mut s)
+}
+
+/// One step back at a time: the menu, the text, the view, the palette.
+priv fn step_out(mut s: State) {
+    let menu = s.menu.open
+    // Quick Look shows nothing while the selection is on something else than a file.
+    let looking = s.look.peek && selected_file(s).len() > 0u64
+    if menu {
+        close_menu(mut s)
+        return
+    }
+    s.look.peek = false
+    if looking { return }
+    let tried = s.tried.clone()
+    if tried is .Some(t) {
+        // It was one example of many.
+        enter(mut s, .Examples)
+        s.query = t.query.clone()
+        restart_at(mut s, t.typed)
+        return
+    }
+    remember_search(mut s, false)
+    if s.query.len() > 0u64 { update(mut s, .SetQuery("")) } else if !is_inside(s) { s.want_hide = true } else {
+        update(mut s, .Back)
+        // Out of here, not back to change something.
+        if is_asking(s) { update(mut s, .SetQuery("")) }
+    }
+}
+
+/// Say what went wrong with what was started as `run`.
+priv fn tell_failure(mut s: State, run: u64, code: u64) {
+    let .Some(at) = s.runs.find_index(|r| r.run == run) else { return }
+    let name = s.runs[at].name.clone()
+    let text = match s.runs[at].doing {
+        .Opening => "$name did not open"
+        .BuiltIn => "“$name” failed${s.os.pick(". Check System Settings, Privacy & Security, Automation", ". This desktop may not offer it")}"
+        // It ends that way too when the user cancels it. What went wrong is only told in that app.
+        .Shortcut => "“$name” did not finish. Open it in Shortcuts to see why"
+        .Reading => NOT_READ.clone()
+        .Filing => "Could not finish with “$name”"
+        .Users | .Showing | .Copying | .Telling | .Lining => "“$name” failed with exit code $code"
+    }
+    s.runs.retain(|r| r.run != run)
+    complain(mut s, text)
+    s.notice = text
+}
+
 /// Apply one message to the palette state. This is pure: side effects are recorded in
 /// `state.action`, `state.want_hide`, `state.want_quit`, `state.need_reload`, `state.habits_dirty`,
 /// `state.changed`, `state.binding_edits` and `state.pane`.
@@ -620,50 +798,9 @@ pub fn update(mut s: State, move msg: Msg) {
         }
         .Mark { field, text, how } => mark(mut s.marked, field, text, how)
         .Long { msg: what, cell } => take_long(mut s, what, cell)
-        .Move(delta) => {
-            s.pointer = Pointer {}
-            if menu {
-                s.menu.sel = step(s.menu.sel, s.menu.items.len(), delta)
-                s.menu.typed = ""
-                return
-            }
-            if is_reading(s) {
-                log_move(mut s, log_step(delta))
-                return
-            }
-            if delta < 0 && recall(mut s) { return }
-            if s.results.len() == 0u64 { return }
-            s.went = true
-            s.sel = if is_grid(s) { tile_below(s, s.sel, delta) } else { one_row(s.sel, s.results.len(), delta) }
-            s.status = ""
-            reveal_selection(mut s)
-        }
-        .Page(delta) => {
-            if menu { update(mut s, .Jump(delta)); return }
-            if is_reading(s) { log_move(mut s, if delta < 0 { -LIST_H + 2.0 * FOOTER_H } else { LIST_H - 2.0 * FOOTER_H }) }
-            if s.results.len() == 0u64 { return }
-            s.pointer = Pointer {}
-            s.went = true
-            s.sel = page_away(s, delta)
-            s.status = ""
-            reveal_selection(mut s)
-        }
-        .Jump(delta) => {
-            if is_reading(s) && !menu { log_go(mut s, if delta < 0 { 0.0 } else { list_end(s) }) }
-            let n = if menu { s.menu.items.len() } else { s.results.len() }
-            if n == 0u64 { return }
-            let end = if delta < 0 { 0u64 } else { n - 1u64 }
-            s.pointer = Pointer {}
-            if menu {
-                s.menu.sel = end
-                s.menu.typed = ""
-                return
-            }
-            s.went = true
-            s.sel = end
-            s.status = ""
-            reveal_selection(mut s)
-        }
+        .Move(delta) => move_by(mut s, delta),
+        .Page(delta) => page_by(mut s, delta),
+        .Jump(delta) => jump(mut s, delta),
         .Side(delta) => {
             if menu || s.results.len() == 0u64 { return }
             s.pointer = Pointer {}
@@ -693,37 +830,10 @@ pub fn update(mut s: State, move msg: Msg) {
             let at = s.menu.sel
             if menu { pick(mut s, at) } else if !holds_return(mut s) { press_return(mut s) }
         }
-        .SecondAction => {
-            if !leave_menu(mut s) || hands_over(mut s) { return }
-            if is_reading(s) {
-                if extension_page(s) { return }
-                s.action = .Open("$RELEASES_URL/tag/v${log_version(s)}")
-                return
-            }
-            if !selection_in_view(s) {
-                reveal_selection(mut s)
-                return
-            }
-            if s.results.get_cloned(s.sel) is .Some(item) {
-                let act = second_action(s, item)
-                let used = item.kind is .Snippet | .Calculator | .Currency | .Emoji
-                if !(act is .None) { run_item(mut s, if used { item.key.clone() } else { "" }, act) }
-            }
-        }
+        .SecondAction => press_second(mut s),
         .OpenActions => if menu { close_menu(mut s) } else { open_actions(mut s, .None) },
         .UseIn => if leave_menu(mut s) { use_in(mut s) },
-        .RightClick { x, y } => {
-            if menu {
-                let m = s.menu
-                if x >= m.x && x < m.x + menu_w(s) && y >= m.y && y < m.y + menu_height(m) { return }
-                close_menu(mut s)
-            }
-            if extension_page(s) { page_menu(mut s, .Some((x, y))); return }
-            if row_at(s, x, y) is .Some(i) {
-                s.sel = i
-                open_actions(mut s, .Some((x, y)))
-            }
-        }
+        .RightClick { x, y } => right_click(mut s, x, y),
         .Miss => {},
         .GetUpdate => s.action = .Open(RELEASES_URL),
         .Visit(to) => s.action = .Open(to.clone()),
@@ -741,50 +851,8 @@ pub fn update(mut s: State, move msg: Msg) {
             enter(mut s, m)
             restart(mut s)
         }
-        .CycleMode(back) => {
-            if menu {
-                // Tab goes through a menu as it does through the buttons of a question elsewhere.
-                update(mut s, .Move(if back { -1 } else { 1 }))
-                return
-            }
-            if tab_stays(mut s, back) { return }
-            if is_typing_line(s) {
-                // As in a shell, Tab fills in and leads nowhere else.
-                if completed_line(s) is .Some(line) {
-                    s.query = "> $line"
-                    s.views += 1
-                    restart(mut s)
-                }
-                return
-            }
-            if is_walking(s) || walked_to(s, back) is .Some(_) {
-                if walked_to(s, back) is .Some(path) {
-                    s.query = path
-                    s.views += 1
-                    restart(mut s)
-                } else if !back && s.sel == 0u64 && s.results.len() > 1u64 { update(mut s, .Move(1)) }
-                return
-            }
-            enter(mut s, if back { Mode.prev(s.mode) } else { Mode.next(s.mode) })
-            restart(mut s)
-        }
-        .Back => {
-            if menu {
-                // Backspace, with an empty search behind the menu: it takes back the letters typed for a row.
-                s.menu.typed = ""
-                return
-            }
-            // A command goes back to where it was typed, to be changed.
-            let typed = if is_showing(s) && s.showing.shell.typed { "> ${s.showing.shell.command}" } else { "" }
-            s.query = ""
-            if stepped_back(mut s) { return }
-            enter(mut s, .All)
-            if typed.len() > 0u64 {
-                s.query = typed
-                s.views += 1
-            }
-            restart(mut s)
-        }
+        .CycleMode(back) => press_tab(mut s, back),
+        .Back => go_back(mut s),
         .StopShown => {
             if menu { close_menu(mut s) }
             stop_shown(mut s)
@@ -801,31 +869,7 @@ pub fn update(mut s: State, move msg: Msg) {
         }
         .Setup(m) => update_setup(mut s, move m)
         .Toggle => s.toggle = true,
-        // One step back at a time: the menu, the text, the view, the palette.
-        .Hide => {
-            // Quick Look shows nothing while the selection is on something else than a file.
-            let looking = s.look.peek && selected_file(s).len() > 0u64
-            if menu {
-                close_menu(mut s)
-                return
-            }
-            s.look.peek = false
-            if looking { return }
-            let tried = s.tried.clone()
-            if tried is .Some(t) {
-                // It was one example of many.
-                enter(mut s, .Examples)
-                s.query = t.query.clone()
-                restart_at(mut s, t.typed)
-                return
-            }
-            remember_search(mut s, false)
-            if s.query.len() > 0u64 { update(mut s, .SetQuery("")) } else if !is_inside(s) { s.want_hide = true } else {
-                update(mut s, .Back)
-                // Out of here, not back to change something.
-                if is_asking(s) { update(mut s, .SetQuery("")) }
-            }
-        }
+        .Hide => step_out(mut s),
         .Quit => s.want_quit = true,
         .Reload => {
             close_menu(mut s)
@@ -836,22 +880,7 @@ pub fn update(mut s: State, move msg: Msg) {
         .PictureCaptured { image, from } => keep_clip(mut s, Clip { text: "Image ${image.w} × ${image.h}", from, image }),
         .FilesCaptured { paths, from } => keep_clip(mut s, Clip { text: paths, files: true, from }),
         .ClipboardMarked(stamp) => change_clips(mut s) { mut items => items.retain(|c| c.stamp != stamp) },
-        .CommandFailed { run, code } => {
-            let .Some(at) = s.runs.find_index(|r| r.run == run) else { return }
-            let name = s.runs[at].name.clone()
-            let text = match s.runs[at].doing {
-                .Opening => "$name did not open"
-                .BuiltIn => "“$name” failed${s.os.pick(". Check System Settings, Privacy & Security, Automation", ". This desktop may not offer it")}"
-                // It ends that way too when the user cancels it. What went wrong is only told in that app.
-                .Shortcut => "“$name” did not finish. Open it in Shortcuts to see why"
-                .Reading => NOT_READ.clone()
-                .Filing => "Could not finish with “$name”"
-                .Users | .Showing | .Copying | .Telling | .Lining => "“$name” failed with exit code $code"
-            }
-            s.runs.retain(|r| r.run != run)
-            complain(mut s, text)
-            s.notice = text
-        }
+        .CommandFailed { run, code } => tell_failure(mut s, run, code),
     }
 }
 
