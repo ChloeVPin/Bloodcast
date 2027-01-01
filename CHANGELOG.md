@@ -24,6 +24,8 @@
 - `kind:pdf` and `folder taxes` look for files of that kind only, and code, films and archives are told apart
 - Apps are found wherever they are: on the desktop, on another disk, deep in a folder
 - When Bloodcast was updated while it ran, it says so, and that it wants to be opened again
+- Open a new version and it takes the place of the one that still runs. When macOS forgot after an update that Bloodcast may paste, the search offers to turn it on again
+- Opened from Downloads, Bloodcast says to move it to Applications before it can open at login
 - What you type as a password for an extension is kept from other apps, as in every password field
 - VoiceOver says the short messages at the bottom of the screen
 - **Alarms ring when you say.** `7:30 alarm` and `remind me to call mom 17:30` ring at that time and are no longer a timer of a few minutes. `every day except sunday`, `monday to friday`, `half past 5` and `wake me up at 7` are understood, and what is not understood sets no alarm instead of a wrong one
