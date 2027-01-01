@@ -177,6 +177,9 @@ test "load_commands seeds defaults and reloads edited files" {
         std.sys.write_text("${tester()}/commands.tsv", "Mine\tshell\techo hi\n")?
         let edited = load_commands(mut bad)
         assert edited.len() == 1u64 && edited[0u64].name == "Mine" && edited[0u64].kind == "shell"
+        std.sys.write_text("${tester()}/commands.tsv", "NoKind\tx\nEmpty\turl\t\n")?
+        let many: Vec<str> = []
+        assert load_commands(mut many).len() == 0u64 && many.len() == 1u64 && many[0].contains("2 lines were skipped")
     }
 }
 

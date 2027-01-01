@@ -285,6 +285,7 @@ test "the bubbles are views by name, in the order they are written, each once" {
     for m in DROPS { assert parse_prefs("bubbles = ${drop_name(m)}\n", mut bad).bubbles == [m].to_vec() }
     // It was a number once: so many of the first ones.
     assert parse_prefs("bubbles = 2\n", mut bad).bubbles == [Mode.Clipboard, Mode.Files].to_vec() && bad.len() == 0u64
+    assert parse_prefs("bubbles = 1\n", mut bad).bubbles == [Mode.Clipboard].to_vec() && bad.len() == 0u64
 }
 
 test "a line that does nothing is told" {
