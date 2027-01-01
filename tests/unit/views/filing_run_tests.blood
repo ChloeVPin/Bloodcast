@@ -22,59 +22,65 @@ priv fn filed_for_real(first: str, deal: Deal, from: str, to: str, then: str) ->
     "$made, $ended, $left"
 }
 
+/// Whether `got` is `want`. Tells it when not: other versions of macOS do some of this their own way.
+priv fn is_as_told(got: str, want: str) -> bool needs { std.sys.Stdio } {
+    if got != want { std.sys.Stdio.eprintln("got:  ${got.replace("\n", " / ")}\nwant: ${want.replace("\n", " / ")}") }
+    got == want
+}
+
 @tag("mac")
 test "a link never takes the place of the file it leads to" {
-    provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
+    provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess, std.sys.SystemStdio } {
         let moved = filed_for_real("mkdir a b; echo mine > b/x; ln -s ../b/x a/x", .Move, "a/x", "b/x", "cat b/x; [ -L a/x ] && echo link")
-        assert moved == "code(0), code(17), code(0) mine\nlink"
+        assert is_as_told(moved, "code(0), code(17), code(0) mine\nlink")
         let renamed = filed_for_real("echo mine > x; ln -s x y", .Rename, "y", "x", "cat x; [ -L y ] && echo link")
-        assert renamed == "code(0), code(17), code(0) mine\nlink"
+        assert is_as_told(renamed, "code(0), code(17), code(0) mine\nlink")
     }
 }
 
 @tag("mac")
 test "half a copy never stays under the name of a whole one" {
-    provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
+    provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess, std.sys.SystemStdio } {
         let part = filed_for_real("mkdir a; echo 1 > a/1; echo 2 > a/2; chmod 0 a/1", .Copy, "a", "b", "ls -A")
-        assert part == "code(0), code(1) Permission denied, code(0) a"
+        assert is_as_told(part, "code(0), code(1) Permission denied, code(0) a")
         let itself = filed_for_real("mkdir -p a/in; echo 1 > a/1", .Copy, "a", "a/in/a", "find . | sort")
-        assert itself == "code(0), code(1) Invalid argument, code(0) .\n./a\n./a/1\n./a/in"
+        assert is_as_told(itself, "code(0), code(1) Invalid argument, code(0) .\n./a\n./a/1\n./a/in")
     }
 }
 
 @tag("mac")
 test "a copy is whole, and nothing is written over" {
-    provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
+    provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess, std.sys.SystemStdio } {
         let odd = filed_for_real("mkdir b; printf mine > \"$$(printf '%s\\n%s' \"-it's\" '\"x')\"", .Copy, "-it's\n\"x", "b/-it's\n\"x", "cat b/*; find . -type f | wc -l | tr -d ' '")
-        assert odd == "code(0), code(0), code(0) mine4"
+        assert is_as_told(odd, "code(0), code(0), code(0) mine4")
         let link = filed_for_real("ln -s nowhere a; ln -s nowhere b; echo mine > c", .Copy, "c", "b", "readlink b; cat c")
-        assert link == "code(0), code(17), code(0) nowhere\nmine"
+        assert is_as_told(link, "code(0), code(17), code(0) nowhere\nmine")
         let folder = filed_for_real("echo mine > a; mkdir b", .Move, "a", "b", "ls -A b; cat a")
-        assert folder == "code(0), code(17), code(0) mine"
-        let shut = filed_for_real("mkdir a; echo mine > a/x; chmod 555 a", .Copy, "a", "b", "cat b/x; ls -A")
-        assert shut == "code(0), code(0), code(0) mine\na\nb"
+        assert is_as_told(folder, "code(0), code(17), code(0) mine")
+        let shut = filed_for_real("mkdir a; echo mine > a/x; chmod 555 a", .Copy, "a", "b", "cat b/x; ls -A; [ -w b ] || echo shut")
+        assert is_as_told(shut, "code(0), code(0), code(0) mine\na\nb\nshut")
         if this_os() is .Linux { return }
         // macOS keeps Documents, Desktop and the like from being deleted this way.
         let kept = filed_for_real("mkdir a; echo mine > a/x; chmod +a 'group:everyone deny delete' a", .Copy, "a", "b", "chmod -RN .; cat b/x; ls -A")
-        assert kept == "code(0), code(0), code(0) mine\na\nb"
+        assert is_as_told(kept, "code(0), code(0), code(0) mine\na\nb")
     }
 }
 
 @tag("mac")
 test "a name that only gets other capitals keeps what it names" {
-    provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
+    provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess, std.sys.SystemStdio } {
         let file = filed_for_real("echo mine > plan", .Rename, "plan", "Plan", "ls; cat Plan")
-        assert file == "code(0), code(0), code(0) Plan\nmine"
+        assert is_as_told(file, "code(0), code(0), code(0) Plan\nmine")
         let folder = filed_for_real("mkdir work; echo mine > work/a", .Rename, "work", "Work", "ls; cat Work/a")
-        assert folder == "code(0), code(0), code(0) Work\nmine"
+        assert is_as_told(folder, "code(0), code(0), code(0) Work\nmine")
         let link = filed_for_real("ln -s nowhere go", .Rename, "go", "Go", "ls")
-        assert link == "code(0), code(0), code(0) Go"
+        assert is_as_told(link, "code(0), code(0), code(0) Go")
     }
 }
 
 @tag("mac")
 test "a name that is taken in the last instant stays with who took it" {
-    provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
+    provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess, std.sys.SystemStdio } {
         let .Ok(tmp) = try std.r#test.TempDir.new() else { assert false }
         let dir = tmp.path().clone()
         let script = filing_script(this_os(), .Copy, "$dir/a", "$dir/b")
@@ -82,13 +88,13 @@ test "a name that is taken in the last instant stays with who took it" {
         assert late != script
         let told = "${ran(dir, "echo mine > a")}, ${ran(dir, late)}, ${ran(dir, "cat b; ls -A")}"
         tmp.close_quiet()
-        assert told == "code(0), code(17), code(0) theirs\na\nb"
+        assert is_as_told(told, "code(0), code(17), code(0) theirs\na\nb")
     }
 }
 
 @tag("mac")
 test "a move to another disk is whole, or nothing happened" {
-    provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess } {
+    provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemProcess, std.sys.SystemStdio } {
         if this_os() is .Linux { return }
         let .Ok(tmp) = try std.r#test.TempDir.new() else { assert false }
         let dir = tmp.path().clone()
@@ -98,7 +104,7 @@ test "a move to another disk is whole, or nothing happened" {
         let left = ran(dir, "ls large shut; ls -A disk | grep -v fseventsd; cat disk/small/a")
         let _ = ran(dir, "chmod 755 shut; hdiutil detach -quiet -force disk")
         tmp.close_quiet()
-        assert made == "code(0)" && std.text.join(out, ", ") == "large code(28), small code(0), shut code(1) Operation not permitted"
-        assert left == "code(0) large:\na\nb\n\nshut:\na\nsmall\nmine"
+        assert is_as_told("$made, ${std.text.join(out, ", ")}", "code(0), large code(28), small code(0), shut code(1) Operation not permitted")
+        assert is_as_told(left, "code(0) large:\na\nb\n\nshut:\na\nsmall\nmine")
     }
 }

@@ -156,11 +156,13 @@ pub fn filing_script(os: Os, deal: Deal, from: str, to: str) -> str {
     if moves { out.push("[ \"$changed\" = \"$$seen\" ] || { why=\"Resource busy\"; fails; }") }
     // A locked file takes no other name.
     if os is .Mac { out.push("lock=; case $$(/usr/bin/stat -f %Sf \"$$half\") in *uchg*) lock=1; /usr/bin/chflags -h nouchg \"$$half\";; esac") }
+    // Nor does a folder that can't be written to, on macOS 15.
+    if os is .Mac { out.push("shut=; [ -L \"$$half\" ] || [ ! -d \"$$half\" ] || [ -w \"$$half\" ] || { shut=1; /bin/chmod u+w \"$$half\"; }") }
     // Nor does a copy of Documents, Desktop and the like, which macOS keeps from being deleted.
     if os is .Mac { out.push("[ -L \"$$half\" ] || /bin/chmod -a \"group:everyone deny delete\" \"$$half\" 2>/dev/null") }
     // A link fails where a name was taken just now. Not every disk has them, and no folder can have two names.
     out.push("if [ -f \"$$half\" ] && [ ! -L \"$$half\" ] && ! there \"$$to\" && ln -- \"$$half\" \"$$to\"; then rm -f -- \"$$half\"; else named \"$$half\"; fi; half=")
-    if os is .Mac { out.push("[ -z \"$$lock\" ] || /usr/bin/chflags -h uchg \"$$to\"") }
+    if os is .Mac { out.push("[ -z \"$$shut\" ] || /bin/chmod u-w \"$$to\"; [ -z \"$$lock\" ] || /usr/bin/chflags -h uchg \"$$to\"") }
     if moves { out.push("${os.pick("/bin/sync", "sync -f \"$$dir\"")}; why=$$(LC_ALL=C command rm -rf -- \"$$from\" 2>&1) || fails") }
     out.push("drop")
     std.text.join(out, "\n")
