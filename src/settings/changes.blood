@@ -161,6 +161,16 @@ fn undo_change(mut s: State, again: bool) {
                 return
             }
         }
+        if was.find_index(|l| l.0 == "clipboard_skip") is .Some(i) {
+            let pending = names_of(was[i].1).find(|n| !s.prefs.skip.contains(n) && pinned_from(s, n) > 0u64) ?? ""
+            if pending.len() > 0u64 {
+                if again { s.pane.undone.push(step) } else { s.pane.done.push(step) }
+                if !(s.pane.page is .Clipboard) { turn_to(mut s, .Clipboard) }
+                s.pane.sure = .Some(.DropSkipped)
+                s.pane.sure_app = pending
+                return
+            }
+        }
         if step.page != s.pane.page { turn_to(mut s, step.page) }
         let back = PastChange { page: step.page, was: made, made: [(w.0.clone(), w.1.clone()) for w in was] }
         if again { s.pane.done.push(back) } else { s.pane.undone.push(back) }

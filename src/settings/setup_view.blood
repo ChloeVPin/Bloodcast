@@ -111,6 +111,11 @@ priv fn rows_width(mut v: ui.View<Msg>, s: State, rows: Vec<SetupRow>) -> f32 {
                 let lines: Vec<str> = if key == "switch:paste" { paste_lines(s.os) } else { [sub.clone()] }
                 for line in lines { need = std.f32.max(need, v.measure_text(s.tongue.say(line), ui.Font.sized(12.0, TYPE_NOTE)) + SWITCH_ROOM) }
             }
+            .Ask { title, label, .. } => {
+                let font = ui.Font.aligned(13.0, TYPE_LABEL, ui.TextAlign.Center)
+                let buttons = v.measure_text(s.tongue.say("Cancel"), font) + v.measure_text(s.tongue.say(label), font) + 56.0 + 16.0
+                need = std.f32.max(need, v.measure_text(s.tongue.say(title), ui.Font.sized(14.0, TYPE_TITLE)) + buttons + 12.0)
+            }
             .Bring => {
                 let room = part_width(mut v, s.tongue.say(BRING)) + 16.0
                 need = std.f32.max(need, v.measure_text(s.tongue.say(BRING_TITLE), ui.Font.sized(14.0, TYPE_TITLE)) + room)
@@ -144,6 +149,12 @@ priv fn setup_choices(mut v: ui.View<Msg>, s: State, base: Ground, ink: ui.Color
                     }
                     // Pictures that are made without a window have no controls of macOS.
                     if s.os is .Linux || s.headless { switch_control(mut v, s, tones(s), key, s.tongue.say(title), on) } else { switch_room(mut v, s, key, s.tongue.say(title), on) }
+                }
+                .Ask { key, title, label, value } => v.row("ask", ui.Box { w: .Fill, h: .Fixed { pt: SETUP_ROW }, align: .Center, gap: 12.0 }) { mut v =>
+                    v.text("title", fit(mut v, s.tongue.say(title), ui.Font.sized(14.0, TYPE_TITLE), wide / 2.0), title_st)
+                    v.space()
+                    worded(mut v, "cancel", s.tongue.say("Cancel"), TYPE_LABEL, 28.0, 14.0, "", ink, wash(base, 0.05, 0.08), wash(base, 0.09, 0.13), wash(base, 0.13, 0.18), .Pane(.StopRecording))
+                    worded(mut v, "confirm", s.tongue.say(label), TYPE_LABEL, 28.0, 14.0, "", ink, wash(base, 0.05, 0.08), wash(base, 0.09, 0.13), wash(base, 0.13, 0.18), .Pane(pane_event(s, key, value) ?? .StopRecording))
                 }
                 .Bring => v.row("bring", ui.Box { w: .Fill, h: .Fixed { pt: SETUP_ROW }, align: .Center, gap: 12.0 }) { mut v =>
                     let room = part_width(mut v, s.tongue.say(BRING)) + 16.0

@@ -65,6 +65,8 @@ pub enum Danger {
     DropPins
     /// The same for the pinned images, when images are not kept any more.
     DropImages
+    /// Adding an app whose copies are never kept, which deletes its pinned copies too.
+    DropSkipped
     ClearHistory
     ResetRanking
     UndoImport
@@ -72,7 +74,7 @@ pub enum Danger {
 }
 
 /// The button that does it, and the one that is chosen while it asks.
-fn Danger.key(d: Danger) -> str { match d { .DropPins => "switch:clipboard", .DropImages => "switch:clipboard_images", .ClearHistory => "clear", .ResetRanking => "reset", .UndoImport => "import_undo", .ResetSettings => "defaults" } }
+fn Danger.key(d: Danger) -> str { match d { .DropPins => "switch:clipboard", .DropImages => "switch:clipboard_images", .DropSkipped => "skip_anyway", .ClearHistory => "clear", .ResetRanking => "reset", .UndoImport => "import_undo", .ResetSettings => "defaults" } }
 pub const KEEP_IT: str = "cancel"
 
 /// What the settings window shows and asks the main loop for.
@@ -139,6 +141,8 @@ pub struct Pane {
     /// The user was sent to System Settings to allow it. True when they find Bloodcast behind its + button.
     pub asked: Option<bool> = Option.None
     pub sure: Option<Danger> = Option.None
+    /// The app that `sure` asks about when it is `DropSkipped`.
+    pub sure_app: str = ""
     /// What can be taken back, and what was, see changes.blood. They outlast the window.
     pub done: Vec<PastChange> = []
     pub undone: Vec<PastChange> = []
@@ -247,6 +251,7 @@ pub fn pane_note(mut s: State, text: str, bad: bool) {
     s.pane.note = text.clone()
     s.pane.note_bad = bad
 }
+
 
 /// Drop the bindings that were emptied, and have those in use lead the table.
 pub fn settle_bindings(mut s: State) {
@@ -380,6 +385,18 @@ priv fn pane_forward(mut s: State) {
     settle_bindings(mut s)
 }
 
+/// Add an app whose copies are never kept, asking first when a pinned copy came from it.
+fn skip_app(mut s: State, name: str, sure: Option<Danger>) {
+    let app = skip_name(name)
+    if s.prefs.skip.contains(app) || pinned_from(s, app) == 0u64 || (sure is .Some(.DropSkipped) && s.pane.sure_app == app) {
+        s.pane.sure_app = ""
+        put_name(mut s, "clipboard_skip", s.prefs.skip.clone(), app, ", ")
+    } else {
+        s.pane.sure = .Some(.DropSkipped)
+        s.pane.sure_app = app
+    }
+}
+
 /// Do what destroys something, once `sure` says that it was asked about.
 priv fn destroy(mut s: State, what: Danger, sure: Option<Danger>) {
     if sure != .Some(what) {
@@ -388,7 +405,7 @@ priv fn destroy(mut s: State, what: Danger, sure: Option<Danger>) {
     }
     match what {
         // The switch itself does that, see `.Flip`.
-        .DropPins | .DropImages => {}
+        .DropPins | .DropImages | .DropSkipped => {}
         .ClearHistory => {
             clear_copies(mut s)
             pane_note(mut s, "History cleared", false)
@@ -468,7 +485,7 @@ priv fn apply_pane(mut s: State, move msg: PaneMsg) {
             .Unusable => pane_note(mut s, "Use a letter, a digit, an arrow, Space or F1 to F12", true)
         }
         .Login(on) => s.pane.want_login = .Some(on),
-        .Flip(w) if s.pane.open && pins_lost(s, w) != .None && pins_lost(s, w) != sure => s.pane.sure = pins_lost(s, w),
+        .Flip(w) if (s.pane.open || s.setup.on) && pins_lost(s, w) != .None && pins_lost(s, w) != sure => s.pane.sure = pins_lost(s, w),
         .Flip(w) => {
             // The paste switch shows whether pasting works, so it can be off while the setting is on.
             let on = if w is .Paste { !pastes(s) } else { !s.prefs.is_on(w) }
@@ -496,7 +513,7 @@ priv fn apply_pane(mut s: State, move msg: PaneMsg) {
         .Undo => undo_change(mut s, false),
         .Redo => undo_change(mut s, true),
         .ChooseApp => s.pane.want_app = true,
-        .SkipApp(name) => put_name(mut s, "clipboard_skip", s.prefs.skip.clone(), skip_name(name), ", "),
+        .SkipApp(name) => skip_app(mut s, name, sure),
         .KeepApp(name) => put_line(mut s, "clipboard_skip", std.text.join([n.clone() for n in s.prefs.skip if n != name], ", ")),
         .ChooseFolder => s.pane.want_folder = true,
         .LeaveOut(path) => put_folder(mut s, left_name(path, s.home)),
@@ -861,6 +878,7 @@ pub fn pane_event(s: State, key: str, value: str) -> Option<PaneMsg> {
         "cancel" => .Some(.StopRecording)
         "skip_add" => .Some(.ChooseApp)
         "skipped" => .Some(.SkipApp(value.clone()))
+        "skip_anyway" => if s.pane.sure_app.len() > 0u64 { .Some(.SkipApp(s.pane.sure_app.clone())) } else { .None }
         "unskip" => .Some(.KeepApp(rest))
         "leave_add" => .Some(.ChooseFolder)
         "leave_out" => .Some(.LeaveOut(value.clone()))

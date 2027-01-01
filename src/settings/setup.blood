@@ -95,7 +95,10 @@ pub fn setup_at_last(mut s: State) {
 /// Something else than the search was asked for, such as a view by its shortcut. A setup that was left makes room for it, and
 /// goes on with the next start.
 pub fn setup_aside(mut s: State) {
-    if s.setup.on && (!(s.mode is .All) || s.query.len() > 0u64 || s.notice.len() > 0u64 || is_busy(s)) { s.setup = Setup { steps: s.setup.steps } }
+    if s.setup.on && (!(s.mode is .All) || s.query.len() > 0u64 || s.notice.len() > 0u64 || is_busy(s)) {
+        s.setup = Setup { steps: s.setup.steps }
+        if s.pane.sure is .Some(.DropPins) { s.pane.sure = .None }
+    }
 }
 
 /// With the opening, once. That is written down as it begins, and closed in the middle it goes on at that step without it.
@@ -140,6 +143,7 @@ priv fn keep_step(mut s: State, at: i64) {
 /// The search is there from now on.
 pub fn end_setup(mut s: State) {
     s.setup = Setup { steps: s.setup.steps }
+    if s.pane.sure is .Some(.DropPins) { s.pane.sure = .None }
     if s.prefs.setup > 0 { keep_step(mut s, 0) }
     s.views += 1
     s.dirty = true
@@ -235,6 +239,8 @@ pub enum SetupRow {
     Looks
     /// `key` is that of its switch in Settings, see `pane_event`.
     Flip { key: str, title: str, sub: str, on: bool }
+    /// A question, with Cancel and the button that does it.
+    Ask { key: str, title: str, label: str, value: str }
     /// Snippets and quicklinks from the launcher that was there before.
     Bring
 }
@@ -242,7 +248,7 @@ pub enum SetupRow {
 pub fn setup_rows(s: State) -> Vec<SetupRow> {
     let out: Vec<SetupRow> = [.Looks]
     if s.pane.login != 3u64 { out.push(.Flip { key: "login", title: "Open at login", sub: if s.pane.login == 4u64 { MOVE_FIRST } else { "" }, on: s.pane.login == 1u64 || s.pane.login == 2u64 }) }
-    out.push(.Flip { key: "switch:clipboard", title: "Clipboard history", sub: if s.prefs.keep_copies == "no" { "Never saved to disk" } else { "" }, on: s.prefs.clipboard })
+    if s.pane.sure == .Some(.DropPins) { out.push(.Ask { key: "switch:clipboard", title: "Clear all clipboard history?", label: "Clear History", value: "0" }) } else { out.push(.Flip { key: "switch:clipboard", title: "Clipboard history", sub: if s.prefs.keep_copies == "no" { "Never saved to disk" } else { "" }, on: s.prefs.clipboard }) }
     out.push(.Flip { key: "switch:paste", title: "Paste into other apps", sub: paste_line(s), on: pastes(s) })
     out.push(.Bring)
     out

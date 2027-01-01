@@ -297,10 +297,19 @@ pub fn is_skipped(s: State) -> bool { is_left_out(s, s.clip_from) }
 
 /// Whether no copies are kept from an app. `called` has a line for each of its names: the settings may have the one of
 /// another language, and `Passwords` stands there before anybody chose it.
-pub fn is_left_out(s: State, called: str) -> bool {
+fn called_from(s: State, called: str, skip: str) -> bool {
     let names = [skip_name(n) for n in called.lines() if n.len() > 0u64]
     let files = [skip_name(a.file) for a in s.apps if a.file.len() > 0u64 && names.any(|n| n == skip_name(a.name))]
-    s.prefs.skip.any(|skip| names.any(|n| same_alias(n, skip_name(skip))) || files.any(|n| same_alias(n, skip_name(skip))))
+    names.any(|n| same_alias(n, skip_name(skip))) || files.any(|n| same_alias(n, skip_name(skip)))
+}
+
+pub fn is_left_out(s: State, called: str) -> bool { s.prefs.skip.any(|skip| called_from(s, called, skip)) }
+
+/// How many pinned copies came from `app`.
+pub fn pinned_from(s: State, app: str) -> u64 {
+    let n: u64 = 0
+    for c in s.clipboard { if c.pin > 0u64 && called_from(s, c.from, app) { n += 1u64 } }
+    n
 }
 
 /// How long a new clipboard change must stand before its text is read, in milliseconds. An app may add

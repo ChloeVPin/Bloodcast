@@ -640,3 +640,70 @@ test "a paused history goes on from Settings, also when the icon that paused it 
     update(mut s, .Pane(pane_event(s, "resume", "") ?? .Close))
     assert !s.paused && s.clipboard.len() == 1u64 && !form(s).contains("\tresume\t")
 }
+
+test "adding an app asks first when pinned copies are among those it keeps no longer" {
+    let s = opened()
+    s.prefs.skip = names_of(default_skip(.Mac))
+    s.clipboard[0].from = "Mail"
+    s.clipboard[0].pin = 1
+    update(mut s, .Pane(.Go(.Clipboard)))
+    update(mut s, .Pane(.SkipApp("Mail")))
+    assert s.pane.sure == .Some(.DropSkipped) && s.pane.sure_app == "Mail" && !s.prefs.skip.contains("Mail")
+    assert s.clipboard.len() == 2u64 && form(s).contains("Delete pinned copies too?")
+    // Nothing else keeps the question open.
+    update(mut s, .Pane(.StopRecording))
+    assert s.pane.sure is .None && !s.prefs.skip.contains("Mail") && s.clipboard.len() == 2u64
+    update(mut s, .Pane(.SkipApp("Mail")))
+    let confirm = pane_event(s, "skip_anyway", "") ?? .Close
+    assert confirm is .SkipApp("Mail")
+    update(mut s, .Pane(confirm))
+    assert s.prefs.skip.contains("Mail") && s.clipboard.len() == 1u64 && s.pane.sure is .None
+    // One without a pinned copy goes at once.
+    s.clipboard[0].from = "Calendar"
+    update(mut s, .Pane(.SkipApp("Calendar")))
+    assert s.pane.sure is .None && s.prefs.skip.contains("Calendar") && s.clipboard.len() == 0u64
+}
+
+test "taking back the removal of an app asks first when a copy was pinned since" {
+    let s = opened()
+    s.prefs.skip = names_of(default_skip(.Mac))
+    s.clipboard.clear()
+    update(mut s, .Pane(.Go(.Clipboard)))
+    update(mut s, .Pane(.SkipApp("Mail")))
+    update(mut s, .Pane(.KeepApp("Mail")))
+    s.clipboard.push(Clip { text: "A note", from: "Mail", at: 50, pin: 1 })
+    update(mut s, .Pane(.Go(.About)))
+    update(mut s, .Pane(.Undo))
+    assert s.pane.sure == .Some(.DropSkipped) && s.pane.sure_app == "Mail" && s.pane.page is .Clipboard
+    assert !s.prefs.skip.contains("Mail") && s.clipboard.len() == 1u64
+    update(mut s, .Pane(pane_event(s, "skip_anyway", "") ?? .Close))
+    assert s.prefs.skip.contains("Mail") && s.clipboard.len() == 0u64
+    // Redo does the same once a copy was pinned in between.
+    let t = opened()
+    t.prefs.skip = names_of(default_skip(.Mac))
+    t.clipboard.clear()
+    update(mut t, .Pane(.Go(.Clipboard)))
+    update(mut t, .Pane(.SkipApp("Mail")))
+    update(mut t, .Pane(.Undo))
+    assert !t.prefs.skip.contains("Mail")
+    t.clipboard.push(Clip { text: "A note", from: "Mail", at: 50, pin: 1 })
+    update(mut t, .Pane(.Redo))
+    assert t.pane.sure == .Some(.DropSkipped) && t.pane.sure_app == "Mail" && !t.prefs.skip.contains("Mail") && t.clipboard.len() == 1u64
+    update(mut t, .Pane(pane_event(t, "skip_anyway", "") ?? .Close))
+    assert t.prefs.skip.contains("Mail") && t.clipboard.len() == 0u64
+}
+
+test "playing the setup again asks first when it would turn the history off with pinned copies" {
+    let s = opened()
+    s.clipboard[0].pin = 1
+    begin_setup(mut s, false)
+    s.setup.step = 1
+    let off = pane_event(s, "switch:clipboard", "0") ?? .Close
+    update(mut s, .Pane(off.clone()))
+    assert s.setup.on && s.pane.sure == .Some(.DropPins) && s.prefs.clipboard && s.clipboard.len() == 2u64
+    assert setup_rows(s).any(|r| r is .Ask { .. })
+    update(mut s, .Pane(off))
+    assert !s.prefs.clipboard && s.clipboard.len() == 0u64 && s.pane.sure is .None
+}
+
+

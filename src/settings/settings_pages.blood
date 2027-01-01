@@ -58,6 +58,7 @@ pub fn settle_sure(mut s: State) {
         .Some(what) => match what {
             .DropPins => pins_lost(s, .Clipboard) is .Some(_),
             .DropImages => pins_lost(s, .Images) is .Some(_),
+            .DropSkipped => s.pane.sure_app.len() > 0u64 && !s.prefs.skip.contains(s.pane.sure_app) && pinned_from(s, s.pane.sure_app) > 0u64,
             .ClearHistory => pin_count(s.clipboard) < s.clipboard.len(),
             .ResetRanking => s.habits.len() > 0u64,
             .ResetSettings => !is_as_it_came(s),
@@ -143,7 +144,9 @@ priv fn clipboard_groups(s: State) -> Vec<FormGroup> {
     let refused = s.kept.step is .Refused
     first.push(FormRow { key: "keep_copies", title: "Keep after quitting", sub: if refused { "It did not work. Choose Nothing, then this again" } else { "" }, bad: refused, also: "restart save disk privacy persistent", controls: [Control.Choose { key: "keep_copies", value: s.prefs.keep_copies.clone(), choices: [("no", "Nothing"), ("pinned", "Pinned copies"), ("all", "Everything")] }] })
     let foot = if s.prefs.keep_copies == "no" { "Copies stay in memory and are never saved to disk." } else { "What is kept is saved encrypted, with its key where your passwords are. Choosing Nothing deletes it." }
-    let skipped = [FormRow { key: "skip:$name", title: name.clone(), also: "ignored disabled apps", controls: [button("unskip:$name", "Remove")] } for name in s.prefs.skip]
+    let skipped: Vec<FormRow> = []
+    if s.pane.sure is .Some(.DropSkipped) { skipped.push(asking_row(s, .DropSkipped, FormRow { key: "skip:${s.pane.sure_app}", title: s.pane.sure_app.clone(), also: "ignored disabled apps" }, "", "Delete pinned copies too?", "Clear")) }
+    for name in s.prefs.skip { skipped.push(FormRow { key: "skip:$name", title: name.clone(), also: "ignored disabled apps", controls: [button("unskip:$name", "Remove")] }) }
     if skipped.len() == 0u64 { skipped.push(FormRow { key: "skip_none", title: "No apps", also: "ignored disabled apps" }) }
     let add = if s.os is .Linux { add_app(s) } else { button("skip_add", "Add App") }
     let pins = pin_count(s.clipboard)
