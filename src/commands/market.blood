@@ -597,6 +597,18 @@ fn settle_left(mut s: State) needs { std.sys.Fs } {
     end_change(s)
 }
 
+/// Take out of the open files of settings what is a secret by now: an update that an older Bloodcast made left it there.
+fn hide_typed(s: State) needs { std.sys.Fs } {
+    if s.market.work is .Install { return }
+    for e in s.extensions {
+        if !e.settings.any(|x| x.kind is "secret" | "account") { continue }
+        let folder = "${s.own_dir}/extensions/${e.id}"
+        let open = load_text("$folder/settings.txt")
+        let set = without_typed(e, open)
+        if set != open { let _ = write_private(folder, "settings.txt", set) }
+    }
+}
+
 /// Without a file there is nothing to end. One that stays is looked at again at the next start, and then nothing is left to do.
 priv fn end_change(s: State) needs { std.sys.Fs } { if (try std.sys.Fs.remove("${s.own_dir}/$CHANGING")) is .Err { return } }
 

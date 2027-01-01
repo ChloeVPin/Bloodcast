@@ -82,6 +82,20 @@ test "an update keeps no secret for another site, and nothing filled in becomes 
     for app in ["app", "browser"] { assert updated("setting place Place\nkind text", "setting place Place\nkind $app").0 == "server a.example\npick /Users/jo/.ssh/id\n" }
 }
 
+test "a key that was typed as a text becomes the secret, or goes away, when an update says that it is one" {
+    let before = "name Oak\nneeds internet api.oak.example\nneeds internet {server}\nsetting server Server\nkind site\nsetting key secret API Key\ncommand a A\n"
+    let open = "server a.example\nkey K\\\\1\n"
+    for (kind, left) in [("secret\nsite api.oak.example", "key K\\\\1\n"), ("secret\nsite {server}", ""), ("secret\nsite new.example", ""), ("secret", ""), ("account\nsite api.oak.example\nsign-in https://accounts.oak.example/in\ntokens https://api.oak.example/token\nclient abc", "")] {
+        let (old, new) = (oak_of(before), oak_of(before.replace("setting key secret API Key", "setting key API Key\nkind $kind")))
+        read_settings(mut old, open, "")
+        read_settings(mut new, open, "")
+        assert new.settings.len() == 2u64
+        assert after_update(old, new, open, "") == ("server a.example\n", left.clone())
+        // One that was typed anew since then stays.
+        assert after_update(new, new, open, "key N\n").0 == "server a.example\n"
+    }
+}
+
 test "an update that signs in elsewhere or tells a secret to another site asks first" {
     let old = oak_of(HOUSE)
     assert !asks_anew(old, oak_of(HOUSE.replace("1.0.0", "1.0.1")))
@@ -142,4 +156,15 @@ test "what the system starts by itself is not written" {
         assert folders_for(e, "/Users/jo").starts_with("w") && !never_offered("oak", "folder $path write")
     }
     assert never_offered("oak", "folder ~/Library/LaunchAgents write") && !never_offered("oak", "folder ~/Library/LaunchAgents") && never_offered("oak", "folder /etc write") && !never_offered("oak", "folder {vault} write")
+}
+
+test "a key that an older Bloodcast left readable after an update is taken out at the next start" {
+    provide { std.sys.MemFs } {
+        let folder = "/home/tester/own/extensions/oak"
+        let _ = try std.sys.Fs.make_dir_all(folder)
+        let _ = try std.sys.write_text("$folder/settings.txt", "server a.example\ntoken T\n")
+        let s = State { own_dir: "/home/tester/own", extensions: [oak_of(HOUSE)] }
+        hide_typed(s)
+        assert load_text("$folder/settings.txt") == "server a.example\n"
+    }
 }

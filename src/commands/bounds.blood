@@ -193,6 +193,19 @@ priv fn told_sites(e: Extension, x: ExtensionSetting) -> Vec<str> {
     [if site.contains("://{") { if named_line(e, site) is .Some(whom) { "$site ${whom.1}" } else { site.clone() } } else if site.starts_with("{") { "$site ${account_address(e, "$site/")}" } else { site.clone() } for site in sites_of(e, x)]
 }
 
+/// `open` without what is a secret of `e`. It was typed there when it still was a text.
+pub fn without_typed(e: Extension, open: str) -> str {
+    let out = open.clone()
+    for x in e.settings { if x.kind is "secret" | "account" && pairs_in(out).any(|p| p.0 == x.id) { out = with_pair(out, x.id, .None) } }
+    out
+}
+
+/// Whether what was typed as a text in `old` may be the secret `x` of `new`: no site gets it that could not get it before.
+priv fn becomes_secret(old: Extension, new: Extension, x: ExtensionSetting) -> bool {
+    let sites = sites_of(new, x)
+    x.kind == "secret" && old.settings.any(|o| o.id == x.id) && sites.len() > 0u64 && sites.all(|n| !n.contains("{") && old.needs.contains("internet $n"))
+}
+
 /// The two files of settings, the open one and the one of secrets, after an update from `old` to `new`. Both know what the user set.
 /// What was typed as a text does not become a file, a folder, a site or an app, and a secret for one site is none for another.
 pub fn after_update(old: Extension, new: Extension, open: str, hidden: str) -> (str, str) {
@@ -212,6 +225,8 @@ pub fn after_update(old: Extension, new: Extension, open: str, hidden: str) -> (
         if same { continue }
         kept = with_tokens(kept, x.id, .None)
         if x.kind == "account" { kept = with_pair(kept, "${x.id}.secret", .None) }
+        let typed = one_of(pairs_in(open), x.id)
+        if before is .None && typed.len() > 0u64 && becomes_secret(old, new, x) { kept = with_pair(kept, x.id, .Some(typed)) }
     }
-    (out, kept)
+    (without_typed(new, out), kept)
 }
