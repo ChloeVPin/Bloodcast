@@ -148,7 +148,9 @@ With **Use In** the user hands one text or file from anywhere to a command. One 
 
 **After `do`,** and for a `quiet` command: `copy`, `paste`, `open`, `show`, `copy-picture`, `clear-clipboard`, `large`, `wallpaper` and `remind` are done at once, `say` tells how it went.
 
-**What it wants first.** It can't reach anything by itself, so it prints what it wants, ends, and is started again with all that came so far. At most 6 at once and 8 times in a row. What it says beside that is not looked at.
+### What it wants first
+
+It can't reach anything by itself, so it prints what it wants, ends, and is started again with all that came so far. At most 6 at once and 8 times in a row. What it says beside that is not looked at.
 
 | Word | |
 | --- | --- |
