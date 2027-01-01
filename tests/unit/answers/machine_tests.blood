@@ -44,12 +44,12 @@ test "a fact is asked for once, and again when it is typed again" {
     assert s.machine.asked is .None && s.machine.said == ""
     update(mut s, .SetQuery("disk space"))
     assert s.machine.wanted
-    // The settings for it go first where they are called just that.
+    // The answer goes before the settings that are called just that.
     update(mut s, .SetQuery("battery"))
     s.machine.wanted = false
     s.machine.said = "83\tbattery\t252"
     rebuild(mut s)
-    assert s.results[0].kind is .Setting && s.results[1].title == "83%"
+    assert s.results[0].title == "83%" && s.results[1].kind is .Setting
 }
 
 test "a fact that arrives late takes a row that is gone with its menu" {

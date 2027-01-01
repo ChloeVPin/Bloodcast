@@ -847,9 +847,11 @@ priv fn other_answers(asked: str, is_told: bool, m: Moment) -> Vec<Answer> {
 priv fn starts_word(title: str, at: Option<u64>) -> bool { if at is .Some(i) { is_boundary(title, i) } else { false } }
 
 /// Put what is called as typed above the answer. Whoever types 8x8 and has an app of that name means the app, and a word such
-/// as "password", where the answer is not `sure`, can be a part of what is looked for.
+/// as "password", where the answer is not `sure`, can be a part of what is looked for. Settings stay below: who types battery wants to
+/// know how full it is.
 priv fn lift_named(mut out: Vec<ResultItem>, f: Search, sure: bool) {
     for o in mut out {
+        if o.kind is .Setting { continue }
         let title = plain(o.title)
         let at = find_ci(f.q, title, 0u64)
         if eq_ci(title, f.q) || (at == .Some(0u64) && (o.kind is .App || !sure)) || (o.kind is .App && !sure && starts_word(title, at)) { o.score += SUM_SCORE }
