@@ -189,7 +189,7 @@ static BloodcastGuide *g_guide;
     // This window never has the keyboard, and macOS would draw a sign of the button itself as if it could not be used.
     BloodcastSign *over = [BloodcastSign imageViewWithImage:[NSImage imageWithSystemSymbolName:sign accessibilityDescription:nil]];
     over.symbolConfiguration = [NSImageSymbolConfiguration configurationWithPointSize:12 weight:NSFontWeightSemibold];
-    over.contentTintColor = NSColor.labelColor, over.accessibilityElement = NO;
+    over.contentTintColor = NSColor.labelColor, over.accessibilityElement = over.cell.accessibilityElement = NO;
     over.frame = b.bounds, over.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
     [b addSubview:over];
     [_page addSubview:b];
@@ -216,7 +216,7 @@ static BloodcastGuide *g_guide;
     _icon.image = [NSWorkspace.sharedWorkspace iconForFile:NSBundle.mainBundle.bundlePath];
     _icon.imageScaling = NSImageScaleProportionallyUpOrDown, _icon.wantsLayer = YES;
     _icon.goes = !bloodcast_added_by_hand() && _what <= ALLOW_DISK;
-    _icon.accessibilityElement = NO;
+    _icon.accessibilityElement = _icon.cell.accessibilityElement = NO;
     [_page addSubview:_icon];
     _title = [self words:15 role:TYPE_LARGE color:NSColor.labelColor];
     _line = [self words:12 role:TYPE_NOTE color:NSColor.secondaryLabelColor];

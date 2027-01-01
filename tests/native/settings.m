@@ -252,6 +252,20 @@ static void key_light(BloodcastMenu *m) {
 static NSString *g_heard;
 void NSAccessibilityPostNotificationWithUserInfo(id of, NSAccessibilityNotificationName name, NSDictionary *info) { (void)of; if ([name isEqual:NSAccessibilityAnnouncementRequestedNotification]) g_heard = info[NSAccessibilityAnnouncementKey]; }
 
+static void add_heard(NSMutableArray<NSString *> *all, id of) {
+    for (id x in NSAccessibilityUnignoredChildren([of accessibilityChildren] ?: @[])) { [all addObject:[x accessibilityRole] ?: @""]; add_heard(all, x); }
+}
+static void signs_are_not_read(void) {
+    NSMutableArray<NSString *> *all = [NSMutableArray new];
+    add_heard(all, [BloodcastWell search:[NSTextField textFieldWithString:@""]]);
+    check([all containsObject:NSAccessibilityTextFieldRole] && ![all containsObject:NSAccessibilityImageRole], [@"a field to search in is read without its glass: " stringByAppendingString:[all componentsJoinedByString:@" "]]);
+    [all removeAllObjects];
+    BloodcastBind *row = [[BloodcastBind alloc] initWithFrame:NSMakeRect(0, 0, 500, 40)];
+    [row.keys show:@"" recording:NO name:@"Notes"];
+    add_heard(all, row);
+    check([all.firstObject isEqual:NSAccessibilityStaticTextRole] && [all containsObject:NSAccessibilityButtonRole] && ![all containsObject:NSAccessibilityImageRole], [@"a shortcut is read after its name, without the picture: " stringByAppendingString:[all componentsJoinedByString:@" "]]);
+}
+
 static void recording_is_said(void) {
     BloodcastKeys *k = [[BloodcastKeys alloc] initWithTarget:@"app:Notes"], *own = [[BloodcastKeys alloc] initWithTarget:@""];
     for (NSView *v in @[k, own]) [g_settings.window.contentView addSubview:v];
@@ -288,6 +302,9 @@ static void picker(NSString *code) {
     check(in_sight(now) && m.sel == now, @"and starts at the language there is");
     picture(m.panel.contentView, [NSString stringWithFormat:@"%@-menu.png", code]);
     check(b.accessibilityChildren.count == 2 && b.accessibilityChildren[0] == b.cell && b.accessibilityChildren[1] == m.sheet && m.sheet.accessibilityParent == b && m.sheet.accessibilityChildren.count >= (NSUInteger)n, @"and is read as part of its button");
+    NSMutableArray<NSString *> *read = [NSMutableArray new];
+    add_heard(read, m.panel.contentView);
+    check([read containsObject:NSAccessibilityMenuItemRole] && ![read containsObject:NSAccessibilityImageRole] && ![read containsObject:NSAccessibilityStaticTextRole], @"each line once, without its signs");
     [m see:key(NSEndFunctionKey)];
     NSString *place = [[W(@"{1} of {2}") stringByReplacingOccurrencesOfString:@"{1}" withString:@(n).stringValue] stringByReplacingOccurrencesOfString:@"{2}" withString:@(n).stringValue];
     check([g_heard hasSuffix:[@", " stringByAppendingString:place]], [@"where it is in the list is said in the user's language: " stringByAppendingString:g_heard ?: @""]);
@@ -740,6 +757,7 @@ int main(int argc, char **argv) {
         first_beat();
         held_keys();
         recording_is_said();
+        signs_are_not_read();
         for (NSString *code in @[@"zh-Hans", @"he"]) picker(code);
         speak(@"");
         made_anew();
