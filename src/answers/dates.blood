@@ -427,6 +427,8 @@ priv fn longer_text(from: i64, to: i64, unit: Option<u64>) -> str {
 priv fn until_day(mut r: Reader, m: Moment) -> Option<Answer> {
     // `day of the year` is the number of the day, not days left of it.
     if r.peek(0u64) == "day" && r.peek(1u64) == "of" { return .None }
+    // The day before Christmas is one.
+    if among(r.peek(0u64), "day|week") && r.peek(1u64) == "before" { return .None }
     let many = r.phrase("how many")
     let unit = r.unit()
     let ask = unit is .Some(_)
@@ -568,7 +570,7 @@ priv fn has_digits(r: Reader) -> bool {
     false
 }
 
-const DAY_LEADS: str = "what day of the week will it be|what day will it be|what date will it be|what day of the week is it|what day is it|what date is it|what time will it be|what time is it|what day of the week was it|what day was it|what date was it|what time was it|what day of the week is|what day of the week was|what day is|what day was|what date is|what date was|what time is|what time was|what is the date|whats the date|what will the date be|when is|when was|date|what is|whats|the date"
+const DAY_LEADS: str = "what day of the week will it be|what day will it be|what date will it be|what day of the week is it|what day is it|what date is it|what time will it be|what time is it|what day of the week was it|what day was it|what date was it|what time was it|what day of the week is|what day of the week was|what day is|what day was|what date is|what date was|what time is|what time was|what is the date|what was the date|whats the date|what will the date be|when is|when was|date|what is|whats|the date"
 
 /// 2 weeks before July 1 are ahead, unless it asks what was, and 2 weeks after Christmas can still be on their way when that is over.
 priv fn shifted(mut r: Reader, m: Moment) -> Option<Answer> {
