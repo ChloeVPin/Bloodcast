@@ -85,7 +85,8 @@ pub fn stay_copied(mut s: State, row: Option<ResultItem>, note: str) {
     stay(mut s)
     // The last question was answered.
     if is_asking(s) { update(mut s, .SetMode(.All)) }
-    if row is .Some(it) { let _ = follow(mut s, it) }
+    // The history has the new copy by now, and kept the light where it was.
+    if row is .Some(it) { if !(it.kind is .Clipboard) { let _ = follow(mut s, it) } }
     say(mut s, note)
     s.dirty = true
 }

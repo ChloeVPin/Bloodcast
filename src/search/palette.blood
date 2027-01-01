@@ -904,7 +904,7 @@ pub fn update(mut s: State, move msg: Msg) {
 /// that Enter never acts on a row that just moved. A menu goes with the copy it was opened for.
 pub fn change_clips(mut s: State, change: |mut Vec<Clip>| -> ()) {
     let shown = s.mode is .Clipboard
-    let held: Option<Clip> = if !shown || (s.sel == 0u64 && !s.menu.open) { .None } else if s.results.get_view(s.sel) is .Some(r) { s.clipboard.get_cloned(r.source) } else { .None }
+    let held: Option<Clip> = if !shown || (s.sel == 0u64 && !s.went && !s.menu.open) { .None } else if s.results.get_view(s.sel) is .Some(r) { s.clipboard.get_cloned(r.source) } else { .None }
     let seen = selection_in_view(s)
     change(mut s.clipboard)
     settle_pins(mut s.clipboard)

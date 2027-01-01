@@ -267,6 +267,7 @@ fn pick(mut s: State, index: u64) {
     let asked = is_asking(s)
     choose_row(mut s, index)
     let copies = only_copies(s.action) || (!asked && is_asking(s) && s.asking.what.then is .Copy)
+    if copies { s.went = true }
     s.copied = if copies { copied_note(choice.label) } else { "" }
 }
 

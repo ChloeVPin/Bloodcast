@@ -178,3 +178,16 @@ test "a menu acts only on what it was opened for, and goes with it" {
     update(mut r, .ActivateSelected)
     assert r.action is .None && r.menu.asks && r.menu.title == "Restart now?"
 }
+
+test "after Copy Path the light stays on the copy it was chosen for" {
+    for at in 0u64..3u64 {
+        let s = State { clipboard: [Clip { text: "/tmp/$i.pdf", files: true } for i in 0..3u64] }
+        update(mut s, .SetMode(.Clipboard))
+        for _ in 0..at { update(mut s, .Move(1)) }
+        choose_row_called(mut s, "Copy Path")
+        let row = s.results.get_cloned(s.sel)
+        remember_copy(mut s, "/tmp/$at.pdf")
+        stay_copied(mut s, row, s.copied.clone())
+        assert s.results.len() == 4u64 && action_of(s, s.results[s.sel]) == Action.CopyFile("/tmp/$at.pdf")
+    }
+}
