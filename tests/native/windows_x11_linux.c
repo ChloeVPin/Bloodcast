@@ -2,6 +2,7 @@
 #include "../../native/linux/windows_x11.c"
 #include <pthread.h>
 #include "x_server.inc"
+#include "../../native/charset.h"
 
 xcb_atom_t bloodcast_x_atom(const char *name) {
     xcb_intern_atom_reply_t *r = xcb_intern_atom_reply(server, xcb_intern_atom(server, 0, (uint16_t)strlen(name), name), NULL);
@@ -65,6 +66,10 @@ int main(void) {
     // Its own shadow is no part of it.
     set(b, "_GTK_FRAME_EXTENTS", XCB_ATOM_CARDINAL, (uint32_t[]){ 10, 10, 8, 12 }, 4);
     name(b, "WM_CLASS", "alone", 5);
+    char long_title[402];
+    for (int i = 0; i < 200; i++) memcpy(long_title + 2 * i, "\xC3\xA9", 2);
+    long_title[400] = 0;
+    name(b, "_NET_WM_NAME", long_title, 400);
     set(b, "_NET_WM_DESKTOP", XCB_ATOM_CARDINAL, (uint32_t[]){ 1 }, 1);
     set(b, "_NET_WM_STATE", XCB_ATOM_ATOM, (uint32_t[]){ ATOM("_NET_WM_STATE_HIDDEN"), full }, 2);
     set(bar, "_NET_WM_WINDOW_TYPE", XCB_ATOM_ATOM, (uint32_t[]){ ATOM("_NET_WM_WINDOW_TYPE_DOCK") }, 1);
@@ -78,7 +83,7 @@ int main(void) {
     size_t room_count = 4, n = look(all, 5, rooms, &room_count);
     expect("x11: the windows come from the top down, without bars, our own and those that are gone", n == 2 && all[0].id == a && all[1].id == b);
     expect("x11: each with its frame and without its shadow", box_is(all[0].at, 98, 90, 305, 224) && box_is(all[1].at, 10, 8, 380, 280));
-    expect("x11: its name, its app and its process", !strcmp(all[0].title, "caf\xC3\xA9") && !strcmp(all[0].app, "Editor") && all[0].pid == 4711 && !strcmp(all[1].app, "alone") && !all[1].pid);
+    expect("x11: its name, its app and its process", !strcmp(all[0].title, "caf\xC3\xA9") && !strcmp(all[0].app, "Editor") && all[0].pid == 4711 && !strcmp(all[1].app, "alone") && !all[1].pid && strlen(all[1].title) == 398 && is_utf8((unsigned char *)all[1].title, 398));
     expect("x11: and how it is", all[0].fixed && !all[0].full && !all[0].small && !all[0].away && !all[1].fixed && all[1].full && all[1].small && all[1].away);
     expect("x11: a bar keeps its place for itself", room_count == 1 && box_is(rooms[0], 0, 30, 1000, 770));
     lead = b;

@@ -3,6 +3,7 @@
 #include <time.h>
 #include <unistd.h>
 #include <xcb/randr.h>
+#include "../utf8.h"
 
 #define ATOM(name) bloodcast_x_atom(name)
 #define SOURCE_PAGER 2
@@ -30,7 +31,7 @@ static void text_prop(xcb_window_t w, char *out, size_t cap, const char *first, 
     char *t = bloodcast_x_property(w, ATOM(first), XCB_GET_PROPERTY_TYPE_ANY, &len);
     if (!t) t = bloodcast_x_property(w, ATOM(second), XCB_GET_PROPERTY_TYPE_ANY, &len);
     t = bloodcast_as_utf8(t, &len);
-    snprintf(out, cap, "%s", t ? t : "");
+    utf8_copy(out, cap, t ? t : "");
     free(t);
 }
 
@@ -151,7 +152,7 @@ static size_t look(struct window *windows, size_t most, struct box *rooms, size_
         char *class = bloodcast_x_property(w, XCB_ATOM_WM_CLASS, XCB_ATOM_STRING, &size);
         // Two words, each with a zero after it. The second one is the app's.
         size_t skip = class ? strlen(class) + 1 : 0;
-        snprintf(o->app, sizeof o->app, "%s", class && skip < size ? class + skip : class ? class : "");
+        utf8_copy(o->app, sizeof o->app, class && skip < size ? class + skip : class ? class : "");
         free(class);
         count++;
     }

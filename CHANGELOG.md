@@ -120,6 +120,8 @@
 - `turn off` and `find file` no longer switch Wi-Fi or hidden files: they offer Shut Down, which asks first, and Files
 - Empty Trash, dark mode and other actions work when your `.zprofile` or `.profile` starts another shell
 - The guide says how to remove Bloodcast
+- Letters beyond English before `roman to hex`, or several spaces between two currencies, no longer end Bloodcast
+- A file that an extension saves under a very long name is kept, with a shorter name
 - Asking for a second permission while the guide to the first one still moves no longer ends Bloodcast, and the guide waits when you click elsewhere before System Settings is open
 - That guide no longer stands still after you moved it, or after its display was unplugged
 - Turning off kept copies no longer freezes Bloodcast while the keyring asks for its password

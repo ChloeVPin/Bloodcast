@@ -3,6 +3,7 @@
 #include "windows.h"
 #include <time.h>
 #include <unistd.h>
+#include "../utf8.h"
 
 #define WAIT_MS 1000
 #define KWIN "org.kde.KWin"
@@ -125,8 +126,8 @@ static size_t look(struct window *windows, size_t most, struct box *rooms, size_
             struct window *w = &windows[count++];
             *w = (struct window){.id = (uint64_t)v[0], .at = {v[1], v[2], v[3], v[4]}, .fixed = v[5], .full = v[6], .small = v[7], .away = v[8], .pid = (int)v[9]};
             char *more = l + 2 + at, *app = strsep(&more, "\t");
-            snprintf(w->app, sizeof w->app, "%s", app);
-            snprintf(w->title, sizeof w->title, "%s", more ? more : "");
+            utf8_copy(w->app, sizeof w->app, app ? app : "");
+            utf8_copy(w->title, sizeof w->title, more ? more : "");
         }
     }
     *room_count = n;

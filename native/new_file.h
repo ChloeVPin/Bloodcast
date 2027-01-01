@@ -10,8 +10,10 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include "utf8.h"
 
-enum { NEW_NAME = 300 };
+// The longest name that disks take, with its zero.
+enum { NEW_NAME = 256 };
 
 static inline void new_temp(char temp[48]) {
     static _Atomic unsigned number;
@@ -29,9 +31,13 @@ static inline bool new_write(int fd, const void *bytes, size_t len) {
 }
 
 static inline void new_nth(char name[NEW_NAME], const char *stem, const char *end, int nth) {
-    char many[16] = "";
-    if (nth > 1) snprintf(many, sizeof many, " %d", nth);
-    snprintf(name, NEW_NAME, "%s%s%s%s", stem, many, *end ? "." : "", end);
+    char last[NEW_NAME + 16] = "";
+    if (nth > 1) snprintf(last, sizeof last, " %d", nth);
+    if (*end) snprintf(last + strlen(last), sizeof last - strlen(last), ".%s", end);
+    size_t len = strlen(last);
+    // A name that is too long loses what stands before its ending.
+    utf8_copy(name, len < NEW_NAME ? NEW_NAME - len : 1, stem);
+    snprintf(name + strlen(name), NEW_NAME - strlen(name), "%s", last);
 }
 
 // Gives the finished file `temp` in `folder` the first name that is free: `stem.end`, `stem 2.end` and so on. `name` becomes that.
@@ -76,12 +82,11 @@ static inline NewFile *new_begin(int folder) {
 static inline bool new_end(NewFile *f, const char *wanted, char name[NEW_NAME]) {
     bool ok = !close(f->fd) && wanted;
     if (ok) {
-        char stem[NEW_NAME];
-        snprintf(stem, sizeof stem, "%s", wanted);
-        char *dot = strrchr(stem, '.');
-        if (dot && dot != stem) *dot++ = 0;
-        else dot = "";
-        ok = new_named(f->folder, f->temp, stem, dot, name);
+        const char *dot = strrchr(wanted, '.');
+        bool ends = dot && dot != wanted;
+        char *stem = strndup(wanted, ends ? (size_t)(dot - wanted) : strlen(wanted));
+        ok = stem && new_named(f->folder, f->temp, stem, ends ? dot + 1 : "", name);
+        free(stem);
     }
     unlinkat(f->folder, f->temp, 0);
     close(f->folder);
