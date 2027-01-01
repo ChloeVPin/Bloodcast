@@ -63,6 +63,36 @@ static NSString *found_anywhere(NSString *folder, NSString *query, char kind) {
     return [names componentsJoinedByString:@"|"].precomposedStringWithCanonicalMapping;
 }
 
+// The large picture of a copy is made beside the main thread, and not for one that was deleted meanwhile.
+static void check_copied_picture(void) {
+    enum { W = 3000, H = 2000, BOX = 64 };
+    static uint8_t out[BOX * BOX * 4];
+    CGColorSpaceRef cs = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+    CGContextRef c = CGBitmapContextCreate(NULL, W, H, 8, 0, cs, (CGBitmapInfo)kCGImageAlphaPremultipliedLast);
+    CGColorSpaceRelease(cs);
+    CGContextSetRGBFillColor(c, 1, 0, 0, 1);
+    CGContextFillRect(c, CGRectMake(0, 0, W, H));
+    CGImageRef image = CGBitmapContextCreateImage(c);
+    NSData *png = [[[NSBitmapImageRep alloc] initWithCGImage:image] representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
+    CGImageRelease(image);
+    CGContextRelease(c);
+    for (uint64_t name = 41; name < 43; name++) {
+        NSData *called = [[NSString stringWithFormat:@"#%llu", name] dataUsingEncoding:NSUTF8StringEncoding];
+        uint64_t (^ask)(void) = ^{ return bloodcast_thumb(called.bytes, called.length, BOX, BOX, 1, 0, out, sizeof out); };
+        bloodcast_keep_picture(name, png);
+        if (ask() != 0) puts("FAIL  files: a copied picture holds up the main thread"), g_bad = 1;
+        if (name == 42) bloodcast_pictures_keep((const uint8_t *)"0", 1);
+        uint64_t is = 0;
+        for (int i = 0; i < 300 && !(is = ask()); i++) [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.01]];
+        const uint8_t *middle = out + (BOX / 2 * BOX + BOX / 2) * 4;
+        if (name == 41 && (is != 1 || middle[0] != 255 || middle[1] || middle[3] != 255)) puts("FAIL  files: a copied picture never comes"), g_bad = 1;
+        if (name == 42) {
+            [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.5]];
+            if (is != 2 || g_thumbs.count) puts("FAIL  files: a deleted picture is still there"), g_bad = 1;
+        }
+    }
+}
+
 static void expect(NSString *what, NSString *is, NSString *wanted) {
     if (![is isEqual:wanted]) printf("FAIL  files: %s gives %s and not %s\n", what.UTF8String, is.UTF8String, wanted.UTF8String), g_bad = 1;
 }
@@ -690,6 +720,7 @@ int main(int argc, char **argv) {
         if (!is_left_out(@"/Users/one/Code/a/b.txt", places) || !is_left_out(@"/Users/one/Old", places) || !is_left_out(@"/System/Volumes/Data/Users/one/Code/b.txt", places) || is_left_out(@"/Users/one/Codes/a.txt", places) || is_left_out(@"/Users/one/Documents/Code/a.txt", places) || is_left_out(@"home/a.txt", places)) puts("FAIL  files: what is left out"), g_bad = 1;
         check_kinds();
         check_shots();
+        check_copied_picture();
         check_cache_links();
         check_interrupted_write();
         check_going();

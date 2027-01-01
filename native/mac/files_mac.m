@@ -690,16 +690,9 @@ uint64_t bloodcast_thumb(const uint8_t *name, size_t len, float w, float h, floa
         size_t need = (size_t)lround(w * scale) * (size_t)lround(h * scale) * 4;
         if (!n || need > cap) return 2;
         memset(out, 0, need);
-        if ([n hasPrefix:@"#"]) {
-            NSData *d = g_pictures[@([n substringFromIndex:1].longLongValue)];
-            CGImageSourceRef s = d ? CGImageSourceCreateWithData((__bridge CFDataRef)d, NULL) : NULL;
-            CGImageRef i = s ? CGImageSourceCreateThumbnailAtIndex(s, 0, (__bridge CFDictionaryRef)@{(__bridge id)kCGImageSourceCreateThumbnailFromImageAlways: @YES, (__bridge id)kCGImageSourceThumbnailMaxPixelSize: @(MAX(w, h) * scale)}) : NULL;
-            if (s) CFRelease(s);
-            if (!i) return 2;
-            fill_thumb(i, w, h, scale, radius, out);
-            CGImageRelease(i);
-            return 1;
-        }
+        NSNumber *copy = [n hasPrefix:@"#"] ? @([n substringFromIndex:1].longLongValue) : nil;
+        NSData *d = copy ? g_pictures[copy] : nil;
+        if (copy && !d) return 2;
         NSString *key = [NSString stringWithFormat:@"%.0f %.0f %.1f %@", w, h, scale, n];
         if (!g_thumbs) { g_thumbs = [NSMutableDictionary dictionary]; g_making = [NSMutableSet set]; }
         id done = g_thumbs[key];
@@ -711,17 +704,30 @@ uint64_t bloodcast_thumb(const uint8_t *name, size_t len, float w, float h, floa
         }
         if ([g_making containsObject:key]) return 0;
         [g_making addObject:key];
-        QLThumbnailGenerationRequest *ask = [[QLThumbnailGenerationRequest alloc] initWithFileAtURL:[NSURL fileURLWithPath:n] size:CGSizeMake(w, h) scale:scale representationTypes:QLThumbnailGenerationRequestRepresentationTypeThumbnail];
-        [QLThumbnailGenerator.sharedGenerator generateBestRepresentationForRequest:ask completionHandler:^(QLThumbnailRepresentation *made, NSError *error) {
-            (void)error;
-            id image = made.CGImage ? (__bridge id)made.CGImage : NSNull.null;
+        void (^take)(id) = ^(id image) {
             dispatch_async(dispatch_get_main_queue(), ^{
                 [g_making removeObject:key];
                 // Those that scrolled away before they were done are nobody's any more.
                 if (g_thumbs.count > 40) [g_thumbs removeAllObjects];
-                g_thumbs[key] = image;
+                if (!copy || g_pictures[copy]) g_thumbs[key] = image ?: NSNull.null;
                 bloodcast_wake_loop();
             });
+        };
+        if (copy) {
+            // One after the other: a large one takes half a second and hundreds of megabytes.
+            static dispatch_queue_t line;
+            if (!line) line = dispatch_queue_create("copied pictures", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL_WITH_AUTORELEASE_POOL, QOS_CLASS_USER_INITIATED, 0));
+            dispatch_async(line, ^{
+                CGImageSourceRef s = CGImageSourceCreateWithData((__bridge CFDataRef)d, NULL);
+                take(s ? CFBridgingRelease(CGImageSourceCreateThumbnailAtIndex(s, 0, (__bridge CFDictionaryRef)@{(__bridge id)kCGImageSourceCreateThumbnailFromImageAlways: @YES, (__bridge id)kCGImageSourceThumbnailMaxPixelSize: @(MAX(w, h) * scale)})) : nil);
+                if (s) CFRelease(s);
+            });
+            return 0;
+        }
+        QLThumbnailGenerationRequest *ask = [[QLThumbnailGenerationRequest alloc] initWithFileAtURL:[NSURL fileURLWithPath:n] size:CGSizeMake(w, h) scale:scale representationTypes:QLThumbnailGenerationRequestRepresentationTypeThumbnail];
+        [QLThumbnailGenerator.sharedGenerator generateBestRepresentationForRequest:ask completionHandler:^(QLThumbnailRepresentation *made, NSError *error) {
+            (void)error;
+            take((__bridge id)made.CGImage);
         }];
         return 0;
     }
