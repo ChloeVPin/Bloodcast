@@ -326,6 +326,16 @@ static void check_locked_tools(NSString *home, NSString *own) {
     check("and learns nothing of what surrounds Bloodcast", ![run(@[], @"", @[@"env"]) containsString:@"mine"] && [run(@[], @"", @[@"env"]) containsString:@"PATH="]);
 }
 
+// After `check_talk`, which leaves a link to `own` in place of the folder `kept`.
+static void check_linked_tool(NSString *own) {
+    NSString *kept = [g_folder stringByAppendingPathComponent:@"kept"];
+    NSString *read = came(^(uint64_t t) {
+        NSData *more = parts(@[[@"w" stringByAppendingString:kept]]), *tool = parts(@[kept, @"", @"cat", [own stringByAppendingPathComponent:@"private.txt"]]);
+        bloodcast_talk_tool(t, more.bytes, more.length, tool.bytes, tool.length);
+    });
+    check("nor is it by a tool", [read isEqual:@"-1"]);
+}
+
 // Pictures are looked at one after the other: each can take half a GB while it is unpacked.
 static _Atomic int g_pictures, g_at_once, g_most_at_once;
 NSData *bloodcast_altered(NSArray<NSString *> *p) {
@@ -389,6 +399,7 @@ int main(int n, char **with) {
             check_locked_tools(home, own);
             [files removeItemAtPath:[g_folder stringByAppendingPathComponent:@"kept"] error:nil];
             check_talk(home, own);
+            check_linked_tool(own);
         }
         [files removeItemAtPath:all_of_it error:nil];
         close(door);

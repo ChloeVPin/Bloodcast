@@ -58,7 +58,7 @@ static void follow(id self, SEL name, NSURLSession *session, NSURLSessionTask *t
     NSString *what = self.request.URL.path, *moved = moves()[[self.request.URL.absoluteString hasSuffix:@"slash/"] ? @"/slash/" : what];
     @synchronized(MadeUpServer.class) { [g_asked addObject:[NSString stringWithFormat:@"%@ %@ %@", self.request.HTTPMethod, self.request.URL.absoluteString, [self.request valueForHTTPHeaderField:@"Authorization"]]]; }
     if (moved) { [self moveTo:moved code:301]; return; }
-    BOOL noLength = [what isEqual:@"/endless"] || [what isEqual:@"/three"];
+    BOOL noLength = [what isEqual:@"/endless"] || [what isEqual:@"/refused"] || [what isEqual:@"/three"];
     long all = [what isEqual:@"/small"] || [what isEqual:@"/plain"] || [what isEqual:@"/gone"] ? 1000 : [what isEqual:@"/three"] ? 3 * PART : ENDS;
     NSDictionary *letters = @{@"/named": @"text/html; charset=ISO-8859-15", @"/inside": @"text/html", @"/utf8": @"text/plain; charset=latin1", @"/unknown": @"text/plain; charset=nonsense", @"/picture": @"image/png"};
     if (letters[what]) {
@@ -70,7 +70,7 @@ static void follow(id self, SEL name, NSURLSession *session, NSURLSessionTask *t
     }
     if ([what isEqual:@"/moved"]) { [self moveTo:@"https://else.where/small" code:302]; return; }
     NSURL *url = [what isEqual:@"/plain"] ? [NSURL URLWithString:@"http://made.up/plain"] : self.request.URL;
-    NSHTTPURLResponse *r = [[NSHTTPURLResponse alloc] initWithURL:url statusCode:[what isEqual:@"/gone"] ? 404 : 200 HTTPVersion:@"HTTP/1.1"
+    NSHTTPURLResponse *r = [[NSHTTPURLResponse alloc] initWithURL:url statusCode:[what isEqual:@"/gone"] || [what isEqual:@"/refused"] ? 404 : 200 HTTPVersion:@"HTTP/1.1"
                                                      headerFields:noLength ? @{} : @{@"Content-Length": @(all).stringValue}];
     [self.client URLProtocol:self didReceiveResponse:r cacheStoragePolicy:NSURLCacheStorageNotAllowed];
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_DEFAULT, 0), ^{
@@ -86,8 +86,10 @@ static void follow(id self, SEL name, NSURLSession *session, NSURLSessionTask *t
 @end
 
 static NSURLSessionConfiguration *(*g_plain)(id, SEL);
+static NSMutableArray<NSURLSessionConfiguration *> *g_ways;
 static NSURLSessionConfiguration *made_up(id self, SEL name) {
     NSURLSessionConfiguration *how = g_plain(self, name);
+    [g_ways addObject:how];
     how.protocolClasses = @[MadeUpServer.class];
     return how;
 }
@@ -169,6 +171,17 @@ static void check_into(void) {
     get(@"gone", 5000);
     check(!fstat(fd, &st) && !st.st_size, "a refusal ended up in the file");
     close(fd);
+}
+
+// What is said with a refusal is short.
+static void check_refusals(void) {
+    for (NSString *what in @[@"gone", @"refused"]) {
+        __block long n = -2;
+        g_sent = 0;
+        bloodcast_ask_for([NSMutableURLRequest requestWithURL:[NSURL URLWithString:[@"https://made.up/" stringByAppendingString:what]]], nil, 16 << 20, @"refusal", ^(NSData *data, NSInteger code, NSString *head) { (void)code, (void)head, n = data ? (long)data.length : -1; });
+        for (int i = 0; i < 500 && n == -2; i++) [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.01]];
+        check([what isEqual:@"gone"] ? n == 1000 : n == -1 && g_sent < 8 << 20, "a refusal did not come, or went on and on");
+    }
 }
 
 // What a site says in letters of its own comes in ours, and what is no text stays as it is.
@@ -260,6 +273,7 @@ static void check_drawings(void) {
 
 int main(void) {
     @autoreleasepool {
+        g_ways = [NSMutableArray array];
         g_plain = (void *)method_setImplementation(class_getClassMethod(NSURLSessionConfiguration.class, @selector(ephemeralSessionConfiguration)), (IMP)made_up);
         g_follow = (void *)method_setImplementation(class_getInstanceMethod(NSClassFromString(@"BloodcastFetch"), @selector(URLSession:task:willPerformHTTPRedirection:newRequest:completionHandler:)), (IMP)follow);
         check(get(@"/small", 1000) == 1000, "what is as long as it may be did not come");
@@ -269,7 +283,9 @@ int main(void) {
         check(get(@"/long", 1 << 20) == -1 && g_sent < 8 << 20, "a server that says how much it sends was listened to");
         check(get(@"/endless", 1 << 20) == -1 && g_sent < 8 << 20, "a server that sends on and on was listened to");
     }
-    @autoreleasepool { check_wanted(); check_moves(); check_into(); check_letters(); check_pictures(); check_drawings(); check_long_drawings(); }
+    @autoreleasepool { check_wanted(); check_moves(); check_into(); check_refusals(); check_letters(); check_pictures(); check_drawings(); check_long_drawings(); }
+    for (NSURLSessionConfiguration *how in g_ways) check(!how.HTTPShouldSetCookies && !how.URLCache, "cookies or pages are kept");
+    check(g_ways.count == 2, "not every way to the web was looked at");
     if (!g_failed) puts("fetch ok");
     return g_failed;
 }

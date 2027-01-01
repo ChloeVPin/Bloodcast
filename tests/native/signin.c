@@ -134,6 +134,11 @@ static void wrong_ones(void) {
     check("nor does localhost, which can be another program", !*asks(port, line, other) && nothing_yet());
     snprintf(other, sizeof other, "127.0.0.1:%u\r\nHost: x", port);
     check("nor do two names", !*asks(port, line, other) && nothing_yet());
+    snprintf(other, sizeof other, "127.0.0.1:%u\r\nHost: 127.0.0.1:%u", port, port);
+    check("not even the same one twice", !*asks(port, line, other) && nothing_yet());
+    char bare[1024];
+    snprintf(bare, sizeof bare, "%s\r\nAccept: */*\r\n\r\n", line);
+    check("nor does none", !*said_to(port, bare) && nothing_yet());
 
     static char much[MOST_ASKED + 4096];
     memset(much, 'a', sizeof much - 1);
