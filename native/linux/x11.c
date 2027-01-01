@@ -507,7 +507,8 @@ static void ask_gnome(int32_t *px, int32_t *py) {
         xcb_flush(line);
         bool mapped = false;
         told = false;
-        for (uint64_t now = start; !told && now - start < 150000000u && !xcb_connection_has_error(line); now = bloodcast_now_ns()) {
+        // A busy GNOME takes most of a second. Without its answer the search opens on the display where it was last.
+        for (uint64_t now = start; !told && now - start < 1000000000u && !xcb_connection_has_error(line); now = bloodcast_now_ns()) {
             xcb_generic_event_t *ev = xcb_poll_for_event(line);
             if (!ev) {
                 poll(&(struct pollfd){ .fd = xcb_get_file_descriptor(line), .events = POLLIN }, 1, 20);
