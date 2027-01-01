@@ -53,6 +53,7 @@ pub struct State {
     pub ssh: SshBook = SshBook {}
     pub meaning: Lookup = Lookup {}
     pub processes: Processes = Processes {}
+    pub sounds: Sounds = Sounds {}
     pub chance: Chance = Chance {}
     pub machine: Machine = Machine {}
     /// Until when the computer is kept awake, in seconds since 1970. -1 is until told otherwise, and 0 is not at all.
@@ -563,6 +564,7 @@ priv fn same_item(a: ResultItem, b: ResultItem) -> bool {
         // Another program can get its number.
         .Process => a.source == b.source && a.title == b.title
         .Project => a.note == b.note
+        .System if a.action is .Hear { .. } => a.action == b.action
         _ => a.title == b.title && a.payload == b.payload
     }
 }

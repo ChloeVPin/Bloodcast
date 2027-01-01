@@ -105,6 +105,8 @@ pub enum Action {
     /// got its number since.
     Stop { pid: i64, path: str, force: bool }
     LockScreen
+    /// Play through this sound device, or listen with it.
+    Hear { id: str, input: bool }
     /// Move the window in front.
     Arrange(Spot)
     /// Go to an open window, by its number.
@@ -368,6 +370,8 @@ pub fn view_named(kind: str) -> Option<Mode> {
         "events" | "calendar" => .Some(.Events)
         "projects" => .Some(.Projects)
         "processes" => .Some(.Processes)
+        "sound-output" => .Some(.SoundOutput)
+        "sound-input" => .Some(.SoundInput)
         "notes" => .Some(.Notes)
         "market" => .Some(.Market)
         "examples" => .Some(.Examples)
@@ -390,6 +394,8 @@ priv fn command_words(kind: str) -> str {
         "events" => "Bloodcast, Calendar Agenda Schedule, Meetings Appointments, Next Event Meeting"
         "projects" => "Repositories Repos Workspaces Folders, Code Editor IDE, Cursor IntelliJ JetBrains"
         "processes" => "Kill Force Quit Stop Activity Task Manager, CPU Memory RAM Usage, Listening Ports"
+        "sound-output" => "Audio Output Device, Speakers Speaker Headphones Headset, Switch Change Choose Sound"
+        "sound-input" => "Audio Input Device, Microphone Mic, Switch Change Choose Microphone"
         "downloads" => "Newest Recent Last Download, Files"
         "command" => "Terminal, Shell, Console Prompt, Command Line, Execute Script, Bash Zsh Cmd >"
         "notes" => "Bloodcast, Memo Jot Write Down Scratchpad, Search Notes"
@@ -837,10 +843,13 @@ priv fn lift_named(mut out: Vec<ResultItem>, f: Search, sure: bool) {
     }
 }
 
-/// The ports of this computer and the ones to connect to.
-priv fn add_reachable(mut out: Vec<ResultItem>, s: State, asked: str) {
+/// What `asked` wants of the computer itself: its ports, the servers it knows, its sound devices, and that it stays awake.
+priv fn add_of_computer(mut out: Vec<ResultItem>, s: State, asked: str) {
     add_ports(mut out, asked, MEANT)
     add_hosts(mut out, s, asked, MEANT)
+    if !s.prefs.system { return }
+    add_asked_sounds(mut out, s, asked, MEANT)
+    add_awake(mut out, s, asked)
 }
 
 /// Add what `asked` tells to do or to open. When it holds the name of something, that is what was looked for.
@@ -928,8 +937,7 @@ pub fn rebuild(mut s: State) {
                 add_found_notes(mut out, s, f, false)
                 add_noted(mut out, s, whole_asked(s, asked), MEANT)
                 add_begun(mut out, s, asked, MEANT)
-                add_reachable(mut out, s, asked)
-                if s.prefs.system { add_awake(mut out, s, asked) }
+                add_of_computer(mut out, s, asked)
                 // Coffee has an "off" in it.
                 if ends_awake(asked) { out.retain(|r| !(r.action is .Carry(.KeepAwake(_)))) }
                 // What is only told by the way leaves room for the rest: Tokyo is a tower among the emoji too.
@@ -969,6 +977,7 @@ pub fn rebuild(mut s: State) {
         .Market => add_market(mut out, s, f.q),
         .Extension => if is_asking(s) { out = asking_rows(s, typed) } else if is_reading(s) { s.log.stale = true } else { add_extended(mut out, s, f) },
         .Processes => add_processes(mut out, s, f),
+        .SoundOutput | .SoundInput => add_sounds(mut out, s, f),
         .Notes => add_note_rows(mut out, s, f, whole_query(s).trim()),
         .Examples => add_examples(mut out, s, f),
         .Snippets => add_snippets(mut out, s, f, true),

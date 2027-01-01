@@ -39,7 +39,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `hand.blood`, `native/mac/drag.m` | Moving the window with the pointer, and dragging something out of it into another app |
 | `guides.blood`, `native/mac/guides.m` | The guides, see [below](#guides). In no download |
 | `lookups.blood` | Asking, turn by turn, whether what was looked for in the background is there |
-| `selfcheck.blood`, `selfcheck_views.blood`, `selfcheck_more.blood`, `selfcheck_bar.blood`, `selfcheck_apps.blood`, `selfcheck_trash.blood`, `selfcheck_filter.blood`, `selfcheck_ending.blood`, `selfcheck_extension.blood`, `selfcheck_account.blood`, `selfcheck_abilities.blood`, `selfcheck_handing.blood`, `selfcheck_events.blood`, `selfcheck_looks.blood`, `selfcheck_market.blood`, `selfcheck_setup.blood`, `selfcheck_way.blood`, `selfcheck_align.blood` | The live self-check. The last one fails when words stand beside the lines of the [guides](#guides). New steps go into `selfcheck_more.blood` |
+| `selfcheck.blood`, `selfcheck_views.blood`, `selfcheck_more.blood`, `selfcheck_bar.blood`, `selfcheck_apps.blood`, `selfcheck_trash.blood`, `selfcheck_filter.blood`, `selfcheck_ending.blood`, `selfcheck_extension.blood`, `selfcheck_account.blood`, `selfcheck_abilities.blood`, `selfcheck_handing.blood`, `selfcheck_events.blood`, `selfcheck_sounds.blood`, `selfcheck_looks.blood`, `selfcheck_market.blood`, `selfcheck_setup.blood`, `selfcheck_way.blood`, `selfcheck_align.blood` | The live self-check. The last one fails when words stand beside the lines of the [guides](#guides). New steps go into `selfcheck_more.blood` |
 
 ### src/search
 
@@ -129,6 +129,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `trash.blood` | What can go to the Trash and what is asked about first. Finder moves the apps |
 | `notes.blood` | Quick Notes: what asks for one, its file, and the boxes in it |
 | `processes.blood` | What runs, grouped by app, with what each takes, and stopping it |
+| `sounds.blood`, `native/mac/system.m`, `native/linux/sounds.c` | Sound Output and Sound Input: the sound devices, and choosing one |
 | `look.blood` | Files and screenshots: what is asked for, what came back, the grid |
 | `asked_kind.blood` | Words that ask for a kind of file: `kind:pdf`, `folder taxes` |
 | `peek.blood` | The large look at a file, for a system without Quick Look |

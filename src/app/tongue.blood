@@ -464,6 +464,7 @@ priv fn lower_ascii(text: str) -> str {
 /// The title of a result. Names of files, notes, copies and the like are the user's.
 pub fn said_title(s: State, item: ResultItem) -> str {
     match item.kind {
+        .System if item.action is .Hear { .. } => item.title.clone()
         .System | .Setting | .Fallback | .Calculator | .Currency | .Timer => s.tongue.say(item.title)
         .Command => if is_script(item) || is_extension(item) || item.action is .RunShell(_) | .ShowRun(_) | .RunInTerminal(_) { item.title.clone() } else { s.tongue.say(item.title) }
         // The system names apps. Folders are listed among them.

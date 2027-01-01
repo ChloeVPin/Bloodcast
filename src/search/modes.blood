@@ -17,6 +17,8 @@ pub enum Mode {
     Events
     Projects
     Processes
+    SoundOutput
+    SoundInput
     Notes
     Examples
     Market
@@ -48,6 +50,8 @@ pub fn Mode.title(m: Mode) -> str {
         .Events => "Upcoming Events"
         .Projects => "Recent Projects"
         .Processes => "Running Processes"
+        .SoundOutput => "Sound Output"
+        .SoundInput => "Sound Input"
         .Notes => "Quick Notes"
         .Examples => "What You Can Type"
         .Market => "Extensions"
@@ -71,6 +75,8 @@ pub fn Mode.symbol(m: Mode) -> str {
         .Events => "calendar"
         .Projects => "code"
         .Processes => "activity"
+        .SoundOutput => "volume"
+        .SoundInput => "mic"
         .Notes => "note"
         .Examples => "idea"
         .Market => "sparkles"
@@ -95,6 +101,8 @@ pub fn Mode.hint(m: Mode) -> str {
         .Events => "Find an event or a day"
         .Projects => "Open a project"
         .Processes => "Find what is running"
+        .SoundOutput => "Choose the speakers"
+        .SoundInput => "Choose the microphone"
         .Notes => "Find a note or write a new one"
         .Examples => "Find something to try"
         .Market => "Find an extension"
@@ -110,14 +118,14 @@ pub fn Mode.next(m: Mode) -> Mode {
         .Files => .Screenshots
         .Screenshots => .Snippets
         .Snippets => .Emoji
-        .Emoji | .Apps | .Windows | .Menus | .Bookmarks | .Events | .Projects | .Processes | .Notes | .Examples | .Market | .Extension | .Use => .All
+        .Emoji | .Apps | .Windows | .Menus | .Bookmarks | .Events | .Projects | .Processes | .SoundOutput | .SoundInput | .Notes | .Examples | .Market | .Extension | .Use => .All
     }
 }
 
 pub fn Mode.prev(m: Mode) -> Mode {
     match m {
         .All => .Emoji
-        .Clipboard | .Apps | .Windows | .Menus | .Bookmarks | .Events | .Projects | .Processes | .Notes | .Examples | .Market | .Extension | .Use => .All
+        .Clipboard | .Apps | .Windows | .Menus | .Bookmarks | .Events | .Projects | .Processes | .SoundOutput | .SoundInput | .Notes | .Examples | .Market | .Extension | .Use => .All
         .Files => .Clipboard
         .Screenshots => .Files
         .Snippets => .Screenshots

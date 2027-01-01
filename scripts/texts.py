@@ -52,7 +52,7 @@ RULES = {
 # --- Finding the texts
 
 # Files without a text that anyone sees, and definitions that hold what is typed, looked for or written to a file.
-NOT_THESE = {"emoji_data.blood", "chinese.blood", "romanian.blood", "spoken_times.blood", "zone_rules.blood", "selfcheck.blood", "selfcheck_views.blood", "selfcheck_trash.blood", "selfcheck_filter.blood", "selfcheck_extension.blood", "selfcheck_market.blood", "selfcheck_align.blood", "selfcheck_account.blood", "selfcheck_abilities.blood", "selfcheck_events.blood", "selfcheck_handing.blood", "selfcheck_way.blood", "package.blood", "zones.blood", "zone_words.blood", "romanian_words.blood", "romanian_times.blood", "romanian_days.blood", "romanian_doing.blood", "romanian_sums.blood", "words.blood", "wording.blood",
+NOT_THESE = {"emoji_data.blood", "chinese.blood", "romanian.blood", "spoken_times.blood", "zone_rules.blood", "selfcheck.blood", "selfcheck_views.blood", "selfcheck_trash.blood", "selfcheck_filter.blood", "selfcheck_extension.blood", "selfcheck_market.blood", "selfcheck_align.blood", "selfcheck_account.blood", "selfcheck_abilities.blood", "selfcheck_events.blood", "selfcheck_sounds.blood", "selfcheck_handing.blood", "selfcheck_way.blood", "package.blood", "zones.blood", "zone_words.blood", "romanian_words.blood", "romanian_times.blood", "romanian_days.blood", "romanian_doing.blood", "romanian_sums.blood", "words.blood", "wording.blood",
     "unit_list.blood", "habits.blood", "past.blood", "search.blood", "apple.blood:LIST_SHORTCUTS", "meaning.blood:SPEECH_PARTS", "native.blood"}
 SKIP = re.compile(r"""(?x)^(
     account.blood:(token_ask|\w+_request) |
@@ -61,7 +61,7 @@ SKIP = re.compile(r"""(?x)^(
     calc.blood:(?!quick|angle_note).* | money_words.blood:\w+_MONEY | currency.blood:(RATES_\w+|\w+_MONEY|MONEY_SIGNS|rate_of|parse_rates|write_rates) |
     dates.blood:(LENGTHS|COUNTED|MONTHS|WEEKDAYS|DAY_LEADS) | day_words.blood:HOLIDAYS | files.blood:.* | filing.blood:filing_script | trash.blood:trash_script |
     machine.blood:(FACT_WORDS|poll_machine) | made.blood:(?!made_up|make_another).* | meaning.blood:(MEANING_ASKS|AFTERWARDS|letter_w|poll_meaning) |
-    menusearch.blood:made_up_menus | windows.blood:(poll_windows|window_words) | notes.blood:(NOTE_WORDS|made_up_notes) | palette.blood:Mode.symbol | phrases.blood:(\w+_WORDS|DO_TAILS|PLACES|asks_change) | states.blood:(?!state_title).* |
+    menusearch.blood:made_up_menus | windows.blood:(poll_windows|window_words) | notes.blood:(NOTE_WORDS|made_up_notes) | palette.blood:Mode.symbol | phrases.blood:(\w+_WORDS|DO_TAILS|PLACES|asks_change) | states.blood:(?!state_title).* | sounds.blood:(MADE_UP_SOUNDS|\w+_WORDS|\w+_VERBS|asked_device|read_sounds|take_sounds) |
     placeholders.blood:(mark_at|value_of|fill_in|changed_by) | platform.blood:Os.(own_\w+|written) | prefs.blood:(SETTINGS|default_\w+|DEFAULT_\w+|DROP_NAMES|key_code|parse_hotkey|chord_of|ENGINES) |
     processes.blood:(SESSION|MADE_UP_PROCESSES|is_program_of|PORT_WORDS) | projects.blood:(editor_app|made_up_projects|listed_projects|read_\w+|shell_in|project_at) |
     recast.blood:Recast.of | results.blood:(command_words|defined_word) | scripts.blood:(new_script|runner_of|told_at_top|read_script) | shell.blood:(?!.*(row|label|hint)).* |
@@ -112,7 +112,7 @@ ABOUT = {
     "Opening and setup": "A row in Settings: the film at the first start and the steps after it", "Play Again": "A button: show that film and the steps again",
     "Next": "A button: go on to the next question", "Search": "A button: search now", "Open": "A button: open what is selected", "Copy": "A button: copy to the clipboard",
     "Run": "A button: run the command or script", "Add": "A button: add the text to a note", "Move": "A button: move the file to another folder", "Set": "A button: set the volume",
-    "Start": "A button: start the timer", "Stop": "A button: stop the program, the timer or the command", "Find": "A button: look for it", "Choose": "A button: choose the menu item of the app in front",
+    "Start": "A button: start the timer", "Stop": "A button: stop the program, the timer or the command", "Find": "A button: look for it", "Choose": "A button: choose the menu item of the app in front, or the speakers",
     "Allow": "A button: opens the system's settings, where a permission is given", "Show": "Above a list of kinds to choose from, such as Images, Links and Colors: what to show", "Connect": "A button: connect to the server",
     "Try": "A button: try the example", "Hide": "A button: hide the app", "Edit": "A button: edit the text", "Fill In": "A button: puts the text into the search field, to go on typing",
     "Create": "A button: create the script or the note", "Translate": "A button: opens a website that translates", "Quit": "A button: quit an app", "Restart": "A button: quit an app and open it again",
@@ -132,6 +132,7 @@ ABOUT = {
     "Paste As": "A menu row that leads to ways to change the text first: Title Case, On One Line", "Copy As": "The same for copying", "Paste": "Puts it into the app that was in front", "Paste into {1}": "{1} is the app that was in front",
     "Look Inside": "A menu row: list what is in the folder", "Quick Look": "The macOS feature that previews a file: use the name that macOS gives it", "Preview": "Shows the file", "Make Another": "Makes another random number, UUID or password",
     "Start Over": "Starts the timer again with all of its time", "Turn On Pasting": "Leads to the permission that pasting needs", "Forget Past Use": "Forgets how often this was used, so that it is not put first any more", "Go On": "The button that does what was asked about",
+    "Sound Output": "A list of speakers and headphones to choose from: as the system names it in its settings", "Sound Input": "A list of microphones to choose from: as the system names it in its settings", "Choose the speakers": "In the empty field above that list",
     "Views": "The parts of Bloodcast: Clipboard History, Snippets, Emoji and more", "View": "The kind of a result: one of the parts of Bloodcast, such as Clipboard History", "Version": "Above a list of versions to choose from", "Versions": "A button that lists the versions whose notes can be read", "Sort": "Above a list of orders to choose from",
     "Kind": "Beside the kind of a file, such as PDF", "Where": "Beside the folder that a file is in", "From": "Beside the app that something was copied from", "Last opened": "Beside the time when a file was opened last", "Changed": "Beside the time when a file was changed last", "Dimensions": "Beside the width and height of an image",
     "Fills in": "Beside what a snippet fills in on its own, such as the date", "Characters": "Beside how many characters a text has", "Words": "Beside how many words a text has", "Color": "Beside a color that was copied", "Until Bloodcast quits": "Beside Pinned: how long it stays",

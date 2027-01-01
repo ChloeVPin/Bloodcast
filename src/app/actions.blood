@@ -501,6 +501,7 @@ fn execute_action(mut s: State, mut sh: ui.Window, move act: Action) needs { ui.
         .RestartApp(path) => was_quit(mut s, path, true, Native.restart_app(path)),
         .EndApp { path, anew } => was_quit(mut s, path, anew, Native.end_app(if anew { 1u64 } else { 0u64 }, path)),
         .LockScreen => finish(mut s, Native.lock_screen() == 1u64, s.os.pick("macOS did not lock the screen", "The screen did not lock. Your desktop may need a screen locker")),
+        .Hear { id, input } => choose_sound(mut s, id, input),
         .Arrange(spot) => arrange(mut s, spot),
         .Raise(id) => raise(mut s, id),
         .Carry(deed) => carry_out(mut s, deed),

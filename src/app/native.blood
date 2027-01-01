@@ -244,6 +244,10 @@ extern service Native {
     fn volume_told(mut out: [u8]) -> u64 = "bloodcast_volume_told"
     /// The volume in percent after that, -1 for silent, -2 when it has none, or -3 when the change takes longer.
     fn volume(what: u64, amount: u64) -> i64 = "bloodcast_volume"
+    /// Look for the sound devices, or with 1 play through the one that is known by `id`, and with 2 listen with it. `sounds_told` has the
+    /// answer once, or nothing until it is there: see `take_sounds` and `not_chosen`.
+    fn sounds_ask(what: u64, id: [u8]) = "bloodcast_sounds_ask"
+    fn sounds_told(mut out: [u8]) -> u64 = "bloodcast_sounds_told"
     fn media(which: u64) -> u64 = "bloodcast_media"
     fn stay_awake(on: u64) -> u64 = "bloodcast_stay_awake"
     fn keep_time(on: u64) = "bloodcast_keep_time"

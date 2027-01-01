@@ -127,7 +127,7 @@ fn row_word(mut v: ui.View<Msg>, s: State, item: ResultItem, on: bool, font: ui.
     if !on || item.kind is .Process | .Project | .Event || only_tells(s, item) { return fit(mut v, said_row_note(s, item), font, room) }
     let does = s.tongue.say(primary_label(s, item))
     // So is the time that is left, and what tells it from another one of its name. An extension may say at length what it does: then only the note.
-    if item.note.len() > 0u64 && (item.kind is .Timer | .Window | .Bookmark | .File | .Extended || item.action is .Answer(_) | .Carry(.LetSleep) | .Carry(.Stopwatch) | .ShowRun(_) | .RunInTerminal(_) | .Look { .. }) {
+    if item.note.len() > 0u64 && (item.kind is .Timer | .Window | .Bookmark | .File | .Extended || item.action is .Answer(_) | .Carry(.LetSleep) | .Carry(.Stopwatch) | .Hear { .. } | .ShowRun(_) | .RunInTerminal(_) | .Look { .. }) {
         does = "  ·  $does"
         // Nor does it say Open twice, as after “Open · 3 days ago”.
         if item.kind is .Extended && ("${said_note(s, item)} ".starts_with("${s.tongue.say(primary_label(s, item))} ") || room < v.measure_text("${said_note(s, item)}$does", font)) { does = "" }

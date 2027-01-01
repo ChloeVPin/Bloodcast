@@ -18,7 +18,7 @@ pub struct Waits {
 }
 
 /// Nothing is there, and something may still come in a moment. Files are looked for even while only another kind is shown.
-fn coming(s: State) -> bool { s.results.len() == 0u64 && ((s.look.waiting && !(s.mode is .All && s.only.len() > 0u64 && s.only != "file")) || s.windows.waiting || menus_pending(s) || bookmarks_pending(s) || events_pending(s) || projects_pending(s) || notes_pending(s) || extension_pending(s) || market_pending(s)) }
+fn coming(s: State) -> bool { s.results.len() == 0u64 && ((s.look.waiting && !(s.mode is .All && s.only.len() > 0u64 && s.only != "file")) || s.windows.waiting || menus_pending(s) || bookmarks_pending(s) || events_pending(s) || sounds_pending(s) || projects_pending(s) || notes_pending(s) || extension_pending(s) || market_pending(s)) }
 
 /// Whether what is on screen waits for an extension, or for the list of the marketplace.
 priv fn awaits(s: State) -> bool { market_pending(s) || extension_works(s) || s.thinking.further || (looks_inside(s) && s.look.waiting) }
@@ -84,6 +84,7 @@ priv fn has_none(s: State) -> bool {
         .Bookmarks => s.bookmarks.all.len() == 0u64
         .Events => s.events.all.len() == 0u64
         .Projects => s.projects.all.len() == 0u64
+        .SoundOutput | .SoundInput => !s.sounds.all.any(|d| d.input == (s.mode is .SoundInput))
         _ => false
     }
 }
@@ -110,6 +111,7 @@ fn empty_title(s: State) -> str {
         .Projects => "No projects yet"
         .Notes => "No notes yet"
         .Processes => if s.only == "port" { "Nothing listens on a port" } else { "Nothing is running" }
+        .SoundOutput | .SoundInput => no_sounds(s).0
         .Market => market_empty(s)
         .Menus | .Examples | .Extension | .Use => ""
         .All => if is_asking(s) { s.asking.what.name.clone() } else if is_showing(s) { s.showing.shell.name.clone() } else { "Nothing to show" }
@@ -151,6 +153,7 @@ pub fn empty_subtitle(s: State) -> str {
         .Notes => "Type one here, or note and some words in the search"
         .Projects => "What you open in VS Code, Cursor, IntelliJ and the like appears here"
         .Processes => "Programs that you started appear here"
+        .SoundOutput | .SoundInput => no_sounds(s).1
         .Market => if market_failed(s) { "The list of extensions could not be loaded" } else { "" }
         .Menus | .Examples | .Apps | .Extension | .Use => ""
         .All => if is_asking(s) { asking_help(s) } else if is_showing(s) { printed_help(s) } else { "Try an app name, 20% of 150, or 500 km to mi" }

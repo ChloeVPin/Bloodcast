@@ -85,6 +85,7 @@ priv fn action_tag(a: Action) -> str {
         .SaveNote { .. } => "note"
         .TickNote { .. } => "tick"
         .File { .. } => "file"
+        .Hear { .. } => "hear"
     }
 }
 
@@ -114,7 +115,7 @@ priv fn in_section(s: State, section: str) -> str {
 test "empty query lists every source in its own section, apps first" {
     let s = fixture()
     assert in_section(s, "Applications") == "Notes|Safari|Visual Studio Code"
-    assert in_section(s, "Commands") == "GitHub|Open config folder|All Apps|Open Windows|Menu Items|Bookmarks|Upcoming Events|Recent Projects|Running Processes|Quick Notes|Run a Command|New Note|New Snippet|New Link|New Script|Bloodcast Settings|Import from a File|Shortcuts & Aliases|Extensions|Bloodcast Guide|About Bloodcast|Reload Your Files"
+    assert in_section(s, "Commands") == "GitHub|Open config folder|All Apps|Open Windows|Menu Items|Bookmarks|Upcoming Events|Recent Projects|Running Processes|Sound Output|Sound Input|Quick Notes|Run a Command|New Note|New Snippet|New Link|New Script|Bloodcast Settings|Import from a File|Shortcuts & Aliases|Extensions|Bloodcast Guide|About Bloodcast|Reload Your Files"
     assert in_section(s, "Snippets") == "Welcome"
     // The views come first, so that a new user finds them.
     assert in_section(s, "Suggestions") == "Clipboard History|Files|Screenshots|Snippets|Emoji & Symbols|What You Can Type"
@@ -1021,7 +1022,7 @@ test "sources can be left out of All and still have their mode" {
     for w in [Switch.Commands, Switch.Snippets, Switch.System] { update(mut s, .Pane(.Flip(w))) }
     assert in_section(s, "Snippets") == "" && in_section(s, "System actions") == ""
     // The way back to the settings stays.
-    assert in_section(s, "Commands") == "All Apps|Open Windows|Menu Items|Bookmarks|Upcoming Events|Recent Projects|Running Processes|Quick Notes|Run a Command|New Note|Bloodcast Settings|Import from a File|Shortcuts & Aliases|Extensions|Bloodcast Guide|About Bloodcast|Reload Your Files"
+    assert in_section(s, "Commands") == "All Apps|Open Windows|Menu Items|Bookmarks|Upcoming Events|Recent Projects|Running Processes|Sound Output|Sound Input|Quick Notes|Run a Command|New Note|Bloodcast Settings|Import from a File|Shortcuts & Aliases|Extensions|Bloodcast Guide|About Bloodcast|Reload Your Files"
     assert in_section(s, "Suggestions") == "Clipboard History|Files|Screenshots|Snippets|Emoji & Symbols|What You Can Type"
     assert s.changed.len() == 3u64 && s.changed[0].0 == "commands" && s.changed[0].1 == "off"
     update(mut s, .SetMode(.Snippets))

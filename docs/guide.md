@@ -55,6 +55,7 @@ Bloodcast shows examples itself: type `?`, or `help timer` for those about somet
 - **One website.** `youtube cats`, `wiki ada lovelace`, `translate good morning to german`.
 - **A text to turn into another.** `uppercase hello`, `base64 hello`, `hello world in snake case`, `lorem ipsum 3`.
 - **A window command,** such as `left half` or its initials, `lh`.
+- **Speakers and microphones.** Sound Output and Sound Input list what is connected, and Return switches. `use airpods`, `sound output airpods` and `airpods microphone` do it from the search. On Linux this needs PipeWire or PulseAudio.
 - **A system action or a settings pane.** Volume, media keys, Wi-Fi, lock, sleep, dark mode, Hide All Other Apps, Empty Trash, restart and more. `wifi off`, `dark mode on` and `unmute` do just that, whatever it was before. The ones that could cost you work ask first. Pick Color copies a color from anywhere on the screen. Keep Awake keeps the computer and its display on until you choose Stop Keeping Awake or quit Bloodcast, or for as long as you say: `keep awake for 45 min`, `keep awake until 6pm`.
 - **A shortcut** from the Shortcuts app on a Mac. Return runs it, and Cmd+Return opens it there.
 - **A command,** after a `>`. See [Commands](#commands).
@@ -132,7 +133,7 @@ The search shows both on the results that have them.
 
 Links open Bloodcast from another app, a note or a script:
 
-- `bloodcast://clipboard`, and in the same way `files`, `screenshots`, `snippets`, `emoji`, `apps`, `windows`, `menus`, `bookmarks`, `events`, `projects`, `processes`, `notes`, `examples`, `downloads`, `settings` and `new` for What’s New
+- `bloodcast://clipboard`, and in the same way `files`, `screenshots`, `snippets`, `emoji`, `apps`, `windows`, `menus`, `bookmarks`, `events`, `projects`, `processes`, `sound-output`, `sound-input`, `notes`, `examples`, `downloads`, `settings` and `new` for What’s New
 - `bloodcast://search?text=10+km+to+mi` types something into the search. It works for the others too, such as `bloodcast://emoji?text=heart`
 
 A link only shows something. It never runs, opens or changes anything by itself, and it can't fill in a command after `>`. In a terminal, use `open bloodcast://clipboard` on a Mac, and `bloodcast open clipboard` or `bloodcast search 10 km to mi` on Linux.
