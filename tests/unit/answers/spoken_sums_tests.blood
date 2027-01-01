@@ -53,3 +53,31 @@ het dubbele van 21 = 2 * 21
 3 eetlepels in ml = 3 tbsp in ml
 """) == ""
 }
+
+test "from one time to another and the time elsewhere, without a word before the hour" {
+    assert misread("de", """
+9:00 bis 17:30 = 9:00 to 17:30
+9 uhr bis 17:30 uhr = 9:00 to 17:30
+9 bis 17:30 = 9:00 to 17:30
+15 uhr in new york = 15:00 in new york
+9 bis 17 = none
+""") == ""
+    assert misread("fr", """
+9h à 17h = 9:00 to 17:00
+9h à 17h30 = 9:00 to 17:30
+15h à new york = 15:00 in new york
+""") == ""
+    assert misread("es", """
+9:00 a 17:30 = 9:00 to 17:30
+15:00 en nueva york = 15:00 in new york
+""") == ""
+    assert misread("it", """
+9:00 alle 17:30 = 9:00 to 17:30
+""") == ""
+    assert misread("pt", """
+9h às 17h30 = 9:00 to 17:30
+""") == ""
+    assert misread("nl", """
+9 uur tot 17:30 = 9:00 to 17:30
+""") == ""
+}

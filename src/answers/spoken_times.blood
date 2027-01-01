@@ -287,9 +287,9 @@ pub fn Spoken.clock(mut q: Spoken, s: Speech, bare: bool) -> Option<str> {
     .None
 }
 
-/// 9 stands for 9:00 where hours are asked for.
-pub fn Spoken.hour_of_day(mut q: Spoken, s: Speech) -> Option<str> {
-    let at = q.clock(s, true)?
+/// 9 stands for 9:00 where hours are asked for, which is when a number is enough as it is, `bare`.
+pub fn Spoken.hour_of_day(mut q: Spoken, s: Speech, bare: bool) -> Option<str> {
+    let at = q.clock(s, bare)?
     .Some(if at.contains(":") || at.ends_with("m") { at } else { "$at:00" })
 }
 

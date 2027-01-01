@@ -269,7 +269,8 @@ priv fn Spoken.reads(mut q: Spoken, s: Speech, kind: str) -> Option<Option<str>>
         "day" => q.day(s)
         "date" => q.date(s)
         "clock" => q.clock(s, false).map { move c => "at $c" }
-        "hour" => q.hour_of_day(s)
+        "hour" => q.hour_of_day(s, true)
+        "oclock" => q.hour_of_day(s, false)
         "coming" => q.clock(s, true)
         "when" => q.when(s, false)
         "alarmed" => q.when(s, true)
