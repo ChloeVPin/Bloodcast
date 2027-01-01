@@ -103,9 +103,6 @@ fn bar_hint(s: State, mut v: ui.View<Msg>, font: ui.Font) -> str {
     if v.measure_text(hint, font) <= bar_w(s) - TITLE_X - INSET { hint } else { s.tongue.say("Search") }
 }
 
-/// What shows on a held bubble, and on everything else that can be pressed. A control with a hover wash uses the next stronger shade.
-fn press_ink(base: Ground) -> ui.Color { wash(base, 0.060, 0.10) }
-
 /// Where the round button of `more_button` is pressed: the whole end of the row or tile, though only the circle shows it.
 fn more_press(mut v: ui.View<Msg>, s: State, w: f32, end: f32, unseen: ui.StyleId, circle: ui.StyleId) {
     v.row("more", ui.Box { w: .Fixed { pt: w }, h: .Fill, align: .Center, style: unseen }) { mut v =>

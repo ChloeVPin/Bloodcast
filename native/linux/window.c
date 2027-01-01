@@ -457,7 +457,7 @@ uint64_t HOST(set_visible)(uint64_t handle, uint64_t visible) {
     }
     if (visible) {
         bool was = w->visible;
-        if (!was) bloodcast_flow_opens(w);
+        if (!was) bloodcast_flow_opens(w), w->asked_at = bloodcast_now_ns(), w->seen_at = 0;
         w->visible = true;
         w->look.more_contrast = bloodcast_more_contrast();
         if (w->gpu) bloodcast_gpu_look(w->gpu, &w->look);
@@ -588,6 +588,7 @@ static uint64_t present(Window *w, BloodcastFrame *frame, uint64_t flags) {
     w->frames++;
     if (shown) {
         w->with->after_frame(w);
+        if (!w->seen_at) w->seen_at = bloodcast_now_ns();
         bloodcast_flow_drawn(w);
         if (!w->active && (bloodcast_gpu_turns(gpu) || (w == swinging && bloodcast_liquid_swings()))) bloodcast_tick_in(w, 16);
     } else if (w->active) bloodcast_tick_in(w, 8);

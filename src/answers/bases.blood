@@ -159,7 +159,8 @@ priv fn base_answer(number: str, base: u32) -> Option<Answer> {
         source = base_of(number.byte(1u64)).to_u32()
         value = digits_in(number, source)
     }
-    let numeral = if source == 1u32 { if eq_ci(number[0u64..std.num.min(5u64, number.len())], "roman") { number[cut..].trim() } else { number[0u64..cut].trim() } } else if source == 10u32 && base == 10u32 { number.clone() } else { "" }
+    let head = std.num.min(5u64, number.len())
+    let numeral = if source == 1u32 { if number.is_char_boundary(head) && eq_ci(number[0u64..head], "roman") { number[cut..].trim() } else { number[0u64..cut].trim() } } else if source == 10u32 && base == 10u32 { number.clone() } else { "" }
     if from_roman(numeral) is .Some(n) {
         value = .Some(std.bigint.BigInt.from_i64(n.to_i64()))
         source = 1u32

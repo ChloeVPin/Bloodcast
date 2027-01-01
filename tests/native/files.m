@@ -18,6 +18,7 @@ CFAbsoluteTime CFAbsoluteTimeGetCurrent(void) {
 
 static int g_bad;
 #include "folded.inc"
+#include "../../native/new_file.h"
 static bool g_woken;
 
 // What the app has elsewhere.
@@ -699,6 +700,20 @@ static void check_texts_cache(void) {
     if (!g_bad) puts("ok    the texts cache does not write through a link");
 }
 
+// Names of 100 smiling faces, which is more than a disk takes, twice in the same folder.
+static void check_long_names(const char *folder) {
+    for (size_t shift = 0; shift < 4; shift++) {
+        char wanted[420], name[NEW_NAME];
+        memset(wanted, 'a', shift);
+        for (size_t i = 0; i < 100; i++) memcpy(wanted + shift + i * 4, "\xF0\x9F\x99\x82", 4);
+        strcpy(wanted + shift + 400, ".txt");
+        for (int nth = 1; nth < 3; nth++) {
+            NewFile *f = new_begin(open(folder, O_RDONLY | O_DIRECTORY));
+            if (!f || !new_end(f, wanted, name) || strlen(name) < 250 || !is_utf8((const unsigned char *)name, strlen(name)) || !strstr(name, nth > 1 ? " 2.txt" : ".txt")) printf("FAIL  files: one with a name that is too long is not kept: %s\n", f ? name : ""), g_bad = 1;
+        }
+    }
+}
+
 int main(int argc, char **argv) {
     if (argc > 1 && !strcmp(argv[1], "texts")) {
         @autoreleasepool { check_texts_cache(); return g_bad; }
@@ -745,6 +760,7 @@ int main(int argc, char **argv) {
             if (all.count != 2000) printf("FAIL  files: of 2000 documents kept at once, %zu are there\n", all.count), g_bad = 1;
             close_texts(&all), unlink(both);
             check_found(@(made));
+            check_long_names(made);
             [NSFileManager.defaultManager removeItemAtPath:@(made) error:nil];
         }
         check_own_more();

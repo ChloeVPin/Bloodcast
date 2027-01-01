@@ -32,6 +32,9 @@ fn wash(g: Ground, dark: f32, on_light: f32) -> ui.Color {
     if g is .Dark { ui.Color.srgb(128u8, 128u8, 132u8, dark) } else { black(g, on_light) }
 }
 
+/// What shows on a held bubble, and on everything else that can be pressed. A control with a hover wash uses the next stronger shade.
+fn press_ink(base: Ground) -> ui.Color { wash(base, 0.060, 0.10) }
+
 struct Inks {
     light: bool
     base: Ground
@@ -48,8 +51,12 @@ struct Inks {
     filter_pressed: ui.Color
     cap: ui.Color
     cap_text: ui.Color
-    action: ui.Color
-    action_hover: ui.Color
+    pill_hover: ui.Color
+    pill_pressed: ui.Color
+    app_title: ui.Color
+    app_place: ui.Color
+    emoji: ui.Color
+    emoji_selected: ui.Color
 }
 
 fn inks_of(s: State) -> Inks {
@@ -62,12 +69,15 @@ fn inks_of(s: State) -> Inks {
     let quiet = quiet_ink(s, base)
     let hover = if more { wash(base, 0.10, 0.15) } else { wash(base, 0.055, 0.09) }
     let pressed = if more { wash(base, 0.21, 0.26) } else { wash(base, 0.13, 0.17) }
+    let title = if more { ink_of(base, 0.96, 0.94) } else { ink_of(base, 0.80, 0.84) }
+    let soft = if more { ink_of(base, 0.88, 0.88) } else { ink_of(base, 0.62, 0.76) }
+    let ink = ink_of(base, 1.0, if more { 1.0 } else { 0.92 })
     Inks {
         light: is_light(s)
         base
-        ink: ink_of(base, 1.0, if more { 1.0 } else { 0.92 })
-        title: if more { ink_of(base, 0.96, 0.94) } else { ink_of(base, 0.80, 0.84) }
-        soft: if more { ink_of(base, 0.88, 0.88) } else { ink_of(base, 0.62, 0.76) }
+        ink
+        title
+        soft
         quiet
         hint: quiet
         selection
@@ -79,7 +89,16 @@ fn inks_of(s: State) -> Inks {
         cap: if more { ink_of(base, 0.025, 0.11) } else { ink_of(base, 0.012, 0.07) }
         // A key can sit on top of the selection as well as on the panel.
         cap_text: if more { ink_of(base, 1.0, 0.94) } else { ink_of(base, 0.72, 0.82) }
-        action: if s.native_glass { ui.Color.clear() } else { hover }
-        action_hover: if s.native_glass { hover } else { pressed }
+        pill_hover: hover
+        pill_pressed: pressed
+        app_title: title
+        app_place: soft
+        emoji: title
+        emoji_selected: ink
     }
+}
+
+fn action_face(k: Inks, glass: bool, lit: bool, fade: f32) -> ui.Color {
+    let face = if glass { if lit { k.hover } else { ui.Color.clear() } } else if lit { k.pressed } else { k.hover }
+    face.with_alpha(face.a * fade)
 }

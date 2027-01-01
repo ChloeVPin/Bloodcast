@@ -1,6 +1,7 @@
 // What the user has set in their desktop: less motion, more contrast, the icon theme.
 #include "settings.h"
 #include "behind.h"
+#include "desktop.h"
 #include "icons.h"
 #include "window.h"
 #include <math.h>
@@ -182,4 +183,74 @@ float bloodcast_x_scale(void) {
     float scale = fmaxf(roundf(dpi / 96.0f * 8.0f) / 8.0f, times ? strtof(times, NULL) : 1.0f);
     free(told), free(times);
     return scale < 1.0f ? 1.0f : scale > 4.0f ? 4.0f : scale;
+}
+
+// GNOME has one scale for all programs of X11, that of the first display, and each display may have another.
+static struct { int32_t x, y; float by; } displays[16];
+static int display_count;
+
+static void take_displays(DBusMessage *answer) {
+    DBusMessageIter all, each, part;
+    double first = 1;
+    uint32_t layout = 0;
+    display_count = 0;
+    if (!answer || !dbus_message_has_signature(answer, "ua((ssss)a(siiddada{sv})a{sv})a(iiduba(ssss)a{sv})a{sv}") || !dbus_message_iter_init(answer, &all)) return;
+    dbus_message_iter_next(&all);
+    dbus_message_iter_next(&all);
+    dbus_message_iter_recurse(&all, &each);
+    for (; display_count < 16 && dbus_message_iter_get_arg_type(&each) == DBUS_TYPE_STRUCT; dbus_message_iter_next(&each)) {
+        double by;
+        dbus_message_iter_recurse(&each, &part);
+        dbus_message_iter_get_basic(&part, &displays[display_count].x), dbus_message_iter_next(&part);
+        dbus_message_iter_get_basic(&part, &displays[display_count].y), dbus_message_iter_next(&part);
+        dbus_message_iter_get_basic(&part, &by);
+        displays[display_count++].by = (float)by;
+    }
+    dbus_message_iter_next(&all);
+    for (dbus_message_iter_recurse(&all, &each); dbus_message_iter_get_arg_type(&each) == DBUS_TYPE_DICT_ENTRY; dbus_message_iter_next(&each)) {
+        const char *key;
+        DBusMessageIter value;
+        dbus_message_iter_recurse(&each, &part);
+        dbus_message_iter_get_basic(&part, &key), dbus_message_iter_next(&part);
+        dbus_message_iter_recurse(&part, &value);
+        int type = dbus_message_iter_get_arg_type(&value);
+        if (!strcmp(key, "layout-mode") && type == DBUS_TYPE_UINT32) dbus_message_iter_get_basic(&value, &layout);
+        int32_t whole = 1;
+        if (!strcmp(key, "legacy-ui-scaling-factor") && type == DBUS_TYPE_INT32) dbus_message_iter_get_basic(&value, &whole), first = whole;
+    }
+    // Only where it counts in pixels. Otherwise it enlarges these programs itself.
+    if (layout != 2) display_count = 0;
+    for (int i = 0; i < display_count; i++) displays[i].by /= first > 0 ? (float)first : 1;
+}
+
+static void displays_told(DBusMessage *answer, void *unused) {
+    (void)unused;
+    take_displays(answer);
+    bloodcast_x_rescale();
+}
+
+static void ask_displays(DBusConnection *bus) {
+    bloodcast_ask(bus, dbus_message_new_method_call("org.gnome.Mutter.DisplayConfig", "/org/gnome/Mutter/DisplayConfig", "org.gnome.Mutter.DisplayConfig", "GetCurrentState"), 10000, displays_told, NULL);
+}
+
+static DBusHandlerResult displays_moved(DBusConnection *bus, DBusMessage *m, void *unused) {
+    (void)unused;
+    if (dbus_message_is_signal(m, "org.gnome.Mutter.DisplayConfig", "MonitorsChanged")) ask_displays(bus);
+    return DBUS_HANDLER_RESULT_NOT_YET_HANDLED;
+}
+
+void bloodcast_x_learn_scales(void) {
+    static bool listens;
+    DBusConnection *bus = !listens && bloodcast_desktop() == DESKTOP_GNOME ? bloodcast_bus() : NULL;
+    if (!bus) return;
+    listens = true;
+    dbus_bus_add_match(bus, "type='signal',interface='org.gnome.Mutter.DisplayConfig',member='MonitorsChanged'", NULL);
+    dbus_connection_add_filter(bus, displays_moved, NULL, NULL);
+    ask_displays(bus);
+}
+
+float bloodcast_x_scale_at(int32_t x, int32_t y) {
+    float scale = bloodcast_x_scale();
+    for (int i = 0; i < display_count; i++) if (displays[i].x == x && displays[i].y == y) return fminf(fmaxf(scale * displays[i].by, 1), 4);
+    return scale;
 }

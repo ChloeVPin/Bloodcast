@@ -16,7 +16,7 @@ test "Increase Contrast strengthens selection and small text on painted panels a
             assert more.hover.a > usual.hover.a && more.pressed.a > usual.pressed.a
             for k in [usual, more] {
                 assert k.pressed.a > k.hover.a && k.hover.a > 0.0
-                assert k.action_hover.a > k.action.a
+                assert action_face(k, glass, true, 1.0).a > action_face(k, glass, false, 1.0).a
             }
         }
     }

@@ -59,9 +59,9 @@ fn name_lines(mut v: ui.View<Msg>, name: str, font: ui.Font) -> (str, str) {
 fn draw_app_line(s: State, mut v: ui.View<Msg>, p: RowPaint, i: u64) {
     let g = s.mode.grid()
     let font = ui.Font.aligned(11.0, TYPE_TITLE, ui.TextAlign.Center)
-    let name_st = v.style(ui.Style { font, color: .Some(p.k.title) })
+    let name_st = v.style(ui.Style { font, color: .Some(p.k.app_title) })
     let name_on_st = v.style(ui.Style { font, color: .Some(p.k.ink) })
-    let place_st = v.style(ui.Style { font, color: .Some(p.k.soft) })
+    let place_st = v.style(ui.Style { font, color: .Some(p.k.app_place) })
     let plate_st = v.style(ui.Style { bg: .Some(wash(p.k.base, 0.10, 0.05)), radius: 12.0, corners: .Squircle })
     v.row_ix(200000u64 + i, ui.Box { w: .Fill, h: .Fixed { pt: g.h - ROW_GAP }, gap: g.gap }) { mut v =>
         for k in i..i + g.across {

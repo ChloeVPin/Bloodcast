@@ -4,6 +4,7 @@
 #include "desktop.h"
 #include "wayland-protocols.h"
 #include "window.h"
+#include "../utf8.h"
 
 static size_t look(struct window *windows, size_t most, struct box *rooms, size_t *room_count) {
     struct toplevel all[MAX_WINDOWS];
@@ -13,8 +14,8 @@ static size_t look(struct window *windows, size_t most, struct box *rooms, size_
     for (size_t i = 0; i < n; i++) {
         struct window *w = &windows[i];
         *w = (struct window){.id = all[i].id, .full = all[i].full_screen, .small = all[i].minimized, .child = all[i].child};
-        snprintf(w->app, sizeof w->app, "%s", all[i].app ? all[i].app : "");
-        snprintf(w->title, sizeof w->title, "%s", all[i].title ? all[i].title : "");
+        utf8_copy(w->app, sizeof w->app, all[i].app ? all[i].app : "");
+        utf8_copy(w->title, sizeof w->title, all[i].title ? all[i].title : "");
     }
     return n;
 }

@@ -501,7 +501,7 @@ priv fn draw_foot(s: State, mut v: ui.View<Msg>, k: Inks, open: f32) {
     let pill_st = v.style(ui.Style { radius: FLOAT_RADIUS, pad: ui.Insets.xy(ROW_PAD, 0.0), ..glass_base })
     // A key at its end lies as far from the round end as from the sides.
     let keys_st = v.style(ui.Style { radius: FLOAT_RADIUS, pad: ui.Insets { left: (PILL_H - CAP_D) / 2.0, right: ROW_PAD }, ..glass_base })
-    let button_pill_st = v.style(ui.Style { radius: FLOAT_RADIUS, pad: ui.Insets.xy(ROW_PAD, 0.0), hover_bg: .Some(k.hover), pressed_bg: .Some(k.pressed), ..glass_base })
+    let button_pill_st = v.style(ui.Style { radius: FLOAT_RADIUS, pad: ui.Insets.xy(ROW_PAD, 0.0), hover_bg: .Some(k.pill_hover), pressed_bg: .Some(k.pill_pressed), ..glass_base })
     let say_st = v.style(ui.Style { font: word_font, color: .Some(if s.status_bad { red } else { k.title }) })
     v.stack("foot", ui.Box { w: .Fill, h: .Fixed { pt: FOOTER_H } }) { mut v =>
         if strip_h(s) == FOOTER_H { miss(mut v) }

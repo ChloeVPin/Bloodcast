@@ -95,7 +95,7 @@ priv fn Spoken.counted(mut q: Spoken, s: Speech) -> Option<str> {
 }
 
 priv fn thousands_group(word: str) -> bool {
-    if word.len() < 3u64 || !all_digits(word[0u64..3u64]) { return false }
+    if word.len() < 3u64 || !word.is_char_boundary(3u64) || !all_digits(word[0u64..3u64]) { return false }
     word.len() == 3u64 || ((word.byte(3u64) == 44u8 || word.byte(3u64) == 46u8) && all_digits(word[4u64..]))
 }
 

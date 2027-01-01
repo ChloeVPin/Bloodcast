@@ -40,7 +40,7 @@ static bool altered_keep(const Altered *a, const char *kind, const void *bytes, 
     if (ok && a->beside) ok = new_named(folder, temp, a->name, altered_end(kind), name);
     else if (ok) {
         struct stat st;
-        snprintf(name, NEW_NAME, "%s", a->name);
+        utf8_copy(name, NEW_NAME, a->name);
         ok = (fstatat(folder, name, &st, AT_SYMLINK_NOFOLLOW) || (S_ISREG(st.st_mode) && st.st_nlink == 1)) && !renameat(folder, temp, folder, name);
     }
     unlinkat(folder, temp, 0);

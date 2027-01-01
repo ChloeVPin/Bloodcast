@@ -1,6 +1,7 @@
 // Windows on Sway, i3 and Hyprland. All three take commands over a socket and answer in JSON. They arrange windows side
 // by side themselves, so one has to float before it can be moved, and Restore gives it back to them.
 #include "windows.h"
+#include "../utf8.h"
 #include <errno.h>
 #include <sys/socket.h>
 #include <sys/un.h>
@@ -58,6 +59,7 @@ static void utf8(unsigned c, char **out, const char *end) {
 }
 
 static void text(const char *p, char *out, size_t cap) {
+    char *begin = out;
     const char *end = out + cap;
     if (p && *p == '"') for (p++; *p && *p != '"'; p++) {
         if (*p != '\\' || !p[1]) { if (end - out > 1) *out++ = *p; continue; }
@@ -68,7 +70,7 @@ static void text(const char *p, char *out, size_t cap) {
         if (c >= 0xD800 && c < 0xDC00 && p[1] == '\\' && p[2] == 'u' && sscanf(p + 3, "%4x", &low) == 1) { c = 0x10000 + ((c - 0xD800) << 10) + (low - 0xDC00); p += 2 + strnlen(p + 3, 4); }
         utf8(c, &out, end);
     }
-    *out = 0;
+    utf8_end(begin, (size_t)(out - begin));
 }
 
 static struct box box_of(const char *p) { return (struct box){number(get(p, "x")), number(get(p, "y")), number(get(p, "width")), number(get(p, "height"))}; }

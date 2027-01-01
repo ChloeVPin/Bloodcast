@@ -3,12 +3,9 @@
 #include "../../native/linux/windows_kwin.c"
 #include <signal.h>
 #include <sys/wait.h>
+#include "../../native/charset.h"
 
-static const char listed[] =
-    "r\t0\t0\t1920\t1040.5\n"
-    "w\t11\t10\t20\t800\t600\t0\t0\t0\t0\t4711\torg.example.Editor\tNotes \xE2\x80\x94 all\n"
-    "w\t12\t0\t0\t1920\t1080\t1\t1\t1\t1\t0\t\t\n"
-    "w\tbroken\n";
+static char listed[4096];
 
 // Answers what a script says. Of the one called `slow` it does so after the other side gave up.
 static void serve(void) {
@@ -57,13 +54,17 @@ static bool whole(void) {
     static struct window all[4];
     struct box rooms[2];
     size_t n = 2;
-    if (look(all, 4, rooms, &n) != 2 || n != 1 || rooms[0].w != 1920 || rooms[0].h != 1040) return false;
+    if (look(all, 4, rooms, &n) != 3 || n != 1 || rooms[0].w != 1920 || rooms[0].h != 1040) return false;
     return all[0].id == 11 && same(all[0].at, (struct box){ 10, 20, 800, 600 }) && all[0].pid == 4711 && !strcmp(all[0].app, "org.example.Editor") && !strcmp(all[0].title, "Notes \xE2\x80\x94 all")
-        && !all[0].small && !all[0].fixed && all[1].fixed && all[1].full && all[1].small && all[1].away && !*all[1].app && !*all[1].title;
+        && !all[0].small && !all[0].fixed && all[1].fixed && all[1].full && all[1].small && all[1].away && !*all[1].app && !*all[1].title
+        && strlen(all[2].title) == 398 && is_utf8((unsigned char *)all[2].title, 398);
 }
 
 int main(void) {
     alarm(50);
+    int at = snprintf(listed, sizeof listed, "r\t0\t0\t1920\t1040.5\nw\t11\t10\t20\t800\t600\t0\t0\t0\t0\t4711\torg.example.Editor\tNotes \xE2\x80\x94 all\nw\t12\t0\t0\t1920\t1080\t1\t1\t1\t1\t0\t\t\nw\t13\t0\t0\t100\t100\t0\t0\t0\t0\t0\t\t");
+    for (int i = 0; i < 200; i++) at += snprintf(listed + at, sizeof listed - (size_t)at, "\xC3\xA9");
+    snprintf(listed + at, sizeof listed - (size_t)at, "\nw\tbroken\n");
     pid_t kwin = fork();
     if (!kwin) serve();
     for (int i = 0; i < 300 && !bloodcast_is_kwin(); i++) usleep(10000);

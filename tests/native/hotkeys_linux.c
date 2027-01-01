@@ -5,9 +5,42 @@
 #include <glib.h>
 #endif
 
+// The search, for the shortcut that opens and closes it.
+static Window search = { .kind = WINDOW_PANEL };
+static Window *windows[] = { &search, NULL };
+static bool up;
+static bool placed(Window *w) { (void)w; return up; }
+static const Backend made_up = { .ready = placed };
+static int heard;
+Window **bloodcast_windows(void) { return windows; }
+Window *bloodcast_palette_window(void) { return &search; }
+void bloodcast_push(Window *w, HostEvent ev) { (void)w; heard += ev.kind == EV_HOTKEY; }
+
+static bool hears(const char *what, bool visible, uint64_t asked_at, uint64_t seen_at, bool wanted) {
+    search = (Window){ .kind = WINDOW_PANEL, .with = &made_up, .visible = visible, .asked_at = asked_at, .seen_at = seen_at };
+    heard = 0;
+    bloodcast_hotkey_pressed(1);
+    bool ok = heard == wanted;
+    printf("%s hotkeys: %s\n", ok ? "ok  " : "FAIL", what);
+    return ok;
+}
+
 int main(int argc, char **argv) {
     (void)argv;
     if (argc > 1) return 0;
+    uint64_t now = bloodcast_now_ns();
+    bool pressed = hears("a press opens the search", false, 0, 0, true);
+    pressed &= hears("another one before the desktop has put it up leaves it open", true, now, 0, false);
+    pressed &= hears("one that the desktop never puts up can be closed", true, now - 6000000000u, 0, true);
+    up = true;
+    pressed &= hears("another one before its first picture leaves it open", true, now - 6000000000u, 0, false);
+    pressed &= hears("so does one that waited for that picture", true, now, bloodcast_now_ns(), false);
+    pressed &= hears("one after that closes it", true, now, bloodcast_now_ns() - 200000000u, true);
+    search = (Window){ .kind = WINDOW_PANEL, .events = { { .kind = EV_HOTKEY, .a = 1 } }, .tail = 1 };
+    heard = 0;
+    bloodcast_hotkey_pressed(1);
+    pressed &= !heard;
+    printf("%s hotkeys: two presses while the program was busy count as one\n", heard ? "FAIL" : "ok  ");
     uint64_t started = bloodcast_now_ns();
     char *out = bloodcast_output_of((char *[]){ "sh", "-c", "sleep 20", NULL });
     uint64_t took = (bloodcast_now_ns() - started) / 1000000ull;
@@ -44,8 +77,8 @@ int main(int argc, char **argv) {
 #endif
     free(command);
 #ifdef HAVE_GLIB
-    return !(hung && good && capped && ran && gnome);
+    return !(pressed && hung && good && capped && ran && gnome);
 #else
-    return !(hung && good && capped && ran);
+    return !(pressed && hung && good && capped && ran);
 #endif
 }

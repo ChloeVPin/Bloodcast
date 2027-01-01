@@ -120,6 +120,8 @@
 - `turn off` and `find file` no longer switch Wi-Fi or hidden files: they offer Shut Down, which asks first, and Files
 - Empty Trash, dark mode and other actions work when your `.zprofile` or `.profile` starts another shell
 - The guide says how to remove Bloodcast
+- Letters beyond English before `roman to hex`, or several spaces between two currencies, no longer end Bloodcast
+- A file that an extension saves under a very long name is kept, with a shorter name
 - Asking for a second permission while the guide to the first one still moves no longer ends Bloodcast, and the guide waits when you click elsewhere before System Settings is open
 - That guide no longer stands still after you moved it, or after its display was unplugged
 - Turning off kept copies no longer freezes Bloodcast while the keyring asks for its password
@@ -131,6 +133,9 @@
 - On GNOME, Bloodcast names the app that a copy is pasted into, never GNOME Shell, and its glass follows the wallpaper when the desktop turns dark or light
 - On XFCE, Bloodcast is as large as everything else at twice the size, and on Sway it opens on the display in use
 - On KDE, apps have their icons when no icon theme was chosen, and on GNOME and XFCE the icon in the bar is a light bolt on a dark bar
+- On GNOME with displays of different scale, the search and Settings are sharp and as large as everything else, and the search opens on the display with the pointer, also while GNOME is busy
+- On GNOME, a search that is slow to draw the first time is no longer offered to be ended
+- On Linux, pressing the shortcut again while the search is still being drawn no longer closes it unseen
 - On KDE, window commands and the app in front stay right after the desktop was slow to answer once
 - On Linux, Control held in a window that closes no longer counts as held, and on GNOME an app that was updated while it ran is still known
 - On Linux, a shortcut tool or screenshot reader that hangs no longer stops the search or later screenshots, and a very long copy is never cut

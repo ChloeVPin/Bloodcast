@@ -372,8 +372,8 @@ pub fn emoji_art(s: State, item: ResultItem) -> Option<ArtSpec> {
 fn draw_emoji_line(s: State, mut v: ui.View<Msg>, p: RowPaint, i: u64) {
     let g = s.mode.grid()
     let font = ui.Font.aligned(SYMBOL_PT, ui.FACE_REGULAR, ui.TextAlign.Center)
-    let sign_st = v.style(ui.Style { font, color: .Some(p.k.title) })
-    let sign_on_st = v.style(ui.Style { font, color: .Some(p.k.ink) })
+    let sign_st = v.style(ui.Style { font, color: .Some(p.k.emoji) })
+    let sign_on_st = v.style(ui.Style { font, color: .Some(p.k.emoji_selected) })
     v.row_ix(200000u64 + i, ui.Box { w: .Fill, h: .Fixed { pt: g.h - ROW_GAP }, gap: g.gap }) { mut v =>
         for k in i..i + g.across {
             if k >= s.results.len() || (k > i && s.results[k].col == 0u64) { break }
