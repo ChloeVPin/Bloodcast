@@ -545,6 +545,30 @@ msgstr "Kliensazonosító"
 msgid "Client Secret"
 msgstr "Klienstitok"
 
+#. What to say when a picture could not be made the background.
+msgid "The image is too large"
+msgstr "A kép túl nagy"
+
+#. What to say when a picture could not be made the background.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "Nem sikerült menteni ide: {1}"
+
+#. What to say when a picture could not be made the background.
+msgid "macOS did not take that"
+msgstr "A macOS ezt nem fogadta el"
+
+#. What to say when a picture could not be made the background.
+#, fuzzy
+msgid "Your desktop did not take that"
+msgstr "Az asztali környezet ezt nem fogadta el"
+
+#. What to say when a picture could not be made the background.
+#, fuzzy
+msgid "The image is not there any more"
+msgstr "A kép már nincs meg"
+
 #. What only a row of an extension does.
 #, fuzzy
 msgid "Could not copy it. Try again"
@@ -566,11 +590,6 @@ msgstr "Az egyik fájl már nincs a helyén"
 #, fuzzy
 msgid "{1} is not there any more"
 msgstr "{1} már nincs a helyén"
-
-#. What only a row of an extension does.
-#, fuzzy
-msgid "The image is not there any more"
-msgstr "A kép már nincs meg"
 
 #, fuzzy
 msgid "No app opens this link"
@@ -1218,12 +1237,6 @@ msgstr "A settings.txt nem írható. Ellenőrizze a fájlt itt: {1}"
 #, fuzzy
 msgid "Could not write bindings.tsv. Check that file in {1}"
 msgstr "A bindings.tsv nem írható. Ellenőrizze a fájlt itt: {1}"
-
-#. Write timers, habits, favorites and what is hidden, if they changed. What can't be written is tried again every half a minute, and told once: on the palette, or the next time it opens.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not save to {1}"
-msgstr "Nem sikerült menteni ide: {1}"
 
 msgid "{1} minute ago"
 msgid_plural "{1} minutes ago"
@@ -2678,7 +2691,6 @@ msgstr "Előbb látja, mi változna, és csak utána változik bármi. A másik 
 msgid "The file is empty"
 msgstr "A fájl üres"
 
-#. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
 msgid "This is not a snippet or quicklink export"
 msgstr "Ez nem exportált szövegrészletek vagy gyorslinkek fájlja"
@@ -3230,9 +3242,21 @@ msgstr "Telepítés"
 msgid "Remove {1} with its files, settings and secrets?"
 msgstr "Eltávolítja a fájlokkal, beállításokkal és titkos adatokkal együtt: {1}?"
 
+#. What to say when an extension could not be installed, and why when that is known.
 #, fuzzy
 msgid "Could not install the extension"
 msgstr "A bővítmény telepítése nem sikerült"
+
+#. What to say when an extension could not be installed, and why when that is known.
+msgid "The file is damaged"
+msgstr "A fájl sérült"
+
+#. What to say when an extension could not be installed, and why when that is known.
+#. {1} is a name or a text of the user’s, left as it is: head_of(name, 60u64)
+#. {2} is a name or a text of the user’s, left as it is: why
+#, fuzzy
+msgid "“{1}” failed: {2}"
+msgstr "„{1}” nem sikerült: {2}"
 
 #. Say how it went: its files are there, and what was set is `kept` or could not be saved.
 #. {1} is a name or a text of the user’s, left as it is: e.name
@@ -4148,13 +4172,6 @@ msgstr[1] "Csak az utolsó {1} sor látható"
 #, fuzzy
 msgid "Could not read that image"
 msgstr "A képet nem sikerült beolvasni"
-
-#. Take what `run` printed, now that it has ended with `code`. Returns what to put on the clipboard, or `""`.
-#. {1} is a name or a text of the user’s, left as it is: name
-#. {2} is a name or a text of the user’s, left as it is: last
-#, fuzzy
-msgid "“{1}” failed: {2}"
-msgstr "„{1}” nem sikerült: {2}"
 
 #. Take what `run` printed, now that it has ended with `code`. Returns what to put on the clipboard, or `""`.
 #. {1} is a name or a text of the user’s, left as it is: name
@@ -5187,6 +5204,9 @@ msgstr "A másolatok a memóriában maradnak, és soha nem kerülnek lemezre."
 msgid "What is kept is saved encrypted, with its key where your passwords are. Choosing Nothing deletes it."
 msgstr "Ami megmarad, titkosítva van mentve, a kulcsa pedig ott van, ahol a jelszavai. A Semmi választása törli."
 
+msgid "Delete pinned copies too?"
+msgstr "Törli a kitűzött másolatokát is?"
+
 #, fuzzy
 msgid "No apps"
 msgstr "Nincsenek appok"
@@ -6091,10 +6111,6 @@ msgstr "Ébren marad"
 msgid "Staying awake until {1}"
 msgstr "Ébren marad {1}-ig"
 
-#, fuzzy
-msgid "Your desktop did not take that"
-msgstr "Az asztali környezet ezt nem fogadta el"
-
 #. Take the colour that was chosen since the last turn. It goes into the clipboard history like any copy.
 #. {1} is a name or a text of the user’s, left as it is: text
 #, fuzzy
@@ -6336,6 +6352,10 @@ msgstr "A {1} nem olvasható, ezért nem történt importálás"
 #, fuzzy
 msgid "There is no home folder"
 msgstr "Nincs saját mappa"
+
+#. What is said of an export file that is above the limit.
+msgid "The file is too large. It may be up to {1} MB"
+msgstr "A fájl túl nagy. Legfeljebb {1} MB lehet"
 
 #. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
@@ -8227,15 +8247,3 @@ msgstr "vietnámi"
 #. The language, as in: translate good morning to welsh
 msgid "Welsh"
 msgstr "walesi"
-
-msgid "Delete pinned copies too?"
-msgstr "Törli a kitűzött másolatokát is?"
-
-msgid "The image is too large"
-msgstr "A kép túl nagy"
-
-msgid "macOS did not take that"
-msgstr "A macOS ezt nem fogadta el"
-
-msgid "The file is too large. It may be up to {1} MB"
-msgstr "A fájl túl nagy. Legfeljebb {1} MB lehet"

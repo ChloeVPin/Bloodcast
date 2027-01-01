@@ -561,6 +561,30 @@ msgstr "מזהה לקוח"
 msgid "Client Secret"
 msgstr "סוד לקוח"
 
+#. What to say when a picture could not be made the background.
+msgid "The image is too large"
+msgstr "התמונה גדולה מדי"
+
+#. What to say when a picture could not be made the background.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "לא ניתן היה לשמור בתיקייה {1}"
+
+#. What to say when a picture could not be made the background.
+msgid "macOS did not take that"
+msgstr "macOS לא קיבלה את זה"
+
+#. What to say when a picture could not be made the background.
+#, fuzzy
+msgid "Your desktop did not take that"
+msgstr "סביבת העבודה לא קיבלה את זה"
+
+#. What to say when a picture could not be made the background.
+#, fuzzy
+msgid "The image is not there any more"
+msgstr "התמונה כבר לא קיימת"
+
 #. What only a row of an extension does.
 #, fuzzy
 msgid "Could not copy it. Try again"
@@ -582,11 +606,6 @@ msgstr "אחד הקבצים האלה כבר לא קיים"
 #, fuzzy
 msgid "{1} is not there any more"
 msgstr "הפריט {1} כבר לא קיים"
-
-#. What only a row of an extension does.
-#, fuzzy
-msgid "The image is not there any more"
-msgstr "התמונה כבר לא קיימת"
 
 #, fuzzy
 msgid "No app opens this link"
@@ -1238,12 +1257,6 @@ msgstr "לא ניתן היה לכתוב אל settings.txt. בדקו את הקו�
 #, fuzzy
 msgid "Could not write bindings.tsv. Check that file in {1}"
 msgstr "לא ניתן היה לכתוב אל bindings.tsv. בדקו את הקובץ בתיקייה {1}"
-
-#. Write timers, habits, favorites and what is hidden, if they changed. What can't be written is tried again every half a minute, and told once: on the palette, or the next time it opens.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not save to {1}"
-msgstr "לא ניתן היה לשמור בתיקייה {1}"
 
 msgid "{1} minute ago"
 msgid_plural "{1} minutes ago"
@@ -2723,7 +2736,6 @@ msgstr "רואים מה ישתנה לפני שמשהו משתנה. המשגר ה
 msgid "The file is empty"
 msgstr "הקובץ ריק"
 
-#. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
 msgid "This is not a snippet or quicklink export"
 msgstr "זה לא קובץ ייצוא של קטעי טקסט או קישורים מהירים"
@@ -3275,9 +3287,21 @@ msgstr "התקנה"
 msgid "Remove {1} with its files, settings and secrets?"
 msgstr "להסיר את {1} עם הקבצים, ההגדרות והפרטים הסודיים?"
 
+#. What to say when an extension could not be installed, and why when that is known.
 #, fuzzy
 msgid "Could not install the extension"
 msgstr "לא ניתן להתקין את ההרחבה"
+
+#. What to say when an extension could not be installed, and why when that is known.
+msgid "The file is damaged"
+msgstr "הקובץ פגום"
+
+#. What to say when an extension could not be installed, and why when that is known.
+#. {1} is a name or a text of the user’s, left as it is: head_of(name, 60u64)
+#. {2} is a name or a text of the user’s, left as it is: why
+#, fuzzy
+msgid "“{1}” failed: {2}"
+msgstr "הפעולה ״{1}״ נכשלה: {2}"
 
 #. Say how it went: its files are there, and what was set is `kept` or could not be saved.
 #. {1} is a name or a text of the user’s, left as it is: e.name
@@ -4194,13 +4218,6 @@ msgstr[2] "כאן מוצגות רק {1} השורות האחרונות"
 #, fuzzy
 msgid "Could not read that image"
 msgstr "לא ניתן היה לקרוא את התמונה"
-
-#. Take what `run` printed, now that it has ended with `code`. Returns what to put on the clipboard, or `""`.
-#. {1} is a name or a text of the user’s, left as it is: name
-#. {2} is a name or a text of the user’s, left as it is: last
-#, fuzzy
-msgid "“{1}” failed: {2}"
-msgstr "הפעולה ״{1}״ נכשלה: {2}"
 
 #. Take what `run` printed, now that it has ended with `code`. Returns what to put on the clipboard, or `""`.
 #. {1} is a name or a text of the user’s, left as it is: name
@@ -5240,6 +5257,9 @@ msgstr "עותקים נשארים בזיכרון ולעולם לא נשמרים 
 msgid "What is kept is saved encrypted, with its key where your passwords are. Choosing Nothing deletes it."
 msgstr "מה שנשמר מוצפן, והמפתח נמצא היכן שהסיסמאות שלכם. בחירה בכלום מוחקת אותו."
 
+msgid "Delete pinned copies too?"
+msgstr "למחוק גם עותקים מוצמדים?"
+
 #, fuzzy
 msgid "No apps"
 msgstr "אין יישומים"
@@ -6145,10 +6165,6 @@ msgstr "המחשב יישאר ער"
 msgid "Staying awake until {1}"
 msgstr "המחשב יישאר ער עד {1}"
 
-#, fuzzy
-msgid "Your desktop did not take that"
-msgstr "סביבת העבודה לא קיבלה את זה"
-
 #. Take the colour that was chosen since the last turn. It goes into the clipboard history like any copy.
 #. {1} is a name or a text of the user’s, left as it is: text
 #, fuzzy
@@ -6391,6 +6407,10 @@ msgstr "לא ניתן לקרוא את {1}, ולכן שום דבר לא יובא"
 #, fuzzy
 msgid "There is no home folder"
 msgstr "אין תיקיית בית"
+
+#. What is said of an export file that is above the limit.
+msgid "The file is too large. It may be up to {1} MB"
+msgstr "הקובץ גדול מדי. הוא יכול להיות עד ‎{1} MB‎"
 
 #. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
@@ -8285,15 +8305,3 @@ msgstr "וייטנאמית"
 #. The language, as in: translate good morning to welsh
 msgid "Welsh"
 msgstr "וולשית"
-
-msgid "Delete pinned copies too?"
-msgstr "למחוק גם עותקים מוצמדים?"
-
-msgid "The image is too large"
-msgstr "התמונה גדולה מדי"
-
-msgid "macOS did not take that"
-msgstr "macOS לא קיבלה את זה"
-
-msgid "The file is too large. It may be up to {1} MB"
-msgstr "הקובץ גדול מדי. הוא יכול להיות עד ‎{1} MB‎"

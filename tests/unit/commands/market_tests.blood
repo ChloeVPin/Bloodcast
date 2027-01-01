@@ -390,3 +390,14 @@ test "Bloodcast does not start anew while an extension waits for another" {
     s.market.pending = [(0u64, false)]
     assert !may_rest(s)
 }
+
+
+test "an install that failed names the extension and why it is known" {
+    provide { std.sys.MemFs } {
+        let s = in_market()
+        assert install_failure(s, "pens", -2i64) == "“Pens” failed: Could not reach ${host_of(s.market.place)}"
+        assert install_failure(s, "pens", -3i64) == "“Pens” failed: The file is damaged"
+        assert install_failure(s, "pens", 0i64) == "“Pens” failed: Could not install the extension"
+        assert install_failure(s, "gone", -3i64) == "“gone” failed: The file is damaged"
+    }
+}

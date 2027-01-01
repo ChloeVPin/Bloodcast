@@ -546,6 +546,30 @@ msgstr "Client-ID"
 msgid "Client Secret"
 msgstr "Clientgeheim"
 
+#. What to say when a picture could not be made the background.
+msgid "The image is too large"
+msgstr "De afbeelding is te groot"
+
+#. What to say when a picture could not be made the background.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "Bewaren in {1} is niet gelukt"
+
+#. What to say when a picture could not be made the background.
+msgid "macOS did not take that"
+msgstr "macOS heeft dat niet uitgevoerd"
+
+#. What to say when a picture could not be made the background.
+#, fuzzy
+msgid "Your desktop did not take that"
+msgstr "Je bureaubladomgeving heeft dat niet uitgevoerd"
+
+#. What to say when a picture could not be made the background.
+#, fuzzy
+msgid "The image is not there any more"
+msgstr "De afbeelding is er niet meer"
+
 #. What only a row of an extension does.
 #, fuzzy
 msgid "Could not copy it. Try again"
@@ -567,11 +591,6 @@ msgstr "Een van deze bestanden is er niet meer"
 #, fuzzy
 msgid "{1} is not there any more"
 msgstr "{1} is er niet meer"
-
-#. What only a row of an extension does.
-#, fuzzy
-msgid "The image is not there any more"
-msgstr "De afbeelding is er niet meer"
 
 #, fuzzy
 msgid "No app opens this link"
@@ -1219,12 +1238,6 @@ msgstr "settings.txt kon niet worden bewaard. Controleer dat bestand in {1}"
 #, fuzzy
 msgid "Could not write bindings.tsv. Check that file in {1}"
 msgstr "bindings.tsv kon niet worden bewaard. Controleer dat bestand in {1}"
-
-#. Write timers, habits, favorites and what is hidden, if they changed. What can't be written is tried again every half a minute, and told once: on the palette, or the next time it opens.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not save to {1}"
-msgstr "Bewaren in {1} is niet gelukt"
 
 msgid "{1} minute ago"
 msgid_plural "{1} minutes ago"
@@ -2679,7 +2692,6 @@ msgstr "Je ziet wat er zou veranderen voordat er iets verandert. De andere launc
 msgid "The file is empty"
 msgstr "Het bestand is leeg"
 
-#. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
 msgid "This is not a snippet or quicklink export"
 msgstr "Dit is geen export van snippets of quicklinks"
@@ -3231,9 +3243,21 @@ msgstr "Installeer"
 msgid "Remove {1} with its files, settings and secrets?"
 msgstr "{1} met bestanden, instellingen en geheime gegevens verwijderen?"
 
+#. What to say when an extension could not be installed, and why when that is known.
 #, fuzzy
 msgid "Could not install the extension"
 msgstr "Kan de extensie niet installeren"
+
+#. What to say when an extension could not be installed, and why when that is known.
+msgid "The file is damaged"
+msgstr "Het bestand is beschadigd"
+
+#. What to say when an extension could not be installed, and why when that is known.
+#. {1} is a name or a text of the user’s, left as it is: head_of(name, 60u64)
+#. {2} is a name or a text of the user’s, left as it is: why
+#, fuzzy
+msgid "“{1}” failed: {2}"
+msgstr "“{1}” is mislukt: {2}"
 
 #. Say how it went: its files are there, and what was set is `kept` or could not be saved.
 #. {1} is a name or a text of the user’s, left as it is: e.name
@@ -4149,13 +4173,6 @@ msgstr[1] "Alleen de laatste {1} regels staan hier"
 #, fuzzy
 msgid "Could not read that image"
 msgstr "Die afbeelding kon niet worden gelezen"
-
-#. Take what `run` printed, now that it has ended with `code`. Returns what to put on the clipboard, or `""`.
-#. {1} is a name or a text of the user’s, left as it is: name
-#. {2} is a name or a text of the user’s, left as it is: last
-#, fuzzy
-msgid "“{1}” failed: {2}"
-msgstr "“{1}” is mislukt: {2}"
 
 #. Take what `run` printed, now that it has ended with `code`. Returns what to put on the clipboard, or `""`.
 #. {1} is a name or a text of the user’s, left as it is: name
@@ -5188,6 +5205,9 @@ msgstr "Kopieën blijven in het geheugen en worden nooit op schijf bewaard."
 msgid "What is kept is saved encrypted, with its key where your passwords are. Choosing Nothing deletes it."
 msgstr "Wat bewaard wordt, is versleuteld opgeslagen, met de sleutel waar je wachtwoorden staan. Niets kiezen verwijdert het."
 
+msgid "Delete pinned copies too?"
+msgstr "Ook vastgezette kopieën verwijderen?"
+
 #, fuzzy
 msgid "No apps"
 msgstr "Geen apps"
@@ -6092,10 +6112,6 @@ msgstr "Blijft wakker"
 msgid "Staying awake until {1}"
 msgstr "Blijft wakker tot {1}"
 
-#, fuzzy
-msgid "Your desktop did not take that"
-msgstr "Je bureaubladomgeving heeft dat niet uitgevoerd"
-
 #. Take the colour that was chosen since the last turn. It goes into the clipboard history like any copy.
 #. {1} is a name or a text of the user’s, left as it is: text
 #, fuzzy
@@ -6337,6 +6353,10 @@ msgstr "{1} kan niet worden gelezen, dus er is niets geïmporteerd"
 #, fuzzy
 msgid "There is no home folder"
 msgstr "Er is geen thuismap"
+
+#. What is said of an export file that is above the limit.
+msgid "The file is too large. It may be up to {1} MB"
+msgstr "Het bestand is te groot. Het mag maximaal {1} MB zijn"
 
 #. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
@@ -8228,15 +8248,3 @@ msgstr "Vietnamees"
 #. The language, as in: translate good morning to welsh
 msgid "Welsh"
 msgstr "Welsh"
-
-msgid "Delete pinned copies too?"
-msgstr "Ook vastgezette kopieën verwijderen?"
-
-msgid "The image is too large"
-msgstr "De afbeelding is te groot"
-
-msgid "macOS did not take that"
-msgstr "macOS heeft dat niet uitgevoerd"
-
-msgid "The file is too large. It may be up to {1} MB"
-msgstr "Het bestand is te groot. Het mag maximaal {1} MB zijn"

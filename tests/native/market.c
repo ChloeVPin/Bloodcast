@@ -94,7 +94,7 @@ int main(int argc, char **argv) {
     market_received(held, "bad", 3);
     while (!done) usleep(1000);
     done = false;
-    assert(!bloodcast_market_size() && !bloodcast_market_finish(0) && !bloodcast_market_share());
+    assert(bloodcast_market_size() == MARKET_DAMAGED && !bloodcast_market_finish(0) && !bloodcast_market_share());
     assert(bloodcast_market_begin(slow, sizeof slow - 1, NULL, 0, NULL, 0, 0, 1));
     assert(held && bloodcast_market_defer() && !bloodcast_market_defer());
     assert(request("store", "", 0, 0, false));

@@ -552,6 +552,30 @@ msgstr "क्लाइंट ID"
 msgid "Client Secret"
 msgstr "क्लाइंट सीक्रेट"
 
+#. What to say when a picture could not be made the background.
+msgid "The image is too large"
+msgstr "इमेज बहुत बड़ी है"
+
+#. What to say when a picture could not be made the background.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "{1} में सेव नहीं हो सका"
+
+#. What to say when a picture could not be made the background.
+msgid "macOS did not take that"
+msgstr "macOS ने इसे स्वीकार नहीं किया"
+
+#. What to say when a picture could not be made the background.
+#, fuzzy
+msgid "Your desktop did not take that"
+msgstr "आपके डेस्कटॉप ने इसे स्वीकार नहीं किया"
+
+#. What to say when a picture could not be made the background.
+#, fuzzy
+msgid "The image is not there any more"
+msgstr "इमेज अब वहाँ नहीं है"
+
 #. What only a row of an extension does.
 #, fuzzy
 msgid "Could not copy it. Try again"
@@ -573,11 +597,6 @@ msgstr "इनमें से एक फ़ाइल अब वहाँ नह
 #, fuzzy
 msgid "{1} is not there any more"
 msgstr "{1} अब वहाँ नहीं है"
-
-#. What only a row of an extension does.
-#, fuzzy
-msgid "The image is not there any more"
-msgstr "इमेज अब वहाँ नहीं है"
 
 #, fuzzy
 msgid "No app opens this link"
@@ -1225,12 +1244,6 @@ msgstr "settings.txt में लिखा नहीं जा सका। {1}
 #, fuzzy
 msgid "Could not write bindings.tsv. Check that file in {1}"
 msgstr "bindings.tsv में लिखा नहीं जा सका। {1} में वह फ़ाइल देखें"
-
-#. Write timers, habits, favorites and what is hidden, if they changed. What can't be written is tried again every half a minute, and told once: on the palette, or the next time it opens.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not save to {1}"
-msgstr "{1} में सेव नहीं हो सका"
 
 msgid "{1} minute ago"
 msgid_plural "{1} minutes ago"
@@ -2686,7 +2699,6 @@ msgstr "कुछ भी बदलने से पहले आप देखत
 msgid "The file is empty"
 msgstr "फ़ाइल खाली है"
 
-#. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
 msgid "This is not a snippet or quicklink export"
 msgstr "यह एक्सपोर्ट की हुई स्निपेट या क्विकलिंक फ़ाइल नहीं है"
@@ -3238,9 +3250,21 @@ msgstr "इंस्टॉल करें"
 msgid "Remove {1} with its files, settings and secrets?"
 msgstr "{1} को फ़ाइलों, सेटिंग और गोपनीय जानकारी के साथ हटाएँ?"
 
+#. What to say when an extension could not be installed, and why when that is known.
 #, fuzzy
 msgid "Could not install the extension"
 msgstr "एक्सटेंशन इंस्टॉल नहीं हुआ"
+
+#. What to say when an extension could not be installed, and why when that is known.
+msgid "The file is damaged"
+msgstr "फ़ाइल ख़राब है"
+
+#. What to say when an extension could not be installed, and why when that is known.
+#. {1} is a name or a text of the user’s, left as it is: head_of(name, 60u64)
+#. {2} is a name or a text of the user’s, left as it is: why
+#, fuzzy
+msgid "“{1}” failed: {2}"
+msgstr "“{1}” में गड़बड़ी हुई: {2}"
 
 #. Say how it went: its files are there, and what was set is `kept` or could not be saved.
 #. {1} is a name or a text of the user’s, left as it is: e.name
@@ -4156,13 +4180,6 @@ msgstr[1] "यहाँ सिर्फ़ आख़िरी {1} लाइन�
 #, fuzzy
 msgid "Could not read that image"
 msgstr "वह इमेज पढ़ी नहीं जा सकी"
-
-#. Take what `run` printed, now that it has ended with `code`. Returns what to put on the clipboard, or `""`.
-#. {1} is a name or a text of the user’s, left as it is: name
-#. {2} is a name or a text of the user’s, left as it is: last
-#, fuzzy
-msgid "“{1}” failed: {2}"
-msgstr "“{1}” में गड़बड़ी हुई: {2}"
 
 #. Take what `run` printed, now that it has ended with `code`. Returns what to put on the clipboard, or `""`.
 #. {1} is a name or a text of the user’s, left as it is: name
@@ -5195,6 +5212,9 @@ msgstr "कॉपी सिर्फ़ मेमोरी में रहत�
 msgid "What is kept is saved encrypted, with its key where your passwords are. Choosing Nothing deletes it."
 msgstr "जो रखा जाता है वह एन्क्रिप्ट होकर सेव होता है, और उसकी कुंजी वहीं है जहाँ आपके पासवर्ड हैं। कुछ नहीं चुनने पर वह मिट जाता है।"
 
+msgid "Delete pinned copies too?"
+msgstr "पिन की गई कॉपी भी डिलीट करें?"
+
 #, fuzzy
 msgid "No apps"
 msgstr "कोई ऐप नहीं"
@@ -6099,10 +6119,6 @@ msgstr "कंप्यूटर स्लीप नहीं होगा"
 msgid "Staying awake until {1}"
 msgstr "{1} तक कंप्यूटर स्लीप नहीं होगा"
 
-#, fuzzy
-msgid "Your desktop did not take that"
-msgstr "आपके डेस्कटॉप ने इसे स्वीकार नहीं किया"
-
 #. Take the colour that was chosen since the last turn. It goes into the clipboard history like any copy.
 #. {1} is a name or a text of the user’s, left as it is: text
 #, fuzzy
@@ -6344,6 +6360,10 @@ msgstr "{1} पढ़ी नहीं जा सकती, इसलिए क�
 #, fuzzy
 msgid "There is no home folder"
 msgstr "होम फ़ोल्डर नहीं है"
+
+#. What is said of an export file that is above the limit.
+msgid "The file is too large. It may be up to {1} MB"
+msgstr "फ़ाइल बहुत बड़ी है। यह {1} MB तक हो सकती है"
 
 #. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
@@ -8235,15 +8255,3 @@ msgstr "वियतनामी"
 #. The language, as in: translate good morning to welsh
 msgid "Welsh"
 msgstr "वेल्श"
-
-msgid "Delete pinned copies too?"
-msgstr "पिन की गई कॉपी भी डिलीट करें?"
-
-msgid "The image is too large"
-msgstr "इमेज बहुत बड़ी है"
-
-msgid "macOS did not take that"
-msgstr "macOS ने इसे स्वीकार नहीं किया"
-
-msgid "The file is too large. It may be up to {1} MB"
-msgstr "फ़ाइल बहुत बड़ी है। यह {1} MB तक हो सकती है"

@@ -558,6 +558,30 @@ msgstr "ID klienta"
 msgid "Client Secret"
 msgstr "Tajný klíč klienta"
 
+#. What to say when a picture could not be made the background.
+msgid "The image is too large"
+msgstr "Obrázek je příliš velký"
+
+#. What to say when a picture could not be made the background.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "Nepodařilo se uložit do {1}"
+
+#. What to say when a picture could not be made the background.
+msgid "macOS did not take that"
+msgstr "macOS to nepřijal"
+
+#. What to say when a picture could not be made the background.
+#, fuzzy
+msgid "Your desktop did not take that"
+msgstr "Pracovní prostředí to nepřijalo"
+
+#. What to say when a picture could not be made the background.
+#, fuzzy
+msgid "The image is not there any more"
+msgstr "Obrázek už neexistuje"
+
 #. What only a row of an extension does.
 #, fuzzy
 msgid "Could not copy it. Try again"
@@ -579,11 +603,6 @@ msgstr "Jeden z těchto souborů už neexistuje"
 #, fuzzy
 msgid "{1} is not there any more"
 msgstr "{1} už neexistuje"
-
-#. What only a row of an extension does.
-#, fuzzy
-msgid "The image is not there any more"
-msgstr "Obrázek už neexistuje"
 
 #, fuzzy
 msgid "No app opens this link"
@@ -1234,12 +1253,6 @@ msgstr "Nepodařilo se zapsat settings.txt. Zkontrolujte ten soubor v {1}"
 #, fuzzy
 msgid "Could not write bindings.tsv. Check that file in {1}"
 msgstr "Nepodařilo se zapsat bindings.tsv. Zkontrolujte ten soubor v {1}"
-
-#. Write timers, habits, favorites and what is hidden, if they changed. What can't be written is tried again every half a minute, and told once: on the palette, or the next time it opens.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not save to {1}"
-msgstr "Nepodařilo se uložit do {1}"
 
 msgid "{1} minute ago"
 msgid_plural "{1} minutes ago"
@@ -2712,7 +2725,6 @@ msgstr "Uvidíte, co se změní, dřív než se něco změní. Druhému spoušt�
 msgid "The file is empty"
 msgstr "Soubor je prázdný"
 
-#. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
 msgid "This is not a snippet or quicklink export"
 msgstr "Toto není export úryvků ani quicklinků"
@@ -3264,9 +3276,21 @@ msgstr "Nainstalovat"
 msgid "Remove {1} with its files, settings and secrets?"
 msgstr "Odebrat {1} i se soubory, nastavením a tajnými údaji?"
 
+#. What to say when an extension could not be installed, and why when that is known.
 #, fuzzy
 msgid "Could not install the extension"
 msgstr "Rozšíření se nepodařilo nainstalovat"
+
+#. What to say when an extension could not be installed, and why when that is known.
+msgid "The file is damaged"
+msgstr "Soubor je poškozený"
+
+#. What to say when an extension could not be installed, and why when that is known.
+#. {1} is a name or a text of the user’s, left as it is: head_of(name, 60u64)
+#. {2} is a name or a text of the user’s, left as it is: why
+#, fuzzy
+msgid "“{1}” failed: {2}"
+msgstr "„{1}“ se nezdařilo: {2}"
 
 #. Say how it went: its files are there, and what was set is `kept` or could not be saved.
 #. {1} is a name or a text of the user’s, left as it is: e.name
@@ -4183,13 +4207,6 @@ msgstr[2] "Je tu jen posledních {1} řádků"
 #, fuzzy
 msgid "Could not read that image"
 msgstr "Obrázek se nepodařilo přečíst"
-
-#. Take what `run` printed, now that it has ended with `code`. Returns what to put on the clipboard, or `""`.
-#. {1} is a name or a text of the user’s, left as it is: name
-#. {2} is a name or a text of the user’s, left as it is: last
-#, fuzzy
-msgid "“{1}” failed: {2}"
-msgstr "„{1}“ se nezdařilo: {2}"
 
 #. Take what `run` printed, now that it has ended with `code`. Returns what to put on the clipboard, or `""`.
 #. {1} is a name or a text of the user’s, left as it is: name
@@ -5229,6 +5246,9 @@ msgstr "Položky zůstávají v paměti a nikdy se neukládají na disk."
 msgid "What is kept is saved encrypted, with its key where your passwords are. Choosing Nothing deletes it."
 msgstr "Co se uchovává, se ukládá šifrovaně a klíč je tam, kde máte hesla. Volba Nic to smaže."
 
+msgid "Delete pinned copies too?"
+msgstr "Smazat i připnuté položky?"
+
 #, fuzzy
 msgid "No apps"
 msgstr "Žádné aplikace"
@@ -6134,10 +6154,6 @@ msgstr "Uspávání vypnuto"
 msgid "Staying awake until {1}"
 msgstr "Uspávání vypnuto do {1}"
 
-#, fuzzy
-msgid "Your desktop did not take that"
-msgstr "Pracovní prostředí to nepřijalo"
-
 #. Take the colour that was chosen since the last turn. It goes into the clipboard history like any copy.
 #. {1} is a name or a text of the user’s, left as it is: text
 #, fuzzy
@@ -6380,6 +6396,10 @@ msgstr "{1} nejde přečíst, proto se nic neimportuje"
 #, fuzzy
 msgid "There is no home folder"
 msgstr "Domovská složka neexistuje"
+
+#. What is said of an export file that is above the limit.
+msgid "The file is too large. It may be up to {1} MB"
+msgstr "Soubor je příliš velký. Smí mít nejvýš {1} MB"
 
 #. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
@@ -8274,15 +8294,3 @@ msgstr "vietnamština"
 #. The language, as in: translate good morning to welsh
 msgid "Welsh"
 msgstr "velština"
-
-msgid "Delete pinned copies too?"
-msgstr "Smazat i připnuté položky?"
-
-msgid "The image is too large"
-msgstr "Obrázek je příliš velký"
-
-msgid "macOS did not take that"
-msgstr "macOS to nepřijal"
-
-msgid "The file is too large. It may be up to {1} MB"
-msgstr "Soubor je příliš velký. Smí mít nejvýš {1} MB"

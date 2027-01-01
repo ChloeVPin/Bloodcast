@@ -534,6 +534,30 @@ msgstr "รหัสไคลเอนต์"
 msgid "Client Secret"
 msgstr "ข้อมูลลับของไคลเอนต์"
 
+#. What to say when a picture could not be made the background.
+msgid "The image is too large"
+msgstr "รูปภาพใหญ่เกินไป"
+
+#. What to say when a picture could not be made the background.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "บันทึกลงใน {1} ไม่ได้"
+
+#. What to say when a picture could not be made the background.
+msgid "macOS did not take that"
+msgstr "macOS ไม่ยอมรับคำสั่งนี้"
+
+#. What to say when a picture could not be made the background.
+#, fuzzy
+msgid "Your desktop did not take that"
+msgstr "ระบบเดสก์ท็อปไม่ยอมรับคำสั่งนี้"
+
+#. What to say when a picture could not be made the background.
+#, fuzzy
+msgid "The image is not there any more"
+msgstr "ไม่มีรูปภาพนี้แล้ว"
+
 #. What only a row of an extension does.
 #, fuzzy
 msgid "Could not copy it. Try again"
@@ -555,11 +579,6 @@ msgstr "มีบางไฟล์ที่ไม่อยู่ที่เด
 #, fuzzy
 msgid "{1} is not there any more"
 msgstr "{1} ไม่อยู่ที่เดิมแล้ว"
-
-#. What only a row of an extension does.
-#, fuzzy
-msgid "The image is not there any more"
-msgstr "ไม่มีรูปภาพนี้แล้ว"
 
 #, fuzzy
 msgid "No app opens this link"
@@ -1204,12 +1223,6 @@ msgstr "เขียน settings.txt ไม่ได้ ตรวจสอบไ
 #, fuzzy
 msgid "Could not write bindings.tsv. Check that file in {1}"
 msgstr "เขียน bindings.tsv ไม่ได้ ตรวจสอบไฟล์นี้ใน {1}"
-
-#. Write timers, habits, favorites and what is hidden, if they changed. What can't be written is tried again every half a minute, and told once: on the palette, or the next time it opens.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not save to {1}"
-msgstr "บันทึกลงใน {1} ไม่ได้"
 
 #, fuzzy
 msgid "{1} minute ago"
@@ -2653,7 +2666,6 @@ msgstr "คุณจะเห็นว่าอะไรจะเปลี่ย
 msgid "The file is empty"
 msgstr "ไฟล์ว่างเปล่า"
 
-#. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
 msgid "This is not a snippet or quicklink export"
 msgstr "ไฟล์นี้ไม่ใช่ข้อความสำเร็จรูปหรือลิงก์ด่วนที่ส่งออก"
@@ -3205,9 +3217,21 @@ msgstr "ติดตั้ง"
 msgid "Remove {1} with its files, settings and secrets?"
 msgstr "เอา {1} ออกพร้อมไฟล์ การตั้งค่า และข้อมูลลับไหม"
 
+#. What to say when an extension could not be installed, and why when that is known.
 #, fuzzy
 msgid "Could not install the extension"
 msgstr "ติดตั้งส่วนขยายไม่ได้"
+
+#. What to say when an extension could not be installed, and why when that is known.
+msgid "The file is damaged"
+msgstr "ไฟล์เสียหาย"
+
+#. What to say when an extension could not be installed, and why when that is known.
+#. {1} is a name or a text of the user’s, left as it is: head_of(name, 60u64)
+#. {2} is a name or a text of the user’s, left as it is: why
+#, fuzzy
+msgid "“{1}” failed: {2}"
+msgstr "“{1}” ไม่สำเร็จ: {2}"
 
 #. Say how it went: its files are there, and what was set is `kept` or could not be saved.
 #. {1} is a name or a text of the user’s, left as it is: e.name
@@ -4122,13 +4146,6 @@ msgstr[0] "แสดงเฉพาะ {1} บรรทัดสุดท้า�
 #, fuzzy
 msgid "Could not read that image"
 msgstr "อ่านรูปภาพนี้ไม่ได้"
-
-#. Take what `run` printed, now that it has ended with `code`. Returns what to put on the clipboard, or `""`.
-#. {1} is a name or a text of the user’s, left as it is: name
-#. {2} is a name or a text of the user’s, left as it is: last
-#, fuzzy
-msgid "“{1}” failed: {2}"
-msgstr "“{1}” ไม่สำเร็จ: {2}"
 
 #. Take what `run` printed, now that it has ended with `code`. Returns what to put on the clipboard, or `""`.
 #. {1} is a name or a text of the user’s, left as it is: name
@@ -5154,6 +5171,9 @@ msgstr "รายการที่คัดลอกจะอยู่ในห
 msgid "What is kept is saved encrypted, with its key where your passwords are. Choosing Nothing deletes it."
 msgstr "สิ่งที่เก็บไว้จะบันทึกแบบเข้ารหัส โดยกุญแจอยู่ที่เดียวกับรหัสผ่านของคุณ หากเลือกไม่เก็บ รายการจะถูกลบ"
 
+msgid "Delete pinned copies too?"
+msgstr "ลบรายการที่ปักหมุดด้วยหรือไม่?"
+
 #, fuzzy
 msgid "No apps"
 msgstr "ไม่มีแอป"
@@ -6057,10 +6077,6 @@ msgstr "เครื่องจะไม่พัก"
 msgid "Staying awake until {1}"
 msgstr "เครื่องจะไม่พักจนถึง {1}"
 
-#, fuzzy
-msgid "Your desktop did not take that"
-msgstr "ระบบเดสก์ท็อปไม่ยอมรับคำสั่งนี้"
-
 #. Take the colour that was chosen since the last turn. It goes into the clipboard history like any copy.
 #. {1} is a name or a text of the user’s, left as it is: text
 #, fuzzy
@@ -6301,6 +6317,10 @@ msgstr "อ่าน {1} ไม่ได้ จึงไม่ได้นำเ
 #, fuzzy
 msgid "There is no home folder"
 msgstr "ไม่มีโฟลเดอร์เริ่มต้น"
+
+#. What is said of an export file that is above the limit.
+msgid "The file is too large. It may be up to {1} MB"
+msgstr "ไฟล์ใหญ่เกินไป ต้องมีขนาดไม่เกิน {1} MB"
 
 #. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
@@ -8189,15 +8209,3 @@ msgstr "เวียดนาม"
 #. The language, as in: translate good morning to welsh
 msgid "Welsh"
 msgstr "เวลส์"
-
-msgid "Delete pinned copies too?"
-msgstr "ลบรายการที่ปักหมุดด้วยหรือไม่?"
-
-msgid "The image is too large"
-msgstr "รูปภาพใหญ่เกินไป"
-
-msgid "macOS did not take that"
-msgstr "macOS ไม่ยอมรับคำสั่งนี้"
-
-msgid "The file is too large. It may be up to {1} MB"
-msgstr "ไฟล์ใหญ่เกินไป ต้องมีขนาดไม่เกิน {1} MB"

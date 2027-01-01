@@ -540,6 +540,30 @@ msgstr "クライアント ID"
 msgid "Client Secret"
 msgstr "クライアントシークレット"
 
+#. What to say when a picture could not be made the background.
+msgid "The image is too large"
+msgstr "画像が大きすぎます"
+
+#. What to say when a picture could not be made the background.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "{1}に保存できませんでした"
+
+#. What to say when a picture could not be made the background.
+msgid "macOS did not take that"
+msgstr "macOSが受け付けませんでした"
+
+#. What to say when a picture could not be made the background.
+#, fuzzy
+msgid "Your desktop did not take that"
+msgstr "デスクトップ環境が受け付けませんでした"
+
+#. What to say when a picture could not be made the background.
+#, fuzzy
+msgid "The image is not there any more"
+msgstr "画像が見つかりません"
+
 #. What only a row of an extension does.
 #, fuzzy
 msgid "Could not copy it. Try again"
@@ -561,11 +585,6 @@ msgstr "これらのファイルの一部が見つかりません"
 #, fuzzy
 msgid "{1} is not there any more"
 msgstr "{1}は見つかりません"
-
-#. What only a row of an extension does.
-#, fuzzy
-msgid "The image is not there any more"
-msgstr "画像が見つかりません"
 
 #, fuzzy
 msgid "No app opens this link"
@@ -1211,12 +1230,6 @@ msgstr "settings.txtに書き込めませんでした。{1}にあるファイル
 #, fuzzy
 msgid "Could not write bindings.tsv. Check that file in {1}"
 msgstr "bindings.tsvに書き込めませんでした。{1}にあるファイルを確認してください"
-
-#. Write timers, habits, favorites and what is hidden, if they changed. What can't be written is tried again every half a minute, and told once: on the palette, or the next time it opens.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not save to {1}"
-msgstr "{1}に保存できませんでした"
 
 #, fuzzy
 msgid "{1} minute ago"
@@ -2667,7 +2680,6 @@ msgstr "何かが変わる前に、変更内容を確認できます。元のラ
 msgid "The file is empty"
 msgstr "ファイルが空です"
 
-#. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
 msgid "This is not a snippet or quicklink export"
 msgstr "エクスポートしたスニペットやクイックリンクではありません"
@@ -3219,9 +3231,21 @@ msgstr "インストール"
 msgid "Remove {1} with its files, settings and secrets?"
 msgstr "{1}をファイル、設定、機密情報ごと削除しますか？"
 
+#. What to say when an extension could not be installed, and why when that is known.
 #, fuzzy
 msgid "Could not install the extension"
 msgstr "拡張機能をインストールできませんでした"
+
+#. What to say when an extension could not be installed, and why when that is known.
+msgid "The file is damaged"
+msgstr "ファイルが壊れています"
+
+#. What to say when an extension could not be installed, and why when that is known.
+#. {1} is a name or a text of the user’s, left as it is: head_of(name, 60u64)
+#. {2} is a name or a text of the user’s, left as it is: why
+#, fuzzy
+msgid "“{1}” failed: {2}"
+msgstr "「{1}」に失敗しました: {2}"
 
 #. Say how it went: its files are there, and what was set is `kept` or could not be saved.
 #. {1} is a name or a text of the user’s, left as it is: e.name
@@ -4136,13 +4160,6 @@ msgstr[0] "最後の{1}行だけを表示しています"
 #, fuzzy
 msgid "Could not read that image"
 msgstr "画像を読み取れませんでした"
-
-#. Take what `run` printed, now that it has ended with `code`. Returns what to put on the clipboard, or `""`.
-#. {1} is a name or a text of the user’s, left as it is: name
-#. {2} is a name or a text of the user’s, left as it is: last
-#, fuzzy
-msgid "“{1}” failed: {2}"
-msgstr "「{1}」に失敗しました: {2}"
 
 #. Take what `run` printed, now that it has ended with `code`. Returns what to put on the clipboard, or `""`.
 #. {1} is a name or a text of the user’s, left as it is: name
@@ -5168,6 +5185,9 @@ msgstr "コピーした内容はメモリにだけ置かれ、ディスクには
 msgid "What is kept is saved encrypted, with its key where your passwords are. Choosing Nothing deletes it."
 msgstr "残すものは暗号化して保存され、キーはパスワードと同じ場所にあります。「なし」を選ぶと削除されます。"
 
+msgid "Delete pinned copies too?"
+msgstr "ピン留めしたコピーも削除しますか？"
+
 #, fuzzy
 msgid "No apps"
 msgstr "アプリなし"
@@ -6071,10 +6091,6 @@ msgstr "スリープ防止中"
 msgid "Staying awake until {1}"
 msgstr "{1}までスリープ防止中"
 
-#, fuzzy
-msgid "Your desktop did not take that"
-msgstr "デスクトップ環境が受け付けませんでした"
-
 #. Take the colour that was chosen since the last turn. It goes into the clipboard history like any copy.
 #. {1} is a name or a text of the user’s, left as it is: text
 #, fuzzy
@@ -6315,6 +6331,10 @@ msgstr "{1}を読み取れないため、インポートしません"
 #, fuzzy
 msgid "There is no home folder"
 msgstr "ホームフォルダがありません"
+
+#. What is said of an export file that is above the limit.
+msgid "The file is too large. It may be up to {1} MB"
+msgstr "ファイルが大きすぎます。{1} MBまでです"
 
 #. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
@@ -8203,15 +8223,3 @@ msgstr "ベトナム語"
 #. The language, as in: translate good morning to welsh
 msgid "Welsh"
 msgstr "ウェールズ語"
-
-msgid "Delete pinned copies too?"
-msgstr "ピン留めしたコピーも削除しますか？"
-
-msgid "The image is too large"
-msgstr "画像が大きすぎます"
-
-msgid "macOS did not take that"
-msgstr "macOSが受け付けませんでした"
-
-msgid "The file is too large. It may be up to {1} MB"
-msgstr "ファイルが大きすぎます。{1} MBまでです"

@@ -548,6 +548,14 @@ priv fn market_problem(mut s: State, problem: str, visible: bool) {
     if !visible { s.notice = problem.clone() }
 }
 
+/// What to say when an extension could not be installed, and why when that is known.
+pub fn install_failure(s: State, id: str, code: i64) -> str needs { std.sys.Fs } {
+    if code == -4i64 { return unsaved(s.home, "${s.own_dir}/extensions", "Could not install the extension") }
+    let name = if s.market.catalog.entries.find_index(|o| o.id == id) is .Some(i) { s.market.catalog.entries[i].name.clone() } else if extension_of(s, id) is .Some(e) { e.name.clone() } else { id.clone() }
+    let why = if code == -2i64 { s.tongue.say("Could not reach ${host_of(s.market.place)}") } else if code == -3i64 { s.tongue.say("The file is damaged") } else { s.tongue.say("Could not install the extension") }
+    "“${head_of(name, 60u64)}” failed: $why"
+}
+
 fn start_install(mut s: State, index: u64, visible: bool) needs { Native, std.sys.Fs } {
     let .Some(o) = s.market.catalog.entries.get_view(index) else { return }
     let update = s.extensions.any(|e| e.id == o.id)
@@ -558,7 +566,7 @@ fn start_install(mut s: State, index: u64, visible: bool) needs { Native, std.sy
     }
     let recipe = "${o.id}\0${o.path}\0${o.digest}\0${o.manifest}\0${terms_of(s.market.catalog, o)}"
     if !update && s.extensions.len() >= MOST_EXTENSIONS || Native.market_begin(s.market.place, s.own_dir, recipe, o.bytes, if update { 1u64 } else { 0u64 }) == 0u64 {
-        market_problem(mut s, "Could not install the extension", visible)
+        market_problem(mut s, install_failure(s, o.id.clone(), 0i64), visible)
         return
     }
     s.market.changing = o.id.clone()
@@ -613,12 +621,12 @@ fn tell_installed(mut s: State, id: str, kept: bool, visible: bool) needs { std.
     if !kept { market_problem(mut s, unsaved(s.home, s.own_dir, "Could not save to ${own_folder(s)}"), visible) } else if extension_of(s, id) is .Some(e) { say(mut s, "Installed “${e.name}”") } else { market_problem(mut s, "The extension “$id” can’t be used", visible) }
 }
 
-priv fn finish_install(mut s: State, ok: bool, visible: bool) needs { Native, std.sys.Env, std.sys.Fs, std.sys.Clock } {
+priv fn finish_install(mut s: State, how: i64, visible: bool) needs { Native, std.sys.Env, std.sys.Fs, std.sys.Clock } {
     let _ = Native.market_finish(0u64)
     s.market.work = .Idle
     let id = std.mem.take(mut s.market.changing)
     let done = true
-    if ok {
+    if how > 0i64 {
         let before = extension_of(s, id)
         take_extension(mut s, id)
         // Whoever signs in right now does so where the older one led to.
@@ -630,7 +638,7 @@ priv fn finish_install(mut s: State, ok: bool, visible: bool) needs { Native, st
         tell_installed(mut s, id, done, visible)
     } else {
         end_arriving(mut s, false, false, 0u64)
-        market_problem(mut s, unsaved(s.home, "${s.own_dir}/extensions", "Could not install the extension"), visible)
+        market_problem(mut s, install_failure(s, id, how), visible)
     }
     s.market.alone = false
     if done { end_change(s) }
@@ -651,8 +659,8 @@ fn poll_market(mut s: State, visible: bool) needs { Native, std.sys.Env, std.sys
     if s.market.work is .Fetch && s.market.pending.len() > 0u64 && Native.market_defer() == 1u64 { s.market.work = .Idle }
     if !(s.market.work is .Idle) {
         let n = Native.market_size()
-        if n < 0 { return }
-        if s.market.work is .Install { finish_install(mut s, n > 0, visible) } else {
+        if n == -1i64 { return }
+        if s.market.work is .Install { finish_install(mut s, n, visible) } else {
             // Never let a refresh change what the person is about to install.
             if s.menu.open || s.market.review is .Some(_) { return }
             if s.market.pending.len() > 0u64 {

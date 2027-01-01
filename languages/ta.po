@@ -545,6 +545,30 @@ msgstr "கிளையன்ட் ID"
 msgid "Client Secret"
 msgstr "கிளையன்ட் ரகசியம்"
 
+#. What to say when a picture could not be made the background.
+msgid "The image is too large"
+msgstr "படம் மிகப் பெரியது"
+
+#. What to say when a picture could not be made the background.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "{1} கோப்புறையில் சேமிக்க முடியவில்லை"
+
+#. What to say when a picture could not be made the background.
+msgid "macOS did not take that"
+msgstr "macOS அதை ஏற்கவில்லை"
+
+#. What to say when a picture could not be made the background.
+#, fuzzy
+msgid "Your desktop did not take that"
+msgstr "உங்கள் டெஸ்க்டாப் அதை ஏற்கவில்லை"
+
+#. What to say when a picture could not be made the background.
+#, fuzzy
+msgid "The image is not there any more"
+msgstr "அந்தப் படம் இப்போது இல்லை"
+
 #. What only a row of an extension does.
 #, fuzzy
 msgid "Could not copy it. Try again"
@@ -566,11 +590,6 @@ msgstr "இந்தக் கோப்புகளில் ஒன்று இ
 #, fuzzy
 msgid "{1} is not there any more"
 msgstr "{1} இப்போது அங்கே இல்லை"
-
-#. What only a row of an extension does.
-#, fuzzy
-msgid "The image is not there any more"
-msgstr "அந்தப் படம் இப்போது இல்லை"
 
 #, fuzzy
 msgid "No app opens this link"
@@ -1218,12 +1237,6 @@ msgstr "settings.txt கோப்பில் எழுத முடியவி
 #, fuzzy
 msgid "Could not write bindings.tsv. Check that file in {1}"
 msgstr "bindings.tsv கோப்பில் எழுத முடியவில்லை. {1} கோப்புறையில் அதைச் சரிபார்க்கவும்"
-
-#. Write timers, habits, favorites and what is hidden, if they changed. What can't be written is tried again every half a minute, and told once: on the palette, or the next time it opens.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not save to {1}"
-msgstr "{1} கோப்புறையில் சேமிக்க முடியவில்லை"
 
 msgid "{1} minute ago"
 msgid_plural "{1} minutes ago"
@@ -2679,7 +2692,6 @@ msgstr "எதுவும் மாறும் முன் என்ன ம�
 msgid "The file is empty"
 msgstr "கோப்பு காலியாக உள்ளது"
 
-#. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
 msgid "This is not a snippet or quicklink export"
 msgstr "இது ஏற்றுமதி செய்த ஸ்னிப்பெட் அல்லது Quicklink கோப்பு அல்ல"
@@ -3231,9 +3243,21 @@ msgstr "நிறுவு"
 msgid "Remove {1} with its files, settings and secrets?"
 msgstr "{1}: கோப்புகள், அமைப்புகள், ரகசியத் தகவல்களுடன் அகற்றவா?"
 
+#. What to say when an extension could not be installed, and why when that is known.
 #, fuzzy
 msgid "Could not install the extension"
 msgstr "நீட்டிப்பை நிறுவ முடியவில்லை"
+
+#. What to say when an extension could not be installed, and why when that is known.
+msgid "The file is damaged"
+msgstr "கோப்பு சேதமடைந்துள்ளது"
+
+#. What to say when an extension could not be installed, and why when that is known.
+#. {1} is a name or a text of the user’s, left as it is: head_of(name, 60u64)
+#. {2} is a name or a text of the user’s, left as it is: why
+#, fuzzy
+msgid "“{1}” failed: {2}"
+msgstr "“{1}” தோல்வியடைந்தது: {2}"
 
 #. Say how it went: its files are there, and what was set is `kept` or could not be saved.
 #. {1} is a name or a text of the user’s, left as it is: e.name
@@ -4149,13 +4173,6 @@ msgstr[1] "கடைசி {1} வரிகள் மட்டுமே இங�
 #, fuzzy
 msgid "Could not read that image"
 msgstr "அந்தப் படத்தைப் படிக்க முடியவில்லை"
-
-#. Take what `run` printed, now that it has ended with `code`. Returns what to put on the clipboard, or `""`.
-#. {1} is a name or a text of the user’s, left as it is: name
-#. {2} is a name or a text of the user’s, left as it is: last
-#, fuzzy
-msgid "“{1}” failed: {2}"
-msgstr "“{1}” தோல்வியடைந்தது: {2}"
 
 #. Take what `run` printed, now that it has ended with `code`. Returns what to put on the clipboard, or `""`.
 #. {1} is a name or a text of the user’s, left as it is: name
@@ -5188,6 +5205,9 @@ msgstr "நகல்கள் நினைவகத்தில் மட்ட�
 msgid "What is kept is saved encrypted, with its key where your passwords are. Choosing Nothing deletes it."
 msgstr "வைத்திருப்பவை குறியாக்கம் செய்து சேமிக்கப்படும், அதன் சாவி உங்கள் கடவுச்சொற்கள் உள்ள இடத்தில் இருக்கும். எதுவுமில்லை என்பதைத் தேர்ந்தால் அவை நீங்கும்."
 
+msgid "Delete pinned copies too?"
+msgstr "பின் செய்த நகல்களையும் நீக்கவா?"
+
 #, fuzzy
 msgid "No apps"
 msgstr "செயலிகள் இல்லை"
@@ -6094,10 +6114,6 @@ msgstr "கணினி உறங்காது"
 msgid "Staying awake until {1}"
 msgstr "{1} வரை கணினி உறங்காது"
 
-#, fuzzy
-msgid "Your desktop did not take that"
-msgstr "உங்கள் டெஸ்க்டாப் அதை ஏற்கவில்லை"
-
 #. Take the colour that was chosen since the last turn. It goes into the clipboard history like any copy.
 #. {1} is a name or a text of the user’s, left as it is: text
 #, fuzzy
@@ -6339,6 +6355,10 @@ msgstr "{1} கோப்பைப் படிக்க முடியாதத
 #, fuzzy
 msgid "There is no home folder"
 msgstr "முகப்புக் கோப்புறை இல்லை"
+
+#. What is said of an export file that is above the limit.
+msgid "The file is too large. It may be up to {1} MB"
+msgstr "கோப்பு மிகப் பெரியது. இது அதிகபட்சம் {1} MB வரை இருக்கலாம்"
 
 #. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
@@ -8230,15 +8250,3 @@ msgstr "வியட்நாமீஸ்"
 #. The language, as in: translate good morning to welsh
 msgid "Welsh"
 msgstr "வேல்ஷ்"
-
-msgid "Delete pinned copies too?"
-msgstr "பின் செய்த நகல்களையும் நீக்கவா?"
-
-msgid "The image is too large"
-msgstr "படம் மிகப் பெரியது"
-
-msgid "macOS did not take that"
-msgstr "macOS அதை ஏற்கவில்லை"
-
-msgid "The file is too large. It may be up to {1} MB"
-msgstr "கோப்பு மிகப் பெரியது. இது அதிகபட்சம் {1} MB வரை இருக்கலாம்"

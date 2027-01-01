@@ -545,6 +545,30 @@ msgstr "ID do cliente"
 msgid "Client Secret"
 msgstr "Segredo do cliente"
 
+#. What to say when a picture could not be made the background.
+msgid "The image is too large"
+msgstr "A imagem é demasiado grande"
+
+#. What to say when a picture could not be made the background.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "Não foi possível guardar em {1}"
+
+#. What to say when a picture could not be made the background.
+msgid "macOS did not take that"
+msgstr "O macOS não o aceitou"
+
+#. What to say when a picture could not be made the background.
+#, fuzzy
+msgid "Your desktop did not take that"
+msgstr "O seu ambiente gráfico não o aceitou"
+
+#. What to say when a picture could not be made the background.
+#, fuzzy
+msgid "The image is not there any more"
+msgstr "A imagem já não existe"
+
 #. What only a row of an extension does.
 #, fuzzy
 msgid "Could not copy it. Try again"
@@ -566,11 +590,6 @@ msgstr "Um destes ficheiros já não existe"
 #, fuzzy
 msgid "{1} is not there any more"
 msgstr "{1} já não existe"
-
-#. What only a row of an extension does.
-#, fuzzy
-msgid "The image is not there any more"
-msgstr "A imagem já não existe"
 
 #, fuzzy
 msgid "No app opens this link"
@@ -1218,12 +1237,6 @@ msgstr "Não foi possível escrever em settings.txt. Verifique esse ficheiro em 
 #, fuzzy
 msgid "Could not write bindings.tsv. Check that file in {1}"
 msgstr "Não foi possível escrever em bindings.tsv. Verifique esse ficheiro em {1}"
-
-#. Write timers, habits, favorites and what is hidden, if they changed. What can't be written is tried again every half a minute, and told once: on the palette, or the next time it opens.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not save to {1}"
-msgstr "Não foi possível guardar em {1}"
 
 msgid "{1} minute ago"
 msgid_plural "{1} minutes ago"
@@ -2678,7 +2691,6 @@ msgstr "Vê o que mudaria antes de algo mudar. O outro lançador mantém tudo."
 msgid "The file is empty"
 msgstr "O ficheiro está vazio"
 
-#. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
 msgid "This is not a snippet or quicklink export"
 msgstr "Isto não é uma exportação de snippets ou quicklinks"
@@ -3230,9 +3242,21 @@ msgstr "Instalar"
 msgid "Remove {1} with its files, settings and secrets?"
 msgstr "Remover {1} com os seus ficheiros, definições e dados secretos?"
 
+#. What to say when an extension could not be installed, and why when that is known.
 #, fuzzy
 msgid "Could not install the extension"
 msgstr "Não foi possível instalar a extensão"
+
+#. What to say when an extension could not be installed, and why when that is known.
+msgid "The file is damaged"
+msgstr "O ficheiro está danificado"
+
+#. What to say when an extension could not be installed, and why when that is known.
+#. {1} is a name or a text of the user’s, left as it is: head_of(name, 60u64)
+#. {2} is a name or a text of the user’s, left as it is: why
+#, fuzzy
+msgid "“{1}” failed: {2}"
+msgstr "“{1}” falhou: {2}"
 
 #. Say how it went: its files are there, and what was set is `kept` or could not be saved.
 #. {1} is a name or a text of the user’s, left as it is: e.name
@@ -4148,13 +4172,6 @@ msgstr[1] "Só estão aqui as últimas {1} linhas"
 #, fuzzy
 msgid "Could not read that image"
 msgstr "Não foi possível ler essa imagem"
-
-#. Take what `run` printed, now that it has ended with `code`. Returns what to put on the clipboard, or `""`.
-#. {1} is a name or a text of the user’s, left as it is: name
-#. {2} is a name or a text of the user’s, left as it is: last
-#, fuzzy
-msgid "“{1}” failed: {2}"
-msgstr "“{1}” falhou: {2}"
 
 #. Take what `run` printed, now that it has ended with `code`. Returns what to put on the clipboard, or `""`.
 #. {1} is a name or a text of the user’s, left as it is: name
@@ -5187,6 +5204,9 @@ msgstr "As cópias ficam na memória e nunca são guardadas no disco."
 msgid "What is kept is saved encrypted, with its key where your passwords are. Choosing Nothing deletes it."
 msgstr "O que é mantido é guardado cifrado, com a chave onde estão as suas palavras-passe. Escolher Nada apaga tudo."
 
+msgid "Delete pinned copies too?"
+msgstr "Apagar também as cópias afixadas?"
+
 #, fuzzy
 msgid "No apps"
 msgstr "Nenhuma aplicação"
@@ -6091,10 +6111,6 @@ msgstr "Mantém-se ativo"
 msgid "Staying awake until {1}"
 msgstr "Mantém-se ativo até às {1}"
 
-#, fuzzy
-msgid "Your desktop did not take that"
-msgstr "O seu ambiente gráfico não o aceitou"
-
 #. Take the colour that was chosen since the last turn. It goes into the clipboard history like any copy.
 #. {1} is a name or a text of the user’s, left as it is: text
 #, fuzzy
@@ -6336,6 +6352,10 @@ msgstr "Não foi possível ler {1}, por isso nada foi importado"
 #, fuzzy
 msgid "There is no home folder"
 msgstr "Não há nenhuma pasta pessoal"
+
+#. What is said of an export file that is above the limit.
+msgid "The file is too large. It may be up to {1} MB"
+msgstr "O ficheiro é demasiado grande. Pode ter até {1} MB"
 
 #. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
@@ -8227,15 +8247,3 @@ msgstr "vietnamita"
 #. The language, as in: translate good morning to welsh
 msgid "Welsh"
 msgstr "galês"
-
-msgid "Delete pinned copies too?"
-msgstr "Apagar também as cópias afixadas?"
-
-msgid "The image is too large"
-msgstr "A imagem é demasiado grande"
-
-msgid "macOS did not take that"
-msgstr "O macOS não o aceitou"
-
-msgid "The file is too large. It may be up to {1} MB"
-msgstr "O ficheiro é demasiado grande. Pode ter até {1} MB"

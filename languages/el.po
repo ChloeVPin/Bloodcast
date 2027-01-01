@@ -545,6 +545,30 @@ msgstr "Αναγνωριστικό πελάτη"
 msgid "Client Secret"
 msgstr "Μυστικό πελάτη"
 
+#. What to say when a picture could not be made the background.
+msgid "The image is too large"
+msgstr "Η εικόνα είναι πολύ μεγάλη"
+
+#. What to say when a picture could not be made the background.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "Δεν αποθηκεύτηκε στο {1}"
+
+#. What to say when a picture could not be made the background.
+msgid "macOS did not take that"
+msgstr "Το macOS δεν το δέχτηκε"
+
+#. What to say when a picture could not be made the background.
+#, fuzzy
+msgid "Your desktop did not take that"
+msgstr "Το περιβάλλον εργασίας δεν το δέχτηκε"
+
+#. What to say when a picture could not be made the background.
+#, fuzzy
+msgid "The image is not there any more"
+msgstr "Η εικόνα δεν υπάρχει πια"
+
 #. What only a row of an extension does.
 #, fuzzy
 msgid "Could not copy it. Try again"
@@ -566,11 +590,6 @@ msgstr "Ένα από αυτά τα αρχεία δεν υπάρχει πια"
 #, fuzzy
 msgid "{1} is not there any more"
 msgstr "Δεν υπάρχει πια: {1}"
-
-#. What only a row of an extension does.
-#, fuzzy
-msgid "The image is not there any more"
-msgstr "Η εικόνα δεν υπάρχει πια"
 
 #, fuzzy
 msgid "No app opens this link"
@@ -1218,12 +1237,6 @@ msgstr "Δεν έγινε εγγραφή στο settings.txt. Ελέγξτε τ�
 #, fuzzy
 msgid "Could not write bindings.tsv. Check that file in {1}"
 msgstr "Δεν έγινε εγγραφή στο bindings.tsv. Ελέγξτε το αρχείο στο {1}"
-
-#. Write timers, habits, favorites and what is hidden, if they changed. What can't be written is tried again every half a minute, and told once: on the palette, or the next time it opens.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not save to {1}"
-msgstr "Δεν αποθηκεύτηκε στο {1}"
 
 msgid "{1} minute ago"
 msgid_plural "{1} minutes ago"
@@ -2678,7 +2691,6 @@ msgstr "Βλέπετε τι θα άλλαζε προτού αλλάξει κάτ
 msgid "The file is empty"
 msgstr "Το αρχείο είναι κενό"
 
-#. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
 msgid "This is not a snippet or quicklink export"
 msgstr "Αυτό δεν είναι εξαγωγή αποσπασμάτων ή γρήγορων συνδέσμων"
@@ -3230,9 +3242,21 @@ msgstr "Εγκατάσταση"
 msgid "Remove {1} with its files, settings and secrets?"
 msgstr "Αφαίρεση με τα αρχεία, τις ρυθμίσεις και τα μυστικά: {1};"
 
+#. What to say when an extension could not be installed, and why when that is known.
 #, fuzzy
 msgid "Could not install the extension"
 msgstr "Δεν ήταν δυνατή η εγκατάσταση της επέκτασης"
+
+#. What to say when an extension could not be installed, and why when that is known.
+msgid "The file is damaged"
+msgstr "Το αρχείο είναι κατεστραμμένο"
+
+#. What to say when an extension could not be installed, and why when that is known.
+#. {1} is a name or a text of the user’s, left as it is: head_of(name, 60u64)
+#. {2} is a name or a text of the user’s, left as it is: why
+#, fuzzy
+msgid "“{1}” failed: {2}"
+msgstr "Απέτυχε: «{1}»: {2}"
 
 #. Say how it went: its files are there, and what was set is `kept` or could not be saved.
 #. {1} is a name or a text of the user’s, left as it is: e.name
@@ -4153,13 +4177,6 @@ msgstr[1] "Εμφανίζονται μόνο οι τελευταίες {1} γρ�
 #, fuzzy
 msgid "Could not read that image"
 msgstr "Η εικόνα δεν διαβάστηκε"
-
-#. Take what `run` printed, now that it has ended with `code`. Returns what to put on the clipboard, or `""`.
-#. {1} is a name or a text of the user’s, left as it is: name
-#. {2} is a name or a text of the user’s, left as it is: last
-#, fuzzy
-msgid "“{1}” failed: {2}"
-msgstr "Απέτυχε: «{1}»: {2}"
 
 #. Take what `run` printed, now that it has ended with `code`. Returns what to put on the clipboard, or `""`.
 #. {1} is a name or a text of the user’s, left as it is: name
@@ -5192,6 +5209,9 @@ msgstr "Όσα αντιγράφετε μένουν στη μνήμη και δε
 msgid "What is kept is saved encrypted, with its key where your passwords are. Choosing Nothing deletes it."
 msgstr "Ό,τι διατηρείται αποθηκεύεται κρυπτογραφημένο, με το κλειδί εκεί όπου είναι τα συνθηματικά σας. Η επιλογή «Τίποτα» το διαγράφει."
 
+msgid "Delete pinned copies too?"
+msgstr "Διαγραφή και των καρφιτσωμένων αντιγράφων;"
+
 #, fuzzy
 msgid "No apps"
 msgstr "Καμία εφαρμογή"
@@ -6096,10 +6116,6 @@ msgstr "Ο υπολογιστής μένει ενεργός"
 msgid "Staying awake until {1}"
 msgstr "Ο υπολογιστής μένει ενεργός έως {1}"
 
-#, fuzzy
-msgid "Your desktop did not take that"
-msgstr "Το περιβάλλον εργασίας δεν το δέχτηκε"
-
 #. Take the colour that was chosen since the last turn. It goes into the clipboard history like any copy.
 #. {1} is a name or a text of the user’s, left as it is: text
 #, fuzzy
@@ -6341,6 +6357,10 @@ msgstr "Το {1} δεν διαβάζεται, γι’ αυτό δεν γίνετ
 #, fuzzy
 msgid "There is no home folder"
 msgstr "Δεν υπάρχει προσωπικός φάκελος"
+
+#. What is said of an export file that is above the limit.
+msgid "The file is too large. It may be up to {1} MB"
+msgstr "Το αρχείο είναι πολύ μεγάλο. Μπορεί να είναι έως {1} MB"
 
 #. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
@@ -8232,15 +8252,3 @@ msgstr "Βιετναμικά"
 #. The language, as in: translate good morning to welsh
 msgid "Welsh"
 msgstr "Ουαλικά"
-
-msgid "Delete pinned copies too?"
-msgstr "Διαγραφή και των καρφιτσωμένων αντιγράφων;"
-
-msgid "The image is too large"
-msgstr "Η εικόνα είναι πολύ μεγάλη"
-
-msgid "macOS did not take that"
-msgstr "Το macOS δεν το δέχτηκε"
-
-msgid "The file is too large. It may be up to {1} MB"
-msgstr "Το αρχείο είναι πολύ μεγάλο. Μπορεί να είναι έως {1} MB"

@@ -17,6 +17,8 @@
 #endif
 
 enum { MARKET_LIST = 16 << 20, MARKET_RUN = 4 << 20 };
+// How a job ended, besides its size in bytes.
+enum { MARKET_RUNNING = -1, MARKET_NETWORK = -2, MARKET_DAMAGED = -3, MARKET_WRITE = -4 };
 
 // getentropy also works with glibc before 2.36. Creation of every temporary name is exclusive.
 enum { MARKET_NAME = 128, MARKET_SALT = 18 };
@@ -104,6 +106,7 @@ typedef struct {
     size_t size, expected;
     uint64_t catalog;
     bool update, online, cache, downloading, names;
+    int failed;
     time_t when;
 } MarketJob;
 
@@ -223,7 +226,7 @@ static void market_sweep(const char *base) {
 
 static bool market_put(MarketJob *j) {
     char hex[65];
-    if (!j->data || j->size != j->expected || !market_digest(j->data, j->size, hex) || strcmp(hex, j->sha)) return false;
+    if (!j->data || j->size != j->expected || !market_digest(j->data, j->size, hex) || strcmp(hex, j->sha)) { j->failed = MARKET_DAMAGED; return false; }
     int home = open(j->home, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
     if (home < 0) return false;
     mkdirat(home, "extensions", 0700);
@@ -310,10 +313,21 @@ static void *market_work(void *arg) {
     if (j->home) market_sweep(j->home);
     if (j->cache) market_cache(j, false);
     else if (!j->online) j->data = market_file(j->place, j->path, j->expected, &j->size, NULL);
+    if (!j->data && !j->failed) j->failed = j->online ? MARKET_NETWORK : MARKET_DAMAGED;
     if (!j->id && j->data && !memchr(j->data, 0, j->size))
         j->catalog = (j->names ? bloodcast_market_names : bloodcast_market_index)(j->data, j->size, market_arm());
-    bool ok = j->id ? market_put(j) : j->catalog != 0;
-    market_result = ok ? (int64_t)j->size : 0;
+    bool ok = false;
+    if (!j->failed) {
+        if (j->id) {
+            j->failed = MARKET_WRITE;
+            ok = market_put(j);
+            if (ok) j->failed = 0;
+        } else {
+            ok = j->catalog != 0;
+            if (!ok) j->failed = MARKET_DAMAGED;
+        }
+    }
+    market_result = ok ? (int64_t)j->size : j->failed;
     market_wake();
     return NULL;
 }
@@ -322,7 +336,7 @@ static void market_start(MarketJob *j) {
     pthread_t thread;
     if (!pthread_create(&thread, NULL, market_work, j)) pthread_detach(thread);
     else if (j->cache && j->data) market_free(j);
-    else market_result = 0;
+    else market_result = MARKET_WRITE;
 }
 
 // The main thread can give a chosen install priority over an outstanding list refresh.
@@ -339,7 +353,7 @@ static void market_received(MarketJob *j, const void *bytes, size_t n) {
     if (n && n <= j->expected && (j->data = malloc(n))) {
         memcpy(j->data, bytes, n);
         j->size = n;
-    }
+    } else j->failed = n ? MARKET_DAMAGED : MARKET_NETWORK;
     market_start(j);
 }
 
@@ -383,7 +397,7 @@ uint64_t bloodcast_market_begin(const uint8_t *place, size_t plen, const uint8_t
         j->expected = expected;
     }
     market_job = j;
-    market_result = -1;
+    market_result = MARKET_RUNNING;
     if (j->online && !j->cache) {
         char url[4620];
         snprintf(url, sizeof url, "%s/%s", j->place, j->path);
@@ -411,7 +425,7 @@ uint64_t bloodcast_market_catalog(void) {
 
 int64_t bloodcast_market_finish(uint64_t keep) {
     MarketJob *j = market_job;
-    if (!j || market_result < 0) return 0;
+    if (!j || market_result == MARKET_RUNNING) return 0;
     market_job = NULL;
     time_t when = j->when;
     if (keep && market_result > 0 && j->online && !j->cache && !j->id) {

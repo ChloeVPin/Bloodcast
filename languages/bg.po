@@ -547,6 +547,30 @@ msgstr "ID на клиента"
 msgid "Client Secret"
 msgstr "Тайна на клиента"
 
+#. What to say when a picture could not be made the background.
+msgid "The image is too large"
+msgstr "Изображението е твърде голямо"
+
+#. What to say when a picture could not be made the background.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "Неуспешно запазване в {1}"
+
+#. What to say when a picture could not be made the background.
+msgid "macOS did not take that"
+msgstr "macOS не прие това"
+
+#. What to say when a picture could not be made the background.
+#, fuzzy
+msgid "Your desktop did not take that"
+msgstr "Работната среда не прие това"
+
+#. What to say when a picture could not be made the background.
+#, fuzzy
+msgid "The image is not there any more"
+msgstr "Изображението вече не е там"
+
 #. What only a row of an extension does.
 #, fuzzy
 msgid "Could not copy it. Try again"
@@ -568,11 +592,6 @@ msgstr "Един от тези файлове вече не е там"
 #, fuzzy
 msgid "{1} is not there any more"
 msgstr "{1} вече не е там"
-
-#. What only a row of an extension does.
-#, fuzzy
-msgid "The image is not there any more"
-msgstr "Изображението вече не е там"
 
 #, fuzzy
 msgid "No app opens this link"
@@ -1220,12 +1239,6 @@ msgstr "Неуспешен запис в settings.txt. Проверете фай
 #, fuzzy
 msgid "Could not write bindings.tsv. Check that file in {1}"
 msgstr "Неуспешен запис в bindings.tsv. Проверете файла в {1}"
-
-#. Write timers, habits, favorites and what is hidden, if they changed. What can't be written is tried again every half a minute, and told once: on the palette, or the next time it opens.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not save to {1}"
-msgstr "Неуспешно запазване в {1}"
 
 msgid "{1} minute ago"
 msgid_plural "{1} minutes ago"
@@ -2680,7 +2693,6 @@ msgstr "Виждате какво ще се промени, преди да се
 msgid "The file is empty"
 msgstr "Файлът е празен"
 
-#. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
 msgid "This is not a snippet or quicklink export"
 msgstr "Това не е експорт на фрагменти или бързи връзки"
@@ -3232,9 +3244,21 @@ msgstr "Инсталирай"
 msgid "Remove {1} with its files, settings and secrets?"
 msgstr "Да се премахне ли {1} с файловете, настройките и тайните?"
 
+#. What to say when an extension could not be installed, and why when that is known.
 #, fuzzy
 msgid "Could not install the extension"
 msgstr "Разширението не може да се инсталира"
+
+#. What to say when an extension could not be installed, and why when that is known.
+msgid "The file is damaged"
+msgstr "Файлът е повреден"
+
+#. What to say when an extension could not be installed, and why when that is known.
+#. {1} is a name or a text of the user’s, left as it is: head_of(name, 60u64)
+#. {2} is a name or a text of the user’s, left as it is: why
+#, fuzzy
+msgid "“{1}” failed: {2}"
+msgstr "Грешка при „{1}“: {2}"
 
 #. Say how it went: its files are there, and what was set is `kept` or could not be saved.
 #. {1} is a name or a text of the user’s, left as it is: e.name
@@ -4150,13 +4174,6 @@ msgstr[1] "Тук са само последните {1} реда"
 #, fuzzy
 msgid "Could not read that image"
 msgstr "Изображението не можа да се прочете"
-
-#. Take what `run` printed, now that it has ended with `code`. Returns what to put on the clipboard, or `""`.
-#. {1} is a name or a text of the user’s, left as it is: name
-#. {2} is a name or a text of the user’s, left as it is: last
-#, fuzzy
-msgid "“{1}” failed: {2}"
-msgstr "Грешка при „{1}“: {2}"
 
 #. Take what `run` printed, now that it has ended with `code`. Returns what to put on the clipboard, or `""`.
 #. {1} is a name or a text of the user’s, left as it is: name
@@ -5189,6 +5206,9 @@ msgstr "Копията остават в паметта и никога не с�
 msgid "What is kept is saved encrypted, with its key where your passwords are. Choosing Nothing deletes it."
 msgstr "Запазеното се записва шифровано, а ключът е там, където са паролите ви. Изборът на „Нищо“ го изтрива."
 
+msgid "Delete pinned copies too?"
+msgstr "Да се изтрият ли и закачените копия?"
+
 #, fuzzy
 msgid "No apps"
 msgstr "Няма приложения"
@@ -6095,10 +6115,6 @@ msgstr "Няма да заспива"
 msgid "Staying awake until {1}"
 msgstr "Няма да заспива до {1}"
 
-#, fuzzy
-msgid "Your desktop did not take that"
-msgstr "Работната среда не прие това"
-
 #. Take the colour that was chosen since the last turn. It goes into the clipboard history like any copy.
 #. {1} is a name or a text of the user’s, left as it is: text
 #, fuzzy
@@ -6340,6 +6356,10 @@ msgstr "{1} не може да се прочете, затова нищо не �
 #, fuzzy
 msgid "There is no home folder"
 msgstr "Няма домашна папка"
+
+#. What is said of an export file that is above the limit.
+msgid "The file is too large. It may be up to {1} MB"
+msgstr "Файлът е твърде голям. Може да е до {1} MB"
 
 #. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
@@ -8231,15 +8251,3 @@ msgstr "виетнамски"
 #. The language, as in: translate good morning to welsh
 msgid "Welsh"
 msgstr "уелски"
-
-msgid "Delete pinned copies too?"
-msgstr "Да се изтрият ли и закачените копия?"
-
-msgid "The image is too large"
-msgstr "Изображението е твърде голямо"
-
-msgid "macOS did not take that"
-msgstr "macOS не прие това"
-
-msgid "The file is too large. It may be up to {1} MB"
-msgstr "Файлът е твърде голям. Може да е до {1} MB"

@@ -558,6 +558,30 @@ msgstr "ID client"
 msgid "Client Secret"
 msgstr "Secret client"
 
+#. What to say when a picture could not be made the background.
+msgid "The image is too large"
+msgstr "Imaginea este prea mare"
+
+#. What to say when a picture could not be made the background.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "Nu s-a putut salva în {1}"
+
+#. What to say when a picture could not be made the background.
+msgid "macOS did not take that"
+msgstr "macOS nu a acceptat asta"
+
+#. What to say when a picture could not be made the background.
+#, fuzzy
+msgid "Your desktop did not take that"
+msgstr "Mediul desktop nu a acceptat asta"
+
+#. What to say when a picture could not be made the background.
+#, fuzzy
+msgid "The image is not there any more"
+msgstr "Imaginea nu mai există"
+
 #. What only a row of an extension does.
 #, fuzzy
 msgid "Could not copy it. Try again"
@@ -579,11 +603,6 @@ msgstr "Unul dintre aceste fișiere nu mai există"
 #, fuzzy
 msgid "{1} is not there any more"
 msgstr "{1} nu mai există"
-
-#. What only a row of an extension does.
-#, fuzzy
-msgid "The image is not there any more"
-msgstr "Imaginea nu mai există"
 
 #, fuzzy
 msgid "No app opens this link"
@@ -1234,12 +1253,6 @@ msgstr "Nu s-a putut scrie settings.txt. Verificați fișierul în {1}"
 #, fuzzy
 msgid "Could not write bindings.tsv. Check that file in {1}"
 msgstr "Nu s-a putut scrie bindings.tsv. Verificați fișierul în {1}"
-
-#. Write timers, habits, favorites and what is hidden, if they changed. What can't be written is tried again every half a minute, and told once: on the palette, or the next time it opens.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not save to {1}"
-msgstr "Nu s-a putut salva în {1}"
 
 msgid "{1} minute ago"
 msgid_plural "{1} minutes ago"
@@ -2711,7 +2724,6 @@ msgstr "Vedeți ce s-ar schimba înainte să se schimbe ceva. Celălalt lansator
 msgid "The file is empty"
 msgstr "Fișierul este gol"
 
-#. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
 msgid "This is not a snippet or quicklink export"
 msgstr "Acesta nu este un export de fragmente sau quicklinkuri"
@@ -3263,9 +3275,21 @@ msgstr "Instalează"
 msgid "Remove {1} with its files, settings and secrets?"
 msgstr "Elimini {1} cu fișierele, configurările și datele secrete?"
 
+#. What to say when an extension could not be installed, and why when that is known.
 #, fuzzy
 msgid "Could not install the extension"
 msgstr "Extensia nu a putut fi instalată"
+
+#. What to say when an extension could not be installed, and why when that is known.
+msgid "The file is damaged"
+msgstr "Fișierul este deteriorat"
+
+#. What to say when an extension could not be installed, and why when that is known.
+#. {1} is a name or a text of the user’s, left as it is: head_of(name, 60u64)
+#. {2} is a name or a text of the user’s, left as it is: why
+#, fuzzy
+msgid "“{1}” failed: {2}"
+msgstr "„{1}” a eșuat: {2}"
 
 #. Say how it went: its files are there, and what was set is `kept` or could not be saved.
 #. {1} is a name or a text of the user’s, left as it is: e.name
@@ -4182,13 +4206,6 @@ msgstr[2] "Se afișează doar ultimele {1} de linii"
 #, fuzzy
 msgid "Could not read that image"
 msgstr "Imaginea nu s-a putut citi"
-
-#. Take what `run` printed, now that it has ended with `code`. Returns what to put on the clipboard, or `""`.
-#. {1} is a name or a text of the user’s, left as it is: name
-#. {2} is a name or a text of the user’s, left as it is: last
-#, fuzzy
-msgid "“{1}” failed: {2}"
-msgstr "„{1}” a eșuat: {2}"
 
 #. Take what `run` printed, now that it has ended with `code`. Returns what to put on the clipboard, or `""`.
 #. {1} is a name or a text of the user’s, left as it is: name
@@ -5228,6 +5245,9 @@ msgstr "Copiile rămân în memorie și nu sunt salvate niciodată pe disc."
 msgid "What is kept is saved encrypted, with its key where your passwords are. Choosing Nothing deletes it."
 msgstr "Ce se păstrează este salvat criptat, cu cheia acolo unde sunt parolele dvs. Dacă alegeți Nimic, se șterge."
 
+msgid "Delete pinned copies too?"
+msgstr "Ștergeți și copiile fixate?"
+
 #, fuzzy
 msgid "No apps"
 msgstr "Nicio aplicație"
@@ -6133,10 +6153,6 @@ msgstr "Nu adoarme"
 msgid "Staying awake until {1}"
 msgstr "Nu adoarme până la {1}"
 
-#, fuzzy
-msgid "Your desktop did not take that"
-msgstr "Mediul desktop nu a acceptat asta"
-
 #. Take the colour that was chosen since the last turn. It goes into the clipboard history like any copy.
 #. {1} is a name or a text of the user’s, left as it is: text
 #, fuzzy
@@ -6379,6 +6395,10 @@ msgstr "{1} nu poate fi citit, așa că nu s-a importat nimic"
 #, fuzzy
 msgid "There is no home folder"
 msgstr "Nu există dosar personal"
+
+#. What is said of an export file that is above the limit.
+msgid "The file is too large. It may be up to {1} MB"
+msgstr "Fișierul este prea mare. Poate avea cel mult {1} MB"
 
 #. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
@@ -8273,15 +8293,3 @@ msgstr "vietnameză"
 #. The language, as in: translate good morning to welsh
 msgid "Welsh"
 msgstr "galeză"
-
-msgid "Delete pinned copies too?"
-msgstr "Ștergeți și copiile fixate?"
-
-msgid "The image is too large"
-msgstr "Imaginea este prea mare"
-
-msgid "macOS did not take that"
-msgstr "macOS nu a acceptat asta"
-
-msgid "The file is too large. It may be up to {1} MB"
-msgstr "Fișierul este prea mare. Poate avea cel mult {1} MB"

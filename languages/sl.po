@@ -571,6 +571,30 @@ msgstr "ID odjemalca"
 msgid "Client Secret"
 msgstr "Skrivnost odjemalca"
 
+#. What to say when a picture could not be made the background.
+msgid "The image is too large"
+msgstr "Slika je prevelika"
+
+#. What to say when a picture could not be made the background.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "Shranjevanje v {1} ni uspelo"
+
+#. What to say when a picture could not be made the background.
+msgid "macOS did not take that"
+msgstr "macOS tega ni sprejel"
+
+#. What to say when a picture could not be made the background.
+#, fuzzy
+msgid "Your desktop did not take that"
+msgstr "Namizno okolje tega ni sprejelo"
+
+#. What to say when a picture could not be made the background.
+#, fuzzy
+msgid "The image is not there any more"
+msgstr "Slike ni več"
+
 #. What only a row of an extension does.
 #, fuzzy
 msgid "Could not copy it. Try again"
@@ -592,11 +616,6 @@ msgstr "Ene od teh datotek ni več"
 #, fuzzy
 msgid "{1} is not there any more"
 msgstr "{1} ne obstaja več"
-
-#. What only a row of an extension does.
-#, fuzzy
-msgid "The image is not there any more"
-msgstr "Slike ni več"
 
 #, fuzzy
 msgid "No app opens this link"
@@ -1251,12 +1270,6 @@ msgstr "V settings.txt ni bilo mogoče zapisati. Preverite datoteko v mapi {1}"
 #, fuzzy
 msgid "Could not write bindings.tsv. Check that file in {1}"
 msgstr "V bindings.tsv ni bilo mogoče zapisati. Preverite datoteko v mapi {1}"
-
-#. Write timers, habits, favorites and what is hidden, if they changed. What can't be written is tried again every half a minute, and told once: on the palette, or the next time it opens.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not save to {1}"
-msgstr "Shranjevanje v {1} ni uspelo"
 
 msgid "{1} minute ago"
 msgid_plural "{1} minutes ago"
@@ -2745,7 +2758,6 @@ msgstr "Vidite, kaj bi se spremenilo, preden se kaj spremeni. Drugi zaganjalnik 
 msgid "The file is empty"
 msgstr "Datoteka je prazna"
 
-#. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
 msgid "This is not a snippet or quicklink export"
 msgstr "To ni izvoz izrezkov ali hitrih povezav"
@@ -3297,9 +3309,21 @@ msgstr "Namesti"
 msgid "Remove {1} with its files, settings and secrets?"
 msgstr "Želite odstraniti {1} z datotekami, nastavitvami in zaupnimi podatki?"
 
+#. What to say when an extension could not be installed, and why when that is known.
 #, fuzzy
 msgid "Could not install the extension"
 msgstr "Razširitve ni bilo mogoče namestiti"
+
+#. What to say when an extension could not be installed, and why when that is known.
+msgid "The file is damaged"
+msgstr "Datoteka je poškodovana"
+
+#. What to say when an extension could not be installed, and why when that is known.
+#. {1} is a name or a text of the user’s, left as it is: head_of(name, 60u64)
+#. {2} is a name or a text of the user’s, left as it is: why
+#, fuzzy
+msgid "“{1}” failed: {2}"
+msgstr "»{1}« ni uspelo: {2}"
 
 #. Say how it went: its files are there, and what was set is `kept` or could not be saved.
 #. {1} is a name or a text of the user’s, left as it is: e.name
@@ -4217,13 +4241,6 @@ msgstr[3] "Tukaj je samo zadnjih {1} vrstic"
 #, fuzzy
 msgid "Could not read that image"
 msgstr "Slike ni bilo mogoče prebrati"
-
-#. Take what `run` printed, now that it has ended with `code`. Returns what to put on the clipboard, or `""`.
-#. {1} is a name or a text of the user’s, left as it is: name
-#. {2} is a name or a text of the user’s, left as it is: last
-#, fuzzy
-msgid "“{1}” failed: {2}"
-msgstr "»{1}« ni uspelo: {2}"
 
 #. Take what `run` printed, now that it has ended with `code`. Returns what to put on the clipboard, or `""`.
 #. {1} is a name or a text of the user’s, left as it is: name
@@ -5270,6 +5287,9 @@ msgstr "Kopije ostanejo v pomnilniku in se nikoli ne shranijo na disk."
 msgid "What is kept is saved encrypted, with its key where your passwords are. Choosing Nothing deletes it."
 msgstr "Kar se ohrani, je shranjeno šifrirano, ključ pa je tam, kjer so vaša gesla. Če izberete Nič, se izbriše."
 
+msgid "Delete pinned copies too?"
+msgstr "Želite izbrisati tudi pripete kopije?"
+
 #, fuzzy
 msgid "No apps"
 msgstr "Ni aplikacij"
@@ -6176,10 +6196,6 @@ msgstr "Mirovanje je preprečeno"
 msgid "Staying awake until {1}"
 msgstr "Mirovanje je preprečeno do {1}"
 
-#, fuzzy
-msgid "Your desktop did not take that"
-msgstr "Namizno okolje tega ni sprejelo"
-
 #. Take the colour that was chosen since the last turn. It goes into the clipboard history like any copy.
 #. {1} is a name or a text of the user’s, left as it is: text
 #, fuzzy
@@ -6423,6 +6439,10 @@ msgstr "{1} ni mogoče prebrati, zato ni nič uvoženo"
 #, fuzzy
 msgid "There is no home folder"
 msgstr "Domače mape ni"
+
+#. What is said of an export file that is above the limit.
+msgid "The file is too large. It may be up to {1} MB"
+msgstr "Datoteka je prevelika. Lahko ima največ {1} MB"
 
 #. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
@@ -8320,15 +8340,3 @@ msgstr "vietnamščina"
 #. The language, as in: translate good morning to welsh
 msgid "Welsh"
 msgstr "valižanščina"
-
-msgid "Delete pinned copies too?"
-msgstr "Želite izbrisati tudi pripete kopije?"
-
-msgid "The image is too large"
-msgstr "Slika je prevelika"
-
-msgid "macOS did not take that"
-msgstr "macOS tega ni sprejel"
-
-msgid "The file is too large. It may be up to {1} MB"
-msgstr "Datoteka je prevelika. Lahko ima največ {1} MB"

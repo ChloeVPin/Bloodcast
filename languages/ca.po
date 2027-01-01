@@ -545,6 +545,30 @@ msgstr "ID de client"
 msgid "Client Secret"
 msgstr "Secret de client"
 
+#. What to say when a picture could not be made the background.
+msgid "The image is too large"
+msgstr "La imatge és massa gran"
+
+#. What to say when a picture could not be made the background.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "No s’ha pogut desar a {1}"
+
+#. What to say when a picture could not be made the background.
+msgid "macOS did not take that"
+msgstr "macOS no ho ha acceptat"
+
+#. What to say when a picture could not be made the background.
+#, fuzzy
+msgid "Your desktop did not take that"
+msgstr "L’escriptori no ho ha acceptat"
+
+#. What to say when a picture could not be made the background.
+#, fuzzy
+msgid "The image is not there any more"
+msgstr "La imatge ja no hi és"
+
 #. What only a row of an extension does.
 #, fuzzy
 msgid "Could not copy it. Try again"
@@ -566,11 +590,6 @@ msgstr "Un d’aquests fitxers ja no hi és"
 #, fuzzy
 msgid "{1} is not there any more"
 msgstr "{1} ja no hi és"
-
-#. What only a row of an extension does.
-#, fuzzy
-msgid "The image is not there any more"
-msgstr "La imatge ja no hi és"
 
 #, fuzzy
 msgid "No app opens this link"
@@ -1218,12 +1237,6 @@ msgstr "No s’ha pogut escriure a settings.txt. Revisa el fitxer a {1}"
 #, fuzzy
 msgid "Could not write bindings.tsv. Check that file in {1}"
 msgstr "No s’ha pogut escriure a bindings.tsv. Revisa el fitxer a {1}"
-
-#. Write timers, habits, favorites and what is hidden, if they changed. What can't be written is tried again every half a minute, and told once: on the palette, or the next time it opens.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not save to {1}"
-msgstr "No s’ha pogut desar a {1}"
 
 msgid "{1} minute ago"
 msgid_plural "{1} minutes ago"
@@ -2678,7 +2691,6 @@ msgstr "Veus què canviaria abans que canviï res. L’altre llançador ho conse
 msgid "The file is empty"
 msgstr "El fitxer està buit"
 
-#. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
 msgid "This is not a snippet or quicklink export"
 msgstr "Això no és una exportació de fragments o quicklinks"
@@ -3230,9 +3242,21 @@ msgstr "Instal·la"
 msgid "Remove {1} with its files, settings and secrets?"
 msgstr "Vols treure {1} amb els seus fitxers, ajustos i secrets?"
 
+#. What to say when an extension could not be installed, and why when that is known.
 #, fuzzy
 msgid "Could not install the extension"
 msgstr "No s’ha pogut instal·lar l’extensió"
+
+#. What to say when an extension could not be installed, and why when that is known.
+msgid "The file is damaged"
+msgstr "El fitxer està malmès"
+
+#. What to say when an extension could not be installed, and why when that is known.
+#. {1} is a name or a text of the user’s, left as it is: head_of(name, 60u64)
+#. {2} is a name or a text of the user’s, left as it is: why
+#, fuzzy
+msgid "“{1}” failed: {2}"
+msgstr "“{1}” ha fallat: {2}"
 
 #. Say how it went: its files are there, and what was set is `kept` or could not be saved.
 #. {1} is a name or a text of the user’s, left as it is: e.name
@@ -4148,13 +4172,6 @@ msgstr[1] "Aquí només hi ha les últimes {1} línies"
 #, fuzzy
 msgid "Could not read that image"
 msgstr "No s’ha pogut llegir la imatge"
-
-#. Take what `run` printed, now that it has ended with `code`. Returns what to put on the clipboard, or `""`.
-#. {1} is a name or a text of the user’s, left as it is: name
-#. {2} is a name or a text of the user’s, left as it is: last
-#, fuzzy
-msgid "“{1}” failed: {2}"
-msgstr "“{1}” ha fallat: {2}"
 
 #. Take what `run` printed, now that it has ended with `code`. Returns what to put on the clipboard, or `""`.
 #. {1} is a name or a text of the user’s, left as it is: name
@@ -5187,6 +5204,9 @@ msgstr "Les còpies es queden a la memòria i no es desen mai al disc."
 msgid "What is kept is saved encrypted, with its key where your passwords are. Choosing Nothing deletes it."
 msgstr "El que es conserva es desa xifrat, amb la clau on tens les contrasenyes. Si tries Res, s’elimina."
 
+msgid "Delete pinned copies too?"
+msgstr "Vols eliminar també les còpies fixades?"
+
 #, fuzzy
 msgid "No apps"
 msgstr "Cap app"
@@ -6091,10 +6111,6 @@ msgstr "Sense repòs"
 msgid "Staying awake until {1}"
 msgstr "Sense repòs fins a les {1}"
 
-#, fuzzy
-msgid "Your desktop did not take that"
-msgstr "L’escriptori no ho ha acceptat"
-
 #. Take the colour that was chosen since the last turn. It goes into the clipboard history like any copy.
 #. {1} is a name or a text of the user’s, left as it is: text
 #, fuzzy
@@ -6336,6 +6352,10 @@ msgstr "No es pot llegir {1}, i per això no s’importa res"
 #, fuzzy
 msgid "There is no home folder"
 msgstr "No hi ha cap carpeta d’inici"
+
+#. What is said of an export file that is above the limit.
+msgid "The file is too large. It may be up to {1} MB"
+msgstr "El fitxer és massa gran. Pot ocupar fins a {1} MB"
 
 #. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
@@ -8227,15 +8247,3 @@ msgstr "vietnamita"
 #. The language, as in: translate good morning to welsh
 msgid "Welsh"
 msgstr "gal·lès"
-
-msgid "Delete pinned copies too?"
-msgstr "Vols eliminar també les còpies fixades?"
-
-msgid "The image is too large"
-msgstr "La imatge és massa gran"
-
-msgid "macOS did not take that"
-msgstr "macOS no ho ha acceptat"
-
-msgid "The file is too large. It may be up to {1} MB"
-msgstr "El fitxer és massa gran. Pot ocupar fins a {1} MB"

@@ -558,6 +558,30 @@ msgstr "Kliento ID"
 msgid "Client Secret"
 msgstr "Kliento paslaptis"
 
+#. What to say when a picture could not be made the background.
+msgid "The image is too large"
+msgstr "Paveikslėlis per didelis"
+
+#. What to say when a picture could not be made the background.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "Nepavyko įrašyti į {1}"
+
+#. What to say when a picture could not be made the background.
+msgid "macOS did not take that"
+msgstr "macOS to nepriėmė"
+
+#. What to say when a picture could not be made the background.
+#, fuzzy
+msgid "Your desktop did not take that"
+msgstr "Darbalaukio aplinka to nepriėmė"
+
+#. What to say when a picture could not be made the background.
+#, fuzzy
+msgid "The image is not there any more"
+msgstr "Šio paveikslėlio nebėra"
+
 #. What only a row of an extension does.
 #, fuzzy
 msgid "Could not copy it. Try again"
@@ -579,11 +603,6 @@ msgstr "Vieno iš šių failų nebėra"
 #, fuzzy
 msgid "{1} is not there any more"
 msgstr "„{1}“ nebėra"
-
-#. What only a row of an extension does.
-#, fuzzy
-msgid "The image is not there any more"
-msgstr "Šio paveikslėlio nebėra"
 
 #, fuzzy
 msgid "No app opens this link"
@@ -1234,12 +1253,6 @@ msgstr "Nepavyko įrašyti settings.txt. Patikrinkite šį failą aplanke {1}"
 #, fuzzy
 msgid "Could not write bindings.tsv. Check that file in {1}"
 msgstr "Nepavyko įrašyti bindings.tsv. Patikrinkite šį failą aplanke {1}"
-
-#. Write timers, habits, favorites and what is hidden, if they changed. What can't be written is tried again every half a minute, and told once: on the palette, or the next time it opens.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not save to {1}"
-msgstr "Nepavyko įrašyti į {1}"
 
 msgid "{1} minute ago"
 msgid_plural "{1} minutes ago"
@@ -2711,7 +2724,6 @@ msgstr "Pamatote, kas pasikeistų, prieš kam nors pasikeičiant. Kita paleidykl
 msgid "The file is empty"
 msgstr "Failas tuščias"
 
-#. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
 msgid "This is not a snippet or quicklink export"
 msgstr "Tai nėra eksportuoti fragmentai ar nuorodos"
@@ -3263,9 +3275,21 @@ msgstr "Įdiegti"
 msgid "Remove {1} with its files, settings and secrets?"
 msgstr "Pašalinti „{1}“ su failais, nuostatomis ir slaptais duomenimis?"
 
+#. What to say when an extension could not be installed, and why when that is known.
 #, fuzzy
 msgid "Could not install the extension"
 msgstr "Nepavyko įdiegti plėtinio"
+
+#. What to say when an extension could not be installed, and why when that is known.
+msgid "The file is damaged"
+msgstr "Failas sugadintas"
+
+#. What to say when an extension could not be installed, and why when that is known.
+#. {1} is a name or a text of the user’s, left as it is: head_of(name, 60u64)
+#. {2} is a name or a text of the user’s, left as it is: why
+#, fuzzy
+msgid "“{1}” failed: {2}"
+msgstr "„{1}“ nepavyko: {2}"
 
 #. Say how it went: its files are there, and what was set is `kept` or could not be saved.
 #. {1} is a name or a text of the user’s, left as it is: e.name
@@ -4182,13 +4206,6 @@ msgstr[2] "Čia tik paskutinės {1} eilučių"
 #, fuzzy
 msgid "Could not read that image"
 msgstr "Nepavyko nuskaityti šio paveikslėlio"
-
-#. Take what `run` printed, now that it has ended with `code`. Returns what to put on the clipboard, or `""`.
-#. {1} is a name or a text of the user’s, left as it is: name
-#. {2} is a name or a text of the user’s, left as it is: last
-#, fuzzy
-msgid "“{1}” failed: {2}"
-msgstr "„{1}“ nepavyko: {2}"
 
 #. Take what `run` printed, now that it has ended with `code`. Returns what to put on the clipboard, or `""`.
 #. {1} is a name or a text of the user’s, left as it is: name
@@ -5228,6 +5245,9 @@ msgstr "Kopijos laikomos atmintyje ir niekada neįrašomos į diską."
 msgid "What is kept is saved encrypted, with its key where your passwords are. Choosing Nothing deletes it."
 msgstr "Tai, kas saugoma, įrašoma užšifruota, o raktas yra ten, kur jūsų slaptažodžiai. Pasirinkus „Nieko“, tai ištrinama."
 
+msgid "Delete pinned copies too?"
+msgstr "Ištrinti ir prisegtas kopijas?"
+
 #, fuzzy
 msgid "No apps"
 msgstr "Programų nėra"
@@ -6135,10 +6155,6 @@ msgstr "Neužmigs"
 msgid "Staying awake until {1}"
 msgstr "Neužmigs iki {1}"
 
-#, fuzzy
-msgid "Your desktop did not take that"
-msgstr "Darbalaukio aplinka to nepriėmė"
-
 #. Take the colour that was chosen since the last turn. It goes into the clipboard history like any copy.
 #. {1} is a name or a text of the user’s, left as it is: text
 #, fuzzy
@@ -6381,6 +6397,10 @@ msgstr "Nepavyksta perskaityti {1}, todėl niekas neimportuota"
 #, fuzzy
 msgid "There is no home folder"
 msgstr "Namų aplanko nėra"
+
+#. What is said of an export file that is above the limit.
+msgid "The file is too large. It may be up to {1} MB"
+msgstr "Failas per didelis. Jis gali būti iki {1} MB"
 
 #. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
@@ -8275,15 +8295,3 @@ msgstr "vietnamiečių"
 #. The language, as in: translate good morning to welsh
 msgid "Welsh"
 msgstr "valų"
-
-msgid "Delete pinned copies too?"
-msgstr "Ištrinti ir prisegtas kopijas?"
-
-msgid "The image is too large"
-msgstr "Paveikslėlis per didelis"
-
-msgid "macOS did not take that"
-msgstr "macOS to nepriėmė"
-
-msgid "The file is too large. It may be up to {1} MB"
-msgstr "Failas per didelis. Jis gali būti iki {1} MB"

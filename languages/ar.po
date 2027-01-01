@@ -597,6 +597,30 @@ msgstr "معرّف العميل"
 msgid "Client Secret"
 msgstr "سر العميل"
 
+#. What to say when a picture could not be made the background.
+msgid "The image is too large"
+msgstr "الصورة كبيرة جدًا"
+
+#. What to say when a picture could not be made the background.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "تعذّر الحفظ في ‎{1}‎"
+
+#. What to say when a picture could not be made the background.
+msgid "macOS did not take that"
+msgstr "لم يقبل macOS ذلك"
+
+#. What to say when a picture could not be made the background.
+#, fuzzy
+msgid "Your desktop did not take that"
+msgstr "لم تقبل بيئة سطح المكتب ذلك"
+
+#. What to say when a picture could not be made the background.
+#, fuzzy
+msgid "The image is not there any more"
+msgstr "لم تعد الصورة موجودة"
+
 #. What only a row of an extension does.
 #, fuzzy
 msgid "Could not copy it. Try again"
@@ -618,11 +642,6 @@ msgstr "أحد هذه الملفات لم يعد موجودًا"
 #, fuzzy
 msgid "{1} is not there any more"
 msgstr "لم يعد {1} موجودًا"
-
-#. What only a row of an extension does.
-#, fuzzy
-msgid "The image is not there any more"
-msgstr "لم تعد الصورة موجودة"
 
 #, fuzzy
 msgid "No app opens this link"
@@ -1282,12 +1301,6 @@ msgstr "تعذّرت الكتابة في settings.txt. تحقق من هذا ال
 #, fuzzy
 msgid "Could not write bindings.tsv. Check that file in {1}"
 msgstr "تعذّرت الكتابة في bindings.tsv. تحقق من هذا الملف في ‎{1}‎"
-
-#. Write timers, habits, favorites and what is hidden, if they changed. What can't be written is tried again every half a minute, and told once: on the palette, or the next time it opens.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not save to {1}"
-msgstr "تعذّر الحفظ في ‎{1}‎"
 
 msgid "{1} minute ago"
 msgid_plural "{1} minutes ago"
@@ -2812,7 +2825,6 @@ msgstr "سترى ما سيتغير قبل أن يتغير أي شيء. ويحت�
 msgid "The file is empty"
 msgstr "الملف فارغ"
 
-#. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
 msgid "This is not a snippet or quicklink export"
 msgstr "هذا ليس ملف مقتطفات أو روابط سريعة مصدّرًا"
@@ -3364,9 +3376,21 @@ msgstr "تثبيت"
 msgid "Remove {1} with its files, settings and secrets?"
 msgstr "هل تريد إزالة {1} مع ملفاتها وإعداداتها وأسرارها؟"
 
+#. What to say when an extension could not be installed, and why when that is known.
 #, fuzzy
 msgid "Could not install the extension"
 msgstr "تعذّر تثبيت الإضافة"
+
+#. What to say when an extension could not be installed, and why when that is known.
+msgid "The file is damaged"
+msgstr "الملف تالف"
+
+#. What to say when an extension could not be installed, and why when that is known.
+#. {1} is a name or a text of the user’s, left as it is: head_of(name, 60u64)
+#. {2} is a name or a text of the user’s, left as it is: why
+#, fuzzy
+msgid "“{1}” failed: {2}"
+msgstr "فشل «{1}»: {2}"
 
 #. Say how it went: its files are there, and what was set is `kept` or could not be saved.
 #. {1} is a name or a text of the user’s, left as it is: e.name
@@ -4286,13 +4310,6 @@ msgstr[5] "آخر {1} سطر فقط معروضة هنا"
 #, fuzzy
 msgid "Could not read that image"
 msgstr "تعذّرت قراءة هذه الصورة"
-
-#. Take what `run` printed, now that it has ended with `code`. Returns what to put on the clipboard, or `""`.
-#. {1} is a name or a text of the user’s, left as it is: name
-#. {2} is a name or a text of the user’s, left as it is: last
-#, fuzzy
-msgid "“{1}” failed: {2}"
-msgstr "فشل «{1}»: {2}"
 
 #. Take what `run` printed, now that it has ended with `code`. Returns what to put on the clipboard, or `""`.
 #. {1} is a name or a text of the user’s, left as it is: name
@@ -5353,6 +5370,9 @@ msgstr "تبقى النسخ في الذاكرة ولا تُحفظ على الق�
 msgid "What is kept is saved encrypted, with its key where your passwords are. Choosing Nothing deletes it."
 msgstr "يُحفظ ما تحتفظ به مشفّرًا، ومفتاحه حيث توجد كلمات مرورك. اختيار «لا شيء» يحذفه."
 
+msgid "Delete pinned copies too?"
+msgstr "هل تريد حذف النسخ المثبّتة أيضًا؟"
+
 #, fuzzy
 msgid "No apps"
 msgstr "لا توجد تطبيقات"
@@ -6261,10 +6281,6 @@ msgstr "منع الإسبات مفعّل"
 msgid "Staying awake until {1}"
 msgstr "منع الإسبات مفعّل حتى {1}"
 
-#, fuzzy
-msgid "Your desktop did not take that"
-msgstr "لم تقبل بيئة سطح المكتب ذلك"
-
 #. Take the colour that was chosen since the last turn. It goes into the clipboard history like any copy.
 #. {1} is a name or a text of the user’s, left as it is: text
 #, fuzzy
@@ -6510,6 +6526,10 @@ msgstr "تعذّرت قراءة {1}، لذلك لم يُستورد شيء"
 #, fuzzy
 msgid "There is no home folder"
 msgstr "لا يوجد مجلد رئيسي"
+
+#. What is said of an export file that is above the limit.
+msgid "The file is too large. It may be up to {1} MB"
+msgstr "الملف كبير جدًا. يمكن أن يكون حتى ‎{1} MB‎"
 
 #. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
@@ -8414,15 +8434,3 @@ msgstr "الفيتنامية"
 #. The language, as in: translate good morning to welsh
 msgid "Welsh"
 msgstr "الويلزية"
-
-msgid "Delete pinned copies too?"
-msgstr "هل تريد حذف النسخ المثبّتة أيضًا؟"
-
-msgid "The image is too large"
-msgstr "الصورة كبيرة جدًا"
-
-msgid "macOS did not take that"
-msgstr "لم يقبل macOS ذلك"
-
-msgid "The file is too large. It may be up to {1} MB"
-msgstr "الملف كبير جدًا. يمكن أن يكون حتى ‎{1} MB‎"

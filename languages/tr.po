@@ -545,6 +545,30 @@ msgstr "İstemci kimliği"
 msgid "Client Secret"
 msgstr "İstemci gizli anahtarı"
 
+#. What to say when a picture could not be made the background.
+msgid "The image is too large"
+msgstr "Resim çok büyük"
+
+#. What to say when a picture could not be made the background.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "{1} klasörüne kaydedilemedi"
+
+#. What to say when a picture could not be made the background.
+msgid "macOS did not take that"
+msgstr "macOS bunu kabul etmedi"
+
+#. What to say when a picture could not be made the background.
+#, fuzzy
+msgid "Your desktop did not take that"
+msgstr "Masaüstü ortamınız bunu kabul etmedi"
+
+#. What to say when a picture could not be made the background.
+#, fuzzy
+msgid "The image is not there any more"
+msgstr "Resim artık yerinde değil"
+
 #. What only a row of an extension does.
 #, fuzzy
 msgid "Could not copy it. Try again"
@@ -566,11 +590,6 @@ msgstr "Bu dosyalardan biri artık yerinde değil"
 #, fuzzy
 msgid "{1} is not there any more"
 msgstr "{1} artık yerinde değil"
-
-#. What only a row of an extension does.
-#, fuzzy
-msgid "The image is not there any more"
-msgstr "Resim artık yerinde değil"
 
 #, fuzzy
 msgid "No app opens this link"
@@ -1218,12 +1237,6 @@ msgstr "settings.txt dosyasına yazılamadı. {1} klasöründeki dosyayı denetl
 #, fuzzy
 msgid "Could not write bindings.tsv. Check that file in {1}"
 msgstr "bindings.tsv dosyasına yazılamadı. {1} klasöründeki dosyayı denetleyin"
-
-#. Write timers, habits, favorites and what is hidden, if they changed. What can't be written is tried again every half a minute, and told once: on the palette, or the next time it opens.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not save to {1}"
-msgstr "{1} klasörüne kaydedilemedi"
 
 msgid "{1} minute ago"
 msgid_plural "{1} minutes ago"
@@ -2678,7 +2691,6 @@ msgstr "Bir şey değişmeden önce neyin değişeceğini görürsünüz. Diğer
 msgid "The file is empty"
 msgstr "Dosya boş"
 
-#. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
 msgid "This is not a snippet or quicklink export"
 msgstr "Bu, dışa aktarılmış bir hazır metin veya hızlı bağlantı dosyası değil"
@@ -3230,9 +3242,21 @@ msgstr "Yükle"
 msgid "Remove {1} with its files, settings and secrets?"
 msgstr "{1} dosyaları, ayarları ve gizli bilgileriyle birlikte kaldırılsın mı?"
 
+#. What to say when an extension could not be installed, and why when that is known.
 #, fuzzy
 msgid "Could not install the extension"
 msgstr "Eklenti yüklenemedi"
+
+#. What to say when an extension could not be installed, and why when that is known.
+msgid "The file is damaged"
+msgstr "Dosya hasarlı"
+
+#. What to say when an extension could not be installed, and why when that is known.
+#. {1} is a name or a text of the user’s, left as it is: head_of(name, 60u64)
+#. {2} is a name or a text of the user’s, left as it is: why
+#, fuzzy
+msgid "“{1}” failed: {2}"
+msgstr "“{1}” başarısız oldu: {2}"
 
 #. Say how it went: its files are there, and what was set is `kept` or could not be saved.
 #. {1} is a name or a text of the user’s, left as it is: e.name
@@ -4148,13 +4172,6 @@ msgstr[1] "Burada yalnızca son {1} satır var"
 #, fuzzy
 msgid "Could not read that image"
 msgstr "Bu resim okunamadı"
-
-#. Take what `run` printed, now that it has ended with `code`. Returns what to put on the clipboard, or `""`.
-#. {1} is a name or a text of the user’s, left as it is: name
-#. {2} is a name or a text of the user’s, left as it is: last
-#, fuzzy
-msgid "“{1}” failed: {2}"
-msgstr "“{1}” başarısız oldu: {2}"
 
 #. Take what `run` printed, now that it has ended with `code`. Returns what to put on the clipboard, or `""`.
 #. {1} is a name or a text of the user’s, left as it is: name
@@ -5187,6 +5204,9 @@ msgstr "Kopyalar bellekte kalır, diske hiçbir zaman kaydedilmez."
 msgid "What is kept is saved encrypted, with its key where your passwords are. Choosing Nothing deletes it."
 msgstr "Saklananlar şifrelenerek kaydedilir, anahtarı da parolalarınızın olduğu yerdedir. Hiçbiri seçilirse silinir."
 
+msgid "Delete pinned copies too?"
+msgstr "Sabitlenen kopyalar da silinsin mi?"
+
 #, fuzzy
 msgid "No apps"
 msgstr "Uygulama yok"
@@ -6091,10 +6111,6 @@ msgstr "Uyanık tutuluyor"
 msgid "Staying awake until {1}"
 msgstr "{1} saatine kadar uyanık tutuluyor"
 
-#, fuzzy
-msgid "Your desktop did not take that"
-msgstr "Masaüstü ortamınız bunu kabul etmedi"
-
 #. Take the colour that was chosen since the last turn. It goes into the clipboard history like any copy.
 #. {1} is a name or a text of the user’s, left as it is: text
 #, fuzzy
@@ -6336,6 +6352,10 @@ msgstr "{1} okunamıyor, bu yüzden hiçbir şey içe aktarılmadı"
 #, fuzzy
 msgid "There is no home folder"
 msgstr "Ana klasör yok"
+
+#. What is said of an export file that is above the limit.
+msgid "The file is too large. It may be up to {1} MB"
+msgstr "Dosya çok büyük. En fazla {1} MB olabilir"
 
 #. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
@@ -8228,15 +8248,3 @@ msgstr "Vietnamca"
 #. The language, as in: translate good morning to welsh
 msgid "Welsh"
 msgstr "Galce"
-
-msgid "Delete pinned copies too?"
-msgstr "Sabitlenen kopyalar da silinsin mi?"
-
-msgid "The image is too large"
-msgstr "Resim çok büyük"
-
-msgid "macOS did not take that"
-msgstr "macOS bunu kabul etmedi"
-
-msgid "The file is too large. It may be up to {1} MB"
-msgstr "Dosya çok büyük. En fazla {1} MB olabilir"

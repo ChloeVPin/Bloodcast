@@ -546,6 +546,30 @@ msgstr "Klient-ID"
 msgid "Client Secret"
 msgstr "Klienthemmelighet"
 
+#. What to say when a picture could not be made the background.
+msgid "The image is too large"
+msgstr "Bildet er for stort"
+
+#. What to say when a picture could not be made the background.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "Kunne ikke lagre i {1}"
+
+#. What to say when a picture could not be made the background.
+msgid "macOS did not take that"
+msgstr "macOS godtok det ikke"
+
+#. What to say when a picture could not be made the background.
+#, fuzzy
+msgid "Your desktop did not take that"
+msgstr "Skrivebordsmiljøet godtok det ikke"
+
+#. What to say when a picture could not be made the background.
+#, fuzzy
+msgid "The image is not there any more"
+msgstr "Bildet finnes ikke lenger"
+
 #. What only a row of an extension does.
 #, fuzzy
 msgid "Could not copy it. Try again"
@@ -567,11 +591,6 @@ msgstr "En av disse filene finnes ikke lenger"
 #, fuzzy
 msgid "{1} is not there any more"
 msgstr "{1} finnes ikke lenger"
-
-#. What only a row of an extension does.
-#, fuzzy
-msgid "The image is not there any more"
-msgstr "Bildet finnes ikke lenger"
 
 #, fuzzy
 msgid "No app opens this link"
@@ -1219,12 +1238,6 @@ msgstr "Kunne ikke skrive til settings.txt. Sjekk filen i {1}"
 #, fuzzy
 msgid "Could not write bindings.tsv. Check that file in {1}"
 msgstr "Kunne ikke skrive til bindings.tsv. Sjekk filen i {1}"
-
-#. Write timers, habits, favorites and what is hidden, if they changed. What can't be written is tried again every half a minute, and told once: on the palette, or the next time it opens.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not save to {1}"
-msgstr "Kunne ikke lagre i {1}"
 
 msgid "{1} minute ago"
 msgid_plural "{1} minutes ago"
@@ -2681,7 +2694,6 @@ msgstr "Du ser hva som ville blitt endret, før noe endres. Det andre programmet
 msgid "The file is empty"
 msgstr "Filen er tom"
 
-#. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
 msgid "This is not a snippet or quicklink export"
 msgstr "Dette er ikke en eksport av tekstsnutter eller hurtiglenker"
@@ -3233,9 +3245,21 @@ msgstr "Installer"
 msgid "Remove {1} with its files, settings and secrets?"
 msgstr "Fjerne {1} med filer, innstillinger og hemmeligheter?"
 
+#. What to say when an extension could not be installed, and why when that is known.
 #, fuzzy
 msgid "Could not install the extension"
 msgstr "Kunne ikke installere utvidelsen"
+
+#. What to say when an extension could not be installed, and why when that is known.
+msgid "The file is damaged"
+msgstr "Filen er skadet"
+
+#. What to say when an extension could not be installed, and why when that is known.
+#. {1} is a name or a text of the user’s, left as it is: head_of(name, 60u64)
+#. {2} is a name or a text of the user’s, left as it is: why
+#, fuzzy
+msgid "“{1}” failed: {2}"
+msgstr "«{1}» mislyktes: {2}"
 
 #. Say how it went: its files are there, and what was set is `kept` or could not be saved.
 #. {1} is a name or a text of the user’s, left as it is: e.name
@@ -4151,13 +4175,6 @@ msgstr[1] "Bare de siste {1} linjene vises her"
 #, fuzzy
 msgid "Could not read that image"
 msgstr "Kunne ikke lese bildet"
-
-#. Take what `run` printed, now that it has ended with `code`. Returns what to put on the clipboard, or `""`.
-#. {1} is a name or a text of the user’s, left as it is: name
-#. {2} is a name or a text of the user’s, left as it is: last
-#, fuzzy
-msgid "“{1}” failed: {2}"
-msgstr "«{1}» mislyktes: {2}"
 
 #. Take what `run` printed, now that it has ended with `code`. Returns what to put on the clipboard, or `""`.
 #. {1} is a name or a text of the user’s, left as it is: name
@@ -5190,6 +5207,9 @@ msgstr "Utklipp ligger i minnet og lagres aldri på disk."
 msgid "What is kept is saved encrypted, with its key where your passwords are. Choosing Nothing deletes it."
 msgstr "Det som beholdes, lagres kryptert, med nøkkelen der passordene dine er. Velger du Ingenting, slettes det."
 
+msgid "Delete pinned copies too?"
+msgstr "Vil du slette festede utklipp også?"
+
 #, fuzzy
 msgid "No apps"
 msgstr "Ingen apper"
@@ -6094,10 +6114,6 @@ msgstr "Holdes våken"
 msgid "Staying awake until {1}"
 msgstr "Holdes våken til {1}"
 
-#, fuzzy
-msgid "Your desktop did not take that"
-msgstr "Skrivebordsmiljøet godtok det ikke"
-
 #. Take the colour that was chosen since the last turn. It goes into the clipboard history like any copy.
 #. {1} is a name or a text of the user’s, left as it is: text
 #, fuzzy
@@ -6339,6 +6355,10 @@ msgstr "{1} kan ikke leses, så ingenting er importert"
 #, fuzzy
 msgid "There is no home folder"
 msgstr "Det finnes ingen hjemmemappe"
+
+#. What is said of an export file that is above the limit.
+msgid "The file is too large. It may be up to {1} MB"
+msgstr "Filen er for stor. Den kan være opptil {1} MB"
 
 #. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
@@ -8230,15 +8250,3 @@ msgstr "vietnamesisk"
 #. The language, as in: translate good morning to welsh
 msgid "Welsh"
 msgstr "walisisk"
-
-msgid "Delete pinned copies too?"
-msgstr "Vil du slette festede utklipp også?"
-
-msgid "The image is too large"
-msgstr "Bildet er for stort"
-
-msgid "macOS did not take that"
-msgstr "macOS godtok det ikke"
-
-msgid "The file is too large. It may be up to {1} MB"
-msgstr "Filen er for stor. Den kan være opptil {1} MB"

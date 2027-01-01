@@ -532,6 +532,30 @@ msgstr "ID Klien"
 msgid "Client Secret"
 msgstr "Rahasia Klien"
 
+#. What to say when a picture could not be made the background.
+msgid "The image is too large"
+msgstr "Gambar terlalu besar"
+
+#. What to say when a picture could not be made the background.
+#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
+#, fuzzy
+msgid "Could not save to {1}"
+msgstr "Tidak bisa menyimpan ke {1}"
+
+#. What to say when a picture could not be made the background.
+msgid "macOS did not take that"
+msgstr "macOS tidak menerimanya"
+
+#. What to say when a picture could not be made the background.
+#, fuzzy
+msgid "Your desktop did not take that"
+msgstr "Desktop Anda tidak menerimanya"
+
+#. What to say when a picture could not be made the background.
+#, fuzzy
+msgid "The image is not there any more"
+msgstr "Gambar ini sudah tidak ada"
+
 #. What only a row of an extension does.
 #, fuzzy
 msgid "Could not copy it. Try again"
@@ -553,11 +577,6 @@ msgstr "Salah satu file ini sudah tidak ada"
 #, fuzzy
 msgid "{1} is not there any more"
 msgstr "{1} sudah tidak ada"
-
-#. What only a row of an extension does.
-#, fuzzy
-msgid "The image is not there any more"
-msgstr "Gambar ini sudah tidak ada"
 
 #, fuzzy
 msgid "No app opens this link"
@@ -1202,12 +1221,6 @@ msgstr "Tidak bisa menulis settings.txt. Periksa file itu di {1}"
 #, fuzzy
 msgid "Could not write bindings.tsv. Check that file in {1}"
 msgstr "Tidak bisa menulis bindings.tsv. Periksa file itu di {1}"
-
-#. Write timers, habits, favorites and what is hidden, if they changed. What can't be written is tried again every half a minute, and told once: on the palette, or the next time it opens.
-#. {1} is a name or a text of the user’s, left as it is: own_folder(s)
-#, fuzzy
-msgid "Could not save to {1}"
-msgstr "Tidak bisa menyimpan ke {1}"
 
 msgid "{1} minute ago"
 msgid_plural "{1} minutes ago"
@@ -2645,7 +2658,6 @@ msgstr "Anda melihat apa yang akan berubah sebelum ada yang berubah. Peluncur la
 msgid "The file is empty"
 msgstr "File ini kosong"
 
-#. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
 msgid "This is not a snippet or quicklink export"
 msgstr "Ini bukan ekspor snippet atau quicklink"
@@ -3197,9 +3209,21 @@ msgstr "Pasang"
 msgid "Remove {1} with its files, settings and secrets?"
 msgstr "Hapus {1} beserta berkas, pengaturan, dan data rahasianya?"
 
+#. What to say when an extension could not be installed, and why when that is known.
 #, fuzzy
 msgid "Could not install the extension"
 msgstr "Ekstensi gagal dipasang"
+
+#. What to say when an extension could not be installed, and why when that is known.
+msgid "The file is damaged"
+msgstr "File rusak"
+
+#. What to say when an extension could not be installed, and why when that is known.
+#. {1} is a name or a text of the user’s, left as it is: head_of(name, 60u64)
+#. {2} is a name or a text of the user’s, left as it is: why
+#, fuzzy
+msgid "“{1}” failed: {2}"
+msgstr "“{1}” gagal: {2}"
 
 #. Say how it went: its files are there, and what was set is `kept` or could not be saved.
 #. {1} is a name or a text of the user’s, left as it is: e.name
@@ -4114,13 +4138,6 @@ msgstr[0] "Hanya {1} baris terakhir yang ada di sini"
 #, fuzzy
 msgid "Could not read that image"
 msgstr "Tidak bisa membaca gambar itu"
-
-#. Take what `run` printed, now that it has ended with `code`. Returns what to put on the clipboard, or `""`.
-#. {1} is a name or a text of the user’s, left as it is: name
-#. {2} is a name or a text of the user’s, left as it is: last
-#, fuzzy
-msgid "“{1}” failed: {2}"
-msgstr "“{1}” gagal: {2}"
 
 #. Take what `run` printed, now that it has ended with `code`. Returns what to put on the clipboard, or `""`.
 #. {1} is a name or a text of the user’s, left as it is: name
@@ -5146,6 +5163,9 @@ msgstr "Salinan tetap di memori dan tidak pernah disimpan ke disk."
 msgid "What is kept is saved encrypted, with its key where your passwords are. Choosing Nothing deletes it."
 msgstr "Yang disimpan dienkripsi, dengan kunci di tempat kata sandi Anda. Memilih Tidak ada akan menghapusnya."
 
+msgid "Delete pinned copies too?"
+msgstr "Hapus juga salinan yang disematkan?"
+
 #, fuzzy
 msgid "No apps"
 msgstr "Tidak ada app"
@@ -6049,10 +6069,6 @@ msgstr "Tidak akan tidur"
 msgid "Staying awake until {1}"
 msgstr "Tidak akan tidur sampai {1}"
 
-#, fuzzy
-msgid "Your desktop did not take that"
-msgstr "Desktop Anda tidak menerimanya"
-
 #. Take the colour that was chosen since the last turn. It goes into the clipboard history like any copy.
 #. {1} is a name or a text of the user’s, left as it is: text
 #, fuzzy
@@ -6293,6 +6309,10 @@ msgstr "{1} tidak bisa dibaca, jadi tidak ada yang diimpor"
 #, fuzzy
 msgid "There is no home folder"
 msgstr "Tidak ada folder utama"
+
+#. What is said of an export file that is above the limit.
+msgid "The file is too large. It may be up to {1} MB"
+msgstr "File terlalu besar. Ukurannya paling banyak {1} MB"
 
 #. Read what the user chose and show what would happen. Nothing is written.
 #, fuzzy
@@ -8185,15 +8205,3 @@ msgstr "Vietnam"
 #, fuzzy
 msgid "Welsh"
 msgstr "Wales"
-
-msgid "Delete pinned copies too?"
-msgstr "Hapus juga salinan yang disematkan?"
-
-msgid "The image is too large"
-msgstr "Gambar terlalu besar"
-
-msgid "macOS did not take that"
-msgstr "macOS tidak menerimanya"
-
-msgid "The file is too large. It may be up to {1} MB"
-msgstr "File terlalu besar. Ukurannya paling banyak {1} MB"
