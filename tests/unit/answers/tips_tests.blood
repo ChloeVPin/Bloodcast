@@ -34,3 +34,7 @@ test "sums of money keep their sign, and are copied without commas" {
     assert (answer("$1,000,000 * 5%", Moment {}) ?? Answer { text: "" }).copy == "$50000"
     for q in ["$5", "$$HOME", "100 usd to eur", "$5 + €3", "$100"] { assert bill(q) == "none" }
 }
+
+test "a number between people splits without the word split" {
+    assert bill("100 between 3 people") == "33.33 each" && bill("150 between 3 people") == "50 each"
+}
