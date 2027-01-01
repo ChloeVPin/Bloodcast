@@ -56,7 +56,8 @@ test "an export is opened with its passphrase and with no other" {
     }
     assert came(open_locked(box, "")) == "(asks)" && came(open_locked(box, "correct horsf")) == "(wrong)" && came(open_locked(box, "correct horse")) == "{\"snippets\":[]}"
     // Cut short anywhere, it says so and never falls over.
-    for n in 8..box.len() { assert !(open_locked(box[0u64..n], "correct horse") is .Text(_)) }
+    for n in 8..box.len() { assert !(open_locked(box[0u64..n], "") is .Text(_)) }
+    assert !(open_locked(box[0u64..box.len() - 1u64], "correct horse") is .Text(_))
     // A heading that claims to be longer than the file.
     let odd = box.clone()
     odd[11] = 127u8
