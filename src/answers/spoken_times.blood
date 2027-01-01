@@ -6,7 +6,8 @@ priv fn counted_words(code: str) -> str {
     let (ones, tens) = match code {
         "de" => ("null eins,ein,eine,einen,einem,einer zwei,zwo drei vier fünf sechs sieben acht neun zehn elf zwölf dreizehn vierzehn fünfzehn sechzehn siebzehn achtzehn neunzehn", "zwanzig dreißig vierzig fünfzig sechzig siebzig achtzig neunzig")
         "fr" => ("zéro un,une deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize dix-sept dix-huit dix-neuf", "vingt trente quarante cinquante soixante soixante quatre-vingt quatre-vingt")
-        "it" | "pt" | "nl" | "ja" => ("", "")
+        "it" => ("zero uno,un,una due tre quattro cinque sei sette otto nove dieci undici dodici tredici quattordici quindici sedici diciassette diciotto diciannove", "venti trenta quaranta cinquanta sessanta settanta ottanta novanta")
+        "pt" | "nl" | "ja" => ("", "")
         _ => ("cero uno,un,una dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciséis diecisiete dieciocho diecinueve", "veinte treinta cuarenta cincuenta sesenta setenta ochenta noventa")
     }
     if ones.len() == 0u64 { return "" }
@@ -23,6 +24,11 @@ priv fn counted_words(code: str) -> str {
             let swiss = if base.len() == 0u64 { "" } else if i == 0u64 { base.clone() } else if i == 1u64 { "$base et $one, $base-un, $base et une, $base-une" } else { "$base-$one" }
             let plain = if more == "zéro" { if t == 6u64 { "quatre-vingts, quatre-vingt" } else { ten } } else if i == 1u64 && more == "un" { "$ten et un, $ten-un, $ten et une, $ten-une" } else if t < 6u64 && (i == 1u64) { "$ten et $more, $ten-$more" } else { "$ten-$more" }
             if swiss.len() > 0u64 { "$plain, $swiss" } else { plain }
+        } else if code == "it" {
+            if i == 0u64 { ten.clone() } else {
+                let cut = if ten.ends_with("i") { without_end(ten, "i") } else { without_end(ten, "a") }
+                if i == 1u64 { "${cut}uno" } else if i == 3u64 { "${ten}tré" } else if i == 8u64 { "${cut}otto" } else { "$ten$one" }
+            }
         } else if i == 0u64 { ten } else if t == 0u64 { if i == 1u64 { "veintiuno, veintiun, veintiuna, veinte y uno, veinte y una" } else { "veinti$one, veinti${without_end(one, "o")}, $ten y $one" } } else if i == 1u64 { "$ten y uno, $ten y un, $ten y una" } else { "$ten y $one, $ten y ${without_end(one, "o")}" }
         out.push("${(t + 2u64) * 10u64 + i} = $said\n")
     } }
@@ -30,16 +36,21 @@ priv fn counted_words(code: str) -> str {
     out.push("100 = ${match code {
         "de" => "hundert, einhundert"
         "fr" => "cent, cents"
+        "it" => "cento"
         _ => "cien, ciento"
     }}\n")
     if code == "es" { for (i, stem) in [(2u64, "dosc"), (3u64, "tresc"), (4u64, "cuatroc"), (5u64, "quin"), (6u64, "seisc"), (7u64, "setec"), (8u64, "ochoc"), (9u64, "novec")] { out.push("${i}00 = ${stem}ientos, ${stem}ientas\n") } }
     out.push("1000 = ${match code {
         "de" => "tausend, eintausend"
         "fr" => "mille"
+        "it" => "mille"
         _ => "mil"
     }}\n")
     out.push("[ordinals]\n")
-    if code != "de" { return "${out}1 = ${if code == "fr" { "premier" } else { "primero, primer" }}\n" }
+    if code != "de" {
+        if code == "it" { return "${out}1 = primo\n" }
+        return "${out}1 = ${if code == "fr" { "premier" } else { "primero, primer" }}\n"
+    }
     for i in 1..32u64 {
         let stem = match i {
             1u64 => "erst"
