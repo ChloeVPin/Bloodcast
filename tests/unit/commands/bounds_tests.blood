@@ -158,6 +158,28 @@ test "what the system starts by itself is not written" {
     assert never_offered("oak", "folder ~/Library/LaunchAgents write") && !never_offered("oak", "folder ~/Library/LaunchAgents") && never_offered("oak", "folder /etc write") && !never_offered("oak", "folder {vault} write")
 }
 
+test "a key that could not be kept as a secret yet stays where it was typed" {
+    provide { std.sys.MemFs } {
+        let s = State { own_dir: "/home/tester/own" }
+        let folder = "${s.own_dir}/extensions/oak"
+        let about = "name Oak\nneeds internet api.oak.example\nsetting key Key\nkind secret\ncommand a A\n"
+        let _ = try std.sys.Fs.make_dir_all(folder)
+        let _ = try std.sys.write_text("$folder/about.txt", about)
+        let _ = try std.sys.write_text("$folder/settings.txt", "key K\n")
+        let _ = try std.sys.write_text("${s.own_dir}/extension-update.txt", "oak\n${about.replace("kind secret", "kind text")}")
+        // A file where the folder of the secrets should be.
+        let _ = try std.sys.write_text("${s.own_dir}/secrets", "")
+        s.extensions = [oak_of(about)]
+        settle_left(mut s)
+        hide_typed(s)
+        assert s.extensions.len() == 0u64 && load_text("$folder/settings.txt") == "key K\n"
+        let _ = try std.sys.Fs.remove("${s.own_dir}/secrets")
+        s.extensions = [oak_of(about)]
+        settle_left(mut s)
+        assert load_text("$folder/settings.txt") == "" && load_text("${s.own_dir}/secrets/oak.txt") == "key K\n"
+    }
+}
+
 test "a key that an older Bloodcast left readable after an update is taken out at the next start" {
     provide { std.sys.MemFs } {
         let folder = "/home/tester/own/extensions/oak"

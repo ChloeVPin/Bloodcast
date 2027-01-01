@@ -599,7 +599,7 @@ fn settle_left(mut s: State) needs { std.sys.Fs } {
 
 /// Take out of the open files of settings what is a secret by now: an update that an older Bloodcast made left it there.
 fn hide_typed(s: State) needs { std.sys.Fs } {
-    if s.market.work is .Install { return }
+    if s.market.work is .Install || load_text("${s.own_dir}/$CHANGING").len() > 0u64 { return }
     for e in s.extensions {
         if !e.settings.any(|x| x.kind is "secret" | "account") { continue }
         let folder = "${s.own_dir}/extensions/${e.id}"
@@ -618,7 +618,8 @@ priv fn settle_update(mut s: State, old: Extension) -> bool needs { std.sys.Fs }
     let (folder, secrets) = ("${s.own_dir}/extensions/${old.id}", "${s.own_dir}/secrets")
     let (open, hidden) = (load_text("$folder/settings.txt"), load_text("$secrets/${old.id}.txt"))
     let (set, kept) = after_update(old, s.extensions[at], open, hidden)
-    let ok = (set == open || write_private(folder, "settings.txt", set)) && (kept == hidden || write_private(secrets, "${old.id}.txt", kept))
+    // The secrets first: what becomes one is in the open file until then.
+    let ok = (kept == hidden || write_private(secrets, "${old.id}.txt", kept)) && (set == open || write_private(folder, "settings.txt", set))
     // What can't be written is not used either.
     if !ok {
         s.extensions.retain(|e| e.id != old.id)
