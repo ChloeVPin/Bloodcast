@@ -503,7 +503,8 @@ priv fn Speech.says_when(s: Speech, asked: str) -> bool {
 
 /// Whether `typed` asks for an alarm with a day or a time in `s` that was not read: alarme dia sim dia não às 7:30, alarm 7:30 call Domingo.
 priv fn Speech.leaves_when(s: Speech, typed: str) -> bool {
-    let words = bare_words(typed, s.code).trim().split(" ")
+    let words: Vec<str> = [w.clone() for w in bare_words(typed, s.code).split(" ") if w.len() > 0u64]
+    if words.len() == 0u64 { return false }
     if words[0] != "alarm" && !s.role("alarm").contains(words[0]) { return false }
     for i in 1..words.len() { if s.each_words().contains(words[i]) || (is_digit(words[i].byte(0u64)) && s.role("at").contains(words[i - 1u64])) || (!among(s.code, "de|nl") && s.is_weekday(words[i])) { return true } }
     false
