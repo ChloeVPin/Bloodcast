@@ -18,7 +18,9 @@ test "habits stay under their limit, and the most used stay" {
     assert habits.len() == 400u64 && heat_of(habits, "hot", now) > 9.9
     let text = ""
     for i in 0..600u64 { text.push("key $i\t1\t$now\n") }
-    assert parse_habits(text).len() == 400u64
+    let read = parse_habits(text)
+    settle_habits(mut read, now)
+    assert read.len() == 400u64
 }
 
 test "habits survive a save and skip damaged lines" {

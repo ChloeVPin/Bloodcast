@@ -181,3 +181,24 @@ test "the first update of somebody whose Bloodcast did not note it yet offers it
     rebuild(mut s)
     assert in_section(s, "Suggestions").contains("Turn On Pasting") && in_section(s, "Suggestions").contains("New in 0.2.0")
 }
+
+test "with a long list of habits, what is new is still offered once, and old ones make room for those of today" {
+    let now: i64 = 1800000000
+    let text = ""
+    for i in 0..450u64 { text.push("old $i\t3\t${now - 40 * 1209600}\n") }
+    for i in 0..30u64 { text.push("fresh $i\t1\t$now\n") }
+    let s = State { now, habits: parse_habits(text) }
+    settle_habits(mut s.habits, now)
+    s.news.own = "0.2.0"
+    greet(mut s)
+    assert has_news(s)
+    note_use(mut s.habits, "fresh 0", now)
+    assert has_news(s) && s.habits.len() == 400u64
+    for i in 0..30u64 { assert heat_of(s.habits, "fresh $i", now) >= 1.0 }
+    // The next start knows when that was.
+    let later = State { now: now + 4 * 86400, habits: parse_habits(format_habits(s.habits)) }
+    settle_habits(mut later.habits, later.now)
+    later.news.own = "0.2.0"
+    greet(mut later)
+    assert !has_news(later) && !later.habits_dirty
+}

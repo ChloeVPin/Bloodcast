@@ -22,9 +22,20 @@ pub fn Habit.heat_at(h: Habit, now: i64) -> f64 {
     h.heat * std.f64.pow(0.5, age / HALF_LIFE_S)
 }
 
-/// Bring times that a wrong clock left in the future back to `now`, or those habits would never fade.
+/// Bring times that a wrong clock left in the future back to `now`, or those habits would never fade, and keep to the limit.
 pub fn settle_habits(mut habits: Vec<Habit>, now: i64) {
     for h in mut habits { if h.at > now { h.at = now } }
+    keep_hottest(mut habits, now)
+}
+
+/// What tells which news were read is always cold, and stays.
+priv fn worth(h: Habit, now: i64) -> f64 { if h.key.starts_with("news:") { 1.0e9 } else { h.heat_at(now) } }
+
+/// Let go of the coldest over the limit.
+priv fn keep_hottest(mut habits: Vec<Habit>, now: i64) {
+    if habits.len() <= MAX_HABITS { return }
+    habits.sort_by { a, b => worth(b, now).cmp(worth(a, now)) }
+    habits.truncate(MAX_HABITS)
 }
 
 pub fn heat_of(habits: Vec<Habit>, key: str, now: i64) -> f64 {
@@ -39,10 +50,7 @@ pub fn note_use(mut habits: Vec<Habit>, key: str, now: i64) {
     let heat = heat_of(habits, key, now) + 1.0
     habits.retain(|h| h.key != key)
     habits.push(Habit { key: key.clone(), heat, at: now })
-    if habits.len() > MAX_HABITS {
-        habits.sort_by { a, b => b.heat_at(now).cmp(a.heat_at(now)) }
-        habits.truncate(MAX_HABITS)
-    }
+    keep_hottest(mut habits, now)
 }
 
 /// Take back a use from just now.
@@ -72,10 +80,6 @@ pub fn parse_habits(text: str) -> Vec<Habit> {
         let heat = std.num.parse_f64(parts[1]) ?? 0.0
         let at = std.num.parse_i64(parts[2]) ?? 0
         if heat > 0.0 && heat < 1.0e6 && at >= 0 && parts[0].len() > 0u64 { out.push(Habit { key: parts[0].clone(), heat, at }) }
-    }
-    if out.len() > MAX_HABITS {
-        out.sort_by { a, b => b.heat.cmp(a.heat) }
-        out.truncate(MAX_HABITS)
     }
     out
 }
