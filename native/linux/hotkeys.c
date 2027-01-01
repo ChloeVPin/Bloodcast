@@ -5,6 +5,9 @@
 #include "window.h"
 #include <X11/keysym.h>
 #include <errno.h>
+#include <fcntl.h>
+#include <poll.h>
+#include <signal.h>
 #include <spawn.h>
 #include <strings.h>
 #include <sys/socket.h>
@@ -158,28 +161,56 @@ void bloodcast_x_keys_moved(void) {
     for (size_t i = 0; i < wanted_count; i++) x_take(wanted[i].code, wanted[i].mods);
 }
 
-// --- Programs of the desktops. These run in the background, one after another.
+// --- Programs of the desktops. Some are asked from the loop and some from the background worker.
 
-// Runs a program and returns what it wrote, to free, or NULL when it failed.
+#define OUTPUT_WAIT_MS 10000
+#define OUTPUT_MOST (1u << 20)
+// Runs a program and returns what it wrote, to free, or NULL when it failed, wrote too much or took too long.
 char *bloodcast_output_of(char *const *argv) {
     int pipes[2];
     pid_t pid;
     if (pipe2(pipes, O_CLOEXEC)) return NULL;
     posix_spawn_file_actions_t files;
+    posix_spawnattr_t how;
     posix_spawn_file_actions_init(&files);
+    posix_spawnattr_init(&how);
     posix_spawn_file_actions_adddup2(&files, pipes[1], STDOUT_FILENO);
     posix_spawn_file_actions_addopen(&files, STDERR_FILENO, "/dev/null", O_WRONLY, 0);
-    int bad = posix_spawnp(&pid, argv[0], &files, NULL, argv, environ);
+    bool alone = !posix_spawnattr_setflags(&how, POSIX_SPAWN_SETSID);
+    int bad = !alone || posix_spawnp(&pid, argv[0], &files, &how, argv, environ);
     posix_spawn_file_actions_destroy(&files);
+    posix_spawnattr_destroy(&how);
     close(pipes[1]);
     Text all = {};
     bloodcast_add(&all, "");
-    char part[4096];
-    for (ssize_t n; !bad && ((n = read(pipes[0], part, sizeof part)) > 0 || (n < 0 && errno == EINTR));) if (n > 0) bloodcast_add_bytes(&all, part, (size_t)n);
+    bool whole = false;
+    if (!bad && !fcntl(pipes[0], F_SETFL, O_NONBLOCK)) {
+        uint64_t until = bloodcast_now_ns() + (uint64_t)OUTPUT_WAIT_MS * 1000000ull;
+        char part[4096];
+        for (;;) {
+            ssize_t n = read(pipes[0], part, sizeof part);
+            if (n > 0) {
+                if (all.len + (size_t)n > OUTPUT_MOST) break;
+                bloodcast_add_bytes(&all, part, (size_t)n);
+                continue;
+            }
+            if (n == 0) { whole = true; break; }
+            if (n < 0 && errno == EINTR) continue;
+            uint64_t now = bloodcast_now_ns();
+            if ((n < 0 && errno != EAGAIN) || now >= until) break;
+            int left = (int)((until - now) / 1000000ull) + 1;
+            int ready = poll(&(struct pollfd){ pipes[0], POLLIN, 0 }, 1, left);
+            if (ready < 0 && errno == EINTR) continue;
+            if (ready <= 0) break;
+        }
+    }
     close(pipes[0]);
     int status = 1;
-    if (!bad) while (waitpid(pid, &status, 0) < 0 && errno == EINTR) {}
-    if (!bad && status == 0) return all.data;
+    if (!bad) {
+        if (!whole) kill(-pid, SIGKILL);
+        while (waitpid(pid, &status, 0) < 0 && errno == EINTR) {}
+    }
+    if (!bad && whole && status == 0) return all.data;
     free(all.data);
     return NULL;
 }
