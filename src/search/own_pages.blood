@@ -35,6 +35,14 @@ fn add_own_settings(mut out: Vec<ResultItem>, s: State, f: Search) {
     }
 }
 
+/// Where there are only settings of Bloodcast, add the page `name` of the system behind them: `change language` may mean either.
+fn add_pages_beside(mut out: Vec<ResultItem>, s: State, name: str) {
+    if name.len() == 0u64 || out.len() == 0u64 || !s.prefs.panes || !out.all(|r| r.action is .OpenPage(_)) { return }
+    let pages: Vec<ResultItem> = []
+    add_settings(mut pages, s, search_for(s, name.replace(" and ", " & ")))
+    for p in pages { add(mut out, ResultItem { score: OWN_SETTING_SCORE - 1, ..p.clone() }) }
+}
+
 /// Add what a question about the computer or Bloodcast is after, such as `how do i change the shortcut`. Nothing that acts at
 /// once: who asks how to sleep wants to read about it.
 fn add_questioned(mut out: Vec<ResultItem>, s: State, bare: str) {

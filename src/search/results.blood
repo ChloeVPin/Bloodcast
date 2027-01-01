@@ -933,6 +933,7 @@ pub fn rebuild(mut s: State) {
                 }
                 add_state(mut out, s, asked, if found { MEANT } else { SUM_SCORE })
                 add_pages(mut out, s, page_in(asked, false))
+                add_pages_beside(mut out, s, page_in(asked, true))
                 add_named_apps(mut out, s, app_in(asked))
                 if s.prefs.panes { add_places(mut out, s, f, sure) }
                 if !found && out.len() == 0u64 { if begun_in_speech(s, typed) is .Some(name) { add_in_english(mut out, s, name) } }

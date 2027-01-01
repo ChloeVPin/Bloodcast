@@ -52,3 +52,11 @@ test "a folder is found with the word behind its name" {
         }
     }
 }
+
+test "behind its own setting stands the page of the system that may be meant as well" {
+    for (typed, page) in [("change language", "Language & Region"), ("change theme", "Appearance")] {
+        let s = new_here()
+        update(mut s, .SetQuery(typed.clone()))
+        assert s.results.len() > 1u64 && s.results[0].note == "Bloodcast Settings" && s.results[1].title == page && s.results[1].note == "System Settings"
+    }
+}
