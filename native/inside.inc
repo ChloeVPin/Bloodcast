@@ -54,7 +54,10 @@ static bool file_says(const char *path, const Words *w, char *raw, char *folded,
     size_t len = 0;
     char wide = 0;
     if (fstat(fd, st) == 0 && S_ISREG(st->st_mode) && st->st_size <= INSIDE_MOST) {
-        for (ssize_t n; len < INSIDE_MOST && (n = read(fd, raw + len, len ? INSIDE_MOST - len : 4096)) > 0;) {
+        while (len < INSIDE_MOST) {
+            ssize_t n = read(fd, raw + len, len ? INSIDE_MOST - len : 4096);
+            if (n < 0 && errno == EINTR) continue;
+            if (n <= 0) break;
             if (!len) wide = wide_text((uint8_t *)raw, (size_t)n);
             // Only a text has no such byte, and most others have one at once.
             if (!wide && memchr(raw + len, 0, (size_t)n)) { len = 0; break; }
@@ -176,7 +179,12 @@ static void close_texts(KeptTexts *k) {
 }
 
 static bool write_whole(int fd, const char *data, size_t len) {
-    for (ssize_t n; len; data += n, len -= (size_t)n) if ((n = write(fd, data, len)) <= 0) return false;
+    while (len) {
+        ssize_t n = write(fd, data, len);
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) return false;
+        data += n, len -= (size_t)n;
+    }
     return true;
 }
 

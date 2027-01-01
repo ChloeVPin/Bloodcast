@@ -5,6 +5,8 @@
 #include "../../native/mac/files_mac.m"
 #include <dlfcn.h>
 #include <libproc.h>
+#include <pthread.h>
+#include <signal.h>
 #include <mach-o/dyld.h>
 
 static _Atomic double g_time_shift;
@@ -560,6 +562,54 @@ static void check_cache_links(void) {
     if (!g_bad) puts("ok    the own list and document cache do not write through links");
 }
 
+static void quiet_signal(int sig) { (void)sig; }
+typedef struct { int fd; size_t len; } Drain;
+static void *drain_pipe(void *data) {
+    Drain *d = data;
+    usleep(100000);
+    char part[4096];
+    size_t got = 0;
+    while (got < d->len) {
+        ssize_t n = read(d->fd, part, sizeof part < d->len - got ? sizeof part : d->len - got);
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) break;
+        got += (size_t)n;
+    }
+    return NULL;
+}
+
+static void check_interrupted_write(void) {
+    int ends[2];
+    if (pipe(ends) != 0) return;
+    const int flags = fcntl(ends[1], F_GETFL, 0);
+    fcntl(ends[1], F_SETFL, flags | O_NONBLOCK);
+    char fill[4096];
+    memset(fill, 'x', sizeof fill);
+    while (write(ends[1], fill, sizeof fill) > 0) {}
+    fcntl(ends[1], F_SETFL, flags);
+    struct sigaction action = {}, old;
+    action.sa_handler = quiet_signal;
+    sigemptyset(&action.sa_mask);
+    action.sa_flags = 0;
+    sigaction(SIGALRM, &action, &old);
+    const size_t total = 1u << 20;
+    char *data = malloc(total);
+    memset(data, 'z', total);
+    pthread_t reader;
+    Drain d = { ends[0], total };
+    pthread_create(&reader, NULL, drain_pipe, &d);
+    ualarm(50000, 0);
+    const bool wrote = write_whole(ends[1], data, total);
+    sigaction(SIGALRM, &old, NULL);
+    if (!wrote) close(ends[1]);
+    pthread_join(reader, NULL);
+    close(ends[0]);
+    if (wrote) close(ends[1]);
+    free(data);
+    if (!wrote) puts("FAIL  files: a signal during a write loses what was written"), g_bad = 1;
+    else puts("ok    a signal during a write keeps what was written");
+}
+
 static void check_texts_cache(void) {
     NSString *c = cache_path(), *half = [c stringByAppendingString:@".new"];
     NSFileManager *files = NSFileManager.defaultManager;
@@ -599,6 +649,7 @@ int main(int argc, char **argv) {
         if (!is_left_out(@"/Users/one/Code/a/b.txt", places) || !is_left_out(@"/Users/one/Old", places) || !is_left_out(@"/System/Volumes/Data/Users/one/Code/b.txt", places) || is_left_out(@"/Users/one/Codes/a.txt", places) || is_left_out(@"/Users/one/Documents/Code/a.txt", places) || is_left_out(@"home/a.txt", places)) puts("FAIL  files: what is left out"), g_bad = 1;
         check_kinds();
         check_cache_links();
+        check_interrupted_write();
         check_going();
         char cut[6] = { 'z', (char)0xC3, 0, 'x', 'y', 0 }, other[6] = { 'z', (char)0xCC, 0, 'x', 'y', 0 }, plain[16];
         fold(cut, plain, sizeof plain);
