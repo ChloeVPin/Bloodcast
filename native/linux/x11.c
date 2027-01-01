@@ -767,7 +767,8 @@ static bool x_open(Window *w) {
     w->on.visual = visual;
 
     static const char *const protocols[] = { "WM_DELETE_WINDOW", "_NET_WM_PING" };
-    set_atoms(own->id, "WM_PROTOCOLS", protocols, 2);
+    // GNOME offers to end what does not answer for five seconds, and then the Return that is meant for the search does so.
+    set_atoms(own->id, "WM_PROTOCOLS", protocols, panel ? 1 : 2);
     // A dialog floats where other windows are tiled, and gets the keyboard, which a utility window may not.
     // Cinnamon and MATE put every dialog that belongs to no window into the list of windows, whatever its states say.
     bool plain = panel && (bloodcast_desktop_is("X-Cinnamon") || bloodcast_desktop_is("MATE"));
