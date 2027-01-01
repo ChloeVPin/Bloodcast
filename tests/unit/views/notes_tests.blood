@@ -8,6 +8,7 @@ test "notes are called after their first words" {
         ("- [ ] call Kim\n- [ ] pay rent\n", "call Kim")
         ("> a quote", "a quote")
         ("---\ntags: work\n---\n\nMinutes\n", "Minutes")
+        ("---\r\ntags: work\r\n---\r\n\r\nMinutes\r\n", "Minutes")
         ("---\nafter a line\n---\n", "file")
         ("\n \n", "file")
         ("a\tb   c", "a b c")

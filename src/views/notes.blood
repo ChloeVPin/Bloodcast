@@ -58,7 +58,7 @@ pub fn unmarked(text: str) -> str { std.text.join([bare_line(l) for l in text.li
 /// What a note is called: its first words, or the name of its file while it is empty.
 pub fn note_title(text: str, file: str) -> str {
     // Some editors begin a file with facts about it, between two lines of dashes.
-    let about = text.starts_with("---\n")
+    let about = text.starts_with("---\n") || text.starts_with("---\r\n")
     let first = true
     for line in text.lines() {
         if about {
