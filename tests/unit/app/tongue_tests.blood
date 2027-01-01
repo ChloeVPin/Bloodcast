@@ -29,6 +29,7 @@ test "fractions use the plural of their own" {
     let hindi = tongue_of("hi", texts, "हिन्दी\t0\t12\t0\t1\n{1} घंटा\u{1f}{1} घंटे\nआज") ?? Tongue {}
     let hebrew = tongue_of("he", texts, "עברית\t0\t8\t0\t1\n{1} שעה\u{1f}שעתיים\u{1f}{1} שעות\nהיום") ?? Tongue {}
     assert hindi.say("1.5 hours") == "1.5 घंटे" && hebrew.say("1.5 hours") == "1.5 שעות"
+    assert hindi.say("2 hours") == "2 घंटे" && forms(12u64, "0 1 2 5 1.5") == "00111"
 }
 
 test "dates are written the language's way" {
