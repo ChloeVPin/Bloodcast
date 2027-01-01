@@ -188,7 +188,7 @@ uint64_t bloodcast_stay_awake(uint64_t on) {
     static id<NSObject> awake;
     if (awake) [NSProcessInfo.processInfo endActivity:awake];
     awake = on ? [NSProcessInfo.processInfo beginActivityWithOptions:NSActivityIdleDisplaySleepDisabled | NSActivityIdleSystemSleepDisabled reason:@"Keep Awake"] : nil;
-    return 1;
+    return on ? awake != nil : 1;
 }
 
 // A Mac that sleeps, or slows down an app without windows, would ring late. The display may go off meanwhile.
