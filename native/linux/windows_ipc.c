@@ -64,8 +64,8 @@ static void text(const char *p, char *out, size_t cap) {
         unsigned c = 0, low = 0;
         if (*++p != 'u') { utf8(*p == 'n' || *p == 't' || *p == 'r' || *p == 'b' || *p == 'f' ? ' ' : (unsigned char)*p, &out, end); continue; }
         if (sscanf(p + 1, "%4x", &c) != 1) break;
-        p += 4;
-        if (c >= 0xD800 && c < 0xDC00 && p[1] == '\\' && p[2] == 'u' && sscanf(p + 3, "%4x", &low) == 1) { c = 0x10000 + ((c - 0xD800) << 10) + (low - 0xDC00); p += 6; }
+        p += strnlen(p + 1, 4);
+        if (c >= 0xD800 && c < 0xDC00 && p[1] == '\\' && p[2] == 'u' && sscanf(p + 3, "%4x", &low) == 1) { c = 0x10000 + ((c - 0xD800) << 10) + (low - 0xDC00); p += 2 + strnlen(p + 3, 4); }
         utf8(c, &out, end);
     }
     *out = 0;
