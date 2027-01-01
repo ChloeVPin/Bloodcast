@@ -270,7 +270,7 @@ pub fn may_be_date(r: Reader) -> bool {
     for t in r.tokens {
         if t.sort is .Word {
             if t.text == "to" && r.tokens.len() <= 4u64 { return true }
-            if t.text.len() >= 3u64 && (find_ci(t.text, DATE_WORDS, 0u64) is .Some(_) || find_ci(t.text, MONTHS, 0u64) is .Some(_) || find_ci(t.text, WEEKDAYS, 0u64) is .Some(_) || find_ci(t.text, LENGTHS, 0u64) is .Some(_) || find_ci(t.text, HOLIDAYS, 0u64) is .Some(_) || find_ci(t.text, MOON_DAYS, 0u64) is .Some(_)) { return true }
+            if t.text.len() >= 3u64 && [DATE_WORDS, MONTHS, WEEKDAYS, LENGTHS, HOLIDAYS, MOON_DAYS].any(|list| list.contains(t.text)) { return true }
             if digits && find_ci(t.text, "|am|pm|a|p|h|m|s|d|w|y|kw|cw|hr|hrs|min|mins|sec|secs|", 0u64) is .Some(_) { return true }
         } else if t.sort is .Digits {
             if t.text.len() >= 4u64 { return true }

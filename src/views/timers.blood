@@ -101,7 +101,12 @@ priv fn name_in(words: Vec<str>, from: u64, to: u64) -> str {
 priv fn joined_words(words: Vec<str>, from: u64, to: u64) -> str { std.text.join([words[i].clone() for i in from..to], " ") }
 
 priv fn among(word: str, choices: str) -> bool {
-    for c in choices.split("|") { if eq_ci(word, c) { return true } }
+    let from: u64 = 0
+    while from <= choices.len() {
+        let to = phrase_end(choices, from, 124u8)
+        if to - from == word.len() && continues(word, 0u64, choices, from) { return true }
+        from = to + 1u64
+    }
     false
 }
 

@@ -166,19 +166,47 @@ pub fn Reader.digits(r: Reader, ahead: u64) -> Option<i64> {
 }
 
 /// Read all the words of `words`, in their order.
-pub fn Reader.phrase(mut r: Reader, words: str) -> bool {
-    let n: u64 = 0
-    for w in words.split(" ") {
-        if r.at + n >= r.tokens.len() || r.tokens[r.at + n].text != w { return false }
+pub fn Reader.phrase(mut r: Reader, words: str) -> bool { r.part(words, 0u64, words.len()) }
+
+/// The same for those that stand in `list` from `from` up to `to`. Long lists are gone through with every letter, so nothing is cut out.
+priv fn Reader.part(mut r: Reader, list: str, from: u64, to: u64) -> bool {
+    let n = r.at
+    let at = from
+    while n < r.tokens.len() && is_part(r.tokens[n].text, list, at, to, 32u8) {
+        at += r.tokens[n].text.len()
         n += 1
+        if at == to {
+            r.at = n
+            return true
+        }
+        at += 1
     }
-    r.at += n
+    false
+}
+
+/// Whether `word` stands in `list` at `at`, with `sign` or the end at `to` behind it.
+priv fn is_part(word: str, list: str, at: u64, to: u64, sign: u8) -> bool {
+    let end = at + word.len()
+    if end > to || (end < to && list.byte(end) != sign) { return false }
+    for i in 0..word.len() { if word.byte(i) != list.byte(at + i) { return false } }
     true
+}
+
+/// Where the part of `list` from `from` on ends, which a `sign` or the end of the list does.
+fn phrase_end(list: str, from: u64, sign: u8) -> u64 {
+    let i = from
+    while i < list.len() && list.byte(i) != sign { i += 1 }
+    i
 }
 
 /// Read one of the phrases in `choices`, which a `|` separates. The first that fits counts, so longer ones go first.
 pub fn Reader.any(mut r: Reader, choices: str) -> bool {
-    for c in choices.split("|") { if r.phrase(c) { return true } }
+    let from: u64 = 0
+    while from <= choices.len() {
+        let to = phrase_end(choices, from, 124u8)
+        if r.part(choices, from, to) { return true }
+        from = to + 1u64
+    }
     false
 }
 
@@ -186,14 +214,16 @@ pub fn Reader.any(mut r: Reader, choices: str) -> bool {
 pub fn Reader.one_of(mut r: Reader, list: str) -> Option<u64> {
     if r.done() { return .None }
     let n: u64 = 0
-    for names in list.split(" ") {
-        for name in names.split("=") {
-            if r.tokens[r.at].text == name {
-                r.at += 1
-                return .Some(n)
-            }
+    let from: u64 = 0
+    for i in 0..list.len() + 1u64 {
+        let b = if i < list.len() { list.byte(i) } else { 32u8 }
+        if b != 32u8 && b != 61u8 { continue }
+        if is_part(r.tokens[r.at].text, list, from, i, b) {
+            r.at += 1
+            return .Some(n)
         }
-        n += 1
+        from = i + 1u64
+        if b == 32u8 { n += 1 }
     }
     .None
 }

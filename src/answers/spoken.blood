@@ -327,7 +327,7 @@ pub fn Spoken.told(mut q: Spoken, s: Speech, sentences: Vec<Sentence>) -> Option
     let start = q.at
     for one in sentences {
         // Most fail by a word that must be there, and a gap takes long to read.
-        if one.parts.any(|p| if p is .Words(all) { !all.any(|w| q.words.contains(w.split(" ")[0u64])) } else { false }) { continue }
+        if one.parts.any(|p| if p is .Words(all) { !all.any(|w| q.words.contains(w[0u64..phrase_end(w, 0u64, 32u8)])) } else { false }) { continue }
         q.at = start
         let got: Vec<(str, str)> = []
         if !q.fits(s, one.parts, 0u64, mut got) { continue }

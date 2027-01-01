@@ -18,6 +18,7 @@ fn Reader.holiday(mut r: Reader, m: Moment) -> Option<Vec<i64>> {
     let first = r.peek(0u64)
     if r.done() || !(r.tokens[r.at].sort is .Word) || first.len() < 2u64 { return .None }
     if r.local_feast(m) is .Some(rule) { return .Some(rule) }
+    if !HOLIDAYS.contains(first) { return .None }
     for line in HOLIDAYS.split(";") {
         let parts = line.split(":")
         if r.any(parts[0]) { return .Some(numbers(parts[1])) }

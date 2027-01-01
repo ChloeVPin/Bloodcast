@@ -170,18 +170,37 @@ pub fn has_emoji(typed: str, names: str) -> bool {
         for line in names.lines() { if words.all(|w| line.replace("\t", " ").replace("：", " ").split(" ").any(|x| eq_ci(x, w))) { return true } }
         return false
     }
-    // Only the lines that have the longest of them, which are the fewest.
-    let longest = words[0].clone()
-    for w in words { if w.len() > longest.len() { longest = w.clone() } }
-    let from: u64 = 0
-    while find_ci(longest, EMOJI_DATA, from) is .Some(at) {
-        let start = at
-        while start > 0u64 && EMOJI_DATA.byte(start - 1u64) != 10u8 { start -= 1 }
-        from = at
-        while from < EMOJI_DATA.len() && EMOJI_DATA.byte(from) != 10u8 { from += 1 }
-        if words.all(|w| word_fit(w, EMOJI_DATA[start..from], false) == 2u64) { return true }
+    // Only the lines that have the longest run of letters of them, which are the fewest. They write it small, large or with a capital,
+    // and a long one is the same without its first letters, of which McDonald has two large ones.
+    let run = std.text.ascii_lower_str(longest_run(q))
+    if run.len() == 0u64 { return EMOJI_DATA.lines().any(|line| names_all(line, words)) }
+    let large = std.text.ascii_upper_str(run)
+    let forms: Vec<str> = if run.len() > 6u64 { [run[3u64..].clone(), large] } else if run.len() > 3u64 { [run[1u64..].clone(), large] } else { [run.clone(), "${large[0u64..1u64]}${run[1u64..]}", large] }
+    for form in forms {
+        let from: u64 = 0
+        while from < EMOJI_DATA.len() {
+            let at = EMOJI_DATA.find_from(form, from) ?? break
+            let start = at
+            while start > 0u64 && EMOJI_DATA.byte(start - 1u64) != 10u8 { start -= 1 }
+            from = EMOJI_DATA.find_from("\n", at) ?? EMOJI_DATA.len()
+            if names_all(EMOJI_DATA[start..from], words) { return true }
+        }
     }
     false
+}
+
+priv fn names_all(line: str, words: Vec<str>) -> bool { words.all(|w| word_fit(w, line, false) == 2u64) }
+
+/// The longest stretch of letters and digits in `text`, or `""`.
+priv fn longest_run(text: str) -> str {
+    let best = ""
+    let from: u64 = 0
+    for i in 0..text.len() + 1u64 {
+        if i < text.len() && is_letter_or_digit(text.byte(i)) { continue }
+        if i - from > best.len() { best = text[from..i].clone() }
+        from = i + 1u64
+    }
+    best
 }
 
 /// Typed text as it is looked for. People know many emoji as :names_like_this: from chats.

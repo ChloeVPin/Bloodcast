@@ -4,20 +4,17 @@ namespace bloodcast
 
 /// What stands before the `=` of the entry in `list` that has `said` behind it.
 priv fn english_of(list: str, said: str) -> Option<str> {
-    let n = said.len()
-    if n == 0u64 { return .None }
-    let start: u64 = 0
-    let mid: u64 = 0
-    for i in 0..list.len() {
-        let b = list.byte(i)
-        if b == 124u8 {
-            start = i + 1u64
-            continue
-        }
-        if b == 61u8 { mid = i } else if b != 44u8 { continue }
-        let end = i + 1u64 + n
-        if end > list.len() || list.byte(i + 1u64) != said.byte(0u64) || (end < list.len() && list.byte(end) != 44u8 && list.byte(end) != 124u8) { continue }
-        if list[i + 1u64..end] == said { return .Some(list[start..mid].clone()) }
+    if said.len() == 0u64 { return .None }
+    let from: u64 = 0
+    while from < list.len() {
+        let at = list.find_from(said, from) ?? break
+        let end = at + said.len()
+        from = at + 1u64
+        while from < list.len() && !list.is_char_boundary(from) { from += 1 }
+        if at == 0u64 || (list.byte(at - 1u64) != 44u8 && list.byte(at - 1u64) != 61u8) || (end < list.len() && list.byte(end) != 44u8 && list.byte(end) != 124u8) { continue }
+        let start = at
+        while start > 0u64 && list.byte(start - 1u64) != 124u8 { start -= 1 }
+        return .Some(list[start..phrase_end(list, start, 61u8)].clone())
     }
     .None
 }

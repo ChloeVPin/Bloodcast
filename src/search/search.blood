@@ -12,6 +12,12 @@ pub fn ascii_lower(b: u8) -> u8 {
     if b >= 65u8 && b <= 90u8 { b + 32u8 } else { b }
 }
 
+/// `b` as a small and as a capital letter. Long texts are looked through for these two, without turning each of their bytes.
+pub fn both_cases(b: u8) -> (u8, u8) {
+    let low = ascii_lower(b)
+    (low, if low >= 97u8 && low <= 122u8 { low - 32u8 } else { low })
+}
+
 pub const ALL_LETTERS: u64 = 0xFFFFFFFFFFFFFFFF
 
 /// The letters of `q`, one bit for each, that are not among those of a text. Such a text can't fit it, however it is looked at.
@@ -27,9 +33,11 @@ pub fn letters_in(text: str) -> u64 {
     let out: u64 = 0
     let skip: u64 = 0
     for i in 0..text.len() {
-        let b = ascii_lower(text.byte(i))
-        if b == 0xE2u8 && i + 2u64 < text.len() && (text.byte(i + 1u64) | 1u8) == 0x81u8 { skip = 2u64 } else if skip > 0u64 { skip -= 1u64 } else if b >= 128u8 { return ALL_LETTERS }
-        if b >= 97u8 && b <= 122u8 { out = out | (1u64 << (b - 97u8).to_u64()) } else if b >= 48u8 && b <= 57u8 { out = out | (1u64 << (b - 22u8).to_u64()) }
+        let b = text.byte(i)
+        if b < 128u8 {
+            let low = b | 32u8
+            if low >= 97u8 && low <= 122u8 { out = out | (1u64 << (low - 97u8).to_u64()) } else if b >= 48u8 && b <= 57u8 { out = out | (1u64 << (b - 22u8).to_u64()) }
+        } else if b == 0xE2u8 && i + 2u64 < text.len() && (text.byte(i + 1u64) | 1u8) == 0x81u8 { skip = 2u64 } else if skip > 0u64 { skip -= 1u64 } else { return ALL_LETTERS }
     }
     out
 }
@@ -163,8 +171,11 @@ pub fn find_ci(needle: str, hay: str, from: u64) -> Option<u64> {
         if from <= n { return .Some(from) } else { return .None }
     }
     if from > n || m > n - from { return .None }
-    let first = ascii_lower(needle.byte(0u64))
-    for i in from..n - m + 1u64 { if ascii_lower(hay.byte(i)) == first && continues(needle, 1u64, hay, i + 1u64) { return .Some(i) } }
+    let (low, high) = both_cases(needle.byte(0u64))
+    for i in from..n - m + 1u64 {
+        let b = hay.byte(i)
+        if (b == low || b == high) && continues(needle, 1u64, hay, i + 1u64) { return .Some(i) }
+    }
     .None
 }
 
@@ -368,9 +379,10 @@ pub fn best_score(query: str, title: str, subtitle: str) -> i64 {
 
 /// The same for a query that is `plain` already.
 pub fn best_ready(q: str, title: str, subtitle: str) -> i64 {
+    if missing(q, letters_in(title) | letters_in(subtitle)) != 0u64 { return -1 }
     let a = score_name(q, title)
     let b = score_words(q, subtitle)
-    if a <= 0 && b <= 0 && q.contains(" ") && missing(q, letters_in(title) | letters_in(subtitle)) == 0u64 { b = words_score(q, plain(title), plain(subtitle)) }
+    if a <= 0 && b <= 0 && q.contains(" ") { b = words_score(q, plain(title), plain(subtitle)) }
     better_of(a, b)
 }
 

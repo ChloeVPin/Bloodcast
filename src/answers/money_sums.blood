@@ -4,6 +4,9 @@ namespace bloodcast
 /// The currency whose name starts at `at` in `text`, where it ends, and whether it means something else as well. The longest name
 /// counts.
 priv fn money_at(text: str, at: u64) -> Option<(str, u64, bool)> {
+    let word = at
+    while word < text.len() && is_letter(text.byte(word)) { word += 1 }
+    if word > at && !MONEY_NAMES.contains("|${text[at..word]}") && !MONEY_NAMES.contains("|*${text[at..word]}") { return .None }
     let best: Option<(str, u64, bool)> = .None
     let end = at
     for line in MONEY_NAMES.lines() {

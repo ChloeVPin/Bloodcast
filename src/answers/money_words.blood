@@ -17,7 +17,7 @@ pub struct Exchange {
 /// Read a currency. The second is whether its name means nothing else.
 pub fn Reader.money_code(mut r: Reader) -> Option<(str, bool)> {
     // Most words are in no name of a currency, and to look through them all takes longer.
-    if r.done() || find_ci(r.peek(0u64), MONEY_NAMES, 0u64) is .None { return .None }
+    if r.done() || !(MONEY_NAMES.contains("|${r.peek(0u64)}") || MONEY_NAMES.contains("|*${r.peek(0u64)}")) { return .None }
     let start = r.at
     let best: Option<(str, bool)> = .None
     let end = start

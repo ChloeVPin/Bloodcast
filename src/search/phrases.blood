@@ -45,11 +45,18 @@ fn word_alone(word: str) -> str {
 
 /// How many of `words` from `from` on are one of `phrases`, which are apart by `|`.
 priv fn led_by(words: Vec<str>, from: u64, phrases: str) -> u64 {
-    for p in phrases.split("|") {
-        let parts = p.split(" ")
-        if p.len() == 0u64 || from + parts.len() > words.len() { continue }
-        let same = for i in 0..parts.len() { if !eq_ci(parts[i], words[from + i]) { break false } } else { true }
-        if same { return parts.len() }
+    let at: u64 = 0
+    while at < phrases.len() {
+        let to = phrase_end(phrases, at, 124u8)
+        let n = from
+        while n < words.len() && at + words[n].len() <= to && continues(words[n], 0u64, phrases, at) {
+            at += words[n].len()
+            n += 1
+            if at == to { return n - from }
+            if phrases.byte(at) != 32u8 { break }
+            at += 1
+        }
+        at = to + 1u64
     }
     0u64
 }

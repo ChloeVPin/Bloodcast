@@ -354,3 +354,8 @@ test "an emoji that the system cannot draw takes its menu with it" {
     take_known(mut s, [1u8, 0u8, 1u8])
     assert !s.menu.open
 }
+
+test "a search offers emoji for a name in small, large or mixed letters" {
+    for name in ["mcdonald", "McDonald Islands", "ufo", "Ufo", "HEART", "red heart", "islands"] { assert has_emoji(name, "") }
+    for name in ["mcdonalds", "heartz", "xyzzy", "--"] { assert !has_emoji(name, "") }
+}

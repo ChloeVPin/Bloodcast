@@ -8,7 +8,7 @@ priv const SEEN_MOON: str = "ramadan|eid|bayram"
 
 pub fn Reader.moon_day(mut r: Reader, lean: Lean, near: i64) -> Option<Day> {
     let first = r.peek(0u64)
-    if r.done() || !(r.tokens[r.at].sort is .Word) || first.len() < 3u64 { return .None }
+    if r.done() || !(r.tokens[r.at].sort is .Word) || first.len() < 3u64 || !MOON_DAYS.contains(first) { return .None }
     for line in MOON_DAYS.split(";") {
         let parts = line.split(":")
         if !r.any(parts[0]) { continue }
