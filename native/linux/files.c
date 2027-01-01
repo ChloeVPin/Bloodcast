@@ -232,9 +232,8 @@ static bool in_place(const char *path, const char *place) {
     if (strcmp(place, "documents")) return true;
     const char *home = bloodcast_home();
     size_t len = strlen(home);
-    if (strncmp(path, home, len) || path[len] != '/') return false;
     static const char *const names[] = { "/Desktop/", "/Documents/", "/Downloads/" };
-    for (int i = 0; i < 3; i++) if (!strncmp(path + len, names[i], strlen(names[i]))) return true;
+    for (int i = 0; i < 3 && !strncmp(path, home, len); i++) if (!strncmp(path + len, names[i], strlen(names[i]))) return true;
     static const char *const keys[] = { "XDG_DESKTOP_DIR", "XDG_DOCUMENTS_DIR", "XDG_DOWNLOAD_DIR" };
     for (int i = 0; i < 3; i++) {
         const char *folder = bloodcast_user_folder(keys[i]);
@@ -604,16 +603,25 @@ static void answer(Index *x, const Job *j) {
     tell(j->mine, !strcmp(j->ask.what, "screenshots") ? find_shots(x, &j->ask, j->mine) : find_files(x, &j->ask, j->mine));
 }
 
-// Lists the folders that `files` lead to, which are links, and puts where they lead in `led`.
+// Lists the folders that `files` lead to, which are links, and returns where they lead. The user's own folders count as links
+// too: `user-dirs.dirs` may have them on another disk, with nothing at home that leads there.
 static Targets list_links(Index *x, const uint32_t *files, size_t count, Links *links) {
     char path[4096];
     uint32_t *asked = malloc((count + 1) * sizeof *asked);
     if (!asked) abort();
     for (size_t i = 0; i < count; i++) if (file_path(x, &x->files[files[i]], path, sizeof path)) asked[links->count] = files[i], add_link(links, path);
+    size_t linked = links->count;
+    static const char *const own[] = { "XDG_DESKTOP_DIR", "XDG_DOCUMENTS_DIR", "XDG_DOWNLOAD_DIR", "XDG_MUSIC_DIR", "XDG_PICTURES_DIR", "XDG_VIDEOS_DIR" };
+    for (size_t i = 0; i < sizeof own / sizeof *own; i++) if (bloodcast_user_folder(own[i])) add_link(links, bloodcast_user_folder(own[i]));
     follow_links(links, x->names.data + x->folders[0].name);
     Targets led = targets_of(links);
     for (size_t i = 0; i < links->count; i++) {
         if (!links->real[i]) continue;
+        if (i >= linked) {
+            uint32_t top = add_folder(x, links->link[i], x->folder_count);
+            x->folders[top].real = add_name(x, links->real[i]);
+            continue;
+        }
         Entry *e = &x->files[asked[i]];
         char *name = strdup(x->names.data + e->name);
         if (!name) abort();

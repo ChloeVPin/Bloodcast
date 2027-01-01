@@ -167,6 +167,12 @@ static void check_many(void) {
     tell_if("nothing found, and no long text there", !strstr(answer_to("w", "nowhere"), "?\tlong"));
 }
 
+static void check_own_folders(void) {
+    const char *all = answer_to("-", "rhubarb");
+    tell_if("the user's folders on another disk, each file once", files_in(all) == 3 && strstr(all, "/Papers/rhubarb.txt\t") && strstr(all, "/Papers/Pictures/rhubarb.png\t") && strstr(all, "/Music/rhubarb.md\t"));
+    tell_if("and among the documents", files_in(answer_in("documents", "-", "rhubarb")) == 2);
+}
+
 static size_t marks_kept(void) {
     char *file = bloodcast_format("%s/bloodcast/marks-home", bloodcast_cache_home());
     Marks m = open_marks(file);
@@ -214,6 +220,7 @@ int main(int count, char **args) {
     check_documents(args[2]);
     check_places();
     check_many();
+    check_own_folders();
     check_marks();
     return bad;
 }

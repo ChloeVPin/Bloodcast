@@ -3,7 +3,10 @@
 set -eu
 cd "$(dirname "$0")/../.."
 tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
+mkdir -p build
+# What is in /tmp is nobody's file, so another disk can't be there.
+disk=$(mktemp -d "$PWD/build/disk.XXXXXX")
+trap 'rm -rf "$tmp" "$disk"' EXIT
 cc=${CC:-$(command -v clang-21 || command -v clang-20 || command -v clang-19 || echo clang)}
 mkdir "$tmp/home" "$tmp/none" "$tmp/stuck" "$tmp/slow" "$tmp/counted" "$tmp/pdf"
 for tool in sh timeout head; do ln -s "$(command -v "$tool")" "$tmp/none/"; done
@@ -11,6 +14,11 @@ printf '#!/bin/sh\necho half\nkill -9 $$\n' > "$tmp/stuck/unzip"
 printf '#!/bin/sh\necho half\nexit 124\n' > "$tmp/slow/unzip"
 printf '#!/bin/sh\necho >> "$RUNS"\nexec %s "$@"\n' "$(command -v unzip)" > "$tmp/counted/unzip"
 printf '#!/bin/sh\n[ -f "$4" ] && echo pomelo\n' > "$tmp/pdf/pdftotext"
+mkdir "$tmp/config" "$disk/Papers" "$disk/Papers/Pictures" "$disk/Linked"
+touch "$disk/Papers/rhubarb.txt" "$disk/Papers/Pictures/rhubarb.png" "$disk/Linked/rhubarb.md"
+ln -s "$disk/Linked" "$tmp/home/Music"
+printf 'XDG_DOCUMENTS_DIR="%s"\n' "$disk/Papers" > "$tmp/config/user-dirs.dirs"
+printf 'XDG_PICTURES_DIR="%s"\nXDG_MUSIC_DIR="%s"\nXDG_DESKTOP_DIR="$HOME/Desktop"\n' "$disk/Papers/Pictures" "$disk/Linked" >> "$tmp/config/user-dirs.dirs"
 chmod +x "$tmp"/*/unzip "$tmp/pdf/pdftotext"
 python3 - "$tmp/home" <<'ZIPS'
 import sys, zipfile
@@ -23,4 +31,4 @@ ZIPS
 # shellcheck disable=SC2046
 "$cc" -std=gnu23 -Wall -Wextra -ffunction-sections -fdata-sections -Wl,--gc-sections -Wl,-z,muldefs $(pkg-config --cflags dbus-1) \
     tests/native/files_linux.c native/linux/base.c native/linux/desktop.c native/linux/dates.c native/linux/facts.c native/linux/texts.c -pthread -lm -o "$tmp/files"
-XDG_CACHE_HOME="$tmp/cache" "$tmp/files" "$tmp/home" "$tmp"
+XDG_CACHE_HOME="$tmp/cache" XDG_CONFIG_HOME="$tmp/config" "$tmp/files" "$tmp/home" "$tmp"
