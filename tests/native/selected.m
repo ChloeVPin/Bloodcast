@@ -70,6 +70,7 @@ AXError AXUIElementCopyParameterizedAttributeValue(AXUIElementRef e, CFStringRef
 void CGEventPostToPid(pid_t pid, CGEventRef e) {
     if (CGEventGetType(e) != kCGEventKeyDown) return;
     g_copies++;
+    if (!(CGEventGetFlags(e) & NX_DEVICELCMDKEYMASK)) return;
     if (pid != COPIES && pid != FINDS) return;
     [g_board clearContents];
     if (pid == FINDS) {

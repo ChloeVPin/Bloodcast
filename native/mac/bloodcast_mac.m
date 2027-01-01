@@ -616,7 +616,7 @@ static void press_cmd_v(void) {
     for (int down = 1; down >= 0; down--) {
         CGEventRef e = CGEventCreateKeyboardEvent(source, key, down == 1);
         if (!e) continue;
-        CGEventSetFlags(e, kCGEventFlagMaskCommand);
+        CGEventSetFlags(e, HELD_COMMAND);
         // Keys posted lower down do not arrive when only some apps are allowed.
         CGEventPost(kCGSessionEventTap, e);
         CFRelease(e);

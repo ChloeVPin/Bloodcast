@@ -5,6 +5,9 @@
 #include <stdint.h>
 #include "../type.inc"
 
+// Cmd as a keyboard holds it, with the side that is pressed. An app that shows another computer passes on only the V without it.
+#define HELD_COMMAND (kCGEventFlagMaskCommand | NX_DEVICELCMDKEYMASK)
+
 // Bytes from Blood as text, and text as bytes for Blood: the byte count, or 0 when it does not fit.
 NSString *bloodcast_text_of(const uint8_t *bytes, size_t len);
 uint64_t bloodcast_put_text(NSString *text, uint8_t *out, size_t cap);

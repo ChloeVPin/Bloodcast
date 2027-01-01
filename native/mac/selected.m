@@ -86,7 +86,7 @@ static void press_copy(pid_t pid, CGKeyCode key) {
     for (int down = 1; down >= 0; down--) {
         CGEventRef e = CGEventCreateKeyboardEvent(source, key, down == 1);
         if (!e) continue;
-        CGEventSetFlags(e, kCGEventFlagMaskCommand);
+        CGEventSetFlags(e, HELD_COMMAND);
         // Straight to the app: the palette has the keyboard.
         CGEventPostToPid(pid, e);
         CFRelease(e);
