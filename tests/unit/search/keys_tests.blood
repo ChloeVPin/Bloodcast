@@ -59,3 +59,19 @@ test "keys with Control leave the list and the letters alone while an input meth
         p.sh.close()
     }
 }
+
+test "a letter for the menu counts when the words in the search are marked" {
+    provide { ui.WindowHost, Native, std.sys.Clock.Test } {
+        let s = State { os: .Mac, headless: true, sandbox: true, apps: [AppEntry { name: "Apple", path: "/Applications/Apple.app" }] }
+        let p = open_on(s)
+        let _ = p.listen(mut s, 0u64)
+        p.w.input_with(mut s, ui.Input.Commit { text: "app" }, draw, on_msg)
+        press_key(mut p, mut s, 1u32, 97)
+        press_key(mut p, mut s, 1u32, 107)
+        p.w.input_with(mut s, ui.Input.Commit { text: "c" }, draw, on_msg)
+        assert s.menu.open && s.menu.typed == "c" && s.query == "app"
+        press_key(mut p, mut s, 0u32, ui.engine.HOST_KEY_BACKSPACE)
+        assert s.menu.open && s.menu.typed == "" && s.query == "app"
+        p.sh.close()
+    }
+}

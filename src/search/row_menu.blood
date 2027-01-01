@@ -226,14 +226,16 @@ fn type_in_menu(mut s: State, text: str) {
         type_in_drop(mut s, text)
         return
     }
-    if text.len() <= s.query.len() {
+    let (same, after): (u64, u64) = (0, 0)
+    let least = std.num.min(text.len(), s.query.len())
+    while same < least && s.query.byte(same) == text.byte(same) { same += 1 }
+    while after < least - same && s.query.byte(s.query.len() - after - 1u64) == text.byte(text.len() - after - 1u64) { after += 1 }
+    // What was marked in the search may have made room for it.
+    let added = text[text.floor_char_boundary(same)..text.floor_char_boundary(text.len() - after)].clone()
+    if added.len() == 0u64 {
         s.menu.typed = ""
         return
     }
-    let same: u64 = 0
-    while same < s.query.len() && s.query.byte(same) == text.byte(same) { same += 1 }
-    let from = text.floor_char_boundary(same)
-    let added = text[from..text.floor_char_boundary(from + text.len() - s.query.len())].clone()
     for word in ["${s.menu.typed}$added", added.clone()] {
         if find_filter(mut s, word) { return }
         // By what it is called here, and then by its English name.
