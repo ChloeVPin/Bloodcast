@@ -41,3 +41,14 @@ bool          bloodcast_text_raster(uint16_t font, uint32_t gid, uint32_t quarte
 uint64_t      bloodcast_text_key(uint16_t font);
 // Whether its glyphs stand on whole pixels, as nobody sees a quarter of one there.
 bool          bloodcast_text_large(uint16_t font);
+
+// --- Letters (text_order.c)
+
+// The letter that begins at `at`, which then is where the next one does.
+uint32_t      bloodcast_letter_next(const uint8_t *s, uint32_t len, uint32_t *at);
+bool          bloodcast_letter_silent(uint32_t u);
+// Whether it belongs to the letter before it.
+bool          bloodcast_letter_follows(uint32_t u);
+bool          bloodcast_letter_picture(uint32_t u);
+// How deep each letter is in words that run the other way, one after another: odd numbers run from right to left.
+void          bloodcast_text_levels(const uint8_t *s, uint32_t len, bool line_rtl, uint8_t *levels);
