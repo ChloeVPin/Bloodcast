@@ -254,6 +254,7 @@ pub fn SaidTime.english(t: SaidTime) -> str {
     let clock = with_half(t.clock, t.half)
     if day == "tonight" && clock.len() > 0u64 { day = if clock.ends_with("am") { "" } else { "today" } }
     if clock.len() == 0u64 && t.half.len() > 0u64 && day != "tonight" { clock = if t.half == "am" { "9am" } else if t.half == "day" { "12pm" } else if t.half == "pm" { "6pm" } else { "9pm" } }
+    if day.starts_with("on the ") && clock.len() > 0u64 { return "at $clock $day" }
     std.text.join([p.clone() for p in [day, if clock.len() > 0u64 { "at $clock" } else { "" }, t.again.clone()] if p.len() > 0u64], " ")
 }
 

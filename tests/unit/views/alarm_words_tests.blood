@@ -141,6 +141,21 @@ test "a day with a slip in it is no name" {
     assert [rings(as_asked(app, q)) for q in ["wecker monatg 7:30", "wecker 7:30 mittwcoh", "wecker 7:30 montage"]] == ["none", "none", "07:30 +1 montage"]
 }
 
+priv fn wrong_own_rings(all: Vec<(str, str, str)>) -> str {
+    let wrong = ""
+    for (code, q, want) in all {
+        let app = State { tongue: Tongue { code: code.clone() }, now: in_bucharest().now, utc_offset: 7200, zone: "Europe/Bucharest" }
+        learn_speeches(mut app)
+        let got = rings(as_asked(app, q))
+        if got != want { wrong.push("$code $q: $got, not $want\n") }
+    }
+    wrong
+}
+
+test "the day of a month beside an alarm is that day in every language" {
+    assert wrong_own_rings([("de", "wecker am 1. um 7:30", "07:30 +2"), ("de", "wecker 7:30 am 31.", "07:30 +1"), ("fr", "réveil 7h30 le 15", "07:30 +16"), ("nl", "wekker 7:30 op de 15e", "07:30 +16"), ("de", "wecker 7:30 bus", "07:30 +1 bus")]) == ""
+}
+
 /// What alarms are typed as in languages that have no questions of their own, and the English of each.
 priv const OWN_ALARMS: str = "fi|herätys 7:30 = alarm 7:30|alarm joka maanantai 7:30 = alarm every monday 7:30|alarm maanantaina 7:30 = none\nsv|alarm 7:30 yoga måndag = alarm 7:30 yoga monday|alarm 7:30 yoga varje måndag = alarm 7:30 yoga varje måndag|alarm 7:30 yoga varannan måndag = none|alarm måndag 7:30 = alarm måndag 7:30\nhu|ébresztő 7:30 = alarm 7:30|alarm 7:30 minden nap = alarm 7:30 every day|alarm hétfőn 7:30 = alarm monday 7:30|alarm minden hétfő 7:30 jóga = alarm every monday 7:30 jóga|alarm hétfőnként 7:30 = none|alarm 7:30 jóga = alarm 7:30 jóga\nru|будильник 7:30 = alarm 7:30|будильник завтра 7:30 = alarm tomorrow 7:30|alarm в пятницу 7:30 = alarm friday 7:30|alarm каждую пятницу 7:30 = alarm every friday 7:30|alarm по пятницам 7:30 = alarm every friday 7:30|alarm по понедельникам 7:30 = alarm every monday 7:30|alarm 7:30 по работе = alarm 7:30 по работе|alarm 7:30 йога = alarm 7:30 йога\nuk|alarm щодня 7:30 = alarm every day 7:30|alarm п’ятниця 7:30 = alarm friday 7:30|alarm щопонеділка 7:30 = none\nel|ξυπνητήρι δευτέρα 7:30 = alarm monday 7:30|alarm κάθε δευτέρα 7:30 = alarm every monday 7:30\ntr|alarm her pazartesi 7:30 = alarm her pazartesi 7:30\nvi|báo thức 7:30 = alarm 7:30|alarm mỗi thứ hai 7:30 = alarm every monday 7:30\nca|alarma 7:30 dilluns = alarm 7:30 monday|alarma cada dilluns 7:30 = alarm every monday 7:30\nlt|alarm kiekvieną pirmadienį 7:30 = alarm every monday 7:30\nhe|alarm יום שני 7:30 = alarm monday 7:30|alarm כל יום 7:30 = alarm every day 7:30|alarm כל יום שני 7:30 = alarm every monday 7:30\nko|알람 매일 7:30 = alarm every day 7:30|알람 매주 월요일 7:30 = alarm every monday 7:30\nth|alarm วันจันทร์ 7:30 = alarm monday 7:30|alarm ทุกวันจันทร์ 7:30 = none\ncs|budík 7:30 = alarm 7:30|budík každé pondělí 7:30 = alarm každé pondělí 7:30\nda|alarm 7:30 mandarin = alarm 7:30 mandarin|alarm hver morgen 7:30 = alarm hver morgen 7:30|alarm mandage 7:30 = alarm mandage 7:30"
 

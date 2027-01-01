@@ -458,6 +458,15 @@ pub fn Spoken.when(mut q: Spoken, s: Speech, bare: bool) -> Option<str> {
                 continue
             } }
             q.at = start
+            // Am 1. um 7:30
+            if among(q.next(0u64), "am|le|el|il|dia|op") && q.takes(s, "on") {
+                if q.next(0u64) == "de" { q.at += 1 }
+                if q.nth(s) is .Some(day) {
+                    t.day = day
+                    continue
+                }
+            }
+            q.at = start
         }
         break
     }
