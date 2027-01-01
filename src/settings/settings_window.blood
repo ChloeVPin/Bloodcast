@@ -66,6 +66,15 @@ fn open_pane(mut s: State) needs { Native } {
     if !(s.os is .Linux) { Native.form_open(form(s)) }
 }
 
+/// Do what the window says with `key` and `value`.
+fn hear_pane(mut s: State, key: str, value: str) {
+    let .Some(msg) = pane_event(s, key, value) else { return }
+    // A recording that ended already has nothing to stop, and must not clear what was said about it. Cancel says the same to a question.
+    if (msg is .StopRecording | .LostKeyboard) && !s.pane.recording && s.pane.sure is .None { return }
+    update(mut s, .Pane(msg))
+    s.dirty = true
+}
+
 /// Do what the user did in the window. Returns whether there was anything.
 fn poll_pane(mut s: State) -> bool needs { Native } {
     let any = false
@@ -81,12 +90,7 @@ fn poll_pane(mut s: State) -> bool needs { Native } {
         } else if parts[0] == "no_chooser" {
             pane_note(mut s, "Nothing here can show a file chooser. Install zenity or kdialog", true)
             s.dirty = true
-        } else if pane_event(s, parts[0], value) is .Some(msg) {
-            // A recording that ended already has nothing to stop, and must not clear what was said about it.
-            if (msg is .StopRecording | .LostKeyboard) && !s.pane.recording { continue }
-            update(mut s, .Pane(msg))
-            s.dirty = true
-        }
+        } else { hear_pane(mut s, parts[0], value) }
         if s.pane.want_app {
             s.pane.want_app = false
             if !s.sandbox { Native.form_choose_app() }

@@ -403,3 +403,18 @@ test "looking why a folder cannot be written leaves it alone and keeps what is i
         assert kept == "fallback" && (std.sys.Fs.read_text("/home/tester/Full/.room") ?? "") == "mine"
     }
 }
+
+test "Cancel in the window answers each question, and leaves alone what was said about a shortcut" {
+    for key in ["clear", "switch:clipboard", "switch:clipboard_images", "skipped"] {
+        let s = changing()
+        s.clipboard = [Clip { text: "", image: Picture { id: 7u64 }, from: "Mail", at: 1, pin: 1u64 }, Clip { text: "b", at: 1 }]
+        hear_pane(mut s, key, if key == "skipped" { "Mail" } else { "0" })
+        assert s.pane.sure is .Some(_)
+        hear_pane(mut s, "cancel", "")
+        assert s.pane.sure is .None && s.clipboard.len() == 2u64 && s.changed.len() == 0u64
+    }
+    let s = changing()
+    pane_note(mut s, "Another app has it", true)
+    hear_pane(mut s, "stop", "")
+    assert s.pane.note == "Another app has it"
+}
