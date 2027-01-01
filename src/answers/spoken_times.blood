@@ -391,6 +391,13 @@ pub fn Spoken.repeat(mut q: Spoken, s: Speech) -> Option<str> {
     // los lunes, where the first word belongs to the day
     let weekly = q.named(s, "each_week") is .Some(_)
     q.at = from
+    // Le lundi de Pâques
+    let _ = q.takes(s, "on")
+    if q.named(s, "feasts") is .Some(_) {
+        q.at = start
+        return .None
+    }
+    q.at = from
     if !each && !weekly { let _ = q.takes(s, "from") || q.takes(s, "on") }
     loop {
         let end = q.at
@@ -401,9 +408,9 @@ pub fn Spoken.repeat(mut q: Spoken, s: Speech) -> Option<str> {
             break
         }
         if often is .Some(_) {
-            // Le lundi 4 janvier is one day.
+            // Le lundi 4 janvier is one day, and so is le lundi prochain.
             let behind = q.at
-            if q.date(s) is .Some(_) {
+            if q.date(s) is .Some(_) || q.takes(s, "next_behind") {
                 q.at = start
                 return .None
             }
