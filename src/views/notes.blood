@@ -297,6 +297,7 @@ pub fn add_found_notes(mut out: Vec<ResultItem>, s: State, f: Search, inside: bo
 
 /// Offer to write down what is typed after `note`, or to add it to a note.
 pub fn add_noted(mut out: Vec<ResultItem>, s: State, typed: str, score: i64) {
+    if !s.prefs.notes { return }
     if told_to_note(typed) is .Some(text) { out.push(save_row(text, score, "Results")) }
     if added(typed, s.notes.all) is .Some(a) {
         out.push(ResultItem { kind: .Command, title: "Add “${head_of(one_line(a.0, 200u64), 40u64)}” to “${head_of(a.1.title, 30u64)}”", payload: "note", action: .SaveNote { text: a.0.clone(), to: a.1.file.clone(), stay: false }, score })

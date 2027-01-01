@@ -23,3 +23,10 @@ test "without system actions in the search, none is offered however it is asked 
     // One that was hidden stays away as well.
     for (typed, title, key) in [("dark mode on", "Turn Dark Mode On", "sys:Toggle Dark Mode"), ("move window to the left", "Left Half", "sys:Left Half")] { assert !offered_without(typed, .None, key).contains(title) }
 }
+
+test "without notes in the search, nothing that is typed becomes one" {
+    for (typed, title) in [("note buy milk", "Save “buy milk” as a Note"), ("add bread to shopping", "Add “bread” to “Shopping”")] {
+        assert "$typed ${offered_without(typed, .None, "").contains(title)}" == "$typed true"
+        assert "$typed ${offered_without(typed, .Some(.Notes), "").contains(title)}" == "$typed false"
+    }
+}
