@@ -432,7 +432,7 @@ fn check_commands(mut c: SelfCheck, p: PaletteWindow, mut s: State, now: u64) ne
         }
         111 => {
             let said = std.text.join([r.title.clone() for r in s.results], "|")
-            expect(mut c, "files are renamed, copied and moved, and none is written over: $said", said == "0|0|0|17|No such file or directory|1|.|./A.txt|./sub|./sub/it's b.txt")
+            expect(mut c, "files are renamed, copied and moved, and none is written over: $said", said == "0|0|0|17|21|.|./A.txt|./sub|./sub/it's b.txt")
             if !(s.os is .Mac) {
                 end_check(mut c, p)
                 return

@@ -125,7 +125,7 @@ pub fn filing_script(os: Os, deal: Deal, from: str, to: str) -> str {
         .Rename | .Move | .Trash => "mv $$how"
     }
     let same = if deal is .Copy { "false" } else { "[ \"$$from\" -ef \"$$to\" ]" }
-    let shut = "[ -w ${shell_quoted(parent_of(to))} ] || exit 19; ${if deal is .Copy { "" } else { "[ -w ${shell_quoted(parent_of(from))} ] || exit 20; " }}"
+    let shut = "[ -d ${shell_quoted(parent_of(to))} ] || exit 21; [ -w ${shell_quoted(parent_of(to))} ] || exit 19; ${if deal is .Copy { "" } else { "[ -w ${shell_quoted(parent_of(from))} ] || exit 20; " }}"
     "from=${shell_quoted(from)}; to=${shell_quoted(to)}; how=-n; [ -e \"$$from\" ] || [ -L \"$$from\" ] || exit 18; if [ -e \"$$to\" ] || [ -L \"$$to\" ]; then $same && how=-f || exit 17; fi; why=$$(LC_ALL=C command $work -- \"$$from\" \"$$to\" 2>&1) || { ${shut}echo \"$${why##*: }\"; exit 1; }"
 }
 
@@ -143,6 +143,7 @@ priv fn done_text(f: Filed) -> str {
 priv fn failed_text(s: State, f: Filed, code: u64, why: str) -> str {
     let name = head_of(file_name(f.from), 60u64)
     if code == 18u64 { return gone(f.from) }
+    if code == 21u64 { return gone(parent_of(f.to)) }
     if code == 19u64 || code == 20u64 { return "Bloodcast may not write to ${in_home(parent_of(if code == 19u64 { f.to } else { f.from }), s.home)}" }
     if code == 17u64 { return "There is a “${head_of(file_name(f.to), 40u64)}” already. ${if f.deal is .Rename { "Choose another name" } else { "Rename one of them first" }}" }
     let what = match f.deal { .Rename => "rename", .Move | .Trash => "move", .Copy => "copy" }
