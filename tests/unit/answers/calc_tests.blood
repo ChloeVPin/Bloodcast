@@ -236,7 +236,7 @@ test "sums may be asked for in words" {
 }
 
 test "angles may be in degrees, and functions take what they can" {
-    assert val("sin(30°)") > 0.4999 && val("sin(30°)") < 0.5001 && val("cos(60 deg)") > 0.4999 && val("cbrt(27)") == 3.0 && val("sqrt 16 + 9") == 13.0
+    assert val("sin(30°)") > 0.4999 && val("sin(30°)") < 0.5001 && val("cos(60 deg)") > 0.4999 && val("cbrt(27)") == 3.0 && val("sqrt 16 + 9") == 13.0 && quick("sqrt49") is .Some { value: "7" } && val("2sqrt49+1") == 15.0 && val("cbrt27") == 3.0
     assert val("max(1,2,3)") == 3.0 && val("avg(1,2,3,4)") == 2.5 && val("log(8, 2)") == 3.0 && val("gcd(12, 18)") == 6.0 && val("lcm(4, 6)") == 12.0 && val("round(3.14159, 2)") == 3.14
     assert rejects("sin()") && rejects("max()") && rejects("asin(2)")
 }

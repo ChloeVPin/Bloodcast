@@ -538,7 +538,8 @@ priv fn parse_primary(mut p: Parser) -> f64 fails { CalcError } {
     }
     if is_alpha(b) {
         let start = p.pos
-        while p.pos < p.src.len() && is_alnum(p.src.byte(p.pos)) {
+        // sqrt49 is a root, and log2 a name.
+        while p.pos < p.src.len() && is_alnum(p.src.byte(p.pos)) && !(is_digit(p.src.byte(p.pos)) && among(lower_str(p.src[start..p.pos]), "sqrt|cbrt")) {
             p.pos += 1
         }
         let name = lower_str(p.src[start..p.pos])

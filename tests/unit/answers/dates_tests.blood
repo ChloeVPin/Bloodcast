@@ -139,3 +139,8 @@ test "the time left until an hour is that until it comes next" {
         assert "$twelve $asked ${(answer(asked, m) ?? Answer { text: "none" }).text}" == "$twelve $asked $left"
     }
 }
+
+test "tom before a time is tomorrow, and a name otherwise" {
+    assert dated("tom 7am") == dated("tmrw 7am") && dated("tom 19:00") == dated("tmrw 19:00") && dated("tom 7am") != "none"
+    for q in ["tom", "tom 7", "tom 2 doc", "tom hanks"] { assert "$q ${dated(q)}" == "$q none" }
+}

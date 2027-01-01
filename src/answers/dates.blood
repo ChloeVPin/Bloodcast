@@ -354,7 +354,7 @@ priv fn Reader.read_day(mut r: Reader, m: Moment, lean: Lean, near: i64) -> Opti
     let today = local_day(m)
     if r.numeric(m, lean, near) is .Some(d) { return .Some(d) }
     if r.any("today|tonight") { return .Some(Day { day: today, sure: true }) }
-    if r.any("tomorrow|tmrw") { return .Some(Day { day: today + 1, sure: true }) }
+    if r.any("tomorrow|tmrw") || (r.digits(1u64) is .Some(_) && r.phrase("tom")) { return .Some(Day { day: today + 1, sure: true }) }
     if r.phrase("yesterday") { return .Some(Day { day: today - 1, sure: true }) }
     if r.any("the day after tomorrow|day after tomorrow") { return .Some(Day { day: today + 2, sure: true }) }
     if r.any("the day before yesterday|day before yesterday") { return .Some(Day { day: today - 2, sure: true }) }
