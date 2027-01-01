@@ -345,6 +345,15 @@ On Linux, one kind of backup can't be opened. Import it on a Mac, then export it
 
 When a newer version is out, a pill at the bottom left of the palette says so. Click it, or type `update`, for the releases page. What’s New, in the search or in Settings, About, tells what changed in this version and the ones before. Type to find a change, press Tab for the next part, Return to play the film you see and Cmd+P for another version. Bloodcast never downloads or installs anything by itself: quit it, then replace the copy in Applications. If you installed it with Homebrew, run `brew upgrade --cask chloevpin/tap/bloodcast` instead. On Linux, run the [install command](../README.md#linux) again.
 
+## Removing Bloodcast
+
+Turn off Open at login in Settings, General first, and choose Nothing for Keep after quitting in Settings, Clipboard, which deletes the key for your copies. Then quit Bloodcast.
+
+- **On a Mac,** move it from Applications to the Trash. With Homebrew, run `brew uninstall --cask bloodcast`.
+- **On Linux,** run `sudo apt remove bloodcast`, `sudo dnf remove bloodcast`, or `./install.sh --remove` from the `.tar.gz`, whichever you installed it with.
+
+Your snippets, notes and settings stay in `~/.bloodcast/`, on Linux in `~/.config/bloodcast/`. Delete that folder if you don't want them any more. What Bloodcast can make again is in `~/Library/Caches/io.github.chloevpin.bloodcast/` and `~/Library/Caches/Bloodcast/`, on Linux in `~/.cache/bloodcast/`.
+
 ## Privacy
 
 Bloodcast goes online for its updates and the marketplace, and for exchange rates if you turn those on. It asks GitHub for the number of the latest release, when it starts, then every four hours, or hourly until it gets an answer. Check Now in Settings, About asks right away. GitHub sees your IP address, as with any visit, and Bloodcast sends nothing else about you. Turn it off in Settings, About.
