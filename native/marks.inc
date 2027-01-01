@@ -17,7 +17,7 @@ typedef struct { char *map; size_t size, count, room; uint32_t *slots; } Marks;
 typedef struct { char *data; size_t len, cap; } Added;
 typedef struct { uint64_t all[16 * BEGINNINGS]; int count; } Beginnings;
 
-static const char marks_form[8] = "marks 1";
+static const char marks_form[8] = "marks 2";
 
 static uint64_t hash_on(uint64_t h, const char *text) {
     for (const uint8_t *c = (const uint8_t *)text; *c; c++) h = (h ^ *c) * 1099511628211ull;

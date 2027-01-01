@@ -206,9 +206,11 @@ int main(int count, char **args) {
     make_many();
     make("budget.txt", "kiwi"), make("budget caf\xC3\xA9.txt", "kiwi"), make("budget caf\xE9.txt", "kiwi");
     make("-paper [1].pdf", "");
+    make("old.txt", "\x93guava\x94 caf\xE9 \x80");
     check("a name that is no text, beside one that is looked for", answer_to("-", "budget"));
     check("the same among the latest", answer_to("-", ""));
     check("the same inside files", answer_to("w", "kiwi"));
+    tell_if("a word in the quotation marks of an old Windows text", finds_only("guava", "/old.txt"));
     check_documents(args[2]);
     check_places();
     check_many();

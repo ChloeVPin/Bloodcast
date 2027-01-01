@@ -47,11 +47,14 @@ static char wide_text(const uint8_t *c, size_t len) {
     return second * 4 > pairs * 3 && first * 4 < pairs ? 'l' : first * 4 > pairs * 3 && second * 4 < pairs ? 'b' : 0;
 }
 
-// Puts what `from` says into `to` as UTF-8, as far as it fits. It is UTF-16 when `wide` says so, and Latin-1 otherwise.
+// Puts what `from` says into `to` as UTF-8, as far as it fits. It is UTF-16 when `wide` says so, and otherwise Windows-1252, which is Latin-1 with more signs.
 static void write_as_utf8(const uint8_t *from, size_t len, char wide, char *to, size_t cap) {
+    static const uint16_t signs[32] = { 0x20AC, 0x81, 0x201A, 0x192, 0x201E, 0x2026, 0x2020, 0x2021, 0x2C6, 0x2030, 0x160, 0x2039, 0x152, 0x8D, 0x17D, 0x8F,
+        0x90, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014, 0x2DC, 0x2122, 0x161, 0x203A, 0x153, 0x9D, 0x17E, 0x178 };
     size_t n = 0, each = wide ? 2 : 1, low = wide == 'b';
     for (size_t i = 0; i + each <= len && n + 5 < cap; i += each) {
         uint32_t u = wide ? from[i + low] | (uint32_t)from[i + !low] << 8 : from[i];
+        if (!wide && u >= 0x80 && u < 0xA0) u = signs[u - 0x80];
         if (u >> 10 == 0x36 && i + 4 <= len) i += 2, u = 0x10000 + ((u & 1023) << 10) + ((from[i + low] | (uint32_t)from[i + !low] << 8) & 1023);
         if (u != 0xFEFF) n += put_letter(to + n, u);
     }
