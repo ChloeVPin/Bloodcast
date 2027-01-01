@@ -563,10 +563,12 @@ static void check_cache_links(void) {
 }
 
 static void quiet_signal(int sig) { (void)sig; }
-typedef struct { int fd; size_t len; } Drain;
+typedef struct { int fd; size_t len; pthread_t writer; } Drain;
 static void *drain_pipe(void *data) {
     Drain *d = data;
+    // The pipe is full, so the writer waits in the middle of its write.
     usleep(100000);
+    pthread_kill(d->writer, SIGUSR1);
     char part[4096];
     size_t got = 0;
     while (got < d->len) {
@@ -591,16 +593,15 @@ static void check_interrupted_write(void) {
     action.sa_handler = quiet_signal;
     sigemptyset(&action.sa_mask);
     action.sa_flags = 0;
-    sigaction(SIGALRM, &action, &old);
+    sigaction(SIGUSR1, &action, &old);
     const size_t total = 1u << 20;
     char *data = malloc(total);
     memset(data, 'z', total);
     pthread_t reader;
-    Drain d = { ends[0], total };
+    Drain d = { ends[0], total, pthread_self() };
     pthread_create(&reader, NULL, drain_pipe, &d);
-    ualarm(50000, 0);
     const bool wrote = write_whole(ends[1], data, total);
-    sigaction(SIGALRM, &old, NULL);
+    sigaction(SIGUSR1, &old, NULL);
     if (!wrote) close(ends[1]);
     pthread_join(reader, NULL);
     close(ends[0]);
