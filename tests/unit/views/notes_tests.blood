@@ -386,3 +386,28 @@ test "a folder of notes that is gone or shut is not taken for one without notes"
         assert none == "No notes yet" && title == "The notes folder can’t be read" && under == "$dir/notes" && back == "No notes yet"
     }
 }
+
+test "reading the files again leaves the selection and the menu of a note where they are" {
+    provide { std.sys.Env.Test, std.sys.MemFs, std.sys.Clock.Test } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        let dir = "${tester()}/notes"
+        let _ = try std.sys.Fs.make_dir_all(dir)
+        for name in ["A", "B", "C"] { let _ = try std.sys.write_text("$dir/$name.md", "note $name") }
+        let s = State { own_dir: tester() }
+        update(mut s, .SetMode(.Notes))
+        poll_notes(mut s, true)
+        update(mut s, .Move(1))
+        update(mut s, .Move(1))
+        let was = s.results[s.sel].title.clone()
+        update(mut s, .OpenActions)
+        let _ = try std.sys.write_text("$dir/D.md", "note D")
+        reload_files(mut s)
+        assert s.menu.open && s.results[s.sel].title == was
+        poll_notes(mut s, true)
+        assert s.menu.open && s.results.len() == 4u64 && s.results[s.sel].title == was
+        for name in ["A", "B", "C", "D"] { let _ = try std.sys.Fs.remove("$dir/$name.md") }
+        reload_files(mut s)
+        poll_notes(mut s, true)
+        assert !s.menu.open && s.results.len() == 0u64 && empty_title(s) == "No notes yet"
+    }
+}

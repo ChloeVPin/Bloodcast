@@ -394,7 +394,8 @@ pub fn reload_files(mut s: State) needs { std.sys.Fs, std.sys.Env } {
     s.scripts = load_scripts(mut problems)
     s.row_lines = lines_left(s, s.row_lines, false)
     s.snippets = load_snippets(mut problems)
-    s.notes = Notes {}
+    // Those that are there stay until they were read again.
+    s.notes.reading = if s.notes.read { .Some(begin_notes(s.own_dir)) } else { .None }
     s.bindings = load_bindings(s.prefs.hotkey, mut problems)
     s.problems = problems
     // The palette may be open.

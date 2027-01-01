@@ -213,7 +213,7 @@ priv const NOTES_AT_A_TURN: u64 = 5000000
 
 /// Read them when they are first looked for.
 fn poll_notes(mut s: State, visible: bool) needs { std.sys.Fs, std.sys.Clock } {
-    if !visible || s.notes.read || !wants_notes(s) { return }
+    if !visible || (s.notes.read && s.notes.reading is .None) || !wants_notes(s) { return }
     if s.sandbox { return take_notes(mut s, made_up_notes(s.now)) }
     let until = std.sys.Clock.now() + NOTES_AT_A_TURN
     let r = s.notes.reading.take() ?? begin_notes(s.own_dir)
@@ -228,7 +228,7 @@ fn poll_notes(mut s: State, visible: bool) needs { std.sys.Fs, std.sys.Clock } {
 }
 
 pub fn take_notes(mut s: State, move all: Vec<Note>) {
-    let any = all.len() > 0u64
+    let any = all.len() > 0u64 || s.notes.all.len() > 0u64
     s.notes = Notes { all, read: true }
     if any || s.mode is .Notes {
         s.dirty = true
