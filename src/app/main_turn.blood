@@ -109,7 +109,7 @@ priv fn turn_setup(mut s: State, mut p: PaletteWindow) needs { ui.WindowHost, Na
     if s.pane.want_login is .Some(on) {
         s.pane.want_login = .None
         if !s.sandbox { s.pane.login = Native.set_login_item(if on { 1u64 } else { 0u64 }) }
-        if login_refused(on, s.pane.login) { pane_note(mut s, s.os.pick("macOS did not allow it. Add Bloodcast in System Settings, General, Login Items & Extensions", "Could not write to ~/.config/autostart"), true) }
+        if login_refused(on, s.pane.login) { pane_note(mut s, s.os.pick(if on { "macOS did not allow it. Add Bloodcast in System Settings, General, Login Items & Extensions" } else { "macOS did not take that" }, "Could not write to ~/.config/autostart"), true) }
         s.dirty = true
     }
     if !p.visible { setup_at_last(mut s) }
