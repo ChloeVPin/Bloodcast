@@ -30,7 +30,8 @@ typedef struct { char *path; time_t when; } Opened;
 static Opened *opened;
 static size_t opened_count, opened_cap;
 static pthread_mutex_t opened_lock = PTHREAD_MUTEX_INITIALIZER;
-static struct timespec opened_read;
+static struct timespec opened_file, opened_folder;
+static bool opened_loaded;
 
 static void add_opened(const char *uri, size_t len, time_t when) {
     if (len < 8 || strncmp(uri, "file:///", 8)) return;
@@ -73,13 +74,14 @@ static void read_opened(void) {
     struct stat st = {}, st2 = {};
     stat(path, &st);
     stat(folder, &st2);
-    struct timespec now = st.st_mtim;
-    now.tv_sec += st2.st_mtim.tv_sec + 1;
-    if (now.tv_sec == opened_read.tv_sec && now.tv_nsec == opened_read.tv_nsec) {
+    if (opened_loaded && st.st_mtim.tv_sec == opened_file.tv_sec && st.st_mtim.tv_nsec == opened_file.tv_nsec &&
+        st2.st_mtim.tv_sec == opened_folder.tv_sec && st2.st_mtim.tv_nsec == opened_folder.tv_nsec) {
         free(path), free(folder);
         return;
     }
-    opened_read = now;
+    opened_loaded = true;
+    opened_file = st.st_mtim;
+    opened_folder = st2.st_mtim;
     for (size_t i = 0; i < opened_count; i++) free(opened[i].path);
     opened_count = 0;
     char *text = bloodcast_read_file(path, NULL);
@@ -114,7 +116,7 @@ static void read_opened(void) {
 
 time_t bloodcast_last_opened(const char *path) {
     pthread_mutex_lock(&opened_lock);
-    if (!opened_read.tv_sec) read_opened();
+    if (!opened_loaded) read_opened();
     time_t when = 0;
     for (size_t from = 0, to = opened_count; from < to;) {
         size_t mid = (from + to) / 2;
