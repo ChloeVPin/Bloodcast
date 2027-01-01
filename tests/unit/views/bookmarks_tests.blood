@@ -95,6 +95,7 @@ test "browsers are read from where each keeps its files" {
         for (dir, name, text) in [
             (".config/google-chrome/Default", "Bookmarks", CHROME_FILE)
             (".config/google-chrome/Profile 1", "Bookmarks", CHROME_FILE.replace("a.example/1", "a.example/p1"))
+            (".config/google-chrome/Profile 2", "AccountBookmarks", CHROME_FILE.replace("a.example/1", "a.example/account"))
             (".config/google-chrome/System Profile", "Bookmarks", CHROME_FILE.replace("a.example/1", "a.example/no"))
             (".config/opera", "Bookmarks", CHROME_FILE.replace("a.example/1", "a.example/opera"))
         ] {
@@ -106,8 +107,8 @@ test "browsers are read from where each keeps its files" {
         std.sys.Fs.write("$backups/bookmarks-2026-12-27_4_x.jsonlz4", unpacked_file())?
         std.sys.write_text("$backups/bookmarks-2026-12-20_4_x.jsonlz4", "old")?
         let all = read_bookmarks(.Linux, home)
-        assert std.text.join([b.browser.clone() for b in all], " ") == "Chrome Chrome Chrome Chrome Chrome Chrome Opera Opera Firefox Firefox Firefox Firefox"
-        assert all[4].link == "https://a.example/p1" && all[6].link == "https://a.example/opera"
+        assert std.text.join([b.browser.clone() for b in all], " ") == "Chrome Chrome Chrome Chrome Chrome Chrome Chrome Chrome Opera Opera Firefox Firefox Firefox Firefox"
+        assert all[4].link == "https://a.example/p1" && all[6].link == "https://a.example/account" && all[8].link == "https://a.example/opera"
         // Zen is made from Firefox.
         for dir in ["Library/Application Support/zen/Profiles/x1.Default (release)", ".zen/x1.Default (release)"] {
             std.sys.Fs.make_dir_all("/home/other/$dir/bookmarkbackups")?

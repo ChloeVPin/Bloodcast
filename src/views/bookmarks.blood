@@ -285,7 +285,10 @@ pub fn read_bookmarks(os: Os, home: str) -> Vec<Bookmark> needs { std.sys.Fs, st
         // Opera has no profiles, or has the first one beside the others.
         let _ = add_bookmarks(mut out, bytes_of(std.path.join(dir, "Bookmarks")), browser)
         for name in names_in(dir) {
-            if name == "Default" || name.starts_with("Profile ") { let _ = add_bookmarks(mut out, bytes_of("$dir/$name/Bookmarks"), browser) }
+            if name == "Default" || name.starts_with("Profile ") {
+                // Who signs in to Chrome without syncing has those of the account in a file of their own.
+                for file in ["Bookmarks", "AccountBookmarks"] { let _ = add_bookmarks(mut out, bytes_of("$dir/$name/$file"), browser) }
+            }
         }
     }
     for (browser, dir) in places_of(os.pick(FIREFOX_MAC, FIREFOX_LINUX), os, home) {
