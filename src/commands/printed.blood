@@ -248,7 +248,7 @@ pub fn take_text(mut s: State, text: str, size: u64, code: Option<u64>) {
     }
     if !s.showing.over { return }
     let failed = s.showing.code != 0u64
-    if s.showing.stops > 0u64 { say(mut s, "Stopped") } else if failed { complain(mut s, "“${s.showing.shell.name}” failed with exit code ${s.showing.code}") } else if s.showing.cut { say(mut s, if s.showing.lines.len() == 1u64 { "Only the last 1 line is here" } else { "Only the last ${s.showing.lines.len()} lines are here" }) }
+    if s.showing.stops > 0u64 { say(mut s, "Stopped") } else if failed { complain(mut s, "“${s.showing.shell.name}” failed with exit code ${s.showing.code}") } else if s.showing.cut { say(mut s, "Only the last ${s.showing.lines.len()} lines are here") }
 }
 
 /// Whether what `run` prints goes to the clipboard.
