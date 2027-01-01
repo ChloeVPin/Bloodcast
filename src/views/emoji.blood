@@ -369,19 +369,17 @@ pub fn emoji_art(s: State, item: ResultItem) -> Option<ArtSpec> {
 }
 
 /// One line of the grid, which starts at result `i`.
-fn draw_emoji_line(s: State, mut v: ui.View<Msg>, i: u64, quiet: f32) {
+fn draw_emoji_line(s: State, mut v: ui.View<Msg>, p: RowPaint, i: u64) {
     let g = s.mode.grid()
-    let tile_st = v.style(tile_face(s, quiet))
-    let on_st = v.style(tile_face(s, 1.0))
     let font = ui.Font.aligned(SYMBOL_PT, ui.FACE_REGULAR, ui.TextAlign.Center)
-    let sign_st = v.style(ui.Style { font, color: .Some(ink_of(ground(s), 0.72, 0.80)) })
-    let sign_on_st = v.style(ui.Style { font, color: .Some(ink_of(ground(s), 1.0, 0.92)) })
+    let sign_st = v.style(ui.Style { font, color: .Some(p.k.emoji) })
+    let sign_on_st = v.style(ui.Style { font, color: .Some(p.k.emoji_selected) })
     v.row_ix(200000u64 + i, ui.Box { w: .Fill, h: .Fixed { pt: g.h - ROW_GAP }, gap: g.gap }) { mut v =>
         for k in i..i + g.across {
             if k >= s.results.len() || (k > i && s.results[k].col == 0u64) { break }
             let item = s.results[k]
             let on = k == s.sel
-            v.row_ix(k, ui.Box { w: .Fixed { pt: g.w }, h: .Fill, align: .Center, justify: .Center, style: if on { on_st } else { tile_st } }) { mut v =>
+            v.row_ix(k, ui.Box { w: .Fixed { pt: g.w }, h: .Fill, align: .Center, justify: .Center, style: if on { p.tile_sel } else { p.tile } }) { mut v =>
                 v.on_click(.Activate(k))
                 v.describe(if on { ui.SELECTED } else { 0u8 }, item.title)
                 if emoji_art(s, item) is .Some(art) {

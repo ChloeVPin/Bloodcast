@@ -112,13 +112,12 @@ fn mind_drop(mut s: State, w: ui.Scene<Msg>) {
 }
 
 /// `open` is how far the bar is unfolded, for `opened_now`, and `view_in` how much shows of the view, for `come_now`.
-fn draw_drop(s: State, mut v: ui.View<Msg>, open: f32, view_in: f32) {
+fn draw_drop(s: State, mut v: ui.View<Msg>, k: Inks, open: f32, view_in: f32) {
     v.spacer("opened", .Fixed { pt: OPENED_W * open }, .Fixed { pt: OPENED_W * view_in })
     if !wants_bar(s) { return }
     let on = s.menu.drops
     let at = v.spring("dropped_${s.shows}", if on { 1.0 } else { 0.0 }, ui.motion.MORPH)
     if !on && at < 0.004 { return }
-    let base = ground(s)
     let clear = ui.Color.clear()
     let font = ui.Font.sized(13.0, TYPE_TITLE)
     // The longest name decides.
@@ -137,10 +136,10 @@ fn draw_drop(s: State, mut v: ui.View<Msg>, open: f32, view_in: f32) {
     v.stack("drop", ui.Box { w: .Fill, h: .Fill }) { mut v =>
         v.spacer("glass", .Fixed { pt: size.0 }, .Fixed { pt: size.1 })
         // It comes out of the bar, where there is no row to light up.
-        let pressed = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(clear), pressed_bg: .Some(press_ink(base)), radius: DROP_ROW_H / 2.0 })
+        let pressed = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(clear), pressed_bg: .Some(k.pressed), radius: DROP_ROW_H / 2.0 })
         let row = v.spring("drop_light_${s.shows}_${s.rows}", if on && s.menu.sel < DROPS.len() { s.menu.sel.to_f32() } else { -1.0 }, ui.motion.LEAD)
         v.col("glide", ui.Box { w: .Fixed { pt: wide }, h: .Fill, pad: ui.Insets { left: DROP_EDGE, right: DROP_EDGE, top: HEADER_H + std.f32.max(0.0, row) * DROP_ROW_H } }) { mut v =>
-            v.rect("light", ui.Box { w: .Fill, h: .Fixed { pt: DROP_ROW_H }, style: v.style(ui.Style { bg: .Some(ink_of(base, 0.014, 0.085)), radius: DROP_ROW_H / 2.0, opacity: back * std.f32.max(0.0, std.f32.min(1.0, std.f32.min(row + 1.0, 1.0 - (wide - size.0) / DROP_FADE))) }) })
+            v.rect("light", ui.Box { w: .Fill, h: .Fixed { pt: DROP_ROW_H }, style: v.style(ui.Style { bg: .Some(k.menu_selection), radius: DROP_ROW_H / 2.0, opacity: back * std.f32.max(0.0, std.f32.min(1.0, std.f32.min(row + 1.0, 1.0 - (wide - size.0) / DROP_FADE))) }) })
         }
         v.col("rows", ui.Box { w: .Fixed { pt: wide }, h: .Fill, pad: ui.Insets { top: HEADER_H } }) { mut v =>
             for i in 0..DROPS.len() {
@@ -149,7 +148,7 @@ fn draw_drop(s: State, mut v: ui.View<Msg>, open: f32, view_in: f32) {
                 // A name waits for the glass to be as wide as it is.
                 let named = seen * std.f32.max(0.0, std.f32.min(1.0, 1.0 - (TITLE_X + names[i] + DROP_FADE - size.0) / DROP_FADE))
                 let sign = v.style(ui.Style { opacity: seen })
-                let name = v.style(ui.Style { font, color: .Some(ink_of(base, 1.0, if s.more_contrast { 1.0 } else { 0.92 })), opacity: named })
+                let name = v.style(ui.Style { font, color: .Some(k.ink), opacity: named })
                 v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: DROP_ROW_H }, align: .Center, gap: ROW_SPACE, pad: ui.Insets { left: INSET }, style: pressed }) { mut v =>
                     if on { v.on_click(.Pick(i)) }
                     if i == s.menu.sel { v.describe(ui.SELECTED, "") }
