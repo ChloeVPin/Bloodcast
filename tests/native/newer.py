@@ -24,6 +24,8 @@ def pages():
     for name, page, icon in re.findall(r'\("([^"]+)", "(com\.apple[^"]+)", "([^"]+)"\)', open("src/search/sources_mac.blood", encoding="utf-8").read()):
         try: there = read(f"/System/Library/ExtensionKit/Extensions/{icon}.appex/Contents/Info.plist")["CFBundleIdentifier"]
         except OSError: there = "nothing"
+        # Before macOS 27 System Settings has this one in itself, and icon_path takes its icon.
+        if there == "nothing" and name == "General": continue
         if there != page: yield f"the page {name} is not {page} in {icon}, there is {there}"
 
 
