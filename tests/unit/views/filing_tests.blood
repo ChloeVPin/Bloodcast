@@ -83,8 +83,8 @@ test "a folder is chosen from a few, by its name or by its path" {
 test "nothing is written over, not even a link that leads nowhere" {
     for deal in [Deal.Copy, .Move, .Rename] { for os in [Os.Mac, .Linux] {
         let script = filing_script(os, deal, "/a", "/b")
-        assert script.contains("if [ -e \"$$to\" ] || [ -L \"$$to\" ]; then ")
-        assert script.contains("rm ") == (deal is .Copy) && script.contains("exit 28")
+        assert script.contains("there() { [ -e \"$$1\" ] || [ -L \"$$1\" ]; }") && script.contains("if there \"$$to\"; then ")
+        assert !script.contains("-- \"$$to\"\"") && !script.contains("rm -rf -- \"$$to\"") && script.contains("ends 28")
     } }
 }
 
