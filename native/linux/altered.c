@@ -99,7 +99,7 @@ bool bloodcast_altered(void) {
     _exit(fflush(stdout) ? 1 : 0);
 }
 
-#define PNG_NS 2000000000ull
+#define PNG_NS 15000000000ull
 #define MOST_PNG (64u << 20)
 
 extern char **environ;
@@ -119,7 +119,7 @@ bool bloodcast_png_written(void) {
     _exit(fwrite(bytes, 1, len, stdout) == len && !fflush(stdout) ? 0 : 1);
 }
 
-// The picture in `file` as a PNG, or NULL when it can't be read soon. The caller frees it.
+// The picture in `file` as a PNG, or NULL when it can't be read or takes too long. It waits for that, so it is called beside the loop. The caller frees it.
 uint8_t *bloodcast_as_png(int file, size_t *len) {
     int ends[2];
     if (pipe2(ends, O_CLOEXEC)) return NULL;

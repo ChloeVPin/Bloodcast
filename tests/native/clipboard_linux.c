@@ -71,7 +71,24 @@ xcb_timestamp_t bloodcast_x_time(void) { return XCB_CURRENT_TIME; }
 char *bloodcast_transfer(const char *paths) { return (void)paths, NULL; }
 uint8_t *bloodcast_as_png(int file, size_t *len) {
     (void)file;
+    nanosleep(&(struct timespec){ 0, 100000000 }, NULL);
     return *len = 3, (uint8_t *)strdup("png");
+}
+
+// Something else that is copied while the PNG is made stays as it is.
+static bool stays(const char *bytes, size_t len) {
+    char dir[] = "/tmp/bloodcast-kept-XXXXXX";
+    assert(mkdtemp(dir));
+    char *path = bloodcast_format("%s/a", dir), *name = bloodcast_format("%s\na", dir);
+    FILE *f = fopen(path, "w");
+    assert(f);
+    fwrite(bytes, 1, len, f), fclose(f);
+    bloodcast_kept_copy((const uint8_t *)name, strlen(name));
+    HOST(clipboard_write)(0, (const uint8_t *)"text", 4);
+    for (int i = 0; i < 15; i++) bloodcast_pump(20);
+    remove(path), rmdir(dir);
+    free(path), free(name);
+    return part_count == 1 && !strcmp(parts[0].kind, TEXT);
 }
 
 // What a picture of an extension is offered as. Nobody asks for it here.
@@ -83,7 +100,11 @@ static bool offers(const char *bytes, size_t len, const char *first, int count) 
     assert(f);
     fwrite(bytes, 1, len, f), fclose(f);
     bloodcast_kept_copy((const uint8_t *)name, strlen(name));
-    bool good = part_count == count && !strcmp(parts[0].kind, first) && (count == 1 || !strcmp(parts[1].kind, PNG));
+    // The window goes on meanwhile.
+    bool waited = part_count != 1;
+    int64_t stamp = bloodcast_clipboard_stamp();
+    for (int i = 0; i < 100 && part_count < (size_t)count; i++) bloodcast_pump(20);
+    bool good = !waited && bloodcast_clipboard_stamp() == stamp && part_count == (size_t)count && !strcmp(parts[0].kind, first) && (count == 1 || !strcmp(parts[1].kind, PNG));
     remove(path), rmdir(dir);
     free(path), free(name);
     return good;
@@ -126,9 +147,11 @@ int main(void) {
 
     static const char jpeg[40] = "\377\330\377", png[40] = "\211PNG\r\n\032\n";
     bool both = offers(jpeg, sizeof jpeg, "image/jpeg", 2) && offers(png, sizeof png, PNG, 1);
+    bool kept = stays(jpeg, sizeof jpeg);
+    printf("%s clipboard: what is copied next stays as it is\n", kept ? "ok  " : "FAIL");
     printf("%s clipboard: a picture of an extension is offered as a PNG too\n", both ? "ok  " : "FAIL");
 
     xcb_disconnect(conn);
     free(long_text);
-    return !(refused_flag && refused && whole && both);
+    return !(refused_flag && refused && whole && both && kept);
 }
