@@ -141,7 +141,7 @@ priv fn clipboard_groups(s: State) -> Vec<FormGroup> {
     [
         FormGroup { stage: picture(s, .Copies), rows: first, foot }
         FormGroup { title: "Never keep copies from", more: [add], rows: skipped, foot: "What an app marks as secret is never kept, whichever app it is." }
-        FormGroup { rows: [if loose > 0u64 { asking_row(s, .ClearHistory, history, "Clear", if pins > 0u64 { "Clear all but pinned copies?" } else { "Clear all clipboard history?" }, "Clear History") } else { history }] }
+        FormGroup { rows: [if loose > 0u64 { asking_row(s, .ClearHistory, history, "Clear", clearing(s), "Clear History") } else { history }] }
     ]
 }
 

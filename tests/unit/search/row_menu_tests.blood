@@ -203,3 +203,10 @@ test "the menu of a snippet stays with it when the snippets are read again" {
     update(mut s, .Pick(s.menu.items.find_index(|m| m.label == "UPPERCASE") ?? 99u64))
     assert s.action == Action.Copy("ZEBRA")
 }
+
+test "clearing the history by its command says that pinned copies stay" {
+    let s = State { system: builtin_system(.Mac, Desk {}), clipboard: [Clip { text: "kept", pin: 1 }, Clip { text: "loose" }] }
+    update(mut s, .SetQuery("clear clipboard history"))
+    update(mut s, .ActivateSelected)
+    assert s.menu.asks && s.menu.title == "Clear all but pinned copies?"
+}

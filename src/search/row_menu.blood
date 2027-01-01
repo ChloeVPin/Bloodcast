@@ -107,6 +107,9 @@ fn close_menu(mut s: State) {
     s.pointer = Pointer {}
 }
 
+/// The question before the history is cleared.
+pub fn clearing(s: State) -> str { if pin_count(s.clipboard) > 0u64 { "Clear all but pinned copies?" } else { "Clear all clipboard history?" } }
+
 fn open_confirm(mut s: State, item: ResultItem, from: Option<(f32, f32)>) {
     let title = item.title.clone()
     s.pointer = Pointer {}
@@ -114,7 +117,7 @@ fn open_confirm(mut s: State, item: ResultItem, from: Option<(f32, f32)>) {
         open: true
         asks: true
         about: .Some(item.clone())
-        title: if title == "Empty Trash" { "Empty the Trash for good?" } else if title == "Clear Clipboard History" { "Clear all clipboard history?" } else if item.kind is .Command { "${plain_label(s, item)} $title now?" } else if process_of(s, item) is .Some(p) { "${primary_label(s, item)} ${told_apart(s, p)} now?" } else if item.kind is .Timer { "${primary_label(s, item)} $title now?" } else if is_asking(s) { "${plain_label(s, item)} ${s.asking.what.name} now?" } else { "${title.replace(" Out", " out").replace(" Down", " down")} now?" }
+        title: if title == "Empty Trash" { "Empty the Trash for good?" } else if title == "Clear Clipboard History" { clearing(s) } else if item.kind is .Command { "${plain_label(s, item)} $title now?" } else if process_of(s, item) is .Some(p) { "${primary_label(s, item)} ${told_apart(s, p)} now?" } else if item.kind is .Timer { "${primary_label(s, item)} $title now?" } else if is_asking(s) { "${plain_label(s, item)} ${s.asking.what.name} now?" } else { "${title.replace(" Out", " out").replace(" Down", " down")} now?" }
         items: [
             MenuItem { label: "Cancel", act: .Close }
             MenuItem { label: if item.kind is .Command | .Fallback | .Process | .Timer { if asks_first(s, item) { "Go On" } else { primary_label(s, item) } } else { title.clone() }, act: .Run(action_of(s, item)), danger: true }
@@ -348,7 +351,7 @@ priv fn choose_row(mut s: State, index: u64) {
             s.menu = Menu {
                 open: true
                 asks: true
-                title: if pin_count(s.clipboard) > 0u64 { "Clear all but pinned copies?" } else { "Clear all clipboard history?" }
+                title: clearing(s)
                 items: [
                     MenuItem { label: "Cancel", act: .Close }
                     MenuItem { label: "Clear History", act: .ClearClips, danger: true }
