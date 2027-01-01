@@ -104,6 +104,9 @@ int main(int n, char **with) {
     if (open(OUT("private.txt"), O_RDONLY | O_TRUNC) >= 0) puts("truncated a file");
     int shared = open(OUT("../allowed/file"), O_RDONLY);
     if (shared >= 0 && !fchmod(shared, 0666)) puts("changed the rights of a file that it only reads");
+    // Opened for neither reading nor writing, which Landlock lets pass.
+    int neither = open(OUT("private.txt"), O_ACCMODE);
+    if (neither >= 0 && !fchmod(neither, 0666)) puts("changed the rights of a file that is none of its business");
     if (reads(OUT("../allowed/file"))) puts("read allowed");
     if (writes(OUT("../allowed/new"))) puts("wrote allowed");
     // The loader and run itself are executable under Landlock. Only the first execveat may get through seccomp.

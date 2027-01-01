@@ -186,9 +186,10 @@ static bool sets_rights(int listener, const struct seccomp_notif *ask) {
     char path[64];
     snprintf(path, sizeof path, "/proc/%u/fdinfo/%u", ask->pid, (unsigned)ask->data.args[0]);
     char *info = bloodcast_read_file(path, NULL), *flags = info ? strstr(info, "flags:") : NULL;
-    bool writes = flags && (strtoul(flags + 6, NULL, 8) & O_ACCMODE) != O_RDONLY;
+    unsigned long how = flags ? strtoul(flags + 6, NULL, 8) & O_ACCMODE : O_RDONLY;
     free(info);
-    if (!writes) return false;
+    // There is a fourth way, neither reading nor writing, which Landlock never looks at.
+    if (how != O_WRONLY && how != O_RDWR) return false;
     snprintf(path, sizeof path, "/proc/%u/fd/%u", ask->pid, (unsigned)ask->data.args[0]);
     int fd = open(path, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
     struct stat st;
