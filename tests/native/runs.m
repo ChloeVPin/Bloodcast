@@ -60,6 +60,19 @@ static void check_terminal_file(void) {
     check("a command for a terminal that does not open leaves no file behind", run == 0 && !left.count);
 }
 
+// A `.zprofile` that goes on in another shell ends what zsh was started for, and says that all went well.
+static void check_own_commands(void) {
+    NSString *home = [NSTemporaryDirectory() stringByAppendingPathComponent:NSUUID.UUID.UUIDString];
+    [NSFileManager.defaultManager createDirectoryAtPath:home withIntermediateDirectories:YES attributes:nil error:nil];
+    [@"exec /usr/bin/true\n" writeToFile:[home stringByAppendingPathComponent:@".zprofile"] atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    setenv("ZDOTDIR", home.fileSystemRepresentation, 1);
+    const char *command = "echo done";
+    uint64_t run = bloodcast_run(0, 1, (const uint8_t *)command, strlen(command));
+    check("a system action works whatever the user's shell does when it starts", run && over() == run * 256 && [printed(run) isEqual:@"done\n"]);
+    unsetenv("ZDOTDIR");
+    [NSFileManager.defaultManager removeItemAtPath:home error:nil];
+}
+
 int main(void) {
     @autoreleasepool {
         // Nothing of this means anything to it, as it would to a shell.
@@ -77,6 +90,7 @@ int main(void) {
         check("one that nobody waits for any more is stopped", run && bloodcast_run_stop(run, 1) == 1 && over() == run * 256 + 128 + SIGKILL && g_under_way == 0);
         check("what is not there does not start", !start(@"", "/no/such/program", NULL));
         check_terminal_file();
+        check_own_commands();
     }
     return g_bad != 0;
 }

@@ -146,7 +146,8 @@ static uint64_t spawn(const char *program, char *const argv[], bool own_rights, 
 
 uint64_t bloodcast_spawn_kept(const char *program, char *const argv[], int in) { return spawn(program, argv, false, 1, in); }
 
-// Runs `command` through `zsh -lc`, in its own session and without input. What it prints goes nowhere, or is
+// Runs `command` in zsh, in its own session and without input. One of Bloodcast's own needs nothing from the user's `.zprofile`,
+// where an `exec fish` would end it before it began. What it prints goes nowhere, or is
 // kept for `bloodcast_run_read`: with `keep` 1 its output, with 2 its error messages too. Returns its run number,
 // or 0 when it did not start.
 //
@@ -156,7 +157,7 @@ uint64_t bloodcast_spawn_kept(const char *program, char *const argv[], int in) {
 uint64_t bloodcast_run(uint64_t own_rights, uint64_t keep, const uint8_t *command, size_t len) {
     NSString *text = bloodcast_text_of(command, len);
     if (!text.length || memchr(command, 0, len)) return 0;
-    return spawn("/bin/zsh", (char *[]){"zsh", "-lc", (char *)text.UTF8String, NULL}, own_rights, keep, -1);
+    return spawn("/bin/zsh", (char *[]){"zsh", own_rights ? "-lc" : "-fc", (char *)text.UTF8String, NULL}, own_rights, keep, -1);
 }
 
 // The most that a program of an extension holds in memory, and writes to the disk.
