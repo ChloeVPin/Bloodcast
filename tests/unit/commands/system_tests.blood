@@ -130,3 +130,14 @@ test "a color is picked only where the desktop lets apps do that" {
     rebuild(mut s)
     assert !finds(s, "Pick Color")
 }
+
+test "to keep awake without an end comes before one hour and four" {
+    let s = State { system: deed_entries() }
+    for typed in ["no", "sleep", "no sleep", "awake", "caffeine", "prevent"] {
+        update(mut s, .SetQuery(typed.clone()))
+        let all: Vec<str> = [r.title.clone() for r in s.results if r.title.starts_with("Keep Awake")]
+        assert all == ["Keep Awake", "Keep Awake for 1 Hour", "Keep Awake for 4 Hours"]
+    }
+    update(mut s, .SetQuery("coffee"))
+    assert s.results[0].title == "Keep Awake"
+}
