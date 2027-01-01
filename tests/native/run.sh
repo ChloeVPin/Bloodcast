@@ -16,8 +16,8 @@ case $only in *" talk "*) only="$only naughty " ;; esac
 older=" settings allow liquid glass films app "
 # build NAME WHAT...: notes what clang is to compile. NAME is the file it makes in $tmp.
 build() {
-    case $older in *" $1 "*) set -- "$@" -mmacosx-version-min=15.0 tests/native/as_macos15.m ;; esac
-    wanted "$(basename "$1")" && echo "$@" >> "$tmp/builds" || true
+    case $older in *" $1 "*) set -- "$@" tests/native/as_macos15.m ;; esac
+    wanted "$(basename "$1")" && echo "$@" -mmacosx-version-min=15.0 -Werror=unguarded-availability >> "$tmp/builds" || true
 }
 # run NAME COMMAND...: begins a check beside the others. `told` waits for them.
 run() {
@@ -93,6 +93,8 @@ build menusearch $hangs tests/native/menusearch.m
 build fetch $hangs -framework Security tests/native/fetch.m native/mac/fetch.m native/mac/upload.m
 build upload $hangs -framework Security -framework ImageIO -framework UniformTypeIdentifiers tests/native/upload.m native/mac/upload.m native/mac/fetch.m native/mac/talk.m native/mac/altered.m
 build signin -std=gnu2x -Wall -Wextra -Werror tests/native/signin.c
+# No check runs this one, but it is looked through for calls that macOS 15 has not.
+build signin_mac -fobjc-arc -c native/mac/signin.m
 build market -Wall -Wextra -Werror tests/native/market.c
 build runs $mac tests/native/runs.m
 build talk_linux -std=gnu23 -Wall -Wextra -Werror tests/native/talk_linux.c native/linux/talk.c
@@ -162,6 +164,8 @@ run backup "$tmp/backup" "$tmp/backup-test"
 for one in emoji intel_mac layouts date_words liquid glass drag sharp guides icons kept swing optics told heard digest sealed allow_place opening; do run $one "$tmp/$one"; done
 # The largest picture of the icon was in there twice, nearly a megabyte that everyone downloads. See scripts/add-color.m.
 run catalog sh -c '[ "$(wc -c < assets/Assets.car)" -lt 100000 ] && echo "ok   the icon is in the app once" || { echo "FAIL assets/Assets.car has finished pictures again, see scripts/add-color.m"; exit 1; }'
+run newer python3 -I tests/native/newer.py
+run tools tests/native/tools.sh
 run look look
 run menu_bar "$tmp/menu_bar" "$tmp/languages"
 run settings "$tmp/settings" "$tmp/languages"
