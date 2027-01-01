@@ -239,6 +239,16 @@ test "a shorter memory applies at once" {
     assert s.changed[0].0 == "clipboard_hours" && s.changed[0].1 == "1"
 }
 
+test "Esc cancels an import that is shown before it leaves the window" {
+    let s = opened()
+    s.pane.page = .Search
+    s.pane.importing.parts = [Batch {}]
+    update(mut s, .Pane(.Leave))
+    assert !s.pane.importing.shows() && !s.pane.close
+    update(mut s, .Pane(.Leave))
+    assert s.pane.close
+}
+
 test "clearing and resetting ask first, with Cancel chosen" {
     let s = opened()
     s.pane.page = .Clipboard

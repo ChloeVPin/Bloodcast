@@ -301,6 +301,7 @@ pub fn update_pane(mut s: State, move msg: PaneMsg) {
     // Esc answers a question before it leaves the window.
     let asked = s.pane.sure
     if asked is .Some(_) && msg is .Leave { return update_pane(mut s, .StopRecording) }
+    if msg is .Leave && s.pane.page is .Search && s.pane.find.len() == 0u64 && s.pane.importing.shows() { return update_pane(mut s, .Import(.Cancel)) }
     // Doing anything else ends the typing of an alias. When it could not be had, that is still said.
     let typed = s.pane.touch.alias_of.len() > 0u64
     end_alias(mut s)
