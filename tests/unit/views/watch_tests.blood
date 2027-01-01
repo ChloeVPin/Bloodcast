@@ -102,7 +102,7 @@ test "its time can be copied, and it can be taken off" {
     update(mut s, .CloseMenu)
     press(mut s)
     tick(mut s, NOON + 65)
-    assert second_label(s, s.results[0]) == "Copy"
+    assert second_label(s, s.results[0]) == "Copy Time"
     open_actions(mut s, .None)
     let at = s.menu.items.find_index(|m| m.label == "Copy Time") ?? 0u64
     assert at == 1u64 && s.menu.items[2].label == "Reset"

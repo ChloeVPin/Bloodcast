@@ -177,7 +177,7 @@ test "links and commands ask too, and only links with one question are offered f
     choose(mut s, "1 2")
     assert field_hint(s) == "Two: b (2 of 2)"
     update(mut s, .SetQuery("3/4"))
-    assert titles_now(s) == "3/4" && primary_label(s, s.results[0u64]) == "Open" && second_label(s, s.results[0u64]) == "Copy"
+    assert titles_now(s) == "3/4" && primary_label(s, s.results[0u64]) == "Open" && second_label(s, s.results[0u64]) == "Copy Link"
     update(mut s, .ActivateSelected)
     assert s.action == Action.Open("https://t.example/1%202/3%2F4")
     update(mut s, .SetMode(.All))

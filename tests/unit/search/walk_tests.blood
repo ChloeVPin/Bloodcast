@@ -298,8 +298,9 @@ test "Cmd+Return does what the menu and the hint say that it does" {
                 let line = "${mode}|$q|${item.kind}|${item.title}|${primary_label(t, item)}|$hint|"
                 for m in t.menu.items { line.push("${m.label}${if m.hint.len() > 0u64 { " ${m.hint}" } else { "" }}${if m.danger { " !" } else { "" }}, ") }
                 if at is .Some(n) {
+                    let said = t.menu.items[n].label.clone()
                     update(mut t, .Pick(n))
-                    if t.action != keyed.action || t.query != keyed.query { wrong.push("$line\n") }
+                    if t.action != keyed.action || t.query != keyed.query || said != hint { wrong.push("$line\n") }
                 } else if !(keyed.action is .None) && hint.len() > 0u64 && t.menu.open { wrong.push("no row: $line\n") }
             }
         }

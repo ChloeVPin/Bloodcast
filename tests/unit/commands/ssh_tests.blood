@@ -76,7 +76,7 @@ priv fn listed(s: State) -> str { std.text.join([r.title.clone() for r in s.resu
 test "typing ssh lists them, and Return connects" {
     let s = ssh_desk()
     assert !hosts_pending(s) && listed(s).starts_with("web-server, web, old box, nas") && s.results[0].note == "deploy@web.example.org" && s.results[3].note == "SSH"
-    assert primary_label(s, s.results[0]) == "Connect" && second_label(s, s.results[0]) == "Copy"
+    assert primary_label(s, s.results[0]) == "Connect" && second_label(s, s.results[0]) == "Copy Command"
     update(mut s, .ActivateSelected)
     assert s.action == Action.RunInTerminal("ssh web-server")
     s.action = .None
