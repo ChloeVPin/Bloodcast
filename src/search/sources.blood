@@ -229,11 +229,11 @@ Quit All Other Apps|Quit Others, Close All
 Quit All Apps|Close All
 Lock Screen|Screen Lock, Mac Computer PC Laptop
 Sleep|Suspend Standby, Mac Computer PC Laptop
-Sleep Displays|Turn Off Screen Monitor
+Sleep Displays|Screen Monitor, Turn Off Screen
 Start Screen Saver|Screensaver
 Toggle Dark Mode|Light Mode, Night Mode, Appearance Theme
-Toggle Wi-Fi|Turn Off Wireless WLAN
-Toggle Bluetooth|Turn Off Wireless Headphones
+Toggle Wi-Fi|Wireless WLAN, Turn Off
+Toggle Bluetooth|Wireless Headphones, Turn Off
 Toggle Hidden Files|Show Hide Invisible Dot Files, Finder
 Show Desktop|Hide Windows
 Eject All Disks|Unmount Drives USB
@@ -241,7 +241,7 @@ Open Trash|Bin, Recycle Bin
 Empty Trash|Bin, Recycle Bin, Clear Trash
 Log Out|Sign Out, Signout, Logoff
 Restart|Reboot, Mac Computer PC Laptop
-Shut Down|Power Off, Poweroff, Shutdown Mac Computer, Turn Off Mac, Turn Off Computer, Turn Off PC, Turn Off Laptop"
+Shut Down|Turn Off, Power Off, Poweroff, Shutdown Mac Computer, Turn Off Mac, Turn Off Computer, Turn Off PC, Turn Off Laptop"
 
 /// What `table` has for `name`: lines of a name, a bar and the other words for it.
 pub fn also_called(table: str, name: str) -> str {
@@ -256,6 +256,7 @@ pub fn scan_folders(os: Os, home: str) -> Vec<AppEntry> needs { std.sys.Fs, std.
     let cloud = std.path.join(home, CLOUD_DRIVE)
     if os is .Mac && (std.sys.Fs.exists(cloud) ?? false) { out.push(AppEntry { name: "iCloud Drive", path: cloud, words: "Cloud" }) }
     out.push(AppEntry { name: "Home Folder", path: home.clone(), words: "${file_name(home)}, User" })
+    for d in mut out { d.words = std.text.join([d.words.clone(), d.name.clone(), "Folder"], " ").trim() }
     out
 }
 

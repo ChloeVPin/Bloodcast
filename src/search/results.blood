@@ -389,6 +389,7 @@ priv fn command_words(kind: str) -> str {
     match kind {
         "clipboard" => "Bloodcast, Paste Copy Copied Pasteboard"
         "screenshots" => "Bloodcast, Screen Captures"
+        "files" => "Bloodcast, Find Files, Find a File, Search Files"
         "apps" => "Bloodcast, Applications Programs, Launchpad, App Library Drawer Grid, Show All Apps, Show Apps"
         "emoji" => "Bloodcast, Smileys, Special Characters, Unicode"
         "windows" => "Bloodcast, Switch Windows"
@@ -400,16 +401,16 @@ priv fn command_words(kind: str) -> str {
         "downloads" => "Newest Recent Last Download, Files"
         "command" => "Terminal, Shell, Console Prompt, Command Line, Execute Script, Bash Zsh Cmd >"
         "notes" => "Bloodcast, Memo Jot Write Down Scratchpad"
-        "new-note" => "Create Add Save Write Jot, Quick Note, Memo"
-        "new-snippet" => "Create Add Save"
-        "new-link" => "Create Add Save, Quicklinks, Quick Link"
+        "new-note" => "Create Note, Add Note, Make Note, Save Write Jot, Quick Note, Memo"
+        "new-snippet" => "Create Snippet, Add Snippet, Make Snippet, Save"
+        "new-link" => "Quicklinks, Quick Link, Create Link, Add Link, Save"
         "new-script" => "Create Add Save, Script Commands, Shell Bash Python"
         "settings" => "Bloodcast, Preferences Prefs Options"
         "shortcuts" => "Bloodcast, Hotkeys Keyboard, Global Shortcuts, Settings"
-        "import" => "Bloodcast, Snippets Quicklinks, Move Switch Migrate Transfer Raycast Tinycast, Export"
-        "market" => "Store Marketplace Add-on Plugin"
-        "examples" => "Help ?, How To, Examples Tips Tricks"
-        "guide" => "Help Manual Documentation Docs ?, How To"
+        "import" => "Bloodcast, Snippets Quicklinks, Move Switch Migrate Transfer Raycast Tinycast, Export, Import Settings"
+        "market" => "Store Marketplace Add-ons Plugins, Install Extensions"
+        "examples" => "Help ?, How To Use Bloodcast, Examples Tips Tricks, Tutorial, Getting Started, What Can You Do, What Can I Do"
+        "guide" => "Help Manual Documentation Docs ?, How To, Uninstall Bloodcast, Remove Bloodcast, Delete Bloodcast"
         "about" => "Version, Check for Updates, Updates Upgrade, Changelog"
         _ => "Bloodcast"
     }
@@ -737,6 +738,7 @@ priv fn add_all(mut out: Vec<ResultItem>, s: State, f: Search, every: bool) {
     }
     if every || s.prefs.shortcuts { add_shortcuts(mut out, s, f) }
     add_builtin(mut out, s, f)
+    if !every { add_own_settings(mut out, s, f) }
     if every || s.prefs.snippets { add_snippets(mut out, s, f) }
     if every || s.prefs.panes { add_settings(mut out, s, f) }
     if every || (f.q.len() == 0u64 && s.prefs.panes) { add_kept_places(mut out, s, f, every) }
@@ -834,6 +836,11 @@ priv fn lift_named(mut out: Vec<ResultItem>, f: Search, sure: bool) {
 /// Add what `asked` tells to do or to open. When it holds the name of something, that is what was looked for.
 priv fn add_told(mut out: Vec<ResultItem>, s: State, asked: str) -> Option<Search> {
     let named: Option<Search> = .None
+    let bare = asked_about(asked)
+    if bare.len() > 0u64 {
+        add_questioned(mut out, s, bare)
+        return .None
+    }
     add_product(mut out, asked)
     if out.len() == 0u64 { add_window_order(mut out, s, asked) }
     if out.len() == 0u64 { add_asked(mut out, s, asked) }

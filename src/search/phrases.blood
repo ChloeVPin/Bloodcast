@@ -80,6 +80,18 @@ pub fn order_in(typed: str) -> Option<Order> {
     .Some(Order { name: joined_words(words, from, to), off: off > 0u64 || among(tail, "off|disable"), changes: led_by(words, 0u64, CHANGE_WORDS) > 0u64 || among(tail, "on|off|enable|disable") })
 }
 
+/// What a question is about, `change shortcut` for `how do i change the shortcut`, or `""` when it is none. One word alone, as in
+/// `how to cook`, is a question about the world.
+fn asked_about(typed: str) -> str {
+    let words = telling_words(typed)
+    let n = words.len()
+    let where_is = led_by(words, 0u64, "where do i find|where can i find|where is|where are|where do i")
+    let lead = if where_is > 0u64 { where_is } else { led_by(words, 0u64, "how do i|how can i|how do you|how to") }
+    if lead == 0u64 { return "" }
+    let verb = led_by(words, lead, "see|view|use|open|find|get to|access")
+    if lead + verb >= n || (where_is == 0u64 && verb == 0u64 && lead + 1u64 == n) { "" } else { std.text.join([w.clone() for w in words[lead + verb..] if !among(w, "a|an")], " ") }
+}
+
 /// What the page of the settings is called that `typed` asks for: `wifi` for `wifi settings`, and with `loosely` for `change wifi`.
 fn page_in(typed: str, loosely: bool) -> str {
     let words = telling_words(typed)

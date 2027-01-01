@@ -1,0 +1,46 @@
+/// Single settings of Bloodcast in the search, for who types what they want changed: `change shortcut`, `search engine`.
+namespace bloodcast
+
+struct OwnSetting {
+    /// What its row on that page is called.
+    title: str
+    page: Page
+    /// What else people type for it, apart by `, `.
+    words: str
+}
+
+priv const OWN_SETTINGS: Vec<OwnSetting> = [
+    OwnSetting { title: "Shortcut", page: .General, words: "Change Shortcut, Change Hotkey, Change Keyboard Shortcut, Option Space, Alt Space, Cmd Space, Command Space, Replace Spotlight" }
+    OwnSetting { title: "Open at login", page: .General, words: "Launch at Login, Start at Login, Start at Startup, Autostart" }
+    OwnSetting { title: "Show in the menu bar", page: .General, words: "Menu Bar Icon, Hide Menu Bar Icon, Hide Icon, Tray Icon" }
+    OwnSetting { title: "Paste into other apps", page: .General, words: "Allow Paste, Allow Pasting, Paste Not Working, Paste Does Not Work" }
+    OwnSetting { title: "Language", page: .General, words: "Change Language, Change the Language" }
+    OwnSetting { title: "Appearance", page: .Appearance, words: "Change Appearance, Change Theme, Transparency, Liquid Glass" }
+    OwnSetting { title: "Search the web with", page: .Search, words: "Search Engine, Change Search Engine, Default Search Engine" }
+    OwnSetting { title: "Convert currencies", page: .Search, words: "Currency Converter, Currency Conversion, Exchange Rates" }
+    OwnSetting { title: "Default settings", page: .About, words: "Reset Bloodcast, Reset Settings" }
+    OwnSetting { title: "Something not working?", page: .About, words: "Report a Bug, Report Bug, Report a Problem, Report an Issue, Feedback, Support, Contact Support" }
+]
+
+/// They come after what has such a name itself, as the page Language & Region of the system.
+priv const OWN_SETTING_SCORE: i64 = 440
+
+/// Add those that are called what is typed, or begin like that.
+fn add_own_settings(mut out: Vec<ResultItem>, s: State, f: Search) {
+    if f.q.len() < 4u64 || f.guess { return }
+    for o in OWN_SETTINGS {
+        let title = if s.os is .Linux { o.title.replace("menu bar", "system tray") } else { o.title.clone() }
+        if find_ci(f.q, o.words, 0u64) != .Some(0u64) && find_ci(", ${f.q}", o.words, 0u64) is .None && own_score(f, s, title, "") < MEANT { continue }
+        add(mut out, ResultItem { kind: .Command, title, note: "Bloodcast Settings", payload: "sliders", action: .OpenPage(o.page), score: OWN_SETTING_SCORE, section: "Commands" })
+    }
+}
+
+/// Add what a question about the computer or Bloodcast is after, such as `how do i change the shortcut`. Nothing that acts at
+/// once: who asks how to sleep wants to read about it.
+fn add_questioned(mut out: Vec<ResultItem>, s: State, bare: str) {
+    let f = search_for(s, bare)
+    add_all(mut out, s, f, false)
+    let long = bare.contains(" ")
+    out.retain(|r| r.score >= SCATTERED && (r.kind is .Setting || (r.kind is .App && long) || r.confirm || (r.kind is .Command && !(r.action is .RunShell(_)))))
+    add_pages(mut out, s, page_in(bare, true))
+}

@@ -51,6 +51,7 @@ The Blood code is in `src`, the code that talks to each system in `native`, and 
 | `view.blood` | Drawing the palette: the window, the field, the open menu and the footer |
 | `view_rows.blood` | Drawing its rows and tiles, the light under the selected one, and the sheet beside a list |
 | `shape.blood` | The search as a bar, and how it unfolds to the window |
+| `own_pages.blood` | Single settings of Bloodcast in the search, and what a question such as “how do I change the shortcut” is after |
 | `drop.blood` | The list of the views that comes out of the bar |
 | `bubbles.blood` | The views as bubbles beside the bar, and how they melt into it |
 | `menus.blood` | The rows of the menus macOS draws |
