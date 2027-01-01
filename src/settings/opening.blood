@@ -9,7 +9,7 @@ priv const MOST_EMOJI: u64 = 11
 
 /// A search with what this one knows, that leaves this one alone.
 fn trial(s: State) -> State {
-    State { os: s.os, now: s.now, utc_offset: s.utc_offset, zone: s.zone.clone(), style: s.style, apps: s.apps.clone(), system: s.system.clone(), settings: s.settings.clone(), prefs: s.prefs.clone(), home: s.home.clone(), tongue: s.tongue.clone(), pinyin: s.pinyin.clone(), setup: Setup {}, pane: Pane { light: s.pane.light } }
+    State { os: s.os, now: s.now, utc_offset: s.utc_offset, zone: s.zone.clone(), style: s.style, apps: s.apps.clone(), system: s.system.clone(), settings: s.settings.clone(), prefs: s.prefs.clone(), home: s.home.clone(), tongue: s.tongue.clone(), pinyin: s.pinyin.clone(), romaji: s.romaji.clone(), setup: Setup {}, pane: Pane { light: s.pane.light } }
 }
 
 priv fn on_line(text: str) -> str { text.replace("\t", " ").replace("\n", " ") }

@@ -549,7 +549,7 @@ def pack(to):
                 e = entries.get(t.english)
                 said = e.said if e else []
                 f.write("\x1f".join(said if all(said) else []).replace("\n", "\\n") + "\n")
-    for path in [os.path.join(FOLDER, "pinyin")] + glob.glob(os.path.join(FOLDER, "emoji.*")):
+    for path in [os.path.join(FOLDER, "pinyin"), os.path.join(FOLDER, "romaji")] + glob.glob(os.path.join(FOLDER, "emoji.*")):
         shutil.copy(path, to)
     with open(os.path.join(to, "languages"), "w", encoding="utf-8", newline="") as f:
         for code in codes():

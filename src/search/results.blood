@@ -273,7 +273,7 @@ priv fn fit_score(f: Search, s: State, title: str, also: str) -> i64 {
     // Then `rank` takes everything, however it fits.
     if f.q.len() == 0u64 { return 0 }
     if f.guess { return guess_score(f.q, plain(title)) }
-    std.num.max<i64>(best_ready(f.q, title, also), pinyin_score(s.pinyin, f.q, title))
+    std.num.max<i64>(best_ready(f.q, title, also), std.num.max<i64>(pinyin_score(s.pinyin, f.q, title), romaji_score(s.romaji, f.q, title)))
 }
 
 /// The same for what is ready to be found. `wanted` is `letters_needed`.
@@ -316,7 +316,7 @@ const WORDS_PENALTY: i64 = 300
 
 /// The best of an app's shown name, its file name and what it is for.
 priv fn app_score(f: Search, s: State, app: AppEntry) -> i64 {
-    let shown = if f.guess { guess_score(f.q, plain(app.name)) } else { std.num.max<i64>(score_name(f.q, app.name), pinyin_score(s.pinyin, f.q, app.name)) }
+    let shown = if f.guess { guess_score(f.q, plain(app.name)) } else { std.num.max<i64>(score_name(f.q, app.name), std.num.max<i64>(pinyin_score(s.pinyin, f.q, app.name), romaji_score(s.romaji, f.q, app.name))) }
     if shown >= 1000 || (app.file.len() == 0u64 && app.words.len() == 0u64) { return shown }
     let file = if app.file.len() == 0u64 { -1i64 } else if f.guess { guess_score(f.q, plain(app.file)) } else { score_name(f.q, app.file) }
     // Whatever is called that comes first. Only whole words and how they begin count here.

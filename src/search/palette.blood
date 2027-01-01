@@ -178,6 +178,7 @@ pub struct State {
     /// What is typed in the English that answers are read from, see `as_asked`.
     pub asked: str = ""
     pub pinyin: Pinyin = Pinyin {}
+    pub romaji: Romaji = Romaji {}
     /// An input method, as for Chinese, has text in the search field that is not part of the query yet.
     pub composing: bool = false
     /// The cursor is before the end of the query, or some of it is marked.
@@ -1764,7 +1765,7 @@ pub fn take_apps(mut s: State, move apps: Vec<AppEntry>) {
     }
     if same { return }
     s.apps = move apps
-    if !s.pinyin.is_known() && needs_pinyin(s) { s.want_tongue = true }
+    if (!s.pinyin.is_known() && needs_pinyin(s)) || (!s.romaji.is_known() && needs_romaji(s)) { s.want_tongue = true }
     rebuild_around(mut s)
     s.dirty = true
 }
