@@ -100,6 +100,9 @@
 - Dates in snippets have the right month on a Mac set to Iran, Afghanistan or Saudi Arabia
 - An open search knows the time again after sleep, midnight, summer time or a new time zone, and a clock that was set back holds nothing up
 - Apps that Nix or Home Manager put in Applications are found
+- A photo copied on your iPhone stands upright in the clipboard history
+- Pasting reaches the other computer in apps that show one, and a command runs with a copied text that has an invisible zero in it
+- `sqrt49`, `tom 7am` and `300 ntd to usd` have an answer
 - On Linux, a shortcut tool or screenshot reader that hangs no longer stops the search or later screenshots, and a very long copy is never cut
 - On Linux, opening at login and the home install work from folders with unusual signs in their names, recent documents are always up to date, and the tray menu names every key
 
