@@ -77,6 +77,14 @@ fn note_lists(mut s: State) needs { std.sys.Fs, std.sys.Env } {
     s.outside.hidden = s.hidden.clone()
 }
 
+/// What `ours` and `theirs` are together, which both were `was` before: what either added is there, what either took away is not.
+priv fn merged_keys(was: Vec<str>, ours: Vec<str>, theirs: Vec<str>) -> Vec<str> {
+    if ours == was { return theirs.clone() }
+    let out = [k.clone() for k in ours if !was.contains(k) || theirs.contains(k)]
+    for k in theirs { if !was.contains(k) && !out.contains(k) { out.push(k.clone()) } }
+    out
+}
+
 /// Take in the own lists that were changed from outside. What was used, marked or hidden here since then stays. One that is gone,
 /// empty or not readable changes nothing: whoever writes it may be halfway.
 fn take_lists(mut s: State) needs { std.sys.Fs, std.sys.Env } {
@@ -100,10 +108,10 @@ fn take_lists(mut s: State) needs { std.sys.Fs, std.sys.Env } {
         } else {
             let keys = keys_in(text)
             if i == 1u64 {
-                if s.favorites == s.outside.favorites { s.favorites = keys.clone() }
+                s.favorites = merged_keys(s.outside.favorites, s.favorites, keys)
                 s.outside.favorites = keys
             } else {
-                if s.hidden == s.outside.hidden { s.hidden = keys.clone() }
+                s.hidden = merged_keys(s.outside.hidden, s.hidden, keys)
                 s.outside.hidden = keys
             }
         }

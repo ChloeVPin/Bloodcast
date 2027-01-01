@@ -37,20 +37,20 @@ test "what was marked here stays when the file changed as well, and a file that 
         s.favorites.push("app:/b")
         std.sys.write_text(own("favorites.txt"), "app:/other")?
         take_lists(mut s)
-        assert s.favorites == ["app:/a", "app:/b"]
+        assert s.favorites == ["app:/b", "app:/other"]
         s.habits_dirty = true
         save_kinds(mut s, 1000)
         std.sys.write_text(own("favorites.txt"), "")?
         take_lists(mut s)
         std.sys.Fs.remove(own("favorites.txt"))?
         take_lists(mut s)
-        assert s.favorites == ["app:/a", "app:/b"]
+        assert s.favorites == ["app:/b", "app:/other"]
         std.sys.write_text(own("hidden.txt"), "app:/a")?
         take_lists(mut s)
         s.hidden.push("app:/b")
         std.sys.write_text(own("hidden.txt"), "app:/other")?
         take_lists(mut s)
-        assert s.hidden == ["app:/a", "app:/b"]
+        assert s.hidden == ["app:/b", "app:/other"]
     }
 }
 
@@ -167,6 +167,32 @@ test "a file rewritten in place with the same size and its old date is noticed, 
             assert s.favorites == ["app:/b"]
         }
         tmp.close_quiet()
+    }
+}
+
+test "favorites and hidden changed here and elsewhere are merged" {
+    provide { Native, std.sys.Env.Test, std.sys.MemFs, std.sys.Clock.Test } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        std.sys.Fs.make_dir_all(tester())?
+        std.sys.write_text(own("favorites.txt"), "app:/a\napp:/base\napp:/gone")?
+        std.sys.write_text(own("hidden.txt"), "sys:Old\nsys:Keep")?
+        let s = State { now: 1000 }
+        load_all(mut s)
+        // Here: removed base and Old, added mine and New. Elsewhere: removed a and Old, added theirs and Theirs.
+        s.favorites = ["app:/a", "app:/mine"].to_vec()
+        s.hidden = ["sys:Keep", "sys:New"].to_vec()
+        s.habits_dirty = true
+        std.sys.write_text(own("favorites.txt"), "app:/base\napp:/theirs")?
+        std.sys.write_text(own("hidden.txt"), "sys:Keep\nsys:Theirs")?
+        take_lists(mut s)
+        assert s.favorites == ["app:/mine", "app:/theirs"]
+        assert s.hidden == ["sys:Keep", "sys:New", "sys:Theirs"]
+        assert s.outside.favorites == ["app:/base", "app:/theirs"] && s.outside.hidden == ["sys:Keep", "sys:Theirs"]
+        // What was removed elsewhere stays gone when the other side did not touch it.
+        std.sys.Clock.Test.advance(std.time.Duration { ns: QUIET_NS })
+        std.sys.write_text(own("favorites.txt"), "")?
+        take_lists(mut s)
+        assert s.favorites == ["app:/mine", "app:/theirs"]
     }
 }
 
