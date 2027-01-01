@@ -26,14 +26,6 @@ static bool says(const char *text, const Words *w) {
     return true;
 }
 
-static size_t put_letter(char *to, uint32_t u) {
-    if (!u || u > 0x10FFFF) return 0;
-    if (u < 0x80) return to[0] = (char)u, 1;
-    if (u < 0x800) return to[0] = (char)(0xC0 | u >> 6), to[1] = (char)(0x80 | (u & 63)), 2;
-    if (u < 0x10000) return to[0] = (char)(0xE0 | u >> 12), to[1] = (char)(0x80 | (u >> 6 & 63)), to[2] = (char)(0x80 | (u & 63)), 3;
-    return to[0] = (char)(0xF0 | u >> 18), to[1] = (char)(0x80 | (u >> 12 & 63)), to[2] = (char)(0x80 | (u >> 6 & 63)), to[3] = (char)(0x80 | (u & 63)), 4;
-}
-
 // 'l' and 'b' for UTF-16 with the little or the big end first, which often says so and otherwise has every other byte empty. 0 for any other text.
 static char wide_text(const uint8_t *c, size_t len) {
     if (len >= 2 && c[0] + c[1] == 0xFF + 0xFE && c[0] != c[1]) return c[0] == 0xFF ? 'l' : 'b';
@@ -163,6 +155,9 @@ static void mend_text(char *text) {
 
 // --- What documents say, between two searches
 
+// Goes up when the same document would say something else, and is how the file begins.
+static const char kept_form[] = "2\0/\0";
+
 // The file has for each: when it changed, its path and its folded text, each with a zero behind.
 typedef struct { const char *path, *text; int64_t changed; } KeptText;
 typedef struct { char *map; size_t size; KeptText *all; size_t count; } KeptTexts;
@@ -196,7 +191,7 @@ static void keep_text(const char *file, int64_t changed, const char *path, const
     struct stat before;
     if (fd < 0) return;
     // Half of one would spoil all that come after it.
-    if (fstat(fd, &before) == 0 && !write_text(fd, changed, path, text) && ftruncate(fd, before.st_size)) unlink(file);
+    if (fstat(fd, &before) == 0 && !((before.st_size || write_whole(fd, kept_form, sizeof kept_form)) && write_text(fd, changed, path, text)) && ftruncate(fd, before.st_size)) unlink(file);
     close(fd);
 }
 
@@ -211,8 +206,8 @@ static KeptTexts open_texts(const char *file) {
     }
     if (fd >= 0) close(fd);
     const char *end = k.map + k.size;
-    if (!k.map || end[-1]) return close_texts(&k), k;
-    for (const char *at = k.map; at < end;) {
+    if (!k.map || end[-1] || k.size < sizeof kept_form || memcmp(k.map, kept_form, sizeof kept_form)) return close_texts(&k), k;
+    for (const char *at = k.map + sizeof kept_form; at < end;) {
         const char *path = at + strlen(at) + 1, *text = path < end ? path + strlen(path) + 1 : end;
         if (text >= end || *path != '/') return close_texts(&k), k;
         if (k.count == cap) {
@@ -247,10 +242,46 @@ static KeptTexts current_texts(const char *file) {
     snprintf(fresh, sizeof fresh, "%s.new", file);
     unlink(fresh);
     int fd = open(fresh, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0600);
-    bool whole = fd >= 0;
+    bool whole = fd >= 0 && write_whole(fd, kept_form, sizeof kept_form);
     for (size_t i = 0; i < stay && whole; i++) whole = write_text(fd, k.all[i].changed, k.all[i].path, k.all[i].text);
     if (fd >= 0) whole = close(fd) == 0 && whole;
     // What a document said goes with it, even when there is no room for a new file.
     if (!whole || rename(fresh, file)) unlink(fresh), unlink(file);
     return k;
+}
+
+// --- Documents that could not be read, as when that took too long. They are left alone for a while and then tried again.
+
+#define GIVEN_UP_SECONDS 600
+
+static struct { uint64_t what; time_t since; } given_up[256];
+static size_t next_given_up;
+static pthread_mutex_t given_up_lock = PTHREAD_MUTEX_INITIALIZER;
+
+static uint64_t given_up_as(const char *path, int64_t changed) {
+    uint64_t h = 14695981039346656037ull ^ (uint64_t)changed;
+    for (const char *c = path; *c; c++) h = (h ^ (uint8_t)*c) * 1099511628211ull;
+    return h;
+}
+
+static time_t seconds_now(void) {
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return t.tv_sec;
+}
+
+static void give_up(const char *path, int64_t changed) {
+    pthread_mutex_lock(&given_up_lock);
+    given_up[next_given_up].what = given_up_as(path, changed), given_up[next_given_up].since = seconds_now();
+    next_given_up = (next_given_up + 1) % (sizeof given_up / sizeof *given_up);
+    pthread_mutex_unlock(&given_up_lock);
+}
+
+static bool is_given_up(const char *path, int64_t changed) {
+    uint64_t what = given_up_as(path, changed);
+    bool is = false;
+    pthread_mutex_lock(&given_up_lock);
+    for (size_t i = 0; i < sizeof given_up / sizeof *given_up && !is; i++) is = given_up[i].what == what && seconds_now() - given_up[i].since < GIVEN_UP_SECONDS;
+    pthread_mutex_unlock(&given_up_lock);
+    return is;
 }
