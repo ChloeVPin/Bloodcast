@@ -117,7 +117,7 @@ pub fn chosen_folder(s: State) -> str {
 }
 
 /// The script that does it. It ends with 17 when there is something of that name already, with 18 when the file is gone,
-/// with 19 or 20 when Bloodcast may not write where it goes or where it is, and prints why it failed otherwise. A name that
+/// with 19 or 20 when Bloodcast may not write where it goes or where it is, with 28 when the disk is full, and prints why it failed otherwise. A name that
 /// only gets other capitals is the same file on most Macs.
 pub fn filing_script(os: Os, deal: Deal, from: str, to: str) -> str {
     let work = match deal {
@@ -125,8 +125,10 @@ pub fn filing_script(os: Os, deal: Deal, from: str, to: str) -> str {
         .Rename | .Move | .Trash => "mv $$how"
     }
     let same = if deal is .Copy { "false" } else { "[ \"$$from\" -ef \"$$to\" ]" }
+    // What a move left there may be all that there is.
+    let half = if deal is .Copy { "rm -rf -- \"$$to\"; " } else { "" }
     let shut = "[ -d ${shell_quoted(parent_of(to))} ] || exit 21; [ -w ${shell_quoted(parent_of(to))} ] || exit 19; ${if deal is .Copy { "" } else { "[ -w ${shell_quoted(parent_of(from))} ] || exit 20; " }}"
-    "from=${shell_quoted(from)}; to=${shell_quoted(to)}; how=-n; [ -e \"$$from\" ] || [ -L \"$$from\" ] || exit 18; if [ -e \"$$to\" ] || [ -L \"$$to\" ]; then $same && how=-f || exit 17; fi; why=$$(LC_ALL=C command $work -- \"$$from\" \"$$to\" 2>&1) || { ${shut}echo \"$${why##*: }\"; exit 1; }"
+    "from=${shell_quoted(from)}; to=${shell_quoted(to)}; how=-n; [ -e \"$$from\" ] || [ -L \"$$from\" ] || exit 18; if [ -e \"$$to\" ] || [ -L \"$$to\" ]; then $same && how=-f || exit 17; fi; why=$$(LC_ALL=C command $work -- \"$$from\" \"$$to\" 2>&1) || { case \"$$why\" in *\"No space left on device\"*|*\"Disk quota exceeded\"*) ${half}exit 28;; esac; ${shut}echo \"$${why##*: }\"; exit 1; }"
 }
 
 /// What the message says when it is done.
@@ -146,6 +148,7 @@ priv fn failed_text(s: State, f: Filed, code: u64, why: str) -> str {
     if code == 21u64 { return gone(parent_of(f.to)) }
     if code == 19u64 || code == 20u64 { return "Bloodcast may not write to ${in_home(parent_of(if code == 19u64 { f.to } else { f.from }), s.home)}" }
     if code == 17u64 { return "There is a “${head_of(file_name(f.to), 40u64)}” already. ${if f.deal is .Rename { "Choose another name" } else { "Rename one of them first" }}" }
+    if code == 28u64 { return "The disk is full, so nothing was saved" }
     let what = match f.deal { .Rename => "rename", .Move | .Trash => "move", .Copy => "copy" }
     "Could not $what “$name”${if why.trim().len() > 0u64 { ": ${one_line(why.trim(), 80u64)}" } else { "" }}"
 }

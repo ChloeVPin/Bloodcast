@@ -81,7 +81,11 @@ test "a folder is chosen from a few, by its name or by its path" {
 }
 
 test "nothing is written over, not even a link that leads nowhere" {
-    for deal in [Deal.Copy, .Move, .Rename] { for os in [Os.Mac, .Linux] { assert filing_script(os, deal, "/a", "/b").contains("if [ -e \"$$to\" ] || [ -L \"$$to\" ]; then ") } }
+    for deal in [Deal.Copy, .Move, .Rename] { for os in [Os.Mac, .Linux] {
+        let script = filing_script(os, deal, "/a", "/b")
+        assert script.contains("if [ -e \"$$to\" ] || [ -L \"$$to\" ]; then ")
+        assert script.contains("rm ") == (deal is .Copy) && script.contains("exit 28")
+    } }
 }
 
 test "choosing in a very full folder says how many it leaves out" {
@@ -137,8 +141,8 @@ test "how it ended is told" {
     filing_ended(mut s, 6u64, 17u64, "")
     assert s.told == "" && s.notice == "There is a “b.md” already. Rename one of them first" && s.status_bad && s.query == "~/a.md"
     s.filed.push(Filed { run: 7u64, deal: .Copy, from: "/home/me/a.md", to: "/mnt/usb/a.md" })
-    filing_ended(mut s, 7u64, 1u64, "No space left on device\n")
-    assert s.notice == "Could not copy “a.md”: No space left on device" && s.query == "~/a.md"
+    filing_ended(mut s, 7u64, 28u64, "No space left on device\n")
+    assert s.notice == "The disk is full, so nothing was saved" && s.query == "~/a.md"
     s.filed.push(Filed { run: 8u64, deal: .Copy, from: "/home/me/a.md", to: "/mnt/usb/a.md" })
     filing_ended(mut s, 8u64, 0u64, "")
     assert s.told == "Copied to usb"
