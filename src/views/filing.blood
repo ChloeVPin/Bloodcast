@@ -124,7 +124,9 @@ pub fn filing_script(os: Os, deal: Deal, from: str, to: str) -> str {
         .Copy => os.pick("/bin/cp -Rpc", "cp -a --reflink=auto")
         .Rename | .Move | .Trash => "mv $$how"
     }
-    let same = if deal is .Copy { "false" } else { "[ \"$$from\" -ef \"$$to\" ]" }
+    let id = os.pick("/usr/bin/stat -f %d:%i", "stat -c %d:%i")
+    // Not `-ef`: for that a link is the file it leads to, which would be written over.
+    let same = if deal is .Copy { "false" } else { "[ \"$$($id \"$$from\")\" = \"$$($id \"$$to\")\" ]" }
     // What a move left there may be all that there is.
     let half = if deal is .Copy { "rm -rf -- \"$$to\"; " } else { "" }
     let shut = "[ -d ${shell_quoted(parent_of(to))} ] || exit 21; [ -w ${shell_quoted(parent_of(to))} ] || exit 19; ${if deal is .Copy { "" } else { "[ -w ${shell_quoted(parent_of(from))} ] || exit 20; " }}"
