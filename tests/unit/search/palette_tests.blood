@@ -632,6 +632,10 @@ test "what cannot be a favorite says so" {
     update(mut s, .SetQuery("2+2"))
     update(mut s, .ToggleFavorite)
     assert s.status == "This can’t be a favorite" && s.status_bad && s.favorites.len() == 0u64
+    s.results = [ResultItem { kind: .Calculator, title: "100 USD", payload: "", action: .Copy("100 USD"), key: "${MONEY_KEY}USD" }]
+    s.sel = 0u64
+    update(mut s, .ToggleFavorite)
+    assert s.status == "This can’t be a favorite" && s.favorites.len() == 0u64
     update(mut s, .SetQuery("safari"))
     update(mut s, .ToggleFavorite)
     assert s.favorites.len() == 1u64 && !s.status_bad

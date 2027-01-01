@@ -38,6 +38,15 @@ test "habits survive a save and skip damaged lines" {
     assert parse_habits("junk\na\tx\t5\n\t1\t5\nok\t1.5\t9\n").len() == 1u64
 }
 
+test "habits are not said saved when the favorites could not be written" {
+    provide { std.sys.Env.Test, std.sys.MemFs } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        std.sys.Fs.make_dir_all(tester())?
+        std.sys.Fs.write("${tester()}/favorites.txt", [0xFFu8, 0xFEu8])?
+        assert !save_habits([Habit { key: "app:a", heat: 1.0, at: 1 }], ["app:a"])
+    }
+}
+
 test "impossible times and heats cannot crash or stick" {
     let now: i64 = 1800000000
     let lowest = Habit { key: "a", heat: 1.0, at: -9223372036854775808 }

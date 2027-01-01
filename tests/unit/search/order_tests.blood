@@ -45,6 +45,7 @@ test "the menu offers only the moves there are" {
     assert pick_line(mut s, "Move Down") && titles_in(s, "Favorites") == "Mail Slack Arc" && !s.menu.open
     update(mut s, .OpenActions)
     assert labels(s).contains("Move Down") && labels(s).contains("Move Up")
+    assert s.menu.items.any(|m| m.label == "Move Up" && m.hint == "⌥⌘↑")
     update(mut s, .CloseMenu)
     // What is no favorite, or is looked for, has no order to change.
     update(mut s, .Jump(1))
@@ -135,6 +136,9 @@ test "answers, files and what a view lists cannot be hidden" {
     update(mut s, .SetMode(.Snippets))
     update(mut s, .OpenActions)
     assert s.menu.open && !labels(s).contains("Hide from Search")
+    update(mut s, .SetMode(.All))
+    assert !can_leave_out(s, ResultItem { kind: .File, title: "a.txt", payload: "/tmp/a.txt", action: .Open("/tmp/a.txt"), key: "file:/tmp/a.txt" })
+    assert !can_leave_out(s, ResultItem { kind: .App, title: "x", payload: "/x.app", action: .Open("/x.app") })
 }
 
 test "what is hidden survives a restart, and nobody gets a file for nothing" {

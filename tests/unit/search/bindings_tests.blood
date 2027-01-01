@@ -185,6 +185,7 @@ test "everything that is offered an alias or a shortcut keeps it" {
 
 test "an alias is as long in every script" {
     assert alias_of("привет ".repeat(5u64)) == "привет ".repeat(5u64).trim() && std.text.char_count(alias_of("я".repeat(60u64))) == 40u64
+    assert alias_of("a\tb\nc") == "a b c"
 }
 
 test "the shortcut of a command of an extension, or of a snippet that asks, brings the palette" {
