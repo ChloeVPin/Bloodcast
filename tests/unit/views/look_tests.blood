@@ -597,3 +597,26 @@ test "files are looked for by what they say when that is chosen" {
     update(mut s, .SetQuery("i"))
     assert wanted_files(s) == "" && empty_does(s) == "" && empty_title(s) == "Look Inside Files"
 }
+
+test "whoever finds no file is told where nobody looked" {
+    let s = State { home: "/Users/you" }
+    update(mut s, .SetMode(.Files))
+    update(mut s, .SetQuery("invoice"))
+    answer_with(mut s, [])
+    assert empty_subtitle(s) == "Nothing matches “invoice” where Bloodcast looks. Settings, Files says where"
+    s.prefs.files_in = "mac"
+    assert empty_subtitle(s) == "Nothing here matches “invoice”"
+    s.prefs.leave_out = ["/Users/you/Old"]
+    assert empty_subtitle(s).contains("where Bloodcast looks")
+    answer_with(mut s, ["?\tspotlight"])
+    assert s.results.len() == 0u64 && empty_subtitle(s).starts_with("Spotlight knows no files right now")
+    answer_with(mut s, ["?\t/Users/you/Documents"])
+    assert empty_subtitle(s).starts_with("macOS keeps Bloodcast out of ~/Documents.")
+    // What is found takes it away.
+    answer_with(mut s, [line("/Users/you/invoice.txt", "Today")])
+    assert s.results.len() == 1u64 && s.look.why == ""
+    update(mut s, .SetMode(.Screenshots))
+    update(mut s, .SetQuery(""))
+    answer_with(mut s, ["?\tspotlight"])
+    assert empty_subtitle(s).starts_with("Spotlight knows no files right now")
+}

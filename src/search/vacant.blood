@@ -106,6 +106,9 @@ fn empty_title(s: State) -> str {
 pub fn empty_subtitle(s: State) -> str {
     if is_extending(s) && is_asking(s) { return asking_help(s) }
     if is_extending(s) { return extension_empty(s).1 }
+    if s.mode is .Files | .Screenshots && s.look.why.len() > 0u64 && !still_reading(s) && !(looks_inside(s) && s.query.trim().len() < 2u64) {
+        return if s.look.why == "spotlight" { "Spotlight knows no files right now. Settings, Files can look without it" } else { "macOS keeps Bloodcast out of ${in_home(s.look.why, s.home)}. Allow it in System Settings, Privacy & Security" }
+    }
     if s.emoji.no_font && s.query.trim().len() == 0u64 { return "Install one, such as Noto Color Emoji" }
     if s.mode is .Menus && s.app_menus.items.len() == 0u64 { return no_menus(s).1 }
     if looks_inside(s) { return if s.query.trim().len() < 2u64 { "Type a word that is in a document or another text" } else { "No file has “${head_of(s.query.trim(), 30u64)}” in it. Press ${s.os.press("⌘P")} to look by name" } }
@@ -120,6 +123,7 @@ pub fn empty_subtitle(s: State) -> str {
     if s.mode is .Menus { return "Nothing you can choose in ${menus_owner(s)} now matches “${head_of(q, 30u64)}”" }
     if is_typing_line(s) { return "Type it after the >, such as > ${s.os.pick("df -h", "free -h")}. What it prints appears here" }
     if s.mode is .Processes { if asked_port(q) is .Some(port) { return "No program of yours listens on ${if port.len() == 0u64 { "a port" } else { "port $port" }}" } }
+    if s.mode is .Files && q.len() > 0u64 && (s.prefs.files_in != "mac" || s.prefs.leave_out.len() > 0u64) { return "Nothing matches “${head_of(q, 30u64)}” where Bloodcast looks. Settings, Files says where" }
     if q.len() > 0u64 { return "Nothing here matches “${head_of(q, 30u64)}”" }
     match s.mode {
         .Clipboard => if !s.prefs.clipboard { "Press ${s.os.press("⌘,")} to turn it on in Settings" } else if s.paused { s.os.pick("Resume it from the icon in the menu bar", "Resume it from the icon in the system tray") } else if s.prefs.keep_copies == "no" { "What you copy appears here. It is never saved to disk" } else { "What you copy appears here" }

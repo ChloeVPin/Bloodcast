@@ -612,6 +612,18 @@ static void answer_from_inside(NSArray<NSString *> *p) {
 
 static NSString *documents_path(void);
 
+// A folder at home that cannot be listed for the reason `as`. EPERM is what macOS says for a folder the user did not allow.
+static NSString *refused_folder(int as) {
+    char path[PATH_MAX];
+    for (size_t i = 1; i < g_list.folder_count; i++) {
+        if (g_list.folders[i].changed || !listed_path(&g_list, (uint32_t)i, path, sizeof path) || strncmp(path, home_path(), strlen(home_path()))) continue;
+        int fd = open(path, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+        if (fd >= 0) close(fd);
+        else if (errno == as) return @(path).stringByStandardizingPath;
+    }
+    return nil;
+}
+
 static void answer_from_list(void) {
     NSArray<NSString *> *p = g_list_asked;
     const List *l = g_list.folder_count ? &g_list : &g_list_next;

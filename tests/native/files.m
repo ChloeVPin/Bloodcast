@@ -206,6 +206,22 @@ static void check_answers(NSString *folder) {
     NSString *clocked = answer_to(@"zqclock", @"zqclock one.txt");
     atomic_store(&g_time_shift, 0);
     expect(@"a file that came while the clock went back", clocked, @"zqclock one.txt");
+    NSString *shut = [folder stringByAppendingPathComponent:@"zqshut"];
+    [NSFileManager.defaultManager createDirectoryAtPath:shut withIntermediateDirectories:YES attributes:@{NSFilePosixPermissions: @0} error:nil];
+    let_list_age();
+    answer_to(@"zqshut", @"zqshut");
+    wait_for_list();
+    dispatch_sync(search_queue(false), ^{
+        expect(@"a folder that cannot be listed", refused_folder(EACCES), shut);
+        expect(@"a folder that macOS guards", refused_folder(EPERM) ?: @"none", @"none");
+    });
+    [NSFileManager.defaultManager removeItemAtPath:shut error:nil];
+    if (spotlight_knows(folder.stringByDeletingLastPathComponent)) {
+        CFAbsoluteTime from = CFAbsoluteTimeGetCurrent();
+        for (int i = 0; i < 20; i++) spotlight_knows(NSHomeDirectory());
+        printf("      files: whether Spotlight knows anything takes %.1f ms\n", (CFAbsoluteTimeGetCurrent() - from) * 50);
+    }
+    if (spotlight_knows(@"/private/tmp/bloodcast-nowhere")) puts("FAIL  files: Spotlight knows a folder that is not there"), g_bad = 1;
     for (NSString *p in @[list_path(false), list_path(true), documents_path()]) {
         NSString *half = [p stringByAppendingString:@".new"];
         [NSFileManager.defaultManager createDirectoryAtPath:half.stringByDeletingLastPathComponent withIntermediateDirectories:YES attributes:nil error:nil];

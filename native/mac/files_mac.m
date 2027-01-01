@@ -307,8 +307,25 @@ static NSArray<NSString *> *shots_from(NSArray<NSArray *> *shots, NSString *quer
 static _Atomic uint64_t g_forgotten;
 static NSString *g_found;
 
-// Hands over what was found, unless something newer than `mine` was asked for.
+// Whether Spotlight knows any folder in `place`. It knows none while it is off, and when it has just begun.
+static bool spotlight_knows(NSString *place) {
+    MDQueryRef q = MDQueryCreate(NULL, CFSTR("kMDItemContentTypeTree == \"public.folder\""), NULL, NULL);
+    if (!q) return false;
+    MDQuerySetSearchScope(q, (__bridge CFArrayRef)@[place], 0);
+    MDQuerySetMaxCount(q, 1);
+    bool any = MDQueryExecute(q, kMDQuerySynchronous) && MDQueryGetResultCount(q);
+    CFRelease(q);
+    return any;
+}
+
+static NSString *refused_folder(int as);
+
+// Hands over what was found, or why there is nothing, unless something newer than `mine` was asked for.
 static void hand_over(NSArray<NSString *> *asked, NSArray<NSString *> *lines, uint64_t mine) {
+    if (!lines.count) {
+        NSString *why = [asked[3] hasSuffix:@"o"] ? refused_folder(EPERM) : spotlight_knows(NSHomeDirectory()) ? nil : @"spotlight";
+        if (why) lines = @[[@"?\t" stringByAppendingString:why]];
+    }
     NSString *all = [[@[[asked componentsJoinedByString:@"\t"]] arrayByAddingObjectsFromArray:lines] componentsJoinedByString:@"\n"];
     dispatch_async(dispatch_get_main_queue(), ^{
         if (atomic_load(&g_asked) != mine) return;
@@ -340,7 +357,7 @@ void bloodcast_look_for(const uint8_t *what, size_t len) {
 }
 
 // Writes what was found, once: a line with the request, its parts separated by tabs, then for each file its path,
-// kind, time and size. Returns the length, or 0 while there is nothing new. When `out` is too small it only
+// kind, time and size. When there is none, "?" and why: "spotlight" or the folder that macOS guards. Returns the length, or 0 while there is nothing new. When `out` is too small it only
 // returns the length.
 uint64_t bloodcast_found(uint8_t *out, size_t cap) {
     if (!g_found) return 0;
