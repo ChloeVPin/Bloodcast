@@ -334,10 +334,18 @@ pub fn snippet_name(path: str) -> str {
 /// never round in circles.
 pub fn leads_on(path: str, known: u64) -> bool { !file_name(path).starts_with(".") && file_name(path) != "node_modules" && path.split("/").len() <= 4u64 && known < 200u64 }
 
+/// Whether the folder at `real` is read for the first time. A link to one that is below the first of `seen` is left out.
+pub fn is_new(real: str, linked: bool, mut seen: Vec<str>) -> bool {
+    if seen.contains(real) || (linked && real.starts_with("${seen[0]}/")) { return false }
+    seen.push(real.clone())
+    true
+}
+
 /// The `.md` and `.txt` files in `dir` and in the folders there, such as `work/reply.md`. `shut` says that one could not be read.
 pub fn texts_below(dir: str, mut shut: bool) -> Vec<str> needs { std.sys.Fs } {
     let out: Vec<str> = []
     let folders: Vec<str> = [""]
+    let seen: Vec<str> = [std.sys.Fs.resolve(dir) ?? dir.clone()]
     let at: u64 = 0
     while at < folders.len() {
         let inside = folders[at].clone()
@@ -352,8 +360,8 @@ pub fn texts_below(dir: str, mut shut: bool) -> Vec<str> needs { std.sys.Fs } {
                 continue
             }
             if !(e.kind is .Dir | .Symlink) || !leads_on(file, folders.len()) { continue }
-            let real: str = if e.kind is .Symlink { std.sys.Fs.resolve("$dir/$file") ?? "" } else { "" }
-            if e.kind is .Dir || ((try std.sys.Fs.stat(real)) is .Ok(stat) && stat.kind is .Dir) { folders.push(file) }
+            let real: str = std.sys.Fs.resolve("$dir/$file") ?? "$dir/$file"
+            if (e.kind is .Dir || ((try std.sys.Fs.stat(real)) is .Ok(stat) && stat.kind is .Dir)) && is_new(real, e.kind is .Symlink, mut seen) { folders.push(file) }
         }
     }
     out

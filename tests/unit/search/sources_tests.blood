@@ -254,6 +254,22 @@ test "snippets in folders are read too, but not what tools hide or keep there" {
     }
 }
 
+test "a snippets folder that links back to itself or to its parent lists its files once" {
+    provide { std.sys.SystemFs, std.sys.SystemEnv } {
+        let tmp = std.r#test.TempDir.new()?
+        let dir = "${tmp.path().clone()}/snip"
+        let _ = try std.sys.Fs.make_dir_all("$dir/work")
+        for file in ["A.md", "work/B.md"] { let _ = try std.sys.write_text("$dir/$file", "hello") }
+        let _ = try std.sys.Fs.symlink(dir, "$dir/loop")
+        let _ = try std.sys.Fs.symlink(tmp.path().clone(), "$dir/up")
+        let shut = false
+        let files = texts_below(dir, mut shut)
+        tmp.close_quiet()
+        files.sort_by { a, b => a.cmp(b) }
+        assert std.text.join(files, "|") == "A.md|work/B.md" && !shut
+    }
+}
+
 test "what a command line opens is understood" {
     assert open_target("~/Documents", "/Users/me") == "/Users/me/Documents" && open_target("~", "/Users/me") == "/Users/me"
     assert open_target("/Applications/Safari.app", "") == "/Applications/Safari.app"

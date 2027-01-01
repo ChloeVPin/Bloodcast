@@ -248,6 +248,26 @@ test "the scripts folder is read with the folders in it" {
     }
 }
 
+test "a scripts folder that links back to itself shows each script once" {
+    provide { std.sys.SystemFs, std.sys.SystemEnv } {
+        let tmp = std.r#test.TempDir.new()?
+        let home = tmp.path().clone()
+        let bad: Vec<str> = []
+        provide { std.sys.Env.Test } {
+            std.sys.Env.Test.set("HOME", home)
+            let dir = "${own_in(home)}/scripts"
+            let _ = try std.sys.Fs.make_dir_all("$dir/work")
+            for (file, text) in [("a.sh", "echo a"), ("work/b.sh", "echo b")] { let _ = try std.sys.write_text("$dir/$file", text) }
+            let _ = try std.sys.Fs.symlink(dir, "$dir/loop")
+            let _ = try std.sys.Fs.symlink(own_in(home), "$dir/up")
+            let list = load_scripts(mut bad)
+            assert std.text.join([c.name.clone() for c in list], "|") == "A|B" && bad.len() == 0u64
+        }
+        tmp.close_quiet()
+        if bad.len() > 0u64 { assert false }
+    }
+}
+
 test "a new script asks for a name and says how it begins" {
     let s = State { home: "/me" }
     s.scripts = [script("# @raycast.title Say Hi\n")]

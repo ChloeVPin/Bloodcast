@@ -229,6 +229,21 @@ test "notes in folders are read too, also behind a link, and go by their name al
     }
 }
 
+test "a notes folder that links back to itself or to its parent shows each note once" {
+    provide { std.sys.SystemFs, std.sys.SystemEnv } {
+        let tmp = std.r#test.TempDir.new()?
+        let dir = tmp.path().clone()
+        let _ = try std.sys.Fs.make_dir_all("$dir/notes/work")
+        for file in ["notes/A.md", "notes/work/B.md"] { let _ = try std.sys.write_text("$dir/$file", "hello") }
+        let _ = try std.sys.Fs.symlink("$dir/notes", "$dir/notes/loop")
+        let _ = try std.sys.Fs.symlink("$dir", "$dir/notes/up")
+        let all = read_notes(dir)
+        tmp.close_quiet()
+        all.sort_by { a, b => a.file.cmp(b.file) }
+        assert std.text.join(["${n.file}" for n in all], "|") == "A.md|work/B.md"
+    }
+}
+
 test "a long reading of notes lets the keys through, and goes on where it was" {
     provide { std.sys.MemFs, std.sys.Clock.Test } {
         std.sys.Clock.Test.set_step(std.time.Duration { ns: 1000000 })

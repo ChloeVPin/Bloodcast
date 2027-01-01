@@ -234,6 +234,7 @@ pub fn load_scripts(mut problems: Vec<str>) -> Vec<Script> needs { std.sys.Fs, s
         return out
     }
     let folders: Vec<str> = [""]
+    let seen: Vec<str> = [std.sys.Fs.resolve(dir) ?? dir.clone()]
     let home = home_dir()
     let at: u64 = 0
     while at < folders.len() {
@@ -250,7 +251,7 @@ pub fn load_scripts(mut problems: Vec<str>) -> Vec<Script> needs { std.sys.Fs, s
             let real: str = if e.kind is .Symlink { std.sys.Fs.resolve(path) ?? path } else { path }
             let .Ok(stat) = try std.sys.Fs.stat(real) else { continue }
             if stat.kind is .Dir {
-                if leads_on(file, folders.len()) { folders.push(file) }
+                if leads_on(file, folders.len()) && is_new(std.sys.Fs.resolve(path) ?? path, e.kind is .Symlink, mut seen) { folders.push(file) }
                 continue
             }
             if !(stat.kind is .File) { continue }
