@@ -34,6 +34,8 @@
 - What you type as a password for an extension is kept from other apps, as in every password field
 - VoiceOver says the short messages at the bottom of the screen
 - VoiceOver says when a shortcut is being recorded and which one it is then, the place in a menu in your language, and no longer stops at signs that say nothing
+- Searching with several words is about three times as fast
+- Files in `~/.bloodcast` that you edit in another app, sync or restore count from the next opening on, and are no longer written over
 - Typing stays quick with thousands of bookmarks, snippets and notes, and copying a large picture no longer holds the search up
 - **Alarms ring when you say.** `7:30 alarm` and `remind me to call mom 17:30` ring at that time and are no longer a timer of a few minutes. `every day except sunday`, `monday to friday`, `half past 5` and `wake me up at 7` are understood, and what is not understood sets no alarm instead of a wrong one
 - `timer 30 hours`, or any longer than a day, becomes an alarm
