@@ -163,14 +163,16 @@ priv struct FoundEntry {
 }
 
 /// Take the entries in `dir`. Of two with the same id, which is the path within `applications`, the first counts.
+/// `seen` has the folders too, as a link can lead back to one.
 priv fn add_entries(mut out: Vec<FoundEntry>, mut seen: Set<str>, dir: str, before: str, langs: Vec<str>, depth: u64) needs { std.sys.Fs } {
+    if !seen.insert(std.sys.Fs.resolve(dir) ?? dir.clone()) { return }
     let all: Vec<std.sys.DirEntry> = std.sys.Fs.list(dir) ?? []
     for e in all {
         let path = std.path.join(dir, e.name)
         if e.name.ends_with(".desktop") {
             // Bloodcast need not offer to open itself.
             if !seen.insert("$before${e.name}") || e.name == "bloodcast.desktop" { continue }
-            out.push(FoundEntry { path: path.clone(), entry: read_entry(std.sys.Fs.read_text(path) ?? "", langs) })
+            out.push(FoundEntry { path: path.clone(), entry: read_entry(std.text.from_utf8_lossy(std.sys.Fs.read(path) ?? []), langs) })
         } else if depth > 0u64 && (e.kind is .Dir | .Symlink) && !e.name.starts_with(".") {
             add_entries(mut out, mut seen, path, "$before${e.name}-", langs, depth - 1u64)
         }
@@ -193,7 +195,7 @@ priv fn entries() -> Vec<FoundEntry> needs { std.sys.Fs, std.sys.Env } {
     let out: Vec<FoundEntry> = []
     let seen: Set<str> = Set.new<str>()
     for dir in data_dirs(home_dir(), env("XDG_DATA_HOME"), env("XDG_DATA_DIRS")) {
-        add_entries(mut out, mut seen, std.path.join(dir, "applications"), "", langs, 3u64)
+        add_entries(mut out, mut seen, std.path.join(dir, "applications"), "", langs, 8u64)
     }
     out.retain(|f| f.entry.app && !f.entry.hidden && f.entry.name.len() > 0u64 && f.entry.fits(desktops))
     out.retain(|f| f.entry.needed.len() == 0u64 || is_there(f.entry.needed, paths))

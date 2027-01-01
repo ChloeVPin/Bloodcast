@@ -100,6 +100,13 @@ test "the list has every app once, and none that is hidden" {
         let suite = "$own/Suite 2.0"
         std.sys.Fs.make_dir_all(suite)?
         lay_entry("$suite/draw.desktop", entry_of("Draw", ""))
+        std.sys.Fs.make_dir_all("$own/wine/Programs/Maker/Suite/Tools")?
+        lay_entry("$own/wine/Programs/Maker/Suite/Tools/paint.desktop", entry_of("Paint", ""))
+        // A comment in an old encoding, and a link that leads back.
+        let old = std.bytes.of_str(entry_of("Old", "Comment=caf"))
+        old.push(0xE9u8)
+        std.sys.Fs.write("$own/old.desktop", old)?
+        std.sys.Fs.symlink(own, "$own/again")?
         std.sys.Fs.make_dir_all(own)?
         std.sys.Fs.make_dir_all(all)?
         std.sys.Fs.make_dir_all("$base/bin")?
@@ -121,7 +128,7 @@ test "the list has every app once, and none that is hidden" {
         std.sys.Env.Test.set("XDG_CURRENT_DESKTOP", "GNOME")
         let apps = linux_apps()
         let mine = [a.name.clone() for a in apps if a.path.starts_with(base)]
-        assert mine == ["Draw", "My Editor", "Okular", "Tried"]
+        assert mine == ["Draw", "My Editor", "Okular", "Old", "Paint", "Tried"]
         let panes = [p.name.clone() for p in linux_panes() if p.command.starts_with(base)]
         assert panes == ["Page"]
         std.sys.Env.Test.set("XDG_CURRENT_DESKTOP", "XFCE")
