@@ -42,7 +42,7 @@ test "JSON is laid out anew, and only its spaces change" {
     let wide = "{\n  \"a\": [\n    1,\n    2.50,\n    -3e+7\n  ],\n  \"b\": {},\n  \"c\": [],\n  \"d\": \"x: {\\\"y\\\", [ ]} \\\\\",\n  \"é\": null\n}"
     assert recast_to(.Indented, tight) == wide && recast_to(.Compact, wide) == tight
     assert recast_to(.Indented, wide) == "-" && recast_to(.Compact, tight) == "-"
-    assert recast_to(.Compact, " [ { } , [ ] ] ") == "[{},[]]"
+    assert recast_to(.Compact, " [ { } , [ ] ] ") == "[{},[]]" && recast_to(.Compact, "\u{FEFF}{\"a\": 1}") == "{\"a\":1}" && recast_to(.Indented, "\u{FEFF}{}") == "{}"
     for bad in ["{\"a\":}", "[1,2", "{} {}", "12", "\"text\"", "[1,]", "", "{", "[\"a", "{\"a\\"] { assert recast_to(.Indented, bad) == "-" && recast_to(.Compact, bad) == "-" }
 }
 

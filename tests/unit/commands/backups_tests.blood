@@ -49,6 +49,12 @@ test "a backup made of files gives its snippets, links, notes and commands" {
 
 priv fn script_of(text: str) -> Exported { if object_in(text) is .Some(c) { script_from(c) } else { Exported { name: "" } } }
 
+test "a backup with a byte order mark in its links is read" {
+    let body = "\u{FEFF}{\"quicklinks\":{\"quicklinks\":[{\"name\":\"A\",\"link\":\"https://a.b\"}]}}"
+    let told = "manifest.json\t2\n{}quicklinks.json\t${body.len()}\n$body"
+    assert piles(read_backup(told)) == "Links: A||https://a.b"
+}
+
 test "a command becomes a script that asks for the same and runs in the same place" {
     let hi = script_of(r#"{"name":"Say hi","command":"echo \"hi $1\"\necho done","arguments":[{"name":"Who","isOptional":false},{"name":"How","isOptional":true}],"workingDirectory":"~/Desktop","loadsShellEnvironment":true,"requiresConfirmation":true,"showsOutput":true}"#)
     assert hi.off && hi.bad == "" && script_shown(hi.body) == "echo \"hi $$1\" ⏎ echo done"

@@ -173,6 +173,7 @@ test "a failure is quiet, keeps the rates, and is tried again later each time" {
 
 test "only Frankfurter's table is read" {
     let .Some(got) = parse_rates(SENT) else { assert false }
+    assert parse_rates("\u{FEFF}$SENT") is .Some(_)
     // Gold and Bitcoin are left out.
     assert got.len() == SENT_N && got[5].code == "JPY" && got[5].per_euro == 173.21 && got[5].day == nth_day(2026, 12, 24) && got[0].day == nth_day(2026, 12, 27)
     for bad in ["", "404", "<html></html>", "[]", "[[]]", "[1, 2]", "null", "{\"USD\": 1.07}", "{\"status\":404,\"message\":\"not found\"}", "$SENT$SENT", "[$SENT]"] { assert parse_rates(bad) is .None }

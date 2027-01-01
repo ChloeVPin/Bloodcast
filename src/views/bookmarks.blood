@@ -150,7 +150,9 @@ pub fn host_of(link: str) -> str {
 }
 
 priv fn take_roots(mut out: Vec<Bookmark>, bytes: [u8], browser: str) fails { std.json.Bad } {
-    let docs = std.json.Cursor.new(bytes)
+    let body = bytes
+    if bytes.len() >= 3u64 && bytes[0] == 0xEFu8 && bytes[1] == 0xBBu8 && bytes[2] == 0xBFu8 { body = bytes[3u64..] }
+    let docs = std.json.Cursor.new(body)
     let .Some(top) = docs.next_doc()? else { return }
     if !(top.kind()? is .Object) { return }
     // Firefox starts with a folder, and the others with a list of them by name.

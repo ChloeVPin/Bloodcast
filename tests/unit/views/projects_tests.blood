@@ -46,6 +46,7 @@ test "an address of an editor is a folder here or on another computer" {
 test "what an editor writes about a folder is read, and nonsense is not" {
     assert workspace_uri("{\n  \"folder\": \"file:///home/me/app\"\n}") == "file:///home/me/app"
     assert workspace_uri("{\"workspace\": \"file:///home/me/all.code-workspace\"}") == "file:///home/me/all.code-workspace"
+    assert workspace_uri("\u{FEFF}{\"folder\": \"file:///home/me/app\"}") == "file:///home/me/app"
     for odd in ["", "{", "[]", "{\"folder\": 3}", "{\"folder\": {\"a\": 1}}", "null", "{\"other\": \"x\"}"] { assert workspace_uri(odd) == "" }
 }
 

@@ -242,7 +242,7 @@ priv fn unique_lines(text: str) -> Option<str> {
 
 /// Whether `text` is one JSON object or list.
 priv fn is_json(text: str) -> bool {
-    let t = text.trim()
+    let t = without_mark(text).trim()
     if !(t.starts_with("{") || t.starts_with("[")) { return false }
     try {
         let docs = std.json.Cursor.new(t)
@@ -255,7 +255,7 @@ priv fn is_json(text: str) -> bool {
 /// texts stay as they were written.
 priv fn json_laid_out(text: str, open: bool) -> Option<str> {
     if !is_json(text) { return .None }
-    let t = text.trim()
+    let t = without_mark(text).trim()
     let out = ""
     let depth: u64 = 0
     let i: u64 = 0

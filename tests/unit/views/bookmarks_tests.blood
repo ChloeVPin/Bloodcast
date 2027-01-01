@@ -21,6 +21,8 @@ test "bookmarks of Chrome, with what lies in a folder itself first" {
     // A second browser adds only what is new.
     let _ = add_bookmarks(mut out, CHROME_FILE.replace("https://a.example/1", "https://a.example/2"), "Brave")
     assert out.len() == 6u64 && out[4].browser == "Brave" && out[4].link == "https://a.example/2"
+    let marked: Vec<Bookmark> = []
+    assert add_bookmarks(mut marked, "\u{FEFF}${CHROME_FILE}", "Chrome") && marked.len() == 4u64
 }
 
 test "bookmarks of Firefox, unpacked" {

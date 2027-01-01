@@ -183,7 +183,8 @@ pub fn read_backup(told: str) -> Export {
         if (try std.text.strip_prefix(path, "snippets/")) is .Ok(file) { snippets.items.push(backup_snippet(file_name(file), text)) }
         if (try std.text.strip_prefix(path, "notes/")) is .Ok(file) { notes.items.push(Exported { name: snippet_name(file_name(file)), body: text.clone(), bad: if text.trim().len() == 0u64 { "It has no text" } else { "" } }) }
         if path != "quicklinks.json" && path != "custom-commands.json" { continue }
-        let .Some(all) = object_in(text) else { return .Bad(NOT_A_BOX) }
+        let plain = without_mark(text)
+        let .Some(all) = object_in(plain) else { return .Bad(NOT_A_BOX) }
         if list_in(all, "quicklinks", "quicklinks") is .Some(list) { links.items = each_in(list, |c| told_link(c)) }
         if list_in(all, "customCommands", "customCommands") is .Some(list) { scripts.items = each_in(list, |c| script_from(c)) }
     }

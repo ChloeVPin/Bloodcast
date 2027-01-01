@@ -138,7 +138,7 @@ pub fn project_at(uri: str, home: str, scheme: str) -> Option<Project> {
 pub fn workspace_uri(text: str) -> str {
     let found = ""
     let read = try {
-        let docs = std.json.Cursor.new(text)
+        let docs = std.json.Cursor.new(without_mark(text))
         if docs.next_doc()? is .Some(top) { if top.kind()? is .Object {
             for key in ["folder", "workspace", "configuration"] {
                 if top.get_field(key)? is .Some(v) { if v.kind()? is .Str { found = v.as_str()? } }
