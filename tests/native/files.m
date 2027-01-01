@@ -246,7 +246,7 @@ static void check_answers(NSString *folder) {
         expect(@"a folder that cannot be listed", refused_folder(EACCES), shut);
         expect(@"a folder that macOS guards", refused_folder(EPERM) ?: @"none", @"none");
     });
-    [NSFileManager.defaultManager removeItemAtPath:shut error:nil];
+    rmdir(shut.fileSystemRepresentation);
     if (spotlight_knows(folder.stringByDeletingLastPathComponent)) {
         CFAbsoluteTime from = CFAbsoluteTimeGetCurrent();
         for (int i = 0; i < 20; i++) spotlight_knows(NSHomeDirectory());
@@ -767,7 +767,7 @@ int main(int argc, char **argv) {
             close_texts(&all), unlink(both);
             check_found(@(made));
             check_long_names(made);
-            [NSFileManager.defaultManager removeItemAtPath:@(made) error:nil];
+            if (![NSFileManager.defaultManager removeItemAtPath:@(made) error:nil]) printf("FAIL  files: %s stays behind\n", made), g_bad = 1;
         }
         check_own_more();
         check_links();
