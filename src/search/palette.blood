@@ -1170,7 +1170,9 @@ priv fn same_item(a: ResultItem, b: ResultItem) -> bool {
         // A command can print a line twice.
         .Printed => a.source == b.source
         .File => a.payload == b.payload
-        .MenuItem | .Bookmark | .Timer | .Note => a.action == b.action
+        .MenuItem | .Timer | .Note => a.action == b.action
+        // One address can be saved under two names.
+        .Bookmark => a.action == b.action && a.title == b.title && a.source == b.source
         // A window and an event can share a title or an app.
         .Window | .Event => a.action == b.action
         // Another program can get its number.

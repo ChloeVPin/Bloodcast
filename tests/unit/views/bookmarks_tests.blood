@@ -157,3 +157,13 @@ test "a link with two names is found by both" {
     }
     assert [b.name.clone() for b in out] == ["Invoices", "Billing portal"]
 }
+
+test "two bookmarks with the same address stay different rows" {
+    let s = State {}
+    update(mut s, .SetMode(.Bookmarks))
+    let all: Vec<Bookmark> = [Bookmark { name: "First", link: "https://same.example/one", place: "Bookmarks bar", browser: "Chrome" }, Bookmark { name: "Second", link: "https://same.example/one", place: "Bookmarks bar", browser: "Chrome" }]
+    take_bookmarks(mut s, all)
+    assert s.results.len() == 2u64
+    let second = s.results[1].clone()
+    assert select(mut s, second) && s.sel == 1u64
+}
