@@ -86,6 +86,7 @@
 - On Linux, a name or window title in an old encoding no longer hides the others, and folders you left out no longer push other files out of the results
 - `-40 c`, `5!`, `1/2` and `1 GB to MB` are read right while Bloodcast is in German, French or Spanish, and a question in Romanian is no longer taken for Spanish
 - `day of the year` tells its number, `what day was july 4` looks back, and `100 between 3 people` splits it
+- Words inside documents are found again at once when you type quickly: what was read before is no longer lost, and a damaged document does not stop Bloodcast
 - Two bookmarks with the same address and different names each keep their own row
 - A setting or shortcut that could not be saved is saved by itself half a minute later
 - Changing a setting of an extension keeps the empty lines in its files, and a note that is a link to a file shows with the others
