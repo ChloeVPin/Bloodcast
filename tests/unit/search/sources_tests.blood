@@ -239,6 +239,21 @@ test "snippets are found by any capitals, in order, and bad ones are named" {
     }
 }
 
+test "snippets in folders are read too, but not what tools hide or keep there" {
+    provide { std.sys.Env.Test, std.sys.MemFs } {
+        std.sys.Env.Test.set("HOME", "/home/tester")
+        for (file, text) in [("Top.md", "top"), ("work/Reply.md", "reply"), ("work/de/Antwort.txt", "antwort"), (".trash/Old.md", "old"), ("node_modules/Readme.md", "none"), ("a/b/c/d/e/Deep.md", "deep")] {
+            std.sys.Fs.make_dir_all(parent_of("${tester()}/snippets/$file"))?
+            std.sys.write_text("${tester()}/snippets/$file", text)?
+        }
+        let bad: Vec<str> = []
+        let got = load_snippets(mut bad)
+        assert bad.len() == 0u64
+        assert std.text.join(["${n.name} in ${n.file}" for n in got], ", ") == "Antwort in work/de/Antwort.txt, Reply in work/Reply.md, Top in Top.md"
+        assert snippet_file(State { own_dir: tester() }, got[1]) == "${tester()}/snippets/work/Reply.md"
+    }
+}
+
 test "what a command line opens is understood" {
     assert open_target("~/Documents", "/Users/me") == "/Users/me/Documents" && open_target("~", "/Users/me") == "/Users/me"
     assert open_target("/Applications/Safari.app", "") == "/Applications/Safari.app"

@@ -295,7 +295,7 @@ fn save_snippet(mut s: State, wanted: str, text: str) needs { Native, std.sys.Fs
     let name = wanted.clone()
     let n: u64 = 2
     // A file without a text is no snippet yet, and one that can't be read is not listed.
-    while n < 100u64 && !(load_own("snippets/$name.md") is .Missing) && !is_blank_file("snippets/$name.md") {
+    while n < 100u64 && (s.snippets.any(|o| eq_ci(o.name, name)) || (!(load_own("snippets/$name.md") is .Missing) && !is_blank_file("snippets/$name.md"))) {
         name = "$wanted $n"
         n += 1
     }

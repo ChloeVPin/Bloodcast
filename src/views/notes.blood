@@ -8,7 +8,7 @@ pub struct Note {
     pub text: str
     /// Title and text as they are searched.
     pub words: str
-    /// The name of its file.
+    /// Its file in the folder, such as `work/ideas.md`.
     pub file: str
     /// When it was last changed, in seconds.
     pub at: i64 = 0
@@ -149,16 +149,15 @@ pub fn ask_note(file: str, title: str) -> Action {
     .Ask(Asking { what: Template { name: if file.len() == 0u64 { "New Note" } else { "Add to “${head_of(title, 30u64)}”" }, text: file.clone(), into: .Text, then: .SaveNote }, questions: [Question { key: "text", name: "" }] })
 }
 
-/// Read them all, newest first.
+/// Read them all, those in folders included, newest first.
 pub fn read_notes(dir: str) -> Vec<Note> needs { std.sys.Fs } {
-    let listed: Vec<std.sys.DirEntry> = if dir.len() == 0u64 { [] } else { std.sys.Fs.list("$dir/notes") ?? [] }
+    let shut = false
     let found: Vec<(i64, str)> = []
-    for e in listed {
-        if snippet_name(e.name).len() == 0u64 || e.kind is .Dir { continue }
-        let path = "$dir/notes/${e.name}"
+    for file in if dir.len() == 0u64 { [] } else { texts_below("$dir/notes", mut shut) } {
+        let path = "$dir/notes/$file"
         let real: str = std.sys.Fs.resolve(path) ?? path
         let .Ok(stat) = try std.sys.Fs.stat(real) else { continue }
-        if stat.kind is .File && stat.len <= LONGEST_NOTE { found.push((stat.modified.ns / 1000000000, e.name.clone())) }
+        if stat.kind is .File && stat.len <= LONGEST_NOTE { found.push((stat.modified.ns / 1000000000, file.clone())) }
     }
     found.sort_by { a, b => if a.0 != b.0 { b.0.cmp(a.0) } else { by_name(a.1, b.1) } }
     found.truncate(MOST_NOTES)
@@ -409,7 +408,7 @@ fn save_note(mut s: State, text: str, to: str, stay: bool) needs { Native, std.s
     let title = head_of(note_title(text, file), 40u64)
     if !stay {
         finish(mut s, true, "")
-        Native.tell(s.tongue.say(if to.len() == 0u64 { "Noted: $title" } else { "Added to ${std.text.strip_suffix(file, ".md") ?? file}: $title" }))
+        Native.tell(s.tongue.say(if to.len() == 0u64 { "Noted: $title" } else { "Added to ${std.text.strip_suffix(file_name(file), ".md") ?? file_name(file)}: $title" }))
         return
     }
     update(mut s, .SetMode(.Notes))

@@ -250,8 +250,7 @@ pub fn load_scripts(mut problems: Vec<str>) -> Vec<Script> needs { std.sys.Fs, s
             let real: str = if e.kind is .Symlink { std.sys.Fs.resolve(path) ?? path } else { path }
             let .Ok(stat) = try std.sys.Fs.stat(real) else { continue }
             if stat.kind is .Dir {
-                // Deep enough for a collection of them, and never round in circles.
-                if e.name != "node_modules" && file.split("/").len() <= 4u64 && folders.len() < 200u64 { folders.push(file) }
+                if leads_on(file, folders.len()) { folders.push(file) }
                 continue
             }
             if !(stat.kind is .File) { continue }

@@ -44,7 +44,7 @@ pub struct SnippetEntry {
     /// What is filled in when it is used, in words, and whether that has to be asked for. See `settle_snippets`.
     pub fills: str = ""
     pub asks: bool = false
-    /// The name of its file, or `""` when it has none.
+    /// Its file in the folder, such as `work/reply.md`, or `""` when it has none.
     pub file: str = ""
 }
 
@@ -321,13 +321,43 @@ pub fn load_commands(mut problems: Vec<str>) -> Vec<CommandEntry> needs { std.sy
 }
 
 /// The snippet name in a file name, or `""` when it is not a snippet.
-pub fn snippet_name(file: str) -> str {
+pub fn snippet_name(path: str) -> str {
+    let file = file_name(path)
     let low = std.text.ascii_lower_str(file)
     let cut: u64 = if low.ends_with(".md") { 3 } else if low.ends_with(".txt") { 4 } else { return "" }
     if low.starts_with(".") { "" } else { file[0u64..file.len() - cut].clone() }
 }
 
-/// Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, creating a welcome snippet on first run.
+/// Whether what is in the folder `path` belongs to the collection it is in, which has `known` folders so far. Deep enough for one, and
+/// never round in circles.
+pub fn leads_on(path: str, known: u64) -> bool { !file_name(path).starts_with(".") && file_name(path) != "node_modules" && path.split("/").len() <= 4u64 && known < 200u64 }
+
+/// The `.md` and `.txt` files in `dir` and in the folders there, such as `work/reply.md`. `shut` says that one could not be read.
+pub fn texts_below(dir: str, mut shut: bool) -> Vec<str> needs { std.sys.Fs } {
+    let out: Vec<str> = []
+    let folders: Vec<str> = [""]
+    let at: u64 = 0
+    while at < folders.len() {
+        let inside = folders[at].clone()
+        at += 1u64
+        let listed = (try std.sys.Fs.list("$dir/$inside")).ok()
+        if listed is .None { shut = true }
+        let entries: Vec<std.sys.DirEntry> = listed ?? []
+        for e in entries {
+            let file = "$inside${if inside.len() > 0u64 { "/" } else { "" }}${e.name}"
+            if snippet_name(file).len() > 0u64 && !(e.kind is .Dir) {
+                out.push(file)
+                continue
+            }
+            if !(e.kind is .Dir | .Symlink) || !leads_on(file, folders.len()) { continue }
+            let real: str = if e.kind is .Symlink { std.sys.Fs.resolve("$dir/$file") ?? "" } else { "" }
+            if e.kind is .Dir || ((try std.sys.Fs.stat(real)) is .Ok(stat) && stat.kind is .Dir) { folders.push(file) }
+        }
+    }
+    out
+}
+
+/// Load `~/.bloodcast/snippets/*.md` and `*.txt` by name, those in folders included, creating a welcome snippet on first run.
 pub fn load_snippets(mut problems: Vec<str>) -> Vec<SnippetEntry> needs { std.sys.Fs, std.sys.Env } {
     let dir = own_path("snippets")
     if dir.len() == 0u64 { return [] }
@@ -335,24 +365,22 @@ pub fn load_snippets(mut problems: Vec<str>) -> Vec<SnippetEntry> needs { std.sy
         let made = try std.sys.Fs.make_dir_all(dir)
         if made is .Ok { let _ = write_own("snippets/Welcome.md", welcome_snippet(in_home(config_dir(), home_dir()), this_os().enter())) }
     }
-    let listed = (try std.sys.Fs.list(dir)).ok()
-    if listed is .None { problems.push("The snippets folder can’t be read") }
-    let listing: Vec<std.sys.DirEntry> = listed ?? []
+    let shut = false
+    let files = texts_below(dir, mut shut)
+    if shut { problems.push("The snippets folder can’t be read") }
     let out: Vec<SnippetEntry> = []
     let bad: Vec<str> = []
-    for e in listing {
-        let name = snippet_name(e.name)
-        if name.len() == 0u64 || e.kind is .Dir { continue }
-        let path = std.path.join(dir, e.name)
-        let real: str = if e.kind is .Symlink { std.sys.Fs.resolve(path) ?? path } else { path }
+    for file in files {
+        let path = std.path.join(dir, file)
+        let real: str = std.sys.Fs.resolve(path) ?? path
         let stat = try std.sys.Fs.stat(real)
         let small = stat is .Ok(s) && s.kind is .File && s.len <= MAX_SNIPPET
         let text: Option<str> = if small { (try std.sys.Fs.read_text(real)).ok() } else { .None }
         if text is .Some(raw) {
             let body = without_last_break(without_mark(raw))
-            if body.trim().len() > 0u64 { out.push(SnippetEntry { name, preview: preview_of(body), body: body.clone(), file: e.name.clone() }) }
+            if body.trim().len() > 0u64 { out.push(SnippetEntry { name: snippet_name(file), preview: preview_of(body), body: body.clone(), file: file.clone() }) }
         } else {
-            bad.push(e.name.clone())
+            bad.push(file.clone())
         }
     }
     if bad.len() == 1u64 {

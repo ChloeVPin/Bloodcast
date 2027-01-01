@@ -212,6 +212,23 @@ test "notes are read from the folder, without what is none" {
     }
 }
 
+test "notes in folders are read too, also behind a link, and go by their name alone" {
+    provide { std.sys.SystemFs, std.sys.SystemEnv } {
+        let tmp = std.r#test.TempDir.new()?
+        let dir = tmp.path().clone()
+        let _ = try std.sys.Fs.make_dir_all("$dir/notes/work/.obsidian")
+        let _ = try std.sys.Fs.make_dir_all("$dir/vault")
+        for file in ["notes/work/Ideas.md", "notes/work/.obsidian/Hidden.md", "vault/Trip.md"] { let _ = try std.sys.write_text("$dir/$file", "") }
+        let _ = try std.sys.Fs.symlink("$dir/vault", "$dir/notes/mine")
+        let all = read_notes(dir)
+        tmp.close_quiet()
+        all.sort_by { a, b => a.title.cmp(b.title) }
+        assert std.text.join(["${n.title} in ${n.file}" for n in all], ", ") == "Ideas in work/Ideas.md, Trip in mine/Trip.md"
+        let .Some(got) = added("add milk to ideas", all) else { assert false }
+        assert got.1.file == "work/Ideas.md"
+    }
+}
+
 test "notes in any script can be added to and have links in their lists" {
     let all = [Note { title: name.clone(), text: name.clone(), words: name.clone(), file: "$name.md" } for name in ["покупки", "购物清单"]]
     for name in ["покупки", "购物清单"] {

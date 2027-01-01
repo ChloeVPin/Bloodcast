@@ -252,7 +252,7 @@ Everything is in `~/.bloodcast/`, created on first run. Type `New Note`, `New Sn
 | `settings.txt` | What the settings window shows, one `name = value` per line. Your comments stay |
 | `commands.tsv` | One `name<TAB>kind<TAB>value` per line. `kind` is `url`, `shell` or `app` |
 | `bindings.tsv` | Your aliases and shortcuts, one `target<TAB>alias<TAB>shortcut` per line. Made by your first change in Settings |
-| `snippets/` | One `.md` or `.txt` file per snippet |
+| `snippets/` | One `.md` or `.txt` file per snippet, also in folders |
 | `notes/` | The same for your [quick notes](#quick-notes) |
 | `scripts/` | Your [scripts](#scripts), also in folders |
 | `rates.tsv` | Exchange rates, while Convert currencies is on |
