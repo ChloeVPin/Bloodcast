@@ -17,7 +17,8 @@ void bloodcast_each_recent(void (*each)(void *, const char *path, time_t when), 
 
 // The text in the screenshot at `path`, to free, or NULL as long as nobody has read it.
 char *bloodcast_text_in(const char *path, time_t changed);
-// What the program `argv` writes, to free, or NULL when it did not work.
-char *bloodcast_said_by(char *const *argv);
+// What the program `argv` writes, to free, or NULL when it did not run to its end. No more than about `most` bytes of it. What it ended
+// with goes to `ended`.
+char *bloodcast_said_by(char *const *argv, size_t most, int *ended);
 // Has those of `paths` that were not read yet read, one after the other. NULL ends the list; takes it over.
 void bloodcast_read_texts(char **paths);

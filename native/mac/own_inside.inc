@@ -65,13 +65,15 @@ static NSData *text_of_parts(NSString *path, const DocumentKind *kind) {
     return all;
 }
 
-// What the document at `path` says, folded and on one line.
+// What the document at `path` says, folded and on one line, or nil when nothing here could read it.
 static NSData *text_of_document(NSString *path) {
     const DocumentKind *kind = document_kind(path.UTF8String);
     NSURL *url = [NSURL fileURLWithPath:path];
     alarm(DOCUMENT_SECONDS);
     NSString *text = kind->how == 'P' ? text_of_pdf(url) : kind->how == 'R' ? text_of_rich(url) : nil;
-    NSMutableData *raw = [kind->how == 'Z' ? text_of_parts(path, kind) : [text.precomposedStringWithCanonicalMapping dataUsingEncoding:NSUTF8StringEncoding allowLossyConversion:YES] mutableCopy] ?: [NSMutableData data];
+    NSData *parts = kind->how == 'Z' ? text_of_parts(path, kind) : nil;
+    if (kind->how == 'Z' && !parts) return nil;
+    NSMutableData *raw = [parts ?: [text.precomposedStringWithCanonicalMapping dataUsingEncoding:NSUTF8StringEncoding allowLossyConversion:YES] mutableCopy] ?: [NSMutableData data];
     [raw appendBytes:"" length:1];
     if (kind->how == 'Z') drop_tags(raw.mutableBytes);
     mend_text(raw.mutableBytes);
@@ -114,23 +116,23 @@ static Helper new_helper(void) {
     return h;
 }
 
-// What `h` says of the document at `path`, to free. An empty text when it ended over it, and NULL once something newer than `mine` was asked for.
+// What `h` says of the document at `path`, to free, or NULL when it ended over it or something newer than `mine` was asked for.
 static char *ask_helper(Helper *h, NSString *path, uint64_t mine) {
     NSData *line = [[path stringByAppendingString:@"\n"] dataUsingEncoding:NSUTF8StringEncoding];
     char *said = NULL;
     size_t cap = 0;
-    if (!write_whole(h->to, line.bytes, line.length)) return strdup("");
+    if (!write_whole(h->to, line.bytes, line.length)) return NULL;
     struct pollfd come = { fileno(h->from), POLLIN, 0 };
     while (poll(&come, 1, 30) <= 0) if (atomic_load(&g_asked) != mine) return NULL;
     ssize_t n = getline(&said, &cap, h->from);
     char *tab = n > 0 && said[n - 1] == '\n' ? strchr(said, '\t') : NULL;
-    if (!tab) return free(said), strdup("");
+    if (!tab) return free(said), NULL;
     said[n - 1] = 0;
     memmove(said, tab + 1, strlen(tab + 1) + 1);
     return said;
 }
 
-// Has the documents `paths` read, a few at once, and says for each what is in it.
+// Has the documents `paths` read, a few at once, and says for each what is in it, or NULL when that took too long or went wrong.
 static void read_documents(NSArray<NSString *> *paths, uint64_t mine, void (^said)(NSUInteger at, const char *text)) {
     __block _Atomic NSUInteger next = 0;
     dispatch_apply(MIN(3, paths.count / 4 + 1), dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^(size_t unused) {
@@ -141,7 +143,9 @@ static void read_documents(NSArray<NSString *> *paths, uint64_t mine, void (^sai
                 if (!h.task.running) end_helper(&h), h = new_helper();
                 if (!h.task) break;
                 char *text = ask_helper(&h, paths[i], mine);
-                if (!text) break;
+                if (!text && atomic_load(&g_asked) != mine) break;
+                // It may be about to end.
+                if (!text) end_helper(&h);
                 said(i, text);
                 free(text);
             }
@@ -194,7 +198,7 @@ static Said look_into(const char *path, const Words *w, const KeptTexts *kept, c
     // What is only in iCloud stays there.
     if (lstat(path, st) || !S_ISREG(st->st_mode) || st->st_size > DOCUMENT_MOST || st->st_flags & SF_DATALESS || access(path, R_OK)) return SAYS_NO;
     const char *text = kept_text(kept, path, st->st_mtime);
-    return !text ? UNREAD : says(text, w) ? SAYS_SO : SAYS_NO;
+    return !text ? is_given_up(path, st->st_mtime) ? SAYS_NO : UNREAD : says(text, w) ? SAYS_SO : SAYS_NO;
 }
 
 static NSArray<NSString *> *lines_of(NSDictionary<NSNumber *, NSString *> *found) {
@@ -265,6 +269,7 @@ static NSArray<NSString *> *find_inside_listed(const List *l, NSString *query, N
         NSString *path = unread[i];
         time_t changed = unread_as[i][1].longValue;
         long long size = unread_as[i][2].longLongValue;
+        if (!text) return give_up(path.fileSystemRepresentation, changed);
         bool fits = says(text, w);
         @synchronized (found) {
             keep_text(kept_in.fileSystemRepresentation, changed, path.fileSystemRepresentation, text);

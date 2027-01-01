@@ -409,6 +409,7 @@ uint64_t bloodcast_reader(void) {
             if (!path) continue;
             if (document_kind(path.UTF8String)) {
                 NSData *text = text_of_document(path);
+                if (!text) exit(1);
                 printf("%s\t%.*s\n", path.UTF8String, (int)text.length, (const char *)text.bytes);
                 fflush(stdout);
                 continue;

@@ -110,8 +110,9 @@ char *bloodcast_text_in(const char *path, time_t changed) {
 
 // --- Reading
 
-// Runs `argv` with little claim to the processor. Returns what it wrote, to free, or NULL when it did not work.
-static char *said_by(char *const *argv, unsigned since, pid_t *who) {
+// Runs `argv` with little claim to the processor, until it has written `most` bytes. Returns what it wrote, to free, or NULL when it did
+// not work. With `ended`, which gets what it ended with, only when it did not run to its end.
+static char *said_by(char *const *argv, unsigned since, pid_t *who, size_t most, int *ended) {
     int ends[2];
     if (pipe2(ends, O_CLOEXEC)) return NULL;
     posix_spawn_file_actions_t files;
@@ -137,9 +138,12 @@ static char *said_by(char *const *argv, unsigned since, pid_t *who) {
     if (pid) setpriority(PRIO_PROCESS, (id_t)pid, 15);
     Text all = {};
     char some[4096];
-    for (ssize_t got; pid && ((got = read(ends[0], some, sizeof some)) > 0 || (got < 0 && errno == EINTR));) if (got > 0) bloodcast_add_bytes(&all, some, (size_t)got);
+    for (ssize_t got; pid && all.len < most && ((got = read(ends[0], some, sizeof some)) > 0 || (got < 0 && errno == EINTR));) if (got > 0) bloodcast_add_bytes(&all, some, (size_t)got);
     close(ends[0]);
+    if (ended) *ended = -1;
     if (!pid) return NULL;
+    bool full = all.len >= most;
+    if (full) kill(pid, SIGTERM);
     // The process stays there, ended, until nobody can want to stop it any more.
     siginfo_t info;
     while (waitid(P_PID, (id_t)pid, &info, WEXITED | WNOWAIT) < 0 && errno == EINTR) {}
@@ -147,16 +151,17 @@ static char *said_by(char *const *argv, unsigned since, pid_t *who) {
     int how = 1;
     waitpid(pid, &how, 0);
     *who = 0;
-    ok = forgotten == since && how == 0;
+    ok = forgotten == since && (full || how == 0 || (ended && WIFEXITED(how)));
+    if (ok && ended) *ended = full ? 0 : WEXITSTATUS(how);
     pthread_mutex_unlock(&lock);
     if (ok) return all.data ?: strdup("");
     free(all.data);
     return NULL;
 }
 
-char *bloodcast_said_by(char *const *argv) {
+char *bloodcast_said_by(char *const *argv, size_t most, int *ended) {
     static pid_t who;
-    return said_by(argv, forgotten, &who);
+    return said_by(argv, forgotten, &who, most, ended);
 }
 
 // The user's languages as Tesseract calls them, such as "deu+eng", but only those on `list`, one per line, if there is one.
@@ -188,7 +193,7 @@ static char *spoken(const char *list) {
 
 // The same among those that are installed. NULL when Tesseract is not.
 static char *languages(unsigned since) {
-    char *list = said_by((char *[]){ "tesseract", "--list-langs", NULL }, since, &reader), *out = list ? spoken(list) : NULL;
+    char *list = said_by((char *[]){ "tesseract", "--list-langs", NULL }, since, &reader, SIZE_MAX, NULL), *out = list ? spoken(list) : NULL;
     free(list);
     return out;
 }
@@ -206,7 +211,7 @@ static void *read_all(void *data) {
     for (char **path = task->paths; *path; path++) {
         struct stat st;
         // What stands anywhere in the picture, in lines of any length.
-        char *text = with && stat(*path, &st) == 0 ? said_by((char *[]){ "tesseract", *path, "stdout", "-l", with, "--psm", "11", NULL }, task->since, &reader) : NULL;
+        char *text = with && stat(*path, &st) == 0 ? said_by((char *[]){ "tesseract", *path, "stdout", "-l", with, "--psm", "11", NULL }, task->since, &reader, SIZE_MAX, NULL) : NULL;
         pthread_mutex_lock(&lock);
         bool wanted = with && forgotten == task->since;
         if (wanted && stat(*path, &st) == 0) {

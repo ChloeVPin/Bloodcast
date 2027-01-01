@@ -232,13 +232,15 @@ static void take_recent(void *data, const char *path, time_t when) {
 
 #include "../inside.inc"
 
-// What the document at `path` says, folded, or NULL. Poppler reads PDFs and unzip the rest, where they are installed.
+// What the document at `path` says, folded, or NULL when that is still not known. One that is broken or locked says nothing.
 static char *document_text(const char *path, const DocumentKind *kind) {
-    char *archive = kind->how == 'Z' ? path_for_unzip(path) : NULL;
-    char *said = kind->how == 'P' ? bloodcast_said_by((char *[]){ "timeout", "10", "pdftotext", "-q", "-enc", "UTF-8", (char *)path, "-", NULL })
-        : kind->how == 'Z' ? bloodcast_said_by((char *[]){ "sh", "-c", "timeout 10 unzip -p \"$0\" \"$@\" 2>/dev/null | head -c 16777216", archive, (char *)kind->parts[0], (char *)kind->parts[1], (char *)kind->parts[2], NULL }) : NULL;
+    char *archive = path_for_unzip(path);
+    int ended;
+    char *said = kind->how == 'P' ? bloodcast_said_by((char *[]){ "timeout", "10", "pdftotext", "-q", "-enc", "UTF-8", (char *)path, "-", NULL }, 16 * INSIDE_MOST, &ended)
+        : bloodcast_said_by((char *[]){ "timeout", "10", "unzip", "-p", archive, (char *)kind->parts[0], (char *)kind->parts[1], (char *)kind->parts[2], NULL }, 16 * INSIDE_MOST, &ended);
     free(archive);
-    if (!said) return NULL;
+    // `timeout` ends with 124 and more when it stopped it or it is not there, and unzip with 4 to 8 when there is no memory.
+    if (!said || ended >= 100 || (kind->how == 'Z' && ended >= 4 && ended <= 8)) return free(said), NULL;
     if (kind->how == 'Z') drop_tags(said);
     mend_text(said);
     size_t room = strlen(said) + 8;
@@ -263,6 +265,8 @@ static void look_inside(const Index *x, const Ask *ask, unsigned mine) {
     char path[4096], *raw = malloc(INSIDE_MOST + 1), *folded = malloc(INSIDE_MOST + 8), *folder = bloodcast_format("%s/bloodcast", bloodcast_cache_home()), *file = bloodcast_format("%s/documents.texts", folder);
     mkdir(bloodcast_cache_home(), 0700), mkdir(folder, 0700);
     KeptTexts kept = current_texts(file);
+    // Poppler and unzip may be installed any time.
+    bool reads_pdfs = bloodcast_in_path("pdftotext"), unzips = bloodcast_in_path("unzip");
     Text out = {};
     bloodcast_add(&out, ask->all);
     size_t listed = 0, told = 0;
@@ -274,10 +278,12 @@ static void look_inside(const Index *x, const Ask *ask, unsigned mine) {
         const DocumentKind *kind = document_kind(path);
         bool fits;
         if (kind && kind->how != 'R') {
-            if (lstat(path, &st) || !S_ISREG(st.st_mode) || st.st_size > DOCUMENT_MOST) continue;
+            if (lstat(path, &st) || !S_ISREG(st.st_mode) || st.st_size > DOCUMENT_MOST || access(path, R_OK)) continue;
             const char *text = kept_text(&kept, path, st.st_mtime);
+            if (!text && (!(kind->how == 'P' ? reads_pdfs : unzips) || is_given_up(path, st.st_mtime))) continue;
             char *read = text ? NULL : document_text(path, kind);
             if (read) keep_text(file, st.st_mtime, path, read);
+            else if (!text) give_up(path, st.st_mtime);
             fits = (text || read) && says(text ?: read, &words);
             free(read);
         } else fits = file_says(path, &words, raw, folded, &st);

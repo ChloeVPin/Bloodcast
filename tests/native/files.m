@@ -15,6 +15,7 @@ CFAbsoluteTime CFAbsoluteTimeGetCurrent(void) {
 }
 
 static int g_bad;
+#include "folded.inc"
 static bool g_woken;
 
 // What the app has elsewhere.
@@ -298,7 +299,24 @@ static void check_signs(NSString *folder) {
     [NSFileManager.defaultManager removeItemAtPath:in error:nil];
 }
 
+// What is not known about a document is not kept, and it is left alone for a while.
+static void check_given_up(NSString *in) {
+    NSString *paper = [in stringByAppendingPathComponent:@"paper.pdf"];
+    Helper h = new_helper();
+    kill(h.task.processIdentifier, SIGKILL);
+    usleep(20000);
+    char *text = ask_helper(&h, paper, atomic_load(&g_asked));
+    if (text) puts("FAIL  files: a document whose reader ended says something"), g_bad = 1;
+    free(text);
+    end_helper(&h);
+    give_up("/zq one.pdf", 5);
+    if (!is_given_up("/zq one.pdf", 5) || is_given_up("/zq one.pdf", 6) || is_given_up("/zq two.pdf", 5)) puts("FAIL  files: the wrong document is given up"), g_bad = 1;
+    for (size_t i = 0; i < sizeof given_up / sizeof *given_up; i++) given_up[i].since -= GIVEN_UP_SECONDS;
+    if (is_given_up("/zq one.pdf", 5)) puts("FAIL  files: a document is given up for good"), g_bad = 1;
+}
+
 static void check_inside(NSString *folder) {
+    g_bad |= wrongly_folded();
     check_signs(folder);
     NSString *in = [folder stringByAppendingPathComponent:@"Inside [1]"], *(^says_it)(NSString *, NSString *) = ^(NSString *query, NSString *wanted) { return answer_as(@"files\nw", query, wanted); };
     write_to(in, @"plain.txt", @"The zqwalrus said “zqquoted” things, and 今日は猫を見た. Ședință.", 1);
@@ -329,6 +347,7 @@ static void check_inside(NSString *folder) {
     NSString *wanted = [[all componentsJoinedByString:@"|"] stringByAppendingString:@"|plain.txt"];
     expect(@"a word in every kind of document", says_it(@"zqwalrus", wanted), wanted);
     check_handles(in);
+    check_given_up(in);
     // With the broken one, and the sheet that is there already.
     expect(@"documents that are kept", @(documents_kept()).stringValue, @"10");
     struct { NSString *query, *names; } asked[] = {
@@ -347,6 +366,14 @@ static void check_inside(NSString *folder) {
     if ([[NSData dataWithContentsOfFile:documents_path()] rangeOfData:[NSData dataWithBytes:"zqoffice" length:8] options:0 range:NSMakeRange(0, (NSUInteger)[NSFileManager.defaultManager attributesOfItemAtPath:documents_path() error:nil].fileSize)].length) puts("FAIL  files: what a document said is kept without it"), g_bad = 1;
     truncate(documents_path().fileSystemRepresentation, 40);
     expect(@"documents after the kept file broke", says_it(@"zqbook", @"book.epub"), @"book.epub");
+    // An older Bloodcast kept what it took for the words.
+    struct stat book;
+    stat([in stringByAppendingPathComponent:@"book.epub"].fileSystemRepresentation, &book);
+    unlink(documents_path().fileSystemRepresentation);
+    int old = open(documents_path().fileSystemRepresentation, O_WRONLY | O_CREAT, 0600);
+    write_text(old, book.st_mtimespec.tv_sec, [in stringByAppendingPathComponent:@"book.epub"].fileSystemRepresentation, "");
+    close(old);
+    expect(@"documents after an older Bloodcast", says_it(@"zqbook", @"book.epub"), @"book.epub");
     NSString *lockfx = [in stringByAppendingPathComponent:@"lockfx"], *bombfx = [in stringByAppendingPathComponent:@"bombfx"];
     write_to([lockfx stringByAppendingPathComponent:@"word"], @"document.xml", @"<w:document><w:p><w:r><w:t>zqlockedword</w:t></w:r></w:p></w:document>", 0);
     ran(@"/usr/bin/zip", @[@"-q", @"-P", @"topsecret", [in stringByAppendingPathComponent:@"locked.docx"], @"word/document.xml"], lockfx);
