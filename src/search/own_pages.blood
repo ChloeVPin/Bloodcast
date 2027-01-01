@@ -43,7 +43,7 @@ fn add_meant_pages(mut out: Vec<ResultItem>, s: State, asked: str) {
     if name.len() == 0u64 || out.len() == 0u64 || !s.prefs.panes || !out.all(|r| r.action is .OpenPage(_)) { return }
     let pages: Vec<ResultItem> = []
     add_settings(mut pages, s, search_for(s, name.replace(" and ", " & ")))
-    for p in pages { add(mut out, ResultItem { score: OWN_SETTING_SCORE - 1, ..p.clone() }) }
+    for p in pages { if !s.hidden.contains(p.key) { add(mut out, ResultItem { score: OWN_SETTING_SCORE - 1, ..p.clone() }) } }
 }
 
 /// Add what a question about the computer or Bloodcast is after, such as `how do i change the shortcut`. Nothing that acts at
