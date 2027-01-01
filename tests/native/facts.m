@@ -102,6 +102,8 @@ static bool at_once(uint64_t why, NSString *path, uint64_t want) {
 
 int main(void) {
     @autoreleasepool {
+        // Somebody in the United States who has the 24-hour clock on.
+        [NSUserDefaults.standardUserDefaults setVolatileDomain:@{ @"AppleLocale": @"en_US", @"AppleICUForce24HourTime": @YES } forName:NSArgumentDomain];
         g_board = [NSPasteboard pasteboardWithUniqueName];
         method_setImplementation(class_getClassMethod(NSPasteboard.class, @selector(generalPasteboard)), (IMP)made_up);
         g_values = (void *)method_setImplementation(class_getInstanceMethod(NSURL.class, @selector(resourceValuesForKeys:error:)), (IMP)values);
@@ -121,6 +123,7 @@ int main(void) {
             CHECK(at_once(why, @"/no/such/file", 2), "a file that is gone was not known at once");
         }
         CHECK([facts(here) containsString:@"Size\t5 bytes"], "facts of a file that is there");
+        CHECK([facts(here) rangeOfString:@"Changed\t.*\\d:\\d\\d(\n|$)" options:NSRegularExpressionSearch].length, "the time is not as the clock of macOS has it");
         CHECK([facts(@"/no/such/file") isEqualToString:@"gone\t1"], "facts of a file that is gone");
         CHECK(openers(here).length > 0, "the apps for a file");
         until(5, ^uint64_t { return openers(@"https:").length; });

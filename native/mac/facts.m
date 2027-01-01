@@ -142,8 +142,11 @@ uint64_t bloodcast_file_facts(const uint8_t *path, size_t len, uint8_t *out, siz
             said_in = turn;
             when = [NSDateFormatter new];
             // In the language of Bloodcast, as the user's country has it. macOS goes by the languages that an app is made in.
-            NSString *country = NSLocale.currentLocale.countryCode;
-            if (*language) when.locale = [NSLocale localeWithLocaleIdentifier:country && !strchr(language, '-') ? [NSString stringWithFormat:@"%s_%@", language, country] : @(language)];
+            NSLocale *own = NSLocale.currentLocale;
+            NSString *country = own.countryCode, *name = country && !strchr(language, '-') ? [NSString stringWithFormat:@"%s_%@", language, country] : @(language);
+            // A locale made from its name does not know whether the user chose the other clock.
+            bool whole = [[NSDateFormatter dateFormatFromTemplate:@"j" options:0 locale:own] rangeOfCharacterFromSet:[NSCharacterSet characterSetWithCharactersInString:@"Hk"]].length;
+            if (*language) when.locale = [NSLocale localeWithLocaleIdentifier:[name stringByAppendingString:whole ? @"@hours=h23" : @"@hours=h12"]];
             when.dateStyle = NSDateFormatterLongStyle;
             when.timeStyle = NSDateFormatterShortStyle;
             when.doesRelativeDateFormatting = YES;
