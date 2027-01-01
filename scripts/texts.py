@@ -206,7 +206,7 @@ MORE = [
     ("running", "", "A stopwatch, for those who hear it read"), ("running for {1}", "t", "The same"), ("paused at {1}", "t", "The same"),
     ("and", "", "Between two things: Stopped Mail and Notes"),
     ("on {1} at {2}", "mv", "When a timer is up: on Friday at 5:00 PM. {1} is your text for: on Friday, with its word for on, so don’t write that one here"), ("tomorrow at {1}", "v", ""), ("today at {1}", "v", ""), ("at {1}", "v", "When a timer is up: at 5:00 PM"),
-    ("settings.txt can’t be read, so it is left alone", "", ""),
+    ("{1} can’t be read, so it is left alone", "v", "A file of the user, such as settings.txt"),
     ("{1} AM", "v", "A time before noon, for people whose system does not write 17:00"), ("{1} PM", "v", "A time after noon"),
 ]
 # Dates. {1} is the day of the week, {2} the month, {3} the day and {4} the year. The second one has the day first, for people
