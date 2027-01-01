@@ -324,7 +324,7 @@ Snippets and `commands.tsv` can hold these. Bloodcast fills them in when you use
 - **Arguments** take `default="you"`, and `options="kind, short"` for a list to choose from. The same name is asked once.
 - **Changes** follow a `|`, as in `{clipboard | trim | uppercase}`: `uppercase`, `lowercase`, `trim`, `percent-encode`, `json-stringify` or `raw`.
 
-In a link, values are percent-encoded unless you add `raw`. In a command they are passed as text and never run. Copies marked as secret are not filled in. Write `\{date}` to paste `{date}` itself.
+In a link, values are percent-encoded unless you add `raw`. In a command they are passed as text and never run. Only a program that you start for code of its own, such as `osascript -e`, `python3 -c` or `sh -c`, reads them as part of that code: give it copied text behind the code, as an argument, and not inside of it. Copies marked as secret are not filled in. Write `\{date}` to paste `{date}` itself.
 
 ## Importing and exporting
 
